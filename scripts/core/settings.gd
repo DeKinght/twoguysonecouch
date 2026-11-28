@@ -38,6 +38,10 @@ var master_volume: float = 1.0
 ## Limit klatek na sekundę (0 = bez limitu). Mniej klatek = chłodniejszy, cichszy laptop.
 var max_fps: int = 60
 const FPS_OPTIONS: Array[int] = [30, 60, 90, 120, 144, 0]
+## Ruch uliczny: indeks w TRAFFIC_OPTIONS (liczy się ustawienie hosta).
+var traffic_level: int = 2
+const TRAFFIC_OPTIONS: Array[int] = [0, 8, 14, 22]
+const TRAFFIC_NAMES: Array[String] = ["Wyłączony", "Mały", "Średni", "Duży"]
 ## Otwarte menu pauzy - gracz nie steruje postacią.
 var menu_open: bool = false
 
@@ -82,6 +86,17 @@ func set_max_fps(value: int) -> void:
 
 func _apply_fps() -> void:
 	Engine.max_fps = max_fps
+
+
+func set_traffic_level(value: int) -> void:
+	traffic_level = clampi(value, 0, TRAFFIC_OPTIONS.size() - 1)
+	_save()
+	changed.emit()
+
+
+## Największa liczba aut w ruchu ulicznym naraz.
+func traffic_cars() -> int:
+	return TRAFFIC_OPTIONS[traffic_level]
 
 
 static func fps_text(value: int) -> String:
@@ -216,6 +231,7 @@ func _save() -> void:
 	cfg.set_value("mouse", "sensitivity", sensitivity_mult)
 	cfg.set_value("audio", "master_volume", master_volume)
 	cfg.set_value("video", "max_fps", max_fps)
+	cfg.set_value("game", "traffic_level", traffic_level)
 	for entry: Array in ACTIONS:
 		var action: String = entry[0]
 		var parts: PackedStringArray = []
@@ -235,6 +251,7 @@ func _load() -> void:
 	master_volume = clampf(float(cfg.get_value("audio", "master_volume", 1.0)), 0.0, 1.0)
 	var fps: int = int(cfg.get_value("video", "max_fps", 60))
 	max_fps = fps if fps in FPS_OPTIONS else 60
+	traffic_level = clampi(int(cfg.get_value("game", "traffic_level", 2)), 0, TRAFFIC_OPTIONS.size() - 1)
 	for entry: Array in ACTIONS:
 		var action: String = entry[0]
 		if not cfg.has_section_key("input", action):

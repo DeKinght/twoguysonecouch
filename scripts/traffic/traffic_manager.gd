@@ -1,0 +1,623 @@
+class_name TrafficManager
+extends Node3D
+## Ruch uliczny w wygenerowanym mieście.
+##
+## SIEĆ: tak jak van - fizykę i SI aut liczy wyłącznie host. Klienci dostają zdarzenia
+## (pojawienie / zniknięcie auta, klakson) i ~15 razy na sekundę stan wszystkich aut
+## (pozycja, obrót, prędkość, skręt kół), który interpolują z opóźnieniem ~0,12 s.
+##
+## OSZCZĘDNOŚĆ: na mapie jest najwyżej `Settings.traffic_cars()` aut i tylko w okolicy
+## graczy. Auto, którego żaden gracz nie widzi (poza polem widzenia albo za budynkiem)
+## przez UNSEEN_TIME sekund i które nie jest tuż obok, znika, a nowe pojawia się w innym
+## miejscu - też poza wzrokiem graczy. SI liczy się 10 razy na sekundę (rozłożone na klatki),
+## siły fizyki co klatkę.
+##
+## PIERWSZEŃSTWO: każde skrzyżowanie (moduł z 3-4 wylotami) przydziela przejazd.
+## Dwa przejazdy kolidują, gdy ich tory zbliżają się na < 3 m (zapas na obrys skręcającego
+## auta, które jest wtedy ustawione ukosem) albo kończą na tym samym
+## wylocie. Auto czeka na linii, jeśli przejeżdża ktoś kolidujący albo czeka ktoś, kto ma
+## pierwszeństwo: wcześniej przyjechał (> 1 s), a przy równoczesnym - jedzie z prawej.
+## Gdy wszyscy ustępują sobie nawzajem (4 auta naraz), po 1,5 s rusza najdłużej czekający.
+
+const MODELS: Array = [
+	["sedan", 3.0], ["sedan-sports", 1.0], ["hatchback-sports", 2.0], ["suv", 2.0], ["suv-luxury", 1.0],
+	["taxi", 1.5], ["police", 0.4], ["van", 1.0], ["truck", 0.8], ["ambulance", 0.25], ["garbage-truck", 0.3],
+]
+const MODEL_DIR: String = "res://assets/models/cars/%s.glb"
+const SCALE: float = 1.5          ## Car Kit: sedan 2,55 j. -> 3,8 m
+const LANE: float = 1.45          ## oś pasa od osi jezdni (ruch prawostronny)
+const HALF: float = WorldGenerator.M * 0.5
+const SNAP_INTERVAL: float = 1.0 / 15.0
+const RENDER_DELAY: float = 0.12
+
+const SPAWN_MIN: float = 35.0
+const SPAWN_MAX: float = 80.0
+const DESPAWN_FAR: float = 180.0
+const KEEP_NEAR: float = 22.0     ## bliżej gracza auto nigdy nie znika
+const UNSEEN_TIME: float = 3.0
+const RECYCLE_DIST: float = 90.0  ## niewidoczne auto dalej niż to znika po UNSEEN_TIME
+const UNSEEN_MAX: float = 15.0    ## ... a bliżej (ale > KEEP_NEAR) po tylu sekundach
+const VIEW_COS: float = 0.26      ## ~75° od kierunku patrzenia (z zapasem na kamerę zza auta)
+
+enum { OBS_CAR, OBS_VAN, OBS_PED }
+
+var gen: WorldGenerator
+var cars: Dictionary = {}          ## id -> TrafficCar
+## Przeszkody dla SI (host, odświeżane 10x/s): [pozycja, promień, prędkość, rodzaj, węzeł]
+var obstacles: Array = []
+var time: float = 0.0              ## zegar hosta (do stanu wysyłanego klientom)
+
+var _scenes: Array[PackedScene] = []
+var _weights: PackedFloat32Array = []
+var _mask: Dictionary = {}         ## moduł drogi -> wyloty używane przez ruch (bez zamkniętych)
+var _spawnable: Array[Vector2i] = []
+var _junctions: Dictionary = {}    ## moduł -> {holders, waiting, last_grant}
+var _conflict: Dictionary = {}     ## (din, dout, din2, dout2) -> bool
+var _rng := RandomNumberGenerator.new()
+var _next_id: int = 1
+var _peers: Array[int] = []        ## host: klienci z gotowym ruchem
+var _snap_timer: float = 0.0
+var _vis_timer: float = 0.0
+var _spawn_timer: float = 0.0
+var _obs_timer: float = 0.0
+var _ped_prev: Dictionary = {}     ## gracz -> poprzednia pozycja (prędkość pieszego)
+var _views: Array = []             ## [oko, kierunek] każdego gracza
+# Klient
+var _clock_offset: float = -INF
+var _synced: bool = false
+var _request_timer: float = 0.5
+var _audio_timer: float = 0.0
+var horn_stream: AudioStreamWAV
+var engine_stream: AudioStream
+
+
+func _ready() -> void:
+	_rng.randomize()
+	for entry: Array in MODELS:
+		var path: String = MODEL_DIR % entry[0]
+		_scenes.append(load(path) as PackedScene if ResourceLoader.exists(path) else null)
+		_weights.append(entry[1] if ResourceLoader.exists(path) else 0.0)
+	_build_network()
+	_build_conflicts()
+	horn_stream = _make_horn()
+	var eng: String = "res://assets/audio/van/engine_drive.ogg"
+	if ResourceLoader.exists(eng):
+		engine_stream = (load(eng) as AudioStream).duplicate()
+		if engine_stream is AudioStreamOggVorbis:
+			(engine_stream as AudioStreamOggVorbis).loop = true
+	if multiplayer.is_server():
+		Net.peer_left.connect(func(id: int) -> void: _peers.erase(id))
+
+
+func is_host() -> bool:
+	return multiplayer.multiplayer_peer == null or multiplayer.is_server()
+
+
+func _physics_process(delta: float) -> void:
+	time += delta
+	if not is_host():
+		_client_tick(delta)
+		return
+	_obs_timer -= delta
+	if _obs_timer <= 0.0:
+		_obs_timer = 0.1
+		_update_obstacles(0.1)
+	_vis_timer -= delta
+	if _vis_timer <= 0.0:
+		_vis_timer = 0.25
+		_update_visibility(0.25)
+	_spawn_timer -= delta
+	if _spawn_timer <= 0.0:
+		_spawn_timer = 0.15 if cars.size() < Settings.traffic_cars() / 2 else 0.4
+		if cars.size() < Settings.traffic_cars():
+			_try_spawn()
+	_snap_timer -= delta
+	if _snap_timer <= 0.0:
+		_snap_timer = SNAP_INTERVAL
+		_send_snapshot()
+	_audio_timer -= delta
+	if _audio_timer <= 0.0:
+		_audio_timer = 0.5
+		_update_audio()
+
+
+# --- Sieć dróg ------------------------------------------------------------------------------
+
+func _build_network() -> void:
+	var stubs: Dictionary = gen._edge.stubs if gen._edge != null else {}
+	for m: Vector2i in gen._road_mask:
+		if gen._type.get(m, 0) != WorldGenerator.ROAD or stubs.has(m):
+			continue
+		var mask: int = 0
+		for d: int in WorldGenerator.DIRS:
+			var nb: Vector2i = m + WorldGenerator.DIRS[d]
+			if (gen._road_mask[m] & d) and gen._type.get(nb, 0) == WorldGenerator.ROAD and not stubs.has(nb) \
+					and (gen._road_mask.get(nb, 0) & opposite(d)):
+				mask |= d
+		if mask == 0:
+			continue
+		_mask[m] = mask
+		if mask == (WorldGenerator.N | WorldGenerator.S) or mask == (WorldGenerator.E | WorldGenerator.W):
+			_spawnable.append(m)
+
+
+static func opposite(d: int) -> int:
+	return {WorldGenerator.N: WorldGenerator.S, WorldGenerator.S: WorldGenerator.N,
+			WorldGenerator.E: WorldGenerator.W, WorldGenerator.W: WorldGenerator.E}[d]
+
+
+static func dir3(d: int) -> Vector3:
+	var v: Vector2i = WorldGenerator.DIRS[d]
+	return Vector3(v.x, 0, v.y)
+
+
+func is_junction(m: Vector2i) -> bool:
+	return gen._bits(_mask.get(m, 0)) >= 3
+
+
+func has_road(m: Vector2i) -> bool:
+	return _mask.has(m)
+
+
+## Kolejny wylot z modułu przy wjeździe w kierunku `din`: prosto częściej niż w bok,
+## zawracanie tylko w ślepej uliczce.
+func pick_exit(m: Vector2i, din: int) -> int:
+	var mask: int = _mask.get(m, 0)
+	var options: Array[int] = []
+	var weights: Array[float] = []
+	for d: int in WorldGenerator.DIRS:
+		if (mask & d) and d != opposite(din):
+			options.append(d)
+			weights.append(2.2 if d == din else 1.0)
+	if options.is_empty():
+		return opposite(din)
+	var total: float = 0.0
+	for w in weights:
+		total += w
+	var r: float = _rng.randf() * total
+	for i in options.size():
+		r -= weights[i]
+		if r <= 0.0:
+			return options[i]
+	return options[-1]
+
+
+## Odcinek trasy przez moduł: tor pasa od wjazdu do wylotu (łuk na skrętach).
+func make_leg(m: Vector2i, din: int, dout: int, center := Vector3.INF) -> Dictionary:
+	var c: Vector3 = gen._center(m) if center == Vector3.INF else center
+	var t_in: Vector3 = dir3(din)
+	var t_out: Vector3 = dir3(dout)
+	var r_in: Vector3 = t_in.cross(Vector3.UP)
+	var r_out: Vector3 = t_out.cross(Vector3.UP)
+	var a: Vector3 = c - t_in * HALF + r_in * LANE
+	var b: Vector3 = c + t_out * HALF + r_out * LANE
+	var pts := PackedVector3Array()
+	var limit: float = INF
+	if din == dout:
+		for k in 4:
+			pts.append(a.lerp(b, k / 3.0))
+	elif dout == opposite(din):
+		limit = 2.2
+		pts = PackedVector3Array([a, c + r_in * LANE, c + t_in * 1.6 + r_in * 0.6, c + t_in * 2.2,
+				c + t_in * 1.6 - r_in * 0.6, c - r_in * LANE, b])
+	else:
+		var ctrl: Vector3 = a + t_in * (b - a).dot(t_in)
+		for k in 9:
+			var t: float = k / 8.0
+			pts.append(a.lerp(ctrl, t).lerp(ctrl.lerp(b, t), t))
+		limit = 3.0 if r_in.dot(t_out) > 0.5 else 4.8  # w prawo ciaśniej
+	var cum := PackedFloat32Array([0.0])
+	for k in range(1, pts.size()):
+		cum.append(cum[k - 1] + pts[k - 1].distance_to(pts[k]))
+	return {"m": m, "din": din, "dout": dout, "pts": pts, "cum": cum, "len": cum[-1],
+			"junction": is_junction(m), "limit": limit}
+
+
+## Najbliższy moduł drogi do punktu (do powrotu na drogę po wypadnięciu).
+func nearest_road(p: Vector3) -> Vector2i:
+	var g := Vector2i(roundi((p.x - WorldGenerator.ORIGIN.x) / WorldGenerator.M), roundi((p.z - WorldGenerator.ORIGIN.y) / WorldGenerator.M))
+	var best := Vector2i(-99999, 0)
+	var best_d: float = INF
+	for r in 4:
+		for x in range(g.x - r, g.x + r + 1):
+			for z in range(g.y - r, g.y + r + 1):
+				var m := Vector2i(x, z)
+				if _mask.has(m):
+					var dd: float = gen._center(m).distance_squared_to(Vector3(p.x, 0, p.z))
+					if dd < best_d:
+						best_d = dd
+						best = m
+		if best.x != -99999:
+			return best
+	return best
+
+
+# --- Pierwszeństwo na skrzyżowaniach ----------------------------------------------------------
+
+func _build_conflicts() -> void:
+	var moves: Array = []
+	for din: int in WorldGenerator.DIRS:
+		for dout: int in WorldGenerator.DIRS:
+			if dout != opposite(din):
+				moves.append([din, dout, _dense(make_leg(Vector2i.ZERO, din, dout, Vector3.ZERO))])
+	for a: Array in moves:
+		for b: Array in moves:
+			var hit: bool = a[1] == b[1] and a[0] != b[0]
+			if not hit and a[0] != b[0]:
+				for p: Vector3 in a[2]:
+					for q: Vector3 in b[2]:
+						if p.distance_squared_to(q) < 3.0 * 3.0:
+							hit = true
+							break
+					if hit:
+						break
+			_conflict[_key(a[0], a[1], b[0], b[1])] = hit
+
+
+func _dense(leg: Dictionary) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var pts: PackedVector3Array = leg["pts"]
+	for k in range(1, pts.size()):
+		var n: int = maxi(1, int(pts[k - 1].distance_to(pts[k]) / 0.5))
+		for i in n:
+			var p: Vector3 = pts[k - 1].lerp(pts[k], float(i) / n)
+			if absf(p.x) < HALF - 0.2 and absf(p.z) < HALF - 0.2:  # tylko wnętrze skrzyżowania
+				out.append(p)
+	return out
+
+
+static func _key(a: int, b: int, c: int, d: int) -> int:
+	return a | (b << 4) | (c << 8) | (d << 12)
+
+
+## Czy auto może wjechać na skrzyżowanie (wołane co tick SI, gdy zbliża się do linii).
+func request_junction(car: TrafficCar, leg: Dictionary) -> bool:
+	var m: Vector2i = leg["m"]
+	if not _junctions.has(m):
+		_junctions[m] = {"holders": {}, "waiting": {}, "last_grant": time}
+	var j: Dictionary = _junctions[m]
+	var holders: Dictionary = j["holders"]
+	var waiting: Dictionary = j["waiting"]
+	if holders.has(car.id):
+		return true
+	for hid: int in holders.keys():  # porzucone (auto zniknęło / utknęło)
+		if not cars.has(hid) or time - holders[hid]["t"] > 25.0:
+			holders.erase(hid)
+	for wid: int in waiting.keys():
+		if time - waiting[wid]["seen"] > 0.6:
+			waiting.erase(wid)
+	if not waiting.has(car.id):
+		waiting[car.id] = {"din": leg["din"], "dout": leg["dout"], "t": time, "seen": time}
+	var me: Dictionary = waiting[car.id]
+	me["seen"] = time
+	for hid: int in holders:
+		var h: Dictionary = holders[hid]
+		if _conflict.get(_key(h["din"], h["dout"], me["din"], me["dout"]), true):
+			return false
+	var blocked: bool = false
+	var oldest: bool = true
+	for wid: int in waiting:
+		if wid == car.id:
+			continue
+		var o: Dictionary = waiting[wid]
+		if o["t"] < me["t"] or (o["t"] == me["t"] and wid < car.id):
+			oldest = false
+		if _conflict.get(_key(o["din"], o["dout"], me["din"], me["dout"]), true) and _yields(me, o):
+			blocked = true
+	if blocked and not (holders.is_empty() and oldest and time - j["last_grant"] > 1.5):
+		return false
+	holders[car.id] = {"din": me["din"], "dout": me["dout"], "t": time}
+	waiting.erase(car.id)
+	j["last_grant"] = time
+	return true
+
+
+## Czy `me` ustępuje `other`: tamten przyjechał wyraźnie wcześniej albo równo z nami i z prawej.
+func _yields(me: Dictionary, other: Dictionary) -> bool:
+	if other["t"] < me["t"] - 1.0:
+		return true
+	if other["t"] > me["t"] + 1.0:
+		return false
+	var right: Vector3 = dir3(me["din"]).cross(Vector3.UP)
+	return dir3(other["din"]).dot(right) < -0.7  # jedzie w naszą lewą stronę = nadjeżdża z prawej
+
+
+func release_junction(car_id: int, m: Vector2i) -> void:
+	if _junctions.has(m):
+		(_junctions[m]["holders"] as Dictionary).erase(car_id)
+		(_junctions[m]["waiting"] as Dictionary).erase(car_id)
+
+
+# --- Przeszkody i widoczność (host) -------------------------------------------------------------
+
+func _update_obstacles(dt: float) -> void:
+	obstacles.clear()
+	for id: int in cars:
+		var car: TrafficCar = cars[id]
+		var f: Vector3 = car.forward()
+		var off: float = maxf(car.half_l - car.half_w, 0.0)
+		for s: float in [-1.0, 1.0]:
+			obstacles.append([car.global_position + f * off * s, car.half_w, car.linear_velocity, OBS_CAR, car])
+	for node in get_tree().get_nodes_in_group("vehicles"):
+		var van := node as Node3D
+		var vf: Vector3 = van.global_basis.z
+		vf.y = 0.0
+		vf = vf.normalized()
+		var vel: Vector3 = (van as RigidBody3D).linear_velocity if multiplayer.is_server() else Vector3.ZERO
+		for s: float in [-1.8, 0.0, 1.8]:
+			obstacles.append([van.global_position + vf * s, 1.45, vel, OBS_VAN, van])
+	_views.clear()
+	for id: int in Net.players:
+		var p := Net.players[id] as Player
+		if p == null or not is_instance_valid(p):
+			continue
+		_views.append([p.head.global_position, -p.head.global_basis.z])
+		var seated: bool = not p._find_my_seat().is_empty()
+		var prev: Vector3 = _ped_prev.get(p, p.global_position)
+		_ped_prev[p] = p.global_position
+		if seated:
+			continue
+		obstacles.append([p.global_position, 0.45, (p.global_position - prev) / dt, OBS_PED, p])
+
+
+## Czy któryś gracz widzi punkt (stożek patrzenia + zasłonięcie budynkiem).
+func seen_by_anyone(p: Vector3, exclude: RID = RID()) -> bool:
+	for v: Array in _views:
+		var eye: Vector3 = v[0]
+		var to: Vector3 = p - eye
+		var d: float = to.length()
+		if d < KEEP_NEAR:
+			return true
+		if d > DESPAWN_FAR or to.dot(v[1]) < VIEW_COS * d:
+			continue
+		var q := PhysicsRayQueryParameters3D.create(eye, p)
+		q.collision_mask = 1
+		if exclude.is_valid():
+			q.exclude = [exclude]
+		if get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+			return true
+	return false
+
+
+func _nearest_player_dist(p: Vector3) -> float:
+	var best: float = INF
+	for v: Array in _views:
+		best = minf(best, Vector2((v[0] as Vector3).x - p.x, (v[0] as Vector3).z - p.z).length())
+	return best
+
+
+func _update_visibility(dt: float) -> void:
+	for id: int in cars.keys():
+		var car: TrafficCar = cars[id]
+		var p: Vector3 = car.global_position + Vector3.UP
+		var near: float = _nearest_player_dist(p)
+		if near > DESPAWN_FAR or car.global_position.y < -10.0:
+			_despawn(id)
+			continue
+		if seen_by_anyone(p, car.get_rid()):
+			car.unseen = 0.0
+		else:
+			car.unseen += dt
+			# Niewidoczne auto w okolicy zostaje (zaraz może wjechać w pole widzenia),
+			# dalsze idzie do recyklingu i pojawia się bliżej któregoś gracza.
+			if (car.unseen > UNSEEN_TIME and near > RECYCLE_DIST) or car.unseen > UNSEEN_MAX:
+				_despawn(id)
+	# Za dużo aut (gracz zmniejszył limit) - znikają te niewidoczne.
+	if cars.size() > Settings.traffic_cars():
+		for id: int in cars.keys():
+			if cars.size() <= Settings.traffic_cars():
+				break
+			if (cars[id] as TrafficCar).unseen > 0.0:
+				_despawn(id)
+
+
+# --- Pojawianie się i znikanie ------------------------------------------------------------------
+
+func _try_spawn() -> void:
+	if _views.is_empty() or _spawnable.is_empty():
+		return
+	var anchor: Vector3 = _views[_rng.randi_range(0, _views.size() - 1)][0]
+	for attempt in 24:
+		var m: Vector2i = _spawnable[_rng.randi_range(0, _spawnable.size() - 1)]
+		var c: Vector3 = gen._center(m)
+		var d: float = Vector2(c.x - anchor.x, c.z - anchor.z).length()
+		if d < SPAWN_MIN or d > SPAWN_MAX or _nearest_player_dist(c) < SPAWN_MIN * 0.8:
+			continue
+		var mask: int = _mask[m]
+		var dirs: Array[int] = []
+		for dd: int in WorldGenerator.DIRS:
+			if mask & dd:
+				dirs.append(dd)
+		var din: int = dirs[_rng.randi_range(0, 1)]
+		var heading: Vector3 = dir3(din)
+		var pos: Vector3 = c + heading.cross(Vector3.UP) * LANE
+		var free: bool = true
+		for o: Array in obstacles:
+			if (o[0] as Vector3).distance_to(pos) < 11.0:
+				free = false
+				break
+		for car: TrafficCar in cars.values():
+			if car.global_position.distance_to(pos) < 11.0:
+				free = false
+				break
+		if not free or seen_by_anyone(pos + Vector3.UP):
+			continue
+		_spawn(m, din, pos, heading)
+		return
+
+
+func _pick_model() -> int:
+	var total: float = 0.0
+	for w in _weights:
+		total += w
+	var r: float = _rng.randf() * total
+	for i in _weights.size():
+		r -= _weights[i]
+		if r <= 0.0:
+			return i
+	return 0
+
+
+func _spawn(m: Vector2i, din: int, pos: Vector3, heading: Vector3) -> void:
+	var id: int = _next_id
+	_next_id += 1
+	var model: int = _pick_model()
+	var t := Transform3D(Basis(Vector3.UP, atan2(heading.x, heading.z)), pos + Vector3(0, 0.02, 0))
+	var car: TrafficCar = _create(id, model, t)
+	car.start_route(m, din)
+	for peer in _peers:
+		_rpc_spawn.rpc_id(peer, id, model, t, time)
+
+
+func _create(id: int, model: int, t: Transform3D) -> TrafficCar:
+	var car := TrafficCar.new()
+	car.name = "Car%d" % id
+	car.id = id
+	car.manager = self
+	car.model_scene = _scenes[model]
+	car.transform = t
+	add_child(car)
+	cars[id] = car
+	return car
+
+
+func _despawn(id: int) -> void:
+	if not cars.has(id):
+		return
+	var car: TrafficCar = cars[id]
+	car.release_all()
+	cars.erase(id)
+	obstacles = obstacles.filter(func(o: Array) -> bool: return o[4] != car)
+	car.queue_free()
+	if is_host():
+		for peer in _peers:
+			_rpc_despawn.rpc_id(peer, id)
+
+
+func honk(car: TrafficCar) -> void:
+	car.play_horn()
+	for peer in _peers:
+		_rpc_honk.rpc_id(peer, car.id)
+
+
+# --- Synchronizacja -----------------------------------------------------------------------------
+
+func _send_snapshot() -> void:
+	if _peers.is_empty():
+		return
+	var data := PackedFloat32Array()
+	data.resize(cars.size() * 10)
+	var k: int = 0
+	for id: int in cars:
+		var car: TrafficCar = cars[id]
+		var q: Quaternion = car.global_basis.get_rotation_quaternion()
+		var p: Vector3 = car.global_position
+		var vals: Array[float] = [float(id), p.x, p.y, p.z, q.x, q.y, q.z, q.w, car.speed(), car.steer]
+		for v in vals:
+			data[k] = v
+			k += 1
+	for peer in _peers:
+		_rpc_state.rpc_id(peer, time, data)
+
+
+func _client_tick(delta: float) -> void:
+	if not _synced:
+		_request_timer -= delta
+		if _request_timer <= 0.0:
+			_request_timer = 2.0
+			_rpc_request_full.rpc_id(1)
+	var render_t: float = time + _clock_offset - RENDER_DELAY
+	if _clock_offset == -INF:
+		return
+	for car: TrafficCar in cars.values():
+		car.client_update(render_t, delta)
+	_audio_timer -= delta
+	if _audio_timer <= 0.0:
+		_audio_timer = 0.5
+		_update_audio()
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_full() -> void:
+	if not multiplayer.is_server():
+		return
+	var peer: int = multiplayer.get_remote_sender_id()
+	if not peer in _peers:
+		_peers.append(peer)
+	_rpc_hello.rpc_id(peer, time)
+	for id: int in cars:
+		var car: TrafficCar = cars[id]
+		_rpc_spawn.rpc_id(peer, id, _scenes.find(car.model_scene), car.global_transform, time)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_hello(host_time: float) -> void:
+	_synced = true
+	_clock_offset = maxf(_clock_offset, host_time - time)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_spawn(id: int, model: int, t: Transform3D, host_time: float) -> void:
+	_synced = true
+	if cars.has(id) or model < 0 or model >= _scenes.size():
+		return
+	var car: TrafficCar = _create(id, model, t)
+	car.push_state(host_time, t.origin, t.basis.get_rotation_quaternion(), 0.0, 0.0)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_despawn(id: int) -> void:
+	_despawn(id)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _rpc_state(host_time: float, data: PackedFloat32Array) -> void:
+	var offset: float = host_time - time
+	# Największe przesunięcie = najmniejsze opóźnienie sieci; skoki opóźnienia nie szarpią obrazu.
+	_clock_offset = offset if offset > _clock_offset else lerpf(_clock_offset, offset, 0.02)
+	for k in range(0, data.size(), 10):
+		var car: TrafficCar = cars.get(int(data[k]))
+		if car != null:
+			car.push_state(host_time, Vector3(data[k + 1], data[k + 2], data[k + 3]),
+					Quaternion(data[k + 4], data[k + 5], data[k + 6], data[k + 7]), data[k + 8], data[k + 9])
+
+
+@rpc("authority", "call_remote", "unreliable")
+func _rpc_honk(id: int) -> void:
+	var car: TrafficCar = cars.get(id)
+	if car != null:
+		car.play_horn()
+
+
+# --- Dźwięk -------------------------------------------------------------------------------------
+
+## Silnik słychać tylko z aut blisko kamery (mało odtwarzaczy naraz).
+func _update_audio() -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	for car: TrafficCar in cars.values():
+		car.set_engine_audible(car.global_position.distance_to(cam.global_position) < 32.0)
+
+
+## Klakson: dwa tony (jak w małym aucie), generowany raz w pamięci.
+func _make_horn() -> AudioStreamWAV:
+	var rate: int = 22050
+	var n: int = int(rate * 0.42)
+	var bytes := PackedByteArray()
+	bytes.resize(n * 2)
+	for i in n:
+		var t: float = float(i) / rate
+		var env: float = minf(1.0, t / 0.02) * minf(1.0, (0.42 - t) / 0.05)
+		var s: float = 0.0
+		for f: float in [392.0, 494.0]:
+			var ph: float = fmod(t * f, 1.0)
+			s += (1.0 if ph < 0.5 else -1.0) * 0.6 + sin(TAU * f * t) * 0.4
+		var v: int = int(clampf(s * 0.22 * env, -1.0, 1.0) * 32000.0)
+		bytes.encode_s16(i * 2, v)
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = rate
+	wav.stereo = false
+	wav.data = bytes
+	return wav

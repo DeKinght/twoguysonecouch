@@ -90,6 +90,29 @@ i napisem "ZLECENIE". Modele rysowane przez MultiMesh (kilkadziesiąt węzłów 
   i do sypialni otwierane na E, lampy, 17 mebli do zabrania. Dom losuje się na przedmieściu.
 
 
+## Ruch uliczny (`scripts/traffic/`)
+Auta z Kenney Car Kit (sedan, SUV, taxi, policja, ciężarówka, śmieciarka...) ze skrętnymi kołami jeżdżą
+prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach -> **Ruch uliczny**
+(Wyłączony / Mały 8 / Średni 14 / Duży 22; liczy się ustawienie hosta).
+- **Gdzie**: auta pojawiają się 35-80 m od graczy, zawsze poza ich wzrokiem. Auto, którego nikt nie widzi
+  (poza polem widzenia albo za budynkiem) przez 3 s i które jest dalej niż 90 m, znika i pojawia się nowe
+  bliżej któregoś gracza; bliżej niż 22 m auto nigdy nie znika.
+- **Pierwszeństwo**: każde skrzyżowanie przydziela przejazd; kolidujące tory (z zapasem na obrys
+  skręcającego auta) jadą po kolei - pierwszeństwo ma ten, kto przyjechał wcześniej, a przy równoczesnym
+  dojeździe ten z prawej. Auta trzymają odstęp, zwalniają przed zakrętami, stają z zapasem przed linią.
+- **Piesi**: kierowca zauważa gracza na swoim torze dopiero po czasie reakcji (0,55-1,9 s, różny dla
+  każdego) i hamuje z ograniczoną przyczepnością - wejście tuż przed auto kończy się potrąceniem
+  (gracz się przewraca i odlatuje). Stojącego na jezdni gracza (albo zaparkowany van) auto obtrąbi,
+  a po kilku sekundach ominie przeciwnym pasem, jeśli nic z naprzeciwka nie jedzie.
+- **Fizyka** (`traffic_car.gd`): ciało sztywne, przyczepność opon liczona ręcznie (koło tarcia µ = 0,9).
+  Uderzone vanem auto ślizga się, obraca, może wylecieć z drogi; kierowca chwilę stoi, potem wraca
+  na pas (w razie potrzeby cofając). Kontakt z jezdnią przez 4 kule w miejscu kół (bez zaczepiania
+  o styki podłoża).
+- **Sieć**: fizykę i SI liczy host; klienci dostają zdarzenia (pojawienie, zniknięcie, klakson) i 15x/s
+  stan wszystkich aut, który interpolują (~0,12 s opóźnienia). Dźwięk silnika tylko dla aut blisko kamery,
+  klakson generowany w pamięci.
+- Zaparkowane auta stoją na poboczu (nie na pasie) i nie tuż przy skrzyżowaniach.
+
 ## Wydajność
 - Ustawienia → **Limit klatek** (30/60/90/120/144/bez limitu, domyślnie 60). **F3** w grze: licznik FPS,
   liczba rysowanych obiektów, wywołań rysowania i trójkątów.
