@@ -45,6 +45,8 @@ func _spawn_all_players() -> void:
 	# Każdy gracz dostaje losowy wygląd postaci, bez powtórek (dopóki starczy wariantów).
 	var skins: Array = range(CharacterModel.VARIANTS.size())
 	skins.shuffle()
+	if CharacterModel.MAIN_ONLY:
+		skins = [CharacterModel.MAIN_VARIANT]
 	for i in ids.size():
 		spawner.spawn({"id": ids[i], "pos": _spawn_pos(i), "skin": skins[i % skins.size()]})
 

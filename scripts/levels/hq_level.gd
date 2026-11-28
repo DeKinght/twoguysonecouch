@@ -1,45 +1,81 @@
 extends "res://scripts/levels/level.gd"
-## Siedziba firmy (baza między zleceniami). Budowana w kodzie według rzutu z góry:
+## Siedziba firmy (baza między zleceniami): budynek z modelu 3D (Meshy AI) + wystrój z kodu.
 ##
-##   z=0  ┌── WC ──┬───────── okno ────── TV ──────── regał ─── okno ── biurko(PC) ──┐
-##        │ toaleta drzwi                  kanapa      │                            │
-##        ├────────┘                                   regał                  regał │
-##        │ regał────────                                                    │      │
-##  BRAMA │  ┌──────────────┐  warsztat  ┌──────── drzwi ───────────────────┘      │
-## (x=0)  │  │ miejsce auta │  (stół)    │ SKLEP: regał            okno            │
-##        │  └──────────────┘            │ półka z przedmiotami do kupienia         │
-## z=10.8 └────── okno ──────────────────┴──────────────────────────────────────────┘
-##        x=0                                                                   x=20
+## Model: assets/models/hq/hq_building.glb, przygotowany skryptem
+## tools/blender/prepare_hq_building.py (usunięta ściana między garażem a sklepem, roleta
+## z otworu bramy i wtopione w model drobiazgi; skala i obrót do układu poziomu).
+## Kolizja budynku = dokładnie jego siatka (trimesh), więc hitboxy zgadzają się ze ścianami.
 ##
-## Skala: 1 px rzutu = 0,01465 m (budynek 20 x 10,8 m). +X w prawo, +Z w dół rzutu.
+## Rzut (x w prawo = wschód, z w dół = południe), wymiary wnętrza w metrach:
+##
+##   z=3,5   ┌──────────── GARAŻ (sufit 7,5 m) ──────────────────┐ x=10,2
+##           │ skrzynia  regał z kartonami     stół warsztatowy   │
+##   BRAMA   │ ┌─────────── miejsce na busa ───────────┐          │
+##   (x=0,   │ │                                        │  pachołki│
+##   z 4,7-  │ └────────────────────────────────────────┘          │
+##   10,4)   │ kartony do noszenia                                 │
+##   z=12    └──┬────────── przejście (dawna ściana) ───────────┬──┘
+##              │ półka                              regał      │
+##              │ SKLEPU      kanapa                            │
+##              ├─────┐       (dywan)                  biurko   │
+##              │ WC  drzwi   TV na kartonach          z PC     │
+##   z=18,9     └─────┴─────────────────────────────────────────┘ x=9,6
+##             x=2,0     dawny sklep (sufit 6,3 m)
+##
 ## Tekstury i plakaty są opcjonalne - jeśli pliki istnieją, podpinają się same:
-##   res://assets/textures/hq_floor.(png|jpg)   beton podłogi
-##   res://assets/textures/hq_wall.(png|jpg)    ściany
+##   res://assets/textures/hq_floor.(png|jpg)   posadzka
+##   res://assets/textures/hq_wall.(png|jpg)    ściany wewnątrz (panele na ścianach modelu) i WC
+##   res://assets/textures/hq_ceiling.(png|jpg) sufity
 ##   res://assets/textures/garage_door.(png|jpg) brama garażowa
 ##   res://assets/posters/poster_1..9.(png|jpg) plakaty (pionowe 2:3)
 
 const ITEM_SCENE: PackedScene = preload("res://scenes/items/grabbable.tscn")
 const FURNITURE: String = "res://assets/models/furniture/%s.glb"
+const BUILDING_MODEL: String = "res://assets/models/hq/hq_building.glb"
 
-const W: float = 20.0          ## szerokość budynku (X)
-const D: float = 10.77         ## głębokość budynku (Z)
-const WALL_H: float = 4.0      ## wysokość ścian = sufit (wyżej, żeby dostawczak wjeżdżał pod otwartą bramą)
-const T: float = 0.2           ## grubość ścian
+## Wnętrze (wewnętrzne powierzchnie ścian, zmierzone na siatce budynku).
+const GARAGE_X0: float = 1.3
+const GARAGE_X1: float = 10.17
+const GARAGE_Z0: float = 3.53       ## północna ściana garażu
+const GARAGE_Z1: float = 11.8       ## południowa krawędź garażu (dalej przejście)
+const GARAGE_CEIL: float = 7.53
+const SHOP_X0: float = 2.01
+const SHOP_X1: float = 9.58
+const SHOP_Z0: float = 12.5
+const SHOP_Z1: float = 18.86        ## południowa ściana
+const SHOP_CEIL: float = 6.27
+const WALL_H: float = SHOP_CEIL     ## ścianki działowe (WC) sięgają sufitu sklepu
+const T: float = 0.2                ## grubość ścianek działowych
 const DOOR_H: float = 2.1
-## Otwór bramy garażowej: od-do (Z) i wysokość. Dostawczak ma 2,8 m szerokości i 3,05 m wysokości.
-const GATE_Z0: float = 5.2
-const GATE_Z1: float = 9.96
-const GATE_H: float = 3.4
-const SILL: float = 1.0        ## parapet okna
-const WIN_TOP: float = 2.3
+## Otwór bramy garażowej: od-do (Z), wysokość i położenie skrzydła (X, w grubości ściany).
+## Dostawczak ma 2,8 m szerokości i 3,05 m wysokości.
+const GATE_Z0: float = 4.5     ## skrzydło zachodzi lekko w ściany (otwór: 4,6-10,75)
+const GATE_Z1: float = 10.85
+const GATE_H: float = 5.33
+const GATE_X: float = 1.0
+## WC w południowo-zachodnim rogu dawnego sklepu.
+const WC_X1: float = 4.1
+const WC_Z0: float = 16.8
 
 const COL_WALL: Color = Color(0.86, 0.84, 0.79)
 const COL_FLOOR: Color = Color(0.56, 0.56, 0.54)
-const COL_CEILING: Color = Color(0.78, 0.78, 0.76)
+## Skala tekstury posadzki: obrazek (2 x 2 płyty) powtarza się co 1 / FLOOR_UV m - płyty po 2 m.
+const FLOOR_UV: float = 0.25
+## Tekstura ścian wewnątrz (hq_wall): powtarza się co 1 / WALL_UV m.
+const WALL_UV: float = 0.6  # cegły (4 w rzędzie na obrazku) ~0,4 x 0,17 m
+## Tekstura sufitu (hq_ceiling, 2 x 4 płyty): powtarza się co 1 / CEILING_UV m - płyty ~2 x 1 m.
+const CEILING_UV: float = 0.25
+## Wewnętrzna powierzchnia zachodniej ściany garażu i nadproża nad przejściem do sklepu.
+const GARAGE_WEST_X: float = 1.33
+## Okładzina ścian (panele z teksturą) stoi tyle przed ścianą modelu - nierówna siatka z AI
+## nigdzie przez nią nie przebija. Wszystko, co wisi na ścianach lub stoi przy nich, jest
+## odsunięte o tyle samo.
+const SKIN: float = 0.07
+const LINTEL_Z: float = 11.86
 const COL_GROUND: Color = Color(0.33, 0.5, 0.29)
 const COL_ASPHALT: Color = Color(0.2, 0.2, 0.22)
 const COL_GARAGE: Color = Color(0.55, 0.12, 0.12)
-const COL_RACK: Color = Color(0.95, 0.72, 0.15)      ## żółte regały (jak na rzucie)
+const COL_RACK: Color = Color(0.95, 0.72, 0.15)      ## żółte regały
 const COL_RACK_SHELF: Color = Color(0.42, 0.42, 0.45)
 const COL_WOOD: Color = Color(0.55, 0.38, 0.22)
 const COL_PAINT: Color = Color(1.0, 0.85, 0.2)
@@ -56,18 +92,21 @@ const LAMP_COLOR: Color = Color(1.0, 0.82, 0.52)
 const FLICKER_MIN: float = 3.0
 const FLICKER_MAX: float = 7.0
 const FLICKER_OFF: float = 0.5
+## Lampy wiszą na linkach pod wysokim sufitem: oprawa na tej wysokości (nad otwartą bramą,
+## która leży poziomo na wysokości GATE_H), ale co najmniej 1,2 m pod sufitem.
+const LAMP_HEIGHT: float = 5.9
 
 ## Plakaty: [pozycja środka, obrót Y (w stronę pokoju), roboczy tytuł]
 const POSTERS: Array = [
-	[Vector3(4.9, 1.7, 0.12), 0.0, "Lift with your back"],
-	[Vector3(9.52, 2.45, 0.12), 0.0, "Days without an incident"],
-	[Vector3(16.2, 2.35, 0.12), 0.0, "Employee of the month"],
-	[Vector3(19.88, 1.7, 2.8), -PI / 2.0, "Fragile is just a suggestion"],
-	[Vector3(1.3, 1.7, 10.65), PI, "Wanted: pivot"],
-	[Vector3(6.6, 1.7, 10.65), PI, "The Stairs 2"],
-	[Vector3(2.5, 1.6, 0.12), 0.0, "Restroom"],
-	[Vector3(4.08, 1.7, 2.45), PI / 2.0, "Your back belongs to the company"],
-	[Vector3(12.3, 1.7, 6.82), 0.0, "Shop"],
+	[Vector3(3.9, 3.3, GARAGE_Z0 + SKIN + 0.02), 0.0, "Lift with your back"],
+	[Vector3(5.75, 3.3, GARAGE_Z0 + SKIN + 0.02), 0.0, "Days without an incident"],
+	[Vector3(7.3, 2.4, SHOP_Z1 - SKIN - 0.02), PI, "Employee of the month"],
+	[Vector3(GARAGE_X1 - SKIN - 0.02, 2.4, 10.6), -PI / 2.0, "Fragile is just a suggestion"],
+	[Vector3(SHOP_X1 - SKIN - 0.02, 2.4, 16.0), -PI / 2.0, "Wanted: pivot"],
+	[Vector3(SHOP_X0 + SKIN + 0.02, 2.9, 15.6), PI / 2.0, "The Stairs 2"],
+	[Vector3(3.0, 2.9, WC_Z0 - T * 0.5 - 0.01), PI, "Restroom"],
+	[Vector3(WC_X1 + T * 0.5 + 0.01, 2.0, 17.8), PI / 2.0, "Your back belongs to the company"],
+	[Vector3(SHOP_X0 + SKIN + 0.02, 2.9, 13.4), PI / 2.0, "Shop"],
 ]
 
 var _geo: Node3D
@@ -90,6 +129,8 @@ func _ready() -> void:
 	add_child(_decor_root)
 
 	_build_ground()
+	_build_building()
+	_build_wall_skin()
 	_build_walls()
 	_build_lights()
 	_build_lounge()
@@ -112,66 +153,111 @@ func _ready() -> void:
 func _build_ground() -> void:
 	_aabb(Vector3(-40, -0.5, -30), Vector3(60, 0, 40), COL_GROUND)                     # trawa
 	_box(Vector3(-5.0, 0.003, 7.58), Vector3(10.0, 0.006, 5.0), COL_ASPHALT, 0.0, false)  # podjazd
-	_box(Vector3(W * 0.5, 0.004, D * 0.5), Vector3(W, 0.008, D), COL_FLOOR, 0.0, false,
-			"res://assets/textures/hq_floor", 0.5)                                       # posadzka
-	# Sufit / dach
-	_aabb(Vector3(-T, WALL_H, -T), Vector3(W + T, WALL_H + 0.25, D + T), COL_CEILING)
 
 
+## Model budynku z kolizją dokładnie po siatce (ściany, podłoga, sufity, dach).
+func _build_building() -> void:
+	if not ResourceLoader.exists(BUILDING_MODEL):
+		push_warning("Brak modelu Siedziby: %s" % BUILDING_MODEL)
+		return
+	var building: Node3D = (load(BUILDING_MODEL) as PackedScene).instantiate()
+	building.name = "Building"
+	building.position.y = 0.005  # podłoga minimalnie nad trawą (bez migotania)
+	_geo.add_child(building)
+	for node: Node in building.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		mi.create_trimesh_collision()
+		# Siatka z generatora ma część ścianek odwróconych - cień z obu stron, inaczej słońce
+		# przebija przez dach do środka.
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	# Posadzka na podłodze modelu (tekstura z generatora miała na podłodze czarne plamy).
+	# Tylko wygląd - kolizja podłogi to siatka budynku.
+	var floor_tex: String = "res://assets/textures/hq_floor"
+	_box(Vector3((GARAGE_X0 + GARAGE_X1) * 0.5, 0.012, (GARAGE_Z0 + SHOP_Z0) * 0.5),
+			Vector3(GARAGE_X1 - GARAGE_X0, 0.006, SHOP_Z0 - GARAGE_Z0), COL_FLOOR, 0.0, false, floor_tex, FLOOR_UV)
+	_box(Vector3((SHOP_X0 + SHOP_X1) * 0.5, 0.012, (SHOP_Z0 + SHOP_Z1) * 0.5),
+			Vector3(SHOP_X1 - SHOP_X0, 0.006, SHOP_Z1 - SHOP_Z0), COL_FLOOR, 0.0, false, floor_tex, FLOOR_UV)
+	# Po usunięciu ściany między garażem a sklepem: łata w podłodze (szpara między bryłami)
+	# i strop nad przejściem (między ścianami była szczelina do nieba).
+	_aabb(Vector3(GARAGE_X0, -0.2, GARAGE_Z1 - 0.1), Vector3(GARAGE_X1, 0.005, SHOP_Z0 + 0.1), COL_FLOOR)
+	_aabb(Vector3(GARAGE_X0, SHOP_CEIL - 0.02, GARAGE_Z1 - 0.1), Vector3(GARAGE_X1, SHOP_CEIL + 0.2, SHOP_Z0 + 0.1),
+			COL_WALL)
+
+
+## Nowy wygląd wnętrza: cienkie panele z teksturami hq_wall (ściany) i hq_ceiling (sufity) tuż
+## przed powierzchniami modelu (tylko wygląd - kolizja to siatka budynku). Plakaty i półki
+## wiszą przed panelami.
+func _build_wall_skin() -> void:
+	var tex: String = "res://assets/textures/hq_wall"
+	var d: float = SKIN * 0.5  # środek okładziny; sama okładzina ma grubość SKIN (od ściany do d * 2)
+	var panel := func(a: Vector3, b: Vector3) -> void:
+		var size: Vector3 = (b - a).abs()
+		for i in 3:  # oś, w której panel jest płaski, dostaje grubość okładziny
+			if size[i] < 0.001:
+				size[i] = SKIN
+		_box((a + b) * 0.5, size, COL_WALL, 0.0, false, tex, WALL_UV)
+	# Garaż: północ, wschód, zachód (wokół bramy), południe (nadproże i końcówki ścian).
+	panel.call(Vector3(GARAGE_WEST_X, 0, GARAGE_Z0 + d), Vector3(GARAGE_X1, GARAGE_CEIL, GARAGE_Z0 + d))
+	panel.call(Vector3(GARAGE_X1 - d, 0, GARAGE_Z0), Vector3(GARAGE_X1 - d, GARAGE_CEIL, LINTEL_Z))
+	panel.call(Vector3(GARAGE_WEST_X + d, 0, GARAGE_Z0), Vector3(GARAGE_WEST_X + d, GARAGE_CEIL, GATE_Z0 + 0.1))
+	panel.call(Vector3(GARAGE_WEST_X + d, 0, GATE_Z1 - 0.1), Vector3(GARAGE_WEST_X + d, GARAGE_CEIL, LINTEL_Z))
+	panel.call(Vector3(GARAGE_WEST_X + d, GATE_H, GATE_Z0), Vector3(GARAGE_WEST_X + d, GARAGE_CEIL, GATE_Z1))
+	panel.call(Vector3(GARAGE_WEST_X, SHOP_CEIL, LINTEL_Z - d), Vector3(GARAGE_X1, GARAGE_CEIL, LINTEL_Z - d))
+	# Dawny sklep: południe, wschód, zachód.
+	panel.call(Vector3(SHOP_X0, 0, SHOP_Z1 - d), Vector3(SHOP_X1, SHOP_CEIL, SHOP_Z1 - d))
+	panel.call(Vector3(SHOP_X1 - d, 0, SHOP_Z0), Vector3(SHOP_X1 - d, SHOP_CEIL, SHOP_Z1))
+	panel.call(Vector3(SHOP_X0 + d, 0, SHOP_Z0), Vector3(SHOP_X0 + d, SHOP_CEIL, SHOP_Z1))
+	# Sufity: garaż, strop nad przejściem, dawny sklep (pod sufitami modelu).
+	var ceil_tex: String = "res://assets/textures/hq_ceiling"
+	# 4 cm pod sufitem modelu - jego spód nie jest idealnie płaski (różnice ~2 cm).
+	var ceiling := func(x0: float, x1: float, z0: float, z1: float, y: float) -> void:
+		_box(Vector3((x0 + x1) * 0.5, y - 0.04, (z0 + z1) * 0.5), Vector3(x1 - x0, 0.004, z1 - z0), COL_WALL,
+				0.0, false, ceil_tex, CEILING_UV)
+	ceiling.call(GARAGE_WEST_X, GARAGE_X1, GARAGE_Z0, LINTEL_Z, GARAGE_CEIL)
+	ceiling.call(GARAGE_WEST_X, GARAGE_X1, LINTEL_Z, SHOP_Z0 + 0.05, SHOP_CEIL - 0.02)
+	ceiling.call(SHOP_X0, SHOP_X1, SHOP_Z0, SHOP_Z1, SHOP_CEIL)
+	# Końce ścian po bokach przejścia: model ma tam puste wnętrze ściany (dało się do niego
+	# zajrzeć i wejść) - pełne bryły z kolizją.
+	_aabb(Vector3(GARAGE_WEST_X, 0, LINTEL_Z), Vector3(SHOP_X0, SHOP_CEIL, SHOP_Z0 + 0.05), COL_WALL, tex, WALL_UV)
+	_aabb(Vector3(SHOP_X1, 0, LINTEL_Z), Vector3(GARAGE_X1, SHOP_CEIL, SHOP_Z0 + 0.05), COL_WALL, tex, WALL_UV)
+
+
+## Ścianki działowe WC (reszta ścian to model budynku).
 func _build_walls() -> void:
-	# Zewnętrzne: [od, do, dół otworu, góra otworu]
-	_wall(true, 0.0, -T * 0.5, W + T * 0.5, [[5.61, 7.03, SILL, WIN_TOP], [13.85, 15.09, SILL, WIN_TOP]])
-	_wall(true, D, -T * 0.5, W + T * 0.5, [[2.64, 4.59, SILL, WIN_TOP]])
-	_wall(false, 0.0, 0.0, D, [[GATE_Z0, GATE_Z1, 0.0, GATE_H]])     # brama garażowa
-	_wall(false, W, 0.0, D, [[7.62, 8.94, SILL, WIN_TOP]])
-
-	# WC (lewy górny róg) z drzwiami do hali.
-	_wall(false, 3.96, 0.0, 3.0, [[0.9, 1.9, 0.0, DOOR_H]])
-	_wall(true, 3.0, 0.0, 3.96 + T * 0.5)
-
-	# Sklep (prawy dolny róg) z drzwiami do hali.
-	_wall(true, 6.7, 11.06, W, [[13.4, 14.6, 0.0, DOOR_H]])
-	_wall(false, 11.06, 6.7, D)
-
-	# Szyby w oknach (z kolizją, żeby nic nie wyleciało).
-	_glass(true, 0.0, 5.61, 7.03)
-	_glass(true, 0.0, 13.85, 15.09)
-	_glass(true, D, 2.64, 4.59)
-	_glass(false, W, 7.62, 8.94)
+	_wall(true, WC_Z0, SHOP_X0, WC_X1 + T * 0.5, [[2.4, 3.4, 0.0, DOOR_H]])
+	_wall(false, WC_X1, WC_Z0, SHOP_Z1)
 
 
 func _build_lights() -> void:
-	var main_lights: Array[Vector3] = [
-		Vector3(6.0, 0, 2.2), Vector3(9.5, 0, 2.2), Vector3(14.5, 0, 2.5), Vector3(17.6, 0, 3.4),
-		Vector3(4.4, 0, 7.5), Vector3(9.0, 0, 7.8),
-	]
-	for i in main_lights.size():
-		_ceiling_light(main_lights[i], 8.0, 1.25, i < 2)
-	_ceiling_light(Vector3(2.0, 0, 1.5), 4.0, 0.8, false)    # WC
-	_ceiling_light(Vector3(13.5, 0, 8.7), 6.0, 1.0, false)   # sklep
-	_ceiling_light(Vector3(17.5, 0, 8.7), 6.0, 1.0, false)
+	var garage: Array[Vector3] = [Vector3(3.6, 0, 5.6), Vector3(7.6, 0, 5.6), Vector3(3.6, 0, 9.9), Vector3(7.6, 0, 9.9)]
+	for i in garage.size():
+		_ceiling_light(garage[i], GARAGE_CEIL, 10.0, 1.6, i < 2)
+	for at: Vector3 in [Vector3(4.6, 0, 14.4), Vector3(7.8, 0, 14.4), Vector3(6.4, 0, 17.4)]:
+		_ceiling_light(at, SHOP_CEIL, 8.0, 1.3, false)
+	_ceiling_light(Vector3(3.0, 0, 17.9), SHOP_CEIL, 4.0, 0.8, false)   # WC
 
 
 # --- Strefy z rzutu ------------------------------------------------------------------
 
-## Kanapa naprzeciw telewizora stojącego na kartonach.
+## Kanapa naprzeciw telewizora stojącego na kartonach (pod południową ścianą dawnego sklepu).
 func _build_lounge() -> void:
-	_prop("rugRectangle", Vector3(9.6, 0.0, 2.3), 0.0, 3.2, false)
-	_wersalka(Vector3(9.6, 0.0, 3.7), PI)  # przodem do telewizora
+	var tv_x: float = 6.2
+	_prop("rugRectangle", Vector3(tv_x, 0.0, 17.3), 0.0, 3.2, false)
+	_wersalka(Vector3(tv_x, 0.0, 16.0), 0.0)  # przodem do telewizora (na południe)
 
 	var box_top: float = 0.0
-	for x: float in [8.75, 9.52, 10.29]:
-		var box := _prop(BoxCatalog.path(["box_bedroom", "box_basement", "box_arrows"][int(x * 10) % 3]),
-				Vector3(x, 0.0, 0.0), _rng.randf_range(-0.08, 0.08), 0.75)
-		_back_to_wall(box, 0.0, 0.0)
+	for dx: float in [-0.77, 0.0, 0.77]:
+		var box := _prop(BoxCatalog.path(["box_bedroom", "box_basement", "box_arrows"][int((tv_x + dx) * 10) % 3]),
+				Vector3(tv_x + dx, 0.0, SHOP_Z1 - 0.5), _rng.randf_range(-0.08, 0.08), 0.75)
+		_back_to_wall(box, SHOP_Z1 - SKIN)
 		box_top = _size(box).y
-	var tv := _prop("televisionModern", Vector3(9.52, box_top, 0.0), 0.0, 1.9)
-	_back_to_wall(tv, 0.0, 0.0)
+	var tv := _prop("televisionModern", Vector3(tv_x, box_top, SHOP_Z1 - 0.5), PI, 1.9)
+	_back_to_wall(tv, SHOP_Z1 - SKIN)
 
 
 ## Klasyczna wersalka z PRL-u: kanciasta, z boczkami i dwiema poduchami.
 ## Każda część ma własny hitbox, więc da się na niej usiąść/wskoczyć i nic nie wisi w powietrzu.
-## Lokalnie: szerokość wzdłuż X, przód w stronę +Z (obrót rot_y odwraca ją do telewizora).
+## Lokalnie: szerokość wzdłuż X, przód w stronę +Z (obrót rot_y kieruje ją do telewizora).
 func _wersalka(pos: Vector3, rot_y: float) -> void:
 	var body := StaticBody3D.new()
 	body.name = "Wersalka"
@@ -226,31 +312,34 @@ func _part(body: StaticBody3D, center: Vector3, size: Vector3, color: Color, col
 		body.add_child(shape)
 
 
-## Biurko z komputerem (tu będzie wybór zleceń).
+## Biurko z komputerem (wybór zleceń) - tyłem do wschodniej ściany dawnego sklepu.
+## Układ liczony w lokalnym układzie biurka: X wzdłuż blatu, -Z = ściana za biurkiem.
 func _build_office() -> void:
-	var desk_a := _prop("desk", Vector3(16.45, 0.0, 0.0), 0.0, 2.0)
-	var desk_b := _prop("desk", Vector3(18.5, 0.0, 0.0), 0.0, 2.0)
-	_back_to_wall(desk_a, 0.0, 0.0)
-	_back_to_wall(desk_b, 0.0, 0.0)
-	var top: float = _size(desk_a).y
-	var z: float = desk_a.position.z if desk_a != null else 0.6
+	var rot: float = -PI / 2.0                   # przód biurka na zachód (do pokoju)
+	var basis := Basis(Vector3.UP, rot)
+	var desk_z: float = 17.8
+	var desk := _prop("desk", Vector3(SHOP_X1 - 0.5, 0.0, desk_z), rot, 2.0)
+	var depth: float = _size(desk).z if desk != null else 1.0
+	var origin := Vector3(SHOP_X1 - SKIN - depth * 0.5, 0.0, desk_z)
+	if desk != null:
+		desk.position = origin
+	var top: float = _size(desk).y if desk != null else 0.75
+	var at := func(lx: float, ly: float, lz: float) -> Vector3: return origin + basis * Vector3(lx, ly, lz)
 
-	var monitor := _prop("computerScreen", Vector3(16.1, top, z - 0.15), 0.12, 0.7, false)
-	_prop("computerScreen", Vector3(16.85, top, z - 0.15), -0.12, 0.7, false)
-	_prop("computerKeyboard", Vector3(16.45, top, z + 0.2), 0.0, 0.5, false)
-	_prop("computerMouse", Vector3(16.95, top, z + 0.22), 0.0, 0.1, false)
-	_prop("laptop", Vector3(18.2, top, z), 0.3, 0.45, false)
-	_prop("radio", Vector3(19.0, top, z - 0.1), -0.2, 0.4, false)
-	_prop("chairDesk", Vector3(16.45, 0.0, z + _size(desk_a).z * 0.5 + 0.35), PI + 0.15, 0.7)
-	_prop("pottedPlant", Vector3(19.55, 0.0, 2.6), 0.0, 0.6)
-	# Drobiazgi na biurkach.
-	_decor("mug", Vector3(17.25, top, z + 0.05), 0.4)
-	_decor("plant_succulent", Vector3(15.65, top, z - 0.15), 0.0)
-	_decor("photo_frame", Vector3(18.75, top, z - 0.2), -0.25)
-	_decor("plant_cactus", Vector3(19.35, top, z + 0.15), 0.0)
+	var monitor := _prop("computerScreen", at.call(-0.35, top, -0.15), rot + 0.12, 0.7, false)
+	_prop("computerScreen", at.call(0.4, top, -0.15), rot - 0.12, 0.7, false)
+	_prop("computerKeyboard", at.call(0.0, top, 0.2), rot, 0.5, false)
+	_prop("computerMouse", at.call(0.5, top, 0.22), rot, 0.1, false)
+	_prop("radio", at.call(-0.85, top, -0.1), rot - 0.2, 0.4, false)
+	_prop("chairDesk", at.call(0.0, 0.0, depth * 0.5 + 0.35), rot + PI + 0.15, 0.7)
+	_prop("pottedPlant", Vector3(SHOP_X1 - 0.35, 0.0, 16.4), 0.0, 0.6)
+	# Drobiazgi na biurku.
+	_decor("mug", at.call(0.8, top, 0.05), 0.4)
+	_decor("plant_succulent", at.call(-0.8, top, 0.2), 0.0)
+	_decor("photo_frame", at.call(0.85, top, -0.25), rot - 0.25)
 
-	_marker("JobComputer", Vector3(16.45, 0.0, 2.3))
-	_sign("JOB BOARD", Vector3(16.5, 2.0, 1.4))
+	_marker("JobComputer", at.call(0.0, 0.0, depth * 0.5 + 0.9))
+	_sign("JOB BOARD", at.call(0.0, 2.0, -0.4))
 	if monitor != null:
 		# Komputer ze zleceniami w lewym monitorze (E = usiądź). Stała nazwa = ta sama ścieżka RPC u wszystkich.
 		var pc := JobComputer.new()
@@ -271,7 +360,8 @@ func _tune_rendering() -> void:
 	RenderTuning.tune_sun(get_node_or_null("Sun") as DirectionalLight3D)
 	for light in find_children("*", "OmniLight3D", true, false):
 		RenderTuning.tune_lamp(light)
-	RenderTuning.mark_interior(self, AABB(Vector3(0.15, -0.2, 0.15), Vector3(W - 0.3, WALL_H, D - 0.3)))
+	RenderTuning.mark_interior(self, AABB(Vector3(GARAGE_X0, -0.2, GARAGE_Z0),
+			Vector3(GARAGE_X1 - GARAGE_X0, GARAGE_CEIL, SHOP_Z1 - GARAGE_Z0)))
 
 
 func _on_job_state(pc: JobComputer) -> void:
@@ -285,10 +375,8 @@ func _on_job_state(pc: JobComputer) -> void:
 
 ## Żółte regały dekoracyjne pełne kartonów.
 func _build_racks() -> void:
-	_rack(0.34, 4.73, 3.52, 4.69)      # przy WC
-	_rack(12.38, 13.48, 0.56, 4.64)    # środkowy, pionowy
-	_rack(18.71, 19.66, 3.44, 6.33)    # przy prawej ścianie
-	_rack(15.09, 18.83, 6.89, 7.62)    # w sklepie, pod ścianą
+	_rack(2.9, 6.6, GARAGE_Z0 + SKIN + 0.03, GARAGE_Z0 + SKIN + 1.13, 2.6, 5)   # garaż, pod północną ścianą
+	_rack(SHOP_X1 - SKIN - 0.78, SHOP_X1 - SKIN - 0.03, 12.75, 15.3)            # dawny sklep, pod wschodnią ścianą
 
 
 ## Brama, miejsce na auto i stół warsztatowy (ulepszenia pojazdu).
@@ -297,10 +385,10 @@ func _build_garage() -> void:
 	var gate := Door.new()
 	gate.name = "GarageDoor"
 	var gate_w: float = GATE_Z1 - GATE_Z0
-	gate.position = Vector3(0.0, GATE_H, (GATE_Z0 + GATE_Z1) * 0.5)
+	gate.position = Vector3(GATE_X, GATE_H, (GATE_Z0 + GATE_Z1) * 0.5)
 	# Otwarta brama leży poziomo pod sufitem (na wysokości zawiasu), więc nie zahacza o auto.
 	gate.open_rotation = Vector3(0.0, 0.0, PI * 0.5)
-	gate.duration = 1.4
+	gate.duration = 1.6
 	gate.label_closed = "Otwórz bramę"
 	gate.label_open = "Zamknij bramę"
 	add_child(gate)
@@ -323,15 +411,14 @@ func _build_garage() -> void:
 		groove.position = Vector3(0.06, 0.4 + i * 0.4 - GATE_H * 0.5, 0.0)
 		gate_panel.add_child(groove)
 
-	# Drzwi do WC i do sklepu (zawias przy jednej krawędzi otworu, otwierają się do pokoju).
-	_door("DoorWC", Vector3(3.96, 0.0, 0.9), 0.0, 1.0)
-	_door("DoorShop", Vector3(13.4, 0.0, 6.7), PI / 2.0, 1.2)
+	# Drzwi do WC (zawias przy krawędzi otworu, otwierają się do łazienki).
+	_door("DoorWC", Vector3(2.4, 0.0, WC_Z0), PI / 2.0, 1.0)
 
-	# Miejsce na auto: żółte linie na posadzce.
-	var x0: float = 0.88
-	var x1: float = 7.84
-	var z0: float = 5.82
-	var z1: float = 9.23
+	# Miejsce na auto: żółte linie na posadzce (na osi bramy).
+	var x0: float = 1.6
+	var x1: float = 8.4
+	var z0: float = 5.75
+	var z1: float = 9.41
 	for line: Array in [[x0, z0, x1, z0 + 0.1], [x0, z1 - 0.1, x1, z1], [x1 - 0.1, z0, x1, z1]]:
 		_box(Vector3((line[0] + line[2]) * 0.5, 0.012, (line[1] + line[3]) * 0.5),
 				Vector3(line[2] - line[0], 0.01, line[3] - line[1]), COL_PAINT, 0.0, false)
@@ -342,55 +429,57 @@ func _build_garage() -> void:
 	floor_label.pixel_size = 0.01
 	floor_label.modulate = Color(COL_PAINT, 0.85)
 	floor_label.rotation = Vector3(-PI / 2.0, PI / 2.0, 0.0)
-	floor_label.position = Vector3(6.9, 0.02, 7.52)
+	floor_label.position = Vector3(7.5, 0.02, (z0 + z1) * 0.5)
 	_geo.add_child(floor_label)
 
-	# Stół warsztatowy: blat na nogach + półka, tablica na narzędzia na ścianie.
-	var bx0: float = 9.7
-	var bx1: float = 10.81
-	var bz0: float = 6.81
-	var bz1: float = 10.62
+	# Stół warsztatowy pod północną ścianą: blat na nogach + półka, tablica na narzędzia na ścianie.
+	var bx0: float = 6.95
+	var bx1: float = 10.05
+	var bz0: float = GARAGE_Z0 + SKIN + 0.02
+	var bz1: float = GARAGE_Z0 + SKIN + 1.13
 	_aabb(Vector3(bx0, 0.88, bz0), Vector3(bx1, 0.96, bz1), COL_WOOD)
 	_aabb(Vector3(bx0 + 0.08, 0.2, bz0 + 0.08), Vector3(bx1 - 0.08, 0.24, bz1 - 0.08), COL_WOOD.darkened(0.2))
 	for corner: Vector2 in [Vector2(bx0 + 0.08, bz0 + 0.08), Vector2(bx1 - 0.08, bz0 + 0.08),
 			Vector2(bx0 + 0.08, bz1 - 0.08), Vector2(bx1 - 0.08, bz1 - 0.08)]:
 		_aabb(Vector3(corner.x - 0.04, 0.0, corner.y - 0.04), Vector3(corner.x + 0.04, 0.88, corner.y + 0.04),
 				Color(0.25, 0.25, 0.27))
-	_box(Vector3(10.94, 1.75, 8.7), Vector3(0.03, 1.2, 3.4), Color(0.78, 0.66, 0.48), 0.0, false)  # tablica
-	for i in 9:  # zarysy narzędzi na tablicy
-		var tz: float = 7.25 + i * 0.36
+	var board_z: float = GARAGE_Z0 + SKIN + 0.03
+	_box(Vector3((bx0 + bx1) * 0.5, 1.75, board_z), Vector3(bx1 - bx0 - 0.2, 1.2, 0.03), Color(0.78, 0.66, 0.48), 0.0, false)
+	for i in 8:  # zarysy narzędzi na tablicy
+		var tx: float = bx0 + 0.45 + i * 0.32
 		var tool_h: float = _rng.randf_range(0.25, 0.55)
-		_box(Vector3(10.92, 1.75 + _rng.randf_range(-0.2, 0.2), tz), Vector3(0.03, tool_h, 0.07),
+		_box(Vector3(tx, 1.75 + _rng.randf_range(-0.2, 0.2), board_z + 0.02), Vector3(0.07, tool_h, 0.03),
 				Color(0.18, 0.18, 0.2), 0.0, false)
 	# Skrzynka narzędziowa i imadło na blacie.
-	_aabb(Vector3(9.95, 0.96, 7.1), Vector3(10.45, 1.2, 7.65), Color(0.8, 0.15, 0.12))
-	_aabb(Vector3(10.1, 0.96, 9.7), Vector3(10.4, 1.15, 10.0), Color(0.3, 0.35, 0.42))
-	_marker("Workbench", Vector3(9.2, 0.0, 8.7))
-	_sign("WORKSHOP\nvan upgrades (soon)", Vector3(10.2, 2.55, 8.7))
+	_aabb(Vector3(bx0 + 0.25, 0.96, bz0 + 0.2), Vector3(bx0 + 0.8, 1.2, bz0 + 0.7), Color(0.8, 0.15, 0.12))
+	_aabb(Vector3(bx1 - 0.6, 0.96, bz0 + 0.3), Vector3(bx1 - 0.3, 1.15, bz0 + 0.6), Color(0.3, 0.35, 0.42))
+	_marker("Workbench", Vector3((bx0 + bx1) * 0.5, 0.0, bz1 + 0.7))
+	_sign("WORKSHOP\nvan upgrades (soon)", Vector3((bx0 + bx1) * 0.5, 2.75, bz0 + 0.4))
 
 
-## Sklep: długa drewniana półka z przedmiotami do kupienia (na razie zapychacze).
+## Sklep: długa drewniana półka wzdłuż zachodniej ściany, przodem na wschód,
+## z przedmiotami do kupienia (na razie zapychacze).
 func _build_shop() -> void:
-	var x0: float = 11.65
-	var x1: float = 19.56
-	var z0: float = 9.74
-	var z1: float = 10.48
+	var x0: float = SHOP_X0 + SKIN + 0.02
+	var x1: float = SHOP_X0 + SKIN + 0.76
+	var z0: float = 12.75
+	var z1: float = 16.55
 	var levels: Array[float] = [0.1, 0.65, 1.2, 1.75]
 	for y in levels:
 		_aabb(Vector3(x0, y - 0.04, z0), Vector3(x1, y, z1), COL_WOOD)
-	for i in 6:
-		var px: float = lerpf(x0 + 0.03, x1 - 0.03, i / 5.0)
-		_aabb(Vector3(px - 0.03, 0.0, z0), Vector3(px + 0.03, 2.0, z1), COL_WOOD.darkened(0.25))
+	for i in 5:
+		var pz: float = lerpf(z0 + 0.03, z1 - 0.03, i / 4.0)
+		_aabb(Vector3(x0, 0.0, pz - 0.03), Vector3(x1, 2.0, pz + 0.03), COL_WOOD.darkened(0.25))
 
 	var goods: Array[String] = ["lampSquareTable", "radio", "speakerSmall", "plantSmall1", "toaster",
 			"kitchenBlender", "books", "kitchenCoffeeMachine", "plantSmall2", "laptop", "plantSmall3"]
-	var zc: float = (z0 + z1) * 0.5
+	var xc: float = (x0 + x1) * 0.5
 	var gi: int = 0
 	for li in 3:
 		var y: float = levels[li]
-		var x: float = x0 + 0.55
-		while x < x1 - 0.4:
-			var prop := _prop(goods[gi % goods.size()], Vector3(x, y, zc), PI + _rng.randf_range(-0.2, 0.2), 0.42, false)
+		var z: float = z0 + 0.5
+		while z < z1 - 0.35:
+			var prop := _prop(goods[gi % goods.size()], Vector3(xc, y, z), PI / 2.0 + _rng.randf_range(-0.2, 0.2), 0.42, false)
 			gi += 1
 			if prop != null:
 				var tag := Label3D.new()
@@ -398,59 +487,60 @@ func _build_shop() -> void:
 				tag.font = TextFit.font(false)
 				tag.pixel_size = 0.0025
 				tag.modulate = COL_PAINT
-				tag.rotation.y = PI
-				tag.position = Vector3(x, y + 0.05, z0 - 0.01)
+				tag.rotation.y = PI / 2.0
+				tag.position = Vector3(x1 + 0.01, y + 0.05, z)
 				_geo.add_child(tag)
-			x += 0.95
-	_marker("Shop", Vector3(15.6, 0.0, 9.0))
-	_sign("SHOP\n(soon)", Vector3(15.6, 2.4, 9.9))
+			z += 0.95
+	_marker("Shop", Vector3(x1 + 1.0, 0.0, (z0 + z1) * 0.5))
+	_sign("SHOP\n(soon)", Vector3(x1 + 0.2, 2.5, (z0 + z1) * 0.5))
 
 
 func _build_toilet() -> void:
-	var toilet := _prop("toilet", Vector3(0.0, 0.0, 1.51), PI / 2.0, 0.55)
-	if toilet != null:
-		toilet.position.x = T * 0.5 + _size(toilet).z * 0.5  # plecami do lewej ściany
-	var sink := _prop("bathroomSink", Vector3(2.6, 0.0, 0.0), 0.0, 0.6)
-	_back_to_wall(sink, 0.0, 0.0)
-	_prop("trashcan", Vector3(3.55, 0.0, 2.6), 0.0, 0.3)
+	var toilet := _prop("toilet", Vector3(3.0, 0.0, SHOP_Z1 - 0.4), PI, 0.55)
+	_back_to_wall(toilet, SHOP_Z1 - SKIN)
+	var sink := _prop("bathroomSink", Vector3(SHOP_X0 + 0.4, 0.0, 17.6), PI / 2.0, 0.6)
+	if sink != null:
+		sink.position.x = SHOP_X0 + SKIN + _size(sink).z * 0.5  # plecami do zachodniej ściany
+	_prop("trashcan", Vector3(3.75, 0.0, SHOP_Z1 - 0.3), 0.0, 0.3)
 
 
 ## Dekoracje (scenes/props/decor): narzędzia na warsztacie, półki ścienne z drobiazgami,
 ## rośliny, pachołki przy miejscu na busa, kula dyskotekowa nad kanapą.
 func _build_decor() -> void:
 	# Warsztat: narzędzia na blacie (y 0,96) i na dolnej półce (y 0,24).
-	_decor("tool_hammer", Vector3(10.2, 0.96, 8.25), 0.3)
-	_decor("tool_wrench", Vector3(10.3, 0.96, 8.75), -0.4)
-	_decor("tool_screwdriver", Vector3(10.2, 0.96, 9.15), 0.2)
-	_decor("tool_drill", Vector3(10.3, 0.96, 9.45), PI)
-	_decor("tool_tape_measure", Vector3(10.55, 0.96, 7.95), 0.5)
-	_decor("thermos", Vector3(10.65, 0.96, 8.45), 0.0)
-	_decor("hard_hat", Vector3(10.32, 0.96, 10.35), 0.6)
-	_decor("tool_saw", Vector3(10.25, 0.24, 9.9), PI / 2.0)
-	_decor("paint_can_red", Vector3(9.98, 0.24, 7.3), 0.0)
-	_decor("paint_can_blue", Vector3(10.45, 0.24, 7.35), 1.0)
-	_decor("paint_can_white", Vector3(10.2, 0.24, 8.3), 2.0)
+	var bz: float = GARAGE_Z0 + SKIN + 0.6
+	_decor("tool_hammer", Vector3(7.9, 0.96, bz), 0.3)
+	_decor("tool_wrench", Vector3(8.35, 0.96, bz + 0.1), -0.4)
+	_decor("tool_screwdriver", Vector3(8.75, 0.96, bz), 0.2)
+	_decor("tool_drill", Vector3(9.05, 0.96, bz + 0.1), PI)
+	_decor("tool_tape_measure", Vector3(7.55, 0.96, bz + 0.25), 0.5)
+	_decor("thermos", Vector3(8.05, 0.96, bz - 0.25), 0.0)
+	_decor("hard_hat", Vector3(9.75, 0.96, bz + 0.1), 0.6)
+	_decor("tool_saw", Vector3(9.5, 0.24, bz), PI / 2.0)
+	_decor("paint_can_red", Vector3(7.25, 0.24, bz), 0.0)
+	_decor("paint_can_blue", Vector3(7.7, 0.24, bz + 0.05), 1.0)
+	_decor("paint_can_white", Vector3(8.2, 0.24, bz), 2.0)
 
 	# Półki ścienne: [drobiazg, przesunięcie wzdłuż półki]
-	_wall_shelf(Vector3(19.79, 1.57, 1.1), -PI / 2.0,                    # nad biurkiem
+	_wall_shelf(Vector3(SHOP_X1 - SKIN - 0.21, 1.57, 18.2), -PI / 2.0,          # nad biurkiem
 			[["globe", -0.35], ["trophy", 0.0], ["alarm_clock", 0.35]])
-	_wall_shelf(Vector3(7.7, 1.37, 0.21), 0.0,                            # obok telewizora
+	_wall_shelf(Vector3(4.6, 1.37, SHOP_Z1 - SKIN - 0.21), PI,                  # obok telewizora
 			[["rubik_cube", -0.35], ["snow_globe", 0.0], ["lava_lamp", 0.35]])
-	_wall_shelf(Vector3(0.21, 1.25, 2.4), PI / 2.0,                       # w WC
+	_wall_shelf(Vector3(SHOP_X0 + SKIN + 0.21, 1.25, 18.3), PI / 2.0,            # w WC
 			[["duck_rubber", -0.25], ["flowers_vase", 0.25]])
-	_wall_shelf(Vector3(11.27, 1.32, 7.7), PI / 2.0,                      # w sklepie
+	_wall_shelf(Vector3(GARAGE_X1 - SKIN - 0.21, 1.32, 7.6), -PI / 2.0,          # w garażu, przy busie
 			[["piggy_bank", -0.35], ["book_stack", 0.0], ["bowling_pin", 0.35]])
 
 	# Podłoga.
-	_decor("plant_fern", Vector3(0.42, 0.0, 0.42), 1.0)            # w rogu WC
-	_decor("traffic_cone", Vector3(8.3, 0.0, 6.1), 0.3)            # przy miejscu na busa
-	_decor("traffic_cone", Vector3(8.3, 0.0, 9.9), -0.2)
-	_decor("pizza_boxes", Vector3(11.2, 0.0, 2.7), 0.4)            # obok kanapy
-	_decor("dumbbell", Vector3(7.95, 0.0, 4.45), 1.2)
-	_decor("garden_gnome", Vector3(4.55, 0.0, 0.4), 0.3)           # pilnuje drzwi do WC
+	_decor("plant_fern", Vector3(3.75, 0.0, 17.2), 1.0)             # w rogu WC
+	_decor("traffic_cone", Vector3(9.0, 0.0, 5.9), 0.3)             # przy miejscu na busa
+	_decor("traffic_cone", Vector3(9.0, 0.0, 9.3), -0.2)
+	_decor("pizza_boxes", Vector3(8.0, 0.0, 16.2), 0.4)             # obok kanapy
+	_decor("dumbbell", Vector3(9.4, 0.0, 10.9), 1.2)
+	_decor("garden_gnome", Vector3(4.5, 0.0, 16.5), 0.3)            # pilnuje drzwi do WC
 	var ball_scale: float = _rng.randf_range(1.0, 1.3)  # większa wisiałaby za nisko nad głowami
 	# Kula (0,34 m) + sznurek (0,8 m), oba w skali - sznurek ma sięgać sufitu. Wisi, aż ktoś ją zerwie.
-	_decor("disco_ball", Vector3(9.6, WALL_H - 1.14 * ball_scale, 2.3), 0.0, true, ball_scale)
+	_decor("disco_ball", Vector3(6.2, SHOP_CEIL - 1.14 * ball_scale, 16.9), 0.0, true, ball_scale)
 
 
 ## Dekoracja jako przedmiot do noszenia (bez wartości) w losowej skali 100-140 %.
@@ -488,18 +578,18 @@ func _build_posters() -> void:
 		var entry: Array = POSTERS[i]
 		_poster(i + 1, entry[0], entry[1], entry[2])
 
-	# Logo firmy na ścianie między telewizorem a regałem.
+	# Logo firmy na północnej ścianie garażu, nad regałem.
 	var logo: Texture2D = UITheme.load_texture(UITheme.LOGO_PATH)
 	if logo != null:
 		var logo_sign := MeshInstance3D.new()
 		var quad := QuadMesh.new()
-		quad.size = Vector2(1.7, 1.7 * logo.get_height() / logo.get_width())
+		quad.size = Vector2(2.4, 2.4 * logo.get_height() / logo.get_width())
 		logo_sign.mesh = quad
 		var mat := StandardMaterial3D.new()
 		mat.albedo_texture = logo
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		logo_sign.material_override = mat
-		logo_sign.position = Vector3(11.6, 2.2, 0.12)
+		logo_sign.position = Vector3(4.8, 4.9, GARAGE_Z0 + SKIN + 0.03)
 		_geo.add_child(logo_sign)
 
 
@@ -507,14 +597,14 @@ func _build_posters() -> void:
 ## Nie są ze zleceń, więc nie mają wartości: nie liczą się do szkód i się nie niszczą.
 ## [wariant, nazwa w grze, masa, środek na podłodze]
 const HQ_ITEMS: Array = [
-	["box_kitchen", "Karton (kuchnia)", 6.0, Vector3(1.0, 0.0, 5.15)],
-	["box_kuba", "Rzeczy Kuby", 5.0, Vector3(1.75, 0.0, 5.15)],
-	["box_mystery", "Tajemniczy karton", 7.0, Vector3(2.5, 0.0, 5.15)],
-	["box_fragile", "Karton ze szkłem", 5.0, Vector3(3.4, 0.0, 5.15)],
-	["box_books", "Książki", 14.0, Vector3(8.0, 0.0, 4.95)],
-	["box_wardrobe", "Karton na szafę", 9.0, Vector3(15.0, 0.0, 4.6)],
-	["box_painting", "Obraz w kartonie", 6.0, Vector3(16.3, 0.0, 4.6)],
-	["box_tv", "Telewizor w kartonie", 16.0, Vector3(17.6, 0.0, 4.6)],
+	["box_kitchen", "Karton (kuchnia)", 6.0, Vector3(2.2, 0.0, 10.9)],
+	["box_kuba", "Rzeczy Kuby", 5.0, Vector3(2.95, 0.0, 10.9)],
+	["box_mystery", "Tajemniczy karton", 7.0, Vector3(3.7, 0.0, 10.9)],
+	["box_fragile", "Karton ze szkłem", 5.0, Vector3(4.6, 0.0, 10.9)],
+	["box_books", "Książki", 14.0, Vector3(2.6, 0.0, 4.95)],
+	["box_wardrobe", "Karton na szafę", 9.0, Vector3(7.2, 0.0, 13.3)],
+	["box_painting", "Obraz w kartonie", 6.0, Vector3(7.4, 0.0, 14.6)],
+	["box_tv", "Telewizor w kartonie", 16.0, Vector3(6.0, 0.0, 13.4)],
 ]
 
 
@@ -562,39 +652,9 @@ func _wall(along_x: bool, fixed: float, from: float, to: float, openings: Array 
 func _wall_piece(along_x: bool, fixed: float, a: float, b: float, y0: float, y1: float) -> void:
 	var tex: String = "res://assets/textures/hq_wall"
 	if along_x:
-		_aabb(Vector3(a, y0, fixed - T * 0.5), Vector3(b, y1, fixed + T * 0.5), COL_WALL, tex, 0.5)
+		_aabb(Vector3(a, y0, fixed - T * 0.5), Vector3(b, y1, fixed + T * 0.5), COL_WALL, tex, WALL_UV)
 	else:
-		_aabb(Vector3(fixed - T * 0.5, y0, a), Vector3(fixed + T * 0.5, y1, b), COL_WALL, tex, 0.5)
-
-
-func _glass(along_x: bool, fixed: float, a: float, b: float) -> void:
-	var key: String = "glass"
-	if not _materials.has(key):
-		var mat := StandardMaterial3D.new()
-		# Przydymione szkło: ciemne, mało przezroczyste, z lekkim połyskiem.
-		mat.albedo_color = Color(0.12, 0.14, 0.17, 0.72)
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.roughness = 0.08
-		mat.metallic = 0.3
-		mat.metallic_specular = 0.8
-		_materials[key] = mat
-	var size := Vector3(b - a, WIN_TOP - SILL, 0.03) if along_x else Vector3(0.03, WIN_TOP - SILL, b - a)
-	var center := Vector3((a + b) * 0.5, (SILL + WIN_TOP) * 0.5, fixed) if along_x \
-			else Vector3(fixed, (SILL + WIN_TOP) * 0.5, (a + b) * 0.5)
-	var body := StaticBody3D.new()
-	body.position = center
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = size
-	shape.shape = box
-	body.add_child(shape)
-	var mesh := MeshInstance3D.new()
-	var box_mesh := BoxMesh.new()
-	box_mesh.size = size
-	mesh.mesh = box_mesh
-	mesh.material_override = _materials[key]
-	body.add_child(mesh)
-	_geo.add_child(body)
+		_aabb(Vector3(fixed - T * 0.5, y0, a), Vector3(fixed + T * 0.5, y1, b), COL_WALL, tex, WALL_UV)
 
 
 ## Regał: żółte słupki, szare półki, kartony na każdej półce (losowo, ale tak samo u wszystkich).
@@ -701,11 +761,16 @@ func _door(door_name: String, hinge: Vector3, base_rot_y: float, width: float) -
 			_material(Color(0.42, 0.3, 0.2)), "res://assets/models/building/door-rotate-square-a.glb")
 
 
-func _ceiling_light(at: Vector3, light_range: float, energy: float, shadows: bool) -> void:
-	var fixture: Node3D = _box(Vector3(at.x, WALL_H - 0.03, at.z), Vector3(1.3, 0.05, 0.18), Color(1, 1, 1),
+## Świetlówka wisząca na dwóch linkach pod sufitem na wysokości ceil_y.
+func _ceiling_light(at: Vector3, ceil_y: float, light_range: float, energy: float, shadows: bool) -> void:
+	var y: float = minf(LAMP_HEIGHT, ceil_y - 1.2)
+	var fixture: Node3D = _box(Vector3(at.x, y, at.z), Vector3(1.3, 0.05, 0.18), Color(1, 1, 1),
 			0.0, false, "", 1.0, true)
+	for dx: float in [-0.5, 0.5]:
+		_box(Vector3(at.x + dx, (y + ceil_y) * 0.5, at.z), Vector3(0.015, ceil_y - y, 0.015), Color(0.15, 0.15, 0.15),
+				0.0, false)
 	var light := OmniLight3D.new()
-	light.position = Vector3(at.x, WALL_H - 0.35, at.z)
+	light.position = Vector3(at.x, y - 0.3, at.z)
 	light.omni_range = light_range
 	light.light_energy = energy
 	light.light_color = LAMP_COLOR
@@ -816,15 +881,16 @@ func _size(node: Node3D) -> Vector3:
 	return node.get_meta("size", Vector3.ZERO) if node != null else Vector3.ZERO
 
 
-## Dosuwa przedmiot (obrócony o 0 lub PI) tyłem do ściany wzdłuż X na wysokości wall_z.
-func _back_to_wall(node: Node3D, wall_z: float, gap: float) -> void:
+## Dosuwa przedmiot (obrócony o 0 lub PI) tyłem do ściany biegnącej wzdłuż X, której
+## wewnętrzna powierzchnia leży na z = wall_face_z (z tej strony, po której stoi przedmiot).
+func _back_to_wall(node: Node3D, wall_face_z: float, gap: float = 0.0) -> void:
 	if node == null:
 		return
 	var depth: float = _size(node).z
-	if wall_z < D * 0.5:
-		node.position.z = wall_z + T * 0.5 + gap + depth * 0.5
+	if node.position.z > wall_face_z:
+		node.position.z = wall_face_z + gap + depth * 0.5
 	else:
-		node.position.z = wall_z - T * 0.5 - gap - depth * 0.5
+		node.position.z = wall_face_z - gap - depth * 0.5
 
 
 func _mesh_aabb(root: Node3D, relative_to: Node) -> AABB:

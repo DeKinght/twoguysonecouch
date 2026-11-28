@@ -508,7 +508,8 @@ func _build_model() -> void:
 	_model = CharacterModel.new()
 	_model.name = "Model"
 	add_child(_model)
-	_model.setup(skin if skin >= 0 else randi() % CharacterModel.VARIANTS.size())
+	var fallback: int = CharacterModel.MAIN_VARIANT if CharacterModel.MAIN_ONLY else randi() % CharacterModel.VARIANTS.size()
+	_model.setup(skin if skin >= 0 else fallback)
 	if is_local:
 		_model.set_render_layers(OWN_BODY_LAYER)
 

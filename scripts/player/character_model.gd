@@ -9,8 +9,14 @@ extends Node3D
 ##
 ## Postać stoi stopami w (0, 0, 0) i patrzy w -Z (jak Player).
 ## Stan ustawia Player co klatkę: update_state(...) - model sam wybiera animację.
+##
+## Wariant ze "scene" (robotnik) to gotowy model GLB z szkieletem Mixamo (Meshy AI):
+## chód i bieg biorą jego własne animacje, a pozostałe stany (stanie, kucanie, noszenie,
+## siedzenie, skok, przewrócenie) to animacje proceduralne z tego pliku przeniesione na kości
+## Mixamo (_retarget). Robotnik jest postacią główną (MAIN_ONLY): dostaje go każdy gracz.
 
 const VARIANTS: Array[Dictionary] = [
+	{"name": "Robotnik", "scene": "res://assets/characters/worker/worker.glb"},
 	{"name": "Bartek", "mesh": "res://assets/characters/bartek.res"},
 	{"name": "Ola", "mesh": "res://assets/characters/ola.res"},
 	{"name": "Dawid", "mesh": "res://assets/characters/dawid.res"},
@@ -39,6 +45,30 @@ const BONES: Array = [
 ]
 const HIPS_REST: Vector3 = Vector3(0, 0.72, 0)
 
+## Postać główna: wszyscy gracze grają robotnikiem (false = losowy wariant dla każdego).
+const MAIN_ONLY: bool = true
+const MAIN_VARIANT: int = 0
+
+## Model z Mixamo: nazwy kości odpowiadające kościom animacji proceduralnych.
+const MIXAMO_BONES: Dictionary = {
+	"Hips": "mixamorig_Hips", "Spine": "mixamorig_Spine", "Chest": "mixamorig_Spine2",
+	"Neck": "mixamorig_Neck", "Head": "mixamorig_Head",
+	"UpperArm.L": "mixamorig_LeftArm", "LowerArm.L": "mixamorig_LeftForeArm", "Hand.L": "mixamorig_LeftHand",
+	"UpperArm.R": "mixamorig_RightArm", "LowerArm.R": "mixamorig_RightForeArm", "Hand.R": "mixamorig_RightHand",
+	"UpperLeg.L": "mixamorig_LeftUpLeg", "LowerLeg.L": "mixamorig_LeftLeg", "Foot.L": "mixamorig_LeftFoot",
+	"UpperLeg.R": "mixamorig_RightUpLeg", "LowerLeg.R": "mixamorig_RightLeg", "Foot.R": "mixamorig_RightFoot",
+}
+## Własne animacje modelu dla chodu/biegu i prędkość [m/s], przy której mają tempo 1.0.
+const IMPORTED_CLIPS: Dictionary = {"walk": "Walking", "run": "Running", "sprint": "Running"}  # RunFast pochyla postać prawie do poziomu
+const IMPORTED_SPEED: Dictionary = {"walk": 1.1, "run": 2.6, "sprint": 3.2}
+## Ręce w modelu stoją w A-pose (odchylone ~30° od tułowia) - w animacjach proceduralnych
+## przybliżamy je do ciała o tyle stopni.
+const MIXAMO_ARM_IN: float = 25.0
+## Nogi robotnika są krótsze niż w szkielecie proceduralnym - o tyle skalujemy ruch bioder.
+const MIXAMO_LEG_SCALE: float = 0.49
+## Wielkość robotnika względem oryginalnego modelu (1.0 = 1,73 m).
+const IMPORTED_SCALE: float = 0.8
+
 ## Prędkość [m/s], przy której animacja chodu ma tempo 1.0, i próg biegu.
 const WALK_ANIM_SPEED: float = 3.2
 const RUN_ANIM_SPEED: float = 6.0
@@ -54,10 +84,18 @@ const MAX_HEAD_YAW: float = deg_to_rad(80.0)
 
 var _mesh_instance: MeshInstance3D
 var _state: String = ""
+var _head_bone: String = "Head"
+## Model z pliku (robotnik): stan -> nazwa animacji w jego AnimationPlayerze.
+var _imported: Node3D
+var _clips: Dictionary = {}
 
 
 func setup(variant_index: int) -> void:
 	variant = posmod(variant_index, VARIANTS.size())
+	if VARIANTS[variant].has("scene"):
+		_setup_imported(VARIANTS[variant]["scene"])
+		play_state("idle")
+		return
 	_build_skeleton()
 	_build_mesh(VARIANTS[variant]["mesh"])
 	_build_animations()
@@ -68,6 +106,9 @@ func setup(variant_index: int) -> void:
 func set_render_layers(mask: int) -> void:
 	if _mesh_instance != null:
 		_mesh_instance.layers = mask
+	if _imported != null:
+		for node: Node in _imported.find_children("*", "MeshInstance3D", true, false):
+			(node as MeshInstance3D).layers = mask
 
 
 ## speed: prędkość pozioma [m/s], crouch: 0..1, holding: niesie coś, seated: siedzi w aucie.
@@ -89,6 +130,9 @@ func update_state(speed: float, crouch: float, on_floor: bool, down: bool, holdi
 		state = "walk"
 	else:
 		state = "idle"
+	if _imported != null:
+		_update_imported(state, speed)
+		return
 	play_state(state)
 	match state:
 		"walk", "carry_walk", "crouch_walk":
@@ -103,7 +147,7 @@ func update_state(speed: float, crouch: float, on_floor: bool, down: bool, holdi
 func _apply_look() -> void:
 	if absf(look_yaw) < 0.001:
 		return
-	var head: int = skeleton.find_bone("Head")
+	var head: int = skeleton.find_bone(_head_bone)
 	var yaw: float = clampf(wrapf(look_yaw, -PI, PI), -MAX_HEAD_YAW, MAX_HEAD_YAW)
 	skeleton.set_bone_pose_rotation(head, Quaternion(Vector3.UP, yaw) * skeleton.get_bone_pose_rotation(head))
 
@@ -112,7 +156,7 @@ func play_state(state: String) -> void:
 	if state == _state:
 		return
 	_state = state
-	anim.play(state, 0.2)
+	anim.play(_clips.get(state, state), 0.2)
 
 
 func _build_skeleton() -> void:
@@ -333,3 +377,103 @@ func _anim_fall() -> Animation:
 		"LowerLeg.R": [[0.0, Vector3(-40, 0, 0)]],
 		"Head": _cycle(L, [Vector3(-10, 15, 0), Vector3(-10, -15, 0)]),
 	})
+
+
+# --- Model z pliku (Mixamo) ---------------------------------------------------------------
+
+func _setup_imported(path: String) -> void:
+	_imported = (load(path) as PackedScene).instantiate() as Node3D
+	_imported.name = "Imported"
+	_imported.rotation.y = PI  # model z Meshy patrzy w +Z, gracz w -Z
+	_imported.scale = Vector3.ONE * IMPORTED_SCALE
+	add_child(_imported)
+	skeleton = _imported.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	_head_bone = MIXAMO_BONES["Head"]
+	anim = _imported.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	anim.mixer_applied.connect(_apply_look)
+	for clip: String in IMPORTED_CLIPS.values():
+		if anim.has_animation(clip):
+			anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	# Pozostałe stany: animacje proceduralne przeniesione na kości Mixamo.
+	var sk_path: String = str(anim.get_node(anim.root_node).get_path_to(skeleton))
+	var lib := AnimationLibrary.new()
+	var procedural: Dictionary = {
+		"idle": _anim_idle(), "carry": _anim_carry(false), "carry_walk": _anim_carry(true),
+		"crouch": _anim_crouch(false), "crouch_walk": _anim_crouch(true), "sit": _anim_sit(),
+		"jump": _anim_jump(), "fall": _anim_fall(),
+	}
+	for state: String in procedural:
+		lib.add_animation(state, _retarget(procedural[state], sk_path, state == "sit"))
+		_clips[state] = "procedural/" + state
+	anim.add_animation_library("procedural", lib)
+	for state: String in IMPORTED_CLIPS:
+		_clips[state] = IMPORTED_CLIPS[state]
+
+
+func _update_imported(state: String, speed: float) -> void:
+	if state == "run" and speed > (RUN_THRESHOLD + 7.0) * 0.5:
+		state = "sprint"
+	elif state == "walk" and speed > 2.2:
+		state = "run"  # krótkie nóżki: zwykły chód gracza to już trucht
+	play_state(state)
+	if IMPORTED_SPEED.has(state):
+		# mniejsza postać = krótszy krok, więc ta sama prędkość wymaga szybszej animacji
+		anim.speed_scale = clampf(speed / (IMPORTED_SPEED[state] * IMPORTED_SCALE), 0.6, 2.4)
+	elif state == "crouch_walk" or state == "carry_walk":
+		anim.speed_scale = clampf(speed / (WALK_ANIM_SPEED * (0.5 if state == "crouch_walk" else 1.0)), 0.5, 1.8)
+	else:
+		anim.speed_scale = 1.0
+
+
+## Przenosi animację szkieletu proceduralnego na szkielet Mixamo. Obrót kości w animacji
+## proceduralnej to obrót w osiach postaci (kości mają zerową rotację spoczynkową), więc
+## dla kości Mixamo: lokalny = (globalny_spoczynek_rodzica)^-1 * obrót * globalny_spoczynek.
+## Model Mixamo jest obrócony o 180° (patrzy w +Z), stąd sprzężenie obrotów przez C.
+func _retarget(src: Animation, sk_path: String, absolute_hips: bool) -> Animation:
+	var out := Animation.new()
+	out.length = src.length
+	out.loop_mode = src.loop_mode
+	var c := Quaternion(Vector3.UP, PI)
+	var mapped: Dictionary = {}
+	for t in src.get_track_count():
+		var bone: String = str(src.track_get_path(t).get_concatenated_subnames())
+		if not MIXAMO_BONES.has(bone):
+			continue
+		var target: String = MIXAMO_BONES[bone]
+		var idx: int = skeleton.find_bone(target)
+		if idx < 0:
+			continue
+		mapped[target] = true
+		var nt: int = out.add_track(src.track_get_type(t))
+		out.track_set_path(nt, NodePath(sk_path + ":" + target))
+		out.track_set_interpolation_type(nt, src.track_get_interpolation_type(t))
+		var parent: int = skeleton.get_bone_parent(idx)
+		var pg: Quaternion = Quaternion.IDENTITY if parent < 0 else skeleton.get_bone_global_rest(parent).basis.get_rotation_quaternion()
+		var bg: Quaternion = skeleton.get_bone_global_rest(idx).basis.get_rotation_quaternion()
+		var arm_in := Quaternion.IDENTITY
+		if bone == "UpperArm.L":
+			arm_in = Quaternion(Vector3.BACK, deg_to_rad(MIXAMO_ARM_IN))
+		elif bone == "UpperArm.R":
+			arm_in = Quaternion(Vector3.BACK, deg_to_rad(-MIXAMO_ARM_IN))
+		for k in src.track_get_key_count(t):
+			var time: float = src.track_get_key_time(t, k)
+			if src.track_get_type(t) == Animation.TYPE_ROTATION_3D:
+				var d: Quaternion = c * ((src.track_get_key_value(t, k) as Quaternion) * arm_in) * c.inverse()
+				out.rotation_track_insert_key(nt, time, (pg.inverse() * d * bg).normalized())
+			elif src.track_get_type(t) == Animation.TYPE_POSITION_3D:
+				var offset: Vector3 = (src.track_get_key_value(t, k) as Vector3) - HIPS_REST
+				offset = Vector3(-offset.x, offset.y, -offset.z) * MIXAMO_LEG_SCALE
+				var rest: Vector3 = skeleton.get_bone_rest(idx).origin
+				if absolute_hips:  # siedzenie: biodro na wysokości siedziska, niezależnie od nóg
+					offset.y = (src.track_get_key_value(t, k) as Vector3).y / IMPORTED_SCALE - rest.y
+				out.position_track_insert_key(nt, time, rest + offset)
+	# Kości bez odpowiednika (palce, Spine1...) stoją w spoczynku - żeby nie zostawały w pozie
+	# z poprzedniej animacji (chód z Meshy porusza wszystkimi kośćmi).
+	for i in skeleton.get_bone_count():
+		var bone_name: String = skeleton.get_bone_name(i)
+		if mapped.has(bone_name):
+			continue
+		var nt: int = out.add_track(Animation.TYPE_ROTATION_3D)
+		out.track_set_path(nt, NodePath(sk_path + ":" + bone_name))
+		out.rotation_track_insert_key(nt, 0.0, skeleton.get_bone_rest(i).basis.get_rotation_quaternion())
+	return out
