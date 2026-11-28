@@ -7,6 +7,7 @@ var _sens_slider: HSlider
 var _sens_value: Label
 var _volume_slider: HSlider
 var _fps_option: OptionButton
+var _traffic_option: OptionButton
 var _volume_value: Label
 var _bind_buttons: Dictionary = {}  ## akcja -> Button
 var _listening: String = ""
@@ -92,6 +93,21 @@ func _ready() -> void:
 	_fps_option.selected = maxi(0, Settings.FPS_OPTIONS.find(Settings.max_fps))
 	_fps_option.item_selected.connect(func(i: int) -> void: Settings.set_max_fps(Settings.FPS_OPTIONS[i]))
 	fps_row.add_child(_fps_option)
+	var traffic_row := HBoxContainer.new()
+	add_child(traffic_row)
+	var traffic_label := Label.new()
+	traffic_label.text = "Ruch uliczny"
+	traffic_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	traffic_label.tooltip_text = "Ile aut jeździ po mieście (liczy się ustawienie hosta). Mniej = lżej dla komputera."
+	traffic_row.add_child(traffic_label)
+	_traffic_option = OptionButton.new()
+	_traffic_option.custom_minimum_size = Vector2(180, 0)
+	for i in Settings.TRAFFIC_OPTIONS.size():
+		var n: int = Settings.TRAFFIC_OPTIONS[i]
+		_traffic_option.add_item(Settings.TRAFFIC_NAMES[i] + ("" if n == 0 else " (%d aut)" % n))
+	_traffic_option.selected = Settings.traffic_level
+	_traffic_option.item_selected.connect(func(i: int) -> void: Settings.set_traffic_level(i))
+	traffic_row.add_child(_traffic_option)
 	var fps_hint := Label.new()
 	fps_hint.text = "F3 w grze: licznik FPS"
 	fps_hint.theme_type_variation = "MutedLabel"
@@ -192,6 +208,8 @@ func _on_sensitivity_changed(value: float) -> void:
 
 func _refresh() -> void:
 	_sens_value.text = "%.2f×" % Settings.sensitivity_mult
+	if _traffic_option != null:
+		_traffic_option.selected = Settings.traffic_level
 	if _fps_option != null:
 		_fps_option.selected = maxi(0, Settings.FPS_OPTIONS.find(Settings.max_fps))
 	_volume_value.text = "Wyciszone" if Settings.master_volume <= 0.001 \

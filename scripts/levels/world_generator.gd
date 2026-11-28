@@ -143,6 +143,10 @@ func generate(seed: int) -> void:
 	_edge.build()
 	_flush_batches()
 	_apply_atmosphere()
+	var traffic := TrafficManager.new()
+	traffic.name = "Traffic"
+	traffic.gen = self
+	add_child(traffic)
 	generated.emit()
 
 
@@ -452,16 +456,22 @@ func _decorate_straight(m: Vector2i, mask: int) -> void:
 	if _near_hq_entrance(c) or _type.get(m + (Vector2i(0, 1) if along_x else Vector2i(1, 0)), EMPTY) == TARGET \
 			or _type.get(m - (Vector2i(0, 1) if along_x else Vector2i(1, 0)), EMPTY) == TARGET:
 		return
+	var lamp_side: float = 0.0
 	if _rng.randf() < 0.4:
 		var side: float = 1.0 if _rng.randf() < 0.5 else -1.0
+		lamp_side = side
 		var pos: Vector3 = c + perp * (3.8 * side)
 		var to_road: Vector3 = -perp * side
 		var rot: float = atan2(to_road.z, -to_road.x)  # ramię latarni = lokalne -X
 		_add(CITY % "streetlight", Transform3D(Basis(Vector3.UP, rot).scaled(Vector3.ONE * S_CITY), pos))
 		_box_collider(pos + Vector3(0, 2.0, 0), Vector3(0.25, 4.0, 0.25), 0.0)
-	if _rng.randf() < 0.1:
-		var side: float = 1.0 if _rng.randf() < 0.5 else -1.0
-		var pos: Vector3 = c + perp * (2.0 * side) + Vector3(0, 0.27, 0)
+	var step := Vector2i(1, 0) if along_x else Vector2i(0, 1)
+	var calm: bool = _road_mask.get(m + step, 0) == mask and _road_mask.get(m - step, 0) == mask
+	if _rng.randf() < 0.1 and calm:
+		# Zaparkowane na poboczu, dwoma kołami na chodniku (pasy zostają wolne dla ruchu),
+		# nie tuż przy skrzyżowaniu ani zakręcie (tam auta skręcają szerzej).
+		var side: float = -lamp_side if lamp_side != 0.0 else (1.0 if _rng.randf() < 0.5 else -1.0)
+		var pos: Vector3 = c + perp * (3.75 * side) + Vector3(0, 0.27, 0)
 		var heading: float = (PI * 0.5 if along_x else 0.0) + (PI if _rng.randf() < 0.5 else 0.0)
 		_add(CITY % CARS[_rng.randi_range(0, CARS.size() - 1)], Transform3D(Basis(Vector3.UP, heading).scaled(Vector3.ONE * S_CITY), pos))
 		_box_collider(pos + Vector3(0, 0.6, 0), Vector3(1.9, 1.5, 4.2), heading)
