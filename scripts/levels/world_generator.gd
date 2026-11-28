@@ -565,7 +565,8 @@ func _place_lot(center: Vector3, d: int, width: int, district: int, boundary: bo
 		_add(ch, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * hs), back), _rng.randi_range(0, 3))
 		_box_collider(back + Vector3(0, 4, 0), Vector3(1.5, 8, 1.5), 0.0)
 	if district == SUBURBAN and not boundary:
-		_suburban_garden(center, d, lot, setback)
+		var gaps: Array = _house_access(path, s, basis, pos, center, d, lot)
+		_suburban_garden(center, d, lot, setback, gaps)
 
 
 func _place_kaykit(center: Vector3, d: int, letter: String) -> void:
@@ -620,34 +621,114 @@ func _kit_of(path: String) -> String:
 	return ""
 
 
-## Ogródek przed i za domem: płotek, drzewka, donice, ścieżka do drzwi.
-func _suburban_garden(center: Vector3, d: int, lot: Vector2, setback: float) -> void:
+## Ścieżka do drzwi i podjazd do bramy garażowej (położenie odczytane z modelu domu),
+## czasem auto na podjeździe. Zwraca zajęte odcinki frontu [przesunięcie wzdłuż ulicy, pół szerokości].
+func _house_access(path: String, s: float, basis: Basis, pos: Vector3, center: Vector3, d: int, lot: Vector2) -> Array:
+	var dir: Vector2i = DIRS[d]
+	var to_road := Vector3(dir.x, 0, dir.y)
+	var along := Vector3(-to_road.z, 0, to_road.x)
+	var road_basis := Basis(Vector3.UP, atan2(to_road.x, to_road.z))
+	var front_line: float = (center + to_road * (lot.y * 0.5 + 0.3)).dot(to_road)
+	var gaps: Array = []
+	for o: Array in _openings(path):
+		var at: Vector3 = pos + basis * (Vector3(o[0], 0.0, o[3]) * s)
+		var length: float = front_line - at.dot(to_road)
+		if length < 0.6:
+			continue
+		var garage: bool = o[2]
+		var width: float = (o[1] * s + 0.8) if garage else 1.3
+		var mid: Vector3 = at + to_road * (length * 0.5)
+		_merge_box(Transform3D(road_basis, Vector3(mid.x, 0.016, mid.z)), Vector3(width, 0.03, length),
+				Color(0.6, 0.59, 0.56) if garage else Color(0.74, 0.69, 0.6))
+		gaps.append([(at - center).dot(along), width * 0.5 + 0.4])
+		if garage and length > 5.0 and _rng.randf() < 0.4:
+			var car_pos: Vector3 = at + to_road * (length - 2.6) + Vector3(0, 0.29, 0)
+			var heading: float = atan2(to_road.x, to_road.z) + (PI if _rng.randf() < 0.5 else 0.0)
+			_add(CITY % CARS[_rng.randi_range(0, CARS.size() - 1)], Transform3D(Basis(Vector3.UP, heading).scaled(Vector3.ONE * S_CITY), car_pos))
+			_box_collider(car_pos + Vector3(0, 0.6, 0), Vector3(1.9, 1.5, 4.2), heading)
+	return gaps
+
+
+var _openings_cache: Dictionary = {}
+
+
+## Drzwi i bramy garażowe na froncie modelu (ciemne prostokąty przy ziemi, ściana -Z).
+## [środek x, szerokość, garaż?, z frontu] w jednostkach modelu.
+func _openings(path: String) -> Array:
+	if _openings_cache.has(path):
+		return _openings_cache[path]
+	var spans: Array = []
+	var model: Node3D = (load(path) as PackedScene).instantiate()
+	for mi: MeshInstance3D in _meshes(model):
+		var mesh := mi.mesh as ArrayMesh
+		var local: Transform3D = _relative(mi, model)
+		for surf in mesh.get_surface_count():
+			var mat := mesh.surface_get_material(surf) as BaseMaterial3D
+			if mat == null or mat.albedo_texture == null:
+				continue
+			var img: Image = mat.albedo_texture.get_image()
+			if img == null:
+				continue
+			if img.is_compressed():
+				img.decompress()
+			var arr: Array = mesh.surface_get_arrays(surf)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			for t in range(0, idx.size(), 3):
+				var a: Vector3 = local * v[idx[t]]
+				var b: Vector3 = local * v[idx[t + 1]]
+				var c: Vector3 = local * v[idx[t + 2]]
+				if (c - a).cross(b - a).normalized().z > -0.9 or minf(a.y, minf(b.y, c.y)) > 0.02:
+					continue
+				var u: Vector2 = (uv[idx[t]] + uv[idx[t + 1]] + uv[idx[t + 2]]) / 3.0
+				var col: Color = img.get_pixel(clampi(int(u.x * img.get_width()), 0, img.get_width() - 1),
+						clampi(int(u.y * img.get_height()), 0, img.get_height() - 1))
+				if col.get_luminance() < 0.33:
+					spans.append([minf(a.x, minf(b.x, c.x)), maxf(a.x, maxf(b.x, c.x)), a.z])
+	model.free()
+	spans.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	var merged: Array = []
+	for sp: Array in spans:
+		if not merged.is_empty() and sp[0] <= merged[-1][1] + 0.005 and absf(sp[2] - merged[-1][2]) < 0.05:
+			merged[-1][1] = maxf(merged[-1][1], sp[1])
+		else:
+			merged.append(sp.duplicate())
+	var out: Array = []
+	for m: Array in merged:
+		var w: float = m[1] - m[0]
+		if w > 0.08:
+			out.append([(m[0] + m[1]) * 0.5, w, w >= 0.2, m[2]])
+	_openings_cache[path] = out
+	return out
+
+
+## Ogródek przed i za domem: płotek, drzewka, donice (z przerwami na ścieżki i podjazdy).
+func _suburban_garden(center: Vector3, d: int, lot: Vector2, setback: float, gaps: Array = []) -> void:
 	var dir: Vector2i = DIRS[d]
 	var to_road := Vector3(dir.x, 0, dir.y)
 	var along := Vector3(-to_road.z, 0, to_road.x)
 	var rot: float = atan2(-float(dir.x), -float(dir.y))
 	var tree_side: float = 1.0 if _rng.randf() < 0.5 else -1.0
-	if setback >= 5.4 and _rng.randf() < 0.35:
-		# Podjazd przed domem z autem (po przeciwnej stronie niż drzewko).
-		var drive: Vector3 = center + to_road * (lot.y * 0.5 - setback * 0.5) - along * tree_side * lot.x * 0.28
-		_flat_box(drive, Vector2(3.0, setback) if d in [N, S] else Vector2(setback, 3.0), Color(0.6, 0.59, 0.56), 0.014)
-		var heading: float = atan2(to_road.x, to_road.z) + (PI if _rng.randf() < 0.5 else 0.0)
-		var car_pos: Vector3 = drive + Vector3(0, 0.29, 0)
-		_add(CITY % CARS[_rng.randi_range(0, CARS.size() - 1)], Transform3D(Basis(Vector3.UP, heading).scaled(Vector3.ONE * S_CITY), car_pos))
-		_box_collider(car_pos + Vector3(0, 0.6, 0), Vector3(1.9, 1.5, 4.2), heading)
-	if _rng.randf() < 0.7:
+	var free := func(off: float, half: float) -> bool:
+		for g: Array in gaps:
+			if absf(off - g[0]) < half + g[1]:
+				return false
+		return true
+	if _rng.randf() < 0.7 and free.call((lot.x * 0.5 - 0.8) * tree_side, 0.6):
 		var p: Vector3 = center + along * (lot.x * 0.5 - 0.8) * tree_side + to_road * (lot.y * 0.5 - 0.7)
 		_add(SUB % ("tree-large" if _rng.randf() < 0.5 else "tree-small"), Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * 8.0), p))
 		_box_collider(p + Vector3(0, 1.5, 0), Vector3(0.5, 3.0, 0.5), 0.0)
-	if _rng.randf() < 0.5:
-		var p2: Vector3 = center - along * (lot.x * 0.5 - 1.2) * (1 if _rng.randf() < 0.5 else -1) + to_road * (lot.y * 0.5 - 0.5)
+	var pl_side: float = 1.0 if _rng.randf() < 0.5 else -1.0
+	if _rng.randf() < 0.5 and free.call(-(lot.x * 0.5 - 1.2) * pl_side, 0.5):
+		var p2: Vector3 = center - along * (lot.x * 0.5 - 1.2) * pl_side + to_road * (lot.y * 0.5 - 0.5)
 		_add(SUB % "planter", Transform3D(Basis(Vector3.UP, rot).scaled(Vector3.ONE * 4.0), p2))
 	if setback > 1.6 and _rng.randf() < 0.35:
 		# Niski żywopłot wzdłuż chodnika z przerwą na wejście (bez kolizji - to tylko krzaki).
 		var n: int = int(lot.x / 0.9)
 		for k in n:
 			var t: float = (k + 0.5) / n - 0.5
-			if absf(t) < 0.12:
+			if not free.call(t * lot.x, 0.45) or (gaps.is_empty() and absf(t) < 0.12):
 				continue
 			var p3: Vector3 = center + to_road * (lot.y * 0.5 - 0.3) + along * t * lot.x
 			_add(NATURE % "Bush_2_A_Color1", Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(1.6, 2.0)), p3))

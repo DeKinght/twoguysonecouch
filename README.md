@@ -115,15 +115,22 @@ Każdy odcinek obwodu zależy od dzielnicy, która do niego dochodzi (odcinki mi
 - przemysł -> **port**: nabrzeże z pachołkami i żółtą krawędzią, kontenery, suwnice nad wodą, statek z kontenerami
   przy dłuższych odcinkach, woda (shader `shaders/water.gdshader`), daleki brzeg ze wzgórzami;
 - śródmieście -> **obwodnica**: estakada z ekranami akustycznymi, barierami i filarami, ruch aut
-  (`highway_traffic.gd`), pod nią parkingi, zieleń i billboardy; na końcach odcinka skręca od miasta
-  i znika w tunelu we wzgórzu (albo we mgle);
-- przedmieście -> **wzgórza**: ogródki działkowe (altanki, grządki, płotki), łąki, potem zalesione wzgórza.
+  (`highway_traffic.gd`), pod nią parkingi, zieleń i billboardy; na końcach odcinka łagodnie odbija od miasta
+  (albo jedzie dalej prosto, gdy kończy się przy narożniku) i znika w tunelu we wzgórzu (albo we mgle);
+- przedmieście -> **wzgórza**: na przemian krótkie ciągi domów jednorodzinnych z ogrodami za domem (płot, drzewa,
+  szopa / grządka / suszarka), ogródków działkowych i łąk, za nimi pas gęstszego lasu i zalesione wzgórza.
+  Dom stoi tylko przy ulicy (nigdy w szczerym polu); przy drogach leśnych za zaporą 1-3 domki na podmurówce
+  z dojściem od drogi (tylko na łagodnym zboczu).
 Część wylotów ulic jest zamknięta (zapora, pachołki, tablica) i prowadzi dalej jako droga leśna / asfalt pod
 estakadą / brama portu. Teren to jedna siatka z kolorami wierzchołków (dolina zamknięta pasmem gór),
 las daleko to MultiMesh prostych drzewek bez cieni. Statyczne bryły (krawędź, płoty, place) trafiają do
 zbiorczych siatek - jedna na kwadrat 72 m (`WorldGenerator._merge_box`).
-- Estakada to jedna ciągła bryła wyciągnięta wzdłuż trasy (bez szczelin), osobno na każdym boku miasta (min. 8 modułów),
-  na końcach odbija od miasta łukiem o promieniu do 70 m. Port: kontenerowiec z Kenney Watercraft przy nabrzeżu,
+- Estakada to jedna ciągła bryła wyciągnięta wzdłuż trasy (bez szczelin), jedna na każdy odcinek obwodnicy (min. 8 modułów):
+  narożnik miasta objeżdża łukiem okręgu R 52 m (filary tylko poza ulicami), na końcach odbija o 28° łukiem
+  R ~185 m; teren przed portalem tunelu jest podcięty (wykop), więc jezdnia dochodzi równo do portalu.
+  Las, filary i dodatki za miastem omijają się nawzajem (siatka zajętości 3 m).
+- Domy jednorodzinne: ścieżka z płyt do drzwi i podjazd do bramy garażowej - położenie drzwi i bramy odczytane
+  z modelu (ciemne prostokąty przy ziemi na froncie), czasem auto na podjeździe. Port: kontenerowiec z Kenney Watercraft przy nabrzeżu,
   statki na redzie, holownik i boje. Parkingi: rzędy miejsc w śródmieściu i pod estakadą, auta na podjazdach
   przed niektórymi domami (bez pojedynczych aut na skwerach).
 
