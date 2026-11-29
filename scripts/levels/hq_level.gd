@@ -1,5 +1,13 @@
 extends "res://scripts/levels/level.gd"
-## Siedziba firmy (baza między zleceniami): budynek z modelu 3D (Meshy AI) + wystrój z kodu.
+## Siedziba firmy (baza między zleceniami): budynek z modelu 3D (Meshy AI) + wystrój.
+##
+## WYSTRÓJ DO EDYCJI RĘCZNEJ: wszystko, co stoi w siedzibie (budynek, okładziny ścian, lampy,
+## meble, regały, dekoracje, kartony, drzwi, plakaty) jest w scenie scenes/levels/hq_layout.tscn
+## (węzeł "Layout" w hq.tscn) - otwórz ją w edytorze i przestawiaj myszką. Kod robi tylko to,
+## co musi działać w grze: kolizję budynku z jego siatki, komputer ze zleceniami w monitorze
+## "PCMonitor", mruganie lamp (każde OmniLight3D z sąsiednim "Fixture"), miasto po zleceniu.
+## Gdyby sceny Layout nie było, wystrój buduje się z kodu poniżej (tym samym kodem powstała
+## scena - tools/bake_hq_layout.gd; NIE uruchamiaj go ponownie, bo nadpisze ręczne zmiany).
 ##
 ## Model: assets/models/hq/hq_building.glb, przygotowany skryptem
 ## tools/blender/prepare_hq_building.py (usunięta ściana między garażem a sklepem, roleta
@@ -110,6 +118,8 @@ const POSTERS: Array = [
 ]
 
 var _geo: Node3D
+var _layout: Node3D
+var _items_root: Node3D
 var _materials: Dictionary = {}
 ## Świetlówki: [OmniLight3D, siatka oprawy] - do mrugania.
 var _lamps: Array = []
@@ -120,32 +130,71 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
-	_rng.seed = 1337  # ten sam wystrój u wszystkich graczy
-	_geo = Node3D.new()
-	_geo.name = "Geometry"
-	add_child(_geo)
-	_decor_root = Node3D.new()
-	_decor_root.name = "Decor"
-	add_child(_decor_root)
-
-	_build_ground()
-	_build_building()
-	_build_wall_skin()
-	_build_walls()
-	_build_lights()
-	_build_lounge()
-	_build_office()
-	_build_racks()
-	_build_garage()
-	_build_shop()
-	_build_toilet()
-	_build_decor()
-	_build_posters()
-	_build_items()
+	var layout := get_node_or_null("Layout") as Node3D
+	if layout == null:  # brak ręcznie ułożonej sceny - budujemy wystrój z kodu
+		layout = Node3D.new()
+		layout.name = "Layout"
+		add_child(layout)
+		build_layout(layout)
+	_setup_runtime(layout)
 	_tune_rendering()
 	super()
 	if multiplayer.is_server():
 		_schedule_flicker()
+
+
+## Cały wystrój siedziby w `root`, w sekcjach (Building, Garage, Office...). Ten sam układ
+## u wszystkich graczy (stałe ziarno). attach_items = false: Decor i Items zostają poza
+## drzewem (do zapisu sceny przez tools/bake_hq_layout.gd).
+func build_layout(root: Node3D, attach_items: bool = true) -> void:
+	_rng.seed = 1337
+	_layout = root
+	_decor_root = Node3D.new()
+	_decor_root.name = "Decor"
+	_items_root = Node3D.new()
+	_items_root.name = "Items"
+	if attach_items:
+		root.add_child(_decor_root)
+		root.add_child(_items_root)
+	for step: Array in [["Ground", _build_ground], ["Building", _build_building], ["WallSkin", _build_wall_skin],
+			["Walls", _build_walls], ["Lamps", _build_lights], ["Lounge", _build_lounge], ["Office", _build_office],
+			["Racks", _build_racks], ["Garage", _build_garage], ["Shop", _build_shop], ["Toilet", _build_toilet],
+			["Garage", _build_decor], ["Posters", _build_posters]]:
+		_geo = root.get_node_or_null(String(step[0])) as Node3D
+		if _geo == null:
+			_geo = Node3D.new()
+			_geo.name = step[0]
+			root.add_child(_geo)
+		(step[1] as Callable).call()
+	_build_items()
+
+
+## To, co w scenie zapisać się nie da: kolizja budynku z siatki, komputer, lista lamp.
+func _setup_runtime(layout: Node3D) -> void:
+	var building := layout.find_child("HQBuilding", true, false) as Node3D
+	if building != null:
+		for node: Node in building.find_children("*", "MeshInstance3D", true, false):
+			var mi := node as MeshInstance3D
+			mi.create_trimesh_collision()
+			# Siatka z generatora ma część ścianek odwróconych - cień z obu stron, inaczej słońce
+			# przebija przez dach do środka.
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	_lamps.clear()
+	for node: Node in layout.find_children("*", "OmniLight3D", true, false):
+		_lamps.append([node, node.get_parent().get_node_or_null("Fixture")])
+	var monitor := layout.find_child("PCMonitor", true, false) as Node3D
+	if monitor != null:
+		# Komputer ze zleceniami w monitorze (E = usiądź). Stała nazwa = ta sama ścieżka RPC u wszystkich.
+		var pc := JobComputer.new()
+		pc.name = "Computer"
+		add_child(pc)
+		pc.global_transform = monitor.global_transform
+		var m: Vector3 = monitor.get_meta("size", Vector3.ZERO)
+		if m == Vector3.ZERO:
+			m = _mesh_aabb(monitor, monitor).size
+		pc.setup(Vector2(m.x * 0.86, m.y * 0.56), Vector3(0.0, m.y * 0.6, m.z * 0.5 - 0.035))
+		# Po przyjęciu zlecenia wokół Siedziby powstaje losowe miasto (to samo u wszystkich).
+		pc.state_changed.connect(func() -> void: _on_job_state(pc))
 
 
 # --- Budynek --------------------------------------------------------------------------
@@ -161,15 +210,9 @@ func _build_building() -> void:
 		push_warning("Brak modelu Siedziby: %s" % BUILDING_MODEL)
 		return
 	var building: Node3D = (load(BUILDING_MODEL) as PackedScene).instantiate()
-	building.name = "Building"
+	building.name = "HQBuilding"  # kolizję z siatki dokłada _setup_runtime
 	building.position.y = 0.005  # podłoga minimalnie nad trawą (bez migotania)
 	_geo.add_child(building)
-	for node: Node in building.find_children("*", "MeshInstance3D", true, false):
-		var mi := node as MeshInstance3D
-		mi.create_trimesh_collision()
-		# Siatka z generatora ma część ścianek odwróconych - cień z obu stron, inaczej słońce
-		# przebija przez dach do środka.
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	# Posadzka na podłodze modelu (tekstura z generatora miała na podłodze czarne plamy).
 	# Tylko wygląd - kolizja podłogi to siatka budynku.
 	var floor_tex: String = "res://assets/textures/hq_floor"
@@ -297,19 +340,21 @@ func _wersalka(pos: Vector3, rot_y: float) -> void:
 ## Część mebla: siatka + (opcjonalnie) jej własny hitbox w tym samym ciele.
 func _part(body: StaticBody3D, center: Vector3, size: Vector3, color: Color, collide: bool = true) -> void:
 	var mesh := MeshInstance3D.new()
+	mesh.name = "Mesh"
 	var box_mesh := BoxMesh.new()
 	box_mesh.size = size
 	mesh.mesh = box_mesh
 	mesh.material_override = _material(color)
 	mesh.position = center
-	body.add_child(mesh)
+	body.add_child(mesh, true)
 	if collide:
 		var shape := CollisionShape3D.new()
+		shape.name = "Shape"
 		var box := BoxShape3D.new()
 		box.size = size
 		shape.shape = box
 		shape.position = center
-		body.add_child(shape)
+		body.add_child(shape, true)
 
 
 ## Biurko z komputerem (wybór zleceń) - tyłem do wschodniej ściany dawnego sklepu.
@@ -327,6 +372,8 @@ func _build_office() -> void:
 	var at := func(lx: float, ly: float, lz: float) -> Vector3: return origin + basis * Vector3(lx, ly, lz)
 
 	var monitor := _prop("computerScreen", at.call(-0.35, top, -0.15), rot + 0.12, 0.7, false)
+	if monitor != null:
+		monitor.name = "PCMonitor"  # w tym monitorze działa komputer ze zleceniami
 	_prop("computerScreen", at.call(0.4, top, -0.15), rot - 0.12, 0.7, false)
 	_prop("computerKeyboard", at.call(0.0, top, 0.2), rot, 0.5, false)
 	_prop("computerMouse", at.call(0.5, top, 0.22), rot, 0.1, false)
@@ -340,16 +387,6 @@ func _build_office() -> void:
 
 	_marker("JobComputer", at.call(0.0, 0.0, depth * 0.5 + 0.9))
 	_sign("JOB BOARD", at.call(0.0, 2.0, -0.4))
-	if monitor != null:
-		# Komputer ze zleceniami w lewym monitorze (E = usiądź). Stała nazwa = ta sama ścieżka RPC u wszystkich.
-		var pc := JobComputer.new()
-		pc.name = "Computer"
-		add_child(pc)
-		pc.global_transform = monitor.global_transform
-		var m: Vector3 = monitor.get_meta("size")
-		pc.setup(Vector2(m.x * 0.86, m.y * 0.56), Vector3(0.0, m.y * 0.6, m.z * 0.5 - 0.035))
-		# Po przyjęciu zlecenia wokół Siedziby powstaje losowe miasto (to samo u wszystkich).
-		pc.state_changed.connect(func() -> void: _on_job_state(pc))
 
 
 var world: WorldGenerator
@@ -391,7 +428,6 @@ func _build_garage() -> void:
 	gate.duration = 1.6
 	gate.label_closed = "Otwórz bramę"
 	gate.label_open = "Zamknij bramę"
-	add_child(gate)
 	# Tekstura bramy przyczepiona do skrzydła (nie do świata), żeby nie "pływała" przy otwieraniu.
 	var gate_mat := StandardMaterial3D.new()
 	var gate_tex: Texture2D = UITheme.load_texture("res://assets/textures/garage_door.png")
@@ -401,18 +437,11 @@ func _build_garage() -> void:
 		gate_mat.uv1_scale = Vector3.ONE / 3.0  # tekstura co 3 m = żeberka ~19 cm
 	else:
 		gate_mat.albedo_color = COL_GARAGE
-	var gate_panel := gate.build_panel(Vector3(0.1, GATE_H, gate_w), Vector3(0.0, -GATE_H * 0.5, 0.0), gate_mat)
-	for i in (0 if gate_tex != null else int(GATE_H / 0.4) - 1):  # przetłoczenia tylko bez tekstury
-		var groove := MeshInstance3D.new()
-		var groove_mesh := BoxMesh.new()
-		groove_mesh.size = Vector3(0.02, 0.05, gate_w - 0.08)
-		groove.mesh = groove_mesh
-		groove.material_override = _material(COL_GARAGE.darkened(0.3))
-		groove.position = Vector3(0.06, 0.4 + i * 0.4 - GATE_H * 0.5, 0.0)
-		gate_panel.add_child(groove)
-
-	# Drzwi do WC (zawias przy krawędzi otworu, otwierają się do łazienki).
-	_door("DoorWC", Vector3(2.4, 0.0, WC_Z0), PI / 2.0, 1.0)
+	# Skrzydło buduje się samo z tych ustawień (widać je też w edytorze).
+	gate.panel_size = Vector3(0.1, GATE_H, gate_w)
+	gate.panel_offset = Vector3(0.0, -GATE_H * 0.5, 0.0)
+	gate.panel_material = gate_mat
+	_geo.add_child(gate)
 
 	# Miejsce na auto: żółte linie na posadzce (na osi bramy).
 	var x0: float = 1.6
@@ -430,6 +459,7 @@ func _build_garage() -> void:
 	floor_label.modulate = Color(COL_PAINT, 0.85)
 	floor_label.rotation = Vector3(-PI / 2.0, PI / 2.0, 0.0)
 	floor_label.position = Vector3(7.5, 0.02, (z0 + z1) * 0.5)
+	floor_label.name = "FloorLabel"
 	_geo.add_child(floor_label)
 
 	# Stół warsztatowy pod północną ścianą: blat na nogach + półka, tablica na narzędzia na ścianie.
@@ -489,13 +519,16 @@ func _build_shop() -> void:
 				tag.modulate = COL_PAINT
 				tag.rotation.y = PI / 2.0
 				tag.position = Vector3(x1 + 0.01, y + 0.05, z)
-				_geo.add_child(tag)
+				tag.name = "PriceTag"
+				_geo.add_child(tag, true)
 			z += 0.95
 	_marker("Shop", Vector3(x1 + 1.0, 0.0, (z0 + z1) * 0.5))
 	_sign("SHOP\n(soon)", Vector3(x1 + 0.2, 2.5, (z0 + z1) * 0.5))
 
 
 func _build_toilet() -> void:
+	# Drzwi do WC (zawias przy krawędzi otworu, otwierają się do łazienki).
+	_door("DoorWC", Vector3(2.4, 0.0, WC_Z0), PI / 2.0, 1.0)
 	var toilet := _prop("toilet", Vector3(3.0, 0.0, SHOP_Z1 - 0.4), PI, 0.55)
 	_back_to_wall(toilet, SHOP_Z1 - SKIN)
 	var sink := _prop("bathroomSink", Vector3(SHOP_X0 + 0.4, 0.0, 17.6), PI / 2.0, 0.6)
@@ -590,6 +623,7 @@ func _build_posters() -> void:
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		logo_sign.material_override = mat
 		logo_sign.position = Vector3(4.8, 4.9, GARAGE_Z0 + SKIN + 0.03)
+		logo_sign.name = "Logo"
 		_geo.add_child(logo_sign)
 
 
@@ -609,9 +643,7 @@ const HQ_ITEMS: Array = [
 
 
 func _build_items() -> void:
-	var items := Node3D.new()
-	items.name = "Items"
-	add_child(items)
+	var items: Node3D = _items_root
 	for i in HQ_ITEMS.size():
 		var entry: Array = HQ_ITEMS[i]
 		var scene: PackedScene = BoxCatalog.scene(entry[0])
@@ -717,9 +749,11 @@ func _poster(index: int, pos: Vector3, rot_y: float, title: String) -> void:
 	var holder := Node3D.new()
 	holder.position = pos
 	holder.rotation.y = rot_y
-	_geo.add_child(holder)
+	holder.name = "Poster%d" % index
+	_geo.add_child(holder, true)
 
 	var frame := MeshInstance3D.new()
+	frame.name = "Frame"
 	var frame_mesh := BoxMesh.new()
 	frame_mesh.size = Vector3(size.x + 0.08, size.y + 0.08, 0.02)
 	frame.mesh = frame_mesh
@@ -728,6 +762,7 @@ func _poster(index: int, pos: Vector3, rot_y: float, title: String) -> void:
 	holder.add_child(frame)
 
 	var picture := MeshInstance3D.new()
+	picture.name = "Picture"
 	var quad := QuadMesh.new()
 	quad.size = size
 	picture.mesh = quad
@@ -756,27 +791,39 @@ func _door(door_name: String, hinge: Vector3, base_rot_y: float, width: float) -
 	door.name = door_name
 	door.position = hinge
 	door.rotation.y = base_rot_y
-	add_child(door)
-	door.build_panel(Vector3(0.06, DOOR_H - 0.03, width - 0.04), Vector3(0.0, (DOOR_H - 0.03) * 0.5, width * 0.5),
-			_material(Color(0.42, 0.3, 0.2)), "res://assets/models/building/door-rotate-square-a.glb")
+	door.panel_size = Vector3(0.06, DOOR_H - 0.03, width - 0.04)
+	door.panel_offset = Vector3(0.0, (DOOR_H - 0.03) * 0.5, width * 0.5)
+	door.panel_material = _material(Color(0.42, 0.3, 0.2))
+	door.panel_model = "res://assets/models/building/door-rotate-square-a.glb"
+	_geo.add_child(door)
 
 
 ## Świetlówka wisząca na dwóch linkach pod sufitem na wysokości ceil_y.
+## Każda lampa to węzeł "Lamp" (świetlówka "Fixture", linki, światło "Light") - w edytorze
+## można ją przesuwać i kopiować w całości (mruganie obejmie też nowe).
 func _ceiling_light(at: Vector3, ceil_y: float, light_range: float, energy: float, shadows: bool) -> void:
+	var section: Node3D = _geo
+	var lamp := Node3D.new()
+	lamp.name = "Lamp"
+	lamp.position = Vector3(at.x, 0.0, at.z)
+	section.add_child(lamp, true)
+	_geo = lamp
 	var y: float = minf(LAMP_HEIGHT, ceil_y - 1.2)
-	var fixture: Node3D = _box(Vector3(at.x, y, at.z), Vector3(1.3, 0.05, 0.18), Color(1, 1, 1),
+	var fixture: Node3D = _box(Vector3(0, y, 0), Vector3(1.3, 0.05, 0.18), Color(1, 1, 1),
 			0.0, false, "", 1.0, true)
+	fixture.name = "Fixture"
 	for dx: float in [-0.5, 0.5]:
-		_box(Vector3(at.x + dx, (y + ceil_y) * 0.5, at.z), Vector3(0.015, ceil_y - y, 0.015), Color(0.15, 0.15, 0.15),
-				0.0, false)
+		_box(Vector3(dx, (y + ceil_y) * 0.5, 0), Vector3(0.015, ceil_y - y, 0.015), Color(0.15, 0.15, 0.15),
+				0.0, false).name = "Wire"
 	var light := OmniLight3D.new()
-	light.position = Vector3(at.x, y - 0.3, at.z)
+	light.name = "Light"
+	light.position = Vector3(0, y - 0.3, 0)
 	light.omni_range = light_range
 	light.light_energy = energy
 	light.light_color = LAMP_COLOR
 	light.shadow_enabled = shadows
-	_geo.add_child(light)
-	_lamps.append([light, fixture])
+	lamp.add_child(light)
+	_geo = section
 
 
 # --- Mruganie świetlówek --------------------------------------------------------------
@@ -803,9 +850,12 @@ func _rpc_flicker(index: int) -> void:
 	if index < 0 or index >= _lamps.size():
 		return
 	var light: OmniLight3D = _lamps[index][0]
-	var fixture: MeshInstance3D = _lamps[index][1]
-	var on_material: Material = fixture.material_override
+	var fixture := _lamps[index][1] as MeshInstance3D
 	light.visible = false
+	if fixture == null:
+		get_tree().create_timer(FLICKER_OFF).timeout.connect(func() -> void: light.visible = true)
+		return
+	var on_material: Material = fixture.material_override
 	fixture.material_override = _material(Color(0.55, 0.53, 0.5))  # zgaszona świetlówka
 	get_tree().create_timer(FLICKER_OFF).timeout.connect(func() -> void:
 		light.visible = true
@@ -823,14 +873,15 @@ func _sign(text: String, pos: Vector3) -> void:
 	label.outline_size = 14
 	label.font_size = 48
 	label.position = pos
-	_geo.add_child(label)
+	label.name = "Sign"
+	_geo.add_child(label, true)
 
 
 func _marker(marker_name: String, pos: Vector3) -> void:
 	var marker := Marker3D.new()
 	marker.name = marker_name
 	marker.position = pos
-	add_child(marker)
+	_geo.add_child(marker)
 
 
 # --- Modele -------------------------------------------------------------------------
@@ -852,7 +903,8 @@ func _prop(model_name: String, pos: Vector3, rot_y: float = 0.0, fit_width: floa
 		holder = Node3D.new()
 	holder.position = pos
 	holder.rotation.y = rot_y
-	_geo.add_child(holder)
+	holder.name = path.get_file().get_basename().to_pascal_case()
+	_geo.add_child(holder, true)
 
 	var visual: Node3D = (load(path) as PackedScene).instantiate()
 	visual.scale = Vector3.ONE * (1.0 if model_name.begins_with("res://") else 2.0)  # Kenney ~1:2
@@ -869,6 +921,7 @@ func _prop(model_name: String, pos: Vector3, rot_y: float = 0.0, fit_width: floa
 		body.collision_layer = 1
 		body.collision_mask = 0
 		var shape := CollisionShape3D.new()
+		shape.name = "Shape"
 		var box_shape := BoxShape3D.new()
 		box_shape.size = box.size
 		shape.shape = box_shape
@@ -957,7 +1010,8 @@ func _box(center: Vector3, box_size: Vector3, color: Color, rot_x: float = 0.0, 
 	if not solid:
 		mesh.position = center
 		mesh.rotation.x = rot_x
-		_geo.add_child(mesh)
+		mesh.name = "Panel" if box_size.y < 0.02 or box_size.x < 0.1 or box_size.z < 0.1 else "Box"
+		_geo.add_child(mesh, true)
 		return mesh
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
@@ -965,10 +1019,13 @@ func _box(center: Vector3, box_size: Vector3, color: Color, rot_x: float = 0.0, 
 	body.position = center
 	body.rotation.x = rot_x
 	var shape := CollisionShape3D.new()
+	shape.name = "Shape"
+	mesh.name = "Mesh"
 	var box_shape := BoxShape3D.new()
 	box_shape.size = box_size
 	shape.shape = box_shape
 	body.add_child(shape)
 	body.add_child(mesh)
-	_geo.add_child(body)
+	body.name = "Block"
+	_geo.add_child(body, true)
 	return body

@@ -61,6 +61,28 @@ python tools/characters/sculpt.py /tmp/chars        # wymaga numpy, scikit-image
 godot --headless --path . -s tools/characters/build_meshes.gd -- /tmp/chars
 ```
 
+## Siedziba - edycja w edytorze (`scenes/levels/hq_layout.tscn`)
+Cały wystrój Siedziby (budynek, okładziny ścian, lampy, meble, regały, dekoracje, kartony, drzwi,
+plakaty) jest w scenie `scenes/levels/hq_layout.tscn` - otwórz ją w Godocie i układaj myszką.
+W `hq.tscn` jest wstawiona jako węzeł `Layout`. Sekcje: Ground, Building, WallSkin, Walls, Lamps,
+Lounge, Office, Racks, Garage, Shop, Toilet, Posters, Decor (przedmioty do podnoszenia), Items (kartony).
+- **Przesuwanie**: W / E / R (przesuń / obróć / skaluj), Ctrl = przyciąganie. Przy meblach w środku
+  wygodnie ukryć sekcję `Building` (oko w drzewie sceny) - model budynku zasłania widok z zewnątrz.
+- **Nowy mebel stały**: przeciągnij `.glb` z `assets/models/furniture/` (skala Kenney 2.0), potem
+  Mesh -> Create Trimesh/Single Convex Static Body (bez tego da się przez niego przejść).
+- **Nowy przedmiot do noszenia**: przeciągnij `scenes/items/grabbable.tscn` do sekcji `Decor` / `Items`
+  i w Inspektorze ustaw `model` (np. scena z `scenes/props/decor/` albo `scenes/props/boxes/`),
+  `model_scale`, `item_name`, `mass`, `value` (0 = bez szkód). `spawn_from_bottom` = węzeł stoi na
+  spodzie przedmiotu. Model widać od razu w edytorze.
+- **Drzwi / brama**: węzeł ze skryptem `door.gd` = zawias; skrzydło z `panel_size` / `panel_offset` /
+  `panel_material` / `panel_model` (widać w edytorze).
+- **Lampy**: węzeł `Lamp` (Fixture + Light) - można kopiować (Ctrl+D), mruganie obejmie też nowe.
+- **Komputer ze zleceniami** działa w monitorze o nazwie `PCMonitor` (przesuń biurko z monitorem,
+  a komputer pojedzie razem z nim). Kolizję budynku kod robi sam z siatki `HQBuilding`.
+- Nazwy przedmiotów (`Decor12`, `Karton3`) muszą być unikalne - sieć rozpoznaje je po ścieżce.
+- `tools/bake_hq_layout.gd` wygenerował tę scenę z kodu `hq_level.gd` - NIE uruchamiaj go
+  ponownie (nadpisałby ręczne zmiany; wymaga `-- --force`).
+
 ## Komputer ze zleceniami (Siedziba)
 Lewy monitor na biurku (`scripts/interact/job_computer.gd`, ekran `ui/computer_screen.gd`). E = kamera podjeżdża
 do monitora i otwiera się giełda zleceń; Esc lub "Wyloguj" zamyka. Z komputera korzysta jedna osoba naraz
