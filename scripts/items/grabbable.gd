@@ -448,7 +448,7 @@ func _setup_sync() -> void:
 
 ## Podświetlenie rzeczy do przewiezienia: ciepła, pulsująca nakładka na model.
 func _pulse_highlight() -> void:
-	var a: float = 0.26 + 0.14 * sin(Time.get_ticks_msec() / 1000.0 * 3.0)
+	var a: float = 0.42 + 0.2 * sin(Time.get_ticks_msec() / 1000.0 * 3.5)
 	if _overlay != null:
 		# Dodawanie światła: model jaśnieje ciepłym blaskiem, zamiast zmieniać kolor.
 		_overlay.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
