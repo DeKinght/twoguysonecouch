@@ -1,3 +1,4 @@
+@tool
 class_name Door
 extends Node3D
 ## Drzwi / brama otwierane klawiszem "Użyj" (domyślnie E).
@@ -6,11 +7,35 @@ extends Node3D
 ## jest jego dzieckiem, a otwieranie obraca zawias o `open_rotation`.
 ## Stan trzyma host i rozsyła wszystkim. Węzeł musi mieć tę samą nazwę/ścieżkę
 ## u każdego gracza (tworzymy go deterministycznie w skrypcie poziomu).
+##
+## W SCENIE (ułożone ręcznie w edytorze): ustaw panel_size (i ewentualnie panel_offset,
+## panel_material, panel_model) - skrzydło zbuduje się samo przy starcie i będzie widoczne
+## w edytorze jako podgląd.
 
 @export var open_rotation: Vector3 = Vector3(0.0, deg_to_rad(-100.0), 0.0)
 @export var duration: float = 0.45
 @export var label_closed: String = "Otwórz drzwi"
 @export var label_open: String = "Zamknij drzwi"
+@export_group("Skrzydło")
+## Rozmiar skrzydła [m] (X grubość, Y wysokość, Z szerokość od zawiasu). Zero = buduje skrypt.
+@export var panel_size: Vector3 = Vector3.ZERO:
+	set(v):
+		panel_size = v
+		_refresh_preview()
+## Środek skrzydła względem zawiasu.
+@export var panel_offset: Vector3 = Vector3.ZERO:
+	set(v):
+		panel_offset = v
+		_refresh_preview()
+@export var panel_material: Material:
+	set(v):
+		panel_material = v
+		_refresh_preview()
+## Opcjonalny model skrzydła (.glb), rozciągany do panel_size.
+@export_file("*.glb", "*.gltf") var panel_model: String = "":
+	set(v):
+		panel_model = v
+		_refresh_preview()
 
 var is_open: bool = false
 var panel: AnimatableBody3D
@@ -20,7 +45,24 @@ var _tween: Tween
 
 
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		_refresh_preview()
+		return
 	_closed_rotation = rotation
+	if panel == null and panel_size != Vector3.ZERO:
+		build_panel(panel_size, panel_offset, panel_material, panel_model)
+
+
+## Podgląd skrzydła w edytorze (bez właściciela - nie zapisuje się w scenie).
+func _refresh_preview() -> void:
+	if not Engine.is_editor_hint() or not is_inside_tree():
+		return
+	var old: Node = get_node_or_null("Panel")
+	if old != null:
+		old.free()
+	panel = null
+	if panel_size != Vector3.ZERO:
+		build_panel(panel_size, panel_offset, panel_material, panel_model)
 
 
 ## Buduje skrzydło: prostopadłościan `size` przesunięty o `offset` od zawiasu.
@@ -28,6 +70,10 @@ func _ready() -> void:
 func build_panel(size: Vector3, offset: Vector3, material: Material, model_path: String = "") -> AnimatableBody3D:
 	panel = AnimatableBody3D.new()
 	panel.name = "Panel"
+	if material == null:
+		var fallback := StandardMaterial3D.new()
+		fallback.albedo_color = Color(0.42, 0.3, 0.2)
+		material = fallback
 	panel.position = offset
 	panel.collision_layer = 1 | INTERACT_LAYER  # świat (blokuje) + "do użycia" (widzi E)
 	panel.collision_mask = 0

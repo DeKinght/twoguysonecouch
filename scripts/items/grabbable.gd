@@ -1,3 +1,4 @@
+@tool
 class_name Grabbable
 extends RigidBody3D
 ## Mebel / przedmiot, który można złapać.
@@ -13,20 +14,32 @@ extends RigidBody3D
 ## SZKODY (tylko host): w _integrate_forces mierzymy zmianę prędkości przy
 ## kontakcie (impuls / masa). Powyżej progu odejmujemy wartość i zapisujemy
 ## winowajcę (kto trzymał) w Ledgerze.
+##
+## EDYTOR: skrypt działa też w edytorze (@tool) tylko po to, żeby pokazać podgląd modelu
+## (przedmiot ułożony ręcznie w scenie widać od razu). Podgląd nie zapisuje się w scenie.
 
 @export var item_name: String = "Karton"
 ## Model 3D (.glb). Puste = zwykły kolorowy prostopadłościan z `size` i `color`.
 ## Z modelem kolizja (box) i `size` liczą się same z jego wymiarów.
-@export var model: PackedScene
+@export var model: PackedScene:
+	set(v):
+		model = v
+		_refresh_preview()
 ## Skala modelu. Modele Kenney Furniture Kit są w skali ~1:2, więc 2.0.
-@export var model_scale: float = 2.0
+@export var model_scale: float = 2.0:
+	set(v):
+		model_scale = v
+		_refresh_preview()
 @export var size: Vector3 = Vector3(0.5, 0.5, 0.5)
 @export var color: Color = Color(0.72, 0.55, 0.35)
 ## Napis na ściankach (np. "SZKŁO"). Puste = brak.
 @export var label_text: String = ""
 ## Pozycja węzła to środek PODSTAWY (a nie środek bryły) - w _ready przesuwamy się
 ## w górę o pół wysokości modelu. Wygodne przy stawianiu rzeczy na blatach i półkach.
-@export var spawn_from_bottom: bool = false
+@export var spawn_from_bottom: bool = false:
+	set(v):
+		spawn_from_bottom = v
+		_refresh_preview()
 ## Przyczepiony (np. półka na ścianie, kula pod sufitem): nie spada, dopóki ktoś go nie złapie.
 @export var start_frozen: bool = false
 
@@ -80,6 +93,9 @@ var _had_value: bool = true
 
 
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		_refresh_preview()
+		return
 	add_to_group("grabbables")
 	collision_layer = 4  # items
 	collision_mask = 7   # world + players + items
@@ -111,6 +127,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
 	if multiplayer.is_server():
 		_server_apply_holds()
 		net_position = global_position
@@ -240,7 +258,7 @@ func _server_apply_holds() -> void:
 # --- Logika hosta: uderzenia i szkody ---------------------------------------------------
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
-	if not multiplayer.is_server():
+	if Engine.is_editor_hint() or not multiplayer.is_server():
 		return
 	var now: float = Time.get_ticks_msec() / 1000.0
 	var max_dv: float = 0.0
@@ -340,6 +358,42 @@ func _try_knock_player(player: Player) -> void:
 	if holders.has(player.get_multiplayer_authority()):
 		return  # własny przedmiot nie przewraca trzymającego
 	player.request_knockdown(_prev_velocity.normalized() * 4.0, player.down_duration)
+
+
+# --- Podgląd w edytorze ------------------------------------------------------------
+
+## Model widoczny w edytorze (węzeł bez właściciela - nie trafia do pliku sceny).
+## Ustawiony tak jak w grze: przy spawn_from_bottom początek węzła = spód modelu.
+func _refresh_preview() -> void:
+	if not Engine.is_editor_hint() or not is_inside_tree():
+		return
+	var old: Node = get_node_or_null("EditorPreview")
+	if old != null:
+		old.free()
+	var holder := Node3D.new()
+	holder.name = "EditorPreview"
+	add_child(holder)
+	if model == null:
+		var mesh := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = size
+		mesh.mesh = box
+		mesh.position.y = size.y * 0.5 if spawn_from_bottom else 0.0
+		holder.add_child(mesh)
+		return
+	var visual: Node3D = model.instantiate()
+	visual.scale = Vector3.ONE * model_scale
+	holder.add_child(visual)
+	var meshes: Array[MeshInstance3D] = []
+	_collect_meshes(visual, meshes)
+	if meshes.is_empty():
+		return
+	var bounds := AABB()
+	for i in meshes.size():
+		var box: AABB = _transform_to_self(meshes[i]) * meshes[i].get_aabb()
+		bounds = box if i == 0 else bounds.merge(box)
+	var c: Vector3 = bounds.get_center()
+	visual.position = -Vector3(c.x, bounds.position.y if spawn_from_bottom else c.y, c.z)
 
 
 # --- Pomocnicze -------------------------------------------------------------------
