@@ -89,6 +89,24 @@ do monitora i otwiera się giełda zleceń; Esc lub "Wyloguj" zamyka. Z komputer
 (stan trzyma host) - pozostali widzą "Komputer zajęty". Zlecenia są w `JobComputer.JOBS` (tytuł, opis, obrazek,
 gwiazdki 0-5). Na czas korzystania gra używa własnego, większego kursora.
 
+## Pętla zlecenia (`scripts/jobs/`)
+1. **Komputer w Siedzibie** pokazuje zlecenia z `JobCatalog`: czas (15 min), wartość mienia
+   i wynagrodzenie za idealne wykonanie (`pay_ratio` = 40% wartości, zaokrąglone do 10 zł).
+2. **Przyjmij** - wokół Siedziby powstaje miasto z dwoma domami: dom klienta z meblami
+   (słup „ZLECENIE”) i pusty dom docelowy (słup „DOSTAWA”, ≥130 m dalej).
+3. Meble trzeba przewieźć do nowego domu - liczy się wszystko, co leży w jego wnętrzu
+   (nikt tego nie trzyma). HUD: czas, dowiezione x / y, wypłata gdyby skończyć teraz.
+4. Powrót do Siedziby i na komputerze **Zakończ zlecenie** - tylko gdy brama garażu jest
+   zamknięta i wszyscy gracze są w środku (inaczej komputer pokazuje, czego brakuje).
+5. **Podsumowanie** u wszystkich: zapłata, niedowiezione, szkody (Ledger), spóźnienie, wypłata.
+   Miasto znika, można przyjąć następne zlecenie (nowe, losowe miasto).
+- `JobCatalog` (`job_catalog.gd`): dane zleceń (opis, czas, `pay_ratio`, lista mebli z wartościami)
+  i `compute_result()` - jedyne miejsce ze wzorem na wypłatę. Nowe zlecenie = nowy wpis w `JOBS`.
+- `JobSession` (`job_session.gd`, węzeł `World/Job`): czas i liczenie dowiezionych (host, 2x/s
+  rozsyła stan klientom); `hud_text()` dla HUD.
+- `JobComputer`: przyjęcie, warunki zakończenia (`finish_blocker()`), rozliczenie (`job_finished`).
+- Pieniądze są na razie tylko wyświetlane (konto firmy - później).
+
 ## Generator miasta (`scripts/levels/world_generator.gd`)
 Po przyjęciu zlecenia na komputerze host losuje ziarno (`JobComputer.world_seed`) i rozsyła je graczom - każdy
 buduje identyczne miasto wokół Siedziby. Siatka modułów 9 x 9 m (kafel drogi = budynek z podstawą):

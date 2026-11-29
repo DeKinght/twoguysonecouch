@@ -1,7 +1,11 @@
 class_name SummaryScreen
 extends CanvasLayer
 ## Ekran podsumowania zlecenia: zapłata, straty per gracz, wynik końcowy.
-## Dane wejściowe w `data` (patrz JobManager._rpc_finish); szkody z lokalnego Ledgera.
+## Dwa rodzaje danych w `data`:
+##  - z JobCatalog.compute_result (zlecenie w mieście, kończone przy komputerze): pozycje
+##    "lines" i "total_pay" - po zamknięciu gra toczy się dalej w Siedzibie;
+##  - stary JobManager (mapa testowa): base_pay, missing_value... - powrót do menu/lobby.
+## Szkody per gracz z lokalnego Ledgera.
 
 var data: Dictionary = {}
 
@@ -30,6 +34,10 @@ func _ready() -> void:
 	box.custom_minimum_size = Vector2(560, 0)
 	box.add_theme_constant_override("separation", 6)
 	margin.add_child(box)
+
+	if data.has("lines"):
+		_build_result(box)
+		return
 
 	var early: bool = data["early"]
 	_label(box, "ZLECENIE ZAKOŃCZONE" if early else "CZAS MINĄŁ", 28, Color.WHITE, true)
@@ -62,6 +70,38 @@ func _ready() -> void:
 	_label(box, "WYNIK: %d zł" % result, 30, color, true)
 
 	_add_button(box)
+
+
+## Rozliczenie zlecenia z miasta (JobCatalog.compute_result).
+func _build_result(box: VBoxContainer) -> void:
+	_label(box, "ZLECENIE ZAKOŃCZONE" + ("  (PO CZASIE)" if data.get("late", false) else ""), 28, Color.WHITE, true)
+	_label(box, data.get("title", ""), 20, Color(0.85, 0.85, 0.85), true)
+	_label(box, "Dowiezione: %d / %d" % [data.get("delivered", 0), data.get("total", 0)], 18, Color.WHITE, true)
+	box.add_child(HSeparator.new())
+	for line: Array in data["lines"]:
+		var amount: int = line[1]
+		_label(box, "%s:  %s%d zł" % [line[0], "+" if amount >= 0 else "−", absi(amount)], 18,
+				Color.WHITE if amount >= 0 else Color(1.0, 0.6, 0.5))
+	box.add_child(HSeparator.new())
+	_label(box, "Straty wg graczy:", 18, Color(0.8, 0.8, 0.8))
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 130)
+	box.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	_fill_damage_list(list)
+	box.add_child(HSeparator.new())
+	var total: int = data["total_pay"]
+	_label(box, "WYPŁATA: %d zł" % total, 30, Color(0.5, 1.0, 0.5) if total >= 0 else Color(1.0, 0.4, 0.4), true)
+	_label(box, "(konto firmy - wkrótce)", 14, Color(0.7, 0.7, 0.7), true)
+	var close := Button.new()
+	close.text = "Zamknij"
+	close.pressed.connect(func() -> void:
+		Net.input_locked = false
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		queue_free())
+	box.add_child(close)
 
 
 func _fill_damage_list(list: VBoxContainer) -> void:

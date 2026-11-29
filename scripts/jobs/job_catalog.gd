@@ -1,0 +1,119 @@
+class_name JobCatalog
+extends RefCounted
+## Zlecenia - wszystkie dane w jednym miejscu. Nowe zlecenie = nowy wpis w JOBS.
+##
+## Pola zlecenia:
+##   id, title, description, image, stars  - karta na komputerze
+##   time_limit  - czas na wykonanie [s]
+##   pay_ratio   - jaką część wartości mienia klient płaci firmie (za idealne wykonanie)
+##   items       - meble i kartony w domu klienta (patrz ITEM_FIELDS)
+##   pickup / dropoff - rodzaj domu (na razie "house": dom jednorodzinny z TargetHouse)
+##
+## Wypłata (compute_result) jest tu, żeby łatwo ją później zmienić (system pieniędzy,
+## premie, opinie klientów...).
+
+## Kolejność pól w wierszu `items`:
+## [węzeł, model (Kenney Furniture), nazwa w grze, masa, wartość zł, wytrzymałość, x, z, obrót, wysokość podłoża]
+const ITEM_FIELDS: Array[String] = ["node", "model", "name", "mass", "value", "durability", "x", "z", "rot", "base"]
+
+const DEFAULT_TIME_LIMIT: float = 900.0   ## 15 minut
+const DEFAULT_PAY_RATIO: float = 0.4      ## 40% wartości mienia
+## Kara za spóźnienie (część wypłaty).
+const LATE_PENALTY: float = 0.25
+
+const JOBS: Array[Dictionary] = [
+	{
+		"id": "test_kawalerka",
+		"title": "Przeprowadzka kawalerki",
+		"description": "Pani Halina przeprowadza się na drugi koniec osiedla. Kanapa, lodówka, kilkanaście kartonów i bardzo cenny serwis po babci. Winda nie działa.",
+		"image": "res://assets/ui/menu_bg.jpg",
+		"stars": 0,
+		"time_limit": DEFAULT_TIME_LIMIT,
+		"pay_ratio": DEFAULT_PAY_RATIO,
+		"pickup": "house",
+		"dropoff": "house",
+		"items": [
+			["Kanapa", "loungeSofa", "Kanapa", 40.0, 500.0, 120.0, -1.2, -0.6, -PI * 0.5, 0.0],
+			["Fotel", "loungeChair", "Fotel", 15.0, 300.0, 100.0, -2.6, -2.5, PI * 0.15, 0.0],
+			["Stolik", "tableCoffee", "Stolik kawowy", 10.0, 150.0, 100.0, -2.7, -0.6, PI * 0.5, 0.0],
+			["SzafkaRTV", "cabinetTelevision", "Szafka RTV", 20.0, 250.0, 100.0, -4.7, -0.6, PI * 0.5, 0.0],
+			["Telewizor", "televisionModern", "Telewizor", 12.0, 600.0, 40.0, -4.7, -0.6, PI * 0.5, 0.62],
+			["Lodowka", "kitchenFridge", "Lodówka", 60.0, 800.0, 80.0, -0.9, 3.04, PI, 0.0],
+			["Stol", "tableRound", "Stół", 15.0, 250.0, 100.0, -2.5, 1.5, 0.0, 0.0],
+			["Krzeslo1", "chairCushion", "Krzesło", 5.0, 60.0, 100.0, -3.3, 1.5, PI * 0.5, 0.0],
+			["Krzeslo2", "chairCushion", "Krzesło", 5.0, 60.0, 100.0, -1.7, 1.5, -PI * 0.5, 0.0],
+			["Lampa", "lampSquareFloor", "Lampa", 4.0, 120.0, 50.0, -4.7, -2.9, 0.0, 0.0],
+			["Lozko", "bedDouble", "Łóżko", 45.0, 600.0, 120.0, 3.6, 2.24, PI, 0.0],
+			["Komoda", "sideTableDrawers", "Komoda", 18.0, 250.0, 100.0, 4.7, -1.4, -PI * 0.5, 0.0],
+			["Regal", "bookcaseClosed", "Regał", 25.0, 200.0, 100.0, 4.75, 0.35, -PI * 0.5, 0.0],
+			["Biurko", "desk", "Biurko", 20.0, 300.0, 100.0, 3.2, -2.85, 0.0, 0.0],
+			["Karton1", "cardboardBoxClosed", "Karton", 5.0, 80.0, 100.0, 0.7, -2.6, 0.2, 0.0],
+			["Karton2", "cardboardBoxClosed", "Karton", 5.0, 80.0, 100.0, 1.15, -2.7, -0.1, 0.0],
+			["Karton3", "cardboardBoxClosed", "Karton (szkło)", 5.0, 250.0, 25.0, 0.9, -2.65, 0.0, 0.58],
+		],
+	},
+]
+
+
+static func all() -> Array[Dictionary]:
+	return JOBS
+
+
+static func get_job(job_id: String) -> Dictionary:
+	for job: Dictionary in JOBS:
+		if job["id"] == job_id:
+			return job
+	return {}
+
+
+## Wiersz `items` jako słownik z nazwanymi polami (patrz ITEM_FIELDS).
+static func item(row: Array) -> Dictionary:
+	var out: Dictionary = {}
+	for i in ITEM_FIELDS.size():
+		out[ITEM_FIELDS[i]] = row[i]
+	return out
+
+
+## Łączna wartość mienia klienta [zł].
+static func cargo_value(job: Dictionary) -> int:
+	var sum: float = 0.0
+	for row: Array in job.get("items", []):
+		sum += float(row[4])
+	return roundi(sum)
+
+
+## Ile firma dostanie za idealnie wykonane zlecenie (zaokrąglone do 10 zł).
+static func perfect_pay(job: Dictionary) -> int:
+	return roundi(cargo_value(job) * float(job.get("pay_ratio", DEFAULT_PAY_RATIO)) / 10.0) * 10
+
+
+static func time_limit(job: Dictionary) -> float:
+	return float(job.get("time_limit", DEFAULT_TIME_LIMIT))
+
+
+## Rozliczenie zlecenia. Zwraca słownik z pozycjami do pokazania (lines) i sumą (total).
+## delivered_value / cargo - wartość mienia dowiezionego do nowego domu / całego.
+static func compute_result(job: Dictionary, delivered: int, total: int, delivered_value: float,
+		damage: int, time_left: float) -> Dictionary:
+	var base: int = perfect_pay(job)
+	var cargo: float = maxf(float(cargo_value(job)), 1.0)
+	var share: float = clampf(delivered_value / cargo, 0.0, 1.0)
+	var missing: int = roundi(base * (1.0 - share))
+	var late: int = roundi(base * LATE_PENALTY) if time_left <= 0.0 else 0
+	var lines: Array = [
+		["Zapłata za idealne wykonanie", base],
+	]
+	if missing > 0:
+		lines.append(["Niedowiezione (%d z %d szt.)" % [total - delivered, total], -missing])
+	if damage > 0:
+		lines.append(["Szkody w mieniu klienta", -damage])
+	if late > 0:
+		lines.append(["Spóźnienie (−%d%%)" % roundi(LATE_PENALTY * 100.0), -late])
+	return {
+		"title": job.get("title", "Zlecenie"),
+		"delivered": delivered,
+		"total": total,
+		"late": time_left <= 0.0,
+		"lines": lines,
+		"total_pay": base - missing - damage - late,
+	}
