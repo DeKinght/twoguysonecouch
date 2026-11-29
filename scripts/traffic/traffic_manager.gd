@@ -108,7 +108,7 @@ func _physics_process(delta: float) -> void:
 		_update_visibility(0.25)
 	_spawn_timer -= delta
 	if _spawn_timer <= 0.0:
-		_spawn_timer = 0.15 if cars.size() < Settings.traffic_cars() / 2 else 0.4
+		_spawn_timer = 0.15 if cars.size() < Settings.traffic_cars() * 0.5 else 0.4
 		if cars.size() < Settings.traffic_cars():
 			_try_spawn()
 	_snap_timer -= delta

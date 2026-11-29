@@ -152,20 +152,20 @@ func _server_on_peer_left(peer_id: int) -> void:
 	_server_leave(peer_id)
 
 
-func _broadcast(user: int, job: String, by: int, seed: int) -> void:
+func _broadcast(user: int, job: String, by: int, new_seed: int) -> void:
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_set_state(user, job, by, seed)
+		_rpc_set_state(user, job, by, new_seed)
 	else:
-		_rpc_set_state.rpc(user, job, by, seed)
+		_rpc_set_state.rpc(user, job, by, new_seed)
 
 
 @rpc("authority", "call_local", "reliable")
-func _rpc_set_state(user: int, job: String, by: int, seed: int) -> void:
+func _rpc_set_state(user: int, job: String, by: int, new_seed: int) -> void:
 	var was_me: bool = user_id == multiplayer.get_unique_id()
 	user_id = user
 	accepted_job = job
 	accepted_by = by
-	world_seed = seed
+	world_seed = new_seed
 	var is_me: bool = user_id != 0 and user_id == multiplayer.get_unique_id()
 	if is_me and not was_me:
 		_open_screen()

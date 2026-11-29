@@ -185,8 +185,8 @@ func _build_doors() -> void:
 func _build_furniture() -> void:
 	# Zabudowa kuchni (zostaje): szafki i zlewozmywak przy tylnej ścianie salonu.
 	var x: float = -4.6
-	for name: String in ["kitchenCabinet", "kitchenSink", "kitchenStove", "kitchenCabinetDrawer"]:
-		_static_prop(name, Vector3(x, FLOOR_TOP, Z_BACK - 0.5), PI)
+	for prop_name: String in ["kitchenCabinet", "kitchenSink", "kitchenStove", "kitchenCabinetDrawer"]:
+		_static_prop(prop_name, Vector3(x, FLOOR_TOP, Z_BACK - 0.5), PI)
 		x += 0.86
 	_static_prop("rugRectangle", Vector3(-2.4, FLOOR_TOP + 0.002, -0.6), PI * 0.5, false)
 	_static_prop("rugRounded", Vector3(3.4, FLOOR_TOP + 0.002, 0.6), 0.0, false)

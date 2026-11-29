@@ -218,4 +218,4 @@ func _refresh_job() -> void:
 	if job == null:
 		return
 	var seconds: int = ceili(job.time_left)
-	_job.text = "%d:%02d    •    W busie: %d / %d" % [seconds / 60, seconds % 60, job.loaded_count, job.total_count]
+	_job.text = "%d:%02d    •    W busie: %d / %d" % [floori(seconds / 60.0), seconds % 60, job.loaded_count, job.total_count]

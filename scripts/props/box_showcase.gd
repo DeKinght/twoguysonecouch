@@ -47,7 +47,7 @@ func _ready() -> void:
 	var rows: int = ceili(float(names.size()) / COLUMNS)
 	for i in names.size():
 		var box_name: String = names[i]
-		var pos := Vector3((i % COLUMNS) * SPACING, 0, (i / COLUMNS) * SPACING)
+		var pos := Vector3((i % COLUMNS) * SPACING, 0, floori(float(i) / COLUMNS) * SPACING)
 		var scene: PackedScene = BoxCatalog.scene(box_name) if catalog == 0 else DecorCatalog.scene(box_name)
 		var box: Node3D = scene.instantiate()
 		box.position = pos
