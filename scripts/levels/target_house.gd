@@ -240,6 +240,7 @@ func _spawn_items(box_root: Node3D, table: Array) -> void:
 		item.durability = row[5]
 		if row[2] == "Karton (szkło)":
 			item.label_text = "SZKŁO"
+		item.required = JobCatalog.is_required(row)
 		var height: float = _furniture_size(row[1]).y
 		item.position = Vector3(row[6], FLOOR_TOP + float(row[9]) + height * 0.5 + 0.02, row[7])
 		item.rotation.y = row[8]

@@ -14,8 +14,9 @@ extends VehicleBody3D
 ## w kodzie z modelu, więc scena pojazdu to tylko ten skrypt na VehicleBody3D.
 
 const MODEL: PackedScene = preload("res://assets/models/cars/delivery.glb")
-## Skala modelu: 1 jednostka Car Kit = 1,84 m (paka 1,84 m wysokości - dorosły się zmieści).
-const S: float = 1.84
+## Skala modelu: 1 jednostka Car Kit = 1,66 m (paka 1,66 m wysokości - robotnik się mieści;
+## 10% mniej niż wcześniej, żeby van mieścił się na pasie ruchu).
+const S: float = 1.66
 const SOUND_DIR: String = "res://assets/audio/van/"
 
 enum { SEAT_DRIVER, SEAT_PASSENGER, SEAT_BENCH_L, SEAT_BENCH_R }
@@ -70,6 +71,9 @@ var net_sync: MultiplayerSynchronizer
 var cargo_zone: Area3D
 
 var _door: AnimatableBody3D
+## Gruba, niewidzialna bariera za zamkniętą klapą - tylko dla przedmiotów (żeby nie
+## przelatywały przez cienką klapę przy hamowaniu). Przy otwartej klapie wyłączona.
+var _cargo_barrier: CollisionShape3D
 var _door_angle: float = 0.0  ## 0 = zamknięte, 1 = otwarte
 var _wheels: Array[VehicleWheel3D] = []
 var _wheel_front: Array[bool] = []  ## czy koło (siatka) jest skrętne - też u klientów
@@ -443,6 +447,9 @@ func _animate_door(delta: float) -> void:
 	var open_angle: float = PI * 0.5 + down
 	var eased: float = _door_angle * _door_angle * (3.0 - 2.0 * _door_angle)
 	_door.rotation = Vector3(-open_angle * eased, 0.0, 0.0)
+	var barrier_off: bool = _door_angle > 0.02  # otwarta (albo się otwiera) - wnosimy przez nią
+	if _cargo_barrier != null and _cargo_barrier.disabled != barrier_off:
+		_cargo_barrier.disabled = barrier_off
 
 
 func _ground_height_below(p: Vector3) -> float:
@@ -550,6 +557,21 @@ func _build_door(visual: Node3D) -> void:
 	# wchodzi) leży równo z podłogą paki i dotyka ziemi - bez progu na końcu rampy.
 	shape.position = Vector3(0, 0.5 * S, -box.size.z * 0.5)
 	_door.add_child(shape)
+
+	var barrier := AnimatableBody3D.new()
+	barrier.name = "CargoBarrier"
+	barrier.collision_layer = Grabbable.ITEM_BARRIER_LAYER
+	barrier.collision_mask = 0
+	barrier.sync_to_physics = false
+	add_child(barrier)
+	add_collision_exception_with(barrier)
+	_cargo_barrier = CollisionShape3D.new()
+	var bbox := BoxShape3D.new()
+	bbox.size = Vector3(CARGO_HALF_W_U * 2.0 * S, (CARGO_CEIL_U - CARGO_FLOOR_U) * S, 0.5)
+	_cargo_barrier.shape = bbox
+	# Od wewnętrznej strony klapy 0,2 m w głąb paki i 0,3 m na zewnątrz (za klapą).
+	_cargo_barrier.position = Vector3(0, (CARGO_FLOOR_U + CARGO_CEIL_U) * 0.5 * S, HINGE_U.z * S + 0.05)
+	barrier.add_child(_cargo_barrier)
 
 
 func _build_collision() -> void:

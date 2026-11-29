@@ -13,8 +13,8 @@ extends CharacterBody3D
 const STEP_SOUND: String = "res://assets/audio/footsteps/footstep.mp3"
 
 @export_group("Ruch")
-@export var walk_speed: float = 4.5
-@export var sprint_speed: float = 7.0
+@export var walk_speed: float = 4.1
+@export var sprint_speed: float = 6.3
 @export var crouch_speed: float = 2.2
 @export var ground_accel: float = 14.0
 @export var air_accel: float = 3.0

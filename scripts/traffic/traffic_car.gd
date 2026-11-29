@@ -26,6 +26,8 @@ const BRAKE_COMFORT: float = 3.0
 const BRAKE_PED: float = 7.0      ## hamowanie awaryjne przed pieszym (i tak ogranicza je µ·g)
 const BRAKE_MAX: float = 9.0
 const KNOCK_SPEED: float = 2.5
+const OVERTAKE_WAIT: float = 3.0  ## tyle sekund stania za nieruchomą przeszkodą, zanim auto ją wyminie
+const STOP_BEHIND_OBSTACLE: float = 5.0  ## odstęp za nieruchomą przeszkodą (miejsce na wyjazd w bok)
 const WHEEL_NAMES: Array[String] = ["wheel-front-left", "wheel-front-right", "wheel-back-left", "wheel-back-right"]
 
 var id: int = 0
@@ -488,19 +490,34 @@ func _obstacle_speed(v: float, dt: float) -> float:
 			vt = absf(v) + 0.5  # jeszcze jedzie jak jechał
 	else:
 		var lead: float = maxf((hit[2] as Vector3).dot(f), 0.0)
-		vt = sqrt(lead * lead + 2.0 * BRAKE_COMFORT * maxf(gap - 2.2, 0.0)) if gap > 2.2 else lead * 0.5
+		# Za nieruchomą przeszkodą (van, rozbite auto, auto stojące za nimi) staje dalej -
+		# zostaje miejsce, żeby potem wyjechać na lewy pas i ją wyminąć.
+		var keep: float = 2.2
+		if lead < 0.5:
+			if hit[3] != TrafficManager.OBS_CAR:
+				keep = STOP_BEHIND_OBSTACLE
+			elif is_instance_valid(hit[4]):
+				var ahead_car: TrafficCar = hit[4]
+				if ahead_car.state != DRIVE or ahead_car._blocked_t > 2.0:
+					keep = STOP_BEHIND_OBSTACLE
+		vt = sqrt(lead * lead + 2.0 * BRAKE_COMFORT * maxf(gap - keep, 0.0)) if gap > keep else lead * 0.5
 	# Długo stoi za nieruchomą przeszkodą (van, gracz, rozbite auto) - trąbi i omija.
 	if absf(v) < 0.5 and (hit[2] as Vector3).length() < 0.4:
 		_blocked_t += dt
-		var obstacle_stuck: bool = hit[3] != TrafficManager.OBS_CAR \
-				or (is_instance_valid(hit[4]) and (hit[4] as TrafficCar).state != DRIVE)
+		# Stojąca przeszkoda: van, gracz, rozbite auto - albo auto, które samo stoi za taką
+		# przeszkodą (kolejka za zaparkowanym vanem), ale nie zwykła kolejka do skrzyżowania.
+		var obstacle_stuck: bool = hit[3] != TrafficManager.OBS_CAR
+		if hit[3] == TrafficManager.OBS_CAR and is_instance_valid(hit[4]):
+			var other: TrafficCar = hit[4]
+			obstacle_stuck = other.state != DRIVE or other._blocked_t > 2.0
 		if _blocked_t > 2.5 and _honk_cd <= 0.0 and hit[3] != TrafficManager.OBS_CAR:
 			_honk_cd = randf_range(4.0, 8.0)
 			manager.honk(self)
-		if _blocked_t > 6.0 and obstacle_stuck and _shift_target == 0.0 and _can_overtake(gap):
+		var clear_at: float = _blocked_span()  # gdzie (wzdłuż drogi) kończą się stojące przeszkody
+		if _blocked_t > OVERTAKE_WAIT and obstacle_stuck and _shift_target == 0.0 and _can_overtake(clear_at):
 			_shift_target = -TrafficManager.LANE * 2.0  # środek przeciwnego pasa
-			_shift_until = _odo + gap + half_l * 2.0 + hit[1] * 2.0 + 9.0
-			if gap < 5.0 and _free_behind(6.0):
+			_shift_until = _odo + clear_at + half_l + 6.0
+			if gap < STOP_BEHIND_OBSTACLE - 1.0 and _free_behind(3.0):
 				state = REVERSE  # za blisko, żeby wyjechać zza przeszkody - najpierw kawałek do tyłu
 				_state_t = 0.0
 				_rev_curv = 0.0
@@ -521,9 +538,32 @@ func _free_behind(dist: float) -> bool:
 	return true
 
 
-## Lewy pas wolny na długości manewru i żadnego skrzyżowania po drodze.
-func _can_overtake(gap: float) -> bool:
-	var need: float = gap + half_l * 2.0 + 14.0
+## Odległość (od środka auta, wzdłuż kierunku jazdy) do końca ciągu stojących przeszkód
+## na naszym pasie - auta, vany i gracze, między którymi jest < 8 m przerwy.
+func _blocked_span() -> float:
+	var f: Vector3 = forward()
+	var left: Vector3 = -f.cross(Vector3.UP)
+	var spans: Array = []  # [początek, koniec] wzdłuż drogi
+	for o: Array in manager.obstacles:
+		if o[4] == self or (o[2] as Vector3).length() > 0.5:
+			continue
+		var rel: Vector3 = (o[0] as Vector3) - global_position
+		var ahead: float = rel.dot(f)
+		if ahead < 0.0 or ahead > 60.0 or absf(rel.dot(left) + _shift) > half_w + float(o[1]) + 0.4:
+			continue
+		spans.append([ahead - float(o[1]), ahead + float(o[1])])
+	spans.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var end: float = half_l + 2.0
+	for sp: Array in spans:
+		if sp[0] > end + 8.0:
+			break
+		end = maxf(end, sp[1])
+	return end
+
+
+## Lewy pas wolny na długości manewru i żadnego skrzyżowania ani zakrętu, zanim wrócimy na pas.
+func _can_overtake(clear_at: float) -> bool:
+	var need: float = clear_at + half_l + 8.0
 	var dist: float = -leg_s
 	for leg: Dictionary in legs:
 		if dist > need:
@@ -539,7 +579,9 @@ func _can_overtake(gap: float) -> bool:
 		var rel: Vector3 = car.global_position - global_position
 		var ahead: float = rel.dot(f)
 		var side: float = rel.dot(left)
-		if ahead > -6.0 and ahead < need + 35.0 and side > 1.2 and side < 4.5:
+		var oncoming: bool = car.forward().dot(f) < -0.5 and car.linear_velocity.length() > 1.0
+		var reach: float = need + 40.0 if oncoming else need + 3.0  # jadące z naprzeciwka - z zapasem
+		if ahead > -6.0 and ahead < reach and side > 1.2 and side < 4.5:
 			return false
 	return true
 
