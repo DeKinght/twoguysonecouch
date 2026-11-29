@@ -567,13 +567,26 @@ func _place_lot(center: Vector3, d: int, width: int, district: int, boundary: bo
 	var pos: Vector3 = place - basis * Vector3(c.x * s, 0.0, c.z * s) + Vector3(0, 0.012, 0)
 	_add(path, Transform3D(basis.scaled(Vector3.ONE * s), pos), variant)
 	_box_collider(place + Vector3(0, size.y * 0.5, 0), size, rot)
+	_house_rect = [place, size, rot]
 	if district == INDUSTRIAL and (boundary or _rng.randf() < 0.3):
-		# Komin za halą - charakterystyczna sylwetka dzielnicy przemysłowej.
-		var back: Vector3 = center - to_road * (lot.y * 0.5 - 1.2) + along * lot.x * 0.3 * (1 if _rng.randf() < 0.5 else -1)
+		# Komin za halą albo obok niej - tylko tam, gdzie jest wolne miejsce (nie w środku hali).
 		var ch: String = IND % ["chimney-medium", "chimney-basic", "chimney-small"][_rng.randi_range(0, 2)]
 		var hs: float = _rng.randf_range(5.5, 8.0)
-		_add(ch, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * hs), back), _rng.randi_range(0, 3))
-		_box_collider(back + Vector3(0, 4, 0), Vector3(1.5, 8, 1.5), 0.0)
+		var side_sign: float = 1.0 if _rng.randf() < 0.5 else -1.0
+		var rel: Vector3 = place - center
+		var back_free: float = rel.dot(to_road) - size.z * 0.5 + lot.y * 0.5
+		var left_free: float = rel.dot(along) - size.x * 0.5 + lot.x * 0.5
+		var right_free: float = lot.x * 0.5 - rel.dot(along) - size.x * 0.5
+		var spot := Vector3.INF
+		if back_free >= 2.2:
+			spot = center - to_road * (lot.y * 0.5 - back_free * 0.5) + along * lot.x * 0.3 * side_sign
+		elif maxf(left_free, right_free) >= 2.2:
+			var gap: float = left_free if left_free >= right_free else right_free
+			var sgn: float = -1.0 if left_free >= right_free else 1.0
+			spot = center + along * sgn * (lot.x * 0.5 - gap * 0.5) - to_road * lot.y * 0.25
+		if spot != Vector3.INF:
+			_add(ch, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * hs), spot), _rng.randi_range(0, 3))
+			_box_collider(spot + Vector3(0, 4, 0), Vector3(1.5, 8, 1.5), 0.0)
 	if district == SUBURBAN and not boundary:
 		var gaps: Array = _house_access(path, s, basis, pos, center, d, lot)
 		_suburban_garden(center, d, lot, setback, gaps)
@@ -651,8 +664,14 @@ func _house_access(path: String, s: float, basis: Basis, pos: Vector3, center: V
 		_merge_box(Transform3D(road_basis, Vector3(mid.x, 0.016, mid.z)), Vector3(width, 0.03, length),
 				Color(0.6, 0.59, 0.56) if garage else Color(0.74, 0.69, 0.6))
 		gaps.append([(at - center).dot(along), width * 0.5 + 0.4])
-		if garage and length > 5.0 and _rng.randf() < 0.4:
-			var car_pos: Vector3 = at + to_road * (length - 2.6) + Vector3(0, 0.29, 0)
+		# Auto na podjeździe tylko, gdy zmieści się przed całym domem (kolizja domu to jego
+		# pełny obrys, więc auto przy cofniętej bramie wchodziłoby w niewidzialną ścianę).
+		var house_front: float = -INF
+		if not _house_rect.is_empty():
+			var hr: Vector3 = (_house_rect[0] as Vector3)
+			house_front = hr.dot(to_road) + (_house_rect[1] as Vector3).z * 0.5 + 0.3
+		if garage and length > 5.0 and front_line - house_front >= 4.7 and _rng.randf() < 0.4:
+			var car_pos: Vector3 = at + to_road * (length - 2.4) + Vector3(0, 0.29, 0)
 			var heading: float = atan2(to_road.x, to_road.z) + (PI if _rng.randf() < 0.5 else 0.0)
 			_add(CITY % CARS[_rng.randi_range(0, CARS.size() - 1)], Transform3D(Basis(Vector3.UP, heading).scaled(Vector3.ONE * S_CITY), car_pos))
 			_box_collider(car_pos + Vector3(0, 0.6, 0), Vector3(1.9, 1.5, 4.2), heading)
@@ -660,6 +679,17 @@ func _house_access(path: String, s: float, basis: Basis, pos: Vector3, center: V
 
 
 var _openings_cache: Dictionary = {}
+## Ostatnio postawiony dom: [środek, wymiary, obrót] - ogródek i podjazd go omijają.
+var _house_rect: Array = []
+
+
+## Czy punkt leży w obrysie ostatniego domu (z zapasem).
+func _in_house(p: Vector3, margin: float) -> bool:
+	if _house_rect.is_empty():
+		return false
+	var local: Vector3 = Basis(Vector3.UP, _house_rect[2]).inverse() * (p - (_house_rect[0] as Vector3))
+	var size: Vector3 = _house_rect[1]
+	return absf(local.x) < size.x * 0.5 + margin and absf(local.z) < size.z * 0.5 + margin
 
 
 ## Drzwi i bramy garażowe na froncie modelu (ciemne prostokąty przy ziemi, ściana -Z).
@@ -725,13 +755,15 @@ func _suburban_garden(center: Vector3, d: int, lot: Vector2, setback: float, gap
 			if absf(off - g[0]) < half + g[1]:
 				return false
 		return true
-	if _rng.randf() < 0.7 and free.call((lot.x * 0.5 - 0.8) * tree_side, 0.6):
-		var p: Vector3 = center + along * (lot.x * 0.5 - 0.8) * tree_side + to_road * (lot.y * 0.5 - 0.7)
+	var tree_at: Vector3 = center + along * (lot.x * 0.5 - 0.8) * tree_side + to_road * (lot.y * 0.5 - 0.7)
+	if _rng.randf() < 0.7 and free.call((lot.x * 0.5 - 0.8) * tree_side, 0.6) and not _in_house(tree_at, 0.5):
+		var p: Vector3 = tree_at
 		_add(SUB % ("tree-large" if _rng.randf() < 0.5 else "tree-small"), Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * 8.0), p))
 		_box_collider(p + Vector3(0, 1.5, 0), Vector3(0.5, 3.0, 0.5), 0.0)
 	var pl_side: float = 1.0 if _rng.randf() < 0.5 else -1.0
-	if _rng.randf() < 0.5 and free.call(-(lot.x * 0.5 - 1.2) * pl_side, 0.5):
-		var p2: Vector3 = center - along * (lot.x * 0.5 - 1.2) * pl_side + to_road * (lot.y * 0.5 - 0.5)
+	var planter_at: Vector3 = center - along * (lot.x * 0.5 - 1.2) * pl_side + to_road * (lot.y * 0.5 - 0.5)
+	if _rng.randf() < 0.5 and free.call(-(lot.x * 0.5 - 1.2) * pl_side, 0.5) and not _in_house(planter_at, 0.3):
+		var p2: Vector3 = planter_at
 		_add(SUB % "planter", Transform3D(Basis(Vector3.UP, rot).scaled(Vector3.ONE * 4.0), p2))
 	if setback > 1.6 and _rng.randf() < 0.35:
 		# Niski żywopłot wzdłuż chodnika z przerwą na wejście (bez kolizji - to tylko krzaki).

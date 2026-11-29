@@ -382,17 +382,26 @@ func _port_module(m: Vector2i, outs: Array[int]) -> void:
 	if outs.size() == 1 and _port_count % 5 == 2:
 		_crane(m, outs[0])
 	elif outs.size() == 1 and _rng.randf() < 0.65:
+		# Kontener ma 2,24 x 4,94 m, a moduł 9 m: albo jeden stos wzdłuż nabrzeża, albo rząd
+		# do trzech stosów w poprzek (co 2,6 m) - nigdy nie nachodzą na siebie ani na sąsiednie moduły.
 		var out: Vector3 = _dir3(outs[0])
 		var side: Vector3 = out.cross(Vector3.UP)
-		var yaw: float = atan2(side.x, side.z)
-		for k in _rng.randi_range(1, 2):
-			var p: Vector3 = c + out * 0.5 + side * (-2.2 + k * 3.2 + _rng.randf_range(-0.4, 0.4))
+		var spots: Array = []  # [środek, obrót]
+		if _rng.randf() < 0.4:
+			spots.append([c + out * 0.5 + side * _rng.randf_range(-1.5, 1.5), atan2(side.x, side.z)])
+		else:
+			var first: int = _rng.randi_range(0, 2)
+			for k in range(first, mini(first + _rng.randi_range(1, 3), 3)):
+				spots.append([c + out * 0.3 + side * (-2.6 + k * 2.6), atan2(out.x, out.z)])
+		for spot: Array in spots:
+			var p: Vector3 = spot[0]
+			var yaw: float = spot[1]
 			var levels: int = _rng.randi_range(1, 3)
 			for lv in levels:
 				var name: String = "shipping-container-" + ["a", "b", "c"][_rng.randi_range(0, 2)]
 				gen._add(WorldGenerator.IND % name, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * 6.0),
 						p + Vector3(0, lv * 2.1, 0)), _rng.randi_range(0, 3))
-			gen._box_collider(p + Vector3(0, levels * 1.05, 0), Vector3(2.3, levels * 2.1, 4.9), yaw)
+			gen._box_collider(p + Vector3(0, levels * 1.05, 0), Vector3(2.3, levels * 2.1, 4.95), yaw)
 
 
 ## Ściana nabrzeża od wody (do dna), żółta krawędź i pachołki cumownicze.

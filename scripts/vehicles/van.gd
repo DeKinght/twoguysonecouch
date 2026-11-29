@@ -72,6 +72,7 @@ var cargo_zone: Area3D
 var _door: AnimatableBody3D
 var _door_angle: float = 0.0  ## 0 = zamknięte, 1 = otwarte
 var _wheels: Array[VehicleWheel3D] = []
+var _wheel_front: Array[bool] = []  ## czy koło (siatka) jest skrętne - też u klientów
 var _wheel_meshes: Array[Node3D] = []
 var _wheel_spin: float = 0.0
 var _bump_area: Area3D
@@ -429,7 +430,7 @@ func _server_knock_players(delta: float) -> void:
 func _client_wheel_visuals(delta: float) -> void:
 	_wheel_spin += net_speed / (WHEEL_RADIUS_U * S) * delta
 	for i in _wheel_meshes.size():
-		var steer: float = net_steer if _wheels[i].use_as_steering else 0.0
+		var steer: float = net_steer if _wheel_front[i] else 0.0
 		_wheel_meshes[i].rotation = Vector3(_wheel_spin, steer, 0.0)
 
 
@@ -487,6 +488,22 @@ func _build_wheels(visual: Node3D) -> void:
 		var mesh_center: Vector3 = mesh.get_aabb().get_center()  # środek siatki w jej układzie
 		var center: Vector3 = (mesh.position + mesh_center) * S
 		var front: bool = wheel_name.begins_with("wheel-front")
+		_wheel_front.append(front)
+
+		# Siatka pod pomocniczym węzłem. U hosta siedzi w VehicleWheel3D (obraca się samo).
+		# U klientów auto jest zamrożone, fizyki kół nie ma (VehicleWheel3D na zamrożonym
+		# aucie liczyło NaN-y przy graczu obok auta - zalew ostrzeżeń i zawieszanie gry),
+		# więc koła są zwykłymi węzłami pod karoserią, obracanymi ręcznie.
+		var holder := Node3D.new()
+		holder.name = "Visual" + names[wheel_name]
+		if not multiplayer.is_server():
+			holder.position = center
+			add_child(holder)
+			mesh.reparent(holder, false)
+			mesh.scale = Vector3.ONE * S
+			mesh.position = -mesh_center * S
+			_wheel_meshes.append(holder)
+			continue
 
 		var wheel := VehicleWheel3D.new()
 		wheel.name = names[wheel_name]
@@ -502,20 +519,11 @@ func _build_wheels(visual: Node3D) -> void:
 		wheel.wheel_friction_slip = 2.6
 		wheel.wheel_roll_influence = 0.04  # mniej = mniejszy przechył w zakręcie
 		# Koło (ośka zawieszenia) wyżej o tyle, ile auto osiądzie - wtedy stoi jak w modelu.
-		wheel.position = center + Vector3.UP * ((SUSP_REST - sag) if multiplayer.is_server() else 0.0)
+		wheel.position = center + Vector3.UP * (SUSP_REST - sag)
 		add_child(wheel)
 		_wheels.append(wheel)
 
-		# Siatka pod pomocniczym węzłem. U hosta siedzi w VehicleWheel3D (obraca się samo).
-		# U klientów auto jest zamrożone i fizyka nie przesuwa kół - wtedy koła zostawałyby
-		# w miejscu spawnu, więc podpinamy je pod karoserię i obracamy ręcznie.
-		var holder := Node3D.new()
-		holder.name = "Visual" + names[wheel_name]
-		if multiplayer.is_server():
-			wheel.add_child(holder)
-		else:
-			holder.position = center
-			add_child(holder)
+		wheel.add_child(holder)
 		mesh.reparent(holder, false)
 		mesh.scale = Vector3.ONE * S
 		mesh.position = -mesh_center * S

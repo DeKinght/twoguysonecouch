@@ -237,8 +237,10 @@ func _physics_process(delta: float) -> void:
 	velocity.z = move_toward(velocity.z, dir.z * speed, accel * delta * maxf(speed, 4.0))
 
 	var vy_before: float = velocity.y
+	if not velocity.is_finite():
+		velocity = Vector3.ZERO  # NaN z fizyki - zerujemy, zanim zepsuje pozycję
 	move_and_slide()
-	if global_position.y < fall_respawn_y:
+	if global_position.y < fall_respawn_y or not global_position.is_finite():
 		_respawn()
 		return
 	if not was_on_floor and is_on_floor() and vy_before < -fall_knockdown_speed:
@@ -479,6 +481,8 @@ func _remote_update(delta: float) -> void:
 		return
 	collision.disabled = false
 	head.rotation.y = 0.0
+	if not net_position.is_finite():
+		return  # uszkodzony stan z sieci - zostajemy w ostatnim dobrym miejscu
 	var t: float = 1.0 - exp(-remote_smoothing * delta)
 	global_position = global_position.lerp(net_position, t)
 	rotation.y = lerp_angle(rotation.y, net_yaw, t)
