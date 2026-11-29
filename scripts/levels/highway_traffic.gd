@@ -35,7 +35,7 @@ func setup(paths: Array, height: float, rng_seed: int) -> void:
 				var count: int = int(total / SPACING / 2.0) + 1
 				for k in count:
 					var car: Node3D = (load("res://assets/models/city/%s.gltf" % CARS[rng.randi_range(0, CARS.size() - 1)]) as PackedScene).instantiate()
-					car.scale = Vector3.ONE * 4.5
+					car.scale = Vector3.ONE * WorldGenerator.S_CAR
 					add_child(car)
 					_cars.append({"node": car, "path": p, "dist": rng.randf() * total,
 							"speed": rng.randf_range(19.0, 27.0) * (0.85 if lane > 3.0 else 1.0),
@@ -55,7 +55,7 @@ func _process(delta: float) -> void:
 		var right: Vector3 = tangent.cross(Vector3.UP).normalized()
 		var node: Node3D = car["node"]
 		node.global_position = pos + right * absf(car["lane"]) + Vector3(0, deck_height + 0.3, 0)
-		node.global_basis = Basis(Vector3.UP, atan2(tangent.x, tangent.z)).scaled(Vector3.ONE * 4.5)
+		node.global_basis = Basis(Vector3.UP, atan2(tangent.x, tangent.z)).scaled(Vector3.ONE * WorldGenerator.S_CAR)
 
 
 ## [punkt, kierunek] na trasie w odległości `dist` (wyszukiwanie binarne po długościach).

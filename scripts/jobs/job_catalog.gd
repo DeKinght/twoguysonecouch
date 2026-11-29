@@ -13,8 +13,11 @@ extends RefCounted
 ## premie, opinie klientów...).
 
 ## Kolejność pól w wierszu `items`:
-## [węzeł, model (Kenney Furniture), nazwa w grze, masa, wartość zł, wytrzymałość, x, z, obrót, wysokość podłoża]
-const ITEM_FIELDS: Array[String] = ["node", "model", "name", "mass", "value", "durability", "x", "z", "rot", "base"]
+## [węzeł, model (Kenney Furniture), nazwa w grze, masa, wartość zł, wytrzymałość, x, z, obrót,
+##  wysokość podłoża, do przewiezienia?]
+## Do przewiezienia = false: rzecz zostaje u klienta (nie liczy się do zlecenia, ale szkody tak).
+## Wymagane rzeczy podświetlają się w grze, dopóki ktoś ich nie złapie.
+const ITEM_FIELDS: Array[String] = ["node", "model", "name", "mass", "value", "durability", "x", "z", "rot", "base", "required"]
 
 const DEFAULT_TIME_LIMIT: float = 900.0   ## 15 minut
 const DEFAULT_PAY_RATIO: float = 0.4      ## 40% wartości mienia
@@ -33,23 +36,23 @@ const JOBS: Array[Dictionary] = [
 		"pickup": "house",
 		"dropoff": "house",
 		"items": [
-			["Kanapa", "loungeSofa", "Kanapa", 40.0, 500.0, 120.0, -1.2, -0.6, -PI * 0.5, 0.0],
-			["Fotel", "loungeChair", "Fotel", 15.0, 300.0, 100.0, -2.6, -2.5, PI * 0.15, 0.0],
-			["Stolik", "tableCoffee", "Stolik kawowy", 10.0, 150.0, 100.0, -2.7, -0.6, PI * 0.5, 0.0],
-			["SzafkaRTV", "cabinetTelevision", "Szafka RTV", 20.0, 250.0, 100.0, -4.7, -0.6, PI * 0.5, 0.0],
-			["Telewizor", "televisionModern", "Telewizor", 12.0, 600.0, 40.0, -4.7, -0.6, PI * 0.5, 0.62],
-			["Lodowka", "kitchenFridge", "Lodówka", 60.0, 800.0, 80.0, -0.9, 3.04, PI, 0.0],
-			["Stol", "tableRound", "Stół", 15.0, 250.0, 100.0, -2.5, 1.5, 0.0, 0.0],
-			["Krzeslo1", "chairCushion", "Krzesło", 5.0, 60.0, 100.0, -3.3, 1.5, PI * 0.5, 0.0],
-			["Krzeslo2", "chairCushion", "Krzesło", 5.0, 60.0, 100.0, -1.7, 1.5, -PI * 0.5, 0.0],
-			["Lampa", "lampSquareFloor", "Lampa", 4.0, 120.0, 50.0, -4.7, -2.9, 0.0, 0.0],
-			["Lozko", "bedDouble", "Łóżko", 45.0, 600.0, 120.0, 3.6, 2.24, PI, 0.0],
-			["Komoda", "sideTableDrawers", "Komoda", 18.0, 250.0, 100.0, 4.7, -1.4, -PI * 0.5, 0.0],
-			["Regal", "bookcaseClosed", "Regał", 25.0, 200.0, 100.0, 4.75, 0.35, -PI * 0.5, 0.0],
-			["Biurko", "desk", "Biurko", 20.0, 300.0, 100.0, 3.2, -2.85, 0.0, 0.0],
-			["Karton1", "cardboardBoxClosed", "Karton", 5.0, 80.0, 100.0, 0.7, -2.6, 0.2, 0.0],
-			["Karton2", "cardboardBoxClosed", "Karton", 5.0, 80.0, 100.0, 1.15, -2.7, -0.1, 0.0],
-			["Karton3", "cardboardBoxClosed", "Karton (szkło)", 5.0, 250.0, 25.0, 0.9, -2.65, 0.0, 0.58],
+			["Kanapa", "loungeSofa", "Kanapa", 40.0, 500.0, 120.0, -1.2, -0.6, -PI * 0.5, 0.0, true],
+			["Fotel", "loungeChair", "Fotel", 15.0, 300.0, 100.0, -2.6, -2.5, PI * 0.15, 0.0, true],
+			["Stolik", "tableCoffee", "Stolik kawowy", 10.0, 150.0, 100.0, -2.7, -0.6, PI * 0.5, 0.0, false],
+			["SzafkaRTV", "cabinetTelevision", "Szafka RTV", 20.0, 250.0, 100.0, -4.7, -0.6, PI * 0.5, 0.0, false],
+			["Telewizor", "televisionModern", "Telewizor", 12.0, 600.0, 40.0, -4.7, -0.6, PI * 0.5, 0.62, true],
+			["Lodowka", "kitchenFridge", "Lodówka", 60.0, 800.0, 80.0, -0.9, 3.04, PI, 0.0, true],
+			["Stol", "tableRound", "Stół", 15.0, 250.0, 100.0, -2.5, 1.5, 0.0, 0.0, true],
+			["Krzeslo1", "chairCushion", "Krzesło", 5.0, 60.0, 100.0, -3.3, 1.5, PI * 0.5, 0.0, false],
+			["Krzeslo2", "chairCushion", "Krzesło", 5.0, 60.0, 100.0, -1.7, 1.5, -PI * 0.5, 0.0, false],
+			["Lampa", "lampSquareFloor", "Lampa", 4.0, 120.0, 50.0, -4.7, -2.9, 0.0, 0.0, false],
+			["Lozko", "bedDouble", "Łóżko", 45.0, 600.0, 120.0, 3.6, 2.24, PI, 0.0, true],
+			["Komoda", "sideTableDrawers", "Komoda", 18.0, 250.0, 100.0, 4.7, -1.4, -PI * 0.5, 0.0, true],
+			["Regal", "bookcaseClosed", "Regał", 25.0, 200.0, 100.0, 4.75, 0.35, -PI * 0.5, 0.0, false],
+			["Biurko", "desk", "Biurko", 20.0, 300.0, 100.0, 3.2, -2.85, 0.0, 0.0, true],
+			["Karton1", "cardboardBoxClosed", "Karton", 5.0, 80.0, 100.0, 0.7, -2.6, 0.2, 0.0, true],
+			["Karton2", "cardboardBoxClosed", "Karton", 5.0, 80.0, 100.0, 1.15, -2.7, -0.1, 0.0, true],
+			["Karton3", "cardboardBoxClosed", "Karton (szkło)", 5.0, 250.0, 25.0, 0.9, -2.65, 0.0, 0.58, true],
 		],
 	},
 ]
@@ -74,10 +77,20 @@ static func item(row: Array) -> Dictionary:
 	return out
 
 
-## Łączna wartość mienia klienta [zł].
+## Czy rzecz z wiersza `items` trzeba przewieźć (brak pola = tak).
+static func is_required(row: Array) -> bool:
+	return row.size() <= 10 or bool(row[10])
+
+
+## Wiersze rzeczy do przewiezienia.
+static func required_rows(job: Dictionary) -> Array:
+	return (job.get("items", []) as Array).filter(func(row: Array) -> bool: return is_required(row))
+
+
+## Wartość mienia do przewiezienia [zł] (od niej liczy się wynagrodzenie).
 static func cargo_value(job: Dictionary) -> int:
 	var sum: float = 0.0
-	for row: Array in job.get("items", []):
+	for row: Array in required_rows(job):
 		sum += float(row[4])
 	return roundi(sum)
 

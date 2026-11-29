@@ -94,8 +94,11 @@ gwiazdki 0-5). Na czas korzystania gra używa własnego, większego kursora.
    i wynagrodzenie za idealne wykonanie (`pay_ratio` = 40% wartości, zaokrąglone do 10 zł).
 2. **Przyjmij** - wokół Siedziby powstaje miasto z dwoma domami: dom klienta z meblami
    (słup „ZLECENIE”) i pusty dom docelowy (słup „DOSTAWA”, ≥130 m dalej).
-3. Meble trzeba przewieźć do nowego domu - liczy się wszystko, co leży w jego wnętrzu
-   (nikt tego nie trzyma). HUD: czas, dowiezione x / y, wypłata gdyby skończyć teraz.
+3. Przewieźć trzeba tylko część rzeczy (pole `required` w `JobCatalog`, np. 11 z 17) - te
+   lekko pulsują ciepłym światłem, dopóki ktoś ich nie złapie (LPM). Liczy się to, co leży
+   we wnętrzu nowego domu (nikt tego nie trzyma). HUD: czas, dowiezione x / y, wypłata teraz.
+   W pace vana ładunek jest "zabezpieczony" (próg uderzenia x2, szkody x0,35), a za klapą
+   stoi niewidzialna bariera tylko dla przedmiotów (nic nie przelatuje przy hamowaniu).
 4. Powrót do Siedziby i na komputerze **Zakończ zlecenie** - tylko gdy brama garażu jest
    zamknięta i wszyscy gracze są w środku (inaczej komputer pokazuje, czego brakuje).
 5. **Podsumowanie** u wszystkich: zapłata, niedowiezione, szkody (Ledger), spóźnienie, wypłata.
@@ -140,6 +143,9 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
 - **Pierwszeństwo**: każde skrzyżowanie przydziela przejazd; kolidujące tory (z zapasem na obrys
   skręcającego auta) jadą po kolei - pierwszeństwo ma ten, kto przyjechał wcześniej, a przy równoczesnym
   dojeździe ten z prawej. Auta trzymają odstęp, zwalniają przed zakrętami, stają z zapasem przed linią.
+- **Wymijanie**: za nieruchomą przeszkodą (zaparkowany van, gracz, rozbite auto - albo auto,
+  które samo za nią stoi) auto staje 5 m wcześniej, po 3 s wyjeżdża na lewy pas, jeśli nic
+  nie jedzie z naprzeciwka i przed skrzyżowaniem zdąży wrócić na swój pas.
 - **Piesi**: kierowca zauważa gracza na swoim torze dopiero po czasie reakcji (0,55-1,9 s, różny dla
   każdego) i hamuje z ograniczoną przyczepnością - wejście tuż przed auto kończy się potrąceniem
   (gracz się przewraca i odlatuje). Stojącego na jezdni gracza (albo zaparkowany van) auto obtrąbi,

@@ -245,7 +245,8 @@ func _build_job_card(job: Dictionary) -> Control:
 	facts.mouse_filter = Control.MOUSE_FILTER_PASS
 	info.add_child(facts)
 	for fact: Array in [["Czas", "%d min" % roundi(JobCatalog.time_limit(job) / 60.0), UITheme.TEXT],
-			["Wartość mienia", _money(JobCatalog.cargo_value(job)), UITheme.TEXT],
+			["Do przewiezienia", "%d z %d rzeczy" % [JobCatalog.required_rows(job).size(), (job["items"] as Array).size()], UITheme.TEXT],
+			["Wartość", _money(JobCatalog.cargo_value(job)), UITheme.TEXT],
 			["Wynagrodzenie", _money(JobCatalog.perfect_pay(job)), UITheme.PRIMARY]]:
 		var f := Label.new()
 		f.text = "%s: %s" % [fact[0], fact[1]]

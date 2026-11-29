@@ -24,7 +24,7 @@ const MODELS: Array = [
 	["taxi", 1.5], ["police", 0.4], ["van", 1.0], ["truck", 0.8], ["ambulance", 0.25], ["garbage-truck", 0.3],
 ]
 const MODEL_DIR: String = "res://assets/models/cars/%s.glb"
-const SCALE: float = 1.5          ## Car Kit: sedan 2,55 j. -> 3,8 m
+const SCALE: float = 1.35         ## Car Kit: sedan 2,55 j. -> 3,45 m (2 m szerokości)
 const LANE: float = 1.45          ## oś pasa od osi jezdni (ruch prawostronny)
 const HALF: float = WorldGenerator.M * 0.5
 const SNAP_INTERVAL: float = 1.0 / 15.0

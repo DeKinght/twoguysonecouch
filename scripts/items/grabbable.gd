@@ -42,6 +42,8 @@ extends RigidBody3D
 		_refresh_preview()
 ## Przyczepiony (np. półka na ścianie, kula pod sufitem): nie spada, dopóki ktoś go nie złapie.
 @export var start_frozen: bool = false
+## Do przewiezienia w zleceniu: lekko pulsuje na żółto, dopóki ktoś go nie złapie (LPM).
+@export var required: bool = false
 
 @export_group("Szkody")
 ## Wartość w zł - spada przy uderzeniach.
@@ -58,6 +60,12 @@ extends RigidBody3D
 @export var knock_speed: float = 3.0
 ## ...i mieć pęd (masa * prędkość) większy niż to.
 @export var knock_momentum: float = 30.0
+
+## W pace vana (zabezpieczony ładunek): próg uderzenia x2, szkody x0,35.
+const CARGO_THRESHOLD_MULT: float = 2.0
+const CARGO_DAMAGE_MULT: float = 0.35
+## Warstwa "barier tylko dla przedmiotów" (np. za tylną klapą vana) - gracze jej nie czują.
+const ITEM_BARRIER_LAYER: int = 64
 
 ## Ile sekund bez aktualizacji od klienta, zanim host uzna chwyt za zerwany.
 const HOLD_TIMEOUT: float = 0.6
@@ -89,6 +97,11 @@ var _prev_velocity: Vector3 = Vector3.ZERO
 var _last_hit_time: float = -10.0
 var _last_release_time: float = -10.0
 var _destroyed: bool = false
+var _in_cargo: bool = false
+## Ktoś już go złapał (u każdego gracza z replikowanego holder_count) - koniec podświetlenia.
+var touched: bool = false
+var _highlight_done: bool = false
+var _cargo_check: float = 0.0
 var _had_value: bool = true
 
 
@@ -98,7 +111,7 @@ func _ready() -> void:
 		return
 	add_to_group("grabbables")
 	collision_layer = 4  # items
-	collision_mask = 7   # world + players + items
+	collision_mask = 7 | ITEM_BARRIER_LAYER   # world + players + items + bariery dla przedmiotów
 	continuous_cd = true
 	contact_monitor = true
 	max_contacts_reported = 8
@@ -130,6 +143,13 @@ func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	if multiplayer.is_server():
+		_cargo_check -= delta
+		if _cargo_check <= 0.0:
+			_cargo_check = 0.25
+			_in_cargo = false
+			for node in get_tree().get_nodes_in_group("vehicles"):
+				if (node as Van).is_in_cargo(global_position):
+					_in_cargo = true
 		_server_apply_holds()
 		net_position = global_position
 		net_rotation = global_basis.get_rotation_quaternion()
@@ -142,11 +162,21 @@ func _physics_process(delta: float) -> void:
 	if value != _shown_value:
 		_shown_value = value
 		_update_visual()
+	if required and not _highlight_done:
+		if touched or holder_count > 0:
+			touched = true
+			_highlight_done = true
+			_shown_value = -1.0  # wraca zwykły wygląd (ciemnienie od szkód)
+			if _overlay != null:
+				_overlay.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+		else:
+			_pulse_highlight()
 
 
 # --- API dla Grabbera (działa na hoście i na kliencie) -------------------------
 
 func request_begin_hold(local_point: Vector3, target: Vector3) -> void:
+	touched = true  # od razu u łapiącego; host rozsyła to pozostałym
 	if multiplayer.is_server():
 		_server_begin_hold(multiplayer.get_unique_id(), local_point, target)
 	else:
@@ -207,6 +237,7 @@ func _server_begin_hold(peer_id: int, local_point: Vector3, target: Vector3) -> 
 		return
 	if freeze:
 		freeze = false  # zerwany ze ściany / sufitu
+	touched = true
 	holders[peer_id] = {
 		"point": local_point,
 		"target": target,
@@ -268,8 +299,9 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			_try_knock_player(other as Player)
 		else:
 			max_dv = maxf(max_dv, state.get_contact_impulse(i).length() / mass)
-	if max_dv > hit_speed_threshold:
-		_apply_damage(max_dv - hit_speed_threshold, now)
+	var threshold: float = hit_speed_threshold * (CARGO_THRESHOLD_MULT if _in_cargo else 1.0)
+	if max_dv > threshold:
+		_apply_damage((max_dv - threshold) * (CARGO_DAMAGE_MULT if _in_cargo else 1.0), now)
 	_prev_velocity = state.linear_velocity
 
 
@@ -400,7 +432,7 @@ func _refresh_preview() -> void:
 
 func _setup_sync() -> void:
 	var cfg := SceneReplicationConfig.new()
-	for prop: String in [":net_position", ":net_rotation", ":holder_count", ":value"]:
+	for prop: String in [":net_position", ":net_rotation", ":holder_count", ":value", ":touched"]:
 		var path := NodePath(prop)
 		cfg.add_property(path)
 		cfg.property_set_replication_mode(path, SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
@@ -412,6 +444,17 @@ func _setup_sync() -> void:
 	# Klient MUSI mieć widoczność włączoną - od niej zależy, czy może wysyłać RPC do hosta.
 	net_sync.public_visibility = not multiplayer.is_server()
 	add_child(net_sync)
+
+
+## Podświetlenie rzeczy do przewiezienia: ciepła, pulsująca nakładka na model.
+func _pulse_highlight() -> void:
+	var a: float = 0.26 + 0.14 * sin(Time.get_ticks_msec() / 1000.0 * 3.0)
+	if _overlay != null:
+		# Dodawanie światła: model jaśnieje ciepłym blaskiem, zamiast zmieniać kolor.
+		_overlay.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_overlay.albedo_color = Color(1.0, 0.78, 0.35, a)
+	elif _material != null:
+		_material.albedo_color = color.lerp(Color(1.0, 0.85, 0.35), a * 2.0)
 
 
 func _update_visual() -> void:

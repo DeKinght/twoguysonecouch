@@ -429,8 +429,12 @@ func _on_job_state(pc: JobComputer) -> void:
 	world.generate(pc.world_seed)
 	var session := JobSession.new()
 	session.name = "Job"
+	var required: Array[Grabbable] = []
+	for item: Grabbable in world.target_items:
+		if item.required:
+			required.append(item)
 	session.setup(job, world.destination_house.delivery_zone if world.destination_house != null else null,
-			world.target_items)
+			required)
 	world.add_child(session)
 	pc.session = session
 

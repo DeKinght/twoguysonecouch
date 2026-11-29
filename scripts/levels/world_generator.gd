@@ -25,6 +25,8 @@ const REMOVE_CHANCE: float = 0.3
 const CITY: String = "res://assets/models/city/%s.gltf"
 const NATURE: String = "res://assets/models/nature/%s.gltf"
 const S_CITY: float = 4.5               ## skala modeli KayKit City (kafel 2 j. = 9 m)
+const S_CAR: float = S_CITY * 0.9       ## auta KayKit o 10% mniejsze (mieszczą się na pasach)
+const CAR_BOX: Vector3 = Vector3(1.71, 1.35, 3.78)  ## kolizja zaparkowanego auta
 const ROAD_FLAT: float = 0.25           ## spłaszczenie kafli (krawężnik ~3 cm zamiast 11)
 const BASE_SINK: float = 0.45           ## podstawa budynku (0,1 j.) chowa się w ziemi
 
@@ -508,10 +510,10 @@ func _decorate_straight(m: Vector2i, mask: int) -> void:
 		# Zaparkowane na poboczu, dwoma kołami na chodniku (pasy zostają wolne dla ruchu),
 		# nie tuż przy skrzyżowaniu ani zakręcie (tam auta skręcają szerzej).
 		var side: float = -lamp_side if lamp_side != 0.0 else (1.0 if _rng.randf() < 0.5 else -1.0)
-		var pos: Vector3 = c + perp * (3.75 * side) + Vector3(0, 0.27, 0)
+		var pos: Vector3 = c + perp * (3.75 * side) + Vector3(0, 0.243, 0)
 		var heading: float = (PI * 0.5 if along_x else 0.0) + (PI if _rng.randf() < 0.5 else 0.0)
-		_add(CITY % CARS[_rng.randi_range(0, CARS.size() - 1)], Transform3D(Basis(Vector3.UP, heading).scaled(Vector3.ONE * S_CITY), pos))
-		_box_collider(pos + Vector3(0, 0.6, 0), Vector3(1.9, 1.5, 4.2), heading)
+		_add(CITY % CARS[_rng.randi_range(0, CARS.size() - 1)], Transform3D(Basis(Vector3.UP, heading).scaled(Vector3.ONE * S_CAR), pos))
+		_box_collider(pos + Vector3(0, 0.55, 0), CAR_BOX, heading)
 
 
 func _near_hq_entrance(p: Vector3) -> bool:
@@ -708,10 +710,10 @@ func _house_access(path: String, s: float, house_basis: Basis, pos: Vector3, cen
 			var hr: Vector3 = (_house_rect[0] as Vector3)
 			house_front = hr.dot(to_road) + (_house_rect[1] as Vector3).z * 0.5 + 0.3
 		if garage and length > 5.0 and front_line - house_front >= 4.7 and _rng.randf() < 0.4:
-			var car_pos: Vector3 = at + to_road * (length - 2.4) + Vector3(0, 0.29, 0)
+			var car_pos: Vector3 = at + to_road * (length - 2.4) + Vector3(0, 0.26, 0)
 			var heading: float = atan2(to_road.x, to_road.z) + (PI if _rng.randf() < 0.5 else 0.0)
-			_add(CITY % CARS[_rng.randi_range(0, CARS.size() - 1)], Transform3D(Basis(Vector3.UP, heading).scaled(Vector3.ONE * S_CITY), car_pos))
-			_box_collider(car_pos + Vector3(0, 0.6, 0), Vector3(1.9, 1.5, 4.2), heading)
+			_add(CITY % CARS[_rng.randi_range(0, CARS.size() - 1)], Transform3D(Basis(Vector3.UP, heading).scaled(Vector3.ONE * S_CAR), car_pos))
+			_box_collider(car_pos + Vector3(0, 0.55, 0), CAR_BOX, heading)
 	return gaps
 
 
@@ -849,9 +851,9 @@ func _place_yard(m: Vector2i, district: int) -> void:
 					_visual_box(spot + lane * 1.15 + Vector3(0, 0.013, 0), Vector3(0.12, 0.02, 4.6) if along_x else Vector3(4.6, 0.02, 0.12), 0.0, Color(0.92, 0.92, 0.9))
 					if _rng.randf() < 0.7:
 						var heading: float = atan2(nose.x, nose.z) + (PI if _rng.randf() < 0.5 else 0.0)
-						var cp: Vector3 = spot + Vector3(0, 0.29, 0)
-						_add(CITY % CARS[_rng.randi_range(0, CARS.size() - 1)], Transform3D(Basis(Vector3.UP, heading).scaled(Vector3.ONE * S_CITY), cp))
-						_box_collider(cp + Vector3(0, 0.6, 0), Vector3(1.9, 1.5, 4.2), heading)
+						var cp: Vector3 = spot + Vector3(0, 0.26, 0)
+						_add(CITY % CARS[_rng.randi_range(0, CARS.size() - 1)], Transform3D(Basis(Vector3.UP, heading).scaled(Vector3.ONE * S_CAR), cp))
+						_box_collider(cp + Vector3(0, 0.55, 0), CAR_BOX, heading)
 			elif roll < 0.6:  # ogródek kawiarni
 				for k in _rng.randi_range(2, 3):
 					var p: Vector3 = c + Vector3(_rng.randf_range(-3, 3), 0, _rng.randf_range(-3, 3))
