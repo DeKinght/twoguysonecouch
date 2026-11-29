@@ -25,9 +25,10 @@ const STEP_SOUND: String = "res://assets/audio/footsteps/footstep.mp3"
 @export var mouse_sensitivity: float = 0.0025
 
 @export_group("Kucanie")
-@export var stand_height: float = 1.8
-@export var crouch_height: float = 1.1
-@export var eye_offset: float = 0.2  ## odległość oczu od czubka głowy
+## Dopasowane do robotnika (model ~1,38 m z kaskiem, oczy pod rondem na ~1,12 m).
+@export var stand_height: float = 1.45
+@export var crouch_height: float = 1.0
+@export var eye_offset: float = 0.33  ## odległość oczu (kamery) od czubka kapsuły
 
 @export_group("Fizyka")
 ## Siła, z jaką gracz popycha luźne przedmioty, na które wpada.
@@ -76,7 +77,7 @@ const STEP_SOUND: String = "res://assets/audio/footsteps/footstep.mp3"
 var net_position: Vector3
 var net_yaw: float = 0.0
 var net_pitch: float = 0.0
-var net_height: float = 1.8
+var net_height: float = 1.45
 var net_down: bool = false
 var net_on_floor: bool = true
 var net_holding: bool = false
