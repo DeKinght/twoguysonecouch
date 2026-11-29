@@ -344,8 +344,8 @@ func _update_obstacles(dt: float) -> void:
 		vf.y = 0.0
 		vf = vf.normalized()
 		var vel: Vector3 = (van as RigidBody3D).linear_velocity if multiplayer.is_server() else Vector3.ZERO
-		for s: float in [-1.8, 0.0, 1.8]:
-			obstacles.append([van.global_position + vf * s, 1.45, vel, OBS_VAN, van])
+		for s: float in [-1.5, 0.0, 1.5]:  # van 5,4 x 2,5 m: trzy koła wzdłuż
+			obstacles.append([van.global_position + vf * s, 1.3, vel, OBS_VAN, van])
 	_views.clear()
 	for id: int in Net.players:
 		var p := Net.players[id] as Player

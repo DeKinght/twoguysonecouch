@@ -143,9 +143,12 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
 - **Pierwszeństwo**: każde skrzyżowanie przydziela przejazd; kolidujące tory (z zapasem na obrys
   skręcającego auta) jadą po kolei - pierwszeństwo ma ten, kto przyjechał wcześniej, a przy równoczesnym
   dojeździe ten z prawej. Auta trzymają odstęp, zwalniają przed zakrętami, stają z zapasem przed linią.
-- **Wymijanie**: za nieruchomą przeszkodą (zaparkowany van, gracz, rozbite auto - albo auto,
-  które samo za nią stoi) auto staje 5 m wcześniej, po 3 s wyjeżdża na lewy pas, jeśli nic
-  nie jedzie z naprzeciwka i przed skrzyżowaniem zdąży wrócić na swój pas.
+- **Wymijanie**: auto zjeżdża w bok tylko o tyle, ile trzeba (przeszkoda + 0,45 m zapasu),
+  nie na cały przeciwny pas. Gdy przeszkoda tylko wystaje na pas (do 1,8 m), odbija w biegu
+  bez zatrzymania; gdy wystaje z lewej - do 1 m w prawo, na swoim pasie. Gdy przeszkoda
+  zastawia cały pas (zaparkowany van, gracz, rozbite auto - albo auto, które samo za nią stoi),
+  staje 5 m wcześniej i po 3 s wymija, jeśli nic nie jedzie z naprzeciwka i przed skrzyżowaniem
+  zdąży wrócić na swój pas.
 - **Piesi**: kierowca zauważa gracza na swoim torze dopiero po czasie reakcji (0,55-1,9 s, różny dla
   każdego) i hamuje z ograniczoną przyczepnością - wejście tuż przed auto kończy się potrąceniem
   (gracz się przewraca i odlatuje). Stojącego na jezdni gracza (albo zaparkowany van) auto obtrąbi,
