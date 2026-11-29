@@ -39,6 +39,10 @@ var item_rows: Array = []
 var furnished: bool = true
 ## Wnętrze domu (warstwa przedmiotów) - dowiezione meble.
 var delivery_zone: Area3D
+## Kontury miejsc na meble (tylko w domu docelowym) i przedmioty, które mają tam stanąć.
+var guides: Array[PlacementGuide] = []
+var _guide_items: Array = []
+var _guide_timer: float = 0.0
 
 var _mats: Dictionary = {}
 
@@ -209,6 +213,58 @@ func _build_furniture() -> void:
 	add_child(box_root)
 	var table: Array = item_rows if not item_rows.is_empty() else JobCatalog.all()[0]["items"]
 	_spawn_items(box_root, table)
+
+
+## Dom docelowy: przerywany kontur każdej rzeczy do przewiezienia w miejscu, gdzie ma stanąć
+## (JobCatalog.dest_of - domyślnie tam, gdzie stała u klienta). moving_items - meble z domu klienta.
+func build_guides(job: Dictionary, moving_items: Array) -> void:
+	var root := Node3D.new()
+	root.name = "Guides"
+	add_child(root)
+	_guide_items = moving_items
+	for row: Array in JobCatalog.required_rows(job):
+		var dest: Array = JobCatalog.dest_of(row)
+		var size: Vector3 = _furniture_size(row[1])
+		var guide := PlacementGuide.new()
+		guide.name = "Guide_" + String(row[0])
+		guide.position = Vector3(dest[0], FLOOR_TOP + float(dest[3]) + size.y * 0.5 + 0.02, dest[1])
+		guide.rotation.y = dest[2]
+		guide.value = row[4]
+		root.add_child(guide)
+		guide.setup(row[1], FURNITURE % row[1], size)
+		guides.append(guide)
+
+
+func _process(delta: float) -> void:
+	if guides.is_empty():
+		return
+	_guide_timer -= delta
+	if _guide_timer <= 0.0:
+		_guide_timer = 0.25
+		update_guides()
+
+
+## Które meble stoją na swoich miejscach (jeden przedmiot = jedno miejsce). Liczone lokalnie
+## u każdego gracza (pozycje przedmiotów są replikowane); host bierze to do wypłaty.
+func update_guides() -> Dictionary:
+	var used: Dictionary = {}
+	var placed: int = 0
+	var placed_value: float = 0.0
+	for guide: PlacementGuide in guides:
+		var match_item: Grabbable = null
+		for entry in _guide_items:
+			if not is_instance_valid(entry) or used.has(entry):
+				continue
+			if guide.fits(entry as Grabbable):
+				match_item = entry
+				break
+		if match_item != null:
+			used[match_item] = true
+			placed += 1
+			placed_value += guide.value
+		if guide.placed_item != match_item:
+			guide.set_placed(match_item)
+	return {"placed": placed, "placed_value": placed_value}
 
 
 ## Strefa dostawy: całe wnętrze domu (przedmioty, które w nim leżą, są "dowiezione").

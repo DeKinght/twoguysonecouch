@@ -329,8 +329,8 @@ func _refresh_active() -> void:
 	var s: JobSession = computer.session if is_instance_valid(computer.session) else null
 	if s != null:
 		var clock: String = JobSession.format_time(s.time_left) if s.time_left > 0.0 else "po czasie!"
-		_active_status.text = "Pozostało: %s    •    Dowiezione: %d / %d    •    Wypłata teraz: %s" % [
-			clock, s.delivered_count, s.total_count, _money(s.projected_pay())]
+		_active_status.text = "Pozostało: %s    •    Dowiezione: %d / %d    •    Na miejscu: %d / %d    •    Wypłata teraz: %s" % [
+			clock, s.delivered_count, s.total_count, s.placed_count, s.total_count, _money(s.projected_pay())]
 	else:
 		_active_status.text = "Wynagrodzenie: %s" % _money(JobCatalog.perfect_pay(job))
 	var blocker: String = computer.finish_blocker()

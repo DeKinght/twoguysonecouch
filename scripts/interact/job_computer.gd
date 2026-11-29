@@ -176,7 +176,7 @@ func _server_finish(peer_id: int) -> void:
 	if user_id != peer_id or finish_blocker() != "":
 		return
 	var result: Dictionary = session.result() if session != null and is_instance_valid(session) \
-			else JobCatalog.compute_result(get_job(accepted_job), 0, 0, 0.0, 0, 1.0)
+			else JobCatalog.compute_result(get_job(accepted_job), {}, 0, 1.0)
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		_rpc_job_finished(result)
 	else:
