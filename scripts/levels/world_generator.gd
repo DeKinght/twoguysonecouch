@@ -419,6 +419,7 @@ func _pick_target() -> void:
 	_face[dother] = dd
 	destination_position = (_center(dm) + _center(dother)) * 0.5
 	destination_house = _build_house(destination_position, dd, false)
+	destination_house.build_guides(job if not job.is_empty() else JobCatalog.all()[0], pickup_house.items)
 	_build_beacon(destination_position, "DOSTAWA", Color(0.35, 0.95, 0.45))
 
 

@@ -99,6 +99,11 @@ gwiazdki 0-5). Na czas korzystania gra używa własnego, większego kursora.
    we wnętrzu nowego domu (nikt tego nie trzyma). HUD: czas, dowiezione x / y, wypłata teraz.
    W pace vana ładunek jest "zabezpieczony" (próg uderzenia x2, szkody x0,35), a za klapą
    stoi niewidzialna bariera tylko dla przedmiotów (nic nie przelatuje przy hamowaniu).
+   W nowym domu każda rzecz do przewiezienia ma błękitny, przerywany kontur swojej bryły
+   w miejscu, gdzie ma stanąć (`JobCatalog.dest_of` - domyślnie jak u klienta). Postawiona
+   z tolerancją (przesunięcie ~0,3 m + 10% rozmiaru, obrót do 25°, stoi prosto, nikt nie
+   trzyma) - kontur robi się zielony (`PlacementGuide`). Rzecz tylko wniesiona do domu daje
+   80% swojej części wypłaty (`UNPLACED_FACTOR`), postawiona na miejscu - 100%.
 4. Powrót do Siedziby i na komputerze **Zakończ zlecenie** - tylko gdy brama garażu jest
    zamknięta i wszyscy gracze są w środku (inaczej komputer pokazuje, czego brakuje).
 5. **Podsumowanie** u wszystkich: zapłata, niedowiezione, szkody (Ledger), spóźnienie, wypłata.
