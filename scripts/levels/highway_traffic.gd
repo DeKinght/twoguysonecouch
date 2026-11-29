@@ -15,10 +15,10 @@ var _paths: Array = []
 var _cars: Array = []
 
 
-func setup(paths: Array, height: float, seed: int) -> void:
+func setup(paths: Array, height: float, rng_seed: int) -> void:
 	deck_height = height
 	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
+	rng.seed = rng_seed
 	for entry: Array in paths:
 		var pts: PackedVector3Array = entry[0]
 		var lengths := PackedFloat32Array([0.0])

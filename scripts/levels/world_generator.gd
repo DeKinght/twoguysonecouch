@@ -116,9 +116,9 @@ var _bmin: int
 var _bmax: int
 
 
-func generate(seed: int) -> void:
-	seed_value = seed
-	_rng.seed = seed
+func generate(world_seed: int) -> void:
+	seed_value = world_seed
+	_rng.seed = world_seed
 	_collision = StaticBody3D.new()
 	_collision.name = "CityCollision"
 	_collision.collision_layer = 1
@@ -361,14 +361,14 @@ func _pick_target() -> void:
 	for m: Vector2i in keys:
 		if _type[m] != BUILDING:
 			continue
-		var d: int = _face[m]
-		var other: Vector2i = m + (Vector2i(1, 0) if d in [N, S] else Vector2i(0, 1))  # sąsiad wzdłuż ulicy
-		if _type.get(other, EMPTY) != BUILDING or _face.get(other, 0) != d:
+		var face: int = _face[m]
+		var pair: Vector2i = m + (Vector2i(1, 0) if face in [N, S] else Vector2i(0, 1))  # sąsiad wzdłuż ulicy
+		if _type.get(pair, EMPTY) != BUILDING or _face.get(pair, 0) != face:
 			continue
 		if _center2(m).distance_to(HQ_CENTER) < 110.0:
 			continue
 		any.append(m)
-		if _district_of(m) == SUBURBAN and _district_of(other) == SUBURBAN:
+		if _district_of(m) == SUBURBAN and _district_of(pair) == SUBURBAN:
 			suburban.append(m)
 	var options: Array[Vector2i] = suburban if not suburban.is_empty() else any
 	if options.is_empty():
@@ -562,10 +562,10 @@ func _place_lot(center: Vector3, d: int, width: int, district: int, boundary: bo
 			+ along * slack_side * 0.5 * rule[2] * _rng.randf_range(-1.0, 1.0)
 	var yaw: float = deg_to_rad(rule[3]) * _rng.randf_range(-1.0, 1.0)
 	var rot: float = atan2(-float(dir.x), -float(dir.y)) + yaw  # front modeli Kenney = lokalne -Z
-	var basis := Basis(Vector3.UP, rot)
+	var house_basis := Basis(Vector3.UP, rot)
 	var c := box.get_center()
-	var pos: Vector3 = place - basis * Vector3(c.x * s, 0.0, c.z * s) + Vector3(0, 0.012, 0)
-	_add(path, Transform3D(basis.scaled(Vector3.ONE * s), pos), variant)
+	var pos: Vector3 = place - house_basis * Vector3(c.x * s, 0.0, c.z * s) + Vector3(0, 0.012, 0)
+	_add(path, Transform3D(house_basis.scaled(Vector3.ONE * s), pos), variant)
 	_box_collider(place + Vector3(0, size.y * 0.5, 0), size, rot)
 	_house_rect = [place, size, rot]
 	if district == INDUSTRIAL and (boundary or _rng.randf() < 0.3):
@@ -588,21 +588,21 @@ func _place_lot(center: Vector3, d: int, width: int, district: int, boundary: bo
 			_add(ch, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * hs), spot), _rng.randi_range(0, 3))
 			_box_collider(spot + Vector3(0, 4, 0), Vector3(1.5, 8, 1.5), 0.0)
 	if district == SUBURBAN and not boundary:
-		var gaps: Array = _house_access(path, s, basis, pos, center, d, lot)
+		var gaps: Array = _house_access(path, s, house_basis, pos, center, d, lot)
 		_suburban_garden(center, d, lot, setback, gaps)
 
 
 func _place_kaykit(center: Vector3, d: int, letter: String) -> void:
 	var dir: Vector2i = DIRS[d]
 	var rot: float = atan2(float(dir.x), float(dir.y))  # front KayKit = lokalne +Z
-	var basis := Basis(Vector3.UP, rot)
+	var kit_basis := Basis(Vector3.UP, rot)
 	# Różna wysokość kondygnacji: ta sama podstawa 9 x 9 m, budynek od 85% do 120% wysokości.
 	var tall: float = _rng.randf_range(0.85, 1.2)
-	_add(CITY % ("building_" + letter), Transform3D(basis.scaled(Vector3(S_CITY, S_CITY * tall, S_CITY)), center + Vector3(0, -BASE_SINK * tall + 0.006, 0)))
+	_add(CITY % ("building_" + letter), Transform3D(kit_basis.scaled(Vector3(S_CITY, S_CITY * tall, S_CITY)), center + Vector3(0, -BASE_SINK * tall + 0.006, 0)))
 	var box: AABB = _model_aabb(CITY % ("building_" + letter + "_withoutBase"))
 	var lc := box.get_center() * S_CITY
 	var h: float = box.size.y * S_CITY * tall
-	_box_collider(center + basis * Vector3(lc.x, 0, lc.z) + Vector3(0, h * 0.5, 0), Vector3(box.size.x * S_CITY, h, box.size.z * S_CITY), rot)
+	_box_collider(center + kit_basis * Vector3(lc.x, 0, lc.z) + Vector3(0, h * 0.5, 0), Vector3(box.size.x * S_CITY, h, box.size.z * S_CITY), rot)
 
 
 ## Losuje model danej dzielnicy, który zmieści się na działce w rozsądnej skali.
@@ -632,8 +632,8 @@ func _pick_model(district: int, lot: Vector2, boundary: bool, avoid: Array = [])
 		if same_model and attempt < 5:
 			continue
 		var fit: float = pick[1]
-		var scale: float = _rng.randf_range(maxf(spec["min_scale"] * 0.85, fit * 0.82), fit)
-		return [pick[0], scale, variant]
+		var pick_scale: float = _rng.randf_range(maxf(spec["min_scale"] * 0.85, fit * 0.82), fit)
+		return [pick[0], pick_scale, variant]
 	return []
 
 
@@ -646,7 +646,7 @@ func _kit_of(path: String) -> String:
 
 ## Ścieżka do drzwi i podjazd do bramy garażowej (położenie odczytane z modelu domu),
 ## czasem auto na podjeździe. Zwraca zajęte odcinki frontu [przesunięcie wzdłuż ulicy, pół szerokości].
-func _house_access(path: String, s: float, basis: Basis, pos: Vector3, center: Vector3, d: int, lot: Vector2) -> Array:
+func _house_access(path: String, s: float, house_basis: Basis, pos: Vector3, center: Vector3, d: int, lot: Vector2) -> Array:
 	var dir: Vector2i = DIRS[d]
 	var to_road := Vector3(dir.x, 0, dir.y)
 	var along := Vector3(-to_road.z, 0, to_road.x)
@@ -654,7 +654,7 @@ func _house_access(path: String, s: float, basis: Basis, pos: Vector3, center: V
 	var front_line: float = (center + to_road * (lot.y * 0.5 + 0.3)).dot(to_road)
 	var gaps: Array = []
 	for o: Array in _openings(path):
-		var at: Vector3 = pos + basis * (Vector3(o[0], 0.0, o[3]) * s)
+		var at: Vector3 = pos + house_basis * (Vector3(o[0], 0.0, o[3]) * s)
 		var length: float = front_line - at.dot(to_road)
 		if length < 0.6:
 			continue
@@ -789,14 +789,14 @@ func _place_yard(m: Vector2i, district: int) -> void:
 					var off := Vector3(-2.6 + k * 2.6, 0, 0).rotated(Vector3.UP, rot)
 					var stack: int = _rng.randi_range(1, 2)
 					for level in stack:
-						var name: String = "shipping-container-" + ["a", "b", "c"][_rng.randi_range(0, 2)]
-						_add(IND % name, Transform3D(Basis(Vector3.UP, rot).scaled(Vector3.ONE * 6.0), c + off + Vector3(0, level * 2.1, 0)))
+						var model_name: String = "shipping-container-" + ["a", "b", "c"][_rng.randi_range(0, 2)]
+						_add(IND % model_name, Transform3D(Basis(Vector3.UP, rot).scaled(Vector3.ONE * 6.0), c + off + Vector3(0, level * 2.1, 0)))
 					_box_collider(c + off + Vector3(0, stack * 1.05, 0), Vector3(2.3, stack * 2.1, 5.0), rot)
 			elif roll < 0.8:
-				var name: String = ["detail-tank-large", "detail-tank", "water-tower"][_rng.randi_range(0, 2)]
-				var s: float = 5.0 if name == "detail-tank-large" else 6.0
-				_add(IND % name, Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * s), c))
-				var b: AABB = _model_aabb(IND % name)
+				var model_name: String = ["detail-tank-large", "detail-tank", "water-tower"][_rng.randi_range(0, 2)]
+				var s: float = 5.0 if model_name == "detail-tank-large" else 6.0
+				_add(IND % model_name, Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * s), c))
+				var b: AABB = _model_aabb(IND % model_name)
 				_box_collider(c + Vector3(0, b.size.y * s * 0.5, 0), Vector3(b.size.x, b.size.y, b.size.z) * s * 0.8, 0.0)
 			else:
 				_add(IND % "solar-panel-landscape-group", Transform3D(Basis(Vector3.UP, PI * 0.5 * _rng.randi_range(0, 3)).scaled(Vector3.ONE * 5.0), c))
@@ -879,7 +879,6 @@ func _fence(a: Vector3, b: Vector3, h: float, color: Color) -> void:
 	var length: float = a.distance_to(b)
 	var mid: Vector3 = (a + b) * 0.5
 	var rot: float = atan2(b.x - a.x, b.z - a.z)
-	var basis := Basis(Vector3.UP, rot)
 	_box_collider(mid + Vector3(0, h * 0.5, 0), Vector3(0.12, h, length), rot)
 	for y: float in [0.45, 1.25]:  # dwie poprzeczki
 		_visual_box(mid + Vector3(0, y, 0), Vector3(0.08, 0.14, length), rot, color.darkened(0.15))

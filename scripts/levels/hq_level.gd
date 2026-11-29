@@ -361,7 +361,7 @@ func _part(body: StaticBody3D, center: Vector3, size: Vector3, color: Color, col
 ## Układ liczony w lokalnym układzie biurka: X wzdłuż blatu, -Z = ściana za biurkiem.
 func _build_office() -> void:
 	var rot: float = -PI / 2.0                   # przód biurka na zachód (do pokoju)
-	var basis := Basis(Vector3.UP, rot)
+	var desk_basis := Basis(Vector3.UP, rot)
 	var desk_z: float = 17.8
 	var desk := _prop("desk", Vector3(SHOP_X1 - 0.5, 0.0, desk_z), rot, 2.0)
 	var depth: float = _size(desk).z if desk != null else 1.0
@@ -369,7 +369,7 @@ func _build_office() -> void:
 	if desk != null:
 		desk.position = origin
 	var top: float = _size(desk).y if desk != null else 0.75
-	var at := func(lx: float, ly: float, lz: float) -> Vector3: return origin + basis * Vector3(lx, ly, lz)
+	var at := func(lx: float, ly: float, lz: float) -> Vector3: return origin + desk_basis * Vector3(lx, ly, lz)
 
 	var monitor := _prop("computerScreen", at.call(-0.35, top, -0.15), rot + 0.12, 0.7, false)
 	if monitor != null:

@@ -99,7 +99,7 @@ func traffic_cars() -> int:
 	return TRAFFIC_OPTIONS[traffic_level]
 
 
-static func fps_text(value: int) -> String:
+func fps_text(value: int) -> String:
 	return "Bez limitu" if value == 0 else "%d FPS" % value
 
 

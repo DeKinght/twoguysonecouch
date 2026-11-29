@@ -163,13 +163,13 @@ func _runs(t: Array[int]) -> Array:
 	var i: int = start
 	var count: int = 0
 	while count < n:
-		var len: int = 0
+		var run_len: int = 0
 		var typ: int = t[i]
-		while len < n - count and t[(i + len) % n] == typ:
-			len += 1
-		out.append([i, len, typ])
-		i = (i + len) % n
-		count += len
+		while run_len < n - count and t[(i + run_len) % n] == typ:
+			run_len += 1
+		out.append([i, run_len, typ])
+		i = (i + run_len) % n
+		count += run_len
 	return out
 
 
@@ -410,9 +410,9 @@ func _quay_wall(m: Vector2i, d: int) -> void:
 	var side: Vector3 = out.cross(Vector3.UP)
 	var yaw: float = atan2(side.x, side.z)
 	var edge: Vector3 = _edge_mid(m, d)
-	var len: float = WorldGenerator.M + 0.8
+	var wall_len: float = WorldGenerator.M + 0.8
 	var depth: float = 0.05 - SEABED + 0.5
-	gen._merge_box(Transform3D(Basis(Vector3.UP, yaw), edge + out * 0.4 + Vector3(0, 0.05 - depth * 0.5, 0)), Vector3(0.8, depth, len), C_CONCRETE)
+	gen._merge_box(Transform3D(Basis(Vector3.UP, yaw), edge + out * 0.4 + Vector3(0, 0.05 - depth * 0.5, 0)), Vector3(0.8, depth, wall_len), C_CONCRETE)
 	gen._merge_box(Transform3D(Basis(Vector3.UP, yaw), edge - out * 0.35 + Vector3(0, 0.03, 0)), Vector3(0.3, 0.03, WorldGenerator.M), C_YELLOW)
 	for k in 3:
 		var p: Vector3 = edge - out * 0.25 + side * (-3.0 + k * 3.0)
@@ -461,7 +461,7 @@ const SHIP_SCALE: float = 7.0
 ## (na otwartym morzu przed portem), holownik pływający wzdłuż nabrzeża, boje toru wodnego.
 func _build_ships() -> void:
 	for sub: Array in _side_runs(PORT):
-		var mid: Vector2i = sub[sub.size() / 2]
+		var mid: Vector2i = sub[floori(sub.size() / 2.0)]
 		var out: Vector3 = _dir3(_outward_dirs(mid)[0])
 		var side: Vector3 = out.cross(Vector3.UP)
 		var edge: Vector3 = _edge_mid(mid, _outward_dirs(mid)[0])
@@ -659,7 +659,7 @@ func _highway_path(mods: Array) -> PackedVector3Array:
 	# Jezdnia jest widoczna od portalu do portalu, za portalem jeszcze 30 m pod ziemią (auta znikają w tunelu).
 	var lo: int = 0
 	var hi: int = pts.size() - 1
-	var mid: int = pts.size() / 2
+	var mid: int = floori(pts.size() / 2.0)
 	for i in range(mid, -1, -1):
 		if _height(Vector2(pts[i].x, pts[i].z)) > DECK_H + 2.0:
 			_portal(pts[i], (pts[maxi(i - 1, 0)] - pts[i]).normalized())
@@ -1083,7 +1083,7 @@ const TRACK_HOUSES: Array[String] = ["building-type-k", "building-type-l", "buil
 func _track_houses(edge: Vector3, out: Vector3, side: Vector3) -> void:
 	var count: int = _rng.randi_range(1, 3)
 	var d: float = _rng.randf_range(8.0, 12.0)
-	var sign: float = 1.0 if _rng.randf() < 0.5 else -1.0
+	var side_sign: float = 1.0 if _rng.randf() < 0.5 else -1.0
 	var placed: int = 0
 	var flipped: bool = false
 	for attempt in 10:
@@ -1094,8 +1094,8 @@ func _track_houses(edge: Vector3, out: Vector3, side: Vector3) -> void:
 		var box: AABB = gen._model_aabb(path)
 		var s: float = _rng.randf_range(5.6, 6.6)
 		var size: Vector3 = box.size * s
-		var facing: Vector3 = -side * sign  # front domu do drogi
-		var place: Vector3 = edge + out * d + side * sign * (1.8 + 2.6 + size.z * 0.5)
+		var facing: Vector3 = -side * side_sign  # front domu do drogi
+		var place: Vector3 = edge + out * d + side * side_sign * (1.8 + 2.6 + size.z * 0.5)
 		var spot := Vector2(place.x, place.z)
 		var r: float = maxf(size.x, size.z) * 0.5 + 1.5
 		var hs: Array[float] = []
@@ -1128,13 +1128,13 @@ func _track_houses(edge: Vector3, out: Vector3, side: Vector3) -> void:
 				gen._merge_box(Transform3D(Basis.looking_at(seg.normalized(), Vector3.UP), (door + road) * 0.5 + Vector3(0, 0.03, 0)),
 						Vector3(1.3, 0.08, seg.length() + 0.4), Color(0.58, 0.52, 0.44), false)
 			if _rng.randf() < 0.6:
-				var tp: Vector3 = place + out * (size.x * 0.5 + 1.8) * (1 if _rng.randf() < 0.5 else -1) + side * sign * _rng.randf_range(-1.0, 2.0)
+				var tp: Vector3 = place + out * (size.x * 0.5 + 1.8) * (1 if _rng.randf() < 0.5 else -1) + side * side_sign * _rng.randf_range(-1.0, 2.0)
 				tp.y = _height(Vector2(tp.x, tp.z)) - 0.15
 				gen._add(WorldGenerator.NATURE % WorldGenerator.TREES[_rng.randi_range(0, WorldGenerator.TREES.size() - 1)],
 						Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(1.2, 1.7)), tp))
 		else:
 			# Nie pasuje (stromo / zajęte) - druga strona drogi, potem kawałek dalej.
-			sign = -sign
+			side_sign = -side_sign
 			if not flipped:
 				flipped = true
 			else:
@@ -1145,18 +1145,18 @@ func _track_houses(edge: Vector3, out: Vector3, side: Vector3) -> void:
 		flipped = false
 		d += maxf(size.x, 7.0) + _rng.randf_range(3.0, 7.0)
 		if _rng.randf() < 0.6:
-			sign = -sign
+			side_sign = -side_sign
 
 
 func _fence_line(a: Vector3, b: Vector3) -> void:
-	var len: float = a.distance_to(b)
-	if len < 0.2:
+	var fence_len: float = a.distance_to(b)
+	if fence_len < 0.2:
 		return
-	var dir: Vector3 = (b - a) / len
+	var dir: Vector3 = (b - a) / fence_len
 	var basis := Basis.looking_at(dir, Vector3.UP)
 	for y: float in [0.35, 0.75]:
-		gen._merge_box(Transform3D(basis, (a + b) * 0.5 + Vector3(0, y, 0)), Vector3(0.05, 0.07, len), C_WOOD)
-	var n: int = maxi(1, int(len / 1.5))
+		gen._merge_box(Transform3D(basis, (a + b) * 0.5 + Vector3(0, y, 0)), Vector3(0.05, 0.07, fence_len), C_WOOD)
+	var n: int = maxi(1, int(fence_len / 1.5))
 	for k in n + 1:
 		gen._merge_box(Transform3D(Basis.IDENTITY, a.lerp(b, float(k) / n) + Vector3(0, 0.45, 0)), Vector3(0.09, 0.9, 0.09), C_WOOD.darkened(0.2))
 
