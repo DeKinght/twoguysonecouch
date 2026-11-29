@@ -61,6 +61,11 @@ func _physics_process(delta: float) -> void:
 		_finish()
 
 
+func hud_text() -> String:
+	var seconds: int = ceili(time_left)
+	return "%d:%02d    •    W busie: %d / %d" % [floori(seconds / 60.0), seconds % 60, loaded_count, total_count]
+
+
 func _count_loaded() -> void:
 	# Zniszczone przedmioty znikają z grupy, więc zlecenie da się skończyć bez nich.
 	total_count = get_tree().get_nodes_in_group("grabbables").size()

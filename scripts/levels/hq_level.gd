@@ -193,6 +193,8 @@ func _setup_runtime(layout: Node3D) -> void:
 		if m == Vector3.ZERO:
 			m = _mesh_aabb(monitor, monitor).size
 		pc.setup(Vector2(m.x * 0.86, m.y * 0.56), Vector3(0.0, m.y * 0.6, m.z * 0.5 - 0.035))
+		pc.gate = layout.find_child("GarageDoor", true, false) as Door
+		pc.inside_check = _is_inside_hq
 		# Po przyjęciu zlecenia wokół Siedziby powstaje losowe miasto (to samo u wszystkich).
 		pc.state_changed.connect(func() -> void: _on_job_state(pc))
 
@@ -401,13 +403,36 @@ func _tune_rendering() -> void:
 			Vector3(GARAGE_X1 - GARAGE_X0, GARAGE_CEIL, SHOP_Z1 - GARAGE_Z0)))
 
 
+## Wnętrze Siedziby (garaż + dawny sklep) - tu muszą być wszyscy, żeby zakończyć zlecenie.
+func _is_inside_hq(p: Vector3) -> bool:
+	return AABB(Vector3(GARAGE_X0, -1.0, GARAGE_Z0), Vector3(GARAGE_X1 - GARAGE_X0, GARAGE_CEIL + 1.0,
+			SHOP_Z1 - GARAGE_Z0)).has_point(p)
+
+
+## Przyjęte zlecenie: miasto wokół Siedziby + przebieg zlecenia (JobSession "World/Job").
+## Zakończone (accepted_job puste): miasto znika razem z meblami i ruchem ulicznym.
 func _on_job_state(pc: JobComputer) -> void:
-	if world != null or pc.accepted_job == "" or pc.world_seed == 0:
+	if pc.accepted_job == "":
+		if world != null:
+			world.name = "WorldOld"  # nowe miasto może powstać, zanim to zniknie - nazwa "World" wolna
+			world.queue_free()
+			world = null
+			pc.session = null
 		return
+	if world != null or pc.world_seed == 0:
+		return
+	var job: Dictionary = JobCatalog.get_job(pc.accepted_job)
 	world = WorldGenerator.new()
 	world.name = "World"
+	world.job = job
 	add_child(world)
 	world.generate(pc.world_seed)
+	var session := JobSession.new()
+	session.name = "Job"
+	session.setup(job, world.destination_house.delivery_zone if world.destination_house != null else null,
+			world.target_items)
+	world.add_child(session)
+	pc.session = session
 
 
 ## Żółte regały dekoracyjne pełne kartonów.

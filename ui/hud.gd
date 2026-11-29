@@ -212,10 +212,9 @@ func _refresh_feed() -> void:
 	_damage_panel.visible = lost > 0 or not lines.is_empty()
 
 
+## Pasek zlecenia: każdy węzeł z grupy "job" z metodą hud_text() (JobSession, JobManager).
 func _refresh_job() -> void:
-	var job := get_tree().get_first_node_in_group("job") as JobManager
-	_job_panel.visible = job != null
-	if job == null:
-		return
-	var seconds: int = ceili(job.time_left)
-	_job.text = "%d:%02d    •    W busie: %d / %d" % [floori(seconds / 60.0), seconds % 60, job.loaded_count, job.total_count]
+	var job: Node = get_tree().get_first_node_in_group("job")
+	_job_panel.visible = job != null and job.has_method("hud_text")
+	if _job_panel.visible:
+		_job.text = job.hud_text()

@@ -19,6 +19,13 @@ var _root: Control
 var _list: VBoxContainer
 var _accept_buttons: Dictionary = {}  ## id zlecenia -> Button
 var _clock: Label
+## Panel trwającego zlecenia (postęp, wypłata, "Zakończ zlecenie").
+var _active: PanelContainer
+var _active_title: Label
+var _active_status: Label
+var _active_blocker: Label
+var _finish: Button
+var _active_timer: float = 0.0
 var _closing: bool = false
 
 
@@ -58,7 +65,11 @@ func _input(event: InputEvent) -> void:
 		close()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_active_timer -= delta
+	if _active_timer <= 0.0:
+		_active_timer = 0.25
+		_refresh_active()
 	if _clock != null:
 		var t: Dictionary = Time.get_time_dict_from_system()
 		_clock.text = "%02d:%02d" % [t["hour"], t["minute"]]
@@ -126,6 +137,7 @@ func _build_ui() -> void:
 	header.add_theme_font_override("font", UITheme.title_font())
 	header.add_theme_font_size_override("font_size", 34)
 	content.add_child(header)
+	content.add_child(_build_active_panel())
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -135,7 +147,7 @@ func _build_ui() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 16)
 	scroll.add_child(_list)
-	for job: Dictionary in JobComputer.JOBS:
+	for job: Dictionary in JobCatalog.all():
 		_list.add_child(_build_job_card(job))
 	var more := Label.new()
 	more.text = "Więcej zleceń wkrótce..."
@@ -227,6 +239,21 @@ func _build_job_card(job: Dictionary) -> Control:
 	stars.filled = job.get("stars", 0)
 	info.add_child(stars)
 
+	# Najważniejsze liczby: czas, wartość mienia (do pilnowania) i wynagrodzenie firmy.
+	var facts := HBoxContainer.new()
+	facts.add_theme_constant_override("separation", 26)
+	facts.mouse_filter = Control.MOUSE_FILTER_PASS
+	info.add_child(facts)
+	for fact: Array in [["Czas", "%d min" % roundi(JobCatalog.time_limit(job) / 60.0), UITheme.TEXT],
+			["Wartość mienia", _money(JobCatalog.cargo_value(job)), UITheme.TEXT],
+			["Wynagrodzenie", _money(JobCatalog.perfect_pay(job)), UITheme.PRIMARY]]:
+		var f := Label.new()
+		f.text = "%s: %s" % [fact[0], fact[1]]
+		f.add_theme_font_size_override("font_size", 21)
+		f.add_theme_color_override("font_color", fact[2])
+		f.mouse_filter = Control.MOUSE_FILTER_PASS
+		facts.add_child(f)
+
 	var desc := Label.new()
 	desc.text = job["description"]
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -252,8 +279,79 @@ func _build_job_card(job: Dictionary) -> Control:
 	return card
 
 
+## Panel nad listą: trwające zlecenie i jego zakończenie.
+func _build_active_panel() -> Control:
+	_active = PanelContainer.new()
+	var style := _box(UITheme.PANEL, 16, 3)
+	style.border_color = UITheme.PRIMARY
+	_active.add_theme_stylebox_override("panel", style)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 22)
+	_active.add_child(_padded(row, 18, 14))
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 4)
+	row.add_child(col)
+	_active_title = Label.new()
+	_active_title.add_theme_font_override("font", UITheme.title_font())
+	_active_title.add_theme_font_size_override("font_size", 28)
+	_active_title.add_theme_color_override("font_color", UITheme.TAPE)
+	col.add_child(_active_title)
+	_active_status = Label.new()
+	_active_status.add_theme_font_size_override("font_size", 20)
+	col.add_child(_active_status)
+	_active_blocker = Label.new()
+	_active_blocker.add_theme_font_size_override("font_size", 18)
+	_active_blocker.add_theme_color_override("font_color", UITheme.DANGER_HOVER)
+	col.add_child(_active_blocker)
+	_finish = Button.new()
+	_finish.text = "Zakończ zlecenie"
+	_finish.theme_type_variation = "PrimaryButton"
+	_finish.custom_minimum_size = Vector2(240, 0)
+	_finish.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_finish.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_finish.pressed.connect(func() -> void: computer.request_finish())
+	UITheme.juice(_finish)
+	row.add_child(_finish)
+	_active.visible = false
+	return _active
+
+
+func _refresh_active() -> void:
+	if _active == null:
+		return
+	_active.visible = computer.accepted_job != ""
+	if not _active.visible:
+		return
+	var job: Dictionary = computer.get_job(computer.accepted_job)
+	_active_title.text = "Trwa: %s" % job.get("title", "zlecenie")
+	var s: JobSession = computer.session if is_instance_valid(computer.session) else null
+	if s != null:
+		var clock: String = JobSession.format_time(s.time_left) if s.time_left > 0.0 else "po czasie!"
+		_active_status.text = "Pozostało: %s    •    Dowiezione: %d / %d    •    Wypłata teraz: %s" % [
+			clock, s.delivered_count, s.total_count, _money(s.projected_pay())]
+	else:
+		_active_status.text = "Wynagrodzenie: %s" % _money(JobCatalog.perfect_pay(job))
+	var blocker: String = computer.finish_blocker()
+	_active_blocker.text = blocker
+	_active_blocker.visible = blocker != ""
+	_finish.disabled = blocker != ""
+	_finish.tooltip_text = blocker
+
+
+static func _money(amount: int) -> String:
+	var digits: String = str(absi(amount))
+	var out: String = ""
+	for i in digits.length():
+		if i > 0 and (digits.length() - i) % 3 == 0:
+			out += " "
+		out += digits[i]
+	return ("−" if amount < 0 else "") + out + " zł"
+
+
 ## Stan przycisków "Przyjmij" (przyjęte zlecenie widzą wszyscy).
 func _refresh() -> void:
+	_refresh_active()
 	for job_id: String in _accept_buttons:
 		var button: Button = _accept_buttons[job_id]
 		if computer.accepted_job == "":

@@ -7,17 +7,13 @@ extends Node3D
 ## Węzeł musi mieć tę samą nazwę/ścieżkę u każdego gracza (tworzy go skrypt poziomu).
 
 signal state_changed
+## Zlecenie rozliczone (u każdego gracza) - dane z JobCatalog.compute_result.
+signal job_finished(result: Dictionary)
 
-## Zlecenia na liście (na razie testowe).
-const JOBS: Array[Dictionary] = [
-	{
-		"id": "test_kawalerka",
-		"title": "Przeprowadzka kawalerki",
-		"description": "Pani Halina przeprowadza się na drugi koniec osiedla. Kanapa, lodówka, kilkanaście kartonów i bardzo cenny serwis po babci. Winda nie działa.",
-		"image": "res://assets/ui/menu_bg.jpg",
-		"stars": 0,
-	},
-]
+## Zlecenia na liście - patrz JobCatalog (tam dane, czas i wypłata).
+## Pętla: Przyjmij -> miasto się generuje -> meble z domu klienta do pustego domu ->
+## powrót do Siedziby -> "Zakończ zlecenie" (zamknięta brama, wszyscy w środku) -> rozliczenie,
+## miasto znika, można przyjąć następne.
 
 ## Wymiary ekranu monitora (lokalnie: środek, szerokość, wysokość) - do świecenia i kamery.
 var screen_center: Vector3 = Vector3(0, 0.3, 0.02)
@@ -29,6 +25,12 @@ var accepted_job: String = ""
 var accepted_by: int = 0
 ## Ziarno losowego świata dla przyjętego zlecenia (losuje host, 0 = brak).
 var world_seed: int = 0
+
+## Ustawia poziom: brama garażu (musi być zamknięta) i sprawdzanie "czy punkt jest w Siedzibie".
+var gate: Door
+var inside_check: Callable
+## Trwające zlecenie (ustawia poziom po wygenerowaniu miasta).
+var session: JobSession
 
 var _glow: StandardMaterial3D
 var _screen_ui: ComputerScreen
@@ -98,10 +100,30 @@ func request_accept(job_id: String) -> void:
 
 
 func get_job(job_id: String) -> Dictionary:
-	for job in JOBS:
-		if job["id"] == job_id:
-			return job
-	return {}
+	return JobCatalog.get_job(job_id)
+
+
+func request_finish() -> void:
+	if multiplayer.is_server():
+		_server_finish(multiplayer.get_unique_id())
+	else:
+		_rpc_request_finish.rpc_id(1)
+
+
+## Pusty tekst = można zakończyć; inaczej powód, dla którego jeszcze nie.
+func finish_blocker() -> String:
+	if accepted_job == "":
+		return "Brak przyjętego zlecenia"
+	if gate != null and gate.is_open:
+		return "Zamknij bramę garażu"
+	var outside: PackedStringArray = []
+	for id: int in Net.players:
+		var p := Net.players[id] as Player
+		if p != null and is_instance_valid(p) and inside_check.is_valid() and not inside_check.call(p.global_position):
+			outside.append(Net.get_player_name(id))
+	if not outside.is_empty():
+		return "Wszyscy muszą być w Siedzibie (brakuje: %s)" % ", ".join(outside)
+	return ""
 
 
 ## Pozycja i kierunek kamery "przed ekranem" (w świecie).
@@ -128,6 +150,12 @@ func _rpc_request_leave() -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_finish() -> void:
+	if multiplayer.is_server():
+		_server_finish(multiplayer.get_remote_sender_id())
+
+
+@rpc("any_peer", "call_remote", "reliable")
 func _rpc_request_accept(job_id: String) -> void:
 	if multiplayer.is_server():
 		_server_accept(multiplayer.get_remote_sender_id(), job_id)
@@ -141,6 +169,33 @@ func _server_request_use(peer_id: int) -> void:
 func _server_leave(peer_id: int) -> void:
 	if user_id == peer_id:
 		_broadcast(0, accepted_job, accepted_by, world_seed)
+
+
+## Rozliczenie u wszystkich, potem czyszczenie stanu (poziom usuwa miasto).
+func _server_finish(peer_id: int) -> void:
+	if user_id != peer_id or finish_blocker() != "":
+		return
+	var result: Dictionary = session.result() if session != null and is_instance_valid(session) \
+			else JobCatalog.compute_result(get_job(accepted_job), 0, 0, 0.0, 0, 1.0)
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		_rpc_job_finished(result)
+	else:
+		_rpc_job_finished.rpc(result)
+	_broadcast(0, "", 0, 0)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_job_finished(result: Dictionary) -> void:
+	if _screen_ui != null:
+		_screen_ui.close()
+	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	if me != null:
+		me.grabber.release()  # rzeczy ze zlecenia zaraz znikną razem z miastem
+	var summary := SummaryScreen.new()
+	summary.data = result
+	var scene: Node = get_tree().current_scene
+	(scene if scene != null else get_tree().root).add_child(summary)
+	job_finished.emit(result)
 
 
 func _server_accept(peer_id: int, job_id: String) -> void:
@@ -162,6 +217,8 @@ func _broadcast(user: int, job: String, by: int, new_seed: int) -> void:
 @rpc("authority", "call_local", "reliable")
 func _rpc_set_state(user: int, job: String, by: int, new_seed: int) -> void:
 	var was_me: bool = user_id == multiplayer.get_unique_id()
+	if job != "" and accepted_job == "":
+		Ledger.reset()  # nowe zlecenie - szkody liczone od zera
 	user_id = user
 	accepted_job = job
 	accepted_by = by

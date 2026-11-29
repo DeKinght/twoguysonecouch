@@ -11,6 +11,10 @@ extends Node3D
 ##
 ## Układ lokalny jak w modelu: front (drzwi) w stronę -Z, 1 j. modelu = K metrów.
 ## Wszystko jest deterministyczne (te same nazwy węzłów u każdego gracza).
+##
+## Ten sam dom służy jako dom klienta (furnished = true, meble z `item_rows` - lista
+## z JobCatalog) i jako pusty dom docelowy (furnished = false). Oba mają `delivery_zone`
+## (wnętrze) - do niej liczą się dowiezione rzeczy.
 
 const MODEL: String = "res://assets/models/suburban/building-type-h.glb"
 const FURNITURE: String = "res://assets/models/furniture/%s.glb"
@@ -29,6 +33,12 @@ const PARTITION_X: float = 1.6     ## ścianka salon / sypialnia
 const T: float = 0.12              ## grubość ścian w środku
 
 var items: Array[Grabbable] = []
+## Meble do postawienia (wiersze JobCatalog.items). Puste = pierwsze zlecenie z katalogu.
+var item_rows: Array = []
+## false = pusty dom (cel przeprowadzki) - tylko zabudowa kuchni.
+var furnished: bool = true
+## Wnętrze domu (warstwa przedmiotów) - dowiezione meble.
+var delivery_zone: Area3D
 
 var _mats: Dictionary = {}
 
@@ -39,6 +49,7 @@ func build() -> void:
 	_build_collision()
 	_build_doors()
 	_build_furniture()
+	_build_zone()
 	for light in find_children("*", "OmniLight3D", true, false):
 		RenderTuning.tune_lamp(light)
 	RenderTuning.mark_interior(self, AABB(Vector3(-X_WALL + 0.1, -0.2, Z_FRONT + 0.1), Vector3(X_WALL * 2.0 - 0.2, CEILING + 0.1, Z_BACK - Z_FRONT - 0.2)))
@@ -191,29 +202,33 @@ func _build_furniture() -> void:
 	_static_prop("rugRectangle", Vector3(-2.4, FLOOR_TOP + 0.002, -0.6), PI * 0.5, false)
 	_static_prop("rugRounded", Vector3(3.4, FLOOR_TOP + 0.002, 0.6), 0.0, false)
 
+	if not furnished:
+		return
 	var box_root := Node3D.new()
 	box_root.name = "Items"
 	add_child(box_root)
-	# [węzeł, model, nazwa, masa, wartość, wytrzymałość, x, z, obrót, na czym stoi (wysokość)]
-	var table: Array = [
-		["Kanapa", "loungeSofa", "Kanapa", 40.0, 500.0, 120.0, -1.2, -0.6, -PI * 0.5, 0.0],
-		["Fotel", "loungeChair", "Fotel", 15.0, 300.0, 100.0, -2.6, -2.5, PI * 0.15, 0.0],
-		["Stolik", "tableCoffee", "Stolik kawowy", 10.0, 150.0, 100.0, -2.7, -0.6, PI * 0.5, 0.0],
-		["SzafkaRTV", "cabinetTelevision", "Szafka RTV", 20.0, 250.0, 100.0, -4.7, -0.6, PI * 0.5, 0.0],
-		["Telewizor", "televisionModern", "Telewizor", 12.0, 600.0, 40.0, -4.7, -0.6, PI * 0.5, 0.62],
-		["Lodowka", "kitchenFridge", "Lodówka", 60.0, 800.0, 80.0, -0.9, Z_BACK - 0.45, PI, 0.0],
-		["Stol", "tableRound", "Stół", 15.0, 250.0, 100.0, -2.5, 1.5, 0.0, 0.0],
-		["Krzeslo1", "chairCushion", "Krzesło", 5.0, 60.0, 100.0, -3.3, 1.5, PI * 0.5, 0.0],
-		["Krzeslo2", "chairCushion", "Krzesło", 5.0, 60.0, 100.0, -1.7, 1.5, -PI * 0.5, 0.0],
-		["Lampa", "lampSquareFloor", "Lampa", 4.0, 120.0, 50.0, -4.7, -2.9, 0.0, 0.0],
-		["Lozko", "bedDouble", "Łóżko", 45.0, 600.0, 120.0, 3.6, Z_BACK - 1.25, PI, 0.0],
-		["Komoda", "sideTableDrawers", "Komoda", 18.0, 250.0, 100.0, 4.7, -1.4, -PI * 0.5, 0.0],
-		["Regal", "bookcaseClosed", "Regał", 25.0, 200.0, 100.0, 4.75, 0.35, -PI * 0.5, 0.0],
-		["Biurko", "desk", "Biurko", 20.0, 300.0, 100.0, 3.2, Z_FRONT + 0.55, 0.0, 0.0],
-		["Karton1", "cardboardBoxClosed", "Karton", 5.0, 80.0, 100.0, 0.7, -2.6, 0.2, 0.0],
-		["Karton2", "cardboardBoxClosed", "Karton", 5.0, 80.0, 100.0, 1.15, -2.7, -0.1, 0.0],
-		["Karton3", "cardboardBoxClosed", "Karton (szkło)", 5.0, 250.0, 25.0, 0.9, -2.65, 0.0, 0.58],
-	]
+	var table: Array = item_rows if not item_rows.is_empty() else JobCatalog.all()[0]["items"]
+	_spawn_items(box_root, table)
+
+
+## Strefa dostawy: całe wnętrze domu (przedmioty, które w nim leżą, są "dowiezione").
+func _build_zone() -> void:
+	delivery_zone = Area3D.new()
+	delivery_zone.name = "DeliveryZone"
+	delivery_zone.collision_layer = 0
+	delivery_zone.collision_mask = 4  # przedmioty
+	delivery_zone.monitorable = false
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(X_WALL * 2.0 - 0.3, CEILING, Z_BACK - Z_FRONT - 0.3)
+	shape.shape = box
+	shape.position = Vector3(0, CEILING * 0.5, (Z_FRONT + Z_BACK) * 0.5)
+	delivery_zone.add_child(shape)
+	add_child(delivery_zone)
+
+
+## Wiersze: [węzeł, model, nazwa, masa, wartość, wytrzymałość, x, z, obrót, wysokość podłoża].
+func _spawn_items(box_root: Node3D, table: Array) -> void:
 	var scene: PackedScene = load("res://scenes/items/grabbable.tscn")
 	for row: Array in table:
 		var item: Grabbable = scene.instantiate()

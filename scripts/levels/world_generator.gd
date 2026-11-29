@@ -93,6 +93,12 @@ var seed_value: int = 0
 ## Środek domu docelowego (do znacznika / nawigacji) i kierunek jego frontu.
 var target_position: Vector3 = Vector3.ZERO
 var target_items: Array[Grabbable] = []
+## Zlecenie (wpis z JobCatalog) - ustawia poziom przed generate(). Puste = pierwsze z katalogu.
+var job: Dictionary = {}
+## Dom klienta (z meblami) i pusty dom docelowy (tam trzeba je zawieźć).
+var pickup_house: TargetHouse
+var destination_house: TargetHouse
+var destination_position: Vector3 = Vector3.ZERO
 
 var _rng := RandomNumberGenerator.new()
 var _xl: Array[int] = []   ## indeksy modułów linii ulic wzdłuż X (kolumny)
@@ -380,7 +386,38 @@ func _pick_target() -> void:
 	_type[m] = TARGET
 	_type[other] = TARGET
 	_face[other] = d
-	_build_target_house((_center(m) + _center(other)) * 0.5, d)
+	var pickup_center: Vector3 = (_center(m) + _center(other)) * 0.5
+	pickup_house = _build_house(pickup_center, d, true)
+	target_position = pickup_center
+	target_items = pickup_house.items
+	_build_beacon(pickup_center, "ZLECENIE", Color(1.0, 0.65, 0.2))
+
+	# Pusty dom docelowy: inna działka, daleko od domu klienta (najchętniej też przedmieście).
+	var far: Array[Vector2i] = []
+	var best: Vector2i = m
+	var best_d: float = -1.0
+	for cand: Vector2i in (suburban if suburban.size() > 1 else any):
+		var face: int = _face[cand]
+		var pair: Vector2i = cand + (Vector2i(1, 0) if face in [N, S] else Vector2i(0, 1))
+		if _type.get(cand, EMPTY) != BUILDING or _type.get(pair, EMPTY) != BUILDING:
+			continue
+		var dist: float = _center2(cand).distance_to(Vector2(pickup_center.x, pickup_center.z))
+		if dist > 130.0:
+			far.append(cand)
+		if dist > best_d:
+			best_d = dist
+			best = cand
+	var dm: Vector2i = far[_rng.randi_range(0, far.size() - 1)] if not far.is_empty() else best
+	if dm == m:
+		return
+	var dd: int = _face[dm]
+	var dother: Vector2i = dm + (Vector2i(1, 0) if dd in [N, S] else Vector2i(0, 1))
+	_type[dm] = TARGET
+	_type[dother] = TARGET
+	_face[dother] = dd
+	destination_position = (_center(dm) + _center(dother)) * 0.5
+	destination_house = _build_house(destination_position, dd, false)
+	_build_beacon(destination_position, "DOSTAWA", Color(0.35, 0.95, 0.45))
 
 
 # --- 4. Budowa ---------------------------------------------------------------------------
@@ -926,31 +963,32 @@ func _apply_atmosphere() -> void:
 
 # --- 5. Dom docelowy ------------------------------------------------------------------------
 
-func _build_target_house(center: Vector3, d: int) -> void:
+## Dom ze zlecenia: z meblami klienta (TargetHouse) albo pusty dom docelowy (DestinationHouse).
+func _build_house(center: Vector3, d: int, furnished: bool) -> TargetHouse:
 	var dir: Vector2i = DIRS[d]
 	var house := TargetHouse.new()
-	house.name = "TargetHouse"
+	house.name = "TargetHouse" if furnished else "DestinationHouse"
+	house.furnished = furnished
+	house.item_rows = job.get("items", [])
 	house.position = center
 	house.rotation.y = atan2(-float(dir.x), -float(dir.y))  # front domu (-Z) do ulicy
 	add_child(house)
 	house.build()
-	target_position = center
-	target_items = house.items
 	# Ścieżka od chodnika do drzwi, trawnik przed domem.
 	var to_road := Vector3(dir.x, 0, dir.y)
 	var path_size := Vector2(1.6, 1.2) if d in [N, S] else Vector2(1.2, 1.6)
 	_flat_box(center + to_road * 4.0, path_size, Color(0.66, 0.63, 0.58), 0.015)
-	_build_beacon(center)
 	# Host: przedmioty dodane w trakcie gry trzeba "pokazać" graczom, którzy już są na poziomie.
 	if multiplayer.is_server():
-		for item in target_items:
+		for item in house.items:
 			for id: int in Net.ready_peers:
 				if id != 1:
 					item.net_sync.set_visibility_for(id, true)
+	return house
 
 
 ## Słup światła nad celem - widać go zza budynków z całego miasta.
-func _build_beacon(at: Vector3) -> void:
+func _build_beacon(at: Vector3, text: String, color: Color) -> void:
 	var beam := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 0.8
@@ -959,7 +997,7 @@ func _build_beacon(at: Vector3) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(1.0, 0.65, 0.2, 0.35)
+	mat.albedo_color = Color(color, 0.35)
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	cyl.material = mat
 	beam.mesh = cyl
@@ -967,14 +1005,14 @@ func _build_beacon(at: Vector3) -> void:
 	beam.position = at + Vector3(0, 41.0, 0)  # zaczyna się 6 m nad ziemią - nad dachem, nie w salonie
 	add_child(beam)
 	var label := Label3D.new()
-	label.text = "ZLECENIE"
+	label.text = text
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	label.fixed_size = true
 	label.pixel_size = 0.0012
 	label.font_size = 40
 	label.outline_size = 12
-	label.modulate = Color(1.0, 0.78, 0.3)
+	label.modulate = color.lightened(0.2)
 	label.position = at + Vector3(0, 6.0, 0)
 	add_child(label)
 
