@@ -1,7 +1,7 @@
 class_name JobSession
 extends Node
 ## Trwające zlecenie: odliczanie czasu i liczenie mebli dowiezionych do nowego domu
-## oraz postawionych na swoich miejscach (kontury - TargetHouse.update_guides).
+## oraz postawionych na swoich miejscach (kontury - JobHouse.update_guides).
 ##
 ## Tworzy go poziom (Siedziba) razem z miastem, jako dziecko "World" o nazwie "Job" - ta sama
 ## ścieżka u wszystkich (RPC). Host co 0,5 s liczy przedmioty w strefie dostawy (nikt ich
@@ -18,13 +18,13 @@ var delivered_value: float = 0.0
 var placed_count: int = 0
 var placed_value: float = 0.0
 
-var _house: TargetHouse
+var _house: JobHouse
 var _zone: Area3D
 var _items: Array[Grabbable] = []
 var _poll: float = 0.0
 
 
-func setup(job_data: Dictionary, destination: TargetHouse, items: Array[Grabbable]) -> void:
+func setup(job_data: Dictionary, destination: JobHouse, items: Array[Grabbable]) -> void:
 	job = job_data
 	time_left = JobCatalog.time_limit(job)
 	_house = destination
@@ -73,10 +73,8 @@ func _count() -> void:
 
 ## Wartość z katalogu (bez szkód - szkody liczy Ledger osobno).
 func _original_value(item: Grabbable) -> float:
-	for row: Array in job.get("items", []):
-		if row[0] == String(item.name):
-			return float(row[4])
-	return item.value
+	var v: float = JobCatalog.item_value(job, String(item.name))
+	return v if v >= 0.0 else item.value
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")

@@ -1,0 +1,293 @@
+class_name JobBoard
+extends RefCounted
+## Losowe zlecenia na komputerze. Tablica (kilka ofert) powstaje z jednego ziarna `board_seed`
+## - deterministycznie, więc każdy gracz liczy u siebie to samo, a przez sieć idzie tylko liczba.
+## Id oferty to "b<ziarno>_<nr>" - z samego id da się odtworzyć całe zlecenie.
+##
+## Oferta = dom klienta (scena z scenes/houses + wylosowany układ) -> dom docelowy (inna scena
+## lub inny układ). W domu klienta sloty losują rzeczy (ItemCatalog), część z nich jest "do
+## przewiezienia" - tylko te, dla których w domu docelowym jest wolny slot tego samego rodzaju
+## (tam stanie kontur). Reszta zostaje u klienta. Czas i wypłata zależą od liczby rzeczy,
+## ich wartości i pięter.
+
+const HOUSES_DIR: String = "res://scenes/houses/"
+const OFFERS_PER_BOARD: int = 3
+## Ile rzeczy do przewiezienia (losowane z zakresu, o ile domy mają tyle miejsc).
+const MIN_ITEMS: int = 4
+const MAX_ITEMS: int = 16
+## Czas: podstawa + na każdą rzecz + za każde piętro (w obu domach) [s].
+const TIME_BASE: float = 240.0
+const TIME_PER_ITEM: float = 45.0
+const TIME_PER_FLOOR: float = 15.0
+## Wysokość piętra do liczenia, na którym piętrze stoi slot [m].
+const FLOOR_HEIGHT: float = 2.6
+const IMAGE: String = "res://assets/ui/menu_bg.jpg"
+
+const CLIENTS: Array[String] = ["Pani Halina", "Pan Zbigniew", "Państwo Kowalscy", "Pani Krystyna",
+		"Pan Mirek", "Pani Jadwiga", "Państwo Nowakowie", "Pan Stefan", "Pani Basia", "Student Kuba",
+		"Pani Grażyna", "Pan Henryk", "Państwo Wiśniewscy", "Pani Ola", "Pan Tadeusz"]
+const REASONS: Array[String] = ["Przeprowadzka na drugi koniec miasta.", "Zamiana mieszkania na większe.",
+		"Przenosiny bliżej pracy.", "Wyprowadzka do rodziny.", "Nowe mieszkanie prosto po remoncie.",
+		"Koniec wynajmu - wszystko musi zniknąć jeszcze dziś.", "Mniejsze mieszkanie, ale za to z balkonem.",
+		"Spadek po cioci - trzeba się przenieść."]
+
+static var _houses: Array = []
+static var _houses_loaded: bool = false
+static var _boards: Dictionary = {}
+
+
+# --- Domy -----------------------------------------------------------------------------------
+
+## Sceny domów (bez plików zaczynających się od "_", np. _szablon.tscn).
+static func house_paths() -> Array[String]:
+	var out: Array[String] = []
+	var files: PackedStringArray = ResourceLoader.list_directory(HOUSES_DIR)
+	for f: String in files:
+		if f.ends_with(".tscn") and not f.begins_with("_"):
+			out.append(HOUSES_DIR + f)
+	out.sort()
+	return out
+
+
+## Opis domów: nazwa, waga, układy i ich sloty (czytane raz ze scen).
+static func houses() -> Array:
+	if _houses_loaded:
+		return _houses
+	_houses_loaded = true
+	for path: String in house_paths():
+		var info: Dictionary = _read_house(path)
+		if not info.is_empty():
+			_houses.append(info)
+	return _houses
+
+
+static func _read_house(path: String) -> Dictionary:
+	var scene := load(path) as PackedScene
+	if scene == null:
+		return {}
+	var house := scene.instantiate() as JobHouse
+	if house == null:
+		push_warning("JobBoard: %s nie ma skryptu JobHouse na korzeniu" % path)
+		return {}
+	var info: Dictionary = {"path": path, "name": house.display_name, "weight": house.weight,
+			"pickup": house.can_be_pickup, "dest": house.can_be_destination, "layouts": []}
+	for layout: Node3D in house.layout_nodes():
+		var slots: Array = []
+		for slot: ItemSlot in JobHouse.slots_in(layout):
+			if not ItemCatalog.has_kind(slot.kind):
+				push_warning("JobBoard: %s - nieznany rodzaj '%s'" % [path, slot.kind])
+				continue
+			var sup: ItemSlot = slot.support_slot()
+			var y: float = _local_to(slot, house).origin.y
+			slots.append({"path": house._relative_path(slot), "kind": slot.kind, "fill": slot.fill_chance,
+					"support": house._relative_path(sup) if sup != null else "",
+					"only": slot.only_models, "floor": maxi(0, floori((y + 0.5) / FLOOR_HEIGHT))})
+		# Najpierw sloty "na podłodze", potem te, które stoją na innych (ich podstawa musi już być).
+		var ordered: Array = slots.filter(func(s: Dictionary) -> bool: return s["support"] == "")
+		ordered.append_array(slots.filter(func(s: Dictionary) -> bool: return s["support"] != ""))
+		(info["layouts"] as Array).append({"name": String(layout.name), "slots": ordered})
+	house.free()
+	if (info["layouts"] as Array).is_empty():
+		push_warning("JobBoard: %s nie ma układów (Layouts/...)" % path)
+		return {}
+	return info
+
+
+static func _local_to(node: Node, ancestor: Node) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var n: Node = node
+	while n != null and n != ancestor:
+		if n is Node3D:
+			t = (n as Node3D).transform * t
+		n = n.get_parent()
+	return t
+
+
+# --- Tablica ofert -----------------------------------------------------------------------------
+
+static func generate(board_seed: int) -> Array[Dictionary]:
+	if _boards.has(board_seed):
+		return _boards[board_seed]
+	var offers: Array[Dictionary] = []
+	for i in OFFERS_PER_BOARD:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([board_seed, i, "oferta"])
+		var offer: Dictionary = _make_offer(rng)
+		if offer.is_empty():
+			continue
+		offer["id"] = "b%d_%d" % [board_seed, i]
+		offers.append(offer)
+	_boards[board_seed] = offers
+	return offers
+
+
+static func get_offer(offer_id: String) -> Dictionary:
+	if not offer_id.begins_with("b") or not "_" in offer_id:
+		return {}
+	var parts: PackedStringArray = offer_id.substr(1).split("_")
+	if parts.size() != 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
+		return {}
+	for offer: Dictionary in generate(parts[0].to_int()):
+		if offer["id"] == offer_id:
+			return offer
+	return {}
+
+
+static func _pick_house(rng: RandomNumberGenerator, role: String, avoid: String = "") -> Dictionary:
+	var pool: Array = houses().filter(func(h: Dictionary) -> bool: return h[role] and h["weight"] > 0.0)
+	if pool.size() > 1 and avoid != "":
+		var others: Array = pool.filter(func(h: Dictionary) -> bool: return h["path"] != avoid)
+		if rng.randf() < 0.75:  # najczęściej inny dom niż klienta (ale ten sam też się zdarza)
+			pool = others
+	if pool.is_empty():
+		return {}
+	var total: float = 0.0
+	for h: Dictionary in pool:
+		total += float(h["weight"])
+	var r: float = rng.randf() * total
+	for h: Dictionary in pool:
+		r -= float(h["weight"])
+		if r <= 0.0:
+			return h
+	return pool.back()
+
+
+static func _make_offer(rng: RandomNumberGenerator) -> Dictionary:
+	var best: Dictionary = {}
+	for attempt in 8:
+		var pickup: Dictionary = _pick_house(rng, "pickup")
+		var dest: Dictionary = _pick_house(rng, "dest", pickup.get("path", ""))
+		if pickup.is_empty() or dest.is_empty():
+			return {}
+		var pl: int = rng.randi_range(0, (pickup["layouts"] as Array).size() - 1)
+		var dl: int = rng.randi_range(0, (dest["layouts"] as Array).size() - 1)
+		if dest["path"] == pickup["path"] and (dest["layouts"] as Array).size() > 1:
+			while dl == pl:
+				dl = rng.randi_range(0, (dest["layouts"] as Array).size() - 1)
+		var offer: Dictionary = _fill(rng, pickup, pl, dest, dl)
+		if best.is_empty() or offer["required_count"] > best["required_count"]:
+			best = offer
+		if best["required_count"] >= MIN_ITEMS:
+			break
+	return best if not best.is_empty() and best["required_count"] > 0 else {}
+
+
+## Losuje rzeczy w domu klienta i dobiera im miejsca w domu docelowym.
+static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest: Dictionary, dl: int) -> Dictionary:
+	var p_slots: Array = pickup["layouts"][pl]["slots"]
+	var d_slots: Array = dest["layouts"][dl]["slots"]
+	# 1. Co stoi u klienta.
+	var filled: Dictionary = {}  # slot -> rzecz
+	var items: Array[Dictionary] = []
+	var counter: Dictionary = {}
+	for s: Dictionary in p_slots:
+		if s["support"] != "" and not filled.has(s["support"]):
+			continue
+		if rng.randf() >= float(s["fill"]):
+			continue
+		var it: Dictionary = ItemCatalog.roll_item(s["kind"], rng, s["only"])
+		if it.is_empty():
+			continue
+		counter[s["kind"]] = int(counter.get(s["kind"], 0)) + 1
+		it["node"] = "%s_%d" % [s["kind"], counter[s["kind"]]]
+		it["slot"] = s["path"]
+		it["floor_from"] = s["floor"]
+		it["required"] = false
+		it["dest"] = ""
+		filled[s["path"]] = it
+		items.append(it)
+	# 2. Co z tego jedzie: losowa kolejność, każda rzecz dostaje wolny slot tego samego rodzaju.
+	var order: Array[Dictionary] = items.duplicate()
+	for i in range(order.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var tmp: Dictionary = order[i]
+		order[i] = order[j]
+		order[j] = tmp
+	var target: int = rng.randi_range(MIN_ITEMS, MAX_ITEMS)
+	var taken: Dictionary = {}  # slot docelowy -> true
+	var count: int = 0
+	for pass_i in 2:  # drugi przebieg: rzeczy na innych rzeczach (ich podstawa już przydzielona)
+		for it: Dictionary in order:
+			if count >= target or it["required"]:
+				continue
+			var options: Array = []
+			for s: Dictionary in d_slots:
+				if s["kind"] != it["kind"] or taken.has(s["path"]):
+					continue
+				if s["support"] != "" and not taken.has(s["support"]):
+					continue
+				var only: PackedStringArray = s["only"]
+				if not only.is_empty() and not it["model"] in only:
+					continue
+				options.append(s)
+			if options.is_empty():
+				continue
+			var d: Dictionary = options[rng.randi_range(0, options.size() - 1)]
+			taken[d["path"]] = true
+			it["required"] = true
+			it["dest"] = d["path"]
+			it["floor_to"] = d["floor"]
+			count += 1
+	# 3. Karta zlecenia.
+	var time: float = TIME_BASE
+	var floors: int = 0
+	var fragile: bool = false
+	var required: Array[Dictionary] = []
+	for it: Dictionary in items:
+		if it["required"]:
+			required.append(it)
+			time += TIME_PER_ITEM + TIME_PER_FLOOR * (int(it["floor_from"]) + int(it["floor_to"]))
+			floors = maxi(floors, maxi(int(it["floor_from"]), int(it["floor_to"])))
+			fragile = fragile or it["label"] != ""
+	var title: String = "Mała przeprowadzka" if count <= 6 else ("Przeprowadzka" if count <= 11 else "Duża przeprowadzka")
+	return {
+		"title": title,
+		"description": _describe(rng, pickup, dest, required, floors, fragile),
+		"image": IMAGE,
+		"stars": 0,
+		"time_limit": ceilf(time / 30.0) * 30.0,
+		"pay_ratio": JobCatalog.DEFAULT_PAY_RATIO,
+		"pickup": {"scene": pickup["path"], "layout": pl, "name": pickup["name"]},
+		"dropoff": {"scene": dest["path"], "layout": dl, "name": dest["name"]},
+		"items": items,
+		"required_count": count,
+	}
+
+
+static func _describe(rng: RandomNumberGenerator, pickup: Dictionary, dest: Dictionary,
+		required: Array[Dictionary], floors: int, fragile: bool) -> String:
+	var text: String = "%s. %s" % [CLIENTS[rng.randi_range(0, CLIENTS.size() - 1)],
+			REASONS[rng.randi_range(0, REASONS.size() - 1)]]
+	text += " Z: %s, do: %s." % [pickup["name"], dest["name"]]
+	# Najcenniejsze rzeczy z nazwy + liczba kartonów.
+	var boxes: int = 0
+	var big: Array[Dictionary] = []
+	for it: Dictionary in required:
+		if it["kind"] == "karton":
+			boxes += 1
+		else:
+			big.append(it)
+	big.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["value"]) > int(b["value"]))
+	var names: PackedStringArray = []
+	for it: Dictionary in big.slice(0, 3):
+		if not String(it["name"]).to_lower() in names:
+			names.append(String(it["name"]).to_lower())
+	var rest: int = big.size() - names.size()
+	if boxes > 0:
+		names.append("%d %s" % [boxes, _plural(boxes, "karton", "kartony", "kartonów")])
+	if rest > 0:
+		names.append("%d %s" % [rest, _plural(rest, "inna rzecz", "inne rzeczy", "innych rzeczy")])
+	text += " Do przewiezienia: %s." % ", ".join(names)
+	if floors > 0:
+		text += " Schody aż na %d. piętro." % floors if floors > 1 else " Mieszkanie na piętrze."
+	if fragile:
+		text += " Uwaga, kartony ze szkłem!"
+	return text
+
+
+static func _plural(n: int, one: String, few: String, many: String) -> String:
+	if n == 1:
+		return one
+	if n % 10 in [2, 3, 4] and not n % 100 in [12, 13, 14]:
+		return few
+	return many
