@@ -19,7 +19,7 @@ extends Node3D
 ## (te same nazwy węzłów = te same ścieżki synchronizacji przedmiotów).
 
 const M: float = 9.0                    ## bok modułu [m]
-const ORIGIN: Vector2 = Vector2(-14.5, -14.5)  ## środek modułu (0, 0) - ulica przy Siedzibie
+const ORIGIN: Vector2 = Vector2(-14.5, -1.3)   ## środek modułu (0, 0) - ulica przy Siedzibie
 const LINES_PER_SIDE: int = 4           ## ile przecznic w każdą stronę od kwartału Siedziby
 const REMOVE_CHANCE: float = 0.3
 const CITY: String = "res://assets/models/city/%s.gltf"
@@ -30,8 +30,9 @@ const CAR_BOX: Vector3 = Vector3(1.71, 1.35, 3.78)  ## kolizja zaparkowanego aut
 const ROAD_FLAT: float = 0.25           ## spłaszczenie kafli (krawężnik ~3 cm zamiast 11)
 const BASE_SINK: float = 0.45           ## podstawa budynku (0,1 j.) chowa się w ziemi
 
-## Prostokąt zarezerwowany na Siedzibę: budynek (20 x 10,8 m) + 10 m z każdej strony.
-const HQ_RECT: Rect2 = Rect2(-10.0, -10.0, 40.0, 30.77)
+## Działka Siedziby = cały kwartał między ulicami (kolumny 1..3, wiersze 1..2): budynek
+## (x -2,7..14,1, z 4,2..20,6) z podjazdem od zachodu; murek stoi tuż przy chodnikach.
+const HQ_RECT: Rect2 = Rect2(-10.0, 3.2, 27.0, 18.0)
 const DRIVEWAY_Z: Vector2 = Vector2(5.08, 10.08)
 
 enum { EMPTY, ROAD, HQ, BUILDING, PARK, BOUNDARY, TARGET }
@@ -80,7 +81,7 @@ const PLACEMENT: Dictionary = {
 	INDUSTRIAL: [0.1, 0.8, 0.6, 2.5],
 }
 const PAVING: Dictionary = {COMMERCIAL: Color(0.68, 0.68, 0.7), INDUSTRIAL: Color(0.5, 0.5, 0.52)}
-const HQ_CENTER: Vector2 = Vector2(10, 5)
+const HQ_CENTER: Vector2 = Vector2(3.5, 12.2)
 
 const BUILDINGS: Array[String] = ["A", "B", "C", "D", "E", "F", "G", "H"]
 const TALL: Array[String] = ["C", "D", "G", "H"]
@@ -161,9 +162,9 @@ func generate(world_seed: int) -> void:
 # --- 1. Linie ulic -------------------------------------------------------------------
 
 func _make_lines() -> void:
-	# Kwartał Siedziby: kolumny 0..6 (ulice x = -14,5 i 39,5), wiersze 0..5 (z = -14,5 i 30,5).
-	_xl = [0, 6]
-	_zl = [0, 5]
+	# Kwartał Siedziby: kolumny 0..4 (ulice x = -14,5 i 21,5), wiersze 0..3 (z = -1,3 i 25,7).
+	_xl = [0, 4]
+	_zl = [0, 3]
 	for k in LINES_PER_SIDE:
 		_xl.push_front(_xl[0] - _rng.randi_range(4, 6))
 		_xl.append(_xl[-1] + _rng.randi_range(4, 6))
@@ -192,11 +193,13 @@ func _prune_edges() -> void:
 	var candidates: Array = []
 	for key: Vector2i in _h:
 		if key.y != 0 and key.y != _zl.size() - 1:  # zewnętrzny pierścień zostaje
+			if key.x == hq_i and (key.y == hq_j or key.y == hq_j + 1):
+				continue  # ulice wzdłuż murku Siedziby (północ, południe)
 			candidates.append(["h", key])
 	for key: Vector2i in _v:
 		if key.x != 0 and key.x != _xl.size() - 1:
-			if key == Vector2i(hq_i, hq_j):
-				continue  # ulica przy wjeździe do garażu
+			if key == Vector2i(hq_i, hq_j) or key == Vector2i(hq_i + 1, hq_j):
+				continue  # ulica przy wjeździe do garażu i za Siedzibą
 			candidates.append(["v", key])
 	candidates.sort_custom(func(a: Array, b: Array) -> bool:
 		return (a[0] + str(a[1])) < (b[0] + str(b[1])))  # stała kolejność przed tasowaniem
@@ -894,38 +897,78 @@ func _place_park(m: Vector2i) -> void:
 		_add(CITY % "bench", Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * S_CITY), c))
 
 
-## Płot wokół działki Siedziby z przerwą na wjazd (od strony ulicy przy bramie garażu).
+## Ceglany murek wokół działki Siedziby (tuż przy chodnikach) z przerwą na wjazd
+## od strony ulicy przy bramie garażu: ściana z cegieł, słupki co kilka metrów, betonowa czapa.
+const WALL_H: float = 1.3
+const WALL_T: float = 0.28
+const PILLAR: float = 0.44
+const PILLAR_STEP: float = 3.6
+const WALL_CAP: Color = Color(0.72, 0.71, 0.68)
+
+
 func _build_hq_fence() -> void:
-	var r: Rect2 = HQ_RECT
-	var wood := Color(0.55, 0.38, 0.22)
-	var h: float = 1.6
+	var r: Rect2 = HQ_RECT.grow(-PILLAR * 0.5)  # oś murku: słupki stoją równo z krawędzią chodnika
 	var x0: float = r.position.x
 	var x1: float = r.end.x
 	var z0: float = r.position.y
 	var z1: float = r.end.y
-	_fence(Vector3(x0, 0, z0), Vector3(x1, 0, z0), h, wood)
-	_fence(Vector3(x0, 0, z1), Vector3(x1, 0, z1), h, wood)
-	_fence(Vector3(x1, 0, z0), Vector3(x1, 0, z1), h, wood)
-	_fence(Vector3(x0, 0, z0), Vector3(x0, 0, DRIVEWAY_Z.x - 0.6), h, wood)
-	_fence(Vector3(x0, 0, DRIVEWAY_Z.y + 0.6), Vector3(x0, 0, z1), h, wood)
-	# Śmietniki przy wjeździe.
-	for z: float in [DRIVEWAY_Z.x - 2.0, DRIVEWAY_Z.y + 2.0]:
-		var p := Vector3(x0 + 1.4, 0, z)
+	var gate0: float = DRIVEWAY_Z.x - 0.6
+	var gate1: float = DRIVEWAY_Z.y + 0.6
+	var root := Node3D.new()
+	root.name = "HQWall"
+	add_child(root)
+	var bricks := StandardMaterial3D.new()
+	var tex: Texture2D = UITheme.load_texture("res://assets/textures/hq_wall.png")
+	if tex != null:
+		bricks.albedo_texture = tex
+		bricks.uv1_triplanar = true
+		bricks.uv1_world_triplanar = true
+		bricks.uv1_scale = Vector3.ONE  # obrazek = 4 cegły x 10 warstw = 1 m
+	else:
+		bricks.albedo_color = Color(0.72, 0.38, 0.28)
+	bricks.roughness = 0.95
+	for seg: Array in [[Vector3(x0, 0, z0), Vector3(x1, 0, z0)], [Vector3(x1, 0, z0), Vector3(x1, 0, z1)],
+			[Vector3(x1, 0, z1), Vector3(x0, 0, z1)], [Vector3(x0, 0, z1), Vector3(x0, 0, gate1)],
+			[Vector3(x0, 0, gate0), Vector3(x0, 0, z0)]]:
+		_brick_wall(root, seg[0], seg[1], bricks)
+	# Wyższe słupki przy wjeździe.
+	for z: float in [gate0, gate1]:
+		_brick_block(root, Vector3(x0, 0.9, z), Vector3(PILLAR + 0.12, 1.8, PILLAR + 0.12), bricks)
+		_visual_box(Vector3(x0, 1.84, z), Vector3(PILLAR + 0.22, 0.08, PILLAR + 0.22), 0.0, WALL_CAP)
+		_box_collider(Vector3(x0, 0.9, z), Vector3(PILLAR + 0.12, 1.8, PILLAR + 0.12), 0.0)
+	# Śmietniki przy wjeździe (na działce, na północ od podjazdu).
+	for z: float in [DRIVEWAY_Z.y + 2.3, DRIVEWAY_Z.y + 5.3]:
+		var p := Vector3(x0 + 1.5, 0, z)
 		_add(CITY % "dumpster", Transform3D(Basis(Vector3.UP, PI * 0.5).scaled(Vector3.ONE * S_CITY * 0.9), p))
 		_box_collider(p + Vector3(0, 0.7, 0), Vector3(1.6, 1.4, 2.6), 0.0)
 
 
-func _fence(a: Vector3, b: Vector3, h: float, color: Color) -> void:
+## Odcinek murku od a do b (wzdłuż osi X albo Z): ściana, słupki na końcach i co PILLAR_STEP, czapa.
+func _brick_wall(root: Node3D, a: Vector3, b: Vector3, bricks: Material) -> void:
 	var length: float = a.distance_to(b)
 	var mid: Vector3 = (a + b) * 0.5
-	var rot: float = atan2(b.x - a.x, b.z - a.z)
-	_box_collider(mid + Vector3(0, h * 0.5, 0), Vector3(0.12, h, length), rot)
-	for y: float in [0.45, 1.25]:  # dwie poprzeczki
-		_visual_box(mid + Vector3(0, y, 0), Vector3(0.08, 0.14, length), rot, color.darkened(0.15))
-	var count: int = int(length / 0.32)
-	for k in count:  # sztachety
-		var p: Vector3 = a.lerp(b, (k + 0.5) / count)
-		_visual_box(p + Vector3(0, h * 0.5, 0), Vector3(0.05, h, 0.22), rot, color)
+	var along_x: bool = absf(b.x - a.x) > absf(b.z - a.z)
+	var size := Vector3(length, WALL_H, WALL_T) if along_x else Vector3(WALL_T, WALL_H, length)
+	_brick_block(root, mid + Vector3(0, WALL_H * 0.5, 0), size, bricks)
+	_box_collider(mid + Vector3(0, WALL_H * 0.5, 0), size, 0.0)
+	var cap := Vector3(size.x + (0.0 if along_x else 0.08), 0.06, size.z + (0.08 if along_x else 0.0))
+	_visual_box(mid + Vector3(0, WALL_H + 0.03, 0), cap, 0.0, WALL_CAP)
+	var count: int = maxi(1, roundi(length / PILLAR_STEP))
+	for k in count + 1:
+		var p: Vector3 = a.lerp(b, float(k) / count)
+		var ph: float = WALL_H + 0.2
+		_brick_block(root, p + Vector3(0, ph * 0.5, 0), Vector3(PILLAR, ph, PILLAR), bricks)
+		_visual_box(p + Vector3(0, ph + 0.04, 0), Vector3(PILLAR + 0.08, 0.08, PILLAR + 0.08), 0.0, WALL_CAP)
+
+
+func _brick_block(root: Node3D, center: Vector3, size: Vector3, bricks: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	bm.material = bricks
+	mi.mesh = bm
+	mi.position = center
+	root.add_child(mi)
 
 
 func _build_bounds() -> void:
@@ -950,7 +993,7 @@ func _apply_atmosphere() -> void:
 	if env_node == null or env_node.environment == null:
 		return
 	var env: Environment = env_node.environment
-	var haze := Color(0.74, 0.8, 0.86)
+	var haze: Color = RenderTuning.FOG_COLOR  # ten sam ciepły nastrój co w Siedzibie (RenderTuning)
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_light_color = haze
@@ -959,8 +1002,8 @@ func _apply_atmosphere() -> void:
 	env.fog_sky_affect = 0.25
 	if env.sky != null and env.sky.sky_material is ProceduralSkyMaterial:
 		var sky := env.sky.sky_material as ProceduralSkyMaterial
-		sky.sky_horizon_color = haze
-		sky.ground_horizon_color = haze
+		sky.sky_horizon_color = RenderTuning.SKY_HORIZON
+		sky.ground_horizon_color = RenderTuning.SKY_HORIZON
 		sky.ground_bottom_color = Color(0.5, 0.5, 0.48)  # neutralny: to światło odbija się na sufity
 
 

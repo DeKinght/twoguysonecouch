@@ -12,6 +12,9 @@ const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
 
 func _ready() -> void:
 	spawner.spawn_function = _spawn_player
+	if multiplayer.is_server():
+		Company.load_save()  # konto i auto hosta (klient mógł mieć w pamięci stan innego hosta)
+	RenderTuning.apply_mood(self)
 
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		Ledger.reset()
@@ -58,6 +61,7 @@ func _spawn_pos(index: int) -> Vector3:
 func _on_peer_ready(id: int) -> void:
 	if id == 1:
 		return
+	Company.server_send_to(id)
 	for item: Grabbable in get_tree().get_nodes_in_group("grabbables"):
 		item.net_sync.set_visibility_for(id, true)
 	for vehicle: Van in get_tree().get_nodes_in_group("vehicles"):

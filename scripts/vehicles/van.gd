@@ -57,6 +57,14 @@ const SEAT_LABELS: Array[String] = ["za kierownicę", "jako pasażer", "na pół
 ## Prędkości [km/h], przy których skrzynia wrzuca wyższy bieg (do dźwięku i obrotów).
 @export var gear_top_speeds: PackedFloat32Array = PackedFloat32Array([16.0, 32.0, 50.0, 72.0])
 
+## Ulepszenia z warsztatu (UpgradeCatalog, stan w Company) - ustawia je apply_upgrades().
+## Przedmioty w pace (Grabbable) biorą stąd mnożniki szkód.
+var susp_stiffness: float = SUSP_STIFFNESS
+var cargo_damage_mult: float = 1.0
+var cargo_threshold_mult: float = 1.0
+var _paint: BaseMaterial3D
+var _wheel_rest_y: Array[float] = []  ## wysokość ośki koła bez ugięcia (tylko host - koła fizyczne)
+
 ## Replikowane z hosta:
 var net_position: Vector3
 var net_rotation: Quaternion = Quaternion.IDENTITY
@@ -152,6 +160,8 @@ func _ready() -> void:
 	net_rotation = global_basis.get_rotation_quaternion()
 	_start_transform = global_transform
 	_setup_sync()
+	Company.changed.connect(apply_upgrades)
+	apply_upgrades()
 
 	if multiplayer.is_server():
 		Net.peer_left.connect(_server_free_seats_of)
@@ -238,6 +248,30 @@ func exit_points(seat: int) -> Array[Vector3]:
 	for p in pts:
 		out.append(global_transform * p)
 	return out
+
+
+## Parametry z zamontowanych części (u każdego gracza; fizykę i tak liczy host).
+func apply_upgrades() -> void:
+	var p: Dictionary = Company.van_params()
+	max_speed_kmh = p["max_speed_kmh"]
+	engine_force_max = p["engine_force_max"]
+	brake_strength = p["brake_strength"]
+	max_steer = p["max_steer"]
+	high_speed_steer = p["high_speed_steer"]
+	cargo_damage_mult = p["cargo_damage_mult"]
+	cargo_threshold_mult = p["cargo_threshold_mult"]
+	susp_stiffness = p["susp_stiffness"]
+	var sag: float = 9.8 / (2.0 * susp_stiffness)
+	for i in _wheels.size():
+		_wheels[i].suspension_stiffness = susp_stiffness
+		_wheels[i].position.y = _wheel_rest_y[i] - sag  # auto stoi na tej samej wysokości
+	preview_paint(p["paint"])
+
+
+## Odcień lakieru (warsztat pokazuje nim podgląd koloru przed kupnem).
+func preview_paint(tint: Color) -> void:
+	if _paint != null:
+		_paint.albedo_color = tint
 
 
 ## Najbliższa akcja w promieniu wzroku: {id, text, distance} albo pusty słownik.
@@ -529,6 +563,7 @@ func _build_wheels(visual: Node3D) -> void:
 		wheel.position = center + Vector3.UP * (SUSP_REST - sag)
 		add_child(wheel)
 		_wheels.append(wheel)
+		_wheel_rest_y.append(center.y + SUSP_REST)
 
 		wheel.add_child(holder)
 		mesh.reparent(holder, false)
@@ -631,6 +666,7 @@ func _build_body_glass(visual: Node3D) -> void:
 	var paint := (src.surface_get_material(0) as BaseMaterial3D).duplicate() as BaseMaterial3D
 	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mesh.surface_set_material(0, paint)
+	_paint = paint
 
 	var glass_arrays: Array = arrays.duplicate()
 	glass_arrays[Mesh.ARRAY_INDEX] = glass

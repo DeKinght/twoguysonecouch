@@ -98,6 +98,8 @@ var _last_hit_time: float = -10.0
 var _last_release_time: float = -10.0
 var _destroyed: bool = false
 var _in_cargo: bool = false
+## Auto, w którego pace jedzie przedmiot (jego ulepszenia zmniejszają szkody).
+var _cargo_van: Van = null
 ## Ktoś już go złapał (u każdego gracza z replikowanego holder_count) - koniec podświetlenia.
 var touched: bool = false
 var _highlight_done: bool = false
@@ -147,9 +149,11 @@ func _physics_process(delta: float) -> void:
 		if _cargo_check <= 0.0:
 			_cargo_check = 0.25
 			_in_cargo = false
+			_cargo_van = null
 			for node in get_tree().get_nodes_in_group("vehicles"):
 				if (node as Van).is_in_cargo(global_position):
 					_in_cargo = true
+					_cargo_van = node as Van
 		_server_apply_holds()
 		net_position = global_position
 		net_rotation = global_basis.get_rotation_quaternion()
@@ -299,9 +303,17 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			_try_knock_player(other as Player)
 		else:
 			max_dv = maxf(max_dv, state.get_contact_impulse(i).length() / mass)
-	var threshold: float = hit_speed_threshold * (CARGO_THRESHOLD_MULT if _in_cargo else 1.0)
+	var threshold_mult: float = 1.0
+	var damage_mult: float = 1.0
+	if _in_cargo:
+		threshold_mult = CARGO_THRESHOLD_MULT
+		damage_mult = CARGO_DAMAGE_MULT
+		if is_instance_valid(_cargo_van):  # maty, pasy, zawieszenie z warsztatu
+			threshold_mult *= _cargo_van.cargo_threshold_mult
+			damage_mult *= _cargo_van.cargo_damage_mult
+	var threshold: float = hit_speed_threshold * threshold_mult
 	if max_dv > threshold:
-		_apply_damage((max_dv - threshold) * (CARGO_DAMAGE_MULT if _in_cargo else 1.0), now)
+		_apply_damage((max_dv - threshold) * damage_mult, now)
 	_prev_velocity = state.linear_velocity
 
 
@@ -447,8 +459,13 @@ func _setup_sync() -> void:
 
 
 ## Podświetlenie rzeczy do przewiezienia: ciepła, pulsująca nakładka na model.
+## Siła blasku (środek i wahanie pulsu) - delikatnie, bo poświata (glow) w grze go wzmacnia.
+const HIGHLIGHT_BASE: float = 0.16
+const HIGHLIGHT_PULSE: float = 0.08
+
+
 func _pulse_highlight() -> void:
-	var a: float = 0.42 + 0.2 * sin(Time.get_ticks_msec() / 1000.0 * 3.5)
+	var a: float = HIGHLIGHT_BASE + HIGHLIGHT_PULSE * sin(Time.get_ticks_msec() / 1000.0 * 3.5)
 	if _overlay != null:
 		# Dodawanie światła: model jaśnieje ciepłym blaskiem, zamiast zmieniać kolor.
 		_overlay.blend_mode = BaseMaterial3D.BLEND_MODE_ADD

@@ -13,6 +13,8 @@ extends Node3D
 ## w edytorze jako podgląd.
 
 @export var open_rotation: Vector3 = Vector3(0.0, deg_to_rad(-100.0), 0.0)
+## Przesunięcie przy otwieraniu (np. brama rolowana wjeżdża w górę, w ścianę).
+@export var open_offset: Vector3 = Vector3.ZERO
 @export var duration: float = 0.45
 @export var label_closed: String = "Otwórz drzwi"
 @export var label_open: String = "Zamknij drzwi"
@@ -38,9 +40,13 @@ extends Node3D
 		_refresh_preview()
 
 var is_open: bool = false
+## Niepusty = drzwi nie dają się otworzyć, a pod E widać ten powód (np. brama garażu bez
+## przyjętego zlecenia - za nią nie ma jeszcze miasta). Zamknąć zawsze można.
+var locked_reason: String = ""
 var panel: AnimatableBody3D
 
 var _closed_rotation: Vector3
+var _closed_position: Vector3
 var _tween: Tween
 
 
@@ -49,6 +55,7 @@ func _ready() -> void:
 		_refresh_preview()
 		return
 	_closed_rotation = rotation
+	_closed_position = position
 	if panel == null and panel_size != Vector3.ZERO:
 		build_panel(panel_size, panel_offset, panel_material, panel_model)
 
@@ -95,11 +102,35 @@ func build_panel(size: Vector3, offset: Vector3, material: Material, model_path:
 	return panel
 
 
+## Skrzydło z gotowej siatki (np. drzwi wymodelowane w budynku): `visual` przechodzi pod
+## skrzydło bez zmiany położenia w świecie, hitbox = jego obrys. Zawias musi już być w drzewie
+## i na swoim miejscu.
+func adopt_wing(visual: Node3D) -> AnimatableBody3D:
+	panel = AnimatableBody3D.new()
+	panel.name = "Panel"
+	panel.collision_layer = 1 | INTERACT_LAYER
+	panel.collision_mask = 0
+	add_child(panel)
+	visual.reparent(panel, true)
+	var bounds: AABB = _mesh_aabb(visual)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = bounds.size
+	shape.shape = box
+	shape.position = bounds.get_center()
+	panel.add_child(shape)
+	return panel
+
+
 func interact_text() -> String:
+	if not is_open and locked_reason != "":
+		return locked_reason
 	return label_open if is_open else label_closed
 
 
 func interact() -> void:
+	if not is_open and locked_reason != "":
+		return
 	if multiplayer.is_server():
 		_server_toggle()
 	else:
@@ -114,6 +145,8 @@ func _rpc_request_toggle() -> void:
 
 func _server_toggle() -> void:
 	var open: bool = not is_open
+	if open and locked_reason != "":
+		return  # host też pilnuje blokady (prośba klienta mogła przyjść z opóźnieniem)
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		_rpc_set_open(open)
 	else:
@@ -129,8 +162,10 @@ func _rpc_set_open(open: bool) -> void:
 	# (nawet gdyby fizyka nie nadążała za obrotem zawiasu). Włączamy ją po zamknięciu.
 	if open:
 		_set_solid(false)
-	_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).set_parallel()
 	_tween.tween_property(self, "rotation", _closed_rotation + (open_rotation if open else Vector3.ZERO), duration)
+	_tween.tween_property(self, "position", _closed_position + (open_offset if open else Vector3.ZERO), duration)
+	_tween.chain()
 	if not open:
 		_tween.tween_callback(func() -> void: _set_solid(not is_open))
 

@@ -177,6 +177,7 @@ func _server_finish(peer_id: int) -> void:
 		return
 	var result: Dictionary = session.result() if session != null and is_instance_valid(session) \
 			else JobCatalog.compute_result(get_job(accepted_job), {}, 0, 1.0)
+	Company.server_add_money(int(result.get("total_pay", 0)))  # wypłata na konto firmy
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		_rpc_job_finished(result)
 	else:

@@ -1,6 +1,6 @@
 class_name PauseMenu
 extends CanvasLayer
-## Menu pod Esc w trakcie gry: wróć, ustawienia, wyjdź do menu, wyjdź z gry.
+## Menu pod Esc w trakcie gry: wróć, ustawienia, unstuck (powrót na spawn), wyjdź do menu, wyjdź z gry.
 ## Gra sieciowa się NIE zatrzymuje - blokujemy tylko sterowanie lokalnego gracza.
 
 var _panel: PanelContainer
@@ -93,6 +93,7 @@ func _build_main_page() -> VBoxContainer:
 
 	page.add_child(_button("WRÓĆ DO GRY", "PrimaryButton", close))
 	page.add_child(_button("USTAWIENIA", "", _show_settings))
+	page.add_child(_button("UNSTUCK - WRÓĆ NA SPAWN", "", _on_unstuck_pressed))
 	_leave_button = _button("WYJDŹ DO MENU", "", _on_leave_pressed)
 	page.add_child(_leave_button)
 	page.add_child(_button("WYJDŹ Z GRY", "DangerButton", _on_quit_pressed))
@@ -148,6 +149,16 @@ func _on_leave_pressed() -> void:
 	Settings.menu_open = false
 	Net.leave()
 	get_tree().change_scene_to_file(Net.MENU_SCENE)
+
+
+## Zaklinowana postać: teleport na punkt startowy poziomu (menu jest w HUD-zie gracza).
+func _on_unstuck_pressed() -> void:
+	var node: Node = get_parent()
+	while node != null and not node is Player:
+		node = node.get_parent()
+	if node != null:
+		(node as Player).unstuck()
+	close()
 
 
 func _on_quit_pressed() -> void:

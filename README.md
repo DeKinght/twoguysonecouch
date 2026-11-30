@@ -62,10 +62,11 @@ godot --headless --path . -s tools/characters/build_meshes.gd -- /tmp/chars
 ```
 
 ## Siedziba - edycja w edytorze (`scenes/levels/hq_layout.tscn`)
-Cały wystrój Siedziby (budynek, okładziny ścian, lampy, meble, regały, dekoracje, kartony, drzwi,
-plakaty) jest w scenie `scenes/levels/hq_layout.tscn` - otwórz ją w Godocie i układaj myszką.
-W `hq.tscn` jest wstawiona jako węzeł `Layout`. Sekcje: Ground, Building, WallSkin, Walls, Lamps,
-Lounge, Office, Racks, Garage, Shop, Toilet, Posters, Decor (przedmioty do podnoszenia), Items (kartony).
+Budynek Siedziby to model `assets/models/hq/hq_building.glb` (źródło `assets/models/hq/source/siedziba_v6.blend`,
+eksport: `tools/blender/export_hq_building.py`): hala z bramą rolowaną i antresolą, magazyn, pokój, zaplecze.
+Na razie jest pusty - meble dokłada się w scenie `scenes/levels/hq_layout.tscn` (w `hq.tscn` węzeł `Layout`;
+sekcje: Ground, Building). Drzwi i bramę z modelu, światła pod lampami modelu i rampy na schodach
+robi kod (`hq_level.gd`) przy starcie - w edytorze ich nie widać.
 - **Przesuwanie**: W / E / R (przesuń / obróć / skaluj), Ctrl = przyciąganie. Przy meblach w środku
   wygodnie ukryć sekcję `Building` (oko w drzewie sceny) - model budynku zasłania widok z zewnątrz.
 - **Nowy mebel stały**: przeciągnij `.glb` z `assets/models/furniture/` (skala Kenney 2.0), potem
@@ -75,13 +76,11 @@ Lounge, Office, Racks, Garage, Shop, Toilet, Posters, Decor (przedmioty do podno
   `model_scale`, `item_name`, `mass`, `value` (0 = bez szkód). `spawn_from_bottom` = węzeł stoi na
   spodzie przedmiotu. Model widać od razu w edytorze.
 - **Drzwi / brama**: węzeł ze skryptem `door.gd` = zawias; skrzydło z `panel_size` / `panel_offset` /
-  `panel_material` / `panel_model` (widać w edytorze).
-- **Lampy**: węzeł `Lamp` (Fixture + Light) - można kopiować (Ctrl+D), mruganie obejmie też nowe.
+  `panel_material` / `panel_model` (widać w edytorze). Drzwi z modelu budynku (`Drzwi_*`, `Brama_garazowa`)
+  podpina kod - `Door.adopt_wing()`; brama wjeżdża w górę (`open_offset`), obok niej są przełączniki (E).
 - **Komputer ze zleceniami** działa w monitorze o nazwie `PCMonitor` (przesuń biurko z monitorem,
   a komputer pojedzie razem z nim). Kolizję budynku kod robi sam z siatki `HQBuilding`.
 - Nazwy przedmiotów (`Decor12`, `Karton3`) muszą być unikalne - sieć rozpoznaje je po ścieżce.
-- `tools/bake_hq_layout.gd` wygenerował tę scenę z kodu `hq_level.gd` - NIE uruchamiaj go
-  ponownie (nadpisałby ręczne zmiany; wymaga `-- --force`).
 
 ## Komputer ze zleceniami (Siedziba)
 Lewy monitor na biurku (`scripts/interact/job_computer.gd`, ekran `ui/computer_screen.gd`). E = kamera podjeżdża
@@ -120,9 +119,9 @@ Po przyjęciu zlecenia na komputerze host losuje ziarno (`JobComputer.world_seed
 buduje identyczne miasto wokół Siedziby. Siatka modułów 9 x 9 m (kafel drogi = budynek z podstawą):
 linie ulic co 36/45/54 m, 4 przecznice w każdą stronę; losowo usuwane odcinki ulic (sieć zawsze spójna, bez
 ślepych uliczek); kafle skrzyżowań dobierane do wylotów; budynki frontem do ulic, w głębi kwartałów parki
-i parkingi; obrzeże zabudowane wysokimi budynkami + niewidzialne ściany. Kwartał Siedziby (budynek + 10 m)
-jest zawsze otoczony ulicami, wjazd do garażu łączy się z ulicą przy x = -14,5; wokół działki płot z przerwą
-na wjazd. Dom docelowy (z meblami do zabrania) w losowym kwartale >110 m od Siedziby, ze słupem światła
+i parkingi; obrzeże zabudowane wysokimi budynkami + niewidzialne ściany. Kwartał Siedziby (27 x 18 m, sam
+budynek z podjazdem) jest zawsze otoczony ulicami, wjazd do garażu łączy się z ulicą przy x = -14,5; wokół
+działki ceglany murek tuż przy chodnikach, z przerwą na wjazd. Dom docelowy (z meblami do zabrania) w losowym kwartale >110 m od Siedziby, ze słupem światła
 i napisem "ZLECENIE". Modele rysowane przez MultiMesh (kilkadziesiąt węzłów zamiast tysięcy).
 
 ### Dzielnice, horyzont, dom klienta

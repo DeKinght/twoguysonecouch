@@ -5,6 +5,24 @@ extends RefCounted
 ## - Słońce: cienie zostają, ale 2 warstwy do 80 m (zamiast 4 do 100 m) i bez drobiazgów
 ##   z wnętrz budynków - dach i tak je zasłania, a każda warstwa rysowała je od nowa.
 ## - Lampy: wygaszanie (i ich cieni) z odległości - lampy w Siedzibie nic nie kosztują w mieście.
+## - Nastrój (apply_mood): wspólny wygląd wszystkich poziomów - "moody" późne popołudnie:
+##   nisko stojące ciepłe słońce, ciemniejszy ambient, mocne AO, ciepła mgła, poświata
+##   jasnych źródeł (glow), kontrast i winieta. Parametry niżej. Odbite światło (SSIL)
+##   jest wyłączone - kosztowało ~6 ms na klatkę (RTX 3050), a różnica była niewielka.
+
+## Słońce: kąt nad horyzontem i kierunek (skąd świeci: od zachodu-południowego zachodu,
+## więc front z bramą Siedziby jest oświetlony, a długie cienie idą w głąb działki).
+const SUN_PITCH_DEG: float = -24.0
+const SUN_YAW_DEG: float = -60.0
+const SUN_COLOR: Color = Color(1.0, 0.78, 0.55)
+const SUN_ENERGY: float = 1.35
+const SKY_TOP: Color = Color(0.27, 0.35, 0.52)
+const SKY_HORIZON: Color = Color(0.86, 0.64, 0.5)
+const GROUND_BOTTOM: Color = Color(0.16, 0.14, 0.13)
+const AMBIENT_ENERGY: float = 0.45
+const FOG_COLOR: Color = Color(0.66, 0.52, 0.42)
+const FOG_DENSITY: float = 0.006
+const MOOD_OVERLAY: String = "res://shaders/mood_overlay.gdshader"
 
 ## Warstwa renderowania drobiazgów w budynkach: widzi je kamera i lampy, słońce ich nie cieniuje.
 const INTERIOR_LAYER: int = 1 << 1
@@ -48,3 +66,87 @@ static func mark_interior(root: Node3D, inside: AABB, max_size: float = 2.6) -> 
 		geo.layers = INTERIOR_LAYER
 		count += 1
 	return count
+
+
+## Wspólny nastrój poziomu: szuka WorldEnvironment i słońca (DirectionalLight3D) wśród dzieci
+## `level` i nadpisuje ich ustawienia. Wywoływane z level.gd dla każdego poziomu.
+static func apply_mood(level: Node) -> void:
+	for child in level.get_children():
+		if child is WorldEnvironment and (child as WorldEnvironment).environment != null:
+			tune_environment((child as WorldEnvironment).environment)
+		elif child is DirectionalLight3D:
+			var sun := child as DirectionalLight3D
+			sun.rotation_degrees = Vector3(SUN_PITCH_DEG, SUN_YAW_DEG, 0.0)
+			sun.light_color = SUN_COLOR
+			sun.light_energy = SUN_ENERGY
+			sun.shadow_blur = 1.6           # miękkie brzegi długich cieni
+			sun.shadow_opacity = 0.92
+	add_mood_overlay(level)
+	if not level.has_node("DynamicResolution"):
+		var dyn := DynamicResolution.new()
+		dyn.name = "DynamicResolution"
+		level.add_child(dyn)
+
+
+static func tune_environment(env: Environment) -> void:
+	if env.sky != null and env.sky.sky_material is ProceduralSkyMaterial:
+		var sky := env.sky.sky_material as ProceduralSkyMaterial
+		sky.sky_top_color = SKY_TOP
+		sky.sky_horizon_color = SKY_HORIZON
+		sky.ground_horizon_color = SKY_HORIZON
+		sky.ground_bottom_color = GROUND_BOTTOM
+		sky.sun_angle_max = 25.0
+		sky.sky_energy_multiplier = 0.9
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = AMBIENT_ENERGY
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.05
+	env.tonemap_white = 6.0
+
+	env.ssao_enabled = true             # kontaktowe cienie w kątach i pod meblami
+	env.ssao_radius = 1.4
+	env.ssao_intensity = 2.6
+	env.ssao_power = 1.7
+	env.ssao_detail = 0.6
+	env.ssao_light_affect = 0.25
+	env.ssil_enabled = false
+
+	env.glow_enabled = true             # poświata wokół lamp, okien i nieba
+	env.glow_intensity = 0.6
+	env.glow_strength = 1.0
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 1.0
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+
+	env.fog_enabled = true              # ciepłe, zakurzone powietrze
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	env.fog_light_color = FOG_COLOR
+	env.fog_light_energy = 0.9
+	env.fog_density = FOG_DENSITY
+	env.fog_sun_scatter = 0.25
+	env.fog_aerial_perspective = 0.35
+	env.fog_sky_affect = 0.3
+
+	env.adjustment_enabled = true
+	env.adjustment_brightness = 0.97
+	env.adjustment_contrast = 1.12
+	env.adjustment_saturation = 1.05
+
+
+## Winieta i ziarno na wierzchu obrazu (pod HUD-em, który ma warstwy >= 1).
+static func add_mood_overlay(level: Node) -> void:
+	if not ResourceLoader.exists(MOOD_OVERLAY) or level.has_node("MoodOverlay"):
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "MoodOverlay"
+	layer.layer = 0
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = load(MOOD_OVERLAY)
+	rect.material = mat
+	layer.add_child(rect)
+	level.add_child(layer)

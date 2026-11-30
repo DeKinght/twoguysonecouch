@@ -95,7 +95,7 @@ func _build_result(box: VBoxContainer) -> void:
 	box.add_child(HSeparator.new())
 	var total: int = data["total_pay"]
 	_label(box, "WYPŁATA: %d zł" % total, 30, Color(0.5, 1.0, 0.5) if total >= 0 else Color(1.0, 0.4, 0.4), true)
-	_label(box, "(konto firmy - wkrótce)", 14, Color(0.7, 0.7, 0.7), true)
+	_label(box, "Trafia na konto firmy (stan: %d zł)" % Company.money, 14, Color(0.7, 0.7, 0.7), true)
 	var close := Button.new()
 	close.text = "Zamknij"
 	close.pressed.connect(func() -> void:

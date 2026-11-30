@@ -28,7 +28,7 @@ const STEP_SOUND: String = "res://assets/audio/footsteps/footstep.mp3"
 ## Dopasowane do robotnika (model ~1,38 m z kaskiem, oczy pod rondem na ~1,12 m).
 @export var stand_height: float = 1.45
 @export var crouch_height: float = 1.0
-@export var eye_offset: float = 0.33  ## odległość oczu (kamery) od czubka kapsuły
+@export var eye_offset: float = 0.13  ## odległość oczu (kamery) od czubka kapsuły
 
 @export_group("Fizyka")
 ## Siła, z jaką gracz popycha luźne przedmioty, na które wpada.
@@ -741,6 +741,18 @@ func _chase_free_fraction(from: Vector3, to: Vector3) -> float:
 
 
 ## Spadliśmy pod mapę: wracamy na swój punkt startowy poziomu (SpawnPoints).
+## "Unstuck" z menu pauzy: wysiada z auta, puszcza niesiony przedmiot, wstaje i wraca na
+## punkt startowy poziomu. Tylko własna postać (pozycję gracza wysyła jego właściciel).
+func unstuck() -> void:
+	if not is_local:
+		return
+	if vehicle != null:
+		_leave_seat()
+	grabber.release()
+	_down_timer = 0.0
+	_respawn()
+
+
 func _respawn() -> void:
 	velocity = Vector3.ZERO
 	# Gracz siedzi w <poziom>/Players, więc punkty startowe są u "dziadka".
