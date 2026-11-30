@@ -5,7 +5,8 @@ extends RefCounted
 ##
 ## Kategoria = jedna część auta. Poziom 0 to część fabryczna (darmowa, zawsze jest).
 ## Części "stopniowane" (tiered) kupuje się po kolei: poziom 2 dopiero po poziomie 1.
-## Lakier nie jest stopniowany - każdy kolor kupuje się osobno.
+## Lakier (osobno kabina i paka) nie jest stopniowany - każdy kolor kupuje się osobno;
+## poziomy lakierów (fabryczny + PAINT_COLORS) dopisuje _static_init.
 ##
 ## `mods` poziomu zmienia parametry auta (patrz BASE):
 ##   "+nazwa": dodaj,  "*nazwa": pomnóż,  "=nazwa": ustaw.
@@ -21,10 +22,11 @@ const BASE: Dictionary = {
 	"high_speed_steer": 0.14,
 	"cargo_damage_mult": 1.0,    ## mnożnik szkód przedmiotów jadących w pace
 	"cargo_threshold_mult": 1.0, ## mnożnik progu uderzenia, od którego przedmiot w pace się psuje
-	"paint": Color(1, 1, 1),     ## odcień lakieru (biały = kolory z modelu)
+	"cab_color": Color(0, 0, 0, 0),  ## lakier kabiny (alfa 0 = fabryczny, z tekstury modelu)
+	"box_color": Color(0, 0, 0, 0),  ## lakier paki
 }
 
-const CATEGORIES: Array[Dictionary] = [
+static var CATEGORIES: Array[Dictionary] = [  # zmienna, bo lakiery dopisuje _static_init
 	{
 		"id": "engine", "name": "Silnik", "tiered": true,
 		"focus": 0.0,  ## z której strony kamera pokazuje auto (kąt wokół auta, 0 = przód)
@@ -66,23 +68,46 @@ const CATEGORIES: Array[Dictionary] = [
 				"mods": {"*cargo_damage_mult": 0.65, "*cargo_threshold_mult": 1.5}},
 		],
 	},
-	{
-		"id": "paint", "name": "Lakier", "tiered": false, "focus": 5.95,
-		"levels": [
-			{"name": "Fabryczny", "price": 0, "desc": "Taki, jaki przyszedł z komisu.", "mods": {}},
-			{"name": "Karton", "price": 300, "desc": "Kolor firmowy. Klienci od razu wiedzą, kto przyjechał.",
-				"mods": {"=paint": Color(1.0, 0.72, 0.38)}},
-			{"name": "Granat", "price": 300, "desc": "Poważny, solidny, budzi zaufanie.",
-				"mods": {"=paint": Color(0.45, 0.55, 0.95)}},
-			{"name": "Butelkowa zieleń", "price": 300, "desc": "Klasyka dostawczaków.",
-				"mods": {"=paint": Color(0.5, 0.85, 0.55)}},
-			{"name": "Wiśnia", "price": 300, "desc": "Widać z daleka.",
-				"mods": {"=paint": Color(1.0, 0.45, 0.45)}},
-			{"name": "Grafit", "price": 300, "desc": "Nie widać brudu po przeprowadzce.",
-				"mods": {"=paint": Color(0.42, 0.42, 0.46)}},
-		],
-	},
+	{"id": "paint_cab", "name": "Lakier kabiny", "tiered": false, "focus": 5.95, "levels": []},
+	{"id": "paint_box", "name": "Lakier paki", "tiered": false, "focus": 5.3, "levels": []},
 ]
+
+## 16 podstawowych kolorów lakieru: [nazwa, kolor].
+const PAINT_COLORS: Array = [
+	["Biały", Color(0.95, 0.95, 0.93)],
+	["Srebrny", Color(0.72, 0.74, 0.77)],
+	["Szary", Color(0.42, 0.43, 0.46)],
+	["Czarny", Color(0.08, 0.08, 0.09)],
+	["Czerwony", Color(0.82, 0.1, 0.1)],
+	["Bordowy", Color(0.45, 0.06, 0.1)],
+	["Pomarańczowy", Color(0.96, 0.5, 0.1)],
+	["Żółty", Color(0.98, 0.83, 0.15)],
+	["Limonkowy", Color(0.6, 0.86, 0.18)],
+	["Zielony", Color(0.12, 0.55, 0.22)],
+	["Turkusowy", Color(0.1, 0.7, 0.68)],
+	["Błękitny", Color(0.4, 0.7, 0.95)],
+	["Niebieski", Color(0.12, 0.35, 0.85)],
+	["Granatowy", Color(0.08, 0.13, 0.36)],
+	["Fioletowy", Color(0.5, 0.22, 0.72)],
+	["Różowy", Color(0.95, 0.5, 0.7)],
+]
+const PAINT_PRICE: int = 300
+
+
+static func _static_init() -> void:
+	for c: Dictionary in CATEGORIES:
+		if not String(c["id"]).begins_with("paint_"):
+			continue
+		var param: String = "=cab_color" if c["id"] == "paint_cab" else "=box_color"
+		var part: String = "kabina" if c["id"] == "paint_cab" else "paka"
+		var levels: Array = c["levels"]
+		levels.clear()
+		levels.append({"name": "Fabryczny", "price": 0,
+				"desc": "Taki, jaki przyszedł z komisu (%s %s)." % [part, "biała" if part == "kabina" else "zielona"], "mods": {}})
+		for pc: Array in PAINT_COLORS:
+			levels.append({"name": pc[0], "price": PAINT_PRICE,
+					"desc": "%s: %s." % [part.capitalize(), String(pc[0]).to_lower()], "mods": {param: pc[1]}})
+
 
 ## Statystyki na paskach w warsztacie: [podpis, id dla stat_value, wartość przy pustym pasku, przy pełnym].
 const STATS: Array = [

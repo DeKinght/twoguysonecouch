@@ -18,6 +18,8 @@ const RIGHT_W: float = 420.0
 const BOTTOM_H: float = 300.0
 const TOP_H: float = 78.0
 const MARGIN: float = 24.0
+## Lakiery (fabryczny + 16 kolorów) w siatce o tylu kolumnach.
+const PAINT_COLUMNS: int = 9
 ## Kamera wokół auta: odległość (min/max), wysokość, punkt patrzenia nad podłogą.
 const ORBIT_MIN: float = 4.2
 const ORBIT_MAX: float = 9.0
@@ -35,7 +37,7 @@ var _stat_bars: Array[StatBar] = []
 var _stat_values: Array[Label] = []
 var _cat_title: Label
 var _cat_hint: Label
-var _cards_row: HBoxContainer
+var _cards_row: GridContainer
 var _cards: Array[Button] = []
 var _desc: Label
 var _blocker: Label
@@ -373,8 +375,9 @@ func _build_parts() -> Control:
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(scroll)
-	_cards_row = HBoxContainer.new()
-	_cards_row.add_theme_constant_override("separation", 12)
+	_cards_row = GridContainer.new()  # części: jeden rząd kart, lakiery: siatka próbek
+	_cards_row.add_theme_constant_override("h_separation", 10)
+	_cards_row.add_theme_constant_override("v_separation", 10)
 	_cards_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_cards_row)
 
@@ -409,8 +412,11 @@ func _select_category(cat_id: String) -> void:
 	_hovered = -1
 	_yaw_target = float(UpgradeCatalog.category(cat_id)["focus"])
 	for c in _cards_row.get_children():
+		_cards_row.remove_child(c)
 		c.queue_free()
 	_cards.clear()
+	var tiered: bool = UpgradeCatalog.category(cat_id)["tiered"]
+	_cards_row.columns = UpgradeCatalog.level_count(cat_id) if tiered else PAINT_COLUMNS
 	for lvl in UpgradeCatalog.level_count(cat_id):
 		var card := _build_card(cat_id, lvl)
 		_cards_row.add_child(card)
@@ -420,10 +426,12 @@ func _select_category(cat_id: String) -> void:
 
 func _build_card(cat_id: String, lvl: int) -> Button:
 	var info: Dictionary = UpgradeCatalog.level(cat_id, lvl)
+	var tiered: bool = UpgradeCatalog.category(cat_id)["tiered"]
 	var card := Button.new()
-	card.custom_minimum_size = Vector2(184, 0)
+	card.custom_minimum_size = Vector2(184, 0) if tiered else Vector2(100, 96)
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	card.tooltip_text = info["name"]
 	card.pressed.connect(func() -> void:
 		_selected = lvl
 		_refresh())
@@ -436,42 +444,47 @@ func _build_card(cat_id: String, lvl: int) -> Button:
 			_refresh_preview())
 	var col := VBoxContainer.new()
 	col.set_anchors_preset(Control.PRESET_FULL_RECT)
-	col.offset_left = 14
-	col.offset_right = -14
-	col.offset_top = 12
-	col.offset_bottom = -12
-	col.add_theme_constant_override("separation", 6)
+	var pad: int = 14 if tiered else 8
+	col.offset_left = pad
+	col.offset_right = -pad
+	col.offset_top = pad - 2
+	col.offset_bottom = -(pad - 2)
+	col.add_theme_constant_override("separation", 6 if tiered else 3)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(col)
 
-	var top := HBoxContainer.new()
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(top)
-	var tier := Label.new()
-	var tiered: bool = UpgradeCatalog.category(cat_id)["tiered"]
-	tier.text = ("Poziom %d" % lvl) if tiered else ""
-	tier.theme_type_variation = "MutedLabel"
-	tier.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(tier)
-	var mods: Dictionary = info["mods"]
-	if mods.has("=paint") or (cat_id == "paint" and lvl == 0):
-		var swatch := ColorRect.new()
-		swatch.color = mods.get("=paint", Color(0.92, 0.92, 0.9))
-		swatch.custom_minimum_size = Vector2(28, 28)
-		swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		top.add_child(swatch)
-
 	var title := Label.new()
 	title.text = info["name"]
-	title.add_theme_font_override("font", UITheme.title_font())
-	title.add_theme_font_size_override("font_size", 22)
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if tiered:
+		var tier := Label.new()
+		tier.text = "Poziom %d" % lvl
+		tier.theme_type_variation = "MutedLabel"
+		col.add_child(tier)
+		title.add_theme_font_override("font", UITheme.title_font())
+		title.add_theme_font_size_override("font_size", 22)
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		title.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	else:
+		# Lakier: duża próbka koloru (fabryczny: biała kabina / zielona paka z modelu).
+		var swatch := ColorRect.new()
+		var param: String = "=cab_color" if cat_id == "paint_cab" else "=box_color"
+		var factory: Color = Color(0.9, 0.9, 0.92) if cat_id == "paint_cab" else Color(0.25, 0.62, 0.3)
+		swatch.color = (info["mods"] as Dictionary).get(param, factory)
+		swatch.custom_minimum_size = Vector2(0, 30)
+		swatch.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(swatch)
+		title.add_theme_font_size_override("font_size", 15)
+		title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		title.clip_text = true
 	col.add_child(title)
 	var status := Label.new()
 	status.name = "Status"
-	status.add_theme_font_size_override("font_size", 19)
+	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	status.add_theme_font_size_override("font_size", 19 if tiered else 14)
 	col.add_child(status)
+	card.set_meta("compact", not tiered)
 	return card
 
 
@@ -495,7 +508,7 @@ func _refresh() -> void:
 		var status := card.find_child("Status", true, false) as Label
 		var price: int = UpgradeCatalog.level(_cat, lvl)["price"]
 		if lvl == equipped:
-			status.text = "Zamontowane ✓"
+			status.text = "Na aucie ✓" if card.get_meta("compact") else "Zamontowane ✓"
 			status.add_theme_color_override("font_color", UITheme.SUCCESS)
 		elif Company.owns(_cat, lvl):
 			status.text = "Kupione"
@@ -549,7 +562,7 @@ func _refresh_preview() -> void:
 			label.text = "%s → %s" % [UpgradeCatalog.stat_text(stat[1], a), UpgradeCatalog.stat_text(stat[1], b)]
 			label.add_theme_color_override("font_color", UITheme.SUCCESS if b > a else UITheme.DANGER_HOVER)
 	if is_instance_valid(bench.van):
-		bench.van.preview_paint(after["paint"])
+		bench.van.preview_paint(after["cab_color"], after["box_color"])
 
 
 func _on_action() -> void:

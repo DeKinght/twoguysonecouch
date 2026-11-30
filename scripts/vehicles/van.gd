@@ -62,7 +62,9 @@ const SEAT_LABELS: Array[String] = ["za kierownicę", "jako pasażer", "na pół
 var susp_stiffness: float = SUSP_STIFFNESS
 var cargo_damage_mult: float = 1.0
 var cargo_threshold_mult: float = 1.0
-var _paint: BaseMaterial3D
+var _paint_cab: BaseMaterial3D  ## lakier kabiny i paki (osobne powierzchnie karoserii)
+var _paint_box: BaseMaterial3D
+var _paint_texture: Texture2D  ## fabryczna tekstura (lakier "Fabryczny")
 var _wheel_rest_y: Array[float] = []  ## wysokość ośki koła bez ugięcia (tylko host - koła fizyczne)
 
 ## Replikowane z hosta:
@@ -265,13 +267,22 @@ func apply_upgrades() -> void:
 	for i in _wheels.size():
 		_wheels[i].suspension_stiffness = susp_stiffness
 		_wheels[i].position.y = _wheel_rest_y[i] - sag  # auto stoi na tej samej wysokości
-	preview_paint(p["paint"])
+	preview_paint(p["cab_color"], p["box_color"])
 
 
-## Odcień lakieru (warsztat pokazuje nim podgląd koloru przed kupnem).
-func preview_paint(tint: Color) -> void:
-	if _paint != null:
-		_paint.albedo_color = tint
+## Lakier kabiny i paki (warsztat pokazuje nim też podgląd przed kupnem).
+## Kolor z alfą 0 = fabryczny (tekstura modelu).
+func preview_paint(cab: Color, box: Color) -> void:
+	for pair: Array in [[_paint_cab, cab], [_paint_box, box]]:
+		var mat := pair[0] as BaseMaterial3D
+		var color: Color = pair[1]
+		if mat == null:
+			continue
+		if _paint_texture == null:
+			_paint_texture = mat.albedo_texture
+		var factory: bool = color.a < 0.5
+		mat.albedo_texture = _paint_texture if factory else null
+		mat.albedo_color = Color.WHITE if factory else color
 
 
 ## Najbliższa akcja w promieniu wzroku: {id, text, distance} albo pusty słownik.
@@ -635,50 +646,71 @@ func _add_box(min_p: Vector3, max_p: Vector3) -> void:
 	add_child(shape)
 
 
-## Rozdziela karoserię na dwie części: nieprzezroczystą (widoczną też od środka - inaczej
-## z kabiny widać przez ściany) i szyby (półprzezroczyste). Szyby w teksturze Kenney
-## to jeden pasek koloru: u = 0.094, v = 0.77..0.98.
+## Dzieli karoserię na części (osobne powierzchnie siatki):
+##  - szyby (półprzezroczyste) - w teksturze Kenney to jeden pasek: u = 0.094, v = 0.77..0.98,
+##  - kabina (biały lakier) i paka (zielony lakier) - do przemalowania w warsztacie,
+##  - reszta (podwozie, zderzaki, światła) - zostaje z teksturą.
+## Nieprzezroczyste części są widoczne też od środka (inaczej z kabiny widać przez ściany).
+## Klapa paki to osobna siatka - jej zielone fragmenty dostają lakier paki.
 func _build_body_glass(visual: Node3D) -> void:
 	var body := visual.get_node_or_null("body") as MeshInstance3D
 	if body == null or not (body.mesh is ArrayMesh):
 		return
-	var src := body.mesh as ArrayMesh
-	var arrays: Array = src.surface_get_arrays(0)
-	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-	var solid := PackedInt32Array()
-	var glass := PackedInt32Array()
-	for t in range(0, idx.size(), 3):
-		var uv: Vector2 = (uvs[idx[t]] + uvs[idx[t + 1]] + uvs[idx[t + 2]]) / 3.0
-		var is_glass: bool = absf(uv.x - 0.09375) < 0.004 and uv.y > 0.765 and uv.y < 0.985
-		for k in 3:
-			if is_glass:
-				glass.append(idx[t + k])
-			else:
-				solid.append(idx[t + k])
-	if glass.is_empty():
-		return
-
-	var mesh := ArrayMesh.new()
-	var solid_arrays: Array = arrays.duplicate()
-	solid_arrays[Mesh.ARRAY_INDEX] = solid
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, solid_arrays)
-	var paint := (src.surface_get_material(0) as BaseMaterial3D).duplicate() as BaseMaterial3D
-	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mesh.surface_set_material(0, paint)
-	_paint = paint
-
-	var glass_arrays: Array = arrays.duplicate()
-	glass_arrays[Mesh.ARRAY_INDEX] = glass
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, glass_arrays)
+	var base := (body.mesh.surface_get_material(0) as BaseMaterial3D).duplicate() as BaseMaterial3D
+	base.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var texture: Image = null
+	if base.albedo_texture != null:
+		texture = base.albedo_texture.get_image()
+		if texture != null and texture.is_compressed():
+			texture.decompress()
+	_paint_cab = base.duplicate() as BaseMaterial3D
+	_paint_box = base.duplicate() as BaseMaterial3D
 	var glass_mat := StandardMaterial3D.new()
 	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass_mat.albedo_color = Color(0.72, 0.86, 0.95, 0.18)
 	glass_mat.roughness = 0.05
 	glass_mat.metallic_specular = 0.9
 	glass_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mesh.surface_set_material(1, glass_mat)
-	body.mesh = mesh
+	var materials: Array[Material] = [base, glass_mat, _paint_cab, _paint_box]
+	body.mesh = _split_paint(body.mesh as ArrayMesh, texture, materials, true)
+	var door_mesh := _door.find_child("door", true, false) as MeshInstance3D
+	if door_mesh != null and door_mesh.mesh is ArrayMesh:
+		door_mesh.mesh = _split_paint(door_mesh.mesh as ArrayMesh, texture, materials, false)
+
+
+## Nowa siatka z trójkątami rozdzielonymi na [reszta, szyby, kabina, paka] (puste grupy pomijane).
+func _split_paint(src: ArrayMesh, texture: Image, materials: Array[Material], with_cab: bool) -> ArrayMesh:
+	var arrays: Array = src.surface_get_arrays(0)
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	if idx.is_empty() or uvs.is_empty():
+		return src
+	var groups: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	for t in range(0, idx.size(), 3):
+		var uv: Vector2 = (uvs[idx[t]] + uvs[idx[t + 1]] + uvs[idx[t + 2]]) / 3.0
+		var pos: Vector3 = (verts[idx[t]] + verts[idx[t + 1]] + verts[idx[t + 2]]) / 3.0
+		var group: int = 0
+		if absf(uv.x - 0.09375) < 0.004 and uv.y > 0.765 and uv.y < 0.985:
+			group = 1
+		elif texture != null:
+			var c: Color = texture.get_pixel(clampi(int(uv.x * texture.get_width()), 0, texture.get_width() - 1),
+					clampi(int(uv.y * texture.get_height()), 0, texture.get_height() - 1))
+			if c.g > c.r + 0.12 and c.g > c.b + 0.05:
+				group = 3  # zielony lakier paki
+			elif with_cab and minf(c.r, minf(c.g, c.b)) > 0.75 and pos.y > 0.35 and pos.z > 0.25:
+				group = 2  # biały lakier kabiny (bez białych świateł z tyłu i na dole)
+		for k in 3:
+			groups[group].append(idx[t + k])
+	var mesh := ArrayMesh.new()
+	for g in groups.size():
+		if groups[g].is_empty():
+			continue
+		var part: Array = arrays.duplicate()
+		part[Mesh.ARRAY_INDEX] = groups[g]
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, materials[g])
+	return mesh
 
 
 ## Wnętrze kabiny: podłoga, fotele, deska rozdzielcza, kierownica, tylna ściana.
