@@ -18,6 +18,7 @@ var _camera: Camera3D
 var _root: Control
 var _list: VBoxContainer
 var _accept_buttons: Dictionary = {}  ## id zlecenia -> Button
+var _shown_board: int = -1
 var _clock: Label
 ## Panel trwającego zlecenia (postęp, wypłata, "Zakończ zlecenie").
 var _active: PanelContainer
@@ -147,13 +148,6 @@ func _build_ui() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 16)
 	scroll.add_child(_list)
-	for job: Dictionary in JobCatalog.all():
-		_list.add_child(_build_job_card(job))
-	var more := Label.new()
-	more.text = "Więcej zleceń wkrótce..."
-	more.theme_type_variation = "MutedLabel"
-	more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_list.add_child(more)
 	_refresh()
 
 
@@ -245,7 +239,7 @@ func _build_job_card(job: Dictionary) -> Control:
 	facts.mouse_filter = Control.MOUSE_FILTER_PASS
 	info.add_child(facts)
 	for fact: Array in [["Czas", "%d min" % roundi(JobCatalog.time_limit(job) / 60.0), UITheme.TEXT],
-			["Do przewiezienia", "%d z %d rzeczy" % [JobCatalog.required_rows(job).size(), (job["items"] as Array).size()], UITheme.TEXT],
+			["Do przewiezienia", "%d %s" % [JobCatalog.required_items(job).size(), "rzeczy"], UITheme.TEXT],
 			["Wartość", _money(JobCatalog.cargo_value(job)), UITheme.TEXT],
 			["Wynagrodzenie", _money(JobCatalog.perfect_pay(job)), UITheme.PRIMARY]]:
 		var f := Label.new()
@@ -352,6 +346,8 @@ static func _money(amount: int) -> String:
 
 ## Stan przycisków "Przyjmij" (przyjęte zlecenie widzą wszyscy).
 func _refresh() -> void:
+	if _shown_board != computer.board_seed:
+		_rebuild_list()
 	_refresh_active()
 	for job_id: String in _accept_buttons:
 		var button: Button = _accept_buttons[job_id]
@@ -366,6 +362,22 @@ func _refresh() -> void:
 		else:
 			button.disabled = true
 			button.text = "Niedostępne"
+
+
+## Karty ofert z aktualnej tablicy (JobBoard - nowa po każdym zakończonym zleceniu).
+func _rebuild_list() -> void:
+	_shown_board = computer.board_seed
+	_accept_buttons.clear()
+	for c in _list.get_children():
+		c.queue_free()
+	for job: Dictionary in computer.offers():
+		_list.add_child(_build_job_card(job))
+	var more := Label.new()
+	more.text = "Nowe zlecenia pojawią się po zakończeniu bieżącego." if not computer.offers().is_empty() \
+			else "Brak zleceń - nie ma domów w scenes/houses."
+	more.theme_type_variation = "MutedLabel"
+	more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_list.add_child(more)
 
 
 # --- Pomocnicze ------------------------------------------------------------------------

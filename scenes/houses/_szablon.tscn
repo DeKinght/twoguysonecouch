@@ -1,0 +1,119 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/houses/job_house.gd" id="1_wq8ur"]
+[ext_resource type="Material" path="res://scenes/houses/materials/podloga_drewno.tres" id="2_rfpxg"]
+[ext_resource type="Material" path="res://scenes/houses/materials/chodnik.tres" id="3_8f1ul"]
+[ext_resource type="Material" path="res://scenes/houses/materials/sciana.tres" id="4_okve6"]
+[ext_resource type="Material" path="res://scenes/houses/materials/sufit.tres" id="5_6jwag"]
+[ext_resource type="Script" path="res://scripts/interact/door.gd" id="6_upg7w"]
+[ext_resource type="Material" path="res://scenes/houses/materials/drewno.tres" id="7_j8ar7"]
+[ext_resource type="Material" path="res://scenes/houses/materials/lampa.tres" id="8_w3sb7"]
+[ext_resource type="Script" path="res://scripts/houses/item_slot.gd" id="9_cs6qw"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_a44m0"]
+size = Vector3(10, 0.25, 7)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6h8l6"]
+size = Vector3(1.6, 0.024999999, 1.0999999)
+
+[sub_resource type="BoxMesh" id="BoxMesh_l8w7d"]
+size = Vector3(0.5, 0.059999943, 0.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tcwhd"]
+size = Vector3(9.4, 2.75, 6.4)
+
+[node name="NowyDom" type="Node3D" unique_id=2137720594]
+script = ExtResource("1_wq8ur")
+display_name = "nowy dom"
+weight = 1.0
+can_be_pickup = true
+can_be_destination = true
+roof_height = 6.0
+
+[node name="Shell" type="Node3D" parent="." unique_id=764804142]
+
+[node name="Podloga" type="MeshInstance3D" parent="Shell" unique_id=2054050400]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.075, 0)
+material_override = ExtResource("2_rfpxg")
+mesh = SubResource("BoxMesh_a44m0")
+
+[node name="Sciezka" type="MeshInstance3D" parent="Shell" unique_id=1787250602]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0025, -4.05)
+material_override = ExtResource("3_8f1ul")
+mesh = SubResource("BoxMesh_6h8l6")
+
+[node name="Mury" type="CSGCombiner3D" parent="Shell" unique_id=1610164133]
+use_collision = true
+
+[node name="Front" type="CSGBox3D" parent="Shell/Mury" unique_id=1994085461]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, -3.375)
+size = Vector3(10, 2.8, 0.25)
+material = ExtResource("4_okve6")
+
+[node name="Tyl" type="CSGBox3D" parent="Shell/Mury" unique_id=684393653]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 3.375)
+size = Vector3(10, 2.8, 0.25)
+material = ExtResource("4_okve6")
+
+[node name="Lewa" type="CSGBox3D" parent="Shell/Mury" unique_id=797317512]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.875, 1.4, 0)
+size = Vector3(0.25, 2.8, 6.5)
+material = ExtResource("4_okve6")
+
+[node name="Prawa" type="CSGBox3D" parent="Shell/Mury" unique_id=1734836936]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.875, 1.4, 0)
+size = Vector3(0.25, 2.8, 6.5)
+material = ExtResource("4_okve6")
+
+[node name="OtworDrzwi" type="CSGBox3D" parent="Shell/Mury" unique_id=1087917203]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.175, -3.35)
+operation = 2
+size = Vector3(1.2, 2.25, 0.5)
+
+[node name="Sufit" type="CSGBox3D" parent="Shell/Mury" unique_id=1466485940]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, 0)
+size = Vector3(10, 0.20000005, 7)
+material = ExtResource("5_6jwag")
+
+[node name="DrzwiWejsciowe" type="Node3D" parent="Shell" unique_id=1934526391]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -0.58, 0.05, -3.375)
+script = ExtResource("6_upg7w")
+panel_size = Vector3(0.05, 2.2, 1.16)
+panel_offset = Vector3(0, 1.1, 0.58)
+panel_material = ExtResource("7_j8ar7")
+panel_model = "res://assets/models/building/door-rotate-square-a.glb"
+
+[node name="Lampa" type="OmniLight3D" parent="Shell" unique_id=293226137]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.55, 0)
+light_color = Color(1, 0.88, 0.72, 1)
+light_energy = 1.2
+shadow_enabled = true
+omni_range = 6.5
+
+[node name="LampaKlosz" type="MeshInstance3D" parent="Shell" unique_id=1145162932]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.75, 0)
+material_override = ExtResource("8_w3sb7")
+mesh = SubResource("BoxMesh_l8w7d")
+
+[node name="DeliveryZone" type="Area3D" parent="." unique_id=1519906141]
+
+[node name="Ksztalt" type="CollisionShape3D" parent="DeliveryZone" unique_id=1732066270]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.375, 0)
+shape = SubResource("BoxShape3D_tcwhd")
+
+[node name="Layouts" type="Node3D" parent="." unique_id=1890200789]
+
+[node name="Uklad1" type="Node3D" parent="Layouts" unique_id=732118549]
+
+[node name="Meble" type="Node3D" parent="Layouts/Uklad1" unique_id=164393701]
+
+[node name="Kanapa" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=708934468]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0.05, 2.5)
+script = ExtResource("9_cs6qw")
+kind = "kanapa"
+only_models = PackedStringArray()
+
+[node name="Karton1" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1008669522]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0.05, -2.5)
+script = ExtResource("9_cs6qw")
+only_models = PackedStringArray()

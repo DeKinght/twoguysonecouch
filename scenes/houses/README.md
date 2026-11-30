@@ -1,0 +1,80 @@
+# Domy do zleceń
+
+Każdy plik `.tscn` w tym folderze (oprócz tych, których nazwa zaczyna się od `_`) to dom,
+który może wylosować się w zleceniu - jako dom klienta (z meblami) albo jako pusty dom
+docelowy (z konturami, gdzie co postawić). Nic więcej nie trzeba nigdzie dopisywać:
+nowa scena = nowy dom w grze.
+
+Przykłady: `domek.tscn` (parterowy, 2 układy), `kamienica.tscn` (3 kondygnacje,
+klatka schodowa, 3 układy - po jednym mieszkaniu na każdym piętrze).
+
+## Nowy dom - krok po kroku
+
+1. W panelu FileSystem kliknij `_szablon.tscn` → **Duplicate...** i nazwij np. `blok.tscn`
+   (bez `_` na początku). Otwórz go.
+2. Zaznacz korzeń (skrypt **JobHouse**) i ustaw w Inspectorze:
+   - `display_name` - jak dom nazywa się na karcie zlecenia ("blok", "dom z ogrodem"...),
+   - `weight` - jak często się trafia (1 = normalnie, 3 = trzy razy częściej - wygodne przy testach),
+   - `can_be_pickup` / `can_be_destination` - czy może być domem klienta / domem docelowym,
+   - `roof_height` - wysokość dachu w metrach (nad nim zaczyna się słup światła nad celem).
+3. **Działka**: żółty prostokąt 18 × 9 m widoczny w edytorze. Strzałka "ULICA" pokazuje
+   front - drzwi wejściowe mają być od strony **-Z** (do strzałki). Środek sceny = środek działki.
+   Podłoga parteru na wysokości ok. 0,05 m (chodnik jest na 0).
+4. **Shell** - bryła, ta sama w każdym układzie:
+   - ściany: `CSGCombiner3D` z włączonym **Use Collision**, w nim `CSGBox3D` (rozciągasz
+     uchwytami). Otwór na drzwi/okno = `CSGBox3D` z **Operation: Subtraction** (na końcu listy),
+   - podłogi i sufity: `MeshInstance3D` z `BoxMesh` albo też `CSGBox3D`,
+   - materiały gotowe do przeciągnięcia: `scenes/houses/materials/*.tres`,
+   - drzwi: węzeł **Door** w zawiasie (ustaw `panel_size`, `panel_offset`, `panel_model`
+     - najprościej skopiuj drzwi z szablonu i przesuń),
+   - schody: węzeł **StairsFlight** (stoi na dole biegu, idzie w +Z; `rise` = wysokość piętra,
+     `run` ≥ 1,4 × rise). Ma gładką rampę jako kolizję - wnosi się po niej meble,
+   - światła: `OmniLight3D`,
+   - gotowy budynek z modelu (np. Kenney Suburban): węzeł **ModelShell** - robi przezroczyste
+     szyby, ściany widoczne od środka i wycina `cut_boxes` (np. drzwi z modelu). Kolizję ścian
+     trzeba wtedy dodać osobno (`StaticBody3D` + `CollisionShape3D`) - patrz `domek.tscn`.
+5. **DeliveryZone** (`Area3D` z `CollisionShape3D`, kształt Box) - całe wnętrze. Rzeczy w tej
+   strefie liczą się jako "dowiezione".
+6. **Layouts / Uklad1, Uklad2...** - schematy wnętrza tej samej bryły. Gra losuje jeden,
+   resztę usuwa. W układzie:
+   - ścianki działowe (CSG jak wyżej), drzwi między pokojami,
+   - zabudowa, która zostaje (kuchnia, wanna, toaleta, dywany): węzeł **StaticProp** z modelem
+     z `assets/models/furniture` (skala 2 jest domyślna, `collide` wyłącz dla dywanów),
+   - **ItemSlot** - miejsce na mebel (patrz niżej),
+   - opcjonalnie własna `DeliveryZone` - gdy zlecenie dotyczy tylko jednego mieszkania
+     w budynku (tak jest w kamienicy: każdy układ to inne piętro).
+   Nowy układ: zaznacz `Uklad1` → **Ctrl+D**, zmień nazwę i poprzestawiaj. Podczas edycji
+   ukryj pozostałe układy ikoną oka (w grze wybrany i tak będzie widoczny).
+
+## ItemSlot - miejsce na mebel
+
+Dodaj węzeł **ItemSlot** (Add Child Node → wpisz ItemSlot) i postaw go **na podłodze** tam,
+gdzie ma stać środek mebla. Niebieska oś (+Z) i strzałka = przód mebla (np. siedzisko kanapy).
+W edytorze widać półprzezroczysty podgląd i nazwę rodzaju.
+
+- `kind` - rodzaj (kanapa, łóżko, lodówka, karton...). Model, cenę i masę gra losuje
+  z tego rodzaju (`scripts/houses/item_catalog.gd`).
+- `fill_chance` - szansa, że w domu klienta coś tu stoi (0,85 = zwykle tak).
+- `support` - slot, na którym ta rzecz stoi (telewizor na szafce RTV, lampka na szafce
+  nocnej, karton na kartonie). Postaw go w tym samym miejscu co tamten.
+- `only_models` - zawężenie do konkretnych modeli (nazwy plików bez `.glb`), zwykle puste.
+- Rzecz na blacie (mikrofalówka) - slot na wysokości blatu (0,9 m nad podłogą).
+
+Ten sam slot działa w obie strony: w domu klienta coś na nim stoi, w domu docelowym to
+kontur, na który trzeba postawić rzecz tego samego rodzaju. Im więcej slotów różnych rodzajów,
+tym więcej kombinacji zleceń.
+
+## Jak losuje się zlecenie
+
+- dom klienta + układ, dom docelowy + układ (najczęściej inny dom),
+- w domu klienta każdy slot losuje, czy coś stoi (`fill_chance`) i jaki to model,
+- 4-16 z tych rzeczy jest "do przewiezienia" - tylko takie, dla których w domu docelowym jest
+  wolny slot tego samego rodzaju; reszta zostaje u klienta,
+- czas: 4 min + 45 s na rzecz + 15 s za każde piętro (u klienta i w nowym domu),
+- wynagrodzenie: 40% wartości rzeczy do przewiezienia.
+Liczby są w `scripts/jobs/job_board.gd` (stałe na górze) i `scripts/jobs/job_catalog.gd`.
+
+## Nowy rodzaj mebla
+
+Dopisz go w `scripts/houses/item_catalog.gd` (`KINDS`) **oraz** do listy `@export_enum`
+w `scripts/houses/item_slot.gd` - ta sama nazwa w obu miejscach.

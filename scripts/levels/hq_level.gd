@@ -390,6 +390,9 @@ func _on_job_state(pc: JobComputer) -> void:
 	if world != null or pc.world_seed == 0:
 		return
 	var job: Dictionary = JobCatalog.get_job(pc.accepted_job)
+	if job.is_empty():
+		push_warning("Nie ma zlecenia %s" % pc.accepted_job)
+		return
 	world = WorldGenerator.new()
 	world.name = "World"
 	world.job = job

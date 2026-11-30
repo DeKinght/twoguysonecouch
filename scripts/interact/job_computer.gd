@@ -10,7 +10,8 @@ signal state_changed
 ## Zlecenie rozliczone (u każdego gracza) - dane z JobCatalog.compute_result.
 signal job_finished(result: Dictionary)
 
-## Zlecenia na liście - patrz JobCatalog (tam dane, czas i wypłata).
+## Zlecenia na liście losuje JobBoard z `board_seed` (host losuje ziarno, rozsyła je razem ze
+## stanem komputera; po każdym zakończonym zleceniu - nowa tablica). Zasady wypłaty: JobCatalog.
 ## Pętla: Przyjmij -> miasto się generuje -> meble z domu klienta do pustego domu ->
 ## powrót do Siedziby -> "Zakończ zlecenie" (zamknięta brama, wszyscy w środku) -> rozliczenie,
 ## miasto znika, można przyjąć następne.
@@ -25,6 +26,8 @@ var accepted_job: String = ""
 var accepted_by: int = 0
 ## Ziarno losowego świata dla przyjętego zlecenia (losuje host, 0 = brak).
 var world_seed: int = 0
+## Ziarno tablicy ofert (losuje host).
+var board_seed: int = 0
 
 ## Ustawia poziom: brama garażu (musi być zamknięta) i sprawdzanie "czy punkt jest w Siedzibie".
 var gate: Door
@@ -65,6 +68,7 @@ func setup(size: Vector2, center: Vector3) -> void:
 	_refresh_glow()
 
 	if multiplayer.is_server():
+		board_seed = randi_range(1, 2147483646)
 		Net.peer_left.connect(_server_on_peer_left)
 
 
@@ -101,6 +105,11 @@ func request_accept(job_id: String) -> void:
 
 func get_job(job_id: String) -> Dictionary:
 	return JobCatalog.get_job(job_id)
+
+
+## Oferty na tablicy (te same u każdego gracza - liczone z board_seed).
+func offers() -> Array[Dictionary]:
+	return JobBoard.generate(board_seed) if board_seed != 0 else ([] as Array[Dictionary])
 
 
 func request_finish() -> void:
@@ -182,6 +191,7 @@ func _server_finish(peer_id: int) -> void:
 		_rpc_job_finished(result)
 	else:
 		_rpc_job_finished.rpc(result)
+	board_seed = randi_range(1, 2147483646)  # nowe oferty
 	_broadcast(0, "", 0, 0)
 
 
@@ -200,7 +210,8 @@ func _rpc_job_finished(result: Dictionary) -> void:
 
 
 func _server_accept(peer_id: int, job_id: String) -> void:
-	if user_id == peer_id and accepted_job == "" and not get_job(job_id).is_empty():
+	var on_board: bool = offers().any(func(o: Dictionary) -> bool: return o["id"] == job_id)
+	if user_id == peer_id and accepted_job == "" and on_board:
 		_broadcast(user_id, job_id, peer_id, randi_range(1, 2147483646))
 
 
@@ -210,13 +221,14 @@ func _server_on_peer_left(peer_id: int) -> void:
 
 func _broadcast(user: int, job: String, by: int, new_seed: int) -> void:
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_set_state(user, job, by, new_seed)
+		_rpc_set_state(user, job, by, new_seed, board_seed)
 	else:
-		_rpc_set_state.rpc(user, job, by, new_seed)
+		_rpc_set_state.rpc(user, job, by, new_seed, board_seed)
 
 
 @rpc("authority", "call_local", "reliable")
-func _rpc_set_state(user: int, job: String, by: int, new_seed: int) -> void:
+func _rpc_set_state(user: int, job: String, by: int, new_seed: int, board: int) -> void:
+	board_seed = board
 	var was_me: bool = user_id == multiplayer.get_unique_id()
 	if job != "" and accepted_job == "":
 		Ledger.reset()  # nowe zlecenie - szkody liczone od zera

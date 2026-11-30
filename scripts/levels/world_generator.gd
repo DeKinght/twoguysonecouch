@@ -96,11 +96,12 @@ var seed_value: int = 0
 ## Środek domu docelowego (do znacznika / nawigacji) i kierunek jego frontu.
 var target_position: Vector3 = Vector3.ZERO
 var target_items: Array[Grabbable] = []
-## Zlecenie (wpis z JobCatalog) - ustawia poziom przed generate(). Puste = pierwsze z katalogu.
+## Zlecenie (oferta z JobBoard) - ustawia poziom przed generate(). Puste = pierwsza oferta
+## z tablicy o ziarnie miasta (do testów).
 var job: Dictionary = {}
-## Dom klienta (z meblami) i pusty dom docelowy (tam trzeba je zawieźć).
-var pickup_house: TargetHouse
-var destination_house: TargetHouse
+## Dom klienta (z meblami) i pusty dom docelowy (tam trzeba je zawieźć) - sceny z scenes/houses.
+var pickup_house: JobHouse
+var destination_house: JobHouse
 var destination_position: Vector3 = Vector3.ZERO
 
 var _rng := RandomNumberGenerator.new()
@@ -392,10 +393,16 @@ func _pick_target() -> void:
 	_type[other] = TARGET
 	_face[other] = d
 	var pickup_center: Vector3 = (_center(m) + _center(other)) * 0.5
+	if job.is_empty():
+		var offers: Array[Dictionary] = JobBoard.generate(seed_value)
+		job = offers[0] if not offers.is_empty() else {}
+	if job.is_empty():
+		push_warning("WorldGenerator: brak zlecenia (brak domów w scenes/houses?)")
+		return
 	pickup_house = _build_house(pickup_center, d, true)
 	target_position = pickup_center
 	target_items = pickup_house.items
-	_build_beacon(pickup_center, "ZLECENIE", Color(1.0, 0.65, 0.2))
+	_build_beacon(pickup_center, pickup_house.roof_height, "ZLECENIE", Color(1.0, 0.65, 0.2))
 
 	# Pusty dom docelowy: inna działka, daleko od domu klienta (najchętniej też przedmieście).
 	var far: Array[Vector2i] = []
@@ -422,8 +429,8 @@ func _pick_target() -> void:
 	_face[dother] = dd
 	destination_position = (_center(dm) + _center(dother)) * 0.5
 	destination_house = _build_house(destination_position, dd, false)
-	destination_house.build_guides(job if not job.is_empty() else JobCatalog.all()[0], pickup_house.items)
-	_build_beacon(destination_position, "DOSTAWA", Color(0.35, 0.95, 0.45))
+	destination_house.build_guides(job, pickup_house.items)
+	_build_beacon(destination_position, destination_house.roof_height, "DOSTAWA", Color(0.35, 0.95, 0.45))
 
 
 # --- 4. Budowa ---------------------------------------------------------------------------
@@ -1009,21 +1016,19 @@ func _apply_atmosphere() -> void:
 
 # --- 5. Dom docelowy ------------------------------------------------------------------------
 
-## Dom ze zlecenia: z meblami klienta (TargetHouse) albo pusty dom docelowy (DestinationHouse).
-func _build_house(center: Vector3, d: int, furnished: bool) -> TargetHouse:
+## Dom ze zlecenia (scena z wylosowanym układem): z meblami klienta (TargetHouse) albo pusty
+## dom docelowy (DestinationHouse).
+func _build_house(center: Vector3, d: int, furnished: bool) -> JobHouse:
 	var dir: Vector2i = DIRS[d]
-	var house := TargetHouse.new()
+	var spec: Dictionary = job["pickup"] if furnished else job["dropoff"]
+	var house := (load(spec["scene"]) as PackedScene).instantiate() as JobHouse
 	house.name = "TargetHouse" if furnished else "DestinationHouse"
-	house.furnished = furnished
-	house.item_rows = job.get("items", [])
+	house.use_layout(int(spec["layout"]))
 	house.position = center
 	house.rotation.y = atan2(-float(dir.x), -float(dir.y))  # front domu (-Z) do ulicy
 	add_child(house)
-	house.build()
-	# Ścieżka od chodnika do drzwi, trawnik przed domem.
-	var to_road := Vector3(dir.x, 0, dir.y)
-	var path_size := Vector2(1.6, 1.2) if d in [N, S] else Vector2(1.2, 1.6)
-	_flat_box(center + to_road * 4.0, path_size, Color(0.66, 0.63, 0.58), 0.015)
+	if furnished:
+		house.spawn_items(job)
 	# Host: przedmioty dodane w trakcie gry trzeba "pokazać" graczom, którzy już są na poziomie.
 	if multiplayer.is_server():
 		for item in house.items:
@@ -1034,7 +1039,8 @@ func _build_house(center: Vector3, d: int, furnished: bool) -> TargetHouse:
 
 
 ## Słup światła nad celem - widać go zza budynków z całego miasta.
-func _build_beacon(at: Vector3, text: String, color: Color) -> void:
+## roof: wysokość dachu domu - słup zaczyna się nad nim, nie w salonie.
+func _build_beacon(at: Vector3, roof: float, text: String, color: Color) -> void:
 	var beam := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 0.8
@@ -1048,7 +1054,7 @@ func _build_beacon(at: Vector3, text: String, color: Color) -> void:
 	cyl.material = mat
 	beam.mesh = cyl
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	beam.position = at + Vector3(0, 41.0, 0)  # zaczyna się 6 m nad ziemią - nad dachem, nie w salonie
+	beam.position = at + Vector3(0, roof + 35.0, 0)
 	add_child(beam)
 	var label := Label3D.new()
 	label.text = text
@@ -1059,7 +1065,7 @@ func _build_beacon(at: Vector3, text: String, color: Color) -> void:
 	label.font_size = 40
 	label.outline_size = 12
 	label.modulate = color.lightened(0.2)
-	label.position = at + Vector3(0, 6.0, 0)
+	label.position = at + Vector3(0, roof, 0)
 	add_child(label)
 
 

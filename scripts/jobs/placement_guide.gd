@@ -5,7 +5,7 @@ extends Node3D
 ##
 ## Węzeł stoi w środku bryły mebla (tak jak środek Grabbable), obrócony jak mebel ma stać.
 ## Pasuje każdy przedmiot z tym samym modelem (np. dowolny z dwóch kartonów), ale jeden
-## przedmiot zajmuje tylko jedno miejsce - przydział robi TargetHouse.update_guides().
+## przedmiot zajmuje tylko jedno miejsce - przydział robi JobHouse.update_guides().
 ## Wszystko liczy się lokalnie u każdego gracza z replikowanych pozycji przedmiotów.
 ##
 ## W konturze stoi ledwo widoczny "duch" mebla (ten sam model, jednolity błękit, prawie
@@ -27,8 +27,6 @@ const GHOST_ALPHA_MIN: float = 0.05
 const GHOST_ALPHA_MAX: float = 0.1
 const GHOST_FADE: float = 4.0  ## szybkość pojawiania się / znikania [1/s]
 const MODEL_SCALE: float = 2.0
-## Modele symetryczne - obojętne, którym bokiem stoją (co 90°).
-const SYMMETRIC: Array[String] = ["cardboardBoxClosed", "tableRound", "tableCoffee"]
 
 var model_name: String = ""
 var model_path: String = ""
@@ -184,7 +182,7 @@ func fits(item: Grabbable) -> bool:
 	var want: Vector3 = global_basis.z
 	var have: Vector3 = item.global_basis.z
 	var diff: float = absf(angle_difference(atan2(want.x, want.z), atan2(have.x, have.z)))
-	if model_name in SYMMETRIC:
+	if ItemCatalog.is_symmetric(model_name):  # obojętne, którym bokiem (co 90°)
 		diff = fmod(diff, PI * 0.5)
 		diff = minf(diff, PI * 0.5 - diff)
 	return diff <= TOLERANCE_YAW

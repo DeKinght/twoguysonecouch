@@ -1,0 +1,273 @@
+@tool
+class_name JobHouse
+extends Node3D
+## Dom ze zlecenia zrobiony ręcznie jako scena (scenes/houses/*.tscn). Ten sam dom służy jako
+## dom klienta (z meblami do zabrania) i jako pusty dom docelowy (kontury, gdzie co postawić).
+##
+## BUDOWA SCENY (patrz scenes/houses/README.md):
+##   <korzeń: JobHouse>
+##     Shell          - bryła: ściany, podłogi, schody, drzwi (Door), światła, kolizje
+##     DeliveryZone   - Area3D z kształtem obejmującym wnętrze (rzeczy w środku = dowiezione)
+##     Layouts
+##       Uklad1       - jeden schemat wnętrza: ścianki działowe, kuchnia, łazienka (statyczne)
+##         ...          i sloty ItemSlot (miejsca na meble)
+##       Uklad2 ...   - inny schemat tej samej bryły
+## Gra losuje jeden układ, resztę usuwa. Układ może mieć własną DeliveryZone (np. mieszkanie
+## na 2. piętrze kamienicy) - wtedy liczy się ona zamiast tej z korzenia.
+##
+## Działka ma LOT_SIZE (18 x 9 m), środek w początku sceny, ulica od strony -Z (front domu).
+## W edytorze widać obrys działki i strzałkę do ulicy.
+
+const LOT_SIZE := Vector2(18.0, 9.0)
+
+## Nazwa domu (na karcie zlecenia, np. "kawalerka", "kamienica").
+@export var display_name: String = "dom"
+## Jak często ten dom trafia się w zleceniach (względem innych domów).
+@export_range(0.0, 10.0, 0.1) var weight: float = 1.0
+@export var can_be_pickup: bool = true
+@export var can_be_destination: bool = true
+## Wysokość dachu [m] - nad nim zaczyna się słup światła nad celem.
+@export var roof_height: float = 6.0
+
+## Wypełniane w grze:
+var items: Array[Grabbable] = []
+var delivery_zone: Area3D
+var guides: Array[PlacementGuide] = []
+var layout: Node3D
+
+var _guide_items: Array = []
+var _guide_timer: float = 0.0
+
+
+func _ready() -> void:
+	if Engine.is_editor_hint():
+		_build_lot_preview()
+		return
+	for light in find_children("*", "OmniLight3D", true, false):
+		RenderTuning.tune_lamp(light)
+	delivery_zone = _find_zone()
+	if delivery_zone != null:
+		delivery_zone.collision_layer = 0
+		delivery_zone.collision_mask = 4  # przedmioty
+		delivery_zone.monitorable = false
+		RenderTuning.mark_interior(self, zone_bounds())
+
+
+# --- Układy i sloty -----------------------------------------------------------------------
+
+func layout_nodes() -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	var root: Node = get_node_or_null("Layouts")
+	if root != null:
+		for c in root.get_children():
+			if c is Node3D:
+				out.append(c)
+	return out
+
+
+## Sloty układu w kolejności drzewa (ta sama u każdego gracza).
+static func slots_in(node: Node) -> Array[ItemSlot]:
+	var out: Array[ItemSlot] = []
+	for n in node.find_children("*", "ItemSlot", true, false):
+		out.append(n as ItemSlot)
+	return out
+
+
+## Zostawia tylko układ `index` (wołać PRZED dodaniem domu do drzewa).
+func use_layout(index: int) -> void:
+	var all: Array[Node3D] = layout_nodes()
+	for i in all.size():
+		if i == index:
+			layout = all[i]
+			layout.visible = true
+		else:
+			all[i].get_parent().remove_child(all[i])
+			all[i].free()
+
+
+## Ścieżka slotu względem domu (tak zapisuje ją zlecenie).
+func slot_path(slot: ItemSlot) -> String:
+	return String(get_path_to(slot)) if slot.is_inside_tree() else _relative_path(slot)
+
+
+func _relative_path(node: Node) -> String:
+	var parts: PackedStringArray = []
+	var n: Node = node
+	while n != null and n != self:
+		parts.insert(0, String(n.name))
+		n = n.get_parent()
+	return "/".join(parts)
+
+
+func _find_zone() -> Area3D:
+	if layout != null:
+		var own := layout.get_node_or_null("DeliveryZone") as Area3D
+		if own != null:
+			return own
+	return get_node_or_null("DeliveryZone") as Area3D
+
+
+## Obrys strefy dostawy w układzie domu.
+func zone_bounds() -> AABB:
+	var box := AABB()
+	var first: bool = true
+	if delivery_zone == null:
+		return box
+	for c in delivery_zone.find_children("*", "CollisionShape3D", true, false):
+		var cs := c as CollisionShape3D
+		if not (cs.shape is BoxShape3D):
+			continue
+		var size: Vector3 = (cs.shape as BoxShape3D).size
+		var local: Transform3D = global_transform.affine_inverse() * cs.global_transform
+		var b: AABB = local * AABB(-size * 0.5, size)
+		box = b if first else box.merge(b)
+		first = false
+	return box
+
+
+# --- Dom klienta: meble ----------------------------------------------------------------------
+
+## Stawia rzeczy ze zlecenia (job["items"], pole "slot") - wszystkie, także te, które zostają.
+func spawn_items(job: Dictionary) -> void:
+	var root := Node3D.new()
+	root.name = "Items"
+	add_child(root)
+	var scene: PackedScene = load("res://scenes/items/grabbable.tscn")
+	var models: Dictionary = {}  # slot -> model (do stawiania rzeczy jedna na drugiej)
+	for it: Dictionary in job.get("items", []):
+		models[it["slot"]] = it["model"]
+	for it: Dictionary in job.get("items", []):
+		var slot := get_node_or_null(NodePath(it["slot"])) as ItemSlot
+		if slot == null:
+			push_warning("JobHouse %s: brak slotu %s" % [name, it["slot"]])
+			continue
+		var item: Grabbable = scene.instantiate()
+		item.name = it["node"]
+		item.model = load(ItemCatalog.model_path(it["model"]))
+		item.item_name = it["name"]
+		item.mass = it["mass"]
+		item.value = it["value"]
+		item.durability = it["durability"]
+		item.label_text = it.get("label", "")
+		item.required = it.get("required", false)
+		var size: Vector3 = ItemCatalog.model_size(it["model"])
+		var at: Transform3D = _place(slot, models, size.y)
+		root.add_child(item)
+		item.global_transform = at
+		items.append(item)
+
+
+## Gdzie stoi środek rzeczy o wysokości `height` w slocie (z uwzględnieniem podstawy).
+func _place(slot: ItemSlot, models: Dictionary, height: float) -> Transform3D:
+	var base: Vector3 = slot.global_position
+	var sup: ItemSlot = slot.support_slot()
+	if sup != null and models.has(slot_path(sup)):
+		base.y = sup.global_position.y + ItemCatalog.model_size(models[slot_path(sup)]).y
+	var yaw: float = atan2(slot.global_basis.z.x, slot.global_basis.z.z)
+	return Transform3D(Basis(Vector3.UP, yaw), base + Vector3(0, height * 0.5 + 0.02, 0))
+
+
+# --- Dom docelowy: kontury ------------------------------------------------------------------
+
+## Kontur każdej rzeczy do przewiezienia na jej slocie w tym domu (pole "dest").
+func build_guides(job: Dictionary, moving_items: Array) -> void:
+	var root := Node3D.new()
+	root.name = "Guides"
+	add_child(root)
+	_guide_items = moving_items
+	var models: Dictionary = {}  # slot docelowy -> model
+	for it: Dictionary in job.get("items", []):
+		if it.get("required", false) and String(it.get("dest", "")) != "":
+			models[it["dest"]] = it["model"]
+	for it: Dictionary in job.get("items", []):
+		if not it.get("required", false) or String(it.get("dest", "")) == "":
+			continue
+		var slot := get_node_or_null(NodePath(it["dest"])) as ItemSlot
+		if slot == null:
+			push_warning("JobHouse %s: brak slotu %s" % [name, it["dest"]])
+			continue
+		var size: Vector3 = ItemCatalog.model_size(it["model"])
+		var guide := PlacementGuide.new()
+		guide.name = "Guide_" + String(it["node"])
+		guide.value = it["value"]
+		root.add_child(guide)
+		guide.global_transform = _place(slot, models, size.y)
+		guide.setup(it["model"], ItemCatalog.model_path(it["model"]), size)
+		guides.append(guide)
+
+
+func _process(delta: float) -> void:
+	if Engine.is_editor_hint() or guides.is_empty():
+		return
+	_guide_timer -= delta
+	if _guide_timer <= 0.0:
+		_guide_timer = 0.25
+		update_guides()
+
+
+## Które rzeczy stoją na swoich miejscach (jeden przedmiot = jedno miejsce). Liczone lokalnie
+## u każdego gracza (pozycje przedmiotów są replikowane); host bierze to do wypłaty.
+func update_guides() -> Dictionary:
+	var used: Dictionary = {}
+	var placed: int = 0
+	var placed_value: float = 0.0
+	for guide: PlacementGuide in guides:
+		var match_item: Grabbable = null
+		for entry in _guide_items:  # bez typu - zniszczony przedmiot to zwolniony obiekt
+			if not is_instance_valid(entry) or used.has(entry):
+				continue
+			if guide.fits(entry as Grabbable):
+				match_item = entry
+				break
+		var near: bool = match_item != null
+		if not near:
+			for entry in _guide_items:  # jakikolwiek mebel blisko - duch nie zlewa się z nim
+				if is_instance_valid(entry) and guide.is_near(entry):
+					near = true
+					break
+		guide.set_ghost_hidden(near)
+		if match_item != null:
+			used[match_item] = true
+			placed += 1
+			placed_value += guide.value
+		if guide.placed_item != match_item:
+			guide.set_placed(match_item)
+	return {"placed": placed, "placed_value": placed_value}
+
+
+# --- Podgląd działki w edytorze (bez właściciela - nie zapisuje się w scenie) ------------------
+
+func _build_lot_preview() -> void:
+	var old: Node = get_node_or_null("EditorLot")
+	if old != null:
+		old.free()
+	var holder := Node3D.new()
+	holder.name = "EditorLot"
+	add_child(holder)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.75, 0.2)
+	var im := ImmediateMesh.new()
+	im.surface_begin(Mesh.PRIMITIVE_LINES, mat)
+	var h := LOT_SIZE * 0.5
+	var c: Array[Vector3] = [Vector3(-h.x, 0.02, -h.y), Vector3(h.x, 0.02, -h.y),
+			Vector3(h.x, 0.02, h.y), Vector3(-h.x, 0.02, h.y)]
+	for i in 4:
+		im.surface_add_vertex(c[i])
+		im.surface_add_vertex(c[(i + 1) % 4])
+	# Strzałka do ulicy (front domu, -Z).
+	for p: Vector3 in [Vector3(0, 0.02, -h.y), Vector3(0, 0.02, -h.y - 2.0),
+			Vector3(0, 0.02, -h.y - 2.0), Vector3(-0.6, 0.02, -h.y - 1.3),
+			Vector3(0, 0.02, -h.y - 2.0), Vector3(0.6, 0.02, -h.y - 1.3)]:
+		im.surface_add_vertex(p)
+	im.surface_end()
+	var lines := MeshInstance3D.new()
+	lines.mesh = im
+	holder.add_child(lines)
+	var label := Label3D.new()
+	label.text = "ULICA (front domu)"
+	label.pixel_size = 0.01
+	label.modulate = Color(1.0, 0.75, 0.2)
+	label.rotation.x = -PI * 0.5
+	label.position = Vector3(0, 0.03, -h.y - 3.0)
+	holder.add_child(label)
