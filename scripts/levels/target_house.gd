@@ -258,6 +258,13 @@ func update_guides() -> Dictionary:
 			if guide.fits(entry as Grabbable):
 				match_item = entry
 				break
+		var near: bool = match_item != null
+		if not near:
+			for entry in _guide_items:  # jakikolwiek mebel blisko - duch nie zlewa się z nim
+				if is_instance_valid(entry) and guide.is_near(entry):
+					near = true
+					break
+		guide.set_ghost_hidden(near)
 		if match_item != null:
 			used[match_item] = true
 			placed += 1

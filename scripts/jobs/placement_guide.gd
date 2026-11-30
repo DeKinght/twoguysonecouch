@@ -7,6 +7,10 @@ extends Node3D
 ## Pasuje każdy przedmiot z tym samym modelem (np. dowolny z dwóch kartonów), ale jeden
 ## przedmiot zajmuje tylko jedno miejsce - przydział robi TargetHouse.update_guides().
 ## Wszystko liczy się lokalnie u każdego gracza z replikowanych pozycji przedmiotów.
+##
+## W konturze stoi ledwo widoczny "duch" mebla (ten sam model, jednolity błękit, prawie
+## przezroczysty) - widać, co ma tu stanąć. Znika, gdy w pobliżu jest prawdziwy mebel
+## (żeby się z nim nie zlewał) i gdy miejsce jest zajęte.
 
 const COLOR_EMPTY := Color(0.35, 0.8, 1.0, 0.95)
 const COLOR_DONE := Color(0.35, 1.0, 0.45, 0.95)
@@ -18,6 +22,11 @@ const TOLERANCE: float = 0.3
 const TOLERANCE_SIZE: float = 0.1
 const TOLERANCE_Y: float = 0.4
 const TOLERANCE_YAW: float = deg_to_rad(25.0)
+## Duch: przezroczystość (pulsuje lekko między tymi wartościami) i skala modeli Kenney (1:2).
+const GHOST_ALPHA_MIN: float = 0.05
+const GHOST_ALPHA_MAX: float = 0.1
+const GHOST_FADE: float = 4.0  ## szybkość pojawiania się / znikania [1/s]
+const MODEL_SCALE: float = 2.0
 ## Modele symetryczne - obojętne, którym bokiem stoją (co 90°).
 const SYMMETRIC: Array[String] = ["cardboardBoxClosed", "tableRound", "tableCoffee"]
 
@@ -30,6 +39,10 @@ var value: float = 0.0
 
 var _mat: StandardMaterial3D
 var _fill_mat: StandardMaterial3D
+var _ghost: Node3D
+var _ghost_mat: StandardMaterial3D
+var _ghost_level: float = 1.0   ## 0..1, płynne znikanie
+var _ghost_wanted: bool = true
 
 
 func setup(p_model_name: String, p_model_path: String, p_size: Vector3) -> void:
@@ -76,6 +89,58 @@ func _build() -> void:
 	fill.position.y = -h.y + 0.012
 	fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(fill)
+	_build_ghost()
+
+
+## Półprzezroczysty model mebla wyśrodkowany w konturze (bez cieni i kolizji).
+func _build_ghost() -> void:
+	if not ResourceLoader.exists(model_path):
+		return
+	_ghost_mat = StandardMaterial3D.new()
+	_ghost_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_ghost_mat.albedo_color = Color(0.55, 0.85, 1.0, GHOST_ALPHA_MAX)
+	_ghost = (load(model_path) as PackedScene).instantiate()
+	_ghost.name = "Ghost"
+	_ghost.scale = Vector3.ONE * MODEL_SCALE
+	add_child(_ghost)
+	var bounds := AABB()
+	var first: bool = true
+	for node: Node in _ghost.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		mi.material_override = _ghost_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var t := Transform3D.IDENTITY
+		var n: Node = mi
+		while n != self and n is Node3D:
+			t = (n as Node3D).transform * t
+			n = n.get_parent()
+		var box: AABB = t * mi.get_aabb()
+		bounds = box if first else bounds.merge(box)
+		first = false
+	_ghost.position -= bounds.get_center()  # środek modelu = środek konturu (jak w Grabbable)
+
+
+func _process(delta: float) -> void:
+	if _ghost == null:
+		return
+	_ghost_level = move_toward(_ghost_level, 1.0 if _ghost_wanted else 0.0, delta * GHOST_FADE)
+	_ghost.visible = _ghost_level > 0.01
+	if _ghost.visible:
+		var pulse: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * 2.0)
+		_ghost_mat.albedo_color.a = lerpf(GHOST_ALPHA_MIN, GHOST_ALPHA_MAX, pulse) * _ghost_level
+
+
+## Prawdziwy mebel jest blisko (niesiony albo już stoi) - duch znika, żeby się z nim nie zlewał.
+func set_ghost_hidden(hidden: bool) -> void:
+	_ghost_wanted = not hidden
+
+
+## Czy jakaś część przedmiotu jest w pobliżu konturu (w poziomie i w pionie).
+func is_near(item: Node3D) -> bool:
+	var rel: Vector3 = item.global_position - global_position
+	var reach: float = maxf(size.x, size.z) * 0.5 + 0.8
+	return Vector2(rel.x, rel.z).length() < reach and absf(rel.y) < size.y + 1.0
 
 
 ## Krawędź z kresek: cienkie prostopadłościany co DASH + GAP.
