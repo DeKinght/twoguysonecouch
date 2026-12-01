@@ -10,7 +10,14 @@ extends CharacterBody3D
 ## sterować, kamera opada i przechyla się, a cudza kapsuła leży na boku.
 ## Przewrócić może uderzenie ciężkiego przedmiotu, upadek z wysoka albo popchnięcie (B).
 
+## Kroki: jeden plik = JEDEN krok. Na każdą nawierzchnię (Surfaces.ALL) pliki
+## <nawierzchnia>.wav, <nawierzchnia>_2.wav ... (też .ogg/.mp3) - losowany przy każdym kroku.
+const FOOTSTEP_DIR: String = "res://assets/audio/footsteps/"
+## Stary dźwięk (2 s chodzenia) - tylko gdy nie ma żadnego z nowych.
 const STEP_SOUND: String = "res://assets/audio/footsteps/footstep.mp3"
+## Głos i odgłosy postaci: shove (popchnięcie), hurt (przewrócenie) + warianty _2, _3...
+const VOICE_DIR: String = "res://assets/audio/player/"
+const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 
 @export_group("Ruch")
 @export var walk_speed: float = 4.1
@@ -120,6 +127,10 @@ var _last_knock_request: float = -100.0
 
 # Kroki (liczone lokalnie u każdego - także dla cudzych postaci, z ich ruchu).
 var _step_player: AudioStreamPlayer3D
+## Nawierzchnia -> AudioStreamRandomizer z wariantami kroku.
+var _step_streams: Dictionary = {}
+var _sfx_player: AudioStreamPlayer3D
+var _sfx_streams: Dictionary = {}
 var _step_timer: float = 0.0
 var _last_step_pos: Vector3
 var _ground_speed: float = 0.0  ## wygładzona prędkość pozioma (też dla cudzych postaci)
@@ -324,6 +335,7 @@ func knock_down(impulse: Vector3, duration: float) -> void:
 	net_down = true
 	velocity += impulse.limit_length(8.0)
 	grabber.release()
+	_broadcast_sfx("hurt")
 
 
 ## Wołane na HOŚCIE (z uderzenia przedmiotu lub z popchnięcia): przekazuje
@@ -373,6 +385,7 @@ func _try_shove() -> void:
 			van.request_flip()
 		return
 	_shove_cd = shove_cooldown
+	_broadcast_sfx("shove")
 	if multiplayer.is_server():
 		_server_shove(multiplayer.get_unique_id(), best_id)
 	else:
@@ -409,15 +422,19 @@ func _server_shove(sender_id: int, target_id: int) -> void:
 # --- Sieć -----------------------------------------------------------------------
 
 func _setup_footsteps() -> void:
-	if not ResourceLoader.exists(STEP_SOUND):
+	for surface: String in Surfaces.ALL:
+		var stream: AudioStream = _load_variants(FOOTSTEP_DIR, surface, 1.06, 1.5)
+		if stream != null:
+			_step_streams[surface] = stream
+	if _step_streams.is_empty() and ResourceLoader.exists(STEP_SOUND):
+		var legacy := AudioStreamRandomizer.new()
+		legacy.add_stream(-1, load(STEP_SOUND) as AudioStream)
+		legacy.random_pitch = 1.06
+		_step_streams[Surfaces.CONCRETE] = legacy
+	_setup_sfx()
+	if _step_streams.is_empty():
 		return
-	# Randomizer z jednym dźwiękiem: każdy krok brzmi minimalnie inaczej.
-	var variants := AudioStreamRandomizer.new()
-	variants.add_stream(-1, load(STEP_SOUND) as AudioStream)
-	variants.random_pitch = 1.06           # ±6% wysokości przy każdym kroku
-	variants.random_volume_offset_db = 1.5
 	_step_player = AudioStreamPlayer3D.new()
-	_step_player.stream = variants
 	_step_player.position = Vector3(0, 0.05, 0)  # przy stopach
 	_step_player.unit_size = 4.0
 	_step_player.max_distance = 25.0
@@ -474,9 +491,67 @@ func _gait() -> int:
 
 
 func _play_step(gait: int, extra_db: float) -> void:
+	var surface: String = Surfaces.under(get_world_3d().direct_space_state, global_position, [get_rid()])
+	while not _step_streams.has(surface) and Surfaces.FALLBACK.has(surface):
+		surface = Surfaces.FALLBACK[surface]
+	var stream: AudioStream = _step_streams.get(surface, _step_streams.values()[0])
+	if _step_player.stream != stream:
+		_step_player.stream = stream
 	_step_player.pitch_scale = [step_pitch_walk, step_pitch_sprint, step_pitch_crouch][gait]
 	_step_player.volume_db = (crouch_step_volume_db if gait == 2 else step_volume_db) + extra_db
 	_step_player.play()
+
+
+## Wszystkie warianty dźwięku `base` z katalogu (base, base_2, base_3...) w jednym randomizerze
+## (losowy wariant + lekka zmiana wysokości i głośności). null = nie ma żadnego pliku.
+func _load_variants(dir: String, base: String, pitch: float, volume_db: float) -> AudioStream:
+	var r := AudioStreamRandomizer.new()
+	r.random_pitch = pitch
+	r.random_volume_offset_db = volume_db
+	for i in range(1, 13):
+		var name_i: String = base if i == 1 else "%s_%d" % [base, i]
+		for ext: String in SOUND_EXTS:
+			if ResourceLoader.exists(dir + name_i + ext):
+				r.add_stream(-1, load(dir + name_i + ext) as AudioStream)
+				break
+	return r if r.streams_count > 0 else null
+
+
+# --- Odgłosy postaci (popchnięcie, przewrócenie) --------------------------------------
+
+func _setup_sfx() -> void:
+	for sound: String in ["shove", "hurt"]:
+		var stream: AudioStream = _load_variants(VOICE_DIR, sound, 1.08, 1.0)
+		if stream != null:
+			_sfx_streams[sound] = stream
+	if _sfx_streams.is_empty():
+		return
+	_sfx_player = AudioStreamPlayer3D.new()
+	_sfx_player.position = Vector3(0, 1.5, 0)  # na wysokości głowy
+	_sfx_player.unit_size = 6.0
+	_sfx_player.max_distance = 35.0
+	_sfx_player.max_polyphony = 2
+	add_child(_sfx_player)
+
+
+## Odgłos tej postaci u wszystkich graczy (woła właściciel postaci).
+func _broadcast_sfx(sound: String) -> void:
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		_play_sfx(sound)
+	else:
+		rpc_sfx.rpc(sound)
+
+
+@rpc("authority", "call_local", "unreliable")
+func rpc_sfx(sound: String) -> void:
+	_play_sfx(sound)
+
+
+func _play_sfx(sound: String) -> void:
+	if _sfx_player == null or not _sfx_streams.has(sound):
+		return
+	_sfx_player.stream = _sfx_streams[sound]
+	_sfx_player.play()
 
 
 func _remote_update(delta: float) -> void:

@@ -349,6 +349,30 @@ func _inward(m: Vector2i) -> int:
 	return N
 
 
+## Pół szerokości jezdni w kaflu drogi [m] - dalej od osi jest chodnik (szacunek z modeli KayKit).
+const ROAD_HALF_WIDTH: float = 2.8
+
+
+## Nawierzchnia w punkcie (kroki; Surfaces.under) - ziemia miasta to jedna płyta kolizji,
+## więc rodzaj bierzemy z planu: jezdnia / chodnik, ogródki przedmieść, parki, place.
+func surface_at(p: Vector3) -> String:
+	var p2 := Vector2(p.x, p.z)
+	var m := Vector2i(roundi((p2.x - ORIGIN.x) / M), roundi((p2.y - ORIGIN.y) / M))
+	match int(_type.get(m, EMPTY)):
+		ROAD:
+			var d: Vector2 = p2 - _center2(m)
+			var mask: int = _road_mask.get(m, 0)
+			if (mask & (N | S) and absf(d.x) < ROAD_HALF_WIDTH) 					or (mask & (E | W) and absf(d.y) < ROAD_HALF_WIDTH):
+				return Surfaces.ASPHALT
+			return Surfaces.CONCRETE
+		HQ:
+			return Surfaces.ASPHALT
+		PARK, TARGET, EMPTY:
+			return Surfaces.GRASS
+		_:  # BUILDING, BOUNDARY: przedmieścia - ogródki, reszta - bruk / płyty
+			return Surfaces.GRASS if _district_of(m) == SUBURBAN else Surfaces.CONCRETE
+
+
 func _module_rect(m: Vector2i) -> Rect2:
 	var c: Vector2 = _center2(m)
 	return Rect2(c - Vector2(M, M) * 0.5 + Vector2(0.01, 0.01), Vector2(M, M) - Vector2(0.02, 0.02))

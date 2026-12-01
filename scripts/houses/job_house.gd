@@ -37,6 +37,8 @@ var layout: Node3D
 
 var _guide_items: Array = []
 var _guide_timer: float = 0.0
+var _floors: Array = []   ## [AABB, nawierzchnia] płaskich siatek z rozpoznaną nawierzchnią
+var _floors_ready: bool = false
 
 
 func _ready() -> void:
@@ -271,3 +273,37 @@ func _build_lot_preview() -> void:
 	label.rotation.x = -PI * 0.5
 	label.position = Vector3(0, 0.03, -h.y - 3.0)
 	holder.add_child(label)
+
+
+# --- Nawierzchnia (dźwięk kroków) -----------------------------------------------------------
+
+## Woła Surfaces.under, gdy postać stoi na czymś z tego domu. Najwyższa płaska siatka pod
+## punktem, której nazwa albo materiał mówi, z czego jest ("PlytkiKuchnia" - płytki);
+## domyślnie drewno (podłogi w domach). Dywany mają własne kolizje - rozpozna je Surfaces.
+func surface_at(pos: Vector3) -> String:
+	if not _floors_ready:
+		_floors_ready = true
+		for node in find_children("*", "MeshInstance3D", true, false):
+			var mi := node as MeshInstance3D
+			if not mi.is_visible_in_tree():
+				continue
+			var kind: String = Surfaces.keyword(String(mi.name))
+			if kind == "":
+				kind = Surfaces.mesh_keyword(mi)
+			if kind == "":
+				continue
+			var box: AABB = mi.global_transform * mi.get_aabb()
+			if box.size.y <= 0.4:  # tylko płaskie (podłogi, nakładki), nie meble
+				_floors.append([box, kind])
+	var best: String = Surfaces.WOOD
+	var best_top: float = -INF
+	for entry: Array in _floors:
+		var box: AABB = entry[0]
+		if pos.x < box.position.x or pos.x > box.end.x or pos.z < box.position.z or pos.z > box.end.z:
+			continue
+		if pos.y < box.position.y - 0.3 or pos.y > box.end.y + 0.3:
+			continue
+		if box.end.y > best_top:
+			best_top = box.end.y
+			best = entry[1]
+	return best
