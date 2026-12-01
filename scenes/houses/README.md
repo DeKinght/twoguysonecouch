@@ -22,27 +22,27 @@ klatka schodowa, 3 układy - po jednym mieszkaniu na każdym piętrze).
    Podłoga parteru na wysokości ok. 0,05 m (chodnik jest na 0).
 4. **Shell** - bryła, ta sama w każdym układzie:
    - ściany: `CSGCombiner3D` z włączonym **Use Collision**, w nim `CSGBox3D` (rozciągasz
-     uchwytami). Otwór na drzwi/okno = `CSGBox3D` z **Operation: Subtraction** (na końcu listy),
+	 uchwytami). Otwór na drzwi/okno = `CSGBox3D` z **Operation: Subtraction** (na końcu listy),
    - podłogi i sufity: `MeshInstance3D` z `BoxMesh` albo też `CSGBox3D`,
    - materiały gotowe do przeciągnięcia: `scenes/houses/materials/*.tres`,
    - drzwi: węzeł **Door** w zawiasie (ustaw `panel_size`, `panel_offset`, `panel_model`
-     - najprościej skopiuj drzwi z szablonu i przesuń),
+	 - najprościej skopiuj drzwi z szablonu i przesuń),
    - schody: węzeł **StairsFlight** (stoi na dole biegu, idzie w +Z; `rise` = wysokość piętra,
-     `run` ≥ 1,4 × rise). Ma gładką rampę jako kolizję - wnosi się po niej meble,
+	 `run` ≥ 1,4 × rise). Ma gładką rampę jako kolizję - wnosi się po niej meble,
    - światła: `OmniLight3D`,
    - gotowy budynek z modelu (np. Kenney Suburban): węzeł **ModelShell** - robi przezroczyste
-     szyby, ściany widoczne od środka i wycina `cut_boxes` (np. drzwi z modelu). Kolizję ścian
-     trzeba wtedy dodać osobno (`StaticBody3D` + `CollisionShape3D`) - patrz `domek.tscn`.
+	 szyby, ściany widoczne od środka i wycina `cut_boxes` (np. drzwi z modelu). Kolizję ścian
+	 trzeba wtedy dodać osobno (`StaticBody3D` + `CollisionShape3D`) - patrz `domek.tscn`.
 5. **DeliveryZone** (`Area3D` z `CollisionShape3D`, kształt Box) - całe wnętrze. Rzeczy w tej
    strefie liczą się jako "dowiezione".
 6. **Layouts / Uklad1, Uklad2...** - schematy wnętrza tej samej bryły. Gra losuje jeden,
    resztę usuwa. W układzie:
    - ścianki działowe (CSG jak wyżej), drzwi między pokojami,
    - zabudowa, która zostaje (kuchnia, wanna, toaleta, dywany): węzeł **StaticProp** z modelem
-     z `assets/models/furniture` (skala 2 jest domyślna, `collide` wyłącz dla dywanów),
+	 z `assets/models/furniture` (skala 2 jest domyślna, `collide` wyłącz dla dywanów),
    - **ItemSlot** - miejsce na mebel (patrz niżej),
    - opcjonalnie własna `DeliveryZone` - gdy zlecenie dotyczy tylko jednego mieszkania
-     w budynku (tak jest w kamienicy: każdy układ to inne piętro).
+	 w budynku (tak jest w kamienicy: każdy układ to inne piętro).
    Nowy układ: zaznacz `Uklad1` → **Ctrl+D**, zmień nazwę i poprzestawiaj. Podczas edycji
    ukryj pozostałe układy ikoną oka (w grze wybrany i tak będzie widoczny).
 
