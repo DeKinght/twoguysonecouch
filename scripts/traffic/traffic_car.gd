@@ -15,22 +15,32 @@ extends RigidBody3D
 ## potem wraca na pas (w razie potrzeby cofając), a gdy drogę na dłużej blokuje stojący
 ## van lub gracz - trąbi i omija go lewym pasem, jeśli z naprzeciwka nic nie jedzie.
 ##
+## KIEROWCA: każde auto losuje poziom agresji (0 = spokojny, 1 = narwany). Od niego zależą:
+## prędkość, przyspieszanie, późne hamowanie, odstęp od poprzedzającego, szybkość w zakrętach,
+## cierpliwość (po ilu sekundach omija przeszkodę), zapas przy wyprzedzaniu i trąbienie.
+## Agresywni wyprzedzają też wolno jadące auta (śmieciarka, ciężarówka) na prostym odcinku.
+## Do tego każdy trochę inaczej trzyma pas (przesunięcie + lekkie "pływanie").
+##
+## KOLEJKA: auto stojące za trwałą przeszkodą (van, gracz, rozbite auto) ma `stuck_flag`;
+## auta za nim wiedzą, że to nie zwykła kolejka do skrzyżowania, i też mogą omijać.
+##
 ## KLIENT: ciało zamrożone (kinematyczne - gracze się od niego odbijają), pozycja z interpolacji.
 
 enum { DRIVE, SHOCK, RECOVER, REVERSE }
 
 const G: float = 9.8
 const MU: float = 0.9             ## przyczepność opon (sucha jezdnia)
-const ACCEL: float = 2.6
-const BRAKE_COMFORT: float = 3.0
+const ACCEL: float = 2.6           ## (średni kierowca - patrz `accel`)
+const BRAKE_COMFORT: float = 3.0   ## (średni kierowca - patrz `brake_comfort`)
 const BRAKE_PED: float = 7.0      ## hamowanie awaryjne przed pieszym (i tak ogranicza je µ·g)
 const BRAKE_MAX: float = 9.0
 const KNOCK_SPEED: float = 2.5
-const OVERTAKE_WAIT: float = 3.0  ## tyle sekund stania za nieruchomą przeszkodą, zanim auto ją wyminie
 const STOP_BEHIND_OBSTACLE: float = 5.0  ## odstęp za nieruchomą przeszkodą (miejsce na wyjazd w bok)
 const PASS_MARGIN: float = 0.45   ## odstęp w bok od mijanej przeszkody [m]
 const MAX_RIGHT_NUDGE: float = 1.0  ## najwyżej tyle w prawo (w stronę krawężnika) przy omijaniu
 const QUICK_NUDGE: float = 1.8    ## do tylu metrów w bok omija w biegu, bez zatrzymania
+## Najdalej w lewo przy omijaniu (oś przeciwnego pasa to 2,9 m) - dalej już się nie zmieści.
+const MAX_LEFT_SHIFT: float = TrafficManager.LANE * 2.0 + 0.9
 const WHEEL_NAMES: Array[String] = ["wheel-front-left", "wheel-front-right", "wheel-back-left", "wheel-back-right"]
 
 var id: int = 0
@@ -42,6 +52,21 @@ var wheelbase: float = 2.4
 var wheel_r: float = 0.45
 var steer: float = 0.0
 var unseen: float = 0.0
+## Ciężkie auto (ciężarówka, śmieciarka, dostawczak) - wolniejsze. Ustawia TrafficManager.
+var heavy: bool = false
+
+# --- Charakter kierowcy (losowany na hoście) ---
+var aggr: float = 0.5              ## agresja 0..1
+var accel: float = ACCEL
+var brake_comfort: float = BRAKE_COMFORT
+var follow_gap: float = 2.2        ## odstęp od poprzedzającego przy staniu [m]
+var overtake_wait: float = 3.0     ## tyle sekund stania za przeszkodą, zanim ją wyminie
+var curve_factor: float = 1.0      ## mnożnik prędkości w zakrętach
+var shift_rate: float = 1.6        ## jak szybko zjeżdża w bok [m/s]
+var lane_bias: float = 0.0         ## stałe przesunięcie na pasie [m]
+var _wobble: float = 0.0           ## faza "pływania" po pasie i wahań prędkości
+## Stoi za trwałą przeszkodą (nie w zwykłej kolejce do skrzyżowania) - widzą to auta za nim.
+var stuck_flag: bool = false
 
 # --- SI (host) ---
 var legs: Array = []              ## kolejne odcinki trasy (TrafficManager.make_leg)
@@ -66,10 +91,14 @@ var _blocked_t: float = 0.0
 var _shift: float = 0.0           ## przesunięcie toru w bok (ujemne = lewy pas, omijanie)
 var _shift_target: float = 0.0
 var _shift_until: float = 0.0
+var _backoff_t: float = 0.0       ## cofa kawałek, żeby zrobić miejsce na wyjazd w bok
+var _passing: TrafficCar = null   ## wyprzedzane jadące auto
+var _follow_slow_t: float = 0.0   ## jak długo wlecze się za wolnym autem
 var _prev_vel: Vector3 = Vector3.ZERO
 var _age: float = 0.0
 var _center_z: float = 0.0
 var _lat_err: float = 0.0
+var _lat_left: float = 0.0        ## o ile środek auta jest na lewo od toru (ze znakiem) [m]
 var _head_err: float = 0.0
 
 # --- Klient ---
@@ -95,8 +124,18 @@ func _ready() -> void:
 	_build_visual()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = id * 7919 + 13
-	cruise = rng.randf_range(9.0, 12.5)
+	aggr = clampf(rng.randfn(0.5, 0.24), 0.0, 1.0)
+	cruise = lerpf(8.3, 13.8, aggr) * rng.randf_range(0.93, 1.07) * (0.8 if heavy else 1.0)
+	accel = lerpf(1.8, 3.5, aggr) * (0.75 if heavy else 1.0)
+	brake_comfort = lerpf(2.4, 4.2, aggr)
+	follow_gap = lerpf(3.4, 1.5, aggr) + rng.randf_range(-0.2, 0.3)
+	overtake_wait = lerpf(6.0, 0.8, aggr) + rng.randf_range(0.0, 1.2)
+	curve_factor = lerpf(0.85, 1.22, aggr)
+	shift_rate = lerpf(1.2, 2.7, aggr)
+	lane_bias = rng.randf_range(-0.22, 0.18)
+	_wobble = rng.randf() * TAU
 	reaction = rng.randf_range(0.55, 1.15) if rng.randf() > 0.12 else rng.randf_range(1.4, 1.9)  # zagapieni
+	reaction *= lerpf(1.15, 0.85, aggr)
 	_ai_timer = rng.randf() * 0.1
 	_horn = AudioStreamPlayer3D.new()
 	_horn.stream = manager.horn_stream
@@ -222,6 +261,7 @@ func _project() -> void:
 	var best_leg: int = 0
 	var best_s: float = 0.0
 	var best_t: Vector3 = forward()
+	var best_p: Vector3 = p
 	for li in mini(2, legs.size()):
 		var leg: Dictionary = legs[li]
 		var pts: PackedVector3Array = leg["pts"]
@@ -239,6 +279,7 @@ func _project() -> void:
 				best_leg = li
 				best_s = cum[k - 1] + sqrt(len2) * t
 				best_t = seg.normalized()
+				best_p = a + seg * t
 	while best_leg > 0:
 		_pop_leg()
 		best_leg -= 1
@@ -247,6 +288,7 @@ func _project() -> void:
 		leg_s -= legs[0]["len"]
 		_pop_leg()
 	_lat_err = sqrt(best_d)
+	_lat_left = (p - best_p).dot(-best_t.cross(Vector3.UP))
 	var f: Vector3 = forward()
 	_head_err = absf(atan2(f.cross(best_t).y, f.dot(best_t)))
 	_plan()
@@ -263,7 +305,7 @@ func _point_at(s: float) -> Array:
 	if s < 0.0 and not legs.is_empty():
 		var p0: PackedVector3Array = legs[0]["pts"]
 		var d0: Vector3 = (p0[1] - p0[0]).normalized()
-		return [p0[0] + d0 * s + d0.cross(Vector3.UP) * _shift, d0]
+		return [p0[0] + d0 * s + d0.cross(Vector3.UP) * _offset(), d0]
 	for leg: Dictionary in legs:
 		if s <= leg["len"]:
 			var pts: PackedVector3Array = leg["pts"]
@@ -273,11 +315,26 @@ func _point_at(s: float) -> Array:
 					var seg_len: float = maxf(cum[k] - cum[k - 1], 0.001)
 					var t: float = clampf((s - cum[k - 1]) / seg_len, 0.0, 1.0)
 					var dir: Vector3 = (pts[k] - pts[k - 1]).normalized()
-					return [pts[k - 1].lerp(pts[k], t) + dir.cross(Vector3.UP) * _shift, dir]
+					return [pts[k - 1].lerp(pts[k], t) + dir.cross(Vector3.UP) * _offset(), dir]
 		s -= leg["len"]
 	var last: Dictionary = legs[-1]
 	var lp: PackedVector3Array = last["pts"]
 	return [lp[-1], (lp[-1] - lp[-2]).normalized()]
+
+
+## Przesunięcie toru w bok: omijanie / wyprzedzanie + nawyk kierowcy (bliżej środka albo
+## krawężnika) i lekkie "pływanie" po pasie. Przy omijaniu nawyk nie przeszkadza.
+func _offset() -> float:
+	var habit: float = lane_bias + sin(_odo * 0.045 + _wobble) * 0.12
+	return _shift + habit * clampf(1.0 - absf(_shift), 0.0, 1.0)
+
+
+## Prędkość, którą kierowca chce jechać teraz (lekko się waha, przy wyprzedzaniu wyższa).
+func _cruise_now() -> float:
+	var c: float = cruise * (1.0 + sin(_age * 0.13 + _wobble) * 0.05)
+	if _passing != null:
+		c *= lerpf(1.1, 1.3, aggr)
+	return c
 
 
 func release_all() -> void:
@@ -342,7 +399,7 @@ func _drive(delta: float) -> void:
 	if _speed_cmd < 0.0 and vf <= 0.5:
 		a_long = clampf(a_long, -2.0, BRAKE_MAX)  # cofanie powoli
 	else:
-		a_long = clampf(a_long, -BRAKE_MAX, ACCEL)
+		a_long = clampf(a_long, -BRAKE_MAX, accel)
 	var a_lat: float = clampf(-vl / delta * 0.5, -grip, grip)
 	var acc := Vector2(a_long, a_lat)
 	if acc.length() > grip:
@@ -357,7 +414,7 @@ func _drive(delta: float) -> void:
 
 func _ai(dt: float) -> void:
 	_honk_cd -= dt
-	_shift = move_toward(_shift, _shift_target, dt * 1.6)
+	_shift = move_toward(_shift, _shift_target, dt * shift_rate)
 	for i in range(_release_at.size() - 1, -1, -1):
 		if _odo >= _release_at[i][1]:
 			manager.release_junction(id, _release_at[i][0])
@@ -377,6 +434,7 @@ func _ai(dt: float) -> void:
 			if _state_t > (1.6 if _rev_curv == 0.0 else 2.0):
 				state = RECOVER
 				_state_t = 0.0
+				_end_pass()
 			return
 	if legs.is_empty():
 		_reroute()
@@ -385,26 +443,46 @@ func _ai(dt: float) -> void:
 		state = RECOVER
 		_state_t = 0.0
 		release_all()
-		_shift_target = 0.0
+		_end_pass()
 	if state == RECOVER:
 		_recover(dt)
 		return
 	var v: float = speed()
+	if _backoff_t > 0.0:
+		# Za blisko przeszkody, żeby wyjechać w bok - kawałek do tyłu, prosto.
+		_backoff_t -= dt
+		_speed_cmd = -2.0
+		_curv = 0.0
+		if not _free_behind(1.5):
+			_backoff_t = 0.0
+		return
 	var ld: float = clampf(2.5 + absf(v) * 0.45, 3.0, 9.0)
 	_steer_to((_point_at(leg_s + ld)[0]) as Vector3)
-	_speed_cmd = minf(_target_speed(v), _obstacle_speed(v, dt))
+	_speed_cmd = minf(minf(_target_speed(v), _obstacle_speed(v, dt)), _swing_speed())
+	_update_pass(dt)
 	# Utknął (np. zaczepił o latarnię) - kawałek do tyłu.
 	if _speed_cmd > 1.5 and absf(v) < 0.3:
 		_stuck_t += dt
 		if _stuck_t > 3.0:
 			_stuck_t = 0.0
-			state = REVERSE
-			_state_t = 0.0
-			_rev_curv = 0.25 if randf() < 0.5 else -0.25
+			if _shift_target != 0.0 and _free_behind(2.0):
+				_backoff_t = 1.3  # zahaczył o omijaną przeszkodę - kawałek do tyłu i jeszcze raz
+			else:
+				state = REVERSE
+				_state_t = 0.0
+				_rev_curv = 0.25 if randf() < 0.5 else -0.25
 	else:
 		_stuck_t = 0.0
 	if _shift_target != 0.0 and _odo > _shift_until:
-		_shift_target = 0.0
+		if _shift_target < 0.0 and not _lane_clear_alongside():
+			_shift_until = _odo + 2.0  # obok nas na naszym pasie jeszcze ktoś jest - jedziemy dalej
+		else:
+			_end_pass()
+
+
+func _end_pass() -> void:
+	_shift_target = 0.0
+	_passing = null
 
 
 func _steer_to(target: Vector3) -> void:
@@ -421,11 +499,12 @@ static func _stop_speed(dist: float, decel: float) -> float:
 
 ## Prędkość z ograniczeń trasy: zakręty i pierwszeństwo na najbliższym skrzyżowaniu.
 func _target_speed(v: float) -> float:
-	var vt: float = cruise
+	var vt: float = _cruise_now()
 	var dist: float = -leg_s
 	for leg: Dictionary in legs:
-		if leg["limit"] < vt:
-			vt = minf(vt, sqrt(pow(leg["limit"], 2.0) + 2.0 * BRAKE_COMFORT * maxf(dist - 1.0, 0.0)))
+		var limit: float = float(leg["limit"]) * curve_factor
+		if limit < vt:
+			vt = minf(vt, sqrt(limit * limit + 2.0 * brake_comfort * maxf(dist - 1.0, 0.0)))
 		dist += leg["len"]
 		if dist > 60.0:
 			break
@@ -438,11 +517,11 @@ func _target_speed(v: float) -> float:
 				_reserved[leg["m"]] = true
 			else:
 				var stop: float = dist - half_l - 2.0  # linia zatrzymania z zapasem na skręcających
-				if stop < v * v / (2.0 * BRAKE_COMFORT) + 5.0:
+				if stop < v * v / (2.0 * brake_comfort) + 5.0:
 					if manager.request_junction(self, leg):
 						_reserved[leg["m"]] = true
 					else:
-						vt = minf(vt, _stop_speed(stop, BRAKE_COMFORT * 1.3))
+						vt = minf(vt, _stop_speed(stop, brake_comfort * 1.3))
 				break
 		dist += leg["len"]
 		if dist > 60.0:
@@ -450,9 +529,10 @@ func _target_speed(v: float) -> float:
 	return vt
 
 
-## Prędkość z przeszkód na torze przed nami (auta, vany, piesi).
+## Prędkość z przeszkód na torze przed nami (auta, vany, piesi). Tu też decyzje o omijaniu
+## stojących przeszkód i wyprzedzaniu wolnych aut.
 func _obstacle_speed(v: float, dt: float) -> float:
-	var sense: float = clampf(v * v / (2.0 * BRAKE_COMFORT) + 12.0, 14.0, 42.0)
+	var sense: float = clampf(v * v / (2.0 * brake_comfort) + 12.0, 14.0, 42.0)
 	var me: Vector3 = global_position
 	var near: Array = []
 	for o: Array in manager.obstacles:
@@ -475,6 +555,8 @@ func _obstacle_speed(v: float, dt: float) -> float:
 	var now: float = manager.time
 	if hit.is_empty():
 		_blocked_t = 0.0
+		_follow_slow_t = 0.0
+		stuck_flag = false
 		if now - _ped_last > 1.0:
 			_ped_alert_at = -1.0
 		return vt
@@ -482,72 +564,175 @@ func _obstacle_speed(v: float, dt: float) -> float:
 	var f: Vector3 = forward()
 	if hit[3] == TrafficManager.OBS_PED:
 		_ped_last = now
+		stuck_flag = false
 		if _ped_alert_at < 0.0:
 			_ped_alert_at = now + reaction  # kierowca jeszcze nie zauważył
 		if now >= _ped_alert_at:
 			vt = _stop_speed(gap - 3.0, BRAKE_PED)  # staje ~3 m przed człowiekiem
-			if absf(v) < 0.5 and _honk_cd <= 0.0 and now - _ped_alert_at > 1.5:
-				_honk_cd = randf_range(3.0, 6.0)
+			if absf(v) < 0.5 and _honk_cd <= 0.0 and now - _ped_alert_at > lerpf(2.5, 0.8, aggr):
+				_honk_cd = randf_range(3.0, 6.0) * lerpf(1.3, 0.6, aggr)
 				manager.honk(self)
 		else:
 			vt = absf(v) + 0.5  # jeszcze jedzie jak jechał
-	else:
-		var lead: float = maxf((hit[2] as Vector3).dot(f), 0.0)
-		# Za nieruchomą przeszkodą (van, rozbite auto, auto stojące za nimi) staje dalej -
-		# zostaje miejsce, żeby potem wyjechać na lewy pas i ją wyminąć.
-		var keep: float = 2.2
-		if lead < 0.5:
-			if hit[3] != TrafficManager.OBS_CAR:
-				keep = STOP_BEHIND_OBSTACLE
-			elif is_instance_valid(hit[4]):
-				var ahead_car: TrafficCar = hit[4]
-				if ahead_car.state != DRIVE or ahead_car._blocked_t > 2.0:
-					keep = STOP_BEHIND_OBSTACLE
-		vt = sqrt(lead * lead + 2.0 * BRAKE_COMFORT * maxf(gap - keep, 0.0)) if gap > keep else lead * 0.5
-		# Przeszkoda tylko trochę wystaje na pas (np. van przy krawężniku) - lekko odbija w bok
-		# w biegu, bez zatrzymywania się, jeśli z naprzeciwka nic nie jedzie.
-		if lead < 0.5 and keep == STOP_BEHIND_OBSTACLE and _shift_target == 0.0 and gap < 30.0:
-			var quick: Vector3 = _blocked_span()
-			if quick.z <= QUICK_NUDGE:
-				_shift_target = quick.z
-				_shift_until = _odo + quick.x + half_l + 4.0
-			elif quick.y <= QUICK_NUDGE and _can_overtake(quick.x):
-				_shift_target = -quick.y
-				_shift_until = _odo + quick.x + half_l + 4.0
-	# Długo stoi za nieruchomą przeszkodą (van, gracz, rozbite auto) - trąbi i omija.
-	if absf(v) < 0.5 and (hit[2] as Vector3).length() < 0.4:
-		_blocked_t += dt
-		# Stojąca przeszkoda: van, gracz, rozbite auto - albo auto, które samo stoi za taką
-		# przeszkodą (kolejka za zaparkowanym vanem), ale nie zwykła kolejka do skrzyżowania.
-		var obstacle_stuck: bool = hit[3] != TrafficManager.OBS_CAR
-		if hit[3] == TrafficManager.OBS_CAR and is_instance_valid(hit[4]):
-			var other: TrafficCar = hit[4]
-			obstacle_stuck = other.state != DRIVE or other._blocked_t > 2.0
-		if _blocked_t > 2.5 and _honk_cd <= 0.0 and hit[3] != TrafficManager.OBS_CAR:
-			_honk_cd = randf_range(4.0, 8.0)
+		return vt
+	var hit_vel: Vector3 = hit[2]
+	var lead: float = maxf(hit_vel.dot(f), 0.0)
+	var stationary: bool = lead < 0.5 and hit_vel.length() < 0.5
+	var blocker_stuck: bool = stationary and _is_stuck(hit)
+	# Za trwałą przeszkodą staje dalej - zostaje miejsce, żeby wyjechać w bok i ją wyminąć.
+	var keep: float = follow_gap
+	if blocker_stuck:
+		keep = maxf(follow_gap, STOP_BEHIND_OBSTACLE * lerpf(1.0, 0.8, aggr))
+	vt = sqrt(lead * lead + 2.0 * brake_comfort * maxf(gap - keep, 0.0)) if gap > keep else lead * 0.5
+	# Przeszkoda tylko trochę wystaje na pas (np. van przy krawężniku) - lekko odbija w bok
+	# w biegu, bez zatrzymywania się, jeśli z naprzeciwka nic nie jedzie.
+	if blocker_stuck and _shift_target == 0.0 and gap < 30.0:
+		var quick: Vector3 = _blocked_span()
+		if quick.z <= QUICK_NUDGE:
+			_shift_target = quick.z
+			_shift_until = _odo + quick.x + half_l + 4.0
+		elif quick.y <= QUICK_NUDGE and _can_overtake(quick.x):  # (QUICK_NUDGE < MAX_LEFT_SHIFT)
+			_shift_target = -quick.y
+			_shift_until = _odo + quick.x + half_l + 4.0
+	# Wolne auto przed nami (ciężarówka, spokojny kierowca) - agresywny je wyprzedza.
+	if not stationary and hit[3] == TrafficManager.OBS_CAR and is_instance_valid(hit[4]) \
+			and _shift_target == 0.0 and gap < 20.0 and lead > 1.0 and _cruise_now() - lead > lerpf(4.0, 2.0, aggr):
+		_follow_slow_t += dt
+		if _follow_slow_t > overtake_wait + 2.0 and aggr > 0.35:
+			_follow_slow_t = 0.0
+			_try_pass_moving(hit[4] as TrafficCar, gap, lead)
+		elif _follow_slow_t > 6.0 and aggr > 0.7 and _honk_cd <= 0.0:
+			_honk_cd = randf_range(6.0, 12.0)
 			manager.honk(self)
-		# Gdzie kończą się stojące przeszkody i o ile trzeba zjechać w bok, żeby je minąć.
-		var info: Vector3 = _blocked_span()
-		var clear_at: float = info.x
-		if _blocked_t > OVERTAKE_WAIT + 6.0 and _shift_target != 0.0:
-			_shift_target = 0.0  # odbicie w bok nie wystarczyło - ocena od nowa
-			_blocked_t = 0.0
-		if _blocked_t > OVERTAKE_WAIT and obstacle_stuck and _shift_target == 0.0:
+	else:
+		_follow_slow_t = 0.0
+	if absf(v) < 0.5 and stationary:
+		_blocked_t += dt
+		stuck_flag = blocker_stuck
+		if blocker_stuck and _honk_cd <= 0.0 and _blocked_t > lerpf(4.5, 1.2, aggr) \
+				and (hit[3] != TrafficManager.OBS_CAR or aggr > 0.65):
+			_honk_cd = randf_range(4.0, 8.0) * lerpf(1.4, 0.6, aggr)
+			manager.honk(self)
+		if _blocked_t > overtake_wait + 8.0 and _shift_target != 0.0:
+			_end_pass()  # odbicie w bok nie wystarczyło - ocena od nowa
+			_blocked_t = overtake_wait * 0.5
+		if blocker_stuck and _blocked_t > overtake_wait and _shift_target == 0.0:
+			# Gdzie kończą się stojące przeszkody i o ile trzeba zjechać w bok, żeby je minąć.
+			var info: Vector3 = _blocked_span()
 			if info.z <= MAX_RIGHT_NUDGE:
 				# Przeszkoda wystaje z lewej (np. z przeciwnego pasa) - lekko w prawo, na swoim pasie.
 				_shift_target = info.z
-				_shift_until = _odo + clear_at + half_l + 4.0
-			elif _can_overtake(clear_at):
+				_shift_until = _odo + info.x + half_l + 4.0
+			elif info.y <= MAX_LEFT_SHIFT and _can_overtake(info.x):
 				# Tylko tyle w lewo, ile trzeba (+ zapas) - nie cały przeciwny pas.
 				_shift_target = -info.y
-				_shift_until = _odo + clear_at + half_l + 4.0
-			if gap < STOP_BEHIND_OBSTACLE - 1.0 and _free_behind(3.0):
-				state = REVERSE  # za blisko, żeby wyjechać zza przeszkody - najpierw kawałek do tyłu
-				_state_t = 0.0
-				_rev_curv = 0.0
+				_shift_until = _odo + info.x + half_l + 4.0
+				# Za blisko, żeby wyjechać zza przeszkody - najpierw kawałek do tyłu (tylko gdy
+				# wyprzedzanie jest możliwe; w kolejce bez szans nikt nie cofa).
+				if gap < 4.2 and _free_behind(2.5):
+					_backoff_t = clampf((4.6 - gap) / 2.0, 0.4, 1.6)
+			else:
+				_blocked_t = overtake_wait * 0.6  # nie da się teraz - spróbuje znowu za chwilę
 	else:
 		_blocked_t = 0.0
+		if absf(v) > 1.0:
+			stuck_flag = false
 	return vt
+
+
+## Wyjeżdżając w bok zza przeszkody: dopóki auto nie jest jeszcze na przesuniętym torze,
+## toczy się powoli (ostry skręt), a jeśli na wprost przed maską coś stoi - staje i cofa kawałek
+## (tor jest już wolny, ale nadwozie jeszcze nie).
+func _swing_speed() -> float:
+	if (_shift_target == 0.0 and absf(_shift) < 0.3) or _passing != null:
+		return INF  # (wyprzedzanie jadącego auta - normalna jazda lewym pasem)
+	var off: float = absf(_lat_left + _shift)
+	var vt: float = INF
+	if off > 0.6:
+		vt = lerpf(2.2, 3.4, aggr)
+	var f: Vector3 = forward()
+	for o: Array in manager.obstacles:
+		if o[4] == self or o[3] == TrafficManager.OBS_PED or (o[2] as Vector3).length() > 0.5:
+			continue
+		var rel: Vector3 = (o[0] as Vector3) - global_position
+		var ahead: float = rel.dot(f)
+		var side: float = absf(rel.dot(f.cross(Vector3.UP)))
+		if ahead > 0.0 and ahead < half_l + float(o[1]) + 2.5 and side < half_w + float(o[1]) + 0.1:
+			var room: float = ahead - half_l - float(o[1])
+			if room < 0.9 and _backoff_t <= 0.0 and absf(speed()) < 0.4 and _free_behind(2.0):
+				_backoff_t = 1.2
+			vt = minf(vt, _stop_speed(room - 0.4, brake_comfort))
+	return vt
+
+
+## Czy stojąca przeszkoda jest "trwała": van, gracz, rozbite auto - albo auto, które samo stoi
+## za taką przeszkodą. Zwykła kolejka do skrzyżowania nie jest.
+func _is_stuck(o: Array) -> bool:
+	if o[3] != TrafficManager.OBS_CAR:
+		return true
+	if not is_instance_valid(o[4]):
+		return true
+	var other: TrafficCar = o[4]
+	return other.state != DRIVE or other.stuck_flag
+
+
+## Wyprzedzanie jadącego auta: cały lewy pas, szybciej niż ono, z naprzeciwka pusto na całą
+## długość manewru (plus to, co w tym czasie przejedzie auto z naprzeciwka).
+func _try_pass_moving(lead_car: TrafficCar, gap: float, lead: float) -> void:
+	var v_pass: float = maxf(_cruise_now() * lerpf(1.1, 1.3, aggr), lead + 3.0)
+	var v_avg: float = (absf(speed()) + v_pass) * 0.5  # trzeba się jeszcze rozpędzić
+	var rel: float = gap + lead_car.half_l * 2.0 + half_l + lerpf(8.0, 4.0, aggr)
+	var t: float = rel / maxf(v_avg - lead, 1.0)
+	var travel: float = v_avg * t
+	if travel > lerpf(55.0, 85.0, aggr):
+		return
+	_passing = lead_car  # (wyprzedzanego nie liczymy jako przeszkody na lewym pasie)
+	if not _can_overtake(travel - half_l, 12.0 * t, false):
+		_passing = null
+		return
+	_shift_target = -TrafficManager.LANE * 2.0
+	_shift_until = _odo + travel
+
+
+## W trakcie wyprzedzania: jeśli z naprzeciwka nagle coś jedzie, a jeszcze nie minęliśmy
+## wyprzedzanego - rezygnujemy i wracamy za niego.
+func _update_pass(_dt: float) -> void:
+	if _passing == null:
+		return
+	if not is_instance_valid(_passing) or _shift_target == 0.0:
+		_passing = null
+		return
+	var f: Vector3 = forward()
+	var behind_it: bool = (_passing.global_position - global_position).dot(f) > -half_l
+	if not behind_it:
+		return
+	var left: Vector3 = -f.cross(Vector3.UP)
+	for car: TrafficCar in manager.cars.values():
+		if car == self or car == _passing:
+			continue
+		var rel: Vector3 = car.global_position - global_position
+		var ahead: float = rel.dot(f)
+		var side: float = rel.dot(left)
+		if car.forward().dot(f) < -0.5 and side > 1.0 and side < 4.5 and ahead > 0.0 \
+				and ahead < (absf(speed()) + car.linear_velocity.length()) * 3.0 + 10.0:
+			_end_pass()
+			return
+
+
+## Czy na naszym pasie (obok nas, gdy jedziemy lewym) jest pusto - można wrócić.
+func _lane_clear_alongside() -> bool:
+	var f: Vector3 = forward()
+	var right: Vector3 = f.cross(Vector3.UP)
+	for o: Array in manager.obstacles:
+		if o[4] == self:
+			continue
+		var rel: Vector3 = (o[0] as Vector3) - global_position
+		var ahead: float = rel.dot(f)
+		var side: float = rel.dot(right)
+		if ahead > -(half_l + 1.5) and ahead < half_l + 3.0 + float(o[1]) \
+				and absf(side - absf(_shift)) < half_w + float(o[1]) + 0.2:
+			return false
+	return true
 
 
 func _free_behind(dist: float) -> bool:
@@ -574,8 +759,8 @@ func _blocked_span() -> Vector3:
 			continue
 		var rel: Vector3 = (o[0] as Vector3) - global_position
 		var ahead: float = rel.dot(f)
-		var lat: float = rel.dot(left)
-		if ahead < 0.0 or ahead > 60.0 or absf(lat + _shift) > half_w + float(o[1]) + 0.4:
+		var lat: float = rel.dot(left) + _lat_left  # względem osi naszego pasa, nie auta
+		if ahead < 0.0 or ahead > 60.0 or absf(lat) > half_w + float(o[1]) + 0.4:
 			continue
 		spans.append([ahead - float(o[1]), ahead + float(o[1]), lat, float(o[1])])
 	spans.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
@@ -588,30 +773,42 @@ func _blocked_span() -> Vector3:
 		end = maxf(end, sp[1])
 		need_left = maxf(need_left, sp[2] + sp[3] + half_w + PASS_MARGIN)
 		need_right = maxf(need_right, sp[3] + half_w + PASS_MARGIN - sp[2])
-	return Vector3(end, minf(need_left, TrafficManager.LANE * 2.0 + 0.3), need_right)
+	# W lewo najwyżej trochę za oś przeciwnego pasa (krawężniki są niskie - można nimi zahaczyć).
+	return Vector3(end, need_left, need_right)
 
 
-## Lewy pas wolny na długości manewru i żadnego skrzyżowania ani zakrętu, zanim wrócimy na pas.
-func _can_overtake(clear_at: float) -> bool:
-	var need: float = clear_at + half_l + 8.0
+## Lewy pas wolny na długości manewru (`clear_at` - do końca przeszkód, od środka auta) i żaden
+## skręt, zanim wrócimy na pas. Spokojny kierowca nie wyprzedza przez skrzyżowanie i bierze
+## duży zapas na auta z naprzeciwka, agresywny - przez skrzyżowanie na wprost i "na styk".
+## extra_oncoming: dodatkowy zapas na to, co auto z naprzeciwka przejedzie w czasie manewru.
+## through_junction = false: nigdy przez skrzyżowanie (wyprzedzanie jadącego - tam się zwalnia).
+func _can_overtake(clear_at: float, extra_oncoming: float = 0.0, through_junction: bool = true) -> bool:
+	var need: float = clear_at + half_l + lerpf(10.0, 4.0, aggr)
 	var dist: float = -leg_s
 	for leg: Dictionary in legs:
 		if dist > need:
 			break
-		if leg["junction"] or leg["din"] != leg["dout"]:
+		if leg["din"] != leg["dout"]:
+			return false  # zakręt
+		if leg["junction"] and (aggr < 0.6 or not through_junction):
 			return false
 		dist += leg["len"]
 	var f: Vector3 = forward()
 	var left: Vector3 = -f.cross(Vector3.UP)
-	for car: TrafficCar in manager.cars.values():
-		if car == self:
+	var reach_oncoming: float = need + lerpf(50.0, 22.0, aggr) + extra_oncoming
+	for o: Array in manager.obstacles:
+		if o[4] == self or o[4] == _passing:
 			continue
-		var rel: Vector3 = car.global_position - global_position
+		var rel: Vector3 = (o[0] as Vector3) - global_position
 		var ahead: float = rel.dot(f)
 		var side: float = rel.dot(left)
-		var oncoming: bool = car.forward().dot(f) < -0.5 and car.linear_velocity.length() > 1.0
-		var reach: float = need + 40.0 if oncoming else need + 3.0  # jadące z naprzeciwka - z zapasem
-		if ahead > -6.0 and ahead < reach and side > 1.2 and side < 4.5:
+		if side < 1.0 or side > 4.8 or ahead < -6.0:
+			continue
+		var ov: Vector3 = o[2]
+		if ov.length() < 0.5 and ahead <= clear_at + 0.5:
+			continue  # to właśnie omijamy (o ile zjechać w bok - patrz _blocked_span)
+		var oncoming: bool = ov.dot(f) < -1.0
+		if ahead < (reach_oncoming if oncoming else need + 3.0):
 			return false
 	return true
 
@@ -643,7 +840,7 @@ func _recover(_dt: float) -> void:
 			return
 	else:
 		_stuck_t = 0.0
-	if _lat_err < 0.8 and _head_err < 0.35:
+	if absf(_lat_left + _shift) < 0.8 and _head_err < 0.35:  # na torze (także przesuniętym przy omijaniu)
 		state = DRIVE
 		_state_t = 0.0
 	elif _state_t > 20.0:
