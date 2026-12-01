@@ -366,12 +366,26 @@ func _try_shove() -> void:
 			best_dist = dist
 			best_id = id
 	if best_id == -1:
+		# Nikogo do popchnięcia - może przewrócone auto do postawienia na koła?
+		var van: Van = _tipped_van_nearby()
+		if van != null:
+			_shove_cd = shove_cooldown
+			van.request_flip()
 		return
 	_shove_cd = shove_cooldown
 	if multiplayer.is_server():
 		_server_shove(multiplayer.get_unique_id(), best_id)
 	else:
 		rpc_shove.rpc_id(1, best_id)
+
+
+## Przewrócone auto obok gracza, które da się postawić na koła (B), albo null.
+func _tipped_van_nearby() -> Van:
+	for node in get_tree().get_nodes_in_group("vehicles"):
+		var van := node as Van
+		if van != null and van.can_flip_from(global_position):
+			return van
+	return null
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -679,6 +693,8 @@ func _update_interaction() -> void:
 			_interact_van = van
 			_interact_action = hit["id"]
 			interact_hint = "[%s]  %s" % [Settings.event_text("interact"), hit["text"]]
+	if interact_hint == "" and _tipped_van_nearby() != null:
+		interact_hint = "[%s]  Postaw auto na koła" % Settings.event_text("shove")
 
 
 func _update_camera() -> void:

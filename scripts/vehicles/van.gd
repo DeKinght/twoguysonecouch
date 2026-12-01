@@ -23,6 +23,17 @@ enum { SEAT_DRIVER, SEAT_PASSENGER, SEAT_BENCH_L, SEAT_BENCH_R }
 const SEAT_COUNT: int = 4
 const SEAT_LABELS: Array[String] = ["za kierownicę", "jako pasażer", "na półkę", "na półkę"]
 
+# --- Stawianie na koła (B przy przewróconym aucie) ---
+## Auto jest przewrócone, gdy jego "góra" odchyla się od pionu o więcej niż ~60°.
+const TIPPED_UP_DOT: float = 0.5
+## Przewrócone auto da się postawić tylko, gdy prawie stoi [m/s].
+const FLIP_MAX_SPEED: float = 2.0
+## Z jakiej odległości od środka auta gracz może je postawić [m] (auto ma ~5 m długości).
+const FLIP_REACH: float = 4.5
+const FLIP_TIME: float = 1.1
+## Na tyle nad ziemią podnosimy auto, zanim opadnie na koła [m].
+const FLIP_LIFT: float = 1.6
+
 @export_group("Napęd")
 @export var vehicle_mass: float = 1800.0
 ## Siła silnika na każde z dwóch tylnych kół [N] (razem ~3,3 m/s² na pusto).
@@ -93,6 +104,9 @@ var _bump_area: Area3D
 var _bump_timer: float = 0.0
 var _steering_wheel: Node3D
 var _start_transform: Transform3D
+var _flip_t: float = -1.0  ## postęp stawiania na koła (host), -1 = nie stawiamy
+var _flip_from: Transform3D
+var _flip_to: Transform3D
 
 # Dźwięk (u każdego gracza, liczony z replikowanego stanu).
 var _snd_idle: AudioStreamPlayer3D
@@ -177,7 +191,10 @@ func _physics_process(delta: float) -> void:
 	if multiplayer.is_server():
 		if global_position.y < FALL_Y:
 			_server_reset_position()
-		_server_drive(delta)
+		if _flip_t >= 0.0:
+			_server_flip_step(delta)
+		else:
+			_server_drive(delta)
 		_server_knock_players(delta)
 		net_position = global_position
 		net_rotation = global_basis.get_rotation_quaternion()
@@ -315,6 +332,27 @@ func request_exit() -> void:
 	request_interact("exit")
 
 
+## Leży na boku / na dachu (u każdego gracza - pozycja auta jest replikowana).
+func is_tipped() -> bool:
+	return global_basis.y.normalized().dot(Vector3.UP) < TIPPED_UP_DOT
+
+
+## Czy gracz stojący w `from` może teraz postawić auto na koła (B).
+func can_flip_from(from: Vector3) -> bool:
+	if not is_tipped() or _flip_t >= 0.0 or absf(net_speed) > FLIP_MAX_SPEED:
+		return false
+	var off: Vector3 = from - global_position
+	off.y = 0.0
+	return off.length() <= FLIP_REACH
+
+
+func request_flip() -> void:
+	if multiplayer.is_server():
+		_server_start_flip(multiplayer.get_unique_id())
+	else:
+		rpc_flip.rpc_id(1)
+
+
 ## Kierowca woła co klatkę fizyki.
 func send_drive_input(throttle: float, steer: float, handbrake: bool) -> void:
 	if multiplayer.is_server():
@@ -339,6 +377,12 @@ func is_in_cargo(world_point: Vector3) -> bool:
 
 
 # --- RPC (wykonują się na hoście) -------------------------------------------------------
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_flip() -> void:
+	if multiplayer.is_server():
+		_server_start_flip(multiplayer.get_remote_sender_id())
+
 
 @rpc("any_peer", "call_remote", "reliable")
 func rpc_interact(action: String) -> void:
@@ -430,6 +474,57 @@ func _server_drive(delta: float) -> void:
 	if v.length() > 0.1:
 		var resist: float = drag_coefficient * v.length_squared() + rolling_resistance * mass * 9.8
 		apply_central_force(-v.normalized() * resist)
+
+
+## Stawianie na koła: auto unosi się, obraca do pionu (kierunek jazdy zostaje) i opada
+## na koła. Na czas obrotu auto nie zderza się ze światem i nie spada (bez grawitacji), a pozycję
+## ustawiamy co klatkę. Nie zamrażamy ciała - zamrożony VehicleBody3D liczy koła z NaN.
+func _server_start_flip(peer_id: int) -> void:
+	var player: Node3D = Net.get_player(peer_id)
+	if player == null or _flip_t >= 0.0 or not is_tipped():
+		return
+	var off: Vector3 = player.global_position - global_position
+	off.y = 0.0
+	if off.length() > FLIP_REACH + 1.0 or linear_velocity.length() > FLIP_MAX_SPEED:  # zapas na opóźnienie
+		return
+	_server_begin_flip()
+
+
+func _server_begin_flip() -> void:
+	# Kierunek jazdy: przód auta rzutowany na poziom (gdy stoi na nosie - jego bok).
+	var fwd: Vector3 = global_basis.z
+	fwd.y = 0.0
+	if fwd.length() < 0.2:
+		fwd = global_basis.x.cross(Vector3.UP)
+	var up_basis := Basis(Vector3.UP, atan2(fwd.x, fwd.z))
+	var ground: float = global_position.y - 1.0
+	var query := PhysicsRayQueryParameters3D.create(
+			global_position + Vector3.UP * 3.0, global_position + Vector3.DOWN * 6.0, 1, [get_rid()])
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		ground = (hit["position"] as Vector3).y
+	_flip_from = global_transform
+	_flip_to = Transform3D(up_basis, Vector3(global_position.x, ground + FLIP_LIFT, global_position.z))
+	_flip_t = 0.0
+	gravity_scale = 0.0
+	collision_mask = 0
+
+
+func _server_flip_step(delta: float) -> void:
+	_flip_t = minf(1.0, _flip_t + delta / FLIP_TIME)
+	var k: float = ease(_flip_t, -2.0)  # łagodny start i koniec
+	var from_q: Quaternion = _flip_from.basis.get_rotation_quaternion()
+	var to_q: Quaternion = _flip_to.basis.get_rotation_quaternion()
+	# Najpierw w górę (żeby nie zahaczyć o ziemię), obrót w trakcie.
+	var lift: float = clampf(k * 1.6, 0.0, 1.0)
+	var pos: Vector3 = _flip_from.origin.lerp(_flip_to.origin, lift)
+	global_transform = Transform3D(Basis(from_q.slerp(to_q, k)), pos)
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	if _flip_t >= 1.0:
+		_flip_t = -1.0
+		gravity_scale = 1.0
+		collision_mask = 1 | 4  # jak w _ready: świat + przedmioty
 
 
 func _server_reset_position() -> void:
