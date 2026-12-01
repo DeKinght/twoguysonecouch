@@ -16,6 +16,12 @@ extends Node3D
 ## Przesunięcie przy otwieraniu (np. brama rolowana wjeżdża w górę, w ścianę).
 @export var open_offset: Vector3 = Vector3.ZERO
 @export var duration: float = 0.45
+## Krzywa ruchu (domyślnie szybki start i hamowanie; brama: równy ruch pod dźwięk).
+@export var transition: Tween.TransitionType = Tween.TRANS_CUBIC
+## Dźwięk otwierania i zamykania (3D, przy skrzydle). Pusty = bez dźwięku.
+@export var sound: AudioStream
+## Gdzie gra dźwięk względem zawiasu (np. środek bramy).
+@export var sound_offset: Vector3 = Vector3(0.0, 1.0, 0.0)
 @export var label_closed: String = "Otwórz drzwi"
 @export var label_open: String = "Zamknij drzwi"
 @export_group("Skrzydło")
@@ -48,6 +54,7 @@ var panel: AnimatableBody3D
 var _closed_rotation: Vector3
 var _closed_position: Vector3
 var _tween: Tween
+var _sound_player: AudioStreamPlayer3D
 
 
 func _ready() -> void:
@@ -58,6 +65,13 @@ func _ready() -> void:
 	_closed_position = position
 	if panel == null and panel_size != Vector3.ZERO:
 		build_panel(panel_size, panel_offset, panel_material, panel_model)
+	if sound != null:
+		_sound_player = AudioStreamPlayer3D.new()
+		_sound_player.stream = sound
+		_sound_player.position = sound_offset  # dziecko zawiasu - jedzie razem ze skrzydłem
+		_sound_player.unit_size = 8.0
+		_sound_player.max_distance = 45.0
+		add_child(_sound_player)
 
 
 ## Podgląd skrzydła w edytorze (bez właściciela - nie zapisuje się w scenie).
@@ -155,6 +169,8 @@ func _server_toggle() -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_set_open(open: bool) -> void:
+	if _sound_player != null and open != is_open:
+		_sound_player.play()
 	is_open = open
 	if _tween != null:
 		_tween.kill()
@@ -162,7 +178,7 @@ func _rpc_set_open(open: bool) -> void:
 	# (nawet gdyby fizyka nie nadążała za obrotem zawiasu). Włączamy ją po zamknięciu.
 	if open:
 		_set_solid(false)
-	_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).set_parallel()
+	_tween = create_tween().set_trans(transition).set_ease(Tween.EASE_OUT).set_parallel()
 	_tween.tween_property(self, "rotation", _closed_rotation + (open_rotation if open else Vector3.ZERO), duration)
 	_tween.tween_property(self, "position", _closed_position + (open_offset if open else Vector3.ZERO), duration)
 	_tween.chain()

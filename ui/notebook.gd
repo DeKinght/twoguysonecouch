@@ -18,7 +18,7 @@ const SOUND_DIR: String = "res://assets/audio/ui/"
 
 # --- Kartka (piksele obrazka 638 x 880) ---
 const IMG_SIZE := Vector2(638, 880)
-const HEADER_BASELINE: float = 226.0
+const HEADER_BASELINE: float = 214.0
 const FIRST_LINE: float = 289.0     ## pierwsza linia na kartce (pod nią nagłówek)
 const LINE_STEP: float = 90.2       ## odstęp linii na kartce
 const LAST_BASELINE: float = 805.0  ## niżej już brzeg kartki

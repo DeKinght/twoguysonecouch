@@ -46,6 +46,7 @@ const DOOR_SWING: float = 1.745  ## 100°
 ## Brama garażowa: rolowana, wjeżdża w ścianę nad otworem.
 const GATE_NODE: String = "Brama_garazowa"
 const GATE_LIFT: float = 4.0
+const GATE_SOUND: String = "res://assets/audio/gate/garage_door.wav"
 ## Brama otwiera się dopiero po przyjęciu zlecenia - wtedy wokół Siedziby powstaje miasto.
 const GATE_LOCKED_TEXT: String = "Brama zamknięta - najpierw przyjmij zlecenie przy komputerze"
 
@@ -207,7 +208,11 @@ func _make_gate(parent: Node3D, wing: Node3D) -> Door:
 	gate.position = Vector3(box.get_center().x, box.position.y, box.get_center().z)
 	gate.open_rotation = Vector3.ZERO
 	gate.open_offset = Vector3(0.0, GATE_LIFT, 0.0)
-	gate.duration = 2.2
+	# Ruch zgrany z dźwiękiem: równy turkot ~1,15 s, potem stuknięcie zatrzymania (szczyt ~1,25 s).
+	gate.duration = 1.25
+	gate.transition = Tween.TRANS_SINE
+	gate.sound = load(GATE_SOUND) as AudioStream
+	gate.sound_offset = Vector3(0.0, box.size.y * 0.5, 0.0)
 	gate.label_closed = "Otwórz bramę"
 	gate.label_open = "Zamknij bramę"
 	parent.add_child(gate)
