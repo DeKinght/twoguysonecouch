@@ -21,6 +21,8 @@ var placed_value: float = 0.0
 var _house: JobHouse
 var _zone: Area3D
 var _items: Array[Grabbable] = []
+## Nazwy rzeczy z setup() - zniszczona rzecz to zwolniony obiekt, a notes nadal ją wypisuje.
+var _item_names: PackedStringArray = []
 var _poll: float = 0.0
 
 
@@ -31,6 +33,8 @@ func setup(job_data: Dictionary, destination: JobHouse, items: Array[Grabbable])
 	_zone = destination.delivery_zone if destination != null else null
 	_items = items
 	total_count = items.size()
+	for item in items:
+		_item_names.append(item.item_name)
 
 
 func _ready() -> void:
@@ -86,6 +90,30 @@ func _rpc_status(left: float, delivered: int, total: int, value: float, placed: 
 	placed_count = placed
 	placed_value = p_value
 	status_changed.emit()
+
+
+## Stan każdej rzeczy do notesu (HUD): [{name, delivered, placed, destroyed}] w stałej
+## kolejności. Liczone lokalnie u każdego gracza - pozycje przedmiotów są replikowane, a kontury
+## (JobHouse.update_guides) i tak liczy każdy u siebie.
+func item_states() -> Array[Dictionary]:
+	var on_place: Dictionary = {}
+	if _house != null:
+		for guide: PlacementGuide in _house.guides:
+			if is_instance_valid(guide.placed_item):
+				on_place[guide.placed_item] = true
+	var out: Array[Dictionary] = []
+	for i in _items.size():
+		var entry = _items[i]  # bez typu - zniszczony przedmiot to zwolniony obiekt
+		var gone: bool = not is_instance_valid(entry) or (entry as Node).is_queued_for_deletion()
+		var item: Grabbable = null if gone else entry as Grabbable
+		var delivered: bool = item != null and _zone != null and item.holder_count == 0 				and _zone.overlaps_body(item)
+		out.append({
+			"name": _item_names[i] if i < _item_names.size() else "?",
+			"delivered": delivered,
+			"placed": item != null and on_place.has(item),
+			"destroyed": gone,
+		})
+	return out
 
 
 ## Stan do rozliczenia (JobCatalog.compute_result).

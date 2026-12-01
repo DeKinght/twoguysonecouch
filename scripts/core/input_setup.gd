@@ -15,6 +15,7 @@ func _ready() -> void:
 	_bind_key("shove", KEY_B)
 	_bind_key("interact", KEY_E)
 	_bind_key("camera_toggle", KEY_V)
+	_bind_key("notes", KEY_TAB)
 
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT

@@ -20,6 +20,7 @@ const ACTIONS: Array = [
 	["interact", "Użyj (drzwi, brama, auto)"],
 	["shove", "Popchnij kumpla"],
 	["camera_toggle", "Kamera w aucie (1. / 3. osoba)"],
+	["notes", "Notes ze zleceniem"],
 ]
 
 const KEY_NAMES: Dictionary = {

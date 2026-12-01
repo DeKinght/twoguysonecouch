@@ -1,5 +1,5 @@
 extends CanvasLayer
-## HUD w grze: celownik, podpowiedź, lista szkód, czas zlecenia, skróty klawiszy.
+## HUD w grze: celownik, podpowiedź, lista szkód, czas zlecenia, skróty klawiszy, notes (Tab).
 ## Dodaje też menu pauzy (Esc). Istnieje tylko dla lokalnego gracza.
 
 const FEED_LINES: int = 6
@@ -35,6 +35,7 @@ func _ready() -> void:
 	_build_damage_panel()
 	_build_job_panel()
 	_build_help()
+	_root.add_child(Notebook.new())
 	UITheme.ignore_mouse(_root)
 
 	add_child(PauseMenu.new())
@@ -93,8 +94,13 @@ func _build_prompt() -> void:
 
 
 func _build_damage_panel() -> void:
-	_damage_panel = _pill()
-	_damage_panel.position = Vector2(32, 32)
+	_damage_panel = _pill()  # prawa strona, pod skrótami - lewy górny róg zajmuje notes
+	_damage_panel.anchor_left = 1.0
+	_damage_panel.anchor_right = 1.0
+	_damage_panel.offset_left = -32
+	_damage_panel.offset_right = -32
+	_damage_panel.offset_top = 92
+	_damage_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_root.add_child(_damage_panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
@@ -146,8 +152,9 @@ func _pill() -> PanelContainer:
 # --- Odświeżanie -------------------------------------------------------------------------
 
 func _refresh_help() -> void:
-	_help.text = "[%s] złap    [%s] użyj    [%s] popchnij    [Esc] menu" % [
-		Settings.event_text("grab"), Settings.event_text("interact"), Settings.event_text("shove")]
+	_help.text = "[%s] złap    [%s] użyj    [%s] popchnij    [%s] notes    [Esc] menu" % [
+		Settings.event_text("grab"), Settings.event_text("interact"), Settings.event_text("shove"),
+		Settings.event_text("notes")]
 
 
 func _refresh_crosshair() -> void:
