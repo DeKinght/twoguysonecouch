@@ -7,10 +7,12 @@ extends Node3D
 ## (pozycja, obrót, prędkość, skręt kół), który interpolują z opóźnieniem ~0,12 s.
 ##
 ## OSZCZĘDNOŚĆ: na mapie jest najwyżej `Settings.traffic_cars()` aut i tylko w okolicy
-## graczy. Auto, którego żaden gracz nie widzi (poza polem widzenia albo za budynkiem)
-## przez UNSEEN_TIME sekund i które nie jest tuż obok, znika, a nowe pojawia się w innym
-## miejscu - też poza wzrokiem graczy. SI liczy się 10 razy na sekundę (rozłożone na klatki),
-## siły fizyki co klatkę.
+## graczy. Auta pojawiają się i znikają WYŁĄCZNIE tam, gdzie żaden gracz ich nie widzi:
+## poza polem widzenia, za budynkiem albo dalej niż VIS_FAR (tam modele aut i tak się już nie
+## rysują). Widoczność sprawdzamy kilkoma promieniami (przód, tył, środek, dach) - wystarczy,
+## że widać kawałek auta. Inne auta i vany nie zasłaniają (to nie budynek). Niewidoczne auto
+## daleko od graczy idzie do recyklingu i pojawia się bliżej któregoś z nich.
+## SI liczy się 10 razy na sekundę (rozłożone na klatki), siły fizyki co klatkę.
 ##
 ## PIERWSZEŃSTWO: każde skrzyżowanie (moduł z 3-4 wylotami) przydziela przejazd.
 ## Dwa przejazdy kolidują, gdy ich tory zbliżają się na < 3 m (zapas na obrys skręcającego
@@ -31,13 +33,18 @@ const SNAP_INTERVAL: float = 1.0 / 15.0
 const RENDER_DELAY: float = 0.12
 
 const SPAWN_MIN: float = 35.0
-const SPAWN_MAX: float = 80.0
-const DESPAWN_FAR: float = 180.0
+const SPAWN_MAX: float = 85.0
+## Dalej niż to modele aut się nie rysują (TrafficCar: visibility_range_end + margines) -
+## tam auto może zniknąć nawet "na widoku", bo i tak go nie widać.
+const VIS_FAR: float = 250.0
+const DESPAWN_FAR: float = 262.0
 const KEEP_NEAR: float = 22.0     ## bliżej gracza auto nigdy nie znika
 const UNSEEN_TIME: float = 3.0
 const RECYCLE_DIST: float = 90.0  ## niewidoczne auto dalej niż to znika po UNSEEN_TIME
 const UNSEEN_MAX: float = 15.0    ## ... a bliżej (ale > KEEP_NEAR) po tylu sekundach
-const VIEW_COS: float = 0.26      ## ~75° od kierunku patrzenia (z zapasem na kamerę zza auta)
+const VIEW_COS: float = 0.17      ## ~80° od kierunku patrzenia gracza (kamera bywa za głową)
+const CAM_MARGIN: float = deg_to_rad(12.0)  ## zapas do pola widzenia kamery hosta
+const HEAVY: Array[String] = ["truck", "garbage-truck", "van"]  ## wolniejsze, ociężałe
 
 enum { OBS_CAR, OBS_VAN, OBS_PED }
 
@@ -61,7 +68,8 @@ var _vis_timer: float = 0.0
 var _spawn_timer: float = 0.0
 var _obs_timer: float = 0.0
 var _ped_prev: Dictionary = {}     ## gracz -> poprzednia pozycja (prędkość pieszego)
-var _views: Array = []             ## [oko, kierunek] każdego gracza
+var _views: Array = []             ## [oko, kierunek, cos kąta widzenia] każdego gracza (+ kamera hosta)
+var _ray_exclude: Array[RID] = []  ## auta i vany - nie zasłaniają widoku
 # Klient
 var _clock_offset: float = -INF
 var _synced: bool = false
@@ -347,11 +355,24 @@ func _update_obstacles(dt: float) -> void:
 		for s: float in [-1.5, 0.0, 1.5]:  # van 5,4 x 2,5 m: trzy koła wzdłuż
 			obstacles.append([van.global_position + vf * s, 1.3, vel, OBS_VAN, van])
 	_views.clear()
+	_ray_exclude.clear()
+	for car: TrafficCar in cars.values():
+		_ray_exclude.append(car.get_rid())
+	for node in get_tree().get_nodes_in_group("vehicles"):
+		if node is CollisionObject3D:
+			_ray_exclude.append((node as CollisionObject3D).get_rid())
+	# Kamera hosta (dokładne pole widzenia, także z vana i z kamery zza pleców).
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam != null:
+		var vp: Vector2 = get_viewport().get_visible_rect().size
+		var aspect: float = vp.x / maxf(vp.y, 1.0)
+		var half_h: float = atan(tan(deg_to_rad(cam.fov * 0.5)) * maxf(aspect, 1.0))
+		_views.append([cam.global_position, -cam.global_basis.z, cos(minf(half_h + CAM_MARGIN, PI * 0.5))])
 	for id: int in Net.players:
 		var p := Net.players[id] as Player
 		if p == null or not is_instance_valid(p):
 			continue
-		_views.append([p.head.global_position, -p.head.global_basis.z])
+		_views.append([p.head.global_position, -p.head.global_basis.z, VIEW_COS])
 		var seated: bool = not p._find_my_seat().is_empty()
 		var prev: Vector3 = _ped_prev.get(p, p.global_position)
 		_ped_prev[p] = p.global_position
@@ -360,22 +381,29 @@ func _update_obstacles(dt: float) -> void:
 		obstacles.append([p.global_position, 0.45, (p.global_position - prev) / dt, OBS_PED, p])
 
 
-## Czy któryś gracz widzi punkt (stożek patrzenia + zasłonięcie budynkiem).
-func seen_by_anyone(p: Vector3, exclude: RID = RID()) -> bool:
+## Punkty auta do sprawdzania widoczności: środek, przód, tył (nisko) i dach.
+static func car_points(pos: Vector3, fwd: Vector3, half_len: float) -> Array[Vector3]:
+	return [pos + Vector3(0, 0.9, 0), pos + fwd * half_len * 0.9 + Vector3(0, 0.7, 0),
+			pos - fwd * half_len * 0.9 + Vector3(0, 0.7, 0), pos + Vector3(0, 1.6, 0)]
+
+
+## Czy któryś gracz widzi choć jeden z punktów (stożek patrzenia + zasłonięcie budynkiem).
+func seen_by_anyone(points: Array[Vector3]) -> bool:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	for v: Array in _views:
 		var eye: Vector3 = v[0]
-		var to: Vector3 = p - eye
-		var d: float = to.length()
-		if d < KEEP_NEAR:
-			return true
-		if d > DESPAWN_FAR or to.dot(v[1]) < VIEW_COS * d:
-			continue
-		var q := PhysicsRayQueryParameters3D.create(eye, p)
-		q.collision_mask = 1
-		if exclude.is_valid():
-			q.exclude = [exclude]
-		if get_world_3d().direct_space_state.intersect_ray(q).is_empty():
-			return true
+		for p: Vector3 in points:
+			var to: Vector3 = p - eye
+			var d: float = to.length()
+			if d < KEEP_NEAR:
+				return true
+			if d > VIS_FAR or to.dot(v[1]) < float(v[2]) * d:
+				continue
+			var q := PhysicsRayQueryParameters3D.create(eye, p)
+			q.collision_mask = 1
+			q.exclude = _ray_exclude
+			if space.intersect_ray(q).is_empty():
+				return true
 	return false
 
 
@@ -394,12 +422,13 @@ func _update_visibility(dt: float) -> void:
 		if near > DESPAWN_FAR or car.global_position.y < -10.0:
 			_despawn(id)
 			continue
-		if seen_by_anyone(p, car.get_rid()):
+		if seen_by_anyone(car_points(car.global_position, car.forward(), car.half_l)):
 			car.unseen = 0.0
 		else:
 			car.unseen += dt
 			# Niewidoczne auto w okolicy zostaje (zaraz może wjechać w pole widzenia),
-			# dalsze idzie do recyklingu i pojawia się bliżej któregoś gracza.
+			# dalsze idzie do recyklingu i pojawia się bliżej któregoś gracza. Widoczne nie
+			# znika nigdy (chyba że dalej niż VIS_FAR - wtedy już go nie widać).
 			if (car.unseen > UNSEEN_TIME and near > RECYCLE_DIST) or car.unseen > UNSEEN_MAX:
 				_despawn(id)
 	# Za dużo aut (gracz zmniejszył limit) - znikają te niewidoczne.
@@ -440,7 +469,7 @@ func _try_spawn() -> void:
 			if car.global_position.distance_to(pos) < 11.0:
 				free = false
 				break
-		if not free or seen_by_anyone(pos + Vector3.UP):
+		if not free or seen_by_anyone(car_points(pos, heading, 2.4)):
 			continue
 		_spawn(m, din, pos, heading)
 		return
@@ -472,6 +501,7 @@ func _spawn(m: Vector2i, din: int, pos: Vector3, heading: Vector3) -> void:
 func _create(id: int, model: int, t: Transform3D) -> TrafficCar:
 	var car := TrafficCar.new()
 	car.name = "Car%d" % id
+	car.heavy = MODELS[model][0] in HEAVY
 	car.id = id
 	car.manager = self
 	car.model_scene = _scenes[model]
