@@ -19,6 +19,7 @@ const ACTIONS: Array = [
 	["grab", "Chwyć / trzymaj"],
 	["interact", "Użyj (drzwi, brama, auto)"],
 	["shove", "Popchnij kumpla"],
+	["flop", "Padnij (ragdoll)"],
 	["camera_toggle", "Kamera w aucie (1. / 3. osoba)"],
 	["notes", "Notes ze zleceniem"],
 ]

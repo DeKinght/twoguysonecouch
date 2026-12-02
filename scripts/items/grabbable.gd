@@ -371,6 +371,13 @@ func _stop_syncing() -> void:
 
 ## Czy przedmiot ma jakąkolwiek wartość od początku (przedmioty ze zleceń).
 ## Bez wartości: nie liczą się do szkód, nie ciemnieją, nie niszczą się.
+## Wysokość [m, świat] najwyższego punktu bryły kolizji (pudło `size` z obrotem).
+func top_height() -> float:
+	var b: Basis = global_basis
+	var half_y: float = 0.5 * (absf(b.x.y) * size.x + absf(b.y.y) * size.y + absf(b.z.y) * size.z)
+	return global_position.y + half_y
+
+
 func has_value() -> bool:
 	return _had_value
 

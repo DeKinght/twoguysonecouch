@@ -400,6 +400,7 @@ func _refresh_help() -> void:
 		[Settings.event_text("grab"), "złap"],
 		[Settings.event_text("interact"), "użyj"],
 		[Settings.event_text("shove"), "popchnij"],
+		[Settings.event_text("flop"), "padnij"],
 		[Settings.event_text("notes"), "notes"],
 		["Esc", "menu"],
 	]

@@ -6,8 +6,9 @@ extends CharacterBody3D
 ## nie ma opóźnienia. Stan (net_*) leci do pozostałych przez MultiplayerSynchronizer,
 ## a cudze postacie wygładzamy interpolacją.
 ##
-## PRZEWRACANIE ("ragdoll" w wersji FPP): przez `down_duration` sekund gracz nie może
-## sterować, kamera opada i przechyla się, a cudza kapsuła leży na boku.
+## PRZEWRACANIE: przez `down_duration` sekund gracz nie steruje, a postać to prawdziwy
+## ragdoll (Ragdoll, liczony u każdego gracza osobno). Kapsuła idzie za miednicą, kamera
+## jest "w głowie" ragdolla. Potem postać wstaje (płynny powrót do animacji, chwilę bez sprintu).
 ## Przewrócić może uderzenie ciężkiego przedmiotu, upadek z wysoka albo popchnięcie (B).
 
 ## Kroki: jeden plik = JEDEN krok. Na każdą nawierzchnię (Surfaces.ALL) pliki
@@ -23,9 +24,25 @@ const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 @export var walk_speed: float = 4.1
 @export var sprint_speed: float = 6.3
 @export var crouch_speed: float = 2.2
-@export var ground_accel: float = 14.0
-@export var air_accel: float = 3.0
 @export var jump_velocity: float = 4.5
+
+@export_group("Bezwładność")
+## Rozpędzanie się na ziemi [m/s²] (do marszu w ~0,15 s).
+@export var ground_accel: float = 30.0
+## Hamowanie po puszczeniu klawiszy przy zwykłym chodzie [m/s²].
+@export var ground_brake: float = 22.0
+## Hamowanie i skręcanie, gdy ma się rozpęd sprintu [m/s²] - mniej = dłuższy poślizg, szersze łuki.
+@export var sprint_grip: float = 12.0
+## Sterowanie w powietrzu [m/s²].
+@export var air_accel: float = 8.0
+## Tarcie leżącego gracza [m/s²] - mniej = dalej sunie po przewróceniu.
+@export var down_friction: float = 9.0
+## Masa postaci [kg] - ile znaczy szarpnięcie trzymanego przedmiotu.
+@export var body_mass: float = 75.0
+## Jak mocno ciągnięcie przedmiotu przesuwa gracza: siła [N] / (body_mass * pull_drag) = dodatkowa prędkość [m/s].
+@export var pull_drag: float = 2.5
+## Ponad tę prędkość [m/s] przedmiot nie pociągnie gracza (żeby nie wystrzeliło).
+@export var max_pull_speed: float = 3.0
 
 @export_group("Kamera")
 ## Bazowa czułość; gracz mnoży ją suwakiem w ustawieniach (Settings.sensitivity_mult).
@@ -50,6 +67,42 @@ const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 @export var shove_down_duration: float = 2.0
 @export var shove_cooldown: float = 1.0
 @export var shove_impulse: float = 5.0
+## Wstawanie z ragdolla: ile trwa powrót do animacji [s].
+@export var getup_blend: float = 0.6
+## Po wstaniu przez tyle sekund nie da się sprintować.
+@export var getup_no_sprint: float = 0.8
+
+@export_group("Chaos")
+## Potknięcie: czas zachwiania [s], ile sterowania zostaje (0..1), kopnięcie [m/s].
+@export var stumble_duration: float = 0.55
+@export var stumble_control: float = 0.3
+@export var stumble_kick: float = 2.2
+## Drugie potknięcie w tym czasie [s] od poprzedniego = gleba.
+@export var stumble_chain_window: float = 1.2
+## Sprint ponad tyle [m/s] potyka się o leżące przedmioty.
+@export var trip_speed: float = 5.0
+## Przedmiot o górze niżej niż tyle nad stopami [m] podcina nogi.
+@export var trip_max_height: float = 0.55
+## Lżejsze [kg] = potknięcie, cięższe = gleba twarzą w podłogę.
+@export var trip_light_mass: float = 6.0
+## Wbiegnięcie w ścianę: prędkość wprost w ścianę [m/s] - od tej potknięcie, od tej gleba na plecy.
+@export var wall_stumble_speed: float = 4.4
+@export var wall_knock_speed: float = 5.6
+## Zderzenie graczy: prędkość zbliżania [m/s] - od tej obaj się potykają, od tej obaj leżą.
+@export var bump_stumble_speed: float = 5.5
+@export var bump_knock_speed: float = 9.0
+## Schody / pochylnia z ciężarem: szansa potknięcia na sekundę przy 60 kg na osobę i pełnym marszu.
+@export var slope_stumble_rate: float = 0.15
+## Nachylenie [°], od którego podłoga liczy się jako schody.
+@export var slope_min_angle: float = 12.0
+## Poniżej tej masy na osobę [kg] schody są bezpieczne.
+@export var slope_min_mass: float = 15.0
+## Popchnięcie (B) w biegu (szybciej niż to [m/s]): poziomy impuls, podrzut i dłuższe leżenie.
+@export var shove_sprint_speed: float = 5.0
+@export var shove_sprint_impulse: float = 7.0
+@export var shove_sprint_lift: float = 3.5
+## Skok na głowę kumpla: odbicie [m/s] (kumpel się potyka).
+@export var head_bounce_velocity: float = 5.5
 
 @export_group("Dźwięk kroków")
 ## Odstęp między krokami [s]: sprint szybciej, kucanie wolniej.
@@ -90,6 +143,8 @@ var net_on_floor: bool = true
 var net_holding: bool = false
 ## Obrót głowy względem ciała (w aucie ciało siedzi nieruchomo, rozgląda się tylko głowa).
 var net_head_yaw: float = 0.0
+## Pozycja miednicy ragdolla leżącego gracza (cudze kopie przyciągają do niej swój ragdoll).
+var net_hips: Vector3 = Vector3.ZERO
 
 ## Wygląd postaci (indeks w CharacterModel.VARIANTS). Losuje host przy spawnie; -1 = losuj lokalnie.
 var skin: int = -1
@@ -122,6 +177,26 @@ var _body_mesh: MeshInstance3D
 var _down_timer: float = 0.0
 var _down_blend: float = 0.0
 var _shove_cd: float = 0.0
+var _getup_timer: float = 0.0
+var _knock_impulse: Vector3 = Vector3.ZERO
+var _stumble_timer: float = 0.0
+var _stumble_heat: float = 0.0   ## > 0: niedawno się potknęliśmy - kolejne potknięcie = gleba
+var _stumble_side: float = 1.0
+var _bump_cd: float = 0.0
+## Kto nas ciągnie (leżących): id gracza -> {part, point, target, k, c, f, stamp}.
+var _drags: Dictionary = {}
+## Do tej chwili [s] ignorujemy ciągnięcie (właśnie się wyrwaliśmy).
+var _drag_ignore_until: float = 0.0
+## Leżymy dłużej niż normalnie, bo ktoś nas trzyma (Spacja = wyrwij się).
+var _held_down: bool = false
+## Kamera przy glebie: waga widoku "z głowy ragdolla" (0..1), przesunięcie kamery względem głowy.
+var _rag_cam_w: float = 0.0
+var _rag_cam_offset: Transform3D
+var _rag_cam_tf: Transform3D
+var _cam_local: Transform3D
+## Cudza postać: prędkość z ruchu pozycji (do startu jej ragdolla).
+var _remote_vel: Vector3 = Vector3.ZERO
+var _remote_prev_pos: Vector3
 ## Tylko host (kopia cudzej postaci): kiedy ostatnio zlecono przewrócenie.
 var _last_knock_request: float = -100.0
 
@@ -159,6 +234,9 @@ func _ready() -> void:
 	_setup_sync()
 	_setup_footsteps()
 	_build_model()
+	_cam_local = camera.transform
+	_remote_prev_pos = global_position
+	ChaosTuning.apply_to(self)  # wartości ze strojenia na żywo (F4)
 
 	if is_local:
 		camera.cull_mask &= ~OWN_BODY_LAYER
@@ -223,6 +301,10 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("shove") and _down_timer <= 0.0 and _shove_cd <= 0.0 \
 			and not Settings.input_blocked():
 		_try_shove()
+	if Input.is_action_just_pressed("flop") and _down_timer <= 0.0 and _getup_timer <= 0.0 \
+			and not Settings.input_blocked():
+		# Padnij: ragdoll na żądanie, z lekkim pchnięciem do przodu.
+		knock_down(-global_basis.z * 1.5 + Vector3.UP * 0.5, down_duration)
 
 	_update_crouch(delta)
 
@@ -235,27 +317,48 @@ func _physics_process(delta: float) -> void:
 	var speed: float = walk_speed
 	if _crouching:
 		speed = crouch_speed
-	elif _sprint_held and not grabber.is_holding():
+	elif _sprint_held and not grabber.is_holding() and _getup_timer <= 0.0 and _stumble_timer <= 0.0:
 		speed = sprint_speed
 	speed *= grabber.get_speed_factor()
+	if _stumble_timer > 0.0:
+		speed *= stumble_control
 
 	var dir: Vector3 = (global_basis * Vector3(_move_input.x, 0.0, _move_input.y)).normalized()
-	var accel: float = ground_accel if is_on_floor() else air_accel
-	if _down_timer > 0.0:
-		speed = 0.0  # leżymy: hamujemy do zera
-		accel = ground_accel * 0.5
-	velocity.x = move_toward(velocity.x, dir.x * speed, accel * delta * maxf(speed, 4.0))
-	velocity.z = move_toward(velocity.z, dir.z * speed, accel * delta * maxf(speed, 4.0))
+	var rag: Ragdoll = _ragdoll()
+	if rag != null and rag.is_simulating():
+		# Leżymy: kapsuła idzie za miednicą ragdolla (w poziomie, ściany ją zatrzymają).
+		var to_hips: Vector3 = rag.pelvis_position() - global_position
+		var feet: Vector3 = rag.pelvis_position() - Vector3.UP * 0.1
+		if (absf(feet.y - global_position.y) > 0.4 or Vector2(to_hips.x, to_hips.z).length() > 0.6) \
+				and _space_free(feet):
+			# Ragdoll jest gdzie indziej niż kapsuła (wrzucony na pakę, spadł z krawędzi,
+			# przeciągnięty za ścianę) - przenosimy kapsułę, żeby wstać tam, gdzie leżymy.
+			global_position = feet
+			velocity = Vector3.ZERO
+			to_hips = Vector3.ZERO
+		to_hips.y = 0.0
+		var follow: Vector3 = (to_hips / delta).limit_length(14.0)
+		velocity.x = follow.x
+		velocity.z = follow.z
+	else:
+		if _down_timer > 0.0:
+			speed = 0.0  # leżymy (bez ragdolla): sunąc hamujemy do zera
+		_apply_horizontal_motion(dir * speed, delta)
 
 	var vy_before: float = velocity.y
 	if not velocity.is_finite():
 		velocity = Vector3.ZERO  # NaN z fizyki - zerujemy, zanim zepsuje pozycję
+	var hvel_before := Vector3(velocity.x, 0.0, velocity.z)
 	move_and_slide()
 	if global_position.y < fall_respawn_y or not global_position.is_finite():
 		_respawn()
 		return
 	if not was_on_floor and is_on_floor() and vy_before < -fall_knockdown_speed:
 		knock_down(Vector3.ZERO, down_duration)
+	_check_collisions_chaos(hvel_before)
+	_check_players_chaos(hvel_before)
+	_check_head_bounce(vy_before)
+	_check_slope_chaos(delta)
 	_push_bodies()
 
 	net_position = global_position
@@ -265,9 +368,48 @@ func _physics_process(delta: float) -> void:
 	net_down = _down_timer > 0.0
 	net_on_floor = is_on_floor()
 	net_holding = grabber.is_holding()
+	_update_ragdoll(delta)
 	_update_footsteps(delta, net_on_floor)
 	_update_interaction()
+	if _held_down:
+		interact_hint = "[%s]  Wyrwij się" % Settings.event_text("jump")
 	_update_model(false)
+
+
+## Ruch poziomy z bezwładnością: rozpęd, poślizg przy hamowaniu ze sprintu, szerokie
+## łuki przy skręcie w biegu, ociężałość z ciężarem i szarpanie przez trzymany przedmiot.
+func _apply_horizontal_motion(desired: Vector3, delta: float) -> void:
+	var hvel := Vector3(velocity.x, 0.0, velocity.z)
+	# Przedmiot ciągnie gracza: przesuwa "chcianą" prędkość w swoją stronę.
+	# Gdy nic nie wciskamy, ciężar powoli nas za sobą wlecze.
+	if _down_timer <= 0.0:
+		var pull: Vector3 = grabber.get_pull_force()
+		desired += (pull / (body_mass * pull_drag)).limit_length(max_pull_speed)
+
+	if _down_timer > 0.0:
+		hvel = hvel.move_toward(desired, down_friction * delta)
+	elif not is_on_floor():
+		hvel = hvel.move_toward(desired, air_accel * delta)
+	else:
+		var inertia: float = grabber.get_inertia_factor()
+		var accel: float = ground_accel * inertia
+		var cur: float = hvel.length()
+		if cur < walk_speed * 0.5:
+			var rate: float = accel if desired.length() > cur else ground_brake * inertia
+			hvel = hvel.move_toward(desired, rate * delta)
+		else:
+			# Rozpęd ponad marsz (sprint, zjazd, pchnięcie) - gorsza przyczepność.
+			var momentum: float = clampf((cur - walk_speed) / maxf(sprint_speed - walk_speed, 0.01), 0.0, 1.0)
+			var brake: float = lerpf(ground_brake, sprint_grip, momentum) * inertia
+			var turn: float = lerpf(ground_accel, sprint_grip, momentum) * inertia
+			var vdir: Vector3 = hvel / cur
+			var diff: Vector3 = desired - hvel
+			var along: float = diff.dot(vdir)
+			var side: Vector3 = diff - vdir * along
+			along = clampf(along, -brake * delta, accel * delta)
+			hvel += vdir * along + side.limit_length(turn * delta)
+	velocity.x = hvel.x
+	velocity.z = hvel.z
 
 
 func _read_input() -> void:
@@ -300,11 +442,13 @@ func _update_crouch(delta: float) -> void:
 func _apply_height(height: float) -> void:
 	_capsule.height = height
 	collision.position.y = height * 0.5
-	head.position.y = lerpf(height - eye_offset, 0.35, _down_blend)
-	head.rotation.z = _down_blend * 1.2
+	# Udawane przewrócenie (przechył kamery i modelu) tylko gdy nie ma ragdolla.
+	var fake: float = 0.0 if _ragdoll() != null else _down_blend
+	head.position.y = lerpf(height - eye_offset, 0.35, fake)
+	head.rotation.z = fake * 1.2 + _stumble_roll()
 	if _model != null:
-		_model.rotation.z = _down_blend * PI * 0.5
-		_model.position.y = _down_blend * 0.3
+		_model.rotation.z = fake * PI * 0.5
+		_model.position.y = fake * 0.3
 	if _body_mesh != null:
 		(_body_mesh.mesh as CapsuleMesh).height = height
 		_body_mesh.position.y = lerpf(height * 0.5, 0.4, _down_blend)
@@ -322,8 +466,25 @@ func _push_bodies() -> void:
 # --- Przewracanie ---------------------------------------------------------------
 
 func _update_down(delta: float) -> void:
+	_getup_timer = maxf(0.0, _getup_timer - delta)
+	_stumble_timer = maxf(0.0, _stumble_timer - delta)
+	_stumble_heat = maxf(0.0, _stumble_heat - delta)
+	_bump_cd = maxf(0.0, _bump_cd - delta)
+	_held_down = false
+	if _down_timer > 0.0 and _is_dragged():
+		if _down_timer < 0.3:
+			if Input.is_action_just_pressed("jump") and not Settings.input_blocked():
+				# Wyrywamy się: wstajemy i przez chwilę nikt nas nie złapie.
+				_down_timer = 0.0
+				_drag_ignore_until = Time.get_ticks_msec() / 1000.0 + 2.0
+				_drags.clear()
+			else:
+				_down_timer = 0.3  # trzymany - leżymy dalej
+				_held_down = true
 	if _down_timer > 0.0:
 		_down_timer -= delta
+		if _down_timer <= 0.0:
+			_getup_timer = getup_no_sprint
 	_down_blend = move_toward(_down_blend, 1.0 if _down_timer > 0.0 else 0.0, 3.0 * delta)
 
 
@@ -333,7 +494,8 @@ func knock_down(impulse: Vector3, duration: float) -> void:
 		return
 	_down_timer = duration
 	net_down = true
-	velocity += impulse.limit_length(8.0)
+	_knock_impulse = impulse.limit_length(8.0)
+	velocity += _knock_impulse
 	grabber.release()
 	_broadcast_sfx("hurt")
 
@@ -357,6 +519,315 @@ func rpc_knockdown(impulse: Vector3, duration: float) -> void:
 	if multiplayer.get_remote_sender_id() != 1:
 		return  # przewracać może tylko host
 	knock_down(impulse, duration)
+
+
+# --- Potknięcia i inne źródła chaosu ----------------------------------------------
+
+## Potknięcie: krótkie zachwianie (mało sterowania, kopnięcie w `dir`, przechył kamery),
+## przedmiotu nie puszczamy. Drugie potknięcie zaraz po pierwszym = gleba.
+## Wykonuje się na kliencie-właścicielu tej postaci.
+func stumble(dir: Vector3) -> void:
+	if not is_local or _down_timer > 0.0 or vehicle != null:
+		return
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length() > 0.01 else -global_basis.z
+	if _stumble_heat > 0.0:
+		knock_down(dir * 3.0 + Vector3.UP, down_duration)
+		return
+	_stumble_timer = stumble_duration
+	_stumble_heat = stumble_duration + stumble_chain_window
+	_stumble_side = 1.0 if randf() < 0.5 else -1.0
+	var side: Vector3 = dir.cross(Vector3.UP) * _stumble_side
+	velocity += dir * stumble_kick + side * stumble_kick * 0.4
+	_broadcast_sfx("stumble")
+
+
+## Przechył kamery przy potknięciu [rad].
+func _stumble_roll() -> float:
+	if _stumble_timer <= 0.0:
+		return 0.0
+	var t: float = 1.0 - _stumble_timer / stumble_duration
+	return sin(t * PI) * 0.2 * _stumble_side
+
+
+## Wołane na HOŚCIE: przekazuje potknięcie do właściciela postaci.
+func request_stumble(dir: Vector3) -> void:
+	var owner_id: int = get_multiplayer_authority()
+	if owner_id == multiplayer.get_unique_id():
+		stumble(dir)
+	else:
+		rpc_stumble.rpc_id(owner_id, dir)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_stumble(dir: Vector3) -> void:
+	if multiplayer.get_remote_sender_id() != 1:
+		return  # potykać może tylko host
+	stumble(dir)
+
+
+## Po move_and_slide: o co uderzyliśmy i z jaką prędkością (sprzed zderzenia).
+func _check_collisions_chaos(hvel_before: Vector3) -> void:
+	if _down_timer > 0.0:
+		return
+	var speed: float = hvel_before.length()
+	for i in get_slide_collision_count():
+		var col := get_slide_collision(i)
+		var n: Vector3 = col.get_normal()
+		var n_h := Vector3(n.x, 0.0, n.z)
+		if n_h.length() < 0.6:
+			continue  # podłoga / pochylnia / sufit
+		n_h = n_h.normalized()
+		var into: float = hvel_before.dot(-n_h)
+		var collider: Object = col.get_collider()
+		var item := collider as Grabbable
+		if collider is Player:
+			continue
+		if item != null:
+			# Leżący gratul pod nogami przy sprincie.
+			if speed < trip_speed or item == grabber.held or item.holder_count > 0 or into < 1.0:
+				continue
+			var top: float = item.top_height() - global_position.y
+			if top > trip_max_height or top < 0.04:
+				continue
+			if item.mass < trip_light_mass:
+				stumble(hvel_before)
+			else:
+				# Twarzą w podłogę: impuls do przodu i trochę w górę (nogi zostają z tyłu).
+				knock_down(hvel_before.normalized() * 3.5 + Vector3.UP * 1.5, down_duration * 0.8)
+			return
+		# Świat (ściany, auta, van): tylko kontakt powyżej kolan - krawężniki i szwy podłogi się nie liczą.
+		if col.get_position().y - global_position.y < 0.35:
+			continue
+		if into >= wall_knock_speed:
+			knock_down(n_h * 3.5 + Vector3.UP, down_duration * 0.8)  # odbicie, gleba na plecy
+			return
+		if into >= wall_stumble_speed:
+			stumble(n_h)
+			return
+
+
+## Zderzenie w biegu z innym graczem. Kapsuły graczy przez siebie przechodzą (maska kolizji
+## bez warstwy graczy), więc liczy się zbliżenie na odległość ciał i prędkość zbliżania.
+func _check_players_chaos(hvel_before: Vector3) -> void:
+	if _down_timer > 0.0 or _bump_cd > 0.0:
+		return
+	for id: int in Net.players:
+		var other: Player = Net.players[id]
+		if other == self or other.is_down() or other.collision.disabled:
+			continue  # leżący albo siedzący w aucie
+		var d: Vector3 = other.global_position - global_position
+		if absf(d.y) > 1.2:
+			continue
+		d.y = 0.0
+		var dist: float = d.length()
+		if dist > _capsule.radius * 2.2 or dist < 0.001:
+			continue
+		var dir: Vector3 = d / dist
+		var closing: float = (hvel_before - Vector3(other._remote_vel.x, 0.0, other._remote_vel.z)).dot(dir)
+		if closing < bump_stumble_speed:
+			continue
+		_bump_cd = 1.0
+		var knock: bool = closing >= bump_knock_speed
+		if knock:
+			knock_down(-dir * 3.0 + Vector3.UP, down_duration * 0.8)
+		else:
+			stumble(-dir)
+		_request_bump(other, dir, knock)
+		return
+
+
+## Schody i pochylnie z ciężkim przedmiotem: losowe potknięcie (w dół zbocza groźniej).
+func _check_slope_chaos(delta: float) -> void:
+	if _down_timer > 0.0 or not is_on_floor() or not grabber.is_holding():
+		return
+	var n: Vector3 = get_floor_normal()
+	if rad_to_deg(acos(clampf(n.y, -1.0, 1.0))) < slope_min_angle:
+		return
+	var share: float = grabber.mass_share()
+	if share < slope_min_mass:
+		return
+	var hvel := Vector3(velocity.x, 0.0, velocity.z)
+	var downhill := Vector3(n.x, 0.0, n.z).normalized()
+	var rate: float = slope_stumble_rate * clampf(share / 60.0, 0.0, 1.5) \
+			* clampf(hvel.length() / walk_speed, 0.0, 1.5)
+	if hvel.dot(downhill) > 0.0:
+		rate *= 1.5
+	if randf() < rate * delta:
+		stumble(downhill)
+
+
+## Zderzenie w biegu: drugiego gracza przewraca (albo potyka) host.
+func _request_bump(other: Player, dir: Vector3, knock: bool) -> void:
+	var target_id: int = other.get_multiplayer_authority()
+	if multiplayer.is_server():
+		_server_bump(multiplayer.get_unique_id(), target_id, dir, knock)
+	else:
+		rpc_bump.rpc_id(1, target_id, dir, knock)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_bump(target_id: int, dir: Vector3, knock: bool) -> void:
+	if multiplayer.is_server():
+		_server_bump(multiplayer.get_remote_sender_id(), target_id, dir, knock)
+
+
+func _server_bump(sender_id: int, target_id: int, dir: Vector3, knock: bool) -> void:
+	var sender: Player = Net.get_player(sender_id)
+	var target: Player = Net.get_player(target_id)
+	if sender == null or target == null or sender == target:
+		return
+	if sender.global_position.distance_to(target.global_position) > 3.0:
+		return  # zapas na opóźnienie sieci
+	dir = dir.limit_length(1.0)
+	if knock:
+		target.request_knockdown(dir * 3.0 + Vector3.UP, target.down_duration * 0.8)
+	else:
+		target.request_stumble(dir)
+
+
+## Spadamy komuś na głowę: odbijamy się, a on się potyka. Kapsuły graczy przez siebie
+## przechodzą, więc liczy się położenie stóp względem czubka jego głowy.
+func _check_head_bounce(vy_before: float) -> void:
+	if _down_timer > 0.0 or vy_before > -0.5 or _bump_cd > 0.0:
+		return
+	for id: int in Net.players:
+		var other: Player = Net.players[id]
+		if other == self or other.is_down() or other.collision.disabled:
+			continue
+		var d: Vector3 = other.global_position - global_position
+		var head_top: float = other.global_position.y + other._capsule.height
+		if Vector2(d.x, d.z).length() > _capsule.radius * 1.8:
+			continue
+		if global_position.y < head_top - 0.3 or global_position.y > head_top + 0.25:
+			continue
+		_bump_cd = 1.0
+		velocity.y = head_bounce_velocity
+		var dir := Vector3(d.x, 0.0, d.z)
+		if dir.length() < 0.05:
+			dir = Vector3(randf_range(-1, 1), 0.0, randf_range(-1, 1))
+		_request_bump(other, dir.normalized(), false)
+		_broadcast_sfx("shove")
+		return
+
+
+# --- Ciągnięcie leżącego (wołają chwytacze innych graczy) -------------------------
+
+## Ktoś trzyma tę (leżącą) postać za część ciała. Siłę liczy ragdoll właściciela postaci
+## (od niego idzie net_hips); u ciągnącego przykładamy ją też do jego kopii, żeby ręka
+## kumpla szła za kursorem bez opóźnienia sieci.
+func request_drag(part: String, point: Vector3, target: Vector3, k: float, c: float, f: float) -> void:
+	var my_id: int = multiplayer.get_unique_id()
+	_store_drag(my_id, part, point, target, k, c, f)
+	var owner_id: int = get_multiplayer_authority()
+	if owner_id != my_id:
+		rpc_drag.rpc_id(owner_id, part, point, target, k, c, f)
+
+
+@rpc("any_peer", "call_remote", "unreliable")
+func rpc_drag(part: String, point: Vector3, target: Vector3, k: float, c: float, f: float) -> void:
+	var sender: Player = Net.get_player(multiplayer.get_remote_sender_id())
+	if not is_local or sender == null or sender == self:
+		return
+	if sender.global_position.distance_to(global_position) > 6.0:
+		return  # za daleko (zapas na opóźnienie sieci)
+	if Time.get_ticks_msec() / 1000.0 < _drag_ignore_until:
+		return
+	# Siły jak w chwycie przedmiotu, ale z limitem (nie ufamy liczbom z sieci).
+	_store_drag(multiplayer.get_remote_sender_id(), part, point, target,
+			clampf(k, 0.0, 400.0), clampf(c, 0.0, 60.0), clampf(f, 0.0, 500.0))
+
+
+func _store_drag(id: int, part: String, point: Vector3, target: Vector3, k: float, c: float, f: float) -> void:
+	_drags[id] = {"part": part, "point": point, "target": target, "k": k, "c": c, "f": f,
+			"stamp": Time.get_ticks_msec() / 1000.0}
+
+
+func _is_dragged() -> bool:
+	var now: float = Time.get_ticks_msec() / 1000.0
+	for id: int in _drags:
+		if now - float(_drags[id]["stamp"]) < 0.3:
+			return true
+	return false
+
+
+func _apply_drags(rag: Ragdoll) -> void:
+	var now: float = Time.get_ticks_msec() / 1000.0
+	for id: int in _drags.keys():
+		var d: Dictionary = _drags[id]
+		if now - float(d["stamp"]) > 0.3:
+			_drags.erase(id)  # puścił (albo zgubione pakiety)
+			continue
+		rag.apply_hold(d["part"], d["point"], d["target"], d["k"], d["c"], d["f"])
+
+
+# --- Ragdoll ---------------------------------------------------------------------
+
+func get_ragdoll() -> Ragdoll:
+	return _ragdoll()
+
+
+func _ragdoll() -> Ragdoll:
+	return _model.ragdoll if _model != null else null
+
+
+## Włącza ragdoll przy przewróceniu, wyłącza (wstawanie) po nim; kamera z głowy; sieć.
+## Działa dla własnej postaci i dla cudzych kopii (każdy liczy ragdoll u siebie).
+func _update_ragdoll(delta: float) -> void:
+	var rag: Ragdoll = _ragdoll()
+	if rag == null:
+		return
+	var down: bool = is_down() and vehicle == null
+	if down and not rag.is_simulating():
+		var vel: Vector3 = velocity if is_local else _remote_vel
+		# U cudzej kopii impulsu nie znamy - zgadujemy go z prędkości.
+		var impulse: Vector3 = _knock_impulse if is_local else Vector3(_remote_vel.x, 0.0, _remote_vel.z) * 0.5
+		rag.start(vel.limit_length(14.0), impulse, -global_basis.z)
+		_knock_impulse = Vector3.ZERO
+		if is_local:
+			_begin_ragdoll_camera()
+	elif not down and rag.is_simulating():
+		rag.stop(getup_blend)
+
+	if rag.is_simulating():
+		_apply_drags(rag)
+		if is_local:
+			net_hips = rag.pelvis_position()
+		elif net_hips != Vector3.ZERO:
+			rag.pull_pelvis(net_hips)
+	else:
+		_drags.clear()
+	if is_local:
+		_update_ragdoll_camera(delta)
+
+
+func _begin_ragdoll_camera() -> void:
+	var head_body: RigidBody3D = _ragdoll().body("head")
+	if head_body == null:
+		return
+	# Obrót kamery względem głowy z chwili upadku; pozycja: środek głowy, lekko do przodu
+	# (gdyby zostać na wysokości oczu, kamera wchodziłaby w podłogę przy leżeniu twarzą w dół).
+	_rag_cam_offset = head_body.global_transform.affine_inverse() * camera.global_transform
+	_rag_cam_offset.origin = (_rag_cam_offset.basis * Vector3.FORWARD) * 0.02
+	_rag_cam_tf = head_body.global_transform * _rag_cam_offset
+	_rag_cam_w = 1.0
+
+
+func _update_ragdoll_camera(delta: float) -> void:
+	var rag: Ragdoll = _ragdoll()
+	var head_body: RigidBody3D = rag.body("head")
+	if _rag_cam_w <= 0.0:
+		return
+	if head_body != null and rag.is_simulating():
+		var wanted: Transform3D = head_body.global_transform * _rag_cam_offset
+		_rag_cam_tf = _rag_cam_tf.interpolate_with(wanted, 1.0 - exp(-14.0 * delta))
+	else:
+		_rag_cam_w = move_toward(_rag_cam_w, 0.0, delta / maxf(getup_blend, 0.05))
+	if _rag_cam_w <= 0.0:
+		camera.transform = _cam_local
+		return
+	var normal: Transform3D = head.global_transform * _cam_local
+	camera.global_transform = normal.interpolate_with(_rag_cam_tf, _rag_cam_w)
 
 
 # --- Popchnięcie (B) ----------------------------------------------------------------
@@ -386,10 +857,11 @@ func _try_shove() -> void:
 		return
 	_shove_cd = shove_cooldown
 	_broadcast_sfx("shove")
+	var strong: bool = Vector2(velocity.x, velocity.z).length() > shove_sprint_speed
 	if multiplayer.is_server():
-		_server_shove(multiplayer.get_unique_id(), best_id)
+		_server_shove(multiplayer.get_unique_id(), best_id, strong)
 	else:
-		rpc_shove.rpc_id(1, best_id)
+		rpc_shove.rpc_id(1, best_id, strong)
 
 
 ## Przewrócone auto obok gracza, które da się postawić na koła (B), albo null.
@@ -402,12 +874,12 @@ func _tipped_van_nearby() -> Van:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func rpc_shove(target_id: int) -> void:
+func rpc_shove(target_id: int, strong: bool) -> void:
 	if multiplayer.is_server():
-		_server_shove(multiplayer.get_remote_sender_id(), target_id)
+		_server_shove(multiplayer.get_remote_sender_id(), target_id, strong)
 
 
-func _server_shove(sender_id: int, target_id: int) -> void:
+func _server_shove(sender_id: int, target_id: int, strong: bool) -> void:
 	var sender: Player = Net.get_player(sender_id)
 	var target: Player = Net.get_player(target_id)
 	if sender == null or target == null or sender == target:
@@ -416,7 +888,12 @@ func _server_shove(sender_id: int, target_id: int) -> void:
 	offset.y = 0.0
 	if offset.length() > shove_reach + 1.0:  # zapas na opóźnienie sieci
 		return
-	target.request_knockdown(offset.normalized() * shove_impulse, shove_down_duration)
+	if strong:
+		# Z rozbiegu: kumpel leci w powietrze.
+		target.request_knockdown(offset.normalized() * shove_sprint_impulse + Vector3.UP * shove_sprint_lift,
+				shove_down_duration + 0.5)
+	else:
+		target.request_knockdown(offset.normalized() * shove_impulse, shove_down_duration)
 
 
 # --- Sieć -----------------------------------------------------------------------
@@ -520,7 +997,7 @@ func _load_variants(dir: String, base: String, pitch: float, volume_db: float) -
 # --- Odgłosy postaci (popchnięcie, przewrócenie) --------------------------------------
 
 func _setup_sfx() -> void:
-	for sound: String in ["shove", "hurt"]:
+	for sound: String in ["shove", "hurt", "stumble"]:
 		var stream: AudioStream = _load_variants(VOICE_DIR, sound, 1.08, 1.0)
 		if stream != null:
 			_sfx_streams[sound] = stream
@@ -548,6 +1025,8 @@ func rpc_sfx(sound: String) -> void:
 
 
 func _play_sfx(sound: String) -> void:
+	if sound == "stumble" and not _sfx_streams.has(sound):
+		sound = "shove"  # brak stumble*.wav w assets/audio/player/ - stęknięcie z popchnięcia
 	if _sfx_player == null or not _sfx_streams.has(sound):
 		return
 	_sfx_player.stream = _sfx_streams[sound]
@@ -574,17 +1053,20 @@ func _remote_update(delta: float) -> void:
 		return  # uszkodzony stan z sieci - zostajemy w ostatnim dobrym miejscu
 	var t: float = 1.0 - exp(-remote_smoothing * delta)
 	global_position = global_position.lerp(net_position, t)
+	_remote_vel = _remote_vel.lerp((global_position - _remote_prev_pos) / maxf(delta, 0.001), 0.3)
+	_remote_prev_pos = global_position
 	rotation.y = lerp_angle(rotation.y, net_yaw, t)
 	head.rotation.x = lerpf(head.rotation.x, net_pitch, t)
 	_down_blend = move_toward(_down_blend, 1.0 if net_down else 0.0, 3.0 * delta)
 	_apply_height(lerpf(_capsule.height, net_height, t))
+	_update_ragdoll(delta)
 	_update_footsteps(delta, net_on_floor)
 	_update_model(false)
 
 
 func _setup_sync() -> void:
 	var cfg := SceneReplicationConfig.new()
-	for prop: String in [":net_position", ":net_yaw", ":net_pitch", ":net_height", ":net_down", ":net_on_floor", ":net_holding", ":net_head_yaw"]:
+	for prop: String in [":net_position", ":net_yaw", ":net_pitch", ":net_height", ":net_down", ":net_on_floor", ":net_holding", ":net_head_yaw", ":net_hips"]:
 		var path := NodePath(prop)
 		cfg.add_property(path)
 		cfg.property_set_replication_mode(path, SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
@@ -752,7 +1234,14 @@ func _seated_process(delta: float) -> void:
 func _update_interaction() -> void:
 	interact_hint = ""
 	_interact_van = null
+	if grabber.is_dragging():
+		interact_hint = "Ciągniesz: %s" % Net.get_player_name(grabber.dragged.get_multiplayer_authority())
+		return
 	if grabber.is_holding() or _down_timer > 0.0:
+		return
+	if grabber.looked_player != null:
+		interact_hint = "[%s]  Złap: %s" % [Settings.event_text("grab"),
+				Net.get_player_name(grabber.looked_player.get_multiplayer_authority())]
 		return
 	var from: Vector3 = camera.global_position
 	var dir: Vector3 = -camera.global_basis.z
@@ -846,6 +1335,11 @@ func unstuck() -> void:
 
 func _respawn() -> void:
 	velocity = Vector3.ZERO
+	_down_timer = 0.0
+	if _ragdoll() != null:
+		_ragdoll().clear()
+	_rag_cam_w = 0.0
+	camera.transform = _cam_local
 	# Gracz siedzi w <poziom>/Players, więc punkty startowe są u "dziadka".
 	var level: Node = get_parent().get_parent() if get_parent() != null else null
 	var points: Node = level.get_node_or_null("SpawnPoints") if level != null else null

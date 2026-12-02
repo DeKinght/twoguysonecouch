@@ -28,13 +28,32 @@ signal grab_ended(item: Grabbable)
 @export_group("Obciążenie gracza")
 @export var heavy_mass: float = 80.0       ## masa, przy której gracz zwalnia do minimum
 @export var min_speed_factor: float = 0.25
+## Masa [kg] (na osobę), przy której gracz rozpędza się i hamuje 2x wolniej.
+@export var inertia_mass: float = 50.0
+
+@export_group("Szarpanie gracza")
+## Masa [kg] (na osobę), od której przedmiot ciągnie gracza z pełną siłą; lżejsze - proporcjonalnie słabiej.
+@export var pull_full_mass: float = 40.0
+## Luz [m]: tyle przedmiot może odstawać od rąk, zanim zacznie ciągnąć.
+@export var pull_deadzone: float = 0.25
 
 var held: Grabbable = null
 var looked_at: Grabbable = null
 
+## Leżący kumpel: na kogo patrzymy / kogo ciągniemy, za jaką część ciała.
+var looked_player: Player = null
+var dragged: Player = null
+## Ile kilogramów "czuje" ciągnący leżącego kumpla (spowolnienie, bezwładność, szarpanie).
+const DRAG_MASS: float = 35.0
+## Puszczamy kumpla, gdy jego ręka/noga odjedzie od celu dalej niż tyle [m] (jego kopia jest z sieci).
+const DRAG_MAX_STRETCH: float = 3.0
+var _look_part: String = ""
+var _drag_part: String = ""
+
 var _look_hit_position: Vector3
 var _local_point: Vector3
 var _hold_distance: float = 1.5
+var _last_holder_count: int = 0
 
 @onready var camera: Camera3D = get_parent() as Camera3D
 
@@ -47,7 +66,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if held == null:
+	if held == null and dragged == null:
 		return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -68,16 +87,24 @@ func _physics_process(_delta: float) -> void:
 		looked_at = null
 		return
 
+	if dragged != null:
+		_update_drag()
+		return
+
 	if held == null:
 		_update_look_target()
-		if looked_at != null and Input.is_action_just_pressed("grab"):
-			_begin_grab(looked_at, _look_hit_position)
+		if Input.is_action_just_pressed("grab"):
+			if looked_at != null:
+				_begin_grab(looked_at, _look_hit_position)
+			elif looked_player != null:
+				_begin_drag(looked_player, _look_part, _look_hit_position)
 		return
 
 	if not is_instance_valid(held) or not Input.is_action_pressed("grab"):
 		release()
 		return
 
+	_check_partner_release(player)
 	var point_world: Vector3 = held.to_global(_local_point)
 	var target: Vector3 = _hold_target()
 	if (target - point_world).length() > max_stretch:
@@ -87,6 +114,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func release() -> void:
+	dragged = null
 	if held == null:
 		return
 	var item := held
@@ -98,15 +126,72 @@ func release() -> void:
 
 ## Mnożnik prędkości ruchu gracza (1.0 = bez obciążenia).
 ## Masa dzieli się na wszystkich trzymających (holder_count jest replikowany z hosta).
-func get_speed_factor() -> float:
+## Masa przedmiotu przypadająca na tego gracza [kg] (0, gdy nic nie trzyma).
+func mass_share() -> float:
+	if dragged != null:
+		return DRAG_MASS
 	if held == null or not is_instance_valid(held):
+		return 0.0
+	return held.mass / float(maxi(1, held.holder_count))
+
+
+## Kumpel puścił wspólnie niesiony mebel, a sami go nie utrzymamy - zachwianie w jego stronę.
+func _check_partner_release(player: Player) -> void:
+	var count: int = held.holder_count
+	if player != null and count < _last_holder_count and count >= 1 \
+			and held.mass * 9.8 / float(count) > max_force * 1.05:
+		player.stumble(held.global_position - player.global_position)
+	_last_holder_count = count
+
+
+func get_speed_factor() -> float:
+	var share: float = mass_share()
+	if share <= 0.0:
 		return 1.0
-	var share: float = held.mass / float(maxi(1, held.holder_count))
 	return clampf(1.0 - share / heavy_mass, min_speed_factor, 1.0)
 
 
+## Mnożnik przyspieszenia i hamowania gracza (1.0 = bez obciążenia) - ciężar = ociężałość.
+func get_inertia_factor() -> float:
+	var share: float = mass_share()
+	return 1.0 / (1.0 + share / inertia_mass)
+
+
+## Pozioma siła [N], z jaką trzymany przedmiot ciągnie gracza (reakcja sprężyny chwytu).
+## Liczona lokalnie z pozycji przedmiotu (u klienta - z sieci), więc bez dodatkowych RPC.
+## Przedmiot zwisający ze schodów, zaklinowany albo szarpany przez kumpla ciągnie nas za sobą.
+func get_pull_force() -> Vector3:
+	var grip_point: Vector3
+	if dragged != null:
+		var part_body: RigidBody3D = _drag_body()
+		if part_body == null:
+			return Vector3.ZERO
+		grip_point = part_body.to_global(_local_point)
+	elif held != null and is_instance_valid(held):
+		grip_point = held.to_global(_local_point)
+	else:
+		return Vector3.ZERO
+	var player := owner as Player
+	var stretch: Vector3 = grip_point - _hold_target()
+	# Przy stałym marszu przedmiot zawsze zostaje trochę z tyłu (tłumienie sprężyny liczy się
+	# od prędkości bezwzględnej) - ten "normalny" odstęp odejmujemy, żeby nie hamował.
+	if player != null:
+		stretch += player.velocity * (damping / stiffness)
+	stretch.y = 0.0
+	var excess: float = stretch.length() - pull_deadzone
+	if excess <= 0.0:
+		return Vector3.ZERO
+	var weight: float = clampf(mass_share() / pull_full_mass, 0.0, 1.0)
+	return stretch.normalized() * minf(excess * stiffness, max_force) * weight
+
+
+## Trzyma przedmiot albo ciągnie kumpla (bez sprintu, animacja noszenia).
 func is_holding() -> bool:
-	return held != null
+	return held != null or dragged != null
+
+
+func is_dragging() -> bool:
+	return dragged != null
 
 
 func _hold_target() -> Vector3:
@@ -119,6 +204,7 @@ func _begin_grab(item: Grabbable, hit_position: Vector3) -> void:
 	_hold_distance = clampf(
 		camera.global_position.distance_to(hit_position), min_hold_distance, max_hold_distance
 	)
+	_last_holder_count = 0
 	item.request_begin_hold(_local_point, _hold_target())
 	grab_started.emit(item)
 
@@ -126,14 +212,55 @@ func _begin_grab(item: Grabbable, hit_position: Vector3) -> void:
 func _update_look_target() -> void:
 	var from: Vector3 = camera.global_position
 	var to: Vector3 = from + (-camera.global_basis.z) * reach
-	var query := PhysicsRayQueryParameters3D.create(from, to, 1 | 4)  # world + items
+	var query := PhysicsRayQueryParameters3D.create(from, to, 1 | 4 | Ragdoll.RAGDOLL_LAYER)  # świat, przedmioty, ragdolle
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 
 	var found: Grabbable = null
+	looked_player = null
 	if not hit.is_empty():
 		found = hit["collider"] as Grabbable
 		_look_hit_position = hit["position"]
+		var part_body := hit["collider"] as RigidBody3D
+		if found == null and part_body != null and part_body.has_meta("ragdoll"):
+			var rag := part_body.get_meta("ragdoll") as Ragdoll
+			var who := rag.character as Player if rag != null else null
+			if who != null and who != owner and who.is_down():
+				looked_player = who
+				_look_part = part_body.get_meta("ragdoll_part")
 
 	if found != looked_at:
 		looked_at = found
 		target_changed.emit(looked_at)
+
+
+# --- Ciągnięcie leżącego kumpla -----------------------------------------------------
+
+func _drag_body() -> RigidBody3D:
+	if dragged == null or not is_instance_valid(dragged):
+		return null
+	var rag: Ragdoll = dragged.get_ragdoll()
+	return rag.body(_drag_part) if rag != null else null
+
+
+func _begin_drag(who: Player, part: String, hit_position: Vector3) -> void:
+	var part_body: RigidBody3D = who.get_ragdoll().body(part) if who.get_ragdoll() != null else null
+	if part_body == null:
+		return
+	dragged = who
+	_drag_part = part
+	_local_point = part_body.to_local(hit_position)
+	_hold_distance = clampf(camera.global_position.distance_to(hit_position), min_hold_distance, max_hold_distance)
+	looked_player = null
+
+
+## Co klatkę: cel ręki leci do właściciela ciągniętej postaci (tam liczy się jego ragdoll).
+func _update_drag() -> void:
+	var part_body: RigidBody3D = _drag_body()
+	if not Input.is_action_pressed("grab") or part_body == null or not dragged.is_down():
+		release()
+		return
+	var target: Vector3 = _hold_target()
+	if (target - part_body.to_global(_local_point)).length() > DRAG_MAX_STRETCH:
+		release()
+		return
+	dragged.request_drag(_drag_part, _local_point, target, stiffness, damping, max_force)

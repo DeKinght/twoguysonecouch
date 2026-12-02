@@ -77,6 +77,8 @@ const RUN_THRESHOLD: float = 5.6
 var variant: int = 0
 var skeleton: Skeleton3D
 var anim: AnimationPlayer
+## Ragdoll (dziecko szkieletu) - włącza go Player przy przewróceniu.
+var ragdoll: Ragdoll
 
 ## Obrót głowy w lewo/prawo [rad] dokładany po animacji (np. rozglądanie się w aucie).
 var look_yaw: float = 0.0
@@ -94,12 +96,23 @@ func setup(variant_index: int) -> void:
 	variant = posmod(variant_index, VARIANTS.size())
 	if VARIANTS[variant].has("scene"):
 		_setup_imported(VARIANTS[variant]["scene"])
-		play_state("idle")
-		return
-	_build_skeleton()
-	_build_mesh(VARIANTS[variant]["mesh"])
-	_build_animations()
+	else:
+		_build_skeleton()
+		_build_mesh(VARIANTS[variant]["mesh"])
+		_build_animations()
 	play_state("idle")
+	ragdoll = Ragdoll.new()
+	ragdoll.name = "Ragdoll"
+	ragdoll.bone_map = bone_name
+	ragdoll.character = get_parent() as Node3D
+	skeleton.add_child(ragdoll)
+
+
+## Nazwa kości w szkielecie dla nazwy logicznej (Hips, UpperArm.L...).
+func bone_name(logical: String) -> String:
+	if _imported != null:
+		return MIXAMO_BONES.get(logical, logical)
+	return logical
 
 
 ## Warstwa renderowania (np. własna postać niewidoczna dla własnej kamery FPP).
@@ -470,10 +483,10 @@ func _retarget(src: Animation, sk_path: String, absolute_hips: bool) -> Animatio
 	# Kości bez odpowiednika (palce, Spine1...) stoją w spoczynku - żeby nie zostawały w pozie
 	# z poprzedniej animacji (chód z Meshy porusza wszystkimi kośćmi).
 	for i in skeleton.get_bone_count():
-		var bone_name: String = skeleton.get_bone_name(i)
-		if mapped.has(bone_name):
+		var bone_nm: String = skeleton.get_bone_name(i)
+		if mapped.has(bone_nm):
 			continue
 		var nt: int = out.add_track(Animation.TYPE_ROTATION_3D)
-		out.track_set_path(nt, NodePath(sk_path + ":" + bone_name))
+		out.track_set_path(nt, NodePath(sk_path + ":" + bone_nm))
 		out.rotation_track_insert_key(nt, 0.0, skeleton.get_bone_rest(i).basis.get_rotation_quaternion())
 	return out

@@ -33,6 +33,51 @@ Auto: E patrząc na drzwi kabiny = wsiądź (kierowca po lewej, pasażer po praw
 (otwarte drzwi robią za rampę), E patrząc na półkę w pace = usiądź (2 miejsca). W aucie: W gaz, S hamulec / wsteczny,
 A/D skręt, Spacja ręczny, V kamera 1./3. osoby, E wysiądź.
 
+### Ruch postaci (bezwładność)
+`Player._apply_horizontal_motion()`, parametry w grupie „Bezwładność” (`player.gd`) i „Szarpanie gracza” (`grabber.gd`).
+- Rozpęd do marszu ~0,15 s, hamowanie z marszu ~0,2 s. Z rozpędu sprintu przyczepność spada (`sprint_grip`):
+  hamowanie to ~1 m poślizgu, a ostry skręt w biegu idzie szerokim łukiem.
+- Ciężar na osobę spowalnia rozpędzanie i hamowanie (`inertia_mass`).
+- Trzymany przedmiot ciągnie gracza: gdy odstaje od rąk bardziej niż normalnie (zwisa ze schodów, zaklinował się,
+  kumpel ciągnie w drugą stronę), gracz dostaje dodatkową prędkość w jego stronę (do ~1,9 m/s przy pełnej sile).
+  Liczone lokalnie z pozycji przedmiotu (`Grabber.get_pull_force()`), bez dodatkowych RPC; lekkie rzeczy ciągną słabo
+  (`pull_full_mass`).
+
+### Przewracanie - ragdoll (`scripts/player/ragdoll.gd`)
+- Przewrócony gracz to prawdziwy ragdoll: 11 brył (miednica, tułów, głowa, ramiona, przedramiona, uda, łydki)
+  na stawach cone-twist, w przestrzeni świata (warstwa fizyki 12). `Ragdoll` to `SkeletonModifier3D` - co klatkę
+  przepisuje bryły na kości; dłonie, stopy i szyja zostają z animacji. Działa na szkielecie Mixamo i proceduralnym.
+- Bryły zderzają się ze światem (też z autami i vanem), przedmiotami i innymi ragdollami, nie z kapsułami graczy.
+  Impuls przewrócenia mocniej dostaje góra ciała, więc postać się przewraca, a nie sunie.
+- Kapsuła gracza idzie za miednicą. Kamera własnego gracza jest w głowie ragdolla (świat się kręci).
+- Wstawanie: bryły zamarzają, kości wracają do animacji w `getup_blend` (0,6 s), potem `getup_no_sprint` (0,8 s) bez sprintu.
+- Potknięcie (`Player.stumble()`): 0,55 s zachwiania - 30% sterowania, kopnięcie, przechył kamery, przedmiot
+  zostaje w rękach. Drugie potknięcie w ciągu ~1,2 s = gleba. Dźwięk: `assets/audio/player/stumble*.wav`
+  (bez pliku - stęknięcie z popchnięcia). Wszystkie progi w grupie „Chaos” (`player.gd`).
+- Co przewraca / potyka (wykrywa właściciel postaci):
+  - sprint (> 5 m/s) w leżący przedmiot niższy niż 0,55 m: lekki (< 6 kg) = potknięcie, cięższy = gleba twarzą w dół;
+  - wbiegnięcie w ścianę / auto (kontakt powyżej kolan): od 4,4 m/s wprost w ścianę potknięcie, od 5,6 m/s gleba na plecy;
+  - zderzenie z graczem (kapsuły przez siebie przechodzą - liczy się zbliżenie i prędkość zbliżania):
+    od 5,5 m/s obaj się potykają, od 9 m/s (np. dwaj sprintujący) obaj leżą; drugiego gracza przewraca host;
+  - schody / pochylnia (> 12°) z ciężarem (> 15 kg na osobę): losowe potknięcie, w dół zbocza częściej;
+  - kumpel puścił wspólny mebel, a sami go nie utrzymamy (`max_force`) - zachwianie w stronę mebla;
+  - spadający / rzucony przedmiot z dużym pędem (`Grabbable.knock_momentum`), upadek z wysoka, popchnięcie B, auto.
+- **Ciągnięcie leżącego kumpla**: celownik na jego ragdoll -> LPM łapie za tę część ciała (ręka, noga, głowa...).
+  Siłę (sprężyna jak przy przedmiotach, `Grabber.stiffness/damping/max_force`) liczy ragdoll właściciela
+  postaci - ciągnący co klatkę wysyła mu cel ręki (`Player.request_drag`, RPC bez gwarancji). Ciągnący czuje
+  ~35 kg (wolniej, bez sprintu, szarpie). Złapany leży, dopóki go trzymają; po swoim czasie leżenia może się
+  wyrwać Spacją (potem 2 s spokoju). Kapsuła przeskakuje do ragdolla, gdy ten jest wyżej/niżej albo za przeszkodą
+  (np. wrzucony na pakę), więc wstaje się tam, gdzie się leży.
+- **G - padnij**: ragdoll na żądanie. **B w biegu** (> 5 m/s): kumpel leci w powietrze i leży 0,5 s dłużej.
+  **Skok na głowę** kumpla: odbicie w górę, a on się potyka.
+- **Strojenie na żywo - F4** (`scripts/core/chaos_tuning.gd`, autoload `ChaosTuning`): panel z suwakami
+  dla ~30 parametrów ruchu, noszenia, gleby, potknięć i zderzeń. Zmiana działa od razu na wszystkie postacie
+  i leci do pozostałych graczy (nowy gracz dostaje zestaw hosta). Własne zmiany zapisują się w
+  `user://chaos_tuning.cfg`; „Kopiuj zmiany” daje listę `skrypt: nazwa = wartość` do wpisania jako nowe
+  domyślne w skryptach, „Domyślne” wszystko cofa. Nowy parametr = wiersz w `ChaosTuning.PARAMS`.
+- Sieć: ragdoll liczy się u każdego osobno; właściciel wysyła tylko pozycję miednicy (`net_hips`), a cudze kopie
+  są do niej przyciągane sprężyną (przy > 4 m różnicy - przesuwane).
+
 ## Auto (`scenes/vehicles/van.tscn`, `scripts/vehicles/van.gd`)
 Dostawczak z Kenney Car Kit (`delivery.glb`, skala 1,84) na `VehicleBody3D`: napęd na tył, 1,8 t, ~0-40 km/h w 6 s,
 hamowanie ~6,5 m/s², maks. 70 km/h. Kabina ma wnętrze (fotele, deska, kierownica obracająca się z kołami) i przezroczyste
