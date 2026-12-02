@@ -50,8 +50,11 @@ enum { OBS_CAR, OBS_VAN, OBS_PED }
 
 var gen: WorldGenerator
 var cars: Dictionary = {}          ## id -> TrafficCar
-## Przeszkody dla SI (host, odświeżane 10x/s): [pozycja, promień, prędkość, rodzaj, węzeł]
+## Przeszkody dla SI (host, odświeżane 10x/s): [środek, promień obrysu, prędkość, rodzaj, węzeł,
+## połówki prostokąta (x w bok, y wzdłuż), kierunek "przód", ile sekund stoi (vany, piesi)]
 var obstacles: Array = []
+var _by_node: Dictionary = {}      ## węzeł -> wpis w obstacles
+var _still: Dictionary = {}        ## van / gracz -> ile sekund stoi
 var time: float = 0.0              ## zegar hosta (do stanu wysyłanego klientom)
 
 var _scenes: Array[PackedScene] = []
@@ -289,7 +292,7 @@ func request_junction(car: TrafficCar, leg: Dictionary) -> bool:
 	if holders.has(car.id):
 		return true
 	for hid: int in holders.keys():  # porzucone (auto zniknęło / utknęło)
-		if not cars.has(hid) or time - holders[hid]["t"] > 25.0:
+		if not cars.has(hid) or time - holders[hid]["t"] > 12.0:
 			holders.erase(hid)
 	for wid: int in waiting.keys():
 		if time - waiting[wid]["seen"] > 0.6:
@@ -340,20 +343,20 @@ func release_junction(car_id: int, m: Vector2i) -> void:
 
 func _update_obstacles(dt: float) -> void:
 	obstacles.clear()
+	_by_node.clear()
 	for id: int in cars:
 		var car: TrafficCar = cars[id]
 		var f: Vector3 = car.forward()
-		var off: float = maxf(car.half_l - car.half_w, 0.0)
-		for s: float in [-1.0, 1.0]:
-			obstacles.append([car.global_position + f * off * s, car.half_w, car.linear_velocity, OBS_CAR, car])
+		var e := Vector2(car.half_w, car.half_l)
+		_add_obstacle([car.global_position + f * car._center_z, e.length(), car.linear_velocity, OBS_CAR, car, e, f, 0.0])
 	for node in get_tree().get_nodes_in_group("vehicles"):
 		var van := node as Node3D
 		var vf: Vector3 = van.global_basis.z
 		vf.y = 0.0
-		vf = vf.normalized()
+		vf = vf.normalized() if vf.length_squared() > 0.001 else Vector3.FORWARD
 		var vel: Vector3 = (van as RigidBody3D).linear_velocity if multiplayer.is_server() else Vector3.ZERO
-		for s: float in [-1.5, 0.0, 1.5]:  # van 5,4 x 2,5 m: trzy koła wzdłuż
-			obstacles.append([van.global_position + vf * s, 1.3, vel, OBS_VAN, van])
+		var e := Vector2(1.3, 2.75)  # van 5,5 x 2,6 m
+		_add_obstacle([van.global_position, e.length(), vel, OBS_VAN, van, e, vf, _still_time(van, vel, dt)])
 	_views.clear()
 	_ray_exclude.clear()
 	for car: TrafficCar in cars.values():
@@ -378,7 +381,29 @@ func _update_obstacles(dt: float) -> void:
 		_ped_prev[p] = p.global_position
 		if seated:
 			continue
-		obstacles.append([p.global_position, 0.45, (p.global_position - prev) / dt, OBS_PED, p])
+		var pv: Vector3 = (p.global_position - prev) / dt
+		_add_obstacle([p.global_position, 0.45, pv, OBS_PED, p, Vector2(0.45, 0.45), Vector3.FORWARD, _still_time(p, pv, dt)])
+
+
+func _add_obstacle(o: Array) -> void:
+	obstacles.append(o)
+	_by_node[o[4]] = o
+
+
+func _still_time(node: Node, vel: Vector3, dt: float) -> float:
+	var t: float = float(_still.get(node, 0.0)) + dt if Vector2(vel.x, vel.z).length() < 0.4 else 0.0
+	_still[node] = t
+	return t
+
+
+## Wpis przeszkody danego auta (aktualny z ostatniego odświeżenia).
+func obstacle_of(car: Node3D) -> Array:
+	if _by_node.has(car):
+		return _by_node[car]
+	var tc := car as TrafficCar
+	var f: Vector3 = tc.forward()
+	var e := Vector2(tc.half_w, tc.half_l)
+	return [tc.global_position + f * tc._center_z, e.length(), tc.linear_velocity, OBS_CAR, tc, e, f, 0.0]
 
 
 ## Punkty auta do sprawdzania widoczności: środek, przód, tył (nisko) i dach.
@@ -431,6 +456,8 @@ func _update_visibility(dt: float) -> void:
 			# znika nigdy (chyba że dalej niż VIS_FAR - wtedy już go nie widać).
 			if (car.unseen > UNSEEN_TIME and near > RECYCLE_DIST) or car.unseen > UNSEEN_MAX:
 				_despawn(id)
+			elif car._jam_t > TrafficCar.VANISH_TIME and car.unseen > 0.5:
+				_despawn(id)  # zakleszczone, nikt nie patrzy - sprzątamy korek
 	# Za dużo aut (gracz zmniejszył limit) - znikają te niewidoczne.
 	if cars.size() > Settings.traffic_cars():
 		for id: int in cars.keys():
@@ -518,6 +545,7 @@ func _despawn(id: int) -> void:
 	car.release_all()
 	cars.erase(id)
 	obstacles = obstacles.filter(func(o: Array) -> bool: return o[4] != car)
+	_by_node.erase(car)
 	car.queue_free()
 	if is_host():
 		for peer in _peers:
