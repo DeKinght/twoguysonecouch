@@ -38,7 +38,7 @@ const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 ## Tarcie leżącego gracza [m/s²] - mniej = dalej sunie po przewróceniu.
 @export var down_friction: float = 9.0
 ## Masa postaci [kg] - ile znaczy szarpnięcie trzymanego przedmiotu.
-@export var body_mass: float = 75.0
+@export var body_mass: float = 85.0
 ## Jak mocno ciągnięcie przedmiotu przesuwa gracza: siła [N] / (body_mass * pull_drag) = dodatkowa prędkość [m/s].
 @export var pull_drag: float = 2.5
 ## Ponad tę prędkość [m/s] przedmiot nie pociągnie gracza (żeby nie wystrzeliło).
@@ -66,7 +66,9 @@ const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 @export var shove_reach: float = 2.0
 @export var shove_down_duration: float = 2.0
 @export var shove_cooldown: float = 1.0
-@export var shove_impulse: float = 5.0
+@export var shove_impulse: float = 3.8
+## Lekkie podbicie przy zwykłym popchnięciu - postać się przewraca, zamiast sunąć po ziemi.
+@export var shove_lift: float = 1.2
 ## Wstawanie z ragdolla: ile trwa powrót do animacji [s].
 @export var getup_blend: float = 0.6
 ## Po wstaniu przez tyle sekund nie da się sprintować.
@@ -100,8 +102,8 @@ const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 @export var slope_min_mass: float = 15.0
 ## Popchnięcie (B) w biegu (szybciej niż to [m/s]): poziomy impuls, podrzut i dłuższe leżenie.
 @export var shove_sprint_speed: float = 5.0
-@export var shove_sprint_impulse: float = 7.0
-@export var shove_sprint_lift: float = 3.5
+@export var shove_sprint_impulse: float = 5.2
+@export var shove_sprint_lift: float = 2.3
 ## Skok na głowę kumpla: odbicie [m/s] (kumpel się potyka).
 @export var head_bounce_velocity: float = 5.5
 
@@ -151,6 +153,8 @@ var net_hips: Vector3 = Vector3.ZERO
 var skin: int = -1
 ## Warstwa renderowania własnej postaci - kamera FPP jej nie widzi (widać tylko cień i kamerę zza auta).
 const OWN_BODY_LAYER: int = 1 << 9
+## Warstwa fizyki graczy (kapsuły). Stojący gracze zderzają się ze sobą.
+const PLAYERS_LAYER: int = 2
 var _model: CharacterModel
 ## Emotki (koło pod H, animacje z rekwizytami) - u każdego gracza, wejście tylko u właściciela.
 var emotes: Emotes
@@ -356,6 +360,9 @@ func _physics_process(delta: float) -> void:
 			speed = 0.0  # leżymy (bez ragdolla): sunąc hamujemy do zera
 		_apply_horizontal_motion(dir * speed, delta)
 
+	# Gracze się nie przenikają: stojący zderza się z innymi stojącymi. Leżący (ragdoll) nie -
+	# da się przez niego przejść i ciągnąć go po ziemi.
+	collision_mask = (5 | PLAYERS_LAYER) if _down_timer <= 0.0 else 5
 	var vy_before: float = velocity.y
 	if not velocity.is_finite():
 		velocity = Vector3.ZERO  # NaN z fizyki - zerujemy, zanim zepsuje pozycję
@@ -505,7 +512,7 @@ func knock_down(impulse: Vector3, duration: float) -> void:
 		return
 	_down_timer = duration
 	net_down = true
-	_knock_impulse = impulse.limit_length(8.0)
+	_knock_impulse = impulse.limit_length(6.5)  # (ciężka postać - nie lata po całej mapie)
 	velocity += _knock_impulse
 	grabber.release()
 	_broadcast_sfx("hurt")
@@ -827,7 +834,7 @@ func _update_ragdoll_camera(delta: float) -> void:
 	if _rag_cam_w <= 0.0:
 		return
 	if head_body != null and rag.is_simulating():
-		var wanted: Transform3D = head_body.global_transform * _rag_cam_offset
+		var wanted: Transform3D = rag.visual_transform("head") * _rag_cam_offset  # (bez skoków przy rozjechanym stawie)
 		_rag_cam_tf = _rag_cam_tf.interpolate_with(wanted, 1.0 - exp(-14.0 * delta))
 	else:
 		_rag_cam_w = move_toward(_rag_cam_w, 0.0, delta / maxf(getup_blend, 0.05))
@@ -901,7 +908,7 @@ func _server_shove(sender_id: int, target_id: int, strong: bool) -> void:
 		target.request_knockdown(offset.normalized() * shove_sprint_impulse + Vector3.UP * shove_sprint_lift,
 				shove_down_duration + 0.5)
 	else:
-		target.request_knockdown(offset.normalized() * shove_impulse, shove_down_duration)
+		target.request_knockdown(offset.normalized() * shove_impulse + Vector3.UP * shove_lift, shove_down_duration)
 
 
 # --- Sieć -----------------------------------------------------------------------
@@ -1056,6 +1063,7 @@ func _remote_update(delta: float) -> void:
 		_update_model(true)
 		return
 	collision.disabled = false
+	collision_layer = 0 if net_down else PLAYERS_LAYER  # leżący nie blokuje innych
 	head.rotation.y = 0.0
 	if not net_position.is_finite():
 		return  # uszkodzony stan z sieci - zostajemy w ostatnim dobrym miejscu

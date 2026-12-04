@@ -48,6 +48,7 @@ const PARAMS: Array = [
 	["player", "bump_stumble_speed", "Gracze: potknięcie od [m/s]", 2.0, 12.0, 0.1],
 	["player", "bump_knock_speed", "Gracze: gleba od [m/s]", 3.0, 16.0, 0.1],
 	["player", "shove_impulse", "Popchnięcie B [m/s]", 0.0, 12.0, 0.1],
+	["player", "shove_lift", "Podrzut przy B [m/s]", 0.0, 6.0, 0.1],
 	["player", "shove_sprint_impulse", "Popchnięcie B w biegu [m/s]", 0.0, 15.0, 0.1],
 	["player", "shove_sprint_lift", "Podrzut przy B w biegu [m/s]", 0.0, 8.0, 0.1],
 	["player", "head_bounce_velocity", "Odbicie od głowy [m/s]", 0.0, 12.0, 0.1],
