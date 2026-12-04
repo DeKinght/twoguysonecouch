@@ -9,7 +9,8 @@ extends Node3D
 ## Wolniej - latarnia stoi i zatrzymuje auto jak słup.
 ##
 ## Przewrócona latarnia wraca na miejsce (jak auta z ruchu): gdy leży już RESPAWN_AFTER sekund,
-## żaden gracz jej nie widzi i nikt nie stoi bliżej niż RESPAWN_FAR.
+## żaden gracz jej nie widzi, nikt nie stoi bliżej niż RESPAWN_FAR, a w miejscu słupka nic nie
+## stoi (zaparkowany van, mebel, auto) - inaczej czeka, aż ktoś to zabierze.
 ##
 ## SIEĆ: zderzenia sprawdza tylko host; przewrócenie i powrót idą do wszystkich (RPC), animacja
 ## jest liczona u każdego tak samo. Ścieżka węzła ("World/Lamps") i numery latarń są takie
@@ -179,7 +180,7 @@ func _try_respawn(traffic: Node) -> void:
 			if p != null and is_instance_valid(p) and p.global_position.distance_to(pos) < RESPAWN_FAR:
 				near = true
 				break
-		if near:
+		if near or not _spot_free(i):
 			continue
 		if traffic != null and traffic.has_method("seen_by_anyone"):
 			var lying: Node3D = _broken[i]["node"]
@@ -192,6 +193,21 @@ func _try_respawn(traffic: Node) -> void:
 			_rpc_restore(i)
 		else:
 			_rpc_restore.rpc(i)
+
+
+## Czy w miejscu słupka nic nie stoi (zaparkowany van, auto, mebel, gracz, leżące ciało) -
+## latarnia nie może wyrosnąć w środku czegoś. Statyczny świat (chodnik, budynki) się nie liczy.
+func _spot_free(i: int) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.9, POLE_HEIGHT, 0.9)  # słupek z zapasem
+	q.shape = box
+	q.transform = Transform3D(Basis.IDENTITY, (lamps[i][0] as Vector3) + Vector3(0, POLE_HEIGHT * 0.5 + 0.15, 0))
+	q.collision_mask = 1 | 2 | 4 | Ragdoll.RAGDOLL_LAYER  # świat (też auta), gracze, przedmioty, ragdolle
+	for hit: Dictionary in get_world_3d().direct_space_state.intersect_shape(q, 16):
+		if not (hit["collider"] is StaticBody3D):
+			return false
+	return true
 
 
 # --- Wszyscy: przewrócenie i powrót ---------------------------------------------------------------
