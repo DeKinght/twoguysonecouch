@@ -106,7 +106,9 @@ func pelvis_position() -> Vector3:
 
 ## Przewrócenie: bryły w aktualnej pozie, z prędkością postaci + impulsem.
 ## forward = kierunek patrzenia postaci (poziomy).
-func start(velocity: Vector3, impulse: Vector3, forward: Vector3) -> void:
+## hit_height: na jakiej wysokości (od stóp) trafiło popchnięcie - ta część ciała leci pierwsza,
+## reszta za nią (< 0 = rozkład domyślny: góra mocniej, nogi słabiej).
+func start(velocity: Vector3, impulse: Vector3, forward: Vector3, hit_height: float = -1.0) -> void:
 	clear()
 	var sk: Skeleton3D = get_skeleton()
 	if sk == null:
@@ -185,12 +187,16 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3) -> void:
 		rb.add_child(cs)
 		_root.add_child(rb)
 		rb.global_transform = body_tf
-		var w: float = IMPULSE_WEIGHT.get(part, 1.0)
-		rb.linear_velocity = velocity + impulse * (w - 1.0)
+		rb.linear_velocity = velocity
 		rb.angular_velocity = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 1.5
 		_parts[part] = {"body": rb, "bone": idx, "offset": body_tf.affine_inverse() * bone_world}
 		_order.append(part)
 		bodies.append(rb)
+
+	# Impuls: każda część dostaje swoją część (patrz _impulse_weights).
+	var weights: Dictionary = _impulse_weights(hit_height)
+	for part: String in weights:
+		(_parts[part]["body"] as RigidBody3D).linear_velocity += impulse * float(weights[part])
 
 	# Ragdoll wbity w podłogę / ścianę (upadek w locie, przy ścianie, z auta) - fizyka wypchnęłaby
 	# kawałki z ogromną prędkością i rozerwała stawy. Przesuwamy go najpierw w wolne miejsce.
@@ -198,6 +204,14 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3) -> void:
 	if shift != Vector3.ZERO:
 		for rb: RigidBody3D in bodies:
 			rb.global_position += shift
+
+	# Własna kapsuła postaci nie zderza się z jej ragdollem (kapsuła idzie za miednicą, a przy
+	# wstawaniu stoi w środku zamrożonych brył).
+	var owner_body := character as PhysicsBody3D
+	if owner_body != null:
+		for rb: RigidBody3D in bodies:
+			rb.add_collision_exception_with(owner_body)
+			owner_body.add_collision_exception_with(rb)
 
 	# Kawałki tej samej postaci nie zderzają się ze sobą (nachodzą na siebie w stawach).
 	for i in bodies.size():
@@ -231,10 +245,72 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3) -> void:
 		_parts[part]["parent"] = parent
 
 	_simulating = true
-	_start_speed = velocity.length() + impulse.length() * 0.3 + 1.5
+	# Limit na pierwsze chwile: najszybsza część na starcie + zapas (więcej = wybuch fizyki).
+	_start_speed = 0.0
+	for rb: RigidBody3D in bodies:
+		_start_speed = maxf(_start_speed, rb.linear_velocity.length())
+	_start_speed += 1.5
 	_age = 0.0
 	influence = 1.0
 	active = true
+
+
+## Ile impulsu dostaje każda część. Z wysokością trafienia: najbliższe części najwięcej
+## (lecą pierwsze i ciągną resztę za sobą), dalekie mało; razem tyle pędu co równy rozkład.
+func _impulse_weights(hit_height: float) -> Dictionary:
+	var out: Dictionary = {}
+	var feet: float = character.global_position.y if character != null else 0.0
+	var total_m: float = 0.0
+	var total_mw: float = 0.0
+	for part: String in _order:
+		var rb: RigidBody3D = _parts[part]["body"]
+		var w: float = IMPULSE_WEIGHT.get(part, 1.0)
+		if hit_height >= 0.0:
+			var d: float = absf((rb.global_position.y - feet) - hit_height)
+			w = lerpf(1.9, 0.3, clampf(d / 0.8, 0.0, 1.0))
+		out[part] = w
+		total_m += rb.mass
+		total_mw += rb.mass * w
+	if hit_height >= 0.0 and total_mw > 0.0:
+		for part: String in out:
+			out[part] = float(out[part]) * total_m / total_mw
+	return out
+
+
+## Impuls dla już leżącego / właśnie padającego ragdolla (np. dotarł przez sieć chwilę później).
+func kick(impulse: Vector3, hit_height: float = -1.0) -> void:
+	if not _simulating:
+		return
+	var weights: Dictionary = _impulse_weights(hit_height)
+	for part: String in weights:
+		(_parts[part]["body"] as RigidBody3D).linear_velocity += impulse * float(weights[part])
+
+
+## Pchnięcie kawałka ciała (stojący gracz wchodzi w leżącego).
+func push_part(part: String, impulse: Vector3) -> void:
+	var rb: RigidBody3D = body(part)
+	if rb != null and _simulating:
+		rb.apply_central_impulse(impulse)
+
+
+## Części ciała tuż przy punkcie `at` (w poziomie bliżej niż `radius`, nisko - do `height`
+## nad nim), przed nim w kierunku `dir`.
+func parts_near(at: Vector3, radius: float, height: float, dir: Vector3) -> Array[String]:
+	var out: Array[String] = []
+	if not _simulating:
+		return out
+	for part: String in _order:
+		var rb: RigidBody3D = _parts[part]["body"]
+		var rel: Vector3 = rb.global_position - at
+		var h := Vector2(rel.x, rel.z)
+		if rel.y < height and h.length() < radius and h.dot(Vector2(dir.x, dir.z)) > -0.15:
+			out.append(part)
+	return out
+
+
+## Sekundy od przewrócenia (do łączenia z impulsem, który przyszedł przez sieć później).
+func sim_age() -> float:
+	return _age if _simulating else INF
 
 
 ## Wstawanie: bryły zamarzają, kości wracają do animacji w `blend_time` sekund.
@@ -386,12 +462,14 @@ func _guard_joints() -> void:
 		var err: Vector3 = at_parent - at_child
 		if err.length() <= JOINT_SLACK:
 			continue
-		# Staw się rozjechał: kawałek wraca do rodzica i przejmuje jego ruch w tym punkcie.
+		# Staw się rozjechał: kawałek wraca do rodzica. Ruch wyrównujemy tylko przy dużym
+		# rozjechaniu (wybuch fizyki) - zwykłe "szarpnięcie" (popchnięta głowa leci pierwsza,
+		# reszta za nią) ma zostać.
 		rb.global_position += err
-		var parent_vel: Vector3 = parent_body.linear_velocity \
-				+ parent_body.angular_velocity.cross(at_parent - parent_body.global_position)
-		rb.linear_velocity = rb.linear_velocity.lerp(parent_vel, 0.6)
-		if err.length() > 0.5:
+		if err.length() > 0.3:
+			var parent_vel: Vector3 = parent_body.linear_velocity \
+					+ parent_body.angular_velocity.cross(at_parent - parent_body.global_position)
+			rb.linear_velocity = rb.linear_velocity.lerp(parent_vel, 0.6)
 			rb.angular_velocity = parent_body.angular_velocity
 
 
