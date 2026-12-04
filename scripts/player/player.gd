@@ -152,6 +152,8 @@ var skin: int = -1
 ## Warstwa renderowania własnej postaci - kamera FPP jej nie widzi (widać tylko cień i kamerę zza auta).
 const OWN_BODY_LAYER: int = 1 << 9
 var _model: CharacterModel
+## Emotki (koło pod H, animacje z rekwizytami) - u każdego gracza, wejście tylko u właściciela.
+var emotes: Emotes
 
 var is_local: bool = true
 ## "Użyj" (E) - tylko u lokalnego gracza.
@@ -235,6 +237,11 @@ func _ready() -> void:
 	_setup_sync()
 	_setup_footsteps()
 	_build_model()
+	emotes = Emotes.new()
+	emotes.name = "Emotes"
+	emotes.player = self
+	emotes.model = _model
+	add_child(emotes)
 	_cam_local = camera.transform
 	_remote_prev_pos = global_position
 	ChaosTuning.apply_to(self)  # wartości ze strojenia na żywo (F4)
@@ -271,6 +278,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _down_timer > 0.0:
 			return
 		var sens: float = mouse_sensitivity * Settings.sensitivity_mult
+		if emotes != null and emotes.handle_mouse(event.relative, sens):
+			return  # koło emotek albo kamera emotki - postać się nie obraca
 		if vehicle != null:
 			_seat_yaw = wrapf(_seat_yaw - event.relative.x * sens, -PI, PI)
 			_pitch = clampf(_pitch - event.relative.y * sens, -1.3, 1.3)
@@ -297,6 +306,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_read_input()
+	_update_emotes()
 	_update_down(delta)
 	_shove_cd = maxf(0.0, _shove_cd - delta)
 	if Input.is_action_just_pressed("shove") and _down_timer <= 0.0 and _shove_cd <= 0.0 \
@@ -1078,6 +1088,41 @@ func _setup_sync() -> void:
 	add_child(sync)
 
 
+# --- Emotki --------------------------------------------------------------------------
+
+## Koło emotek i przerywanie emotki (własna postać, co klatkę fizyki).
+func _update_emotes() -> void:
+	var steady: bool = _down_timer <= 0.0 and _stumble_timer <= 0.0 and _air_time < 0.25
+	var can_start: bool = steady and not _crouching and not grabber.is_holding() and not grabber.is_dragging()
+	emotes.local_input(can_start)
+	if emotes.is_playing() and (not steady or _move_input != Vector2.ZERO or _jump_pressed or _crouch_held
+			or grabber.is_holding() or Input.is_action_just_pressed("grab")):
+		request_emote("")
+
+
+## Start emotki (id) albo jej koniec ("") u wszystkich graczy. Woła właściciel postaci.
+## cancelled = przerwana (rekwizyty mogą zostać w świecie, np. tlący się papieros).
+func request_emote(id: String, cancelled: bool = true) -> void:
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		_apply_emote(id, cancelled)
+	else:
+		rpc_emote.rpc(id, cancelled)
+
+
+@rpc("authority", "call_local", "reliable")
+func rpc_emote(id: String, cancelled: bool) -> void:
+	_apply_emote(id, cancelled)
+
+
+func _apply_emote(id: String, cancelled: bool) -> void:
+	if emotes == null:
+		return
+	if id == "":
+		emotes.stop(cancelled)
+	else:
+		emotes.start(id)
+
+
 ## Postać (model ze szkieletem) dla każdego gracza. Własną widać tylko w kamerze zza auta i po cieniu.
 func _build_model() -> void:
 	_model = CharacterModel.new()
@@ -1150,6 +1195,8 @@ func _enter_seat(van: Van, seat_index: int) -> void:
 	_crouching = false
 	_seat_yaw = 0.0
 	_third_person = false  # kabina ma wnętrze i szyby - domyślnie widok z fotela (V = zza auta)
+	if emotes.is_playing():
+		request_emote("")
 	_update_camera()
 
 

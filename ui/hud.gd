@@ -204,6 +204,7 @@ func _refresh_prompt() -> void:
 	var mass: float = -1.0
 	var price: float = -1.0
 	var extra: String = ""
+	var player := get_parent() as Player
 	if player != null and player.vehicle != null:
 		title = player.interact_hint
 	elif grabber.held != null and is_instance_valid(grabber.held):
@@ -277,6 +278,7 @@ func _usable() -> Node:
 
 func _refresh_crosshair() -> void:
 	var player := get_parent() as Player
+	_crosshair.visible = player == null or player.emotes == null or not player.emotes.is_playing()
 	var holding: bool = is_instance_valid(grabber.held)
 	_crosshair.set_state(is_instance_valid(grabber.looked_at) or _usable() != null, holding)
 
@@ -428,6 +430,7 @@ func _refresh_help() -> void:
 		[Settings.event_text("interact"), "użyj"],
 		[Settings.event_text("shove"), "popchnij"],
 		[Settings.event_text("flop"), "padnij"],
+		[Settings.event_text("emote"), "emotki"],
 		[Settings.event_text("notes"), "notes"],
 		["Esc", "menu"],
 	]

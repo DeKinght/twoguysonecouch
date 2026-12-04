@@ -84,6 +84,10 @@ var ragdoll: Ragdoll
 var look_yaw: float = 0.0
 const MAX_HEAD_YAW: float = deg_to_rad(80.0)
 
+## Trwająca emotka ("" = brak). Dopóki jest ustawiona, update_state nie zmienia animacji
+## (poza przewróceniem i siedzeniem). Ustawia ją Emotes przez play_emote / stop_emote.
+var emote: String = ""
+
 var _mesh_instance: MeshInstance3D
 var _state: String = ""
 var _head_bone: String = "Head"
@@ -126,6 +130,9 @@ func set_render_layers(mask: int) -> void:
 
 ## speed: prędkość pozioma [m/s], crouch: 0..1, holding: niesie coś, seated: siedzi w aucie.
 func update_state(speed: float, crouch: float, on_floor: bool, down: bool, holding: bool, seated: bool) -> void:
+	if emote != "" and not down and not seated:
+		anim.speed_scale = 1.0
+		return  # animacja emotki gra do końca (albo do stop_emote)
 	var state: String
 	if down:
 		state = "fall"
@@ -170,6 +177,51 @@ func play_state(state: String) -> void:
 		return
 	_state = state
 	anim.play(_clips.get(state, state), 0.2)
+
+
+## Emotka od początku (animacja "emote_<nazwa>", bez pętli).
+func play_emote(emote_name: String) -> void:
+	emote = emote_name
+	_state = "emote_" + emote_name
+	anim.speed_scale = 1.0
+	anim.play(_clips.get(_state, _state), 0.25)
+	anim.seek(0.0, true)
+
+
+## Koniec emotki: następne update_state wybierze zwykłą animację.
+func stop_emote() -> void:
+	emote = ""
+	_state = ""
+
+
+func has_emote(emote_name: String) -> bool:
+	var state: String = "emote_" + emote_name
+	return anim != null and anim.has_animation(_clips.get(state, state))
+
+
+## Kość względem postaci (węzła CharacterModel): bieżąca poza albo spoczynkowa.
+## bone: nazwa w szkielecie (bone_name("Hand.R") albo np. "mixamorig_RightHandIndex2").
+func bone_transform(bone: String, rest: bool = false) -> Transform3D:
+	var i: int = skeleton.find_bone(bone)
+	if i < 0:
+		return Transform3D.IDENTITY
+	var to_model: Transform3D = transform.affine_inverse() * _skeleton_in_parent()
+	return to_model * (skeleton.get_bone_global_rest(i) if rest else skeleton.get_bone_global_pose(i))
+
+
+func has_bone(bone: String) -> bool:
+	return skeleton.find_bone(bone) >= 0
+
+
+## Szkielet względem rodzica postaci (bez global_transform - działa też poza drzewem sceny).
+func _skeleton_in_parent() -> Transform3D:
+	var t: Transform3D = skeleton.transform
+	var n: Node = skeleton.get_parent()
+	while n != null and n != get_parent():
+		if n is Node3D:
+			t = (n as Node3D).transform * t
+		n = n.get_parent()
+	return t
 
 
 func _build_skeleton() -> void:
@@ -224,6 +276,9 @@ func _build_animations() -> void:
 	lib.add_animation("sit", _anim_sit())
 	lib.add_animation("jump", _anim_jump())
 	lib.add_animation("fall", _anim_fall())
+	var emotes: Dictionary = _emote_animations()
+	for emote_name: String in emotes:
+		lib.add_animation("emote_" + emote_name, emotes[emote_name])
 	anim.add_animation_library("", lib)
 
 
@@ -376,6 +431,14 @@ func _anim_jump() -> Animation:
 	})
 
 
+## Animacje emotek (proceduralne, jak reszta) - każda emotka ma je w swoim skrypcie efektów.
+func _emote_animations() -> Dictionary:
+	return {
+		"smoke": EmoteSmoke.build_animation(self),
+		"beer": EmoteBeer.build_animation(self),
+	}
+
+
 ## Przewrócenie: rozrzucone ręce i nogi, wymachy (cała postać kładzie się w Player).
 func _anim_fall() -> Animation:
 	var L: float = 0.6
@@ -415,6 +478,9 @@ func _setup_imported(path: String) -> void:
 		"crouch": _anim_crouch(false), "crouch_walk": _anim_crouch(true), "sit": _anim_sit(),
 		"jump": _anim_jump(), "fall": _anim_fall(),
 	}
+	var emotes: Dictionary = _emote_animations()
+	for emote_name: String in emotes:
+		procedural["emote_" + emote_name] = emotes[emote_name]
 	for state: String in procedural:
 		lib.add_animation(state, _retarget(procedural[state], sk_path, state == "sit"))
 		_clips[state] = "procedural/" + state
@@ -436,6 +502,45 @@ func _update_imported(state: String, speed: float) -> void:
 		anim.speed_scale = clampf(speed / (WALK_ANIM_SPEED * (0.5 if state == "crouch_walk" else 1.0)), 0.5, 1.8)
 	else:
 		anim.speed_scale = 1.0
+
+
+## Zaciśnięcie palców (tylko model Mixamo - proceduralne postacie nie mają palców).
+## grip = {"R": [[czas, 0..1], ...], "L": [...]} w metadanych animacji ("grip").
+## Każdy staw palca obraca się wokół linii kostek (palec wskazujący -> mały).
+const GRIP_FINGERS: Array[String] = ["Index", "Middle", "Ring", "Pinky"]
+const GRIP_ANGLES: Array[float] = [62.0, 85.0, 55.0]   ## stawy 1, 2, 3 przy pełnym zaciśnięciu
+const GRIP_THUMB: Array[float] = [10.0, 30.0, 25.0]
+
+
+func _retarget_grip(grip: Dictionary, out: Animation, sk_path: String, mapped: Dictionary) -> void:
+	for side: String in grip:
+		var prefix: String = "mixamorig_%sHand" % ("Right" if side == "R" else "Left")
+		var i1: int = skeleton.find_bone(prefix + "Index1")
+		var p1: int = skeleton.find_bone(prefix + "Pinky1")
+		if i1 < 0 or p1 < 0:
+			continue
+		var axis: Vector3 = (skeleton.get_bone_global_rest(i1).origin - skeleton.get_bone_global_rest(p1).origin).normalized()
+		if side == "L":
+			axis = -axis  # lustro: palce zginają się w stronę dłoni po obu stronach
+		var keys: Array = grip[side]
+		var joints: Array = []
+		for finger: String in GRIP_FINGERS:
+			for j in 3:
+				joints.append([prefix + finger + str(j + 1), GRIP_ANGLES[j]])
+		for j in 3:
+			joints.append([prefix + "Thumb" + str(j + 1), GRIP_THUMB[j]])
+		for joint: Array in joints:
+			var idx: int = skeleton.find_bone(joint[0])
+			if idx < 0:
+				continue
+			mapped[joint[0]] = true
+			var rest_local: Quaternion = skeleton.get_bone_rest(idx).basis.get_rotation_quaternion()
+			var bg: Quaternion = skeleton.get_bone_global_rest(idx).basis.get_rotation_quaternion()
+			var nt: int = out.add_track(Animation.TYPE_ROTATION_3D)
+			out.track_set_path(nt, NodePath(sk_path + ":" + joint[0]))
+			for k: Array in keys:
+				var curl := Quaternion(axis, deg_to_rad(float(joint[1]) * float(k[1])))
+				out.rotation_track_insert_key(nt, k[0], (rest_local * (bg.inverse() * curl * bg)).normalized())
 
 
 ## Przenosi animację szkieletu proceduralnego na szkielet Mixamo. Obrót kości w animacji
@@ -480,6 +585,8 @@ func _retarget(src: Animation, sk_path: String, absolute_hips: bool) -> Animatio
 				if absolute_hips:  # siedzenie: biodro na wysokości siedziska, niezależnie od nóg
 					offset.y = (src.track_get_key_value(t, k) as Vector3).y / IMPORTED_SCALE - rest.y
 				out.position_track_insert_key(nt, time, rest + offset)
+	if src.has_meta("grip"):
+		_retarget_grip(src.get_meta("grip"), out, sk_path, mapped)
 	# Kości bez odpowiednika (palce, Spine1...) stoją w spoczynku - żeby nie zostawały w pozie
 	# z poprzedniej animacji (chód z Meshy porusza wszystkimi kośćmi).
 	for i in skeleton.get_bone_count():

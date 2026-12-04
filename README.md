@@ -27,7 +27,7 @@ ui/hud.gd                 Celownik i podpowiedź
 ```
 
 ## Sterowanie
-WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, kółko myszy odległość, B popchnij kumpla, Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran.
+WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, kółko myszy odległość, B popchnij kumpla, H (trzymaj) koło emotek, Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran.
 
 Auto: E patrząc na drzwi kabiny = wsiądź (kierowca po lewej, pasażer po prawej), E patrząc na tył paki = otwórz/zamknij
 (otwarte drzwi robią za rampę), E patrząc na półkę w pace = usiądź (2 miejsca). W aucie: W gaz, S hamulec / wsteczny,
@@ -77,6 +77,26 @@ A/D skręt, Spacja ręczny, V kamera 1./3. osoby, E wysiądź.
   domyślne w skryptach, „Domyślne” wszystko cofa. Nowy parametr = wiersz w `ChaosTuning.PARAMS`.
 - Sieć: ragdoll liczy się u każdego osobno; właściciel wysyła tylko pozycję miednicy (`net_hips`), a cudze kopie
   są do niej przyciągane sprężyną (przy > 4 m różnicy - przesuwane).
+
+## Emotki (`scripts/player/emotes.gd`, `scripts/player/emotes/`)
+Trzymaj **H**: koło emotek (`ui/emote_wheel.gd`), myszą wskazujesz, puszczasz H (albo LPM) = emotka. Na czas emotki
+kamera przechodzi za postać (mysz ją obraca), potem wraca do oczu. Przerywa: ruch, skok, kucanie, chwyt, gleba, auto.
+Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
+- **Fajka** (`emote_smoke.gd`, ~9,7 s): papieros z kieszeni do ust, zapalniczka (pierwsze krzesanie nie wychodzi),
+  buch, dym ustami, drugi buch, dym nosem, pstryk kiepa przed siebie. Kiep to bryła fizyczna, tli się ~6 s,
+  znika po minucie (maks. 40 na mapie). Przerwana w trakcie palenia - papieros wypada i tli się na ziemi.
+- **Browar** (`emote_beer.gd`, ~9,8 s): puszka zza szelek, otwarcie z sykiem i pianą, picie duszkiem z odchyloną
+  głową, „aaah”, beknięcie (zielonkawa chmurka), otarcie wąsa przedramieniem, zgniecenie puszki o kask i rzut przez
+  ramię. Puszka to bryła fizyczna, brzęczy o podłogę (maks. 30 na mapie). Etykieta „Loose Load”:
+  `assets/textures/emotes/beer_label.png` (2:1, owija walec - podmiana pliku = nowa etykieta).
+- Ręce w emotkach ustawia się kierunkami łokcia i przedramienia (`EmoteSmoke._pose`), nie kątami - łokieć zostaje
+  poza brzuchem. Palce robotnika zaciskają się z metadanych animacji `grip` (`CharacterModel._retarget_grip`).
+- Nowa emotka: podklasa `EmoteFx` z `build_animation()` (animacja proceduralna jak w `CharacterModel`) i efektami
+  zależnymi od czasu `t`, wpis w `Emotes.LIST` (z `"fx"`) i w `CharacterModel._emote_animations()`.
+- Podgląd bez gry (klatki do PNG): `godot --windowed --resolution 640x720 --path . -s tools/emote_preview.gd -- smoke <katalog> --front|--side|--face [czasy]`.
+- Dźwięki: `assets/audio/emotes/*.wav` z ElevenLabs (`tools/audio/elevenlabs_sfx.py`, prompty w
+  `tools/audio/emote_sounds.sh`), przycięte `tools/audio/process_sfx.py trim`. Nazwa pliku = nazwa w `play("...")`.
+- Sieć: start/koniec wysyła właściciel (`Player.rpc_emote`), rekwizyty i dym liczy każdy gracz u siebie.
 
 ## Auto (`scenes/vehicles/van.tscn`, `scripts/vehicles/van.gd`)
 Dostawczak z Kenney Car Kit (`delivery.glb`, skala 1,84) na `VehicleBody3D`: napęd na tył, 1,8 t, ~0-40 km/h w 6 s,

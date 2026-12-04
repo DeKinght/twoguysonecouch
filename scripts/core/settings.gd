@@ -22,6 +22,7 @@ const ACTIONS: Array = [
 	["flop", "Padnij (ragdoll)"],
 	["camera_toggle", "Kamera w aucie (1. / 3. osoba)"],
 	["notes", "Notes ze zleceniem"],
+	["emote", "Emotki (trzymaj - koło)"],
 ]
 
 const KEY_NAMES: Dictionary = {
