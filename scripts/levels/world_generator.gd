@@ -114,6 +114,8 @@ var _face: Dictionary = {} ## Vector2i(moduł) -> kierunek do ulicy (N/E/S/W)
 var _road_mask: Dictionary = {}  ## Vector2i(moduł drogi) -> maska wylotów
 var _batches: Dictionary = {}    ## ścieżka modelu -> Array[Transform3D]
 var _collision: StaticBody3D
+## Latarnie (osobno - da się je przewrócić autem).
+var lamps: StreetLamps
 var _district: Dictionary = {}   ## Vector2i(moduł) -> dzielnica
 var _edge: CityEdge              ## port / obwodnica / wzgórza na krawędzi miasta
 var _recent: Dictionary = {}     ## pierzeja (ulica + strona) -> ostatnie modele [ścieżka|wariant]
@@ -134,6 +136,10 @@ func generate(world_seed: int) -> void:
 	_collision.collision_layer = 1
 	_collision.collision_mask = 0
 	add_child(_collision)
+	lamps = StreetLamps.new()
+	lamps.name = "Lamps"
+	lamps.scale_factor = S_CITY
+	add_child(lamps)
 
 	_make_lines()
 	_make_edges()
@@ -152,6 +158,7 @@ func generate(world_seed: int) -> void:
 	_build_bounds()
 	_edge.build()
 	_flush_batches()
+	lamps.build()
 	_apply_atmosphere()
 	var traffic := TrafficManager.new()
 	traffic.name = "Traffic"
@@ -537,8 +544,7 @@ func _decorate_straight(m: Vector2i, mask: int) -> void:
 		var pos: Vector3 = c + perp * (3.8 * side)
 		var to_road: Vector3 = -perp * side
 		var rot: float = atan2(to_road.z, -to_road.x)  # ramię latarni = lokalne -X
-		_add(CITY % "streetlight", Transform3D(Basis(Vector3.UP, rot).scaled(Vector3.ONE * S_CITY), pos))
-		_box_collider(pos + Vector3(0, 2.0, 0), Vector3(0.25, 4.0, 0.25), 0.0)
+		lamps.add(pos, rot)  # (rysowanie, kolizja i przewracanie - StreetLamps)
 	var step := Vector2i(1, 0) if along_x else Vector2i(0, 1)
 	var calm: bool = _road_mask.get(m + step, 0) == mask and _road_mask.get(m - step, 0) == mask
 	if _rng.randf() < 0.1 and calm:
@@ -640,7 +646,7 @@ func _place_lot(center: Vector3, d: int, width: int, district: int, boundary: bo
 	var c := box.get_center()
 	var pos: Vector3 = place - house_basis * Vector3(c.x * s, 0.0, c.z * s) + Vector3(0, 0.012, 0)
 	_add(path, Transform3D(house_basis.scaled(Vector3.ONE * s), pos), variant)
-	_box_collider(place + Vector3(0, size.y * 0.5, 0), size, rot)
+	_building_collider(path, Vector3.ONE * s, house_basis, pos, place + Vector3(0, size.y * 0.5, 0), size, rot)
 	_house_rect = [place, size, rot]
 	if district == INDUSTRIAL and (boundary or _rng.randf() < 0.3):
 		# Komin za halą albo obok niej - tylko tam, gdzie jest wolne miejsce (nie w środku hali).
@@ -673,10 +679,12 @@ func _place_kaykit(center: Vector3, d: int, letter: String) -> void:
 	# Różna wysokość kondygnacji: ta sama podstawa 9 x 9 m, budynek od 85% do 120% wysokości.
 	var tall: float = _rng.randf_range(0.85, 1.2)
 	_add(CITY % ("building_" + letter), Transform3D(kit_basis.scaled(Vector3(S_CITY, S_CITY * tall, S_CITY)), center + Vector3(0, -BASE_SINK * tall + 0.006, 0)))
-	var box: AABB = _model_aabb(CITY % ("building_" + letter + "_withoutBase"))
+	var bare: String = CITY % ("building_" + letter + "_withoutBase")
+	var box: AABB = _model_aabb(bare)
 	var lc := box.get_center() * S_CITY
 	var h: float = box.size.y * S_CITY * tall
-	_box_collider(center + kit_basis * Vector3(lc.x, 0, lc.z) + Vector3(0, h * 0.5, 0), Vector3(box.size.x * S_CITY, h, box.size.z * S_CITY), rot)
+	_building_collider(bare, Vector3(S_CITY, S_CITY * tall, S_CITY), kit_basis, center,
+			center + kit_basis * Vector3(lc.x, 0, lc.z) + Vector3(0, h * 0.5, 0), Vector3(box.size.x * S_CITY, h, box.size.z * S_CITY), rot)
 
 
 ## Losuje model danej dzielnicy, który zmieści się na działce w rozsądnej skali.
@@ -1272,6 +1280,19 @@ func _relative(node: Node3D, root: Node) -> Transform3D:
 		t = (n as Node3D).transform * t
 		n = n.get_parent()
 	return t
+
+
+## Kolizja budynku z jego kształtu (Footprint - ściany, ganki, murki, bez pustych miejsc
+## w obrysie). Gdy się nie uda - stary prostopadłościan (fallback_*).
+func _building_collider(path: String, model_scale: Vector3, rot_basis: Basis, origin: Vector3,
+		fallback_center: Vector3, fallback_size: Vector3, rot_y: float) -> void:
+	var boxes: Array = Footprint.boxes(path, model_scale)
+	if boxes.is_empty():
+		_box_collider(fallback_center, fallback_size, rot_y)
+		return
+	for b: Array in boxes:
+		var c: Vector3 = b[0]
+		_box_collider(Vector3(origin.x, 0.0, origin.z) + rot_basis * Vector3(c.x, 0.0, c.z) + Vector3(0, c.y, 0), b[1], rot_y)
 
 
 func _box_collider(center: Vector3, size: Vector3, rot_y: float) -> void:
