@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bafda1s5gqyin"
-path="res://.godot/imported/panel_red.png-c58a3761ca25c87b4bd00b09fe1b147f.ctex"
+uid="uid://cw7808mv2crtn"
+path="res://.godot/imported/icons_cartoon_raw.jpg-b83d02b3f56dc56287d5a05bca4f2495.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/hud/panel_red.png"
-dest_files=["res://.godot/imported/panel_red.png-c58a3761ca25c87b4bd00b09fe1b147f.ctex"]
+source_file="res://assets/ui/hud/src/icons_cartoon_raw.jpg"
+dest_files=["res://.godot/imported/icons_cartoon_raw.jpg-b83d02b3f56dc56287d5a05bca4f2495.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

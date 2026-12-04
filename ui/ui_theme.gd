@@ -38,11 +38,14 @@ const SUCCESS: Color = Color(0.5, 0.9, 0.55)
 static var _theme: Theme = null
 static var _hud_theme: Theme = null
 
-# --- HUD w stylu plasteliny (assets/ui/hud, wycięte z grafik z Gemini - źródła w hud/src) ---
+# --- HUD: kreskówkowy chaos (naklejki z grubym obrysem, ikony w assets/ui/hud) ---
 const HUD_DIR: String = "res://assets/ui/hud/"
 const HUD_FONT_PATH: String = "res://assets/ui/fonts/hud.ttf"   ## Baloo 2 (OFL)
-const CLAY_BROWN: Color = Color(0.33, 0.22, 0.18)   ## kolor panelu - gdy brak grafiki
-const CLAY_RED: Color = Color(0.5, 0.14, 0.13)
+const INK: Color = Color("1d1a24")        ## obrysy, cienie, tekst na jasnym
+const HUD_YELLOW: Color = Color("ffd23f")
+const HUD_GREEN: Color = Color("5fd068")
+const HUD_RED: Color = Color("ff4d3d")
+const HUD_GRAY: Color = Color("6a6470")    ## dopiski (waga, cena)
 
 
 static func get_theme() -> Theme:
@@ -51,51 +54,47 @@ static func get_theme() -> Theme:
 	return _theme
 
 
-## Motyw HUD-a w grze: wspólny motyw + okrągła czcionka, panele i klawisze z plasteliny.
-## Warianty: ClayPanel (brązowy), ClayPanelRed (straty, po czasie), KeyCap + KeyLabel
-## (klawisz), HudSmallLabel (dopiski). Bez grafik - płaskie panele w tych samych kolorach.
+## Motyw HUD-a w grze: wspólny motyw + okrągła gruba czcionka i "naklejki" (CartoonBox).
+## Warianty paneli: CartoonPanel (biały), CartoonYellow, CartoonGreen, CartoonRed, HelpPanel
+## (ciemny, pasek skrótów); KeyCap + KeyLabel (klawisz); HudSmallLabel (dopiski), HudLightLabel
+## (jasny tekst na ciemnym / czerwonym).
 static func hud_theme() -> Theme:
 	if _hud_theme != null:
 		return _hud_theme
 	var t: Theme = get_theme().duplicate()
-	var font: Font = hud_font(600)
+	var font: Font = hud_font(800)
 	t.default_font = font
 	t.default_font_size = 24
 	t.set_font("font", "Label", font)
-	t.set_color("font_color", "Label", TEXT)
-	t.set_color("font_shadow_color", "Label", Color(0.1, 0.05, 0.02, 0.55))
-	t.set_constant("shadow_offset_x", "Label", 0)
-	t.set_constant("shadow_offset_y", "Label", 2)
+	t.set_color("font_color", "Label", INK)
+	t.set_color("font_shadow_color", "Label", Color(0, 0, 0, 0))
 
 	t.set_type_variation("HudSmallLabel", "Label")
+	t.set_font("font", "HudSmallLabel", hud_font(700))
 	t.set_font_size("font_size", "HudSmallLabel", 19)
-	t.set_color("font_color", "HudSmallLabel", Color(TEXT, 0.75))
+	t.set_color("font_color", "HudSmallLabel", HUD_GRAY)
 
-	t.set_type_variation("ClayPanel", "PanelContainer")
-	t.set_stylebox("panel", "ClayPanel", _clay_box("panel.png", CLAY_BROWN))
-	t.set_type_variation("ClayPanelRed", "PanelContainer")
-	t.set_stylebox("panel", "ClayPanelRed", _clay_box("panel_red.png", CLAY_RED))
+	t.set_type_variation("HudLightLabel", "Label")
+	t.set_color("font_color", "HudLightLabel", Color.WHITE)
+
+	for v: Array in [["CartoonPanel", Color.WHITE], ["CartoonYellow", HUD_YELLOW],
+			["CartoonGreen", HUD_GREEN], ["CartoonRed", HUD_RED]]:
+		t.set_type_variation(v[0], "PanelContainer")
+		t.set_stylebox("panel", v[0], CartoonBox.make(v[1]))
+
+	t.set_type_variation("HelpPanel", "PanelContainer")
+	var help := _flat(Color(INK, 0.78), 12)
+	help.content_margin_left = 12
+	help.content_margin_right = 12
+	help.content_margin_top = 6
+	help.content_margin_bottom = 6
+	t.set_stylebox("panel", "HelpPanel", help)
 
 	t.set_type_variation("KeyCap", "PanelContainer")
-	var key: StyleBox
-	var key_tex: Texture2D = load_texture(HUD_DIR + "keycap.png")
-	if key_tex != null:
-		var kt := StyleBoxTexture.new()
-		kt.texture = key_tex
-		kt.set_texture_margin_all(17)
-		key = kt
-	else:
-		key = _flat(TEXT, 8)
-	key.content_margin_left = 11
-	key.content_margin_right = 13
-	key.content_margin_top = 2
-	key.content_margin_bottom = 9   # litera na górnej ściance, nad dolnym bokiem klawisza
-	t.set_stylebox("panel", "KeyCap", key)
+	t.set_stylebox("panel", "KeyCap", CartoonBox.make(HUD_YELLOW, 8, 3, 3.0, 8.0, 0.0))
 	t.set_type_variation("KeyLabel", "Label")
-	t.set_font("font", "KeyLabel", hud_font(700))
-	t.set_font_size("font_size", "KeyLabel", 18)
-	t.set_color("font_color", "KeyLabel", TEXT_DARK)
-	t.set_color("font_shadow_color", "KeyLabel", Color(0, 0, 0, 0))
+	t.set_font_size("font_size", "KeyLabel", 17)
+	t.set_color("font_color", "KeyLabel", INK)
 	_hud_theme = t
 	return t
 
@@ -112,27 +111,6 @@ static func hud_font(weight: int) -> Font:
 ## Ikona HUD-a (assets/ui/hud/icon_<name>.png): clock, box, check, coins, vase, weight.
 static func hud_icon(icon_name: String) -> Texture2D:
 	return load_texture(HUD_DIR + "icon_%s.png" % icon_name)
-
-
-## Panel z plasteliny: tekstura rozciągana jak 9-slice (brzegi i rogi bez zmian).
-static func _clay_box(file: String, fallback: Color) -> StyleBox:
-	var box: StyleBox
-	var tex: Texture2D = load_texture(HUD_DIR + file)
-	if tex != null:
-		var st := StyleBoxTexture.new()
-		st.texture = tex
-		st.texture_margin_left = 26
-		st.texture_margin_right = 26
-		st.texture_margin_top = 24
-		st.texture_margin_bottom = 24
-		box = st
-	else:
-		box = _flat(fallback, 18)
-	box.content_margin_left = 24
-	box.content_margin_right = 24
-	box.content_margin_top = 12
-	box.content_margin_bottom = 14
-	return box
 
 
 ## Wczytuje obrazek, jeśli istnieje - akceptuje .png, .jpg i .webp o tej samej nazwie.

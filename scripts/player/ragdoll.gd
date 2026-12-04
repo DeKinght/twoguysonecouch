@@ -14,6 +14,8 @@ extends SkeletonModifier3D
 ## Wstawanie: stop() zamraża bryły i płynnie (influence 1 -> 0) oddaje kości animacji.
 
 const RAGDOLL_LAYER: int = 1 << 11  ## warstwa fizyki 12: kawałki ragdolli
+## Grubość brył względem promieni z PARTS (mniej = chudszy ragdoll, bliżej siatki robotnika).
+const THICKNESS: float = 0.75
 
 ## [część, kość, kość końca (albo ""), część-rodzic, masa kg, promień m, wydłużenie, wychylenie °, skręt °]
 const PARTS: Array = [
@@ -108,14 +110,15 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3) -> void:
 		var a: Vector3 = bone_world.origin
 		var shape: Shape3D
 		var body_tf: Transform3D
+		var radius: float = (p[5] as float) * THICKNESS
 		if part == "pelvis":
 			var hl: int = sk.find_bone(bone_map.call("UpperLeg.L"))
 			var hr: int = sk.find_bone(bone_map.call("UpperLeg.R"))
 			var width: float = 0.3
 			if hl >= 0 and hr >= 0:
-				width = (sk_tf * sk.get_bone_global_pose(hl)).origin.distance_to((sk_tf * sk.get_bone_global_pose(hr)).origin) + 0.12
+				width = (sk_tf * sk.get_bone_global_pose(hl)).origin.distance_to((sk_tf * sk.get_bone_global_pose(hr)).origin) + 0.12 * THICKNESS
 			var box := BoxShape3D.new()
-			box.size = Vector3(width, 0.2, 0.2)
+			box.size = Vector3(width, 0.2 * THICKNESS, 0.2 * THICKNESS)
 			shape = box
 			body_tf = Transform3D(Basis(right, Vector3.UP, -forward), a + Vector3.UP * 0.02)
 		elif p[2] == "":
@@ -125,9 +128,9 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3) -> void:
 			if parent_idx >= 0:
 				up = (a - (sk_tf * sk.get_bone_global_pose(parent_idx)).origin).normalized()
 			var sphere := SphereShape3D.new()
-			sphere.radius = p[5]
+			sphere.radius = radius
 			shape = sphere
-			body_tf = Transform3D(_seg_basis(up, forward, right), a + up * (p[5] as float) * 0.8)
+			body_tf = Transform3D(_seg_basis(up, forward, right), a + up * radius * 0.8)
 		else:
 			var end_idx: int = sk.find_bone(bone_map.call(p[2]))
 			if end_idx < 0:
@@ -136,8 +139,8 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3) -> void:
 			b = a + (b - a) * (p[6] as float)
 			var length: float = a.distance_to(b)
 			var cap := CapsuleShape3D.new()
-			cap.radius = p[5]
-			cap.height = maxf(length + (p[5] as float), (p[5] as float) * 2.0)
+			cap.radius = radius
+			cap.height = maxf(length + radius, radius * 2.0)
 			shape = cap
 			body_tf = Transform3D(_seg_basis(b - a, forward, right), (a + b) * 0.5)
 

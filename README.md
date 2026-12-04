@@ -56,7 +56,7 @@ A/D skręt, Spacja ręczny, V kamera 1./3. osoby, E wysiądź.
   (bez pliku - stęknięcie z popchnięcia). Wszystkie progi w grupie „Chaos” (`player.gd`).
 - Co przewraca / potyka (wykrywa właściciel postaci):
   - sprint (> 5 m/s) w leżący przedmiot niższy niż 0,55 m: lekki (< 6 kg) = potknięcie, cięższy = gleba twarzą w dół;
-  - wbiegnięcie w ścianę / auto (kontakt powyżej kolan): od 4,4 m/s wprost w ścianę potknięcie, od 5,6 m/s gleba na plecy;
+  - wbiegnięcie w ścianę / auto (kontakt powyżej kolan): tylko przy maksymalnej prędkości (pełny sprint prawie na wprost, `wall_knock_fraction` x `sprint_speed`) odbicie i gleba na plecy; wolniej nic się nie dzieje;
   - zderzenie z graczem (kapsuły przez siebie przechodzą - liczy się zbliżenie i prędkość zbliżania):
     od 5,5 m/s obaj się potykają, od 9 m/s (np. dwaj sprintujący) obaj leżą; drugiego gracza przewraca host;
   - schody / pochylnia (> 12°) z ciężarem (> 15 kg na osobę): losowe potknięcie, w dół zbocza częściej;

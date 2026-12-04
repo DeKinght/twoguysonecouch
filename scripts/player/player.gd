@@ -85,9 +85,10 @@ const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 @export var trip_max_height: float = 0.55
 ## Lżejsze [kg] = potknięcie, cięższe = gleba twarzą w podłogę.
 @export var trip_light_mass: float = 6.0
-## Wbiegnięcie w ścianę: prędkość wprost w ścianę [m/s] - od tej potknięcie, od tej gleba na plecy.
-@export var wall_stumble_speed: float = 4.4
-@export var wall_knock_speed: float = 5.6
+## Wbiegnięcie w ścianę odbija (gleba na plecy) tylko przy maksymalnej prędkości postaci:
+## prędkość wprost w ścianę >= tyle x sprint_speed. 0,97 = pełny sprint prawie na wprost (do ~14°).
+## Wolniej - nic się nie dzieje.
+@export var wall_knock_fraction: float = 0.97
 ## Zderzenie graczy: prędkość zbliżania [m/s] - od tej obaj się potykają, od tej obaj leżą.
 @export var bump_stumble_speed: float = 5.5
 @export var bump_knock_speed: float = 9.0
@@ -599,11 +600,8 @@ func _check_collisions_chaos(hvel_before: Vector3) -> void:
 		# Świat (ściany, auta, van): tylko kontakt powyżej kolan - krawężniki i szwy podłogi się nie liczą.
 		if col.get_position().y - global_position.y < 0.35:
 			continue
-		if into >= wall_knock_speed:
+		if into >= sprint_speed * wall_knock_fraction:
 			knock_down(n_h * 3.5 + Vector3.UP, down_duration * 0.8)  # odbicie, gleba na plecy
-			return
-		if into >= wall_stumble_speed:
-			stumble(n_h)
 			return
 
 
@@ -1055,7 +1053,8 @@ func _remote_update(delta: float) -> void:
 	global_position = global_position.lerp(net_position, t)
 	_remote_vel = _remote_vel.lerp((global_position - _remote_prev_pos) / maxf(delta, 0.001), 0.3)
 	_remote_prev_pos = global_position
-	rotation.y = lerp_angle(rotation.y, net_yaw, t)
+	# Zawsze pionowo: po wyjściu z auta zostawał przechył fotela (pochylone auto na zboczu).
+	rotation = Vector3(0.0, lerp_angle(rotation.y, net_yaw, t), 0.0)
 	head.rotation.x = lerpf(head.rotation.x, net_pitch, t)
 	_down_blend = move_toward(_down_blend, 1.0 if net_down else 0.0, 3.0 * delta)
 	_apply_height(lerpf(_capsule.height, net_height, t))
@@ -1161,7 +1160,9 @@ func _leave_seat() -> void:
 	seat = -1
 	collision.disabled = false
 	velocity = Vector3.ZERO
-	var yaw: float = global_basis.get_euler().y + _seat_yaw  # wysiadamy patrząc tam, gdzie patrzyła głowa
+	# Wysiadamy pionowo (bez przechyłu auta), patrząc tam, gdzie patrzyła głowa.
+	var fwd: Vector3 = -global_basis.z
+	var yaw: float = atan2(-fwd.x, -fwd.z) + _seat_yaw
 	global_basis = Basis(Vector3.UP, yaw)
 	head.rotation.y = 0.0
 	_seat_yaw = 0.0
