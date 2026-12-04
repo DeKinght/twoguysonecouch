@@ -13,8 +13,12 @@ extends RefCounted
 ## (rabaty, niskie kwietniki, krawężniki), też nie - da się po tym przejechać.
 ## Kratki łączymy w prostokąty.
 ## Wynik zapamiętujemy (ten sam model w tej samej skali liczy się raz na całą grę).
+##
+## Zieleń (krzaki w kwietnikach, żywopłoty - zielone piksele tekstury modelu) nie blokuje -
+## można o nią otrzeć się vanem. Chyba że zielone jest dużo w pasie ścian (zielony dom) -
+## wtedy to ściany i liczą się normalnie.
 
-const CELL: float = 0.3
+const CELL: float = 0.25
 const LOW_FROM: float = 0.6
 const SPLIT: float = 1.2
 const HIGH_TO: float = 2.6
@@ -45,6 +49,7 @@ static func _compute(path: String, scale: Vector3) -> Array:
 		return []
 	var model: Node3D = (load(path) as PackedScene).instantiate()
 	var tris: PackedVector3Array = PackedVector3Array()
+	var green := PackedByteArray()  ## 1 = trójkąt zielony (liście)
 	var top: float = -INF
 	var lo := Vector3(INF, INF, INF)
 	var hi := Vector3(-INF, -INF, -INF)
@@ -64,6 +69,8 @@ static func _compute(path: String, scale: Vector3) -> Array:
 		for s in mi.mesh.get_surface_count():
 			var arrays: Array = mi.mesh.surface_get_arrays(s)
 			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV] if arrays[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+			var img: Image = _albedo_image(mi.mesh.surface_get_material(s))
 			var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
 			if idx.is_empty():
 				idx.resize(verts.size())
@@ -75,6 +82,13 @@ static func _compute(path: String, scale: Vector3) -> Array:
 					tris.append(v)
 					lo = lo.min(v)
 					hi = hi.max(v)
+				var g: int = 0
+				if img != null and not uvs.is_empty():
+					var uv: Vector2 = (uvs[idx[i]] + uvs[idx[i + 1]] + uvs[idx[i + 2]]) / 3.0
+					var col: Color = img.get_pixel(clampi(int(uv.x * img.get_width()), 0, img.get_width() - 1),
+							clampi(int(uv.y * img.get_height()), 0, img.get_height() - 1))
+					g = 1 if col.g > 0.25 and col.g > col.r * 1.15 and col.g > col.b * 1.15 else 0
+				green.append(g)
 	model.free()
 	if tris.is_empty():
 		return []
@@ -86,7 +100,21 @@ static func _compute(path: String, scale: Vector3) -> Array:
 	high.resize(w * h)
 	var low := PackedByteArray()
 	low.resize(w * h)
+	# Ile zieleni jest w pasie ścian? Dużo = zielone ściany (nie liście) - wtedy liczymy wszystko.
+	var green_area: float = 0.0
+	var high_area: float = 0.0
 	for i in range(0, tris.size(), 3):
+		var ar: float = (tris[i + 1] - tris[i]).cross(tris[i + 2] - tris[i]).length()
+		var tmin: float = minf(tris[i].y, minf(tris[i + 1].y, tris[i + 2].y))
+		var tmax: float = maxf(tris[i].y, maxf(tris[i + 1].y, tris[i + 2].y))
+		if tmax > SPLIT and tmin < HIGH_TO:
+			high_area += ar
+			if green[floori(i / 3.0)] != 0:
+				green_area += ar
+	var skip_green: bool = green_area < high_area * 0.15
+	for i in range(0, tris.size(), 3):
+		if skip_green and green[floori(i / 3.0)] != 0:
+			continue
 		var a: Vector3 = tris[i]
 		var b: Vector3 = tris[i + 1]
 		var c: Vector3 = tris[i + 2]
@@ -104,6 +132,24 @@ static func _compute(path: String, scale: Vector3) -> Array:
 	for r: Rect2i in _rects(low, w, h):
 		out.append(_box(r, origin, 0.0, SPLIT))
 	return out
+
+
+static var _images: Dictionary = {}
+
+
+## Obrazek tekstury materiału (do sprawdzania koloru trójkąta), zapamiętany.
+static func _albedo_image(mat: Material) -> Image:
+	var bm := mat as BaseMaterial3D
+	if bm == null or bm.albedo_texture == null:
+		return null
+	var key: int = bm.albedo_texture.get_instance_id()
+	if not _images.has(key):
+		var img: Image = bm.albedo_texture.get_image()
+		if img != null and img.is_compressed():
+			img = img.duplicate()
+			img.decompress()
+		_images[key] = img
+	return _images[key]
 
 
 static func _box(r: Rect2i, origin: Vector2, y0: float, y1: float) -> Array:
