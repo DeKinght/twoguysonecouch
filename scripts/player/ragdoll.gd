@@ -12,10 +12,29 @@ extends SkeletonModifier3D
 ## (pull_pelvis), żeby u wszystkich postać leżała w tym samym miejscu.
 ##
 ## Wstawanie: stop() zamraża bryły i płynnie (influence 1 -> 0) oddaje kości animacji.
+##
+## STAWY: silnik fizyki przy dużych siłach (ciągnięcie za rękę, uderzenie autem) potrafi
+## rozjechać stawy - kawałki ciała odlatują od siebie, a siatka postaci "rozciąga się" przez
+## pół ekranu. Dlatego co klatkę fizyki pilnujemy stawów (_guard_joints): kawałek, który
+## odjechał od swojego rodzica, wraca na miejsce. Do tego limit prędkości kawałków i siła
+## ciągnięcia rozkładana na całe ciało (nie urywa ręki).
 
 const RAGDOLL_LAYER: int = 1 << 11  ## warstwa fizyki 12: kawałki ragdolli
 ## Grubość brył względem promieni z PARTS (mniej = chudszy ragdoll, bliżej siatki robotnika).
 const THICKNESS: float = 0.75
+## Mnożnik mas z PARTS (razem ~92 kg) - cięższe ciało mniej lata, ale da się je ciągnąć.
+const MASS_SCALE: float = 1.3
+## Staw "rozjechany" bardziej niż tyle [m] - kawałek wraca do rodzica.
+const JOINT_SLACK: float = 0.05
+## Limity prędkości kawałków (więcej = to już błąd fizyki, nie upadek).
+const MAX_LINEAR_SPEED: float = 13.0
+const MAX_ANGULAR_SPEED: float = 15.0
+## Ciągnięcie za kawałek: najwyżej takie przyspieszenie tego kawałka, resztę siły dostaje
+## miednica (ciągniemy całe ciało, a nie urywamy rękę).
+const HOLD_MAX_ACCEL: float = 35.0
+## Skok prędkości kawałka w jednym kroku fizyki większy niż to [m/s] = "wybuch" silnika fizyki
+## (kawałek wciśnięty w ścianę) - cofamy go.
+const EXPLODE_DV: float = 10.0
 
 ## [część, kość, kość końca (albo ""), część-rodzic, masa kg, promień m, wydłużenie, wychylenie °, skręt °]
 const PARTS: Array = [
@@ -33,9 +52,9 @@ const PARTS: Array = [
 ]
 ## Ile impulsu przewrócenia dostaje część (góra mocniej = postać się przewraca, a nie sunie).
 const IMPULSE_WEIGHT: Dictionary = {
-	"pelvis": 1.0, "torso": 1.35, "head": 1.4,
-	"upper_arm_l": 1.3, "lower_arm_l": 1.3, "upper_arm_r": 1.3, "lower_arm_r": 1.3,
-	"upper_leg_l": 0.55, "lower_leg_l": 0.4, "upper_leg_r": 0.55, "lower_leg_r": 0.4,
+	"pelvis": 1.0, "torso": 1.25, "head": 1.28,
+	"upper_arm_l": 1.15, "lower_arm_l": 1.15, "upper_arm_r": 1.15, "lower_arm_r": 1.15,
+	"upper_leg_l": 0.6, "lower_leg_l": 0.5, "upper_leg_r": 0.6, "lower_leg_r": 0.5,
 }
 
 ## Postać (Player), do której należy ragdoll - żeby chwytak wiedział, kogo złapał.
@@ -44,8 +63,8 @@ var character: Node3D = null
 ## Zamiana nazwy kości (logiczna -> w szkielecie), np. CharacterModel.bone_name.
 var bone_map: Callable = func(n: String) -> String: return n
 
-## Tarcie brył (niżej = da się ciągnąć leżącego kumpla w pojedynkę: 350 N > 0,4 x 70 kg x g).
-var friction: float = 0.4
+## Tarcie brył (niżej = da się ciągnąć leżącego kumpla w pojedynkę: 350 N > 0,32 x 92 kg x g).
+var friction: float = 0.32
 
 ## Sprężyna przyciągająca miednicę cudzej kopii do pozycji od właściciela.
 var pull_stiffness: float = 1500.0
@@ -58,6 +77,9 @@ var _parts: Dictionary = {}
 var _order: Array[String] = []
 var _simulating: bool = false
 var _blend_tween: Tween = null
+var _start_speed: float = 10.0
+var _visual: Dictionary = {}  ## część -> Transform3D do rysowania (patrz _update_visual)
+var _age: float = 0.0
 
 
 func _ready() -> void:
@@ -148,12 +170,12 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3) -> void:
 		rb.name = part
 		rb.set_meta("ragdoll", self)
 		rb.set_meta("ragdoll_part", part)
-		rb.mass = p[4]
+		rb.mass = (p[4] as float) * MASS_SCALE
 		rb.collision_layer = RAGDOLL_LAYER
 		rb.collision_mask = 1 | 4 | RAGDOLL_LAYER  # świat (też auta), przedmioty, inne ragdolle
-		rb.linear_damp = 0.05
-		rb.angular_damp = 1.5
-		rb.continuous_cd = part == "pelvis" or part == "torso" or part == "head"
+		rb.linear_damp = 0.12
+		rb.angular_damp = 2.5
+		rb.continuous_cd = true  # cienkie ręce i nogi nie przelatują przez ściany z siatki (trimesh)
 		var mat := PhysicsMaterial.new()
 		mat.friction = friction
 		mat.bounce = 0.05
@@ -170,6 +192,13 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3) -> void:
 		_order.append(part)
 		bodies.append(rb)
 
+	# Ragdoll wbity w podłogę / ścianę (upadek w locie, przy ścianie, z auta) - fizyka wypchnęłaby
+	# kawałki z ogromną prędkością i rozerwała stawy. Przesuwamy go najpierw w wolne miejsce.
+	var shift: Vector3 = _depenetration(bodies)
+	if shift != Vector3.ZERO:
+		for rb: RigidBody3D in bodies:
+			rb.global_position += shift
+
 	# Kawałki tej samej postaci nie zderzają się ze sobą (nachodzą na siebie w stawach).
 	for i in bodies.size():
 		for j in range(i + 1, bodies.size()):
@@ -183,7 +212,7 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3) -> void:
 			continue
 		var child_body: RigidBody3D = _parts[part]["body"]
 		var parent_body: RigidBody3D = _parts[parent]["body"]
-		var pivot: Vector3 = (sk_tf * sk.get_bone_global_pose(_parts[part]["bone"])).origin
+		var pivot: Vector3 = (sk_tf * sk.get_bone_global_pose(_parts[part]["bone"])).origin + shift
 		var axis: Vector3 = child_body.global_basis.y
 		var joint := ConeTwistJoint3D.new()
 		joint.name = "Joint_" + part
@@ -196,8 +225,14 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3) -> void:
 		joint.set_param(ConeTwistJoint3D.PARAM_RELAXATION, 0.8)
 		joint.node_a = joint.get_path_to(parent_body)
 		joint.node_b = joint.get_path_to(child_body)
+		# Punkt stawu w układzie obu brył - do pilnowania, czy się nie rozjechał.
+		_parts[part]["pivot_child"] = child_body.global_transform.affine_inverse() * pivot
+		_parts[part]["pivot_parent"] = parent_body.global_transform.affine_inverse() * pivot
+		_parts[part]["parent"] = parent
 
 	_simulating = true
+	_start_speed = velocity.length() + impulse.length() * 0.3 + 1.5
+	_age = 0.0
 	influence = 1.0
 	active = true
 
@@ -228,6 +263,7 @@ func clear() -> void:
 		_root = null
 	_parts.clear()
 	_order.clear()
+	_visual.clear()
 	_simulating = false
 	active = false
 	influence = 1.0
@@ -243,8 +279,13 @@ func apply_hold(part: String, local_point: Vector3, target: Vector3,
 	var point: Vector3 = rb.to_global(local_point)
 	var r: Vector3 = point - rb.global_position
 	var point_vel: Vector3 = rb.linear_velocity + rb.angular_velocity.cross(r)
-	var force: Vector3 = (target - point) * stiffness - point_vel * damping
-	rb.apply_force(force.limit_length(max_force), r)
+	var force: Vector3 = ((target - point) * stiffness - point_vel * damping).limit_length(max_force)
+	# Lekki kawałek (ręka) dostaje tylko tyle, ile uniesie - resztę ciągnie miednica.
+	var own: Vector3 = force.limit_length(rb.mass * HOLD_MAX_ACCEL)
+	rb.apply_force(own, r)
+	var pelvis: RigidBody3D = body("pelvis")
+	if pelvis != null and pelvis != rb:
+		pelvis.apply_central_force(force - own)
 
 
 ## Cudza kopia: miednica ciągnięta sprężyną do pozycji od właściciela postaci.
@@ -263,20 +304,135 @@ func pull_pelvis(target: Vector3) -> void:
 	rb.apply_central_force(force.limit_length(pull_max_force))
 
 
+func _physics_process(delta: float) -> void:
+	if _simulating:
+		_age += delta
+		_damp_explosions(delta)
+		_guard_joints()
+
+
+## Wybuch fizyki: kawałek nagle dostał ogromną prędkość (wyrzucony ze ściany / podłogi) -
+## wraca tam, gdzie byłby bez tego, z połową poprzedniej prędkości.
+func _damp_explosions(delta: float) -> void:
+	for part: String in _order:
+		var d: Dictionary = _parts[part]
+		var rb: RigidBody3D = d["body"]
+		if not is_instance_valid(rb):
+			continue
+		if d.has("prev_v"):
+			var pv: Vector3 = d["prev_v"]
+			if (rb.linear_velocity - pv).length() > EXPLODE_DV and rb.linear_velocity.length() > pv.length() + 4.0:
+				rb.global_position = (d["prev_p"] as Vector3) + pv * delta
+				rb.linear_velocity = pv * 0.5
+				rb.angular_velocity *= 0.3
+		d["prev_v"] = rb.linear_velocity
+		d["prev_p"] = rb.global_position
+
+
+## O ile przesunąć świeży ragdoll, żeby żaden kawałek nie siedział w świecie (podłoga, ściany,
+## auta): z punktów styku liczymy głębokość wbicia i wypychamy całość (najwyżej 0,6 m).
+func _depenetration(bodies: Array[RigidBody3D]) -> Vector3:
+	var space: PhysicsDirectSpaceState3D = get_skeleton().get_world_3d().direct_space_state
+	var push := Vector3.ZERO
+	for rb: RigidBody3D in bodies:
+		var cs := rb.get_child(0) as CollisionShape3D
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = cs.shape
+		q.transform = rb.global_transform.translated(push)
+		q.collision_mask = 1  # świat
+		q.margin = 0.01
+		var pts: Array[Vector3] = space.collide_shape(q, 16)
+		for i in range(0, pts.size() - 1, 2):
+			var d: Vector3 = pts[i + 1] - pts[i]  # z wnętrza kawałka na powierzchnię przeszkody
+			if d.y > 0.0 and d.y >= Vector2(d.x, d.z).length():
+				push.y = maxf(push.y, d.y + 0.02)  # wbity w podłogę - w górę
+			elif d.length() > 0.02:
+				var h := Vector3(d.x, 0.0, d.z)
+				if h.dot(push) < h.length_squared():
+					push += h.normalized() * (h.length() + 0.02) * 0.5  # ściana - w bok
+	# W bok najwyżej trochę i nigdy przez ścianę (wypchnięcie na drugą stronę = postać za ścianą).
+	var side := Vector3(push.x, 0.0, push.z).limit_length(0.25)
+	if side != Vector3.ZERO and not bodies.is_empty():
+		var from: Vector3 = bodies[0].global_position
+		var ray := PhysicsRayQueryParameters3D.create(from, from + side * 2.0 + side.normalized() * 0.15)
+		ray.collision_mask = 1
+		if not space.intersect_ray(ray).is_empty():
+			side = Vector3.ZERO
+	return Vector3(side.x, minf(push.y, 0.6), side.z)
+
+
+## Pilnowanie stawów i prędkości (patrz opis na górze). Rodzice są w _order przed dziećmi,
+## więc poprawiony kawałek ciągnie za sobą swoje dzieci.
+func _guard_joints() -> void:
+	for part: String in _order:
+		var d: Dictionary = _parts[part]
+		var rb: RigidBody3D = d["body"]
+		if not is_instance_valid(rb):
+			continue
+		if not rb.global_transform.origin.is_finite() or not rb.linear_velocity.is_finite():
+			clear()  # fizyka się wysypała - postać zaraz dostanie nowy ragdoll (Player)
+			return
+		# Na starcie nic nie może lecieć dużo szybciej niż postać w chwili upadku.
+		var max_v: float = MAX_LINEAR_SPEED if _age > 0.6 else minf(MAX_LINEAR_SPEED, _start_speed)
+		if rb.linear_velocity.length() > max_v:
+			rb.linear_velocity = rb.linear_velocity.limit_length(max_v)
+		if rb.angular_velocity.length() > MAX_ANGULAR_SPEED:
+			rb.angular_velocity = rb.angular_velocity.limit_length(MAX_ANGULAR_SPEED)
+		if not d.has("parent"):
+			continue
+		var parent_body: RigidBody3D = _parts[d["parent"]]["body"]
+		var at_parent: Vector3 = parent_body.global_transform * (d["pivot_parent"] as Vector3)
+		var at_child: Vector3 = rb.global_transform * (d["pivot_child"] as Vector3)
+		var err: Vector3 = at_parent - at_child
+		if err.length() <= JOINT_SLACK:
+			continue
+		# Staw się rozjechał: kawałek wraca do rodzica i przejmuje jego ruch w tym punkcie.
+		rb.global_position += err
+		var parent_vel: Vector3 = parent_body.linear_velocity \
+				+ parent_body.angular_velocity.cross(at_parent - parent_body.global_position)
+		rb.linear_velocity = rb.linear_velocity.lerp(parent_vel, 0.6)
+		if err.length() > 0.5:
+			rb.angular_velocity = parent_body.angular_velocity
+
+
 func _process_modification() -> void:
 	if _parts.is_empty():
 		return
 	var sk: Skeleton3D = get_skeleton()
 	var inv: Transform3D = sk.global_transform.affine_inverse()
+	_update_visual()
+	for part: String in _order:
+		if _visual.has(part):
+			var d: Dictionary = _parts[part]
+			sk.set_bone_global_pose(d["bone"], inv * (_visual[part] as Transform3D) * (d["offset"] as Transform3D))
+
+
+## Położenie kawałków do RYSOWANIA: od miednicy w dół łańcucha - każdy kawałek ma obrót ze
+## swojej bryły, ale jest zawsze doczepiony w stawie do (rysowanego) rodzica. Nawet gdy fizyka
+## na chwilę rozerwie staw, siatka postaci się nie rozciąga.
+func _update_visual() -> void:
+	_visual.clear()
 	for part: String in _order:
 		var d: Dictionary = _parts[part]
 		var rb: RigidBody3D = d["body"]
 		if not is_instance_valid(rb):
 			continue
 		var t: Transform3D = rb.global_transform
-		if not t.origin.is_finite():
+		if not t.origin.is_finite() or not t.basis.is_finite():
 			continue
-		sk.set_bone_global_pose(d["bone"], inv * t * (d["offset"] as Transform3D))
+		if d.has("parent") and _visual.has(d["parent"]):
+			var pivot: Vector3 = (_visual[d["parent"]] as Transform3D) * (d["pivot_parent"] as Vector3)
+			var b: Basis = t.basis.orthonormalized()
+			t = Transform3D(b, pivot - b * (d["pivot_child"] as Vector3))
+		_visual[part] = t
+
+
+## Rysowane położenie kawałka (np. głowy - do kamery), bez rozjechanych stawów.
+func visual_transform(part: String) -> Transform3D:
+	if _visual.has(part):
+		return _visual[part]
+	var rb: RigidBody3D = body(part)
+	return rb.global_transform if rb != null else Transform3D.IDENTITY
 
 
 ## Baza z osią Y wzdłuż `dir` (kapsuła w Godot leży wzdłuż Y), reszta z kierunku postaci.
