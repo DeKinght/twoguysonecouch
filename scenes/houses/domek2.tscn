@@ -74,13 +74,32 @@ size = Vector3(0.5, 0.059999943, 0.5)
 [sub_resource type="BoxMesh" id="BoxMesh_h1x8k"]
 size = Vector3(0.5, 0.059999943, 0.49999997)
 
+[sub_resource type="BoxMesh" id="BoxMesh_l_domek2_PrzodLewo"]
+size = Vector3(4.35, 0.08, 0.02)
+
+[sub_resource type="BoxMesh" id="BoxMesh_l_domek2_PrzodPrawo"]
+size = Vector3(4.35, 0.08, 0.02)
+
+[sub_resource type="BoxMesh" id="BoxMesh_l_domek2_TylLewo"]
+size = Vector3(4.34, 0.08, 0.02)
+
+[sub_resource type="BoxMesh" id="BoxMesh_l_domek2_TylPrawo"]
+size = Vector3(4.34, 0.08, 0.02)
+
+[sub_resource type="BoxMesh" id="BoxMesh_l_domek2_Lewa"]
+size = Vector3(0.02, 0.08, 6.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_l_domek2_Prawa"]
+size = Vector3(0.02, 0.08, 6.4)
+
 [node name="Domek" type="Node3D" unique_id=210572468]
 script = ExtResource("1_km06p")
-display_name = "domek parterowy"
+display_name = "domek z ogródkiem"
 
 [node name="Shell" type="Node3D" parent="." unique_id=970852591]
 
 [node name="Budynek" type="Node3D" parent="Shell" unique_id=1035497842]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
 script = ExtResource("2_lrfvl")
 model = ExtResource("3_pv7i1")
 cut_boxes = Array[AABB]([AABB(-0.59, -0.1, -3.28, 1.18, 2.39, 0.7)])
@@ -108,27 +127,27 @@ mesh = SubResource("BoxMesh_7pbv4")
 [node name="Sciany" type="StaticBody3D" parent="Shell" unique_id=983249953]
 
 [node name="FrontLewo" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1321684183]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.847, 1.5, -2.93)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.847, 1.5, -2.87)
 shape = SubResource("BoxShape3D_0aiy2")
 
 [node name="FrontPrawo" type="CollisionShape3D" parent="Shell/Sciany" unique_id=402556192]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.847, 1.5, -2.93)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.847, 1.5, -2.87)
 shape = SubResource("BoxShape3D_6dntp")
 
 [node name="NadDrzwiami" type="CollisionShape3D" parent="Shell/Sciany" unique_id=788363224]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.648, -2.93)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.648, -2.87)
 shape = SubResource("BoxShape3D_t4nxf")
 
 [node name="Tyl" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1765676946]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 3.8873224)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 3.83)
 shape = SubResource("BoxShape3D_oxgcc")
 
 [node name="Lewa" type="CollisionShape3D" parent="Shell/Sciany" unique_id=401712240]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.1, 1.5, 0.42102277)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.1, 1.5, 0.421)
 shape = SubResource("BoxShape3D_ogeh7")
 
 [node name="Prawa" type="CollisionShape3D" parent="Shell/Sciany" unique_id=150867989]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.104009, 1.5, 0.40642393)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.1, 1.5, 0.4064)
 shape = SubResource("BoxShape3D_in3ix")
 
 [node name="DrzwiWejsciowe" type="Node3D" parent="Shell" unique_id=1336092405]
@@ -138,6 +157,93 @@ panel_size = Vector3(0.05, 2.245, 1.25)
 panel_offset = Vector3(0, 1.1225, 0.625)
 panel_material = ExtResource("9_xbib3")
 panel_model = "res://assets/models/building/door-rotate-square-a.glb"
+
+[node name="Tynk" type="CSGCombiner3D" parent="Shell"]
+
+[node name="Przod" type="CSGBox3D" parent="Shell/Tynk"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.34, -2.825)
+size = Vector3(10.18, 2.68, 0.21)
+material = ExtResource("10_d7vje")
+
+[node name="Tyl" type="CSGBox3D" parent="Shell/Tynk"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.34, 3.785)
+size = Vector3(10.18, 2.68, 0.21)
+material = ExtResource("10_d7vje")
+
+[node name="Lewa" type="CSGBox3D" parent="Shell/Tynk"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.02, 1.34, 0.48)
+size = Vector3(0.14, 2.68, 6.82)
+material = ExtResource("10_d7vje")
+
+[node name="Prawa" type="CSGBox3D" parent="Shell/Tynk"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.02, 1.34, 0.48)
+size = Vector3(0.14, 2.68, 6.82)
+material = ExtResource("10_d7vje")
+
+[node name="Osciezyna" type="CSGBox3D" parent="Shell/Tynk"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.295, -2.9)
+size = Vector3(1.9, 2.59, 0.36)
+material = ExtResource("10_d7vje")
+
+[node name="OknoPrzod1" type="CSGBox3D" parent="Shell/Tynk"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 1.695, -2.825)
+operation = 2
+size = Vector3(1.72, 0.87, 0.81)
+
+[node name="OknoTyl1" type="CSGBox3D" parent="Shell/Tynk"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 1.695, 3.785)
+operation = 2
+size = Vector3(1.72, 0.87, 0.81)
+
+[node name="OknoPrzod2" type="CSGBox3D" parent="Shell/Tynk"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 1.695, -2.825)
+operation = 2
+size = Vector3(1.72, 0.87, 0.81)
+
+[node name="OknoTyl2" type="CSGBox3D" parent="Shell/Tynk"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 1.695, 3.785)
+operation = 2
+size = Vector3(1.72, 0.87, 0.81)
+
+[node name="Drzwi" type="CSGBox3D" parent="Shell/Tynk"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.095, -2.9)
+operation = 2
+size = Vector3(1.2, 2.39, 0.96)
+
+[node name="DrzwiTyl" type="CSGBox3D" parent="Shell/Tynk"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 3.785)
+operation = 2
+size = Vector3(1.22, 2.4, 0.81)
+
+[node name="ListwaPrzodLewo" type="MeshInstance3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.775, 0.07, -2.71)
+material_override = ExtResource("11_ymls4")
+mesh = SubResource("BoxMesh_l_domek2_PrzodLewo")
+
+[node name="ListwaPrzodPrawo" type="MeshInstance3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.775, 0.07, -2.71)
+material_override = ExtResource("11_ymls4")
+mesh = SubResource("BoxMesh_l_domek2_PrzodPrawo")
+
+[node name="ListwaTylLewo" type="MeshInstance3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.78, 0.07, 3.67)
+material_override = ExtResource("11_ymls4")
+mesh = SubResource("BoxMesh_l_domek2_TylLewo")
+
+[node name="ListwaTylPrawo" type="MeshInstance3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.78, 0.07, 3.67)
+material_override = ExtResource("11_ymls4")
+mesh = SubResource("BoxMesh_l_domek2_TylPrawo")
+
+[node name="ListwaLewa" type="MeshInstance3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.94, 0.07, 0.48)
+material_override = ExtResource("11_ymls4")
+mesh = SubResource("BoxMesh_l_domek2_Lewa")
+
+[node name="ListwaPrawa" type="MeshInstance3D" parent="Shell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.94, 0.07, 0.48)
+material_override = ExtResource("11_ymls4")
+mesh = SubResource("BoxMesh_l_domek2_Prawa")
 
 [node name="DeliveryZone" type="Area3D" parent="." unique_id=704686374]
 
@@ -216,7 +322,7 @@ material_override = ExtResource("14_6jnhf")
 mesh = SubResource("BoxMesh_h1x8k")
 
 [node name="Kuchnia" type="Node3D" parent="Layouts/Uklad1" unique_id=557963860]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -1.6635656, 0, 4.6007347)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -1.495, 0, 4.3902)
 
 [node name="kitchenCabinet" type="StaticBody3D" parent="Layouts/Uklad1/Kuchnia" unique_id=2109081344]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -4.17, 0.03, 2.5349998)
@@ -315,21 +421,21 @@ fill_chance = 0.6
 only_models = PackedStringArray()
 
 [node name="Wieszak" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1837640784]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.176003, 0.03, -2.7365363)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.176, 0.03, -2.4272)
 script = ExtResource("22_h0p7n")
 kind = "wieszak"
 fill_chance = 0.5
 only_models = PackedStringArray()
 
 [node name="Lodowka" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1231089892]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.7560396, 0.03, -1.1602677)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.5245, 0.03, -1.1603)
 script = ExtResource("22_h0p7n")
 kind = "lodowka"
 fill_chance = 1.0
 only_models = PackedStringArray()
 
 [node name="Mikrofalowka" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1557863260]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.659962, 0.93, 3.2934985)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.4914, 0.93, 3.083)
 script = ExtResource("22_h0p7n")
 kind = "mikrofalowka"
 fill_chance = 0.5
@@ -393,21 +499,21 @@ fill_chance = 0.9
 only_models = PackedStringArray()
 
 [node name="Regal" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=367675470]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 4.75, 0.03, 0.35)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 4.68, 0.03, 0.35)
 script = ExtResource("22_h0p7n")
 kind = "regal"
 fill_chance = 0.8
 only_models = PackedStringArray()
 
 [node name="Biurko" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=27184479]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0.03, -2.85)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0.03, -2.3077)
 script = ExtResource("22_h0p7n")
 kind = "biurko"
 fill_chance = 0.8
 only_models = PackedStringArray()
 
 [node name="KrzesloBiurowe" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1931705039]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 3.2, 0.03, -2.15)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 3.2, 0.03, -1.6077)
 script = ExtResource("22_h0p7n")
 kind = "krzeslo_biurowe"
 fill_chance = 0.7
@@ -420,39 +526,39 @@ fill_chance = 0.9
 only_models = PackedStringArray()
 
 [node name="Karton2" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1052390677]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4983659, 0.03, -2.539188)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4984, 0.03, -2.4875)
 script = ExtResource("22_h0p7n")
 fill_chance = 0.9
 only_models = PackedStringArray()
 
 [node name="Karton4" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1436664878]
-transform = Transform3D(0.9538994, 0, 0.30012658, 0, 1, 0, -0.30012658, 0, 0.9538994, -3.1271453, 0.03, -2.4529943)
+transform = Transform3D(0.9538994, 0, 0.30012658, 0, 1, 0, -0.30012658, 0, 0.9538994, -3.1271, 0.03, -2.4335)
 script = ExtResource("22_h0p7n")
 fill_chance = 0.9
 only_models = PackedStringArray()
 
 [node name="Karton3" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=817930278]
-transform = Transform3D(-0.21404018, 0, 0.9768249, 0, 1, 0, -0.9768249, 0, -0.21404018, -4.60671, 0.871842, 0.09667075)
+transform = Transform3D(-0.21404018, 0, 0.9768249, 0, 1, 0, -0.9768249, 0, -0.21404018, -4.4381, 0.8718, -0.1139)
 script = ExtResource("22_h0p7n")
 fill_chance = 0.8
 only_models = PackedStringArray()
 
 [node name="ItemSlot" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1698131459]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1350306, 0.032351017, -2.61124)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.135, 0.0324, -2.4585)
 script = ExtResource("22_h0p7n")
 kind = "roslina"
 only_models = PackedStringArray()
 metadata/_custom_type_script = "uid://bp23bxhdg1waq"
 
 [node name="ItemSlot2" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1112216839]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6268783, 0.032351017, -2.61124)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6269, 0.0324, -2.4585)
 script = ExtResource("22_h0p7n")
 kind = "roslina"
 only_models = PackedStringArray()
 metadata/_custom_type_script = "uid://bp23bxhdg1waq"
 
 [node name="ItemSlot3" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1942560376]
-transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 4.920535, 0.032351017, 3.5605536)
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 4.7179, 0.0324, 3.4185)
 script = ExtResource("22_h0p7n")
 kind = "roslina"
 only_models = PackedStringArray()
@@ -540,7 +646,7 @@ material_override = ExtResource("14_6jnhf")
 mesh = SubResource("BoxMesh_h1x8k")
 
 [node name="Kuchnia" type="Node3D" parent="Layouts/Uklad2" unique_id=1239934126]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 1.6607499, 0, -3.284582)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 1.495, 0, -3.2846)
 
 [node name="kitchenCabinet" type="StaticBody3D" parent="Layouts/Uklad2/Kuchnia" unique_id=891698413]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -4.17, 0.03, 2.5349998)
@@ -625,7 +731,7 @@ support = NodePath("../SzafkaRTV")
 only_models = PackedStringArray()
 
 [node name="Lampa" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=543100012]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.73055, 0.03, -2.698266)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.7305, 0.03, -2.5244)
 script = ExtResource("22_h0p7n")
 kind = "lampa"
 fill_chance = 0.6
@@ -639,21 +745,21 @@ fill_chance = 0.6
 only_models = PackedStringArray()
 
 [node name="Wieszak" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=2114590174]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.444129, 0.03, -2.7365363)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4441, 0.03, -2.4272)
 script = ExtResource("22_h0p7n")
 kind = "wieszak"
 fill_chance = 0.5
 only_models = PackedStringArray()
 
 [node name="Lodowka" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=1083183240]
-transform = Transform3D(1.3113416e-07, 0, -1, 0, 1, 0, 1, 0, 1.3113416e-07, 4.7532244, 0.030000001, 2.5149927)
+transform = Transform3D(1.3113416e-07, 0, -1, 0, 1, 0, 1, 0, 1.3113416e-07, 4.5245, 0.03, 2.515)
 script = ExtResource("22_h0p7n")
 kind = "lodowka"
 fill_chance = 1.0
 only_models = PackedStringArray()
 
 [node name="Mikrofalowka" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=831289321]
-transform = Transform3D(1.3113416e-07, 0, -1, 0, 1, 0, 1, 0, 1.3113416e-07, 4.6571465, 0.93, -2.0340254)
+transform = Transform3D(1.3113416e-07, 0, -1, 0, 1, 0, 1, 0, 1.3113416e-07, 4.4914, 0.93, -2.034)
 script = ExtResource("22_h0p7n")
 kind = "mikrofalowka"
 fill_chance = 0.5
@@ -681,21 +787,21 @@ fill_chance = 0.8
 only_models = PackedStringArray()
 
 [node name="Lozko" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=923080557]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -3.9432504, 0.03, 2.24)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -3.805, 0.03, 2.24)
 script = ExtResource("22_h0p7n")
 kind = "lozko"
 fill_chance = 1.0
 only_models = PackedStringArray()
 
 [node name="SzafkaNocna" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=31384261]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.8274846, 0.03, 0.8621758)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.7127, 0.03, 0.8622)
 script = ExtResource("22_h0p7n")
 kind = "szafka_nocna"
 fill_chance = 0.7
 only_models = PackedStringArray()
 
 [node name="Lampka" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=161939598]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.8274846, 0.03, 0.8621758)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.7127, 0.03, 0.8622)
 script = ExtResource("22_h0p7n")
 kind = "lampka"
 fill_chance = 0.7
@@ -703,7 +809,7 @@ support = NodePath("../SzafkaNocna")
 only_models = PackedStringArray()
 
 [node name="Komoda" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=430243086]
-transform = Transform3D(1.3113416e-07, 0, 1, 0, 1, 0, -1, 0, 1.3113416e-07, -4.7854385, 0.03, -0.81782603)
+transform = Transform3D(1.3113416e-07, 0, 1, 0, 1, 0, -1, 0, 1.3113416e-07, -4.7077, 0.03, -0.8178)
 script = ExtResource("22_h0p7n")
 kind = "komoda"
 fill_chance = 0.9
@@ -717,33 +823,33 @@ fill_chance = 0.8
 only_models = PackedStringArray()
 
 [node name="Biurko" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=1128443990]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2031982, 0.03, -2.85)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2032, 0.03, -2.3077)
 script = ExtResource("22_h0p7n")
 kind = "biurko"
 fill_chance = 0.8
 only_models = PackedStringArray()
 
 [node name="KrzesloBiurowe" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=1138097185]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -3.2031982, 0.03, -2.15)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -3.2032, 0.03, -1.6077)
 script = ExtResource("22_h0p7n")
 kind = "krzeslo_biurowe"
 fill_chance = 0.7
 only_models = PackedStringArray()
 
 [node name="Karton2" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=174449613]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.7839217, 0.8150759, -0.8651677)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.7175, 0.8151, -0.8652)
 script = ExtResource("22_h0p7n")
 fill_chance = 0.9
 only_models = PackedStringArray()
 
 [node name="Karton4" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=946938591]
-transform = Transform3D(0.98510957, 0, -0.17192754, 0, 1, 0, 0.17192754, 0, 0.98510957, -1.9782294, 0.03, -2.6507835)
+transform = Transform3D(0.98510957, 0, -0.17192754, 0, 1, 0, 0.17192754, 0, 0.98510957, -1.9782, 0.03, -2.4541)
 script = ExtResource("22_h0p7n")
 fill_chance = 0.9
 only_models = PackedStringArray()
 
 [node name="Karton3" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=1730916742]
-transform = Transform3D(0.21404026, 0, -0.9768249, 0, 1, 0, 0.9768249, 0, 0.21404026, 4.603894, 0.871842, 1.1742747)
+transform = Transform3D(0.21404026, 0, -0.9768249, 0, 1, 0, 0.9768249, 0, 0.21404026, 4.4381, 0.8718, 1.1743)
 script = ExtResource("22_h0p7n")
 fill_chance = 0.8
 only_models = PackedStringArray()
@@ -756,14 +862,14 @@ only_models = PackedStringArray()
 metadata/_custom_type_script = "uid://bp23bxhdg1waq"
 
 [node name="ItemSlot2" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=1509728707]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 3.4131064, 0.038812637, 3.571093)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 3.4131, 0.0388, 3.4185)
 script = ExtResource("22_h0p7n")
 kind = "roslina"
 only_models = PackedStringArray()
 metadata/_custom_type_script = "uid://bp23bxhdg1waq"
 
 [node name="ItemSlot3" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=1684775988]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -1.7253377, 0.038812637, 3.571093)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -1.7253, 0.0388, 3.4185)
 script = ExtResource("22_h0p7n")
 kind = "roslina"
 only_models = PackedStringArray()
@@ -851,7 +957,7 @@ material_override = ExtResource("14_6jnhf")
 mesh = SubResource("BoxMesh_h1x8k")
 
 [node name="Kuchnia" type="Node3D" parent="Layouts/Uklad5" unique_id=607642142]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 1.6607499, 0, -1.5750699)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 1.495, 0, -1.5751)
 
 [node name="kitchenCabinet" type="StaticBody3D" parent="Layouts/Uklad5/Kuchnia" unique_id=372230831]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -4.17, 0.03, 2.5349998)
@@ -894,7 +1000,7 @@ collide = false
 [node name="Meble" type="Node3D" parent="Layouts/Uklad5" unique_id=1096093590]
 
 [node name="Fotel" type="Marker3D" parent="Layouts/Uklad5/Meble" unique_id=182543461]
-transform = Transform3D(-0.16718642, 0, -0.9859253, 0, 1, 0, 0.9859253, 0, -0.16718642, 2.0720353, 0.03, 2.9175804)
+transform = Transform3D(-0.16718642, 0, -0.9859253, 0, 1, 0, 0.9859253, 0, -0.16718642, 2.072, 0.03, 2.8721)
 script = ExtResource("22_h0p7n")
 kind = "fotel"
 fill_chance = 0.7
@@ -930,7 +1036,7 @@ support = NodePath("../SzafkaRTV")
 only_models = PackedStringArray()
 
 [node name="Lampa" type="Marker3D" parent="Layouts/Uklad5/Meble" unique_id=876656933]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.73055, 0.03, -2.698266)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.7305, 0.03, -2.5244)
 script = ExtResource("22_h0p7n")
 kind = "lampa"
 fill_chance = 0.6
@@ -951,21 +1057,21 @@ fill_chance = 0.6
 only_models = PackedStringArray()
 
 [node name="Wieszak" type="Marker3D" parent="Layouts/Uklad5/Meble" unique_id=278136184]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.444129, 0.03, -2.7365363)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4441, 0.03, -2.4272)
 script = ExtResource("22_h0p7n")
 kind = "wieszak"
 fill_chance = 0.5
 only_models = PackedStringArray()
 
 [node name="Lodowka" type="Marker3D" parent="Layouts/Uklad5/Meble" unique_id=997179424]
-transform = Transform3D(1.3113416e-07, 0, -1, 0, 1, 0, 1, 0, 1.3113416e-07, 4.7532244, 0.030000001, -0.7390053)
+transform = Transform3D(1.3113416e-07, 0, -1, 0, 1, 0, 1, 0, 1.3113416e-07, 4.5245, 0.03, -0.739)
 script = ExtResource("22_h0p7n")
 kind = "lodowka"
 fill_chance = 1.0
 only_models = PackedStringArray()
 
 [node name="Mikrofalowka" type="Marker3D" parent="Layouts/Uklad5/Meble" unique_id=1545097668]
-transform = Transform3D(-0.19538544, 0, -0.9807265, 0, 1, 0, 0.9807265, 0, -0.19538544, 4.6571465, 0.93, 2.9660332)
+transform = Transform3D(-0.19538544, 0, -0.9807265, 0, 1, 0, 0.9807265, 0, -0.19538544, 4.4914, 0.93, 2.966)
 script = ExtResource("22_h0p7n")
 kind = "mikrofalowka"
 fill_chance = 0.5
@@ -993,21 +1099,21 @@ fill_chance = 0.8
 only_models = PackedStringArray()
 
 [node name="Lozko" type="Marker3D" parent="Layouts/Uklad5/Meble" unique_id=962195685]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -3.9432504, 0.03, 2.24)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -3.805, 0.03, 2.24)
 script = ExtResource("22_h0p7n")
 kind = "lozko"
 fill_chance = 1.0
 only_models = PackedStringArray()
 
 [node name="SzafkaNocna" type="Marker3D" parent="Layouts/Uklad5/Meble" unique_id=1730238694]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.8274846, 0.03, 0.8621758)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.7127, 0.03, 0.8622)
 script = ExtResource("22_h0p7n")
 kind = "szafka_nocna"
 fill_chance = 0.7
 only_models = PackedStringArray()
 
 [node name="Lampka" type="Marker3D" parent="Layouts/Uklad5/Meble" unique_id=1270707379]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.8274846, 0.03, 0.8621758)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.7127, 0.03, 0.8622)
 script = ExtResource("22_h0p7n")
 kind = "lampka"
 fill_chance = 0.7
@@ -1015,7 +1121,7 @@ support = NodePath("../SzafkaNocna")
 only_models = PackedStringArray()
 
 [node name="Komoda" type="Marker3D" parent="Layouts/Uklad5/Meble" unique_id=153766724]
-transform = Transform3D(1.3113416e-07, 0, 1, 0, 1, 0, -1, 0, 1.3113416e-07, -4.7854385, 0.03, -0.81782603)
+transform = Transform3D(1.3113416e-07, 0, 1, 0, 1, 0, -1, 0, 1.3113416e-07, -4.7077, 0.03, -0.8178)
 script = ExtResource("22_h0p7n")
 kind = "komoda"
 fill_chance = 0.9
@@ -1029,33 +1135,33 @@ fill_chance = 0.8
 only_models = PackedStringArray()
 
 [node name="Biurko" type="Marker3D" parent="Layouts/Uklad5/Meble" unique_id=1171743859]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2031982, 0.03, -2.85)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2032, 0.03, -2.3077)
 script = ExtResource("22_h0p7n")
 kind = "biurko"
 fill_chance = 0.8
 only_models = PackedStringArray()
 
 [node name="KrzesloBiurowe" type="Marker3D" parent="Layouts/Uklad5/Meble" unique_id=1958071318]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -3.2031982, 0.03, -2.15)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -3.2032, 0.03, -1.6077)
 script = ExtResource("22_h0p7n")
 kind = "krzeslo_biurowe"
 fill_chance = 0.7
 only_models = PackedStringArray()
 
 [node name="Karton2" type="Marker3D" parent="Layouts/Uklad5/Meble" unique_id=587173581]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.7839217, 0.8150759, -0.8651677)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.7175, 0.8151, -0.8652)
 script = ExtResource("22_h0p7n")
 fill_chance = 0.9
 only_models = PackedStringArray()
 
 [node name="Karton4" type="Marker3D" parent="Layouts/Uklad5/Meble" unique_id=1311682107]
-transform = Transform3D(0.98510957, 0, -0.17192754, 0, 1, 0, 0.17192754, 0, 0.98510957, -1.9782294, 0.03, -2.6507835)
+transform = Transform3D(0.98510957, 0, -0.17192754, 0, 1, 0, 0.17192754, 0, 0.98510957, -1.9782, 0.03, -2.4541)
 script = ExtResource("22_h0p7n")
 fill_chance = 0.9
 only_models = PackedStringArray()
 
 [node name="Karton3" type="Marker3D" parent="Layouts/Uklad5/Meble" unique_id=1495107851]
-transform = Transform3D(0.0028121173, 0, -0.999996, 0, 1, 0, 0.999996, 0, 0.0028121173, 4.603894, 0.871842, 0.4829167)
+transform = Transform3D(0.0028121173, 0, -0.999996, 0, 1, 0, 0.999996, 0, 0.0028121173, 4.4381, 0.8718, 0.4829)
 script = ExtResource("22_h0p7n")
 fill_chance = 0.8
 only_models = PackedStringArray()
@@ -1143,7 +1249,7 @@ material_override = ExtResource("14_6jnhf")
 mesh = SubResource("BoxMesh_h1x8k")
 
 [node name="Kuchnia" type="Node3D" parent="Layouts/Uklad3" unique_id=1786866862]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -1.6635656, 0, 2.2967165)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -1.495, 0, 2.33)
 
 [node name="kitchenCabinet" type="StaticBody3D" parent="Layouts/Uklad3/Kuchnia" unique_id=966355]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -4.17, 0.03, 2.5349998)
@@ -1228,7 +1334,7 @@ support = NodePath("../SzafkaRTV")
 only_models = PackedStringArray()
 
 [node name="Lampa" type="Marker3D" parent="Layouts/Uklad3/Meble" unique_id=1968831388]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8780433, 0.03, -2.7189565)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.878, 0.03, -2.5244)
 script = ExtResource("22_h0p7n")
 kind = "lampa"
 fill_chance = 0.6
@@ -1249,21 +1355,21 @@ fill_chance = 0.6
 only_models = PackedStringArray()
 
 [node name="Wieszak" type="Marker3D" parent="Layouts/Uklad3/Meble" unique_id=1340838044]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1414762, 0.03, -2.7365363)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1415, 0.03, -2.4272)
 script = ExtResource("22_h0p7n")
 kind = "wieszak"
 fill_chance = 0.5
 only_models = PackedStringArray()
 
 [node name="Lodowka" type="Marker3D" parent="Layouts/Uklad3/Meble" unique_id=308741788]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.7560396, 0.03, 2.2393117)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.5245, 0.03, 2.2393)
 script = ExtResource("22_h0p7n")
 kind = "lodowka"
 fill_chance = 1.0
 only_models = PackedStringArray()
 
 [node name="Mikrofalowka" type="Marker3D" parent="Layouts/Uklad3/Meble" unique_id=625114673]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.659962, 0.93, -2.2616727)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.4914, 0.93, -2.2284)
 script = ExtResource("22_h0p7n")
 kind = "mikrofalowka"
 fill_chance = 0.5
@@ -1327,21 +1433,21 @@ fill_chance = 0.9
 only_models = PackedStringArray()
 
 [node name="Regal" type="Marker3D" parent="Layouts/Uklad3/Meble" unique_id=1714156610]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 4.75, 0.03, 0.35)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 4.68, 0.03, 0.35)
 script = ExtResource("22_h0p7n")
 kind = "regal"
 fill_chance = 0.8
 only_models = PackedStringArray()
 
 [node name="Biurko" type="Marker3D" parent="Layouts/Uklad3/Meble" unique_id=1949952485]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0.03, -2.85)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0.03, -2.3077)
 script = ExtResource("22_h0p7n")
 kind = "biurko"
 fill_chance = 0.8
 only_models = PackedStringArray()
 
 [node name="KrzesloBiurowe" type="Marker3D" parent="Layouts/Uklad3/Meble" unique_id=634540912]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 3.2, 0.03, -2.15)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 3.2, 0.03, -1.6077)
 script = ExtResource("22_h0p7n")
 kind = "krzeslo_biurowe"
 fill_chance = 0.7
@@ -1354,45 +1460,45 @@ fill_chance = 0.9
 only_models = PackedStringArray()
 
 [node name="Karton2" type="Marker3D" parent="Layouts/Uklad3/Meble" unique_id=71756829]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4983659, 0.03, -2.539188)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4984, 0.03, -2.4875)
 script = ExtResource("22_h0p7n")
 fill_chance = 0.9
 only_models = PackedStringArray()
 
 [node name="Karton4" type="Marker3D" parent="Layouts/Uklad3/Meble" unique_id=181747553]
-transform = Transform3D(0.9538994, 0, 0.30012658, 0, 1, 0, -0.30012658, 0, 0.9538994, -3.1271453, 0.03, -2.4529943)
+transform = Transform3D(0.9538994, 0, 0.30012658, 0, 1, 0, -0.30012658, 0, 0.9538994, -3.1271, 0.03, -2.4335)
 script = ExtResource("22_h0p7n")
 fill_chance = 0.9
 only_models = PackedStringArray()
 
 [node name="Karton3" type="Marker3D" parent="Layouts/Uklad3/Meble" unique_id=486199066]
-transform = Transform3D(-0.21404018, 0, 0.9768249, 0, 1, 0, -0.9768249, 0, -0.21404018, -4.60671, 0.871842, 0.22749609)
+transform = Transform3D(-0.21404018, 0, 0.9768249, 0, 1, 0, -0.9768249, 0, -0.21404018, -4.4381, 0.8718, 0.2608)
 script = ExtResource("22_h0p7n")
 fill_chance = 0.8
 only_models = PackedStringArray()
 
 [node name="Karton5" type="Marker3D" parent="Layouts/Uklad3/Meble" unique_id=1970532686]
-transform = Transform3D(-0.01642643, 0, 0.9998651, 0, 1, 0, -0.9998651, 0, -0.01642643, -4.60671, 0.871842, 0.9711329)
+transform = Transform3D(-0.01642643, 0, 0.9998651, 0, 1, 0, -0.9998651, 0, -0.01642643, -4.4381, 0.8718, 1.0044)
 script = ExtResource("22_h0p7n")
 fill_chance = 0.8
 only_models = PackedStringArray()
 
 [node name="ItemSlot" type="Marker3D" parent="Layouts/Uklad3/Meble" unique_id=1341332260]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -3.5080032, 0.033656478, 3.4399402)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -3.508, 0.0337, 3.4185)
 script = ExtResource("22_h0p7n")
 kind = "roslina"
 only_models = PackedStringArray()
 metadata/_custom_type_script = "uid://bp23bxhdg1waq"
 
 [node name="ItemSlot2" type="Marker3D" parent="Layouts/Uklad3/Meble" unique_id=1090076326]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4.8954887, 0.033656478, 3.4975352)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4.7179, 0.0337, 3.4185)
 script = ExtResource("22_h0p7n")
 kind = "roslina"
 only_models = PackedStringArray()
 metadata/_custom_type_script = "uid://bp23bxhdg1waq"
 
 [node name="ItemSlot3" type="Marker3D" parent="Layouts/Uklad3/Meble" unique_id=272823413]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4.8445077, 0.033656478, -2.6033893)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4.7179, 0.0337, -2.4585)
 script = ExtResource("22_h0p7n")
 kind = "roslina"
 only_models = PackedStringArray()
@@ -1467,7 +1573,7 @@ material_override = ExtResource("14_6jnhf")
 mesh = SubResource("BoxMesh_h1x8k")
 
 [node name="Kuchnia" type="Node3D" parent="Layouts/Uklad4" unique_id=768888150]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -1.6635656, 0, 2.2967165)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -1.495, 0, 2.33)
 
 [node name="kitchenCabinet" type="StaticBody3D" parent="Layouts/Uklad4/Kuchnia" unique_id=394644340]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -4.17, 0.03, 2.5349998)
@@ -1537,14 +1643,14 @@ fill_chance = 0.8
 only_models = PackedStringArray()
 
 [node name="SzafkaRTV" type="Marker3D" parent="Layouts/Uklad4/Meble" unique_id=1295600828]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -1.0994383, 0.03, 3.5260262)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -1.0994, 0.03, 3.39)
 script = ExtResource("22_h0p7n")
 kind = "szafka_rtv"
 fill_chance = 0.9
 only_models = PackedStringArray()
 
 [node name="Telewizor" type="Marker3D" parent="Layouts/Uklad4/Meble" unique_id=684372606]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -1.0994383, 0.03, 3.5260262)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -1.0994, 0.03, 3.39)
 script = ExtResource("22_h0p7n")
 kind = "telewizor"
 fill_chance = 0.9
@@ -1552,35 +1658,35 @@ support = NodePath("../SzafkaRTV")
 only_models = PackedStringArray()
 
 [node name="Lampa2" type="Marker3D" parent="Layouts/Uklad4/Meble" unique_id=879566503]
-transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 0.19751692, 0.03, 3.5034113)
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 0.1975, 0.03, 3.4844)
 script = ExtResource("22_h0p7n")
 kind = "lampa"
 fill_chance = 0.6
 only_models = PackedStringArray()
 
 [node name="Wieszak" type="Marker3D" parent="Layouts/Uklad4/Meble" unique_id=1565624171]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1414762, 0.03, -2.7365363)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1415, 0.03, -2.4272)
 script = ExtResource("22_h0p7n")
 kind = "wieszak"
 fill_chance = 0.5
 only_models = PackedStringArray()
 
 [node name="Lodowka" type="Marker3D" parent="Layouts/Uklad4/Meble" unique_id=1697799659]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.7560396, 0.03, 2.2393117)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.5245, 0.03, 2.2393)
 script = ExtResource("22_h0p7n")
 kind = "lodowka"
 fill_chance = 1.0
 only_models = PackedStringArray()
 
 [node name="Mikrofalowka" type="Marker3D" parent="Layouts/Uklad4/Meble" unique_id=569590632]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.659962, 0.93, -2.2616727)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.4914, 0.93, -2.2284)
 script = ExtResource("22_h0p7n")
 kind = "mikrofalowka"
 fill_chance = 0.5
 only_models = PackedStringArray()
 
 [node name="Stol" type="Marker3D" parent="Layouts/Uklad4/Meble" unique_id=596971343]
-transform = Transform3D(0.8436758, 0, 0.536853, 0, 1, 0, -0.536853, 0, 0.8436758, -2.5022867, 0.03, -1.8843756)
+transform = Transform3D(0.8436758, 0, 0.536853, 0, 1, 0, -0.536853, 0, 0.8436758, -2.5023, 0.03, -1.6531)
 script = ExtResource("22_h0p7n")
 kind = "stol_okragly"
 fill_chance = 0.9
@@ -1608,21 +1714,21 @@ fill_chance = 0.8
 only_models = PackedStringArray()
 
 [node name="Lozko" type="Marker3D" parent="Layouts/Uklad4/Meble" unique_id=2071016036]
-transform = Transform3D(1.3113416e-07, 0, -1, 0, 1, 0, 1, 0, 1.3113416e-07, 3.9067755, 0.03, 0.77646685)
+transform = Transform3D(1.3113416e-07, 0, -1, 0, 1, 0, 1, 0, 1.3113416e-07, 3.805, 0.03, 0.7765)
 script = ExtResource("22_h0p7n")
 kind = "lozko"
 fill_chance = 1.0
 only_models = PackedStringArray()
 
 [node name="SzafkaNocna" type="Marker3D" parent="Layouts/Uklad4/Meble" unique_id=1204251294]
-transform = Transform3D(1.3113416e-07, 0, -1, 0, 1, 0, 1, 0, 1.3113416e-07, 4.816494, 0.03, 2.0510178)
+transform = Transform3D(1.3113416e-07, 0, -1, 0, 1, 0, 1, 0, 1.3113416e-07, 4.7127, 0.03, 2.051)
 script = ExtResource("22_h0p7n")
 kind = "szafka_nocna"
 fill_chance = 0.7
 only_models = PackedStringArray()
 
 [node name="Lampka" type="Marker3D" parent="Layouts/Uklad4/Meble" unique_id=1007045216]
-transform = Transform3D(1.3113416e-07, 0, -1, 0, 1, 0, 1, 0, 1.3113416e-07, 4.816494, 0.03, 2.0510178)
+transform = Transform3D(1.3113416e-07, 0, -1, 0, 1, 0, 1, 0, 1.3113416e-07, 4.7127, 0.03, 2.051)
 script = ExtResource("22_h0p7n")
 kind = "lampka"
 fill_chance = 0.7
@@ -1630,14 +1736,14 @@ support = NodePath("../SzafkaNocna")
 only_models = PackedStringArray()
 
 [node name="SzafkaNocna2" type="Marker3D" parent="Layouts/Uklad4/Meble" unique_id=1622395634]
-transform = Transform3D(1.3113416e-07, 0, -1, 0, 1, 0, 1, 0, 1.3113416e-07, 4.816494, 0.03, -0.54568154)
+transform = Transform3D(1.3113416e-07, 0, -1, 0, 1, 0, 1, 0, 1.3113416e-07, 4.7127, 0.03, -0.5457)
 script = ExtResource("22_h0p7n")
 kind = "szafka_nocna"
 fill_chance = 0.7
 only_models = PackedStringArray()
 
 [node name="Lampka2" type="Marker3D" parent="Layouts/Uklad4/Meble" unique_id=1576770560]
-transform = Transform3D(1.3113416e-07, 0, -1, 0, 1, 0, 1, 0, 1.3113416e-07, 4.816494, 0.03, -0.54568154)
+transform = Transform3D(1.3113416e-07, 0, -1, 0, 1, 0, 1, 0, 1.3113416e-07, 4.7127, 0.03, -0.5457)
 script = ExtResource("22_h0p7n")
 kind = "lampka"
 fill_chance = 0.7
@@ -1652,14 +1758,14 @@ fill_chance = 0.9
 only_models = PackedStringArray()
 
 [node name="Komoda2" type="Marker3D" parent="Layouts/Uklad4/Meble" unique_id=978286762]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 3.7384157, 0.03, 3.5383081)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 3.7384, 0.03, 3.4377)
 script = ExtResource("22_h0p7n")
 kind = "komoda"
 fill_chance = 0.9
 only_models = PackedStringArray()
 
 [node name="Regal" type="Marker3D" parent="Layouts/Uklad4/Meble" unique_id=2031526142]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 4.75, 0.03, -2.2042632)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 4.68, 0.03, -2.2043)
 script = ExtResource("22_h0p7n")
 kind = "regal"
 fill_chance = 0.8
@@ -1704,19 +1810,19 @@ fill_chance = 0.9
 only_models = PackedStringArray()
 
 [node name="Karton4" type="Marker3D" parent="Layouts/Uklad4/Meble" unique_id=684567758]
-transform = Transform3D(-0.9629717, 0, 0.26960227, 0, 1, 0, -0.26960227, 0, -0.9629717, -3.688592, 0.03, 3.4540014)
+transform = Transform3D(-0.9629717, 0, 0.26960227, 0, 1, 0, -0.26960227, 0, -0.9629717, -3.6886, 0.03, 3.3981)
 script = ExtResource("22_h0p7n")
 fill_chance = 0.9
 only_models = PackedStringArray()
 
 [node name="Karton3" type="Marker3D" parent="Layouts/Uklad4/Meble" unique_id=1413265798]
-transform = Transform3D(-0.21404018, 0, 0.9768249, 0, 1, 0, -0.9768249, 0, -0.21404018, -4.60671, 0.871842, 0.22749609)
+transform = Transform3D(-0.21404018, 0, 0.9768249, 0, 1, 0, -0.9768249, 0, -0.21404018, -4.4381, 0.8718, 0.2608)
 script = ExtResource("22_h0p7n")
 fill_chance = 0.8
 only_models = PackedStringArray()
 
 [node name="Karton5" type="Marker3D" parent="Layouts/Uklad4/Meble" unique_id=180111491]
-transform = Transform3D(-0.01642643, 0, 0.9998651, 0, 1, 0, -0.9998651, 0, -0.01642643, -4.60671, 0.871842, 0.9711329)
+transform = Transform3D(-0.01642643, 0, 0.9998651, 0, 1, 0, -0.9998651, 0, -0.01642643, -4.4381, 0.8718, 1.0044)
 script = ExtResource("22_h0p7n")
 fill_chance = 0.8
 only_models = PackedStringArray()
@@ -1729,7 +1835,7 @@ only_models = PackedStringArray()
 metadata/_custom_type_script = "uid://bp23bxhdg1waq"
 
 [node name="ItemSlot2" type="Marker3D" parent="Layouts/Uklad4/Meble" unique_id=2071534686]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2.1653473, 0.039364696, 3.441013)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2.1653, 0.0394, 3.4185)
 script = ExtResource("22_h0p7n")
 kind = "roslina"
 only_models = PackedStringArray()
