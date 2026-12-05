@@ -4,14 +4,17 @@ extends Node3D
 ##
 ## Całe miasto leży na siatce modułów 9 x 9 m (tyle ma kafel drogi KayKit i budynek
 ## z podstawą). Algorytm:
-##  1. Linie ulic (X i Z) w losowych odstępach 4-6 modułów, od Siedziby na zewnątrz.
-##     Kwartał Siedziby (budynek + 10 m wokół) jest zawsze otoczony ulicami, a ulica
+##  1. Linie ulic (X i Z) w losowych odstępach 4-6 modułów, od Siedziby na zewnątrz - z każdej
+##     strony inna liczba przecznic, więc Siedziba nie stoi w środku miasta, tylko gdzieś
+##     z boku. Kwartał Siedziby (budynek + 10 m wokół) jest zawsze otoczony ulicami, a ulica
 ##     po zachodniej stronie łączy się z podjazdem przed bramą garażu.
 ##  2. Z pełnej siatki usuwamy losowe odcinki ulic, ale tylko gdy sieć zostaje spójna
 ##     i nie powstaje ślepa uliczka (każde skrzyżowanie ma >= 2 wyloty).
 ##  3. Na każde skrzyżowanie trafia kafel pasujący do wylotów (zakręt / T / X / prosta)
 ##     w odpowiednim obrocie, między skrzyżowaniami - proste odcinki.
 ##  4. Moduł przy ulicy = budynek frontem do ulicy, moduł w głębi = park / parking.
+##     Siedziba zawsze leży w dzielnicy przemysłowej. Zakłady w tej dzielnicy dostają duże
+##     działki (2-3 x 1-2 moduły): ogrodzenie z bramą, hala, parking, plac z kontenerami itp.
 ##     Na obrzeżu pierścień wysokich budynków + niewidzialne ściany (nie da się wyjść).
 ##  5. Dom docelowy (z meblami do zabrania) w losowym kwartale daleko od Siedziby.
 ##
@@ -20,7 +23,10 @@ extends Node3D
 
 const M: float = 9.0                    ## bok modułu [m]
 const ORIGIN: Vector2 = Vector2(-14.5, -1.3)   ## środek modułu (0, 0) - ulica przy Siedzibie
-const LINES_PER_SIDE: int = 4           ## ile przecznic w każdą stronę od kwartału Siedziby
+## Ile przecznic łącznie po obu stronach kwartału Siedziby (osobno w X i w Z) i ile co najmniej
+## z każdej strony - podział losowy, więc Siedziba bywa blisko krawędzi miasta.
+const LINES_TOTAL: int = 9
+const LINES_MIN_SIDE: int = 2
 const REMOVE_CHANCE: float = 0.3
 const CITY: String = "res://assets/models/city/%s.gltf"
 const NATURE: String = "res://assets/models/nature/%s.gltf"
@@ -152,6 +158,7 @@ func generate(world_seed: int) -> void:
 	_edge = CityEdge.new(self)
 	_edge.prepare()  # typy krawędzi + zamknięte wyloty ulic (przed budową dróg)
 	_pick_target()
+	_plan_plots()
 
 	_build_ground()
 	_build_roads()
@@ -175,10 +182,15 @@ func _make_lines() -> void:
 	# Kwartał Siedziby: kolumny 0..4 (ulice x = -14,5 i 21,5), wiersze 0..3 (z = -1,3 i 25,7).
 	_xl = [0, 4]
 	_zl = [0, 3]
-	for k in LINES_PER_SIDE:
+	var west: int = _rng.randi_range(LINES_MIN_SIDE, LINES_TOTAL - LINES_MIN_SIDE)
+	var north: int = _rng.randi_range(LINES_MIN_SIDE, LINES_TOTAL - LINES_MIN_SIDE)
+	for k in west:
 		_xl.push_front(_xl[0] - _rng.randi_range(4, 6))
+	for k in LINES_TOTAL - west:
 		_xl.append(_xl[-1] + _rng.randi_range(4, 6))
+	for k in north:
 		_zl.push_front(_zl[0] - _rng.randi_range(4, 6))
+	for k in LINES_TOTAL - north:
 		_zl.append(_zl[-1] + _rng.randi_range(4, 6))
 	_amin = _xl[0] - 1
 	_amax = _xl[-1] + 1
@@ -313,10 +325,19 @@ func _mark_blocks() -> void:
 				_type[m] = PARK
 
 
+## Dzielnica przemysłowa zawsze obejmuje Siedzibę (jej środek jest niedaleko, w losową stronę),
+## śródmieście - w dalekiej części miasta, po przeciwnej stronie.
 func _setup_districts() -> void:
-	var a: float = _rng.randf() * TAU
-	_downtown = HQ_CENTER + Vector2.from_angle(a) * _rng.randf_range(70.0, 140.0)
-	_industry = HQ_CENTER + Vector2.from_angle(a + PI + _rng.randf_range(-0.9, 0.9)) * _rng.randf_range(160.0, 220.0)
+	_industry = HQ_CENTER + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(15.0, 60.0)
+	var r: Rect2 = _city_rect().grow(-M * 2.0)
+	var spots: Array[Vector2] = []
+	var far: float = 0.0
+	for k in 32:
+		var p := Vector2(_rng.randf_range(r.position.x, r.end.x), _rng.randf_range(r.position.y, r.end.y))
+		spots.append(p)
+		far = maxf(far, p.distance_to(_industry))
+	var good: Array[Vector2] = spots.filter(func(p: Vector2) -> bool: return p.distance_to(_industry) >= far * 0.8)
+	_downtown = good[_rng.randi_range(0, good.size() - 1)]
 	for k in 4:
 		var n := FastNoiseLite.new()
 		n.seed = _rng.randi()
@@ -332,6 +353,8 @@ func _district_of(m: Vector2i) -> int:
 
 ## Dzielnica w dowolnym punkcie (także w panoramie za murem - tło pasuje do miasta przed nim).
 func _district_at(p: Vector2) -> int:
+	if HQ_RECT.grow(HQ_DISTRICT_MARGIN).has_point(p):
+		return INDUSTRIAL  # najbliższe otoczenie Siedziby - zawsze zakłady
 	var scores: Array[float] = [
 		0.55 + _noise[0].get_noise_2dv(p) * 0.3,
 		1.25 * exp(-pow(p.distance_to(_downtown) / 150.0, 2.0)) + _noise[1].get_noise_2dv(p) * 0.3,
@@ -346,6 +369,10 @@ func _district_at(p: Vector2) -> int:
 		if scores[k] > scores[best]:
 			best = k
 	return best
+
+
+## Pas wokół działki Siedziby, który zawsze należy do dzielnicy przemysłowej [m].
+const HQ_DISTRICT_MARGIN: float = 30.0
 
 
 func _inward(m: Vector2i) -> int:
@@ -546,7 +573,8 @@ func _decorate_straight(m: Vector2i, mask: int) -> void:
 		var pos: Vector3 = c + perp * (3.8 * side)
 		var to_road: Vector3 = -perp * side
 		var rot: float = atan2(to_road.z, -to_road.x)  # ramię latarni = lokalne -X
-		lamps.add(pos, rot)  # (rysowanie, kolizja i przewracanie - StreetLamps)
+		if not _near_gate(pos, GATE_W * 0.5 + 1.0):
+			lamps.add(pos, rot)  # (rysowanie, kolizja i przewracanie - StreetLamps)
 	var step := Vector2i(1, 0) if along_x else Vector2i(0, 1)
 	var calm: bool = _road_mask.get(m + step, 0) == mask and _road_mask.get(m - step, 0) == mask
 	if _rng.randf() < 0.1 and calm:
@@ -555,7 +583,8 @@ func _decorate_straight(m: Vector2i, mask: int) -> void:
 		var side: float = -lamp_side if lamp_side != 0.0 else (1.0 if _rng.randf() < 0.5 else -1.0)
 		var pos: Vector3 = c + perp * (3.75 * side) + Vector3(0, 0.243, 0)
 		var heading: float = (PI * 0.5 if along_x else 0.0) + (PI if _rng.randf() < 0.5 else 0.0)
-		add_parked(pos, heading)
+		if not _near_gate(pos, GATE_W * 0.5 + 2.5):
+			add_parked(pos, heading)
 
 
 func _near_hq_entrance(p: Vector3) -> bool:
@@ -564,6 +593,10 @@ func _near_hq_entrance(p: Vector3) -> bool:
 
 func _build_blocks() -> void:
 	var used: Dictionary = {}
+	for plot: Dictionary in _plots:
+		_build_plot(plot)
+		for pm: Vector2i in plot["mods"]:
+			used[pm] = true
 	var keys: Array = _type.keys()
 	keys.sort()
 	for m: Vector2i in keys:
@@ -936,6 +969,405 @@ func _place_park(m: Vector2i) -> void:
 		_add(CITY % "bench", Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * S_CITY), c))
 
 
+# --- Zakłady przemysłowe ------------------------------------------------------------------
+## Działka zakładu to prostokąt modułów w dzielnicy przemysłowej: `w` modułów wzdłuż ulicy,
+## `k` w głąb kwartału (zabiera też moduły z wnętrza kwartału). Na niej (od ulicy):
+## ogrodzenie (siatka albo betonowe płyty) z bramą przesuwną i szlabanem przy jednym boku,
+## od bramy w głąb - pas dojazdowy z placem składowym (kontenery, palety, beczki, kontener
+## na śmieci, zbiornik), obok - parking przed halą, hala cofnięta do tyłu działki.
+## Układ w lokalnych współrzędnych działki: u - wzdłuż ulicy, v - w głąb (0 = przy chodniku).
+
+## Rozmiary działek [w, k] od najbardziej pożądanych (2 moduły w głąb = dużo terenu).
+const PLOT_SIZES: Array = [[3, 2], [2, 2], [3, 1], [2, 1]]
+const PLOT_CHANCE: float = 0.9
+const PLOT_MAX_SCALE: float = 9.0    ## hale na dużych działkach mogą być większe niż przy ulicy
+const PLOT_MIN_SCALE: float = 4.5
+const FENCE_H: float = 2.0
+const FENCE_INSET: float = 0.3       ## ogrodzenie tyle od granicy działki (od chodnika)
+const GATE_W: float = 6.0
+const GATE_SIDE: float = 1.2         ## odstęp bramy od bocznego ogrodzenia
+const LANE_W: float = 7.5            ## pas od bramy w głąb działki: dojazd + plac składowy
+const PARK_DEPTH: float = 5.4        ## rząd miejsc parkingowych przy ogrodzeniu od ulicy
+const PARK_SPACE: float = 2.6
+const C_POST := Color(0.28, 0.31, 0.3)
+const C_PLINTH := Color(0.6, 0.59, 0.56)
+const C_PANEL_CONCRETE := Color(0.66, 0.65, 0.62)
+const C_GROOVE := Color(0.55, 0.54, 0.52)
+const C_LOT_ASPHALT := Color(0.3, 0.3, 0.32)
+const C_LINE := Color(0.9, 0.9, 0.86)
+const NEW_ASSET: String = "res://nowe_assety/%s.glb"
+
+var _plots: Array = []           ## [{mods, center, d, w, k, gate (+1/-1), concrete}]
+var _plot_of: Dictionary = {}    ## moduł -> indeks działki
+var _gates: Array[Vector3] = []  ## środki bram przy chodniku (przed nimi bez latarni i aut)
+var _merged_mesh: Dictionary = {}  ## siatka ogrodzeń (osobny materiał) - kwadrat -> _MeshAcc
+var _wire_mat: StandardMaterial3D
+
+
+func _plan_plots() -> void:
+	var keys: Array = _type.keys()
+	keys.sort()
+	for m: Vector2i in keys:
+		if _plot_of.has(m) or _type[m] != BUILDING or _district_of(m) != INDUSTRIAL:
+			continue
+		if _rng.randf() > PLOT_CHANCE:
+			continue
+		var d: int = _face[m]
+		var along := Vector2i(1, 0) if d in [N, S] else Vector2i(0, 1)
+		var inward: Vector2i = -DIRS[d]
+		var sizes: Array = PLOT_SIZES.duplicate()
+		if _rng.randf() < 0.4:
+			sizes[0] = PLOT_SIZES[1]
+			sizes[1] = PLOT_SIZES[0]
+		for sz: Array in sizes:
+			var mods: Array[Vector2i] = []
+			var ok: bool = true
+			for i in int(sz[0]):
+				for j in int(sz[1]):
+					var mm: Vector2i = m + along * i + inward * j
+					var tp: int = _type.get(mm, EMPTY)
+					if _plot_of.has(mm) or not (tp == BUILDING or tp == PARK) or _district_of(mm) != INDUSTRIAL:
+						ok = false
+					elif j == 0 and (tp != BUILDING or _face.get(mm, 0) != d):
+						ok = false  # cały front działki przy tej samej ulicy
+					mods.append(mm)
+			if ok:
+				_add_plot(mods, d, sz[0], sz[1])
+				break
+
+
+func _add_plot(mods: Array[Vector2i], d: int, w: int, k: int) -> void:
+	var center := Vector3.ZERO
+	for mm: Vector2i in mods:
+		center += _center(mm)
+		_plot_of[mm] = _plots.size()
+		_type[mm] = BUILDING
+		_face[mm] = d
+	center /= mods.size()
+	var plot: Dictionary = {"mods": mods, "center": center, "d": d, "w": w, "k": k,
+			"gate": 1.0 if _rng.randf() < 0.5 else -1.0, "concrete": _rng.randf() < 0.4}
+	var f: Array = _plot_frame(plot)
+	var gate_u: float = float(plot["gate"]) * (w * M * 0.5 - FENCE_INSET - GATE_SIDE - GATE_W * 0.5)
+	_gates.append(center + (f[0] as Vector3) * (k * M * 0.5) + (f[1] as Vector3) * gate_u)
+	_plots.append(plot)
+
+
+## [w stronę ulicy, wzdłuż ulicy] - osie lokalne działki.
+func _plot_frame(plot: Dictionary) -> Array:
+	var d: int = plot["d"]
+	var to_road := Vector3(DIRS[d].x, 0, DIRS[d].y)
+	return [to_road, Vector3(-to_road.z, 0, to_road.x)]
+
+
+func _near_gate(p: Vector3, r: float) -> bool:
+	for g: Vector3 in _gates:
+		if Vector2(p.x - g.x, p.z - g.z).length() < r:
+			return true
+	return false
+
+
+func _build_plot(plot: Dictionary) -> void:
+	var c: Vector3 = plot["center"]
+	var W: float = int(plot["w"]) * M
+	var D: float = int(plot["k"]) * M
+	var f: Array = _plot_frame(plot)
+	var to_road: Vector3 = f[0]
+	var along: Vector3 = f[1]
+	var s: float = plot["gate"]
+	var deep: bool = int(plot["k"]) >= 2
+	var at := func(u: float, v: float) -> Vector3:
+		return c + along * u + to_road * (D * 0.5 - v)
+	var face_yaw: float = atan2(to_road.x, to_road.z)  ## lokalne +Z modelu w stronę ulicy
+
+	_plot_area(plot, -W * 0.5, W * 0.5, 0.0, D, PAVING[INDUSTRIAL], 0.012)
+
+	# Ogrodzenie z przerwą na bramę.
+	var e: float = W * 0.5 - FENCE_INSET
+	var fb: float = D - FENCE_INSET
+	var fi: float = FENCE_INSET
+	var gate_u: float = s * (e - GATE_SIDE - GATE_W * 0.5)
+	var g_in: float = gate_u - s * GATE_W * 0.5   ## krawędź bramy bliżej środka działki
+	var g_out: float = gate_u + s * GATE_W * 0.5
+	var concrete: bool = plot["concrete"]
+	for seg: Array in [[-e, fb, e, fb], [-e, fi, -e, fb], [e, fi, e, fb], [-s * e, fi, g_in, fi], [g_out, fi, s * e, fi]]:
+		_fence(at.call(seg[0], seg[1]), at.call(seg[2], seg[3]), concrete)
+	_gate(at, gate_u, s, face_yaw)
+
+	# Hala: po stronie przeciwnej do bramy, cofnięta do tyłu działki.
+	var lane_in: float = s * (W * 0.5 - LANE_W)        ## wewnętrzna krawędź pasu dojazdowego
+	var side_out: float = -s * (W * 0.5 - 1.2)
+	var zlo: float = minf(lane_in - s * 0.6, side_out)
+	var zhi: float = maxf(lane_in - s * 0.6, side_out)
+	var zv0: float = (fi + 0.6 + PARK_DEPTH + 1.6) if deep else 1.8
+	var zv1: float = D - 1.0
+	var bld: Array = _plot_building(at, zlo, zhi, zv0, zv1, to_road)
+
+	# Parking przed halą (rząd miejsc przy ogrodzeniu od ulicy) i drzewko w rogu.
+	if deep:
+		var tree_u: float = -s * (e - 1.0)
+		var p0: float = minf(-s * (e - 2.0), lane_in)
+		var p1: float = maxf(-s * (e - 2.0), lane_in)
+		var v0: float = fi + 0.6
+		var count: int = int((p1 - p0) / PARK_SPACE)
+		var start: float = (p0 + p1) * 0.5 - count * PARK_SPACE * 0.5
+		_plot_area(plot, start, start + count * PARK_SPACE, v0, v0 + PARK_DEPTH, C_LOT_ASPHALT, 0.016)
+		for k in count + 1:
+			var lu: float = start + k * PARK_SPACE
+			_plot_area(plot, lu - 0.05, lu + 0.05, v0 + 0.3, v0 + PARK_DEPTH - 0.3, C_LINE, 0.02)
+		for k in count:
+			if _rng.randf() < 0.55:
+				var cp: Vector3 = at.call(start + (k + 0.5) * PARK_SPACE, v0 + PARK_DEPTH * 0.5) + Vector3(0, 0.26, 0)
+				add_parked(cp, face_yaw + (PI if _rng.randf() < 0.5 else 0.0))
+		var tp: Vector3 = at.call(tree_u, v0 + 1.0)
+		_add(NATURE % TREES[_rng.randi_range(0, TREES.size() - 1)], Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * 1.3), tp))
+		_box_collider(tp + Vector3(0, 1.5, 0), Vector3(0.6, 3.0, 0.6), 0.0)
+	elif not bld.is_empty():
+		# Płytka działka: kilka aut przed halą, jeśli jest miejsce.
+		var room: float = float(bld[2]) - fi - 0.6
+		if room >= 5.0:
+			for k in 2:
+				var cu: float = lerpf(float(bld[0]), float(bld[1]), 0.3 + 0.4 * k)
+				if _rng.randf() < 0.6:
+					add_parked(at.call(cu, fi + 0.3 + room * 0.5) + Vector3(0, 0.26, 0), face_yaw + PI * 0.5)
+
+	if deep and _rng.randf() < 0.6:
+		_gatehouse(at.call(s * (e - 1.25), fi + 3.4), face_yaw)
+
+	# Plac składowy wzdłuż bocznego ogrodzenia w pasie dojazdowym (przy bramie zostaje wjazd).
+	_yard_row(at, s * (e - 0.2), -s, (fi + PARK_DEPTH + 2.3) if deep else (fi + 3.5), fb - 0.2, face_yaw)
+
+
+## Prostokąt nawierzchni w lokalnych współrzędnych działki (działki leżą wzdłuż osi świata).
+func _plot_area(plot: Dictionary, u0: float, u1: float, v0: float, v1: float, color: Color, top: float) -> void:
+	var f: Array = _plot_frame(plot)
+	var D: float = int(plot["k"]) * M
+	var mid: Vector3 = (plot["center"] as Vector3) + (f[1] as Vector3) * ((u0 + u1) * 0.5) \
+			+ (f[0] as Vector3) * (D * 0.5 - (v0 + v1) * 0.5)
+	var su: float = absf(u1 - u0)
+	var sv: float = absf(v1 - v0)
+	var d: int = plot["d"]
+	_flat_box(mid, Vector2(su, sv) if d in [N, S] else Vector2(sv, su), color, top)
+
+
+## Hala w strefie [u0..u1] x [v0..v1] (największa pasująca, frontem do ulicy, z tyłu działki).
+## Zwraca [u od, u do, v frontu] albo [].
+func _plot_building(at: Callable, u0: float, u1: float, v0: float, v1: float, to_road: Vector3) -> Array:
+	var zw: float = u1 - u0
+	var zd: float = v1 - v0
+	var options: Array = []
+	for n: String in CATALOG[INDUSTRIAL]["models"]:
+		var path: String = IND % n
+		var size: Vector3 = _model_aabb(path).size
+		var fit: float = minf(PLOT_MAX_SCALE, minf(zw / size.x, zd / size.z))
+		if fit >= PLOT_MIN_SCALE:
+			# Waga = jaką część strefy zajmie hala (do kwadratu) - duże hale wypadają częściej.
+			options.append([path, fit, pow(size.x * size.z * fit * fit / (zw * zd), 2.0)])
+	if options.is_empty():
+		return []
+	var total: float = 0.0
+	for o: Array in options:
+		total += float(o[2])
+	var roll: float = _rng.randf() * total
+	var pick: Array = options[-1]
+	for o: Array in options:
+		roll -= float(o[2])
+		if roll <= 0.0:
+			pick = o
+			break
+	var path: String = pick[0]
+	var sc: float = _rng.randf_range(maxf(PLOT_MIN_SCALE, float(pick[1]) * 0.88), pick[1])
+	var box: AABB = _model_aabb(path)
+	var size: Vector3 = box.size * sc
+	var u: float = (u0 + u1) * 0.5 + (zw - size.x) * 0.5 * _rng.randf_range(-0.6, 0.6)
+	var v: float = v1 - size.z * 0.5 - minf(zd - size.z, 1.0) * _rng.randf()
+	var place: Vector3 = at.call(u, v)
+	var rot: float = atan2(to_road.x, to_road.z) + PI  # front modeli Kenney = lokalne -Z
+	var house_basis := Basis(Vector3.UP, rot)
+	var bc: Vector3 = box.get_center()
+	var pos: Vector3 = place - house_basis * Vector3(bc.x * sc, 0.0, bc.z * sc) + Vector3(0, 0.012, 0)
+	_add(path, Transform3D(house_basis.scaled(Vector3.ONE * sc), pos), _rng.randi_range(0, 3))
+	_building_collider(path, Vector3.ONE * sc, house_basis, pos, place + Vector3(0, size.y * 0.5, 0), size, rot)
+	return [u - size.x * 0.5, u + size.x * 0.5, v - size.z * 0.5]
+
+
+## Odcinek ogrodzenia od a do b: siatka na słupkach z cokołem albo betonowe płyty.
+func _fence(a: Vector3, b: Vector3, concrete: bool) -> void:
+	var length: float = a.distance_to(b)
+	if length < 0.3:
+		return
+	var yaw: float = atan2(b.x - a.x, b.z - a.z)   ## lokalne +Z wzdłuż odcinka
+	var basis := Basis(Vector3.UP, yaw)
+	var mid: Vector3 = (a + b) * 0.5
+	var step: float = 2.0 if concrete else 2.5
+	var count: int = maxi(1, ceili(length / step))
+	if concrete:
+		_merge_box(Transform3D(basis, mid + Vector3(0, FENCE_H * 0.5, 0)), Vector3(0.12, FENCE_H, length), C_PANEL_CONCRETE)
+		for h: float in [0.5, 1.0, 1.5]:  # styki płyt
+			_merge_box(Transform3D(basis, mid + Vector3(0, h, 0)), Vector3(0.14, 0.04, length), C_GROOVE)
+		for k in count + 1:
+			var p: Vector3 = a.lerp(b, float(k) / count)
+			_merge_box(Transform3D(basis, p + Vector3(0, (FENCE_H + 0.1) * 0.5, 0)), Vector3(0.2, FENCE_H + 0.1, 0.2), C_PANEL_CONCRETE.darkened(0.08))
+	else:
+		_merge_box(Transform3D(basis, mid + Vector3(0, 0.12, 0)), Vector3(0.18, 0.24, length), C_PLINTH)
+		_wire_box(Transform3D(basis, mid + Vector3(0, 0.24 + (FENCE_H - 0.24) * 0.5, 0)), Vector3(0.03, FENCE_H - 0.24, length))
+		_merge_box(Transform3D(basis, mid + Vector3(0, FENCE_H, 0)), Vector3(0.05, 0.05, length), C_POST)
+		for k in count + 1:
+			var p: Vector3 = a.lerp(b, float(k) / count)
+			_merge_box(Transform3D(basis, p + Vector3(0, (FENCE_H + 0.1) * 0.5, 0)), Vector3(0.08, FENCE_H + 0.1, 0.08), C_POST)
+	_box_collider(mid + Vector3(0, FENCE_H * 0.5, 0), Vector3(0.2, FENCE_H, length), yaw)
+
+
+## Brama: grubsze słupki, skrzydło przesuwne odsunięte za ogrodzenie (do środka działki)
+## i podniesiony szlaban w żółto-czerwone pasy.
+func _gate(at: Callable, gate_u: float, s: float, face_yaw: float) -> void:
+	var g_in: float = gate_u - s * GATE_W * 0.5
+	var g_out: float = gate_u + s * GATE_W * 0.5
+	for u: float in [g_in, g_out]:
+		var p: Vector3 = at.call(u, FENCE_INSET)
+		_merge_box(Transform3D(Basis.IDENTITY, p + Vector3(0, 1.15, 0)), Vector3(0.24, 2.3, 0.24), C_POST)
+		_box_collider(p + Vector3(0, 1.15, 0), Vector3(0.24, 2.3, 0.24), 0.0)
+	# Skrzydło (otwarte): wzdłuż ogrodzenia, tuż za nim, od krawędzi bramy w stronę środka.
+	var a: Vector3 = at.call(g_in, FENCE_INSET + 0.25)
+	var b: Vector3 = at.call(g_in - s * GATE_W, FENCE_INSET + 0.25)
+	var yaw: float = atan2(b.x - a.x, b.z - a.z)
+	var basis := Basis(Vector3.UP, yaw)
+	var mid: Vector3 = (a + b) * 0.5
+	for h: float in [0.15, 1.85]:
+		_merge_box(Transform3D(basis, mid + Vector3(0, h, 0)), Vector3(0.06, 0.08, GATE_W), C_POST)
+	for k in 4:
+		var p2: Vector3 = a.lerp(b, k / 3.0)
+		_merge_box(Transform3D(basis, p2 + Vector3(0, 1.0, 0)), Vector3(0.06, 1.8, 0.06), C_POST)
+	_wire_box(Transform3D(basis, mid + Vector3(0, 1.0, 0)), Vector3(0.02, 1.62, GATE_W))
+	_box_collider(mid + Vector3(0, 1.0, 0), Vector3(0.1, 1.9, GATE_W), yaw)
+	# Szlaban przy wewnętrznej krawędzi wjazdu, podniesiony.
+	var post: Vector3 = at.call(g_in + s * 0.5, FENCE_INSET + 1.4)
+	_merge_box(Transform3D(Basis(Vector3.UP, face_yaw), post + Vector3(0, 0.5, 0)), Vector3(0.3, 1.0, 0.3), Color(0.85, 0.85, 0.82))
+	_box_collider(post + Vector3(0, 0.5, 0), Vector3(0.3, 1.0, 0.3), face_yaw)
+	var dir: Vector3 = (at.call(g_in + s * 1.0, FENCE_INSET + 1.4) - post).normalized()
+	var tip: Vector3 = post + Vector3(0, 1.0, 0) + (dir * cos(deg_to_rad(75.0)) + Vector3.UP * sin(deg_to_rad(75.0))) * 5.0
+	var base: Vector3 = post + Vector3(0, 1.0, 0)
+	for k in 6:
+		_beam(base.lerp(tip, k / 6.0), base.lerp(tip, (k + 1) / 6.0), 0.09, C_RED_STRIPE if k % 2 == 0 else C_WHITE_STRIPE)
+
+
+## Portiernia: mała budka przy bramie (ściany, pas okien dookoła, płaski daszek).
+func _gatehouse(p: Vector3, face_yaw: float) -> void:
+	var b := Basis(Vector3.UP, face_yaw)
+	var size := Vector3(2.0, 2.5, 2.4)
+	_merge_box(Transform3D(b, p + Vector3(0, size.y * 0.5, 0)), size, Color(0.86, 0.84, 0.78))
+	_merge_box(Transform3D(b, p + Vector3(0, 1.55, 0)), Vector3(size.x + 0.04, 0.8, size.z + 0.04), Color(0.32, 0.42, 0.5))
+	_merge_box(Transform3D(b, p + Vector3(0, size.y + 0.08, 0)), Vector3(size.x + 0.4, 0.16, size.z + 0.4), Color(0.35, 0.35, 0.37))
+	_box_collider(p + Vector3(0, size.y * 0.5, 0), size, face_yaw)
+
+
+const C_RED_STRIPE := Color(0.85, 0.18, 0.14)
+const C_WHITE_STRIPE := Color(0.95, 0.95, 0.92)
+
+
+## Rząd rzeczy na placu przy bocznym ogrodzeniu: od v0 do v1, przy linii `u_edge`,
+## zajmuje pas w stronę `inward` (znak u do środka działki).
+func _yard_row(at: Callable, u_edge: float, inward: float, v0: float, v1: float, face_yaw: float) -> void:
+	var v: float = v0
+	for guard in 12:
+		var kind: String = ["container", "container", "pallets", "barrels", "dumpster", "tank", "boxes", "totes"][_rng.randi_range(0, 7)]
+		var length: float = {"container": 5.0, "pallets": 2.4, "barrels": 1.5, "dumpster": 2.4, "tank": 3.5,
+				"boxes": 1.3, "totes": 1.4}[kind]
+		if v + length > v1:
+			if v + 1.5 > v1:
+				break
+			kind = "barrels" if _rng.randf() < 0.5 else "boxes"
+			length = 1.5
+			if v + length > v1:
+				break
+		var vm: float = v + length * 0.5
+		_yard_item(at, kind, u_edge, inward, vm, face_yaw)
+		v += length + _rng.randf_range(0.5, 1.5)
+
+
+func _yard_item(at: Callable, kind: String, u_edge: float, inward: float, v: float, face_yaw: float) -> void:
+	var along_v: float = face_yaw            ## lokalne +Z modelu wzdłuż osi v (w stronę ulicy)
+	var across: float = face_yaw + PI * 0.5  ## lokalne +Z w poprzek (wzdłuż u)
+	match kind:
+		"container":
+			var stack: int = _rng.randi_range(1, 2)
+			var p: Vector3 = at.call(u_edge + inward * 1.25, v)
+			var variant: int = _rng.randi_range(0, 3)
+			for level in stack:
+				_prop(IND % ("shipping-container-" + ["a", "b", "c"][_rng.randi_range(0, 2)]), 6.0,
+						p + Vector3(0, level * 2.1, 0), along_v + (PI if _rng.randf() < 0.5 else 0.0), true, variant)
+		"pallets":
+			for k in 2:
+				var p: Vector3 = at.call(u_edge + inward * 0.75, v + (k - 0.5) * 1.15)
+				for level in _rng.randi_range(1, 3):
+					_prop(NEW_ASSET % "pallet_wooden", 1.15, p + Vector3(0, level * 0.27, 0) - Vector3(0, 0.27, 0),
+							across + _rng.randf_range(-0.08, 0.08), level == 0)
+				_box_collider(p + Vector3(0, 0.5, 0), Vector3(1.2, 1.0, 1.1), across)
+		"barrels":
+			for k in _rng.randi_range(2, 4):
+				var p: Vector3 = at.call(u_edge + inward * (0.45 + (k % 2) * 0.7), v + (k / 2 - 0.5) * 0.7)
+				_prop(NEW_ASSET % "barrel_blue", 0.95, p, _rng.randf() * TAU)
+		"dumpster":
+			_prop(CITY % "dumpster", S_CITY * 0.9, at.call(u_edge + inward * 0.85, v), across + (PI if _rng.randf() < 0.5 else 0.0))
+		"tank":
+			_prop(IND % "detail-tank", 4.0, at.call(u_edge + inward * 1.2, v), along_v + PI * 0.5 * _rng.randi_range(0, 1) * 2.0)
+		"boxes":
+			for k in 2:
+				var p: Vector3 = at.call(u_edge + inward * (0.6 + k * 1.05), v + _rng.randf_range(-0.1, 0.1))
+				for level in _rng.randi_range(1, 2):
+					_prop(NEW_ASSET % "box_taped", 1.0, p + Vector3(0, level * 0.86, 0), _rng.randf_range(-0.2, 0.2) + across)
+		"totes":
+			var p: Vector3 = at.call(u_edge + inward * 0.6, v)
+			for level in _rng.randi_range(1, 2):
+				_prop(NEW_ASSET % "tote_yellow", 1.3, p + Vector3(0, level * 0.71, 0), across)
+
+
+## Model stojący na ziemi (`at` = środek podstawy), opcjonalnie z kolizją-pudełkiem.
+## Modele z nowe_assety mają środek obrysu w środku bryły - wyrównujemy podstawę do `at`.
+func _prop(path: String, scale: float, at: Vector3, yaw: float, collide: bool = true, variant: int = 0) -> void:
+	var box: AABB = _model_aabb(path)
+	var b := Basis(Vector3.UP, yaw)
+	var bc: Vector3 = box.get_center()
+	var pos: Vector3 = at - b * Vector3(bc.x, 0.0, bc.z) * scale + Vector3(0, -box.position.y * scale + 0.012, 0)
+	_add(path, Transform3D(b.scaled(Vector3.ONE * scale), pos), variant)
+	if collide:
+		var size: Vector3 = box.size * scale
+		_box_collider(at + Vector3(0, size.y * 0.5, 0), size, yaw)
+
+
+## Bryła z siatki ogrodzenia (prześwitującej) - do zbiorczej siatki kwadratu.
+func _wire_box(t: Transform3D, size: Vector3) -> void:
+	var key := Vector2i(floori(t.origin.x / CHUNK), floori(t.origin.z / CHUNK))
+	var acc: _MeshAcc = _merged_mesh.get(key)
+	if acc == null:
+		acc = _MeshAcc.new()
+		_merged_mesh[key] = acc
+	acc.box(t, size, Color.WHITE)
+
+
+## Siatka ogrodzeniowa: tekstura w romby (ucinana przezroczystość), nakładana w układzie świata.
+func _wire_material() -> StandardMaterial3D:
+	if _wire_mat != null:
+		return _wire_mat
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for y in 32:
+		for x in 32:
+			var wire: bool = (x + y) % 16 < 2 or (x - y + 32) % 16 < 2
+			img.set_pixel(x, y, Color(0.6, 0.63, 0.62, 1.0) if wire else Color(0.6, 0.63, 0.62, 0.0))
+	img.generate_mipmaps()
+	_wire_mat = StandardMaterial3D.new()
+	_wire_mat.albedo_texture = ImageTexture.create_from_image(img)
+	_wire_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	_wire_mat.alpha_scissor_threshold = 0.3
+	_wire_mat.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
+	_wire_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_wire_mat.uv1_triplanar = true
+	_wire_mat.uv1_world_triplanar = true
+	_wire_mat.uv1_scale = Vector3.ONE * 4.0
+	_wire_mat.metallic = 0.5
+	_wire_mat.roughness = 0.55
+	return _wire_mat
+
+
 ## Ceglany murek wokół działki Siedziby (tuż przy chodnikach) z przerwą na wjazd
 ## od strony ulicy przy bramie garażu: ściana z cegieł, słupki co kilka metrów, betonowa czapa.
 const WALL_H: float = 1.3
@@ -1134,7 +1566,7 @@ const FADE_RULES: Array = [
 	["bench", 110.0, 30.0], ["firehydrant", 90.0, 25.0], ["trash_", 90.0, 25.0], ["planter", 110.0, 30.0],
 	["detail-parasol", 120.0, 30.0], ["Bush_", 130.0, 30.0], ["dumpster", 130.0, 30.0],
 	["car_", 170.0, 40.0], ["shipping-container", 190.0, 40.0], ["streetlight", 170.0, 40.0],
-	["solar-panel", 170.0, 40.0],
+	["solar-panel", 170.0, 40.0], ["nowe_assety", 120.0, 30.0],
 ]
 
 
@@ -1367,6 +1799,17 @@ func _flush_merged() -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 	_merged.clear()
+	# Siatka ogrodzeń: osobny materiał (prześwitująca tekstura siatki).
+	var fkeys: Array = _merged_mesh.keys()
+	fkeys.sort()
+	for key: Vector2i in fkeys:
+		var fmi := MeshInstance3D.new()
+		fmi.mesh = (_merged_mesh[key] as _MeshAcc).commit(_wire_material())
+		fmi.visibility_range_end = 160.0
+		fmi.visibility_range_end_margin = 30.0
+		fmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		add_child(fmi)
+	_merged_mesh.clear()
 
 
 class _MeshAcc:
