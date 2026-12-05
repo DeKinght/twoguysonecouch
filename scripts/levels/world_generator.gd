@@ -978,7 +978,7 @@ func _place_park(m: Vector2i) -> void:
 ## Układ w lokalnych współrzędnych działki: u - wzdłuż ulicy, v - w głąb (0 = przy chodniku).
 
 ## Rozmiary działek [w, k] od najbardziej pożądanych (2 moduły w głąb = dużo terenu).
-const PLOT_SIZES: Array = [[3, 2], [2, 2], [3, 1], [2, 1]]
+const PLOT_SIZES: Array = [[3, 2], [2, 2], [2, 1]]
 const PLOT_CHANCE: float = 0.9
 const PLOT_MAX_SCALE: float = 9.0    ## hale na dużych działkach mogą być większe niż przy ulicy
 const PLOT_MIN_SCALE: float = 4.5
