@@ -5,12 +5,14 @@ extends RefCounted
 ## Prostopadłościan obejmował wszystko, co wystaje: ganki, kwietniki, markizy, schodki - i stał
 ## jako niewidzialna ściana tam, gdzie widać pusty chodnik czy trawnik. Tu liczymy "odcisk"
 ## budynku: trójkąty siatki przycięte do pasa wysokości rzutujemy na siatkę kratek 30 cm.
-##   - pas WYSOKI (1,2 - 2,6 m): ściany - kratki zajęte + wnętrze budynku (wypełnione od środka)
+##   - pas WYSOKI (1,2 - 2,0 m): ściany - kratki zajęte + wnętrze budynku (wypełnione od środka)
 ##     dają prostopadłościany na całą wysokość budynku;
-##   - pas NISKI (0,6 - 1,2 m): to, co jest tylko nisko (kwietniki, murki, schodki, ganek) -
+##   - pas NISKI (1,0 - 1,2 m): to, co jest tylko nisko (kwietniki, murki, schodki, ganek) -
 ##     niskie prostopadłościany (1,2 m).
-## Daszki i markizy wyżej niż 2,6 m nie blokują (van ma ~2,5 m), to, co niższe niż 0,6 m
-## (rabaty, niskie kwietniki, krawężniki), też nie - da się po tym przejechać.
+## Wszystko wyżej niż 2 m nie blokuje: okapy dachów (wystają nad kwietnikami i gankami),
+## daszki i sufity wnęk z drzwiami, wiaty, markizy - pod nimi da się przejść i podjechać
+## (van może lekko zahaczyć dachem o okap, ale nie ma niewidzialnej ściany). To, co niższe
+## niż 1 m (rabaty, kwietniki przy domu z obrzeżem, krawężniki), też nie - da się po tym przejechać.
 ## Kratki łączymy w prostokąty.
 ## Wynik zapamiętujemy (ten sam model w tej samej skali liczy się raz na całą grę).
 ##
@@ -19,9 +21,11 @@ extends RefCounted
 ## wtedy to ściany i liczą się normalnie.
 
 const CELL: float = 0.25
-const LOW_FROM: float = 0.6
+const LOW_FROM: float = 1.0
 const SPLIT: float = 1.2
-const HIGH_TO: float = 2.6
+const HIGH_TO: float = 2.0
+## Poziome powierzchnie (daszki, sufity wnęk) wyżej niż to nie blokują.
+const CEILING_FROM: float = 2.0
 
 static var _cache: Dictionary = {}
 
@@ -87,7 +91,7 @@ static func _compute(path: String, scale: Vector3) -> Array:
 					var uv: Vector2 = (uvs[idx[i]] + uvs[idx[i + 1]] + uvs[idx[i + 2]]) / 3.0
 					var col: Color = img.get_pixel(clampi(int(uv.x * img.get_width()), 0, img.get_width() - 1),
 							clampi(int(uv.y * img.get_height()), 0, img.get_height() - 1))
-					g = 1 if col.g > 0.25 and col.g > col.r * 1.15 and col.g > col.b * 1.15 else 0
+					g = 1 if _is_foliage(col) else 0
 				green.append(g)
 	model.free()
 	if tris.is_empty():
@@ -118,7 +122,12 @@ static func _compute(path: String, scale: Vector3) -> Array:
 		var a: Vector3 = tris[i]
 		var b: Vector3 = tris[i + 1]
 		var c: Vector3 = tris[i + 2]
-		_raster(_clip([a, b, c], SPLIT, HIGH_TO), high, w, h, origin)
+		# Daszek nad wejściem albo strop podcienia (poziomy, wyżej niż CEILING_FROM) nie zamyka
+		# wnęki pod sobą - da się do niej wejść.
+		var n: Vector3 = (b - a).cross(c - a)
+		var flat: bool = absf(n.y) > n.length() * 0.7
+		if not (flat and minf(a.y, minf(b.y, c.y)) > CEILING_FROM):
+			_raster(_clip([a, b, c], SPLIT, HIGH_TO), high, w, h, origin)  # (bez sufitów nad przejściem)
 		_raster(_clip([a, b, c], LOW_FROM, SPLIT), low, w, h, origin)
 	_fill_inside(high, w, h)
 	var out: Array = []
@@ -135,6 +144,14 @@ static func _compute(path: String, scale: Vector3) -> Array:
 
 
 static var _images: Dictionary = {}
+
+
+## Kolor liści: zielony albo oliwkowy (zieleń >= czerwień, wyraźnie więcej niż niebieskiego,
+## nasycony). Beżowe, żółte i pomarańczowe ściany tu nie wpadają.
+static func _is_foliage(c: Color) -> bool:
+	var mx: float = maxf(c.r, maxf(c.g, c.b))
+	var mn: float = minf(c.r, minf(c.g, c.b))
+	return c.g > 0.2 and c.g >= c.r * 0.97 and c.g > c.b * 1.3 and mx - mn > 0.15
 
 
 ## Obrazek tekstury materiału (do sprawdzania koloru trójkąta), zapamiętany.

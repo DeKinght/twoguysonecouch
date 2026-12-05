@@ -116,6 +116,8 @@ var _batches: Dictionary = {}    ## ścieżka modelu -> Array[Transform3D]
 var _collision: StaticBody3D
 ## Latarnie (osobno - da się je przewrócić autem).
 var lamps: StreetLamps
+## Miejsca zaparkowanych aut: [pozycja na ziemi, kierunek] (auta stawia TrafficManager).
+var parked_spots: Array = []
 var _district: Dictionary = {}   ## Vector2i(moduł) -> dzielnica
 var _edge: CityEdge              ## port / obwodnica / wzgórza na krawędzi miasta
 var _recent: Dictionary = {}     ## pierzeja (ulica + strona) -> ostatnie modele [ścieżka|wariant]
@@ -553,8 +555,7 @@ func _decorate_straight(m: Vector2i, mask: int) -> void:
 		var side: float = -lamp_side if lamp_side != 0.0 else (1.0 if _rng.randf() < 0.5 else -1.0)
 		var pos: Vector3 = c + perp * (3.75 * side) + Vector3(0, 0.243, 0)
 		var heading: float = (PI * 0.5 if along_x else 0.0) + (PI if _rng.randf() < 0.5 else 0.0)
-		_add(CITY % CARS[_rng.randi_range(0, CARS.size() - 1)], Transform3D(Basis(Vector3.UP, heading).scaled(Vector3.ONE * S_CAR), pos))
-		_box_collider(pos + Vector3(0, 0.55, 0), CAR_BOX, heading)
+		add_parked(pos, heading)
 
 
 func _near_hq_entrance(p: Vector3) -> bool:
@@ -755,8 +756,7 @@ func _house_access(path: String, s: float, house_basis: Basis, pos: Vector3, cen
 		if garage and length > 5.0 and front_line - house_front >= 4.7 and _rng.randf() < 0.4:
 			var car_pos: Vector3 = at + to_road * (length - 2.4) + Vector3(0, 0.26, 0)
 			var heading: float = atan2(to_road.x, to_road.z) + (PI if _rng.randf() < 0.5 else 0.0)
-			_add(CITY % CARS[_rng.randi_range(0, CARS.size() - 1)], Transform3D(Basis(Vector3.UP, heading).scaled(Vector3.ONE * S_CAR), car_pos))
-			_box_collider(car_pos + Vector3(0, 0.55, 0), CAR_BOX, heading)
+			add_parked(car_pos, heading)
 	return gaps
 
 
@@ -895,8 +895,7 @@ func _place_yard(m: Vector2i, district: int) -> void:
 					if _rng.randf() < 0.7:
 						var heading: float = atan2(nose.x, nose.z) + (PI if _rng.randf() < 0.5 else 0.0)
 						var cp: Vector3 = spot + Vector3(0, 0.26, 0)
-						_add(CITY % CARS[_rng.randi_range(0, CARS.size() - 1)], Transform3D(Basis(Vector3.UP, heading).scaled(Vector3.ONE * S_CAR), cp))
-						_box_collider(cp + Vector3(0, 0.55, 0), CAR_BOX, heading)
+						add_parked(cp, heading)
 			elif roll < 0.6:  # ogródek kawiarni
 				for k in _rng.randi_range(2, 3):
 					var p: Vector3 = c + Vector3(_rng.randf_range(-3, 3), 0, _rng.randf_range(-3, 3))
@@ -1280,6 +1279,12 @@ func _relative(node: Node3D, root: Node) -> Transform3D:
 		t = (n as Node3D).transform * t
 		n = n.get_parent()
 	return t
+
+
+## Miejsce zaparkowanego auta (samo auto stawia i sprząta TrafficManager - jak ruch uliczny,
+## da się je przesunąć vanem).
+func add_parked(pos: Vector3, heading: float) -> void:
+	parked_spots.append([Vector3(pos.x, 0.0, pos.z), heading])
 
 
 ## Kolizja budynku z jego kształtu (Footprint - ściany, ganki, murki, bez pustych miejsc

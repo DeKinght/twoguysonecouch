@@ -45,6 +45,15 @@ const UNSEEN_MAX: float = 15.0    ## ... a bliżej (ale > KEEP_NEAR) po tylu sek
 const VIEW_COS: float = 0.17      ## ~80° od kierunku patrzenia gracza (kamera bywa za głową)
 const CAM_MARGIN: float = deg_to_rad(12.0)  ## zapas do pola widzenia kamery hosta
 const HEAVY: Array[String] = ["truck", "garbage-truck", "van"]  ## wolniejsze, ociężałe
+## ZAPARKOWANE AUTA: na miejscach z generatora miasta (WorldGenerator.parked_spots). To zwykłe
+## auta (TrafficCar z `parked`) - stoją na hamulcu ręcznym, ale da się je przepchnąć vanem.
+## Pojawiają się na miejscach bliżej gracza niż PARK_NEAR (poza jego wzrokiem), znikają dalej
+## niż PARK_FAR, gdy nikt ich nie widzi - potem wracają na swoje miejsce. Nie liczą się do
+## limitu ruchu ulicznego (Settings.traffic_cars), mają własny (PARK_MAX).
+const PARK_NEAR: float = 85.0
+const PARK_FAR: float = 115.0
+const PARK_MAX: int = 32
+const PARKED_MODELS: Array[String] = ["sedan", "sedan-sports", "hatchback-sports", "suv", "suv-luxury", "taxi"]
 
 enum { OBS_CAR, OBS_VAN, OBS_PED }
 
@@ -73,6 +82,9 @@ var _obs_timer: float = 0.0
 var _ped_prev: Dictionary = {}     ## gracz -> poprzednia pozycja (prędkość pieszego)
 var _views: Array = []             ## [oko, kierunek, cos kąta widzenia] każdego gracza (+ kamera hosta)
 var _ray_exclude: Array[RID] = []  ## auta i vany - nie zasłaniają widoku
+var _spot_car: Dictionary = {}     ## miejsce parkingowe -> id auta
+var _parked_count: int = 0
+var _park_timer: float = 0.0
 # Klient
 var _clock_offset: float = -INF
 var _synced: bool = false
@@ -119,9 +131,13 @@ func _physics_process(delta: float) -> void:
 		_update_visibility(0.25)
 	_spawn_timer -= delta
 	if _spawn_timer <= 0.0:
-		_spawn_timer = 0.15 if cars.size() < Settings.traffic_cars() * 0.5 else 0.4
-		if cars.size() < Settings.traffic_cars():
+		_spawn_timer = 0.15 if _moving_count() < Settings.traffic_cars() * 0.5 else 0.4
+		if _moving_count() < Settings.traffic_cars():
 			_try_spawn()
+	_park_timer -= delta
+	if _park_timer <= 0.0:
+		_park_timer = 0.5
+		_update_parked()
 	_snap_timer -= delta
 	if _snap_timer <= 0.0:
 		_snap_timer = SNAP_INTERVAL
@@ -451,6 +467,10 @@ func _update_visibility(dt: float) -> void:
 			car.unseen = 0.0
 		else:
 			car.unseen += dt
+			if car.parked:
+				if car.unseen > UNSEEN_TIME and near > PARK_FAR:
+					_despawn(id)  # wróci na swoje miejsce, gdy ktoś będzie blisko
+				continue
 			# Niewidoczne auto w okolicy zostaje (zaraz może wjechać w pole widzenia),
 			# dalsze idzie do recyklingu i pojawia się bliżej któregoś gracza. Widoczne nie
 			# znika nigdy (chyba że dalej niż VIS_FAR - wtedy już go nie widać).
@@ -459,12 +479,60 @@ func _update_visibility(dt: float) -> void:
 			elif car._jam_t > TrafficCar.VANISH_TIME and car.unseen > 0.5:
 				_despawn(id)  # zakleszczone, nikt nie patrzy - sprzątamy korek
 	# Za dużo aut (gracz zmniejszył limit) - znikają te niewidoczne.
-	if cars.size() > Settings.traffic_cars():
+	if _moving_count() > Settings.traffic_cars():
 		for id: int in cars.keys():
-			if cars.size() <= Settings.traffic_cars():
+			if _moving_count() <= Settings.traffic_cars():
 				break
-			if (cars[id] as TrafficCar).unseen > 0.0:
+			var c: TrafficCar = cars[id]
+			if not c.parked and c.unseen > 0.0:
 				_despawn(id)
+
+
+func _moving_count() -> int:
+	return cars.size() - _parked_count
+
+
+## Zaparkowane auta na wolnych miejscach w pobliżu graczy (poza ich wzrokiem; zaraz po
+## wygenerowaniu miasta - od razu, gra i tak stoi na wczytywaniu).
+func _update_parked() -> void:
+	if gen == null or gen.parked_spots.is_empty() or _views.is_empty():
+		return
+	for idx in gen.parked_spots.size():
+		if _parked_count >= PARK_MAX:
+			return
+		if _spot_car.has(idx):
+			continue
+		var spot: Array = gen.parked_spots[idx]
+		var pos: Vector3 = spot[0]
+		if _nearest_player_dist(pos) > PARK_NEAR:
+			continue
+		var fwd := Vector3(sin(float(spot[1])), 0.0, cos(float(spot[1])))
+		if time > 2.0 and seen_by_anyone(car_points(pos, fwd, 2.2)):
+			continue
+		var free: bool = true
+		for o: Array in obstacles:
+			if (o[0] as Vector3).distance_to(pos) < float(o[1]) + 1.6:
+				free = false
+				break
+		if free:
+			_spawn_parked(idx)
+
+
+func _spawn_parked(idx: int) -> void:
+	var spot: Array = gen.parked_spots[idx]
+	var id: int = _next_id
+	_next_id += 1
+	var model: int = 0
+	for k in 8:
+		var cand: int = _rng.randi_range(0, MODELS.size() - 1)
+		if MODELS[cand][0] in PARKED_MODELS and _scenes[cand] != null:
+			model = cand
+			break
+	var t := Transform3D(Basis(Vector3.UP, float(spot[1])), (spot[0] as Vector3) + Vector3(0, 0.02, 0))
+	var car: TrafficCar = _create(id, model, t, idx)
+	car.parked = true
+	for peer in _peers:
+		_rpc_spawn.rpc_id(peer, id, model, t, time)
 
 
 # --- Pojawianie się i znikanie ------------------------------------------------------------------
@@ -525,9 +593,14 @@ func _spawn(m: Vector2i, din: int, pos: Vector3, heading: Vector3) -> void:
 		_rpc_spawn.rpc_id(peer, id, model, t, time)
 
 
-func _create(id: int, model: int, t: Transform3D) -> TrafficCar:
+func _create(id: int, model: int, t: Transform3D, parked_spot: int = -1) -> TrafficCar:
 	var car := TrafficCar.new()
 	car.name = "Car%d" % id
+	if parked_spot >= 0:
+		car.parked = true
+		car.parked_spot = parked_spot
+		_spot_car[parked_spot] = id
+		_parked_count += 1
 	car.heavy = MODELS[model][0] in HEAVY
 	car.id = id
 	car.manager = self
@@ -544,6 +617,9 @@ func _despawn(id: int) -> void:
 	var car: TrafficCar = cars[id]
 	car.release_all()
 	cars.erase(id)
+	if car.parked_spot >= 0:
+		_spot_car.erase(car.parked_spot)
+		_parked_count -= 1
 	obstacles = obstacles.filter(func(o: Array) -> bool: return o[4] != car)
 	_by_node.erase(car)
 	car.queue_free()
