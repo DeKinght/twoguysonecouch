@@ -463,6 +463,9 @@ func _update_visibility(dt: float) -> void:
 		if near > DESPAWN_FAR or car.global_position.y < -10.0:
 			_despawn(id)
 			continue
+		if car.parked and near <= PARK_FAR:
+			car.unseen = 0.0  # blisko graczy i tak zostaje - bez promieni widoczności
+			continue
 		if seen_by_anyone(car_points(car.global_position, car.forward(), car.half_l)):
 			car.unseen = 0.0
 		else:
@@ -644,12 +647,20 @@ func _send_snapshot() -> void:
 	var k: int = 0
 	for id: int in cars:
 		var car: TrafficCar = cars[id]
+		# Śpiące (stojące zaparkowane) auto: stan wysyłamy raz, przy zaśnięciu - klient trzyma
+		# ostatnią pozycję. Mniejszy pakiet (40 aut co 1/15 s nie mieściło się w jednej ramce).
+		if car.sleeping and car.snap_asleep:
+			continue
+		car.snap_asleep = car.sleeping
 		var q: Quaternion = car.global_basis.get_rotation_quaternion()
 		var p: Vector3 = car.global_position
 		var vals: Array[float] = [float(id), p.x, p.y, p.z, q.x, q.y, q.z, q.w, car.speed(), car.steer]
 		for v in vals:
 			data[k] = v
 			k += 1
+	data.resize(k)
+	if k == 0:
+		return
 	for peer in _peers:
 		_rpc_state.rpc_id(peer, time, data)
 

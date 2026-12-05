@@ -896,10 +896,11 @@ func _place_yard(m: Vector2i, district: int) -> void:
 						var heading: float = atan2(nose.x, nose.z) + (PI if _rng.randf() < 0.5 else 0.0)
 						var cp: Vector3 = spot + Vector3(0, 0.26, 0)
 						add_parked(cp, heading)
-			elif roll < 0.6:  # ogródek kawiarni
+			elif roll < 0.6:  # pusty plac (dawniej stoliki z parasolami - losowania zostają, żeby
+				# reszta miasta dla danego seeda wyglądała tak samo)
 				for k in _rng.randi_range(2, 3):
-					var p: Vector3 = c + Vector3(_rng.randf_range(-3, 3), 0, _rng.randf_range(-3, 3))
-					_add(COM % ("detail-parasol-" + ["a", "b"][_rng.randi_range(0, 1)]), Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * 6.0), p))
+					for r in 4:
+						_rng.randf()
 			else:
 				for k in 2:
 					var p2: Vector3 = c + Vector3(_rng.randf_range(-3, 3), 0, _rng.randf_range(-3, 3))

@@ -82,6 +82,8 @@ var heavy: bool = false
 ## dla innych aut to trwała przeszkoda (omijają je). Numer miejsca parkingowego (-1 = brak).
 var parked: bool = false
 var parked_spot: int = -1
+var _rest_t: float = 0.0
+var snap_asleep: bool = false  ## host: stan po zaśnięciu już wysłany klientom
 
 # --- Charakter kierowcy (losowany na hoście) ---
 var aggr: float = 0.5              ## agresja 0..1
@@ -391,6 +393,8 @@ func release_all() -> void:
 func _physics_process(delta: float) -> void:
 	if not manager.is_host():
 		return
+	if parked and _rest(delta):
+		return  # śpi - silnik fizyki go nie liczy, obudzi go uderzenie albo pchnięcie
 	_state_t += delta
 	_age += delta
 	if _age < 0.05 and not parked:
@@ -412,6 +416,27 @@ func _physics_process(delta: float) -> void:
 	_drive(delta)
 	_knock_pedestrians()
 	_update_wheels(delta, speed())
+
+
+## Zaparkowane auto, które stoi, zasypia (tak jak meble): 30 stojących aut liczonych co
+## klatkę z hamulcem ręcznym zjadało kilka ms fizyki. Uderzenie vana czy pchnięcie gracza
+## budzi je samo - wtedy znów trzyma hamulec ręczny (_drive), aż się zatrzyma.
+func _rest(delta: float) -> bool:
+	if sleeping:
+		return true
+	can_sleep = true
+	if _age > 1.0 and _grounded() and linear_velocity.length_squared() < 0.0025 \
+			and angular_velocity.length_squared() < 0.0025:
+		_rest_t += delta
+		if _rest_t > 0.5:
+			linear_velocity = Vector3.ZERO
+			angular_velocity = Vector3.ZERO
+			sleeping = true
+			_prev_vel = Vector3.ZERO
+			return true
+	else:
+		_rest_t = 0.0
+	return false
 
 
 func _enter_shock(duration: float) -> void:

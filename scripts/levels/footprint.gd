@@ -5,12 +5,13 @@ extends RefCounted
 ## Prostopadłościan obejmował wszystko, co wystaje: ganki, kwietniki, markizy, schodki - i stał
 ## jako niewidzialna ściana tam, gdzie widać pusty chodnik czy trawnik. Tu liczymy "odcisk"
 ## budynku: trójkąty siatki przycięte do pasa wysokości rzutujemy na siatkę kratek 30 cm.
-##   - pas WYSOKI (1,2 - 2,0 m): ściany - kratki zajęte + wnętrze budynku (wypełnione od środka)
+##   - pas WYSOKI (1,2 - 1,7 m): ściany - kratki zajęte + wnętrze budynku (wypełnione od środka)
 ##     dają prostopadłościany na całą wysokość budynku;
 ##   - pas NISKI (1,0 - 1,2 m): to, co jest tylko nisko (kwietniki, murki, schodki, ganek) -
 ##     niskie prostopadłościany (1,2 m).
-## Wszystko wyżej niż 2 m nie blokuje: okapy dachów (wystają nad kwietnikami i gankami),
-## daszki i sufity wnęk z drzwiami, wiaty, markizy - pod nimi da się przejść i podjechać
+## Wszystko wyżej niż 1,7 m nie blokuje: okapy dachów (wystają nad kwietnikami i gankami),
+## daszki, sufity i belki nad wnękami i przejściami pod piętrem (w małych domach już od
+## ~1,8 m - zamykały obrys i całe przejście stawało się ścianą), wiaty, markizy - pod nimi da się przejść i podjechać
 ## (van może lekko zahaczyć dachem o okap, ale nie ma niewidzialnej ściany). To, co niższe
 ## niż 1 m (rabaty, kwietniki przy domu z obrzeżem, krawężniki), też nie - da się po tym przejechać.
 ## Kratki łączymy w prostokąty.
@@ -23,9 +24,9 @@ extends RefCounted
 const CELL: float = 0.25
 const LOW_FROM: float = 1.0
 const SPLIT: float = 1.2
-const HIGH_TO: float = 2.0
+const HIGH_TO: float = 1.7
 ## Poziome powierzchnie (daszki, sufity wnęk) wyżej niż to nie blokują.
-const CEILING_FROM: float = 2.0
+const CEILING_FROM: float = 1.7
 
 static var _cache: Dictionary = {}
 
