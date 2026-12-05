@@ -1,49 +1,22 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://crhfqnor7f10i"]
 
-[ext_resource type="Script" path="res://scripts/houses/job_house.gd" id="1_pt0oa"]
-[ext_resource type="Script" path="res://scripts/houses/model_shell.gd" id="2_5dhxp"]
-[ext_resource type="PackedScene" path="res://assets/models/suburban/building-type-d.glb" id="3_1xu4i"]
+[ext_resource type="Script" uid="uid://dqvesqidmdd2m" path="res://scripts/houses/job_house.gd" id="1_pt0oa"]
+[ext_resource type="Script" uid="uid://dt2frmasirlny" path="res://scripts/houses/model_shell.gd" id="2_5dhxp"]
+[ext_resource type="PackedScene" uid="uid://bemto4yydipd7" path="res://assets/models/suburban/building-type-d.glb" id="3_1xu4i"]
 [ext_resource type="Material" path="res://scenes/houses/materials/podloga_drewno.tres" id="4_7s73c"]
 [ext_resource type="Material" path="res://scenes/houses/materials/sufit.tres" id="5_0h8bu"]
 [ext_resource type="Material" path="res://scenes/houses/materials/sciana.tres" id="6_c4haq"]
 [ext_resource type="Material" path="res://scenes/houses/materials/listwa.tres" id="7_oqghe"]
-[ext_resource type="Script" path="res://scripts/houses/stairs_flight.gd" id="8_xrm75"]
+[ext_resource type="Script" uid="uid://bdmjavjt4pkkq" path="res://scripts/houses/stairs_flight.gd" id="8_xrm75"]
 [ext_resource type="Material" path="res://scenes/houses/materials/schody.tres" id="9_ao02n"]
 [ext_resource type="Material" path="res://scenes/houses/materials/drewno.tres" id="10_r7uoy"]
-[ext_resource type="Script" path="res://scripts/interact/door.gd" id="11_kg6nw"]
+[ext_resource type="Script" uid="uid://wroi6skathqg" path="res://scripts/interact/door.gd" id="11_kg6nw"]
 [ext_resource type="Material" path="res://scenes/houses/materials/wycieraczka.tres" id="12_8l3g2"]
 [ext_resource type="Material" path="res://scenes/houses/materials/chodnik.tres" id="13_y12x0"]
 [ext_resource type="Material" path="res://scenes/houses/materials/lampa.tres" id="14_unqwq"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_btidw"]
 size = Vector3(9.82, 0.03, 6.36)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_5m116"]
-size = Vector3(8.62, 0.23000002, 6.36)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_d6mv6"]
-size = Vector3(1.1999998, 0.23000002, 2.15)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_3htc1"]
-size = Vector3(1.1999998, 0.23000002, 1.0400002)
-
-[sub_resource type="BoxMesh" id="BoxMesh_tqhpe"]
-size = Vector3(8.62, 0.029999971, 6.36)
-
-[sub_resource type="BoxMesh" id="BoxMesh_wp7ec"]
-size = Vector3(8.62, 0.20000005, 6.36)
-
-[sub_resource type="BoxMesh" id="BoxMesh_kvc3r"]
-size = Vector3(1.1999998, 0.029999971, 2.15)
-
-[sub_resource type="BoxMesh" id="BoxMesh_0clwu"]
-size = Vector3(1.1999998, 0.20000005, 2.15)
-
-[sub_resource type="BoxMesh" id="BoxMesh_k0oaa"]
-size = Vector3(1.1999998, 0.029999971, 1.0400002)
-
-[sub_resource type="BoxMesh" id="BoxMesh_qdgla"]
-size = Vector3(1.1999998, 0.20000005, 1.0400002)
 
 [sub_resource type="BoxMesh" id="BoxMesh_cy3uj"]
 size = Vector3(9.82, 0.05000019, 6.36)
@@ -217,50 +190,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.31, 0.015, 0.48000002)
 material_override = ExtResource("4_7s73c")
 mesh = SubResource("BoxMesh_btidw")
 
-[node name="Strop" type="StaticBody3D" parent="Shell" unique_id=1998303683]
-
-[node name="Strop1" type="CollisionShape3D" parent="Shell/Strop" unique_id=1595433283]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9099998, 3.465, 0.48000002)
-shape = SubResource("BoxShape3D_5m116")
-
-[node name="Strop2" type="CollisionShape3D" parent="Shell/Strop" unique_id=1257061679]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 3.465, -1.625)
-shape = SubResource("BoxShape3D_d6mv6")
-
-[node name="Strop3" type="CollisionShape3D" parent="Shell/Strop" unique_id=957889227]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 3.465, 3.1399999)
-shape = SubResource("BoxShape3D_3htc1")
-
-[node name="PodlogaPietro1" type="MeshInstance3D" parent="Shell" unique_id=1165566042]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9099998, 3.565, 0.48000002)
-material_override = ExtResource("4_7s73c")
-mesh = SubResource("BoxMesh_tqhpe")
-
-[node name="SufitParteru1" type="MeshInstance3D" parent="Shell" unique_id=120775871]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9099998, 3.4499998, 0.48000002)
-material_override = ExtResource("5_0h8bu")
-mesh = SubResource("BoxMesh_wp7ec")
-
-[node name="PodlogaPietro2" type="MeshInstance3D" parent="Shell" unique_id=1966743449]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 3.565, -1.625)
-material_override = ExtResource("4_7s73c")
-mesh = SubResource("BoxMesh_kvc3r")
-
-[node name="SufitParteru2" type="MeshInstance3D" parent="Shell" unique_id=334384730]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 3.4499998, -1.625)
-material_override = ExtResource("5_0h8bu")
-mesh = SubResource("BoxMesh_0clwu")
-
-[node name="PodlogaPietro3" type="MeshInstance3D" parent="Shell" unique_id=2056696622]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 3.565, 3.1399999)
-material_override = ExtResource("4_7s73c")
-mesh = SubResource("BoxMesh_k0oaa")
-
-[node name="SufitParteru3" type="MeshInstance3D" parent="Shell" unique_id=1724628456]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 3.4499998, 3.1399999)
-material_override = ExtResource("5_0h8bu")
-mesh = SubResource("BoxMesh_qdgla")
-
 [node name="SufitPietra" type="MeshInstance3D" parent="Shell" unique_id=1873624140]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.31, 6.525, 0.48000002)
 material_override = ExtResource("5_0h8bu")
@@ -321,7 +250,7 @@ size = Vector3(9.82, 6.5, 0.0400002)
 material = ExtResource("6_c4haq")
 
 [node name="Lewa" type="CSGBox3D" parent="Shell/Tynk" unique_id=1121763015]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.58, 3.25, 0.48000002)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.574799, 3.25, 0.48759556)
 size = Vector3(0.03999996, 6.5, 6.36)
 material = ExtResource("6_c4haq")
 
@@ -432,20 +361,27 @@ material_override = ExtResource("7_oqghe")
 mesh = SubResource("BoxMesh_x364i")
 
 [node name="Schody" type="StaticBody3D" parent="Shell" unique_id=290414248]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.03, -2.38)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -1.4030203, 0.035417587, 3.0611782)
+collision_mask = 0
 script = ExtResource("8_xrm75")
 width = 1.1
 rise = 3.5500000000000003
 run = 5.0
 material = ExtResource("9_ao02n")
 
+[node name="TylSchodow" type="CSGBox3D" parent="Shell" unique_id=185262468]
+transform = Transform3D(0.04313928, 0, 0, 0, 1, 0, 0, 0, 1, 3.5737793, 1.6941372, 3.0531826)
+size = Vector3(0.9337158, 3.4346924, 1.1235352)
+material = ExtResource("6_c4haq")
+
 [node name="PoliczekSchodow" type="CSGPolygon3D" parent="Shell" unique_id=1228767993]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -2.43, 0.03, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.97698, 0.035417587, 2.491178)
 polygon = PackedVector2Array(-2.38, 0, 2.62, 0, 2.62, 3.57, -2.38, 0.2575)
 depth = 0.04
 material = ExtResource("6_c4haq")
 
 [node name="Balustrada" type="StaticBody3D" parent="Shell" unique_id=1805361608]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0.9769799, 0.0054175854, 0.06117797)
 
 [node name="Bok" type="CollisionShape3D" parent="Shell/Balustrada" unique_id=1841607802]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.37, 4.08, 1.0049999)
@@ -642,6 +578,24 @@ omni_range = 6.5
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 6.4700003, 0.5)
 material_override = ExtResource("14_unqwq")
 mesh = SubResource("BoxMesh_jjrqy")
+
+[node name="Strop" type="CSGCombiner3D" parent="Shell" unique_id=1106484850]
+use_collision = true
+
+[node name="Sufit" type="CSGBox3D" parent="Shell/Strop" unique_id=524366284]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.31, 3.45, 0.48)
+size = Vector3(9.82, 0.2, 6.36)
+material = ExtResource("5_0h8bu")
+
+[node name="Podłoga" type="CSGBox3D" parent="Shell/Strop" unique_id=2122650616]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.31, 3.565, 0.48)
+size = Vector3(9.82, 0.03, 6.36)
+material = ExtResource("4_7s73c")
+
+[node name="Otwór" type="CSGBox3D" parent="Shell/Strop" unique_id=961970174]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0133743, 3.457406, 3.0547175)
+operation = 2
+size = Vector3(3.1253662, 0.37524414, 1.1669922)
 
 [node name="DeliveryZone" type="Area3D" parent="." unique_id=647371771]
 
