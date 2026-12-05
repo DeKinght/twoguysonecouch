@@ -8,12 +8,68 @@ extends RefCounted
 ##
 ## NOWY RODZAJ: dopisz go tutaj ORAZ do listy @export_enum w item_slot.gd (ta sama nazwa).
 ## Model z przodem w stronę +Z (tak są zrobione meble Kenney: oparcie kanapy z tyłu, -Z).
+##
+## NOWY MODEL SPOZA KENNEY (folder nowe_assety): wrzuć .glb do nowe_assety/, dopisz go do
+## EXTRA_MODELS (skala + ewentualnie własna nazwa/cena) i dodaj jego nazwę (bez .glb) do
+## "models" wybranego rodzaju w KINDS.
 
 const FURNITURE: String = "res://assets/models/furniture/%s.glb"
+const NEW_ASSETS: String = "res://nowe_assety/%s.glb"
+## Skala mebli Kenney (są w skali ~1:2).
 const MODEL_SCALE: float = 2.0
 
+## Modele z folderu nowe_assety. Są znormalizowane do ~1 m (najdłuższy bok) i wyśrodkowane,
+## więc każdy ma własną skalę - "scale" [x]. Opcjonalnie nadpisują pola rodzaju:
+## "name", "mass", "value", "durability", "symmetric". Wymiary po skali w komentarzach [m].
+const EXTRA_MODELS: Dictionary = {
+	"sofa_brown": {"scale": 1.82},                                        # 1.73 x 0.86 x 0.82
+	"office_chair": {"scale": 0.95},                                      # 0.67 x 0.90 x 0.58
+	"desk_wooden": {"scale": 1.53},                                       # 1.47 x 0.66 x 0.75
+	"tv_vintage": {"scale": 0.65, "name": "Stary telewizor",              # 0.53 x 0.62 x 0.46
+			"mass": [12, 20], "value": [150, 600]},
+	"computer_vintage_set": {"scale": 0.65, "name": "Stary komputer",     # 0.60 x 0.42 x 0.62
+			"mass": [8, 12], "value": [150, 600], "durability": 30},
+	"laptop_open": {"scale": 0.36, "name": "Laptop",                      # 0.34 x 0.21 x 0.32
+			"mass": [2, 3], "value": [1000, 4000], "durability": 25},
+	"radio_retro": {"scale": 0.45, "name": "Radio retro"},                # 0.40 x 0.43 x 0.15
+	"speaker_box": {"scale": 0.45, "name": "Głośnik"},                    # 0.36 x 0.39 x 0.43
+	"coffee_machine": {"scale": 0.45},                                    # 0.27 x 0.40 x 0.43
+	"kitchen_blender": {"scale": 0.42, "name": "Blender",                 # 0.23 x 0.40 x 0.21
+			"mass": [2, 4], "value": [100, 400]},
+	"table_lamp": {"scale": 0.5},                                         # 0.47 x 0.35 x 0.21
+	"plant_fern": {"scale": 0.5, "name": "Paproć"},                       # 0.48 x 0.41 x 0.43
+	"plant_monstera": {"scale": 0.6, "name": "Monstera",                  # 0.51 x 0.57 x 0.51
+			"mass": [8, 14], "value": [100, 300]},
+	"plant_cactus": {"scale": 0.65, "name": "Kaktus"},                    # 0.45 x 0.62 x 0.32
+	"plant_succulent": {"scale": 0.45, "name": "Sukulent",                # 0.29 x 0.43 x 0.30
+			"mass": [1, 3], "value": [20, 60]},
+	"trash_bin": {"scale": 0.65},                                         # 0.47 x 0.62 x 0.40
+	"box_taped": {"scale": 0.45},                                         # 0.43 x 0.39 x 0.42
+	"box_open": {"scale": 0.45, "name": "Otwarty karton",                 # 0.43 x 0.20 x 0.43
+			"mass": [1, 4], "value": [20, 80]},
+	"tote_yellow": {"scale": 0.45, "name": "Skrzynka",                    # 0.43 x 0.25 x 0.29
+			"value": [40, 120]},
+	"pizza_boxes": {"scale": 0.42},                                       # 0.40 x 0.19 x 0.38
+	"bubble_wrap": {"scale": 0.65},                                       # 0.62 x 0.11 x 0.57
+	"barrel_blue": {"scale": 0.95},                                       # 0.65 x 0.90 x 0.65
+	"filing_cabinet": {"scale": 1.15},                                    # 0.59 x 1.09 x 0.98
+	"fire_extinguisher": {"scale": 0.6},                                  # 0.39 x 0.57 x 0.20
+	"water_cooler": {"scale": 1.2},                                       # 0.42 x 1.14 x 0.40
+	"whiteboard_stand": {"scale": 1.6},                                   # 1.54 x 1.38 x 0.56
+	"coffee_counter": {"scale": 1.0},                                     # 0.95 x 0.93 x 0.55
+	"sink_pedestal": {"scale": 0.95},                                     # 0.60 x 0.90 x 0.52
+	"toilet": {"scale": 0.85},                                            # 0.45 x 0.81 x 0.69
+	"rug_rolled": {"scale": 1.5},                                         # 1.43 x 0.39 x 0.57
+	"step_ladder": {"scale": 1.2},                                        # 1.07 x 1.14 x 0.62
+	"storage_shelf": {"scale": 1.9},                                      # 1.58 x 1.80 x 0.80
+	"tool_cart": {"scale": 1.0},                                          # 0.94 x 0.95 x 0.57
+	"workbench": {"scale": 1.9},                                          # 1.80 x 1.50 x 1.03
+	"pallet_wooden": {"scale": 1.25},                                     # 1.20 x 0.52 x 1.04
+	"traffic_cone": {"scale": 0.75},                                      # 0.53 x 0.71 x 0.52
+}
+
 const KINDS: Dictionary = {
-	"kanapa": {"name": "Kanapa", "models": ["loungeSofa", "loungeDesignSofa"],
+	"kanapa": {"name": "Kanapa", "models": ["loungeSofa", "loungeDesignSofa", "sofa_brown"],
 			"mass": [35, 50], "value": [400, 900], "durability": 120},
 	"kanapa_dluga": {"name": "Kanapa z szezlongiem", "models": ["loungeSofaLong"],
 			"mass": [45, 60], "value": [700, 1300], "durability": 120},
@@ -23,7 +79,7 @@ const KINDS: Dictionary = {
 			"mass": [12, 20], "value": [200, 450], "durability": 100},
 	"krzeslo": {"name": "Krzesło", "models": ["chair", "chairCushion", "chairModernCushion", "chairModernFrameCushion", "chairRounded"],
 			"mass": [4, 7], "value": [40, 120], "durability": 100},
-	"krzeslo_biurowe": {"name": "Krzesło biurowe", "models": ["chairDesk"],
+	"krzeslo_biurowe": {"name": "Krzesło biurowe", "models": ["chairDesk", "office_chair"],
 			"mass": [9, 13], "value": [150, 400], "durability": 90},
 	"hoker": {"name": "Hoker", "models": ["stoolBar", "stoolBarSquare"],
 			"mass": [4, 6], "value": [60, 140], "durability": 100},
@@ -39,7 +95,7 @@ const KINDS: Dictionary = {
 			"mass": [5, 9], "value": [60, 180], "durability": 100},
 	"szafka_rtv": {"name": "Szafka RTV", "models": ["cabinetTelevision", "cabinetTelevisionDoors"],
 			"mass": [16, 24], "value": [180, 400], "durability": 100},
-	"telewizor": {"name": "Telewizor", "models": ["televisionModern", "televisionVintage"],
+	"telewizor": {"name": "Telewizor", "models": ["televisionModern", "televisionVintage", "tv_vintage"],
 			"mass": [8, 15], "value": [400, 1800], "durability": 40},
 	"regal": {"name": "Regał", "models": ["bookcaseClosed", "bookcaseClosedDoors", "bookcaseOpen"],
 			"mass": [22, 32], "value": [150, 400], "durability": 100},
@@ -53,7 +109,7 @@ const KINDS: Dictionary = {
 			"mass": [25, 35], "value": [300, 650], "durability": 120},
 	"lozko_pietrowe": {"name": "Łóżko piętrowe", "models": ["bedBunk"],
 			"mass": [45, 60], "value": [500, 900], "durability": 110},
-	"biurko": {"name": "Biurko", "models": ["desk"],
+	"biurko": {"name": "Biurko", "models": ["desk", "desk_wooden"],
 			"mass": [18, 26], "value": [250, 600], "durability": 100},
 	"biurko_narozne": {"name": "Biurko narożne", "models": ["deskCorner"],
 			"mass": [28, 38], "value": [400, 800], "durability": 100},
@@ -65,28 +121,63 @@ const KINDS: Dictionary = {
 			"mass": [60, 75], "value": [800, 1800], "durability": 80},
 	"lampa": {"name": "Lampa", "models": ["lampRoundFloor", "lampSquareFloor"],
 			"mass": [3, 6], "value": [80, 250], "durability": 50, "symmetric": true},
-	"lampka": {"name": "Lampka", "models": ["lampRoundTable", "lampSquareTable"],
+	"lampka": {"name": "Lampka", "models": ["lampRoundTable", "lampSquareTable", "table_lamp"],
 			"mass": [1, 3], "value": [40, 150], "durability": 45, "symmetric": true},
-	"roslina": {"name": "Roślina", "models": ["pottedPlant"],
+	"roslina": {"name": "Roślina", "models": ["pottedPlant", "plant_fern", "plant_monstera", "plant_cactus", "plant_succulent"],
 			"mass": [5, 10], "value": [50, 200], "durability": 60, "symmetric": true},
 	"glosnik": {"name": "Głośnik", "models": ["speaker"],
 			"mass": [8, 14], "value": [300, 900], "durability": 50},
-	"monitor": {"name": "Monitor", "models": ["computerScreen"],
+	"monitor": {"name": "Monitor", "models": ["computerScreen", "computer_vintage_set", "laptop_open"],
 			"mass": [4, 7], "value": [300, 1000], "durability": 35},
-	"radio": {"name": "Radio", "models": ["radio", "speakerSmall"],
+	"radio": {"name": "Radio", "models": ["radio", "speakerSmall", "radio_retro", "speaker_box"],
 			"mass": [2, 5], "value": [100, 400], "durability": 50},
 	"mikrofalowka": {"name": "Mikrofalówka", "models": ["kitchenMicrowave"],
 			"mass": [10, 14], "value": [200, 500], "durability": 60},
-	"ekspres": {"name": "Ekspres do kawy", "models": ["kitchenCoffeeMachine"],
+	"ekspres": {"name": "Ekspres do kawy", "models": ["kitchenCoffeeMachine", "coffee_machine", "kitchen_blender"],
 			"mass": [6, 9], "value": [300, 1500], "durability": 50},
 	"wieszak": {"name": "Wieszak", "models": ["coatRackStanding"],
 			"mass": [4, 7], "value": [60, 180], "durability": 90, "symmetric": true},
 	"lawka": {"name": "Ławka", "models": ["bench", "benchCushion"],
 			"mass": [10, 16], "value": [100, 250], "durability": 100},
-	"kosz": {"name": "Kosz na śmieci", "models": ["trashcan"],
+	"kosz": {"name": "Kosz na śmieci", "models": ["trashcan", "trash_bin"],
 			"mass": [2, 4], "value": [20, 60], "durability": 100},
-	"karton": {"name": "Karton", "models": ["cardboardBoxClosed"],
+	"karton": {"name": "Karton", "models": ["cardboardBoxClosed", "box_taped", "box_open", "tote_yellow"],
 			"mass": [4, 9], "value": [50, 150], "durability": 100, "symmetric": true},
+	# --- Rodzaje tylko z modelami z nowe_assety ---
+	"szafka_kuchenna": {"name": "Szafka kuchenna", "models": ["coffee_counter"],
+			"mass": [30, 45], "value": [300, 700], "durability": 100},
+	"umywalka": {"name": "Umywalka", "models": ["sink_pedestal"],
+			"mass": [15, 25], "value": [150, 400], "durability": 60},
+	"toaleta": {"name": "Sedes", "models": ["toilet"],
+			"mass": [20, 30], "value": [200, 500], "durability": 60},
+	"szafka_na_dokumenty": {"name": "Szafka na dokumenty", "models": ["filing_cabinet"],
+			"mass": [25, 40], "value": [150, 400], "durability": 110},
+	"dystrybutor_wody": {"name": "Dystrybutor wody", "models": ["water_cooler"],
+			"mass": [15, 25], "value": [200, 500], "durability": 60},
+	"tablica": {"name": "Tablica", "models": ["whiteboard_stand"],
+			"mass": [8, 14], "value": [100, 300], "durability": 90},
+	"gasnica": {"name": "Gaśnica", "models": ["fire_extinguisher"],
+			"mass": [6, 9], "value": [80, 200], "durability": 150},
+	"dywan": {"name": "Zwinięty dywan", "models": ["rug_rolled"],
+			"mass": [8, 15], "value": [100, 500], "durability": 150},
+	"drabina": {"name": "Drabina", "models": ["step_ladder"],
+			"mass": [5, 9], "value": [80, 250], "durability": 130},
+	"regal_metalowy": {"name": "Regał metalowy", "models": ["storage_shelf"],
+			"mass": [20, 30], "value": [100, 300], "durability": 120},
+	"wozek_narzedziowy": {"name": "Wózek narzędziowy", "models": ["tool_cart"],
+			"mass": [35, 60], "value": [400, 1200], "durability": 130},
+	"stol_warsztatowy": {"name": "Stół warsztatowy", "models": ["workbench"],
+			"mass": [40, 70], "value": [300, 800], "durability": 130},
+	"beczka": {"name": "Beczka", "models": ["barrel_blue"],
+			"mass": [15, 30], "value": [50, 150], "durability": 130, "symmetric": true},
+	"paleta": {"name": "Paleta", "models": ["pallet_wooden"],
+			"mass": [20, 25], "value": [20, 60], "durability": 150},
+	"pacholek": {"name": "Pachołek", "models": ["traffic_cone"],
+			"mass": [2, 4], "value": [20, 50], "durability": 150, "symmetric": true},
+	"folia": {"name": "Folia bąbelkowa", "models": ["bubble_wrap"],
+			"mass": [1, 2], "value": [10, 30], "durability": 200},
+	"pizza": {"name": "Pudełka po pizzy", "models": ["pizza_boxes"],
+			"mass": [1, 2], "value": [5, 15], "durability": 200},
 }
 
 ## Karton ze szkłem: tyle kartonów (średnio) - cenniejszy, delikatny, z napisem.
@@ -112,12 +203,15 @@ static func models_for(kind: String, only: PackedStringArray = PackedStringArray
 			out.append(m)
 	if out.is_empty():
 		for m: String in only:  # slot może wskazać model spoza listy rodzaju
-			if ResourceLoader.exists(FURNITURE % m):
+			if ResourceLoader.exists(model_path(m)):
 				out.append(m)
 	return out
 
 
 static func is_symmetric(model_name: String) -> bool:
+	var extra: Dictionary = EXTRA_MODELS.get(model_name, {})
+	if extra.has("symmetric"):
+		return bool(extra["symmetric"])
 	for kind: String in KINDS:
 		var k: Dictionary = KINDS[kind]
 		if model_name in (k["models"] as Array):
@@ -126,10 +220,18 @@ static func is_symmetric(model_name: String) -> bool:
 
 
 static func model_path(model_name: String) -> String:
+	if EXTRA_MODELS.has(model_name):
+		return NEW_ASSETS % model_name
 	return FURNITURE % model_name
 
 
-## Obrys modelu w skali gry (1:2), w układzie modelu.
+## Skala, w jakiej model stoi w grze (Kenney 2.0, nowe_assety - każdy swoja).
+static func model_scale(model_name: String) -> float:
+	var extra: Dictionary = EXTRA_MODELS.get(model_name, {})
+	return float(extra.get("scale", MODEL_SCALE))
+
+
+## Obrys modelu w skali gry, w układzie modelu.
 static func model_aabb(model_name: String) -> AABB:
 	if _aabb_cache.has(model_name):
 		return _aabb_cache[model_name]
@@ -138,7 +240,8 @@ static func model_aabb(model_name: String) -> AABB:
 		var model: Node3D = (load(model_path(model_name)) as PackedScene).instantiate()
 		box = mesh_bounds(model, model)
 		model.free()
-		box = AABB(box.position * MODEL_SCALE, box.size * MODEL_SCALE)
+		var s: float = model_scale(model_name)
+		box = AABB(box.position * s, box.size * s)
 	_aabb_cache[model_name] = box
 	return box
 
@@ -177,18 +280,20 @@ static func roll_item(kind: String, rng: RandomNumberGenerator, only: PackedStri
 	if models.is_empty():
 		return {}
 	var model: String = models[rng.randi_range(0, models.size() - 1)]
-	var mass_r: Array = k.get("mass", [10, 10])
-	var value_r: Array = k.get("value", [100, 100])
+	var extra: Dictionary = EXTRA_MODELS.get(model, {})  # model może mieć własne pola
+	var mass_r: Array = extra.get("mass", k.get("mass", [10, 10]))
+	var value_r: Array = extra.get("value", k.get("value", [100, 100]))
 	var item: Dictionary = {
 		"kind": kind,
 		"model": model,
-		"name": String(k.get("name", kind)),
+		"name": String(extra.get("name", k.get("name", kind))),
 		"mass": snappedf(rng.randf_range(float(mass_r[0]), float(mass_r[1])), 0.5),
 		"value": roundi(rng.randf_range(float(value_r[0]), float(value_r[1])) / 10.0) * 10,
-		"durability": float(k.get("durability", 100)),
+		"durability": float(extra.get("durability", k.get("durability", 100))),
 		"label": "",
 	}
-	if kind == "karton" and rng.randf() < FRAGILE_BOX_CHANCE:
+	# Szkło tylko w zwykłych (zamkniętych) kartonach - nie w skrzynce ani otwartym.
+	if kind == "karton" and not extra.has("name") and rng.randf() < FRAGILE_BOX_CHANCE:
 		item["name"] = "Karton (szkło)"
 		item["value"] = roundi(rng.randf_range(200.0, 400.0) / 10.0) * 10
 		item["durability"] = 25.0

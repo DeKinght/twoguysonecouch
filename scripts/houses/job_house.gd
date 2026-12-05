@@ -146,6 +146,7 @@ func spawn_items(job: Dictionary) -> void:
 		var item: Grabbable = scene.instantiate()
 		item.name = it["node"]
 		item.model = load(ItemCatalog.model_path(it["model"]))
+		item.model_scale = ItemCatalog.model_scale(it["model"])
 		item.item_name = it["name"]
 		item.mass = it["mass"]
 		item.value = it["value"]
@@ -194,7 +195,8 @@ func build_guides(job: Dictionary, moving_items: Array) -> void:
 		guide.value = it["value"]
 		root.add_child(guide)
 		guide.global_transform = _place(slot, models, size.y)
-		guide.setup(it["model"], ItemCatalog.model_path(it["model"]), size)
+		guide.setup(it["model"], ItemCatalog.model_path(it["model"]), size,
+				ItemCatalog.model_scale(it["model"]))
 		guides.append(guide)
 
 

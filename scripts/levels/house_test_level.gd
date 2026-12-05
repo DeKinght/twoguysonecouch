@@ -19,10 +19,18 @@ extends "res://scripts/levels/level.gd"
 @export var furnished: bool = true
 ## Ziarno losowania modeli mebli (to samo u wszystkich graczy).
 @export var items_seed: int = 1
+## Po drugiej stronie ulicy rząd wszystkich modeli z nowe_assety (ItemCatalog.EXTRA_MODELS)
+## jako zwykłe przedmioty do złapania - do sprawdzenia skali i noszenia.
+@export var show_new_assets: bool = true
+## Gdzie zaczyna się ten rząd (środek) i ile rzeczy w jednym rzędzie.
+@export var new_assets_at: Vector3 = Vector3(0, 0, -19)
+@export var new_assets_per_row: int = 13
 
 
 func _ready() -> void:
 	_build_house()
+	if show_new_assets:
+		_build_new_assets()
 	super._ready()
 
 
@@ -71,3 +79,59 @@ func _add_house(path: String, at: Vector3, index: int) -> void:
 		it["slot"] = house.slot_path(slot)
 		items.append(it)
 	house.spawn_items({"items": items})
+
+
+## Rząd przedmiotów z nowe_assety: każdy z tabliczką (nazwa, rodzaj, skala), przodem do ulicy.
+func _build_new_assets() -> void:
+	var by_model: Dictionary = {}  # model -> rodzaj, w którym występuje
+	for kind: String in ItemCatalog.KINDS:
+		for m: String in (ItemCatalog.KINDS[kind]["models"] as Array):
+			if ItemCatalog.EXTRA_MODELS.has(m):
+				by_model[m] = kind
+	var models: Array = by_model.keys()
+	models.sort()
+	var root := Node3D.new()
+	root.name = "NoweAssety"
+	add_child(root)
+	var scene: PackedScene = load("res://scenes/items/grabbable.tscn")
+	var rng := RandomNumberGenerator.new()
+	var gap: float = 2.6
+	var rows: int = ceili(models.size() / float(new_assets_per_row))
+	for i in models.size():
+		var m: String = models[i]
+		var kind: String = by_model[m]
+		var row: int = i / new_assets_per_row
+		var in_row: int = mini(new_assets_per_row, models.size() - row * new_assets_per_row)
+		var col: int = i % new_assets_per_row
+		var at := new_assets_at + Vector3((col - (in_row - 1) * 0.5) * gap, 0, -row * 3.5)
+		rng.seed = hash(m)
+		var it: Dictionary = ItemCatalog.roll_item(kind, rng, PackedStringArray([m]))
+		var item: Grabbable = scene.instantiate()
+		item.name = "Nowy_" + m
+		item.model = load(ItemCatalog.model_path(m))
+		item.model_scale = ItemCatalog.model_scale(m)
+		item.item_name = it.get("name", m)
+		item.mass = it.get("mass", 10.0)
+		item.value = it.get("value", 100)
+		item.durability = it.get("durability", 100.0)
+		root.add_child(item)
+		var size: Vector3 = ItemCatalog.model_size(m)
+		# Przodem (+Z modelu) do ulicy, czyli w stronę +Z świata - bez obrotu.
+		item.global_position = at + Vector3(0, size.y * 0.5 + 0.02, 0)
+		var sign := Label3D.new()
+		sign.text = "%s\n%s (%s) x%s" % [it.get("name", m), m, kind, ItemCatalog.model_scale(m)]
+		sign.font_size = 32
+		sign.pixel_size = 0.005
+		sign.outline_size = 10
+		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sign.position = at + Vector3(0, maxf(size.y, 0.5) + 0.45, 0)
+		root.add_child(sign)
+	if rows > 0:
+		var title := Label3D.new()
+		title.text = "Nowe przedmioty (nowe_assety)"
+		title.font_size = 64
+		title.pixel_size = 0.012
+		title.outline_size = 12
+		title.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		title.position = new_assets_at + Vector3(0, 3.2, -(rows - 1) * 1.75)
+		root.add_child(title)
