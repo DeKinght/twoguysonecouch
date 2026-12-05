@@ -1,0 +1,658 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/houses/job_house.gd" id="1_pt0oa"]
+[ext_resource type="Script" path="res://scripts/houses/model_shell.gd" id="2_5dhxp"]
+[ext_resource type="PackedScene" path="res://assets/models/suburban/building-type-d.glb" id="3_1xu4i"]
+[ext_resource type="Material" path="res://scenes/houses/materials/podloga_drewno.tres" id="4_7s73c"]
+[ext_resource type="Material" path="res://scenes/houses/materials/sufit.tres" id="5_0h8bu"]
+[ext_resource type="Material" path="res://scenes/houses/materials/sciana.tres" id="6_c4haq"]
+[ext_resource type="Material" path="res://scenes/houses/materials/listwa.tres" id="7_oqghe"]
+[ext_resource type="Script" path="res://scripts/houses/stairs_flight.gd" id="8_xrm75"]
+[ext_resource type="Material" path="res://scenes/houses/materials/schody.tres" id="9_ao02n"]
+[ext_resource type="Material" path="res://scenes/houses/materials/drewno.tres" id="10_r7uoy"]
+[ext_resource type="Script" path="res://scripts/interact/door.gd" id="11_kg6nw"]
+[ext_resource type="Material" path="res://scenes/houses/materials/wycieraczka.tres" id="12_8l3g2"]
+[ext_resource type="Material" path="res://scenes/houses/materials/chodnik.tres" id="13_y12x0"]
+[ext_resource type="Material" path="res://scenes/houses/materials/lampa.tres" id="14_unqwq"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_btidw"]
+size = Vector3(9.82, 0.03, 6.36)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_5m116"]
+size = Vector3(8.62, 0.23000002, 6.36)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_d6mv6"]
+size = Vector3(1.1999998, 0.23000002, 2.15)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_3htc1"]
+size = Vector3(1.1999998, 0.23000002, 1.0400002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_tqhpe"]
+size = Vector3(8.62, 0.029999971, 6.36)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wp7ec"]
+size = Vector3(8.62, 0.20000005, 6.36)
+
+[sub_resource type="BoxMesh" id="BoxMesh_kvc3r"]
+size = Vector3(1.1999998, 0.029999971, 2.15)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0clwu"]
+size = Vector3(1.1999998, 0.20000005, 2.15)
+
+[sub_resource type="BoxMesh" id="BoxMesh_k0oaa"]
+size = Vector3(1.1999998, 0.029999971, 1.0400002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_qdgla"]
+size = Vector3(1.1999998, 0.20000005, 1.0400002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cy3uj"]
+size = Vector3(9.82, 0.05000019, 6.36)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fgdqb"]
+size = Vector3(4.63, 6.8, 0.29999995)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_lw6ni"]
+size = Vector3(4.56, 6.8, 0.29999995)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_owu7s"]
+size = Vector3(1.24, 4.4800005, 0.29999995)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_qcalo"]
+size = Vector3(10.43, 6.8, 0.29999995)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ne2qv"]
+size = Vector3(0.31000018, 6.8, 6.96)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4ax7p"]
+size = Vector3(0.3000002, 6.8, 6.96)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_b6li2"]
+size = Vector3(3.2899997, 3.6, 6.87)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_jmbb7"]
+size = Vector3(0.7800002, 10, 1.7)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7b17b"]
+size = Vector3(0.2, 2.8, 0.20000005)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8nocs"]
+size = Vector3(0.20000005, 2.8, 0.20000005)
+
+[sub_resource type="BoxMesh" id="BoxMesh_pkgq5"]
+size = Vector3(4.3199997, 0.08, 0.059999943)
+
+[sub_resource type="BoxMesh" id="BoxMesh_8ij6o"]
+size = Vector3(4.2599998, 0.08, 0.059999943)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cr6d8"]
+size = Vector3(9.82, 0.08, 0.06000018)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ekmr5"]
+size = Vector3(0.059999943, 0.08, 6.36)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ul7q8"]
+size = Vector3(8.62, 0.08000016, 0.059999943)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ew5lh"]
+size = Vector3(9.82, 0.08000016, 0.06000018)
+
+[sub_resource type="BoxMesh" id="BoxMesh_x364i"]
+size = Vector3(0.059999943, 0.08000016, 6.36)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_mxmoc"]
+size = Vector3(0.06000018, 1, 3.23)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_m0upf"]
+size = Vector3(1.26, 1, 0.060000002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_h262t"]
+size = Vector3(0.06999993, 0.049999714, 3.235)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ghgwi"]
+size = Vector3(1.2649999, 0.049999714, 0.06999999)
+
+[sub_resource type="BoxMesh" id="BoxMesh_p5pj5"]
+size = Vector3(0.06000018, 0.08000016, 3.23)
+
+[sub_resource type="BoxMesh" id="BoxMesh_gkklb"]
+size = Vector3(1.26, 0.08000016, 0.060000002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wsio2"]
+size = Vector3(0.0400002, 0.8700001, 0.04000002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_of54e"]
+size = Vector3(0.0400002, 0.8700001, 0.03999999)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lagcx"]
+size = Vector3(0.0400002, 0.8700001, 0.04)
+
+[sub_resource type="BoxMesh" id="BoxMesh_uanws"]
+size = Vector3(0.0400002, 0.8700001, 0.040000003)
+
+[sub_resource type="BoxMesh" id="BoxMesh_2dwbs"]
+size = Vector3(0.0400002, 0.8700001, 0.03999999)
+
+[sub_resource type="BoxMesh" id="BoxMesh_71kvn"]
+size = Vector3(0.0400002, 0.8700001, 0.04000002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_43yk6"]
+size = Vector3(0.0400002, 0.8700001, 0.03999996)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ykolc"]
+size = Vector3(0.0400002, 0.8700001, 0.04000002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_iehep"]
+size = Vector3(0.0400002, 0.8700001, 0.04000008)
+
+[sub_resource type="BoxMesh" id="BoxMesh_7h6aq"]
+size = Vector3(0.0400002, 0.8700001, 0.03999996)
+
+[sub_resource type="BoxMesh" id="BoxMesh_bdcne"]
+size = Vector3(0.0400002, 0.8700001, 0.03999996)
+
+[sub_resource type="BoxMesh" id="BoxMesh_n55va"]
+size = Vector3(0.0400002, 0.8700001, 0.03999996)
+
+[sub_resource type="BoxMesh" id="BoxMesh_vmkrc"]
+size = Vector3(0.0400002, 0.8700001, 0.03999996)
+
+[sub_resource type="BoxMesh" id="BoxMesh_bewm8"]
+size = Vector3(0.0400002, 0.8700001, 0.03999996)
+
+[sub_resource type="BoxMesh" id="BoxMesh_135ci"]
+size = Vector3(0.0400002, 0.8700001, 0.03999996)
+
+[sub_resource type="BoxMesh" id="BoxMesh_aa2o0"]
+size = Vector3(0.03999996, 0.8700001, 0.04000002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_vk5vf"]
+size = Vector3(0.03999996, 0.8700001, 0.04000002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ufd38"]
+size = Vector3(0.03999996, 0.8700001, 0.04000002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ih2hd"]
+size = Vector3(0.03999996, 0.8700001, 0.04000002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3i618"]
+size = Vector3(0.03999996, 0.8700001, 0.04000002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ovdu7"]
+size = Vector3(1.0999999, 0.035, 0.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_iwksi"]
+size = Vector3(1.8, 0.018, 1.4000001)
+
+[sub_resource type="BoxMesh" id="BoxMesh_gfgp3"]
+size = Vector3(0.5, 0.059999943, 0.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5q6ms"]
+size = Vector3(0.5, 0.059999943, 0.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_u1l6e"]
+size = Vector3(0.5, 0.059999943, 0.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_jjrqy"]
+size = Vector3(0.5, 0.059999943, 0.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cv5xx"]
+size = Vector3(9.82, 6.45, 6.36)
+
+[node name="DomPietrowy" type="Node3D" unique_id=885262913]
+script = ExtResource("1_pt0oa")
+display_name = "dom piętrowy"
+weight = 0.0
+roof_height = 10.5
+
+[node name="Shell" type="Node3D" parent="." unique_id=80937926]
+
+[node name="Budynek" type="Node3D" parent="Shell" unique_id=714294355]
+script = ExtResource("2_5dhxp")
+model = ExtResource("3_1xu4i")
+cut_boxes = Array[AABB]([AABB(0.7, -0.1, -3.3, 1.3, 2.42, 0.62)])
+glass_below = 7.0
+
+[node name="Podloga" type="MeshInstance3D" parent="Shell" unique_id=2131961490]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.31, 0.015, 0.48000002)
+material_override = ExtResource("4_7s73c")
+mesh = SubResource("BoxMesh_btidw")
+
+[node name="Strop" type="StaticBody3D" parent="Shell" unique_id=1998303683]
+
+[node name="Strop1" type="CollisionShape3D" parent="Shell/Strop" unique_id=1595433283]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9099998, 3.465, 0.48000002)
+shape = SubResource("BoxShape3D_5m116")
+
+[node name="Strop2" type="CollisionShape3D" parent="Shell/Strop" unique_id=1257061679]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 3.465, -1.625)
+shape = SubResource("BoxShape3D_d6mv6")
+
+[node name="Strop3" type="CollisionShape3D" parent="Shell/Strop" unique_id=957889227]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 3.465, 3.1399999)
+shape = SubResource("BoxShape3D_3htc1")
+
+[node name="PodlogaPietro1" type="MeshInstance3D" parent="Shell" unique_id=1165566042]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9099998, 3.565, 0.48000002)
+material_override = ExtResource("4_7s73c")
+mesh = SubResource("BoxMesh_tqhpe")
+
+[node name="SufitParteru1" type="MeshInstance3D" parent="Shell" unique_id=120775871]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9099998, 3.4499998, 0.48000002)
+material_override = ExtResource("5_0h8bu")
+mesh = SubResource("BoxMesh_wp7ec")
+
+[node name="PodlogaPietro2" type="MeshInstance3D" parent="Shell" unique_id=1966743449]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 3.565, -1.625)
+material_override = ExtResource("4_7s73c")
+mesh = SubResource("BoxMesh_kvc3r")
+
+[node name="SufitParteru2" type="MeshInstance3D" parent="Shell" unique_id=334384730]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 3.4499998, -1.625)
+material_override = ExtResource("5_0h8bu")
+mesh = SubResource("BoxMesh_0clwu")
+
+[node name="PodlogaPietro3" type="MeshInstance3D" parent="Shell" unique_id=2056696622]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 3.565, 3.1399999)
+material_override = ExtResource("4_7s73c")
+mesh = SubResource("BoxMesh_k0oaa")
+
+[node name="SufitParteru3" type="MeshInstance3D" parent="Shell" unique_id=1724628456]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 3.4499998, 3.1399999)
+material_override = ExtResource("5_0h8bu")
+mesh = SubResource("BoxMesh_qdgla")
+
+[node name="SufitPietra" type="MeshInstance3D" parent="Shell" unique_id=1873624140]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.31, 6.525, 0.48000002)
+material_override = ExtResource("5_0h8bu")
+mesh = SubResource("BoxMesh_cy3uj")
+
+[node name="Sciany" type="StaticBody3D" parent="Shell" unique_id=1268531063]
+
+[node name="FrontLewo" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1868995097]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.595, 3.4, -2.85)
+shape = SubResource("BoxShape3D_fgdqb")
+
+[node name="FrontPrawo" type="CollisionShape3D" parent="Shell/Sciany" unique_id=167297077]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.24, 3.4, -2.85)
+shape = SubResource("BoxShape3D_lw6ni")
+
+[node name="NadDrzwiami" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1252145332]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.34, 4.56, -2.85)
+shape = SubResource("BoxShape3D_owu7s")
+
+[node name="Tyl" type="CollisionShape3D" parent="Shell/Sciany" unique_id=125754165]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.305, 3.4, 3.81)
+shape = SubResource("BoxShape3D_qcalo")
+
+[node name="Lewa" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1271981588]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.755, 3.4, 0.48000002)
+shape = SubResource("BoxShape3D_ne2qv")
+
+[node name="Prawa" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1152909625]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.37, 3.4, 0.48000002)
+shape = SubResource("BoxShape3D_4ax7p")
+
+[node name="Garaz" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1381185299]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.555, 1.8, 0.485)
+shape = SubResource("BoxShape3D_b6li2")
+
+[node name="Komin" type="CollisionShape3D" parent="Shell/Sciany" unique_id=880428951]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.91, 5, 0.48000002)
+shape = SubResource("BoxShape3D_jmbb7")
+
+[node name="SlupekGanku1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=532830079]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, -3.65)
+shape = SubResource("BoxShape3D_7b17b")
+
+[node name="SlupekGanku2" type="CollisionShape3D" parent="Shell/Sciany" unique_id=302002645]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6599998, 1.4, -3.65)
+shape = SubResource("BoxShape3D_8nocs")
+
+[node name="Tynk" type="CSGCombiner3D" parent="Shell" unique_id=158079585]
+
+[node name="Front" type="CSGBox3D" parent="Shell/Tynk" unique_id=1240451858]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.31, 3.25, -2.68)
+size = Vector3(9.82, 6.5, 0.03999996)
+material = ExtResource("6_c4haq")
+
+[node name="Tyl" type="CSGBox3D" parent="Shell/Tynk" unique_id=1619549982]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.31, 3.25, 3.6399999)
+size = Vector3(9.82, 6.5, 0.0400002)
+material = ExtResource("6_c4haq")
+
+[node name="Lewa" type="CSGBox3D" parent="Shell/Tynk" unique_id=1121763015]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.58, 3.25, 0.48000002)
+size = Vector3(0.03999996, 6.5, 6.36)
+material = ExtResource("6_c4haq")
+
+[node name="Prawa" type="CSGBox3D" parent="Shell/Tynk" unique_id=749297972]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 3.25, 0.48000002)
+size = Vector3(0.03999996, 6.5, 6.36)
+material = ExtResource("6_c4haq")
+
+[node name="Otwor1" type="CSGBox3D" parent="Shell/Tynk" unique_id=608305573]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.745, 1.6949999, -2.65)
+operation = 2
+size = Vector3(1.0500002, 1.0500001, 0.29999995)
+material = ExtResource("6_c4haq")
+
+[node name="Otwor2" type="CSGBox3D" parent="Shell/Tynk" unique_id=1390848116]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0549998, 1.6949999, -2.65)
+operation = 2
+size = Vector3(1.05, 1.0500001, 0.29999995)
+material = ExtResource("6_c4haq")
+
+[node name="Otwor3" type="CSGBox3D" parent="Shell/Tynk" unique_id=642936565]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.34, 1.11, -2.65)
+operation = 2
+size = Vector3(1.24, 2.4199998, 0.29999995)
+material = ExtResource("6_c4haq")
+
+[node name="Otwor4" type="CSGBox3D" parent="Shell/Tynk" unique_id=1880087448]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.745, 5.1, -2.65)
+operation = 2
+size = Vector3(1.0500002, 1.04, 0.29999995)
+material = ExtResource("6_c4haq")
+
+[node name="Otwor5" type="CSGBox3D" parent="Shell/Tynk" unique_id=831677756]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.345, 5.1, -2.65)
+operation = 2
+size = Vector3(1.05, 1.04, 0.29999995)
+material = ExtResource("6_c4haq")
+
+[node name="Otwor6" type="CSGBox3D" parent="Shell/Tynk" unique_id=2046287173]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0549998, 5.1, -2.65)
+operation = 2
+size = Vector3(1.05, 1.04, 0.29999995)
+material = ExtResource("6_c4haq")
+
+[node name="Otwor7" type="CSGBox3D" parent="Shell/Tynk" unique_id=1012865418]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0549998, 1.6949999, 3.6100001)
+operation = 2
+size = Vector3(1.05, 1.0500001, 0.29999995)
+material = ExtResource("6_c4haq")
+
+[node name="Otwor8" type="CSGBox3D" parent="Shell/Tynk" unique_id=475789046]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0549998, 5.1, 3.6100001)
+operation = 2
+size = Vector3(1.05, 1.04, 0.29999995)
+material = ExtResource("6_c4haq")
+
+[node name="Otwor9" type="CSGBox3D" parent="Shell/Tynk" unique_id=298522999]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.345, 5.1, 3.6100001)
+operation = 2
+size = Vector3(1.05, 1.04, 0.29999995)
+material = ExtResource("6_c4haq")
+
+[node name="Otwor10" type="CSGBox3D" parent="Shell/Tynk" unique_id=1152269012]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.745, 5.1, 3.6100001)
+operation = 2
+size = Vector3(1.0500002, 1.04, 0.29999995)
+material = ExtResource("6_c4haq")
+
+[node name="Otwor11" type="CSGBox3D" parent="Shell/Tynk" unique_id=1292432206]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.17, 1.6949999, 2.175)
+operation = 2
+size = Vector3(0.3000002, 1.0500001, 1.0500001)
+material = ExtResource("6_c4haq")
+
+[node name="ListwaParterFront1" type="MeshInstance3D" parent="Shell" unique_id=1873590149]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4399999, 0.07, -2.67)
+material_override = ExtResource("7_oqghe")
+mesh = SubResource("BoxMesh_pkgq5")
+
+[node name="ListwaParterFront2" type="MeshInstance3D" parent="Shell" unique_id=495065742]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.09, 0.07, -2.67)
+material_override = ExtResource("7_oqghe")
+mesh = SubResource("BoxMesh_8ij6o")
+
+[node name="ListwaParterTyl" type="MeshInstance3D" parent="Shell" unique_id=408063005]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.31, 0.07, 3.63)
+material_override = ExtResource("7_oqghe")
+mesh = SubResource("BoxMesh_cr6d8")
+
+[node name="ListwaParterPrawa" type="MeshInstance3D" parent="Shell" unique_id=495948585]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.1899996, 0.07, 0.48000002)
+material_override = ExtResource("7_oqghe")
+mesh = SubResource("BoxMesh_ekmr5")
+
+[node name="ListwaPietroFront" type="MeshInstance3D" parent="Shell" unique_id=161359602]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9099998, 3.62, -2.67)
+material_override = ExtResource("7_oqghe")
+mesh = SubResource("BoxMesh_ul7q8")
+
+[node name="ListwaPietroTyl" type="MeshInstance3D" parent="Shell" unique_id=130890454]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.31, 3.62, 3.63)
+material_override = ExtResource("7_oqghe")
+mesh = SubResource("BoxMesh_ew5lh")
+
+[node name="ListwaPietroPrawa" type="MeshInstance3D" parent="Shell" unique_id=362242013]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.1899996, 3.62, 0.48000002)
+material_override = ExtResource("7_oqghe")
+mesh = SubResource("BoxMesh_x364i")
+
+[node name="Schody" type="StaticBody3D" parent="Shell" unique_id=290414248]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.03, -2.38)
+script = ExtResource("8_xrm75")
+width = 1.1
+rise = 3.5500000000000003
+run = 5.0
+material = ExtResource("9_ao02n")
+
+[node name="PoliczekSchodow" type="CSGPolygon3D" parent="Shell" unique_id=1228767993]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -2.43, 0.03, 0)
+polygon = PackedVector2Array(-2.38, 0, 2.62, 0, 2.62, 3.57, -2.38, 0.2575)
+depth = 0.04
+material = ExtResource("6_c4haq")
+
+[node name="Balustrada" type="StaticBody3D" parent="Shell" unique_id=1805361608]
+
+[node name="Bok" type="CollisionShape3D" parent="Shell/Balustrada" unique_id=1841607802]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.37, 4.08, 1.0049999)
+shape = SubResource("BoxShape3D_mxmoc")
+
+[node name="Przod" type="CollisionShape3D" parent="Shell/Balustrada" unique_id=486739635]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9699998, 4.08, -0.58000004)
+shape = SubResource("BoxShape3D_m0upf")
+
+[node name="PoreczBok" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=180476489]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.37, 4.5550003, 1.0024999)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_h262t")
+
+[node name="PoreczPrzod" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=1686428603]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9675, 4.5550003, -0.58000004)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_ghgwi")
+
+[node name="CokolBok" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=1908305546]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.37, 3.62, 1.0049999)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_p5pj5")
+
+[node name="CokolPrzod" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=1208324059]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9699998, 3.62, -0.58000004)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_gkklb")
+
+[node name="Tralka1" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=617341025]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.37, 4.0950003, -0.58000004)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_wsio2")
+
+[node name="Tralka2" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=1527716423]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.37, 4.0950003, -0.36)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_of54e")
+
+[node name="Tralka3" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=724980336]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.37, 4.0950003, -0.14)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_lagcx")
+
+[node name="Tralka4" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=416429188]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.37, 4.0950003, 0.08)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_uanws")
+
+[node name="Tralka5" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=275034597]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.37, 4.0950003, 0.3)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_2dwbs")
+
+[node name="Tralka6" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=1035961663]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.37, 4.0950003, 0.52)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_71kvn")
+
+[node name="Tralka7" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=1516195833]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.37, 4.0950003, 0.74)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_43yk6")
+
+[node name="Tralka8" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=813453292]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.37, 4.0950003, 0.96000004)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_ykolc")
+
+[node name="Tralka9" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=536938811]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.37, 4.0950003, 1.1800001)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_iehep")
+
+[node name="Tralka10" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=1838487531]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.37, 4.0950003, 1.4)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_7h6aq")
+
+[node name="Tralka11" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=710703020]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.37, 4.0950003, 1.62)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_bdcne")
+
+[node name="Tralka12" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=1934156241]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.37, 4.0950003, 1.84)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_n55va")
+
+[node name="Tralka13" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=474943646]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.37, 4.0950003, 2.06)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_vmkrc")
+
+[node name="Tralka14" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=1928285488]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.37, 4.0950003, 2.28)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_bewm8")
+
+[node name="Tralka15" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=373178515]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.37, 4.0950003, 2.5)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_135ci")
+
+[node name="Tralka16" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=517117681]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.59, 4.0950003, -0.58000004)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_aa2o0")
+
+[node name="Tralka17" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=1739139306]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.81, 4.0950003, -0.58000004)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_vk5vf")
+
+[node name="Tralka18" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=1104480615]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.03, 4.0950003, -0.58000004)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_ufd38")
+
+[node name="Tralka19" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=2130592605]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.25, 4.0950003, -0.58000004)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_ih2hd")
+
+[node name="Tralka20" type="MeshInstance3D" parent="Shell/Balustrada" unique_id=1847508111]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.47, 4.0950003, -0.58000004)
+material_override = ExtResource("10_r7uoy")
+mesh = SubResource("BoxMesh_3i618")
+
+[node name="DrzwiWejsciowe" type="Node3D" parent="Shell" unique_id=78585003]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0.73, 0.03, -2.76)
+script = ExtResource("11_kg6nw")
+panel_size = Vector3(0.05, 2.27, 1.22)
+panel_offset = Vector3(0, 1.135, 0.61)
+panel_material = ExtResource("10_r7uoy")
+panel_model = "res://assets/models/building/door-rotate-square-a.glb"
+
+[node name="Wycieraczka" type="MeshInstance3D" parent="Shell" unique_id=2090451575]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.34, 0.0175, -3.2)
+material_override = ExtResource("12_8l3g2")
+mesh = SubResource("BoxMesh_ovdu7")
+
+[node name="Sciezka" type="MeshInstance3D" parent="Shell" unique_id=479118541]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.35, 0.009, -3.8)
+material_override = ExtResource("13_y12x0")
+mesh = SubResource("BoxMesh_iwksi")
+
+[node name="Swiatla" type="Node3D" parent="Shell" unique_id=2006927690]
+
+[node name="LampaParter1" type="OmniLight3D" parent="Shell/Swiatla" unique_id=1647763632]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 3.1499999, 0.5)
+light_color = Color(1, 0.88, 0.72, 1)
+light_energy = 1.2
+shadow_enabled = true
+omni_range = 6.5
+
+[node name="KloszParter1" type="MeshInstance3D" parent="Shell/Swiatla" unique_id=431072078]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.19999999, 3.32, 0.5)
+material_override = ExtResource("14_unqwq")
+mesh = SubResource("BoxMesh_gfgp3")
+
+[node name="LampaParter2" type="OmniLight3D" parent="Shell/Swiatla" unique_id=84574973]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 3.1499999, 0.5)
+light_color = Color(1, 0.88, 0.72, 1)
+light_energy = 1.2
+shadow_enabled = true
+omni_range = 6.5
+
+[node name="KloszParter2" type="MeshInstance3D" parent="Shell/Swiatla" unique_id=1331336386]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 3.32, 0.5)
+material_override = ExtResource("14_unqwq")
+mesh = SubResource("BoxMesh_5q6ms")
+
+[node name="LampaPietro1" type="OmniLight3D" parent="Shell/Swiatla" unique_id=582222766]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 6.3, 0.5)
+light_color = Color(1, 0.88, 0.72, 1)
+light_energy = 1.2
+shadow_enabled = true
+omni_range = 6.5
+
+[node name="KloszPietro1" type="MeshInstance3D" parent="Shell/Swiatla" unique_id=1821723941]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 6.4700003, 0.5)
+material_override = ExtResource("14_unqwq")
+mesh = SubResource("BoxMesh_u1l6e")
+
+[node name="LampaPietro2" type="OmniLight3D" parent="Shell/Swiatla" unique_id=589227700]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 6.3, 0.5)
+light_color = Color(1, 0.88, 0.72, 1)
+light_energy = 1.2
+shadow_enabled = true
+omni_range = 6.5
+
+[node name="KloszPietro2" type="MeshInstance3D" parent="Shell/Swiatla" unique_id=626315673]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 6.4700003, 0.5)
+material_override = ExtResource("14_unqwq")
+mesh = SubResource("BoxMesh_jjrqy")
+
+[node name="DeliveryZone" type="Area3D" parent="." unique_id=647371771]
+
+[node name="Ksztalt" type="CollisionShape3D" parent="DeliveryZone" unique_id=1701433910]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.31, 3.245, 0.48)
+shape = SubResource("BoxShape3D_cv5xx")
+
+[node name="Layouts" type="Node3D" parent="." unique_id=845815225]
+
+[node name="Uklad1" type="Node3D" parent="Layouts" unique_id=116798085]
+
+[node name="Parter" type="Node3D" parent="Layouts/Uklad1" unique_id=926823990]
+
+[node name="Pietro" type="Node3D" parent="Layouts/Uklad1" unique_id=2096400478]

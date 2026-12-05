@@ -6,7 +6,9 @@ docelowy (z konturami, gdzie co postawić). Nic więcej nie trzeba nigdzie dopis
 nowa scena = nowy dom w grze.
 
 Przykłady: `domek.tscn` (parterowy, 2 układy), `kamienica.tscn` (3 kondygnacje,
-klatka schodowa, 3 układy - po jednym mieszkaniu na każdym piętrze).
+klatka schodowa, 3 układy - po jednym mieszkaniu na każdym piętrze), `dom_pietrowy.tscn`
+(Kenney `building-type-d` przez ModelShell: parter + piętro, schody przy lewej ścianie,
+otwór w stropie z balustradą; podłoga parteru y = 0,03, piętra y = 3,58).
 
 ## Nowy dom - krok po kroku
 
