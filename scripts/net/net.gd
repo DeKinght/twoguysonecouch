@@ -24,6 +24,7 @@ const LEVELS: Dictionary = {
 	"Siedziba (baza)": "res://scenes/levels/hq.tscn",
 	"Osiedle (3 domy)": "res://scenes/levels/street.tscn",
 	"Dom (mapa testowa)": "res://scenes/levels/house.tscn",
+	"Dom piętrowy (test)": "res://scenes/levels/dom_test.tscn",
 }
 
 ## 480 = publiczny testowy App ID Valve ("Spacewar"). Do testów bez wydawania gry.
