@@ -385,7 +385,10 @@ func _physics_process(delta: float) -> void:
 	if not velocity.is_finite():
 		velocity = Vector3.ZERO  # NaN z fizyki - zerujemy, zanim zepsuje pozycję
 	var hvel_before := Vector3(velocity.x, 0.0, velocity.z)
+	var vel_before: Vector3 = velocity
+	var pos_before: Vector3 = global_position
 	move_and_slide()
+	_unstick_from_wall(vel_before, pos_before, delta)
 	if global_position.y < fall_respawn_y or not global_position.is_finite():
 		_respawn()
 		return
@@ -712,6 +715,31 @@ func rpc_stumble(dir: Vector3) -> void:
 	if multiplayer.get_remote_sender_id() != 1:
 		return  # potykać może tylko host
 	stumble(dir)
+
+
+## Godot przy floor_block_on_wall anuluje ruch, gdy idziemy ukośnie w pionową ścianę na
+## przejściu z pochylni w płaską podłogę (np. na ostatnim stopniu schodów przy ścianie) -
+## postać staje w miejscu. Jeśli mimo ruchu prawie się nie przesunęliśmy, a ściana jest
+## pionowa, powtarzamy ruch bez tej blokady (zwykłe ślizganie wzdłuż ściany).
+## Tylko pionowe ściany: na stromych pochyłościach (maski aut) blokada zostaje.
+func _unstick_from_wall(vel_before: Vector3, pos_before: Vector3, delta: float) -> void:
+	if not is_on_floor() or not is_on_wall() or absf(get_wall_normal().y) > 0.1:
+		return
+	var hvel := Vector3(vel_before.x, 0.0, vel_before.z)
+	if hvel.length() < 0.5:
+		return
+	var moved: Vector3 = global_position - pos_before
+	moved.y = 0.0
+	if moved.length() > hvel.length() * delta * 0.25:
+		return
+	var n := Vector3(get_wall_normal().x, 0.0, get_wall_normal().z).normalized()
+	if hvel.normalized().dot(-n) > 0.95:
+		return  # prosto w ścianę - stoimy słusznie
+	global_position = pos_before
+	velocity = vel_before
+	floor_block_on_wall = false
+	move_and_slide()
+	floor_block_on_wall = true
 
 
 ## Po move_and_slide: o co uderzyliśmy i z jaką prędkością (sprzed zderzenia).

@@ -94,7 +94,9 @@ func _add_box(st: SurfaceTool, lo: Vector3, hi: Vector3) -> void:
 	var c: Array[Vector3] = [Vector3(lo.x, lo.y, lo.z), Vector3(hi.x, lo.y, lo.z), Vector3(hi.x, hi.y, lo.z),
 			Vector3(lo.x, hi.y, lo.z), Vector3(lo.x, lo.y, hi.z), Vector3(hi.x, lo.y, hi.z),
 			Vector3(hi.x, hi.y, hi.z), Vector3(lo.x, hi.y, hi.z)]
-	# Ściany: przód, tył, góra, dół, lewo, prawo (kolejność wierzchołków - na zewnątrz).
+	# Ściany: przód, tył, góra, dół, lewo, prawo. Wierzchołki ściany idą przeciwnie do wskazówek
+	# zegara patrząc z zewnątrz, a Godot za przód trójkąta bierze kolejność zgodną z ruchem
+	# wskazówek - stąd odwrócona kolejność w trójkątach (0, 2, 1), (0, 3, 2).
 	for f: Array in [[0, 3, 2, 1], [5, 6, 7, 4], [3, 7, 6, 2], [0, 1, 5, 4], [4, 7, 3, 0], [1, 2, 6, 5]]:
-		for k: int in [0, 1, 2, 0, 2, 3]:
+		for k: int in [0, 2, 1, 0, 3, 2]:
 			st.add_vertex(c[f[k]])

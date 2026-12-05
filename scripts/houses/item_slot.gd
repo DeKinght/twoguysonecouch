@@ -20,7 +20,9 @@ extends Marker3D
 		"regal", "regal_szeroki", "regal_niski", "lozko", "lozko_pojedyncze", "lozko_pietrowe",
 		"biurko", "biurko_narozne", "lodowka", "lodowka_mala", "pralka", "lampa", "lampka", "roslina",
 		"glosnik", "monitor", "radio", "mikrofalowka", "ekspres", "wieszak", "lawka", "kosz",
-		"karton") var kind: String = "karton":
+		"karton", "szafka_kuchenna", "umywalka", "toaleta", "szafka_na_dokumenty", "dystrybutor_wody",
+		"tablica", "gasnica", "dywan", "drabina", "regal_metalowy", "wozek_narzedziowy",
+		"stol_warsztatowy", "beczka", "paleta", "pacholek", "folia", "pizza") var kind: String = "karton":
 	set(v):
 		kind = v
 		_refresh_preview()
@@ -92,7 +94,7 @@ func _refresh_preview() -> void:
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.albedo_color = PREVIEW_COLOR
 	var visual: Node3D = (load(ItemCatalog.model_path(model_name)) as PackedScene).instantiate()
-	visual.scale = Vector3.ONE * ItemCatalog.MODEL_SCALE
+	visual.scale = Vector3.ONE * ItemCatalog.model_scale(model_name)
 	holder.add_child(visual)
 	for mi: Node in visual.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = mat

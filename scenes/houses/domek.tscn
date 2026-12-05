@@ -53,14 +53,35 @@ size = Vector3(0.3000002, 3, 6.885)
 [sub_resource type="BoxShape3D" id="BoxShape3D_in3ix"]
 size = Vector3(0.3000002, 3, 6.885)
 
+[sub_resource type="BoxMesh" id="BoxMesh_l_domek_PrzodLewo"]
+size = Vector3(4.35, 0.08, 0.02)
+
+[sub_resource type="BoxMesh" id="BoxMesh_l_domek_PrzodPrawo"]
+size = Vector3(4.35, 0.08, 0.02)
+
+[sub_resource type="BoxMesh" id="BoxMesh_l_domek_TylLewo"]
+size = Vector3(5.7628956, 0.08, 0.02)
+
+[sub_resource type="BoxMesh" id="BoxMesh_l_domek_TylPrawo"]
+size = Vector3(4.34, 0.08, 0.02)
+
+[sub_resource type="BoxMesh" id="BoxMesh_l_domek_Lewa"]
+size = Vector3(0.02, 0.08, 6.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_l_domek_Prawa"]
+size = Vector3(0.02, 0.08, 6.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_prog_domek"]
+size = Vector3(1.2, 0.03, 0.28)
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_c05se"]
 size = Vector3(9.9, 2.3545, 6.585)
 
 [sub_resource type="BoxMesh" id="BoxMesh_helso"]
-size = Vector3(0.13999999, 0.08, 2.82)
+size = Vector3(0.13999999, 0.08, 2.8327293)
 
 [sub_resource type="BoxMesh" id="BoxMesh_hue4y"]
-size = Vector3(0.13999999, 0.08, 2.905)
+size = Vector3(0.13999999, 0.08, 2.9200976)
 
 [sub_resource type="BoxMesh" id="BoxMesh_pvcky"]
 size = Vector3(3.5, 0.0040000025, 6.725)
@@ -75,10 +96,10 @@ size = Vector3(0.5, 0.059999943, 0.5)
 size = Vector3(0.5, 0.059999943, 0.49999997)
 
 [sub_resource type="BoxMesh" id="BoxMesh_7jexk"]
-size = Vector3(0.13999999, 0.08, 2.82)
+size = Vector3(0.13999999, 0.08, 2.8405418)
 
 [sub_resource type="BoxMesh" id="BoxMesh_a1mqs"]
-size = Vector3(0.13999999, 0.08, 2.905)
+size = Vector3(0.13999999, 0.08, 2.923203)
 
 [sub_resource type="BoxMesh" id="BoxMesh_suqge"]
 size = Vector3(3.5, 0.0040000025, 6.725)
@@ -99,6 +120,7 @@ display_name = "domek parterowy"
 [node name="Shell" type="Node3D" parent="." unique_id=970852591]
 
 [node name="Budynek" type="Node3D" parent="Shell" unique_id=1035497842]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
 script = ExtResource("2_jc1jd")
 model = ExtResource("3_r6aa4")
 cut_boxes = Array[AABB]([AABB(-0.6375, -0.1, -3.74, 1.275, 2.4375, 0.68)])
@@ -109,7 +131,7 @@ material_override = ExtResource("4_bksll")
 mesh = SubResource("BoxMesh_6dfnw")
 
 [node name="Sufit" type="MeshInstance3D" parent="Shell" unique_id=321531114]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3545, 0.04250002)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.8743274, 0.04250002)
 material_override = ExtResource("5_jrxed")
 mesh = SubResource("BoxMesh_crtmp")
 
@@ -126,19 +148,19 @@ mesh = SubResource("BoxMesh_7pbv4")
 [node name="Sciany" type="StaticBody3D" parent="Shell" unique_id=983249953]
 
 [node name="FrontLewo" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1321684183]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8474998, 1.5, -3.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8475, 1.5, -3.35)
 shape = SubResource("BoxShape3D_0aiy2")
 
 [node name="FrontPrawo" type="CollisionShape3D" parent="Shell/Sciany" unique_id=402556192]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8474998, 1.5, -3.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8475, 1.5, -3.35)
 shape = SubResource("BoxShape3D_6dntp")
 
 [node name="NadDrzwiami" type="CollisionShape3D" parent="Shell/Sciany" unique_id=788363224]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6475, -3.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6475, -3.35)
 shape = SubResource("BoxShape3D_t4nxf")
 
 [node name="Tyl" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1765676946]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 3.4850001)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 3.35)
 shape = SubResource("BoxShape3D_oxgcc")
 
 [node name="Lewa" type="CollisionShape3D" parent="Shell/Sciany" unique_id=401712240]
@@ -157,6 +179,93 @@ panel_offset = Vector3(0, 1.1225, 0.625)
 panel_material = ExtResource("9_fkkkw")
 panel_model = "res://assets/models/building/door-rotate-square-a.glb"
 
+[node name="Tynk" type="CSGCombiner3D" parent="Shell" unique_id=435678925]
+
+[node name="Przod" type="CSGBox3D" parent="Shell/Tynk" unique_id=338802044]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4912585, -3.305)
+size = Vector3(10.18, 2.982517, 0.21)
+material = ExtResource("10_2hmvb")
+
+[node name="Tyl" type="CSGBox3D" parent="Shell/Tynk" unique_id=175237443]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4901464, 3.305)
+size = Vector3(10.18, 2.9802928, 0.21)
+material = ExtResource("10_2hmvb")
+
+[node name="Lewa" type="CSGBox3D" parent="Shell/Tynk" unique_id=1504440986]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.02, 1.5018651, 0)
+size = Vector3(0.14, 3.0037303, 6.82)
+material = ExtResource("10_2hmvb")
+
+[node name="Prawa" type="CSGBox3D" parent="Shell/Tynk" unique_id=1359695011]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.02, 1.4878881, 0)
+size = Vector3(0.14, 2.9757762, 6.82)
+material = ExtResource("10_2hmvb")
+
+[node name="Osciezyna" type="CSGBox3D" parent="Shell/Tynk" unique_id=1577664000]
+transform = Transform3D(0.86156964, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2006617, -3.38)
+size = Vector3(1.9, 2.4013233, 0.36)
+material = ExtResource("10_2hmvb")
+
+[node name="OknoPrzod1" type="CSGBox3D" parent="Shell/Tynk" unique_id=839898898]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.395, 1.36, -3.305)
+operation = 2
+size = Vector3(0.87, 1.54, 0.81)
+
+[node name="OknoTyl1" type="CSGBox3D" parent="Shell/Tynk" unique_id=2035831619]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.395, 1.36, 3.305)
+operation = 2
+size = Vector3(0.87, 1.54, 0.81)
+
+[node name="OknoPrzod2" type="CSGBox3D" parent="Shell/Tynk" unique_id=190585732]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.405, 1.36, -3.305)
+operation = 2
+size = Vector3(0.87, 1.54, 0.81)
+
+[node name="OknoTyl2" type="CSGBox3D" parent="Shell/Tynk" unique_id=1236598442]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.405, 1.36, 3.305)
+operation = 2
+size = Vector3(0.87, 1.54, 0.81)
+
+[node name="Drzwi" type="CSGBox3D" parent="Shell/Tynk" unique_id=821524474]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.095, -3.38)
+operation = 2
+size = Vector3(1.2, 2.39, 0.96)
+
+[node name="ListwaPrzodLewo" type="MeshInstance3D" parent="Shell" unique_id=899890828]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.775, 0.07, -3.19)
+material_override = ExtResource("11_i1scg")
+mesh = SubResource("BoxMesh_l_domek_PrzodLewo")
+
+[node name="ListwaPrzodPrawo" type="MeshInstance3D" parent="Shell" unique_id=432161876]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.775, 0.07, -3.19)
+material_override = ExtResource("11_i1scg")
+mesh = SubResource("BoxMesh_l_domek_PrzodPrawo")
+
+[node name="ListwaTylLewo" type="MeshInstance3D" parent="Shell" unique_id=237922523]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0685523, 0.07, 3.19)
+material_override = ExtResource("11_i1scg")
+mesh = SubResource("BoxMesh_l_domek_TylLewo")
+
+[node name="ListwaTylPrawo" type="MeshInstance3D" parent="Shell" unique_id=435363763]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.78, 0.07, 3.19)
+material_override = ExtResource("11_i1scg")
+mesh = SubResource("BoxMesh_l_domek_TylPrawo")
+
+[node name="ListwaLewa" type="MeshInstance3D" parent="Shell" unique_id=543682011]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.94, 0.07, 0)
+material_override = ExtResource("11_i1scg")
+mesh = SubResource("BoxMesh_l_domek_Lewa")
+
+[node name="ListwaPrawa" type="MeshInstance3D" parent="Shell" unique_id=335134263]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.94, 0.07, 0)
+material_override = ExtResource("11_i1scg")
+mesh = SubResource("BoxMesh_l_domek_Prawa")
+
+[node name="Prog" type="MeshInstance3D" parent="Shell" unique_id=1165282580]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.015, -3.44)
+material_override = ExtResource("4_bksll")
+mesh = SubResource("BoxMesh_prog_domek")
+
 [node name="DeliveryZone" type="Area3D" parent="." unique_id=704686374]
 
 [node name="Ksztalt" type="CollisionShape3D" parent="DeliveryZone" unique_id=7865398]
@@ -166,14 +275,13 @@ shape = SubResource("BoxShape3D_c05se")
 [node name="Layouts" type="Node3D" parent="." unique_id=949416401]
 
 [node name="Uklad1" type="Node3D" parent="Layouts" unique_id=2061702134]
-visible = false
 
 [node name="ScianaDzialowa" type="CSGCombiner3D" parent="Layouts/Uklad1" unique_id=2056264728]
 use_collision = true
 
 [node name="Sciana" type="CSGBox3D" parent="Layouts/Uklad1/ScianaDzialowa" unique_id=241733131]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5999999, 1.19225, 0.04250002)
-size = Vector3(0.120000005, 2.3245, 6.725)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5999999, 1.4819746, 0.04250002)
+size = Vector3(0.120000005, 2.9039493, 6.725)
 material = ExtResource("10_2hmvb")
 
 [node name="Przejscie" type="CSGBox3D" parent="Layouts/Uklad1/ScianaDzialowa" unique_id=1081051918]
@@ -182,12 +290,12 @@ operation = 2
 size = Vector3(0.39999998, 2.15, 1)
 
 [node name="ListwaPrzod" type="MeshInstance3D" parent="Layouts/Uklad1" unique_id=140465574]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5999999, 0.07, -1.91)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5999999, 0.07, -1.9036353)
 material_override = ExtResource("11_i1scg")
 mesh = SubResource("BoxMesh_helso")
 
 [node name="ListwaTyl" type="MeshInstance3D" parent="Layouts/Uklad1" unique_id=122803252]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5999999, 0.07, 1.9525)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5999999, 0.07, 1.9449512)
 material_override = ExtResource("11_i1scg")
 mesh = SubResource("BoxMesh_hue4y")
 
@@ -217,7 +325,7 @@ shadow_enabled = true
 omni_range = 6.5
 
 [node name="LampaSalonKlosz" type="MeshInstance3D" parent="Layouts/Uklad1" unique_id=1239545819]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 2.3045, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 2.8246648, 0)
 material_override = ExtResource("14_8h8e5")
 mesh = SubResource("BoxMesh_etvvg")
 
@@ -229,12 +337,12 @@ shadow_enabled = true
 omni_range = 6.5
 
 [node name="LampaSypialniaKlosz" type="MeshInstance3D" parent="Layouts/Uklad1" unique_id=415573939]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.35, 2.3045, 0.39999998)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.35, 2.8276432, 0.39999998)
 material_override = ExtResource("14_8h8e5")
 mesh = SubResource("BoxMesh_h1x8k")
 
 [node name="Kuchnia" type="Node3D" parent="Layouts/Uklad1" unique_id=557963860]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.14985222)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0, -0.255)
 
 [node name="kitchenCabinet" type="StaticBody3D" parent="Layouts/Uklad1/Kuchnia" unique_id=2109081344]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -4.17, 0.03, 2.5349998)
@@ -284,7 +392,7 @@ fill_chance = 0.95
 only_models = PackedStringArray()
 
 [node name="Fotel" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=455242411]
-transform = Transform3D(0.8910065, 0, 0.45399052, 0, 1, 0, -0.45399052, 0, 0.8910065, -2.6, 0.03, -2.5)
+transform = Transform3D(0.8910065, 0, 0.45399052, 0, 1, 0, -0.45399052, 0, 0.8910065, -2.6, 0.03, -2.3564)
 script = ExtResource("22_ddfbt")
 kind = "fotel"
 fill_chance = 0.7
@@ -298,14 +406,14 @@ fill_chance = 0.8
 only_models = PackedStringArray()
 
 [node name="SzafkaRTV" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=480474930]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.7, 0.03, -0.6)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.66, 0.03, -0.6)
 script = ExtResource("22_ddfbt")
 kind = "szafka_rtv"
 fill_chance = 0.9
 only_models = PackedStringArray()
 
 [node name="Telewizor" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=483288086]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.7, 0.03, -0.6)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.66, 0.03, -0.6)
 script = ExtResource("22_ddfbt")
 kind = "telewizor"
 fill_chance = 0.9
@@ -320,28 +428,28 @@ fill_chance = 0.6
 only_models = PackedStringArray()
 
 [node name="Roslina" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=739097425]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.98420274, 0.03, -2.95)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9842, 0.03, -2.9385)
 script = ExtResource("22_ddfbt")
 kind = "roslina"
 fill_chance = 0.5
 only_models = PackedStringArray()
 
 [node name="Wieszak" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1837640784]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0.03, -3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0.03, -2.9072)
 script = ExtResource("22_ddfbt")
 kind = "wieszak"
 fill_chance = 0.5
 only_models = PackedStringArray()
 
 [node name="Lodowka" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1231089892]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -0.9, 0.03, 3.04)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -0.9, 0.03, 2.7745)
 script = ExtResource("22_ddfbt")
 kind = "lodowka"
 fill_chance = 1.0
 only_models = PackedStringArray()
 
 [node name="Mikrofalowka" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1557863260]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -4.6, 0.93, 2.985)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -4.5, 0.93, 2.8799)
 script = ExtResource("22_ddfbt")
 kind = "mikrofalowka"
 fill_chance = 0.5
@@ -376,14 +484,14 @@ fill_chance = 1.0
 only_models = PackedStringArray()
 
 [node name="SzafkaNocna" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1207382473]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2.25, 0.03, 3.059855)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2.25, 0.03, 2.9627)
 script = ExtResource("22_ddfbt")
 kind = "szafka_nocna"
 fill_chance = 0.7
 only_models = PackedStringArray()
 
 [node name="Lampka" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=470456564]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2.25, 0.03, 3.059855)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2.25, 0.03, 2.9627)
 script = ExtResource("22_ddfbt")
 kind = "lampka"
 fill_chance = 0.7
@@ -398,21 +506,21 @@ fill_chance = 0.9
 only_models = PackedStringArray()
 
 [node name="Regal" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=367675470]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 4.75, 0.03, 0.35)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 4.68, 0.03, 0.35)
 script = ExtResource("22_ddfbt")
 kind = "regal"
 fill_chance = 0.8
 only_models = PackedStringArray()
 
 [node name="Biurko" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=27184479]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0.03, -2.85)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0.03, -2.7877)
 script = ExtResource("22_ddfbt")
 kind = "biurko"
 fill_chance = 0.8
 only_models = PackedStringArray()
 
 [node name="KrzesloBiurowe" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1931705039]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 3.2, 0.03, -2.15)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 3.2, 0.03, -2.0877)
 script = ExtResource("22_ddfbt")
 kind = "krzeslo_biurowe"
 fill_chance = 0.7
@@ -437,13 +545,14 @@ fill_chance = 0.8
 only_models = PackedStringArray()
 
 [node name="Uklad2" type="Node3D" parent="Layouts" unique_id=883771954]
+visible = false
 
 [node name="ScianaDzialowa" type="CSGCombiner3D" parent="Layouts/Uklad2" unique_id=1989249766]
 use_collision = true
 
 [node name="Sciana" type="CSGBox3D" parent="Layouts/Uklad2/ScianaDzialowa" unique_id=392831108]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5999999, 1.19225, 0.04250002)
-size = Vector3(0.120000005, 2.3245, 6.725)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5999999, 1.4813032, 0.04250002)
+size = Vector3(0.120000005, 2.9026065, 6.725)
 material = ExtResource("10_2hmvb")
 
 [node name="Przejscie" type="CSGBox3D" parent="Layouts/Uklad2/ScianaDzialowa" unique_id=1670856583]
@@ -452,12 +561,12 @@ operation = 2
 size = Vector3(0.39999998, 2.15, 1)
 
 [node name="ListwaPrzod" type="MeshInstance3D" parent="Layouts/Uklad2" unique_id=1102408209]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5999999, 0.07, -1.91)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5999999, 0.07, -1.899729)
 material_override = ExtResource("11_i1scg")
 mesh = SubResource("BoxMesh_7jexk")
 
 [node name="ListwaTyl" type="MeshInstance3D" parent="Layouts/Uklad2" unique_id=1976510259]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5999999, 0.07, 1.9525)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5999999, 0.07, 1.9433985)
 material_override = ExtResource("11_i1scg")
 mesh = SubResource("BoxMesh_a1mqs")
 
@@ -487,7 +596,7 @@ shadow_enabled = true
 omni_range = 6.5
 
 [node name="LampaSalonKlosz" type="MeshInstance3D" parent="Layouts/Uklad2" unique_id=73294820]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 2.3045, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 2.8062234, 0)
 material_override = ExtResource("14_8h8e5")
 mesh = SubResource("BoxMesh_deuuu")
 
@@ -499,12 +608,12 @@ shadow_enabled = true
 omni_range = 6.5
 
 [node name="LampaSypialniaKlosz" type="MeshInstance3D" parent="Layouts/Uklad2" unique_id=619684722]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.35, 2.3045, 0.39999998)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.35, 2.8001568, 0.39999998)
 material_override = ExtResource("14_8h8e5")
 mesh = SubResource("BoxMesh_rtxrr")
 
 [node name="Kuchnia" type="Node3D" parent="Layouts/Uklad2" unique_id=2084538366]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.22820902)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 0, -0.255)
 
 [node name="kitchenCabinet" type="StaticBody3D" parent="Layouts/Uklad2/Kuchnia" unique_id=1239913960]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 5.0299997, 0.03, 2.5349998)
@@ -554,7 +663,7 @@ fill_chance = 0.95
 only_models = PackedStringArray()
 
 [node name="Fotel" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=580451061]
-transform = Transform3D(0.8910065, 0, -0.45399052, 0, 1, 0, 0.45399052, 0, 0.8910065, 2.6, 0.03, -2.5)
+transform = Transform3D(0.8910065, 0, -0.45399052, 0, 1, 0, 0.45399052, 0, 0.8910065, 2.6, 0.03, -2.3564)
 script = ExtResource("22_ddfbt")
 kind = "fotel"
 fill_chance = 0.7
@@ -568,14 +677,14 @@ fill_chance = 0.8
 only_models = PackedStringArray()
 
 [node name="SzafkaRTV" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=679396172]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 4.7, 0.03, -0.6)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 4.66, 0.03, -0.6)
 script = ExtResource("22_ddfbt")
 kind = "szafka_rtv"
 fill_chance = 0.9
 only_models = PackedStringArray()
 
 [node name="Telewizor" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=1540624990]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 4.7, 0.03, -0.6)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 4.66, 0.03, -0.6)
 script = ExtResource("22_ddfbt")
 kind = "telewizor"
 fill_chance = 0.9
@@ -590,28 +699,28 @@ fill_chance = 0.6
 only_models = PackedStringArray()
 
 [node name="Roslina" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=1991201393]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.912005, 0.03, -2.95)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.912, 0.03, -2.9385)
 script = ExtResource("22_ddfbt")
 kind = "roslina"
 fill_chance = 0.5
 only_models = PackedStringArray()
 
 [node name="Wieszak" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=1353798387]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0.03, -3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0.03, -2.9072)
 script = ExtResource("22_ddfbt")
 kind = "wieszak"
 fill_chance = 0.5
 only_models = PackedStringArray()
 
 [node name="Lodowka" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=1444242130]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0.9, 0.03, 3.04)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0.9, 0.03, 2.7745)
 script = ExtResource("22_ddfbt")
 kind = "lodowka"
 fill_chance = 1.0
 only_models = PackedStringArray()
 
 [node name="Mikrofalowka" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=1023367046]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4.6, 0.93, 2.985)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4.5, 0.93, 2.95)
 script = ExtResource("22_ddfbt")
 kind = "mikrofalowka"
 fill_chance = 0.5
@@ -653,21 +762,21 @@ fill_chance = 0.6
 only_models = PackedStringArray()
 
 [node name="Lozko" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=23157723]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -3.6, 0.03, 2.0894582)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -3.6, 0.03, 2.055)
 script = ExtResource("22_ddfbt")
 kind = "lozko"
 fill_chance = 1.0
 only_models = PackedStringArray()
 
 [node name="SzafkaNocna" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=101955561]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -2.25, 0.03, 2.9994583)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -2.25, 0.03, 2.9627)
 script = ExtResource("22_ddfbt")
 kind = "szafka_nocna"
 fill_chance = 0.7
 only_models = PackedStringArray()
 
 [node name="Lampka" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=845546835]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -2.25, 0.03, 2.9994583)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -2.25, 0.03, 2.9627)
 script = ExtResource("22_ddfbt")
 kind = "lampka"
 fill_chance = 0.7
@@ -682,21 +791,21 @@ fill_chance = 0.9
 only_models = PackedStringArray()
 
 [node name="Regal" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=239242950]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.75, 0.03, 0.35)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.68, 0.03, 0.35)
 script = ExtResource("22_ddfbt")
 kind = "regal"
 fill_chance = 0.8
 only_models = PackedStringArray()
 
 [node name="Biurko" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=137301306]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 0.03, -2.85)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 0.03, -2.7877)
 script = ExtResource("22_ddfbt")
 kind = "biurko"
 fill_chance = 0.8
 only_models = PackedStringArray()
 
 [node name="KrzesloBiurowe" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=818304610]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -3.2, 0.03, -2.15)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -3.2, 0.03, -2.0877)
 script = ExtResource("22_ddfbt")
 kind = "krzeslo_biurowe"
 fill_chance = 0.7

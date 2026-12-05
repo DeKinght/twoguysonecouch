@@ -22,7 +22,7 @@ const TOLERANCE: float = 0.3
 const TOLERANCE_SIZE: float = 0.1
 const TOLERANCE_Y: float = 0.4
 const TOLERANCE_YAW: float = deg_to_rad(25.0)
-## Duch: przezroczystość (pulsuje lekko między tymi wartościami) i skala modeli Kenney (1:2).
+## Duch: przezroczystość (pulsuje lekko między tymi wartościami) i domyślna skala (Kenney 1:2).
 const GHOST_ALPHA_MIN: float = 0.05
 const GHOST_ALPHA_MAX: float = 0.1
 const GHOST_FADE: float = 4.0  ## szybkość pojawiania się / znikania [1/s]
@@ -31,6 +31,7 @@ const MODEL_SCALE: float = 2.0
 var model_name: String = ""
 var model_path: String = ""
 var size: Vector3 = Vector3.ONE
+var model_scale: float = MODEL_SCALE
 var placed_item: Grabbable = null
 ## Wartość mebla z katalogu (do wypłaty za postawienie na miejscu).
 var value: float = 0.0
@@ -43,10 +44,12 @@ var _ghost_level: float = 1.0   ## 0..1, płynne znikanie
 var _ghost_wanted: bool = true
 
 
-func setup(p_model_name: String, p_model_path: String, p_size: Vector3) -> void:
+func setup(p_model_name: String, p_model_path: String, p_size: Vector3,
+		p_scale: float = MODEL_SCALE) -> void:
 	model_name = p_model_name
 	model_path = p_model_path
 	size = p_size
+	model_scale = p_scale
 	_build()
 
 
@@ -100,7 +103,7 @@ func _build_ghost() -> void:
 	_ghost_mat.albedo_color = Color(0.55, 0.85, 1.0, GHOST_ALPHA_MAX)
 	_ghost = (load(model_path) as PackedScene).instantiate()
 	_ghost.name = "Ghost"
-	_ghost.scale = Vector3.ONE * MODEL_SCALE
+	_ghost.scale = Vector3.ONE * model_scale
 	add_child(_ghost)
 	var bounds := AABB()
 	var first: bool = true
