@@ -78,6 +78,10 @@ var steer: float = 0.0
 var unseen: float = 0.0
 ## Ciężkie auto (ciężarówka, śmieciarka, dostawczak) - wolniejsze. Ustawia TrafficManager.
 var heavy: bool = false
+## Zaparkowane (TrafficManager): bez kierowcy - stoi na hamulcu, da się je przepchnąć,
+## dla innych aut to trwała przeszkoda (omijają je). Numer miejsca parkingowego (-1 = brak).
+var parked: bool = false
+var parked_spot: int = -1
 
 # --- Charakter kierowcy (losowany na hoście) ---
 var aggr: float = 0.5              ## agresja 0..1
@@ -389,17 +393,22 @@ func _physics_process(delta: float) -> void:
 		return
 	_state_t += delta
 	_age += delta
-	if _age < 0.05:
+	if _age < 0.05 and not parked:
 		linear_velocity = forward() * cruise * 0.7  # start w ruchu (ustawione przed 1. krokiem fizyki ginie)
 	var v: Vector3 = linear_velocity
 	if (v - _prev_vel).length() > 3.5 and state != SHOCK and _age > 0.3:
 		_enter_shock(randf_range(1.2, 2.2))  # coś w nas uderzyło
 	_prev_vel = v
 	_odo += absf(speed()) * delta
-	_ai_timer -= delta
-	if _ai_timer <= 0.0:
-		_ai_timer = 0.1
-		_ai(0.1)
+	if parked:
+		_speed_cmd = 0.0  # hamulec ręczny: opony trzymają, aż ktoś przepchnie mocniej
+		_curv = 0.0
+		stuck_flag = true
+	else:
+		_ai_timer -= delta
+		if _ai_timer <= 0.0:
+			_ai_timer = 0.1
+			_ai(0.1)
 	_drive(delta)
 	_knock_pedestrians()
 	_update_wheels(delta, speed())

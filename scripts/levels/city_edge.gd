@@ -547,11 +547,9 @@ func _highway_module(m: Vector2i, outs: Array[int]) -> void:
 			var x: float = -3.4 + k * 2.3
 			gen._merge_box(Transform3D(Basis(Vector3.UP, atan2(inward.x, inward.z)), c + side * (x - 1.15) + Vector3(0, 0.03, 0)), Vector3(0.12, 0.02, 4.6), C_WHITE)
 			if _rng.randf() < 0.55:
-				var car: String = ["car_sedan", "car_hatchback", "car_stationwagon", "car_taxi"][_rng.randi_range(0, 3)]
+				_rng.randi_range(0, 3)  # (dawniej model auta - zostaje, żeby reszta losowania się nie zmieniła)
 				var heading: float = atan2(inward.x, inward.z) + (PI if _rng.randf() < 0.5 else 0.0)
-				var p: Vector3 = c + side * x + Vector3(0, 0.243, 0)
-				gen._add(WorldGenerator.CITY % car, Transform3D(Basis(Vector3.UP, heading).scaled(Vector3.ONE * WorldGenerator.S_CAR), p))
-				gen._box_collider(p + Vector3(0, 0.55, 0), WorldGenerator.CAR_BOX, heading)
+				gen.add_parked(c + side * x, heading)
 	else:
 		# Zieleń pod estakadą i billboard frontem do ulicy.
 		for k in _rng.randi_range(2, 4):
