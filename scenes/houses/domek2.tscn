@@ -53,6 +53,24 @@ size = Vector3(0.3000002, 3, 6.885)
 [sub_resource type="BoxShape3D" id="BoxShape3D_in3ix"]
 size = Vector3(0.3000002, 3, 6.885)
 
+[sub_resource type="BoxMesh" id="BoxMesh_l_domek2_PrzodLewo"]
+size = Vector3(4.35, 0.08, 0.02)
+
+[sub_resource type="BoxMesh" id="BoxMesh_l_domek2_PrzodPrawo"]
+size = Vector3(4.35, 0.08, 0.02)
+
+[sub_resource type="BoxMesh" id="BoxMesh_l_domek2_TylLewo"]
+size = Vector3(4.34, 0.08, 0.02)
+
+[sub_resource type="BoxMesh" id="BoxMesh_l_domek2_TylPrawo"]
+size = Vector3(5.6338673, 0.08, 0.02)
+
+[sub_resource type="BoxMesh" id="BoxMesh_l_domek2_Lewa"]
+size = Vector3(0.02, 0.08, 6.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_l_domek2_Prawa"]
+size = Vector3(0.02, 0.08, 6.4)
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_c05se"]
 size = Vector3(9.9, 2.3545, 6.585)
 
@@ -73,24 +91,6 @@ size = Vector3(0.5, 0.059999943, 0.5)
 
 [sub_resource type="BoxMesh" id="BoxMesh_h1x8k"]
 size = Vector3(0.5, 0.059999943, 0.49999997)
-
-[sub_resource type="BoxMesh" id="BoxMesh_l_domek2_PrzodLewo"]
-size = Vector3(4.35, 0.08, 0.02)
-
-[sub_resource type="BoxMesh" id="BoxMesh_l_domek2_PrzodPrawo"]
-size = Vector3(4.35, 0.08, 0.02)
-
-[sub_resource type="BoxMesh" id="BoxMesh_l_domek2_TylLewo"]
-size = Vector3(4.34, 0.08, 0.02)
-
-[sub_resource type="BoxMesh" id="BoxMesh_l_domek2_TylPrawo"]
-size = Vector3(4.34, 0.08, 0.02)
-
-[sub_resource type="BoxMesh" id="BoxMesh_l_domek2_Lewa"]
-size = Vector3(0.02, 0.08, 6.4)
-
-[sub_resource type="BoxMesh" id="BoxMesh_l_domek2_Prawa"]
-size = Vector3(0.02, 0.08, 6.4)
 
 [node name="Domek" type="Node3D" unique_id=210572468]
 script = ExtResource("1_km06p")
@@ -158,89 +158,84 @@ panel_offset = Vector3(0, 1.1225, 0.625)
 panel_material = ExtResource("9_xbib3")
 panel_model = "res://assets/models/building/door-rotate-square-a.glb"
 
-[node name="Tynk" type="CSGCombiner3D" parent="Shell"]
+[node name="Tynk" type="CSGCombiner3D" parent="Shell" unique_id=186843248]
 
-[node name="Przod" type="CSGBox3D" parent="Shell/Tynk"]
+[node name="Przod" type="CSGBox3D" parent="Shell/Tynk" unique_id=837350916]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.34, -2.825)
 size = Vector3(10.18, 2.68, 0.21)
 material = ExtResource("10_d7vje")
 
-[node name="Tyl" type="CSGBox3D" parent="Shell/Tynk"]
+[node name="Tyl" type="CSGBox3D" parent="Shell/Tynk" unique_id=1729599047]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.34, 3.785)
 size = Vector3(10.18, 2.68, 0.21)
 material = ExtResource("10_d7vje")
 
-[node name="Lewa" type="CSGBox3D" parent="Shell/Tynk"]
+[node name="Lewa" type="CSGBox3D" parent="Shell/Tynk" unique_id=1392556615]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.02, 1.34, 0.48)
 size = Vector3(0.14, 2.68, 6.82)
 material = ExtResource("10_d7vje")
 
-[node name="Prawa" type="CSGBox3D" parent="Shell/Tynk"]
+[node name="Prawa" type="CSGBox3D" parent="Shell/Tynk" unique_id=1710551431]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.02, 1.34, 0.48)
 size = Vector3(0.14, 2.68, 6.82)
 material = ExtResource("10_d7vje")
 
-[node name="Osciezyna" type="CSGBox3D" parent="Shell/Tynk"]
+[node name="Osciezyna" type="CSGBox3D" parent="Shell/Tynk" unique_id=2095765130]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.295, -2.9)
 size = Vector3(1.9, 2.59, 0.36)
 material = ExtResource("10_d7vje")
 
-[node name="OknoPrzod1" type="CSGBox3D" parent="Shell/Tynk"]
+[node name="OknoPrzod1" type="CSGBox3D" parent="Shell/Tynk" unique_id=82293684]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 1.695, -2.825)
 operation = 2
 size = Vector3(1.72, 0.87, 0.81)
 
-[node name="OknoTyl1" type="CSGBox3D" parent="Shell/Tynk"]
+[node name="OknoTyl1" type="CSGBox3D" parent="Shell/Tynk" unique_id=2008978797]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 1.695, 3.785)
 operation = 2
 size = Vector3(1.72, 0.87, 0.81)
 
-[node name="OknoPrzod2" type="CSGBox3D" parent="Shell/Tynk"]
+[node name="OknoPrzod2" type="CSGBox3D" parent="Shell/Tynk" unique_id=1897632173]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 1.695, -2.825)
 operation = 2
 size = Vector3(1.72, 0.87, 0.81)
 
-[node name="OknoTyl2" type="CSGBox3D" parent="Shell/Tynk"]
+[node name="OknoTyl2" type="CSGBox3D" parent="Shell/Tynk" unique_id=733054460]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 1.695, 3.785)
 operation = 2
 size = Vector3(1.72, 0.87, 0.81)
 
-[node name="Drzwi" type="CSGBox3D" parent="Shell/Tynk"]
+[node name="Drzwi" type="CSGBox3D" parent="Shell/Tynk" unique_id=676665958]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.095, -2.9)
 operation = 2
 size = Vector3(1.2, 2.39, 0.96)
 
-[node name="DrzwiTyl" type="CSGBox3D" parent="Shell/Tynk"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 3.785)
-operation = 2
-size = Vector3(1.22, 2.4, 0.81)
-
-[node name="ListwaPrzodLewo" type="MeshInstance3D" parent="Shell"]
+[node name="ListwaPrzodLewo" type="MeshInstance3D" parent="Shell" unique_id=86105528]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.775, 0.07, -2.71)
 material_override = ExtResource("11_ymls4")
 mesh = SubResource("BoxMesh_l_domek2_PrzodLewo")
 
-[node name="ListwaPrzodPrawo" type="MeshInstance3D" parent="Shell"]
+[node name="ListwaPrzodPrawo" type="MeshInstance3D" parent="Shell" unique_id=1812645859]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.775, 0.07, -2.71)
 material_override = ExtResource("11_ymls4")
 mesh = SubResource("BoxMesh_l_domek2_PrzodPrawo")
 
-[node name="ListwaTylLewo" type="MeshInstance3D" parent="Shell"]
+[node name="ListwaTylLewo" type="MeshInstance3D" parent="Shell" unique_id=1209540602]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.78, 0.07, 3.67)
 material_override = ExtResource("11_ymls4")
 mesh = SubResource("BoxMesh_l_domek2_TylLewo")
 
-[node name="ListwaTylPrawo" type="MeshInstance3D" parent="Shell"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.78, 0.07, 3.67)
+[node name="ListwaTylPrawo" type="MeshInstance3D" parent="Shell" unique_id=617660444]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1330664, 0.07, 3.67)
 material_override = ExtResource("11_ymls4")
 mesh = SubResource("BoxMesh_l_domek2_TylPrawo")
 
-[node name="ListwaLewa" type="MeshInstance3D" parent="Shell"]
+[node name="ListwaLewa" type="MeshInstance3D" parent="Shell" unique_id=643966819]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.94, 0.07, 0.48)
 material_override = ExtResource("11_ymls4")
 mesh = SubResource("BoxMesh_l_domek2_Lewa")
 
-[node name="ListwaPrawa" type="MeshInstance3D" parent="Shell"]
+[node name="ListwaPrawa" type="MeshInstance3D" parent="Shell" unique_id=2037845038]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.94, 0.07, 0.48)
 material_override = ExtResource("11_ymls4")
 mesh = SubResource("BoxMesh_l_domek2_Prawa")
