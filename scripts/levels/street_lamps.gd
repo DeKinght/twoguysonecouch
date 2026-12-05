@@ -2,7 +2,9 @@ class_name StreetLamps
 extends Node3D
 ## Latarnie w mieście - da się je przewrócić autem.
 ##
-## Stojące latarnie rysuje jeden MultiMesh (tanio), każda ma własną kolizję (słupek). Gdy van
+## Stojące latarnie rysują MultiMesh-e - po jednym na kwadrat CHUNK m (zasięg rysowania liczy
+## się od środka kwadratu, więc latarnie nie znikają, gdy gracz jest daleko od środka miasta).
+## Każda latarnia ma własną kolizję (słupek). Gdy van
 ## albo auto z ruchu ulicznego wjedzie w latarnię szybciej niż BREAK_SPEED (15 km/h), latarnia
 ## pęka u podstawy: przewraca się w stronę uderzenia (krótka animacja, iskry), leży na ziemi
 ## i nie ma kolizji - da się przez nią przejechać. Auto, które ją ścięło, lekko zwalnia.
@@ -22,6 +24,7 @@ const RESPAWN_AFTER: float = 25.0
 const RESPAWN_FAR: float = 30.0
 const POLE_HEIGHT: float = 4.0
 const CELL: float = 8.0
+const CHUNK: float = 72.0
 const FADE_END: float = 170.0
 const FADE_MARGIN: float = 40.0
 
@@ -31,7 +34,8 @@ var lamps: Array = []
 
 var _broken: Dictionary = {}       ## numer -> {"t": czas przewrócenia, "node": leżąca latarnia}
 var _shapes: Array[CollisionShape3D] = []
-var _multis: Array[MultiMesh] = []
+var _chunk_mms: Dictionary = {}    ## kwadrat -> [MultiMesh dla każdej części modelu]
+var _slot: Array = []              ## numer latarni -> [kwadrat, indeks w jego MultiMesh-ach]
 var _parts: Array = []             ## [siatka, transform lokalny, materiał] modelu latarni
 var _grid: Dictionary = {}         ## Vector2i -> [numery]
 var _time: float = 0.0
@@ -58,22 +62,34 @@ func build() -> void:
 			p = p.get_parent()
 		_parts.append([mi.mesh, t, mi.material_override])
 	model.free()
-	for part: Array in _parts:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = part[0]
-		mm.instance_count = lamps.size()
-		for i in lamps.size():
-			mm.set_instance_transform(i, _lamp_transform(i) * (part[1] as Transform3D))
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		if part[2] != null:
-			mmi.material_override = part[2]
-		mmi.visibility_range_end = FADE_END
-		mmi.visibility_range_end_margin = FADE_MARGIN
-		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-		add_child(mmi)
-		_multis.append(mm)
+	var by_chunk: Dictionary = {}
+	for i in lamps.size():
+		var pos: Vector3 = lamps[i][0]
+		var key := Vector2i(floori(pos.x / CHUNK), floori(pos.z / CHUNK))
+		if not by_chunk.has(key):
+			by_chunk[key] = []
+		_slot.append([key, (by_chunk[key] as Array).size()])
+		(by_chunk[key] as Array).append(i)
+	for key: Vector2i in by_chunk:
+		var ids: Array = by_chunk[key]
+		var list: Array = []
+		for part: Array in _parts:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = part[0]
+			mm.instance_count = ids.size()
+			for k in ids.size():
+				mm.set_instance_transform(k, _lamp_transform(ids[k]) * (part[1] as Transform3D))
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = mm
+			if part[2] != null:
+				mmi.material_override = part[2]
+			mmi.visibility_range_end = FADE_END
+			mmi.visibility_range_end_margin = FADE_MARGIN
+			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			add_child(mmi)
+			list.append(mm)
+		_chunk_mms[key] = list
 	var body := StaticBody3D.new()
 	body.name = "LampCollision"
 	body.collision_layer = 1
@@ -217,8 +233,8 @@ func _rpc_break(i: int, dir: Vector3, speed: float) -> void:
 	if i < 0 or i >= lamps.size() or _broken.has(i):
 		return
 	_shapes[i].set_deferred("disabled", true)
-	for mm: MultiMesh in _multis:
-		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), lamps[i][0]))
+	for mm: MultiMesh in _chunk_mms[_slot[i][0]]:
+		mm.set_instance_transform(_slot[i][1], Transform3D(Basis().scaled(Vector3.ZERO), lamps[i][0]))
 	_broken[i] = {"t": _time, "node": _fall(i, dir, speed)}
 
 
@@ -231,8 +247,9 @@ func _rpc_restore(i: int) -> void:
 		lying.queue_free()
 	_broken.erase(i)
 	_shapes[i].set_deferred("disabled", false)
-	for k in _multis.size():
-		_multis[k].set_instance_transform(i, _lamp_transform(i) * (_parts[k][1] as Transform3D))
+	var list: Array = _chunk_mms[_slot[i][0]]
+	for k in list.size():
+		(list[k] as MultiMesh).set_instance_transform(_slot[i][1], _lamp_transform(i) * (_parts[k][1] as Transform3D))
 
 
 ## Latarnia pada w stronę uderzenia: obrót wokół podstawy (przyspiesza jak prawdziwy słup),

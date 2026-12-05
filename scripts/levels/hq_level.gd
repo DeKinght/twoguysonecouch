@@ -382,6 +382,9 @@ func _is_inside_hq(p: Vector3) -> bool:
 
 ## Przyjęte zlecenie: miasto wokół Siedziby + przebieg zlecenia (JobSession "World/Job").
 ## Zakończone (accepted_job puste): miasto znika razem z meblami i ruchem ulicznym.
+var _loading_job: bool = false
+
+
 func _on_job_state(pc: JobComputer) -> void:
 	if _gate != null:
 		_gate.locked_reason = GATE_LOCKED_TEXT if pc.accepted_job == "" else ""
@@ -392,12 +395,23 @@ func _on_job_state(pc: JobComputer) -> void:
 			world = null
 			pc.session = null
 		return
-	if world != null or pc.world_seed == 0:
+	if world != null or pc.world_seed == 0 or _loading_job:
 		return
 	var job: Dictionary = JobCatalog.get_job(pc.accepted_job)
 	if job.is_empty():
 		push_warning("Nie ma zlecenia %s" % pc.accepted_job)
 		return
+	# Generowanie miasta zatrzymuje grę na sekundę - najpierw pasek "wczytywanie", żeby było
+	# wiadomo, czemu (czekamy, aż się narysuje).
+	_loading_job = true
+	var bar := LoadingBar.open(self, "Wczytywanie zlecenia...", "Miasto, dom klienta i ruch uliczny")
+	for i in 3:  # (klatki procesu - działa też bez okna, np. na serwerze)
+		await get_tree().process_frame
+	_loading_job = false
+	if world != null or pc.accepted_job == "" or pc.world_seed == 0:
+		bar.close()
+		return
+	job = JobCatalog.get_job(pc.accepted_job)
 	world = WorldGenerator.new()
 	world.name = "World"
 	world.job = job
@@ -412,6 +426,7 @@ func _on_job_state(pc: JobComputer) -> void:
 	session.setup(job, world.destination_house, required)
 	world.add_child(session)
 	pc.session = session
+	bar.close()
 
 
 # --- Pomocnicze ----------------------------------------------------------------------------
