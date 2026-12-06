@@ -174,7 +174,7 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3, hit_height: fl
 		rb.set_meta("ragdoll_part", part)
 		rb.mass = (p[4] as float) * MASS_SCALE
 		rb.collision_layer = RAGDOLL_LAYER
-		rb.collision_mask = 1 | 4 | RAGDOLL_LAYER  # świat (też auta), przedmioty, inne ragdolle
+		rb.collision_mask = 1 | 4 | RAGDOLL_LAYER | GardenProps.PROP_LAYER  # świat (też auta), przedmioty, inne ragdolle, rzeczy w ogrodach
 		rb.linear_damp = 0.12
 		rb.angular_damp = 2.5
 		rb.continuous_cd = true  # cienkie ręce i nogi nie przelatują przez ściany z siatki (trimesh)

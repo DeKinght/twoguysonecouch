@@ -182,17 +182,23 @@ func _check_vehicle(v: RigidBody3D) -> void:
 	var cx: int = floori(pos.x / CELL)
 	var cz: int = floori(pos.z / CELL)
 	var seen: Dictionary = {}
+	var reach: float = ext.length() + 1.5  # + pół najdłuższego przęsła (2.3 m) i zapas
+	var reach2: float = reach * reach
 	for dx in range(-1, 2):
 		for dz in range(-1, 2):
 			for i: int in _grid.get(Vector2i(cx + dx, cz + dz), []):
 				if seen.has(i) or _broken.has(i):
 					continue
 				seen[i] = true
+				var a: Vector3 = panels[i][1]
+				var b: Vector3 = panels[i][2]
+				var mx: float = (a.x + b.x) * 0.5 - pos.x
+				var mz: float = (a.z + b.z) * 0.5 - pos.z
+				if mx * mx + mz * mz > reach2:  # daleko - bez liczenia w układzie auta
+					continue
 				var spec: Dictionary = types[panels[i][0]]
 				if speed < float(spec["speed"]):
 					continue
-				var a: Vector3 = panels[i][1]
-				var b: Vector3 = panels[i][2]
 				# Kilka punktów wzdłuż przęsła (na wysokości zderzaka) w układzie pojazdu.
 				var hit: bool = false
 				for t: float in [0.1, 0.5, 0.9]:

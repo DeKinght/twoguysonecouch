@@ -125,6 +125,7 @@ var _collision: StaticBody3D
 var lamps: StreetLamps
 ## Ogrodzenia ogrodów na przedmieściach (też da się je staranować).
 var fences: GardenFences
+var props: GardenProps
 ## Działki przedmieścia: domy z ogrodami, chodniki (SuburbBuilder).
 var suburb: SuburbBuilder
 ## Chodniki na przedmieściach: osie odcinków [a, b] (np. pod przyszły ruch pieszy).
@@ -162,6 +163,10 @@ func generate(world_seed: int) -> void:
 	add_child(fences)
 	suburb = SuburbBuilder.new(self)
 	suburb.fences = fences
+	props = GardenProps.new()
+	props.name = "Props"
+	add_child(props)
+	suburb.props = props
 
 	_make_lines()
 	_make_edges()
@@ -178,6 +183,7 @@ func generate(world_seed: int) -> void:
 	_build_ground()
 	_build_roads()
 	suburb.define_fences()
+	suburb.define_props()
 	_build_blocks()
 	suburb.build_sidewalks()
 	for entry: Array in _to_decorate:  # po działkach - przed wjazdami nie stawiamy latarni ani aut
@@ -189,6 +195,7 @@ func generate(world_seed: int) -> void:
 	_flush_batches()
 	lamps.build()
 	fences.build()
+	props.build()
 	_apply_atmosphere()
 	var traffic := TrafficManager.new()
 	traffic.name = "Traffic"

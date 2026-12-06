@@ -86,6 +86,8 @@ const REAR_STYLES: Dictionary = {
 
 var gen: WorldGenerator
 var fences: GardenFences
+var props: GardenProps
+var _model_parts_cache: Dictionary = {}
 var lots: Array = []               ## {mods, d, w, depth, kind, front, shift, house}
 var lot_of: Dictionary = {}        ## moduł przy ulicy -> indeks działki
 var yard_claims: Dictionary = {}   ## moduł parku -> {kierunek działki: zabrana głębokość}
@@ -603,7 +605,8 @@ func _front_garden(ctx: _Ctx) -> void:
 			if not ctx.is_free(u - 0.5, u + 0.5, v - 0.4, v + 0.4):
 				continue
 			if _rng.randf() < 0.5:
-				gen._add(WorldGenerator.SUB % "planter", Transform3D(Basis(Vector3.UP, ctx.face_yaw + PI).scaled(Vector3.ONE * 3.5), ctx.at(u, v)))
+				props.add(_model_type(WorldGenerator.SUB % "planter", GardenProps.Kind.KNOCK, 35.0),
+						Transform3D(Basis(Vector3.UP, ctx.face_yaw + PI).scaled(Vector3.ONE * 3.5), ctx.at(u, v)))
 			else:
 				_bush(ctx.at(u, v), _rng.randf_range(1.4, 1.9))
 	# Drzewko w rogu ogródka.
@@ -628,12 +631,11 @@ func _front_garden(ctx: _Ctx) -> void:
 		var dir: float = 1.0 if float(g[1]) + count * 0.75 + 0.3 < ctx.u1 else -1.0
 		var u: float = (float(g[1]) + 0.55) if dir > 0.0 else (float(g[0]) - 0.55)
 		var v: float = FENCE_V + 0.55
-		var colors: Array = BIN_COLORS.duplicate()
 		for k in count:
 			var uk: float = u + dir * k * 0.75
 			if not ctx.is_free(uk - 0.35, uk + 0.35, v - 0.4, v + 0.4) or gen._in_house(ctx.at(uk, v), 0.3):
 				break
-			_bin(ctx.at(uk, v), ctx.face_yaw, colors[k % colors.size()])
+			_bin(ctx.at(uk, v), ctx.face_yaw, k % BIN_COLORS.size())
 		ctx.busy.append([minf(u, u + dir * count * 0.75) - 0.4, maxf(u, u + dir * count * 0.75) + 0.4, v - 0.5, v + 0.5])
 	# Skrzynka na listy przy furtce.
 	if ctx.front_style != "" and ctx.front_style != "hedge" and _rng.randf() < 0.6:
@@ -731,15 +733,15 @@ func _patio(ctx: _Ctx, cu0: float, cu1: float, v0: float, v1: float) -> void:
 	ctx.busy.append([uc - w * 0.5, uc + w * 0.5, pv0, pv0 + dpt + 0.3])
 	var c: Vector3 = ctx.at(uc, pv0 + dpt * 0.55)
 	var round_table: bool = _rng.randf() < 0.4
-	gen._prop(WorldGenerator.FURN % ("tableRound" if round_table else "table"), 1.8, c, ctx.face_yaw)
+	_knock_prop(WorldGenerator.FURN % ("tableRound" if round_table else "table"), 1.8, c, ctx.face_yaw, 20.0)
 	var chairs: Array = [[-1.05, 0.0, PI * 0.5], [1.05, 0.0, -PI * 0.5]]
 	if not round_table:
 		chairs = [[-0.4, -0.75, 0.0], [0.4, -0.75, 0.0], [-0.4, 0.75, PI], [0.4, 0.75, PI]]
 	for ch: Array in chairs:
 		var p: Vector3 = c + ctx.along * float(ch[0]) + ctx.to_road * float(ch[1])
-		gen._prop(WorldGenerator.FURN % "chair", 1.9, p, ctx.face_yaw + float(ch[2]) + _rng.randf_range(-0.2, 0.2), false)
+		_knock_prop(WorldGenerator.FURN % "chair", 1.9, p, ctx.face_yaw + float(ch[2]) + _rng.randf_range(-0.2, 0.2), 6.0, false)
 	if _rng.randf() < 0.5:
-		gen._prop(WorldGenerator.COM % "detail-parasol-a", 5.5, c, _rng.randf() * TAU, false)
+		_knock_prop(WorldGenerator.COM % "detail-parasol-a", 5.5, c, _rng.randf() * TAU, 5.0, false)
 	if _rng.randf() < 0.6:
 		var gu: float = uc + (w * 0.5 - 0.5) * (1.0 if _rng.randf() < 0.5 else -1.0)
 		_grill(ctx.at(gu, pv0 + 0.6), ctx.face_yaw)
@@ -747,47 +749,38 @@ func _patio(ctx: _Ctx, cu0: float, cu1: float, v0: float, v1: float) -> void:
 
 # --- Drobne obiekty (z prostych brył, do zbiorczej siatki) ---------------------------------------
 
+## Krzak: zgniata się pod kołami i odrasta (bez kolizji, jak dotąd).
 func _bush(p: Vector3, s: float) -> void:
-	gen._add(WorldGenerator.NATURE % WorldGenerator.BUSHES[_rng.randi_range(0, WorldGenerator.BUSHES.size() - 1)],
-			Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * s), p))
+	var path: String = WorldGenerator.NATURE % WorldGenerator.BUSHES[_rng.randi_range(0, WorldGenerator.BUSHES.size() - 1)]
+	props.add(_model_type(path, GardenProps.Kind.SQUASH), Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * s), p),
+			AABB(), 0.3 * s)
 
 
+## Drzewo: młode ugina się pod autem, duże ma twardy pień i trzęsie koroną.
 func _tree(p: Vector3, big: bool) -> void:
+	var path: String
+	var t: Transform3D
 	if _rng.randf() < 0.5:
-		gen._add(WorldGenerator.SUB % ("tree-large" if big else "tree-small"),
-				Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(7.0, 8.5)), p))
+		path = WorldGenerator.SUB % ("tree-large" if big else "tree-small")
+		t = Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(7.0, 8.5)), p)
 	else:
-		gen._add(WorldGenerator.NATURE % WorldGenerator.TREES[_rng.randi_range(0, WorldGenerator.TREES.size() - 1)],
-				Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * (_rng.randf_range(1.0, 1.4) if big else _rng.randf_range(0.7, 0.95))), p))
-	gen._box_collider(p + Vector3(0, 1.5, 0), Vector3(0.5, 3.0, 0.5), 0.0)
+		path = WorldGenerator.NATURE % WorldGenerator.TREES[_rng.randi_range(0, WorldGenerator.TREES.size() - 1)]
+		t = Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * (_rng.randf_range(1.0, 1.4) if big else _rng.randf_range(0.7, 0.95))), p)
+	var kind: int = GardenProps.Kind.SHAKE if big else GardenProps.Kind.BEND
+	props.add(_model_type(path, kind), t, AABB(Vector3(-0.25, 0, -0.25), Vector3(0.5, 3.0, 0.5)), 0.75 if big else 0.55)
 
 
-## Pojemnik na śmieci na kółkach (bryła, pokrywa, uchwyt).
-func _bin(p: Vector3, yaw: float, color: Color) -> void:
-	var b := Basis(Vector3.UP, yaw)
-	gen._merge_box(Transform3D(b, p + Vector3(0, 0.5, 0)), Vector3(0.58, 1.0, 0.7), color)
-	gen._merge_box(Transform3D(b, p + Vector3(0, 1.03, 0.02)), Vector3(0.62, 0.06, 0.76), color.darkened(0.15))
-	gen._merge_box(Transform3D(b, p + b * Vector3(0, 0.98, -0.38)), Vector3(0.5, 0.05, 0.05), C_DARK)
-	gen._box_collider(p + Vector3(0, 0.52, 0), Vector3(0.6, 1.04, 0.74), yaw)
+## Pojemnik na śmieci na kółkach - auto go wybija/przepycha.
+func _bin(p: Vector3, yaw: float, color_idx: int) -> void:
+	props.add("bin_%d" % color_idx, Transform3D(Basis(Vector3.UP, yaw), p))
 
 
 func _mailbox(p: Vector3, yaw: float) -> void:
-	var b := Basis(Vector3.UP, yaw)
-	gen._merge_box(Transform3D(b, p + Vector3(0, 0.55, 0)), Vector3(0.06, 1.1, 0.06), C_DARK)
-	gen._merge_box(Transform3D(b, p + Vector3(0, 1.15, 0)), Vector3(0.36, 0.3, 0.16), [Color(0.75, 0.15, 0.12), C_DARK, Color(0.2, 0.35, 0.6)][_rng.randi_range(0, 2)])
+	props.add("mailbox_%d" % _rng.randi_range(0, 2), Transform3D(Basis(Vector3.UP, yaw), p))
 
 
-## Grill węglowy: nóżki, misa, pokrywa, półka boczna.
 func _grill(p: Vector3, yaw: float) -> void:
-	var b := Basis(Vector3.UP, yaw)
-	for k in 4:
-		var o := Vector3(0.18 if k % 2 == 0 else -0.18, 0.35, 0.18 if k < 2 else -0.18)
-		gen._merge_box(Transform3D(b, p + b * o), Vector3(0.04, 0.7, 0.04), C_DARK)
-	gen._merge_box(Transform3D(b, p + Vector3(0, 0.8, 0)), Vector3(0.55, 0.22, 0.45), Color(0.12, 0.12, 0.13))
-	gen._merge_box(Transform3D(b, p + Vector3(0, 0.96, 0)), Vector3(0.5, 0.12, 0.4), Color(0.15, 0.15, 0.16))
-	gen._merge_box(Transform3D(b, p + Vector3(0, 1.05, 0)), Vector3(0.12, 0.05, 0.05), Color(0.6, 0.6, 0.6))
-	gen._merge_box(Transform3D(b, p + b * Vector3(0.42, 0.72, 0)), Vector3(0.3, 0.03, 0.36), C_WOOD_LIGHT)
-	gen._box_collider(p + Vector3(0, 0.55, 0), Vector3(0.6, 1.1, 0.5), yaw)
+	props.add("grill", Transform3D(Basis(Vector3.UP, yaw), p))
 
 
 ## Drewniana szopa / domek narzędziowy z dwuspadowym daszkiem.
@@ -870,11 +863,11 @@ func _build_orchard(ctx: _Ctx) -> void:
 			if absf(u - gu) < 1.2 and j == 0:
 				continue
 			var p: Vector3 = ctx.at(u + _rng.randf_range(-0.3, 0.3), v + _rng.randf_range(-0.3, 0.3))
-			gen._add(WorldGenerator.NATURE % WorldGenerator.TREES[_rng.randi_range(0, 3)],
-					Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.6, 0.8)), p))
-			gen._box_collider(p + Vector3(0, 1.2, 0), Vector3(0.4, 2.4, 0.4), 0.0)
+			props.add(_model_type(WorldGenerator.NATURE % WorldGenerator.TREES[_rng.randi_range(0, 3)], GardenProps.Kind.BEND),
+					Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.6, 0.8)), p),
+					AABB(Vector3(-0.2, 0, -0.2), Vector3(0.4, 2.4, 0.4)), 0.5)
 	if _rng.randf() < 0.5:
-		gen._prop(WorldGenerator.FURN % "bench", 2.0, ctx.at(gu + 1.8, FENCE_V + 1.0), ctx.face_yaw + PI)
+		_knock_prop(WorldGenerator.FURN % "bench", 2.0, ctx.at(gu + 1.8, FENCE_V + 1.0), ctx.face_yaw + PI, 25.0)
 	if _rng.randf() < 0.4 and ctx.depth > M + 1.0:
 		_shed(ctx.at(ctx.u1 - 1.4, ctx.depth - 1.2), ctx.face_yaw)
 
@@ -1089,6 +1082,75 @@ func define_fences() -> void:
 	br.box(_t(Vector3(0, 0.825, 0)), Vector3(0.46, 1.65, 0.46), Color.WHITE)
 	co.box(_t(Vector3(0, 1.685, 0)), Vector3(0.54, 0.07, 0.54), C_CAP)
 	fences.define("brick_pillar", [_part(br, _brick_mat), _part(co)], 0.46, 1.65, 25.0, 0.6)
+
+
+## Rodzaje rzeczy ogrodowych z prostych brył (śmietniki, skrzynki, grill) - po define_fences.
+func define_props() -> void:
+	var K := GardenProps.Kind.KNOCK
+	# Pojemnik na śmieci (bryła, pokrywa, uchwyt).
+	for k in BIN_COLORS.size():
+		var color: Color = BIN_COLORS[k]
+		var a := _acc()
+		a.box(_t(Vector3(0, 0.5, 0)), Vector3(0.58, 1.0, 0.7), color)
+		a.box(_t(Vector3(0, 1.03, 0.02)), Vector3(0.62, 0.06, 0.76), color.darkened(0.15))
+		a.box(_t(Vector3(0, 0.98, -0.38)), Vector3(0.5, 0.05, 0.05), C_DARK)
+		props.define("bin_%d" % k, [_part(a)], K, AABB(Vector3(-0.3, 0, -0.37), Vector3(0.6, 1.04, 0.74)), 12.0, 100.0, true, 0.97)
+	# Skrzynka na listy na słupku.
+	var mail_colors: Array = [Color(0.75, 0.15, 0.12), C_DARK, Color(0.2, 0.35, 0.6)]
+	for k in mail_colors.size():
+		var a := _acc()
+		a.box(_t(Vector3(0, 0.55, 0)), Vector3(0.06, 1.1, 0.06), C_DARK)
+		a.box(_t(Vector3(0, 1.15, 0)), Vector3(0.36, 0.3, 0.16), mail_colors[k])
+		props.define("mailbox_%d" % k, [_part(a)], K, AABB(Vector3(-0.18, 0, -0.08), Vector3(0.36, 1.3, 0.16)), 6.0, 90.0, true, 0.99)
+	# Grill węglowy: nóżki, misa, pokrywa, półka boczna.
+	var g := _acc()
+	for k in 4:
+		g.box(_t(Vector3(0.18 if k % 2 == 0 else -0.18, 0.35, 0.18 if k < 2 else -0.18)), Vector3(0.04, 0.7, 0.04), C_DARK)
+	g.box(_t(Vector3(0, 0.8, 0)), Vector3(0.55, 0.22, 0.45), Color(0.12, 0.12, 0.13))
+	g.box(_t(Vector3(0, 0.96, 0)), Vector3(0.5, 0.12, 0.4), Color(0.15, 0.15, 0.16))
+	g.box(_t(Vector3(0, 1.05, 0)), Vector3(0.12, 0.05, 0.05), Color(0.6, 0.6, 0.6))
+	g.box(_t(Vector3(0.42, 0.72, 0)), Vector3(0.3, 0.03, 0.36), C_WOOD_LIGHT)
+	props.define("grill", [_part(g)], K, AABB(Vector3(-0.3, 0, -0.25), Vector3(0.87, 1.1, 0.5)), 15.0, 100.0, true, 0.97)
+
+
+## Części modelu [siatka, transform względem korzenia, materiał] (raz na ścieżkę).
+func _model_parts(path: String) -> Array:
+	if _model_parts_cache.has(path):
+		return _model_parts_cache[path]
+	var list: Array = []
+	if ResourceLoader.exists(path):
+		var model: Node3D = (load(path) as PackedScene).instantiate()
+		for mi: MeshInstance3D in gen._meshes(model):
+			list.append([mi.mesh, gen._relative(mi, model), mi.material_override])
+		model.free()
+	_model_parts_cache[path] = list
+	return list
+
+
+## Rodzaj rzeczy z modelu (bez przesunięcia - transform rzeczy jak w gen._add).
+func _model_type(path: String, kind: int, mass: float = 10.0) -> String:
+	var type: String = "%s|%d" % [path, kind]
+	if not props.has_type(type):
+		var fade: Array = gen._fade_rule(path)
+		props.define(type, _model_parts(path), kind, gen._model_aabb(path), mass, float(fade[1]) if not fade.is_empty() else 0.0)
+	return type
+
+
+## Mebel z modelu postawiony jak gen._prop (środek podstawy w `at`) - auto go wybija.
+func _knock_prop(path: String, scale: float, at: Vector3, yaw: float, mass: float, solid: bool = true) -> void:
+	var type: String = "m|%s|%.2f|%d" % [path, scale, int(solid)]
+	if not props.has_type(type):
+		var box: AABB = gen._model_aabb(path)
+		var bc: Vector3 = box.get_center()
+		var off := Transform3D(Basis.from_scale(Vector3.ONE * scale), Vector3(-bc.x * scale, -box.position.y * scale + 0.012, -bc.z * scale))
+		var parts: Array = []
+		for p: Array in _model_parts(path):
+			parts.append([p[0], off * (p[1] as Transform3D), p[2]])
+		var size: Vector3 = box.size * scale
+		var fade: Array = gen._fade_rule(path)
+		props.define(type, parts, GardenProps.Kind.KNOCK, AABB(Vector3(-size.x * 0.5, 0, -size.z * 0.5), size), mass,
+				float(fade[1]) if not fade.is_empty() else 110.0, solid, 0.98)
+	props.add(type, Transform3D(Basis(Vector3.UP, yaw), at))
 
 
 func _acc() -> WorldGenerator._MeshAcc:

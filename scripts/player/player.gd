@@ -376,10 +376,10 @@ func _physics_process(delta: float) -> void:
 	# ragdollem - wchodząc w leżącego, popychamy go). Ciągnięty przez nas kumpel nie blokuje.
 	# Leżący sam nikogo nie blokuje kapsułą (za niego zderza się ragdoll).
 	if _down_timer <= 0.0:
-		collision_mask = 5 | PLAYERS_LAYER | (0 if grabber.is_dragging() else Ragdoll.RAGDOLL_LAYER)
+		collision_mask = 5 | PLAYERS_LAYER | GardenProps.PROP_LAYER | (0 if grabber.is_dragging() else Ragdoll.RAGDOLL_LAYER)
 		collision_layer = PLAYERS_LAYER
 	else:
-		collision_mask = 5
+		collision_mask = 5 | GardenProps.PROP_LAYER
 		collision_layer = 0
 	var vy_before: float = velocity.y
 	if not velocity.is_finite():
