@@ -166,7 +166,7 @@ func _setup_workbench(layout: Node3D) -> void:
 	var pc := get_node_or_null("Computer") as JobComputer
 	bench.blocker_check = func() -> String:
 		if pc != null and pc.accepted_job != "":
-			return "nieczynny w trakcie zlecenia"
+			return "nieczynny w trakcie jazdy po mieście" if pc.is_free_roam() else "nieczynny w trakcie zlecenia"
 		if not _is_inside_hq(van.global_position):
 			return "wjedź autem do garażu"
 		return ""
@@ -397,26 +397,42 @@ func _on_job_state(pc: JobComputer) -> void:
 		return
 	if world != null or pc.world_seed == 0 or _loading_job:
 		return
-	var job: Dictionary = JobCatalog.get_job(pc.accepted_job)
-	if job.is_empty():
+	var free: bool = pc.is_free_roam()
+	var job: Dictionary = {} if free else JobCatalog.get_job(pc.accepted_job)
+	if job.is_empty() and not free:
 		push_warning("Nie ma zlecenia %s" % pc.accepted_job)
 		return
 	# Generowanie miasta zatrzymuje grę na sekundę - najpierw pasek "wczytywanie", żeby było
 	# wiadomo, czemu (czekamy, aż się narysuje).
 	_loading_job = true
-	var bar := LoadingBar.open(self, "Wczytywanie zlecenia...", "Miasto, dom klienta i ruch uliczny")
+	var bar := LoadingBar.open(self, "Wczytywanie miasta..." if free else "Wczytywanie zlecenia...",
+			"Miasto i ruch uliczny" if free else "Miasto, dom klienta i ruch uliczny")
 	for i in 3:  # (klatki procesu - działa też bez okna, np. na serwerze)
 		await get_tree().process_frame
 	_loading_job = false
 	if world != null or pc.accepted_job == "" or pc.world_seed == 0:
 		bar.close()
 		return
-	job = JobCatalog.get_job(pc.accepted_job)
+	job = {} if free else JobCatalog.get_job(pc.accepted_job)
 	world = WorldGenerator.new()
 	world.name = "World"
 	world.job = job
+	world.free_roam = free
 	add_child(world)
 	world.generate(pc.world_seed)
+	if free:
+		pass  # wolna jazda: bez przebiegu zlecenia (paska, czasu, mebli)
+	else:
+		_start_session(pc, job)
+	# Shadery miasta kompilujemy teraz, pod paskiem, a nie w czasie jazdy (patrz ShaderWarmup).
+	if ShaderWarmup.available():
+		bar.set_sub("Przygotowywanie grafiki...")
+		await ShaderWarmup.run(world, world.city_rect())
+	if is_instance_valid(bar):
+		bar.close()
+
+
+func _start_session(pc: JobComputer, job: Dictionary) -> void:
 	var session := JobSession.new()
 	session.name = "Job"
 	var required: Array[Grabbable] = []
@@ -426,12 +442,6 @@ func _on_job_state(pc: JobComputer) -> void:
 	session.setup(job, world.destination_house, required)
 	world.add_child(session)
 	pc.session = session
-	# Shadery miasta kompilujemy teraz, pod paskiem, a nie w czasie jazdy (patrz ShaderWarmup).
-	if ShaderWarmup.available():
-		bar.set_sub("Przygotowywanie grafiki...")
-		await ShaderWarmup.run(world, world.city_rect())
-	if is_instance_valid(bar):
-		bar.close()
 
 
 # --- Pomocnicze ----------------------------------------------------------------------------

@@ -7,6 +7,7 @@ extends CanvasLayer
 ## w oknie na cały pulpit; Esc zamyka najpierw aplikację, potem wylogowuje.
 ## Aplikacje (ComputerApp) są w APPS - nowa aplikacja = nowy wpis + skrypt w ui/computer/.
 ## Na czas korzystania: własny (większy) kursor, a sterowanie postacią jest zablokowane.
+## Mała ikonka busa w prawym dolnym rogu pulpitu: "uruchom bez zlecenia" (wolna jazda po mieście).
 
 signal closed
 
@@ -40,6 +41,12 @@ var _open_id: String = ""
 var _clock: Label
 var _balance: Label
 var _closing: bool = false
+var _free_roam: Button
+
+## Kafelek ikonki wolnej jazdy (mały, w rogu - to nie jest zwykła aplikacja ani zlecenie).
+const FREE_ROAM_TILE: Dictionary = {"id": "free_roam", "icon": "compass_van",
+	"tile": Color(0.36, 0.42, 0.55), "tile_dark": Color(0.2, 0.24, 0.33)}
+const FREE_ROAM_SIZE: float = 56.0
 
 
 func _ready() -> void:
@@ -289,6 +296,8 @@ func _build_ui() -> void:
 		icons.add_child(icon)
 		_icons[info["id"]] = icon
 
+	_desktop.add_child(_build_free_roam_button())
+
 	_window_host = Control.new()
 	_window_host.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_window_host.offset_bottom = -TASKBAR_H
@@ -404,6 +413,58 @@ func _build_taskbar() -> Control:
 	return bar
 
 
+## Mała ikonka w rogu pulpitu (pod oknami aplikacji): start / stan wolnej jazdy.
+func _build_free_roam_button() -> Control:
+	var holder := Control.new()
+	holder.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	holder.offset_left = -FREE_ROAM_SIZE - 26.0
+	holder.offset_top = -TASKBAR_H - FREE_ROAM_SIZE - 22.0
+	holder.offset_right = -26.0
+	holder.offset_bottom = -TASKBAR_H - 22.0
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_free_roam = Button.new()
+	_free_roam.flat = true
+	_free_roam.focus_mode = Control.FOCUS_NONE
+	_free_roam.custom_minimum_size = Vector2(FREE_ROAM_SIZE, FREE_ROAM_SIZE)
+	_free_roam.size = Vector2(FREE_ROAM_SIZE, FREE_ROAM_SIZE)
+	_free_roam.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_free_roam.pivot_offset = Vector2(FREE_ROAM_SIZE, FREE_ROAM_SIZE) * 0.5
+	var tile := DesktopIcon.make_tile(FREE_ROAM_TILE, FREE_ROAM_SIZE)
+	_free_roam.add_child(tile)
+	_free_roam.mouse_entered.connect(func() -> void:
+		_free_roam.create_tween().tween_property(_free_roam, "scale", Vector2.ONE * 1.1, 0.1))
+	_free_roam.mouse_exited.connect(func() -> void:
+		_free_roam.create_tween().tween_property(_free_roam, "scale", Vector2.ONE, 0.1))
+	_free_roam.pressed.connect(_on_free_roam_pressed)
+	holder.add_child(_free_roam)
+	return holder
+
+
+func _on_free_roam_pressed() -> void:
+	if computer.is_free_roam():
+		open_app("jobs")  # tam jest "Zakończ jazdę"
+	elif computer.accepted_job == "":
+		computer.request_free_roam()
+		close()  # miasto się wczytuje - od razu do auta
+
+
+func _refresh_free_roam() -> void:
+	if _free_roam == null:
+		return
+	if computer.is_free_roam():
+		_free_roam.disabled = false
+		_free_roam.modulate = Color.WHITE
+		_free_roam.tooltip_text = "Trwa wolna jazda - kliknij, żeby ją zakończyć (w Siedzibie, z zamkniętą bramą)"
+	elif computer.accepted_job == "":
+		_free_roam.disabled = false
+		_free_roam.modulate = Color.WHITE
+		_free_roam.tooltip_text = "Uruchom bez zlecenia - miasto się wczyta i brama się otworzy (wolna jazda)"
+	else:
+		_free_roam.disabled = true
+		_free_roam.modulate = Color(1, 1, 1, 0.35)
+		_free_roam.tooltip_text = "Niedostępne w trakcie zlecenia"
+
+
 func _separator() -> Control:
 	var s := ColorRect.new()
 	s.color = Color(1, 1, 1, 0.1)
@@ -418,6 +479,7 @@ func _refresh() -> void:
 	if _balance != null:
 		_balance.text = _money(Company.money)
 		_balance.add_theme_color_override("font_color", UITheme.TEXT if Company.money >= 0 else UITheme.DANGER_HOVER)
+	_refresh_free_roam()
 	if _icons.has("jobs"):
 		var icon: DesktopIcon = _icons["jobs"]
 		if computer.accepted_job != "":
