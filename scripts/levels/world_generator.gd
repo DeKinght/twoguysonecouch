@@ -1680,6 +1680,11 @@ func _add(path: String, t: Transform3D, variant: int = 0) -> void:
 	(_batches[key] as Array).append(t)
 
 
+## Prostokąt miasta (XZ, w układzie generatora) - np. dla rozgrzewki shaderów.
+func city_rect() -> Rect2:
+	return _city_rect()
+
+
 func _city_rect() -> Rect2:
 	var lo: Vector2 = _center2(Vector2i(_amin, _bmin)) - Vector2(M, M) * 0.5
 	var hi: Vector2 = _center2(Vector2i(_amax, _bmax)) + Vector2(M, M) * 0.5
