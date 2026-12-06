@@ -24,6 +24,12 @@ const BASE: Dictionary = {
 	"cargo_threshold_mult": 1.0, ## mnożnik progu uderzenia, od którego przedmiot w pace się psuje
 	"cab_color": Color(0, 0, 0, 0),  ## lakier kabiny (alfa 0 = fabryczny, z tekstury modelu)
 	"box_color": Color(0, 0, 0, 0),  ## lakier paki
+	"rim_color": Color(0, 0, 0, 0),  ## kolor felg (alfa 0 = fabryczne)
+	"livery": "",                    ## okleina paki (ścieżka tekstury, "" = brak)
+	"tint": Color(0, 0, 0, 0),       ## kolor szyb (alfa 0 = fabryczne)
+	"lights": Color(0, 0, 0, 0),     ## kolor reflektorów (alfa 0 = zgaszone, jak w modelu)
+	"plate": 0,                      ## styl tablicy (VanStyle.PLATE_STYLES)
+	"horn": "horn_stock",            ## dźwięk klaksonu (assets/audio/workshop/<nazwa>.wav)
 }
 
 static var CATEGORIES: Array[Dictionary] = [  # zmienna, bo lakiery dopisuje _static_init
@@ -70,7 +76,82 @@ static var CATEGORIES: Array[Dictionary] = [  # zmienna, bo lakiery dopisuje _st
 	},
 	{"id": "paint_cab", "name": "Lakier kabiny", "tiered": false, "focus": 5.95, "levels": []},
 	{"id": "paint_box", "name": "Lakier paki", "tiered": false, "focus": 5.3, "levels": []},
+	{"id": "wheels", "name": "Felgi", "tiered": false, "focus": 5.5, "levels": []},
+	{
+		"id": "livery", "name": "Okleina", "tiered": false, "focus": 5.3,
+		"levels": [
+			{"name": "Brak", "price": 0, "desc": "Goła blacha. Anonimowo, jak lubi nasz księgowy.", "mods": {}},
+			{"name": "No Questions Asked", "price": 900, "desc": "Dywan, buty, zero pytań. Policja też nie pyta - jeszcze.",
+				"mods": {"=livery": "res://assets/textures/liveries/livery_no_questions.png"}},
+			{"name": "We'll Take Half", "price": 900, "desc": "Rozwody to nasz chleb powszedni. Piła łańcuchowa w cenie.",
+				"mods": {"=livery": "res://assets/textures/liveries/livery_divorced.png"}},
+			{"name": "Insured By Prayer", "price": 900, "desc": "Ubezpieczenie? Mamy różaniec na lusterku.",
+				"mods": {"=livery": "res://assets/textures/liveries/livery_insured.png"}},
+			{"name": "Gentle With Your Drawers", "price": 900, "desc": "Delikatnie z bielizną. Z resztą jak leci.",
+				"mods": {"=livery": "res://assets/textures/liveries/livery_drawers.png"}},
+			{"name": "We've Moved Your Mom", "price": 900, "desc": "Dwa razy. I wcale nie narzekała.",
+				"mods": {"=livery": "res://assets/textures/liveries/livery_mom.png"}},
+		],
+	},
+	{
+		"id": "tint", "name": "Szyby", "tiered": false, "focus": 5.95,
+		"levels": [
+			{"name": "Fabryczne", "price": 0, "desc": "Wszyscy widzą, kto prowadzi. Słabo.", "mods": {}},
+			{"name": "Lekko przyciemniane", "price": 300, "desc": "Trochę prywatności przy dłubaniu w nosie na światłach.",
+				"mods": {"=tint": Color(0.25, 0.28, 0.32, 0.55)}},
+			{"name": "Ciemne", "price": 600, "desc": "Nikt nie zobaczy, co wieziesz na siedzeniu pasażera.",
+				"mods": {"=tint": Color(0.1, 0.11, 0.13, 0.8)}},
+			{"name": "Limuzyna", "price": 1000, "desc": "Czarne jak sumienie szefa. Ty też nic nie widzisz.",
+				"mods": {"=tint": Color(0.03, 0.03, 0.04, 0.94)}},
+			{"name": "Lustrzane", "price": 1200, "desc": "Klienci poprawiają sobie fryzurę, zanim zapłacą.",
+				"mods": {"=tint": Color(0.62, 0.64, 0.7, 0.8)}},
+		],
+	},
+	{
+		"id": "lights", "name": "Reflektory", "tiered": false, "focus": 0.0,
+		"levels": [
+			{"name": "Fabryczne", "price": 0, "desc": "Żarówki z demobilu. Świecą, kiedy mają humor.", "mods": {}},
+			{"name": "Białe LED", "price": 400, "desc": "Jasne jak przesłuchanie.", "mods": {"=lights": Color(1.0, 0.97, 0.9)}},
+			{"name": "Ksenon", "price": 600, "desc": "Niebieskawe. Oślepiasz ludzi, ale z klasą.", "mods": {"=lights": Color(0.7, 0.85, 1.0)}},
+			{"name": "Żółte", "price": 400, "desc": "Jak w starych rajdówkach. Mgła się boi.", "mods": {"=lights": Color(1.0, 0.82, 0.3)}},
+			{"name": "Różowy neon", "price": 800, "desc": "Klienci myślą, że przyjechał ktoś zupełnie inny.", "mods": {"=lights": Color(1.0, 0.35, 0.8)}},
+			{"name": "Zielone", "price": 800, "desc": "Wyglądasz jak UFO. Albo jak dealer.", "mods": {"=lights": Color(0.4, 1.0, 0.45)}},
+		],
+	},
+	{
+		"id": "plate", "name": "Tablica", "tiered": false, "focus": 0.0,
+		"levels": [
+			{"name": "Biała", "price": 0, "desc": "Zwykła tablica. Na razie legalna.", "mods": {}},
+			{"name": "Żółta", "price": 200, "desc": "Wygląda na zabytek. Jak twoje auto.", "mods": {"=plate": 1}},
+			{"name": "Czarna", "price": 300, "desc": "Dyplomatyczna. Mandaty same się gubią.", "mods": {"=plate": 2}},
+			{"name": "Kartonowa", "price": 300, "desc": "W firmowym kolorze kartonu.", "mods": {"=plate": 3}},
+			{"name": "Różowa", "price": 300, "desc": "Kontrowersyjna. Jak wszystko w tej firmie.", "mods": {"=plate": 4}},
+		],
+	},
+	{
+		"id": "horn", "name": "Klakson", "tiered": false, "focus": 0.3,
+		"levels": [
+			{"name": "Fabryczny", "price": 0, "desc": "Piszczy jak zmęczona kaczka. Q w aucie.", "mods": {}},
+			{"name": "Ciężarówka", "price": 700, "desc": "Wszyscy schodzą z drogi. Nawet ci na chodniku.", "mods": {"=horn": "horn_truck"}},
+			{"name": "Melodyjka", "price": 900, "desc": "Taki, za który dostaje się w zęby na parkingu.", "mods": {"=horn": "horn_melody"}},
+			{"name": "Klaun", "price": 500, "desc": "Bo firma i tak jest cyrkiem.", "mods": {"=horn": "horn_clown"}},
+			{"name": "Wściekła gęś", "price": 600, "desc": "Nikt nie wie, skąd to się wzięło. Nikt nie pyta.", "mods": {"=horn": "horn_goose"}},
+		],
+	},
 ]
+
+## Kolory felg: [nazwa, kolor].
+const RIM_COLORS: Array = [
+	["Czarne", Color(0.08, 0.08, 0.09)],
+	["Chrom", Color(0.9, 0.92, 0.95)],
+	["Złote", Color(0.95, 0.72, 0.22)],
+	["Czerwone", Color(0.82, 0.1, 0.1)],
+	["Pomarańczowe", Color(0.96, 0.5, 0.1)],
+	["Niebieskie", Color(0.12, 0.35, 0.85)],
+	["Zielone", Color(0.2, 0.7, 0.3)],
+	["Różowe", Color(0.95, 0.5, 0.7)],
+]
+const RIM_PRICE: int = 400
 
 ## 16 podstawowych kolorów lakieru: [nazwa, kolor].
 const PAINT_COLORS: Array = [
@@ -96,6 +177,14 @@ const PAINT_PRICE: int = 300
 
 static func _static_init() -> void:
 	for c: Dictionary in CATEGORIES:
+		if c["id"] == "wheels":
+			var rims: Array = c["levels"]
+			rims.clear()
+			rims.append({"name": "Fabryczne", "price": 0, "desc": "Stalówki z odzysku. Kołpaki ukradli w 2009.", "mods": {}})
+			for rc: Array in RIM_COLORS:
+				rims.append({"name": rc[0], "price": RIM_PRICE, "desc": "Felgi: %s." % String(rc[0]).to_lower(),
+						"mods": {"=rim_color": rc[1]}})
+			continue
 		if not String(c["id"]).begins_with("paint_"):
 			continue
 		var param: String = "=cab_color" if c["id"] == "paint_cab" else "=box_color"

@@ -11,6 +11,7 @@ extends Node
 ##   history  - ostatnie operacje na koncie [{t: czas unix, label, amount}] (aplikacja "Konto bankowe")
 ##   cash     - brudna gotówka spoza konta (w przyszłości: łupy z nocnych włamań, zakupy na darkwebie)
 ##   stash    - przedmioty kupione na darkwebie {id z DarkwebCatalog: ilość}
+##   extras   - ustawienia auta bez ceny, np. {"plate_text": "2GUY 1C"} (tekst tablicy)
 ## Kupno/montaż zgłasza stół warsztatowy (Workbench), który pilnuje, kto przy nim stoi.
 ## Spłatę kredytu i zakupy na darkwebie zgłasza komputer (request_* -> host); na razie są
 ## wyłączone flagami REPAY_ENABLED / BLACK_MARKET_ENABLED - cała logika już jest.
@@ -35,6 +36,8 @@ const REPAY_ENABLED: bool = false
 ## Zakupy w sklepie na darkwebie (płatne brudną gotówką).
 const BLACK_MARKET_ENABLED: bool = false
 const HISTORY_MAX: int = 40
+const DEFAULT_PLATE: String = "2GUY 1C"
+const PLATE_MAX: int = 8
 
 var money: int = START_MONEY
 var owned: Dictionary = {}
@@ -43,6 +46,7 @@ var debt: int = LOAN_TOTAL
 var history: Array = []
 var cash: int = 0
 var stash: Dictionary = {}
+var extras: Dictionary = {"plate_text": DEFAULT_PLATE}
 
 
 func _ready() -> void:
@@ -99,6 +103,24 @@ func server_equip(cat_id: String, lvl: int) -> bool:
 	equipped[cat_id] = lvl
 	_server_commit()
 	return true
+
+
+## Tekst tablicy rejestracyjnej (wielkie litery, cyfry, spacja i myślnik, do PLATE_MAX znaków).
+func server_set_plate_text(text: String) -> bool:
+	var clean: String = clean_plate(text)
+	if not multiplayer.is_server() or clean == "":
+		return false
+	extras["plate_text"] = clean
+	_server_commit()
+	return true
+
+
+static func clean_plate(text: String) -> String:
+	var out: String = ""
+	for ch in text.to_upper():
+		if (ch >= "A" and ch <= "Z") or (ch >= "0" and ch <= "9") or ch == " " or ch == "-":
+			out += ch
+	return out.strip_edges().substr(0, PLATE_MAX)
 
 
 ## Wypłata za zlecenie (może być ujemna - kary za szkody).
@@ -219,7 +241,7 @@ func server_send_to(peer_id: int) -> void:
 
 func _state() -> Dictionary:
 	return {"money": money, "owned": owned, "equipped": equipped, "debt": debt,
-			"history": history, "cash": cash, "stash": stash}
+			"history": history, "cash": cash, "stash": stash, "extras": extras}
 
 
 func _server_commit() -> void:
@@ -240,6 +262,7 @@ func _rpc_set_state(state: Dictionary) -> void:
 	history = state.get("history", history)
 	cash = int(state.get("cash", cash))
 	stash = state.get("stash", stash)
+	extras = state.get("extras", extras)
 	changed.emit()
 
 
@@ -255,6 +278,9 @@ func load_save() -> void:
 	history = cfg.get_value("company", "history", []) if ok else []
 	cash = int(cfg.get_value("black", "cash", 0)) if ok else 0
 	stash = cfg.get_value("black", "stash", {}) if ok else {}
+	extras = cfg.get_value("van", "extras", {}) if ok else {}
+	if not extras.has("plate_text"):
+		extras["plate_text"] = DEFAULT_PLATE
 	# Zapis z innej wersji gry: wyrzucamy części, których już nie ma w katalogu.
 	for cat_id: String in equipped.keys():
 		if UpgradeCatalog.level(cat_id, int(equipped[cat_id])).is_empty() or not owns(cat_id, int(equipped[cat_id])):
@@ -271,4 +297,5 @@ func _save() -> void:
 	cfg.set_value("company", "history", history)
 	cfg.set_value("black", "cash", cash)
 	cfg.set_value("black", "stash", stash)
+	cfg.set_value("van", "extras", extras)
 	cfg.save(PATH)

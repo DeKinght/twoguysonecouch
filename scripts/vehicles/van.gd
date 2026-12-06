@@ -171,6 +171,9 @@ func _ready() -> void:
 	_build_bench()
 	_build_zones()
 	_build_audio()
+	var style := VanStyle.new()  # okleina, szyby, reflektory, tablice, felgi, klakson (warsztat)
+	style.name = "Style"
+	add_child(style)
 
 	net_position = global_position
 	net_rotation = global_basis.get_rotation_quaternion()

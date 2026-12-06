@@ -1,6 +1,6 @@
 class_name Workbench
 extends Node3D
-## Stół warsztatowy (Siedziba): E = ulepszanie dostawczaka (ekran WorkshopScreen).
+## Stół warsztatowy (Siedziba): E = ulepszanie dostawczaka (menu ModShopMenu).
 ##
 ## Jak komputer: przy stole stoi jedna osoba naraz (`user_id` trzyma i rozsyła host),
 ## pozostali widzą "Warsztat zajęty". Kupno i montaż części idą przez hosta, który
@@ -16,7 +16,7 @@ var van: Van
 ## Ustawia poziom: zwraca "" gdy warsztat działa, inaczej powód (np. trwa zlecenie).
 var blocker_check: Callable
 
-var _screen_ui: WorkshopScreen
+var _screen_ui: ModShopMenu
 
 
 ## Strefa na E: pudło (w układzie stołu) trochę większe niż sam stół, żeby promień trafiał w nią.
@@ -75,6 +75,13 @@ func request_buy(cat_id: String, lvl: int) -> void:
 		_rpc_buy.rpc_id(1, cat_id, lvl)
 
 
+func request_plate_text(text: String) -> void:
+	if multiplayer.is_server():
+		_server_plate_text(multiplayer.get_unique_id(), text)
+	else:
+		_rpc_plate_text.rpc_id(1, text)
+
+
 func request_equip(cat_id: String, lvl: int) -> void:
 	if multiplayer.is_server():
 		_server_equip(multiplayer.get_unique_id(), cat_id, lvl)
@@ -106,6 +113,17 @@ func _rpc_buy(cat_id: String, lvl: int) -> void:
 func _rpc_equip(cat_id: String, lvl: int) -> void:
 	if multiplayer.is_server():
 		_server_equip(multiplayer.get_remote_sender_id(), cat_id, lvl)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_plate_text(text: String) -> void:
+	if multiplayer.is_server():
+		_server_plate_text(multiplayer.get_remote_sender_id(), text)
+
+
+func _server_plate_text(peer_id: int, text: String) -> void:
+	if user_id == peer_id and use_blocker() == "":
+		Company.server_set_plate_text(text)
 
 
 func _server_use(peer_id: int) -> void:
@@ -152,7 +170,7 @@ func _open_screen() -> void:
 	if player == null or _screen_ui != null:
 		request_leave()
 		return
-	_screen_ui = WorkshopScreen.new()
+	_screen_ui = ModShopMenu.new()
 	_screen_ui.bench = self
 	_screen_ui.player = player
 	_screen_ui.closed.connect(func() -> void:
