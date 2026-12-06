@@ -19,6 +19,13 @@ extends AnimatableBody3D
 const SCENE: String = "res://assets/characters/pedestrian/pedestrian.glb"
 ## Wielkość jak robotnik (CharacterModel.IMPORTED_SCALE): model 1,70 m -> ok. 1,36 m.
 const SCALE: float = 0.8
+## Każdy pieszy ma trochę inny wzrost: mnożnik SCALE z tego zakresu (stały dla id - taki sam u wszystkich graczy).
+const SIZE_MIN: float = 0.9
+const SIZE_MAX: float = 1.1
+## Tempo marszu: mnożnik losowego tempa (0,8-1,2 m/s) - spokojny, osiedlowy krok.
+const WALK_SPEED: float = 0.8
+## O ile w lewo schodzi z toru, wyprzedzając wolniejszego [m].
+const PASS_OFFSET: float = 0.75
 ## Warstwa fizyki 14: piesi (zderzają się z nimi tylko stojący gracze).
 const LAYER: int = 1 << 13
 const RADIUS: float = 0.27
@@ -65,6 +72,7 @@ var id: int = 0
 var manager: PedestrianManager
 var state: int = WALK
 var speed_base: float = 1.0
+var size: float = 1.0
 ## Odsunięcie od osi chodnika w prawo (piesi z naprzeciwka mijają się bez zderzeń) [m].
 var side: float = 0.3
 var vel: Vector3 = Vector3.ZERO
@@ -80,6 +88,10 @@ var _idle_for: float = 0.0
 var _check_t: float = 0.0
 var _hurry_t: float = 0.0
 var _push: Vector3 = Vector3.ZERO
+## Wyprzedzanie: chwilowe przesunięcie toru marszu w lewo [m] i jak długo jeszcze (odświeżane,
+## dopóki wolniejszy jest przed nami albo obok).
+var _pass: float = 0.0
+var _pass_t: float = 0.0
 var _stuck_t: float = 0.0
 var _ground_t: float = 0.0
 var _ground_y: float = 0.0
@@ -110,14 +122,16 @@ func _ready() -> void:
 	collision_layer = LAYER
 	collision_mask = 0
 	sync_to_physics = false
+	size = size_for(id)
 	var cap := CapsuleShape3D.new()
-	cap.radius = RADIUS
-	cap.height = CAPSULE_H
+	cap.radius = RADIUS * size
+	cap.height = CAPSULE_H * size
 	_shape = CollisionShape3D.new()
 	_shape.shape = cap
-	_shape.position.y = CAPSULE_H * 0.5
+	_shape.position.y = CAPSULE_H * size * 0.5
 	add_child(_shape)
 	model = make_visual()
+	model.scale *= size
 	add_child(model)
 	skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -132,6 +146,13 @@ func _ready() -> void:
 	_ground_y = global_position.y
 	_play(CLIP_IDLE, 0.0)
 	anim.seek(randf() * 9.0, true)  # nie wszyscy w tej samej fazie
+
+
+## Wzrost pieszego (mnożnik) z jego id - bez przesyłania, każdy liczy to samo.
+static func size_for(ped_id: int) -> float:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(ped_id * 7919 + 104729)
+	return r.randf_range(SIZE_MIN, SIZE_MAX)
 
 
 ## Model z animacjami: obrócony przodem do -Z (Meshy patrzy w +Z) i przeskalowany.
@@ -213,10 +234,10 @@ func _update_anim(speed: float, st: int, delta: float) -> void:
 		return
 	if speed > RUN_SPEED * 0.75:
 		_play(CLIP_RUN, 0.2)
-		anim.speed_scale = clampf(speed / RUN_ANIM_SPEED, 0.8, 1.7)
+		anim.speed_scale = clampf(speed / (RUN_ANIM_SPEED * size), 0.8, 1.7)
 	elif speed > 0.2 and st != IDLE and st != WAIT:
 		_play(CLIP_WALK)
-		anim.speed_scale = clampf(speed / WALK_ANIM_SPEED, 0.7, 2.4)
+		anim.speed_scale = clampf(speed / (WALK_ANIM_SPEED * size), 0.7, 2.4)  # wyższy = dłuższy krok
 	else:
 		_play(CLIP_IDLE, 0.35)
 		anim.speed_scale = 1.0
@@ -269,6 +290,8 @@ func host_tick(dt: float) -> void:
 			desired = _follow_path(g, speed)
 	if state == WALK or state == CROSS:
 		desired = _avoid(desired, speed)
+	_pass_t -= dt
+	_pass = move_toward(_pass, -PASS_OFFSET if _pass_t > 0.0 else 0.0, 0.9 * dt)
 	vel = vel.move_toward(desired, (ACCEL if _hurry_t <= 0.0 else ACCEL * 2.5) * dt)
 	var step: Vector3 = (vel + _push) * dt
 	if _push.length_squared() > 0.0025:
@@ -340,7 +363,7 @@ func _follow_path(g: SidewalkGraph, speed: float) -> Vector3:
 			var c: Vector3 = g.pos[node_c]
 			cdir = (c - b).normalized() if c.distance_to(b) > 0.01 else dir
 			carrot = b + cdir * (look - remain)
-	var lat: float = side if state == WALK else 0.15
+	var lat: float = side + _pass if state == WALK else 0.15
 	carrot += cdir.cross(Vector3.UP) * lat
 	var to: Vector3 = carrot - p
 	to.y = 0.0
@@ -445,12 +468,24 @@ func _avoid(desired: Vector3, speed: float) -> Vector3:
 			out += d / dist * (0.7 - dist) * 3.0  # za blisko - rozsuwamy się
 		var ahead: float = -d.dot(fwd)
 		var lateral: float = absf(d.dot(right))
-		if ahead > 0.15 and ahead < 1.3 and lateral < 0.5:
-			var ov: float = o.vel.dot(fwd)
-			if ov > 0.3:
-				limit = minf(limit, ov + (ahead - 0.7))  # idzie w tę samą stronę - za nim
+		var ov: float = o.vel.dot(fwd)
+		var faster: bool = ov > 0.3 and speed > ov + 0.12 and state == WALK
+		if faster and ahead > -0.6 and ahead < 1.6 and lateral < 1.2:
+			_pass_t = 0.8  # wolniejszy przed nami albo obok - zostajemy na lewym torze
+		if ahead > 0.15 and ahead < 1.5 and lateral < 0.65:
+			# W bok od niego: lewą stroną, jak się wyprzedza (z prawej tylko, gdy już tam jesteśmy).
+			var away: Vector3 = right if d.dot(right) > 0.3 else -right
+			if faster:
+				# Idzie w tę samą stronę, ale wolniej - wyprzedzamy (tuż za nim nie wchodzimy
+				# mu na pięty, póki się nie odsuniemy).
+				out += away * (1.5 - ahead) * 1.0
+				if ahead < 0.6 and lateral < 0.45:
+					limit = minf(limit, ov + 0.15)
+			elif ov > 0.3:
+				if lateral < 0.5:
+					limit = minf(limit, ov + (ahead - 0.7))  # tak samo szybko - idziemy za nim
 			elif o.vel.length() < 0.3:
-				out += right * (0.9 if d.dot(right) <= 0.0 else -0.9) * (1.3 - ahead)  # stoi - obchodzimy
+				out += away * 0.9 * (1.5 - ahead)  # stoi - obchodzimy
 	for pid: int in Net.players:
 		var pl := Net.players[pid] as Player
 		if pl == null or not is_instance_valid(pl) or pl.collision.disabled or pl.is_down():
@@ -641,7 +676,7 @@ func getup_pose() -> Array:
 	if dr.length() < 0.05:
 		dr = Vector2(facing().x, facing().z)
 	var yaw: float = atan2(dr.x, dr.y) - atan2(ref_dir.x, ref_dir.y)
-	var hips: Vector3 = ref[0]
+	var hips: Vector3 = (ref[0] as Vector3) * size
 	var off: Vector3 = Basis(Vector3.UP, yaw) * Vector3(hips.x, 0.0, hips.z)
 	var y: float = ground_at(Vector3(pel.x, pel.y + 0.5, pel.z))
 	if y == -INF:
@@ -687,7 +722,7 @@ func _finish_getup() -> void:
 		var fwd: Vector3 = hips.basis.z
 		var ref_fwd: Vector2 = stand[1]
 		var yaw: float = atan2(fwd.x, fwd.z) - atan2(ref_fwd.x, ref_fwd.y)
-		var ref_hips: Vector3 = stand[0]
+		var ref_hips: Vector3 = (stand[0] as Vector3) * size
 		var off: Vector3 = Basis(Vector3.UP, yaw) * Vector3(ref_hips.x, 0.0, ref_hips.z)
 		global_transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(hips.origin.x - off.x, global_position.y, hips.origin.z - off.z))
 	_shape.disabled = false
