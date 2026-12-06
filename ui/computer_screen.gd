@@ -1,32 +1,44 @@
 class_name ComputerScreen
 extends CanvasLayer
-## Widok ekranu komputera ze zleceniami. Tworzy go JobComputer u gracza, który usiadł.
+## Ekran komputera firmy ("TGOC OS"). Tworzy go JobComputer u gracza, który usiadł.
 ##
-## Najpierw kamera podjeżdża do monitora, potem pokazuje się "pulpit" z listą zleceń.
-## Esc albo "Wyloguj" zamyka: kamera wraca, gracz znów steruje postacią.
+## Najpierw kamera podjeżdża do monitora, potem pokazuje się pulpit: tapeta, ikony aplikacji
+## i pasek zadań (aplikacje, stan konta, zegar, "Wyloguj"). Kliknięcie ikony otwiera aplikację
+## w oknie na cały pulpit; Esc zamyka najpierw aplikację, potem wylogowuje.
+## Aplikacje (ComputerApp) są w APPS - nowa aplikacja = nowy wpis + skrypt w ui/computer/.
 ## Na czas korzystania: własny (większy) kursor, a sterowanie postacią jest zablokowane.
 
 signal closed
 
 const ZOOM_TIME: float = 0.45
 const CURSOR_SIZE: int = 40
+const TASKBAR_H: float = 62.0
+
+## Rejestr aplikacji: id, podpis ikony, skrypt (ComputerApp), wygląd kafelka.
+## icon = obrazek z assets/ui/hud albo glyph = rysunek ComputerGlyph.
+const APPS: Array[Dictionary] = [
+	{"id": "jobs", "title": "Zlecenia", "script": "res://ui/computer/jobs_app.gd",
+		"icon": "box", "tile": Color(0.949, 0.647, 0.255), "tile_dark": Color(0.78, 0.47, 0.13)},
+	{"id": "bank", "title": "Konto bankowe", "script": "res://ui/computer/bank_app.gd",
+		"icon": "coins", "tile": Color(0.16, 0.62, 0.58), "tile_dark": Color(0.08, 0.42, 0.4)},
+	{"id": "darkweb", "title": "Darkweb", "script": "res://ui/computer/darkweb_app.gd",
+		"glyph": "onion", "glyph_color": Color(0.3, 1.0, 0.45), "tile": Color(0.07, 0.08, 0.08),
+		"tile_dark": Color(0.0, 0.0, 0.0)},
+]
 
 var computer: JobComputer
 var player: Player
 
 var _camera: Camera3D
 var _root: Control
-var _list: VBoxContainer
-var _accept_buttons: Dictionary = {}  ## id zlecenia -> Button
-var _shown_board: int = -1
+var _desktop: Control
+var _window_host: Control
+var _icons: Dictionary = {}           ## id aplikacji -> DesktopIcon
+var _task_buttons: Dictionary = {}    ## id aplikacji -> Button na pasku zadań
+var _apps: Dictionary = {}            ## id aplikacji -> okno (PanelContainer) z ComputerApp w środku
+var _open_id: String = ""
 var _clock: Label
-## Panel trwającego zlecenia (postęp, wypłata, "Zakończ zlecenie").
-var _active: PanelContainer
-var _active_title: Label
-var _active_status: Label
-var _active_blocker: Label
-var _finish: Button
-var _active_timer: float = 0.0
+var _balance: Label
 var _closing: bool = false
 
 
@@ -49,11 +61,18 @@ func _ready() -> void:
 	_build_ui()
 	_root.modulate.a = 0.0
 	computer.state_changed.connect(_refresh)
+	Company.changed.connect(_refresh)
+	_refresh()
+	# Trwa zlecenie: od razu aplikacja Zleceń (tam jest "Zakończ zlecenie").
+	if computer.accepted_job != "":
+		open_app("jobs", false)
 
 
 func _exit_tree() -> void:
 	Settings.menu_open = false
 	_set_cursor(false)
+	if Company.changed.is_connected(_refresh):
+		Company.changed.disconnect(_refresh)
 	if is_instance_valid(_camera):
 		_camera.queue_free()
 	if is_instance_valid(player):
@@ -63,14 +82,17 @@ func _exit_tree() -> void:
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		close()
+		if _open_id != "":
+			var app: ComputerApp = _app(_open_id)
+			if app == null or not app.handle_cancel():
+				close_app()
+		else:
+			close()
 
 
 func _process(delta: float) -> void:
-	_active_timer -= delta
-	if _active_timer <= 0.0:
-		_active_timer = 0.25
-		_refresh_active()
+	if _open_id != "" and _app(_open_id) != null:
+		_app(_open_id).tick(delta)
 	if _clock != null:
 		var t: Dictionary = Time.get_time_dict_from_system()
 		_clock.text = "%02d:%02d" % [t["hour"], t["minute"]]
@@ -97,7 +119,137 @@ func _show_desktop() -> void:
 	create_tween().tween_property(_root, "modulate:a", 1.0, 0.18)
 
 
-# --- Interfejs -------------------------------------------------------------------------
+# --- Okna aplikacji ----------------------------------------------------------------------
+
+static func app_info(app_id: String) -> Dictionary:
+	for info: Dictionary in APPS:
+		if info["id"] == app_id:
+			return info
+	return {}
+
+
+func open_app(app_id: String, animate: bool = true) -> void:
+	var info: Dictionary = app_info(app_id)
+	if info.is_empty():
+		return
+	if _open_id != "" and _open_id != app_id:
+		_hide_window(_open_id, false)
+	_open_id = app_id
+	var window: Control = _apps.get(app_id)
+	if window == null:
+		window = _build_window(info)
+		_apps[app_id] = window
+	window.visible = true
+	_window_host.move_child(window, -1)
+	_app(app_id).on_open()
+	if animate:
+		window.pivot_offset = window.size * 0.5
+		window.scale = Vector2(0.96, 0.96)
+		window.modulate.a = 0.0
+		var tw := window.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(window, "scale", Vector2.ONE, 0.16)
+		tw.tween_property(window, "modulate:a", 1.0, 0.12)
+	else:
+		window.scale = Vector2.ONE
+		window.modulate.a = 1.0
+	_refresh_taskbar()
+
+
+func close_app() -> void:
+	if _open_id == "":
+		return
+	_hide_window(_open_id, true)
+	_open_id = ""
+	_refresh_taskbar()
+
+
+func _hide_window(app_id: String, animate: bool) -> void:
+	var window: Control = _apps.get(app_id)
+	if window == null:
+		return
+	if not animate:
+		window.visible = false
+		return
+	window.pivot_offset = window.size * 0.5
+	var tw := window.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_property(window, "scale", Vector2(0.97, 0.97), 0.1)
+	tw.tween_property(window, "modulate:a", 0.0, 0.1)
+	tw.chain().tween_callback(func() -> void:
+		if _open_id != app_id:
+			window.visible = false)
+
+
+func _app(app_id: String) -> ComputerApp:
+	var window: Control = _apps.get(app_id)
+	return window.get_meta("app") as ComputerApp if window != null else null
+
+
+func _build_window(info: Dictionary) -> Control:
+	var window := PanelContainer.new()
+	window.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		window.set("offset_" + side, 16 if side in ["left", "top"] else -16)
+	var frame := box(Color(0.05, 0.045, 0.07), 14, 0)
+	frame.shadow_color = Color(0, 0, 0, 0.45)
+	frame.shadow_size = 18
+	window.add_theme_stylebox_override("panel", frame)
+	_window_host.add_child(window)
+
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 0)
+	window.add_child(column)
+
+	# Pasek tytułu: kafelek aplikacji, nazwa, zamknięcie.
+	var bar := PanelContainer.new()
+	bar.add_theme_stylebox_override("panel", box(Color(info["tile_dark"]).lerp(Color(0.1, 0.09, 0.14), 0.55), 14, 0, true))
+	column.add_child(bar)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	bar.add_child(padded(row, 14, 7))
+	var mini_icon := DesktopIcon.make_tile(info, 34.0)
+	row.add_child(mini_icon)
+	var title := Label.new()
+	title.text = info["title"]
+	title.add_theme_font_override("font", UITheme.title_font())
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", UITheme.TEXT)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(title)
+	var hint := Label.new()
+	hint.text = "Esc - zamknij"
+	hint.theme_type_variation = "MutedLabel"
+	hint.add_theme_font_size_override("font_size", 16)
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(hint)
+	var close_btn := Button.new()
+	close_btn.text = "✕"
+	close_btn.tooltip_text = "Zamknij aplikację"
+	close_btn.custom_minimum_size = Vector2(44, 34)
+	close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	close_btn.pressed.connect(close_app)
+	hover_colour(close_btn, Color(1, 1, 1, 0.06), UITheme.DANGER)
+	row.add_child(close_btn)
+
+	var body := PanelContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var body_style := box(Color(0, 0, 0, 0), 14, 0)
+	body_style.corner_radius_top_left = 0
+	body_style.corner_radius_top_right = 0
+	body.add_theme_stylebox_override("panel", body_style)
+	body.clip_contents = true
+	column.add_child(body)
+	var app: ComputerApp = (load(info["script"]) as GDScript).new()
+	app.screen = self
+	app.computer = computer
+	app.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(app)
+	app.build()
+	window.set_meta("app", app)
+	return window
+
+
+# --- Pulpit ------------------------------------------------------------------------------
 
 func _build_ui() -> void:
 	_root = Control.new()
@@ -105,234 +257,183 @@ func _build_ui() -> void:
 	_root.theme = UITheme.get_theme()
 	add_child(_root)
 
-	# Obudowa monitora + "szkło" ekranu.
+	# Obudowa monitora + "szkło" ekranu (zaokrąglone rogi przycinają pulpit).
 	var bezel := Panel.new()
 	bezel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bezel.add_theme_stylebox_override("panel", _box(Color(0.08, 0.07, 0.1), 0, 0))
+	bezel.add_theme_stylebox_override("panel", box(Color(0.08, 0.07, 0.1), 0, 0))
 	bezel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(bezel)
-	var screen := PanelContainer.new()
-	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var glass := Panel.new()
+	glass.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
-		screen.set("offset_" + side, 26 if side in ["left", "top"] else -26)
-	screen.add_theme_stylebox_override("panel", _box(UITheme.BG_DARK, 18, 0))
-	_root.add_child(screen)
+		glass.set("offset_" + side, 26 if side in ["left", "top"] else -26)
+	glass.add_theme_stylebox_override("panel", box(UITheme.BG_DARK, 18, 0))
+	glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(glass)
 
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 0)
-	screen.add_child(column)
-	column.add_child(_build_top_bar())
+	_desktop = Control.new()
+	_desktop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_desktop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glass.add_child(_desktop)
+	_desktop.add_child(DesktopWallpaper.new())
 
-	var body := MarginContainer.new()
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	for side in ["left", "right", "top", "bottom"]:
-		body.add_theme_constant_override("margin_" + side, 40 if side != "top" else 28)
-	column.add_child(body)
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 18)
-	body.add_child(content)
+	# Ikony w kolumnie po lewej (tapeta jest tam przyciemniona).
+	var icons := VBoxContainer.new()
+	icons.position = Vector2(28, 28)
+	icons.add_theme_constant_override("separation", 14)
+	_desktop.add_child(icons)
+	for info: Dictionary in APPS:
+		var icon := DesktopIcon.new()
+		icon.info = info
+		icon.activated.connect(open_app.bind(info["id"]))
+		icons.add_child(icon)
+		_icons[info["id"]] = icon
 
-	var header := Label.new()
-	header.text = "Dostępne zlecenia"
-	header.theme_type_variation = "HeadingLabel"
-	header.add_theme_font_override("font", UITheme.title_font())
-	header.add_theme_font_size_override("font_size", 34)
-	content.add_child(header)
-	content.add_child(_build_active_panel())
+	_window_host = Control.new()
+	_window_host.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_window_host.offset_bottom = -TASKBAR_H
+	_window_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_desktop.add_child(_window_host)
 
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	content.add_child(scroll)
-	_list = VBoxContainer.new()
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 16)
-	scroll.add_child(_list)
-	_refresh()
+	_desktop.add_child(_build_taskbar())
+
+	# Zaokrąglone rogi ekranu: ramka w kolorze obudowy na wierzchu (clip_children nie działa
+	# zagnieżdżony, a zdjęcia w kartach zleceń już go używają).
+	var corners := Panel.new()
+	corners.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var frame := box(Color(0, 0, 0, 0), 18 + 24, 24)
+	frame.draw_center = false
+	frame.border_color = Color(0.08, 0.07, 0.1)
+	frame.set_expand_margin_all(24)
+	corners.add_theme_stylebox_override("panel", frame)
+	corners.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glass.add_child(corners)
 
 
-func _build_top_bar() -> Control:
+func _build_taskbar() -> Control:
 	var bar := PanelContainer.new()
-	bar.add_theme_stylebox_override("panel", _box(UITheme.BG_LIGHT, 18, 0, true))
+	bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bar.offset_top = -TASKBAR_H
+	var style := box(Color(0.07, 0.06, 0.1, 0.92), 0, 0)
+	style.border_width_top = 1
+	style.border_color = Color(1, 1, 1, 0.08)
+	bar.add_theme_stylebox_override("panel", style)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	bar.add_child(row)
+	row.add_theme_constant_override("separation", 8)
+	bar.add_child(padded(row, 12, 6))
 
-	var logo := TextureRect.new()
-	logo.texture = UITheme.load_texture(UITheme.LOGO_PATH)
-	logo.custom_minimum_size = Vector2(56, 40)
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	row.add_child(_padded(logo, 14, 8))
+	# "Start": logo firmy - wraca na pulpit.
+	var start := Button.new()
+	start.icon = UITheme.load_texture(UITheme.LOGO_PATH)
+	start.expand_icon = true
+	start.custom_minimum_size = Vector2(70, 48)
+	start.tooltip_text = "Pulpit"
+	start.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	start.pressed.connect(close_app)
+	hover_colour(start, Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.1))
+	row.add_child(start)
+	var os_name := Label.new()
+	os_name.text = "TGOC OS"
+	os_name.add_theme_font_override("font", UITheme.title_font())
+	os_name.add_theme_font_size_override("font_size", 20)
+	os_name.add_theme_color_override("font_color", UITheme.TAPE)
+	os_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(os_name)
+	row.add_child(_separator())
 
-	var app := Label.new()
-	app.text = "TGOC • Giełda zleceń"
-	app.add_theme_font_override("font", UITheme.title_font())
-	app.add_theme_font_size_override("font_size", 24)
-	app.add_theme_color_override("font_color", UITheme.TAPE)
-	app.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	app.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(app)
+	for info: Dictionary in APPS:
+		var b := Button.new()
+		b.text = info["title"]
+		b.toggle_mode = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		b.add_theme_font_size_override("font_size", 18)
+		var normal := box(Color(1, 1, 1, 0.0), 8, 0)
+		var active := box(Color(1, 1, 1, 0.1), 8, 0)
+		active.border_width_bottom = 3
+		active.border_color = info["tile"] if info["id"] != "darkweb" else info["glyph_color"]
+		for s: StyleBoxFlat in [normal, active]:
+			s.content_margin_left = 14
+			s.content_margin_right = 14
+		b.add_theme_stylebox_override("normal", normal)
+		b.add_theme_stylebox_override("hover", box(Color(1, 1, 1, 0.07), 8, 0))
+		b.add_theme_stylebox_override("pressed", active)
+		b.add_theme_stylebox_override("hover_pressed", active)
+		b.add_theme_color_override("font_pressed_color", UITheme.TEXT)
+		b.add_theme_color_override("font_hover_pressed_color", UITheme.TEXT)
+		var app_id: String = info["id"]
+		b.pressed.connect(func() -> void:
+			if _open_id == app_id:
+				close_app()
+			else:
+				open_app(app_id))
+		row.add_child(b)
+		_task_buttons[app_id] = b
 
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(spacer)
+
+	var coins := TextureRect.new()
+	coins.texture = UITheme.hud_icon("coins")
+	coins.custom_minimum_size = Vector2(30, 30)
+	coins.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	coins.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(coins)
+	_balance = Label.new()
+	_balance.add_theme_font_size_override("font_size", 19)
+	_balance.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_balance.tooltip_text = "Stan konta firmy"
+	_balance.mouse_filter = Control.MOUSE_FILTER_PASS
+	row.add_child(_balance)
+	row.add_child(_separator())
 	_clock = Label.new()
-	_clock.theme_type_variation = "MutedLabel"
 	_clock.add_theme_font_size_override("font_size", 20)
 	_clock.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(_clock)
+	row.add_child(_separator())
 
 	var logout := Button.new()
 	logout.text = "Wyloguj  [Esc]"
 	logout.theme_type_variation = "SmallButton"
 	logout.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	logout.pressed.connect(close)
-	_hover_colour(logout, UITheme.SECONDARY, UITheme.SECONDARY_HOVER)
-	row.add_child(_padded(logout, 10, 10))
+	hover_colour(logout, UITheme.SECONDARY, UITheme.DANGER)
+	row.add_child(logout)
 	return bar
 
 
-func _build_job_card(job: Dictionary) -> Control:
-	var card := PanelContainer.new()
-	var style := _box(UITheme.PANEL, 16, 2)
-	style.border_color = UITheme.PANEL_BORDER
-	card.add_theme_stylebox_override("panel", style)
-	# Najechanie na kartę: lekko jaśniejsze tło i obramowanie w kolorze kartonu.
-	card.mouse_entered.connect(func() -> void: _tween_style(card, style, UITheme.SECONDARY, UITheme.PRIMARY))
-	card.mouse_exited.connect(func() -> void: _tween_style(card, style, UITheme.PANEL, UITheme.PANEL_BORDER))
-
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 22)
-	card.add_child(_padded(row, 16, 16))
-
-	var picture := TextureRect.new()
-	picture.texture = UITheme.load_texture(job["image"])
-	picture.custom_minimum_size = Vector2(260, 170)
-	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	picture.mouse_filter = Control.MOUSE_FILTER_PASS
-	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", _box(UITheme.TAPE, 10, 0))
-	frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-	frame.mouse_filter = Control.MOUSE_FILTER_PASS
-	frame.add_child(picture)
-	row.add_child(frame)
-
-	var info := VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override("separation", 8)
-	info.mouse_filter = Control.MOUSE_FILTER_PASS
-	row.add_child(info)
-
-	var title := Label.new()
-	title.text = job["title"]
-	title.add_theme_font_override("font", UITheme.title_font())
-	title.add_theme_font_size_override("font_size", 42)
-	title.add_theme_color_override("font_color", UITheme.TEXT)
-	info.add_child(title)
-
-	var stars := StarRow.new()
-	stars.filled = job.get("stars", 0)
-	info.add_child(stars)
-
-	# Najważniejsze liczby: czas, wartość mienia (do pilnowania) i wynagrodzenie firmy.
-	var facts := HBoxContainer.new()
-	facts.add_theme_constant_override("separation", 26)
-	facts.mouse_filter = Control.MOUSE_FILTER_PASS
-	info.add_child(facts)
-	for fact: Array in [["Czas", "%d min" % roundi(JobCatalog.time_limit(job) / 60.0), UITheme.TEXT],
-			["Do przewiezienia", "%d %s" % [JobCatalog.required_items(job).size(), "rzeczy"], UITheme.TEXT],
-			["Wartość", _money(JobCatalog.cargo_value(job)), UITheme.TEXT],
-			["Wynagrodzenie", _money(JobCatalog.perfect_pay(job)), UITheme.PRIMARY]]:
-		var f := Label.new()
-		f.text = "%s: %s" % [fact[0], fact[1]]
-		f.add_theme_font_size_override("font_size", 21)
-		f.add_theme_color_override("font_color", fact[2])
-		f.mouse_filter = Control.MOUSE_FILTER_PASS
-		facts.add_child(f)
-
-	var desc := Label.new()
-	desc.text = job["description"]
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.add_theme_font_size_override("font_size", 19)
-	desc.add_theme_color_override("font_color", UITheme.MUTED)
-	desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	info.add_child(desc)
-
-	var accept := Button.new()
-	accept.text = "Przyjmij"
-	accept.theme_type_variation = "PrimaryButton"  # kolor kartonu, jaśnieje po najechaniu
-	accept.custom_minimum_size = Vector2(190, 0)
-	accept.size_flags_vertical = Control.SIZE_SHRINK_END
-	accept.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	accept.pressed.connect(func() -> void: computer.request_accept(job["id"]))
-	UITheme.juice(accept)
-	row.add_child(accept)
-	_accept_buttons[job["id"]] = accept
-
-	for control: Control in [card, row, info, title, desc]:
-		if control != card:
-			control.mouse_filter = Control.MOUSE_FILTER_PASS
-	return card
+func _separator() -> Control:
+	var s := ColorRect.new()
+	s.color = Color(1, 1, 1, 0.1)
+	s.custom_minimum_size = Vector2(1, 30)
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return s
 
 
-## Panel nad listą: trwające zlecenie i jego zakończenie.
-func _build_active_panel() -> Control:
-	_active = PanelContainer.new()
-	var style := _box(UITheme.PANEL, 16, 3)
-	style.border_color = UITheme.PRIMARY
-	_active.add_theme_stylebox_override("panel", style)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 22)
-	_active.add_child(_padded(row, 18, 14))
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 4)
-	row.add_child(col)
-	_active_title = Label.new()
-	_active_title.add_theme_font_override("font", UITheme.title_font())
-	_active_title.add_theme_font_size_override("font_size", 28)
-	_active_title.add_theme_color_override("font_color", UITheme.TAPE)
-	col.add_child(_active_title)
-	_active_status = Label.new()
-	_active_status.add_theme_font_size_override("font_size", 20)
-	col.add_child(_active_status)
-	_active_blocker = Label.new()
-	_active_blocker.add_theme_font_size_override("font_size", 18)
-	_active_blocker.add_theme_color_override("font_color", UITheme.DANGER_HOVER)
-	col.add_child(_active_blocker)
-	_finish = Button.new()
-	_finish.text = "Zakończ zlecenie"
-	_finish.theme_type_variation = "PrimaryButton"
-	_finish.custom_minimum_size = Vector2(240, 0)
-	_finish.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_finish.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_finish.pressed.connect(func() -> void: computer.request_finish())
-	UITheme.juice(_finish)
-	row.add_child(_finish)
-	_active.visible = false
-	return _active
+## Stan zlecenia / konta zmienił się - pasek, odznaki ikon i otwarte aplikacje.
+func _refresh() -> void:
+	if _balance != null:
+		_balance.text = _money(Company.money)
+		_balance.add_theme_color_override("font_color", UITheme.TEXT if Company.money >= 0 else UITheme.DANGER_HOVER)
+	if _icons.has("jobs"):
+		var icon: DesktopIcon = _icons["jobs"]
+		if computer.accepted_job != "":
+			icon.set_badge("!", UITheme.PRIMARY)  # trwa zlecenie
+		else:
+			icon.set_badge(str(computer.offers().size()) if not computer.offers().is_empty() else "", UITheme.DANGER)
+	for app_id: String in _apps:
+		_app(app_id).refresh()
 
 
-func _refresh_active() -> void:
-	if _active == null:
-		return
-	_active.visible = computer.accepted_job != ""
-	if not _active.visible:
-		return
-	var job: Dictionary = computer.get_job(computer.accepted_job)
-	_active_title.text = "Trwa: %s" % job.get("title", "zlecenie")
-	var s: JobSession = computer.session if is_instance_valid(computer.session) else null
-	if s != null:
-		var clock: String = JobSession.format_time(s.time_left) if s.time_left > 0.0 else "po czasie!"
-		_active_status.text = "Pozostało: %s    •    Dowiezione: %d / %d    •    Na miejscu: %d / %d    •    Wypłata teraz: %s" % [
-			clock, s.delivered_count, s.total_count, s.placed_count, s.total_count, _money(s.projected_pay())]
-	else:
-		_active_status.text = "Wynagrodzenie: %s" % _money(JobCatalog.perfect_pay(job))
-	var blocker: String = computer.finish_blocker()
-	_active_blocker.text = blocker
-	_active_blocker.visible = blocker != ""
-	_finish.disabled = blocker != ""
-	_finish.tooltip_text = blocker
+func _refresh_taskbar() -> void:
+	for app_id: String in _task_buttons:
+		(_task_buttons[app_id] as Button).set_pressed_no_signal(app_id == _open_id)
 
+
+# --- Pomocnicze (wspólne dla aplikacji) ---------------------------------------------------
 
 static func _money(amount: int) -> String:
 	var digits: String = str(absi(amount))
@@ -344,45 +445,7 @@ static func _money(amount: int) -> String:
 	return ("−" if amount < 0 else "") + out + " zł"
 
 
-## Stan przycisków "Przyjmij" (przyjęte zlecenie widzą wszyscy).
-func _refresh() -> void:
-	if _shown_board != computer.board_seed:
-		_rebuild_list()
-	_refresh_active()
-	for job_id: String in _accept_buttons:
-		var button: Button = _accept_buttons[job_id]
-		if computer.accepted_job == "":
-			button.disabled = false
-			button.text = "Przyjmij"
-			button.tooltip_text = ""
-		elif computer.accepted_job == job_id:
-			button.disabled = true
-			button.text = "Przyjęte ✓"
-			button.tooltip_text = "Przyjął: %s" % Net.get_player_name(computer.accepted_by)
-		else:
-			button.disabled = true
-			button.text = "Niedostępne"
-
-
-## Karty ofert z aktualnej tablicy (JobBoard - nowa po każdym zakończonym zleceniu).
-func _rebuild_list() -> void:
-	_shown_board = computer.board_seed
-	_accept_buttons.clear()
-	for c in _list.get_children():
-		c.queue_free()
-	for job: Dictionary in computer.offers():
-		_list.add_child(_build_job_card(job))
-	var more := Label.new()
-	more.text = "Nowe zlecenia pojawią się po zakończeniu bieżącego." if not computer.offers().is_empty() \
-			else "Brak zleceń - nie ma domów w scenes/houses."
-	more.theme_type_variation = "MutedLabel"
-	more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_list.add_child(more)
-
-
-# --- Pomocnicze ------------------------------------------------------------------------
-
-func _box(color: Color, radius: int, border: int, top_only: bool = false) -> StyleBoxFlat:
+static func box(color: Color, radius: int, border: int, top_only: bool = false) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = color
 	if top_only:
@@ -395,7 +458,7 @@ func _box(color: Color, radius: int, border: int, top_only: bool = false) -> Sty
 	return s
 
 
-func _padded(control: Control, x: int, y: int) -> MarginContainer:
+static func padded(control: Control, x: int, y: int) -> MarginContainer:
 	var m := MarginContainer.new()
 	m.add_theme_constant_override("margin_left", x)
 	m.add_theme_constant_override("margin_right", x)
@@ -406,15 +469,15 @@ func _padded(control: Control, x: int, y: int) -> MarginContainer:
 	return m
 
 
-func _tween_style(owner_node: Control, style: StyleBoxFlat, bg: Color, border: Color) -> void:
+static func tween_style(owner_node: Control, style: StyleBoxFlat, bg: Color, border: Color) -> void:
 	var tween := owner_node.create_tween().set_parallel()
 	tween.tween_property(style, "bg_color", bg, 0.15)
 	tween.tween_property(style, "border_color", border, 0.15)
 
 
 ## Płynna zmiana koloru tła przycisku po najechaniu.
-func _hover_colour(button: Button, normal: Color, hover: Color) -> void:
-	var style := _box(normal, 10, 0)
+static func hover_colour(button: Button, normal: Color, hover: Color) -> void:
+	var style := box(normal, 10, 0)
 	style.content_margin_left = 16
 	style.content_margin_right = 16
 	style.content_margin_top = 8
@@ -423,6 +486,17 @@ func _hover_colour(button: Button, normal: Color, hover: Color) -> void:
 		button.add_theme_stylebox_override(state, style)
 	button.mouse_entered.connect(func() -> void: button.create_tween().tween_property(style, "bg_color", hover, 0.12))
 	button.mouse_exited.connect(func() -> void: button.create_tween().tween_property(style, "bg_color", normal, 0.12))
+
+
+static func label(text: String, font_size: int, color: Color, font: Font = null) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	if font != null:
+		l.add_theme_font_override("font", font)
+	l.mouse_filter = Control.MOUSE_FILTER_PASS
+	return l
 
 
 # --- Kursor ----------------------------------------------------------------------------
@@ -471,29 +545,3 @@ static func _distance_to_outline(p: Vector2, poly: PackedVector2Array) -> float:
 		var b: Vector2 = poly[(i + 1) % poly.size()]
 		best = minf(best, p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)))
 	return best
-
-
-## Pięć gwiazdek (obrys = pusta, wypełnienie = zdobyta). Bez podpisu.
-class StarRow extends Control:
-	var filled: int = 0
-	const COUNT: int = 5
-	const STAR: float = 30.0
-	const GAP: float = 6.0
-
-	func _init() -> void:
-		custom_minimum_size = Vector2(COUNT * (STAR + GAP), STAR)
-		mouse_filter = Control.MOUSE_FILTER_PASS
-
-	func _draw() -> void:
-		for i in COUNT:
-			var center := Vector2(i * (STAR + GAP) + STAR * 0.5, STAR * 0.5)
-			var pts := PackedVector2Array()
-			for k in 10:
-				var r: float = STAR * (0.5 if k % 2 == 0 else 0.22)
-				var a: float = -PI / 2.0 + k * PI / 5.0
-				pts.append(center + Vector2(cos(a), sin(a)) * r)
-			if i < filled:
-				draw_colored_polygon(pts, UITheme.TAPE)
-			var closed_pts := pts.duplicate()
-			closed_pts.append(pts[0])
-			draw_polyline(closed_pts, UITheme.TAPE, 2.0, true)
