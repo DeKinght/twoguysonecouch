@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bij3tt5xldlgq"
-path.s3tc="res://.godot/imported/pedestrian_Image_0.png-71be818810c7313238fd9d69b562bb94.s3tc.ctex"
+uid="uid://dxhralgpsf7n"
+path.s3tc="res://.godot/imported/ziomek_Image_2.png-589298b4f653d9ff902ea4adc11181c5.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "6205eeb94a0ae90b031c3a9d9d6425cf"
+"md5": "ae108f31c61873ff6facfea90f9d792f"
 }
 
 [deps]
 
-source_file="res://assets/characters/pedestrian/pedestrian_Image_0.png"
-dest_files=["res://.godot/imported/pedestrian_Image_0.png-71be818810c7313238fd9d69b562bb94.s3tc.ctex"]
+source_file="res://assets/characters/ziomek/ziomek_Image_2.png"
+dest_files=["res://.godot/imported/ziomek_Image_2.png-589298b4f653d9ff902ea4adc11181c5.s3tc.ctex"]
 
 [params]
 
@@ -40,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=2048
 detect_3d/compress_to=0

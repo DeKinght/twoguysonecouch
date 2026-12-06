@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://rdm1cu2cq8l1"
-path="res://.godot/imported/pedestrian.glb-fd96337a303dc3a2a67cb8d736625f64.scn"
+uid="uid://dgonfy6g3tdir"
+path="res://.godot/imported/kark.glb-dd3c4af9b9b4572bd4cba0874c5f550e.scn"
 
 [deps]
 
-source_file="res://assets/characters/pedestrian/pedestrian.glb"
-dest_files=["res://.godot/imported/pedestrian.glb-fd96337a303dc3a2a67cb8d736625f64.scn"]
+source_file="res://assets/characters/kark/kark.glb"
+dest_files=["res://.godot/imported/kark.glb-dd3c4af9b9b4572bd4cba0874c5f550e.scn"]
 
 [params]
 

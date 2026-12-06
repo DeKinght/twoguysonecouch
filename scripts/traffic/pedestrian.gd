@@ -16,8 +16,21 @@ extends AnimatableBody3D
 ##
 ## KLIENT: pozycja i stan z migawek hosta (interpolacja z opóźnieniem, jak auta).
 
-const SCENE: String = "res://assets/characters/pedestrian/pedestrian.glb"
-## Wielkość jak robotnik (CharacterModel.IMPORTED_SCALE): model 1,70 m -> ok. 1,36 m.
+## Rodzaje pieszych (modele z animacjami mixamo, te same klipy wstawania):
+##   scene - model; walk - klip chodu; walk_speed / run_speed - prędkość [m/s], przy której klip
+##   w tempie 1 nie ślizga stopami (dla SCALE); arm_out / leg_out - odchylenie rąk / nóg [°]
+##   przeciw przenikaniu; height - wzrost modelu [m]; mass - mnożnik masy ragdolla;
+##   share - jaka część pieszych to ten rodzaj.
+## Ziomek: 1,70 m, czapka i fioletowa koszula. Kark: 1,80 m, łysy, w podkoszulku - wyższy
+## i szerszy od reszty, cięższy.
+const VARIANTS: Array = [
+	{"name": "ziomek", "scene": "res://assets/characters/ziomek/ziomek.glb", "walk": "walking_2_inplace",
+		"walk_speed": 0.45, "run_speed": 1.5, "arm_out": 13.0, "leg_out": 9.0, "height": 1.7, "mass": 1.0, "share": 0.65},
+	{"name": "kark", "scene": "res://assets/characters/kark/kark.glb", "walk": "Walking",
+		"walk_speed": 0.77, "run_speed": 1.84, "arm_out": 0.0, "leg_out": 0.0, "height": 1.8, "mass": 1.15, "share": 0.35},
+]
+## Skala modeli jak robotnik (CharacterModel.IMPORTED_SCALE): ziomek 1,70 m -> ok. 1,36 m,
+## kark 1,80 m -> ok. 1,44 m (proporcje wzrostu zostają).
 const SCALE: float = 0.8
 ## Każdy pieszy ma trochę inny wzrost: mnożnik SCALE z tego zakresu (stały dla id - taki sam u wszystkich graczy).
 const SIZE_MIN: float = 0.9
@@ -29,22 +42,14 @@ const PASS_OFFSET: float = 0.75
 ## Warstwa fizyki 14: piesi (zderzają się z nimi tylko stojący gracze).
 const LAYER: int = 1 << 13
 const RADIUS: float = 0.27
-const CAPSULE_H: float = 1.3
-const CLIP_WALK: String = "walking_2_inplace"  ## "Chodzenie 2" - luźny, osiedlowy krok
+const CAPSULE_H: float = 1.3  ## dla modelu 1,70 m (wyższe proporcjonalnie)
 const CLIP_RUN: String = "Running"
 const CLIP_IDLE: String = "Idle_3"
-## Prędkość [m/s], przy której animacja w tempie 1 nie ślizga stopami (krótkie nogi).
-const WALK_ANIM_SPEED: float = 0.45
-const RUN_ANIM_SPEED: float = 1.5
 const RUN_SPEED: float = 2.5
 ## Wstawanie: [klip, od której sekundy (jeszcze leży), do której (już stoi), tempo].
 ## 0 = z pleców, 1 = z brzucha.
 const GETUP: Array = [["Stand_Up1", 1.2, 6.3, 1.35], ["Stand_Up8", 0.25, 1.9, 1.05]]
 const GETUP_BLEND: float = 0.35
-## Przeciw przenikaniu: ramiona odsunięte od tułowia, nogi od siebie [°] (w animacjach ręce
-## wchodziły w biodra i spodnie, a stopy nachodziły na siebie).
-const ARM_OUT: float = 13.0
-const LEG_OUT: float = 9.0
 const ACCEL: float = 3.0
 ## Leży co najmniej tyle [s], potem wstaje, gdy ciało się uspokoi (najpóźniej po DOWN_MAX).
 ## Popychanie (gracz idzie na pieszego): największa prędkość odsunięcia i jak szybko gaśnie.
@@ -61,18 +66,20 @@ const DOWN_MAX: float = 9.0
 
 enum { WALK, IDLE, WAIT, CROSS, DOWN, UP }
 
-## Pozy odniesienia (liczone raz, PedestrianManager.prepare_refs): dla każdego klipu wstawania
+## Pozy odniesienia dla każdego rodzaju: refs[rodzaj][...] (liczone raz, PedestrianManager.prepare_refs): dla każdego klipu wstawania
 ## [biodra (układ postaci), kierunek biodra->głowa (XZ)], a dla stania [biodra, przód bioder].
 static var refs: Dictionary = {}
 ## Model trzymany w pamięci przez całą grę. Samo load() przy każdym spawnie wczytywało go
 ## z dysku od nowa (nikt nie trzymał referencji do PackedScene) - skoki po kilkaset ms.
-static var _scene: PackedScene = null
+static var _scenes: Dictionary = {}  ## rodzaj -> PackedScene (ładowany raz)
 
 var id: int = 0
 var manager: PedestrianManager
 var state: int = WALK
 var speed_base: float = 1.0
 var size: float = 1.0
+var variant: int = 0  ## rodzaj (VARIANTS) - z id, u wszystkich taki sam
+var _v: Dictionary = VARIANTS[0]
 ## Odsunięcie od osi chodnika w prawo (piesi z naprzeciwka mijają się bez zderzeń) [m].
 var side: float = 0.3
 var vel: Vector3 = Vector3.ZERO
@@ -123,23 +130,26 @@ func _ready() -> void:
 	collision_mask = 0
 	sync_to_physics = false
 	size = size_for(id)
+	variant = variant_for(id)
+	_v = VARIANTS[variant]
+	var tall: float = size * float(_v["height"]) / 1.7
 	var cap := CapsuleShape3D.new()
-	cap.radius = RADIUS * size
-	cap.height = CAPSULE_H * size
+	cap.radius = RADIUS * tall
+	cap.height = CAPSULE_H * tall
 	_shape = CollisionShape3D.new()
 	_shape.shape = cap
-	_shape.position.y = CAPSULE_H * size * 0.5
+	_shape.position.y = CAPSULE_H * tall * 0.5
 	add_child(_shape)
-	model = make_visual()
+	model = make_visual(variant)
 	model.scale *= size
 	add_child(model)
 	skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	anim.mixer_applied.connect(func() -> void: fix_pose(skeleton, _fix_w))
+	anim.mixer_applied.connect(func() -> void: fix_pose(skeleton, _fix_w, variant))
 	ragdoll = Ragdoll.new()
 	ragdoll.name = "Ragdoll"
 	ragdoll.character = self
-	ragdoll.mass_scale = RAG_MASS_SCALE
+	ragdoll.mass_scale = RAG_MASS_SCALE * float(_v["mass"])
 	ragdoll.friction = RAG_FRICTION
 	ragdoll.bone_map = func(n: String) -> String: return CharacterModel.MIXAMO_BONES.get(n, n)
 	skeleton.add_child(ragdoll)
@@ -155,15 +165,27 @@ static func size_for(ped_id: int) -> float:
 	return r.randf_range(SIZE_MIN, SIZE_MAX)
 
 
+## Rodzaj pieszego z jego id (jak wzrost - bez przesyłania).
+static func variant_for(ped_id: int) -> int:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(ped_id * 6151 + 3571)
+	var x: float = r.randf()
+	for i in VARIANTS.size():
+		x -= float(VARIANTS[i]["share"])
+		if x < 0.0:
+			return i
+	return 0
+
+
 ## Model z animacjami: obrócony przodem do -Z (Meshy patrzy w +Z) i przeskalowany.
-static func make_visual(with_fix: bool = false) -> Node3D:
-	if _scene == null:
-		_scene = load(SCENE) as PackedScene
-	var m := _scene.instantiate() as Node3D
+static func make_visual(kind: int = 0, with_fix: bool = false) -> Node3D:
+	if not _scenes.has(kind):
+		_scenes[kind] = load(VARIANTS[kind]["scene"]) as PackedScene
+	var m := (_scenes[kind] as PackedScene).instantiate() as Node3D
 	m.name = "Model"
 	m.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * SCALE), Vector3.ZERO)
 	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	for clip: String in [CLIP_WALK, CLIP_RUN, CLIP_IDLE]:
+	for clip: String in [VARIANTS[kind]["walk"], CLIP_RUN, CLIP_IDLE]:
 		if ap.has_animation(clip):
 			ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
@@ -171,19 +193,21 @@ static func make_visual(with_fix: bool = false) -> Node3D:
 		mi.visibility_range_end = 150.0  # dalej i tak go nie widać (oszczędność na rysowaniu)
 	if with_fix:
 		var sk := m.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
-		ap.mixer_applied.connect(func() -> void: fix_pose(sk, 1.0))
+		ap.mixer_applied.connect(func() -> void: fix_pose(sk, 1.0, kind))
 	return m
 
 
 ## Poprawka póz po animacji: ramiona i nogi odchylone na zewnątrz (stopy zostają płasko).
 ## W układzie szkieletu przód postaci to +Z, lewa strona +X.
-static func fix_pose(sk: Skeleton3D, w: float) -> void:
-	if w <= 0.001:
-		return
-	_rotate_out(sk, "mixamorig_LeftArm", ARM_OUT * w, "")
-	_rotate_out(sk, "mixamorig_RightArm", -ARM_OUT * w, "")
-	_rotate_out(sk, "mixamorig_LeftUpLeg", LEG_OUT * w, "mixamorig_LeftFoot")
-	_rotate_out(sk, "mixamorig_RightUpLeg", -LEG_OUT * w, "mixamorig_RightFoot")
+static func fix_pose(sk: Skeleton3D, w: float, kind: int = 0) -> void:
+	var arm: float = float(VARIANTS[kind]["arm_out"]) * w
+	var leg: float = float(VARIANTS[kind]["leg_out"]) * w
+	if arm > 0.01:
+		_rotate_out(sk, "mixamorig_LeftArm", arm, "")
+		_rotate_out(sk, "mixamorig_RightArm", -arm, "")
+	if leg > 0.01:
+		_rotate_out(sk, "mixamorig_LeftUpLeg", leg, "mixamorig_LeftFoot")
+		_rotate_out(sk, "mixamorig_RightUpLeg", -leg, "mixamorig_RightFoot")
 
 
 static func _rotate_out(sk: Skeleton3D, bone: String, deg: float, keep_flat: String) -> void:
@@ -234,10 +258,10 @@ func _update_anim(speed: float, st: int, delta: float) -> void:
 		return
 	if speed > RUN_SPEED * 0.75:
 		_play(CLIP_RUN, 0.2)
-		anim.speed_scale = clampf(speed / (RUN_ANIM_SPEED * size), 0.8, 1.7)
+		anim.speed_scale = clampf(speed / (float(_v["run_speed"]) * size), 0.8, 1.7)
 	elif speed > 0.2 and st != IDLE and st != WAIT:
-		_play(CLIP_WALK)
-		anim.speed_scale = clampf(speed / (WALK_ANIM_SPEED * size), 0.7, 2.4)  # wyższy = dłuższy krok
+		_play(_v["walk"])
+		anim.speed_scale = clampf(speed / (float(_v["walk_speed"]) * size), 0.7, 2.4)  # wyższy = dłuższy krok
 	else:
 		_play(CLIP_IDLE, 0.35)
 		anim.speed_scale = 1.0
@@ -670,7 +694,7 @@ func getup_pose() -> Array:
 		kind = 1  # klatka piersiowa do ziemi - leży na brzuchu
 	var pel: Vector3 = ragdoll.visual_transform("pelvis").origin
 	var head: Vector3 = ragdoll.visual_transform("head").origin
-	var ref: Array = refs.get(kind, [Vector3.ZERO, Vector2(0, 1)])
+	var ref: Array = (refs.get(variant, {}) as Dictionary).get(kind, [Vector3.ZERO, Vector2(0, 1)])
 	var ref_dir: Vector2 = ref[1]
 	var dr := Vector2(head.x - pel.x, head.z - pel.z)
 	if dr.length() < 0.05:
@@ -715,7 +739,7 @@ func _tick_up(dt: float) -> void:
 ## Koniec wstawania: postać przestawiona tak, żeby stojąca poza pokryła się z końcem animacji
 ## (biodra i kierunek), dalej zwykły chód.
 func _finish_getup() -> void:
-	var stand: Array = refs.get("stand", [])
+	var stand: Array = (refs.get(variant, {}) as Dictionary).get("stand", [])
 	var hb: int = skeleton.find_bone("mixamorig_Hips")
 	if not stand.is_empty() and hb >= 0:
 		var hips: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(hb)
