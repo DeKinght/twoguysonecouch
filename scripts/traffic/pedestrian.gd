@@ -40,7 +40,16 @@ const ARM_OUT: float = 13.0
 const LEG_OUT: float = 9.0
 const ACCEL: float = 3.0
 ## Leży co najmniej tyle [s], potem wstaje, gdy ciało się uspokoi (najpóźniej po DOWN_MAX).
+## Popychanie (gracz idzie na pieszego): największa prędkość odsunięcia i jak szybko gaśnie.
+const PUSH_MAX: float = 1.3
+const PUSH_DECEL: float = 9.0
+## Ragdoll pieszego: cięższy niż gracza (nie fruwa po kopnięciu), z mniejszym tarciem, żeby
+## dało się go ciągnąć w pojedynkę jak gracza (0,25 x 116 kg x g = 284 N, gracz: 0,32 x 92 kg x g = 288 N).
+const RAG_MASS_SCALE: float = 1.25
+const RAG_FRICTION: float = 0.25
 const DOWN_MIN: float = 2.5
+## Ciągnięty leży dalej (nie wstaje w rękach gracza), ale najwyżej tyle sekund.
+const DOWN_DRAGGED_MAX: float = 45.0
 const DOWN_MAX: float = 9.0
 
 enum { WALK, IDLE, WAIT, CROSS, DOWN, UP }
@@ -77,6 +86,8 @@ var _ground_y: float = 0.0
 var _down_still: float = 0.0
 var _immune_t: float = 0.0
 var _flee: bool = false
+## Gracze ciągnący leżącego: id gracza -> chwyt (jak Player._drags; u hosta i u ciągnącego).
+var _drags: Dictionary = {}
 
 # Wygląd
 var model: Node3D
@@ -114,6 +125,8 @@ func _ready() -> void:
 	ragdoll = Ragdoll.new()
 	ragdoll.name = "Ragdoll"
 	ragdoll.character = self
+	ragdoll.mass_scale = RAG_MASS_SCALE
+	ragdoll.friction = RAG_FRICTION
 	ragdoll.bone_map = func(n: String) -> String: return CharacterModel.MIXAMO_BONES.get(n, n)
 	skeleton.add_child(ragdoll)
 	_ground_y = global_position.y
@@ -257,8 +270,11 @@ func host_tick(dt: float) -> void:
 	if state == WALK or state == CROSS:
 		desired = _avoid(desired, speed)
 	vel = vel.move_toward(desired, (ACCEL if _hurry_t <= 0.0 else ACCEL * 2.5) * dt)
-	var p: Vector3 = global_position + (vel + _push) * dt
-	_push = _push.move_toward(Vector3.ZERO, 5.0 * dt)
+	var step: Vector3 = (vel + _push) * dt
+	if _push.length_squared() > 0.0025:
+		step = _slide_on_obstacles(step)  # popychany nie przechodzi przez płoty ani ściany
+	var p: Vector3 = global_position + step
+	_push = _push.move_toward(Vector3.ZERO, PUSH_DECEL * dt)
 	p.y = _ground(p, dt)
 	# Utknął (gracz stoi na drodze, tłok) - po chwili zawraca.
 	if state == WALK and desired.length() > 0.3 and vel.length() < 0.15:
@@ -496,12 +512,47 @@ func ground_at(p: Vector3) -> float:
 	return (hit["position"] as Vector3).y if not hit.is_empty() else -INF
 
 
-## Gracz go popycha (idzie na niego): przesunięcie w kierunku pchania.
+## Przesunięcie o `step` bez wchodzenia w świat (płoty, ściany, auta): promienie na wysokości
+## kolan i piersi w stronę ruchu; przy przeszkodzie zostaje tylko ruch wzdłuż niej (a pchnięcie
+## w ścianę gaśnie).
+func _slide_on_obstacles(step: Vector3) -> Vector3:
+	var flat := Vector3(step.x, 0.0, step.z)
+	var dist: float = flat.length()
+	if dist < 0.0001:
+		return step
+	var space := get_world_3d().direct_space_state
+	for h: float in [0.35, 0.95]:
+		var from: Vector3 = global_position + Vector3.UP * h
+		var q := PhysicsRayQueryParameters3D.create(from, from + flat / dist * (RADIUS + dist + 0.05), 1)
+		var hit: Dictionary = space.intersect_ray(q)
+		if hit.is_empty():
+			continue
+		var n: Vector3 = hit["normal"]
+		n.y = 0.0
+		if n.length_squared() < 0.01:
+			continue
+		n = n.normalized()
+		var into: float = flat.dot(n)
+		if into < 0.0:
+			flat -= n * into
+			step.x = flat.x
+			step.z = flat.z
+		var push_into: float = _push.dot(n)
+		if push_into < 0.0:
+			_push -= n * push_into
+		dist = flat.length()
+		if dist < 0.0001:
+			break
+	return step
+
+
+## Gracz go popycha (idzie na niego): krótkie przesunięcie w kierunku pchania - pieszy się
+## zapiera, więc odsuwa się tylko na tyle, na ile gracz napiera (nie odlatuje).
 func shove_aside(v: Vector3) -> void:
 	if not is_standing():
 		return
 	v.y = 0.0
-	_push = (_push + v).limit_length(3.0)
+	_push = (_push + v).limit_length(PUSH_MAX)
 	if state == IDLE:
 		_set_state(WALK)
 
@@ -523,6 +574,7 @@ func knock(base: Vector3, impulse: Vector3, hit_height: float) -> void:
 	vel = Vector3.ZERO
 	_push = Vector3.ZERO
 	_fix_w = 0.0
+	_drags.clear()
 	ragdoll.start(base.limit_length(12.0), impulse.limit_length(8.0), facing(), hit_height)
 
 
@@ -536,8 +588,43 @@ func _tick_down(dt: float) -> void:
 	var rb: RigidBody3D = ragdoll.body("pelvis")
 	var v: float = rb.linear_velocity.length() if rb != null else 0.0
 	_down_still = _down_still + dt if v < 0.35 else 0.0
+	apply_drags()
+	if is_dragged():
+		_down_still = 0.0
+		if _state_t < DOWN_DRAGGED_MAX and pel.y > -10.0:
+			return
 	if (_state_t > DOWN_MIN and _down_still > 0.6) or _state_t > DOWN_MAX or pel.y < -10.0:
 		manager.start_getup(self)
+
+
+# --- Ciągnięcie leżącego (jak leżącego kumpla, patrz Player.request_drag) ------------------------
+
+func store_drag(peer: int, part: String, point: Vector3, target: Vector3, k: float, c: float, f: float) -> void:
+	if state != DOWN:
+		return
+	_drags[peer] = {"part": part, "point": point, "target": target, "k": k, "c": c, "f": f,
+			"stamp": Time.get_ticks_msec() / 1000.0}
+
+
+func is_dragged() -> bool:
+	var now: float = Time.get_ticks_msec() / 1000.0
+	for peer: int in _drags:
+		if now - float(_drags[peer]["stamp"]) < 0.3:
+			return true
+	return false
+
+
+## Siły chwytu na ragdollu (co krok fizyki, dopóki przychodzą zgłoszenia).
+func apply_drags() -> void:
+	if _drags.is_empty():
+		return
+	var now: float = Time.get_ticks_msec() / 1000.0
+	for peer: int in _drags.keys():
+		var d: Dictionary = _drags[peer]
+		if now - float(d["stamp"]) > 0.3:
+			_drags.erase(peer)  # puścił (albo zgubione pakiety)
+			continue
+		ragdoll.apply_hold(d["part"], d["point"], d["target"], d["k"], d["c"], d["f"])
 
 
 ## Jak wstać z obecnej pozy ragdolla: [rodzaj (0 z pleców, 1 z brzucha), pozycja, obrót].
@@ -566,6 +653,7 @@ func getup_pose() -> Array:
 ## ragdollem, a ragdoll płynnie oddaje kości animacji.
 func begin_getup(kind: int, pos: Vector3, yaw: float) -> void:
 	_set_state(UP)
+	_drags.clear()
 	global_transform = Transform3D(Basis(Vector3.UP, yaw), pos)
 	_ground_y = pos.y
 	var g: Array = GETUP[clampi(kind, 0, 1)]
@@ -648,6 +736,7 @@ func client_update(render_t: float, delta: float) -> void:
 		_down_local_t += delta
 		var latest: Array = _buf[-1]
 		if int(latest[4]) == DOWN:
+			apply_drags()  # ciągnę go sam - od razu u siebie (host dostaje to samo)
 			ragdoll.pull_pelvis(latest[1])
 			global_position = Vector3((latest[1] as Vector3).x, global_position.y, (latest[1] as Vector3).z)
 		elif _down_local_t > DOWN_MAX + 3.0:

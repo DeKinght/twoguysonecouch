@@ -43,6 +43,9 @@ var looked_at: Grabbable = null
 ## Leżący kumpel: na kogo patrzymy / kogo ciągniemy, za jaką część ciała.
 var looked_player: Player = null
 var dragged: Player = null
+## To samo dla leżącego przechodnia (Pedestrian) - ciągnie się go tak samo jak kumpla.
+var looked_ped: Pedestrian = null
+var dragged_ped: Pedestrian = null
 ## Ile kilogramów "czuje" ciągnący leżącego kumpla (spowolnienie, bezwładność, szarpanie).
 const DRAG_MASS: float = 35.0
 ## Puszczamy kumpla, gdy jego ręka/noga odjedzie od celu dalej niż tyle [m] (jego kopia jest z sieci).
@@ -74,7 +77,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if held == null and dragged == null:
+	if held == null and not is_dragging():
 		return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -95,7 +98,7 @@ func _physics_process(_delta: float) -> void:
 		looked_at = null
 		return
 
-	if dragged != null:
+	if is_dragging():
 		_update_drag()
 		return
 
@@ -109,6 +112,8 @@ func _physics_process(_delta: float) -> void:
 				_begin_grab(looked_at, _look_hit_position)
 			elif looked_player != null:
 				_begin_drag(looked_player, _look_part, _look_hit_position)
+			elif looked_ped != null:
+				_begin_drag_ped(looked_ped, _look_part, _look_hit_position)
 			elif _look_prop >= 0 and is_instance_valid(_look_props):
 				_take_props = _look_props
 				_take_prop = _look_prop
@@ -144,6 +149,7 @@ func _wait_take(delta: float) -> void:
 
 func release() -> void:
 	dragged = null
+	dragged_ped = null
 	if held == null:
 		return
 	var item := held
@@ -157,7 +163,7 @@ func release() -> void:
 ## Masa dzieli się na wszystkich trzymających (holder_count jest replikowany z hosta).
 ## Masa przedmiotu przypadająca na tego gracza [kg] (0, gdy nic nie trzyma).
 func mass_share() -> float:
-	if dragged != null:
+	if is_dragging():
 		return DRAG_MASS
 	if held == null or not is_instance_valid(held):
 		return 0.0
@@ -191,7 +197,7 @@ func get_inertia_factor() -> float:
 ## Przedmiot zwisający ze schodów, zaklinowany albo szarpany przez kumpla ciągnie nas za sobą.
 func get_pull_force() -> Vector3:
 	var grip_point: Vector3
-	if dragged != null:
+	if is_dragging():
 		var part_body: RigidBody3D = _drag_body()
 		if part_body == null:
 			return Vector3.ZERO
@@ -216,11 +222,11 @@ func get_pull_force() -> Vector3:
 
 ## Trzyma przedmiot albo ciągnie kumpla (bez sprintu, animacja noszenia).
 func is_holding() -> bool:
-	return held != null or dragged != null
+	return held != null or is_dragging()
 
 
 func is_dragging() -> bool:
-	return dragged != null
+	return dragged != null or dragged_ped != null
 
 
 func _hold_target() -> Vector3:
@@ -247,6 +253,7 @@ func _update_look_target() -> void:
 
 	var found: Grabbable = null
 	looked_player = null
+	looked_ped = null
 	_look_prop = -1
 	if not hit.is_empty():
 		found = hit["collider"] as Grabbable
@@ -263,6 +270,10 @@ func _update_look_target() -> void:
 			if who != null and who != owner and who.is_down():
 				looked_player = who
 				_look_part = part_body.get_meta("ragdoll_part")
+			var ped := rag.character as Pedestrian if rag != null else null
+			if ped != null and ped.is_down() and rag.is_simulating():
+				looked_ped = ped
+				_look_part = part_body.get_meta("ragdoll_part")
 
 	if found != looked_at:
 		looked_at = found
@@ -272,9 +283,11 @@ func _update_look_target() -> void:
 # --- Ciągnięcie leżącego kumpla -----------------------------------------------------
 
 func _drag_body() -> RigidBody3D:
-	if dragged == null or not is_instance_valid(dragged):
-		return null
-	var rag: Ragdoll = dragged.get_ragdoll()
+	var rag: Ragdoll = null
+	if dragged_ped != null:
+		rag = dragged_ped.ragdoll if is_instance_valid(dragged_ped) else null
+	elif dragged != null and is_instance_valid(dragged):
+		rag = dragged.get_ragdoll()
 	return rag.body(_drag_part) if rag != null else null
 
 
@@ -289,14 +302,32 @@ func _begin_drag(who: Player, part: String, hit_position: Vector3) -> void:
 	looked_player = null
 
 
+func _begin_drag_ped(ped: Pedestrian, part: String, hit_position: Vector3) -> void:
+	var part_body: RigidBody3D = ped.ragdoll.body(part)
+	if part_body == null or PedestrianManager.instance == null:
+		return
+	dragged_ped = ped
+	_drag_part = part
+	_local_point = part_body.to_local(hit_position)
+	_hold_distance = clampf(camera.global_position.distance_to(hit_position), min_hold_distance, max_hold_distance)
+	looked_ped = null
+
+
 ## Co klatkę: cel ręki leci do właściciela ciągniętej postaci (tam liczy się jego ragdoll).
 func _update_drag() -> void:
 	var part_body: RigidBody3D = _drag_body()
-	if not Input.is_action_pressed("grab") or part_body == null or not dragged.is_down():
+	var down: bool = part_body != null and (dragged_ped.is_down() if dragged_ped != null else dragged.is_down())
+	if not Input.is_action_pressed("grab") or part_body == null or not down:
 		release()
 		return
 	var target: Vector3 = _hold_target()
 	if (target - part_body.to_global(_local_point)).length() > DRAG_MAX_STRETCH:
 		release()
 		return
-	dragged.request_drag(_drag_part, _local_point, target, stiffness, damping, max_force)
+	if dragged_ped != null:
+		if PedestrianManager.instance == null:
+			release()
+			return
+		PedestrianManager.instance.request_drag(dragged_ped, _drag_part, _local_point, target, stiffness, damping, max_force)
+	else:
+		dragged.request_drag(_drag_part, _local_point, target, stiffness, damping, max_force)

@@ -25,8 +25,8 @@ const RESPAWN_FAR: float = 30.0
 const POLE_HEIGHT: float = 4.0
 const CELL: float = 8.0
 const CHUNK: float = 72.0
-const FADE_END: float = 170.0
-const FADE_MARGIN: float = 40.0
+const FADE_END: float = 140.0
+const FADE_MARGIN: float = 35.0
 
 var scale_factor: float = 4.5
 ## [pozycja podstawy, obrót Y] każdej latarni (numer = indeks).

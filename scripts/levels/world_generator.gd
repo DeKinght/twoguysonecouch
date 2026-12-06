@@ -1664,6 +1664,7 @@ func _build_house(center: Vector3, d: int, furnished: bool) -> JobHouse:
 	# Dom klienta: cały układ (część jedzie). Dom docelowy: meble, które już tam stoją -
 	# wolne zostają tylko miejsca z konturami na rzeczy klienta.
 	house.spawn_items(job if furnished else {"items": job.get("dest_items", [])})
+	_limit_house_range(house)
 	# Host: przedmioty dodane w trakcie gry trzeba "pokazać" graczom, którzy już są na poziomie.
 	if multiplayer.is_server():
 		for item in house.items:
@@ -1671,6 +1672,20 @@ func _build_house(center: Vector3, d: int, furnished: bool) -> JobHouse:
 				if id != 1:
 					item.net_sync.set_visibility_for(id, true)
 	return house
+
+
+## Meble w domu ze zlecenia (setki siatek) z daleka i tak są niewidoczne (stoją w środku) -
+## nie rysujemy ich dalej niż HOUSE_DETAIL_RANGE. Sam dom (ściany, dach) zostaje.
+const HOUSE_DETAIL_RANGE: float = 90.0
+
+
+func _limit_house_range(house: JobHouse) -> void:
+	for item: Grabbable in house.items:
+		for node in item.find_children("*", "GeometryInstance3D", true, false):
+			var gi := node as GeometryInstance3D
+			if gi.visibility_range_end <= 0.0:
+				gi.visibility_range_end = HOUSE_DETAIL_RANGE
+				gi.visibility_range_end_margin = 10.0
 
 
 # --- Pomocnicze ---------------------------------------------------------------------------
@@ -1702,12 +1717,15 @@ const CHUNK: float = 72.0            ## miasto (8 x 8 modułów)
 const BACKDROP_CHUNK: float = 150.0  ## daleka panorama za murem
 ## Drobiazgi znikają z odległości płynnie (dithering) - w tle i tak ich nie widać, a są w mgle.
 ## [fragment ścieżki, koniec zasięgu, szerokość przejścia]
+## [fragment ścieżki, koniec zasięgu, margines (zanikanie), cień?] - drobiazgi znikają
+## wcześnie, najmniejsze nie rzucają cienia (mniej wywołań rysowania przy tej samej scenie).
 const FADE_RULES: Array = [
-	["bench", 110.0, 30.0], ["firehydrant", 90.0, 25.0], ["trash_", 90.0, 25.0], ["planter", 110.0, 30.0],
-	["detail-parasol", 120.0, 30.0], ["Bush_", 130.0, 30.0], ["dumpster", 130.0, 30.0],
-	["car_", 170.0, 40.0], ["shipping-container", 190.0, 40.0], ["streetlight", 170.0, 40.0],
-	["solar-panel", 170.0, 40.0], ["nowe_assety", 120.0, 30.0], ["/furniture/", 90.0, 25.0],
-	["tree-small", 160.0, 40.0], ["Rock_", 100.0, 25.0],
+	["bench", 75.0, 20.0, true], ["firehydrant", 55.0, 15.0, false], ["trash_", 55.0, 15.0, false],
+	["planter", 75.0, 20.0, false], ["detail-parasol", 85.0, 20.0, true], ["Bush_", 95.0, 25.0, true],
+	["dumpster", 100.0, 25.0, true], ["car_", 150.0, 35.0, true], ["shipping-container", 170.0, 40.0, true],
+	["streetlight", 140.0, 35.0, true], ["solar-panel", 130.0, 30.0, true], ["nowe_assety", 85.0, 20.0, true],
+	["/furniture/", 65.0, 15.0, true], ["tree-small", 130.0, 35.0, true], ["Rock_", 70.0, 20.0, false],
+	["Tree_", 300.0, 60.0, true],
 ]
 
 
@@ -1777,6 +1795,8 @@ func _flush_batches() -> void:
 				mmi.visibility_range_end = fade[1]
 				mmi.visibility_range_end_margin = fade[2]
 				mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+				if not fade[3]:
+					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mmi)
 	_batches.clear()
 	_flush_merged()
@@ -1951,8 +1971,8 @@ func _flush_merged() -> void:
 	for key: Vector2i in fkeys:
 		var fmi := MeshInstance3D.new()
 		fmi.mesh = (_merged_mesh[key] as _MeshAcc).commit(_wire_material())
-		fmi.visibility_range_end = 160.0
-		fmi.visibility_range_end_margin = 30.0
+		fmi.visibility_range_end = 110.0
+		fmi.visibility_range_end_margin = 25.0
 		fmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		add_child(fmi)
 	_merged_mesh.clear()
