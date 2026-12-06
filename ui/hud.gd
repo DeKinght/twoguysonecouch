@@ -20,6 +20,7 @@ const WARN_SECONDS: float = 60.0
 
 var _root: Control
 var _crosshair: Crosshair
+var _compass: HudCompass
 
 var _prompt_panel: PanelContainer
 var _prompt_key: PanelContainer
@@ -70,6 +71,9 @@ func _ready() -> void:
 	_crosshair.anchor_bottom = 0.5
 	_root.add_child(_crosshair)
 	_build_prompt()
+	_compass = HudCompass.new()
+	_compass.player = get_parent()
+	_root.add_child(_compass)
 	_build_job_bar()
 	_build_help()
 	_build_damage_panel()
@@ -93,6 +97,9 @@ func _process(delta: float) -> void:
 	_refresh_prompt()
 	_refresh_feed()
 	_refresh_job()
+	# Pasek zlecenia zjeżdża pod kompas, gdy ten coś pokazuje.
+	var job_top: float = 80.0 if _compass.is_showing() else 18.0
+	_job_bar.offset_top = move_toward(_job_bar.offset_top, job_top, delta * 200.0)
 	_help_idle += delta
 	var help_alpha: float = 1.0 if _help_idle < HELP_IDLE else HELP_DIM
 	_help_panel.modulate.a = move_toward(_help_panel.modulate.a, help_alpha, delta * 1.5)

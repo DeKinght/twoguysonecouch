@@ -24,6 +24,7 @@ scripts/
   levels/street_level.gd  Osiedle: tworzy zlecenie (JobManager) ze strefą $Truck/LoadZone
   levels/static_prop.gd   Nieruchomy model (ściany, zabudowa) z kolizją z siatki
 ui/hud.gd                 Celownik i podpowiedź
+ui/hud_compass.gd         Kompas u góry: ikonki Siedziby, odbioru, dostawy i busa (+/- 60°, dalej = mała ikonka na krawędzi)
 ```
 
 ## Sterowanie
