@@ -18,6 +18,7 @@ func _ready() -> void:
 	_bind_key("camera_toggle", KEY_V)
 	_bind_key("notes", KEY_TAB)
 	_bind_key("emote", KEY_H)
+	_bind_key("horn", KEY_Q)  # klakson w aucie (VanStyle)
 
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
