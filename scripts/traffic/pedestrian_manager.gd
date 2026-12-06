@@ -91,26 +91,29 @@ func is_host() -> bool:
 func prepare_refs() -> void:
 	if not Pedestrian.refs.is_empty():
 		return
-	var v: Node3D = Pedestrian.make_visual()
-	v.visible = false
-	add_child(v)
-	var sk := v.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
-	var ap := v.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	var hb: int = sk.find_bone("mixamorig_Hips")
-	var hd: int = sk.find_bone("mixamorig_Head")
-	var inv: Transform3D = global_transform.affine_inverse()
-	for kind in Pedestrian.GETUP.size():
-		var g: Array = Pedestrian.GETUP[kind]
-		ap.play(g[0])
-		ap.seek(g[1], true)
-		var hips: Vector3 = inv * (sk.global_transform * sk.get_bone_global_pose(hb).origin)
-		var head: Vector3 = inv * (sk.global_transform * sk.get_bone_global_pose(hd).origin)
-		Pedestrian.refs[kind] = [hips, Vector2(head.x - hips.x, head.z - hips.z)]
-	ap.play(Pedestrian.CLIP_IDLE)
-	ap.seek(0.0, true)
-	var ht: Transform3D = inv * sk.global_transform * sk.get_bone_global_pose(hb)
-	Pedestrian.refs["stand"] = [ht.origin, Vector2(ht.basis.z.x, ht.basis.z.z)]
-	v.queue_free()
+	for variant in Pedestrian.VARIANTS.size():
+		var refs: Dictionary = {}
+		var v: Node3D = Pedestrian.make_visual(variant)
+		v.visible = false
+		add_child(v)
+		var sk := v.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var ap := v.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		var hb: int = sk.find_bone("mixamorig_Hips")
+		var hd: int = sk.find_bone("mixamorig_Head")
+		var inv: Transform3D = global_transform.affine_inverse()
+		for kind in Pedestrian.GETUP.size():
+			var g: Array = Pedestrian.GETUP[kind]
+			ap.play(g[0])
+			ap.seek(g[1], true)
+			var hips: Vector3 = inv * (sk.global_transform * sk.get_bone_global_pose(hb).origin)
+			var head: Vector3 = inv * (sk.global_transform * sk.get_bone_global_pose(hd).origin)
+			refs[kind] = [hips, Vector2(head.x - hips.x, head.z - hips.z)]
+		ap.play(Pedestrian.CLIP_IDLE)
+		ap.seek(0.0, true)
+		var ht: Transform3D = inv * sk.global_transform * sk.get_bone_global_pose(hb)
+		refs["stand"] = [ht.origin, Vector2(ht.basis.z.x, ht.basis.z.z)]
+		Pedestrian.refs[variant] = refs
+		v.queue_free()
 
 
 func _physics_process(delta: float) -> void:
