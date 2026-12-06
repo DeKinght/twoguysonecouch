@@ -11,6 +11,8 @@ extends RefCounted
 ##   items       - rzeczy w domu klienta: {node, slot, dest, required, kind, model, name, mass,
 ##                 value, durability, label, floor_from, floor_to}
 ##                 required = false: rzecz zostaje u klienta (szkody liczą się i tak).
+##   dest_items  - meble, które już stoją w domu docelowym (te same pola, slot = miejsce
+##                 w nowym domu, required = false) - wszystkie sloty poza tymi z konturami.
 ##
 ## Wypłata (compute_result) jest tu, żeby łatwo ją później zmienić (system pieniędzy,
 ## premie, opinie klientów...).

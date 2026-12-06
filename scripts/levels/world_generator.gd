@@ -464,7 +464,7 @@ func _pick_target() -> void:
 	target_items = pickup_house.items
 	_build_beacon(pickup_center, pickup_house.roof_height, "ZLECENIE", Color(1.0, 0.65, 0.2))
 
-	# Pusty dom docelowy: inna działka, daleko od domu klienta (najchętniej też przedmieście).
+	# Dom docelowy: inna działka, daleko od domu klienta (najchętniej też przedmieście).
 	var far: Array[Vector2i] = []
 	var best: Vector2i = m
 	var best_d: float = -1.0
@@ -1480,8 +1480,8 @@ func _apply_atmosphere() -> void:
 
 # --- 5. Dom docelowy ------------------------------------------------------------------------
 
-## Dom ze zlecenia (scena z wylosowanym układem): z meblami klienta (TargetHouse) albo pusty
-## dom docelowy (DestinationHouse).
+## Dom ze zlecenia (scena z wylosowanym układem): z meblami klienta (TargetHouse) albo dom
+## docelowy (DestinationHouse) z meblami, które już tam stoją.
 func _build_house(center: Vector3, d: int, furnished: bool) -> JobHouse:
 	var dir: Vector2i = DIRS[d]
 	var spec: Dictionary = job["pickup"] if furnished else job["dropoff"]
@@ -1491,8 +1491,9 @@ func _build_house(center: Vector3, d: int, furnished: bool) -> JobHouse:
 	house.position = center
 	house.rotation.y = atan2(-float(dir.x), -float(dir.y))  # front domu (-Z) do ulicy
 	add_child(house)
-	if furnished:
-		house.spawn_items(job)
+	# Dom klienta: cały układ (część jedzie). Dom docelowy: meble, które już tam stoją -
+	# wolne zostają tylko miejsca z konturami na rzeczy klienta.
+	house.spawn_items(job if furnished else {"items": job.get("dest_items", [])})
 	# Host: przedmioty dodane w trakcie gry trzeba "pokazać" graczom, którzy już są na poziomie.
 	if multiplayer.is_server():
 		for item in house.items:
