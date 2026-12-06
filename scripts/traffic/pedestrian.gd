@@ -344,8 +344,7 @@ func host_tick(dt: float) -> void:
 	_pass = move_toward(_pass, -PASS_OFFSET if _pass_t > 0.0 else 0.0, 0.9 * dt)
 	vel = vel.move_toward(desired, (ACCEL if _hurry_t <= 0.0 else ACCEL * 2.5) * dt)
 	var step: Vector3 = (vel + _push) * dt
-	if _push.length_squared() > 0.0025:
-		step = _slide_on_obstacles(step)  # popychany nie przechodzi przez płoty ani ściany
+	step = _slide_on_obstacles(step)  # nie wchodzi w ściany, płoty ani auta (także popychany)
 	step = _keep_off_players(step)
 	var p: Vector3 = global_position + step
 	_push = _push.move_toward(Vector3.ZERO, PUSH_DECEL * dt)
@@ -434,6 +433,10 @@ func _advance() -> void:
 	node_a = node_b
 	node_b = node_c if node_c >= 0 else pick_next(-1, prev)
 	node_c = pick_next(node_a, node_b)
+	# Obejście przeszkody dotyczyło poprzedniego odcinka - za rogiem wprowadziłoby nas w budynek.
+	_detour = 0.0
+	_detour_hold = 0.0
+	_on_road = false
 	# Czasem przystanie na chwilę (rozgląda się, sprawdza telefon...).
 	if state == WALK and not g.curb.has(node_a) and randf() < 0.035:
 		_set_state(IDLE)
@@ -721,8 +724,8 @@ func _is_vehicle(o: Object) -> bool:
 ## świata (budynek, teren).
 func _extent(o: Object, right: Vector3, fwd: Vector3) -> Vector4:
 	var none := Vector4(0.0, 0.0, 0.0, -1.0)
-	if not (o is CollisionObject3D) or not is_instance_valid(o):
-		return none
+	if not (o is CollisionObject3D) or not is_instance_valid(o) or (o as Node).get_child_count() > 12:
+		return none  # (kolizja całego miasta - tysiące pudełek, a i tak nie da się jej obejść)
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
 	for ch: Node in (o as Node).get_children():
