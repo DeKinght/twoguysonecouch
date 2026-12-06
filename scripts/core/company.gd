@@ -7,16 +7,42 @@ extends Node
 ##   money    - konto firmy [zł]; wpływa tu wypłata za każde zakończone zlecenie
 ##   owned    - {kategoria: [kupione poziomy]} (poziom 0 = fabryczny, jest zawsze)
 ##   equipped - {kategoria: zamontowany poziom}
+##   debt     - ile kredytu na założenie firmy zostało do spłaty (cel gry: zejść do zera)
+##   history  - ostatnie operacje na koncie [{t: czas unix, label, amount}] (aplikacja "Konto bankowe")
+##   cash     - brudna gotówka spoza konta (w przyszłości: łupy z nocnych włamań, zakupy na darkwebie)
+##   stash    - przedmioty kupione na darkwebie {id z DarkwebCatalog: ilość}
 ## Kupno/montaż zgłasza stół warsztatowy (Workbench), który pilnuje, kto przy nim stoi.
+## Spłatę kredytu i zakupy na darkwebie zgłasza komputer (request_* -> host); na razie są
+## wyłączone flagami REPAY_ENABLED / BLACK_MARKET_ENABLED - cała logika już jest.
 
 signal changed
 
 const PATH: String = "user://company.cfg"
 const START_MONEY: int = 2000
 
+## Kredyt, który wspólnicy wzięli na start (siedziba, auto, papiery). Spłacenie = cel gry.
+const LOAN_TOTAL: int = 250000
+const LOAN_PARTS: Array = [
+	["Siedziba firmy (magazyn)", 150000],
+	["Dostawczak", 65000],
+	["Rejestracja, sprzęt i ubezpieczenie", 35000],
+]
+const LOAN_RATE: float = 0.089          ## oprocentowanie roczne (pod przyszłe raty)
+const LOAN_INSTALLMENT: int = 5200      ## orientacyjna rata (pod przyszły kalendarz rat)
+const LOAN_BANK: String = "KartonBank S.A."
+## Przyciski spłaty w aplikacji banku. Logika (server_repay) działa już teraz.
+const REPAY_ENABLED: bool = false
+## Zakupy w sklepie na darkwebie (płatne brudną gotówką).
+const BLACK_MARKET_ENABLED: bool = false
+const HISTORY_MAX: int = 40
+
 var money: int = START_MONEY
 var owned: Dictionary = {}
 var equipped: Dictionary = {}
+var debt: int = LOAN_TOTAL
+var history: Array = []
+var cash: int = 0
+var stash: Dictionary = {}
 
 
 func _ready() -> void:
@@ -56,7 +82,9 @@ func buy_blocker(cat_id: String, lvl: int) -> String:
 func server_buy(cat_id: String, lvl: int) -> bool:
 	if not multiplayer.is_server() or buy_blocker(cat_id, lvl) != "":
 		return false
-	money -= int(UpgradeCatalog.level(cat_id, lvl)["price"])
+	var info: Dictionary = UpgradeCatalog.level(cat_id, lvl)
+	money -= int(info["price"])
+	_log("Warsztat: %s" % info.get("name", "część"), -int(info["price"]))
 	var list: Array = owned.get(cat_id, []).duplicate()
 	list.append(lvl)
 	owned[cat_id] = list
@@ -74,17 +102,124 @@ func server_equip(cat_id: String, lvl: int) -> bool:
 
 
 ## Wypłata za zlecenie (może być ujemna - kary za szkody).
-func server_add_money(amount: int) -> void:
+func server_add_money(amount: int, label: String = "Wpływ") -> void:
 	if not multiplayer.is_server() or amount == 0:
 		return
 	money += amount
+	_log(label, amount)
 	_server_commit()
+
+
+# --- Kredyt --------------------------------------------------------------------------------
+
+## Ile kredytu już spłacono (0..1).
+func loan_progress() -> float:
+	return 1.0 - float(debt) / float(LOAN_TOTAL)
+
+
+## Pusty tekst = można spłacić tyle; inaczej powód.
+func repay_blocker(amount: int) -> String:
+	if not REPAY_ENABLED:
+		return "Spłaty ruszą w jednej z kolejnych aktualizacji"
+	if debt <= 0:
+		return "Kredyt spłacony!"
+	if amount <= 0:
+		return "Podaj kwotę"
+	if money < mini(amount, debt):
+		return "Za mało pieniędzy na koncie"
+	return ""
+
+
+## Prośba z komputera (każdy gracz) - decyduje host.
+func request_repay(amount: int) -> void:
+	if multiplayer.is_server():
+		server_repay(amount)
+	else:
+		_rpc_request_repay.rpc_id(1, amount)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_repay(amount: int) -> void:
+	server_repay(amount)
+
+
+## Nadpłata większa niż dług jest przycinana.
+func server_repay(amount: int) -> bool:
+	if not multiplayer.is_server() or repay_blocker(amount) != "":
+		return false
+	var paid: int = mini(amount, debt)
+	money -= paid
+	debt -= paid
+	_log("Spłata kredytu (%s)" % LOAN_BANK, -paid)
+	_server_commit()
+	return true
+
+
+# --- Czarny rynek (darkweb) ------------------------------------------------------------------
+
+func stash_count(item_id: String) -> int:
+	return int(stash.get(item_id, 0))
+
+
+func black_buy_blocker(item_id: String) -> String:
+	var item: Dictionary = DarkwebCatalog.item(item_id)
+	if item.is_empty():
+		return "Nie ma takiego towaru"
+	if not BLACK_MARKET_ENABLED:
+		return "Sprzedawca chwilowo offline"
+	if stash_count(item_id) >= int(item.get("max", 1)):
+		return "Masz już tego dość"
+	if cash < int(item["price"]):
+		return "Za mało gotówki (brakuje %d zł)" % (int(item["price"]) - cash)
+	return ""
+
+
+func request_black_buy(item_id: String) -> void:
+	if multiplayer.is_server():
+		server_black_buy(item_id)
+	else:
+		_rpc_request_black_buy.rpc_id(1, item_id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_black_buy(item_id: String) -> void:
+	server_black_buy(item_id)
+
+
+func server_black_buy(item_id: String) -> bool:
+	if not multiplayer.is_server() or black_buy_blocker(item_id) != "":
+		return false
+	cash -= int(DarkwebCatalog.item(item_id)["price"])
+	stash[item_id] = stash_count(item_id) + 1
+	_server_commit()
+	return true
+
+
+## Brudna gotówka (np. łup sprzedany paserowi). Nie trafia do historii banku - po to jest brudna.
+func server_add_cash(amount: int) -> void:
+	if not multiplayer.is_server() or amount == 0:
+		return
+	cash = maxi(0, cash + amount)
+	_server_commit()
+
+
+# --- Synchronizacja ---------------------------------------------------------------------------
+
+func _log(label: String, amount: int) -> void:
+	history.push_front({"t": int(Time.get_unix_time_from_system()), "label": label, "amount": amount})
+	if history.size() > HISTORY_MAX:
+		history.resize(HISTORY_MAX)
 
 
 ## Wyślij stan graczowi, który właśnie wczytał poziom.
 func server_send_to(peer_id: int) -> void:
 	if multiplayer.is_server() and peer_id != multiplayer.get_unique_id():
-		_rpc_set_state.rpc_id(peer_id, money, owned, equipped)
+		_rpc_set_state.rpc_id(peer_id, _state())
+
+
+func _state() -> Dictionary:
+	return {"money": money, "owned": owned, "equipped": equipped, "debt": debt,
+			"history": history, "cash": cash, "stash": stash}
 
 
 func _server_commit() -> void:
@@ -92,15 +227,19 @@ func _server_commit() -> void:
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		changed.emit()
 	else:
-		_rpc_set_state.rpc(money, owned, equipped)
+		_rpc_set_state.rpc(_state())
 		changed.emit()
 
 
 @rpc("authority", "call_remote", "reliable")
-func _rpc_set_state(new_money: int, new_owned: Dictionary, new_equipped: Dictionary) -> void:
-	money = new_money
-	owned = new_owned
-	equipped = new_equipped
+func _rpc_set_state(state: Dictionary) -> void:
+	money = int(state.get("money", money))
+	owned = state.get("owned", owned)
+	equipped = state.get("equipped", equipped)
+	debt = int(state.get("debt", debt))
+	history = state.get("history", history)
+	cash = int(state.get("cash", cash))
+	stash = state.get("stash", stash)
 	changed.emit()
 
 
@@ -112,6 +251,10 @@ func load_save() -> void:
 	money = int(cfg.get_value("company", "money", START_MONEY)) if ok else START_MONEY
 	owned = cfg.get_value("van", "owned", {}) if ok else {}
 	equipped = cfg.get_value("van", "equipped", {}) if ok else {}
+	debt = clampi(int(cfg.get_value("loan", "debt", LOAN_TOTAL)), 0, LOAN_TOTAL) if ok else LOAN_TOTAL
+	history = cfg.get_value("company", "history", []) if ok else []
+	cash = int(cfg.get_value("black", "cash", 0)) if ok else 0
+	stash = cfg.get_value("black", "stash", {}) if ok else {}
 	# Zapis z innej wersji gry: wyrzucamy części, których już nie ma w katalogu.
 	for cat_id: String in equipped.keys():
 		if UpgradeCatalog.level(cat_id, int(equipped[cat_id])).is_empty() or not owns(cat_id, int(equipped[cat_id])):
@@ -124,4 +267,8 @@ func _save() -> void:
 	cfg.set_value("company", "money", money)
 	cfg.set_value("van", "owned", owned)
 	cfg.set_value("van", "equipped", equipped)
+	cfg.set_value("loan", "debt", debt)
+	cfg.set_value("company", "history", history)
+	cfg.set_value("black", "cash", cash)
+	cfg.set_value("black", "stash", stash)
 	cfg.save(PATH)
