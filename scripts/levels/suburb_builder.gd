@@ -208,6 +208,8 @@ func plan() -> void:
 # --- Budowa: chodniki -----------------------------------------------------------------------------
 
 ## Chodnik wzdłuż każdej krawędzi modułu przedmieścia przy ulicy (narożne moduły - z dwóch stron).
+## Też w śródmieściu - przed budynkami (WorldGenerator._register_walkways), bez kamienic KayKit,
+## które mają własny chodnik w podstawie.
 func build_sidewalks() -> void:
 	var keys: Array = gen._type.keys()
 	keys.sort()
@@ -215,13 +217,14 @@ func build_sidewalks() -> void:
 		var t: int = gen._type[m]
 		if not (t == WorldGenerator.BUILDING or t == WorldGenerator.TARGET or t == WorldGenerator.PARK):
 			continue
-		if not _is_sub(m) or _no_walk.has(m) or gen._plot_of.has(m):
+		var shop: bool = gen._district_of(m) == WorldGenerator.COMMERCIAL and not gen._front_reach.has(m)
+		if not (_is_sub(m) or shop) or _no_walk.has(m) or gen._plot_of.has(m):
 			continue
 		var c: Vector3 = gen._center(m)
 		var road := func(dd: int) -> bool:
 			return gen._type.get(m + WorldGenerator.DIRS[dd], 0) == WorldGenerator.ROAD
 		for d: int in WorldGenerator.DIRS:
-			if not road.call(d):
+			if not road.call(d) or (shop and not gen.walkways.has(Vector3i(m.x, m.y, d))):
 				continue
 			var n := Vector3(WorldGenerator.DIRS[d].x, 0, WorldGenerator.DIRS[d].y)
 			var along := Vector3(-n.z, 0, n.x)
@@ -247,6 +250,7 @@ func build_sidewalks() -> void:
 			var e: Vector3 = -n * (SIDEWALK_W * 0.5 + 0.04)
 			_strip(a + e, b + e, 0.08, C_EDGING, 0.05)
 			gen.sidewalks.append([Vector3(a.x, 0, a.z), Vector3(b.x, 0, b.z)])
+			gen.walkways[Vector3i(m.x, m.y, d)] = M * 0.5 - SIDEWALK_W * 0.5  # linia marszu pieszych
 
 
 ## Płaski pas od a do b (oś pasa), szerokość `width`, wierzch na wysokości `top`.

@@ -98,7 +98,7 @@ func _ready() -> void:
 	var traffic_label := Label.new()
 	traffic_label.text = "Ruch uliczny"
 	traffic_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	traffic_label.tooltip_text = "Ile aut jeździ po mieście (liczy się ustawienie hosta). Mniej = lżej dla komputera."
+	traffic_label.tooltip_text = "Ile aut jeździ po mieście i ilu pieszych chodzi po chodnikach (liczy się ustawienie hosta). Mniej = lżej dla komputera."
 	traffic_row.add_child(traffic_label)
 	_traffic_option = OptionButton.new()
 	_traffic_option.custom_minimum_size = Vector2(180, 0)

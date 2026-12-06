@@ -1,0 +1,560 @@
+class_name PedestrianManager
+extends Node3D
+## Piesi na chodnikach przedmieść i śródmieścia (w dzielnicy przemysłowej nie ma chodników,
+## więc nie ma tam też pieszych).
+##
+## Jak ruch uliczny (TrafficManager): HOST liczy wszystko, pojawia pieszych poza wzrokiem graczy
+## (SPAWN_MIN..SPAWN_MAX od któregoś z nich) i zabiera tych, których nikt nie widzi i są daleko.
+## Klienci dostają pojawienie / zniknięcie i migawki stanu 15x/s (interpolacja z opóźnieniem).
+##
+## PASY: pieszy czeka przy krawężniku (zebra_join), kierowcy, którzy zdążą spokojnie wyhamować,
+## stają przed pasami (TrafficCar._zebra_speed), a pieszy wchodzi na jezdnię dopiero, gdy każde
+## nadjeżdżające auto stoi / hamuje albo jest jeszcze daleko (crossing_clear). Na jezdni pieszy
+## jest przeszkodą dla aut (add_obstacles) - jak gracz.
+##
+## ZDERZENIA (gracz -> pieszy) wykrywa gracz u siebie i zgłasza hostowi (request_*), host
+## przewraca pieszego u wszystkich (_rpc_knock). Auta i van przewracają pieszych na hoście.
+
+const SNAP_INTERVAL: float = 1.0 / 15.0
+const RENDER_DELAY: float = 0.12
+const SNAP_CHUNK: int = 24
+const SPAWN_MIN: float = 22.0
+const SPAWN_MAX: float = 65.0
+const VIS_FAR: float = 140.0       ## dalej pieszego i tak nie widać - znika
+const KEEP_NEAR: float = 16.0      ## bliżej gracza pieszy nigdy nie znika
+const UNSEEN_TIME: float = 3.0
+const RECYCLE_DIST: float = 75.0   ## niewidoczny dalej niż to znika po UNSEEN_TIME...
+const UNSEEN_MAX: float = 15.0     ## ...a bliżej (ale > KEEP_NEAR) po tylu sekundach
+## Wbiegnięcie w pieszego z taką prędkością zbliżania [m/s] go przewraca (wolniej - odpycha).
+const KNOCK_CLOSING: float = 5.0
+## Pasy: połowa szerokości zebry wzdłuż jezdni [m] i zapas czasu na przejście [s].
+const ZEBRA_HALF: float = 1.6
+const CROSS_MARGIN: float = 2.5
+
+static var instance: PedestrianManager = null
+
+var gen: WorldGenerator
+var traffic: TrafficManager
+var graph := SidewalkGraph.new()
+var peds: Dictionary = {}          ## id -> Pedestrian
+var time: float = 0.0
+var _zebra: Dictionary = {}        ## moduł z pasami -> {pieszy: true} (czekają albo idą)
+var _spawn_nodes := PackedInt32Array()
+var _graph_ready: bool = false
+var _rng := RandomNumberGenerator.new()
+var _next_id: int = 1
+var _peers: Array[int] = []
+var _snap_timer: float = 0.0
+var _vis_timer: float = 0.0
+var _spawn_timer: float = 0.0
+var _push_last: Dictionary = {}    ## id pieszego -> czas ostatniego zgłoszenia (gracz)
+var _clock_offset: float = -INF
+var _synced: bool = false
+var _request_timer: float = 0.5
+
+
+func _ready() -> void:
+	instance = self
+	_rng.randomize()
+	prepare_refs()
+	traffic.peds = self
+	if multiplayer.is_server():
+		Net.peer_left.connect(func(peer: int) -> void: _peers.erase(peer))
+	if is_host():
+		graph.build(gen)
+		# Kolizje miasta trafiają do świata fizyki z opóźnieniem - sprawdzamy chodniki chwilę później.
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		if not is_inside_tree():
+			return
+		graph.prune(get_world_3d().direct_space_state, 1 | GardenProps.PROP_LAYER)
+		_spawn_nodes = graph.spawn_nodes()
+		_graph_ready = true
+
+
+func _exit_tree() -> void:
+	if instance == self:
+		instance = null
+
+
+func is_host() -> bool:
+	return multiplayer.multiplayer_peer == null or multiplayer.is_server()
+
+
+## Pozy odniesienia do wstawania (pierwsze klatki animacji) i stania (Pedestrian.refs).
+func prepare_refs() -> void:
+	if not Pedestrian.refs.is_empty():
+		return
+	var v: Node3D = Pedestrian.make_visual()
+	v.visible = false
+	add_child(v)
+	var sk := v.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var ap := v.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var hb: int = sk.find_bone("mixamorig_Hips")
+	var hd: int = sk.find_bone("mixamorig_Head")
+	var inv: Transform3D = global_transform.affine_inverse()
+	for kind in Pedestrian.GETUP.size():
+		var g: Array = Pedestrian.GETUP[kind]
+		ap.play(g[0])
+		ap.seek(g[1], true)
+		var hips: Vector3 = inv * (sk.global_transform * sk.get_bone_global_pose(hb).origin)
+		var head: Vector3 = inv * (sk.global_transform * sk.get_bone_global_pose(hd).origin)
+		Pedestrian.refs[kind] = [hips, Vector2(head.x - hips.x, head.z - hips.z)]
+	ap.play(Pedestrian.CLIP_IDLE)
+	ap.seek(0.0, true)
+	var ht: Transform3D = inv * sk.global_transform * sk.get_bone_global_pose(hb)
+	Pedestrian.refs["stand"] = [ht.origin, Vector2(ht.basis.z.x, ht.basis.z.z)]
+	v.queue_free()
+
+
+func _physics_process(delta: float) -> void:
+	time += delta
+	if not is_host():
+		_client_tick(delta)
+		return
+	if not _graph_ready:
+		return
+	for ped: Pedestrian in peds.values():
+		ped.host_tick(delta)
+	_vis_timer -= delta
+	if _vis_timer <= 0.0:
+		_vis_timer = 0.25
+		_update_visibility(0.25)
+	_spawn_timer -= delta
+	if _spawn_timer <= 0.0:
+		var limit: int = Settings.pedestrians()
+		_spawn_timer = 0.15 if peds.size() < limit * 0.5 else 0.5
+		if peds.size() < limit:
+			_try_spawn()
+	_snap_timer -= delta
+	if _snap_timer <= 0.0:
+		_snap_timer = SNAP_INTERVAL
+		_send_snapshot()
+
+
+# --- Pojawianie się i znikanie (host) -----------------------------------------------------------
+
+static func _points(p: Vector3) -> Array[Vector3]:
+	return [p + Vector3(0, 0.6, 0), p + Vector3(0, 1.3, 0)]
+
+
+func _try_spawn() -> void:
+	if traffic._views.is_empty() or _spawn_nodes.is_empty():
+		return
+	var anchor: Vector3 = traffic._views[_rng.randi_range(0, traffic._views.size() - 1)][0]
+	for attempt in 16:
+		var n: int = _spawn_nodes[_rng.randi_range(0, _spawn_nodes.size() - 1)]
+		var p: Vector3 = graph.pos[n]
+		var d: float = Vector2(p.x - anchor.x, p.z - anchor.z).length()
+		if d < SPAWN_MIN or d > SPAWN_MAX or traffic._nearest_player_dist(p) < SPAWN_MIN * 0.8:
+			continue
+		var free: bool = true
+		for o: Pedestrian in peds.values():
+			if o.global_position.distance_squared_to(p) < 9.0:
+				free = false
+				break
+		if not free or traffic.seen_by_anyone(_points(p)):
+			continue
+		_spawn(n)
+		return
+
+
+func _spawn(n: int) -> void:
+	var id: int = _next_id
+	_next_id += 1
+	var p: Vector3 = graph.pos[n]
+	var ped: Pedestrian = _create(id, p, 0.0)
+	# Każdy idzie trochę innym tempem i trochę inaczej trzyma się chodnika.
+	ped.speed_base = _rng.randf_range(0.8, 1.2)
+	ped.side = _rng.randf_range(0.2, 0.45)
+	ped.node_a = n
+	ped.node_b = ped.pick_next(-1, n)
+	ped.node_c = ped.pick_next(n, ped.node_b)
+	var y: float = ped.ground_at(p + Vector3.UP * 0.5)
+	if y > -INF:
+		ped.global_position.y = y
+		ped._ground_y = y
+	if ped.node_b >= 0:
+		var dir: Vector3 = graph.pos[ped.node_b] - p
+		ped.rotation.y = atan2(-dir.x, -dir.z)
+	for peer in _peers:
+		_rpc_spawn.rpc_id(peer, id, ped.global_position, ped.rotation.y, time)
+
+
+func _create(id: int, p: Vector3, yaw: float) -> Pedestrian:
+	var ped := Pedestrian.new()
+	ped.name = "Ped%d" % id
+	ped.id = id
+	ped.manager = self
+	ped.position = p
+	ped.rotation.y = yaw
+	add_child(ped)
+	peds[id] = ped
+	return ped
+
+
+func _despawn(id: int) -> void:
+	if not peds.has(id):
+		return
+	var ped: Pedestrian = peds[id]
+	zebra_leave(ped)
+	peds.erase(id)
+	traffic._still.erase(ped)
+	traffic._by_node.erase(ped)
+	traffic.obstacles = traffic.obstacles.filter(func(o: Array) -> bool: return o[4] != ped)
+	_push_last.erase(id)
+	ped.queue_free()
+	if is_host():
+		for peer in _peers:
+			_rpc_despawn.rpc_id(peer, id)
+
+
+func _update_visibility(dt: float) -> void:
+	for id: int in peds.keys():
+		var ped: Pedestrian = peds[id]
+		var p: Vector3 = ped.global_position
+		var near: float = traffic._nearest_player_dist(p)
+		if near > VIS_FAR or p.y < -10.0:
+			_despawn(id)
+			continue
+		if near < KEEP_NEAR or traffic.seen_by_anyone(_points(p)):
+			ped.unseen = 0.0
+			continue
+		ped.unseen += dt
+		if (ped.unseen > UNSEEN_TIME and near > RECYCLE_DIST) or ped.unseen > UNSEEN_MAX:
+			_despawn(id)
+	# Mniejszy limit (ustawienia) - znikają niewidoczni.
+	if peds.size() > Settings.pedestrians():
+		for id: int in peds.keys():
+			if peds.size() <= Settings.pedestrians():
+				break
+			if (peds[id] as Pedestrian).unseen > 0.0:
+				_despawn(id)
+
+
+# --- Pasy dla pieszych --------------------------------------------------------------------------
+
+## Czy przy pasach w module `m` ktoś czeka albo idzie (kierowcy przepuszczają).
+func zebra_busy(m: Vector2i) -> bool:
+	return _zebra.has(m)
+
+
+func zebra_join(ped: Pedestrian) -> void:
+	if not _zebra.has(ped.zebra):
+		_zebra[ped.zebra] = {}
+	(_zebra[ped.zebra] as Dictionary)[ped] = true
+
+
+func zebra_leave(ped: Pedestrian) -> void:
+	if _zebra.has(ped.zebra):
+		var waiting: Dictionary = _zebra[ped.zebra]
+		waiting.erase(ped)
+		if waiting.is_empty():
+			_zebra.erase(ped.zebra)
+
+
+## Czas przejścia przez jezdnię [s].
+func _cross_time(ped: Pedestrian) -> float:
+	return SidewalkGraph.CURB * 2.0 / maxf(ped.speed_base * 1.15, 0.5)
+
+
+## Czy można wejść na pasy: każde auto, które jedzie przez nie, stoi / hamuje przed nimi albo
+## dojedzie dopiero po przejściu. Na zebrze nie stoi żadne auto ani van.
+func crossing_clear(m: Vector2i, ped: Pedestrian) -> bool:
+	var c: Vector3 = gen._center(m)
+	var need: float = _cross_time(ped) + CROSS_MARGIN
+	for car: TrafficCar in traffic.cars.values():
+		if car.parked or car.global_position.distance_squared_to(c) > 70.0 * 70.0:
+			continue
+		var gap: float = car.zebra_gap(m)
+		if gap == INF:
+			continue
+		if gap <= 0.3:
+			return false  # stoi albo jedzie po pasach
+		var v: float = maxf(car.speed(), 0.0)
+		if car.yields_zebra(m) and (v < 0.5 or gap > v * v / (2.0 * car.brake_comfort * 2.0) + 0.5):
+			continue  # przepuszcza nas (zdąży stanąć)
+		if v < 0.5 and gap > 4.0:
+			continue
+		if gap / maxf(v, 0.5) < need:
+			return false
+	return _vans_clear(c, need)
+
+
+## W trakcie przechodzenia: czy coś na nas jedzie i nie zdąży (albo nie chce) stanąć.
+func crossing_danger(m: Vector2i, ped: Pedestrian) -> bool:
+	var c: Vector3 = gen._center(m)
+	for car: TrafficCar in traffic.cars.values():
+		if car.parked or car.global_position.distance_squared_to(c) > 50.0 * 50.0:
+			continue
+		var gap: float = car.zebra_gap(m)
+		var v: float = car.speed()
+		if gap < INF and gap > 0.3 and v > 2.0 and gap < v * v / (2.0 * car.brake_comfort * 1.6) + 4.0:
+			return true
+	return not _vans_clear(c, 3.0)
+
+
+func _vans_clear(c: Vector3, need: float) -> bool:
+	for node in get_tree().get_nodes_in_group("vehicles"):
+		var van := node as RigidBody3D
+		if van == null:
+			continue
+		var rel: Vector3 = c - van.global_position
+		rel.y = 0.0
+		var dist: float = rel.length()
+		if dist < 4.0:
+			return false  # stoi na pasach albo tuż obok
+		if dist > 45.0:
+			continue
+		var closing: float = van.linear_velocity.dot(rel / dist) if multiplayer.is_server() else 0.0
+		if closing > 1.0 and (dist - 4.0) / closing < need:
+			return false
+	return true
+
+
+## Piesi na jezdni (na pasach, po potrąceniu) to przeszkody dla aut - jak gracze.
+func add_obstacles(dt: float) -> void:
+	for ped: Pedestrian in peds.values():
+		var p: Vector3 = ped.global_position
+		if ped.state != Pedestrian.CROSS and gen.surface_at(p) != Surfaces.ASPHALT:
+			continue
+		var v: Vector3 = ped.vel
+		traffic._add_obstacle([p, 0.45, v, TrafficManager.OBS_PED, ped, Vector2(0.45, 0.45), Vector3.FORWARD,
+				traffic._still_time(ped, v, dt)])
+
+
+# --- Przewracanie (host) ------------------------------------------------------------------------
+
+## Przewraca pieszego u wszystkich. `flee`: po wstaniu ucieka biegiem.
+func knock(ped: Pedestrian, impulse: Vector3, hit_height: float = -1.0, flee: bool = true) -> void:
+	if not is_instance_valid(ped) or (ped.is_standing() and ped._immune_t > 0.0):
+		return
+	var base: Vector3 = ped.vel
+	ped._flee = flee
+	ped.knock(base, impulse, hit_height)
+	for peer in _peers:
+		_rpc_knock.rpc_id(peer, ped.id, base, impulse, hit_height)
+
+
+func start_getup(ped: Pedestrian) -> void:
+	var pose: Array = ped.getup_pose()
+	ped.begin_getup(pose[0], pose[1], pose[2])
+	for peer in _peers:
+		_rpc_getup.rpc_id(peer, ped.id, pose[0], pose[1], pose[2], time)
+
+
+## Najbliższy stojący pieszy przed graczem (popchnięcie B) albo null.
+func shove_target(from: Vector3, forward: Vector3, reach: float) -> Pedestrian:
+	var best: Pedestrian = null
+	var best_d: float = reach
+	for ped: Pedestrian in peds.values():
+		if not ped.is_standing():
+			continue
+		var to: Vector3 = ped.global_position - from
+		if absf(to.y) > 1.5:
+			continue
+		to.y = 0.0
+		var d: float = to.length()
+		if d < best_d and d > 0.01 and forward.dot(to / d) > 0.5:
+			best_d = d
+			best = ped
+	return best
+
+
+## Gracz popycha pieszego (B). impulse - jak przy popchnięciu gracza.
+func request_shove(ped: Pedestrian, impulse: Vector3, hit_height: float) -> void:
+	if is_host():
+		_server_shove(multiplayer.get_unique_id(), ped.id, impulse, hit_height)
+	else:
+		rpc_shove.rpc_id(1, ped.id, impulse, hit_height)
+
+
+## Gracz wpadł na pieszego z prędkością zbliżania `v` (wektor): mocno - przewraca, lekko - odpycha.
+func request_bump(ped: Pedestrian, v: Vector3) -> void:
+	var now: float = Time.get_ticks_msec() / 1000.0
+	if now - float(_push_last.get(ped.id, -10.0)) < 0.1:
+		return
+	_push_last[ped.id] = now
+	if is_host():
+		_server_bump(multiplayer.get_unique_id(), ped.id, v)
+	else:
+		rpc_bump.rpc_id(1, ped.id, v)
+
+
+## Ktoś wchodzi w leżącego pieszego: kopniak dla kawałków ciała przy jego nogach. Od razu
+## u siebie, a u hosta - tam liczy się pozycja ciała.
+func request_rag_kick(ped: Pedestrian, from: Vector3, dir: Vector3, speed: float) -> void:
+	var now: float = Time.get_ticks_msec() / 1000.0
+	if now - float(_push_last.get(ped.id, -10.0)) < 0.1:
+		return
+	_push_last[ped.id] = now
+	_apply_rag_kick(ped, from, dir, speed)
+	if not is_host():
+		rpc_rag_kick.rpc_id(1, ped.id, from, dir, speed)
+
+
+func request_rag_push(ped: Pedestrian, part: String, impulse: Vector3) -> void:
+	var now: float = Time.get_ticks_msec() / 1000.0
+	if now - float(_push_last.get(ped.id, -10.0)) < 0.1:
+		return
+	_push_last[ped.id] = now
+	ped.ragdoll.push_part(part, impulse)
+	if not is_host():
+		rpc_rag_push.rpc_id(1, ped.id, part, impulse)
+
+
+static func _apply_rag_kick(ped: Pedestrian, from: Vector3, dir: Vector3, speed: float) -> void:
+	var rag: Ragdoll = ped.ragdoll
+	if not rag.is_simulating():
+		return
+	dir.y = 0.0
+	dir = dir.normalized()
+	for part: String in rag.parts_near(from, 0.75, 0.9, dir):
+		rag.push_part(part, (dir + Vector3.UP * 0.2) * rag.body(part).mass * (speed * 0.5 + 0.3))
+
+
+func _sender_near(sender_id: int, p: Vector3, dist: float) -> bool:
+	var sender: Player = Net.get_player(sender_id)
+	return sender != null and sender.global_position.distance_to(p) < dist
+
+
+func _server_shove(sender_id: int, id: int, impulse: Vector3, hit_height: float) -> void:
+	var ped: Pedestrian = peds.get(id)
+	if ped == null or not impulse.is_finite() or not _sender_near(sender_id, ped.global_position, 4.0):
+		return
+	knock(ped, impulse.limit_length(6.0), clampf(hit_height, -1.0, 2.0))
+
+
+func _server_bump(sender_id: int, id: int, v: Vector3) -> void:
+	var ped: Pedestrian = peds.get(id)
+	if ped == null or not v.is_finite() or not _sender_near(sender_id, ped.global_position, 3.0):
+		return
+	v.y = 0.0
+	v = v.limit_length(12.0)
+	if v.length() >= KNOCK_CLOSING:
+		knock(ped, v.normalized() * clampf(v.length() * 0.6, 3.0, 5.0) + Vector3.UP * 1.5, 1.0)
+	else:
+		ped.shove_aside(v * 0.9)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_shove(id: int, impulse: Vector3, hit_height: float) -> void:
+	if is_host():
+		_server_shove(multiplayer.get_remote_sender_id(), id, impulse, hit_height)
+
+
+@rpc("any_peer", "call_remote", "unreliable")
+func rpc_bump(id: int, v: Vector3) -> void:
+	if is_host():
+		_server_bump(multiplayer.get_remote_sender_id(), id, v)
+
+
+@rpc("any_peer", "call_remote", "unreliable")
+func rpc_rag_kick(id: int, from: Vector3, dir: Vector3, speed: float) -> void:
+	var ped: Pedestrian = peds.get(id)
+	if is_host() and ped != null and from.is_finite() and dir.is_finite() \
+			and _sender_near(multiplayer.get_remote_sender_id(), from, 4.0):
+		_apply_rag_kick(ped, from, dir, clampf(speed, 0.0, 9.0))
+
+
+@rpc("any_peer", "call_remote", "unreliable")
+func rpc_rag_push(id: int, part: String, impulse: Vector3) -> void:
+	var ped: Pedestrian = peds.get(id)
+	if is_host() and ped != null and impulse.is_finite() \
+			and _sender_near(multiplayer.get_remote_sender_id(), ped.global_position, 4.0):
+		ped.ragdoll.push_part(part, impulse.limit_length(150.0))
+
+
+# --- Synchronizacja -----------------------------------------------------------------------------
+
+func _send_snapshot() -> void:
+	if _peers.is_empty() or peds.is_empty():
+		return
+	var data := PackedFloat32Array()
+	for ped: Pedestrian in peds.values():
+		var p: Vector3 = ped.ragdoll.pelvis_position() if ped.state == Pedestrian.DOWN and ped.ragdoll.is_simulating() \
+				else ped.global_position
+		data.append_array(PackedFloat32Array([float(ped.id), p.x, p.y, p.z, ped.rotation.y,
+				Vector2(ped.vel.x, ped.vel.z).length(), float(ped.state)]))
+		if data.size() >= SNAP_CHUNK * 7:
+			_send_chunk(data)
+			data = PackedFloat32Array()
+	if not data.is_empty():
+		_send_chunk(data)
+
+
+func _send_chunk(data: PackedFloat32Array) -> void:
+	for peer in _peers:
+		_rpc_state.rpc_id(peer, time, data)
+
+
+func _client_tick(delta: float) -> void:
+	if not _synced:
+		_request_timer -= delta
+		if _request_timer <= 0.0:
+			_request_timer = 2.0
+			_rpc_request_full.rpc_id(1)
+	if _clock_offset == -INF:
+		return
+	var render_t: float = time + _clock_offset - RENDER_DELAY
+	for ped: Pedestrian in peds.values():
+		ped.client_update(render_t, delta)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_full() -> void:
+	if not multiplayer.is_server():
+		return
+	var peer: int = multiplayer.get_remote_sender_id()
+	if not peer in _peers:
+		_peers.append(peer)
+	_rpc_hello.rpc_id(peer, time)
+	for ped: Pedestrian in peds.values():
+		_rpc_spawn.rpc_id(peer, ped.id, ped.global_position, ped.rotation.y, time)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_hello(host_time: float) -> void:
+	_synced = true
+	_clock_offset = maxf(_clock_offset, host_time - time)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_spawn(id: int, p: Vector3, yaw: float, host_time: float) -> void:
+	_synced = true
+	if peds.has(id) or not p.is_finite():
+		return
+	var ped: Pedestrian = _create(id, p, yaw)
+	ped.push_state(host_time, p, yaw, 0.0, Pedestrian.WALK)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_despawn(id: int) -> void:
+	_despawn(id)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _rpc_state(host_time: float, data: PackedFloat32Array) -> void:
+	var offset: float = host_time - time
+	_clock_offset = offset if offset > _clock_offset else lerpf(_clock_offset, offset, 0.02)
+	for k in range(0, data.size() - 6, 7):
+		var ped: Pedestrian = peds.get(int(data[k]))
+		if ped != null:
+			ped.push_state(host_time, Vector3(data[k + 1], data[k + 2], data[k + 3]), data[k + 4], data[k + 5], int(data[k + 6]))
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_knock(id: int, base: Vector3, impulse: Vector3, hit_height: float) -> void:
+	var ped: Pedestrian = peds.get(id)
+	if ped != null and base.is_finite() and impulse.is_finite():
+		ped.knock(base, impulse, hit_height)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_getup(id: int, kind: int, p: Vector3, yaw: float, host_time: float) -> void:
+	var ped: Pedestrian = peds.get(id)
+	if ped == null or not p.is_finite():
+		return
+	ped.mark_getup_time(host_time)
+	ped._buf.clear()
+	ped.begin_getup(kind, p, yaw)

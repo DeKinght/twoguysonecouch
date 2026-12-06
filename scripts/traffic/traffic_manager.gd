@@ -80,6 +80,7 @@ var _vis_timer: float = 0.0
 var _spawn_timer: float = 0.0
 var _obs_timer: float = 0.0
 var _ped_prev: Dictionary = {}     ## gracz -> poprzednia pozycja (prędkość pieszego)
+var peds: PedestrianManager = null ## piesi na chodnikach (ustawia PedestrianManager)
 var _views: Array = []             ## [oko, kierunek, cos kąta widzenia] każdego gracza (+ kamera hosta)
 var _ray_exclude: Array[RID] = []  ## auta i vany - nie zasłaniają widoku
 var _spot_car: Dictionary = {}     ## miejsce parkingowe -> id auta
@@ -399,6 +400,8 @@ func _update_obstacles(dt: float) -> void:
 			continue
 		var pv: Vector3 = (p.global_position - prev) / dt
 		_add_obstacle([p.global_position, 0.45, pv, OBS_PED, p, Vector2(0.45, 0.45), Vector3.FORWARD, _still_time(p, pv, dt)])
+	if peds != null:
+		peds.add_obstacles(dt)
 
 
 func _add_obstacle(o: Array) -> void:

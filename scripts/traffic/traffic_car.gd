@@ -113,6 +113,8 @@ var _ai_timer: float = 0.0
 var _odo: float = 0.0
 var _reserved: Dictionary = {}    ## skrzyżowanie -> true (mamy przejazd)
 var _release_at: Array = []       ## [skrzyżowanie, przebieg, przy którym zwalniamy]
+var _zebra_yield: Dictionary = {} ## moduły z pasami, przed którymi stajemy (ktoś czeka / idzie)
+var _zebra_go: Dictionary = {}    ## ...i te, przez które jedziemy mimo to (za blisko, by spokojnie stanąć)
 var _ped_alert_at: float = -1.0
 var _ped_last: float = -10.0
 var _honk_cd: float = 0.0
@@ -337,6 +339,8 @@ func _project() -> void:
 
 func _pop_leg() -> void:
 	var leg: Dictionary = legs.pop_front()
+	_zebra_yield.erase(leg["m"])
+	_zebra_go.erase(leg["m"])
 	if _reserved.has(leg["m"]):
 		_release_at.append([leg["m"], _odo + half_l + 1.5])
 
@@ -610,7 +614,55 @@ func _target_speed(v: float) -> float:
 		dist += leg["len"]
 		if dist > 60.0:
 			break
+	if manager.peds != null:
+		vt = _zebra_speed(vt, v)
 	return vt
+
+
+## Pasy: ktoś czeka przy krawężniku albo idzie - stajemy przed zebrą, jeśli da się spokojnie
+## wyhamować (inaczej przejeżdżamy, a pieszy poczeka na następne auto).
+func _zebra_speed(vt: float, v: float) -> float:
+	var dist: float = -leg_s
+	for leg: Dictionary in legs:
+		if dist > 60.0:
+			break
+		var m: Vector2i = leg["m"]
+		if manager.peds.zebra_busy(m):
+			var gap: float = dist + float(leg["len"]) * 0.5 - PedestrianManager.ZEBRA_HALF - (_center_z + half_l)
+			if gap > -0.5 and not _zebra_go.has(m):
+				var stop: float = gap - 1.2
+				if _zebra_yield.has(m) or stop >= v * v / (2.0 * brake_comfort * 2.0):
+					_zebra_yield[m] = true
+					vt = minf(vt, _stop_speed(stop, brake_comfort * 2.0))
+				else:
+					_zebra_go[m] = true
+		else:
+			_zebra_yield.erase(m)
+		dist += leg["len"]
+	return vt
+
+
+## Odległość przodu auta od pasów w module `m` po trasie [m]: 0 = auto stoi / jedzie po zebrze,
+## INF = pasy nie po drodze albo już minięte.
+func zebra_gap(m: Vector2i) -> float:
+	var dist: float = -leg_s
+	for leg: Dictionary in legs:
+		if dist > 80.0:
+			break
+		if leg["m"] == m:
+			var mid: float = dist + float(leg["len"]) * 0.5
+			var front: float = _center_z + half_l
+			var rear: float = _center_z - half_l
+			if mid + PedestrianManager.ZEBRA_HALF < rear:
+				return INF  # już za nami
+			return maxf(mid - PedestrianManager.ZEBRA_HALF - front, 0.0)
+		dist += leg["len"]
+	return INF
+
+
+## Czy stajemy przed pasami w module `m`.
+func yields_zebra(m: Vector2i) -> bool:
+	return _zebra_yield.has(m)
 
 
 # --- Przeszkody: obrysy ------------------------------------------------------------------------
@@ -1184,11 +1236,27 @@ func _knock_pedestrians() -> void:
 			away.y = 0.0
 			var push: Vector3 = v * 0.85 + away.normalized() * 1.5 + Vector3.UP * (2.0 + v.length() * 0.15)
 			p.request_knockdown(push, 3.0)
-			if state == DRIVE:
-				_enter_shock(randf_range(2.0, 3.0))
-				if _honk_cd <= 0.0:
-					_honk_cd = 4.0
-					manager.honk(self)
+			_after_hit()
+	if manager.peds == null:
+		return
+	for ped: Pedestrian in manager.peds.peds.values():
+		if not ped.is_standing() or ped.global_position.distance_squared_to(global_position) > 36.0:
+			continue
+		var local: Vector3 = inv * ped.global_position
+		if absf(local.x) < half_w + 0.3 and absf(local.z - _center_z) < half_l + 0.3 and local.y > -0.6 and local.y < 2.0:
+			var away: Vector3 = ped.global_position - global_position
+			away.y = 0.0
+			manager.peds.knock(ped, v * 0.85 + away.normalized() * 1.5 + Vector3.UP * (2.0 + v.length() * 0.15), 0.9)
+			_after_hit()
+
+
+## Potrącił kogoś: szok kierowcy i klakson.
+func _after_hit() -> void:
+	if state == DRIVE:
+		_enter_shock(randf_range(2.0, 3.0))
+		if _honk_cd <= 0.0:
+			_honk_cd = 4.0
+			manager.honk(self)
 
 
 # --- Klient ------------------------------------------------------------------------------------

@@ -44,6 +44,8 @@ const FPS_OPTIONS: Array[int] = [30, 60, 90, 120, 144, 0]
 ## Ruch uliczny: indeks w TRAFFIC_OPTIONS (liczy się ustawienie hosta).
 var traffic_level: int = 2
 const TRAFFIC_OPTIONS: Array[int] = [0, 8, 14, 22]
+## Ilu pieszych chodzi po chodnikach przy danym poziomie ruchu ulicznego.
+const PEDESTRIAN_OPTIONS: Array[int] = [0, 10, 18, 26]
 const TRAFFIC_NAMES: Array[String] = ["Wyłączony", "Mały", "Średni", "Duży"]
 ## Otwarte menu pauzy - gracz nie steruje postacią.
 var menu_open: bool = false
@@ -100,6 +102,10 @@ func set_traffic_level(value: int) -> void:
 ## Największa liczba aut w ruchu ulicznym naraz.
 func traffic_cars() -> int:
 	return TRAFFIC_OPTIONS[traffic_level]
+
+
+func pedestrians() -> int:
+	return PEDESTRIAN_OPTIONS[traffic_level]
 
 
 func fps_text(value: int) -> String:

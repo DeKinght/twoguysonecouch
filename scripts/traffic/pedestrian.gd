@@ -1,0 +1,665 @@
+class_name Pedestrian
+extends AnimatableBody3D
+## Pieszy na chodniku (PedestrianManager): chodzi po sieci chodników (SidewalkGraph), czasem
+## przystanie, przy pasach czeka, aż kierowcy go przepuszczą, i przechodzi przez jezdnię.
+##
+## HOST liczy ruch (host_tick) - bez fizyki, ciało kinematyczne przesuwane co klatkę. Gracze się
+## o nie obijają (warstwa LAYER jest w ich masce), auta i van nie (przewracają pieszego same,
+## jak gracza - TrafficCar._knock_pedestrians, Van._server_knock_players). Piesi nie zderzają
+## się ze sobą: omijają się (rozsuwanie, kolejka za wolniejszym, prawa strona chodnika).
+##
+## PRZEWRÓCENIE: prawdziwy ragdoll (ten sam co u gracza, kosmetyczny u każdego), host wysyła
+## pozycję miednicy i jest do niej przyciągany u klientów. Gdy ciało się uspokoi, host wybiera
+## animację wstawania (z pleców albo z brzucha - z obrotu tułowia), ustawia postać tak, żeby
+## pierwsza klatka animacji leżała tam, gdzie leży ragdoll (głowa w tę samą stronę, biodra
+## w tym samym miejscu), i ragdoll płynnie oddaje kości animacji (Ragdoll.stop).
+##
+## KLIENT: pozycja i stan z migawek hosta (interpolacja z opóźnieniem, jak auta).
+
+const SCENE: String = "res://assets/characters/pedestrian/pedestrian.glb"
+## Wielkość jak robotnik (CharacterModel.IMPORTED_SCALE): model 1,70 m -> ok. 1,36 m.
+const SCALE: float = 0.8
+## Warstwa fizyki 14: piesi (zderzają się z nimi tylko stojący gracze).
+const LAYER: int = 1 << 13
+const RADIUS: float = 0.27
+const CAPSULE_H: float = 1.3
+const CLIP_WALK: String = "walking_2_inplace"  ## "Chodzenie 2" - luźny, osiedlowy krok
+const CLIP_RUN: String = "Running"
+const CLIP_IDLE: String = "Idle_3"
+## Prędkość [m/s], przy której animacja w tempie 1 nie ślizga stopami (krótkie nogi).
+const WALK_ANIM_SPEED: float = 0.45
+const RUN_ANIM_SPEED: float = 1.5
+const RUN_SPEED: float = 2.5
+## Wstawanie: [klip, od której sekundy (jeszcze leży), do której (już stoi), tempo].
+## 0 = z pleców, 1 = z brzucha.
+const GETUP: Array = [["Stand_Up1", 1.2, 6.3, 1.35], ["Stand_Up8", 0.25, 1.9, 1.05]]
+const GETUP_BLEND: float = 0.35
+## Przeciw przenikaniu: ramiona odsunięte od tułowia, nogi od siebie [°] (w animacjach ręce
+## wchodziły w biodra i spodnie, a stopy nachodziły na siebie).
+const ARM_OUT: float = 13.0
+const LEG_OUT: float = 9.0
+const ACCEL: float = 3.0
+## Leży co najmniej tyle [s], potem wstaje, gdy ciało się uspokoi (najpóźniej po DOWN_MAX).
+const DOWN_MIN: float = 2.5
+const DOWN_MAX: float = 9.0
+
+enum { WALK, IDLE, WAIT, CROSS, DOWN, UP }
+
+## Pozy odniesienia (liczone raz, PedestrianManager.prepare_refs): dla każdego klipu wstawania
+## [biodra (układ postaci), kierunek biodra->głowa (XZ)], a dla stania [biodra, przód bioder].
+static var refs: Dictionary = {}
+
+var id: int = 0
+var manager: PedestrianManager
+var state: int = WALK
+var speed_base: float = 1.0
+## Odsunięcie od osi chodnika w prawo (piesi z naprzeciwka mijają się bez zderzeń) [m].
+var side: float = 0.3
+var vel: Vector3 = Vector3.ZERO
+var unseen: float = 0.0
+
+# Trasa (host): idziemy z node_a do node_b, potem do node_c (wybrany zawczasu - płynny skręt).
+var node_a: int = -1
+var node_b: int = -1
+var node_c: int = -1
+var zebra: Vector2i = Vector2i(-99999, -99999)  ## pasy, przy których czeka / po których idzie
+var _state_t: float = 0.0
+var _idle_for: float = 0.0
+var _check_t: float = 0.0
+var _hurry_t: float = 0.0
+var _push: Vector3 = Vector3.ZERO
+var _stuck_t: float = 0.0
+var _ground_t: float = 0.0
+var _ground_y: float = 0.0
+var _down_still: float = 0.0
+var _immune_t: float = 0.0
+var _flee: bool = false
+
+# Wygląd
+var model: Node3D
+var skeleton: Skeleton3D
+var anim: AnimationPlayer
+var ragdoll: Ragdoll
+var _shape: CollisionShape3D
+var _clip: String = ""
+var _fix_w: float = 1.0
+var _getup_left: float = 0.0
+var _up_host_t: float = -INF   ## (klient) czas hosta, od którego wstaje - starsze migawki "leży" się nie liczą
+
+# Klient
+var _buf: Array = []           ## [czas hosta, pozycja, obrót, prędkość, stan]
+var net_state: int = WALK
+var _down_local_t: float = 0.0
+
+
+func _ready() -> void:
+	collision_layer = LAYER
+	collision_mask = 0
+	sync_to_physics = false
+	var cap := CapsuleShape3D.new()
+	cap.radius = RADIUS
+	cap.height = CAPSULE_H
+	_shape = CollisionShape3D.new()
+	_shape.shape = cap
+	_shape.position.y = CAPSULE_H * 0.5
+	add_child(_shape)
+	model = make_visual()
+	add_child(model)
+	skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	anim.mixer_applied.connect(func() -> void: fix_pose(skeleton, _fix_w))
+	ragdoll = Ragdoll.new()
+	ragdoll.name = "Ragdoll"
+	ragdoll.character = self
+	ragdoll.bone_map = func(n: String) -> String: return CharacterModel.MIXAMO_BONES.get(n, n)
+	skeleton.add_child(ragdoll)
+	_ground_y = global_position.y
+	_play(CLIP_IDLE, 0.0)
+	anim.seek(randf() * 9.0, true)  # nie wszyscy w tej samej fazie
+
+
+## Model z animacjami: obrócony przodem do -Z (Meshy patrzy w +Z) i przeskalowany.
+static func make_visual(with_fix: bool = false) -> Node3D:
+	var m := (load(SCENE) as PackedScene).instantiate() as Node3D
+	m.name = "Model"
+	m.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * SCALE), Vector3.ZERO)
+	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	for clip: String in [CLIP_WALK, CLIP_RUN, CLIP_IDLE]:
+		if ap.has_animation(clip):
+			ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
+		mi.extra_cull_margin = 1.0  # ragdoll odsuwa kości od pozy spoczynkowej
+		mi.visibility_range_end = 150.0  # dalej i tak go nie widać (oszczędność na rysowaniu)
+	if with_fix:
+		var sk := m.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		ap.mixer_applied.connect(func() -> void: fix_pose(sk, 1.0))
+	return m
+
+
+## Poprawka póz po animacji: ramiona i nogi odchylone na zewnątrz (stopy zostają płasko).
+## W układzie szkieletu przód postaci to +Z, lewa strona +X.
+static func fix_pose(sk: Skeleton3D, w: float) -> void:
+	if w <= 0.001:
+		return
+	_rotate_out(sk, "mixamorig_LeftArm", ARM_OUT * w, "")
+	_rotate_out(sk, "mixamorig_RightArm", -ARM_OUT * w, "")
+	_rotate_out(sk, "mixamorig_LeftUpLeg", LEG_OUT * w, "mixamorig_LeftFoot")
+	_rotate_out(sk, "mixamorig_RightUpLeg", -LEG_OUT * w, "mixamorig_RightFoot")
+
+
+static func _rotate_out(sk: Skeleton3D, bone: String, deg: float, keep_flat: String) -> void:
+	var b: int = sk.find_bone(bone)
+	if b < 0:
+		return
+	var r := Basis(Vector3(0, 0, 1), deg_to_rad(deg))
+	_rotate_global(sk, b, r)
+	if keep_flat != "":
+		var f: int = sk.find_bone(keep_flat)
+		if f >= 0:
+			_rotate_global(sk, f, r.inverse())
+
+
+static func _rotate_global(sk: Skeleton3D, b: int, r: Basis) -> void:
+	var parent: int = sk.get_bone_parent(b)
+	var pg: Basis = sk.get_bone_global_pose(parent).basis if parent >= 0 else Basis.IDENTITY
+	var g: Basis = sk.get_bone_global_pose(b).basis
+	sk.set_bone_pose_rotation(b, (pg.inverse() * (r * g)).get_rotation_quaternion())
+
+
+func is_standing() -> bool:
+	return state != DOWN and state != UP
+
+
+func is_down() -> bool:
+	return state == DOWN
+
+
+## Kierunek patrzenia (poziomy).
+func facing() -> Vector3:
+	var f: Vector3 = -global_basis.z
+	f.y = 0.0
+	return f.normalized() if f.length_squared() > 0.0001 else Vector3.FORWARD
+
+
+func _play(clip: String, blend: float = 0.25) -> void:
+	if _clip == clip or not anim.has_animation(clip):
+		return
+	_clip = clip
+	anim.play(clip, blend)
+
+
+## Animacja chodu / biegu / stania z prędkości.
+func _update_anim(speed: float, st: int, delta: float) -> void:
+	_fix_w = move_toward(_fix_w, 1.0 if st != DOWN and st != UP else 0.0, delta * 3.0)
+	if st == DOWN or st == UP:
+		return
+	if speed > RUN_SPEED * 0.75:
+		_play(CLIP_RUN, 0.2)
+		anim.speed_scale = clampf(speed / RUN_ANIM_SPEED, 0.8, 1.7)
+	elif speed > 0.2 and st != IDLE and st != WAIT:
+		_play(CLIP_WALK)
+		anim.speed_scale = clampf(speed / WALK_ANIM_SPEED, 0.7, 2.4)
+	else:
+		_play(CLIP_IDLE, 0.35)
+		anim.speed_scale = 1.0
+
+
+# --- Host: chodzenie ----------------------------------------------------------------------------
+
+func host_tick(dt: float) -> void:
+	_state_t += dt
+	_immune_t = maxf(0.0, _immune_t - dt)
+	match state:
+		DOWN:
+			_tick_down(dt)
+			return
+		UP:
+			_tick_up(dt)
+			return
+	var g: SidewalkGraph = manager.graph
+	var speed: float = speed_base
+	if _hurry_t > 0.0:
+		_hurry_t -= dt
+		speed = RUN_SPEED if _flee else maxf(speed, speed_base * 1.35)
+	var desired := Vector3.ZERO
+	match state:
+		IDLE:
+			if _state_t > _idle_for:
+				_set_state(WALK)
+		WAIT:
+			_check_t -= dt
+			if _check_t <= 0.0:
+				_check_t = 0.25
+				if manager.crossing_clear(zebra, self):
+					_start_cross()
+				elif _state_t > 30.0:
+					_set_state(WALK)  # nikt nie przepuszcza - rezygnujemy
+					manager.zebra_leave(self)
+					_turn_back()
+		CROSS:
+			speed = maxf(speed, speed_base * 1.15)
+			_check_t -= dt
+			if _check_t <= 0.0:
+				_check_t = 0.25
+				if manager.crossing_danger(zebra, self):
+					_hurry_t = 1.0  # coś jedzie i nie zwalnia - biegiem!
+					_flee = true
+			if _hurry_t > 0.0:
+				speed = RUN_SPEED
+			desired = _follow_path(g, speed)
+		WALK:
+			desired = _follow_path(g, speed)
+	if state == WALK or state == CROSS:
+		desired = _avoid(desired, speed)
+	vel = vel.move_toward(desired, (ACCEL if _hurry_t <= 0.0 else ACCEL * 2.5) * dt)
+	var p: Vector3 = global_position + (vel + _push) * dt
+	_push = _push.move_toward(Vector3.ZERO, 5.0 * dt)
+	p.y = _ground(p, dt)
+	# Utknął (gracz stoi na drodze, tłok) - po chwili zawraca.
+	if state == WALK and desired.length() > 0.3 and vel.length() < 0.15:
+		_stuck_t += dt
+		if _stuck_t > 5.0:
+			_stuck_t = 0.0
+			_turn_back()
+	else:
+		_stuck_t = 0.0
+	global_position = p
+	var look: Vector3 = vel
+	if state == WAIT and node_c >= 0:
+		look = g.pos[node_c] - g.pos[node_b]  # patrzy na drugą stronę ulicy
+	look.y = 0.0
+	if look.length() > (0.15 if state != WAIT else 0.01):
+		var yaw: float = atan2(-look.x, -look.z)
+		rotation.y = lerp_angle(rotation.y, yaw, minf(1.0, dt * 6.0))
+	_update_anim(Vector2(vel.x, vel.z).length(), state, dt)
+
+
+func _set_state(s: int) -> void:
+	state = s
+	_state_t = 0.0
+	_check_t = 0.0
+
+
+## Kierunek marszu: punkt 0,9 m przed nami na trasie (płynnie za zakręt), przesunięty w prawo.
+func _follow_path(g: SidewalkGraph, speed: float) -> Vector3:
+	var p := Vector3(global_position.x, 0.0, global_position.z)
+	if node_b < 0:
+		return Vector3.ZERO
+	var b: Vector3 = g.pos[node_b]
+	var carrot: Vector3
+	var cdir: Vector3
+	if node_a < 0:
+		# Dojście do sieci chodników (po wstaniu albo z dala od chodnika).
+		cdir = (b - p).normalized() if p.distance_to(b) > 0.01 else Vector3.FORWARD
+		if p.distance_to(b) < 0.45:
+			_advance()
+			return vel
+		carrot = b
+	else:
+		var a: Vector3 = g.pos[node_a]
+		var ab: Vector3 = b - a
+		var length: float = maxf(ab.length(), 0.01)
+		var dir: Vector3 = ab / length
+		var s: float = clampf((p - a).dot(dir), 0.0, length)
+		var remain: float = length - s
+		if remain < 0.4:
+			if state == WALK and g.curb.has(node_b) and node_c >= 0 and g.is_crossing(node_b, node_c):
+				_wait_at_zebra(g)
+				return Vector3.ZERO
+			if state == CROSS and g.curb.has(node_b):
+				manager.zebra_leave(self)
+				_set_state(WALK)
+			_advance()
+			return vel
+		var look: float = 0.9
+		cdir = dir
+		if remain >= look or node_c < 0:
+			carrot = a + dir * minf(s + look, length)
+		else:
+			var c: Vector3 = g.pos[node_c]
+			cdir = (c - b).normalized() if c.distance_to(b) > 0.01 else dir
+			carrot = b + cdir * (look - remain)
+	var lat: float = side if state == WALK else 0.15
+	carrot += cdir.cross(Vector3.UP) * lat
+	var to: Vector3 = carrot - p
+	to.y = 0.0
+	return to.normalized() * speed if to.length() > 0.05 else Vector3.ZERO
+
+
+func _advance() -> void:
+	var g: SidewalkGraph = manager.graph
+	var prev: int = node_b
+	node_a = node_b
+	node_b = node_c if node_c >= 0 else pick_next(-1, prev)
+	node_c = pick_next(node_a, node_b)
+	# Czasem przystanie na chwilę (rozgląda się, sprawdza telefon...).
+	if state == WALK and not g.curb.has(node_a) and randf() < 0.035:
+		_set_state(IDLE)
+		_idle_for = randf_range(2.0, 6.0)
+
+
+func _turn_back() -> void:
+	if node_a < 0:
+		return
+	var t: int = node_a
+	node_a = node_b
+	node_b = t
+	node_c = pick_next(node_a, node_b)
+
+
+## Następny węzeł z `at` (bez zawracania do `prev`, chyba że to ślepy koniec). Na wprost
+## chętniej niż w bok; na pasy skręca co któryś.
+func pick_next(prev: int, at: int) -> int:
+	var g: SidewalkGraph = manager.graph
+	if at < 0:
+		return -1
+	var nbs: Array = g.adj[at]
+	if g.curb.has(at) and prev >= 0 and g.is_crossing(prev, at):
+		pass  # po przejściu: dalej na chodnik
+	elif g.curb.has(at):
+		var other: int = g.curb[at][1]
+		if nbs.has(other) and prev != other:
+			return other  # przy krawężniku - przez pasy
+	var opts: Array[int] = []
+	var weights: Array[float] = []
+	var din := Vector3.ZERO
+	if prev >= 0:
+		din = (g.pos[at] - g.pos[prev]).normalized()
+	for n: int in nbs:
+		if n == prev or g.is_crossing(at, n):
+			continue
+		var w: float = 1.0
+		if g.curb.has(n):
+			w = 1.5  # w stronę pasów (przejdzie przez ulicę)
+		elif din != Vector3.ZERO:
+			w += 2.0 * maxf(0.0, din.dot((g.pos[n] - g.pos[at]).normalized()))
+		opts.append(n)
+		weights.append(w)
+	if opts.is_empty():
+		return prev  # ślepy koniec - zawraca
+	var total: float = 0.0
+	for w: float in weights:
+		total += w
+	var r: float = randf() * total
+	for i in opts.size():
+		r -= weights[i]
+		if r <= 0.0:
+			return opts[i]
+	return opts[-1]
+
+
+func _wait_at_zebra(g: SidewalkGraph) -> void:
+	zebra = g.curb[node_b][0]
+	_set_state(WAIT)
+	manager.zebra_join(self)
+
+
+func _start_cross() -> void:
+	_set_state(CROSS)
+	node_a = node_b
+	node_b = node_c
+	node_c = pick_next(node_a, node_b)
+
+
+## Omijanie: rozsuwanie od innych pieszych i graczy, kolejka za wolniejszym, krok w bok przed
+## stojącym. Piesi nigdy się nie popychają (tylko gracze popychają pieszych).
+func _avoid(desired: Vector3, speed: float) -> Vector3:
+	var p: Vector3 = global_position
+	var fwd: Vector3 = desired / speed if desired.length() > 0.05 else facing()
+	var right: Vector3 = fwd.cross(Vector3.UP)
+	var out: Vector3 = desired
+	var limit: float = INF
+	for o: Pedestrian in manager.peds.values():
+		if o == self or not o.is_standing():
+			continue
+		var d: Vector3 = p - o.global_position
+		d.y = 0.0
+		var dist: float = d.length()
+		if dist > 1.6:
+			continue
+		if dist < 0.001:
+			d = right
+			dist = 0.001
+		if dist < 0.7:
+			out += d / dist * (0.7 - dist) * 3.0  # za blisko - rozsuwamy się
+		var ahead: float = -d.dot(fwd)
+		var lateral: float = absf(d.dot(right))
+		if ahead > 0.15 and ahead < 1.3 and lateral < 0.5:
+			var ov: float = o.vel.dot(fwd)
+			if ov > 0.3:
+				limit = minf(limit, ov + (ahead - 0.7))  # idzie w tę samą stronę - za nim
+			elif o.vel.length() < 0.3:
+				out += right * (0.9 if d.dot(right) <= 0.0 else -0.9) * (1.3 - ahead)  # stoi - obchodzimy
+	for pid: int in Net.players:
+		var pl := Net.players[pid] as Player
+		if pl == null or not is_instance_valid(pl) or pl.collision.disabled or pl.is_down():
+			continue
+		var d: Vector3 = p - pl.global_position
+		if absf(d.y) > 1.5:
+			continue
+		d.y = 0.0
+		var dist: float = d.length()
+		if dist > 1.8 or dist < 0.001:
+			continue
+		if dist < 0.9:
+			out += d / dist * (0.9 - dist) * 2.5
+		var ahead: float = -d.dot(fwd)
+		if ahead > 0.0 and ahead < 1.6 and absf(d.dot(right)) < 0.7:
+			out += right * (1.0 if d.dot(right) <= 0.0 else -1.0) * (1.6 - ahead) * 0.8
+			limit = minf(limit, speed * 0.6)
+	# Auto jedzie prosto na nas (wycofuje po stłuczce, zjechało z jezdni) - uskakujemy w bok.
+	var dodge: bool = false
+	for car: TrafficCar in manager.traffic.cars.values():
+		var rel: Vector3 = p - car.global_position
+		rel.y = 0.0
+		if car.parked or rel.length_squared() > 49.0:
+			continue
+		var cv: Vector3 = car.linear_velocity
+		cv.y = 0.0
+		var cs: float = cv.length()
+		if cs < 0.5 or rel.dot(cv) <= 0.0:
+			continue
+		var cdir: Vector3 = cv / cs
+		var off: Vector3 = rel - cdir * rel.dot(cdir)  # odsunięcie od toru auta
+		if off.length() < car.half_w + 0.9 and (rel.dot(cdir) - car.half_l) / cs < 1.2:
+			var away: Vector3 = off.normalized() if off.length() > 0.05 else cdir.cross(Vector3.UP)
+			out += away * RUN_SPEED
+			limit = INF
+			dodge = true
+			_hurry_t = maxf(_hurry_t, 0.3)  # szybka reakcja
+	var along: float = out.dot(fwd)
+	if along > limit:
+		out -= fwd * (along - maxf(limit, 0.0))
+	return out.limit_length(RUN_SPEED if dodge else maxf(speed, 1.0) * 1.3)
+
+
+## Wysokość ziemi pod pieszym (promień co 0,4 s, wygładzona).
+func _ground(p: Vector3, dt: float) -> float:
+	_ground_t -= dt
+	if _ground_t <= 0.0:
+		_ground_t = 0.4
+		var y: float = ground_at(p)
+		if y > -INF:
+			_ground_y = y
+	return move_toward(p.y, _ground_y, 2.0 * dt)
+
+
+func ground_at(p: Vector3) -> float:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, p.y + 0.9, p.z), Vector3(p.x, p.y - 2.0, p.z), 1)
+	q.exclude = manager.traffic._ray_exclude
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	return (hit["position"] as Vector3).y if not hit.is_empty() else -INF
+
+
+## Gracz go popycha (idzie na niego): przesunięcie w kierunku pchania.
+func shove_aside(v: Vector3) -> void:
+	if not is_standing():
+		return
+	v.y = 0.0
+	_push = (_push + v).limit_length(3.0)
+	if state == IDLE:
+		_set_state(WALK)
+
+
+# --- Przewracanie i wstawanie (wszyscy) ---------------------------------------------------------
+
+## Przewrócenie: ragdoll z prędkością `base` i impulsem (na hoście i u klientów).
+func knock(base: Vector3, impulse: Vector3, hit_height: float) -> void:
+	if state == DOWN and ragdoll.is_simulating():
+		if ragdoll.sim_age() < 0.6:
+			ragdoll.kick(impulse.limit_length(8.0), hit_height)
+		return
+	if manager != null and manager.is_host():
+		manager.zebra_leave(self)
+	_set_state(DOWN)
+	_down_local_t = 0.0
+	_down_still = 0.0
+	_shape.disabled = true
+	vel = Vector3.ZERO
+	_push = Vector3.ZERO
+	_fix_w = 0.0
+	ragdoll.start(base.limit_length(12.0), impulse.limit_length(8.0), facing(), hit_height)
+
+
+func _tick_down(dt: float) -> void:
+	if not ragdoll.is_simulating():
+		_set_state(WALK)
+		_shape.disabled = false
+		return
+	var pel: Vector3 = ragdoll.pelvis_position()
+	global_position = Vector3(pel.x, _ground(Vector3(pel.x, global_position.y, pel.z), dt), pel.z)
+	var rb: RigidBody3D = ragdoll.body("pelvis")
+	var v: float = rb.linear_velocity.length() if rb != null else 0.0
+	_down_still = _down_still + dt if v < 0.35 else 0.0
+	if (_state_t > DOWN_MIN and _down_still > 0.6) or _state_t > DOWN_MAX or pel.y < -10.0:
+		manager.start_getup(self)
+
+
+## Jak wstać z obecnej pozy ragdolla: [rodzaj (0 z pleców, 1 z brzucha), pozycja, obrót].
+func getup_pose() -> Array:
+	var torso: RigidBody3D = ragdoll.body("torso")
+	var kind: int = 0
+	if torso != null and (-torso.global_basis.z).y < 0.0:
+		kind = 1  # klatka piersiowa do ziemi - leży na brzuchu
+	var pel: Vector3 = ragdoll.visual_transform("pelvis").origin
+	var head: Vector3 = ragdoll.visual_transform("head").origin
+	var ref: Array = refs.get(kind, [Vector3.ZERO, Vector2(0, 1)])
+	var ref_dir: Vector2 = ref[1]
+	var dr := Vector2(head.x - pel.x, head.z - pel.z)
+	if dr.length() < 0.05:
+		dr = Vector2(facing().x, facing().z)
+	var yaw: float = atan2(dr.x, dr.y) - atan2(ref_dir.x, ref_dir.y)
+	var hips: Vector3 = ref[0]
+	var off: Vector3 = Basis(Vector3.UP, yaw) * Vector3(hips.x, 0.0, hips.z)
+	var y: float = ground_at(Vector3(pel.x, pel.y + 0.5, pel.z))
+	if y == -INF:
+		y = pel.y - 0.15
+	return [kind, Vector3(pel.x - off.x, y, pel.z - off.z), yaw]
+
+
+## Początek wstawania: postać ustawiona tak, by pierwsza klatka animacji pokryła się z leżącym
+## ragdollem, a ragdoll płynnie oddaje kości animacji.
+func begin_getup(kind: int, pos: Vector3, yaw: float) -> void:
+	_set_state(UP)
+	global_transform = Transform3D(Basis(Vector3.UP, yaw), pos)
+	_ground_y = pos.y
+	var g: Array = GETUP[clampi(kind, 0, 1)]
+	_clip = g[0]
+	anim.play(g[0], 0.0)
+	anim.seek(g[1], true)
+	anim.speed_scale = g[3]
+	_getup_left = (float(g[2]) - float(g[1])) / float(g[3])
+	_fix_w = 0.0
+	vel = Vector3.ZERO
+	if ragdoll.is_simulating():
+		ragdoll.stop(GETUP_BLEND)
+	else:
+		ragdoll.clear()
+
+
+func _tick_up(dt: float) -> void:
+	_getup_left -= dt
+	if _getup_left > 0.0:
+		return
+	_finish_getup()
+
+
+## Koniec wstawania: postać przestawiona tak, żeby stojąca poza pokryła się z końcem animacji
+## (biodra i kierunek), dalej zwykły chód.
+func _finish_getup() -> void:
+	var stand: Array = refs.get("stand", [])
+	var hb: int = skeleton.find_bone("mixamorig_Hips")
+	if not stand.is_empty() and hb >= 0:
+		var hips: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(hb)
+		var fwd: Vector3 = hips.basis.z
+		var ref_fwd: Vector2 = stand[1]
+		var yaw: float = atan2(fwd.x, fwd.z) - atan2(ref_fwd.x, ref_fwd.y)
+		var ref_hips: Vector3 = stand[0]
+		var off: Vector3 = Basis(Vector3.UP, yaw) * Vector3(ref_hips.x, 0.0, ref_hips.z)
+		global_transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(hips.origin.x - off.x, global_position.y, hips.origin.z - off.z))
+	_shape.disabled = false
+	_clip = ""
+	_play(CLIP_IDLE, 0.15)
+	anim.speed_scale = 1.0
+	_set_state(WALK)
+	_immune_t = 1.0
+	if manager != null and manager.is_host():
+		# Wraca na najbliższy chodnik (po uderzeniu autem mógł wylądować na jezdni).
+		var n: int = manager.graph.nearest(global_position, 40.0)
+		node_a = -1
+		node_b = n
+		node_c = pick_next(-1, n) if n >= 0 else -1
+		if _flee:
+			_hurry_t = 2.5
+
+
+# --- Klient -------------------------------------------------------------------------------------
+
+func push_state(t: float, p: Vector3, yaw: float, spd: float, st: int) -> void:
+	if not _buf.is_empty() and t <= _buf[-1][0]:
+		return
+	_buf.append([t, p, yaw, spd, st])
+	if _buf.size() > 6:
+		_buf.pop_front()
+
+
+func client_update(render_t: float, delta: float) -> void:
+	if state == UP:
+		_tick_up(delta)
+		if state == UP:
+			return
+	if _buf.is_empty():
+		return
+	var a: Array = _buf[0]
+	var b: Array = _buf[0]
+	for i in _buf.size():
+		if _buf[i][0] <= render_t:
+			a = _buf[i]
+			b = _buf[mini(i + 1, _buf.size() - 1)]
+	var t: float = clampf((render_t - a[0]) / (b[0] - a[0]), 0.0, 1.0) if b[0] > a[0] else 1.0
+	var p: Vector3 = (a[1] as Vector3).lerp(b[1], t)
+	net_state = b[4]
+	if state == DOWN:
+		_down_local_t += delta
+		var latest: Array = _buf[-1]
+		if int(latest[4]) == DOWN:
+			ragdoll.pull_pelvis(latest[1])
+			global_position = Vector3((latest[1] as Vector3).x, global_position.y, (latest[1] as Vector3).z)
+		elif _down_local_t > DOWN_MAX + 3.0:
+			# Polecenie wstania nie doszło - wstajemy sami.
+			var pose: Array = getup_pose()
+			begin_getup(pose[0], pose[1], pose[2])
+		return
+	if net_state == DOWN and float(b[0]) > _up_host_t + 0.1:
+		knock(Vector3.ZERO, Vector3.ZERO, -1.0)  # dołączył w trakcie (albo zgubił polecenie)
+		return
+	var prev: Vector3 = global_position
+	global_position = p
+	rotation.y = lerp_angle(a[2], b[2], t)
+	vel = (p - prev) / maxf(delta, 0.001)
+	state = net_state if net_state != DOWN and net_state != UP else WALK
+	_update_anim(b[3], net_state, delta)
+
+
+func mark_getup_time(host_t: float) -> void:
+	_up_host_t = host_t
