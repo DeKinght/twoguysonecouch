@@ -187,8 +187,8 @@ linie ulic co 36/45/54 m, 4 przecznice w każdą stronę; losowo usuwane odcinki
 ślepych uliczek); kafle skrzyżowań dobierane do wylotów; budynki frontem do ulic, w głębi kwartałów parki
 i parkingi; obrzeże zabudowane wysokimi budynkami + niewidzialne ściany. Kwartał Siedziby (27 x 18 m, sam
 budynek z podjazdem) jest zawsze otoczony ulicami, wjazd do garażu łączy się z ulicą przy x = -14,5; wokół
-działki ceglany murek tuż przy chodnikach, z przerwą na wjazd. Dom docelowy (z meblami do zabrania) w losowym kwartale >110 m od Siedziby, ze słupem światła
-i napisem "ZLECENIE". Modele rysowane przez MultiMesh (kilkadziesiąt węzłów zamiast tysięcy).
+działki ceglany murek tuż przy chodnikach, z przerwą na wjazd. Dom docelowy (z meblami do zabrania) w losowym kwartale >110 m od Siedziby,
+wskazywany na kompasie w HUD-zie. Modele rysowane przez MultiMesh (kilkadziesiąt węzłów zamiast tysięcy).
 
 ### Dzielnice, horyzont, dom klienta
 - Każdy moduł miasta należy do dzielnicy: przedmieście (Kenney Suburban), śródmieście (Kenney Commercial + kamienice

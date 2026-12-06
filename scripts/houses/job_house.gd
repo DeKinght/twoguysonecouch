@@ -26,7 +26,7 @@ const LOT_SIZE := Vector2(18.0, 9.0)
 @export_range(0.0, 10.0, 0.1) var weight: float = 1.0
 @export var can_be_pickup: bool = true
 @export var can_be_destination: bool = true
-## Wysokość dachu [m] - nad nim zaczyna się słup światła nad celem.
+## Wysokość dachu [m] (np. tabliczka z nazwą nad domem na mapie testowej).
 @export var roof_height: float = 6.0
 
 ## Wypełniane w grze:

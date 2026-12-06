@@ -532,7 +532,6 @@ func _pick_target() -> void:
 	suburb.set_target_house([m, other], pickup_house)
 	target_position = pickup_center
 	target_items = pickup_house.items
-	_build_beacon(pickup_center, pickup_house.roof_height, "ZLECENIE", Color(1.0, 0.65, 0.2))
 
 	# Dom docelowy: inna działka, daleko od domu klienta (najchętniej też przedmieście).
 	var far: Array[Vector2i] = []
@@ -564,7 +563,6 @@ func _pick_target() -> void:
 	destination_house = _build_house(destination_position, dd, false)
 	suburb.set_target_house([dm, dother], destination_house)
 	destination_house.build_guides(job, pickup_house.items)
-	_build_beacon(destination_position, destination_house.roof_height, "DOSTAWA", Color(0.35, 0.95, 0.45))
 
 
 ## Kandydaci na dom ze zlecenia, za którymi jest miejsce na ogród (moduły parku).
@@ -1673,37 +1671,6 @@ func _build_house(center: Vector3, d: int, furnished: bool) -> JobHouse:
 				if id != 1:
 					item.net_sync.set_visibility_for(id, true)
 	return house
-
-
-## Słup światła nad celem - widać go zza budynków z całego miasta.
-## roof: wysokość dachu domu - słup zaczyna się nad nim, nie w salonie.
-func _build_beacon(at: Vector3, roof: float, text: String, color: Color) -> void:
-	var beam := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.8
-	cyl.bottom_radius = 0.8
-	cyl.height = 70.0
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(color, 0.35)
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	cyl.material = mat
-	beam.mesh = cyl
-	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	beam.position = at + Vector3(0, roof + 35.0, 0)
-	add_child(beam)
-	var label := Label3D.new()
-	label.text = text
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
-	label.fixed_size = true
-	label.pixel_size = 0.0012
-	label.font_size = 40
-	label.outline_size = 12
-	label.modulate = color.lightened(0.2)
-	label.position = at + Vector3(0, roof, 0)
-	add_child(label)
 
 
 # --- Pomocnicze ---------------------------------------------------------------------------

@@ -18,7 +18,7 @@ otwór w stropie z balustradą; podłoga parteru y = 0,03, piętra y = 3,58).
    - `display_name` - jak dom nazywa się na karcie zlecenia ("blok", "dom z ogrodem"...),
    - `weight` - jak często się trafia (1 = normalnie, 3 = trzy razy częściej - wygodne przy testach),
    - `can_be_pickup` / `can_be_destination` - czy może być domem klienta / domem docelowym,
-   - `roof_height` - wysokość dachu w metrach (nad nim zaczyna się słup światła nad celem).
+   - `roof_height` - wysokość dachu w metrach (np. tabliczka nad domem na mapie testowej).
 3. **Działka**: żółty prostokąt 18 × 9 m widoczny w edytorze. Strzałka "ULICA" pokazuje
    front - drzwi wejściowe mają być od strony **-Z** (do strzałki). Środek sceny = środek działki.
    Podłoga parteru na wysokości ok. 0,05 m (chodnik jest na 0).
