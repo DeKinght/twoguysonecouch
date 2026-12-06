@@ -76,6 +76,24 @@ const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 ## Po wstaniu przez tyle sekund nie da się sprintować.
 @export var getup_no_sprint: float = 0.8
 
+@export_group("Kondycja (stamina)")
+## Sprint: tyle staminy (0..1) na sekundę - pełny pasek starcza na ~10 s biegu.
+@export var stamina_sprint_drain: float = 0.1
+## Noszenie: do tylu kg (na osobę) nie męczy wcale.
+@export var stamina_carry_free: float = 15.0
+## Noszenie: ubytek na sekundę = to * ((kg na osobę - stamina_carry_free) / 30)^2.
+## Lodówka 75 kg we dwóch: ~30 s; 50 kg w pojedynkę: ~12 s; 25 kg: ~2,5 min.
+@export var stamina_carry_drain: float = 0.06
+## Trzymanie w miejscu męczy słabiej (ułamek).
+@export var stamina_hold_still: float = 0.6
+@export var stamina_jump_cost: float = 0.03
+## Odpoczynek: tyle na sekundę w marszu / na stojąco (po krótkiej przerwie od wysiłku).
+@export var stamina_regen_walk: float = 0.08
+@export var stamina_regen_rest: float = 0.14
+@export var stamina_regen_delay: float = 0.8
+## Po wyczerpaniu: bez sprintu i ciężkich rzeczy, dopóki stamina nie wróci do tylu.
+@export var stamina_recover: float = 0.35
+
 @export_group("Chaos")
 ## Potknięcie: czas zachwiania [s], ile sterowania zostaje (0..1), kopnięcie [m/s].
 @export var stumble_duration: float = 0.55
@@ -236,6 +254,12 @@ var _jump_pressed: bool = false
 var _sprint_held: bool = false
 var _crouch_held: bool = false
 
+## Kondycja 0..1 (liczona u właściciela postaci; HUD i Grabber czytają ją lokalnie).
+var stamina: float = 1.0
+## Wyczerpany: puścił ciężar, nie biega i nie podniesie nic ciężkiego, dopóki nie odsapnie.
+var exhausted: bool = false
+var _stamina_rest: float = 0.0
+
 @onready var head: Node3D = $Head
 @onready var collision: CollisionShape3D = $CollisionShape3D
 @onready var camera: Camera3D = $Head/Camera3D
@@ -317,6 +341,7 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("interact") and not Settings.input_blocked() and _down_timer <= 0.0:
 		_on_interact()
 	if vehicle != null:
+		_update_stamina(delta, false, false)  # w aucie się odpoczywa
 		_seated_process(delta)
 		return
 
@@ -343,9 +368,11 @@ func _physics_process(delta: float) -> void:
 	var speed: float = walk_speed
 	if _crouching:
 		speed = crouch_speed
-	elif _sprint_held and not grabber.is_holding() and _getup_timer <= 0.0 and _stumble_timer <= 0.0:
+	elif _sprint_held and not grabber.is_holding() and _getup_timer <= 0.0 and _stumble_timer <= 0.0 \
+			and not exhausted:
 		speed = sprint_speed
 	var sprinting: bool = speed == sprint_speed and _move_input != Vector2.ZERO
+	_update_stamina(delta, sprinting, was_on_floor and _jump_pressed and not _crouching)
 	speed *= grabber.get_speed_factor()
 	if _stumble_timer > 0.0:
 		speed *= stumble_control
@@ -723,6 +750,41 @@ func _track_awards(delta: float, sprinting: bool) -> void:
 ## Potknięcie: krótkie zachwianie (mało sterowania, kopnięcie w `dir`, przechył kamery),
 ## przedmiotu nie puszczamy. Drugie potknięcie zaraz po pierwszym = gleba.
 ## Wykonuje się na kliencie-właścicielu tej postaci.
+## Kondycja: sprint i noszenie ciężarów męczą (im cięższe, tym szybciej), marsz i postój
+## regenerują. Na zero: ciężar wypada z rąk, a do odsapnięcia nie ma sprintu ani dźwigania.
+func _update_stamina(delta: float, sprinting: bool, jumped: bool) -> void:
+	var drain: float = 0.0
+	if sprinting:
+		drain += stamina_sprint_drain
+	var share: float = grabber.mass_share()
+	if share > stamina_carry_free:
+		var over: float = (share - stamina_carry_free) / 30.0
+		var moving: bool = _move_input != Vector2.ZERO
+		drain += stamina_carry_drain * over * over * (1.0 if moving else stamina_hold_still)
+	if jumped:
+		stamina = maxf(0.0, stamina - stamina_jump_cost)
+		_stamina_rest = 0.0
+	if drain > 0.0:
+		stamina = maxf(0.0, stamina - drain * delta)
+		_stamina_rest = 0.0
+	else:
+		_stamina_rest += delta
+		if _stamina_rest >= stamina_regen_delay and not is_down():
+			var rest: bool = _move_input == Vector2.ZERO or _crouching
+			stamina = minf(1.0, stamina + (stamina_regen_rest if rest else stamina_regen_walk) * delta)
+	if stamina <= 0.0 and not exhausted:
+		exhausted = true
+		if grabber.mass_share() > stamina_carry_free:
+			grabber.release()  # nie dał rady - wypada z rąk
+	elif exhausted and stamina >= stamina_recover:
+		exhausted = false
+
+
+## Czy w tym stanie podniesie (współ)dźwigany ciężar `share` kg.
+func can_lift(share: float) -> bool:
+	return not exhausted or share <= stamina_carry_free
+
+
 func stumble(dir: Vector3) -> void:
 	if not is_local or _down_timer > 0.0 or vehicle != null:
 		return
