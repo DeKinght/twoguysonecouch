@@ -305,7 +305,7 @@ func _award_release(peer_id: int, h: Dictionary) -> void:
 	if holder_count >= 1:
 		# Ten sam warunek, przy którym zostający się zachwieje (Grabber._check_partner_release).
 		var other: Player = Net.get_player(holders.keys()[0])
-		var grip: float = other.grabber.max_force if other != null else 350.0
+		var grip: float = other.grabber.max_force if other != null else 500.0
 		if mass * 9.8 / float(holder_count) > grip * 1.05:
 			AwardTracker.server_add(peer_id, "partner_drops")
 	elif linear_velocity.length() >= THROW_MIN_SPEED:
@@ -327,6 +327,15 @@ func _track_throw(delta: float) -> void:
 	_throw_by = 0
 
 
+static var _g: float = -1.0
+
+
+func _gravity() -> float:
+	if _g < 0.0:
+		_g = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+	return _g * gravity_scale
+
+
 func _server_apply_holds() -> void:
 	if holders.is_empty():
 		return
@@ -343,7 +352,13 @@ func _server_apply_holds() -> void:
 		var error: Vector3 = (h["target"] as Vector3) - point_world
 		var r: Vector3 = point_world - global_position
 		var point_velocity: Vector3 = linear_velocity + angular_velocity.cross(r)
-		var force: Vector3 = error * grip.stiffness - point_velocity * grip.damping
+		# Podtrzymanie swojej części ciężaru + sprężyna do celu - razem do siły gracza: za ciężkie
+		# (na tylu trzymających) zostaje na ziemi albo opada, a nie wisi metr pod rękami.
+		var share: float = mass / float(holders.size())
+		var support: Vector3 = Vector3.UP * share * _gravity()
+		# Ciężkie rzeczy bez bujania na sprężynie: tłumienie rośnie z masą (ok. połowa krytycznego).
+		var damping: float = maxf(grip.damping, 0.9 * sqrt(grip.stiffness * share))
+		var force: Vector3 = support + error * grip.stiffness - point_velocity * damping
 		apply_force(force.limit_length(grip.max_force), r)
 
 

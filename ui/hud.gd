@@ -20,6 +20,7 @@ const WARN_SECONDS: float = 60.0
 
 var _root: Control
 var _crosshair: Crosshair
+var _stamina: StaminaArc
 var _compass: HudCompass
 
 var _prompt_panel: PanelContainer
@@ -70,6 +71,12 @@ func _ready() -> void:
 	_crosshair.anchor_top = 0.5
 	_crosshair.anchor_bottom = 0.5
 	_root.add_child(_crosshair)
+	_stamina = StaminaArc.new()
+	_stamina.anchor_left = 0.5
+	_stamina.anchor_right = 0.5
+	_stamina.anchor_top = 0.5
+	_stamina.anchor_bottom = 0.5
+	_root.add_child(_stamina)
 	_build_prompt()
 	_compass = HudCompass.new()
 	_compass.player = get_parent()
@@ -285,6 +292,8 @@ func _usable() -> Node:
 
 func _refresh_crosshair() -> void:
 	var player := get_parent() as Player
+	if player != null:
+		_stamina.set_value(player.stamina, player.exhausted)
 	_crosshair.visible = player == null or player.emotes == null or not player.emotes.is_playing()
 	var holding: bool = is_instance_valid(grabber.held)
 	_crosshair.set_state(is_instance_valid(grabber.looked_at) or _usable() != null, holding)
@@ -324,6 +333,46 @@ class Crosshair extends Control:
 		if dot > 0.5:
 			draw_circle(Vector2.ZERO, dot + 2.5, ink)
 			draw_circle(Vector2.ZERO, dot, _color)
+
+
+## Kondycja: łuk pod celownikiem - widać go tylko, gdy nie jest pełna; czerwienieje
+## i pulsuje przy wyczerpaniu.
+class StaminaArc extends Control:
+	const RADIUS: float = 24.0
+	const SPAN: float = deg_to_rad(110.0)
+	var _value: float = 1.0
+	var _shown: float = 1.0
+	var _alpha: float = 0.0
+	var _exhausted: bool = false
+	var _t: float = 0.0
+
+	func set_value(v: float, exhausted: bool) -> void:
+		_value = v
+		_exhausted = exhausted
+
+	func _process(delta: float) -> void:
+		_t += delta
+		_shown = move_toward(_shown, _value, delta * 2.0)
+		var want: float = 1.0 if _value < 0.995 or _exhausted else 0.0
+		_alpha = move_toward(_alpha, want, delta * (4.0 if want > _alpha else 1.5))
+		queue_redraw()
+
+	func _draw() -> void:
+		if _alpha <= 0.01:
+			return
+		var a0: float = PI * 0.5 + SPAN * 0.5  # od lewej do prawej, przez dół
+		var ink := Color(UITheme.INK, 0.75 * _alpha)
+		draw_arc(Vector2.ZERO, RADIUS, a0, a0 - SPAN, 32, ink, 7.0, true)
+		if _exhausted:  # zadyszka: cały łuk pulsuje na czerwono
+			var pulse := Color(UITheme.HUD_RED, (0.25 + 0.25 * sin(_t * 9.0)) * _alpha)
+			draw_arc(Vector2.ZERO, RADIUS, a0, a0 - SPAN, 32, pulse, 4.0, true)
+		var low: bool = _exhausted or _value < 0.25
+		var col: Color = UITheme.HUD_RED if low else UITheme.HUD_YELLOW
+		if _exhausted:
+			col.a = 0.55 + 0.45 * sin(_t * 9.0)
+		col.a *= _alpha
+		if _shown > 0.005:
+			draw_arc(Vector2.ZERO, RADIUS, a0, a0 - SPAN * _shown, 32, col, 4.0, true)
 
 
 # --- Pasek zlecenia (góra, środek): trzy przekrzywione naklejki --------------------------

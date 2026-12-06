@@ -5,8 +5,9 @@ extends Node3D
 ## Grabber tylko CELUJE i zgłasza przedmiotowi: "trzymam Cię w tym punkcie,
 ## cel jest tu". Siłę sprężyny liczy host w Grabbable (parametry poniżej są
 ## czytane z kopii tej postaci na hoście, więc muszą być takie same u wszystkich).
-## Siła jest ograniczona `max_force`: lodówka (60 kg ~ 590 N) nie wstanie
-## w jednych rękach, ale w dwóch już tak.
+## Chwyt podtrzymuje ciężar (swoją część), a sprężyna tylko dociąga do celu - całość
+## ograniczona `max_force`: do ~50 kg w pojedynkę, lodówka 75 kg we dwóch. Ciężkie noszenie
+## męczy (Player.stamina) - wyczerpany gracz upuszcza ciężar.
 
 signal target_changed(item: Grabbable)
 signal grab_started(item: Grabbable)
@@ -23,7 +24,7 @@ signal grab_ended(item: Grabbable)
 @export_group("Siła chwytu")
 @export var stiffness: float = 250.0   ## sztywność sprężyny [N/m]
 @export var damping: float = 35.0      ## tłumienie [N*s/m] - mniej = bardziej chwiejnie
-@export var max_force: float = 350.0   ## maks. siła jednego gracza [N]
+@export var max_force: float = 500.0   ## maks. siła jednego gracza [N] (ok. 50 kg w górę)
 
 @export_group("Obciążenie gracza")
 @export var heavy_mass: float = 80.0       ## masa, przy której gracz zwalnia do minimum
@@ -50,6 +51,8 @@ var dragged_ped: Pedestrian = null
 const DRAG_MASS: float = 35.0
 ## Puszczamy kumpla, gdy jego ręka/noga odjedzie od celu dalej niż tyle [m] (jego kopia jest z sieci).
 const DRAG_MAX_STRETCH: float = 3.0
+## Siła ciągnięcia leżącego [N] (jak dawny chwyt - mocniej rzucałoby ragdollem).
+const DRAG_FORCE: float = 350.0
 var _look_part: String = ""
 var _drag_part: String = ""
 
@@ -233,7 +236,15 @@ func _hold_target() -> Vector3:
 	return global_position + (-global_basis.z) * _hold_distance
 
 
+## Wyczerpany gracz nie podniesie ciężaru (lekkie rzeczy - tak).
+func _too_tired(share: float) -> bool:
+	var player := owner as Player
+	return player != null and not player.can_lift(share)
+
+
 func _begin_grab(item: Grabbable, hit_position: Vector3) -> void:
+	if _too_tired(item.mass / float(item.holder_count + 1)):
+		return
 	held = item
 	_local_point = item.to_local(hit_position)
 	_hold_distance = clampf(
@@ -293,7 +304,7 @@ func _drag_body() -> RigidBody3D:
 
 func _begin_drag(who: Player, part: String, hit_position: Vector3) -> void:
 	var part_body: RigidBody3D = who.get_ragdoll().body(part) if who.get_ragdoll() != null else null
-	if part_body == null:
+	if part_body == null or _too_tired(DRAG_MASS):
 		return
 	dragged = who
 	_drag_part = part
@@ -304,7 +315,7 @@ func _begin_drag(who: Player, part: String, hit_position: Vector3) -> void:
 
 func _begin_drag_ped(ped: Pedestrian, part: String, hit_position: Vector3) -> void:
 	var part_body: RigidBody3D = ped.ragdoll.body(part)
-	if part_body == null or PedestrianManager.instance == null:
+	if part_body == null or PedestrianManager.instance == null or _too_tired(DRAG_MASS):
 		return
 	dragged_ped = ped
 	_drag_part = part
@@ -328,6 +339,6 @@ func _update_drag() -> void:
 		if PedestrianManager.instance == null:
 			release()
 			return
-		PedestrianManager.instance.request_drag(dragged_ped, _drag_part, _local_point, target, stiffness, damping, max_force)
+		PedestrianManager.instance.request_drag(dragged_ped, _drag_part, _local_point, target, stiffness, damping, DRAG_FORCE)
 	else:
-		dragged.request_drag(_drag_part, _local_point, target, stiffness, damping, max_force)
+		dragged.request_drag(_drag_part, _local_point, target, stiffness, damping, DRAG_FORCE)
