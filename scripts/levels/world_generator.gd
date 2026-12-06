@@ -971,6 +971,12 @@ func _suburban_garden(center: Vector3, d: int, lot: Vector2, setback: float, gap
 ## Wnętrze kwartału zależnie od dzielnicy.
 func _place_yard(m: Vector2i, district: int) -> void:
 	var c: Vector3 = _center(m)
+	# Plac/parking ma sens tylko z wjazdem z ulicy. Moduł w głębi kwartału (bez ulicy) obok
+	# domów z ogrodami to zieleń, a nie asfalt zamknięty płotami ze wszystkich stron.
+	var by_road: bool = _type.get(m, EMPTY) == BUILDING
+	if district == COMMERCIAL and not by_road and _near_suburb(m):
+		_place_park(m)
+		return
 	match district:
 		INDUSTRIAL:
 			_flat_box(c, Vector2(M, M), PAVING[INDUSTRIAL], 0.012)
@@ -995,6 +1001,8 @@ func _place_yard(m: Vector2i, district: int) -> void:
 		COMMERCIAL:
 			_flat_box(c, Vector2(M, M), PAVING[COMMERCIAL], 0.012)
 			var roll: float = _rng.randf()
+			if roll < 0.3 and not by_road:
+				roll = 0.7  # bez wjazdu - zamiast parkingu drzewa z ławką
 			if roll < 0.3:  # parking: rząd miejsc z kilkoma autami
 				var along_x: bool = _rng.randf() < 0.5
 				var lane := Vector3(1, 0, 0) if along_x else Vector3(0, 0, 1)
@@ -1019,6 +1027,19 @@ func _place_yard(m: Vector2i, district: int) -> void:
 				_add(CITY % "bench", Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * S_CITY), c))
 		_:
 			_place_park(m)
+
+
+## Czy obok modułu (także po skosie) są działki przedmieścia (dom z ogrodem lub ogród).
+func _near_suburb(m: Vector2i) -> bool:
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			var n: Vector2i = m + Vector2i(dx, dz)
+			if n == m:
+				continue
+			if suburb.lot_of.has(n) or suburb.yard_claims.has(n) or \
+					(_type.get(n, EMPTY) in [BUILDING, PARK] and _district_of(n) == SUBURBAN):
+				return true
+	return false
 
 
 func _place_park(m: Vector2i) -> void:
