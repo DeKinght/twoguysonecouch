@@ -46,6 +46,10 @@ var peds: Dictionary = {}          ## id -> Pedestrian
 var time: float = 0.0
 var _zebra: Dictionary = {}        ## moduł z pasami -> {pieszy: true} (czekają albo idą)
 var _spawn_nodes := PackedInt32Array()
+var _node_busy := PackedByteArray()  ## węzeł chodnika -> 1 w śródmieściu (tam piesi częściej)
+## Poza śródmieściem limit pieszych jest mniejszy (ułamek), a nowi rzadziej pojawiają się poza nim.
+const QUIET_SHARE: float = 0.65
+const QUIET_SPAWN_SKIP: float = 0.4
 var _graph_ready: bool = false
 var _rng := RandomNumberGenerator.new()
 var _next_id: int = 1
@@ -75,6 +79,10 @@ func _ready() -> void:
 			return
 		graph.prune(get_world_3d().direct_space_state, 1 | GardenProps.PROP_LAYER)
 		_spawn_nodes = graph.spawn_nodes()
+		_node_busy.resize(graph.pos.size())
+		for i in graph.pos.size():
+			var q: Vector3 = graph.pos[i]
+			_node_busy[i] = 1 if gen._district_at(Vector2(q.x, q.z)) == WorldGenerator.COMMERCIAL else 0
 		_graph_ready = true
 
 
@@ -123,6 +131,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if not _graph_ready:
 		return
+	_build_grid()
 	for ped: Pedestrian in peds.values():
 		ped.host_tick(delta)
 	_vis_timer -= delta
@@ -131,7 +140,7 @@ func _physics_process(delta: float) -> void:
 		_update_visibility(0.25)
 	_spawn_timer -= delta
 	if _spawn_timer <= 0.0:
-		var limit: int = Settings.pedestrians()
+		var limit: int = _limit()
 		_spawn_timer = 0.15 if peds.size() < limit * 0.5 else 0.5
 		if peds.size() < limit:
 			_try_spawn()
@@ -139,6 +148,35 @@ func _physics_process(delta: float) -> void:
 	if _snap_timer <= 0.0:
 		_snap_timer = SNAP_INTERVAL
 		_send_snapshot()
+
+
+# --- Siatka sąsiedztwa (omijanie się pieszych bez sprawdzania wszystkich par) ------------------
+
+const GRID_CELL: float = 2.0
+var _grid: Dictionary = {}  ## Vector2i(komórka) -> Array[Pedestrian] (stojący)
+
+
+func _build_grid() -> void:
+	_grid.clear()
+	for ped: Pedestrian in peds.values():
+		if not ped.is_standing():
+			continue
+		var c := Vector2i(floori(ped.global_position.x / GRID_CELL), floori(ped.global_position.z / GRID_CELL))
+		if not _grid.has(c):
+			_grid[c] = []
+		(_grid[c] as Array).append(ped)
+
+
+## Stojący piesi w okolicy `p` (komórki 3x3 - co najmniej 2 m w każdą stronę).
+func peds_near(p: Vector3) -> Array:
+	var out: Array = []
+	var c := Vector2i(floori(p.x / GRID_CELL), floori(p.z / GRID_CELL))
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			var cell: Array = _grid.get(c + Vector2i(dx, dz), [])
+			if not cell.is_empty():
+				out.append_array(cell)
+	return out
 
 
 # --- Pojawianie się i znikanie (host) -----------------------------------------------------------
@@ -153,6 +191,8 @@ func _try_spawn() -> void:
 	var anchor: Vector3 = traffic._views[_rng.randi_range(0, traffic._views.size() - 1)][0]
 	for attempt in 16:
 		var n: int = _spawn_nodes[_rng.randi_range(0, _spawn_nodes.size() - 1)]
+		if _node_busy[n] == 0 and _rng.randf() < QUIET_SPAWN_SKIP:
+			continue
 		var p: Vector3 = graph.pos[n]
 		var d: float = Vector2(p.x - anchor.x, p.z - anchor.z).length()
 		if d < SPAWN_MIN or d > SPAWN_MAX or traffic._nearest_player_dist(p) < SPAWN_MIN * 0.8:
@@ -218,6 +258,17 @@ func _despawn(id: int) -> void:
 			_rpc_despawn.rpc_id(peer, id)
 
 
+## Ilu pieszych naraz: pełny limit z ustawień, gdy ktoś jest w śródmieściu (wieżowce, sklepy),
+## mniej na przedmieściach i w przemysłowej.
+func _limit() -> int:
+	var full: int = Settings.pedestrians()
+	for v: Array in traffic._views:
+		var e: Vector3 = v[0]
+		if gen._district_at(Vector2(e.x, e.z)) == WorldGenerator.COMMERCIAL:
+			return full
+	return int(full * QUIET_SHARE)
+
+
 func _update_visibility(dt: float) -> void:
 	for id: int in peds.keys():
 		var ped: Pedestrian = peds[id]
@@ -233,9 +284,10 @@ func _update_visibility(dt: float) -> void:
 		if (ped.unseen > UNSEEN_TIME and near > RECYCLE_DIST) or ped.unseen > UNSEEN_MAX:
 			_despawn(id)
 	# Mniejszy limit (ustawienia) - znikają niewidoczni.
-	if peds.size() > Settings.pedestrians():
+	var limit: int = _limit()
+	if peds.size() > limit:
 		for id: int in peds.keys():
-			if peds.size() <= Settings.pedestrians():
+			if peds.size() <= limit:
 				break
 			if (peds[id] as Pedestrian).unseen > 0.0:
 				_despawn(id)
@@ -288,6 +340,43 @@ func crossing_clear(m: Vector2i, ped: Pedestrian) -> bool:
 		if gap / maxf(v, 0.5) < need:
 			return false
 	return _vans_clear(c, need)
+
+
+## Czy pieszy może wejść na jezdnię w `p` (obchodząc przeszkodę, idąc w `fwd`): żadne auto
+## ani van nie stoi tuż obok (poza samą przeszkodą `ignore`) i nic nie nadjeżdża tak, że
+## byłoby tu w ciągu ROAD_SAFE_TIME s.
+const ROAD_SAFE_TIME: float = 6.0
+const ROAD_SAFE_NEAR: float = 7.0
+
+
+func road_clear(p: Vector3, _fwd: Vector3, ignore: Object = null, crossing: bool = false) -> bool:
+	var movers: Array = []
+	for car: TrafficCar in traffic.cars.values():
+		if car != ignore and not car.parked:
+			movers.append(car)
+	for node in get_tree().get_nodes_in_group("vehicles"):
+		if node != ignore:
+			movers.append(node)
+	for body: Node3D in movers:
+		var rel: Vector3 = p - body.global_position
+		rel.y = 0.0
+		if rel.length_squared() > 90.0 * 90.0:
+			continue
+		var v: Vector3 = (body as RigidBody3D).linear_velocity
+		v.y = 0.0
+		var spd: float = v.length()
+		if spd < 0.6:
+			if not crossing and rel.length() < ROAD_SAFE_NEAR:  # (na pasach stojące auta nas przepuszczają)
+				return false  # stoi tuż obok - może zaraz ruszyć
+			continue
+		var dir: Vector3 = v / spd
+		var along: float = rel.dot(dir)
+		if along < -4.0:
+			continue  # już nas minął
+		var lateral: float = (rel - dir * along).length()
+		if lateral < 4.0 and along / spd < ROAD_SAFE_TIME:
+			return false
+	return true
 
 
 ## W trakcie przechodzenia: czy coś na nas jedzie i nie zdąży (albo nie chce) stanąć.

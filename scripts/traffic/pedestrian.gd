@@ -39,6 +39,20 @@ const SIZE_MAX: float = 1.1
 const WALK_SPEED: float = 0.8
 ## O ile w lewo schodzi z toru, wyprzedzając wolniejszego [m].
 const PASS_OFFSET: float = 0.75
+## Przeszkody na chodniku (ławki, hydranty, zaparkowane auta, auto na pasach): co tyle sekund
+## patrzymy PROBE_DIST metrów przed siebie i szukamy obejścia bokiem (DETOURS - przesunięcia
+## w bok [m], od najmniejszego). Obejście po jezdni: najpierw stoimy ROAD_WAIT s, potem idziemy,
+## gdy nic nie nadjeżdża (PedestrianManager.road_clear). Bez wyjścia - po BLOCK_GIVE_UP s zawracamy.
+const PROBE_EVERY: float = 0.2
+const PROBE_DIST: float = 1.7
+const PROBE_FAR: float = 3.5  ## tak daleko wypatrujemy aut stojących na chodniku
+const DETOUR_MAX: float = 3.8
+const PROBE_MASK: int = 1 | (1 << 12)  ## świat (też auta i vany) + rzeczy w ogrodach (GardenProps.PROP_LAYER)
+const DETOURS: Array[float] = [0.6, -0.6, 1.0, -1.0, 1.5, -1.5, 2.1, -2.1, 2.8, -2.8]
+const ROAD_WAIT: Vector2 = Vector2(1.5, 3.0)
+const BLOCK_GIVE_UP: float = 12.0
+## Gracz: tyle [m] (środek-środek) pieszy nigdy nie podchodzi - nie przepycha stojącego.
+const PLAYER_KEEP: float = 0.85
 ## Warstwa fizyki 14: piesi (zderzają się z nimi tylko stojący gracze).
 const LAYER: int = 1 << 13
 const RADIUS: float = 0.27
@@ -99,6 +113,16 @@ var _push: Vector3 = Vector3.ZERO
 ## dopóki wolniejszy jest przed nami albo obok).
 var _pass: float = 0.0
 var _pass_t: float = 0.0
+## Obchodzenie przeszkody: przesunięcie toru [m] (+ w prawo), jak długo je trzymać, ile już stoimy
+## przed przeszkodą, ile musimy postać przed wejściem na jezdnię, co blokuje (auto - do road_clear).
+var _detour: float = 0.0
+var _detour_hold: float = 0.0
+var _probe_t: float = 0.0
+var _block_t: float = 0.0
+var _road_wait: float = 0.0
+var _on_road: bool = false
+var _blocker: Object = null
+var _cur_lat: float = 0.0  ## gdzie jesteśmy w poprzek toru [m] (+ w prawo od linii chodnika)
 var _stuck_t: float = 0.0
 var _ground_t: float = 0.0
 var _ground_y: float = 0.0
@@ -312,6 +336,8 @@ func host_tick(dt: float) -> void:
 			desired = _follow_path(g, speed)
 		WALK:
 			desired = _follow_path(g, speed)
+	if (state == WALK or state == CROSS) and desired.length() > 0.05:
+		desired = _obstacles(desired, speed, dt)
 	if state == WALK or state == CROSS:
 		desired = _avoid(desired, speed)
 	_pass_t -= dt
@@ -320,6 +346,7 @@ func host_tick(dt: float) -> void:
 	var step: Vector3 = (vel + _push) * dt
 	if _push.length_squared() > 0.0025:
 		step = _slide_on_obstacles(step)  # popychany nie przechodzi przez płoty ani ściany
+	step = _keep_off_players(step)
 	var p: Vector3 = global_position + step
 	_push = _push.move_toward(Vector3.ZERO, PUSH_DECEL * dt)
 	p.y = _ground(p, dt)
@@ -380,6 +407,8 @@ func _follow_path(g: SidewalkGraph, speed: float) -> Vector3:
 			_advance()
 			return vel
 		var look: float = 0.9
+		if absf(_detour) > 0.01 and absf(_cur_lat - side - _pass - _detour) > 0.35:
+			look = 0.4  # schodzimy w bok przed przeszkodą - ostrzej, żeby nie ściąć jej rogu
 		cdir = dir
 		if remain >= look or node_c < 0:
 			carrot = a + dir * minf(s + look, length)
@@ -387,7 +416,12 @@ func _follow_path(g: SidewalkGraph, speed: float) -> Vector3:
 			var c: Vector3 = g.pos[node_c]
 			cdir = (c - b).normalized() if c.distance_to(b) > 0.01 else dir
 			carrot = b + cdir * (look - remain)
-	var lat: float = side + _pass if state == WALK else 0.15
+	if node_a >= 0:
+		var la: Vector3 = g.pos[node_a]
+		var ld: Vector3 = (g.pos[node_b] - la)
+		ld.y = 0.0
+		_cur_lat = (p - Vector3(la.x, 0.0, la.z)).dot(ld.normalized().cross(Vector3.UP)) if ld.length() > 0.01 else 0.0
+	var lat: float = (side + _pass if state == WALK else 0.15) + _detour
 	carrot += cdir.cross(Vector3.UP) * lat
 	var to: Vector3 = carrot - p
 	to.y = 0.0
@@ -477,8 +511,8 @@ func _avoid(desired: Vector3, speed: float) -> Vector3:
 	var right: Vector3 = fwd.cross(Vector3.UP)
 	var out: Vector3 = desired
 	var limit: float = INF
-	for o: Pedestrian in manager.peds.values():
-		if o == self or not o.is_standing():
+	for o: Pedestrian in manager.peds_near(p):
+		if o == self:
 			continue
 		var d: Vector3 = p - o.global_position
 		d.y = 0.0
@@ -519,14 +553,19 @@ func _avoid(desired: Vector3, speed: float) -> Vector3:
 			continue
 		d.y = 0.0
 		var dist: float = d.length()
-		if dist > 1.8 or dist < 0.001:
+		if dist > 3.2 or dist < 0.001:
 			continue
-		if dist < 0.9:
-			out += d / dist * (0.9 - dist) * 2.5
+		if dist < 1.3:
+			out += d / dist * (1.3 - dist) * 2.5
+		# Gracz przed nami - schodzimy mu z drogi szerokim łukiem (w stronę, po której już
+		# jesteśmy względem niego) i zwalniamy, gdy jest blisko.
 		var ahead: float = -d.dot(fwd)
-		if ahead > 0.0 and ahead < 1.6 and absf(d.dot(right)) < 0.7:
-			out += right * (1.0 if d.dot(right) <= 0.0 else -1.0) * (1.6 - ahead) * 0.8
-			limit = minf(limit, speed * 0.6)
+		var lateral: float = d.dot(right)
+		if ahead > -0.3 and ahead < 3.2 and absf(lateral) < 1.3:
+			var away: Vector3 = right if lateral > 0.0 else -right
+			out += away * (3.2 - maxf(ahead, 0.0)) * 0.45 * (1.3 - absf(lateral) + 0.3)
+			if ahead < 1.5:
+				limit = minf(limit, speed * 0.5)
 	# Auto jedzie prosto na nas (wycofuje po stłuczce, zjechało z jezdni) - uskakujemy w bok.
 	var dodge: bool = false
 	for car: TrafficCar in manager.traffic.cars.values():
@@ -569,6 +608,183 @@ func ground_at(p: Vector3) -> float:
 	q.exclude = manager.traffic._ray_exclude
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
 	return (hit["position"] as Vector3).y if not hit.is_empty() else -INF
+
+
+## Przeszkoda przed nami: obchodzimy bokiem (tor przesunięty o _detour), a gdy obejście
+## prowadzi po jezdni - najpierw chwilę stoimy i idziemy dopiero, gdy nic nie nadjeżdża.
+## Zwraca kierunek marszu (zero = stoimy i czekamy).
+func _obstacles(desired: Vector3, speed: float, dt: float) -> Vector3:
+	var fwd := Vector3(desired.x, 0.0, desired.z).normalized()
+	var right: Vector3 = fwd.cross(Vector3.UP)
+	_detour_hold -= dt
+	_probe_t -= dt
+	if _probe_t <= 0.0:
+		_probe_t = PROBE_EVERY + randf() * 0.05
+		# Daleko sięgamy wzrokiem tylko po auta - schodzimy im z drogi zawczasu, zanim przy nich
+		# utkniemy (między autem a ścianą nie ma już jak wyminąć).
+		var ahead: float = _clear_dist(global_position, fwd, PROBE_FAR)
+		if ahead < PROBE_DIST or (ahead < PROBE_FAR and _is_vehicle(_last_hit)):
+			_find_detour(fwd, right, _last_hit)
+		elif _blocker != null:
+			_blocker = null  # przeszkoda odjechała (auto z pasów) - idziemy dalej
+			_block_t = 0.0
+			_road_wait = 0.0
+		elif absf(_detour) > 0.01:
+			# Obeszliśmy? Wracamy na swój tor, dopiero gdy droga w bok i przed nami jest wolna.
+			var back: float = -signf(_detour)
+			var back_to: Vector3 = global_position + right * back * absf(_detour)
+			if _clear_dist(global_position, right * back, absf(_detour)) < absf(_detour) \
+					or _clear_dist(back_to, fwd, PROBE_DIST) < PROBE_DIST:
+				_detour_hold = 0.6  # przeszkoda jeszcze obok
+		if _blocker == null and _detour_hold <= 0.0:
+			_detour = 0.0
+			_block_t = 0.0
+			_on_road = false
+	if _blocker != null:
+		# Stoimy przed przeszkodą (bez obejścia albo czekamy na wolną jezdnię).
+		_block_t += dt
+		if _block_t > BLOCK_GIVE_UP:
+			_blocker = null
+			_block_t = 0.0
+			_detour = 0.0
+			_turn_back()
+		return Vector3.ZERO
+	if _on_road and absf(_detour) > 0.01:
+		return desired.normalized() * maxf(speed, speed_base * 1.3)  # po jezdni żwawiej
+	return desired
+
+
+## Szukamy przesunięcia w bok, które omija przeszkodę (od najmniejszego). Po jezdni - tylko po
+## odstaniu swojego i gdy nic nie nadjeżdża; inaczej stoimy (_blocker).
+func _find_detour(fwd: Vector3, right: Vector3, hit: Object) -> void:
+	var base: float = _cur_lat - side - _pass  # przesunięcie, w którym jesteśmy teraz
+	var found: bool = false
+	var offs: Array[float] = []
+	var reach: float = PROBE_DIST + 1.2
+	var skip: Array[RID] = []
+	# Znany kształt przeszkody (auto, ławka, hydrant): mijamy ją tuż przy krawędzi, po tej
+	# stronie, gdzie bliżej - dopiero potem próbujemy stałych przesunięć.
+	var ext: Vector4 = _extent(hit, right, fwd)
+	if ext.w > ext.z:
+		var r: float = _edge_margin()
+		var cand: Array[float] = [ext.y + r, ext.x - r]
+		if absf(cand[1]) < absf(cand[0]):
+			cand.reverse()
+		for c: float in cand:
+			if absf(base + c) <= DETOUR_MAX:
+				offs.append(c)
+		reach = maxf(reach, ext.w + 0.4)
+		skip.append((hit as CollisionObject3D).get_rid())  # w bok możemy iść wzdłuż niej
+	offs.append_array(DETOURS)
+	for off: float in offs:
+		var dist: float = absf(off)
+		var dir: Vector3 = right * signf(off)
+		if _clear_dist(global_position, dir, dist + 0.25, skip) < dist + 0.25:
+			continue
+		var at: Vector3 = global_position + right * off
+		if _clear_dist(at, fwd, reach) < reach:
+			continue
+		var road: bool = manager.gen.surface_at(at + fwd * 1.0) == Surfaces.ASPHALT \
+				or manager.gen.surface_at(at) == Surfaces.ASPHALT
+		if road:
+			if _road_wait <= 0.0:
+				_road_wait = randf_range(ROAD_WAIT.x, ROAD_WAIT.y)
+			if _block_t < _road_wait or not manager.road_clear(at, fwd, hit, state == CROSS):
+				if _blocker == null:
+					_blocker = hit if hit != null else self
+				continue
+		_detour = clampf(base + off, -DETOUR_MAX, DETOUR_MAX)
+		_detour_hold = 1.0
+		_on_road = road
+		found = true
+		break
+	if found:
+		_blocker = null
+		_road_wait = 0.0
+	elif _blocker == null:
+		_blocker = hit if hit != null else self
+
+
+## Odstęp od krawędzi przeszkody przy mijaniu (promień pieszego + zapas).
+func _edge_margin() -> float:
+	return RADIUS + 0.35
+
+
+## Czy to stojące auto (zaparkowane, z ruchu na postoju albo van).
+func _is_vehicle(o: Object) -> bool:
+	return (o is RigidBody3D or o is VehicleBody3D) and is_instance_valid(o) \
+			and (o as RigidBody3D).linear_velocity.length() < 0.6
+
+
+## Obrys przeszkody (z jej pudełek kolizji) względem nas: x/y - zakres w bok (wzdłuż `right`),
+## z/w - zakres w przód (wzdłuż `fwd`). Pusty (w <= z), gdy kształt nieznany albo to kawał
+## świata (budynek, teren).
+func _extent(o: Object, right: Vector3, fwd: Vector3) -> Vector4:
+	var none := Vector4(0.0, 0.0, 0.0, -1.0)
+	if not (o is CollisionObject3D) or not is_instance_valid(o):
+		return none
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for ch: Node in (o as Node).get_children():
+		var cs := ch as CollisionShape3D
+		if cs == null or cs.disabled or not (cs.shape is BoxShape3D):
+			continue
+		var he: Vector3 = (cs.shape as BoxShape3D).size * 0.5
+		var t: Transform3D = cs.global_transform
+		var c: Vector3 = t.origin - global_position
+		for k: int in 2:
+			var u: Vector3 = right if k == 0 else fwd
+			var r: float = absf(t.basis.x.dot(u)) * he.x + absf(t.basis.y.dot(u)) * he.y \
+					+ absf(t.basis.z.dot(u)) * he.z
+			var m: float = c.dot(u)
+			lo[k] = minf(lo[k], m - r)
+			hi[k] = maxf(hi[k], m + r)
+	if lo.x == INF or hi.x - lo.x > 8.0 or hi.y - lo.y > 8.0:
+		return none
+	return Vector4(lo.x, hi.x, lo.y, hi.y)
+
+
+var _last_hit: Object = null
+
+
+## Jak daleko [m] da się przejść od `from` w kierunku `dir` (poziomym, długości 1) - promienie
+## na wysokości kolan i bioder, środkiem i po bokach (szerokość pieszego). `dist`, gdy wolne.
+func _clear_dist(from: Vector3, dir: Vector3, dist: float, skip: Array[RID] = []) -> float:
+	var space := get_world_3d().direct_space_state
+	var side_v: Vector3 = dir.cross(Vector3.UP) * (RADIUS * 0.8)
+	var best: float = dist
+	for h: float in [0.35, 0.85]:
+		for k: float in [-1.0, 0.0, 1.0]:
+			var a: Vector3 = from + Vector3.UP * h + side_v * k
+			var q := PhysicsRayQueryParameters3D.create(a, a + dir * dist, PROBE_MASK, skip)
+			var hit: Dictionary = space.intersect_ray(q)
+			if not hit.is_empty():
+				var d: float = a.distance_to(hit["position"])
+				if d < best:
+					best = d
+					_last_hit = hit["collider"]
+	return best
+
+
+## Krok w stronę stojącego gracza bliżej niż PLAYER_KEEP jest obcinany (pieszy nie wchodzi
+## w gracza i go nie przepycha - popychany przez gracza odsuwa się normalnie).
+func _keep_off_players(step: Vector3) -> Vector3:
+	for pid: int in Net.players:
+		var pl := Net.players[pid] as Player
+		if pl == null or not is_instance_valid(pl) or pl.collision.disabled or pl.is_down():
+			continue
+		var d: Vector3 = global_position + step - pl.global_position
+		if absf(d.y) > 1.5:
+			continue
+		d.y = 0.0
+		var dist: float = d.length()
+		if dist >= PLAYER_KEEP or dist < 0.001:
+			continue
+		var n: Vector3 = d / dist
+		var into: float = step.dot(n)
+		if into < 0.0:
+			step -= n * into
+	return step
 
 
 ## Przesunięcie o `step` bez wchodzenia w świat (płoty, ściany, auta): promienie na wysokości

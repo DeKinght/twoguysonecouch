@@ -45,7 +45,7 @@ const FPS_OPTIONS: Array[int] = [30, 60, 90, 120, 144, 0]
 var traffic_level: int = 2
 const TRAFFIC_OPTIONS: Array[int] = [0, 8, 14, 22]
 ## Ilu pieszych chodzi po chodnikach przy danym poziomie ruchu ulicznego.
-const PEDESTRIAN_OPTIONS: Array[int] = [0, 10, 18, 26]
+const PEDESTRIAN_OPTIONS: Array[int] = [0, 16, 28, 40]  ## w śródmieściu (gdzie indziej mniej - PedestrianManager._limit)
 const TRAFFIC_NAMES: Array[String] = ["Wyłączony", "Mały", "Średni", "Duży"]
 ## Otwarte menu pauzy - gracz nie steruje postacią.
 var menu_open: bool = false
