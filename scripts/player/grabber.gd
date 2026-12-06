@@ -51,6 +51,14 @@ var _look_part: String = ""
 var _drag_part: String = ""
 
 var _look_hit_position: Vector3
+## Stojąca rzecz w ogrodzie (GardenProps), na którą patrzymy / którą właśnie łapiemy (host
+## zamienia ją w przedmiot - czekamy chwilę na węzeł).
+var _look_props: GardenProps = null
+var _look_prop: int = -1
+var _take_props: GardenProps = null
+var _take_prop: int = -1
+var _take_hit: Vector3
+var _take_wait: float = 0.0
 var _local_point: Vector3
 var _hold_distance: float = 1.5
 var _last_holder_count: int = 0
@@ -92,12 +100,21 @@ func _physics_process(_delta: float) -> void:
 		return
 
 	if held == null:
+		if _take_prop >= 0:
+			_wait_take(_delta)
+			return
 		_update_look_target()
 		if Input.is_action_just_pressed("grab"):
 			if looked_at != null:
 				_begin_grab(looked_at, _look_hit_position)
 			elif looked_player != null:
 				_begin_drag(looked_player, _look_part, _look_hit_position)
+			elif _look_prop >= 0 and is_instance_valid(_look_props):
+				_take_props = _look_props
+				_take_prop = _look_prop
+				_take_hit = _look_hit_position
+				_take_wait = 1.0
+				_look_props.request_take(_look_prop)
 		return
 
 	if not is_instance_valid(held) or not Input.is_action_pressed("grab"):
@@ -111,6 +128,18 @@ func _physics_process(_delta: float) -> void:
 		release()
 		return
 	held.request_update_hold(target)
+
+
+## Złapana stojąca rzecz z ogrodu: czekamy, aż host zamieni ją w przedmiot, i wtedy chwyt.
+func _wait_take(delta: float) -> void:
+	_take_wait -= delta
+	if not Input.is_action_pressed("grab") or _take_wait <= 0.0 or not is_instance_valid(_take_props):
+		_take_prop = -1
+		return
+	var item: Grabbable = _take_props.item_of(_take_prop)
+	if item != null:
+		_take_prop = -1
+		_begin_grab(item, _take_hit)
 
 
 func release() -> void:
@@ -212,14 +241,21 @@ func _begin_grab(item: Grabbable, hit_position: Vector3) -> void:
 func _update_look_target() -> void:
 	var from: Vector3 = camera.global_position
 	var to: Vector3 = from + (-camera.global_basis.z) * reach
-	var query := PhysicsRayQueryParameters3D.create(from, to, 1 | 4 | Ragdoll.RAGDOLL_LAYER)  # świat, przedmioty, ragdolle
+	# Świat, przedmioty, ragdolle i rzeczy w ogrodach (śmietniki, grille, meble ogrodowe).
+	var query := PhysicsRayQueryParameters3D.create(from, to, 1 | 4 | Ragdoll.RAGDOLL_LAYER | GardenProps.PROP_LAYER)
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 
 	var found: Grabbable = null
 	looked_player = null
+	_look_prop = -1
 	if not hit.is_empty():
 		found = hit["collider"] as Grabbable
 		_look_hit_position = hit["position"]
+		var collider := hit["collider"] as Node
+		if found == null and collider != null and collider.has_meta("garden_props"):
+			_look_props = collider.get_meta("garden_props") as GardenProps
+			if is_instance_valid(_look_props):
+				_look_prop = _look_props.prop_at(_look_hit_position)
 		var part_body := hit["collider"] as RigidBody3D
 		if found == null and part_body != null and part_body.has_meta("ragdoll"):
 			var rag := part_body.get_meta("ragdoll") as Ragdoll
