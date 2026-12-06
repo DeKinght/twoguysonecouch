@@ -138,16 +138,44 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_perf_layer.visible = not _perf_layer.visible
 
 
-func _process(_delta: float) -> void:
+## Licznik F3: kompilacje shaderów w ostatniej sekundzie i najgorsza klatka z ostatniej sekundy.
+var _perf_timer: float = 0.0
+var _perf_compiled: int = 0
+var _perf_compiled_last: int = -1
+var _perf_worst: float = 0.0
+var _perf_worst_shown: float = 0.0
+
+
+func _process(delta: float) -> void:
 	if _perf_layer == null or not _perf_layer.visible:
 		return
+	_perf_worst = maxf(_perf_worst, delta)
+	_perf_timer += delta
+	if _perf_timer >= 1.0:
+		var total: int = ShaderWarmup.compilations()
+		_perf_compiled = total - _perf_compiled_last if _perf_compiled_last >= 0 else 0
+		_perf_compiled_last = total
+		_perf_worst_shown = _perf_worst
+		_perf_worst = 0.0
+		_perf_timer = 0.0
 	var fps: float = Engine.get_frames_per_second()
-	_perf_label.text = "FPS: %d   (%.1f ms)   limit: %s\nObiekty: %d   Wywołania rysowania: %d\nTrójkąty: %.0f tys.   Pamięć wideo: %d MB" % [
-		fps, 1000.0 / maxf(fps, 1.0), fps_text(max_fps),
+	var vp: RID = get_viewport().get_viewport_rid()
+	var scene: Node = get_tree().current_scene
+	var dyn := scene.get_node_or_null("DynamicResolution") as DynamicResolution if scene != null else null
+	_perf_label.text = ("FPS: %d   (%.1f ms, najgorsza %.0f ms)   limit: %s\n" +
+		"CPU: skrypty %.1f ms, fizyka %.1f ms   GPU: %.1f ms   rozdzielczość 3D: %d%%\n" +
+		"Obiekty: %d   Wywołania rysowania: %d\nTrójkąty: %.0f tys.   Pamięć wideo: %d MB\n" +
+		"Kompilacje shaderów: %d/s") % [
+		fps, 1000.0 / maxf(fps, 1.0), _perf_worst_shown * 1000.0, fps_text(max_fps),
+		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+		Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+		RenderingServer.viewport_get_measured_render_time_gpu(vp),
+		roundi((dyn.scale if dyn != null else 1.0) * 100.0),
 		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0,
-		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0]
+		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
+		_perf_compiled]
 
 
 func set_sensitivity(value: float) -> void:

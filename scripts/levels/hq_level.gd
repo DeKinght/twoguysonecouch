@@ -426,7 +426,12 @@ func _on_job_state(pc: JobComputer) -> void:
 	session.setup(job, world.destination_house, required)
 	world.add_child(session)
 	pc.session = session
-	bar.close()
+	# Shadery miasta kompilujemy teraz, pod paskiem, a nie w czasie jazdy (patrz ShaderWarmup).
+	if ShaderWarmup.available():
+		bar.set_sub("Przygotowywanie grafiki...")
+		await ShaderWarmup.run(world, world.city_rect())
+	if is_instance_valid(bar):
+		bar.close()
 
 
 # --- Pomocnicze ----------------------------------------------------------------------------

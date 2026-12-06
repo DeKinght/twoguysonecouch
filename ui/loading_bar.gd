@@ -8,6 +8,7 @@ var _text: String = "Wczytywanie..."
 var _sub: String = ""
 var _spinner: Spinner
 var _panel: PanelContainer
+var _sub_label: Label
 
 
 ## Pokazuje pasek. Zanim zacznie się długie liczenie, trzeba poczekać 2-3 klatki (aż się
@@ -53,14 +54,22 @@ func _ready() -> void:
 	title.text = _text
 	title.add_theme_font_size_override("font_size", 24)
 	col.add_child(title)
-	if _sub != "":
-		var sub := Label.new()
-		sub.text = _sub
-		sub.theme_type_variation = "HudSmallLabel"
-		sub.add_theme_font_size_override("font_size", 17)
-		col.add_child(sub)
+	_sub_label = Label.new()
+	_sub_label.text = _sub
+	_sub_label.visible = _sub != ""
+	_sub_label.theme_type_variation = "HudSmallLabel"
+	_sub_label.add_theme_font_size_override("font_size", 17)
+	col.add_child(_sub_label)
 	_panel.modulate.a = 0.0
 	create_tween().tween_property(_panel, "modulate:a", 1.0, 0.12)
+
+
+## Zmienia dolny (mniejszy) napis, np. kolejny etap wczytywania.
+func set_sub(text: String) -> void:
+	_sub = text
+	if _sub_label != null:
+		_sub_label.text = text
+		_sub_label.visible = text != ""
 
 
 func close() -> void:
