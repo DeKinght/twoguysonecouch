@@ -9,7 +9,8 @@ extends Node3D
 ## Wymiary w jednostkach modelu Kenney (mnożone przez Van.S), zmierzone na delivery.glb:
 ##   bok paki: z -1,58..0,47, y 0,15..1,40 (3,40 x 2,08 m), ściana na x = +-0,65,
 ##   reflektory: przód z = 1,525, x +-0,275..0,55, y 0,45..0,575,
-##   miejsce na tablicę: tył z = -1,625, y = 0,25; przód z = 1,625, y = 0,2.
+##   fabryczne tablice (Van je wycina): tył y 0,1..0,275, przód podobnie niżej; zderzak na z = +-1,575
+##   - tam kładziemy nasze tablice.
 ## To współrzędne siatki "body", która w modelu jest przesunięta (body.position) - _at() to dolicza.
 
 ## Warstwa renderu karoserii: tylko na nią padają okleiny (nie na koła i nie na otoczenie).
@@ -34,8 +35,8 @@ var _glass: BaseMaterial3D
 var _glass_base: Color
 var _rims: Array[BaseMaterial3D] = []
 var _rim_texture: Texture2D
-var _lamp_glow: StandardMaterial3D
-var _lamps: Array[Node3D] = []
+var _lamp_texture: Texture2D  ## fabryczny wygląd kloszy (żółte z tekstury)
+var _lamps: Array[SpotLight3D] = []
 var _plates: Array[MeshInstance3D] = []
 var _plate_labels: Array[Label3D] = []
 var _horn: AudioStreamPlayer3D
@@ -92,14 +93,19 @@ func preview(p: Dictionary, plate_text: String = "") -> void:
 		m.albedo_color = Color.WHITE if rim.a < 0.5 else rim
 		m.metallic = 0.0 if rim.a < 0.5 else 0.6
 		m.roughness = 1.0 if rim.a < 0.5 else 0.35
+	# Reflektory: zmienia się kolor samych kloszy z modelu (świecą) + snop światła.
 	var lamp: Color = p.get("lights", Color(0, 0, 0, 0))
-	for l in _lamps:
-		l.visible = lamp.a > 0.5
-	if lamp.a > 0.5:
-		_lamp_glow.albedo_color = lamp
-		_lamp_glow.emission = lamp
-		for l in _lamps:
-			(l.get_node("Beam") as SpotLight3D).light_color = lamp
+	var lit: bool = lamp.a > 0.5
+	var lens: BaseMaterial3D = van.paint_lamps
+	if lens != null:
+		lens.albedo_texture = null if lit else _lamp_texture
+		lens.albedo_color = lamp if lit else Color.WHITE
+		lens.emission_enabled = lit
+		lens.emission = lamp
+		lens.emission_energy_multiplier = 2.2
+	for beam in _lamps:
+		beam.visible = lit
+		beam.light_color = lamp
 	var style: Array = PLATE_STYLES[clampi(int(p.get("plate", 0)), 0, PLATE_STYLES.size() - 1)]
 	for i in _plates.size():
 		(_plates[i].material_override as StandardMaterial3D).albedo_color = style[0]
@@ -240,41 +246,28 @@ func _setup_rims() -> void:
 		_rims.append(rim_mat)
 
 
-## Reflektory: świecące szybki na żółtych kloszach z modelu + snop światła do przodu.
+## Reflektory: klosze to osobna powierzchnia karoserii (Van.paint_lamps); tu tylko snopy światła.
 func _setup_lamps() -> void:
-	var s: float = Van.S
-	_lamp_glow = StandardMaterial3D.new()
-	_lamp_glow.emission_enabled = true
-	_lamp_glow.emission_energy_multiplier = 2.5
-	_lamp_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	if van.paint_lamps != null:
+		_lamp_texture = van.paint_lamps.albedo_texture
 	for side: float in [1.0, -1.0]:
-		var lamp := Node3D.new()
-		lamp.name = "Lamp" + ("L" if side > 0 else "R")
-		lamp.position = _at(Vector3(0.4125 * side, 0.512, 1.527))
-		var glow := MeshInstance3D.new()
-		var quad := QuadMesh.new()
-		quad.size = Vector2(0.275 * s, 0.125 * s)
-		quad.material = _lamp_glow
-		glow.mesh = quad
-		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		lamp.add_child(glow)
 		var beam := SpotLight3D.new()
-		beam.name = "Beam"
+		beam.name = "Beam" + ("L" if side > 0 else "R")
+		beam.position = _at(Vector3(0.4125 * side, 0.512, 1.54))
 		beam.rotation = Vector3(-0.08, PI, 0.0)  # SpotLight świeci w -Z; auto patrzy w +Z
 		beam.spot_range = 16.0
 		beam.spot_angle = 32.0
 		beam.light_energy = 2.0
 		beam.shadow_enabled = false
-		lamp.add_child(beam)
-		lamp.visible = false
-		add_child(lamp)
-		_lamps.append(lamp)
+		beam.visible = false
+		add_child(beam)
+		_lamps.append(beam)
 
 
 ## Tablice z tyłu i z przodu: tło z tekstury (kolor ze stylu) + tekst Label3D.
 func _setup_plates() -> void:
 	var texture: Texture2D = load(PLATE_TEXTURE) if ResourceLoader.exists(PLATE_TEXTURE) else null
-	for spot: Array in [[_at(Vector3(0, 0.25, -1.627)), PI], [_at(Vector3(0, 0.16, 1.627)), 0.0]]:
+	for spot: Array in [[_at(Vector3(0, 0.1875, -1.578)), PI], [_at(Vector3(0, 0.09, 1.578)), 0.0]]:
 		var plate := MeshInstance3D.new()
 		var quad := QuadMesh.new()
 		quad.size = PLATE_SIZE

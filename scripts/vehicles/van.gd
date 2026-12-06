@@ -75,6 +75,8 @@ var cargo_damage_mult: float = 1.0
 var cargo_threshold_mult: float = 1.0
 var _paint_cab: BaseMaterial3D  ## lakier kabiny i paki (osobne powierzchnie karoserii)
 var _paint_box: BaseMaterial3D
+## Klosze reflektorów (osobna powierzchnia) - kolor i świecenie zmienia VanStyle (warsztat).
+var paint_lamps: BaseMaterial3D
 var _paint_texture: Texture2D  ## fabryczna tekstura (lakier "Fabryczny")
 var _wheel_rest_y: Array[float] = []  ## wysokość ośki koła bez ugięcia (tylko host - koła fizyczne)
 
@@ -754,7 +756,10 @@ func _add_box(min_p: Vector3, max_p: Vector3) -> void:
 ## Dzieli karoserię na części (osobne powierzchnie siatki):
 ##  - szyby (półprzezroczyste) - w teksturze Kenney to jeden pasek: u = 0.094, v = 0.77..0.98,
 ##  - kabina (biały lakier) i paka (zielony lakier) - do przemalowania w warsztacie,
-##  - reszta (podwozie, zderzaki, światła) - zostaje z teksturą.
+##  - klosze przednich reflektorów (żółte) - kolor z warsztatu (VanStyle),
+##  - fabryczne tablice (ośmiokątne klocki na zderzakach) - wycięte, bo prawdziwe tablice
+##    z tekstem dokłada VanStyle,
+##  - reszta (podwozie, zderzaki, tylne światła) - zostaje z teksturą.
 ## Nieprzezroczyste części są widoczne też od środka (inaczej z kabiny widać przez ściany).
 ## Klapa paki to osobna siatka - jej zielone fragmenty dostają lakier paki.
 func _build_body_glass(visual: Node3D) -> void:
@@ -776,14 +781,16 @@ func _build_body_glass(visual: Node3D) -> void:
 	glass_mat.roughness = 0.05
 	glass_mat.metallic_specular = 0.9
 	glass_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var materials: Array[Material] = [base, glass_mat, _paint_cab, _paint_box]
+	paint_lamps = base.duplicate() as BaseMaterial3D
+	var materials: Array[Material] = [base, glass_mat, _paint_cab, _paint_box, paint_lamps]
 	body.mesh = _split_paint(body.mesh as ArrayMesh, texture, materials, true)
 	var door_mesh := _door.find_child("door", true, false) as MeshInstance3D
 	if door_mesh != null and door_mesh.mesh is ArrayMesh:
 		door_mesh.mesh = _split_paint(door_mesh.mesh as ArrayMesh, texture, materials, false)
 
 
-## Nowa siatka z trójkątami rozdzielonymi na [reszta, szyby, kabina, paka] (puste grupy pomijane).
+## Nowa siatka z trójkątami rozdzielonymi na [reszta, szyby, kabina, paka, klosze]
+## (puste grupy pomijane). Fabryczne tablice wypadają (_is_old_plate).
 func _split_paint(src: ArrayMesh, texture: Image, materials: Array[Material], with_cab: bool) -> ArrayMesh:
 	var arrays: Array = src.surface_get_arrays(0)
 	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
@@ -791,17 +798,23 @@ func _split_paint(src: ArrayMesh, texture: Image, materials: Array[Material], wi
 	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	if idx.is_empty() or uvs.is_empty():
 		return src
-	var groups: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	var groups: Array[PackedInt32Array] = []
+	for g in materials.size():
+		groups.append(PackedInt32Array())
 	for t in range(0, idx.size(), 3):
 		var uv: Vector2 = (uvs[idx[t]] + uvs[idx[t + 1]] + uvs[idx[t + 2]]) / 3.0
 		var pos: Vector3 = (verts[idx[t]] + verts[idx[t + 1]] + verts[idx[t + 2]]) / 3.0
+		if _is_old_plate(verts[idx[t]], verts[idx[t + 1]], verts[idx[t + 2]]):
+			continue
 		var group: int = 0
 		if absf(uv.x - 0.09375) < 0.004 and uv.y > 0.765 and uv.y < 0.985:
 			group = 1
 		elif texture != null:
 			var c: Color = texture.get_pixel(clampi(int(uv.x * texture.get_width()), 0, texture.get_width() - 1),
 					clampi(int(uv.y * texture.get_height()), 0, texture.get_height() - 1))
-			if c.g > c.r + 0.12 and c.g > c.b + 0.05:
+			if pos.z > 1.3 and c.r > 0.8 and c.g > 0.55 and c.b < 0.45:
+				group = 4  # żółty klosz reflektora
+			elif c.g > c.r + 0.12 and c.g > c.b + 0.05:
 				group = 3  # zielony lakier paki
 			elif with_cab and minf(c.r, minf(c.g, c.b)) > 0.75 and pos.y > 0.35 and pos.z > 0.25:
 				group = 2  # biały lakier kabiny (bez białych świateł z tyłu i na dole)
@@ -816,6 +829,17 @@ func _split_paint(src: ArrayMesh, texture: Image, materials: Array[Material], wi
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, materials[g])
 	return mesh
+
+
+## Trójkąt fabrycznej tablicy: ośmiokątny klocek |x| <= 0,175, y <= 0,28, wystający ze zderzaka
+## (z = +-1,575 .. +-1,625). Zostaje tylko powierzchnia samego zderzaka (z = +-1,575, zwrócona na zewnątrz).
+func _is_old_plate(a: Vector3, b: Vector3, c: Vector3) -> bool:
+	for v: Vector3 in [a, b, c]:
+		if absf(v.x) > 0.18 or v.y > 0.28 or absf(v.z) < 1.57:
+			return false
+	var on_bumper: bool = absf(absf(a.z) - 1.575) < 0.003 and absf(absf(b.z) - 1.575) < 0.003 			and absf(absf(c.z) - 1.575) < 0.003
+	var outward: float = (b - a).cross(c - a).z * signf(a.z)
+	return not (on_bumper and outward > 0.0)
 
 
 ## Wnętrze kabiny: podłoga, fotele, deska rozdzielcza, kierownica, tylna ściana.
