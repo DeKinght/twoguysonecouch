@@ -4,9 +4,10 @@ extends Node3D
 ##
 ## Rodzaje zachowań (Kind):
 ##  KNOCK  - śmietniki, grille, skrzynki na listy, donice, meble ogrodowe: auto je przesuwa albo
-##           wybija (zamieniają się w luźny kawałek z fizyką, który toczy się i przewraca);
-##           wracają na miejsce po RESPAWN_AFTER s, gdy nikt nie patrzy (jak latarnie/płoty).
-##           Graczy zatrzymują jak zwykły przedmiot (warstwa PROP_LAYER - auta jej nie widzą).
+##           wybija - zamieniają się wtedy w zwykły przedmiot do noszenia (Grabbable, fizyka na
+##           hoście). Gracz może też złapać stojącą rzecz (Grabber -> request_take). Wracają na
+##           miejsce po RESPAWN_AFTER s, gdy nikt ich nie niesie i nikt nie patrzy (jak latarnie).
+##           Stojące zatrzymują graczy (warstwa PROP_LAYER - auta jej nie widzą).
 ##  BEND   - młode drzewka: auto przejeżdża, drzewko ugina się pod nim i sprężynuje z powrotem.
 ##  SHAKE  - duże drzewa: twardy pień (jak dotąd), ale po uderzeniu korona się trzęsie i sypie liśćmi.
 ##  SQUASH - krzaki: zgniatają się pod kołami i powoli odrastają.
@@ -17,11 +18,12 @@ extends Node3D
 ##  - zderzenia: tylko jadące pojazdy; komórki CELL m pod obrysem pojazdu + szybkie odrzucenie
 ##    po odległości (zwykle kilka rzeczy do sprawdzenia na auto, zero na środku jezdni),
 ##  - animacje: tylko aktywne instancje (kilka naraz), reszta stoi w MultiMesh,
-##  - wybite kawałki: najwyżej MAX_DEBRIS fizycznych naraz (starsze zamarzają).
+##  - przedmiotem (osobnym węzłem z fizyką i synchronizacją) staje się tylko rzecz wybita albo
+##    złapana; najwyżej MAX_DEBRIS z nich liczy fizykę naraz (starsze zamarzają, aż ktoś złapie).
 ##
-## SIEĆ: wybicie (KNOCK) i powrót rozstrzyga host (RPC do wszystkich). Lot kawałka liczy każdy
-## u siebie (to tylko wygląd - kawałek nie wpływa na auta ani graczy). Uginanie, trzęsienie
-## i zgniatanie każdy liczy sam z pozycji aut (te są u wszystkich), bez wysyłania czegokolwiek.
+## SIEĆ: wybicie (KNOCK), złapanie i powrót rozstrzyga host (RPC do wszystkich); przedmiot
+## synchronizuje się jak meble (Grabbable). Uginanie, trzęsienie i zgniatanie każdy liczy sam
+## z pozycji aut (te są u wszystkich), bez wysyłania czegokolwiek.
 
 enum Kind { KNOCK, BEND, SHAKE, SQUASH }
 
@@ -33,9 +35,8 @@ const MIN_SPEED: float = 0.6       ## [m/s] wolniej auto niczego nie rusza
 const SHAKE_SPEED: float = 2.5     ## [m/s] od tej prędkości drzewo się trzęsie
 const RESPAWN_AFTER: float = 40.0
 const RESPAWN_FAR: float = 30.0
-const MAX_DEBRIS: int = 32
+const MAX_DEBRIS: int = 32         ## tyle wybitych przedmiotów naraz liczy fizykę (reszta zamarza)
 const MAX_LEAVES: int = 10
-const DEBRIS_MASK: int = 1 | 2     ## świat (też auta) i gracze - wybity kawałek się od nich odbija
 
 ## nazwa -> {parts: [[siatka, transform lokalny, materiał]], kind, box: AABB, mass, fade, solid, slow}
 var types: Dictionary = {}
@@ -50,8 +51,8 @@ var _slot: Array = []              ## numer -> [klucz MultiMesh, indeks instancj
 var _grid: Dictionary = {}         ## komórka -> PackedInt32Array numerów
 var _max_r: float = 0.0
 
-var _knocked: Dictionary = {}      ## numer -> {"t": czas, "body": RigidBody3D}
-var _debris: Array[RigidBody3D] = []
+var _knocked: Dictionary = {}      ## numer -> {"t": czas, "body": Grabbable}
+var _debris: Array[Grabbable] = []
 var _anims: Dictionary = {}        ## numer -> {kind, axis, amp, hold, cur, rel_t, rel_a}
 var _cool: Dictionary = {}         ## numer -> czas, do którego nie reagujemy ponownie
 var _prev: Dictionary = {}         ## id pojazdu -> pozycja z poprzedniej klatki (prędkość u klientów)
@@ -61,13 +62,12 @@ var _respawn_timer: float = 1.0
 var _leaves_alive: int = 0
 var _leaf_mat: StandardMaterial3D
 var _leaf_mesh: BoxMesh
-var _debris_phys: PhysicsMaterial
 
 
 func define(type: String, parts: Array, kind: int, box: AABB, mass: float = 10.0, fade: float = 110.0,
-		solid: bool = true, slow: float = 0.97) -> void:
+		solid: bool = true, slow: float = 0.97, label: String = "Rzecz") -> void:
 	types[type] = {"parts": parts, "kind": kind, "box": box, "mass": mass, "fade": fade,
-			"solid": solid, "slow": slow}
+			"solid": solid, "slow": slow, "label": label}
 
 
 func has_type(type: String) -> bool:
@@ -150,6 +150,7 @@ func build() -> void:
 				body.name = "PropBody_%d_%d_%d" % [bkey.x, bkey.y, layer]
 				body.collision_layer = layer
 				body.collision_mask = 0
+				body.set_meta("garden_props", self)  # chwytanie stojących rzeczy (Grabber)
 				add_child(body)
 				bodies[bkey] = body
 			var cs := CollisionShape3D.new()
@@ -413,48 +414,55 @@ func _rpc_knock(i: int, vel: Vector3, from: Vector3) -> void:
 	if _shapes[i] != null:
 		(_shapes[i] as CollisionShape3D).set_deferred("disabled", true)
 	_set_instance(i, Transform3D(Basis().scaled(Vector3.ZERO), _xf[i].origin))
-	_knocked[i] = {"t": _time, "body": _spawn_debris(i, vel, from)}
+	_knocked[i] = {"t": _time, "body": _spawn_item(i, vel, from)}
 
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_restore(i: int) -> void:
 	if not _knocked.has(i):
 		return
-	var body: RigidBody3D = _knocked[i]["body"]
-	if body != null and is_instance_valid(body):
-		_debris.erase(body)
-		body.queue_free()
+	var item: Grabbable = _knocked[i]["body"]
+	if item != null and is_instance_valid(item):
+		_debris.erase(item)
+		if multiplayer.is_server() and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
+			# Jak przy zniszczeniu mebla: chowamy od razu, usuwamy chwilę później (synchronizacja).
+			item.visible = false
+			item.freeze = true
+			item.collision_layer = 0
+			item.collision_mask = 0
+			item.holders.clear()
+			item._stop_syncing.call_deferred()
+			get_tree().create_timer(0.5).timeout.connect(item.queue_free)
+		else:
+			item.queue_free()
 	_knocked.erase(i)
 	if _shapes[i] != null:
 		(_shapes[i] as CollisionShape3D).set_deferred("disabled", false)
 	_set_instance(i, _xf[i])
 
 
-## Wybita rzecz: luźny kawałek z fizyką (ta sama siatka), wyrzucony w stronę jazdy.
-func _spawn_debris(i: int, vel: Vector3, from: Vector3) -> RigidBody3D:
+## Wybita (albo złapana) rzecz staje się zwykłym przedmiotem do noszenia (Grabbable): fizykę liczy
+## host, klienci dostają pozycję z sieci - jak meble ze zleceń. Bez wartości (nie liczy się do
+## szkód ani do zlecenia).
+func _spawn_item(i: int, vel: Vector3, from: Vector3) -> Grabbable:
 	var spec: Dictionary = types[_type[i]]
 	var base: Transform3D = _xf[i]
 	var rot: Basis = base.basis.orthonormalized()
 	var box: AABB = _box[i]
 	var body_t := Transform3D(rot, base.origin + rot * box.get_center())
-	var body := RigidBody3D.new()
-	body.name = "Knocked%d" % i
-	body.collision_layer = 0          # nikt się od niego nie odbija (auta, gracze) - tylko on od nich
-	body.collision_mask = DEBRIS_MASK
-	body.mass = spec["mass"]
-	body.continuous_cd = true
-	body.angular_damp = 1.5
-	body.linear_damp = 0.3
-	if _debris_phys == null:
-		_debris_phys = PhysicsMaterial.new()
-		_debris_phys.friction = 0.9
-		_debris_phys.bounce = 0.15
-	body.physics_material_override = _debris_phys
+	var item := Grabbable.new()
+	item.name = "Prop%d" % i
+	item.item_name = spec["label"]
+	item.value = 0.0
+	item.mass = spec["mass"]
+	item.size = Vector3(maxf(box.size.x, 0.12), maxf(box.size.y, 0.12), maxf(box.size.z, 0.12))
+	item.angular_damp = 1.0
+	item.linear_damp = 0.2
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(maxf(box.size.x, 0.12), maxf(box.size.y, 0.12), maxf(box.size.z, 0.12))
+	shape.size = item.size
 	cs.shape = shape
-	body.add_child(cs)
+	item.add_child(cs)
 	var to_body: Transform3D = body_t.affine_inverse() * base
 	for part: Array in spec["parts"]:
 		var mi := MeshInstance3D.new()
@@ -463,38 +471,101 @@ func _spawn_debris(i: int, vel: Vector3, from: Vector3) -> RigidBody3D:
 		if part[2] != null:
 			mi.material_override = part[2]
 		mi.visibility_range_end = maxf(float(spec["fade"]), 120.0)
-		body.add_child(mi)
-	add_child(body)
-	body.global_transform = body_t
-	var rng := RandomNumberGenerator.new()
-	rng.seed = i * 7919 + int(_time * 10.0)
+		item.add_child(mi)
+	item.transform = global_transform.affine_inverse() * body_t
+	add_child(item)
+	item.remove_from_group("grabbables")  # nie liczy się do zlecenia (ładunek w busie)
+	if not multiplayer.is_server():
+		return item
+	for id: int in Net.ready_peers:
+		if id != 1:
+			item.net_sync.set_visibility_for(id, true)
 	var h := Vector3(vel.x, 0.0, vel.z)
 	var speed: float = h.length()
-	var away := Vector3(base.origin.x - from.x, 0.0, base.origin.z - from.z)
-	away = away.normalized() if away.length_squared() > 0.01 else Vector3.ZERO
-	if speed < 2.5:  # wolno: auto tylko przepycha (kawałek dostaje prędkość auta i trochę w bok)
-		body.linear_velocity = h * rng.randf_range(1.05, 1.25) + away * 0.4 + Vector3(0, 0.3, 0)
-		body.angular_velocity = Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * 0.8
-	else:
-		var lift: float = clampf(speed * 0.3, 1.0, 5.5) * (0.6 if float(spec["mass"]) > 25.0 else 1.0)
-		body.linear_velocity = h * rng.randf_range(1.0, 1.3) + away * speed * 0.25 + Vector3(0, lift, 0)
-		var spin := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.4, 0.4), rng.randf_range(-1, 1)).normalized()
-		body.angular_velocity = spin * speed * rng.randf_range(0.35, 0.8)
-	_debris.append(body)
-	# Limit: najstarsze kawałki przestają być liczone (zostają, gdzie leżą).
+	if speed > 0.05:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = i * 7919 + int(_time * 10.0)
+		var away := Vector3(base.origin.x - from.x, 0.0, base.origin.z - from.z)
+		away = away.normalized() if away.length_squared() > 0.01 else Vector3.ZERO
+		if speed < 2.5:  # wolno: auto tylko przepycha
+			item.linear_velocity = h * rng.randf_range(0.9, 1.05) + away * 0.25
+		else:  # ciężkie rzeczy lecą niżej i bliżej
+			var heavy: float = clampf(25.0 / float(spec["mass"]), 0.4, 1.0)
+			item.linear_velocity = h * rng.randf_range(0.85, 1.1) + away * speed * 0.15 + Vector3(0, clampf(speed * 0.2, 0.8, 3.5) * heavy, 0)
+			var spin := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.4, 0.4), rng.randf_range(-1, 1)).normalized()
+			item.angular_velocity = spin * speed * rng.randf_range(0.25, 0.5) * heavy
+	_debris.append(item)
+	# Limit: najstarsze leżące przedmioty przestają być liczone (zostają, gdzie leżą; złapane
+	# przez gracza "budzą się" - Grabbable zdejmuje freeze przy chwycie).
 	var active: int = 0
 	for k in range(_debris.size() - 1, -1, -1):
-		var d: RigidBody3D = _debris[k]
+		var d: Grabbable = _debris[k]
 		if not is_instance_valid(d):
 			_debris.remove_at(k)
 			continue
-		if d.freeze:
+		if d.freeze or d.holder_count > 0:
 			continue
 		active += 1
 		if active > MAX_DEBRIS:
 			d.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
 			d.freeze = true
-	return body
+	return item
+
+
+# --- Chwytanie stojących rzeczy -------------------------------------------------------------------
+
+## Numer stojącej rzeczy do złapania w punkcie `pos` (trafienie promieniem w jej kolizję), -1 gdy brak.
+func prop_at(pos: Vector3) -> int:
+	var best: int = -1
+	var best_d: float = INF
+	var cx: int = floori(pos.x / CELL)
+	var cz: int = floori(pos.z / CELL)
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			var ids: Variant = _grid.get(Vector2i(cx + dx, cz + dz))
+			if ids == null:
+				continue
+			for i: int in ids:
+				if _knocked.has(i) or _shapes[i] == null or int(types[_type[i]]["kind"]) != Kind.KNOCK:
+					continue
+				var rot: Basis = _xf[i].basis.orthonormalized()
+				var local: Vector3 = rot.inverse() * (pos - _xf[i].origin)
+				var d: float = (local - _box[i].get_center()).length() / maxf(_box[i].size.length() * 0.5, 0.1)
+				if _box[i].grow(0.12).has_point(local) and d < best_d:
+					best = i
+					best_d = d
+	return best
+
+
+## Przedmiot, w który zamieniła się rzecz (po wybiciu albo złapaniu), albo null.
+func item_of(i: int) -> Grabbable:
+	if not _knocked.has(i):
+		return null
+	var item: Grabbable = _knocked[i]["body"]
+	return item if item != null and is_instance_valid(item) and item.visible else null
+
+
+## Gracz łapie stojącą rzecz: host zamienia ją w przedmiot (bez rzutu), potem zwykły chwyt.
+func request_take(i: int) -> void:
+	if multiplayer.is_server():
+		_server_take(i)
+	else:
+		_rpc_take.rpc_id(1, i)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_take(i: int) -> void:
+	if multiplayer.is_server():
+		_server_take(i)
+
+
+func _server_take(i: int) -> void:
+	if i < 0 or i >= _type.size() or _knocked.has(i) or int(types[_type[i]]["kind"]) != Kind.KNOCK:
+		return
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		_rpc_knock(i, Vector3.ZERO, _xf[i].origin)
+	else:
+		_rpc_knock.rpc(i, Vector3.ZERO, _xf[i].origin)
 
 
 func _try_respawn(traffic: Node) -> void:
@@ -502,19 +573,21 @@ func _try_respawn(traffic: Node) -> void:
 		if _time - float(_knocked[i]["t"]) < RESPAWN_AFTER:
 			continue
 		var o: Vector3 = _xf[i].origin
+		var item: Grabbable = _knocked[i]["body"]
+		var at: Vector3 = item.global_position if item != null and is_instance_valid(item) else o
+		if item != null and is_instance_valid(item) and item.holder_count > 0:
+			continue  # ktoś go niesie
 		var near: bool = false
 		for id: int in Net.players:
 			var p := Net.players[id] as Node3D
-			if p != null and is_instance_valid(p) and p.global_position.distance_to(o) < RESPAWN_FAR:
+			if p != null and is_instance_valid(p) and (p.global_position.distance_to(o) < RESPAWN_FAR \
+					or p.global_position.distance_to(at) < RESPAWN_FAR):
 				near = true
 				break
-		if near or not _spot_free(i):
+		if near or not _spot_free(i, item):
 			continue
 		if traffic != null and traffic.has_method("seen_by_anyone"):
-			var pts: Array[Vector3] = [o + Vector3(0, 0.6, 0)]
-			var body: RigidBody3D = _knocked[i]["body"]
-			if body != null and is_instance_valid(body):
-				pts.append(body.global_position + Vector3(0, 0.3, 0))
+			var pts: Array[Vector3] = [o + Vector3(0, 0.6, 0), at + Vector3(0, 0.3, 0)]
 			if traffic.call("seen_by_anyone", pts):
 				continue
 		if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
@@ -524,7 +597,7 @@ func _try_respawn(traffic: Node) -> void:
 
 
 ## Czy w miejscu rzeczy nic nie stoi (auto, gracz, przedmiot) - statyczny świat się nie liczy.
-func _spot_free(i: int) -> bool:
+func _spot_free(i: int, own: Grabbable = null) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	var box := BoxShape3D.new()
 	box.size = _box[i].size + Vector3(0.3, 0.0, 0.3)
@@ -532,6 +605,8 @@ func _spot_free(i: int) -> bool:
 	var rot: Basis = _xf[i].basis.orthonormalized()
 	q.transform = Transform3D(rot, _xf[i].origin + rot * _box[i].get_center() + Vector3(0, 0.05, 0))
 	q.collision_mask = 1 | 2 | 4 | Ragdoll.RAGDOLL_LAYER
+	if own != null and is_instance_valid(own):
+		q.exclude = [own.get_rid()]  # sam przedmiot leżący na swoim miejscu nie przeszkadza
 	for hit: Dictionary in get_world_3d().direct_space_state.intersect_shape(q, 16):
 		if not (hit["collider"] is StaticBody3D):
 			return false
