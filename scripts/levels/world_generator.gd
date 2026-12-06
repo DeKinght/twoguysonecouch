@@ -1100,9 +1100,18 @@ func _place_yard(m: Vector2i, district: int) -> void:
 					p2 = c + (p2 - c).clamp(Vector3(-2.4, 0, -2.4), Vector3(2.4, 0, 2.4)) if by_road else p2  # korona nad chodnikiem
 					_add(NATURE % TREES[_rng.randi_range(0, TREES.size() - 1)], Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * 1.4), p2))
 					_box_collider(p2 + Vector3(0, 1.5, 0), Vector3(0.6, 3.0, 0.6), 0.0)
-				_add(CITY % "bench", Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * S_CITY), c))
+				_city_bench(c)
 		_:
 			_place_park(m)
+
+
+## Ławka KayKit w parku / na placu - z kolizją (wcześniej piesi i gracze przez nią przechodzili).
+func _city_bench(c: Vector3) -> void:
+	var yaw: float = _rng.randf() * TAU
+	_add(CITY % "bench", Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * S_CITY), c))
+	var box: AABB = _model_aabb(CITY % "bench")
+	var size: Vector3 = box.size * S_CITY
+	_box_collider(c + Vector3(0, size.y * 0.5, 0), size, yaw)
 
 
 ## Czy obok modułu (także po skosie) są działki przedmieścia (dom z ogrodem lub ogród).
@@ -1134,13 +1143,13 @@ func _place_park(m: Vector2i) -> void:
 			var p: Vector3 = c + Vector3(_rng.randf_range(-3.5, 3.5), 0, _rng.randf_range(-3.5, 3.5))
 			_add(NATURE % BUSHES[_rng.randi_range(0, BUSHES.size() - 1)],
 					Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * 2.0), p))
-		_add(CITY % "bench", Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * S_CITY), c))
+		_city_bench(c)
 	else:  # skwer: krzewy wokół ławki i niskie drzewko
 		for k in _rng.randi_range(3, 5):
 			var p3: Vector3 = c + Vector3(_rng.randf_range(-3.8, 3.8), 0, _rng.randf_range(-3.8, 3.8))
 			_add(NATURE % BUSHES[_rng.randi_range(0, BUSHES.size() - 1)],
 					Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * 2.2), p3))
-		_add(CITY % "bench", Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * S_CITY), c))
+		_city_bench(c)
 
 
 # --- Zakłady przemysłowe ------------------------------------------------------------------
@@ -1773,6 +1782,9 @@ func _flush_batches() -> void:
 				for mi: MeshInstance3D in _meshes(model):
 					list.append([mi.mesh, _relative(mi, model), mi.material_override])
 				model.free()
+				if _is_kaykit_building(path):
+					for entry: Array in list:
+						entry[0] = _strip_sidewalk_decor(entry[0] as Mesh, path)
 				models[path] = list
 		var transforms: Array = _batches[key]
 		var fade: Array = _fade_rule(path)
@@ -1804,6 +1816,54 @@ func _flush_batches() -> void:
 			add_child(mmi)
 	_batches.clear()
 	_flush_merged()
+
+
+## Budynek KayKit z podstawą (building_A.gltf ... - nie wersja "_withoutBase").
+static func _is_kaykit_building(path: String) -> bool:
+	return path.begins_with(CITY.get_base_dir()) and path.get_file().begins_with("building_") \
+			and not path.contains("withoutBase")
+
+
+## Podstawa budynków KayKit to kawałek chodnika z wtopionymi ławkami i hydrantami - bez kolizji,
+## więc piesi i gracze przez nie przechodzili. Usuwamy je z siatki: trójkąty nad płytą podstawy,
+## poza obrysem samego budynku (wersja "_withoutBase"), nisko przy ziemi.
+func _strip_sidewalk_decor(mesh: Mesh, path: String) -> Mesh:
+	if mesh == null:
+		return mesh
+	var bare: AABB = _model_aabb(path.replace(".gltf", "_withoutBase.gltf")).grow(0.01)
+	const BASE_TOP: float = 0.1  ## wierzch płyty podstawy (j. modelu)
+	const DECOR_TOP: float = 0.7    ## ławki, hydranty, kosze - wyżej nic nie wycinamy
+	var out := ArrayMesh.new()
+	for si in mesh.get_surface_count():
+		var arrays: Array = mesh.surface_get_arrays(si)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		if idx.is_empty():
+			idx.resize(verts.size())
+			for i in verts.size():
+				idx[i] = i
+		var keep := PackedInt32Array()
+		for t in range(0, idx.size() - 2, 3):
+			var a: Vector3 = verts[idx[t]]
+			var b: Vector3 = verts[idx[t + 1]]
+			var c: Vector3 = verts[idx[t + 2]]
+			var lo: float = minf(a.y, minf(b.y, c.y))
+			var hi: float = maxf(a.y, maxf(b.y, c.y))
+			var outside: bool = not (_in_footprint(a, bare) and _in_footprint(b, bare) and _in_footprint(c, bare))
+			if outside and lo > -0.05 and hi > BASE_TOP + 0.002 and hi < DECOR_TOP:
+				continue
+			keep.append(idx[t])
+			keep.append(idx[t + 1])
+			keep.append(idx[t + 2])
+		arrays[Mesh.ARRAY_INDEX] = keep
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out.surface_set_material(si, mesh.surface_get_material(si))
+		out.surface_set_name(si, mesh.surface_get_name(si))
+	return out
+
+
+static func _in_footprint(p: Vector3, box: AABB) -> bool:
+	return p.x >= box.position.x and p.x <= box.end.x and p.z >= box.position.z and p.z <= box.end.z
 
 
 var _variant_mats: Dictionary = {}
