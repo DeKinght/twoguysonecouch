@@ -51,6 +51,7 @@ const DIRS: Dictionary = {N: Vector2i(0, -1), E: Vector2i(1, 0), S: Vector2i(0, 
 const SUB: String = "res://assets/models/suburban/%s.glb"
 const COM: String = "res://assets/models/commercial/%s.glb"
 const IND: String = "res://assets/models/industrial/%s.glb"
+const FURN: String = "res://assets/models/furniture/%s.glb"
 
 ## Dzielnice. Każdy moduł dostaje ocenę dla każdej z nich (odległość od "centrum" dzielnicy
 ## + płynny szum) i wygrywa najlepsza - granice są nieregularne, a w pasie przejściowym
@@ -122,6 +123,12 @@ var _batches: Dictionary = {}    ## ścieżka modelu -> Array[Transform3D]
 var _collision: StaticBody3D
 ## Latarnie (osobno - da się je przewrócić autem).
 var lamps: StreetLamps
+## Ogrodzenia ogrodów na przedmieściach (też da się je staranować).
+var fences: GardenFences
+## Działki przedmieścia: domy z ogrodami, chodniki (SuburbBuilder).
+var suburb: SuburbBuilder
+## Chodniki na przedmieściach: osie odcinków [a, b] (np. pod przyszły ruch pieszy).
+var sidewalks: Array = []
 ## Miejsca zaparkowanych aut: [pozycja na ziemi, kierunek] (auta stawia TrafficManager).
 var parked_spots: Array = []
 var _district: Dictionary = {}   ## Vector2i(moduł) -> dzielnica
@@ -134,6 +141,8 @@ var _amin: int
 var _amax: int
 var _bmin: int
 var _bmax: int
+var _paved: Dictionary = {}       ## Vector2i(moduł) -> [Rect2] utwardzone (chodniki, podjazdy) - dźwięk kroków
+var _to_decorate: Array = []      ## proste odcinki ulic do obsadzenia latarniami i autami (po działkach)
 
 
 func generate(world_seed: int) -> void:
@@ -148,6 +157,11 @@ func generate(world_seed: int) -> void:
 	lamps.name = "Lamps"
 	lamps.scale_factor = S_CITY
 	add_child(lamps)
+	fences = GardenFences.new()
+	fences.name = "Fences"
+	add_child(fences)
+	suburb = SuburbBuilder.new(self)
+	suburb.fences = fences
 
 	_make_lines()
 	_make_edges()
@@ -159,15 +173,22 @@ func generate(world_seed: int) -> void:
 	_edge.prepare()  # typy krawędzi + zamknięte wyloty ulic (przed budową dróg)
 	_pick_target()
 	_plan_plots()
+	suburb.plan()
 
 	_build_ground()
 	_build_roads()
+	suburb.define_fences()
 	_build_blocks()
+	suburb.build_sidewalks()
+	for entry: Array in _to_decorate:  # po działkach - przed wjazdami nie stawiamy latarni ani aut
+		_decorate_straight(entry[0], entry[1])
+	_to_decorate.clear()
 	_build_hq_fence()
 	_build_bounds()
 	_edge.build()
 	_flush_batches()
 	lamps.build()
+	fences.build()
 	_apply_atmosphere()
 	var traffic := TrafficManager.new()
 	traffic.name = "Traffic"
@@ -404,9 +425,30 @@ func surface_at(p: Vector3) -> String:
 		HQ:
 			return Surfaces.ASPHALT
 		PARK, TARGET, EMPTY:
+			return Surfaces.CONCRETE if _is_paved(m, p2) else Surfaces.GRASS
+		_:  # BUILDING, BOUNDARY: przedmieścia - ogródki (chodniki, podjazdy), reszta - bruk / płyty
+			if _district_of(m) != SUBURBAN or _is_paved(m, p2):
+				return Surfaces.CONCRETE
 			return Surfaces.GRASS
-		_:  # BUILDING, BOUNDARY: przedmieścia - ogródki, reszta - bruk / płyty
-			return Surfaces.GRASS if _district_of(m) == SUBURBAN else Surfaces.CONCRETE
+
+
+func _is_paved(m: Vector2i, p: Vector2) -> bool:
+	for r: Rect2 in _paved.get(m, []):
+		if r.has_point(p):
+			return true
+	return false
+
+
+## Utwardzony prostokąt (świat, XZ) - zapamiętany w każdym module, który przecina.
+func add_paved(r: Rect2) -> void:
+	var a := Vector2i(roundi((r.position.x - ORIGIN.x) / M), roundi((r.position.y - ORIGIN.y) / M))
+	var b := Vector2i(roundi((r.end.x - ORIGIN.x) / M), roundi((r.end.y - ORIGIN.y) / M))
+	for x in range(a.x, b.x + 1):
+		for z in range(a.y, b.y + 1):
+			var key := Vector2i(x, z)
+			if not _paved.has(key):
+				_paved[key] = []
+			(_paved[key] as Array).append(r)
 
 
 func _module_rect(m: Vector2i) -> Rect2:
@@ -442,7 +484,9 @@ func _pick_target() -> void:
 		any.append(m)
 		if _district_of(m) == SUBURBAN and _district_of(pair) == SUBURBAN:
 			suburban.append(m)
-	var options: Array[Vector2i] = suburban if not suburban.is_empty() else any
+	var options: Array[Vector2i] = _with_garden(suburban)
+	if options.is_empty():
+		options = suburban if not suburban.is_empty() else any
 	if options.is_empty():
 		push_warning("WorldGenerator: brak miejsca na dom docelowy")
 		return
@@ -452,7 +496,8 @@ func _pick_target() -> void:
 	_type[m] = TARGET
 	_type[other] = TARGET
 	_face[other] = d
-	var pickup_center: Vector3 = (_center(m) + _center(other)) * 0.5
+	# Dom stoi na działce z ogrodem z tyłu - cofnięty od ulicy (chodnik + ogródek przed domem).
+	var pickup_center: Vector3 = suburb.plan_target([m, other], d)
 	if job.is_empty():
 		var offers: Array[Dictionary] = JobBoard.generate(seed_value)
 		job = offers[0] if not offers.is_empty() else {}
@@ -460,6 +505,7 @@ func _pick_target() -> void:
 		push_warning("WorldGenerator: brak zlecenia (brak domów w scenes/houses?)")
 		return
 	pickup_house = _build_house(pickup_center, d, true)
+	suburb.set_target_house([m, other], pickup_house)
 	target_position = pickup_center
 	target_items = pickup_house.items
 	_build_beacon(pickup_center, pickup_house.roof_height, "ZLECENIE", Color(1.0, 0.65, 0.2))
@@ -468,7 +514,10 @@ func _pick_target() -> void:
 	var far: Array[Vector2i] = []
 	var best: Vector2i = m
 	var best_d: float = -1.0
-	for cand: Vector2i in (suburban if suburban.size() > 1 else any):
+	var pool: Array[Vector2i] = _with_garden(suburban)
+	if pool.size() < 2:
+		pool = suburban if suburban.size() > 1 else any
+	for cand: Vector2i in pool:
 		var face: int = _face[cand]
 		var pair: Vector2i = cand + (Vector2i(1, 0) if face in [N, S] else Vector2i(0, 1))
 		if _type.get(cand, EMPTY) != BUILDING or _type.get(pair, EMPTY) != BUILDING:
@@ -487,10 +536,22 @@ func _pick_target() -> void:
 	_type[dm] = TARGET
 	_type[dother] = TARGET
 	_face[dother] = dd
-	destination_position = (_center(dm) + _center(dother)) * 0.5
+	destination_position = suburb.plan_target([dm, dother], dd)
 	destination_house = _build_house(destination_position, dd, false)
+	suburb.set_target_house([dm, dother], destination_house)
 	destination_house.build_guides(job, pickup_house.items)
 	_build_beacon(destination_position, destination_house.roof_height, "DOSTAWA", Color(0.35, 0.95, 0.45))
+
+
+## Kandydaci na dom ze zlecenia, za którymi jest miejsce na ogród (moduły parku).
+func _with_garden(cands: Array[Vector2i]) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for c: Vector2i in cands:
+		var f: int = _face[c]
+		var pair: Vector2i = c + (Vector2i(1, 0) if f in [N, S] else Vector2i(0, 1))
+		if suburb.back_available([c, pair], f) >= M * 0.5:
+			out.append(c)
+	return out
 
 
 # --- 4. Budowa ---------------------------------------------------------------------------
@@ -547,7 +608,7 @@ func _build_roads() -> void:
 				_center(m) + Vector3(0, y, 0))
 		_add(CITY % tile, t)
 		if tile == "road_straight" and not _edge.stubs.has(m):
-			_decorate_straight(m, mask)
+			_to_decorate.append([m, mask])
 
 
 ## Kafle tuż przy skrzyżowaniu dostają czasem pasy dla pieszych.
@@ -601,6 +662,15 @@ func _build_blocks() -> void:
 	keys.sort()
 	for m: Vector2i in keys:
 		if used.has(m):
+			continue
+		if suburb.lot_of.has(m):  # przedmieście: działka z ogrodem (SuburbBuilder)
+			var idx: int = suburb.lot_of[m]
+			for lm: Vector2i in suburb.lots[idx]["mods"]:
+				used[lm] = true
+			suburb.build_lot(idx)
+			continue
+		if _type[m] == PARK and suburb.yard_claims.has(m):
+			used[m] = true  # ogród za domem - buduje go działka
 			continue
 		match _type[m]:
 			BUILDING:
@@ -1567,7 +1637,8 @@ const FADE_RULES: Array = [
 	["bench", 110.0, 30.0], ["firehydrant", 90.0, 25.0], ["trash_", 90.0, 25.0], ["planter", 110.0, 30.0],
 	["detail-parasol", 120.0, 30.0], ["Bush_", 130.0, 30.0], ["dumpster", 130.0, 30.0],
 	["car_", 170.0, 40.0], ["shipping-container", 190.0, 40.0], ["streetlight", 170.0, 40.0],
-	["solar-panel", 170.0, 40.0], ["nowe_assety", 120.0, 30.0],
+	["solar-panel", 170.0, 40.0], ["nowe_assety", 120.0, 30.0], ["/furniture/", 90.0, 25.0],
+	["tree-small", 160.0, 40.0], ["Rock_", 100.0, 25.0],
 ]
 
 
