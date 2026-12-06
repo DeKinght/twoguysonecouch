@@ -23,7 +23,10 @@ extends Marker3D
 		"glosnik", "monitor", "radio", "mikrofalowka", "ekspres", "wieszak", "lawka", "kosz",
 		"karton", "szafka_kuchenna", "umywalka", "toaleta", "szafka_na_dokumenty", "dystrybutor_wody",
 		"tablica", "gasnica", "dywan", "drabina", "regal_metalowy", "wozek_narzedziowy",
-		"stol_warsztatowy", "beczka", "paleta", "pacholek", "folia", "pizza") var kind: String = "karton":
+		"stol_warsztatowy", "beczka", "paleta", "pacholek", "folia", "pizza",
+		"kanapa_brazowa", "fotel_biurowy", "biurko_drewniane", "telewizor_stary", "komputer",
+		"sprzet_audio", "agd_kuchenne", "lampka_biurkowa", "roslina_doniczkowa", "kosz_duzy",
+		"pudlo") var kind: String = "karton":
 	set(v):
 		kind = v
 		_refresh_preview()
@@ -35,7 +38,8 @@ extends Marker3D
 	set(v):
 		support = v
 		_refresh_preview()
-## Tylko te modele (nazwy plików z assets/models/furniture, bez .glb). Puste = dowolny z rodzaju.
+## Tylko te modele (nazwy plików z assets/models/furniture albo nowe_assety, bez .glb).
+## Puste = dowolny z rodzaju.
 @export var only_models: PackedStringArray = PackedStringArray():
 	set(v):
 		only_models = v
