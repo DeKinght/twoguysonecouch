@@ -48,6 +48,9 @@ enum { WALK, IDLE, WAIT, CROSS, DOWN, UP }
 ## Pozy odniesienia (liczone raz, PedestrianManager.prepare_refs): dla każdego klipu wstawania
 ## [biodra (układ postaci), kierunek biodra->głowa (XZ)], a dla stania [biodra, przód bioder].
 static var refs: Dictionary = {}
+## Model trzymany w pamięci przez całą grę. Samo load() przy każdym spawnie wczytywało go
+## z dysku od nowa (nikt nie trzymał referencji do PackedScene) - skoki po kilkaset ms.
+static var _scene: PackedScene = null
 
 var id: int = 0
 var manager: PedestrianManager
@@ -120,7 +123,9 @@ func _ready() -> void:
 
 ## Model z animacjami: obrócony przodem do -Z (Meshy patrzy w +Z) i przeskalowany.
 static func make_visual(with_fix: bool = false) -> Node3D:
-	var m := (load(SCENE) as PackedScene).instantiate() as Node3D
+	if _scene == null:
+		_scene = load(SCENE) as PackedScene
+	var m := _scene.instantiate() as Node3D
 	m.name = "Model"
 	m.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * SCALE), Vector3.ZERO)
 	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
