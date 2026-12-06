@@ -556,6 +556,13 @@ func _server_knock_players(delta: float) -> void:
 	if vel.length() < knock_speed:
 		return
 	for body in _bump_area.get_overlapping_bodies():
+		var ped := body as Pedestrian
+		if ped != null and PedestrianManager.instance != null:
+			var off: Vector3 = ped.global_position - global_position
+			off.y = 0.0
+			if off.normalized().dot(vel.normalized()) >= 0.2:
+				PedestrianManager.instance.knock(ped, vel + off.normalized() * 2.0 + Vector3.UP * 2.0, 0.9)
+			continue
 		var player := body as Player
 		if player == null or seat_of(player.get_multiplayer_authority()) >= 0:
 			continue
@@ -1071,7 +1078,7 @@ func _build_zones() -> void:
 	_bump_area = Area3D.new()
 	_bump_area.name = "BumpArea"
 	_bump_area.collision_layer = 0
-	_bump_area.collision_mask = 2  # gracze
+	_bump_area.collision_mask = 2 | Pedestrian.LAYER  # gracze i piesi
 	_bump_area.monitorable = false
 	var bump_shape := CollisionShape3D.new()
 	var bump_box := BoxShape3D.new()

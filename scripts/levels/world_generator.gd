@@ -89,6 +89,10 @@ const PLACEMENT: Dictionary = {
 }
 const PAVING: Dictionary = {COMMERCIAL: Color(0.68, 0.68, 0.7), INDUSTRIAL: Color(0.5, 0.5, 0.52)}
 const HQ_CENTER: Vector2 = Vector2(3.5, 12.2)
+## Śródmieście: pas chodnika przed budynkami (tyle cofamy działkę od ulicy i od bocznej ulicy
+## na rogu) i linia marszu pieszych od środka modułu (jak na przedmieściach) [m].
+const SHOP_WALK: float = 1.6
+const WALK_LINE: float = 3.7
 
 const BUILDINGS: Array[String] = ["A", "B", "C", "D", "E", "F", "G", "H"]
 const TALL: Array[String] = ["C", "D", "G", "H"]
@@ -130,6 +134,13 @@ var props: GardenProps
 var suburb: SuburbBuilder
 ## Chodniki na przedmieściach: osie odcinków [a, b] (np. pod przyszły ruch pieszy).
 var sidewalks: Array = []
+## Moduły drogi z przejściem dla pieszych (kafel z pasami) - tu piesi przechodzą przez jezdnię.
+var crossings: Dictionary = {}
+## Chodniki, po których chodzą piesi (PedestrianManager): Vector3i(moduł.x, moduł.y, strona ulicy)
+## -> odległość linii marszu od środka modułu [m]. Przedmieścia i śródmieście - w dzielnicy
+## przemysłowej nie ma chodników (płoty i hale stoją przy samej jezdni), więc nie ma tam pieszych.
+var walkways: Dictionary = {}
+var _front_reach: Dictionary = {}  ## moduł z kamienicą KayKit -> jak daleko od środka sięga jej front [m]
 ## Miejsca zaparkowanych aut: [pozycja na ziemi, kierunek] (auta stawia TrafficManager).
 var parked_spots: Array = []
 var _district: Dictionary = {}   ## Vector2i(moduł) -> dzielnica
@@ -185,6 +196,7 @@ func generate(world_seed: int) -> void:
 	suburb.define_fences()
 	suburb.define_props()
 	_build_blocks()
+	_register_walkways()
 	suburb.build_sidewalks()
 	for entry: Array in _to_decorate:  # po działkach - przed wjazdami nie stawiamy latarni ani aut
 		_decorate_straight(entry[0], entry[1])
@@ -201,6 +213,11 @@ func generate(world_seed: int) -> void:
 	traffic.name = "Traffic"
 	traffic.gen = self
 	add_child(traffic)
+	var pedestrians := PedestrianManager.new()
+	pedestrians.name = "Pedestrians"
+	pedestrians.gen = self
+	pedestrians.traffic = traffic
+	add_child(pedestrians)
 	generated.emit()
 
 
@@ -604,6 +621,7 @@ func _build_roads() -> void:
 					base = N | S
 					if _is_crossing_spot(m) and _rng.randf() < 0.5:
 						tile = "road_straight_crossing"
+						crossings[m] = true
 				else:
 					tile = "road_corner"
 					base = E | S
@@ -702,6 +720,42 @@ func _build_blocks() -> void:
 		used[m] = true
 
 
+## Czy prostokąt (połówki wzdłuż X i Z świata) w punkcie `p` modułu śródmieścia sięga pasa
+## chodnika przy ulicy.
+func _on_walkway(m: Vector2i, p: Vector3, half: Vector2) -> bool:
+	var rel: Vector3 = p - _center(m)
+	for d: int in DIRS:
+		var r: float = half.x if DIRS[d].x != 0 else half.y
+		if _type.get(m + DIRS[d], EMPTY) == ROAD and rel.dot(Vector3(DIRS[d].x, 0, DIRS[d].y)) + r > M * 0.5 - SHOP_WALK:
+			return true
+	return false
+
+
+## Moduł, w którym leży punkt (świat).
+func _module_at(p: Vector3) -> Vector2i:
+	return Vector2i(roundi((p.x - ORIGIN.x) / M), roundi((p.z - ORIGIN.y) / M))
+
+
+## Chodniki śródmieścia (przedmieścia rejestruje SuburbBuilder.build_sidewalks): pas przed
+## budynkiem przy każdej ulicy obok modułu. Kamienice KayKit stoją na całym module - linia
+## marszu odsuwa się od ich frontu (najwyżej do krawędzi zaparkowanych aut).
+func _register_walkways() -> void:
+	var keys: Array = _type.keys()
+	keys.sort()
+	for m: Vector2i in keys:
+		if _type[m] != BUILDING or _district_of(m) != COMMERCIAL or _plot_of.has(m) or suburb.lot_of.has(m):
+			continue
+		for d: int in DIRS:
+			if _type.get(m + DIRS[d], EMPTY) != ROAD:
+				continue
+			var line: float = WALK_LINE
+			if _front_reach.has(m):
+				var reach: Vector3 = _front_reach[m]  # bok, front, tył
+				var r: float = reach.y if d == _face[m] else (reach.z if d == TrafficManager.opposite(_face[m]) else reach.x)
+				line = clampf(r + 0.4, WALK_LINE, 4.1)
+			walkways[Vector3i(m.x, m.y, d)] = line
+
+
 ## Pierzeja = ulica, przy której stoi działka, i strona ulicy (żeby sąsiedzi się nie powtarzali).
 func _street_key(m: Vector2i, d: int) -> String:
 	var road: Vector2i = m + DIRS[d]
@@ -712,6 +766,21 @@ func _street_key(m: Vector2i, d: int) -> String:
 func _place_lot(center: Vector3, d: int, width: int, district: int, boundary: bool, street: String = "") -> void:
 	var dir: Vector2i = DIRS[d]
 	var lot := Vector2(M * width - 1.2, M - 0.6)
+	# Śródmieście: przed budynkiem (i z boku, przy bocznej ulicy na rogu) zostaje pas chodnika.
+	var lot_shift := Vector2.ZERO  ## przesunięcie środka działki: x wzdłuż ulicy, y do ulicy
+	if district == COMMERCIAL and not boundary:
+		lot.y -= SHOP_WALK - 0.3
+		lot_shift.y = -(SHOP_WALK - 0.3) * 0.5
+		var behind: Vector3 = center - Vector3(dir.x, 0, dir.y) * M
+		if _type.get(_module_at(behind), EMPTY) == ROAD:  # ulica też z tyłu
+			lot.y -= SHOP_WALK - 0.3
+			lot_shift.y += (SHOP_WALK - 0.3) * 0.5
+		var along_i := Vector2i(-dir.y, dir.x)
+		for side: int in [-1, 1]:
+			var end: Vector3 = center + Vector3(along_i.x, 0, along_i.y) * side * (M * width * 0.5 + M * 0.5)
+			if _type.get(_module_at(end), EMPTY) == ROAD:
+				lot.x -= SHOP_WALK - 0.6
+				lot_shift.x -= side * (SHOP_WALK - 0.6) * 0.5
 	if district == COMMERCIAL or district == INDUSTRIAL:
 		_flat_box(center, Vector2(M * width, M) if d in [N, S] else Vector2(M, M * width),
 				PAVING[district], 0.012)
@@ -749,8 +818,8 @@ func _place_lot(center: Vector3, d: int, width: int, district: int, boundary: bo
 	var slack_depth: float = maxf(lot.y - size.z, 0.0)
 	var slack_side: float = maxf(lot.x - size.x, 0.0)
 	var setback: float = slack_depth * _rng.randf_range(rule[0], rule[1])
-	var place: Vector3 = center + to_road * (slack_depth * 0.5 - setback) \
-			+ along * slack_side * 0.5 * rule[2] * _rng.randf_range(-1.0, 1.0)
+	var place: Vector3 = center + to_road * (slack_depth * 0.5 - setback + lot_shift.y) \
+			+ along * (slack_side * 0.5 * rule[2] * _rng.randf_range(-1.0, 1.0) + lot_shift.x)
 	var yaw: float = deg_to_rad(rule[3]) * _rng.randf_range(-1.0, 1.0)
 	var rot: float = atan2(-float(dir.x), -float(dir.y)) + yaw  # front modeli Kenney = lokalne -Z
 	var house_basis := Basis(Vector3.UP, rot)
@@ -794,6 +863,8 @@ func _place_kaykit(center: Vector3, d: int, letter: String) -> void:
 	var box: AABB = _model_aabb(bare)
 	var lc := box.get_center() * S_CITY
 	var h: float = box.size.y * S_CITY * tall
+	# Jak daleko w stronę ulicy (front = lokalne +Z) i na boki sięga budynek - pod chodnik.
+	_front_reach[_module_at(center)] = Vector3(maxf(-box.position.x, box.end.x), box.end.z, -box.position.z) * S_CITY
 	_building_collider(bare, Vector3(S_CITY, S_CITY * tall, S_CITY), kit_basis, center,
 			center + kit_basis * Vector3(lc.x, 0, lc.z) + Vector3(0, h * 0.5, 0), Vector3(box.size.x * S_CITY, h, box.size.z * S_CITY), rot)
 
@@ -1009,6 +1080,8 @@ func _place_yard(m: Vector2i, district: int) -> void:
 				var nose := Vector3(0, 0, 1) if along_x else Vector3(1, 0, 0)
 				for k in 4:
 					var spot: Vector3 = c + lane * (-3.45 + k * 2.3)
+					if by_road and _on_walkway(m, spot, Vector2(1.15, 2.3) if along_x else Vector2(2.3, 1.15)):
+						continue  # skrajne miejsce wchodziłoby na chodnik
 					_visual_box(spot + lane * 1.15 + Vector3(0, 0.013, 0), Vector3(0.12, 0.02, 4.6) if along_x else Vector3(4.6, 0.02, 0.12), 0.0, Color(0.92, 0.92, 0.9))
 					if _rng.randf() < 0.7:
 						var heading: float = atan2(nose.x, nose.z) + (PI if _rng.randf() < 0.5 else 0.0)
@@ -1022,6 +1095,7 @@ func _place_yard(m: Vector2i, district: int) -> void:
 			else:
 				for k in 2:
 					var p2: Vector3 = c + Vector3(_rng.randf_range(-3, 3), 0, _rng.randf_range(-3, 3))
+					p2 = c + (p2 - c).clamp(Vector3(-2.4, 0, -2.4), Vector3(2.4, 0, 2.4)) if by_road else p2  # korona nad chodnikiem
 					_add(NATURE % TREES[_rng.randi_range(0, TREES.size() - 1)], Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * 1.4), p2))
 					_box_collider(p2 + Vector3(0, 1.5, 0), Vector3(0.6, 3.0, 0.6), 0.0)
 				_add(CITY % "bench", Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * S_CITY), c))

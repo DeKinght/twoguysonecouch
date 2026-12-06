@@ -376,7 +376,8 @@ func _physics_process(delta: float) -> void:
 	# ragdollem - wchodząc w leżącego, popychamy go). Ciągnięty przez nas kumpel nie blokuje.
 	# Leżący sam nikogo nie blokuje kapsułą (za niego zderza się ragdoll).
 	if _down_timer <= 0.0:
-		collision_mask = 5 | PLAYERS_LAYER | GardenProps.PROP_LAYER | (0 if grabber.is_dragging() else Ragdoll.RAGDOLL_LAYER)
+		collision_mask = 5 | PLAYERS_LAYER | GardenProps.PROP_LAYER | Pedestrian.LAYER \
+				| (0 if grabber.is_dragging() else Ragdoll.RAGDOLL_LAYER)
 		collision_layer = PLAYERS_LAYER
 	else:
 		collision_mask = 5 | GardenProps.PROP_LAYER
@@ -397,6 +398,7 @@ func _physics_process(delta: float) -> void:
 		knock_down(Vector3.ZERO, down_duration)
 	_check_collisions_chaos(hvel_before)
 	_check_players_chaos(hvel_before)
+	_check_peds_chaos(hvel_before)
 	_check_head_bounce(vy_before)
 	_check_slope_chaos(delta)
 	_push_bodies()
@@ -511,6 +513,10 @@ func _push_bodies() -> void:
 			push.y = 0.0
 			if who != null and who != self and push.length() > 0.1:
 				who.request_rag_push(String(part.get_meta("ragdoll_part")), push.normalized() * rag_push_impulse)
+			var ped := rag.character as Pedestrian
+			if ped != null and push.length() > 0.1 and PedestrianManager.instance != null:
+				PedestrianManager.instance.request_rag_push(ped, String(part.get_meta("ragdoll_part")),
+						push.normalized() * rag_push_impulse)
 
 
 ## Wchodzimy w leżącego kumpla (po niskich rękach i nogach kapsuła by po prostu przeszła) -
@@ -531,6 +537,18 @@ func _kick_lying(hvel: Vector3) -> void:
 		if rag.parts_near(global_position, _capsule.radius + 0.35, 0.9, dir).is_empty():
 			continue
 		other.request_rag_kick(global_position, dir, speed)
+		velocity.x *= 0.8
+		velocity.z *= 0.8
+	var peds: PedestrianManager = PedestrianManager.instance
+	if peds == null:
+		return
+	for ped: Pedestrian in peds.peds.values():
+		if not ped.is_down() or not ped.ragdoll.is_simulating() \
+				or ped.ragdoll.pelvis_position().distance_to(global_position) > 2.5:
+			continue
+		if ped.ragdoll.parts_near(global_position, _capsule.radius + 0.35, 0.9, dir).is_empty():
+			continue
+		peds.request_rag_kick(ped, global_position, dir, speed)
 		velocity.x *= 0.8
 		velocity.z *= 0.8
 
@@ -757,8 +775,8 @@ func _check_collisions_chaos(hvel_before: Vector3) -> void:
 		var into: float = hvel_before.dot(-n_h)
 		var collider: Object = col.get_collider()
 		var item := collider as Grabbable
-		if collider is Player:
-			continue
+		if collider is Player or collider is Pedestrian:
+			continue  # (wpadnięcie na pieszego - _check_peds_chaos)
 		if item != null:
 			# Leżący gratul pod nogami przy sprincie.
 			if speed < trip_speed or item == grabber.held or item.holder_count > 0 or into < 1.0:
@@ -807,6 +825,35 @@ func _check_players_chaos(hvel_before: Vector3) -> void:
 		else:
 			stumble(-dir)
 		_request_bump(other, dir, knock)
+		return
+
+
+## Wpadnięcie na pieszego: w biegu go przewraca (a nas tylko spowalnia, przy pełnym impecie
+## też się potykamy), idąc - odpychamy go z drogi.
+func _check_peds_chaos(hvel_before: Vector3) -> void:
+	var peds: PedestrianManager = PedestrianManager.instance
+	if peds == null or _down_timer > 0.0:
+		return
+	for ped: Pedestrian in peds.peds.values():
+		if not ped.is_standing():
+			continue
+		var d: Vector3 = ped.global_position - global_position
+		if absf(d.y) > 1.2:
+			continue
+		d.y = 0.0
+		var dist: float = d.length()
+		if dist > _capsule.radius + Pedestrian.RADIUS + 0.2 or dist < 0.001:
+			continue
+		var dir: Vector3 = d / dist
+		var closing: float = (hvel_before - Vector3(ped.vel.x, 0.0, ped.vel.z)).dot(dir)
+		if closing < 0.8:
+			continue
+		peds.request_bump(ped, dir * closing)
+		if closing >= PedestrianManager.KNOCK_CLOSING:
+			velocity.x *= 0.6
+			velocity.z *= 0.6
+			if closing >= bump_knock_speed and _knock_immune <= 0.0:
+				stumble(-dir)
 		return
 
 
@@ -1028,6 +1075,20 @@ func _try_shove() -> void:
 		if dist < best_dist and dist > 0.01 and forward.dot(to_other / dist) > 0.5:
 			best_dist = dist
 			best_id = id
+	var peds: PedestrianManager = PedestrianManager.instance
+	var ped: Pedestrian = peds.shove_target(global_position, forward, best_dist) if peds != null else null
+	if ped != null:
+		# Pieszy bliżej niż gracz (albo żadnego gracza) - popychamy pieszego.
+		_shove_cd = shove_cooldown
+		_broadcast_sfx("shove")
+		var push_dir: Vector3 = ped.global_position - global_position
+		push_dir.y = 0.0
+		push_dir = push_dir.normalized()
+		var hard: bool = Vector2(velocity.x, velocity.z).length() > shove_sprint_speed
+		var impulse: Vector3 = push_dir * shove_sprint_impulse + Vector3.UP * shove_sprint_lift if hard \
+				else push_dir * shove_impulse + Vector3.UP * shove_lift
+		peds.request_shove(ped, impulse, _shove_aim_height(ped))
+		return
 	if best_id == -1:
 		# Nikogo do popchnięcia - może przewrócone auto do postawienia na koła?
 		var van: Van = _tipped_van_nearby()
@@ -1047,7 +1108,7 @@ func _try_shove() -> void:
 
 ## Na jakiej wysokości (od jego stóp) celujemy w popychanego: tam, gdzie promień z kamery
 ## mija jego oś (głowa, tułów, biodra, nogi).
-func _shove_aim_height(other: Player) -> float:
+func _shove_aim_height(other: Node3D) -> float:
 	var o: Vector3 = camera.global_position
 	var d: Vector3 = -camera.global_basis.z
 	var dh := Vector2(d.x, d.z)
