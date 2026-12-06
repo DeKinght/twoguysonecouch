@@ -58,7 +58,7 @@ A/D skręt, Spacja ręczny, V kamera 1./3. osoby, E wysiądź.
   - sprint (> 5 m/s) w leżący przedmiot niższy niż 0,55 m: lekki (< 6 kg) = potknięcie, cięższy = gleba twarzą w dół;
   - wbiegnięcie w ścianę / auto (kontakt powyżej kolan): tylko przy maksymalnej prędkości (pełny sprint prawie na wprost, `wall_knock_fraction` x `sprint_speed`) odbicie i gleba na plecy; wolniej nic się nie dzieje;
   - zderzenie z graczem (kapsuły przez siebie przechodzą - liczy się zbliżenie i prędkość zbliżania):
-    od 5,5 m/s obaj się potykają, od 9 m/s (np. dwaj sprintujący) obaj leżą; drugiego gracza przewraca host;
+	od 5,5 m/s obaj się potykają, od 9 m/s (np. dwaj sprintujący) obaj leżą; drugiego gracza przewraca host;
   - schody / pochylnia (> 12°) z ciężarem (> 15 kg na osobę): losowe potknięcie, w dół zbocza częściej;
   - kumpel puścił wspólny mebel, a sami go nie utrzymamy (`max_force`) - zachwianie w stronę mebla;
   - spadający / rzucony przedmiot z dużym pędem (`Grabbable.knock_momentum`), upadek z wysoka, popchnięcie B, auto.
@@ -274,4 +274,3 @@ zbiorczych siatek - jedna na kwadrat 72 m (`WorldGenerator._merge_box`).
   z modelu (ciemne prostokąty przy ziemi na froncie), czasem auto na podjeździe. Port: kontenerowiec z Kenney Watercraft przy nabrzeżu,
   statki na redzie, holownik i boje. Parkingi: rzędy miejsc w śródmieściu i pod estakadą, auta na podjazdach
   przed niektórymi domami (bez pojedynczych aut na skwerach).
-
