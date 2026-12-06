@@ -29,8 +29,8 @@ const CELL: float = 8.0
 const BODY_CHUNK: float = 36.0
 const RESPAWN_AFTER: float = 30.0
 const RESPAWN_FAR: float = 30.0
-const FADE_END: float = 150.0
-const FADE_MARGIN: float = 30.0
+const FADE_END: float = 100.0
+const FADE_MARGIN: float = 25.0
 const THICK: float = 0.22          ## grubość kolizji przęsła
 
 ## Rodzaj -> {parts, l0, h, speed (próg pęknięcia [m/s]), slow (mnożnik prędkości auta), style,

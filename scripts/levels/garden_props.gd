@@ -37,6 +37,10 @@ const RESPAWN_AFTER: float = 40.0
 const RESPAWN_FAR: float = 30.0
 const MAX_DEBRIS: int = 32         ## tyle wybitych przedmiotów naraz liczy fizykę (reszta zamarza)
 const MAX_LEAVES: int = 10
+## Zasięg rysowania rzeczy w ogrodach (ułamek "fade" z define) i rozmiar [m], poniżej którego
+## rzecz nie rzuca cienia (kosze, hydranty - cienia i tak prawie nie widać).
+const FADE_SCALE: float = 0.75
+const SMALL_NO_SHADOW: float = 1.1
 
 ## nazwa -> {parts: [[siatka, transform lokalny, materiał]], kind, box: AABB, mass, fade, solid, slow}
 var types: Dictionary = {}
@@ -126,9 +130,12 @@ func build() -> void:
 			if part[2] != null:
 				mmi.material_override = part[2]
 			if float(spec["fade"]) > 0.0:
-				mmi.visibility_range_end = spec["fade"]
-				mmi.visibility_range_end_margin = 25.0
+				mmi.visibility_range_end = float(spec["fade"]) * FADE_SCALE
+				mmi.visibility_range_end_margin = 20.0
 				mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			var box: AABB = spec["box"]
+			if maxf(box.size.x, maxf(box.size.y, box.size.z)) < SMALL_NO_SHADOW:
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # drobiazg - cień niewidoczny
 			add_child(mmi)
 			list.append(mm)
 		_mms[key] = list

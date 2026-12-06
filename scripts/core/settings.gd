@@ -171,7 +171,7 @@ func _process(delta: float) -> void:
 	_perf_label.text = ("FPS: %d   (%.1f ms, najgorsza %.0f ms)   limit: %s\n" +
 		"CPU: skrypty %.1f ms, fizyka %.1f ms   GPU: %.1f ms   rozdzielczość 3D: %d%%\n" +
 		"Obiekty: %d   Wywołania rysowania: %d\nTrójkąty: %.0f tys.   Pamięć wideo: %d MB\n" +
-		"Kompilacje shaderów: %d/s") % [
+		"Kompilacje shaderów: %d/s\n%s") % [
 		fps, 1000.0 / maxf(fps, 1.0), _perf_worst_shown * 1000.0, fps_text(max_fps),
 		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
 		Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
@@ -181,7 +181,20 @@ func _process(delta: float) -> void:
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0,
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
-		_perf_compiled]
+		_perf_compiled, _hardware_text()]
+
+
+## Na czym gra faktycznie działa: laptop na baterii potrafi przełączyć się z karty RTX
+## na zintegrowaną, a procesor zwolnić kilkukrotnie.
+var _hardware: String = ""
+
+
+func _hardware_text() -> String:
+	if _hardware == "":
+		var cores: int = OS.get_processor_count()
+		_hardware = "Karta: %s (%s)\nProcesor: %s, %d wątków" % [RenderingServer.get_video_adapter_name(),
+			RenderingServer.get_video_adapter_vendor(), OS.get_processor_name(), cores]
+	return _hardware
 
 
 func set_sensitivity(value: float) -> void:

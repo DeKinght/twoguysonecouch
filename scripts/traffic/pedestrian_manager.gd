@@ -26,7 +26,13 @@ const UNSEEN_TIME: float = 3.0
 const RECYCLE_DIST: float = 75.0   ## niewidoczny dalej niż to znika po UNSEEN_TIME...
 const UNSEEN_MAX: float = 15.0     ## ...a bliżej (ale > KEEP_NEAR) po tylu sekundach
 ## Wbiegnięcie w pieszego z taką prędkością zbliżania [m/s] go przewraca (wolniej - odpycha).
-const KNOCK_CLOSING: float = 5.0
+const KNOCK_CLOSING: float = 5.5
+## Lżejsze otarcie (wolniej niż tyle) pieszego nie przesuwa - tylko blokuje gracza.
+const SHOVE_MIN: float = 1.2
+## Wejście w leżącego: największy impuls na kawałek ciała [N*s] i ułamek prędkości gracza,
+## jaki dostają kawałki pod nogami (ragdoll pieszego jest ciężki - nie odfruwa).
+const RAG_PUSH_MAX: float = 3.5
+const RAG_KICK_SCALE: float = 0.2
 ## Pasy: połowa szerokości zebry wzdłuż jezdni [m] i zapas czasu na przejście [s].
 const ZEBRA_HALF: float = 1.6
 const CROSS_MARGIN: float = 2.5
@@ -398,6 +404,7 @@ func request_rag_push(ped: Pedestrian, part: String, impulse: Vector3) -> void:
 	if now - float(_push_last.get(ped.id, -10.0)) < 0.1:
 		return
 	_push_last[ped.id] = now
+	impulse = impulse.limit_length(RAG_PUSH_MAX)
 	ped.ragdoll.push_part(part, impulse)
 	if not is_host():
 		rpc_rag_push.rpc_id(1, ped.id, part, impulse)
@@ -409,8 +416,14 @@ static func _apply_rag_kick(ped: Pedestrian, from: Vector3, dir: Vector3, speed:
 		return
 	dir.y = 0.0
 	dir = dir.normalized()
+	# Kawałki pod nogami dostają prędkość najwyżej RAG_KICK_SCALE x prędkość gracza (kolejne
+	# kopniaki jej nie sumują) - ciało się przesuwa, ale nie sunie metrami po chodniku.
+	var cap: float = speed * RAG_KICK_SCALE
 	for part: String in rag.parts_near(from, 0.75, 0.9, dir):
-		rag.push_part(part, (dir + Vector3.UP * 0.2) * rag.body(part).mass * (speed * 0.5 + 0.3))
+		var rb: RigidBody3D = rag.body(part)
+		var dv: float = minf(cap - rb.linear_velocity.dot(dir), cap * 0.6 + 0.1)
+		if dv > 0.0:
+			rag.push_part(part, (dir + Vector3.UP * 0.1) * rb.mass * dv)
 
 
 func _sender_near(sender_id: int, p: Vector3, dist: float) -> bool:
@@ -431,10 +444,13 @@ func _server_bump(sender_id: int, id: int, v: Vector3) -> void:
 		return
 	v.y = 0.0
 	v = v.limit_length(12.0)
-	if v.length() >= KNOCK_CLOSING:
-		knock(ped, v.normalized() * clampf(v.length() * 0.6, 3.0, 5.0) + Vector3.UP * 1.5, 1.0)
-	else:
-		ped.shove_aside(v * 0.9)
+	var closing: float = v.length()
+	if closing >= KNOCK_CLOSING:
+		# Wbiegnięcie: przewraca się, ale nie odlatuje (sam pęd + lekkie pchnięcie).
+		knock(ped, v / closing * clampf(closing * 0.35, 1.5, 2.5) + Vector3.UP * 0.5, 1.0)
+	elif closing >= SHOVE_MIN:
+		# Napieranie: odsuwa się o tyle, o ile gracz pcha (zgłoszenia co 0,1 s) - pieszy się zapiera.
+		ped.shove_aside(v / closing * minf((closing - SHOVE_MIN) * 0.45 + 0.4, Pedestrian.PUSH_MAX))
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -462,7 +478,27 @@ func rpc_rag_push(id: int, part: String, impulse: Vector3) -> void:
 	var ped: Pedestrian = peds.get(id)
 	if is_host() and ped != null and impulse.is_finite() \
 			and _sender_near(multiplayer.get_remote_sender_id(), ped.global_position, 4.0):
-		ped.ragdoll.push_part(part, impulse.limit_length(150.0))
+		ped.ragdoll.push_part(part, impulse.limit_length(RAG_PUSH_MAX))
+
+
+## Gracz ciągnie leżącego pieszego (co krok fizyki, jak Player.request_drag): siły od razu
+## u siebie, a u hosta - tam liczy się ciało, a pozostali dostają jego pozycję.
+func request_drag(ped: Pedestrian, part: String, point: Vector3, target: Vector3, k: float, c: float, f: float) -> void:
+	ped.store_drag(multiplayer.get_unique_id(), part, point, target, k, c, f)
+	if not is_host():
+		rpc_drag.rpc_id(1, ped.id, part, point, target, k, c, f)
+
+
+@rpc("any_peer", "call_remote", "unreliable")
+func rpc_drag(id: int, part: String, point: Vector3, target: Vector3, k: float, c: float, f: float) -> void:
+	var ped: Pedestrian = peds.get(id)
+	if not is_host() or ped == null or not ped.is_down() or not point.is_finite() or not target.is_finite():
+		return
+	var sender: int = multiplayer.get_remote_sender_id()
+	if not _sender_near(sender, ped.ragdoll.pelvis_position(), 6.0):
+		return  # za daleko (zapas na opóźnienie sieci)
+	ped.store_drag(sender, part, point.limit_length(1.0), target,
+			clampf(k, 0.0, 400.0), clampf(c, 0.0, 60.0), clampf(f, 0.0, 500.0))
 
 
 # --- Synchronizacja -----------------------------------------------------------------------------

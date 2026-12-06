@@ -514,7 +514,7 @@ func _push_bodies() -> void:
 			if who != null and who != self and push.length() > 0.1:
 				who.request_rag_push(String(part.get_meta("ragdoll_part")), push.normalized() * rag_push_impulse)
 			var ped := rag.character as Pedestrian
-			if ped != null and push.length() > 0.1 and PedestrianManager.instance != null:
+			if ped != null and push.length() > 0.1 and PedestrianManager.instance != null and grabber.dragged_ped != ped:
 				PedestrianManager.instance.request_rag_push(ped, String(part.get_meta("ragdoll_part")),
 						push.normalized() * rag_push_impulse)
 
@@ -543,7 +543,7 @@ func _kick_lying(hvel: Vector3) -> void:
 	if peds == null:
 		return
 	for ped: Pedestrian in peds.peds.values():
-		if not ped.is_down() or not ped.ragdoll.is_simulating() \
+		if not ped.is_down() or not ped.ragdoll.is_simulating() or grabber.dragged_ped == ped \
 				or ped.ragdoll.pelvis_position().distance_to(global_position) > 2.5:
 			continue
 		if ped.ragdoll.parts_near(global_position, _capsule.radius + 0.35, 0.9, dir).is_empty():
@@ -1530,6 +1530,9 @@ func _seated_process(delta: float) -> void:
 func _update_interaction() -> void:
 	interact_hint = ""
 	_interact_van = null
+	if grabber.dragged_ped != null:
+		interact_hint = "Ciągniesz przechodnia"
+		return
 	if grabber.is_dragging():
 		interact_hint = "Ciągniesz: %s" % Net.get_player_name(grabber.dragged.get_multiplayer_authority())
 		return
@@ -1538,6 +1541,9 @@ func _update_interaction() -> void:
 	if grabber.looked_player != null:
 		interact_hint = "[%s]  Złap: %s" % [Settings.event_text("grab"),
 				Net.get_player_name(grabber.looked_player.get_multiplayer_authority())]
+		return
+	if grabber.looked_ped != null:
+		interact_hint = "[%s]  Złap przechodnia" % Settings.event_text("grab")
 		return
 	var from: Vector3 = camera.global_position
 	var dir: Vector3 = -camera.global_basis.z

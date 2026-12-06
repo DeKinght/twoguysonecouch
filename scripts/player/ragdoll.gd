@@ -63,6 +63,9 @@ var character: Node3D = null
 ## Zamiana nazwy kości (logiczna -> w szkielecie), np. CharacterModel.bone_name.
 var bone_map: Callable = func(n: String) -> String: return n
 
+## Mnożnik mas części (piesi są ciężsi od graczy - patrz Pedestrian.RAG_MASS_SCALE).
+var mass_scale: float = 1.0
+
 ## Tarcie brył (niżej = da się ciągnąć leżącego kumpla w pojedynkę: 350 N > 0,32 x 92 kg x g).
 var friction: float = 0.32
 
@@ -172,7 +175,7 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3, hit_height: fl
 		rb.name = part
 		rb.set_meta("ragdoll", self)
 		rb.set_meta("ragdoll_part", part)
-		rb.mass = (p[4] as float) * MASS_SCALE
+		rb.mass = (p[4] as float) * MASS_SCALE * mass_scale
 		rb.collision_layer = RAGDOLL_LAYER
 		rb.collision_mask = 1 | 4 | RAGDOLL_LAYER | GardenProps.PROP_LAYER  # świat (też auta), przedmioty, inne ragdolle, rzeczy w ogrodach
 		rb.linear_damp = 0.12
