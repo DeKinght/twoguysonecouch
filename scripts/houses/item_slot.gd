@@ -7,9 +7,10 @@ extends Marker3D
 ## patrzy w stronę niebieskiej osi (+Z) - np. kanapa siedziskiem w stronę +Z. W edytorze
 ## widać półprzezroczysty podgląd pierwszego modelu z rodzaju.
 ##
-## W DOMU KLIENTA slot może dostać losową rzecz swojego rodzaju (szansa `fill_chance`, model
-## i wartość losowane). W DOMU DOCELOWYM to miejsce, na które trzeba postawić przewiezioną rzecz
-## tego samego rodzaju (kontur w grze). Losowanie robi JobBoard.
+## W DOMU KLIENTA każdy slot układu dostaje losową rzecz swojego rodzaju (model i wartość
+## losowane), część z nich jedzie. W DOMU DOCELOWYM slot to albo miejsce, na które trzeba
+## postawić przewiezioną rzecz tego samego rodzaju (kontur w grze), albo stoi na nim już
+## losowy mebel nowego właściciela. Losowanie robi JobBoard.
 ##
 ## `support` - slot, na którym ta rzecz stoi (np. telewizor na szafce RTV, lampka na szafce
 ## nocnej). Gdy na tamtym slocie nic nie ma, ten też zostaje pusty.
@@ -26,7 +27,8 @@ extends Marker3D
 	set(v):
 		kind = v
 		_refresh_preview()
-## Szansa, że w domu klienta coś tu stoi (0..1).
+## Dawniej: szansa, że w domu klienta coś tu stoi. Teraz zlecenia stawiają rzeczy we wszystkich
+## slotach - pole zostaje tylko dla zgodności ze scenami.
 @export_range(0.0, 1.0, 0.05) var fill_chance: float = 0.85
 ## Na czym stoi (inny ItemSlot). Puste = na podłodze / blacie w miejscu węzła.
 @export_node_path("ItemSlot") var support: NodePath:

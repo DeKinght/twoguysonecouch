@@ -176,14 +176,12 @@ static func _make_offer(rng: RandomNumberGenerator) -> Dictionary:
 static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest: Dictionary, dl: int) -> Dictionary:
 	var p_slots: Array = pickup["layouts"][pl]["slots"]
 	var d_slots: Array = dest["layouts"][dl]["slots"]
-	# 1. Co stoi u klienta.
+	# 1. Co stoi u klienta: cały układ umeblowany (każdy slot), jedzie tylko część rzeczy.
 	var filled: Dictionary = {}  # slot -> rzecz
 	var items: Array[Dictionary] = []
 	var counter: Dictionary = {}
 	for s: Dictionary in p_slots:
 		if s["support"] != "" and not filled.has(s["support"]):
-			continue
-		if rng.randf() >= float(s["fill"]):
 			continue
 		var it: Dictionary = ItemCatalog.roll_item(s["kind"], rng, s["only"])
 		if it.is_empty():
@@ -228,7 +226,28 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 			it["dest"] = d["path"]
 			it["floor_to"] = d["floor"]
 			count += 1
-	# 3. Karta zlecenia.
+	# 3. Co już stoi w nowym domu: każdy slot, który nie czeka na rzecz klienta (ani nie stoi
+	# na takiej - podstawa dojedzie dopiero z przeprowadzką).
+	var dest_items: Array[Dictionary] = []
+	var d_filled: Dictionary = {}  # slot -> true
+	var d_counter: Dictionary = {}
+	for s: Dictionary in d_slots:
+		if taken.has(s["path"]):
+			continue
+		if s["support"] != "" and not d_filled.has(s["support"]):
+			continue
+		var it: Dictionary = ItemCatalog.roll_item(s["kind"], rng, s["only"])
+		if it.is_empty():
+			continue
+		d_counter[s["kind"]] = int(d_counter.get(s["kind"], 0)) + 1
+		it["node"] = "dest_%s_%d" % [s["kind"], d_counter[s["kind"]]]
+		it["slot"] = s["path"]
+		it["floor_from"] = s["floor"]
+		it["required"] = false
+		it["dest"] = ""
+		d_filled[s["path"]] = true
+		dest_items.append(it)
+	# 4. Karta zlecenia.
 	var time: float = TIME_BASE
 	var floors: int = 0
 	var fragile: bool = false
@@ -250,6 +269,7 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 		"pickup": {"scene": pickup["path"], "layout": pl, "name": pickup["name"]},
 		"dropoff": {"scene": dest["path"], "layout": dl, "name": dest["name"]},
 		"items": items,
+		"dest_items": dest_items,
 		"required_count": count,
 	}
 

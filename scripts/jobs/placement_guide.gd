@@ -17,11 +17,12 @@ const COLOR_DONE := Color(0.35, 1.0, 0.45, 0.95)
 const DASH: float = 0.16
 const GAP: float = 0.1
 const LINE: float = 0.025
-## Tolerancja: przesunięcie w poziomie (+ część rozmiaru mebla), w pionie i obrót.
+## Tolerancja: przesunięcie w poziomie (+ część rozmiaru mebla) i w pionie. Obrót wokół osi
+## pionowej się nie liczy (wieszak, lampa... - nie wiadomo, który bok jest przodem); mebel
+## musi tylko stać prosto.
 const TOLERANCE: float = 0.3
 const TOLERANCE_SIZE: float = 0.1
 const TOLERANCE_Y: float = 0.4
-const TOLERANCE_YAW: float = deg_to_rad(25.0)
 ## Duch: przezroczystość (pulsuje lekko między tymi wartościami) i domyślna skala (Kenney 1:2).
 const GHOST_ALPHA_MIN: float = 0.05
 const GHOST_ALPHA_MAX: float = 0.1
@@ -170,7 +171,8 @@ func _bar(st: SurfaceTool, a: Vector3, b: Vector3) -> void:
 		quad.call(a + c[j], b + c[j], b + c[i], a + c[i])  # druga strona (widać z każdej)
 
 
-## Czy przedmiot stoi na tym miejscu (pozycja, wysokość, obrót, w pionie, nikt nie trzyma).
+## Czy przedmiot stoi na tym miejscu (pozycja, wysokość, w pionie, nikt nie trzyma).
+## Obrót w poziomie (yaw) jest dowolny.
 func fits(item: Grabbable) -> bool:
 	if item == null or not is_instance_valid(item) or item.holder_count > 0:
 		return false
@@ -180,15 +182,7 @@ func fits(item: Grabbable) -> bool:
 	var tol: float = TOLERANCE + TOLERANCE_SIZE * maxf(size.x, size.z)
 	if Vector2(rel.x, rel.z).length() > tol or absf(rel.y) > TOLERANCE_Y:
 		return false
-	if item.global_basis.y.normalized().y < 0.85:
-		return false  # przewrócony
-	var want: Vector3 = global_basis.z
-	var have: Vector3 = item.global_basis.z
-	var diff: float = absf(angle_difference(atan2(want.x, want.z), atan2(have.x, have.z)))
-	if ItemCatalog.is_symmetric(model_name):  # obojętne, którym bokiem (co 90°)
-		diff = fmod(diff, PI * 0.5)
-		diff = minf(diff, PI * 0.5 - diff)
-	return diff <= TOLERANCE_YAW
+	return item.global_basis.y.normalized().y >= 0.85  # nie przewrócony
 
 
 func set_placed(item: Grabbable) -> void:
