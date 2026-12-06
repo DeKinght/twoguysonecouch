@@ -131,6 +131,7 @@ func start(id: String) -> void:
 	model.play_emote(id)
 	if player.is_local:
 		_begin_camera()
+		AwardTracker.local_add("emote_" + id)  # nagrody: browary, fajki...
 
 
 ## cancelled = przerwana (ruch, gleba) - rekwizyty mogą zostać w świecie.

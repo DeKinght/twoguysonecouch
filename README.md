@@ -18,6 +18,7 @@ assets/models/city/       KayKit City Builder Bits (CC0) - ulica, kamienice, aut
 assets/models/nature/     KayKit Forest Nature Pack (CC0) - drzewa, krzaki, kamienie, trawa
 scripts/
   core/input_setup.gd     Autoload, rejestruje klawisze
+  core/award_tracker.gd   Autoload, statystyki graczy do nagród na podsumowaniu
   player/player.gd        Ruch, kamera, kucanie
   player/grabber.gd       Chwytanie sprężyną (serce gry)
   items/grabbable.gd      Dane przedmiotu + lista trzymających; `model` = .glb, kolizja liczy się sama
@@ -179,6 +180,47 @@ gwiazdki 0-5). Na czas korzystania gra używa własnego, większego kursora.
   rozsyła stan klientom); `hud_text()` dla HUD.
 - `JobComputer`: przyjęcie, warunki zakończenia (`finish_blocker()`), rozliczenie (`job_finished`).
 - Pieniądze są na razie tylko wyświetlane (konto firmy - później).
+
+## Nagrody po zmianie (`scripts/core/award_tracker.gd`, `scripts/jobs/award_catalog.gd`)
+Na ekranie podsumowania, obok rozliczenia, jest kolumna **„Wyróżnienia zmiany”**: karty
+z nagrodami „po imprezie” (Fachowiec z OLX-a, Pijany Mistrz, Dywanik Firmowy...). Karty
+wjeżdżają po kolei z krótkim „pyk” (dźwięk generowany w kodzie). Pod kartami - nagrody
+zespołowe (Polska Punktualność, Ekipa Marzeń, Ekipa Remontowa).
+
+**Skąd biorą się statystyki** - autoload `AwardTracker` (pełna lista kluczy na górze pliku):
+- reset przy przyjęciu zlecenia (`JobComputer`, razem z `Ledger.reset()`);
+- **u właściciela postaci** (`AwardTracker.local_add`): gleby i wbiegnięcia w ścianę
+  (`Player.knock_down` - bez „padnij” na żądanie, `_check_collisions_chaos`), skoki na głowę,
+  emotki (`Emotes.start` → `emote_<id>`), czasy (leżenie, puste ręce, ciągnięcie / bycie
+  ciągniętym, za kierownicą, pasażer, emotki) i dystans sprintem - sumowane w `_physics_process`
+  (`Player._track_awards`), trzymane lokalnie i wysyłane hostowi **raz, na koniec**;
+- zdarzenie o innym graczu (ktoś skoczył mu na głowę) - `AwardTracker.report` od razu RPC do hosta;
+- **na hoście** (`server_add` / `server_max`): przeniesione kg, noszenie w pojedynkę, puszczenie
+  wspólnego mebla, rzuty, zniszczone meble (`Grabbable`), dzwony i drift busem (`Van`),
+  potrącenia (`Van`, `TrafficCar` - `Player.request_knockdown` zwraca, czy przewrócenie poszło),
+  popchnięcia B (`Player._server_shove`);
+- **przy rozliczeniu** (`AwardTracker.server_finish`, woła `JobComputer._server_finish`): szkody
+  w zł z `Ledger`, dowiezione i postawione na konturze (`JobSession.credit_by_peer` - liczy się
+  ostatni trzymający). Host prosi klientów o ich statystyki (czeka max 1,5 s), losuje remisy,
+  przydziela nagrody i rozsyła wszystkim komplet - podsumowanie pokazuje je, gdy dojdą
+  (sygnał `results_ready`). Solo działa tak samo, tylko bez czekania.
+
+**Przydział** (`AwardCatalog.assign`): nagroda dla najlepszego wyniku, jeśli przekroczył próg
+(`min_value`); remis - losowo (losuje host). Każdy dostaje min. 1 nagrodę (pocieszenia „Był
+Obecny”), max 4 - najmocniejsze względem progu ((1 + log2(wynik / próg)) × `weight`).
+
+**Nowa nagroda** = nowy wpis w `AwardCatalog.AWARDS`:
+```gdscript
+{"id": "lazy", "name": "Nazwa", "joke": "Żart.", "stat": "idle_time", "dir": "max",
+		"min_value": 60.0, "text": "%d s", "color": C_ORANGE},
+```
+Jeśli potrzebna statystyka jeszcze nie istnieje: dopisz jedno `AwardTracker.local_add("klucz")`
+(zdarzenie u właściciela postaci) albo `AwardTracker.server_add(peer_id, "klucz")` (host) w miejscu,
+gdzie to się dzieje - nie dubluj logiki gry, tylko dolicz. Pola: `dir` = `"max"`/`"min"`,
+`min_players` (np. 2 dla nagród wymagających kumpla), `weight` (mnożnik mocy). Nagrody
+zespołowe: `TEAM_AWARDS` + warunek w `AwardTracker._team_check`.
+TODO: gdy dojdą przechodnie - w miejscu potrącenia `server_add(winowajca, "pedestrians_hit")`
+i odkomentować „Kręgle Na Chodniku” w katalogu.
 
 ## Generator miasta (`scripts/levels/world_generator.gd`)
 Po przyjęciu zlecenia na komputerze host losuje ziarno (`JobComputer.world_seed`) i rozsyła je graczom - każdy

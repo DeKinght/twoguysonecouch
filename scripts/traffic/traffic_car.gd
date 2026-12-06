@@ -1235,7 +1235,8 @@ func _knock_pedestrians() -> void:
 			var away: Vector3 = p.global_position - global_position
 			away.y = 0.0
 			var push: Vector3 = v * 0.85 + away.normalized() * 1.5 + Vector3.UP * (2.0 + v.length() * 0.15)
-			p.request_knockdown(push, 3.0)
+			if p.request_knockdown(push, 3.0):
+				AwardTracker.server_add(pid, "run_over")
 			_after_hit()
 	if manager.peds == null:
 		return

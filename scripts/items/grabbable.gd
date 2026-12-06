@@ -105,6 +105,19 @@ var touched: bool = false
 var _highlight_done: bool = false
 var _cargo_check: float = 0.0
 var _had_value: bool = true
+## Tylko host - rzut do nagród (AwardTracker "throw_dist"): kto rzucił (0 = nie leci), skąd,
+## najwyższy punkt lotu, czas lotu.
+var _throw_by: int = 0
+var _throw_from: Vector3
+var _throw_peak: float = 0.0
+var _throw_t: float = 0.0
+
+## Rzut liczy się od takiej prędkości przy puszczeniu [m/s] (wolniej = odłożenie).
+const THROW_MIN_SPEED: float = 4.5
+## Przeniesienie liczy się do "kg przeniesionych", gdy przedmiot przejechał w rękach tyle [m].
+const CARRY_MIN_DISTANCE: float = 2.0
+## Od tej masy [kg] noszenie w pojedynkę liczy się do "Sam Se Poniosę".
+const SOLO_HEAVY_MASS: float = 20.0
 
 
 func _ready() -> void:
@@ -155,6 +168,8 @@ func _physics_process(delta: float) -> void:
 					_in_cargo = true
 					_cargo_van = node as Van
 		_server_apply_holds()
+		if _throw_by != 0:
+			_track_throw(delta)
 		net_position = global_position
 		net_rotation = global_basis.get_rotation_quaternion()
 	else:
@@ -242,13 +257,18 @@ func _server_begin_hold(peer_id: int, local_point: Vector3, target: Vector3) -> 
 	if freeze:
 		freeze = false  # zerwany ze ściany / sufitu
 	touched = true
+	_throw_by = 0  # złapany w locie - rzut się nie liczy
 	holders[peer_id] = {
 		"point": local_point,
 		"target": target,
 		"stamp": Time.get_ticks_msec() / 1000.0,
+		"from": global_position,   # do statystyk (AwardTracker)
+		"max_n": 1,
 	}
 	last_holder_id = peer_id
 	holder_count = holders.size()
+	for h: Dictionary in holders.values():
+		h["max_n"] = maxi(int(h["max_n"]), holder_count)
 	angular_damp = 4.0  # trzymany przedmiot mniej się kręci
 	sleeping = false
 
@@ -262,12 +282,49 @@ func _server_update_hold(peer_id: int, target: Vector3) -> void:
 
 
 func server_end_hold(peer_id: int) -> void:
+	var h: Dictionary = holders.get(peer_id, {})
 	if not holders.erase(peer_id):
 		return
 	_last_release_time = Time.get_ticks_msec() / 1000.0
 	holder_count = holders.size()
 	if holders.is_empty():
 		angular_damp = _base_angular_damp
+	_award_release(peer_id, h)
+
+
+## Statystyki do nagród przy puszczeniu (host): przeniesione kg, noszenie w pojedynkę,
+## zostawienie kumpla z meblem, początek rzutu.
+func _award_release(peer_id: int, h: Dictionary) -> void:
+	if not AwardTracker.active or h.is_empty():
+		return
+	var max_n: int = int(h.get("max_n", 1))
+	if has_value() and (global_position - (h.get("from", global_position) as Vector3)).length() >= CARRY_MIN_DISTANCE:
+		AwardTracker.server_add(peer_id, "kg_carried", mass / float(maxi(1, max_n)))
+		if max_n == 1 and mass > SOLO_HEAVY_MASS:
+			AwardTracker.server_add(peer_id, "kg_solo", mass)
+	if holder_count >= 1:
+		# Ten sam warunek, przy którym zostający się zachwieje (Grabber._check_partner_release).
+		var other: Player = Net.get_player(holders.keys()[0])
+		var grip: float = other.grabber.max_force if other != null else 350.0
+		if mass * 9.8 / float(holder_count) > grip * 1.05:
+			AwardTracker.server_add(peer_id, "partner_drops")
+	elif linear_velocity.length() >= THROW_MIN_SPEED:
+		_throw_by = peer_id
+		_throw_from = global_position
+		_throw_peak = global_position.y
+		_throw_t = 0.0
+
+
+## Host: lot rzuconego przedmiotu - na koniec (wylądował, złapany, za długo) zapisujemy rekord
+## rzucającego: dalej w poziomie albo wyżej, co większe.
+func _track_throw(delta: float) -> void:
+	_throw_t += delta
+	_throw_peak = maxf(_throw_peak, global_position.y)
+	if _throw_t < 0.3 or (linear_velocity.length() > 0.5 and _throw_t < 6.0):
+		return
+	var flat := Vector2(global_position.x - _throw_from.x, global_position.z - _throw_from.z)
+	AwardTracker.server_max(_throw_by, "throw_dist", maxf(flat.length(), _throw_peak - _throw_from.y))
+	_throw_by = 0
 
 
 func _server_apply_holds() -> void:
@@ -326,8 +383,10 @@ func _apply_damage(excess_speed: float, now: float) -> void:
 	if loss_int <= 0:
 		return
 	value -= loss_int
-	Ledger.record(_blame_id(now), item_name, loss_int)
+	var blame: int = _blame_id(now)
+	Ledger.record(blame, item_name, loss_int)
 	if value <= 0.0:
+		AwardTracker.server_add(blame, "destroyed")
 		# Poza callbackiem fizyki - tam nie wolno zmieniać kolizji ani usuwać ciała.
 		_server_destroy.call_deferred()
 

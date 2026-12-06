@@ -131,6 +131,14 @@ var _in_throttle: float = 0.0
 var _in_steer: float = 0.0
 var _in_handbrake: bool = false
 var _in_stamp: float = -100.0
+# Tylko host - statystyki do nagród (AwardTracker): prędkość z poprzedniej klatki i przerwa
+# między liczonymi zderzeniami.
+var _crash_prev_vel: Vector3 = Vector3.ZERO
+var _crash_cd: float = 0.0
+## Nagła zmiana prędkości poziomej w jednej klatce [m/s], od której liczymy "dzwona".
+const CRASH_DV: float = 4.0
+## Drift: ręczny przy prędkości ponad tyle [km/h].
+const DRIFT_MIN_KMH: float = 25.0
 
 # Wymiary w jednostkach modelu (mnożone przez S). Oś +Z = przód auta.
 const WHEEL_RADIUS_U: float = 0.3
@@ -201,6 +209,8 @@ func _physics_process(delta: float) -> void:
 		else:
 			_server_drive(delta)
 		_server_knock_players(delta)
+		if AwardTracker.active:
+			_server_track_awards(delta)
 		net_position = global_position
 		net_rotation = global_basis.get_rotation_quaternion()
 		net_speed = linear_velocity.dot(global_basis.z)
@@ -578,7 +588,24 @@ func _server_knock_players(delta: float) -> void:
 		if away.normalized().dot(vel.normalized()) < 0.2:
 			continue  # auto od niego odjeżdża
 		var push: Vector3 = vel + away.normalized() * 2.0 + Vector3.UP * 2.0
-		player.request_knockdown(push, player.down_duration)
+		if player.request_knockdown(push, player.down_duration):
+			AwardTracker.server_add(player.get_multiplayer_authority(), "run_over")
+
+
+## Statystyki kierowcy do nagród (host): zderzenia (nagły spadek prędkości) i drift na ręcznym.
+func _server_track_awards(delta: float) -> void:
+	var vel := Vector3(linear_velocity.x, 0.0, linear_velocity.z)
+	var dv: float = (_crash_prev_vel - vel).length()
+	_crash_prev_vel = vel
+	_crash_cd = maxf(0.0, _crash_cd - delta)
+	var driver: int = driver_id()
+	if driver == 0:
+		return
+	if dv >= CRASH_DV and _crash_cd <= 0.0 and _flip_t < 0.0:
+		_crash_cd = 1.0
+		AwardTracker.server_add(driver, "van_crashes")
+	if _in_handbrake and vel.length() * 3.6 > DRIFT_MIN_KMH:
+		AwardTracker.server_add(driver, "drift_time", delta)
 
 
 # --- Wygląd u klientów -------------------------------------------------------------

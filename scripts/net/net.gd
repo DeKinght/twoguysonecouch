@@ -282,6 +282,7 @@ func _rpc_load_level(scene_path: String) -> void:
 	_all_ready_emitted = false
 	input_locked = false
 	Ledger.reset()
+	AwardTracker.reset()
 	get_tree().change_scene_to_file(level_scene)
 
 

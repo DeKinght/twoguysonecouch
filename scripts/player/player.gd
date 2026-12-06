@@ -330,7 +330,7 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("flop") and _down_timer <= 0.0 and _getup_timer <= 0.0 \
 			and not Settings.input_blocked():
 		# Padnij: ragdoll na żądanie, z lekkim pchnięciem do przodu.
-		knock_down(-global_basis.z * 1.5 + Vector3.UP * 0.5, down_duration)
+		knock_down(-global_basis.z * 1.5 + Vector3.UP * 0.5, down_duration, -1.0, true)
 
 	_update_crouch(delta)
 
@@ -345,6 +345,7 @@ func _physics_process(delta: float) -> void:
 		speed = crouch_speed
 	elif _sprint_held and not grabber.is_holding() and _getup_timer <= 0.0 and _stumble_timer <= 0.0:
 		speed = sprint_speed
+	var sprinting: bool = speed == sprint_speed and _move_input != Vector2.ZERO
 	speed *= grabber.get_speed_factor()
 	if _stumble_timer > 0.0:
 		speed *= stumble_control
@@ -403,6 +404,8 @@ func _physics_process(delta: float) -> void:
 	_check_slope_chaos(delta)
 	_push_bodies()
 	_kick_lying(hvel_before)
+	if AwardTracker.active:
+		_track_awards(delta, sprinting)
 
 	net_position = global_position
 	net_yaw = rotation.y
@@ -637,9 +640,12 @@ func _update_down(delta: float) -> void:
 
 ## Wykonuje się na kliencie-właścicielu tej postaci.
 ## hit_height: wysokość trafienia od stóp (popchnięcie) - ta część ciała leci pierwsza.
-func knock_down(impulse: Vector3, duration: float, hit_height: float = -1.0) -> void:
+## voluntary = "padnij" na żądanie (nie liczy się do gleb w nagrodach).
+func knock_down(impulse: Vector3, duration: float, hit_height: float = -1.0, voluntary: bool = false) -> void:
 	if not is_local or _down_timer > 0.0 or vehicle != null:
 		return
+	if not voluntary:
+		AwardTracker.local_add("knockdowns")
 	_down_timer = duration
 	net_down = true
 	_knock_impulse = impulse.limit_length(6.5)  # (ciężka postać - nie lata po całej mapie)
@@ -656,16 +662,18 @@ func knock_down(impulse: Vector3, duration: float, hit_height: float = -1.0) -> 
 
 ## Wołane na HOŚCIE (z uderzenia przedmiotu lub z popchnięcia): przekazuje
 ## przewrócenie do właściciela postaci.
-func request_knockdown(impulse: Vector3, duration: float, hit_height: float = -1.0) -> void:
+## Zwraca, czy przewrócenie poszło (false - już leży albo dopiero wstał).
+func request_knockdown(impulse: Vector3, duration: float, hit_height: float = -1.0) -> bool:
 	var now: float = Time.get_ticks_msec() / 1000.0
 	if now - _last_knock_request < duration + 0.5:
-		return  # już leży (lub dopiero wstał)
+		return false  # już leży (lub dopiero wstał)
 	_last_knock_request = now
 	var owner_id: int = get_multiplayer_authority()
 	if owner_id == multiplayer.get_unique_id():
 		knock_down(impulse, duration, hit_height)
 	else:
 		rpc_knockdown.rpc_id(owner_id, impulse, duration, hit_height)
+	return true
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -688,6 +696,26 @@ func _rpc_knock_fx(base: Vector3, impulse: Vector3, hit_height: float) -> void:
 	if rag != null and rag.is_simulating() and rag.sim_age() < 0.5:
 		rag.kick(_knock_impulse, _knock_hit_h)  # stan "leży" doszedł pierwszy - dopychamy
 		_knock_fx_time = -100.0
+
+
+# --- Statystyki do nagród (AwardTracker) -------------------------------------------
+
+## Czasy i dystans pieszo - tylko u właściciela postaci, sumowane lokalnie (host dostaje je
+## raz, na koniec zlecenia).
+func _track_awards(delta: float, sprinting: bool) -> void:
+	if _down_timer > 0.0:
+		AwardTracker.local_add("down_time", delta)
+		if _is_dragged():
+			AwardTracker.local_add("dragged_time", delta)
+		return
+	if grabber.is_dragging():
+		AwardTracker.local_add("drag_time", delta)
+	elif not grabber.is_holding():
+		AwardTracker.local_add("idle_time", delta)
+	if emotes != null and emotes.is_playing():
+		AwardTracker.local_add("emote_time", delta)
+	if sprinting and is_on_floor():
+		AwardTracker.local_add("sprint_dist", Vector2(velocity.x, velocity.z).length() * delta)
 
 
 # --- Potknięcia i inne źródła chaosu ----------------------------------------------
@@ -794,6 +822,7 @@ func _check_collisions_chaos(hvel_before: Vector3) -> void:
 		if col.get_position().y - global_position.y < 0.35:
 			continue
 		if into >= sprint_speed * wall_knock_fraction:
+			AwardTracker.local_add("wall_hits")
 			knock_down(n_h * 3.5 + Vector3.UP, down_duration * 0.8)  # odbicie, gleba na plecy
 			return
 
@@ -928,6 +957,8 @@ func _check_head_bounce(vy_before: float) -> void:
 			dir = Vector3(randf_range(-1, 1), 0.0, randf_range(-1, 1))
 		_request_bump(other, dir.normalized(), false)
 		_broadcast_sfx("shove")
+		AwardTracker.local_add("head_jumps")
+		AwardTracker.report(other.get_multiplayer_authority(), "stomped")
 		return
 
 
@@ -1142,6 +1173,7 @@ func _server_shove(sender_id: int, target_id: int, strong: bool, hit_height: flo
 	offset.y = 0.0
 	if offset.length() > shove_reach + 1.0:  # zapas na opóźnienie sieci
 		return
+	AwardTracker.server_add(sender_id, "shoves")
 	if strong:
 		# Z rozbiegu: kumpel leci w powietrze.
 		target.request_knockdown(offset.normalized() * shove_sprint_impulse + Vector3.UP * shove_sprint_lift,
@@ -1499,6 +1531,8 @@ func _seated_process(delta: float) -> void:
 	global_position = t.origin
 	_apply_height(move_toward(_capsule.height, crouch_height, 6.0 * delta))
 
+	if AwardTracker.active:
+		AwardTracker.local_add("driver_time" if seat == Van.SEAT_DRIVER else "passenger_time", delta)
 	var keys: String = "[%s] Wysiądź   •   [%s] Kamera" % [Settings.event_text("interact"), Settings.event_text("camera_toggle")]
 	if seat == Van.SEAT_DRIVER:
 		var throttle: float = 0.0

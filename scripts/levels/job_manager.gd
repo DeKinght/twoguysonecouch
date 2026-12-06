@@ -89,6 +89,8 @@ func _finish() -> void:
 			missing_value += roundi(item.value)
 			missing_count += 1
 	var early: bool = time_left > 0.0
+	AwardTracker.server_finish({"late": not early,
+			"total_pay": base_pay - Ledger.total_lost() - missing_value})
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		_rpc_finish(base_pay, missing_value, missing_count, loaded_count, total_count, early)
 	else:

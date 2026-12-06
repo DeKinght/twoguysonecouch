@@ -223,6 +223,10 @@ func _server_finish(peer_id: int) -> void:
 			else JobCatalog.compute_result(get_job(accepted_job), {}, 0, 1.0)
 	Company.server_add_money(int(result.get("total_pay", 0)),  # wypłata na konto firmy
 			"Zlecenie: %s" % result.get("title", "przeprowadzka"))
+	# Nagrody "po imprezie": host zbiera statystyki i rozsyła przydział (dochodzi po podsumowaniu).
+	var credit: Dictionary = session.credit_by_peer() if session != null and is_instance_valid(session) else {}
+	AwardTracker.server_finish({"delivered": credit.get("delivered", {}), "placed": credit.get("placed", {}),
+			"late": result.get("late", false), "total_pay": int(result.get("total_pay", 0))})
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		_rpc_job_finished(result)
 	else:
@@ -277,6 +281,7 @@ func _rpc_set_state(user: int, job: String, by: int, new_seed: int, board: int) 
 	var was_me: bool = user_id == multiplayer.get_unique_id()
 	if job != "" and job != FREE_ROAM and accepted_job == "":
 		Ledger.reset()  # nowe zlecenie - szkody liczone od zera
+		AwardTracker.reset()  # i statystyki do nagród
 	user_id = user
 	accepted_job = job
 	accepted_by = by

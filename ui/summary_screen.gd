@@ -6,8 +6,19 @@ extends CanvasLayer
 ##    "lines" i "total_pay" - po zamknięciu gra toczy się dalej w Siedzibie;
 ##  - stary JobManager (mapa testowa): base_pay, missing_value... - powrót do menu/lobby.
 ## Szkody per gracz z lokalnego Ledgera.
+## Obok: "Wyróżnienia zmiany" - nagrody po imprezie (AwardTracker / AwardCatalog). Host rozsyła je
+## chwilę po podsumowaniu (zbiera statystyki od klientów), więc kolumna czeka na results_ready.
+## Karty wjeżdżają po kolei z krótkim "pyk".
+
+## Odstęp między kolejnymi kartami nagród [s].
+const CARD_INTERVAL: float = 0.4
 
 var data: Dictionary = {}
+
+var _awards_box: VBoxContainer
+var _team_box: VBoxContainer  ## nagrody zespołowe - pod kartami, poza przewijaniem
+var _pyk: AudioStreamPlayer
+static var _pyk_stream: AudioStreamWAV
 
 
 func _ready() -> void:
@@ -22,18 +33,19 @@ func _ready() -> void:
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.theme = UITheme.get_theme()
 	add_child(center)
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 18)
+	center.add_child(columns)
 
 	var panel := PanelContainer.new()
-	center.add_child(panel)
-	var margin := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 24)
-	panel.add_child(margin)
+	columns.add_child(panel)
 	var box := VBoxContainer.new()
 	box.custom_minimum_size = Vector2(560, 0)
 	box.add_theme_constant_override("separation", 6)
-	margin.add_child(box)
+	panel.add_child(box)
+	_build_awards_panel(columns)
 
 	if data.has("lines"):
 		_build_result(box)
@@ -148,3 +160,164 @@ func _label(parent: Control, text: String, size: int = 18, color: Color = Color.
 	if centered:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	parent.add_child(label)
+
+
+# --- Wyróżnienia zmiany (nagrody) --------------------------------------------------------
+
+func _build_awards_panel(parent: Control) -> void:
+	var panel := PanelContainer.new()
+	parent.add_child(panel)
+	var col := VBoxContainer.new()
+	col.custom_minimum_size = Vector2(440, 0)
+	col.add_theme_constant_override("separation", 10)
+	panel.add_child(col)
+	var title := Label.new()
+	title.theme_type_variation = "HeadingLabel"
+	title.text = "Wyróżnienia zmiany"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(title)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 470)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(scroll)
+	_awards_box = VBoxContainer.new()
+	_awards_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_awards_box.add_theme_constant_override("separation", 10)
+	scroll.add_child(_awards_box)
+	_team_box = VBoxContainer.new()
+	col.add_child(_team_box)
+
+	_pyk = AudioStreamPlayer.new()
+	_pyk.stream = _make_pyk()
+	_pyk.volume_db = -8.0
+	add_child(_pyk)
+
+	if AwardTracker.has_results:
+		_show_awards.call_deferred()
+	else:
+		var wait := Label.new()
+		wait.theme_type_variation = "MutedLabel"
+		wait.text = "Kierownik liczy, kto się obijał..."
+		wait.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_awards_box.add_child(wait)
+		AwardTracker.results_ready.connect(_show_awards, CONNECT_ONE_SHOT)
+
+
+func _show_awards() -> void:
+	if not is_instance_valid(_awards_box):
+		return
+	for child in _awards_box.get_children():
+		child.queue_free()
+	var res: Dictionary = AwardTracker.results
+	var names: Dictionary = res.get("names", {})
+	var cards: Array[Control] = []
+	for entry: Dictionary in res.get("awards", []):
+		var award: Dictionary = AwardCatalog.find(entry["id"])
+		if award.is_empty():
+			continue
+		var peer: int = entry["peer"]
+		cards.append(_award_card(peer, names.get(peer, Net.get_player_name(peer)), award, float(entry["value"])))
+	var team_from: int = cards.size()
+	for id: String in res.get("team", []):
+		cards.append(_team_line(AwardCatalog.find(id)))
+	for i in cards.size():
+		var card: Control = cards[i]
+		card.modulate.a = 0.0
+		card.scale = Vector2(0.7, 0.7)
+		(_awards_box if i < team_from else _team_box).add_child(card)
+		card.resized.connect(func() -> void: card.pivot_offset = card.size * 0.5)
+		var tween := card.create_tween()
+		tween.tween_interval(0.3 + i * CARD_INTERVAL)
+		tween.tween_callback(func() -> void:
+			_pyk.pitch_scale = randf_range(0.9, 1.25)
+			_pyk.play())
+		tween.set_parallel(true)
+		tween.tween_property(card, "modulate:a", 1.0, 0.15)
+		tween.tween_property(card, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Karta: gracz (jego kolor) i wartość, nazwa nagrody (duża, kolorowa), żart.
+func _award_card(peer: int, player_name: String, award: Dictionary, value: float) -> Control:
+	var color: Color = award.get("color", UITheme.HUD_YELLOW)
+	var style := StyleBoxFlat.new()
+	style.bg_color = UITheme.SECONDARY
+	style.set_corner_radius_all(14)
+	style.border_color = color
+	style.border_width_left = 8
+	style.content_margin_left = 18
+	style.content_margin_right = 14
+	style.content_margin_top = 8
+	style.content_margin_bottom = 10
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", style)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	card.add_child(v)
+
+	var top := HBoxContainer.new()
+	v.add_child(top)
+	var who := Label.new()
+	who.text = player_name
+	who.add_theme_font_size_override("font_size", 17)
+	who.add_theme_color_override("font_color", UITheme.player_color(peer))
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	who.clip_text = true
+	top.add_child(who)
+	var value_str: String = AwardCatalog.value_text(award, value)
+	if value_str != "":
+		var val := Label.new()
+		val.text = value_str
+		val.add_theme_font_size_override("font_size", 16)
+		val.add_theme_color_override("font_color", UITheme.TAPE)
+		top.add_child(val)
+
+	var name_label := Label.new()
+	name_label.text = award["name"]
+	name_label.add_theme_font_override("font", UITheme.title_font())
+	name_label.add_theme_font_size_override("font_size", 26)
+	name_label.add_theme_color_override("font_color", color)
+	name_label.add_theme_color_override("font_outline_color", UITheme.TEXT_DARK)
+	name_label.add_theme_constant_override("outline_size", 6)
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(name_label)
+
+	var joke := Label.new()
+	joke.theme_type_variation = "MutedLabel"
+	joke.text = "„%s”" % award["joke"]
+	joke.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(joke)
+	return card
+
+
+## Nagroda zespołowa: jedna linia pod kartami.
+func _team_line(award: Dictionary) -> Control:
+	var label := Label.new()
+	label.text = "★ CAŁA EKIPA: %s - „%s”" % [award.get("name", "?"), award.get("joke", "")]
+	label.add_theme_font_size_override("font_size", 18)
+	label.add_theme_color_override("font_color", UITheme.TAPE)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.custom_minimum_size.x = 440.0  # zawijanie potrzebuje szerokości
+	return label
+
+
+## Krótkie "pyk" generowane w kodzie (opadający sinus, ~70 ms) - bez pliku dźwiękowego.
+static func _make_pyk() -> AudioStreamWAV:
+	if _pyk_stream != null:
+		return _pyk_stream
+	var rate: int = 22050
+	var count: int = int(rate * 0.07)
+	var bytes := PackedByteArray()
+	bytes.resize(count * 2)
+	var phase: float = 0.0
+	for i in count:
+		var t: float = float(i) / float(rate)
+		var freq: float = lerpf(1500.0, 500.0, t / 0.07)
+		phase += TAU * freq / float(rate)
+		var env: float = exp(-t * 60.0) * minf(1.0, t * 2000.0)
+		bytes.encode_s16(i * 2, int(sin(phase) * env * 26000.0))
+	_pyk_stream = AudioStreamWAV.new()
+	_pyk_stream.format = AudioStreamWAV.FORMAT_16_BITS
+	_pyk_stream.mix_rate = rate
+	_pyk_stream.data = bytes
+	return _pyk_stream
