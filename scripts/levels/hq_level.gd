@@ -413,7 +413,7 @@ func _on_job_state(pc: JobComputer) -> void:
 	if world != null or pc.accepted_job == "" or pc.world_seed == 0:
 		bar.close()
 		return
-	job = {} if free else JobCatalog.get_job(pc.accepted_job)
+	job = {} if free else JobCatalog.for_crew(JobCatalog.get_job(pc.accepted_job), pc.crew_size)
 	world = WorldGenerator.new()
 	world.name = "World"
 	world.job = job

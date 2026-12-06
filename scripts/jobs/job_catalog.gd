@@ -29,6 +29,36 @@ static func get_job(job_id: String) -> Dictionary:
 	return JobBoard.get_offer(job_id)
 
 
+## Wagi w katalogu są pod dwóch graczy (lodówka 60-75 kg - razem, bez problemu).
+## Jeden gracz: ciężkie rzeczy lżejsze - ponad SOLO_FREE kg liczy się tylko SOLO_KEEP nadwyżki
+## (lodówka 75 kg -> 42 kg: da się samemu, ale z zadyszką; kolejność ciężarów zostaje).
+## Trzech i więcej: najcięższe (od CREW3_FROM kg) cięższe o CREW3_MULT - lodówkę, szafę czy
+## kanapę wygodnie niesie się we trzech (we dwóch da się, ale szybko brakuje tchu).
+const SOLO_FREE: float = 25.0
+const SOLO_KEEP: float = 0.35
+const CREW3_FROM: float = 50.0
+const CREW3_MULT: float = 1.35
+
+
+static func crew_mass(mass: float, crew: int) -> float:
+	if crew <= 1 and mass > SOLO_FREE:
+		return snappedf(SOLO_FREE + (mass - SOLO_FREE) * SOLO_KEEP, 0.5)
+	if crew >= 3 and mass >= CREW3_FROM:
+		return snappedf(mass * CREW3_MULT, 0.5)
+	return mass
+
+
+## Kopia zlecenia z wagami dopasowanymi do liczby graczy (crew_mass).
+static func for_crew(job: Dictionary, crew: int) -> Dictionary:
+	if crew == 2 or job.is_empty():
+		return job
+	var out: Dictionary = job.duplicate(true)  # (JobBoard trzyma oferty w pamięci)
+	for key: String in ["items", "dest_items"]:
+		for it: Dictionary in out.get(key, []):
+			it["mass"] = crew_mass(float(it["mass"]), crew)
+	return out
+
+
 ## Rzeczy do przewiezienia.
 static func required_items(job: Dictionary) -> Array:
 	return (job.get("items", []) as Array).filter(func(it: Dictionary) -> bool: return it.get("required", false))

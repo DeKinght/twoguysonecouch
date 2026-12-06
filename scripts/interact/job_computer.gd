@@ -31,6 +31,9 @@ var accepted_job: String = ""
 var accepted_by: int = 0
 ## Ziarno losowego świata dla przyjętego zlecenia (losuje host, 0 = brak).
 var world_seed: int = 0
+## Ilu graczy było w firmie przy przyjęciu zlecenia - od tego zależą wagi mebli
+## (JobCatalog.for_crew), takie same u wszystkich.
+var crew_size: int = 1
 ## Ziarno tablicy ofert (losuje host).
 var board_seed: int = 0
 
@@ -261,6 +264,7 @@ func _rpc_free_roam_finished() -> void:
 func _server_accept(peer_id: int, job_id: String) -> void:
 	var on_board: bool = offers().any(func(o: Dictionary) -> bool: return o["id"] == job_id)
 	if user_id == peer_id and accepted_job == "" and on_board:
+		crew_size = maxi(1, Net.players.size())
 		_broadcast(user_id, job_id, peer_id, randi_range(1, 2147483646))
 
 
@@ -270,14 +274,15 @@ func _server_on_peer_left(peer_id: int) -> void:
 
 func _broadcast(user: int, job: String, by: int, new_seed: int) -> void:
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_set_state(user, job, by, new_seed, board_seed)
+		_rpc_set_state(user, job, by, new_seed, board_seed, crew_size)
 	else:
-		_rpc_set_state.rpc(user, job, by, new_seed, board_seed)
+		_rpc_set_state.rpc(user, job, by, new_seed, board_seed, crew_size)
 
 
 @rpc("authority", "call_local", "reliable")
-func _rpc_set_state(user: int, job: String, by: int, new_seed: int, board: int) -> void:
+func _rpc_set_state(user: int, job: String, by: int, new_seed: int, board: int, crew: int = 1) -> void:
 	board_seed = board
+	crew_size = crew
 	var was_me: bool = user_id == multiplayer.get_unique_id()
 	if job != "" and job != FREE_ROAM and accepted_job == "":
 		Ledger.reset()  # nowe zlecenie - szkody liczone od zera
