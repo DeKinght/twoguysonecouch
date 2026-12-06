@@ -24,6 +24,7 @@ InputSetup="*res://scripts/core/input_setup.gd"
 Settings="*res://scripts/core/settings.gd"
 Net="*res://scripts/net/net.gd"
 Ledger="*res://scripts/core/damage_ledger.gd"
+AwardTracker="*res://scripts/core/award_tracker.gd"
 Company="*res://scripts/core/company.gd"
 ChaosTuning="*res://scripts/core/chaos_tuning.gd"
 

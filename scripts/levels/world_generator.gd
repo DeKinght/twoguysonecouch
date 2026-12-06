@@ -107,6 +107,8 @@ var seed_value: int = 0
 ## Środek domu docelowego (do znacznika / nawigacji) i kierunek jego frontu.
 var target_position: Vector3 = Vector3.ZERO
 var target_items: Array[Grabbable] = []
+## Wolna jazda: samo miasto, bez domu klienta i domu docelowego.
+var free_roam: bool = false
 ## Zlecenie (oferta z JobBoard) - ustawia poziom przed generate(). Puste = pierwsza oferta
 ## z tablicy o ziarnie miasta (do testów).
 var job: Dictionary = {}
@@ -492,6 +494,8 @@ func _center(m: Vector2i) -> Vector3:
 ## Dom docelowy: dwa sąsiednie moduły przy tej samej ulicy, daleko od Siedziby,
 ## najchętniej na przedmieściu (to dom jednorodzinny).
 func _pick_target() -> void:
+	if free_roam:
+		return
 	var suburban: Array[Vector2i] = []
 	var any: Array[Vector2i] = []
 	var keys: Array = _type.keys()

@@ -72,6 +72,9 @@ func refresh() -> void:
 			button.disabled = false
 			button.text = "Przyjmij"
 			button.tooltip_text = ""
+		elif computer.is_free_roam():
+			button.disabled = true
+			button.text = "Trwa wolna jazda"
 		elif computer.accepted_job == job_id:
 			button.disabled = true
 			button.text = "Przyjęte ✓"
@@ -203,6 +206,16 @@ func _refresh_active() -> void:
 	if not _active.visible:
 		return
 	var job: Dictionary = computer.get_job(computer.accepted_job)
+	_finish.text = "Zakończ jazdę" if computer.is_free_roam() else "Zakończ zlecenie"
+	if computer.is_free_roam():
+		_active_title.text = "Trwa: wolna jazda po mieście"
+		_active_status.text = "Bez zlecenia i wypłaty. Wróćcie do Siedziby i zamknijcie bramę, żeby zakończyć."
+		var free_blocker: String = computer.finish_blocker()
+		_active_blocker.text = free_blocker
+		_active_blocker.visible = free_blocker != ""
+		_finish.disabled = free_blocker != ""
+		_finish.tooltip_text = free_blocker
+		return
 	_active_title.text = "Trwa: %s" % job.get("title", "zlecenie")
 	var s: JobSession = computer.session if is_instance_valid(computer.session) else null
 	if s != null:

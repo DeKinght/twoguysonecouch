@@ -18,6 +18,7 @@ func _ready() -> void:
 
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		Ledger.reset()
+		AwardTracker.reset()
 		players_root.add_child(_spawn_player({"id": 1, "pos": _spawn_pos(0)}))
 		return
 

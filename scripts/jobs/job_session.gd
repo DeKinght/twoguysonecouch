@@ -116,6 +116,25 @@ func item_states() -> Array[Dictionary]:
 	return out
 
 
+## Do nagród (host): kto dowiózł i kto postawił na miejscu - liczy się ostatni trzymający.
+## {"delivered": {peer: liczba}, "placed": {peer: liczba}}.
+func credit_by_peer() -> Dictionary:
+	var delivered: Dictionary = {}
+	var placed: Dictionary = {}
+	if _house != null:
+		for guide: PlacementGuide in _house.guides:
+			if is_instance_valid(guide.placed_item) and guide.placed_item.last_holder_id != 0:
+				var id: int = guide.placed_item.last_holder_id
+				placed[id] = int(placed.get(id, 0)) + 1
+	for entry in _items:  # bez typu - zniszczony przedmiot to zwolniony obiekt
+		if not is_instance_valid(entry) or (entry as Node).is_queued_for_deletion():
+			continue
+		var item := entry as Grabbable
+		if _zone != null and item.holder_count == 0 and item.last_holder_id != 0 and _zone.overlaps_body(item):
+			delivered[item.last_holder_id] = int(delivered.get(item.last_holder_id, 0)) + 1
+	return {"delivered": delivered, "placed": placed}
+
+
 ## Stan do rozliczenia (JobCatalog.compute_result).
 func stats() -> Dictionary:
 	return {"delivered": delivered_count, "placed": placed_count, "total": total_count,

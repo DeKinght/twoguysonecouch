@@ -16,6 +16,11 @@ signal job_finished(result: Dictionary)
 ## powrót do Siedziby -> "Zakończ zlecenie" (zamknięta brama, wszyscy w środku) -> rozliczenie,
 ## miasto znika, można przyjąć następne.
 
+## Wolna jazda ("uruchom bez zlecenia"): w accepted_job zamiast id zlecenia. Miasto się generuje,
+## brama się otwiera, ale nie ma domu klienta, mebli ani wypłaty. Kończy się tak jak zlecenie:
+## przy komputerze, w Siedzibie, z zamkniętą bramą.
+const FREE_ROAM: String = "free_roam"
+
 ## Wymiary ekranu monitora (lokalnie: środek, szerokość, wysokość) - do świecenia i kamery.
 var screen_center: Vector3 = Vector3(0, 0.3, 0.02)
 var screen_size: Vector2 = Vector2(0.6, 0.36)
@@ -96,6 +101,17 @@ func request_leave() -> void:
 		_rpc_request_leave.rpc_id(1)
 
 
+func is_free_roam() -> bool:
+	return accepted_job == FREE_ROAM
+
+
+func request_free_roam() -> void:
+	if multiplayer.is_server():
+		_server_free_roam(multiplayer.get_unique_id())
+	else:
+		_rpc_request_free_roam.rpc_id(1)
+
+
 func request_accept(job_id: String) -> void:
 	if multiplayer.is_server():
 		_server_accept(multiplayer.get_unique_id(), job_id)
@@ -165,6 +181,17 @@ func _rpc_request_finish() -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_free_roam() -> void:
+	if multiplayer.is_server():
+		_server_free_roam(multiplayer.get_remote_sender_id())
+
+
+func _server_free_roam(peer_id: int) -> void:
+	if user_id == peer_id and accepted_job == "":
+		_broadcast(user_id, FREE_ROAM, peer_id, randi_range(1, 2147483646))
+
+
+@rpc("any_peer", "call_remote", "reliable")
 func _rpc_request_accept(job_id: String) -> void:
 	if multiplayer.is_server():
 		_server_accept(multiplayer.get_remote_sender_id(), job_id)
@@ -184,10 +211,22 @@ func _server_leave(peer_id: int) -> void:
 func _server_finish(peer_id: int) -> void:
 	if user_id != peer_id or finish_blocker() != "":
 		return
+	if is_free_roam():
+		# Bez rozliczenia i podsumowania: tylko zamykamy ekran i czyścimy stan (miasto znika).
+		if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+			_rpc_free_roam_finished()
+		else:
+			_rpc_free_roam_finished.rpc()
+		_broadcast(0, "", 0, 0)
+		return
 	var result: Dictionary = session.result() if session != null and is_instance_valid(session) \
 			else JobCatalog.compute_result(get_job(accepted_job), {}, 0, 1.0)
 	Company.server_add_money(int(result.get("total_pay", 0)),  # wypłata na konto firmy
 			"Zlecenie: %s" % result.get("title", "przeprowadzka"))
+	# Nagrody "po imprezie": host zbiera statystyki i rozsyła przydział (dochodzi po podsumowaniu).
+	var credit: Dictionary = session.credit_by_peer() if session != null and is_instance_valid(session) else {}
+	AwardTracker.server_finish({"delivered": credit.get("delivered", {}), "placed": credit.get("placed", {}),
+			"late": result.get("late", false), "total_pay": int(result.get("total_pay", 0))})
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		_rpc_job_finished(result)
 	else:
@@ -208,6 +247,15 @@ func _rpc_job_finished(result: Dictionary) -> void:
 	var scene: Node = get_tree().current_scene
 	(scene if scene != null else get_tree().root).add_child(summary)
 	job_finished.emit(result)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_free_roam_finished() -> void:
+	if _screen_ui != null:
+		_screen_ui.close()
+	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	if me != null:
+		me.grabber.release()  # rzecz z miasta zaraz zniknie
 
 
 func _server_accept(peer_id: int, job_id: String) -> void:
@@ -231,8 +279,9 @@ func _broadcast(user: int, job: String, by: int, new_seed: int) -> void:
 func _rpc_set_state(user: int, job: String, by: int, new_seed: int, board: int) -> void:
 	board_seed = board
 	var was_me: bool = user_id == multiplayer.get_unique_id()
-	if job != "" and accepted_job == "":
+	if job != "" and job != FREE_ROAM and accepted_job == "":
 		Ledger.reset()  # nowe zlecenie - szkody liczone od zera
+		AwardTracker.reset()  # i statystyki do nagród
 	user_id = user
 	accepted_job = job
 	accepted_by = by
