@@ -440,6 +440,11 @@ func _start_session(pc: JobComputer, job: Dictionary) -> void:
 		if item.required:
 			required.append(item)
 	session.setup(job, world.destination_house, required)
+	# Klient na miejscu (JobClient): ta sama ścieżka u wszystkich - "World/Job/Client".
+	var client := JobClient.new()
+	client.name = "Client"
+	client.setup(job, world.pickup_house, world.destination_house)
+	session.add_child(client)
 	world.add_child(session)
 	pc.session = session
 

@@ -1,0 +1,1022 @@
+class_name JobClient
+extends Node
+## Klient zlecenia na miejscu: ta sama osoba co na karcie zlecenia i w opinii (ClientPersona -
+## model, ksywka, charakter). Stoi w starym mieszkaniu, a gdy większość rzeczy pojedzie - jedzie
+## "taksówką" do nowego i tam czeka na resztę.
+##
+## CHARAKTER (ClientPersona.TRAITS) decyduje, co robi i jak szybko się wkurza:
+##   nerwus  - chodzi krok w krok za tym, kto coś niesie, czasem wchodzi pod nogi, pogania;
+##   wyluz   - stoi w jednym miejscu, gada przez telefon, prawie nic go nie rusza;
+##   pedant  - pilnuje niesionych rzeczy z odległości, komentuje każdą rysę;
+##   gadula  - łazi za wami i gada bez przerwy;
+##   sknera  - stoi przy drzwiach wejściowych i liczy;
+##   pomocny - sam wynosi drobiazgi przed dom (czasem coś upuści).
+##
+## NASTRÓJ (0-100) liczy host z wydarzeń (szkody, zniszczenia, kradzież, przewrócenie klienta,
+## popychanie, emotki przy nim, spóźnienie; w plus - rzeczy postawione na miejscu) i rozsyła.
+## Od nastroju i charakteru zależy wypłata (JobCatalog.compute_result - napiwek, obcięcie,
+## premie) i opinia (ReviewWriter).
+##
+## RUCH: pieszy (Pedestrian - ten sam model, ragdoll, synchronizacja co przechodnie), sterowany
+## po siatce nawigacji domu (HouseNav): sam otwiera drzwi, nie wchodzi w ściany, nie wychodzi
+## poza działkę i kawałek chodnika przed nią.
+##
+## Węzeł "Client" pod JobSession ("Job") - ta sama ścieżka u wszystkich (RPC). Logika na hoście;
+## u każdego dymek (ClientBubble) i stan do HUD-a.
+
+signal mood_changed
+
+const ID_BASE: int = 1_000_000
+const MOOD_START: float = 70.0
+## Z czasem złość mija - nastrój wraca w stronę MOOD_REST (tempo z charakteru: calm / s).
+const MOOD_REST: float = 60.0
+const THINK: float = 0.25
+## Punkt na trasie, do którego idzie (tyle metrów przed sobą) - płynnie za zakręty.
+const CARROT: float = 0.9
+const ARRIVE: float = 0.65
+## Drzwi: otwiera, gdy ma je na trasie bliżej niż tyle metrów.
+const DOOR_REACH: float = 1.35
+## Najmniej sekund między kwestiami (ważne - wcześniej).
+const SAY_GAP: float = 3.0
+## Do nowego mieszkania jedzie, gdy dowiezione jest tyle rzeczy (część)...
+const MOVE_SHARE: float = 0.5
+## ...albo gdy w starym od tylu sekund nikogo nie ma (a coś już dowieźli).
+const AWAY_TIME: float = 30.0
+const AWAY_DIST: float = 35.0
+const TAXI_TIME: float = 5.0
+## Pomocny: co może wynieść (kg, najdłuższy bok m) i jak często upuszcza.
+const HELP_MASS: float = 12.0
+const HELP_SIZE: float = 0.75
+const HELP_DROP: float = 0.15
+
+const MOOD_WORDS: Array = [[85.0, "Zachwycony"], [65.0, "Zadowolony"], [45.0, "Marudzi"], [25.0, "Wkurzony"],
+		[-1.0, "Wkurwiony"]]
+
+var job: Dictionary = {}
+var client: Dictionary = {}
+var trait_id: String = "wyluz"
+var info: Dictionary = {}
+var mood: float = MOOD_START
+## 0 - stare mieszkanie (pickup), 1 - nowe (destination), -1 - w drodze (taksówka).
+var where: int = 0
+var ped_id: int = -1
+var houses: Array[JobHouse] = []
+
+## Host: liczniki do opinii (też w JobSession.events jako client_*).
+var tally: Dictionary = {}
+
+var _navs: Array = [null, null]
+var _manager: PedestrianManager
+var _ready_host: bool = false
+var _think_t: float = 0.0
+var _rng := RandomNumberGenerator.new()
+
+# Ruch (host).
+var _path := PackedVector3Array()
+var _moving: bool = false
+var _goal_pt: Vector3
+var _progress_d: float = INF
+var _progress_t: float = 0.0
+var _fails: int = 0
+var _speed: float = 1.0
+
+# Zachowanie (host).
+var _act: String = ""
+var _act_t: float = 0.0
+var _idle_left: float = 0.0
+var _say_t: float = 0.0
+var _greeted: bool = false
+var _was_down: bool = false
+var _last_delivered: int = -1
+var _last_placed: int = -1
+var _destroyed_seen: int = 0
+var _late_t: float = 0.0
+var _late_said: bool = false
+var _away_t: float = 0.0
+var _taxi_t: float = 0.0
+var _idle_nag_t: float = 0.0
+var _cut_t: float = 0.0
+var _push_t: float = 0.0
+var _sent_mood: float = -1.0
+var _sent_t: float = 0.0
+var _help_item: Grabbable = null
+var _help_phase: int = 0   ## 0 nic, 1 idzie po rzecz, 2 bierze, 3 niesie
+var _gesture: String = ""
+
+# U wszystkich.
+var _bubble: ClientBubble
+var _layer: CanvasLayer
+
+
+func setup(job_data: Dictionary, pickup: JobHouse, destination: JobHouse) -> void:
+	job = job_data
+	client = ClientPersona.of(job)
+	trait_id = ClientPersona.trait_of(job)
+	info = ClientPersona.trait_info(trait_id)
+	houses = [pickup, destination]
+	_rng.randomize()
+
+
+func _ready() -> void:
+	_layer = CanvasLayer.new()
+	_layer.layer = 3
+	add_child(_layer)
+	_bubble = ClientBubble.new()
+	_bubble.who = String(client.get("name", "Klient"))
+	_bubble.tint = info.get("color", Color.WHITE)
+	_layer.add_child(_bubble)
+	if multiplayer.is_server():
+		add_to_group("emote_watch")
+		Ledger.damage_recorded.connect(_on_damage)
+		_host_init.call_deferred()
+
+
+func _exit_tree() -> void:
+	if multiplayer.is_server() and ped_id >= 0 and _manager != null and is_instance_valid(_manager):
+		_manager.despawn(ped_id)
+	for nav in _navs:
+		if nav != null:
+			(nav as HouseNav).free_rids()
+
+
+## Pieszy-klient u tego gracza (null - jeszcze nie ma albo w drodze).
+func ped() -> Pedestrian:
+	var m: PedestrianManager = PedestrianManager.instance
+	if m == null or ped_id < 0:
+		return null
+	return m.peds.get(ped_id) as Pedestrian
+
+
+static func mood_word(m: float) -> String:
+	for w: Array in MOOD_WORDS:
+		if m >= float(w[0]):
+			return w[1]
+	return "Wkurwiony"
+
+
+## Do rozliczenia (JobCatalog.compute_result) i opinii.
+func state() -> Dictionary:
+	return {"trait": trait_id, "mood": mood, "tally": tally.duplicate()}
+
+
+func _process(_delta: float) -> void:
+	if _bubble != null:
+		_bubble.ped = ped()
+		_bubble.mood = mood
+
+
+# --- Host: start -------------------------------------------------------------------------------
+
+func _host_init() -> void:
+	# Kolizje domów trafiają do fizyki z opóźnieniem, a menedżer pieszych startuje razem z miastem.
+	for i in 3:
+		await get_tree().physics_frame
+	while is_inside_tree() and (PedestrianManager.instance == null or not PedestrianManager.instance._graph_ready):
+		await get_tree().physics_frame
+	if not is_inside_tree() or houses.is_empty() or houses[0] == null:
+		return
+	_manager = PedestrianManager.instance
+	_nav_for(0)
+	_nav_for(1)
+	for i in 120:
+		if (_navs[0] as HouseNav).synced() and (_navs[1] == null or (_navs[1] as HouseNav).synced()):
+			break
+		await get_tree().physics_frame
+	if not is_inside_tree():
+		return
+	var nav: HouseNav = _navs[0]
+	var spot: Vector3 = _start_spot(nav)
+	_spawn_at(spot, _rng.randf() * TAU)
+	_ready_host = true
+
+
+## Siatka domu (obie pieczone na starcie - kilkadziesiąt ms każda).
+func _nav_for(i: int) -> HouseNav:
+	if _navs[i] == null and houses[i] != null:
+		var nav := HouseNav.new()
+		nav.build(houses[i])
+		_navs[i] = nav
+	return _navs[i]
+
+
+## Gdzie stoi na początku: w domu, na parterze (osiągalne z ulicy).
+func _start_spot(nav: HouseNav) -> Vector3:
+	var front: Vector3 = nav.closest(nav.house.global_transform * Vector3(0, 0.2, -JobHouse.LOT_SIZE.y * 0.5 - 1.5))
+	for attempt in 30:
+		var p: Vector3 = nav.random_point(true)
+		if nav.house.to_local(p).y > 1.2 and attempt < 20:
+			continue
+		if nav.path_length(front, p) < INF:
+			return p
+	return front
+
+
+func _spawn_at(p: Vector3, yaw: float) -> void:
+	if ped_id < 0:
+		ped_id = ID_BASE
+		while Pedestrian.variant_for(ped_id) != int(client.get("variant", 0)):
+			ped_id += 1
+	var pd: Pedestrian = _manager.spawn_special(ped_id, p, yaw)
+	pd.speed_base = Pedestrian.WALK_SPEED * (1.2 if trait_id == "nerwus" else 1.0)
+	pd.side = 0.0
+	_moving = false
+	_path.clear()
+	_act = ""
+	_idle_left = 0.0
+	_send("_rpc_setup", [ped_id, where])
+	_set_gesture("")
+
+
+func _send(method: String, args: Array) -> void:
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		callv(method, args)
+	else:
+		callv("rpc", [method] + args)
+
+
+# --- Host: co klatkę ----------------------------------------------------------------------------
+
+func _physics_process(dt: float) -> void:
+	if not multiplayer.is_server() or not _ready_host:
+		return
+	_say_t -= dt
+	_sent_t -= dt
+	var session := get_parent() as JobSession
+	if where < 0:
+		_taxi_t -= dt
+		if _taxi_t <= 0.0:
+			_arrive_destination()
+		return
+	var pd: Pedestrian = ped()
+	if pd == null:
+		return
+	# Złość mija (wolno), czas po terminie wkurza.
+	if mood < MOOD_REST:
+		_set_mood(minf(MOOD_REST, mood + float(info["calm"]) * dt))
+	if session != null and session.time_left <= 0.0:
+		_late_t += dt
+		if _late_t >= 15.0:
+			_late_t = 0.0
+			_hurt(1.0, "")
+		if not _late_said:
+			_late_said = true
+			_say_event("late", "angry", true)
+	_steer(pd, dt)
+	_think_t -= dt
+	if _think_t <= 0.0:
+		_think_t = THINK
+		_think(pd, session)
+	if absf(mood - _sent_mood) >= 0.5 and _sent_t <= 0.0:
+		_sent_t = 0.3
+		_sent_mood = mood
+		_send("_rpc_mood", [mood])
+
+
+# --- Ruch po siatce domu ------------------------------------------------------------------------
+
+func _nav() -> HouseNav:
+	return _navs[where] if where >= 0 else null
+
+
+## Wyznacza trasę do punktu (false - nie da się tam dojść).
+func _go_to(pd: Pedestrian, p: Vector3, speed: float = 1.0) -> bool:
+	var nav: HouseNav = _nav()
+	if nav == null:
+		return false
+	var from: Vector3 = nav.closest(pd.global_position)
+	var to: Vector3 = nav.closest(p)
+	var pts: PackedVector3Array = nav.path(from, to)
+	if pts.size() < 2 or pts[pts.size() - 1].distance_to(to) > 0.6:
+		return false
+	_path = pts
+	_goal_pt = to
+	_moving = true
+	_progress_d = INF
+	_progress_t = 0.0
+	_speed = speed
+	return true
+
+
+func _stop(pd: Pedestrian) -> void:
+	_moving = false
+	_path.clear()
+	pd.goal = pd.global_position
+
+
+func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+func _steer(pd: Pedestrian, dt: float) -> void:
+	pd.has_goal = true
+	if not pd.is_standing():
+		_progress_t = 0.0  # leży / wstaje - po wstaniu idzie dalej tą samą trasą
+		return
+	if not _moving:
+		if _flat(pd.goal, pd.global_position) > 0.5:
+			pd.goal = pd.global_position
+		pd.speed_mult = 1.0
+		pd.face_on = true
+		return
+	pd.face_on = false
+	var p: Vector3 = pd.global_position
+	# Odcinki za nami - wyrzucamy (rzut na odcinek dalej niż jego koniec).
+	while _path.size() > 2:
+		var a: Vector3 = _path[0]
+		var b: Vector3 = _path[1]
+		var ab := Vector2(b.x - a.x, b.z - a.z)
+		var ap := Vector2(p.x - a.x, p.z - a.z)
+		var t: float = ap.dot(ab) / maxf(ab.length_squared(), 0.0001)
+		if t >= 1.0 or _flat(p, b) < 0.4:
+			_path.remove_at(0)
+		else:
+			break
+	# Marchewka: CARROT metrów dalej po trasie od rzutu naszej pozycji.
+	var a0: Vector3 = _path[0]
+	var b0: Vector3 = _path[1]
+	var ab0 := Vector2(b0.x - a0.x, b0.z - a0.z)
+	var t0: float = clampf(Vector2(p.x - a0.x, p.z - a0.z).dot(ab0) / maxf(ab0.length_squared(), 0.0001), 0.0, 1.0)
+	var cur: Vector3 = a0.lerp(b0, t0)
+	var left: float = CARROT
+	var carrot: Vector3 = _path[_path.size() - 1]
+	var i: int = 1
+	while i < _path.size():
+		var seg: float = _flat(cur, _path[i])
+		if seg >= left:
+			carrot = cur.lerp(_path[i], left / maxf(seg, 0.0001))
+			break
+		left -= seg
+		cur = _path[i]
+		i += 1
+	pd.goal = carrot
+	var remaining: float = _flat(p, _goal_pt)
+	pd.speed_mult = _speed * (1.0 if remaining > 1.5 else 0.8)
+	if remaining < ARRIVE and absf(p.y - _goal_pt.y) < 1.4:
+		_stop(pd)
+		_fails = 0
+		return
+	# Utknął (gracz w przejściu, mebel) - po chwili nowa trasa, po kilku razach rezygnuje.
+	if remaining < _progress_d - 0.25:
+		_progress_d = remaining
+		_progress_t = 0.0
+	else:
+		_progress_t += dt
+		if _progress_t > 2.5:
+			_fails += 1
+			_open_door_near(pd, 1.6)
+			if _fails > 3 or not _go_to(pd, _goal_pt, _speed):
+				_stop(pd)
+				_fails = 0
+				_idle_left = 1.5
+
+
+## Drzwi na trasie (bliżej niż DOOR_REACH) - otwiera (host, jak gracz klawiszem E).
+func _doors_on_path(pd: Pedestrian) -> void:
+	var nav: HouseNav = _nav()
+	if nav == null or not _moving:
+		return
+	for door: Door in nav.doors:
+		if door.is_open or door.panel == null or door.locked_reason != "":
+			continue
+		var c: Vector3 = door.panel.global_position
+		if absf(c.y - pd.global_position.y - 1.0) > 1.6 or _flat(c, pd.global_position) > DOOR_REACH + 1.0:
+			continue
+		# Czy trasa (pierwsze ~3 m) przechodzi obok skrzydła.
+		var near: bool = false
+		var walked: float = 0.0
+		var prev: Vector3 = pd.global_position
+		for k in _path.size():
+			var q: Vector3 = _path[k]
+			if _seg_dist(c, prev, q) < 0.75:
+				near = walked + _flat(prev, q) < DOOR_REACH + 1.5
+				if near:
+					break
+			walked += _flat(prev, q)
+			prev = q
+			if walked > 3.0:
+				break
+		if near and _flat(c, pd.global_position) < DOOR_REACH:
+			door._server_toggle()
+
+
+func _open_door_near(pd: Pedestrian, r: float) -> void:
+	var nav: HouseNav = _nav()
+	if nav == null:
+		return
+	for door: Door in nav.doors:
+		if not door.is_open and door.panel != null and door.locked_reason == "" \
+				and _flat(door.panel.global_position, pd.global_position) < r \
+				and absf(door.panel.global_position.y - pd.global_position.y - 1.0) < 1.6:
+			door._server_toggle()
+
+
+func _seg_dist(c: Vector3, a: Vector3, b: Vector3) -> float:
+	var ab := Vector2(b.x - a.x, b.z - a.z)
+	var ac := Vector2(c.x - a.x, c.z - a.z)
+	var t: float = clampf(ac.dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+	return (ac - ab * t).length()
+
+
+# --- Myślenie (host, co THINK) -------------------------------------------------------------------
+
+func _think(pd: Pedestrian, session: JobSession) -> void:
+	_act_t += THINK
+	_doors_on_path(pd)
+	_check_events(pd, session)
+	if not pd.is_standing():
+		return
+	if _leash(pd):
+		return
+	if _maybe_move_house(pd, session):
+		return
+	var players: Array[Player] = _players_here()
+	if not _greeted and not players.is_empty() and _closest(pd, players)[1] < 7.0:
+		_greeted = true
+		_say_event("greet", "normal", true)
+	match trait_id:
+		"nerwus":
+			_do_follow(pd, players, 1.5, true, 1.25)
+		"gadula":
+			_do_follow(pd, players, 1.9, false, 1.05)
+		"pedant":
+			if not _carriers(players).is_empty():
+				_do_follow(pd, players, 2.6, true, 1.0)
+			else:
+				_do_hang(pd, players)
+		"sknera":
+			_do_door(pd, players)
+		"pomocny":
+			_do_help(pd, players, session)
+		_:
+			_do_hang(pd, players)
+	_chatter(pd, players)
+
+
+## Wyszedł poza działkę (popchnięty, przewrócony) - wraca; daleko - "przenosi się" z powrotem.
+func _leash(pd: Pedestrian) -> bool:
+	var nav: HouseNav = _nav()
+	if nav == null:
+		return false
+	if nav.in_area(pd.global_position, 0.6) and pd.global_position.y > nav.house.global_position.y - 3.0:
+		return false
+	if not nav.in_area(pd.global_position, 12.0) or pd.global_position.y < nav.house.global_position.y - 3.0:
+		pd.global_position = nav.closest(pd.global_position)
+		pd._ground_y = pd.global_position.y
+		_stop(pd)
+		return true
+	if not _moving:
+		var back: Vector3 = nav.closest(pd.global_position)
+		pd.goal = back
+		pd.has_goal = true
+		pd.face_on = false
+		_path = PackedVector3Array([pd.global_position, back])
+		_goal_pt = back
+		_moving = true
+		_progress_d = INF
+		_speed = 1.0
+	return true
+
+
+## Gracze przy tym domu (działka z zapasem).
+func _players_here() -> Array[Player]:
+	var out: Array[Player] = []
+	var nav: HouseNav = _nav()
+	if nav == null:
+		return out
+	for pid: int in Net.players:
+		var pl := Net.players[pid] as Player
+		if pl != null and is_instance_valid(pl) and nav.in_area(pl.global_position, 4.0):
+			out.append(pl)
+	return out
+
+
+## [gracz, odległość] - najbliższy z listy.
+func _closest(pd: Pedestrian, list: Array) -> Array:
+	var best: Player = null
+	var bd: float = INF
+	for pl: Player in list:
+		var d: float = pl.global_position.distance_to(pd.global_position)
+		if d < bd:
+			bd = d
+			best = pl
+	return [best, bd]
+
+
+## Gracze, którzy coś teraz niosą (trzymają rzecz ze zlecenia).
+func _carriers(players: Array[Player]) -> Array[Player]:
+	var holding: Dictionary = {}
+	var session := get_parent() as JobSession
+	if session != null:
+		for entry in session._items:
+			if is_instance_valid(entry) and (entry as Grabbable).holder_count > 0:
+				for peer: int in (entry as Grabbable).holders:
+					holding[peer] = true
+	var out: Array[Player] = []
+	for pl: Player in players:
+		if holding.has(pl.get_multiplayer_authority()) or holding.has(int(String(pl.name))):
+			out.append(pl)
+	return out
+
+
+func _face(pd: Pedestrian, p: Vector3) -> void:
+	pd.face_target = p
+	pd.face_on = true
+
+
+func _set_gesture(g: String) -> void:
+	if g == _gesture:
+		return
+	_gesture = g
+	var pd: Pedestrian = ped()
+	if pd != null:
+		pd.gesture = g
+	_send("_rpc_gesture", [g])
+
+
+## Idzie za graczem (najchętniej za tym, kto coś niesie) i staje w odległości `dist`.
+## Nerwus co jakiś czas wchodzi niosącemu przed nos ("uważaj na framugę!").
+func _do_follow(pd: Pedestrian, players: Array[Player], dist: float, carrier_first: bool, speed: float) -> void:
+	if players.is_empty():
+		_do_hang(pd, players)
+		return
+	var pool: Array[Player] = []
+	if carrier_first:
+		pool = _carriers(players)
+	if pool.is_empty():
+		pool = players
+	var c: Array = _closest(pd, pool)
+	var pl: Player = c[0]
+	var d: float = c[1]
+	var target: Vector3 = pl.global_position
+	_face(pd, target)
+	_cut_t -= THINK
+	if trait_id == "nerwus" and _cut_t <= 0.0 and not _carriers([pl]).is_empty() and d < 5.0:
+		_cut_t = _rng.randf_range(14.0, 22.0)
+		var fwd: Vector3 = -pl.global_basis.z
+		fwd.y = 0.0
+		if _go_to(pd, target + fwd.normalized() * 1.7, 1.6):
+			_act = "cut"
+			_act_t = 0.0
+			_set_gesture("point")
+			_say_event("cut", "normal", false)
+			return
+	if _act == "cut" and (_moving or _act_t < 2.5):
+		return
+	_act = "follow"
+	var far: bool = d > 6.0
+	var gest: String = "talk" if trait_id == "gadula" else ("hips" if trait_id == "nerwus" else "cross")
+	if d <= dist + 0.6:
+		if _moving:
+			_stop(pd)
+		_set_gesture(gest)
+		return
+	_set_gesture("" if far else gest)
+	var away: Vector3 = pd.global_position - target
+	away.y = 0.0
+	var want: Vector3 = target + (away.normalized() if away.length() > 0.1 else Vector3.FORWARD) * dist
+	if not _moving or _goal_pt.distance_to(_nav().closest(want)) > 0.8:
+		if not _go_to(pd, want, speed * (2.2 if far else 1.0)):
+			_go_to(pd, target, speed * (2.2 if far else 1.0))
+
+
+## Stoi w jednym miejscu (w domu), co jakiś czas przechodzi gdzie indziej. Patrzy na graczy.
+func _do_hang(pd: Pedestrian, players: Array[Player]) -> void:
+	if _moving:
+		return
+	var c: Array = _closest(pd, players)
+	if c[0] != null and float(c[1]) < 9.0:
+		_face(pd, (c[0] as Player).global_position)
+	_idle_left -= THINK
+	if _act != "hang":
+		_act = "hang"
+		_idle_left = 0.0
+	match trait_id:
+		"wyluz":
+			_set_gesture("phone" if int(_act_t / 20.0) % 2 == 0 else "cross")
+		"pedant":
+			_set_gesture("cross")
+		"nerwus":
+			_set_gesture("hips")
+		"gadula":
+			_set_gesture("phone" if players.is_empty() else "talk")
+		_:
+			_set_gesture("cross" if int(_act_t / 15.0) % 2 == 0 else "")
+	if _idle_left > 0.0:
+		return
+	var long: Vector2 = Vector2(18.0, 40.0) if trait_id == "wyluz" else Vector2(7.0, 16.0)
+	_idle_left = _rng.randf_range(long.x, long.y)
+	var nav: HouseNav = _nav()
+	for attempt in 8:
+		var p: Vector3 = nav.random_point(true)
+		if pd.global_position.distance_to(p) < 2.0:
+			continue
+		if _go_to(pd, p, 1.0):
+			_set_gesture("")
+			return
+
+
+## Sknera: stoi przy drzwiach wejściowych (od strony ulicy) i patrzy, co wynoszą.
+func _do_door(pd: Pedestrian, players: Array[Player]) -> void:
+	var nav: HouseNav = _nav()
+	var spot: Vector3 = _door_spot(nav)
+	var c: Array = _closest(pd, players)
+	if c[0] != null and float(c[1]) < 12.0:
+		_face(pd, (c[0] as Player).global_position)
+	_set_gesture("cross" if not _moving else "")
+	if _moving:
+		return
+	if _flat(pd.global_position, spot) > 1.0:
+		_go_to(pd, spot, 1.0)
+
+
+## Miejsce przy drzwiach od ulicy: na zewnątrz, krok w bok od wejścia (nie w przejściu).
+func _door_spot(nav: HouseNav) -> Vector3:
+	var best: Door = null
+	var best_z: float = INF
+	for door: Door in nav.doors:
+		var l: Vector3 = nav.house.to_local(door.global_position)
+		if l.y < 1.5 and l.z < best_z:
+			best_z = l.z
+			best = door
+	var local := Vector3(1.6, 0.1, -JobHouse.LOT_SIZE.y * 0.5 - 0.5)
+	if best != null:
+		var l: Vector3 = nav.house.to_local(best.global_position)
+		local = Vector3(l.x + 1.4, l.y + 0.1, l.z - 1.4)
+	return nav.closest(nav.house.global_transform * local)
+
+
+## Pomocny: bierze drobiazg z domu i wynosi przed dom (w nowym mieszkaniu - stoi i patrzy).
+func _do_help(pd: Pedestrian, players: Array[Player], session: JobSession) -> void:
+	if where != 0 or session == null:
+		_help_drop(pd, false)
+		_do_hang(pd, players)
+		return
+	match _help_phase:
+		0:
+			_help_item = _help_pick(pd, session)
+			if _help_item == null:
+				_do_hang(pd, players)
+				return
+			if _go_to(pd, _help_item.global_position, 1.1):
+				_help_phase = 1
+				_act = "help"
+				_set_gesture("")
+				if _rng.randf() < 0.5:
+					_say_line(_pick_line("help_take"), "normal")
+			else:
+				_help_item = null
+		1:
+			if not _help_ok():
+				_help_reset()
+				return
+			if _flat(pd.global_position, _help_item.global_position) < 1.1:
+				_stop(pd)
+				_face(pd, _help_item.global_position)
+				_help_phase = 2
+				_act_t = 0.0
+			elif not _moving:
+				_help_reset()
+		2:
+			if not _help_ok():
+				_help_reset()
+				return
+			if _act_t > 0.8:
+				_help_item.set_carrier(pd)
+				_send("_rpc_carry", [ped_id, _help_item.get_path()])
+				var nav: HouseNav = _nav()
+				var out: Vector3 = nav.house.global_transform * Vector3(_rng.randf_range(-3.5, 3.5), 0.2,
+						-JobHouse.LOT_SIZE.y * 0.5 - _rng.randf_range(0.8, 1.8))
+				if _go_to(pd, out, 0.9):
+					_help_phase = 3
+				else:
+					_help_drop(pd, false)
+		3:
+			if not is_instance_valid(_help_item) or _help_item._destroyed or _help_item.carrier != pd:
+				_help_reset()
+				return
+			if _help_item.holder_count > 0:
+				_help_drop(pd, false)  # gracz mu wziął z rąk
+				return
+			if not _moving:
+				_help_drop(pd, _rng.randf() < HELP_DROP)
+
+
+func _help_ok() -> bool:
+	return is_instance_valid(_help_item) and not _help_item._destroyed and _help_item.holder_count == 0 \
+			and _help_item.carrier == null
+
+
+func _help_reset() -> void:
+	_help_item = null
+	_help_phase = 0
+	_idle_left = 2.0
+
+
+## Rzecz do wyniesienia: lekka, mała, w starym domu, nikt jej nie trzyma, osiągalna.
+func _help_pick(pd: Pedestrian, session: JobSession) -> Grabbable:
+	var nav: HouseNav = _nav()
+	var best: Grabbable = null
+	var best_d: float = INF
+	for entry in session._items:
+		if not is_instance_valid(entry):
+			continue
+		var it := entry as Grabbable
+		if it._destroyed or it.holder_count > 0 or it.carrier != null or it.mass > HELP_MASS \
+				or maxf(it.size.x, maxf(it.size.y, it.size.z)) > HELP_SIZE:
+			continue
+		if not nav.is_inside(it.global_position):
+			continue
+		var d: float = it.global_position.distance_to(pd.global_position)
+		if d < best_d and nav.path_length(nav.closest(pd.global_position), it.global_position) < 40.0:
+			best_d = d
+			best = it
+	return best
+
+
+## Odkłada niesioną rzecz (oops - wypada mu z rąk: obicie jak przy upadku).
+func _help_drop(pd: Pedestrian, oops: bool) -> void:
+	if is_instance_valid(_help_item) and _help_item.carrier == pd:
+		_help_item.set_carrier(null)
+		_help_item.linear_velocity = Vector3(0, -0.5, 0) if not oops else Vector3(0, -3.0, 0) + pd.facing() * 1.5
+		_send("_rpc_drop", [ped_id, _help_item.get_path()])
+		if oops:
+			_help_item._apply_damage(3.5, Time.get_ticks_msec() / 1000.0)
+			_say_line(_pick_line("help_oops"), "normal", true)
+			tally["help_oops"] = int(tally.get("help_oops", 0)) + 1
+		else:
+			tally["helped"] = int(tally.get("helped", 0)) + 1
+			if _rng.randf() < 0.5:
+				_say_line(_pick_line("help_done"), "happy")
+	_help_reset()
+
+
+## Gada sam z siebie: gaduła ciągle, nerwus poganiania, reszta czasem.
+func _chatter(pd: Pedestrian, players: Array[Player]) -> void:
+	if players.is_empty() or _say_t > -1.0:
+		return
+	var c: Array = _closest(pd, players)
+	if float(c[1]) > 8.0:
+		return
+	var chance: float = {"gadula": 0.18, "nerwus": 0.06, "pedant": 0.04, "sknera": 0.04, "pomocny": 0.03,
+			"wyluz": 0.015}.get(trait_id, 0.03)
+	if _rng.randf() > chance:
+		return
+	if mood < 30.0 and _rng.randf() < 0.5:
+		_say_event("angry_idle", "angry", false)
+	elif mood >= 85.0 and _rng.randf() < 0.4:
+		_say_event("happy_idle", "happy", false)
+	elif trait_id == "nerwus" and _carriers(players).is_empty():
+		_say_event("nag", "normal", false)
+		_idle_nag_t += 1.0
+		if _idle_nag_t >= 2.0:
+			_idle_nag_t = 0.0
+			_hurt(2.0, "")
+	else:
+		_say_event("idle", "normal", false)
+
+
+# --- Wydarzenia i nastrój (host) ------------------------------------------------------------------
+
+func _check_events(pd: Pedestrian, session: JobSession) -> void:
+	# Przewrócony (bus, pchnięcie, rzucony mebel).
+	var down: bool = pd.state == Pedestrian.DOWN
+	if down and not _was_down:
+		_hurt(14.0, "")
+		_note("client_knocked")
+		_stop(pd)
+		if _help_phase == 3:
+			_help_drop(pd, true)
+	if not down and _was_down and pd.is_standing():
+		_say_event("knocked", "angry", true)
+		_set_gesture("fist")
+		_act = ""
+	_was_down = down
+	# Popychanie (gracz na niego napiera).
+	_push_t -= THINK
+	if pd._push.length() > 0.6 and _push_t <= 0.0:
+		_push_t = 4.0
+		_hurt(2.5, "")
+		_say_event("shoved", "angry" if trait_id == "nerwus" else "normal", false)
+	if session == null:
+		return
+	# Zniszczone rzeczy (znikają) i postawione na miejscu.
+	var destroyed: int = 0
+	for entry in session._items:
+		if not is_instance_valid(entry) or (entry as Grabbable)._destroyed:
+			destroyed += 1
+	if destroyed > _destroyed_seen:
+		_destroyed_seen = destroyed
+		_hurt(12.0 * (1.5 if trait_id == "pedant" else 1.0), "")
+	if _last_placed >= 0 and session.placed_count > _last_placed:
+		var gain: float = 4.0 if trait_id == "pedant" else 2.0
+		_set_mood(mood + gain)
+		if where == 1 and _rng.randf() < 0.6:
+			_say_event("placed", "happy", false)
+	_last_placed = session.placed_count
+	if _last_delivered >= 0 and session.delivered_count > _last_delivered:
+		_set_mood(mood + 0.5)
+	_last_delivered = session.delivered_count
+
+
+func _on_damage(peer_id: int, item_name: String, loss: int) -> void:
+	if not _ready_host or where < 0:
+		if peer_id == Ledger.THIEF:
+			_hurt(10.0, "")
+		return
+	if peer_id == Ledger.THIEF:
+		_hurt(10.0, "")
+		_say_event("stolen", "angry", true, item_name)
+		return
+	var k: float = 1.5 if trait_id == "pedant" else 1.0
+	_hurt(clampf(float(loss) / 12.0, 1.0, 12.0) * k, "")
+	# Komentuje tylko to, co widział (blisko niego albo duża strata).
+	var pd: Pedestrian = ped()
+	var near: bool = pd != null and _players_here().any(func(pl: Player) -> bool:
+		return pl.global_position.distance_to(pd.global_position) < 12.0)
+	if not near and loss < 150:
+		return
+	if loss >= 120:
+		_say_event("damage_big", "angry", true, item_name)
+	else:
+		_say_event("damage_small", "angry" if trait_id in ["nerwus", "pedant", "sknera"] else "normal", false, item_name)
+
+
+## Emotka gracza (Emotes.start - u wszystkich; tu tylko host i tylko blisko klienta).
+func on_emote(player: Player, id: String) -> void:
+	if not multiplayer.is_server() or not _ready_host:
+		return
+	var pd: Pedestrian = ped()
+	if pd == null or player == null or player.global_position.distance_to(pd.global_position) > 9.0:
+		return
+	var inside: bool = _nav() != null and _nav().is_inside(player.global_position)
+	var delta: float = {"pee": -14.0, "fart": -5.0, "nap": -6.0, "beer": -3.0, "smoke": -2.0 if not inside else -5.0,
+			"boss": -1.0, "cash": 1.0, "nose": -2.0}.get(id, 0.0)
+	match trait_id:
+		"gadula":
+			if id == "beer":
+				delta = 4.0
+			elif id == "fart":
+				delta = 1.0
+		"wyluz":
+			if id in ["beer", "smoke", "nap"]:
+				delta = 1.0
+		"sknera":
+			if id == "cash":
+				delta = 8.0
+		"nerwus":
+			if id in ["nap", "boss"]:
+				delta *= 2.0
+	var key: String = "emote_" + id
+	if delta >= 0.0:
+		_set_mood(mood + delta)
+		_say_event(key + "_ok", "happy", true)
+	else:
+		_hurt(-delta, "")
+		_say_event(key, "angry" if delta <= -5.0 else "normal", true)
+	_note("client_saw_" + id)
+
+
+func _hurt(amount: float, line: String) -> void:
+	_set_mood(mood - amount * float(info.get("anger", 1.0)))
+	if line != "":
+		_say_line(line, "angry")
+
+
+func _set_mood(m: float) -> void:
+	var old_word: String = mood_word(mood)
+	mood = clampf(m, 0.0, 100.0)
+	mood_changed.emit()
+	if mood_word(mood) != old_word and multiplayer.is_server():
+		_set_gesture("fist" if mood < 25.0 else _gesture)
+
+
+func _note(event: String) -> void:
+	tally[event] = int(tally.get(event, 0)) + 1
+	var session := get_parent() as JobSession
+	if session != null:
+		session.note(event)
+
+
+# --- Przeprowadzka klienta ----------------------------------------------------------------------
+
+func _maybe_move_house(pd: Pedestrian, session: JobSession) -> bool:
+	if where != 0 or session == null or houses.size() < 2 or houses[1] == null:
+		return false
+	if _help_phase == 3:
+		return false
+	var nav: HouseNav = _nav()
+	var anyone_here: bool = false
+	for pid: int in Net.players:
+		var pl := Net.players[pid] as Player
+		if pl != null and pl.global_position.distance_to(nav.house.global_position) < AWAY_DIST:
+			anyone_here = true
+	_away_t = 0.0 if anyone_here else _away_t + THINK
+	var share: float = float(session.delivered_count) / maxf(float(session.total_count), 1.0)
+	if share < MOVE_SHARE and not (session.delivered_count > 0 and _away_t > AWAY_TIME):
+		return false
+	_say_event("taxi", "normal", true)
+	_help_drop(pd, false)
+	_manager.despawn(ped_id)
+	where = -1
+	_taxi_t = TAXI_TIME
+	_send("_rpc_where", [where])
+	return true
+
+
+func _arrive_destination() -> void:
+	where = 1
+	var nav: HouseNav = _nav_for(1)
+	_moving = false
+	_act = ""
+	_greeted = true  # "jestem!" zamiast drugiego powitania
+	# Wysiada z taksówki na chodniku przed domem i idzie do środka.
+	var curb: Vector3 = nav.closest(nav.house.global_transform * Vector3(_rng.randf_range(-2.0, 2.0), 0.2,
+			-JobHouse.LOT_SIZE.y * 0.5 - HouseNav.FRONT + 0.6))
+	var to: Vector3 = nav.house.global_position - curb
+	_spawn_at(curb, atan2(-to.x, -to.z))
+	_send("_rpc_where", [where])
+	var pd: Pedestrian = ped()
+	if pd != null:
+		_go_to(pd, _start_spot(nav), 1.0)
+	_say_event("arrive", "normal", true)
+
+
+# --- Kwestie -------------------------------------------------------------------------------------
+
+func _say_event(key: String, tone: String, important: bool, item: String = "") -> void:
+	if not important and _say_t > 0.0:
+		return
+	if important and _say_t > SAY_GAP - 1.2:
+		return  # przed chwilą coś mówił - nie przerywa sam sobie
+	var line: String = _pick_line(key)
+	if line == "":
+		return
+	_say_line(ClientLines._capital(line.replace("{item}", item.to_lower())), tone, important)
+
+
+func _pick_line(key: String) -> String:
+	var own: Dictionary = ClientLines.BY_TRAIT.get(trait_id, {})
+	var pool: Array = own.get(key, [])
+	if pool.is_empty() or (ClientLines.COMMON.has(key) and _rng.randf() < 0.35):
+		var common: Array = ClientLines.COMMON.get(key, [])
+		if not common.is_empty():
+			pool = common
+	if pool.is_empty():
+		return ""
+	var line: String = pool[_rng.randi_range(0, pool.size() - 1)]
+	return ClientLines.voice(line, int(client.get("variant", 0)), _rng)
+
+
+func _say_line(text: String, tone: String, _important: bool = false) -> void:
+	_say_t = SAY_GAP + text.length() * 0.03
+	_send("_rpc_say", [text, tone])
+
+
+# --- Sieć (u wszystkich) -------------------------------------------------------------------------
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_setup(id: int, w: int) -> void:
+	ped_id = id
+	where = w
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_where(w: int) -> void:
+	where = w
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _rpc_mood(m: float) -> void:
+	mood = m
+	mood_changed.emit()
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_say(text: String, tone: String) -> void:
+	if _bubble != null:
+		_bubble.ped = ped()
+		_bubble.say(text, tone)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_gesture(g: String) -> void:
+	_gesture = g
+	var pd: Pedestrian = ped()
+	if pd != null:
+		pd.gesture = g
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_carry(id: int, item_path: NodePath) -> void:
+	var m: PedestrianManager = PedestrianManager.instance
+	var pd: Pedestrian = m.peds.get(id) if m != null else null
+	var it := get_node_or_null(item_path) as Grabbable
+	if it != null and pd != null:
+		it.set_carrier(pd)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_drop(_id: int, item_path: NodePath) -> void:
+	var it := get_node_or_null(item_path) as Grabbable
+	if it != null:
+		it.set_carrier(null)

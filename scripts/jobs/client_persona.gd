@@ -2,7 +2,9 @@ class_name ClientPersona
 extends RefCounted
 ## Klient zlecenia: wygląd (model przechodnia - Pedestrian.VARIANTS) i ksywka pasująca do postaci.
 ## Ta sama osoba jest na karcie zlecenia i wystawia opinię po robocie (ReviewWriter).
-##   {variant: int, name: String, look: int (ziarno selfie: poza, tło, kadr)}
+##   {variant: int, name: String, look: int (ziarno selfie: poza, tło, kadr), trait: String}
+## Charakter (TRAITS) widać na karcie zlecenia - od niego zależy, co klient robi w mieszkaniu
+## (JobClient), jak szybko się wkurza i co z tego ma firma (premie przy rozliczeniu).
 
 ## Ziomek (czapka, fioletowa koszula, łańcuch) - ksywki z ulicy i z rapu.
 const NAMES_ZIOMEK: Array[String] = ["Big Jay", "Lil Tony", "Dżamal z Pragi", "Darnell", "MC Kwame",
@@ -13,6 +15,35 @@ const NAMES_ZIOMEK: Array[String] = ["Big Jay", "Lil Tony", "Dżamal z Pragi", "
 const NAMES_KARK: Array[String] = ["Maniu", "Adi", "Seba", "Dzik", "Byku", "Łysy", "Kafar", "Gruby Rysiek",
 		"Mati Mięsień", "Szczena", "Brzytwa", "Młody z Rejonu", "Kiełbasa", "Zdzichu Bandzior", "Kark",
 		"Grucha", "Waldi Klata", "Bolo", "Mariuszek", "Tadek Sztanga"]
+
+
+## Charaktery klientów:
+##   name, short (opis na karcie), plus / minus (zaleta i wada na karcie), anger (jak szybko się
+##   wkurza - mnożnik złych wydarzeń), calm (jak szybko mu przechodzi - nastrój na sekundę
+##   w stronę MOOD_REST), share (jak często się trafia).
+const TRAITS: Dictionary = {
+	"nerwus": {"name": "Nerwus", "short": "Łazi za wami krok w krok, pogania i wchodzi pod nogi.",
+			"plus": "dopłaca za szybką robotę (+15%)", "minus": "wkurza się błyskawicznie",
+			"anger": 1.8, "calm": 0.03, "share": 1.0, "color": Color(0.93, 0.36, 0.3)},
+	"wyluz": {"name": "Wyluzowany", "short": "Stoi z boku i nie przeszkadza. Mało co go rusza.",
+			"plus": "+20% czasu na zlecenie", "minus": "napiwek najwyżej symboliczny",
+			"anger": 0.5, "calm": 0.12, "share": 1.0, "color": Color(0.35, 0.75, 0.45)},
+	"pedant": {"name": "Pedant", "short": "Patrzy na ręce i pilnuje, żeby wszystko stało równo.",
+			"plus": "+15% za wszystko na swoim miejscu", "minus": "każda rysa boli go podwójnie",
+			"anger": 1.2, "calm": 0.05, "share": 0.9, "color": Color(0.35, 0.55, 0.9)},
+	"gadula": {"name": "Gaduła", "short": "Chodzi za wami i gada. Bez przerwy. O wszystkim.",
+			"plus": "zadowolony daje na piwo (+10%)", "minus": "zagaduje i plącze się pod nogami",
+			"anger": 0.7, "calm": 0.08, "share": 0.9, "color": Color(0.85, 0.6, 0.2)},
+	"sknera": {"name": "Sknera", "short": "Stoi w drzwiach i liczy każdą złotówkę.",
+			"plus": "za spóźnienie potrąci o połowę mniej", "minus": "szkody liczy x1,5, napiwków nie daje",
+			"anger": 1.0, "calm": 0.05, "share": 0.8, "color": Color(0.6, 0.5, 0.35)},
+	"pomocny": {"name": "Złota rączka", "short": "Rwie się do pomocy - sam wynosi drobiazgi przed dom.",
+			"plus": "wynosi drobne rzeczy za was", "minus": "czasem coś upuści",
+			"anger": 0.9, "calm": 0.07, "share": 0.8, "color": Color(0.65, 0.4, 0.8)},
+}
+## Wyluzowany: tyle razy więcej czasu na zlecenie.
+const CALM_TIME: float = 1.2
+const TRAIT_ORDER: Array[String] = ["nerwus", "wyluz", "pedant", "gadula", "sknera", "pomocny"]
 
 
 static func names_for(variant: int) -> Array[String]:
@@ -32,8 +63,34 @@ static func roll(rng: RandomNumberGenerator) -> Dictionary:
 			variant = i
 			break
 	var pool: Array[String] = names_for(variant)
+	var look: int = rng.randi_range(1, 999999)
 	return {"variant": variant, "name": pool[rng.randi_range(0, pool.size() - 1)],
-			"look": rng.randi_range(1, 999999)}
+			"look": look, "trait": trait_for(look)}
+
+
+## Charakter z ziarna klienta (bez dodatkowego losowania - starsze zlecenia też go mają).
+static func trait_for(look: int) -> String:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(look * 92821 + 17)
+	var total: float = 0.0
+	for id: String in TRAIT_ORDER:
+		total += float(TRAITS[id]["share"])
+	var x: float = r.randf() * total
+	for id: String in TRAIT_ORDER:
+		x -= float(TRAITS[id]["share"])
+		if x <= 0.0:
+			return id
+	return TRAIT_ORDER[0]
+
+
+## Charakter klienta ze zlecenia (id z TRAITS).
+static func trait_of(job: Dictionary) -> String:
+	var c: Dictionary = of(job)
+	return String(c.get("trait", trait_for(int(c.get("look", 1)))))
+
+
+static func trait_info(id: String) -> Dictionary:
+	return TRAITS.get(id, TRAITS["wyluz"])
 
 
 ## Klient ze zlecenia (starsze zapisy bez klienta - zastępczy, stały dla tytułu).

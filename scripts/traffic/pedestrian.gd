@@ -136,6 +136,17 @@ var goal: Vector3 = Vector3.ZERO
 var has_goal: bool = false
 var busy: bool = false
 var speed_mult: float = 1.0
+## Nie znika, gdy nikt go nie widzi (klient zlecenia - JobClient pilnuje go sam).
+var persistent: bool = false
+## Stojąc, obraca się przodem do tego punktu (face_on) - klient patrzy na graczy.
+var face_target: Vector3 = Vector3.ZERO
+var face_on: bool = false
+## Gest rąk (klient): "" / hips (ręce na biodrach) / fist (grozi pięścią) / point (wskazuje)
+## / talk (gestykuluje) / phone (telefon przy uchu) / cross (ręce skrzyżowane). U każdego gracza.
+var gesture: String = ""
+var _gest_w: float = 0.0
+var _gest_last: String = ""
+var _gest_t: float = 0.0
 var _hand_bone: int = -2
 ## Niesiony przedmiot (u wszystkich - Grabbable.set_carrier): wymiary i chwyt (jedna ręka / obie).
 var carry_size: Vector3 = Vector3.ZERO
@@ -184,7 +195,8 @@ func _ready() -> void:
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	anim.mixer_applied.connect(func() -> void:
 		fix_pose(skeleton, _fix_w, variant)
-		_carry_arms())
+		_carry_arms()
+		_gesture_arms())
 	ragdoll = Ragdoll.new()
 	ragdoll.name = "Ragdoll"
 	ragdoll.character = self
@@ -377,6 +389,11 @@ func host_tick(dt: float) -> void:
 	if state == WAIT and node_c >= 0:
 		look = g.pos[node_c] - g.pos[node_b]  # patrzy na drugą stronę ulicy
 	look.y = 0.0
+	if face_on and look.length() <= 0.15:
+		look = face_target - global_position
+		look.y = 0.0
+		if look.length() > 0.05:
+			look = look.normalized()  # stoi - odwraca się do celu (spokojnie, jak przy marszu)
 	if look.length() > (0.15 if state != WAIT else 0.01):
 		var yaw: float = atan2(-look.x, -look.z)
 		rotation.y = lerp_angle(rotation.y, yaw, minf(1.0, dt * 6.0))
@@ -480,6 +497,79 @@ func _two_bone(ia: int, ib: int, ic: int, target: Vector3, pole: Vector3, w: flo
 	c = sk.get_bone_global_pose(ic).origin
 	var q2 := Quaternion((c - b).normalized(), (a + dir * d - b).normalized())
 	_rotate_global(sk, ib, Basis(Quaternion.IDENTITY.slerp(q2, w)))
+
+
+## Czubek głowy nad stopami [m] (dymek klienta).
+func head_height() -> float:
+	return float(_v["height"]) * SCALE * size
+
+
+## Gest rąk (klient zlecenia) - IK jak przy noszeniu, płynnie (_gest_w), po animacji.
+func _gesture_arms() -> void:
+	var dt: float = get_process_delta_time()
+	var want: bool = gesture != "" and state != DOWN and state != UP and not is_carrying()
+	if want and gesture != _gest_last:
+		if _gest_w > 0.05:
+			want = false  # najpierw opuszcza ręce ze starego gestu
+		else:
+			_gest_last = gesture
+	_gest_w = move_toward(_gest_w, 1.0 if want else 0.0, dt * 3.5)
+	if _gest_w <= 0.001 or _gest_last == "":
+		return
+	_gest_t += dt
+	if _arm_bones.is_empty():
+		for arm_side: Array in [["Right", 1.0], ["Left", -1.0]]:
+			var ids: Array = []
+			for part: String in ["Arm", "ForeArm", "Hand"]:
+				ids.append(skeleton.find_bone("mixamorig_%s%s" % [arm_side[0], part]))
+			ids.append(arm_side[1])
+			_arm_bones.append(ids)
+	var h: float = head_height()
+	var to_sk: Transform3D = skeleton.global_transform.affine_inverse()
+	var yaw := Basis(Vector3.UP, rotation.y)
+	var fwd: Vector3 = -yaw.z
+	var base: Vector3 = global_position
+	var t: float = _gest_t
+	for arm: Array in _arm_bones:
+		if int(arm[0]) < 0 or int(arm[1]) < 0 or int(arm[2]) < 0:
+			continue
+		var sgn: float = arm[3]  # +1 prawa
+		var side: Vector3 = yaw.x * sgn
+		var shoulder: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(arm[0]).origin
+		var hand := Vector3.INF
+		var pole: Vector3 = Vector3.DOWN + side * 0.6 - fwd * 0.4
+		match _gest_last:
+			"hips":
+				hand = base + Vector3.UP * 0.55 * h + side * 0.17 * h + fwd * 0.02 * h
+				pole = side * 1.0 - fwd * 0.6
+			"cross":
+				hand = base + Vector3.UP * 0.68 * h - side * 0.06 * h + fwd * 0.13 * h \
+						+ Vector3.UP * 0.02 * h * sgn
+				pole = Vector3.DOWN * 0.6 + side * 0.4 + fwd * 0.3
+			"fist":
+				if sgn > 0.0:
+					hand = shoulder + Vector3.UP * (0.3 + 0.04 * sin(t * 16.0)) * h + fwd * 0.12 * h + side * 0.05 * h
+					pole = side * 1.0 + Vector3.DOWN * 0.3
+				else:
+					hand = base + Vector3.UP * 0.55 * h + side * 0.17 * h
+					pole = side * 1.0 - fwd * 0.6
+			"point":
+				if sgn > 0.0:
+					hand = shoulder + fwd * 0.42 * h + Vector3.UP * (0.03 + 0.015 * sin(t * 9.0)) * h + side * 0.04 * h
+					pole = Vector3.DOWN + side * 0.5
+			"talk":
+				var ph: float = t * (3.1 if sgn > 0.0 else 2.3) + (0.0 if sgn > 0.0 else 1.7)
+				hand = base + Vector3.UP * (0.62 + 0.05 * sin(ph)) * h + fwd * (0.2 + 0.05 * cos(ph * 1.3)) * h \
+						+ side * (0.14 + 0.04 * sin(ph * 0.7)) * h
+				pole = Vector3.DOWN + side * 0.8
+			"phone":
+				if sgn > 0.0:
+					var head_p: Vector3 = base + Vector3.UP * 0.93 * h
+					hand = head_p + side * 0.08 * h + fwd * 0.02 * h
+					pole = Vector3.DOWN + side * 0.6 + fwd * 0.3
+		if hand == Vector3.INF:
+			continue
+		_two_bone(arm[0], arm[1], arm[2], to_sk * hand, (to_sk.basis * pole).normalized(), _gest_w)
 
 
 ## Prosto do punktu `goal` (poza siecią chodników - po przedmiot w ogrodzie), zwalnia na końcu.

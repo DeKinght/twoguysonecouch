@@ -147,7 +147,7 @@ func _row(index: int, f: Dictionary) -> Control:
 		stats.add_child(ComputerScreen.label("Podebrali wam: %d" % f["taken"], 16,
 				UITheme.DANGER_HOVER if int(f["taken"]) > 0 else UITheme.MUTED))
 	else:
-		stats.add_child(ComputerScreen.label("Opinii: %d" % Company.reviews.size(), 16, UITheme.MUTED))
+		stats.add_child(ComputerScreen.label("Opinii: %d" % Company.review_total(), 16, UITheme.MUTED))
 	return card
 
 

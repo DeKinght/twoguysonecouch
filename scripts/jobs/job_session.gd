@@ -160,12 +160,23 @@ func stats() -> Dictionary:
 func result() -> Dictionary:
 	if multiplayer.is_server():
 		_count()
-	return JobCatalog.compute_result(job, stats(), Ledger.total_lost(), time_left)
+	return JobCatalog.compute_result(job, stats(), Ledger.total_lost(), time_left, client_state())
 
 
 ## Wypłata, gdyby zakończyć teraz (podgląd na komputerze i w HUD).
 func projected_pay() -> int:
-	return int(JobCatalog.compute_result(job, stats(), Ledger.total_lost(), time_left)["total_pay"])
+	return int(JobCatalog.compute_result(job, stats(), Ledger.total_lost(), time_left, client_state())["total_pay"])
+
+
+## Klient na miejscu (JobClient) albo null.
+func client() -> JobClient:
+	return get_node_or_null("Client") as JobClient
+
+
+## Charakter i nastrój klienta (do rozliczenia i opinii) - pusty, gdy klienta nie ma.
+func client_state() -> Dictionary:
+	var c: JobClient = client()
+	return c.state() if c != null else {}
 
 
 static func format_time(seconds: float) -> String:

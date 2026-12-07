@@ -391,7 +391,8 @@ func _server_finish(peer_id: int) -> void:
 func _review_context(result: Dictionary) -> Dictionary:
 	var live: bool = session != null and is_instance_valid(session)
 	var ctx: Dictionary = {"job": session.job if live else get_job(accepted_job), "result": result,
-			"time_left": session.time_left if live else 0.0, "events": session.events.duplicate() if live else {}}
+			"time_left": session.time_left if live else 0.0, "events": session.events.duplicate() if live else {},
+			"client": session.client_state() if live else {}}
 	var damage: int = 0
 	var per_item: Dictionary = {}
 	var stolen: Array = []

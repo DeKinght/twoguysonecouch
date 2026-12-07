@@ -119,6 +119,9 @@ const VOICE_EVENTS: Dictionary = {
 		"partner_drops": ["Jeden puścił, drugi nie utrzymał. Łamagi, kurwa, łamagi."],
 		"shoves": ["Popychali ludzi na chodniku. Na rejonie się tak bez powodu nie robi."],
 		"drift": ["Drifty busem pod blokiem. Nawet git, ale psy się przyglądały."],
+		"client_knocked": ["Mnie, klienta, na glebę położyli. Pod celą za to by była rozmowa."],
+		"client_angry": ["Nerwy mi szarpali jak klawisze na spacerniaku."],
+		"client_happy": ["Git chłopaki, pogadało się jak na spacerniaku."],
 	},
 }
 
@@ -174,13 +177,22 @@ const EVENTS: Dictionary = {
 	"partner_drops": ["Jeden puścił, drugi nie utrzymał – i mebel na ziemi. Klasyka."],
 	"drift": ["Drifty busem pod moim blokiem? Szanuję, ale kurwa."],
 	"shoves": ["Popychali ludzi na chodniku jak w tramwaju w godzinach szczytu."],
+	"client_knocked": ["Mnie samego przewrócili we własnym domu. MNIE. Klienta.",
+			"Jeden wpadł na mnie jak tur, leżałem na podłodze jak dywan."],
+	"client_angry": ["Cały czas mnie wkurwiali, ciśnienie mam do dziś.", "Nerwów mi napsuli na rok do przodu.",
+			"Stałem i patrzyłem, jak to robią, i aż mi się słabo robiło."],
+	"client_happy": ["Fajne chłopaki, dobrze się z nimi gadało.", "Atmosfera jak na grillu u szwagra.",
+			"Aż żal było, że już kończą."],
+	"client_helped": ["Sam im pomagałem nosić drobiazgi, ale nie narzekam – razem raźniej."],
+	"client_oops": ["Raz mi coś wypadło z rąk, ale to ich wina, bo mnie poganiali."],
 }
 
 ## Kolejność ważności (pierwsze trafiają do opinii na pewno, dalsze - jak starczy miejsca).
-const PRIORITY: Array[String] = ["nothing", "stolen", "destroyed", "damage_heavy", "peds_hit", "run_over",
+const PRIORITY: Array[String] = ["nothing", "stolen", "destroyed", "client_knocked", "damage_heavy", "peds_hit",
+		"run_over", "client_angry",
 		"missing", "late", "pee", "thief_scared", "beer", "van_crashes", "throw", "smoke", "fart", "nap",
-		"drift", "knockdowns", "partner_drops", "shoves", "unplaced", "damage_some", "fast", "all_placed",
-		"no_damage"]
+		"drift", "knockdowns", "partner_drops", "shoves", "client_oops", "unplaced", "damage_some", "client_happy",
+		"fast", "client_helped", "all_placed", "no_damage"]
 ## Ile zdań o wydarzeniach (najwyżej).
 const MAX_EVENTS: int = 3
 
@@ -229,6 +241,20 @@ static func stars_for(ctx: Dictionary) -> int:
 		score -= 1.0
 	if _fast(ctx):
 		score += 0.5
+	# Klient na miejscu: jak się czuł, to też liczy (JobClient - nastrój 0-100).
+	var client: Dictionary = ctx.get("client", {})
+	if not client.is_empty():
+		var mood: float = float(client.get("mood", 60.0))
+		if mood >= 85.0:
+			score += 0.75
+		elif mood >= 70.0:
+			score += 0.25
+		elif mood < 15.0:
+			score -= 1.5
+		elif mood < 30.0:
+			score -= 1.0
+		elif mood < 45.0:
+			score -= 0.5
 	return clampi(roundi(score), 1, 5)
 
 
@@ -275,12 +301,22 @@ static func _events(ctx: Dictionary) -> Array[String]:
 		"partner_drops": float(st.get("partner_drops", 0.0)) >= 2.0,
 		"drift": float(st.get("drift_time", 0.0)) >= 5.0,
 		"shoves": float(st.get("shoves", 0.0)) >= 6.0,
+		"client_knocked": int(ev.get("client_knocked", 0)) > 0,
+		"client_angry": _client_mood(ctx) < 30.0,
+		"client_happy": _client_mood(ctx) >= 85.0,
+		"client_helped": int((ctx.get("client", {}) as Dictionary).get("tally", {}).get("helped", 0)) >= 2,
+		"client_oops": int((ctx.get("client", {}) as Dictionary).get("tally", {}).get("help_oops", 0)) >= 1,
 	}
 	var out: Array[String] = []
 	for key: String in PRIORITY:
 		if on.get(key, false):
 			out.append(key)
 	return out
+
+
+static func _client_mood(ctx: Dictionary) -> float:
+	var client: Dictionary = ctx.get("client", {})
+	return float(client.get("mood", 60.0)) if not client.is_empty() else 60.0
 
 
 static func _vars(ctx: Dictionary, client: Dictionary, voice: int) -> Dictionary:

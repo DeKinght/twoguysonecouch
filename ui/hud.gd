@@ -44,6 +44,11 @@ var _job_placed: Label
 var _job_pay: Label
 var _job_text_chip: PanelContainer   ## zapasowy tekst (JobManager bez rozbicia na liczby)
 var _job_text: Label
+## Nastrój klienta na miejscu (JobClient): buźka + słowo.
+var _client_chip: PanelContainer
+var _client_face: MoodFace
+var _client_mood: Label
+var _client_word: String = ""
 var _job_chips: Array[PanelContainer] = []
 var _job_second: int = -1
 
@@ -419,11 +424,25 @@ func _build_job_bar() -> void:
 	_job_bar.add_child(pay)
 	_job_pay = _stat(pay, "coins")
 
+	_client_chip = _panel("CartoonPanel", 2.0)
+	_job_bar.add_child(_client_chip)
+	var mood_row := HBoxContainer.new()
+	mood_row.add_theme_constant_override("separation", 8)
+	_client_chip.add_child(mood_row)
+	_client_face = MoodFace.new()
+	_client_face.custom_minimum_size = Vector2(32, 32)
+	_client_face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mood_row.add_child(_client_face)
+	_client_mood = Label.new()
+	_client_mood.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	mood_row.add_child(_client_mood)
+	_client_chip.visible = false
+
 	_job_text_chip = _panel("CartoonPanel")
 	_job_bar.add_child(_job_text_chip)
 	_job_text = Label.new()
 	_job_text_chip.add_child(_job_text)
-	_job_chips = [_job_time_chip, progress, pay]
+	_job_chips = [_job_time_chip, progress, pay, _client_chip]
 
 
 ## Pasek zlecenia: JobSession (z rozbiciem na liczby) albo inny węzeł "job" z hud_text().
@@ -465,6 +484,17 @@ func _refresh_job() -> void:
 	_set_number(_job_delivered, "%d/%d" % [session.delivered_count, total])
 	_set_number(_job_placed, "%d/%d" % [session.placed_count, total])
 	_set_number(_job_pay, "%d zł" % session.projected_pay())
+	var client: JobClient = session.client()
+	_client_chip.visible = client != null
+	if client != null:
+		_client_face.mood = client.mood
+		var word: String = JobClient.mood_word(client.mood)
+		if word != _client_word:
+			_client_word = word
+			_client_mood.text = "%s: %s" % [String(client.client.get("name", "Klient")), word.to_lower()]
+			_client_chip.theme_type_variation = "CartoonGreen" if client.mood >= 65.0 \
+					else ("CartoonPanel" if client.mood >= 45.0 else ("CartoonYellow" if client.mood >= 25.0 else "CartoonRed"))
+			_bump(_client_chip, 1.2)
 
 
 # --- Skróty klawiszy (prawy dolny róg) ---------------------------------------------------
