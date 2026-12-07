@@ -1,7 +1,7 @@
 class_name ComputerGlyph
 extends Control
 ## Proste ikony rysowane liniami (darkweb, kafelki aplikacji) - bez plików graficznych.
-## Rodzaje: onion, lockpick, crowbar, cutter, drill, mask, gloves, bag, lamp, jammer, skull, lock.
+## Rodzaje: onion, lockpick, crowbar, cutter, drill, mask, gloves, bag, lamp, jammer, skull, lock, star.
 ## Użycie jako węzeł: ComputerGlyph.make("crowbar", kolor, 64), albo rysowanie w cudzym
 ## _draw(): ComputerGlyph.draw_glyph(self, "skull", rect, kolor).
 
@@ -30,6 +30,16 @@ static func draw_glyph(ci: CanvasItem, glyph: String, r: Rect2, c: Color) -> voi
 	var P := func(x: float, y: float) -> Vector2: return o + Vector2(x, y) * s
 	var bg := Color(0.04, 0.05, 0.05)
 	match glyph:
+		"star":
+			# Gwiazdka opinii (aplikacja "Opinie").
+			var pts := PackedVector2Array()
+			for k in 10:
+				var rad: float = s * (0.42 if k % 2 == 0 else 0.18)
+				var a: float = -PI / 2.0 + k * PI / 5.0
+				pts.append(P.call(0.5, 0.54) + Vector2(cos(a), sin(a)) * rad)
+			ci.draw_colored_polygon(pts, c)
+			pts.append(pts[0])
+			ci.draw_polyline(pts, c.darkened(0.25), w * 0.6, true)
 		"onion":
 			# Cebula: zaostrzona góra, kilka warstw.
 			var pts := PackedVector2Array()

@@ -228,6 +228,10 @@ func _server_finish(peer_id: int) -> void:
 			"Zlecenie: %s" % result.get("title", "przeprowadzka"))
 	# Nagrody "po imprezie": host zbiera statystyki i rozsyła przydział (dochodzi po podsumowaniu).
 	var credit: Dictionary = session.credit_by_peer() if session != null and is_instance_valid(session) else {}
+	# Opinia klienta: fakty ze zlecenia teraz (miasto zaraz zniknie), tekst - gdy host ma już
+	# statystyki wszystkich graczy (piwo, potrącenia, dzwony...).
+	var review_ctx: Dictionary = _review_context(result)
+	AwardTracker.results_ready.connect(func() -> void: _server_review(review_ctx), CONNECT_ONE_SHOT)
 	AwardTracker.server_finish({"delivered": credit.get("delivered", {}), "placed": credit.get("placed", {}),
 			"late": result.get("late", false), "total_pay": int(result.get("total_pay", 0))})
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
@@ -236,6 +240,53 @@ func _server_finish(peer_id: int) -> void:
 		_rpc_job_finished.rpc(result)
 	board_seed = randi_range(1, 2147483646)  # nowe oferty
 	_broadcast(0, "", 0, 0)
+
+
+## Host: co działo się na zleceniu (ReviewWriter) - póki zlecenie i miasto jeszcze istnieją.
+func _review_context(result: Dictionary) -> Dictionary:
+	var live: bool = session != null and is_instance_valid(session)
+	var ctx: Dictionary = {"job": session.job if live else get_job(accepted_job), "result": result,
+			"time_left": session.time_left if live else 0.0, "events": session.events.duplicate() if live else {}}
+	var damage: int = 0
+	var per_item: Dictionary = {}
+	var stolen: Array = []
+	for r: Dictionary in Ledger.records:
+		if int(r["peer"]) == Ledger.THIEF:
+			stolen.append(r["item"])
+			continue
+		damage += int(r["loss"])
+		per_item[r["item"]] = int(per_item.get(r["item"], 0)) + int(r["loss"])
+	var worst: String = ""
+	for item: String in per_item:
+		if worst == "" or int(per_item[item]) > int(per_item[worst]):
+			worst = item
+	var destroyed: Array = []
+	if live:
+		var left_stolen: Array = stolen.duplicate()
+		for st: Dictionary in session.item_states():
+			if st["destroyed"]:
+				if st["name"] in left_stolen:
+					left_stolen.erase(st["name"])  # ukradziony, nie rozbity
+				else:
+					destroyed.append(st["name"])
+	ctx["damage"] = damage
+	ctx["worst"] = worst
+	ctx["stolen"] = stolen
+	ctx["destroyed"] = destroyed
+	return ctx
+
+
+## Host: opinia klienta (statystyki ekipy zsumowane) - zapis w firmie i u wszystkich.
+func _server_review(ctx: Dictionary) -> void:
+	var sum: Dictionary = {}
+	for peer in (AwardTracker.results.get("stats", {}) as Dictionary).values():
+		for key: String in peer:
+			var v: float = float(peer[key])
+			sum[key] = maxf(float(sum.get(key, 0.0)), v) if key == "throw_dist" else float(sum.get(key, 0.0)) + v
+	ctx["stats"] = sum
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	Company.server_add_review(ReviewWriter.write(ctx, rng))
 
 
 @rpc("authority", "call_local", "reliable")

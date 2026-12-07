@@ -18,6 +18,7 @@ var data: Dictionary = {}
 var _awards_box: VBoxContainer
 var _team_box: VBoxContainer  ## nagrody zespołowe - pod kartami, poza przewijaniem
 var _pyk: AudioStreamPlayer
+var _review_box: VBoxContainer
 static var _pyk_stream: AudioStreamWAV
 
 
@@ -48,6 +49,7 @@ func _ready() -> void:
 	_build_awards_panel(columns)
 
 	if data.has("lines"):
+		_build_review_panel(columns)
 		_build_result(box)
 		return
 
@@ -234,6 +236,73 @@ func _show_awards() -> void:
 		tween.set_parallel(true)
 		tween.tween_property(card, "modulate:a", 1.0, 0.15)
 		tween.tween_property(card, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+# --- Opinia klienta (ReviewWriter / Company.reviews) ---------------------------------------
+
+## Host pisze opinię po results_ready, więc może być gotowa jeszcze przed tym ekranem
+## (Company.reviews[0] z tym samym zleceniem) albo przyjść chwilę później (review_added).
+func _build_review_panel(parent: Control) -> void:
+	var panel := PanelContainer.new()
+	parent.add_child(panel)
+	var col := VBoxContainer.new()
+	col.custom_minimum_size = Vector2(470, 0)
+	col.add_theme_constant_override("separation", 10)
+	panel.add_child(col)
+	var title := Label.new()
+	title.theme_type_variation = "HeadingLabel"
+	title.text = "Opinia klienta"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(title)
+	_review_box = VBoxContainer.new()
+	_review_box.add_theme_constant_override("separation", 12)
+	col.add_child(_review_box)
+	var recent: Dictionary = Company.reviews[0] if not Company.reviews.is_empty() else {}
+	if not recent.is_empty() and _is_this_job(recent):
+		_show_review.call_deferred(recent)
+	else:
+		var wait := Label.new()
+		wait.theme_type_variation = "MutedLabel"
+		wait.text = "Klient pisze opinię..."
+		wait.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_review_box.add_child(wait)
+		Company.review_added.connect(_show_review, CONNECT_ONE_SHOT)
+
+
+func _is_this_job(review: Dictionary) -> bool:
+	return String(review.get("title", "")) == String(data.get("title", "")) \
+			and int(review.get("pay", 0)) == int(data.get("total_pay", 0)) \
+			and absi(int(Time.get_unix_time_from_system()) - int(review.get("t", 0))) < 600
+
+
+func _show_review(review: Dictionary) -> void:
+	if not is_instance_valid(_review_box):
+		return
+	for child in _review_box.get_children():
+		child.queue_free()
+	var card := ReviewCard.new()
+	card.review = review
+	card.photo_size = 130.0
+	card.text_width = 290.0
+	card.modulate.a = 0.0
+	card.scale = Vector2(0.7, 0.7)
+	_review_box.add_child(card)
+	card.resized.connect(func() -> void: card.pivot_offset = card.size * 0.5)
+	var tween := card.create_tween()
+	tween.tween_interval(0.6)
+	tween.tween_callback(func() -> void:
+		if is_instance_valid(_pyk):
+			_pyk.pitch_scale = 0.8
+			_pyk.play())
+	tween.set_parallel(true)
+	tween.tween_property(card, "modulate:a", 1.0, 0.2)
+	tween.tween_property(card, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var rep := Label.new()
+	rep.theme_type_variation = "MutedLabel"
+	rep.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rep.text = "Ocena firmy: %s ★  (%d %s)" % [("%.1f" % Company.reputation()).replace(".", ","),
+			Company.reviews.size(), ReviewCard.opinions_word(Company.reviews.size())]
+	_review_box.add_child(rep)
 
 
 ## Karta: gracz (jego kolor) i wartość, nazwa nagrody (duża, kolorowa), żart.

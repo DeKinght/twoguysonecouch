@@ -26,9 +26,6 @@ const STARS_PAY := Vector2(150.0, 2400.0)
 const STARS_TIME := Vector2(900.0, 1800.0)
 const IMAGE: String = "res://assets/ui/menu_bg.jpg"
 
-const CLIENTS: Array[String] = ["Pani Halina", "Pan Zbigniew", "Państwo Kowalscy", "Pani Krystyna",
-		"Pan Mirek", "Pani Jadwiga", "Państwo Nowakowie", "Pan Stefan", "Pani Basia", "Student Kuba",
-		"Pani Grażyna", "Pan Henryk", "Państwo Wiśniewscy", "Pani Ola", "Pan Tadeusz"]
 const REASONS: Array[String] = ["Przeprowadzka na drugi koniec miasta.", "Zamiana mieszkania na większe.",
 		"Przenosiny bliżej pracy.", "Wyprowadzka do rodziny.", "Nowe mieszkanie prosto po remoncie.",
 		"Koniec wynajmu - wszystko musi zniknąć jeszcze dziś.", "Mniejsze mieszkanie, ale za to z balkonem.",
@@ -263,9 +260,11 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 			fragile = fragile or it["label"] != ""
 	var title: String = "Mała przeprowadzka" if count <= 6 else ("Przeprowadzka" if count <= 11 else "Duża przeprowadzka")
 	var time_limit: float = ceilf(time / 30.0) * 30.0
+	var client: Dictionary = ClientPersona.roll(rng)
 	var job: Dictionary = {
 		"title": title,
-		"description": _describe(rng, pickup, dest, required, floors, fragile),
+		"description": _describe(rng, client, pickup, dest, required, floors, fragile),
+		"client": client,
 		"image": IMAGE,
 		"stars": 0,
 		"time_limit": time_limit,
@@ -290,9 +289,9 @@ static func stars_for(pay: int, count: int, time_limit: float) -> int:
 	return clampi(1 + roundi(score * 4.0), 1, 5)
 
 
-static func _describe(rng: RandomNumberGenerator, pickup: Dictionary, dest: Dictionary,
+static func _describe(rng: RandomNumberGenerator, client: Dictionary, pickup: Dictionary, dest: Dictionary,
 		required: Array[Dictionary], floors: int, fragile: bool) -> String:
-	var text: String = "%s. %s" % [CLIENTS[rng.randi_range(0, CLIENTS.size() - 1)],
+	var text: String = "%s. %s" % [client["name"],
 			REASONS[rng.randi_range(0, REASONS.size() - 1)]]
 	text += " Z: %s, do: %s." % [pickup["name"], dest["name"]]
 	# Najcenniejsze rzeczy z nazwy + liczba kartonów.
