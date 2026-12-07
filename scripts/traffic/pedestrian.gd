@@ -386,7 +386,7 @@ func carry_transform(item_size: Vector3) -> Transform3D:
 		_hand_bone = skeleton.find_bone("mixamorig_RightHand")
 	if _hand_bone >= 0 and state != DOWN:
 		hand = skeleton.global_transform * skeleton.get_bone_global_pose(_hand_bone).origin
-	var c: Vector3 = hand + right * (item_size.x * 0.5 + 0.02) - Vector3.UP * (item_size.y * 0.5 - 0.06)
+	var c: Vector3 = hand + right * (item_size.x * 0.5 - 0.04) - Vector3.UP * (item_size.y * 0.5 - 0.06)
 	c.y = maxf(c.y, global_position.y + item_size.y * 0.5 + 0.03)
 	return Transform3D(yaw, c)
 
