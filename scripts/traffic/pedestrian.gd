@@ -129,6 +129,19 @@ var _ground_y: float = 0.0
 var _down_still: float = 0.0
 var _immune_t: float = 0.0
 var _flee: bool = false
+## Złodziej (PedThief, tylko host): trasa po węzłach chodnika (pick_next bierze z niej po kolei),
+## cel poza chodnikiem (idzie prosto do przedmiotu) i zajętość (bez przystawania).
+var route: Array[int] = []
+var goal: Vector3 = Vector3.ZERO
+var has_goal: bool = false
+var busy: bool = false
+var speed_mult: float = 1.0
+var _hand_bone: int = -2
+## Niesiony przedmiot (u wszystkich - Grabbable.set_carrier): wymiary i chwyt (jedna ręka / obie).
+var carry_size: Vector3 = Vector3.ZERO
+var carry_two: bool = false
+var _carry_w: float = 0.0     ## 0..1 - ręce płynnie wchodzą w chwyt oburącz
+var _arm_bones: Array = []    ## [[ramię, przedramię, dłoń, strona (+1 prawa)] x2]
 ## Gracze ciągnący leżącego: id gracza -> chwyt (jak Player._drags; u hosta i u ciągnącego).
 var _drags: Dictionary = {}
 
@@ -169,7 +182,9 @@ func _ready() -> void:
 	add_child(model)
 	skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	anim.mixer_applied.connect(func() -> void: fix_pose(skeleton, _fix_w, variant))
+	anim.mixer_applied.connect(func() -> void:
+		fix_pose(skeleton, _fix_w, variant)
+		_carry_arms())
 	ragdoll = Ragdoll.new()
 	ragdoll.name = "Ragdoll"
 	ragdoll.character = self
@@ -304,7 +319,7 @@ func host_tick(dt: float) -> void:
 			_tick_up(dt)
 			return
 	var g: SidewalkGraph = manager.graph
-	var speed: float = speed_base
+	var speed: float = speed_base * speed_mult
 	if _hurry_t > 0.0:
 		_hurry_t -= dt
 		speed = RUN_SPEED if _flee else maxf(speed, speed_base * 1.35)
@@ -335,8 +350,8 @@ func host_tick(dt: float) -> void:
 				speed = RUN_SPEED
 			desired = _follow_path(g, speed)
 		WALK:
-			desired = _follow_path(g, speed)
-	if (state == WALK or state == CROSS) and desired.length() > 0.05:
+			desired = _steer_to_goal(speed) if has_goal else _follow_path(g, speed)
+	if (state == WALK or state == CROSS) and desired.length() > 0.05 and not has_goal:
 		desired = _obstacles(desired, speed, dt)
 	if state == WALK or state == CROSS:
 		desired = _avoid(desired, speed)
@@ -350,7 +365,7 @@ func host_tick(dt: float) -> void:
 	_push = _push.move_toward(Vector3.ZERO, PUSH_DECEL * dt)
 	p.y = _ground(p, dt)
 	# Utknął (gracz stoi na drodze, tłok) - po chwili zawraca.
-	if state == WALK and desired.length() > 0.3 and vel.length() < 0.15:
+	if state == WALK and desired.length() > 0.3 and vel.length() < 0.15 and not has_goal:
 		_stuck_t += dt
 		if _stuck_t > 5.0:
 			_stuck_t = 0.0
@@ -366,6 +381,115 @@ func host_tick(dt: float) -> void:
 		var yaw: float = atan2(-look.x, -look.z)
 		rotation.y = lerp_angle(rotation.y, yaw, minf(1.0, dt * 6.0))
 	_update_anim(Vector2(vel.x, vel.z).length(), state, dt)
+
+
+## Chwyt: małe albo cienkie i lekkie rzeczy (lampka, laptop, radio, blender) w jednej ręce,
+## reszta (karton, szafka, mikrofalówka, telewizor) oburącz przed sobą.
+static func two_handed(item_size: Vector3, item_mass: float) -> bool:
+	var thin: float = minf(item_size.x, item_size.z)
+	var big: float = maxf(item_size.x, maxf(item_size.y, item_size.z))
+	return not (item_mass <= 4.5 and (thin <= 0.25 or big <= 0.35))
+
+
+func begin_carry(item_size: Vector3, item_mass: float) -> void:
+	carry_two = two_handed(item_size, item_mass)
+	# Szerszy bok w poprzek tułowia byłby za szeroki dla rąk - wtedy obrócony o 90°.
+	carry_size = item_size
+	if carry_two and item_size.x > 0.55 and item_size.z < item_size.x:
+		carry_size = Vector3(item_size.z, item_size.y, item_size.x)
+
+
+func end_carry() -> void:
+	carry_size = Vector3.ZERO
+	carry_two = false
+
+
+func is_carrying() -> bool:
+	return carry_size != Vector3.ZERO
+
+
+## Gdzie trzyma niesiony przedmiot (złodziej). Jedną ręką: zwisa z prawej dłoni; oburącz: przed
+## sobą na wysokości pasa (ręce dociąga do boków _carry_arms). Liczone u każdego gracza z jego
+## własnej kopii pieszego - przedmiot nie rozjeżdża się z ręką.
+func carry_transform(item_size: Vector3) -> Transform3D:
+	var yaw := Basis(Vector3.UP, rotation.y)
+	var right: Vector3 = yaw.x
+	if carry_two:
+		var h: float = float(_v["height"]) * SCALE * size
+		var sz: Vector3 = carry_size
+		var b: Basis = yaw if sz == item_size else yaw * Basis(Vector3.UP, PI * 0.5)
+		var mid: Vector3 = global_position + facing() * (0.13 * h + sz.z * 0.5) + Vector3.UP * 0.44 * h
+		mid.y = maxf(mid.y, global_position.y + sz.y * 0.5 + 0.04)
+		return Transform3D(b, mid)
+	var hand: Vector3 = global_position + Vector3.UP * 0.62 * size + right * 0.22 * size
+	if _hand_bone == -2:
+		_hand_bone = skeleton.find_bone("mixamorig_RightHand")
+	if _hand_bone >= 0 and state != DOWN:
+		hand = skeleton.global_transform * skeleton.get_bone_global_pose(_hand_bone).origin
+	var c: Vector3 = hand + right * (item_size.x * 0.5 - 0.04) - Vector3.UP * (item_size.y * 0.5 - 0.06)
+	c.y = maxf(c.y, global_position.y + item_size.y * 0.5 + 0.03)
+	return Transform3D(yaw, c)
+
+
+## Chwyt oburącz: dłonie na bokach przedmiotu (prosta IK dwóch kości: ramię + przedramię), łokcie
+## w dół i lekko na zewnątrz. Po animacji, płynnie (_carry_w).
+func _carry_arms() -> void:
+	var want: float = 1.0 if carry_two and state != DOWN and state != UP else 0.0
+	_carry_w = move_toward(_carry_w, want, get_physics_process_delta_time() * 3.0)
+	if _carry_w <= 0.001:
+		return
+	if _arm_bones.is_empty():
+		for arm_side: Array in [["Right", 1.0], ["Left", -1.0]]:
+			var ids: Array = []
+			for part: String in ["Arm", "ForeArm", "Hand"]:
+				ids.append(skeleton.find_bone("mixamorig_%s%s" % [arm_side[0], part]))
+			ids.append(arm_side[1])
+			_arm_bones.append(ids)
+	var item_t: Transform3D = carry_transform(carry_size)
+	var to_sk: Transform3D = skeleton.global_transform.affine_inverse()
+	var yaw := Basis(Vector3.UP, rotation.y)
+	for arm: Array in _arm_bones:
+		if int(arm[0]) < 0 or int(arm[1]) < 0 or int(arm[2]) < 0:
+			continue
+		var sgn: float = arm[3]
+		var hand_w: Vector3 = item_t.origin + yaw.x * sgn * (carry_size.x * 0.5 + 0.02) \
+				- facing() * carry_size.z * 0.1
+		var pole_w: Vector3 = Vector3.DOWN + yaw.x * sgn * 0.7 - facing() * 0.3
+		_two_bone(arm[0], arm[1], arm[2], to_sk * hand_w, (to_sk.basis * pole_w).normalized(), _carry_w)
+
+
+func _two_bone(ia: int, ib: int, ic: int, target: Vector3, pole: Vector3, w: float) -> void:
+	var sk: Skeleton3D = skeleton
+	var a: Vector3 = sk.get_bone_global_pose(ia).origin
+	var b: Vector3 = sk.get_bone_global_pose(ib).origin
+	var c: Vector3 = sk.get_bone_global_pose(ic).origin
+	var la: float = a.distance_to(b)
+	var lb: float = b.distance_to(c)
+	var to: Vector3 = target - a
+	var d: float = clampf(to.length(), absf(la - lb) + 0.01, (la + lb) * 0.999)
+	var dir: Vector3 = to.normalized()
+	var cos_a: float = clampf((la * la + d * d - lb * lb) / (2.0 * la * d), -1.0, 1.0)
+	var perp: Vector3 = pole - dir * pole.dot(dir)
+	if perp.length_squared() < 0.0001:
+		return
+	perp = perp.normalized()
+	var elbow: Vector3 = a + dir * cos_a * la + perp * sqrt(1.0 - cos_a * cos_a) * la
+	var q1 := Quaternion((b - a).normalized(), (elbow - a).normalized())
+	_rotate_global(sk, ia, Basis(Quaternion.IDENTITY.slerp(q1, w)))
+	b = sk.get_bone_global_pose(ib).origin
+	c = sk.get_bone_global_pose(ic).origin
+	var q2 := Quaternion((c - b).normalized(), (a + dir * d - b).normalized())
+	_rotate_global(sk, ib, Basis(Quaternion.IDENTITY.slerp(q2, w)))
+
+
+## Prosto do punktu `goal` (poza siecią chodników - po przedmiot w ogrodzie), zwalnia na końcu.
+func _steer_to_goal(speed: float) -> Vector3:
+	var to: Vector3 = goal - global_position
+	to.y = 0.0
+	var d: float = to.length()
+	if d < 0.55:
+		return Vector3.ZERO
+	return to / d * speed * clampf(d / 1.2, 0.35, 1.0)
 
 
 func _set_state(s: int) -> void:
@@ -438,7 +562,7 @@ func _advance() -> void:
 	_detour_hold = 0.0
 	_on_road = false
 	# Czasem przystanie na chwilę (rozgląda się, sprawdza telefon...).
-	if state == WALK and not g.curb.has(node_a) and randf() < 0.035:
+	if state == WALK and not busy and not g.curb.has(node_a) and randf() < 0.035:
 		_set_state(IDLE)
 		_idle_for = randf_range(2.0, 6.0)
 
@@ -458,6 +582,8 @@ func pick_next(prev: int, at: int) -> int:
 	var g: SidewalkGraph = manager.graph
 	if at < 0:
 		return -1
+	if not route.is_empty():
+		return route.pop_front()
 	var nbs: Array = g.adj[at]
 	if g.curb.has(at) and prev >= 0 and g.is_crossing(prev, at):
 		pass  # po przejściu: dalej na chodnik
