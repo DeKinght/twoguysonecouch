@@ -129,6 +129,14 @@ var _ground_y: float = 0.0
 var _down_still: float = 0.0
 var _immune_t: float = 0.0
 var _flee: bool = false
+## Złodziej (PedThief, tylko host): trasa po węzłach chodnika (pick_next bierze z niej po kolei),
+## cel poza chodnikiem (idzie prosto do przedmiotu) i zajętość (bez przystawania).
+var route: Array[int] = []
+var goal: Vector3 = Vector3.ZERO
+var has_goal: bool = false
+var busy: bool = false
+var speed_mult: float = 1.0
+var _hand_bone: int = -2
 ## Gracze ciągnący leżącego: id gracza -> chwyt (jak Player._drags; u hosta i u ciągnącego).
 var _drags: Dictionary = {}
 
@@ -304,7 +312,7 @@ func host_tick(dt: float) -> void:
 			_tick_up(dt)
 			return
 	var g: SidewalkGraph = manager.graph
-	var speed: float = speed_base
+	var speed: float = speed_base * speed_mult
 	if _hurry_t > 0.0:
 		_hurry_t -= dt
 		speed = RUN_SPEED if _flee else maxf(speed, speed_base * 1.35)
@@ -335,8 +343,8 @@ func host_tick(dt: float) -> void:
 				speed = RUN_SPEED
 			desired = _follow_path(g, speed)
 		WALK:
-			desired = _follow_path(g, speed)
-	if (state == WALK or state == CROSS) and desired.length() > 0.05:
+			desired = _steer_to_goal(speed) if has_goal else _follow_path(g, speed)
+	if (state == WALK or state == CROSS) and desired.length() > 0.05 and not has_goal:
 		desired = _obstacles(desired, speed, dt)
 	if state == WALK or state == CROSS:
 		desired = _avoid(desired, speed)
@@ -350,7 +358,7 @@ func host_tick(dt: float) -> void:
 	_push = _push.move_toward(Vector3.ZERO, PUSH_DECEL * dt)
 	p.y = _ground(p, dt)
 	# Utknął (gracz stoi na drodze, tłok) - po chwili zawraca.
-	if state == WALK and desired.length() > 0.3 and vel.length() < 0.15:
+	if state == WALK and desired.length() > 0.3 and vel.length() < 0.15 and not has_goal:
 		_stuck_t += dt
 		if _stuck_t > 5.0:
 			_stuck_t = 0.0
@@ -366,6 +374,31 @@ func host_tick(dt: float) -> void:
 		var yaw: float = atan2(-look.x, -look.z)
 		rotation.y = lerp_angle(rotation.y, yaw, minf(1.0, dt * 6.0))
 	_update_anim(Vector2(vel.x, vel.z).length(), state, dt)
+
+
+## Gdzie trzyma niesiony przedmiot (złodziej): zwisa z prawej dłoni, obrócony jak pieszy.
+## Liczone u każdego gracza z jego własnej animacji - przedmiot nie rozjeżdża się z ręką.
+func carry_transform(item_size: Vector3) -> Transform3D:
+	var yaw := Basis(Vector3.UP, rotation.y)
+	var right: Vector3 = yaw.x
+	var hand: Vector3 = global_position + Vector3.UP * 0.62 * size + right * 0.22 * size
+	if _hand_bone == -2:
+		_hand_bone = skeleton.find_bone("mixamorig_RightHand")
+	if _hand_bone >= 0 and state != DOWN:
+		hand = skeleton.global_transform * skeleton.get_bone_global_pose(_hand_bone).origin
+	var c: Vector3 = hand + right * (item_size.x * 0.5 + 0.02) - Vector3.UP * (item_size.y * 0.5 - 0.06)
+	c.y = maxf(c.y, global_position.y + item_size.y * 0.5 + 0.03)
+	return Transform3D(yaw, c)
+
+
+## Prosto do punktu `goal` (poza siecią chodników - po przedmiot w ogrodzie), zwalnia na końcu.
+func _steer_to_goal(speed: float) -> Vector3:
+	var to: Vector3 = goal - global_position
+	to.y = 0.0
+	var d: float = to.length()
+	if d < 0.55:
+		return Vector3.ZERO
+	return to / d * speed * clampf(d / 1.2, 0.35, 1.0)
 
 
 func _set_state(s: int) -> void:
@@ -438,7 +471,7 @@ func _advance() -> void:
 	_detour_hold = 0.0
 	_on_road = false
 	# Czasem przystanie na chwilę (rozgląda się, sprawdza telefon...).
-	if state == WALK and not g.curb.has(node_a) and randf() < 0.035:
+	if state == WALK and not busy and not g.curb.has(node_a) and randf() < 0.035:
 		_set_state(IDLE)
 		_idle_for = randf_range(2.0, 6.0)
 
@@ -458,6 +491,8 @@ func pick_next(prev: int, at: int) -> int:
 	var g: SidewalkGraph = manager.graph
 	if at < 0:
 		return -1
+	if not route.is_empty():
+		return route.pop_front()
 	var nbs: Array = g.adj[at]
 	if g.curb.has(at) and prev >= 0 and g.is_crossing(prev, at):
 		pass  # po przejściu: dalej na chodnik

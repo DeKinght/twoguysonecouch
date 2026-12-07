@@ -87,6 +87,12 @@ var last_holder_id: int = 0
 
 var net_sync: MultiplayerSynchronizer
 
+## Niesie go pieszy-złodziej (PedThief): pozycję co klatkę daje jego ręka - u każdego gracza
+## z jego własnej kopii pieszego. Na hoście ciało jest wtedy zamrożone (kinematyczne).
+var carrier: Pedestrian = null
+var _carry_from: Transform3D
+var _carry_k: float = 1.0
+
 var _base_angular_damp: float
 var _max_value: float
 var _shown_value: float = -1.0
@@ -157,6 +163,11 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
+	if carrier != null:
+		if is_instance_valid(carrier):
+			_follow_carrier(delta)
+			return
+		carrier = null
 	if multiplayer.is_server():
 		_cargo_check -= delta
 		if _cargo_check <= 0.0:
@@ -190,6 +201,30 @@ func _physics_process(delta: float) -> void:
 				_overlay.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 		else:
 			_pulse_highlight()
+
+
+## Złodziej podnosi przedmiot (null = puszcza). Na hoście: zamrożenie na czas niesienia, potem
+## znowu zwykła fizyka z prędkością złodzieja. U klientów tylko przestawienie, skąd brać pozycję.
+func set_carrier(ped: Pedestrian) -> void:
+	carrier = ped
+	if ped != null:
+		_carry_from = global_transform
+		_carry_k = 0.0
+		if multiplayer.is_server():
+			freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+			freeze = true
+	elif multiplayer.is_server():
+		freeze = false
+		freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
+
+
+func _follow_carrier(delta: float) -> void:
+	var target: Transform3D = carrier.carry_transform(size)
+	_carry_k = minf(1.0, _carry_k + delta / 0.6)
+	global_transform = _carry_from.interpolate_with(target, smoothstep(0.0, 1.0, _carry_k)) if _carry_k < 1.0 else target
+	if multiplayer.is_server():
+		net_position = global_position
+		net_rotation = global_basis.get_rotation_quaternion()
 
 
 # --- API dla Grabbera (działa na hoście i na kliencie) -------------------------
@@ -407,21 +442,24 @@ func _apply_damage(excess_speed: float, now: float) -> void:
 
 
 ## Host: przedmiot stracił całą wartość - znika u wszystkich (z efektem i dźwiękiem).
-func _server_destroy() -> void:
+## effect = false: znika po cichu (ukradziony).
+func _server_destroy(effect: bool = true) -> void:
 	if _destroyed:
 		return
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_destroy()
+		_rpc_destroy(effect)
 	else:
-		_rpc_destroy.rpc()
+		_rpc_destroy.rpc(effect)
 
 
 @rpc("authority", "call_local", "reliable")
-func _rpc_destroy() -> void:
+func _rpc_destroy(effect: bool = true) -> void:
 	if _destroyed:
 		return
 	_destroyed = true
-	DestroyEffect.spawn(get_tree().current_scene, global_position, color, size)
+	carrier = null
+	if effect:
+		DestroyEffect.spawn(get_tree().current_scene, global_position, color, size)
 	if not multiplayer.is_server():
 		queue_free()
 		return

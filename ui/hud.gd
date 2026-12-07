@@ -56,6 +56,7 @@ var _total: Label
 var _feed_box: VBoxContainer
 ## Wpisy listy szkód: {node: Label, expire: float}
 var _feed_entries: Array[Dictionary] = []
+var _alert_box: VBoxContainer
 
 
 func _ready() -> void:
@@ -84,7 +85,16 @@ func _ready() -> void:
 	_build_job_bar()
 	_build_help()
 	_build_damage_panel()
+	_alert_box = VBoxContainer.new()
+	_alert_box.anchor_left = 0.5
+	_alert_box.anchor_right = 0.5
+	_alert_box.offset_top = 150
+	_alert_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_alert_box.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_alert_box.add_theme_constant_override("separation", 8)
+	_root.add_child(_alert_box)
 	_root.add_child(Notebook.new())
+	add_to_group("hud")
 	UITheme.ignore_mouse(_root)
 
 	add_child(PauseMenu.new())
@@ -546,6 +556,31 @@ func _on_damage(peer_id: int, item_name: String, loss: int) -> void:
 	# Pod panelem strat, trochę losowo - kilka szkód naraz nie nakłada się idealnie.
 	burst.position = Vector2(_root.size.x - 150.0 + randf_range(-40, 20), 170.0 + randf_range(-10, 40))
 	_root.add_child(burst)
+
+
+## Komunikat na środku u góry (np. złodziej - PedThief): wskakuje, wisi kilka sekund, znika.
+## style: wariant naklejki (CartoonRed, CartoonGreen, CartoonYellow...).
+func show_alert(text: String, style: String = "CartoonYellow") -> void:
+	var panel := _panel(style, randf_range(-2.0, 2.0))
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", 26)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if style == "CartoonRed":
+		label.theme_type_variation = "HudLightLabel"
+	panel.add_child(label)
+	UITheme.ignore_mouse(panel)
+	_alert_box.add_child(panel)
+	while _alert_box.get_child_count() > 3:
+		_alert_box.get_child(0).free()
+	panel.pivot_offset = panel.get_combined_minimum_size() * 0.5
+	panel.scale = Vector2(0.3, 0.3)
+	var tw := panel.create_tween()
+	tw.tween_property(panel, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(4.5)
+	tw.tween_property(panel, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(panel.queue_free)
 
 
 ## Trzęsienie panelu strat przy nowej szkodzie (wokół jego stałego przechyłu).

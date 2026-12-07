@@ -61,6 +61,8 @@ var _push_last: Dictionary = {}    ## id pieszego -> czas ostatniego zgłoszenia
 var _clock_offset: float = -INF
 var _synced: bool = false
 var _request_timer: float = 0.5
+## Złodziej-przechodzień (PedThief) - raz na jakiś czas kradnie małą rzecz z ulicy.
+var thief: PedThief
 
 
 func _ready() -> void:
@@ -68,6 +70,10 @@ func _ready() -> void:
 	_rng.randomize()
 	prepare_refs()
 	traffic.peds = self
+	thief = PedThief.new()
+	thief.name = "Thief"
+	thief.manager = self
+	add_child(thief)
 	if multiplayer.is_server():
 		Net.peer_left.connect(func(peer: int) -> void: _peers.erase(peer))
 	if is_host():
@@ -134,6 +140,7 @@ func _physics_process(delta: float) -> void:
 	_build_grid()
 	for ped: Pedestrian in peds.values():
 		ped.host_tick(delta)
+	thief.host_tick(delta)
 	_vis_timer -= delta
 	if _vis_timer <= 0.0:
 		_vis_timer = 0.25
@@ -208,7 +215,7 @@ func _try_spawn() -> void:
 		return
 
 
-func _spawn(n: int) -> void:
+func _spawn(n: int) -> Pedestrian:
 	var id: int = _next_id
 	_next_id += 1
 	var p: Vector3 = graph.pos[n]
@@ -228,6 +235,7 @@ func _spawn(n: int) -> void:
 		ped.rotation.y = atan2(-dir.x, -dir.z)
 	for peer in _peers:
 		_rpc_spawn.rpc_id(peer, id, ped.global_position, ped.rotation.y, time)
+	return ped
 
 
 func _create(id: int, p: Vector3, yaw: float) -> Pedestrian:
@@ -252,6 +260,7 @@ func _despawn(id: int) -> void:
 	traffic._by_node.erase(ped)
 	traffic.obstacles = traffic.obstacles.filter(func(o: Array) -> bool: return o[4] != ped)
 	_push_last.erase(id)
+	thief.ped_removed(ped)
 	ped.queue_free()
 	if is_host():
 		for peer in _peers:
@@ -276,6 +285,9 @@ func _update_visibility(dt: float) -> void:
 		var near: float = traffic._nearest_player_dist(p)
 		if near > VIS_FAR or p.y < -10.0:
 			_despawn(id)
+			continue
+		if ped == thief.ped and thief.phase != PedThief.FLEE:
+			ped.unseen = 0.0  # złodziej znika sam (PedThief - z łupem albo bez)
 			continue
 		if near < KEEP_NEAR or traffic.seen_by_anyone(_points(p)):
 			ped.unseen = 0.0

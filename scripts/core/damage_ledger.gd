@@ -5,6 +5,9 @@ extends Node
 
 signal damage_recorded(peer_id: int, item_name: String, loss: int)
 
+## "Gracz" strat za rzeczy ukradzione przez złodzieja (PedThief).
+const THIEF: int = -1
+
 ## Wpisy: {peer: int, item: String, loss: int}
 var records: Array[Dictionary] = []
 
@@ -65,4 +68,6 @@ func breakdown() -> Array[Dictionary]:
 func display_name(peer_id: int) -> String:
 	if peer_id == 0:
 		return "Wypadek"
+	if peer_id == THIEF:
+		return "Złodziej"
 	return Net.get_player_name(peer_id)
