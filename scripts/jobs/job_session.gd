@@ -24,6 +24,9 @@ var _items: Array[Grabbable] = []
 ## Nazwy rzeczy z setup() - zniszczona rzecz to zwolniony obiekt, a notes nadal ją wypisuje.
 var _item_names: PackedStringArray = []
 var _poll: float = 0.0
+## Tylko host: co się działo na zleceniu (do opinii klienta - ReviewWriter): nazwa -> liczba.
+##   stolen, thief_scared (PedThief), peds_hit (bus potrącił przechodnia).
+var events: Dictionary = {}
 
 
 func setup(job_data: Dictionary, destination: JobHouse, items: Array[Grabbable]) -> void:
@@ -39,6 +42,18 @@ func setup(job_data: Dictionary, destination: JobHouse, items: Array[Grabbable])
 
 func _ready() -> void:
 	add_to_group("job")
+
+
+## Host: zapisuje wydarzenie (do opinii klienta).
+func note(event: String, amount: int = 1) -> void:
+	events[event] = int(events.get(event, 0)) + amount
+
+
+## Host: zapisuje wydarzenie w trwającym zleceniu (jeśli jakieś trwa).
+static func note_in(tree: SceneTree, event: String, amount: int = 1) -> void:
+	var s := tree.get_first_node_in_group("job") as JobSession
+	if s != null:
+		s.note(event, amount)
 
 
 func _physics_process(delta: float) -> void:

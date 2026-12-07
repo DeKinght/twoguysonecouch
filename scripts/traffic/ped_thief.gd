@@ -494,6 +494,7 @@ func _player_near(r: float) -> bool:
 ## Upuszcza łup i (flee) ucieka biegiem od najbliższego gracza.
 func _drop(flee: bool) -> void:
 	if is_instance_valid(item) and item.carrier == ped:
+		JobSession.note_in(get_tree(), "thief_scared")
 		var v: Vector3 = ped.vel
 		item.set_carrier(null)
 		item.linear_velocity = Vector3(v.x, 0.5, v.z)
@@ -531,6 +532,7 @@ func _escape() -> void:
 	item.set_carrier(null)
 	_send("_rpc_escaped", [ped.id, name_, loss])
 	Ledger.record(Ledger.THIEF, name_, loss)
+	JobSession.note_in(get_tree(), "stolen")
 	item._server_destroy(false)
 	var id: int = ped.id
 	_release_ped()
@@ -545,6 +547,7 @@ func _on_ped_gone() -> void:
 		item.set_carrier(null)
 		_send("_rpc_escaped", [-1, item.item_name, loss])
 		Ledger.record(Ledger.THIEF, item.item_name, loss)
+		JobSession.note_in(get_tree(), "stolen")
 		item._server_destroy(false)
 	ped = null
 	item = null

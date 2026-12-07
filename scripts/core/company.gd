@@ -17,6 +17,8 @@ extends Node
 ## wyłączone flagami REPAY_ENABLED / BLACK_MARKET_ENABLED - cała logika już jest.
 
 signal changed
+## Nowa opinia klienta (ReviewWriter) - u wszystkich, zaraz po rozliczeniu zlecenia.
+signal review_added(review: Dictionary)
 
 const PATH: String = "user://company.cfg"
 const START_MONEY: int = 2000
@@ -36,6 +38,9 @@ const REPAY_ENABLED: bool = false
 ## Zakupy w sklepie na darkwebie (płatne brudną gotówką).
 const BLACK_MARKET_ENABLED: bool = false
 const HISTORY_MAX: int = 40
+## Ile opinii klientów pamiętamy i z ilu ostatnich liczy się ocena firmy.
+const REVIEWS_MAX: int = 40
+const REPUTATION_FROM: int = 10
 const DEFAULT_PLATE: String = "2GUY 1C"
 const PLATE_MAX: int = 8
 
@@ -47,6 +52,8 @@ var history: Array = []
 var cash: int = 0
 var stash: Dictionary = {}
 var extras: Dictionary = {"plate_text": DEFAULT_PLATE}
+## Opinie klientów, najnowsza pierwsza: {stars, text, name, variant, look, title, pay, t}.
+var reviews: Array = []
 
 
 func _ready() -> void:
@@ -233,6 +240,36 @@ func _log(label: String, amount: int) -> void:
 		history.resize(HISTORY_MAX)
 
 
+## Ocena firmy: średnia gwiazdek z ostatnich opinii (0 = jeszcze żadnej).
+func reputation() -> float:
+	var n: int = mini(reviews.size(), REPUTATION_FROM)
+	if n == 0:
+		return 0.0
+	var sum: float = 0.0
+	for i in n:
+		sum += float((reviews[i] as Dictionary).get("stars", 0))
+	return sum / n
+
+
+## Host: zapisuje opinię klienta i pokazuje ją wszystkim.
+func server_add_review(review: Dictionary) -> void:
+	if not multiplayer.is_server():
+		return
+	reviews.push_front(review)
+	if reviews.size() > REVIEWS_MAX:
+		reviews.resize(REVIEWS_MAX)
+	_server_commit()
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		_rpc_review(review)
+	else:
+		_rpc_review.rpc(review)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_review(review: Dictionary) -> void:
+	review_added.emit(review)
+
+
 ## Wyślij stan graczowi, który właśnie wczytał poziom.
 func server_send_to(peer_id: int) -> void:
 	if multiplayer.is_server() and peer_id != multiplayer.get_unique_id():
@@ -241,7 +278,7 @@ func server_send_to(peer_id: int) -> void:
 
 func _state() -> Dictionary:
 	return {"money": money, "owned": owned, "equipped": equipped, "debt": debt,
-			"history": history, "cash": cash, "stash": stash, "extras": extras}
+			"history": history, "cash": cash, "stash": stash, "extras": extras, "reviews": reviews}
 
 
 func _server_commit() -> void:
@@ -263,6 +300,7 @@ func _rpc_set_state(state: Dictionary) -> void:
 	cash = int(state.get("cash", cash))
 	stash = state.get("stash", stash)
 	extras = state.get("extras", extras)
+	reviews = state.get("reviews", reviews)
 	changed.emit()
 
 
@@ -279,6 +317,7 @@ func load_save() -> void:
 	cash = int(cfg.get_value("black", "cash", 0)) if ok else 0
 	stash = cfg.get_value("black", "stash", {}) if ok else {}
 	extras = cfg.get_value("van", "extras", {}) if ok else {}
+	reviews = cfg.get_value("company", "reviews", []) if ok else []
 	if not extras.has("plate_text"):
 		extras["plate_text"] = DEFAULT_PLATE
 	# Zapis z innej wersji gry: wyrzucamy części, których już nie ma w katalogu.
@@ -298,4 +337,5 @@ func _save() -> void:
 	cfg.set_value("black", "cash", cash)
 	cfg.set_value("black", "stash", stash)
 	cfg.set_value("van", "extras", extras)
+	cfg.set_value("company", "reviews", reviews)
 	cfg.save(PATH)

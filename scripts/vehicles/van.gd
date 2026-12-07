@@ -576,6 +576,8 @@ func _server_knock_players(delta: float) -> void:
 			var off: Vector3 = ped.global_position - global_position
 			off.y = 0.0
 			if off.normalized().dot(vel.normalized()) >= 0.2:
+				if ped.is_standing():
+					JobSession.note_in(get_tree(), "peds_hit")  # do opinii klienta
 				PedestrianManager.instance.knock(ped, vel + off.normalized() * 2.0 + Vector3.UP * 2.0, 0.9)
 			continue
 		var player := body as Player

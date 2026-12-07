@@ -25,6 +25,9 @@ const APPS: Array[Dictionary] = [
 	{"id": "darkweb", "title": "Darkweb", "script": "res://ui/computer/darkweb_app.gd",
 		"glyph": "onion", "glyph_color": Color(0.3, 1.0, 0.45), "tile": Color(0.07, 0.08, 0.08),
 		"tile_dark": Color(0.0, 0.0, 0.0)},
+	{"id": "reviews", "title": "Opinie", "script": "res://ui/computer/reviews_app.gd",
+		"glyph": "star", "glyph_color": Color(1.0, 0.85, 0.3), "tile": Color(0.85, 0.3, 0.36),
+		"tile_dark": Color(0.6, 0.16, 0.22)},
 ]
 
 var computer: JobComputer

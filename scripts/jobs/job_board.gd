@@ -16,16 +16,16 @@ const OFFERS_PER_BOARD: int = 3
 const MIN_ITEMS: int = 4
 const MAX_ITEMS: int = 16
 ## Czas: podstawa + na każdą rzecz + za każde piętro (w obu domach) [s].
-const TIME_BASE: float = 240.0
-const TIME_PER_ITEM: float = 45.0
-const TIME_PER_FLOOR: float = 15.0
+const TIME_BASE: float = 600.0
+const TIME_PER_ITEM: float = 75.0
+const TIME_PER_FLOOR: float = 25.0
 ## Wysokość piętra do liczenia, na którym piętrze stoi slot [m].
 const FLOOR_HEIGHT: float = 2.6
+## Gwiazdki (stars_for): wynagrodzenie [zł] i czas [s] od których liczy się 0 i 1.
+const STARS_PAY := Vector2(150.0, 2400.0)
+const STARS_TIME := Vector2(900.0, 1800.0)
 const IMAGE: String = "res://assets/ui/menu_bg.jpg"
 
-const CLIENTS: Array[String] = ["Pani Halina", "Pan Zbigniew", "Państwo Kowalscy", "Pani Krystyna",
-		"Pan Mirek", "Pani Jadwiga", "Państwo Nowakowie", "Pan Stefan", "Pani Basia", "Student Kuba",
-		"Pani Grażyna", "Pan Henryk", "Państwo Wiśniewscy", "Pani Ola", "Pan Tadeusz"]
 const REASONS: Array[String] = ["Przeprowadzka na drugi koniec miasta.", "Zamiana mieszkania na większe.",
 		"Przenosiny bliżej pracy.", "Wyprowadzka do rodziny.", "Nowe mieszkanie prosto po remoncie.",
 		"Koniec wynajmu - wszystko musi zniknąć jeszcze dziś.", "Mniejsze mieszkanie, ale za to z balkonem.",
@@ -259,12 +259,15 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 			floors = maxi(floors, maxi(int(it["floor_from"]), int(it["floor_to"])))
 			fragile = fragile or it["label"] != ""
 	var title: String = "Mała przeprowadzka" if count <= 6 else ("Przeprowadzka" if count <= 11 else "Duża przeprowadzka")
-	return {
+	var time_limit: float = ceilf(time / 30.0) * 30.0
+	var client: Dictionary = ClientPersona.roll(rng)
+	var job: Dictionary = {
 		"title": title,
-		"description": _describe(rng, pickup, dest, required, floors, fragile),
+		"description": _describe(rng, client, pickup, dest, required, floors, fragile),
+		"client": client,
 		"image": IMAGE,
 		"stars": 0,
-		"time_limit": ceilf(time / 30.0) * 30.0,
+		"time_limit": time_limit,
 		"pay_ratio": JobCatalog.DEFAULT_PAY_RATIO,
 		"pickup": {"scene": pickup["path"], "layout": pl, "name": pickup["name"]},
 		"dropoff": {"scene": dest["path"], "layout": dl, "name": dest["name"]},
@@ -272,11 +275,23 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 		"dest_items": dest_items,
 		"required_count": count,
 	}
+	job["stars"] = stars_for(JobCatalog.perfect_pay(job), count, time_limit)
+	return job
 
 
-static func _describe(rng: RandomNumberGenerator, pickup: Dictionary, dest: Dictionary,
+## Poziom zlecenia na karcie (1-5 gwiazdek): wynagrodzenie (najważniejsze), liczba rzeczy i czas.
+## Duże, dobrze płatne, długie zlecenie = 5, szybka drobnica za grosze = 1.
+static func stars_for(pay: int, count: int, time_limit: float) -> int:
+	var pay_n: float = clampf((pay - STARS_PAY.x) / (STARS_PAY.y - STARS_PAY.x), 0.0, 1.0)
+	var count_n: float = clampf(float(count - MIN_ITEMS) / float(MAX_ITEMS - MIN_ITEMS), 0.0, 1.0)
+	var time_n: float = clampf((time_limit - STARS_TIME.x) / (STARS_TIME.y - STARS_TIME.x), 0.0, 1.0)
+	var score: float = 0.45 * pay_n + 0.3 * count_n + 0.25 * time_n
+	return clampi(1 + roundi(score * 4.0), 1, 5)
+
+
+static func _describe(rng: RandomNumberGenerator, client: Dictionary, pickup: Dictionary, dest: Dictionary,
 		required: Array[Dictionary], floors: int, fragile: bool) -> String:
-	var text: String = "%s. %s" % [CLIENTS[rng.randi_range(0, CLIENTS.size() - 1)],
+	var text: String = "%s. %s" % [client["name"],
 			REASONS[rng.randi_range(0, REASONS.size() - 1)]]
 	text += " Z: %s, do: %s." % [pickup["name"], dest["name"]]
 	# Najcenniejsze rzeczy z nazwy + liczba kartonów.
