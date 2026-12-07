@@ -235,6 +235,7 @@ func _build_job_card(job: Dictionary) -> Control:
 	elif rival != "":
 		info.add_child(ComputerScreen.label("Na to zlecenie czyha też: %s" % RivalCatalog.display_name(rival), 18,
 				UITheme.MUTED))
+	info.add_child(trait_row(job))
 	var timer_row := HBoxContainer.new()
 	timer_row.add_theme_constant_override("separation", 14)
 	timer_row.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -359,3 +360,26 @@ class StarRow extends Control:
 			var closed_pts := pts.duplicate()
 			closed_pts.append(pts[0])
 			draw_polyline(closed_pts, UITheme.TAPE, 2.0, true)
+
+
+## Charakter klienta (ClientPersona.TRAITS): plakietka z nazwą, opis, zaleta i wada.
+static func trait_row(job: Dictionary) -> Control:
+	var info: Dictionary = ClientPersona.trait_info(ClientPersona.trait_of(job))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
+	var pill := PanelContainer.new()
+	pill.add_theme_stylebox_override("panel", ComputerScreen.box(info["color"], 8, 0))
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pill.add_child(ComputerScreen.padded(ComputerScreen.label(String(info["name"]).to_upper(), 16, Color.WHITE,
+			UITheme.title_font()), 10, 2))
+	row.add_child(pill)
+	var text := VBoxContainer.new()
+	text.add_theme_constant_override("separation", 0)
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(text)
+	var short := ComputerScreen.label(info["short"], 17, UITheme.TEXT)
+	short.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.add_child(short)
+	text.add_child(ComputerScreen.label("+ %s    − %s" % [info["plus"], info["minus"]], 15, UITheme.MUTED))
+	return row

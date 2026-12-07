@@ -41,9 +41,9 @@ const REPAY_ENABLED: bool = false
 ## Zakupy w sklepie na darkwebie (płatne brudną gotówką).
 const BLACK_MARKET_ENABLED: bool = false
 const HISTORY_MAX: int = 40
-## Ile opinii klientów pamiętamy i z ilu ostatnich liczy się ocena firmy.
+## Ile opinii klientów pamiętamy (do pokazania). Ocena firmy liczy się ze WSZYSTKICH opinii -
+## osobny licznik gwiazdek (stars_hist), który nie gubi starszych opinii.
 const REVIEWS_MAX: int = 40
-const REPUTATION_FROM: int = 10
 const DEFAULT_PLATE: String = "2GUY 1C"
 const PLATE_MAX: int = 8
 
@@ -57,6 +57,8 @@ var stash: Dictionary = {}
 var extras: Dictionary = {"plate_text": DEFAULT_PLATE}
 ## Opinie klientów, najnowsza pierwsza: {stars, text, name, variant, look, title, pay, t}.
 var reviews: Array = []
+## Ile opinii dostało 1..5 gwiazdek (indeks 0 = 1★) - od początku firmy.
+var stars_hist: Array = [0, 0, 0, 0, 0]
 var jobs_done: int = 0
 var rivals: Dictionary = {}
 
@@ -247,13 +249,36 @@ func _log(label: String, amount: int) -> void:
 
 ## Ocena firmy: średnia gwiazdek z ostatnich opinii (0 = jeszcze żadnej).
 func reputation() -> float:
-	var n: int = mini(reviews.size(), REPUTATION_FROM)
+	var n: int = review_total()
 	if n == 0:
 		return 0.0
 	var sum: float = 0.0
-	for i in n:
-		sum += float((reviews[i] as Dictionary).get("stars", 0))
+	for i in 5:
+		sum += float(int(stars_hist[i]) * (i + 1))
 	return sum / n
+
+
+## Liczba wszystkich opinii (także tych starszych niż pamiętane REVIEWS_MAX).
+func review_total() -> int:
+	var n: int = 0
+	for c in stars_hist:
+		n += int(c)
+	return n
+
+
+## Licznik gwiazdek z pamiętanych opinii (stary zapis bez licznika albo uszkodzony).
+func _hist_from_reviews() -> Array:
+	var hist: Array = [0, 0, 0, 0, 0]
+	for r: Dictionary in reviews:
+		hist[clampi(int(r.get("stars", 1)), 1, 5) - 1] += 1
+	return hist
+
+
+static func _sum(a: Array) -> int:
+	var n: int = 0
+	for c in a:
+		n += int(c)
+	return n
 
 
 ## Ocena do porównań z konkurencją (przetargi, ranking): bez opinii - jak nowa firma.
@@ -298,6 +323,7 @@ func server_add_review(review: Dictionary) -> void:
 	jobs_done += 1
 	_server_rivals_work()
 	reviews.push_front(review)
+	stars_hist[clampi(int(review.get("stars", 1)), 1, 5) - 1] += 1
 	if reviews.size() > REVIEWS_MAX:
 		reviews.resize(REVIEWS_MAX)
 	_server_commit()
@@ -321,7 +347,7 @@ func server_send_to(peer_id: int) -> void:
 func _state() -> Dictionary:
 	return {"money": money, "owned": owned, "equipped": equipped, "debt": debt,
 			"history": history, "cash": cash, "stash": stash, "extras": extras, "reviews": reviews,
-			"jobs_done": jobs_done, "rivals": rivals}
+			"stars_hist": stars_hist, "jobs_done": jobs_done, "rivals": rivals}
 
 
 func _server_commit() -> void:
@@ -344,6 +370,7 @@ func _rpc_set_state(state: Dictionary) -> void:
 	stash = state.get("stash", stash)
 	extras = state.get("extras", extras)
 	reviews = state.get("reviews", reviews)
+	stars_hist = state.get("stars_hist", stars_hist)
 	jobs_done = int(state.get("jobs_done", jobs_done))
 	rivals = state.get("rivals", rivals)
 	changed.emit()
@@ -363,6 +390,9 @@ func load_save() -> void:
 	stash = cfg.get_value("black", "stash", {}) if ok else {}
 	extras = cfg.get_value("van", "extras", {}) if ok else {}
 	reviews = cfg.get_value("company", "reviews", []) if ok else []
+	stars_hist = cfg.get_value("company", "stars_hist", []) if ok else []
+	if not stars_hist is Array or stars_hist.size() != 5 or _sum(stars_hist) < reviews.size():
+		stars_hist = _hist_from_reviews()
 	jobs_done = maxi(int(cfg.get_value("company", "jobs_done", 0)) if ok else 0, reviews.size())
 	rivals = cfg.get_value("rivals", "state", {}) if ok else {}
 	if not extras.has("plate_text"):
@@ -385,6 +415,7 @@ func _save() -> void:
 	cfg.set_value("black", "stash", stash)
 	cfg.set_value("van", "extras", extras)
 	cfg.set_value("company", "reviews", reviews)
+	cfg.set_value("company", "stars_hist", stars_hist)
 	cfg.set_value("company", "jobs_done", jobs_done)
 	cfg.set_value("rivals", "state", rivals)
 	cfg.save(PATH)

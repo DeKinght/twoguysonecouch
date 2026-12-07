@@ -301,7 +301,7 @@ func _show_review(review: Dictionary) -> void:
 	rep.theme_type_variation = "MutedLabel"
 	rep.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rep.text = "Ocena firmy: %s ★  (%d %s)" % [("%.1f" % Company.reputation()).replace(".", ","),
-			Company.reviews.size(), ReviewCard.opinions_word(Company.reviews.size())]
+			Company.review_total(), ReviewCard.opinions_word(Company.review_total())]
 	_review_box.add_child(rep)
 
 

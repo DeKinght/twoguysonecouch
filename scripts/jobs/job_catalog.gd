@@ -89,10 +89,30 @@ static func time_limit(job: Dictionary) -> float:
 	return float(job.get("time_limit", DEFAULT_TIME_LIMIT))
 
 
+## Klient (JobClient): zadowolony daje napiwek (do TIP_MAX przy nastroju 100, od TIP_FROM),
+## wkurzony obcina zapłatę (do CUT_MAX przy nastroju 0, poniżej CUT_FROM). Premie z charakteru.
+const TIP_FROM: float = 70.0
+const TIP_MAX: float = 0.1
+const CUT_FROM: float = 40.0
+const CUT_MAX: float = 0.2
+const BONUS_FAST: float = 0.15      ## nerwus: skończone, gdy zostało FAST_LEFT czasu
+const FAST_LEFT: float = 0.35
+const BONUS_PLACED: float = 0.15    ## pedant: wszystko na swoim miejscu
+const BONUS_BEER: float = 0.1       ## gaduła: zadowolony (BEER_MOOD) daje na piwo
+const BEER_MOOD: float = 70.0
+const STINGY_DAMAGE: float = 0.5    ## sknera: szkody liczy x1,5 (dopłata 50% szkód)
+
+
+static func _r10(x: float) -> int:
+	return roundi(x / 10.0) * 10
+
+
 ## Rozliczenie zlecenia. stats (z JobSession): delivered, placed, total, delivered_value,
 ## placed_value - liczba i wartość mienia dowiezionego do nowego domu / postawionego na swoim
-## miejscu. Zwraca pozycje do pokazania (lines) i sumę (total_pay).
-static func compute_result(job: Dictionary, stats: Dictionary, damage: int, time_left: float) -> Dictionary:
+## miejscu. client (JobClient.state, może być pusty): trait, mood. Zwraca pozycje do pokazania
+## (lines) i sumę (total_pay).
+static func compute_result(job: Dictionary, stats: Dictionary, damage: int, time_left: float,
+		client: Dictionary = {}) -> Dictionary:
 	var base: int = perfect_pay(job)
 	var cargo: float = maxf(float(cargo_value(job)), 1.0)
 	var delivered: int = stats.get("delivered", 0)
@@ -103,6 +123,9 @@ static func compute_result(job: Dictionary, stats: Dictionary, damage: int, time
 	var missing: int = roundi(base * (1.0 - delivered_share))
 	var unplaced: int = roundi(base * (delivered_share - placed_share) * (1.0 - UNPLACED_FACTOR))
 	var late: int = roundi(base * LATE_PENALTY) if time_left <= 0.0 else 0
+	var trait_id: String = String(client.get("trait", ""))
+	if trait_id == "sknera" and late > 0:
+		late = roundi(late * 0.5)
 	var lines: Array = [
 		["Zapłata za idealne wykonanie", base],
 	]
@@ -113,7 +136,41 @@ static func compute_result(job: Dictionary, stats: Dictionary, damage: int, time
 	if damage > 0:
 		lines.append(["Szkody w mieniu klienta", -damage])
 	if late > 0:
-		lines.append(["Spóźnienie (−%d%%)" % roundi(LATE_PENALTY * 100.0), -late])
+		lines.append(["Spóźnienie (−%d%%)" % roundi(LATE_PENALTY * 100.0 * (0.5 if trait_id == "sknera" else 1.0)), -late])
+	var extra: int = 0
+	if not client.is_empty() and delivered > 0:
+		var mood: float = float(client.get("mood", 60.0))
+		var trait_name: String = String(ClientPersona.trait_info(trait_id)["name"]).to_lower()
+		if trait_id == "sknera" and damage > 0:
+			var more: int = roundi(damage * STINGY_DAMAGE)
+			lines.append(["Sknera dolicza za szkody (x1,5)", -more])
+			extra -= more
+		if mood >= TIP_FROM and trait_id != "sknera":
+			var tip: int = _r10(base * TIP_MAX * (mood - TIP_FROM) / (100.0 - TIP_FROM) * (0.5 if trait_id == "wyluz" else 1.0))
+			if tip > 0:
+				lines.append(["Napiwek od klienta (%s)" % JobClient.mood_word(mood).to_lower(), tip])
+				extra += tip
+		elif mood < CUT_FROM:
+			var cut: int = _r10(base * CUT_MAX * (CUT_FROM - mood) / CUT_FROM)
+			if cut > 0:
+				lines.append(["Klient obciął zapłatę (%s)" % JobClient.mood_word(mood).to_lower(), -cut])
+				extra -= cut
+		match trait_id:
+			"nerwus":
+				if delivered >= total and time_left >= time_limit(job) * FAST_LEFT:
+					var b: int = _r10(base * BONUS_FAST)
+					lines.append(["Premia za tempo (%s)" % trait_name, b])
+					extra += b
+			"pedant":
+				if total > 0 and placed >= total:
+					var b: int = _r10(base * BONUS_PLACED)
+					lines.append(["Premia: wszystko na swoim miejscu (%s)" % trait_name, b])
+					extra += b
+			"gadula":
+				if mood >= BEER_MOOD:
+					var b: int = _r10(base * BONUS_BEER)
+					lines.append(["Na piwo od gaduły", b])
+					extra += b
 	return {
 		"title": job.get("title", "Zlecenie"),
 		"delivered": delivered,
@@ -121,5 +178,5 @@ static func compute_result(job: Dictionary, stats: Dictionary, damage: int, time
 		"total": total,
 		"late": time_left <= 0.0,
 		"lines": lines,
-		"total_pay": base - missing - unplaced - damage - late,
+		"total_pay": base - missing - unplaced - damage - late + extra,
 	}

@@ -266,6 +266,8 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 	var title: String = "Mała przeprowadzka" if count <= 6 else ("Przeprowadzka" if count <= 11 else "Duża przeprowadzka")
 	var time_limit: float = ceilf(time / 30.0) * 30.0
 	var client: Dictionary = ClientPersona.roll(rng)
+	if client["trait"] == "wyluz":
+		time_limit = ceilf(time_limit * ClientPersona.CALM_TIME / 30.0) * 30.0  # wyluzowany: nigdzie się nie spieszy
 	var job: Dictionary = {
 		"title": title,
 		"description": _describe(rng, client, pickup, dest, required, floors, fragile),

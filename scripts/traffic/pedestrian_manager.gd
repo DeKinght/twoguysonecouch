@@ -238,6 +238,29 @@ func _spawn(n: int) -> Pedestrian:
 	return ped
 
 
+## Pieszy "na zamówienie" (klient zlecenia - JobClient): nie znika sam, nie chodzi chodnikami,
+## nie zostanie złodziejem. Rodzaj i wzrost z id, jak u każdego pieszego.
+func spawn_special(id: int, p: Vector3, yaw: float) -> Pedestrian:
+	if peds.has(id):
+		_despawn(id)
+	var ped: Pedestrian = _create(id, p, yaw)
+	ped.persistent = true
+	ped.busy = true
+	ped.has_goal = true
+	ped.goal = p
+	var y: float = ped.ground_at(p + Vector3.UP * 0.5)
+	if y > -INF:
+		ped.global_position.y = y
+		ped._ground_y = y
+	for peer in _peers:
+		_rpc_spawn.rpc_id(peer, id, ped.global_position, yaw, time)
+	return ped
+
+
+func despawn(id: int) -> void:
+	_despawn(id)
+
+
 func _create(id: int, p: Vector3, yaw: float) -> Pedestrian:
 	var ped := Pedestrian.new()
 	ped.name = "Ped%d" % id
@@ -281,6 +304,9 @@ func _limit() -> int:
 func _update_visibility(dt: float) -> void:
 	for id: int in peds.keys():
 		var ped: Pedestrian = peds[id]
+		if ped.persistent:
+			ped.unseen = 0.0  # klient zlecenia - znika tylko z JobClient
+			continue
 		var p: Vector3 = ped.global_position
 		var near: float = traffic._nearest_player_dist(p)
 		if near > VIS_FAR or p.y < -10.0:
@@ -301,7 +327,7 @@ func _update_visibility(dt: float) -> void:
 		for id: int in peds.keys():
 			if peds.size() <= limit:
 				break
-			if (peds[id] as Pedestrian).unseen > 0.0:
+			if (peds[id] as Pedestrian).unseen > 0.0 and not (peds[id] as Pedestrian).persistent:
 				_despawn(id)
 
 

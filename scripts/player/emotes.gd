@@ -129,6 +129,7 @@ func start(id: String) -> void:
 		add_child(_fx)
 		_fx.begin()
 	model.play_emote(id)
+	get_tree().call_group("emote_watch", "on_emote", player, id)  # klient zlecenia (host) reaguje
 	if player.is_local:
 		_begin_camera()
 		AwardTracker.local_add("emote_" + id)  # nagrody: browary, fajki...

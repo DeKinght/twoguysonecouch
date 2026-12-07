@@ -1,6 +1,6 @@
 extends ComputerApp
 ## Aplikacja "Opinie": co klienci piszą o firmie po zleceniach (Company.reviews, najnowsze
-## pierwsze). Nagłówek: średnia ocena firmy (Company.reputation - ostatnie opinie), liczba opinii
+## pierwsze). Nagłówek: średnia ocena firmy (Company.reputation - wszystkie opinie), liczba opinii
 ## i rozkład gwiazdek. Niżej karty opinii (ReviewCard) z selfie klientów, w dwóch kolumnach.
 
 const BG: Color = Color(0.12, 0.1, 0.11)
@@ -110,23 +110,19 @@ func _build_header() -> Control:
 func refresh() -> void:
 	if _grid == null:
 		return
-	var key: String = "%d:%d" % [Company.reviews.size(),
+	var key: String = "%d:%d" % [Company.review_total(),
 			int((Company.reviews[0] as Dictionary).get("t", 0)) if not Company.reviews.is_empty() else 0]
 	if key == _key:
 		return
 	_key = key
 
-	var n: int = Company.reviews.size()
+	var n: int = Company.review_total()
 	var rep: float = Company.reputation()
 	_avg.text = ("%.1f" % rep).replace(".", ",") if n > 0 else "-"
 	_stars.filled = roundi(rep)
 	_stars.queue_redraw()
-	_count.text = "%d %s  •  średnia z ostatnich %d" % [n, ReviewCard.opinions_word(n),
-			mini(n, Company.REPUTATION_FROM)] if n > 0 else "brak opinii"
-	var hist: Array[int] = [0, 0, 0, 0, 0]
-	for r: Dictionary in Company.reviews:
-		var s: int = clampi(int(r.get("stars", 1)), 1, 5)
-		hist[s - 1] += 1
+	_count.text = "%d %s  •  średnia ze wszystkich" % [n, ReviewCard.opinions_word(n)] if n > 0 else "brak opinii"
+	var hist: Array = Company.stars_hist
 	for i in 5:
 		_bars[i].max_value = maxi(n, 1)
 		_bars[i].value = hist[4 - i]
@@ -134,7 +130,7 @@ func refresh() -> void:
 	_empty.visible = n == 0
 	for child in _grid.get_children():
 		child.queue_free()
-	for i in mini(n, SHOWN):
+	for i in mini(Company.reviews.size(), SHOWN):
 		var card := ReviewCard.new()
 		card.review = Company.reviews[i]
 		card.photo_size = 120.0
