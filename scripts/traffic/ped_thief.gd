@@ -57,6 +57,7 @@ var _cool: float = -1.0
 var _t: float = 0.0
 var _rest: Dictionary = {}         ## Grabbable -> [pozycja, ile leży nieruszany]
 var _rest_timer: float = 0.0
+var _interior: Dictionary = {}     ## JobHouse -> obrys wnętrza (AABB w układzie domu)
 var _approach_node: int = -1
 var _item_from: Vector3
 var _progress_d: float = INF
@@ -177,8 +178,20 @@ func can_steal(it: Grabbable) -> bool:
 	return not manager.traffic.seen_by_anyone([p + Vector3.UP * 0.2] as Array[Vector3])
 
 
-## Nad rzeczą nic nie ma (dach domu, sufit, dach busa) - leży na dworze.
+## Na dworze: nie we wnętrzu domu ze zlecenia (domy nie mają kolizji dachu - obrys strefy
+## dostawy, czyli wnętrza) i nic nad nią nie ma (sufit, daszek, dach busa).
 func _outdoors(it: Grabbable) -> bool:
+	for house: JobHouse in [manager.gen.pickup_house, manager.gen.destination_house]:
+		if house == null or not is_instance_valid(house):
+			continue
+		if not _interior.has(house):
+			_interior[house] = house.zone_bounds().grow(0.5)
+		var box: AABB = _interior[house]
+		if box.size != Vector3.ZERO:
+			box.size.y += 20.0  # wszystkie piętra
+			box.position.y -= 1.0
+			if box.has_point(house.to_local(it.global_position)):
+				return false
 	var from: Vector3 = it.global_position + Vector3.UP * (it.size.y * 0.5 + 0.05)
 	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.UP * 15.0)
 	q.collision_mask = 1 | 4 | GardenProps.PROP_LAYER
