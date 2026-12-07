@@ -63,6 +63,8 @@ func _on_peer_ready(id: int) -> void:
 	if id == 1:
 		return
 	Company.server_send_to(id)
+	for pc: Node in get_tree().get_nodes_in_group("job_computer"):
+		pc.server_send_to(id)  # stan komputera i rynek ofert (konkurencja)
 	for item: Grabbable in get_tree().get_nodes_in_group("grabbables"):
 		item.net_sync.set_visibility_for(id, true)
 	for vehicle: Van in get_tree().get_nodes_in_group("vehicles"):

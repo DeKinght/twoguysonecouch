@@ -9,6 +9,8 @@ extends Node3D
 signal state_changed
 ## Zlecenie rozliczone (u każdego gracza) - dane z JobCatalog.compute_result.
 signal job_finished(result: Dictionary)
+## Komunikat rynku (konkurencja zabrała ofertę, wynik przetargu) - u każdego gracza.
+signal market_notice(text: String, style: String)
 
 ## Zlecenia na liście losuje JobBoard z `board_seed` (host losuje ziarno, rozsyła je razem ze
 ## stanem komputera; po każdym zakończonym zleceniu - nowa tablica). Zasady wypłaty: JobCatalog.
@@ -20,6 +22,8 @@ signal job_finished(result: Dictionary)
 ## brama się otwiera, ale nie ma domu klienta, mebli ani wypłaty. Kończy się tak jak zlecenie:
 ## przy komputerze, w Siedzibie, z zamkniętą bramą.
 const FREE_ROAM: String = "free_roam"
+## Po ilu sekundach w miejsce zabranej oferty wpada nowa.
+const MARKET_REFILL := Vector2(45.0, 90.0)
 
 ## Wymiary ekranu monitora (lokalnie: środek, szerokość, wysokość) - do świecenia i kamery.
 var screen_center: Vector3 = Vector3(0, 0.3, 0.02)
@@ -34,8 +38,14 @@ var world_seed: int = 0
 ## Ilu graczy było w firmie przy przyjęciu zlecenia - od tego zależą wagi mebli
 ## (JobCatalog.for_crew), takie same u wszystkich.
 var crew_size: int = 1
-## Ziarno tablicy ofert (losuje host).
+## Ziarno tablicy ofert (losuje host; nowe po każdym zleceniu - też dla kontraktów darkwebu).
 var board_seed: int = 0
+## Rynek: oferty na tablicy i walka z konkurencją (RivalCatalog). Liczy host, rozsyła całość
+## przy każdej zmianie; u klientów czasy tylko odliczają się do wyświetlania.
+##   [{id, left: s do przepadnięcia, taken: id firmy, która zabrała ("" = wolna), back: s do
+##     nowej oferty w tym miejscu}]
+## Czas leci tylko, gdy nie trwa zlecenie (w trakcie roboty i tak jest stara tablica).
+var market: Array = []
 
 ## Ustawia poziom: brama garażu (musi być zamknięta) i sprawdzanie "czy punkt jest w Siedzibie".
 var gate: Door
@@ -75,8 +85,10 @@ func setup(size: Vector2, center: Vector3) -> void:
 	add_child(quad)
 	_refresh_glow()
 
+	add_to_group("job_computer")
 	if multiplayer.is_server():
 		board_seed = randi_range(1, 2147483646)
+		_server_new_board()
 		Net.peer_left.connect(_server_on_peer_left)
 
 
@@ -115,9 +127,10 @@ func request_free_roam() -> void:
 		_rpc_request_free_roam.rpc_id(1)
 
 
+## Przyjmij ofertę (przetarg: złóż ofertę - _server_tender).
 func request_accept(job_id: String) -> void:
 	if multiplayer.is_server():
-		_server_accept(multiplayer.get_unique_id(), job_id)
+		_server_request_job(multiplayer.get_unique_id(), job_id)
 	else:
 		_rpc_request_accept.rpc_id(1, job_id)
 
@@ -126,9 +139,133 @@ func get_job(job_id: String) -> Dictionary:
 	return JobCatalog.get_job(job_id)
 
 
-## Oferty na tablicy (te same u każdego gracza - liczone z board_seed).
+## Wolne oferty na tablicy (bez tych, które zabrała konkurencja).
 func offers() -> Array[Dictionary]:
-	return JobBoard.generate(board_seed) if board_seed != 0 else ([] as Array[Dictionary])
+	var out: Array[Dictionary] = []
+	for e: Dictionary in market:
+		if e["taken"] == "":
+			var job: Dictionary = JobBoard.get_offer(e["id"])
+			if not job.is_empty():
+				out.append(job)
+	return out
+
+
+## Wpis rynku dla oferty (left, taken, back) albo {}.
+func market_entry(job_id: String) -> Dictionary:
+	for e: Dictionary in market:
+		if e["id"] == job_id:
+			return e
+	return {}
+
+
+## Wyślij stan komputera graczowi, który właśnie wczytał poziom.
+func server_send_to(peer_id: int) -> void:
+	if not multiplayer.is_server() or peer_id == multiplayer.get_unique_id():
+		return
+	_rpc_set_state.rpc_id(peer_id, user_id, accepted_job, accepted_by, world_seed, board_seed, crew_size)
+	_rpc_market.rpc_id(peer_id, market)
+
+
+func _process(delta: float) -> void:
+	if accepted_job != "" or market.is_empty():
+		return
+	for e: Dictionary in market:
+		if e["taken"] == "":
+			e["left"] = maxf(0.0, float(e["left"]) - delta)
+		else:
+			e["back"] = maxf(0.0, float(e["back"]) - delta)
+	if not multiplayer.is_server():
+		return
+	var changed: bool = false
+	for i in market.size():
+		var e: Dictionary = market[i]
+		if e["taken"] == "" and float(e["left"]) <= 0.0:
+			var job: Dictionary = JobBoard.get_offer(e["id"])
+			var rival: String = String(job.get("rival", RivalCatalog.RIVALS[0]["id"]))
+			_server_take(i, rival)
+			_server_notice("%s zgarnęła zlecenie „%s”. Za wolno!" % [RivalCatalog.display_name(rival),
+					job.get("title", "przeprowadzka")], "CartoonRed")
+			changed = true
+		elif e["taken"] != "" and float(e["back"]) <= 0.0:
+			market[i] = _entry("b%d_0" % randi_range(1, 2147483646))
+			changed = true
+	if changed:
+		_server_broadcast_market()
+
+
+func _entry(job_id: String) -> Dictionary:
+	var job: Dictionary = JobBoard.get_offer(job_id)
+	return {"id": job_id, "left": float(job.get("offer_time", JobBoard.OFFER_TIME.y)), "taken": "", "back": 0.0}
+
+
+## Host: nowa tablica (board_seed) - wszystkie oferty od nowa.
+func _server_new_board() -> void:
+	market.clear()
+	for job: Dictionary in JobBoard.generate(board_seed):
+		market.append(_entry(job["id"]))
+	_server_broadcast_market()
+
+
+## Host: oferta przechodzi do konkurencji; za chwilę w jej miejsce wpadnie nowa.
+func _server_take(index: int, rival: String) -> void:
+	var e: Dictionary = market[index]
+	e["taken"] = rival
+	e["left"] = 0.0
+	e["back"] = randf_range(MARKET_REFILL.x, MARKET_REFILL.y)
+	Company.server_rival_took(rival)
+
+
+func _server_broadcast_market() -> void:
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		_rpc_market(market)
+	else:
+		_rpc_market.rpc(market)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_market(entries: Array) -> void:
+	if not multiplayer.is_server():
+		market = entries.duplicate(true)
+	state_changed.emit()
+
+
+func _server_notice(text: String, style: String) -> void:
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		_rpc_notice(text, style)
+	else:
+		_rpc_notice.rpc(text, style)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_notice(text: String, style: String) -> void:
+	get_tree().call_group("hud", "show_alert", text, style)
+	market_notice.emit(text, style)
+
+
+## Host: przetarg - klient wybiera między nami a konkurencją (szansa z różnicy ocen).
+func _server_tender(peer_id: int, job_id: String) -> void:
+	if user_id != peer_id or accepted_job != "":
+		return
+	var index: int = -1
+	for i in market.size():
+		if market[i]["id"] == job_id and market[i]["taken"] == "":
+			index = i
+	var job: Dictionary = JobBoard.get_offer(job_id)
+	if index < 0 or not job.get("tender", false):
+		return
+	var rival: String = String(job.get("rival", ""))
+	var theirs: float = float(Company.rival_state(rival)["rep"])
+	var ours: float = Company.rating()
+	var won: bool = randf() < RivalCatalog.tender_chance(ours, theirs)
+	var score: String = "wasze %s★ vs %s★" % [RivalCatalog.fmt(ours), RivalCatalog.fmt(theirs)]
+	if won:
+		_server_notice("Przetarg wygrany! Klient wybrał was (%s)." % score, "CartoonGreen")
+		_server_accept(peer_id, job_id)
+	else:
+		_server_take(index, rival)
+		_server_notice("Przetarg przegrany - klient wybrał %s (%s)." % [RivalCatalog.display_name(rival), score],
+				"CartoonRed")
+		_server_broadcast_market()
 
 
 func request_finish() -> void:
@@ -197,7 +334,14 @@ func _server_free_roam(peer_id: int) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _rpc_request_accept(job_id: String) -> void:
 	if multiplayer.is_server():
-		_server_accept(multiplayer.get_remote_sender_id(), job_id)
+		_server_request_job(multiplayer.get_remote_sender_id(), job_id)
+
+
+func _server_request_job(peer_id: int, job_id: String) -> void:
+	if JobBoard.get_offer(job_id).get("tender", false):
+		_server_tender(peer_id, job_id)
+	else:
+		_server_accept(peer_id, job_id)
 
 
 func _server_request_use(peer_id: int) -> void:
@@ -240,6 +384,7 @@ func _server_finish(peer_id: int) -> void:
 		_rpc_job_finished.rpc(result)
 	board_seed = randi_range(1, 2147483646)  # nowe oferty
 	_broadcast(0, "", 0, 0)
+	_server_new_board()
 
 
 ## Host: co działo się na zleceniu (ReviewWriter) - póki zlecenie i miasto jeszcze istnieją.

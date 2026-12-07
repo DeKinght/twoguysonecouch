@@ -25,6 +25,11 @@ const FLOOR_HEIGHT: float = 2.6
 const STARS_PAY := Vector2(150.0, 2400.0)
 const STARS_TIME := Vector2(900.0, 1800.0)
 const IMAGE: String = "res://assets/ui/menu_bg.jpg"
+## Konkurencja (RivalCatalog): po ilu sekundach oferta "przepada" (dzielone przez szybkość firmy,
+## która na nią czyha), jak często zlecenie jest przetargiem i ile więcej płaci przetarg.
+const OFFER_TIME := Vector2(240.0, 540.0)
+const TENDER_CHANCE: float = 0.35
+const TENDER_PAY: float = 1.35
 
 const REASONS: Array[String] = ["Przeprowadzka na drugi koniec miasta.", "Zamiana mieszkania na większe.",
 		"Przenosiny bliżej pracy.", "Wyprowadzka do rodziny.", "Nowe mieszkanie prosto po remoncie.",
@@ -275,6 +280,15 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 		"dest_items": dest_items,
 		"required_count": count,
 	}
+	# Konkurencja: kto czyha na zlecenie, ile ono wisi na tablicy i czy to przetarg (lepiej płatny,
+	# ale klient wybiera firmę z lepszą oceną).
+	var rival: Dictionary = RivalCatalog.roll(rng)
+	job["rival"] = rival["id"]
+	job["offer_time"] = roundf(rng.randf_range(OFFER_TIME.x, OFFER_TIME.y) / float(rival["speed"]) / 10.0) * 10.0
+	job["tender"] = rng.randf() < TENDER_CHANCE
+	if job["tender"]:
+		job["pay_ratio"] = JobCatalog.DEFAULT_PAY_RATIO * TENDER_PAY
+		job["title"] = "Przetarg: " + title.to_lower()
 	job["stars"] = stars_for(JobCatalog.perfect_pay(job), count, time_limit)
 	return job
 

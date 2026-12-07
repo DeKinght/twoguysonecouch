@@ -1,10 +1,17 @@
 extends ComputerApp
 ## Aplikacja "Zlecenia": legalne przeprowadzki z tablicy (JobBoard) i trwające zlecenie
 ## ("Zakończ zlecenie"). Przyjęcie zgłasza JobComputer - zlecenie widzą wszyscy gracze.
+## Konkurencja (JobComputer.market, RivalCatalog): każda oferta ma licznik - po czasie zgarnia ją
+## inna firma; przetarg (zamiast "Przyjmij" - "Złóż ofertę") wygrywa firma z lepszą oceną.
 
 var _list: VBoxContainer
 var _accept_buttons: Dictionary = {}  ## id zlecenia -> Button
-var _shown_board: int = -1
+## id zlecenia -> {card, timer: Label, bar: ProgressBar, total: float}
+var _cards: Dictionary = {}
+var _shown_key: String = "-"
+var _sub: Label
+var _notice: Label
+var _notice_tween: Tween
 ## Panel trwającego zlecenia (postęp, wypłata, "Zakończ zlecenie").
 var _active: PanelContainer
 var _active_title: Label
@@ -36,9 +43,14 @@ func build() -> void:
 	header.theme_type_variation = "HeadingLabel"
 	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(header)
-	var sub := ComputerScreen.label("Giełda zleceń przeprowadzkowych • płatność na konto firmy", 18, UITheme.MUTED)
-	sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	head.add_child(sub)
+	_sub = ComputerScreen.label("", 18, UITheme.MUTED)
+	_sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head.add_child(_sub)
+	_notice = ComputerScreen.label("", 22, UITheme.TEXT, UITheme.title_font())
+	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_notice.modulate.a = 0.0
+	content.add_child(_notice)
+	computer.market_notice.connect(_show_notice)
 	content.add_child(_build_active_panel())
 
 	var scroll := ScrollContainer.new()
@@ -57,21 +69,72 @@ func tick(delta: float) -> void:
 	if _active_timer <= 0.0:
 		_active_timer = 0.25
 		_refresh_active()
+		_refresh_timers()
 
+
+## Komunikat rynku (konkurencja zabrała ofertę / wynik przetargu) nad listą.
+func _show_notice(text: String, style: String) -> void:
+	if _notice == null:
+		return
+	_notice.text = text
+	_notice.add_theme_color_override("font_color", UITheme.DANGER_HOVER if style == "CartoonRed" else Color(0.5, 1.0, 0.55))
+	if _notice_tween != null:
+		_notice_tween.kill()
+	_notice.modulate.a = 1.0
+	_notice_tween = create_tween()
+	_notice_tween.tween_interval(6.0)
+	_notice_tween.tween_property(_notice, "modulate:a", 0.0, 0.6)
+
+
+## Liczniki ofert i stan "przejęte przez konkurencję".
+func _refresh_timers() -> void:
+	for job_id: String in _cards:
+		var e: Dictionary = computer.market_entry(job_id)
+		if e.is_empty():
+			continue
+		var c: Dictionary = _cards[job_id]
+		var timer: Label = c["timer"]
+		var bar: ProgressBar = c["bar"]
+		var taken: String = String(e["taken"])
+		if taken != "":
+			(c["card"] as Control).modulate = Color(0.6, 0.6, 0.6)
+			timer.text = "Zgarnęła je firma %s  •  nowa oferta za %s" % [RivalCatalog.display_name(taken),
+					JobSession.format_time(float(e["back"]))]
+			timer.add_theme_color_override("font_color", UITheme.DANGER_HOVER)
+			bar.value = 0.0
+			continue
+		(c["card"] as Control).modulate = Color.WHITE
+		var left: float = float(e["left"])
+		if computer.accepted_job != "":
+			timer.text = "Oferta czeka - trwa zlecenie"
+			timer.add_theme_color_override("font_color", UITheme.MUTED)
+		else:
+			timer.text = "Oferta ważna jeszcze: %s" % JobSession.format_time(left)
+			timer.add_theme_color_override("font_color", UITheme.DANGER_HOVER if left < 60.0 else UITheme.TEXT)
+		bar.value = left / maxf(float(c["total"]), 1.0)
 
 ## Stan przycisków "Przyjmij" (przyjęte zlecenie widzą wszyscy).
 func refresh() -> void:
 	if _list == null:
 		return
-	if _shown_board != computer.board_seed:
-		_rebuild_list()
+	var key: String = ",".join(computer.market.map(func(e: Dictionary) -> String: return e["id"]))
+	if _shown_key != key:
+		_rebuild_list(key)
+	_sub.text = "Giełda zleceń przeprowadzkowych  •  wasza ocena: %s" % (
+			"%s★" % RivalCatalog.fmt(Company.reputation()) if not Company.reviews.is_empty() else "brak (nowa firma)")
 	_refresh_active()
+	_refresh_timers()
 	for job_id: String in _accept_buttons:
 		var button: Button = _accept_buttons[job_id]
-		if computer.accepted_job == "":
-			button.disabled = false
-			button.text = "Przyjmij"
+		var tender: bool = JobBoard.get_offer(job_id).get("tender", false)
+		if String(computer.market_entry(job_id).get("taken", "")) != "":
+			button.disabled = true
+			button.text = "Przejęte"
 			button.tooltip_text = ""
+		elif computer.accepted_job == "":
+			button.disabled = false
+			button.text = "Złóż ofertę" if tender else "Przyjmij"
+			button.tooltip_text = "Klient wybierze firmę z lepszą oceną" if tender else ""
 		elif computer.is_free_roam():
 			button.disabled = true
 			button.text = "Trwa wolna jazda"
@@ -85,16 +148,19 @@ func refresh() -> void:
 
 
 ## Karty ofert z aktualnej tablicy (JobBoard - nowa po każdym zakończonym zleceniu).
-func _rebuild_list() -> void:
-	_shown_board = computer.board_seed
+func _rebuild_list(key: String) -> void:
+	_shown_key = key
 	_accept_buttons.clear()
+	_cards.clear()
 	for c in _list.get_children():
 		c.queue_free()
-	for job: Dictionary in computer.offers():
-		_list.add_child(_build_job_card(job))
+	for e: Dictionary in computer.market:
+		var job: Dictionary = JobBoard.get_offer(e["id"])
+		if not job.is_empty():
+			_list.add_child(_build_job_card(job))
 	var more := Label.new()
-	more.text = "Nowe zlecenia pojawią się po zakończeniu bieżącego." if not computer.offers().is_empty() \
-			else "Brak zleceń - nie ma domów w scenes/houses."
+	more.text = "Nie śpijcie - konkurencja też przegląda tę giełdę. Zabrane oferty po chwili zastąpią nowe." \
+			if not computer.market.is_empty() else "Brak zleceń - nie ma domów w scenes/houses."
 	more.theme_type_variation = "MutedLabel"
 	more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_list.add_child(more)
@@ -147,6 +213,33 @@ func _build_job_card(job: Dictionary) -> Control:
 			["Wartość", ComputerScreen._money(JobCatalog.cargo_value(job)), UITheme.TEXT],
 			["Wynagrodzenie", ComputerScreen._money(JobCatalog.perfect_pay(job)), UITheme.PRIMARY]]:
 		facts.add_child(ComputerScreen.label("%s: %s" % [fact[0], fact[1]], 20, fact[2]))
+
+	# Konkurencja: przetarg (kto startuje, szansa) albo kto czyha na ofertę + licznik.
+	var rival: String = String(job.get("rival", ""))
+	if job.get("tender", false):
+		var theirs: float = float(Company.rival_state(rival)["rep"])
+		var chance: float = RivalCatalog.tender_chance(Company.rating(), theirs)
+		info.add_child(ComputerScreen.label("PRZETARG (płaci więcej)  •  startuje też %s (%s★)  •  wasza szansa: ok. %d%%" % [
+				RivalCatalog.display_name(rival), RivalCatalog.fmt(theirs), roundi(chance * 100.0)], 19, UITheme.TAPE))
+	elif rival != "":
+		info.add_child(ComputerScreen.label("Na to zlecenie czyha też: %s" % RivalCatalog.display_name(rival), 18,
+				UITheme.MUTED))
+	var timer_row := HBoxContainer.new()
+	timer_row.add_theme_constant_override("separation", 14)
+	timer_row.mouse_filter = Control.MOUSE_FILTER_PASS
+	info.add_child(timer_row)
+	var timer := ComputerScreen.label("", 19, UITheme.TEXT)
+	timer_row.add_child(timer)
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.max_value = 1.0
+	bar.custom_minimum_size = Vector2(220, 10)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.add_theme_stylebox_override("background", ComputerScreen.box(Color(0, 0, 0, 0.35), 5, 0))
+	bar.add_theme_stylebox_override("fill", ComputerScreen.box(UITheme.PRIMARY, 5, 0))
+	timer_row.add_child(bar)
+	_cards[job["id"]] = {"card": card, "timer": timer, "bar": bar,
+			"total": float(job.get("offer_time", JobBoard.OFFER_TIME.y))}
 
 	var desc := ComputerScreen.label(job["description"], 18, UITheme.MUTED)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
