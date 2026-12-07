@@ -11,6 +11,9 @@ extends Node
 ##   history  - ostatnie operacje na koncie [{t: czas unix, label, amount}] (aplikacja "Konto bankowe")
 ##   cash     - brudna gotówka spoza konta (w przyszłości: łupy z nocnych włamań, zakupy na darkwebie)
 ##   stash    - przedmioty kupione na darkwebie {id z DarkwebCatalog: ilość}
+##   reviews  - opinie klientów (ReviewWriter), z nich ocena firmy (reputation)
+##   jobs_done - ile zleceń firma zrobiła (ranking)
+##   rivals   - konkurencja (RivalCatalog): {id: {rep, jobs, taken}} - taken = ile ofert nam podebrali
 ##   extras   - ustawienia auta bez ceny, np. {"plate_text": "2GUY 1C"} (tekst tablicy)
 ## Kupno/montaż zgłasza stół warsztatowy (Workbench), który pilnuje, kto przy nim stoi.
 ## Spłatę kredytu i zakupy na darkwebie zgłasza komputer (request_* -> host); na razie są
@@ -54,6 +57,8 @@ var stash: Dictionary = {}
 var extras: Dictionary = {"plate_text": DEFAULT_PLATE}
 ## Opinie klientów, najnowsza pierwsza: {stars, text, name, variant, look, title, pay, t}.
 var reviews: Array = []
+var jobs_done: int = 0
+var rivals: Dictionary = {}
 
 
 func _ready() -> void:
@@ -251,10 +256,47 @@ func reputation() -> float:
 	return sum / n
 
 
-## Host: zapisuje opinię klienta i pokazuje ją wszystkim.
+## Ocena do porównań z konkurencją (przetargi, ranking): bez opinii - jak nowa firma.
+func rating() -> float:
+	return reputation() if not reviews.is_empty() else RivalCatalog.NEW_COMPANY_REP
+
+
+## Stan konkurencyjnej firmy {rep, jobs, taken} (domyślny z RivalCatalog, jeśli brak w zapisie).
+func rival_state(rival_id: String) -> Dictionary:
+	if rivals.has(rival_id):
+		return rivals[rival_id]
+	var info: Dictionary = RivalCatalog.find(rival_id)
+	return {"rep": float(info.get("rep", 3.0)), "jobs": int(info.get("jobs", 0)), "taken": 0}
+
+
+## Host: konkurencja zgarnęła nam ofertę (minął czas albo przegrany przetarg).
+func server_rival_took(rival_id: String) -> void:
+	if not multiplayer.is_server() or RivalCatalog.find(rival_id).is_empty():
+		return
+	var st: Dictionary = rival_state(rival_id).duplicate()
+	st["jobs"] = int(st["jobs"]) + 1
+	st["taken"] = int(st["taken"]) + 1
+	rivals[rival_id] = st
+	_server_commit()
+
+
+## Host: konkurencja też pracuje - po każdym naszym zleceniu robi kilka swoich, a jej ocena
+## waha się wokół jej poziomu (RivalCatalog.rep).
+func _server_rivals_work() -> void:
+	for info: Dictionary in RivalCatalog.RIVALS:
+		var st: Dictionary = rival_state(info["id"]).duplicate()
+		st["jobs"] = int(st["jobs"]) + randi_range(0, 3)
+		var rep: float = lerpf(float(st["rep"]), float(info["rep"]), 0.2) + randf_range(-0.25, 0.25)
+		st["rep"] = snappedf(clampf(rep, 1.5, 4.9), 0.01)
+		rivals[info["id"]] = st
+
+
+## Host: zapisuje opinię klienta (= zlecenie zakończone) i pokazuje ją wszystkim.
 func server_add_review(review: Dictionary) -> void:
 	if not multiplayer.is_server():
 		return
+	jobs_done += 1
+	_server_rivals_work()
 	reviews.push_front(review)
 	if reviews.size() > REVIEWS_MAX:
 		reviews.resize(REVIEWS_MAX)
@@ -278,7 +320,8 @@ func server_send_to(peer_id: int) -> void:
 
 func _state() -> Dictionary:
 	return {"money": money, "owned": owned, "equipped": equipped, "debt": debt,
-			"history": history, "cash": cash, "stash": stash, "extras": extras, "reviews": reviews}
+			"history": history, "cash": cash, "stash": stash, "extras": extras, "reviews": reviews,
+			"jobs_done": jobs_done, "rivals": rivals}
 
 
 func _server_commit() -> void:
@@ -301,6 +344,8 @@ func _rpc_set_state(state: Dictionary) -> void:
 	stash = state.get("stash", stash)
 	extras = state.get("extras", extras)
 	reviews = state.get("reviews", reviews)
+	jobs_done = int(state.get("jobs_done", jobs_done))
+	rivals = state.get("rivals", rivals)
 	changed.emit()
 
 
@@ -318,6 +363,8 @@ func load_save() -> void:
 	stash = cfg.get_value("black", "stash", {}) if ok else {}
 	extras = cfg.get_value("van", "extras", {}) if ok else {}
 	reviews = cfg.get_value("company", "reviews", []) if ok else []
+	jobs_done = maxi(int(cfg.get_value("company", "jobs_done", 0)) if ok else 0, reviews.size())
+	rivals = cfg.get_value("rivals", "state", {}) if ok else {}
 	if not extras.has("plate_text"):
 		extras["plate_text"] = DEFAULT_PLATE
 	# Zapis z innej wersji gry: wyrzucamy części, których już nie ma w katalogu.
@@ -338,4 +385,6 @@ func _save() -> void:
 	cfg.set_value("black", "stash", stash)
 	cfg.set_value("van", "extras", extras)
 	cfg.set_value("company", "reviews", reviews)
+	cfg.set_value("company", "jobs_done", jobs_done)
+	cfg.set_value("rivals", "state", rivals)
 	cfg.save(PATH)

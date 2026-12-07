@@ -1,7 +1,7 @@
 class_name ComputerGlyph
 extends Control
 ## Proste ikony rysowane liniami (darkweb, kafelki aplikacji) - bez plików graficznych.
-## Rodzaje: onion, lockpick, crowbar, cutter, drill, mask, gloves, bag, lamp, jammer, skull, lock, star.
+## Rodzaje: onion, lockpick, crowbar, cutter, drill, mask, gloves, bag, lamp, jammer, skull, lock, star, podium.
 ## Użycie jako węzeł: ComputerGlyph.make("crowbar", kolor, 64), albo rysowanie w cudzym
 ## _draw(): ComputerGlyph.draw_glyph(self, "skull", rect, kolor).
 
@@ -30,6 +30,17 @@ static func draw_glyph(ci: CanvasItem, glyph: String, r: Rect2, c: Color) -> voi
 	var P := func(x: float, y: float) -> Vector2: return o + Vector2(x, y) * s
 	var bg := Color(0.04, 0.05, 0.05)
 	match glyph:
+		"podium":
+			# Podium rankingu: 2 - 1 - 3, nad środkiem gwiazdka.
+			for col: Array in [[0.1, 0.5], [0.37, 0.36], [0.64, 0.6]]:
+				var top: float = col[1]
+				ci.draw_rect(Rect2(P.call(col[0], top), Vector2(s * 0.26, s * (0.88 - top))), c)
+			var pts := PackedVector2Array()
+			for k in 10:
+				var rad: float = s * (0.13 if k % 2 == 0 else 0.055)
+				var a: float = -PI / 2.0 + k * PI / 5.0
+				pts.append(P.call(0.5, 0.19) + Vector2(cos(a), sin(a)) * rad)
+			ci.draw_colored_polygon(pts, c)
 		"star":
 			# Gwiazdka opinii (aplikacja "Opinie").
 			var pts := PackedVector2Array()
