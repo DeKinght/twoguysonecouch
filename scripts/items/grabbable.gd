@@ -206,8 +206,11 @@ func _physics_process(delta: float) -> void:
 ## Złodziej podnosi przedmiot (null = puszcza). Na hoście: zamrożenie na czas niesienia, potem
 ## znowu zwykła fizyka z prędkością złodzieja. U klientów tylko przestawienie, skąd brać pozycję.
 func set_carrier(ped: Pedestrian) -> void:
+	if carrier != null and is_instance_valid(carrier):
+		carrier.end_carry()
 	carrier = ped
 	if ped != null:
+		ped.begin_carry(size, mass)
 		_carry_from = global_transform
 		_carry_k = 0.0
 		if multiplayer.is_server():
@@ -457,6 +460,8 @@ func _rpc_destroy(effect: bool = true) -> void:
 	if _destroyed:
 		return
 	_destroyed = true
+	if carrier != null and is_instance_valid(carrier):
+		carrier.end_carry()
 	carrier = null
 	if effect:
 		DestroyEffect.spawn(get_tree().current_scene, global_position, color, size)
