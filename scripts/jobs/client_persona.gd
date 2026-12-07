@@ -43,3 +43,28 @@ static func of(job: Dictionary) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(job.get("description", "")))
 	return roll(rng)
+
+
+## Gest klienta na zdjęciu zlecenia - z tego, jakie to zlecenie:
+## przetarg -> pięść w górę, dużo rzeczy -> łapie się za głowę, wysokie piętra -> facepalm,
+## szkło -> grozi palcem, drobnica -> ręce na biodrach, reszta -> macha.
+##   {pose, boxes}
+static func job_mood(job: Dictionary) -> Dictionary:
+	var required: Array = JobCatalog.required_items(job)
+	var floors: int = 0
+	var fragile: bool = false
+	for it: Dictionary in required:
+		floors = maxi(floors, maxi(int(it.get("floor_from", 0)), int(it.get("floor_to", 0))))
+		fragile = fragile or String(it.get("label", "")) != ""
+	var pose: String = "wave"
+	if job.get("tender", false):
+		pose = "fist"
+	elif required.size() >= 12:
+		pose = "head"
+	elif floors >= 2:
+		pose = "facepalm"
+	elif fragile:
+		pose = "point"
+	elif required.size() <= 5:
+		pose = "hips"
+	return {"pose": pose, "boxes": required.size()}

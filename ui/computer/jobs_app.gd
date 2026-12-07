@@ -179,17 +179,28 @@ func _build_job_card(job: Dictionary) -> Control:
 	row.add_theme_constant_override("separation", 22)
 	card.add_child(ComputerScreen.padded(row, 16, 16))
 
-	var picture := TextureRect.new()
-	picture.texture = UITheme.load_texture(job["image"])
+	# Fotka klienta w mieszkaniu, gest zależny od zlecenia (ClientPersona.job_mood).
+	var client: Dictionary = ClientPersona.of(job)
+	var mood: Dictionary = ClientPersona.job_mood(job)
+	var picture := SelfiePhoto.new()
+	picture.variant = int(client.get("variant", 0))
+	picture.look = int(client.get("look", 1))
+	picture.pose = mood["pose"]
+	picture.room = true
+	picture.boxes = mood["boxes"]
+	picture.render_size = Vector2i(400, 256)
 	picture.custom_minimum_size = Vector2(250, 160)
-	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	picture.mouse_filter = Control.MOUSE_FILTER_PASS
+	picture.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var frame := PanelContainer.new()
 	frame.add_theme_stylebox_override("panel", ComputerScreen.box(UITheme.TAPE, 10, 0))
 	frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	frame.mouse_filter = Control.MOUSE_FILTER_PASS
-	frame.add_child(picture)
+	frame.custom_minimum_size = Vector2(250, 160)
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var holder := Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(picture)
+	frame.add_child(holder)
 	row.add_child(frame)
 
 	var info := VBoxContainer.new()
