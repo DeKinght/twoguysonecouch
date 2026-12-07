@@ -418,7 +418,7 @@ func carry_transform(item_size: Vector3) -> Transform3D:
 		var h: float = float(_v["height"]) * SCALE * size
 		var sz: Vector3 = carry_size
 		var b: Basis = yaw if sz == item_size else yaw * Basis(Vector3.UP, PI * 0.5)
-		var mid: Vector3 = global_position + facing() * (0.13 * h + sz.z * 0.5) + Vector3.UP * 0.5 * h
+		var mid: Vector3 = global_position + facing() * (0.13 * h + sz.z * 0.5) + Vector3.UP * 0.44 * h
 		mid.y = maxf(mid.y, global_position.y + sz.y * 0.5 + 0.04)
 		return Transform3D(b, mid)
 	var hand: Vector3 = global_position + Vector3.UP * 0.62 * size + right * 0.22 * size
