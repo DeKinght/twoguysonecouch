@@ -18,36 +18,107 @@ const PAY_SHARE_MAX: float = 0.95
 const FAST_SHARE: float = 0.35
 
 const OPEN: Dictionary = {
-	0: {  # ziomek
-		5: ["Yo, sztos ekipa, szacun ziomki.", "Mordeczki odjebały robotę jak trzeba.", "Bracie, czyste złoto, nie ściemniam."],
-		4: ["Ogólnie git, ziomki dowieźli.", "Spoko ekipa, nie pierdolę.", "Było fresh, prawie bez wtopy."],
-		3: ["No tak średnio na jeża, ziomki.", "Ani sztos, ani dramat. Takie se.", "Bywało lepiej, bywało gorzej, yo."],
-		2: ["Ziom, co to kurwa miało być?", "Słabo, mordo, słabiutko.", "Kurwa, ziomki, ogarnijcie się."],
-		1: ["Ja pierdolę, najgorsza ekipa w tym mieście.", "Zero szacunku, zero skilla, zero wszystkiego.", "Yo, to był jakiś pranking? Bo nie wierzę."],
+	0: {  # ziomek - na luzie, slang z rapu
+		5: ["Yo, elo, sztos ekipa, szacun ziomki.", "Bracie, czyste złoto, nie ściemniam.",
+				"Mordeczki odjebały robotę jak trzeba.", "Ziomuś, to był flex, a nie przeprowadzka.",
+				"Yo yo yo, propsy dla ekipy, serio.", "Bez kitu, ziomki wjechały jak w klipie."],
+		4: ["Ogólnie git, ziomki dowieźli.", "Spoko ekipa, bracie, nie pierdolę.", "Było fresh, prawie bez wtopy, yo.",
+				"Chillout, ziomki ogarnęły temat.", "Mordo, solidnie, tylko bez szału."],
+		3: ["No tak średnio na jeża, ziomki.", "Ani sztos, ani dramat. Takie se, bracie.",
+				"Bywało lepiej, bywało gorzej, yo.", "Meh, ziomuś. Po prostu meh."],
+		2: ["Ziom, co to kurwa miało być?", "Słabo, mordo, słabiutko.", "Kurwa, ziomki, ogarnijcie się.",
+				"Bracie, to nie był vibe. Zero vibe'u."],
+		1: ["Ja pierdolę, najgorsza ekipa w tym mieście, bracie.", "Zero szacunku, zero skilla, zero wszystkiego.",
+				"Yo, to był jakiś pranking? Bo nie wierzę.", "Mordo, ja nawet nie mam słów. Dobra, mam: chujnia."],
 	},
-	1: {  # kark
-		5: ["Kierowniku, pełen szacun, chłopaki jak z wojska.", "Byku, robota czysta jak łza.", "Szacunek na dzielni, chłopaki znają fach."],
-		4: ["Dobra robota chłopaki, piątka na rejonie.", "Może być, nie ma się co spinać.", "Konkretnie, po męsku, bez pierdolenia."],
-		3: ["Takie se. Na dzielni widziałem lepszych.", "Ani ziębi, ani grzeje, kierowniku.", "No dobra, mogło być gorzej. Ale też lepiej."],
-		2: ["Chłopaki, wy tak na serio?", "Słabizna, kierowniku. Słabizna.", "Ja się pytam, kto was tego uczył?"],
-		1: ["Frajerzy, nie fachowcy.", "Jak was jeszcze raz zobaczę na rejonie, to pogadamy inaczej.", "Kurwa mać, takiej amatorki dawno nie widziałem."],
+	1: {  # kark - grypsera, rejon, pod celą
+		5: ["Git ludzie, kierowniku. Szacunek jak pod celą.", "Robota czysta jak cela przed kipiszem.",
+				"Chłopaki trzymają fason, żadni frajerzy.", "Szacunek na dzielni, chłopaki znają fach."],
+		4: ["Git robota, ale bez przesady.", "Konkretnie, po męsku, bez pierdolenia.", "Może być. Fason trzymali."],
+		3: ["Lipa, ale nie do końca.", "Ani ziębi, ani grzeje, kierowniku.",
+				"Takie se. Pod celą widziałem lepsze ogarnięcie."],
+		2: ["Frajerstwo, kierowniku. Czyste frajerstwo.", "Ja się pytam, kto was tego uczył?",
+				"Lipa na całego. Wstyd na rejonie."],
+		1: ["Frajerzy, nie fachowcy.", "Kurwa mać, takiej amatorki dawno nie widziałem.",
+				"Te jebane kurwa łamagi potykają się o własne nogi.",
+				"Takich fajansiarzy to nawet w pierdlu by do kuchni nie wzięli."],
 	},
 }
 
 const CLOSE: Dictionary = {
 	0: {
-		5: ["Polecam na sto pro, peace.", "Wbijajcie częściej, ziomki.", "Pięć gwiazdek i żółwik."],
-		4: ["Następnym razem będzie full wypas.", "Daję cztery, bo piąta za pizzę, której nie było."],
-		3: ["Zobaczymy następnym razem, yo.", "Trzy gwiazdki i ani jednej więcej."],
-		2: ["Nie polecam, chyba że ktoś lubi cierpieć.", "Dwie gwiazdki z litości."],
-		1: ["Omijać szerokim łukiem, ziomy.", "Oddawajcie hajs, serio.", "Jedna gwiazdka, bo zera się nie da."],
+		5: ["Polecam na sto pro, peace.", "Wbijajcie częściej, ziomki.", "Pięć gwiazdek i żółwik.",
+				"Respekt, mordy. Nara.", "Na grilla was zapraszam, bez kitu."],
+		4: ["Następnym razem będzie full wypas.", "Daję cztery, bo piąta za pizzę, której nie było.",
+				"Spoko, bracie, peace."],
+		3: ["Zobaczymy następnym razem, yo.", "Trzy gwiazdki i ani jednej więcej.", "Elo, do następnego. Może."],
+		2: ["Nie polecam, chyba że ktoś lubi cierpieć.", "Dwie gwiazdki z litości, bracie.",
+				"Weźcie się w garść, mordy, serio."],
+		1: ["Omijać szerokim łukiem, ziomy.", "Oddawajcie hajs, serio.", "Jedna gwiazdka, bo zera się nie da.",
+				"Nara, frajerzy. Bez odbioru."],
 	},
 	1: {
-		5: ["Polecam. Jak coś, mówcie że od {name}.", "Jak ktoś wam podskoczy, to dzwońcie.", "Tak się robi robotę, byku."],
-		4: ["Następnym razem bez tych numerów i będzie piątka.", "Dobra, piwo się należy."],
-		3: ["Trzy gwiazdki. Nie dyskutuję.", "Może być. Ale tylko może."],
-		2: ["Nie polecam, kierowniku.", "Dwie gwiazdki i tak za dużo."],
-		1: ["Omijać. A jak się nie da, to biec.", "Szef firmy niech do mnie zadzwoni. Pogadamy.", "Jedna gwiazdka i wpierdol w gratisie."],
+		5: ["Polecam. Jak coś, mówcie, że od {name}.", "Jak ktoś wam podskoczy, to dzwońcie.",
+				"Tak się robi robotę, byku. Git."],
+		4: ["Następnym razem bez tych numerów i będzie piątka.", "Dobra, piwo się należy.", "Git, ale pilnujcie się."],
+		3: ["Trzy gwiazdki. Nie dyskutuję.", "Może być. Ale tylko może.", "Na razie bez przypału. Na razie."],
+		2: ["Nie polecam, kierowniku.", "Dwie gwiazdki i tak za dużo.", "Jeszcze raz taki numer i będzie rozmowa."],
+		1: ["Omijać. A jak się nie da, to biec.", "Szef firmy niech do mnie zadzwoni. Pogadamy.",
+				"Jedna gwiazdka i wpierdol w gratisie.", "Frajerom nie odpuszczam. Adres firmy znam."],
+	},
+}
+
+## Zdania o wydarzeniach w stylu klienta (ziomek / kark) - mają pierwszeństwo przed wspólnymi
+## (EVENTS), których używamy rzadziej (VOICE_CHANCE), żeby opinie się nie powtarzały.
+const VOICE_CHANCE: float = 0.7
+const VOICE_EVENTS: Dictionary = {
+	0: {
+		"stolen": ["Yo, jakiś typ zajumał mi z chodnika – {items} – a ziomki nawet nie kumały, bracie.",
+				"Bracie, {items} – pyk i nie ma. Złodziej szybszy niż Usain Bolt."],
+		"thief_scared": ["Propsy, że pogoniliście złodzieja, spierdalał jak w GTA."],
+		"destroyed": ["{Items} – rozjebane w drobny mak, mordo. Tego się nie da odzobaczyć."],
+		"damage_heavy": ["{zl} zł strat, bracie. Za tyle to miałbym nowe Jordany. Dwie pary."],
+		"damage_some": ["Trochę poobijane: {worst}, ale chill, przeżyję."],
+		"no_damage": ["Ani jednej ryski, bracie. Czyściutko jak nowe Air Maxy."],
+		"missing": ["Bracie, w starym mieszkaniu dalej czeka rzeczy: {n}. Mam to sam nosić czy jak?"],
+		"late": ["Spóźnieni jak raper na własny koncert."],
+		"fast": ["Uwinęli się w {min} min, bracie. Speedrun."],
+		"peds_hit": ["Yo, przechodniów skoszonych po drodze: {n}. Jak w GTA, tylko na serio."],
+		"van_crashes": ["Bracie, ten bus to już nie bus, tylko złom. Dzwonów: {n}."],
+		"beer": ["Browarek w trakcie roboty? Szanuję, ale mogli kopsnąć jednego, mordo."],
+		"smoke": ["Jarali na klatce, bracie, a ja myślałem, że to coś lepszego niż szlugi."],
+		"pee": ["Jeden odlał się w moim ogródku, ziomuś. Kwiatki mówią dziękuję."],
+		"fart": ["Bracie, w mieszkaniu wali, jakby ktoś tam zjadł trzy kebaby."],
+		"nap": ["Jeden kimnął sobie w trakcie roboty. Chill to chill, ale bez przesady, mordo."],
+		"knockdowns": ["Wywalali się co chwilę jak na lodowisku, bracie."],
+		"throw": ["Yo, meble latały na {n} metrów. Flex, ale nie z moimi rzeczami."],
+		"drift": ["Drifty busem pod blokiem? Bracie, to było jak w Szybkich i Wściekłych."],
+	},
+	1: {
+		"stolen": ["Jakiś frajer zajumał mi sprzed nosa – {items} – a chłopaki stali jak klawisze na spacerniaku."],
+		"thief_scared": ["Złodzieja pogonili, git. Jumać na moim rejonie? Nie ma takiej opcji."],
+		"destroyed": ["{Items} – w drzazgi. Za takie coś pod celą to by się płaciło inaczej."],
+		"damage_heavy": ["{zl} zł strat. Za mniej ludzie u nas chodzili w gipsie.",
+				"Te jebane kurwa łamagi wszystko poobijały. {Worst} najbardziej."],
+		"damage_some": ["Trochę obite: {worst}. Przymykam oko, ale tylko raz."],
+		"no_damage": ["Wszystko całe. Szacunek, nawet szklanki przeżyły."],
+		"missing": ["Brakuje rzeczy: {n}. Jak coś wypłynie w lombardzie, to wiem, kogo szukać."],
+		"late": ["Spóźnieni. Ja w kiciu na apel się nie spóźniałem, a oni na robotę tak."],
+		"fast": ["W {min} minut się uwinęli. Jak cela przed kipiszem."],
+		"peds_hit": ["Przechodniów potrąconych: {n}. Psy już krążą po rejonie, dzięki."],
+		"van_crashes": ["Busem jeździli jak po wódzie, dzwonów naliczyłem: {n}. Frajerzy za kółkiem."],
+		"run_over": ["Jeden drugiego przejechał busem. Kumpla, kurwa. Pod celą by za to była rozmowa."],
+		"beer": ["Browara pili na moim podwórku i nawet nie kopsnęli. Brak kultury."],
+		"smoke": ["Jarali szlugi na klatce. Kopsnęliby jednego, to bym nic nie mówił."],
+		"pee": ["Jeden lał mi do ogródka jak pies pod blokiem. Widziałem wszystko."],
+		"fart": ["W chacie śmierdzi gorzej niż w kiblu pod celą."],
+		"nap": ["Jeden poszedł w kimę na środku roboty. Kima to w pierdlu, nie u klienta."],
+		"knockdowns": ["Te jebane kurwa łamagi potykają się o własne nogi.",
+				"Co chwilę któryś na glebie. Jak na trzeźwo tak latają, to nie chcę widzieć po wódzie."],
+		"throw": ["Rzucali moimi meblami na {n} metrów. Ja tak rzucam frajerami, nie szafkami."],
+		"partner_drops": ["Jeden puścił, drugi nie utrzymał. Łamagi, kurwa, łamagi."],
+		"shoves": ["Popychali ludzi na chodniku. Na rejonie się tak bez powodu nie robi."],
+		"drift": ["Drifty busem pod blokiem. Nawet git, ale psy się przyglądały."],
 	},
 }
 
@@ -68,9 +139,9 @@ const EVENTS: Dictionary = {
 			"{Worst} ma nowe wgniecenia. Dzięki, kurwa.", "Drobne obicia na {zl} zł. Przeżyję."],
 	"no_damage": ["Ani jednej ryski, jak w muzeum.", "Wszystko całe, nawet szklanki. Szok.",
 			"Nic nie stłukli. Pierwszy raz w życiu coś takiego widzę."],
-	"missing": ["W starym mieszkaniu dalej czeka rzeczy: {n}. Mam je sobie sam przenieść?",
-			"Zapomnieli {n} rzeczy. Chyba na pamiątkę zostawili.",
-			"Brakuje mi {n} rzeczy. Gdzie one są, w lombardzie?"],
+	"missing": ["W starym mieszkaniu dalej czeka rzeczy: {n}. Mam to sobie sam przenieść?",
+			"Część rzeczy zapomnieli ({n} szt.). Chyba na pamiątkę zostawili.",
+			"Brakuje mi rzeczy: {n}. Gdzie to jest, w lombardzie?"],
 	"nothing": ["Nic nie dowieźli. NIC. Przyjechali, pokręcili się i pojechali.",
 			"Mieszkanie dalej puste. Wpuściłem ich chyba tylko na kawę."],
 	"unplaced": ["Wszystko rzucone byle gdzie, szafa na środku salonu.",
@@ -127,7 +198,11 @@ static func write(ctx: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	for key in _events(ctx):
 		if picked >= MAX_EVENTS:
 			break
-		parts.append(_fill(_pick(rng, EVENTS[key]), vars))
+		var pool: Array = EVENTS[key]
+		var own: Array = (VOICE_EVENTS[voice] as Dictionary).get(key, [])
+		if not own.is_empty() and rng.randf() < VOICE_CHANCE:
+			pool = own
+		parts.append(_fill(_pick(rng, pool), vars))
 		picked += 1
 	parts.append(_fill(_pick(rng, CLOSE[voice][stars]), vars))
 	return {
