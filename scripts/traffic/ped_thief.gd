@@ -269,6 +269,12 @@ func _pick_thief(node: int) -> Pedestrian:
 		if best == null:
 			return null
 	best.route = _route(tree["next"], best.node_b, node)
+	if not best.route.is_empty() and best.route[0] == best.node_a:
+		# Cel za plecami - zawraca od razu (zakręt "w tył" na końcu odcinka by go zablokował).
+		best.route.pop_front()
+		var a: int = best.node_a
+		best.node_a = best.node_b
+		best.node_b = a
 	best.node_c = best.pick_next(best.node_a, best.node_b) if best.node_b != node else -1
 	return best
 
@@ -337,8 +343,13 @@ func _item_ok() -> bool:
 			and item.global_position.distance_to(_item_from) < 1.0
 
 
-func _tick_approach(_dt: float) -> void:
+func _tick_approach(dt: float) -> void:
 	if not _item_ok() or not ped.is_standing() or _t > APPROACH_MAX or _player_near(NOTICE_NEAR):
+		_abort()
+		return
+	# Utknął (nie czeka na pasach, a stoi) - rezygnuje.
+	_progress_t = _progress_t + dt if ped.state == Pedestrian.WALK and ped.vel.length() < 0.1 else 0.0
+	if _progress_t > REACH_STUCK * 2.0:
 		_abort()
 		return
 	# Węzeł podejścia za nami (albo zeszliśmy z trasy) - dalej prosto do rzeczy.
