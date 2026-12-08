@@ -55,6 +55,10 @@ const BLOCK_GIVE_UP: float = 12.0
 const PLAYER_KEEP: float = 0.85
 ## Warstwa fizyki 14: piesi (zderzają się z nimi tylko stojący gracze).
 const LAYER: int = 1 << 13
+## Warstwa 15: klient zlecenia - zatrzymuje przedmioty (meble odbijają się od niego, nie przenikają).
+const CLIENT_LAYER: int = 1 << 14
+## Lżejsze przedmioty klient odsuwa idąc, cięższe obchodzi [kg].
+const CLIENT_PUSH_MASS: float = 25.0
 const RADIUS: float = 0.27
 const CAPSULE_H: float = 1.3  ## dla modelu 1,70 m (wyższe proporcjonalnie)
 const CLIP_RUN: String = "Running"
@@ -389,7 +393,7 @@ func host_tick(dt: float) -> void:
 	if state == WAIT and node_c >= 0:
 		look = g.pos[node_c] - g.pos[node_b]  # patrzy na drugą stronę ulicy
 	look.y = 0.0
-	if face_on and look.length() <= 0.15:
+	if face_on and (persistent or look.length() <= 0.15):
 		look = face_target - global_position
 		look.y = 0.0
 		if look.length() > 0.05:
@@ -774,6 +778,13 @@ func _avoid(desired: Vector3, speed: float) -> Vector3:
 		var dist: float = d.length()
 		if dist > 3.2 or dist < 0.001:
 			continue
+		if persistent:
+			# Klient sam wybiera, gdzie stanąć przy graczu (JobClient) - tylko lekko się odsuwa,
+			# bez schodzenia z drogi (gracz jest przed nim cały czas, gdy za nim idzie: strona
+			# uniku przeskakiwała co klatkę i klient trząsł się lewo-prawo).
+			if dist < 0.8:
+				out += d / dist * (0.8 - dist) * 1.5
+			continue
 		if dist < 1.3:
 			out += d / dist * (1.3 - dist) * 2.5
 		# Gracz przed nami - schodzimy mu z drogi szerokim łukiem (w stronę, po której już
@@ -1015,10 +1026,20 @@ func _slide_on_obstacles(step: Vector3) -> Vector3:
 	if dist < 0.0001:
 		return step
 	var space := get_world_3d().direct_space_state
+	# Klient zlecenia obchodzi też ciężkie meble (przedmioty go nie przenikają); lżejsze odsuwa
+	# nogą (nawigacja ich nie zna - zablokowałyby mu przejścia). Niosąc coś - bez tego, bo
+	# zatrzymałby się na własnym ładunku.
+	var mask: int = 1 | (4 if persistent and not is_carrying() else 0)
 	for h: float in [0.35, 0.95]:
 		var from: Vector3 = global_position + Vector3.UP * h
-		var q := PhysicsRayQueryParameters3D.create(from, from + flat / dist * (RADIUS + dist + 0.05), 1)
+		var q := PhysicsRayQueryParameters3D.create(from, from + flat / dist * (RADIUS + dist + 0.05), mask)
 		var hit: Dictionary = space.intersect_ray(q)
+		var tries: int = 0
+		while not hit.is_empty() and hit["collider"] is Grabbable and (hit["collider"] as Grabbable).mass < CLIENT_PUSH_MASS \
+				and tries < 3:
+			q.exclude = q.exclude + [hit["rid"]]
+			hit = space.intersect_ray(q)
+			tries += 1
 		if hit.is_empty():
 			continue
 		var n: Vector3 = hit["normal"]
