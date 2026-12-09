@@ -652,7 +652,10 @@ func _refresh_feed() -> void:
 		tw.tween_callback(label.queue_free)
 	var lost: int = Ledger.total_lost()
 	_set_number(_total, "Straty: %d zł" % lost)
-	var shown: bool = lost > 0 or not _feed_entries.is_empty()
+	# Tylko w trakcie zlecenia - po jego końcu (powrót do bazy) Ledger trzyma jeszcze szkody
+	# do podsumowania i opinii, ale w rogu już ich nie pokazujemy.
+	var in_job: bool = get_tree().get_first_node_in_group("job") != null
+	var shown: bool = in_job and (lost > 0 or not _feed_entries.is_empty())
 	if shown and not _damage_panel.visible:
 		_damage_panel.visible = true
 		_bump(_damage_panel, 1.2)
