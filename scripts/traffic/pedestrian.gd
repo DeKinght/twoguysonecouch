@@ -55,10 +55,28 @@ const BLOCK_GIVE_UP: float = 12.0
 const PLAYER_KEEP: float = 0.85
 ## Warstwa fizyki 14: piesi (zderzają się z nimi tylko stojący gracze).
 const LAYER: int = 1 << 13
+## Warstwa 15: klient zlecenia - zatrzymuje przedmioty (meble odbijają się od niego, nie przenikają).
+const CLIENT_LAYER: int = 1 << 14
+## Lżejsze przedmioty klient odsuwa idąc, cięższe obchodzi [kg].
+const CLIENT_PUSH_MASS: float = 25.0
 const RADIUS: float = 0.27
 const CAPSULE_H: float = 1.3  ## dla modelu 1,70 m (wyższe proporcjonalnie)
 const CLIP_RUN: String = "Running"
 const CLIP_IDLE: String = "Idle_3"
+## Gesty klienta grane animacją (stoi): nazwa gestu -> klip z modelu (Meshy, kark i ziomek).
+## Pozostałe gesty (cross / fist / point) to IK rąk na zwykłym staniu (_gesture_arms).
+const GESTURE_CLIPS: Dictionary = {
+	"chat": "Stand_and_Chat",
+	"talk_open": "Talk_with_Hands_Open",
+	"talk_right": "Talk_with_Right_Hand_Open",
+	"talk_passion": "Talk_Passionately",
+	"hip": "Talk_with_Left_Hand_on_Hip",
+	"phone": "Phone_Conversation",
+	"angry": "Stand_Talking_Angry",
+	"stomp": "Angry_Stomp",
+	"agree": "Agree_Gesture",
+	"listen": "Listening_Gesture",
+}
 const RUN_SPEED: float = 2.5
 ## Wstawanie: [klip, od której sekundy (jeszcze leży), do której (już stoi), tempo].
 ## 0 = z pleców, 1 = z brzucha.
@@ -141,8 +159,8 @@ var persistent: bool = false
 ## Stojąc, obraca się przodem do tego punktu (face_on) - klient patrzy na graczy.
 var face_target: Vector3 = Vector3.ZERO
 var face_on: bool = false
-## Gest rąk (klient): "" / hips (ręce na biodrach) / fist (grozi pięścią) / point (wskazuje)
-## / talk (gestykuluje) / phone (telefon przy uchu) / cross (ręce skrzyżowane). U każdego gracza.
+## Gest (klient): "" / klip z GESTURE_CLIPS (chat, angry, phone, hip, listen...) albo IK rąk:
+## fist (grozi pięścią) / point (wskazuje) / cross (ręce skrzyżowane). U każdego gracza.
 var gesture: String = ""
 var _gest_w: float = 0.0
 var _gest_last: String = ""
@@ -236,7 +254,7 @@ static func make_visual(kind: int = 0, with_fix: bool = false) -> Node3D:
 	m.name = "Model"
 	m.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * SCALE), Vector3.ZERO)
 	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	for clip: String in [VARIANTS[kind]["walk"], CLIP_RUN, CLIP_IDLE]:
+	for clip: String in [VARIANTS[kind]["walk"], CLIP_RUN, CLIP_IDLE] + GESTURE_CLIPS.values():
 		if ap.has_animation(clip):
 			ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
@@ -303,8 +321,25 @@ func _play(clip: String, blend: float = 0.25) -> void:
 
 
 ## Animacja chodu / biegu / stania z prędkości.
+## Klient zlecenia zatrzymuje przedmioty tylko wtedy, gdy stoi (stoi na drodze) - idąc, nie
+## zderza się z nimi (inaczej kopałby kartony po pokojach i je obijał). Nie twardnieje, stojąc
+## w środku przedmiotu (wypchnąłby go z rozpędem).
+func _update_client_solid() -> void:
+	var solid: bool = vel.length() < 0.35 and is_standing()
+	if solid and collision_layer & CLIENT_LAYER == 0:
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = _shape.shape
+		q.transform = _shape.global_transform
+		q.collision_mask = 4
+		solid = get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+	collision_layer = LAYER | (CLIENT_LAYER if solid else 0)
+
+
 func _update_anim(speed: float, st: int, delta: float) -> void:
-	_fix_w = move_toward(_fix_w, 1.0 if st != DOWN and st != UP else 0.0, delta * 3.0)
+	# Odchylanie rąk na zewnątrz (fix_pose) jest pod chód - gesty z animacji mają ręce
+	# już ułożone pod tę sylwetkę (telefon przy uchu, ręka na biodrze).
+	var gest_clip: bool = persistent and GESTURE_CLIPS.values().has(_clip)  # tylko klient gestykuluje
+	_fix_w = move_toward(_fix_w, 1.0 if st != DOWN and st != UP and not gest_clip else 0.0, delta * 3.0)
 	if st == DOWN or st == UP:
 		return
 	if speed > RUN_SPEED * 0.75:
@@ -314,7 +349,11 @@ func _update_anim(speed: float, st: int, delta: float) -> void:
 		_play(_v["walk"])
 		anim.speed_scale = clampf(speed / (float(_v["walk_speed"]) * size), 0.7, 2.4)  # wyższy = dłuższy krok
 	else:
-		_play(CLIP_IDLE, 0.35)
+		var gc: String = GESTURE_CLIPS.get(gesture, "")
+		if gc != "" and not is_carrying() and anim.has_animation(gc):
+			_play(gc, 0.45)  # klient gada / słucha / dzwoni
+		else:
+			_play(CLIP_IDLE, 0.35)
 		anim.speed_scale = 1.0
 
 
@@ -385,11 +424,13 @@ func host_tick(dt: float) -> void:
 	else:
 		_stuck_t = 0.0
 	global_position = p
+	if persistent:
+		_update_client_solid()
 	var look: Vector3 = vel
 	if state == WAIT and node_c >= 0:
 		look = g.pos[node_c] - g.pos[node_b]  # patrzy na drugą stronę ulicy
 	look.y = 0.0
-	if face_on and look.length() <= 0.15:
+	if face_on and (persistent or look.length() <= 0.15):
 		look = face_target - global_position
 		look.y = 0.0
 		if look.length() > 0.05:
@@ -507,7 +548,8 @@ func head_height() -> float:
 ## Gest rąk (klient zlecenia) - IK jak przy noszeniu, płynnie (_gest_w), po animacji.
 func _gesture_arms() -> void:
 	var dt: float = get_process_delta_time()
-	var want: bool = gesture != "" and state != DOWN and state != UP and not is_carrying()
+	var want: bool = gesture != "" and not GESTURE_CLIPS.has(gesture) and state != DOWN and state != UP \
+			and not is_carrying()
 	if want and gesture != _gest_last:
 		if _gest_w > 0.05:
 			want = false  # najpierw opuszcza ręce ze starego gestu
@@ -539,9 +581,6 @@ func _gesture_arms() -> void:
 		var hand := Vector3.INF
 		var pole: Vector3 = Vector3.DOWN + side * 0.6 - fwd * 0.4
 		match _gest_last:
-			"hips":
-				hand = base + Vector3.UP * 0.55 * h + side * 0.17 * h + fwd * 0.02 * h
-				pole = side * 1.0 - fwd * 0.6
 			"cross":
 				hand = base + Vector3.UP * 0.68 * h - side * 0.06 * h + fwd * 0.13 * h \
 						+ Vector3.UP * 0.02 * h * sgn
@@ -557,16 +596,6 @@ func _gesture_arms() -> void:
 				if sgn > 0.0:
 					hand = shoulder + fwd * 0.42 * h + Vector3.UP * (0.03 + 0.015 * sin(t * 9.0)) * h + side * 0.04 * h
 					pole = Vector3.DOWN + side * 0.5
-			"talk":
-				var ph: float = t * (3.1 if sgn > 0.0 else 2.3) + (0.0 if sgn > 0.0 else 1.7)
-				hand = base + Vector3.UP * (0.62 + 0.05 * sin(ph)) * h + fwd * (0.2 + 0.05 * cos(ph * 1.3)) * h \
-						+ side * (0.14 + 0.04 * sin(ph * 0.7)) * h
-				pole = Vector3.DOWN + side * 0.8
-			"phone":
-				if sgn > 0.0:
-					var head_p: Vector3 = base + Vector3.UP * 0.93 * h
-					hand = head_p + side * 0.08 * h + fwd * 0.02 * h
-					pole = Vector3.DOWN + side * 0.6 + fwd * 0.3
 		if hand == Vector3.INF:
 			continue
 		_two_bone(arm[0], arm[1], arm[2], to_sk * hand, (to_sk.basis * pole).normalized(), _gest_w)
@@ -773,6 +802,13 @@ func _avoid(desired: Vector3, speed: float) -> Vector3:
 		d.y = 0.0
 		var dist: float = d.length()
 		if dist > 3.2 or dist < 0.001:
+			continue
+		if persistent:
+			# Klient sam wybiera, gdzie stanąć przy graczu (JobClient) - tylko lekko się odsuwa,
+			# bez schodzenia z drogi (gracz jest przed nim cały czas, gdy za nim idzie: strona
+			# uniku przeskakiwała co klatkę i klient trząsł się lewo-prawo).
+			if dist < 0.8:
+				out += d / dist * (0.8 - dist) * 1.5
 			continue
 		if dist < 1.3:
 			out += d / dist * (1.3 - dist) * 2.5
@@ -1015,10 +1051,20 @@ func _slide_on_obstacles(step: Vector3) -> Vector3:
 	if dist < 0.0001:
 		return step
 	var space := get_world_3d().direct_space_state
+	# Klient zlecenia obchodzi też ciężkie meble (przedmioty go nie przenikają); lżejsze odsuwa
+	# nogą (nawigacja ich nie zna - zablokowałyby mu przejścia). Niosąc coś - bez tego, bo
+	# zatrzymałby się na własnym ładunku.
+	var mask: int = 1 | (4 if persistent and not is_carrying() else 0)
 	for h: float in [0.35, 0.95]:
 		var from: Vector3 = global_position + Vector3.UP * h
-		var q := PhysicsRayQueryParameters3D.create(from, from + flat / dist * (RADIUS + dist + 0.05), 1)
+		var q := PhysicsRayQueryParameters3D.create(from, from + flat / dist * (RADIUS + dist + 0.05), mask)
 		var hit: Dictionary = space.intersect_ray(q)
+		var tries: int = 0
+		while not hit.is_empty() and hit["collider"] is Grabbable and (hit["collider"] as Grabbable).mass < CLIENT_PUSH_MASS \
+				and tries < 3:
+			q.exclude = q.exclude + [hit["rid"]]
+			hit = space.intersect_ray(q)
+			tries += 1
 		if hit.is_empty():
 			continue
 		var n: Vector3 = hit["normal"]

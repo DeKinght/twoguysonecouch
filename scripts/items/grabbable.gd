@@ -132,7 +132,7 @@ func _ready() -> void:
 		return
 	add_to_group("grabbables")
 	collision_layer = 4  # items
-	collision_mask = 7 | ITEM_BARRIER_LAYER   # world + players + items + bariery dla przedmiotów
+	collision_mask = 7 | ITEM_BARRIER_LAYER | Pedestrian.CLIENT_LAYER   # world + players + items + bariery + klient zlecenia
 	continuous_cd = true
 	contact_monitor = true
 	max_contacts_reported = 8
@@ -411,6 +411,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		var other: Object = state.get_contact_collider_object(i)
 		if other is Player:
 			_try_knock_player(other as Player)
+		elif other is Pedestrian and (other as Pedestrian).persistent:
+			_hit_client(other as Pedestrian, state.get_contact_collider_position(i))  # klient zlecenia: popchnięty albo przewrócony
 		else:
 			max_dv = maxf(max_dv, state.get_contact_impulse(i).length() / mass)
 	var threshold_mult: float = 1.0
@@ -526,6 +528,35 @@ func _try_knock_player(player: Player) -> void:
 	if holders.has(player.get_multiplayer_authority()):
 		return  # własny przedmiot nie przewraca trzymającego
 	player.request_knockdown(_prev_velocity.normalized() * 4.0, player.down_duration)
+
+
+## Mebel napiera na klienta zlecenia (stoi na drodze): przesuwa go w stronę pchania; rzucony
+## z rozpędem - przewraca (klient się wkurza: JobClient widzi pchnięcie / przewrócenie).
+func _hit_client(ped: Pedestrian, at: Vector3) -> void:
+	if not ped.is_standing() or carrier == ped:
+		return
+	# Kierunek od mebla do klienta (klient blokuje mebel jak ściana, więc prędkość mebla bywa ~0).
+	var dir: Vector3 = ped.global_position - at
+	dir.y = 0.0
+	if dir.length() < 0.01:
+		dir = ped.global_position - global_position
+		dir.y = 0.0
+	if dir.length() < 0.01:
+		return
+	dir = dir.normalized()
+	# Jak szybko mebel leci na niego (sam ruch mebla: gdy to klient wchodzi w stojącą rzecz,
+	# odsuwa ją nogą i nic się nie dzieje).
+	var v: Vector3 = _prev_velocity
+	v.y = 0.0
+	var closing: float = v.dot(dir)
+	if closing >= knock_speed and closing * mass >= knock_momentum and holders.is_empty():
+		var m: PedestrianManager = PedestrianManager.instance
+		if m != null:
+			m.knock.call_deferred(ped, dir * minf(closing, 6.0) * 0.6, -1.0, false)
+		return
+	if holders.is_empty() and closing < 0.3:
+		return
+	ped.shove_aside(dir * 0.22 * clampf(mass / 8.0, 0.3, 1.0))  # lampką go nie przesuniesz
 
 
 # --- Podgląd w edytorze ------------------------------------------------------------

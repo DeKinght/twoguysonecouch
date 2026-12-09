@@ -30,6 +30,14 @@ const ID_BASE: int = 1_000_000
 const MOOD_START: float = 70.0
 ## Z czasem złość mija - nastrój wraca w stronę MOOD_REST (tempo z charakteru: calm / s).
 const MOOD_REST: float = 60.0
+## Idący za graczem rusza dopiero, gdy ten odejdzie o tyle ponad swoją odległość.
+const FOLLOW_SLACK: float = 1.6
+## Tyle miejsca [m] od łokci do ściany potrzeba na gestykulowanie.
+const GESTURE_ROOM: float = 0.45
+## Gesty z rękami przy ciele - można i w drzwiach.
+const ROOMY_GESTURES: Array[String] = ["phone", "listen", "cross"]
+## Opowiada (z pierdla, z osiedla) tylko w takim humorze.
+const STORY_MOOD: float = 45.0
 const THINK: float = 0.25
 ## Punkt na trasie, do którego idzie (tyle metrów przed sobą) - płynnie za zakręty.
 const CARROT: float = 0.9
@@ -85,6 +93,10 @@ var _act: String = ""
 var _act_t: float = 0.0
 var _idle_left: float = 0.0
 var _say_t: float = 0.0
+## Opowieść w toku (kolejne dymki), przerwa do następnej i już opowiedziane.
+var _story: Array = []
+var _story_cd: float = 20.0
+var _told: Dictionary = {}
 var _greeted: bool = false
 var _was_down: bool = false
 var _last_delivered: int = -1
@@ -102,6 +114,10 @@ var _sent_t: float = 0.0
 var _help_item: Grabbable = null
 var _help_phase: int = 0   ## 0 nic, 1 idzie po rzecz, 2 bierze, 3 niesie
 var _gesture: String = ""
+## Gest "w ciszy" (z zachowania) i gest na czas mówienia (animacja rozmowy, nadpisuje ten pierwszy).
+var _gest_base: String = ""
+var _talk_g: String = ""
+var _talk_t: float = 0.0
 
 # U wszystkich.
 var _bubble: ClientBubble
@@ -241,6 +257,13 @@ func _physics_process(dt: float) -> void:
 		return
 	_say_t -= dt
 	_sent_t -= dt
+	if _talk_t > 0.0:
+		_talk_t -= dt
+		if _talk_t <= 0.0:
+			_set_gesture(_gest_base)  # skończył mówić - wraca do swojej pozy
+	_story_cd -= dt
+	if not _story.is_empty() and _say_t <= 0.0:
+		_story_next()
 	var session := get_parent() as JobSession
 	if where < 0:
 		_taxi_t -= dt
@@ -524,13 +547,60 @@ func _face(pd: Pedestrian, p: Vector3) -> void:
 
 
 func _set_gesture(g: String) -> void:
+	_gest_base = g
+	var pd: Pedestrian = ped()
+	if _talk_t > 0.0 and not _moving and pd != null and pd.is_standing() and not pd.is_carrying():
+		g = _talk_g  # właśnie coś mówi - gada całym sobą
+	if g != "" and not ROOMY_GESTURES.has(g) and pd != null and multiplayer.is_server() and _cramped(pd):
+		# Przy ścianie / w drzwiach ręce weszłyby w ścianę - gada z rękami przy sobie.
+		g = "listen" if _talk_t > 0.0 else ""
 	if g == _gesture:
 		return
 	_gesture = g
-	var pd: Pedestrian = ped()
 	if pd != null:
 		pd.gesture = g
 	_send("_rpc_gesture", [g])
+
+
+## Ściana albo drzwi tuż obok (na wysokości łokci) - nie ma miejsca na machanie rękami.
+func _cramped(pd: Pedestrian) -> bool:
+	var space := pd.get_world_3d().direct_space_state
+	var from: Vector3 = pd.global_position + Vector3.UP * pd.head_height() * 0.7
+	var fwd: Vector3 = pd.facing()
+	fwd.y = 0.0
+	fwd = fwd.normalized() if fwd.length() > 0.01 else Vector3.FORWARD
+	var right: Vector3 = fwd.cross(Vector3.UP)
+	for dir: Vector3 in [fwd, right, -right, (fwd + right).normalized(), (fwd - right).normalized()]:
+		var q := PhysicsRayQueryParameters3D.create(from, from + dir * GESTURE_ROOM, 1)
+		if not space.intersect_ray(q).is_empty():
+			return true
+	return false
+
+
+## Widzi gracza (nic z warstwy świata - ściany, zamknięte drzwi - po drodze między głowami).
+func _sees(pd: Pedestrian, pl: Player) -> bool:
+	var space := pd.get_world_3d().direct_space_state
+	var from: Vector3 = pd.global_position + Vector3.UP * pd.head_height() * 0.9
+	var to: Vector3 = pl.global_position + Vector3.UP * 1.5
+	var q := PhysicsRayQueryParameters3D.create(from, to, 1)
+	return space.intersect_ray(q).is_empty()
+
+
+func _anyone_sees() -> bool:
+	var pd: Pedestrian = ped()
+	return pd != null and _closest_seen(pd, _players_here(), 12.0)[0] != null
+
+
+## Najbliższy gracz, którego widzi (do gadania) - [gracz, odległość], [null, INF] gdy nikogo.
+func _closest_seen(pd: Pedestrian, players: Array[Player], max_d: float) -> Array:
+	var best: Player = null
+	var bd: float = INF
+	for pl: Player in players:
+		var d: float = pl.global_position.distance_to(pd.global_position)
+		if d < bd and d <= max_d and _sees(pd, pl):
+			bd = d
+			best = pl
+	return [best, bd]
 
 
 ## Idzie za graczem (najchętniej za tym, kto coś niesie) i staje w odległości `dist`.
@@ -564,8 +634,11 @@ func _do_follow(pd: Pedestrian, players: Array[Player], dist: float, carrier_fir
 		return
 	_act = "follow"
 	var far: bool = d > 6.0
-	var gest: String = "talk" if trait_id == "gadula" else ("hips" if trait_id == "nerwus" else "cross")
-	if d <= dist + 0.6:
+	var gest: String = "listen" if trait_id == "gadula" else ("hip" if trait_id == "nerwus" else "cross")
+	# Histereza: stoi, póki gracz nie odejdzie wyraźnie dalej (inaczej co chwilę ruszał
+	# i stawał - drgał w miejscu, gdy gracz przesuwał się o kilka centymetrów).
+	var seen: bool = _sees(pd, pl)
+	if seen and (d <= dist + 0.6 or (not _moving and d <= dist + FOLLOW_SLACK)):
 		if _moving:
 			_stop(pd)
 		_set_gesture(gest)
@@ -574,7 +647,9 @@ func _do_follow(pd: Pedestrian, players: Array[Player], dist: float, carrier_fir
 	var away: Vector3 = pd.global_position - target
 	away.y = 0.0
 	var want: Vector3 = target + (away.normalized() if away.length() > 0.1 else Vector3.FORWARD) * dist
-	if not _moving or _goal_pt.distance_to(_nav().closest(want)) > 0.8:
+	if not seen:
+		want = target  # gracz za ścianą (w innym pokoju) - idzie do niego, aż go zobaczy
+	if not _moving or _goal_pt.distance_to(_nav().closest(want)) > 1.2:
 		if not _go_to(pd, want, speed * (2.2 if far else 1.0)):
 			_go_to(pd, target, speed * (2.2 if far else 1.0))
 
@@ -596,9 +671,9 @@ func _do_hang(pd: Pedestrian, players: Array[Player]) -> void:
 		"pedant":
 			_set_gesture("cross")
 		"nerwus":
-			_set_gesture("hips")
+			_set_gesture("hip")
 		"gadula":
-			_set_gesture("phone" if players.is_empty() else "talk")
+			_set_gesture("phone" if players.is_empty() else "listen")
 		_:
 			_set_gesture("cross" if int(_act_t / 15.0) % 2 == 0 else "")
 	if _idle_left > 0.0:
@@ -746,7 +821,7 @@ func _help_drop(pd: Pedestrian, oops: bool) -> void:
 		else:
 			tally["helped"] = int(tally.get("helped", 0)) + 1
 			if _rng.randf() < 0.5:
-				_say_line(_pick_line("help_done"), "happy")
+				_say_line(_pick_line("help_done"), "happy", false, "help_done")
 	_help_reset()
 
 
@@ -754,12 +829,15 @@ func _help_drop(pd: Pedestrian, oops: bool) -> void:
 func _chatter(pd: Pedestrian, players: Array[Player]) -> void:
 	if players.is_empty() or _say_t > -1.0:
 		return
-	var c: Array = _closest(pd, players)
-	if float(c[1]) > 8.0:
-		return
+	if _closest_seen(pd, players, 8.0)[0] == null:
+		return  # nie gada przez ścianę do kogoś w innym pokoju
 	var chance: float = {"gadula": 0.18, "nerwus": 0.06, "pedant": 0.04, "sknera": 0.04, "pomocny": 0.03,
 			"wyluz": 0.015}.get(trait_id, 0.03)
 	if _rng.randf() > chance:
+		return
+	if not _story.is_empty():
+		return
+	if mood >= STORY_MOOD and _story_cd <= 0.0 and _rng.randf() < _story_chance() and _start_story():
 		return
 	if mood < 30.0 and _rng.randf() < 0.5:
 		_say_event("angry_idle", "angry", false)
@@ -887,7 +965,7 @@ func _set_mood(m: float) -> void:
 	mood = clampf(m, 0.0, 100.0)
 	mood_changed.emit()
 	if mood_word(mood) != old_word and multiplayer.is_server():
-		_set_gesture("fist" if mood < 25.0 else _gesture)
+		_set_gesture("fist" if mood < 25.0 else _gest_base)
 
 
 func _note(event: String) -> void:
@@ -948,28 +1026,91 @@ func _say_event(key: String, tone: String, important: bool, item: String = "") -
 		return
 	if important and _say_t > SAY_GAP - 1.2:
 		return  # przed chwilą coś mówił - nie przerywa sam sobie
+	if not important and not _anyone_sees():
+		return  # drobiazgi mówi tylko do kogoś, kogo widzi (nie przez ścianę)
 	var line: String = _pick_line(key)
 	if line == "":
 		return
-	_say_line(ClientLines._capital(line.replace("{item}", item.to_lower())), tone, important)
+	_say_line(ClientLines._capital(line.replace("{item}", item.to_lower())), tone, important, key)
 
 
+## Kwestia: według wyglądu i nastroju (kark/ziomek), charakteru albo wspólna.
 func _pick_line(key: String) -> String:
+	var variant: int = int(client.get("variant", 0))
 	var own: Dictionary = ClientLines.BY_TRAIT.get(trait_id, {})
 	var pool: Array = own.get(key, [])
-	if pool.is_empty() or (ClientLines.COMMON.has(key) and _rng.randf() < 0.35):
-		var common: Array = ClientLines.COMMON.get(key, [])
+	var voiced: Array = ClientLines.voice_lines(variant, key, mood)
+	var common: Array = ClientLines.COMMON.get(key, [])
+	if not voiced.is_empty() and (pool.is_empty() or _rng.randf() < 0.4):
+		pool = voiced
+	elif pool.is_empty() or (not common.is_empty() and _rng.randf() < 0.35):
 		if not common.is_empty():
 			pool = common
 	if pool.is_empty():
 		return ""
 	var line: String = pool[_rng.randi_range(0, pool.size() - 1)]
-	return ClientLines.voice(line, int(client.get("variant", 0)), _rng)
+	return ClientLines.voice(line, variant, _rng, mood)
 
 
-func _say_line(text: String, tone: String, _important: bool = false) -> void:
+func _story_chance() -> float:
+	return 0.35 if trait_id == "gadula" else (0.22 if int(client.get("variant", 0)) == 1 else 0.12)
+
+
+## Zaczyna opowieść (kark - z pierdla, ziomek - z osiedla, gaduła - jeszcze swoje). Bez powtórek.
+func _start_story() -> bool:
+	var keys: Array[String] = ["kark" if int(client.get("variant", 0)) == 1 else "ziomek"]
+	if trait_id == "gadula":
+		keys.append("gadula")
+	var fresh: Array = []
+	for k: String in keys:
+		var list: Array = ClientLines.STORIES.get(k, [])
+		for i in list.size():
+			if not _told.has("%s%d" % [k, i]):
+				fresh.append([k, i])
+	if fresh.is_empty():
+		return false
+	var pick: Array = fresh[_rng.randi_range(0, fresh.size() - 1)]
+	_told["%s%d" % pick] = true
+	_story = (ClientLines.STORIES[pick[0]][pick[1]] as Array).duplicate()
+	_story_cd = 22.0 if trait_id == "gadula" else 40.0
+	_story_next()
+	return true
+
+
+## Kolejny dymek opowieści - tylko komuś, kto go widzi (gracz wyszedł - urywa).
+func _story_next() -> void:
+	if mood < STORY_MOOD - 10.0 or not _anyone_sees():
+		_story.clear()
+		return
+	var line: String = _story.pop_front()
+	_say_line(ClientLines._capital(line), "happy" if mood >= 70.0 else "normal", false, "story")
+	_say_t += 0.8  # chwila na przeczytanie przed ciągiem dalszym
+
+
+func _say_line(text: String, tone: String, _important: bool = false, kind: String = "") -> void:
 	_say_t = SAY_GAP + text.length() * 0.03
 	_send("_rpc_say", [text, tone])
+	_talk_g = _talk_clip(tone, kind)
+	_talk_t = maxf(2.5, _say_t - 0.5)
+	_set_gesture(_gest_base)
+
+
+## Jak gada (animacja): wkurzony - kłóci się, przy grubej sprawie tupie; zadowolony - kiwa
+## głową; opowieści - z pasją; nerwus - z ręką na biodrze.
+func _talk_clip(tone: String, kind: String) -> String:
+	if tone == "angry" and kind in ["damage_big", "knocked", "stolen", "late"] and mood < 45.0:
+		return "stomp"
+	if tone == "angry" or mood < ClientLines.MID_FROM:
+		return "angry"
+	if kind == "story":
+		if (trait_id == "gadula" or int(client.get("variant", 0)) == 1) and _rng.randf() < 0.5:
+			return "talk_passion"
+		return ["talk_open", "talk_right", "chat"][_rng.randi_range(0, 2)]
+	if tone == "happy" and (kind in ["placed", "happy_idle", "help_done"] or kind.ends_with("_ok")):
+		return "agree"
+	if trait_id == "nerwus" and _rng.randf() < 0.6:
+		return "hip"
+	return ["chat", "talk_open", "talk_right"][_rng.randi_range(0, 2)]
 
 
 # --- Sieć (u wszystkich) -------------------------------------------------------------------------

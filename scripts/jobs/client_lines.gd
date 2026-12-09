@@ -1,8 +1,16 @@
 class_name ClientLines
 extends RefCounted
-## Co mówi klient w mieszkaniu (JobClient - dymek nad głową). Kwestie wspólne (COMMON) i według
-## charakteru (BY_TRAIT - mają pierwszeństwo). {item} = nazwa rzeczy (małymi literami).
-## voice() dokleja czasem zwrot w stylu klienta: ziomek (slang z rapu) albo kark (grypsera).
+## Co mówi klient w mieszkaniu (JobClient - dymek nad głową). Kwestie wspólne (COMMON), według
+## charakteru (BY_TRAIT) i według wyglądu (BY_VOICE: ziomek - osiedle i rap, kark - grypsera).
+## {item} = nazwa rzeczy (małymi literami). Kwestia w BY_VOICE może być tablicą albo słownikiem
+## nastrojów {"nice" / "mid" / "angry": [...]} - zadowolony kark mówi "mordeczko", wkurzony
+## dopiero zaczyna bluzgać. voice() dokleja czasem zwrot - też zależnie od nastroju.
+## STORIES: dłuższe opowieści (kilka dymków po kolei) - kark z pierdla, ziomek z osiedla, gaduła o
+## wszystkim. Opowiada tylko w niezłym humorze.
+
+## Progi nastroju dla zwrotów i kwestii BY_VOICE.
+const NICE_FROM: float = 55.0
+const MID_FROM: float = 35.0
 
 const COMMON: Dictionary = {
 	"greet": ["No, jesteście wreszcie.", "Dzień dobry, wszystko jest w środku.", "Siema. To bierzcie się do roboty."],
@@ -80,7 +88,7 @@ const BY_TRAIT: Dictionary = {
 				"Słuchajcie, a ile taki bus pali?", "Wiecie, co jest najgorsze w przeprowadzce? Sąsiedzi.",
 				"Kiedyś tu był sklep. Potem drugi sklep. A teraz ja.", "Mam kota, ale gdzieś poszedł. Nie pakujcie go.",
 				"A ty skąd jesteś? Bo ja mam kuzyna w Radomiu.", "I wtedy mówię do niej: Grażyna, to nie jest mój pies!",
-				"Wy to macie fajną robotę. Ruch, świeże powietrze...", "Czekajcie, czekajcie, to wam opowiem..."],
+				"Wy to macie fajną robotę. Ruch, świeże powietrze..."],
 		"damage_small": ["O, puknęło. Mi kiedyś tak spadła lodówka, wiecie?", "Nic nie szkodzi! Prawie nic."],
 		"shoved": ["Hehe, sorki, zagapiłem się.", "Oj, przepraszam, gadam i gadam..."],
 	},
@@ -100,30 +108,187 @@ const BY_TRAIT: Dictionary = {
 	},
 }
 
+## Zwroty do graczy: [wygląd][nastrój].
 const VOCATIVE: Dictionary = {
-	0: ["mordo", "ziom", "bracie", "byku", "yo", "ziomuś"],
-	1: ["frajerze", "kierowniku", "łamago", "baranie", "kurwa", "cwaniaku"],
+	0: {
+		"nice": ["mordo", "ziomuś", "bracie", "byku", "mordeczko", "ziomeczku"],
+		"mid": ["ziom", "stary", "kolego", "typie"],
+		"angry": ["typie", "pajacu", "kurwa", "ziomal", "geniuszu"],
+	},
+	1: {
+		"nice": ["mordeczko", "szefuniu", "byczku", "kolego", "brachu", "kierowniku", "misiu"],
+		"mid": ["kolego", "kierowniku", "panie kolego", "synek"],
+		"angry": ["frajerze", "łamago", "baranie", "kurwa", "cwaniaku", "leszczu", "pajacu", "cieciu"],
+	},
+}
+
+## Szansa na doklejenie zwrotu (wkurzony zwraca się "per frajerze" dużo częściej).
+const VOCATIVE_CHANCE: Dictionary = {"nice": 0.3, "mid": 0.22, "angry": 0.55}
+
+const BY_VOICE: Dictionary = {
+	0: {  # ziomek
+		"greet": {
+			"nice": ["Siema, mordo! Wjeżdżajcie, wszystko czeka.", "Elo, ziomuś! Rzeczy w środku, ja ogarniam resztę."],
+		},
+		"idle": {
+			"nice": ["Spoko tempo, mordo.", "Leci jakiś bit w busie?", "Dobra robota, szacun.",
+					"Jakby co, w lodówce jest woda. I coś mocniejszego.", "Ostrożnie, ziomuś, to pamiątka po dziadku."],
+			"mid": ["No dawaj, dawaj.", "Ej, nie ma co stać.", "To samo się nie wyniesie.", "Dobra, ale bez kombinowania.",
+					"Ej, ostrożnie z rogami.", "Długo jeszcze, czy jak?", "Ja tam nic nie mówię. Ale patrzę."],
+		},
+		"happy_idle": ["Szacun, mordo, totalny.", "Polecę was na całym osiedlu.", "Takiej ekipy to dawno nie widziałem."],
+		"angry_idle": ["Typie, serio? Ogarnij się.", "Kurwa, ziom, pół mieszkania mi rozjebałeś.",
+				"Nagram o was dissa. Słowo.", "Co to ma być, cyrk na kółkach?"],
+		"shoved": {
+			"nice": ["Ej, mordo, spokojnie, ja tu stoję.", "Luz, ziomuś, przejdę."],
+			"angry": ["Nie pchaj się, typie!", "Jeszcze raz i się policzymy!"],
+		},
+		"damage_small": {
+			"nice": ["Ej, delikatnie, mordo.", "Spokojnie, ziom, to nie jest worek treningowy."],
+			"angry": ["Kurwa, znowu?!", "Ty to specjalnie robisz, typie?!"],
+		},
+		"knocked": ["Ja pierdolę, typie, co ty?!", "Ała, kurwa! Patrz, gdzie leziesz!"],
+	},
+	1: {  # kark
+		"greet": {
+			"nice": ["Siema, mordeczko! Wchodźcie, wszystko czeka.", "Szefuniu, dobrze, że jesteście. Wszystko spakowane... prawie.",
+					"Elo, panowie. Rzeczy w środku, ja pilnuję."],
+		},
+		"idle": {
+			"nice": ["Spokojnie, mordeczko, nikt nie goni.", "Dobrze wam idzie, byczku.", "Jakby co, mam zimną wodę w lodówce.",
+					"Szanuję robotę rękami. Sam kiedyś szyłem worki. Musiałem.", "Ostrożnie z tym, szefuniu, to pamiątka.",
+					"Nie spieszcie się, ja mam czas. Kiedyś miałem go aż za dużo."],
+			"mid": ["No, dalej, dalej, bo czas leci.", "Ej, nie ociągać się tam.", "Patrzę na was. Cały czas patrzę.",
+					"Tylko bez numerów, dobra?", "Spokojnie z tym, to nie jest towar z przemytu.", "Coś wolno idzie ta robota.",
+					"Ja tu stoję i liczę. Każdą rzecz."],
+		},
+		"happy_idle": ["Szacun, mordeczko. Szacun.", "Takich fachowców to ja bym na celę chciał.",
+				"Jak ktoś wam będzie podskakiwał, dajcie znać. Załatwię.", "Porządna robota. Jak w zegarku."],
+		"angry_idle": ["Słuchaj, frajerze, ja za mniejsze rzeczy siedziałem.", "Jeszcze raz coś stłuczesz, to cię zapakuję zamiast szafy.",
+				"Kurwa, pod celą by was już dawno ustawili.", "Znam ludzi, co znają ludzi. Kumasz, baranie?",
+				"Ja pierdolę, uważaj, bo się zdenerwuję. Naprawdę.", "Ostatni klawisz, co mnie tak wkurwił, poprosił o przeniesienie."],
+		"late": {
+			"nice": ["Spoko, szefuniu, trochę po czasie, ale nie płaczę."],
+			"angry": ["Czas minął, frajerzy. Ja liczę, wy płacicie.", "Po czasie, kurwa. Zapamiętam."],
+		},
+		"shoved": {
+			"nice": ["Ej, mordeczko, spokojnie z łokciami.", "Luz, byczku, zejdę ci z drogi."],
+			"mid": ["Ty, nie pchaj się tak.", "Kolego, bo się zdenerwuję."],
+			"angry": ["Ty mnie, kurwa, nie popychaj!", "Popchnij mnie jeszcze raz, frajerze. No, dawaj."],
+		},
+		"damage_small": {
+			"nice": ["Ej, ej, delikatnie, mordeczko.", "Spokojnie, byczku, to nie jest kontener."],
+			"angry": ["Kurwa, uważaj, łamago!", "Jeszcze raz i się policzymy.", "Ty to masz łapy jak klawisz na kipiszu."],
+		},
+		"damage_big": {
+			"mid": ["{item}! No ja pierdolę...", "Kurwa, {item}... Policzymy się."],
+			"angry": ["{item}! Ty wiesz, ile to było warte, frajerze?!", "{item}! Za to się kiedyś siedziało!"],
+		},
+		"knocked": ["Ty, kurwa, wiesz, z kim zadzierasz?!", "Mnie się nie przewraca, frajerze!",
+				"Ostatni, co mnie przewrócił, do dziś chodzi bokiem!"],
+		"stolen": ["Złodziej! Zwinął: {item}! Na mojej dzielnicy?!", "Kurwa, kradną mi! {item}! Zapamiętam mordę."],
+		"emote_beer_ok": ["O, browarek! Na wolności smakuje najlepiej.", "Piwko? Szanuję, mordeczko."],
+		"emote_smoke_ok": ["Zapal, zapal. Pod celą to szlugi były walutą.", "Dawaj jednego, oddam z odsetkami."],
+	},
+}
+
+## Opowieści: kilka kwestii po kolei (kark: z pierdla, ziomek: z osiedla, gaduła: o wszystkim).
+const STORIES: Dictionary = {
+	"kark": [
+		["Wiesz, jak siedziałem, był taki klawisz, Zenek.", "Zabrał mi kompot, bo niby za słodki dla mnie.",
+				"No to mu mówię: Zenuś, kompot to rzecz święta.", "Tydzień izolatki. Ale kompot oddał."],
+		["Raz na spacerniaku chłopaki chcieli mi zabrać szlugi.", "Jedno spojrzenie, mordeczko. Jedno.",
+				"Do dziś mi przynoszą na urodziny."],
+		["W pierdlu to się nauczyłem pakować.", "Cały dobytek w jednej reklamówce.",
+				"A teraz patrz - pół busa gratów. Awans społeczny."],
+		["Klawisz mi kiedyś powiedział, że z takimi łapami to tylko do przeprowadzek.", "No i patrz. Miał rację, gnida.",
+				"Chociaż nie, czekaj - to wy nosicie. Ja tylko patrzę."],
+		["Na celi mieliśmy takiego Wiesia, co z chleba szachy lepił.", "Pionki, wieża, wszystko.",
+				"Do dziś nie wiem, czym to kleił. I nie chcę wiedzieć."],
+		["Wiesz, czemu nie lubię, jak mi ktoś grzebie w rzeczach?", "Bo jak klawisze robili kipisz, to zawsze mi materac przewracali.",
+				"A wy tu robicie to samo, tylko za kasę. Szanuję."],
+		["Kiedyś w paczce od matki przyszedł sernik.", "Klawisz go pokroił na plasterki, pilnika szukał.",
+				"Pilnika nie znalazł. Sernika też już nie było. Do dziś mu nie wybaczyłem."],
+		["Na widzeniach to się nauczyłem gadać bez słów.", "Mrugnięcie - wszystko gra. Dwa mrugnięcia - spadamy.",
+				"Teraz mrugam do ciebie raz. Spoko, mordeczko."],
+		["Był taki jeden klawisz, co się na mnie uwziął.", "Codziennie: Wstawaj, Szafa. Ściel kojo, Szafa.",
+				"A ja mu na pożegnanie zostawiłem pościelone tak, że do dziś nikt tak nie umie.", "Wzruszył się chłop."],
+		["Pod celą mówili na mnie Szafa.", "Nie, nie przez to, że duży jestem.",
+				"Raz się schowałem w szafie przed apelem. Cztery godziny szukali."],
+	],
+	"ziomek": [
+		["Wiesz, że ja kiedyś nagrywałem rap?", "Numer się nazywał \"Blok, beton, bit\".",
+				"Dwadzieścia trzy wyświetlenia. Dwadzieścia od mojej mamy."],
+		["Raz wnosiłem z kumplem pralkę na dziesiąte piętro.", "Winda nie działała, a kumpel się rozmyślił na czwartym.",
+				"Do dziś stoi na półpiętrze. Pralka, nie kumpel."],
+		["Mój ziomek otworzył kebab pod blokiem.", "Pierwszego dnia sam zjadł cały zapas mięsa.",
+				"Teraz sprzedaje telefony. Też mu średnio idzie."],
+		["Kiedyś sąsiad wezwał na mnie straż miejską za głośny bas.", "Przyjechali, posłuchali...",
+				"...i zapytali, co to za numer. Fajne chłopaki."],
+		["Na osiedlu mieliśmy ławkę, na której siedziało się latami.", "Spółdzielnia ją zabrała do remontu.",
+				"Przenieśliśmy się na trzepak. Tradycja to tradycja."],
+	],
+	"gadula": [
+		["Wiecie, że moja sąsiadka hoduje ślimaki?", "Nie do jedzenia. Do towarzystwa.",
+				"Mają imiona. Ten największy to Zbyszek."],
+		["Mój szwagier kiedyś sam się przeprowadzał.", "Pożyczył busa, ale zapomniał zamknąć tył.",
+				"Na pierwszym rondzie zgubił lodówkę. Na drugim teściową. Żartuję. Lodówkę znalazł."],
+		["A wiecie, skąd mam tę kanapę?", "Z ogłoszenia. Facet oddawał za darmo, tylko trzeba było ją wynieść z czwartego piętra.",
+				"No i właśnie dlatego dzisiaj dzwoniłem po was."],
+		["Ja to kiedyś byłem na castingu do teleturnieju.", "Pytanie było o stolicę Australii.",
+				"Powiedziałem Sydney. Do dziś mi się śni."],
+	],
 }
 
 
-## Czasem dopisuje zwrot w stylu klienta ("Nie pchaj się, mordo!").
-static func voice(line: String, variant: int, rng: RandomNumberGenerator) -> String:
-	if line == "" or rng.randf() > 0.35:
+## Wkurzony / tak sobie / zadowolony - do zwrotów i kwestii BY_VOICE.
+static func tier(mood: float) -> String:
+	if mood >= NICE_FROM:
+		return "nice"
+	return "mid" if mood >= MID_FROM else "angry"
+
+
+## Kwestie wyglądu (ziomek / kark) na dany nastrój; pusta tablica, gdy nic nie pasuje.
+static func voice_lines(variant: int, key: String, mood: float) -> Array:
+	var v: Variant = (BY_VOICE.get(clampi(variant, 0, 1), {}) as Dictionary).get(key, [])
+	if v is Array:
+		return v
+	var d: Dictionary = v
+	var t: String = tier(mood)
+	if d.has(t):
+		return d[t]
+	# Brak wersji na ten nastrój: zły nie mówi miło (i odwrotnie) - tylko z "mid".
+	return d.get("mid", [])
+
+
+## Czasem dopisuje zwrot w stylu klienta ("Nie pchaj się, mordeczko!") - zależnie od nastroju.
+static func voice(line: String, variant: int, rng: RandomNumberGenerator, mood: float = 60.0) -> String:
+	var t: String = tier(mood)
+	if line == "" or rng.randf() > float(VOCATIVE_CHANCE[t]):
 		return _capital(line)
-	var pool: Array = VOCATIVE.get(clampi(variant, 0, 1), [])
-	if pool.is_empty():
+	var pools: Dictionary = VOCATIVE.get(clampi(variant, 0, 1), {})
+	var pool: Array = pools.get(t, [])
+	if pool.is_empty() or _has_vocative(line, pools):
 		return _capital(line)
 	var w: String = pool[rng.randi_range(0, pool.size() - 1)]
-	var end: String = line.right(1)
-	if end in ["!", "?", "."]:
-		var core: String = line.left(line.length() - 1)
-		while core.ends_with("!") or core.ends_with("?") or core.ends_with("."):
-			end = core.right(1) + end
-			core = core.left(core.length() - 1)
-		if core.ends_with("..."):
-			return _capital(line)
-		return _capital("%s, %s%s" % [core, w, end])
-	return _capital("%s, %s" % [line, w])
+	if line.ends_with("...") or line.ends_with("\""):
+		return _capital(line)
+	var core: String = line
+	var end: String = ""
+	while core != "" and core.right(1) in ["!", "?", "."]:
+		end = core.right(1) + end
+		core = core.left(core.length() - 1)
+	return _capital("%s, %s%s" % [core, w, end])
+
+
+## Kwestia ma już jakiś zwrot do gracza - drugiego nie doklejamy.
+static func _has_vocative(line: String, pools: Dictionary) -> bool:
+	var low: String = line.to_lower()
+	for words: Array in pools.values():
+		for w: String in words:
+			if low.contains(w):
+				return true
+	return false
 
 
 static func _capital(s: String) -> String:
