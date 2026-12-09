@@ -63,6 +63,20 @@ const RADIUS: float = 0.27
 const CAPSULE_H: float = 1.3  ## dla modelu 1,70 m (wyższe proporcjonalnie)
 const CLIP_RUN: String = "Running"
 const CLIP_IDLE: String = "Idle_3"
+## Gesty klienta grane animacją (stoi): nazwa gestu -> klip z modelu (Meshy, kark i ziomek).
+## Pozostałe gesty (cross / fist / point) to IK rąk na zwykłym staniu (_gesture_arms).
+const GESTURE_CLIPS: Dictionary = {
+	"chat": "Stand_and_Chat",
+	"talk_open": "Talk_with_Hands_Open",
+	"talk_right": "Talk_with_Right_Hand_Open",
+	"talk_passion": "Talk_Passionately",
+	"hip": "Talk_with_Left_Hand_on_Hip",
+	"phone": "Phone_Conversation",
+	"angry": "Stand_Talking_Angry",
+	"stomp": "Angry_Stomp",
+	"agree": "Agree_Gesture",
+	"listen": "Listening_Gesture",
+}
 const RUN_SPEED: float = 2.5
 ## Wstawanie: [klip, od której sekundy (jeszcze leży), do której (już stoi), tempo].
 ## 0 = z pleców, 1 = z brzucha.
@@ -145,8 +159,8 @@ var persistent: bool = false
 ## Stojąc, obraca się przodem do tego punktu (face_on) - klient patrzy na graczy.
 var face_target: Vector3 = Vector3.ZERO
 var face_on: bool = false
-## Gest rąk (klient): "" / hips (ręce na biodrach) / fist (grozi pięścią) / point (wskazuje)
-## / talk (gestykuluje) / phone (telefon przy uchu) / cross (ręce skrzyżowane). U każdego gracza.
+## Gest (klient): "" / klip z GESTURE_CLIPS (chat, angry, phone, hip, listen...) albo IK rąk:
+## fist (grozi pięścią) / point (wskazuje) / cross (ręce skrzyżowane). U każdego gracza.
 var gesture: String = ""
 var _gest_w: float = 0.0
 var _gest_last: String = ""
@@ -240,7 +254,7 @@ static func make_visual(kind: int = 0, with_fix: bool = false) -> Node3D:
 	m.name = "Model"
 	m.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * SCALE), Vector3.ZERO)
 	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	for clip: String in [VARIANTS[kind]["walk"], CLIP_RUN, CLIP_IDLE]:
+	for clip: String in [VARIANTS[kind]["walk"], CLIP_RUN, CLIP_IDLE] + GESTURE_CLIPS.values():
 		if ap.has_animation(clip):
 			ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
@@ -308,7 +322,10 @@ func _play(clip: String, blend: float = 0.25) -> void:
 
 ## Animacja chodu / biegu / stania z prędkości.
 func _update_anim(speed: float, st: int, delta: float) -> void:
-	_fix_w = move_toward(_fix_w, 1.0 if st != DOWN and st != UP else 0.0, delta * 3.0)
+	# Odchylanie rąk na zewnątrz (fix_pose) jest pod chód - gesty z animacji mają ręce
+	# już ułożone pod tę sylwetkę (telefon przy uchu, ręka na biodrze).
+	var gest_clip: bool = persistent and GESTURE_CLIPS.values().has(_clip)  # tylko klient gestykuluje
+	_fix_w = move_toward(_fix_w, 1.0 if st != DOWN and st != UP and not gest_clip else 0.0, delta * 3.0)
 	if st == DOWN or st == UP:
 		return
 	if speed > RUN_SPEED * 0.75:
@@ -318,7 +335,11 @@ func _update_anim(speed: float, st: int, delta: float) -> void:
 		_play(_v["walk"])
 		anim.speed_scale = clampf(speed / (float(_v["walk_speed"]) * size), 0.7, 2.4)  # wyższy = dłuższy krok
 	else:
-		_play(CLIP_IDLE, 0.35)
+		var gc: String = GESTURE_CLIPS.get(gesture, "")
+		if gc != "" and not is_carrying() and anim.has_animation(gc):
+			_play(gc, 0.45)  # klient gada / słucha / dzwoni
+		else:
+			_play(CLIP_IDLE, 0.35)
 		anim.speed_scale = 1.0
 
 
@@ -511,7 +532,8 @@ func head_height() -> float:
 ## Gest rąk (klient zlecenia) - IK jak przy noszeniu, płynnie (_gest_w), po animacji.
 func _gesture_arms() -> void:
 	var dt: float = get_process_delta_time()
-	var want: bool = gesture != "" and state != DOWN and state != UP and not is_carrying()
+	var want: bool = gesture != "" and not GESTURE_CLIPS.has(gesture) and state != DOWN and state != UP \
+			and not is_carrying()
 	if want and gesture != _gest_last:
 		if _gest_w > 0.05:
 			want = false  # najpierw opuszcza ręce ze starego gestu
@@ -543,9 +565,6 @@ func _gesture_arms() -> void:
 		var hand := Vector3.INF
 		var pole: Vector3 = Vector3.DOWN + side * 0.6 - fwd * 0.4
 		match _gest_last:
-			"hips":
-				hand = base + Vector3.UP * 0.55 * h + side * 0.17 * h + fwd * 0.02 * h
-				pole = side * 1.0 - fwd * 0.6
 			"cross":
 				hand = base + Vector3.UP * 0.68 * h - side * 0.06 * h + fwd * 0.13 * h \
 						+ Vector3.UP * 0.02 * h * sgn
@@ -561,16 +580,6 @@ func _gesture_arms() -> void:
 				if sgn > 0.0:
 					hand = shoulder + fwd * 0.42 * h + Vector3.UP * (0.03 + 0.015 * sin(t * 9.0)) * h + side * 0.04 * h
 					pole = Vector3.DOWN + side * 0.5
-			"talk":
-				var ph: float = t * (3.1 if sgn > 0.0 else 2.3) + (0.0 if sgn > 0.0 else 1.7)
-				hand = base + Vector3.UP * (0.62 + 0.05 * sin(ph)) * h + fwd * (0.2 + 0.05 * cos(ph * 1.3)) * h \
-						+ side * (0.14 + 0.04 * sin(ph * 0.7)) * h
-				pole = Vector3.DOWN + side * 0.8
-			"phone":
-				if sgn > 0.0:
-					var head_p: Vector3 = base + Vector3.UP * 0.93 * h
-					hand = head_p + side * 0.08 * h + fwd * 0.02 * h
-					pole = Vector3.DOWN + side * 0.6 + fwd * 0.3
 		if hand == Vector3.INF:
 			continue
 		_two_bone(arm[0], arm[1], arm[2], to_sk * hand, (to_sk.basis * pole).normalized(), _gest_w)

@@ -544,8 +544,9 @@ func _hit_client(ped: Pedestrian, at: Vector3) -> void:
 	if dir.length() < 0.01:
 		return
 	dir = dir.normalized()
-	# Prędkość zbliżania (względem klienta) - to on wszedł w mebel, a nie mebel w niego, to nic.
-	var v: Vector3 = _prev_velocity - ped.vel
+	# Jak szybko mebel leci na niego (sam ruch mebla: gdy to klient wchodzi w stojącą rzecz,
+	# odsuwa ją nogą i nic się nie dzieje).
+	var v: Vector3 = _prev_velocity
 	v.y = 0.0
 	var closing: float = v.dot(dir)
 	if closing >= knock_speed and closing * mass >= knock_momentum and holders.is_empty():
