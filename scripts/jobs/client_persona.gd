@@ -15,6 +15,11 @@ const NAMES_ZIOMEK: Array[String] = ["Big Jay", "Lil Tony", "Dżamal z Pragi", "
 const NAMES_KARK: Array[String] = ["Maniu", "Adi", "Seba", "Dzik", "Byku", "Łysy", "Kafar", "Gruby Rysiek",
 		"Mati Mięsień", "Szczena", "Brzytwa", "Młody z Rejonu", "Kiełbasa", "Zdzichu Bandzior", "Kark",
 		"Grucha", "Waldi Klata", "Bolo", "Mariuszek", "Tadek Sztanga"]
+## Babcia (kok, okulary, bordowy sweter, laska) - pani z ławki pod blokiem.
+const NAMES_BABCIA: Array[String] = ["Pani Halinka", "Babcia Jadzia", "Pani Krysia", "Babcia Zdzisia",
+		"Pani Bożenka", "Babcia Stasia", "Pani Wiesia z trzeciego", "Ciocia Danusia", "Babcia Genia",
+		"Pani Irena", "Babcia Helenka", "Pani Mietka", "Babcia Basia", "Pani Lodzia spod siódemki",
+		"Babcia Kazia", "Pani Jadwiga", "Babcia Wanda", "Pani Zofia z ławki", "Babcia Tereska", "Pani Grażynka"]
 
 
 ## Charaktery klientów:
@@ -47,18 +52,18 @@ const TRAIT_ORDER: Array[String] = ["nerwus", "wyluz", "pedant", "gadula", "skne
 
 
 static func names_for(variant: int) -> Array[String]:
-	return NAMES_KARK if variant == 1 else NAMES_ZIOMEK
+	return [NAMES_ZIOMEK, NAMES_KARK, NAMES_BABCIA][clampi(variant, 0, 2)]
 
 
 ## Losuje klienta (rng zlecenia - u wszystkich graczy ten sam).
 static func roll(rng: RandomNumberGenerator) -> Dictionary:
 	var total: float = 0.0
 	for v: Dictionary in Pedestrian.VARIANTS:
-		total += float(v["share"])
+		total += float(v.get("client_share", v["share"]))
 	var r: float = rng.randf() * total
 	var variant: int = 0
 	for i in Pedestrian.VARIANTS.size():
-		r -= float(Pedestrian.VARIANTS[i]["share"])
+		r -= float(Pedestrian.VARIANTS[i].get("client_share", Pedestrian.VARIANTS[i]["share"]))
 		if r <= 0.0:
 			variant = i
 			break

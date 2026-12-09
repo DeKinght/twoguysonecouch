@@ -43,6 +43,21 @@ const OPEN: Dictionary = {
 				"Te jebane kurwa łamagi potykają się o własne nogi.",
 				"Takich fajansiarzy to nawet w pierdlu by do kuchni nie wzięli."],
 	},
+	2: {  # babcia - jak na Facebooku u wnuczka: Szczęść Boże, Zdzisiu i "za moich czasów"
+		5: ["Złote dzieci, jak moje wnuki, tylko grzeczniejsze.",
+				"Chłopcy jak malowani, pomogli starszej pani i ani razu nie przeklęli. Prawie.",
+				"Szczęść Boże tym chłopcom, takich teraz ze świecą szukać.",
+				"Dawno nie widziałam takich porządnych kawalerów. Wszystko w rękach się paliło."],
+		4: ["Porządni chłopcy, chociaż trochę hałasowali.", "Ogólnie dobrze, tylko mało jedli, a ja tyle pierogów narobiłam.",
+				"Sprawni, grzeczni, tylko po schodach biegali jak dzikie konie."],
+		3: ["Takie sobie. Za moich czasów to się robiło porządnie.", "Ani dobrze, ani źle. Jak u fryzjera w PRL-u.",
+				"No, przeżyłam. Ale ciśnienie mierzyłam dwa razy."],
+		2: ["Łobuzy, nie fachowcy. Psiakrew.", "Chuligani jacyś przyjechali, a nie firma.",
+				"Do jasnej anielki, kto tych chłopców wychowywał?"],
+		1: ["Bandyci! Chuligani! Napiszę do telewizji!", "Cholera jasna, za Gierka by was wsadzili.",
+				"Takich łachudrów to ja w życiu nie widziałam, a żyję długo.",
+				"Kurwa mać, przepraszam za słowo, ale inaczej się nie da."],
+	},
 }
 
 const CLOSE: Dictionary = {
@@ -65,6 +80,18 @@ const CLOSE: Dictionary = {
 		2: ["Nie polecam, kierowniku.", "Dwie gwiazdki i tak za dużo.", "Jeszcze raz taki numer i będzie rozmowa."],
 		1: ["Omijać. A jak się nie da, to biec.", "Szef firmy niech do mnie zadzwoni. Pogadamy.",
 				"Jedna gwiazdka i wpierdol w gratisie.", "Frajerom nie odpuszczam. Adres firmy znam."],
+	},
+	2: {
+		5: ["Polecam z całego serca. Pozdrawiam, {name}.", "Dałabym sześć gwiazdek, ale wnuczek mówi, że się nie da.",
+				"Następnym razem przyjdźcie na pierogi. Pozdrawiam serdecznie."],
+		4: ["Cztery gwiazdki, bo jeden nie zjadł zupy.", "Polecam, tylko niech się ciepło ubierają. Pozdrawiam."],
+		3: ["Trzy gwiazdki. Wnuczek mi pomógł nacisnąć.", "Może być. Ale ja to bym jeszcze poprawiła.",
+				"Pozdrawiam, ale bez wylewności."],
+		2: ["Nie polecam. Zadzwonię do syna, niech się zajmie.", "Dwie gwiazdki, bo jestem miłosierna.",
+				"Powiem w parafii, żeby nikt was nie brał."],
+		1: ["Jedna gwiazdka i niech was Bóg skarze. Pozdrawiam NIESERDECZNIE.",
+				"Dzwonię do telewizji, do programu interwencyjnego. Zobaczycie.",
+				"Całe osiedle się dowie. Na ławce wszystko się mówi."],
 	},
 }
 
@@ -122,6 +149,33 @@ const VOICE_EVENTS: Dictionary = {
 		"client_knocked": ["Mnie, klienta, na glebę położyli. Pod celą za to by była rozmowa."],
 		"client_angry": ["Nerwy mi szarpali jak klawisze na spacerniaku."],
 		"client_happy": ["Git chłopaki, pogadało się jak na spacerniaku."],
+	},
+	2: {
+		"stolen": ["Jakiś łobuz ukradł mi sprzed domu – {items} – a chłopcy nic, gapy jedne."],
+		"thief_scared": ["Złodzieja pogonili, aż się kurzyło. Jak mój Zdzisiu w siedemdziesiątym ósmym."],
+		"destroyed": ["{Items} – w drobny mak. To było jeszcze z wiana, psiakrew!"],
+		"damage_heavy": ["{zl} zł strat. Tyle to ja mam emerytury przez dwa miesiące!",
+				"Najbardziej poobijane: {worst}. Kto tym rzucał, cholera jasna?"],
+		"damage_some": ["Trochę obite: {worst}. Przykryję serwetką, nikt nie zobaczy."],
+		"no_damage": ["Wszystko całe, nawet kryształy z Czechosłowacji. Cud!"],
+		"missing": ["W starym mieszkaniu zostały rzeczy (sztuk: {n}). Mam to sama na wózku przewieźć?"],
+		"late": ["Spóźnieni jak autobus do przychodni."],
+		"fast": ["Uwinęli się w {min} minut. Nie zdążyłam nawet zaparzyć herbaty."],
+		"peds_hit": ["Przechodniów potrącili po drodze: {n}. Pani Krysia z naprzeciwka wszystko widziała."],
+		"van_crashes": ["Jeździli tym busem jak pijani milicjanci. Stłuczek: {n}."],
+		"beer": ["Piwo w trakcie roboty! Za moich czasów by z roboty wylecieli. I dobrze."],
+		"smoke": ["Palili papierosy na klatce, firanki mi przesiąkną."],
+		"pee": ["Jeden załatwił się w moje pelargonie! Widziałam, wszystko widziałam!"],
+		"fart": ["W mieszkaniu czuć, jakby kapusta się zepsuła. A ja nie gotowałam kapusty."],
+		"nap": ["Jeden mi zasnął na wersalce. Jak mój Zdzisiu po obiedzie."],
+		"knockdowns": ["Przewracali się co chwilę. Zrobiłabym im rosołku, bo słabi jacyś."],
+		"throw": ["Rzucali moimi rzeczami na {n} metrów! Mój serwis z Ćmielowa!"],
+		"drift": ["Kręcili busem bączki pod blokiem. Pan Mietek aż balkon zamknął."],
+		"shoves": ["Popychali ludzi na chodniku jak w kolejce po pomarańcze."],
+		"client_knocked": ["Mnie, starszą kobietę, przewrócili na ziemię! Biodro boli mnie do dziś."],
+		"client_angry": ["Ciśnienie skoczyło mi do dwustu. Trzy razy brałam krople."],
+		"client_happy": ["Dobrze się z nimi gadało, tacy grzeczni słuchacze."],
+		"client_helped": ["Sama im nosiłam drobiazgi, a co, jeszcze mam siłę."],
 	},
 }
 
@@ -202,7 +256,7 @@ static func write(ctx: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var result: Dictionary = ctx.get("result", {})
 	var client: Dictionary = ClientPersona.of(job)
 	var stars: int = stars_for(ctx)
-	var voice: int = clampi(int(client.get("variant", 0)), 0, 1)
+	var voice: int = clampi(int(client.get("variant", 0)), 0, 2)
 	var vars: Dictionary = _vars(ctx, client, voice)
 	var parts: PackedStringArray = []
 	parts.append(_pick(rng, OPEN[voice][stars]))
@@ -214,7 +268,8 @@ static func write(ctx: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 		var own: Array = (VOICE_EVENTS[voice] as Dictionary).get(key, [])
 		if not own.is_empty() and rng.randf() < VOICE_CHANCE:
 			pool = own
-		parts.append(_fill(_pick(rng, pool), vars))
+		var sentence: String = _fill(_pick(rng, pool), vars)
+		parts.append(ClientLines.feminine(sentence) if voice == ClientLines.BABCIA else sentence)
 		picked += 1
 	parts.append(_fill(_pick(rng, CLOSE[voice][stars]), vars))
 	return {
@@ -329,7 +384,7 @@ static func _vars(ctx: Dictionary, client: Dictionary, voice: int) -> Dictionary
 	var used_min: int = maxi(1, roundi((limit - float(ctx.get("time_left", 0.0))) / 60.0))
 	var n: int = int(result.get("total", 0)) - int(result.get("delivered", 0))
 	return {
-		"ekipa": "chłopaki" if voice == 1 else "ziomki",
+		"ekipa": ["ziomki", "chłopaki", "chłopcy"][clampi(voice, 0, 2)],
 		"name": client.get("name", ""),
 		"items": _list(stolen if not stolen.is_empty() else destroyed),
 		"worst": String(ctx.get("worst", "")).to_lower(),

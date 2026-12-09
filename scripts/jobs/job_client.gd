@@ -233,7 +233,7 @@ func _spawn_at(p: Vector3, yaw: float) -> void:
 		while Pedestrian.variant_for(ped_id) != int(client.get("variant", 0)):
 			ped_id += 1
 	var pd: Pedestrian = _manager.spawn_special(ped_id, p, yaw)
-	pd.speed_base = Pedestrian.WALK_SPEED * (1.2 if trait_id == "nerwus" else 1.0)
+	pd.speed_base = Pedestrian.WALK_SPEED * (1.2 if trait_id == "nerwus" else 1.0) * pd.pace()
 	pd.side = 0.0
 	_moving = false
 	_path.clear()
@@ -1041,7 +1041,9 @@ func _pick_line(key: String) -> String:
 	var pool: Array = own.get(key, [])
 	var voiced: Array = ClientLines.voice_lines(variant, key, mood)
 	var common: Array = ClientLines.COMMON.get(key, [])
-	if not voiced.is_empty() and (pool.is_empty() or _rng.randf() < 0.4):
+	# Babcia ma dużo swoich kwestii - mówi nimi częściej (wspólne i tak przerabia na żeńskie).
+	var voiced_chance: float = 0.7 if variant == ClientLines.BABCIA else 0.4
+	if not voiced.is_empty() and (pool.is_empty() or _rng.randf() < voiced_chance):
 		pool = voiced
 	elif pool.is_empty() or (not common.is_empty() and _rng.randf() < 0.35):
 		if not common.is_empty():
@@ -1053,12 +1055,14 @@ func _pick_line(key: String) -> String:
 
 
 func _story_chance() -> float:
-	return 0.35 if trait_id == "gadula" else (0.22 if int(client.get("variant", 0)) == 1 else 0.12)
+	if trait_id == "gadula":
+		return 0.35
+	return [0.12, 0.22, 0.3][clampi(int(client.get("variant", 0)), 0, 2)]  # babcia lubi opowiadać
 
 
-## Zaczyna opowieść (kark - z pierdla, ziomek - z osiedla, gaduła - jeszcze swoje). Bez powtórek.
+## Zaczyna opowieść (kark - z pierdla, ziomek - z osiedla, babcia - z PRL-u, gaduła - jeszcze swoje). Bez powtórek.
 func _start_story() -> bool:
-	var keys: Array[String] = ["kark" if int(client.get("variant", 0)) == 1 else "ziomek"]
+	var keys: Array[String] = [["ziomek", "kark", "babcia"][clampi(int(client.get("variant", 0)), 0, 2)]]
 	if trait_id == "gadula":
 		keys.append("gadula")
 	var fresh: Array = []
@@ -1083,6 +1087,8 @@ func _story_next() -> void:
 		_story.clear()
 		return
 	var line: String = _story.pop_front()
+	if int(client.get("variant", 0)) == ClientLines.BABCIA:
+		line = ClientLines.feminine(line)
 	_say_line(ClientLines._capital(line), "happy" if mood >= 70.0 else "normal", false, "story")
 	_say_t += 0.8  # chwila na przeczytanie przed ciągiem dalszym
 
@@ -1103,7 +1109,7 @@ func _talk_clip(tone: String, kind: String) -> String:
 	if tone == "angry" or mood < ClientLines.MID_FROM:
 		return "angry"
 	if kind == "story":
-		if (trait_id == "gadula" or int(client.get("variant", 0)) == 1) and _rng.randf() < 0.5:
+		if (trait_id == "gadula" or int(client.get("variant", 0)) >= 1) and _rng.randf() < 0.5:
 			return "talk_passion"
 		return ["talk_open", "talk_right", "chat"][_rng.randi_range(0, 2)]
 	if tone == "happy" and (kind in ["placed", "happy_idle", "help_done"] or kind.ends_with("_ok")):

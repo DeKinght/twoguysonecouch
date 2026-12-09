@@ -22,12 +22,20 @@ extends AnimatableBody3D
 ##   przeciw przenikaniu; height - wzrost modelu [m]; mass - mnożnik masy ragdolla;
 ##   share - jaka część pieszych to ten rodzaj.
 ## Ziomek: 1,70 m, czapka i fioletowa koszula. Kark: 1,80 m, łysy, w podkoszulku - wyższy
-## i szerszy od reszty, cięższy.
+## i szerszy od reszty, cięższy. Babcia: 1,55 m, kok, okulary, bordowy sweter - przygarbiona
+## (hunch [°]: plecy w przód, głowa z powrotem w górę), drobi powoli (pace - mnożnik tempa marszu),
+## chodzi o lasce (cane). alt_walk: drugi styl chodu [klip, walk_speed], losowany per pieszy
+## z szansą alt_share. client_share - jak często to klient zlecenia (ClientPersona).
 const VARIANTS: Array = [
 	{"name": "ziomek", "scene": "res://assets/characters/ziomek/ziomek.glb", "walk": "walking_2_inplace",
-		"walk_speed": 0.45, "run_speed": 1.5, "arm_out": 13.0, "leg_out": 9.0, "height": 1.7, "mass": 1.0, "share": 0.65},
+		"walk_speed": 0.45, "run_speed": 1.5, "arm_out": 13.0, "leg_out": 9.0, "height": 1.7, "mass": 1.0,
+		"share": 0.55, "client_share": 0.45},
 	{"name": "kark", "scene": "res://assets/characters/kark/kark.glb", "walk": "Walking",
-		"walk_speed": 0.77, "run_speed": 1.84, "arm_out": 0.0, "leg_out": 0.0, "height": 1.8, "mass": 1.15, "share": 0.35},
+		"walk_speed": 0.77, "run_speed": 1.84, "arm_out": 0.0, "leg_out": 0.0, "height": 1.8, "mass": 1.15,
+		"share": 0.3, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
+	{"name": "babcia", "scene": "res://assets/characters/babcia/babcia.glb", "walk": "Walking",
+		"walk_speed": 0.36, "run_speed": 1.1, "arm_out": 6.0, "leg_out": 7.0, "height": 1.55, "mass": 0.8,
+		"share": 0.15, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": true},
 ]
 ## Skala modeli jak robotnik (CharacterModel.IMPORTED_SCALE): ziomek 1,70 m -> ok. 1,36 m,
 ## kark 1,80 m -> ok. 1,44 m (proporcje wzrostu zostają).
@@ -182,6 +190,14 @@ var ragdoll: Ragdoll
 var _shape: CollisionShape3D
 var _clip: String = ""
 var _fix_w: float = 1.0
+var _hunch_w: float = 1.0  ## przygarbienie (babcia) - też w gestach, bez niego tylko leżąc / wstając
+var _walk_clip: String = ""
+var _walk_speed: float = 1.0
+## Laska (babcia): w prawej dłoni, przy chodzie i staniu pionowo w dół; po przewróceniu wypada
+## (osobne ciało, kosmetyczne u każdego) i wraca do ręki po wstaniu.
+var _cane: Node3D
+var _cane_drop: RigidBody3D
+var _cane_hand: int = -1
 var _getup_left: float = 0.0
 var _up_host_t: float = -INF   ## (klient) czas hosta, od którego wstaje - starsze migawki "leży" się nie liczą
 
@@ -198,6 +214,11 @@ func _ready() -> void:
 	size = size_for(id)
 	variant = variant_for(id)
 	_v = VARIANTS[variant]
+	_walk_clip = _v["walk"]
+	_walk_speed = float(_v["walk_speed"])
+	if _v.has("alt_walk") and _hash01(id, 4441) < float(_v.get("alt_share", 0.5)):
+		_walk_clip = _v["alt_walk"][0]
+		_walk_speed = float(_v["alt_walk"][1])
 	var tall: float = size * float(_v["height"]) / 1.7
 	var cap := CapsuleShape3D.new()
 	cap.radius = RADIUS * tall
@@ -212,9 +233,12 @@ func _ready() -> void:
 	skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	anim.mixer_applied.connect(func() -> void:
-		fix_pose(skeleton, _fix_w, variant)
+		fix_pose(skeleton, _fix_w, variant, _hunch_w)
 		_carry_arms()
-		_gesture_arms())
+		_gesture_arms()
+		_place_cane())
+	if _v.get("cane", false):
+		_make_cane()
 	ragdoll = Ragdoll.new()
 	ragdoll.name = "Ragdoll"
 	ragdoll.character = self
@@ -232,6 +256,23 @@ static func size_for(ped_id: int) -> float:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(ped_id * 7919 + 104729)
 	return r.randf_range(SIZE_MIN, SIZE_MAX)
+
+
+## Liczba 0..1 z id (stała u wszystkich graczy) - do losowania cech pieszego.
+static func _hash01(ped_id: int, salt: int) -> float:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(ped_id * 9973 + salt)
+	return r.randf()
+
+
+## Mnożnik tempa marszu tego rodzaju (babcia drobi powoli) - PedestrianManager / JobClient.
+func pace() -> float:
+	return float(_v.get("pace", 1.0))
+
+
+## Bieg (ucieczka przed autem): wolniejsi biegną też wolniej, ale nie aż tak.
+func _run_speed() -> float:
+	return RUN_SPEED * (1.0 + pace()) * 0.5
 
 
 ## Rodzaj pieszego z jego id (jak wzrost - bez przesyłania).
@@ -254,7 +295,10 @@ static func make_visual(kind: int = 0, with_fix: bool = false) -> Node3D:
 	m.name = "Model"
 	m.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * SCALE), Vector3.ZERO)
 	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	for clip: String in [VARIANTS[kind]["walk"], CLIP_RUN, CLIP_IDLE] + GESTURE_CLIPS.values():
+	var loops: Array = [VARIANTS[kind]["walk"], CLIP_RUN, CLIP_IDLE] + GESTURE_CLIPS.values()
+	if VARIANTS[kind].has("alt_walk"):
+		loops.append(VARIANTS[kind]["alt_walk"][0])
+	for clip: String in loops:
 		if ap.has_animation(clip):
 			ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
@@ -262,13 +306,22 @@ static func make_visual(kind: int = 0, with_fix: bool = false) -> Node3D:
 		mi.visibility_range_end = 150.0  # dalej i tak go nie widać (oszczędność na rysowaniu)
 	if with_fix:
 		var sk := m.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
-		ap.mixer_applied.connect(func() -> void: fix_pose(sk, 1.0, kind))
+		ap.mixer_applied.connect(func() -> void: fix_pose(sk, 1.0, kind, 1.0))
 	return m
 
 
-## Poprawka póz po animacji: ramiona i nogi odchylone na zewnątrz (stopy zostają płasko).
+## Poprawka póz po animacji: ramiona i nogi odchylone na zewnątrz (stopy zostają płasko),
+## a babcia przygarbiona (hw - waga garbu, osobno: zostaje też w gestach).
 ## W układzie szkieletu przód postaci to +Z, lewa strona +X.
-static func fix_pose(sk: Skeleton3D, w: float, kind: int = 0) -> void:
+static func fix_pose(sk: Skeleton3D, w: float, kind: int = 0, hw: float = 1.0) -> void:
+	var hunch: float = float(VARIANTS[kind].get("hunch", 0.0)) * hw
+	if hunch > 0.01:
+		# Plecy w przód (górny odcinek kręgosłupa), szyja i głowa z powrotem - patrzy przed siebie.
+		var fwd := Vector3(1, 0, 0)
+		for bend: Array in [["mixamorig_Spine1", 0.45], ["mixamorig_Spine2", 0.55], ["mixamorig_Neck", -0.55], ["mixamorig_Head", -0.35]]:
+			var b: int = sk.find_bone(bend[0])
+			if b >= 0:
+				_rotate_global(sk, b, Basis(fwd, deg_to_rad(hunch * float(bend[1]))))
 	var arm: float = float(VARIANTS[kind]["arm_out"]) * w
 	var leg: float = float(VARIANTS[kind]["leg_out"]) * w
 	if arm > 0.01:
@@ -340,14 +393,15 @@ func _update_anim(speed: float, st: int, delta: float) -> void:
 	# już ułożone pod tę sylwetkę (telefon przy uchu, ręka na biodrze).
 	var gest_clip: bool = persistent and GESTURE_CLIPS.values().has(_clip)  # tylko klient gestykuluje
 	_fix_w = move_toward(_fix_w, 1.0 if st != DOWN and st != UP and not gest_clip else 0.0, delta * 3.0)
+	_hunch_w = move_toward(_hunch_w, 1.0 if st != DOWN and st != UP else 0.0, delta * 2.0)
 	if st == DOWN or st == UP:
 		return
-	if speed > RUN_SPEED * 0.75:
+	if speed > _run_speed() * 0.75:
 		_play(CLIP_RUN, 0.2)
 		anim.speed_scale = clampf(speed / (float(_v["run_speed"]) * size), 0.8, 1.7)
 	elif speed > 0.2 and st != IDLE and st != WAIT:
-		_play(_v["walk"])
-		anim.speed_scale = clampf(speed / (float(_v["walk_speed"]) * size), 0.7, 2.4)  # wyższy = dłuższy krok
+		_play(_walk_clip)
+		anim.speed_scale = clampf(speed / (_walk_speed * size), 0.7, 2.4)  # wyższy = dłuższy krok
 	else:
 		var gc: String = GESTURE_CLIPS.get(gesture, "")
 		if gc != "" and not is_carrying() and anim.has_animation(gc):
@@ -373,7 +427,7 @@ func host_tick(dt: float) -> void:
 	var speed: float = speed_base * speed_mult
 	if _hurry_t > 0.0:
 		_hurry_t -= dt
-		speed = RUN_SPEED if _flee else maxf(speed, speed_base * 1.35)
+		speed = _run_speed() if _flee else maxf(speed, speed_base * 1.35)
 	var desired := Vector3.ZERO
 	match state:
 		IDLE:
@@ -398,7 +452,7 @@ func host_tick(dt: float) -> void:
 					_hurry_t = 1.0  # coś jedzie i nie zwalnia - biegiem!
 					_flee = true
 			if _hurry_t > 0.0:
-				speed = RUN_SPEED
+				speed = _run_speed()
 			desired = _follow_path(g, speed)
 		WALK:
 			desired = _steer_to_goal(speed) if has_goal else _follow_path(g, speed)
@@ -1114,7 +1168,9 @@ func knock(base: Vector3, impulse: Vector3, hit_height: float) -> void:
 	vel = Vector3.ZERO
 	_push = Vector3.ZERO
 	_fix_w = 0.0
+	_hunch_w = 0.0
 	_drags.clear()
+	_drop_cane(base)
 	ragdoll.start(base.limit_length(12.0), impulse.limit_length(8.0), facing(), hit_height)
 
 
@@ -1231,6 +1287,7 @@ func _finish_getup() -> void:
 		var off: Vector3 = Basis(Vector3.UP, yaw) * Vector3(ref_hips.x, 0.0, ref_hips.z)
 		global_transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(hips.origin.x - off.x, global_position.y, hips.origin.z - off.z))
 	_shape.disabled = false
+	_return_cane()
 	_clip = ""
 	_play(CLIP_IDLE, 0.15)
 	anim.speed_scale = 1.0
@@ -1297,3 +1354,122 @@ func client_update(render_t: float, delta: float) -> void:
 
 func mark_getup_time(host_t: float) -> void:
 	_up_host_t = host_t
+
+
+# --- Laska (babcia) -----------------------------------------------------------------------------
+
+const CANE_WOOD: Color = Color(0.45, 0.28, 0.14)
+## Waga "laska w ręce" (1) / "oparta o biodro" (0 - przy gestach z animacji i przy noszeniu).
+var _cane_w: float = 1.0
+var _cane_len: float = 0.6
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_cane_drop):
+		_cane_drop.queue_free()
+
+
+## Laska z prostych brył: trzonek, rączka w przód, gumowa stopka. Początek układu = chwyt,
+## trzonek w dół (-Y), rączka w przód (-Z). Długość: od dłoni do ziemi przy staniu.
+func _make_cane() -> void:
+	_cane_hand = skeleton.find_bone("mixamorig_RightHand")
+	if _cane_hand < 0:
+		return
+	var grip_rest: Vector3 = skeleton.get_bone_global_rest(_cane_hand).origin
+	_cane_len = maxf(0.3, (grip_rest.y - 0.05) * SCALE * size)
+	_cane = _cane_visual(_cane_len)
+	_cane.top_level = true
+	add_child(_cane)
+
+
+static func _cane_visual(length: float) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Cane"
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = CANE_WOOD
+	wood.roughness = 0.55
+	var rubber := StandardMaterial3D.new()
+	rubber.albedo_color = Color(0.06, 0.06, 0.06)
+	var parts: Array = [
+		[0.015, length, Vector3(0, -length * 0.5, 0), Vector3.ZERO, wood],
+		[0.017, 0.12, Vector3(0, 0.01, -0.04), Vector3(PI * 0.5, 0, 0), wood],
+		[0.019, 0.035, Vector3(0, -length + 0.0175, 0), Vector3.ZERO, rubber],
+	]
+	for p: Array in parts:
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = p[0]
+		cm.bottom_radius = p[0]
+		cm.height = p[1]
+		cm.radial_segments = 8
+		cm.rings = 1
+		mi.mesh = cm
+		mi.position = p[2]
+		mi.rotation = p[3]
+		mi.material_override = p[4]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
+	return root
+
+
+## Co klatkę (po animacji i IK): laska w prawej dłoni pionowo w dół (lekko w przód), a przy
+## gestach / noszeniu przesuwa się na oparcie przy prawym biodrze.
+func _place_cane() -> void:
+	if _cane == null or not _cane.visible:
+		return
+	var hold: bool = not is_carrying() and not GESTURE_CLIPS.values().has(_clip) and _gest_w < 0.3
+	_cane_w = move_toward(_cane_w, 1.0 if hold else 0.0, get_process_delta_time() * 3.0)
+	var yaw := Basis(Vector3.UP, global_rotation.y)
+	var fwd: Vector3 = yaw * Vector3.FORWARD
+	var right: Vector3 = yaw * Vector3.RIGHT
+	var sk_t: Transform3D = skeleton.global_transform
+	var hand: Vector3 = sk_t * skeleton.get_bone_global_pose(_cane_hand).origin
+	var grip: Vector3 = hand - Vector3.UP * 0.04 * SCALE * size
+	var in_hand := Transform3D(yaw * Basis(Vector3.RIGHT, deg_to_rad(6.0)), grip)
+	var t: Transform3D = in_hand
+	if _cane_w < 0.999:
+		var leg: int = skeleton.find_bone("mixamorig_RightUpLeg")
+		var hip: Vector3 = sk_t * skeleton.get_bone_global_pose(leg).origin if leg >= 0 else global_position
+		var tip: Vector3 = Vector3(hip.x, global_position.y, hip.z) + right * 0.22 * size + fwd * 0.05
+		var top: Vector3 = hip + right * 0.1 * size + fwd * 0.04
+		var up: Vector3 = (top - tip).normalized()
+		var z: Vector3 = (-fwd - up * up.dot(-fwd)).normalized()
+		var lean := Transform3D(Basis(up.cross(z), up, z), tip + up * _cane_len)
+		t = lean.interpolate_with(in_hand, _cane_w)
+	_cane.global_transform = t
+
+
+## Przewrócona babcia gubi laskę: leci osobno (kosmetycznie, u każdego).
+func _drop_cane(push: Vector3) -> void:
+	if _cane == null or not _cane.visible:
+		return
+	_cane.visible = false
+	if is_instance_valid(_cane_drop):
+		_cane_drop.queue_free()
+	var body := RigidBody3D.new()
+	body.collision_layer = 0
+	body.collision_mask = 1
+	body.mass = 0.4
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.02
+	cap.height = _cane_len
+	cs.shape = cap
+	cs.position.y = -_cane_len * 0.5
+	body.add_child(cs)
+	body.add_child(_cane_visual(_cane_len))
+	get_parent().add_child(body)
+	body.global_transform = _cane.global_transform
+	body.linear_velocity = push.limit_length(5.0) * 0.6 + Vector3.UP * 1.2
+	body.angular_velocity = Vector3(randf_range(-6, 6), randf_range(-2, 2), randf_range(-6, 6))
+	_cane_drop = body
+
+
+func _return_cane() -> void:
+	if _cane == null:
+		return
+	if is_instance_valid(_cane_drop):
+		_cane_drop.queue_free()
+	_cane_drop = null
+	_cane.visible = true
+	_cane_w = 1.0
