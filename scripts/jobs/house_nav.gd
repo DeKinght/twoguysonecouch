@@ -6,6 +6,11 @@ extends RefCounted
 ## są "otwarte" - przejście przez nie jest na siatce, a klient sam je otwiera (JobClient).
 ##
 ## Siatka obejmuje tylko działkę i kawałek przed nią (FRONT) - klient nie ma jak wyjść dalej.
+##
+## Meble z ładunku (Grabbable) to ciała ruchome - nie ma ich w geometrii domu. Ciężkie (tych klient
+## nie odsunie) dokładamy jako przeszkody rzutowane (obrys z góry, odsunięty o promień klienta)
+## i siatkę pieczemy od nowa w tle (refresh_furniture), gdy któryś się przesunie - inaczej trasa
+## prowadziła prosto przez kanapę czy łóżko i klient w nie wchodził.
 ## Wszystko w układzie domu (dom stoi obrócony do ulicy), mapa ma transformację domu.
 
 const CELL: float = 0.1
@@ -25,6 +30,12 @@ var region: RID
 var area: AABB          ## obszar siatki (układ domu)
 var doors: Array[Door] = []
 var navmesh: NavigationMesh
+## Geometria domu (bez mebli) - z niej + obrysy mebli pieczemy kolejne wersje siatki.
+var _src_static: NavigationMeshSourceGeometryData3D
+var _baking: bool = false
+var _furniture_sig: int = 0
+## Meble od tylu kg w górę są przeszkodą na trasie (lżejsze klient odsuwa - Pedestrian.CLIENT_PUSH_MASS).
+const FURNITURE_MASS: float = 25.0
 
 
 ## Piecze siatkę (synchronicznie - działka to kilkaset m², kilkadziesiąt ms).
@@ -71,6 +82,7 @@ func build(h: JobHouse) -> void:
 			doors[i]._set_solid(true)
 	for n in tagged:
 		n.remove_from_group(group)
+	_src_static = src
 	NavigationServer3D.bake_from_source_geometry_data(nm, src)
 
 	map = NavigationServer3D.map_create()
@@ -85,6 +97,61 @@ func build(h: JobHouse) -> void:
 	NavigationServer3D.region_set_navigation_mesh(region, nm)
 	navmesh = nm
 	NavigationServer3D.map_force_update(map)
+
+
+## Meble się poprzesuwały - piecze siatkę od nowa w tle z ich obrysami (bez zmian - nic nie robi).
+func refresh_furniture(items: Array) -> void:
+	if _baking or _src_static == null or not region.is_valid():
+		return
+	var inv: Transform3D = house.global_transform.affine_inverse()
+	var shapes: Array = []
+	var sig: int = 17
+	for entry in items:
+		if not is_instance_valid(entry):
+			continue
+		var it := entry as Grabbable
+		if it == null or it._destroyed or it.mass < FURNITURE_MASS or it.holder_count > 0 or it.carrier != null:
+			continue
+		if not in_area(it.global_position, 0.5):
+			continue
+		var t: Transform3D = inv * it.global_transform
+		var h: Vector3 = it.size * 0.5
+		var flat := PackedVector2Array()
+		var y0: float = INF
+		var y1: float = -INF
+		for k in 8:
+			var c: Vector3 = t * Vector3(h.x * (1 if k & 1 else -1), h.y * (1 if k & 2 else -1), h.z * (1 if k & 4 else -1))
+			flat.append(Vector2(c.x, c.z))
+			y0 = minf(y0, c.y)
+			y1 = maxf(y1, c.y)
+		var hull: PackedVector2Array = Geometry2D.convex_hull(flat)
+		if hull.size() > 1 and hull[0] == hull[hull.size() - 1]:
+			hull.remove_at(hull.size() - 1)
+		if hull.size() < 3:
+			continue
+		shapes.append([hull, y0, y1])
+		sig = hash([sig, roundi(t.origin.x * 5.0), roundi(t.origin.z * 5.0), roundi(t.basis.get_euler().y * 10.0)])
+	if sig == _furniture_sig:
+		return
+	_furniture_sig = sig
+	var src := NavigationMeshSourceGeometryData3D.new()
+	src.merge(_src_static)
+	for s: Array in shapes:
+		var pts := PackedVector3Array()
+		for p: Vector2 in s[0]:
+			pts.append(Vector3(p.x, s[1], p.y))
+		src.add_projected_obstruction(pts, float(s[1]) - 0.05, float(s[2]) - float(s[1]) + 0.1, false)
+	var nm: NavigationMesh = navmesh.duplicate() as NavigationMesh
+	_baking = true
+	NavigationServer3D.bake_from_source_geometry_data_async(nm, src, _baked.bind(nm))
+
+
+func _baked(nm: NavigationMesh) -> void:
+	_baking = false
+	if not region.is_valid():
+		return
+	navmesh = nm
+	NavigationServer3D.region_set_navigation_mesh(region, nm)
 
 
 ## Mapa gotowa: po synchronizacji, z wielokątami regionu (wcześniej zapytania zwracają zero).
