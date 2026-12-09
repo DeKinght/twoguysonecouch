@@ -221,7 +221,7 @@ func _spawn(n: int) -> Pedestrian:
 	var p: Vector3 = graph.pos[n]
 	var ped: Pedestrian = _create(id, p, 0.0)
 	# Każdy idzie trochę innym tempem i trochę inaczej trzyma się chodnika.
-	ped.speed_base = _rng.randf_range(0.8, 1.2) * Pedestrian.WALK_SPEED
+	ped.speed_base = _rng.randf_range(0.8, 1.2) * Pedestrian.WALK_SPEED * ped.pace()
 	ped.side = _rng.randf_range(0.2, 0.45)
 	ped.node_a = n
 	ped.node_b = ped.pick_next(-1, n)

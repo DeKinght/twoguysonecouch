@@ -1,12 +1,16 @@
 class_name ClientLines
 extends RefCounted
 ## Co mówi klient w mieszkaniu (JobClient - dymek nad głową). Kwestie wspólne (COMMON), według
-## charakteru (BY_TRAIT) i według wyglądu (BY_VOICE: ziomek - osiedle i rap, kark - grypsera).
+## charakteru (BY_TRAIT) i według wyglądu (BY_VOICE: ziomek - osiedle i rap, kark - grypsera,
+## babcia - PRL, kolejki i "za moich czasów"). Babcia mówi wspólne kwestie w formie żeńskiej (feminine).
 ## {item} = nazwa rzeczy (małymi literami). Kwestia w BY_VOICE może być tablicą albo słownikiem
 ## nastrojów {"nice" / "mid" / "angry": [...]} - zadowolony kark mówi "mordeczko", wkurzony
 ## dopiero zaczyna bluzgać. voice() dokleja czasem zwrot - też zależnie od nastroju.
 ## STORIES: dłuższe opowieści (kilka dymków po kolei) - kark z pierdla, ziomek z osiedla, gaduła o
-## wszystkim. Opowiada tylko w niezłym humorze.
+## wszystkim, babcia - PRL i świętej pamięci Zdzisiu. Opowiada tylko w niezłym humorze.
+
+## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia.
+const BABCIA: int = 2
 
 ## Progi nastroju dla zwrotów i kwestii BY_VOICE.
 const NICE_FROM: float = 55.0
@@ -120,6 +124,11 @@ const VOCATIVE: Dictionary = {
 		"mid": ["kolego", "kierowniku", "panie kolego", "synek"],
 		"angry": ["frajerze", "łamago", "baranie", "kurwa", "cwaniaku", "leszczu", "pajacu", "cieciu"],
 	},
+	2: {
+		"nice": ["złociutki", "synku", "kochaniutki", "dziecko", "słoneczko", "złote dziecko"],
+		"mid": ["młody człowieku", "synku", "kawalerze", "proszę pana"],
+		"angry": ["łobuzie", "chuliganie", "gamoniu", "ofermo", "łachudro", "nicponiu", "bandyto", "matole"],
+	},
 }
 
 ## Szansa na doklejenie zwrotu (wkurzony zwraca się "per frajerze" dużo częściej).
@@ -190,6 +199,83 @@ const BY_VOICE: Dictionary = {
 		"emote_beer_ok": ["O, browarek! Na wolności smakuje najlepiej.", "Piwko? Szanuję, mordeczko."],
 		"emote_smoke_ok": ["Zapal, zapal. Pod celą to szlugi były walutą.", "Dawaj jednego, oddam z odsetkami."],
 	},
+	2: {  # babcia
+		"greet": {
+			"nice": ["Dzień dobry, złociutcy! Wejdźcie, wejdźcie, herbatka już stoi.",
+					"O, są moi chłopcy! Wszystko spakowane, tylko uważajcie na kryształy.",
+					"Szczęść Boże! Ja już od szóstej na was czekam."],
+			"mid": ["No, nareszcie. Proszę wchodzić, butów nie zdejmować, i tak brudno."],
+		},
+		"idle": {
+			"nice": ["Może kanapeczkę? Zrobiłam z pasztetem.", "Ostrożnie z tym, synku, to jeszcze po mamusi.",
+					"Ale silni chłopcy. Mój Zdzisiu też taki był. Do pięćdziesiątki.",
+					"Tylko się nie przemęczajcie, bo przepuklina to nie żarty.",
+					"Jedzcie, jedzcie, bo jesteście chudzi jak patyki.",
+					"Dałabym wam po cukierku, ale mam tylko krówki z dziewięćdziesiątego.",
+					"Na tamtym kartonie jest napisane: SZKŁO. Wielkimi literami pisałam.",
+					"Ubierzcie się cieplej, bo wieje. Nerki trzeba szanować."],
+			"mid": ["No, rusz się, rusz, dziecko.", "Ja w waszym wieku to na trzy etaty robiłam.",
+					"Ostrożnie z rogami, ściany świeżo malowane. W dwa tysiące trzecim.",
+					"Szybciej by poszło, jakbyście mniej gadali.", "Tylko mi nie trzaskać drzwiami!",
+					"Ja tu stoję i patrzę. Okulary mam nowe, wszystko widzę.",
+					"Za moich czasów to się nosiło po dwa naraz. I się nie narzekało."],
+		},
+		"happy_idle": ["Złote dzieci, po prostu złote.", "Na święta to was zaproszę, słowo daję.",
+				"Takich wnuków to bym chciała. Moje tylko w telefonach siedzą.",
+				"Powiem na ławce pod blokiem, że porządna firma."],
+		"angry_idle": ["Chuligani! Za Gierka by was wsadzili!", "Do jasnej anielki, co to za ekipa!",
+				"Dzwonię do syna. On jest w zarządzie wspólnoty!",
+				"Psiakrew, ja to sama szybciej przeniosę. Na wózku na zakupy.",
+				"Cholera jasna, ciśnienie mi skacze przez was!",
+				"Jeszcze raz coś stłuczecie, to dostaniecie laską. Słowo daję.",
+				"Całe osiedle się dowie. Na ławce wszystko się mówi."],
+		"late": {
+			"nice": ["Trochę po czasie, ale nic to, ja i tak nigdzie nie idę."],
+			"angry": ["Spóźnieni! Jak autobus do przychodni!", "Czas minął, łobuzy. Wszystko zapisuję w zeszycie."],
+		},
+		"shoved": {
+			"nice": ["Ojej, ostrożnie, synku, ja już nie taka szybka.", "Przepraszam, przepraszam, już się przesuwam."],
+			"mid": ["Nie pchaj się, młody człowieku!", "Starszą kobietę popychać?!"],
+			"angry": ["Jeszcze raz popchniesz, to laską przyłożę!", "Chuliganie! Mam biodro po operacji!"],
+		},
+		"damage_small": {
+			"nice": ["Ojej, delikatnie, złociutki.", "Ostrożnie, to po mamusi!"],
+			"mid": ["No uważaj, cholera!", "Delikatniej, młody człowieku, to nie kartofle!"],
+			"angry": ["Psiakrew, znowu?!", "Ty łobuzie, ty to specjalnie!"],
+		},
+		"damage_big": {
+			"mid": ["{item}! Jezus Maria!", "{item}! A niech to szlag!"],
+			"angry": ["{item}! To było z wiana, ty bandyto!", "{item}! Kurwa mać, przepraszam, ale kurwa mać!"],
+		},
+		"knocked": ["Jezus Maria, moje biodro!", "Starszą kobietę przewracać?! Bandyci!",
+				"Ratunku! Napad! Dzwońcie po milicję!", "Laskę mi podajcie, łobuzy!"],
+		"stolen": ["Złodziej! Ukradł mi: {item}! Za moich czasów milicja by go złapała!",
+				"Ratunku! {item}! Łapcie go, gamonie!"],
+		"placed": {
+			"nice": ["O, pięknie stoi. Jak u mamusi.", "Tu dobrze, tu dobrze. Złote rączki."],
+			"mid": ["Może być. Serwetkę potem położę."],
+		},
+		"arrive": ["Już jestem! Taksówkarz jechał jak wariat. To gdzie moje rzeczy?", "Jestem, jestem. Gdzie mój telewizor?"],
+		"taxi": ["Jadę już taksówką na nowe. Tylko mi nic nie stłuczcie!",
+				"Zamówiłam taksówkę. Na nowym mieszkaniu zrobię herbatkę."],
+		"nag": ["No, dalej, dalej, ja tu nie młodnieję!", "Szybciej, dziecko, mam serial o czwartej!"],
+		"cut": ["Uważaj na framugę! Na framugę!", "Nie tędy! Tamtędy! Ech, ta młodzież..."],
+		"help_take": ["Ja to wezmę, jeszcze mam krzepę!", "Daj, daj, babcia pomoże."],
+		"help_done": ["Postawiłam przed domem! Nie jestem jeszcze do niczego!", "Proszę bardzo. Jedno mniej."],
+		"help_oops": ["Ojej... wypadło mi. Ręce już nie te.", "Psiakrew, wyślizgnęło się. To przez reumatyzm."],
+		"emote_pee": ["Jezus Maria, w moje pelargonie?!", "Toaleta jest w środku, ty świntuchu!"],
+		"emote_fart": ["Fuj! Kto to? Przyznać się!", "Okna otwierać, bo się uduszę!"],
+		"emote_nap": ["Spać to w domu, nie u starszej pani!", "Wstawaj, śpiochu, nie płacę za drzemki!"],
+		"emote_beer": ["Piwo w pracy?! Za moich czasów by wylecieli!", "Najpierw robota, potem piwo, łobuzy!"],
+		"emote_smoke": ["Nie palić mi tu! Firanki przesiąkną!", "Papierosy! Mój Zdzisiu też palił. I gdzie on teraz jest?"],
+		"emote_boss": ["Kierownik się znalazł. Ty nie pokazuj, tylko noś, synku."],
+		"emote_nose": ["Nie dłub w nosie, dziecko! Chusteczkę ci dam."],
+		"emote_cash_ok": ["Bez rachunku? No dobrze, ja też nie lubię skarbówki.", "Gotóweczką. Mam odłożone w skarpecie."],
+		"emote_beer_ok": ["Piwko? No dobrze, dajcie jedno, tylko nie mówcie wnukom.", "Ja to wolę nalewkę, ale może być."],
+		"emote_smoke_ok": ["Palcie, palcie, byle nie przy kwiatkach."],
+		"emote_nap_ok": ["Prześpij się, prześpij, złociutki. Kocyk dać?"],
+		"emote_fart_ok": ["Hihi! Jak mój Zdzisiu po grochówce."],
+	},
 }
 
 ## Opowieści: kilka kwestii po kolei (kark: z pierdla, ziomek: z osiedla, gaduła: o wszystkim).
@@ -228,6 +314,25 @@ const STORIES: Dictionary = {
 		["Na osiedlu mieliśmy ławkę, na której siedziało się latami.", "Spółdzielnia ją zabrała do remontu.",
 				"Przenieśliśmy się na trzepak. Tradycja to tradycja."],
 	],
+	"babcia": [
+		["Za moich czasów to się meblościankę kupowało na zapisy.", "Stałam w kolejce trzy dni i dwie noce. Z termosem.",
+				"A jak już przywieźli, to się okazało, że nie wchodzi w drzwi.", "Do dziś stoi u szwagra w garażu. Piękna jest."],
+		["W osiemdziesiątym pierwszym stałam w kolejce po mięso.", "Sześć godzin. Przede mną pani Krysia, za mną milicjant.",
+				"Mięsa nie było. Ale z panią Krysią przyjaźnimy się do dziś."],
+		["Mój świętej pamięci Zdzisiu miał Syrenkę.", "Przeprowadzaliśmy się nią z Radomia do Warszawy. Cztery kursy.",
+				"Za trzecim razem odpadły drzwi. Zdzisiu powiedział, że lepiej się wietrzy."],
+		["W sanatorium w Ciechocinku poznałam takiego pana Edzia.", "Tańczył jak Fred Astaire. Na jedną nogę, bo drugą miał po endoprotezie.",
+				"Ale co to był za kawaler, złociutki!"],
+		["Mój wnuczek też miał robić w przeprowadzkach.", "Ale wolał komputery. Teraz siedzi w piwnicy i robi te... strimy.",
+				"Matka płacze, a ja mu słoiki wożę."],
+		["Na kartki dostawało się pół kilo cukru na miesiąc.", "A ja z tego cukru robiłam wiśniówkę dla całej klatki.",
+				"Pani dozorczyni do dziś mi dziękuje."],
+		["Jak na bloku był pierwszy kolorowy telewizor, to cała klatka przychodziła.",
+				"Pan Mietek z parteru przynosił krzesło, pani Basia ciasto.",
+				"A że telewizor był mój, to ja decydowałam: Dynastia albo dziennik."],
+		["Jak ksiądz przychodził po kolędzie, Zdzisiu chował nalewkę do szafy.",
+				"A ksiądz od razu: a co tam w szafie tak brzęczy?", "No i musieliśmy poczęstować. Trzy razy."],
+	],
 	"gadula": [
 		["Wiecie, że moja sąsiadka hoduje ślimaki?", "Nie do jedzenia. Do towarzystwa.",
 				"Mają imiona. Ten największy to Zbyszek."],
@@ -250,7 +355,7 @@ static func tier(mood: float) -> String:
 
 ## Kwestie wyglądu (ziomek / kark) na dany nastrój; pusta tablica, gdy nic nie pasuje.
 static func voice_lines(variant: int, key: String, mood: float) -> Array:
-	var v: Variant = (BY_VOICE.get(clampi(variant, 0, 1), {}) as Dictionary).get(key, [])
+	var v: Variant = (BY_VOICE.get(clampi(variant, 0, 2), {}) as Dictionary).get(key, [])
 	if v is Array:
 		return v
 	var d: Dictionary = v
@@ -263,10 +368,12 @@ static func voice_lines(variant: int, key: String, mood: float) -> Array:
 
 ## Czasem dopisuje zwrot w stylu klienta ("Nie pchaj się, mordeczko!") - zależnie od nastroju.
 static func voice(line: String, variant: int, rng: RandomNumberGenerator, mood: float = 60.0) -> String:
+	if variant == BABCIA:
+		line = feminine(line)
 	var t: String = tier(mood)
 	if line == "" or rng.randf() > float(VOCATIVE_CHANCE[t]):
 		return _capital(line)
-	var pools: Dictionary = VOCATIVE.get(clampi(variant, 0, 1), {})
+	var pools: Dictionary = VOCATIVE.get(clampi(variant, 0, 2), {})
 	var pool: Array = pools.get(t, [])
 	if pool.is_empty() or _has_vocative(line, pools):
 		return _capital(line)
@@ -293,3 +400,20 @@ static func _has_vocative(line: String, pools: Dictionary) -> bool:
 
 static func _capital(s: String) -> String:
 	return s.left(1).to_upper() + s.substr(1) if s != "" else s
+
+
+## Męskie formy z kwestii wspólnych na żeńskie (babcia): "widziałem" -> "widziałam",
+## "bym przeniósł" -> "bym przeniosła", "sam" -> "sama".
+const FEM_WORDS: Dictionary = {"przeniósł": "przeniosła", "skończył": "skończyła", "zdrzemnął": "zdrzemnęła",
+		"Sam ": "Sama ", " sam ": " sama ", " sam,": " sama,", " sam.": " sama."}
+static var _fem_re: Array = []
+
+
+static func feminine(line: String) -> String:
+	if _fem_re.is_empty():
+		_fem_re = [RegEx.create_from_string("(?<=\\p{L})łem(?!\\p{L})"), RegEx.create_from_string("(?<=\\p{L})ŁEM(?!\\p{L})")]
+	line = (_fem_re[0] as RegEx).sub(line, "łam", true)
+	line = (_fem_re[1] as RegEx).sub(line, "ŁAM", true)
+	for w: String in FEM_WORDS:
+		line = line.replace(w, FEM_WORDS[w])
+	return line
