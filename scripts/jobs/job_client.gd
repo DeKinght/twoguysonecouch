@@ -113,6 +113,9 @@ var _sent_mood: float = -1.0
 var _sent_t: float = 0.0
 var _help_item: Grabbable = null
 var _help_phase: int = 0   ## 0 nic, 1 idzie po rzecz, 2 bierze, 3 niesie
+## Rzeczy, do których pomocny nie umiał dojść: id -> do kiedy ich nie wybiera [ms].
+var _help_skip: Dictionary = {}
+var _furn_t: float = 0.0
 var _gesture: String = ""
 ## Gest "w ciszy" (z zachowania) i gest na czas mówienia (animacja rozmowy, nadpisuje ten pierwszy).
 var _gest_base: String = ""
@@ -284,6 +287,13 @@ func _physics_process(dt: float) -> void:
 		if not _late_said:
 			_late_said = true
 			_say_event("late", "angry", true)
+	# Meble się przesuwają - co jakiś czas siatka tras dostaje ich nowe obrysy (w tle).
+	_furn_t -= dt
+	if _furn_t <= 0.0 and session != null:
+		_furn_t = 1.5
+		var nav: HouseNav = _nav()
+		if nav != null:
+			nav.refresh_furniture(session._items)
 	_steer(pd, dt)
 	_think_t -= dt
 	if _think_t <= 0.0:
@@ -324,6 +334,7 @@ func _stop(pd: Pedestrian) -> void:
 	_moving = false
 	_path.clear()
 	pd.goal = pd.global_position
+	pd.goal_slack = 0.55
 
 
 func _flat(a: Vector3, b: Vector3) -> float:
@@ -371,7 +382,12 @@ func _steer(pd: Pedestrian, dt: float) -> void:
 		left -= seg
 		cur = _path[i]
 		i += 1
+	# Nie celuje za róg przez ścianę (ścinał zakręty w drzwiach) - wtedy najpierw do narożnika trasy.
+	if _path.size() > 2 and _wall_between(pd, p, carrot):
+		carrot = _path[1]
 	pd.goal = carrot
+	# Punkt na trasie (nie jej koniec) - idzie do niego, choćby był tuż obok (zakręt).
+	pd.goal_slack = 0.0 if carrot.distance_to(_path[_path.size() - 1]) > 0.05 else 0.55
 	var remaining: float = _flat(p, _goal_pt)
 	pd.speed_mult = _speed * (1.0 if remaining > 1.5 else 0.8)
 	if remaining < ARRIVE and absf(p.y - _goal_pt.y) < 1.4:
@@ -391,6 +407,21 @@ func _steer(pd: Pedestrian, dt: float) -> void:
 				_stop(pd)
 				_fails = 0
 				_idle_left = 1.5
+
+
+## Ściana (albo zamknięte drzwi) między nami a punktem - na wysokości bioder, szerokość barków.
+func _wall_between(pd: Pedestrian, a: Vector3, b: Vector3) -> bool:
+	var space := pd.get_world_3d().direct_space_state
+	var d: Vector3 = Vector3(b.x - a.x, 0.0, b.z - a.z)
+	if d.length() < 0.05:
+		return false
+	var side: Vector3 = d.normalized().cross(Vector3.UP) * Pedestrian.RADIUS * 0.8
+	for off: Vector3 in [Vector3.ZERO, side, -side]:
+		var from: Vector3 = a + Vector3.UP * 0.6 + off
+		var q := PhysicsRayQueryParameters3D.create(from, Vector3(b.x, from.y, b.z) + off, 1)
+		if not space.intersect_ray(q).is_empty():
+			return true
+	return false
 
 
 ## Drzwi na trasie (bliżej niż DOOR_REACH) - otwiera (host, jak gracz klawiszem E).
@@ -739,7 +770,7 @@ func _do_help(pd: Pedestrian, players: Array[Player], session: JobSession) -> vo
 				if _rng.randf() < 0.5:
 					_say_line(_pick_line("help_take"), "normal")
 			else:
-				_help_item = null
+				_help_give_up()
 		1:
 			if not _help_ok():
 				_help_reset()
@@ -750,7 +781,7 @@ func _do_help(pd: Pedestrian, players: Array[Player], session: JobSession) -> vo
 				_help_phase = 2
 				_act_t = 0.0
 			elif not _moving:
-				_help_reset()
+				_help_give_up()  # utknął po drodze (nie doszedł) - bierze się za coś innego
 		2:
 			if not _help_ok():
 				_help_reset()
@@ -773,12 +804,24 @@ func _do_help(pd: Pedestrian, players: Array[Player], session: JobSession) -> vo
 				_help_drop(pd, false)  # gracz mu wziął z rąk
 				return
 			if not _moving:
-				_help_drop(pd, _rng.randf() < HELP_DROP)
+				if _nav().is_inside(pd.global_position):
+					# Utknął z tym w domu (nie doszedł przed dom) - odkłada, na razie tego nie rusza.
+					_help_skip[_help_item.get_instance_id()] = Time.get_ticks_msec() + 30000
+					_help_drop(pd, false, false)
+				else:
+					_help_drop(pd, _rng.randf() < HELP_DROP)
 
 
 func _help_ok() -> bool:
 	return is_instance_valid(_help_item) and not _help_item._destroyed and _help_item.holder_count == 0 \
 			and _help_item.carrier == null
+
+
+## Nie da się dojść do tej rzeczy - przez pół minuty jej nie wybiera.
+func _help_give_up() -> void:
+	if is_instance_valid(_help_item):
+		_help_skip[_help_item.get_instance_id()] = Time.get_ticks_msec() + 30000
+	_help_reset()
 
 
 func _help_reset() -> void:
@@ -801,6 +844,12 @@ func _help_pick(pd: Pedestrian, session: JobSession) -> Grabbable:
 			continue
 		if not nav.is_inside(it.global_position):
 			continue
+		if int(_help_skip.get(it.get_instance_id(), 0)) > Time.get_ticks_msec():
+			continue
+		# Musi dać się podejść na wyciągnięcie ręki (nie leży za łóżkiem, na szafie...).
+		var reach: Vector3 = nav.closest(it.global_position)
+		if _flat(reach, it.global_position) > 0.95 or absf(reach.y - it.global_position.y) > 1.6:
+			continue
 		var d: float = it.global_position.distance_to(pd.global_position)
 		if d < best_d and nav.path_length(nav.closest(pd.global_position), it.global_position) < 40.0:
 			best_d = d
@@ -809,7 +858,7 @@ func _help_pick(pd: Pedestrian, session: JobSession) -> Grabbable:
 
 
 ## Odkłada niesioną rzecz (oops - wypada mu z rąk: obicie jak przy upadku).
-func _help_drop(pd: Pedestrian, oops: bool) -> void:
+func _help_drop(pd: Pedestrian, oops: bool, done: bool = true) -> void:
 	if is_instance_valid(_help_item) and _help_item.carrier == pd:
 		_help_item.set_carrier(null)
 		_help_item.linear_velocity = Vector3(0, -0.5, 0) if not oops else Vector3(0, -3.0, 0) + pd.facing() * 1.5
@@ -818,7 +867,7 @@ func _help_drop(pd: Pedestrian, oops: bool) -> void:
 			_help_item._apply_damage(3.5, Time.get_ticks_msec() / 1000.0)
 			_say_line(_pick_line("help_oops"), "normal", true)
 			tally["help_oops"] = int(tally.get("help_oops", 0)) + 1
-		else:
+		elif done:
 			tally["helped"] = int(tally.get("helped", 0)) + 1
 			if _rng.randf() < 0.5:
 				_say_line(_pick_line("help_done"), "happy", false, "help_done")

@@ -162,6 +162,9 @@ var goal: Vector3 = Vector3.ZERO
 var has_goal: bool = false
 var busy: bool = false
 var speed_mult: float = 1.0
+## Cel bliżej niż tyle [m] = doszedł (stoi). Klient idący trasą po domu ustawia 0 - jego cel to
+## punkt na trasie przed nim, który przy zakręcie (schody, drzwi) bywa tuż obok, a stać nie wolno.
+var goal_slack: float = 0.55
 ## Nie znika, gdy nikt go nie widzi (klient zlecenia - JobClient pilnuje go sam).
 var persistent: bool = false
 ## Stojąc, obraca się przodem do tego punktu (face_on) - klient patrzy na graczy.
@@ -660,8 +663,10 @@ func _steer_to_goal(speed: float) -> Vector3:
 	var to: Vector3 = goal - global_position
 	to.y = 0.0
 	var d: float = to.length()
-	if d < 0.55:
+	if d < maxf(goal_slack, 0.03):
 		return Vector3.ZERO
+	if goal_slack <= 0.0:
+		return to / d * speed
 	return to / d * speed * clampf(d / 1.2, 0.35, 1.0)
 
 
@@ -1109,35 +1114,104 @@ func _slide_on_obstacles(step: Vector3) -> Vector3:
 	# nogą (nawigacja ich nie zna - zablokowałyby mu przejścia). Niosąc coś - bez tego, bo
 	# zatrzymałby się na własnym ładunku.
 	var mask: int = 1 | (4 if persistent and not is_carrying() else 0)
-	for h: float in [0.35, 0.95]:
-		var from: Vector3 = global_position + Vector3.UP * h
-		var q := PhysicsRayQueryParameters3D.create(from, from + flat / dist * (RADIUS + dist + 0.05), mask)
-		var hit: Dictionary = space.intersect_ray(q)
-		var tries: int = 0
-		while not hit.is_empty() and hit["collider"] is Grabbable and (hit["collider"] as Grabbable).mass < CLIENT_PUSH_MASS \
-				and tries < 3:
-			q.exclude = q.exclude + [hit["rid"]]
-			hit = space.intersect_ray(q)
-			tries += 1
-		if hit.is_empty():
+	# Klient: na wysokości piersi kula o promieniu ciała (sam promień ze środka mijał futrynę,
+	# a bok wchodził w ścianę przy przejściu skosem przez drzwi), nisko promienie ze środka
+	# i z boków (kula zahaczałaby o kolejne stopnie schodów). Piesi na chodniku - dwa promienie.
+	var offsets: Array = [Vector3.ZERO]
+	var heights: Array = [0.35, 0.95]
+	if persistent:
+		var side: Vector3 = (flat / dist).cross(Vector3.UP) * RADIUS * 0.85 * size * float(_v["height"]) / 1.7
+		offsets = [Vector3.ZERO, side, -side]
+		heights = [0.35]
+		flat = _slide_body(space, flat, mask)
+		dist = flat.length()
+		if dist < 0.0001:
+			step.x = 0.0
+			step.z = 0.0
+			return step
+	for h: float in heights:
+		for off: Vector3 in offsets:
+			if dist < 0.0001:
+				break
+			var from: Vector3 = global_position + Vector3.UP * h + off
+			var q := PhysicsRayQueryParameters3D.create(from, from + flat / dist * (RADIUS + dist + 0.05), mask)
+			var hit: Dictionary = space.intersect_ray(q)
+			var tries: int = 0
+			while not hit.is_empty() and hit["collider"] is Grabbable and (hit["collider"] as Grabbable).mass < CLIENT_PUSH_MASS \
+					and tries < 3:
+				q.exclude = q.exclude + [hit["rid"]]
+				hit = space.intersect_ray(q)
+				tries += 1
+			if hit.is_empty():
+				continue
+			var n: Vector3 = hit["normal"]
+			n.y = 0.0
+			if n.length_squared() < 0.01:
+				continue
+			n = n.normalized()
+			# Bok ciała zahacza o róg (futryna, policzek schodów), a środek ma wolną drogę - odsuwa
+			# się trochę w bok i idzie dalej (zatrzymanie tu kończyło się staniem w miejscu).
+			if off != Vector3.ZERO and n.dot(flat / dist) < -0.7:
+				flat -= off.normalized() * dist * 0.6
+				dist = flat.length()
+				continue
+			var into: float = flat.dot(n)
+			if into < 0.0:
+				flat -= n * into
+			var push_into: float = _push.dot(n)
+			if push_into < 0.0:
+				_push -= n * push_into
+			dist = flat.length()
+	step.x = flat.x
+	step.z = flat.z
+	return step
+
+
+static var _body_sphere: SphereShape3D
+
+
+## Ślizg klienta na wysokości piersi: kula (promień ciała) przesuwana o krok - na ścianie czy
+## ciężkim meblu zostaje tylko ruch wzdłuż niej. Zwraca poprawiony krok (poziomy).
+func _slide_body(space: PhysicsDirectSpaceState3D, flat: Vector3, mask: int) -> Vector3:
+	if _body_sphere == null:
+		_body_sphere = SphereShape3D.new()
+	var tall: float = size * float(_v["height"]) / 1.7
+	var r: float = RADIUS * 0.9 * tall
+	_body_sphere.radius = r
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _body_sphere
+	q.collision_mask = mask
+	var base: Vector3 = global_position + Vector3.UP * 1.0 * tall
+	for attempt in 4:
+		q.transform = Transform3D(Basis.IDENTITY, base)
+		q.motion = flat
+		var frac: PackedFloat32Array = space.cast_motion(q)
+		if frac.size() < 2 or frac[1] >= 1.0:
+			break
+		q.transform = Transform3D(Basis.IDENTITY, base + flat * frac[1])
+		q.motion = Vector3.ZERO
+		var info: Dictionary = space.get_rest_info(q)
+		if info.is_empty():
+			break
+		var other: Object = instance_from_id(int(info["collider_id"]))
+		if other is Grabbable and (other as Grabbable).mass < CLIENT_PUSH_MASS:
+			q.exclude = q.exclude + [info["rid"]]  # lekkie odsuwa
 			continue
-		var n: Vector3 = hit["normal"]
+		var n: Vector3 = info["normal"]
 		n.y = 0.0
 		if n.length_squared() < 0.01:
-			continue
+			break
 		n = n.normalized()
 		var into: float = flat.dot(n)
-		if into < 0.0:
-			flat -= n * into
-			step.x = flat.x
-			step.z = flat.z
+		if into >= 0.0:
+			break
+		flat -= n * into
 		var push_into: float = _push.dot(n)
 		if push_into < 0.0:
 			_push -= n * push_into
-		dist = flat.length()
-		if dist < 0.0001:
+		if flat.length() < 0.0001:
 			break
-	return step
+	return flat
 
 
 ## Gracz go popycha (idzie na niego): krótkie przesunięcie w kierunku pchania - pieszy się
