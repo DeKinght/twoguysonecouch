@@ -245,7 +245,6 @@ func spawn_special(id: int, p: Vector3, yaw: float) -> Pedestrian:
 		_despawn(id)
 	var ped: Pedestrian = _create(id, p, yaw)
 	ped.persistent = true
-	ped.collision_layer |= Pedestrian.CLIENT_LAYER  # meble zatrzymują się na nim
 	ped.busy = true
 	ped.has_goal = true
 	ped.goal = p

@@ -321,6 +321,20 @@ func _play(clip: String, blend: float = 0.25) -> void:
 
 
 ## Animacja chodu / biegu / stania z prędkości.
+## Klient zlecenia zatrzymuje przedmioty tylko wtedy, gdy stoi (stoi na drodze) - idąc, nie
+## zderza się z nimi (inaczej kopałby kartony po pokojach i je obijał). Nie twardnieje, stojąc
+## w środku przedmiotu (wypchnąłby go z rozpędem).
+func _update_client_solid() -> void:
+	var solid: bool = vel.length() < 0.35 and is_standing()
+	if solid and collision_layer & CLIENT_LAYER == 0:
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = _shape.shape
+		q.transform = _shape.global_transform
+		q.collision_mask = 4
+		solid = get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+	collision_layer = LAYER | (CLIENT_LAYER if solid else 0)
+
+
 func _update_anim(speed: float, st: int, delta: float) -> void:
 	# Odchylanie rąk na zewnątrz (fix_pose) jest pod chód - gesty z animacji mają ręce
 	# już ułożone pod tę sylwetkę (telefon przy uchu, ręka na biodrze).
@@ -410,6 +424,8 @@ func host_tick(dt: float) -> void:
 	else:
 		_stuck_t = 0.0
 	global_position = p
+	if persistent:
+		_update_client_solid()
 	var look: Vector3 = vel
 	if state == WAIT and node_c >= 0:
 		look = g.pos[node_c] - g.pos[node_b]  # patrzy na drugą stronę ulicy
