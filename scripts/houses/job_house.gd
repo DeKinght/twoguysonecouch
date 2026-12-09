@@ -219,7 +219,9 @@ func update_guides() -> Dictionary:
 	for guide: PlacementGuide in guides:
 		var match_item: Grabbable = null
 		for entry in _guide_items:  # bez typu - zniszczony przedmiot to zwolniony obiekt
-			if not is_instance_valid(entry) or used.has(entry):
+			# Liczą się tylko rzeczy do przewiezienia - taka sama lampa, która miała zostać
+			# u klienta, nie "zalicza" konturu (a w notesie i tak by się nie wykreśliła).
+			if not is_instance_valid(entry) or used.has(entry) or not (entry as Grabbable).required:
 				continue
 			if guide.fits(entry as Grabbable):
 				match_item = entry

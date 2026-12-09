@@ -32,6 +32,7 @@ var _prompt_mass: Label
 var _prompt_price_box: HBoxContainer
 var _prompt_price: Label
 var _prompt_extra: Label
+var _prompt_move: Label  ## plakietka "do przewiezienia"
 var _prompt_shown: bool = false
 var _prompt_last: String = ""
 var _prompt_tween: Tween
@@ -225,6 +226,23 @@ func _build_prompt() -> void:
 	_prompt_extra.theme_type_variation = "HudSmallLabel"
 	_prompt_extra.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(_prompt_extra)
+	# Rzecz ze zlecenia (do przewiezienia) - zielona plakietka przy nazwie.
+	_prompt_move = Label.new()
+	_prompt_move.text = "DO PRZEWIEZIENIA"
+	_prompt_move.theme_type_variation = "HudSmallLabel"
+	_prompt_move.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_prompt_move.add_theme_color_override("font_color", Color(1, 1, 1))
+	var pill := StyleBoxFlat.new()
+	pill.bg_color = Color(0.22, 0.68, 0.3)
+	pill.set_corner_radius_all(8)
+	pill.content_margin_left = 8
+	pill.content_margin_right = 8
+	pill.content_margin_top = 1
+	pill.content_margin_bottom = 1
+	_prompt_move.add_theme_stylebox_override("normal", pill)
+	_prompt_move.visible = false
+	row.add_child(_prompt_move)
+	row.move_child(_prompt_move, _prompt_name.get_index() + 1)
 
 
 func _refresh_prompt() -> void:
@@ -233,6 +251,7 @@ func _refresh_prompt() -> void:
 	var mass: float = -1.0
 	var price: float = -1.0
 	var extra: String = ""
+	var to_move: bool = false
 	var player := get_parent() as Player
 	if player != null and player.vehicle != null:
 		title = player.interact_hint
@@ -242,12 +261,14 @@ func _refresh_prompt() -> void:
 		mass = h.mass
 		price = h.value if h.has_value() else -1.0
 		extra = "kółko myszy: odległość"
+		to_move = h.required
 	elif is_instance_valid(grabber.looked_at):  # przedmiot mógł właśnie zostać zniszczony
 		var l: Grabbable = grabber.looked_at
 		key = Settings.event_text("grab")
 		title = l.item_name
 		mass = l.mass
 		price = l.value if l.has_value() else -1.0
+		to_move = l.required  # widać też, gdy podświetlenie już zgasło (ktoś ją ruszył)
 	elif _usable() != null:
 		key = Settings.event_text("interact")
 		title = _usable().interact_text()
@@ -269,6 +290,7 @@ func _refresh_prompt() -> void:
 		_prompt_price.text = "%.0f zł" % price
 		_prompt_extra.visible = extra != ""
 		_prompt_extra.text = extra
+		_prompt_move.visible = to_move
 	if shown != _prompt_shown:
 		_prompt_shown = shown
 		_animate_prompt(shown)
