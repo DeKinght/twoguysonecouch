@@ -46,10 +46,13 @@ var peds: Dictionary = {}          ## id -> Pedestrian
 var time: float = 0.0
 var _zebra: Dictionary = {}        ## moduł z pasami -> {pieszy: true} (czekają albo idą)
 var _spawn_nodes := PackedInt32Array()
-var _node_busy := PackedByteArray()  ## węzeł chodnika -> 1 w śródmieściu (tam piesi częściej)
+var _node_busy := PackedByteArray()  ## węzeł chodnika -> 2 śródmieście, 1 przedmieścia, 0 przemysłowa
 ## Poza śródmieściem limit pieszych jest mniejszy (ułamek), a nowi rzadziej pojawiają się poza nim.
 const QUIET_SHARE: float = 0.65
 const QUIET_SPAWN_SKIP: float = 0.4
+## Dzielnica przemysłowa: jeszcze mniej pieszych (hale, place, płoty - nikt tam nie spaceruje).
+const INDUSTRY_SHARE: float = 0.3
+const INDUSTRY_SPAWN_SKIP: float = 0.8
 var _graph_ready: bool = false
 var _rng := RandomNumberGenerator.new()
 var _next_id: int = 1
@@ -88,7 +91,13 @@ func _ready() -> void:
 		_node_busy.resize(graph.pos.size())
 		for i in graph.pos.size():
 			var q: Vector3 = graph.pos[i]
-			_node_busy[i] = 1 if gen._district_at(Vector2(q.x, q.z)) == WorldGenerator.COMMERCIAL else 0
+			match gen._district_at(Vector2(q.x, q.z)):
+				WorldGenerator.COMMERCIAL:
+					_node_busy[i] = 2
+				WorldGenerator.INDUSTRIAL:
+					_node_busy[i] = 0
+				_:
+					_node_busy[i] = 1
 		_graph_ready = true
 
 
@@ -198,7 +207,7 @@ func _try_spawn() -> void:
 	var anchor: Vector3 = traffic._views[_rng.randi_range(0, traffic._views.size() - 1)][0]
 	for attempt in 16:
 		var n: int = _spawn_nodes[_rng.randi_range(0, _spawn_nodes.size() - 1)]
-		if _node_busy[n] == 0 and _rng.randf() < QUIET_SPAWN_SKIP:
+		if _rng.randf() < [INDUSTRY_SPAWN_SKIP, QUIET_SPAWN_SKIP, 0.0][_node_busy[n]]:
 			continue
 		var p: Vector3 = graph.pos[n]
 		var d: float = Vector2(p.x - anchor.x, p.z - anchor.z).length()
@@ -291,14 +300,18 @@ func _despawn(id: int) -> void:
 
 
 ## Ilu pieszych naraz: pełny limit z ustawień, gdy ktoś jest w śródmieściu (wieżowce, sklepy),
-## mniej na przedmieściach i w przemysłowej.
+## mniej na przedmieściach, a najmniej, gdy wszyscy są w dzielnicy przemysłowej.
 func _limit() -> int:
 	var full: int = Settings.pedestrians()
+	var share: float = INDUSTRY_SHARE
 	for v: Array in traffic._views:
 		var e: Vector3 = v[0]
-		if gen._district_at(Vector2(e.x, e.z)) == WorldGenerator.COMMERCIAL:
-			return full
-	return int(full * QUIET_SHARE)
+		match gen._district_at(Vector2(e.x, e.z)):
+			WorldGenerator.COMMERCIAL:
+				return full
+			WorldGenerator.SUBURBAN:
+				share = QUIET_SHARE
+	return int(full * share)
 
 
 func _update_visibility(dt: float) -> void:
