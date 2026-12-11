@@ -208,17 +208,20 @@ func plan() -> void:
 # --- Budowa: chodniki -----------------------------------------------------------------------------
 
 ## Chodnik wzdłuż każdej krawędzi modułu przedmieścia przy ulicy (narożne moduły - z dwóch stron).
-## Też w śródmieściu - przed budynkami (WorldGenerator._register_walkways), bez kamienic KayKit,
-## które mają własny chodnik w podstawie.
+## Też w śródmieściu i w dzielnicy przemysłowej - przed budynkami, placami i zakładami
+## (WorldGenerator._register_walkways), bez kamienic KayKit, które mają własny chodnik w podstawie.
 func build_sidewalks() -> void:
+	var built: Dictionary = {}  ## Vector3i(moduł, strona) -> true: położony pas chodnika
 	var keys: Array = gen._type.keys()
 	keys.sort()
 	for m: Vector2i in keys:
 		var t: int = gen._type[m]
 		if not (t == WorldGenerator.BUILDING or t == WorldGenerator.TARGET or t == WorldGenerator.PARK):
 			continue
-		var shop: bool = gen._district_of(m) == WorldGenerator.COMMERCIAL and not gen._front_reach.has(m)
-		if not (_is_sub(m) or shop) or _no_walk.has(m) or gen._plot_of.has(m):
+		# Śródmieście i dzielnica przemysłowa (też działki zakładów) - tam, gdzie generator
+		# zarejestrował chodnik; kamienice KayKit mają własny w podstawie.
+		var shop: bool = not _is_sub(m) and not gen._front_reach.has(m)
+		if not (_is_sub(m) or shop) or _no_walk.has(m):
 			continue
 		var c: Vector3 = gen._center(m)
 		var road := func(dd: int) -> bool:
@@ -251,6 +254,43 @@ func build_sidewalks() -> void:
 			_strip(a + e, b + e, 0.08, C_EDGING, 0.05)
 			gen.sidewalks.append([Vector3(a.x, 0, a.z), Vector3(b.x, 0, b.z)])
 			gen.walkways[Vector3i(m.x, m.y, d)] = M * 0.5 - SIDEWALK_W * 0.5  # linia marszu pieszych
+			built[Vector3i(m.x, m.y, d)] = true
+	_bend_corners(built)
+
+
+## Zewnętrzny róg zakrętu ulicy: chodnik działki przed zakrętem i działki za nim stykają się
+## tylko narożnikami - brakujący kwadrat leży w module na skos od kafla drogi. Dokładamy go,
+## żeby chodnik szedł literą L wokół zakrętu.
+func _bend_corners(built: Dictionary) -> void:
+	var done: Dictionary = {}
+	var keys: Array = built.keys()
+	keys.sort()
+	for key: Vector3i in keys:
+		var m := Vector2i(key.x, key.y)
+		var d: int = key.z
+		var dv: Vector2i = WorldGenerator.DIRS[d]
+		for e: int in WorldGenerator.DIRS:
+			var ev: Vector2i = WorldGenerator.DIRS[e]
+			if ev == dv or ev == -dv:
+				continue
+			var q: Vector2i = m + dv + ev
+			if gen._type.get(m + ev, 0) == WorldGenerator.ROAD or gen._type.get(q, 0) == WorldGenerator.ROAD \
+					or not built.has(Vector3i(q.x, q.y, opposite(e))):
+				continue
+			var n := Vector3(dv.x, 0, dv.y)
+			var side := Vector3(ev.x, 0, ev.y)
+			var k: Vector3 = gen._center(m) + (n + side) * M * 0.5  # wspólny narożnik obu pasów
+			var ck := Vector2i(roundi(k.x * 10.0), roundi(k.z * 10.0))
+			if done.has(ck):
+				continue
+			done[ck] = true
+			var mid: Vector3 = k - n * SIDEWALK_W * 0.5
+			_strip(mid, mid + side * SIDEWALK_W, SIDEWALK_W, C_SIDEWALK, SIDEWALK_TOP)
+			# Obrzeże od strony modułu na skos (dwa boki kwadratu).
+			var e1: Vector3 = k - n * (SIDEWALK_W + 0.04)
+			_strip(e1, e1 + side * (SIDEWALK_W + 0.08), 0.08, C_EDGING, 0.05, false)
+			var e2: Vector3 = k + side * (SIDEWALK_W + 0.04)
+			_strip(e2, e2 - n * (SIDEWALK_W + 0.04), 0.08, C_EDGING, 0.05, false)
 
 
 ## Płaski pas od a do b (oś pasa), szerokość `width`, wierzch na wysokości `top`.

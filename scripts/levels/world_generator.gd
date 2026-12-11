@@ -139,8 +139,8 @@ var sidewalks: Array = []
 ## Moduły drogi z przejściem dla pieszych (kafel z pasami) - tu piesi przechodzą przez jezdnię.
 var crossings: Dictionary = {}
 ## Chodniki, po których chodzą piesi (PedestrianManager): Vector3i(moduł.x, moduł.y, strona ulicy)
-## -> odległość linii marszu od środka modułu [m]. Przedmieścia i śródmieście - w dzielnicy
-## przemysłowej nie ma chodników (płoty i hale stoją przy samej jezdni), więc nie ma tam pieszych.
+## -> odległość linii marszu od środka modułu [m]. Wszystkie dzielnice - w przemysłowej płoty,
+## hale i place są cofnięte od ulicy o pas chodnika (piesi chodzą tam rzadziej).
 var walkways: Dictionary = {}
 var _front_reach: Dictionary = {}  ## moduł z kamienicą KayKit -> jak daleko od środka sięga jej front [m]
 ## Miejsca zaparkowanych aut: [pozycja na ziemi, kierunek] (auta stawia TrafficManager).
@@ -745,7 +745,7 @@ func _register_walkways() -> void:
 	var keys: Array = _type.keys()
 	keys.sort()
 	for m: Vector2i in keys:
-		if _type[m] != BUILDING or _district_of(m) != COMMERCIAL or _plot_of.has(m) or suburb.lot_of.has(m):
+		if _type[m] != BUILDING or _district_of(m) == SUBURBAN or suburb.lot_of.has(m):
 			continue
 		for d: int in DIRS:
 			if _type.get(m + DIRS[d], EMPTY) != ROAD:
@@ -770,7 +770,7 @@ func _place_lot(center: Vector3, d: int, width: int, district: int, boundary: bo
 	var lot := Vector2(M * width - 1.2, M - 0.6)
 	# Śródmieście: przed budynkiem (i z boku, przy bocznej ulicy na rogu) zostaje pas chodnika.
 	var lot_shift := Vector2.ZERO  ## przesunięcie środka działki: x wzdłuż ulicy, y do ulicy
-	if district == COMMERCIAL and not boundary:
+	if (district == COMMERCIAL or district == INDUSTRIAL) and not boundary:
 		lot.y -= SHOP_WALK - 0.3
 		lot_shift.y = -(SHOP_WALK - 0.3) * 0.5
 		var behind: Vector3 = center - Vector3(dir.x, 0, dir.y) * M
@@ -1053,11 +1053,15 @@ func _place_yard(m: Vector2i, district: int) -> void:
 	match district:
 		INDUSTRIAL:
 			_flat_box(c, Vector2(M, M), PAVING[INDUSTRIAL], 0.012)
+			# Przy ulicy wszystko mieści się przed pasem chodnika (do 2,9 m od środka modułu).
 			var roll: float = _rng.randf()
 			if roll < 0.5:  # kontenery w rzędach
 				var rot: float = PI * 0.5 * _rng.randi_range(0, 1)
-				for k in _rng.randi_range(1, 3):
-					var off := Vector3(-2.6 + k * 2.6, 0, 0).rotated(Vector3.UP, rot)
+				var rows: int = _rng.randi_range(1, 3)
+				if by_road:
+					rows = mini(rows, 2)
+				for k in rows:
+					var off := Vector3((-1.3 * (rows - 1) if by_road else -2.6) + k * 2.6, 0, 0).rotated(Vector3.UP, rot)
 					var stack: int = _rng.randi_range(1, 2)
 					for level in stack:
 						var model_name: String = "shipping-container-" + ["a", "b", "c"][_rng.randi_range(0, 2)]
@@ -1066,11 +1070,15 @@ func _place_yard(m: Vector2i, district: int) -> void:
 			elif roll < 0.8:
 				var model_name: String = ["detail-tank-large", "detail-tank", "water-tower"][_rng.randi_range(0, 2)]
 				var s: float = 5.0 if model_name == "detail-tank-large" else 6.0
-				_add(IND % model_name, Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * s), c))
+				var yaw: float = _rng.randf() * TAU
+				if by_road and model_name == "detail-tank-large":
+					s = 3.4
+					yaw = snappedf(yaw, PI * 0.5)
+				_add(IND % model_name, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s), c))
 				var b: AABB = _model_aabb(IND % model_name)
 				_box_collider(c + Vector3(0, b.size.y * s * 0.5, 0), Vector3(b.size.x, b.size.y, b.size.z) * s * 0.8, 0.0)
 			else:
-				_add(IND % "solar-panel-landscape-group", Transform3D(Basis(Vector3.UP, PI * 0.5 * _rng.randi_range(0, 3)).scaled(Vector3.ONE * 5.0), c))
+				_add(IND % "solar-panel-landscape-group", Transform3D(Basis(Vector3.UP, PI * 0.5 * _rng.randi_range(0, 3)).scaled(Vector3.ONE * (3.6 if by_road else 5.0)), c))
 		COMMERCIAL:
 			_flat_box(c, Vector2(M, M), PAVING[COMMERCIAL], 0.012)
 			var roll: float = _rng.randf()
@@ -1158,7 +1166,8 @@ func _place_park(m: Vector2i) -> void:
 ## ogrodzenie (siatka albo betonowe płyty) z bramą przesuwną i szlabanem przy jednym boku,
 ## od bramy w głąb - pas dojazdowy z placem składowym (kontenery, palety, beczki, kontener
 ## na śmieci, zbiornik), obok - parking przed halą, hala cofnięta do tyłu działki.
-## Układ w lokalnych współrzędnych działki: u - wzdłuż ulicy, v - w głąb (0 = przy chodniku).
+## Układ w lokalnych współrzędnych działki: u - wzdłuż ulicy, v - w głąb (0 = krawędź ulicy).
+## Od każdej ulicy (front, bok na rogu, tył) zostaje pas chodnika - ogrodzenie stoi za nim.
 
 ## Rozmiary działek [w, k] od najbardziej pożądanych (2 moduły w głąb = dużo terenu).
 const PLOT_SIZES: Array = [[3, 2], [2, 2], [2, 1]]
@@ -1166,7 +1175,7 @@ const PLOT_CHANCE: float = 0.9
 const PLOT_MAX_SCALE: float = 9.0    ## hale na dużych działkach mogą być większe niż przy ulicy
 const PLOT_MIN_SCALE: float = 4.5
 const FENCE_H: float = 2.0
-const FENCE_INSET: float = 0.3       ## ogrodzenie tyle od granicy działki (od chodnika)
+const FENCE_INSET: float = 0.3       ## ogrodzenie tyle od chodnika (granicy działki bez ulicy)
 const GATE_W: float = 6.0
 const GATE_SIDE: float = 1.2         ## odstęp bramy od bocznego ogrodzenia
 const LANE_W: float = 7.5            ## pas od bramy w głąb działki: dojazd + plac składowy
@@ -1230,9 +1239,35 @@ func _add_plot(mods: Array[Vector2i], d: int, w: int, k: int) -> void:
 	var plot: Dictionary = {"mods": mods, "center": center, "d": d, "w": w, "k": k,
 			"gate": 1.0 if _rng.randf() < 0.5 else -1.0, "concrete": _rng.randf() < 0.4}
 	var f: Array = _plot_frame(plot)
-	var gate_u: float = float(plot["gate"]) * (w * M * 0.5 - FENCE_INSET - GATE_SIDE - GATE_W * 0.5)
+	plot["in"] = _plot_insets(plot)
+	var e_s: float = w * M * 0.5 - float(plot["in"][1 if float(plot["gate"]) > 0.0 else 0])
+	var gate_u: float = float(plot["gate"]) * (e_s - GATE_SIDE - GATE_W * 0.5)
 	_gates.append(center + (f[0] as Vector3) * (k * M * 0.5) + (f[1] as Vector3) * gate_u)
 	_plots.append(plot)
+
+
+## Odsunięcie ogrodzenia od granicy działki: [bok -u, bok +u, tył] - przy ulicy o pas chodnika.
+func _plot_insets(plot: Dictionary) -> Array:
+	var f: Array = _plot_frame(plot)
+	var to_road: Vector3 = f[0]
+	var along: Vector3 = f[1]
+	var c: Vector3 = plot["center"]
+	var W: float = int(plot["w"]) * M
+	var D: float = int(plot["k"]) * M
+	var walk: float = SuburbBuilder.SIDEWALK_W
+	var out: Array = []
+	for sg: float in [-1.0, 1.0]:
+		var road: bool = false
+		for j in int(plot["k"]):
+			var q: Vector3 = c + along * sg * (W * 0.5 + M * 0.5) + to_road * (D * 0.5 - M * 0.5 - j * M)
+			road = road or _type.get(_module_at(q), EMPTY) == ROAD
+		out.append(FENCE_INSET + (walk if road else 0.0))
+	var back: bool = false
+	for i in int(plot["w"]):
+		var q: Vector3 = c - to_road * (D * 0.5 + M * 0.5) + along * (-W * 0.5 + M * 0.5 + i * M)
+		back = back or _type.get(_module_at(q), EMPTY) == ROAD
+	out.append(FENCE_INSET + (walk if back else 0.0))
+	return out
 
 
 ## [w stronę ulicy, wzdłuż ulicy] - osie lokalne działki.
@@ -1264,32 +1299,36 @@ func _build_plot(plot: Dictionary) -> void:
 
 	_plot_area(plot, -W * 0.5, W * 0.5, 0.0, D, PAVING[INDUSTRIAL], 0.012)
 
-	# Ogrodzenie z przerwą na bramę.
-	var e: float = W * 0.5 - FENCE_INSET
-	var fb: float = D - FENCE_INSET
-	var fi: float = FENCE_INSET
-	var gate_u: float = s * (e - GATE_SIDE - GATE_W * 0.5)
+	# Ogrodzenie z przerwą na bramę - za pasem chodnika (od frontu zawsze, z boku i z tyłu
+	# tylko przy ulicy). e_s / e_o: od osi działki do bocznego ogrodzenia po stronie bramy / drugiej.
+	var ins: Array = plot["in"]
+	var e_s: float = W * 0.5 - float(ins[1 if s > 0.0 else 0])
+	var e_o: float = W * 0.5 - float(ins[0 if s > 0.0 else 1])
+	var fb: float = D - float(ins[2])
+	var fi: float = FENCE_INSET + SuburbBuilder.SIDEWALK_W
+	var gate_u: float = s * (e_s - GATE_SIDE - GATE_W * 0.5)
 	var g_in: float = gate_u - s * GATE_W * 0.5   ## krawędź bramy bliżej środka działki
 	var g_out: float = gate_u + s * GATE_W * 0.5
 	var concrete: bool = plot["concrete"]
-	for seg: Array in [[-e, fb, e, fb], [-e, fi, -e, fb], [e, fi, e, fb], [-s * e, fi, g_in, fi], [g_out, fi, s * e, fi]]:
+	for seg: Array in [[-s * e_o, fb, s * e_s, fb], [-s * e_o, fi, -s * e_o, fb], [s * e_s, fi, s * e_s, fb],
+			[-s * e_o, fi, g_in, fi], [g_out, fi, s * e_s, fi]]:
 		_fence(at.call(seg[0], seg[1]), at.call(seg[2], seg[3]), concrete)
 	_gate(at, gate_u, s, face_yaw)
 
 	# Hala: po stronie przeciwnej do bramy, cofnięta do tyłu działki.
-	var lane_in: float = s * (W * 0.5 - LANE_W)        ## wewnętrzna krawędź pasu dojazdowego
-	var side_out: float = -s * (W * 0.5 - 1.2)
+	var lane_in: float = s * (e_s + FENCE_INSET - LANE_W)  ## wewnętrzna krawędź pasu dojazdowego
+	var side_out: float = -s * (e_o - 0.9)
 	var zlo: float = minf(lane_in - s * 0.6, side_out)
 	var zhi: float = maxf(lane_in - s * 0.6, side_out)
-	var zv0: float = (fi + 0.6 + PARK_DEPTH + 1.6) if deep else 1.8
-	var zv1: float = D - 1.0
+	var zv0: float = (fi + 0.6 + PARK_DEPTH + 1.6) if deep else fi + 1.2
+	var zv1: float = fb - 0.7
 	var bld: Array = _plot_building(at, zlo, zhi, zv0, zv1, to_road)
 
 	# Parking przed halą (rząd miejsc przy ogrodzeniu od ulicy) i drzewko w rogu.
 	if deep:
-		var tree_u: float = -s * (e - 1.0)
-		var p0: float = minf(-s * (e - 2.0), lane_in)
-		var p1: float = maxf(-s * (e - 2.0), lane_in)
+		var tree_u: float = -s * (e_o - 1.0)
+		var p0: float = minf(-s * (e_o - 2.0), lane_in)
+		var p1: float = maxf(-s * (e_o - 2.0), lane_in)
 		var v0: float = fi + 0.6
 		var count: int = int((p1 - p0) / PARK_SPACE)
 		var start: float = (p0 + p1) * 0.5 - count * PARK_SPACE * 0.5
@@ -1314,10 +1353,10 @@ func _build_plot(plot: Dictionary) -> void:
 					add_parked(at.call(cu, fi + 0.3 + room * 0.5) + Vector3(0, 0.26, 0), face_yaw + PI * 0.5)
 
 	if deep and _rng.randf() < 0.6:
-		_gatehouse(at.call(s * (e - 1.25), fi + 3.4), face_yaw)
+		_gatehouse(at.call(s * (e_s - 1.25), fi + 3.4), face_yaw)
 
 	# Plac składowy wzdłuż bocznego ogrodzenia w pasie dojazdowym (przy bramie zostaje wjazd).
-	_yard_row(at, s * (e - 0.2), -s, (fi + PARK_DEPTH + 2.3) if deep else (fi + 3.5), fb - 0.2, face_yaw)
+	_yard_row(at, s * (e_s - 0.2), -s, (fi + PARK_DEPTH + 2.3) if deep else (fi + 3.5), fb - 0.2, face_yaw)
 
 
 ## Prostokąt nawierzchni w lokalnych współrzędnych działki (działki leżą wzdłuż osi świata).
@@ -1403,15 +1442,16 @@ func _fence(a: Vector3, b: Vector3, concrete: bool) -> void:
 ## Brama: grubsze słupki, skrzydło przesuwne odsunięte za ogrodzenie (do środka działki)
 ## i podniesiony szlaban w żółto-czerwone pasy.
 func _gate(at: Callable, gate_u: float, s: float, face_yaw: float) -> void:
+	var fi: float = FENCE_INSET + SuburbBuilder.SIDEWALK_W  ## linia ogrodzenia od frontu (za chodnikiem)
 	var g_in: float = gate_u - s * GATE_W * 0.5
 	var g_out: float = gate_u + s * GATE_W * 0.5
 	for u: float in [g_in, g_out]:
-		var p: Vector3 = at.call(u, FENCE_INSET)
+		var p: Vector3 = at.call(u, fi)
 		_merge_box(Transform3D(Basis.IDENTITY, p + Vector3(0, 1.15, 0)), Vector3(0.24, 2.3, 0.24), C_POST)
 		_box_collider(p + Vector3(0, 1.15, 0), Vector3(0.24, 2.3, 0.24), 0.0)
 	# Skrzydło (otwarte): wzdłuż ogrodzenia, tuż za nim, od krawędzi bramy w stronę środka.
-	var a: Vector3 = at.call(g_in, FENCE_INSET + 0.25)
-	var b: Vector3 = at.call(g_in - s * GATE_W, FENCE_INSET + 0.25)
+	var a: Vector3 = at.call(g_in, fi + 0.25)
+	var b: Vector3 = at.call(g_in - s * GATE_W, fi + 0.25)
 	var yaw: float = atan2(b.x - a.x, b.z - a.z)
 	var basis := Basis(Vector3.UP, yaw)
 	var mid: Vector3 = (a + b) * 0.5
@@ -1423,10 +1463,10 @@ func _gate(at: Callable, gate_u: float, s: float, face_yaw: float) -> void:
 	_wire_box(Transform3D(basis, mid + Vector3(0, 1.0, 0)), Vector3(0.02, 1.62, GATE_W))
 	_box_collider(mid + Vector3(0, 1.0, 0), Vector3(0.1, 1.9, GATE_W), yaw)
 	# Szlaban przy wewnętrznej krawędzi wjazdu, podniesiony.
-	var post: Vector3 = at.call(g_in + s * 0.5, FENCE_INSET + 1.4)
+	var post: Vector3 = at.call(g_in + s * 0.5, fi + 1.4)
 	_merge_box(Transform3D(Basis(Vector3.UP, face_yaw), post + Vector3(0, 0.5, 0)), Vector3(0.3, 1.0, 0.3), Color(0.85, 0.85, 0.82))
 	_box_collider(post + Vector3(0, 0.5, 0), Vector3(0.3, 1.0, 0.3), face_yaw)
-	var dir: Vector3 = (at.call(g_in + s * 1.0, FENCE_INSET + 1.4) - post).normalized()
+	var dir: Vector3 = (at.call(g_in + s * 1.0, fi + 1.4) - post).normalized()
 	var tip: Vector3 = post + Vector3(0, 1.0, 0) + (dir * cos(deg_to_rad(75.0)) + Vector3.UP * sin(deg_to_rad(75.0))) * 5.0
 	var base: Vector3 = post + Vector3(0, 1.0, 0)
 	for k in 6:
