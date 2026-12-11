@@ -532,9 +532,9 @@ func _pick_target() -> void:
 	if job.is_empty():
 		push_warning("WorldGenerator: brak zlecenia (brak domów w scenes/houses?)")
 		return
-	pickup_house = _build_house(pickup_center, d, true)
+	pickup_house = _build_house(pickup_center, d, true, [m, other])
 	suburb.set_target_house([m, other], pickup_house)
-	target_position = pickup_center
+	target_position = pickup_house.position
 	target_items = pickup_house.items
 
 	# Dom docelowy: inna działka, daleko od domu klienta (najchętniej też przedmieście).
@@ -564,7 +564,8 @@ func _pick_target() -> void:
 	_type[dother] = TARGET
 	_face[dother] = dd
 	destination_position = suburb.plan_target([dm, dother], dd)
-	destination_house = _build_house(destination_position, dd, false)
+	destination_house = _build_house(destination_position, dd, false, [dm, dother])
+	destination_position = destination_house.position
 	suburb.set_target_house([dm, dother], destination_house)
 	destination_house.build_guides(job, pickup_house.items)
 
@@ -1705,7 +1706,7 @@ func _apply_atmosphere() -> void:
 
 ## Dom ze zlecenia (scena z wylosowanym układem): z meblami klienta (TargetHouse) albo dom
 ## docelowy (DestinationHouse) z meblami, które już tam stoją.
-func _build_house(center: Vector3, d: int, furnished: bool) -> JobHouse:
+func _build_house(center: Vector3, d: int, furnished: bool, mods: Array = []) -> JobHouse:
 	var dir: Vector2i = DIRS[d]
 	var spec: Dictionary = job["pickup"] if furnished else job["dropoff"]
 	var house := (load(spec["scene"]) as PackedScene).instantiate() as JobHouse
@@ -1714,6 +1715,8 @@ func _build_house(center: Vector3, d: int, furnished: bool) -> JobHouse:
 	house.position = center
 	house.rotation.y = atan2(-float(dir.x), -float(dir.y))  # front domu (-Z) do ulicy
 	add_child(house)
+	if not mods.is_empty():  # bez ogrodu z tyłu: odsunięty od ulicy, żeby zmieścił się chodnik
+		house.position = suburb.fit_house(mods, house, center, d)
 	# Dom klienta: cały układ (część jedzie). Dom docelowy: meble, które już tam stoją -
 	# wolne zostają tylko miejsca z konturami na rzeczy klienta.
 	house.spawn_items(job if furnished else {"items": job.get("dest_items", [])})

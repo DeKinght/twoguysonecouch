@@ -92,7 +92,6 @@ var lots: Array = []               ## {mods, d, w, depth, kind, front, shift, ho
 var lot_of: Dictionary = {}        ## moduł przy ulicy -> indeks działki
 var yard_claims: Dictionary = {}   ## moduł parku -> {kierunek działki: zabrana głębokość}
 var _fence_done: Dictionary = {}   ## odcinek płotu (środek) -> true - wspólne płoty raz
-var _no_walk: Dictionary = {}      ## moduły bez chodnika (dom ze zlecenia stoi przy ulicy)
 var _rng: RandomNumberGenerator
 var _vc_mat: StandardMaterial3D
 var _brick_mat: StandardMaterial3D
@@ -166,7 +165,7 @@ func _add_lot(mods: Array, d: int, kind: String, extra: float) -> int:
 
 
 ## Dom ze zlecenia: rezerwuje ogród za domem. Zwraca środek domu (cofnięty od ulicy, gdy jest
-## miejsce na chodnik i ogródek przed nim).
+## miejsce na chodnik i ogródek przed nim; bez ogrodu - dosuwa go fit_house).
 func plan_target(mods: Array, d: int) -> Vector3:
 	var extra: float = back_available(mods, d)
 	var idx: int = _add_lot(mods, d, "target", extra)
@@ -176,9 +175,32 @@ func plan_target(mods: Array, d: int) -> Vector3:
 	if extra >= M * 0.5:
 		lot["shift"] = TARGET_SHIFT
 	else:
-		for x: Vector2i in mods:
-			_no_walk[x] = true  # dom stoi przy samej ulicy - nie ma gdzie położyć chodnika
+		lot["fit"] = true
 	return (lot["front"] as Vector3) - to_road * (M * 0.5 + float(lot["shift"]))
+
+
+## Dom ze zlecenia bez ogrodu z tyłu (cały na jednym module w głąb): odsuwa go od ulicy tyle,
+## żeby przed ścianą zmieścił się chodnik - ale nie dalej niż do tylnej granicy działki.
+## Woła WorldGenerator zaraz po wstawieniu domu (przed meblami). Zwraca nowy środek domu.
+func fit_house(mods: Array, house: Node3D, center: Vector3, d: int) -> Vector3:
+	if not lot_of.has(mods[0]):
+		return center
+	var lot: Dictionary = lots[lot_of[mods[0]]]
+	if not lot.get("fit", false):
+		return center
+	var dir: Vector2i = WorldGenerator.DIRS[d]
+	var to_road := Vector3(dir.x, 0, dir.y)
+	var box: AABB = _house_box(house)
+	var front: float = -INF
+	var back: float = -INF
+	for c: Vector3 in [box.position, box.end, Vector3(box.position.x, 0, box.end.z), Vector3(box.end.x, 0, box.position.z)]:
+		front = maxf(front, (c - center).dot(to_road))
+		back = maxf(back, -(c - center).dot(to_road))
+	var need: float = maxf(0.0, front - (M * 0.5 - SIDEWALK_W - 0.1))
+	var room: float = maxf(0.0, M * 0.5 - 0.15 - back)
+	var shift: float = minf(need, room)
+	lot["shift"] = shift
+	return center - to_road * shift
 
 
 func set_target_house(mods: Array, house: Node3D) -> void:
@@ -220,8 +242,8 @@ func build_sidewalks() -> void:
 			continue
 		# Śródmieście i dzielnica przemysłowa (też działki zakładów) - tam, gdzie generator
 		# zarejestrował chodnik; kamienice KayKit mają własny w podstawie.
-		var shop: bool = not _is_sub(m) and not gen._front_reach.has(m)
-		if not (_is_sub(m) or shop) or _no_walk.has(m):
+		var shop: bool = not _is_sub(m) and not lot_of.has(m) and not gen._front_reach.has(m)
+		if not (_is_sub(m) or lot_of.has(m) or shop):
 			continue
 		var c: Vector3 = gen._center(m)
 		var road := func(dd: int) -> bool:
@@ -286,6 +308,10 @@ func _bend_corners(built: Dictionary) -> void:
 			done[ck] = true
 			var mid: Vector3 = k - n * SIDEWALK_W * 0.5
 			_strip(mid, mid + side * SIDEWALK_W, SIDEWALK_W, C_SIDEWALK, SIDEWALK_TOP)
+			# Płoty ogrodu na skos dochodzą do samego narożnika - przycinamy je do chodnika.
+			var far: Vector3 = k - n * SIDEWALK_W + side * SIDEWALK_W
+			fences.keep_out.append(Rect2(Vector2(minf(k.x, far.x), minf(k.z, far.z)),
+					Vector2(absf(far.x - k.x), absf(far.z - k.z))).grow(0.15))
 			# Obrzeże od strony modułu na skos (dwa boki kwadratu).
 			var e1: Vector3 = k - n * (SIDEWALK_W + 0.04)
 			_strip(e1, e1 + side * (SIDEWALK_W + 0.08), 0.08, C_EDGING, 0.05, false)

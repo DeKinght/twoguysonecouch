@@ -70,8 +70,11 @@ func build(gen: WorldGenerator) -> void:
 					var lo: Vector2i = m if (m.x < nb.x or m.y < nb.y) else nb
 					end = _node("edge|%d|%d|%d|%d" % [lo.x, lo.y, d, e | TrafficManager.opposite(e)], c + n * lm + ev * WorldGenerator.M * 0.5)
 				elif _is_road(gen, m + WorldGenerator.DIRS[d]) and ways.has(qk):
-					# Ulica skręca: przez narożnik modułu do chodnika po drugiej stronie zakrętu.
-					var corner: Vector3 = c + (n + ev) * WorldGenerator.M * 0.5
+					# Ulica skręca: przez narożnik modułu do chodnika po drugiej stronie zakrętu -
+					# środkiem narożnego kwadratu chodnika (SuburbBuilder._bend_corners), nie przez
+					# sam narożnik, gdzie zwykle stoi słupek płotu. Ten sam punkt liczy działka za zakrętem.
+					var off: float = WorldGenerator.M * 0.5 - minf(line, float(ways[qk]))
+					var corner: Vector3 = c + (n + ev) * WorldGenerator.M * 0.5 + (ev - n) * off
 					var edge_pt: int = _node("in|%d|%d|%d|%d" % [m.x, m.y, d, e], c + n * line + ev * WorldGenerator.M * 0.5)
 					end = _node(_point_key(corner), corner)
 					_link(edge_pt, end)
