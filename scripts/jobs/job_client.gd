@@ -55,7 +55,8 @@ const TAXI_TIME: float = 5.0
 ## Pomocny: co może wynieść (kg, najdłuższy bok m) i jak często upuszcza.
 const HELP_MASS: float = 12.0
 const HELP_SIZE: float = 0.75
-const HELP_DROP: float = 0.15
+const HELP_DROP: float = 0.1
+const HELP_OOPS_HIT: float = 2.0  ## obicie, gdy wypadnie mu z rąk
 
 const MOOD_WORDS: Array = [[85.0, "Zachwycony"], [65.0, "Zadowolony"], [45.0, "Marudzi"], [25.0, "Wkurzony"],
 		[-1.0, "Wkurwiony"]]
@@ -848,6 +849,8 @@ func _help_pick(pd: Pedestrian, session: JobSession) -> Grabbable:
 			continue
 		if not nav.is_inside(it.global_position):
 			continue
+		if _has_load(it):
+			continue  # coś na tym stoi (lampka na szafce) - by spadło
 		if int(_help_skip.get(it.get_instance_id(), 0)) > Time.get_ticks_msec():
 			continue
 		# Musi dać się podejść na wyciągnięcie ręki (nie leży za łóżkiem, na szafie...).
@@ -861,6 +864,22 @@ func _help_pick(pd: Pedestrian, session: JobSession) -> Grabbable:
 	return best
 
 
+## Czy na przedmiocie leży coś innego (sprawdza cienką warstwę tuż nad jego wierzchem).
+func _has_load(it: Grabbable) -> bool:
+	var box := BoxShape3D.new()
+	box.size = Vector3(it.size.x * 0.9, 0.12, it.size.z * 0.9)
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = box
+	q.collision_mask = 4
+	q.exclude = [it.get_rid()]
+	var b: Basis = it.global_basis.orthonormalized()
+	q.transform = Transform3D(b, it.global_position + b.y * (it.size.y * 0.5 + 0.08))
+	for hit: Dictionary in it.get_world_3d().direct_space_state.intersect_shape(q, 4):
+		if hit["collider"] is Grabbable:
+			return true
+	return false
+
+
 ## Odkłada niesioną rzecz (oops - wypada mu z rąk: obicie jak przy upadku).
 func _help_drop(pd: Pedestrian, oops: bool, done: bool = true) -> void:
 	if is_instance_valid(_help_item) and _help_item.carrier == pd:
@@ -868,7 +887,7 @@ func _help_drop(pd: Pedestrian, oops: bool, done: bool = true) -> void:
 		_help_item.linear_velocity = Vector3(0, -0.5, 0) if not oops else Vector3(0, -3.0, 0) + pd.facing() * 1.5
 		_send("_rpc_drop", [ped_id, _help_item.get_path()])
 		if oops:
-			_help_item._apply_damage(3.5, Time.get_ticks_msec() / 1000.0)
+			_help_item._apply_damage(HELP_OOPS_HIT, Time.get_ticks_msec() / 1000.0)
 			_say_line(_pick_line("help_oops"), "normal", true)
 			tally["help_oops"] = int(tally.get("help_oops", 0)) + 1
 		elif done:

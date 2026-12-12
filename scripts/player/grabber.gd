@@ -259,7 +259,8 @@ func _update_look_target() -> void:
 	var from: Vector3 = camera.global_position
 	var to: Vector3 = from + (-camera.global_basis.z) * reach
 	# Świat, przedmioty, ragdolle i rzeczy w ogrodach (śmietniki, grille, meble ogrodowe).
-	var query := PhysicsRayQueryParameters3D.create(from, to, 1 | 4 | Ragdoll.RAGDOLL_LAYER | GardenProps.PROP_LAYER)
+	var query := PhysicsRayQueryParameters3D.create(from, to, 1 | 4 | Ragdoll.RAGDOLL_LAYER | GardenProps.PROP_LAYER \
+			| Grabbable.CARRIED_LAYER)
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 
 	var found: Grabbable = null

@@ -1253,6 +1253,7 @@ func _tick_down(dt: float) -> void:
 		_set_state(WALK)
 		_shape.disabled = false
 		return
+	_eject_from_cargo()
 	var pel: Vector3 = ragdoll.pelvis_position()
 	global_position = Vector3(pel.x, _ground(Vector3(pel.x, global_position.y, pel.z), dt), pel.z)
 	var rb: RigidBody3D = ragdoll.body("pelvis")
@@ -1265,6 +1266,44 @@ func _tick_down(dt: float) -> void:
 			return
 	if (_state_t > DOWN_MIN and _down_still > 0.6) or _state_t > DOWN_MAX or pel.y < -10.0:
 		manager.start_getup(self)
+
+
+## Leżący wpadł do paki vana (np. van cofał z otwartą klapą): w środku ragdoll klinuje się
+## między ścianami jadącego auta i wariuje - wyrzucamy go obok vana, na bliższy bok.
+func _eject_from_cargo() -> void:
+	var pel: Vector3 = ragdoll.pelvis_position()
+	for node: Node in get_tree().get_nodes_in_group("vehicles"):
+		var van := node as Van
+		if van == null:
+			continue
+		var l: Vector3 = van.global_transform.affine_inverse() * pel
+		var s: float = Van.S
+		if absf(l.x) > Van.CARGO_HALF_W_U * s + 0.1 or l.z < Van.CARGO_BACK_U * s - 0.3 \
+				or l.z > Van.CARGO_FRONT_U * s or l.y < Van.CARGO_FLOOR_U * s - 0.3 or l.y > Van.CARGO_CEIL_U * s + 0.1:
+			continue
+		var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+		var base: float = _ray_floor(space, van, van.global_position, van.global_position.y - 0.6)
+		var first: float = 1.0 if l.x >= 0.0 else -1.0
+		var out: Vector3 = Vector3.ZERO
+		for side: float in [first, -first, 0.0]:
+			# Bok vana (bliższy, potem drugi), a gdy oba zastawione (ściana, auto) - za tyłem.
+			var local := Vector3(side * (Van.CARGO_HALF_W_U * s + 1.0), 0.0,
+					clampf(l.z, Van.CARGO_BACK_U * s + 0.4, Van.CARGO_FRONT_U * s - 0.2))
+			if side == 0.0:
+				local = Vector3(0.0, 0.0, Van.CARGO_BACK_U * s - s - 0.8)  # za otwartą klapą
+			out = van.global_transform * local
+			out.y = _ray_floor(space, van, out, base) + 0.3
+			if absf(out.y - 0.3 - base) < 0.6:
+				break
+		ragdoll.shift_all(out - pel)
+		return
+
+
+func _ray_floor(space: PhysicsDirectSpaceState3D, van: Van, at: Vector3, fallback: float) -> float:
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 2.0, at + Vector3.DOWN * 4.0, 1)
+	q.exclude = [van.get_rid()]
+	var hit: Dictionary = space.intersect_ray(q)
+	return (hit["position"] as Vector3).y if not hit.is_empty() else fallback
 
 
 # --- Ciągnięcie leżącego (jak leżącego kumpla, patrz Player.request_drag) ------------------------
@@ -1407,6 +1446,7 @@ func client_update(render_t: float, delta: float) -> void:
 		_down_local_t += delta
 		var latest: Array = _buf[-1]
 		if int(latest[4]) == DOWN:
+			_eject_from_cargo()  # jak na hoście - inaczej sprężyna ciągnęłaby go przez ścianę paki
 			apply_drags()  # ciągnę go sam - od razu u siebie (host dostaje to samo)
 			ragdoll.pull_pelvis(latest[1])
 			global_position = Vector3((latest[1] as Vector3).x, global_position.y, (latest[1] as Vector3).z)

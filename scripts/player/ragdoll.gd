@@ -367,6 +367,15 @@ func apply_hold(part: String, local_point: Vector3, target: Vector3,
 		pelvis.apply_central_force(force - own)
 
 
+## Przenosi cały ragdoll o `offset` (bez zmiany pozy) i zeruje mu prędkości.
+func shift_all(offset: Vector3) -> void:
+	for part: String in _parts:
+		var b: RigidBody3D = _parts[part]["body"]
+		b.global_position += offset
+		b.linear_velocity = Vector3.ZERO
+		b.angular_velocity = Vector3.ZERO
+
+
 ## Cudza kopia: miednica ciągnięta sprężyną do pozycji od właściciela postaci.
 func pull_pelvis(target: Vector3) -> void:
 	var rb: RigidBody3D = body("pelvis")

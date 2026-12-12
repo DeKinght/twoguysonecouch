@@ -24,6 +24,7 @@ const M: float = 9.0
 const SIDEWALK_W: float = 1.6
 const SIDEWALK_TOP: float = 0.03
 const FENCE_V: float = SIDEWALK_W + 0.2   ## linia płotu od frontu (od krawędzi ulicy)
+const OPEN_FRONT: float = 2.2   ## dom bliżej żywopłotu/muru niż tyle (płotu: o 0,6 m mniej) - przed nim utwardzone przedpole zamiast płotu
 const SIDE_START: float = 0.5              ## płot przy bocznej ulicy zaczyna się za frontowym
 const FRONT_INSET: float = 0.25            ## płot od ulicy kończy się przed granicą z sąsiadem
 ## O tyle cofamy dom ze zlecenia: z pełnym ogrodem z tyłu (cały moduł) i z połówką - ogródek
@@ -439,8 +440,9 @@ func _build_house_lot(ctx: _Ctx) -> void:
 	var side_m: float = 0.4 if narrow else 1.0
 	var deep: bool = ctx.depth > M + 1.0
 	var full: bool = ctx.depth > M * 1.5 + 1.0  # cały moduł ogrodu za domem
-	# Duże domy (drzwi na wzrost postaci): na płytszej działce bliżej płotów.
-	var front_min: float = 2.0 if full else (1.2 if deep else 0.35)
+	# Duże domy (drzwi na wzrost postaci): na płytszej działce bliżej płotów, ale z przodu zawsze
+	# zostaje miejsce na wejście (drzwi nie mogą wychodzić prosto w żywopłot).
+	var front_min: float = 2.0 if full else (1.2 if deep else 0.6)
 	var back_min: float = 3.0 if full else (1.5 if deep else 0.3)
 	var inner_w: float = ctx.u1 - ctx.u0
 	var inner_d: float = ctx.depth - FENCE_V
@@ -493,6 +495,14 @@ func _build_house_lot(ctx: _Ctx) -> void:
 	ctx.busy.append([ctx.house_u0 - 0.4, ctx.house_u1 + 0.4, ctx.house_v0 - 0.4, ctx.house_v1 + 0.4])
 
 	var paving: Array = PAVINGS[_rng.randi_range(0, PAVINGS.size() - 1)]
+	# Dom tuż za płotem: przed nim bez płotu - utwardzone przedpole od chodnika do ściany (wejście z chodnika).
+	var open_at: float = OPEN_FRONT if ctx.front_style in ["hedge", "brick", "brick_bars"] else OPEN_FRONT - 0.6
+	if ctx.front_style != "" and ctx.house_v0 - FENCE_V < open_at:
+		var a: float = maxf(ctx.house_u0 - 0.3, ctx.u0 + 0.4)
+		var b: float = minf(ctx.house_u1 + 0.3, ctx.u1 - 0.4)
+		_paved_area(ctx, a, b, SIDEWALK_W, ctx.house_v0, paving, 0.017)  # niżej: podjazd i ścieżka leżą na nim
+		ctx.gaps.append([a, b, "open"])
+		ctx.busy.append([a, b, SIDEWALK_W, ctx.house_v0])
 	# Podjazdy do bram garażowych i ścieżka do drzwi (z modelu domu).
 	var door_done: bool = false
 	for o: Array in openings:
@@ -538,6 +548,9 @@ func _driveway(ctx: _Ctx, u: float, width: float, v_end: float, paving: Array, s
 ## Ścieżka od furtki do drzwi: płyty, kostka albo kamienie w trawie.
 func _door_path(ctx: _Ctx, u: float, v_door: float, paving: Array) -> void:
 	var w: float = 1.2
+	for g: Array in ctx.gaps:  # przed domem bez płotu - już wyłożone
+		if String(g[2]) == "open" and u > float(g[0]) and u < float(g[1]):
+			return
 	for r: Array in ctx.busy:  # drzwi tuż przy podjeździe - wejście z podjazdu
 		if u + w * 0.5 > float(r[0]) and u - w * 0.5 < float(r[1]) and float(r[2]) < FENCE_V + 0.1 and float(r[3]) > v_door - 1.0:
 			return

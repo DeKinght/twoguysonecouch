@@ -66,6 +66,11 @@ const CARGO_THRESHOLD_MULT: float = 2.0
 const CARGO_DAMAGE_MULT: float = 0.35
 ## Warstwa "barier tylko dla przedmiotów" (np. za tylną klapą vana) - gracze jej nie czują.
 const ITEM_BARRIER_LAYER: int = 64
+## Warstwa 16: przedmiot niesiony przez przechodnia - nic z nim nie koliduje (nie taranuje innych
+## rzeczy, ścian ani płotów), ale promień chwytania gracza go widzi (można zabrać z rąk).
+const CARRIED_LAYER: int = 1 << 15
+## Po odłożeniu przez przechodnia: tyle sekund bez szkód od zderzeń (osiadanie na ziemi).
+const SETTLE_GRACE: float = 1.2
 
 ## Ile sekund bez aktualizacji od klienta, zanim host uzna chwyt za zerwany.
 const HOLD_TIMEOUT: float = 0.6
@@ -101,6 +106,8 @@ var _material: StandardMaterial3D
 var _overlay: StandardMaterial3D
 var _prev_velocity: Vector3 = Vector3.ZERO
 var _last_hit_time: float = -10.0
+var _no_hit_until: float = -10.0  ## do tej chwili zderzenia nie niszczą (po odłożeniu przez przechodnia)
+var _carry_layers: Vector2i = Vector2i(-1, -1)  ## warstwa/maska sprzed niesienia
 var _last_release_time: float = -10.0
 var _destroyed: bool = false
 var _in_cargo: bool = false
@@ -168,6 +175,7 @@ func _physics_process(delta: float) -> void:
 			_follow_carrier(delta)
 			return
 		carrier = null
+		_end_carry()
 	if multiplayer.is_server():
 		_cargo_check -= delta
 		if _cargo_check <= 0.0:
@@ -213,12 +221,55 @@ func set_carrier(ped: Pedestrian) -> void:
 		ped.begin_carry(size, mass)
 		_carry_from = global_transform
 		_carry_k = 0.0
+		if _carry_layers.x < 0:
+			_carry_layers = Vector2i(collision_layer, collision_mask)
+		collision_layer = CARRIED_LAYER
+		collision_mask = 0
 		if multiplayer.is_server():
 			freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 			freeze = true
-	elif multiplayer.is_server():
-		freeze = false
-		freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
+	else:
+		_end_carry()
+
+
+## Koniec niesienia: wracają kolizje, przedmiot ląduje w wolnym miejscu (nie w płocie, ścianie
+## ani w innej rzeczy - stamtąd wystrzeliłby i się rozbił) i chwilę osiada bez szkód.
+func _end_carry() -> void:
+	if _destroyed:
+		return
+	if _carry_layers.x >= 0:
+		collision_layer = _carry_layers.x
+		collision_mask = _carry_layers.y
+		_carry_layers = Vector2i(-1, -1)
+	if not multiplayer.is_server():
+		return
+	if holder_count == 0:  # gracz zabrał z rąk - zostaje tam, gdzie go trzyma
+		global_position = _free_spot(global_position)
+	_no_hit_until = Time.get_ticks_msec() / 1000.0 + SETTLE_GRACE
+	freeze = false
+	freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
+
+
+## Najbliższe miejsce koło pos, gdzie pudełko przedmiotu nie nachodzi na nic stałego.
+func _free_spot(pos: Vector3) -> Vector3:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var box := BoxShape3D.new()
+	box.size = size * 0.92
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = box
+	q.collision_mask = collision_mask & ~(Pedestrian.CLIENT_LAYER | 2)  # bez ludzi - ci się odsuną
+	q.exclude = [get_rid()]
+	var rot: Basis = global_basis.orthonormalized()
+	for r: float in [0.0, 0.35, 0.7, 1.1]:
+		var n: int = 1 if r == 0.0 else 8
+		for i in n:
+			var a: float = TAU * float(i) / float(n)
+			for up: float in [0.0, 0.15, 0.4]:
+				var p: Vector3 = pos + Vector3(cos(a) * r, up, sin(a) * r)
+				q.transform = Transform3D(rot, p)
+				if space.intersect_shape(q, 1).is_empty():
+					return p
+	return pos + Vector3.UP * 0.4
 
 
 func _follow_carrier(delta: float) -> void:
@@ -424,7 +475,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			threshold_mult *= _cargo_van.cargo_threshold_mult
 			damage_mult *= _cargo_van.cargo_damage_mult
 	var threshold: float = hit_speed_threshold * threshold_mult
-	if max_dv > threshold:
+	if max_dv > threshold and now >= _no_hit_until:
 		_apply_damage((max_dv - threshold) * damage_mult, now)
 	_prev_velocity = state.linear_velocity
 
