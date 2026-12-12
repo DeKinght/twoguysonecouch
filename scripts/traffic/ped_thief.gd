@@ -385,6 +385,8 @@ func _begin(thief: Pedestrian, it: Grabbable, node: int) -> void:
 	_van = _van_of(it) if it._in_cargo else null
 	_ramp_stage = 0
 	thief.ground_every = _van != null  # po rampie: wysokość stóp co klatkę, nie co 0,4 s
+	if _van != null:
+		thief.goal_slack = 0.1  # dokładnie na rampę (zwykle staje ~0,5 m przed celem)
 	ped.busy = true
 	if ped.state == Pedestrian.IDLE:
 		ped._set_state(Pedestrian.WALK)
@@ -652,6 +654,7 @@ func _release_ped() -> void:
 	_van = null
 	if ped != null and is_instance_valid(ped):
 		ped.ground_every = false
+		ped.goal_slack = 0.55
 		ped.route.clear()
 		ped.busy = false
 		ped.speed_mult = 1.0
