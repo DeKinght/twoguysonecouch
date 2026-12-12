@@ -7,34 +7,46 @@ extends Node
 ## upuszcza rzecz i ucieka biegiem. Jeśli zniknie z oczu i odejdzie daleko - rzecz przepada
 ## (strata w Ledgerze jako "Złodziej").
 ##
+## Z vana: gdy van stoi z opuszczoną klapą (rampą), nikt nie siedzi za kierownicą i nikogo nie ma
+## w pobliżu, złodziej podchodzi do końca rampy, wchodzi po niej i bierze rzecz z tyłu paki
+## (tylko to, co leży na wyciągnięcie ręki od klapy - w głąb paki nie wchodzi). Potem schodzi
+## po rampie i odchodzi jak z chodnika. Van ruszy albo klapa się podniesie - rezygnuje.
+##
 ## Logika tylko na hoście (dziecko PedestrianManager, ta sama ścieżka u wszystkich - RPC).
 ## Klienci dostają: kto niesie co (przedmiot u nich wisi w ręce ich kopii pieszego) i komunikaty.
 
 ## Pierwsza próba po tylu sekundach zlecenia, kolejne po przerwie (od końca poprzedniej kradzieży).
-const FIRST_DELAY := Vector2(70.0, 130.0)
-const COOLDOWN := Vector2(120.0, 220.0)
+const FIRST_DELAY := Vector2(40.0, 80.0)
+const COOLDOWN := Vector2(80.0, 150.0)
+## Złodziej nasłany przez konkurencję (Company.hired_thief): rusza szybciej i śmielej.
+const HIRED_DELAY := Vector2(25.0, 45.0)
+const HIRED_CLEAR: float = 8.0
 ## Gdy nie ma czego / kim ukraść - kolejna próba po tylu sekundach.
 const RETRY: float = 4.0
 ## Co można ukraść: lekkie [kg] i nieduże [m, najdłuższy bok] rzeczy...
 const SMALL_MASS: float = 15.0
 const SMALL_SIZE: float = 0.75
 ## ...leżące nieruszane od tylu sekund...
-const REST_TIME: float = 8.0
+const REST_TIME: float = 5.0
 ## ...do których da się dojść z chodnika (najdalej tyle metrów, bez płotów po drodze).
 const REACH_NODE: float = 14.0
 ## Złodziej przychodzi chodnikami z najdalej tylu metrów (albo pojawia się w tej odległości).
 const SEARCH_DIST: float = 75.0
 const SPAWN_FROM: float = 18.0
 ## Przy wyborze rzeczy żaden gracz nie może być bliżej niż tyle [m].
-const START_CLEAR: float = 20.0
+const START_CLEAR: float = 12.0
 ## Ile czeka przy rzeczy, aż nikt nie będzie patrzył (potem rezygnuje).
 const TAKE_WAIT: float = 8.0
 const TAKE_TIME: float = 0.9
-const APPROACH_MAX: float = 70.0
+const APPROACH_MAX: float = 90.0
+## Kradzież z paki: jak daleko od klapy w głąb paki sięga [m] i gdzie staje na rampie
+## (część długości rampy liczona od zawiasu).
+const VAN_REACH: float = 1.1
+const VAN_STAND: float = 0.32
 const REACH_STUCK: float = 4.0
 ## Zauważony: gracz bliżej niż NOTICE_NEAR albo celownik na złodzieju (do NOTICE_LOOK metrów)
 ## przez NOTICE_LOOK_TIME sekund.
-const NOTICE_NEAR: float = 7.0
+const NOTICE_NEAR: float = 5.5
 const NOTICE_LOOK: float = 30.0
 const NOTICE_LOOK_TIME: float = 0.3
 ## Jak szeroko liczy się "patrzy na niego" [m w bok od środka ekranu, na odległości złodzieja].
@@ -66,6 +78,12 @@ var _look_t: float = 0.0
 var _unseen: float = 0.0
 var _check_t: float = 0.0
 var _rng := RandomNumberGenerator.new()
+## Firma konkurencji, która nasłała złodzieja na to zlecenie ("" = zwykły złodziej).
+var _hired: String = ""
+## Kradzież z vana: van, etap podejścia (0 do końca rampy, 1 po rampie), etap odejścia (0 zejście
+## z rampy, 1 dalej chodnikiem).
+var _van: Van = null
+var _ramp_stage: int = 0
 
 ## U wszystkich: kto teraz niesie (do kompasu) i znaczek "!" nad nim.
 var carrier_id: int = -1
@@ -94,6 +112,9 @@ func host_tick(dt: float) -> void:
 		return
 	if _cool < 0.0:
 		_cool = _rng.randf_range(FIRST_DELAY.x, FIRST_DELAY.y)
+		_hired = Company.server_take_hired_thief()
+		if _hired != "":
+			_cool = _rng.randf_range(HIRED_DELAY.x, HIRED_DELAY.y)
 	_rest_timer -= dt
 	if _rest_timer <= 0.0:
 		_rest_timer = 0.5
@@ -164,18 +185,55 @@ func try_start() -> bool:
 
 ## Czy rzecz nadaje się do kradzieży (mała, leży na zewnątrz, nikt jej nie trzyma i nie widzi).
 func can_steal(it: Grabbable) -> bool:
-	if it._destroyed or it.freeze or it.holder_count > 0 or it._in_cargo or it.carrier != null:
+	if it._destroyed or it.freeze or it.holder_count > 0 or it.carrier != null:
+		return false
+	if it._in_cargo and _van_of(it) == null:
 		return false
 	if it.mass > SMALL_MASS or maxf(it.size.x, maxf(it.size.y, it.size.z)) > SMALL_SIZE:
 		return false
 	if float((_rest.get(it, [Vector3.ZERO, 0.0]) as Array)[1]) < REST_TIME:
 		return false
 	var p: Vector3 = it.global_position
-	if manager.traffic._nearest_player_dist(p) < START_CLEAR:
+	if manager.traffic._nearest_player_dist(p) < (HIRED_CLEAR if _hired != "" else START_CLEAR):
 		return false
+	var van: Van = _van_of(it) if it._in_cargo else null
+	if van != null:
+		var end: Vector3 = _ramp_out(van)
+		return not manager.traffic.seen_by_anyone([p + Vector3.UP * 0.2, end + Vector3.UP * 0.5] as Array[Vector3])
 	if not _outdoors(it):
 		return false
 	return not manager.traffic.seen_by_anyone([p + Vector3.UP * 0.2] as Array[Vector3])
+
+
+## Van, z którego da się ukraść tę rzecz (stoi, klapa opuszczona, bez kierowcy, rzecz przy klapie).
+func _van_of(it: Grabbable) -> Van:
+	var van: Van = it._cargo_van
+	if van == null or not is_instance_valid(van) or not _van_open(van):
+		return null
+	var l: Vector3 = van.to_local(it.global_position)
+	if l.z > Van.CARGO_BACK_U * Van.S + VAN_REACH:
+		return null  # za głęboko w pace
+	return van
+
+
+func _van_open(van: Van) -> bool:
+	return van.net_door_open and van._door_angle > 0.98 and van.driver_id() == 0 \
+			and van.linear_velocity.length() < 0.3 and van.global_basis.y.y > 0.9
+
+
+## Koniec rampy na ziemi i trochę dalej od auta (tam podchodzi z chodnika).
+func _ramp_out(van: Van) -> Vector3:
+	var hinge: Vector3 = van._door.global_position
+	var end: Vector3 = van._door.global_transform * Vector3(0.0, Van.S, 0.0)
+	var out := Vector3(end.x - hinge.x, 0.0, end.z - hinge.z).normalized()
+	return Vector3(end.x, end.y, end.z) + out * 0.45
+
+
+## Gdzie stoi na rampie, biorąc rzecz (blisko zawiasu, przodem do paki).
+func _ramp_stand(van: Van) -> Vector3:
+	var hinge: Vector3 = van._door.global_position
+	var end: Vector3 = van._door.global_transform * Vector3(0.0, Van.S, 0.0)
+	return hinge.lerp(end, VAN_STAND)
 
 
 ## Na dworze: nie we wnętrzu domu ze zlecenia (domy nie mają kolizji dachu - obrys strefy
@@ -202,7 +260,8 @@ func _outdoors(it: Grabbable) -> bool:
 ## Węzeł chodnika, z którego da się podejść prosto do rzeczy (bez płotów, ścian i aut po drodze).
 func _approach_for(it: Grabbable) -> int:
 	var g: SidewalkGraph = manager.graph
-	var p: Vector3 = it.global_position
+	var van: Van = _van_of(it) if it._in_cargo else null
+	var p: Vector3 = _ramp_out(van) if van != null else it.global_position
 	var cands: Array = []
 	for i in g.pos.size():
 		if (g.adj[i] as Array).is_empty() or g.curb.has(i):
@@ -212,18 +271,19 @@ func _approach_for(it: Grabbable) -> int:
 			cands.append([d, i])
 	cands.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for c: Array in cands.slice(0, 6):
-		if _path_clear(g.pos[c[1]], p, it):
+		if _path_clear(g.pos[c[1]], p, it, van != null):
 			return c[1]
 	return -1
 
 
-func _path_clear(from: Vector3, to: Vector3, it: Grabbable) -> bool:
+func _path_clear(from: Vector3, to: Vector3, it: Grabbable, to_point: bool = false) -> bool:
 	var space: PhysicsDirectSpaceState3D = manager.get_world_3d().direct_space_state
 	var dir: Vector3 = Vector3(to.x - from.x, 0.0, to.z - from.z)
 	if dir.length() < 0.1:
 		return true
 	var side: Vector3 = dir.normalized().cross(Vector3.UP) * 0.25
-	var stop: Vector3 = dir.normalized() * 0.4  # do samej rzeczy nie (stoi na czymś / przy ścianie)
+	# Do samej rzeczy nie (stoi na czymś / przy ścianie); do końca rampy - tak, cała droga wolna.
+	var stop: Vector3 = Vector3.ZERO if to_point else dir.normalized() * 0.4
 	for h: float in [0.35, 1.0]:
 		for s: float in [-1.0, 0.0, 1.0]:
 			var a := Vector3(from.x, from.y + h, from.z) + side * s
@@ -322,6 +382,9 @@ func _begin(thief: Pedestrian, it: Grabbable, node: int) -> void:
 	item = it
 	_approach_node = node
 	_item_from = it.global_position
+	_van = _van_of(it) if it._in_cargo else null
+	_ramp_stage = 0
+	thief.ground_every = _van != null  # po rampie: wysokość stóp co klatkę, nie co 0,4 s
 	ped.busy = true
 	if ped.state == Pedestrian.IDLE:
 		ped._set_state(Pedestrian.WALK)
@@ -339,6 +402,8 @@ func _set_phase(p: int) -> void:
 
 
 func _item_ok() -> bool:
+	if _van != null and (not is_instance_valid(_van) or not _van_open(_van)):
+		return false  # van ruszył / klapa w górę
 	return is_instance_valid(item) and not item._destroyed and item.holder_count == 0 \
 			and item.global_position.distance_to(_item_from) < 1.0
 
@@ -363,7 +428,7 @@ func _tick_approach(dt: float) -> void:
 
 func _start_reach() -> void:
 	ped.route.clear()
-	ped.goal = _item_stand_point()
+	ped.goal = _ramp_out(_van) if _van != null else _item_stand_point()
 	ped.has_goal = true
 	_set_phase(REACH)
 
@@ -382,7 +447,14 @@ func _tick_reach(dt: float) -> void:
 		_abort()
 		return
 	var d: float = Vector2(ped.global_position.x - ped.goal.x, ped.global_position.z - ped.goal.z).length()
-	if d < 0.6:
+	if _van != null and _ramp_stage == 0 and d < 0.35:
+		# Przy końcu rampy: teraz po rampie w górę, do klapy.
+		_ramp_stage = 1
+		ped.goal = _ramp_stand(_van)
+		_progress_d = INF
+		_progress_t = 0.0
+		return
+	if d < (0.6 if _van == null else 0.15):
 		_set_phase(TAKE)
 		ped.goal = ped.global_position
 		_turn_to_item()
@@ -424,13 +496,24 @@ func _tick_take(dt: float) -> void:
 	_unseen = 0.0
 	item.set_carrier(ped)
 	_rest.erase(item)
-	# Odchodzi spokojnie chodnikiem - z powrotem do węzła, z którego przyszedł, dalej losowo.
+	ped.speed_mult = CARRY_SPEED
+	if _van != null:
+		# Najpierw zejście z rampy (prosto w tył, nie przez róg auta), potem chodnikiem.
+		_ramp_stage = 0
+		ped.goal = _ramp_out(_van)
+		ped.has_goal = true
+	else:
+		_walk_off()
+	_send("_rpc_carry", [ped.id, item.get_path(), item.item_name, RivalCatalog.display_name(_hired) if _hired != "" else ""])
+	_hired = ""  # nasłany zrobił swoje - kolejni to już zwykli złodzieje
+
+
+## Odchodzi spokojnie chodnikiem - z powrotem do węzła, z którego przyszedł, dalej losowo.
+func _walk_off() -> void:
 	ped.has_goal = false
 	ped.node_a = -1
 	ped.node_b = _approach_node
 	ped.node_c = ped.pick_next(-1, _approach_node)
-	ped.speed_mult = CARRY_SPEED
-	_send("_rpc_carry", [ped.id, item.get_path(), item.item_name])
 
 
 func _tick_carry(dt: float) -> void:
@@ -438,6 +521,10 @@ func _tick_carry(dt: float) -> void:
 		_release_ped()
 		phase = NONE
 		return
+	if _van != null and ped.has_goal and Vector2(ped.global_position.x - ped.goal.x,
+			ped.global_position.z - ped.goal.z).length() < 0.4:
+		_van = null  # zszedł z rampy
+		_walk_off()
 	if item.holder_count > 0 or ped.state == Pedestrian.DOWN:
 		_drop(true)  # ktoś mu wyrwał albo go przewrócił
 		return
@@ -562,7 +649,9 @@ func _abort() -> void:
 
 ## Pieszy wraca do zwykłego chodzenia.
 func _release_ped() -> void:
+	_van = null
 	if ped != null and is_instance_valid(ped):
+		ped.ground_every = false
 		ped.route.clear()
 		ped.busy = false
 		ped.speed_mult = 1.0
@@ -592,14 +681,17 @@ func _send(method: String, args: Array) -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _rpc_carry(ped_id: int, item_path: NodePath, item_name: String) -> void:
+func _rpc_carry(ped_id: int, item_path: NodePath, item_name: String, firm: String = "") -> void:
 	var p: Pedestrian = manager.peds.get(ped_id)
 	var it := get_node_or_null(item_path) as Grabbable
 	if it != null and p != null and not multiplayer.is_server():
 		it.set_carrier(p)
 	carrier_id = ped_id
 	_set_mark(p)
-	_alert("Złodziej! Ktoś zwinął: %s" % item_name, "CartoonRed")
+	if firm != "":
+		_alert("Złodziej nasłany przez %s zwinął: %s" % [firm, item_name], "CartoonRed")
+	else:
+		_alert("Złodziej! Ktoś zwinął: %s" % item_name, "CartoonRed")
 
 
 @rpc("authority", "call_remote", "reliable")

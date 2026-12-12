@@ -160,6 +160,8 @@ var _flee: bool = false
 var route: Array[int] = []
 var goal: Vector3 = Vector3.ZERO
 var has_goal: bool = false
+## Wysokość stóp sprawdzana co klatkę (złodziej na rampie vana), zwykle co 0,4 s.
+var ground_every: bool = false
 var busy: bool = false
 var speed_mult: float = 1.0
 ## Cel bliżej niż tyle [m] = doszedł (stoi). Klient idący trasą po domu ustawia 0 - jego cel to
@@ -908,7 +910,7 @@ func _avoid(desired: Vector3, speed: float) -> Vector3:
 
 ## Wysokość ziemi pod pieszym (promień co 0,4 s, wygładzona).
 func _ground(p: Vector3, dt: float) -> float:
-	_ground_t -= dt
+	_ground_t = 0.0 if ground_every else _ground_t - dt
 	if _ground_t <= 0.0:
 		_ground_t = 0.4
 		var y: float = ground_at(p)
