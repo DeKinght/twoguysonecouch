@@ -183,6 +183,12 @@ func _setup_forklift(layout: Node3D) -> void:
 	add_child(fk)
 
 
+## Podjazd przed halą (przodem do hali), gdyby w scenie zabrakło węzła VanDriveway - np. gdy
+## edytor nadpisze hq.tscn starszą wersją.
+const VAN_DRIVEWAY: Transform3D = Transform3D(Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)),
+		Vector3(-4.2, 0.3, 7.455))
+
+
 ## Koniec zlecenia: auto i wózek zostawione w mieście wracają przed Siedzibę (host; pozycję
 ## dostaną klienci). Van staje na podjeździe (węzeł VanDriveway) z zamkniętą paką, wózek na
 ## swoim miejscu z makiety.
@@ -190,9 +196,9 @@ func _park_vehicles() -> void:
 	if not multiplayer.is_server():
 		return
 	var van := get_node_or_null("Van") as Van
-	var spot := get_node_or_null("VanDriveway") as Node3D
-	if van != null and spot != null and not _at_hq(van.global_position):
-		van.server_park(spot.global_transform)
+	if van != null and not _at_hq(van.global_position):
+		var spot := get_node_or_null("VanDriveway") as Node3D
+		van.server_park(spot.global_transform if spot != null else global_transform * VAN_DRIVEWAY)
 	var fk := get_node_or_null("Forklift") as Forklift
 	if fk != null and not _at_hq(fk.global_position):
 		fk.server_park(fk._start_transform)

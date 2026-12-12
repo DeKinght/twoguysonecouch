@@ -14,8 +14,8 @@ extends Van
 ##  - na widły da się też nabrać leżącego (ragdoll gracza albo pieszego): leżący na podniesionych
 ##    widłach nie wstaje sam (gracz zeskakuje skokiem), a stojący na nich jedzie razem z wózkiem.
 ##
-## Model to jedna bryła - koła i karetkę z widłami wycinamy z siatki w kodzie (po położeniu
-## trójkątów). Wymiary niżej są w metrach dla skali 2,9 (tak stoi w Siedzibie); przy innej
+## Model to jedna bryła - koła (spójne kawałki siatki przy osiach) i karetkę z widłami (trójkąty
+## przed masztem) wycinamy z siatki w kodzie. Wymiary niżej są w metrach dla skali 2,9 (tak stoi w Siedzibie); przy innej
 ## skali (model_scale) przeliczają się proporcjonalnie.
 
 const FORK_MODEL: PackedScene = preload("res://nowe_assety/forklift_yellow.glb")
@@ -25,15 +25,23 @@ const BASE_SCALE: float = 2.9
 var model_scale: float = BASE_SCALE
 
 # --- Wymiary (m przy skali 2,9). Oś +Z = przód wózka (widły), +Y = góra, 0 = ziemia. ---
-## Koła: środki osi (z), wysokość środka i promień opony.
-const WHEEL_FRONT_Z: float = 0.25
+## Koła: przybliżone środki (x przód / tył, wysokość, z osi) i promień opony. Dokładne środki
+## i promienie bierzemy z samych opon w siatce (_build_model) - te tylko wskazują, gdzie szukać.
+const WHEEL_FRONT_X: float = 0.49
+const WHEEL_REAR_X: float = 0.535
+const WHEEL_FRONT_Z: float = 0.235
 const WHEEL_REAR_Z: float = -0.975
-const WHEEL_Y: float = 0.32
+const WHEEL_Y: float = 0.325
 const WHEEL_R: float = 0.325
-## Wewnętrzna ściana opony (bliżej środka jest już podwozie).
-const WHEEL_INNER_FRONT: float = 0.30
-const WHEEL_INNER_REAR: float = 0.36
-const WHEEL_OUTER: float = 0.67
+## Kawałek siatki należy do koła (opona z felgą albo nakrętka), gdy jego środek jest tak blisko
+## środka koła [m: x, y, z] i nie jest większy niż opona.
+const WHEEL_PICK: Vector3 = Vector3(0.2, 0.15, 0.2)
+const WHEEL_PICK_MAX: float = 0.75
+## Zawieszenie: wózek go prawie nie ma - sztywne i mocno tłumione, żeby nie bujał się na
+## nierównościach (tłumienie na kg, krytyczne to ok. pierwiastek ze sztywności).
+const SUSP_K: float = 140.0
+const SUSP_DAMP_COMP: float = 4.5
+const SUSP_DAMP_RELAX: float = 5.5
 ## Karetka z widłami: wszystko przed masztem (z > tego) i poniżej góry oparcia.
 const CARRIAGE_Z: float = 0.585
 const CARRIAGE_TOP: float = 1.03
@@ -80,8 +88,15 @@ const PROXY_FROM: float = 0.08
 ## Siedzisko: wierzch i środek (z).
 const SEAT_TOP: float = 0.82
 const SEAT_Z: float = -0.42
-## Tylna oś skręca o tyle (względem przedniej), w przeciwną stronę.
+## Tylna oś skręca o tyle (względem przedniej), w przeciwną stronę: w miejscu tyle samo
+## (bardzo ciasno), przy pełnej prędkości już tylko trochę - inaczej wózek kładzie się w zakręcie.
 const REAR_STEER: float = 1.0
+const REAR_STEER_FAST: float = 0.3
+## Stabilizator: moment prostujący przechył na boki [na kg masy: N·m/rad, N·m·s/rad], tylko gdy
+## koła stoją na ziemi i przechył jest mniejszy niż ANTI_ROLL_UNTIL [rad] (przewrócony zostaje).
+const ANTI_ROLL_K: float = 14.0
+const ANTI_ROLL_C: float = 3.0
+const ANTI_ROLL_UNTIL: float = 0.7
 ## Odległość, od której klient nie interpoluje, tylko przeskakuje (teleport na parking).
 const SNAP_DIST: float = 15.0
 
@@ -105,6 +120,7 @@ var _rag_anchor: Dictionary = {}
 ## Kopia wideł w samym wózku (nieco mniejsza): kinematyczne widły nie zderzają się ze światem,
 ## więc podniesione wchodziłyby w ściany - ta kopia zatrzymuje na nich wózek. [kształt, poza w widłach]
 var _fork_proxy: Array = []
+var _wheel_radius: Array[float] = []  ## promień każdego koła (z siatki, w m przy skali 2,9)
 
 
 func _ready() -> void:
@@ -123,7 +139,7 @@ func _ready() -> void:
 	drag_coefficient = 1.0
 	rolling_resistance = 0.02
 	max_steer = 0.55
-	high_speed_steer = 0.28
+	high_speed_steer = 0.2
 	steer_rate = 1.8
 	steer_return_rate = 2.6
 	knock_speed = 2.5
@@ -132,7 +148,7 @@ func _ready() -> void:
 	collision_layer = 1
 	collision_mask = 1 | 4
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	center_of_mass = Vector3(0, 0.45, -0.3) * _k  # nisko i z tyłu (przeciwwaga)
+	center_of_mass = Vector3(0, 0.22, -0.3) * _k  # nisko i z tyłu (ciężka przeciwwaga przy ziemi)
 	can_sleep = false
 
 	_build_model()
@@ -313,9 +329,39 @@ func _server_interact(peer_id: int, action: String) -> void:
 
 ## Tylna oś skręca przeciwnie do przedniej (przednią ustawia VehicleBody3D.steering).
 func _server_rear_steer() -> void:
+	var rear: float = _rear_steer_factor(linear_velocity.dot(global_basis.z))
 	for i in _wheels.size():
 		if not _wheel_front[i]:
-			_wheels[i].steering = -steering * REAR_STEER
+			_wheels[i].steering = -steering * rear
+	_server_anti_roll()
+
+
+## Ile skręca tylna oś względem przedniej przy danej prędkości [m/s].
+func _rear_steer_factor(speed: float) -> float:
+	var ratio: float = clampf(absf(speed) / maxf(max_speed_kmh / 3.6, 0.1), 0.0, 1.0)
+	return lerpf(REAR_STEER, REAR_STEER_FAST, ratio)
+
+
+## Stabilizator: prostuje przechył na boki, dopóki koła są na ziemi (wysoki, wąski wózek bez tego
+## kładzie się w ostrzejszym zakręcie albo po stuknięciu w auto). Przewróconego nie podnosi.
+func _server_anti_roll() -> void:
+	var grounded: int = 0
+	for wheel: VehicleWheel3D in _wheels:
+		if wheel.is_in_contact():
+			grounded += 1
+	if grounded < 2:
+		return
+	var fwd: Vector3 = global_basis.z
+	# Przechył (dodatni = obrót wokół osi jazdy): o ile "góra" wózka odchyla się w bok.
+	var side: Vector3 = fwd.cross(Vector3.UP)
+	if side.length() < 0.3:
+		return  # stoi na nosie albo na tyle
+	var roll: float = asin(clampf(global_basis.y.dot(side.normalized()), -1.0, 1.0))
+	if absf(roll) > ANTI_ROLL_UNTIL:
+		return
+	var roll_rate: float = angular_velocity.dot(fwd)
+	var torque: float = -(roll * ANTI_ROLL_K + roll_rate * ANTI_ROLL_C) * mass
+	apply_torque(fwd * torque)
 
 
 func _server_forks(delta: float) -> void:
@@ -361,9 +407,11 @@ func _place_forks(delta: float) -> void:
 
 func _client_wheel_visuals(delta: float) -> void:
 	_wheel_spin += net_speed / (WHEEL_R * _k) * delta
+	var rear: float = _rear_steer_factor(net_speed)
 	for i in _wheel_meshes.size():
-		var steer: float = net_steer if _wheel_front[i] else -net_steer * REAR_STEER
-		_wheel_meshes[i].rotation = Vector3(_wheel_spin, steer, 0.0)
+		var steer: float = net_steer if _wheel_front[i] else -net_steer * rear
+		var spin: float = _wheel_spin * WHEEL_R / _wheel_radius[i] if i < _wheel_radius.size() else _wheel_spin
+		_wheel_meshes[i].rotation = Vector3(spin, steer, 0.0)
 
 
 # --- Budowa ---------------------------------------------------------------------------
@@ -384,7 +432,8 @@ func _seat_text(seat: int) -> String:
 	return "Wsiądź na wózek widłowy"
 
 
-## Dzieli siatkę modelu na: nadwozie, karetkę z widłami i 4 koła (po położeniu trójkątów).
+## Dzieli siatkę modelu na: nadwozie, karetkę z widłami i 4 koła. Koło to całe spójne kawałki
+## siatki (opona z felgą i nakrętki) - trójkąty nadwozia leżące tuż przy oponie zostają na nadwoziu.
 func _build_model() -> void:
 	var inst: Node3D = FORK_MODEL.instantiate()
 	var mi: MeshInstance3D = null
@@ -413,28 +462,55 @@ func _build_model() -> void:
 	var arrays: Array = src.surface_get_arrays(0)
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var inv_k: float = 1.0 / _k
 	# Grupy: 0 nadwozie, 1 karetka, 2..5 koła (lewe/prawe przednie, lewe/prawe tylne).
 	var wheel_centers: Array[Vector3] = [
-		Vector3(0.48, WHEEL_Y, WHEEL_FRONT_Z), Vector3(-0.48, WHEEL_Y, WHEEL_FRONT_Z),
-		Vector3(0.53, WHEEL_Y, WHEEL_REAR_Z), Vector3(-0.53, WHEEL_Y, WHEEL_REAR_Z),
+		Vector3(WHEEL_FRONT_X, WHEEL_Y, WHEEL_FRONT_Z), Vector3(-WHEEL_FRONT_X, WHEEL_Y, WHEEL_FRONT_Z),
+		Vector3(WHEEL_REAR_X, WHEEL_Y, WHEEL_REAR_Z), Vector3(-WHEEL_REAR_X, WHEEL_Y, WHEEL_REAR_Z),
 	]
+	var guesses: Array[Vector3] = wheel_centers.duplicate()
+	_wheel_radius.clear()
+	for w in 4:
+		_wheel_radius.append(WHEEL_R)
+	# Wyspy siatki i ich obrysy (w układzie wózka, m przy skali 2,9).
+	var tri_island: PackedInt32Array = _triangle_islands(verts, idx)
+	var island_box: Array[AABB] = []
+	for t in range(0, idx.size(), 3):
+		var i: int = tri_island[t / 3]
+		for k in 3:
+			var p: Vector3 = _mesh_xf * verts[idx[t + k]] * inv_k
+			if i >= island_box.size():
+				island_box.resize(i + 1)
+				island_box[i] = AABB(p, Vector3.ZERO)
+			else:
+				island_box[i] = island_box[i].expand(p)
+	var island_group := PackedInt32Array()
+	island_group.resize(island_box.size())
+	island_group.fill(-1)
+	var tire_size: Array[float] = [0.0, 0.0, 0.0, 0.0]
+	for i in island_box.size():
+		var b: AABB = island_box[i]
+		if b.size.y > WHEEL_PICK_MAX or b.size.z > WHEEL_PICK_MAX:
+			continue
+		var c: Vector3 = b.get_center()
+		for w in 4:
+			var d: Vector3 = (c - guesses[w]).abs()
+			if d.x < WHEEL_PICK.x and d.y < WHEEL_PICK.y and d.z < WHEEL_PICK.z:
+				island_group[i] = 2 + w
+				# Największy kawałek koła to opona: jej środek to oś obrotu, połowa wysokości - promień.
+				if b.size.y > tire_size[w]:
+					tire_size[w] = b.size.y
+					wheel_centers[w] = c
+					_wheel_radius[w] = b.size.y * 0.5
+				break
 	var groups: Array[PackedInt32Array] = []
 	for g in 6:
 		groups.append(PackedInt32Array())
-	var inv_k: float = 1.0 / _k
 	for t in range(0, idx.size(), 3):
-		var c: Vector3 = _mesh_xf * ((verts[idx[t]] + verts[idx[t + 1]] + verts[idx[t + 2]]) / 3.0) * inv_k
-		var group: int = 0
-		if c.z > CARRIAGE_Z and c.y < CARRIAGE_TOP:
-			group = 1
-		else:
-			for w in 4:
-				var wc: Vector3 = wheel_centers[w]
-				var inner: float = WHEEL_INNER_FRONT if w < 2 else WHEEL_INNER_REAR
-				if c.x * signf(wc.x) > inner and absf(c.x) < WHEEL_OUTER + 0.05 \
-						and Vector2(c.z - wc.z, c.y - wc.y).length() < WHEEL_R + 0.02:
-					group = 2 + w
-					break
+		var group: int = island_group[tri_island[t / 3]]
+		if group < 0:
+			var c: Vector3 = _mesh_xf * ((verts[idx[t]] + verts[idx[t + 1]] + verts[idx[t + 2]]) / 3.0) * inv_k
+			group = 1 if c.z > CARRIAGE_Z and c.y < CARRIAGE_TOP else 0
 		for k in 3:
 			groups[group].append(idx[t + k])
 
@@ -474,13 +550,62 @@ func _mesh_part(arrays: Array, indices: PackedInt32Array, material: Material) ->
 	return mesh
 
 
+## Dla każdego trójkąta numer spójnego kawałka siatki (wyspy). Wierzchołki zgrzewamy po
+## położeniu - szwy UV dzielą je w siatce, choć kawałek jest jeden.
+static func _triangle_islands(verts: PackedVector3Array, idx: PackedInt32Array) -> PackedInt32Array:
+	var key_of: Dictionary = {}
+	var weld := PackedInt32Array()
+	weld.resize(verts.size())
+	for i in verts.size():
+		var key := Vector3i((verts[i] * 10000.0).round())
+		var id: int = key_of.get(key, -1)
+		if id < 0:
+			id = key_of.size()
+			key_of[key] = id
+		weld[i] = id
+	var parent := PackedInt32Array()
+	parent.resize(key_of.size())
+	for i in parent.size():
+		parent[i] = i
+	var roots := PackedInt32Array([0, 0, 0])
+	for t in range(0, idx.size(), 3):
+		for k in 3:
+			var v: int = weld[idx[t + k]]
+			var r: int = v
+			while parent[r] != r:
+				r = parent[r]
+			parent[v] = r
+			roots[k] = r
+		for k in [1, 2]:
+			var a: int = roots[0]
+			while parent[a] != a:
+				a = parent[a]
+			if roots[k] != a:
+				parent[roots[k]] = a
+	var number: Dictionary = {}
+	var out := PackedInt32Array()
+	out.resize(idx.size() / 3)
+	for t in range(0, idx.size(), 3):
+		var r: int = weld[idx[t]]
+		while parent[r] != r:
+			r = parent[r]
+		var id: int = number.get(r, -1)
+		if id < 0:
+			id = number.size()
+			number[r] = id
+		out[t / 3] = id
+	return out
+
+
 ## Koła: u hosta fizyczne (VehicleWheel3D z siatką w środku), u klientów same siatki obracane
 ## ręcznie (jak w Vanie - zamrożony VehicleBody3D liczyłby koła z NaN).
 func _build_wheels_fk(arrays: Array, groups: Array[PackedInt32Array], material: Material,
 		centers: Array[Vector3]) -> void:
-	var stiffness: float = 80.0
 	var rest: float = 0.12
-	var sag: float = 9.8 / (2.0 * stiffness)
+	# Ile osi przypada z ciężaru (środek masy bliżej przedniej osi - ona dźwiga więcej).
+	var base: float = centers[0].z - centers[2].z
+	var front_share: float = clampf((center_of_mass.z / _k - centers[2].z) / base, 0.2, 0.8) \
+			if base > 0.1 else 0.5
 	var names: Array[String] = ["WheelFL", "WheelFR", "WheelBL", "WheelBR"]
 	for w in 4:
 		var center: Vector3 = centers[w] * _k
@@ -501,15 +626,19 @@ func _build_wheels_fk(arrays: Array, groups: Array[PackedInt32Array], material: 
 		wheel.name = names[w]
 		wheel.use_as_steering = front    # tylną oś skręcamy ręcznie (przeciwnie)
 		wheel.use_as_traction = front    # napęd na oś przy widłach
-		wheel.wheel_radius = WHEEL_R * _k
+		wheel.wheel_radius = _wheel_radius[w] * _k
 		wheel.wheel_rest_length = rest
-		wheel.suspension_travel = 0.08
-		wheel.suspension_stiffness = stiffness
+		wheel.suspension_travel = 0.06
+		wheel.suspension_stiffness = SUSP_K
 		wheel.suspension_max_force = vehicle_mass * 9.8 * 3.0
-		wheel.damping_compression = 0.8
-		wheel.damping_relaxation = 0.9
-		wheel.wheel_friction_slip = 2.2
+		wheel.damping_compression = SUSP_DAMP_COMP
+		wheel.damping_relaxation = SUSP_DAMP_RELAX
+		wheel.wheel_friction_slip = 2.0
 		wheel.wheel_roll_influence = 0.02
+		# Ośka wyżej o tyle, ile koło się ugnie pod ciężarem (siła sprężyny liczona na kg masy,
+		# oś dźwiga swoją część, po połowie na koło) - wtedy wózek stoi jak w modelu.
+		var share: float = front_share if front else 1.0 - front_share
+		var sag: float = share * 9.8 / (2.0 * SUSP_K)
 		wheel.position = center + Vector3.UP * (rest - sag)
 		add_child(wheel)
 		_wheels.append(wheel)
