@@ -224,6 +224,7 @@ var _drags: Dictionary = {}
 var _drag_ignore_until: float = 0.0
 ## Leżymy dłużej niż normalnie, bo ktoś nas trzyma (Spacja = wyrwij się).
 var _held_down: bool = false
+var _on_forks: bool = false  ## leżymy na podniesionych widłach wózka (nie wstajemy sami)
 ## Kamera przy glebie: waga widoku "z głowy ragdolla" (0..1), przesunięcie kamery względem głowy.
 var _rag_cam_w: float = 0.0
 var _rag_cam_offset: Transform3D
@@ -499,7 +500,7 @@ func _physics_process(delta: float) -> void:
 	_update_footsteps(delta, net_on_floor)
 	_update_interaction()
 	if _held_down:
-		interact_hint = "[%s]  Wyrwij się" % Settings.event_text("jump")
+		interact_hint = "[%s]  %s" % [Settings.event_text("jump"), "Zeskocz z wideł" if _on_forks else "Wyrwij się"]
 	_update_model(false)
 
 
@@ -699,7 +700,8 @@ func _update_down(delta: float) -> void:
 	_stumble_heat = maxf(0.0, _stumble_heat - delta)
 	_bump_cd = maxf(0.0, _bump_cd - delta)
 	_held_down = false
-	if _down_timer > 0.0 and _is_dragged():
+	_on_forks = _down_timer > 0.0 and _lying_on_forks()
+	if _down_timer > 0.0 and (_is_dragged() or _on_forks):
 		if _down_timer < 0.3:
 			if Input.is_action_just_pressed("jump") and not Settings.input_blocked():
 				# Wyrywamy się: wstajemy i przez chwilę nikt nas nie złapie.
@@ -1108,6 +1110,12 @@ func rpc_drag(part: String, point: Vector3, target: Vector3, k: float, c: float,
 func _store_drag(id: int, part: String, point: Vector3, target: Vector3, k: float, c: float, f: float) -> void:
 	_drags[id] = {"part": part, "point": point, "target": target, "k": k, "c": c, "f": f,
 			"stamp": Time.get_ticks_msec() / 1000.0}
+
+
+## Leżymy (ragdoll) na podniesionych widłach wózka widłowego.
+func _lying_on_forks() -> bool:
+	var rag: Ragdoll = _ragdoll()
+	return rag != null and rag.is_simulating() and Forklift.lifting(get_tree(), rag.pelvis_position())
 
 
 func _is_dragged() -> bool:

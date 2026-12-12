@@ -584,6 +584,11 @@ func _torque_curve(ratio: float) -> float:
 
 
 ## Potrącenie: gracz w pobliżu jadącego auta (nie w środku) się przewraca.
+## Jedzie razem z autem (na pace; w wózku widłowym - na widłach) - auto go nie potrąca.
+func carries(world_point: Vector3) -> bool:
+	return is_in_cargo(world_point)
+
+
 func _server_knock_players(delta: float) -> void:
 	_bump_timer -= delta
 	if _bump_timer > 0.0:
@@ -605,7 +610,7 @@ func _server_knock_players(delta: float) -> void:
 		var player := body as Player
 		if player == null or seat_of(player.get_multiplayer_authority()) >= 0:
 			continue
-		if is_in_cargo(player.global_position):
+		if carries(player.global_position):
 			continue
 		var away: Vector3 = player.global_position - global_position
 		away.y = 0.0

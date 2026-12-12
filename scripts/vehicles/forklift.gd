@@ -10,7 +10,9 @@ extends Van
 ##    napęd na przednią oś (przy widłach),
 ##  - widły jeżdżą góra-dół (strzałki ↑/↓). Mają własną kolizję (ciało kinematyczne), więc
 ##    podnoszą przedmioty, a końcówki wideł są ścięte jak klin - wsuwają się pod rzecz stojącą
-##    na ziemi, gdy widły są opuszczone do samego dołu.
+##    na ziemi, gdy widły są opuszczone do samego dołu,
+##  - na widły da się też nabrać leżącego (ragdoll gracza albo pieszego): leżący na podniesionych
+##    widłach nie wstaje sam (gracz zeskakuje skokiem), a stojący na nich jedzie razem z wózkiem.
 ##
 ## Model to jedna bryła - koła i karetkę z widłami wycinamy z siatki w kodzie (po położeniu
 ## trójkątów). Wymiary niżej są w metrach dla skali 2,9 (tak stoi w Siedzibie); przy innej
@@ -60,6 +62,15 @@ const FORK_SLIPPERY: float = 0.03
 const FORK_TILT: float = 0.07  # ~4°
 ## Jak mocno widły trzymają leżący ładunek [m/s²] (~0,7 g - jak tarcie).
 const LOAD_GRIP_ACC: float = 7.0
+## Ragdoll (leżący gracz / pieszy) na widłach: jak mocno trzymają kawałki ciała [m/s²]. Mocniej niż
+## przedmioty - ciało przewieszone przez wąskie ostrza inaczej zsuwa się pod ciężarem zwisających nóg.
+const RAGDOLL_GRIP_ACC: float = 25.0
+## Od tej wysokości nad dołem [m] widły uznajemy za podniesione: leżący na nich nie wstaje,
+## a stojący na nich jedzie z wózkiem (nie jest potrącany).
+const LIFTED_FROM: float = 0.08
+## Od tej wysokości wideł nad dołem [m] ich kopia w wózku zderza się ze światem (niżej
+## widły szorują po ziemi, więc tylko przez nią przechodzą).
+const PROXY_FROM: float = 0.08
 ## Siedzisko: wierzch i środek (z).
 const SEAT_TOP: float = 0.82
 const SEAT_Z: float = -0.42
@@ -79,7 +90,12 @@ var _in_fork: float = 0.0
 var _in_fork_stamp: float = -100.0
 var _snd_hydraulic: AudioStreamPlayer3D
 var _fork_moving: float = 0.0
-var _load_area: Area3D  ## tuż nad ostrzami - co na nich leży (host)
+var _load_area: Area3D  ## tuż nad ostrzami - co na nich leży
+var _forks_prev_xf: Transform3D  ## poza wideł w poprzedniej klatce fizyki (prędkość dla ragdolli)
+var _forks_prev_ok: bool = false
+## Kopia wideł w samym wózku (nieco mniejsza): kinematyczne widły nie zderzają się ze światem,
+## więc podniesione wchodziłyby w ściany - ta kopia zatrzymuje na nich wózek. [kształt, poza w widłach]
+var _fork_proxy: Array = []
 
 
 func _ready() -> void:
@@ -166,6 +182,7 @@ func _physics_process(delta: float) -> void:
 			global_basis = Basis(global_basis.get_rotation_quaternion().slerp(net_rotation, t))
 		_client_wheel_visuals(delta)
 	_place_forks(delta)
+	_hold_ragdolls(delta)
 
 
 func _process(delta: float) -> void:
@@ -215,6 +232,29 @@ func blame_for_item(item: Node3D) -> int:
 			and l.y > -0.2 and l.y < 1.6 * _k:
 		return driver_id()
 	return 0
+
+
+## Czy punkt świata leży / stoi na podniesionych widłach (nad ostrzami, między oparciem a czubkami).
+func lifts(world_point: Vector3) -> bool:
+	if _forks == null or _fork_vis < FORK_MIN + LIFTED_FROM:
+		return false
+	var l: Vector3 = _forks.global_transform.affine_inverse() * world_point
+	return absf(l.x) < 0.9 * _k and l.z > (CARRIAGE_Z - 0.05) * _k and l.z < (BLADE_TIP_Z + 0.35) * _k \
+			and l.y > (BLADE_TOP - 0.06) * _k and l.y < (BLADE_TOP + 0.6) * _k
+
+
+## Czy któryś wózek widłowy ma ten punkt na podniesionych widłach (leżący nie wstaje sam).
+static func lifting(tree: SceneTree, world_point: Vector3) -> bool:
+	for node: Node in tree.get_nodes_in_group("vehicles"):
+		var fk := node as Forklift
+		if fk != null and fk.lifts(world_point):
+			return true
+	return false
+
+
+## Stojący na podniesionych widłach jedzie z wózkiem - nie przewracamy go jak przechodnia.
+func carries(world_point: Vector3) -> bool:
+	return lifts(world_point)
 
 
 ## Wysokość wideł nad ziemią [m] (do podpowiedzi).
@@ -296,6 +336,12 @@ func _place_forks(delta: float) -> void:
 	var pivot := Vector3(0.0, BLADE_BOTTOM, CARRIAGE_Z) * _k
 	var rot := Basis(Vector3.RIGHT, -tilt)
 	_forks.transform = Transform3D(rot, pivot - rot * pivot + Vector3(0.0, _fork_vis * _k, 0.0))
+	var proxy_on: bool = _fork_vis > FORK_MIN + PROXY_FROM
+	for entry: Array in _fork_proxy:
+		var cs := entry[0] as CollisionShape3D
+		cs.transform = _forks.transform * (entry[1] as Transform3D)
+		if cs.disabled == proxy_on:
+			cs.disabled = not proxy_on
 	# Opuszczone do końca są śliskie: rzecz wjeżdża po klinie na ostrza i dalej pod oparcie,
 	# zamiast jechać przed widłami. Podniesione trzymają ładunek tarciem (nie zsuwa się w jeździe).
 	var grip := _forks.physics_material_override
@@ -479,29 +525,34 @@ func _build_frame_collision() -> void:
 ## Kolizja wideł (w ciele kinematycznym): dwa ostrza z klinem na końcu i oparcie karetki.
 func _build_fork_collision() -> void:
 	for side: float in [1.0, -1.0]:
-		var x0: float = (side * BLADE_X - BLADE_HALF_W) * _k
-		var x1: float = (side * BLADE_X + BLADE_HALF_W) * _k
-		var pts := PackedVector3Array()
-		for x: float in [x0, x1]:
-			pts.append(Vector3(x, BLADE_BOTTOM * _k, BLADE_BACK_Z * _k))
-			pts.append(Vector3(x, BLADE_TOP * _k, BLADE_BACK_Z * _k))
-			pts.append(Vector3(x, BLADE_TOP * _k, BLADE_WEDGE_Z * _k))
-			pts.append(Vector3(x, BLADE_BOTTOM * _k, BLADE_WEDGE_Z * _k))
-			pts.append(Vector3(x, (BLADE_BOTTOM - BLADE_TIP_DROP + 0.004) * _k, BLADE_TIP_Z * _k))
-			pts.append(Vector3(x, (BLADE_BOTTOM - BLADE_TIP_DROP) * _k, BLADE_TIP_Z * _k))
-		var blade := ConvexPolygonShape3D.new()
-		blade.points = pts
 		var shape := CollisionShape3D.new()
 		shape.name = "Blade%s" % ("L" if side > 0.0 else "R")
-		shape.shape = blade
+		shape.shape = _blade_shape(side * BLADE_X - BLADE_HALF_W, side * BLADE_X + BLADE_HALF_W)
 		_forks.add_child(shape)
-	# Strefa "co leży na widłach" (tylko host jej używa).
+	# Kopia ostrzy i oparcia w samym wózku - o 2 cm mniejsza, żeby ładunek leżał tylko na
+	# kinematycznych widłach, a kopia dotykała jedynie ścian, krawężników i aut.
+	var inset: float = 0.02
+	for part: Array in [
+			[Vector3(BLADE_X - BLADE_HALF_W, BLADE_BOTTOM, BLADE_BACK_Z), Vector3(BLADE_X + BLADE_HALF_W, BLADE_TOP, BLADE_TIP_Z)],
+			[Vector3(-BLADE_X - BLADE_HALF_W, BLADE_BOTTOM, BLADE_BACK_Z), Vector3(-BLADE_X + BLADE_HALF_W, BLADE_TOP, BLADE_TIP_Z)],
+			[Vector3(-0.48, BLADE_BOTTOM, 0.60), Vector3(0.48, 1.0, 0.71)]]:
+		var pmn: Vector3 = (part[0] as Vector3) * _k + Vector3.ONE * inset
+		var pmx: Vector3 = (part[1] as Vector3) * _k - Vector3.ONE * inset
+		var pbox := BoxShape3D.new()
+		pbox.size = (pmx - pmn).max(Vector3.ONE * 0.01)
+		var pcs := CollisionShape3D.new()
+		pcs.name = "ForkProxy%d" % _fork_proxy.size()
+		pcs.shape = pbox
+		pcs.disabled = true
+		add_child(pcs)
+		_fork_proxy.append([pcs, Transform3D(Basis.IDENTITY, (pmn + pmx) * 0.5)])
+	# Strefa "co leży na widłach": przedmioty (host) i kawałki ragdolli (każdy u siebie -
+	# ragdoll jest liczony u każdego gracza osobno).
 	_load_area = Area3D.new()
 	_load_area.name = "Load"
 	_load_area.collision_layer = 0
-	_load_area.collision_mask = 4  # przedmioty
+	_load_area.collision_mask = 4 | Ragdoll.RAGDOLL_LAYER  # przedmioty, kawałki ciała
 	_load_area.monitorable = false
-	_load_area.monitoring = multiplayer.is_server()
 	var area_shape := CollisionShape3D.new()
 	var ab := BoxShape3D.new()
 	var amn := Vector3(-0.55, BLADE_TOP - 0.03, 0.70) * _k
@@ -544,6 +595,69 @@ func _server_hold_load(delta: float) -> void:
 		item.apply_central_impulse(dv * item.mass)
 		var dw: float = clampf(fw.y - item.angular_velocity.y, -max_dv * 2.0, max_dv * 2.0)
 		item.angular_velocity.y += dw
+
+
+## Ostrze (x0..x1 przy skali 2,9): płaskie od oparcia, z klinem na końcu.
+func _blade_shape(x0: float, x1: float) -> ConvexPolygonShape3D:
+	var pts := PackedVector3Array()
+	for x: float in [x0 * _k, x1 * _k]:
+		pts.append(Vector3(x, BLADE_BOTTOM * _k, BLADE_BACK_Z * _k))
+		pts.append(Vector3(x, BLADE_TOP * _k, BLADE_BACK_Z * _k))
+		pts.append(Vector3(x, BLADE_TOP * _k, BLADE_WEDGE_Z * _k))
+		pts.append(Vector3(x, BLADE_BOTTOM * _k, BLADE_WEDGE_Z * _k))
+		pts.append(Vector3(x, (BLADE_BOTTOM - BLADE_TIP_DROP + 0.004) * _k, BLADE_TIP_Z * _k))
+		pts.append(Vector3(x, (BLADE_BOTTOM - BLADE_TIP_DROP) * _k, BLADE_TIP_Z * _k))
+	var blade := ConvexPolygonShape3D.new()
+	blade.points = pts
+	return blade
+
+
+## Ragdoll na podniesionych widłach (u każdego gracza - ragdolle są liczone lokalnie): kawałki
+## ciała dostają prędkość wideł w swoim punkcie (z obrotem wózka), z limitem jak tarcie.
+## Leży tułowiem albo biodrami - trzymamy całe ciało (ręce i nogi zwisają razem z nim);
+## dotyka tylko ręką / nogą - tylko ten kawałek.
+func _hold_ragdolls(delta: float) -> void:
+	if _forks == null or _load_area == null or delta <= 0.0:
+		return
+	var xf: Transform3D = _forks.global_transform
+	var prev: Transform3D = _forks_prev_xf
+	var had_prev: bool = _forks_prev_ok
+	_forks_prev_xf = xf
+	_forks_prev_ok = true
+	if not had_prev or _fork_vis < FORK_MIN + FORK_SLIPPERY:
+		return
+	if prev.origin.distance_to(xf.origin) > 1.0:
+		return  # teleport (parking, przeskok u klienta) - to nie ruch
+	var on: Dictionary = {}  # Ragdoll -> kawałki w strefie
+	for body: Node3D in _load_area.get_overlapping_bodies():
+		var rb := body as RigidBody3D
+		if rb == null or rb.freeze or not rb.has_meta("ragdoll"):
+			continue
+		var rag := rb.get_meta("ragdoll") as Ragdoll
+		if rag == null or not rag.is_simulating():
+			continue
+		if not on.has(rag):
+			on[rag] = []
+		(on[rag] as Array).append(rb)
+	if on.is_empty():
+		return
+	var back: Transform3D = prev.affine_inverse()
+	var max_dv: float = RAGDOLL_GRIP_ACC * delta
+	for rag: Ragdoll in on:
+		var parts: Array = on[rag]
+		var list: Array = parts
+		if parts.has(rag.body("pelvis")) or parts.has(rag.body("torso")):
+			list = []
+			for p: Array in Ragdoll.PARTS:
+				var b: RigidBody3D = rag.body(p[0])
+				if b != null and not b.freeze:
+					list.append(b)
+		for rb: RigidBody3D in list:
+			var pos: Vector3 = rb.global_position
+			var want: Vector3 = (xf * (back * pos) - pos) / delta
+			var dv: Vector3 = want - rb.linear_velocity
+			dv.y = 0.0
+			rb.linear_velocity += dv.limit_length(max_dv)
 
 
 func _build_bump_area() -> void:
