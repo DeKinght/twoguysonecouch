@@ -449,7 +449,7 @@ func surface_at(p: Vector3) -> String:
 				return Surfaces.ASPHALT
 			return Surfaces.CONCRETE
 		HQ:
-			return Surfaces.ASPHALT
+			return Surfaces.CONCRETE  # betonowe podwórko Siedziby
 		PARK, TARGET, EMPTY:
 			return Surfaces.CONCRETE if _is_paved(m, p2) else Surfaces.GRASS
 		_:  # BUILDING, BOUNDARY: przedmieścia - ogródki (chodniki, podjazdy), reszta - bruk / płyty

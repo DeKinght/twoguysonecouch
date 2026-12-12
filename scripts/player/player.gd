@@ -309,7 +309,58 @@ func is_down() -> bool:
 	return _down_timer > 0.0 if is_local else net_down
 
 
+## Noclip (F12): latanie przez ściany, bez grawitacji i kolizji. Kierunek = gdzie patrzy kamera,
+## spacja w górę, kucanie w dół, sprint szybciej. Tylko własna postać (pozycja idzie do innych
+## przez sieć jak zwykle).
+const NOCLIP_SPEED: float = 9.0
+const NOCLIP_FAST: float = 26.0
+var noclip: bool = false
+
+
+func toggle_noclip() -> void:
+	if not is_local or vehicle != null:
+		return
+	noclip = not noclip
+	if noclip:
+		grabber.release()
+		_down_timer = 0.0
+		_crouching = false
+	velocity = Vector3.ZERO
+	collision.disabled = noclip
+	collision_layer = 0 if noclip else PLAYERS_LAYER
+
+
+func _noclip_process(delta: float) -> void:
+	var blocked: bool = Settings.input_blocked()
+	var move: Vector2 = Vector2.ZERO if blocked else Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var basis: Basis = camera.global_basis
+	var dir: Vector3 = basis.x * move.x + basis.z * move.y
+	if not blocked:
+		if Input.is_action_pressed("jump"):
+			dir += Vector3.UP
+		if Input.is_action_pressed("crouch"):
+			dir += Vector3.DOWN
+	var speed: float = NOCLIP_FAST if (not blocked and Input.is_action_pressed("sprint")) else NOCLIP_SPEED
+	velocity = dir.normalized() * speed if dir.length() > 0.01 else Vector3.ZERO
+	global_position += velocity * delta
+	_apply_height(stand_height)
+	net_position = global_position
+	net_yaw = rotation.y
+	net_pitch = _pitch
+	net_height = _capsule.height
+	net_down = false
+	net_on_floor = true
+	net_holding = false
+	interact_hint = "NOCLIP  •  [F12] wyłącz  •  [%s]/[%s] góra/dół  •  [%s] szybciej" % [
+		Settings.event_text("jump"), Settings.event_text("crouch"), Settings.event_text("sprint")]
+	_update_model(false)
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F12:
+		toggle_noclip()
+		get_viewport().set_input_as_handled()
+		return
 	# Esc obsługuje menu pauzy (ui/pause_menu.gd), tutaj tylko kamera.
 	if Settings.input_blocked():
 		return
@@ -338,6 +389,9 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_sync_vehicle_state()
+	if noclip:
+		_noclip_process(delta)
+		return
 	if Input.is_action_just_pressed("interact") and not Settings.input_blocked() and _down_timer <= 0.0:
 		_on_interact()
 	if vehicle != null:

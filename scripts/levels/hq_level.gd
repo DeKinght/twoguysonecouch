@@ -41,6 +41,7 @@ const DOORS: Dictionary = {
 	"Drzwi_hala_polnoc": Vector3(0, 0, 1),       # z hali na zaplecze
 	"Drzwi_hala_zachod": Vector3(1, 0, 0),       # z hali do magazynu
 	"Drzwi_zaplecze_zachod": Vector3(1, 0, 0),   # z zaplecza do pokoju
+	"Drzwi_biuro_front": Vector3(-1, 0, 0),      # wejście do biura z podwórka (na zewnątrz)
 }
 const DOOR_SWING: float = 1.745  ## 100°
 ## Brama garażowa: rolowana, wjeżdża w ścianę nad otworem.
@@ -54,8 +55,20 @@ const GATE_LOCKED_TEXT: String = "Brama zamknięta - najpierw przyjmij zlecenie 
 const STAIRS: Array = [
 	["Schody_bieg_1", Vector3(1.15, 0.0, 9.78), Vector3(1.15, 2.2, 12.58), 1.5],
 	["Schody_bieg_2", Vector3(1.9, 2.2, 13.33), Vector3(4.7, 4.4, 13.33), 1.5],
+	# Schody pożarowe (tools/blender/hq_v13_stairs.py): z podwórka na dach biura i dalej na dach hali.
+	["Pozarowe_A1", Vector3(1.475, 0.0, 16.08), Vector3(1.475, 2.885, 19.88), 0.85],
+	["Pozarowe_L1", Vector3(1.05, 2.885, 20.68), Vector3(1.05, 2.885, 19.88), 1.7],
+	["Pozarowe_A2", Vector3(0.625, 2.885, 19.88), Vector3(0.625, 5.77, 16.08), 0.85],
+	["Pozarowe_L2", Vector3(0.2, 5.77, 15.68), Vector3(2.9, 5.77, 15.68), 0.8],
+	["Pozarowe_S", Vector3(2.9, 5.77, 15.68), Vector3(3.9, 5.25, 15.68), 0.6],
+	["Pozarowe_B", Vector3(4.3, 5.25, 15.48), Vector3(9.3, 9.15, 15.48), 0.8],
+	["Pozarowe_LB", Vector3(9.7, 9.15, 15.88), Vector3(9.7, 9.15, 14.68), 0.8],
 ]
 const STAIR_PARTS: Array[String] = ["Schody_bieg_1", "Schody_bieg_2", "Schody_nosy_bhp"]
+## Schody pożarowe: stopnie, policzki i ramy podestów bez kolizji - chodzi się po rampach z STAIRS,
+## (też płaskie na podestach), a twarde zostają tylko poręcze (żeby nie spaść).
+const STAIR_PREFIX: String = "Schody_pozarowe_"
+const STAIR_NO_COLLISION: Array[String] = ["_stopnie", "_policzki", "_rama", "_blacha"]
 
 ## Lampy z modelu (świecące siatki), pod którymi wiszą światła: [prefiks nazwy, zasięg, moc].
 const LAMPS: Array = [
@@ -118,7 +131,9 @@ func _setup_runtime(layout: Node3D) -> void:
 		# Szyby i bryły modelu mają ścianki tylko z zewnątrz - cień z obu stron, żeby słońce
 		# nie przebijało do środka.
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-		if not mi.name in STAIR_PARTS:
+		var stair_visual: bool = String(mi.name).begins_with(STAIR_PREFIX) \
+				and STAIR_NO_COLLISION.any(func(suffix: String) -> bool: return String(mi.name).ends_with(suffix))
+		if not mi.name in STAIR_PARTS and not stair_visual:
 			mi.create_trimesh_collision()
 	_build_stair_ramps(layout)
 	_build_lamps(layout, building)
