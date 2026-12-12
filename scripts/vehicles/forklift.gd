@@ -62,11 +62,14 @@ const FORK_SLIPPERY: float = 0.03
 const FORK_TILT: float = 0.07  # ~4°
 ## Jak mocno widły trzymają leżący ładunek [m/s²] (~0,7 g - jak tarcie).
 const LOAD_GRIP_ACC: float = 7.0
-## Ragdoll (leżący gracz / pieszy) na widłach: jak mocno trzymają kawałki ciała [m/s²]. Mocniej niż
-## przedmioty - ciało przewieszone przez wąskie ostrza inaczej zsuwa się pod ciężarem zwisających nóg.
-const RAGDOLL_GRIP_ACC: float = 25.0
-## Środek masy leżącego na podniesionych widłach układa się najwyżej tyle [m] od środka wideł.
-const RAGDOLL_CENTER_X: float = 0.08
+## Ragdoll (leżący gracz / pieszy) na widłach: jak mocno ostrza trzymają kawałki ciała [m/s²].
+const RAGDOLL_GRIP_ACC: float = 12.0
+## Sprężyna trzymająca biodra leżącego na podniesionych widłach: sztywność [N/m], tłumienie
+## [N·s/m], najwyżej taka siła [N]; odjechały dalej niż RAGDOLL_ANCHOR_BREAK [m] - puszcza.
+const RAGDOLL_ANCHOR_K: float = 2500.0
+const RAGDOLL_ANCHOR_C: float = 150.0
+const RAGDOLL_ANCHOR_MAX: float = 2000.0
+const RAGDOLL_ANCHOR_BREAK: float = 0.45
 ## Od tej wysokości nad dołem [m] widły uznajemy za podniesione: leżący na nich nie wstaje,
 ## a stojący na nich jedzie z wózkiem (nie jest potrącany).
 const LIFTED_FROM: float = 0.08
@@ -95,6 +98,8 @@ var _fork_moving: float = 0.0
 var _load_area: Area3D  ## tuż nad ostrzami - co na nich leży
 var _forks_prev_xf: Transform3D  ## poza wideł w poprzedniej klatce fizyki (prędkość dla ragdolli)
 var _forks_prev_ok: bool = false
+## Leżący na podniesionych widłach: Ragdoll -> [część ("pelvis"/"torso"), punkt w układzie wideł].
+var _rag_anchor: Dictionary = {}
 ## Kopia wideł w samym wózku (nieco mniejsza): kinematyczne widły nie zderzają się ze światem,
 ## więc podniesione wchodziłyby w ściany - ta kopia zatrzymuje na nich wózek. [kształt, poza w widłach]
 var _fork_proxy: Array = []
@@ -614,14 +619,13 @@ func _blade_shape(x0: float, x1: float) -> ConvexPolygonShape3D:
 	return blade
 
 
-## Ragdoll na widłach (u każdego gracza - ragdolle są liczone lokalnie): kawałki ciała dostają
-## prędkość wideł w swoim punkcie (z obrotem wózka), z limitem jak tarcie.
-##  - widły opuszczone (śliskie): tylko w poprzek wideł - leżący wjeżdża na ostrza i dalej pod
-##    oparcie, ale nie zsuwa się z nich bokiem przy hamowaniu,
-##  - podniesione: w poziomie całkiem. Leży tułowiem albo biodrami - trzymamy całe ciało (ręce
-##    i nogi zwisają razem z nim), a środek masy ciała układa się bliżej środka wideł (ciało
-##    przewieszone przez wąskie ostrza inaczej przeważa na stronę cięższej połowy i spada);
-##    dotyka tylko ręką / nogą - tylko ten kawałek.
+## Ragdoll na widłach (u każdego gracza - ragdolle są liczone lokalnie):
+##  - kawałki ciała na ostrzach dostają prędkość wideł w swoim punkcie (z obrotem wózka), z limitem
+##    jak tarcie. Na opuszczonych (śliskich) widłach tylko w poprzek - leżący wjeżdża na ostrza
+##    i dalej pod oparcie, ale nie zsuwa się z nich bokiem przy hamowaniu,
+##  - na podniesionych widłach biodra (albo tułów) leżące NA ostrzach trzyma sprężyna w miejscu,
+##    w którym leżały przy podnoszeniu - ciało przewieszone przez wąskie ostrza nie przeważa na
+##    stronę cięższej połowy. Ręce i nogi zwisają swobodnie. Mocne szarpnięcie dalej je zrzuca.
 func _hold_ragdolls(delta: float) -> void:
 	if _forks == null or _load_area == null or delta <= 0.0:
 		return
@@ -630,7 +634,9 @@ func _hold_ragdolls(delta: float) -> void:
 	var had_prev: bool = _forks_prev_ok
 	_forks_prev_xf = xf
 	_forks_prev_ok = true
+	var lifted: bool = _fork_vis >= FORK_MIN + FORK_SLIPPERY
 	if not had_prev or prev.origin.distance_to(xf.origin) > 1.0:
+		_rag_anchor.clear()
 		return  # pierwsza klatka albo teleport (parking, przeskok u klienta) - to nie ruch
 	var on: Dictionary = {}  # Ragdoll -> kawałki w strefie
 	for body: Node3D in _load_area.get_overlapping_bodies():
@@ -643,40 +649,60 @@ func _hold_ragdolls(delta: float) -> void:
 		if not on.has(rag):
 			on[rag] = []
 		(on[rag] as Array).append(rb)
+	# Uchwyty ragdolli, które zeszły z wideł (albo widły na dole) - puszczamy.
+	for rag: Variant in _rag_anchor.keys():
+		if not lifted or not is_instance_valid(rag) or not on.has(rag):
+			_rag_anchor.erase(rag)
 	if on.is_empty():
 		return
 	var back: Transform3D = prev.affine_inverse()
 	var inv: Transform3D = xf.affine_inverse()
 	var side: Vector3 = xf.basis.x.normalized()  # w poprzek wideł
-	var lifted: bool = _fork_vis >= FORK_MIN + FORK_SLIPPERY
 	var max_dv: float = RAGDOLL_GRIP_ACC * delta
 	for rag: Ragdoll in on:
 		var parts: Array = on[rag]
-		var list: Array = parts
-		var slide := Vector3.ZERO
-		if lifted and (parts.has(rag.body("pelvis")) or parts.has(rag.body("torso"))):
-			list = []
-			var mass_sum: float = 0.0
-			var com_x: float = 0.0
-			for p: Array in Ragdoll.PARTS:
-				var b: RigidBody3D = rag.body(p[0])
-				if b != null and not b.freeze:
-					list.append(b)
-					mass_sum += b.mass
-					com_x += b.mass * (inv * b.global_position).x
-			if mass_sum > 0.0:
-				com_x /= mass_sum
-				var lim: float = RAGDOLL_CENTER_X * _k
-				slide = side * clampf((clampf(com_x, -lim, lim) - com_x) * 3.0, -0.35, 0.35)
-		for rb: RigidBody3D in list:
+		for rb: RigidBody3D in parts:
 			var pos: Vector3 = rb.global_position
-			var want: Vector3 = (xf * (back * pos) - pos) / delta + slide
-			var dv: Vector3 = want - rb.linear_velocity
+			var dv: Vector3 = (xf * (back * pos) - pos) / delta - rb.linear_velocity
 			if lifted:
 				dv.y = 0.0
 			else:
 				dv = side * dv.dot(side)
 			rb.linear_velocity += dv.limit_length(max_dv)
+		if lifted:
+			_anchor_ragdoll(rag, parts, xf, inv, back, delta)
+
+
+## Sprężyna trzymająca biodra (albo tułów) leżącego na podniesionych widłach w miejscu, w którym
+## leżały, gdy widły ruszyły w górę. Tylko jeśli leżą na ostrzach (nie obok ani pod nimi).
+func _anchor_ragdoll(rag: Ragdoll, parts: Array, xf: Transform3D, inv: Transform3D,
+		back: Transform3D, delta: float) -> void:
+	if not _rag_anchor.has(rag):
+		for part: String in ["pelvis", "torso"]:
+			var b: RigidBody3D = rag.body(part)
+			if b == null or not parts.has(b):
+				continue
+			var l: Vector3 = inv * b.global_position
+			if absf(l.x) < (BLADE_X + BLADE_HALF_W + 0.02) * _k and l.y > (BLADE_TOP + 0.04) * _k \
+					and l.z > (BLADE_BACK_Z - 0.12) * _k and l.z < BLADE_TIP_Z * _k:
+				_rag_anchor[rag] = [part, l]
+				break
+		if not _rag_anchor.has(rag):
+			return
+	var a: Array = _rag_anchor[rag]
+	var rb: RigidBody3D = rag.body(a[0])
+	if rb == null or rb.freeze:
+		_rag_anchor.erase(rag)
+		return
+	var target: Vector3 = xf * (a[1] as Vector3)
+	var err: Vector3 = target - rb.global_position
+	if err.length() > RAGDOLL_ANCHOR_BREAK * _k:
+		_rag_anchor.erase(rag)  # wyrwało go (zderzenie, ktoś go ściąga) - spada
+		return
+	var pos: Vector3 = rb.global_position
+	var rel_v: Vector3 = (xf * (back * pos) - pos) / delta - rb.linear_velocity
+	var force: Vector3 = err * RAGDOLL_ANCHOR_K + rel_v * RAGDOLL_ANCHOR_C
+	rb.apply_central_force(force.limit_length(RAGDOLL_ANCHOR_MAX))
 
 
 func _build_bump_area() -> void:
