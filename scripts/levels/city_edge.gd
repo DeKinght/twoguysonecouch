@@ -1090,7 +1090,7 @@ func _track_houses(edge: Vector3, out: Vector3, side: Vector3) -> void:
 		var name: String = TRACK_HOUSES[_rng.randi_range(0, TRACK_HOUSES.size() - 1)]
 		var path: String = WorldGenerator.SUB % name
 		var box: AABB = gen._model_aabb(path)
-		var s: float = _rng.randf_range(5.6, 6.6)
+		var s: float = _rng.randf_range(7.7, 8.4)  # drzwi (0,27 j.) na wzrost postaci
 		var size: Vector3 = box.size * s
 		var facing: Vector3 = -side * side_sign  # front domu do drogi
 		var place: Vector3 = edge + out * d + side * side_sign * (1.8 + 2.6 + size.z * 0.5)

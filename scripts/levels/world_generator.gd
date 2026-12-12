@@ -512,7 +512,9 @@ func _pick_target() -> void:
 		any.append(m)
 		if _district_of(m) == SUBURBAN and _district_of(pair) == SUBURBAN:
 			suburban.append(m)
-	var options: Array[Vector2i] = _with_garden(suburban)
+	var options: Array[Vector2i] = _with_garden(suburban, M)  # najchętniej z pełnym ogrodem
+	if options.is_empty():
+		options = _with_garden(suburban)
 	if options.is_empty():
 		options = suburban if not suburban.is_empty() else any
 	if options.is_empty():
@@ -541,7 +543,9 @@ func _pick_target() -> void:
 	var far: Array[Vector2i] = []
 	var best: Vector2i = m
 	var best_d: float = -1.0
-	var pool: Array[Vector2i] = _with_garden(suburban)
+	var pool: Array[Vector2i] = _with_garden(suburban, M)
+	if pool.size() < 2:
+		pool = _with_garden(suburban)
 	if pool.size() < 2:
 		pool = suburban if suburban.size() > 1 else any
 	for cand: Vector2i in pool:
@@ -570,13 +574,13 @@ func _pick_target() -> void:
 	destination_house.build_guides(job, pickup_house.items)
 
 
-## Kandydaci na dom ze zlecenia, za którymi jest miejsce na ogród (moduły parku).
-func _with_garden(cands: Array[Vector2i]) -> Array[Vector2i]:
+## Kandydaci na dom ze zlecenia, za którymi jest miejsce na ogród (moduły parku) - co najmniej `need` w głąb.
+func _with_garden(cands: Array[Vector2i], need: float = M * 0.5) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for c: Vector2i in cands:
 		var f: int = _face[c]
 		var pair: Vector2i = c + (Vector2i(1, 0) if f in [N, S] else Vector2i(0, 1))
-		if suburb.back_available([c, pair], f) >= M * 0.5:
+		if suburb.back_available([c, pair], f) >= need:
 			out.append(c)
 	return out
 
@@ -878,12 +882,18 @@ func _pick_model(district: int, lot: Vector2, boundary: bool, avoid: Array = [])
 	var spec: Dictionary = CATALOG[district]
 	var names: Array = spec["tall"] if boundary and spec.has("tall") else spec["models"]
 	var options: Array = []
-	for n: String in names:
-		var path: String = spec["path"] % n
-		var size: Vector3 = _model_aabb(path).size
-		var fit: float = minf(spec["max_scale"], minf(lot.x / size.x, lot.y / size.z))
-		if fit >= spec["min_scale"] * 0.85:
-			options.append([path, fit])
+	# Tylko modele, które zmieszczą się w skali z drzwiami na wzrost postaci (najpierw zwykłe
+	# drzwi, na ciasnej działce trochę niższe). Gdy żaden - [] (działka zostaje ogrodem / placem).
+	for door_h: float in [DOOR_MIN_H, DOOR_MIN_H_TIGHT]:
+		for n: String in names:
+			var path: String = spec["path"] % n
+			var size: Vector3 = _model_aabb(path).size
+			var smin: float = maxf(spec["min_scale"] * 0.85, _door_min_scale(path, door_h))
+			var fit: float = minf(maxf(spec["max_scale"], smin), minf(lot.x / size.x, lot.y / size.z))
+			if fit >= smin:
+				options.append([path, fit, smin])
+		if not options.is_empty():
+			break
 	if options.is_empty():
 		return []
 	var kit: String = _kit_of(options[0][0])
@@ -899,9 +909,26 @@ func _pick_model(district: int, lot: Vector2, boundary: bool, avoid: Array = [])
 		if same_model and attempt < 5:
 			continue
 		var fit: float = pick[1]
-		var pick_scale: float = _rng.randf_range(maxf(spec["min_scale"] * 0.85, fit * 0.82), fit)
+		var pick_scale: float = _rng.randf_range(maxf(float(pick[2]), fit * 0.82), fit)
 		return [pick[0], pick_scale, variant]
 	return []
+
+
+## Drzwi wejściowe w skali świata mają mieć co najmniej tyle [m] - postać ma ~1,7-1,8 m
+## (modele Kenney mają drzwi 0,27 j., więc w skali 6 wychodziły drzwi na 1,6 m).
+const DOOR_MIN_H: float = 2.05
+## Ciasna działka: drzwi co najmniej tyle (nadal wyżej niż postać). Gdy i tak nic się nie
+## mieści - działka zostaje ogrodem / placem zamiast domku z drzwiami "dla krasnali".
+const DOOR_MIN_H_TIGHT: float = 1.9
+
+
+## Najmniejsza skala modelu, przy której jego drzwi (nie bramy garażowe) mają DOOR_MIN_H; 0 = bez drzwi.
+func _door_min_scale(path: String, door_h: float = DOOR_MIN_H) -> float:
+	var h: float = 0.0
+	for o: Array in _openings(path):
+		if not bool(o[2]) and o.size() > 4:
+			h = maxf(h, float(o[4]))
+	return door_h / h if h > 0.05 else 0.0
 
 
 func _kit_of(path: String) -> String:
@@ -991,20 +1018,21 @@ func _openings(path: String) -> Array:
 				var col: Color = img.get_pixel(clampi(int(u.x * img.get_width()), 0, img.get_width() - 1),
 						clampi(int(u.y * img.get_height()), 0, img.get_height() - 1))
 				if col.get_luminance() < 0.33:
-					spans.append([minf(a.x, minf(b.x, c.x)), maxf(a.x, maxf(b.x, c.x)), a.z])
+					spans.append([minf(a.x, minf(b.x, c.x)), maxf(a.x, maxf(b.x, c.x)), a.z, maxf(a.y, maxf(b.y, c.y))])
 	model.free()
 	spans.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
 	var merged: Array = []
 	for sp: Array in spans:
 		if not merged.is_empty() and sp[0] <= merged[-1][1] + 0.005 and absf(sp[2] - merged[-1][2]) < 0.05:
 			merged[-1][1] = maxf(merged[-1][1], sp[1])
+			merged[-1][3] = maxf(merged[-1][3], sp[3])
 		else:
 			merged.append(sp.duplicate())
 	var out: Array = []
 	for m: Array in merged:
 		var w: float = m[1] - m[0]
 		if w > 0.08:
-			out.append([(m[0] + m[1]) * 0.5, w, w >= 0.2, m[2]])
+			out.append([(m[0] + m[1]) * 0.5, w, w >= 0.2, m[2], m[3]])  # środek, szer., garaż, z, wysokość
 	_openings_cache[path] = out
 	return out
 
@@ -1382,9 +1410,10 @@ func _plot_building(at: Callable, u0: float, u1: float, v0: float, v1: float, to
 		var path: String = IND % n
 		var size: Vector3 = _model_aabb(path).size
 		var fit: float = minf(PLOT_MAX_SCALE, minf(zw / size.x, zd / size.z))
-		if fit >= PLOT_MIN_SCALE:
+		var smin: float = maxf(PLOT_MIN_SCALE, _door_min_scale(path))  # drzwi na wzrost postaci
+		if fit >= smin:
 			# Waga = jaką część strefy zajmie hala (do kwadratu) - duże hale wypadają częściej.
-			options.append([path, fit, pow(size.x * size.z * fit * fit / (zw * zd), 2.0)])
+			options.append([path, fit, pow(size.x * size.z * fit * fit / (zw * zd), 2.0), smin])
 	if options.is_empty():
 		return []
 	var total: float = 0.0
@@ -1398,7 +1427,7 @@ func _plot_building(at: Callable, u0: float, u1: float, v0: float, v1: float, to
 			pick = o
 			break
 	var path: String = pick[0]
-	var sc: float = _rng.randf_range(maxf(PLOT_MIN_SCALE, float(pick[1]) * 0.88), pick[1])
+	var sc: float = _rng.randf_range(maxf(float(pick[3]), float(pick[1]) * 0.88), pick[1])
 	var box: AABB = _model_aabb(path)
 	var size: Vector3 = box.size * sc
 	var u: float = (u0 + u1) * 0.5 + (zw - size.x) * 0.5 * _rng.randf_range(-0.6, 0.6)
@@ -1717,6 +1746,10 @@ func _build_house(center: Vector3, d: int, furnished: bool, mods: Array = []) ->
 	add_child(house)
 	if not mods.is_empty():  # bez ogrodu z tyłu: odsunięty od ulicy, żeby zmieścił się chodnik
 		house.position = suburb.fit_house(mods, house, center, d)
+	# Krawędź ulicy w układzie domu (z = ujemne, front domu to -Z) - HouseNav sięga siatką do
+	# chodnika, pomocny klient odkłada rzeczy w ogródku przed domem.
+	var edge: Vector3 = center + Vector3(dir.x, 0, dir.y) * M * 0.5
+	house.set_meta("street_z", -(edge - house.position).dot(Vector3(dir.x, 0, dir.y)))
 	# Dom klienta: cały układ (część jedzie). Dom docelowy: meble, które już tam stoją -
 	# wolne zostają tylko miejsca z konturami na rzeczy klienta.
 	house.spawn_items(job if furnished else {"items": job.get("dest_items", [])})

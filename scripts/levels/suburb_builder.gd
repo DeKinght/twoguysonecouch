@@ -26,8 +26,13 @@ const SIDEWALK_TOP: float = 0.03
 const FENCE_V: float = SIDEWALK_W + 0.2   ## linia płotu od frontu (od krawędzi ulicy)
 const SIDE_START: float = 0.5              ## płot przy bocznej ulicy zaczyna się za frontowym
 const FRONT_INSET: float = 0.25            ## płot od ulicy kończy się przed granicą z sąsiadem
-const TARGET_SHIFT: float = SIDEWALK_W + 0.9  ## o tyle cofamy dom ze zlecenia (gdy jest ogród)
-const PAIR_CHANCE: float = 0.55
+## O tyle cofamy dom ze zlecenia: z pełnym ogrodem z tyłu (cały moduł) i z połówką - ogródek
+## przed domem (płot z szerokim wejściem, rabaty) między chodnikiem a frontem.
+const TARGET_SHIFT: float = 4.5
+const TARGET_SHIFT_HALF: float = 3.0
+## Domy mają drzwi na wzrost postaci (WorldGenerator.DOOR_MIN_H) - są duże, więc zwykle
+## stoją na działce na dwa moduły wzdłuż ulicy.
+const PAIR_CHANCE: float = 0.85
 const ORCHARD_CHANCE: float = 0.06
 const L0: float = 2.0                      ## długość nominalna przęsła
 
@@ -172,8 +177,10 @@ func plan_target(mods: Array, d: int) -> Vector3:
 	var lot: Dictionary = lots[idx]
 	var dir: Vector2i = WorldGenerator.DIRS[d]
 	var to_road := Vector3(dir.x, 0, dir.y)
-	if extra >= M * 0.5:
+	if extra >= M:
 		lot["shift"] = TARGET_SHIFT
+	elif extra >= M * 0.5:
+		lot["shift"] = TARGET_SHIFT_HALF
 	else:
 		lot["fit"] = true
 	return (lot["front"] as Vector3) - to_road * (M * 0.5 + float(lot["shift"]))
@@ -429,10 +436,12 @@ func _pick_styles(ctx: _Ctx) -> void:
 func _build_house_lot(ctx: _Ctx) -> void:
 	_pick_styles(ctx)
 	var narrow: bool = int(ctx.lot["w"]) == 1
-	var side_m: float = 0.6 if narrow else 1.0
+	var side_m: float = 0.4 if narrow else 1.0
 	var deep: bool = ctx.depth > M + 1.0
-	var front_min: float = 2.0 if deep else 0.9
-	var back_min: float = 3.0 if deep else 0.5
+	var full: bool = ctx.depth > M * 1.5 + 1.0  # cały moduł ogrodu za domem
+	# Duże domy (drzwi na wzrost postaci): na płytszej działce bliżej płotów.
+	var front_min: float = 2.0 if full else (1.2 if deep else 0.35)
+	var back_min: float = 3.0 if full else (1.5 if deep else 0.3)
 	var inner_w: float = ctx.u1 - ctx.u0
 	var inner_d: float = ctx.depth - FENCE_V
 	var street: String = gen._street_key(ctx.lot["mods"][0], ctx.lot["d"])
@@ -952,14 +961,24 @@ func _build_orchard(ctx: _Ctx) -> void:
 		_shed(ctx.at(ctx.u1 - 1.4, ctx.depth - 1.2), ctx.face_yaw)
 
 
-## Dom ze zlecenia: bez płotu od ulicy (wejście i wjazd wolne), ogród z tyłu i płoty boczne.
+## Niskie płoty od ulicy przy domu ze zlecenia (widać dom, łatwo obejść z meblem).
+const TARGET_FRONT_STYLES: Array[String] = ["picket", "ranch", "bars", "brick_bars", "hedge"]
+## Szerokość wejścia w płocie przed domem ze zlecenia (meble noszone we dwóch) [m].
+const TARGET_GATE: float = 3.6
+
+
+## Dom ze zlecenia: ogródek przed domem (niski płot z szerokim wejściem, rabaty, drzewko),
+## ogród z tyłu i płoty boczne. Dom bez miejsca przed sobą (dosunięty do chodnika) - bez płotu.
 func _build_target_lot(ctx: _Ctx) -> void:
 	_pick_styles(ctx)
+	if not ctx.front_style in TARGET_FRONT_STYLES:
+		ctx.front_style = TARGET_FRONT_STYLES[_rng.randi_range(0, TARGET_FRONT_STYLES.size() - 1)]
 	var house: Node3D = ctx.lot["house"]
 	ctx.house_u0 = -ctx.width * 0.5 + 1.0
 	ctx.house_u1 = ctx.width * 0.5 - 1.0
 	ctx.house_v0 = FENCE_V
 	ctx.house_v1 = ctx.depth * 0.5
+	var door_u: float = 0.0
 	if house != null:
 		var box: AABB = _house_box(house)
 		var corners: Array[Vector3] = [box.position, box.end, Vector3(box.position.x, 0, box.end.z), Vector3(box.end.x, 0, box.position.z)]
@@ -977,6 +996,7 @@ func _build_target_lot(ctx: _Ctx) -> void:
 			ctx.house_u1 = maxf(ctx.house_u1, u)
 			ctx.house_v0 = minf(ctx.house_v0, v)
 			ctx.house_v1 = maxf(ctx.house_v1, v)
+		door_u = (house.global_position - ctx.front).dot(ctx.along)
 		# Ścieżka z domu (Shell/Sciezka) przedłużona do chodnika.
 		var walk := house.get_node_or_null("Shell/Sciezka") as MeshInstance3D
 		if walk != null and float(ctx.lot["shift"]) > 0.0:
@@ -989,9 +1009,19 @@ func _build_target_lot(ctx: _Ctx) -> void:
 				u0 = minf(u0, u)
 				u1 = maxf(u1, u)
 				vmin = minf(vmin, -(c - ctx.front).dot(ctx.to_road))
+			door_u = (u0 + u1) * 0.5
 			if vmin > SIDEWALK_W + 0.05:
 				_paved_area(ctx, u0, u1, SIDEWALK_W, vmin + 0.02, [Color(0.6, 0.58, 0.55), Color(0, 0, 0, 0)], 0.02)
-	ctx.busy.append([ctx.house_u0 - 1.0, ctx.house_u1 + 1.0, 0.0, ctx.house_v1 + 1.2])
+	var garden: bool = ctx.house_v0 - FENCE_V > 1.8  # jest miejsce na ogródek przed domem
+	if garden:
+		# Dom + wolny korytarz od chodnika do drzwi (tędy idą meble), szerokie wejście w płocie.
+		ctx.busy.append([ctx.house_u0 - 0.5, ctx.house_u1 + 0.5, ctx.house_v0 - 0.5, ctx.house_v1 + 1.2])
+		ctx.busy.append([door_u - TARGET_GATE * 0.5, door_u + TARGET_GATE * 0.5, 0.0, ctx.house_v0])
+		ctx.gaps.append([door_u - TARGET_GATE * 0.5, door_u + TARGET_GATE * 0.5, "gate"])
+		_front_fence(ctx)
+		_front_garden(ctx)
+	else:
+		ctx.busy.append([ctx.house_u0 - 1.0, ctx.house_u1 + 1.0, 0.0, ctx.house_v1 + 1.2])
 	if ctx.rear_style == "":
 		ctx.rear_style = "hedge"
 	# Boki: od tyłu domu do końca działki (z przodu wolne przejście dookoła domu).
@@ -1017,8 +1047,8 @@ func _build_target_lot(ctx: _Ctx) -> void:
 				if ctx.is_free(u - 0.4, u + 0.4, v - 0.4, v + 0.4):
 					_bush(ctx.at(u, v), _rng.randf_range(1.5, 2.2))
 					ctx.busy.append([u - 0.6, u + 0.6, v - 0.6, v + 0.6])
-	# Z przodu tylko niskie krzewy w rogach (nie na drodze do drzwi).
-	for s: float in [-1.0, 1.0]:
+	# Bez ogródka: z przodu tylko niskie krzewy w rogach (nie na drodze do drzwi).
+	for s: float in ([] if garden else [-1.0, 1.0]):
 		var u: float = s * (ctx.width * 0.5 - 0.8)
 		if (u > ctx.house_u0 - 1.2 and u < ctx.house_u1 + 1.2) and ctx.house_v0 < FENCE_V + 1.5:
 			continue

@@ -790,8 +790,12 @@ func _do_help(pd: Pedestrian, players: Array[Player], session: JobSession) -> vo
 				_help_item.set_carrier(pd)
 				_send("_rpc_carry", [ped_id, _help_item.get_path()])
 				var nav: HouseNav = _nav()
-				var out: Vector3 = nav.house.global_transform * Vector3(_rng.randf_range(-3.5, 3.5), 0.2,
-						-JobHouse.LOT_SIZE.y * 0.5 - _rng.randf_range(0.8, 1.8))
+				# Przed dom: do ogródka za płotem (dom cofnięty od ulicy) albo tuż przed front.
+				var street_z: float = float(nav.house.get_meta("street_z", -JobHouse.LOT_SIZE.y * 0.5))
+				var out_z: float = -JobHouse.LOT_SIZE.y * 0.5 - _rng.randf_range(0.8, 1.8)
+				if street_z < -JobHouse.LOT_SIZE.y * 0.5 - 2.5:
+					out_z = street_z + SuburbBuilder.FENCE_V + _rng.randf_range(0.8, 1.5)
+				var out: Vector3 = nav.house.global_transform * Vector3(_rng.randf_range(-3.5, 3.5), 0.2, out_z)
 				if _go_to(pd, out, 0.9):
 					_help_phase = 3
 				else:
