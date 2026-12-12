@@ -390,8 +390,7 @@ func _on_job_state(pc: JobComputer) -> void:
 		_gate.locked_reason = GATE_LOCKED_TEXT if pc.accepted_job == "" else ""
 	if pc.accepted_job == "":
 		if world != null:
-			world.name = "WorldOld"  # nowe miasto może powstać, zanim to zniknie - nazwa "World" wolna
-			world.queue_free()
+			_retire_world(world)
 			world = null
 			pc.session = null
 		return
@@ -414,6 +413,7 @@ func _on_job_state(pc: JobComputer) -> void:
 		bar.close()
 		return
 	job = {} if free else JobCatalog.for_crew(JobCatalog.get_job(pc.accepted_job), pc.crew_size)
+	_drop_old_world()  # nazwa "World" musi być wolna dla nowego miasta
 	world = WorldGenerator.new()
 	world.name = "World"
 	world.job = job
@@ -430,6 +430,30 @@ func _on_job_state(pc: JobComputer) -> void:
 		await ShaderWarmup.run(world, world.city_rect())
 	if is_instance_valid(bar):
 		bar.close()
+
+
+## Stare miasto po zleceniu: najpierw tylko gaśnie (niewidoczne, bez fizyki i procesów), a znika
+## chwilę później. Pakiety ruchu i pieszych wysłane przez drugą stronę tuż przed końcem zlecenia
+## jeszcze lecą - gdyby "World" od razu zniknął, sypałyby się błędy "Node not found".
+const WORLD_LINGER: float = 2.0
+var _old_world: Node3D = null
+
+
+func _retire_world(w: Node3D) -> void:
+	_drop_old_world()
+	_old_world = w
+	w.visible = false
+	w.process_mode = Node.PROCESS_MODE_DISABLED  # fizyka zdjęta (disable_mode REMOVE), nic nie wysyła
+	get_tree().create_timer(WORLD_LINGER).timeout.connect(func() -> void:
+		if _old_world == w:
+			_drop_old_world())
+
+
+func _drop_old_world() -> void:
+	if _old_world != null and is_instance_valid(_old_world):
+		_old_world.name = "WorldOld"  # nowe miasto może powstać, zanim to zniknie - nazwa "World" wolna
+		_old_world.queue_free()
+	_old_world = null
 
 
 func _start_session(pc: JobComputer, job: Dictionary) -> void:
