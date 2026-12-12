@@ -65,10 +65,11 @@ const LOAD_GRIP_ACC: float = 7.0
 ## Ragdoll (leżący gracz / pieszy) na widłach: jak mocno ostrza trzymają kawałki ciała [m/s²].
 const RAGDOLL_GRIP_ACC: float = 12.0
 ## Sprężyna trzymająca biodra leżącego na podniesionych widłach: sztywność [N/m], tłumienie
-## [N·s/m], najwyżej taka siła [N]; odjechały dalej niż RAGDOLL_ANCHOR_BREAK [m] - puszcza.
+## [N·s/m], najwyżej taka siła [N na kg ciała - piesi są ciężsi od graczy]; odjechały dalej niż
+## RAGDOLL_ANCHOR_BREAK [m] - puszcza.
 const RAGDOLL_ANCHOR_K: float = 2500.0
 const RAGDOLL_ANCHOR_C: float = 150.0
-const RAGDOLL_ANCHOR_MAX: float = 2000.0
+const RAGDOLL_ANCHOR_MAX: float = 17.0
 const RAGDOLL_ANCHOR_BREAK: float = 0.45
 ## Od tej wysokości nad dołem [m] widły uznajemy za podniesione: leżący na nich nie wstaje,
 ## a stojący na nich jedzie z wózkiem (nie jest potrącany).
@@ -98,7 +99,8 @@ var _fork_moving: float = 0.0
 var _load_area: Area3D  ## tuż nad ostrzami - co na nich leży
 var _forks_prev_xf: Transform3D  ## poza wideł w poprzedniej klatce fizyki (prędkość dla ragdolli)
 var _forks_prev_ok: bool = false
-## Leżący na podniesionych widłach: Ragdoll -> [część ("pelvis"/"torso"), punkt w układzie wideł].
+## Leżący na podniesionych widłach: Ragdoll -> [część ("pelvis"/"torso"), punkt w układzie wideł,
+## najwyższa siła sprężyny].
 var _rag_anchor: Dictionary = {}
 ## Kopia wideł w samym wózku (nieco mniejsza): kinematyczne widły nie zderzają się ze światem,
 ## więc podniesione wchodziłyby w ściany - ta kopia zatrzymuje na nich wózek. [kształt, poza w widłach]
@@ -685,7 +687,12 @@ func _anchor_ragdoll(rag: Ragdoll, parts: Array, xf: Transform3D, inv: Transform
 			var l: Vector3 = inv * b.global_position
 			if absf(l.x) < (BLADE_X + BLADE_HALF_W + 0.02) * _k and l.y > (BLADE_TOP + 0.04) * _k \
 					and l.z > (BLADE_BACK_Z - 0.12) * _k and l.z < BLADE_TIP_Z * _k:
-				_rag_anchor[rag] = [part, l]
+				var mass_sum: float = 0.0
+				for p: Array in Ragdoll.PARTS:
+					var pb: RigidBody3D = rag.body(p[0])
+					if pb != null:
+						mass_sum += pb.mass
+				_rag_anchor[rag] = [part, l, mass_sum * RAGDOLL_ANCHOR_MAX]
 				break
 		if not _rag_anchor.has(rag):
 			return
@@ -702,7 +709,7 @@ func _anchor_ragdoll(rag: Ragdoll, parts: Array, xf: Transform3D, inv: Transform
 	var pos: Vector3 = rb.global_position
 	var rel_v: Vector3 = (xf * (back * pos) - pos) / delta - rb.linear_velocity
 	var force: Vector3 = err * RAGDOLL_ANCHOR_K + rel_v * RAGDOLL_ANCHOR_C
-	rb.apply_central_force(force.limit_length(RAGDOLL_ANCHOR_MAX))
+	rb.apply_central_force(force.limit_length(a[2]))
 
 
 func _build_bump_area() -> void:
