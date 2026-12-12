@@ -34,6 +34,9 @@ var navmesh: NavigationMesh
 var _src_static: NavigationMeshSourceGeometryData3D
 var _baking: bool = false
 var _furniture_sig: int = 0
+## Wersja siatki: rośnie po każdym przepieczeniu z meblami (0 = jeszcze bez mebli). Klient po
+## zmianie wersji liczy trasę od nowa - stara mogła prowadzić przez przesunięte łóżko.
+var version: int = 0
 ## Meble od tylu kg w górę są przeszkodą na trasie (lżejsze klient odsuwa - Pedestrian.CLIENT_PUSH_MASS).
 const FURNITURE_MASS: float = 25.0
 
@@ -154,6 +157,7 @@ func _baked(nm: NavigationMesh) -> void:
 		return
 	navmesh = nm
 	NavigationServer3D.region_set_navigation_mesh(region, nm)
+	version += 1
 
 
 ## Mapa gotowa: po synchronizacji, z wielokątami regionu (wcześniej zapytania zwracają zero).

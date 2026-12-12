@@ -51,6 +51,8 @@ const MOVE_SHARE: float = 0.5
 ## ...albo gdy w starym od tylu sekund nikogo nie ma (a coś już dowieźli).
 const AWAY_TIME: float = 30.0
 const AWAY_DIST: float = 35.0
+## Jak blisko domu musi podjechać ekipa, żeby pomocny zaczął wynosić.
+const HELP_ARRIVE_DIST := 24.0
 const TAXI_TIME: float = 5.0
 ## Pomocny: co może wynieść (kg, najdłuższy bok m) i jak często upuszcza.
 const HELP_MASS: float = 12.0
@@ -84,6 +86,7 @@ var _rng := RandomNumberGenerator.new()
 var _path := PackedVector3Array()
 var _moving: bool = false
 var _goal_pt: Vector3
+var _path_ver: int = -1     ## wersja siatki (HouseNav.version), z której jest trasa
 var _progress_d: float = INF
 var _progress_t: float = 0.0
 var _fails: int = 0
@@ -116,6 +119,8 @@ var _help_item: Grabbable = null
 var _help_phase: int = 0   ## 0 nic, 1 idzie po rzecz, 2 bierze, 3 niesie
 ## Rzeczy, do których pomocny nie umiał dojść: id -> do kiedy ich nie wybiera [ms].
 var _help_skip: Dictionary = {}
+## Pomocny zaczyna wynosić dopiero, gdy ekipa dojedzie pod dom (wcześniej czeka jak inni).
+var _help_arrived: bool = false
 var _furn_t: float = 0.0
 var _gesture: String = ""
 ## Gest "w ciszy" (z zachowania) i gest na czas mówienia (animacja rozmowy, nadpisuje ten pierwszy).
@@ -216,6 +221,9 @@ func _nav_for(i: int) -> HouseNav:
 		var nav := HouseNav.new()
 		nav.build(houses[i])
 		_navs[i] = nav
+		var session := get_parent() as JobSession
+		if session != null:
+			nav.refresh_furniture(session._items)  # od razu z obrysami mebli (w tle)
 	return _navs[i]
 
 
@@ -324,6 +332,7 @@ func _go_to(pd: Pedestrian, p: Vector3, speed: float = 1.0) -> bool:
 		return false
 	_path = pts
 	_goal_pt = to
+	_path_ver = nav.version
 	_moving = true
 	_progress_d = INF
 	_progress_t = 0.0
@@ -355,6 +364,13 @@ func _steer(pd: Pedestrian, dt: float) -> void:
 		return
 	pd.face_on = false
 	var p: Vector3 = pd.global_position
+	# Siatka przepieczona z nowymi obrysami mebli - trasa od nowa (stara mogła iść przez łóżko).
+	var nav: HouseNav = _nav()
+	if nav != null and nav.version != _path_ver:
+		_path_ver = nav.version
+		var keep: PackedVector3Array = _path
+		if not _go_to(pd, _goal_pt, _speed):
+			_path = keep
 	# Odcinki za nami - wyrzucamy (rzut na odcinek dalej niż jego koniec).
 	while _path.size() > 2:
 		var a: Vector3 = _path[0]
@@ -753,6 +769,23 @@ func _door_spot(nav: HouseNav) -> Vector3:
 
 
 ## Pomocny: bierze drobiazg z domu i wynosi przed dom (w nowym mieszkaniu - stoi i patrzy).
+## Czy pomocny może już wynosić: ekipa musi dojechać pod dom (raz - potem już działa, nawet gdy
+## ktoś odjedzie po drugi kurs), a siatka musi znać obrysy mebli (inaczej trasa przez łóżko).
+func _help_ready() -> bool:
+	var nav: HouseNav = _nav()
+	if nav == null or nav.version < 1:
+		return false
+	if _help_arrived:
+		return true
+	var home: Vector3 = nav.house.global_position
+	for pid: int in Net.players:  # nie _players_here(): wystarczy, że van stanie pod domem
+		var pl := Net.players[pid] as Player
+		if pl != null and is_instance_valid(pl) and _flat(pl.global_position, home) < HELP_ARRIVE_DIST:
+			_help_arrived = true
+			return false  # rusza w następnym kroku
+	return false
+
+
 func _do_help(pd: Pedestrian, players: Array[Player], session: JobSession) -> void:
 	if where != 0 or session == null:
 		_help_drop(pd, false)
@@ -760,6 +793,9 @@ func _do_help(pd: Pedestrian, players: Array[Player], session: JobSession) -> vo
 		return
 	match _help_phase:
 		0:
+			if not _help_ready():
+				_do_hang(pd, players)
+				return
 			_help_item = _help_pick(pd, session)
 			if _help_item == null:
 				_do_hang(pd, players)
