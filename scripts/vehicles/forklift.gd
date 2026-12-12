@@ -99,6 +99,8 @@ const ANTI_ROLL_C: float = 3.0
 const ANTI_ROLL_UNTIL: float = 0.7
 ## Odległość, od której klient nie interpoluje, tylko przeskakuje (teleport na parking).
 const SNAP_DIST: float = 15.0
+## Masa [kg] - jak zwykłe auto z ruchu (ok. 1150 kg), żeby zderzenia z nimi wypadały po równo.
+const MASS: float = 1300.0
 
 ## Replikowane z hosta: wysokość wideł [m, przy skali 2,9].
 var net_fork: float = 0.0
@@ -128,14 +130,17 @@ func _ready() -> void:
 	process_physics_priority = -1
 	_k = model_scale / BASE_SCALE
 	obstacle_half = Vector2(0.75, 1.5) * _k
-	vehicle_mass = 2600.0
+	# Masa jak zwykłego auta: prawdziwy wózek waży 3-4 t, ale wtedy auta odbijały się od niego jak
+	# od ciężarówki. Silnik i hamulce w proporcji do masy (przyspiesza i hamuje tak samo).
+	vehicle_mass = MASS
 	mass = vehicle_mass
-	engine_force_max = 2600.0
+	var per_kg: float = vehicle_mass / 2600.0
+	engine_force_max = 2600.0 * per_kg
 	max_speed_kmh = 16.0
 	reverse_speed_kmh = 14.0
-	brake_strength = 35.0
-	handbrake_strength = 90.0
-	engine_braking = 7.0
+	brake_strength = 35.0 * per_kg
+	handbrake_strength = 90.0 * per_kg
+	engine_braking = 7.0 * per_kg
 	drag_coefficient = 1.0
 	rolling_resistance = 0.02
 	max_steer = 0.55
@@ -143,6 +148,7 @@ func _ready() -> void:
 	steer_rate = 1.8
 	steer_return_rate = 2.6
 	knock_speed = 2.5
+	ped_knock_speed = 1.0  # taranuje pieszych już od ~3,5 km/h (wolniej - odpycha)
 	engine_volume_db = -8.0
 	gear_top_speeds = PackedFloat32Array([8.0, 17.0])
 	collision_layer = 1
@@ -261,10 +267,20 @@ func blame_for_item(item: Node3D) -> int:
 
 ## Czy punkt świata leży / stoi na podniesionych widłach (nad ostrzami, między oparciem a czubkami).
 func lifts(world_point: Vector3) -> bool:
-	if _forks == null or _fork_vis < FORK_MIN + LIFTED_FROM:
+	if _fork_vis < FORK_MIN + LIFTED_FROM:
+		return false
+	return over_blades(world_point)
+
+
+## Punkt leży na widłach (na dowolnej ich wysokości). `tight` - tylko nad samymi ostrzami
+## (nie obok ani przed nimi).
+func over_blades(world_point: Vector3, tight: bool = false) -> bool:
+	if _forks == null:
 		return false
 	var l: Vector3 = _forks.global_transform.affine_inverse() * world_point
-	return absf(l.x) < 0.9 * _k and l.z > (CARRIAGE_Z - 0.05) * _k and l.z < (BLADE_TIP_Z + 0.35) * _k \
+	var half_w: float = BLADE_X + BLADE_HALF_W + 0.12 if tight else 0.9
+	var tip: float = BLADE_TIP_Z + (0.05 if tight else 0.35)
+	return absf(l.x) < half_w * _k and l.z > (CARRIAGE_Z - 0.05) * _k and l.z < tip * _k \
 			and l.y > (BLADE_TOP - 0.06) * _k and l.y < (BLADE_TOP + 0.6) * _k
 
 
@@ -273,6 +289,16 @@ static func lifting(tree: SceneTree, world_point: Vector3) -> bool:
 	for node: Node in tree.get_nodes_in_group("vehicles"):
 		var fk := node as Forklift
 		if fk != null and fk.lifts(world_point):
+			return true
+	return false
+
+
+## Pieszy leżący na widłach (podniesionych, albo opuszczonych, gdy ktoś prowadzi wózek - właśnie
+## go nabiera) nie wstaje sam. Wstanie, gdy wózek z niego wyjedzie.
+static func scooping(tree: SceneTree, world_point: Vector3) -> bool:
+	for node: Node in tree.get_nodes_in_group("vehicles"):
+		var fk := node as Forklift
+		if fk != null and (fk.lifts(world_point) or (fk.driver_id() != 0 and fk.over_blades(world_point, true))):
 			return true
 	return false
 
@@ -362,6 +388,15 @@ func _server_anti_roll() -> void:
 	var roll_rate: float = angular_velocity.dot(fwd)
 	var torque: float = -(roll * ANTI_ROLL_K + roll_rate * ANTI_ROLL_C) * mass
 	apply_torque(fwd * torque)
+
+
+## Pieszy przed masztem dostaje widłami: na ich wysokości (nisko - podcięte nogi, leci na widły).
+func _ped_hit_height(ped: Pedestrian) -> float:
+	var local: Vector3 = global_transform.affine_inverse() * ped.global_position
+	if local.z < (CARRIAGE_Z - 0.1) * _k:
+		return super(ped)
+	var top: float = (_fork_vis + BLADE_TOP) * _k + global_position.y - ped.global_position.y
+	return clampf(top, 0.3, 1.4)
 
 
 func _server_forks(delta: float) -> void:

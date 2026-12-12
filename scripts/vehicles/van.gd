@@ -59,6 +59,9 @@ const FLIP_LIFT: float = 1.6
 @export_group("Inne")
 ## Od tej prędkości [m/s] potrącony gracz się przewraca.
 @export var knock_speed: float = 3.0
+## Od tej prędkości [m/s] (z jaką bok auta najeżdża na pieszego) pieszy się przewraca; wolniej
+## auto go tylko odpycha (piesi nie są dla aut przeszkodą - bez tego auto by przez nich przenikało).
+@export var ped_knock_speed: float = 1.2
 @export var door_open_time: float = 0.9
 ## Po ilu sekundach bez wejścia od kierowcy host uznaje, że puścił pedały.
 @export var input_timeout: float = 0.4
@@ -595,17 +598,13 @@ func _server_knock_players(delta: float) -> void:
 		return
 	_bump_timer = 0.1
 	var vel: Vector3 = linear_velocity
-	if vel.length() < knock_speed:
-		return
+	var fast: bool = vel.length() >= knock_speed
 	for body in _bump_area.get_overlapping_bodies():
 		var ped := body as Pedestrian
 		if ped != null and PedestrianManager.instance != null:
-			var off: Vector3 = ped.global_position - global_position
-			off.y = 0.0
-			if off.normalized().dot(vel.normalized()) >= 0.2:
-				if ped.is_standing():
-					JobSession.note_in(get_tree(), "peds_hit")  # do opinii klienta
-				PedestrianManager.instance.knock(ped, vel + off.normalized() * 2.0 + Vector3.UP * 2.0, 0.9)
+			_server_bump_pedestrian(ped)
+			continue
+		if not fast:
 			continue
 		var player := body as Player
 		if player == null or seat_of(player.get_multiplayer_authority()) >= 0:
@@ -619,6 +618,47 @@ func _server_knock_players(delta: float) -> void:
 		var push: Vector3 = vel + away.normalized() * 2.0 + Vector3.UP * 2.0
 		if player.request_knockdown(push, player.down_duration):
 			AwardTracker.server_add(player.get_multiplayer_authority(), "run_over")
+
+
+## Auto najeżdża na stojącego pieszego: liczy się prędkość punktu auta przy nim (też obracającego
+## się w miejscu) w stronę pieszego. Szybko - przewraca, wolno - odpycha na bok.
+func _server_bump_pedestrian(ped: Pedestrian) -> void:
+	if not ped.is_standing():
+		return  # leżący (ragdoll) sam zderza się z autem
+	var shape := _bump_area.get_child(0) as CollisionShape3D
+	var half: Vector3 = (shape.shape as BoxShape3D).size * 0.5
+	var local: Vector3 = _bump_area.global_transform.affine_inverse() * ped.global_position - shape.position
+	# Bok auta, przy którym stoi pieszy (normalna na zewnątrz).
+	var n: Vector3
+	if absf(local.x) / half.x > absf(local.z) / half.z:
+		n = global_basis.x * signf(local.x)
+	else:
+		n = global_basis.z * signf(local.z)
+	n.y = 0.0
+	n = n.normalized()
+	var r: Vector3 = ped.global_position - global_position
+	var v: Vector3 = linear_velocity + angular_velocity.cross(r)
+	v.y = 0.0
+	var closing: float = v.dot(n)
+	if closing >= ped_knock_speed and ped._immune_t <= 0.0:  # (świeżo wstały - tylko odepchnięty)
+		JobSession.note_in(get_tree(), "peds_hit")  # do opinii klienta
+		PedestrianManager.instance.knock(ped, v + n * 2.0 + Vector3.UP * 2.0, _ped_hit_height(ped))
+		return
+	if v.length() < 0.15:
+		return  # auto stoi - piesi sami je obchodzą
+	# Wolno (albo ociera się bokiem): wypycha go na zewnątrz, a spod przodu / tyłu także w bok -
+	# schodzi na stronę, po której stoi.
+	var push: Vector3 = n * (maxf(closing, 0.0) + 0.6)
+	if absf(n.dot(global_basis.z)) > 0.5:
+		var side: Vector3 = global_basis.x * (signf(local.x) if absf(local.x) > 0.02 else 1.0)
+		side.y = 0.0
+		push += side.normalized() * 0.6
+	ped.shove_aside(push.limit_length(Pedestrian.PUSH_MAX))
+
+
+## Na jakiej wysokości [m nad stopami] auto uderza pieszego (przewraca się od tego miejsca).
+func _ped_hit_height(_ped: Pedestrian) -> float:
+	return 0.9
 
 
 ## Statystyki kierowcy do nagród (host): zderzenia (nagły spadek prędkości) i drift na ręcznym.
