@@ -63,7 +63,8 @@ static func standings() -> Array[Dictionary]:
 	for info: Dictionary in RivalCatalog.RIVALS:
 		var st: Dictionary = Company.rival_state(info["id"])
 		out.append({"name": info["name"], "slogan": info["slogan"], "rep": float(st["rep"]), "rated": true,
-				"jobs": int(st["jobs"]), "taken": int(st["taken"]), "color": info["color"], "us": false})
+				"jobs": int(st["jobs"]), "taken": int(st["taken"]), "color": info["color"], "us": false,
+				"anger": Company.rival_value(info["id"], "anger"), "truce": Company.rival_value(info["id"], "truce")})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if not is_equal_approx(float(a["rep"]), float(b["rep"])):
 			return float(a["rep"]) > float(b["rep"])
@@ -121,6 +122,14 @@ func _row(index: int, f: Dictionary) -> Control:
 	names.add_child(ComputerScreen.label(f["name"] + ("  (wy)" if f["us"] else ""), 26,
 			US_COLOR if f["us"] else UITheme.TEXT, UITheme.title_font()))
 	names.add_child(ComputerScreen.label("„%s”" % f["slogan"], 16, UITheme.MUTED))
+	var anger: int = int(f.get("anger", 0))
+	if anger > 0 or int(f.get("truce", 0)) > 0:
+		# Wojna firm (Darkweb -> Konkurencja): jak bardzo są na was wkurzeni.
+		var war: bool = anger >= SabotageCatalog.WAR_AT
+		var text: String = "%s z wami" % SabotageCatalog.mood_name(anger).to_upper() if war \
+				else ("Wkurzeni na was" if anger > 0 else "Rozejm z wami")
+		names.add_child(ComputerScreen.label(text, 16, UITheme.DANGER_HOVER if war else
+				(Color(1.0, 0.72, 0.25) if anger > 0 else Color(0.5, 0.85, 0.55)), UITheme.title_font()))
 
 	var score := VBoxContainer.new()
 	score.alignment = BoxContainer.ALIGNMENT_CENTER

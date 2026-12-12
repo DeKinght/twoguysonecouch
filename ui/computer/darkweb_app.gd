@@ -17,7 +17,8 @@ const AMBER: Color = Color(1.0, 0.72, 0.25)
 const RED: Color = Color(1.0, 0.33, 0.3)
 const TEXT: Color = Color(0.78, 0.9, 0.8)
 const ONION_URL: String = "cichanoc4x7qbj2fzk3vd.onion"
-const TABS: Array = [["jobs", "Nocne zlecenia", "/roboty"], ["shop", "Sklep", "/sklep"], ["fence", "Paser", "/paser"]]
+const TABS: Array = [["rivals", "Konkurencja", "/konkurencja"], ["jobs", "Nocne zlecenia", "/roboty"],
+		["shop", "Sklep", "/sklep"], ["fence", "Paser", "/paser"]]
 const SPLASH: Array[String] = [
 	"> uruchamianie przeglądarki Tor...",
 	"> węzeł wejściowy ........ [ok]",
@@ -34,7 +35,9 @@ var _url: Label
 var _wallet: Label
 var _tab_buttons: Dictionary = {}
 var _pages: Dictionary = {}
-var _tab: String = "jobs"
+var _tab: String = "rivals"
+var _rivals_list: VBoxContainer
+var _rivals_key: String = "-"
 var _jobs_list: VBoxContainer
 var _shown_seed: int = -1
 var _shop_cards: Array = []  ## [item_id, Button, Label "w schowku"]
@@ -81,6 +84,7 @@ func build() -> void:
 	var pages := Control.new()
 	pages.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	site.add_child(pages)
+	_pages["rivals"] = _build_rivals_page()
 	_pages["jobs"] = _build_jobs_page()
 	_pages["shop"] = _build_shop_page()
 	_pages["fence"] = _build_fence_page()
@@ -127,6 +131,7 @@ func refresh() -> void:
 		ComputerScreen._money(Company.cash), DarkwebCatalog.reputation_name(0), items]
 	if _shown_seed != computer.board_seed:
 		_rebuild_jobs()
+	_refresh_rivals()
 	for entry: Array in _shop_cards:
 		var item: Dictionary = DarkwebCatalog.item(entry[0])
 		var blocker: String = Company.black_buy_blocker(entry[0])
@@ -276,6 +281,141 @@ func _button(text: String) -> Button:
 	b.add_theme_color_override("font_hover_color", Color.WHITE)
 	b.add_theme_color_override("font_disabled_color", Color(0.3, 0.42, 0.33))
 	return b
+
+
+# --- Konkurencja (sabotaż i wojna firm, SabotageCatalog) ---------------------------------
+
+func _build_rivals_page() -> Control:
+	var parts: Array = _page()
+	var col: VBoxContainer = parts[1]
+	var intro := mlabel("Konkurencja podbiera wam zlecenia? Zróbcie im koło pióra. Płacicie z konta firmy przez słupa - " \
+			+ "w banku zobaczycie niewinną fakturę. Każda robota może się wydać: wtedy grzywna, zła opinia " \
+			+ "i wkurzona firma, która lubi oddawać.", 17, TEXT)
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(intro)
+	# Cennik usług.
+	var menu := _panel(GREEN_FAINT)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 10)
+	menu.add_child(ComputerScreen.padded(rows, 18, 12))
+	col.add_child(menu)
+	rows.add_child(mlabel("// CENNIK", 19, GREEN))
+	for sv: Dictionary in SabotageCatalog.SERVICES:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		rows.add_child(row)
+		var icon := ComputerGlyph.make(sv["glyph"], GREEN, 40)
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(icon)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_theme_constant_override("separation", 2)
+		row.add_child(info)
+		info.add_child(mlabel(sv["name"], 19, GREEN))
+		var desc := mlabel(sv["desc"], 15, TEXT)
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.add_child(desc)
+		info.add_child(mlabel("efekt: " + SabotageCatalog.effect_text(sv), 15, GREEN_DIM))
+		var price := VBoxContainer.new()
+		price.alignment = BoxContainer.ALIGNMENT_CENTER
+		price.custom_minimum_size.x = 170
+		row.add_child(price)
+		price.add_child(mlabel(ComputerScreen._money(int(sv["price"])), 19, AMBER))
+		price.add_child(mlabel("wpadka: %d%%" % roundi(float(sv["bust"]) * 100.0), 15, RED))
+	_rivals_list = VBoxContainer.new()
+	_rivals_list.add_theme_constant_override("separation", 12)
+	col.add_child(_rivals_list)
+	return parts[0]
+
+
+func _refresh_rivals() -> void:
+	if _rivals_list == null:
+		return
+	var key: String = str([Company.rivals, Company.money, Company.jobs_done, Company.war_log, Company.hired_thief])
+	if key == _rivals_key:
+		return
+	_rivals_key = key
+	for c in _rivals_list.get_children():
+		c.queue_free()
+	_rivals_list.add_child(mlabel("konto firmy: %s" % ComputerScreen._money(Company.money), 18, AMBER))
+	for info: Dictionary in RivalCatalog.RIVALS:
+		_rivals_list.add_child(_build_rival(info))
+	_rivals_list.add_child(mlabel("// CO SIĘ DZIAŁO", 19, GREEN))
+	if Company.war_log.is_empty():
+		_rivals_list.add_child(mlabel("cisza... na razie.", 16, GREEN_DIM))
+	for ev: Dictionary in Company.war_log:
+		var line := mlabel("%s  %s" % [Time.get_datetime_string_from_unix_time(int(ev["t"])).substr(11, 5), ev["text"]],
+				16, RED if ev.get("bad", false) else GREEN)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_rivals_list.add_child(line)
+
+
+func _build_rival(info: Dictionary) -> Control:
+	var id: String = info["id"]
+	var st: Dictionary = Company.rival_state(id)
+	var anger: int = Company.rival_value(id, "anger")
+	var war: bool = anger >= SabotageCatalog.WAR_AT
+	var card := _panel(RED if war else GREEN_FAINT)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	card.add_child(ComputerScreen.padded(col, 18, 12))
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 14)
+	col.add_child(head)
+	var tile := ColorRect.new()
+	tile.color = info["color"]
+	tile.custom_minimum_size = Vector2(14, 30)
+	head.add_child(tile)
+	var name_l := mlabel("%s  //  %s★" % [info["name"], RivalCatalog.fmt(float(st["rep"]))], 22, GREEN)
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(name_l)
+	head.add_child(mlabel("nastrój: %s" % SabotageCatalog.mood_name(anger), 17, RED if war else (AMBER if anger > 0 else GREEN_DIM)))
+	var meter := FenceBar.new()
+	meter.value = anger / 100.0
+	meter.bar_color = RED if war else AMBER
+	meter.custom_minimum_size = Vector2(150, 12)
+	meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	meter.tooltip_text = "Wkurzenie: %d/100 (od %d - wojna, odwet po zleceniu coraz częstszy)" % [anger, SabotageCatalog.WAR_AT]
+	head.add_child(meter)
+
+	var status: Array[String] = []
+	if Company.rival_value(id, "slow") > 0:
+		status.append("przebite opony: jeszcze %d zlec." % Company.rival_value(id, "slow"))
+	if Company.rival_value(id, "fix") > 0:
+		status.append("kontrola skarbowa: przetarg wasz")
+	if Company.rival_value(id, "truce") > 0:
+		status.append("rozejm: jeszcze %d zlec." % Company.rival_value(id, "truce"))
+	if Company.hired_thief == id:
+		status.append("PLOTKA: nasyłają złodzieja na wasze następne zlecenie")
+	if not status.is_empty():
+		var st_l := mlabel("  •  ".join(status), 15, AMBER)
+		st_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(st_l)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	col.add_child(row)
+	for sv: Dictionary in SabotageCatalog.SERVICES:
+		var b := _button("%s  %s" % [sv["name"], ComputerScreen._money(int(sv["price"]))])
+		b.add_theme_font_size_override("font_size", 15)
+		var blocker: String = Company.sabotage_blocker(id, sv["id"])
+		b.disabled = blocker != ""
+		b.tooltip_text = blocker if blocker != "" else "%s\nwpadka: %d%%" % [SabotageCatalog.effect_text(sv), roundi(float(sv["bust"]) * 100.0)]
+		var sid: String = sv["id"]
+		b.pressed.connect(func() -> void: Company.request_sabotage(id, sid))
+		row.add_child(b)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(spacer)
+	var truce := _button("Rozejm  %s" % ComputerScreen._money(SabotageCatalog.truce_price(anger)) if anger > 0 else "Rozejm")
+	truce.add_theme_font_size_override("font_size", 15)
+	var tb: String = Company.truce_blocker(id)
+	truce.disabled = tb != ""
+	truce.tooltip_text = tb if tb != "" else "Flaszka i koperta: wkurzenie do zera, spokój na %d zlecenia" % SabotageCatalog.TRUCE_JOBS
+	truce.pressed.connect(func() -> void: Company.request_truce(id))
+	row.add_child(truce)
+	return card
 
 
 # --- Nocne zlecenia ----------------------------------------------------------------------
@@ -512,7 +652,8 @@ class Scanlines extends Control:
 
 class FenceBar extends Control:
 	var value: float = 0.0
+	var bar_color: Color = Color(0.3, 1.0, 0.45, 0.8)
 
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.1, 0.25, 0.14, 0.6))
-		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * value, size.y)), Color(0.3, 1.0, 0.45, 0.8))
+		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * value, size.y)), bar_color)

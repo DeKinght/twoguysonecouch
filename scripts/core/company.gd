@@ -13,7 +13,12 @@ extends Node
 ##   stash    - przedmioty kupione na darkwebie {id z DarkwebCatalog: ilość}
 ##   reviews  - opinie klientów (ReviewWriter), z nich ocena firmy (reputation)
 ##   jobs_done - ile zleceń firma zrobiła (ranking)
-##   rivals   - konkurencja (RivalCatalog): {id: {rep, jobs, taken}} - taken = ile ofert nam podebrali
+##   rivals   - konkurencja (RivalCatalog): {id: {rep, jobs, taken, anger, slow, fix, truce, last}} -
+##              taken = ile ofert nam podebrali; reszta to wojna firm (SabotageCatalog): wkurzenie,
+##              ile zleceń mają przebite opony, ile przetargów "ustawionych", ile zleceń rozejmu,
+##              przy którym naszym zleceniu (jobs_done) ostatnio ich sabotowaliśmy
+##   hired_thief - firma, która nasłała złodzieja na następne zlecenie ("" = nikt)
+##   war_log  - ostatnie wydarzenia wojny firm [{t, text, bad}] (Darkweb -> Konkurencja)
 ##   extras   - ustawienia auta bez ceny, np. {"plate_text": "2GUY 1C"} (tekst tablicy)
 ## Kupno/montaż zgłasza stół warsztatowy (Workbench), który pilnuje, kto przy nim stoi.
 ## Spłatę kredytu i zakupy na darkwebie zgłasza komputer (request_* -> host); na razie są
@@ -61,6 +66,9 @@ var reviews: Array = []
 var stars_hist: Array = [0, 0, 0, 0, 0]
 var jobs_done: int = 0
 var rivals: Dictionary = {}
+var hired_thief: String = ""
+var war_log: Array = []
+const WAR_LOG_MAX: int = 12
 
 
 func _ready() -> void:
@@ -239,6 +247,229 @@ func server_add_cash(amount: int) -> void:
 	_server_commit()
 
 
+# --- Sabotaż i wojna firm (SabotageCatalog) ------------------------------------------------
+
+## Pusty tekst = można kupić tę usługę na tę firmę; inaczej powód.
+func sabotage_blocker(rival_id: String, service_id: String) -> String:
+	var sv: Dictionary = SabotageCatalog.service(service_id)
+	if sv.is_empty() or RivalCatalog.find(rival_id).is_empty():
+		return "Nie ma takiej usługi"
+	if rival_value(rival_id, "last") == jobs_done:
+		return "Już im dziś napsuliście krwi - poczekajcie do następnego zlecenia"
+	if service_id == "tires" and rival_value(rival_id, "slow") > 0:
+		return "Jeszcze jeżdżą na zapasach"
+	if service_id == "tax_call" and rival_value(rival_id, "fix") > 0:
+		return "Kontrola skarbowa już u nich siedzi"
+	if money < int(sv["price"]):
+		return "Za mało pieniędzy na koncie (brakuje %d zł)" % (int(sv["price"]) - money)
+	return ""
+
+
+func request_sabotage(rival_id: String, service_id: String) -> void:
+	if multiplayer.is_server():
+		server_sabotage(rival_id, service_id)
+	else:
+		_rpc_request_sabotage.rpc_id(1, rival_id, service_id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_sabotage(rival_id: String, service_id: String) -> void:
+	server_sabotage(rival_id, service_id)
+
+
+## Host: zapłata (przez słupa - w banku niewinna faktura), potem efekt albo wpadka.
+func server_sabotage(rival_id: String, service_id: String) -> bool:
+	if not multiplayer.is_server() or sabotage_blocker(rival_id, service_id) != "":
+		return false
+	var sv: Dictionary = SabotageCatalog.service(service_id)
+	var price: int = int(sv["price"])
+	var firm: String = RivalCatalog.display_name(rival_id)
+	money -= price
+	_log(String(sv["bank_label"]), -price)
+	var st: Dictionary = rival_state(rival_id).duplicate()
+	st["last"] = jobs_done
+	st["truce"] = 0  # rozejm zerwany
+	var busted: bool = randf() < float(sv["bust"])
+	if busted:
+		var fine: int = roundi(price * SabotageCatalog.FINE_MULT / 100.0) * 100
+		money -= fine
+		_log("Grzywna: nieuczciwa konkurencja", -fine)
+		st["anger"] = mini(100, int(st.get("anger", 0)) + roundi(int(sv["anger"]) * SabotageCatalog.BUST_ANGER_MULT))
+		rivals[rival_id] = st
+		var names: Array[String] = SabotageCatalog.BUST_NAMES
+		var lines: Array = SabotageCatalog.BUST_REVIEWS[service_id]
+		_server_fake_review(lines[randi() % lines.size()],
+				names[randi() % names.size()], "Nagranie w internecie")
+		_war_event("WPADKA przy robocie „%s” na %s: grzywna %d zł, a oni wiedzą, że to wy." % [sv["name"], firm, fine], true)
+		_server_alert("Wpadka! Sabotaż %s się wydał - grzywna %d zł" % [firm, fine], "CartoonRed")
+		_server_commit()
+		return true
+	st["anger"] = mini(100, int(st.get("anger", 0)) + int(sv["anger"]))
+	match service_id:
+		"fake_reviews":
+			st["rep"] = snappedf(maxf(1.5, float(st["rep"]) - SabotageCatalog.FAKE_REVIEW_DROP), 0.01)
+			_war_event("Farma trolli zrobiła swoje: %s spada do %s★." % [firm, RivalCatalog.fmt(st["rep"])], false)
+		"tires":
+			st["slow"] = SabotageCatalog.SLOW_JOBS
+			var pc := get_tree().get_first_node_in_group("job_computer") as JobComputer
+			if pc != null:
+				pc.server_slow_rival.call_deferred(rival_id)  # po zapisie stanu (rival_value już > 0)
+			_war_event("%s stoi na flakach - przez %d zlecenia wolniej zgarniają oferty." % [firm, SabotageCatalog.SLOW_JOBS], false)
+		"tax_call":
+			st["fix"] = 1
+			_war_event("Skarbówka weszła do firmy %s - najbliższy przetarg z nimi jest wasz." % firm, false)
+	rivals[rival_id] = st
+	_server_alert("Sabotaż udany: %s (%s)" % [sv["name"], firm], "CartoonGreen")
+	_server_commit()
+	return true
+
+
+## Pusty tekst = można kupić rozejm; inaczej powód.
+func truce_blocker(rival_id: String) -> String:
+	if RivalCatalog.find(rival_id).is_empty():
+		return "Nie ma takiej firmy"
+	var anger: int = rival_value(rival_id, "anger")
+	if anger <= 0:
+		return "Nie mają do was żalu"
+	if money < SabotageCatalog.truce_price(anger):
+		return "Za mało pieniędzy na koncie"
+	return ""
+
+
+func request_truce(rival_id: String) -> void:
+	if multiplayer.is_server():
+		server_truce(rival_id)
+	else:
+		_rpc_request_truce.rpc_id(1, rival_id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_truce(rival_id: String) -> void:
+	server_truce(rival_id)
+
+
+func server_truce(rival_id: String) -> bool:
+	if not multiplayer.is_server() or truce_blocker(rival_id) != "":
+		return false
+	var st: Dictionary = rival_state(rival_id).duplicate()
+	var price: int = SabotageCatalog.truce_price(int(st.get("anger", 0)))
+	money -= price
+	_log("Reprezentacja (alkohol)", -price)
+	st["anger"] = 0
+	st["truce"] = SabotageCatalog.TRUCE_JOBS
+	rivals[rival_id] = st
+	if hired_thief == rival_id:
+		hired_thief = ""
+	_war_event("Rozejm z %s: flaszka, koperta i uścisk dłoni. Spokój na %d zlecenia." % [
+			RivalCatalog.display_name(rival_id), SabotageCatalog.TRUCE_JOBS], false)
+	_server_commit()
+	return true
+
+
+## Host: po zleceniu każda wkurzona firma (bez rozejmu) może oddać.
+func _server_retaliations() -> void:
+	if not multiplayer.is_server():
+		return
+	var any: bool = false
+	for info: Dictionary in RivalCatalog.RIVALS:
+		var id: String = info["id"]
+		var st: Dictionary = rival_state(id).duplicate()
+		var anger: int = int(st.get("anger", 0))
+		if anger <= 0 or int(st.get("truce", 0)) > 0 or randf() >= anger * SabotageCatalog.RETALIATE_RATE:
+			continue
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		var kind: String = SabotageCatalog.roll_retaliation(rng)
+		if kind == "thief" and hired_thief != "":
+			kind = "bad_review"
+		_server_retaliate(id, kind)
+		st = rival_state(id).duplicate()
+		st["anger"] = maxi(0, int(st.get("anger", 0)) - SabotageCatalog.VENT)
+		rivals[id] = st
+		any = true
+	if any:
+		_server_commit()
+
+
+func _server_retaliate(rival_id: String, kind: String) -> void:
+	var firm: String = RivalCatalog.display_name(rival_id)
+	match kind:
+		"bad_review":
+			var names: Array[String] = SabotageCatalog.TROLL_NAMES
+			_server_fake_review(SabotageCatalog.TROLL_REVIEWS[randi() % SabotageCatalog.TROLL_REVIEWS.size()] % firm,
+					names[randi() % names.size()], "Opinia w internecie")
+			_war_event("%s oddaje: fałszywa opinia 1★ na wasz temat." % firm, true)
+			_server_alert("%s wystawiła wam fałszywą opinię 1★" % firm, "CartoonRed")
+		"steal_offer":
+			var pc := get_tree().get_first_node_in_group("job_computer") as JobComputer
+			if pc == null or not pc.server_rival_steal(rival_id):
+				_server_retaliate(rival_id, "bad_review")
+				return
+			_war_event("%s podkupiła klienta z waszej giełdy." % firm, true)
+		"break_in":
+			var loss: int = mini(maxi(money, 0), roundi(randi_range(SabotageCatalog.BREAK_IN.x, SabotageCatalog.BREAK_IN.y) / 10.0) * 10)
+			if loss <= 0:
+				_server_retaliate(rival_id, "bad_review")
+				return
+			money -= loss
+			_log("Włamanie do siedziby (kasetka)", -loss)
+			_war_event("Włamanie do siedziby! Zniknęła kasetka z %d zł. Na drzwiach naklejka %s." % [loss, firm], true)
+			_server_alert("Włamanie do siedziby! Zginęło %d zł (podpis: %s)" % [loss, firm], "CartoonRed")
+		"thief":
+			hired_thief = rival_id
+			_war_event("Na mieście mówią, że %s nasłała złodzieja na wasze następne zlecenie." % firm, true)
+			_server_alert("Plotka: %s nasyła złodzieja na wasze następne zlecenie" % firm, "CartoonYellow")
+
+
+## Host: przetarg wygrany dzięki kontroli skarbowej u konkurencji.
+func server_use_fix(rival_id: String) -> void:
+	if not multiplayer.is_server():
+		return
+	var st: Dictionary = rival_state(rival_id).duplicate()
+	st["fix"] = 0
+	rivals[rival_id] = st
+	_server_commit()
+
+
+## Host: złodziej nasłany przez konkurencję wyruszył (PedThief) - plotka się spełniła.
+func server_take_hired_thief() -> String:
+	if not multiplayer.is_server() or hired_thief == "":
+		return ""
+	var id: String = hired_thief
+	hired_thief = ""
+	_server_commit()
+	return id
+
+
+## Opinia spoza zlecenia (troll konkurencji, świadek wpadki) - liczy się do oceny firmy.
+func _server_fake_review(text: String, author: String, title: String) -> void:
+	var review: Dictionary = {"stars": 1, "text": text, "name": author, "variant": randi_range(0, 2),
+			"look": randi_range(0, 3), "title": title, "pay": 0, "sub": title + "  •  bez zlecenia",
+			"t": int(Time.get_unix_time_from_system())}
+	reviews.push_front(review)
+	stars_hist[0] += 1
+	if reviews.size() > REVIEWS_MAX:
+		reviews.resize(REVIEWS_MAX)
+
+
+func _war_event(text: String, bad: bool) -> void:
+	war_log.push_front({"t": int(Time.get_unix_time_from_system()), "text": text, "bad": bad})
+	if war_log.size() > WAR_LOG_MAX:
+		war_log.resize(WAR_LOG_MAX)
+
+
+func _server_alert(text: String, style: String) -> void:
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		_rpc_alert(text, style)
+	else:
+		_rpc_alert.rpc(text, style)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_alert(text: String, style: String) -> void:
+	get_tree().call_group("hud", "show_alert", text, style)
+
+
 # --- Synchronizacja ---------------------------------------------------------------------------
 
 func _log(label: String, amount: int) -> void:
@@ -294,6 +525,11 @@ func rival_state(rival_id: String) -> Dictionary:
 	return {"rep": float(info.get("rep", 3.0)), "jobs": int(info.get("jobs", 0)), "taken": 0}
 
 
+## Pole stanu firmy z domyślną wartością (stare zapisy nie mają pól wojny firm).
+func rival_value(rival_id: String, key: String) -> int:
+	return int(rival_state(rival_id).get(key, -1 if key == "last" else 0))
+
+
 ## Host: konkurencja zgarnęła nam ofertę (minął czas albo przegrany przetarg).
 func server_rival_took(rival_id: String) -> void:
 	if not multiplayer.is_server() or RivalCatalog.find(rival_id).is_empty():
@@ -311,6 +547,9 @@ func _server_rivals_work() -> void:
 	for info: Dictionary in RivalCatalog.RIVALS:
 		var st: Dictionary = rival_state(info["id"]).duplicate()
 		st["jobs"] = int(st["jobs"]) + randi_range(0, 3)
+		st["anger"] = maxi(0, int(st.get("anger", 0)) - SabotageCatalog.ANGER_DECAY)
+		st["slow"] = maxi(0, int(st.get("slow", 0)) - 1)
+		st["truce"] = maxi(0, int(st.get("truce", 0)) - 1)
 		var rep: float = lerpf(float(st["rep"]), float(info["rep"]), 0.2) + randf_range(-0.25, 0.25)
 		st["rep"] = snappedf(clampf(rep, 1.5, 4.9), 0.01)
 		rivals[info["id"]] = st
@@ -331,6 +570,8 @@ func server_add_review(review: Dictionary) -> void:
 		_rpc_review(review)
 	else:
 		_rpc_review.rpc(review)
+	# Wojna firm: wkurzona konkurencja oddaje chwilę po rozliczeniu (osobny komunikat).
+	get_tree().create_timer(SabotageCatalog.RETALIATE_DELAY).timeout.connect(_server_retaliations)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -347,7 +588,8 @@ func server_send_to(peer_id: int) -> void:
 func _state() -> Dictionary:
 	return {"money": money, "owned": owned, "equipped": equipped, "debt": debt,
 			"history": history, "cash": cash, "stash": stash, "extras": extras, "reviews": reviews,
-			"stars_hist": stars_hist, "jobs_done": jobs_done, "rivals": rivals}
+			"stars_hist": stars_hist, "jobs_done": jobs_done, "rivals": rivals,
+			"hired_thief": hired_thief, "war_log": war_log}
 
 
 func _server_commit() -> void:
@@ -373,6 +615,8 @@ func _rpc_set_state(state: Dictionary) -> void:
 	stars_hist = state.get("stars_hist", stars_hist)
 	jobs_done = int(state.get("jobs_done", jobs_done))
 	rivals = state.get("rivals", rivals)
+	hired_thief = String(state.get("hired_thief", hired_thief))
+	war_log = state.get("war_log", war_log)
 	changed.emit()
 
 
@@ -395,6 +639,8 @@ func load_save() -> void:
 		stars_hist = _hist_from_reviews()
 	jobs_done = maxi(int(cfg.get_value("company", "jobs_done", 0)) if ok else 0, reviews.size())
 	rivals = cfg.get_value("rivals", "state", {}) if ok else {}
+	hired_thief = String(cfg.get_value("rivals", "hired_thief", "")) if ok else ""
+	war_log = cfg.get_value("rivals", "war_log", []) if ok else []
 	if not extras.has("plate_text"):
 		extras["plate_text"] = DEFAULT_PLATE
 	# Zapis z innej wersji gry: wyrzucamy części, których już nie ma w katalogu.
@@ -418,4 +664,6 @@ func _save() -> void:
 	cfg.set_value("company", "stars_hist", stars_hist)
 	cfg.set_value("company", "jobs_done", jobs_done)
 	cfg.set_value("rivals", "state", rivals)
+	cfg.set_value("rivals", "hired_thief", hired_thief)
+	cfg.set_value("rivals", "war_log", war_log)
 	cfg.save(PATH)
