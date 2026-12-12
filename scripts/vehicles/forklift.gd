@@ -67,8 +67,8 @@ const RAGDOLL_GRIP_ACC: float = 12.0
 ## Sprężyna trzymająca biodra leżącego na podniesionych widłach, na kg całego ciała (piesi są
 ## ciężsi od graczy): sztywność [N/m], tłumienie [N·s/m], najwyżej taka siła [N]. Odjechały dalej
 ## niż RAGDOLL_ANCHOR_BREAK [m] - puszcza.
-const RAGDOLL_ANCHOR_K: float = 40.0
-const RAGDOLL_ANCHOR_C: float = 2.5
+const RAGDOLL_ANCHOR_K: float = 80.0
+const RAGDOLL_ANCHOR_C: float = 4.0
 const RAGDOLL_ANCHOR_MAX: float = 20.0
 const RAGDOLL_ANCHOR_BREAK: float = 0.45
 ## Od tej wysokości nad dołem [m] widły uznajemy za podniesione: leżący na nich nie wstaje,
@@ -99,8 +99,8 @@ var _fork_moving: float = 0.0
 var _load_area: Area3D  ## tuż nad ostrzami - co na nich leży
 var _forks_prev_xf: Transform3D  ## poza wideł w poprzedniej klatce fizyki (prędkość dla ragdolli)
 var _forks_prev_ok: bool = false
-## Leżący na podniesionych widłach: Ragdoll -> [część ("pelvis"/"torso"), punkt w układzie wideł,
-## masa ciała].
+## Leżący na podniesionych widłach: Ragdoll -> {"mass": masa ciała, "points": {część: punkt
+## w układzie wideł}} (trzymane biodra / tułów).
 var _rag_anchor: Dictionary = {}
 ## Kopia wideł w samym wózku (nieco mniejsza): kinematyczne widły nie zderzają się ze światem,
 ## więc podniesione wchodziłyby w ściany - ta kopia zatrzymuje na nich wózek. [kształt, poza w widłach]
@@ -675,43 +675,47 @@ func _hold_ragdolls(delta: float) -> void:
 			_anchor_ragdoll(rag, parts, xf, inv, back, delta)
 
 
-## Sprężyna trzymająca biodra (albo tułów) leżącego na podniesionych widłach w miejscu, w którym
-## leżały, gdy widły ruszyły w górę. Tylko jeśli leżą na ostrzach: nie obok nich, a leżące na ziemi
-## zostają przy podnoszeniu pod wierzchem ostrzy (w układzie wideł opadają), więc się nie łapią.
+## Sprężyny trzymające biodra i tułów leżącego na podniesionych widłach w miejscu, w którym leżały,
+## gdy widły ruszyły w górę (ciężki tułów zwisający za ostrzem nie ściąga wtedy bioder z krawędzi).
+## Tylko części leżące na ostrzach: nie obok nich, a leżące na ziemi zostają przy podnoszeniu pod
+## wierzchem ostrzy (w układzie wideł opadają), więc się nie łapią.
 func _anchor_ragdoll(rag: Ragdoll, parts: Array, xf: Transform3D, inv: Transform3D,
 		back: Transform3D, delta: float) -> void:
 	if not _rag_anchor.has(rag):
-		for part: String in ["pelvis", "torso"]:
-			var b: RigidBody3D = rag.body(part)
-			if b == null or not parts.has(b):
-				continue
-			var l: Vector3 = inv * b.global_position
-			if absf(l.x) < (BLADE_X + BLADE_HALF_W + 0.02) * _k and l.y > (BLADE_TOP + 0.005) * _k \
-					and l.z > (BLADE_BACK_Z - 0.12) * _k and l.z < BLADE_TIP_Z * _k:
-				var mass_sum: float = 0.0
-				for p: Array in Ragdoll.PARTS:
-					var pb: RigidBody3D = rag.body(p[0])
-					if pb != null:
-						mass_sum += pb.mass
-				_rag_anchor[rag] = [part, l, mass_sum]
-				break
-		if not _rag_anchor.has(rag):
-			return
-	var a: Array = _rag_anchor[rag]
-	var rb: RigidBody3D = rag.body(a[0])
-	if rb == null or rb.freeze:
+		var mass_sum: float = 0.0
+		for p: Array in Ragdoll.PARTS:
+			var pb: RigidBody3D = rag.body(p[0])
+			if pb != null:
+				mass_sum += pb.mass
+		_rag_anchor[rag] = {"mass": mass_sum, "points": {}}
+	var a: Dictionary = _rag_anchor[rag]
+	var points: Dictionary = a["points"]
+	for part: String in ["pelvis", "torso"]:
+		if points.has(part):
+			continue
+		var b: RigidBody3D = rag.body(part)
+		if b == null or not parts.has(b):
+			continue
+		var l: Vector3 = inv * b.global_position
+		if absf(l.x) < (BLADE_X + BLADE_HALF_W + 0.02) * _k and l.y > (BLADE_TOP + 0.005) * _k \
+				and l.z > (BLADE_BACK_Z - 0.12) * _k and l.z < BLADE_TIP_Z * _k:
+			points[part] = l
+	var m: float = a["mass"]
+	for part: String in points.keys():
+		var rb: RigidBody3D = rag.body(part)
+		if rb == null or rb.freeze:
+			points.erase(part)
+			continue
+		var pos: Vector3 = rb.global_position
+		var err: Vector3 = xf * (points[part] as Vector3) - pos
+		if err.length() > RAGDOLL_ANCHOR_BREAK * _k:
+			points.erase(part)  # wyrwało (zderzenie, ktoś go ściąga) - ta część puszcza
+			continue
+		var rel_v: Vector3 = (xf * (back * pos) - pos) / delta - rb.linear_velocity
+		var force: Vector3 = (err * RAGDOLL_ANCHOR_K + rel_v * RAGDOLL_ANCHOR_C) * m
+		rb.apply_central_force(force.limit_length(RAGDOLL_ANCHOR_MAX * m))
+	if points.is_empty():
 		_rag_anchor.erase(rag)
-		return
-	var target: Vector3 = xf * (a[1] as Vector3)
-	var err: Vector3 = target - rb.global_position
-	if err.length() > RAGDOLL_ANCHOR_BREAK * _k:
-		_rag_anchor.erase(rag)  # wyrwało go (zderzenie, ktoś go ściąga) - spada
-		return
-	var pos: Vector3 = rb.global_position
-	var rel_v: Vector3 = (xf * (back * pos) - pos) / delta - rb.linear_velocity
-	var m: float = a[2]
-	var force: Vector3 = (err * RAGDOLL_ANCHOR_K + rel_v * RAGDOLL_ANCHOR_C) * m
-	rb.apply_central_force(force.limit_length(RAGDOLL_ANCHOR_MAX * m))
 
 
 func _build_bump_area() -> void:
