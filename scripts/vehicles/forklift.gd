@@ -65,6 +65,8 @@ const LOAD_GRIP_ACC: float = 7.0
 ## Ragdoll (leżący gracz / pieszy) na widłach: jak mocno trzymają kawałki ciała [m/s²]. Mocniej niż
 ## przedmioty - ciało przewieszone przez wąskie ostrza inaczej zsuwa się pod ciężarem zwisających nóg.
 const RAGDOLL_GRIP_ACC: float = 25.0
+## Środek masy leżącego na podniesionych widłach układa się najwyżej tyle [m] od środka wideł.
+const RAGDOLL_CENTER_X: float = 0.08
 ## Od tej wysokości nad dołem [m] widły uznajemy za podniesione: leżący na nich nie wstaje,
 ## a stojący na nich jedzie z wózkiem (nie jest potrącany).
 const LIFTED_FROM: float = 0.08
@@ -612,10 +614,14 @@ func _blade_shape(x0: float, x1: float) -> ConvexPolygonShape3D:
 	return blade
 
 
-## Ragdoll na podniesionych widłach (u każdego gracza - ragdolle są liczone lokalnie): kawałki
-## ciała dostają prędkość wideł w swoim punkcie (z obrotem wózka), z limitem jak tarcie.
-## Leży tułowiem albo biodrami - trzymamy całe ciało (ręce i nogi zwisają razem z nim);
-## dotyka tylko ręką / nogą - tylko ten kawałek.
+## Ragdoll na widłach (u każdego gracza - ragdolle są liczone lokalnie): kawałki ciała dostają
+## prędkość wideł w swoim punkcie (z obrotem wózka), z limitem jak tarcie.
+##  - widły opuszczone (śliskie): tylko w poprzek wideł - leżący wjeżdża na ostrza i dalej pod
+##    oparcie, ale nie zsuwa się z nich bokiem przy hamowaniu,
+##  - podniesione: w poziomie całkiem. Leży tułowiem albo biodrami - trzymamy całe ciało (ręce
+##    i nogi zwisają razem z nim), a środek masy ciała układa się bliżej środka wideł (ciało
+##    przewieszone przez wąskie ostrza inaczej przeważa na stronę cięższej połowy i spada);
+##    dotyka tylko ręką / nogą - tylko ten kawałek.
 func _hold_ragdolls(delta: float) -> void:
 	if _forks == null or _load_area == null or delta <= 0.0:
 		return
@@ -624,10 +630,8 @@ func _hold_ragdolls(delta: float) -> void:
 	var had_prev: bool = _forks_prev_ok
 	_forks_prev_xf = xf
 	_forks_prev_ok = true
-	if not had_prev or _fork_vis < FORK_MIN + FORK_SLIPPERY:
-		return
-	if prev.origin.distance_to(xf.origin) > 1.0:
-		return  # teleport (parking, przeskok u klienta) - to nie ruch
+	if not had_prev or prev.origin.distance_to(xf.origin) > 1.0:
+		return  # pierwsza klatka albo teleport (parking, przeskok u klienta) - to nie ruch
 	var on: Dictionary = {}  # Ragdoll -> kawałki w strefie
 	for body: Node3D in _load_area.get_overlapping_bodies():
 		var rb := body as RigidBody3D
@@ -642,21 +646,36 @@ func _hold_ragdolls(delta: float) -> void:
 	if on.is_empty():
 		return
 	var back: Transform3D = prev.affine_inverse()
+	var inv: Transform3D = xf.affine_inverse()
+	var side: Vector3 = xf.basis.x.normalized()  # w poprzek wideł
+	var lifted: bool = _fork_vis >= FORK_MIN + FORK_SLIPPERY
 	var max_dv: float = RAGDOLL_GRIP_ACC * delta
 	for rag: Ragdoll in on:
 		var parts: Array = on[rag]
 		var list: Array = parts
-		if parts.has(rag.body("pelvis")) or parts.has(rag.body("torso")):
+		var slide := Vector3.ZERO
+		if lifted and (parts.has(rag.body("pelvis")) or parts.has(rag.body("torso"))):
 			list = []
+			var mass_sum: float = 0.0
+			var com_x: float = 0.0
 			for p: Array in Ragdoll.PARTS:
 				var b: RigidBody3D = rag.body(p[0])
 				if b != null and not b.freeze:
 					list.append(b)
+					mass_sum += b.mass
+					com_x += b.mass * (inv * b.global_position).x
+			if mass_sum > 0.0:
+				com_x /= mass_sum
+				var lim: float = RAGDOLL_CENTER_X * _k
+				slide = side * clampf((clampf(com_x, -lim, lim) - com_x) * 3.0, -0.35, 0.35)
 		for rb: RigidBody3D in list:
 			var pos: Vector3 = rb.global_position
-			var want: Vector3 = (xf * (back * pos) - pos) / delta
+			var want: Vector3 = (xf * (back * pos) - pos) / delta + slide
 			var dv: Vector3 = want - rb.linear_velocity
-			dv.y = 0.0
+			if lifted:
+				dv.y = 0.0
+			else:
+				dv = side * dv.dot(side)
 			rb.linear_velocity += dv.limit_length(max_dv)
 
 
