@@ -19,6 +19,8 @@ func _ready() -> void:
 	_bind_key("notes", KEY_TAB)
 	_bind_key("emote", KEY_H)
 	_bind_key("horn", KEY_Q)  # klakson w aucie (VanStyle)
+	_bind_key("fork_up", KEY_UP)  # widły wózka widłowego
+	_bind_key("fork_down", KEY_DOWN)
 
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT

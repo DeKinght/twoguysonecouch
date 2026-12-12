@@ -372,7 +372,7 @@ func _update_obstacles(dt: float) -> void:
 		vf.y = 0.0
 		vf = vf.normalized() if vf.length_squared() > 0.001 else Vector3.FORWARD
 		var vel: Vector3 = (van as RigidBody3D).linear_velocity if multiplayer.is_server() else Vector3.ZERO
-		var e := Vector2(1.3, 2.75)  # van 5,5 x 2,6 m
+		var e: Vector2 = (van as Van).obstacle_half if van is Van else Vector2(1.3, 2.75)  # van 5,5 x 2,6 m
 		_add_obstacle([van.global_position, e.length(), vel, OBS_VAN, van, e, vf, _still_time(van, vel, dt)])
 	_views.clear()
 	_ray_exclude.clear()

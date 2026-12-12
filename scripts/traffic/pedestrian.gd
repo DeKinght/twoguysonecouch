@@ -1262,7 +1262,8 @@ func _tick_down(dt: float) -> void:
 	var v: float = rb.linear_velocity.length() if rb != null else 0.0
 	_down_still = _down_still + dt if v < 0.35 else 0.0
 	apply_drags()
-	if is_dragged():
+	# Ciągnięty albo leży na podniesionych widłach wózka - leży dalej (do DOWN_DRAGGED_MAX).
+	if is_dragged() or Forklift.lifting(get_tree(), pel):
 		_down_still = 0.0
 		if _state_t < DOWN_DRAGGED_MAX and pel.y > -10.0:
 			return
@@ -1276,8 +1277,8 @@ func _eject_from_cargo() -> void:
 	var pel: Vector3 = ragdoll.pelvis_position()
 	for node: Node in get_tree().get_nodes_in_group("vehicles"):
 		var van := node as Van
-		if van == null:
-			continue
+		if van == null or van.cargo_zone == null:
+			continue  # wózek widłowy nie ma paki
 		var l: Vector3 = van.global_transform.affine_inverse() * pel
 		var s: float = Van.S
 		if absf(l.x) > Van.CARGO_HALF_W_U * s + 0.1 or l.z < Van.CARGO_BACK_U * s - 0.3 \

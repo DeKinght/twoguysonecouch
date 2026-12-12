@@ -92,6 +92,8 @@ var net_seats: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 
 var net_sync: MultiplayerSynchronizer
 var cargo_zone: Area3D
+## Połowa szerokości i długości (do omijania przez ruch uliczny).
+var obstacle_half: Vector2 = Vector2(1.3, 2.75)
 
 var _door: AnimatableBody3D
 ## Gruba, niewidzialna bariera za zamkniętą klapą - tylko dla przedmiotów (żeby nie
@@ -217,9 +219,12 @@ func _physics_process(delta: float) -> void:
 		net_steer = steering
 		net_throttle = _in_throttle
 	else:
-		var t: float = 1.0 - exp(-18.0 * delta)
-		global_position = global_position.lerp(net_position, t)
-		global_basis = Basis(global_basis.get_rotation_quaternion().slerp(net_rotation, t))
+		if global_position.distance_to(net_position) > 15.0:
+			global_transform = Transform3D(Basis(net_rotation), net_position)  # teleport (parking)
+		else:
+			var t: float = 1.0 - exp(-18.0 * delta)
+			global_position = global_position.lerp(net_position, t)
+			global_basis = Basis(global_basis.get_rotation_quaternion().slerp(net_rotation, t))
 		_client_wheel_visuals(delta)
 	_animate_door(delta)
 	if _steering_wheel != null:
@@ -542,6 +547,23 @@ func _server_flip_step(delta: float) -> void:
 		collision_mask = 1 | 4  # jak w _ready: świat + przedmioty
 
 
+## Przestawia auto na parking (koniec zlecenia, gdy zostało w mieście): stoi, klapa zamknięta.
+## Siedzący jadą razem z nim (ich pozycję liczy seat_transform).
+func server_park(xf: Transform3D) -> void:
+	if not multiplayer.is_server():
+		return
+	_flip_t = -1.0
+	gravity_scale = 1.0
+	collision_mask = 1 | 4
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	global_transform = xf
+	net_position = global_position
+	net_rotation = global_basis.get_rotation_quaternion()
+	net_door_open = false
+	_door_angle = 0.0
+
+
 func _server_reset_position() -> void:
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
@@ -562,6 +584,11 @@ func _torque_curve(ratio: float) -> float:
 
 
 ## Potrącenie: gracz w pobliżu jadącego auta (nie w środku) się przewraca.
+## Jedzie razem z autem (na pace; w wózku widłowym - na widłach) - auto go nie potrąca.
+func carries(world_point: Vector3) -> bool:
+	return is_in_cargo(world_point)
+
+
 func _server_knock_players(delta: float) -> void:
 	_bump_timer -= delta
 	if _bump_timer > 0.0:
@@ -583,7 +610,7 @@ func _server_knock_players(delta: float) -> void:
 		var player := body as Player
 		if player == null or seat_of(player.get_multiplayer_authority()) >= 0:
 			continue
-		if is_in_cargo(player.global_position):
+		if carries(player.global_position):
 			continue
 		var away: Vector3 = player.global_position - global_position
 		away.y = 0.0
