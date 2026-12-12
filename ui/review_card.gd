@@ -51,7 +51,7 @@ func _ready() -> void:
 	stars.filled = int(review.get("stars", 0))
 	col.add_child(stars)
 	var sub := Label.new()
-	sub.text = "%s  •  wypłata %d zł" % [review.get("title", ""), int(review.get("pay", 0))]
+	sub.text = String(review["sub"]) if review.has("sub") else "%s  •  wypłata %d zł" % [review.get("title", ""), int(review.get("pay", 0))]
 	sub.add_theme_font_size_override("font_size", 14)
 	sub.add_theme_color_override("font_color", UITheme.MUTED)
 	col.add_child(sub)

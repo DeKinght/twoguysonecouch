@@ -59,6 +59,7 @@ var _screen_ui: ComputerScreen
 
 ## Wołane przez poziom po ustawieniu pozycji: strefa na E i świecący ekran.
 func setup(size: Vector2, center: Vector3) -> void:
+	add_to_group("job_computer")
 	screen_size = size
 	screen_center = center
 	var body := StaticBody3D.new()
@@ -195,7 +196,40 @@ func _process(delta: float) -> void:
 
 func _entry(job_id: String) -> Dictionary:
 	var job: Dictionary = JobBoard.get_offer(job_id)
-	return {"id": job_id, "left": float(job.get("offer_time", JobBoard.OFFER_TIME.y)), "taken": "", "back": 0.0}
+	var left: float = float(job.get("offer_time", JobBoard.OFFER_TIME.y))
+	if Company.rival_value(String(job.get("rival", "")), "slow") > 0:
+		left *= SabotageCatalog.SLOW_MULT  # przebite opony - konkurencja nie nadąża
+	return {"id": job_id, "left": left, "taken": "", "back": 0.0}
+
+
+## Host: konkurencja ma przebite opony - jej oferty, które już wiszą na giełdzie, też czekają dłużej.
+func server_slow_rival(rival_id: String) -> void:
+	if not multiplayer.is_server():
+		return
+	for e: Dictionary in market:
+		if e["taken"] == "" and String(JobBoard.get_offer(e["id"]).get("rival", "")) == rival_id:
+			e["left"] = float(e["left"]) * SabotageCatalog.SLOW_MULT
+	_server_broadcast_market()
+
+
+## Host (odwet konkurencji): firma podkupuje klienta - zabiera losową wolną ofertę z giełdy.
+## false = nie było czego zabrać (albo trwa zlecenie).
+func server_rival_steal(rival_id: String) -> bool:
+	if not multiplayer.is_server() or accepted_job != "":
+		return false
+	var free: Array[int] = []
+	for i in market.size():
+		if market[i]["taken"] == "":
+			free.append(i)
+	if free.is_empty():
+		return false
+	var i: int = free[randi() % free.size()]
+	var job: Dictionary = JobBoard.get_offer(market[i]["id"])
+	_server_take(i, rival_id)
+	_server_notice("%s podkupiła wam klienta: „%s”. Zemsta za sabotaż?" % [RivalCatalog.display_name(rival_id),
+			job.get("title", "przeprowadzka")], "CartoonRed")
+	_server_broadcast_market()
+	return true
 
 
 ## Host: nowa tablica (board_seed) - wszystkie oferty od nowa.
@@ -258,6 +292,10 @@ func _server_tender(peer_id: int, job_id: String) -> void:
 	var ours: float = Company.rating()
 	var won: bool = randf() < RivalCatalog.tender_chance(ours, theirs)
 	var score: String = "wasze %s★ vs %s★" % [RivalCatalog.fmt(ours), RivalCatalog.fmt(theirs)]
+	if Company.rival_value(rival, "fix") > 0:
+		won = true  # telefon do skarbówki: konkurencja nie złożyła oferty
+		score = "%s ma kontrolę skarbową" % RivalCatalog.display_name(rival)
+		Company.server_use_fix(rival)
 	if won:
 		_server_notice("Przetarg wygrany! Klient wybrał was (%s)." % score, "CartoonGreen")
 		_server_accept(peer_id, job_id)
