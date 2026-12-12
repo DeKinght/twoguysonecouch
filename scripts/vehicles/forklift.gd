@@ -1,0 +1,576 @@
+class_name Forklift
+extends Van
+## Wózek widłowy przed Siedzibą (model nowe_assety/forklift_yellow.glb).
+##
+## Dziedziczy po Vanie całą obsługę pojazdu: wsiadanie (E), jazdę liczoną na hoście, wejście
+## kierowcy przez RPC, stawianie na koła (B), potrącanie, synchronizację i dźwięk silnika.
+## Różnice:
+##  - jedno miejsce (kierowca), bez paki, klapy, półki i warsztatu,
+##  - skrętne obie osie: tylna skręca przeciwnie do przedniej (bardzo ciasne zawracanie),
+##    napęd na przednią oś (przy widłach),
+##  - widły jeżdżą góra-dół (strzałki ↑/↓). Mają własną kolizję (ciało kinematyczne), więc
+##    podnoszą przedmioty, a końcówki wideł są ścięte jak klin - wsuwają się pod rzecz stojącą
+##    na ziemi, gdy widły są opuszczone do samego dołu.
+##
+## Model to jedna bryła - koła i karetkę z widłami wycinamy z siatki w kodzie (po położeniu
+## trójkątów). Wymiary niżej są w metrach dla skali 2,9 (tak stoi w Siedzibie); przy innej
+## skali (model_scale) przeliczają się proporcjonalnie.
+
+const FORK_MODEL: PackedScene = preload("res://nowe_assety/forklift_yellow.glb")
+const BASE_SCALE: float = 2.9
+
+## Skala modelu (ustawia Siedziba z makiety w scenie Layout, zanim wózek trafi do drzewa).
+var model_scale: float = BASE_SCALE
+
+# --- Wymiary (m przy skali 2,9). Oś +Z = przód wózka (widły), +Y = góra, 0 = ziemia. ---
+## Koła: środki osi (z), wysokość środka i promień opony.
+const WHEEL_FRONT_Z: float = 0.25
+const WHEEL_REAR_Z: float = -0.975
+const WHEEL_Y: float = 0.32
+const WHEEL_R: float = 0.325
+## Wewnętrzna ściana opony (bliżej środka jest już podwozie).
+const WHEEL_INNER_FRONT: float = 0.30
+const WHEEL_INNER_REAR: float = 0.36
+const WHEEL_OUTER: float = 0.67
+## Karetka z widłami: wszystko przed masztem (z > tego) i poniżej góry oparcia.
+const CARRIAGE_Z: float = 0.585
+const CARRIAGE_TOP: float = 1.03
+## Widły: środki ostrzy (x), połowa szerokości ostrza, spód i wierzch, od-do (z).
+const BLADE_X: float = 0.216
+const BLADE_HALF_W: float = 0.068
+const BLADE_BOTTOM: float = 0.05
+const BLADE_TOP: float = 0.10
+const BLADE_BACK_Z: float = 0.70
+const BLADE_TIP_Z: float = 1.45
+## Od tego miejsca ostrze ścina się do czubka (klin pod przedmiot). Sam czubek kolizji sięga
+## trochę niżej niż spód ostrza w modelu - przy widłach na ziemi wchodzi pod rzecz, zamiast ją pchać.
+const BLADE_WEDGE_Z: float = 1.12
+const BLADE_TIP_DROP: float = 0.04
+## Zakres podnoszenia wideł [m względem pozycji z modelu]: na dole ostrza leżą na ziemi (czubek
+## kolizji jest pod nią - kinematyczne widły przez nią przechodzą, a klin wjeżdża pod rzecz),
+## na górze tyle, ile pozwala maszt.
+const FORK_MIN: float = -0.05
+const FORK_MAX: float = 0.85
+const FORK_SPEED: float = 0.32  ## m/s
+## Tarcie wideł: zwykle i przy widłach opuszczonych do końca (niżej niż FORK_SLIPPERY nad dołem).
+const FORK_GRIP: float = 1.0
+const FORK_GRIP_DOWN: float = 0.0
+const FORK_SLIPPERY: float = 0.03
+## Odchylenie podniesionych wideł do tyłu [rad].
+const FORK_TILT: float = 0.07  # ~4°
+## Jak mocno widły trzymają leżący ładunek [m/s²] (~0,7 g - jak tarcie).
+const LOAD_GRIP_ACC: float = 7.0
+## Siedzisko: wierzch i środek (z).
+const SEAT_TOP: float = 0.82
+const SEAT_Z: float = -0.42
+## Tylna oś skręca o tyle (względem przedniej), w przeciwną stronę.
+const REAR_STEER: float = 1.0
+## Odległość, od której klient nie interpoluje, tylko przeskakuje (teleport na parking).
+const SNAP_DIST: float = 15.0
+
+## Replikowane z hosta: wysokość wideł [m, przy skali 2,9].
+var net_fork: float = 0.0
+
+var _k: float = 1.0  ## model_scale / BASE_SCALE
+var _mesh_xf: Transform3D  ## siatka modelu -> układ wózka
+var _forks: AnimatableBody3D
+var _fork_vis: float = 0.0  ## u klienta: wygładzona wysokość wideł
+var _in_fork: float = 0.0
+var _in_fork_stamp: float = -100.0
+var _snd_hydraulic: AudioStreamPlayer3D
+var _fork_moving: float = 0.0
+var _load_area: Area3D  ## tuż nad ostrzami - co na nich leży (host)
+
+
+func _ready() -> void:
+	add_to_group("vehicles")
+	process_physics_priority = -1
+	_k = model_scale / BASE_SCALE
+	obstacle_half = Vector2(0.75, 1.5) * _k
+	vehicle_mass = 2600.0
+	mass = vehicle_mass
+	engine_force_max = 2600.0
+	max_speed_kmh = 16.0
+	reverse_speed_kmh = 14.0
+	brake_strength = 35.0
+	handbrake_strength = 90.0
+	engine_braking = 7.0
+	drag_coefficient = 1.0
+	rolling_resistance = 0.02
+	max_steer = 0.55
+	high_speed_steer = 0.28
+	steer_rate = 1.8
+	steer_return_rate = 2.6
+	knock_speed = 2.5
+	engine_volume_db = -8.0
+	gear_top_speeds = PackedFloat32Array([8.0, 17.0])
+	collision_layer = 1
+	collision_mask = 1 | 4
+	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+	center_of_mass = Vector3(0, 0.45, -0.3) * _k  # nisko i z tyłu (przeciwwaga)
+	can_sleep = false
+
+	_build_model()
+	_build_frame_collision()
+	_build_fork_collision()
+	_build_bump_area()
+	_build_audio()
+	for p: AudioStreamPlayer3D in [_snd_idle, _snd_drive, _snd_start]:
+		p.position = Vector3(0, 0.8, -0.9) * _k
+	_snd_gear.position = Vector3(0, 0.5, -0.3) * _k
+	_snd_brake.position = Vector3(0, 0.3, 0.0) * _k
+	for p: AudioStreamPlayer3D in _snd_door:
+		p.position = Vector3(0, 1.0, -0.4) * _k
+	_snd_hydraulic = _make_player("engine_idle", Vector3(0, 0.6, 0.5) * _k, true, 6.0)
+	_snd_hydraulic.volume_db = -80.0
+
+	net_position = global_position
+	net_rotation = global_basis.get_rotation_quaternion()
+	_start_transform = global_transform
+	_setup_sync()
+	_place_forks(0.0)
+
+	if multiplayer.is_server():
+		Net.peer_left.connect(_server_free_seats_of)
+		_set_brakes(engine_braking * 4.0, engine_braking * 4.0)
+	else:
+		freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+		freeze = true
+
+
+func _physics_process(delta: float) -> void:
+	if multiplayer.is_server():
+		if global_position.y < FALL_Y:
+			_server_reset_position()
+		if _flip_t >= 0.0:
+			_server_flip_step(delta)
+		else:
+			_server_drive(delta)
+			_server_rear_steer()
+		_server_forks(delta)
+		_server_hold_load(delta)
+		_server_knock_players(delta)
+		if AwardTracker.active:
+			_server_track_awards(delta)
+		net_position = global_position
+		net_rotation = global_basis.get_rotation_quaternion()
+		net_speed = linear_velocity.dot(global_basis.z)
+		net_steer = steering
+		net_throttle = _in_throttle
+	else:
+		if global_position.distance_to(net_position) > SNAP_DIST:
+			global_transform = Transform3D(Basis(net_rotation), net_position)
+		else:
+			var t: float = 1.0 - exp(-18.0 * delta)
+			global_position = global_position.lerp(net_position, t)
+			global_basis = Basis(global_basis.get_rotation_quaternion().slerp(net_rotation, t))
+		_client_wheel_visuals(delta)
+	_place_forks(delta)
+
+
+func _process(delta: float) -> void:
+	_update_audio(delta)
+	# Pompa hydrauliki: brzęczy, gdy widły jadą.
+	_fork_moving = move_toward(_fork_moving, 0.0, delta * 3.0)
+	var on: bool = _fork_moving > 0.01 and _engine_on
+	if on and not _snd_hydraulic.playing:
+		_snd_hydraulic.play()
+	elif not on and _snd_hydraulic.playing:
+		_snd_hydraulic.stop()
+	if on:
+		_snd_hydraulic.pitch_scale = 1.9
+		_snd_hydraulic.volume_db = -14.0 + linear_to_db(maxf(0.01, _fork_moving))
+
+
+# --- API dla graczy ---------------------------------------------------------------
+
+func seat_transform(_seat: int) -> Transform3D:
+	var feet_y: float = SEAT_TOP * _k + 0.65 - 0.9
+	return global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3(0, feet_y, SEAT_Z * _k))
+
+
+func exit_points(_seat: int) -> Array[Vector3]:
+	var pts: Array[Vector3] = [
+		Vector3(1.25, 0.1, SEAT_Z) * _k, Vector3(-1.25, 0.1, SEAT_Z) * _k,
+		Vector3(0, 0.1, -2.1) * _k, Vector3(1.25, 0.1, -1.3) * _k, Vector3(-1.25, 0.1, -1.3) * _k,
+		Vector3(0, 0.1, 2.3) * _k,
+	]
+	var out: Array[Vector3] = []
+	for p in pts:
+		out.append(global_transform * p)
+	return out
+
+
+## Wózek nie ma paki.
+func is_in_cargo(_world_point: Vector3) -> bool:
+	return false
+
+
+## Rzecz na widłach (nikt jej nie trzyma) psuje się na konto kierowcy.
+func blame_for_item(item: Node3D) -> int:
+	if driver_id() == 0 or _forks == null:
+		return 0
+	var l: Vector3 = _forks.global_transform.affine_inverse() * item.global_position
+	if absf(l.x) < 0.7 * _k and l.z > CARRIAGE_Z * _k and l.z < (BLADE_TIP_Z + 0.5) * _k \
+			and l.y > -0.2 and l.y < 1.6 * _k:
+		return driver_id()
+	return 0
+
+
+## Wysokość wideł nad ziemią [m] (do podpowiedzi).
+func fork_height() -> float:
+	return (net_fork - FORK_MIN) * _k
+
+
+## Kierowca woła co klatkę fizyki (oprócz send_drive_input): -1 w dół, 0 stop, 1 w górę.
+func send_fork_input(dir: float) -> void:
+	if multiplayer.is_server():
+		_server_set_fork(multiplayer.get_unique_id(), dir)
+	else:
+		rpc_fork_input.rpc_id(1, dir)
+
+
+## Dopisek do podpowiedzi kierowcy.
+func driver_hint() -> String:
+	return "%s/%s widły (%d cm)" % [Settings.event_text("fork_up"), Settings.event_text("fork_down"),
+			roundi(fork_height() * 100.0)]
+
+
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func rpc_fork_input(dir: float) -> void:
+	if multiplayer.is_server():
+		_server_set_fork(multiplayer.get_remote_sender_id(), dir)
+
+
+func _server_set_fork(peer_id: int, dir: float) -> void:
+	if peer_id != driver_id():
+		return
+	_in_fork = clampf(dir, -1.0, 1.0)
+	_in_fork_stamp = Time.get_ticks_msec() / 1000.0
+
+
+## Postawienie na parkingu (koniec zlecenia): widły na dół do pozycji z modelu.
+func server_park(xf: Transform3D) -> void:
+	super(xf)
+	net_fork = 0.0
+
+
+func _server_interact(peer_id: int, action: String) -> void:
+	if action == "exit" or action == "seat%d" % SEAT_DRIVER:
+		super(peer_id, action)
+
+
+# --- Jazda i widły (host) ------------------------------------------------------------
+
+## Tylna oś skręca przeciwnie do przedniej (przednią ustawia VehicleBody3D.steering).
+func _server_rear_steer() -> void:
+	for i in _wheels.size():
+		if not _wheel_front[i]:
+			_wheels[i].steering = -steering * REAR_STEER
+
+
+func _server_forks(delta: float) -> void:
+	var now: float = Time.get_ticks_msec() / 1000.0
+	if driver_id() == 0 or now - _in_fork_stamp > input_timeout:
+		_in_fork = 0.0
+	var before: float = net_fork
+	net_fork = clampf(net_fork + _in_fork * FORK_SPEED * delta, FORK_MIN, FORK_MAX)
+	if net_fork != before:
+		_fork_moving = 1.0
+
+
+## Widły na wysokość z net_fork (u klienta płynnie). Ciało kinematyczne - przesunięte
+## podnosi to, co na nim leży.
+func _place_forks(delta: float) -> void:
+	if _forks == null:
+		return
+	if multiplayer.is_server():
+		_fork_vis = net_fork
+	else:
+		if absf(net_fork - _fork_vis) > 0.002:
+			_fork_moving = 1.0
+		_fork_vis = net_fork if delta <= 0.0 else lerpf(_fork_vis, net_fork, 1.0 - exp(-15.0 * delta))
+	# Podniesione odchylają się lekko do tyłu (jak maszt w prawdziwym wózku) - ładunek nie zsuwa
+	# się przy hamowaniu. Obrót wokół dołu karetki.
+	var tilt: float = FORK_TILT * clampf((_fork_vis - FORK_MIN - FORK_SLIPPERY) / 0.12, 0.0, 1.0)
+	var pivot := Vector3(0.0, BLADE_BOTTOM, CARRIAGE_Z) * _k
+	var rot := Basis(Vector3.RIGHT, -tilt)
+	_forks.transform = Transform3D(rot, pivot - rot * pivot + Vector3(0.0, _fork_vis * _k, 0.0))
+	# Opuszczone do końca są śliskie: rzecz wjeżdża po klinie na ostrza i dalej pod oparcie,
+	# zamiast jechać przed widłami. Podniesione trzymają ładunek tarciem (nie zsuwa się w jeździe).
+	var grip := _forks.physics_material_override
+	var want: float = FORK_GRIP_DOWN if _fork_vis < FORK_MIN + FORK_SLIPPERY else FORK_GRIP
+	if grip != null and grip.friction != want:
+		grip.friction = want
+
+
+func _client_wheel_visuals(delta: float) -> void:
+	_wheel_spin += net_speed / (WHEEL_R * _k) * delta
+	for i in _wheel_meshes.size():
+		var steer: float = net_steer if _wheel_front[i] else -net_steer * REAR_STEER
+		_wheel_meshes[i].rotation = Vector3(_wheel_spin, steer, 0.0)
+
+
+# --- Budowa ---------------------------------------------------------------------------
+
+func _interaction_points(peer_id: int) -> Array[Dictionary]:
+	var pts: Array[Dictionary] = []
+	if seat_of(peer_id) >= 0:
+		return pts
+	for side: float in [1.0, -1.0]:
+		pts.append({"id": "seat%d" % SEAT_DRIVER, "pos": Vector3(0.7 * side, 1.05, SEAT_Z) * _k,
+				"radius": 1.0, "text": _seat_text(SEAT_DRIVER)})
+	return pts
+
+
+func _seat_text(seat: int) -> String:
+	if net_seats[seat] != 0:
+		return "Zajęte (%s)" % Net.get_player_name(net_seats[seat])
+	return "Wsiądź na wózek widłowy"
+
+
+## Dzieli siatkę modelu na: nadwozie, karetkę z widłami i 4 koła (po położeniu trójkątów).
+func _build_model() -> void:
+	var inst: Node3D = FORK_MODEL.instantiate()
+	var mi: MeshInstance3D = null
+	for node: Node in inst.find_children("*", "MeshInstance3D", true, false):
+		mi = node as MeshInstance3D
+		break
+	if mi == null or not (mi.mesh is ArrayMesh):
+		inst.free()
+		push_warning("Forklift: brak siatki w modelu")
+		return
+	var to_root := Transform3D.IDENTITY
+	var n: Node = mi
+	while n != inst:
+		to_root = (n as Node3D).transform * to_root
+		n = n.get_parent()
+	# Model: widły w stronę -X -> obrót o 90° wokół Y (widły w +Z), spód na ziemi.
+	var turn := Transform3D(Basis(Vector3.UP, PI * 0.5).scaled(Vector3.ONE * model_scale), Vector3.ZERO) * to_root
+	var box: AABB = turn * mi.mesh.get_aabb()
+	_mesh_xf = Transform3D(Basis.IDENTITY, Vector3(0, -box.position.y, 0)) * turn
+	var src := mi.mesh as ArrayMesh
+	var material: Material = mi.get_active_material(0)
+	if material == null:
+		material = src.surface_get_material(0)
+	inst.free()
+
+	var arrays: Array = src.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	# Grupy: 0 nadwozie, 1 karetka, 2..5 koła (lewe/prawe przednie, lewe/prawe tylne).
+	var wheel_centers: Array[Vector3] = [
+		Vector3(0.48, WHEEL_Y, WHEEL_FRONT_Z), Vector3(-0.48, WHEEL_Y, WHEEL_FRONT_Z),
+		Vector3(0.53, WHEEL_Y, WHEEL_REAR_Z), Vector3(-0.53, WHEEL_Y, WHEEL_REAR_Z),
+	]
+	var groups: Array[PackedInt32Array] = []
+	for g in 6:
+		groups.append(PackedInt32Array())
+	var inv_k: float = 1.0 / _k
+	for t in range(0, idx.size(), 3):
+		var c: Vector3 = _mesh_xf * ((verts[idx[t]] + verts[idx[t + 1]] + verts[idx[t + 2]]) / 3.0) * inv_k
+		var group: int = 0
+		if c.z > CARRIAGE_Z and c.y < CARRIAGE_TOP:
+			group = 1
+		else:
+			for w in 4:
+				var wc: Vector3 = wheel_centers[w]
+				var inner: float = WHEEL_INNER_FRONT if w < 2 else WHEEL_INNER_REAR
+				if c.x * signf(wc.x) > inner and absf(c.x) < WHEEL_OUTER + 0.05 \
+						and Vector2(c.z - wc.z, c.y - wc.y).length() < WHEEL_R + 0.02:
+					group = 2 + w
+					break
+		for k in 3:
+			groups[group].append(idx[t + k])
+
+	var body := MeshInstance3D.new()
+	body.name = "Model"
+	body.mesh = _mesh_part(arrays, groups[0], material)
+	body.transform = _mesh_xf
+	add_child(body)
+
+	_forks = AnimatableBody3D.new()
+	_forks.name = "Forks"
+	_forks.collision_layer = 1  # jak świat: przedmioty i gracze na nim stoją
+	_forks.collision_mask = 0
+	_forks.sync_to_physics = false  # jedzie z wózkiem (jak klapa vana)
+	var grip := PhysicsMaterial.new()
+	grip.friction = FORK_GRIP
+	_forks.physics_material_override = grip
+	add_child(_forks)
+	add_collision_exception_with(_forks)
+	var fork_mesh := MeshInstance3D.new()
+	fork_mesh.name = "Carriage"
+	fork_mesh.mesh = _mesh_part(arrays, groups[1], material)
+	fork_mesh.transform = _mesh_xf
+	_forks.add_child(fork_mesh)
+
+	_build_wheels_fk(arrays, groups, material, wheel_centers)
+
+
+func _mesh_part(arrays: Array, indices: PackedInt32Array, material: Material) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	if indices.is_empty():
+		return mesh
+	var part: Array = arrays.duplicate()
+	part[Mesh.ARRAY_INDEX] = indices
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part)
+	mesh.surface_set_material(0, material)
+	return mesh
+
+
+## Koła: u hosta fizyczne (VehicleWheel3D z siatką w środku), u klientów same siatki obracane
+## ręcznie (jak w Vanie - zamrożony VehicleBody3D liczyłby koła z NaN).
+func _build_wheels_fk(arrays: Array, groups: Array[PackedInt32Array], material: Material,
+		centers: Array[Vector3]) -> void:
+	var stiffness: float = 80.0
+	var rest: float = 0.12
+	var sag: float = 9.8 / (2.0 * stiffness)
+	var names: Array[String] = ["WheelFL", "WheelFR", "WheelBL", "WheelBR"]
+	for w in 4:
+		var center: Vector3 = centers[w] * _k
+		var front: bool = w < 2
+		_wheel_front.append(front)
+		var holder := Node3D.new()
+		holder.name = "Visual" + names[w]
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = _mesh_part(arrays, groups[2 + w], material)
+		mesh.transform = Transform3D(Basis.IDENTITY, -center) * _mesh_xf
+		holder.add_child(mesh)
+		_wheel_meshes.append(holder)
+		if not multiplayer.is_server():
+			holder.position = center
+			add_child(holder)
+			continue
+		var wheel := VehicleWheel3D.new()
+		wheel.name = names[w]
+		wheel.use_as_steering = front    # tylną oś skręcamy ręcznie (przeciwnie)
+		wheel.use_as_traction = front    # napęd na oś przy widłach
+		wheel.wheel_radius = WHEEL_R * _k
+		wheel.wheel_rest_length = rest
+		wheel.suspension_travel = 0.08
+		wheel.suspension_stiffness = stiffness
+		wheel.suspension_max_force = vehicle_mass * 9.8 * 3.0
+		wheel.damping_compression = 0.8
+		wheel.damping_relaxation = 0.9
+		wheel.wheel_friction_slip = 2.2
+		wheel.wheel_roll_influence = 0.02
+		wheel.position = center + Vector3.UP * (rest - sag)
+		add_child(wheel)
+		_wheels.append(wheel)
+		_wheel_rest_y.append(center.y + rest)
+		wheel.add_child(holder)
+
+
+func _build_frame_collision() -> void:
+	var boxes: Array = [
+		[Vector3(-0.60, 0.20, -1.42), Vector3(0.60, 0.95, 0.56)],    # podwozie z przeciwwagą
+		[Vector3(-0.36, 0.15, 0.40), Vector3(0.36, 1.71, 0.60)],     # maszt
+		[Vector3(-0.48, 1.62, -0.85), Vector3(0.48, 1.80, 0.59)],    # dach ochronny
+		[Vector3(0.40, 0.95, -0.85), Vector3(0.48, 1.62, -0.75)],    # słupki dachu
+		[Vector3(-0.48, 0.95, -0.85), Vector3(-0.40, 1.62, -0.75)],
+		[Vector3(0.40, 0.95, 0.10), Vector3(0.48, 1.62, 0.25)],
+		[Vector3(-0.48, 0.95, 0.10), Vector3(-0.40, 1.62, 0.25)],
+	]
+	for b: Array in boxes:
+		_add_box(b[0] * _k, b[1] * _k)
+
+
+## Kolizja wideł (w ciele kinematycznym): dwa ostrza z klinem na końcu i oparcie karetki.
+func _build_fork_collision() -> void:
+	for side: float in [1.0, -1.0]:
+		var x0: float = (side * BLADE_X - BLADE_HALF_W) * _k
+		var x1: float = (side * BLADE_X + BLADE_HALF_W) * _k
+		var pts := PackedVector3Array()
+		for x: float in [x0, x1]:
+			pts.append(Vector3(x, BLADE_BOTTOM * _k, BLADE_BACK_Z * _k))
+			pts.append(Vector3(x, BLADE_TOP * _k, BLADE_BACK_Z * _k))
+			pts.append(Vector3(x, BLADE_TOP * _k, BLADE_WEDGE_Z * _k))
+			pts.append(Vector3(x, BLADE_BOTTOM * _k, BLADE_WEDGE_Z * _k))
+			pts.append(Vector3(x, (BLADE_BOTTOM - BLADE_TIP_DROP + 0.004) * _k, BLADE_TIP_Z * _k))
+			pts.append(Vector3(x, (BLADE_BOTTOM - BLADE_TIP_DROP) * _k, BLADE_TIP_Z * _k))
+		var blade := ConvexPolygonShape3D.new()
+		blade.points = pts
+		var shape := CollisionShape3D.new()
+		shape.name = "Blade%s" % ("L" if side > 0.0 else "R")
+		shape.shape = blade
+		_forks.add_child(shape)
+	# Strefa "co leży na widłach" (tylko host jej używa).
+	_load_area = Area3D.new()
+	_load_area.name = "Load"
+	_load_area.collision_layer = 0
+	_load_area.collision_mask = 4  # przedmioty
+	_load_area.monitorable = false
+	_load_area.monitoring = multiplayer.is_server()
+	var area_shape := CollisionShape3D.new()
+	var ab := BoxShape3D.new()
+	var amn := Vector3(-0.55, BLADE_TOP - 0.03, 0.70) * _k
+	var amx := Vector3(0.55, BLADE_TOP + 0.08, BLADE_TIP_Z) * _k
+	ab.size = amx - amn
+	area_shape.shape = ab
+	area_shape.position = (amn + amx) * 0.5
+	_load_area.add_child(area_shape)
+	_forks.add_child(_load_area)
+	var back := CollisionShape3D.new()
+	back.name = "Backrest"
+	var bb := BoxShape3D.new()
+	var mn := Vector3(-0.48, BLADE_BOTTOM, 0.60) * _k
+	var mx := Vector3(0.48, 1.0, 0.71) * _k
+	bb.size = mx - mn
+	back.shape = bb
+	back.position = (mn + mx) * 0.5
+	_forks.add_child(back)
+
+
+## Tarcie na ruchomym ciele kinematycznym słabo trzyma ładunek (zsuwa się przy hamowaniu),
+## więc rzeczom leżącym na podniesionych widłach dopasowujemy prędkość poziomą (i obrót wokół
+## pionu) do wideł - z ograniczeniem jak przy tarciu: mocne szarpnięcie dalej zrzuca ładunek.
+func _server_hold_load(delta: float) -> void:
+	if _load_area == null or net_fork < FORK_MIN + FORK_SLIPPERY:
+		return
+	var rid: RID = _forks.get_rid()
+	var fv: Vector3 = PhysicsServer3D.body_get_state(rid, PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY)
+	var fw: Vector3 = PhysicsServer3D.body_get_state(rid, PhysicsServer3D.BODY_STATE_ANGULAR_VELOCITY)
+	var max_dv: float = LOAD_GRIP_ACC * delta
+	for body: Node3D in _load_area.get_overlapping_bodies():
+		var item := body as Grabbable
+		if item == null or item.freeze or item.holder_count > 0 or item.carrier != null:
+			continue
+		var want: Vector3 = fv + fw.cross(item.global_position - _forks.global_position)
+		var dv: Vector3 = want - item.linear_velocity
+		dv.y = 0.0
+		if dv.length() > max_dv:
+			dv = dv.normalized() * max_dv
+		item.apply_central_impulse(dv * item.mass)
+		var dw: float = clampf(fw.y - item.angular_velocity.y, -max_dv * 2.0, max_dv * 2.0)
+		item.angular_velocity.y += dw
+
+
+func _build_bump_area() -> void:
+	_bump_area = Area3D.new()
+	_bump_area.name = "BumpArea"
+	_bump_area.collision_layer = 0
+	_bump_area.collision_mask = 2 | Pedestrian.LAYER
+	_bump_area.monitorable = false
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.6, 1.8, 3.2) * _k
+	shape.shape = box
+	shape.position = Vector3(0, 0.9, 0) * _k
+	_bump_area.add_child(shape)
+	add_child(_bump_area)
+
+
+func _setup_sync() -> void:
+	var cfg := SceneReplicationConfig.new()
+	for prop: String in [":net_position", ":net_rotation", ":net_speed", ":net_steer", ":net_throttle",
+			":net_seats", ":net_fork"]:
+		var path := NodePath(prop)
+		cfg.add_property(path)
+		cfg.property_set_replication_mode(path, SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
+	net_sync = MultiplayerSynchronizer.new()
+	net_sync.name = "NetSync"
+	net_sync.replication_config = cfg
+	net_sync.replication_interval = 1.0 / 30.0
+	net_sync.public_visibility = not multiplayer.is_server()
+	add_child(net_sync)

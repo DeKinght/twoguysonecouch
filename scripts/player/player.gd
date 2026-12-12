@@ -1659,9 +1659,16 @@ func _seated_process(delta: float) -> void:
 			steer = Input.get_axis("move_right", "move_left")
 			handbrake = Input.is_action_pressed("jump")
 		vehicle.send_drive_input(throttle, steer, handbrake)
-		interact_hint = "%d km/h   •   %s/%s gaz/hamulec   •   %s ręczny   •   %s" % [
+		var extra: String = ""
+		if vehicle.has_method("send_fork_input"):  # wózek widłowy: strzałki = widły
+			var fork: float = 0.0
+			if not Settings.input_blocked():
+				fork = Input.get_axis("fork_down", "fork_up")
+			vehicle.call("send_fork_input", fork)
+			extra = "   •   " + str(vehicle.call("driver_hint"))
+		interact_hint = "%d km/h   •   %s/%s gaz/hamulec   •   %s ręczny%s   •   %s" % [
 			roundi(vehicle.speed_kmh()), Settings.event_text("move_forward"), Settings.event_text("move_back"),
-			Settings.event_text("jump"), keys]
+			Settings.event_text("jump"), extra, keys]
 	else:
 		interact_hint = keys
 

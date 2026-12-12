@@ -21,6 +21,8 @@ const ACTIONS: Array = [
 	["shove", "Popchnij kumpla"],
 	["flop", "Padnij (ragdoll)"],
 	["camera_toggle", "Kamera w aucie (1. / 3. osoba)"],
+	["fork_up", "Widły w górę (wózek widłowy)"],
+	["fork_down", "Widły w dół (wózek widłowy)"],
 	["notes", "Notes ze zleceniem"],
 	["emote", "Emotki (trzymaj - koło)"],
 ]

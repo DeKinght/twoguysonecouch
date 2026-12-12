@@ -159,8 +159,48 @@ func _setup_runtime(layout: Node3D) -> void:
 		pc.state_changed.connect(func() -> void: _on_job_state(pc))
 
 	_setup_workbench(layout)
+	_setup_forklift(layout)
 
 
+## Wózek widłowy: w makiecie (Layout/Yard/Forklift) stoi nieruchomy model - tu zamieniamy go
+## na jeżdżący wózek w tym samym miejscu i skali. Makieta zostaje w scenie, żeby w edytorze
+## dało się przestawić miejsce postoju. Stała nazwa = ta sama ścieżka RPC u wszystkich.
+func _setup_forklift(layout: Node3D) -> void:
+	var stand := layout.find_child("Forklift", true, false) as Node3D
+	if stand == null:
+		return
+	var model := stand.get_node_or_null("Model") as Node3D
+	var xf: Transform3D = stand.global_transform
+	stand.get_parent().remove_child(stand)  # od razu bez kolizji makiety
+	stand.queue_free()
+	var fk := Forklift.new()
+	fk.name = "Forklift"
+	if model != null:
+		fk.model_scale = model.scale.x
+	# Model w makiecie ma widły w stronę -X, wózek - w stronę +Z.
+	var park := Transform3D(xf.basis.orthonormalized() * Basis(Vector3.UP, -PI * 0.5), xf.origin + Vector3.UP * 0.05)
+	fk.transform = global_transform.affine_inverse() * park
+	add_child(fk)
+
+
+## Koniec zlecenia: auto i wózek zostawione w mieście wracają przed Siedzibę (host; pozycję
+## dostaną klienci). Van staje na podjeździe (węzeł VanDriveway) z zamkniętą paką, wózek na
+## swoim miejscu z makiety.
+func _park_vehicles() -> void:
+	if not multiplayer.is_server():
+		return
+	var van := get_node_or_null("Van") as Van
+	var spot := get_node_or_null("VanDriveway") as Node3D
+	if van != null and spot != null and not _at_hq(van.global_position):
+		van.server_park(spot.global_transform)
+	var fk := get_node_or_null("Forklift") as Forklift
+	if fk != null and not _at_hq(fk.global_position):
+		fk.server_park(fk._start_transform)
+
+
+## Na działce Siedziby (hala, podjazd, plac) - nie w mieście.
+func _at_hq(p: Vector3) -> bool:
+	return WorldGenerator.HQ_RECT.grow(1.0).has_point(Vector2(p.x, p.z))
 ## Stół warsztatowy (węzeł "Workbench" w scenie Layout): E = ulepszanie auta.
 ## Działa tylko między zleceniami i gdy auto stoi w Siedzibie.
 func _setup_workbench(layout: Node3D) -> void:
@@ -182,8 +222,8 @@ func _setup_workbench(layout: Node3D) -> void:
 	bench.blocker_check = func() -> String:
 		if pc != null and pc.accepted_job != "":
 			return "nieczynny w trakcie jazdy po mieście" if pc.is_free_roam() else "nieczynny w trakcie zlecenia"
-		if not _is_inside_hq(van.global_position):
-			return "wjedź autem do garażu"
+		if not _at_hq(van.global_position):
+			return "podjedź autem pod Siedzibę"
 		return ""
 	bench.setup(use_box)
 
@@ -405,6 +445,7 @@ func _on_job_state(pc: JobComputer) -> void:
 		_gate.locked_reason = GATE_LOCKED_TEXT if pc.accepted_job == "" else ""
 	if pc.accepted_job == "":
 		if world != null:
+			_park_vehicles()
 			_retire_world(world)
 			world = null
 			pc.session = null
