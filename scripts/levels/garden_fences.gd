@@ -38,6 +38,9 @@ const THICK: float = 0.22          ## grubość kolizji przęsła
 var types: Dictionary = {}
 ## Przęsła: [rodzaj, a, b] (numer = indeks).
 var panels: Array = []
+## Prostokąty (świat, XZ), w których nie może stać płot - np. narożniki chodnika na zakrętach.
+## Przęsła są przy budowie przycinane do ich krawędzi.
+var keep_out: Array[Rect2] = []
 
 var _broken: Dictionary = {}       ## numer -> {"t": czas, "node": rozbite przęsło}
 var _shapes: Array[CollisionShape3D] = []
@@ -80,8 +83,54 @@ func panel_transform(i: int) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(1.0, 1.0, k)), (a + b) * 0.5)
 
 
+## Przycina przęsła do prostokątów keep_out (zostają kawałki na zewnątrz, krótkie znikają).
+func _clip_keep_out() -> void:
+	if keep_out.is_empty():
+		return
+	var out: Array = []
+	for p: Array in panels:
+		var pieces: Array = [[p[1], p[2]]]
+		for r: Rect2 in keep_out:
+			var next: Array = []
+			for seg: Array in pieces:
+				next.append_array(_outside(seg[0], seg[1], r))
+			pieces = next
+		for seg: Array in pieces:
+			if (seg[0] as Vector3).distance_to(seg[1]) >= 0.25:
+				out.append([p[0], seg[0], seg[1]])
+	panels = out
+
+
+## Części odcinka a-b poza prostokątem r (Liang-Barsky w XZ).
+static func _outside(a: Vector3, b: Vector3, r: Rect2) -> Array:
+	var d := Vector2(b.x - a.x, b.z - a.z)
+	var t0: float = 0.0
+	var t1: float = 1.0
+	for k in 4:
+		var pk: float = [-d.x, d.x, -d.y, d.y][k]
+		var qk: float = [a.x - r.position.x, r.end.x - a.x, a.z - r.position.y, r.end.y - a.z][k]
+		if absf(pk) < 1e-6:
+			if qk < 0.0:
+				return [[a, b]]  # równolegle i na zewnątrz
+			continue
+		var t: float = qk / pk
+		if pk < 0.0:
+			t0 = maxf(t0, t)
+		else:
+			t1 = minf(t1, t)
+	if t0 >= t1:
+		return [[a, b]]
+	var res: Array = []
+	if t0 > 0.0:
+		res.append([a, a.lerp(b, t0)])
+	if t1 < 1.0:
+		res.append([a.lerp(b, t1), b])
+	return res
+
+
 ## Po wygenerowaniu miasta: rysowanie, kolizje, siatka do zderzeń.
 func build() -> void:
+	_clip_keep_out()
 	var by_key: Dictionary = {}
 	for i in panels.size():
 		var mid: Vector3 = ((panels[i][1] as Vector3) + (panels[i][2] as Vector3)) * 0.5

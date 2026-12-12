@@ -42,8 +42,10 @@ const FURNITURE_MASS: float = 25.0
 func build(h: JobHouse) -> void:
 	house = h
 	var half: Vector2 = JobHouse.LOT_SIZE * 0.5
-	area = AABB(Vector3(-half.x - SIDE, -1.0, -half.y - FRONT),
-			Vector3(JobHouse.LOT_SIZE.x + SIDE * 2.0, 12.0, JobHouse.LOT_SIZE.y + FRONT + SIDE))
+	# Z przodu co najmniej FRONT, a przy domu cofniętym od ulicy (ogródek) - aż do chodnika.
+	var front: float = maxf(FRONT, -float(house.get_meta("street_z", -half.y)) - half.y + 1.0)
+	area = AABB(Vector3(-half.x - SIDE, -1.0, -half.y - front),
+			Vector3(JobHouse.LOT_SIZE.x + SIDE * 2.0, 12.0, JobHouse.LOT_SIZE.y + front + SIDE))
 	for d in house.find_children("*", "Door", true, false):
 		doors.append(d as Door)
 
