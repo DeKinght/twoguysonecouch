@@ -436,6 +436,7 @@ func _emote_animations() -> Dictionary:
 	return {
 		"smoke": EmoteSmoke.build_animation(self),
 		"beer": EmoteBeer.build_animation(self),
+		"pocket": Pocketing.build_animation(self),  # lepkie ręce (nie ma jej w kole emotek)
 	}
 
 

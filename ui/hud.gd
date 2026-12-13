@@ -262,6 +262,9 @@ func _refresh_prompt() -> void:
 		price = h.value if h.has_value() else -1.0
 		extra = "kółko myszy: odległość"
 		to_move = h.required
+	elif player != null and player.pocketing != null and player.pocketing.is_active():
+		title = "Chowasz do kieszeni..."
+		extra = "puść [%s], żeby przestać" % Settings.event_text("interact")
 	elif is_instance_valid(grabber.looked_at):  # przedmiot mógł właśnie zostać zniszczony
 		var l: Grabbable = grabber.looked_at
 		key = Settings.event_text("grab")
@@ -269,6 +272,9 @@ func _refresh_prompt() -> void:
 		mass = l.mass
 		price = l.value if l.has_value() else -1.0
 		to_move = l.required  # widać też, gdy podświetlenie już zgasło (ktoś ją ruszył)
+		if player != null and player.pocketing != null and player.pocketing.can_start_on(l):
+			extra = "przytrzymaj [%s]: do kieszeni" % Settings.event_text("interact") \
+					if player.pocketing.in_reach(l) else "podejdź bliżej, żeby schować do kieszeni"
 	elif _usable() != null:
 		key = Settings.event_text("interact")
 		title = _usable().interact_text()
@@ -334,11 +340,14 @@ func _refresh_crosshair() -> void:
 	_crosshair.visible = player == null or player.emotes == null or not player.emotes.is_playing()
 	var holding: bool = is_instance_valid(grabber.held)
 	_crosshair.set_state(is_instance_valid(grabber.looked_at) or _usable() != null, holding)
+	_crosshair.progress = player.pocketing.progress() if player != null and player.pocketing != null else -1.0
 
 
 ## Biała kropka z obrysem; nad czymś do złapania / użycia rośnie i żółknie (z "plaśnięciem");
 ## przy trzymaniu - żółty pierścień.
 class Crosshair extends Control:
+	## Postęp czynności trwającej chwilę (chowanie do kieszeni) 0..1, -1 = brak.
+	var progress: float = -1.0
 	var _active: bool = false
 	var _holding: bool = false
 	var _radius: float = 4.5
@@ -370,6 +379,10 @@ class Crosshair extends Control:
 		if dot > 0.5:
 			draw_circle(Vector2.ZERO, dot + 2.5, ink)
 			draw_circle(Vector2.ZERO, dot, _color)
+		if progress >= 0.0:
+			draw_arc(Vector2.ZERO, 20.0, 0.0, TAU, 48, Color(ink, 0.6), 9.0, true)
+			if progress > 0.005:
+				draw_arc(Vector2.ZERO, 20.0, -PI * 0.5, -PI * 0.5 + TAU * progress, 48, UITheme.HUD_YELLOW, 5.0, true)
 
 
 ## Kondycja: łuk pod celownikiem - widać go tylko, gdy nie jest pełna; czerwienieje

@@ -44,6 +44,9 @@ extends RigidBody3D
 @export var start_frozen: bool = false
 ## Do przewiezienia w zleceniu: lekko pulsuje na żółto, dopóki ktoś go nie złapie (LPM).
 @export var required: bool = false
+## Łup (lepkie ręce): rodzaj z LootCatalog ("" = zwykła rzecz). Drobne można schować do
+## kieszeni (Pocketing), resztę wywieźć do Siedziby (LootTracker).
+var loot: String = ""
 
 @export_group("Szkody")
 ## Wartość w zł - spada przy uderzeniach.

@@ -5,8 +5,10 @@ extends ComputerApp
 ##   Nocne zlecenia - DarkwebCatalog.contracts(ziarno tablicy); przyjmowanie: wkrótce
 ##   Sklep          - nielegalne narzędzia (DarkwebCatalog.ITEMS), płatne brudną gotówką
 ##                    (Company.cash) - kupno przez Company.request_black_buy
-##   Paser          - ile płaci za łupy z nocnych robót (DarkwebCatalog.FENCE)
-## Na razie wszystko do oglądania: przyciski są wyszarzone z podpowiedzią, dlaczego.
+##   Paser          - stawki (DarkwebCatalog.FENCE), kryjówka z łupami ze zleceń (Company.loot,
+##                    "lepkie ręce") - sprzedaż: Company.request_fence; pralnia brudnej gotówki
+##                    (Company.request_launder) - wraca na konto jako faktura za "doradztwo"
+## Nocne zlecenia na razie do oglądania: przyciski są wyszarzone z podpowiedzią, dlaczego.
 
 const BG: Color = Color(0.03, 0.04, 0.035)
 const PANEL: Color = Color(0.05, 0.075, 0.06)
@@ -41,6 +43,12 @@ var _rivals_key: String = "-"
 var _jobs_list: VBoxContainer
 var _shown_seed: int = -1
 var _shop_cards: Array = []  ## [item_id, Button, Label "w schowku"]
+var _hideout_list: VBoxContainer
+var _hideout_total: Label
+var _fence_btn: Button
+var _launder_info: Label
+var _launder_btn: Button
+var _hideout_key: String = "-"
 var _splash: Control
 var _splash_text: Label
 var _splash_time: float = 0.0
@@ -127,8 +135,9 @@ func refresh() -> void:
 	var items: int = 0
 	for id: String in Company.stash:
 		items += int(Company.stash[id])
-	_wallet.text = "gotówka: %s\nzaufanie: %s\nschowek: %d szt." % [
-		ComputerScreen._money(Company.cash), DarkwebCatalog.reputation_name(0), items]
+	_wallet.text = "gotówka: %s\nzaufanie: %s\nschowek: %d szt. • kryjówka: %d" % [
+		ComputerScreen._money(Company.cash), DarkwebCatalog.reputation_name(0), items, Company.loot.size()]
+	_refresh_hideout()
 	if _shown_seed != computer.board_seed:
 		_rebuild_jobs()
 	_refresh_rivals()
@@ -565,8 +574,9 @@ func _build_item_card(item: Dictionary) -> Control:
 func _build_fence_page() -> Control:
 	var parts: Array = _page()
 	var col: VBoxContainer = parts[1]
-	var intro := mlabel("Łupy z nocnych robót zostawiacie w kryjówce. Paser zabiera je w nocy i płaci gotówką - " \
-			+ "bez faktur, bez śladu na koncie firmy. Gotówka idzie na sprzęt ze Sklepu.", 17, TEXT)
+	var intro := mlabel("Co się u klienta \"przykleiło do rąk\" i dojechało do Siedziby, ląduje w kryjówce. " \
+			+ "Paser zabiera to i płaci gotówką - bez faktur, bez śladu na koncie firmy. Gotówka idzie " \
+			+ "na sprzęt ze Sklepu albo do pralni.", 17, TEXT)
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(intro)
 	var table := _panel(GREEN_FAINT)
@@ -597,20 +607,88 @@ func _build_fence_page() -> Control:
 		pct.custom_minimum_size = Vector2(190, 0)
 		pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.add_child(pct)
-	var empty := _panel(Color(0.3, 0.3, 0.3, 0.4), Color(0, 0, 0, 0))
+	# Kryjówka: łupy przywiezione ze zleceń (lepkie ręce) - paser bierze wszystko naraz.
+	col.add_child(mlabel("// KRYJÓWKA", 20, GREEN))
+	var hide := _panel(GREEN_FAINT)
+	var hide_col := VBoxContainer.new()
+	hide_col.add_theme_constant_override("separation", 8)
+	hide.add_child(ComputerScreen.padded(hide_col, 18, 14))
+	col.add_child(hide)
+	_hideout_list = VBoxContainer.new()
+	_hideout_list.add_theme_constant_override("separation", 6)
+	hide_col.add_child(_hideout_list)
 	var sell := HBoxContainer.new()
 	sell.add_theme_constant_override("separation", 14)
-	empty.add_child(ComputerScreen.padded(sell, 16, 10))
-	var lbl := mlabel("w kryjówce: brak łupów", 17, GREEN_DIM)
-	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	sell.add_child(lbl)
-	var b := _button("Sprzedaj wszystko")
-	b.disabled = true
-	b.tooltip_text = "Najpierw trzeba coś ukraść"
-	sell.add_child(b)
-	col.add_child(empty)
+	hide_col.add_child(sell)
+	_hideout_total = mlabel("", 18, AMBER)
+	_hideout_total.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hideout_total.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	sell.add_child(_hideout_total)
+	_fence_btn = _button("Sprzedaj wszystko")
+	_fence_btn.pressed.connect(func() -> void: Company.request_fence())
+	sell.add_child(_fence_btn)
+	# Pralnia: brudna gotówka -> konto firmy (faktura "za doradztwo"), pralnia bierze swoje.
+	col.add_child(mlabel("// PRALNIA", 20, GREEN))
+	var wash := _panel(GREEN_FAINT)
+	var wash_col := VBoxContainer.new()
+	wash_col.add_theme_constant_override("separation", 8)
+	wash.add_child(ComputerScreen.padded(wash_col, 18, 14))
+	col.add_child(wash)
+	var wash_intro := mlabel("Konsulting Złoty Strzał wystawi firmie fakturę za \"usługi doradcze\". " \
+			+ "Gotówka znika, pieniądze wracają na konto - czyste jak łza. Prowizja: %d%%." \
+			% roundi((1.0 - LootCatalog.LAUNDER_KEEP) * 100.0), 16, TEXT)
+	wash_intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	wash_col.add_child(wash_intro)
+	var wash_row := HBoxContainer.new()
+	wash_row.add_theme_constant_override("separation", 14)
+	wash_col.add_child(wash_row)
+	_launder_info = mlabel("", 18, AMBER)
+	_launder_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_launder_info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	wash_row.add_child(_launder_info)
+	_launder_btn = _button("Wypierz gotówkę")
+	_launder_btn.pressed.connect(func() -> void: Company.request_launder())
+	wash_row.add_child(_launder_btn)
 	return parts[0]
+
+
+func _refresh_hideout() -> void:
+	if _hideout_list == null:
+		return
+	var blocker: String = Company.fence_blocker()
+	_fence_btn.disabled = blocker != ""
+	_fence_btn.tooltip_text = blocker
+	_hideout_total.text = "paser da: %s" % ComputerScreen._money(Company.fence_total())
+	var wash: String = Company.launder_blocker()
+	_launder_btn.disabled = wash != ""
+	_launder_btn.tooltip_text = wash
+	_launder_info.text = "%s gotówki -> %s na koncie" % [ComputerScreen._money(Company.cash),
+			ComputerScreen._money(Company.launder_amount())]
+	var key: String = str(Company.loot)
+	if key == _hideout_key:
+		return
+	_hideout_key = key
+	for c in _hideout_list.get_children():
+		c.queue_free()
+	if Company.loot.is_empty():
+		_hideout_list.add_child(mlabel("pusto. coś leży u klienta na komodzie? drobne rzeczy same wchodzą do kieszeni...",
+				16, GREEN_DIM))
+		return
+	for it: Dictionary in Company.loot:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		_hideout_list.add_child(row)
+		var n := mlabel("• " + String(it.get("name", "?")), 17, GREEN)
+		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(n)
+		var worth := mlabel("warte %s" % ComputerScreen._money(int(it.get("value", 0))), 15, GREEN_DIM)
+		worth.custom_minimum_size = Vector2(190, 0)
+		worth.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(worth)
+		var price := mlabel(ComputerScreen._money(int(it.get("price", 0))), 17, AMBER)
+		price.custom_minimum_size = Vector2(140, 0)
+		price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(price)
 
 
 # --- Ekran łączenia ----------------------------------------------------------------------

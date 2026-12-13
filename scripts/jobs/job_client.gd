@@ -127,6 +127,8 @@ var _gesture: String = ""
 var _gest_base: String = ""
 var _talk_g: String = ""
 var _talk_t: float = 0.0
+## Lepkie ręce: jak długo [s] widzi, że ktoś (peer) chowa coś do kieszeni.
+var _pocket_seen: Dictionary = {}
 
 # U wszystkich.
 var _bubble: ClientBubble
@@ -179,9 +181,9 @@ static func mood_word(m: float) -> String:
 	return "Wkurwiony"
 
 
-## Do rozliczenia (JobCatalog.compute_result) i opinii.
+## Do rozliczenia (JobCatalog.compute_result), opinii i lepkich rąk (LootTracker).
 func state() -> Dictionary:
-	return {"trait": trait_id, "mood": mood, "tally": tally.duplicate()}
+	return {"trait": trait_id, "mood": mood, "tally": tally.duplicate(), "variant": int(client.get("variant", 0))}
 
 
 func _process(_delta: float) -> void:
@@ -494,6 +496,7 @@ func _think(pd: Pedestrian, session: JobSession) -> void:
 	_act_t += THINK
 	_doors_on_path(pd)
 	_check_events(pd, session)
+	_watch_loot(pd)
 	if not pd.is_standing():
 		return
 	if _leash(pd):
@@ -1004,6 +1007,84 @@ func _check_events(pd: Pedestrian, session: JobSession) -> void:
 	_last_delivered = session.delivered_count
 
 
+# --- Lepkie ręce (host) ---------------------------------------------------------------------------
+
+## Tyle [m] widzi, jak ktoś chowa coś do kieszeni, i tyle [s] musi na to patrzeć, żeby załapać.
+const CATCH_DIST: float = 10.0
+const CATCH_TIME: float = 0.7
+## Kąt widzenia (cos połowy kąta) - z boku i z tyłu nie widzi; tuż obok czuje i tak.
+const SIGHT_COS: float = 0.3
+const SIGHT_NEAR: float = 2.0
+## Jego rzecz w czyichś rękach, dalej niż tyle [m] od miejsca, gdzie leżała - "a to dokąd?".
+const LOOT_MOVED: float = 1.2
+
+
+## Patrzy, czy ktoś nie chowa czegoś do kieszeni (awantura) i czy nie wynosi jego drobiazgów.
+func _watch_loot(pd: Pedestrian) -> void:
+	var tracker := LootTracker.of(get_tree())
+	if tracker == null:
+		return
+	if not pd.is_standing():
+		_pocket_seen.clear()
+		return
+	for peer: int in tracker.pocketing.keys():
+		var pl := Net.players.get(peer) as Player
+		if pl == null or not is_instance_valid(pl) or not _notices(pd, pl, CATCH_DIST):
+			_pocket_seen.erase(peer)
+			continue
+		_pocket_seen[peer] = float(_pocket_seen.get(peer, 0.0)) + THINK
+		if float(_pocket_seen[peer]) >= CATCH_TIME:
+			_catch_pocketing(pd, pl, peer, tracker)
+			return
+	if where != 0:
+		return  # w nowym mieszkaniu myśli, że to część przeprowadzki
+	for it in tracker.items:
+		if not is_instance_valid(it):
+			continue
+		var item := it as Grabbable
+		if item.holder_count == 0 or tracker.seen.has(String(item.name)) or tracker.moved(item) < LOOT_MOVED:
+			continue
+		for peer: int in item.holders:
+			var pl := Net.players.get(peer) as Player
+			if pl != null and is_instance_valid(pl) and _notices(pd, pl, 9.0):
+				tracker.seen[String(item.name)] = true
+				_hurt(5.0, "")
+				_note("client_saw_loot")
+				_face(pd, pl.global_position)
+				_say_event("saw_loot", "angry" if trait_id in ["nerwus", "sknera", "pedant"] else "normal", true,
+						item.item_name)
+				return
+
+
+## Widzi gracza: blisko, przed sobą (albo tuż obok) i nic nie zasłania.
+func _notices(pd: Pedestrian, pl: Player, max_d: float) -> bool:
+	var to: Vector3 = pl.global_position - pd.global_position
+	to.y = 0.0
+	var d: float = to.length()
+	if d > max_d:
+		return false
+	if d > SIGHT_NEAR:
+		var fwd: Vector3 = pd.facing()
+		fwd.y = 0.0
+		if fwd.length() > 0.01 and fwd.normalized().dot(to / d) < SIGHT_COS:
+			return false
+	return _sees(pd, pl)
+
+
+## Przyłapał kogoś na chowaniu do kieszeni: awantura, a po zleceniu przeliczy wszystko.
+func _catch_pocketing(pd: Pedestrian, pl: Player, peer: int, tracker: LootTracker) -> void:
+	tracker.server_catch(peer)
+	_pocket_seen.clear()
+	_stop(pd)
+	_face(pd, pl.global_position)
+	_hurt(30.0, "")
+	_note("client_caught_theft")
+	_act = ""
+	var line: String = _pick_line("caught")
+	if line != "":
+		_say_line(ClientLines._capital(line), "angry", true, "caught")
+
+
 func _on_damage(peer_id: int, item_name: String, loss: int) -> void:
 	if not _ready_host or where < 0:
 		if peer_id == Ledger.THIEF:
@@ -1213,6 +1294,8 @@ func _say_line(text: String, tone: String, _important: bool = false, kind: Strin
 ## Jak gada (animacja): wkurzony - kłóci się, przy grubej sprawie tupie; zadowolony - kiwa
 ## głową; opowieści - z pasją; nerwus - z ręką na biodrze.
 func _talk_clip(tone: String, kind: String) -> String:
+	if tone == "angry" and kind == "caught":
+		return "stomp"
 	if tone == "angry" and kind in ["damage_big", "knocked", "stolen", "late"] and mood < 45.0:
 		return "stomp"
 	if tone == "angry" or mood < ClientLines.MID_FROM:

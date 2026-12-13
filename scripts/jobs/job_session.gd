@@ -150,10 +150,18 @@ func credit_by_peer() -> Dictionary:
 	return {"delivered": delivered, "placed": placed}
 
 
-## Stan do rozliczenia (JobCatalog.compute_result).
+## Stan do rozliczenia (JobCatalog.compute_result). "theft" - lepkie ręce po rozliczeniu
+## (LootTracker.outcome), pusty w trakcie zlecenia.
 func stats() -> Dictionary:
+	var loot: LootTracker = loot_tracker()
 	return {"delivered": delivered_count, "placed": placed_count, "total": total_count,
-			"delivered_value": delivered_value, "placed_value": placed_value}
+			"delivered_value": delivered_value, "placed_value": placed_value,
+			"theft": loot.outcome if loot != null else {}}
+
+
+## Lepkie ręce (LootTracker) albo null.
+func loot_tracker() -> LootTracker:
+	return get_node_or_null("Loot") as LootTracker
 
 
 ## Rozliczenie (host): pozycje i suma - patrz JobCatalog.compute_result.

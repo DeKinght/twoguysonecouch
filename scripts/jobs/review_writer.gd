@@ -3,13 +3,14 @@ extends RefCounted
 ## Opinia klienta po zleceniu (liczy host): gwiazdki i tekst nawiązujący do tego, co się działo.
 ##
 ## Gwiazdki: z wypłaty względem idealnej (w niej są już szkody, braki, rzeczy nie na miejscu
-## i spóźnienie), do tego kradzież (−1) i szybka robota (+½).
+## i spóźnienie), do tego kradzież (−1), lepkie ręce ekipy (przyłapani −1, braki odkryte po
+## robocie −1) i szybka robota (+½).
 ## Tekst: powitanie (w stylu klienta - ziomek / kark, ClientPersona) + 1-3 zdania o wydarzeniach
 ## (najważniejsze pierwsze: kradzież, zniszczenia, braki...) + pożegnanie zależne od gwiazdek.
 ##
 ## ctx (JobComputer, host): job, result (JobCatalog.compute_result), time_left, damage (zł, bez
 ## kradzieży), worst (najbardziej obita rzecz), destroyed / stolen (nazwy), events (JobSession),
-## stats (zsumowane statystyki ekipy z AwardTracker).
+## stats (zsumowane statystyki ekipy z AwardTracker), theft (LootTracker.outcome - lepkie ręce).
 
 ## Wypłata / idealna wypłata, od której jest 1 i 5 gwiazdek.
 const PAY_SHARE_MIN: float = 0.2
@@ -125,6 +126,8 @@ const VOICE_EVENTS: Dictionary = {
 	0: {
 		"stolen": ["Yo, jakiś typ zajumał mi z chodnika – {items} – a ziomki nawet nie kumały, bracie.",
 				"Bracie, {items} – pyk i nie ma. Złodziej szybszy niż Usain Bolt."],
+		"theft_caught": ["Yo, typ chował moje rzeczy do kieszeni, jakby to był jego chill room. Widziałem wszystko, bracie."],
+		"theft_found": ["Bracie, po ich wyjeździe patrzę – {loot} – nie ma. Zwrot plus kara i jesteśmy kwita. Prawie."],
 		"thief_scared": ["Propsy, że pogoniliście złodzieja, spierdalał jak w GTA."],
 		"destroyed": ["{Items} – rozjebane w drobny mak, mordo. Tego się nie da odzobaczyć."],
 		"damage_heavy": ["{zl} zł strat, bracie. Za tyle to miałbym nowe Jordany. Dwie pary."],
@@ -146,6 +149,8 @@ const VOICE_EVENTS: Dictionary = {
 	},
 	1: {
 		"stolen": ["Jakiś frajer zajumał mi sprzed nosa – {items} – a chłopaki stali jak klawisze na spacerniaku."],
+		"theft_caught": ["Przyłapałem jednego, jak mi chował fanty do kieszeni. Na rejonie za coś takiego się zęby zbiera."],
+		"theft_found": ["Po robocie brakowało: {loot}. Mnie się nie okrada, frajerzy. Zwrócili z nawiązką."],
 		"thief_scared": ["Złodzieja pogonili, git. Jumać na moim rejonie? Nie ma takiej opcji."],
 		"destroyed": ["{Items} – w drzazgi. Za takie coś pod celą to by się płaciło inaczej."],
 		"damage_heavy": ["{zl} zł strat. Za mniej ludzie u nas chodzili w gipsie.",
@@ -175,6 +180,8 @@ const VOICE_EVENTS: Dictionary = {
 	},
 	2: {
 		"stolen": ["Jakiś łobuz ukradł mi sprzed domu – {items} – a chłopcy nic, gapy jedne."],
+		"theft_caught": ["Złapałam jednego za rękę, jak mi do kieszeni chował! Złodzieje, łachudry, policję wołać!"],
+		"theft_found": ["Liczę po nich wszystko, a tu brakuje – {loot}! Ja mam wszystko spisane w zeszycie, łobuzy."],
 		"thief_scared": ["Złodzieja pogonili, aż się kurzyło. Jak mój Zdzisiu w siedemdziesiątym ósmym."],
 		"destroyed": ["{Items} – w drobny mak. To było jeszcze z wiana, psiakrew!"],
 		"damage_heavy": ["{zl} zł strat. Tyle to ja mam emerytury przez dwa miesiące!",
@@ -202,6 +209,8 @@ const VOICE_EVENTS: Dictionary = {
 	},
 	3: {
 		"stolen": ["Złodziej zawinął mi sprzed domu – {items} – a ja go nie dogonię, ja mam klapki."],
+		"theft_caught": ["Jeden pakował moje rzeczy do kieszeni. Ja pakuję do kieszeni tylko kabanosy, i to swoje."],
+		"theft_found": ["Po ich wyjeździe patrzę: {loot} – zniknęło. Szybciej niż moja pizza, a to wyczyn."],
 		"thief_scared": ["Złodzieja pogonili. Ja bym nie pogonił, ale kibicowałem z całych sił."],
 		"destroyed": ["{Items} – w drzazgi. Odkładałem na to trzy wypłaty bez piwa!"],
 		"damage_heavy": ["{zl} zł strat. Za tyle to ja mam kebaby na pół roku.",
@@ -234,6 +243,12 @@ const EVENTS: Dictionary = {
 	"stolen": ["Jakiś typ zawinął mi sprzed nosa – {items} – a {ekipa} stali jak słupy soli.",
 			"Zniknęło mi z chodnika: {items}. Złodziej spierdolił, a ja zostałem z niczym.",
 			"Kurwa, w biały dzień poszło z ulicy: {items}. Kto zostawia rzeczy na chodniku?!"],
+	"theft_caught": ["Złapałem jednego na gorącym uczynku – chował moje rzeczy do kieszeni. Złodzieje, a nie przeprowadzka.",
+			"Jeden z nich pakował moje rzeczy do kieszeni, jakby był u siebie. Widziałem, kurwa, wszystko.",
+			"Przeprowadzka z bonusem: jeden próbował mi coś zajumać. Przyłapany, ale niesmak został."],
+	"theft_found": ["Po ich wyjeździe brakowało: {loot}. Zwrot i kara potrącone z rachunku, ale zaufania już nie odzyskają.",
+			"Patrzę po robocie – a tu {loot} wyparowało. Przypadek? Nie sądzę.",
+			"Lepkie ręce ma ta ekipa. Zniknęło mi: {loot}. Odliczyłem z wypłaty z nawiązką."],
 	"thief_scared": ["Plus za to, że pogoniliście złodzieja. Spierdalał, aż się kurzyło.",
 			"Widziałem akcję ze złodziejem, {ekipa} spłoszyli go jak gołębia."],
 	"destroyed": ["{Items} – w drzazgi. To była pamiątka po babci, kurwa!",
@@ -292,8 +307,8 @@ const EVENTS: Dictionary = {
 }
 
 ## Kolejność ważności (pierwsze trafiają do opinii na pewno, dalsze - jak starczy miejsca).
-const PRIORITY: Array[String] = ["nothing", "stolen", "destroyed", "client_knocked", "damage_heavy", "peds_hit",
-		"run_over", "client_angry",
+const PRIORITY: Array[String] = ["nothing", "theft_caught", "stolen", "theft_found", "destroyed", "client_knocked",
+		"damage_heavy", "peds_hit", "run_over", "client_angry",
 		"missing", "late", "pee", "thief_scared", "beer", "van_crashes", "throw", "smoke", "fart", "nap",
 		"drift", "knockdowns", "partner_drops", "shoves", "client_oops", "unplaced", "damage_some", "client_happy",
 		"fast", "client_helped", "all_placed", "no_damage"]
@@ -344,6 +359,11 @@ static func stars_for(ctx: Dictionary) -> int:
 	var score: float = 1.0 + 4.0 * clampf((share - PAY_SHARE_MIN) / (PAY_SHARE_MAX - PAY_SHARE_MIN), 0.0, 1.0)
 	if not (ctx.get("stolen", []) as Array).is_empty():
 		score -= 1.0
+	var theft: Dictionary = ctx.get("theft", {})
+	if int(theft.get("caught", 0)) > 0:
+		score -= 1.0
+	if not (theft.get("found", []) as Array).is_empty():
+		score -= 1.0
 	if _fast(ctx):
 		score += 0.5
 	# Klient na miejscu: jak się czuł, to też liczy (JobClient - nastrój 0-100).
@@ -383,6 +403,9 @@ static func _events(ctx: Dictionary) -> Array[String]:
 	var on: Dictionary = {
 		"nothing": delivered == 0,
 		"stolen": not (ctx.get("stolen", []) as Array).is_empty(),
+		"theft_caught": int((ctx.get("theft", {}) as Dictionary).get("caught", 0)) > 0 \
+				or int(ev.get("client_caught_theft", 0)) > 0,
+		"theft_found": not ((ctx.get("theft", {}) as Dictionary).get("found", []) as Array).is_empty(),
 		"thief_scared": int(ev.get("thief_scared", 0)) > 0,
 		"destroyed": not (ctx.get("destroyed", []) as Array).is_empty(),
 		"damage_heavy": damage >= cargo * 0.2,
@@ -437,6 +460,7 @@ static func _vars(ctx: Dictionary, client: Dictionary, voice: int) -> Dictionary
 		"ekipa": ["ziomki", "chłopaki", "chłopcy", "panowie"][clampi(voice, 0, 3)],
 		"name": client.get("name", ""),
 		"items": _list(stolen if not stolen.is_empty() else destroyed),
+		"loot": _list((ctx.get("theft", {}) as Dictionary).get("found", [])),
 		"worst": String(ctx.get("worst", "")).to_lower(),
 		"zl": str(int(ctx.get("damage", 0))),
 		"min": str(used_min),
@@ -459,7 +483,7 @@ static func _fill(text: String, vars: Dictionary) -> String:
 	elif "metr" in low:
 		n = vars["n_throw"]
 	var out: String = text.replace("{n}", n)
-	for key: String in ["items", "worst"]:
+	for key: String in ["items", "worst", "loot"]:
 		var v: String = vars[key]
 		out = out.replace("{%s}" % key.capitalize(), v.left(1).to_upper() + v.substr(1))
 	for key: String in vars:

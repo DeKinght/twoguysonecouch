@@ -178,6 +178,8 @@ const PLAYERS_LAYER: int = 2
 var _model: CharacterModel
 ## Emotki (koło pod H, animacje z rekwizytami) - u każdego gracza, wejście tylko u właściciela.
 var emotes: Emotes
+## Lepkie ręce: chowanie drobnych łupów do kieszeni (przytrzymaj E).
+var pocketing: Pocketing
 
 var is_local: bool = true
 ## "Użyj" (E) - tylko u lokalnego gracza.
@@ -282,6 +284,10 @@ func _ready() -> void:
 	emotes.player = self
 	emotes.model = _model
 	add_child(emotes)
+	pocketing = Pocketing.new()
+	pocketing.name = "Pocketing"
+	pocketing.player = self
+	add_child(pocketing)
 	_cam_local = camera.transform
 	_remote_prev_pos = global_position
 	ChaosTuning.apply_to(self)  # wartości ze strojenia na żywo (F4)
@@ -402,6 +408,7 @@ func _physics_process(delta: float) -> void:
 
 	_read_input()
 	_update_emotes()
+	_update_pocketing(delta)
 	_update_down(delta)
 	_shove_cd = maxf(0.0, _shove_cd - delta)
 	if Input.is_action_just_pressed("shove") and _down_timer <= 0.0 and _shove_cd <= 0.0 \
@@ -1502,6 +1509,32 @@ func _update_emotes() -> void:
 	if emotes.is_playing() and (not steady or _move_input != Vector2.ZERO or _jump_pressed or _crouch_held
 			or grabber.is_holding() or Input.is_action_just_pressed("grab")):
 		request_emote("")
+
+
+## Chowanie łupu do kieszeni (Pocketing): tylko stojąc w miejscu, z pustymi rękami.
+func _update_pocketing(delta: float) -> void:
+	var steady: bool = _down_timer <= 0.0 and _stumble_timer <= 0.0 and _air_time < 0.25 and not _crouch_held \
+			and _move_input == Vector2.ZERO and not _jump_pressed and not Input.is_action_pressed("grab")
+	pocketing.local_update(delta, steady)
+
+
+## Animacja chowania u wszystkich graczy (Pocketing.apply_anim): ścieżka rzeczy = start,
+## pusta = przerwane, "." = schowane.
+func request_pocket_anim(item_path: NodePath) -> void:
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		pocketing.apply_anim(item_path)
+	else:
+		rpc_pocket_anim.rpc(item_path)
+
+
+@rpc("authority", "call_local", "reliable")
+func rpc_pocket_anim(item_path: NodePath) -> void:
+	pocketing.apply_anim(item_path)
+
+
+## Model postaci (CharacterModel) - też dla innych skryptów postaci (Pocketing).
+func get_model() -> CharacterModel:
+	return _model
 
 
 ## Start emotki (id) albo jej koniec ("") u wszystkich graczy. Woła właściciel postaci.
