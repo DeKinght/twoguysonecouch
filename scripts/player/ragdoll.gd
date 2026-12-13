@@ -40,7 +40,7 @@ const EXPLODE_DV: float = 10.0
 const OVERLAP_GRACE: float = 0.45
 ## Skok kawałka w jednym kroku fizyki dalszy niż to [m] (więcej niż MAX_LINEAR_SPEED pozwala) to
 ## wybuch silnika - nie rysujemy go (za chwilę _damp_explosions cofa bryłę).
-const VISUAL_JUMP: float = 0.4
+const VISUAL_JUMP: float = 0.3
 
 ## [część, kość, kość końca (albo ""), część-rodzic, masa kg, promień m, wydłużenie, wychylenie °, skręt °]
 const PARTS: Array = [
