@@ -38,6 +38,9 @@ const EXPLODE_DV: float = 10.0
 ## Świeży ragdoll, który powstał w środku innego (przewrócony przez ciało, które na niego
 ## wpadło): przez tyle sekund te dwa się nie zderzają - fizyka nie rozpycha ich z wielką siłą.
 const OVERLAP_GRACE: float = 0.45
+## Skok kawałka w jednym kroku fizyki dalszy niż to [m] (więcej niż MAX_LINEAR_SPEED pozwala) to
+## wybuch silnika - nie rysujemy go (za chwilę _damp_explosions cofa bryłę).
+const VISUAL_JUMP: float = 0.4
 
 ## [część, kość, kość końca (albo ""), część-rodzic, masa kg, promień m, wydłużenie, wychylenie °, skręt °]
 const PARTS: Array = [
@@ -669,11 +672,14 @@ func _update_visual() -> void:
 		var t: Transform3D = rb.global_transform
 		if not t.origin.is_finite() or not t.basis.is_finite():
 			continue
+		if _simulating and d.has("vis") and d.has("prev_p") and t.origin.distance_to(d["prev_p"]) > VISUAL_JUMP:
+			t = d["vis"]
 		if d.has("parent") and _visual.has(d["parent"]):
 			var pivot: Vector3 = (_visual[d["parent"]] as Transform3D) * (d["pivot_parent"] as Vector3)
 			var b: Basis = t.basis.orthonormalized()
 			t = Transform3D(b, pivot - b * (d["pivot_child"] as Vector3))
 		_visual[part] = t
+		d["vis"] = t
 
 
 ## Rysowane położenie kawałka (np. głowy - do kamery), bez rozjechanych stawów.
