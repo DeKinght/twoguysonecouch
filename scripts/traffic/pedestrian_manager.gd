@@ -33,6 +33,16 @@ const SHOVE_MIN: float = 1.2
 ## jaki dostają kawałki pod nogami (ragdoll pieszego jest ciężki - nie odfruwa).
 const RAG_PUSH_MAX: float = 3.5
 const RAG_KICK_SCALE: float = 0.2
+## Przewracanie łańcuchowe (host): świeżo przewrócone ciało (pieszy albo gracz) wpada w stojącego
+## pieszego. Tak długo po upadku ciało jeszcze przewraca [s]; kawałek szybciej niż CHAIN_KNOCK
+## [m/s] i razem pęd >= CHAIN_MOMENTUM [kg*m/s] - przewraca, wolniej - tylko odpycha.
+const CHAIN_AGE: float = 2.0
+const CHAIN_KNOCK: float = 1.5
+const CHAIN_MOMENTUM: float = 22.0
+const CHAIN_SHOVE: float = 0.5
+## Stojący gracz, w którego wpada ciało: potknięcie / gleba od tej prędkości kawałka [m/s].
+const CHAIN_PLAYER_STUMBLE: float = 2.2
+const CHAIN_PLAYER_KNOCK: float = 4.5
 ## Pasy: połowa szerokości zebry wzdłuż jezdni [m] i zapas czasu na przejście [s].
 const ZEBRA_HALF: float = 1.6
 const CROSS_MARGIN: float = 2.5
@@ -61,6 +71,7 @@ var _snap_timer: float = 0.0
 var _vis_timer: float = 0.0
 var _spawn_timer: float = 0.0
 var _push_last: Dictionary = {}    ## id pieszego -> czas ostatniego zgłoszenia (gracz)
+var _chain_last: Dictionary = {}   ## [kto, w kogo, rodzaj] -> czas ostatniego zderzenia (przewracanie łańcuchowe)
 var _clock_offset: float = -INF
 var _synced: bool = false
 var _request_timer: float = 0.5
@@ -149,6 +160,7 @@ func _physics_process(delta: float) -> void:
 	_build_grid()
 	for ped: Pedestrian in peds.values():
 		ped.host_tick(delta)
+	_chain_hits()
 	thief.host_tick(delta)
 	_vis_timer -= delta
 	if _vis_timer <= 0.0:
@@ -473,6 +485,107 @@ func add_obstacles(dt: float) -> void:
 
 
 # --- Przewracanie (host) ------------------------------------------------------------------------
+
+## Potrącenie pojazdem (pieszy albo gracz): impuls z prędkości zbliżania `closing` [m/s] wzdłuż
+## `away` (od auta do człowieka). Pojazd zabiera ciało ze sobą, a nie wystrzeliwuje go jak z
+## procy: wolno (wózek, parkowanie) - podcięte nogi i upadek tuż przed autem, szybko - lot, ale
+## w poziomie najwyżej ~0,8 prędkości auta i niewielki podrzut.
+static func vehicle_impulse(v: Vector3, away: Vector3, closing: float) -> Vector3:
+	var vh := Vector3(v.x, 0.0, v.z)
+	away.y = 0.0
+	away = away.normalized() if away.length() > 0.01 else vh.normalized()
+	var c: float = maxf(closing, 0.0)
+	var dir: Vector3 = (vh.normalized() * 0.7 + away * 0.3).normalized() if vh.length() > 0.2 else away
+	var k: float = lerpf(0.55, 0.8, clampf((c - 3.0) / 9.0, 0.0, 1.0))
+	var up: float = clampf(0.1 * c + 0.1, 0.2, 1.5)
+	return dir * c * k + Vector3.UP * up
+
+
+## Przewracanie łańcuchowe: świeżo przewrócone ciała (piesi i gracze - u hosta ich kopie) wpadają
+## w stojących pieszych (ragdoll przez nich przenika, więc liczymy to sami) i graczy.
+func _chain_hits() -> void:
+	var hitters: Array = []  ## [Ragdoll, właściciel]
+	for ped: Pedestrian in peds.values():
+		if ped.is_down() and ped.ragdoll.is_simulating() and ped.ragdoll.sim_age() < CHAIN_AGE:
+			hitters.append([ped.ragdoll, ped])
+	for id: int in Net.players:
+		var pl := Net.players[id] as Player
+		if pl == null or not is_instance_valid(pl) or not pl.is_down():
+			continue
+		var rag: Ragdoll = pl.get_ragdoll()
+		if rag != null and rag.is_simulating() and rag.sim_age() < CHAIN_AGE:
+			hitters.append([rag, pl])
+	if hitters.is_empty():
+		return
+	for h: Array in hitters:
+		var rag: Ragdoll = h[0]
+		var pel: Vector3 = rag.pelvis_position()
+		for ped: Pedestrian in peds.values():
+			if ped == h[1] or not ped.is_standing():
+				continue
+			var d: Vector3 = ped.global_position - pel
+			if absf(d.y) > 2.0 or Vector2(d.x, d.z).length() > 2.4:
+				continue
+			var c: Dictionary = rag.contact(ped.global_position, Pedestrian.RADIUS * ped.size,
+					Pedestrian.CAPSULE_H * ped.size + 0.3, ped.vel)
+			_chain_ped(h, ped, c)
+		for id: int in Net.players:
+			var pl := Net.players[id] as Player
+			if pl == null or not is_instance_valid(pl) or pl == h[1] or pl.is_down() or pl.vehicle != null:
+				continue
+			var d: Vector3 = pl.global_position - pel
+			if absf(d.y) > 2.0 or Vector2(d.x, d.z).length() > 2.4:
+				continue
+			# Kapsuła gracza zatrzymuje kawałki ciała - patrzymy trochę naprzód (zanim się odbiją).
+			var c: Dictionary = rag.contact(pl.global_position, 0.35, 1.8, Vector3.ZERO, 0.06)
+			_chain_player(h, pl, c)
+
+
+## Odstęp między zderzeniami tej samej pary (osobno dla każdego rodzaju: lekkie odepchnięcie
+## ramieniem nie blokuje przewrócenia tułowiem chwilę później).
+func _chain_ready(hitter: Object, victim: Object, kind: int, cd: float) -> bool:
+	var key: Array = [hitter.get_instance_id(), victim.get_instance_id(), kind]
+	if time - float(_chain_last.get(key, -10.0)) < cd:
+		return false
+	_chain_last[key] = time
+	if _chain_last.size() > 200:
+		for k: Array in _chain_last.keys():
+			if time - float(_chain_last[k]) > 5.0:
+				_chain_last.erase(k)
+	return true
+
+
+func _chain_ped(h: Array, ped: Pedestrian, c: Dictionary) -> void:
+	var closing: float = c["closing"]
+	if closing < CHAIN_SHOVE:
+		return
+	var rag: Ragdoll = h[0]
+	var dir: Vector3 = c["dir"]
+	if closing >= CHAIN_KNOCK and float(c["momentum"]) >= CHAIN_MOMENTUM:
+		if not _chain_ready(h[1], ped, 0, 0.5):
+			return
+		# Leci na niego ciało: przewraca się od miejsca trafienia, lekko (bez procy), a lecący
+		# oddaje mu część pędu.
+		knock(ped, dir * clampf(closing * 0.55, 1.0, 2.8) + Vector3.UP * 0.3,
+				clampf(float(c["height"]), 0.2, 1.6))
+		rag.slow_parts(c["parts"], 0.6)
+	elif _chain_ready(h[1], ped, 1, 0.15):
+		ped.shove_aside(dir * minf(closing * 0.5 + 0.2, Pedestrian.PUSH_MAX))
+
+
+func _chain_player(h: Array, pl: Player, c: Dictionary) -> void:
+	var closing: float = c["closing"]
+	if closing < CHAIN_PLAYER_STUMBLE or float(c["momentum"]) < CHAIN_MOMENTUM:
+		return
+	if not _chain_ready(h[1], pl, 2, 1.0):
+		return
+	var dir: Vector3 = c["dir"]
+	if closing >= CHAIN_PLAYER_KNOCK:
+		pl.request_knockdown(dir * 1.4 + Vector3.UP * 0.4, pl.down_duration * 0.7,
+				clampf(float(c["height"]), 0.2, 1.6))
+	else:
+		pl.request_stumble(dir)
+
 
 ## Przewraca pieszego u wszystkich. `flee`: po wstaniu ucieka biegiem.
 func knock(ped: Pedestrian, impulse: Vector3, hit_height: float = -1.0, flee: bool = true) -> void:

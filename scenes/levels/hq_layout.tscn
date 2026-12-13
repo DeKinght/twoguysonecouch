@@ -259,6 +259,21 @@ size = Vector3(0.38876942, 0.570996, 0.19863239)
 [sub_resource type="BoxShape3D" id="BoxShape3D_ddwyy"]
 size = Vector3(0.9528321, 1.0479007, 0.84594727)
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_stack_palletabox1"]
+size = Vector3(0.5258, 0.4736, 0.5121)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_stack_palletabox2"]
+size = Vector3(0.478, 0.4305, 0.4655)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_stack_palletabox3"]
+size = Vector3(0.4302, 0.3875, 0.419)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_stack_palletbtote"]
+size = Vector3(0.57, 0.33, 0.3918)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_stack_boxoffice2"]
+size = Vector3(0.478, 0.4305, 0.4655)
+
 [node name="Layout" type="Node3D" unique_id=825503965]
 
 [node name="Ground" type="Node3D" parent="." unique_id=681790425]
@@ -395,23 +410,38 @@ transform = Transform3D(1.25, 0, 0, 0, 1.25, 0, 0, 0, 1.25, 0, 0.2645875, 0.0003
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.26367188, 0)
 shape = SubResource("BoxShape3D_22m7m")
 
-[node name="PalletABox1" type="Node3D" parent="Yard" unique_id=2094514763]
+[node name="PalletABox1" type="StaticBody3D" parent="Yard" unique_id=2094514763]
 transform = Transform3D(0.9781476, 0, 0.2079117, 0, 1, 0, -0.2079117, 0, 0.9781476, -8.95, 0.538, 4.25)
+collision_mask = 0
 
 [node name="Model" parent="Yard/PalletABox1" unique_id=741024129 instance=ExtResource("18_tjaa7")]
 transform = Transform3D(0.55, 0, 0, 0, 0.55, 0, 0, 0, 0.55, -0.00013419539, 0.23619366, -0.00067155063)
 
-[node name="PalletABox2" type="Node3D" parent="Yard" unique_id=514417305]
+[node name="Shape" type="CollisionShape3D" parent="Yard/PalletABox1" unique_id=1952099019]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2368, 0)
+shape = SubResource("BoxShape3D_stack_palletabox1")
+
+[node name="PalletABox2" type="StaticBody3D" parent="Yard" unique_id=514417305]
 transform = Transform3D(0.9396926, 0, -0.34202012, 0, 1, 0, 0.34202012, 0, 0.9396926, -8.4, 0.538, 4.45)
+collision_mask = 0
 
 [node name="Model" parent="Yard/PalletABox2" unique_id=400851020 instance=ExtResource("18_tjaa7")]
 transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, -0.00012199581, 0.2147215, -0.0006105006)
 
-[node name="PalletABox3" type="Node3D" parent="Yard" unique_id=1444952670]
+[node name="Shape" type="CollisionShape3D" parent="Yard/PalletABox2" unique_id=992695476]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2152, 0)
+shape = SubResource("BoxShape3D_stack_palletabox2")
+
+[node name="PalletABox3" type="StaticBody3D" parent="Yard" unique_id=1444952670]
 transform = Transform3D(0.83867055, 0, 0.54463905, 0, 1, 0, -0.54463905, 0, 0.83867055, -8.85, 1.008, 4.3)
+collision_mask = 0
 
 [node name="Model" parent="Yard/PalletABox3" unique_id=1827090399 instance=ExtResource("18_tjaa7")]
 transform = Transform3D(0.45, 0, 0, 0, 0.45, 0, 0, 0, 0.45, -0.00010979622, 0.19324934, -0.0005494505)
+
+[node name="Shape" type="CollisionShape3D" parent="Yard/PalletABox3" unique_id=382947329]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1938, 0)
+shape = SubResource("BoxShape3D_stack_palletabox3")
 
 [node name="PalletB" type="StaticBody3D" parent="Yard" unique_id=316684994]
 transform = Transform3D(0.99026805, 0, -0.1391731, 0, 1, 0, 0.1391731, 0, 0.99026805, -7.15, 0.008, 4.3)
@@ -424,11 +454,16 @@ transform = Transform3D(1.25, 0, 0, 0, 1.25, 0, 0, 0, 1.25, 0, 0.2645875, 0.0003
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.26367188, 0)
 shape = SubResource("BoxShape3D_3v6m5")
 
-[node name="PalletBTote" type="Node3D" parent="Yard" unique_id=1571483196]
+[node name="PalletBTote" type="StaticBody3D" parent="Yard" unique_id=1571483196]
 transform = Transform3D(0.9659258, 0, 0.25881904, 0, 1, 0, -0.25881904, 0, 0.9659258, -7.1, 0.538, 4.3)
+collision_mask = 0
 
 [node name="Model" parent="Yard/PalletBTote" unique_id=328704592 instance=ExtResource("20_3vt7e")]
 transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.6, 0, 0.16538101, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Yard/PalletBTote" unique_id=161098808]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.165, 0)
+shape = SubResource("BoxShape3D_stack_palletbtote")
 
 [node name="BoxLoose" type="StaticBody3D" parent="Yard" unique_id=308925630]
 transform = Transform3D(0.90630776, 0, -0.42261827, 0, 1, 0, 0.42261827, 0, 0.90630776, -5.9, 0.008, 4.2)
@@ -528,11 +563,16 @@ transform = Transform3D(0.55, 0, 0, 0, 0.55, 0, 0, 0, 0.55, -0.00013419539, 0.23
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.23686521, 0)
 shape = SubResource("BoxShape3D_t37wp")
 
-[node name="BoxOffice2" type="Node3D" parent="Yard" unique_id=2062426343]
+[node name="BoxOffice2" type="StaticBody3D" parent="Yard" unique_id=2062426343]
 transform = Transform3D(0.9659258, 0, -0.25881904, 0, 1, 0, 0.25881904, 0, 0.9659258, -0.95, 0.478, 19.6)
+collision_mask = 0
 
 [node name="Model" parent="Yard/BoxOffice2" unique_id=1864814762 instance=ExtResource("18_tjaa7")]
 transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, -0.00012199581, 0.2147215, -0.0006105006)
+
+[node name="Shape" type="CollisionShape3D" parent="Yard/BoxOffice2" unique_id=1424107815]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2152, 0)
+shape = SubResource("BoxShape3D_stack_boxoffice2")
 
 [node name="ConeGateL" type="StaticBody3D" parent="Yard" unique_id=609473267]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0.008, 4.95)

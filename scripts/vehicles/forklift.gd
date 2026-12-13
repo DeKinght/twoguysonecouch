@@ -390,12 +390,12 @@ func _server_anti_roll() -> void:
 	apply_torque(fwd * torque)
 
 
-## Pieszy przed masztem dostaje widłami: na ich wysokości (nisko - podcięte nogi, leci na widły).
-func _ped_hit_height(ped: Pedestrian) -> float:
-	var local: Vector3 = global_transform.affine_inverse() * ped.global_position
+## Człowiek przed masztem dostaje widłami: na ich wysokości (nisko - podcięte nogi, leci na widły).
+func _hit_height(feet: Vector3) -> float:
+	var local: Vector3 = global_transform.affine_inverse() * feet
 	if local.z < (CARRIAGE_Z - 0.1) * _k:
-		return super(ped)
-	var top: float = (_fork_vis + BLADE_TOP) * _k + global_position.y - ped.global_position.y
+		return super(feet)
+	var top: float = (_fork_vis + BLADE_TOP) * _k + global_position.y - feet.y
 	return clampf(top, 0.3, 1.4)
 
 

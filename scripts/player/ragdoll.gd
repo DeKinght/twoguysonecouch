@@ -35,6 +35,9 @@ const HOLD_MAX_ACCEL: float = 35.0
 ## Skok prędkości kawałka w jednym kroku fizyki większy niż to [m/s] = "wybuch" silnika fizyki
 ## (kawałek wciśnięty w ścianę) - cofamy go.
 const EXPLODE_DV: float = 10.0
+## Świeży ragdoll, który powstał w środku innego (przewrócony przez ciało, które na niego
+## wpadło): przez tyle sekund te dwa się nie zderzają - fizyka nie rozpycha ich z wielką siłą.
+const OVERLAP_GRACE: float = 0.45
 
 ## [część, kość, kość końca (albo ""), część-rodzic, masa kg, promień m, wydłużenie, wychylenie °, skręt °]
 const PARTS: Array = [
@@ -91,6 +94,8 @@ var _blend_tween: Tween = null
 var _start_speed: float = 10.0
 var _visual: Dictionary = {}  ## część -> Transform3D do rysowania (patrz _update_visual)
 var _age: float = 0.0
+var _grace: Array = []  ## [[nasza bryła, cudza bryła, od kiedy]] bez zderzeń (patrz _add_grace)
+var _grace_t: float = 0.0
 
 
 func _ready() -> void:
@@ -232,6 +237,9 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3, hit_height: fl
 			rb.add_collision_exception_with(owner_body)
 			owner_body.add_collision_exception_with(rb)
 
+	_age = 0.0
+	_ignore_overlapping(bodies)
+
 	# Kawałki tej samej postaci nie zderzają się ze sobą (nachodzą na siebie w stawach).
 	for i in bodies.size():
 		for j in range(i + 1, bodies.size()):
@@ -272,6 +280,125 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3, hit_height: fl
 	_age = 0.0
 	influence = 1.0
 	active = true
+
+
+## Kawałki innych ragdolli, w których stoją nasze świeże bryły - chwilowo bez zderzeń z nimi.
+func _ignore_overlapping(bodies: Array[RigidBody3D]) -> void:
+	_grace.clear()
+	for rb: RigidBody3D in bodies:
+		_add_grace(rb)
+
+
+## Cudze kawałki ciała (innych ragdolli), w które wciśnięta jest nasza bryła.
+func _overlapping_others(rb: RigidBody3D) -> Array[RigidBody3D]:
+	var out: Array[RigidBody3D] = []
+	if not rb.is_inside_tree():
+		return out
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = (rb.get_child(0) as CollisionShape3D).shape
+	q.transform = rb.global_transform
+	q.collision_mask = RAGDOLL_LAYER
+	q.margin = 0.03
+	for hit: Dictionary in rb.get_world_3d().direct_space_state.intersect_shape(q, 12):
+		var other := hit["collider"] as RigidBody3D
+		if other != null and other != rb and other.has_meta("ragdoll") and other.get_meta("ragdoll") != self:
+			out.append(other)
+	return out
+
+
+## Nasza bryła i cudze kawałki, w które jest wciśnięta (świeży ragdoll powstał w środku innego,
+## albo silnik fizyki właśnie je rozpycha z ogromną siłą), przestają się zderzać - dopóki się
+## nie rozejdą (najwyżej GRACE_MAX s).
+const GRACE_MAX: float = 2.0
+func _add_grace(rb: RigidBody3D) -> void:
+	for other: RigidBody3D in _overlapping_others(rb):
+		var known: bool = false
+		for pair: Array in _grace:
+			if pair[0] == rb and pair[1] == other:
+				known = true
+				break
+		if known:
+			continue
+		rb.add_collision_exception_with(other)
+		other.add_collision_exception_with(rb)
+		_grace.append([rb, other, _age])
+		_grace_t = maxf(_grace_t, OVERLAP_GRACE)
+
+
+## Koniec okresu bez zderzeń: pary, które już się rozeszły (albo trwa to za długo), znów się
+## zderzają; wciąż wciśnięte czekają dalej.
+func _update_grace() -> void:
+	var keep: Array = []
+	for pair: Array in _grace:
+		var a := pair[0] as RigidBody3D
+		var b := pair[1] as RigidBody3D
+		if not (is_instance_valid(a) and is_instance_valid(b) and a.is_inside_tree() and b.is_inside_tree()):
+			continue
+		if _age - float(pair[2]) < GRACE_MAX and b in _overlapping_others(a):
+			keep.append(pair)
+			continue
+		a.remove_collision_exception_with(b)
+		b.remove_collision_exception_with(a)
+	_grace = keep
+	if not _grace.is_empty():
+		_grace_t = 0.15
+
+
+func _end_grace() -> void:
+	for pair: Array in _grace:
+		var a := pair[0] as RigidBody3D
+		var b := pair[1] as RigidBody3D
+		if is_instance_valid(a) and is_instance_valid(b) and a.is_inside_tree() and b.is_inside_tree():
+			a.remove_collision_exception_with(b)
+			b.remove_collision_exception_with(a)
+	_grace.clear()
+
+
+## Kawałki ciała (świeżo przewróconego), które wpadają w stojącą postać - pionowy walec
+## (stopy `feet`, promień, wysokość) poruszający się z prędkością `v_other`. Wynik:
+## closing (najszybszy kawałek w stronę osi walca, m/s), momentum (suma masa x zbliżanie),
+## dir (kierunek pchnięcia w poziomie), height (wysokość trafienia nad stopami), parts (nazwy).
+func contact(feet: Vector3, radius: float, height: float, v_other: Vector3, lookahead: float = 0.0) -> Dictionary:
+	var out: Dictionary = {"closing": 0.0, "momentum": 0.0, "dir": Vector3.ZERO, "height": 0.0, "parts": []}
+	if not _simulating:
+		return out
+	var dir_sum := Vector3.ZERO
+	var h_sum: float = 0.0
+	var w_sum: float = 0.0
+	for part: String in _order:
+		var rb: RigidBody3D = _parts[part]["body"]
+		var rv: Vector3 = rb.linear_velocity - v_other
+		var rel: Vector3 = rb.global_position + rv * lookahead - feet
+		if rel.y < -0.1 or rel.y > height + 0.15:
+			continue
+		var hor := Vector3(rel.x, 0.0, rel.z)
+		var dist: float = hor.length()
+		if dist > radius + 0.14:
+			continue
+		var rvh := Vector3(rv.x, 0.0, rv.z)
+		var c: float = rvh.dot(-hor / dist) if dist > 0.02 else rvh.length()
+		if c <= 0.0:
+			continue
+		var w: float = rb.mass * c
+		out["closing"] = maxf(float(out["closing"]), c)
+		out["momentum"] = float(out["momentum"]) + w
+		dir_sum += rvh.normalized() * w
+		h_sum += rel.y * w
+		w_sum += w
+		(out["parts"] as Array).append(part)
+	if w_sum > 0.0:
+		out["dir"] = dir_sum.normalized()
+		out["height"] = h_sum / w_sum
+	return out
+
+
+## Kawałki, które w coś wpadły, oddają część pędu (w poziomie).
+func slow_parts(parts: Array, keep: float) -> void:
+	for part in parts:
+		var rb: RigidBody3D = body(String(part))
+		if rb != null:
+			var v: Vector3 = rb.linear_velocity
+			rb.linear_velocity = Vector3(v.x * keep, v.y, v.z * keep)
 
 
 ## Ile impulsu dostaje każda część. Z wysokością trafienia: najbliższe części najwięcej
@@ -350,6 +477,8 @@ func stop(blend_time: float) -> void:
 
 ## Natychmiast usuwa ragdoll (bez wstawania).
 func clear() -> void:
+	_end_grace()
+	_grace_t = 0.0
 	if _blend_tween != null:
 		_blend_tween.kill()
 		_blend_tween = null
@@ -409,6 +538,10 @@ func pull_pelvis(target: Vector3) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _grace_t > 0.0:
+		_grace_t -= delta
+		if _grace_t <= 0.0:
+			_update_grace()
 	if _simulating:
 		_age += delta
 		_damp_explosions(delta)
@@ -429,6 +562,7 @@ func _damp_explosions(delta: float) -> void:
 				rb.global_position = (d["prev_p"] as Vector3) + pv * delta
 				rb.linear_velocity = pv * 0.5
 				rb.angular_velocity *= 0.3
+				_add_grace(rb)  # wciśnięty w cudze ciało - rozklejamy, zamiast co klatkę cofać
 		d["prev_v"] = rb.linear_velocity
 		d["prev_p"] = rb.global_position
 

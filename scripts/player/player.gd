@@ -107,10 +107,16 @@ const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 @export var trip_max_height: float = 0.55
 ## Lżejsze [kg] = potknięcie, cięższe = gleba twarzą w podłogę.
 @export var trip_light_mass: float = 6.0
-## Wbiegnięcie w ścianę odbija (gleba na plecy) tylko przy maksymalnej prędkości postaci:
-## prędkość wprost w ścianę >= tyle x sprint_speed. 0,97 = pełny sprint prawie na wprost (do ~14°).
-## Wolniej - nic się nie dzieje.
+## Wbiegnięcie w ścianę (wysoka przeszkoda) przy maksymalnej prędkości postaci: osuwa się na
+## ziemię pod ścianą (bez odbicia jak od sprężyny). Prędkość wprost w ścianę >= tyle x sprint_speed;
+## 0,97 = pełny sprint prawie na wprost (do ~14°). Wolniej - nic się nie dzieje.
 @export var wall_knock_fraction: float = 0.97
+## Niska przeszkoda (karton, skrzynka, ławka - górą najwyżej tyle [m] nad stopami, ale nie
+## krawężnik): w biegu potknięcie, w pełnym sprincie - przewrotka przez nią, do przodu.
+@export var low_obstacle_max: float = 0.85
+@export var low_obstacle_min: float = 0.2
+## Potknięcie o niską przeszkodę od tej prędkości wprost w nią [m/s] (marsz - bez potknięcia).
+@export var low_trip_speed: float = 4.4
 ## Zderzenie graczy: prędkość zbliżania [m/s] - od tej obaj się potykają, od tej obaj leżą.
 @export var bump_stumble_speed: float = 5.5
 @export var bump_knock_speed: float = 9.0
@@ -854,7 +860,7 @@ func stumble(dir: Vector3) -> void:
 	dir.y = 0.0
 	dir = dir.normalized() if dir.length() > 0.01 else -global_basis.z
 	if _stumble_heat > 0.0:
-		knock_down(dir * 3.0 + Vector3.UP, down_duration)
+		knock_down(dir * 1.6 + Vector3.UP * 0.6, down_duration)
 		return
 	_stumble_timer = stumble_duration
 	_stumble_heat = stumble_duration + stumble_chain_window
@@ -940,16 +946,49 @@ func _check_collisions_chaos(hvel_before: Vector3) -> void:
 			if item.mass < trip_light_mass:
 				stumble(hvel_before)
 			else:
-				# Twarzą w podłogę: impuls do przodu i trochę w górę (nogi zostają z tyłu).
-				knock_down(hvel_before.normalized() * 3.5 + Vector3.UP * 1.5, down_duration * 0.8)
+				# Twarzą w podłogę: nogi zahaczone (część pędu zostaje), góra leci dalej - lekko,
+				# bez wystrzelenia do przodu.
+				velocity.x *= 0.55
+				velocity.z *= 0.55
+				knock_down(hvel_before.normalized() * 1.0 + Vector3.UP * 0.8, down_duration * 0.7)
 			return
-		# Świat (ściany, auta, van): tylko kontakt powyżej kolan - krawężniki i szwy podłogi się nie liczą.
+		# Świat (ściany, auta, van, kartony na placu). Niska przeszkoda: nogi stają, a reszta ciała
+		# leci dalej - potknięcie / przewrotka przez nią (nie odbicie do tyłu).
+		if into < low_trip_speed:
+			continue
+		var top: float = _obstacle_top(-n_h)
+		if top >= low_obstacle_min and top <= low_obstacle_max:
+			if into >= sprint_speed * 0.85:
+				AwardTracker.local_add("wall_hits")
+				knock_down(-n_h * 1.6 + Vector3.UP * 0.9, down_duration * 0.7)
+			else:
+				stumble(-n_h)
+			return
+		# Wysoka przeszkoda: tylko kontakt powyżej kolan - krawężniki i szwy podłogi się nie liczą.
 		if col.get_position().y - global_position.y < 0.35:
 			continue
 		if into >= sprint_speed * wall_knock_fraction:
 			AwardTracker.local_add("wall_hits")
-			knock_down(n_h * 3.5 + Vector3.UP, down_duration * 0.8)  # odbicie, gleba na plecy
+			# Głowa w ścianę: osuwa się na ziemię pod nią (lekko do tyłu, bez odlotu).
+			knock_down(n_h * 1.1 + Vector3.UP * 0.3, down_duration * 0.7, 1.5)
 			return
+
+
+## Jak wysoka jest przeszkoda w kierunku `dir` (poziomo) [m nad stopami]: poziome promienie z osi
+## postaci na kolejnych wysokościach - najwyższy, który jeszcze w coś trafia (0 = nic na wysokości
+## kostek, np. krawężnik; 1,0 = wyższa niż low_obstacle_max).
+func _obstacle_top(dir: Vector3) -> float:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var reach: float = _capsule.radius + 0.3
+	var top: float = 0.0
+	for h: float in [0.22, 0.4, 0.55, 0.7, 0.85, 1.0]:
+		var from: Vector3 = global_position + Vector3.UP * h
+		var q := PhysicsRayQueryParameters3D.create(from, from + dir * reach, 1)
+		q.exclude = [get_rid()]
+		if space.intersect_ray(q).is_empty():
+			break
+		top = h
+	return top
 
 
 ## Zderzenie w biegu z innym graczem. Kapsuły graczy przez siebie przechodzą (maska kolizji
@@ -975,7 +1014,7 @@ func _check_players_chaos(hvel_before: Vector3) -> void:
 		_bump_cd = 1.0
 		var knock: bool = closing >= bump_knock_speed
 		if knock:
-			knock_down(-dir * 3.0 + Vector3.UP, down_duration * 0.8)
+			knock_down(-dir * 1.6 + Vector3.UP * 0.5, down_duration * 0.8)
 		else:
 			stumble(-dir)
 		_request_bump(other, dir, knock)
@@ -1055,7 +1094,7 @@ func _server_bump(sender_id: int, target_id: int, dir: Vector3, knock: bool) -> 
 		return  # zapas na opóźnienie sieci
 	dir = dir.limit_length(1.0)
 	if knock:
-		target.request_knockdown(dir * 3.0 + Vector3.UP, target.down_duration * 0.8)
+		target.request_knockdown(dir * 1.6 + Vector3.UP * 0.5, target.down_duration * 0.8)
 	else:
 		target.request_stumble(dir)
 

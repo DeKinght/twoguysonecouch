@@ -1218,7 +1218,8 @@ func _reroute() -> void:
 	_plan()
 
 
-## Potrącenie pieszego (host): z prędkością > KNOCK_SPEED gracz się przewraca i odlatuje.
+## Potrącenie pieszego (host): z prędkością > KNOCK_SPEED człowiek się przewraca (podcięty maską,
+## szybciej - leci, patrz PedestrianManager.vehicle_impulse).
 func _knock_pedestrians() -> void:
 	var v: Vector3 = linear_velocity
 	if v.length() < KNOCK_SPEED:
@@ -1234,8 +1235,8 @@ func _knock_pedestrians() -> void:
 				continue
 			var away: Vector3 = p.global_position - global_position
 			away.y = 0.0
-			var push: Vector3 = v * 0.85 + away.normalized() * 1.5 + Vector3.UP * (2.0 + v.length() * 0.15)
-			if p.request_knockdown(push, 3.0):
+			var push: Vector3 = PedestrianManager.vehicle_impulse(v, away, v.length())
+			if p.request_knockdown(push, 3.0, 0.6):  # maska auta - podcięte nogi
 				AwardTracker.server_add(pid, "run_over")
 			_after_hit()
 	if manager.peds == null:
@@ -1247,7 +1248,7 @@ func _knock_pedestrians() -> void:
 		if absf(local.x) < half_w + 0.3 and absf(local.z - _center_z) < half_l + 0.3 and local.y > -0.6 and local.y < 2.0:
 			var away: Vector3 = ped.global_position - global_position
 			away.y = 0.0
-			manager.peds.knock(ped, v * 0.85 + away.normalized() * 1.5 + Vector3.UP * (2.0 + v.length() * 0.15), 0.9)
+			manager.peds.knock(ped, PedestrianManager.vehicle_impulse(v, away, v.length()), 0.6)
 			_after_hit()
 
 
