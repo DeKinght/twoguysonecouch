@@ -526,6 +526,11 @@ func _start_session(pc: JobComputer, job: Dictionary) -> void:
 		if item.required:
 			required.append(item)
 	session.setup(job, world.destination_house, required)
+	# Lepkie ręce: łupy z domu klienta ("World/Job/Loot" - ta sama ścieżka u wszystkich).
+	var loot := LootTracker.new()
+	loot.name = "Loot"
+	loot.setup(world.pickup_house.loot)
+	session.add_child(loot)
 	# Klient na miejscu (JobClient): ta sama ścieżka u wszystkich - "World/Job/Client".
 	var client := JobClient.new()
 	client.name = "Client"

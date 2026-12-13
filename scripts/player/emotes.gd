@@ -42,6 +42,10 @@ var _cam: Camera3D
 var _cam_yaw: float = 0.0
 var _cam_pitch: float = 0.0
 var _cam_return: float = 0.0  ## > 0: kamera wraca do oczu
+## Kamera zza postaci bez emotki (np. chowanie łupu do kieszeni - Pocketing).
+var _cam_hold: bool = false
+## Wysokość punktu, wokół którego krąży kamera (przy stole wyżej - kula kamery nie zahacza o blat).
+var _cam_pivot_h: float = CAM_PIVOT_HEIGHT
 ## Kilka odtwarzaczy na zmianę - nowy dźwięk nie ucina poprzedniego (np. "aaah" przed beknięciem).
 var _sfx: Array[AudioStreamPlayer3D] = []
 var _sfx_next: int = 0
@@ -87,7 +91,7 @@ func handle_mouse(relative: Vector2, sens: float) -> bool:
 	if wheel_open():
 		_wheel.aim(relative)
 		return true
-	if is_playing() and _cam != null:
+	if (is_playing() or _cam_hold) and _cam != null:
 		_cam_yaw = wrapf(_cam_yaw - relative.x * sens, -PI, PI)
 		_cam_pitch = clampf(_cam_pitch - relative.y * sens, -1.1, 0.5)
 		return true
@@ -191,6 +195,25 @@ func _play_sound(sound_name: String) -> void:
 
 # --- Kamera emotki (własna postać) --------------------------------------------------------
 
+## Kamera zza postaci na czas czynności, która nie jest emotką (yaw: 0 = za plecami).
+func begin_side_camera(yaw: float, pitch: float, pivot_height: float = CAM_PIVOT_HEIGHT) -> void:
+	if not player.is_local:
+		return
+	_cam_hold = true
+	_begin_camera()
+	_cam_yaw = yaw
+	_cam_pitch = pitch
+	_cam_pivot_h = pivot_height
+
+
+func end_side_camera() -> void:
+	if not _cam_hold:
+		return
+	_cam_hold = false
+	if not is_playing():
+		_end_camera()
+
+
 func _begin_camera() -> void:
 	if _cam == null:
 		_cam = Camera3D.new()
@@ -201,6 +224,7 @@ func _begin_camera() -> void:
 	_cam_return = 0.0
 	_cam_yaw = CAM_START_YAW
 	_cam_pitch = CAM_START_PITCH
+	_cam_pivot_h = CAM_PIVOT_HEIGHT
 	_cam.global_transform = player.camera.global_transform
 	_cam.make_current()
 
@@ -221,7 +245,7 @@ func _update_camera(delta: float) -> void:
 		if _cam_return <= 0.0 or player.is_down() or player.vehicle != null:
 			player.camera.make_current()
 		return
-	var pivot: Vector3 = player.global_position + Vector3.UP * CAM_PIVOT_HEIGHT
+	var pivot: Vector3 = player.global_position + Vector3.UP * _cam_pivot_h
 	var yaw: float = player.global_rotation.y + _cam_yaw
 	var dir := Vector3(sin(yaw), 0.0, cos(yaw)) * cos(_cam_pitch) + Vector3.UP * -sin(_cam_pitch)
 	var wanted: Vector3 = pivot + dir * CAM_DISTANCE * _free_fraction(pivot, pivot + dir * CAM_DISTANCE)

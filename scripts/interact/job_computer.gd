@@ -404,6 +404,13 @@ func _server_finish(peer_id: int) -> void:
 			_rpc_free_roam_finished.rpc()
 		_broadcast(0, "", 0, 0)
 		return
+	# Lepkie ręce: co pojechało do Siedziby / auta / kieszeni i czy klient się doliczył braków
+	# (kara wchodzi do wypłaty). Gotówka i fanty do kryjówki - na konto "brudne" firmy.
+	var loot: LootTracker = session.loot_tracker() if session != null and is_instance_valid(session) else null
+	if loot != null:
+		var outcome: Dictionary = loot.server_settle(session.client_state(), func(p: Vector3) -> bool:
+			return WorldGenerator.HQ_RECT.grow(1.0).has_point(Vector2(p.x, p.z)))
+		Company.server_add_loot(outcome)
 	var result: Dictionary = session.result() if session != null and is_instance_valid(session) \
 			else JobCatalog.compute_result(get_job(accepted_job), {}, 0, 1.0)
 	Company.server_add_money(int(result.get("total_pay", 0)),  # wypłata na konto firmy
@@ -457,6 +464,7 @@ func _review_context(result: Dictionary) -> Dictionary:
 	ctx["worst"] = worst
 	ctx["stolen"] = stolen
 	ctx["destroyed"] = destroyed
+	ctx["theft"] = result.get("theft", {})  # lepkie ręce (LootTracker.outcome)
 	return ctx
 
 

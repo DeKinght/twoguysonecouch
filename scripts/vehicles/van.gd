@@ -596,8 +596,10 @@ func _server_knock_players(delta: float) -> void:
 	_bump_timer -= delta
 	if _bump_timer > 0.0:
 		return
-	_bump_timer = 0.1
 	var vel: Vector3 = linear_velocity
+	# Szybko - co klatkę (inaczej auto zdąży wjechać w człowieka, zanim go przewróci, i ragdoll
+	# startuje wbity w karoserię), wolno - co 0,1 s.
+	_bump_timer = 0.1 if vel.length() < 4.0 else 0.0
 	var fast: bool = vel.length() >= knock_speed
 	for body in _bump_area.get_overlapping_bodies():
 		var ped := body as Pedestrian
@@ -615,8 +617,10 @@ func _server_knock_players(delta: float) -> void:
 		away.y = 0.0
 		if away.normalized().dot(vel.normalized()) < 0.2:
 			continue  # auto od niego odjeżdża
-		var push: Vector3 = vel + away.normalized() * 2.0 + Vector3.UP * 2.0
-		if player.request_knockdown(push, player.down_duration):
+		var r: Vector3 = player.global_position - global_position
+		var pv: Vector3 = vel + angular_velocity.cross(r)
+		var push: Vector3 = PedestrianManager.vehicle_impulse(pv, away, Vector3(pv.x, 0.0, pv.z).dot(away.normalized()))
+		if player.request_knockdown(push, player.down_duration, _hit_height(player.global_position)):
 			AwardTracker.server_add(player.get_multiplayer_authority(), "run_over")
 
 
@@ -642,7 +646,8 @@ func _server_bump_pedestrian(ped: Pedestrian) -> void:
 	var closing: float = v.dot(n)
 	if closing >= ped_knock_speed and ped._immune_t <= 0.0:  # (świeżo wstały - tylko odepchnięty)
 		JobSession.note_in(get_tree(), "peds_hit")  # do opinii klienta
-		PedestrianManager.instance.knock(ped, v + n * 2.0 + Vector3.UP * 2.0, _ped_hit_height(ped))
+		PedestrianManager.instance.knock(ped, PedestrianManager.vehicle_impulse(v, n, closing),
+				_hit_height(ped.global_position))
 		return
 	if v.length() < 0.15:
 		return  # auto stoi - piesi sami je obchodzą
@@ -656,8 +661,9 @@ func _server_bump_pedestrian(ped: Pedestrian) -> void:
 	ped.shove_aside(push.limit_length(Pedestrian.PUSH_MAX))
 
 
-## Na jakiej wysokości [m nad stopami] auto uderza pieszego (przewraca się od tego miejsca).
-func _ped_hit_height(_ped: Pedestrian) -> float:
+## Na jakiej wysokości [m nad stopami] auto uderza człowieka stojącego w `feet` (przewraca się
+## od tego miejsca): płaski przód vana - na wysokości bioder.
+func _hit_height(_feet: Vector3) -> float:
 	return 0.9
 
 

@@ -11,6 +11,8 @@ extends Node
 ##   history  - ostatnie operacje na koncie [{t: czas unix, label, amount}] (aplikacja "Konto bankowe")
 ##   cash     - brudna gotówka spoza konta (w przyszłości: łupy z nocnych włamań, zakupy na darkwebie)
 ##   stash    - przedmioty kupione na darkwebie {id z DarkwebCatalog: ilość}
+##   loot     - kryjówka: łupy przywiezione ze zleceń (lepkie ręce) [{name, kind, value, price}] -
+##              sprzedaje je paser (server_fence), gotówkę pierze pralnia (server_launder)
 ##   reviews  - opinie klientów (ReviewWriter), z nich ocena firmy (reputation)
 ##   jobs_done - ile zleceń firma zrobiła (ranking)
 ##   rivals   - konkurencja (RivalCatalog): {id: {rep, jobs, taken, anger, slow, fix, truce, last}} -
@@ -59,6 +61,9 @@ var debt: int = LOAN_TOTAL
 var history: Array = []
 var cash: int = 0
 var stash: Dictionary = {}
+var loot: Array = []
+## Ile najwyżej łupów mieści kryjówka (nadmiarowe przepadają - paser nie nadąża).
+const LOOT_MAX: int = 30
 var extras: Dictionary = {"plate_text": DEFAULT_PLATE}
 ## Opinie klientów, najnowsza pierwsza: {stars, text, name, variant, look, title, pay, t}.
 var reviews: Array = []
@@ -245,6 +250,93 @@ func server_add_cash(amount: int) -> void:
 		return
 	cash = maxi(0, cash + amount)
 	_server_commit()
+
+
+# --- Lepkie ręce: kryjówka, paser, pralnia ------------------------------------------------------
+
+## Host, po zleceniu (LootTracker.outcome): gotówka do brudnej kasy, fanty do kryjówki.
+func server_add_loot(outcome: Dictionary) -> void:
+	if not multiplayer.is_server() or outcome.is_empty():
+		return
+	var any: bool = false
+	if int(outcome.get("cash", 0)) > 0:
+		cash += int(outcome["cash"])
+		any = true
+	for it: Dictionary in outcome.get("hideout", []):
+		if loot.size() < LOOT_MAX:
+			loot.append(it.duplicate())
+			any = true
+	if any:
+		_server_commit()
+
+
+## Ile paser da za wszystko w kryjówce.
+func fence_total() -> int:
+	var sum: int = 0
+	for it: Dictionary in loot:
+		sum += int(it.get("price", 0))
+	return sum
+
+
+func fence_blocker() -> String:
+	return "W kryjówce nic nie ma" if loot.is_empty() else ""
+
+
+func request_fence() -> void:
+	if multiplayer.is_server():
+		server_fence()
+	else:
+		_rpc_request_fence.rpc_id(1)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_fence() -> void:
+	server_fence()
+
+
+## Paser zabiera wszystko z kryjówki i płaci gotówką.
+func server_fence() -> bool:
+	if not multiplayer.is_server() or fence_blocker() != "":
+		return false
+	var paid: int = fence_total()
+	cash += paid
+	loot.clear()
+	_server_alert("Paser zabrał łupy: +%d zł gotówki" % paid, "CartoonGreen")
+	_server_commit()
+	return true
+
+
+func launder_blocker() -> String:
+	return "Brak brudnej gotówki" if cash <= 0 else ""
+
+
+## Ile wróci na konto z wypranej gotówki.
+func launder_amount() -> int:
+	return floori(cash * LootCatalog.LAUNDER_KEEP)
+
+
+func request_launder() -> void:
+	if multiplayer.is_server():
+		server_launder()
+	else:
+		_rpc_request_launder.rpc_id(1)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_launder() -> void:
+	server_launder()
+
+
+## Pralnia: brudna gotówka wraca na konto jako faktura "za doradztwo" (pralnia bierze swoje).
+func server_launder() -> bool:
+	if not multiplayer.is_server() or launder_blocker() != "":
+		return false
+	var clean: int = launder_amount()
+	cash = 0
+	money += clean
+	_log("Faktura: usługi doradcze (Konsulting Złoty Strzał)", clean)
+	_server_commit()
+	return true
 
 
 # --- Sabotaż i wojna firm (SabotageCatalog) ------------------------------------------------
@@ -587,7 +679,7 @@ func server_send_to(peer_id: int) -> void:
 
 func _state() -> Dictionary:
 	return {"money": money, "owned": owned, "equipped": equipped, "debt": debt,
-			"history": history, "cash": cash, "stash": stash, "extras": extras, "reviews": reviews,
+			"history": history, "cash": cash, "stash": stash, "loot": loot, "extras": extras, "reviews": reviews,
 			"stars_hist": stars_hist, "jobs_done": jobs_done, "rivals": rivals,
 			"hired_thief": hired_thief, "war_log": war_log}
 
@@ -610,6 +702,7 @@ func _rpc_set_state(state: Dictionary) -> void:
 	history = state.get("history", history)
 	cash = int(state.get("cash", cash))
 	stash = state.get("stash", stash)
+	loot = state.get("loot", loot)
 	extras = state.get("extras", extras)
 	reviews = state.get("reviews", reviews)
 	stars_hist = state.get("stars_hist", stars_hist)
@@ -632,6 +725,7 @@ func load_save() -> void:
 	history = cfg.get_value("company", "history", []) if ok else []
 	cash = int(cfg.get_value("black", "cash", 0)) if ok else 0
 	stash = cfg.get_value("black", "stash", {}) if ok else {}
+	loot = cfg.get_value("black", "loot", []) if ok else []
 	extras = cfg.get_value("van", "extras", {}) if ok else {}
 	reviews = cfg.get_value("company", "reviews", []) if ok else []
 	stars_hist = cfg.get_value("company", "stars_hist", []) if ok else []
@@ -659,6 +753,7 @@ func _save() -> void:
 	cfg.set_value("company", "history", history)
 	cfg.set_value("black", "cash", cash)
 	cfg.set_value("black", "stash", stash)
+	cfg.set_value("black", "loot", loot)
 	cfg.set_value("van", "extras", extras)
 	cfg.set_value("company", "reviews", reviews)
 	cfg.set_value("company", "stars_hist", stars_hist)

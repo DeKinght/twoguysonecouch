@@ -13,6 +13,7 @@ extends RefCounted
 ##                 required = false: rzecz zostaje u klienta (szkody liczą się i tak).
 ##   dest_items  - meble, które już stoją w domu docelowym (te same pola, slot = miejsce
 ##                 w nowym domu, required = false) - wszystkie sloty poza tymi z konturami.
+##   loot        - drobne cenne rzeczy klienta na meblach (lepkie ręce, LootCatalog.roll).
 ##
 ## Wypłata (compute_result) jest tu, żeby łatwo ją później zmienić (system pieniędzy,
 ## premie, opinie klientów...).
@@ -138,6 +139,15 @@ static func compute_result(job: Dictionary, stats: Dictionary, damage: int, time
 	if late > 0:
 		lines.append(["Spóźnienie (−%d%%)" % roundi(LATE_PENALTY * 100.0 * (0.5 if trait_id == "sknera" else 1.0)), -late])
 	var extra: int = 0
+	# Lepkie ręce: klient doliczył się braków (LootTracker.server_settle) - zwrot z karą.
+	var theft: Dictionary = stats.get("theft", {})
+	var fine: int = int(theft.get("fine", 0))
+	if fine > 0:
+		var names: PackedStringArray = []
+		for nm in theft.get("found", []):
+			names.append(String(nm).to_lower())
+		lines.append(["Klient zauważył, że zniknęło: %s (zwrot + kara)" % ", ".join(names), -fine])
+		extra -= fine
 	if not client.is_empty() and delivered > 0:
 		var mood: float = float(client.get("mood", 60.0))
 		var trait_name: String = String(ClientPersona.trait_info(trait_id)["name"]).to_lower()
@@ -173,6 +183,7 @@ static func compute_result(job: Dictionary, stats: Dictionary, damage: int, time
 					extra += b
 	return {
 		"title": job.get("title", "Zlecenie"),
+		"theft": theft,
 		"delivered": delivered,
 		"placed": placed,
 		"total": total,

@@ -44,6 +44,9 @@ extends RigidBody3D
 @export var start_frozen: bool = false
 ## Do przewiezienia w zleceniu: lekko pulsuje na żółto, dopóki ktoś go nie złapie (LPM).
 @export var required: bool = false
+## Łup (lepkie ręce): rodzaj z LootCatalog ("" = zwykła rzecz). Drobne można schować do
+## kieszeni (Pocketing), resztę wywieźć do Siedziby (LootTracker).
+var loot: String = ""
 
 @export_group("Szkody")
 ## Wartość w zł - spada przy uderzeniach.
@@ -578,7 +581,8 @@ func _try_knock_player(player: Player) -> void:
 		return
 	if holders.has(player.get_multiplayer_authority()):
 		return  # własny przedmiot nie przewraca trzymającego
-	player.request_knockdown(_prev_velocity.normalized() * 4.0, player.down_duration)
+	# Rzucony mebel przewraca, ale nie wyrzuca w powietrze (impuls rośnie z prędkością, do 3,5 m/s).
+	player.request_knockdown(_prev_velocity.normalized() * clampf(speed * 0.4, 1.5, 3.5), player.down_duration)
 
 
 ## Mebel napiera na klienta zlecenia (stoi na drodze): przesuwa go w stronę pchania; rzucony

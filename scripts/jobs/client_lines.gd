@@ -32,6 +32,10 @@ const COMMON: Dictionary = {
 			"Zapłacicie mi za kręgosłup!"],
 	"shoved": ["Nie pchaj się!", "Spokojnie, kurwa, nie przepychaj!", "Ej, ej, ja tu stoję!"],
 	"stolen": ["Złodziej! Zwinął: {item}! A wy co, spaliście?!", "Kradną mi rzeczy! {item}! Pilnować trzeba było!"],
+	"caught": ["Ej! Co ty chowasz do kieszeni?! Oddawaj!", "Złodziej! W moim własnym domu!",
+			"Łapy przy sobie! To moje pieniądze!", "Na złodziejstwie! Teraz wszystko przeliczę, co do grosza!"],
+	"saw_loot": ["Ej, a {item} to dokąd? To zostaje!", "{item} nie jedzie, odłóż to!",
+			"Halo! {item} to moje, nie do busa!"],
 	"damage_small": ["Ej, ostrożnie!", "Delikatnie z tym!", "To nie worek z kartoflami!", "Uważaj, to {item}!"],
 	"damage_big": ["Ej! To jest {item}, nie piłka!", "Kurwa! {item}!", "{item}! Nieeee!",
 			"Rachunek za: {item}. Dostaniecie pocztą."],
@@ -67,6 +71,8 @@ const BY_TRAIT: Dictionary = {
 		"damage_small": ["Kurwa, uważaj!", "Widziałem to! WIDZIAŁEM!", "Rysa! Jest rysa!"],
 		"placed": ["No, wreszcie.", "Może być. Dalej, dalej!"],
 		"arrive": ["Jestem! I dlaczego jeszcze nie skończyliście?!"],
+		"caught": ["ZŁODZIEJ! WSZYSTKO WIDAĆ! WSZYSTKO!", "Kurwa, ręce na stół! Już!"],
+		"saw_loot": ["A to gdzie?! {item} zostaje! Odłóż, szybko!"],
 	},
 	"wyluz": {
 		"greet": ["Siema panowie. Bierzcie, co trzeba, ja się nie spieszę.", "Spoko, róbcie swoje. Luz."],
@@ -77,6 +83,8 @@ const BY_TRAIT: Dictionary = {
 		"damage_big": ["O, {item}... no trudno. Chyba.", "Kurde, {item}. No ale cóż."],
 		"knocked": ["Ej, spokojnie, chłopaki...", "Ała. No dobra, żyję."],
 		"angry_idle": ["No, tego to się nie spodziewałem.", "Słuchajcie... to już przesada."],
+		"caught": ["Ej... stary... serio? Kasę mi zwijasz?", "No nie, chłopaki, tego to się nie robi."],
+		"saw_loot": ["Eee, {item} to chyba zostaje, nie?"],
 	},
 	"pedant": {
 		"greet": ["Dzień dobry. Wszystko jest opisane i ponumerowane. Proszę uważać na rogi.",
@@ -87,6 +95,8 @@ const BY_TRAIT: Dictionary = {
 				"Proszę spojrzeć: uszczerbek. Tu."],
 		"damage_big": ["{item}! To było w idealnym stanie! IDEALNYM!", "Mam zdjęcia z przed. Porównam."],
 		"placed": ["Krzywo o dwa centymetry. Ale ujdzie.", "Idealnie. Tak ma być.", "Zgodnie z planem. Odhaczam."],
+		"caught": ["Zapisuję: data, godzina, kieszeń. I pana nazwisko.", "Kradzież. W protokole. Wszystko przeliczę."],
+		"saw_loot": ["{item} nie figuruje na liście przewozowej. Proszę odłożyć."],
 	},
 	"gadula": {
 		"greet": ["O, przeprowadzkowcy! Opowiem wam, jak się tu wprowadzałem w dziewięćdziesiątym ósmym...",
@@ -99,6 +109,8 @@ const BY_TRAIT: Dictionary = {
 				"Wy to macie fajną robotę. Ruch, świeże powietrze..."],
 		"damage_small": ["O, puknęło. Mi kiedyś tak spadła lodówka, wiecie?", "Nic nie szkodzi! Prawie nic."],
 		"shoved": ["Hehe, sorki, zagapiłem się.", "Oj, przepraszam, gadam i gadam..."],
+		"caught": ["Ej! Ja wam tyle opowiadam, a wy mi tu kieszenie napychacie?!"],
+		"saw_loot": ["O, {item}! To akurat zostaje. Ale wiecie, skąd to mam? Długa historia..."],
 	},
 	"sknera": {
 		"greet": ["Tylko szybko, płacę za robotę, nie za oglądanie.", "Liczę czas. Od teraz."],
@@ -108,11 +120,15 @@ const BY_TRAIT: Dictionary = {
 		"damage_small": ["Potrącę wam!", "To kosztowało! Liczę!", "Każda rysa to złotówki, panowie."],
 		"damage_big": ["Wiecie, ile kosztowało: {item}?! Potrącę wam!", "Rachunek za to dostaniecie. Z odsetkami."],
 		"emote_beer": ["Piwo za moje pieniądze?!", "Za piwo nie płacę!"],
+		"caught": ["Moje pieniądze! Liczone rano, co do grosza!", "Złodziej! Potrącę! Wszystko potrącę!"],
+		"saw_loot": ["{item} zostaje! Wiem, ile kosztowało, i wiem, gdzie leżało!"],
 	},
 	"pomocny": {
 		"greet": ["Pomogę wam! Ja wezmę drobiazgi, wy bierzcie ciężkie.", "Dzień dobry! Też noszę, razem szybciej!"],
 		"idle": ["Coś jeszcze wziąć?", "Mogę potrzymać drzwi!", "Ja to ogarnę, spoko.", "Razem raźniej!"],
 		"damage_small": ["Oj, ostrożnie, chłopaki.", "Nic to, nic."],
+		"caught": ["Ja wam pomagam, a wy mnie okradacie?!"],
+		"saw_loot": ["O, {item}! To akurat sam wezmę, zostawcie."],
 	},
 }
 
@@ -166,6 +182,8 @@ const BY_VOICE: Dictionary = {
 			"angry": ["Kurwa, znowu?!", "Ty to specjalnie robisz, typie?!"],
 		},
 		"knocked": ["Ja pierdolę, typie, co ty?!", "Ała, kurwa! Patrz, gdzie leziesz!"],
+		"caught": ["Typie, łapy przy sobie! To mój hajs!", "Ziom, serio? Zajumać mi z chaty?! Kurwa!"],
+		"saw_loot": ["Ej, mordo, {item} zostaje u mnie, kumasz?"],
 	},
 	1: {  # kark
 		"greet": {
@@ -205,6 +223,8 @@ const BY_VOICE: Dictionary = {
 		"knocked": ["Ty, kurwa, wiesz, z kim zadzierasz?!", "Mnie się nie przewraca, frajerze!",
 				"Ostatni, co mnie przewrócił, do dziś chodzi bokiem!"],
 		"stolen": ["Złodziej! Zwinął: {item}! Na mojej dzielnicy?!", "Kurwa, kradną mi! {item}! Zapamiętam mordę."],
+		"caught": ["Na kradzieży cię mam, frajerze! U mnie się nie jumie!", "Kieszenie wywracaj. Już. Pod celą za to się płaci."],
+		"saw_loot": ["{item} odłóż, kolego. Grzecznie proszę. Na razie."],
 		"emote_beer_ok": ["O, browarek! Na wolności smakuje najlepiej.", "Piwko? Szanuję, mordeczko."],
 		"emote_smoke_ok": ["Zapal, zapal. Pod celą to szlugi były walutą.", "Dawaj jednego, oddam z odsetkami."],
 	},
@@ -260,6 +280,8 @@ const BY_VOICE: Dictionary = {
 				"Ratunku! Napad! Dzwońcie po milicję!", "Laskę mi podajcie, łobuzy!"],
 		"stolen": ["Złodziej! Ukradł mi: {item}! Za moich czasów milicja by go złapała!",
 				"Ratunku! {item}! Łapcie go, gamonie!"],
+		"caught": ["Złodziej! Na emeryturę mi się dobierasz, łobuzie?!", "Jezus Maria, okradają mnie! Widziałam wszystko!"],
+		"saw_loot": ["A {item} to dokąd? To zostaje u mnie, synku!"],
 		"placed": {
 			"nice": ["O, pięknie stoi. Jak u mamusi.", "Tu dobrze, tu dobrze. Złote rączki."],
 			"mid": ["Może być. Serwetkę potem położę."],
@@ -333,6 +355,8 @@ const BY_VOICE: Dictionary = {
 				"Ratunku! Przewrócił mnie! A ja sam nie wstanę!", "Ty debilu, ja się teraz nie podniosę do wieczora!"],
 		"stolen": ["Złodziej! Zawinął: {item}! A ja go nie dogonię, ja nie biegam od dziewięćdziesiątego ósmego!",
 				"Kradną! {item}! Łapcie go, ja mam klapki!"],
+		"caught": ["Ej! Kasa na kebaba! Oddawaj, złodzieju!", "Wszystko widziałem, a ja widzę dużo, bo nie wstaję z kanapy!"],
+		"saw_loot": ["A {item} to gdzie? To zostaje, panie, odłóż."],
 		"placed": {
 			"nice": ["O, tu dobrze. Z kanapy będzie widać.", "Pięknie. Teraz tylko piwko i telewizor."],
 			"mid": ["No, może być. Przesunę potem. Może."],

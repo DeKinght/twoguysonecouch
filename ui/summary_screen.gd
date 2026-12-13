@@ -110,6 +110,7 @@ func _build_result(box: VBoxContainer) -> void:
 	var total: int = data["total_pay"]
 	_label(box, "WYPŁATA: %d zł" % total, 30, Color(0.5, 1.0, 0.5) if total >= 0 else Color(1.0, 0.4, 0.4), true)
 	_label(box, "Trafia na konto firmy (stan: %d zł)" % Company.money, 14, Color(0.7, 0.7, 0.7), true)
+	_build_theft(box)
 	var close := Button.new()
 	close.text = "Zamknij"
 	close.pressed.connect(func() -> void:
@@ -117,6 +118,27 @@ func _build_result(box: VBoxContainer) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		queue_free())
 	box.add_child(close)
+
+
+## Lepkie ręce (LootTracker.outcome): co się "przykleiło" i nie wyszło na jaw - brudna gotówka
+## i fanty do kryjówki (paser na darkwebie). Kara za odkryte braki jest już w liniach wyżej.
+func _build_theft(box: VBoxContainer) -> void:
+	var theft: Dictionary = data.get("theft", {})
+	var cash: int = int(theft.get("cash", 0))
+	var hideout: Array = theft.get("hideout", [])
+	if cash <= 0 and hideout.is_empty():
+		if int(theft.get("caught", 0)) > 0 and int(theft.get("taken", 0)) == 0:
+			_label(box, "Lepkie ręce: przyłapani, nic nie wynieśliście", 15, Color(1.0, 0.6, 0.5), true)
+		return
+	var parts: PackedStringArray = []
+	if cash > 0:
+		parts.append("brudna gotówka +%d zł" % cash)
+	if not hideout.is_empty():
+		var names: PackedStringArray = []
+		for it: Dictionary in hideout:
+			names.append(String(it.get("name", "?")).to_lower())
+		parts.append("do kryjówki: " + ", ".join(names))
+	_label(box, "Lepkie ręce: " + "  •  ".join(parts), 15, Color(1.0, 0.82, 0.35), true)
 
 
 func _fill_damage_list(list: VBoxContainer) -> void:

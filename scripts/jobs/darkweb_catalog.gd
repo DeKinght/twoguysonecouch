@@ -73,6 +73,14 @@ const _LOOT: Array = ["telewizor OLED", "konsola", "złoty zegarek", "biżuteria
 		"głośniki hi-fi"]
 
 
+## Ile paser płaci za łup tej kategorii (część wartości) - 0, gdy nie ma takiej kategorii.
+static func fence_rate(category: String) -> float:
+	for entry: Array in FENCE:
+		if entry[0] == category:
+			return float(entry[1])
+	return 0.0
+
+
 static func item(item_id: String) -> Dictionary:
 	for it: Dictionary in ITEMS:
 		if it["id"] == item_id:

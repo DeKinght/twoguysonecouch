@@ -31,6 +31,8 @@ const LOT_SIZE := Vector2(18.0, 9.0)
 
 ## Wypełniane w grze:
 var items: Array[Grabbable] = []
+## Łupy na meblach (lepkie ręce) - są też w `items`.
+var loot: Array[Grabbable] = []
 var delivery_zone: Area3D
 var guides: Array[PlacementGuide] = []
 var layout: Node3D
@@ -159,6 +161,42 @@ func spawn_items(job: Dictionary) -> void:
 		root.add_child(item)
 		item.global_transform = at
 		items.append(item)
+
+
+## Łupy ze zlecenia (job["loot"], LootCatalog) na blatach mebli z domu klienta - wołać po
+## spawn_items. Pozycja z wymiarów mebla i łupu (pole "off" - gdzie na blacie, -1..1).
+func spawn_loot(job: Dictionary) -> void:
+	var root: Node = get_node_or_null("Items")
+	if root == null:
+		return
+	var scene: PackedScene = load("res://scenes/items/grabbable.tscn")
+	var models: Dictionary = {}  # węzeł mebla -> model
+	for it: Dictionary in job.get("items", []):
+		models[it["node"]] = it["model"]
+	for lt: Dictionary in job.get("loot", []):
+		var under := root.get_node_or_null(NodePath(String(lt["on"]))) as Grabbable
+		if under == null or not models.has(lt["on"]):
+			continue
+		var top: Vector3 = ItemCatalog.model_size(models[lt["on"]])
+		var size: Vector3 = LootModels.size(lt["kind"])
+		var foot: float = maxf(size.x, size.z) * 0.5 + 0.04
+		var off: Vector2 = lt["off"]
+		var local := Vector3(off.x * maxf(0.0, top.x * 0.5 - foot), top.y * 0.5 + size.y * 0.5 + 0.015,
+				off.y * maxf(0.0, top.z * 0.5 - foot))
+		var item: Grabbable = scene.instantiate()
+		item.name = lt["node"]
+		item.model = LootModels.scene(lt["kind"])
+		item.model_scale = 1.0
+		item.item_name = lt["name"]
+		item.mass = lt["mass"]
+		item.value = lt["value"]
+		item.durability = lt["durability"]
+		item.loot = lt["kind"]
+		root.add_child(item)
+		var base: Transform3D = under.global_transform
+		item.global_transform = Transform3D(base.basis * Basis(Vector3.UP, float(lt["yaw"])), base * local)
+		items.append(item)
+		loot.append(item)
 
 
 ## Gdzie stoi środek rzeczy o wysokości `height` w slocie (z uwzględnieniem podstawy).

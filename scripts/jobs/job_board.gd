@@ -121,6 +121,10 @@ static func generate(board_seed: int) -> Array[Dictionary]:
 		if offer.is_empty():
 			continue
 		offer["id"] = "b%d_%d" % [board_seed, i]
+		# Łupy (lepkie ręce) z osobnego ziarna - nie zmieniają reszty oferty.
+		var loot_rng := RandomNumberGenerator.new()
+		loot_rng.seed = hash([board_seed, i, "lupy"])
+		offer["loot"] = _roll_loot(offer, loot_rng)
 		offers.append(offer)
 	_boards[board_seed] = offers
 	return offers
@@ -136,6 +140,25 @@ static func get_offer(offer_id: String) -> Dictionary:
 		if offer["id"] == offer_id:
 			return offer
 	return {}
+
+
+## Drobne cenne rzeczy klienta na meblach w jego domu (LootCatalog) - nie na tych, na których
+## coś stoi (telewizor na szafce RTV, lampka na szafce nocnej).
+static func _roll_loot(offer: Dictionary, rng: RandomNumberGenerator) -> Array[Dictionary]:
+	var supports: Dictionary = {}
+	var filled: Dictionary = {}
+	for it: Dictionary in offer.get("items", []):
+		filled[it["slot"]] = true
+	for h: Dictionary in houses():
+		if h["path"] != offer["pickup"]["scene"]:
+			continue
+		var layouts: Array = h["layouts"]
+		var li: int = int(offer["pickup"]["layout"])
+		if li < layouts.size():
+			for s: Dictionary in layouts[li]["slots"]:
+				if s["support"] != "" and filled.has(s["path"]):
+					supports[s["support"]] = true
+	return LootCatalog.roll(rng, offer.get("items", []), supports)
 
 
 static func _pick_house(rng: RandomNumberGenerator, role: String, avoid: String = "") -> Dictionary:
