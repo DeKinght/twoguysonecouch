@@ -290,7 +290,7 @@ func _ignore_overlapping(bodies: Array[RigidBody3D]) -> void:
 
 
 ## Cudze kawałki ciała (innych ragdolli), w które wciśnięta jest nasza bryła.
-func _overlapping_others(rb: RigidBody3D) -> Array[RigidBody3D]:
+func _overlapping_others(rb: RigidBody3D, margin: float = 0.03) -> Array[RigidBody3D]:
 	var out: Array[RigidBody3D] = []
 	if not rb.is_inside_tree():
 		return out
@@ -298,7 +298,7 @@ func _overlapping_others(rb: RigidBody3D) -> Array[RigidBody3D]:
 	q.shape = (rb.get_child(0) as CollisionShape3D).shape
 	q.transform = rb.global_transform
 	q.collision_mask = RAGDOLL_LAYER
-	q.margin = 0.03
+	q.margin = margin
 	for hit: Dictionary in rb.get_world_3d().direct_space_state.intersect_shape(q, 12):
 		var other := hit["collider"] as RigidBody3D
 		if other != null and other != rb and other.has_meta("ragdoll") and other.get_meta("ragdoll") != self:
@@ -310,8 +310,8 @@ func _overlapping_others(rb: RigidBody3D) -> Array[RigidBody3D]:
 ## albo silnik fizyki właśnie je rozpycha z ogromną siłą), przestają się zderzać - dopóki się
 ## nie rozejdą (najwyżej GRACE_MAX s).
 const GRACE_MAX: float = 2.0
-func _add_grace(rb: RigidBody3D) -> void:
-	for other: RigidBody3D in _overlapping_others(rb):
+func _add_grace(rb: RigidBody3D, margin: float = 0.03) -> void:
+	for other: RigidBody3D in _overlapping_others(rb, margin):
 		var known: bool = false
 		for pair: Array in _grace:
 			if pair[0] == rb and pair[1] == other:
@@ -551,6 +551,7 @@ func _physics_process(delta: float) -> void:
 ## Wybuch fizyki: kawałek nagle dostał ogromną prędkość (wyrzucony ze ściany / podłogi) -
 ## wraca tam, gdzie byłby bez tego, z połową poprzedniej prędkości.
 func _damp_explosions(delta: float) -> void:
+	var exploded: bool = false
 	for part: String in _order:
 		var d: Dictionary = _parts[part]
 		var rb: RigidBody3D = d["body"]
@@ -562,9 +563,17 @@ func _damp_explosions(delta: float) -> void:
 				rb.global_position = (d["prev_p"] as Vector3) + pv * delta
 				rb.linear_velocity = pv * 0.5
 				rb.angular_velocity *= 0.3
-				_add_grace(rb)  # wciśnięty w cudze ciało - rozklejamy, zamiast co klatkę cofać
+				exploded = true
 		d["prev_v"] = rb.linear_velocity
 		d["prev_p"] = rb.global_position
+	if exploded:
+		# Zwykle przygniecenie: inne ciało leży na nas i wciska nam kawałki w podłogę albo w nas
+		# samych - na chwilę przestajemy się zderzać ze wszystkim, co nas dotyka (zamiast co klatkę
+		# cofać kolejne wybuchy).
+		for part: String in _order:
+			var rb: RigidBody3D = _parts[part]["body"]
+			if is_instance_valid(rb):
+				_add_grace(rb, 0.06)
 
 
 ## O ile przesunąć świeży ragdoll, żeby żaden kawałek nie siedział w świecie (podłoga, ściany,
