@@ -24,18 +24,26 @@ extends AnimatableBody3D
 ## Ziomek: 1,70 m, czapka i fioletowa koszula. Kark: 1,80 m, łysy, w podkoszulku - wyższy
 ## i szerszy od reszty, cięższy. Babcia: 1,55 m, kok, okulary, bordowy sweter - przygarbiona
 ## (hunch [°]: plecy w przód, głowa z powrotem w górę), drobi powoli (pace - mnożnik tempa marszu),
-## chodzi o lasce (cane). alt_walk: drugi styl chodu [klip, walk_speed], losowany per pieszy
-## z szansą alt_share. client_share - jak często to klient zlecenia (ClientPersona).
+## chodzi o lasce (cane). Grubas: 1,70 m, brzuch, podkoszulek w plamach - ręce i nogi mocniej
+## odchylone, chodzi wolniej, cięższy; szerszy (body_r - mnożnik promienia kapsuły) i grubszy ragdoll
+## (rag_girth - mnożniki promieni części, rag_belly - tułów w przód [m], rag_friction - tarcie, żeby
+## jeden gracz jeszcze go ruszył, choć z trudem). alt_walk: drugi styl chodu [klip, walk_speed],
+## losowany per pieszy z szansą alt_share. client_share - jak często to klient zlecenia (ClientPersona).
 const VARIANTS: Array = [
 	{"name": "ziomek", "scene": "res://assets/characters/ziomek/ziomek.glb", "walk": "walking_2_inplace",
 		"walk_speed": 0.45, "run_speed": 1.5, "arm_out": 13.0, "leg_out": 9.0, "height": 1.7, "mass": 1.0,
-		"share": 0.55, "client_share": 0.45},
+		"share": 0.45, "client_share": 0.45},
 	{"name": "kark", "scene": "res://assets/characters/kark/kark.glb", "walk": "Walking",
 		"walk_speed": 0.77, "run_speed": 1.84, "arm_out": 0.0, "leg_out": 0.0, "height": 1.8, "mass": 1.15,
-		"share": 0.3, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
+		"share": 0.27, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
 	{"name": "babcia", "scene": "res://assets/characters/babcia/babcia.glb", "walk": "Walking",
 		"walk_speed": 0.36, "run_speed": 1.1, "arm_out": 6.0, "leg_out": 7.0, "height": 1.55, "mass": 0.8,
-		"share": 0.15, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": true},
+		"share": 0.14, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": true},
+	{"name": "grubas", "scene": "res://assets/characters/grubas/grubas.glb", "walk": "Walking",
+		"walk_speed": 0.73, "run_speed": 1.72, "arm_out": 18.0, "leg_out": 5.0, "height": 1.7, "mass": 1.35,
+		"share": 0.14, "client_share": 0.25, "pace": 0.8, "body_r": 1.15, "rag_friction": 0.21,
+		"rag_belly": 0.05, "rag_girth": {"torso": 1.9, "pelvis": 1.7, "head": 1.6, "upper_arm": 1.5,
+				"lower_arm": 1.35, "upper_leg": 1.7, "lower_leg": 1.5}},
 ]
 ## Skala modeli jak robotnik (CharacterModel.IMPORTED_SCALE): ziomek 1,70 m -> ok. 1,36 m,
 ## kark 1,80 m -> ok. 1,44 m (proporcje wzrostu zostają).
@@ -226,7 +234,7 @@ func _ready() -> void:
 		_walk_speed = float(_v["alt_walk"][1])
 	var tall: float = size * float(_v["height"]) / 1.7
 	var cap := CapsuleShape3D.new()
-	cap.radius = RADIUS * tall
+	cap.radius = RADIUS * tall * float(_v.get("body_r", 1.0))
 	cap.height = CAPSULE_H * tall
 	_shape = CollisionShape3D.new()
 	_shape.shape = cap
@@ -248,7 +256,9 @@ func _ready() -> void:
 	ragdoll.name = "Ragdoll"
 	ragdoll.character = self
 	ragdoll.mass_scale = RAG_MASS_SCALE * float(_v["mass"])
-	ragdoll.friction = RAG_FRICTION
+	ragdoll.friction = float(_v.get("rag_friction", RAG_FRICTION))
+	ragdoll.girth = _v.get("rag_girth", {})
+	ragdoll.belly = float(_v.get("rag_belly", 0.0)) * size
 	ragdoll.bone_map = func(n: String) -> String: return CharacterModel.MIXAMO_BONES.get(n, n)
 	skeleton.add_child(ragdoll)
 	_ground_y = global_position.y

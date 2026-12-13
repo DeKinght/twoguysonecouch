@@ -69,6 +69,14 @@ var mass_scale: float = 1.0
 ## Tarcie brył (niżej = da się ciągnąć leżącego kumpla w pojedynkę: 350 N > 0,32 x 92 kg x g).
 var friction: float = 0.32
 
+## Grubsza sylwetka (pieszy-grubas): mnożniki promieni części z PARTS - klucz to nazwa części
+## ("torso", "pelvis", "head") albo jej początek bez strony ("upper_leg" = obie nogi). Miednica:
+## mnożnik jej głębokości i wysokości (szerokość rośnie o tyle co przy zwykłej grubości).
+var girth: Dictionary = {}
+## Tułów przesunięty o tyle [m] w przód (brzuch odstaje przed kręgosłup - bryła na środku
+## kręgosłupa wystawałaby z pleców, a brzuch wchodziłby w podłogę).
+var belly: float = 0.0
+
 ## Sprężyna przyciągająca miednicę cudzej kopii do pozycji od właściciela.
 var pull_stiffness: float = 1500.0
 var pull_damping: float = 80.0
@@ -137,15 +145,16 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3, hit_height: fl
 		var a: Vector3 = bone_world.origin
 		var shape: Shape3D
 		var body_tf: Transform3D
-		var radius: float = (p[5] as float) * THICKNESS
+		var g: float = float(girth.get(part, girth.get(part.trim_suffix("_l").trim_suffix("_r"), 1.0)))
+		var radius: float = (p[5] as float) * THICKNESS * g
 		if part == "pelvis":
 			var hl: int = sk.find_bone(bone_map.call("UpperLeg.L"))
 			var hr: int = sk.find_bone(bone_map.call("UpperLeg.R"))
 			var width: float = 0.3
 			if hl >= 0 and hr >= 0:
-				width = (sk_tf * sk.get_bone_global_pose(hl)).origin.distance_to((sk_tf * sk.get_bone_global_pose(hr)).origin) + 0.12 * THICKNESS
+				width = (sk_tf * sk.get_bone_global_pose(hl)).origin.distance_to((sk_tf * sk.get_bone_global_pose(hr)).origin) + 0.12 * THICKNESS * g
 			var box := BoxShape3D.new()
-			box.size = Vector3(width, 0.2 * THICKNESS, 0.2 * THICKNESS)
+			box.size = Vector3(width, 0.2 * THICKNESS * g, 0.2 * THICKNESS * g)
 			shape = box
 			body_tf = Transform3D(Basis(right, Vector3.UP, -forward), a + Vector3.UP * 0.02)
 		elif p[2] == "":
@@ -170,6 +179,13 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3, hit_height: fl
 			cap.height = maxf(length + radius, radius * 2.0)
 			shape = cap
 			body_tf = Transform3D(_seg_basis(b - a, forward, right), (a + b) * 0.5)
+			if part == "torso" and belly != 0.0:
+				# Przód tułowia z kości (Mixamo: oś Z kręgosłupa patrzy w przód), prostopadle do niej.
+				var axis: Vector3 = (b - a).normalized()
+				var front: Vector3 = (sk_tf.basis * sk.get_bone_global_pose(idx).basis).z
+				front = (front - axis * front.dot(axis)).normalized()
+				if front.is_finite() and front.length_squared() > 0.5:
+					body_tf.origin += front * belly
 
 		var rb := RigidBody3D.new()
 		rb.name = part

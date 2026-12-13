@@ -58,6 +58,19 @@ const OPEN: Dictionary = {
 				"Takich łachudrów to ja w życiu nie widziałam, a żyję długo.",
 				"Kurwa mać, przepraszam za słowo, ale inaczej się nie da."],
 	},
+	3: {  # grubas - pisze z kanapy, między meczem a kebabem
+		5: ["Panowie złoto. Nawet nie musiałem wstawać z kanapy.", "Pełen profesjonalizm, aż mi się piwko ugrzało z wrażenia.",
+				"Robota jak trzeba, sprawnie jak dowóz z kebabu.", "Takiej ekipy to szwagier nie ma, a szwagier ma wszystko."],
+		4: ["Ogólnie dobrze, tylko chipsy mi rozdeptali.", "Porządnie, panowie, bez większych jaj.",
+				"Może być. Ja bym się bardziej nie przemęczał."],
+		3: ["Takie se. Jak mecz zero do zera.", "Ani dobrze, ani źle. Jak dieta od poniedziałku.",
+				"No, przeżyłem. Ale piwo mi się zagrzało."],
+		2: ["Słabo, panowie. Słabiutko jak nasza reprezentacja.", "Pajace, nie przeprowadzka. Grażyna miała rację.",
+				"Kurwa, aż mi się odechciało jeść. Prawie."],
+		1: ["Ja pierdolę, najgorsza ekipa, jaką widziałem, a ja dużo widziałem z kanapy.",
+				"Takich łajz to nawet do noszenia piwa bym nie wziął.", "Zero gwiazdek by się należało, ale system nie daje.",
+				"Przez nich mi ciśnienie skoczyło, a lekarz mówił: tylko spokojnie, panie, tylko spokojnie."],
+	},
 }
 
 const CLOSE: Dictionary = {
@@ -92,6 +105,16 @@ const CLOSE: Dictionary = {
 		1: ["Jedna gwiazdka i niech was Bóg skarze. Pozdrawiam NIESERDECZNIE.",
 				"Dzwonię do telewizji, do programu interwencyjnego. Zobaczycie.",
 				"Całe osiedle się dowie. Na ławce wszystko się mówi."],
+	},
+	3: {
+		5: ["Polecam, a w sobotę grill u mnie. Pozdro, {name}.", "Pięć gwiazdek i piwko w lodówce na następny raz.",
+				"Szwagrowi już dałem wasz numer. Pozdro."],
+		4: ["Cztery, bo piąta za kebaba, którego nie zamówiliście.", "Polecam, tylko niech nie depczą po chipsach."],
+		3: ["Trzy gwiazdki. Więcej mi się nie chce klikać.", "Może być. Idę na drzemkę.", "Pozdro, ale bez szału."],
+		2: ["Nie polecam. Szwagier by to lepiej zrobił, a szwagier jest debil.", "Dwie gwiazdki, bo jestem dobry człowiek.",
+				"Idę coś zjeść na nerwy."],
+		1: ["Omijać szerokim łukiem. Ja się nie mieszczę, ale wy ominiecie.", "Oddawajcie hajs, kurwa, na kebaba mi brakuje.",
+				"Jedna gwiazdka i reklamacja do szefa. Pozdrawiam, {name}."],
 	},
 }
 
@@ -177,6 +200,33 @@ const VOICE_EVENTS: Dictionary = {
 		"client_happy": ["Dobrze się z nimi gadało, tacy grzeczni słuchacze."],
 		"client_helped": ["Sama im nosiłam drobiazgi, a co, jeszcze mam siłę."],
 	},
+	3: {
+		"stolen": ["Złodziej zawinął mi sprzed domu – {items} – a ja go nie dogonię, ja mam klapki."],
+		"thief_scared": ["Złodzieja pogonili. Ja bym nie pogonił, ale kibicowałem z całych sił."],
+		"destroyed": ["{Items} – w drzazgi. Odkładałem na to trzy wypłaty bez piwa!"],
+		"damage_heavy": ["{zl} zł strat. Za tyle to ja mam kebaby na pół roku.",
+				"Najbardziej poobijane: {worst}. Wyglądało gorzej niż ja po weselu szwagra."],
+		"damage_some": ["Trochę obite: {worst}. Nie szkodzi, ja też jestem trochę obity."],
+		"no_damage": ["Wszystko całe, nawet telewizor. Mecz obejrzę bez stresu."],
+		"missing": ["W starym mieszkaniu zostały rzeczy (sztuk: {n}). Ja ich nie przeniosę, ja mam kręgosłup."],
+		"late": ["Spóźnieni. Przez nich przegapiłem pierwszą połowę."],
+		"fast": ["Uwinęli się w {min} minut. Szybciej niż ja zjadam pizzę. Prawie."],
+		"peds_hit": ["Przechodniów potrąconych po drodze: {n}. A ja myślałem, że to ja jestem zagrożeniem na chodniku."],
+		"van_crashes": ["Busem jeździli jak szwagier po imieninach. Dzwonów: {n}."],
+		"beer": ["Pili piwo w robocie i nawet nie poczęstowali. To jest dopiero chamstwo."],
+		"smoke": ["Palili na klatce, a ja rzucam od trzech lat. Kusiło mnie strasznie."],
+		"pee": ["Jeden odlał się pod moim grillem. Grill się obraził."],
+		"fart": ["W mieszkaniu śmierdzi, a Grażyna myśli, że to ja. Tym razem to nie ja!"],
+		"nap": ["Jeden poszedł spać w trakcie roboty. Szanuję, ale to moja specjalność."],
+		"knockdowns": ["Przewracali się co chwilę. A ja myślałem, że to ja mam problem z równowagą."],
+		"throw": ["Rzucali moimi rzeczami na {n} metrów. Ja tak daleko to nawet nie chodzę."],
+		"drift": ["Kręcili bączki busem pod blokiem. Aż mi piwo z ręki wypadło."],
+		"shoves": ["Popychali ludzi na chodniku. Mnie by nie przepchnęli, ale innych tak."],
+		"client_knocked": ["Mnie przewrócili! Pół godziny wstawałem, a sąsiedzi nagrywali."],
+		"client_angry": ["Ciśnienie mi skoczyło tak, że musiałem zjeść coś słodkiego na uspokojenie."],
+		"client_happy": ["Fajnie się z nimi gadało o piłce. Znają się prawie tak dobrze jak ja."],
+		"client_helped": ["Sam im pomagałem nosić. Pilot i paczkę chipsów. Też się liczy."],
+	},
 }
 
 ## Wydarzenia: [klucz, waga (kolejność), teksty]. {ekipa} {item} {items} {worst} {n} {zl} {min} {name}
@@ -256,7 +306,7 @@ static func write(ctx: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var result: Dictionary = ctx.get("result", {})
 	var client: Dictionary = ClientPersona.of(job)
 	var stars: int = stars_for(ctx)
-	var voice: int = clampi(int(client.get("variant", 0)), 0, 2)
+	var voice: int = clampi(int(client.get("variant", 0)), 0, ClientLines.VOICES - 1)
 	var vars: Dictionary = _vars(ctx, client, voice)
 	var parts: PackedStringArray = []
 	parts.append(_pick(rng, OPEN[voice][stars]))
@@ -384,7 +434,7 @@ static func _vars(ctx: Dictionary, client: Dictionary, voice: int) -> Dictionary
 	var used_min: int = maxi(1, roundi((limit - float(ctx.get("time_left", 0.0))) / 60.0))
 	var n: int = int(result.get("total", 0)) - int(result.get("delivered", 0))
 	return {
-		"ekipa": ["ziomki", "chłopaki", "chłopcy"][clampi(voice, 0, 2)],
+		"ekipa": ["ziomki", "chłopaki", "chłopcy", "panowie"][clampi(voice, 0, 3)],
 		"name": client.get("name", ""),
 		"items": _list(stolen if not stolen.is_empty() else destroyed),
 		"worst": String(ctx.get("worst", "")).to_lower(),

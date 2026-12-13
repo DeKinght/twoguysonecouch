@@ -2,15 +2,19 @@ class_name ClientLines
 extends RefCounted
 ## Co mówi klient w mieszkaniu (JobClient - dymek nad głową). Kwestie wspólne (COMMON), według
 ## charakteru (BY_TRAIT) i według wyglądu (BY_VOICE: ziomek - osiedle i rap, kark - grypsera,
-## babcia - PRL, kolejki i "za moich czasów"). Babcia mówi wspólne kwestie w formie żeńskiej (feminine).
+## babcia - PRL, kolejki i "za moich czasów", grubas - kanapa, piwko, grill i wieczne zmęczenie).
+## Babcia mówi wspólne kwestie w formie żeńskiej (feminine).
 ## {item} = nazwa rzeczy (małymi literami). Kwestia w BY_VOICE może być tablicą albo słownikiem
 ## nastrojów {"nice" / "mid" / "angry": [...]} - zadowolony kark mówi "mordeczko", wkurzony
 ## dopiero zaczyna bluzgać. voice() dokleja czasem zwrot - też zależnie od nastroju.
 ## STORIES: dłuższe opowieści (kilka dymków po kolei) - kark z pierdla, ziomek z osiedla, gaduła o
-## wszystkim, babcia - PRL i świętej pamięci Zdzisiu. Opowiada tylko w niezłym humorze.
+## wszystkim, babcia - PRL i świętej pamięci Zdzisiu, grubas - grill, szwagier i dieta od poniedziałku.
+## Opowiada tylko w niezłym humorze.
 
-## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia.
+## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia, grubas.
 const BABCIA: int = 2
+const GRUBAS: int = 3
+const VOICES: int = 4
 
 ## Progi nastroju dla zwrotów i kwestii BY_VOICE.
 const NICE_FROM: float = 55.0
@@ -128,6 +132,11 @@ const VOCATIVE: Dictionary = {
 		"nice": ["złociutki", "synku", "kochaniutki", "dziecko", "słoneczko", "złote dziecko"],
 		"mid": ["młody człowieku", "synku", "kawalerze", "proszę pana"],
 		"angry": ["łobuzie", "chuliganie", "gamoniu", "ofermo", "łachudro", "nicponiu", "bandyto", "matole"],
+	},
+	3: {
+		"nice": ["szefie", "kierowniku", "młody", "przyjacielu", "panie kochany", "mistrzu"],
+		"mid": ["panie", "kolego", "młody", "kierowniku"],
+		"angry": ["baranie", "łajzo", "ćwoku", "pajacu", "debilu", "kurwa", "patafianie", "matołku"],
 	},
 }
 
@@ -276,6 +285,80 @@ const BY_VOICE: Dictionary = {
 		"emote_nap_ok": ["Prześpij się, prześpij, złociutki. Kocyk dać?"],
 		"emote_fart_ok": ["Hihi! Jak mój Zdzisiu po grochówce."],
 	},
+	3: {  # grubas - kanapa, piwko, grill, Grażyna i wieczne zmęczenie
+		"greet": {
+			"nice": ["No siema, panowie! Wchodźcie, tylko po kapciach nie deptać.",
+					"O, są! Dobra, wy nosicie, ja nadzoruję. Z kanapy.",
+					"Dzień dobry, szefie. Wszystko spakowane. No, prawie. No, nic nie jest spakowane."],
+			"mid": ["No, jesteście. Ja się nie ruszam, kręgosłup mam od wczoraj.",
+					"Wchodźcie. Kanapę bierzcie na końcu, bo na niej leżę."],
+		},
+		"idle": {
+			"nice": ["W lodówce jest piwko, ale to moje. Wasze kupcie se.", "Spokojnie, panowie, ja się nigdzie nie spieszę. Nigdy.",
+					"Ten telewizor ostrożnie, w niedzielę jest mecz.", "Zjadłbym coś. Zamawiamy kebaba? Wy stawiacie.",
+					"Patrzę na was i aż się zmęczyłem.", "Pilot! Kurwa, gdzie jest pilot? A, w kieszeni. Dobra.",
+					"Od poniedziałku dieta. Ale nie od tego.", "Ostrożnie z grillem, on jest ważniejszy niż żona.",
+					"Jakbyście znaleźli chipsy za kanapą, to są moje."],
+			"mid": ["No, ruszać się, ruszać. Ja bym to szybciej... no dobra, nie bym.", "Ile to jeszcze? Mecz za godzinę.",
+					"Tylko mi nie trzaskać drzwiami, sąsiad z dołu jest przewrażliwiony.",
+					"Nie stójcie tak, bo sam się męczę, jak na was patrzę.",
+					"Ej, ten karton z puszkami ostrożnie. To są pełne.", "Ja tu postoję. Albo posiedzę. Posiedzę."],
+		},
+		"happy_idle": ["Szacun, panowie. Jak Lewandowski, tylko z kanapą.", "Dobra ekipa. Zapraszam na grilla w sobotę.",
+				"Złote chłopaki. Piwko się należy. Moje. Jedno.", "Tak to można się przeprowadzać. Nawet się nie spociłem."],
+		"angry_idle": ["Ja pierdolę, co za pajace. Grażyna miała rację, trzeba było szwagra wołać.",
+				"Kurwa mać, ciśnienie mi skacze. A ja mam nadciśnienie, panie!",
+				"Weźcie się ogarnijcie, bo zejdę na zawał. Serio, lekarz mówił.",
+				"Za takie pieniądze to ja bym sam przeniósł. No, może nie sam. Ale bym zadzwonił do kogoś lepszego.",
+				"Co to za firma? Ja się więcej narobię, patrząc na was, niż wy przy tym noszeniu."],
+		"late": {
+			"nice": ["Trochę po czasie, ale luz. Ja też wszędzie się spóźniam."],
+			"angry": ["Czas minął, a ja tu stoję i chudnę z nerwów!", "Po czasie, kurwa! Mecz już się zaczął!"],
+		},
+		"shoved": {
+			"nice": ["Ej, spokojnie, ja tu mam swoją masę.", "Hola, hola, nie pchaj, ja się wolno rozpędzam."],
+			"mid": ["Nie pchaj się, bo cię przygniotę.", "Ej, jak się przewrócę, to sam nie wstanę!"],
+			"angry": ["Popchnij mnie jeszcze raz, to usiądę na tobie!", "Ty mnie nie popychaj, baranie, bo się nie podniesiesz!"],
+		},
+		"damage_small": {
+			"nice": ["Ej, delikatnie, to nie jest kebab, żeby to zgniatać.", "Spokojnie, mistrzu, ostrożnie z tym."],
+			"mid": ["No kurwa, uważaj!", "Delikatnie, to kosztowało! Chyba."],
+			"angry": ["Znowu?! Ja pierdolę!", "Ty to specjalnie robisz, ćwoku?!"],
+		},
+		"damage_big": {
+			"mid": ["{item}! No kurwa mać...", "{item}! Grażyna mnie zabije!"],
+			"angry": ["{item}! Ty wiesz, ile ja na to odkładałem?! Trzy wypłaty bez piwa!", "{item}! Za to płacicie wy, nie ja!"],
+		},
+		"knocked": ["Kurwa, mój kręgosłup! Kto mnie teraz podniesie?!", "Ała! Ja tu ważę swoje, pajacu, to boli podwójnie!",
+				"Ratunku! Przewrócił mnie! A ja sam nie wstanę!", "Ty debilu, ja się teraz nie podniosę do wieczora!"],
+		"stolen": ["Złodziej! Zawinął: {item}! A ja go nie dogonię, ja nie biegam od dziewięćdziesiątego ósmego!",
+				"Kradną! {item}! Łapcie go, ja mam klapki!"],
+		"placed": {
+			"nice": ["O, tu dobrze. Z kanapy będzie widać.", "Pięknie. Teraz tylko piwko i telewizor."],
+			"mid": ["No, może być. Przesunę potem. Może."],
+		},
+		"arrive": ["Jestem! Taksówkarz chciał dopłatę za mnie, wyobrażacie sobie?", "Dojechałem. Gdzie kanapa? Muszę usiąść."],
+		"taxi": ["Dobra, ja jadę taksówką, bo w busie się nie zmieszczę. Widzimy się na nowym!",
+				"Zamówiłem taksówkę. Kombi. Na nowym czekam z piwkiem."],
+		"nag": ["No dalej, dalej, mecz za pół godziny!", "Szybciej, bo zgłodnieję!",
+				"Ruszajcie się, ja bym już dawno skończył. Jakbym się ruszał."],
+		"cut": ["Uważaj na framugę! Ja się o nią obijam codziennie!", "Nie tędy, tam się nie zmieści! Ja się nie mieszczę!"],
+		"help_take": ["Dobra, to ja wezmę... pilota.", "Daj, poniosę coś lekkiego. Bardzo lekkiego."],
+		"help_done": ["Zaniosłem! Teraz muszę usiąść na pięć minut.", "Proszę. Mało mnie zawał nie trafił."],
+		"help_oops": ["Wyślizgnęło się. Ręce mam tłuste od chipsów.", "O kurwa. Nie widzieliście tego. Grażyna też nie."],
+		"emote_pee": ["Ty kurwa, sikasz mi pod grillem?!", "Kibel jest w środku, zwierzaku! Nawet ja tam trafiam!"],
+		"emote_fart": ["Ej, to nie ja! Tym razem serio nie ja!", "Fuj! A mówią, że to ja śmierdzę po fasolce!"],
+		"emote_nap": ["Spać to na kanapie, a kanapa jest moja!", "Ty śpisz, a ja płacę? To ja chcę tę robotę!"],
+		"emote_beer": ["Pijecie moje piwo?! To z mojej lodówki?!", "Browar w robocie i nawet nie częstujesz?!"],
+		"emote_smoke": ["Nie palić przy mnie, ja rzucam! Od trzech lat!", "Szlug? Teraz? Daj jednego. Nie, nie dawaj, rzucam."],
+		"emote_boss": ["Kierownik się znalazł. Ja tu jestem kierownikiem. Od leżenia.", "Nie pokazuj, tylko noś!"],
+		"emote_nose": ["Fuj, nie dłub! Tymi palcami potem chipsy bierzesz?"],
+		"emote_cash_ok": ["Bez faktury? Szanuję. Grażyna nie musi wiedzieć.", "Gotóweczką, jak Pan Bóg przykazał."],
+		"emote_beer_ok": ["O, piwko! Dawaj jednego! Albo dwa!", "Browarek? No to się dogadamy, panowie!"],
+		"emote_smoke_ok": ["Palcie, palcie. Ja tylko powącham."],
+		"emote_nap_ok": ["Zdrzemnij się, zdrzemnij. Ja też zaraz się położę."],
+		"emote_fart_ok": ["Ha! Mocne! Ale ja po golonce robię lepsze.", "Dziesięć na dziesięć. Szacun, mistrzu."],
+	},
 }
 
 ## Opowieści: kilka kwestii po kolei (kark: z pierdla, ziomek: z osiedla, gaduła: o wszystkim).
@@ -333,6 +416,22 @@ const STORIES: Dictionary = {
 		["Jak ksiądz przychodził po kolędzie, Zdzisiu chował nalewkę do szafy.",
 				"A ksiądz od razu: a co tam w szafie tak brzęczy?", "No i musieliśmy poczęstować. Trzy razy."],
 	],
+	"grubas": [
+		["Wiecie, że ja kiedyś grałem w piłkę?", "Na bramce stałem. Bo nie musiałem biegać.",
+				"Trener mówił, że zasłaniam pół bramki. To był komplement. Chyba."],
+		["Szwagier mi mówi: zacznij biegać.", "No to zacząłem. Do lodówki i z powrotem.",
+				"Kroków mam w telefonie trzysta dziennie. Rekord życiowy."],
+		["Najlepszy grill w życiu to był u szwagra w dwa tysiące dwunastym.", "Euro było, karkówka, kiełbasa, kaszanka.",
+				"Polska przegrała, ale ja wygrałem. Zjadłem wszystko, co zostało."],
+		["Raz się zaklinowałem w drzwiach do autobusu.", "Kierowca mówi: panie, albo w tę, albo w tę.",
+				"Wysiadłem. Do pracy poszedłem pieszo. Dwa przystanki. Do dziś pamiętam."],
+		["Dietetyczka mi kazała jeść sałatę.", "No to jem. Z majonezem, z boczkiem i z bułką.",
+				"Schudłem? Nie. Ale sałatę polubiłem."],
+		["Kanapę, co ją dzisiaj wieziecie, kupiłem w dziewięćdziesiątym ósmym.", "Ona ma już mój kształt. Odcisk, jak w gipsie.",
+				"Jak ktoś inny na niej usiądzie, to od razu wie, że to moje miejsce."],
+		["Grażyna mnie wysłała na ryby, żebym trochę wyszedł z domu.", "Sześć godzin siedziałem na stołku. Nic nie złapałem.",
+				"Ale zjadłem wszystkie kanapki. Też na ryby, w sumie."],
+	],
 	"gadula": [
 		["Wiecie, że moja sąsiadka hoduje ślimaki?", "Nie do jedzenia. Do towarzystwa.",
 				"Mają imiona. Ten największy to Zbyszek."],
@@ -353,9 +452,9 @@ static func tier(mood: float) -> String:
 	return "mid" if mood >= MID_FROM else "angry"
 
 
-## Kwestie wyglądu (ziomek / kark) na dany nastrój; pusta tablica, gdy nic nie pasuje.
+## Kwestie wyglądu (ziomek / kark / babcia / grubas) na dany nastrój; pusta tablica, gdy nic nie pasuje.
 static func voice_lines(variant: int, key: String, mood: float) -> Array:
-	var v: Variant = (BY_VOICE.get(clampi(variant, 0, 2), {}) as Dictionary).get(key, [])
+	var v: Variant = (BY_VOICE.get(clampi(variant, 0, VOICES - 1), {}) as Dictionary).get(key, [])
 	if v is Array:
 		return v
 	var d: Dictionary = v
@@ -373,7 +472,7 @@ static func voice(line: String, variant: int, rng: RandomNumberGenerator, mood: 
 	var t: String = tier(mood)
 	if line == "" or rng.randf() > float(VOCATIVE_CHANCE[t]):
 		return _capital(line)
-	var pools: Dictionary = VOCATIVE.get(clampi(variant, 0, 2), {})
+	var pools: Dictionary = VOCATIVE.get(clampi(variant, 0, VOICES - 1), {})
 	var pool: Array = pools.get(t, [])
 	if pool.is_empty() or _has_vocative(line, pools):
 		return _capital(line)
