@@ -323,6 +323,8 @@ func _grace_near(rb: RigidBody3D, margin: float) -> void:
 
 
 func _ignore_ragdoll(rag: Ragdoll) -> void:
+	if rag == self:
+		return
 	_grace_rags[rag.get_instance_id()] = rag
 	for part: String in _order:
 		var a: RigidBody3D = _parts[part]["body"]
@@ -334,6 +336,12 @@ func _ignore_ragdoll(rag: Ragdoll) -> void:
 			b.add_collision_exception_with(a)
 			_grace.append([a, b, rag.get_instance_id()])
 	_grace_t = maxf(_grace_t, OVERLAP_GRACE)
+	# Całe domino to jeden stos: ciała, których tamten nie widzi, my też nie (inaczej pierwsze
+	# ciało przelatuje nad drugim i wbija trzecie w ziemię).
+	for id: int in rag._grace_rags.keys():
+		var other: Variant = rag._grace_rags[id]
+		if is_instance_valid(other) and not _grace_rags.has(id) and other != self:
+			_ignore_ragdoll(other as Ragdoll)
 
 
 ## Co chwilę: ciała, które już się nie dotykają, znów się zderzają; wciąż splecione czekają
@@ -597,7 +605,7 @@ func _damp_explosions(delta: float) -> void:
 		for part: String in _order:
 			var rb: RigidBody3D = _parts[part]["body"]
 			if is_instance_valid(rb):
-				_grace_near(rb, 0.06)
+				_grace_near(rb, NEAR_MARGIN)
 
 
 ## O ile przesunąć świeży ragdoll, żeby żaden kawałek nie siedział w świecie (podłoga, ściany,
