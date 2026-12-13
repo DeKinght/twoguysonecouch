@@ -97,7 +97,8 @@ var _blend_tween: Tween = null
 var _start_speed: float = 10.0
 var _visual: Dictionary = {}  ## część -> Transform3D do rysowania (patrz _update_visual)
 var _age: float = 0.0
-var _grace: Array = []  ## [[nasza bryła, cudza bryła, od kiedy]] bez zderzeń (patrz _add_grace)
+var _grace: Array = []  ## [[nasza bryła, cudza bryła, id cudzego ragdolla]] bez zderzeń
+var _grace_rags: Dictionary = {}  ## id ragdolla -> Ragdoll, z którym się nie zderzamy
 var _grace_t: float = 0.0
 
 
@@ -285,14 +286,18 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3, hit_height: fl
 	active = true
 
 
-## Kawałki innych ragdolli, w których stoją nasze świeże bryły - chwilowo bez zderzeń z nimi.
+## Świeży ragdoll obok innego (przewrócony przez ciało, które na niego wpadło - to pchnięcie
+## liczymy sami, PedestrianManager._chain_hits): te dwa ciała w ogóle się nie zderzają, dopóki
+## się nie rozejdą. Inaczej spadają na siebie w stos, który silnik fizyki rozrywa.
+const NEAR_MARGIN: float = 0.25
 func _ignore_overlapping(bodies: Array[RigidBody3D]) -> void:
 	_grace.clear()
+	_grace_rags.clear()
 	for rb: RigidBody3D in bodies:
-		_add_grace(rb)
+		_grace_near(rb, NEAR_MARGIN)
 
 
-## Cudze kawałki ciała (innych ragdolli), w które wciśnięta jest nasza bryła.
+## Cudze kawałki ciała (innych ragdolli) w zasięgu `margin` od naszej bryły.
 func _overlapping_others(rb: RigidBody3D, margin: float = 0.03) -> Array[RigidBody3D]:
 	var out: Array[RigidBody3D] = []
 	if not rb.is_inside_tree():
@@ -302,49 +307,64 @@ func _overlapping_others(rb: RigidBody3D, margin: float = 0.03) -> Array[RigidBo
 	q.transform = rb.global_transform
 	q.collision_mask = RAGDOLL_LAYER
 	q.margin = margin
-	for hit: Dictionary in rb.get_world_3d().direct_space_state.intersect_shape(q, 12):
+	for hit: Dictionary in rb.get_world_3d().direct_space_state.intersect_shape(q, 16):
 		var other := hit["collider"] as RigidBody3D
 		if other != null and other != rb and other.has_meta("ragdoll") and other.get_meta("ragdoll") != self:
 			out.append(other)
 	return out
 
 
-## Nasza bryła i cudze kawałki, w które jest wciśnięta (świeży ragdoll powstał w środku innego,
-## albo silnik fizyki właśnie je rozpycha z ogromną siłą), przestają się zderzać - dopóki się
-## nie rozejdą (najwyżej GRACE_MAX s).
-const GRACE_MAX: float = 2.0
-func _add_grace(rb: RigidBody3D, margin: float = 0.03) -> void:
+## Ragdolle dotykające naszej bryły przestają się z nami zderzać (całe ciała).
+func _grace_near(rb: RigidBody3D, margin: float) -> void:
 	for other: RigidBody3D in _overlapping_others(rb, margin):
-		var known: bool = false
-		for pair: Array in _grace:
-			if pair[0] == rb and pair[1] == other:
-				known = true
-				break
-		if known:
-			continue
-		rb.add_collision_exception_with(other)
-		other.add_collision_exception_with(rb)
-		_grace.append([rb, other, _age])
-		_grace_t = maxf(_grace_t, OVERLAP_GRACE)
+		var rag := other.get_meta("ragdoll") as Ragdoll
+		if rag != null and is_instance_valid(rag) and not _grace_rags.has(rag.get_instance_id()):
+			_ignore_ragdoll(rag)
 
 
-## Koniec okresu bez zderzeń: pary, które już się rozeszły (albo trwa to za długo), znów się
-## zderzają; wciąż wciśnięte czekają dalej.
+func _ignore_ragdoll(rag: Ragdoll) -> void:
+	_grace_rags[rag.get_instance_id()] = rag
+	for part: String in _order:
+		var a: RigidBody3D = _parts[part]["body"]
+		for other_part: String in rag._order:
+			var b: RigidBody3D = rag.body(other_part)
+			if b == null or not is_instance_valid(a):
+				continue
+			a.add_collision_exception_with(b)
+			b.add_collision_exception_with(a)
+			_grace.append([a, b, rag.get_instance_id()])
+	_grace_t = maxf(_grace_t, OVERLAP_GRACE)
+
+
+## Co chwilę: ciała, które już się nie dotykają, znów się zderzają; wciąż splecione czekają
+## (aż ktoś wstanie - clear()).
 func _update_grace() -> void:
+	var touching: Dictionary = {}  ## id ragdolla -> true: któryś nasz kawałek go jeszcze dotyka
+	for part: String in _order:
+		var a: RigidBody3D = _parts[part]["body"]
+		if not is_instance_valid(a):
+			continue
+		for other: RigidBody3D in _overlapping_others(a, 0.05):
+			var rag: Object = other.get_meta("ragdoll")
+			if rag != null:
+				touching[rag.get_instance_id()] = true
 	var keep: Array = []
 	for pair: Array in _grace:
 		var a := pair[0] as RigidBody3D
 		var b := pair[1] as RigidBody3D
 		if not (is_instance_valid(a) and is_instance_valid(b) and a.is_inside_tree() and b.is_inside_tree()):
 			continue
-		if _age - float(pair[2]) < GRACE_MAX and b in _overlapping_others(a):
+		if touching.has(pair[2]):
 			keep.append(pair)
 			continue
 		a.remove_collision_exception_with(b)
 		b.remove_collision_exception_with(a)
 	_grace = keep
+	for id: int in _grace_rags.keys():
+		if not touching.has(id):
+			_grace_rags.erase(id)
 	if not _grace.is_empty():
-		_grace_t = 0.15
+		_grace_t = 0.2
 
 
 func _end_grace() -> void:
@@ -481,6 +501,7 @@ func stop(blend_time: float) -> void:
 ## Natychmiast usuwa ragdoll (bez wstawania).
 func clear() -> void:
 	_end_grace()
+	_grace_rags.clear()
 	_grace_t = 0.0
 	if _blend_tween != null:
 		_blend_tween.kill()
@@ -576,7 +597,7 @@ func _damp_explosions(delta: float) -> void:
 		for part: String in _order:
 			var rb: RigidBody3D = _parts[part]["body"]
 			if is_instance_valid(rb):
-				_add_grace(rb, 0.06)
+				_grace_near(rb, 0.06)
 
 
 ## O ile przesunąć świeży ragdoll, żeby żaden kawałek nie siedział w świecie (podłoga, ściany,
