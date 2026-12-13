@@ -27,6 +27,9 @@ const FENCE_V: float = SIDEWALK_W + 0.2   ## linia płotu od frontu (od krawędz
 const OPEN_FRONT: float = 2.2   ## dom bliżej żywopłotu/muru niż tyle (płotu: o 0,6 m mniej) - przed nim utwardzone przedpole zamiast płotu
 const SIDE_START: float = 0.5              ## płot przy bocznej ulicy zaczyna się za frontowym
 const FRONT_INSET: float = 0.25            ## płot od ulicy kończy się przed granicą z sąsiadem
+## Najkrótszy samodzielny kawałek płotu [m]. Krótsze resztki (np. między wjazdem a granicą
+## działki) wyglądają jak śmieci - zamiast nich zostaje przerwa.
+const FENCE_MIN_RUN: float = 1.5
 ## O tyle cofamy dom ze zlecenia: z pełnym ogrodem z tyłu (cały moduł) i z połówką - ogródek
 ## przed domem (płot z szerokim wejściem, rabaty) między chodnikiem a frontem.
 const TARGET_SHIFT: float = 4.5
@@ -604,6 +607,7 @@ func _paved_area(ctx: _Ctx, u0: float, u1: float, v0: float, v1: float, paving: 
 # --- Ogrodzenia -----------------------------------------------------------------------------------
 
 ## Płot od ulicy z przerwami na wjazd i furtkę; słupki (albo murowane słupy) przy przerwach.
+## Kawałek krótszy niż FENCE_MIN_RUN pomijamy (przerwa robi się szersza).
 func _front_fence(ctx: _Ctx) -> void:
 	if ctx.front_style == "":
 		return
@@ -620,10 +624,10 @@ func _front_fence(ctx: _Ctx) -> void:
 		var g1: float = minf(float(g[1]), e1)
 		if g1 <= u:
 			continue
-		if g0 > u + 0.3:
+		if g0 >= u + FENCE_MIN_RUN:
 			spans.append([u, g0])
 		u = maxf(u, g1)
-	if e1 > u + 0.3:
+	if e1 >= u + FENCE_MIN_RUN:
 		spans.append([u, e1])
 	for sp: Array in spans:
 		_fence_line(ctx.front_style, ctx.at(sp[0], FENCE_V), ctx.at(sp[1], FENCE_V), true)
@@ -649,6 +653,8 @@ func _shared_line(style: String, ctx: _Ctx, ua: float, va: float, ub: float, vb:
 	var along_u: bool = absf(ub - ua) > absf(vb - va)
 	var t0: float = ua if along_u else va
 	var t1: float = ub if along_u else vb
+	if absf(t1 - t0) < FENCE_MIN_RUN:
+		return
 	var cuts: Array[float] = [t0]
 	var g: float = ceilf(t0 / (M * 0.5) + 0.001) * M * 0.5
 	while g < t1 - 0.05:
