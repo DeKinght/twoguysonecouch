@@ -20,6 +20,10 @@ const NAMES_BABCIA: Array[String] = ["Pani Halinka", "Babcia Jadzia", "Pani Krys
 		"Pani Bożenka", "Babcia Stasia", "Pani Wiesia z trzeciego", "Ciocia Danusia", "Babcia Genia",
 		"Pani Irena", "Babcia Helenka", "Pani Mietka", "Babcia Basia", "Pani Lodzia spod siódemki",
 		"Babcia Kazia", "Pani Jadwiga", "Babcia Wanda", "Pani Zofia z ławki", "Babcia Tereska", "Pani Grażynka"]
+## Grubas (brzuch, podkoszulek w plamach, dresy, klapki ze skarpetami) - pan spod Żabki, z kanapy i z grilla.
+const NAMES_GRUBAS: Array[String] = ["Janusz", "Pan Zbyszek", "Mirek Brzuch", "Heniek", "Grubcio", "Pan Rysiu spod Żabki",
+		"Zdzisiek", "Bogdan", "Waldek Kebab", "Pan Krzysiek z trzeciego", "Mietek", "Leszek Kanapa", "Jurek Grill",
+		"Pan Andrzej", "Stasiu Piwko", "Pan Darek", "Tadzio Golonka", "Józek", "Pan Wiesiek", "Edek Pilot"]
 
 
 ## Charaktery klientów:
@@ -52,7 +56,7 @@ const TRAIT_ORDER: Array[String] = ["nerwus", "wyluz", "pedant", "gadula", "skne
 
 
 static func names_for(variant: int) -> Array[String]:
-	return [NAMES_ZIOMEK, NAMES_KARK, NAMES_BABCIA][clampi(variant, 0, 2)]
+	return [NAMES_ZIOMEK, NAMES_KARK, NAMES_BABCIA, NAMES_GRUBAS][clampi(variant, 0, 3)]
 
 
 ## Losuje klienta (rng zlecenia - u wszystkich graczy ten sam).
