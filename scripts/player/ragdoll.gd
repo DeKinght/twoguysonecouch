@@ -41,6 +41,8 @@ const OVERLAP_GRACE: float = 0.45
 ## Skok kawałka w jednym kroku fizyki dalszy niż to [m] (więcej niż MAX_LINEAR_SPEED pozwala) to
 ## wybuch silnika - nie rysujemy go (za chwilę _damp_explosions cofa bryłę).
 const VISUAL_JUMP: float = 0.3
+## Dolna granica limitu prędkości na starcie (patrz start()) [m/s].
+const START_SPEED_MIN: float = 8.0
 
 ## [część, kość, kość końca (albo ""), część-rodzic, masa kg, promień m, wydłużenie, wychylenie °, skręt °]
 const PARTS: Array = [
@@ -277,10 +279,12 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3, hit_height: fl
 
 	_simulating = true
 	# Limit na pierwsze chwile: najszybsza część na starcie + zapas (więcej = wybuch fizyki).
+	# Najmniej START_SPEED_MIN: głowa przewracającego się człowieka uderza w ziemię z ~7 m/s -
+	# niższy limit walczy z grawitacją, stawy się rozjeżdżają i kawałki wbijają w podłogę.
 	_start_speed = 0.0
 	for rb: RigidBody3D in bodies:
 		_start_speed = maxf(_start_speed, rb.linear_velocity.length())
-	_start_speed += 1.5
+	_start_speed = maxf(_start_speed + 1.5, START_SPEED_MIN)
 	_age = 0.0
 	influence = 1.0
 	active = true
