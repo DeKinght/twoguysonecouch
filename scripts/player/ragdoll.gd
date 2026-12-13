@@ -313,7 +313,10 @@ func _overlapping_others(rb: RigidBody3D, margin: float = 0.03) -> Array[RigidBo
 	q.margin = margin
 	for hit: Dictionary in rb.get_world_3d().direct_space_state.intersect_shape(q, 16):
 		var other := hit["collider"] as RigidBody3D
-		if other != null and other != rb and other.has_meta("ragdoll") and other.get_meta("ragdoll") != self:
+		if other == null or other == rb or not other.has_meta("ragdoll"):
+			continue
+		var owner_rag: Variant = other.get_meta("ragdoll")
+		if is_instance_valid(owner_rag) and owner_rag != self:
 			out.append(other)
 	return out
 
@@ -321,8 +324,8 @@ func _overlapping_others(rb: RigidBody3D, margin: float = 0.03) -> Array[RigidBo
 ## Ragdolle dotykające naszej bryły przestają się z nami zderzać (całe ciała).
 func _grace_near(rb: RigidBody3D, margin: float) -> void:
 	for other: RigidBody3D in _overlapping_others(rb, margin):
-		var rag := other.get_meta("ragdoll") as Ragdoll
-		if rag != null and is_instance_valid(rag) and not _grace_rags.has(rag.get_instance_id()):
+		var rag := other.get_meta("ragdoll") as Ragdoll  # _overlapping_others: tylko żywe
+		if rag != null and not _grace_rags.has(rag.get_instance_id()):
 			_ignore_ragdoll(rag)
 
 
@@ -344,7 +347,7 @@ func _ignore_ragdoll(rag: Ragdoll) -> void:
 	# ciało przelatuje nad drugim i wbija trzecie w ziemię).
 	for id: int in rag._grace_rags.keys():
 		var other: Variant = rag._grace_rags[id]
-		if is_instance_valid(other) and not _grace_rags.has(id) and other != self:
+		if not _grace_rags.has(id) and is_instance_valid(other) and other != self:
 			_ignore_ragdoll(other as Ragdoll)
 
 
@@ -357,14 +360,14 @@ func _update_grace() -> void:
 		if not is_instance_valid(a):
 			continue
 		for other: RigidBody3D in _overlapping_others(a, 0.05):
-			var rag: Object = other.get_meta("ragdoll")
-			if rag != null:
-				touching[rag.get_instance_id()] = true
+			touching[(other.get_meta("ragdoll") as Object).get_instance_id()] = true
 	var keep: Array = []
 	for pair: Array in _grace:
-		var a := pair[0] as RigidBody3D
-		var b := pair[1] as RigidBody3D
-		if not (is_instance_valid(a) and is_instance_valid(b) and a.is_inside_tree() and b.is_inside_tree()):
+		if not (is_instance_valid(pair[0]) and is_instance_valid(pair[1])):
+			continue
+		var a: RigidBody3D = pair[0]
+		var b: RigidBody3D = pair[1]
+		if not (a.is_inside_tree() and b.is_inside_tree()):
 			continue
 		if touching.has(pair[2]):
 			keep.append(pair)
@@ -381,9 +384,11 @@ func _update_grace() -> void:
 
 func _end_grace() -> void:
 	for pair: Array in _grace:
-		var a := pair[0] as RigidBody3D
-		var b := pair[1] as RigidBody3D
-		if is_instance_valid(a) and is_instance_valid(b) and a.is_inside_tree() and b.is_inside_tree():
+		if not (is_instance_valid(pair[0]) and is_instance_valid(pair[1])):
+			continue
+		var a: RigidBody3D = pair[0]
+		var b: RigidBody3D = pair[1]
+		if a.is_inside_tree() and b.is_inside_tree():
 			a.remove_collision_exception_with(b)
 			b.remove_collision_exception_with(a)
 	_grace.clear()
