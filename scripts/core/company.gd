@@ -535,7 +535,7 @@ func server_take_hired_thief() -> String:
 
 ## Opinia spoza zlecenia (troll konkurencji, świadek wpadki) - liczy się do oceny firmy.
 func _server_fake_review(text: String, author: String, title: String) -> void:
-	var review: Dictionary = {"stars": 1, "text": text, "name": author, "variant": randi_range(0, 3),  # wygląd autora (Pedestrian.VARIANTS)
+	var review: Dictionary = {"stars": 1, "text": text, "name": author, "variant": randi_range(0, Pedestrian.VARIANTS.size() - 1),  # wygląd autora
 			"look": randi_range(0, 3), "title": title, "pay": 0, "sub": title + "  •  bez zlecenia",
 			"t": int(Time.get_unix_time_from_system())}
 	reviews.push_front(review)

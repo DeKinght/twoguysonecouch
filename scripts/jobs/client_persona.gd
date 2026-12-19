@@ -24,6 +24,11 @@ const NAMES_BABCIA: Array[String] = ["Pani Halinka", "Babcia Jadzia", "Pani Krys
 const NAMES_GRUBAS: Array[String] = ["Janusz", "Pan Zbyszek", "Mirek Brzuch", "Heniek", "Grubcio", "Pan Rysiu spod Żabki",
 		"Zdzisiek", "Bogdan", "Waldek Kebab", "Pan Krzysiek z trzeciego", "Mietek", "Leszek Kanapa", "Jurek Grill",
 		"Pan Andrzej", "Stasiu Piwko", "Pan Darek", "Tadzio Golonka", "Józek", "Pan Wiesiek", "Edek Pilot"]
+## Nerd (grube okulary, sweter w romby, etui z długopisami) - pierwszy raz wyprowadza się od mamy.
+const NAMES_NERD: Array[String] = ["Kacperek", "Pan Informatyk", "Bartuś od komputerów", "Szymon z piwnicy", "Mateusz",
+		"Kuba Okularnik", "Pan Sebastian z IT", "Krystian", "Dawidek", "Tomek Linux", "Pan Programista", "Piotruś",
+		"Maciek Piksel", "Łukasz od Excela", "Kamil Modem", "Pan Adrian", "Marcin z serwerowni", "Wojtek Wi-Fi",
+		"Patryk Ctrl+Z", "Szymek Figurka"]
 
 
 ## Charaktery klientów:
@@ -56,7 +61,7 @@ const TRAIT_ORDER: Array[String] = ["nerwus", "wyluz", "pedant", "gadula", "skne
 
 
 static func names_for(variant: int) -> Array[String]:
-	return [NAMES_ZIOMEK, NAMES_KARK, NAMES_BABCIA, NAMES_GRUBAS][clampi(variant, 0, 3)]
+	return [NAMES_ZIOMEK, NAMES_KARK, NAMES_BABCIA, NAMES_GRUBAS, NAMES_NERD][clampi(variant, 0, 4)]
 
 
 ## Losuje klienta (rng zlecenia - u wszystkich graczy ten sam).

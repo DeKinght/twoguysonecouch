@@ -72,6 +72,20 @@ const OPEN: Dictionary = {
 				"Takich łajz to nawet do noszenia piwa bym nie wziął.", "Zero gwiazdek by się należało, ale system nie daje.",
 				"Przez nich mi ciśnienie skoczyło, a lekarz mówił: tylko spokojnie, panie, tylko spokojnie."],
 	},
+	4: {  # nerd - jak recenzja gry na forum: oceny w skali, TL;DR, bugi i patche
+		5: ["Ocena: 10/10, zero bugów. Ekipa jak legendarny loot.",
+				"TL;DR: najlepsza drużyna, z jaką kiedykolwiek grałem. Znaczy, się przeprowadzałem.",
+				"Pełen profesjonalizm, zero lagów, wszystko dowiezione. GG.", "Wow. Po prostu wow. Mama też jest zachwycona."],
+		4: ["Ogólnie dobrze, drobne bugi, ale grywalne.", "Solidne 8/10. Odejmuję za brak synchronizacji przy noszeniu.",
+				"Porządnie, choć na moich wykresach widać spadki wydajności."],
+		3: ["Takie 5/10. Grywalne, ale bez patcha nie polecam.", "Średnio. Jak gra we wczesnym dostępie.",
+				"Ani dobrze, ani źle. Neutralnie, jak moja mimika."],
+		2: ["Słabo. Jak drużyna z losowania z samymi noobami.", "Kurwa, rzadko przeklinam, ale tu muszę.",
+				"Ekipa z modem na niezdarność. To był bug czy feature?"],
+		1: ["Ja pierdolę. 0/10, dałbym ujemne, ale system nie pozwala.",
+				"Najgorszy speedrun przeprowadzki w historii. Fail za failem.", "Error 404: profesjonalizm not found. Kurwa.",
+				"Tak źle nie było nawet na premierze gry, która się nie uruchamiała."],
+	},
 }
 
 const CLOSE: Dictionary = {
@@ -116,6 +130,17 @@ const CLOSE: Dictionary = {
 				"Idę coś zjeść na nerwy."],
 		1: ["Omijać szerokim łukiem. Ja się nie mieszczę, ale wy ominiecie.", "Oddawajcie hajs, kurwa, na kebaba mi brakuje.",
 				"Jedna gwiazdka i reklamacja do szefa. Pozdrawiam, {name}."],
+	},
+	4: {
+		5: ["Polecam. EDIT: dalej polecam. Pozdrawiam, {name}.", "Dodaję do ulubionych i daję łapkę w górę.",
+				"GG, chłopaki. Następnym razem zapraszam na planszówki."],
+		4: ["Cztery gwiazdki, piąta po aktualizacji.", "Polecam, ale niech zainstalują patch na ostrożność."],
+		3: ["Trzy gwiazdki. Wykres w załączniku. Nie ma załącznika, ale wykres jest.", "Może być. Wątek na forum zostawiam otwarty.",
+				"Pozdrawiam, {name}. Bez emotek."],
+		2: ["Nie polecam. Szczegóły w wątku na forum, ma czterdzieści stron.", "Dwie gwiazdki, bo mama mówi, żeby być miłym.",
+				"Zgłaszam do pomocy technicznej."],
+		1: ["Omijać. Daję reporta i bana.", "Jedna gwiazdka i żądam zwrotu pieniędzy. Pozdrawiam NIESERDECZNIE, {name}.",
+				"Odinstalowuję was z mojego życia. Kurwa."],
 	},
 }
 
@@ -235,6 +260,35 @@ const VOICE_EVENTS: Dictionary = {
 		"client_angry": ["Ciśnienie mi skoczyło tak, że musiałem zjeść coś słodkiego na uspokojenie."],
 		"client_happy": ["Fajnie się z nimi gadało o piłce. Znają się prawie tak dobrze jak ja."],
 		"client_helped": ["Sam im pomagałem nosić. Pilot i paczkę chipsów. Też się liczy."],
+	},
+	4: {
+		"stolen": ["Złodziej zawinął mi sprzed domu – {items} – szybciej niż bot na wyprzedaży kart graficznych."],
+		"theft_caught": ["Jeden chował moje rzeczy do kieszeni. Myślał, że nie widzę, a ja mam minus siedem i widzę WSZYSTKO."],
+		"theft_found": ["Porównałem stan z arkuszem: brakuje – {loot}. Excel nie kłamie. Zwrot i kara potrącone."],
+		"thief_scared": ["Złodzieja pogonili jak bossa na ostatnim etapie. Szacun."],
+		"destroyed": ["{Items} – w arkuszu zmieniam status na: ZNISZCZONE. Nie do odzyskania, nawet z kopii zapasowej. Idę popłakać."],
+		"damage_heavy": ["{zl} zł strat. Za tyle miałbym nową kartę graficzną.",
+				"Najbardziej poobijane: {worst}. Wygląda jak tekstura na najniższych ustawieniach."],
+		"damage_some": ["Trochę obite: {worst}. Drobne błędy graficzne, da się żyć."],
+		"no_damage": ["Zero uszkodzeń. Sprawdziłem wszystko pod lupą. Dosłownie, mam lupę."],
+		"missing": ["W starym mieszkaniu zostały rzeczy (sztuk: {n}). Questu nie ukończono."],
+		"late": ["Spóźnieni. Deadline minął, a ja mam to zapisane co do sekundy."],
+		"fast": ["Uwinęli się w {min} min. Rekord świata w speedrunie przeprowadzek. Zgłaszam do rankingu."],
+		"peds_hit": ["Przechodniów potrąconych po drodze: {n}. Jak w tej grze, w którą mama nie pozwalała mi grać."],
+		"van_crashes": ["Busem jechali jak w grze bez prawa jazdy. Kolizji: {n}. Policzyłem."],
+		"beer": ["Pili piwo w trakcie pracy. Mama mówi, że to nieprofesjonalne. Mama ma rację."],
+		"smoke": ["Palili na klatce. Mój oczyszczacz powietrza świecił na czerwono."],
+		"pee": ["Jeden odlał się w moim ogródku. Nagrałem to. Nie wiem po co, ale nagrałem."],
+		"fart": ["W mieszkaniu śmierdzi tak, że czujnik jakości powietrza pokazał błąd."],
+		"nap": ["Jeden poszedł AFK i spał w trakcie roboty. Kick z drużyny."],
+		"knockdowns": ["Przewracali się co chwilę, jakby mieli zbugowaną fizykę ragdolla."],
+		"throw": ["Rzucali moimi rzeczami na {n} metrów. Policzyłem trajektorię. Nie była optymalna."],
+		"drift": ["Kręcili busem bączki pod blokiem. Sąsiad myślał, że kręcą film."],
+		"shoves": ["Popychali ludzi na chodniku jak NPC-ów."],
+		"client_knocked": ["Mnie, klienta, przewrócili! Okulary poleciały mi na dwa metry!"],
+		"client_angry": ["Tak mnie zdenerwowali, że musiałem zrobić przerwę i pograć na uspokojenie."],
+		"client_happy": ["Fajnie się gadało. Jeden nawet wiedział, co to jest RPG."],
+		"client_helped": ["Sam im nosiłem rzeczy. Karton z kablami. Liczy się jako cardio."],
 	},
 }
 
@@ -457,7 +511,7 @@ static func _vars(ctx: Dictionary, client: Dictionary, voice: int) -> Dictionary
 	var used_min: int = maxi(1, roundi((limit - float(ctx.get("time_left", 0.0))) / 60.0))
 	var n: int = int(result.get("total", 0)) - int(result.get("delivered", 0))
 	return {
-		"ekipa": ["ziomki", "chłopaki", "chłopcy", "panowie"][clampi(voice, 0, 3)],
+		"ekipa": ["ziomki", "chłopaki", "chłopcy", "panowie", "tragarze"][clampi(voice, 0, 4)],
 		"name": client.get("name", ""),
 		"items": _list(stolen if not stolen.is_empty() else destroyed),
 		"loot": _list((ctx.get("theft", {}) as Dictionary).get("found", [])),

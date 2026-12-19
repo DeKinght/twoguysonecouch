@@ -27,23 +27,30 @@ extends AnimatableBody3D
 ## chodzi o lasce (cane). Grubas: 1,70 m, brzuch, podkoszulek w plamach - ręce i nogi mocniej
 ## odchylone, chodzi wolniej, cięższy; szerszy (body_r - mnożnik promienia kapsuły) i grubszy ragdoll
 ## (rag_girth - mnożniki promieni części, rag_belly - tułów w przód [m], rag_friction - tarcie, żeby
-## jeden gracz jeszcze go ruszył, choć z trudem). alt_walk: drugi styl chodu [klip, walk_speed],
-## losowany per pieszy z szansą alt_share. client_share - jak często to klient zlecenia (ClientPersona).
+## jeden gracz jeszcze go ruszył, choć z trudem). Nerd: 1,64 m, chudy, okulary, sweter w romby -
+## lżejszy, szczuplejszy ragdoll i kapsuła, chodzi żwawo (pace > 1). alt_walk: drugi styl chodu
+## [klip, walk_speed], losowany per pieszy z szansą alt_share. client_share - jak często to klient
+## zlecenia (ClientPersona). getup - własne klipy wstawania zamiast GETUP: {rodzaj: [jak w GETUP]}.
 const VARIANTS: Array = [
 	{"name": "ziomek", "scene": "res://assets/characters/ziomek/ziomek.glb", "walk": "walking_2_inplace",
 		"walk_speed": 0.45, "run_speed": 1.5, "arm_out": 13.0, "leg_out": 9.0, "height": 1.7, "mass": 1.0,
-		"share": 0.45, "client_share": 0.45},
+		"share": 0.39, "client_share": 0.45},
 	{"name": "kark", "scene": "res://assets/characters/kark/kark.glb", "walk": "Walking",
 		"walk_speed": 0.77, "run_speed": 1.84, "arm_out": 0.0, "leg_out": 0.0, "height": 1.8, "mass": 1.15,
-		"share": 0.27, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
+		"share": 0.24, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
 	{"name": "babcia", "scene": "res://assets/characters/babcia/babcia.glb", "walk": "Walking",
 		"walk_speed": 0.36, "run_speed": 1.1, "arm_out": 6.0, "leg_out": 7.0, "height": 1.55, "mass": 0.8,
-		"share": 0.14, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": true},
+		"share": 0.13, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": true},
 	{"name": "grubas", "scene": "res://assets/characters/grubas/grubas.glb", "walk": "Walking",
 		"walk_speed": 0.73, "run_speed": 1.72, "arm_out": 18.0, "leg_out": 5.0, "height": 1.7, "mass": 1.35,
-		"share": 0.14, "client_share": 0.25, "pace": 0.8, "body_r": 1.15, "rag_friction": 0.21,
+		"share": 0.12, "client_share": 0.25, "pace": 0.8, "body_r": 1.15, "rag_friction": 0.21,
 		"rag_belly": 0.05, "rag_girth": {"torso": 1.9, "pelvis": 1.7, "head": 1.6, "upper_arm": 1.5,
 				"lower_arm": 1.35, "upper_leg": 1.7, "lower_leg": 1.5}},
+	{"name": "nerd", "scene": "res://assets/characters/nerd/nerd.glb", "walk": "Walking",
+		"walk_speed": 0.64, "run_speed": 1.5, "arm_out": 8.0, "leg_out": 4.0, "height": 1.64, "mass": 0.85,
+		"share": 0.12, "client_share": 0.25, "pace": 1.1, "body_r": 0.9, "rag_girth": {"torso": 0.85,
+				"pelvis": 0.9, "upper_arm": 0.85, "lower_arm": 0.85, "upper_leg": 0.85, "lower_leg": 0.85},
+		"getup": {1: ["Stand_Up6", 1.1, 4.0, 1.3]}},
 ]
 ## Skala modeli jak robotnik (CharacterModel.IMPORTED_SCALE): ziomek 1,70 m -> ok. 1,36 m,
 ## kark 1,80 m -> ok. 1,44 m (proporcje wzrostu zostają).
@@ -97,6 +104,12 @@ const RUN_SPEED: float = 2.5
 ## Wstawanie: [klip, od której sekundy (jeszcze leży), do której (już stoi), tempo].
 ## 0 = z pleców, 1 = z brzucha.
 const GETUP: Array = [["Stand_Up1", 1.2, 6.3, 1.35], ["Stand_Up8", 0.25, 1.9, 1.05]]
+
+
+## Klip wstawania danego rodzaju postaci (VARIANTS[...]["getup"] albo wspólny GETUP).
+static func getup_clip(kind: int, how: int) -> Array:
+	how = clampi(how, 0, GETUP.size() - 1)
+	return (VARIANTS[kind].get("getup", {}) as Dictionary).get(how, GETUP[how])
 const GETUP_BLEND: float = 0.35
 const ACCEL: float = 3.0
 ## Leży co najmniej tyle [s], potem wstaje, gdy ciało się uspokoi (najpóźniej po DOWN_MAX).
@@ -1378,7 +1391,7 @@ func begin_getup(kind: int, pos: Vector3, yaw: float) -> void:
 	_drags.clear()
 	global_transform = Transform3D(Basis(Vector3.UP, yaw), pos)
 	_ground_y = pos.y
-	var g: Array = GETUP[clampi(kind, 0, 1)]
+	var g: Array = getup_clip(variant, kind)
 	_clip = g[0]
 	anim.play(g[0], 0.0)
 	anim.seek(g[1], true)

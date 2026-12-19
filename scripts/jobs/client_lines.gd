@@ -2,19 +2,22 @@ class_name ClientLines
 extends RefCounted
 ## Co mówi klient w mieszkaniu (JobClient - dymek nad głową). Kwestie wspólne (COMMON), według
 ## charakteru (BY_TRAIT) i według wyglądu (BY_VOICE: ziomek - osiedle i rap, kark - grypsera,
-## babcia - PRL, kolejki i "za moich czasów", grubas - kanapa, piwko, grill i wieczne zmęczenie).
+## babcia - PRL, kolejki i "za moich czasów", grubas - kanapa, piwko, grill i wieczne zmęczenie,
+## nerd - komputery, gry, figurki, arkusze kalkulacyjne i mama).
 ## Babcia mówi wspólne kwestie w formie żeńskiej (feminine).
 ## {item} = nazwa rzeczy (małymi literami). Kwestia w BY_VOICE może być tablicą albo słownikiem
 ## nastrojów {"nice" / "mid" / "angry": [...]} - zadowolony kark mówi "mordeczko", wkurzony
 ## dopiero zaczyna bluzgać. voice() dokleja czasem zwrot - też zależnie od nastroju.
 ## STORIES: dłuższe opowieści (kilka dymków po kolei) - kark z pierdla, ziomek z osiedla, gaduła o
-## wszystkim, babcia - PRL i świętej pamięci Zdzisiu, grubas - grill, szwagier i dieta od poniedziałku.
+## wszystkim, babcia - PRL i świętej pamięci Zdzisiu, grubas - grill, szwagier i dieta od poniedziałku,
+## nerd - maratony gier, figurki i program do szukania dziewczyny.
 ## Opowiada tylko w niezłym humorze.
 
-## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia, grubas.
+## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia, grubas, nerd.
 const BABCIA: int = 2
 const GRUBAS: int = 3
-const VOICES: int = 4
+const NERD: int = 4
+const VOICES: int = 5
 
 ## Progi nastroju dla zwrotów i kwestii BY_VOICE.
 const NICE_FROM: float = 55.0
@@ -153,6 +156,11 @@ const VOCATIVE: Dictionary = {
 		"nice": ["szefie", "kierowniku", "młody", "przyjacielu", "panie kochany", "mistrzu"],
 		"mid": ["panie", "kolego", "młody", "kierowniku"],
 		"angry": ["baranie", "łajzo", "ćwoku", "pajacu", "debilu", "kurwa", "patafianie", "matołku"],
+	},
+	4: {
+		"nice": ["drużyno", "mistrzu", "panowie", "kolego", "bohaterowie", "szanowni"],
+		"mid": ["proszę pana", "kolego", "panowie", "szanowny kolego"],
+		"angry": ["noobie", "debilu", "amatorze", "lamusie", "baranie", "kurwa", "kretynie", "trollu"],
 	},
 }
 
@@ -383,6 +391,88 @@ const BY_VOICE: Dictionary = {
 		"emote_nap_ok": ["Zdrzemnij się, zdrzemnij. Ja też zaraz się położę."],
 		"emote_fart_ok": ["Ha! Mocne! Ale ja po golonce robię lepsze.", "Dziesięć na dziesięć. Szacun, mistrzu."],
 	},
+	4: {  # nerd - komputery, gry, figurki, arkusze kalkulacyjne i mama
+		"greet": {
+			"nice": ["Dzień dobry! Dobra, briefing: najpierw komputer, potem cała reszta. Komputer jest najważniejszy.",
+					"O, ekipa! Spawn zaliczony, misja się zaczyna.",
+					"Cześć. Mama mówiła, żebym był miły, więc... cześć. Wszystko jest w kartonach, ponumerowane."],
+			"mid": ["No, jesteście. Spóźnienie w granicach błędu statystycznego.",
+					"Wchodźcie. Kartony są opisane, wszystko mam w arkuszu kalkulacyjnym."],
+		},
+		"idle": {
+			"nice": ["Technicznie rzecz biorąc, to moja pierwsza przeprowadzka od mamy. Poziom trudności: hard.",
+					"Kartony z napisem FIGURKI proszę nosić jak jajka. Jak bardzo drogie jajka.",
+					"Wiecie, że przeciętny Polak przeprowadza się kilka razy w życiu? Sprawdzałem na Wikipedii.",
+					"Monitor ostrożnie, ma zero martwych pikseli. Na razie.", "Ja bym pomógł, ale mam za słabe statystyki siły.",
+					"Kable mam posegregowane kolorami. Nie mieszać mi tego!",
+					"Właściwie to powinniście nosić od najcięższych. Optymalizacja trasy, wiecie.",
+					"Mama by wam zrobiła kanapki. Ja umiem tylko zamówić pizzę przez apkę."],
+			"mid": ["Według moich obliczeń jesteście trzydzieści procent za harmonogramem.",
+					"Proszę nie dotykać tej półki. Tam są edycje kolekcjonerskie.", "Ile jeszcze? O dwudziestej mam rajd z drużyną.",
+					"Ten karton nie jest pusty. Żaden karton nie jest pusty. To nie był test.",
+					"Lagi jakieś macie? Ruszacie się jak w dwunastu klatkach na sekundę."],
+		},
+		"happy_idle": ["Wow. Speedrun przeprowadzki. Nagrywam to.", "Dziesięć na dziesięć, wystawię wam recenzję jak na Steamie.",
+				"Jesteście jak drużyna z dobrym healerem. Nikt nie ginie!", "Mama byłaby dumna. Ze mnie, że was zamówiłem."],
+		"angry_idle": ["Ja pierdolę, co za noobskie granie. Error 404: kompetencja not found.",
+				"Kurwa, mam ochotę dać wam reporta za trolling.", "Gdyby to była gra, dawno bym was wyrzucił z drużyny.",
+				"Napiszę o was wątek na forum. Długi. Z wykresami.", "Statystycznie gorszej ekipy się nie da. Policzyłem."],
+		"late": {
+			"nice": ["Trochę po czasie, ale no, lag się zdarza."],
+			"angry": ["Czas minął! Deadline to deadline, kurwa!", "Spóźnieni! W grze już dawno byłby game over!"],
+		},
+		"shoved": {
+			"nice": ["Ej, kolizja! Ja mam mało punktów życia!", "Ostrożnie, ja nie mam pancerza."],
+			"mid": ["Nie pchaj, mam okulary za osiemset złotych!", "Hej, to było naruszenie mojej przestrzeni osobistej!"],
+			"angry": ["Pchnij mnie jeszcze raz, to zgłoszę cię do moderacji, debilu!", "Nie popychaj mnie, ty... ty lamusie!"],
+		},
+		"damage_small": {
+			"nice": ["Ojej, ostrożnie, gwarancja nie obejmuje uszkodzeń mechanicznych!", "Delikatnie, proszę, tam są podzespoły!"],
+			"mid": ["Ej! Uważaj, to sprzęt, nie worek kartofli!", "Ostrożnie, kurde! Tam jest elektronika!"],
+			"angry": ["Znowu?! Ja pierdolę, macie odwrócone sterowanie?!", "Ty to robisz specjalnie, noobie?!"],
+		},
+		"damage_big": {
+			"mid": ["{item}! Nieee, edycja limitowana!", "{item}! Kurwa, mama mi to dała na osiemnastkę!"],
+			"angry": ["{item}! Wiesz, ile to kosztowało?! Dwa lata odkładania z kieszonkowego!",
+					"{item}! Rozjebane! Robię screena i idę do rzecznika konsumentów!"],
+		},
+		"knocked": ["Ała! Moje okulary! Nic nie widzę, kurwa!", "Trafienie krytyczne! Leżę! Zostało mi jedno HP!",
+				"Za co?! Ja tylko stałem! Ja zawsze tylko stoję!", "Ej! Nagrywam to! Mam cię na wideo!"],
+		"stolen": ["Złodziej! Zawinął: {item}! Szybki był jak bot na wyprzedaży!", "Kradną! {item}! Ja nie pobiegnę, mam astmę!"],
+		"caught": ["Ej! Widziałem to! Mam kamerkę w okularach! Nie mam, ale mogłem mieć!",
+				"Oddawaj! Wszystko mam spisane w arkuszu, co do sztuki!"],
+		"saw_loot": ["Przepraszam, a {item} to dokąd? Tego nie ma w spisie do busa.",
+				"{item} zostaje. Jest w arkuszu w kolumnie ZOSTAJE."],
+		"placed": {
+			"nice": ["Idealnie. Jak w symulatorze mieszkania.", "O, tu stoi optymalnie. I zasięg wi-fi dobry."],
+			"mid": ["Może być. Przesunę potem o dwa centymetry."],
+		},
+		"arrive": ["Jestem! Taksówkarz cały czas gadał, a ja nie lubię gadać.",
+				"Dojechałem. Gdzie są gniazdka? Muszę sprawdzić, czy jest światłowód."],
+		"taxi": ["Ja jadę taksówką. Zamówiłem przez apkę, żeby nie gadać z kierowcą.",
+				"Do zobaczenia na nowym. Ustawiłem wam znacznik na mapie, nie zgubicie się."],
+		"nag": ["Szybciej, o dwudziestej mam rajd!", "Pospieszcie się, bo mi się pizza w piekarniku spali!",
+				"Według mapy zostały wam trzy kursy. Optymalnie dwa."],
+		"cut": ["Uważaj na framugę! Źle policzony kąt natarcia!", "Nie tędy! Hitbox się nie zmieści!"],
+		"help_take": ["Dobra, ja wezmę karton z kablami. Jest lekki. Prawie.",
+				"Wezmę coś. Mam plus dwa do siły po siłowni. Byłem raz."],
+		"help_done": ["Zaniosłem! Osiągnięcie odblokowane!", "Postawione. Muszę chwilę odpocząć, mam zadyszkę."],
+		"help_oops": ["Wyślizgnęło się. Mam śliskie ręce od klawiatury.", "Ups. To był bug, nie ja."],
+		"emote_pee": ["Sikasz mi pod domem?! To jest zachowanie poza regulaminem!",
+				"Toaleta jest w środku! Nawet ma podgrzewaną deskę!"],
+		"emote_fart": ["Fuj! To jest broń chemiczna, zakazana konwencją genewską!", "Kto to był?! Mój oczyszczacz tego nie wyłapie!"],
+		"emote_nap": ["Śpisz?! W środku misji?!", "AFK w trakcie roboty? Serio?"],
+		"emote_beer": ["Piwo w robocie? W korpo by was za to zwolnili.", "Pijecie? Mama mówi, że alkohol szkodzi."],
+		"emote_smoke": ["Nie palić! Mam astmę i oczyszczacz powietrza!",
+				"Szlugi? Każdy papieros to jedenaście minut życia mniej. Sprawdzałem."],
+		"emote_boss": ["Kierownik projektu się znalazł. Masz chociaż certyfikat?", "Nie pokazuj, tylko noś!"],
+		"emote_nose": ["Fuj! Tymi palcami potem dotkniesz mojego monitora?!"],
+		"emote_cash_ok": ["Gotówka? No... dobra. Ale wpiszę do arkusza.", "Bez faktury? Mama nie musi wiedzieć."],
+		"emote_beer_ok": ["Piwko? No dobra, jedno. Bezalkoholowe macie?", "Browar? Okej, ale tylko jedno, bo potem gram rankingowo."],
+		"emote_smoke_ok": ["Palcie, palcie. Ja stanę od strony nawiewu."],
+		"emote_nap_ok": ["Drzemka? Spoko, regeneracja many."],
+		"emote_fart_ok": ["Haha! Combo! Dziesięć na dziesięć!", "Ha! Efekt dźwiękowy jak z gry."],
+	},
 }
 
 ## Opowieści: kilka kwestii po kolei (kark: z pierdla, ziomek: z osiedla, gaduła: o wszystkim).
@@ -456,6 +546,22 @@ const STORIES: Dictionary = {
 		["Grażyna mnie wysłała na ryby, żebym trochę wyszedł z domu.", "Sześć godzin siedziałem na stołku. Nic nie złapałem.",
 				"Ale zjadłem wszystkie kanapki. Też na ryby, w sumie."],
 	],
+	"nerd": [
+		["Wiecie, że ja kiedyś grałem trzydzieści sześć godzin bez przerwy?", "Mama myślała, że mnie porwali, a ja byłem w pokoju obok.",
+				"Zadzwoniła na policję. Policjant też grał. Został do rana."],
+		["Moja pierwsza konsola to była podróbka z bazaru.", "Na pudełku pisało, że ma tysiąc gier w jednej.",
+				"Było dziewięćset dziewięćdziesiąt dziewięć razy to samo. Tylko z innymi nazwami."],
+		["W liceum założyłem klub szachowy.", "Przyszła jedna osoba. Pani sprzątaczka.",
+				"Ograła mnie w czternastu ruchach. Do dziś trenuję."],
+		["Raz kupiłem figurkę za trzysta złotych.", "Mama wzięła ją za zabawkę i oddała kuzynowi.",
+				"Kuzyn ma siedem lat i urwał jej głowę. Ja mam dwadzieścia pięć i płakałem."],
+		["Mam w arkuszu spisane wszystkie rzeczy, które dziś wieziecie.", "Każdy karton ma numer, wagę i kolor.",
+				"Kot też ma swój wiersz w arkuszu. Ale kot nie dał się zważyć."],
+		["Na studiach napisałem program, który miał mi znaleźć dziewczynę.",
+				"Algorytm dopasował mnie do mojego własnego drugiego konta.", "Nawet się polubiliśmy. Dalej jestem sam."],
+		["Kiedyś zgłosiłem błąd w grze i twórcy mi podziękowali.", "Dali moje imię postaci pobocznej.",
+				"Ginie w pierwszej minucie. Ale z godnością."],
+	],
 	"gadula": [
 		["Wiecie, że moja sąsiadka hoduje ślimaki?", "Nie do jedzenia. Do towarzystwa.",
 				"Mają imiona. Ten największy to Zbyszek."],
@@ -476,7 +582,7 @@ static func tier(mood: float) -> String:
 	return "mid" if mood >= MID_FROM else "angry"
 
 
-## Kwestie wyglądu (ziomek / kark / babcia / grubas) na dany nastrój; pusta tablica, gdy nic nie pasuje.
+## Kwestie wyglądu (ziomek / kark / babcia / grubas / nerd) na dany nastrój; pusta tablica, gdy nic nie pasuje.
 static func voice_lines(variant: int, key: String, mood: float) -> Array:
 	var v: Variant = (BY_VOICE.get(clampi(variant, 0, VOICES - 1), {}) as Dictionary).get(key, [])
 	if v is Array:

@@ -1246,13 +1246,13 @@ func _pick_line(key: String) -> String:
 func _story_chance() -> float:
 	if trait_id == "gadula":
 		return 0.35
-	return [0.12, 0.22, 0.3, 0.25][clampi(int(client.get("variant", 0)), 0, 3)]  # babcia lubi opowiadać, grubas też
+	return [0.12, 0.22, 0.3, 0.25, 0.2][clampi(int(client.get("variant", 0)), 0, 4)]  # babcia lubi opowiadać, grubas też
 
 
 ## Zaczyna opowieść (kark - z pierdla, ziomek - z osiedla, babcia - z PRL-u, grubas - grill i dieta,
-## gaduła - jeszcze swoje). Bez powtórek.
+## nerd - gry, figurki i mama, gaduła - jeszcze swoje). Bez powtórek.
 func _start_story() -> bool:
-	var keys: Array[String] = [["ziomek", "kark", "babcia", "grubas"][clampi(int(client.get("variant", 0)), 0, 3)]]
+	var keys: Array[String] = [["ziomek", "kark", "babcia", "grubas", "nerd"][clampi(int(client.get("variant", 0)), 0, 4)]]
 	if trait_id == "gadula":
 		keys.append("gadula")
 	var fresh: Array = []

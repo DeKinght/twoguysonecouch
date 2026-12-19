@@ -136,7 +136,7 @@ func prepare_refs() -> void:
 		var hd: int = sk.find_bone("mixamorig_Head")
 		var inv: Transform3D = global_transform.affine_inverse()
 		for kind in Pedestrian.GETUP.size():
-			var g: Array = Pedestrian.GETUP[kind]
+			var g: Array = Pedestrian.getup_clip(variant, kind)
 			ap.play(g[0])
 			ap.seek(g[1], true)
 			var hips: Vector3 = inv * (sk.global_transform * sk.get_bone_global_pose(hb).origin)
