@@ -66,8 +66,9 @@ const KINDS: Dictionary = {
 ## Charakter klienta (ClientPersona.TRAITS) -> bazowa szansa, że zauważy brak jednej rzeczy.
 const TRAIT_NOTICE: Dictionary = {"sknera": 0.3, "pedant": 0.22, "nerwus": 0.14, "gadula": 0.08,
 		"pomocny": 0.07, "wyluz": 0.04}
-## Wygląd klienta (Pedestrian.VARIANTS): babcia liczy wszystko, grubas nie chce mu się wstać.
-const VARIANT_NOTICE: Array[float] = [0.0, 0.0, 0.06, -0.03]
+## Wygląd klienta (Pedestrian.VARIANTS): babcia liczy wszystko, grubasowi nie chce się wstać,
+## nerd ma wszystko spisane w arkuszu.
+const VARIANT_NOTICE: Array[float] = [0.0, 0.0, 0.06, -0.03, 0.05]
 
 
 static func info(kind: String) -> Dictionary:
