@@ -1231,7 +1231,7 @@ func _pick_line(key: String) -> String:
 	var voiced: Array = ClientLines.voice_lines(variant, key, mood)
 	var common: Array = ClientLines.COMMON.get(key, [])
 	# Babcia ma dużo swoich kwestii - mówi nimi częściej (wspólne i tak przerabia na żeńskie).
-	var voiced_chance: float = 0.7 if variant == ClientLines.BABCIA else 0.4
+	var voiced_chance: float = 0.7 if variant == ClientLines.BABCIA else (0.55 if variant == ClientLines.TONYA else 0.4)
 	if not voiced.is_empty() and (pool.is_empty() or _rng.randf() < voiced_chance):
 		pool = voiced
 	elif pool.is_empty() or (not common.is_empty() and _rng.randf() < 0.35):
@@ -1246,13 +1246,13 @@ func _pick_line(key: String) -> String:
 func _story_chance() -> float:
 	if trait_id == "gadula":
 		return 0.35
-	return [0.12, 0.22, 0.3, 0.25, 0.2][clampi(int(client.get("variant", 0)), 0, 4)]  # babcia lubi opowiadać, grubas też
+	return [0.12, 0.22, 0.3, 0.25, 0.2, 0.25][clampi(int(client.get("variant", 0)), 0, 5)]  # babcia lubi opowiadać, grubas też
 
 
 ## Zaczyna opowieść (kark - z pierdla, ziomek - z osiedla, babcia - z PRL-u, grubas - grill i dieta,
-## nerd - gry, figurki i mama, gaduła - jeszcze swoje). Bez powtórek.
+## nerd - gry, figurki i mama, Tonya - LA i Zbyszek, gaduła - jeszcze swoje). Bez powtórek.
 func _start_story() -> bool:
-	var keys: Array[String] = [["ziomek", "kark", "babcia", "grubas", "nerd"][clampi(int(client.get("variant", 0)), 0, 4)]]
+	var keys: Array[String] = [["ziomek", "kark", "babcia", "grubas", "nerd", "tonya"][clampi(int(client.get("variant", 0)), 0, 5)]]
 	if trait_id == "gadula":
 		keys.append("gadula")
 	var fresh: Array = []
@@ -1277,7 +1277,7 @@ func _story_next() -> void:
 		_story.clear()
 		return
 	var line: String = _story.pop_front()
-	if int(client.get("variant", 0)) == ClientLines.BABCIA:
+	if ClientLines.is_female(int(client.get("variant", 0))):
 		line = ClientLines.feminine(line)
 	_say_line(ClientLines._capital(line), "happy" if mood >= 70.0 else "normal", false, "story")
 	_say_t += 0.8  # chwila na przeczytanie przed ciągiem dalszym

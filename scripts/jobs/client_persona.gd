@@ -29,6 +29,10 @@ const NAMES_NERD: Array[String] = ["Kacperek", "Pan Informatyk", "Bartuś od kom
 		"Kuba Okularnik", "Pan Sebastian z IT", "Krystian", "Dawidek", "Tomek Linux", "Pan Programista", "Piotruś",
 		"Maciek Piksel", "Łukasz od Excela", "Kamil Modem", "Pan Adrian", "Marcin z serwerowni", "Wojtek Wi-Fi",
 		"Patryk Ctrl+Z", "Szymek Figurka"]
+## Tonya (fioletowy dres, kok, różowe paznokcie) - z Los Angeles, od dwudziestu lat na polskim osiedlu.
+const NAMES_TONYA: Array[String] = ["Tonya", "Pani Tonya z ósmego", "Tasha", "Monique", "Keisha", "Denise od paznokci",
+		"Tonya Kowalska", "Latoya", "Yolanda", "Tamika", "Rhonda", "Vanessa", "Crystal", "Pani Angela", "Jasmine",
+		"Brenda", "Kim", "Shante", "Tonya Nails", "Pani Monique spod Żabki"]
 
 
 ## Charaktery klientów:
@@ -61,7 +65,7 @@ const TRAIT_ORDER: Array[String] = ["nerwus", "wyluz", "pedant", "gadula", "skne
 
 
 static func names_for(variant: int) -> Array[String]:
-	return [NAMES_ZIOMEK, NAMES_KARK, NAMES_BABCIA, NAMES_GRUBAS, NAMES_NERD][clampi(variant, 0, 4)]
+	return [NAMES_ZIOMEK, NAMES_KARK, NAMES_BABCIA, NAMES_GRUBAS, NAMES_NERD, NAMES_TONYA][clampi(variant, 0, 5)]
 
 
 ## Losuje klienta (rng zlecenia - u wszystkich graczy ten sam).

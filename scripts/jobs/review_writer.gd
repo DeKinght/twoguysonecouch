@@ -86,6 +86,16 @@ const OPEN: Dictionary = {
 				"Najgorszy speedrun przeprowadzki w historii. Fail za failem.", "Error 404: profesjonalizm not found. Kurwa.",
 				"Tak źle nie było nawet na premierze gry, która się nie uruchamiała."],
 	},
+	5: {  # Tonya - głośno, po polsku i po angielsku
+		5: ["Oh my God, amazing! Najlepsza ekipa w tym mieście, kochani!", "Perfect! Tak się robi robotę!",
+				"Five stars! Zbyszek nawet nie musiał wstawać z kanapy!"],
+		4: ["Dobra robota, prawie perfect.", "Good job, tylko trochę wolno. Ale okej.", "Porządnie, kochani, nie narzekam. Dużo."],
+		3: ["So-so. Średnio, jak polskie lato.", "Ani dobrze, ani źle. Meh.", "Było okej. Okej i nic więcej."],
+		2: ["What the fuck to było? Słabo, kurwa.", "Słabiutko, kochani. W LA by was wyrzucili po godzinie.",
+				"Oh hell no. To nie była przeprowadzka, to był cyrk."],
+		1: ["Najgorsza firma na świecie, motherfuckers!", "Ja pierdolę, kurwa mać, son of a bitch! Tyle w temacie.",
+				"Dwanaście lat jeździłam autobusem w LA i nie widziałam takich idiotów.", "Dałabym zero gwiazdek, ale się nie da. Fuck you."],
+	},
 }
 
 const CLOSE: Dictionary = {
@@ -141,6 +151,16 @@ const CLOSE: Dictionary = {
 				"Zgłaszam do pomocy technicznej."],
 		1: ["Omijać. Daję reporta i bana.", "Jedna gwiazdka i żądam zwrotu pieniędzy. Pozdrawiam NIESERDECZNIE, {name}.",
 				"Odinstalowuję was z mojego życia. Kurwa."],
+	},
+	5: {
+		5: ["Polecam! Przyjdźcie na paznokcie, zrobię rabat. Love, {name}.", "Five stars i buziaki od Tonyi!",
+				"Zbyszek też poleca. Znaczy, ja polecam za Zbyszka."],
+		4: ["Cztery gwiazdki. Piąta, jak przyjdziecie na pierogi.", "Polecam, ale ruszajcie się szybciej."],
+		3: ["Trzy gwiazdki i nie dyskutuję.", "Może być. Bye.", "Pozdrawiam, {name}. Bez buziaków."],
+		2: ["Nie polecam. Powiem wszystkim klientkom w salonie.", "Dwie gwiazdki, bo Zbyszek prosił, żebym była miła.",
+				"Całe osiedle się dowie. Mam salon, mam zasięgi."],
+		1: ["Omijać! Stay away, kurwa!", "Jedna gwiazdka i oddawajcie hajs, motherfuckers!",
+				"Pozdrawiam NIESERDECZNIE, {name}. Fuck you very much."],
 	},
 }
 
@@ -290,6 +310,35 @@ const VOICE_EVENTS: Dictionary = {
 		"client_happy": ["Fajnie się gadało. Jeden nawet wiedział, co to jest RPG."],
 		"client_helped": ["Sam im nosiłem rzeczy. Karton z kablami. Liczy się jako cardio."],
 	},
+	5: {
+		"stolen": ["Złodziej zabrał mi sprzed domu – {items} – a ci idioci nawet nie zauważyli. Oh hell no."],
+		"theft_caught": ["Jeden chował moje rzeczy do kieszeni! Przy mnie! Złapałam go za rękę i nie puściłam."],
+		"theft_found": ["Po robocie patrzę: brakuje – {loot}. Myśleli, że Tonya nie zauważy? Tonya zauważa wszystko."],
+		"thief_scared": ["Złodzieja pogonili. Good job, ale ja bym go jeszcze dogoniła."],
+		"destroyed": ["{Items} – rozjebane. To przypłynęło z Ameryki, motherfuckers!"],
+		"damage_heavy": ["{zl} zł strat! Tyle zarabiam w salonie przez miesiąc!",
+				"Najbardziej poobijane: {worst}. Jakby autobusem po tym przejechali."],
+		"damage_some": ["Trochę obite: {worst}. Okej, przeżyję. Ale zapamiętam."],
+		"no_damage": ["Wszystko całe, nawet moje lakiery. Amazing!"],
+		"missing": ["W starym mieszkaniu zostały rzeczy (sztuk: {n}). Mam je sama nosić? Seriously?"],
+		"late": ["Spóźnieni. W LA mój autobus się nie spóźniał. No, prawie."],
+		"fast": ["W {min} minut zrobione. Szybciej niż hybryda u mnie w salonie!"],
+		"peds_hit": ["Przechodniów potrąconych po drodze: {n}. Jesus Christ, wy jeździcie gorzej niż ja autobusem."],
+		"van_crashes": ["Kolizji busem: {n}. Dwanaście lat jeździłam autobusem po LA i miałam mniej."],
+		"beer": ["Pili piwo w robocie i nawet nie poczęstowali. Rude!"],
+		"smoke": ["Palili na klatce. Teraz moje lakiery śmierdzą fajkami."],
+		"pee": ["Jeden odlał się pod moim domem. Widziałam wszystko. WSZYSTKO."],
+		"fart": ["W mieszkaniu śmierdzi, jakby ktoś tam zdechł. Zbyszek mówi, że to nie on."],
+		"nap": ["Jeden poszedł spać w trakcie roboty. Obudziłam go. Szybko wstał."],
+		"knockdowns": ["Przewracali się co chwilę. Pijani byli czy co?"],
+		"throw": ["Rzucali moimi rzeczami na {n} metrów! Ja tak daleko rzucam tylko kapciem w Zbyszka."],
+		"drift": ["Kręcili busem bączki pod blokiem. Fast and Furious, kurwa."],
+		"shoves": ["Popychali ludzi na chodniku. Mnie by nie popchnęli. Mnie się nie popycha."],
+		"client_knocked": ["Mnie przewrócili! Tonyę! Na ziemię! Biodro boli mnie do dziś!"],
+		"client_angry": ["Tak mnie wkurwili, że krzyczałam po angielsku i po polsku naraz."],
+		"client_happy": ["Fajnie się z nimi gadało. Jeden nawet wiedział, gdzie jest Los Angeles."],
+		"client_helped": ["Sama im nosiłam rzeczy. Tonya nie czeka, Tonya robi."],
+	},
 }
 
 ## Wydarzenia: [klucz, waga (kolejność), teksty]. {ekipa} {item} {items} {worst} {n} {zl} {min} {name}
@@ -388,7 +437,7 @@ static func write(ctx: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 		if not own.is_empty() and rng.randf() < VOICE_CHANCE:
 			pool = own
 		var sentence: String = _fill(_pick(rng, pool), vars)
-		parts.append(ClientLines.feminine(sentence) if voice == ClientLines.BABCIA else sentence)
+		parts.append(ClientLines.feminine(sentence) if ClientLines.is_female(voice) else sentence)
 		picked += 1
 	parts.append(_fill(_pick(rng, CLOSE[voice][stars]), vars))
 	return {
@@ -511,7 +560,7 @@ static func _vars(ctx: Dictionary, client: Dictionary, voice: int) -> Dictionary
 	var used_min: int = maxi(1, roundi((limit - float(ctx.get("time_left", 0.0))) / 60.0))
 	var n: int = int(result.get("total", 0)) - int(result.get("delivered", 0))
 	return {
-		"ekipa": ["ziomki", "chłopaki", "chłopcy", "panowie", "tragarze"][clampi(voice, 0, 4)],
+		"ekipa": ["ziomki", "chłopaki", "chłopcy", "panowie", "tragarze", "chłopaki"][clampi(voice, 0, 5)],
 		"name": client.get("name", ""),
 		"items": _list(stolen if not stolen.is_empty() else destroyed),
 		"loot": _list((ctx.get("theft", {}) as Dictionary).get("found", [])),
