@@ -3,21 +3,28 @@ extends RefCounted
 ## Co mówi klient w mieszkaniu (JobClient - dymek nad głową). Kwestie wspólne (COMMON), według
 ## charakteru (BY_TRAIT) i według wyglądu (BY_VOICE: ziomek - osiedle i rap, kark - grypsera,
 ## babcia - PRL, kolejki i "za moich czasów", grubas - kanapa, piwko, grill i wieczne zmęczenie,
-## nerd - komputery, gry, figurki, arkusze kalkulacyjne i mama).
-## Babcia mówi wspólne kwestie w formie żeńskiej (feminine).
+## nerd - komputery, gry, figurki, arkusze kalkulacyjne i mama, Tonya - z Los Angeles, salon paznokci,
+## mąż Zbyszek, bluzga po polsku i po angielsku). Kobiety (is_female) mówią wspólne kwestie w formie
+## żeńskiej (feminine).
 ## {item} = nazwa rzeczy (małymi literami). Kwestia w BY_VOICE może być tablicą albo słownikiem
 ## nastrojów {"nice" / "mid" / "angry": [...]} - zadowolony kark mówi "mordeczko", wkurzony
 ## dopiero zaczyna bluzgać. voice() dokleja czasem zwrot - też zależnie od nastroju.
 ## STORIES: dłuższe opowieści (kilka dymków po kolei) - kark z pierdla, ziomek z osiedla, gaduła o
 ## wszystkim, babcia - PRL i świętej pamięci Zdzisiu, grubas - grill, szwagier i dieta od poniedziałku,
-## nerd - maratony gier, figurki i program do szukania dziewczyny.
+## nerd - maratony gier, figurki i program do szukania dziewczyny, Tonya - autobus w LA, Zbyszek i pierogi.
 ## Opowiada tylko w niezłym humorze.
 
-## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia, grubas, nerd.
+## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia, grubas, nerd, Tonya.
 const BABCIA: int = 2
 const GRUBAS: int = 3
 const NERD: int = 4
-const VOICES: int = 5
+const TONYA: int = 5
+const VOICES: int = 6
+
+
+## Kobieta - wspólne kwestie i opinie w formie żeńskiej.
+static func is_female(variant: int) -> bool:
+	return variant == BABCIA or variant == TONYA
 
 ## Progi nastroju dla zwrotów i kwestii BY_VOICE.
 const NICE_FROM: float = 55.0
@@ -161,6 +168,11 @@ const VOCATIVE: Dictionary = {
 		"nice": ["drużyno", "mistrzu", "panowie", "kolego", "bohaterowie", "szanowni"],
 		"mid": ["proszę pana", "kolego", "panowie", "szanowny kolego"],
 		"angry": ["noobie", "debilu", "amatorze", "lamusie", "baranie", "kurwa", "kretynie", "trollu"],
+	},
+	5: {
+		"nice": ["kochanie", "skarbie", "słoneczko", "kochani", "baby", "sweetie"],
+		"mid": ["kolego", "mister", "proszę pana", "kochanie"],
+		"angry": ["motherfucker", "baranie", "dupku", "kurwa", "idioto", "matole", "sukinsynu", "fiucie"],
 	},
 }
 
@@ -473,6 +485,81 @@ const BY_VOICE: Dictionary = {
 		"emote_nap_ok": ["Drzemka? Spoko, regeneracja many."],
 		"emote_fart_ok": ["Haha! Combo! Dziesięć na dziesięć!", "Ha! Efekt dźwiękowy jak z gry."],
 	},
+	5: {  # Tonya - z Los Angeles, 20 lat w Polsce: salon paznokci, mąż Zbyszek, bluzga po polsku i po angielsku
+		"greet": {
+			"nice": ["Hello, hello! No wreszcie, kochani. Wchodźcie, tylko nie depczcie mi dywanu.",
+					"Hi! Jestem Tonya. Wy nosicie, ja krzyczę. Deal?",
+					"Dzień dobry! Mój Zbyszek miał pomagać, ale Zbyszek ma plecy. Zawsze ma plecy."],
+			"mid": ["No, jesteście. Late, ale jesteście.", "Wchodźcie. I nie dotykać mojej kolekcji lakierów."],
+		},
+		"idle": {
+			"nice": ["W LA jeździłam autobusem dwanaście lat. Krzyczeć umiem. Ostrzegam.",
+					"Ostrożnie z tym, to z Ameryki. Płynęło kontenerem trzy miesiące, kurwa!",
+					"Zbyszek! Zbyszek! ...On nigdy nie słyszy, jak go wołam. Dziwne.",
+					"Fotel do manicure niesiecie jak jajko, rozumiemy się?",
+					"Polacy mówią kurwa jak przecinek. Nauczyłam się w tydzień. Best word ever.",
+					"Pierogi dobre, zima chujowa. Tyle wiem o Polsce po dwudziestu latach.",
+					"Robiłam paznokcie pół osiedla. Wszystkie plotki znam. Wszystkie."],
+			"mid": ["Szybciej, ja nie mam całego dnia. O piątej mam klientkę na hybrydę.", "Ej, ty! Ty! Tak, ty. Nie stój jak kołek.",
+					"Jesus Christ, ile można nieść jeden karton?", "W LA przeprowadzka trwała dwie godziny. Tutaj trwa jak serial."],
+		},
+		"happy_idle": ["Oh yeah! Tak się pracuje! Zbyszek, patrz i się ucz!", "Zrobię wam paznokcie za darmo. Serio. No, z rabatem.",
+				"Amazing! Polecę was wszystkim klientkom. A mam ich dużo.", "Wy to jesteście dream team."],
+		"angry_idle": ["What the fuck?! Co wy tu odpierdalacie?!", "Jeszcze raz coś upuścisz i wyjdę z siebie, motherfucker!",
+				"Dwanaście lat woziłam pijaków autobusem w LA i nikt mnie tak nie wkurwił jak wy!",
+				"Oh hell no! Nie, nie, nie! Dzwonię do waszego szefa!",
+				"Kurwa mać, son of a bitch, ja pierdolę! Po polsku i po angielsku, żebyście zrozumieli!"],
+		"late": {
+			"nice": ["Trochę late, ale okej, ja też się spóźniam."],
+			"angry": ["Spóźnieni! W LA za takie coś to byście już szukali nowej roboty!", "Czas minął, kurwa! Time is money, a to są MOJE money!"],
+		},
+		"shoved": {
+			"nice": ["Hej, hej, uważaj, tu jest dużo Tonyi.", "Easy, easy, nie pchaj się."],
+			"mid": ["Nie pchaj mnie! Paznokcie mam świeże!", "Ej! Jeszcze raz i usłyszysz, jak się krzyczy po amerykańsku!"],
+			"angry": ["Popchnij mnie jeszcze raz, motherfucker, to cię położę!", "Ty mnie pchasz?! MNIE?! Oh, you're dead!"],
+		},
+		"damage_small": {
+			"nice": ["Ostrożnie, to delikatne!", "Easy! Easy! To nie worek z kartoflami!"],
+			"mid": ["Ej! Uważaj, kurwa!", "Hej! Patrz, co robisz!"],
+			"angry": ["Znowu?! Are you fucking kidding me?!", "Jeszcze raz i połamię ci te ręce, kurwa!"],
+		},
+		"damage_big": {
+			"mid": ["{item}! Oh my God! Kurwa!", "{item}! To było z Ameryki!"],
+			"angry": ["{item}! Ty kurwa, motherfucker! Zapłacisz mi co do centa!",
+					"{item}! Rozjebane! Zbyszek, dzwoń po prawnika! ...Nie mamy prawnika? To dzwoń po kogoś!"],
+		},
+		"knocked": ["Ała! Ty skurwysynu! Przewróciłeś Tonyę?!", "Oh my God! Moje biodro! Moje paznokcie!",
+				"Kto to zrobił?! Kto?! Pokaż się, motherfucker!", "Zbyszek! Ratuj! ...Zbyszek, kurwa, rusz dupę!"],
+		"stolen": ["Złodziej! Zabrał: {item}! Wracaj tu, motherfucker!", "Kradną! {item}! A wy co, oglądacie?!"],
+		"caught": ["Hej! Co ty chowasz do kieszeni?! Oddawaj, ale już!", "Widziałam! Wszystko widziałam! Tonya widzi wszystko!"],
+		"saw_loot": ["Hej, a {item} to dokąd? To zostaje.", "{item} nie jedzie. Odłóż albo ja ci odłożę."],
+		"placed": {
+			"nice": ["Perfect! Tak ma stać!", "O, beautiful. Tu jest idealnie."],
+			"mid": ["Może być. Ale przesuniecie potem, jak powiem."],
+		},
+		"arrive": ["Jestem! Taksówkarz chciał mi opowiadać o Ameryce. Mnie! O Ameryce!",
+				"Dojechałam. Zbyszek został, bo szuka kluczy. Od dwudziestu lat szuka kluczy."],
+		"taxi": ["Dobra, ja jadę taksówką, a Zbyszek z wami. Jak będzie przeszkadzał, to go zostawcie.",
+				"Widzimy się na nowym! I nie zgubcie mojego fotela do paznokci!"],
+		"nag": ["Szybciej, szybciej! Move, move, move!", "No dalej, o piątej mam klientkę!",
+				"Come on! Moja babcia nosiła szybciej, a miała dziewięćdziesiąt lat!"],
+		"cut": ["Uważaj na framugę! Watch out!", "Nie tędy! Tędy! No przecież pokazuję!"],
+		"help_take": ["Dawaj, ja to wezmę. Dwanaście lat dźwigałam zakupy do autobusu.", "Okej, biorę to. Patrz i się ucz."],
+		"help_done": ["Done! Widzicie? Tonya nosi szybciej niż wy.", "Zaniosłam. Złamałam paznokieć. Dopiszę do rachunku."],
+		"help_oops": ["Ups. Wyślizgnęło się. Świeży lakier.", "Oh shit. Nie widzieliście tego. Zbyszek też nie."],
+		"emote_pee": ["Sikasz mi pod domem?! Oh hell no!", "Toaleta jest w środku, zwierzaku!"],
+		"emote_fart": ["Oh my God, co to było?! Kto zdechł?!", "Fuj! Otwórzcie okna, Jesus Christ!"],
+		"emote_nap": ["Śpisz?! Wstawaj, ale już! Wake up!", "Drzemka? Teraz?! Płacę ci za spanie?!"],
+		"emote_beer": ["Piwo w robocie? Seriously?", "Najpierw meble, potem browar!"],
+		"emote_smoke": ["Nie palić mi tu! Moje lakiery są łatwopalne!", "Szlug teraz? Are you kidding me?"],
+		"emote_boss": ["Szef się znalazł. Tu szefową jestem ja!", "Ty nie pokazuj, tylko noś!"],
+		"emote_nose": ["Ew! Nie dłub, tymi rękami niesiesz moje rzeczy!"],
+		"emote_cash_ok": ["Cash? Lubię cash. Zbyszek też lubi cash.", "Bez faktury? Okej, nikomu nie powiem."],
+		"emote_beer_ok": ["Piwko? Dawaj jedno dla Tonyi!", "Browar? Okej, okej, jedno."],
+		"emote_smoke_ok": ["Palcie, palcie, tylko daleko od lakierów."],
+		"emote_nap_ok": ["Drzemka? Okej, pięć minut. Ja liczę."],
+		"emote_fart_ok": ["Haha! Zbyszek by tego nie przebił!", "Oh my God! Dziesięć na dziesięć!"],
+	},
 }
 
 ## Opowieści: kilka kwestii po kolei (kark: z pierdla, ziomek: z osiedla, gaduła: o wszystkim).
@@ -562,6 +649,21 @@ const STORIES: Dictionary = {
 		["Kiedyś zgłosiłem błąd w grze i twórcy mi podziękowali.", "Dali moje imię postaci pobocznej.",
 				"Ginie w pierwszej minucie. Ale z godnością."],
 	],
+	"tonya": [
+		["Dwanaście lat jeździłam autobusem w Los Angeles.", "Raz facet chciał jechać za darmo, bo miał urodziny.",
+				"Wysadziłam go na najbliższym przystanku. Wszystkiego najlepszego."],
+		["Mojego Zbyszka poznałam w LA. Przyjechał na budowę.", "Po angielsku umiał tylko hello. Po polsku - głównie kurwa.",
+				"Po trzech miesiącach powiedział: hello, kurwa, kocham cię. No i jestem tu."],
+		["Pierwsza zima w Polsce. Minus dwadzieścia.", "Zadzwoniłam do mamy do LA: mama, to nie jest kraj, to jest zamrażarka.",
+				"Mama się śmiała. U nich było dwadzieścia pięć stopni. Na plusie."],
+		["Jak otworzyłam salon paznokci na osiedlu, wszyscy bali się wejść.",
+				"Pierwsza przyszła pani Halinka z trzeciego. Na hybrydę w kolorze fioletu biskupiego.",
+				"Teraz przychodzi co tydzień i opowiada mi wszystkie plotki. Za darmo."],
+		["Teściowa nauczyła mnie lepić pierogi.", "Pierwsze wyglądały jak granaty. Zbyszek i tak zjadł wszystkie.",
+				"Teraz robię lepsze niż teściowa. Teściowa nie gada ze mną od dwóch lat."],
+		["W dziewięćdziesiątym czwartym byłam na koncercie w LA, w pierwszym rzędzie.", "Raper rzucił w ludzi swoją czapkę. Złapałam.",
+				"Zbyszek nosi ją do koszenia trawy. Nie wie, ile jest warta. Nie mówię mu."],
+	],
 	"gadula": [
 		["Wiecie, że moja sąsiadka hoduje ślimaki?", "Nie do jedzenia. Do towarzystwa.",
 				"Mają imiona. Ten największy to Zbyszek."],
@@ -597,7 +699,7 @@ static func voice_lines(variant: int, key: String, mood: float) -> Array:
 
 ## Czasem dopisuje zwrot w stylu klienta ("Nie pchaj się, mordeczko!") - zależnie od nastroju.
 static func voice(line: String, variant: int, rng: RandomNumberGenerator, mood: float = 60.0) -> String:
-	if variant == BABCIA:
+	if is_female(variant):
 		line = feminine(line)
 	var t: String = tier(mood)
 	if line == "" or rng.randf() > float(VOCATIVE_CHANCE[t]):
@@ -631,10 +733,11 @@ static func _capital(s: String) -> String:
 	return s.left(1).to_upper() + s.substr(1) if s != "" else s
 
 
-## Męskie formy z kwestii wspólnych na żeńskie (babcia): "widziałem" -> "widziałam",
+## Męskie formy z kwestii wspólnych na żeńskie (is_female): "widziałem" -> "widziałam",
 ## "bym przeniósł" -> "bym przeniosła", "sam" -> "sama".
 const FEM_WORDS: Dictionary = {"przeniósł": "przeniosła", "skończył": "skończyła", "zdrzemnął": "zdrzemnęła",
-		"Sam ": "Sama ", " sam ": " sama ", " sam,": " sama,", " sam.": " sama."}
+		"Sam ": "Sama ", " sam ": " sama ", " sam,": " sama,", " sam.": " sama.",
+		"się sama nie": "się sam nie"}  # "rak płuc się sam nie zrobi" - podmiot nie jest klientką
 static var _fem_re: Array = []
 
 
