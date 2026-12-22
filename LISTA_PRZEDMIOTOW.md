@@ -79,6 +79,12 @@ Wytrzymałość 100 = norma, im mniej, tym łatwiej coś uszkodzić. Modele: `to
 | Kwietnik z paprotką | `m_kwietnik` | `kwietnik` | 0,55 x 1,28 x 0,59 | 7-11 | 80-260 | 20 | Winda Jaka Jest |
 | Akordeon wujka Zenka | `m_akordeon` | `akordeon` | 0,53 x 0,43 x 0,36 | 9-12 | 900-3200 | 35 | Winda Jaka Jest |
 | Pralka Frania | `m_frania` | `frania` | 0,62 x 1,03 x 0,61 | 28-36 | 150-700 | 160 | Winda Jaka Jest |
+| Futon na stelażu | `m_futon` | `futon` | 1,58 x 0,88 x 0,84 | 32-44 | 400-1200 | 110 | Mikroapartament |
+| Wieża pralka + suszarka | `m_pralkosuszarka` | `pralkosuszarka` | 0,61 x 1,90 x 0,68 | 92-116 | 2800-6000 | 100 | Mikroapartament |
+| Składany stolik | `m_stolik_skladany` | `stolik_skladany` | 0,91 x 0,83 x 0,58 | 7-11 | 120-380 | 90 | Mikroapartament |
+| Składane krzesło | `m_krzeslo_skladane` | `krzeslo_skladane` | 0,43 x 0,83 x 0,52 | 4-6 | 60-180 | 110 | Mikroapartament |
+| Składak | `m_rower_skladany` | `rower_skladany` | 0,54 x 0,98 x 1,32 | 12-15 | 500-1900 | 90 | Mikroapartament |
+| Monstera | `m_monstera` | `monstera` | 0,90 x 1,21 x 0,85 | 9-15 | 150-700 | 25 | Mikroapartament |
 
 ## Gotowe z `nowe_assety`, używane w zleceniach
 
@@ -111,7 +117,6 @@ Wytrzymałość 100 = norma, im mniej, tym łatwiej coś uszkodzić. Modele: `to
 | Rzecz | Masa [kg] | Cena [zł] | Wytrz. | Zlecenie |
 |---|---|---|---|---|
 | Stary piecyk, kolekcja figurek | 5-60 | 50-400 | 120 / 15 | Babcia Nie Wyrzuca |
-| Łóżko składane, pralkosuszarka, hamak | 5-70 | 150-2500 | 90 | Mikroapartament 9 m² |
 | Stół do piłkarzyków, serwer, worek do siedzenia, neon | 6-90 | 200-6000 | 20-100 | Startup Się Skończył |
 | Rzeźba, obraz XXL, banan na taśmie, instalacja ze szkła | 1-200 | 100-90000 | 5-40 | Sztuka Nowoczesna |
 | Kontuar, hoker, szafa grająca, automat, beczka piwa, stół bilardowy | 5-300 | 100-7000 | 30-120 | Ostatnia Kolejka |

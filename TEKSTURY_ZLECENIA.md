@@ -1,4 +1,4 @@
-# Tekstury do zleceń - prompty do Gemini (77 sztuk)
+# Tekstury do zleceń - prompty do Gemini (93 sztuki)
 
 Każdy prompt działa sam: skopiuj cały blok. Jeden prompt = jeden obraz, proporcje **1:1**, najlepiej 2K.
 
@@ -482,4 +482,104 @@ Dark red spray paint lettering "BLOK" and smaller "RZĄDZI" under it. Stylized h
 
 ```text
 An enamel sign with rounded corners, thin cream border and four screws, amber background, big cream text "PIŁKA" and smaller "w okno = 50 zł". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+## E. Tabliczki w mikroapartamentach (16)
+
+Tło magentowe, jak wyżej.
+
+### 78. `mikro_0.png` - tabliczka drzwi 1 (1:1)
+
+```text
+A tall dark graphite door plate with rounded corners, a big warm yellow digit "1" and cream text "9 m²" below. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 79. `mikro_1.png` - tabliczka drzwi 2 (1:1)
+
+```text
+A tall dark graphite door plate with rounded corners, a big warm yellow digit "2" and cream text "8,5 m²" below. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 80. `mikro_2.png` - tabliczka drzwi 3 (1:1)
+
+```text
+A tall dark graphite door plate with rounded corners, a big warm yellow digit "3" and cream text "9 m²" below. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 81. `mikro_3.png` - tabliczka drzwi 4 (1:1)
+
+```text
+A tall dark graphite door plate with rounded corners, a big warm yellow digit "4" and cream text "7 m²" below. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 82. `mikro_4.png` - tabliczka drzwi 5 (1:1)
+
+```text
+A tall dark graphite door plate with rounded corners, a big warm yellow digit "5" and cream text "9 m²" below. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 83. `mikro_5.png` - logo budynku (1:1)
+
+```text
+A flat horizontal sign with rounded corners, dark graphite background: big cream "NORA", yellow "RESIDENCE", small cream "apartamenty z charakterem". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 84. `mikro_6.png` - baner reklamowy (1:1)
+
+```text
+A flat horizontal sign with rounded corners, warm yellow background: big dark "OD 9 m²", smaller "z kosztami na 30 lat", red handwriting "ostatnie sztuki!". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 85. `mikro_7.png` - plan mieszkania (1:1)
+
+```text
+A developer flyer titled "APARTAMENT 9 m²": floor plan of one square room, coloured blocks labelled "kuchnia", "SPA", "salon", "sypialnia", handwritten "sala balowa (30 cm)", footer "wizualizacja". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 86. `mikro_8.png` - sprzedane (1:1)
+
+```text
+A flat horizontal sign with rounded corners, red background: big cream "SPRZEDANE", handwriting "(nam się też nie śniło)". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 87. `mikro_9.png` - regulamin (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "REGULAMIN", below handwritten black lines: "Nie rozkładać", "rąk na boki.", "Goście: max 1", "(szczupły).". Graphite header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 88. `mikro_10.png` - promocja (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "PROMOCJA", below handwritten black lines: "Miejsce", "parkingowe", "większe niż", "mieszkanie!". Amber header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 89. `mikro_11.png` - tabliczka SPA (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, teal background, big cream text "SPA" and smaller "sedes z kuchnią". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 90. `mikro_12.png` - kartka od sąsiada (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "SĄSIAD!", below handwritten black lines: "Słyszę, jak", "Pan myśli.", "Proszę ciszej.", "nr 4". Green header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 91. `mikro_13.png` - motto (1:1)
+
+```text
+A flat horizontal sign with rounded corners, sage green background: big cream "DOM", handwriting "tam, gdzie wejdzie kanapa". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 92. `mikro_14.png` - limit prądu (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, dark red background, big cream text "5 kW" and smaller "czajnik albo światło". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 93. `mikro_15.png` - biuro sprzedaży (1:1)
+
+```text
+A flat horizontal sign with rounded corners, dark graphite background: cream "BIURO SPRZEDAŻY", yellow handwriting "wejdź pojedynczo". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```
