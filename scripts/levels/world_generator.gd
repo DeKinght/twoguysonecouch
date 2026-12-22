@@ -92,6 +92,8 @@ var free_roam: bool = false
 var job: Dictionary = {}
 ## Dom klienta (z meblami) i pusty dom docelowy (tam trzeba je zawieźć) - sceny z scenes/houses.
 var pickup_house: JobHouse
+## Domy ze zlecenia stojące w pierzei śródmieścia / przemysłu: moduł -> drugi moduł.
+var city_targets: Dictionary = {}
 var destination_house: JobHouse
 var destination_position: Vector3 = Vector3.ZERO
 
@@ -471,87 +473,120 @@ func _center(m: Vector2i) -> Vector3:
 	return Vector3(c.x, 0.0, c.y)
 
 
-## Dom docelowy: dwa sąsiednie moduły przy tej samej ulicy, daleko od Siedziby,
-## najchętniej na przedmieściu (to dom jednorodzinny).
+## Dom klienta i dom docelowy: po dwa sąsiednie moduły przy tej samej ulicy, daleko od Siedziby i od siebie,
+## w dzielnicy zapisanej w scenie domu (JobHouse.district).
 func _pick_target() -> void:
 	if free_roam:
 		return
-	var suburban: Array[Vector2i] = []
-	var any: Array[Vector2i] = []
-	var keys: Array = _type.keys()
-	keys.sort()
-	for m: Vector2i in keys:
-		if _type[m] != BUILDING:
-			continue
-		var face: int = _face[m]
-		var pair: Vector2i = m + (Vector2i(1, 0) if face in [N, S] else Vector2i(0, 1))  # sąsiad wzdłuż ulicy
-		if _type.get(pair, EMPTY) != BUILDING or _face.get(pair, 0) != face:
-			continue
-		if _center2(m).distance_to(HQ_CENTER) < 110.0:
-			continue
-		any.append(m)
-		if _district_of(m) == SUBURBAN and _district_of(pair) == SUBURBAN:
-			suburban.append(m)
-	var options: Array[Vector2i] = _with_garden(suburban, M)  # najchętniej z pełnym ogrodem
-	if options.is_empty():
-		options = _with_garden(suburban)
-	if options.is_empty():
-		options = suburban if not suburban.is_empty() else any
-	if options.is_empty():
-		push_warning("WorldGenerator: brak miejsca na dom docelowy")
-		return
-	var m: Vector2i = options[_rng.randi_range(0, options.size() - 1)]
-	var d: int = _face[m]
-	var other: Vector2i = m + (Vector2i(1, 0) if d in [N, S] else Vector2i(0, 1))
-	_type[m] = TARGET
-	_type[other] = TARGET
-	_face[other] = d
-	# Dom stoi na działce z ogrodem z tyłu - cofnięty od ulicy (chodnik + ogródek przed domem).
-	var pickup_center: Vector3 = suburb.plan_target([m, other], d)
 	if job.is_empty():
 		var offers: Array[Dictionary] = JobBoard.generate(seed_value)
 		job = offers[0] if not offers.is_empty() else {}
 	if job.is_empty():
 		push_warning("WorldGenerator: brak zlecenia (brak domów w scenes/houses?)")
 		return
-	pickup_house = _build_house(pickup_center, d, true, [m, other])
-	suburb.set_target_house([m, other], pickup_house)
+	var site: Array = _pick_site(JobBoard.house_district(job["pickup"]["scene"]))
+	if site.is_empty():
+		push_warning("WorldGenerator: brak miejsca na dom docelowy")
+		return
+	pickup_house = _build_house(site[2], site[1], true, site[0])
+	suburb.set_target_house(site[0], pickup_house)
 	target_position = pickup_house.position
 	target_items = pickup_house.items
 
-	# Dom docelowy: inna działka, daleko od domu klienta (najchętniej też przedmieście).
-	var far: Array[Vector2i] = []
-	var best: Vector2i = m
-	var best_d: float = -1.0
-	var pool: Array[Vector2i] = _with_garden(suburban, M)
-	if pool.size() < 2:
-		pool = _with_garden(suburban)
-	if pool.size() < 2:
-		pool = suburban if suburban.size() > 1 else any
-	for cand: Vector2i in pool:
-		var face: int = _face[cand]
-		var pair: Vector2i = cand + (Vector2i(1, 0) if face in [N, S] else Vector2i(0, 1))
-		if _type.get(cand, EMPTY) != BUILDING or _type.get(pair, EMPTY) != BUILDING:
-			continue
-		var dist: float = _center2(cand).distance_to(Vector2(pickup_center.x, pickup_center.z))
-		if dist > 130.0:
-			far.append(cand)
-		if dist > best_d:
-			best_d = dist
-			best = cand
-	var dm: Vector2i = far[_rng.randi_range(0, far.size() - 1)] if not far.is_empty() else best
-	if dm == m:
+	var from: Vector3 = site[2]
+	site = _pick_site(JobBoard.house_district(job["dropoff"]["scene"]), from)
+	if site.is_empty():
 		return
-	var dd: int = _face[dm]
-	var dother: Vector2i = dm + (Vector2i(1, 0) if dd in [N, S] else Vector2i(0, 1))
-	_type[dm] = TARGET
-	_type[dother] = TARGET
-	_face[dother] = dd
-	destination_position = suburb.plan_target([dm, dother], dd)
-	destination_house = _build_house(destination_position, dd, false, [dm, dother])
+	destination_house = _build_house(site[2], site[1], false, site[0])
 	destination_position = destination_house.position
-	suburb.set_target_house([dm, dother], destination_house)
+	suburb.set_target_house(site[0], destination_house)
 	destination_house.build_guides(job, pickup_house.items)
+
+
+## Losuje i zajmuje działkę na dom ze zlecenia. Zwraca [moduły, kierunek frontu, środek domu] albo [].
+## `from` - dom klienta: cel ma być od niego daleko.
+func _pick_site(district: int, from: Vector3 = Vector3.INF) -> Array:
+	var spots: Array[Vector2i] = _city_spots(district) if district != SUBURBAN else ([] as Array[Vector2i])
+	var city: bool = not spots.is_empty()
+	if not city:
+		spots = _suburban_spots(1 if from == Vector3.INF else 2)
+	if spots.is_empty():
+		return []
+	var m: Vector2i = spots[0]
+	if from != Vector3.INF:
+		var far: Array[Vector2i] = []
+		var best_d: float = -1.0
+		for c: Vector2i in spots:
+			var dist: float = _center2(c).distance_to(Vector2(from.x, from.z))
+			if dist > 130.0:
+				far.append(c)
+			if dist > best_d:
+				best_d = dist
+				m = c
+		if not far.is_empty():
+			spots = far
+		else:
+			spots = [m]
+	m = spots[_rng.randi_range(0, spots.size() - 1)]
+	var d: int = _face[m]
+	var other: Vector2i = _pair_of(m)
+	_type[m] = TARGET
+	_type[other] = TARGET
+	_face[other] = d
+	if city:  # śródmieście i przemysł: dom sam zostawia przed sobą chodnik (jak budynki obok)
+		city_targets[m] = other
+		return [[m, other], d, (_center(m) + _center(other)) * 0.5]
+	# Dom stoi na działce z ogrodem z tyłu - cofnięty od ulicy (chodnik + ogródek przed domem).
+	return [[m, other], d, suburb.plan_target([m, other], d)]
+
+
+## Sąsiedni moduł wzdłuż ulicy.
+func _pair_of(m: Vector2i) -> Vector2i:
+	return m + (Vector2i(1, 0) if _face[m] in [N, S] else Vector2i(0, 1))
+
+
+## Wolne pary modułów z frontem do tej samej ulicy.
+func _free_pairs() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var keys: Array = _type.keys()
+	keys.sort()
+	for m: Vector2i in keys:
+		if _type[m] == BUILDING and _type.get(_pair_of(m), EMPTY) == BUILDING and _face.get(_pair_of(m), 0) == _face[m]:
+			out.append(m)
+	return out
+
+
+func _suburban_spots(need: int) -> Array[Vector2i]:
+	var suburban: Array[Vector2i] = []
+	var any: Array[Vector2i] = []
+	for m: Vector2i in _free_pairs():
+		if _center2(m).distance_to(HQ_CENTER) < 110.0:
+			continue
+		any.append(m)
+		if _district_of(m) == SUBURBAN and _district_of(_pair_of(m)) == SUBURBAN:
+			suburban.append(m)
+	for options: Array[Vector2i] in [_with_garden(suburban, M), _with_garden(suburban), suburban]:  # najchętniej z pełnym ogrodem
+		if options.size() >= need:
+			return options
+	return any if suburban.is_empty() else suburban
+
+
+## Miejsca w pierzei `district`: nie na rogu i nie między dwiema ulicami (dom zajmuje całą szerokość działki).
+func _city_spots(district: int) -> Array[Vector2i]:
+	var near: Array[Vector2i] = []
+	var out: Array[Vector2i] = []
+	for m: Vector2i in _free_pairs():
+		var other: Vector2i = _pair_of(m)
+		var step: Vector2i = other - m
+		var front: Vector2i = DIRS[_face[m]]
+		if _district_of(m) != district or _district_of(other) != district:
+			continue
+		var clear: bool = true
+		for q: Vector2i in [m - step, other + step, m - front, other - front]:
+			clear = clear and _type.get(q, EMPTY) != ROAD
+		if clear:
+			(out if _center2(m).distance_to(HQ_CENTER) >= 90.0 else near).append(m)
+	return out if not out.is_empty() else near
 
 
 ## Kandydaci na dom ze zlecenia, za którymi jest miejsce na ogród (moduły parku) - co najmniej `need` w głąb.
@@ -679,6 +714,11 @@ func _build_blocks() -> void:
 	for m: Vector2i in keys:
 		if used.has(m):
 			continue
+		if city_targets.has(m):  # dom ze zlecenia w pierzei: sama nawierzchnia
+			for tm: Vector2i in [m, city_targets[m]]:
+				used[tm] = true
+				_flat_box(_center(tm), Vector2(M, M), PAVING[_district_of(tm)], 0.012)
+			continue
 		if suburb.lot_of.has(m):  # przedmieście: działka z ogrodem (SuburbBuilder)
 			var idx: int = suburb.lot_of[m]
 			for lm: Vector2i in suburb.lots[idx]["mods"]:
@@ -773,7 +813,7 @@ func _register_walkways() -> void:
 	var keys: Array = _type.keys()
 	keys.sort()
 	for m: Vector2i in keys:
-		if _type[m] != BUILDING or _district_of(m) == SUBURBAN or suburb.lot_of.has(m):
+		if not _type[m] in [BUILDING, TARGET] or _district_of(m) == SUBURBAN or suburb.lot_of.has(m):
 			continue
 		for d: int in DIRS:
 			if _type.get(m + DIRS[d], EMPTY) != ROAD:

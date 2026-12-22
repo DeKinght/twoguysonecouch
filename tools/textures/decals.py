@@ -237,18 +237,122 @@ CELLS = [
 ]
 
 
-def main():
-    out = Image.new("RGBA", (4 * C, 4 * C), (0, 0, 0, 0))
-    for i, f in enumerate(CELLS):
-        p = SRC / f"naklejka_{i}.png"
-        if p.exists():
-            a = np.asarray(Image.open(p).convert("RGB").resize((C, C), Image.LANCZOS)).astype(int)
-            key = (a[..., 0] > 200) & (a[..., 1] < 90) & (a[..., 2] > 200)
-            im = Image.fromarray(np.dstack([a, np.where(key, 0, 255)]).astype("u1"))
+# --- klatka schodowa ---
+INK, RED = (44, 44, 50, 255), (176, 40, 36, 255)
+CREAM = (248, 242, 226, 255)
+
+
+def floor_no(n):
+    """Numer piętra malowany od szablonu."""
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    E(d, 256, 256, 236, 236, (58, 92, 78, 255)); E(d, 256, 256, 212, 212, CREAM); E(d, 256, 256, 198, 198, (58, 92, 78, 255))
+    text(d, (256, 238), str(n), font("hud", 270), CREAM); text(d, (256, 388), "PIĘTRO", font("hud", 52), CREAM)
+    return im
+
+
+def notice(head, lines, col=RED, seed=1, size=62):
+    """Ogłoszenie administracji: pasek z nagłówkiem, pinezka, pismo ręczne."""
+    im, d = sheet(CREAM, (50, 20, 462, 492))
+    R(d, 50, 20, 462, 122, col)
+    text(d, (256, 74), head, font("hud", 66), CREAM)
+    r = random.Random(seed)
+    for k, t in enumerate(lines):
+        big = isinstance(t, tuple)
+        text(d, (256, 176 + k * 300 / max(len(lines) - .2, 1)), t[0] if big else t, font("handwriting", t[1] if big else size), INK, r.uniform(-2, 2), im)
+    E(ImageDraw.Draw(im), 256, 28, 13, 13, (236, 190, 60, 255))
+    return im
+
+
+def lost_cat():
+    im, d = sheet(CREAM, (50, 10, 462, 502))
+    text(d, (256, 58), "ZAGINĄŁ KOT", font("hud", 64), RED)
+    R(d, 96, 104, 416, 344, (166, 196, 204, 255), 10)
+    c, k = (222, 142, 62, 255), (186, 104, 40, 255)
+    PG(d, [(160, 344), (178, 262), (334, 262), (352, 344)], c)
+    E(d, 256, 226, 82, 70, c)
+    for s in (-1, 1):
+        PG(d, [(256 + s * 78, 210), (256 + s * 74, 128), (256 + s * 22, 168)], c); PG(d, [(256 + s * 66, 190), (256 + s * 65, 148), (256 + s * 36, 170)], (240, 176, 160, 255))
+        E(d, 256 + s * 32, 216, 17, 20, (250, 240, 170, 255)); E(d, 256 + s * 32, 218, 7, 15, INK)
+        for q in (-8, 6, 20):
+            LN(d, [(256 + s * 20, 248 + q * .3), (256 + s * 96, 240 + q)], CREAM, 3)
+    for x in (226, 256, 286):
+        LN(d, [(x, 160), (x, 186)], k, 9)
+    PG(d, [(246, 238), (266, 238), (256, 250)], (206, 96, 96, 255)); LN(d, [(236, 262), (256, 254), (276, 262)], INK, 4)
+    text(d, (256, 386), "wabi się PREZES", font("handwriting", 56), INK); text(d, (256, 436), "nie reaguje.", font("handwriting", 56), INK)
+    text(d, (256, 480), "nagroda: 20 zł i kot", font("handwriting", 40), RED)
+    return im
+
+
+def tearoff():
+    im, d = sheet((250, 244, 200, 255), (40, 20, 472, 492))
+    text(d, (256, 76), "SPRZEDAM", font("hud", 72), (40, 60, 120, 255))
+    for i, t in enumerate(("PIANINO", "4 piętro, bez windy", "odbiór własny :)")):
+        text(d, (256, 156 + i * 66), t, font("handwriting", (84, 56, 56)[i]), INK)
+    for i in range(7):
+        x = 40 + i * 432 / 7
+        LN(d, [(x, 350), (x, 492)], (170, 160, 120, 255), 3)
+        if i in (2, 5):
+            R(ImageDraw.Draw(im), x + 2, 354, x + 60, 500, (0, 0, 0, 0))
         else:
-            im = f().resize((C, C), Image.LANCZOS)
-        out.paste(im, (i % 4 * C, i // 4 * C))
-    out.save(ROOT / "assets/textures/wnetrza/naklejki.png", optimize=True)
+            t = Image.new("RGBA", im.size, (0, 0, 0, 0))
+            ImageDraw.Draw(t).text((im.size[0] / 2, im.size[1] / 2), "555-0142", font=font("hud", 26), fill=INK, anchor="mm")
+            t = t.rotate(90)
+            im.alpha_composite(t.transform(im.size, Image.AFFINE, (1, 0, (256 - x - 31) * K, 0, 1, (256 - 422) * K)))
+    return im
+
+
+def graffiti():
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    p = [(256 + 13.6 * 16 * math.sin(t) ** 3, 236 - 13.6 * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t))) for t in (math.tau * i / 60 for i in range(61))]
+    LN(d, p, (196, 60, 74, 255), 13)
+    text(d, (256, 196), "Kaśka", font("handwriting", 104), (196, 60, 74, 255)); text(d, (256, 288), "+ Tomek", font("handwriting", 88), (196, 60, 74, 255))
+    LN(d, [(196, 300), (366, 280)], INK, 10); text(d, (270, 356), "Marek", font("handwriting", 66), INK)
+    return im
+
+
+def plate(t, sub, col=(38, 66, 120, 255)):
+    """Emaliowana tabliczka."""
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    R(d, 14, 116, 498, 396, col, 34); R(d, 30, 132, 482, 380, None, 24, outline=CREAM, width=7 * K)
+    text(d, (256, 226 if sub else 256), t, font("hud", 130 if len(t) < 5 else 74), CREAM)
+    if sub:
+        text(d, (256, 334), sub, font("hud", 46), CREAM)
+    for x in (48, 464):
+        E(d, x, 256, 9, 9, (190, 190, 186, 255))
+    return im
+
+
+STAIRS = [
+    lambda: floor_no(1), lambda: floor_no(2), lambda: floor_no(3), lambda: floor_no(4),
+    lambda: notice("WINDA", [("Nie ma.", 84), ("Nie było.", 84), ("Nie będzie.", 84), "administracja"], RED, 1),
+    lambda: notice("CISZA!", ["Nie trzaskać", "drzwiami.", "Nie tłuc się", "kanapą po nocy.", "Lokator spod 7"], (40, 60, 120, 255), 2),
+    lost_cat,
+    lambda: notice("MYCIE KLATKI", ["pon: Nowakowa", "wt: Nowakowa", "śr: Nowakowa", "czw: Nowakowa", ("(ile można?!)", 54)], (58, 92, 78, 255), 3, 58),
+    tearoff, graffiti,
+    lambda: plate("13", "KOWALSCY"), lambda: plate("24", "ul. Długa"),
+    lambda: plate("ZAKAZ GRY", "w piłkę i na nerwach", (150, 36, 34, 255)), lambda: plate("PIWNICA", "nie zaglądać", (70, 66, 62, 255)),
+    lambda: notice("ZEBRANIE", ["Temat: winda.", "Wynik: nie.", ("Kawa: była.", 62)], (150, 96, 30, 255), 4),
+    lambda: plate("UWAGA", "stopień (74 razy)", (196, 130, 20, 255)),
+]
+SHEETS = {"naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+
+
+def main():
+    for name, (cells, src) in SHEETS.items():
+        out = Image.new("RGBA", (4 * C, 4 * C), (0, 0, 0, 0))
+        for i, f in enumerate(cells):
+            p = SRC / f"{src}_{i}.png"
+            if p.exists():
+                a = np.asarray(Image.open(p).convert("RGB").resize((C, C), Image.LANCZOS)).astype(int)
+                key = (a[..., 0] > 200) & (a[..., 1] < 90) & (a[..., 2] > 200)
+                im = Image.fromarray(np.dstack([a, np.where(key, 0, 255)]).astype("u1"))
+            else:
+                im = f().resize((C, C), Image.LANCZOS)
+            out.paste(im, (i % 4 * C, i // 4 * C))
+        out.save(ROOT / f"assets/textures/wnetrza/{name}.png", optimize=True)
 
 
 if __name__ == "__main__":

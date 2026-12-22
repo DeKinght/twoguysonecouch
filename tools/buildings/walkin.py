@@ -22,7 +22,7 @@ T = .28            # grubość ścian zewnętrznych
 P = .12            # grubość ścianek działowych
 MAT_DIR = "res://scenes/houses/materials/zlecenia/"
 DOOR_DIR = "res://assets/models/zlecenia/"
-LEAF_D = {"drzwi_wejsciowe": .15, "drzwi_taras": .14, "drzwi_pokojowe": .14, "drzwi_lazienka": .14}   # grubość z klamkami
+LEAF_D = {"drzwi_mieszkanie": .16, "drzwi_kamienica": .16, "drzwi_wejsciowe": .15, "drzwi_taras": .14, "drzwi_pokojowe": .14, "drzwi_lazienka": .14}   # grubość z klamkami
 
 
 class Open:

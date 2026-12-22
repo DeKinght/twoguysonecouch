@@ -1,4 +1,4 @@
-# Tekstury do zleceń - prompty do Gemini (41 sztuk)
+# Tekstury do zleceń - prompty do Gemini (59 sztuk)
 
 Każdy prompt działa sam: skopiuj cały blok. Jeden prompt = jeden obraz, proporcje **1:1**, najlepiej 2K.
 
@@ -8,7 +8,7 @@ Każdy prompt działa sam: skopiuj cały blok. Jeden prompt = jeden obraz, propo
 - Przy naklejkach z napisem sprawdź polskie znaki. Jeśli jest błąd: `Fix the spelling, keep everything else the same.`
 - Kolejność: najpierw A (widać je cały czas), potem B.
 
-## A. Podłogi, ściany, materiały mebli (25)
+## A. Podłogi, ściany, materiały mebli (27)
 
 ### 1. `podloga_parkiet.png` - klepka w salonie, 2 x 2 m (1:1)
 
@@ -154,7 +154,19 @@ White marble floor tiles, exactly 2 by 2 large square tiles with thin grey joint
 Swimming pool mosaic, exactly 12 by 12 small square tiles in five close shades of turquoise, light grout. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Seamless tileable texture, flat straight-on view, perfectly even lighting, no shadows, no perspective, no text, no border.
 ```
 
-### 25. `taras.png` - deski na tarasie, 1,68 x 1,68 m (1:1)
+### 25. `lastryko.png` - schody i podesty w kamienicy, 1,2 x 1,2 m (1:1)
+
+```text
+Terrazzo floor, warm light grey-beige base with scattered small angular stone chips in brick red, cream, ochre and dark grey, no joints, matte. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Seamless tileable texture, flat straight-on view, perfectly even lighting, no shadows, no perspective, no text, no border.
+```
+
+### 26. `jodelka.png` - parkiet w mieszkaniu w kamienicy, 2,16 x 2,16 m (1:1)
+
+```text
+Old oak herringbone parquet, short blocks exactly 1 by 6 units in the classic zigzag pattern, warm brown, wide wavy painted grain, thin dark gaps. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Seamless tileable texture, flat straight-on view, perfectly even lighting, no shadows, no perspective, no text, no border.
+```
+
+### 27. `taras.png` - deski na tarasie, 1,68 x 1,68 m (1:1)
 
 ```text
 Warm brown wooden decking, exactly 12 rows of narrow boards running left to right, wide dark gaps, wide wavy painted grain, matte. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Seamless tileable texture, flat straight-on view, perfectly even lighting, no shadows, no perspective, no text, no border.
@@ -164,98 +176,198 @@ Warm brown wooden decking, exactly 12 rows of narrow boards running left to righ
 
 Tło musi być jednolicie magentowe - skrypt je wycina.
 
-### 26. `naklejka_0.png` - połowa zdjęcia ślubnego: panna młoda (1:1)
+### 28. `naklejka_0.png` - połowa zdjęcia ślubnego: panna młoda (1:1)
 
 ```text
 The left half of a wedding photo torn down the middle: a smiling cartoon bride in a white dress and veil with a bouquet, garden background, ragged torn paper edge on the right side. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```
 
-### 27. `naklejka_1.png` - połowa zdjęcia ślubnego: pan młody (1:1)
+### 29. `naklejka_1.png` - połowa zdjęcia ślubnego: pan młody (1:1)
 
 ```text
 The right half of the same torn wedding photo: a grumpy cartoon groom in a grey suit with a bow tie, garden background, ragged torn paper edge on the left side. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```
 
-### 28. `naklejka_2.png` - kartka JEJ (1:1)
+### 30. `naklejka_2.png` - kartka JEJ (1:1)
 
 ```text
 A pink sticky note held by a strip of beige tape, handwritten in thick red marker: "JEJ". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```
 
-### 29. `naklejka_3.png` - kartka JEGO (1:1)
+### 31. `naklejka_3.png` - kartka JEGO (1:1)
 
 ```text
 A light blue sticky note held by a strip of beige tape, handwritten in thick navy marker: "JEGO". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```
 
-### 30. `naklejka_4.png` - tablica przed domem (1:1)
+### 32. `naklejka_4.png` - tablica przed domem (1:1)
 
 ```text
 A red and white real estate yard sign, big text "NA SPRZEDAŻ", smaller handwritten line "dom z charakterem" and "(i dwoma właścicielami)". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```
 
-### 31. `naklejka_5.png` - wizytówka prawnika (1:1)
+### 33. `naklejka_5.png` - wizytówka prawnika (1:1)
 
 ```text
 A white business card, a small scales of justice icon, text "ROZWODY EKSPRESOWE" and "mec. Rozłączna". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```
 
-### 32. `naklejka_6.png` - kalendarz (1:1)
+### 34. `naklejka_6.png` - kalendarz (1:1)
 
 ```text
 A wall calendar page with many days crossed out in red and one day circled with the word "WOLNOŚĆ". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```
 
-### 33. `naklejka_7.png` - ostrzeżenie (1:1)
+### 35. `naklejka_7.png` - ostrzeżenie (1:1)
 
 ```text
 A yellow sticky note, handwritten in black: "NIE DOTYKAĆ!" and below "to moje". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```
 
-### 34. `naklejka_8.png` - plakat w garażu (1:1)
+### 36. `naklejka_8.png` - plakat w garażu (1:1)
 
 ```text
 A retro poster, red motorcycle on orange and yellow sun rays, text "WOLNA DROGA" and small line "zaczyna się po 40". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```
 
-### 35. `naklejka_9.png` - plakat w jej sypialni (1:1)
+### 37. `naklejka_9.png` - plakat w jej sypialni (1:1)
 
 ```text
 A calm pastel yoga poster, a woman silhouette in lotus pose in front of a sun, text "ODDYCHAJ". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```
 
-### 36. `naklejka_10.png` - rysunek dziecka (1:1)
+### 38. `naklejka_10.png` - rysunek dziecka (1:1)
 
 ```text
 A child's crayon drawing on white paper: a house split in two halves, mum on one side, dad on the other, a dog in the middle. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```
 
-### 37. `naklejka_11.png` - tarcza do darta (1:1)
+### 39. `naklejka_11.png` - tarcza do darta (1:1)
 
 ```text
 A round dartboard seen straight on, classic black, cream, red and green segments, three darts stuck in it. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```
 
-### 38. `naklejka_12.png` - miarka wzrostu (1:1)
+### 40. `naklejka_12.png` - miarka wzrostu (1:1)
 
 ```text
 Pencil height marks on a wall: short horizontal lines with handwritten names and years, one line labelled "Burek". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```
 
-### 39. `naklejka_13.png` - tablica na klucze (1:1)
+### 41. `naklejka_13.png` - tablica na klucze (1:1)
 
 ```text
 A small wooden key board with four hooks and two sets of keys, text "KLUCZE". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```
 
-### 40. `naklejka_14.png` - lista podziału (1:1)
+### 42. `naklejka_14.png` - lista podziału (1:1)
 
 ```text
 A torn notebook page, handwritten list: "kanapa: ja", "telewizor: ja", "teściowa: ty", "podpis: ......". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```
 
-### 41. `naklejka_15.png` - kartka na lodówkę (1:1)
+### 43. `naklejka_15.png` - kartka na lodówkę (1:1)
 
 ```text
 A pale blue note, handwritten: "Połowa lodówki", "górna - ja", "dolna - NIE ruszać". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+## C. Tabliczki i ogłoszenia w kamienicy (16)
+
+Tło magentowe, jak wyżej.
+
+### 44. `klatka_0.png` - numer 1 piętra (1:1)
+
+```text
+A round dark green enamel sign with a thin cream ring, a big cream number "1" and the word "PIĘTRO" under it. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 45. `klatka_1.png` - numer 2 piętra (1:1)
+
+```text
+A round dark green enamel sign with a thin cream ring, a big cream number "2" and the word "PIĘTRO" under it. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 46. `klatka_2.png` - numer 3 piętra (1:1)
+
+```text
+A round dark green enamel sign with a thin cream ring, a big cream number "3" and the word "PIĘTRO" under it. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 47. `klatka_3.png` - numer 4 piętra (1:1)
+
+```text
+A round dark green enamel sign with a thin cream ring, a big cream number "4" and the word "PIĘTRO" under it. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 48. `klatka_4.png` - ogłoszenie: winda (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "WINDA", below handwritten black lines: "Nie ma.", "Nie było.", "Nie będzie.", "administracja". Red header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 49. `klatka_5.png` - ogłoszenie: cisza (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "CISZA!", below handwritten black lines: "Nie trzaskać drzwiami.", "Nie tłuc się kanapą po nocy.", "Lokator spod 7". Navy header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 50. `klatka_6.png` - zaginął kot (1:1)
+
+```text
+A missing cat poster, header "ZAGINĄŁ KOT", portrait of a grumpy ginger cat, handwritten lines "wabi się PREZES", "nie reaguje.", "nagroda: 20 zł i kot". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 51. `klatka_7.png` - grafik mycia klatki (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "MYCIE KLATKI", below handwritten black lines: "pon: Nowakowa", "wt: Nowakowa", "śr: Nowakowa", "czw: Nowakowa", "(ile można?!)". Green header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 52. `klatka_8.png` - ogłoszenie z paskami do oderwania (1:1)
+
+```text
+A pale yellow handwritten ad "SPRZEDAM PIANINO", "4 piętro, bez windy", "odbiór własny :)", with vertical tear-off strips at the bottom, two of them already missing. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 53. `klatka_9.png` - napis na ścianie (1:1)
+
+```text
+A red marker heart drawn on a wall with "Kaśka + Tomek" inside, Tomek crossed out and "Marek" written below. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 54. `klatka_10.png` - tabliczka na drzwi (1:1)
+
+```text
+A dark blue enamel door plate, cream border, big "13" and small "KOWALSCY". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 55. `klatka_11.png` - numer domu (1:1)
+
+```text
+A dark blue enamel house number plate, cream border, big "24" and small "ul. Długa". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 56. `klatka_12.png` - zakaz gry (1:1)
+
+```text
+A red enamel sign, cream border, "ZAKAZ GRY" and small "w piłkę i na nerwach". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 57. `klatka_13.png` - tabliczka piwnicy (1:1)
+
+```text
+A dark grey enamel sign, cream border, "PIWNICA" and small "nie zaglądać". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 58. `klatka_14.png` - ogłoszenie: zebranie (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "ZEBRANIE", below handwritten black lines: "Temat: winda.", "Wynik: nie.", "Kawa: była.". Brown header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 59. `klatka_15.png` - uwaga, stopień (1:1)
+
+```text
+An amber enamel sign, cream border, "UWAGA" and small "stopień (74 razy)". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```

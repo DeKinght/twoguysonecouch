@@ -41,7 +41,7 @@ func _ready() -> void:
 				cam.position = t * (v[1] as Vector3)
 				cam.fov = v[3]
 				cam.look_at(t * (v[2] as Vector3), Vector3.UP if v[0] != "gora" else -t.basis.z * -1.0)
-				for k in 12:
+				for k in 5:
 					await get_tree().process_frame
 				get_viewport().get_texture().get_image().save_png(args[0].path_join("%s_%s.png" % [want, v[0]]))
 			get_tree().quit()

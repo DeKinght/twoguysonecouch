@@ -305,6 +305,41 @@ def mozaika():
     return tiles(12, 12, [(.36, .74, .80), (.44, .80, .84), (.30, .66, .76), (.56, .86, .87), (.36, .72, .79)], (.80, .90, .90), 211, gap=.009, gloss=.04)
 
 
+def lastryko():
+    """Lastryko na klatce schodowej: jasna masa z okruchami kamienia w kilku kolorach."""
+    c = rgb(.95 + .10 * fbm(120, 231), (.80, .76, .69))
+
+    def chips(d, ox, oy):
+        r = np.random.default_rng(232)
+        for i in range(1500):
+            x, y, s = r.random() * 2 * N, r.random() * 2 * N, 5 + 24 * r.random() ** 2.2
+            k = 5 + int(r.random() * 3)
+            a0 = r.random() * 6.3
+            p = [(ox + x + np.cos(a0 + 6.283 * j / k) * s * (.65 + .5 * r.random()), oy + y + np.sin(a0 + 6.283 * j / k) * s * (.5 + .4 * r.random())) for j in range(k)]
+            d.polygon(p, fill=[(120, 104, 92), (238, 230, 214), (168, 92, 70), (92, 96, 92), (206, 178, 138), (222, 214, 200)][int(r.random() * 6)] + (255,))
+    im = stamp(chips)
+    return over(c, im), np.full((N, N), .5)
+
+
+def jodelka():
+    """Stary parkiet w jodełkę: klepki 1 x 6, słoje w dwóch kierunkach."""
+    n, q = 24, 6                               # kratka i długość klepki w kratkach
+    gx, gy = np.floor(X * n).astype(int), np.floor(Y * n).astype(int)
+    k = (gx - gy) % (2 * q)
+    hor = k < q                                # klepka pozioma zaczyna się w kolumnie gx - k
+    a, b = np.where(hor, (gx - k) % n, gx), np.where(hor, gy, (gy - (2 * q - 1 - k)) % n)
+    ids = a * n + b + np.where(hor, 0, n * n)
+    fx, fy = X * n % 1, Y * n % 1
+    k2 = 2 * q - 1 - k                         # położenie w klepce pionowej
+    along = np.where(hor, np.minimum(k + fx, q - k - fx), np.minimum(k2 + fy, q - k2 - fy))
+    across = np.where(hor, np.minimum(fy, 1 - fy), np.minimum(fx, 1 - fx))
+    e = np.minimum(along, across)
+    g = np.where(hor, wood(np.where(hor, ids, 0), 241), wood(np.where(hor, 0, ids), 243, True))
+    c = mix(rgb(np.ones((N, N)), (.50, .30, .16)), rgb(np.ones((N, N)), (.72, .46, .26)), g) * (.86 + .28 * per(ids, 245))[..., None]
+    c = c * (1 + .08 * np.clip(1 - np.abs(e - .13) / .07, 0, 1))[..., None] * (.55 + .45 * np.clip(e / .055, 0, 1))[..., None]
+    return c, .75 * np.clip(e / .12, 0, 1) + .05 * g
+
+
 # nazwa: (rozmiar w metrach, wzór, wypukłość, szorstkość)
 TEX = {
     "podloga_parkiet": (2.0, lambda: boards(2, 12, (.70, .43, .24), (.58, .33, .17), 81), .6, .7),
@@ -330,6 +365,8 @@ TEX = {
     "podloga_marmur": (2.4, lambda: marmur(True), .35, .45),
     "mozaika": (.96, mozaika, .5, .4),
     "taras": (1.68, lambda: boards(1, 12, (.72, .52, .36), (.58, .40, .27), 221, .0040, .12), 1.0, .85),
+    "lastryko": (1.2, lastryko, .1, .6),
+    "jodelka": (2.16, jodelka, .6, .7),
     "blacha": (1.0, blacha, .1, .7),
     "drewno_jasne": (1.0, lambda: drewno((.86, .58, .32), (.74, .45, .22), 101), .3, .8),
     "drewno_ciemne": (1.0, lambda: drewno((.52, .32, .19), (.40, .23, .13), 105), .3, .8),
@@ -367,6 +404,9 @@ MATS |= {
     "front_bialy": ("farba", (.96, .94, .90), .7, 0), "rama_czarna": ("farba", (.23, .22, .22), .7, 0),
     "wykladzina_jasna": ("wykladzina", (1.95, 1.75, 1.62), None, 0),
     "blat_marmur": ("marmur", (1, 1, 1), None, 0),
+    "lamperia": ("farba", (.44, .60, .50), .6, 0), "lamperia_pas": ("farba", (.24, .36, .30), .7, 0),
+    "kafle_piec": ("farba", (.33, .55, .46), .5, 0), "sk_bordo": ("skora", (.62, .22, .20), None, 0),
+    "zeliwo": ("farba", (.30, .29, .30), .75, 0), "morze": ("farba", (.46, .68, .72), .75, 0), "lad": ("farba", (.88, .72, .42), .8, 0),
     "guma": ("farba", (.22, .2, .19), .95, 0),
 }
 
@@ -402,7 +442,7 @@ def save_mats():
             f'[resource]\nresource_name = "{name}"\ntransparency = 2\nalpha_scissor_threshold = 0.5\nalbedo_texture = ExtResource("1")\nroughness = 0.8\n', encoding="utf8", newline="\n")
 
 
-ATLASES = ["naklejki"]
+ATLASES = ["naklejki", "klatka"]
 
 
 def main():

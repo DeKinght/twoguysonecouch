@@ -16,7 +16,7 @@ Stan: `-` nie zaczęte, `bryła` budynek z wnętrzem bez mebli, `gra` losuje si�
 ## Śródmieście
 | Zlecenie | Budynek | Co je wyróżnia | Stan |
 |---|---|---|---|
-| **Czwarte Bez Windy** | Kamienica | Ciasna klatka, kanapa klinuje się na półpiętrach | - |
+| **Czwarte Bez Windy** | Kamienica | Ciasna klatka, kanapa klinuje się na półpiętrach | gra |
 | **Winda Jaka Jest, Każdy Widzi** | Blok z wielkiej płyty | Limit wagi, przeciążona staje między piętrami | - |
 | **Mikroapartament 9 m²** | Klitka dewelopera | Meble z dużego domu trzeba ułożyć jak puzzle | - |
 | **Startup Się Skończył** | Biurowiec | Wynosicie biurka i automat, zanim przyjdzie komornik | - |

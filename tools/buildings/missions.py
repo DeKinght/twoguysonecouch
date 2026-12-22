@@ -1282,10 +1282,15 @@ BUILD = {"willa": willa, "rozwod": rozwod, "babcia": babcia, "tesciowa": tesciow
 
 
 def main():
+    import missions_city
+    BUILD.update(missions_city.BUILD)
     os.makedirs(OUT, exist_ok=True)
     names = sys.argv[1:] or ["drzwi", *BUILD]
     for n in names:
-        leaves() if n == "drzwi" else BUILD[n]()
+        if n == "drzwi":
+            leaves(); missions_city.leaves()
+        else:
+            BUILD[n]()
 
 
 if __name__ == "__main__":

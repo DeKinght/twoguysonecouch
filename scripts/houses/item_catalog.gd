@@ -130,6 +130,12 @@ const EXTRA_MODELS: Dictionary = {
 	"flaming": {"scale": 1.0, "dir": "meble"},  # 1.28 x 1.17 x 1.59
 	"parasol_plazowy": {"scale": 1.0, "dir": "meble"},  # 1.97 x 2.20 x 1.95
 	"hoker_zloty": {"scale": 1.0, "dir": "meble"},  # 0.46 x 0.99 x 0.46
+	"sofa_chesterfield": {"scale": 1.0, "dir": "meble"},  # 2.14 x 0.83 x 0.92
+	"wanna_lwia": {"scale": 1.0, "dir": "meble"},  # 1.73 x 0.82 x 0.80
+	"kredens": {"scale": 1.0, "dir": "meble"},  # 1.36 x 2.12 x 0.54
+	"sekretarzyk": {"scale": 1.0, "dir": "meble"},  # 1.04 x 1.09 x 0.59
+	"wiolonczela": {"scale": 1.0, "dir": "meble"},  # 0.47 x 1.37 x 0.44
+	"globus": {"scale": 1.0, "dir": "meble"},  # 0.68 x 0.92 x 0.68
 }
 
 const KINDS: Dictionary = {
@@ -379,12 +385,25 @@ const KINDS: Dictionary = {
 			"mass": [22, 30], "value": [300, 800], "durability": 90, "symmetric": true, "waterproof": true},
 	"m_hoker": {"name": "Złoty hoker", "models": ["hoker_zloty"],
 			"mass": [6, 9], "value": [350, 900], "durability": 80},
+	"m_chesterfield": {"name": "Kanapa po pradziadku", "models": ["sofa_chesterfield"],
+			"mass": [75, 95], "value": [2500, 6000], "durability": 130},
+	"m_wanna": {"name": "Wanna na lwich łapach", "models": ["wanna_lwia"],
+			"mass": [110, 140], "value": [1800, 4500], "durability": 160, "waterproof": true},
+	"m_kredens": {"name": "Kredens z porcelaną", "models": ["kredens"],
+			"mass": [90, 115], "value": [1600, 4200], "durability": 35},
+	"m_sekretarzyk": {"name": "Sekretarzyk", "models": ["sekretarzyk"],
+			"mass": [48, 62], "value": [1400, 3600], "durability": 80},
+	"m_wiolonczela": {"name": "Wiolonczela", "models": ["wiolonczela"],
+			"mass": [5, 8], "value": [3000, 9000], "durability": 15},
+	"m_globus": {"name": "Globus podłogowy", "models": ["globus"],
+			"mass": [9, 14], "value": [500, 1600], "durability": 40},
 }
 
 ## Rodziny: rzecz jednego rodzaju może w nowym domu stanąć na miejscu innego z tej samej rodziny
 ## (biała sofa influencerki tam, gdzie teściowa miała kanapę). Rodzaj bez rodziny pasuje tylko do siebie.
 const FAMILY: Dictionary = {
-	"m_kanapa": "sofa", "m_sofa_biala": "sofa", "m_stolik_kawowy": "stolik", "m_stolik_marmur": "stolik",
+	"m_chesterfield": "sofa", "m_kredens": "szklo", "m_witryna": "szklo", "m_sekretarzyk": "biurko_m", "biurko_drewniane": "biurko_m",
+	"m_globus": "ozdoba", "m_wiolonczela": "instrument", "m_gitara": "instrument", "m_kanapa": "sofa", "m_sofa_biala": "sofa", "m_stolik_kawowy": "stolik", "m_stolik_marmur": "stolik",
 	"m_lozko": "lozko", "m_lozko_glamour": "lozko", "m_toaletka": "toaletka", "m_toaletka_led": "toaletka",
 	"m_fotel": "fotel", "m_fotel_jajo": "fotel", "m_lampa": "lampa_m", "m_lampa_ring": "lampa_m",
 	"m_krzeslo": "siedzisko", "m_hoker": "siedzisko", "m_szafa": "ubrania", "m_ubrania": "ubrania",

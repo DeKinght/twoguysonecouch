@@ -66,6 +66,13 @@ static func houses() -> Array:
 	return _houses
 
 
+static func house_district(path: String) -> int:
+	for h: Dictionary in houses():
+		if h["path"] == path:
+			return h["district"]
+	return 0
+
+
 static func _read_house(path: String) -> Dictionary:
 	var scene := load(path) as PackedScene
 	if scene == null:
@@ -74,7 +81,7 @@ static func _read_house(path: String) -> Dictionary:
 	if house == null:
 		push_warning("JobBoard: %s nie ma skryptu JobHouse na korzeniu" % path)
 		return {}
-	var info: Dictionary = {"path": path, "name": house.display_name, "weight": house.weight,
+	var info: Dictionary = {"path": path, "name": house.display_name, "weight": house.weight, "district": house.district,
 			"pickup": house.can_be_pickup, "dest": house.can_be_destination, "layouts": [], "mission": house.mission_title,
 			"mission_text": house.mission_text, "mission_time": house.mission_time, "mission_pay": house.mission_pay}
 	for layout: Node3D in house.layout_nodes():

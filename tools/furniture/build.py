@@ -275,8 +275,8 @@ class M(Walk):
             k = m["name"]
             if k in GLASS:
                 m.update(alphaMode="BLEND", doubleSided=True, pbrMetallicRoughness={"baseColorFactor": GLASS[k], "metallicFactor": 0, "roughnessFactor": .06})
-            elif k == "naklejki":
-                m.update(alphaMode="MASK", alphaCutoff=.5, pbrMetallicRoughness={"baseColorTexture": tex("naklejki.png"), "metallicFactor": 0, "roughnessFactor": .8})
+            elif k in I.ATLASES:
+                m.update(alphaMode="MASK", alphaCutoff=.5, pbrMetallicRoughness={"baseColorTexture": tex(k + ".png"), "metallicFactor": 0, "roughnessFactor": .8})
             elif k in GLOW:
                 m.update(emissiveFactor=GLOW[k][1], pbrMetallicRoughness={"baseColorFactor": [*GLOW[k][0], 1], "metallicFactor": 0, "roughnessFactor": .6})
             elif k == "lustro":
@@ -2151,6 +2151,362 @@ def hoker_zloty(g):
         g.loft([((.190 * c, .70, .190 * s), (.022 * c, 0, .022 * s), (-.034 * s, 0, .034 * c)), ((.200 * c, .74, .200 * s), (.030 * c, 0, .030 * s), (-.036 * s, 0, .036 * c)),
                 ((.212 * c, h - .06, .212 * s), (.030 * c, 0, .030 * s), (-.0385 * s, 0, .0385 * c)), ((.214 * c, h - .02, .214 * s), (.025 * c, 0, .025 * s), (-.033 * s, 0, .033 * c)), ((.214 * c, h, .214 * s), (.010 * c, 0, .010 * s), (-.016 * s, 0, .016 * c))], "tk_pudr", 14)
     F.lathe(g, (0, .755, .02), (0, 1, 0), [(.014, 0), (.012, .006), (0, .009)], "@bl_roz", 14)
+
+
+# --- kamienica ---
+@item
+def sofa_chesterfield(g):
+    """Skórzana kanapa po pradziadku: pikowane oparcie, wałki z nabijanym czołem. Najszersza rzecz w domu."""
+    s = "sk_bordo"
+    g.pad(-1.06, 1.06, .13, .33, -.44, .42, s, .05)
+    for a, b in ((-.80, -.27), (-.265, .265), (.27, .80)):
+        g.pad(a, b, .31, .47, -.22, .45, s, .06, .022)
+        g.loop(a + .015, b - .015, -.19, .432, .455, s)
+    g.pad(-1.0, 1.0, .28, .70, -.44, -.22, s, .06)
+    roll = [(0, -.006), (.085, 0), (.112, .025), (.112, 2.095), (.085, 2.12), (0, 2.126)]
+    g.turn(-1.06, .72, -.34, roll, s, 24, (1, 0, 0))
+    for x in (-1, 1):
+        a, b = sorted((x * .80, x * 1.04))
+        g.pad(a, b, .20, .70, -.42, .42, s, .05)
+        g.turn(x * .945, .72, -.36, [(0, 0), (.112, 0), (.112, .78), (.090, .805), (0, .81)], s, 24, (0, 0, 1))
+        for i in range(16):          # ćwieki na czole poręczy
+            t = math.tau * i / 16
+            g.turn(x * .945 + .092 * math.cos(t), .72 + .092 * math.sin(t), .447, [(.009, 0), (.007, .005), (0, .007)], "zloto", 8, (0, 0, 1))
+        for i in range(8):
+            for u in (.825, 1.018):
+                g.turn(x * u, .24 + i * .052, .418, [(.009, 0), (.007, .005), (0, .007)], "zloto", 8, (0, 0, 1))
+        for z in (-.34, .34):
+            g.turn(x * .92, 0, z, [(0, 0), (.026, 0), (.034, .02), (.030, .05), (.046, .09), (.050, .14)], "drewno_ciemne", 16, soft=True)
+    for r in range(2):               # pikowanie oparcia: romby z guzikami
+        n = 8 - r
+        for i in range(n):
+            x = (i - (n - 1) / 2) * .205
+            y = .665 - r * .115
+            g.pad(x - .098, x + .098, y - .060, y + .060, -.245, -.185, s, .028, .012)
+            if i < n - 1:
+                g.turn(x + .1025, y - .057, -.206, [(.017, 0), (.014, .010), (0, .013)], "drewno_ciemne", 12, (0, 0, 1))
+    for i in range(20):              # ćwieki pod siedziskiem
+        g.turn(-1.0 + i * 2.0 / 19, .17, .418, [(.009, 0), (.007, .005), (0, .007)], "zloto", 8, (0, 0, 1))
+    b = g.front(-.44, 0, True)
+    for u in (-.66, 0, .66):         # szwy z tyłu
+        F.rb(b, u - .006, u + .006, .16, .66, 0, .006, "@" + s, .003)
+    g.pad(-.76, -.42, .47, .78, -.12, .04, "tk_zielen", .06, .035)
+
+
+@item
+def wanna_lwia(g):
+    """Żeliwna wanna na lwich łapach z mosiężną baterią."""
+    n = 40
+    def ring(k, y, inset=0.0, thick=0.0):
+        """Obrys na wysokości y: owal o prostych bokach, wyższy za plecami."""
+        out = []
+        for i in range(n):
+            t = math.tau * i / n
+            cx, sz = math.cos(t), math.sin(t)
+            x = math.copysign(abs(cx) ** .62, cx) * (.80 * k - inset)
+            z = math.copysign(abs(sz) ** .72, sz) * (.37 * k ** 1.2 - inset)
+            lift = .10 * max(0, -cx) ** 2 * max(0, (y - .15) / .43)
+            out.append(V(x, y + lift, z))
+        return out
+    def skin(rings, slot, out):
+        c = lambda r: sum(r) / n
+        N = []
+        for j, r in enumerate(rings):
+            row = []
+            for i in range(n):
+                a = r[(i + 1) % n] - r[i - 1]
+                b = rings[min(j + 1, len(rings) - 1)][i] - rings[max(j - 1, 0)][i]
+                q = np.cross(a, b)
+                o = r[i] - c(r)
+                q = q if np.dot(q, o + V(0, -.05, 0)) > 0 else -q
+                row.append(F.unit(q) * (1 if out else -1))
+            N.append(row)
+        for j in range(len(rings) - 1):
+            for i in range(n):
+                k = (i + 1) % n
+                m = [N[j][i], N[j][k], N[j + 1][k], N[j + 1][i]]
+                g.poly([rings[j][i], rings[j][k], rings[j + 1][k], rings[j + 1][i]], "@" + slot, sum(m), normals=m)
+    outer = [ring(.62, .125), ring(.74, .135), ring(.84, .18), ring(.90, .28), ring(.95, .42), ring(1.0, .565)]
+    inner = [ring(1.0, .565, .012), ring(.95, .42, .035), ring(.88, .28, .04), ring(.78, .20, .04), ring(.62, .175, .04)]
+    skin(outer, "bl_biala", True); skin(inner, "ceramika", False)
+    g.poly(outer[0][::-1], "@bl_biala", V(0, -1, 0)); g.poly(inner[-1], "@ceramika", V(0, 1, 0))
+    g.curve([p + V(0, .004, 0) for p in ring(1.012, .570)], .019, "bl_biala", 12, 1, True)
+    g.turn(.44, .176, 0, [(.034, 0), (.034, .004), (.022, .005), (0, .003)], "zloto", 20)
+    for x in (-1, 1):                # lwie łapy
+        for z in (-1, 1):
+            p = V(x * .50, 0, z * .255)
+            g.snake([(p[0] * .94, .21, p[2] * .92), (p[0] * 1.03, .15, p[2] * 1.06), (p[0] * .99, .085, p[2] * 1.02), (p[0] * 1.03, .040, p[2] * 1.10)], [.050, .046, .028, .034], "zloto", 14)
+            for t in (-.022, 0, .022):
+                g.ball(p[0] * 1.03 + t, .022, p[2] * 1.10 + z * .034, .015, .022, .024, "zloto", 10, 6)
+    for z in (-.075, .075):          # bateria od strony odpływu
+        g.tube([(.845, .0, z), (.845, .62, z)], .010, "zloto", 10)
+        g.turn(.845, 0, z, [(.032, 0), (.030, .010), (.014, .016)], "zloto", 16)
+        g.turn(.845, .64, z, [(.020, 0), (.022, .02), (.014, .035), (.010, .05)], "zloto", 14)
+        for t in (0, math.pi / 2):
+            d = V(math.cos(t), 0, math.sin(t)) * .036
+            g.tube([V(.845, .70, z) - d, V(.845, .70, z) + d], .007, "zloto", 8)
+            for q in (-1, 1):
+                g.ball(.845 + d[0] * q, .70, z + d[2] * q, .011, .011, .011, "ceramika", 10, 6)
+        g.turn(.845, .705, z, [(.013, 0), (.011, .008), (0, .010)], "ceramika", 12)
+    g.tube([(.845, .64, -.075), (.845, .64, .075)], .013, "zloto", 12)
+    g.curve([(.845, .64, 0), (.835, .76, 0), (.77, .80, 0), (.71, .765, 0), (.705, .70, 0)], .013, "zloto", 12)
+    g.turn(-.35, .60, .335, [(0, 0), (.030, 0), (.034, .012), (.034, .03), (0, .034)], "bl_zolta" if "bl_zolta" in I.MATS else "tk_musztarda", 16)
+    for t, sz in ((-.12, .034), (.0, .04), (.10, .03)):     # kaczka i pęcherzyki mydła na dnie
+        g.ball(-.10 + t, .19, .06 * (1 if t > 0 else -1), sz, sz * .6, sz, "ceramika", 12, 6)
+    g.ball(-.30, .215, 0, .062, .045, .046, "zolty", 14, 8); g.ball(-.262, .275, 0, .034, .034, .032, "zolty", 14, 8)
+    g.loft([((-.232, .272, 0), (0, .008, 0), (0, 0, .014)), ((-.205, .268, 0), (0, .004, 0), (0, 0, .009))], "pomarancz", 10)
+    for z in (-.026, .026):
+        g.ball(-.240, .284, z * .8, .005, .006, .004, "czarny", 8, 5)
+    g.curve([(-.352, .22, 0), (-.378, .25, 0), (-.385, .272, 0)], .010, "zolty", 8)
+
+
+@item
+def kredens(g):
+    """Przedwojenny kredens: dół z szufladami, góra ze szkłem, talerze i filiżanki w środku."""
+    s = "drewno_mahon"
+    g.rbox(-.64, .64, .10, .86, -.25, .22, s, .014)
+    g.rbox(-.68, .68, .86, .91, -.26, .27, s, .014)
+    g.rbox(-.66, .66, .05, .12, -.25, .24, s, .012)
+    for x in (-.56, .56):
+        for z in (-.18, .18):
+            g.turn(x, 0, z, [(0, 0), (.030, 0), (.044, .025), (.040, .06), (.030, .08)], s, 16, soft=True)
+    f = g.front(.22)
+    for i in range(3):
+        u = -.42 + i * .42
+        g.panel(f, u - .20, u + .20, .69, .845, s, .018, .026)
+        F.rb(f, u - .05, u + .05, .755, .785, .026, .032, "@zloto", .006); g.curve([f.P(u - .036, .765, .034), f.P(u - .024, .735, .046), f.P(u + .024, .735, .046), f.P(u + .036, .765, .034)], .004, "zloto", 8)
+        g.panel(f, u - .20, u + .20, .145, .665, s, .018, .05)
+        F.rb(f, u - .085, u + .085, .30, .51, .024, .036, "@drewno_ciemne", .022)
+        g.turn(*f.P(u, .405, .034), [(.055, 0), (.050, .010), (.030, .014), (.022, .022), (0, .026)], s, 20, (0, 0, 1))
+        g.knob(f, u + (.155 if i != 2 else -.155), .42, .028, "zloto", .010)
+    # nadstawka
+    for x in (-.60, .56):
+        g.rbox(x, x + .04, .91, 1.86, -.25, .06, s, .008)
+    g.rbox(-.60, .60, .91, 1.86, -.25, -.225, s, .004)
+    for y in (1.22, 1.52):
+        g.rbox(-.57, .57, y, y + .022, -.23, .03, s, .004)
+    g.rbox(-.62, .62, 1.84, 1.88, -.25, .08, s, .010); g.rbox(-.67, .67, 1.88, 1.94, -.26, .12, s, .016)
+    q = [(-.40, 1.94), (-.36, 1.99), (-.18, 2.02), (-.10, 2.09), (0, 2.12), (.10, 2.09), (.18, 2.02), (.36, 1.99), (.40, 1.94)]
+    for z, h in ((.09, 1), (.045, -1)):
+        g.poly([V(x, y, z) for x, y in q], "@" + s, V(0, 0, h))
+    for a, b in zip(q, q[1:]):
+        g.poly([V(*a, .045), V(*b, .045), V(*b, .09), V(*a, .09)], "@" + s, V(a[1] - b[1], b[0] - a[0], 0))
+    g.turn(0, 2.02, .088, [(.046, 0), (.040, .012), (.018, .016), (0, .024)], "zloto", 20, (0, 0, 1))
+    k = g.front(.06)
+    for i in range(3):               # drzwiczki ze szprosami
+        u = -.385 + i * .385
+        for a, b, c, d in ((u - .188, u - .148, .94, 1.83), (u + .148, u + .188, .94, 1.83), (u - .15, u + .15, .94, .99), (u - .15, u + .15, 1.78, 1.83), (u - .15, u + .15, 1.375, 1.395)):
+            F.rb(k, a, b, c, d, -.01, .022, "@" + s, .007)
+        F.rb(k, u - .008, u + .008, .99, 1.78, -.006, .014, "@" + s, .004)
+        k.quad(u - .15, u + .15, .99, 1.78, .002, "@szyba")
+        g.glare(k, u - .15, u + .15, .99, 1.78, .004)
+        g.knob(k, u + (.168 if i != 2 else -.168), 1.36, .022, "zloto", .008)
+    for i, x in enumerate((-.44, -.15, .15, .44)):       # talerze oparte o plecy
+        for y, r, c in ((1.242, .105, "ceramika"), (1.542, .110, "ceramika")):
+            ax = F.unit(V(0, .22, 1))
+            g.turn(x, y + r, -.185, [(r, .012), (r * .97, .016), (r * .66, .004), (0, .003)], c, 26, ax)
+            g.turn(x, y + r, -.183, [(r * .90, .0145), (r * .80, .0105)], ("bl_niebieska", "zloto")[i % 2], 26, ax)
+            g.turn(x, y + r, -.183, [(r * .30, .004), (0, .0045)], ("tk_roz", "bl_niebieska")[i % 2], 16, ax)
+    for i, x in enumerate((-.48, -.33, -.05, .10, .33, .48)):       # filiżanki na dole
+        g.turn(x, .912, -.07, [(0, 0), (.050, .002), (.056, .010), (.020, .010), (.022, .020), (.040, .052), (.042, .062), (.036, .060), (0, .030)], "ceramika", 18)
+        g.curve([(x + .038, .960, -.07), (x + .062, .955, -.07), (x + .056, .935, -.07), (x + .032, .935, -.07)], .004, "ceramika", 8)
+        g.turn(x, .958, -.07, [(.0425, 0), (.0425, .006)], ("tk_roz", "zloto", "bl_niebieska")[i % 3], 18)
+    g.turn(-.19, .912, -.10, [(0, 0), (.045, 0), (.062, .04), (.066, .08), (.046, .125), (.040, .13), (.020, .15), (.012, .158), (.014, .17), (0, .178)], "ceramika", 22, soft=True)
+    g.curve([(-.135, .97, -.10), (-.10, 1.0, -.10), (-.085, 1.04, -.10)], .009, "ceramika", 10); g.curve([(-.245, 1.02, -.10), (-.285, 1.02, -.10), (-.285, .965, -.10), (-.245, .955, -.10)], .007, "ceramika", 10)
+    b = g.front(-.25, 0, True)
+    for v0, v1 in ((.14, .82), (.95, 1.82)):         # plecy z desek
+        for i in range(5):
+            u = -.56 + i * .225
+            F.rb(b, u, u + .218, v0, v1, 0, .008, "@drewno_jasne", .003)
+
+
+@item
+def sekretarzyk(g):
+    """Sekretarzyk z żaluzją, przegródkami i listem, którego nikt nie wysłał."""
+    s, c = "drewno_mahon", "drewno_ciemne"
+    g.rbox(-.50, .50, .70, .745, -.29, .30, s, .012)
+    for x in (-1, 1):
+        a, b = sorted((x * .47, x * .21))
+        g.rbox(a, b, .10, .70, -.26, .25, s, .010)
+        f = g.front(.25, (a + b) / 2)
+        for i, (v0, v1) in enumerate(((.12, .30), (.31, .49), (.50, .68))):
+            g.panel(f, -.118, .118, v0, v1, s, .016, .022)
+            F.rb(f, -.036, .036, (v0 + v1) / 2 - .008, (v0 + v1) / 2 + .012, .024, .030, "@zloto", .004)
+            g.curve([f.P(-.026, (v0 + v1) / 2, .032), f.P(-.016, (v0 + v1) / 2 - .024, .042), f.P(.016, (v0 + v1) / 2 - .024, .042), f.P(.026, (v0 + v1) / 2, .032)], .0035, "zloto", 8)
+        for z in (-.21, .20):
+            for u in (a + .035, b - .035):
+                g.turn(u, 0, z, [(0, 0), (.022, 0), (.032, .02), (.028, .07), (.036, .10)], c, 14, soft=True)
+    F.rb(g.front(-.20), -.21, .21, .14, .69, 0, .012, "@" + s, .004)
+    # nadstawka: boki po łuku
+    prof = [(-.27, .745), (.22, .745), (.22, .80), (.16, .92), (.06, 1.01), (-.05, 1.05), (-.27, 1.05)]
+    for x in (-1, 1):
+        for q, h in ((x * .49, x), (x * .455, -x)):
+            g.poly([V(q, y, z) for z, y in prof], "@" + s, V(h, 0, 0))
+        for (z0, y0), (z1, y1) in zip(prof, prof[1:] + prof[:1]):
+            g.poly([V(x * .455, y0, z0), V(x * .49, y0, z0), V(x * .49, y1, z1), V(x * .455, y1, z1)], "@" + s, V(0, z0 - z1, y1 - y0) if False else V(0, y0 + y1 - 1.75, z0 + z1 + .1))
+    g.rbox(-.455, .455, .75, 1.05, -.27, -.245, s, .004); g.rbox(-.52, .52, 1.045, 1.085, -.285, -.02, s, .012)
+    arc = [(-.035, 1.045), (.03, 1.018), (.085, .985), (.125, .945)]       # żaluzja, podniesiona do połowy
+    for (z0, y0), (z1, y1) in zip(arc, arc[1:]):
+        for t0, t1 in ((0, .5), (.5, 1)):
+            a, b = V(0, y0 + (y1 - y0) * t0, z0 + (z1 - z0) * t0), V(0, y0 + (y1 - y0) * t1, z0 + (z1 - z0) * t1)
+            g.tube([(a + b) / 2 + V(-.45, 0, 0), (a + b) / 2 + V(.45, 0, 0)], .012, c, 10)
+    for x in (-.12, .12):
+        g.knob(g.front(.145), x, .935, 0, "zloto", .009)
+    # przegródki
+    for x in (-.24, -.08, .08, .24):
+        g.rbox(x - .006, x + .006, .75, .935, -.245, -.08, c, .002)
+    g.rbox(-.455, .455, .932, .945, -.245, -.08, c, .002); g.rbox(-.455, .455, .84, .850, -.245, -.09, c, .002)
+    r = random.Random(4)
+    for i in range(5):
+        u = -.345 + i * .16
+        for j in range(4):
+            g.rbox(u - .05 + j * .022, u - .044 + j * .022, .852, .905 + r.uniform(0, .02), -.23, -.10 + r.uniform(-.02, .01), ("papier", "tk_krem", "tk_roz")[(i + j) % 3], .001)
+        if i % 2 == 0:
+            f = g.front(-.082, u); F.rb(f, -.066, .066, .757, .835, 0, .014, "@" + s, .004); g.knob(f, 0, .796, .014, "zloto", .006)
+    # blat: suknо, list, kałamarz, pióro
+    g.rbox(-.36, .36, .745, .748, -.05, .22, "tk_zielen", .001)
+    g.soft_hexa([[[V(x + (z - .08) * .18, y, z) for z in (-.02, .17)] for y in (.749, .752)] for x in (-.16, .0)], "@papier", b=.001)
+    for i in range(6):
+        z = .01 + i * .021
+        g.poly([V(-.145 + (z - .08) * .18, .7535, z), V(-.03 - .03 * (i % 2) + (z - .08) * .18, .7535, z), V(-.03 - .03 * (i % 2) + (z - .08) * .18, .7535, z + .004), V(-.145 + (z - .08) * .18, .7535, z + .004)], "@bl_niebieska", V(0, 1, 0))
+    g.turn(.20, .748, .03, [(0, 0), (.036, 0), (.038, .012), (.034, .040), (.018, .046), (.020, .056), (.012, .056), (0, .040)], "bl_niebieska", 18)
+    g.curve([(.205, .775, .03), (.225, .86, .015), (.26, .95, .02)], .004, "papier", 8); g.loft([((.222, .85, .016), (.004, 0, 0), (0, 0, .003)), ((.245, .90, .016), (.020, 0, 0), (0, 0, .004)), ((.268, .965, .02), (.003, 0, 0), (0, 0, .002))], "papier", 12)
+    b = g.front(-.26, 0, True)
+    F.rb(b, -.46, .46, .14, .68, 0, .010, "@" + s, .004)
+    F.rb(g.front(-.27, 0, True), -.42, .42, .78, 1.02, 0, .010, "@" + s, .004)
+
+
+@item
+def wiolonczela(g):
+    """Wiolonczela na stojaku: talia, efy, ślimak, smyczek na haczyku."""
+    n = 64
+    pts = []
+    for i in range(n):
+        a = math.tau * i / n
+        t = -math.cos(a)                     # -1 dół, 1 góra
+        w = .205 - .038 * t - .085 * math.exp(-((t - .12) / .20) ** 2) + .012 * math.exp(-((t - .42) / .10) ** 2) + .012 * math.exp(-((t + .20) / .10) ** 2)
+        pts.append((math.copysign(abs(math.sin(a)) ** .72, math.sin(a)) * w, .50 + t * .34))
+    tl = lambda x, y, z: V(x, y, z - (y - .15) * .20)
+    ax = F.unit(V(0, .2, 1))
+    s = "drewno_mahon"
+    for sg, z0 in ((1, .06), (-1, -.05)):    # wypukłe płyty
+        for k0, k1, h0, h1 in ((0, .45, .030, .024), (.45, .82, .024, .008), (.82, 1.035, .008, 0)):
+            for i in range(n):
+                (xa, ya), (xb, yb) = pts[i], pts[(i + 1) % n]
+                q = [tl(xa * k0, .5 + (ya - .5) * k0, z0 + sg * h0), tl(xb * k0, .5 + (yb - .5) * k0, z0 + sg * h0), tl(xb * k1, .5 + (yb - .5) * k1, z0 + sg * h1), tl(xa * k1, .5 + (ya - .5) * k1, z0 + sg * h1)]
+                if k0 == 0:
+                    q = [q[0], q[2], q[3]]
+                N = [F.unit(V(x * m, (y - .5) * m * .5 + .2 * sg, sg)) for x, y, m in ((xa, ya, k0), (xb, yb, k0), (xb, yb, k1), (xa, ya, k1))]
+                if k0 == 0:
+                    N = [N[0], N[2], N[3]]
+                g.poly(q, "@" + s, sg * ax, normals=N)
+    for i in range(n):
+        (xa, ya), (xb, yb) = pts[i], pts[(i + 1) % n]
+        o = V(yb - ya, xa - xb, 0)
+        o = o if np.dot(o, V((xa + xb) / 2, ((ya + yb) / 2 - .5) * .6, 0)) > 0 else -o
+        g.poly([tl(xa, ya, -.05), tl(xb, yb, -.05), tl(xb, yb, .06), tl(xa, ya, .06)], "@drewno_ciemne", o)
+    g.curve([tl(x * 1.02, .5 + (y - .5) * 1.02, .060) for x, y in pts[::2]], .0035, "drewno_ciemne", 8, 2, True)
+    c = lambda x0, x1, y0, y1, a, b, k=1.0: [[[tl(x * (1 if y == y0 else k), y, z) for z in (a, b)] for y in (y0, y1)] for x in (x0, x1)]
+    g.soft_hexa(c(-.024, .024, .80, 1.18, .045, .085, .8), "@" + s, b=.008)
+    g.soft_hexa(c(-.026, .026, .62, 1.18, .092, .110, .75), "@czarny", b=.005)
+    g.soft_hexa(c(-.027, .027, .22, .37, .088, .104, 1.25), "@czarny", b=.006)          # strunociąg
+    g.soft_hexa(c(-.045, .045, .455, .463, .085, .118, .8), "@drewno_jasne", b=.003)     # mostek
+    for x in (-.036, .036):
+        g.soft_hexa([[[tl(x + d, y, z) for z in (.080, .094)] for y in (.440, .458)] for d in (-.010, .010)], "@drewno_jasne", b=.003)
+    for i in range(4):
+        x = -.015 + i * .010
+        g.tube([tl(x * 1.2, .37, .106), tl(x * 1.8, .464, .121), tl(x, 1.17, .113)], .0013, "chrom", 5)
+    for x in (-1, 1):                        # efy
+        g.curve([tl(x * .058, .535, .0835), tl(x * .068, .520, .083), tl(x * .072, .47, .082), tl(x * .092, .415, .076), tl(x * .100, .398, .073)], .0045, "czarny", 6)
+        for q in ((x * .057, .538, .084), (x * .101, .395, .073)):
+            g.turn(*tl(*q), [(.010, 0), (.008, .003), (0, .003)], "czarny", 10, ax)
+    g.soft_hexa(c(-.020, .020, 1.18, 1.29, .040, .078, .9), "@" + s, b=.006)              # główka
+    for i in range(4):
+        sg = 1 if i % 2 else -1
+        y = 1.195 + i * .022
+        g.tube([tl(sg * .012, y, .058), tl(sg * .062, y, .058)], .005, "czarny", 8); g.ball(*tl(sg * .072, y, .058), .014, .010, .006, "czarny", 10, 6)
+    sp = [tl(0, 1.29 + .034 + math.sin(t) * (.040 - t * .0042), .058 - math.cos(t) * (.040 - t * .0042)) for t in (i * .5 for i in range(16))]
+    g.curve(sp, .011, s, 10, 2); g.tube([tl(-.026, 1.324, .058), tl(.026, 1.324, .058)], .010, s, 12)
+    g.tube([tl(0, .17, .0), tl(0, .06, .0)], .006, "chrom", 8)
+    # stojak
+    for x in (-1, 1):
+        g.tube([(0, .74, -.24), (x * .20, .012, -.26)], .010, "czarny")
+        g.tube([(x * .035, .13, -.20), (x * .10, .13, -.02), (x * .10, .12, .10), (x * .10, .155, .115)], .009, "czarny", 8, .03)
+        g.tube([(x * .10, .125, -.02), (x * .19, .012, .14)], .010, "czarny")
+        for p in ((x * .20, .008, -.26), (x * .19, .008, .14)):
+            g.ball(p[0], .010, p[2], .017, .010, .017, "guma", 10, 6)
+    g.tube([(0, .74, -.24), (0, .70, -.155)], .010, "czarny"); g.tube([(-.05, .125, -.18), (.05, .125, -.18)], .009, "czarny")
+    # smyczek
+    g.curve([(.215, .16, .07), (.232, .55, .02), (.215, .92, -.05)], .0055, "drewno_ciemne", 8)
+    g.tube([(.200, .175, .075), (.203, .91, -.045)], .003, "papier", 6)
+    g.pad(.197, .222, .165, .215, .055, .078, "czarny", .004); g.pad(.200, .218, .90, .925, -.058, -.040, "papier", .003)
+    g.tube([(.10, .13, .06), (.17, .15, .07), (.215, .155, .075)], .005, "czarny", 8)
+
+
+LANDS = [        # uproszczone kontynenty: (długość, szerokość geograficzna)
+    [(-165, 66), (-125, 70), (-80, 73), (-60, 52), (-70, 44), (-81, 28), (-97, 26), (-90, 16), (-83, 9), (-105, 20), (-122, 37), (-130, 55)],
+    [(-78, 8), (-60, 10), (-36, -6), (-40, -22), (-58, -36), (-68, -54), (-74, -44), (-71, -18), (-81, -4)],
+    [(-16, 15), (-8, 34), (11, 36), (32, 31), (43, 12), (51, 11), (40, -14), (33, -27), (19, -34), (11, -12), (8, 4), (-8, 5)],
+    [(-9, 38), (-4, 48), (8, 56), (24, 70), (60, 69), (105, 76), (170, 68), (160, 58), (138, 50), (122, 38), (120, 24), (106, 10), (98, 18), (88, 22), (78, 8), (70, 22), (52, 26), (44, 14), (35, 32), (28, 38), (14, 40)],
+    [(115, -22), (130, -12), (142, -11), (152, -26), (146, -38), (132, -32), (116, -34)],
+    [(-52, 62), (-24, 70), (-22, 81), (-58, 81)],
+]
+
+
+@item
+def globus(g):
+    """Duży globus podłogowy w drewnianym stojaku."""
+    s = "drewno_mahon"
+    C, R = V(0, .66, 0), .235
+    q = math.radians(23)
+    ax, e1 = V(math.sin(q), math.cos(q), 0), V(math.cos(q), -math.sin(q), 0)
+    e2 = np.cross(e1, ax)
+    at = lambda lo, la, r=R: C + (e1 * math.cos(math.radians(la)) * math.cos(math.radians(lo)) + e2 * math.cos(math.radians(la)) * math.sin(math.radians(lo)) + ax * math.sin(math.radians(la))) * r
+    n, m = 40, 20
+    for i in range(m):
+        for j in range(n):
+            a = [(j * 360 / n, -90 + i * 180 / m), ((j + 1) * 360 / n, -90 + i * 180 / m), ((j + 1) * 360 / n, -90 + (i + 1) * 180 / m), (j * 360 / n, -90 + (i + 1) * 180 / m)]
+            a = a[1:] if i == 0 else (a[:3] if i == m - 1 else a)
+            p = [at(*x) for x in a]
+            N = [F.unit(x - C) for x in p]
+            g.poly(p, "@morze", sum(N), normals=N)
+    for k, poly in enumerate(LANDS):
+        c = np.mean(np.array(poly, float), 0)
+        fine = []
+        for a, b in zip(poly, poly[1:] + poly[:1]):
+            for t in (0, .34, .67):
+                fine.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+        L = 5
+        for a, b in zip(fine, fine[1:] + fine[:1]):
+            for i in range(L):
+                t0, t1 = i / L, (i + 1) / L
+                w = lambda x, t: at(c[0] + (x[0] - c[0]) * t, c[1] + (x[1] - c[1]) * t, R * 1.012)
+                p = [w(a, t0), w(b, t0), w(b, t1), w(a, t1)] if i else [w(a, 0), w(b, t1), w(a, t1)]
+                N = [F.unit(x - C) for x in p]
+                g.poly(p, "@" + ("lad", "tk_zielen", "zolty", "lad", "pomarancz", "ceramika")[k], sum(N), normals=N)
+            g.tube([at(*a, R * 1.008), at(*b, R * 1.008)], .0022, "drewno_ciemne", 5)
+    g.curve([at(j * 15, 0, R * 1.004) for j in range(24)], .0016, "bl_czerwona", 6, 2, True)
+    mer = [C + (ax * math.cos(t) + e1 * math.sin(t)) * (R + .026) for t in (math.pi * i / 20 for i in range(21))]
+    g.tube(mer, .009, "zloto", 10, 1e-5)
+    for sg in (-1, 1):
+        g.turn(*(C + ax * sg * (R - .004)), [(.012, 0), (.012, .032), (.020, .036), (.018, .046), (0, .052)], "zloto", 14, ax * sg)
+    # obręcz z horyzontem i cztery nogi
+    F.lathe(g, C - V(0, .012, 0), (0, 1, 0), [(R + .045, 0), (R + .105, 0), (R + .110, .010), (R + .105, .026), (R + .045, .026), (R + .045, 0)], "@" + s, 44)
+    F.lathe(g, C + V(0, .0145, 0), (0, 1, 0), [(R + .052, 0), (R + .092, .0003)], "@papier", 44)
+    for i in range(24):
+        t = math.tau * i / 24
+        d = V(math.cos(t), 0, math.sin(t))
+        w = V(-d[2], 0, d[0]) * .003
+        a, b = C + d * (R + .056) + V(0, .0155, 0), C + d * (R + (.082 if i % 2 else .072)) + V(0, .0155, 0)
+        g.poly([a - w, b - w, b + w, a + w], "@bl_czerwona", V(0, 1, 0))
+    for i in range(4):
+        t = math.tau * (i + .5) / 4
+        d = V(math.cos(t), 0, math.sin(t))
+        p, o = C + d * (R + .075) - V(0, .012, 0), d * .30
+        F.lathe(g, o, p - o, [(0, 0), (.020, 0), (.028, .02), (.022, .05), (.032, .16), (.024, .20), (.030, .23), (.022, .34), (.034, .50), (.026, .56), (.034, float(np.linalg.norm(p - o)))], "@" + s, 16)
+        g.tube([d * .285 + V(0, .17, 0), V(0, .15, 0)], .012, s, 10)
+    g.turn(0, .10, 0, [(0, 0), (.028, .01), (.050, .04), (.046, .07), (.024, .09), (.030, .11), (.014, .14), (0, .145)], s, 20, soft=True)
+    g.tube([C - ax * (R + .026), V(0, .24, 0)], .010, "zloto", 10)
 
 
 def main():
