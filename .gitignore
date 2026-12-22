@@ -7,3 +7,6 @@
 
 # Pliki tymczasowe edytora
 *.TMP
+
+# Python
+__pycache__/

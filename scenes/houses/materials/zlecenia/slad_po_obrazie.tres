@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "slad_po_obrazie"
+transparency = 1
+albedo_color = Color(1, 0.99, 0.95, 0.30)
+roughness = 0.9

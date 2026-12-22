@@ -1,0 +1,40 @@
+# Zlecenia i ich budynki
+
+Typ zlecenia decyduje, jaki budynek się pojawi, a budynek narzuca własną mechanikę. Gdzie gotowy budynek tła pasuje
+do zlecenia, przerabiamy go na taki, do którego da się wejść (`tools/buildings/walkin.py`), zamiast robić nowy.
+
+Stan: `-` nie zaczęte, `bryła` budynek z wnętrzem bez mebli, `gra` losuje się w zleceniach, `mechanika` działa zasada specjalna.
+
+## Przedmieście
+| Zlecenie | Budynek | Co je wyróżnia | Stan |
+|---|---|---|---|
+| **Rozwód Ekspresowy** | Dom z połową rzeczy "jego" i "jej" | Dwa adresy dostawy. Pomylisz rzeczy, płacisz karę | bryła |
+| **Babcia Nie Wyrzuca** | Dom zbieracza zawalony gratami | Najpierw trzeba wykopać przejście, stosy się walą | - |
+| **Teściowa Wraca o 18** | Zwykły domek | Krótki czas, nic nie może zostać na podłodze | - |
+| **Willa Influencerki** | Nowoczesna willa z basenem | Wszystko białe i kruche, meble wpadają do basenu | - |
+
+## Śródmieście
+| Zlecenie | Budynek | Co je wyróżnia | Stan |
+|---|---|---|---|
+| **Czwarte Bez Windy** | Kamienica | Ciasna klatka, kanapa klinuje się na półpiętrach | - |
+| **Winda Jaka Jest, Każdy Widzi** | Blok z wielkiej płyty | Limit wagi, przeciążona staje między piętrami | - |
+| **Mikroapartament 9 m²** | Klitka dewelopera | Meble z dużego domu trzeba ułożyć jak puzzle | - |
+| **Startup Się Skończył** | Biurowiec | Wynosicie biurka i automat, zanim przyjdzie komornik | - |
+| **Sztuka Nowoczesna** | Galeria | Bardzo drogie, kruche eksponaty. Jeden to zwykły śmietnik, ale który? | - |
+| **Ostatnia Kolejka** | Nocny klub | Ciemno, śliska podłoga, bar i kula dyskotekowa do wyniesienia | - |
+
+## Przemysł i port
+| Zlecenie | Budynek | Co je wyróżnia | Stan |
+|---|---|---|---|
+| **Nie Pytaj, Co W Środku** | Magazyn w porcie | Skrzynie bez opisu: jedna cieknie, jedna tyka, jedna szczeka. Omijacie policję | - |
+| **Sejf Prezesa** | Stara fabryka | Jeden sejf na 3-4 osoby, na schodach nie do zatrzymania | - |
+| **Towar Wrażliwy** | Chłodnia | Ślisko, a towar rozmraża się w drodze | - |
+| **Wszystko Na Złom** | Złomowisko | Szkody się nie liczą, płacą za wrzucanie rzeczy do zgniatarki | - |
+
+## Budynki specjalne (rzadkie, dobrze płatne)
+| Zlecenie | Budynek | Co je wyróżnia | Stan |
+|---|---|---|---|
+| **Ostatnia Przeprowadzka** | Dom pogrzebowy | Trumna musi jechać poziomo. Przechylisz i wieko się otwiera | - |
+| **Dieta Cud** | Siłownia | Małe, ale absurdalnie ciężkie hantle, sztangi toczą się po schodach | - |
+| **Zwierzyniec** | Sklep zoologiczny | Akwaria się wylewają, klatki się otwierają, trzeba łapać uciekinierów | - |
+| **Nawiedzona Okazja** | Stary dwór | Drzwi same się zamykają, meble wracają na miejsce | - |

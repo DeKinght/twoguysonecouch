@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "front_kremowy"
+albedo_color = Color(0.86, 0.82, 0.72, 1)
+roughness = 0.4
+metallic = 0

@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/wnetrza/tynk_zewn.jpg" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/wnetrza/tynk_zewn_n.png" id="2"]
+
+[resource]
+resource_name = "elewacja_krem"
+albedo_color = Color(0.9, 0.82, 0.66, 1)
+roughness = 0.95
+metallic = 0
+albedo_texture = ExtResource("1")
+normal_enabled = true
+normal_texture = ExtResource("2")
+uv1_scale = Vector3(0.3125, 0.3125, 1)
+texture_filter = 5

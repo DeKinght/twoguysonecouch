@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/wnetrza/podloga_parkiet.jpg" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/wnetrza/podloga_parkiet_n.png" id="2"]
+
+[resource]
+resource_name = "podloga_parkiet"
+albedo_color = Color(1, 1, 1, 1)
+roughness = 0.45
+metallic = 0
+albedo_texture = ExtResource("1")
+normal_enabled = true
+normal_texture = ExtResource("2")
+uv1_scale = Vector3(0.5, 0.5, 1)
+texture_filter = 5
