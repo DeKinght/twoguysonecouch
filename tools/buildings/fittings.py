@@ -27,7 +27,7 @@ def rb(f, u0, u1, v0, v1, d0, d1, slot, b=.012, back=False):
     """Skrzynka z miękkimi krawędziami."""
     f.used.append((u0, u1, v0, v1, d1))
     c = [[[f.P(u, v, d) for d in (d0, d1)] for v in (v0, v1)] for u in (u0, u1)]
-    if b < .006:      # drobiazgi: fazy i tak nie widać
+    if b < getattr(f.g, "bevel_min", .006):      # drobiazgi: fazy i tak nie widać
         f.g.hexa(c, slot, "d", () if back else ("z0",))
     else:
         f.g.soft_hexa(c, slot, "d", () if back else ("z0",), 0.0, b)

@@ -6,7 +6,7 @@
 [resource]
 resource_name = "podloga_stara"
 albedo_color = Color(1, 1, 1, 1)
-roughness = 0.75
+roughness = 0.85
 metallic = 0
 albedo_texture = ExtResource("1")
 normal_enabled = true

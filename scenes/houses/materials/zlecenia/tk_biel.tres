@@ -5,11 +5,11 @@
 
 [resource]
 resource_name = "tk_biel"
-albedo_color = Color(0.97, 0.96, 0.93, 1)
-roughness = 0.95
+albedo_color = Color(0.99, 0.95, 0.87, 1)
+roughness = 0.97
 metallic = 0
 albedo_texture = ExtResource("1")
 normal_enabled = true
 normal_texture = ExtResource("2")
-uv1_scale = Vector3(2, 2, 1)
+uv1_scale = Vector3(0.90909, 0.90909, 1)
 texture_filter = 5

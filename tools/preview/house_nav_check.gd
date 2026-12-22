@@ -21,6 +21,10 @@ func _ready() -> void:
 	nav.build(house)
 	for i in 5:
 		await get_tree().physics_frame
+	for i in 120:          # serwer nawigacji liczy mapę w tle
+		if NavigationServer3D.map_get_path(nav.map, Vector3(0, 0, -7), Vector3(0, 0, -6), true).size() > 0:
+			break
+		await get_tree().physics_frame
 	var pts: Array = []
 	for a: String in args:
 		var v: PackedFloat64Array = a.split_floats(",")

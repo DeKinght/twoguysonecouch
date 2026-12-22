@@ -1,5 +1,5 @@
 extends Node3D
-## Zdjęcia mebli do przeprowadzek. godot --path . --resolution 480x360 res://tools/preview/items_preview.tscn -- <katalog> [back] <nazwa z assets/models/meble> ...
+## Zdjęcia mebli do przeprowadzek. godot --path . --resolution 480x360 res://tools/preview/items_preview.tscn -- <katalog> [back] <nazwa z assets/models/meble albo res://...glb> ...
 
 func _ready() -> void:
 	var args: Array = Array(OS.get_cmdline_user_args())
@@ -35,12 +35,16 @@ func _ready() -> void:
 	cam.fov = 32.0
 	add_child(cam)
 	cam.make_current()
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	var size_ratio: float = view.y / view.x
 	for n: String in args:
-		var node: Node3D = (load("res://assets/models/meble/%s.glb" % n) as PackedScene).instantiate()
+		var node: Node3D = (load(n if n.begins_with("res://") else "res://assets/models/meble/%s.glb" % n) as PackedScene).instantiate()
 		add_child(node)
+		node.position.y = -ItemCatalog.mesh_bounds(node, node).position.y
+		n = n.get_file().get_basename()
 		var b: AABB = ItemCatalog.mesh_bounds(node, node)
-		var c: Vector3 = b.get_center()
-		cam.position = c + Vector3(0.55, 0.42, 1.0 if not back else -1.0).normalized() * b.size.length() * 1.95
+		var c: Vector3 = b.get_center() + node.position
+		cam.position = c + Vector3(0.55, 0.42, 1.0 if not back else -1.0).normalized() * b.size.length() * 1.9
 		cam.look_at(c)
 		for k in 4:
 			await get_tree().process_frame

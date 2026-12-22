@@ -6,10 +6,10 @@
 [resource]
 resource_name = "drewno_ciemne"
 albedo_color = Color(1, 1, 1, 1)
-roughness = 0.5
+roughness = 0.8
 metallic = 0
 albedo_texture = ExtResource("1")
 normal_enabled = true
 normal_texture = ExtResource("2")
-uv1_scale = Vector3(0.83333, 0.83333, 1)
+uv1_scale = Vector3(1, 1, 1)
 texture_filter = 5

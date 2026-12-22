@@ -7,50 +7,50 @@ Wytrzymałość 100 = norma, im mniej, tym łatwiej coś uszkodzić. Modele: `to
 
 | Rzecz | Rodzaj | Model | Wymiary (szer. x wys. x gł.) | Masa [kg] | Cena [zł] | Wytrz. | Gdzie |
 |---|---|---|---|---|---|---|---|
-| Różowa kanapa | `m_kanapa` | `sofa_pastelowa` | 1,99 x 0,89 x 0,88 | 40-55 | 900-1900 | 120 | wszystkie domy |
+| Różowa kanapa | `m_kanapa` | `sofa_pastelowa` | 1,99 x 0,90 x 0,88 | 40-55 | 900-1900 | 120 | wszystkie domy |
 | Brązowa kanapa | `m_kanapa` | `sofa_brown` (nowe_assety) | 1,73 x 0,86 x 0,82 | 40-55 | 900-1900 | 120 | wszystkie domy |
 | Fotel uszak | `m_fotel` | `fotel_uszak` | 0,84 x 1,10 x 0,86 | 22-38 | 450-1200 | 110 | wszystkie domy |
 | Fotel rozkładany | `m_fotel` | `fotel_rozkladany` | 1,06 x 1,14 x 0,98 | 22-38 | 450-1200 | 110 | wszystkie domy |
-| Stolik kawowy | `m_stolik_kawowy` | `stolik_kawowy` | 1,10 x 0,42 x 0,64 | 12-18 | 200-500 | 100 | wszystkie domy |
-| Szafka RTV | `m_szafka_rtv` | `szafka_rtv_debowa` | 1,60 x 0,49 x 0,45 | 24-34 | 400-800 | 100 | wszystkie domy |
-| Telewizor 65 cali | `m_telewizor` | `telewizor_plaski` | 1,24 x 0,82 x 0,27 | 20-26 | 2200-4500 | 30 | wszystkie domy |
+| Stolik kawowy | `m_stolik_kawowy` | `stolik_kawowy` | 1,10 x 0,44 x 0,64 | 12-18 | 200-500 | 100 | wszystkie domy |
+| Szafka RTV | `m_szafka_rtv` | `szafka_rtv_debowa` | 1,60 x 0,50 x 0,45 | 24-34 | 400-800 | 100 | wszystkie domy |
+| Telewizor 65 cali | `m_telewizor` | `telewizor_plaski` | 1,24 x 0,82 x 0,28 | 20-26 | 2200-4500 | 30 | wszystkie domy |
 | Regał z książkami | `m_regal` | `regal_ksiazki` | 0,94 x 1,93 x 0,33 | 45-65 | 300-700 | 110 | wszystkie domy |
-| Witryna z porcelaną | `m_witryna` | `witryna` | 1,04 x 1,87 x 0,48 | 60-80 | 900-2200 | 35 | Rozwód, Babcia, Teściowa |
+| Witryna z porcelaną | `m_witryna` | `witryna` | 1,04 x 1,87 x 0,49 | 60-80 | 900-2200 | 35 | Rozwód, Babcia, Teściowa |
 | Lampa stojąca | `m_lampa` | `lampa_stojaca` | 0,46 x 1,52 x 0,46 | 4-7 | 150-400 | 45 | wszystkie domy |
 | Zegar po dziadku | `m_zegar` | `zegar_stojacy` | 0,54 x 2,14 x 0,34 | 40-55 | 1500-4000 | 40 | Rozwód, Babcia, Nawiedzona |
 | Pianino | `m_pianino` | `pianino` | 1,52 x 1,24 x 0,63 | 170-210 | 3000-8000 | 70 | Rozwód, Babcia, Winda, Czwarte Bez Windy |
 | Akwarium z rybkami | `m_akwarium` | `akwarium` | 0,84 x 0,54 x 0,40 | 70-95 | 500-1200 | 15 | Rozwód, Willa, Zwierzyniec |
 | Lodówka retro | `m_lodowka` | `lodowka_retro` | 0,64 x 1,72 x 0,79 | 65-85 | 1200-2800 | 80 | wszystkie domy |
 | Pralka | `m_pralka` | `pralka_ladowana` | 0,60 x 0,85 x 0,67 | 62-75 | 900-1900 | 80 | wszystkie domy |
-| Mikrofalówka | `m_mikrofalowka` | `mikrofala_retro` | 0,50 x 0,30 x 0,40 | 11-15 | 200-450 | 60 | wszystkie domy |
+| Mikrofalówka | `m_mikrofalowka` | `mikrofala_retro` | 0,50 x 0,30 x 0,43 | 11-15 | 200-450 | 60 | wszystkie domy |
 | Stół jadalny | `m_stol` | `stol_jadalny` | 1,60 x 0,76 x 0,86 | 32-44 | 500-1200 | 100 | wszystkie domy |
-| Krzesło | `m_krzeslo` | `krzeslo_drewniane` | 0,43 x 0,90 x 0,49 | 5-7 | 80-200 | 100 | wszystkie domy |
+| Krzesło | `m_krzeslo` | `krzeslo_drewniane` | 0,45 x 0,90 x 0,49 | 5-7 | 80-200 | 100 | wszystkie domy |
 | Łóżko małżeńskie | `m_lozko` | `lozko_malzenskie` | 1,74 x 1,06 x 2,08 | 65-90 | 900-2200 | 120 | wszystkie domy |
-| Szafa z lustrem | `m_szafa` | `szafa_dwudrzwiowa` | 1,30 x 2,05 x 0,66 | 75-100 | 700-1500 | 70 | wszystkie domy |
-| Komoda | `m_komoda` | `komoda_szuflady` | 1,06 x 0,87 x 0,49 | 32-45 | 350-800 | 100 | wszystkie domy |
+| Szafa z lustrem | `m_szafa` | `szafa_dwudrzwiowa` | 1,30 x 2,05 x 0,67 | 75-100 | 700-1500 | 70 | wszystkie domy |
+| Komoda | `m_komoda` | `komoda_szuflady` | 1,06 x 0,88 x 0,50 | 32-45 | 350-800 | 100 | wszystkie domy |
 | Szafka nocna | `m_szafka_nocna` | `szafka_nocna` | 0,48 x 0,53 x 0,42 | 9-13 | 120-300 | 100 | wszystkie domy |
-| Toaletka z lustrem | `m_toaletka` | `toaletka` | 1,00 x 1,41 x 0,44 | 22-30 | 400-1000 | 45 | Rozwód, Willa |
+| Toaletka z lustrem | `m_toaletka` | `toaletka` | 1,00 x 1,42 x 0,44 | 22-30 | 400-1000 | 45 | Rozwód, Willa |
 | Lustro stojące | `m_lustro` | `lustro_stojace` | 0,66 x 1,68 x 0,46 | 12-18 | 250-600 | 20 | Rozwód, Willa, Nawiedzona |
-| Gitara | `m_gitara` | `gitara` | 0,36 x 1,06 x 0,35 | 3-5 | 400-2500 | 35 | Rozwód, Mikroapartament |
-| Puchar mistrza osiedla | `m_puchar` | `puchar` | 0,26 x 0,36 x 0,18 | 1-3 | 50-150 | 120 | Rozwód, Babcia |
-| Stojak z hantlami | `m_hantle` | `hantle_stojak` | 0,90 x 0,61 x 0,54 | 90-130 | 400-900 | 200 | Rozwód, Willa |
-| Rower | `m_rower` | `rower` | 0,58 x 0,99 x 1,66 | 13-17 | 500-1800 | 90 | wszystkie domy |
+| Gitara | `m_gitara` | `gitara` | 0,36 x 1,06 x 0,36 | 3-5 | 400-2500 | 35 | Rozwód, Mikroapartament |
+| Puchar mistrza osiedla | `m_puchar` | `puchar` | 0,28 x 0,36 x 0,18 | 1-3 | 50-150 | 120 | Rozwód, Babcia |
+| Stojak z hantlami | `m_hantle` | `hantle_stojak` | 0,90 x 0,62 x 0,54 | 90-130 | 400-900 | 200 | Rozwód, Willa |
+| Rower | `m_rower` | `rower` | 0,60 x 1,00 x 1,69 | 13-17 | 500-1800 | 90 | wszystkie domy |
 | Maszyna do szycia | `m_maszyna` | `maszyna_do_szycia` | 0,51 x 0,40 x 0,25 | 11-15 | 300-900 | 80 | Rozwód, Babcia |
-| Manekin krawiecki | `m_manekin` | `manekin` | 0,41 x 1,52 x 0,42 | 6-9 | 150-400 | 90 | Rozwód, Babcia, Nawiedzona |
-| Walizka | `m_walizka` | `walizka` | 0,69 x 0,51 x 0,22 | 10-22 | 100-300 | 130 | wszystkie domy |
-| Skrzynia z wianem | `m_skrzynia` | `skrzynia_wiano` | 1,04 x 0,51 x 0,53 | 35-55 | 400-1100 | 130 | Rozwód, Babcia, Nawiedzona |
-| Zdjęcie ślubne (panna młoda) | `m_obraz` | `obraz_ona` | 0,52 x 0,60 x 0,04 | 2-4 | 10-60 | 25 | Rozwód |
-| Zdjęcie ślubne (pan młody) | `m_obraz` | `obraz_on` | 0,52 x 0,60 x 0,04 | 2-4 | 10-60 | 25 | Rozwód |
-| Grill | `m_grill` | `grill` | 0,65 x 1,01 x 0,57 | 11-15 | 250-700 | 100 | Rozwód, Teściowa, Willa |
-| Karton JEJ | `m_pudlo` | `pudlo_jej` | 0,48 x 0,36 x 0,36 | 6-14 | 80-250 | 90 | Rozwód |
-| Karton JEGO | `m_pudlo` | `pudlo_jego` | 0,48 x 0,36 x 0,36 | 6-14 | 80-250 | 90 | Rozwód |
-| Gramofon | `m_gramofon` | `gramofon` | 0,46 x 0,45 x 0,46 | 7-10 | 400-1300 | 35 | Rozwód, Babcia |
-| Wazon od teściów | `m_wazon` | `wazon` | 0,30 x 0,45 x 0,25 | 3-5 | 200-900 | 10 | Rozwód, Babcia, Teściowa |
-| Sterta gazet | `m_gazety` | `gazety` | 0,44 x 0,38 x 0,33 | 9-14 | 10-30 | 200 | wszystkie domy |
-| Skrzynka przetworów | `m_sloiki` | `sloiki` | 0,46 x 0,19 x 0,30 | 10-14 | 60-180 | 12 | wszystkie domy |
-| Krasnal Zdzisiu | `m_krasnal` | `krasnal` | 0,32 x 0,64 x 0,28 | 6-9 | 60-250 | 25 | wszystkie domy |
+| Manekin krawiecki | `m_manekin` | `manekin` | 0,41 x 1,52 x 0,43 | 6-9 | 150-400 | 90 | Rozwód, Babcia, Nawiedzona |
+| Walizka | `m_walizka` | `walizka` | 0,69 x 0,51 x 0,23 | 10-22 | 100-300 | 130 | wszystkie domy |
+| Skrzynia z wianem | `m_skrzynia` | `skrzynia_wiano` | 1,05 x 0,51 x 0,53 | 35-55 | 400-1100 | 130 | Rozwód, Babcia, Nawiedzona |
+| Zdjęcie ślubne (panna młoda) | `m_obraz` | `obraz_ona` | 0,54 x 0,60 x 0,06 | 2-4 | 10-60 | 25 | Rozwód |
+| Zdjęcie ślubne (pan młody) | `m_obraz` | `obraz_on` | 0,54 x 0,60 x 0,06 | 2-4 | 10-60 | 25 | Rozwód |
+| Grill | `m_grill` | `grill` | 0,66 x 1,02 x 0,57 | 11-15 | 250-700 | 100 | Rozwód, Teściowa, Willa |
+| Karton JEJ | `m_pudlo` | `pudlo_jej` | 0,49 x 0,36 x 0,36 | 6-14 | 80-250 | 90 | Rozwód |
+| Karton JEGO | `m_pudlo` | `pudlo_jego` | 0,49 x 0,36 x 0,36 | 6-14 | 80-250 | 90 | Rozwód |
+| Gramofon | `m_gramofon` | `gramofon` | 0,47 x 0,46 x 0,46 | 7-10 | 400-1300 | 35 | Rozwód, Babcia |
+| Wazon od teściów | `m_wazon` | `wazon` | 0,33 x 0,45 x 0,25 | 3-5 | 200-900 | 10 | Rozwód, Babcia, Teściowa |
+| Sterta gazet | `m_gazety` | `gazety` | 0,44 x 0,38 x 0,32 | 9-14 | 10-30 | 200 | wszystkie domy |
+| Skrzynka przetworów | `m_sloiki` | `sloiki` | 0,46 x 0,19 x 0,31 | 10-14 | 60-180 | 12 | wszystkie domy |
+| Krasnal Zdzisiu | `m_krasnal` | `krasnal` | 0,37 x 0,64 x 0,28 | 6-9 | 60-250 | 25 | wszystkie domy |
 | Maszyna do pisania | `m_maszyna_pisania` | `maszyna_do_pisania` | 0,52 x 0,36 x 0,34 | 9-13 | 200-700 | 90 | wszystkie domy |
-| Stojak z parasolami | `m_parasole` | `parasole` | 0,32 x 0,84 x 0,27 | 4-6 | 50-150 | 120 | wszystkie domy |
+| Stojak z parasolami | `m_parasole` | `parasole` | 0,28 x 0,84 x 0,27 | 4-6 | 50-150 | 120 | wszystkie domy |
 
 ## Gotowe z `nowe_assety`, używane w zleceniach
 
@@ -82,8 +82,7 @@ Wytrzymałość 100 = norma, im mniej, tym łatwiej coś uszkodzić. Modele: `to
 
 | Rzecz | Masa [kg] | Cena [zł] | Wytrz. | Zlecenie |
 |---|---|---|---|---|
-| Sterta gazet, słoiki, kolekcja figurek | 5-20 | 5-200 | 150 / 15 | Babcia Nie Wyrzuca |
-| Maszyna do pisania, stary piecyk | 15-60 | 100-400 | 120 | Babcia Nie Wyrzuca |
+| Stary piecyk, kolekcja figurek | 5-60 | 50-400 | 120 / 15 | Babcia Nie Wyrzuca |
 | Lampa pierścieniowa, ścianka do zdjęć, leżak, flaming do basenu | 1-15 | 50-800 | 40-100 | Willa Influencerki |
 | Fortepian | 380-450 | 15000-60000 | 50 | Winda Jaka Jest / Willa |
 | Łóżko składane, pralkosuszarka, hamak | 5-70 | 150-2500 | 90 | Mikroapartament 9 m² |

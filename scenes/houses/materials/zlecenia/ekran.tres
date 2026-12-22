@@ -2,6 +2,6 @@
 
 [resource]
 resource_name = "ekran"
-albedo_color = Color(0.02, 0.025, 0.035, 1)
-roughness = 0.08
-metallic = 0.2
+albedo_color = Color(0.22, 0.23, 0.29, 1)
+roughness = 0.3
+metallic = 0

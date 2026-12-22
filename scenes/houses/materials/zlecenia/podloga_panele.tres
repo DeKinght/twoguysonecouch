@@ -6,7 +6,7 @@
 [resource]
 resource_name = "podloga_panele"
 albedo_color = Color(1, 1, 1, 1)
-roughness = 0.5
+roughness = 0.75
 metallic = 0
 albedo_texture = ExtResource("1")
 normal_enabled = true

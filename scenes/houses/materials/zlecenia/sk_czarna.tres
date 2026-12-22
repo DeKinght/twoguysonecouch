@@ -5,11 +5,11 @@
 
 [resource]
 resource_name = "sk_czarna"
-albedo_color = Color(0.19, 0.17, 0.16, 1)
-roughness = 0.5
+albedo_color = Color(0.31, 0.22, 0.24, 1)
+roughness = 0.72
 metallic = 0
 albedo_texture = ExtResource("1")
 normal_enabled = true
 normal_texture = ExtResource("2")
-uv1_scale = Vector3(1.25, 1.25, 1)
+uv1_scale = Vector3(0.90909, 0.90909, 1)
 texture_filter = 5

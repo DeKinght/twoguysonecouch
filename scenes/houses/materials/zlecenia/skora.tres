@@ -6,10 +6,10 @@
 [resource]
 resource_name = "skora"
 albedo_color = Color(1, 1, 1, 1)
-roughness = 0.5
+roughness = 0.72
 metallic = 0
 albedo_texture = ExtResource("1")
 normal_enabled = true
 normal_texture = ExtResource("2")
-uv1_scale = Vector3(1.25, 1.25, 1)
+uv1_scale = Vector3(0.90909, 0.90909, 1)
 texture_filter = 5

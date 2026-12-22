@@ -6,7 +6,7 @@
 [resource]
 resource_name = "blacha"
 albedo_color = Color(1, 1, 1, 1)
-roughness = 0.35
+roughness = 0.7
 metallic = 0
 albedo_texture = ExtResource("1")
 normal_enabled = true

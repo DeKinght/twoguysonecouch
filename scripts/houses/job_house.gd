@@ -28,6 +28,8 @@ const LOT_SIZE := Vector2(18.0, 9.0)
 @export var can_be_destination: bool = true
 ## Wysokość dachu [m] (np. tabliczka z nazwą nad domem na mapie testowej).
 @export var roof_height: float = 6.0
+## Rzeczy startują uśpione, dokładnie na slotach (wysokie stosy inaczej drżą i pełzną, aż same spadną).
+@export var items_asleep: bool = false
 @export_group("Zlecenie")
 ## Dom z własnym zleceniem (PLAN_ZLECEN.md): tytuł na karcie i zdanie w opisie. Puste = zwykła przeprowadzka.
 @export var mission_title: String = ""
@@ -166,8 +168,29 @@ func spawn_items(job: Dictionary) -> void:
 		var size: Vector3 = ItemCatalog.model_size(it["model"])
 		var at: Transform3D = _place(slot, models, size.y)
 		root.add_child(item)
+		if items_asleep:
+			at.origin.y -= 0.019
 		item.global_transform = at
 		items.append(item)
+	if items_asleep:
+		_calm(items.duplicate())
+
+
+## Silnik potrafi obudzić rzecz zaraz po wstawieniu: po chwili wracają na miejsce i zasypiają.
+func _calm(list: Array) -> void:
+	var at: Array = list.map(func(it: Node3D) -> Transform3D: return it.global_transform)
+	for i in 3:
+		await get_tree().physics_frame
+	for i in list.size():
+		var it := list[i] as Grabbable
+		if is_instance_valid(it) and it.carrier == null:
+			it.linear_velocity = Vector3.ZERO
+			it.angular_velocity = Vector3.ZERO
+			it.global_transform = at[i]
+	await get_tree().process_frame       # przesunięcie dochodzi do silnika na końcu klatki i budzi też sąsiadów
+	for it: Variant in list:
+		if is_instance_valid(it) and (it as Grabbable).carrier == null:
+			(it as Grabbable).sleeping = true
 
 
 ## Łupy ze zlecenia (job["loot"], LootCatalog) na blatach mebli z domu klienta - wołać po

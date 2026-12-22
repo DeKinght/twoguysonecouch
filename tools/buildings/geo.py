@@ -112,9 +112,11 @@ class Geo:
                 self.poly(q, slot, sum(q) / 4 - mid, l, rnd)
         self.grain(start, c, slot, l)
 
+    bevel_max = .3
+
     def soft_hexa(self, c, slot, l="b", skip=(), rnd=0.0, b=.012):
         """Jak hexa(), ale z krawędziami ściętymi na szerokość b i gładkim cieniowaniem."""
-        b = min(b, .3 * min(np.linalg.norm(c[1][0][0] - c[0][0][0]), np.linalg.norm(c[0][1][0] - c[0][0][0]), np.linalg.norm(c[0][0][1] - c[0][0][0])))
+        b = min(b, self.bevel_max * min(np.linalg.norm(c[1][0][0] - c[0][0][0]), np.linalg.norm(c[0][1][0] - c[0][0][0]), np.linalg.norm(c[0][0][1] - c[0][0][0])))
         mid = sum(c[i][j][k] for i in (0, 1) for j in (0, 1) for k in (0, 1)) / 8
         start = len(self.tri[l])
         I = [(i, j, k) for i in (0, 1) for j in (0, 1) for k in (0, 1)]

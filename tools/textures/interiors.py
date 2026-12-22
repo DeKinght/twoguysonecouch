@@ -64,22 +64,24 @@ def per(ids, seed):
 
 
 def wood(ids, seed, vertical=False):
-    """Słoje różne w każdej desce (ids)."""
-    a, b = noise(90, 2.2, seed), noise(160, 5, seed + 1)
+    """Słoje jak w nowe_assety: szerokie, faliste pociągnięcia pędzla, różne w każdej desce (ids)."""
+    a, b = noise(75, 4.5, seed), noise(150, 13, seed + 1)
+    w = ((noise(110, 60, seed + 2) - .5) * 90).astype(int)
     k = np.random.default_rng(seed).integers(0, N, ids.max() + 1)
     yy, xx = (np.mgrid[0:N, 0:N])
-    a = a[(yy + k[ids]) % N, (xx + k[ids] * 3) % N]
-    b = b[(yy + k[ids] * 5) % N, (xx + k[ids] * 7) % N]
-    return .55 * a + .45 * b
+    a = a[(yy + w + k[ids]) % N, (xx + k[ids] * 3) % N]
+    b = b[(yy + w + k[ids] * 5) % N, (xx + k[ids] * 7) % N]
+    return np.clip(.5 + (.62 * (a - .5) + .38 * (b - .5)) * 1.5, 0, 1)
 
 
-def boards(nx, ny, base, dark, seed, gap=.0012, vary=.30, off=.5):
+def boards(nx, ny, base, dark, seed, gap=.0016, vary=.16, off=.5):
     ids, e = cells(nx, ny, off)
     g = wood(ids, seed)
-    c = mix(rgb(np.ones((N, N)), dark), rgb(np.ones((N, N)), base), np.clip(g * 1.5 - .25, 0, 1))
+    c = mix(rgb(np.ones((N, N)), dark), rgb(np.ones((N, N)), base), g)
     c = c * (1 - vary / 2 + vary * per(ids, seed + 9))[..., None]
+    rim = np.clip(1 - np.abs(e - gap * 2.6) / (gap * 1.6), 0, 1)       # jaśniejsza, "przetarta" krawędź deski
     s = np.clip(e / gap, 0, 1)
-    return c * (.35 + .65 * s)[..., None], .75 * np.clip(e / (gap * 2.5), 0, 1) + .12 * g
+    return c * (1 + .07 * rim)[..., None] * (.52 + .48 * s)[..., None], .75 * np.clip(e / (gap * 3), 0, 1) + .05 * g
 
 
 def tiles(nx, ny, cols, grout, seed, off=0.0, gap=.004, gloss=.05, pick=None):
@@ -205,13 +207,14 @@ def blat():
 
 def drewno(base, dark, seed):
     """Lite drewno, słoje wzdłuż osi V."""
-    ids = np.zeros((N, N), int)
-    g = wood(ids, seed).T
-    wave = noise(26, 300, seed + 4)
-    ring = .5 + .5 * np.sin((X * 9 + wave * 3.2) * 2 * np.pi)
-    ring = np.where(np.abs(wave) >= 0, ring, 0)
-    k = np.clip(g * 1.1 - .1 + .30 * (ring - .5), 0, 1)
-    return mix(rgb(np.ones((N, N)), dark), rgb(np.ones((N, N)), base), k), g * .25 + .3
+    g = wood(np.zeros((N, N), int), seed).T
+    return mix(rgb(np.ones((N, N)), dark), rgb(np.ones((N, N)), base), g) * (.96 + .08 * fbm(180, seed + 6))[..., None], g * .3 + .3
+
+
+def farba():
+    """Lakier, plastik, malowany metal: prawie gładki, z miękkimi plamami jak malowany ręcznie."""
+    h = .75 * fbm(170, 191) + .25 * noise(45, 30, 195)
+    return rgb(.91 + .15 * (h - .5), (1, 1, 1)), h
 
 
 def patchwork():
@@ -243,20 +246,15 @@ def szachownica():
 
 
 def tkanina():
-    """Tkanina obiciowa: splot i miękkie nierówności; kolor nadaje materiał."""
-    k = 96
-    a = .5 + .5 * np.sin(X * k * 2 * np.pi) * np.where((np.floor(Y * k) % 2) > 0, 1, -1)
-    b = .5 + .5 * np.sin(Y * k * 2 * np.pi)
-    h = .45 * a + .35 * b + .20 * noise(3, seed=121)
-    return rgb(.80 + .13 * h + .16 * (fbm(120, 122) - .5) + .08 * (noise(1.5, seed=126) - .5), (1, 1, 1)), h
+    """Obicie: gładkie, miękko cieniowane plamy bez widocznego splotu; kolor nadaje materiał."""
+    h = fbm(110, 122)
+    return rgb(.90 + .16 * (h - .5) + .05 * (noise(7, seed=121) - .5), (1, 1, 1)), .5 * h + .2 * noise(9, seed=126)
 
 
 def skora():
-    """Skóra: ziarno i zagniecenia, jasna - kolor nadaje materiał."""
-    g = np.abs(noise(6, seed=131) - .5) * 2
-    z = np.abs(noise(70, 24, 132) - .5) * 2
-    h = np.clip(g * 1.6, 0, 1) * .6 + np.clip(z * 3, 0, 1) * .4
-    return rgb(.66 + .24 * h + .22 * (fbm(150, 133) - .5), (1, 1, 1)), h
+    """Skóra: gładka, z szerokimi przetarciami; kolor nadaje materiał."""
+    h = fbm(130, 133)
+    return rgb(.90 + .20 * (h - .5), (1, 1, 1)), .5 * h + .3
 
 
 def blacha():
@@ -291,27 +289,28 @@ def linoleum():
 
 # nazwa: (rozmiar w metrach, wzór, wypukłość, szorstkość)
 TEX = {
-    "podloga_parkiet": (2.0, lambda: boards(2, 14, (.66, .45, .27), (.40, .24, .13), 81), .8, .45),
-    "podloga_panele": (2.2, lambda: boards(2, 11, (.77, .66, .52), (.58, .46, .34), 85), .7, .5),
-    "podloga_stara": (1.8, lambda: boards(1, 12, (.50, .34, .21), (.26, .16, .10), 88, .0025, .45), 1.4, .75),
-    "plytki_szachownica": (1.6, szachownica, .7, .28),
-    "plytki_metro": (.9, lambda: tiles(3, 9, [(.93, .93, .91)], (.70, .69, .66), 91, .5, .006, .02), .8, .18),
-    "plytki_szare": (1.8, lambda: tiles(3, 3, [(.62, .62, .61), (.58, .58, .575)], (.40, .40, .39), 95, 0, .0035, .05), .6, .4),
-    "plytki_wzor": (.6, patchwork, .7, .22),
+    "podloga_parkiet": (2.0, lambda: boards(2, 12, (.70, .43, .24), (.58, .33, .17), 81), .6, .7),
+    "podloga_panele": (2.2, lambda: boards(2, 10, (.86, .67, .45), (.76, .56, .35), 85), .5, .75),
+    "podloga_stara": (1.8, lambda: boards(1, 9, (.60, .40, .24), (.47, .29, .16), 88, .0032, .22), 1.0, .85),
+    "plytki_szachownica": (1.6, szachownica, .7, .5),
+    "plytki_metro": (.9, lambda: tiles(3, 9, [(.93, .93, .91)], (.70, .69, .66), 91, .5, .006, .02), .7, .45),
+    "plytki_szare": (1.8, lambda: tiles(3, 3, [(.62, .62, .61), (.58, .58, .575)], (.40, .40, .39), 95, 0, .0035, .05), .6, .6),
+    "plytki_wzor": (.6, patchwork, .7, .5),
     "tapeta_ona": (1.1, tapeta_ona, .35, .9),
     "tapeta_retro": (1.2, tapeta_retro, .35, .92),
-    "linoleum": (1.6, linoleum, .4, .5),
+    "linoleum": (1.6, linoleum, .4, .7),
     "tapeta_on": (.9, tapeta_on, .35, .85),
     "tynk_gladki": (2.4, tynk, .30, .92),
     "tynk_zewn": (3.2, tynk_zewn, .9, .95),
     "beton_garaz": (2.6, beton, .5, .85),
     "wykladzina": (.9, wykladzina, 1.0, 1.0),
-    "blat_kamien": (1.0, blat, .1, .25),
-    "tkanina": (.5, tkanina, .5, .95),
-    "skora": (.8, skora, .5, .5),
-    "blacha": (1.0, blacha, .15, .35),
-    "drewno_jasne": (1.2, lambda: drewno((.76, .58, .38), (.56, .39, .23), 101), .4, .55),
-    "drewno_ciemne": (1.2, lambda: drewno((.42, .27, .17), (.24, .14, .08), 105), .4, .5),
+    "blat_kamien": (1.0, blat, .1, .55),
+    "tkanina": (1.1, tkanina, .25, .97),
+    "skora": (1.1, skora, .3, .72),
+    "farba": (.9, farba, .12, .75),
+    "blacha": (1.0, blacha, .1, .7),
+    "drewno_jasne": (1.0, lambda: drewno((.86, .58, .32), (.74, .45, .22), 101), .3, .8),
+    "drewno_ciemne": (1.0, lambda: drewno((.52, .32, .19), (.40, .23, .13), 105), .3, .8),
 }
 # materiał: (tekstura albo None, kolor, szorstkość albo None, metaliczność)
 MATS = {k: (k, (1, 1, 1), None, 0) for k in TEX if not k.startswith("tynk")}
@@ -322,25 +321,25 @@ MATS |= {
     "sciana_zielen": ("tynk_gladki", (.60, .68, .56), None, 0), "sufit": ("tynk_gladki", (.97, .96, .94), None, 0),
     "elewacja_roz": ("tynk_zewn", (.95, .72, .70), None, 0), "elewacja_granat": ("tynk_zewn", (.36, .48, .62), None, 0),
     "elewacja_biala": ("tynk_zewn", (.97, .96, .93), None, 0), "elewacja_krem": ("tynk_zewn", (.90, .82, .66), None, 0),
-    "stolarka_biala": (None, (.90, .89, .86), .45, 0), "listwa_biala": (None, (.93, .92, .89), .5, 0),
-    "front_kremowy": (None, (.86, .82, .72), .4, 0), "front_granat": (None, (.20, .29, .38), .4, 0),
-    "ceramika": (None, (.95, .95, .94), .12, 0), "chrom": (None, (.80, .81, .82), .2, .6),
-    "stal": (None, (.55, .56, .57), .35, .7), "czarny": (None, (.05, .05, .055), .3, 0),
-    "grzejnik": (None, (.92, .91, .88), .35, 0), "tasma": (None, (.93, .74, .10), .6, 0),
+    "stolarka_biala": ("farba", (.93, .9, .84), .75, 0), "listwa_biala": ("farba", (.95, .92, .86), .75, 0),
+    "front_kremowy": ("farba", (.93, .85, .68), .75, 0), "front_granat": ("farba", (.27, .38, .47), .75, 0),
+    "ceramika": ("farba", (.99, .95, .88), .5, 0), "chrom": ("farba", (.8, .76, .71), .65, 0),
+    "stal": ("farba", (.66, .63, .6), .75, 0), "czarny": ("farba", (.2, .175, .165), .8, 0),
+    "grzejnik": ("farba", (.95, .92, .86), .75, 0), "tasma": ("farba", (.95, .74, .22), .8, 0),
     # meble (tools/furniture/build.py)
-    "tk_roz": ("tkanina", (.86, .52, .54), None, 0), "tk_granat": ("tkanina", (.20, .30, .42), None, 0),
-    "tk_krem": ("tkanina", (.93, .86, .73), None, 0), "tk_zielen": ("tkanina", (.34, .46, .33), None, 0),
-    "tk_szary": ("tkanina", (.50, .51, .53), None, 0), "tk_musztarda": ("tkanina", (.84, .61, .22), None, 0),
-    "tk_bordo": ("tkanina", (.50, .15, .17), None, 0), "tk_biel": ("tkanina", (.97, .96, .93), None, 0),
-    "sk_czarna": ("skora", (.19, .17, .16), None, 0), "sk_braz": ("skora", (.52, .29, .16), None, 0),
-    "bl_mieta": (None, (.56, .77, .70), .28, 0), "bl_biala": (None, (.95, .95, .94), .32, 0),
-    "bl_czarna": (None, (.13, .13, .14), .35, .2), "bl_czerwona": (None, (.72, .14, .12), .28, 0),
-    "bl_niebieska": (None, (.18, .36, .60), .3, 0), "zloto": (None, (1.0, .78, .36), .28, .45),
-    "drewno_biale": (None, (.93, .91, .86), .5, 0), "drewno_mahon": ("drewno_ciemne", (1.0, .62, .48), .28, 0),
-    "ekran": (None, (.02, .025, .035), .08, .2), "papier": (None, (.93, .89, .78), .9, 0),
-    "karton": (None, (.72, .52, .32), .9, 0), "woda": (None, (.25, .60, .72), .08, 0),
-    "skora_twarz": (None, (.93, .70, .56), .7, 0), "zolty": (None, (.93, .72, .16), .5, 0), "pomarancz": (None, (.92, .42, .10), .5, 0),
-    "guma": (None, (.09, .09, .10), .9, 0),
+    "tk_roz": ("tkanina", (0.9, 0.56, 0.52), None, 0), "tk_granat": ("tkanina", (0.27, 0.36, 0.5), None, 0),
+    "tk_krem": ("tkanina", (0.98, 0.83, 0.62), None, 0), "tk_zielen": ("tkanina", (0.42, 0.55, 0.34), None, 0),
+    "tk_szary": ("tkanina", (0.62, 0.58, 0.56), None, 0), "tk_musztarda": ("tkanina", (0.92, 0.65, 0.24), None, 0),
+    "tk_bordo": ("tkanina", (0.6, 0.23, 0.2), None, 0), "tk_biel": ("tkanina", (0.99, 0.95, 0.87), None, 0),
+    "sk_czarna": ("skora", (.31, .22, .24), None, 0), "sk_braz": ("skora", (.68, .36, .17), None, 0),
+    "bl_mieta": ("farba", (.55, .8, .72), .65, 0), "bl_biala": ("farba", (.97, .94, .89), .65, 0),
+    "bl_czarna": ("farba", (.24, .215, .205), .75, 0), "bl_czerwona": ("farba", (.8, .27, .17), .65, 0),
+    "bl_niebieska": ("farba", (.27, .47, .7), .65, 0), "zloto": ("farba", (.93, .68, .3), .65, 0),
+    "drewno_biale": ("farba", (.96, .91, .82), .8, 0), "drewno_mahon": ("drewno_ciemne", (1.12, .74, .58), .75, 0),
+    "ekran": (None, (.22, .23, .29), .3, 0), "papier": ("farba", (.97, .92, .8), .95, 0),
+    "karton": ("farba", (.86, .61, .34), .95, 0), "woda": (None, (.25, .60, .72), .08, 0),
+    "skora_twarz": ("farba", (.95, .72, .56), .85, 0), "zolty": ("farba", (.96, .74, .22), .75, 0), "pomarancz": ("farba", (.94, .5, .18), .75, 0),
+    "guma": ("farba", (.22, .2, .19), .95, 0),
 }
 
 

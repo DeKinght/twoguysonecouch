@@ -630,7 +630,7 @@ class Walk(Geo):
             return "transform = Transform3D(" + ", ".join(f"{round(v, 5) + 0:g}" for v in m + [x, y, z]) + ")\n"
         S = lambda p: res("Script", p)
         node(self.name.capitalize(), "Node3D", None, f'script = {S("res://scripts/houses/job_house.gd")}\ndisplay_name = "{display}"\nweight = {weight}\n'
-             + ("" if pickup else "can_be_pickup = false\n") + ("" if dest else "can_be_destination = false\n") + f"roof_height = {roof}\n"
+             + ("" if pickup else "can_be_pickup = false\n") + ("" if dest else "can_be_destination = false\n") + f"roof_height = {roof}\nitems_asleep = true\n"
              + "".join(f"{k} = {json.dumps(v, ensure_ascii=False)}\n" for k, v in self.mission.items()))
         node("Shell", "Node3D", ".")
         node("Budynek", "Node3D", "Shell", f'script = {S("res://scripts/houses/walkin_shell.gd")}\nmodel = {res("PackedScene", glb)}\nlook = Vector4({", ".join(map(str, look))})\n')

@@ -557,7 +557,7 @@ def rozwod_inside(g, x0, xm, x1, z0, z1, gz0, gz1, y0, y1, c0, c1):
     q("Mikrofala", "m_mikrofalowka", X0 + .32, y0 + .90, Z1 - .24, 180)
     q("Stol", "m_stol", -5.15, y0, 2.35, 0)
     q("Wazon", "m_wazon", -5.15, y0, 2.35, 0, "Stol")
-    for i, (x, z, a) in enumerate(((-5.55, 1.72, 0), (-4.75, 1.72, 0), (-5.55, 2.97, 180), (-4.75, 2.97, 180))):
+    for i, (x, z, a) in enumerate(((-5.55, 1.62, 0), (-4.75, 1.62, 0), (-5.55, 3.08, 180), (-4.75, 3.08, 180))):
         q(f"Krzeslo{i + 1}", "m_krzeslo", x, y0, z, a)
     q("Walizka", "m_walizka", 1.40, y0, Z1 - .16, 180)
     q("Lozko", "m_lozko", -3.8, y1, -.07, 180)
@@ -776,7 +776,7 @@ def babcia_inside(g, x0, x1, z0, z1, y, c):
     g.prop("Umywalka", "res://nowe_assety/sink_pedestal.glb", 2.90 - .27, y, 2.55, 270, .95)
     mirror(g, "x", 2.90, -1, 2.55, y + 1.62, .42, .55)
     tub(g, 1.14, 2.84, -.12, .62, y)
-    for q in (("z", Z0, 1, -4.6, y, 1.0), ("z", Z0, 1, 2.55, y, .9), ("x", X1, -1, -1.65, y, 1.0), ("z", Z1, -1, 4.6, y, 1.0), ("x", X0, 1, 2.15, y, .9)):
+    for q in (("z", Z0, 1, -4.6, y, 1.0), ("z", Z0, 1, 2.55, y, .9), ("x", X1, -1, -1.42, y, .9), ("z", Z1, -1, 4.6, y, 1.0), ("x", X0, 1, 2.15, y, .9)):
         g.radiator(*q)
     g.light("LampaKorytarz", 0, c, -1.2, 1.1, 5.0, style="zarowka")
     g.light("LampaKorytarz2", 0, c, 2.3, .9, 4.5)
@@ -798,22 +798,22 @@ def babcia_inside(g, x0, x1, z0, z1, y, c):
     # meble
     q = g.slot
     q("Kanapa", "m_kanapa", -4.7, y, -.22, 180, only=("sofa_brown",))
-    q("Fotel", "m_fotel", -5.55, y, -1.95, 60, only=("fotel_uszak",))
+    q("Fotel", "m_fotel", -5.36, y, -1.95, 60, only=("fotel_uszak",))
     q("Stolik", "m_stolik_kawowy", -4.45, y, -1.35, 0)
-    q("Komoda", "m_komoda", -3.60, y, Z0 + .26, 0)
-    q("Telewizor", "telewizor_stary", -3.60, y, Z0 + .26, 0, "Komoda")
+    q("Komoda", "m_komoda", -3.50, y, Z0 + .29, 0)
+    q("Telewizor", "telewizor_stary", -3.50, y, Z0 + .29, 0, "Komoda")
     q("Zegar", "m_zegar", -2.45, y, .10, 180)
     q("Lampa", "m_lampa", -5.80, y, -2.98)
     q("Stol", "m_stol", -3.55, y, 1.70, 0)
     q("Wazon", "m_wazon", -3.55, y, 1.70, 0, "Stol")
-    for i, (x, z, w) in enumerate(((-3.95, 1.10, 0), (-3.15, 1.10, 0), (-3.95, 2.32, 180), (-3.15, 2.32, 180))):
+    for i, (x, z, w) in enumerate(((-3.95, .97, 0), (-3.15, .97, 0), (-3.95, 2.43, 180), (-3.15, 2.43, 180))):
         q(f"Krzeslo{i + 1}", "m_krzeslo", x, y, z, w)
     q("Lodowka", "m_lodowka", X0 + 2.86, y, Z1 - .42, 180)
     q("Mikrofala", "m_mikrofalowka", X0 + .32, y + .90, Z1 - .24, 180)
     q("Lozko", "m_lozko", 3.75, y, -1.40, 180)
     q("NocnaL", "m_szafka_nocna", 2.55, y, -.52, 180)
     q("Lampka", "lampka_biurkowa", 2.55, y, -.52, 180, "NocnaL")
-    q("Szafa", "m_szafa", X1 - .35, y, -2.58, 270)
+    q("Szafa", "m_szafa", X1 - .38, y, -2.62, 270)
     q("Skrzynia", "m_skrzynia", 1.55, y, -3.00, 0)
     q("Pianino", "m_pianino", 3.40, y, 2.60, 90)
     q("Maszyna", "m_maszyna", 4.6, y, 3.50, 180)
@@ -940,21 +940,21 @@ def tesciowa_inside(g, x0, x1, z0, z1, y, c):
     q = g.slot
     q("Kanapa", "m_kanapa", -3.5, y, Z0 + .60, 0)
     q("Stolik", "m_stolik_kawowy", -3.5, y, -1.45, 0)
-    q("Fotel", "m_fotel", -5.35, y, -1.75, 75)
+    q("Fotel", "m_fotel", -5.10, y, -1.75, 75)
     q("Lampa", "m_lampa", -5.62, y, -2.90)
-    q("Witryna", "m_witryna", -5.00, y, M - .32, 180)
+    q("Witryna", "m_witryna", -5.18, y, M - .33, 180)
     q("Regal", "m_regal", -1.80, y, M - .24, 180)
-    q("Zegar", "m_zegar", -1.50, y, Z0 + .20, 0)
+    q("Zegar", "m_zegar", -1.57, y, Z0 + .20, 0)
     q("KomodaHol", "m_komoda", H0 + .26, y, .30, 90)
     q("Akwarium", "m_akwarium", H0 + .26, y, .30, 90, "KomodaHol")
     q("Lustro", "m_lustro", H1 - .30, y, .05, 270)
     q("Parasole", "m_parasole", H1 - .22, y, Z0 + .22)
     q("Stol", "m_stol", -3.55, y, 2.15, 0)
     q("Wazon", "m_wazon", -3.55, y, 2.15, 0, "Stol")
-    for i, (x, z, w) in enumerate(((-3.95, 1.52, 0), (-3.15, 1.52, 0), (-3.95, 2.78, 180), (-3.15, 2.78, 180))):
+    for i, (x, z, w) in enumerate(((-3.95, 1.42, 0), (-3.15, 1.42, 0), (-3.95, 2.88, 180), (-3.15, 2.88, 180))):
         q(f"Krzeslo{i + 1}", "m_krzeslo", x, y, z, w)
     q("Pralka", "m_pralka", X0 + 1.61, y, Z1 - .37, 180)
-    q("Lodowka", "m_lodowka", X0 + .38, y, 1.50, 90)
+    q("Lodowka", "m_lodowka", X0 + .45, y, 1.52, 90)
     q("Mikrofala", "m_mikrofalowka", X0 + 2.70, y + .90, Z1 - .24, 180)
     q("Lozko", "m_lozko", 3.6, y, -.77, 180)
     q("NocnaL", "m_szafka_nocna", 2.42, y, .08, 180); q("NocnaP", "m_szafka_nocna", 4.78, y, .08, 180)
@@ -970,7 +970,7 @@ def tesciowa_inside(g, x0, x1, z0, z1, y, c):
     q("Gitara", "m_gitara", 5.60, y, 3.55, 215)
     q("Obraz", "m_obraz", 4.88, y, .52, 8)
     q("Skrzynia", "m_skrzynia", 3.6, y, -2.55, 0)
-    q("Paproc", "roslina_doniczkowa", -5.60, y, .35)
+    q("Paproc", "roslina_doniczkowa", -5.55, y, -.28)
     q("Paproc2", "roslina_doniczkowa", 2.30, y, .72)
     q("Grill", "m_grill", -3.6, .12, z1 + .42, 180)
     q("Krasnal", "m_krasnal", -.25, .12, z1 + .45, 180)
