@@ -135,6 +135,12 @@ const EXTRA_MODELS: Dictionary = {
 	"kredens": {"scale": 1.0, "dir": "meble"},  # 1.36 x 2.12 x 0.54
 	"sekretarzyk": {"scale": 1.0, "dir": "meble"},  # 1.04 x 1.09 x 0.59
 	"wiolonczela": {"scale": 1.0, "dir": "meble"},  # 0.47 x 1.37 x 0.44
+	"fortepian": {"scale": 1.0, "dir": "meble"},  # 1.43 x 0.93 x 1.40
+	"mebloscianka": {"scale": 1.0, "dir": "meble"},  # 2.14 x 2.06 x 0.45
+	"wersalka": {"scale": 1.0, "dir": "meble"},  # 1.97 x 0.90 x 0.90
+	"kwietnik": {"scale": 1.0, "dir": "meble"},  # 0.60 x 1.28 x 0.60
+	"akordeon": {"scale": 1.0, "dir": "meble"},  # 0.52 x 0.44 x 0.34
+	"frania": {"scale": 1.0, "dir": "meble"},  # 0.60 x 1.03 x 0.56
 	"globus": {"scale": 1.0, "dir": "meble"},  # 0.68 x 0.92 x 0.68
 }
 
@@ -395,6 +401,18 @@ const KINDS: Dictionary = {
 			"mass": [48, 62], "value": [1400, 3600], "durability": 80},
 	"m_wiolonczela": {"name": "Wiolonczela", "models": ["wiolonczela"],
 			"mass": [5, 8], "value": [3000, 9000], "durability": 15},
+	"m_fortepian": {"name": "Fortepian po cioci", "models": ["fortepian"],
+			"mass": [230, 270], "value": [9000, 26000], "durability": 45},
+	"m_mebloscianka": {"name": "Meblościanka na wysoki połysk", "models": ["mebloscianka"],
+			"mass": [95, 120], "value": [400, 1100], "durability": 45},
+	"m_wersalka": {"name": "Wersalka", "models": ["wersalka"],
+			"mass": [55, 72], "value": [250, 800], "durability": 120},
+	"m_kwietnik": {"name": "Kwietnik z paprotką", "models": ["kwietnik"],
+			"mass": [7, 11], "value": [80, 260], "durability": 20},
+	"m_akordeon": {"name": "Akordeon wujka Zenka", "models": ["akordeon"],
+			"mass": [9, 12], "value": [900, 3200], "durability": 35},
+	"m_frania": {"name": "Pralka Frania", "models": ["frania"],
+			"mass": [28, 36], "value": [150, 700], "durability": 160, "waterproof": true},
 	"m_globus": {"name": "Globus podłogowy", "models": ["globus"],
 			"mass": [9, 14], "value": [500, 1600], "durability": 40},
 }
@@ -403,7 +421,7 @@ const KINDS: Dictionary = {
 ## (biała sofa influencerki tam, gdzie teściowa miała kanapę). Rodzaj bez rodziny pasuje tylko do siebie.
 const FAMILY: Dictionary = {
 	"m_chesterfield": "sofa", "m_kredens": "szklo", "m_witryna": "szklo", "m_sekretarzyk": "biurko_m", "biurko_drewniane": "biurko_m",
-	"m_globus": "ozdoba", "m_wiolonczela": "instrument", "m_gitara": "instrument", "m_kanapa": "sofa", "m_sofa_biala": "sofa", "m_stolik_kawowy": "stolik", "m_stolik_marmur": "stolik",
+	"m_globus": "ozdoba", "m_wiolonczela": "instrument", "m_akordeon": "instrument", "m_wersalka": "sofa", "m_gitara": "instrument", "m_kanapa": "sofa", "m_sofa_biala": "sofa", "m_stolik_kawowy": "stolik", "m_stolik_marmur": "stolik",
 	"m_lozko": "lozko", "m_lozko_glamour": "lozko", "m_toaletka": "toaletka", "m_toaletka_led": "toaletka",
 	"m_fotel": "fotel", "m_fotel_jajo": "fotel", "m_lampa": "lampa_m", "m_lampa_ring": "lampa_m",
 	"m_krzeslo": "siedzisko", "m_hoker": "siedzisko", "m_szafa": "ubrania", "m_ubrania": "ubrania",

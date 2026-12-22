@@ -10,6 +10,12 @@ from missions import OUT, RES, SCN, R4, hood, kitchen, leaf_base, lever, mirror,
 from walkin import T, Walk
 
 
+# wystrój klatki: kamienica albo blok z windą
+OLD = dict(wall="@sciana_krem", la="@lamperia", pas="@lamperia_pas", iron="@zeliwo", hand="@drewno_ciemne", lift=False)
+NEW = dict(wall="@sciana_biala", la="@lamperia_blok", pas="@pas_blok", iron="@stal", hand="@guma", lift=True)
+ST = dict(OLD)
+
+
 def padded(f, w, h, slot, no=None):
     """Drzwi obite skórą na gwoździki, z wizjerem i numerem - jak w każdej starej klatce."""
     g = f.g
@@ -79,8 +85,8 @@ def run(g, x0, x1, za, zb, ya, yb, n, inner, tread="@lastryko", rail=True, close
         g.soft_hexa([[[V(a, b, e) for e in (lo, hi)] for b in (top - .035, top)] for a in (x0, x1)], tread, b=.009)
         g.poly([V(x0, top - r, z0), V(x1, top - r, z0), V(x1, top - .035, z0), V(x0, top - .035, z0)], "@listwa_biala", V(0, 0, -s))
         b0, b1 = (ya, ya) if closed else (sof(z0), sof(z1))
-        g.poly([V(xi, b0, z0), V(xi, b1, z1), V(xi, top - .035, z1), V(xi, top - .035, z0)], "@lamperia" if closed else "@listwa_biala", V(side, 0, 0))
-        g.box(*sorted((xi - side * .10, xi - side * .02)), top, top + .004, min(z0, z1) + .02, max(z0, z1) - .02, "@lamperia_pas", "b", skip=("y0",))
+        g.poly([V(xi, b0, z0), V(xi, b1, z1), V(xi, top - .035, z1), V(xi, top - .035, z0)], ST["la"] if closed else "@listwa_biala", V(side, 0, 0))
+        g.box(*sorted((xi - side * .10, xi - side * .02)), top, top + .004, min(z0, z1) + .02, max(z0, z1) - .02, ST["pas"], "b", skip=("y0",))
     if not closed:
         g.poly([V(x0, sof(za), za), V(x1, sof(za), za), V(x1, sof(zb), zb), V(x0, sof(zb), zb)], "@sufit", V(0, -1, 0))
     dz, dy = zb - za, yb - ya
@@ -97,38 +103,38 @@ def run(g, x0, x1, za, zb, ya, yb, n, inner, tread="@lastryko", rail=True, close
     if rail:
         x = xi - side * .06
         hand = lambda z: ya + r + k * (z - za) + .90
-        F.sweep(g, [V(x, hand(za) , za), V(x, hand(zb), zb)], .030, "@drewno_ciemne", 12)
-        F.sweep(g, [V(x, hand(za) - .06, za), V(x, hand(zb) - .06, zb)], .010, "@zeliwo", 6)
+        F.sweep(g, [V(x, hand(za) , za), V(x, hand(zb), zb)], .030, ST["hand"], 12)
+        F.sweep(g, [V(x, hand(za) - .06, za), V(x, hand(zb) - .06, zb)], .010, ST["iron"], 6)
         for i in range(n):
             for q in (.25, .75):
                 z = za + (i + q) * d
                 b = ya + (i + 1) * r
-                g.box(x - .008, x + .008, b, hand(z) - .055, z - .008, z + .008, "@zeliwo")
+                g.box(x - .008, x + .008, b, hand(z) - .055, z - .008, z + .008, ST["iron"])
                 m = b + .45
                 if q < .5:
-                    g.box(x - .015, x + .015, m - .03, m + .03, z - .015, z + .015, "@zeliwo")
+                    g.box(x - .015, x + .015, m - .03, m + .03, z - .015, z + .015, ST["iron"])
                 else:
                     for e in (-1, 1):
-                        F.sweep(g, [V(x, m + e * .10, z), V(x, m + e * .16, z + .035), V(x, m + e * .215, z + .012), V(x, m + e * .18, z - .012)], .005, "@zeliwo", 5)
+                        F.sweep(g, [V(x, m + e * .10, z), V(x, m + e * .16, z + .035), V(x, m + e * .215, z + .012), V(x, m + e * .18, z - .012)], .005, ST["iron"], 5)
         g.ramps.append(("Porecz", V(x, (hand(za) + hand(zb)) / 2 - .43, (za + zb) / 2), (.05, .82 * math.cos(a), ln), a, 0.0))
 
 
 def post(g, x, z, y, h=1.08):
-    F.lathe(g, (x, y, z), (0, 1, 0), [(.040, 0), (.040, .05), (.022, .07), (.022, h - .12), (.034, h - .10), (.034, h - .06), (.020, h - .04)], "@zeliwo", 12)
-    F.lathe(g, (x, y + h - .04, z), (0, 1, 0), [(.020, 0), (.046, .03), (.050, .055), (.036, .085), (0, .098)], "@drewno_ciemne", 16)
+    F.lathe(g, (x, y, z), (0, 1, 0), [(.040, 0), (.040, .05), (.022, .07), (.022, h - .12), (.034, h - .10), (.034, h - .06), (.020, h - .04)], ST["iron"], 12)
+    F.lathe(g, (x, y + h - .04, z), (0, 1, 0), [(.020, 0), (.046, .03), (.050, .055), (.036, .085), (0, .098)], ST["hand"], 16)
 
 
 def iron(g, a, b, y, h=1.0):
     """Prosty odcinek żelaznej balustrady, z kolizją."""
     A, B = V(a[0], y, a[1]), V(b[0], y, b[1])
     n = max(2, int(np.linalg.norm(B - A) / .14))
-    F.sweep(g, [A + V(0, h, 0), B + V(0, h, 0)], .030, "@drewno_ciemne", 12)
+    F.sweep(g, [A + V(0, h, 0), B + V(0, h, 0)], .030, ST["hand"], 12)
     for v in (h - .06, .08):
-        F.sweep(g, [A + V(0, v, 0), B + V(0, v, 0)], .010, "@zeliwo", 6)
+        F.sweep(g, [A + V(0, v, 0), B + V(0, v, 0)], .010, ST["iron"], 6)
     for i in range(1, n):
         p = A + (B - A) * i / n
-        g.box(p[0] - .008, p[0] + .008, y + .08, y + h - .05, p[2] - .008, p[2] + .008, "@zeliwo")
-        g.box(p[0] - .015, p[0] + .015, y + .42, y + .48, p[2] - .015, p[2] + .015, "@zeliwo")
+        g.box(p[0] - .008, p[0] + .008, y + .08, y + h - .05, p[2] - .008, p[2] + .008, ST["iron"])
+        g.box(p[0] - .015, p[0] + .015, y + .42, y + .48, p[2] - .015, p[2] + .015, ST["iron"])
     x0, x1 = sorted((a[0], b[0])); z0, z1 = sorted((a[1], b[1]))
     g.boxes.append(("Balustrada", x0 - .03, x1 + .03, y, y + h, z0 - .03, z1 + .03))
 
@@ -162,6 +168,212 @@ def neighbour(g, c, side, z, y, kind, seed):
             o = f.P(-e * .70 + d, 0, .20)
             g.soft_hexa([[[V(o[0] + a * .13, y + b, o[2] + q_) for q_ in (-.045, .045)] for b in (0, .022)] for a in (-1, 1)], "@guma", b=.008)
             F.lathe(g, (o[0] + side * .05, y + .018, o[2]), (0, 1, 0), [(.050, 0), (.046, .035), (.026, .055), (0, .06)], ("@tk_roz", "@tk_granat")[r.randrange(2)], 14)
+
+
+def lift_parts():
+    """Kabina windy (0 = próg, w głąb +X) i jedno skrzydło drzwi szybu (0 = środek otworu, w stronę +Z)."""
+    g = Walk("winda_kabina")
+    d, h, w = 1.86, 2.30, .85
+    lam, st = "@laminat", "@stal"
+    g.poly([V(0, 0, -w), V(d, 0, -w), V(d, 0, w), V(0, 0, w)], "@linoleum", V(0, 1, 0))
+    g.box(-.012, .05, -.03, .004, -w, w, st, "b")
+    g.poly([V(0, h, -w), V(d, h, -w), V(d, h, w), V(0, h, w)], "@bl_biala", V(0, -1, 0))
+    walls = [Facade(g, V(d / 2, 0, -w), V(0, 0, 1), 1, 0, 3, lam), Facade(g, V(d / 2, 0, w), V(0, 0, -1), 1, 0, 3, lam), Facade(g, V(d, 0, 0), V(-1, 0, 0), 1, 0, 3, lam)]
+    for f, ww in zip(walls, (d, d, 2 * w)):
+        f.quad(-ww / 2, ww / 2, 0, h, 0, lam)
+        n = 3
+        for i in range(n):
+            u = -ww / 2 + ww * i / n
+            F.rb(f, u + .012, u + ww / n - .012, .16, 1.00, 0, .012, lam, .006); F.rb(f, u + .012, u + ww / n - .012, 1.04, h - .06, 0, .012, lam, .006)
+        F.rb(f, -ww / 2, ww / 2, .0, .14, 0, .016, "@guma", .004)
+        for v in (1.02,):
+            F.rb(f, -ww / 2, ww / 2, v - .014, v + .014, 0, .018, st, .004)
+    for x, z in ((.0, -w), (.0, w), (d - .03, -w), (d - .03, w)):          # stalowe narożniki
+        g.box(x, x + .03, 0, h, min(z, z - .03 * np.sign(z)), max(z, z - .03 * np.sign(z)), st)
+    for f, ww in ((walls[0], d), (walls[2], 2 * w)):                       # poręcz
+        F.sweep(g, [f.P(-ww / 2 + .12, .92, .075), f.P(ww / 2 - .12, .92, .075)], .016, "@chrom", 12)
+        for u in (-ww / 2 + .18, 0, ww / 2 - .18):
+            F.sweep(g, [f.P(u, .92, .01), f.P(u, .92, .075)], .009, "@chrom", 8)
+    f = walls[2]
+    F.rb(f, -.42, .42, 1.14, 2.02, 0, .022, st, .008); f.quad(-.39, .39, 1.17, 1.99, .024, "lustro" if False else "@chrom")
+    for v0, v1, u0, u1 in ((1.62, 1.70, -.30, .05), (1.40, 1.46, .02, .30)):   # odblask
+        g.poly([f.P(u0, v0, .025), f.P(u0 + .06, v0, .025), f.P(u1, v1 + .2, .025), f.P(u1 - .06, v1 + .2, .025)], "@papier", f.n)
+    # panel z guzikami: jak Lift.button_at
+    f = Facade(g, V(.42, 0, w), V(0, 0, -1), 1, 0, 3, st)
+    F.rb(f, -.13, .13, .86, 1.92, .010, .026, st, .010)
+    F.rb(f, -.115, .115, 1.69, 1.83, .024, .034, "@bl_czarna", .006)
+    for i in range(5):
+        v = .98 + i * .13
+        F.lathe(g, f.P(0, v, .026), f.n, [(.044, 0), (.042, .006), (.034, .009), (.031, .020), (0, .023)], "@bl_biala" if i else "@bl_czerwona", 22)
+        g.decal_on(f, 0, v - .026, .052, .052, i, 0, .051, "blok")
+    F.lathe(g, f.P(0, .905, .026), f.n, [(.018, 0), (.016, .008), (0, .011)], "@tasma", 14)
+    for i in range(5):
+        f.box(-.06, .06, 1.60 + i * .014, 1.606 + i * .014, .026, .029, "@czarny")
+    for u in (-.115, .115):
+        for v in (.875, 1.905):
+            F.lathe(g, f.P(u, v, .026), f.n, [(.007, 0), (0, .004)], "@zeliwo", 8)
+    F.rb(f, .16, .27, 1.02, 1.05, .010, .022, "@czarny", .004)                                              # przypalony kawałek
+    f = walls[1]
+    g.decal_on(f, .10, 1.22, .46, .46, 5, 0, .016, "blok"); g.decal_on(f, -.52, 1.30, .42, .42, 7, .04, .016, "blok")
+    f = walls[0]
+    g.decal_on(f, -.35, 1.28, .50, .50, 8, -.03, .016, "blok"); g.decal_on(f, .45, 1.40, .30, .30, 9, .06, .016, "blok"); g.decal_on(f, .28, 1.16, .30, .30, 9, .06, .016, "klatka")
+    F.rb(Facade(g, V(d / 2, h, 0), V(0, -1, 0), 1, 0, 1, "@swiatlo") if False else walls[2], -.01, .01, .3, .31, 0, .001, lam, .0005)
+    g.box(d / 2 - .34, d / 2 + .34, h - .045, h, -.20, .20, st); g.box(d / 2 - .30, d / 2 + .30, h - .05, h - .044, -.16, .16, "@swiatlo")
+    for i in range(9):                                                                                      # kratka lampy
+        g.box(d / 2 - .29 + i * .0725, d / 2 - .284 + i * .0725, h - .062, h - .046, -.17, .17, st)
+    g.write(f"{OUT}/winda_kabina.glb")
+    g = Walk("winda_drzwi")
+    g.box(-.022, .022, .004, 2.135, 0, .58, "@bl_niebieska")
+    for sg in (-1, 1):
+        f = Facade(g, V(sg * .022, 0, .29), V(sg, 0, 0), 1, 0, 3, "@bl_niebieska")
+        q = f.u[2]
+        F.rb(f, -.24, .24, .10, .86, 0, .008, "@bl_niebieska", .006); F.rb(f, -.24, .24, 1.72, 2.06, 0, .008, "@bl_niebieska", .006)
+        F.rb(f, -.10, .10, .98, 1.62, 0, .010, "@stal", .010); f.quad(-.075, .075, 1.005, 1.595, .011, "@ekran")
+        F.rb(f, -.29, .29, .004, .085, 0, .005, "@stal", .003)
+        F.rb(f, *sorted((q * -.288, q * -.262)), .09, 2.13, 0, .010, "@guma", .003)
+    g.write(f"{OUT}/winda_drzwi.glb")
+
+
+def winda():
+    """Blok z wielkiej płyty: loggie, klatka z windą na 400 kg i M-4 na czwartym piętrze."""
+    ST.update(NEW)
+    lift_parts()
+    g = Walk("winda")
+    x0, x1, z0, z1 = -8.95, 8.95, -2.85, 4.45
+    Y = [.15, 3.15, 6.15, 9.15, 12.15]
+    ct, H, sx = 14.85, 15.25, 2.86
+    m = g.mass(x0, x1, z0, z1, 0, H + .5, "panel")
+    n, s = m.n, m.s
+    for f in (n, s, m.e, m.w):
+        f.zone(0, "plaster2"); f.zone(Y[1] - .25, "panel")
+    n.door(-sx, 1.3, 2.35, Y[0], light=.35, fr="frame_dark", rev="concrete", sur=None, leaf="drzwi_kamienica", hinge=1, canopy="concrete", name="Brama")
+    n.box(-sx + .92, -sx + 1.24, 1.15, 1.70, 0, .07, "metal_light", "d")              # domofon
+    for j in range(5):
+        for i in range(2):
+            n.box(-sx + .98 + i * .10, -sx + 1.04 + i * .10, 1.21 + j * .065, 1.25 + j * .065, .07, .08, "frame_dark", "d")
+    g.decal_on(n, -sx - 1.25, 1.95, .60, .60, 10, 0, .012, "blok"); g.decal_on(n, -sx - 1.25, 1.10, .52, .52, 15, 0, .012, "blok")
+    X = [-7.05, -4.60, -2.05, .12, sx, 5.35, 7.45]
+    k = dict(fr="frame_white", sill="concrete")
+    pal = ["plaster2", "door", "white", "corr", "plaster2"]
+    for lv, y in enumerate(Y):
+        for i, x in enumerate(X):
+            real = i == 4 or (lv == 4 and x < 1.5)
+            if i == 4:
+                if lv:
+                    n.win(-x, y + .95, 1.0, 1.35, **k)
+                continue
+            w = 1.6 if i in (0, 5, 6) else 1.25
+            if lv == 0:
+                n.win(-x, y + .95, w, 1.35, nx=2, **k)
+                n.grille(-x, y + .95, w, 1.35) if hasattr(n, "grille") else None
+            elif i in (1, 6):
+                n.balcony(-x, y + .02, 2.3, 1.0, "solid", panel=pal[(lv * 2 + i) % 5], junk=(lv + i) % 3 != 0, door=False)
+                n.win(-x, y + .85, w, 1.42, nx=2, **k) if real else (n.win(-x - .35, y + .1, .85, 2.1, nx=1, fr="frame_white", sill=None), n.win(-x + .50, y + .85, .8, 1.35, nx=1, fr="frame_white", sill=None))
+            else:
+                n.win(-x, y + .85, w, 1.42, nx=2, **k)
+        for f in (n, s, m.e, m.w):
+            if lv:
+                f.band(y - .13, .05, .015, "concrete", ext=False)
+        for x, w, h, v in ((-7.30, 1.5, 1.4, .85), (-5.00, 1.25, 1.4, .85), (-2.46, .7, .7, 1.50), (.12, 1.10, 1.35, .95), (6.9, 1.6, 1.4, .85)):
+            s.win(x, y + v, w, h, nx=2 if w > 1 else 1, **k)
+        if lv < 4:
+            s.win(sx, y + 1.5 + .95, 1.0, 1.25, **k)
+    for x in (-5.98, -.98, 1.40, 4.32):                                                 # styki płyt
+        n.box(-x - .025, -x + .025, Y[1] - .2, H + .3, 0, .012, "concrete", back=False); s.box(x - .025, x + .025, Y[1] - .2, H + .3, 0, .012, "concrete", back=False)
+    for f in (n, s, m.e, m.w):
+        f.band(H + .32, .20, .06, "concrete")
+    for q in (m.e, m.w):
+        q.poster(0, 1.0, 2.2)
+    g.decal_on(m.w, 0, 9.0, 3.2, 3.2, 10, 0, .012, "blok"); g.decal_on(m.e, 0, 9.0, 3.2, 3.2, 10, 0, .012, "blok")
+    g.flat(x0, x1, z0, z1, H, .5, "panel")
+    g.stairhead(5.35, -1.2, H, 2.6, 2.4, 2.5, "plaster2")                               # maszynownia
+    for x in (-7.2, -3.0, .4, 7.9):
+        g.vent(x, 1.8, H, .7, .16)
+    g.antenna(-5.2, 1.4, H, 2.8); g.antenna(1.6, 3.2, H, 2.2); g.dish((-4.0, H + .85, -2.2), (.3, .5, -.9)); g.skylight(sx, 1.6, H)
+    s.pipe(-4.0, .1, H - .1); s.pipe(4.9, .1, H - .1)
+    staircase(g, sx, z0, z1, Y, ct)
+    flat_m4(g, x0, z0, z1, Y[4], ct)
+    g.foot = [x0, x1, z0, z1]
+    g.style = "com"
+    g.finish()
+    g.write(f"{OUT}/winda.glb")
+    g.mission = {"mission_title": "Winda Jaka Jest, Każdy Widzi", "mission_pay": 1.2, "mission_time": 1.15, "district": 1,
+                 "mission_text": "Winda działa. Do 400 kilo. Fortepian ma 250, wy macie po 80, a meblościanka i tak nie wejdzie."}
+    lift = ('[node name="Winda" type="Node3D" parent="Shell" unique_id=71530022]\n'
+            f'transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, {sx + 1.36:g}, {Y[0]:g}, -1.32)\nscript = ExtResource("lift")\n'
+            f'floors = PackedFloat32Array({", ".join(f"{y - Y[0]:g}" for y in Y)})\n')
+    g.scene(f"{SCN}/winda.tscn", RES + "winda.glb", "blok z windą", (4, 0, 6, 17), 17.8, weight=1.0, extra=[lift], scripts={"lift": "res://scripts/houses/lift.gd"})
+    ST.update(OLD)
+
+
+def flat_m4(g, x0, z0, z1, y, c):
+    """M-4 po cioci: tapeta w koła, boazeria w przedpokoju, meblościanka i fortepian na środku."""
+    X0, X1, Z0, Z1 = x0 + T, 1.30, z0 + T, z1 - T
+    xa, xb, za, zb, xc, xd, h = -1.16, -5.98, -.32, 1.50, -1.16, -3.30, .06
+    pk = "@podloga_parkiet"
+    g.arch("x", xa, -2.20, -.62, y, y + 2.25)
+    g.inner_door("DrzwiKuchnia", "z", za, .55, y, w=.95, hinge=1, swing=1)
+    g.inner_door("DrzwiPokojDziecka", "x", xb, .55, y, w=.95, hinge=1, swing=-1)
+    g.inner_door("DrzwiSypialnia", "z", zb, -5.35, y, w=.95, hinge=-1, swing=1)
+    g.inner_door("DrzwiLazienka", "z", zb, -2.10, y, w=.9, hinge=-1, swing=1, leaf="drzwi_lazienka")
+    g.room(R4(xa + h, X1, Z0, za - h), y, c, "@sciana_krem", "@linoleum", lower=(1.30, "@boazeria"))
+    g.room(R4(xa + h, X1, za + h, Z1), y, c, "@sciana_zielen", "@plytki_szachownica")
+    g.room(R4(xb + h, xa - h, Z0, zb - h), y, c, "@tapeta_prl", pk)
+    g.room(R4(X0, xb - h, Z0, zb - h), y, c, "@sciana_granat", "@wykladzina")
+    g.room(R4(X0, xd - h, zb + h, Z1), y, c, "@tapeta_retro", pk)
+    g.room(R4(xd + h, xc - h, zb + h, Z1), y, c, "@sciana_biala", "@plytki_wzor", lower=(1.50, "@plytki_metro"))
+    thresholds(g)
+    g.slab(x0 + .05, X1 + .1, y - .2, y, z0 + .05, z1 - .05, name="Podloga")
+    g.slab(x0 + .05, X1 + .1, c, c + .1, z0 + .05, z1 - .05, name="Sufit")
+    kitchen(g, xa + h, Z1, y, [("zlew", .75), ("szuflady", .32), ("plyta", .55)], top="@blat_kamien", win=(-.45, .70, .95 - .04))
+    toilet(g, "SedesBlok", -1.62, y, Z1 - .37, 180)
+    g.prop("UmywalkaBlok", "res://nowe_assety/sink_pedestal.glb", xc - h - .27, y, 2.55, 270, .95); mirror(g, "x", xc - h, -1, 2.55, y + 1.32, .5, .65)
+    for x, w in ((-7.05, 1.4), (-4.60, 1.1), (-2.05, 1.1), (.12, .9)):
+        g.radiator("z", Z0, 1, x, y, w)
+    for x in (-7.30, -5.0):
+        g.radiator("z", Z1, -1, x, y, 1.1)
+    for a in (("z", Z0, 1, -7.05, y + 2.42, 2.2), ("z", Z0, 1, -4.60, y + 2.42, 1.8), ("z", Z0, 1, -2.05, y + 2.42, 1.6), ("z", Z1, -1, -7.30, y + 2.40, 2.0), ("z", Z1, -1, -5.0, y + 2.40, 1.7)):
+        curtain_rod(g, *a)
+    for n, x, z, e, r, st in (("Salon", -3.55, -.55, 1.5, 5.2, "wisz"), ("Dziecko", -7.35, -.55, 1.3, 4.6, "klosz"), ("Przedpokoj", .1, -1.45, 1.1, 4.0, "klosz"), ("Kuchnia", .1, 1.9, 1.4, 4.6, "klosz"), ("Lazienka", -2.2, 2.9, 1.0, 3.4, "klosz"), ("Sypialnia", -6.0, 2.85, 1.3, 4.6, "wisz")):
+        g.light("Lampa" + n, x, c, z, e, r, (1, .88, .70), style=st)
+    for a in (("x", X1, -1, -.62, y, 2), ("z", za + h, 1, 1.16, y), ("x", xa - h, -1, -.42, y), ("z", zb + h, 1, -4.74, y), ("x", xb - h, -1, -.12, y), ("z", zb - h, -1, -1.42, y)):
+        g.switch(*a[:5], *(a[5:] or (1,)))
+    for a in (("x", xb + h, 1, -2.2, y), ("x", X0, 1, -2.1, y), ("x", X0, 1, 2.0, y), ("z", Z1, -1, -4.0, y), ("x", X1, -1, 1.0, y)):
+        g.socket(*a)
+    g.ghost("x", X1, -1, -2.25, y + 1.55, .30, .40); g.ghost("z", zb - h, -1, -7.4, y + 1.45, .7, .5); g.ghost("x", xd - h, -1, 3.2, y + 1.4, .6, .45)
+    D = lambda *a: g.decal(*a[:-1], a[-1], .006, "blok")
+    g.decal("x", xb - h, -1, -1.45, y + 1.25, .75, .75, 8, .02, .006, "blok"); g.decal("x", X0, 1, .75, y + 1.35, .60, .60, 9, -.06, .006, "blok")
+    g.decal("x", X1, -1, 2.90, y + 1.40, .55, .55, 6); g.decal("x", xa + h, 1, -.46, y + .95, .30, .30, 13)
+    q = g.slot
+    # duży pokój
+    q("Fortepian", "m_fortepian", -3.75, y, -.95, 180)
+    q("Mebloscianka", "m_mebloscianka", xb + h + .245, y, -1.30, 90)
+    q("Wersalka", "m_wersalka", -3.72, y, zb - h - .47, 180)
+    q("Akordeon", "m_akordeon", -5.05, y, 1.10, 160)
+    q("Kwietnik", "m_kwietnik", -5.02, y, -2.02, 20)
+    q("FotelBlok", "m_fotel", -1.76, y, -.08, 270, only=("fotel_rozkladany",))
+    # pokój dziecka, które ma 34 lata
+    q("BiurkoDziecka", "biurko_drewniane", X0 + .45, y, -1.70, 90); q("KomputerDziecka", "komputer", X0 + .45, y, -1.70, 90, "BiurkoDziecka")
+    q("FotelBiurowy", "fotel_biurowy", -7.40, y, -1.55, 250)
+    q("RegalDziecka", "m_regal", X0 + .20, y, -.35, 90)
+    q("GitaraDziecka", "m_gitara", -6.40, y, -2.15)
+    q("GlosnikDziecka", "sprzet_audio", X0 + .30, y, .55, 90)
+    q("KartonDziecka", "pudlo", -7.0, y, 1.10, 180, only=("box_taped",)); q("KartonDziecka2", "pudlo", -7.0, y, 1.10, 180, "KartonDziecka", only=("box_taped",))
+    # sypialnia
+    q("Lozko", "m_lozko", X0 + 1.10, y, 2.95, 90)
+    q("Szafa", "m_szafa", -4.12, y, zb + h + .36, 0)
+    q("Komoda", "m_komoda", -3.92, y, Z1 - .30, 180); q("TelewizorStary", "telewizor_stary", -3.92, y, Z1 - .30, 180, "Komoda")
+    q("Dywan", "dywan", -2.45, y, -2.12, 0)
+    q("Walizka", "m_walizka", -5.95, y, 3.72, 0)
+    # kuchnia, łazienka, przedpokój
+    q("Frania", "m_frania", xd + h + .36, y, 3.70, 90)
+    q("Lodowka", "m_lodowka", X1 - .42, y, Z1 - .42, 180)
+    q("StolKuchnia", "m_stol", X1 - .56, y, 1.30, 90); q("Krzeslo1", "m_krzeslo", -.02, y, .95, 90); q("Krzeslo2", "m_krzeslo", -.02, y, 1.62, 90)
+    q("Sloiki", "m_sloiki", 1.0, y, 2.75, 270)
+    q("Rower", "m_rower", .10, y, -2.12, 90)
+    q("Parasole", "m_parasole", -.90, y, -.58)
+    q("Gazety", "m_gazety", 1.02, y, -.56, 0)
+    g.zones = [(X0, X1, y - .1, c, Z0, Z1)]
 
 
 def czwarte():
@@ -249,11 +461,14 @@ def staircase(g, sx, z0, z1, Y, ct):
     Z0, Z1 = z0 + T, z1 - T                             # -2.57..4.17
     f0, f1 = -.15, 2.55                                 # biegi między podestami
     A, B = (a, sx - .06), (sx + .06, b)
-    wh, la = "@sciana_krem", "@lamperia"
+    wh, la = ST["wall"], ST["la"]
     dz = -1.32                                          # drzwi do mieszkań
     M = [(p + q) / 2 for p, q in zip(Y, Y[1:])]
     g.inner_door("DrzwiMieszkanie", "x", a - .10, dz, Y[4], w=1.0, h=2.1, t=.20, leaf="drzwi_mieszkanie", hinge=1, swing=-1, slot="@drewno_mahon")
     top = Y[4]
+    if ST["lift"]:
+        for i, y in enumerate(Y):
+            g.arch("x", b + .0625, dz - .58, dz + .58, y, y + 2.14, t=.125, slot="@stal")
     # ściany: krem, a na dole zielona lamperia z ciemnym paskiem, która idzie za schodami
     L = 1.30
     for c, side in ((a, 1), (b, -1)):
@@ -262,10 +477,10 @@ def staircase(g, sx, z0, z1, Y, ct):
         g.wall_col("x", c - side * .03, Z0, Z1, Y[0], ct, .06, hs)
         q = c + side * .004
         def slope(ya, yb, za, zb):
-            for d, v0, v1, sl in ((0, 0, L, la), (.002, L, L + .035, "@lamperia_pas")):
+            for d, v0, v1, sl in ((0, 0, L, la), (.002, L, L + .035, ST["pas"])):
                 g.poly([V(q + side * d, ya + v0, za), V(q + side * d, yb + v0, zb), V(q + side * d, yb + v1, zb), V(q + side * d, ya + v1, za)], sl, V(side, 0, 0))
         def level(y, u0, u1):
-            for d, v0, v1, sl in ((0, 0, L, la), (.002, L, L + .035, "@lamperia_pas")):
+            for d, v0, v1, sl in ((0, 0, L, la), (.002, L, L + .035, ST["pas"])):
                 g.plane("x", q + side * d, u0, u1, y + v0, y + v1, side, [(0, sl)], hs)
         for i in range(5):
             level(Y[i], Z0, f0)
@@ -279,7 +494,7 @@ def staircase(g, sx, z0, z1, Y, ct):
         g.plane("z", c, a, b, Y[0], ct, side, [(0, wh)], hs)
         g.wall_col("z", c - side * .03, a, b, Y[0], ct, .06, hs)
         for y in (Y if side > 0 else M):
-            for d, v0, v1, sl in ((.004, 0, L, la), (.006, L, L + .035, "@lamperia_pas")):
+            for d, v0, v1, sl in ((.004, 0, L, la), (.006, L, L + .035, ST["pas"])):
                 g.plane("z", c + side * d, a, b, y + v0, y + v1, side, [(0, sl)], hs)
     g.poly([V(a, ct, Z0), V(b, ct, Z0), V(b, ct, Z1), V(a, ct, Z1)], "@sufit", V(0, -1, 0))
     g.slab(a - .2, b + .2, ct, ct + .1, Z0 - .1, Z1 + .1, name="SufitKlatka")
@@ -293,7 +508,7 @@ def staircase(g, sx, z0, z1, Y, ct):
             g.slab(a - .05, b + .05, y - t, y, za, zb, name="Podest")
         k = .10                                        # ciemna obwódka
         for r in ((a + .06, b - .06, za + .06, za + .06 + .05), (a + .06, b - .06, zb - .11, zb - .06), (a + .06, a + .11, za + .11, zb - .11), (b - .11, b - .06, za + .11, zb - .11)):
-            g.poly([V(r[0], y + .002, r[2]), V(r[1], y + .002, r[2]), V(r[1], y + .002, r[3]), V(r[0], y + .002, r[3])], "@lamperia_pas", V(0, 1, 0))
+            g.poly([V(r[0], y + .002, r[2]), V(r[1], y + .002, r[2]), V(r[1], y + .002, r[3]), V(r[0], y + .002, r[3])], ST["pas"], V(0, 1, 0))
     deck(Y[0], Z0, f1, 1, under=False)
     g.slab(a - .3, b + .3, -.05, Y[0], z0 + .05, f1 + .1, name="Podloga")
     for y in Y[1:]:
@@ -315,9 +530,30 @@ def staircase(g, sx, z0, z1, Y, ct):
     for i in range(6):
         F.rb(f, -.42 + i * .14, -.285 + i * .14, .02, 1.30, 0, .028, "@drewno_ciemne", .006)
     for v in (.25, 1.05):
-        F.rb(f, -.42, .42, v - .05, v + .05, .024, .044, "@drewno_ciemne", .006); F.rb(f, .16, .44, v - .018, v + .018, .044, .052, "@zeliwo", .004)
+        F.rb(f, -.42, .42, v - .05, v + .05, .024, .044, "@drewno_ciemne", .006); F.rb(f, .16, .44, v - .018, v + .018, .044, .052, ST["iron"], .004)
     F.rb(f, -.36, -.28, .62, .72, .028, .050, "@zloto", .008); F.lathe(g, f.P(-.32, .655, .05), f.n, [(.012, 0), (0, .002)], "@czarny", 10)
     g.decal_on(f, .02, .60, .40, .40, 13, .03, .032, "klatka")
+    if ST["lift"]:
+        block_hall(g, a, b, dz, Y, M, Z1)
+    else:
+        old_hall(g, sx, a, b, dz, Y, M)
+    # liczniki prądu i rury na półpiętrach, kaloryfer na dole
+    for i, y in enumerate(M):
+        f = Facade(g, V(a, y, 3.75), V(1, 0, 0), 1, 0, 3, "@grzejnik")
+        F.sweep(g, [V(a + .05, y - 1.4 if i else Y[0], Z1 - .06), V(a + .05, y + 1.62, Z1 - .06)], .022, "@grzejnik", 10)
+        for v in (.4, 1.2):
+            F.rb(Facade(g, V(a, y, Z1 - .06), V(1, 0, 0), 1, 0, 3, "@stal"), -.035, .035, v, v + .03, 0, .08, "@stal", .004)
+    F.sweep(g, [V(a + .05, M[3] + 1.5, Z1 - .06), V(a + .05, ct, Z1 - .06)], .022, "@grzejnik", 10)
+    g.radiator("z", f1, -1, sx + .1, Y[0], .1) if False else None
+    for i, y in enumerate(Y):
+        g.light(f"LampaKlatka{i}", sx, (Y[i + 1] - .2) if i < 4 else ct, -1.4, 1.25, 4.6, (1, .84, .62), "klosz")
+    for i, y in enumerate(M):
+        g.light(f"LampaPolpietro{i}", sx, (M[i + 1] - .2) if i < 3 else ct, 3.35, .8, 3.8, (1, .84, .62), "klosz")
+    for i, y in enumerate(Y):
+        g.switch("x", *((a, 1) if ST["lift"] else (b, -1)), -2.30, y)
+
+
+def old_hall(g, sx, a, b, dz, Y, M):
     # skrzynki na listy, tablica ogłoszeń, gaśnica
     f = Facade(g, V(b, Y[0], .75), V(-1, 0, 0), 1, 0, 3, "@bl_mieta")
     f = Facade(g, V(b, Y[0], -1.55), V(-1, 0, 0), 1, 0, 3, "@zeliwo")
@@ -346,20 +582,59 @@ def staircase(g, sx, z0, z1, Y, ct):
             neighbour(g, a, 1, dz, Y[i], (0, 1, 2)[i % 3], i * 2 + 1)
         neighbour(g, b, -1, dz - .0, Y[i], (1, 0, 0, 2)[i - 1], i * 3)
     p = g.openings[-1]
-    # liczniki prądu i rury na półpiętrach, kaloryfer na dole
-    for i, y in enumerate(M):
-        f = Facade(g, V(a, y, 3.75), V(1, 0, 0), 1, 0, 3, "@grzejnik")
-        F.sweep(g, [V(a + .05, y - 1.4 if i else Y[0], Z1 - .06), V(a + .05, y + 1.62, Z1 - .06)], .022, "@grzejnik", 10)
-        for v in (.4, 1.2):
-            F.rb(Facade(g, V(a, y, Z1 - .06), V(1, 0, 0), 1, 0, 3, "@stal"), -.035, .035, v, v + .03, 0, .08, "@stal", .004)
-    F.sweep(g, [V(a + .05, M[3] + 1.5, Z1 - .06), V(a + .05, ct, Z1 - .06)], .022, "@grzejnik", 10)
-    g.radiator("z", f1, -1, sx + .1, Y[0], .1) if False else None
+
+
+def mailboxes(g, f, cols):
+    F.rb(f, -.66, .66, 1.00, 1.86, 0, .16, "@zeliwo", .012)
+    for i in range(4):
+        for j in range(3):
+            u, v = -.485 + i * .323, 1.155 + j * .275
+            F.rb(f, u - .150, u + .150, v - .125, v + .125, .155, .176, cols[(i + j) % len(cols)], .008)
+            f.box(u - .10, u + .10, v + .062, v + .078, .176, .179, "@czarny")
+            F.rb(f, u - .05, u + .05, v - .01, v + .025, .175, .180, "@papier", .001)
+            F.lathe(g, f.P(u, v - .062, .176), f.n, [(.012, 0), (.012, .006), (0, .006)], "@zloto", 10)
+            if (i * 3 + j) % 4 == 1:
+                f.box(u - .08, u + .07, v + .066, v + .10, .15, .235, "@papier"); f.box(u - .06, u + .08, v + .070, v + .118, .15, .215, "@tk_roz")
+
+
+def block_hall(g, a, b, dz, Y, M, Z1):
+    """Klatka w bloku: drzwi windy na każdym piętrze, skrzynki, tablica na półpiętrze, zsyp, malowane numery."""
+    D = lambda c, side, z, y, w, cell, t=0.0: g.decal("x", c, side, z, y, w, w, cell, t, .010, "blok")
     for i, y in enumerate(Y):
-        g.light(f"LampaKlatka{i}", sx, (Y[i + 1] - .2) if i < 4 else ct, -1.4, 1.25, 4.6, (1, .84, .62), "klosz")
-    for i, y in enumerate(M):
-        g.light(f"LampaPolpietro{i}", sx, (M[i + 1] - .2) if i < 3 else ct, 3.35, .8, 3.8, (1, .84, .62), "klosz")
-    for i, y in enumerate(Y):
-        g.switch("x", b, -1, -2.30, y)
+        hs = g.holes_on("x", b + .0625, dz - 1.0, dz + 1.0, y - .22, y + 2.78)
+        g.plane("x", b + .125, dz - 1.0, dz + 1.0, y - .22, y + 2.78, 1, [(-1, "@beton_garaz")], hs)     # szyb od strony kabiny
+        g.box(b, b + .135, y - .012, y + .002, dz - .58, dz + .58, "@stal", "b", skip=("y0",))          # próg z rowkami
+        for q in (.055, .085):
+            g.box(b + q - .006, b + q + .006, y + .002, y + .003, dz - .56, dz + .56, "@czarny", "b", skip=("y0",))
+        f = Facade(g, V(b, y, dz), V(-1, 0, 0), 1, 0, 3, "@stal")
+        s = f.u[2]
+        F.rb(f, -.20, .20, 2.27, 2.51, 0, .050, "@bl_czarna", .012)                                     # wyświetlacz
+        F.rb(f, -.17, .17, 2.30, 2.48, .046, .053, "@ekran", .004)
+        u = s * -.84
+        F.rb(f, u - .055, u + .055, 1.02, 1.28, 0, .018, "@stal", .010)
+        F.lathe(g, f.P(u, 1.15, .018), f.n, [(.032, 0), (.030, .006), (.022, .008), (.020, .016), (0, .018)], "@bl_czerwona", 20)
+        for e in (-.035, .035):
+            for v in (1.04, 1.26):
+                F.lathe(g, f.P(u + e, v, .018), f.n, [(.006, 0), (0, .004)], "@zeliwo", 8)
+        D(b, -1, -.44, y + 1.52, .50, i)
+    D(b, -1, -2.33, Y[0] + 1.42, .38, 6, .03); D(b, -1, -2.33, Y[2] + 1.42, .38, 6, -.02)
+    mailboxes(g, Facade(g, V(a, Y[0], -1.45), V(1, 0, 0), 1, 0, 3, "@zeliwo"), ("@bl_niebieska", "@bl_biala", "@bl_niebieska", "@tasma"))
+    f = Facade(g, V(a, M[0], 3.36), V(1, 0, 0), 1, 0, 3, "@drewno_jasne")
+    F.rb(f, -.68, .68, 1.10, 1.98, 0, .03, "@stal", .008); F.rb(f, -.64, .64, 1.14, 1.94, .02, .034, "@tk_zielen", .004)
+    for u, v, w, c, t in ((-.40, 1.42, .46, 13, .03), (.05, 1.44, .42, 12, -.04), (.44, 1.36, .50, 8, .02), (-.05, 1.15, .27, 15, 0)):
+        g.decal_on(f, u, v, w, w, c, t, .038, "blok")
+    D(b, -1, 3.30, M[1] + .75, .90, 14); D(a, 1, 3.40, M[2] + 1.45, .55, 9, .05); D(b, -1, 3.30, M[3] + 1.40, .46, 12, -.03); D(a, 1, 3.40, M[3] + 1.4, .46, 13, .02)
+    for i, y in enumerate(M[:3]):                    # zsyp: rura i klapa
+        x, z = b - .20, Z1 - .20
+        F.sweep(g, [V(x, (M[i - 1] + 1.0) if i else Y[0], z), V(x, M[i + 1] - .2 if i < 2 else M[2] + 2.8, z)], .15, "@stal", 20)
+        F.lathe(g, (x, y, z), (0, 1, 0), [(.15, 0), (.175, .01), (.175, .04), (.15, .05)], "@zeliwo", 20)
+        q = Facade(g, V(x - .02, y, z - .14), V(0, 0, -1), 1, 0, 3, "@stal")
+        F.rb(q, -.15, .15, .78, 1.08, -.05, .035, "@zeliwo", .012); F.rb(q, -.12, .12, .81, 1.05, .03, .046, "@stal", .010); F.rb(q, -.06, .06, 1.00, 1.02, .046, .075, "@czarny", .005)
+        g.boxes.append(("Zsyp", x - .17, x + .17, y, y + 2.2, z - .19, z + .17))
+        g.decal_on(q, -.02, 1.12, .28, .28, 11, 0, .040, "blok")
+    for i in range(1, 5):
+        if i < 4:
+            neighbour(g, a, 1, dz, Y[i], (1, 0, 2)[i % 3], i * 2 + 2)
 
 
 def tile_stove(g, x0, x1, z0, z1, y):
@@ -485,4 +760,4 @@ def flat4(g, x0, z0, z1, y, c):
     g.zones = [(X0, X1, y - .1, c, Z0, Z1)]
 
 
-BUILD = {"czwarte": czwarte}
+BUILD = {"czwarte": czwarte, "winda": winda}

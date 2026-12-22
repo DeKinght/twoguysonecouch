@@ -285,6 +285,7 @@ var _stamina_rest: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group("players")
 	is_local = is_multiplayer_authority()
 	Net.register_player(self)
 	net_position = global_position

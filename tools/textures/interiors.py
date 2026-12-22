@@ -65,6 +65,8 @@ def per(ids, seed):
 
 def wood(ids, seed, vertical=False):
     """Słoje jak w nowe_assety: szerokie, faliste pociągnięcia pędzla, różne w każdej desce (ids)."""
+    if vertical:
+        return wood(ids.T, seed).T
     a, b = noise(75, 4.5, seed), noise(150, 13, seed + 1)
     w = ((noise(110, 60, seed + 2) - .5) * 90).astype(int)
     k = np.random.default_rng(seed).integers(0, N, ids.max() + 1)
@@ -321,6 +323,31 @@ def lastryko():
     return over(c, im), np.full((N, N), .5)
 
 
+def boazeria():
+    """Sosnowa boazeria: pionowe deseczki z głębokim rowkiem."""
+    nx = 10
+    fx = X * nx % 1
+    ids = np.floor(X * nx).astype(int)
+    g = wood(ids, 301, True)
+    e = np.minimum(fx, 1 - fx)
+    c = mix(rgb(np.ones((N, N)), (.68, .40, .20)), rgb(np.ones((N, N)), (.88, .60, .34)), g) * (.90 + .2 * per(ids, 303))[..., None]
+    c = c * (1 + .10 * np.clip(1 - np.abs(e - .13) / .06, 0, 1))[..., None] * (.40 + .60 * np.clip(e / .07, 0, 1))[..., None]
+    return c, .9 * np.clip(e / .11, 0, 1) + .05 * g
+
+
+def tapeta_prl():
+    """Tapeta z lat 70.: rzędy zaokrąglonych fal i kół w brązach i pomarańczu."""
+    n = 3
+    fx, fy = X * n % 1, Y * n % 1
+    c = np.broadcast_to(np.array([.93, .80, .56]), (N, N, 3)).copy()
+    for ox, oy in ((.5, .5), (0, 0), (1, 0), (0, 1), (1, 1)):
+        r = np.maximum(np.abs(fx - ox), np.abs(fy - oy)) * .35 + np.hypot(fx - ox, fy - oy) * .65
+        for q, col in ((.40, (.55, .30, .16)), (.335, (.89, .52, .20)), (.245, (.95, .86, .66)), (.165, (.55, .30, .16)), (.10, (.89, .52, .20))):
+            a = np.clip((q - r) * 160, 0, 1)[..., None]
+            c = c * (1 - a) + np.array(col) * a
+    return c * (.965 + .07 * noise(6, 6, 305))[..., None], .3 * noise(40, 40, 307)
+
+
 def jodelka():
     """Stary parkiet w jodełkę: klepki 1 x 6, słoje w dwóch kierunkach."""
     n, q = 24, 6                               # kratka i długość klepki w kratkach
@@ -367,6 +394,8 @@ TEX = {
     "taras": (1.68, lambda: boards(1, 12, (.72, .52, .36), (.58, .40, .27), 221, .0040, .12), 1.0, .85),
     "lastryko": (1.2, lastryko, .1, .6),
     "jodelka": (2.16, jodelka, .6, .7),
+    "boazeria": (1.0, boazeria, .9, .75),
+    "tapeta_prl": (1.05, tapeta_prl, .3, .92),
     "blacha": (1.0, blacha, .1, .7),
     "drewno_jasne": (1.0, lambda: drewno((.86, .58, .32), (.74, .45, .22), 101), .3, .8),
     "drewno_ciemne": (1.0, lambda: drewno((.52, .32, .19), (.40, .23, .13), 105), .3, .8),
@@ -407,6 +436,9 @@ MATS |= {
     "lamperia": ("farba", (.44, .60, .50), .6, 0), "lamperia_pas": ("farba", (.24, .36, .30), .7, 0),
     "kafle_piec": ("farba", (.33, .55, .46), .5, 0), "sk_bordo": ("skora", (.62, .22, .20), None, 0),
     "zeliwo": ("farba", (.30, .29, .30), .75, 0), "morze": ("farba", (.46, .68, .72), .75, 0), "lad": ("farba", (.88, .72, .42), .8, 0),
+    "lamperia_blok": ("farba", (.42, .56, .66), .6, 0), "pas_blok": ("farba", (.24, .33, .42), .7, 0),
+    "laminat": ("drewno_jasne", (.86, .80, .74), .55, 0), "polysk": ("drewno_ciemne", (1.30, .98, .74), .42, 0),
+    "fortepian": ("farba", (.13, .12, .13), .32, 0), "tk_braz": ("tkanina", (.60, .38, .22), None, 0), "tk_pomarancz": ("tkanina", (.93, .52, .22), None, 0),
     "guma": ("farba", (.22, .2, .19), .95, 0),
 }
 
@@ -442,7 +474,7 @@ def save_mats():
             f'[resource]\nresource_name = "{name}"\ntransparency = 2\nalpha_scissor_threshold = 0.5\nalbedo_texture = ExtResource("1")\nroughness = 0.8\n', encoding="utf8", newline="\n")
 
 
-ATLASES = ["naklejki", "klatka"]
+ATLASES = ["naklejki", "klatka", "blok"]
 
 
 def main():

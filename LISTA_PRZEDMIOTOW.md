@@ -73,6 +73,12 @@ Wytrzymałość 100 = norma, im mniej, tym łatwiej coś uszkodzić. Modele: `to
 | Sekretarzyk | `m_sekretarzyk` | `sekretarzyk` | 1,04 x 1,09 x 0,59 | 48-62 | 1400-3600 | 80 | Czwarte Bez Windy |
 | Wiolonczela | `m_wiolonczela` | `wiolonczela` | 0,47 x 1,37 x 0,43 | 5-8 | 3000-9000 | 15 | Czwarte Bez Windy |
 | Globus podłogowy | `m_globus` | `globus` | 0,69 x 0,92 x 0,69 | 9-14 | 500-1600 | 40 | Czwarte Bez Windy |
+| Fortepian po cioci | `m_fortepian` | `fortepian` | 1,43 x 0,93 x 1,40 | 230-270 | 9000-26000 | 45 | Winda Jaka Jest |
+| Meblościanka na wysoki połysk | `m_mebloscianka` | `mebloscianka` | 2,14 x 2,06 x 0,45 | 95-120 | 400-1100 | 45 | Winda Jaka Jest |
+| Wersalka | `m_wersalka` | `wersalka` | 1,97 x 0,90 x 0,90 | 55-72 | 250-800 | 120 | Winda Jaka Jest |
+| Kwietnik z paprotką | `m_kwietnik` | `kwietnik` | 0,55 x 1,28 x 0,59 | 7-11 | 80-260 | 20 | Winda Jaka Jest |
+| Akordeon wujka Zenka | `m_akordeon` | `akordeon` | 0,53 x 0,43 x 0,36 | 9-12 | 900-3200 | 35 | Winda Jaka Jest |
+| Pralka Frania | `m_frania` | `frania` | 0,62 x 1,03 x 0,61 | 28-36 | 150-700 | 160 | Winda Jaka Jest |
 
 ## Gotowe z `nowe_assety`, używane w zleceniach
 
@@ -105,7 +111,6 @@ Wytrzymałość 100 = norma, im mniej, tym łatwiej coś uszkodzić. Modele: `to
 | Rzecz | Masa [kg] | Cena [zł] | Wytrz. | Zlecenie |
 |---|---|---|---|---|
 | Stary piecyk, kolekcja figurek | 5-60 | 50-400 | 120 / 15 | Babcia Nie Wyrzuca |
-| Fortepian | 380-450 | 15000-60000 | 50 | Winda Jaka Jest / Willa |
 | Łóżko składane, pralkosuszarka, hamak | 5-70 | 150-2500 | 90 | Mikroapartament 9 m² |
 | Stół do piłkarzyków, serwer, worek do siedzenia, neon | 6-90 | 200-6000 | 20-100 | Startup Się Skończył |
 | Rzeźba, obraz XXL, banan na taśmie, instalacja ze szkła | 1-200 | 100-90000 | 5-40 | Sztuka Nowoczesna |

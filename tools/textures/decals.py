@@ -337,7 +337,58 @@ STAIRS = [
     lambda: notice("ZEBRANIE", ["Temat: winda.", "Wynik: nie.", ("Kawa: była.", 62)], (150, 96, 30, 255), 4),
     lambda: plate("UWAGA", "stopień (74 razy)", (196, 130, 20, 255)),
 ]
-SHEETS = {"naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+def big(t, sub=None, col=(38, 66, 120, 255)):
+    """Wielki znak malowany od szablonu na betonie."""
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    text(d, (256, 230 if sub else 256), t, font("hud", 330 if len(t) < 2 else 200), col)
+    if sub:
+        text(d, (256, 430), sub, font("hud", 64), col)
+    return im
+
+
+def disco():
+    im = sheet((52, 34, 92, 255), (70, 14, 442, 498))
+    im = im[0] if isinstance(im, tuple) else im
+    d = ImageDraw.Draw(im)
+    for i in range(9):
+        a = math.tau * i / 9
+        PG(d, [(256, 236), (256 + 330 * math.cos(a), 236 + 330 * math.sin(a)), (256 + 330 * math.cos(a + .30), 236 + 330 * math.sin(a + .30))], (112, 58, 140, 255))
+    for x0, y0, x1, y1 in ((0, 0, 70, 512), (442, 0, 512, 512), (0, 0, 512, 14), (0, 498, 512, 512)):
+        d.rectangle([v * K for v in (x0, y0, x1, y1)], fill=(0, 0, 0, 0))
+    E(d, 256, 236, 92, 92, (222, 214, 226, 255))
+    for j in range(-3, 4):
+        w = math.sqrt(max(0, 92 ** 2 - (j * 26) ** 2))
+        LN(d, [(256 - w, 236 + j * 26), (256 + w, 236 + j * 26)], (150, 130, 168, 255), 4)
+        LN(d, [(256 + j * 26, 236 - w), (256 + j * 26, 236 + w)], (150, 130, 168, 255), 4)
+    text(d, (256, 88), "DYSKOTEKA", font("hud", 62), (250, 206, 90, 255))
+    text(d, (256, 388), "w pralni", font("handwriting", 78), CREAM); text(d, (256, 452), "wstęp: 1 proszek", font("handwriting", 50), CREAM)
+    return im
+
+
+def smiley():
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    c = (40, 40, 48, 255)
+    LN(d, [(256 + 190 * math.cos(t), 256 + 186 * math.sin(t)) for t in (math.tau * i / 50 for i in range(52))], c, 16)
+    E(d, 190, 206, 18, 26, c); E(d, 322, 206, 18, 26, c)
+    LN(d, [(256 + 104 * math.cos(t), 270 + 92 * math.sin(t)) for t in (math.pi * i / 24 for i in range(25))], c, 16)
+    return im
+
+
+NAVY = (40, 60, 120, 255)
+BLOCK = [
+    lambda: big("P", "parter"), lambda: big("1"), lambda: big("2"), lambda: big("3"), lambda: big("4"),
+    lambda: plate("400 kg", "max 1 pianino", (150, 36, 34, 255)),
+    lambda: notice("DŹWIG", [("Działa.", 84), ("Nie działa.", 84), ("Działa.", 84), "(odpukać)"], NAVY, 21),
+    lambda: notice("UWAGA", ["Jak stanie,", "walnąć w panel.", "Trzy razy.", "Nie w lustro!"], RED, 22),
+    disco, smiley,
+    lambda: plate("24 B", "klatka III", NAVY), lambda: plate("ZSYP", "nie na kanapy", (70, 66, 62, 255)),
+    lambda: notice("KTO", ["trzyma rower", "na korytarzu?", ("Będzie sprzedany.", 58), "(tanio)"], (58, 92, 78, 255), 23),
+    lambda: notice("CIEPŁA WODA", ["pon: nie", "wt: nie", "śr: może", "czw: gorąca!", "pt: patrz pon."], NAVY, 24, 58),
+    lambda: big("BLOK", "RZĄDZI", (176, 48, 60, 255)), lambda: plate("PIŁKA", "w okno = 50 zł", (196, 130, 20, 255)),
+]
+SHEETS = {"blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def main():
