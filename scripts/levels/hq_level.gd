@@ -44,6 +44,8 @@ const DOORS: Dictionary = {
 	"Drzwi_biuro_front": Vector3(-1, 0, 0),      # wejście do biura z podwórka (na zewnątrz)
 }
 const DOOR_SWING: float = 1.745  ## 100°
+const DOOR_SOUND_OPEN: String = "res://assets/audio/doors/metal_open.wav"
+const DOOR_SOUND_CLOSE: String = "res://assets/audio/doors/metal_close.wav"
 ## Brama garażowa: rolowana, wjeżdża w ścianę nad otworem.
 const GATE_NODE: String = "Brama_garazowa"
 const GATE_LIFT: float = 4.0
@@ -53,8 +55,8 @@ const GATE_LOCKED_TEXT: String = "Brama zamknięta - najpierw przyjmij zlecenie 
 
 ## Schody: stopnie z modelu tylko widać, chodzi się po rampach [od, do, szerokość w poprzek].
 const STAIRS: Array = [
-	["Schody_bieg_1", Vector3(1.15, 0.0, 9.78), Vector3(1.15, 2.2, 12.58), 1.5],
-	["Schody_bieg_2", Vector3(1.9, 2.2, 13.33), Vector3(4.7, 4.4, 13.33), 1.5],
+	["Schody_bieg_1", Vector3(1.15, 0.0, 9.5), Vector3(1.15, 2.2, 12.58), 1.5],
+	["Schody_bieg_2", Vector3(1.62, 2.2, 13.33), Vector3(4.7, 4.4, 13.33), 1.5],
 	# Schody pożarowe (tools/blender/hq_v13_stairs.py): z podwórka na dach biura i dalej na dach hali.
 	["Pozarowe_A1", Vector3(1.475, 0.0, 16.08), Vector3(1.475, 2.885, 19.88), 0.85],
 	["Pozarowe_L1", Vector3(1.05, 2.885, 20.68), Vector3(1.05, 2.885, 19.88), 1.7],
@@ -64,27 +66,42 @@ const STAIRS: Array = [
 	["Pozarowe_B", Vector3(4.3, 5.25, 15.48), Vector3(9.3, 9.15, 15.48), 0.8],
 	["Pozarowe_LB", Vector3(9.7, 9.15, 15.88), Vector3(9.7, 9.15, 14.68), 0.8],
 ]
+## Biegi pełne aż do podłogi: pod rampą jest twardy klin (nie da się wejść "w schody").
+const SOLID_STAIRS: Array[String] = ["Schody_bieg_1", "Schody_bieg_2"]
 const STAIR_PARTS: Array[String] = ["Schody_bieg_1", "Schody_bieg_2", "Schody_nosy_bhp"]
 ## Schody pożarowe: stopnie, policzki i ramy podestów bez kolizji - chodzi się po rampach z STAIRS,
 ## (też płaskie na podestach), a twarde zostają tylko poręcze (żeby nie spaść).
 const STAIR_PREFIX: String = "Schody_pozarowe_"
 const STAIR_NO_COLLISION: Array[String] = ["_stopnie", "_policzki", "_rama", "_blacha"]
+## Lampy i instalacje: drobiazgi (druciane kosze, przewody, żarówki, obejmy, śruby) bez kolizji.
+const DETAIL_PREFIXES: Array[String] = ["Lampa_", "Instalacja_", "Plac_"]
+const DETAIL_NO_COLLISION: Array[String] = ["_wnetrze", "_osprzet", "_oprawka", "_zarowka", "_metal", "_brass", "_dark", "_green", "_orange",
+		"_zinc", "_farba_zolta", "_trawnik"]
 
-## Lampy z modelu (świecące siatki), pod którymi wiszą światła: [prefiks nazwy, zasięg, moc].
-const LAMPS: Array = [
-	["Lampa_hala_", 15.0, 3.2],
-	["Lampa_antresola_", 9.0, 1.9],
-	["Lampa_sufitowa_", 9.0, 2.0],
-]
+## Lampy z modelu: świecąca część nazywa się "<prefiks>..._zarowka" i pod nią wisi światło.
+## range / energy: zasięg i moc, glow: jak mocno świeci sama żarówka albo szkło,
+## spot: kierunek i kąt stożka (klosz na wysięgniku) - bez niego lampa świeci dookoła, shadow: cienie.
+const LAMPS: Dictionary = {
+	"Lampa_hala_": {"range": 15.0, "energy": 3.2, "glow": 3.0, "shadow": true},
+	"Lampa_antresola_": {"range": 8.0, "energy": 1.5, "glow": 3.0},
+	"Lampa_podstrop_": {"range": 6.5, "energy": 1.1, "glow": 1.8},
+	"Lampa_magazyn_": {"range": 9.0, "energy": 1.7, "glow": 3.0},
+	"Lampa_pokoj_": {"range": 9.0, "energy": 1.6, "glow": 3.0},
+	"Lampa_biuro_1": {"range": 9.0, "energy": 1.7, "glow": 1.5},
+	"Lampa_biuro_": {"glow": 1.5},  # mniejsze kule tylko się świecą, światło daje największa
+	"Lampa_wysiegnik_": {"range": 9.0, "energy": 5.0, "glow": 3.0, "spot": Vector3(0.12, -1, 0), "angle": 62.0, "shadow": true},
+	"Lampa_maszt_": {"range": 4.0, "energy": 1.3, "glow": 3.0, "spot": Vector3(0.6, -1, 0), "angle": 55.0},
+	"Lampa_plac_": {"range": 9.0, "energy": 4.5, "glow": 3.0, "spot": Vector3(0.25, -1, -0.15), "angle": 62.0},
+	"Lampa_zewn_": {"range": 4.5, "energy": 1.0, "glow": 1.8},
+}
 ## Żółte, ciepłe światło lamp (jak stare żarówki sodowe/żarowe) i kolor świecącej oprawy.
 const LAMP_COLOR: Color = Color(1.0, 0.74, 0.34)
 const LAMP_GLOW: Color = Color(1.0, 0.8, 0.42)
-const LAMP_GLOW_ENERGY: float = 3.0
 const FLICKER_MIN: float = 3.0
 const FLICKER_MAX: float = 7.0
 const FLICKER_OFF: float = 0.5
 
-## Świetlówki: [OmniLight3D, siatka oprawy] - do mrugania.
+## Lampy: [światło, świecąca siatka] - do mrugania.
 var _lamps: Array = []
 var _off_material: StandardMaterial3D
 var world: WorldGenerator
@@ -133,7 +150,9 @@ func _setup_runtime(layout: Node3D) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 		var stair_visual: bool = String(mi.name).begins_with(STAIR_PREFIX) \
 				and STAIR_NO_COLLISION.any(func(suffix: String) -> bool: return String(mi.name).ends_with(suffix))
-		if not mi.name in STAIR_PARTS and not stair_visual:
+		var detail: bool = DETAIL_PREFIXES.any(func(prefix: String) -> bool: return String(mi.name).begins_with(prefix)) \
+				and DETAIL_NO_COLLISION.any(func(suffix: String) -> bool: return String(mi.name).ends_with(suffix))
+		if not mi.name in STAIR_PARTS and not stair_visual and not detail:
 			mi.create_trimesh_collision()
 	_build_stair_ramps(layout)
 	_build_lamps(layout, building)
@@ -160,6 +179,7 @@ func _setup_runtime(layout: Node3D) -> void:
 
 	_setup_workbench(layout)
 	_setup_forklift(layout)
+	add_child(HQFence.new())  # murek wokół działki - stoi też wtedy, gdy nie ma miasta
 
 
 ## Wózek widłowy: w makiecie (Layout/Yard/Forklift) stoi nieruchomy model - tu zamieniamy go
@@ -255,6 +275,8 @@ func _make_door(parent: Node3D, wing: Node3D, swing_to: Vector3) -> Door:
 	d[axis] = signf(box.get_center()[axis] - hinge[axis])
 	var turned := Vector3(d.z, 0.0, -d.x)
 	door.open_rotation = Vector3(0.0, DOOR_SWING * signf(turned.dot(swing_to)), 0.0)
+	door.sound_open = load(DOOR_SOUND_OPEN) as AudioStream
+	door.sound_close = load(DOOR_SOUND_CLOSE) as AudioStream
 	parent.add_child(door)
 	door.adopt_wing(wing)
 	return door
@@ -280,37 +302,19 @@ func _make_gate(parent: Node3D, wing: Node3D) -> Door:
 	gate.adopt_wing(wing)
 	# Przełączniki: na ścianie obok otworu, od środka hali i od podjazdu.
 	var switch_z: float = box.position.z - 0.45
-	_gate_switch(parent, gate, "GateSwitchInside", Vector3(0.42, 1.3, switch_z), 1.0)
-	_gate_switch(parent, gate, "GateSwitchOutside", Vector3(-0.02, 1.3, switch_z), -1.0)
+	_gate_switch(parent, gate, "GateSwitchInside", Vector3(0.4, 1.35, switch_z), 1.0)
+	_gate_switch(parent, gate, "GateSwitchOutside", Vector3(0.0, 1.35, switch_z), -1.0)
 	return gate
 
 
+## wall_point: środek kasety na licu ściany, facing: +1 = przodem w głąb hali (+X), -1 = na podjazd.
 func _gate_switch(parent: Node3D, gate: Door, switch_name: String, wall_point: Vector3, facing: float) -> void:
 	var sw := DoorSwitch.new()
 	sw.name = switch_name
 	sw.door = gate
-	var size := Vector3(0.06, 0.22, 0.14)
-	sw.position = wall_point + Vector3(facing * size.x * 0.5, 0.0, 0.0)
+	sw.position = wall_point
+	sw.rotation.y = facing * PI * 0.5
 	parent.add_child(sw)
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = size
-	shape.shape = box
-	sw.add_child(shape)
-	var body := MeshInstance3D.new()
-	var body_mesh := BoxMesh.new()
-	body_mesh.size = size
-	body.mesh = body_mesh
-	body.material_override = _flat(Color(0.95, 0.75, 0.1))
-	sw.add_child(body)
-	for i in 2:  # przyciski: góra (zielony) i dół (czerwony)
-		var button := MeshInstance3D.new()
-		var button_mesh := BoxMesh.new()
-		button_mesh.size = Vector3(0.02, 0.045, 0.06)
-		button.mesh = button_mesh
-		button.material_override = _flat([Color(0.1, 0.6, 0.2), Color(0.75, 0.1, 0.1)][i])
-		button.position = Vector3(facing * size.x * 0.5, 0.045 - i * 0.09, 0.0)
-		sw.add_child(button)
 
 
 # --- Schody --------------------------------------------------------------------------------
@@ -321,6 +325,7 @@ func _build_stair_ramps(layout: Node3D) -> void:
 	ramps.name = "StairRamps"
 	ramps.collision_layer = 1
 	ramps.collision_mask = 0
+	ramps.add_to_group(Player.STAIRS_GROUP)
 	layout.add_child(ramps)
 	for stair: Array in STAIRS:
 		var a: Vector3 = stair[1]
@@ -338,52 +343,84 @@ func _build_stair_ramps(layout: Node3D) -> void:
 		var up: Vector3 = forward.cross(side).normalized()
 		shape.transform = Transform3D(Basis(side, up, forward), (a + b) * 0.5 - up * thick * 0.5)
 		ramps.add_child(shape)
+		if stair[0] in SOLID_STAIRS:
+			# Klin od podłogi do rampy, 5 cm pod jej powierzchnią, żeby stopa nie zahaczała o łączenie.
+			var points := PackedVector3Array()
+			for s: float in [-0.5, 0.5]:
+				var edge: Vector3 = side * s * float(stair[3])
+				for p: Vector3 in [a, b]:
+					points.append(Vector3(p.x, 0.0, p.z) + edge)
+					points.append(Vector3(p.x, maxf(p.y - 0.05, 0.0), p.z) + edge)
+			var wedge := CollisionShape3D.new()
+			wedge.name = String(stair[0]) + "_klin"
+			var hull := ConvexPolygonShape3D.new()
+			hull.points = points
+			wedge.shape = hull
+			ramps.add_child(wedge)
 
 
 # --- Światła -------------------------------------------------------------------------------
 
-## Pod każdą świecącą lampą z modelu wisi OmniLight3D.
+## Pod żarówką każdej lampy z modelu wisi światło (opis lamp: LAMPS).
 func _build_lamps(layout: Node3D, building: Node3D) -> void:
 	var root := Node3D.new()
 	root.name = "Lamps"
 	layout.add_child(root)
 	_lamps.clear()
-	for node: Node in building.find_children("Lampa_*", "MeshInstance3D", true, false):
+	for node: Node in building.find_children("Lampa_*_zarowka", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		var lamp_name := String(mi.name)
-		for spec: Array in LAMPS:
-			if not lamp_name.begins_with(spec[0]):
+		for prefix: String in LAMPS:
+			if not lamp_name.begins_with(prefix):
 				continue
-			# Lampa hali: świeci sama żarówka (klosz z blachy jest ciemny).
-			if lamp_name.begins_with("Lampa_hala_") and not lamp_name.ends_with("_zarowka"):
-				continue
-			var box: AABB = _mesh_aabb(mi, self)
-			var light := OmniLight3D.new()
-			light.name = lamp_name.trim_prefix("Lampa_").to_pascal_case()
-			light.position = Vector3(box.get_center().x, box.position.y - 0.3, box.get_center().z)
-			light.omni_range = spec[1]
-			light.light_energy = spec[2]
-			light.light_color = LAMP_COLOR
-			light.shadow_enabled = lamp_name.begins_with("Lampa_hala_")
-			root.add_child(light)
-			mi.material_override = _lamp_glow_material()  # świecąca żółta oprawa/żarówka
-			_lamps.append([light, mi])
+			var spec: Dictionary = LAMPS[prefix]
+			mi.material_override = _lamp_glow_material(spec["glow"])
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # żarówka nie zasłania własnego światła
+			if spec.has("energy"):
+				var light: Light3D = _make_lamp_light(spec)
+				var box: AABB = _mesh_aabb(mi, self)
+				light.name = lamp_name.trim_prefix("Lampa_").trim_suffix("_zarowka").to_pascal_case()
+				light.position = Vector3(box.get_center().x, box.position.y - (0.05 if spec.has("spot") else 0.3), box.get_center().z)
+				root.add_child(light)
+				_lamps.append([light, mi])
+			break
 
 
-var _glow_material: StandardMaterial3D
+func _make_lamp_light(spec: Dictionary) -> Light3D:
+	var light: Light3D
+	if spec.has("spot"):
+		var cone := SpotLight3D.new()
+		cone.spot_range = spec["range"]
+		cone.spot_angle = spec["angle"]
+		cone.spot_angle_attenuation = 0.7
+		cone.basis = Basis.looking_at(spec["spot"], Vector3.BACK)
+		light = cone
+	else:
+		var bulb := OmniLight3D.new()
+		bulb.omni_range = spec["range"]
+		light = bulb
+	light.light_energy = spec["energy"]
+	light.light_color = LAMP_COLOR
+	light.shadow_enabled = spec.get("shadow", false)
+	return light
 
 
-func _lamp_glow_material() -> StandardMaterial3D:
-	if _glow_material == null:
-		_glow_material = StandardMaterial3D.new()
-		_glow_material.albedo_color = LAMP_GLOW
-		_glow_material.emission_enabled = true
-		_glow_material.emission = LAMP_GLOW
-		_glow_material.emission_energy_multiplier = LAMP_GLOW_ENERGY  # > 1: łapie poświatę (glow)
-	return _glow_material
+var _glow_materials: Dictionary = {}
 
 
-# --- Mruganie świetlówek --------------------------------------------------------------
+## Świecąca żółta żarówka albo szkło; energia > 1 łapie poświatę (glow).
+func _lamp_glow_material(energy: float) -> StandardMaterial3D:
+	if not _glow_materials.has(energy):
+		var material := StandardMaterial3D.new()
+		material.albedo_color = LAMP_GLOW
+		material.emission_enabled = true
+		material.emission = LAMP_GLOW
+		material.emission_energy_multiplier = energy
+		_glow_materials[energy] = material
+	return _glow_materials[energy]
+
+
+# --- Mruganie lamp --------------------------------------------------------------
 # Host co losowe 3-7 s gasi jedną losową lampę na 0,5 s i rozsyła to graczom,
 # więc wszyscy widzą to samo.
 
@@ -406,11 +443,11 @@ func _flicker_random() -> void:
 func _rpc_flicker(index: int) -> void:
 	if index < 0 or index >= _lamps.size():
 		return
-	var light: OmniLight3D = _lamps[index][0]
+	var light: Light3D = _lamps[index][0]
 	var fixture := _lamps[index][1] as MeshInstance3D
 	light.visible = false
 	if _off_material == null:
-		_off_material = _flat(Color(0.55, 0.53, 0.5))  # zgaszona świetlówka
+		_off_material = _flat(Color(0.55, 0.53, 0.5))  # zgaszona lampa
 	var on_material: Material = fixture.material_override if fixture != null else null
 	if fixture != null:
 		fixture.material_override = _off_material
@@ -425,8 +462,9 @@ func _rpc_flicker(index: int) -> void:
 ## Cienie bez marnowania: patrz RenderTuning.
 func _tune_rendering() -> void:
 	RenderTuning.tune_sun(get_node_or_null("Sun") as DirectionalLight3D)
-	for light in find_children("*", "OmniLight3D", true, false):
-		RenderTuning.tune_lamp(light)
+	for light in find_children("*", "Light3D", true, false):
+		if light is OmniLight3D or light is SpotLight3D:
+			RenderTuning.tune_lamp(light)
 	var inside: AABB = ROOMS[0]
 	for room: AABB in ROOMS:
 		inside = inside.merge(room)

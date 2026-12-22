@@ -142,7 +142,7 @@ func _ready() -> void:
 		return
 	add_to_group("grabbables")
 	collision_layer = 4  # items
-	collision_mask = 7 | ITEM_BARRIER_LAYER | Pedestrian.CLIENT_LAYER   # world + players + items + bariery + klient zlecenia
+	collision_mask = 7 | ITEM_BARRIER_LAYER | Pedestrian.CLIENT_LAYER | Door.OPEN_LAYER   # world + players + items + bariery + klient zlecenia + otwarte drzwi
 	continuous_cd = true
 	contact_monitor = true
 	max_contacts_reported = 8
@@ -581,8 +581,8 @@ func _try_knock_player(player: Player) -> void:
 		return
 	if holders.has(player.get_multiplayer_authority()):
 		return  # własny przedmiot nie przewraca trzymającego
-	# Rzucony mebel przewraca, ale nie wyrzuca w powietrze (impuls rośnie z prędkością, do 3,5 m/s).
-	player.request_knockdown(_prev_velocity.normalized() * clampf(speed * 0.4, 1.5, 3.5), player.down_duration)
+	# Rzucony mebel zwykle tylko zachwieje (Player.knock_chance); gdy przewróci, nie wyrzuca w powietrze (impuls rośnie z prędkością, do 3,5 m/s).
+	player.request_hit(_prev_velocity.normalized() * clampf(speed * 0.4, 1.5, 3.5), player.down_duration)
 
 
 ## Mebel napiera na klienta zlecenia (stoi na drodze): przesuwa go w stronę pchania; rzucony

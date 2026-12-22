@@ -21,12 +21,7 @@ extends Node3D
 ## pierwszeństwo: wcześniej przyjechał (> 1 s), a przy równoczesnym - jedzie z prawej.
 ## Gdy wszyscy ustępują sobie nawzajem (4 auta naraz), po 1,5 s rusza najdłużej czekający.
 
-const MODELS: Array = [
-	["sedan", 3.0], ["sedan-sports", 1.0], ["hatchback-sports", 2.0], ["suv", 2.0], ["suv-luxury", 1.0],
-	["taxi", 1.5], ["police", 0.4], ["van", 1.0], ["truck", 0.8], ["ambulance", 0.25], ["garbage-truck", 0.3],
-]
-const MODEL_DIR: String = "res://assets/models/cars/%s.glb"
-const SCALE: float = 1.35         ## Car Kit: sedan 2,55 j. -> 3,45 m (2 m szerokości)
+const SCALE: float = 1.35         ## modele NpcCars: sedan 2,8 j. -> 3,8 m (2 m szerokości)
 const LANE: float = 1.45          ## oś pasa od osi jezdni (ruch prawostronny)
 const HALF: float = WorldGenerator.M * 0.5
 const SNAP_INTERVAL: float = 1.0 / 15.0
@@ -44,7 +39,6 @@ const RECYCLE_DIST: float = 90.0  ## niewidoczne auto dalej niż to znika po UNS
 const UNSEEN_MAX: float = 15.0    ## ... a bliżej (ale > KEEP_NEAR) po tylu sekundach
 const VIEW_COS: float = 0.17      ## ~80° od kierunku patrzenia gracza (kamera bywa za głową)
 const CAM_MARGIN: float = deg_to_rad(12.0)  ## zapas do pola widzenia kamery hosta
-const HEAVY: Array[String] = ["truck", "garbage-truck", "van"]  ## wolniejsze, ociężałe
 ## ZAPARKOWANE AUTA: na miejscach z generatora miasta (WorldGenerator.parked_spots). To zwykłe
 ## auta (TrafficCar z `parked`) - stoją na hamulcu ręcznym, ale da się je przepchnąć vanem.
 ## Pojawiają się na miejscach bliżej gracza niż PARK_NEAR (poza jego wzrokiem), znikają dalej
@@ -53,7 +47,6 @@ const HEAVY: Array[String] = ["truck", "garbage-truck", "van"]  ## wolniejsze, o
 const PARK_NEAR: float = 85.0
 const PARK_FAR: float = 115.0
 const PARK_MAX: int = 32
-const PARKED_MODELS: Array[String] = ["sedan", "sedan-sports", "hatchback-sports", "suv", "suv-luxury", "taxi"]
 
 enum { OBS_CAR, OBS_VAN, OBS_PED }
 
@@ -67,7 +60,6 @@ var _still: Dictionary = {}        ## van / gracz -> ile sekund stoi
 var time: float = 0.0              ## zegar hosta (do stanu wysyłanego klientom)
 
 var _scenes: Array[PackedScene] = []
-var _weights: PackedFloat32Array = []
 var _mask: Dictionary = {}         ## moduł drogi -> wyloty używane przez ruch (bez zamkniętych)
 var _spawnable: Array[Vector2i] = []
 var _junctions: Dictionary = {}    ## moduł -> {holders, waiting, last_grant}
@@ -92,23 +84,15 @@ var _synced: bool = false
 var _request_timer: float = 0.5
 var _audio_timer: float = 0.0
 var horn_stream: AudioStreamWAV
-var engine_stream: AudioStream
 
 
 func _ready() -> void:
 	_rng.randomize()
-	for entry: Array in MODELS:
-		var path: String = MODEL_DIR % entry[0]
-		_scenes.append(load(path) as PackedScene if ResourceLoader.exists(path) else null)
-		_weights.append(entry[1] if ResourceLoader.exists(path) else 0.0)
+	for car_name: String in NpcCars.names():
+		_scenes.append(NpcCars.load_scene(car_name))
 	_build_network()
 	_build_conflicts()
 	horn_stream = _make_horn()
-	var eng: String = "res://assets/audio/van/engine_drive.ogg"
-	if ResourceLoader.exists(eng):
-		engine_stream = (load(eng) as AudioStream).duplicate()
-		if engine_stream is AudioStreamOggVorbis:
-			(engine_stream as AudioStreamOggVorbis).loop = true
 	if multiplayer.is_server():
 		Net.peer_left.connect(func(id: int) -> void: _peers.erase(id))
 
@@ -528,17 +512,13 @@ func _spawn_parked(idx: int) -> void:
 	var spot: Array = gen.parked_spots[idx]
 	var id: int = _next_id
 	_next_id += 1
-	var model: int = 0
-	for k in 8:
-		var cand: int = _rng.randi_range(0, MODELS.size() - 1)
-		if MODELS[cand][0] in PARKED_MODELS and _scenes[cand] != null:
-			model = cand
-			break
+	var model: int = NpcCars.pick(_rng, 1)
+	var paint: int = _pick_paint()
 	var t := Transform3D(Basis(Vector3.UP, float(spot[1])), (spot[0] as Vector3) + Vector3(0, 0.02, 0))
-	var car: TrafficCar = _create(id, model, t, idx)
+	var car: TrafficCar = _create(id, model, paint, t, idx)
 	car.parked = true
 	for peer in _peers:
-		_rpc_spawn.rpc_id(peer, id, model, t, time)
+		_rpc_spawn.rpc_id(peer, id, model, paint, true, t, time)
 
 
 # --- Pojawianie się i znikanie ------------------------------------------------------------------
@@ -576,30 +556,23 @@ func _try_spawn() -> void:
 		return
 
 
-func _pick_model() -> int:
-	var total: float = 0.0
-	for w in _weights:
-		total += w
-	var r: float = _rng.randf() * total
-	for i in _weights.size():
-		r -= _weights[i]
-		if r <= 0.0:
-			return i
-	return 0
+func _pick_paint() -> int:
+	return _rng.randi_range(0, NpcCars.PALETTE.size() - 1)
 
 
 func _spawn(m: Vector2i, din: int, pos: Vector3, heading: Vector3) -> void:
 	var id: int = _next_id
 	_next_id += 1
-	var model: int = _pick_model()
+	var model: int = NpcCars.pick(_rng, 0)
+	var paint: int = _pick_paint()
 	var t := Transform3D(Basis(Vector3.UP, atan2(heading.x, heading.z)), pos + Vector3(0, 0.02, 0))
-	var car: TrafficCar = _create(id, model, t)
+	var car: TrafficCar = _create(id, model, paint, t)
 	car.start_route(m, din)
 	for peer in _peers:
-		_rpc_spawn.rpc_id(peer, id, model, t, time)
+		_rpc_spawn.rpc_id(peer, id, model, paint, false, t, time)
 
 
-func _create(id: int, model: int, t: Transform3D, parked_spot: int = -1) -> TrafficCar:
+func _create(id: int, model: int, paint: int, t: Transform3D, parked_spot: int = -1) -> TrafficCar:
 	var car := TrafficCar.new()
 	car.name = "Car%d" % id
 	if parked_spot >= 0:
@@ -607,7 +580,9 @@ func _create(id: int, model: int, t: Transform3D, parked_spot: int = -1) -> Traf
 		car.parked_spot = parked_spot
 		_spot_car[parked_spot] = id
 		_parked_count += 1
-	car.heavy = MODELS[model][0] in HEAVY
+	car.heavy = NpcCars.CARS.values()[model][2]
+	car.paint = paint
+	car.engine_type = NpcCars.CARS.values()[model][3]
 	car.id = id
 	car.manager = self
 	car.model_scene = _scenes[model]
@@ -695,7 +670,7 @@ func _rpc_request_full() -> void:
 	_rpc_hello.rpc_id(peer, time)
 	for id: int in cars:
 		var car: TrafficCar = cars[id]
-		_rpc_spawn.rpc_id(peer, id, _scenes.find(car.model_scene), car.global_transform, time)
+		_rpc_spawn.rpc_id(peer, id, _scenes.find(car.model_scene), car.paint, car.parked, car.global_transform, time)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -705,11 +680,12 @@ func _rpc_hello(host_time: float) -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _rpc_spawn(id: int, model: int, t: Transform3D, host_time: float) -> void:
+func _rpc_spawn(id: int, model: int, paint: int, parked: bool, t: Transform3D, host_time: float) -> void:
 	_synced = true
 	if cars.has(id) or model < 0 or model >= _scenes.size():
 		return
-	var car: TrafficCar = _create(id, model, t)
+	var car: TrafficCar = _create(id, model, paint, t)
+	car.parked = parked  # u klienta tylko: silnik zgaszony
 	car.push_state(host_time, t.origin, t.basis.get_rotation_quaternion(), 0.0, 0.0)
 
 
@@ -745,7 +721,7 @@ func _update_audio() -> void:
 	if cam == null:
 		return
 	for car: TrafficCar in cars.values():
-		car.set_engine_audible(car.global_position.distance_to(cam.global_position) < 32.0)
+		car.set_engine_audible(car.global_position.distance_to(cam.global_position) < EngineSound.MAX_DISTANCE)
 
 
 ## Klakson: dwa tony (jak w małym aucie), generowany raz w pamięci.

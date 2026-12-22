@@ -74,13 +74,14 @@ def lower_opening(wall, x0, x1, z_old, z_new):
     moved = 0
     for v in wall.data.vertices:
         w = mw @ v.co
-        if abs(w.z - z_old) < 0.02 and (abs(w.x - x0) < 0.02 or abs(w.x - x1) < 0.02):
+        # cała dolna krawędź, nie tylko narożniki - cięcia z kroku 5 dołożyły wierzchołki pośrodku
+        if abs(w.z - z_old) < 0.02 and x0 - 0.02 < w.x < x1 + 0.02:
             w.z = z_new
             v.co = inv @ w
             moved += 1
     print("okno niżej %s: %d wierzchołków" % (wall.name, moved))
-    if moved != 4:
-        raise RuntimeError("spodziewane 4 wierzchołki otworu, jest %d" % moved)
+    if moved < 4:
+        raise RuntimeError("spodziewane co najmniej 4 wierzchołki otworu, jest %d" % moved)
 
 
 def window(name, spec, mats, col):
@@ -165,4 +166,5 @@ def main():
     print("zapisano", OUT)
 
 
-main()
+if __name__ == "__main__":
+    main()

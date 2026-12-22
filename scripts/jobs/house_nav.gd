@@ -83,7 +83,7 @@ func build(h: JobHouse) -> void:
 	NavigationServer3D.parse_source_geometry_data(nm, src, house)
 
 	for i in doors.size():
-		if solid[i] and not doors[i].is_open:
+		if solid[i] or doors[i].is_open:
 			doors[i]._set_solid(true)
 	for n in tagged:
 		n.remove_from_group(group)

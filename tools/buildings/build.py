@@ -1,0 +1,63 @@
+"""Buduje wszystkie budynki tła miasta.
+
+Użycie (z katalogu projektu, zwykły Python z numpy i Pillow - Blender niepotrzebny):
+    python tools/buildings/build.py [nazwa ...]     # bez nazw: wszystkie + katalog + atlas szyldów
+Wynik: assets/models/buildings/<nazwa>.glb, signs.png, scripts/levels/building_catalog.gd
+Podgląd: tools/preview/building_preview.tscn, miasto: tools/preview/city_preview.tscn
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import houses
+import industry
+import shed
+import town
+
+OUT = "assets/models/buildings"
+CAT = "scripts/levels/building_catalog.gd"
+HEAD = '''class_name BuildingCatalog
+extends RefCounted
+## PLIK GENEROWANY przez tools/buildings/build.py - nie poprawiaj ręcznie.
+##
+## Budynki tła (domy, śródmieście, zakłady). Modele są w metrach (skala 1), front = -Z.
+##  kind  - "sub" / "com" / "ind" (dzielnica), "shed" / "gate" / "stack" (dodatki),
+##  foot  - obrys do ustawiania na działce [x0, x1, z0, z1], h - wysokość,
+##  open  - drzwi i bramy od frontu [środek x, szerokość, brama?, z, wysokość],
+##  col   - prostopadłościany kolizji [x0, x1, y0, y1, z0, z1],
+##  walls / roofs - dozwolone kolory ścian i dachu (indeksy palet w shaders/building.gdshader).
+
+const DIR: String = "res://assets/models/buildings/"
+const DATA: Dictionary = {
+'''
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    only = set(sys.argv[1:])
+    rows, total = [], 0
+    for mod in (houses, town, industry, shed):
+        for name, build, meta in mod.MODELS:
+            if only and name not in only:
+                continue
+            g = build(name)
+            g.finish()
+            g.write(f"{OUT}/{name}.glb")
+            b, d = len(g.tri["b"]) // 3, len(g.tri["d"]) // 3
+            total += b + d
+            f = [round(float(v), 3) for v in g.foot]
+            print(f"{meta['kind']:5} {name:24} {f[1] - f[0]:5.1f} x {f[3] - f[2]:5.1f} x {g.h:5.1f} m  trójkąty {b:6} + {d:5}")
+            gd = lambda v: str(v).replace("True", "true").replace("False", "false")
+            col = [[round(float(q), 2) for q in c] for c in g.col]
+            op = [[float(o[0]), float(o[1]), o[2], float(o[3]), float(o[4])] for o in g.open]
+            rows.append(f'\t"{name}": {{"kind": "{meta["kind"]}", "foot": {f}, "h": {round(g.h, 2)}, "open": {gd(op)},\n'
+                        f'\t\t"col": {col}, "walls": {meta["walls"]}, "roofs": {meta["roofs"]}}},\n')
+    if not only:
+        import signs
+        signs.make(f"{OUT}/signs.png")
+        with open(CAT, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(HEAD + "".join(rows) + "}\n")
+    print("razem", len(rows), "modeli,", total, "trójkątów")
+
+
+main()

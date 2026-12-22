@@ -18,8 +18,11 @@ extends Node3D
 @export var duration: float = 0.45
 ## Krzywa ruchu (domyślnie szybki start i hamowanie; brama: równy ruch pod dźwięk).
 @export var transition: Tween.TransitionType = Tween.TRANS_CUBIC
-## Dźwięk otwierania i zamykania (3D, przy skrzydle). Pusty = bez dźwięku.
+## Jeden dźwięk na cały ruch w obie strony (np. turkot bramy). Pusty = osobne dźwięki niżej.
 @export var sound: AudioStream
+## Dźwięk otwierania (klamka) i zamykania (trzask). Puste = drewniane drzwi domowe.
+@export var sound_open: AudioStream
+@export var sound_close: AudioStream
 ## Gdzie gra dźwięk względem zawiasu (np. środek bramy).
 @export var sound_offset: Vector3 = Vector3(0.0, 1.0, 0.0)
 @export var label_closed: String = "Otwórz drzwi"
@@ -56,8 +59,14 @@ var _closed_position: Vector3
 var _tween: Tween
 var _sound_player: AudioStreamPlayer3D
 
+const WOOD_OPEN: String = "res://assets/audio/doors/wood_open.wav"
+const WOOD_CLOSE: String = "res://assets/audio/doors/wood_close.wav"
+## Trzask zamykania rusza po tej części ruchu - wtedy skrzydło dochodzi do ościeżnicy.
+const CLOSE_SOUND_AT: float = 0.5
+
 
 func _ready() -> void:
+	set_physics_process(false)
 	if Engine.is_editor_hint():
 		_refresh_preview()
 		return
@@ -65,13 +74,22 @@ func _ready() -> void:
 	_closed_position = position
 	if panel == null and panel_size != Vector3.ZERO:
 		build_panel(panel_size, panel_offset, panel_material, panel_model)
-	if sound != null:
-		_sound_player = AudioStreamPlayer3D.new()
+	_sound_player = AudioStreamPlayer3D.new()
+	_sound_player.name = "Sound"
+	_sound_player.position = sound_offset  # dziecko zawiasu - jedzie razem ze skrzydłem
+	if sound != null:  # brama: głośna, słychać ją z daleka
 		_sound_player.stream = sound
-		_sound_player.position = sound_offset  # dziecko zawiasu - jedzie razem ze skrzydłem
 		_sound_player.unit_size = 8.0
 		_sound_player.max_distance = 45.0
-		add_child(_sound_player)
+	else:
+		if sound_open == null:
+			sound_open = load(WOOD_OPEN) as AudioStream
+		if sound_close == null:
+			sound_close = load(WOOD_CLOSE) as AudioStream
+		_sound_player.unit_size = 4.0
+		_sound_player.max_distance = 25.0
+		_sound_player.volume_db = -4.0
+	add_child(_sound_player)
 
 
 ## Podgląd skrzydła w edytorze (bez właściciela - nie zapisuje się w scenie).
@@ -91,6 +109,7 @@ func _refresh_preview() -> void:
 func build_panel(size: Vector3, offset: Vector3, material: Material, model_path: String = "") -> AnimatableBody3D:
 	panel = AnimatableBody3D.new()
 	panel.name = "Panel"
+	panel.sync_to_physics = false  # inaczej bryła zostaje w miejscu, gdy obraca się zawias (rodzic)
 	if material == null:
 		var fallback := StandardMaterial3D.new()
 		fallback.albedo_color = Color(0.42, 0.3, 0.2)
@@ -122,6 +141,7 @@ func build_panel(size: Vector3, offset: Vector3, material: Material, model_path:
 func adopt_wing(visual: Node3D) -> AnimatableBody3D:
 	panel = AnimatableBody3D.new()
 	panel.name = "Panel"
+	panel.sync_to_physics = false  # inaczej bryła zostaje w miejscu, gdy obraca się zawias (rodzic)
 	panel.collision_layer = 1 | INTERACT_LAYER
 	panel.collision_mask = 0
 	add_child(panel)
@@ -169,30 +189,75 @@ func _server_toggle() -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_set_open(open: bool) -> void:
-	if _sound_player != null and open != is_open:
-		_sound_player.play()
+	var changed: bool = open != is_open
 	is_open = open
 	if _tween != null:
 		_tween.kill()
-	# Otwarte skrzydło nie ma kolizji: nie blokuje przejścia ani nie zakleszcza graczy
-	# (nawet gdyby fizyka nie nadążała za obrotem zawiasu). Włączamy ją po zamknięciu.
-	if open:
-		_set_solid(false)
+	# W ruchu skrzydło nie ma kolizji, żeby nikogo nie zakleszczyło o ścianę. Zatrzymane (otwarte
+	# albo zamknięte) znów jest twarde - jak tylko nikt w nim nie stoi.
+	_set_solid(false)
+	set_physics_process(false)
 	_tween = create_tween().set_trans(transition).set_ease(Tween.EASE_OUT).set_parallel()
 	_tween.tween_property(self, "rotation", _closed_rotation + (open_rotation if open else Vector3.ZERO), duration)
 	_tween.tween_property(self, "position", _closed_position + (open_offset if open else Vector3.ZERO), duration)
-	_tween.chain()
-	if not open:
-		_tween.tween_callback(func() -> void: _set_solid(not is_open))
+	if changed and _sound_player != null:
+		if sound != null:
+			_sound_player.play()
+		elif open:
+			_play_swing(sound_open)
+		else:
+			_tween.tween_callback(_play_swing.bind(sound_close)).set_delay(duration * CLOSE_SOUND_AT)
+	_tween.chain().tween_callback(func() -> void: set_physics_process(true))
+
+
+## Skrzydło jest w ruchu (np. kontrolka na przełączniku bramy).
+func is_moving() -> bool:
+	return _tween != null and _tween.is_running()
+
+
+func _play_swing(stream: AudioStream) -> void:
+	_sound_player.stream = stream
+	_sound_player.pitch_scale = randf_range(0.94, 1.06)  # żeby nie brzmiało za każdym razem tak samo
+	_sound_player.play()
+
+
+## Po zatrzymaniu skrzydła: czeka, aż będzie wolne od graczy, przedmiotów i aut, i włącza kolizję.
+func _physics_process(_delta: float) -> void:
+	if Engine.is_editor_hint() or panel == null:
+		set_physics_process(false)
+		return
+	if not _panel_occupied():
+		_set_solid(true)
+		set_physics_process(false)
+
+
+func _panel_occupied() -> bool:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	for child in panel.get_children():
+		var shape := child as CollisionShape3D
+		if shape == null:
+			continue
+		var query := PhysicsShapeQueryParameters3D.new()
+		query.shape = shape.shape
+		query.transform = shape.global_transform
+		query.collision_mask = 1 | 4 | Player.PLAYERS_LAYER
+		query.exclude = [panel.get_rid()]
+		for hit: Dictionary in space.intersect_shape(query, 32):
+			if hit["collider"] is CharacterBody3D or hit["collider"] is RigidBody3D:
+				return true
+	return false
 
 
 ## Warstwa 5 (16) = "do użycia": widzi ją tylko promień E (Interactor), gracze i przedmioty nie.
 const INTERACT_LAYER: int = 16
+## Otwarte, twarde skrzydło: zatrzymuje graczy, przedmioty i ragdolle. Osobna warstwa, bo klient
+## zlecenia (NPC) chodzi trasą liczoną tak, jakby drzwi nie było - o otwarte nie może się blokować.
+const OPEN_LAYER: int = 1 << 16
 
 
 func _set_solid(solid: bool) -> void:
 	if panel != null:
-		panel.collision_layer = (1 | INTERACT_LAYER) if solid else INTERACT_LAYER
+		panel.collision_layer = INTERACT_LAYER | ((OPEN_LAYER if is_open else 1) if solid else 0)
 
 
 ## Wstawia model i rozciąga go do rozmiaru skrzydła. Zwraca false, jeśli modelu nie ma.

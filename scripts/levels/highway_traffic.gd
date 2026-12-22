@@ -4,7 +4,7 @@ extends Node3D
 ## Każda trasa to łamana (punkty co ~4,5 m). Auta jadą swoim pasem, na końcu trasy
 ## (w tunelu albo we mgle) wracają na jej początek. Kilkanaście transformacji na klatkę.
 
-const CARS: Array[String] = ["car_sedan", "car_hatchback", "car_stationwagon", "car_taxi", "car_police"]
+const WHEELS_VISIBLE: float = 130.0      ## dalej koła aut się nie rysują [m]
 const LANES: Array[float] = [1.6, 4.6]   ## odległość pasa od osi jezdni [m]
 const SPACING: float = 75.0              ## średnio jedno auto na tyle metrów pasa
 
@@ -34,8 +34,11 @@ func setup(paths: Array, height: float, rng_seed: int) -> void:
 			for lane: float in LANES:
 				var count: int = int(total / SPACING / 2.0) + 1
 				for k in count:
-					var car: Node3D = (load("res://assets/models/city/%s.gltf" % CARS[rng.randi_range(0, CARS.size() - 1)]) as PackedScene).instantiate()
-					car.scale = Vector3.ONE * WorldGenerator.S_CAR
+					var car: Node3D = NpcCars.load_scene(NpcCars.names()[NpcCars.pick(rng, 0)]).instantiate()
+					NpcCars.apply_paint(car, rng.randi_range(0, NpcCars.PALETTE.size() - 1))
+					for wheel: MeshInstance3D in car.find_children("wheel*", "MeshInstance3D", true, false):
+						wheel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+						wheel.visibility_range_end = WHEELS_VISIBLE
 					add_child(car)
 					_cars.append({"node": car, "path": p, "dist": rng.randf() * total,
 							"speed": rng.randf_range(19.0, 27.0) * (0.85 if lane > 3.0 else 1.0),
@@ -54,8 +57,8 @@ func _process(delta: float) -> void:
 		var tangent: Vector3 = frame[1] * float(car["dir"])
 		var right: Vector3 = tangent.cross(Vector3.UP).normalized()
 		var node: Node3D = car["node"]
-		node.global_position = pos + right * absf(car["lane"]) + Vector3(0, deck_height + 0.3, 0)
-		node.global_basis = Basis(Vector3.UP, atan2(tangent.x, tangent.z)).scaled(Vector3.ONE * WorldGenerator.S_CAR)
+		node.global_position = pos + right * absf(car["lane"]) + Vector3(0, deck_height + 0.05, 0)
+		node.global_basis = Basis(Vector3.UP, atan2(tangent.x, tangent.z)).scaled(Vector3.ONE * TrafficManager.SCALE)
 
 
 ## [punkt, kierunek] na trasie w odległości `dist` (wyszukiwanie binarne po długościach).

@@ -10,58 +10,24 @@ Skrypt:
   2. stawia na niej wysoki rdzawy komin z odciągami (obok zostaje krótki komin kotła),
   3. rury, liczniki, skrzynki i klimatyzatory na ścianach hali i przybudówki,
   4. stalowe rygle w połowie wysokości bocznych ścian hali,
-  5. żwir na dachu biura (assets/textures/hq_ext/roof_gravel.png - jeśli pliku nie ma, powstaje
-     prosta wersja z szumu; można go podmienić na własną teksturę).
+  5. żwir na dachu biura (assets/textures/hq_ext/roof_gravel.jpg).
 """
 import os
 import sys
 
 import bmesh
 import bpy
-import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from hq_common import TEX, Mesh, collection, flat, set_texture, world_uv  # noqa: E402
+from hq_common import Mesh, collection, flat, set_texture, world_uv  # noqa: E402
 
 OUT = sys.argv[sys.argv.index("--") + 1]
-GRAVEL = "roof_gravel.png"
+GRAVEL = "roof_gravel.jpg"
 
 
 def sheet_z(x: float) -> float:
     """Wierzch blachy nad punktem x (spadek od hali na zewnątrz, pod krawędzią attyki 6,77)."""
     return 6.34 + (x + 8.85) * 0.08
-
-
-def make_gravel():
-    path = os.path.join(TEX, GRAVEL)
-    if os.path.exists(path):
-        return
-    n = 512
-    rng = np.random.default_rng(7)
-    img = np.ones((n, n, 3), np.float32) * np.array([0.30, 0.285, 0.275], np.float32)
-    yy, xx = np.mgrid[0:n, 0:n]
-    for _ in range(5200):  # kamyki z jaśniejszym wierzchem, zawijane na krawędziach (bez szwów)
-        cx, cy = rng.integers(0, n, 2)
-        r = rng.uniform(2.0, 5.5)
-        k = int(r) + 2
-        ys, xs = (np.arange(cy - k, cy + k + 1) % n), (np.arange(cx - k, cx + k + 1) % n)
-        dy, dx = np.mgrid[-k:k + 1, -k:k + 1]
-        d = np.sqrt(dx ** 2 + (dy * rng.uniform(1.0, 1.4)) ** 2) / r
-        tone = rng.uniform(0.22, 0.52) * np.array([1.0, rng.uniform(0.93, 1.0), rng.uniform(0.86, 0.98)])
-        lit = 1.0 + 0.25 * (dy - dx) / (r * 2.0)
-        block = img[np.ix_(ys, xs)]
-        block[d < 1.0] = (tone[None, :] * lit[d < 1.0][:, None])
-        block[(d >= 1.0) & (d < 1.25)] *= 0.82
-        img[np.ix_(ys, xs)] = block
-    px = np.ones((n, n, 4), np.float32)
-    px[..., :3] = np.clip(img, 0, 1)
-    out = bpy.data.images.new("roof_gravel", n, n)
-    out.pixels.foreach_set(px.ravel())
-    out.filepath_raw = path
-    out.file_format = "PNG"
-    out.save()
-    bpy.data.images.remove(out)
-    print("zapisano", path)
 
 
 def ac_unit(name, wall, along, side, out, z, mats, col):
@@ -169,7 +135,6 @@ def main():
     m.save("Rygiel_srodkowy", mats["steel"], bpy.data.collections["Budynek"])
 
     # 5. Żwir na dachu biura, podpórki kanału wentylacyjnego.
-    make_gravel()
     set_texture(bpy.data.materials["Dach"], GRAVEL)
     for name in ("Dach_zaplecze", "Dach_magazyn"):
         o = bpy.data.objects[name]
@@ -177,7 +142,7 @@ def main():
         o.data.materials.append(mats["dark"])
         bm = bmesh.new()
         bm.from_mesh(o.data)
-        world_uv(bm, o.matrix_world, 1.6)
+        world_uv(bm, o.matrix_world, 3.0)
         for f in bm.faces:  # krawędź płyty to ciemny pas na elewacji, żwir tylko na wierzchu
             if abs(f.normal.z) < 0.5:
                 f.material_index = 1

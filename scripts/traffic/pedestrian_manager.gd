@@ -581,7 +581,7 @@ func _chain_player(h: Array, pl: Player, c: Dictionary) -> void:
 		return
 	var dir: Vector3 = c["dir"]
 	if closing >= CHAIN_PLAYER_KNOCK:
-		pl.request_knockdown(dir * 1.4 + Vector3.UP * 0.4, pl.down_duration * 0.7,
+		pl.request_hit(dir * 1.4 + Vector3.UP * 0.4, pl.down_duration * 0.7,
 				clampf(float(c["height"]), 0.2, 1.6))
 	else:
 		pl.request_stumble(dir)

@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://assets/models/city/road_straight_crossing.gltf" id="2_r"]
 
 [ext_resource type="Script" path="res://scripts/levels/static_prop.gd" id="3_r"]
+[ext_resource type="Script" path="res://scripts/levels/building_prop.gd" id="bprop"]
 
 [ext_resource type="PackedScene" path="res://assets/models/building/wall-window-square.glb" id="4_r"]
 
@@ -21,22 +22,6 @@
 [ext_resource type="PackedScene" path="res://assets/models/building/wall-doorway-square.glb" id="8_r"]
 
 [ext_resource type="PackedScene" path="res://assets/models/building/stairs-closed.glb" id="9_r"]
-
-[ext_resource type="PackedScene" path="res://assets/models/city/building_A.gltf" id="10_r"]
-
-[ext_resource type="PackedScene" path="res://assets/models/city/building_C.gltf" id="11_r"]
-
-[ext_resource type="PackedScene" path="res://assets/models/city/building_B.gltf" id="12_r"]
-
-[ext_resource type="PackedScene" path="res://assets/models/city/building_E.gltf" id="13_r"]
-
-[ext_resource type="PackedScene" path="res://assets/models/city/building_D.gltf" id="14_r"]
-
-[ext_resource type="PackedScene" path="res://assets/models/city/building_G.gltf" id="15_r"]
-
-[ext_resource type="PackedScene" path="res://assets/models/city/building_F.gltf" id="16_r"]
-
-[ext_resource type="PackedScene" path="res://assets/models/city/building_H.gltf" id="17_r"]
 
 [ext_resource type="PackedScene" path="res://assets/models/city/streetlight.gltf" id="18_r"]
 
@@ -1046,58 +1031,58 @@ material = SubResource("Mat_tiles")
 [node name="Backdrop" type="Node3D" parent="Map"]
 
 [node name="Building" type="StaticBody3D" parent="Map/Backdrop"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 0, -12.5)
-script = ExtResource("3_r")
-model = ExtResource("10_r")
-model_scale = 4.5
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -36, 0, -12.5)
+script = ExtResource("bprop")
+building = "kamienica_stiuk"
+look = Vector4(1, 4, 2, 3)
 
 [node name="Building2" type="StaticBody3D" parent="Map/Backdrop"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 0, -12.5)
-script = ExtResource("3_r")
-model = ExtResource("11_r")
-model_scale = 4.5
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -27, 0, -12.5)
+script = ExtResource("bprop")
+building = "kamienica_ceglana"
+look = Vector4(0, 0, 1, 11)
 
 [node name="Building3" type="StaticBody3D" parent="Map/Backdrop"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, -12.5)
-script = ExtResource("3_r")
-model = ExtResource("12_r")
-model_scale = 4.5
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -18, 0, -12.5)
+script = ExtResource("bprop")
+building = "kamienica_balkony"
+look = Vector4(4, 1, 4, 25)
 
 [node name="Building4" type="StaticBody3D" parent="Map/Backdrop"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, -12.5)
-script = ExtResource("3_r")
-model = ExtResource("13_r")
-model_scale = 4.5
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -9, 0, -12.5)
+script = ExtResource("bprop")
+building = "loft_waski"
+look = Vector4(0, 4, 5, 31)
 
 [node name="Building5" type="StaticBody3D" parent="Map/Backdrop"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -12.5459)
-script = ExtResource("3_r")
-model = ExtResource("14_r")
-model_scale = 4.5
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -12.5)
+script = ExtResource("bprop")
+building = "kamienica_niska"
+look = Vector4(5, 0, 0, 44)
 
 [node name="Building6" type="StaticBody3D" parent="Map/Backdrop"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, -12.5)
-script = ExtResource("3_r")
-model = ExtResource("15_r")
-model_scale = 4.5
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 9, 0, -12.5)
+script = ExtResource("bprop")
+building = "biurowiec_waski"
+look = Vector4(8, 4, 2, 52)
 
 [node name="Building7" type="StaticBody3D" parent="Map/Backdrop"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, -12.5)
-script = ExtResource("3_r")
-model = ExtResource("16_r")
-model_scale = 4.5
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 18, 0, -12.5)
+script = ExtResource("bprop")
+building = "kamienica_nowojorska"
+look = Vector4(2, 4, 7, 63)
 
 [node name="Building8" type="StaticBody3D" parent="Map/Backdrop"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 0, -12.5)
-script = ExtResource("3_r")
-model = ExtResource("17_r")
-model_scale = 4.5
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 27, 0, -12.5)
+script = ExtResource("bprop")
+building = "sklep"
+look = Vector4(6, 4, 6, 78)
 
 [node name="Building9" type="StaticBody3D" parent="Map/Backdrop"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, -12.5)
-script = ExtResource("3_r")
-model = ExtResource("11_r")
-model_scale = 4.5
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 36, 0, -12.5)
+script = ExtResource("bprop")
+building = "kamienica_czynszowa"
+look = Vector4(3, 4, 3, 90)
 
 [node name="Street" type="Node3D" parent="Map"]
 

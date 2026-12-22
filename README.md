@@ -54,16 +54,21 @@ A/D skręt, Spacja ręczny, V kamera 1./3. osoby, E wysiądź.
 - Kapsuła gracza idzie za miednicą. Kamera własnego gracza jest w głowie ragdolla (świat się kręci).
 - Wstawanie: bryły zamarzają, kości wracają do animacji w `getup_blend` (0,6 s), potem `getup_no_sprint` (0,8 s) bez sprintu.
 - Potknięcie (`Player.stumble()`): 0,55 s zachwiania - 30% sterowania, kopnięcie, przechył kamery, przedmiot
-  zostaje w rękach. Drugie potknięcie w ciągu ~1,2 s = gleba. Dźwięk: `assets/audio/player/stumble*.wav`
+  zostaje w rękach. Samo nigdy nie przewraca. Dźwięk: `assets/audio/player/stumble*.wav`
   (bez pliku - stęknięcie z popchnięcia). Wszystkie progi w grupie „Chaos” (`player.gd`).
-- Co przewraca / potyka (wykrywa właściciel postaci):
-  - sprint (> 5 m/s) w leżący przedmiot niższy niż 0,55 m: lekki (< 6 kg) = potknięcie, cięższy = gleba twarzą w dół;
-  - wbiegnięcie w ścianę / auto (kontakt powyżej kolan): tylko przy maksymalnej prędkości (pełny sprint prawie na wprost, `wall_knock_fraction` x `sprint_speed`) odbicie i gleba na plecy; wolniej nic się nie dzieje;
+- **Zawsze przewraca** tylko: popchnięcie B, zderzenie z graczem, który też na nas biegnie (zbliżanie od 9 m/s), potrącenie
+  autem / vanem i upadek z wysoka (oraz G na życzenie).
+- **Uderzenie** (`Player.take_hit()`, od hosta `request_hit()`): 10% szansy na glebę (`knock_chance`, suwak w F4),
+  inaczej zachwianie. Losuje właściciel postaci; w trakcie zachwiania kolejne uderzenia się nie liczą.
+- Co uderza / potyka (wykrywa właściciel postaci):
+  - sprint (> 5 m/s) w leżący przedmiot niższy niż 0,55 m: lekki (< 6 kg) = potknięcie, cięższy = uderzenie (gleba twarzą w dół);
+  - wbiegnięcie w ścianę / auto (kontakt powyżej kolan): tylko przy maksymalnej prędkości (pełny sprint prawie na wprost, `wall_knock_fraction` x `sprint_speed`) uderzenie; wolniej nic się nie dzieje;
   - zderzenie z graczem (kapsuły przez siebie przechodzą - liczy się zbliżenie i prędkość zbliżania):
-	od 5,5 m/s obaj się potykają, od 9 m/s (np. dwaj sprintujący) obaj leżą; drugiego gracza przewraca host;
+	od 5,5 m/s obaj dostają uderzenie, od 9 m/s, gdy biegną na siebie, obaj zawsze leżą; drugiemu graczowi przekazuje to host;
   - schody / pochylnia (> 12°) z ciężarem (> 15 kg na osobę): losowe potknięcie, w dół zbocza częściej;
   - kumpel puścił wspólny mebel, a sami go nie utrzymamy (`max_force`) - zachwianie w stronę mebla;
-  - spadający / rzucony przedmiot z dużym pędem (`Grabbable.knock_momentum`), upadek z wysoka, popchnięcie B, auto.
+  - uderzenia: spadający / rzucony przedmiot z dużym pędem (`Grabbable.knock_momentum`), skok na głowę,
+    lecące ciało.
 - **Ciągnięcie leżącego kumpla**: celownik na jego ragdoll -> LPM łapie za tę część ciała (ręka, noga, głowa...).
   Siłę (sprężyna jak przy przedmiotach, `Grabber.stiffness/damping/max_force`) liczy ragdoll właściciela
   postaci - ciągnący co klatkę wysyła mu cel ręki (`Player.request_drag`, RPC bez gwarancji). Ciągnący czuje
@@ -71,7 +76,7 @@ A/D skręt, Spacja ręczny, V kamera 1./3. osoby, E wysiądź.
   wyrwać Spacją (potem 2 s spokoju). Kapsuła przeskakuje do ragdolla, gdy ten jest wyżej/niżej albo za przeszkodą
   (np. wrzucony na pakę), więc wstaje się tam, gdzie się leży.
 - **G - padnij**: ragdoll na żądanie. **B w biegu** (> 5 m/s): kumpel leci w powietrze i leży 0,5 s dłużej.
-  **Skok na głowę** kumpla: odbicie w górę, a on się potyka.
+  **Skok na głowę** kumpla: odbicie w górę, a on dostaje uderzenie.
 - **Strojenie na żywo - F4** (`scripts/core/chaos_tuning.gd`, autoload `ChaosTuning`): panel z suwakami
   dla ~30 parametrów ruchu, noszenia, gleby, potknięć i zderzeń. Zmiana działa od razu na wszystkie postacie
   i leci do pozostałych graczy (nowy gracz dostaje zestaw hosta). Własne zmiany zapisują się w
@@ -129,13 +134,13 @@ godot --headless --path . -s tools/characters/build_meshes.gd -- /tmp/chars
 ```
 
 ## Siedziba - edycja w edytorze (`scenes/levels/hq_layout.tscn`)
-Budynek Siedziby to model `assets/models/hq/hq_building.glb` (źródło `assets/models/hq/source/siedziba_v15.blend`,
+Budynek Siedziby to model `assets/models/hq/hq_building.glb` (źródło `assets/models/hq/source/siedziba_v22.blend`,
 eksport: `tools/blender/export_hq_building.py`): hala z bramą rolowaną i antresolą, magazyn, pokój, biuro.
-Wygląd z zewnątrz powstaje krokami: `tools/blender/hq_v7_roof.py` ... `hq_v15_annex.py`, każdy skrypt bierze
+Wygląd z zewnątrz powstaje krokami: `tools/blender/hq_v7_roof.py` ... `hq_v22_yard.py`, każdy skrypt bierze
 poprzedni plik `siedziba_vN.blend` i zapisuje następny (dach, blacha, front, dach hali, biuro, schody pożarowe,
-okna w siatkę, przybudówka i rury). Tekstury: `assets/textures/hq_ext/`. Klatki z butlami: `tools/blender/gas_cage.py`.
-Na razie jest pusty - meble dokłada się w scenie `scenes/levels/hq_layout.tscn` (w `hq.tscn` węzeł `Layout`;
-sekcje: Ground, Building). Drzwi i bramę z modelu, światła pod lampami modelu i rampy na schodach
+okna w siatkę, przybudówka i rury, sprzęt na dachach, barierki i obramowania, wyciągnik i drabina, wnętrze, lampy, instalacje, podwórko). Tekstury: `assets/textures/hq_ext/`. Klatki z butlami: `tools/blender/gas_cage.py`, kaseta przełącznika bramy: `tools/blender/gate_switch.py`.
+Meble i rzeczy na placu stoją w scenie `scenes/levels/hq_layout.tscn` (w `hq.tscn` węzeł `Layout`;
+sekcje: Ground, Building, Yard, Office, Workshop, Garden). Drzwi i bramę z modelu, światła pod lampami modelu i rampy na schodach
 robi kod (`hq_level.gd`) przy starcie - w edytorze ich nie widać.
 - **Przesuwanie**: W / E / R (przesuń / obróć / skaluj), Ctrl = przyciąganie. Przy meblach w środku
   wygodnie ukryć sekcję `Building` (oko w drzewie sceny) - model budynku zasłania widok z zewnątrz.
@@ -147,7 +152,9 @@ robi kod (`hq_level.gd`) przy starcie - w edytorze ich nie widać.
   spodzie przedmiotu. Model widać od razu w edytorze.
 - **Drzwi / brama**: węzeł ze skryptem `door.gd` = zawias; skrzydło z `panel_size` / `panel_offset` /
   `panel_material` / `panel_model` (widać w edytorze). Drzwi z modelu budynku (`Drzwi_*`, `Brama_garazowa`)
-  podpina kod - `Door.adopt_wing()`; brama wjeżdża w górę (`open_offset`), obok niej są przełączniki (E).
+  podpina kod - `Door.adopt_wing()`; brama wjeżdża w górę (`open_offset`), obok niej są przełączniki (E; `door_switch.gd`, kontrolka: zielona = gotowa, bursztynowa = w ruchu, czerwona = zablokowana).
+  Dźwięki: `sound_open` / `sound_close` (puste = drewniane z `assets/audio/doors/`, Siedziba ma metalowe;
+  generuje `tools/audio/door_sounds.sh`), a `sound` = jeden dźwięk na cały ruch (brama).
 - **Komputer ze zleceniami** działa w monitorze o nazwie `PCMonitor` (przesuń biurko z monitorem,
   a komputer pojedzie razem z nim). Kolizję budynku kod robi sam z siatki `HQBuilding`.
 - Nazwy przedmiotów (`Decor12`, `Karton3`) muszą być unikalne - sieć rozpoznaje je po ścieżce.
@@ -232,14 +239,30 @@ linie ulic co 36/45/54 m, 4 przecznice w każdą stronę; losowo usuwane odcinki
 ślepych uliczek); kafle skrzyżowań dobierane do wylotów; budynki frontem do ulic, w głębi kwartałów parki
 i parkingi; obrzeże zabudowane wysokimi budynkami + niewidzialne ściany. Kwartał Siedziby (27 x 18 m, sam
 budynek z podjazdem) jest zawsze otoczony ulicami, wjazd do garażu łączy się z ulicą przy x = -14,5; wokół
-działki ceglany murek tuż przy chodnikach, z przerwą na wjazd. Dom docelowy (z meblami do zabrania) w losowym kwartale >110 m od Siedziby,
+działki ceglany murek tuż przy chodnikach, z przerwą na wjazd (`scripts/levels/hq_fence.gd`, stoi też przed zleceniem). Dom docelowy (z meblami do zabrania) w losowym kwartale >110 m od Siedziby,
 wskazywany na kompasie w HUD-zie. Modele rysowane przez MultiMesh (kilkadziesiąt węzłów zamiast tysięcy).
 
+### Budynki tła (`tools/buildings/`)
+81 modeli (25 domów, 33 budynki śródmieścia, 17 zakładowych, altanki, portiernia, kominy) robi generator w Pythonie
+(numpy + Pillow, bez Blendera). Domów ze zleceń i Siedziby to nie dotyczy.
+- `python tools/buildings/build.py [nazwy]` zapisuje `assets/models/buildings/*.glb`, atlas szyldów `signs.png`
+  i `scripts/levels/building_catalog.gd` (obrys, wysokość, drzwi, kolizje, dozwolone kolory - pliku nie poprawiać ręcznie).
+  Domy: `houses.py`, śródmieście: `town.py`, zakłady: `industry.py`, dodatki: `shed.py`, szyldy i plakaty: `signs.py`.
+- Modele są w metrach (skala 1, front = -Z) i szyte na szerokość działki; drzwi mają ok. 2,1 m. Nic nie jest skalowane.
+- Jeden wspólny materiał (`shaders/building.gdshader`): cegła, dachówka, tynk, blacha i wnętrza za szybami liczone
+  w shaderze. Kolor ścian, dachu, akcentów i szyld losuje miasto osobno dla każdego budynku (`building_look`).
+- Siatka `detail` (balustrady, klamki, lampy...) znika z daleka i nie rzuca cienia; `body` widać zawsze.
+- Na mapach składanych ręcznie: skrypt `building_prop.gd` (`BuildingProp` - nazwa modelu i `look`), jak na "Osiedlu".
+- Sprawdzanie: `tools/preview/building_preview.tscn` (zdjęcie każdego modelu), `city_preview.tscn` (ujęcia miasta
+  + pomiar GPU), `city_check.tscn` (bez okna: nakładanie się budynków, ulice, powtarzalność ziarna),
+  `flow_check.tscn` (host -> mapa -> zlecenie). Argumenty opisane na początku skryptów.
+
 ### Dzielnice, horyzont, dom klienta
-- Każdy moduł miasta należy do dzielnicy: przedmieście (Kenney Suburban), śródmieście (Kenney Commercial + kamienice
-  KayKit) albo przemysł (Kenney Industrial). Śródmieście i przemysł mają losowe "centra" po przeciwnych stronach
+- Każdy moduł miasta należy do dzielnicy: przedmieście, śródmieście albo przemysł (własne modele - patrz
+  "Budynki tła"). Śródmieście i przemysł mają losowe "centra" po przeciwnych stronach
   Siedziby, a granice wyznacza płynny szum (`FastNoiseLite`) - przejścia są nieregularne i mieszane.
-  Działki jedno- lub dwumodułowe (większe domy, hale, biurowce), wnętrza kwartałów zależne od dzielnicy
+  Działki jedno- lub dwumodułowe (większe domy, hale, biurowce), w śródmieściu także 2 x 2 w głąb kwartału
+  (wieżowce, parking, supermarket); im bliżej centrum, tym wyższe budynki. Wnętrza kwartałów zależne od dzielnicy
   (parki / ogródki kawiarni / place z kontenerami i zbiornikami), kominy przy halach.
 - Krawędź mapy: za pierścieniem budynków trzy pierścienie dalekiej zabudowy (Kenney low-detail, matowe, w kolorze
   mgły) przetykane lasem, wzgórza na horyzoncie, mgła z perspektywą powietrzną i niebo w kolorze mgły.
@@ -249,9 +272,15 @@ wskazywany na kompasie w HUD-zie. Modele rysowane przez MultiMesh (kilkadziesią
 
 
 ## Ruch uliczny (`scripts/traffic/`)
-Auta z Kenney Car Kit (sedan, SUV, taxi, policja, ciężarówka, śmieciarka...) ze skrętnymi kołami jeżdżą
+21 modeli aut (sedan, garbus, pickup, food truck, policja, śmieciarka...) ze skrętnymi kołami jeżdżą
 prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach -> **Ruch uliczny**
 (Wyłączony / Mały 8 / Średni 14 / Duży 22; liczy się ustawienie hosta).
+- **Modele i lakiery** (`npc_cars.gd`): lista aut, ich częstość i paleta 16 kolorów. Auta cywilne losują kolor
+  (host wysyła go klientom), taxi i służby mają stałe barwy. Modele generuje `tools/blender/npc_cars.py`
+  (projekty aut: `npc_cars_fleet.py`), kolory nakłada `shaders/npc_car.gdshader` - jeden materiał na całą flotę.
+- **Silniki** (`engine_sound.gd`): każde auto ma swój typ (V12, V8, boxer, diesel...; kolumna w `NpcCars.CARS`).
+  Obroty liczone z prędkości i biegu, głośność z przyspieszenia. Nagrania z ElevenLabs
+  (`tools/audio/engine_sfx.sh`, płatne), pętle robi z nich `tools/audio/engine_loops.py`. Zaparkowane auta mają silnik zgaszony.
 - **Gdzie**: auta pojawiają się 35-80 m od graczy, zawsze poza ich wzrokiem. Auto, którego nikt nie widzi
   (poza polem widzenia albo za budynkiem) przez 3 s i które jest dalej niż 90 m, znika i pojawia się nowe
   bliżej któregoś gracza; bliżej niż 22 m auto nigdy nie znika.
@@ -286,16 +315,12 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
   Meble do noszenia nie są tym objęte.
 - `scripts/core/render_tuning.gd`: słońce z 2 warstwami cienia do 80 m i bez drobiazgów z wnętrz budynków
   (warstwa renderowania 2 - dach i tak je zasłania); lampy wygaszają się z odległości (cienie lamp bez zmian).
-- Różnorodność zabudowy: budynek nie powtarza modelu dwóch ostatnich sąsiadów z tej samej pierzei, dostaje losową
-  paletę kolorów (variation-a/b/c z paczek Kenney), skalę, cofnięcie od ulicy, przesunięcie w bok i lekki obrót
-  (najmniej w śródmieściu, najwięcej na przedmieściu). Część działek zostaje pusta (ogród / parking / plac),
-  przed cofniętymi domami czasem rośnie żywopłot.
+- Różnorodność zabudowy: `_pick_model` wybiera model, który najlepiej wypełnia działkę, i omija modele oraz kolor
+  ścian ostatnich sąsiadów z pierzei. Śródmieście stoi równo, ściana w ścianę; domy mają losowe cofnięcie,
+  przesunięcie i lekki obrót. Część działek zostaje pusta (ogród / parking / plac), przed cofniętymi domami
+  czasem rośnie żywopłot.
 - Kamera zza auta (V) nie wchodzi w budynki: kula sprawdza drogę od auta do kamery, a kamera staje tuż przed
   przeszkodą (przybliża się od razu, oddala płynnie).
-- Pierścień na skraju miasta: mieszanka kamienic KayKit (różna wysokość) i budynków dzielnicy, które stoją
-  przed nim, z lekkim rozrzutem i bez powtórek sąsiadów. Panorama za murem dopasowana do dzielnicy: tuż za
-  murem prawdziwe budynki tej dzielnicy, dalej bryły o wysokościach jak w mieście (przedmieście 6-10 m,
-  przemysł 8-16 m, śródmieście 14-34 m), na przedmieściach więcej drzew.
 
 ### Krawędź miasta (`scripts/levels/city_edge.gd`)
 Każdy odcinek obwodu zależy od dzielnicy, która do niego dochodzi (odcinki min. 4 moduły):
@@ -316,7 +341,7 @@ zbiorczych siatek - jedna na kwadrat 72 m (`WorldGenerator._merge_box`).
   narożnik miasta objeżdża łukiem okręgu R 52 m (filary tylko poza ulicami), na końcach odbija o 28° łukiem
   R ~185 m; teren przed portalem tunelu jest podcięty (wykop), więc jezdnia dochodzi równo do portalu.
   Las, filary i dodatki za miastem omijają się nawzajem (siatka zajętości 3 m).
-- Domy jednorodzinne: ścieżka z płyt do drzwi i podjazd do bramy garażowej - położenie drzwi i bramy odczytane
-  z modelu (ciemne prostokąty przy ziemi na froncie), czasem auto na podjeździe. Port: kontenerowiec z Kenney Watercraft przy nabrzeżu,
+- Domy jednorodzinne: ścieżka z płyt do drzwi i podjazd do bramy garażowej - położenie drzwi i bramy
+  z `BuildingCatalog` (`open`), czasem auto na podjeździe. Port: kontenerowiec z Kenney Watercraft przy nabrzeżu,
   statki na redzie, holownik i boje. Parkingi: rzędy miejsc w śródmieściu i pod estakadą, auta na podjazdach
   przed niektórymi domami (bez pojedynczych aut na skwerach).

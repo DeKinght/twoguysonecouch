@@ -938,8 +938,10 @@ class _Extruder:
 
 # --- Wzgórza: ogródki działkowe ---------------------------------------------------------------
 
-const SHED_COLORS: Array[Color] = [Color(0.55, 0.68, 0.5), Color(0.75, 0.55, 0.4), Color(0.5, 0.6, 0.72),
-		Color(0.85, 0.78, 0.55), Color(0.65, 0.45, 0.42)]
+## Altanka / domek narzędziowy, drzwiami w stronę ulicy (`out` = na zewnątrz miasta).
+func _garden_house(p: Vector3, out: Vector3, solid: bool) -> void:
+	var shed: String = ["altanka_a", "altanka_b", "altanka_c"][_rng.randi_range(0, 2)]
+	gen._put_building(WorldGenerator.building_path(shed), p, atan2(out.x, out.z), WorldGenerator.building_look(shed, _rng), solid)
 
 
 func _hills_module(m: Vector2i, outs: Array[int]) -> void:
@@ -947,7 +949,8 @@ func _hills_module(m: Vector2i, outs: Array[int]) -> void:
 	var plan: int = _hills_plan.get(m, H_MEADOW)
 	if plan == H_HOUSE:
 		var face: int = gen._face[m]
-		gen._place_lot(c, face, 1, WorldGenerator.SUBURBAN, false, gen._street_key(m, face))
+		var yard: float = 1.2 if TrafficManager.opposite(face) == outs[0] and _yard_ok(m, outs[0]) else 0.0
+		gen._place_lot(c, face, 1, WorldGenerator.SUBURBAN, gen._street_key(m, face), 1, yard)
 		_backyard(m, outs[0])
 		return
 	if outs.size() != 1 or plan == H_MEADOW:
@@ -980,13 +983,7 @@ func _hills_module(m: Vector2i, outs: Array[int]) -> void:
 		var sx: float = x_sign * 2.1
 		# Altanka w głębi działki.
 		var shed: Vector3 = at.call(sx + x_sign * 0.4, 2.6)
-		var col: Color = SHED_COLORS[_rng.randi_range(0, SHED_COLORS.size() - 1)]
-		gen._merge_box(Transform3D(basis, shed + Vector3(0, 1.0, 0)), Vector3(2.2, 2.0, 2.0), col)
-		for r: float in [-1.0, 1.0]:
-			var roof := Transform3D(basis * Basis(Vector3.BACK, -r * 0.55), shed + Vector3(0, 2.25, 0) + out * r * 0.5)
-			gen._merge_box(roof, Vector3(1.35, 0.1, 2.5), Color(0.35, 0.22, 0.18))
-		gen._merge_box(Transform3D(basis, shed + Vector3(0, 0.85, 0) - out * 1.01), Vector3(0.03, 1.6, 0.8), col.darkened(0.35))
-		gen._box_collider(shed + Vector3(0, 1.2, 0), Vector3(2.4, 2.4, 2.2), yaw)
+		_garden_house(shed, out, true)
 		# Grządki.
 		for k in 2:
 			var bed: Vector3 = at.call(sx, -2.6 + k * 1.5)
@@ -1031,10 +1028,7 @@ func _backyard(m: Vector2i, o: int) -> void:
 	var sx: float = _rng.randf_range(-2.5, 2.5)
 	if extra < 0.4:
 		var shed: Vector3 = at.call(sx, depth - 1.4)
-		var col: Color = SHED_COLORS[_rng.randi_range(0, SHED_COLORS.size() - 1)]
-		gen._merge_box(Transform3D(basis, shed + Vector3(0, 0.8, 0)), Vector3(1.8, 1.9, 1.6), col)
-		gen._merge_box(Transform3D(basis, shed + Vector3(0, 1.8, 0)), Vector3(2.1, 0.12, 1.9), Color(0.35, 0.22, 0.18))
-		gen._merge_box(Transform3D(basis, shed + Vector3(0, 0.75, 0) - out * 0.81), Vector3(0.7, 1.4, 0.03), col.darkened(0.35))
+		_garden_house(shed, out, false)
 	elif extra < 0.7:
 		var bed: Vector3 = at.call(sx, depth * 0.55)
 		gen._merge_box(Transform3D(basis, bed + Vector3(0, 0.08, 0)), Vector3(2.6, 0.2, 1.0), Color(0.36, 0.25, 0.16))
@@ -1072,8 +1066,8 @@ func _yard_ok(m: Vector2i, o: int) -> bool:
 	return true
 
 
-const TRACK_HOUSES: Array[String] = ["building-type-k", "building-type-l", "building-type-r", "building-type-e",
-		"building-type-a", "building-type-j"]
+const TRACK_HOUSES: Array[String] = ["domek_maly", "domek_deska", "domek_ganek", "domek_cegla", "goralski", "goralski_duzy",
+		"weranda", "stodola", "domek_dlugi"]
 
 
 ## Kilka domków przy drodze leśnej za zaporą (na podmurówce, z dojściem od drogi).
@@ -1088,10 +1082,9 @@ func _track_houses(edge: Vector3, out: Vector3, side: Vector3) -> void:
 		if placed >= count or d > 44.0:
 			break
 		var name: String = TRACK_HOUSES[_rng.randi_range(0, TRACK_HOUSES.size() - 1)]
-		var path: String = WorldGenerator.SUB % name
+		var path: String = WorldGenerator.building_path(name)
 		var box: AABB = gen._model_aabb(path)
-		var s: float = _rng.randf_range(7.7, 8.4)  # drzwi (0,27 j.) na wzrost postaci
-		var size: Vector3 = box.size * s
+		var size: Vector3 = box.size
 		var facing: Vector3 = -side * side_sign  # front domu do drogi
 		var place: Vector3 = edge + out * d + side * side_sign * (1.8 + 2.6 + size.z * 0.5)
 		var spot := Vector2(place.x, place.z)
@@ -1110,14 +1103,12 @@ func _track_houses(edge: Vector3, out: Vector3, side: Vector3) -> void:
 			# Podmurówka wyrównuje zbocze.
 			gen._merge_box(Transform3D(basis, Vector3(place.x, (lo - 0.4 + y) * 0.5, place.z)), Vector3(size.x + 0.3, y - lo + 0.4, size.z + 0.3), Color(0.47, 0.44, 0.4))
 			var cen: Vector3 = box.get_center()
-			var pos: Vector3 = Vector3(place.x, y, place.z) - basis * Vector3(cen.x * s, 0.0, cen.z * s)
-			var variants: int = 1 + (WorldGenerator.VARIATIONS.get("suburban", []) as Array).size()
-			gen._add(path, Transform3D(basis.scaled(Vector3.ONE * s), pos), _rng.randi_range(0, variants - 1))
+			var pos: Vector3 = gen._put_building(path, Vector3(place.x, y, place.z), rot, WorldGenerator.building_look(name, _rng), false)
 			# Szutrowe dojście od drogi do drzwi.
 			var openings: Array = gen._openings(path)
 			var door_x: float = openings[0][0] if not openings.is_empty() else cen.x
 			var door_z: float = openings[0][3] if not openings.is_empty() else box.position.z
-			var door: Vector3 = pos + basis * (Vector3(door_x, 0, door_z) * s)
+			var door: Vector3 = pos + basis * Vector3(door_x, 0, door_z)
 			var road: Vector3 = place + facing * (size.z * 0.5 + 2.4) + out * (door - place).dot(out)
 			road.y = _height(Vector2(road.x, road.z))
 			door.y = y

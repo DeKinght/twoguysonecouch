@@ -99,25 +99,27 @@ const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 @export var stumble_duration: float = 0.55
 @export var stumble_control: float = 0.3
 @export var stumble_kick: float = 2.2
-## Drugie potknięcie w tym czasie [s] od poprzedniego = gleba.
-@export var stumble_chain_window: float = 1.2
+## Szansa (0..1), że uderzenie przewróci - inaczej tylko zachwianie (patrz take_hit). Zawsze
+## przewracają tylko: popchnięcie B, zderzenie z graczem biegnącym na nas, auto, upadek z wysoka.
+@export var knock_chance: float = 0.1
 ## Sprint ponad tyle [m/s] potyka się o leżące przedmioty.
 @export var trip_speed: float = 5.0
 ## Przedmiot o górze niżej niż tyle nad stopami [m] podcina nogi.
 @export var trip_max_height: float = 0.55
-## Lżejsze [kg] = potknięcie, cięższe = gleba twarzą w podłogę.
+## Lżejsze [kg] = zawsze tylko potknięcie, cięższe = szansa na glebę twarzą w podłogę.
 @export var trip_light_mass: float = 6.0
 ## Wbiegnięcie w ścianę (wysoka przeszkoda) przy maksymalnej prędkości postaci: osuwa się na
 ## ziemię pod ścianą (bez odbicia jak od sprężyny). Prędkość wprost w ścianę >= tyle x sprint_speed;
 ## 0,97 = pełny sprint prawie na wprost (do ~14°). Wolniej - nic się nie dzieje.
 @export var wall_knock_fraction: float = 0.97
 ## Niska przeszkoda (karton, skrzynka, ławka - górą najwyżej tyle [m] nad stopami, ale nie
-## krawężnik): w biegu potknięcie, w pełnym sprincie - przewrotka przez nią, do przodu.
+## krawężnik): w biegu potknięcie, w pełnym sprincie - szansa na przewrotkę przez nią, do przodu.
 @export var low_obstacle_max: float = 0.85
 @export var low_obstacle_min: float = 0.2
 ## Potknięcie o niską przeszkodę od tej prędkości wprost w nią [m/s] (marsz - bez potknięcia).
 @export var low_trip_speed: float = 4.4
-## Zderzenie graczy: prędkość zbliżania [m/s] - od tej obaj się potykają, od tej obaj leżą.
+## Zderzenie graczy: prędkość zbliżania [m/s] - od tej uderzenie (zachwianie / szansa na glebę),
+## od tej, gdy obaj biegną na siebie, obaj zawsze leżą.
 @export var bump_stumble_speed: float = 5.5
 @export var bump_knock_speed: float = 9.0
 ## Schody / pochylnia z ciężarem: szansa potknięcia na sekundę przy 60 kg na osobę i pełnym marszu.
@@ -181,6 +183,11 @@ var skin: int = -1
 const OWN_BODY_LAYER: int = 1 << 9
 ## Warstwa fizyki graczy (kapsuły). Stojący gracze zderzają się ze sobą.
 const PLAYERS_LAYER: int = 2
+## Rampy schodów są w tej grupie: w biegu po schodach (i chwilę po nich, na spoczniku) o poręcze
+## i ściany się nie przewracamy.
+const STAIRS_GROUP: StringName = &"stairs"
+const STAIRS_GRACE_MS: int = 500
+var _stairs_until: int = 0
 var _model: CharacterModel
 ## Emotki (koło pod H, animacje z rekwizytami) - u każdego gracza, wejście tylko u właściciela.
 var emotes: Emotes
@@ -223,7 +230,6 @@ var _knock_fx_time: float = -100.0
 ## kładło postać z powrotem - w kółko, z jęczeniem).
 var _knock_immune: float = 0.0
 var _stumble_timer: float = 0.0
-var _stumble_heat: float = 0.0   ## > 0: niedawno się potknęliśmy - kolejne potknięcie = gleba
 var _stumble_side: float = 1.0
 var _bump_cd: float = 0.0
 ## Kto nas ciągnie (leżących): id gracza -> {part, point, target, k, c, f, stamp}.
@@ -243,6 +249,7 @@ var _remote_vel: Vector3 = Vector3.ZERO
 var _remote_prev_pos: Vector3
 ## Tylko host (kopia cudzej postaci): kiedy ostatnio zlecono przewrócenie.
 var _last_knock_request: float = -100.0
+var _last_hit_request: float = -100.0
 var _rag_push_last: float = -100.0
 
 # Kroki (liczone lokalnie u każdego - także dla cudzych postaci, z ich ruchu).
@@ -472,11 +479,11 @@ func _physics_process(delta: float) -> void:
 	# ragdollem - wchodząc w leżącego, popychamy go). Ciągnięty przez nas kumpel nie blokuje.
 	# Leżący sam nikogo nie blokuje kapsułą (za niego zderza się ragdoll).
 	if _down_timer <= 0.0:
-		collision_mask = 5 | PLAYERS_LAYER | GardenProps.PROP_LAYER | Pedestrian.LAYER \
+		collision_mask = 5 | Door.OPEN_LAYER | PLAYERS_LAYER | GardenProps.PROP_LAYER | Pedestrian.LAYER \
 				| (0 if grabber.is_dragging() else Ragdoll.RAGDOLL_LAYER)
 		collision_layer = PLAYERS_LAYER
 	else:
-		collision_mask = 5 | GardenProps.PROP_LAYER
+		collision_mask = 5 | Door.OPEN_LAYER | GardenProps.PROP_LAYER
 		collision_layer = 0
 	var vy_before: float = velocity.y
 	if not velocity.is_finite():
@@ -710,7 +717,6 @@ func _apply_rag_push(part: String, impulse: Vector3) -> void:
 func _update_down(delta: float) -> void:
 	_getup_timer = maxf(0.0, _getup_timer - delta)
 	_stumble_timer = maxf(0.0, _stumble_timer - delta)
-	_stumble_heat = maxf(0.0, _stumble_heat - delta)
 	_bump_cd = maxf(0.0, _bump_cd - delta)
 	_held_down = false
 	_on_forks = _down_timer > 0.0 and _lying_on_forks()
@@ -772,6 +778,40 @@ func request_knockdown(impulse: Vector3, duration: float, hit_height: float = -1
 	return true
 
 
+## Uderzenie (przedmiot, ściana, wpadnięcie na gracza, potknięcie o mebel...): z szansą `knock_chance`
+## przewraca, inaczej tylko zachwianie. W trakcie zachwiania kolejne uderzenia się nie liczą -
+## dłuższy kontakt to jeden rzut, a nie rzut co klatkę. Zwraca, czy przewróciło.
+## Wykonuje się na kliencie-właścicielu tej postaci.
+func take_hit(impulse: Vector3, duration: float, hit_height: float = -1.0) -> bool:
+	if not is_local or _down_timer > 0.0 or _stumble_timer > 0.0 or vehicle != null:
+		return false
+	if randf() < knock_chance:
+		knock_down(impulse, duration, hit_height)
+		return true
+	stumble(impulse)
+	return false
+
+
+## Wołane na HOŚCIE: przekazuje uderzenie do właściciela postaci (on losuje skutek).
+func request_hit(impulse: Vector3, duration: float, hit_height: float = -1.0) -> void:
+	var now: float = Time.get_ticks_msec() / 1000.0
+	if now - _last_hit_request < stumble_duration:
+		return  # jeszcze się chwieje po poprzednim
+	_last_hit_request = now
+	var owner_id: int = get_multiplayer_authority()
+	if owner_id == multiplayer.get_unique_id():
+		take_hit(impulse, duration, hit_height)
+	else:
+		rpc_hit.rpc_id(owner_id, impulse, duration, hit_height)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_hit(impulse: Vector3, duration: float, hit_height: float) -> void:
+	if multiplayer.get_remote_sender_id() != 1:
+		return  # uderzenia zgłasza tylko host
+	take_hit(impulse, duration, hit_height)
+
+
 @rpc("any_peer", "call_remote", "reliable")
 func rpc_knockdown(impulse: Vector3, duration: float, hit_height: float) -> void:
 	if multiplayer.get_remote_sender_id() != 1:
@@ -816,9 +856,6 @@ func _track_awards(delta: float, sprinting: bool) -> void:
 
 # --- Potknięcia i inne źródła chaosu ----------------------------------------------
 
-## Potknięcie: krótkie zachwianie (mało sterowania, kopnięcie w `dir`, przechył kamery),
-## przedmiotu nie puszczamy. Drugie potknięcie zaraz po pierwszym = gleba.
-## Wykonuje się na kliencie-właścicielu tej postaci.
 ## Kondycja: sprint i noszenie ciężarów męczą (im cięższe, tym szybciej), marsz i postój
 ## regenerują. Na zero: ciężar wypada z rąk, a do odsapnięcia nie ma sprintu ani dźwigania.
 func _update_stamina(delta: float, sprinting: bool, jumped: bool) -> void:
@@ -854,16 +891,15 @@ func can_lift(share: float) -> bool:
 	return not exhausted or share <= stamina_carry_free
 
 
+## Potknięcie: krótkie zachwianie (mało sterowania, kopnięcie w `dir`, przechył kamery),
+## przedmiotu nie puszczamy. Samo nigdy nie przewraca.
+## Wykonuje się na kliencie-właścicielu tej postaci.
 func stumble(dir: Vector3) -> void:
-	if not is_local or _down_timer > 0.0 or vehicle != null:
+	if not is_local or _down_timer > 0.0 or _stumble_timer > 0.0 or vehicle != null:
 		return
 	dir.y = 0.0
 	dir = dir.normalized() if dir.length() > 0.01 else -global_basis.z
-	if _stumble_heat > 0.0:
-		knock_down(dir * 1.6 + Vector3.UP * 0.6, down_duration)
-		return
 	_stumble_timer = stumble_duration
-	_stumble_heat = stumble_duration + stumble_chain_window
 	_stumble_side = 1.0 if randf() < 0.5 else -1.0
 	var side: Vector3 = dir.cross(Vector3.UP) * _stumble_side
 	velocity += dir * stumble_kick + side * stumble_kick * 0.4
@@ -925,8 +961,14 @@ func _check_collisions_chaos(hvel_before: Vector3) -> void:
 		return
 	var speed: float = hvel_before.length()
 	for i in get_slide_collision_count():
+		var ground := get_slide_collision(i).get_collider() as Node
+		if ground != null and ground.is_in_group(STAIRS_GROUP):
+			_stairs_until = Time.get_ticks_msec() + STAIRS_GRACE_MS
+	for i in get_slide_collision_count():
 		var col := get_slide_collision(i)
 		var n: Vector3 = col.get_normal()
+		if n.y >= cos(floor_max_angle):
+			continue  # po tym się chodzi (podłoga, schody, pochylnia) - to nie przeszkoda
 		var n_h := Vector3(n.x, 0.0, n.z)
 		if n_h.length() < 0.6:
 			continue  # podłoga / pochylnia / sufit
@@ -950,17 +992,18 @@ func _check_collisions_chaos(hvel_before: Vector3) -> void:
 				# bez wystrzelenia do przodu.
 				velocity.x *= 0.55
 				velocity.z *= 0.55
-				knock_down(hvel_before.normalized() * 1.0 + Vector3.UP * 0.8, down_duration * 0.7)
+				take_hit(hvel_before.normalized() * 1.0 + Vector3.UP * 0.8, down_duration * 0.7)
 			return
 		# Świat (ściany, auta, van, kartony na placu). Niska przeszkoda: nogi stają, a reszta ciała
 		# leci dalej - potknięcie / przewrotka przez nią (nie odbicie do tyłu).
-		if into < low_trip_speed:
+		# Na schodach poręcze i ściany spoczników tylko zatrzymują.
+		if into < low_trip_speed or Time.get_ticks_msec() < _stairs_until:
 			continue
 		var top: float = _obstacle_top(-n_h)
 		if top >= low_obstacle_min and top <= low_obstacle_max:
 			if into >= sprint_speed * 0.85:
 				AwardTracker.local_add("wall_hits")
-				knock_down(-n_h * 1.6 + Vector3.UP * 0.9, down_duration * 0.7)
+				take_hit(-n_h * 1.6 + Vector3.UP * 0.9, down_duration * 0.7)
 			else:
 				stumble(-n_h)
 			return
@@ -969,8 +1012,8 @@ func _check_collisions_chaos(hvel_before: Vector3) -> void:
 			continue
 		if into >= sprint_speed * wall_knock_fraction:
 			AwardTracker.local_add("wall_hits")
-			# Głowa w ścianę: osuwa się na ziemię pod nią (lekko do tyłu, bez odlotu).
-			knock_down(n_h * 1.1 + Vector3.UP * 0.3, down_duration * 0.7, 1.5)
+			# Głowa w ścianę: zatacza się do tyłu albo osuwa się na ziemię pod nią (bez odlotu).
+			take_hit(n_h * 1.1 + Vector3.UP * 0.3, down_duration * 0.7, 1.5)
 			return
 
 
@@ -985,8 +1028,9 @@ func _obstacle_top(dir: Vector3) -> float:
 		var from: Vector3 = global_position + Vector3.UP * h
 		var q := PhysicsRayQueryParameters3D.create(from, from + dir * reach, 1)
 		q.exclude = [get_rid()]
-		if space.intersect_ray(q).is_empty():
-			break
+		var hit: Dictionary = space.intersect_ray(q)
+		if hit.is_empty() or hit["normal"].y >= cos(floor_max_angle):
+			break  # nic albo pochylnia, na którą da się wejść
 		top = h
 	return top
 
@@ -1008,15 +1052,17 @@ func _check_players_chaos(hvel_before: Vector3) -> void:
 		if dist > _capsule.radius * 2.2 or dist < 0.001:
 			continue
 		var dir: Vector3 = d / dist
-		var closing: float = (hvel_before - Vector3(other._remote_vel.x, 0.0, other._remote_vel.z)).dot(dir)
+		var other_toward: float = -Vector3(other._remote_vel.x, 0.0, other._remote_vel.z).dot(dir)
+		var closing: float = hvel_before.dot(dir) + other_toward
 		if closing < bump_stumble_speed:
 			continue
 		_bump_cd = 1.0
-		var knock: bool = closing >= bump_knock_speed
+		# Na pewno leżą tylko wtedy, gdy obaj wbiegają w siebie (nie w stojącego).
+		var knock: bool = closing >= bump_knock_speed and other_toward > 1.0
 		if knock:
 			knock_down(-dir * 1.6 + Vector3.UP * 0.5, down_duration * 0.8)
 		else:
-			stumble(-dir)
+			take_hit(-dir * 1.6 + Vector3.UP * 0.5, down_duration * 0.8)
 		_request_bump(other, dir, knock)
 		return
 
@@ -1070,7 +1116,7 @@ func _check_slope_chaos(delta: float) -> void:
 		stumble(downhill)
 
 
-## Zderzenie w biegu: drugiego gracza przewraca (albo potyka) host.
+## Zderzenie w biegu: drugiego gracza przewraca (`knock`) albo uderza host.
 func _request_bump(other: Player, dir: Vector3, knock: bool) -> void:
 	var target_id: int = other.get_multiplayer_authority()
 	if multiplayer.is_server():
@@ -1096,10 +1142,10 @@ func _server_bump(sender_id: int, target_id: int, dir: Vector3, knock: bool) -> 
 	if knock:
 		target.request_knockdown(dir * 1.6 + Vector3.UP * 0.5, target.down_duration * 0.8)
 	else:
-		target.request_stumble(dir)
+		target.request_hit(dir * 1.6 + Vector3.UP * 0.5, target.down_duration * 0.8)
 
 
-## Spadamy komuś na głowę: odbijamy się, a on się potyka. Kapsuły graczy przez siebie
+## Spadamy komuś na głowę: odbijamy się, a on dostaje uderzenie (zwykle się chwieje). Kapsuły graczy przez siebie
 ## przechodzą, więc liczy się położenie stóp względem czubka jego głowy.
 func _check_head_bounce(vy_before: float) -> void:
 	if _down_timer > 0.0 or vy_before > -0.5 or _bump_cd > 0.0:

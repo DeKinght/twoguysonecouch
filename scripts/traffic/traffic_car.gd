@@ -1,6 +1,6 @@
 class_name TrafficCar
 extends RigidBody3D
-## Auto z ruchu ulicznego (model z Kenney Car Kit, skrętne koła).
+## Auto z ruchu ulicznego (model i lakier z NpcCars, skrętne koła).
 ##
 ## FIZYKA (host): prawdziwe ciało sztywne bez tarcia z silnika fizyki - przyczepność opon
 ## liczymy sami: siła wzdłużna (gaz / hamulec) i boczna (opona trzyma tor) razem nie
@@ -70,6 +70,7 @@ const WHEEL_NAMES: Array[String] = ["wheel-front-left", "wheel-front-right", "wh
 var id: int = 0
 var manager: TrafficManager
 var model_scene: PackedScene
+var paint: int = 0                 ## lakier: indeks NpcCars.PALETTE (losuje host)
 var half_w: float = 1.1
 var half_l: float = 1.9
 var wheelbase: float = 2.4
@@ -150,7 +151,8 @@ var _net_speed: float = 0.0
 # --- Wygląd i dźwięk ---
 var _wheels: Array = []           ## [węzeł koła, przednie?]
 var _spin: float = 0.0
-var _engine: AudioStreamPlayer3D
+var engine_type: String = "i4"    ## EngineSound.TYPES (ustawia TrafficManager)
+var _engine: EngineSound
 var _horn: AudioStreamPlayer3D
 
 
@@ -196,6 +198,7 @@ func _build_visual() -> void:
 	visual.name = "Model"
 	visual.scale = Vector3.ONE * s
 	add_child(visual)
+	NpcCars.apply_paint(visual, paint)
 	var body := AABB()
 	var first: bool = true
 	var meshes: Array = visual.find_children("*", "MeshInstance3D", true, false)
@@ -1306,19 +1309,15 @@ func _update_wheels(delta: float, spd: float) -> void:
 	for w: Array in _wheels:
 		(w[0] as Node3D).rotation = Vector3(_spin, steer if w[1] else 0.0, 0.0)
 	if _engine != null:
-		_engine.pitch_scale = 0.7 + clampf(absf(spd) / 13.0, 0.0, 1.0) * 0.6
+		_engine.tick(delta, spd)
 
 
 func set_engine_audible(on: bool) -> void:
-	if on and _engine == null and manager.engine_stream != null:
-		_engine = AudioStreamPlayer3D.new()
-		_engine.stream = manager.engine_stream
-		_engine.volume_db = -15.0
-		_engine.unit_size = 3.0
-		_engine.max_distance = 36.0
+	if on and _engine == null and not parked:  # zaparkowane mają zgaszony silnik
+		_engine = EngineSound.new()
 		_engine.position = Vector3(0, 0.5, _center_z + half_l * 0.6)
 		add_child(_engine)
-		_engine.play(randf() * 2.0)
+		_engine.setup(engine_type, aggr, id)
 	elif not on and _engine != null:
 		_engine.queue_free()
 		_engine = null

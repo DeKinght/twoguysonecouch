@@ -38,7 +38,7 @@ static func tune_sun(sun: DirectionalLight3D) -> void:
 	sun.shadow_caster_mask = 0xFFFFF & ~INTERIOR_LAYER
 
 
-static func tune_lamp(light: OmniLight3D) -> void:
+static func tune_lamp(light: Light3D) -> void:
 	# Cień zostaje "cube" (6 stron): tańszy dual paraboloid gubił cienie mebli na podłodze.
 	light.distance_fade_enabled = true
 	light.distance_fade_begin = 45.0

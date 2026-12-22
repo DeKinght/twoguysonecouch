@@ -34,7 +34,6 @@ const S_CITY: float = 4.5               ## skala modeli KayKit City (kafel 2 j. 
 const S_CAR: float = S_CITY * 0.9       ## auta KayKit o 10% mniejsze (mieszczą się na pasach)
 const CAR_BOX: Vector3 = Vector3(1.71, 1.35, 3.78)  ## kolizja zaparkowanego auta
 const ROAD_FLAT: float = 0.25           ## spłaszczenie kafli (krawężnik ~3 cm zamiast 11)
-const BASE_SINK: float = 0.45           ## podstawa budynku (0,1 j.) chowa się w ziemi
 
 ## Działka Siedziby = cały kwartał między ulicami (kolumny 1..3, wiersze 1..2): budynek
 ## (x -2,7..14,1, z 4,2..20,6) z podjazdem od zachodu; murek stoi tuż przy chodnikach.
@@ -57,35 +56,27 @@ const FURN: String = "res://assets/models/furniture/%s.glb"
 ## + płynny szum) i wygrywa najlepsza - granice są nieregularne, a w pasie przejściowym
 ## budynki obu dzielnic mieszają się (drobny szum na poziomie modułu).
 enum { SUBURBAN, COMMERCIAL, INDUSTRIAL }
-const CATALOG: Dictionary = {
-	SUBURBAN: {"path": SUB, "min_scale": 6.0, "max_scale": 8.5,
-		"models": ["building-type-a", "building-type-b", "building-type-c", "building-type-d", "building-type-e",
-			"building-type-g", "building-type-h", "building-type-i", "building-type-j", "building-type-k", "building-type-l",
-			"building-type-o", "building-type-p", "building-type-q", "building-type-r", "building-type-s", "building-type-u"]},
-	COMMERCIAL: {"path": COM, "min_scale": 6.0, "max_scale": 9.5,
-		"models": ["building-a", "building-b", "building-c", "building-d", "building-e", "building-f", "building-g",
-			"building-h", "building-i", "building-j", "building-k", "building-l", "building-m", "building-skyscraper-a",
-			"building-skyscraper-b", "building-skyscraper-c", "building-skyscraper-e"],
-		"tall": ["building-m", "building-skyscraper-b", "building-skyscraper-c", "building-skyscraper-d", "building-skyscraper-e"]},
-	INDUSTRIAL: {"path": IND, "min_scale": 4.8, "max_scale": 7.5,
-		"models": ["building-a", "building-b", "building-d", "building-e", "building-g", "building-h", "building-i",
-			"building-j", "building-k", "building-m", "building-o", "building-p", "building-r", "building-s", "building-t"],
-		"tall": ["building-a", "building-b", "building-e", "building-f", "building-l", "building-m"]},
-}
-const PAIR_CHANCE: Dictionary = {SUBURBAN: 0.55, COMMERCIAL: 0.3, INDUSTRIAL: 0.55}
+## Modele budynków każdej dzielnicy - rodzaj w BuildingCatalog (wymiary, drzwi, kolizje i kolory;
+## same modele robi tools/buildings/build.py). Budynki są w metrach: na działkę dobieramy taki,
+## który do niej pasuje, a nie skalujemy.
+const KIND: Dictionary = {SUBURBAN: "sub", COMMERCIAL: "com", INDUSTRIAL: "ind"}
+const FIT_SLACK: float = 0.15            ## tyle [m] obrys (okap) może wystawać poza działkę
+const TERRACE_FILL: float = 0.8          ## śródmieście: budynek zajmuje co najmniej tyle szerokości działki
+const DEEP_CHANCE: float = 0.75          ## działka 2 x 2 w śródmieściu (wieżowce, parking, supermarket)
+const TOWER_RADIUS: float = 75.0         ## tyle [m] od środka śródmieścia rosną najwyższe budynki
+const PAIR_CHANCE: Dictionary = {SUBURBAN: 0.55, COMMERCIAL: 0.45, INDUSTRIAL: 0.55}
 ## Szansa, że działka zostanie pusta (ogród / parking / plac) - przerywa monotonne pierzeje.
 const VACANT_CHANCE: Dictionary = {SUBURBAN: 0.07, COMMERCIAL: 0.06, INDUSTRIAL: 0.1}
-## Alternatywne palety kolorów z paczek Kenney (te same modele, inne dachy i elewacje).
+## Alternatywne palety kolorów z paczki Kenney (kontenery, zbiorniki).
 const VARIATIONS: Dictionary = {
-	"suburban": ["variation-a", "variation-b", "variation-c"],
-	"commercial": ["variation-a", "variation-b"],
 	"industrial": ["variation-a", "variation-b", "variation-c"],
 }
 ## [cofnięcie od ulicy: min, max udziału wolnego miejsca], przesunięcie w bok, maks. obrót [°]
+## Śródmieście stoi równo w pierzei, ściana w ścianę.
 const PLACEMENT: Dictionary = {
-	SUBURBAN: [0.25, 1.0, 0.6, 4.0],
-	COMMERCIAL: [0.0, 0.25, 0.3, 1.2],
-	INDUSTRIAL: [0.1, 0.8, 0.6, 2.5],
+	SUBURBAN: [0.25, 1.0, 0.6, 3.0],
+	COMMERCIAL: [0.0, 0.0, 0.0, 0.0],
+	INDUSTRIAL: [0.0, 0.5, 0.6, 0.0],
 }
 const PAVING: Dictionary = {COMMERCIAL: Color(0.68, 0.68, 0.7), INDUSTRIAL: Color(0.5, 0.5, 0.52)}
 const HQ_CENTER: Vector2 = Vector2(3.5, 12.2)
@@ -94,8 +85,6 @@ const HQ_CENTER: Vector2 = Vector2(3.5, 12.2)
 const SHOP_WALK: float = 1.6
 const WALK_LINE: float = 3.7
 
-const BUILDINGS: Array[String] = ["A", "B", "C", "D", "E", "F", "G", "H"]
-const TALL: Array[String] = ["C", "D", "G", "H"]
 const TREES: Array[String] = ["Tree_1_A_Color1", "Tree_1_B_Color1", "Tree_2_A_Color1", "Tree_2_B_Color1",
 		"Tree_3_A_Color1", "Tree_4_A_Color1", "Tree_4_B_Color1"]
 const BUSHES: Array[String] = ["Bush_1_A_Color1", "Bush_2_A_Color1", "Bush_2_C_Color1", "Bush_4_A_Color1"]
@@ -126,6 +115,7 @@ var _type: Dictionary = {} ## Vector2i(moduł) -> typ
 var _face: Dictionary = {} ## Vector2i(moduł) -> kierunek do ulicy (N/E/S/W)
 var _road_mask: Dictionary = {}  ## Vector2i(moduł drogi) -> maska wylotów
 var _batches: Dictionary = {}    ## ścieżka modelu -> Array[Transform3D]
+var _building_batches: Dictionary = {}  ## [ścieżka budynku, w tle?, kwadrat x, z] -> [[transform, wygląd], ...]
 var _collision: StaticBody3D
 ## Latarnie (osobno - da się je przewrócić autem).
 var lamps: StreetLamps
@@ -142,7 +132,6 @@ var crossings: Dictionary = {}
 ## -> odległość linii marszu od środka modułu [m]. Wszystkie dzielnice - w przemysłowej płoty,
 ## hale i place są cofnięte od ulicy o pas chodnika (piesi chodzą tam rzadziej).
 var walkways: Dictionary = {}
-var _front_reach: Dictionary = {}  ## moduł z kamienicą KayKit -> jak daleko od środka sięga jej front [m]
 ## Miejsca zaparkowanych aut: [pozycja na ziemi, kierunek] (auta stawia TrafficManager).
 var parked_spots: Array = []
 var _district: Dictionary = {}   ## Vector2i(moduł) -> dzielnica
@@ -203,7 +192,8 @@ func generate(world_seed: int) -> void:
 	for entry: Array in _to_decorate:  # po działkach - przed wjazdami nie stawiamy latarni ani aut
 		_decorate_straight(entry[0], entry[1])
 	_to_decorate.clear()
-	_build_hq_fence()
+	var hq: Rect2 = HQFence.axis_rect()
+	_hq_weeds(hq, HQFence.GATE.x, HQFence.GATE.y)  # sam murek stawia hq_level.gd (HQFence)
 	_build_bounds()
 	_edge.build()
 	_flush_batches()
@@ -686,6 +676,7 @@ func _near_hq_entrance(p: Vector3) -> bool:
 
 func _build_blocks() -> void:
 	var used: Dictionary = {}
+	var deep: Dictionary = _plan_deep_lots()  ## moduł -> [środek, kierunek] (działka stawiana raz) albo [] (reszta)
 	for plot: Dictionary in _plots:
 		_build_plot(plot)
 		for pm: Vector2i in plot["mods"]:
@@ -701,6 +692,11 @@ func _build_blocks() -> void:
 				used[lm] = true
 			suburb.build_lot(idx)
 			continue
+		if deep.has(m):
+			used[m] = true
+			if not (deep[m] as Array).is_empty():
+				_place_lot(deep[m][0], deep[m][1], 2, COMMERCIAL, _street_key(m, deep[m][1]), 2)
+			continue
 		if _type[m] == PARK and suburb.yard_claims.has(m):
 			used[m] = true  # ogród za domem - buduje go działka
 			continue
@@ -713,18 +709,53 @@ func _build_blocks() -> void:
 				if _rng.randf() < VACANT_CHANCE[district]:
 					_place_yard(m, district)  # pusta działka: ogród / parking / plac
 				# Działka na dwa moduły wzdłuż ulicy (większe domy, hale, biurowce).
-				elif _rng.randf() < PAIR_CHANCE[district] and not used.has(other) \
+				elif _rng.randf() < PAIR_CHANCE[district] and not used.has(other) and not deep.has(other) \
 						and _type.get(other, EMPTY) == BUILDING and _face.get(other, 0) == d \
-						and _district_of(other) == district:
+						and _district_of(other) == district and _pair_fits(m, other, d, district):
 					used[other] = true
-					_place_lot((_center(m) + _center(other)) * 0.5, d, 2, district, false, _street_key(m, d))
+					_place_lot((_center(m) + _center(other)) * 0.5, d, 2, district, _street_key(m, d))
 				else:
-					_place_lot(_center(m), d, 1, district, false, _street_key(m, d))
+					_place_lot(_center(m), d, 1, district, _street_key(m, d))
 			BOUNDARY:
 				_edge.build_module(m)
 			PARK:
 				_place_yard(m, _district_of(m))
 		used[m] = true
+
+
+## Głębokie działki 2 x 2 w śródmieściu: dwa moduły przy ulicy i dwa za nimi w głębi kwartału.
+func _plan_deep_lots() -> Dictionary:
+	var out: Dictionary = {}
+	var keys: Array = _type.keys()
+	keys.sort()
+	for m: Vector2i in keys:
+		if _type[m] != BUILDING or _district_of(m) != COMMERCIAL:
+			continue
+		var d: int = _face[m]
+		var along := Vector2i(1, 0) if d in [N, S] else Vector2i(0, 1)
+		var mods: Array[Vector2i] = [m, m + along, m - DIRS[d], m + along - DIRS[d]]
+		var ok: bool = true
+		for i in 4:
+			var q: Vector2i = mods[i]
+			ok = ok and _type.get(q, EMPTY) == (BUILDING if i < 2 else PARK) and not out.has(q) \
+					and _district_of(q) == COMMERCIAL and (i >= 2 or _face.get(q, 0) == d) \
+					and not _plot_of.has(q) and not suburb.lot_of.has(q) and not suburb.yard_claims.has(q)
+		if not ok or not _pair_fits(m, m + along, d, COMMERCIAL) or _rng.randf() > DEEP_CHANCE:
+			continue
+		var c := Vector3.ZERO
+		for q: Vector2i in mods:
+			c += _center(q) * 0.25
+			out[q] = []
+		out[m] = [c, d]
+	return out
+
+
+## Czy na działce z dwóch modułów zostanie szerokość na duży budynek (z ulicami z obu boków - nie).
+func _pair_fits(m: Vector2i, other: Vector2i, d: int, district: int) -> bool:
+	if district == SUBURBAN:
+		return true
+	var step := Vector2i(1, 0) if d in [N, S] else Vector2i(0, 1)
+	return _type.get(m - step, EMPTY) != ROAD or _type.get(other + step, EMPTY) != ROAD
 
 
 ## Czy prostokąt (połówki wzdłuż X i Z świata) w punkcie `p` modułu śródmieścia sięga pasa
@@ -744,8 +775,7 @@ func _module_at(p: Vector3) -> Vector2i:
 
 
 ## Chodniki śródmieścia (przedmieścia rejestruje SuburbBuilder.build_sidewalks): pas przed
-## budynkiem przy każdej ulicy obok modułu. Kamienice KayKit stoją na całym module - linia
-## marszu odsuwa się od ich frontu (najwyżej do krawędzi zaparkowanych aut).
+## budynkiem przy każdej ulicy obok modułu.
 func _register_walkways() -> void:
 	var keys: Array = _type.keys()
 	keys.sort()
@@ -755,12 +785,7 @@ func _register_walkways() -> void:
 		for d: int in DIRS:
 			if _type.get(m + DIRS[d], EMPTY) != ROAD:
 				continue
-			var line: float = WALK_LINE
-			if _front_reach.has(m):
-				var reach: Vector3 = _front_reach[m]  # bok, front, tył
-				var r: float = reach.y if d == _face[m] else (reach.z if d == TrafficManager.opposite(_face[m]) else reach.x)
-				line = clampf(r + 0.4, WALK_LINE, 4.1)
-			walkways[Vector3i(m.x, m.y, d)] = line
+			walkways[Vector3i(m.x, m.y, d)] = WALK_LINE
 
 
 ## Pierzeja = ulica, przy której stoi działka, i strona ulicy (żeby sąsiedzi się nie powtarzali).
@@ -769,57 +794,40 @@ func _street_key(m: Vector2i, d: int) -> String:
 	return "%d:%d" % [d, road.y if d in [N, S] else road.x]
 
 
-## Budynek na działce: `width` modułów wzdłuż ulicy, front w stronę `d`.
-func _place_lot(center: Vector3, d: int, width: int, district: int, boundary: bool, street: String = "") -> void:
+## Budynek na działce: `width` modułów wzdłuż ulicy, `depth` w głąb, front w stronę `d`.
+## `yard` - o tyle [m] dom na skraju miasta może wejść w swój ogród za granicą mapy.
+func _place_lot(center: Vector3, d: int, width: int, district: int, street: String = "", depth: int = 1, yard: float = 0.0) -> void:
 	var dir: Vector2i = DIRS[d]
-	var lot := Vector2(M * width - 1.2, M - 0.6)
-	# Śródmieście: przed budynkiem (i z boku, przy bocznej ulicy na rogu) zostaje pas chodnika.
-	var lot_shift := Vector2.ZERO  ## przesunięcie środka działki: x wzdłuż ulicy, y do ulicy
-	if (district == COMMERCIAL or district == INDUSTRIAL) and not boundary:
-		lot.y -= SHOP_WALK - 0.3
-		lot_shift.y = -(SHOP_WALK - 0.3) * 0.5
-		var behind: Vector3 = center - Vector3(dir.x, 0, dir.y) * M
-		if _type.get(_module_at(behind), EMPTY) == ROAD:  # ulica też z tyłu
-			lot.y -= SHOP_WALK - 0.3
-			lot_shift.y += (SHOP_WALK - 0.3) * 0.5
-		var along_i := Vector2i(-dir.y, dir.x)
-		for side: int in [-1, 1]:
-			var end: Vector3 = center + Vector3(along_i.x, 0, along_i.y) * side * (M * width * 0.5 + M * 0.5)
-			if _type.get(_module_at(end), EMPTY) == ROAD:
-				lot.x -= SHOP_WALK - 0.6
-				lot_shift.x -= side * (SHOP_WALK - 0.6) * 0.5
-	if district == COMMERCIAL or district == INDUSTRIAL:
-		_flat_box(center, Vector2(M * width, M) if d in [N, S] else Vector2(M, M * width),
+	# Przed budynkiem (i z boku, przy bocznej ulicy na rogu) zostaje pas chodnika. W śródmieściu
+	# i przy zakładach budynek może zająć resztę działki - pierzeja jest ciągła.
+	var lot := Vector2(M * width - (0.7 if district == SUBURBAN else 0.1), M * depth - SHOP_WALK - 0.05 + yard)
+	var lot_shift := Vector2(0.0, -(SHOP_WALK + yard) * 0.5)  ## przesunięcie środka działki: x wzdłuż ulicy, y do ulicy
+	var along_i := Vector2i(-dir.y, dir.x)
+	var corner: float = SHOP_WALK - 0.2 if district == INDUSTRIAL else SHOP_WALK
+	var front_row: Vector3 = center + Vector3(dir.x, 0, dir.y) * M * (depth - 1) * 0.5
+	for side: int in [-1, 1]:
+		var end: Vector3 = front_row + Vector3(along_i.x, 0, along_i.y) * side * M * (width + 1) * 0.5
+		if _type.get(_module_at(end), EMPTY) == ROAD:
+			lot.x -= corner
+			lot_shift.x -= side * corner * 0.5
+	if district != SUBURBAN:
+		var behind: Vector3 = center - Vector3(dir.x, 0, dir.y) * M * (depth + 1) * 0.5
+		if _type.get(_module_at(behind + Vector3(dir.y, 0, dir.x).abs() * M * (width - 1) * 0.5), EMPTY) == ROAD:  # ulica też z tyłu
+			lot.y -= SHOP_WALK
+			lot_shift.y += SHOP_WALK * 0.5
+		_flat_box(center, Vector2(M * width, M * depth) if d in [N, S] else Vector2(M * depth, M * width),
 				PAVING[district], 0.012)
-	# Stare kamienice KayKit (z podstawą 9 x 9 m) w śródmieściu i na obrzeżu.
-	var kaykit_chance: float = 0.3 if district == COMMERCIAL else 0.0
-	if boundary:
-		kaykit_chance = [0.45, 0.35, 0.15][district]
-	if width == 1 and _rng.randf() < kaykit_chance:
-		var letter: String = BUILDINGS[_rng.randi_range(0, BUILDINGS.size() - 1)]
-		var recent_k: Array = _recent.get(street, [])
-		if ("kaykit|" + letter) in recent_k:
-			letter = BUILDINGS[(BUILDINGS.find(letter) + _rng.randi_range(1, BUILDINGS.size() - 1)) % BUILDINGS.size()]
-		recent_k.append("kaykit|" + letter)
-		_recent[street] = recent_k.slice(-2)
-		_place_kaykit(center, d, letter)
-		return
-	# Na obrzeżu przedmieść: niskie kamienice i domy z paczki Commercial (zwarta, ale różna pierzeja).
-	var pick_district: int = COMMERCIAL if boundary and district == SUBURBAN else district
-	var choice: Array = _pick_model(pick_district, lot, boundary and district != SUBURBAN, _recent.get(street, []))
+	var choice: Array = _pick_model(district, lot, _recent.get(street, []), center)
 	if choice.is_empty():
 		return
 	var path: String = choice[0]
-	var s: float = choice[1]
-	var variant: int = choice[2]
-	var recent: Array = _recent.get(street, [])
-	recent.append("%s|%d" % [path, variant])
-	_recent[street] = recent.slice(-2)
+	var look: Color = choice[1]
+	_remember(street, path, look)
 
 	# Nie od linijki: cofnięcie od ulicy, przesunięcie w bok i lekki obrót w granicach działki.
-	var rule: Array = PLACEMENT[district] if not boundary else [0.0, 0.25, 0.4, 2.0]
+	var rule: Array = PLACEMENT[district]
 	var box: AABB = _model_aabb(path)
-	var size: Vector3 = box.size * s
+	var size: Vector3 = box.size
 	var to_road := Vector3(dir.x, 0, dir.y)
 	var along := Vector3(-to_road.z, 0, to_road.x)
 	var slack_depth: float = maxf(lot.y - size.z, 0.0)
@@ -828,107 +836,114 @@ func _place_lot(center: Vector3, d: int, width: int, district: int, boundary: bo
 	var place: Vector3 = center + to_road * (slack_depth * 0.5 - setback + lot_shift.y) \
 			+ along * (slack_side * 0.5 * rule[2] * _rng.randf_range(-1.0, 1.0) + lot_shift.x)
 	var yaw: float = deg_to_rad(rule[3]) * _rng.randf_range(-1.0, 1.0)
-	var rot: float = atan2(-float(dir.x), -float(dir.y)) + yaw  # front modeli Kenney = lokalne -Z
-	var house_basis := Basis(Vector3.UP, rot)
-	var c := box.get_center()
-	var pos: Vector3 = place - house_basis * Vector3(c.x * s, 0.0, c.z * s) + Vector3(0, 0.012, 0)
-	_add(path, Transform3D(house_basis.scaled(Vector3.ONE * s), pos), variant)
-	_building_collider(path, Vector3.ONE * s, house_basis, pos, place + Vector3(0, size.y * 0.5, 0), size, rot)
-	_house_rect = [place, size, rot]
-	if district == INDUSTRIAL and (boundary or _rng.randf() < 0.3):
+	var rot: float = atan2(-float(dir.x), -float(dir.y)) + yaw  # front modeli = lokalne -Z
+	var pos: Vector3 = _put_building(path, place, rot, look)
+	if district == INDUSTRIAL and _rng.randf() < 0.3:
 		# Komin za halą albo obok niej - tylko tam, gdzie jest wolne miejsce (nie w środku hali).
-		var ch: String = IND % ["chimney-medium", "chimney-basic", "chimney-small"][_rng.randi_range(0, 2)]
-		var hs: float = _rng.randf_range(5.5, 8.0)
 		var side_sign: float = 1.0 if _rng.randf() < 0.5 else -1.0
 		var rel: Vector3 = place - center
-		var back_free: float = rel.dot(to_road) - size.z * 0.5 + lot.y * 0.5
-		var left_free: float = rel.dot(along) - size.x * 0.5 + lot.x * 0.5
-		var right_free: float = lot.x * 0.5 - rel.dot(along) - size.x * 0.5
+		var back_free: float = rel.dot(to_road) - size.z * 0.5 + lot.y * 0.5 - lot_shift.y
+		var left_free: float = rel.dot(along) - size.x * 0.5 + lot.x * 0.5 - lot_shift.x
+		var right_free: float = lot.x * 0.5 + lot_shift.x - rel.dot(along) - size.x * 0.5
+		var mid: Vector3 = center + to_road * lot_shift.y + along * lot_shift.x
 		var spot := Vector3.INF
 		if back_free >= 2.2:
-			spot = center - to_road * (lot.y * 0.5 - back_free * 0.5) + along * lot.x * 0.3 * side_sign
+			spot = mid - to_road * (lot.y * 0.5 - back_free * 0.5) + along * lot.x * 0.3 * side_sign
 		elif maxf(left_free, right_free) >= 2.2:
 			var gap: float = left_free if left_free >= right_free else right_free
 			var sgn: float = -1.0 if left_free >= right_free else 1.0
-			spot = center + along * sgn * (lot.x * 0.5 - gap * 0.5) - to_road * lot.y * 0.25
+			spot = mid + along * sgn * (lot.x * 0.5 - gap * 0.5) - to_road * lot.y * 0.25
 		if spot != Vector3.INF:
-			_add(ch, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * hs), spot), _rng.randi_range(0, 3))
-			_box_collider(spot + Vector3(0, 4, 0), Vector3(1.5, 8, 1.5), 0.0)
-	if district == SUBURBAN and not boundary:
-		var gaps: Array = _house_access(path, s, house_basis, pos, center, d, lot)
-		_suburban_garden(center, d, lot, setback, gaps)
+			_put_building(building_path(["komin_a", "komin_b"][_rng.randi_range(0, 1)]), spot, rot, building_look("komin_a", _rng))
+	if district == SUBURBAN:
+		var garden := Vector2(lot.x, M - 0.6)
+		var gaps: Array = _house_access(path, Basis(Vector3.UP, rot), pos, center, d, garden)
+		_suburban_garden(center, d, garden, setback + SHOP_WALK, gaps)
 
 
-func _place_kaykit(center: Vector3, d: int, letter: String) -> void:
-	var dir: Vector2i = DIRS[d]
-	var rot: float = atan2(float(dir.x), float(dir.y))  # front KayKit = lokalne +Z
-	var kit_basis := Basis(Vector3.UP, rot)
-	# Różna wysokość kondygnacji: ta sama podstawa 9 x 9 m, budynek od 85% do 120% wysokości.
-	var tall: float = _rng.randf_range(0.85, 1.2)
-	_add(CITY % ("building_" + letter), Transform3D(kit_basis.scaled(Vector3(S_CITY, S_CITY * tall, S_CITY)), center + Vector3(0, -BASE_SINK * tall + 0.006, 0)))
-	var bare: String = CITY % ("building_" + letter + "_withoutBase")
-	var box: AABB = _model_aabb(bare)
-	var lc := box.get_center() * S_CITY
-	var h: float = box.size.y * S_CITY * tall
-	# Jak daleko w stronę ulicy (front = lokalne +Z) i na boki sięga budynek - pod chodnik.
-	_front_reach[_module_at(center)] = Vector3(maxf(-box.position.x, box.end.x), box.end.z, -box.position.z) * S_CITY
-	_building_collider(bare, Vector3(S_CITY, S_CITY * tall, S_CITY), kit_basis, center,
-			center + kit_basis * Vector3(lc.x, 0, lc.z) + Vector3(0, h * 0.5, 0), Vector3(box.size.x * S_CITY, h, box.size.z * S_CITY), rot)
+static func building_path(building: String) -> String:
+	return BuildingCatalog.DIR + building + ".glb"
 
 
-## Losuje model danej dzielnicy, który zmieści się na działce w rozsądnej skali.
-## Zwraca [ścieżka, skala] albo [].
-func _pick_model(district: int, lot: Vector2, boundary: bool, avoid: Array = []) -> Array:
-	var spec: Dictionary = CATALOG[district]
-	var names: Array = spec["tall"] if boundary and spec.has("tall") else spec["models"]
-	var options: Array = []
-	# Tylko modele, które zmieszczą się w skali z drzwiami na wzrost postaci (najpierw zwykłe
-	# drzwi, na ciasnej działce trochę niższe). Gdy żaden - [] (działka zostaje ogrodem / placem).
-	for door_h: float in [DOOR_MIN_H, DOOR_MIN_H_TIGHT]:
-		for n: String in names:
-			var path: String = spec["path"] % n
-			var size: Vector3 = _model_aabb(path).size
-			var smin: float = maxf(spec["min_scale"] * 0.85, _door_min_scale(path, door_h))
-			var fit: float = minf(maxf(spec["max_scale"], smin), minf(lot.x / size.x, lot.y / size.z))
-			if fit >= smin:
-				options.append([path, fit, smin])
-		if not options.is_empty():
-			break
+## Dane modelu z BuildingCatalog ({} = to nie jest budynek).
+static func building_info(path: String) -> Dictionary:
+	if not path.begins_with(BuildingCatalog.DIR):
+		return {}
+	return BuildingCatalog.DATA.get(path.get_file().get_basename(), {})
+
+
+## Losowy wygląd budynku (INSTANCE_CUSTOM w shaders/building.gdshader): ściany, dach, akcent, ziarno.
+static func building_look(building: String, rng: RandomNumberGenerator) -> Color:
+	var info: Dictionary = BuildingCatalog.DATA[building]
+	var walls: Array = info["walls"]
+	var roofs: Array = info["roofs"]
+	return Color(walls[rng.randi_range(0, walls.size() - 1)], roofs[rng.randi_range(0, roofs.size() - 1)],
+			rng.randi_range(0, 7), rng.randi_range(0, 255))
+
+
+## Stawia budynek (model + kolizja) tak, żeby środek jego obrysu wypadł w `place`.
+## Zwraca położenie początku układu modelu.
+func _put_building(path: String, place: Vector3, rot: float, look: Color, solid: bool = true) -> Vector3:
+	var b := Basis(Vector3.UP, rot)
+	var box: AABB = _model_aabb(path)
+	var c: Vector3 = box.get_center()
+	var pos: Vector3 = place - b * Vector3(c.x, 0.0, c.z) + Vector3(0, 0.012, 0)
+	_add_building(path, Transform3D(b, pos), look)
+	if solid:
+		_building_collider(path, b, pos, rot)
+		if building_info(path)["kind"] in ["sub", "com", "ind"]:
+			_house_rect = [place, box.size, rot]
+	return pos
+
+
+## Zapamiętuje model i kolor ściany, żeby sąsiedzi z tej samej pierzei się nie powtarzali.
+func _remember(street: String, path: String, look: Color) -> void:
+	var recent: Array = _recent.get(street, [])
+	recent.append("%s|%d" % [path, int(look.r)])
+	_recent[street] = recent.slice(-4)
+
+
+## Losuje budynek danej dzielnicy, który zmieści się na działce `lot` [szerokość, głębokość].
+## Częściej wypadają te, które lepiej ją wypełniają; w śródmieściu im bliżej centrum (`at`),
+## tym wyższe. `avoid` - ostatnie modele z tej pierzei. Zwraca [ścieżka, wygląd] albo [].
+func _pick_model(district: int, lot: Vector2, avoid: Array = [], at: Vector3 = Vector3.INF) -> Array:
+	var options: Array = []  # [nazwa, waga]
+	var widest: float = 0.0
+	for n: String in BuildingCatalog.DATA:
+		var info: Dictionary = BuildingCatalog.DATA[n]
+		var foot: Array = info["foot"]
+		var w: float = foot[1] - foot[0]
+		var dep: float = foot[3] - foot[2]
+		if info["kind"] == KIND[district] and w <= lot.x + FIT_SLACK and dep <= lot.y + FIT_SLACK:
+			widest = maxf(widest, w)
+			options.append([n, pow(w * dep / (lot.x * lot.y), 1.5), w])
 	if options.is_empty():
 		return []
-	var kit: String = _kit_of(options[0][0])
-	var variants: int = 1 + (VARIATIONS[kit] as Array).size() if VARIATIONS.has(kit) else 1
-	# Kilka prób, żeby nie powtórzyć modelu ani koloru dwóch ostatnich sąsiadów z pierzei.
-	for attempt in 6:
-		var pick: Array = options[_rng.randi_range(0, options.size() - 1)]
-		var variant: int = _rng.randi_range(0, variants - 1)
-		var same_model: bool = false
-		for a: String in avoid:
-			if a.begins_with(pick[0] + "|"):
-				same_model = true
-		if same_model and attempt < 5:
-			continue
-		var fit: float = pick[1]
-		var pick_scale: float = _rng.randf_range(maxf(float(pick[2]), fit * 0.82), fit)
-		return [pick[0], pick_scale, variant]
-	return []
-
-
-## Drzwi wejściowe w skali świata mają mieć co najmniej tyle [m] - postać ma ~1,7-1,8 m
-## (modele Kenney mają drzwi 0,27 j., więc w skali 6 wychodziły drzwi na 1,6 m).
-const DOOR_MIN_H: float = 2.05
-## Ciasna działka: drzwi co najmniej tyle (nadal wyżej niż postać). Gdy i tak nic się nie
-## mieści - działka zostaje ogrodem / placem zamiast domku z drzwiami "dla krasnali".
-const DOOR_MIN_H_TIGHT: float = 1.9
-
-
-## Najmniejsza skala modelu, przy której jego drzwi (nie bramy garażowe) mają DOOR_MIN_H; 0 = bez drzwi.
-func _door_min_scale(path: String, door_h: float = DOOR_MIN_H) -> float:
-	var h: float = 0.0
-	for o: Array in _openings(path):
-		if not bool(o[2]) and o.size() > 4:
-			h = maxf(h, float(o[4]))
-	return door_h / h if h > 0.05 else 0.0
+	if district == COMMERCIAL:
+		options = options.filter(func(o: Array) -> bool: return o[2] >= widest * TERRACE_FILL)
+	var center_near: float = 0.5
+	if district == COMMERCIAL and at != Vector3.INF:
+		center_near = clampf(1.0 - Vector2(at.x, at.z).distance_to(_downtown) / TOWER_RADIUS, 0.0, 1.0)
+	var total: float = 0.0
+	for o: Array in options:
+		if district == COMMERCIAL:
+			var tall: float = clampf((float(BuildingCatalog.DATA[o[0]]["h"]) - 6.0) / 30.0, 0.0, 1.0)
+			o[1] *= lerpf(1.25 - tall, 0.25 + tall, center_near)
+		for k in avoid.size():  # im świeższy sąsiad, tym mniejsza szansa na ten sam model
+			if String(avoid[k]).begins_with(building_path(o[0]) + "|"):
+				o[1] *= 0.02 if k >= avoid.size() - 2 else 0.2
+		total += o[1]
+	var roll: float = _rng.randf() * total
+	var pick: String = options[-1][0]
+	for o: Array in options:
+		roll -= o[1]
+		if roll <= 0.0:
+			pick = o[0]
+			break
+	var look: Color = building_look(pick, _rng)
+	if not avoid.is_empty() and int(look.r) == int(String(avoid[-1]).get_slice("|", 1)):
+		look = building_look(pick, _rng)  # sąsiad ma ten sam kolor - jeszcze jedno losowanie
+	return [building_path(pick), look]
 
 
 func _kit_of(path: String) -> String:
@@ -940,7 +955,7 @@ func _kit_of(path: String) -> String:
 
 ## Ścieżka do drzwi i podjazd do bramy garażowej (położenie odczytane z modelu domu),
 ## czasem auto na podjeździe. Zwraca zajęte odcinki frontu [przesunięcie wzdłuż ulicy, pół szerokości].
-func _house_access(path: String, s: float, house_basis: Basis, pos: Vector3, center: Vector3, d: int, lot: Vector2) -> Array:
+func _house_access(path: String, house_basis: Basis, pos: Vector3, center: Vector3, d: int, lot: Vector2) -> Array:
 	var dir: Vector2i = DIRS[d]
 	var to_road := Vector3(dir.x, 0, dir.y)
 	var along := Vector3(-to_road.z, 0, to_road.x)
@@ -948,12 +963,12 @@ func _house_access(path: String, s: float, house_basis: Basis, pos: Vector3, cen
 	var front_line: float = (center + to_road * (lot.y * 0.5 + 0.3)).dot(to_road)
 	var gaps: Array = []
 	for o: Array in _openings(path):
-		var at: Vector3 = pos + house_basis * (Vector3(o[0], 0.0, o[3]) * s)
+		var at: Vector3 = pos + house_basis * Vector3(o[0], 0.0, o[3])
 		var length: float = front_line - at.dot(to_road)
 		if length < 0.6:
 			continue
 		var garage: bool = o[2]
-		var width: float = (o[1] * s + 0.8) if garage else 1.3
+		var width: float = (o[1] + 0.8) if garage else 1.3
 		var mid: Vector3 = at + to_road * (length * 0.5)
 		_merge_box(Transform3D(road_basis, Vector3(mid.x, 0.016, mid.z)), Vector3(width, 0.03, length),
 				Color(0.6, 0.59, 0.56) if garage else Color(0.74, 0.69, 0.6))
@@ -971,7 +986,6 @@ func _house_access(path: String, s: float, house_basis: Basis, pos: Vector3, cen
 	return gaps
 
 
-var _openings_cache: Dictionary = {}
 ## Ostatnio postawiony dom: [środek, wymiary, obrót] - ogródek i podjazd go omijają.
 var _house_rect: Array = []
 
@@ -985,56 +999,9 @@ func _in_house(p: Vector3, margin: float) -> bool:
 	return absf(local.x) < size.x * 0.5 + margin and absf(local.z) < size.z * 0.5 + margin
 
 
-## Drzwi i bramy garażowe na froncie modelu (ciemne prostokąty przy ziemi, ściana -Z).
-## [środek x, szerokość, garaż?, z frontu] w jednostkach modelu.
+## Drzwi i bramy garażowe na froncie budynku: [środek x, szerokość, garaż?, z frontu, wysokość] w metrach.
 func _openings(path: String) -> Array:
-	if _openings_cache.has(path):
-		return _openings_cache[path]
-	var spans: Array = []
-	var model: Node3D = (load(path) as PackedScene).instantiate()
-	for mi: MeshInstance3D in _meshes(model):
-		var mesh := mi.mesh as ArrayMesh
-		var local: Transform3D = _relative(mi, model)
-		for surf in mesh.get_surface_count():
-			var mat := mesh.surface_get_material(surf) as BaseMaterial3D
-			if mat == null or mat.albedo_texture == null:
-				continue
-			var img: Image = mat.albedo_texture.get_image()
-			if img == null:
-				continue
-			if img.is_compressed():
-				img.decompress()
-			var arr: Array = mesh.surface_get_arrays(surf)
-			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-			var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
-			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-			for t in range(0, idx.size(), 3):
-				var a: Vector3 = local * v[idx[t]]
-				var b: Vector3 = local * v[idx[t + 1]]
-				var c: Vector3 = local * v[idx[t + 2]]
-				if (c - a).cross(b - a).normalized().z > -0.9 or minf(a.y, minf(b.y, c.y)) > 0.02:
-					continue
-				var u: Vector2 = (uv[idx[t]] + uv[idx[t + 1]] + uv[idx[t + 2]]) / 3.0
-				var col: Color = img.get_pixel(clampi(int(u.x * img.get_width()), 0, img.get_width() - 1),
-						clampi(int(u.y * img.get_height()), 0, img.get_height() - 1))
-				if col.get_luminance() < 0.33:
-					spans.append([minf(a.x, minf(b.x, c.x)), maxf(a.x, maxf(b.x, c.x)), a.z, maxf(a.y, maxf(b.y, c.y))])
-	model.free()
-	spans.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
-	var merged: Array = []
-	for sp: Array in spans:
-		if not merged.is_empty() and sp[0] <= merged[-1][1] + 0.005 and absf(sp[2] - merged[-1][2]) < 0.05:
-			merged[-1][1] = maxf(merged[-1][1], sp[1])
-			merged[-1][3] = maxf(merged[-1][3], sp[3])
-		else:
-			merged.append(sp.duplicate())
-	var out: Array = []
-	for m: Array in merged:
-		var w: float = m[1] - m[0]
-		if w > 0.08:
-			out.append([(m[0] + m[1]) * 0.5, w, w >= 0.2, m[2], m[3]])  # środek, szer., garaż, z, wysokość
-	_openings_cache[path] = out
-	return out
+	return building_info(path).get("open", [])
 
 
 ## Ogródek przed i za domem: płotek, drzewka, donice (z przerwami na ścieżki i podjazdy).
@@ -1201,8 +1168,6 @@ func _place_park(m: Vector2i) -> void:
 ## Rozmiary działek [w, k] od najbardziej pożądanych (2 moduły w głąb = dużo terenu).
 const PLOT_SIZES: Array = [[3, 2], [2, 2], [2, 1]]
 const PLOT_CHANCE: float = 0.9
-const PLOT_MAX_SCALE: float = 9.0    ## hale na dużych działkach mogą być większe niż przy ulicy
-const PLOT_MIN_SCALE: float = 4.5
 const FENCE_H: float = 2.0
 const FENCE_INSET: float = 0.3       ## ogrodzenie tyle od chodnika (granicy działki bez ulicy)
 const GATE_W: float = 6.0
@@ -1346,11 +1311,11 @@ func _build_plot(plot: Dictionary) -> void:
 
 	# Hala: po stronie przeciwnej do bramy, cofnięta do tyłu działki.
 	var lane_in: float = s * (e_s + FENCE_INSET - LANE_W)  ## wewnętrzna krawędź pasu dojazdowego
-	var side_out: float = -s * (e_o - 0.9)
-	var zlo: float = minf(lane_in - s * 0.6, side_out)
-	var zhi: float = maxf(lane_in - s * 0.6, side_out)
-	var zv0: float = (fi + 0.6 + PARK_DEPTH + 1.6) if deep else fi + 1.2
-	var zv1: float = fb - 0.7
+	var side_out: float = -s * (e_o - 0.5)
+	var zlo: float = minf(lane_in - s * 0.2, side_out)
+	var zhi: float = maxf(lane_in - s * 0.2, side_out)
+	var zv0: float = (fi + 0.6 + PARK_DEPTH + 1.6) if deep else fi + 0.7
+	var zv1: float = fb - (0.7 if deep else 0.4)
 	var bld: Array = _plot_building(at, zlo, zhi, zv0, zv1, to_road)
 
 	# Parking przed halą (rząd miejsc przy ogrodzeniu od ulicy) i drzewko w rogu.
@@ -1382,7 +1347,7 @@ func _build_plot(plot: Dictionary) -> void:
 					add_parked(at.call(cu, fi + 0.3 + room * 0.5) + Vector3(0, 0.26, 0), face_yaw + PI * 0.5)
 
 	if deep and _rng.randf() < 0.6:
-		_gatehouse(at.call(s * (e_s - 1.25), fi + 3.4), face_yaw)
+		_put_building(building_path("portiernia"), at.call(s * (e_s - 1.45), fi + 3.4), face_yaw + PI, building_look("portiernia", _rng))
 
 	# Plac składowy wzdłuż bocznego ogrodzenia w pasie dojazdowym (przy bramie zostaje wjazd).
 	_yard_row(at, s * (e_s - 0.2), -s, (fi + PARK_DEPTH + 2.3) if deep else (fi + 3.5), fb - 0.2, face_yaw)
@@ -1405,44 +1370,18 @@ func _plot_area(plot: Dictionary, u0: float, u1: float, v0: float, v1: float, co
 func _plot_building(at: Callable, u0: float, u1: float, v0: float, v1: float, to_road: Vector3) -> Array:
 	var zw: float = u1 - u0
 	var zd: float = v1 - v0
-	var options: Array = []
-	for n: String in CATALOG[INDUSTRIAL]["models"]:
-		var path: String = IND % n
-		var size: Vector3 = _model_aabb(path).size
-		var fit: float = minf(PLOT_MAX_SCALE, minf(zw / size.x, zd / size.z))
-		var smin: float = maxf(PLOT_MIN_SCALE, _door_min_scale(path))  # drzwi na wzrost postaci
-		if fit >= smin:
-			# Waga = jaką część strefy zajmie hala (do kwadratu) - duże hale wypadają częściej.
-			options.append([path, fit, pow(size.x * size.z * fit * fit / (zw * zd), 2.0), smin])
-	if options.is_empty():
+	var street: String = "zaklady"  # hale na sąsiednich działkach też mają się różnić
+	var choice: Array = _pick_model(INDUSTRIAL, Vector2(zw, zd), _recent.get(street, []))
+	if choice.is_empty():
 		return []
-	var total: float = 0.0
-	for o: Array in options:
-		total += float(o[2])
-	var roll: float = _rng.randf() * total
-	var pick: Array = options[-1]
-	for o: Array in options:
-		roll -= float(o[2])
-		if roll <= 0.0:
-			pick = o
-			break
-	var path: String = pick[0]
-	var sc: float = _rng.randf_range(maxf(float(pick[3]), float(pick[1]) * 0.88), pick[1])
-	var box: AABB = _model_aabb(path)
-	var size: Vector3 = box.size * sc
-	var u: float = (u0 + u1) * 0.5 + (zw - size.x) * 0.5 * _rng.randf_range(-0.6, 0.6)
-	var v: float = v1 - size.z * 0.5 - minf(zd - size.z, 1.0) * _rng.randf()
-	var place: Vector3 = at.call(u, v)
-	var rot: float = atan2(to_road.x, to_road.z) + PI  # front modeli Kenney = lokalne -Z
-	var house_basis := Basis(Vector3.UP, rot)
-	var bc: Vector3 = box.get_center()
-	var pos: Vector3 = place - house_basis * Vector3(bc.x * sc, 0.0, bc.z * sc) + Vector3(0, 0.012, 0)
-	_add(path, Transform3D(house_basis.scaled(Vector3.ONE * sc), pos), _rng.randi_range(0, 3))
-	_building_collider(path, Vector3.ONE * sc, house_basis, pos, place + Vector3(0, size.y * 0.5, 0), size, rot)
+	_remember(street, choice[0], choice[1])
+	var size: Vector3 = _model_aabb(choice[0]).size
+	var u: float = (u0 + u1) * 0.5 + maxf(zw - size.x, 0.0) * 0.5 * _rng.randf_range(-0.6, 0.6)
+	var v: float = v1 - size.z * 0.5 - clampf(zd - size.z, 0.0, 1.0) * _rng.randf()
+	_put_building(choice[0], at.call(u, v), atan2(to_road.x, to_road.z) + PI, choice[1])  # front modeli = lokalne -Z
 	return [u - size.x * 0.5, u + size.x * 0.5, v - size.z * 0.5]
 
 
-## Odcinek ogrodzenia od a do b: siatka na słupkach z cokołem albo betonowe płyty.
 func _fence(a: Vector3, b: Vector3, concrete: bool) -> void:
 	var length: float = a.distance_to(b)
 	if length < 0.3:
@@ -1501,16 +1440,6 @@ func _gate(at: Callable, gate_u: float, s: float, face_yaw: float) -> void:
 	var base: Vector3 = post + Vector3(0, 1.0, 0)
 	for k in 6:
 		_beam(base.lerp(tip, k / 6.0), base.lerp(tip, (k + 1) / 6.0), 0.09, C_RED_STRIPE if k % 2 == 0 else C_WHITE_STRIPE)
-
-
-## Portiernia: mała budka przy bramie (ściany, pas okien dookoła, płaski daszek).
-func _gatehouse(p: Vector3, face_yaw: float) -> void:
-	var b := Basis(Vector3.UP, face_yaw)
-	var size := Vector3(2.0, 2.5, 2.4)
-	_merge_box(Transform3D(b, p + Vector3(0, size.y * 0.5, 0)), size, Color(0.86, 0.84, 0.78))
-	_merge_box(Transform3D(b, p + Vector3(0, 1.55, 0)), Vector3(size.x + 0.04, 0.8, size.z + 0.04), Color(0.32, 0.42, 0.5))
-	_merge_box(Transform3D(b, p + Vector3(0, size.y + 0.08, 0)), Vector3(size.x + 0.4, 0.16, size.z + 0.4), Color(0.35, 0.35, 0.37))
-	_box_collider(p + Vector3(0, size.y * 0.5, 0), size, face_yaw)
 
 
 const C_RED_STRIPE := Color(0.85, 0.18, 0.14)
@@ -1621,53 +1550,6 @@ func _wire_material() -> StandardMaterial3D:
 	return _wire_mat
 
 
-## Ceglany murek wokół działki Siedziby (tuż przy chodnikach) z przerwą na wjazd
-## od strony ulicy przy bramie garażu: ściana z cegieł, słupki co kilka metrów, betonowa czapa.
-const WALL_H: float = 1.3
-const WALL_T: float = 0.28
-const PILLAR: float = 0.44
-const PILLAR_STEP: float = 3.6
-const WALL_CAP: Color = Color(0.72, 0.71, 0.68)
-
-
-func _build_hq_fence() -> void:
-	var r: Rect2 = HQ_RECT.grow(-PILLAR * 0.5)  # oś murku: słupki stoją równo z krawędzią chodnika
-	var x0: float = r.position.x
-	var x1: float = r.end.x
-	var z0: float = r.position.y
-	var z1: float = r.end.y
-	var gate0: float = DRIVEWAY_Z.x - 0.6
-	var gate1: float = DRIVEWAY_Z.y + 0.6
-	var root := Node3D.new()
-	root.name = "HQWall"
-	add_child(root)
-	var bricks := StandardMaterial3D.new()
-	var tex: Texture2D = UITheme.load_texture("res://assets/textures/hq_wall.png")
-	if tex != null:
-		bricks.albedo_texture = tex
-		bricks.uv1_triplanar = true
-		bricks.uv1_world_triplanar = true
-		bricks.uv1_scale = Vector3.ONE  # obrazek = 4 cegły x 10 warstw = 1 m
-	else:
-		bricks.albedo_color = Color(0.72, 0.38, 0.28)
-	bricks.roughness = 0.95
-	for seg: Array in [[Vector3(x0, 0, z0), Vector3(x1, 0, z0)], [Vector3(x1, 0, z0), Vector3(x1, 0, z1)],
-			[Vector3(x1, 0, z1), Vector3(x0, 0, z1)], [Vector3(x0, 0, z1), Vector3(x0, 0, gate1)],
-			[Vector3(x0, 0, gate0), Vector3(x0, 0, z0)]]:
-		_brick_wall(root, seg[0], seg[1], bricks)
-	# Wyższe słupki przy wjeździe.
-	for z: float in [gate0, gate1]:
-		_brick_block(root, Vector3(x0, 0.9, z), Vector3(PILLAR + 0.12, 1.8, PILLAR + 0.12), bricks)
-		_visual_box(Vector3(x0, 1.84, z), Vector3(PILLAR + 0.22, 0.08, PILLAR + 0.22), 0.0, WALL_CAP)
-		_box_collider(Vector3(x0, 0.9, z), Vector3(PILLAR + 0.12, 1.8, PILLAR + 0.12), 0.0)
-	# Śmietniki przy wjeździe (na działce, na północ od podjazdu).
-	for z: float in [DRIVEWAY_Z.y + 2.3, DRIVEWAY_Z.y + 5.3]:
-		var p := Vector3(x0 + 1.5, 0, z)
-		_add(CITY % "dumpster", Transform3D(Basis(Vector3.UP, PI * 0.5).scaled(Vector3.ONE * S_CITY * 0.9), p))
-		_box_collider(p + Vector3(0, 0.7, 0), Vector3(1.6, 1.4, 2.6), 0.0)
-	_hq_weeds(Rect2(x0, z0, x1 - x0, z1 - z0), gate0, gate1)
-
-
 ## Kępy trawy przy murku Siedziby: po obu stronach, gęściej w środku i za budynkiem, z przerwą
 ## na wjazd. Tylko wygląd (bez kolizji). Własny generator losowy - miasto z tego samego ziarna
 ## zostaje bez zmian.
@@ -1675,8 +1557,8 @@ func _hq_weeds(r: Rect2, gate0: float, gate1: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value + 4711
 	var kinds: Array[String] = ["Grass_1_B_Color1", "Grass_1_C_Color1", "Grass_2_B_Color1"]
-	# Rzeczy z hq_layout.tscn stojące tuż przy murku (ławka z koszem, klatki z butlami, palety).
-	var props: Array[Rect2] = [Rect2(-10.0, 18.8, 2.2, 2.4), Rect2(-7.2, 19.7, 3.7, 1.5), Rect2(-9.6, 3.2, 4.2, 1.8)]
+	# To, co stoi na placu tuż przy murku (wiaty i kontener, klatki z butlami i rowery, palety i beczki).
+	var props: Array[Rect2] = [Rect2(-10.0, 11.0, 3.6, 10.2), Rect2(-6.4, 18.8, 6.4, 2.4), Rect2(-9.6, 3.2, 8.0, 1.8)]
 	var corners: Array[Vector2] = [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
 	for k in 4:
 		var a: Vector2 = corners[k]
@@ -1696,34 +1578,6 @@ func _hq_weeds(r: Rect2, gate0: float, gate1: float) -> void:
 				continue
 			_add(NATURE % kinds[rng.randi_range(0, kinds.size() - 1)],
 					Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(p.x, 0.0, p.y)))
-
-
-## Odcinek murku od a do b (wzdłuż osi X albo Z): ściana, słupki na końcach i co PILLAR_STEP, czapa.
-func _brick_wall(root: Node3D, a: Vector3, b: Vector3, bricks: Material) -> void:
-	var length: float = a.distance_to(b)
-	var mid: Vector3 = (a + b) * 0.5
-	var along_x: bool = absf(b.x - a.x) > absf(b.z - a.z)
-	var size := Vector3(length, WALL_H, WALL_T) if along_x else Vector3(WALL_T, WALL_H, length)
-	_brick_block(root, mid + Vector3(0, WALL_H * 0.5, 0), size, bricks)
-	_box_collider(mid + Vector3(0, WALL_H * 0.5, 0), size, 0.0)
-	var cap := Vector3(size.x + (0.0 if along_x else 0.08), 0.06, size.z + (0.08 if along_x else 0.0))
-	_visual_box(mid + Vector3(0, WALL_H + 0.03, 0), cap, 0.0, WALL_CAP)
-	var count: int = maxi(1, roundi(length / PILLAR_STEP))
-	for k in count + 1:
-		var p: Vector3 = a.lerp(b, float(k) / count)
-		var ph: float = WALL_H + 0.2
-		_brick_block(root, p + Vector3(0, ph * 0.5, 0), Vector3(PILLAR, ph, PILLAR), bricks)
-		_visual_box(p + Vector3(0, ph + 0.04, 0), Vector3(PILLAR + 0.08, 0.08, PILLAR + 0.08), 0.0, WALL_CAP)
-
-
-func _brick_block(root: Node3D, center: Vector3, size: Vector3, bricks: Material) -> void:
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	bm.material = bricks
-	mi.mesh = bm
-	mi.position = center
-	root.add_child(mi)
 
 
 func _build_bounds() -> void:
@@ -1837,6 +1691,8 @@ func _rotation_for(base: int, mask: int) -> float:
 ## sam używa uproszczonych siatek (LOD generowane przy imporcie modeli).
 const CHUNK: float = 72.0            ## miasto (8 x 8 modułów)
 const BACKDROP_CHUNK: float = 150.0  ## daleka panorama za murem
+const BUILDING_MATERIAL: ShaderMaterial = preload("res://assets/models/buildings/building_material.tres")
+const DETAIL_RANGE: float = 110.0    ## drobne elementy budynków (od środka kwadratu CHUNK)
 ## Drobiazgi znikają z odległości płynnie (dithering) - w tle i tak ich nie widać, a są w mgle.
 ## [fragment ścieżki, koniec zasięgu, szerokość przejścia]
 ## [fragment ścieżki, koniec zasięgu, margines (zanikanie), cień?] - drobiazgi znikają
@@ -1859,6 +1715,51 @@ func _add(path: String, t: Transform3D, variant: int = 0) -> void:
 	if not _batches.has(key):
 		_batches[key] = []
 	(_batches[key] as Array).append(t)
+
+
+## Budynek z tools/buildings: jeden wspólny materiał, a kolory i szyld z `look` (building_look).
+func _add_building(path: String, t: Transform3D, look: Color) -> void:
+	var p: Vector3 = t.origin
+	var backdrop: bool = not _city_rect().grow(2.0).has_point(Vector2(p.x, p.z))
+	var size: float = BACKDROP_CHUNK if backdrop else CHUNK
+	var key: Array = [path, backdrop, floori(p.x / size), floori(p.z / size)]
+	if not _building_batches.has(key):
+		_building_batches[key] = []
+	(_building_batches[key] as Array).append([t, look])
+
+
+## Budynki: siatka "body" widoczna zawsze, a "detail" (balustrady, klamki, rynny, szprosy) tylko z bliska.
+func _flush_buildings() -> void:
+	var meshes: Dictionary = {}  ## ścieżka -> siatki modelu
+	for key: Array in _building_batches:
+		var path: String = key[0]
+		if not meshes.has(path):
+			var model: Node3D = (load(path) as PackedScene).instantiate()
+			meshes[path] = _meshes(model).map(func(mi: MeshInstance3D) -> Array: return [mi.mesh, String(mi.name) == "detail"])
+			model.free()
+		var items: Array = _building_batches[key]
+		for part: Array in meshes[path]:
+			if part[1] and key[1]:
+				continue  # daleko za miastem drobiazgów nie widać
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_custom_data = true
+			mm.mesh = part[0]
+			mm.instance_count = items.size()
+			for k in items.size():
+				mm.set_instance_transform(k, items[k][0])
+				mm.set_instance_custom_data(k, items[k][1])
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = mm
+			mmi.material_override = BUILDING_MATERIAL
+			if part[1]:
+				mmi.visibility_range_end = DETAIL_RANGE
+				mmi.visibility_range_end_margin = 20.0
+				mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			if part[1] or key[1]:
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mmi)
+	_building_batches.clear()
 
 
 ## Prostokąt miasta (XZ, w układzie generatora) - np. dla rozgrzewki shaderów.
@@ -1891,9 +1792,6 @@ func _flush_batches() -> void:
 				for mi: MeshInstance3D in _meshes(model):
 					list.append([mi.mesh, _relative(mi, model), mi.material_override])
 				model.free()
-				if _is_kaykit_building(path):
-					for entry: Array in list:
-						entry[0] = _strip_sidewalk_decor(entry[0] as Mesh, path)
 				models[path] = list
 		var transforms: Array = _batches[key]
 		var fade: Array = _fade_rule(path)
@@ -1924,55 +1822,8 @@ func _flush_batches() -> void:
 					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mmi)
 	_batches.clear()
+	_flush_buildings()
 	_flush_merged()
-
-
-## Budynek KayKit z podstawą (building_A.gltf ... - nie wersja "_withoutBase").
-static func _is_kaykit_building(path: String) -> bool:
-	return path.begins_with(CITY.get_base_dir()) and path.get_file().begins_with("building_") \
-			and not path.contains("withoutBase")
-
-
-## Podstawa budynków KayKit to kawałek chodnika z wtopionymi ławkami i hydrantami - bez kolizji,
-## więc piesi i gracze przez nie przechodzili. Usuwamy je z siatki: trójkąty nad płytą podstawy,
-## poza obrysem samego budynku (wersja "_withoutBase"), nisko przy ziemi.
-func _strip_sidewalk_decor(mesh: Mesh, path: String) -> Mesh:
-	if mesh == null:
-		return mesh
-	var bare: AABB = _model_aabb(path.replace(".gltf", "_withoutBase.gltf")).grow(0.01)
-	const BASE_TOP: float = 0.1  ## wierzch płyty podstawy (j. modelu)
-	const DECOR_TOP: float = 0.7    ## ławki, hydranty, kosze - wyżej nic nie wycinamy
-	var out := ArrayMesh.new()
-	for si in mesh.get_surface_count():
-		var arrays: Array = mesh.surface_get_arrays(si)
-		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
-		if idx.is_empty():
-			idx.resize(verts.size())
-			for i in verts.size():
-				idx[i] = i
-		var keep := PackedInt32Array()
-		for t in range(0, idx.size() - 2, 3):
-			var a: Vector3 = verts[idx[t]]
-			var b: Vector3 = verts[idx[t + 1]]
-			var c: Vector3 = verts[idx[t + 2]]
-			var lo: float = minf(a.y, minf(b.y, c.y))
-			var hi: float = maxf(a.y, maxf(b.y, c.y))
-			var outside: bool = not (_in_footprint(a, bare) and _in_footprint(b, bare) and _in_footprint(c, bare))
-			if outside and lo > -0.05 and hi > BASE_TOP + 0.002 and hi < DECOR_TOP:
-				continue
-			keep.append(idx[t])
-			keep.append(idx[t + 1])
-			keep.append(idx[t + 2])
-		arrays[Mesh.ARRAY_INDEX] = keep
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		out.surface_set_material(si, mesh.surface_get_material(si))
-		out.surface_set_name(si, mesh.surface_get_name(si))
-	return out
-
-
-static func _in_footprint(p: Vector3, box: AABB) -> bool:
-	return p.x >= box.position.x and p.x <= box.end.x and p.z >= box.position.z and p.z <= box.end.z
 
 
 var _variant_mats: Dictionary = {}
@@ -2023,6 +1874,11 @@ var _aabb_cache: Dictionary = {}
 func _model_aabb(path: String) -> AABB:
 	if _aabb_cache.has(path):
 		return _aabb_cache[path]
+	var info: Dictionary = building_info(path)
+	if not info.is_empty():
+		var f: Array = info["foot"]
+		_aabb_cache[path] = AABB(Vector3(f[0], 0.0, f[2]), Vector3(f[1] - f[0], info["h"], f[3] - f[2]))
+		return _aabb_cache[path]
 	var model: Node3D = (load(path) as PackedScene).instantiate()
 	var box := AABB()
 	var first: bool = true
@@ -2059,17 +1915,11 @@ func add_parked(pos: Vector3, heading: float) -> void:
 	parked_spots.append([Vector3(pos.x, 0.0, pos.z), heading])
 
 
-## Kolizja budynku z jego kształtu (Footprint - ściany, ganki, murki, bez pustych miejsc
-## w obrysie). Gdy się nie uda - stary prostopadłościan (fallback_*).
-func _building_collider(path: String, model_scale: Vector3, rot_basis: Basis, origin: Vector3,
-		fallback_center: Vector3, fallback_size: Vector3, rot_y: float) -> void:
-	var boxes: Array = Footprint.boxes(path, model_scale)
-	if boxes.is_empty():
-		_box_collider(fallback_center, fallback_size, rot_y)
-		return
-	for b: Array in boxes:
-		var c: Vector3 = b[0]
-		_box_collider(Vector3(origin.x, 0.0, origin.z) + rot_basis * Vector3(c.x, 0.0, c.z) + Vector3(0, c.y, 0), b[1], rot_y)
+## Kolizja budynku: prostopadłościany z BuildingCatalog (bryły, ganki, schody, kolumny).
+func _building_collider(path: String, rot_basis: Basis, origin: Vector3, rot_y: float) -> void:
+	for c: Array in building_info(path)["col"]:
+		_box_collider(origin + rot_basis * Vector3((c[0] + c[1]) * 0.5, (c[2] + c[3]) * 0.5, (c[4] + c[5]) * 0.5),
+				Vector3(c[1] - c[0], c[3] - c[2], c[5] - c[4]), rot_y)
 
 
 func _box_collider(center: Vector3, size: Vector3, rot_y: float) -> void:

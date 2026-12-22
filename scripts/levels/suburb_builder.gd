@@ -252,8 +252,8 @@ func build_sidewalks() -> void:
 		if not (t == WorldGenerator.BUILDING or t == WorldGenerator.TARGET or t == WorldGenerator.PARK):
 			continue
 		# Śródmieście i dzielnica przemysłowa (też działki zakładów) - tam, gdzie generator
-		# zarejestrował chodnik; kamienice KayKit mają własny w podstawie.
-		var shop: bool = not _is_sub(m) and not lot_of.has(m) and not gen._front_reach.has(m)
+		# zarejestrował chodnik.
+		var shop: bool = not _is_sub(m) and not lot_of.has(m)
 		if not (_is_sub(m) or lot_of.has(m) or shop):
 			continue
 		var c: Vector3 = gen._center(m)
@@ -453,18 +453,14 @@ func _build_house_lot(ctx: _Ctx) -> void:
 	var fit := Vector2(inner_w - side_m * 2.0, inner_d - front_min - back_min)
 	if not narrow:
 		fit.x = minf(fit.x, inner_w * 0.72)  # szeroka działka: zostaje miejsce na podjazd z boku
-	var choice: Array = gen._pick_model(WorldGenerator.SUBURBAN, fit, false, gen._recent.get(street, []))
+	var choice: Array = gen._pick_model(WorldGenerator.SUBURBAN, fit, gen._recent.get(street, []))
 	if choice.is_empty():
 		_build_orchard(ctx)
 		return
 	var path: String = choice[0]
-	var s: float = choice[1]
-	var variant: int = choice[2]
-	var recent: Array = gen._recent.get(street, [])
-	recent.append("%s|%d" % [path, variant])
-	gen._recent[street] = recent.slice(-2)
-	var box: AABB = gen._model_aabb(path)
-	var size: Vector3 = box.size * s
+	var look: Color = choice[1]
+	gen._remember(street, path, look)
+	var size: Vector3 = gen._model_aabb(path).size
 	var openings: Array = gen._openings(path)
 	var has_garage: bool = false
 	for o: Array in openings:
@@ -486,11 +482,7 @@ func _build_house_lot(ctx: _Ctx) -> void:
 	var rot: float = atan2(-ctx.to_road.x, -ctx.to_road.z) + yaw
 	var house_basis := Basis(Vector3.UP, rot)
 	var place: Vector3 = ctx.at(u_house, v_house)
-	var bc: Vector3 = box.get_center()
-	var pos: Vector3 = place - house_basis * Vector3(bc.x * s, 0.0, bc.z * s) + Vector3(0, 0.012, 0)
-	gen._add(path, Transform3D(house_basis.scaled(Vector3.ONE * s), pos), variant)
-	gen._building_collider(path, Vector3.ONE * s, house_basis, pos, place + Vector3(0, size.y * 0.5, 0), size, rot)
-	gen._house_rect = [place, size, rot]
+	var pos: Vector3 = gen._put_building(path, place, rot, look)
 	ctx.house_v0 = v_house - size.z * 0.5
 	ctx.house_v1 = v_house + size.z * 0.5
 	ctx.house_u0 = u_house - size.x * 0.5
@@ -509,13 +501,13 @@ func _build_house_lot(ctx: _Ctx) -> void:
 	# Podjazdy do bram garażowych i ścieżka do drzwi (z modelu domu).
 	var door_done: bool = false
 	for o: Array in openings:
-		var at_w: Vector3 = pos + house_basis * (Vector3(o[0], 0.0, o[3]) * s)
+		var at_w: Vector3 = pos + house_basis * Vector3(o[0], 0.0, o[3])
 		var u: float = (at_w - ctx.front).dot(ctx.along)
 		var v_face: float = -(at_w - ctx.front).dot(ctx.to_road)
 		if v_face < FENCE_V + 0.5:
 			continue
 		if bool(o[2]):
-			var w: float = float(o[1]) * s + 0.8
+			var w: float = float(o[1]) + 0.8
 			_driveway(ctx, u, w, v_face, paving)
 		elif not door_done:
 			door_done = true
@@ -785,11 +777,11 @@ func _back_garden(ctx: _Ctx) -> void:
 						_tree(ctx.at(u, v), _rng.randf() < 0.6)
 						ctx.busy.append([u - 1.3, u + 1.3, v - 1.3, v + 1.3])
 			"shed":
-				if v1 - v0 >= 2.6 and cu1 - cu0 >= 2.6:
+				if v1 - v0 >= 2.6 and cu1 - cu0 >= 2.8:
 					var right: bool = _rng.randf() < 0.5
-					var u: float = (cu1 - 1.2) if right else (cu0 + 1.2)
-					var v: float = v1 - 1.0
-					if ctx.is_free(u - 1.3, u + 1.3, v - 1.1, v + 1.1):
+					var u: float = (cu1 - 1.4) if right else (cu0 + 1.4)
+					var v: float = v1 - 1.25
+					if ctx.is_free(u - 1.4, u + 1.4, v - 1.25, v + 1.25):
 						_shed(ctx.at(u, v), ctx.face_yaw)
 						ctx.busy.append([u - 1.4, u + 1.4, v - 1.3, v + 1.3])
 			"veggies":
@@ -891,22 +883,10 @@ func _grill(p: Vector3, yaw: float) -> void:
 	props.add("grill", Transform3D(Basis(Vector3.UP, yaw), p))
 
 
-## Drewniana szopa / domek narzędziowy z dwuspadowym daszkiem.
+## Szopa / domek narzędziowy, drzwiami do domu.
 func _shed(p: Vector3, yaw: float) -> void:
-	var b := Basis(Vector3.UP, yaw)
-	var col: Color = [C_WOOD, C_WOOD_LIGHT, Color(0.35, 0.45, 0.35), Color(0.55, 0.25, 0.2)][_rng.randi_range(0, 3)]
-	var size := Vector3(2.2, 2.0, 1.8)
-	gen._merge_box(Transform3D(b, p + Vector3(0, size.y * 0.5, 0)), size, col)
-	# Daszek: dwie pochyłe płyty.
-	for s: float in [-1.0, 1.0]:
-		var rb: Basis = b * Basis(Vector3.FORWARD, s * deg_to_rad(28.0))
-		gen._merge_box(Transform3D(rb, p + b * Vector3(s * 0.58, size.y + 0.3, 0)), Vector3(1.38, 0.08, size.z + 0.3), Color(0.3, 0.27, 0.26))
-	# Szczyty (trójkąt zastąpiony schodkami z desek).
-	for k in 3:
-		gen._merge_box(Transform3D(b, p + Vector3(0, size.y + 0.1 + k * 0.18, 0)), Vector3(size.x - 0.4 - k * 0.6, 0.18, size.z - 0.02), col)
-	# Drzwi od strony domu (+Z lokalnie = w stronę ulicy).
-	gen._merge_box(Transform3D(b, p + b * Vector3(0, 0.9, size.z * 0.5 + 0.01)), Vector3(0.8, 1.7, 0.04), col.darkened(0.35))
-	gen._box_collider(p + Vector3(0, 1.1, 0), Vector3(size.x, 2.2, size.z), yaw)
+	var shed: String = ["altanka_a", "altanka_b", "altanka_c"][_rng.randi_range(0, 2)]
+	gen._put_building(WorldGenerator.building_path(shed), p, yaw + PI, WorldGenerator.building_look(shed, _rng))
 
 
 func _veg_bed(ctx: _Ctx, u: float, v: float, length: float) -> void:
@@ -977,7 +957,7 @@ func _build_orchard(ctx: _Ctx) -> void:
 	if _rng.randf() < 0.5:
 		_knock_prop(WorldGenerator.FURN % "bench", 2.0, ctx.at(gu + 1.8, FENCE_V + 1.0), ctx.face_yaw + PI, 45.0, "Ławka")
 	if _rng.randf() < 0.4 and ctx.depth > M + 1.0:
-		_shed(ctx.at(ctx.u1 - 1.4, ctx.depth - 1.2), ctx.face_yaw)
+		_shed(ctx.at(ctx.u1 - 1.5, ctx.depth - 1.35), ctx.face_yaw)
 
 
 ## Niskie płoty od ulicy przy domu ze zlecenia (widać dom, łatwo obejść z meblem).

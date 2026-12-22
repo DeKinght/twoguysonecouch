@@ -101,6 +101,8 @@ class Mesh:
         collection.objects.link(obj)
         if parent is not None:
             obj.parent = parent
+            # Bryły są w układzie świata, a rodzic może mieć przesunięty środek (np. brama).
+            obj.matrix_parent_inverse = parent.matrix_basis.inverted()
         return obj
 
 
@@ -135,6 +137,22 @@ def set_texture(mat, filename):
     tex.image = bpy.data.images.load(os.path.join(TEX, filename), check_existing=True)
     nt.links.new(tex.outputs["Color"], b.inputs["Base Color"])
     b.inputs["Roughness"].default_value = 0.85
+
+
+def tint_texture(mat, filename, rgb):
+    """Tekstura mnożona przez kolor (jedna blacha na wiele kolorów farby). Eksport glTF zapisuje kolor
+    jako baseColorFactor, więc nie powstaje dodatkowy obrazek. rgb: kolor liniowy."""
+    set_texture(mat, filename)
+    nt = mat.node_tree
+    for n in [n for n in nt.nodes if n.type == "MIX"]:
+        nt.nodes.remove(n)
+    tex = next(n for n in nt.nodes if n.type == "TEX_IMAGE")
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+    mix.inputs[0].default_value = 1.0
+    nt.links.new(tex.outputs["Color"], mix.inputs[6])
+    mix.inputs[7].default_value = (*rgb, 1.0)
+    nt.links.new(mix.outputs[2], bsdf_of(mat).inputs["Base Color"])
 
 
 def remove(*names):
