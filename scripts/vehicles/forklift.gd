@@ -232,6 +232,23 @@ func _process(delta: float) -> void:
 
 # --- API dla graczy ---------------------------------------------------------------
 
+func hides_occupants() -> bool:
+	return false
+
+
+func _corner_steer(_speed: float) -> float:
+	return PI
+
+
+func _stabilize() -> void:
+	pass
+
+
+## Wózek zostaje przy swojej łagodnej krzywej mocy (jeździ powoli po magazynie).
+func _pull(speed: float, max_speed: float, engine: float) -> float:
+	return engine * _torque_curve(speed / max_speed)
+
+
 func seat_transform(_seat: int) -> Transform3D:
 	var feet_y: float = SEAT_TOP * _k + 0.65 - 0.9
 	return global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3(0, feet_y, SEAT_Z * _k))

@@ -20,6 +20,8 @@ add horn_truck 1.5 "loud deep air horn blast of a big semi truck, one long power
 add horn_melody 2.2 "comical musical car horn playing a short cheeky trumpet-like melody of five quick notes, cartoonish, outdoors"
 add horn_clown 1.0 "squeaky rubber clown bicycle horn, two quick honks, cartoon, close up"
 add horn_goose 1.2 "angry goose honking loudly twice, close up, outdoors"
+# --- Nitro (pętla, dopóki kierowca trzyma sprint)
+add nitro 3.0 "nitrous oxide boost blasting from a race car exhaust, continuous roaring jet flame whoosh with high pressure hiss, steady, no music"
 names=("$@")
 [ ${#names[@]} -eq 0 ] && names=("${!LEN[@]}")
 for n in "${names[@]}"; do

@@ -1,8 +1,10 @@
 class_name Van
 extends VehicleBody3D
-## Dostawczak do przeprowadzek (model "delivery" z Kenney Car Kit).
+## Dostawczak do przeprowadzek (model z wymiennymi częściami: tools/blender/player_van.py).
 ##
-## - 4 miejsca: kierowca, pasażer i półka do siedzenia na 2 osoby w pace.
+## - Miejsca są tylko w kabinie: kierowca (lewe drzwi) i pasażerowie (prawe drzwi). Szyby są
+##   nieprzezroczyste, a kto wsiądzie, znika (hides_occupants) - proporcje kabiny nie muszą
+##   pasować do postaci. Jedzie się z kamerą zza auta, V = widok znad maski.
 ## - Tylne drzwi otwierają się w dół i robią za rampę (E, patrząc na drzwi).
 ## - Paka to strefa załadunku dla JobManagera (`cargo_zone`).
 ##
@@ -10,18 +12,17 @@ extends VehicleBody3D
 ## hostowi swoje wejście (gaz, skręt, ręczny), host jedzie i rozsyła pozycję, a klienci
 ## tylko interpolują. Miejsca i stan drzwi też zmienia tylko host (gracze proszą RPC).
 ##
-## Wszystko (koła, kolizja, drzwi, półka, wnętrze kabiny, szyby, dźwięki) budujemy
-## w kodzie z modelu, więc scena pojazdu to tylko ten skrypt na VehicleBody3D.
+## Koła, kolizję, klapę i dźwięki budujemy w kodzie, więc scena pojazdu to tylko ten skrypt na
+## VehicleBody3D. Które części widać i w jakich kolorach - VanStyle (warsztat).
 
-const MODEL: PackedScene = preload("res://assets/models/cars/delivery.glb")
-## Skala modelu: 1 jednostka Car Kit = 1,66 m (paka 1,66 m wysokości - robotnik się mieści;
-## 10% mniej niż wcześniej, żeby van mieścił się na pasie ruchu).
+const MODEL: PackedScene = preload("res://assets/models/van/van.glb")
+const SHADER: Shader = preload("res://shaders/player_van.gdshader")
+## Skala modelu: 1 jednostka = 1,66 m (ładownia 1,66 m wysokości - robotnik się mieści).
 const S: float = 1.66
 const SOUND_DIR: String = "res://assets/audio/van/"
 
-enum { SEAT_DRIVER, SEAT_PASSENGER, SEAT_BENCH_L, SEAT_BENCH_R }
-const SEAT_COUNT: int = 4
-const SEAT_LABELS: Array[String] = ["za kierownicę", "jako pasażer", "na półkę", "na półkę"]
+enum { SEAT_DRIVER, SEAT_PASSENGER }
+const SEAT_COUNT: int = 4  ## 0 = kierowca, reszta = pasażerowie
 
 # --- Stawianie na koła (B przy przewróconym aucie) ---
 ## Auto jest przewrócone, gdy jego "góra" odchyla się od pionu o więcej niż ~60°.
@@ -76,11 +77,23 @@ const FLIP_LIFT: float = 1.6
 var susp_stiffness: float = SUSP_STIFFNESS
 var cargo_damage_mult: float = 1.0
 var cargo_threshold_mult: float = 1.0
-var _paint_cab: BaseMaterial3D  ## lakier kabiny i paki (osobne powierzchnie karoserii)
-var _paint_box: BaseMaterial3D
-## Klosze reflektorów (osobna powierzchnia) - kolor i świecenie zmienia VanStyle (warsztat).
-var paint_lamps: BaseMaterial3D
-var _paint_texture: Texture2D  ## fabryczna tekstura (lakier "Fabryczny")
+## Opony, napęd, klapa, wysokość zawieszenia i nitro (też z warsztatu).
+var tire_grip: float = 2.6
+var drive_type: int = DRIVE_REAR
+var ride_height: float = 0.0       ## [m] w górę (+) albo w dół (-)
+var nitro_force: float = 0.0       ## dodatkowa siła na koło napędowe [N]; 0 = brak butli
+var nitro_time: float = 2.5        ## na ile starcza pełna butla [s]
+enum { DRIVE_REAR, DRIVE_LOCKED, DRIVE_ALL }
+const NITRO_REFILL: float = 22.0   ## ładowanie pustej butli [s]
+const NITRO_SPEED: float = 1.3     ## o ile rośnie prędkość maksymalna na nitro
+const NITRO_MIN: float = 0.12      ## tyle musi być w butli, żeby odpalić
+
+## Lakier kabiny (i części przy niej) oraz paki - dwa materiały tego samego shadera.
+var mat_cab: ShaderMaterial
+var mat_box: ShaderMaterial
+const FACTORY_CAB: Color = Color(0.93, 0.92, 0.88)
+const FACTORY_BOX: Color = Color(0.16, 0.45, 0.27)
+var _wheel_center_y: Array[float] = []  ## środek koła w modelu (u klientów koła to zwykłe węzły)
 var _wheel_rest_y: Array[float] = []  ## wysokość ośki koła bez ugięcia (tylko host - koła fizyczne)
 
 ## Replikowane z hosta:
@@ -90,6 +103,8 @@ var net_speed: float = 0.0  ## prędkość do przodu [m/s] (koła, prędkościom
 var net_steer: float = 0.0
 var net_throttle: float = 0.0  ## gaz kierowcy (-1..1) - do dźwięku silnika
 var net_door_open: bool = false
+var net_nitro: float = 1.0     ## ile zostało w butli (0..1)
+var net_boost: bool = false    ## nitro właśnie działa
 ## peer_id na każdym miejscu (0 = wolne).
 var net_seats: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 
@@ -109,7 +124,7 @@ var _wheel_meshes: Array[Node3D] = []
 var _wheel_spin: float = 0.0
 var _bump_area: Area3D
 var _bump_timer: float = 0.0
-var _steering_wheel: Node3D
+var _guard_shape: CollisionShape3D  ## kolizja orurowania / tarana przed zderzakiem
 var _start_transform: Transform3D
 var _flip_t: float = -1.0  ## postęp stawiania na koła (host), -1 = nie stawiamy
 var _flip_from: Transform3D
@@ -135,6 +150,7 @@ var _prev_door_open: bool = false
 var _in_throttle: float = 0.0
 var _in_steer: float = 0.0
 var _in_handbrake: bool = false
+var _in_nitro: bool = false
 var _in_stamp: float = -100.0
 # Tylko host - statystyki do nagród (AwardTracker): prędkość z poprzedniej klatki i przerwa
 # między liczonymi zderzeniami.
@@ -153,15 +169,20 @@ const CARGO_FLOOR_U: float = 0.5
 const CARGO_CEIL_U: float = 1.5
 const CARGO_HALF_W_U: float = 0.55
 const CARGO_BACK_U: float = -1.6
-const CARGO_FRONT_U: float = 0.2
+const CARGO_FRONT_U: float = 0.36
 const HINGE_U: Vector3 = Vector3(0.0, 0.5, -1.55)
 ## Poniżej tej wysokości auto uznajemy za spadnięte z mapy i stawiamy z powrotem na starcie.
 const FALL_Y: float = -15.0
-const BENCH_HEIGHT: float = 0.42  ## [m] nad podłogą paki
-const BENCH_DEPTH: float = 0.4
-const CAB_FLOOR_U: float = 0.45
-const CAB_SEAT_TOP_U: float = 0.62
-const CAB_SEAT_Z_U: float = 0.66
+## Zakręty: przeciążenie boczne [m/s²], do którego pozwala skręt, i stabilizator przechyłu.
+const CORNER_ACCEL: float = 9.0
+const ROLL_STIFFNESS: float = 22.0
+const ROLL_DAMPING: float = 2.5
+## Osie kół w modelu (player_van.py): z przedniej i tylnej, połowa rozstawu.
+const AXLE_F_U: float = 1.01
+const AXLE_R_U: float = -0.61
+const TRACK_U: float = 0.665
+## Oko kamery "znad maski" (V) - przed przednią szybą.
+const HOOD_EYE_U: Vector3 = Vector3(0.0, 1.06, 1.4)
 
 
 func _ready() -> void:
@@ -173,6 +194,9 @@ func _ready() -> void:
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0, 0.3, 0.15)  # nisko (ciężkie podwozie), żeby nie przewracać się na zakrętach
 	can_sleep = false
+	# Bez domyślnego tłumienia Godota (0,1/s = kilka tysięcy N przy 60 km/h) - opory liczymy sami.
+	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	linear_damp = 0.0
 
 	var visual: Node3D = MODEL.instantiate()
 	visual.name = "Model"
@@ -181,9 +205,7 @@ func _ready() -> void:
 	_build_wheels(visual)
 	_build_door(visual)
 	_build_collision()
-	_build_body_glass(visual)
-	_build_cab_interior()
-	_build_bench()
+	_build_materials(visual)
 	_build_zones()
 	_build_audio()
 	var style := VanStyle.new()  # okleina, szyby, reflektory, tablice, felgi, klakson (warsztat)
@@ -230,9 +252,6 @@ func _physics_process(delta: float) -> void:
 			global_basis = Basis(global_basis.get_rotation_quaternion().slerp(net_rotation, t))
 		_client_wheel_visuals(delta)
 	_animate_door(delta)
-	if _steering_wheel != null:
-		# Obrót wokół osi kolumny kierowniczej (lokalne Y koła kierownicy), ~4x bardziej niż koła.
-		_steering_wheel.rotation.y = net_steer * 4.0
 
 
 func _process(delta: float) -> void:
@@ -254,38 +273,27 @@ func speed_kmh() -> float:
 	return absf(net_speed) * 3.6
 
 
-## Gdzie stoją stopy siedzącego gracza i w którą stronę patrzy (forward = -Z bazy).
-func seat_transform(seat: int) -> Transform3D:
-	var local: Transform3D
-	match seat:
-		SEAT_DRIVER, SEAT_PASSENGER:
-			var side: float = 1.0 if seat == SEAT_DRIVER else -1.0  # kierowca po lewej (+X)
-			# Oczy siedzącego ~0,65 m nad siedziskiem (postać kuca: oczy 0,9 m nad stopami).
-			var feet_y: float = CAB_SEAT_TOP_U * S + 0.65 - 0.9
-			local = Transform3D(Basis(Vector3.UP, PI), Vector3(0.32 * S * side, feet_y, CAB_SEAT_Z_U * S))
-		_:
-			var side: float = 1.0 if seat == SEAT_BENCH_L else -1.0
-			var seat_top: float = CARGO_FLOOR_U * S + BENCH_HEIGHT
-			var z: float = CARGO_FRONT_U * S - BENCH_DEPTH * 0.5
-			local = Transform3D(Basis.IDENTITY, Vector3(0.45 * side, seat_top + 0.65 - 0.9, z))
-	return global_transform * local
+## Siedzący znikają (nieprzezroczyste szyby), a kamera domyślnie jest za autem.
+## Wózek widłowy jest odkryty, więc tam kierowcę widać.
+func hides_occupants() -> bool:
+	return true
+
+
+## Gdzie "siedzi" gracz (forward = -Z bazy). Postaci nie widać, więc liczy się tylko oko
+## (0,9 m nad stopami): kamera V patrzy znad maski.
+func seat_transform(_seat: int) -> Transform3D:
+	return global_transform * Transform3D(Basis(Vector3.UP, PI), HOOD_EYE_U * S - Vector3(0.0, 0.9, 0.0))
 
 
 ## Punkty wysiadania (kilka, na wypadek gdyby pierwszy był zastawiony).
 func exit_points(seat: int) -> Array[Vector3]:
 	var pts: Array[Vector3] = []
-	match seat:
-		SEAT_DRIVER, SEAT_PASSENGER:
-			var side: float = 1.0 if seat == SEAT_DRIVER else -1.0
-			pts.append(Vector3((0.75 * S + 0.6) * side, 0.1, 0.75 * S))
-			pts.append(Vector3((0.75 * S + 0.6) * side, 0.1, -0.3 * S))
-			pts.append(Vector3((0.75 * S + 0.6) * -side, 0.1, 0.75 * S))
-			pts.append(Vector3(0, 0.1, 1.65 * S + 0.8))
-		_:
-			# Środkiem paki (po bokach są nadkola), od półki w stronę drzwi.
-			for z: float in [-0.5, -1.0, -1.5, -2.0, -2.5]:
-				pts.append(Vector3(0, CARGO_FLOOR_U * S + 0.01, CARGO_FRONT_U * S - BENCH_DEPTH + z + 0.1))
-			pts.append(Vector3(0, 0.1, CARGO_BACK_U * S - 3.2))  # za rampą
+	var side: float = 1.0 if seat == SEAT_DRIVER else -1.0  # kierowca wysiada w lewo (+X)
+	pts.append(Vector3((0.75 * S + 0.6) * side, 0.1, 0.9 * S))
+	pts.append(Vector3((0.75 * S + 0.6) * side, 0.1, -0.3 * S))
+	pts.append(Vector3((0.75 * S + 0.6) * -side, 0.1, 0.9 * S))
+	pts.append(Vector3(0, 0.1, 1.65 * S + 0.8))
+	pts.append(Vector3(0, 0.1, CARGO_BACK_U * S - 3.2))  # za rampą
 	var out: Array[Vector3] = []
 	for p in pts:
 		out.append(global_transform * p)
@@ -303,26 +311,45 @@ func apply_upgrades() -> void:
 	cargo_damage_mult = p["cargo_damage_mult"]
 	cargo_threshold_mult = p["cargo_threshold_mult"]
 	susp_stiffness = p["susp_stiffness"]
+	drag_coefficient = p["drag_coefficient"]
+	door_open_time = p["door_time"]
+	engine_volume_db = p["engine_volume_db"]
+	tire_grip = p["tire_grip"]
+	drive_type = int(p["drive"])
+	ride_height = p["ride_height"]
+	nitro_force = p["nitro_force"]
+	nitro_time = p["nitro_time"]
 	var sag: float = 9.8 / (2.0 * susp_stiffness)
 	for i in _wheels.size():
-		_wheels[i].suspension_stiffness = susp_stiffness
-		_wheels[i].position.y = _wheel_rest_y[i] - sag  # auto stoi na tej samej wysokości
+		var w: VehicleWheel3D = _wheels[i]
+		w.suspension_stiffness = susp_stiffness
+		var y: float = _wheel_rest_y[i] - sag - ride_height
+		if not is_equal_approx(w.position.y, y):
+			# Godot czyta miejsce koła tylko przy wejściu do drzewa - trzeba je włożyć od nowa.
+			remove_child(w)
+			w.position.y = y
+			add_child(w)
+		w.use_as_traction = not _wheel_front[i] or drive_type == DRIVE_ALL
+		# Szpera: tył lepiej trzyma się drogi (mniej buksowania na wyjściu z zakrętu).
+		w.wheel_friction_slip = tire_grip * (1.12 if drive_type == DRIVE_LOCKED and not _wheel_front[i] else 1.0)
+	if _wheels.is_empty():
+		for i in _wheel_meshes.size():
+			_wheel_meshes[i].position.y = _wheel_center_y[i] - ride_height
+	if _guard_shape != null:
+		var guard: int = int(p["bumper"])
+		_guard_shape.disabled = guard < 2
+		var depth: float = 0.27 if guard == 3 else 0.14
+		(_guard_shape.shape as BoxShape3D).size = Vector3(1.42, 0.42, depth) * S
+		_guard_shape.position = Vector3(0.0, 0.32, 1.6 + depth * 0.5) * S
 	preview_paint(p["cab_color"], p["box_color"])
 
 
-## Lakier kabiny i paki (warsztat pokazuje nim też podgląd przed kupnem).
-## Kolor z alfą 0 = fabryczny (tekstura modelu).
+## Lakier kabiny i paki (warsztat pokazuje nim też podgląd przed kupnem). Alfa 0 = fabryczny.
 func preview_paint(cab: Color, box: Color) -> void:
-	for pair: Array in [[_paint_cab, cab], [_paint_box, box]]:
-		var mat := pair[0] as BaseMaterial3D
-		var color: Color = pair[1]
-		if mat == null:
-			continue
-		if _paint_texture == null:
-			_paint_texture = mat.albedo_texture
-		var factory: bool = color.a < 0.5
-		mat.albedo_texture = _paint_texture if factory else null
-		mat.albedo_color = Color.WHITE if factory else color
+	if mat_cab == null:
+		return
+	mat_cab.set_shader_parameter("paint", FACTORY_CAB if cab.a < 0.5 else cab)
+	mat_box.set_shader_parameter("paint", FACTORY_BOX if box.a < 0.5 else box)
 
 
 ## Najbliższa akcja w promieniu wzroku: {id, text, distance} albo pusty słownik.
@@ -384,6 +411,14 @@ func send_drive_input(throttle: float, steer: float, handbrake: bool) -> void:
 		rpc_drive_input.rpc_id(1, throttle, steer, handbrake)
 
 
+## Kierowca trzyma nitro (Shift). Woła co klatkę fizyki, tylko gdy auto ma butlę.
+func send_nitro(on: bool) -> void:
+	if multiplayer.is_server():
+		_server_set_nitro(multiplayer.get_unique_id(), on)
+	else:
+		rpc_nitro.rpc_id(1, on)
+
+
 ## Kogo obciążyć za szkodę przedmiotu, którego nikt nie trzyma: kierowcę, jeśli
 ## przedmiot jedzie w pace. 0 = nikogo.
 func blame_for_item(item: Node3D) -> int:
@@ -419,6 +454,17 @@ func rpc_drive_input(throttle: float, steer: float, handbrake: bool) -> void:
 		_server_set_input(multiplayer.get_remote_sender_id(), throttle, steer, handbrake)
 
 
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func rpc_nitro(on: bool) -> void:
+	if multiplayer.is_server():
+		_server_set_nitro(multiplayer.get_remote_sender_id(), on)
+
+
+func _server_set_nitro(peer_id: int, on: bool) -> void:
+	if peer_id == driver_id():
+		_in_nitro = on
+
+
 func _server_interact(peer_id: int, action: String) -> void:
 	var seats := net_seats.duplicate()
 	if action == "exit":
@@ -429,6 +475,9 @@ func _server_interact(peer_id: int, action: String) -> void:
 		net_door_open = not net_door_open
 	elif action.begins_with("seat"):
 		var i: int = int(action.substr(4))
+		# Pasażer zajmuje pierwsze wolne miejsce (dwóch mogło wcisnąć E naraz).
+		while i > SEAT_DRIVER and i < SEAT_COUNT - 1 and seats[i] != 0:
+			i += 1
 		if i >= 0 and i < SEAT_COUNT and seats[i] == 0 and seats.find(peer_id) == -1:
 			seats[i] = peer_id
 	net_seats = seats
@@ -460,11 +509,21 @@ func _server_drive(delta: float) -> void:
 		_in_throttle = 0.0
 		_in_steer = 0.0
 		_in_handbrake = false
+		_in_nitro = false
 
 	var forward: Vector3 = global_basis.z
 	var speed: float = linear_velocity.dot(forward)  # + do przodu, - do tyłu
 	var max_fwd: float = max_speed_kmh / 3.6
 	var max_rev: float = reverse_speed_kmh / 3.6
+
+	# Nitro: działa przy gazie, dopóki coś jest w butli; potem powoli się ładuje.
+	var want_boost: bool = _in_nitro and nitro_force > 0.0 and _in_throttle > 0.05 and speed > -0.5
+	net_boost = want_boost and net_nitro > (0.0 if net_boost else NITRO_MIN)
+	if net_boost:
+		net_nitro = maxf(0.0, net_nitro - delta / nitro_time)
+		max_fwd *= NITRO_SPEED
+	else:
+		net_nitro = minf(1.0, net_nitro + delta / NITRO_REFILL)
 
 	var force: float = 0.0
 	var brake_value: float = 0.0
@@ -472,7 +531,7 @@ func _server_drive(delta: float) -> void:
 		if speed < -0.5:
 			brake_value = brake_strength * _in_throttle  # jedziemy do tyłu - W hamuje
 		else:
-			force = engine_force_max * _in_throttle * _torque_curve(speed / max_fwd)
+			force = _pull(speed, max_fwd, engine_force_max + (nitro_force if net_boost else 0.0)) * _in_throttle
 	elif _in_throttle < -0.05:
 		if speed > 0.5:
 			brake_value = brake_strength * -_in_throttle  # jedziemy do przodu - S hamuje
@@ -480,23 +539,45 @@ func _server_drive(delta: float) -> void:
 			force = -engine_force_max * 0.6 * -_in_throttle * _torque_curve(-speed / max_rev)
 	else:
 		brake_value = engine_braking if has_driver else engine_braking * 4.0
-	engine_force = force
+	engine_force = force * (0.5 if drive_type == DRIVE_ALL else 1.0)  # ta sama moc na 4 koła
 	# Ręczny blokuje tylne koła (przy prędkości zarzuca tyłem).
 	_set_brakes(brake_value, maxf(brake_value, handbrake_strength if _in_handbrake else 0.0))
 
 	# Skręt: im szybciej, tym mniejszy maksymalny kąt; powrót do zera szybszy.
 	var speed_ratio: float = clampf(absf(speed) / max_fwd, 0.0, 1.0)
 	var steer_limit: float = lerpf(max_steer, high_speed_steer, speed_ratio)
+	steer_limit = minf(steer_limit, _corner_steer(speed))
 	var target: float = _in_steer * steer_limit
 	var rate: float = steer_rate if absf(target) > absf(steering) else steer_return_rate
 	steering = move_toward(steering, target, rate * delta)
+
+	_stabilize()
 
 	# Opory: powietrze (rośnie z kwadratem prędkości) i toczenie.
 	var v: Vector3 = linear_velocity
 	v.y = 0.0
 	if v.length() > 0.1:
-		var resist: float = drag_coefficient * v.length_squared() + rolling_resistance * mass * 9.8
-		apply_central_force(-v.normalized() * resist)
+		apply_central_force(-v.normalized() * resistance(v.length(), drag_coefficient, rolling_resistance, mass))
+
+
+## Największy skręt, przy którym zakręt nie przeciąża auta bardziej niż CORNER_ACCEL (razy opony
+## i prowadzenie z warsztatu) - wysoki van przy pełnej prędkości inaczej się kładzie.
+func _corner_steer(speed: float) -> float:
+	var accel: float = CORNER_ACCEL * high_speed_steer / 0.14 * tire_grip / 2.6
+	return atan((AXLE_F_U - AXLE_R_U) * S * accel / maxf(speed * speed, 1.0))
+
+
+## Stabilizator: przy przechyle na bok w czasie jazdy prostuje auto. Mocno uderzone albo na
+## stromym zboczu i tak się przewróci (działa tylko do ~45°).
+func _stabilize() -> void:
+	var up: Vector3 = global_basis.y
+	if up.y < 0.7:
+		return
+	var lean: float = global_basis.x.y  # sinus przechyłu na bok
+	if absf(lean) < 0.03:
+		return
+	var forward: Vector3 = global_basis.z
+	apply_torque(-forward * (lean * ROLL_STIFFNESS + angular_velocity.dot(forward) * ROLL_DAMPING) * mass)
 
 
 ## Stawianie na koła: auto unosi się, obraca do pionu (kierunek jazdy zostaje) i opada
@@ -580,7 +661,27 @@ func _set_brakes(front: float, rear: float) -> void:
 		wheel.brake = front if wheel.use_as_steering else rear
 
 
-## Silnik ciągnie najmocniej przy małej prędkości i słabnie do zera przy maksymalnej.
+## Opór powietrza i toczenia przy tej prędkości [N].
+static func resistance(speed: float, drag: float, rolling: float, weight: float) -> float:
+	return drag * speed * speed + rolling * weight * 9.8
+
+
+## Siła na koło napędowe (z dwóch) przy pełnym gazie. Moc słabnie z prędkością, ale opory są
+## doliczone, więc auto NAPRAWDĘ dochodzi do `max_speed` (dawniej moc spadała do zera przy
+## prędkości z warsztatu, a opory zatrzymywały auto dużo wcześniej). Tuż przy maksymalnej odcina
+## ogranicznik.
+func _pull(speed: float, max_speed: float, engine: float) -> float:
+	return drive_force(speed, max_speed, engine, resistance(speed, drag_coefficient, rolling_resistance, mass))
+
+
+static func drive_force(speed: float, max_speed: float, engine: float, resist: float) -> float:
+	var r: float = clampf(speed / maxf(max_speed, 0.1), 0.0, 1.2)
+	var pull: float = engine * lerpf(1.0, 0.3, minf(r, 1.0))
+	var limiter: float = clampf((1.01 - r) / 0.03, 0.0, 1.0)
+	return pull * limiter + resist * 0.5 * clampf((1.03 - r) / 0.02, 0.0, 1.0)
+
+
+## Wsteczny: ciągnie najmocniej przy małej prędkości i słabnie do zera przy maksymalnej.
 func _torque_curve(ratio: float) -> float:
 	ratio = clampf(ratio, 0.0, 1.0)
 	return clampf(1.0 - ratio * ratio, 0.0, 1.0)
@@ -719,57 +820,55 @@ func _interaction_points(peer_id: int) -> Array[Dictionary]:
 	var pts: Array[Dictionary] = []
 	if seat_of(peer_id) >= 0:
 		return pts
-	for side: int in [SEAT_DRIVER, SEAT_PASSENGER]:
-		var x: float = (0.76 if side == SEAT_DRIVER else -0.76) * S
-		pts.append({"id": "seat%d" % side, "pos": Vector3(x, 1.0 * S, 0.78 * S), "radius": 1.0,
-				"text": _seat_text(side)})
+	pts.append({"id": "seat%d" % SEAT_DRIVER, "pos": Vector3(0.76, 0.95, 0.9) * S, "radius": 1.0,
+			"text": _seat_text(SEAT_DRIVER)})
+	var free: int = net_seats.find(0, SEAT_PASSENGER)
+	pts.append({"id": "seat%d" % maxi(free, SEAT_PASSENGER), "pos": Vector3(-0.76, 0.95, 0.9) * S, "radius": 1.0,
+			"text": "Wsiądź jako pasażer" if free > 0 else "Kabina pełna"})
 	var door_pos: Vector3 = Vector3(0, 1.0 * S, CARGO_BACK_U * S) if not net_door_open \
 			else Vector3(0, CARGO_FLOOR_U * S, CARGO_BACK_U * S - 0.4)
 	pts.append({"id": "door", "pos": door_pos, "radius": 1.2,
 			"text": "Zamknij pakę" if net_door_open else "Otwórz pakę"})
-	for side: int in [SEAT_BENCH_L, SEAT_BENCH_R]:
-		var t: Transform3D = global_transform.affine_inverse() * seat_transform(side)
-		pts.append({"id": "seat%d" % side, "pos": t.origin + Vector3(0, 0.4, 0), "radius": 0.5,
-				"text": _seat_text(side)})
 	return pts
 
 
 func _seat_text(seat: int) -> String:
 	if net_seats[seat] != 0:
 		return "Zajęte (%s)" % Net.get_player_name(net_seats[seat])
-	return "Wsiądź " + SEAT_LABELS[seat]
+	return "Wsiądź za kierownicę"
 
 
-func _build_wheels(visual: Node3D) -> void:
+func _build_wheels(_visual: Node3D) -> void:
 	var sag: float = 9.8 / (2.0 * SUSP_STIFFNESS)  # ugięcie zawieszenia pod ciężarem (zmierzone)
-	var names: Dictionary = {"wheel-front-left": "WheelFL", "wheel-front-right": "WheelFR",
-			"wheel-back-left": "WheelBL", "wheel-back-right": "WheelBR"}
-	for wheel_name: String in names:
-		var mesh := visual.get_node(wheel_name) as MeshInstance3D
-		var mesh_center: Vector3 = mesh.get_aabb().get_center()  # środek siatki w jej układzie
-		var center: Vector3 = (mesh.position + mesh_center) * S
-		var front: bool = wheel_name.begins_with("wheel-front")
+	for wheel_name: String in ["WheelFL", "WheelFR", "WheelBL", "WheelBR"]:
+		var front: bool = wheel_name[5] == "F"
+		var side: float = 1.0 if wheel_name[6] == "L" else -1.0
+		var center: Vector3 = Vector3(TRACK_U * side, WHEEL_RADIUS_U, AXLE_F_U if front else AXLE_R_U) * S
 		_wheel_front.append(front)
+		_wheel_center_y.append(center.y)
 
-		# Siatka pod pomocniczym węzłem. U hosta siedzi w VehicleWheel3D (obraca się samo).
-		# U klientów auto jest zamrożone, fizyki kół nie ma (VehicleWheel3D na zamrożonym
-		# aucie liczyło NaN-y przy graczu obok auta - zalew ostrzeżeń i zawieszanie gry),
-		# więc koła są zwykłymi węzłami pod karoserią, obracanymi ręcznie.
+		# Felga i opona (siatki wstawia VanStyle) pod pomocniczym węzłem. U hosta siedzi on
+		# w VehicleWheel3D (obraca się samo). U klientów auto jest zamrożone, fizyki kół nie ma
+		# (VehicleWheel3D na zamrożonym aucie liczyło NaN-y przy graczu obok auta - zalew ostrzeżeń
+		# i zawieszanie gry), więc koła są zwykłymi węzłami pod karoserią, obracanymi ręcznie.
 		var holder := Node3D.new()
-		holder.name = "Visual" + names[wheel_name]
+		holder.name = "Visual" + wheel_name
+		for part: String in ["Rim", "Tire"]:
+			var mi := MeshInstance3D.new()
+			mi.name = part
+			mi.scale = Vector3.ONE * S
+			mi.rotation.y = 0.0 if side > 0.0 else PI  # model koła patrzy w lewo (+X)
+			holder.add_child(mi)
+		_wheel_meshes.append(holder)
 		if not multiplayer.is_server():
 			holder.position = center
 			add_child(holder)
-			mesh.reparent(holder, false)
-			mesh.scale = Vector3.ONE * S
-			mesh.position = -mesh_center * S
-			_wheel_meshes.append(holder)
 			continue
 
 		var wheel := VehicleWheel3D.new()
-		wheel.name = names[wheel_name]
+		wheel.name = wheel_name
 		wheel.use_as_steering = front
-		wheel.use_as_traction = not front  # napęd na tył
+		wheel.use_as_traction = not front  # napęd na tył (4x4 z warsztatu: apply_upgrades)
 		wheel.wheel_radius = WHEEL_RADIUS_U * S
 		wheel.wheel_rest_length = SUSP_REST
 		wheel.suspension_travel = 0.25
@@ -777,19 +876,14 @@ func _build_wheels(visual: Node3D) -> void:
 		wheel.suspension_max_force = vehicle_mass * 9.8 * 3.0
 		wheel.damping_compression = 0.45
 		wheel.damping_relaxation = 0.6
-		wheel.wheel_friction_slip = 2.6
+		wheel.wheel_friction_slip = tire_grip
 		wheel.wheel_roll_influence = 0.04  # mniej = mniejszy przechył w zakręcie
 		# Koło (ośka zawieszenia) wyżej o tyle, ile auto osiądzie - wtedy stoi jak w modelu.
 		wheel.position = center + Vector3.UP * (SUSP_REST - sag)
 		add_child(wheel)
 		_wheels.append(wheel)
 		_wheel_rest_y.append(center.y + SUSP_REST)
-
 		wheel.add_child(holder)
-		mesh.reparent(holder, false)
-		mesh.scale = Vector3.ONE * S
-		mesh.position = -mesh_center * S
-		_wheel_meshes.append(holder)
 
 
 func _build_door(visual: Node3D) -> void:
@@ -830,20 +924,23 @@ func _build_door(visual: Node3D) -> void:
 
 
 func _build_collision() -> void:
-	# Pudła [min, max] w jednostkach modelu. Paka jest pusta w środku.
+	# Pudła [min, max] w jednostkach modelu. Paka jest pusta w środku, z gładkimi ścianami.
 	var boxes: Array = [
 		[Vector3(-0.72, 0.22, -1.55), Vector3(0.72, 0.5, 1.58)],    # podwozie + podłoga (do zawiasu)
 		[Vector3(0.55, 0.5, -1.62), Vector3(0.74, 1.62, 0.45)],     # lewa ściana paki
 		[Vector3(-0.74, 0.5, -1.62), Vector3(-0.55, 1.62, 0.45)],   # prawa ściana paki
 		[Vector3(-0.74, 1.5, -1.62), Vector3(0.74, 1.64, 0.45)],    # dach paki
-		[Vector3(-0.74, 0.5, 0.2), Vector3(0.74, 1.5, 0.45)],       # ściana przy kabinie
-		[Vector3(-0.74, 0.5, 0.45), Vector3(0.74, 1.38, 1.2)],      # kabina
-		[Vector3(-0.66, 0.22, 1.2), Vector3(0.66, 0.72, 1.62)],     # maska
-		[Vector3(0.275, 0.5, -0.9), Vector3(0.55, 0.7, 0.2)],       # nadkole lewe
-		[Vector3(-0.55, 0.5, -0.9), Vector3(-0.275, 0.7, 0.2)],     # nadkole prawe
+		[Vector3(-0.74, 0.5, 0.36), Vector3(0.74, 1.5, 0.45)],      # ściana przy kabinie
+		[Vector3(-0.72, 0.5, 0.45), Vector3(0.72, 1.42, 1.2)],      # kabina
+		[Vector3(-0.68, 0.22, 1.2), Vector3(0.68, 0.86, 1.62)],     # maska
 	]
 	for b: Array in boxes:
 		_add_box(b[0] * S, b[1] * S)
+	_guard_shape = CollisionShape3D.new()
+	_guard_shape.name = "Guard"
+	_guard_shape.shape = BoxShape3D.new()
+	_guard_shape.disabled = true
+	add_child(_guard_shape)
 
 
 func _add_box(min_p: Vector3, max_p: Vector3) -> void:
@@ -855,182 +952,17 @@ func _add_box(min_p: Vector3, max_p: Vector3) -> void:
 	add_child(shape)
 
 
-## Dzieli karoserię na części (osobne powierzchnie siatki):
-##  - szyby (półprzezroczyste) - w teksturze Kenney to jeden pasek: u = 0.094, v = 0.77..0.98,
-##  - kabina (biały lakier) i paka (zielony lakier) - do przemalowania w warsztacie,
-##  - klosze przednich reflektorów (żółte) - kolor z warsztatu (VanStyle),
-##  - fabryczne tablice (ośmiokątne klocki na zderzakach) - wycięte, bo prawdziwe tablice
-##    z tekstem dokłada VanStyle,
-##  - reszta (podwozie, zderzaki, tylne światła) - zostaje z teksturą.
-## Nieprzezroczyste części są widoczne też od środka (inaczej z kabiny widać przez ściany).
-## Klapa paki to osobna siatka - jej zielone fragmenty dostają lakier paki.
-func _build_body_glass(visual: Node3D) -> void:
-	var body := visual.get_node_or_null("body") as MeshInstance3D
-	if body == null or not (body.mesh is ArrayMesh):
-		return
-	var base := (body.mesh.surface_get_material(0) as BaseMaterial3D).duplicate() as BaseMaterial3D
-	base.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var texture: Image = null
-	if base.albedo_texture != null:
-		texture = base.albedo_texture.get_image()
-		if texture != null and texture.is_compressed():
-			texture.decompress()
-	_paint_cab = base.duplicate() as BaseMaterial3D
-	_paint_box = base.duplicate() as BaseMaterial3D
-	var glass_mat := StandardMaterial3D.new()
-	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass_mat.albedo_color = Color(0.72, 0.86, 0.95, 0.18)
-	glass_mat.roughness = 0.05
-	glass_mat.metallic_specular = 0.9
-	glass_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	paint_lamps = base.duplicate() as BaseMaterial3D
-	var materials: Array[Material] = [base, glass_mat, _paint_cab, _paint_box, paint_lamps]
-	body.mesh = _split_paint(body.mesh as ArrayMesh, texture, materials, true)
-	var door_mesh := _door.find_child("door", true, false) as MeshInstance3D
-	if door_mesh != null and door_mesh.mesh is ArrayMesh:
-		door_mesh.mesh = _split_paint(door_mesh.mesh as ArrayMesh, texture, materials, false)
-
-
-## Nowa siatka z trójkątami rozdzielonymi na [reszta, szyby, kabina, paka, klosze]
-## (puste grupy pomijane). Fabryczne tablice wypadają (_is_old_plate).
-func _split_paint(src: ArrayMesh, texture: Image, materials: Array[Material], with_cab: bool) -> ArrayMesh:
-	var arrays: Array = src.surface_get_arrays(0)
-	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-	if idx.is_empty() or uvs.is_empty():
-		return src
-	var groups: Array[PackedInt32Array] = []
-	for g in materials.size():
-		groups.append(PackedInt32Array())
-	for t in range(0, idx.size(), 3):
-		var uv: Vector2 = (uvs[idx[t]] + uvs[idx[t + 1]] + uvs[idx[t + 2]]) / 3.0
-		var pos: Vector3 = (verts[idx[t]] + verts[idx[t + 1]] + verts[idx[t + 2]]) / 3.0
-		if _is_old_plate(verts[idx[t]], verts[idx[t + 1]], verts[idx[t + 2]]):
-			continue
-		var group: int = 0
-		if absf(uv.x - 0.09375) < 0.004 and uv.y > 0.765 and uv.y < 0.985:
-			group = 1
-		elif texture != null:
-			var c: Color = texture.get_pixel(clampi(int(uv.x * texture.get_width()), 0, texture.get_width() - 1),
-					clampi(int(uv.y * texture.get_height()), 0, texture.get_height() - 1))
-			if pos.z > 1.3 and c.r > 0.8 and c.g > 0.55 and c.b < 0.45:
-				group = 4  # żółty klosz reflektora
-			elif c.g > c.r + 0.12 and c.g > c.b + 0.05:
-				group = 3  # zielony lakier paki
-			elif with_cab and minf(c.r, minf(c.g, c.b)) > 0.75 and pos.y > 0.35 and pos.z > 0.25:
-				group = 2  # biały lakier kabiny (bez białych świateł z tyłu i na dole)
-		for k in 3:
-			groups[group].append(idx[t + k])
-	var mesh := ArrayMesh.new()
-	for g in groups.size():
-		if groups[g].is_empty():
-			continue
-		var part: Array = arrays.duplicate()
-		part[Mesh.ARRAY_INDEX] = groups[g]
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, materials[g])
-	return mesh
-
-
-## Trójkąt fabrycznej tablicy: ośmiokątny klocek |x| <= 0,175, y <= 0,28, wystający ze zderzaka
-## (z = +-1,575 .. +-1,625). Zostaje tylko powierzchnia samego zderzaka (z = +-1,575, zwrócona na zewnątrz).
-func _is_old_plate(a: Vector3, b: Vector3, c: Vector3) -> bool:
-	for v: Vector3 in [a, b, c]:
-		if absf(v.x) > 0.18 or v.y > 0.28 or absf(v.z) < 1.57:
-			return false
-	var on_bumper: bool = absf(absf(a.z) - 1.575) < 0.003 and absf(absf(b.z) - 1.575) < 0.003 			and absf(absf(c.z) - 1.575) < 0.003
-	var outward: float = (b - a).cross(c - a).z * signf(a.z)
-	return not (on_bumper and outward > 0.0)
-
-
-## Wnętrze kabiny: podłoga, fotele, deska rozdzielcza, kierownica, tylna ściana.
-func _build_cab_interior() -> void:
-	var dark := _mat(Color(0.2, 0.21, 0.24))
-	var seat := _mat(Color(0.28, 0.33, 0.42))
-	var dash := _mat(Color(0.16, 0.17, 0.19))
-	var trim := _mat(Color(0.55, 0.57, 0.62))
-	var u := func(x0: float, y0: float, z0: float, x1: float, y1: float, z1: float) -> Array:
-		return [Vector3(x0, y0, z0) * S, Vector3(x1, y1, z1) * S]
-
-	var parts: Array = [
-		# Wymiary dopasowane do skorupy kabiny (zmierzone w modelu): boki ~±0.53, dół przedniej
-		# szyby przy z ~1.09, a nisko (y < 0.62) od z = 0.78 do przodu są nadkola - tam
-		# wnętrze ma tylko ±0.33, inaczej widać je przez wycięcie na koło.
-		[u.call(-0.5, CAB_FLOOR_U - 0.03, 0.47, 0.5, CAB_FLOOR_U, 0.78), dark],       # podłoga przy fotelach
-		[u.call(-0.32, CAB_FLOOR_U - 0.03, 0.78, 0.32, CAB_FLOOR_U, 1.06), dark],     # podłoga między nadkolami
-		# Ścianka między kabiną a paką: cofnięta do przedniej ściany paki (z = 0.2..0.22) i węższa
-		# od paki (±0.54), więc z zewnątrz zasłaniają ją boki paki - nic nie wystaje.
-		[u.call(-0.54, CAB_FLOOR_U, 0.2, 0.54, 1.5, 0.22), trim],
-		[u.call(-0.52, 0.67, 0.98, 0.52, 0.77, 1.07), dash],                          # deska
-		[u.call(-0.32, CAB_FLOOR_U, 1.0, 0.32, 0.67, 1.07), dark],                    # pod deską
-		[u.call(-0.12, CAB_FLOOR_U, 0.5, 0.12, 0.6, 0.95), dark],                     # tunel
-	]
-	for side: float in [1.0, -1.0]:
-		var x: float = 0.32 * side
-		parts.append([u.call(x - 0.17, CAB_FLOOR_U, CAB_SEAT_Z_U - 0.14, x + 0.17, CAB_SEAT_TOP_U, CAB_SEAT_Z_U + 0.12), seat])
-		parts.append([u.call(x - 0.17, CAB_SEAT_TOP_U, 0.48, x + 0.17, 1.12, 0.55), seat])   # oparcie
-		parts.append([u.call(x - 0.1, 1.12, 0.49, x + 0.1, 1.2, 0.54), seat])                # zagłówek
-	for part: Array in parts:
-		_add_visual_box(part[0][0], part[0][1], part[1])
-
-	# Zegary na desce (jasne kółka) i kierownica przed kierowcą.
-	for dx: float in [-0.06, 0.06]:
-		var gauge := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.045 * S
-		cyl.bottom_radius = 0.045 * S
-		cyl.height = 0.01
-		cyl.material = _mat(Color(0.85, 0.88, 0.92))
-		gauge.mesh = cyl
-		gauge.position = Vector3((0.32 + dx) * S, 0.772 * S, 1.02 * S)
-		gauge.rotation = Vector3(deg_to_rad(-70), 0, 0)
-		add_child(gauge)
-
-	var column := Node3D.new()
-	column.name = "SteeringColumn"
-	column.position = Vector3(0.32 * S, 0.79 * S, 0.94 * S)
-	column.rotation = Vector3(deg_to_rad(-55), 0, 0)  # kierownica pochylona do kierowcy
-	add_child(column)
-	_steering_wheel = Node3D.new()
-	column.add_child(_steering_wheel)
-	var rim := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.105 * S
-	torus.outer_radius = 0.125 * S
-	torus.material = dash
-	rim.mesh = torus
-	_steering_wheel.add_child(rim)
-	var spoke := MeshInstance3D.new()
-	var spoke_mesh := BoxMesh.new()
-	spoke_mesh.size = Vector3(0.23 * S, 0.015 * S, 0.02 * S)
-	spoke_mesh.material = trim
-	spoke.mesh = spoke_mesh
-	_steering_wheel.add_child(spoke)
-	var hub := MeshInstance3D.new()
-	var hub_mesh := CylinderMesh.new()
-	hub_mesh.top_radius = 0.035 * S
-	hub_mesh.bottom_radius = 0.035 * S
-	hub_mesh.height = 0.04 * S
-	hub_mesh.material = trim
-	hub.mesh = hub_mesh
-	_steering_wheel.add_child(hub)
-	var shaft := MeshInstance3D.new()
-	var shaft_mesh := CylinderMesh.new()
-	shaft_mesh.top_radius = 0.02 * S
-	shaft_mesh.bottom_radius = 0.025 * S
-	shaft_mesh.height = 0.15 * S
-	shaft_mesh.material = dash
-	shaft.mesh = shaft_mesh
-	shaft.position = Vector3(0, -0.075 * S, 0)
-	column.add_child(shaft)
-
-
-func _mat(color: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = 0.8
-	return m
+## Dwa materiały auta. Lakier paki dostaje paka, klapa i spojler; całą resztę - kabina.
+func _build_materials(visual: Node3D) -> void:
+	mat_cab = ShaderMaterial.new()
+	mat_cab.shader = SHADER
+	mat_box = mat_cab.duplicate() as ShaderMaterial
+	var meshes: Array[Node] = visual.find_children("*", "MeshInstance3D", true, false)
+	meshes.append_array(_door.find_children("*", "MeshInstance3D", true, false))
+	for node: Node in meshes:
+		var on_box: bool = String(node.name).begins_with("box") or String(node.name) == "door" \
+				or String(node.name).begins_with("spoiler")
+		(node as MeshInstance3D).material_override = mat_box if on_box else mat_cab
 
 
 # --- Dźwięk --------------------------------------------------------------------------
@@ -1082,9 +1014,9 @@ func _update_audio(delta: float) -> void:
 	if _snd_idle == null:
 		return
 	# Wsiadanie / wysiadanie z kabiny i drzwi paki.
-	for i in [SEAT_DRIVER, SEAT_PASSENGER]:
+	for i in net_seats.size():
 		if net_seats[i] != _prev_seats[i]:
-			_play(_snd_door[i], "cab_enter" if net_seats[i] != 0 else "cab_exit")
+			_play(_snd_door[mini(i, SEAT_PASSENGER)], "cab_enter" if net_seats[i] != 0 else "cab_exit")
 	if net_door_open != _prev_door_open:
 		_play(_snd_door[2], "door_slam", 0.8 if net_door_open else 1.0)
 	_prev_door_open = net_door_open
@@ -1141,7 +1073,7 @@ func _update_audio(delta: float) -> void:
 
 	var engine_load: float = clampf(throttle * 0.85 + _rpm * 0.25, 0.0, 1.0)
 	_snd_idle.pitch_scale = 0.9 + _rpm * 0.45
-	_snd_drive.pitch_scale = 0.8 + _rpm * 0.5
+	_snd_drive.pitch_scale = (0.8 + _rpm * 0.5) * (1.18 if net_boost else 1.0)
 	_snd_idle.volume_db = engine_volume_db + linear_to_db(maxf(0.001, _engine_level * lerpf(1.0, 0.3, engine_load)))
 	_snd_drive.volume_db = engine_volume_db + linear_to_db(maxf(0.001, _engine_level * (0.15 + engine_load * 0.85)))
 	_track_brake_hiss()
@@ -1154,38 +1086,6 @@ func _track_brake_hiss() -> void:
 	if speed < 0.4 and _peak_speed > 4.0:
 		_peak_speed = 0.0
 		_play(_snd_brake, "", randf_range(0.95, 1.05))
-
-
-## Półka do siedzenia dla 2 osób przy ścianie kabiny (twarzą do drzwi).
-func _build_bench() -> void:
-	var floor_y: float = CARGO_FLOOR_U * S
-	var front_z: float = CARGO_FRONT_U * S
-	var half_w: float = CARGO_HALF_W_U * S - 0.05
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.62, 0.45, 0.3)
-	var pad := StandardMaterial3D.new()
-	pad.albedo_color = Color(0.25, 0.32, 0.4)
-
-	var top := Vector3(half_w, floor_y + BENCH_HEIGHT, front_z)
-	var seat_min := Vector3(-half_w, floor_y + BENCH_HEIGHT - 0.06, front_z - BENCH_DEPTH)
-	_add_visual_box(seat_min, top, wood)
-	_add_box(seat_min, top)
-	# Wsporniki i oparcie (sama grafika).
-	for x: float in [-half_w + 0.1, 0.0, half_w - 0.1]:
-		_add_visual_box(Vector3(x - 0.03, floor_y, front_z - BENCH_DEPTH + 0.05),
-				Vector3(x + 0.03, floor_y + BENCH_HEIGHT - 0.06, front_z - BENCH_DEPTH + 0.11), wood)
-	_add_visual_box(Vector3(-half_w, floor_y + BENCH_HEIGHT + 0.15, front_z - 0.08),
-			Vector3(half_w, floor_y + BENCH_HEIGHT + 0.6, front_z), pad)
-
-
-func _add_visual_box(min_p: Vector3, max_p: Vector3, material: Material) -> void:
-	var mi := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = max_p - min_p
-	mesh.material = material
-	mi.mesh = mesh
-	mi.position = (min_p + max_p) * 0.5
-	add_child(mi)
 
 
 func _build_zones() -> void:
@@ -1220,7 +1120,7 @@ func _build_zones() -> void:
 
 func _setup_sync() -> void:
 	var cfg := SceneReplicationConfig.new()
-	for prop: String in [":net_position", ":net_rotation", ":net_speed", ":net_steer", ":net_throttle", ":net_door_open", ":net_seats"]:
+	for prop: String in [":net_position", ":net_rotation", ":net_speed", ":net_steer", ":net_throttle", ":net_door_open", ":net_seats", ":net_nitro", ":net_boost"]:
 		var path := NodePath(prop)
 		cfg.add_property(path)
 		cfg.property_set_replication_mode(path, SceneReplicationConfig.REPLICATION_MODE_ALWAYS)

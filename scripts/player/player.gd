@@ -1549,7 +1549,9 @@ func _remote_update(delta: float) -> void:
 		head.rotation.x = net_pitch
 		_apply_height(lerpf(_capsule.height, net_height, 0.3))
 		_update_model(true)
+		visible = not van.hides_occupants()  # w kabinie vana nikogo nie widać (nieprzezroczyste szyby)
 		return
+	visible = true
 	collision.disabled = false
 	collision_layer = 0 if net_down else PLAYERS_LAYER  # leżący nie blokuje innych
 	head.rotation.y = 0.0
@@ -1716,7 +1718,9 @@ func _enter_seat(van: Van, seat_index: int) -> void:
 	grabber.release()
 	_crouching = false
 	_seat_yaw = 0.0
-	_third_person = false  # kabina ma wnętrze i szyby - domyślnie widok z fotela (V = zza auta)
+	# Van: postać znika w kabinie, kamera zza auta (V = znad maski). Wózek: widok z fotela.
+	visible = not van.hides_occupants()
+	_third_person = van.hides_occupants()
 	if emotes.is_playing():
 		request_emote("")
 	_update_camera()
@@ -1727,6 +1731,7 @@ func _leave_seat() -> void:
 	var old_seat: int = seat
 	vehicle = null
 	seat = -1
+	visible = true
 	collision.disabled = false
 	velocity = Vector3.ZERO
 	# Wysiadamy pionowo (bez przechyłu auta), patrząc tam, gdzie patrzyła głowa.
@@ -1786,6 +1791,9 @@ func _seated_process(delta: float) -> void:
 			handbrake = Input.is_action_pressed("jump")
 		vehicle.send_drive_input(throttle, steer, handbrake)
 		var extra: String = ""
+		if vehicle.nitro_force > 0.0:
+			vehicle.send_nitro(Input.is_action_pressed("sprint") and not Settings.input_blocked())
+			extra = "   •   %s nitro %d%%" % [Settings.event_text("sprint"), roundi(vehicle.net_nitro * 100.0)]
 		if vehicle.has_method("send_fork_input"):  # wózek widłowy: strzałki = widły
 			var fork: float = 0.0
 			if not Settings.input_blocked():

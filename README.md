@@ -32,8 +32,8 @@ ui/hud_compass.gd         Kompas u góry: ikonki Siedziby, odbioru, dostawy i bu
 WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, kółko myszy odległość, B popchnij kumpla, H (trzymaj) koło emotek, Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran.
 
 Auto: E patrząc na drzwi kabiny = wsiądź (kierowca po lewej, pasażer po prawej), E patrząc na tył paki = otwórz/zamknij
-(otwarte drzwi robią za rampę), E patrząc na półkę w pace = usiądź (2 miejsca). W aucie: W gaz, S hamulec / wsteczny,
-A/D skręt, Spacja ręczny, V kamera 1./3. osoby, E wysiądź.
+(otwarte drzwi robią za rampę). W aucie: W gaz, S hamulec / wsteczny,
+A/D skręt, Spacja ręczny, V kamera (zza auta / znad maski), Shift nitro, E wysiądź.
 
 ### Ruch postaci (bezwładność)
 `Player._apply_horizontal_motion()`, parametry w grupie „Bezwładność” (`player.gd`) i „Szarpanie gracza” (`grabber.gd`).
@@ -106,13 +106,21 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
 - Sieć: start/koniec wysyła właściciel (`Player.rpc_emote`), rekwizyty i dym liczy każdy gracz u siebie.
 
 ## Auto (`scenes/vehicles/van.tscn`, `scripts/vehicles/van.gd`)
-Dostawczak z Kenney Car Kit (`delivery.glb`, skala 1,84) na `VehicleBody3D`: napęd na tył, 1,8 t, ~0-40 km/h w 6 s,
-hamowanie ~6,5 m/s², maks. 70 km/h. Kabina ma wnętrze (fotele, deska, kierownica obracająca się z kołami) i przezroczyste
-szyby - domyślnie jedzie się z widoku kierowcy, V przełącza na kamerę zza auta. Dźwięki w `assets/audio/van/`:
-rozruch, bieg jałowy i jazda (wysokość z obrotów 4-biegowej "skrzyni"), zmiana biegu, syk hamulca po zatrzymaniu,
-wsiadanie/wysiadanie, drzwi paki. Fizykę liczy host, kierowca wysyła mu tylko wejście; miejsca (`net_seats`) i drzwi
-też zmienia host. Paka (`cargo_zone`) to strefa załadunku zlecenia; szkody przedmiotów w pace, których nikt nie trzyma,
-idą na konto kierowcy. Potrącenie przy > 3 m/s przewraca gracza.
+- **Model** (`assets/models/van/van.glb`) robi `tools/blender/player_van.py` tymi samymi narzędziami i slotami kolorów
+  co auta NPC. To zestaw węzłów: kabina, podwozie, paka, klapa i wymienne części `<kategoria>_<numer>`
+  (`bumper_2`, `roof_5`...), felgi `rim_<n>` i opony `tire_<n>`. Kolory nakłada `shaders/player_van.gdshader`.
+- **Nowa część do tuningu**: węzeł `<kategoria>_<n>` w generatorze + wpis w `UpgradeCatalog.CATEGORIES`
+  (`"mods": {"=<kategoria>": n, ...}`). Nowa kategoria - także w `VanStyle.PARTS` i `BASE`. Ikony: `tools/blender/van_icons.py`.
+- **Kabina**: szyby są nieprzezroczyste, a kto wsiądzie, znika (`hides_occupants`), więc proporcje kabiny nie zależą od
+  postaci. Lewe drzwi = kierowca, prawe = pasażerowie. Kamera zza auta, V = znad maski. Na pace nie ma miejsc siedzących.
+- **Jazda** (`VehicleBody3D`, liczy host): opory liczymy sami (domyślne tłumienie Godota wyłączone), a `drive_force` je dodaje,
+  więc auto naprawdę dochodzi do `max_speed_kmh`. Paski w warsztacie liczą się z tych samych wzorów (0-50, hamowanie).
+  Skręt przy prędkości ogranicza `CORNER_ACCEL`, przechył trzyma `_stabilize` - van nie kładzie się na zakrętach.
+- **Tuning zmieniający jazdę**: silnik, wydech, hamulce, opony (przyczepność), napęd (tył / szpera / 4x4), zawieszenie,
+  wysokość, nitro (sprint za kierownicą, butla ładuje się 22 s), szybkość klapy, owiewka, orurowanie / taran (ochrona ładunku).
+- Dźwięki w `assets/audio/van/` i `assets/audio/workshop/` (nitro, klaksony - Q). Miejsca (`net_seats`), klapę i nitro
+  zmienia host. Paka (`cargo_zone`) to strefa załadunku zlecenia; szkody przedmiotów w pace, których nikt nie trzyma,
+  idą na konto kierowcy. Potrącenie przy > 3 m/s przewraca gracza.
 
 ## Mapa i modele
 Host wybiera mapę w lobby (lista `Net.LEVELS`). Mebel do noszenia: wstaw `grabbable.tscn`,

@@ -5,7 +5,7 @@ extends CanvasLayer
 ##
 ## Kamera odlatuje od gracza i pokazuje vana w hali; po wybraniu kategorii przelatuje
 ## do tej części auta i lekko się buja. Po lewej jedna pionowa lista:
-##   kategorie -> poziomy części (albo: Lakier -> Kabina / Paka -> 16 kolorów).
+##   grupy (Mechanika, Nadwozie, Koła...) -> kategorie -> poziomy części.
 ## Sterowanie: W/S albo strzałki, Enter/Spacja = wybierz/kup, Backspace = wstecz,
 ## Esc = wstecz (na pierwszej liście: wyjście). Myszka też działa (najechanie, klik, PPM = wstecz).
 ## Zaznaczona część od razu pokazuje się na aucie (lakier) i na paskach osiągów.
@@ -58,7 +58,6 @@ var _rows_box: VBoxContainer
 var _rows: Array[Control] = []
 var _desc: Label
 var _stat_bars: Array[StatBar] = []
-var _stat_values: Array[Label] = []
 var _money: Label
 var _message: Label
 var _hints_row: HBoxContainer
@@ -139,28 +138,27 @@ func _show_menu() -> void:
 
 # --- Drzewo menu ----------------------------------------------------------------------
 
+## Grupy (UpgradeCatalog.GROUPS) -> kategorie -> poziomy.
 func _build_tree() -> void:
 	_root_items.clear()
-	var paint: Array[Dictionary] = []
-	for c: Dictionary in UpgradeCatalog.CATEGORIES:
-		var cat_id: String = c["id"]
-		var levels: Array[Dictionary] = []
-		for lvl in UpgradeCatalog.level_count(cat_id):
-			levels.append({"label": UpgradeCatalog.level(cat_id, lvl)["name"], "cat": cat_id, "lvl": lvl})
-		if cat_id == "plate":
-			levels.append({"label": "Tekst tablicy", "cat": "plate", "lvl": -1, "plate_text": true})
-		var entry := {"label": c["name"], "icon": _icon(cat_id), "cat": cat_id, "lvl": -1, "children": levels}
-		if cat_id.begins_with("paint_"):
-			entry["label"] = "Kabina" if cat_id == "paint_cab" else "Paka"
-			paint.append(entry)
-		else:
-			_root_items.append(entry)
-	if not paint.is_empty():
-		_root_items.append({"label": "Lakier", "icon": _icon("paint_cab"), "cat": "", "lvl": -1,
-				"children": paint, "focus": float(UpgradeCatalog.category("paint_cab")["focus"])})
+	for g: Array in UpgradeCatalog.GROUPS:
+		var entries: Array[Dictionary] = []
+		for c: Dictionary in UpgradeCatalog.CATEGORIES:
+			if c.get("group", "") != g[0]:
+				continue
+			var cat_id: String = c["id"]
+			var levels: Array[Dictionary] = []
+			for lvl in UpgradeCatalog.level_count(cat_id):
+				levels.append({"label": UpgradeCatalog.level(cat_id, lvl)["name"], "cat": cat_id, "lvl": lvl})
+			if cat_id == "plate":
+				levels.append({"label": "Tekst tablicy", "cat": "plate", "lvl": -1, "plate_text": true})
+			entries.append({"label": c["name"], "icon": _icon(cat_id), "cat": cat_id, "lvl": -1, "children": levels})
+		_root_items.append({"label": g[1], "icon": _icon("group_" + str(g[0])), "cat": "", "lvl": -1,
+				"children": entries, "desc": g[2], "focus": float(g[3])})
 
 
 func _icon(cat_id: String) -> Texture2D:
+	cat_id = {"group_mech": "repair", "group_paint": "paint_box", "group_lights": "lights"}.get(cat_id, cat_id)
 	var path: String = ICON_DIR + "icon_%s.png" % cat_id
 	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
@@ -508,7 +506,7 @@ func _build_ui() -> void:
 	var stats_box := PanelContainer.new()
 	stats_box.add_theme_stylebox_override("panel", _style(Color(0.08, 0.07, 0.12, 0.92), 0, 14))
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 6)
 	stats_box.add_child(grid)
@@ -523,12 +521,6 @@ func _build_ui() -> void:
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		grid.add_child(bar)
 		_stat_bars.append(bar)
-		var value := Label.new()
-		value.custom_minimum_size = Vector2(130, 0)
-		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		value.add_theme_font_size_override("font_size", 17)
-		grid.add_child(value)
-		_stat_values.append(value)
 	_panel.add_child(stats_box)
 
 	# Stopka: konto, komunikat, klawisze.
@@ -700,8 +692,10 @@ func _refresh() -> void:
 	_hints_row.visible = _confirm.is_empty()
 
 	# Kamera: na otwartą kategorię albo na zaznaczoną na pierwszej liście.
-	if _stack.size() > 1:
+	if _stack.size() > 1 and not item.has("children"):
 		_yaw_target = float(_stack.back().get("focus", _yaw_target))
+		if int(item.get("lvl", -1)) >= 0:
+			_yaw_target = float(UpgradeCatalog.level(item["cat"], item["lvl"]).get("focus", _yaw_target))
 	elif not item.is_empty():
 		_yaw_target = _focus_of(item)
 	_refresh_preview(item)
@@ -769,7 +763,7 @@ func _fill_row(row: Control, item: Dictionary, selected: bool) -> void:
 func _paint_color(cat_id: String, lvl: int) -> Variant:
 	var factory: Dictionary = {"paint_cab": ["=cab_color", Color(0.9, 0.9, 0.92)],
 			"paint_box": ["=box_color", Color(0.25, 0.62, 0.3)], "wheels": ["=rim_color", Color(0.7, 0.73, 0.82)],
-			"tint": ["=tint", Color(0.72, 0.86, 0.95)], "lights": ["=lights", Color(0.35, 0.33, 0.3)]}
+			"tint": ["=tint", Color(0.21, 0.29, 0.34)], "neon": ["=neon_color", Color(0.08, 0.08, 0.1)], "lights": ["=lights", Color(0.35, 0.33, 0.3)]}
 	if not factory.has(cat_id):
 		return null
 	var spec: Array = factory[cat_id]
@@ -785,7 +779,7 @@ func _describe(item: Dictionary) -> String:
 		return "Własny napis na obu tablicach, za darmo. Litery, cyfry, spacja i myślnik."
 	if item.has("children"):
 		if item["cat"] == "":
-			return "Lakier kabiny i paki osobno - 16 kolorów."
+			return str(item.get("desc", ""))
 		return UpgradeCatalog.level(item["cat"], Company.equipped_level(item["cat"]))["desc"]
 	var text: String = UpgradeCatalog.level(item["cat"], item["lvl"])["desc"]
 	var blocker: String = _blocker(item) if Company.equipped_level(item["cat"]) != item["lvl"] else ""
@@ -804,13 +798,6 @@ func _refresh_preview(item: Dictionary) -> void:
 		var a: float = UpgradeCatalog.stat_value(stat[1], now)
 		var b: float = UpgradeCatalog.stat_value(stat[1], after)
 		_stat_bars[i].set_values(inverse_lerp(stat[2], stat[3], a), inverse_lerp(stat[2], stat[3], b))
-		var label: Label = _stat_values[i]
-		if is_equal_approx(a, b):
-			label.text = UpgradeCatalog.stat_text(stat[1], a)
-			label.add_theme_color_override("font_color", UITheme.TEXT)
-		else:
-			label.text = "→ " + UpgradeCatalog.stat_text(stat[1], b)
-			label.add_theme_color_override("font_color", UITheme.SUCCESS if b > a else UITheme.DANGER_HOVER)
 	if is_instance_valid(bench.van):
 		bench.van.preview_paint(after["cab_color"], after["box_color"])
 		var style := bench.van.get_node_or_null("Style") as VanStyle
@@ -875,28 +862,34 @@ func _set_cursor(enabled: bool) -> void:
 		Input.set_custom_mouse_cursor(null, Input.CURSOR_ARROW)
 
 
-## Pasek osiągu: obecna wartość + różnica po zmianie (zielona = zysk, czerwona = strata).
+## Pasek osiągu bez liczb: obecna wartość, a po zmianie części zielony (zysk) albo czerwony
+## (strata) kawałek. Podzielony na równe klocki.
 class StatBar extends Control:
+	const BLOCKS: int = 5
+	const GAP: float = 4.0
 	var current: float = 0.0
 	var preview: float = 0.0
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(0, 14)
+		custom_minimum_size = Vector2(0, 13)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func set_values(now: float, after: float) -> void:
-		current = clampf(now, 0.02, 1.0)
-		preview = clampf(after, 0.02, 1.0)
+		current = clampf(now, 0.04, 1.0)
+		preview = clampf(after, 0.04, 1.0)
 		queue_redraw()
 
 	func _draw() -> void:
-		var w: float = size.x
-		var h: float = size.y
-		draw_rect(Rect2(0, 0, w, h), UITheme.INPUT_BG)
-		draw_rect(Rect2(0, 0, w * minf(current, preview), h), UITheme.TAPE)
-		if preview > current:
-			draw_rect(Rect2(w * current, 0, w * (preview - current), h), UITheme.SUCCESS)
-		elif preview < current:
-			draw_rect(Rect2(w * preview, 0, w * (current - preview), h), UITheme.DANGER)
-		for i in range(1, 10):
-			draw_line(Vector2(w * i / 10.0, 0), Vector2(w * i / 10.0, h), Color(0, 0, 0, 0.3), 1.0)
+		var low: float = minf(current, preview)
+		var high: float = maxf(current, preview)
+		var change: Color = UITheme.SUCCESS if preview > current else UITheme.DANGER
+		var w: float = (size.x - GAP * (BLOCKS - 1)) / BLOCKS
+		for i in BLOCKS:
+			var x: float = i * (w + GAP)
+			draw_rect(Rect2(x, 0, w, size.y), Color(1, 1, 1, 0.13))
+			var a: float = clampf(low * BLOCKS - i, 0.0, 1.0)
+			var b: float = clampf(high * BLOCKS - i, 0.0, 1.0)
+			if b > a:
+				draw_rect(Rect2(x + w * a, 0, w * (b - a), size.y), change)
+			if a > 0.0:
+				draw_rect(Rect2(x, 0, w * a, size.y), UITheme.TAPE)
