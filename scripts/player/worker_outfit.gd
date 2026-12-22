@@ -1,0 +1,69 @@
+class_name WorkerOutfit
+extends RefCounted
+## Wygląd robotnika: kolory i wzory ubrania, skóra, włosy oraz które części modelu widać.
+## Części to węzły "<kategoria>_<numer>" w worker_parts.glb (tools/characters/worker_parts.py):
+## hat_1 = kask, beard_1 = wąs; numer 0 = nic. Kolory i wzory liczy shaders/worker_outfit.gdshader.
+##
+## Strój to słownik: "hat" / "beard" (numer części) i parametry shadera. Czego w nim nie ma,
+## bierze się z DEFAULT, więc pusty słownik = robotnik jak zawsze.
+
+const SHADER: Shader = preload("res://shaders/worker_outfit.gdshader")
+const TEXTURE_DIR: String = "res://assets/characters/worker/"
+const TEXTURES: Dictionary = {
+	"detail_tex": "parts_detail.png", "zones_a": "parts_zones_a.png",
+	"zones_b": "parts_zones_b.png", "normal_tex": "parts_normal.png",
+}
+const PARTS: Array[String] = ["hat", "beard"]
+## Wzory tkanin (shirt_pattern, pants_pattern).
+enum Pattern { PLAIN, PLAID, STRIPES, HAWAII, CAMO, LEOPARD, PAINT, HIVIS }
+
+const DEFAULT: Dictionary = {
+	"hat": 1, "beard": 1,
+	"skin_color": Color(0.996, 0.71, 0.565), "hair_color": Color(0.243, 0.133, 0.118),
+	"hat_color": Color(0.984, 0.8, 0.204),
+	"hair_sides": 1.0, "hair_top": 0.0, "stubble": 1.0,
+	"shirt_pattern": Pattern.PLAID, "shirt_a": Color(0.86, 0.26, 0.25),
+	"shirt_b": Color(1.0, 0.6, 0.58), "shirt_c": Color(1.0, 0.8, 0.78),
+	"pants_pattern": Pattern.PLAIN, "pants_a": Color(0.153, 0.337, 0.518),
+	"pants_b": Color.WHITE, "pants_c": Color(0.8, 0.8, 0.8), "pants_metal": 0.0,
+	"long_sleeves": 0.0, "gloves": 0.0, "gloves_color": Color(0.85, 0.65, 0.25),
+	"belt_color": Color(0.502, 0.322, 0.176), "metal_color": Color(0.804, 0.804, 0.804),
+	"boots_color": Color(0.478, 0.329, 0.188), "boots_metal": 0.0,
+}
+
+var _materials: Array[ShaderMaterial] = []
+var _parts: Dictionary = {}  ## kategoria -> {numer: MeshInstance3D}
+
+
+## Podpina materiały do części modelu (root = wczytana scena worker_parts.glb).
+func setup(root: Node3D) -> void:
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		var bits: PackedStringArray = String(mesh.name).rsplit("_", true, 1)
+		var kind: int = 0
+		if bits.size() == 2 and bits[0] in PARTS:
+			kind = PARTS.find(bits[0]) + 1
+			(_parts.get_or_add(bits[0], {}) as Dictionary)[int(bits[1])] = mesh
+		var mat := ShaderMaterial.new()
+		mat.shader = SHADER
+		mat.set_shader_parameter("part", kind)
+		for key: String in TEXTURES:
+			mat.set_shader_parameter(key, load(TEXTURE_DIR + TEXTURES[key]))
+		mesh.material_override = mat
+		_materials.append(mat)
+	apply({})
+
+
+func apply(outfit: Dictionary) -> void:
+	for cat: String in _parts:
+		var number: int = int(outfit.get(cat, DEFAULT[cat]))
+		for i: int in _parts[cat]:
+			(_parts[cat][i] as MeshInstance3D).visible = i == number
+	for key: String in DEFAULT:
+		if key in PARTS:
+			continue
+		var value: Variant = outfit.get(key, DEFAULT[key])
+		if value is Color:  # shader mnoży kolory w sRGB, więc dostaje je bez przeliczania
+			value = Vector3(value.r, value.g, value.b)
+		for mat in _materials:
+			mat.set_shader_parameter(key, value)
