@@ -388,7 +388,57 @@ BLOCK = [
     lambda: notice("CIEPŁA WODA", ["pon: nie", "wt: nie", "śr: może", "czw: gorąca!", "pt: patrz pon."], NAVY, 24, 58),
     lambda: big("BLOK", "RZĄDZI", (176, 48, 60, 255)), lambda: plate("PIŁKA", "w okno = 50 zł", (196, 130, 20, 255)),
 ]
-SHEETS = {"blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+def door_no(n, area):
+    """Modna tabliczka na drzwiach klitki."""
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    R(d, 86, 40, 426, 472, (36, 38, 42, 255), 30)
+    text(d, (256, 190), n, font("hud", 230), (242, 190, 60, 255)); text(d, (256, 372), area, font("hud", 84), CREAM)
+    return im
+
+
+def banner(lines, bg, ink=CREAM):
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    R(d, 10, 90, 502, 422, bg, 18)
+    for y, t, s, f, c in lines:
+        text(d, (256, y), t, font(f, s), c or ink)
+    return im
+
+
+def flat_plan():
+    """Rzut klitki: wszystko w jednym pomieszczeniu, opisane jak pałac."""
+    im, d = sheet((246, 242, 232, 255), (40, 20, 472, 492))
+    text(d, (256, 60), "APARTAMENT 9 m²", font("hud", 46), (36, 38, 42, 255))
+    R(d, 86, 100, 426, 440, (222, 232, 226, 255), 0, outline=(36, 38, 42, 255), width=10 * K)
+    c = (120, 130, 130, 255)
+    R(d, 104, 118, 214, 178, (242, 190, 60, 255), 8); text(d, (159, 148), "kuchnia", font("hud", 26), (36, 38, 42, 255))
+    R(d, 226, 118, 306, 198, (150, 200, 214, 255), 8); text(d, (266, 158), "SPA", font("hud", 30), (36, 38, 42, 255))
+    R(d, 318, 118, 408, 208, (214, 150, 140, 255), 8); text(d, (363, 163), "salon", font("hud", 28), (36, 38, 42, 255))
+    R(d, 104, 230, 200, 420, (150, 170, 210, 255), 8); text(d, (152, 325), "sypialnia", font("hud", 26), (36, 38, 42, 255), 90)
+    text(d, (308, 300), "sala balowa", font("handwriting", 46), c); text(d, (308, 350), "(30 cm)", font("handwriting", 40), c)
+    d.rectangle([330 * K, 428 * K, 400 * K, 446 * K], fill=(246, 242, 232, 255))
+    text(d, (256, 466), "wizualizacja", font("hud", 24), c)
+    return im
+
+
+INKD = (36, 38, 42, 255)
+YEL = (242, 190, 60, 255)
+MICRO = [
+    lambda: door_no("1", "9 m²"), lambda: door_no("2", "8,5 m²"), lambda: door_no("3", "9 m²"), lambda: door_no("4", "7 m²"), lambda: door_no("5", "9 m²"),
+    lambda: banner([(175, "NORA", 150, "hud", None), (300, "RESIDENCE", 74, "hud", YEL), (376, "apartamenty z charakterem", 34, "hud", None)], INKD),
+    lambda: banner([(170, "OD 9 m²", 120, "hud", INKD), (280, "z kosztami na 30 lat", 46, "hud", INKD), (356, "ostatnie sztuki!", 64, "handwriting", (176, 40, 40, 255))], YEL),
+    flat_plan,
+    lambda: banner([(200, "SPRZEDANE", 88, "hud", None), (320, "(nam się też nie śniło)", 52, "handwriting", None)], (176, 40, 40, 255)),
+    lambda: notice("REGULAMIN", ["Nie rozkładać", "rąk na boki.", "Goście: max 1", ("(szczupły).", 62)], INKD, 31),
+    lambda: notice("PROMOCJA", ["Miejsce", "parkingowe", "większe niż", "mieszkanie!"], (196, 130, 20, 255), 32),
+    lambda: plate("SPA", "sedes z kuchnią", (52, 110, 120, 255)),
+    lambda: notice("SĄSIAD!", ["Słyszę, jak", "Pan myśli.", "Proszę ciszej.", ("nr 4", 60)], (58, 92, 78, 255), 33),
+    lambda: banner([(190, "DOM", 130, "hud", None), (330, "tam, gdzie wejdzie kanapa", 44, "handwriting", None)], (92, 120, 104, 255)),
+    lambda: plate("5 kW", "czajnik albo światło", (150, 36, 34, 255)),
+    lambda: banner([(200, "BIURO SPRZEDAŻY", 58, "hud", None), (310, "wejdź pojedynczo", 60, "handwriting", YEL)], INKD),
+]
+SHEETS = {"mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def main():

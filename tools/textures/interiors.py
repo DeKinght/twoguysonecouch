@@ -439,6 +439,7 @@ MATS |= {
     "lamperia_blok": ("farba", (.42, .56, .66), .6, 0), "pas_blok": ("farba", (.24, .33, .42), .7, 0),
     "laminat": ("drewno_jasne", (.86, .80, .74), .55, 0), "polysk": ("drewno_ciemne", (1.30, .98, .74), .42, 0),
     "fortepian": ("farba", (.13, .12, .13), .32, 0), "tk_braz": ("tkanina", (.60, .38, .22), None, 0), "tk_pomarancz": ("tkanina", (.93, .52, .22), None, 0),
+    "sciana_grafit": ("tynk_gladki", (.34, .36, .38), None, 0), "sciana_miod": ("tynk_gladki", (.94, .74, .36), None, 0),
     "guma": ("farba", (.22, .2, .19), .95, 0),
 }
 
@@ -474,7 +475,7 @@ def save_mats():
             f'[resource]\nresource_name = "{name}"\ntransparency = 2\nalpha_scissor_threshold = 0.5\nalbedo_texture = ExtResource("1")\nroughness = 0.8\n', encoding="utf8", newline="\n")
 
 
-ATLASES = ["naklejki", "klatka", "blok"]
+ATLASES = ["naklejki", "klatka", "blok", "mikro"]
 
 
 def main():

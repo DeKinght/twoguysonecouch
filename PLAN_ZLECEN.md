@@ -18,7 +18,7 @@ Stan: `-` nie zaczęte, `bryła` budynek z wnętrzem bez mebli, `gra` losuje si�
 |---|---|---|---|
 | **Czwarte Bez Windy** | Kamienica | Ciasna klatka, kanapa klinuje się na półpiętrach | gra |
 | **Winda Jaka Jest, Każdy Widzi** | Blok z wielkiej płyty | Limit wagi, przeciążona staje między piętrami | gra |
-| **Mikroapartament 9 m²** | Klitka dewelopera | Meble z dużego domu trzeba ułożyć jak puzzle | - |
+| **Mikroapartament 9 m²** | Klitka dewelopera | Meble z dużego domu trzeba ułożyć jak puzzle | gra |
 | **Startup Się Skończył** | Biurowiec | Wynosicie biurka i automat, zanim przyjdzie komornik | - |
 | **Sztuka Nowoczesna** | Galeria | Bardzo drogie, kruche eksponaty. Jeden to zwykły śmietnik, ale który? | - |
 | **Ostatnia Kolejka** | Nocny klub | Ciemno, śliska podłoga, bar i kula dyskotekowa do wyniesienia | - |

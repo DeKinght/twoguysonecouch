@@ -135,6 +135,12 @@ const EXTRA_MODELS: Dictionary = {
 	"kredens": {"scale": 1.0, "dir": "meble"},  # 1.36 x 2.12 x 0.54
 	"sekretarzyk": {"scale": 1.0, "dir": "meble"},  # 1.04 x 1.09 x 0.59
 	"wiolonczela": {"scale": 1.0, "dir": "meble"},  # 0.47 x 1.37 x 0.44
+	"futon": {"scale": 1.0, "dir": "meble"},  # 1.57 x 0.88 x 0.86
+	"pralkosuszarka": {"scale": 1.0, "dir": "meble"},  # 0.61 x 1.90 x 0.62
+	"stolik_skladany": {"scale": 1.0, "dir": "meble"},  # 0.90 x 0.83 x 0.58
+	"krzeslo_skladane": {"scale": 1.0, "dir": "meble"},  # 0.44 x 0.83 x 0.52
+	"rower_skladany": {"scale": 1.0, "dir": "meble"},  # 0.56 x 0.97 x 1.31
+	"monstera": {"scale": 1.0, "dir": "meble"},  # 1.02 x 1.32 x 1.02
 	"fortepian": {"scale": 1.0, "dir": "meble"},  # 1.43 x 0.93 x 1.40
 	"mebloscianka": {"scale": 1.0, "dir": "meble"},  # 2.14 x 2.06 x 0.45
 	"wersalka": {"scale": 1.0, "dir": "meble"},  # 1.97 x 0.90 x 0.90
@@ -413,6 +419,18 @@ const KINDS: Dictionary = {
 			"mass": [9, 12], "value": [900, 3200], "durability": 35},
 	"m_frania": {"name": "Pralka Frania", "models": ["frania"],
 			"mass": [28, 36], "value": [150, 700], "durability": 160, "waterproof": true},
+	"m_futon": {"name": "Futon na stelażu", "models": ["futon"],
+			"mass": [32, 44], "value": [400, 1200], "durability": 110},
+	"m_pralkosuszarka": {"name": "Wieża pralka + suszarka", "models": ["pralkosuszarka"],
+			"mass": [92, 116], "value": [2800, 6000], "durability": 100},
+	"m_stolik_skladany": {"name": "Składany stolik", "models": ["stolik_skladany"],
+			"mass": [7, 11], "value": [120, 380], "durability": 90},
+	"m_krzeslo_skladane": {"name": "Składane krzesło", "models": ["krzeslo_skladane"],
+			"mass": [4, 6], "value": [60, 180], "durability": 110},
+	"m_rower_skladany": {"name": "Składak", "models": ["rower_skladany"],
+			"mass": [12, 15], "value": [500, 1900], "durability": 90, "waterproof": true},
+	"m_monstera": {"name": "Monstera", "models": ["monstera"],
+			"mass": [9, 15], "value": [150, 700], "durability": 25},
 	"m_globus": {"name": "Globus podłogowy", "models": ["globus"],
 			"mass": [9, 14], "value": [500, 1600], "durability": 40},
 }
@@ -420,6 +438,9 @@ const KINDS: Dictionary = {
 ## Rodziny: rzecz jednego rodzaju może w nowym domu stanąć na miejscu innego z tej samej rodziny
 ## (biała sofa influencerki tam, gdzie teściowa miała kanapę). Rodzaj bez rodziny pasuje tylko do siebie.
 const FAMILY: Dictionary = {
+	"m_futon": "sofa", "m_pralkosuszarka": "pranie", "m_pralka": "pranie", "m_frania": "pranie", "m_stolik_skladany": "stolik",
+	"m_krzeslo_skladane": "siedzisko", "m_rower_skladany": "rower", "m_rower": "rower",
+	"m_monstera": "zielen", "roslina_doniczkowa": "zielen", "m_kwietnik": "zielen",
 	"m_chesterfield": "sofa", "m_kredens": "szklo", "m_witryna": "szklo", "m_sekretarzyk": "biurko_m", "biurko_drewniane": "biurko_m",
 	"m_globus": "ozdoba", "m_wiolonczela": "instrument", "m_akordeon": "instrument", "m_wersalka": "sofa", "m_gitara": "instrument", "m_kanapa": "sofa", "m_sofa_biala": "sofa", "m_stolik_kawowy": "stolik", "m_stolik_marmur": "stolik",
 	"m_lozko": "lozko", "m_lozko_glamour": "lozko", "m_toaletka": "toaletka", "m_toaletka_led": "toaletka",

@@ -264,18 +264,18 @@ def winda():
                 continue
             w = 1.6 if i in (0, 5, 6) else 1.25
             if lv == 0:
-                n.win(-x, y + .95, w, 1.35, nx=2, **k)
+                Facade.win(n, -x, y + .95, w, 1.35, nx=2, **k)
                 n.grille(-x, y + .95, w, 1.35) if hasattr(n, "grille") else None
             elif i in (1, 6):
                 n.balcony(-x, y + .02, 2.3, 1.0, "solid", panel=pal[(lv * 2 + i) % 5], junk=(lv + i) % 3 != 0, door=False)
-                n.win(-x, y + .85, w, 1.42, nx=2, **k) if real else (n.win(-x - .35, y + .1, .85, 2.1, nx=1, fr="frame_white", sill=None), n.win(-x + .50, y + .85, .8, 1.35, nx=1, fr="frame_white", sill=None))
+                n.win(-x, y + .85, w, 1.42, nx=2, **k) if real else (Facade.win(n, -x - .35, y + .1, .85, 2.1, nx=1, fr="frame_white", sill=None), Facade.win(n, -x + .50, y + .85, .8, 1.35, nx=1, fr="frame_white", sill=None))
             else:
-                n.win(-x, y + .85, w, 1.42, nx=2, **k)
+                (n.win if real else lambda *q, **kw: Facade.win(n, *q, **kw))(-x, y + .85, w, 1.42, nx=2, **k)
         for f in (n, s, m.e, m.w):
             if lv:
                 f.band(y - .13, .05, .015, "concrete", ext=False)
         for x, w, h, v in ((-7.30, 1.5, 1.4, .85), (-5.00, 1.25, 1.4, .85), (-2.46, .7, .7, 1.50), (.12, 1.10, 1.35, .95), (6.9, 1.6, 1.4, .85)):
-            s.win(x, y + v, w, h, nx=2 if w > 1 else 1, **k)
+            (s.win if lv == 4 and x < 1.5 else lambda *q, **kw: Facade.win(s, *q, **kw))(x, y + v, w, h, nx=2 if w > 1 else 1, **k)
         if lv < 4:
             s.win(sx, y + 1.5 + .95, 1.0, 1.25, **k)
     for x in (-5.98, -.98, 1.40, 4.32):                                                 # styki płyt
@@ -374,6 +374,164 @@ def flat_m4(g, x0, z0, z1, y, c):
     q("Parasole", "m_parasole", -.90, y, -.58)
     q("Gazety", "m_gazety", 1.02, y, -.56, 0)
     g.zones = [(X0, X1, y - .1, c, Z0, Z1)]
+
+
+def modern_door(g, f, cell, seed):
+    """Zamknięte drzwi sąsiedniej klitki: gładkie skrzydło, zamek na kod, tabliczka z metrażem."""
+    w, h = .95, 2.1
+    for a, b, v0, v1 in ((-w / 2 - .06, -w / 2, 0, h + .06), (w / 2, w / 2 + .06, 0, h + .06), (-w / 2, w / 2, h, h + .06)):
+        F.rb(f, a, b, v0, v1, 0, .030, "@bl_czarna", .005)
+    F.rb(f, -w / 2, w / 2, .01, h, 0, .016, "@drewno_jasne", .004)
+    for v in (.55, 1.05, 1.55):
+        f.box(-w / 2, w / 2, v - .004, v + .004, .012, .0172, "@czarny", "d")
+    F.rb(f, .33, .40, .92, 1.16, .014, .036, "@bl_czarna", .008)
+    for i in range(3):
+        for j in range(3):
+            F.lathe(g, f.P(.348 + i * .017, 1.055 + j * .022, .036), f.n, [(.0055, 0), (.004, .003), (0, .003)], "@chrom", 8)
+    F.rb(f, .26, .385, .955, .980, .050, .066, "@chrom", .006); F.rb(f, .355, .378, .957, .978, .03, .055, "@chrom", .004)
+    g.decal_on(f, 0, 1.36, .30, .30, cell, 0, .020, "mikro")
+    p = f.P(0, 0, .30)
+    g.soft_hexa([[[V(p[0] + a, p[1] + b, p[2] + d) for d in (-.17, .17)] for b in (0, .014)] for a in (-.30, .30)], ("@tk_szary", "@tk_musztarda", "@tk_granat")[seed % 3], b=.004)
+    if seed % 2:                                                                    # paczki, które nie weszły do środka
+        q = f.P(-.70 if seed % 4 == 1 else .72, 0, .16)
+        for i, (sx_, sy, sz) in enumerate(((.17, .22, .12), (.13, .16, .10))):
+            y = q[1] + sum(((.22,), (.16,))[k][0] for k in range(i))
+            g.soft_hexa([[[V(q[0] + a * sx_, y + b * sy, q[2] + d * sz) for d in (-1, 1)] for b in (0, 1)] for a in (-1, 1)], "@karton", b=.008)
+            g.box(q[0] - .025, q[0] + .025, y + sy, y + sy + .002, q[2] - sz, q[2] + sz, "@tasma", "b", skip=("y0",))
+        g.boxes.append(("Paczki", q[0] - .17, q[0] + .17, q[1], q[1] + .38, q[2] - .12, q[2] + .12))
+
+
+def mikro():
+    """"Nora Residence": aparthotel z klitkami po 9 m². Wąski korytarz, pięcioro drzwi i jedno okno."""
+    g = Walk("mikro")
+    x0, x1, z0, z1 = -8.95, 8.95, -2.85, 4.45
+    y, c, H = .15, 3.45, 12.9
+    m = g.mass(x0, x1, z0, z1, 0, H + .5, "white")
+    n, s = m.n, m.s
+    for f in (n, s, m.e, m.w):
+        f.zone(0, "metal_dark"); f.zone(3.62, "white")
+    # parter: biuro sprzedaży, wejście, witryna z makietą
+    n.shop(1.30, 8.55, 2.75, .12, "frame_dark", awning=False, sign=False, sh=.30)
+    n.shop(-8.55, -4.60, 2.75, .9, "frame_dark", awning=False, sign=False, sh=.30)
+    n.door(-1.9, 1.3, 2.35, y, light=0, fr="frame_dark", rev="metal_dark", sur=None, leaf="drzwi_nowoczesne", hinge=1, canopy="metal_dark", name="Wejscie")
+    g.decal_on(n, 4.9, 2.55, 2.0, 2.0, 5, 0, .03, "mikro"); g.decal_on(n, -6.6, 2.72, 1.4, 1.4, 15, 0, .03, "mikro"); g.decal_on(n, -.35, 1.15, 1.25, 1.25, 6, 0, .012, "mikro")
+    g.decal_on(n, 7.2, .75, 1.0, 1.0, 10, .02, .13, "mikro") if False else None
+    # elewacja: siatka malutkich okien, każde to osobne "mieszkanie", żółte i drewniane ramy
+    r = random.Random(8)
+    for lv in range(3):
+        v = 4.05 + lv * 3.0
+        for i in range(9):
+            u = -7.92 + i * 1.98
+            col = "frame_dark"
+            if (i + lv * 2) % 5 == 0:
+                n.balcony(u, v - .15, 1.45, .62, "bars", "metal_dark", brackets=False, junk=(i + lv) % 2 == 0, door=False)
+                Facade.win(n, u, v + .0, .95, 2.05, nx=1, fr=col, sill=None)
+            else:
+                Facade.win(n, u, v + .55, 1.12, 1.45, nx=1, fr=col, sill=None)
+                if (i * 3 + lv) % 4 == 1:                                        # ramka wykuszowa
+                    for a, b, p, q in ((-.70, -.58, .42, 2.12), (.58, .70, .42, 2.12), (-.70, .70, .36, .46), (-.70, .70, 2.06, 2.16)):
+                        n.box(u + a, u + b, v + p, v + q, 0, .34, "door_wood" if i % 2 else "accent" if False else "door_wood")
+        for f in (n, m.e, m.w, s):
+            f.band(v - .42, .06, .03, "metal_dark", ext=False)
+        for i in range(8):
+            Facade.win(s, -7.6 + i * 2.17, v + .55, 1.0, 1.35, nx=1, fr="frame_dark", sill=None)
+    for f in (n, s, m.e, m.w):
+        f.band(H + .30, .22, .10, "metal_dark")
+    s.win(-7.10, y + .95, 1.30, 1.45, nx=2, fr="frame_dark", sill=None)          # jedyne prawdziwe okno
+    for x in (-4.0, -1.0, 2.0, 5.3, 7.6):
+        Facade.win(s, x, y + .95, 1.0, 1.35, nx=1, fr="frame_dark", sill=None)
+    n.box(-2.6, 2.6, H + .55, H + .70, -.10, .10, "metal_dark", back=True)      # neon na dachu
+    for u in (-2.2, 0, 2.2):
+        n.box(u - .04, u + .04, H + .4, H + 2.35, -.05, .02, "metal_dark", back=True)
+    n.box(-2.7, 2.7, H + .70, H + 2.55, -.04, .06, "metal_dark", back=True)
+    g.decal_on(n, 0, H + .28, 2.70, 2.70, 5, 0, .075, "mikro")
+    g.flat(x0, x1, z0, z1, H, .5, "metal_dark", "zinc") if False else g.flat(x0, x1, z0, z1, H, .5, "white")
+    for x in (-6.8, -4.6, 3.8, 6.4):
+        g.hvac(x, 1.6, H, 1.5, 1.0, 1.0)
+    g.stairhead(1.0, 2.2, H, 2.2, 2.2, 2.3, "white")
+    s.pipe(-5.3, .1, H - .1); s.pipe(4.1, .1, H - .1)
+    micro_inside(g, x0, z0, z1, y, c)
+    g.foot = [x0, x1, z0, z1]
+    g.style = "com"
+    g.finish()
+    g.write(f"{OUT}/mikro.glb")
+    g.mission = {"mission_title": "Mikroapartament 9 m²", "mission_pay": 1.15, "mission_time": 1.0, "district": 1,
+                 "mission_text": "Dziewięć metrów, w tym kuchnia, łazienka i salon. Wszystko musi wejść do środka. Korytarz się nie liczy, sąsiad już sprawdzał."}
+    g.scene(f"{SCN}/mikro.tscn", RES + "mikro.glb", "mikroapartamenty", (0, 3, 1, 9), 15.6, weight=1.0)
+
+
+def micro_inside(g, x0, z0, z1, y, c):
+    X0, Z0, Z1 = x0 + T, z0 + T, z1 - T                     # -8.67, -2.57, 4.17
+    h, ux, k0, k1 = .06, -5.67, -.10, 1.10                   # klitka do ux, korytarz k0..k1
+    e = 3.70                                                 # koniec korytarza
+    # wejście do hallu, hall i korytarz
+    g.arch("z", k0, 1.05, 2.75, y, y + 2.45, slot="@bl_czarna")
+    g.inner_door("DrzwiKlitka", "z", k1, -6.42, y, w=.95, h=2.1, hinge=1, swing=1, leaf="drzwi_nowoczesne", slot="@bl_czarna")
+    g.room(R4(.30, 3.60, Z0, k0 - h), y, c, "@sciana_grafit", "@plytki_szare")
+    g.room(R4(X0, e, k0 + h, k1 - h), y, c, "@sciana_biala", "@wykladzina", lower=(1.10, "@sciana_miod"))
+    g.room(R4(X0, ux, k1 + h, Z1), y, c, "@sciana_biala", "@podloga_panele")
+    thresholds(g)
+    g.slab(x0 + .05, e + .1, y - .2, y, z0 + .05, z1 - .05, name="Podloga"); g.slab(x0 + .05, e + .1, c, c + .1, z0 + .05, z1 - .05, name="Sufit")
+    # hall: skrzynki, plan, ławka z hulajnogą, kącik "co-working"
+    f = Facade(g, V(.30, y, -1.35), V(1, 0, 0), 1, 0, 3, "@bl_czarna")
+    mailboxes(g, f, ("@bl_czarna", "@zolty", "@bl_czarna", "@bl_biala"))
+    f = Facade(g, V(3.60, y, -1.35), V(-1, 0, 0), 1, 0, 3, "@bl_czarna")
+    F.rb(f, -.50, .50, .98, 2.02, 0, .03, "@bl_czarna", .008); g.decal_on(f, 0, 1.0, 1.0, 1.0, 7, 0, .036, "mikro")
+    F.rb(f, -.70, .70, .40, .46, .02, .40, "@drewno_jasne", .012); F.rb(f, -.62, -.56, 0, .40, .06, .36, "@bl_czarna", .006); F.rb(f, .56, .62, 0, .40, .06, .36, "@bl_czarna", .006)
+    g.boxes.append(("Lawka", 3.18, 3.60, y, y + .46, -2.05, -.65))
+    g.decal("z", k0 - h, -1, .68, y + 1.35, .50, .50, 9, .02, .006, "mikro"); g.decal("z", k0 - h, -1, 3.18, y + 1.40, .50, .50, 13, -.02, .006, "mikro")
+    # korytarz: zamknięte klitki, liczniki, ogłoszenia, kinkiety
+    for i, x in enumerate((-4.35, -2.15, .05, 2.45)):
+        modern_door(g, Facade(g, V(x, y, k1 - h), V(0, 0, -1), 1, 0, 3, "@drewno_jasne"), 3 - i, i)
+    fz = Facade(g, V(-6.42, y, k1 - h), V(0, 0, -1), 1, 0, 3, "@drewno_jasne")
+    g.decal_on(fz, fz.u[0] * .72, 1.42, .30, .30, 4, 0, .008, "mikro")
+    D = lambda x, v, w, cell, t=0.0: g.decal("z", k0 + h, 1, x, y + v, w, w, cell, t, .006, "mikro")
+    D(-7.6, 1.35, .60, 6, .02); D(-5.4, 1.32, .46, 12, -.03); D(-3.1, 1.35, .60, 8, .04); D(-.9, 1.34, .46, 10, .02); D(-6.55, 1.48, .34, 14)
+    for x in (-4.2, -2.0, .4):                                # rząd liczników
+        f = Facade(g, V(x, y, k0 + h), V(0, 0, 1), 1, 0, 3, "@bl_biala")
+        F.rb(f, -.13, .13, 1.45, 1.80, 0, .06, "@bl_biala", .010); F.rb(f, -.09, .09, 1.62, 1.75, .056, .064, "@ekran", .004); F.rb(f, -.02, .02, 1.50, 1.56, .056, .066, "@bl_czerwona", .003)
+        F.sweep(g, [f.P(0, 1.80, .02), f.P(0, c - y, .02)], .010, "@bl_czarna", 8)
+    # klitka: aneks, "SPA" i okno
+    kitchen(g, X0, Z1, y, [("zlew", .60), ("plyta", .50)], front="@front_bialy", splash="@plytki_metro", win=None)
+    toilet(g, "SedesKlitka", -7.10, y, Z1 - .37, 180)
+    g.decal("z", Z1, -1, -6.28, y + 1.62, .34, .34, 11, 0, .006, "mikro")
+    X1 = ux - h if False else ux
+    g.box(X1 - .82, X1, y, y + .09, Z1 - .82, Z1, "@ceramika", "b", skip=("y0",)); g.boxes.append(("Brodzik", X1 - .82, X1, y, y + .09, Z1 - .82, Z1))
+    g.box(X1 - .74, X1 - .08, y + .09, y + .092, Z1 - .74, Z1 - .08, "@chrom", "b", skip=("y0",)); F.lathe(g, (X1 - .41, y + .092, Z1 - .41), (0, 1, 0), [(.045, 0), (.040, .004), (0, .002)], "@czarny", 16)
+    F.sweep(g, [V(X1 - .10, y + .95, Z1 - .02), V(X1 - .10, y + 2.12, Z1 - .02), V(X1 - .10, y + 2.18, Z1 - .30)], .012, "@chrom", 12)
+    F.lathe(g, (X1 - .10, y + 2.18, Z1 - .30), (0, -1, 0), [(.012, 0), (.020, .02), (.085, .05), (.085, .062), (0, .062)], "@chrom", 22)
+    F.rb(Facade(g, V(X1 - .10, y, Z1), V(0, 0, -1), 1, 0, 3, "@chrom"), -.09, .09, 1.05, 1.11, 0, .06, "@chrom", .012)
+    F.sweep(g, [V(X1 - .84, y + 2.05, Z1), V(X1 - .84, y + 2.05, Z1 - .84), V(X1, y + 2.05, Z1 - .84)], .012, "@chrom", 10)
+    pts = [(X1 - .84 + (.018 if i % 2 else -.018), Z1 - .02 - i * .032) for i in range(14)]                        # zebrana zasłonka
+    for (xa, za), (xb, zb) in zip(pts, pts[1:]):
+        for q in (1, -1):
+            g.poly([V(xa, y + .14, za), V(xb, y + .14, zb), V(xb, y + 2.03, zb), V(xa, y + 2.03, za)], "@tk_musztarda", V(q, 0, 0))
+    # półka pod sufitem, na wszystko, co się nie zmieściło
+    g.soft_hexa([[[V(a, y + b, d) for d in (k1 + h, k1 + h + .42)] for b in (2.42, 2.46)] for a in (X0, ux)], "@drewno_jasne", b=.006)
+    g.boxes.append(("Pawlacz", X0, ux, y + 2.42, y + 2.46, k1 + h, k1 + h + .42))
+    for x in (X0 + .3, X0 + 1.5, ux - .3):
+        g.box(x - .012, x + .012, y + 2.20, y + 2.42, k1 + h, k1 + h + .30, "@bl_czarna")
+    g.radiator("x", ux, -1, 2.45, y, .7)
+    for a in (("LampaHall", 1.95, -1.35, 1.3, 4.6, "wisz"), ("LampaKorytarz1", -6.6, .5, .8, 3.2, "klosz"), ("LampaKorytarz2", -3.4, .5, .8, 3.2, "klosz"), ("LampaKorytarz3", -.2, .5, .8, 3.2, "klosz"), ("LampaKorytarz4", 3.0, .5, .8, 3.2, "klosz"), ("LampaKlitka", -7.17, 2.55, 1.4, 4.4, "wisz")):
+        g.light(a[0], a[1], c, a[2], a[3], a[4], (1, .92, .78), a[5])
+    g.switch("x", ux, -1, 1.55, y); g.switch("x", .30, 1, -.42, y); g.switch("z", k0 + h, 1, .78, y)
+    g.socket("x", X0, 1, 2.9, y); g.socket("z", k1 + h, 1, -8.3, y); g.socket("x", ux, -1, 1.9, y)
+    q = g.slot
+    q("Futon", "m_futon", X0 + .47, y, 2.42, 90)
+    q("Regal", "m_regal", -8.17, y, k1 + h + .20, 0)
+    q("Lodowka", "m_pralkosuszarka", -7.33, y, k1 + h + .37, 0)
+    q("Stolik", "m_stolik_skladany", -7.12, y, 2.62, 90)
+    q("Laptop", "komputer", -7.12, y, 2.62, 0, "Stolik")
+    q("Krzeslo", "m_krzeslo_skladane", -6.42, y, 2.70, 270)
+    q("Monstera", "m_monstera", ux - .54, y, 2.45) if False else None
+    q("Skladak", "m_rower_skladany", 1.95, y, -2.15, 90)
+    q("MonsteraHall", "m_monstera", .92, y, -.72)
+    q("Walizka", "m_walizka", -8.15, y + 2.46, k1 + h + .20, 0)
+    q("Karton1", "pudlo", -7.35, y + 2.46, k1 + h + .21, 0, only=("box_taped",))
+    q("Gitara", "m_gitara", -8.35, y, 3.38, 0) if False else None
+    q("Mikrofalowka", "m_mikrofalowka", X0 + .35, y + .94, Z1 - .30, 180)
+    q("Kartony2", "pudlo", 2.75, y, -.55, 0, only=("box_taped",)); q("Kartony3", "pudlo", 2.75, y, -.55, 0, "Kartony2", only=("box_taped",))
+    g.zones = [(X0, ux, y - .1, c, k1 + h, Z1)]
 
 
 def czwarte():
@@ -760,4 +918,4 @@ def flat4(g, x0, z0, z1, y, c):
     g.zones = [(X0, X1, y - .1, c, Z0, Z1)]
 
 
-BUILD = {"czwarte": czwarte, "winda": winda}
+BUILD = {"czwarte": czwarte, "winda": winda, "mikro": mikro}
