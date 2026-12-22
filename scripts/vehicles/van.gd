@@ -93,6 +93,8 @@ var mat_cab: ShaderMaterial
 var mat_box: ShaderMaterial
 const FACTORY_CAB: Color = Color(0.93, 0.92, 0.88)
 const FACTORY_BOX: Color = Color(0.16, 0.45, 0.27)
+var _wheel_mounts: Array[Vector3] = []  ## miejsca mocowania kół fizycznych (tylko host)
+var _wheel_lift: Array[float] = []      ## o ile podniesiona jest rysowana siatka koła (_settle_wheels)
 var _wheel_center_y: Array[float] = []  ## środek koła w modelu (u klientów koła to zwykłe węzły)
 var _wheel_rest_y: Array[float] = []  ## wysokość ośki koła bez ugięcia (tylko host - koła fizyczne)
 
@@ -177,6 +179,8 @@ const FALL_Y: float = -15.0
 const CORNER_ACCEL: float = 9.0
 const ROLL_STIFFNESS: float = 22.0
 const ROLL_DAMPING: float = 2.5
+## Najwięcej o tyle podnosimy rysowane koło, żeby nie tonęło w ziemi [m].
+const WHEEL_SINK_MAX: float = 0.12
 ## Osie kół w modelu (player_van.py): z przedniej i tylnej, połowa rozstawu.
 const AXLE_F_U: float = 1.01
 const AXLE_R_U: float = -0.61
@@ -256,6 +260,20 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_update_audio(delta)
+	_settle_wheels(delta)
+
+
+## Koła fizyczne Godota rysują się kilka cm pod ziemią - podnosimy same siatki tak, żeby opona
+## stała na punkcie styku. Tylko wygląd (host); u klientów koła są tam, gdzie w modelu.
+func _settle_wheels(delta: float) -> void:
+	var up: Vector3 = global_basis.y
+	for i in _wheels.size():
+		var w: VehicleWheel3D = _wheels[i]
+		var lift: float = 0.0
+		if w.is_in_contact():
+			lift = clampf(WHEEL_RADIUS_U * S - (w.global_position - w.get_contact_point()).dot(up), 0.0, WHEEL_SINK_MAX)
+		_wheel_lift[i] = lerpf(_wheel_lift[i], lift, 1.0 - exp(-20.0 * delta))
+		_wheel_meshes[i].global_position = w.global_position + up * _wheel_lift[i]
 
 
 # --- API dla graczy ---------------------------------------------------------------
@@ -323,11 +341,14 @@ func apply_upgrades() -> void:
 	for i in _wheels.size():
 		var w: VehicleWheel3D = _wheels[i]
 		w.suspension_stiffness = susp_stiffness
-		var y: float = _wheel_rest_y[i] - sag - ride_height
-		if not is_equal_approx(w.position.y, y):
-			# Godot czyta miejsce koła tylko przy wejściu do drzewa - trzeba je włożyć od nowa.
+		# Godot czyta miejsce koła tylko przy wejściu do drzewa, więc po zmianie zawieszenia trzeba
+		# je włożyć od nowa. Zawsze z zapamiętanego miejsca: w czasie jazdy transform węzła to
+		# chwilowe położenie koła (ugięte, obrócone, skręcone) - wzięte za montaż wyrywa je z nadkola.
+		var mount: Vector3 = Vector3(_wheel_mounts[i].x, _wheel_rest_y[i] - sag - ride_height, _wheel_mounts[i].z)
+		if not mount.is_equal_approx(_wheel_mounts[i]):
+			_wheel_mounts[i] = mount
 			remove_child(w)
-			w.position.y = y
+			w.transform = Transform3D(Basis.IDENTITY, mount)
 			add_child(w)
 		w.use_as_traction = not _wheel_front[i] or drive_type == DRIVE_ALL
 		# Szpera: tył lepiej trzyma się drogi (mniej buksowania na wyjściu z zakrętu).
@@ -883,6 +904,8 @@ func _build_wheels(_visual: Node3D) -> void:
 		add_child(wheel)
 		_wheels.append(wheel)
 		_wheel_rest_y.append(center.y + SUSP_REST)
+		_wheel_mounts.append(wheel.position)
+		_wheel_lift.append(0.0)
 		wheel.add_child(holder)
 
 
