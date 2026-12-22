@@ -118,9 +118,16 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
   Skręt przy prędkości ogranicza `CORNER_ACCEL`, przechył trzyma `_stabilize` - van nie kładzie się na zakrętach.
 - **Tuning zmieniający jazdę**: silnik, wydech, hamulce, opony (przyczepność), napęd (tył / szpera / 4x4), zawieszenie,
   wysokość, nitro (sprint za kierownicą, butla ładuje się 22 s), szybkość klapy, owiewka, orurowanie / taran (ochrona ładunku).
-- Dźwięki w `assets/audio/van/` i `assets/audio/workshop/` (nitro, klaksony - Q). Miejsca (`net_seats`), klapę i nitro
-  zmienia host. Paka (`cargo_zone`) to strefa załadunku zlecenia; szkody przedmiotów w pace, których nikt nie trzyma,
-  idą na konto kierowcy. Potrącenie przy > 3 m/s przewraca gracza.
+- **Ręczny (Spacja)** zrywa tył: ze skrętem auto jedzie bokiem (`_drift`, stałe `DRIFT_*`), po puszczeniu przyczepność wraca
+  w ~1 s. Spod tylnych opon leci dym, na trawie kurz (`van_smoke.gd`).
+- **Dźwięk** (`van_sound.gd`) liczy każdy gracz z replikowanego stanu (`net_speed`, `net_throttle`, `net_handbrake`, `net_skid`):
+  duże V8 strojone do obrotów, 5 biegów w górę i w dół (bulgot wydechu + głuchy stuk), hamulce, pisk opon na granicy
+  przyczepności, szuranie przy jeździe bokiem, wyboje i stłuczki. Proporcje ustawia tabelka `MIX` - pliki mają równą głośność.
+  Nagrania: `tools/audio/van_sfx.sh` (ElevenLabs, płatne), obróbka i strojenie: `tools/audio/van_process.py`.
+  Wózek widłowy ma własny, prostszy dźwięk (`forklift.gd`).
+- Klaksony i nitro: `assets/audio/workshop/`. Miejsca (`net_seats`), klapę i nitro zmienia host. Paka (`cargo_zone`) to strefa
+  załadunku zlecenia; szkody przedmiotów w pace, których nikt nie trzyma, idą na konto kierowcy.
+  Potrącenie przy > 3 m/s przewraca gracza.
 
 ## Mapa i modele
 Host wybiera mapę w lobby (lista `Net.LEVELS`). Mebel do noszenia: wstaw `grabbable.tscn`,

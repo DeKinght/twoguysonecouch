@@ -12,18 +12,19 @@ declare -A P L M
 loop() { L[$1]=$2; P[$1]="$3, $T"; M[$1]=loop; }
 noise() { L[$1]=$2; P[$1]="$3, $C"; M[$1]=loop; }
 hit() { L[$1]=$2; P[$1]="$3, $C"; M[$1]=; }
-# --- Silnik: ciężki sześciocylindrowy diesel jak w ciężarówce, trzy zakresy obrotów
-loop engine_idle 5 "big heavy truck six cylinder diesel engine idling at 600 RPM, slow deep chugging diesel knock with very low rumble"
-loop engine_mid 5 "big heavy truck six cylinder diesel engine pulling hard at 1200 RPM, deep throaty low growl, bassy and powerful"
-loop engine_high 5 "big heavy truck six cylinder turbo diesel engine under full load at 1900 RPM, massive deep roar, bassy, not a sports car"
-hit engine_start 2.5 "heavy truck starter motor cranking slowly for one second, then a big diesel engine catches with a deep rumble and settles into idle"
-hit engine_stop 1.5 "heavy truck diesel engine being switched off, a few last deep knocks, shudder and silence"
+# --- Silnik: wielkie amerykańskie V8, cztery zakresy obrotów
+loop engine_idle 5 "big block American V8 engine idling at 650 RPM, deep lumpy cross-plane exhaust burble, potato potato rumble, strong bass"
+loop engine_low 5 "big block American V8 engine held at 1200 RPM, deep throaty bubbling exhaust rumble, strong bass"
+loop engine_mid 5 "big block American V8 engine held at 2000 RPM under load, deep aggressive throaty exhaust growl, strong bass"
+loop engine_high 5 "big block American V8 engine held at 3300 RPM under full load, loud powerful raw exhaust roar, deep and throaty"
+hit engine_start 2.5 "big block V8 engine starting: short starter whirr, then it fires up with a deep throaty bark and settles into a lumpy idle"
+hit engine_stop 1.5 "big block V8 engine switched off, deep lumpy exhaust rumble dying down in the last few pulses"
 # --- Skrzynia i sprzęgło
-hit shift_up_a 0.6 "manual gearbox shift in an old van heard from inside the cabin, soft clutch thump and a solid gear lever clunk"
-hit shift_up_b 0.6 "truck gear stick moved into the next gear, short dull mechanical clack-clunk"
+hit shift_up_a 0.6 "heavy manual truck gearbox engaging the next gear, one deep solid muffled metal thunk"
+hit shift_up_b 0.6 "drivetrain of a big pickup truck taking up load after a gear change, single low dull clunk"
 hit shift_down_a 0.7 "manual gearbox downshift in an old van, gear lever clunk with a short gritty synchro rub"
-hit air_shift_a 0.9 "heavy truck pneumatic air release right after a gear change, one short breathy pssht, soft"
-hit air_shift_b 0.9 "semi truck turbo and air valve sneeze when the driver lifts the throttle to shift gears, short tsshh"
+hit lift_a 1.0 "V8 exhaust overrun burble when the driver lifts off the throttle, short deep bubbling gurgle, low pitch, no hiss, no whistle"
+hit lift_b 1.0 "big V8 truck exhaust deceleration burble, a few soft low pops and gurgles fading out, bassy, no hiss"
 hit air_stop 1.6 "heavy truck air brakes releasing after coming to a stop, long relaxed psshhhh fading out"
 hit blowoff 0.8 "short soft diesel turbo blow-off flutter, air pressure release psst"
 # --- Hamulce

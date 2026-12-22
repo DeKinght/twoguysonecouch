@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://dl20ih4lhvw6k"
-path="res://.godot/imported/blowoff.wav-c186ecb72622460ad7f7bb343f540e1b.sample"
+uid="uid://cxev7jr102k1f"
+path="res://.godot/imported/lift.wav-9ff5882d13d3ee808934d82fe6e97bd4.sample"
 
 [deps]
 
-source_file="res://assets/audio/van/blowoff.wav"
-dest_files=["res://.godot/imported/blowoff.wav-c186ecb72622460ad7f7bb343f540e1b.sample"]
+source_file="res://assets/audio/van/lift.wav"
+dest_files=["res://.godot/imported/lift.wav-9ff5882d13d3ee808934d82fe6e97bd4.sample"]
 
 [params]
 
