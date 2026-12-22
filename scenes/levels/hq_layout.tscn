@@ -20,6 +20,8 @@
 [ext_resource type="PackedScene" path="res://nowe_assety/laptop_open.glb" id="13_13rhf"]
 [ext_resource type="PackedScene" path="res://nowe_assety/water_cooler.glb" id="13_tjaa7"]
 [ext_resource type="PackedScene" path="res://nowe_assety/plant_monstera.glb" id="14_1wauc"]
+[ext_resource type="PackedScene" path="res://nowe_assety/gas_cage_red.glb" id="14_ljd3y"]
+[ext_resource type="PackedScene" path="res://nowe_assety/gas_cage_blue.glb" id="15_36nod"]
 [ext_resource type="PackedScene" path="res://nowe_assety/hand_truck.glb" id="17_snj4b"]
 [ext_resource type="PackedScene" path="res://nowe_assety/box_taped.glb" id="18_tjaa7"]
 [ext_resource type="PackedScene" path="res://nowe_assety/box_open.glb" id="19_1wauc"]
@@ -112,8 +114,20 @@ size = Vector3(0.7584966, 0.85649395, 0.69301707)
 [sub_resource type="BoxShape3D" id="BoxShape3D_22m7m"]
 size = Vector3(1.1969, 0.52734375, 1.0351563)
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_stack_palletabox1"]
+size = Vector3(0.5258, 0.4736, 0.5121)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_stack_palletabox2"]
+size = Vector3(0.478, 0.4305, 0.4655)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_stack_palletabox3"]
+size = Vector3(0.4302, 0.3875, 0.419)
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_3v6m5"]
 size = Vector3(1.1969, 0.52734375, 1.0351563)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_stack_palletbtote"]
+size = Vector3(0.57, 0.33, 0.3918)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_udmig"]
 size = Vector3(0.5724606, 0.2648436, 0.5712888)
@@ -142,11 +156,20 @@ size = Vector3(0.9528321, 1.0479007, 0.84594727)
 [sub_resource type="BoxShape3D" id="BoxShape3D_t37wp"]
 size = Vector3(0.5258297, 0.47373042, 0.5118652)
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_stack_boxoffice2"]
+size = Vector3(0.478, 0.4305, 0.4655)
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_5otp5"]
 size = Vector3(0.524781, 0.71264625, 0.521118)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_2v6pl"]
 size = Vector3(0.524781, 0.71264625, 0.521118)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_okecm"]
+size = Vector3(1.55, 1.15, 0.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tnc3j"]
+size = Vector3(1.55, 1.15, 0.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_u6bie"]
 size = Vector3(1.6452539, 0.7441013, 0.84908146)
@@ -259,21 +282,6 @@ size = Vector3(0.38876942, 0.570996, 0.19863239)
 [sub_resource type="BoxShape3D" id="BoxShape3D_ddwyy"]
 size = Vector3(0.9528321, 1.0479007, 0.84594727)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_stack_palletabox1"]
-size = Vector3(0.5258, 0.4736, 0.5121)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_stack_palletabox2"]
-size = Vector3(0.478, 0.4305, 0.4655)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_stack_palletabox3"]
-size = Vector3(0.4302, 0.3875, 0.419)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_stack_palletbtote"]
-size = Vector3(0.57, 0.33, 0.3918)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_stack_boxoffice2"]
-size = Vector3(0.478, 0.4305, 0.4655)
-
 [node name="Layout" type="Node3D" unique_id=825503965]
 
 [node name="Ground" type="Node3D" parent="." unique_id=681790425]
@@ -378,7 +386,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.90979093, 0)
 shape = SubResource("BoxShape3D_xwaai")
 
 [node name="Tires1" type="StaticBody3D" parent="Yard" unique_id=408832999]
-transform = Transform3D(0.9396926, 0, 0.34202012, 0, 1, 0, -0.34202012, 0, 0.9396926, -0.75, 0.008, 14.15)
+transform = Transform3D(0.9396926, 0, 0.34202012, 0, 1, 0, -0.34202012, 0, 0.9396926, -1, 0.008, 14.4)
 collision_mask = 0
 
 [node name="Model" parent="Yard/Tires1" unique_id=450060084 instance=ExtResource("4_ljd3y")]
@@ -389,7 +397,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4520385, 0)
 shape = SubResource("BoxShape3D_k65u2")
 
 [node name="Tires2" type="StaticBody3D" parent="Yard" unique_id=1825344099]
-transform = Transform3D(0.81915206, 0, -0.57357645, 0, 1, 0, 0.57357645, 0, 0.81915206, -1.6, 0.008, 14.05)
+transform = Transform3D(0.81915206, 0, -0.57357645, 0, 1, 0, 0.57357645, 0, 0.81915206, -1.9, 0.008, 14.15)
 collision_mask = 0
 
 [node name="Model" parent="Yard/Tires2" unique_id=1686694056 instance=ExtResource("4_ljd3y")]
@@ -596,6 +604,26 @@ transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0.35577375, -0.00
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35632312, 0)
 shape = SubResource("BoxShape3D_2v6pl")
 
+[node name="GasCageRed" type="StaticBody3D" parent="Yard" unique_id=910277577]
+transform = Transform3D(-0.99939084, 0, 0.03489945, 0, 1, 0, -0.03489945, 0, -0.99939084, -6.3, 0.008, 20.3)
+collision_mask = 0
+
+[node name="Model" parent="Yard/GasCageRed" unique_id=588977491 instance=ExtResource("14_ljd3y")]
+
+[node name="Shape" type="CollisionShape3D" parent="Yard/GasCageRed" unique_id=293523420]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.575, 0)
+shape = SubResource("BoxShape3D_okecm")
+
+[node name="GasCageBlue" type="StaticBody3D" parent="Yard" unique_id=621990637]
+transform = Transform3D(-0.9986295, 0, -0.052335985, 0, 1, 0, 0.052335985, 0, -0.9986295, -4.5, 0.008, 20.28)
+collision_mask = 0
+
+[node name="Model" parent="Yard/GasCageBlue" unique_id=665460350 instance=ExtResource("15_36nod")]
+
+[node name="Shape" type="CollisionShape3D" parent="Yard/GasCageBlue" unique_id=2124522315]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.575, 0)
+shape = SubResource("BoxShape3D_tnc3j")
+
 [node name="Office" type="Node3D" parent="." unique_id=100986051]
 
 [node name="Desk" type="StaticBody3D" parent="Office" unique_id=2054898928]
@@ -725,7 +753,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.64804673, 0)
 shape = SubResource("BoxShape3D_15m4e")
 
 [node name="WaterCooler" type="StaticBody3D" parent="Office" unique_id=1689713147]
-transform = Transform3D(0.9702957, 0, -0.2419219, 0, 1, 0, 0.2419219, 0, 0.9702957, 3.85, 0.005, 14.7)
+transform = Transform3D(0.9702957, 0, -0.2419219, 0, 1, 0, 0.2419219, 0, 0.9702957, 3.85, 0.005, 14.86)
 collision_mask = 0
 
 [node name="Model" parent="Office/WaterCooler" unique_id=458283043 instance=ExtResource("13_tjaa7")]

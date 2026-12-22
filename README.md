@@ -129,8 +129,11 @@ godot --headless --path . -s tools/characters/build_meshes.gd -- /tmp/chars
 ```
 
 ## Siedziba - edycja w edytorze (`scenes/levels/hq_layout.tscn`)
-Budynek Siedziby to model `assets/models/hq/hq_building.glb` (źródło `assets/models/hq/source/siedziba_v6.blend`,
-eksport: `tools/blender/export_hq_building.py`): hala z bramą rolowaną i antresolą, magazyn, pokój, zaplecze.
+Budynek Siedziby to model `assets/models/hq/hq_building.glb` (źródło `assets/models/hq/source/siedziba_v15.blend`,
+eksport: `tools/blender/export_hq_building.py`): hala z bramą rolowaną i antresolą, magazyn, pokój, biuro.
+Wygląd z zewnątrz powstaje krokami: `tools/blender/hq_v7_roof.py` ... `hq_v15_annex.py`, każdy skrypt bierze
+poprzedni plik `siedziba_vN.blend` i zapisuje następny (dach, blacha, front, dach hali, biuro, schody pożarowe,
+okna w siatkę, przybudówka i rury). Tekstury: `assets/textures/hq_ext/`. Klatki z butlami: `tools/blender/gas_cage.py`.
 Na razie jest pusty - meble dokłada się w scenie `scenes/levels/hq_layout.tscn` (w `hq.tscn` węzeł `Layout`;
 sekcje: Ground, Building). Drzwi i bramę z modelu, światła pod lampami modelu i rampy na schodach
 robi kod (`hq_level.gd`) przy starcie - w edytorze ich nie widać.

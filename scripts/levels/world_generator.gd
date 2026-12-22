@@ -1665,6 +1665,37 @@ func _build_hq_fence() -> void:
 		var p := Vector3(x0 + 1.5, 0, z)
 		_add(CITY % "dumpster", Transform3D(Basis(Vector3.UP, PI * 0.5).scaled(Vector3.ONE * S_CITY * 0.9), p))
 		_box_collider(p + Vector3(0, 0.7, 0), Vector3(1.6, 1.4, 2.6), 0.0)
+	_hq_weeds(Rect2(x0, z0, x1 - x0, z1 - z0), gate0, gate1)
+
+
+## Kępy trawy przy murku Siedziby: po obu stronach, gęściej w środku i za budynkiem, z przerwą
+## na wjazd. Tylko wygląd (bez kolizji). Własny generator losowy - miasto z tego samego ziarna
+## zostaje bez zmian.
+func _hq_weeds(r: Rect2, gate0: float, gate1: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value + 4711
+	var kinds: Array[String] = ["Grass_1_B_Color1", "Grass_1_C_Color1", "Grass_2_B_Color1"]
+	# Rzeczy z hq_layout.tscn stojące tuż przy murku (ławka z koszem, klatki z butlami, palety).
+	var props: Array[Rect2] = [Rect2(-10.0, 18.8, 2.2, 2.4), Rect2(-7.2, 19.7, 3.7, 1.5), Rect2(-9.6, 3.2, 4.2, 1.8)]
+	var corners: Array[Vector2] = [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+	for k in 4:
+		var a: Vector2 = corners[k]
+		var b: Vector2 = corners[(k + 1) % 4]
+		var inward: Vector2 = (r.get_center() - (a + b) * 0.5).normalized()
+		var length: float = a.distance_to(b)
+		var d: float = rng.randf_range(0.2, 0.8)
+		while d < length:
+			var on_wall: Vector2 = a.lerp(b, d / length)
+			d += rng.randf_range(0.25, 1.1)
+			if k == 3 and on_wall.y > gate0 - 0.5 and on_wall.y < gate1 + 0.5:
+				continue  # wjazd
+			var inside: bool = rng.randf() < 0.65
+			var p: Vector2 = on_wall + inward * (rng.randf_range(0.24, 0.5) if inside else -rng.randf_range(0.22, 0.3))
+			var s: float = rng.randf_range(0.35, 0.7) if inside else rng.randf_range(0.3, 0.5)
+			if props.any(func(area: Rect2) -> bool: return area.has_point(p)):
+				continue
+			_add(NATURE % kinds[rng.randi_range(0, kinds.size() - 1)],
+					Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(p.x, 0.0, p.y)))
 
 
 ## Odcinek murku od a do b (wzdłuż osi X albo Z): ściana, słupki na końcach i co PILLAR_STEP, czapa.
