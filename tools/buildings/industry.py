@@ -17,7 +17,7 @@ def dock(m, u, y=1.1, h=2.9):
     f.box(u - 1.7, u + 1.7, y - .25, y - .1, 0, .45, "yellow")
     for s in (-1.1, 1.1):
         f.box(u + s - .15, u + s + .15, .45, .85, 0, .2, "black", "d")
-    f.box(u - 1.9, u + 1.9, y + h + .5, y + h + .6, 0, 1.1, "metal_dark", back=True)
+    f.box(u - 1.9, u + 1.9, y + h + .36, y + h + .44, 0, .62, "metal_dark", back=True)
     f.box(u + 1.9, u + 2.15, 1.6, 2.1, 0, .12, "yellow", "d")
 
 
@@ -51,7 +51,10 @@ def hala(name, w, d, h=5.6, docks=2, office=True, saw=False, slot="corr"):
         n.garage(a + W * .45, gw, min(4.0, h - 1.3), glaze=True, sur="yellow")
         if W - gw > 3.2:
             n.door(a + W * .45 + gw / 2 + 1.1, 1.0, 2.15, .02, "metal_dark", fr="frame_dark")
-    n.sign(a + W * .5, h - .85, min(.72, W / 8.6), "sign_ind")
+    if k:            # nad daszkami ramp, pod samym okapem
+        n.sign(a + W * .5, h - (.5 if saw else .34), min(.56, W / 8.6), "sign_ind")
+    else:
+        n.sign(a + W * .5, h - .85, min(.72, W / 8.6), "sign_ind")
     for f in (m.e, m.w, m.s):
         c = max(2, round(f.w / 3.4))
         f.row(c, h - 1.9, f.w / c - 1.0, .95, .3, fr="frame_dark", nx=4, sill="metal_dark", rev="frame_dark")
@@ -132,7 +135,10 @@ def fabryka(name, w, d, floors=2, stack=True):
     g.box(-x * .7, x * .7, y - .3, y + .9, -.9, .9, "wood_dark")     # latarnia
     g.poly([V(-x * .7, y, -.92), V(x * .7, y, -.92), V(x * .7, y + .8, -.92), V(-x * .7, y + .8, -.92)], "glass_curtain", V(0, 0, -1), rnd=.4, uv2=[(0, 0), (8, 0), (8, 1), (0, 1)])
     g.gable(-x * .7, x * .7, -.9, .9, y + .9, .45, "x", .2, .2, "tile", th=.1, gutter=False)
-    n.quad(-min(4, w * .35), min(4, w * .35), H - .75, H - .75 + min(4, w * .35) / 4, .13, "sign_ind", rnd=.6) if w > 9 else None
+    if w > 9:        # szyld na gzymsie, ponad łukami okien
+        q = min(2.9, w * .3)
+        n.box(-q - .06, q + .06, H - .36, H - .24 + q / 4, 0, .27, "metal_dark")
+        n.quad(-q, q, H - .30, H - .30 + q / 4, .275, "sign_ind", rnd=.6)
     if stack:
         g.stack(x * .72, z * .45, H - 1, H + 11, .75)
     n.escape(w / 2 - W / 2, [fh * i + .6 for i in range(1, floors)], 2.2, .9) if floors > 1 else None

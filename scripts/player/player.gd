@@ -1718,9 +1718,9 @@ func _enter_seat(van: Van, seat_index: int) -> void:
 	grabber.release()
 	_crouching = false
 	_seat_yaw = 0.0
-	# Van: postać znika w kabinie, kamera zza auta (V = znad maski). Wózek: widok z fotela.
+	# W pojeździe zawsze kamera zza pojazdu (bez widoku z pierwszej osoby). Van chowa postać w kabinie.
 	visible = not van.hides_occupants()
-	_third_person = van.hides_occupants()
+	_third_person = true
 	if emotes.is_playing():
 		request_emote("")
 	_update_camera()
@@ -1768,10 +1768,6 @@ func _seated_process(delta: float) -> void:
 	if not is_instance_valid(vehicle):
 		_leave_seat()
 		return
-	if Input.is_action_just_pressed("camera_toggle") and not Settings.input_blocked():
-		_third_person = not _third_person
-		_update_camera()
-
 	var t: Transform3D = vehicle.seat_transform(seat)
 	global_basis = t.basis              # ciało siedzi nieruchomo przodem do kierownicy...
 	head.rotation.y = _seat_yaw         # ...a mysz obraca tylko głowę (i kamerę FPP)
@@ -1780,7 +1776,7 @@ func _seated_process(delta: float) -> void:
 
 	if AwardTracker.active:
 		AwardTracker.local_add("driver_time" if seat == Van.SEAT_DRIVER else "passenger_time", delta)
-	var keys: String = "[%s] Wysiądź   •   [%s] Kamera" % [Settings.event_text("interact"), Settings.event_text("camera_toggle")]
+	var keys: String = "[%s] Wysiądź" % Settings.event_text("interact")
 	if seat == Van.SEAT_DRIVER:
 		var throttle: float = 0.0
 		var steer: float = 0.0

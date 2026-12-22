@@ -2,6 +2,8 @@
 wąska 6,4 / 8,2 m, szeroka 11,6 / 12,9 m; głębokość 6,3 / 9,0 / 11,2 m."""
 import math
 
+import numpy as np
+
 from geo import Geo, V
 
 PASTEL = [0, 1, 2, 3, 4, 5, 6, 7]
@@ -31,7 +33,7 @@ def chata(name, w, d, h=2.9, rise=2.6, slot="plaster", roof="tile", porch=False,
     m.s.plinth()
     n.plinth(gaps=[(-w * .02 - .6, -w * .02 + .6)])
     for s in (-1, 1):
-        n.pipe(s * (x - .12), .1, h - .25)
+        n.pipe(s * (x - .12), .1, h - .25, neck=.4)
     g.chimney(w * .22, z * .25, h + rise * .4, h + rise + .75)
     if porch:
         g.steps(w * .02, -z - 1.15, 1.8, 1)
@@ -100,6 +102,14 @@ def kostka(name, w, d, floors=2, stairs=True):
     else:
         n.win(ud, v2 + .85, 1.1, 1.35)
     n.balcony(w * .17, v2 + .05, w * .5, 1.15, g.rng.choice(["bars", "solid"]), junk=True)
+    if w > 9:        # szeroka kostka: okno kuchni, okienko przy narożniku i pionowe pasy przy klatce
+        n.win(-w * .075, base + .9, .8, 1.35, nx=1)
+        n.win(w * .4, base + .9, .75, 1.35, nx=1)
+        for s in (-1, 1):
+            n.box(ud + s * .72 - .11, ud + s * .72 + .11, base + 2.75, top + .1, 0, .04, "plaster2")
+        for v in np.arange(base + 3.0, top, .42):
+            for s in (-1, 1):
+                n.box(ud + s * .72 - .07, ud + s * .72 + .07, v, v + .14, .04, .055, "trim", "d")
     if w > 7.5 and floors > 1:
         n.win(w * .4, v2 + .85, .75, 1.35, nx=1)
     for fl in range(floors):
@@ -118,8 +128,8 @@ def kostka(name, w, d, floors=2, stairs=True):
     g.box(-x - ov + .1, x + ov - .1, top + .45, top + .5, -z - ov + .1, z + ov - .1, "bitumen", skip=("y0",))
     g.chimney(x * .3, z * .3, top + .45, top + 1.5, .9, .45)
     g.antenna(-x * .4, z * .4, top + .5, 2.2)
-    m.w.pipe(-d / 2 + .2, .1, top + .25)
-    m.e.pipe(d / 2 - .2, .1, top + .25)
+    m.w.pipe(-d / 2 + .2, .1, top + .25, neck=.4)
+    m.e.pipe(d / 2 - .2, .1, top + .25, neck=.4)
     return g
 
 
@@ -256,8 +266,8 @@ def rodzinny(name, w, d, slot="plaster", roof="tile", bay=False):
         f.band(2.95, .14, .05, ext=False)
     m.w.plinth(); m.s.plinth(); s.e.plinth()
     n.plinth(gaps=[(ud - .75, ud + .75)])
-    n.pipe(-W / 2 + .15, .1, 5.5)
-    n.pipe(W / 2 - .15, .1, 5.5)
+    n.pipe(-W / 2 + .15, .1, 5.5, neck=.4)
+    n.pipe(W / 2 - .15, .1, 5.5, neck=.4)
     g.chimney(-x * .45, z * .3, 6.6, 8.6, .8)
     g.dish((gx + .05, 4.9, -z + 1.2), (.6, .5, -.8))
     s.e.meter(-2.2)
@@ -307,7 +317,7 @@ def parterowy(name, w, d, slot="plaster", roof="tile", gar=True, cols=False):
         f.row(2, .9, 1.1, 1.4, .6)
         f.plinth()
     for s in (-1, 1):
-        n.pipe(s * (x - .12), .1, h - .1)
+        n.pipe(s * (x - .12), .1, h - .1, neck=.4)
     m.e.meter(0)
     g.chimney(x * .35, z * .35, h + rise * .3, h + rise + .5, .8)
     if not cols:
@@ -429,8 +439,8 @@ def blizniak(name, w, d):
         f.meter(-2.5)
     g.chimney(0, z * .25, 7.0, 8.9, 1.3, .5)
     g.dish((-x + .3, 5.3, -z - .1), (-.4, .5, -.9))
-    A.n.pipe(-A.n.w / 2 + .15, .1, 5.4)
-    B.n.pipe(B.n.w / 2 - .15, .1, 5.4)
+    A.n.pipe(-A.n.w / 2 + .15, .1, 5.4, neck=.4)
+    B.n.pipe(B.n.w / 2 - .15, .1, 5.4, neck=.4)
     return g
 
 
@@ -464,7 +474,7 @@ def mansarda(name, w, d, slot="brick"):
         f.plinth()
     n.plinth(gaps=[(w * .28 - .75, w * .28 + .75)])
     g.chimney(-x * .5, z * .3, 7.8, 9.4, .9, .45)
-    n.pipe(-w / 2 + .12, .1, 5.6)
+    n.pipe(-w / 2 + .12, .1, 5.6, neck=.4)
     return g
 
 

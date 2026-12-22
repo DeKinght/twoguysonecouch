@@ -13,7 +13,7 @@ extends RefCounted
 ## Na koniec odcinki zablokowane przez coś twardego (budynek, drzewo, ławka) są usuwane.
 
 ## Miejsce czekania przed pasami: tyle od osi jezdni (tuż przy krawężniku) [m].
-const CURB: float = 4.6
+const CURB: float = 3.9
 ## Ślepy koniec chodnika: tyle od środka modułu wzdłuż ulicy [m].
 const DEAD_END: float = 3.6
 const SAMPLE_STEP: float = 0.45

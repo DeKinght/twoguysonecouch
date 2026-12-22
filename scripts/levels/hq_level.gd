@@ -106,6 +106,8 @@ var _lamps: Array = []
 var _off_material: StandardMaterial3D
 var world: WorldGenerator
 var _gate: Door
+## Dźwięki otoczenia (wiatr, ptaki, liście, miasto, świetlówki, trzaski hali) - Ambience.
+var ambience: Ambience
 
 
 func _ready() -> void:
@@ -156,6 +158,7 @@ func _setup_runtime(layout: Node3D) -> void:
 			mi.create_trimesh_collision()
 	_build_stair_ramps(layout)
 	_build_lamps(layout, building)
+	_build_ambience()
 
 	var monitor := layout.find_child("PCMonitor", true, false) as Node3D
 	if monitor != null:
@@ -386,6 +389,19 @@ func _build_lamps(layout: Node3D, building: Node3D) -> void:
 			break
 
 
+func _build_ambience() -> void:
+	ambience = Ambience.new()
+	ambience.name = "Ambience"
+	ambience.indoor_check = _is_inside_hq
+	var buzzing: Array[Vector3] = []
+	for entry: Array in _lamps:
+		var at: Vector3 = (entry[0] as Node3D).global_position
+		if _is_inside_hq(at):  # świetlówki w środku brzęczą, latarnie na dworze nie
+			buzzing.append(at)
+	ambience.lamp_points = buzzing
+	add_child(ambience)
+
+
 func _make_lamp_light(spec: Dictionary) -> Light3D:
 	var light: Light3D
 	if spec.has("spot"):
@@ -446,6 +462,8 @@ func _rpc_flicker(index: int) -> void:
 	var light: Light3D = _lamps[index][0]
 	var fixture := _lamps[index][1] as MeshInstance3D
 	light.visible = false
+	if ambience != null:
+		ambience.play_at("lamp_flicker", light.global_position, -4.0, 3.0, 30.0)
 	if _off_material == null:
 		_off_material = _flat(Color(0.55, 0.53, 0.5))  # zgaszona lampa
 	var on_material: Material = fixture.material_override if fixture != null else null
@@ -492,6 +510,8 @@ func _on_job_state(pc: JobComputer) -> void:
 			_park_vehicles()
 			_retire_world(world)
 			world = null
+			if ambience != null:
+				ambience.set_city(null)
 			pc.session = null
 		return
 	if world != null or pc.world_seed == 0 or _loading_job:
@@ -520,10 +540,10 @@ func _on_job_state(pc: JobComputer) -> void:
 	world.free_roam = free
 	add_child(world)
 	world.generate(pc.world_seed)
-	if free:
-		pass  # wolna jazda: bez przebiegu zlecenia (paska, czasu, mebli)
-	else:
+	if not free:  # wolna jazda: bez przebiegu zlecenia (paska, czasu, mebli)
 		_start_session(pc, job)
+	if ambience != null:
+		ambience.set_city(world)
 	# Shadery miasta kompilujemy teraz, pod paskiem, a nie w czasie jazdy (patrz ShaderWarmup).
 	if ShaderWarmup.available():
 		bar.set_sub("Przygotowywanie grafiki...")

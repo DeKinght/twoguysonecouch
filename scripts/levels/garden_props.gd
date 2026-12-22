@@ -121,10 +121,13 @@ func build() -> void:
 		for part: Array in spec["parts"]:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_custom_data = CityDecorCatalog.owns(part[2])
 			mm.mesh = part[0]
 			mm.instance_count = ids.size()
 			for k in ids.size():
 				mm.set_instance_transform(k, _xf[ids[k]] * (part[1] as Transform3D))
+				if mm.use_custom_data:
+					mm.set_instance_custom_data(k, CityDecorCatalog.look(_xf[ids[k]].origin))
 			var mmi := MultiMeshInstance3D.new()
 			mmi.multimesh = mm
 			if part[2] != null:
@@ -477,6 +480,9 @@ func _spawn_item(i: int, vel: Vector3, from: Vector3) -> Grabbable:
 		mi.transform = to_body * (part[1] as Transform3D)
 		if part[2] != null:
 			mi.material_override = part[2]
+		if CityDecorCatalog.owns(part[2]):   # te same kolory, co stojąca rzecz
+			var look: Color = CityDecorCatalog.look(base.origin)
+			mi.set_instance_shader_parameter("look", Vector4(look.r, look.g, look.b, look.a))
 		mi.visibility_range_end = maxf(float(spec["fade"]), 120.0)
 		item.add_child(mi)
 	item.transform = global_transform.affine_inverse() * body_t

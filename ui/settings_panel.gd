@@ -10,6 +10,7 @@ var _fps_option: OptionButton
 var _traffic_option: OptionButton
 var _volume_value: Label
 var _bind_buttons: Dictionary = {}  ## akcja -> Button
+var _group_sliders: Dictionary = {}  ## grupa dźwięków -> [HSlider, Label]
 var _listening: String = ""
 
 
@@ -56,6 +57,29 @@ func _ready() -> void:
 	_volume_slider.scrollable = false
 	_volume_slider.value_changed.connect(func(v: float) -> void: Settings.set_master_volume(v))
 	add_child(_volume_slider)
+
+	# Grupy dźwięków - każda osobno (mnożą się z głośnością ogólną).
+	for entry: Array in Settings.SOUND_GROUPS:
+		var group: String = entry[0]
+		var row := HBoxContainer.new()
+		add_child(row)
+		var label := Label.new()
+		label.text = "    " + String(entry[1])
+		label.theme_type_variation = "MutedLabel"
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(label)
+		var value := Label.new()
+		row.add_child(value)
+		var slider := HSlider.new()
+		slider.min_value = 0.0
+		slider.max_value = 1.0
+		slider.step = 0.01
+		slider.value = float(Settings.group_volume.get(group, 1.0))
+		slider.custom_minimum_size = Vector2(0, 22)
+		slider.scrollable = false
+		slider.value_changed.connect(func(v: float) -> void: Settings.set_group_volume(group, v))
+		add_child(slider)
+		_group_sliders[group] = [slider, value]
 
 	# --- Mysz ---
 	var sens_row := HBoxContainer.new()
@@ -154,7 +178,9 @@ func _ready() -> void:
 	reset.pressed.connect(func() -> void:
 		Settings.reset_defaults()
 		_sens_slider.set_value_no_signal(Settings.sensitivity_mult)
-		_volume_slider.set_value_no_signal(Settings.master_volume))
+		_volume_slider.set_value_no_signal(Settings.master_volume)
+		for group: String in _group_sliders:
+			(_group_sliders[group][0] as HSlider).set_value_no_signal(float(Settings.group_volume.get(group, 1.0))))
 	add_child(reset)
 
 	Settings.changed.connect(_refresh)
@@ -214,6 +240,9 @@ func _refresh() -> void:
 		_fps_option.selected = maxi(0, Settings.FPS_OPTIONS.find(Settings.max_fps))
 	_volume_value.text = "Wyciszone" if Settings.master_volume <= 0.001 \
 			else "%d%%" % roundi(Settings.master_volume * 100.0)
+	for group: String in _group_sliders:
+		var v: float = float(Settings.group_volume.get(group, 1.0))
+		(_group_sliders[group][1] as Label).text = "Wyciszone" if v <= 0.001 else "%d%%" % roundi(v * 100.0)
 	for action: String in _bind_buttons:
 		if action != _listening:
 			(_bind_buttons[action] as Button).text = Settings.event_text(action)

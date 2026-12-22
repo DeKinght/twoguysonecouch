@@ -7,6 +7,7 @@ Podgląd: tools/preview/building_preview.tscn, miasto: tools/preview/city_previe
 """
 import os
 import sys
+from multiprocessing import Pool
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import houses
@@ -32,32 +33,45 @@ const DATA: Dictionary = {
 '''
 
 
+MODS = (houses, town, industry, shed)
+
+
+def one(job):
+    """Jeden budynek (w osobnym procesie): plik GLB, opis i wiersz katalogu."""
+    name, build, meta = MODS[job[0]].MODELS[job[1]]
+    g = build(name)
+    g.style = {"sub": "sub", "com": "com", "ind": "ind"}.get(meta["kind"])
+    g.finish()
+    g.write(f"{OUT}/{name}.glb")
+    b, d = len(g.tri["b"]) // 3, len(g.tri["d"]) // 3
+    f = [round(float(v), 3) for v in g.foot]
+    gd = lambda v: str(v).replace("True", "true").replace("False", "false")
+    col = [[round(float(q), 2) for q in c] for c in g.col]
+    op = [[float(o[0]), float(o[1]), o[2], float(o[3]), float(o[4])] for o in g.open]
+    return (f"{meta['kind']:5} {name:24} {f[1] - f[0]:5.1f} x {f[3] - f[2]:5.1f} x {g.h:5.1f} m  trójkąty {b:6} + {d:5}",
+            f'\t"{name}": {{"kind": "{meta["kind"]}", "foot": {f}, "h": {round(g.h, 2)}, "open": {gd(op)},\n'
+            f'\t\t"col": {col}, "walls": {meta["walls"]}, "roofs": {meta["roofs"]}}},\n', b + d)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     only = set(sys.argv[1:])
-    rows, total = [], 0
-    for mod in (houses, town, industry, shed):
-        for name, build, meta in mod.MODELS:
-            if only and name not in only:
-                continue
-            g = build(name)
-            g.finish()
-            g.write(f"{OUT}/{name}.glb")
-            b, d = len(g.tri["b"]) // 3, len(g.tri["d"]) // 3
-            total += b + d
-            f = [round(float(v), 3) for v in g.foot]
-            print(f"{meta['kind']:5} {name:24} {f[1] - f[0]:5.1f} x {f[3] - f[2]:5.1f} x {g.h:5.1f} m  trójkąty {b:6} + {d:5}")
-            gd = lambda v: str(v).replace("True", "true").replace("False", "false")
-            col = [[round(float(q), 2) for q in c] for c in g.col]
-            op = [[float(o[0]), float(o[1]), o[2], float(o[3]), float(o[4])] for o in g.open]
-            rows.append(f'\t"{name}": {{"kind": "{meta["kind"]}", "foot": {f}, "h": {round(g.h, 2)}, "open": {gd(op)},\n'
-                        f'\t\t"col": {col}, "walls": {meta["walls"]}, "roofs": {meta["roofs"]}}},\n')
+    jobs = [(m, k) for m, mod in enumerate(MODS) for k, (name, _, _) in enumerate(mod.MODELS) if not only or name in only]
+    with Pool(min(6, os.cpu_count() or 1)) as pool:
+        done = pool.map(one, jobs, chunksize=1)
+    rows = [r for _, r, _ in done]
+    for text, _, _ in done:
+        print(text)
+    total = sum(t for _, _, t in done)
     if not only:
+        import labels
         import signs
+        labels.make(f"{OUT}/labels.png")
         signs.make(f"{OUT}/signs.png")
         with open(CAT, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(HEAD + "".join(rows) + "}\n")
     print("razem", len(rows), "modeli,", total, "trójkątów")
 
 
-main()
+if __name__ == "__main__":
+    main()

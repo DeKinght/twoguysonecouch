@@ -112,6 +112,21 @@ var _fork_vis: float = 0.0  ## u klienta: wygładzona wysokość wideł
 var _in_fork: float = 0.0
 var _in_fork_stamp: float = -100.0
 var _snd_hydraulic: AudioStreamPlayer3D
+# Dźwięk (u każdego gracza, liczony z replikowanego stanu).
+var _snd_idle: AudioStreamPlayer3D
+var _snd_drive: AudioStreamPlayer3D
+var _snd_start: AudioStreamPlayer3D
+var _snd_gear: AudioStreamPlayer3D
+var _snd_brake: AudioStreamPlayer3D
+var _snd_door: Array[AudioStreamPlayer3D] = []  ## [lewe, prawe, tył]
+var _engine_on: bool = false
+var _engine_level: float = 0.0  ## 0..1, płynne wyciszanie po zgaszeniu
+var _start_timer: float = 0.0
+var _rpm: float = 0.0
+var _gear: int = 0  ## -1 wsteczny, 0.. biegi do przodu
+var _peak_speed: float = 0.0
+var _prev_seats: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+var _prev_door_open: bool = false
 var _fork_moving: float = 0.0
 var _load_area: Area3D  ## tuż nad ostrzami - co na nich leży
 var _forks_prev_xf: Transform3D  ## poza wideł w poprzedniej klatce fizyki (prędkość dla ragdolli)
@@ -241,6 +256,11 @@ func _corner_steer(_speed: float) -> float:
 
 
 func _stabilize() -> void:
+	pass
+
+
+## Ręczny w wózku tylko hamuje - bez jazdy bokiem.
+func _drift(_delta: float, _speed: float) -> void:
 	pass
 
 
@@ -927,3 +947,126 @@ func _setup_sync() -> void:
 	net_sync.replication_interval = 1.0 / 30.0
 	net_sync.public_visibility = not multiplayer.is_server()
 	add_child(net_sync)
+
+
+# --- Dźwięk --------------------------------------------------------------------------
+
+func _build_audio() -> void:
+	_snd_idle = _make_player("engine_idle", Vector3(0, 0.6, 1.3) * S, true, 10.0)
+	_snd_drive = _make_player("engine_drive", Vector3(0, 0.6, 1.3) * S, true, 12.0)
+	_snd_start = _make_player("engine_start", Vector3(0, 0.6, 1.3) * S, false, 10.0)
+	_snd_gear = _make_player("gear_shift", Vector3(0, 0.4, 0.6) * S, false, 5.0)
+	_snd_brake = _make_player("brake_hiss", Vector3(0, 0.3, -0.6) * S, false, 7.0)
+	_snd_door = [
+		_make_player("cab_enter", Vector3(0.76, 0.8, 0.75) * S, false, 5.0),
+		_make_player("cab_enter", Vector3(-0.76, 0.8, 0.75) * S, false, 5.0),
+		_make_player("door_slam", HINGE_U * S + Vector3(0, 0.5, 0), false, 6.0),
+	]
+	_snd_idle.volume_db = -80.0
+	_snd_drive.volume_db = -80.0
+
+
+func _make_player(file: String, pos: Vector3, looped: bool, unit_size: float) -> AudioStreamPlayer3D:
+	var player := AudioStreamPlayer3D.new()
+	var path: String = SOUND_DIR + file + ".ogg"
+	if ResourceLoader.exists(path):
+		var stream := load(path) as AudioStream
+		if looped and stream is AudioStreamOggVorbis:
+			stream = stream.duplicate()
+			(stream as AudioStreamOggVorbis).loop = true
+		player.stream = stream
+	player.position = pos
+	player.unit_size = unit_size
+	player.max_distance = 90.0
+	add_child(player)
+	return player
+
+
+func _play(player: AudioStreamPlayer3D, stream_file: String = "", pitch: float = 1.0) -> void:
+	if stream_file != "":
+		var path: String = SOUND_DIR + stream_file + ".ogg"
+		if ResourceLoader.exists(path):
+			player.stream = load(path)
+	if player.stream == null:
+		return
+	player.pitch_scale = pitch
+	player.play()
+
+
+## Silnik i efekty liczone z replikowanego stanu - brzmi tak samo u wszystkich.
+func _update_audio(delta: float) -> void:
+	if _snd_idle == null:
+		return
+	# Wsiadanie / wysiadanie z kabiny i drzwi paki.
+	for i in net_seats.size():
+		if net_seats[i] != _prev_seats[i]:
+			_play(_snd_door[mini(i, SEAT_PASSENGER)], "cab_enter" if net_seats[i] != 0 else "cab_exit")
+	if net_door_open != _prev_door_open:
+		_play(_snd_door[2], "door_slam", 0.8 if net_door_open else 1.0)
+	_prev_door_open = net_door_open
+
+	# Silnik: odpala się, gdy ktoś siądzie za kierownicą, gaśnie, gdy wysiądzie.
+	var want_on: bool = net_seats[SEAT_DRIVER] != 0
+	if want_on and not _engine_on:
+		_engine_on = true
+		_start_timer = 2.6  # rozruch, potem równa praca
+		_play(_snd_start)
+		_rpm = 0.0
+	elif not want_on and _engine_on:
+		_engine_on = false
+	_prev_seats = net_seats.duplicate()
+
+	_start_timer = maxf(0.0, _start_timer - delta)
+	var running: bool = _engine_on and _start_timer < 0.6
+	_engine_level = move_toward(_engine_level, 1.0 if running else 0.0, delta * (1.5 if running else 0.8))
+	if _engine_level <= 0.0:
+		if _snd_idle.playing:
+			_snd_idle.stop()
+			_snd_drive.stop()
+		_track_brake_hiss()
+		return
+	if not _snd_idle.playing:
+		_snd_idle.play()
+		_snd_drive.play()
+
+	# Obroty z prędkości i biegu (4 biegi + wsteczny); zmiana biegu = stuknięcie skrzyni.
+	var kmh: float = absf(net_speed) * 3.6
+	var gear: int = _gear
+	if net_speed < -0.5:
+		gear = -1
+	elif gear < 0:
+		gear = 0
+	else:
+		while gear < gear_top_speeds.size() - 1 and kmh > gear_top_speeds[gear] * 0.92:
+			gear += 1
+		while gear > 0 and kmh < gear_top_speeds[gear - 1] * 0.6:
+			gear -= 1
+	if gear != _gear:
+		if _engine_on and (gear == -1 or _gear == -1 or gear > _gear):
+			_play(_snd_gear, "", randf_range(0.95, 1.05))
+		if gear > _gear and _gear >= 0:
+			_rpm *= 0.55  # po zmianie w górę obroty spadają
+		_gear = gear
+	var top: float = reverse_speed_kmh if _gear < 0 else gear_top_speeds[_gear]
+	var low: float = 0.0 if _gear <= 0 else gear_top_speeds[_gear - 1] * 0.6
+	var target_rpm: float = clampf((kmh - low) / maxf(top - low, 1.0), 0.0, 1.0)
+	var throttle: float = absf(net_throttle)
+	if kmh < 3.0:
+		target_rpm = maxf(target_rpm, throttle * 0.45)  # gaz na postoju - silnik wkręca się
+	_rpm = move_toward(_rpm, target_rpm, delta * (2.0 if target_rpm > _rpm else 1.2))
+
+	var engine_load: float = clampf(throttle * 0.85 + _rpm * 0.25, 0.0, 1.0)
+	_snd_idle.pitch_scale = 0.9 + _rpm * 0.45
+	_snd_drive.pitch_scale = (0.8 + _rpm * 0.5) * (1.18 if net_boost else 1.0)
+	_snd_idle.volume_db = engine_volume_db + linear_to_db(maxf(0.001, _engine_level * lerpf(1.0, 0.3, engine_load)))
+	_snd_drive.volume_db = engine_volume_db + linear_to_db(maxf(0.001, _engine_level * (0.15 + engine_load * 0.85)))
+	_track_brake_hiss()
+
+
+## Syk hamulca pneumatycznego, gdy auto zatrzyma się po jeździe.
+func _track_brake_hiss() -> void:
+	var speed: float = absf(net_speed)
+	_peak_speed = maxf(_peak_speed, speed)
+	if speed < 0.4 and _peak_speed > 4.0:
+		_peak_speed = 0.0
+		_play(_snd_brake, "", randf_range(0.95, 1.05))

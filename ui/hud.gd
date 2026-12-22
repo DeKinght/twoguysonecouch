@@ -63,6 +63,7 @@ var _feed_box: VBoxContainer
 ## Wpisy listy szkód: {node: Label, expire: float}
 var _feed_entries: Array[Dictionary] = []
 var _alert_box: VBoxContainer
+var _vehicle_hud: HudVehicle
 
 
 func _ready() -> void:
@@ -99,6 +100,10 @@ func _ready() -> void:
 	_alert_box.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_alert_box.add_theme_constant_override("separation", 8)
 	_root.add_child(_alert_box)
+	_vehicle_hud = HudVehicle.new()
+	_vehicle_hud.player = get_parent() as Player
+	_vehicle_hud.make_keycap = _keycap
+	_root.add_child(_vehicle_hud)
 	_root.add_child(Notebook.new())
 	add_to_group("hud")
 	UITheme.ignore_mouse(_root)
@@ -125,6 +130,9 @@ func _process(delta: float) -> void:
 	_job_bar.offset_top = move_toward(_job_bar.offset_top, job_top, delta * 200.0)
 	_help_idle += delta
 	var help_alpha: float = 1.0 if _help_idle < HELP_IDLE else HELP_DIM
+	var p := get_parent() as Player
+	if p != null and p.vehicle != null:
+		help_alpha = 0.0  # w pojeździe klawisze pokazuje HudVehicle
 	_help_panel.modulate.a = move_toward(_help_panel.modulate.a, help_alpha, delta * 1.5)
 
 
@@ -254,7 +262,7 @@ func _refresh_prompt() -> void:
 	var to_move: bool = false
 	var player := get_parent() as Player
 	if player != null and player.vehicle != null:
-		title = player.interact_hint
+		pass  # w pojeździe wszystko pokazuje HudVehicle (prędkościomierz + klawisze)
 	elif grabber.held != null and is_instance_valid(grabber.held):
 		var h: Grabbable = grabber.held
 		title = "Trzymasz: %s" % h.item_name
@@ -337,7 +345,8 @@ func _refresh_crosshair() -> void:
 	var player := get_parent() as Player
 	if player != null:
 		_stamina.set_value(player.stamina, player.exhausted)
-	_crosshair.visible = player == null or player.emotes == null or not player.emotes.is_playing()
+	var in_vehicle: bool = player != null and player.vehicle != null
+	_crosshair.visible = not in_vehicle and (player == null or player.emotes == null or not player.emotes.is_playing())
 	var holding: bool = is_instance_valid(grabber.held)
 	_crosshair.set_state(is_instance_valid(grabber.looked_at) or _usable() != null, holding)
 	_crosshair.progress = player.pocketing.progress() if player != null and player.pocketing != null else -1.0

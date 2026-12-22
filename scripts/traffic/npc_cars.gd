@@ -64,7 +64,7 @@ static func load_scene(car_name: String) -> PackedScene:
 
 
 ## Wspólny materiał floty na wszystkich siatkach + lakier (indeks PALETTE) tego egzemplarza.
-static func apply_paint(visual: Node, paint: int) -> void:
+static func apply_paint(visual: Node, paint: int, lights: bool = true) -> void:
 	if _material == null:
 		_material = ShaderMaterial.new()
 		_material.shader = load(SHADER)
@@ -72,6 +72,7 @@ static func apply_paint(visual: Node, paint: int) -> void:
 		mi.material_override = _material
 		if not String(mi.name).begins_with("wheel"):
 			mi.set_instance_shader_parameter("paint", PALETTE[posmod(paint, PALETTE.size())])
+			mi.set_instance_shader_parameter("lights", 1.0 if lights else 0.0)
 
 
 ## Losowanie z wagami z kolumny `column` CARS (0 = ulica, 1 = parking). Zwraca indeks w names().

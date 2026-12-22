@@ -18,7 +18,8 @@ extends Node3D
 ## jest liczona u każdego tak samo. Ścieżka węzła ("World/Lamps") i numery latarń są takie
 ## same u wszystkich (miasto generuje się z tego samego ziarna).
 
-const MODEL: String = "res://assets/models/city/streetlight.gltf"
+## Rodzaje latarni (CityDecorCatalog): 0 - zwykła z ramieniem (lokalne -X), 1 - klasyczna w śródmieściu.
+const MODELS: Array[String] = ["lampa_a", "lampa_b"]
 const BREAK_SPEED: float = 15.0 / 3.6
 const RESPAWN_AFTER: float = 25.0
 const RESPAWN_FAR: float = 30.0
@@ -28,15 +29,14 @@ const CHUNK: float = 72.0
 const FADE_END: float = 140.0
 const FADE_MARGIN: float = 35.0
 
-var scale_factor: float = 4.5
-## [pozycja podstawy, obrót Y] każdej latarni (numer = indeks).
+## [pozycja podstawy, obrót Y, rodzaj] każdej latarni (numer = indeks).
 var lamps: Array = []
 
 var _broken: Dictionary = {}       ## numer -> {"t": czas przewrócenia, "node": leżąca latarnia}
 var _shapes: Array[CollisionShape3D] = []
-var _chunk_mms: Dictionary = {}    ## kwadrat -> [MultiMesh dla każdej części modelu]
+var _chunk_mms: Dictionary = {}    ## [kwadrat, rodzaj] -> [MultiMesh dla każdej części modelu]
 var _slot: Array = []              ## numer latarni -> [kwadrat, indeks w jego MultiMesh-ach]
-var _parts: Array = []             ## [siatka, transform lokalny, materiał] modelu latarni
+var _parts: Array = []             ## rodzaj -> [[siatka, transform lokalny, materiał], ...]
 var _grid: Dictionary = {}         ## Vector2i -> [numery]
 var _time: float = 0.0
 var _respawn_timer: float = 1.0
@@ -44,36 +44,33 @@ var _extents: Dictionary = {}      ## pojazd -> Vector2 (połowa szerokości, po
 var _spark_mat: StandardMaterial3D
 
 
-func add(pos: Vector3, rot: float) -> void:
-	lamps.append([pos, rot])
+func add(pos: Vector3, rot: float, kind: int = 0) -> void:
+	lamps.append([pos, rot, kind])
 
 
 ## Po wygenerowaniu miasta: rysowanie i kolizje.
 func build() -> void:
-	if lamps.is_empty() or not ResourceLoader.exists(MODEL):
+	if lamps.is_empty():
 		return
-	var model: Node3D = (load(MODEL) as PackedScene).instantiate()
-	for node in model.find_children("*", "MeshInstance3D", true, false):
-		var mi := node as MeshInstance3D
-		var t := Transform3D.IDENTITY
-		var p: Node = mi
-		while p != model and p is Node3D:
-			t = (p as Node3D).transform * t
-			p = p.get_parent()
-		_parts.append([mi.mesh, t, mi.material_override])
-	model.free()
+	for name: String in MODELS:
+		var model: Node3D = (load(CityDecorCatalog.path(name)) as PackedScene).instantiate()
+		var list: Array = []
+		for node in model.find_children("*", "MeshInstance3D", true, false):
+			list.append([(node as MeshInstance3D).mesh, Transform3D.IDENTITY, CityDecorCatalog.MATERIAL])
+		_parts.append(list)
+		model.free()
 	var by_chunk: Dictionary = {}
 	for i in lamps.size():
 		var pos: Vector3 = lamps[i][0]
-		var key := Vector2i(floori(pos.x / CHUNK), floori(pos.z / CHUNK))
+		var key := Vector3i(floori(pos.x / CHUNK), floori(pos.z / CHUNK), lamps[i][2])
 		if not by_chunk.has(key):
 			by_chunk[key] = []
 		_slot.append([key, (by_chunk[key] as Array).size()])
 		(by_chunk[key] as Array).append(i)
-	for key: Vector2i in by_chunk:
+	for key: Vector3i in by_chunk:
 		var ids: Array = by_chunk[key]
 		var list: Array = []
-		for part: Array in _parts:
+		for part: Array in _parts[key.z]:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.mesh = part[0]
@@ -111,7 +108,7 @@ func build() -> void:
 
 
 func _lamp_transform(i: int) -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, float(lamps[i][1])).scaled(Vector3.ONE * scale_factor), lamps[i][0])
+	return Transform3D(Basis(Vector3.UP, float(lamps[i][1])), lamps[i][0])
 
 
 func is_broken(i: int) -> bool:
@@ -202,7 +199,7 @@ func _try_respawn(traffic: Node) -> void:
 			var lying: Node3D = _broken[i]["node"]
 			var pts: Array[Vector3] = [pos + Vector3(0, 1.0, 0), pos + Vector3(0, 3.0, 0)]
 			if lying != null and is_instance_valid(lying):
-				pts.append(lying.global_transform * Vector3(0, POLE_HEIGHT * 0.7 / scale_factor, 0))
+				pts.append(lying.global_transform * Vector3(0, POLE_HEIGHT * 0.7, 0))
 			if traffic.call("seen_by_anyone", pts):
 				continue
 		if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
@@ -249,7 +246,7 @@ func _rpc_restore(i: int) -> void:
 	_shapes[i].set_deferred("disabled", false)
 	var list: Array = _chunk_mms[_slot[i][0]]
 	for k in list.size():
-		(list[k] as MultiMesh).set_instance_transform(_slot[i][1], _lamp_transform(i) * (_parts[k][1] as Transform3D))
+		(list[k] as MultiMesh).set_instance_transform(_slot[i][1], _lamp_transform(i) * (_parts[lamps[i][2]][k][1] as Transform3D))
 
 
 ## Latarnia pada w stronę uderzenia: obrót wokół podstawy (przyspiesza jak prawdziwy słup),
@@ -262,8 +259,8 @@ func _fall(i: int, dir: Vector3, speed: float) -> Node3D:
 	pivot.global_position = base
 	var visual := Node3D.new()
 	pivot.add_child(visual)
-	visual.transform = Transform3D(Basis(Vector3.UP, float(lamps[i][1])).scaled(Vector3.ONE * scale_factor), Vector3.ZERO)
-	for part: Array in _parts:
+	visual.transform = Transform3D(Basis(Vector3.UP, float(lamps[i][1])), Vector3.ZERO)
+	for part: Array in _parts[lamps[i][2]]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = part[0]
 		mi.transform = part[1]

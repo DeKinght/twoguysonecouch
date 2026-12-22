@@ -28,12 +28,9 @@ const ORIGIN: Vector2 = Vector2(-14.5, -1.3)   ## środek modułu (0, 0) - ulica
 const LINES_TOTAL: int = 9
 const LINES_MIN_SIDE: int = 2
 const REMOVE_CHANCE: float = 0.3
-const CITY: String = "res://assets/models/city/%s.gltf"
-const NATURE: String = "res://assets/models/nature/%s.gltf"
 const S_CITY: float = 4.5               ## skala modeli KayKit City (kafel 2 j. = 9 m)
 const S_CAR: float = S_CITY * 0.9       ## auta KayKit o 10% mniejsze (mieszczą się na pasach)
 const CAR_BOX: Vector3 = Vector3(1.71, 1.35, 3.78)  ## kolizja zaparkowanego auta
-const ROAD_FLAT: float = 0.25           ## spłaszczenie kafli (krawężnik ~3 cm zamiast 11)
 
 ## Działka Siedziby = cały kwartał między ulicami (kolumny 1..3, wiersze 1..2): budynek
 ## (x -2,7..14,1, z 4,2..20,6) z podjazdem od zachodu; murek stoi tuż przy chodnikach.
@@ -50,7 +47,6 @@ const DIRS: Dictionary = {N: Vector2i(0, -1), E: Vector2i(1, 0), S: Vector2i(0, 
 const SUB: String = "res://assets/models/suburban/%s.glb"
 const COM: String = "res://assets/models/commercial/%s.glb"
 const IND: String = "res://assets/models/industrial/%s.glb"
-const FURN: String = "res://assets/models/furniture/%s.glb"
 
 ## Dzielnice. Każdy moduł dostaje ocenę dla każdej z nich (odległość od "centrum" dzielnicy
 ## + płynny szum) i wygrywa najlepsza - granice są nieregularne, a w pasie przejściowym
@@ -67,10 +63,6 @@ const TOWER_RADIUS: float = 75.0         ## tyle [m] od środka śródmieścia r
 const PAIR_CHANCE: Dictionary = {SUBURBAN: 0.55, COMMERCIAL: 0.45, INDUSTRIAL: 0.55}
 ## Szansa, że działka zostanie pusta (ogród / parking / plac) - przerywa monotonne pierzeje.
 const VACANT_CHANCE: Dictionary = {SUBURBAN: 0.07, COMMERCIAL: 0.06, INDUSTRIAL: 0.1}
-## Alternatywne palety kolorów z paczki Kenney (kontenery, zbiorniki).
-const VARIATIONS: Dictionary = {
-	"industrial": ["variation-a", "variation-b", "variation-c"],
-}
 ## [cofnięcie od ulicy: min, max udziału wolnego miejsca], przesunięcie w bok, maks. obrót [°]
 ## Śródmieście stoi równo w pierzei, ściana w ścianę.
 const PLACEMENT: Dictionary = {
@@ -85,9 +77,6 @@ const HQ_CENTER: Vector2 = Vector2(3.5, 12.2)
 const SHOP_WALK: float = 1.6
 const WALK_LINE: float = 3.7
 
-const TREES: Array[String] = ["Tree_1_A_Color1", "Tree_1_B_Color1", "Tree_2_A_Color1", "Tree_2_B_Color1",
-		"Tree_3_A_Color1", "Tree_4_A_Color1", "Tree_4_B_Color1"]
-const BUSHES: Array[String] = ["Bush_1_A_Color1", "Bush_2_A_Color1", "Bush_2_C_Color1", "Bush_4_A_Color1"]
 const CARS: Array[String] = ["car_sedan", "car_hatchback", "car_stationwagon", "car_taxi"]
 
 signal generated
@@ -119,6 +108,8 @@ var _building_batches: Dictionary = {}  ## [ścieżka budynku, w tle?, kwadrat x
 var _collision: StaticBody3D
 ## Latarnie (osobno - da się je przewrócić autem).
 var lamps: StreetLamps
+## Dekoracje: mała architektura, parki, place (modele z tools/decor).
+var decor: CityDecor
 ## Ogrodzenia ogrodów na przedmieściach (też da się je staranować).
 var fences: GardenFences
 var props: GardenProps
@@ -158,7 +149,6 @@ func generate(world_seed: int) -> void:
 	add_child(_collision)
 	lamps = StreetLamps.new()
 	lamps.name = "Lamps"
-	lamps.scale_factor = S_CITY
 	add_child(lamps)
 	fences = GardenFences.new()
 	fences.name = "Fences"
@@ -169,6 +159,7 @@ func generate(world_seed: int) -> void:
 	props.name = "Props"
 	add_child(props)
 	suburb.props = props
+	decor = CityDecor.new(self)
 
 	_make_lines()
 	_make_edges()
@@ -185,7 +176,6 @@ func generate(world_seed: int) -> void:
 	_build_ground()
 	_build_roads()
 	suburb.define_fences()
-	suburb.define_props()
 	_build_blocks()
 	_register_walkways()
 	suburb.build_sidewalks()
@@ -598,7 +588,6 @@ func _build_ground() -> void:
 
 
 func _build_roads() -> void:
-	var y: float = -(0.073 * S_CITY * ROAD_FLAT) + 0.004  # asfalt 4 mm nad ziemią
 	var keys: Array = _road_mask.keys()
 	keys.sort()
 	for m: Vector2i in keys:
@@ -607,29 +596,30 @@ func _build_roads() -> void:
 		var base: int
 		match _bits(mask):
 			4:
-				tile = "road_junction"
+				tile = "ulica_krzyz"
 				base = N | E | S | W
 			3:
-				tile = "road_tsplit"
+				tile = "ulica_t"
 				base = N | E | S
 			2:
 				if mask == (N | S) or mask == (E | W):
 					tile = "road_straight"
 					base = N | S
 					if _is_crossing_spot(m) and _rng.randf() < 0.5:
-						tile = "road_straight_crossing"
+						tile = "ulica_pasy"
 						crossings[m] = true
 				else:
-					tile = "road_corner"
+					tile = "ulica_zakret"
 					base = E | S
 			_:
 				tile = "road_straight"
 				base = N | S
 		var rot: float = _rotation_for(base, mask)
-		var t := Transform3D(Basis(Vector3.UP, rot).scaled(Vector3(S_CITY, S_CITY * ROAD_FLAT, S_CITY)),
-				_center(m) + Vector3(0, y, 0))
-		_add(CITY % tile, t)
-		if tile == "road_straight" and not _edge.stubs.has(m):
+		var straight: bool = tile == "road_straight"
+		if straight:   # wpusty i włazy tylko na części kafli (z położenia, bez losowania)
+			tile = ["ulica_a", "ulica_a", "ulica_b", "ulica_b", "ulica_c"][absi(hash(m)) % 5]
+		_add(CityDecorCatalog.path(tile), Transform3D(Basis(Vector3.UP, rot), _center(m) + Vector3(0, 0.004, 0)))  # asfalt 4 mm nad ziemią
+		if straight and not _edge.stubs.has(m):
 			_to_decorate.append([m, mask])
 
 
@@ -650,24 +640,27 @@ func _decorate_straight(m: Vector2i, mask: int) -> void:
 			or _type.get(m - (Vector2i(0, 1) if along_x else Vector2i(1, 0)), EMPTY) == TARGET:
 		return
 	var lamp_side: float = 0.0
+	var parked_side: Array = []
 	if _rng.randf() < 0.4:
 		var side: float = 1.0 if _rng.randf() < 0.5 else -1.0
 		lamp_side = side
-		var pos: Vector3 = c + perp * (3.8 * side)
+		var pos: Vector3 = c + perp * (3.95 * side)  # za krawężnikiem
 		var to_road: Vector3 = -perp * side
 		var rot: float = atan2(to_road.z, -to_road.x)  # ramię latarni = lokalne -X
 		if not _near_gate(pos, GATE_W * 0.5 + 1.0):
-			lamps.add(pos, rot)  # (rysowanie, kolizja i przewracanie - StreetLamps)
+			lamps.add(pos, rot, 1 if _district_of(m + (Vector2i(0, int(side)) if along_x else Vector2i(int(side), 0))) == COMMERCIAL else 0)  # (rysowanie, kolizja i przewracanie - StreetLamps)
 	var step := Vector2i(1, 0) if along_x else Vector2i(0, 1)
 	var calm: bool = _road_mask.get(m + step, 0) == mask and _road_mask.get(m - step, 0) == mask
 	if _rng.randf() < 0.1 and calm:
-		# Zaparkowane na poboczu, dwoma kołami na chodniku (pasy zostają wolne dla ruchu),
+		# Zaparkowane na poboczu, dwoma kołami na chodniku, przed linią pieszych (pasy zostają wolne dla ruchu),
 		# nie tuż przy skrzyżowaniu ani zakręcie (tam auta skręcają szerzej).
 		var side: float = -lamp_side if lamp_side != 0.0 else (1.0 if _rng.randf() < 0.5 else -1.0)
 		var pos: Vector3 = c + perp * (3.75 * side) + Vector3(0, 0.243, 0)
 		var heading: float = (PI * 0.5 if along_x else 0.0) + (PI if _rng.randf() < 0.5 else 0.0)
 		if not _near_gate(pos, GATE_W * 0.5 + 2.5):
 			add_parked(pos, heading)
+			parked_side = [side]
+	decor.street(m, along_x, parked_side, calm, lamp_side)
 
 
 func _near_hq_entrance(p: Vector3) -> bool:
@@ -889,6 +882,7 @@ func _put_building(path: String, place: Vector3, rot: float, look: Color, solid:
 	var c: Vector3 = box.get_center()
 	var pos: Vector3 = place - b * Vector3(c.x, 0.0, c.z) + Vector3(0, 0.012, 0)
 	_add_building(path, Transform3D(b, pos), look)
+	decor.clear_openings(path, b, pos)
 	if solid:
 		_building_collider(path, b, pos, rot)
 		if building_info(path)["kind"] in ["sub", "com", "ind"]:
@@ -944,13 +938,6 @@ func _pick_model(district: int, lot: Vector2, avoid: Array = [], at: Vector3 = V
 	if not avoid.is_empty() and int(look.r) == int(String(avoid[-1]).get_slice("|", 1)):
 		look = building_look(pick, _rng)  # sąsiad ma ten sam kolor - jeszcze jedno losowanie
 	return [building_path(pick), look]
-
-
-func _kit_of(path: String) -> String:
-	for kit: String in VARIATIONS:
-		if path.contains("/" + kit + "/"):
-			return kit
-	return ""
 
 
 ## Ścieżka do drzwi i podjazd do bramy garażowej (położenie odczytane z modelu domu),
@@ -1016,16 +1003,17 @@ func _suburban_garden(center: Vector3, d: int, lot: Vector2, setback: float, gap
 			if absf(off - g[0]) < half + g[1]:
 				return false
 		return true
-	var tree_at: Vector3 = center + along * (lot.x * 0.5 - 0.8) * tree_side + to_road * (lot.y * 0.5 - 0.7)
+	var tree_at: Vector3 = center + along * (lot.x * 0.5 - 0.8) * tree_side + to_road * (lot.y * 0.5 - 1.4)  # za linią marszu pieszych
 	if _rng.randf() < 0.7 and free.call((lot.x * 0.5 - 0.8) * tree_side, 0.6) and not _in_house(tree_at, 0.5):
 		var p: Vector3 = tree_at
-		_add(SUB % ("tree-large" if _rng.randf() < 0.5 else "tree-small"), Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * 8.0), p))
-		_box_collider(p + Vector3(0, 1.5, 0), Vector3(0.5, 3.0, 0.5), 0.0)
+		decor.put(CityDecor.YOUNG[_rng.randi_range(0, CityDecor.YOUNG.size() - 1)], p, _rng.randf() * TAU, _rng.randf_range(1.0, 1.25))
+		_box_collider(p + Vector3(0, 1.5, 0), Vector3(0.3, 3.0, 0.3), 0.0)
 	var pl_side: float = 1.0 if _rng.randf() < 0.5 else -1.0
-	var planter_at: Vector3 = center - along * (lot.x * 0.5 - 1.2) * pl_side + to_road * (lot.y * 0.5 - 0.5)
-	if _rng.randf() < 0.5 and free.call(-(lot.x * 0.5 - 1.2) * pl_side, 0.5) and not _in_house(planter_at, 0.3):
+	var planter_at: Vector3 = center - along * (lot.x * 0.5 - 1.2) * pl_side + to_road * (lot.y * 0.5 - 1.3)
+	if _rng.randf() < 0.5 and free.call(-(lot.x * 0.5 - 1.2) * pl_side, 0.5) and not _in_house(planter_at, 0.3) \
+			and planter_at.distance_to(tree_at) > 1.0:
 		var p2: Vector3 = planter_at
-		_add(SUB % "planter", Transform3D(Basis(Vector3.UP, rot).scaled(Vector3.ONE * 4.0), p2))
+		decor.put(["donica_b", "donica_c", "donica_d"][_rng.randi_range(0, 2)], p2, rot + PI)
 	if setback > 1.6 and _rng.randf() < 0.35:
 		# Niski żywopłot wzdłuż chodnika z przerwą na wejście (bez kolizji - to tylko krzaki).
 		var n: int = int(lot.x / 0.9)
@@ -1033,8 +1021,10 @@ func _suburban_garden(center: Vector3, d: int, lot: Vector2, setback: float, gap
 			var t: float = (k + 0.5) / n - 0.5
 			if not free.call(t * lot.x, 0.45) or (gaps.is_empty() and absf(t) < 0.12):
 				continue
-			var p3: Vector3 = center + to_road * (lot.y * 0.5 - 0.3) + along * t * lot.x
-			_add(NATURE % "Bush_2_A_Color1", Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(1.6, 2.0)), p3))
+			var p3: Vector3 = center + to_road * (lot.y * 0.5 - 1.3) + along * t * lot.x
+			if _in_house(p3, 0.4):
+				continue
+			decor.put("krzak_kula", p3, _rng.randf() * TAU, _rng.randf_range(0.75, 0.95))
 
 
 ## Wnętrze kwartału zależnie od dzielnicy.
@@ -1049,32 +1039,7 @@ func _place_yard(m: Vector2i, district: int) -> void:
 	match district:
 		INDUSTRIAL:
 			_flat_box(c, Vector2(M, M), PAVING[INDUSTRIAL], 0.012)
-			# Przy ulicy wszystko mieści się przed pasem chodnika (do 2,9 m od środka modułu).
-			var roll: float = _rng.randf()
-			if roll < 0.5:  # kontenery w rzędach
-				var rot: float = PI * 0.5 * _rng.randi_range(0, 1)
-				var rows: int = _rng.randi_range(1, 3)
-				if by_road:
-					rows = mini(rows, 2)
-				for k in rows:
-					var off := Vector3((-1.3 * (rows - 1) if by_road else -2.6) + k * 2.6, 0, 0).rotated(Vector3.UP, rot)
-					var stack: int = _rng.randi_range(1, 2)
-					for level in stack:
-						var model_name: String = "shipping-container-" + ["a", "b", "c"][_rng.randi_range(0, 2)]
-						_add(IND % model_name, Transform3D(Basis(Vector3.UP, rot).scaled(Vector3.ONE * 6.0), c + off + Vector3(0, level * 2.1, 0)))
-					_box_collider(c + off + Vector3(0, stack * 1.05, 0), Vector3(2.3, stack * 2.1, 5.0), rot)
-			elif roll < 0.8:
-				var model_name: String = ["detail-tank-large", "detail-tank", "water-tower"][_rng.randi_range(0, 2)]
-				var s: float = 5.0 if model_name == "detail-tank-large" else 6.0
-				var yaw: float = _rng.randf() * TAU
-				if by_road and model_name == "detail-tank-large":
-					s = 3.4
-					yaw = snappedf(yaw, PI * 0.5)
-				_add(IND % model_name, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s), c))
-				var b: AABB = _model_aabb(IND % model_name)
-				_box_collider(c + Vector3(0, b.size.y * s * 0.5, 0), Vector3(b.size.x, b.size.y, b.size.z) * s * 0.8, 0.0)
-			else:
-				_add(IND % "solar-panel-landscape-group", Transform3D(Basis(Vector3.UP, PI * 0.5 * _rng.randi_range(0, 3)).scaled(Vector3.ONE * (3.6 if by_road else 5.0)), c))
+			decor.yard(c, by_road)
 		COMMERCIAL:
 			_flat_box(c, Vector2(M, M), PAVING[COMMERCIAL], 0.012)
 			var roll: float = _rng.randf()
@@ -1093,29 +1058,12 @@ func _place_yard(m: Vector2i, district: int) -> void:
 						var heading: float = atan2(nose.x, nose.z) + (PI if _rng.randf() < 0.5 else 0.0)
 						var cp: Vector3 = spot + Vector3(0, 0.26, 0)
 						add_parked(cp, heading)
-			elif roll < 0.6:  # pusty plac (dawniej stoliki z parasolami - losowania zostają, żeby
-				# reszta miasta dla danego seeda wyglądała tak samo)
-				for k in _rng.randi_range(2, 3):
-					for r in 4:
-						_rng.randf()
+			elif roll < 0.65:
+				decor.plaza(c, 2.7 if by_road else 4.2)
 			else:
-				for k in 2:
-					var p2: Vector3 = c + Vector3(_rng.randf_range(-3, 3), 0, _rng.randf_range(-3, 3))
-					p2 = c + (p2 - c).clamp(Vector3(-2.4, 0, -2.4), Vector3(2.4, 0, 2.4)) if by_road else p2  # korona nad chodnikiem
-					_add(NATURE % TREES[_rng.randi_range(0, TREES.size() - 1)], Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * 1.4), p2))
-					_box_collider(p2 + Vector3(0, 1.5, 0), Vector3(0.6, 3.0, 0.6), 0.0)
-				_city_bench(c)
+				decor.grove(c, 2.7 if by_road else 4.0)
 		_:
 			_place_park(m)
-
-
-## Ławka KayKit w parku / na placu - z kolizją (wcześniej piesi i gracze przez nią przechodzili).
-func _city_bench(c: Vector3) -> void:
-	var yaw: float = _rng.randf() * TAU
-	_add(CITY % "bench", Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * S_CITY), c))
-	var box: AABB = _model_aabb(CITY % "bench")
-	var size: Vector3 = box.size * S_CITY
-	_box_collider(c + Vector3(0, size.y * 0.5, 0), size, yaw)
 
 
 ## Czy obok modułu (także po skosie) są działki przedmieścia (dom z ogrodem lub ogród).
@@ -1132,28 +1080,8 @@ func _near_suburb(m: Vector2i) -> bool:
 
 
 func _place_park(m: Vector2i) -> void:
-
-	var c: Vector3 = _center(m)
-	var roll: float = _rng.randf()
-	if roll < 0.55:  # kępa drzew
-		for k in _rng.randi_range(1, 3):
-			var p: Vector3 = c + Vector3(_rng.randf_range(-3.0, 3.0), 0, _rng.randf_range(-3.0, 3.0))
-			var s: float = _rng.randf_range(1.3, 1.8)
-			_add(NATURE % TREES[_rng.randi_range(0, TREES.size() - 1)],
-					Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * s), p))
-			_box_collider(p + Vector3(0, 1.5, 0), Vector3(0.6, 3.0, 0.6), 0.0)
-	elif roll < 0.8:  # krzaki i ławka
-		for k in _rng.randi_range(2, 4):
-			var p: Vector3 = c + Vector3(_rng.randf_range(-3.5, 3.5), 0, _rng.randf_range(-3.5, 3.5))
-			_add(NATURE % BUSHES[_rng.randi_range(0, BUSHES.size() - 1)],
-					Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * 2.0), p))
-		_city_bench(c)
-	else:  # skwer: krzewy wokół ławki i niskie drzewko
-		for k in _rng.randi_range(3, 5):
-			var p3: Vector3 = c + Vector3(_rng.randf_range(-3.8, 3.8), 0, _rng.randf_range(-3.8, 3.8))
-			_add(NATURE % BUSHES[_rng.randi_range(0, BUSHES.size() - 1)],
-					Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * 2.2), p3))
-		_city_bench(c)
+	var by_road: bool = DIRS.values().any(func(d: Vector2i) -> bool: return _type.get(m + d, EMPTY) == ROAD)
+	decor.park(_center(m), 2.7 if by_road else 3.8)
 
 
 # --- Zakłady przemysłowe ------------------------------------------------------------------
@@ -1175,13 +1103,9 @@ const GATE_SIDE: float = 1.2         ## odstęp bramy od bocznego ogrodzenia
 const LANE_W: float = 7.5            ## pas od bramy w głąb działki: dojazd + plac składowy
 const PARK_DEPTH: float = 5.4        ## rząd miejsc parkingowych przy ogrodzeniu od ulicy
 const PARK_SPACE: float = 2.6
-const C_POST := Color(0.28, 0.31, 0.3)
-const C_PLINTH := Color(0.6, 0.59, 0.56)
 const C_PANEL_CONCRETE := Color(0.66, 0.65, 0.62)
-const C_GROOVE := Color(0.55, 0.54, 0.52)
 const C_LOT_ASPHALT := Color(0.3, 0.3, 0.32)
 const C_LINE := Color(0.9, 0.9, 0.86)
-const NEW_ASSET: String = "res://nowe_assety/%s.glb"
 
 var _plots: Array = []           ## [{mods, center, d, w, k, gate (+1/-1), concrete}]
 var _plot_of: Dictionary = {}    ## moduł -> indeks działki
@@ -1335,8 +1259,7 @@ func _build_plot(plot: Dictionary) -> void:
 				var cp: Vector3 = at.call(start + (k + 0.5) * PARK_SPACE, v0 + PARK_DEPTH * 0.5) + Vector3(0, 0.26, 0)
 				add_parked(cp, face_yaw + (PI if _rng.randf() < 0.5 else 0.0))
 		var tp: Vector3 = at.call(tree_u, v0 + 1.0)
-		_add(NATURE % TREES[_rng.randi_range(0, TREES.size() - 1)], Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * 1.3), tp))
-		_box_collider(tp + Vector3(0, 1.5, 0), Vector3(0.6, 3.0, 0.6), 0.0)
+		decor.tree(tp, 0.7, 0.85)
 	elif not bld.is_empty():
 		# Płytka działka: kilka aut przed halą, jeśli jest miejsce.
 		var room: float = float(bld[2]) - fi - 0.6
@@ -1350,7 +1273,7 @@ func _build_plot(plot: Dictionary) -> void:
 		_put_building(building_path("portiernia"), at.call(s * (e_s - 1.45), fi + 3.4), face_yaw + PI, building_look("portiernia", _rng))
 
 	# Plac składowy wzdłuż bocznego ogrodzenia w pasie dojazdowym (przy bramie zostaje wjazd).
-	_yard_row(at, s * (e_s - 0.2), -s, (fi + PARK_DEPTH + 2.3) if deep else (fi + 3.5), fb - 0.2, face_yaw)
+	decor.yard_row(at, s * (e_s - 0.2), -s, (fi + PARK_DEPTH + 2.3) if deep else (fi + 3.5), fb - 0.2, face_yaw)
 
 
 ## Prostokąt nawierzchni w lokalnych współrzędnych działki (działki leżą wzdłuż osi świata).
@@ -1391,20 +1314,14 @@ func _fence(a: Vector3, b: Vector3, concrete: bool) -> void:
 	var mid: Vector3 = (a + b) * 0.5
 	var step: float = 2.0 if concrete else 2.5
 	var count: int = maxi(1, ceili(length / step))
-	if concrete:
-		_merge_box(Transform3D(basis, mid + Vector3(0, FENCE_H * 0.5, 0)), Vector3(0.12, FENCE_H, length), C_PANEL_CONCRETE)
-		for h: float in [0.5, 1.0, 1.5]:  # styki płyt
-			_merge_box(Transform3D(basis, mid + Vector3(0, h, 0)), Vector3(0.14, 0.04, length), C_GROOVE)
-		for k in count + 1:
-			var p: Vector3 = a.lerp(b, float(k) / count)
-			_merge_box(Transform3D(basis, p + Vector3(0, (FENCE_H + 0.1) * 0.5, 0)), Vector3(0.2, FENCE_H + 0.1, 0.2), C_PANEL_CONCRETE.darkened(0.08))
-	else:
-		_merge_box(Transform3D(basis, mid + Vector3(0, 0.12, 0)), Vector3(0.18, 0.24, length), C_PLINTH)
+	if not concrete:
 		_wire_box(Transform3D(basis, mid + Vector3(0, 0.24 + (FENCE_H - 0.24) * 0.5, 0)), Vector3(0.03, FENCE_H - 0.24, length))
-		_merge_box(Transform3D(basis, mid + Vector3(0, FENCE_H, 0)), Vector3(0.05, 0.05, length), C_POST)
-		for k in count + 1:
-			var p: Vector3 = a.lerp(b, float(k) / count)
-			_merge_box(Transform3D(basis, p + Vector3(0, (FENCE_H + 0.1) * 0.5, 0)), Vector3(0.08, FENCE_H + 0.1, 0.08), C_POST)
+	# Przęsła z tools/decor/roads.py (słupek + wypełnienie), dociągnięte do długości odcinka.
+	var model: String = "plot_beton" if concrete else "plot_siatka"
+	var fit := Basis(basis.x, basis.y, basis.z * (length / count / step))
+	for k in count:
+		_add(CityDecorCatalog.path(model), Transform3D(fit, a.lerp(b, float(k) / count)))
+	_add(CityDecorCatalog.path(model + "_slup"), Transform3D(basis, b))
 	_box_collider(mid + Vector3(0, FENCE_H * 0.5, 0), Vector3(0.2, FENCE_H, length), yaw)
 
 
@@ -1416,7 +1333,7 @@ func _gate(at: Callable, gate_u: float, s: float, face_yaw: float) -> void:
 	var g_out: float = gate_u + s * GATE_W * 0.5
 	for u: float in [g_in, g_out]:
 		var p: Vector3 = at.call(u, fi)
-		_merge_box(Transform3D(Basis.IDENTITY, p + Vector3(0, 1.15, 0)), Vector3(0.24, 2.3, 0.24), C_POST)
+		_add(CityDecorCatalog.path("brama_slup"), Transform3D(Basis(Vector3.UP, face_yaw), p))
 		_box_collider(p + Vector3(0, 1.15, 0), Vector3(0.24, 2.3, 0.24), 0.0)
 	# Skrzydło (otwarte): wzdłuż ogrodzenia, tuż za nim, od krawędzi bramy w stronę środka.
 	var a: Vector3 = at.call(g_in, fi + 0.25)
@@ -1424,96 +1341,14 @@ func _gate(at: Callable, gate_u: float, s: float, face_yaw: float) -> void:
 	var yaw: float = atan2(b.x - a.x, b.z - a.z)
 	var basis := Basis(Vector3.UP, yaw)
 	var mid: Vector3 = (a + b) * 0.5
-	for h: float in [0.15, 1.85]:
-		_merge_box(Transform3D(basis, mid + Vector3(0, h, 0)), Vector3(0.06, 0.08, GATE_W), C_POST)
-	for k in 4:
-		var p2: Vector3 = a.lerp(b, k / 3.0)
-		_merge_box(Transform3D(basis, p2 + Vector3(0, 1.0, 0)), Vector3(0.06, 1.8, 0.06), C_POST)
+	_add(CityDecorCatalog.path("brama_skrzydlo"), Transform3D(basis, a))
 	_wire_box(Transform3D(basis, mid + Vector3(0, 1.0, 0)), Vector3(0.02, 1.62, GATE_W))
 	_box_collider(mid + Vector3(0, 1.0, 0), Vector3(0.1, 1.9, GATE_W), yaw)
 	# Szlaban przy wewnętrznej krawędzi wjazdu, podniesiony.
 	var post: Vector3 = at.call(g_in + s * 0.5, fi + 1.4)
-	_merge_box(Transform3D(Basis(Vector3.UP, face_yaw), post + Vector3(0, 0.5, 0)), Vector3(0.3, 1.0, 0.3), Color(0.85, 0.85, 0.82))
 	_box_collider(post + Vector3(0, 0.5, 0), Vector3(0.3, 1.0, 0.3), face_yaw)
 	var dir: Vector3 = (at.call(g_in + s * 1.0, fi + 1.4) - post).normalized()
-	var tip: Vector3 = post + Vector3(0, 1.0, 0) + (dir * cos(deg_to_rad(75.0)) + Vector3.UP * sin(deg_to_rad(75.0))) * 5.0
-	var base: Vector3 = post + Vector3(0, 1.0, 0)
-	for k in 6:
-		_beam(base.lerp(tip, k / 6.0), base.lerp(tip, (k + 1) / 6.0), 0.09, C_RED_STRIPE if k % 2 == 0 else C_WHITE_STRIPE)
-
-
-const C_RED_STRIPE := Color(0.85, 0.18, 0.14)
-const C_WHITE_STRIPE := Color(0.95, 0.95, 0.92)
-
-
-## Rząd rzeczy na placu przy bocznym ogrodzeniu: od v0 do v1, przy linii `u_edge`,
-## zajmuje pas w stronę `inward` (znak u do środka działki).
-func _yard_row(at: Callable, u_edge: float, inward: float, v0: float, v1: float, face_yaw: float) -> void:
-	var v: float = v0
-	for guard in 12:
-		var kind: String = ["container", "container", "pallets", "barrels", "dumpster", "tank", "boxes", "totes"][_rng.randi_range(0, 7)]
-		var length: float = {"container": 5.0, "pallets": 2.4, "barrels": 1.5, "dumpster": 2.4, "tank": 3.5,
-				"boxes": 1.3, "totes": 1.4}[kind]
-		if v + length > v1:
-			if v + 1.5 > v1:
-				break
-			kind = "barrels" if _rng.randf() < 0.5 else "boxes"
-			length = 1.5
-			if v + length > v1:
-				break
-		var vm: float = v + length * 0.5
-		_yard_item(at, kind, u_edge, inward, vm, face_yaw)
-		v += length + _rng.randf_range(0.5, 1.5)
-
-
-func _yard_item(at: Callable, kind: String, u_edge: float, inward: float, v: float, face_yaw: float) -> void:
-	var along_v: float = face_yaw            ## lokalne +Z modelu wzdłuż osi v (w stronę ulicy)
-	var across: float = face_yaw + PI * 0.5  ## lokalne +Z w poprzek (wzdłuż u)
-	match kind:
-		"container":
-			var stack: int = _rng.randi_range(1, 2)
-			var p: Vector3 = at.call(u_edge + inward * 1.25, v)
-			var variant: int = _rng.randi_range(0, 3)
-			for level in stack:
-				_prop(IND % ("shipping-container-" + ["a", "b", "c"][_rng.randi_range(0, 2)]), 6.0,
-						p + Vector3(0, level * 2.1, 0), along_v + (PI if _rng.randf() < 0.5 else 0.0), true, variant)
-		"pallets":
-			for k in 2:
-				var p: Vector3 = at.call(u_edge + inward * 0.75, v + (k - 0.5) * 1.15)
-				for level in _rng.randi_range(1, 3):
-					_prop(NEW_ASSET % "pallet_wooden", 1.15, p + Vector3(0, level * 0.27, 0) - Vector3(0, 0.27, 0),
-							across + _rng.randf_range(-0.08, 0.08), level == 0)
-				_box_collider(p + Vector3(0, 0.5, 0), Vector3(1.2, 1.0, 1.1), across)
-		"barrels":
-			for k in _rng.randi_range(2, 4):
-				var p: Vector3 = at.call(u_edge + inward * (0.45 + (k % 2) * 0.7), v + (k / 2 - 0.5) * 0.7)
-				_prop(NEW_ASSET % "barrel_blue", 0.95, p, _rng.randf() * TAU)
-		"dumpster":
-			_prop(CITY % "dumpster", S_CITY * 0.9, at.call(u_edge + inward * 0.85, v), across + (PI if _rng.randf() < 0.5 else 0.0))
-		"tank":
-			_prop(IND % "detail-tank", 4.0, at.call(u_edge + inward * 1.2, v), along_v + PI * 0.5 * _rng.randi_range(0, 1) * 2.0)
-		"boxes":
-			for k in 2:
-				var p: Vector3 = at.call(u_edge + inward * (0.6 + k * 1.05), v + _rng.randf_range(-0.1, 0.1))
-				for level in _rng.randi_range(1, 2):
-					_prop(NEW_ASSET % "box_taped", 1.0, p + Vector3(0, level * 0.86, 0), _rng.randf_range(-0.2, 0.2) + across)
-		"totes":
-			var p: Vector3 = at.call(u_edge + inward * 0.6, v)
-			for level in _rng.randi_range(1, 2):
-				_prop(NEW_ASSET % "tote_yellow", 1.3, p + Vector3(0, level * 0.71, 0), across)
-
-
-## Model stojący na ziemi (`at` = środek podstawy), opcjonalnie z kolizją-pudełkiem.
-## Modele z nowe_assety mają środek obrysu w środku bryły - wyrównujemy podstawę do `at`.
-func _prop(path: String, scale: float, at: Vector3, yaw: float, collide: bool = true, variant: int = 0) -> void:
-	var box: AABB = _model_aabb(path)
-	var b := Basis(Vector3.UP, yaw)
-	var bc: Vector3 = box.get_center()
-	var pos: Vector3 = at - b * Vector3(bc.x, 0.0, bc.z) * scale + Vector3(0, -box.position.y * scale + 0.012, 0)
-	_add(path, Transform3D(b.scaled(Vector3.ONE * scale), pos), variant)
-	if collide:
-		var size: Vector3 = box.size * scale
-		_box_collider(at + Vector3(0, size.y * 0.5, 0), size, yaw)
+	_add(CityDecorCatalog.path("szlaban"), Transform3D(Basis(Vector3.UP, atan2(-dir.z, dir.x)), post))
 
 
 ## Bryła z siatki ogrodzenia (prześwitującej) - do zbiorczej siatki kwadratu.
@@ -1556,7 +1391,6 @@ func _wire_material() -> StandardMaterial3D:
 func _hq_weeds(r: Rect2, gate0: float, gate1: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value + 4711
-	var kinds: Array[String] = ["Grass_1_B_Color1", "Grass_1_C_Color1", "Grass_2_B_Color1"]
 	# To, co stoi na placu tuż przy murku (wiaty i kontener, klatki z butlami i rowery, palety i beczki).
 	var props: Array[Rect2] = [Rect2(-10.0, 11.0, 3.6, 10.2), Rect2(-6.4, 18.8, 6.4, 2.4), Rect2(-9.6, 3.2, 8.0, 1.8)]
 	var corners: Array[Vector2] = [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
@@ -1573,10 +1407,10 @@ func _hq_weeds(r: Rect2, gate0: float, gate1: float) -> void:
 				continue  # wjazd
 			var inside: bool = rng.randf() < 0.65
 			var p: Vector2 = on_wall + inward * (rng.randf_range(0.24, 0.5) if inside else -rng.randf_range(0.22, 0.3))
-			var s: float = rng.randf_range(0.35, 0.7) if inside else rng.randf_range(0.3, 0.5)
+			var s: float = rng.randf_range(0.6, 1.1) if inside else rng.randf_range(0.5, 0.8)
 			if props.any(func(area: Rect2) -> bool: return area.has_point(p)):
 				continue
-			_add(NATURE % kinds[rng.randi_range(0, kinds.size() - 1)],
+			_add(CityDecorCatalog.path(CityDecor.GRASS[rng.randi_range(0, 2)]),
 					Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(p.x, 0.0, p.y)))
 
 
@@ -1698,20 +1532,15 @@ const DETAIL_RANGE: float = 110.0    ## drobne elementy budynków (od środka kw
 ## [fragment ścieżki, koniec zasięgu, margines (zanikanie), cień?] - drobiazgi znikają
 ## wcześnie, najmniejsze nie rzucają cienia (mniej wywołań rysowania przy tej samej scenie).
 const FADE_RULES: Array = [
-	["bench", 75.0, 20.0, true], ["firehydrant", 55.0, 15.0, false], ["trash_", 55.0, 15.0, false],
-	["planter", 75.0, 20.0, false], ["detail-parasol", 85.0, 20.0, true], ["Bush_", 95.0, 25.0, true],
-	["dumpster", 100.0, 25.0, true], ["car_", 150.0, 35.0, true], ["shipping-container", 170.0, 40.0, true],
-	["streetlight", 140.0, 35.0, true], ["solar-panel", 130.0, 30.0, true], ["nowe_assety", 85.0, 20.0, true],
-	["/furniture/", 65.0, 15.0, true], ["tree-small", 130.0, 35.0, true], ["Rock_", 70.0, 20.0, false],
-	["Tree_", 300.0, 60.0, true],
+	["car_", 150.0, 35.0, true],
 ]
 
 
-func _add(path: String, t: Transform3D, variant: int = 0) -> void:
+func _add(path: String, t: Transform3D) -> void:
 	var p: Vector3 = t.origin
 	var backdrop: bool = not _city_rect().grow(2.0).has_point(Vector2(p.x, p.z))
 	var size: float = BACKDROP_CHUNK if backdrop else CHUNK
-	var key := "%s|%d|%d|%d|%d" % [path, int(backdrop), floori(p.x / size), floori(p.z / size), variant]
+	var key := "%s|%d|%d|%d" % [path, int(backdrop), floori(p.x / size), floori(p.z / size)]
 	if not _batches.has(key):
 		_batches[key] = []
 	(_batches[key] as Array).append(t)
@@ -1781,7 +1610,6 @@ func _flush_batches() -> void:
 		var parts: PackedStringArray = key.split("|")
 		var path: String = parts[0]
 		var backdrop: bool = parts[1] == "1"
-		var variant: int = int(parts[4])
 		if not models.has(path):
 			if not ResourceLoader.exists(path):
 				push_warning("WorldGenerator: brak modelu %s" % path)
@@ -1790,7 +1618,7 @@ func _flush_batches() -> void:
 				var model: Node3D = (load(path) as PackedScene).instantiate()
 				var list: Array = []
 				for mi: MeshInstance3D in _meshes(model):
-					list.append([mi.mesh, _relative(mi, model), mi.material_override])
+					list.append([mi.mesh, _relative(mi, model), CityDecorCatalog.material(path) if path.begins_with(CityDecorCatalog.DIR) else mi.material_override])
 				model.free()
 				models[path] = list
 		var transforms: Array = _batches[key]
@@ -1798,21 +1626,20 @@ func _flush_batches() -> void:
 		for entry: Array in models[path]:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_custom_data = path.begins_with(CityDecorCatalog.DIR)
 			mm.mesh = entry[0]
 			mm.instance_count = transforms.size()
 			for k in transforms.size():
 				mm.set_instance_transform(k, (transforms[k] as Transform3D) * (entry[1] as Transform3D))
+				if mm.use_custom_data:
+					mm.set_instance_custom_data(k, CityDecorCatalog.look((transforms[k] as Transform3D).origin))
 			var mmi := MultiMeshInstance3D.new()
 			mmi.multimesh = mm
 			if entry[2] != null:
 				mmi.material_override = entry[2]
-			if variant > 0:
-				var vm: Material = _variant_material(path, entry[0], variant)
-				if vm != null:
-					mmi.material_override = vm
 			if path.contains("low-detail"):
 				mmi.material_override = _haze_material()  # dalekie miasto: matowe, w kolorze mgły
-			if backdrop:
+			if backdrop or path.contains("/ulica_"):
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # za mgłą cienie są zbędne
 			elif not fade.is_empty():
 				mmi.visibility_range_end = fade[1]
@@ -1826,30 +1653,22 @@ func _flush_batches() -> void:
 	_flush_merged()
 
 
-var _variant_mats: Dictionary = {}
-
-
-## Materiał modelu z podmienioną paletą (variation-a/b/c z paczki Kenney).
-func _variant_material(path: String, mesh: Mesh, variant: int) -> Material:
-	var kit: String = _kit_of(path)
-	if kit == "" or mesh == null or mesh.get_surface_count() == 0:
-		return null
-	var list: Array = VARIATIONS[kit]
-	var tex_path: String = "res://assets/models/%s/Variations/%s.png" % [kit, list[(variant - 1) % list.size()]]
-	var key: String = "%s|%d|%s" % [kit, variant, str(mesh.surface_get_material(0).get_instance_id()) if mesh.surface_get_material(0) else "-"]
-	if _variant_mats.has(key):
-		return _variant_mats[key]
-	var base := mesh.surface_get_material(0) as BaseMaterial3D
-	if base == null or not ResourceLoader.exists(tex_path):
-		_variant_mats[key] = null
-		return null
-	var mat := base.duplicate() as BaseMaterial3D
-	mat.albedo_texture = load(tex_path)
-	_variant_mats[key] = mat
-	return mat
-
-
 func _fade_rule(path: String) -> Array:
+	var info: Dictionary = CityDecorCatalog.info(path)
+	if not info.is_empty():   # dekoracje: im większe, tym dalej widoczne
+		if info["kind"] == "tree":
+			return [path, 300.0, 60.0, true]
+		var b: Array = info["box"]
+		var size: float = maxf(maxf(float(b[1]) - float(b[0]), float(b[5]) - float(b[4])), float(b[3]))
+		var file: String = path.get_file()
+		if info.has("road"):
+			return []
+		if file.begins_with("plot") or file.begins_with("brama") or file.begins_with("szlaban"):
+			return [path, 260.0, 40.0, true]
+		if size > 20.0:   # suwnice w porcie widać z całego miasta
+			return []
+		var end: float = 60.0 if size < 0.8 else (85.0 if size < 1.6 else (120.0 if size < 3.5 else (180.0 if size < 6.0 else 320.0)))
+		return [path, end, end * 0.22, size >= 0.8]
 	for rule: Array in FADE_RULES:
 		if path.contains(rule[0]):
 			return rule
@@ -1969,19 +1788,15 @@ func _beam(a: Vector3, b: Vector3, thick: float, color: Color, shadow: bool = tr
 
 
 var _merged: Dictionary = {}
-var _merged_mat: StandardMaterial3D
+## Kolor z wierzchołków razy faktura betonu (COLOR.a wybiera beton / asfalt / gładkie).
+const SOLID_MATERIAL: ShaderMaterial = preload("res://assets/models/decor/solid_material.tres")
 
 
 func _flush_merged() -> void:
-	if _merged_mat == null:
-		_merged_mat = StandardMaterial3D.new()
-		_merged_mat.vertex_color_use_as_albedo = true
-		_merged_mat.vertex_color_is_srgb = true
-		_merged_mat.roughness = 0.85
 	var keys: Array = _merged.keys()
 	keys.sort()
 	for key: Vector3i in keys:
-		var mesh: ArrayMesh = (_merged[key] as _MeshAcc).commit(_merged_mat)
+		var mesh: ArrayMesh = (_merged[key] as _MeshAcc).commit(SOLID_MATERIAL)
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
 		if key.z == 0:

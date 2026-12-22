@@ -572,11 +572,12 @@ func _spawn(m: Vector2i, din: int, pos: Vector3, heading: Vector3) -> void:
 		_rpc_spawn.rpc_id(peer, id, model, paint, false, t, time)
 
 
-func _create(id: int, model: int, paint: int, t: Transform3D, parked_spot: int = -1) -> TrafficCar:
+func _create(id: int, model: int, paint: int, t: Transform3D, parked_spot: int = -1,
+		parked: bool = false) -> TrafficCar:
 	var car := TrafficCar.new()
 	car.name = "Car%d" % id
+	car.parked = parked or parked_spot >= 0  # zgaszony silnik i światła (także u klienta)
 	if parked_spot >= 0:
-		car.parked = true
 		car.parked_spot = parked_spot
 		_spot_car[parked_spot] = id
 		_parked_count += 1
@@ -684,8 +685,7 @@ func _rpc_spawn(id: int, model: int, paint: int, parked: bool, t: Transform3D, h
 	_synced = true
 	if cars.has(id) or model < 0 or model >= _scenes.size():
 		return
-	var car: TrafficCar = _create(id, model, paint, t)
-	car.parked = parked  # u klienta tylko: silnik zgaszony
+	var car: TrafficCar = _create(id, model, paint, t, -1, parked)
 	car.push_state(host_time, t.origin, t.basis.get_rotation_quaternion(), 0.0, 0.0)
 
 

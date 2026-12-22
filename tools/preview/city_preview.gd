@@ -60,6 +60,68 @@ func _ready() -> void:
 			cam.position = gen._center(s[0]) - side * 2.0 - along * 6.0 + Vector3(0, 1.7, 0)
 			cam.look_at(cam.position + along * 1.0 + side * 0.55 + Vector3(0, 0.16, 0))
 			await _shot("%s_%d" % [names[district], k])
+	# Z bliska: [nazwa zdjęcia, dekoracja, odległość, wysokość] - pierwsze miejsce, gdzie taka stoi.
+	if args.size() > 3:
+		if args[3] == "ab":   # koszt materiałów ulic i brył: to samo ujęcie na przemian z gładkim materiałem i z shaderem
+			var flat := StandardMaterial3D.new()
+			flat.albedo_color = Color(0.36, 0.38, 0.4)
+			cam.position = gen._center(gen._road_mask.keys()[gen._road_mask.size() / 2]) + Vector3(0, 1.7, 0)
+			for turn in 3:
+				cam.rotation = Vector3(-0.25, turn * 2.0, 0)
+				for k in 4:
+					for mi: Node in gen.get_children():
+						if mi is MultiMeshInstance3D and (mi as MultiMeshInstance3D).multimesh.mesh.resource_path.contains("/ulica_"):
+							(mi as MultiMeshInstance3D).material_override = flat if k % 2 == 0 else CityDecorCatalog.ROAD_MATERIAL
+						elif mi is MeshInstance3D and (mi as MeshInstance3D).mesh is ArrayMesh and (mi as MeshInstance3D).mesh.surface_get_material(0) in [WorldGenerator.SOLID_MATERIAL]:
+							(mi as MeshInstance3D).material_override = flat if k % 2 == 0 else null
+					await _shot("%s_%d%d" % ["gladki" if k % 2 == 0 else "shader", turn, k])
+			get_tree().quit()
+			return
+		for want: String in args[3].split(","):
+			var n: int = 0
+			if want == "parking":   # auta zaparkowane przy krawężniku: z góry i wzdłuż chodnika
+				for spot: Array in gen.parked_spots:
+					var m: Vector2i = gen._module_at(spot[0])
+					if not gen._road_mask.has(m) or n >= (int(args[4]) if args.size() > 4 else 1):
+						continue
+					n += 1
+					var off: Vector3 = spot[0] - gen._center(m)
+					var side := Vector3(signf(off.x), 0, 0) if absf(off.x) > absf(off.z) else Vector3(0, 0, signf(off.z))
+					var fwd: Vector3 = side.cross(Vector3.UP)
+					cam.position = gen._center(m) + side * 3.6 - fwd * 9.0 + Vector3(0, 4.5, 0)
+					cam.look_at(gen._center(m) + side * 3.6)
+					await _shot("parking_%d" % n)
+				continue
+			if want.begins_with("+"):   # "+statek_a": cokolwiek z _add - szukamy po pliku siatki, odległość z rozmiaru
+				var size: Vector3 = CityDecorCatalog.box(want.substr(1)).size
+				var far: float = clampf(size.length(), 3.0, 60.0)
+				for mmi: Node in gen.get_children():
+					if n < (int(args[4]) if args.size() > 4 else 1) and mmi is MultiMeshInstance3D and (mmi as MultiMeshInstance3D).multimesh.mesh.resource_path.contains(want.substr(1) + ".glb"):
+						n += 1
+						var at: Transform3D = (mmi as MultiMeshInstance3D).multimesh.get_instance_transform(0)
+						cam.position = at.origin + at.basis.orthonormalized() * Vector3(0.75, 0.55, 0.9) * far
+						if want == "+filar":   # od spodu, z poziomu ulicy
+							cam.position = at.origin + at.basis.orthonormalized() * Vector3(11, 0, 9)
+							cam.position.y = 1.7
+						cam.look_at(at.origin + Vector3(0, size.y * 0.4, 0))
+						await _shot("%s_%d" % [want.substr(1), n])
+				continue
+			for d: Array in gen.decor.placed:
+				if d[0] != want or n >= (int(args[4]) if args.size() > 4 else 1):
+					continue
+				n += 1
+				var t: Transform3D = d[1]
+				if want == "suwnica":   # z placu, z boku nad wodą i z bliska pod bramą
+					for v: Array in [[Vector3(-34, 9, -34), Vector3(0, 19, 4)], [Vector3(-26, 24, 30), Vector3(0, 23, 8)], [Vector3(-9, 1.8, -17), Vector3(-1, 5, -5)], [Vector3(-9, 30, -22), Vector3(0, 27, -8)]]:
+						cam.position = t * (v[0] as Vector3)
+						cam.look_at(t * (v[1] as Vector3))
+						await _shot("suwnica_%d_%d" % [n, absi(int((v[0] as Vector3).z))])
+					continue
+				cam.position = t.origin + t.basis.orthonormalized() * Vector3(2.5, 3.2, 7.0)
+				cam.look_at(t.origin + Vector3(0, 1.0, 0))
+				await _shot("%s_%d" % [want, n])
+		get_tree().quit()
+		return
 	var r: Rect2 = gen._city_rect()
 	for d: Array in [["lot_centrum", gen._downtown], ["lot_przemysl", gen._industry]]:
 		var p: Vector2 = d[1]

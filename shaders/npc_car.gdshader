@@ -3,11 +3,16 @@ shader_type spatial;
 // (kolejność jak SLOTS w generatorze), a lakier jest osobny dla każdego auta (instance uniform).
 
 instance uniform vec3 paint : source_color = vec3(0.7, 0.1, 0.08);
+instance uniform float lights = 1.0;   // 0 = zaparkowane, światła zgaszone
 
 varying flat vec3 v_color;
 varying flat vec3 v_surf;   // szorstkość, metaliczność, świecenie
+varying flat vec3 v_glow;   // światła: przód ciepła biel, tył ledwo żarząca się czerwień
 varying flat float v_paint; // 1 = lakier (połysk, kurz przy progach)
 varying float v_height;     // wysokość w siatce nadwozia
+
+const vec3 LIGHT_FRONT = vec3(1.5, 1.36, 1.05);
+const vec3 LIGHT_REAR = vec3(0.22, 0.003, 0.002);
 
 // kolor sRGB + szorstkość
 const vec4 SLOT[36] = {
@@ -33,6 +38,7 @@ void vertex() {
 	v_paint = slot <= 1 ? 1.0 : 0.0;
 	v_height = VERTEX.y;
 	v_surf = vec3(s.a, 0.0, 0.0);
+	v_glow = vec3(0.0);
 	if (slot == 0) {
 		v_color = paint;
 		v_surf.y = 0.15;
@@ -42,12 +48,13 @@ void vertex() {
 		v_surf.y = 0.75;   // chrom, felgi
 	} else if (slot == 6) {
 		v_surf.y = 0.3;
+		v_glow = LIGHT_FRONT * 0.22;   // odbłyśnik wokół żarówki
 	} else if (slot == 26) {
-		v_surf.z = 0.35;
+		v_glow = LIGHT_FRONT;
 	} else if (slot == 31) {
-		v_surf.z = 0.2;
+		v_glow = LIGHT_REAR;
 	} else if (slot == 7) {
-		v_surf.z = 0.1;
+		v_glow = LIGHT_REAR * 0.5;
 	} else if (slot == 12 || slot == 13) {   // koguty migają na zmianę
 		float t = fract(TIME * 1.6 + (slot == 12 ? 0.5 : 0.0));
 		v_surf.z = (t < 0.12 || (t > 0.2 && t < 0.32)) ? 2.0 : 0.1;
@@ -60,5 +67,5 @@ void fragment() {
 	ALBEDO = mix(v_color, vec3(0.17, 0.13, 0.10), dust);
 	ROUGHNESS = mix(v_surf.x, 0.8, dust);
 	METALLIC = v_surf.y;
-	EMISSION = v_color * v_surf.z;
+	EMISSION = v_color * v_surf.z + v_glow * lights;
 }

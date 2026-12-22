@@ -148,10 +148,13 @@ func build() -> void:
 		for part: Array in spec["parts"]:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_custom_data = CityDecorCatalog.owns(part[2])   # żywopłoty
 			mm.mesh = part[0]
 			mm.instance_count = ids.size()
 			for k in ids.size():
 				mm.set_instance_transform(k, panel_transform(ids[k]) * (part[1] as Transform3D))
+				if mm.use_custom_data:
+					mm.set_instance_custom_data(k, CityDecorCatalog.look(panel_transform(ids[k]).origin.snapped(Vector3(12, 12, 12))))
 			var mmi := MultiMeshInstance3D.new()
 			mmi.multimesh = mm
 			if part[2] != null:
@@ -372,6 +375,9 @@ func _fall(i: int, dir: Vector3, speed: float) -> Node3D:
 		mi.transform = part[1]
 		if part[2] != null:
 			mi.material_override = part[2]
+		if CityDecorCatalog.owns(part[2]):
+			var look: Color = CityDecorCatalog.look(t0.origin.snapped(Vector3(12, 12, 12)))
+			mi.set_instance_shader_parameter("look", Vector4(look.r, look.g, look.b, look.a))
 		mi.visibility_range_end = FADE_END
 		visual.add_child(mi)
 	var rng := RandomNumberGenerator.new()

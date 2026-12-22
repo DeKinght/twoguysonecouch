@@ -265,6 +265,25 @@ wskazywany na kompasie w HUD-zie. Modele rysowane przez MultiMesh (kilkadziesią
   + pomiar GPU), `city_check.tscn` (bez okna: nakładanie się budynków, ulice, powtarzalność ziarna),
   `flow_check.tscn` (host -> mapa -> zlecenie). Argumenty opisane na początku skryptów.
 
+### Dekoracje miasta (`tools/decor/`)
+158 modeli (drzewa, krzewy, latarnie, ławki, place zabaw, kontenery, billboardy, port, statki, ulice, ogrodzenia...) z generatora
+w Pythonie, na wspólnym shaderze z budynkami.
+- `python tools/decor/build.py [nazwy]` zapisuje `assets/models/decor/*.glb`, atlas `decor_signs.png` i
+  `scripts/levels/city_decor_catalog.gd` (`CityDecorCatalog`: rodzaj, obrys, kolizja, masa, nazwa); potem import w Godocie.
+  `DecorCatalog` z `scripts/props/` to co innego (wystrój z pudeł).
+- `scripts/levels/city_decor.gd` stawia je na ulicach, w parkach, na placach i w zakładach (osobne ziarno, u wszystkich graczy
+  tak samo). Rodzaj "knock" auto wybija i da się go podnieść (`GardenProps`).
+- `city_check.tscn` sprawdza też dekoracje i latarnie: jezdnia (za krawężnikiem), linia pieszych, bramy, budynki, latarnie, nakładanie się.
+- Pliki: `street.py` ulica, `garden.py` / `yard.py` ogrody i place, `plants.py` rośliny, `port.py` suwnica i nabrzeże, `ships.py` statki,
+  `roads.py` kafle ulic, estakada, tunel, zapory, płoty i bramy zakładów; `kit.py` / `details.py` wspólne klocki.
+- Kafle ulic (9 x 9 m): lico krawężnika `K` = 3,3 m od osi, żółta linia 2,7 m, rzeczy na chodniku w pasie `CityDecor.BAND`, piesi 5,3 m.
+  Materiał `shaders/road.gdshader`: pasy z `road_marks.png`, szum i pęknięcia z `road_noise.png` (obie tekstury robi `build.py`).
+- Bryły z `WorldGenerator._merge_box` i estakada: `shaders/solid.gdshader`, alfa koloru = faktura (1 beton, 0.5 asfalt, 0.25 gładkie).
+- Daleki las: kartki przodem do kamery (`shaders/far_tree.gdshader`). Atlas po zmianie drzew: `tools/preview/tree_impostors.tscn -- <plik.png>`,
+  potem `python tools/textures/far_trees.py <plik.png>`.
+- `TEKSTURY_GEMINI.md` - lista tekstur do wygenerowania z promptami; `tools/textures/gemini.bat` kopiuje kolejne prompty
+  do schowka i przenosi obrazy z Pobranych do `nowe_assety/gemini/`.
+
 ### Dzielnice, horyzont, dom klienta
 - Każdy moduł miasta należy do dzielnicy: przedmieście, śródmieście albo przemysł (własne modele - patrz
   "Budynki tła"). Śródmieście i przemysł mają losowe "centra" po przeciwnych stronach
@@ -288,7 +307,8 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
   (projekty aut: `npc_cars_fleet.py`), kolory nakłada `shaders/npc_car.gdshader` - jeden materiał na całą flotę.
 - **Silniki** (`engine_sound.gd`): każde auto ma swój typ (V12, V8, boxer, diesel...; kolumna w `NpcCars.CARS`).
   Obroty liczone z prędkości i biegu, głośność z przyspieszenia. Nagrania z ElevenLabs
-  (`tools/audio/engine_sfx.sh`, płatne), pętle robi z nich `tools/audio/engine_loops.py`. Zaparkowane auta mają silnik zgaszony.
+  (`tools/audio/engine_sfx.sh`, płatne), pętle robi z nich `tools/audio/engine_loops.py`. Zwykłe auta są ciche,
+  sportowe głośne, ciężarówki sapią (syk powietrza). Zaparkowane auta mają silnik zgaszony.
 - **Gdzie**: auta pojawiają się 35-80 m od graczy, zawsze poza ich wzrokiem. Auto, którego nikt nie widzi
   (poza polem widzenia albo za budynkiem) przez 3 s i które jest dalej niż 90 m, znika i pojawia się nowe
   bliżej któregoś gracza; bliżej niż 22 m auto nigdy nie znika.
@@ -343,13 +363,13 @@ Każdy odcinek obwodu zależy od dzielnicy, która do niego dochodzi (odcinki mi
   z dojściem od drogi (tylko na łagodnym zboczu).
 Część wylotów ulic jest zamknięta (zapora, pachołki, tablica) i prowadzi dalej jako droga leśna / asfalt pod
 estakadą / brama portu. Teren to jedna siatka z kolorami wierzchołków (dolina zamknięta pasmem gór),
-las daleko to MultiMesh prostych drzewek bez cieni. Statyczne bryły (krawędź, płoty, place) trafiają do
+las daleko to MultiMesh zdjęć drzew bez cieni. Statyczne bryły (krawędź, płoty, place) trafiają do
 zbiorczych siatek - jedna na kwadrat 72 m (`WorldGenerator._merge_box`).
 - Estakada to jedna ciągła bryła wyciągnięta wzdłuż trasy (bez szczelin), jedna na każdy odcinek obwodnicy (min. 8 modułów):
   narożnik miasta objeżdża łukiem okręgu R 52 m (filary tylko poza ulicami), na końcach odbija o 28° łukiem
   R ~185 m; teren przed portalem tunelu jest podcięty (wykop), więc jezdnia dochodzi równo do portalu.
   Las, filary i dodatki za miastem omijają się nawzajem (siatka zajętości 3 m).
 - Domy jednorodzinne: ścieżka z płyt do drzwi i podjazd do bramy garażowej - położenie drzwi i bramy
-  z `BuildingCatalog` (`open`), czasem auto na podjeździe. Port: kontenerowiec z Kenney Watercraft przy nabrzeżu,
+  z `BuildingCatalog` (`open`), czasem auto na podjeździe. Port: kontenerowiec (`tools/decor/ships.py`) przy nabrzeżu,
   statki na redzie, holownik i boje. Parkingi: rzędy miejsc w śródmieściu i pod estakadą, auta na podjazdach
   przed niektórymi domami (bez pojedynczych aut na skwerach).

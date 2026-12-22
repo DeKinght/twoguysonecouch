@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" load_steps=7 format=3]
+
+[ext_resource type="Shader" path="res://shaders/decor_leaf.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/models/buildings/signs.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/models/decor/decor_signs.png" id="3"]
+[ext_resource type="Texture2DArray" path="res://assets/models/buildings/surfaces.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/models/decor/leaves.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/models/buildings/labels.png" id="9"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/signs = ExtResource("2")
+shader_parameter/decor_signs = ExtResource("3")
+shader_parameter/surfaces = ExtResource("4")
+shader_parameter/labels = ExtResource("9")
+shader_parameter/leaves = ExtResource("5")

@@ -198,7 +198,7 @@ func _build_visual() -> void:
 	visual.name = "Model"
 	visual.scale = Vector3.ONE * s
 	add_child(visual)
-	NpcCars.apply_paint(visual, paint)
+	NpcCars.apply_paint(visual, paint, not parked)
 	var body := AABB()
 	var first: bool = true
 	var meshes: Array = visual.find_children("*", "MeshInstance3D", true, false)

@@ -20,7 +20,6 @@ const ACTIONS: Array = [
 	["interact", "Użyj (drzwi, brama, auto)"],
 	["shove", "Popchnij kumpla"],
 	["flop", "Padnij (ragdoll)"],
-	["camera_toggle", "Kamera w aucie (1. / 3. osoba)"],
 	["fork_up", "Widły w górę (wózek widłowy)"],
 	["fork_down", "Widły w dół (wózek widłowy)"],
 	["notes", "Notes ze zleceniem"],
@@ -49,6 +48,26 @@ const TRAFFIC_OPTIONS: Array[int] = [0, 8, 14, 22]
 ## Ilu pieszych chodzi po chodnikach przy danym poziomie ruchu ulicznego.
 const PEDESTRIAN_OPTIONS: Array[int] = [0, 16, 28, 40]  ## w śródmieściu (gdzie indziej mniej - PedestrianManager._limit)
 const TRAFFIC_NAMES: Array[String] = ["Wyłączony", "Mały", "Średni", "Duży"]
+## Grupy dźwięków (osobne szyny audio, każda z suwakiem w ustawieniach): id -> podpis.
+## Która grupa gra dany dźwięk: po folderze pliku w assets/audio (SOUND_FOLDERS), patrz
+## _assign_bus. Dźwięki tworzone w kodzie: w 3D -> pojazdy (klaksony), płaskie -> interfejs.
+const SOUND_GROUPS: Array = [
+	["Ambient", "Otoczenie (wiatr, ptaki, miasto)"],
+	["Vehicles", "Pojazdy (silniki, klaksony)"],
+	["Effects", "Efekty (kroki, drzwi, rozbijanie)"],
+	["Voices", "Postacie (emotki, okrzyki)"],
+	["UI", "Interfejs i warsztat"],
+]
+const SOUND_FOLDERS: Dictionary = {
+	"ambient": "Ambient",
+	"engines": "Vehicles", "van": "Vehicles",
+	"footsteps": "Effects", "doors": "Effects", "gate": "Effects",
+	"emotes": "Voices", "player": "Voices",
+	"ui": "UI", "workshop": "UI",
+}
+## Głośność każdej grupy (0..1).
+var group_volume: Dictionary = {}
+
 ## Otwarte menu pauzy - gracz nie steruje postacią.
 var menu_open: bool = false
 
@@ -60,8 +79,10 @@ func _ready() -> void:
 	for entry: Array in ACTIONS:
 		var action: String = entry[0]
 		_defaults[action] = InputMap.action_get_events(action).duplicate()
+	_make_buses()
 	_load()
 	_apply_volume()
+	get_tree().node_added.connect(_on_node_added)
 	_apply_fps()
 	_build_perf_overlay()
 
@@ -78,10 +99,79 @@ func set_master_volume(value: float) -> void:
 	changed.emit()
 
 
+func set_group_volume(group: String, value: float) -> void:
+	group_volume[group] = clampf(value, 0.0, 1.0)
+	_apply_volume()
+	_save()
+	changed.emit()
+
+
 func _apply_volume() -> void:
 	var bus: int = AudioServer.get_bus_index("Master")
 	AudioServer.set_bus_mute(bus, master_volume <= 0.001)
 	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(master_volume, 0.001)))
+	for entry: Array in SOUND_GROUPS:
+		var idx: int = AudioServer.get_bus_index(entry[0])
+		var v: float = float(group_volume.get(entry[0], 1.0))
+		AudioServer.set_bus_mute(idx, v <= 0.001)
+		AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(v, 0.001)))
+
+
+func _make_buses() -> void:
+	for entry: Array in SOUND_GROUPS:
+		if AudioServer.get_bus_index(entry[0]) == -1:
+			AudioServer.add_bus()
+			var idx: int = AudioServer.bus_count - 1
+			AudioServer.set_bus_name(idx, entry[0])
+			AudioServer.set_bus_send(idx, "Master")
+		group_volume[entry[0]] = 1.0
+
+
+## Każdy nowy odtwarzacz dźwięku trafia do swojej grupy (strumień bywa ustawiany zaraz po
+## dodaniu do drzewa - dlatego sprawdzamy klatkę później). Ręcznie ustawiona szyna zostaje.
+func _on_node_added(node: Node) -> void:
+	if node is AudioStreamPlayer or node is AudioStreamPlayer3D or node is AudioStreamPlayer2D:
+		_assign_bus.call_deferred(node)
+
+
+## Odtwarzacze, które dostają dźwięk dopiero przy odtwarzaniu (np. kroki z losową wersją) -
+## sprawdzane co pół sekundy, aż będzie wiadomo, do której grupy należą.
+var _pending_bus: Array = []
+var _pending_timer: float = 0.0
+
+
+func _check_pending_buses(delta: float) -> void:
+	if _pending_bus.is_empty():
+		return
+	_pending_timer -= delta
+	if _pending_timer > 0.0:
+		return
+	_pending_timer = 0.5
+	var still: Array = []
+	for ref: WeakRef in _pending_bus:
+		var node: Node = ref.get_ref()
+		if node != null and node.get("stream") == null:
+			still.append(ref)
+		elif node != null:
+			_assign_bus(node)
+	_pending_bus = still
+
+
+func _assign_bus(node: Node) -> void:
+	if not is_instance_valid(node) or String(node.get("bus")) != "Master":
+		return
+	var stream: AudioStream = node.get("stream")
+	if stream == null:
+		_pending_bus.append(weakref(node))
+		return
+	var path: String = stream.resource_path
+	var group: String = ""
+	if path.begins_with("res://assets/audio/"):
+		var folder: String = path.trim_prefix("res://assets/audio/").get_slice("/", 0)
+		group = SOUND_FOLDERS.get(folder, "Effects")
+	else:
+		group = "Vehicles" if node is AudioStreamPlayer3D else "UI"
+	node.set("bus", group)
 
 
 func set_max_fps(value: int) -> void:
@@ -155,6 +245,7 @@ var _perf_worst_shown: float = 0.0
 
 
 func _process(delta: float) -> void:
+	_check_pending_buses(delta)
 	if _perf_layer == null or not _perf_layer.visible:
 		return
 	_perf_worst = maxf(_perf_worst, delta)
@@ -227,6 +318,8 @@ func reset_defaults() -> void:
 			InputMap.action_add_event(action, ev)
 	sensitivity_mult = 1.0
 	master_volume = 1.0
+	for entry: Array in SOUND_GROUPS:
+		group_volume[entry[0]] = 1.0
 	max_fps = 60
 	_apply_volume()
 	_apply_fps()
@@ -282,6 +375,8 @@ func _save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("mouse", "sensitivity", sensitivity_mult)
 	cfg.set_value("audio", "master_volume", master_volume)
+	for g: String in group_volume:
+		cfg.set_value("audio", "volume_" + g, group_volume[g])
 	cfg.set_value("video", "max_fps", max_fps)
 	cfg.set_value("game", "traffic_level", traffic_level)
 	for entry: Array in ACTIONS:
@@ -301,6 +396,8 @@ func _load() -> void:
 		return
 	sensitivity_mult = clampf(float(cfg.get_value("mouse", "sensitivity", 1.0)), 0.1, 3.0)
 	master_volume = clampf(float(cfg.get_value("audio", "master_volume", 1.0)), 0.0, 1.0)
+	for entry: Array in SOUND_GROUPS:
+		group_volume[entry[0]] = clampf(float(cfg.get_value("audio", "volume_" + entry[0], 1.0)), 0.0, 1.0)
 	var fps: int = int(cfg.get_value("video", "max_fps", 60))
 	max_fps = fps if fps in FPS_OPTIONS else 60
 	traffic_level = clampi(int(cfg.get_value("game", "traffic_level", 2)), 0, TRAFFIC_OPTIONS.size() - 1)

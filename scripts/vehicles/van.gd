@@ -107,6 +107,9 @@ var net_throttle: float = 0.0  ## gaz kierowcy (-1..1) - do dźwięku silnika
 var net_door_open: bool = false
 var net_nitro: float = 1.0     ## ile zostało w butli (0..1)
 var net_boost: bool = false    ## nitro właśnie działa
+var net_handbrake: bool = false
+## Opony (do dźwięku i śladów): x = pisk w zakręcie, y = tarcie zablokowanych / jadących bokiem, z = 1 na trawie i ziemi.
+var net_skid: Vector3 = Vector3.ZERO
 ## peer_id na każdym miejscu (0 = wolne).
 var net_seats: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 
@@ -132,21 +135,14 @@ var _flip_t: float = -1.0  ## postęp stawiania na koła (host), -1 = nie stawia
 var _flip_from: Transform3D
 var _flip_to: Transform3D
 
-# Dźwięk (u każdego gracza, liczony z replikowanego stanu).
-var _snd_idle: AudioStreamPlayer3D
-var _snd_drive: AudioStreamPlayer3D
-var _snd_start: AudioStreamPlayer3D
-var _snd_gear: AudioStreamPlayer3D
-var _snd_brake: AudioStreamPlayer3D
-var _snd_door: Array[AudioStreamPlayer3D] = []  ## [lewe, prawe, tył]
-var _engine_on: bool = false
-var _engine_level: float = 0.0  ## 0..1, płynne wyciszanie po zgaszeniu
-var _start_timer: float = 0.0
-var _rpm: float = 0.0
-var _gear: int = 0  ## -1 wsteczny, 0.. biegi do przodu
-var _peak_speed: float = 0.0
-var _prev_seats: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
-var _prev_door_open: bool = false
+var sound: VanSound
+# Tylko host: poślizg i uderzenia.
+var _drift_amount: float = 0.0        ## 0..1: na ile tył stracił przyczepność (ręczny)
+var _wheel_grip: Array[float] = []    ## przyczepność każdego koła z warsztatu
+var _impact_vel: Vector3 = Vector3.ZERO
+var _impact_wait: float = 1.0
+var _surface_wait: float = 0.0
+var _on_loose: bool = false
 
 # Tylko host: ostatnie wejście kierowcy.
 var _in_throttle: float = 0.0
@@ -181,6 +177,12 @@ const ROLL_STIFFNESS: float = 22.0
 const ROLL_DAMPING: float = 2.5
 ## Najwięcej o tyle podnosimy rysowane koło, żeby nie tonęło w ziemi [m].
 const WHEEL_SINK_MAX: float = 0.12
+## Ręczny: ile bocznej przyczepności zostaje z tyłu, jak długo wraca [s], skręt i kąt poślizgu [rad].
+const DRIFT_GRIP: float = 0.36
+const DRIFT_RECOVER: float = 1.1
+const DRIFT_STEER: float = 0.34
+const DRIFT_MAX_ANGLE: float = 0.8
+const DRIFT_SPIN: float = 1.35       ## najszybszy obrót w poślizgu [rad/s]
 ## Osie kół w modelu (player_van.py): z przedniej i tylnej, połowa rozstawu.
 const AXLE_F_U: float = 1.01
 const AXLE_R_U: float = -0.61
@@ -239,6 +241,8 @@ func _physics_process(delta: float) -> void:
 			_server_flip_step(delta)
 		else:
 			_server_drive(delta)
+		_server_impacts(delta)
+		_server_skid(delta)
 		_server_knock_players(delta)
 		if AwardTracker.active:
 			_server_track_awards(delta)
@@ -259,7 +263,6 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	_update_audio(delta)
 	_settle_wheels(delta)
 
 
@@ -352,7 +355,8 @@ func apply_upgrades() -> void:
 			add_child(w)
 		w.use_as_traction = not _wheel_front[i] or drive_type == DRIVE_ALL
 		# Szpera: tył lepiej trzyma się drogi (mniej buksowania na wyjściu z zakrętu).
-		w.wheel_friction_slip = tire_grip * (1.12 if drive_type == DRIVE_LOCKED and not _wheel_front[i] else 1.0)
+		_wheel_grip[i] = tire_grip * (1.12 if drive_type == DRIVE_LOCKED and not _wheel_front[i] else 1.0)
+		w.wheel_friction_slip = _wheel_grip[i]
 	if _wheels.is_empty():
 		for i in _wheel_meshes.size():
 			_wheel_meshes[i].position.y = _wheel_center_y[i] - ride_height
@@ -564,10 +568,13 @@ func _server_drive(delta: float) -> void:
 	# Ręczny blokuje tylne koła (przy prędkości zarzuca tyłem).
 	_set_brakes(brake_value, maxf(brake_value, handbrake_strength if _in_handbrake else 0.0))
 
+	_drift(delta, speed)
+
 	# Skręt: im szybciej, tym mniejszy maksymalny kąt; powrót do zera szybszy.
 	var speed_ratio: float = clampf(absf(speed) / max_fwd, 0.0, 1.0)
 	var steer_limit: float = lerpf(max_steer, high_speed_steer, speed_ratio)
-	steer_limit = minf(steer_limit, _corner_steer(speed))
+	# Na ręcznym i w poślizgu koła skręcają mocniej (wejście bokiem, kontra).
+	steer_limit = lerpf(minf(steer_limit, _corner_steer(speed)), DRIFT_STEER, _drift_amount)
 	var target: float = _in_steer * steer_limit
 	var rate: float = steer_rate if absf(target) > absf(steering) else steer_return_rate
 	steering = move_toward(steering, target, rate * delta)
@@ -586,6 +593,27 @@ func _server_drive(delta: float) -> void:
 func _corner_steer(speed: float) -> float:
 	var accel: float = CORNER_ACCEL * high_speed_steer / 0.14 * tire_grip / 2.6
 	return atan((AXLE_F_U - AXLE_R_U) * S * accel / maxf(speed * speed, 1.0))
+
+
+## Jazda bokiem: ręczny blokuje tylne koła i zabiera im przyczepność boczną, więc ze skrętem tył
+## wyjeżdża. Po puszczeniu przyczepność wraca przez DRIFT_RECOVER s - z gazem i kontrą da się
+## poślizg przeciągnąć. Powyżej DRIFT_MAX_ANGLE auto samo hamuje obrót, żeby nie robić bączków.
+func _drift(delta: float, speed: float) -> void:
+	net_handbrake = _in_handbrake
+	var active: bool = _in_handbrake and absf(speed) > 3.0
+	_drift_amount = move_toward(_drift_amount, 1.0 if active else 0.0, delta / (0.1 if active else DRIFT_RECOVER))
+	for i in _wheels.size():
+		if not _wheel_front[i]:
+			_wheels[i].wheel_friction_slip = _wheel_grip[i] * lerpf(1.0, DRIFT_GRIP, _drift_amount)
+	if _drift_amount <= 0.0:
+		return
+	var side: float = linear_velocity.dot(global_basis.x)
+	var angle: float = atan2(absf(side), maxf(absf(speed), 0.5))
+	# Dozwolone tempo obrotu maleje, im bardziej bokiem już jedzie (nadmiar zdejmuje moment).
+	if angular_velocity.y * side < 0.0 or angle < 0.15:
+		var allowed: float = DRIFT_SPIN * clampf(1.0 - (angle - 0.35) / (DRIFT_MAX_ANGLE - 0.35), 0.0, 1.0)
+		var excess: float = maxf(absf(angular_velocity.y) - allowed, 0.0) * signf(angular_velocity.y)
+		apply_torque(Vector3.UP * -excess * mass * 30.0)
 
 
 ## Stabilizator: przy przechyle na bok w czasie jazdy prostuje auto. Mocno uderzone albo na
@@ -906,6 +934,7 @@ func _build_wheels(_visual: Node3D) -> void:
 		_wheel_rest_y.append(center.y + SUSP_REST)
 		_wheel_mounts.append(wheel.position)
 		_wheel_lift.append(0.0)
+		_wheel_grip.append(tire_grip)
 		wheel.add_child(holder)
 
 
@@ -988,127 +1017,75 @@ func _build_materials(visual: Node3D) -> void:
 		(node as MeshInstance3D).material_override = mat_box if on_box else mat_cab
 
 
-# --- Dźwięk --------------------------------------------------------------------------
+## Host: jak bardzo opony się ślizgają (VanSound robi z tego pisk, szuranie albo chrzęst).
+func _server_skid(delta: float) -> void:
+	var grounded: int = 0
+	for w in _wheels:
+		if w.is_in_contact():
+			grounded += 1
+	if grounded < 2 or global_basis.y.y < 0.7:
+		net_skid = Vector3(0, 0, net_skid.z)
+		return
+	_surface_wait -= delta
+	if _surface_wait <= 0.0:
+		_surface_wait = 0.2
+		var exclude: Array[RID] = [get_rid(), _door.get_rid()]
+		_on_loose = Surfaces.under(get_world_3d().direct_space_state, global_position + Vector3.UP * 0.1, exclude) == Surfaces.GRASS
+	var forward: float = absf(linear_velocity.dot(global_basis.z))
+	# Boczna prędkość osi względem kierunku, w którym toczą się jej koła.
+	var rear: Vector3 = linear_velocity + angular_velocity.cross(global_basis.z * AXLE_R_U * S)
+	var slide: float = absf(rear.dot(global_basis.x))
+	# Zakręt na granicy: przeciążenie boczne względem tego, na ile pozwalają opony.
+	var limit: float = CORNER_ACCEL * high_speed_steer / 0.14 * tire_grip / 2.6
+	var corner: float = absf(angular_velocity.y) * forward / limit
+	var squeal: float = smoothstep(0.82, 1.03, corner) * smoothstep(7.0, 13.0, forward) * 0.7
+	squeal = maxf(squeal, smoothstep(1.5, 5.0, slide) * 0.9)
+	var scrub: float = smoothstep(1.2, 5.0, slide) * 0.9
+	if _in_handbrake:
+		scrub = maxf(scrub, smoothstep(2.0, 9.0, forward) * 0.65)   # tylne koła stoją, auto jedzie
+	net_skid = Vector3(squeal, scrub, 1.0 if _on_loose else 0.0)
+
+
+# --- Dźwięk (VanSound) -----------------------------------------------------------------
 
 func _build_audio() -> void:
-	_snd_idle = _make_player("engine_idle", Vector3(0, 0.6, 1.3) * S, true, 10.0)
-	_snd_drive = _make_player("engine_drive", Vector3(0, 0.6, 1.3) * S, true, 12.0)
-	_snd_start = _make_player("engine_start", Vector3(0, 0.6, 1.3) * S, false, 10.0)
-	_snd_gear = _make_player("gear_shift", Vector3(0, 0.4, 0.6) * S, false, 5.0)
-	_snd_brake = _make_player("brake_hiss", Vector3(0, 0.3, -0.6) * S, false, 7.0)
-	_snd_door = [
-		_make_player("cab_enter", Vector3(0.76, 0.8, 0.75) * S, false, 5.0),
-		_make_player("cab_enter", Vector3(-0.76, 0.8, 0.75) * S, false, 5.0),
-		_make_player("door_slam", HINGE_U * S + Vector3(0, 0.5, 0), false, 6.0),
-	]
-	_snd_idle.volume_db = -80.0
-	_snd_drive.volume_db = -80.0
+	sound = VanSound.new()
+	sound.name = "Sound"
+	add_child(sound)
+	sound.setup(self)
+	var smoke := VanSmoke.new()  # dym spod tylnych opon przy jeździe bokiem
+	smoke.name = "Smoke"
+	add_child(smoke)
+	smoke.setup(self)
 
 
-func _make_player(file: String, pos: Vector3, looped: bool, unit_size: float) -> AudioStreamPlayer3D:
-	var player := AudioStreamPlayer3D.new()
-	var path: String = SOUND_DIR + file + ".ogg"
-	if ResourceLoader.exists(path):
-		var stream := load(path) as AudioStream
-		if looped and stream is AudioStreamOggVorbis:
-			stream = stream.duplicate()
-			(stream as AudioStreamOggVorbis).loop = true
-		player.stream = stream
-	player.position = pos
-	player.unit_size = unit_size
-	player.max_distance = 90.0
-	add_child(player)
-	return player
-
-
-func _play(player: AudioStreamPlayer3D, stream_file: String = "", pitch: float = 1.0) -> void:
-	if stream_file != "":
-		var path: String = SOUND_DIR + stream_file + ".ogg"
-		if ResourceLoader.exists(path):
-			player.stream = load(path)
-	if player.stream == null:
+## Host: uderzenia (nagła zmiana prędkości w poziomie) i wyboje (w pionie) - słyszą wszyscy.
+func _server_impacts(delta: float) -> void:
+	var dv: Vector3 = linear_velocity - _impact_vel
+	_impact_vel = linear_velocity
+	_impact_wait -= delta
+	if _flip_t >= 0.0 or _impact_wait > 0.0:
 		return
-	player.pitch_scale = pitch
-	player.play()
+	var flat: float = Vector2(dv.x, dv.z).length()
+	if flat > 1.3:
+		_impact_wait = 0.4
+		_send_impact(true, flat)
+	elif absf(dv.y) > 1.1:
+		_impact_wait = 0.25
+		_send_impact(false, absf(dv.y))
 
 
-## Silnik i efekty liczone z replikowanego stanu - brzmi tak samo u wszystkich.
-func _update_audio(delta: float) -> void:
-	if _snd_idle == null:
-		return
-	# Wsiadanie / wysiadanie z kabiny i drzwi paki.
-	for i in net_seats.size():
-		if net_seats[i] != _prev_seats[i]:
-			_play(_snd_door[mini(i, SEAT_PASSENGER)], "cab_enter" if net_seats[i] != 0 else "cab_exit")
-	if net_door_open != _prev_door_open:
-		_play(_snd_door[2], "door_slam", 0.8 if net_door_open else 1.0)
-	_prev_door_open = net_door_open
-
-	# Silnik: odpala się, gdy ktoś siądzie za kierownicą, gaśnie, gdy wysiądzie.
-	var want_on: bool = net_seats[SEAT_DRIVER] != 0
-	if want_on and not _engine_on:
-		_engine_on = true
-		_start_timer = 2.6  # rozruch, potem równa praca
-		_play(_snd_start)
-		_rpm = 0.0
-	elif not want_on and _engine_on:
-		_engine_on = false
-	_prev_seats = net_seats.duplicate()
-
-	_start_timer = maxf(0.0, _start_timer - delta)
-	var running: bool = _engine_on and _start_timer < 0.6
-	_engine_level = move_toward(_engine_level, 1.0 if running else 0.0, delta * (1.5 if running else 0.8))
-	if _engine_level <= 0.0:
-		if _snd_idle.playing:
-			_snd_idle.stop()
-			_snd_drive.stop()
-		_track_brake_hiss()
-		return
-	if not _snd_idle.playing:
-		_snd_idle.play()
-		_snd_drive.play()
-
-	# Obroty z prędkości i biegu (4 biegi + wsteczny); zmiana biegu = stuknięcie skrzyni.
-	var kmh: float = absf(net_speed) * 3.6
-	var gear: int = _gear
-	if net_speed < -0.5:
-		gear = -1
-	elif gear < 0:
-		gear = 0
+func _send_impact(crash: bool, strength: float) -> void:
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		_rpc_impact(crash, strength)
 	else:
-		while gear < gear_top_speeds.size() - 1 and kmh > gear_top_speeds[gear] * 0.92:
-			gear += 1
-		while gear > 0 and kmh < gear_top_speeds[gear - 1] * 0.6:
-			gear -= 1
-	if gear != _gear:
-		if _engine_on and (gear == -1 or _gear == -1 or gear > _gear):
-			_play(_snd_gear, "", randf_range(0.95, 1.05))
-		if gear > _gear and _gear >= 0:
-			_rpm *= 0.55  # po zmianie w górę obroty spadają
-		_gear = gear
-	var top: float = reverse_speed_kmh if _gear < 0 else gear_top_speeds[_gear]
-	var low: float = 0.0 if _gear <= 0 else gear_top_speeds[_gear - 1] * 0.6
-	var target_rpm: float = clampf((kmh - low) / maxf(top - low, 1.0), 0.0, 1.0)
-	var throttle: float = absf(net_throttle)
-	if kmh < 3.0:
-		target_rpm = maxf(target_rpm, throttle * 0.45)  # gaz na postoju - silnik wkręca się
-	_rpm = move_toward(_rpm, target_rpm, delta * (2.0 if target_rpm > _rpm else 1.2))
-
-	var engine_load: float = clampf(throttle * 0.85 + _rpm * 0.25, 0.0, 1.0)
-	_snd_idle.pitch_scale = 0.9 + _rpm * 0.45
-	_snd_drive.pitch_scale = (0.8 + _rpm * 0.5) * (1.18 if net_boost else 1.0)
-	_snd_idle.volume_db = engine_volume_db + linear_to_db(maxf(0.001, _engine_level * lerpf(1.0, 0.3, engine_load)))
-	_snd_drive.volume_db = engine_volume_db + linear_to_db(maxf(0.001, _engine_level * (0.15 + engine_load * 0.85)))
-	_track_brake_hiss()
+		_rpc_impact.rpc(crash, strength)
 
 
-## Syk hamulca pneumatycznego, gdy auto zatrzyma się po jeździe.
-func _track_brake_hiss() -> void:
-	var speed: float = absf(net_speed)
-	_peak_speed = maxf(_peak_speed, speed)
-	if speed < 0.4 and _peak_speed > 4.0:
-		_peak_speed = 0.0
-		_play(_snd_brake, "", randf_range(0.95, 1.05))
+@rpc("authority", "call_local", "unreliable")
+func _rpc_impact(crash: bool, strength: float) -> void:
+	if sound != null:
+		sound.impact(crash, strength)
 
 
 func _build_zones() -> void:
@@ -1143,7 +1120,7 @@ func _build_zones() -> void:
 
 func _setup_sync() -> void:
 	var cfg := SceneReplicationConfig.new()
-	for prop: String in [":net_position", ":net_rotation", ":net_speed", ":net_steer", ":net_throttle", ":net_door_open", ":net_seats", ":net_nitro", ":net_boost"]:
+	for prop: String in [":net_position", ":net_rotation", ":net_speed", ":net_steer", ":net_throttle", ":net_door_open", ":net_seats", ":net_nitro", ":net_boost", ":net_handbrake", ":net_skid"]:
 		var path := NodePath(prop)
 		cfg.add_property(path)
 		cfg.property_set_replication_mode(path, SceneReplicationConfig.REPLICATION_MODE_ALWAYS)

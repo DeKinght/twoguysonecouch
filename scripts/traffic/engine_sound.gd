@@ -9,26 +9,29 @@ extends Node3D
 
 const DIR: String = "res://assets/audio/engines/%s_%s.wav"
 const MAX_DISTANCE: float = 48.0
+const AIR: String = "res://assets/audio/van/brake_hiss.ogg"  ## sapanie ciężarówek ("air")
 ## Wysokość dźwięku rośnie wolniej niż obroty: nagranie przyspieszone 3x brzmi jak kosiarka, a spowolnione
 ## 4x jak bełkot. Resztę wrażenia robi przejście na drugie nagranie.
 const PITCH_LOW: float = 0.55
 const PITCH_HIGH: float = 0.75
+## Diesle mają własne "pitch" (oba nagrania to ten sam klekot, wysokie = 1,5x szybciej): ciężki silnik nie wyje.
 
+## Zwykłe auta są ciche, sportowe wyraźnie głośniejsze, ciężarówki dudnią i sapią.
 ## typ -> obroty nagrań [niskie, wysokie] (umowne: na słuch, nagranie nie ma obrotomierza), jałowe, zmiana biegu,
 ## głośność [dB], biegi = prędkość [m/s] przy obrotach zmiany.
 const TYPES: Dictionary = {
-	"i3": {"rec": [935.0, 4200.0], "idle": 850.0, "top": 5200.0, "db": -11.0, "gears": [4.5, 8.0, 12.5, 18.0]},
-	"i4": {"rec": [880.0, 4000.0], "idle": 800.0, "top": 4800.0, "db": -11.0, "gears": [5.0, 9.0, 14.0, 20.0]},
-	"i4_sport": {"rec": [990.0, 5000.0], "idle": 900.0, "top": 6200.0, "db": -8.0, "gears": [5.5, 9.5, 14.5, 21.0]},
-	"boxer4": {"rec": [935.0, 3600.0], "idle": 850.0, "top": 4300.0, "db": -8.0, "gears": [4.5, 8.5, 14.0, 21.0]},
-	"misfire": {"rec": [825.0, 3400.0], "idle": 750.0, "top": 4200.0, "db": -7.0, "gears": [5.0, 9.5, 15.0, 22.0]},
-	"v6": {"rec": [792.0, 4000.0], "idle": 720.0, "top": 4800.0, "db": -11.0, "gears": [5.5, 10.0, 15.5, 22.0]},
-	"turbo6": {"rec": [990.0, 5200.0], "idle": 900.0, "top": 6600.0, "db": -7.0, "gears": [6.0, 10.5, 15.5, 22.0]},
-	"v8": {"rec": [715.0, 3600.0], "idle": 650.0, "top": 4600.0, "db": -9.0, "gears": [6.0, 10.5, 16.0, 23.0]},
-	"v8_muscle": {"rec": [748.0, 3800.0], "idle": 680.0, "top": 5200.0, "db": -4.0, "gears": [6.5, 11.5, 18.0, 26.0]},
-	"v12": {"rec": [1100.0, 6200.0], "idle": 1000.0, "top": 8000.0, "db": -5.0, "gears": [6.5, 11.0, 16.0, 23.0]},
-	"diesel4": {"rec": [858.0, 2800.0], "idle": 780.0, "top": 3400.0, "db": -8.0, "gears": [4.0, 7.5, 12.0, 18.0]},
-	"diesel6": {"rec": [660.0, 1900.0], "idle": 600.0, "top": 2300.0, "db": -5.0, "gears": [2.5, 4.5, 7.0, 10.5, 16.0]},
+	"i3": {"rec": [935.0, 4200.0], "idle": 850.0, "top": 5200.0, "db": -17.0, "gears": [4.5, 8.0, 12.5, 18.0]},
+	"i4": {"rec": [880.0, 4000.0], "idle": 800.0, "top": 4800.0, "db": -17.0, "gears": [5.0, 9.0, 14.0, 20.0]},
+	"i4_sport": {"rec": [990.0, 5000.0], "idle": 900.0, "top": 6200.0, "db": -6.0, "gears": [5.5, 9.5, 14.5, 21.0]},
+	"boxer4": {"rec": [935.0, 3600.0], "idle": 850.0, "top": 4300.0, "db": -14.0, "gears": [4.5, 8.5, 14.0, 21.0]},
+	"misfire": {"rec": [825.0, 3400.0], "idle": 750.0, "top": 4200.0, "db": -11.0, "gears": [5.0, 9.5, 15.0, 22.0]},
+	"v6": {"rec": [792.0, 4000.0], "idle": 720.0, "top": 4800.0, "db": -16.0, "gears": [5.5, 10.0, 15.5, 22.0]},
+	"turbo6": {"rec": [990.0, 5200.0], "idle": 900.0, "top": 6600.0, "db": -3.0, "gears": [6.0, 10.5, 15.5, 22.0]},
+	"v8": {"rec": [715.0, 3600.0], "idle": 650.0, "top": 4600.0, "db": -12.0, "gears": [6.0, 10.5, 16.0, 23.0]},
+	"v8_muscle": {"rec": [748.0, 3800.0], "idle": 680.0, "top": 5200.0, "db": 0.0, "gears": [6.5, 11.5, 18.0, 26.0]},
+	"v12": {"rec": [1100.0, 6200.0], "idle": 1000.0, "top": 8000.0, "db": -1.0, "gears": [6.5, 11.0, 16.0, 23.0]},
+	"diesel4": {"rec": [858.0, 2110.0], "pitch": 0.45, "idle": 780.0, "top": 3400.0, "db": -14.0, "gears": [4.0, 7.5, 12.0, 18.0]},
+	"diesel6": {"rec": [660.0, 1820.0], "pitch": 0.4, "air": true, "idle": 600.0, "top": 2300.0, "db": -5.0, "gears": [2.5, 4.5, 7.0, 10.5, 16.0]},
 }
 
 static var _streams: Dictionary = {}
@@ -44,6 +47,10 @@ var _v: float = -1.0
 var _acc: float = 0.0
 var _low: AudioStreamPlayer3D
 var _high: AudioStreamPlayer3D
+var _air: AudioStreamPlayer3D   ## tylko ciężarówki: syk przy zmianie biegu, puszczeniu gazu i zatrzymaniu
+var _air_wait: float = 0.0
+var _pressure: float = 0.0      ## doładowanie: zbiera się pod gazem, ucieka z sykiem
+var _was_moving: bool = false
 
 
 func setup(type: String, aggr: float, seed_id: int) -> void:
@@ -53,6 +60,12 @@ func setup(type: String, aggr: float, seed_id: int) -> void:
 	rpm = _t["idle"]
 	_low = _player(type, "low")
 	_high = _player(type, "high")
+	if _t.get("air", false):
+		_air = AudioStreamPlayer3D.new()
+		_air.stream = load(AIR)
+		_air.unit_size = 6.0
+		_air.max_distance = MAX_DISTANCE
+		add_child(_air)
 
 
 func _player(type: String, part: String) -> AudioStreamPlayer3D:
@@ -92,6 +105,7 @@ func tick(delta: float, speed: float) -> void:
 	_acc = lerpf(_acc, clampf((v - _v) / delta, -12.0, 8.0), 1.0 - exp(-delta * 6.0))
 	_v = v
 	var gears: Array = _t["gears"]
+	var old_gear: int = gear
 	var idle: float = _t["idle"]
 	var top: float = _t["top"]
 	if gear < gears.size() - 1 and v > float(gears[gear]) * _shift_at:
@@ -106,11 +120,37 @@ func tick(delta: float, speed: float) -> void:
 	target = minf(target, top * 1.08)
 	rpm = lerpf(rpm, target, 1.0 - exp(-delta * (9.0 if target > rpm else 6.0)))
 
+	if _air != null:
+		_breathe(delta, v, gear > old_gear)
+
 	var r0: float = _t["rec"][0]
 	var r1: float = _t["rec"][1]
 	var mix: float = clampf(inverse_lerp(r1 * 0.36, r1 * 0.68, rpm), 0.0, 1.0)
 	var db: float = float(_t["db"]) + lerpf(-8.0, 0.0, engine_load) + 3.0 * clampf(inverse_lerp(idle, top, rpm), 0.0, 1.0)
-	_low.pitch_scale = pow(rpm / r0, PITCH_LOW) * _tone
-	_high.pitch_scale = pow(rpm / r1, PITCH_HIGH) * _tone
+	_low.pitch_scale = pow(rpm / r0, float(_t.get("pitch", PITCH_LOW))) * _tone
+	_high.pitch_scale = pow(rpm / r1, float(_t.get("pitch", PITCH_HIGH))) * _tone
 	_low.volume_db = db + linear_to_db(maxf(cos(mix * PI * 0.5), 0.001))
 	_high.volume_db = db + linear_to_db(maxf(sin(mix * PI * 0.5), 0.001))
+
+
+## Ciężarówka sapie: krótko przy zmianie biegu, dłużej po puszczeniu gazu, a najmocniej po zatrzymaniu.
+func _breathe(delta: float, v: float, shifted: bool) -> void:
+	_air_wait -= delta
+	_pressure = clampf(_pressure + (engine_load - 0.4) * delta, 0.0, 1.0)
+	if v > 2.5:
+		_was_moving = true
+	if _was_moving and v < 0.3:
+		_was_moving = false
+		_hiss(0.95, -4.0)
+	elif shifted and _air_wait <= 0.0:
+		_hiss(1.7, -11.0)
+	elif _pressure > 0.3 and engine_load < 0.25 and _air_wait <= 0.0:
+		_pressure = 0.0
+		_hiss(1.3, -8.0)
+
+
+func _hiss(pitch: float, db: float) -> void:
+	_air_wait = 1.2
+	_air.pitch_scale = pitch * _tone * randf_range(0.94, 1.06)
+	_air.volume_db = db
+	_air.play()

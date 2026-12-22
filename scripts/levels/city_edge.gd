@@ -28,14 +28,13 @@ const SEABED: float = -5.0
 const MIN_RUN: int = 4           ## najkrótszy odcinek jednego typu krawędzi (w modułach)
 
 const C_CONCRETE := Color(0.62, 0.61, 0.58)
-const C_CONCRETE_DARK := Color(0.45, 0.45, 0.44)
-const C_ASPHALT := Color(0.24, 0.24, 0.26)
+const C_ASPHALT := Color(0.33, 0.34, 0.36, 0.5)   ## a: rodzaj faktury (shaders/solid.gdshader)
 const C_WHITE := Color(0.92, 0.92, 0.9)
 const C_YELLOW := Color(0.95, 0.78, 0.15)
 const C_RED := Color(0.82, 0.18, 0.16)
-const C_CRANE := Color(0.93, 0.5, 0.14)
-const C_PANEL := Color(0.52, 0.66, 0.7)
-const C_WOOD := Color(0.5, 0.34, 0.2)
+const C_PANEL := Color(0.36, 0.50, 0.50, 0.25)
+const C_PANEL_TOP := Color(0.62, 0.74, 0.76, 0.25)
+const C_STEEL := Color(0.50, 0.52, 0.53, 0.25)
 
 var gen: WorldGenerator
 var rect: Rect2
@@ -46,7 +45,6 @@ var stubs: Dictionary = {}       ## moduł zamkniętego wylotu ulicy -> kierunek
 var _noise := FastNoiseLite.new()
 var _rng: RandomNumberGenerator
 var _port_count: int = 0
-var _tree_mesh: Array[Mesh] = []
 ## Odcinki portu jako zakresy kątów od środka miasta: [kąt środka, połowa rozpiętości].
 ## Z nich rośnie wachlarz otwartego morza (szerszy im dalej od miasta).
 var _sea_arcs: Array = []
@@ -310,26 +308,20 @@ func _build_stubs() -> void:
 		var yaw: float = atan2(side.x, side.z)
 		var bar_pos: Vector3 = edge - out * 1.2
 		# Zapora z biało-czerwonych desek na słupkach w poprzek jezdni.
-		for k in 9:
-			var x: float = -3.6 + k * 0.9
-			var col: Color = C_RED if k % 2 == 0 else C_WHITE
-			gen._merge_box(Transform3D(Basis(Vector3.UP, yaw), bar_pos + side * x + Vector3(0, 0.95, 0)), Vector3(0.08, 0.28, 0.9), col)
-			gen._merge_box(Transform3D(Basis(Vector3.UP, yaw), bar_pos + side * x + Vector3(0, 0.45, 0)), Vector3(0.08, 0.22, 0.9), C_WHITE if k % 2 == 0 else C_RED)
-		for x: float in [-3.7, 0.0, 3.7]:
-			gen._merge_box(Transform3D(Basis(Vector3.UP, yaw), bar_pos + side * x + Vector3(0, 0.6, 0)), Vector3(0.12, 1.2, 0.12), C_CONCRETE_DARK)
+		var face: float = atan2(-out.x, -out.z)
+		gen._add(CityDecorCatalog.path("zapora"), Transform3D(Basis(Vector3.UP, face), bar_pos))
 		gen._box_collider(bar_pos + Vector3(0, 1.0, 0), Vector3(0.4, 2.0, 8.0), yaw)
 		# Tablica przy zaporze.
 		var text: String = {PORT: "PORT\nWSTĘP WZBRONIONY", HIGHWAY: "ROBOTY DROGOWE\nOBJAZD", HILLS: "DROGA LEŚNA\nZAKAZ WJAZDU"}[typ]
 		var sign_pos: Vector3 = bar_pos - out * 0.6 + side * 3.0
-		gen._merge_box(Transform3D(Basis(Vector3.UP, yaw), sign_pos + Vector3(0, 1.0, 0)), Vector3(0.1, 2.0, 0.1), C_CONCRETE_DARK)
-		gen._merge_box(Transform3D(Basis(Vector3.UP, yaw), sign_pos + Vector3(0, 2.2, 0)), Vector3(0.06, 1.0, 2.4), C_YELLOW if typ != PORT else C_WHITE)
+		gen._add(CityDecorCatalog.path("tablica_a" if typ != PORT else "tablica_b"), Transform3D(Basis(Vector3.UP, face), sign_pos))
 		var label := Label3D.new()
 		label.text = text
 		label.font_size = 56
 		label.pixel_size = 0.0055
 		label.outline_size = 0
 		label.modulate = Color(0.1, 0.1, 0.1)
-		label.position = sign_pos + Vector3(0, 2.2, 0) - out * 0.04
+		label.position = sign_pos + Vector3(0, 2.2, 0) - out * 0.05
 		label.rotation.y = atan2(-out.x, -out.z)
 		gen.add_child(label)
 		_add_cones(bar_pos - out * 1.4, side)
@@ -339,18 +331,16 @@ func _build_stubs() -> void:
 			HIGHWAY:
 				_track(edge, out, C_ASPHALT, 7.0, 60.0)
 			_:
-				_track(edge, out, Color(0.45, 0.36, 0.25), 3.6, 45.0)
+				_track(edge, out, Color(0.45, 0.36, 0.25, 0.5), 3.6, 45.0)
 				_track_houses(edge, out, side)
 
 
 func _add_cones(at: Vector3, side: Vector3) -> void:
-	var path: String = "res://assets/models/cars/cone.glb"
-	if not ResourceLoader.exists(path):
-		return
-	var box: AABB = gen._model_aabb(path)
-	var s: float = 0.8 / maxf(box.size.y, 0.01)
-	for x: float in [-2.4, -0.8, 0.8, 2.4]:
-		gen._add(path, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * s), at + side * x))
+	var yaw: float = atan2(side.x, side.z) + PI * 0.5
+	for x: float in [-1.6, 1.6]:
+		gen.decor.put("barierka", at + side * x, yaw)
+	for x: float in [-3.1, 0.0, 3.1]:
+		gen.decor.put("pacholek_drogowy", at + side * x, 0.0)
 
 
 ## Droga za zaporą: pasy jezdni po terenie (asfalt albo szuter), coraz bardziej we mgle.
@@ -387,21 +377,24 @@ func _port_module(m: Vector2i, outs: Array[int]) -> void:
 		var out: Vector3 = _dir3(outs[0])
 		var side: Vector3 = out.cross(Vector3.UP)
 		var spots: Array = []  # [środek, obrót]
+		# Za bokiem modułu bywa ulica: przy niej zostaje miejsce na chodnik.
+		var by_road := func(u: float) -> bool:
+			var next: Vector3 = side * signf(u)
+			return gen._type.get(m + Vector2i(roundi(next.x), roundi(next.z)), WorldGenerator.EMPTY) == WorldGenerator.ROAD
 		if _rng.randf() < 0.4:
-			spots.append([c + out * 0.5 + side * _rng.randf_range(-1.5, 1.5), atan2(side.x, side.z)])
+			var shift: float = _rng.randf_range(-1.5, 1.5)
+			spots.append([c + out * 0.5 + side * (clampf(shift, -0.9, 0.9) if by_road.call(shift) else shift), atan2(side.x, side.z)])
 		else:
 			var first: int = _rng.randi_range(0, 2)
 			for k in range(first, mini(first + _rng.randi_range(1, 3), 3)):
-				spots.append([c + out * 0.3 + side * (-2.6 + k * 2.6), atan2(out.x, out.z)])
+				var u: float = -2.6 + k * 2.6
+				if u != 0.0 and by_road.call(u):
+					continue
+				spots.append([c + out * 0.3 + side * u, atan2(out.x, out.z)])
 		for spot: Array in spots:
 			var p: Vector3 = spot[0]
 			var yaw: float = spot[1]
-			var levels: int = _rng.randi_range(1, 3)
-			for lv in levels:
-				var name: String = "shipping-container-" + ["a", "b", "c"][_rng.randi_range(0, 2)]
-				gen._add(WorldGenerator.IND % name, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * 6.0),
-						p + Vector3(0, lv * 2.1, 0)), _rng.randi_range(0, 3))
-			gen._box_collider(p + Vector3(0, levels * 1.05, 0), Vector3(2.3, levels * 2.1, 4.95), yaw)
+			gen.decor.containers(p, yaw, _rng.randi_range(1, 3))
 
 
 ## Ściana nabrzeża od wody (do dna), żółta krawędź i pachołki cumownicze.
@@ -414,50 +407,33 @@ func _quay_wall(m: Vector2i, d: int) -> void:
 	var depth: float = 0.05 - SEABED + 0.5
 	gen._merge_box(Transform3D(Basis(Vector3.UP, yaw), edge + out * 0.4 + Vector3(0, 0.05 - depth * 0.5, 0)), Vector3(0.8, depth, wall_len), C_CONCRETE)
 	gen._merge_box(Transform3D(Basis(Vector3.UP, yaw), edge - out * 0.35 + Vector3(0, 0.03, 0)), Vector3(0.3, 0.03, WorldGenerator.M), C_YELLOW)
+	var face: float = atan2(out.x, out.z)
 	for k in 3:
-		var p: Vector3 = edge - out * 0.25 + side * (-3.0 + k * 3.0)
-		gen._merge_box(Transform3D(Basis.IDENTITY, p + Vector3(0, 0.25, 0)), Vector3(0.35, 0.5, 0.35), Color(0.2, 0.2, 0.22))
-		gen._merge_box(Transform3D(Basis.IDENTITY, p + Vector3(0, 0.55, 0)), Vector3(0.5, 0.1, 0.5), Color(0.2, 0.2, 0.22))
+		gen._add(CityDecorCatalog.path("poler"), Transform3D(Basis(Vector3.UP, face), edge - out * 0.42 + side * (-3.0 + k * 3.0) + Vector3(0, 0.03, 0)))
+	gen._add(CityDecorCatalog.path("odbojnica"), Transform3D(Basis(Vector3.UP, face), edge + out * 0.8 + Vector3(0, 0.05, 0)))
 
 
-## Suwnica nabrzeżowa: brama na czterech nogach, wysięgnik nad wodą, wózek z liną.
+## Suwnica nabrzeżowa (tools/decor/port.py): brama z wysięgnikiem nad wodą i osobny wózek z kabiną
+## i chwytakiem, każdy w innym miejscu wysięgnika; w części dźwigów wisi kontener.
 func _crane(m: Vector2i, d: int) -> void:
 	var out: Vector3 = _dir3(d)
-	var side: Vector3 = out.cross(Vector3.UP)
+	var side: Vector3 = Vector3.UP.cross(out)
 	var o: Vector3 = _edge_mid(m, d)
-	var at := func(x: float, y: float, z: float) -> Vector3:
-		return o + side * x + Vector3.UP * y + out * z
-	var h: float = 24.0
+	var yaw: float = atan2(out.x, out.z)
 	for x: float in [-3.8, 3.8]:
 		for z: float in [-1.0, -7.8]:
-			gen._beam(at.call(x, 0, z), at.call(x, h, z), 0.9, C_CRANE)
-			gen._box_collider(at.call(x, h * 0.5, z), Vector3(0.9, h, 0.9), atan2(side.x, side.z))
-		gen._beam(at.call(x, h, -1.0), at.call(x, h, -7.8), 1.1, C_CRANE)
-		gen._beam(at.call(x, 6.0, -1.0), at.call(x, 6.0, -7.8), 0.6, C_CRANE)
-	for z: float in [-1.0, -7.8]:
-		gen._beam(at.call(-3.8, h, z), at.call(3.8, h, z), 1.1, C_CRANE)
-	# Wysięgnik (dwa dźwigary) od zaplecza nad wodę.
-	for x: float in [-1.6, 1.6]:
-		gen._beam(at.call(x, h + 2.0, -16.0), at.call(x, h + 2.0, 34.0), 1.0, C_CRANE)
-	gen._merge_box(Transform3D(Basis(Vector3.UP, atan2(side.x, side.z)), at.call(0, h + 1.2, -4.4)), Vector3(8.6, 1.6, 9.0), C_CRANE)
-	# Maszynownia, pylon i odciągi.
-	gen._merge_box(Transform3D(Basis(Vector3.UP, atan2(side.x, side.z)), at.call(0, h + 4.4, -12.0)), Vector3(7.0, 3.4, 5.0), C_WHITE)
-	for x: float in [-1.6, 1.6]:
-		gen._beam(at.call(x, h + 2.0, -3.0), at.call(x, h + 12.0, -3.0), 0.8, C_CRANE)
-		gen._beam(at.call(x, h + 12.0, -3.0), at.call(x, h + 2.5, 30.0), 0.3, C_CONCRETE_DARK)
-		gen._beam(at.call(x, h + 12.0, -3.0), at.call(x, h + 2.5, -15.0), 0.3, C_CONCRETE_DARK)
-	# Wózek z kabiną i chwytakiem nad wodą.
-	var trolley: float = _rng.randf_range(6.0, 26.0)
-	gen._merge_box(Transform3D(Basis(Vector3.UP, atan2(side.x, side.z)), at.call(0, h + 1.0, trolley)), Vector3(3.2, 1.6, 4.4), Color(0.25, 0.25, 0.27))
-	gen._beam(at.call(0, h, trolley), at.call(0, h - 12.0, trolley), 0.12, Color(0.15, 0.15, 0.16))
-	gen._merge_box(Transform3D(Basis(Vector3.UP, atan2(side.x, side.z)), at.call(0, h - 12.4, trolley)), Vector3(2.6, 0.5, 6.0), C_YELLOW)
+			gen._box_collider(o + side * x + out * z + Vector3.UP * 0.7, Vector3(1.9, 1.4, 1.0), yaw)
+			gen._box_collider(o + side * x + out * z + Vector3.UP * 12.0, Vector3(0.9, 24.0, 0.9), yaw)
+	gen.decor.put("suwnica", o, yaw)
+	var trolley: float = remap(_rng.randf_range(6.0, 26.0), 6.0, 26.0, 5.0, 22.0)
+	gen.decor.put("suwnica_wozek", o + out * trolley, yaw)
+	if fposmod(trolley * 7.0, 1.0) < 0.6:
+		gen._add(CityDecorCatalog.path("kontener_a"), Transform3D(Basis(Vector3.UP, yaw + PI * 0.5), o + out * trolley + Vector3.UP * 11.93))
 
 
-const WATERCRAFT: String = "res://assets/models/watercraft/%s.glb"
-const SHIP_SCALE: float = 7.0
 
 
-## Statki z Kenney Watercraft: kontenerowiec przy dłuższym nabrzeżu, statki na redzie
+## Statki (tools/decor/ships.py, dziób = +Z, linia wody y = 0): kontenerowiec przy dłuższym nabrzeżu, statki na redzie
 ## (na otwartym morzu przed portem), holownik pływający wzdłuż nabrzeża, boje toru wodnego.
 func _build_ships() -> void:
 	for sub: Array in _side_runs(PORT):
@@ -467,19 +443,19 @@ func _build_ships() -> void:
 		var edge: Vector3 = _edge_mid(mid, _outward_dirs(mid)[0])
 		var yaw: float = atan2(side.x, side.z)  # model statku: długość wzdłuż lokalnej osi Z
 		if sub.size() >= 6:
-			var ship: String = ["ship-cargo-a", "ship-cargo-a", "ship-cargo-c"][_rng.randi_range(0, 2)]
-			_place_ship(ship, edge + out * (3.92 * SHIP_SCALE * 0.5 + 2.5), yaw + (PI if _rng.randf() < 0.5 else 0.0), SHIP_SCALE)
+			var ship: String = ["statek_a", "statek_a", "statek_c"][_rng.randi_range(0, 2)]
+			_place_ship(ship, edge + out * 10.6, yaw + (PI if _rng.randf() < 0.5 else 0.0), 1.0)
 		if sub.size() >= 4:
 			var tug := _Boat.new()
 			tug.name = "Tug"
 			gen.add_child(tug)
 			var half_len: float = sub.size() * WorldGenerator.M * 0.45
-			tug.setup(WATERCRAFT % "boat-tug-a", edge + out * 40.0 + Vector3(0, WATER_Y - 0.4, 0), side, half_len, 4.5)
+			tug.setup("holownik", edge + out * 40.0 + Vector3(0, WATER_Y, 0), side, half_len, 4.5)
 		# Boje toru wodnego.
 		for k in 3:
 			for s_: float in [-1.0, 1.0]:
 				var p: Vector3 = edge + out * (70.0 + k * 45.0) + side * s_ * 28.0
-				gen._add(WATERCRAFT % "buoy", Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 3.0), Vector3(p.x, WATER_Y - 0.3, p.z)))
+				gen._add(CityDecorCatalog.path("boja_a" if s_ < 0.0 else "boja_b"), Transform3D(Basis(Vector3.UP, k * 1.3), Vector3(p.x, WATER_Y, p.z)))
 	# Statki na redzie: kilka miejsc na głębokiej wodzie przed portem.
 	var placed: int = 0
 	for arc: Array in _sea_arcs:
@@ -491,18 +467,13 @@ func _build_ships() -> void:
 			var c: Vector2 = rect.get_center() + Vector2.from_angle(ang) * (rect.size.length() * 0.5 + dist)
 			if _height(c) > SEABED - 1.0:
 				continue
-			var ship: String = ["ship-cargo-a", "ship-cargo-b", "ship-cargo-c"][_rng.randi_range(0, 2)]
-			_place_ship(ship, Vector3(c.x, 0, c.y), _rng.randf() * TAU, SHIP_SCALE * _rng.randf_range(0.9, 1.15))
+			var ship: String = ["statek_a", "statek_b", "statek_c"][_rng.randi_range(0, 2)]
+			_place_ship(ship, Vector3(c.x, 0, c.y), _rng.randf() * TAU, _rng.randf_range(0.9, 1.15))
 			placed += 1
 
 
 func _place_ship(model: String, at: Vector3, yaw: float, scale: float) -> void:
-	var path: String = WATERCRAFT % model
-	if not ResourceLoader.exists(path):
-		return
-	# Zanurzenie ~1/4 wysokości kadłuba.
-	var t := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale), Vector3(at.x, WATER_Y - 0.55 * scale, at.z))
-	gen._add(path, t)
+	gen._add(CityDecorCatalog.path(model), Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale), Vector3(at.x, WATER_Y, at.z)))
 
 
 ## Łódka pływająca tam i z powrotem po prostej (dekoracja, liczona lokalnie).
@@ -515,14 +486,17 @@ class _Boat:
 	var _t: float = 0.0
 	var _model: Node3D
 
-	func setup(path: String, center: Vector3, dir: Vector3, half_len: float, speed: float) -> void:
+	func setup(model: String, center: Vector3, dir: Vector3, half_len: float, speed: float) -> void:
 		_a = center
 		_dir = dir.normalized()
 		_half = half_len
 		_speed = speed
-		_model = (load(path) as PackedScene).instantiate()
-		_model.scale = Vector3.ONE * 4.5
+		_model = (load(CityDecorCatalog.path(model)) as PackedScene).instantiate()
 		add_child(_model)
+		var look: Color = CityDecorCatalog.look(center)
+		for mi: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+			mi.material_override = CityDecorCatalog.MATERIAL
+			mi.set_instance_shader_parameter("look", Vector4(look.r, look.g, look.b, look.a))
 
 	func _process(delta: float) -> void:
 		if _model == null:
@@ -554,36 +528,15 @@ func _highway_module(m: Vector2i, outs: Array[int]) -> void:
 		# Zieleń pod estakadą i billboard frontem do ulicy.
 		for k in _rng.randi_range(2, 4):
 			var p: Vector3 = c + Vector3(_rng.randf_range(-3.5, 3.5), 0, _rng.randf_range(-3.5, 3.5))
-			gen._add(WorldGenerator.NATURE % WorldGenerator.BUSHES[_rng.randi_range(0, WorldGenerator.BUSHES.size() - 1)],
-					Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * 2.0), p))
+			gen._add(CityDecorCatalog.path(CityDecor.BUSHES[_rng.randi_range(0, CityDecor.BUSHES.size() - 1)]),
+					Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.9, 1.3)), p))
 		if outs.size() == 1 and _rng.randf() < 0.5 and _deck_dist(Vector2(c.x, c.z) - Vector2(inward.x, inward.z) * 1.5) > 8.0:
 			_billboard(c - inward * 1.5, inward)
 
 
-const SLOGANS: Array[String] = [
-	"PRZEPROWADZKA?\nTGOC - NOSIMY ZA CIEBIE", "KANAPY OD 99 ZŁ\nMEBLE-MAX", "OSTROŻNIE: SZKŁO!\nZAWSZE.",
-	"WINDA NIE DZIAŁA?\nMY TEŻ NIE", "PIZZA W 30 MIN\nALBO DWIE", "TWOJA REKLAMA\nTUTAJ",
-]
-
-
+## Billboard przodem w stronę `facing` (reklamy: tools/decor/ads.py).
 func _billboard(at: Vector3, facing: Vector3) -> void:
-	var yaw: float = atan2(facing.x, facing.z)
-	var basis := Basis(Vector3.UP, yaw)
-	var side: Vector3 = facing.cross(Vector3.UP)
-	for x: float in [-2.2, 2.2]:
-		gen._merge_box(Transform3D(basis, at + side * x + Vector3(0, 2.2, 0)), Vector3(0.25, 4.4, 0.25), C_CONCRETE_DARK)
-	gen._merge_box(Transform3D(basis, at + Vector3(0, 5.6, 0)), Vector3(6.4, 3.0, 0.25), Color(0.95, 0.65, 0.25))
-	gen._merge_box(Transform3D(basis, at + Vector3(0, 5.6, 0) + facing * 0.13), Vector3(6.0, 2.6, 0.02), C_WHITE)
-	gen._box_collider(at + Vector3(0, 2.2, 0), Vector3(5.0, 4.4, 0.4), yaw)
-	var label := Label3D.new()
-	label.text = SLOGANS[_rng.randi_range(0, SLOGANS.size() - 1)]
-	label.font_size = 64
-	label.pixel_size = 0.012
-	label.outline_size = 0
-	label.modulate = Color(0.12, 0.1, 0.12)
-	label.position = at + Vector3(0, 5.6, 0) + facing * 0.16
-	label.rotation.y = yaw
-	gen.add_child(label)
+	gen.decor.put("billboard", at, atan2(facing.x, facing.z))
 
 
 ## Estakada: jedna ciągła trasa na każdy odcinek obwodnicy - narożniki miasta objeżdża
@@ -748,11 +701,7 @@ func _ring_normal(m: Vector2i) -> Vector3:
 
 
 func _portal(at: Vector3, normal: Vector3) -> void:
-	normal = Vector3(normal.x, 0, normal.z).normalized()
-	var side: Vector3 = normal.cross(Vector3.UP)
-	var basis := Basis(Vector3.UP, atan2(side.x, side.z))
-	gen._merge_box(Transform3D(basis, at + Vector3(0, 6.5, 0)), Vector3(1.6, 13.0, DECK_W + 8.0), C_CONCRETE, false)
-	gen._merge_box(Transform3D(basis, at + Vector3(0, DECK_H + 3.0, 0) - normal * 0.1), Vector3(1.9, 6.0, DECK_W - 1.0), Color(0.04, 0.04, 0.05), false)
+	gen._add(CityDecorCatalog.path("tunel"), Transform3D(Basis(Vector3.UP, atan2(-normal.x, -normal.z)), Vector3(at.x, 0, at.z)))
 
 
 ## Łamana z zaokrąglonymi wierzchołkami (łuk okręgu styczny do obu odcinków w odległości
@@ -819,11 +768,28 @@ func _module_at(p: Vector3) -> Vector2i:
 	return Vector2i(roundi((p.x - WorldGenerator.ORIGIN.x) / WorldGenerator.M), roundi((p.z - WorldGenerator.ORIGIN.y) / WorldGenerator.M))
 
 
-## Przekrój estakady wyciągnięty wzdłuż trasy: [x od, x do, y od, y do, kolor, tylko ekran?].
-const DECK_PROFILE: Array = [
-	[-6.5, 6.5, -1.2, 0.0, 0], [-6.0, 6.0, 0.0, 0.05, 1], [-6.5, -6.0, 0.0, 1.0, 0], [6.0, 6.5, 0.0, 1.0, 0],
-	[-0.3, 0.3, 0.0, 0.9, 0],
+## Przekrój estakady wyciągnięty wzdłuż trasy, obrys przeciwnie do wskazówek zegara: [x, y, kolor odcinka do następnego
+## punktu]. Dźwigar skrzynkowy, wsporniki, bariery New Jersey po bokach i w środku, dwie jezdnie.
+const DECK_OUTLINE: Array = [
+	[-3.2, -1.5, 0], [3.2, -1.5, 0], [4.9, -0.5, 0], [6.55, -0.32, 0], [6.55, 0.02, 0], [6.5, 0.02, 0], [6.5, 1.0, 0], [6.26, 1.0, 0],
+	[6.17, 0.38, 0], [5.98, 0.16, 0], [5.98, 0.05, 1], [0.32, 0.05, 0], [0.3, 0.16, 0], [0.13, 0.38, 0], [0.08, 0.9, 0],
+	[-0.08, 0.9, 0], [-0.13, 0.38, 0], [-0.3, 0.16, 0], [-0.32, 0.05, 1], [-5.98, 0.05, 0], [-5.98, 0.16, 0], [-6.17, 0.38, 0],
+	[-6.26, 1.0, 0], [-6.5, 1.0, 0], [-6.5, 0.02, 0], [-6.55, 0.02, 0], [-6.55, -0.32, 0], [-4.9, -0.5, 0], [-3.2, -1.5, 0],
 ]
+
+
+## Ekran akustyczny: cokół, żebrowane kasety i jasny pas u góry (obrys jak wyżej, x od osi ekranu).
+func _screen_outline() -> Array:
+	var right: Array = [[0.09, 1.0, 0], [0.09, 1.5, 2]]
+	var y: float = 1.5
+	while y < 3.45:
+		right.append_array([[0.05, y + 0.02, 2], [0.05, y + 0.09, 2], [0.10, y + 0.13, 2], [0.10, y + 0.2, 2]])
+		y += 0.2
+	right.append_array([[0.03, 3.52, 3], [0.03, 4.15, 4], [0.07, 4.15, 4], [0.07, 4.24, 4]])
+	var out: Array = right.duplicate()
+	for k in range(right.size() - 1, -1, -1):   # lustrzana druga strona, z góry na dół
+		out.append([-float(right[k][0]), right[k][1], right[maxi(k - 1, 0)][2]])
+	return out
 
 
 func _extrude_deck(pts: PackedVector3Array, visible: Vector2i) -> void:
@@ -841,7 +807,9 @@ func _extrude_deck(pts: PackedVector3Array, visible: Vector2i) -> void:
 			var cc: Vector2 = rect.get_center()
 			wall = -1 if Vector2(l.x, l.z).distance_to(cc) < Vector2(r.x, r.z).distance_to(cc) else 1
 		frames.append([p, right, i >= visible.x and i <= visible.y and ground <= DECK_H + 2.5, wall, ground])
-	var colors: Array[Color] = [C_CONCRETE, C_ASPHALT, C_PANEL]
+	var colors: Array[Color] = [C_CONCRETE, C_ASPHALT, C_PANEL, C_PANEL_TOP, C_STEEL, C_WHITE, C_YELLOW]
+	var screen: Array = _screen_outline()
+	var next_lamp: float = 12.0
 	var chunk := _Extruder.new()
 	var travelled: float = 0.0
 	var next_pillar: float = 0.0
@@ -849,31 +817,39 @@ func _extrude_deck(pts: PackedVector3Array, visible: Vector2i) -> void:
 		var f0: Array = frames[i]
 		var f1: Array = frames[i + 1]
 		if f0[2] and f1[2]:
-			for part: Array in DECK_PROFILE:
-				chunk.prism(f0, f1, part[0], part[1], DECK_H + part[2], DECK_H + part[3], colors[part[4]])
+			chunk.outline(f0, f1, DECK_OUTLINE, 0.0, DECK_H, colors)
+			for x: float in [-5.75, 5.6]:      # linie krawędziowe i żółte przy barierze środkowej
+				chunk.outline(f0, f1, [[x + 0.15, 0.056, 5], [x, 0.056, 5]], 0.0, DECK_H, colors)
+			for x: float in [-0.7, 0.58]:
+				chunk.outline(f0, f1, [[x + 0.12, 0.056, 6], [x, 0.056, 6]], 0.0, DECK_H, colors)
 			if f0[3] != 0 and f1[3] == f0[3]:
-				var x: float = f0[3] * 6.25
-				chunk.prism(f0, f1, x - 0.1, x + 0.1, DECK_H + 1.0, DECK_H + 4.2, C_PANEL)
+				chunk.outline(f0, f1, screen, f0[3] * 6.38, DECK_H, colors)
+			for s: int in [-1, 1]:             # poręcz na barierze (tam, gdzie nie ma ekranu)
+				if f0[3] != s and f1[3] != s:
+					chunk.prism(f0, f1, s * 6.38 - 0.03, s * 6.38 + 0.03, DECK_H + 1.26, DECK_H + 1.32, C_STEEL)
 			var seg: Vector3 = (f1[0] as Vector3) - (f0[0] as Vector3)
 			if i % 4 == 0:
 				for lane: float in [-3.1, 3.1]:
 					var mid: Vector3 = (f0[0] as Vector3).lerp(f1[0], 0.5) + (f0[1] as Vector3) * lane + Vector3(0, DECK_H + 0.07, 0)
 					gen._merge_box(Transform3D(Basis.looking_at(seg.normalized(), Vector3.UP), mid), Vector3(0.15, 0.02, 2.2), C_WHITE, false)
 			if f0[3] != 0 and i % 5 == 0:
-				var post: Vector3 = (f0[0] as Vector3) + (f0[1] as Vector3) * (f0[3] * 6.25) + Vector3(0, DECK_H + 2.6, 0)
-				gen._merge_box(Transform3D(Basis.looking_at(seg.normalized(), Vector3.UP), post), Vector3(0.35, 3.4, 0.3), C_CONCRETE_DARK)
+				var post: Vector3 = (f0[0] as Vector3) + (f0[1] as Vector3) * (f0[3] * 6.38) + Vector3(0, DECK_H + 2.6, 0)
+				gen._merge_box(Transform3D(Basis.looking_at(seg.normalized(), Vector3.UP), post), Vector3(0.28, 3.5, 0.2), C_STEEL)
+			if i % 2 == 0:
+				for s: int in [-1, 1]:
+					if f0[3] != s:
+						gen._merge_box(Transform3D(Basis.looking_at(seg.normalized(), Vector3.UP), (f0[0] as Vector3) + (f0[1] as Vector3) * (s * 6.38) + Vector3(0, DECK_H + 1.13, 0)),
+								Vector3(0.05, 0.28, 0.05), C_STEEL, false)
+			if travelled >= next_lamp and i > visible.x + 6 and i < visible.y - 6:
+				next_lamp = travelled + 32.0
+				gen._add(CityDecorCatalog.path("lampa_estakada"), Transform3D(Basis.looking_at(seg.normalized(), Vector3.UP), (f0[0] as Vector3) + Vector3(0, DECK_H + 0.9, 0)))
 			var under: int = gen._type.get(_module_at(f0[0]), WorldGenerator.BOUNDARY)
 			if travelled >= next_pillar and float(f0[4]) < DECK_H - 2.0 and under == WorldGenerator.BOUNDARY \
 					and not (_occ_at(Vector2(f0[0].x, f0[0].z)) & OCC_TRACK):
 				next_pillar = travelled + 15.0
-				var basis := Basis.looking_at(seg.normalized(), Vector3.UP)
-				var base: float = maxf(f0[4], SEABED) - 0.3
-				var h: float = DECK_H - 1.4 - base
-				var shadow: bool = rect.grow(30.0).has_point(Vector2(f0[0].x, f0[0].z))
-				gen._merge_box(Transform3D(basis, Vector3(f0[0].x, base + h * 0.5, f0[0].z)), Vector3(1.5, h, 1.5), C_CONCRETE, shadow)
-				gen._merge_box(Transform3D(basis, (f0[0] as Vector3) + Vector3(0, DECK_H - 1.7, 0)), Vector3(DECK_W - 2.5, 1.0, 1.8), C_CONCRETE_DARK, shadow)
+				gen._add(CityDecorCatalog.path("filar"), Transform3D(Basis.looking_at(seg.normalized(), Vector3.UP), Vector3(f0[0].x, DECK_H - 1.5, f0[0].z)))
 		travelled += (f0[0] as Vector3).distance_to(f1[0])
-		if chunk.quads > 900 or i == n - 2:
+		if chunk.quads > 3500 or i == n - 2:
 			var near: bool = rect.grow(40.0).has_point(Vector2(f1[0].x, f1[0].z))
 			chunk.flush(gen, near)
 			chunk = _Extruder.new()
@@ -900,6 +876,19 @@ class _Extruder:
 		_quad(c.call(p0, r0, x1, y0), c.call(p0, r0, x1, y1), c.call(p1, r1, x1, y1), c.call(p1, r1, x1, y0), r0, r1, col)
 		_quad(c.call(p0, r0, x0, y0), c.call(p0, r0, x0, y1), c.call(p1, r1, x0, y1), c.call(p1, r1, x0, y0), -r0, -r1, col)
 
+	## Obrys [x, y, kolor] wyciągnięty od przekroju f0 do f1 (bez denek), przesunięty o `dx`.
+	func outline(f0: Array, f1: Array, pts: Array, dx: float, y0: float, colors: Array[Color]) -> void:
+		var p0 := Vector3(f0[0].x, y0, f0[0].z)
+		var p1 := Vector3(f1[0].x, y0, f1[0].z)
+		var r0: Vector3 = f0[1]
+		var r1: Vector3 = f1[1]
+		for k in pts.size() - 1:
+			var a := Vector2(float(pts[k][0]) + dx, pts[k][1])
+			var b := Vector2(float(pts[k + 1][0]) + dx, pts[k + 1][1])
+			var n := Vector2(b.y - a.y, a.x - b.x).normalized()
+			_quad(p0 + r0 * a.x + Vector3.UP * a.y, p0 + r0 * b.x + Vector3.UP * b.y, p1 + r1 * b.x + Vector3.UP * b.y, p1 + r1 * a.x + Vector3.UP * a.y,
+					r0 * n.x + Vector3.UP * n.y, r1 * n.x + Vector3.UP * n.y, colors[pts[k][2]])
+
 	func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n0: Vector3, n1: Vector3, col: Color) -> void:
 		var base: int = verts.size()
 		var n_mid: Vector3 = (n0 + n1).normalized()
@@ -924,11 +913,7 @@ class _Extruder:
 		arrays[Mesh.ARRAY_INDEX] = idx
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		var mat := StandardMaterial3D.new()
-		mat.vertex_color_use_as_albedo = true
-		mat.vertex_color_is_srgb = true
-		mat.roughness = 0.85
-		mesh.surface_set_material(0, mat)
+		mesh.surface_set_material(0, WorldGenerator.SOLID_MATERIAL)
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
 		if not shadow:
@@ -957,13 +942,13 @@ func _hills_module(m: Vector2i, outs: Array[int]) -> void:
 		# Łąka na skraju lasu.
 		for k in _rng.randi_range(1, 3):
 			var p: Vector3 = c + Vector3(_rng.randf_range(-3, 3), 0, _rng.randf_range(-3, 3))
-			gen._add(WorldGenerator.NATURE % WorldGenerator.TREES[_rng.randi_range(0, WorldGenerator.TREES.size() - 1)],
-					Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(1.3, 1.8)), p))
+			gen._add(CityDecorCatalog.path(CityDecor.TREES[_rng.randi_range(0, CityDecor.TREES.size() - 1)]),
+					Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.8, 1.15)), p))
 			gen._box_collider(p + Vector3(0, 1.5, 0), Vector3(0.6, 3.0, 0.6), 0.0)
 		for k in _rng.randi_range(2, 4):
 			var p2: Vector3 = c + Vector3(_rng.randf_range(-4, 4), 0, _rng.randf_range(-4, 4))
-			gen._add(WorldGenerator.NATURE % WorldGenerator.BUSHES[_rng.randi_range(0, WorldGenerator.BUSHES.size() - 1)],
-					Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * 2.0), p2))
+			gen._add(CityDecorCatalog.path(CityDecor.BUSHES[_rng.randi_range(0, CityDecor.BUSHES.size() - 1)]),
+					Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.9, 1.3)), p2))
 		return
 	var out: Vector3 = _dir3(outs[0])
 	var side: Vector3 = out.cross(Vector3.UP)
@@ -987,13 +972,11 @@ func _hills_module(m: Vector2i, outs: Array[int]) -> void:
 		# Grządki.
 		for k in 2:
 			var bed: Vector3 = at.call(sx, -2.6 + k * 1.5)
-			gen._merge_box(Transform3D(basis, bed + Vector3(0, 0.1, 0)), Vector3(0.9, 0.2, 2.6), Color(0.36, 0.25, 0.16))
-			for j in 5:
-				gen._merge_box(Transform3D(basis, bed + side * (-1.0 + j * 0.5) + Vector3(0, 0.3, 0)), Vector3(0.3, 0.22, 0.3), Color(0.3, 0.58, 0.25))
+			gen.decor.put("grzadka_a", bed, yaw)
 		if _rng.randf() < 0.6:
 			var tp: Vector3 = at.call(sx - x_sign * 1.2, 0.6)
-			gen._add(WorldGenerator.NATURE % WorldGenerator.TREES[_rng.randi_range(0, WorldGenerator.TREES.size() - 1)],
-					Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.8, 1.1)), tp))
+			gen._add(CityDecorCatalog.path(CityDecor.TREES[_rng.randi_range(0, CityDecor.TREES.size() - 1)]),
+					Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.6, 0.75)), tp))
 	for x: float in [-2.5, 2.5]:  # płot od ulicy (między nimi furtka)
 		gen._box_collider(at.call(x, -half) + Vector3(0, 0.5, 0), Vector3(0.2, 1.0, 3.4), yaw)
 
@@ -1022,8 +1005,8 @@ func _backyard(m: Vector2i, o: int) -> void:
 	var basis := Basis(Vector3.UP, yaw)
 	for k in _rng.randi_range(1, 2):
 		var tp: Vector3 = at.call(_rng.randf_range(-3.2, 3.2), _rng.randf_range(depth * 0.45, depth - 1.2))
-		gen._add(WorldGenerator.NATURE % WorldGenerator.TREES[_rng.randi_range(0, WorldGenerator.TREES.size() - 1)],
-				Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(1.0, 1.4)), tp - Vector3(0, 0.1, 0)))
+		gen._add(CityDecorCatalog.path(CityDecor.TREES[_rng.randi_range(0, CityDecor.TREES.size() - 1)]),
+				Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.7, 0.95)), tp - Vector3(0, 0.1, 0)))
 	var extra: float = _rng.randf()
 	var sx: float = _rng.randf_range(-2.5, 2.5)
 	if extra < 0.4:
@@ -1031,20 +1014,9 @@ func _backyard(m: Vector2i, o: int) -> void:
 		_garden_house(shed, out, false)
 	elif extra < 0.7:
 		var bed: Vector3 = at.call(sx, depth * 0.55)
-		gen._merge_box(Transform3D(basis, bed + Vector3(0, 0.08, 0)), Vector3(2.6, 0.2, 1.0), Color(0.36, 0.25, 0.16))
-		for j in 4:
-			gen._merge_box(Transform3D(basis, bed + side * (-0.9 + j * 0.6) + Vector3(0, 0.26, 0)), Vector3(0.3, 0.2, 0.3), Color(0.3, 0.58, 0.25))
+		gen._add(CityDecorCatalog.path("grzadka_a"), Transform3D(basis, bed))
 	else:
-		var p0: Vector3 = at.call(sx - 1.6, depth * 0.5)
-		var p1: Vector3 = at.call(sx + 1.6, depth * 0.5)
-		for p: Vector3 in [p0, p1]:
-			gen._merge_box(Transform3D(Basis.IDENTITY, p + Vector3(0, 0.9, 0)), Vector3(0.07, 1.8, 0.07), C_CONCRETE_DARK)
-		var line_mid: Vector3 = (p0 + p1) * 0.5 + Vector3(0, 1.7, 0)
-		gen._merge_box(Transform3D(Basis.looking_at((p1 - p0).normalized(), Vector3.UP), line_mid), Vector3(0.02, 0.02, 3.2), C_WHITE, false)
-		for j in 3:
-			var cloth: Vector3 = p0.lerp(p1, 0.25 + j * 0.25) + Vector3(0, 1.4, 0)
-			gen._merge_box(Transform3D(basis, cloth), Vector3(0.5, 0.55, 0.03),
-					[Color(0.85, 0.3, 0.3), Color(0.35, 0.5, 0.85), C_WHITE, C_YELLOW][_rng.randi_range(0, 3)], false)
+		gen._add(CityDecorCatalog.path("suszarka"), Transform3D(Basis(Vector3.UP, yaw + PI * 0.5), at.call(sx, depth * 0.5)))
 
 
 ## Czy za domem zmieści się ogród (nie pod estakadą, nie przy drodze leśnej, nie w wodzie).
@@ -1119,8 +1091,8 @@ func _track_houses(edge: Vector3, out: Vector3, side: Vector3) -> void:
 			if _rng.randf() < 0.6:
 				var tp: Vector3 = place + out * (size.x * 0.5 + 1.8) * (1 if _rng.randf() < 0.5 else -1) + side * side_sign * _rng.randf_range(-1.0, 2.0)
 				tp.y = _height(Vector2(tp.x, tp.z)) - 0.15
-				gen._add(WorldGenerator.NATURE % WorldGenerator.TREES[_rng.randi_range(0, WorldGenerator.TREES.size() - 1)],
-						Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(1.2, 1.7)), tp))
+				gen._add(CityDecorCatalog.path(CityDecor.TREES[_rng.randi_range(0, CityDecor.TREES.size() - 1)]),
+						Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.75, 1.1)), tp))
 		else:
 			# Nie pasuje (stromo / zajęte) - druga strona drogi, potem kawałek dalej.
 			side_sign = -side_sign
@@ -1141,13 +1113,12 @@ func _fence_line(a: Vector3, b: Vector3) -> void:
 	var fence_len: float = a.distance_to(b)
 	if fence_len < 0.2:
 		return
-	var dir: Vector3 = (b - a) / fence_len
-	var basis := Basis.looking_at(dir, Vector3.UP)
-	for y: float in [0.35, 0.75]:
-		gen._merge_box(Transform3D(basis, (a + b) * 0.5 + Vector3(0, y, 0)), Vector3(0.05, 0.07, fence_len), C_WOOD)
-	var n: int = maxi(1, int(fence_len / 1.5))
-	for k in n + 1:
-		gen._merge_box(Transform3D(Basis.IDENTITY, a.lerp(b, float(k) / n) + Vector3(0, 0.45, 0)), Vector3(0.09, 0.9, 0.09), C_WOOD.darkened(0.2))
+	# Przęsła 1,5 m idą po zboczu: długość wzdłuż terenu, sztachety zostają w pionie.
+	var n: int = maxi(1, roundi(fence_len / 1.5))
+	var step: Vector3 = (b - a) / n
+	var right: Vector3 = Vector3.UP.cross(step).normalized()
+	for k in n:
+		gen._add(CityDecorCatalog.path("plotek"), Transform3D(Basis(right, Vector3.UP, step / 1.5), a + step * k))
 
 
 # --- Teren, woda, las -------------------------------------------------------------------------
@@ -1364,10 +1335,9 @@ func _build_water() -> void:
 	gen.add_child(mi)
 
 
-## Las: tuż przy mieście prawdziwe drzewa, dalej proste drzewka (MultiMesh, bez cieni),
+## Las: tuż przy mieście prawdziwe drzewa, dalej ich zdjęcia przodem do kamery (MultiMesh, bez cieni),
 ## na brzegu wody kamienie.
 func _build_forest() -> void:
-	_tree_mesh = [_cone_tree_mesh(), _round_tree_mesh()]
 	var near := Rect2(rect.position - Vector2(50, 50), rect.size + Vector2(100, 100))
 	var far_batches: Dictionary = {}
 	var step: float = 7.5
@@ -1383,112 +1353,52 @@ func _build_forest() -> void:
 				var dens: float = _forest_density(p, h)
 				if in_near:
 					if h > WATER_Y - 0.6 and h < WATER_Y + 0.7 and _rng.randf() < 0.18:
-						gen._add(WorldGenerator.NATURE % ["Rock_1_A_Color1", "Rock_2_A_Color1", "Rock_3_A_Color1", "Rock_1_E_Color1"][_rng.randi_range(0, 3)],
-								Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(2.0, 4.0)), Vector3(p.x, h - 0.3, p.y)))
+						gen._add(CityDecorCatalog.path(CityDecor.ROCKS[_rng.randi_range(0, 3)]),
+								Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(1.6, 3.2)), Vector3(p.x, h - 0.3, p.y)))
 					elif _rng.randf() < dens * 0.8:
-						gen._add(WorldGenerator.NATURE % WorldGenerator.TREES[_rng.randi_range(0, WorldGenerator.TREES.size() - 1)],
-								Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(1.5, 2.3)), Vector3(p.x, h - 0.2, p.y)))
+						gen._add(CityDecorCatalog.path(CityDecor.TREES[_rng.randi_range(0, CityDecor.TREES.size() - 1)]),
+								Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.9, 1.5)), Vector3(p.x, h - 0.2, p.y)))
 				elif _rng.randf() < dens:
 					var key := Vector2i(floori(p.x / 150.0), floori(p.y / 150.0))
 					var kind: int = 0 if _rng.randf() < 0.6 else 1
 					if not far_batches.has(key):
-						far_batches[key] = [[], []]
+						far_batches[key] = []
 					var s: float = _rng.randf_range(7.0, 12.0)
-					var tint := Color(0.85, 0.95, 0.85).lerp(Color(0.6, 0.75, 0.55), _rng.randf())
-					far_batches[key][kind].append([Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.9, 1.3), s)), Vector3(p.x, h - 0.3, p.y)), tint])
+					var tile: int = _rng.randi_range(0, 2) if kind == 0 else _rng.randi_range(3, 7)
+					far_batches[key].append([Transform3D(Basis.from_scale(Vector3.ONE * s * _rng.randf_range(1.05, 1.4)), Vector3(p.x, h - 0.3, p.y)),
+							Color(tile, _rng.randf(), _rng.randi_range(0, 1), 0)])
 			z += step
 		x += step
+	var card: ArrayMesh = _tree_card()
 	for key: Vector2i in far_batches:
-		for kind in 2:
-			var list: Array = far_batches[key][kind]
-			if list.is_empty():
-				continue
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.use_colors = true
-			mm.mesh = _tree_mesh[kind]
-			mm.instance_count = list.size()
-			for k in list.size():
-				mm.set_instance_transform(k, list[k][0])
-				mm.set_instance_color(k, list[k][1])
-			var mmi := MultiMeshInstance3D.new()
-			mmi.multimesh = mm
-			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			gen.add_child(mmi)
+		var list: Array = far_batches[key]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.mesh = card
+		mm.instance_count = list.size()
+		for k in list.size():
+			mm.set_instance_transform(k, list[k][0])
+			mm.set_instance_custom_data(k, list[k][1])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = FAR_TREE_MATERIAL
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		gen.add_child(mmi)
 
 
-func _cone_tree_mesh() -> ArrayMesh:
-	var st := _TreeBuilder.new()
-	st.prism(Vector3.ZERO, 0.06, 0.25, 5, Color(0.4, 0.28, 0.18))
-	st.cone(Vector3(0, 0.18, 0), 0.32, 0.55, 7, Color(0.27, 0.5, 0.3))
-	st.cone(Vector3(0, 0.48, 0), 0.24, 0.52, 7, Color(0.3, 0.55, 0.32))
-	return st.commit()
+const FAR_TREE_MATERIAL: ShaderMaterial = preload("res://assets/models/decor/far_tree_material.tres")
 
 
-func _round_tree_mesh() -> ArrayMesh:
-	var st := _TreeBuilder.new()
-	st.prism(Vector3.ZERO, 0.06, 0.35, 5, Color(0.42, 0.3, 0.2))
-	st.blob(Vector3(0, 0.62, 0), 0.34, Color(0.36, 0.58, 0.3))
-	return st.commit()
-
-
-## Mini-konstruktor siatek drzewek (kilkadziesiąt trójkątów na drzewko).
-class _TreeBuilder:
-	var verts := PackedVector3Array()
-	var norms := PackedVector3Array()
-	var cols := PackedColorArray()
-
-	func _tri(a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
-		var n: Vector3 = (c - a).cross(b - a).normalized()
-		for v: Vector3 in [a, b, c]:
-			verts.append(v)
-			norms.append(n)
-			cols.append(col)
-
-	func prism(base: Vector3, r: float, h: float, sides: int, col: Color) -> void:
-		for k in sides:
-			var a0: float = TAU * k / sides
-			var a1: float = TAU * (k + 1) / sides
-			var p0: Vector3 = base + Vector3(cos(a0) * r, 0, sin(a0) * r)
-			var p1: Vector3 = base + Vector3(cos(a1) * r, 0, sin(a1) * r)
-			_tri(p0, p1, p1 + Vector3(0, h, 0), col)
-			_tri(p0, p1 + Vector3(0, h, 0), p0 + Vector3(0, h, 0), col)
-
-	func cone(base: Vector3, r: float, h: float, sides: int, col: Color) -> void:
-		var top: Vector3 = base + Vector3(0, h, 0)
-		for k in sides:
-			var a0: float = TAU * k / sides
-			var a1: float = TAU * (k + 1) / sides
-			var p0: Vector3 = base + Vector3(cos(a0) * r, 0, sin(a0) * r)
-			var p1: Vector3 = base + Vector3(cos(a1) * r, 0, sin(a1) * r)
-			_tri(p0, p1, top, col)
-			_tri(p1, p0, base, col.darkened(0.3))
-
-	func blob(c: Vector3, r: float, col: Color) -> void:
-		var rings: int = 4
-		var sides: int = 7
-		for i in rings:
-			var t0: float = PI * i / rings
-			var t1: float = PI * (i + 1) / rings
-			for k in sides:
-				var a0: float = TAU * k / sides
-				var a1: float = TAU * (k + 1) / sides
-				var p := func(t: float, a: float) -> Vector3:
-					return c + Vector3(sin(t) * cos(a) * r, cos(t) * r * 0.9, sin(t) * sin(a) * r)
-				_tri(p.call(t0, a0), p.call(t1, a0), p.call(t1, a1), col)
-				_tri(p.call(t0, a0), p.call(t1, a1), p.call(t0, a1), col)
-
-	func commit() -> ArrayMesh:
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = verts
-		arrays[Mesh.ARRAY_NORMAL] = norms
-		arrays[Mesh.ARRAY_COLOR] = cols
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		var mat := StandardMaterial3D.new()
-		mat.vertex_color_use_as_albedo = true
-		mat.vertex_color_is_srgb = true
-		mat.roughness = 1.0
-		mesh.surface_set_material(0, mat)
-		return mesh
+## Kartka 1 x 1 m stojąca na ziemi; do kamery obraca ją shader, stąd pudełko z zapasem na każdą stronę.
+func _tree_card() -> ArrayMesh:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-0.5, 0, 0), Vector3(0.5, 0, 0), Vector3(0.5, 1, 0), Vector3(-0.5, 1, 0)])
+	arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
+	arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)])
+	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 2, 1, 0, 3, 2])
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.custom_aabb = AABB(Vector3(-0.6, 0, -0.6), Vector3(1.2, 1.1, 1.2))
+	return mesh
