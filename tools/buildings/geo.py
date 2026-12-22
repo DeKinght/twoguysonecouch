@@ -430,7 +430,7 @@ class Geo:
         if self.style:
             rng = random.Random(self.name + "drobiazgi")
             for i, f in enumerate(self.faces):
-                if not f.off and f.y0 < 1 and (f.n[2] > -.5 or f.late) and f.w > 2.2:
+                if not f.off and not getattr(f, "clean", False) and f.y0 < 1 and (f.n[2] > -.5 or f.late) and f.w > 2.2:
                     clutter(f, self.style, rng)
 
     def write(self, path):

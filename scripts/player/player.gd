@@ -260,6 +260,7 @@ var _sfx_player: AudioStreamPlayer3D
 var _sfx_streams: Dictionary = {}
 var _step_timer: float = 0.0
 var _last_step_pos: Vector3
+var wade_factor: float = 1.0  ## < 1: brodzi w wodzie (Pool)
 var _ground_speed: float = 0.0  ## wygładzona prędkość pozioma (też dla cudzych postaci)
 var _sfx_on_floor: bool = true
 var _air_time: float = 0.0
@@ -448,7 +449,7 @@ func _physics_process(delta: float) -> void:
 		speed = sprint_speed
 	var sprinting: bool = speed == sprint_speed and _move_input != Vector2.ZERO
 	_update_stamina(delta, sprinting, was_on_floor and _jump_pressed and not _crouching)
-	speed *= grabber.get_speed_factor()
+	speed *= grabber.get_speed_factor() * wade_factor
 	if _stumble_timer > 0.0:
 		speed *= stumble_control
 

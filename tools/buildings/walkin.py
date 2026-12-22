@@ -606,7 +606,7 @@ class Walk(Geo):
         tr = sum(len(v) for v in self.tri.values()) // 3 + sum(len(v) for v in self.mat.values()) // 3
         print(f"{self.name}: {tr} trójkątów, {len(mats)} materiałów, {len(self.boxes)} kolizji")
 
-    def scene(self, path, glb, display, look, roof, weight=1.0, pickup=True, dest=True, walk=None, extra=()):
+    def scene(self, path, glb, display, look, roof, weight=1.0, pickup=True, dest=True, walk=None, extra=(), scripts=None):
         """Scena JobHouse. look = (ściana, dach, akcent, ziarno), walk = (x0, x1, z0, z1) ścieżka do drzwi."""
         self.shell_cols()
         ext, sub, nodes = {}, [], []
@@ -669,6 +669,7 @@ class Walk(Geo):
         for n, kind, x, y, z, yaw, sup, only in self.slots:
             node(n, "Marker3D", "Layouts/Uklad1/Meble", xf(x, y, z, math.radians(yaw)) + f'script = {S("res://scripts/houses/item_slot.gd")}\nkind = "{kind}"\n'
                  + (f'support = NodePath("../{sup}")\n' if sup else "") + (f'only_models = PackedStringArray({", ".join(chr(34) + o + chr(34) for o in only)})\n' if only else ""))
+        ext.update({("Script", v): k for k, v in (scripts or {}).items()})
         head = "[gd_scene format=3]\n\n" + "".join(f'[ext_resource type="{k}" path="{p}" id="{i}"]\n' for (k, p), i in ext.items())
         with open(path, "w", encoding="utf8", newline="\n") as f:
             f.write(head + "\n" + "\n".join(sub) + "\n" + "\n".join(nodes))

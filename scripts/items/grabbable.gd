@@ -58,6 +58,9 @@ var loot: String = ""
 ## Ile zł strat na każdy m/s ponad próg (przy durability = 100).
 @export var damage_scale: float = 6.0
 
+## Nie szkodzi jej woda (basen).
+@export var waterproof: bool = false
+
 @export_group("Przewracanie graczy")
 ## Przedmiot uderzający gracza musi lecieć szybciej niż to [m/s]...
 @export var knock_speed: float = 3.0
@@ -67,6 +70,7 @@ var loot: String = ""
 ## W pace vana (zabezpieczony ładunek): próg uderzenia x2, szkody x0,35.
 const CARGO_THRESHOLD_MULT: float = 2.0
 const CARGO_DAMAGE_MULT: float = 0.35
+const SOAK_MAX: float = 0.6
 ## Warstwa "barier tylko dla przedmiotów" (np. za tylną klapą vana) - gracze jej nie czują.
 const ITEM_BARRIER_LAYER: int = 64
 ## Warstwa 16: przedmiot niesiony przez przechodnia - nic z nim nie koliduje (nie taranuje innych
@@ -419,6 +423,8 @@ func _track_throw(delta: float) -> void:
 	_throw_by = 0
 
 
+var _soaked: float = 0.0
+
 static var _g: float = -1.0
 
 
@@ -497,6 +503,24 @@ func _apply_damage(excess_speed: float, now: float) -> void:
 	if value <= 0.0:
 		AwardTracker.server_add(blame, "destroyed")
 		# Poza callbackiem fizyki - tam nie wolno zmieniać kolizji ani usuwać ciała.
+		_server_destroy.call_deferred()
+
+
+## Host: zamoczenie (Pool). part = ułamek pełnej wartości przy wytrzymałości 100;
+## woda zabiera łącznie najwyżej SOAK_MAX - resztę da się jeszcze wysuszyć.
+func server_soak(part: float) -> void:
+	if waterproof or _destroyed or not _had_value or value <= 0.0:
+		return
+	var cut: float = minf(part * clampf(100.0 / maxf(durability, 1.0), 0.6, 2.5), SOAK_MAX - _soaked)
+	if cut <= 0.0:
+		return
+	_soaked += cut
+	var loss: int = mini(maxi(roundi(_max_value * cut), 1), roundi(value))
+	value -= loss
+	var blame: int = _blame_id(Time.get_ticks_msec() / 1000.0)
+	Ledger.record(blame, item_name, loss)
+	if value <= 0.0:
+		AwardTracker.server_add(blame, "destroyed")
 		_server_destroy.call_deferred()
 
 

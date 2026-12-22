@@ -162,19 +162,21 @@ static func _roll_loot(offer: Dictionary, rng: RandomNumberGenerator) -> Array[D
 	return LootCatalog.roll(rng, offer.get("items", []), supports)
 
 
-## Ile rzeczy z domu `a` ma w domu `b` slot tego samego rodzaju (najlepsza para układów).
+## Ile rzeczy z domu `a` ma w domu `b` slot tej samej rodziny (najlepsza para układów).
 static func shared_slots(a: Dictionary, b: Dictionary) -> int:
 	var best: int = 0
 	for la: Dictionary in a["layouts"]:
 		var have: Dictionary = {}
 		for s: Dictionary in la["slots"]:
-			have[s["kind"]] = int(have.get(s["kind"], 0)) + 1
+			var fam: String = ItemCatalog.family(s["kind"])
+			have[fam] = int(have.get(fam, 0)) + 1
 		for lb: Dictionary in b["layouts"]:
 			var left: Dictionary = have.duplicate()
 			var n: int = 0
 			for s: Dictionary in lb["slots"]:
-				if int(left.get(s["kind"], 0)) > 0:
-					left[s["kind"]] -= 1
+				var fam: String = ItemCatalog.family(s["kind"])
+				if int(left.get(fam, 0)) > 0:
+					left[fam] -= 1
 					n += 1
 			best = maxi(best, n)
 	return best
@@ -245,7 +247,7 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 		it["dest"] = ""
 		filled[s["path"]] = it
 		items.append(it)
-	# 2. Co z tego jedzie: losowa kolejność, każda rzecz dostaje wolny slot tego samego rodzaju.
+	# 2. Co z tego jedzie: losowa kolejność, każda rzecz dostaje wolny slot tej samej rodziny.
 	var order: Array[Dictionary] = items.duplicate()
 	for i in range(order.size() - 1, 0, -1):
 		var j: int = rng.randi_range(0, i)
@@ -261,12 +263,13 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 				continue
 			var options: Array = []
 			for s: Dictionary in d_slots:
-				if s["kind"] != it["kind"] or taken.has(s["path"]):
+				var same: bool = s["kind"] == it["kind"]
+				if ItemCatalog.family(s["kind"]) != ItemCatalog.family(it["kind"]) or taken.has(s["path"]):
 					continue
 				if s["support"] != "" and not taken.has(s["support"]):
 					continue
 				var only: PackedStringArray = s["only"]
-				if not only.is_empty() and not it["model"] in only:
+				if same and not only.is_empty() and not it["model"] in only:
 					continue
 				options.append(s)
 			if options.is_empty():

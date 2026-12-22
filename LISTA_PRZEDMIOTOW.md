@@ -51,6 +51,22 @@ Wytrzymałość 100 = norma, im mniej, tym łatwiej coś uszkodzić. Modele: `to
 | Krasnal Zdzisiu | `m_krasnal` | `krasnal` | 0,37 x 0,64 x 0,28 | 6-9 | 60-250 | 25 | wszystkie domy |
 | Maszyna do pisania | `m_maszyna_pisania` | `maszyna_do_pisania` | 0,52 x 0,36 x 0,34 | 9-13 | 200-700 | 90 | wszystkie domy |
 | Stojak z parasolami | `m_parasole` | `parasole` | 0,28 x 0,84 x 0,27 | 4-6 | 50-150 | 120 | wszystkie domy |
+| Biała sofa | `m_sofa_biala` | `sofa_modulowa` | 2,32 x 0,86 x 1,02 | 50-65 | 3500-8000 | 60 | wszystkie domy |
+| Marmurowy stolik | `m_stolik_marmur` | `stolik_marmurowy` | 0,89 x 0,54 x 0,89 | 38-55 | 1200-3200 | 45 | wszystkie domy |
+| Wiszący fotel | `m_fotel_jajo` | `fotel_jajo` | 0,96 x 1,96 x 1,04 | 24-32 | 900-2200 | 70 | wszystkie domy |
+| Lampa pierścieniowa | `m_lampa_ring` | `lampa_pierscieniowa` | 0,56 x 1,87 x 0,49 | 4-6 | 300-900 | 25 | wszystkie domy |
+| Tło do zdjęć | `m_tlo` | `tlo_foto` | 2,01 x 2,09 x 0,81 | 9-13 | 250-700 | 40 | wszystkie domy |
+| Neon LAJK | `m_neon` | `neon_lajk` | 0,96 x 0,51 x 0,18 | 5-8 | 600-1600 | 12 | wszystkie domy |
+| Popiersie w okularach | `m_popiersie` | `popiersie` | 0,38 x 1,31 x 0,38 | 45-60 | 1500-5000 | 15 | wszystkie domy |
+| Wieszak z ubraniami | `m_ubrania` | `stojak_ubran` | 1,25 x 1,58 x 0,50 | 18-28 | 1500-4000 | 120 | wszystkie domy |
+| Pikowane łóżko | `m_lozko_glamour` | `lozko_glamour` | 1,82 x 1,18 x 2,15 | 70-95 | 2500-6000 | 90 | wszystkie domy |
+| Toaletka z żarówkami | `m_toaletka_led` | `toaletka_gwiazdy` | 1,22 x 1,50 x 0,49 | 32-42 | 1200-3000 | 30 | wszystkie domy |
+| Różowy ekspres | `m_ekspres` | `ekspres_kawy` | 0,34 x 0,49 x 0,47 | 10-15 | 1800-4500 | 45 | wszystkie domy |
+| Paczki od marek | `m_paczki` | `paczki_pr` | 0,57 x 0,57 x 0,43 | 6-12 | 400-1800 | 60 | wszystkie domy |
+| Leżak | `m_lezak` | `lezak` | 0,76 x 0,85 x 1,54 | 14-20 | 400-1100 | 130 | wszystkie domy |
+| Dmuchany flaming | `m_flaming` | `flaming` | 1,28 x 1,17 x 1,59 | 2-4 | 80-250 | 140 | wszystkie domy |
+| Parasol ogrodowy | `m_parasol` | `parasol_plazowy` | 1,97 x 2,20 x 1,95 | 22-30 | 300-800 | 90 | wszystkie domy |
+| Złoty hoker | `m_hoker` | `hoker_zloty` | 0,46 x 0,99 x 0,46 | 6-9 | 350-900 | 80 | wszystkie domy |
 
 ## Gotowe z `nowe_assety`, używane w zleceniach
 
@@ -83,7 +99,6 @@ Wytrzymałość 100 = norma, im mniej, tym łatwiej coś uszkodzić. Modele: `to
 | Rzecz | Masa [kg] | Cena [zł] | Wytrz. | Zlecenie |
 |---|---|---|---|---|
 | Stary piecyk, kolekcja figurek | 5-60 | 50-400 | 120 / 15 | Babcia Nie Wyrzuca |
-| Lampa pierścieniowa, ścianka do zdjęć, leżak, flaming do basenu | 1-15 | 50-800 | 40-100 | Willa Influencerki |
 | Fortepian | 380-450 | 15000-60000 | 50 | Winda Jaka Jest / Willa |
 | Łóżko składane, pralkosuszarka, hamak | 5-70 | 150-2500 | 90 | Mikroapartament 9 m² |
 | Stół do piłkarzyków, serwer, worek do siedzenia, neon | 6-90 | 200-6000 | 20-100 | Startup Się Skończył |

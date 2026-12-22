@@ -164,9 +164,11 @@ func spawn_items(job: Dictionary) -> void:
 		item.value = it["value"]
 		item.durability = it["durability"]
 		item.label_text = it.get("label", "")
+		item.waterproof = ItemCatalog.is_waterproof(it.get("kind", ""))
 		item.required = it.get("required", false)
 		var size: Vector3 = ItemCatalog.model_size(it["model"])
 		var at: Transform3D = _place(slot, models, size.y)
+		item.set_meta("spawned", Time.get_ticks_msec())
 		root.add_child(item)
 		if items_asleep:
 			at.origin.y -= 0.019

@@ -44,6 +44,18 @@ def panels(f, w, h, rows, slot, d=.006):
             F.rb(f, u0 + .04, u1 - .04, v0 + .04, v1 - .04, 0, d + .003, slot, .008)
 
 
+def patio(name, slot):
+    g, a, b = leaf_base(name)
+    w, h, t = 1.0, 2.13, .10
+    for x0, x1, y0, y1 in ((-w / 2, -w / 2 + t, 0, h), (w / 2 - t, w / 2, 0, h), (-w / 2 + t, w / 2 - t, 0, .16), (-w / 2 + t, w / 2 - t, h - t, h)):
+        g.box(-.03, .03, y0, y1, x0, x1, slot)
+    g.poly([V(0, .16, -w / 2 + t), V(0, .16, w / 2 - t), V(0, h - t, w / 2 - t), V(0, h - t, -w / 2 + t)], "@szyba")
+    for f in (a, b):
+        f.o = f.o + f.n * .01
+        lever(f, f.u[2] * (w / 2 - .05), 1.02, -f.u[2])
+    g.write(f"{OUT}/{name}.glb")
+
+
 def leaves():
     # pokojowe
     for name, glass in (("drzwi_pokojowe", False), ("drzwi_lazienka", True)):
@@ -76,15 +88,25 @@ def leaves():
     F.lathe(g, a.P(0, 1.43, 0), a.n, [(.016, 0), (.016, .010), (.009, .016), (.009, .024), (0, .024)], "@chrom", 12)       # wizjer
     F.rb(a, -.13, .13, .885, .945, 0, .008, "@chrom", .004)                                                              # wrzutka na listy
     g.write(f"{OUT}/drzwi_wejsciowe.glb")
-    g, a, b = leaf_base("drzwi_taras")
-    w, h, t = 1.0, 2.13, .10
-    for x0, x1, y0, y1 in ((-w / 2, -w / 2 + t, 0, h), (w / 2 - t, w / 2, 0, h), (-w / 2 + t, w / 2 - t, 0, .16), (-w / 2 + t, w / 2 - t, h - t, h)):
-        g.box(-.03, .03, y0, y1, x0, x1, "@stolarka_biala")
-    g.poly([V(0, .16, -w / 2 + t), V(0, .16, w / 2 - t), V(0, h - t, w / 2 - t), V(0, h - t, -w / 2 + t)], "@szyba")
+    g, a, b = leaf_base("drzwi_nowoczesne")       # pionowe klepki, wąska szyba i długi pochwyt
+    w, h = 1.05, 2.13
+    g.box(-.022, .022, 0, h, -w / 2, w / 2, "@drewno_ciemne")
     for f in (a, b):
-        f.o = f.o + f.n * .01
-        lever(f, f.u[2] * (w / 2 - .05), 1.02, -f.u[2])
-    g.write(f"{OUT}/drzwi_taras.glb")
+        s = f.u[2]
+        for i in range(7):
+            u = -w / 2 + .012 + i * .1465
+            if i == (5 if s > 0 else 1):
+                f.quad(u + .02, u + .125, .30, h - .30, .004, "@szyba", "d"); f.box(u + .01, u + .135, .29, .31, 0, .012, "@rama_czarna"); f.box(u + .01, u + .135, h - .31, h - .29, 0, .012, "@rama_czarna")
+                f.box(u + .018, u + .127, .31, h - .31, 0, .003, "@rama_czarna")
+            else:
+                F.rb(f, u, u + .138, .02, h - .02, 0, .016, "@drewno_ciemne", .006)
+        q = s * (w / 2 - .09)
+        for v in (.75, 1.55):
+            F.lathe(g, f.P(q, v, .01), f.n, [(.012, 0), (.012, .055)], "@chrom", 10)
+        F.sweep(g, [f.P(q, .60, .065), f.P(q, 1.70, .065)], .016, "@chrom", 12)
+    g.write(f"{OUT}/drzwi_nowoczesne.glb")
+    for tn, ts in (("drzwi_taras", "@stolarka_biala"), ("drzwi_taras_czarne", "@rama_czarna")):
+        patio(tn, ts)
     g = Walk("brama_uchylna")
     w, h = 2.54, 2.23
     g.box(-.02, .02, 0, h, -w / 2, w / 2, "garage")
@@ -977,7 +999,286 @@ def tesciowa_inside(g, x0, x1, z0, z1, y, c):
     g.zones = [(X0, X1, y - .1, c, Z0, Z1), (-4.3, .2, .05, 2.2, z1, z1 + .85)]
 
 
-BUILD = {"rozwod": rozwod, "babcia": babcia, "tesciowa": tesciowa}
+def willa():
+    """Biała willa z dwóch brył na podeście: piętro wysunięte nad wejście, taras na dachu parteru nad samym basenem.
+    Parter: otwarty salon z kuchnią, hol ze schodami, studio zdjęć, WC. Piętro: sypialnia, garderoba, łazienka."""
+    g = Walk("willa")
+    x0, x1, z0, z1 = -8.4, 2.4, -3.0, 4.2          # parter
+    ux, uz = -.4, -3.9                             # piętro: prawa ściana i front
+    y0, c0, y1, c1, top = .60, 3.10, 3.45, 5.95, 6.2
+    pz, dx = -4.1, 8.6                             # krawędź podestu od ulicy, prawa krawędź tarasu
+    sl = "@elewacja_biala"
+    m = g.mass(x0, x1, z0, z1, 0, 3.25, sl)
+    p = g.mass(x0, ux, uz, z1, 3.25, top, sl)
+    fr = "frame_dark"
+    W = dict(sill="metal_dark", rev=fr)
+    cx, zc, cu, zu = (x0 + x1) / 2, (z0 + z1) / 2, (x0 + ux) / 2, (uz + z1) / 2
+    n, b = m.n, m.s
+    n.door(cx + 2.35, 1.05, 2.15, y0, "door_wood", side=.5, fr=fr, rev=fr, hinge=1, leaf="drzwi_nowoczesne")
+    n.win(cx + 6.0, .95, 3.4, 2.0, fr, 3, **W)
+    n.win(cx - .85, .95, 2.0, 2.0, fr, 2, **W)
+    m.e.door(-(-.40 - zc), 1.0, 2.13, y0, fr=fr, rev=fr, lamp=False, reg=False, bell=False, leaf="drzwi_taras_czarne", name="DrzwiBasen", hinge=1)
+    m.e.win(-(-1.95 - zc), .95, 1.3, 2.0, fr, 1, **W); m.e.win(-(1.15 - zc), .95, 1.3, 2.0, fr, 1, **W); m.e.win(-(3.15 - zc), 2.05, .7, .6, fr, 1, **W)
+    m.w.win(-1.2 - zc, 1.55, 1.8, 1.3, fr, 2, **W); m.w.win(2.0 - zc, 1.75, 1.3, 1.0, fr, 2, **W)
+    b.win(-6.2 - cx, 1.72, 2.2, 1.1, fr, 2, **W); b.win(-2.45 - cx, 1.2, .9, 1.7, fr, 1, **W)
+    p.n.win(cu + 5.8, 3.95, 3.4, 1.8, fr, 3, **W); p.n.win(cu + 1.9, 4.85, .9, .8, fr, 1, **W)
+    p.w.win(-.55 - zu, 4.35, 1.1, 1.4, fr, 1, **W); p.w.win(2.2 - zu, 4.35, 1.3, 1.4, fr, 2, **W)
+    p.s.win(-5.7 - cu, 4.35, 2.2, 1.4, fr, 2, **W); p.s.win(-2.4 - cu, 4.35, .9, 1.4, fr, 1, **W)
+    p.e.win(-(.2 - zu), 4.35, 2.4, 1.4, fr, 2, **W)
+    p.e.door(-(3.15 - zu), 1.0, 2.13, y1 + .02, fr=fr, rev=fr, lamp=False, reg=False, bell=False, leaf="drzwi_taras_czarne", name="DrzwiTarasGora", hinge=1)
+    m.e.clean = True                              # przy tarasie bez liczników i grabi
+    # elewacja: drewno pod wysuniętym piętrem, lamele, czarne obramowania
+    g.box(x0, ux, 3.13, 3.25, uz, z0, "wood")
+    for i in range(9):                              # listwy podsufitki nad wejściem
+        g.box(x0 + .02, ux - .02, 3.115, 3.131, uz + .04 + i * .1, uz + .11 + i * .1, "wood", "d")
+    f = p.n
+    for i in range(12):
+        u = cu + 3.55 - i * .085
+        f.box(u - .025, u + .025, 3.45, 5.95, 0, .07, "wood", "d", back=True)
+    u0, u1 = cu + 5.8 - 1.7, cu + 5.8 + 1.7
+    for a, e, v, w in ((u0 - .16, u0 - .04, 3.75, 5.91), (u1 + .04, u1 + .16, 3.75, 5.91), (u0 - .16, u1 + .16, 5.79, 5.91), (u0 - .16, u1 + .16, 3.75, 3.86)):
+        f.box(a, e, v, w, 0, .22, "metal_dark", back=True)
+    for i in range(14):                             # lamele przy drzwiach
+        u = cx + 3.45 + i * .085
+        if u < cx + 4.2:
+            n.box(u - .025, u + .025, y0, 3.11, 0, .06, "wood", "d", back=True)
+    g.flat(x0, ux, uz, z1, top, .32, "white", "metal_dark", t=.22)
+    for q in p.all():
+        q.y1 = q.top = top + .32
+    g.vent(-6.6, 2.2, top); g.skylight(-4.4, .6, top)
+    g.box(-2.6, -1.7, top, top + .75, 1.6, 2.3, "metal_dark", skip=("y0",))
+    # taras na dachu parteru, wysunięty nad brzeg basenu
+    bx = 3.4
+    g.box(ux, bx, 3.25, y1 - .02, z0, z1, "white"); g.box(ux, bx - .05, y1 - .02, y1, z0 + .05, z1 - .05, "@taras")
+    g.box(x1, bx - .04, 3.235, 3.25, z0 + .04, z1 - .04, "wood", "d")
+    g.boxes.append(("TarasGora", ux, bx, 3.2, y1, z0, z1))
+    q = [(ux, z0 + .06), (bx - .06, z0 + .06), (bx - .06, z1 - .06), (ux, z1 - .06)]
+    for a, c in zip(q, q[1:]):
+        glass_rail(g, a, c, y1)
+    willa_deck(g, x0, x1, z0, z1, pz, dx, y0)
+    willa_inside(g, x0, x1, z0, z1, ux, uz, y0, c0, y1, c1)
+    g.foot = [x0, dx, uz, z1]
+    g.style = "sub"
+    g.finish()
+    g.write(f"{OUT}/willa.glb")
+    g.mission = {"mission_title": "Willa Influencerki", "mission_pay": 1.0,
+                 "mission_text": "Wszystko białe, wszystko kruche i wszystko już było na zdjęciach. Uważajcie na basen, w regulaminie nie ma nic o suszeniu."}
+    px0, px1, pz0, pz1 = POOL
+    pool = (f'[node name="Basen" type="Area3D" parent="Shell" unique_id=71530021]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, {(px0 + px1) / 2:g}, 0.5, {(pz0 + pz1) / 2:g})\n'
+            f'script = ExtResource("pool")\nsize = Vector3({px1 - px0:g}, 0.45, {pz1 - pz0:g})\n')
+    g.scene(f"{SCN}/willa.tscn", RES + "willa.glb", "willa influencerki", (0, 5, 0, 6), 7.4, weight=1.0, walk=(-3.6, -1.2, -5.7, pz - .95), extra=[pool],
+            scripts={"pool": "res://scripts/houses/pool.gd"})
+
+
+POOL = (3.7, 7.9, -3.0, 2.6)
+
+
+def glass_rail(g, a, b, y, h=1.0, col=True):
+    """Szklana balustrada w stalowych uchwytach, poręcz z ciemnego metalu."""
+    A, B = V(a[0], y, a[1]), V(b[0], y, b[1])
+    L = float(np.linalg.norm(B - A)); d = (B - A) / L
+    k = max(1, round(L / 1.25))
+    for i in range(k):
+        p, q = A + d * (L * i / k + .03), A + d * (L * (i + 1) / k - .03)
+        g.poly([p + V(0, .06, 0), q + V(0, .06, 0), q + V(0, h - .03, 0), p + V(0, h - .03, 0)], "@szyba")
+        for e in (p + d * .16, q - d * .16):
+            g.box(e[0] - .035, e[0] + .035, y, y + .13, e[2] - .035, e[2] + .035, "@rama_czarna")
+    F.sweep(g, [A + V(0, h, 0), B + V(0, h, 0)], .024, "@rama_czarna", 10)
+    if col:
+        x0, x1 = sorted((a[0], b[0])); z0, z1 = sorted((a[1], b[1]))
+        g.boxes.append(("Szklo", x0 - .03, x1 + .03, y, y + h, z0 - .03, z1 + .03))
+
+
+def flight(g, x0, x1, z, y, n=4, run=.27, slot="concrete"):
+    """Schody z podestu w stronę ulicy (-Z) z pochylnią do kolizji."""
+    r = y / n
+    for i in range(1, n):
+        g.box(x0, x1, 0, y - r * i, z - run * i, z - run * (i - 1), slot, skip=("y0",))
+        g.box(x0, x1, y - r * i - .03, y - r * i + .004, z - run * i - .02, z - run * (i - 1), "white", "d")
+    L = run * (n - .4)
+    a = math.atan2(y, L)
+    ln = math.hypot(y, L)
+    c = V((x0 + x1) / 2, y / 2, z - L / 2) - V(0, math.cos(a), -math.sin(a)) * .05
+    g.ramps.append(("Schody", c, (x1 - x0, .1, ln), a, 0))
+
+
+def willa_deck(g, x0, x1, z0, z1, pz, dx, y):
+    """Podest z desek dookoła basenu, basen z mozaiki ze stopniami, donice przy froncie."""
+    a, b, c, d = POOL
+    px = -3.9                                       # lewa krawędź podestu
+    bot, wl = .05, .5
+    # czoło podestu i deski
+    for r in ((px, x1, pz, z0), (x1, a, pz, z1), (b, dx, pz, z1), (a, b, pz, c), (a, b, d, z1)):
+        g.poly([V(r[0], y, r[2]), V(r[1], y, r[2]), V(r[1], y, r[3]), V(r[0], y, r[3])], "@taras", V(0, 1, 0))
+        g.boxes.append(("Podest", r[0], r[1], 0, y, r[2], r[3]))
+    for p, q, n in ((V(px, 0, pz), V(dx, 0, pz), V(0, 0, -1)), (V(dx, 0, pz), V(dx, 0, z1), V(1, 0, 0)), (V(x1, 0, z1), V(dx, 0, z1), V(0, 0, 1)), (V(px, 0, pz), V(px, 0, z0), V(-1, 0, 0))):
+        g.poly([p, q, q + V(0, y - .06, 0), p + V(0, y - .06, 0)], "@elewacja_biala", n)
+        e, f = p + V(0, y - .06, 0), q + V(0, y, 0)
+        g.box(min(e[0], f[0]) - .02, max(e[0], f[0]) + .02, y - .06, y + .003, min(e[2], f[2]) - .02, max(e[2], f[2]) + .02, "@taras")
+    # niecka
+    m = "@mozaika"
+    g.poly([V(a, bot, c), V(b, bot, c), V(b, bot, d), V(a, bot, d)], m, V(0, 1, 0))
+    for p, q, n in ((V(a, 0, c), V(b, 0, c), V(0, 0, 1)), (V(a, 0, d), V(b, 0, d), V(0, 0, -1)), (V(a, 0, c), V(a, 0, d), V(1, 0, 0)), (V(b, 0, c), V(b, 0, d), V(-1, 0, 0))):
+        g.poly([p + V(0, bot, 0), q + V(0, bot, 0), q + V(0, y, 0), p + V(0, y, 0)], m, n)
+    g.boxes.append(("Dno", a, b, -.1, bot, c, d))
+    w = .16                                         # kamienny brzeg
+    for r in ((a - w, b + w, c - w, c + .03), (a - w, b + w, d - .03, d + w), (a - w, a + .03, c + .03, d - .03), (b - .03, b + w, c + .03, d - .03)):
+        g.soft_hexa([[[V(xx, yy, zz) for zz in r[2:]] for yy in (y - .03, y + .035)] for xx in r[:2]], "@podloga_marmur" if False else "@gips", b=.012)
+    for i, h in enumerate((.42, .24)):              # stopnie w wodzie od strony ulicy
+        g.box(a, a + 1.7, bot, h, c + .32 * i, c + .32 * (i + 1), m); g.box(a, a + 1.7, h - .035, h + .004, c + .32 * (i + 1) - .035, c + .32 * (i + 1) + .012, "@gips")
+    L = .92
+    an = math.atan2(y - bot, L)
+    g.ramps.append(("Zejscie", V(a + .85, (y + bot) / 2, c + L / 2) - V(0, math.cos(an), math.sin(an)) * .05, (1.7, .1, math.hypot(L, y - bot)), -an, 0))
+    for zz in (c + .25, c + .95):                   # drabinka z drugiej strony
+        pass
+    for zz in (1.3, 1.75):
+        g_ = [V(b + .30, y, zz), V(b + .30, y + .62, zz), V(b + .10, y + .78, zz), V(b - .12, y + .62, zz), V(b - .12, .12, zz)]
+        F.sweep(g, g_, .021, "@chrom", 10, .10)
+    for v in (.20, .38):
+        g.box(b - .16, b - .08, v, v + .03, 1.3, 1.75, "@chrom")
+    for zz in (-1.6, .9):                           # lampy podwodne
+        F.lathe(g, (b, .28, zz), (-1, 0, 0), [(.10, 0), (.095, .015), (.075, .02), (0, .02)], "@swiatlo", 20)
+    g.lamps.append(("LampaBasen", (a + b) / 2, .95, (c + d) / 2, .45, 4.5, (.45, .92, 1.0)))
+    # balustrady i schody: przy drzwiach i szerokie prosto z basenu
+    s0, s1 = (-3.6, -1.2), (4.2, 6.8)
+    flight(g, *s0, pz, y); flight(g, *s1, pz, y)
+    e = pz + .06
+    for p, q in (((px + .06, z0), (px + .06, e)), ((px + .06, e), (s0[0], e)), ((s0[1], e), (s1[0], e)), ((s1[1], e), (dx - .06, e)), ((dx - .06, e), (dx - .06, z1 - .06)), ((dx - .06, z1 - .06), (x1 + .02, z1 - .06))):
+        glass_rail(g, p, q, y)
+    # donice z kulami bukszpanu
+    from geo import Facade
+    r = random.Random(9)
+    for x in (-7.8, -6.75, -5.7, -4.65):
+        g.box(x - .42, x + .42, 0, .55, z0 - .95, z0 - .25, "metal_dark"); g.box(x - .37, x + .37, .50, .555, z0 - .90, z0 - .30, "black", "d")
+        f = Facade(g, V(x, 0, z0 - .60), V(0, 0, -1), 1, 0, 1, "green")
+        f.greens(-.34, .34, .52, -.16, .16, 1.9)
+    g.boxes.append(("Donice", -8.22, -4.23, 0, .55, z0 - .95, z0 - .25))
+
+
+def willa_inside(g, x0, x1, z0, z1, ux, uz, y, c0, y1, c1):
+    X0, X1, Z0, Z1 = x0 + T, x1 - T, z0 + T, z1 - T       # -8.12..2.12, -2.72..3.92
+    U1, V0 = ux - T, uz + T                               # piętro: -.68, -3.62
+    H0, H1 = -3.30, U1                                    # hol
+    sx0, sx1, sz0, sz1 = -1.78, U1, -1.60, 2.30
+    hole = (sx0, sx1, sz0, sz1)
+    fl, wh = "@podloga_marmur", "@sciana_biala"
+    # przejścia
+    g.arch("x", H0 - P / 2, -.90, 1.60, y, y + 2.25)
+    g.inner_door("DrzwiStudio", "x", H1 + P / 2, -2.16, y, hinge=-1, swing=1)
+    g.inner_door("DrzwiWC", "x", H1 + P / 2, 3.05, y, w=.8, hinge=1, swing=1, leaf="drzwi_lazienka")
+    B = -3.20
+    g.inner_door("DrzwiSypialnia", "x", B, -.55, y1, hinge=1, swing=-1)
+    g.inner_door("DrzwiGarderoba", "x", B, 1.75, y1, hinge=-1, swing=-1)
+    g.inner_door("DrzwiLazienka", "z", -1.78, -2.45, y1, w=.8, hinge=-1, swing=-1, leaf="drzwi_lazienka")
+    # parter
+    a, b = H0 - P, H1 + P
+    g.room(R4(X0, a, Z0, Z1), y, c0, wh, fl, walls={3: "@sciana_pudr"})
+    g.room(R4(H0, H1, Z0, Z1), y, c0, wh, fl, holes=[hole + ("c",)])
+    g.room(R4(b, X1, Z0, 2.08), y, c0, "@sciana_pudr", "@podloga_panele")
+    g.room(R4(b, X1, 2.20, Z1), y, c0, wh, "@plytki_szare", lower=(1.3, "@plytki_metro"))
+    # piętro
+    p, q = B - P / 2, B + P / 2
+    g.room(R4(X0, p, V0, .40), y1, c1, wh, "@wykladzina_jasna", walls={2: "@sciana_pudr"}, crown="@listwa_biala")
+    g.room(R4(X0, p, .52, Z1), y1, c1, wh, "@podloga_panele")
+    g.room(R4(q, U1, V0, -1.84), y1, c1, wh, "@podloga_marmur", lower=(1.6, "@plytki_metro"))
+    g.room(R4(q, U1, -1.72, Z1), y1, c1, wh, "@podloga_panele", holes=[hole + ("f",)])
+    thresholds(g, "@podloga_marmur")
+    g.slab(x0 + .05, x1 - .05, -.05, y, z0 + .05, z1 - .05, name="Podloga")
+    g.slab(x0 + T, x1 - T, c0, c0 + .1, z0 + T, z1 - T, hole, "SufitParter")
+    g.slab(x0 + .05, ux - .05, c0 + .03, y1, uz + .05, z1 - .05, hole, "Strop")
+    g.slab(x0 + T, ux - T, c1, c1 + .1, uz + T, z1 - T, name="Sufit")
+    for (e, f), n in (((V(sx0, 0, sz0), V(sx0, 0, sz1)), V(1, 0, 0)), ((V(sx0, 0, sz0), V(sx1, 0, sz0)), V(0, 0, 1)), ((V(sx0, 0, sz1), V(sx1, 0, sz1)), V(0, 0, -1))):
+        g.poly([e + V(0, c0, 0), f + V(0, c0, 0), f + V(0, y1, 0), e + V(0, y1, 0)], "@listwa_biala", n)
+    g.stairs(sx0, sx1, sz0, sz1, y, y1, 15, tread="@drewno_jasne", riser="@front_bialy", side=wh, rail=False)
+    g.wall_col("x", U1 + .03, sz0, sz1, c0, y1, .06, [])
+    g.poly([V(U1, c0, sz0), V(U1, c0, sz1), V(U1, y1, sz1), V(U1, y1, sz0)], wh, V(-1, 0, 0))
+    # szklana balustrada biegu i piętra
+    k = (y1 - y) / (sz1 - sz0)
+    up = lambda z: y + .19 + k * (z - sz0)
+    x = sx0 + .04
+    for i in range(4):
+        e, f = sz0 + .06 + i * (sz1 - sz0 - .1) / 4, sz0 + .02 + (i + 1) * (sz1 - sz0 - .1) / 4
+        g.poly([V(x, up(e) + .06, e), V(x, up(f) + .06, f), V(x, up(f) + .86, f), V(x, up(e) + .86, e)], "@szyba")
+        for h in (e + .12, f - .12):
+            g.box(x - .025, x + .025, up(h) - .12, up(h) + .16, h - .03, h + .03, "@rama_czarna")
+    F.sweep(g, [V(x, up(sz0) + .88, sz0), V(x, up(sz1 - .05) + .88, sz1 - .05)], .024, "@rama_czarna", 10)
+    glass_rail(g, (sx0 - .06, sz1 + .02), (sx0 - .06, sz0 - .06), y1, .98)
+    # kuchnia z wyspą
+    kitchen(g, X0, Z1, y, [("szafka", .5), ("zlew", 1.0), ("szuflady", .6), ("plyta", .6), ("szafka", .55), ("luka", .8)], front="@front_bialy", top="@blat_marmur", splash="@plytki_metro", win=(-7.3, -5.1, 1.68))
+    hood(g, X0 + 2.40 + .0, Z1, y + 1.62) if False else None
+    ix0, ix1, iz0, iz1 = -7.35, -5.05, 1.58, 2.26
+    g.box(ix0 + .05, ix1 - .05, y, y + .90, iz0 + .16, iz1 - .04, "@front_bialy")
+    for i in range(24):                              # ryflowany front wyspy
+        xx = ix0 + .10 + i * (ix1 - ix0 - .20) / 23
+        g.cyl(xx, iz0 + .16, y, y + .88, .042, "@front_bialy", 10, cap=False)
+    g.soft_hexa([[[V(e, h, f) for f in (iz0, iz1)] for h in (y + .88, y + .94)] for e in (ix0, ix1)], "@blat_marmur", b=.012)
+    for e in (ix0, ix1 - .05):
+        g.box(e, e + .05, y, y + .88, iz0, iz1, "@blat_marmur")
+    g.boxes.append(("Wyspa", ix0, ix1, y, y + .94, iz0, iz1))
+    # łazienki
+    sk = "res://nowe_assety/sink_pedestal.glb"
+    toilet(g, "SedesParter", 1.55, y, Z1 - .37, 180)
+    g.prop("UmywalkaParter", sk, .55, y, Z1 - .27, 180, .95); mirror(g, "z", Z1, -1, .55, y + 1.32, .55, .65)
+    toilet(g, "SedesPietro", -1.75, y1, V0 + .37, 0)
+    g.prop("UmywalkaPietro", sk, -2.70, y1, V0 + .27, 0, .95); mirror(g, "z", V0, 1, -2.70, y1 + 1.32, .55, .65)
+    shower(g, U1 - .80, U1, -1.84 - .80, -1.84, y1)
+    # lampy, włączniki, gniazda, kaloryfery, zasłony
+    for n, lx, lz, e, r in (("Salon", -5.8, -1.3, 1.5, 5.6), ("Kuchnia", -6.2, 1.9, 1.3, 5.0), ("Hol", -2.5, -1.8, 1.0, 4.4), ("Hol2", -2.5, 2.9, .9, 4.0), ("Studio", .8, -.4, 1.5, 5.0), ("WC", .8, 3.0, .9, 3.0)):
+        g.light("Lampa" + n, lx, c0, lz, e, r, (1, .92, .80), style="wisz" if n in ("Salon", "Kuchnia") else "klosz")
+    for n, lx, lz, e, r in (("Sypialnia", -5.8, -1.6, 1.4, 5.4), ("Garderoba", -5.7, 2.2, 1.4, 5.2), ("Lazienka", -2.0, -2.7, 1.0, 3.2), ("Pietro", -2.4, 1.0, 1.1, 4.6)):
+        g.light("Lampa" + n, lx, c1, lz, e, r, (1, .92, .80), style="wisz" if n == "Sypialnia" else "klosz")
+    for q_ in (("x", H0, 1, -1.35, y), ("x", H1, -1, -2.68, y) if False else ("x", b, 1, -1.45, y), ("x", B - P / 2, -1, .10, y1), ("x", B - P / 2, -1, 1.10, y1), ("x", B + P / 2, 1, .60, y1)):
+        g.switch(*q_)
+    for q_ in (("x", a, -1, -1.2, y), ("z", 2.08, -1, 1.6, y), ("x", b, 1, .9, y), ("z", .40, -1, -4.2, y1), ("x", X0, 1, .9, y)):
+        g.socket(*q_)
+    for q_ in (("z", Z0, 1, -6.0, y + 2.40, 3.9), ("z", V0, 1, -5.8, y1 + 2.38, 3.9), ("z", Z1, -1, -5.7, y1 + 2.36, 2.6)):
+        curtain_rod(g, *q_)
+    s = g.slot
+    # salon i kuchnia
+    s("Sofa", "m_sofa_biala", X0 + .60, y, -1.30, 90)
+    s("Stolik", "m_stolik_marmur", -5.95, y, -1.30)
+    s("Rtv", "m_szafka_rtv", a - .30, y, -1.86, 270); s("Telewizor", "m_telewizor", a - .30, y, -1.86, 270, "Rtv")
+    s("Jajo", "m_fotel_jajo", -7.56, y, .42, 90)
+    s("Roslina1", "roslina_doniczkowa", -7.70, y, -2.58 + .12) if False else None
+    for i, e in enumerate((-6.72, -6.02, -5.32)):
+        s(f"Hoker{i + 1}", "m_hoker", e, y, 1.24, 0)
+    s("Ekspres", "m_ekspres", -5.45, y + .94, 1.95, 180)
+    s("Lodowka", "m_lodowka", X0 + 3.65, y, Z1 - .42, 180)
+    s("Popiersie", "m_popiersie", a - .36, y, 2.20, 270)
+    s("Mikrofala", "m_mikrofalowka", X0 + .32, y + .90, Z1 - .24, 180)
+    # hol
+    s("Paczki1", "m_paczki", H0 + .36, y, 3.50, 90); s("Paczki2", "m_paczki", H0 + .34, y, 2.80, 90)
+    s("LustroHol", "m_lustro", H0 + .30, y, -2.05, 90)
+    # studio
+    s("Tlo", "m_tlo", .82, y, 1.62, 180)
+    s("Ring1", "m_lampa_ring", .10, y, -.35, 15); s("Ring2", "m_lampa_ring", 1.30, y, -.75, -10)
+    s("Komoda", "m_komoda", b + .28, y, .55, 90) if False else s("Komoda", "m_komoda", 1.45, y, Z0 + .29, 0)
+    s("Neon", "m_neon", 1.45, y, Z0 + .29, 0, "Komoda")
+    s("Paczki3", "m_paczki", 1.78, y, .58, 270)
+    # sypialnia
+    s("Lozko", "m_lozko_glamour", -5.95, y1, .40 - 1.12, 180)
+    s("NocnaL", "m_szafka_nocna", -7.20, y1, .15, 180); s("NocnaP", "m_szafka_nocna", -4.70, y1, .15, 180)
+    s("Lampka", "lampka_biurkowa", -4.70, y1, .15, 180, "NocnaP")
+    s("Toaletka", "m_toaletka_led", X0 + .28, y1, -2.35, 90)
+    s("Lustro", "m_lustro", -3.72, y1, -3.10, 305)
+    s("Roslina2", "roslina_doniczkowa", -3.68, y1, -1.60)
+    # garderoba
+    s("Ubrania1", "m_ubrania", -7.35, y1, .86, 0); s("Ubrania2", "m_ubrania", -5.85, y1, .86, 0)
+    s("Ubrania3", "m_ubrania", X0 + .34, y1, 2.45, 90)
+    s("Szafa", "m_szafa", -4.00, y1, Z1 - .40, 180)
+    s("Paczki4", "m_paczki", -6.90, y1, 3.55, 180); s("Paczki5", "m_paczki", -6.15, y1, 3.55, 180); s("Paczki6", "m_paczki", -5.40, y1, 3.55, 180)
+    s("Walizka", "m_walizka", -4.35, y1, .72, 0)
+    s("Manekin", "m_manekin", -5.6, y1, 2.35, 150)
+    # taras na dachu i basen
+    s("LezakGora", "m_lezak", 1.10, y1, .60, 90); s("RoslinaTaras", "roslina_doniczkowa", 2.75, y1, -2.40); s("Jajo2", "m_fotel_jajo", .45, y1, -2.05, 40)
+    s("Lezak1", "m_lezak", 4.75, y, 3.45, 90); s("Lezak2", "m_lezak", 2.98, y, 2.55, 0)
+    s("Parasol", "m_parasol", 7.52, y, 3.08)
+    s("Flaming", "m_flaming", 6.10, .44, -.40, 210)
+    s("RoslinaBasen", "roslina_doniczkowa", 8.25, y, -3.72); s("RoslinaWejscie", "roslina_doniczkowa", -.85, y, -3.35)
+    g.zones = [(X0, X1, y - .1, c0, Z0, Z1), (X0, U1, y1 - .1, c1, V0, Z1)]
+
+
+BUILD = {"willa": willa, "rozwod": rozwod, "babcia": babcia, "tesciowa": tesciowa}
 
 
 def main():

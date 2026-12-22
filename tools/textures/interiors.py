@@ -287,6 +287,24 @@ def linoleum():
     return mix(c * (.92 + .12 * noise(4, seed=165))[..., None], rgb(np.ones((N, N)), (.66, .60, .50)), np.clip((w - .5) * 3, 0, .6)), w * .2 + np.clip(e * 12, 0, .3)
 
 
+def marmur(joint=False):
+    """Biały marmur w wielkich płytach: miękkie szare i złote żyły, malowane szerokim pędzlem."""
+    w = fbm(260, 201) * 2.2 + fbm(120, 202) * .7
+    c = rgb(.95 + .08 * (fbm(200, 203) - .5), (1, .985, .96))
+    for f, ph, col, k, w0 in ((2, 0, (.70, .69, .71), .75, .10), (3, .37, (.84, .70, .50), .55, .045), (5, .7, (.80, .79, .81), .5, .06)):
+        v = np.abs(((X + Y) * f + w * 1.6 + ph) % 1 - .5) * 2
+        c = mix(c, rgb(np.ones((N, N)), col), np.clip(1 - v / w0, 0, 1) * k * np.clip(fbm(90, 205 + f) * 2.4 - .7, 0, 1))
+    if not joint:
+        return c, np.full((N, N), .5)
+    _, e = cells(2, 2)
+    return c * (.74 + .26 * np.clip(e / .0022, 0, 1))[..., None], .7 * np.clip(e / .004, 0, 1)
+
+
+def mozaika():
+    """Mozaika basenowa: drobne kwadraty w kilku odcieniach turkusu."""
+    return tiles(12, 12, [(.36, .74, .80), (.44, .80, .84), (.30, .66, .76), (.56, .86, .87), (.36, .72, .79)], (.80, .90, .90), 211, gap=.009, gloss=.04)
+
+
 # nazwa: (rozmiar w metrach, wzór, wypukłość, szorstkość)
 TEX = {
     "podloga_parkiet": (2.0, lambda: boards(2, 12, (.70, .43, .24), (.58, .33, .17), 81), .6, .7),
@@ -308,6 +326,10 @@ TEX = {
     "tkanina": (1.1, tkanina, .25, .97),
     "skora": (1.1, skora, .3, .72),
     "farba": (.9, farba, .12, .75),
+    "marmur": (1.6, marmur, .1, .45),
+    "podloga_marmur": (2.4, lambda: marmur(True), .35, .45),
+    "mozaika": (.96, mozaika, .5, .4),
+    "taras": (1.68, lambda: boards(1, 12, (.72, .52, .36), (.58, .40, .27), 221, .0040, .12), 1.0, .85),
     "blacha": (1.0, blacha, .1, .7),
     "drewno_jasne": (1.0, lambda: drewno((.86, .58, .32), (.74, .45, .22), 101), .3, .8),
     "drewno_ciemne": (1.0, lambda: drewno((.52, .32, .19), (.40, .23, .13), 105), .3, .8),
@@ -339,6 +361,12 @@ MATS |= {
     "ekran": (None, (.22, .23, .29), .3, 0), "papier": ("farba", (.97, .92, .8), .95, 0),
     "karton": ("farba", (.86, .61, .34), .95, 0), "woda": (None, (.25, .60, .72), .08, 0),
     "skora_twarz": ("farba", (.95, .72, .56), .85, 0), "zolty": ("farba", (.96, .74, .22), .75, 0), "pomarancz": ("farba", (.94, .5, .18), .75, 0),
+    "sciana_pudr": ("tynk_gladki", (.95, .80, .77), None, 0), "bl_roz": ("farba", (.96, .56, .62), .65, 0),
+    "tk_pudr": ("tkanina", (.97, .74, .70), None, 0), "tk_lila": ("tkanina", (.72, .62, .82), None, 0),
+    "gips": ("farba", (.98, .95, .90), .9, 0), "rattan": ("farba", (.86, .66, .42), .85, 0),
+    "front_bialy": ("farba", (.96, .94, .90), .7, 0), "rama_czarna": ("farba", (.23, .22, .22), .7, 0),
+    "wykladzina_jasna": ("wykladzina", (1.95, 1.75, 1.62), None, 0),
+    "blat_marmur": ("marmur", (1, 1, 1), None, 0),
     "guma": ("farba", (.22, .2, .19), .95, 0),
 }
 
@@ -361,6 +389,8 @@ def save_mats():
     # materiały specjalne
     head = '[gd_resource type="StandardMaterial3D" format=3]\n\n'
     sp = {"szyba": "transparency = 1\ncull_mode = 2\nalbedo_color = Color(0.72, 0.84, 0.90, 0.16)\nroughness = 0.04\nmetallic_specular = 0.8\n",
+          "neon": "albedo_color = Color(1, 0.62, 0.72, 1)\nemission_enabled = true\nemission = Color(1, 0.15, 0.40, 1)\nemission_energy_multiplier = 1.2\n",
+          "swiatlo": "albedo_color = Color(1, 0.97, 0.90, 1)\nemission_enabled = true\nemission = Color(1, 0.90, 0.74, 1)\nemission_energy_multiplier = 1.8\n",
           "klosz": "albedo_color = Color(1, 0.93, 0.80, 1)\nemission_enabled = true\nemission = Color(1, 0.82, 0.58, 1)\nemission_energy_multiplier = 1.8\n",
           "abazur": "cull_mode = 2\nalbedo_color = Color(0.90, 0.80, 0.64, 1)\nroughness = 0.9\nemission_enabled = true\nemission = Color(0.85, 0.55, 0.28, 1)\nemission_energy_multiplier = 0.35\n",
           "lustro": "albedo_color = Color(0.62, 0.70, 0.74, 1)\nroughness = 0.08\nmetallic = 0.35\n",

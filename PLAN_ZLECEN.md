@@ -11,7 +11,7 @@ Stan: `-` nie zaczęte, `bryła` budynek z wnętrzem bez mebli, `gra` losuje si�
 | **Rozwód Ekspresowy** | Dom z połową rzeczy "jego" i "jej" | Dwa adresy dostawy. Pomylisz rzeczy, płacisz karę | gra |
 | **Babcia Nie Wyrzuca** | Dom zbieracza zawalony gratami | Najpierw trzeba wykopać przejście, stosy się walą | gra |
 | **Teściowa Wraca o 18** | Zwykły domek | Krótki czas, nic nie może zostać na podłodze | gra |
-| **Willa Influencerki** | Nowoczesna willa z basenem | Wszystko białe i kruche, meble wpadają do basenu | - |
+| **Willa Influencerki** | Nowoczesna willa z basenem | Wszystko białe i kruche, meble wpadają do basenu | gra |
 
 ## Śródmieście
 | Zlecenie | Budynek | Co je wyróżnia | Stan |

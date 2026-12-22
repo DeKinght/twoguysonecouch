@@ -114,6 +114,22 @@ const EXTRA_MODELS: Dictionary = {
 	"krasnal": {"scale": 1.0, "dir": "meble"},                               # 0.32 x 0.64 x 0.28
 	"maszyna_do_pisania": {"scale": 1.0, "dir": "meble"},                    # 0.52 x 0.36 x 0.34
 	"parasole": {"scale": 1.0, "dir": "meble"},                              # 0.32 x 0.84 x 0.27
+	"sofa_modulowa": {"scale": 1.0, "dir": "meble"},  # 2.32 x 0.86 x 1.02
+	"stolik_marmurowy": {"scale": 1.0, "dir": "meble"},  # 0.89 x 0.54 x 0.89
+	"fotel_jajo": {"scale": 1.0, "dir": "meble"},  # 0.96 x 1.96 x 1.04
+	"lampa_pierscieniowa": {"scale": 1.0, "dir": "meble"},  # 0.56 x 1.87 x 0.49
+	"tlo_foto": {"scale": 1.0, "dir": "meble"},  # 2.01 x 2.09 x 0.81
+	"neon_lajk": {"scale": 1.0, "dir": "meble"},  # 0.96 x 0.51 x 0.18
+	"popiersie": {"scale": 1.0, "dir": "meble"},  # 0.38 x 1.31 x 0.38
+	"stojak_ubran": {"scale": 1.0, "dir": "meble"},  # 1.25 x 1.58 x 0.50
+	"lozko_glamour": {"scale": 1.0, "dir": "meble"},  # 1.82 x 1.18 x 2.15
+	"toaletka_gwiazdy": {"scale": 1.0, "dir": "meble"},  # 1.22 x 1.50 x 0.49
+	"ekspres_kawy": {"scale": 1.0, "dir": "meble"},  # 0.34 x 0.49 x 0.47
+	"paczki_pr": {"scale": 1.0, "dir": "meble"},  # 0.57 x 0.57 x 0.43
+	"lezak": {"scale": 1.0, "dir": "meble"},  # 0.76 x 0.85 x 1.54
+	"flaming": {"scale": 1.0, "dir": "meble"},  # 1.28 x 1.17 x 1.59
+	"parasol_plazowy": {"scale": 1.0, "dir": "meble"},  # 1.97 x 2.20 x 1.95
+	"hoker_zloty": {"scale": 1.0, "dir": "meble"},  # 0.46 x 0.99 x 0.46
 }
 
 const KINDS: Dictionary = {
@@ -331,6 +347,50 @@ const KINDS: Dictionary = {
 			"mass": [9, 13], "value": [200, 700], "durability": 90},
 	"m_parasole": {"name": "Stojak z parasolami", "models": ["parasole"],
 			"mass": [4, 6], "value": [50, 150], "durability": 120, "symmetric": true},
+	"m_sofa_biala": {"name": "Biała sofa", "models": ["sofa_modulowa"],
+			"mass": [50, 65], "value": [3500, 8000], "durability": 60},
+	"m_stolik_marmur": {"name": "Marmurowy stolik", "models": ["stolik_marmurowy"],
+			"mass": [38, 55], "value": [1200, 3200], "durability": 45, "symmetric": true},
+	"m_fotel_jajo": {"name": "Wiszący fotel", "models": ["fotel_jajo"],
+			"mass": [24, 32], "value": [900, 2200], "durability": 70},
+	"m_lampa_ring": {"name": "Lampa pierścieniowa", "models": ["lampa_pierscieniowa"],
+			"mass": [4, 6], "value": [300, 900], "durability": 25},
+	"m_tlo": {"name": "Tło do zdjęć", "models": ["tlo_foto"],
+			"mass": [9, 13], "value": [250, 700], "durability": 40},
+	"m_neon": {"name": "Neon LAJK", "models": ["neon_lajk"],
+			"mass": [5, 8], "value": [600, 1600], "durability": 12},
+	"m_popiersie": {"name": "Popiersie w okularach", "models": ["popiersie"],
+			"mass": [45, 60], "value": [1500, 5000], "durability": 15},
+	"m_ubrania": {"name": "Wieszak z ubraniami", "models": ["stojak_ubran"],
+			"mass": [18, 28], "value": [1500, 4000], "durability": 120},
+	"m_lozko_glamour": {"name": "Pikowane łóżko", "models": ["lozko_glamour"],
+			"mass": [70, 95], "value": [2500, 6000], "durability": 90},
+	"m_toaletka_led": {"name": "Toaletka z żarówkami", "models": ["toaletka_gwiazdy"],
+			"mass": [32, 42], "value": [1200, 3000], "durability": 30},
+	"m_ekspres": {"name": "Różowy ekspres", "models": ["ekspres_kawy"],
+			"mass": [10, 15], "value": [1800, 4500], "durability": 45},
+	"m_paczki": {"name": "Paczki od marek", "models": ["paczki_pr"],
+			"mass": [6, 12], "value": [400, 1800], "durability": 60},
+	"m_lezak": {"name": "Leżak", "models": ["lezak"],
+			"mass": [14, 20], "value": [400, 1100], "durability": 130, "waterproof": true},
+	"m_flaming": {"name": "Dmuchany flaming", "models": ["flaming"],
+			"mass": [2, 4], "value": [80, 250], "durability": 140, "waterproof": true},
+	"m_parasol": {"name": "Parasol ogrodowy", "models": ["parasol_plazowy"],
+			"mass": [22, 30], "value": [300, 800], "durability": 90, "symmetric": true, "waterproof": true},
+	"m_hoker": {"name": "Złoty hoker", "models": ["hoker_zloty"],
+			"mass": [6, 9], "value": [350, 900], "durability": 80},
+}
+
+## Rodziny: rzecz jednego rodzaju może w nowym domu stanąć na miejscu innego z tej samej rodziny
+## (biała sofa influencerki tam, gdzie teściowa miała kanapę). Rodzaj bez rodziny pasuje tylko do siebie.
+const FAMILY: Dictionary = {
+	"m_kanapa": "sofa", "m_sofa_biala": "sofa", "m_stolik_kawowy": "stolik", "m_stolik_marmur": "stolik",
+	"m_lozko": "lozko", "m_lozko_glamour": "lozko", "m_toaletka": "toaletka", "m_toaletka_led": "toaletka",
+	"m_fotel": "fotel", "m_fotel_jajo": "fotel", "m_lampa": "lampa_m", "m_lampa_ring": "lampa_m",
+	"m_krzeslo": "siedzisko", "m_hoker": "siedzisko", "m_szafa": "ubrania", "m_ubrania": "ubrania",
+	"m_mikrofalowka": "blat", "m_ekspres": "blat", "m_zegar": "ozdoba", "m_popiersie": "ozdoba",
+	"m_paczki": "paki", "m_gazety": "paki", "m_pudlo": "paki", "pudlo": "paki", "m_sloiki": "paki",
+	"m_maszyna": "drobiazg", "m_neon": "drobiazg", "m_akwarium": "drobiazg",
 }
 
 ## Karton ze szkłem: tyle kartonów (średnio) - cenniejszy, delikatny, z napisem.
@@ -345,6 +405,14 @@ static func has_kind(kind: String) -> bool:
 
 static func kind_name(kind: String) -> String:
 	return String((KINDS.get(kind, {}) as Dictionary).get("name", kind))
+
+
+static func family(kind: String) -> String:
+	return FAMILY.get(kind, kind)
+
+
+static func is_waterproof(kind: String) -> bool:
+	return bool(KINDS.get(kind, {}).get("waterproof", false))
 
 
 ## Modele, które mogą stanąć w slocie danego rodzaju (`only` - zawężenie ze slotu).
