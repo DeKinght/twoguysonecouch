@@ -1081,6 +1081,108 @@ def wazon(g):
         g.tube([(x * .052, .39, 0), (x * .13, .40, 0), (x * .15, .33, 0), (x * .108, .27, 0)], .008, "zloto", 8, .03)
 
 
+# --- graty babci (stają jeden na drugim) ---
+@item
+def gazety(g):
+    """Związana sterta gazet od 1974 roku."""
+    r = random.Random(21)
+    y = 0
+    while y < .36:
+        t = r.uniform(.012, .030)
+        dx, dz = r.uniform(-.012, .012), r.uniform(-.012, .012)
+        g.rbox(-.20 + dx, .20 + dx, y, y + t - .001, -.145 + dz, .145 + dz, r.choice(("papier", "papier", "tk_krem", "tk_szary", "papier", "tk_musztarda")), .003)
+        y += t
+    top = y
+    for i, (z, w) in enumerate(((.10, .30), (.06, .24), (.03, .24), (0, .24), (-.03, .24))):     # nagłówek i tekst
+        g.box(-.16, -.16 + w, top - .001, top + .0004, z - (.012 if i == 0 else .004), z + (.012 if i == 0 else .004), "@czarny" if i == 0 else "@tk_szary")
+    for a in (-.09, .09):
+        g.tube([(a, -.0 + .004, .160), (a, top + .004, .158), (a, top + .004, -.158), (a, .004, -.160)], .004, "drewno_jasne", 5)
+    g.tube([(-.216, .02, 0), (-.214, top + .004, 0), (.214, top + .004, 0), (.216, .02, 0)], .004, "drewno_jasne", 5)
+
+
+@item
+def sloiki(g):
+    """Skrzynka przetworów. Część z nich pamięta PRL."""
+    s = "drewno_jasne"
+    for z in (-.15, .138):
+        for y in (.02, .11):
+            g.rbox(-.23, .23, y, y + .07, z, z + .012, s, .003)
+    for x in (-.23, .218):
+        for y in (.02, .11):
+            g.rbox(x, x + .012, y, y + .07, -.138, .138, s, .003)
+    g.rbox(-.22, .22, .0, .02, -.14, .14, s, .003)
+    r = random.Random(5)
+    for i in range(4):
+        for j in range(3):
+            x, z = -.162 + i * .108, -.094 + j * .094
+            c = r.choice(("bl_czerwona", "pomarancz", "tk_zielen", "tk_bordo", "zolty"))
+            g.turn(x, .02, z, [(0, 0), (.036, 0), (.038, .01), (.038, .13), (.028, .145), (0, .146)], c, 12)
+            g.turn(x, .165, z, [(.028, 0), (.028, .008), (.034, .010), (.034, .026), (0, .028)], r.choice(("zloto", "tk_krem", "bl_czerwona", "stal")), 12)
+
+
+@item
+def krasnal(g):
+    """Krasnal ogrodowy. Babcia mówi do niego Zdzisiu."""
+    g.turn(0, 0, 0, [(0, 0), (.13, 0), (.14, .015), (.13, .03), (0, .032)], "tk_zielen", 22)
+    for x in (-.05, .05):
+        g.pad(x - .042, x + .042, .025, .085, -.05, .09, "sk_braz", .028)
+    g.turn(0, .07, 0, [(.085, 0), (.115, .06), (.112, .14), (.085, .22), (.055, .25), (0, .26)], "bl_niebieska", 24, soft=True)
+    g.turn(0, .145, 0, [(.112, 0), (.118, .004), (.118, .022), (.112, .026)], "sk_czarna", 24)
+    F.rb(g.front(.114), -.018, .018, .143, .175, 0, .008, "@zloto", .003)
+    g.turn(0, .30, .0, [(0, 0), (.05, .008), (.074, .05), (.07, .10), (.04, .13), (0, .135)], "skora_twarz", 20, soft=True)
+    g.pad(-.055, .055, .225, .345, .02, .085, "tk_biel", .03, .008)
+    g.pad(-.05, .05, .335, .36, .055, .088, "tk_biel", .012)
+    g.turn(0, .37, .066, [(.0, 0), (.016, .004), (.02, .014), (.014, .026), (0, .03)], "skora_twarz", 12, (0, 0, 1), True)
+    for x in (-.026, .026):
+        g.turn(x, .388, .066, [(.008, 0), (.006, .005), (0, .006)], "czarny", 10, (0, .1, 1))
+    g.turn(0, .395, 0, [(.080, 0), (.084, .01), (.072, .03), (.05, .10), (.026, .17), (.004, .24), (0, .242)], "bl_czerwona", 22, (0, 1, -.10), True)
+    for s in (-1, 1):
+        g.tube([(s * .095, .285, 0), (s * .145, .22, .03), (s * .10, .17, .10)], .026, "bl_niebieska", 10, .04)
+        g.turn(s * .10, .17, .10, [(0, -.02), (.022, -.008), (.024, .008), (0, .026)], "skora_twarz", 10, (-s * .3, -.2, 1), True)
+    g.tube([(.10, .035, .115), (.10, .40, .115)], .008, "drewno_ciemne")
+    g.pad(.06, .14, .38, .47, .105, .125, "stal", .01)
+
+
+@item
+def maszyna_do_pisania(g):
+    s = "tk_zielen"
+    s = "bl_mieta"
+    g.pad(-.19, .19, .012, .10, -.17, .17, s, .025)
+    c = [[[V(x, .09 + y * .06, (-.15 if z == 0 else .02 - y * .05)) for z in (0, 1)] for y in (0, 1)] for x in (-.18, .18)]
+    g.soft_hexa(c, "@" + s, b=.012)
+    g.turn(-.235, .165, -.07, [(0, 0), (.016, 0), (.018, .006), (.018, .025), (.010, .028), (.010, .04), (.021, .042), (.021, .43), (.010, .432), (.010, .442), (.018, .445), (.018, .465), (0, .47)], "czarny", 16, (1, 0, 0))
+    g.poly([V(-.12, .17, -.095), V(.12, .17, -.095), V(.12, .36, -.125), V(-.12, .36, -.125)], "@papier", V(0, 0, 1))
+    g.poly([V(-.12, .17, -.095), V(.12, .17, -.095), V(.12, .36, -.125), V(-.12, .36, -.125)], "@papier", V(0, 0, -1))
+    for i in range(3):
+        y = .33 - i * .022
+        z = -.095 - (y - .17) / .19 * .03 + .001
+        g.poly([V(-.09, y, z), V(.09 - .05 * (i == 2), y, z), V(.09 - .05 * (i == 2), y + .005, z), V(-.09, y + .005, z)], "@czarny", V(0, 0, 1))
+    for j in range(4):
+        for i in range(10 if j < 3 else 1):
+            x = -.145 + i * .032 + j * .007 if j < 3 else 0
+            y, z = .122 - j * .016, .035 + j * .032
+            if j < 3:
+                g.turn(x, y - .02, z, [(.004, 0), (.004, .018), (.011, .019), (.012, .025), (0, .026)], "tk_krem", 10)
+            else:
+                g.rbox(-.09, .09, y - .01, y + .004, z - .008, z + .008, "tk_krem", .004)
+    g.tube([(-.235, .165, -.06), (-.27, .185, -.02), (-.275, .19, .03)], .006, "chrom", 8, .02)
+    for x in (-.15, .15):
+        for z in (-.13, .13):
+            g.turn(x, 0, z, [(.016, 0), (.016, .015)], "guma", 10)
+
+
+@item
+def parasole(g):
+    """Stojak z parasolami, żaden się nie otwiera."""
+    g.turn(0, 0, 0, [(0, 0), (.12, 0), (.125, .01), (.13, .46), (.136, .47), (.126, .48), (.118, .46), (.112, .02), (0, .02)], "zloto", 26)
+    for i, (a, s, k) in enumerate(((.3, "bl_czerwona", .10), (2.2, "tk_granat", .13), (4.0, "sk_czarna", .09), (5.3, "tk_zielen", .11))):
+        o, t = V(math.sin(a) * .05, .03, math.cos(a) * .05), V(math.sin(a) * k, .62, math.cos(a) * k)
+        d = F.unit(t - o)
+        g.turn(*o, [(0, 0), (.006, 0), (.012, .06), (.034, .40), (.028, .55), (.010, .60)], s, 9, tuple(d))
+        e = o + d * .60
+        g.tube([e, e + d * .16, e + d * .21 + V(.03, 0, 0), e + d * .17 + V(.055, 0, 0), e + d * .13 + V(.055, 0, 0)], .010, "drewno_ciemne", 8, .02)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for n in sys.argv[1:] or ALL:

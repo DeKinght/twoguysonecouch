@@ -75,7 +75,8 @@ static func _read_house(path: String) -> Dictionary:
 		push_warning("JobBoard: %s nie ma skryptu JobHouse na korzeniu" % path)
 		return {}
 	var info: Dictionary = {"path": path, "name": house.display_name, "weight": house.weight,
-			"pickup": house.can_be_pickup, "dest": house.can_be_destination, "layouts": []}
+			"pickup": house.can_be_pickup, "dest": house.can_be_destination, "layouts": [], "mission": house.mission_title,
+			"mission_text": house.mission_text, "mission_time": house.mission_time, "mission_pay": house.mission_pay}
 	for layout: Node3D in house.layout_nodes():
 		var slots: Array = []
 		for slot: ItemSlot in JobHouse.slots_in(layout):
@@ -309,7 +310,9 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 			floors = maxi(floors, maxi(int(it["floor_from"]), int(it["floor_to"])))
 			fragile = fragile or it["label"] != ""
 	var title: String = "Mała przeprowadzka" if count <= 6 else ("Przeprowadzka" if count <= 11 else "Duża przeprowadzka")
-	var time_limit: float = ceilf(time / 30.0) * 30.0
+	if pickup["mission"] != "":
+		title = pickup["mission"]
+	var time_limit: float = ceilf(time * float(pickup["mission_time"]) / 30.0) * 30.0
 	var client: Dictionary = ClientPersona.roll(rng)
 	if client["trait"] == "wyluz":
 		time_limit = ceilf(time_limit * ClientPersona.CALM_TIME / 30.0) * 30.0  # wyluzowany: nigdzie się nie spieszy
@@ -320,7 +323,7 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 		"image": IMAGE,
 		"stars": 0,
 		"time_limit": time_limit,
-		"pay_ratio": JobCatalog.DEFAULT_PAY_RATIO,
+		"pay_ratio": JobCatalog.DEFAULT_PAY_RATIO * float(pickup["mission_pay"]),
 		"pickup": {"scene": pickup["path"], "layout": pl, "name": pickup["name"]},
 		"dropoff": {"scene": dest["path"], "layout": dl, "name": dest["name"]},
 		"items": items,
@@ -334,8 +337,8 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 	job["offer_time"] = roundf(rng.randf_range(OFFER_TIME.x, OFFER_TIME.y) / float(rival["speed"]) / 10.0) * 10.0
 	job["tender"] = rng.randf() < TENDER_CHANCE
 	if job["tender"]:
-		job["pay_ratio"] = JobCatalog.DEFAULT_PAY_RATIO * TENDER_PAY
-		job["title"] = "Przetarg: " + title.to_lower()
+		job["pay_ratio"] = float(job["pay_ratio"]) * TENDER_PAY
+		job["title"] = "Przetarg: " + (title if pickup["mission"] != "" else title.to_lower())
 	job["stars"] = stars_for(JobCatalog.perfect_pay(job), count, time_limit)
 	return job
 
@@ -352,8 +355,10 @@ static func stars_for(pay: int, count: int, time_limit: float) -> int:
 
 static func _describe(rng: RandomNumberGenerator, client: Dictionary, pickup: Dictionary, dest: Dictionary,
 		required: Array[Dictionary], floors: int, fragile: bool) -> String:
-	var text: String = "%s. %s" % [client["name"],
-			REASONS[rng.randi_range(0, REASONS.size() - 1)]]
+	var reason: String = REASONS[rng.randi_range(0, REASONS.size() - 1)]
+	if String(pickup["mission_text"]) != "":
+		reason = pickup["mission_text"]
+	var text: String = "%s. %s" % [client["name"], reason]
 	text += " Z: %s, do: %s." % [pickup["name"], dest["name"]]
 	# Najcenniejsze rzeczy z nazwy + liczba kartonów.
 	var boxes: int = 0

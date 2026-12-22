@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "skora_twarz"
+albedo_color = Color(0.93, 0.7, 0.56, 1)
+roughness = 0.7
+metallic = 0

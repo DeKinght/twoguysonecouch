@@ -341,6 +341,8 @@ def rozwod():
     g.style = "sub"
     g.finish()
     g.write(f"{OUT}/rozwod.glb")
+    g.mission = {"mission_title": "Rozwód Ekspresowy", "mission_pay": 1.15,
+                 "mission_text": "Rozwód. Co jest po której stronie taśmy, to jej albo jego, i lepiej się nie pomylić."}
     g.scene(f"{SCN}/rozwod.tscn", RES + "rozwod.glb", "dom w trakcie rozwodu", (0, 4, 0, 3), 7.9, weight=1.0, dest=False, walk=(-1.0, 1.0, -5.6, pz))
 
 
@@ -594,7 +596,388 @@ def rozwod_inside(g, x0, xm, x1, z0, z1, gz0, gz1, y0, y1, c0, c1):
     g.zones = [(X0, X1, .1, 5.4, Z0, Z1), (xm, x1 - T, 0, 2.5, gz0 + T, gz1 - T)]
 
 
-BUILD = {"rozwod": rozwod}
+# --- wspólne dla domów parterowych ---------------------------------------------------------------
+R4 = lambda a, b, c, d: [(a, c), (b, c), (b, d), (a, d)]       # ściany pokoju: 0 przód, 1 prawa (+X), 2 tył, 3 lewa
+
+
+def thresholds(g, slot="@drewno_ciemne"):
+    """Progi w przejściach w ściankach działowych (między podłogami dwóch pokoi)."""
+    for o in g.openings:
+        if o.kind in ("door", "arch") and o.t < T - .01:
+            a, b, y = o.c - o.t / 2 - .01, o.c + o.t / 2 + .01, o.y0
+            q = (a, b, y - .02, y + .006, o.a0, o.a1) if o.axis == "x" else (o.a0, o.a1, y - .02, y + .006, a, b)
+            g.box(*q, slot, skip=("y0",))
+
+
+def front_steps(g, x, z, w, y, n=1, slot="concrete", dep=.9, up=-1):
+    """Podest przed drzwiami z n stopniami (i rampą kolizji). up = strona świata: -1 przed domem, 1 za domem."""
+    zs = sorted((z, z + up * dep))
+    g.box(x - w / 2, x + w / 2, 0, y, *zs, slot, skip=("y0",))
+    g.boxes.append(("Podest", x - w / 2, x + w / 2, 0, y, *zs))
+    e = z + up * dep
+    for i in range(n):
+        a = sorted((e + up * i * .3, e + up * (i + 1) * .3))
+        g.box(x - w / 2 + .1, x + w / 2 - .1, 0, y * (n - i) / (n + 1), *a, slot, skip=("y0",))
+    L = n * .3 + .12
+    ang = math.atan2(y, L)
+    c = V(x, y / 2 - .05 * math.cos(ang), e + up * (L / 2 - .05 * math.sin(ang)))
+    g.ramps.append(("Podjazd", c, (w - .1, .1, math.hypot(L, y)), ang if up < 0 else -ang, 0))
+
+
+def stack(g, name, items, x, z, y, yaw=0.0, r=None):
+    """Chwiejny stos: items = [(rodzaj, model)], każda rzecz stoi na poprzedniej (ItemSlot.support)."""
+    from catalog import height
+    prev, r = None, r or random.Random(name)
+    for i, (kind, model) in enumerate(items):
+        k = f"{name}{i + 1}"
+        d = .0 if i == 0 else .018
+        g.slot(k, kind, x + r.uniform(-d, d), y, z + r.uniform(-d, d), yaw + r.uniform(-7, 7), prev, (model,))
+        y += height(model) + .004
+        prev = k
+
+
+# --- Babcia Nie Wyrzuca ------------------------------------------------------------------------
+def babcia():
+    """Niski dom z desek po dziadku: przez środek korytarz od drzwi do drzwi, po bokach pokoje, wszystko zastawione.
+    Stosy to osobne przedmioty: można je rozebrać albo potrącić i patrzeć, jak lecą."""
+    from geo import Facade
+    g = Walk("babcia")
+    x0, x1, z0, z1, h = -6.4, 6.4, -3.6, 4.1, 3.0
+    y, c = .32, 2.90
+    m = g.mass(x0, x1, z0, z1, 0, h, "siding")
+    g.gable(x0, x1, z0, z1, h, 2.7, "x", .55, .45, "tile")
+    m.gable_ends(2.7)
+    n, b, zc = m.n, m.s, (z0 + z1) / 2
+    n.door(0, 1.0, 2.13, y, "door_wood", sur="white", hinge=1, lamp=True)
+    for u in (4.6, 2.55, -2.55, -4.6):
+        n.win(u, 1.12, 1.1, 1.35, ny=[.62], sur="white", shut="door", extra="box" if abs(u) > 3 else None)
+    b.door(0, 1.0, 2.13, y, "door_wood", sur="white", leaf="drzwi_wejsciowe", name="DrzwiTylne", hinge=-1, bell=False, reg=False)
+    b.win(-4.3, 1.42, 1.2, 1.05, sur="white")
+    b.win(2.1, 1.85, .6, .7, nx=1, sur="white")
+    b.win(4.6, 1.12, 1.2, 1.35, ny=[.62], sur="white")
+    m.w.win(-1.9, 1.12, 1.2, 1.35, ny=[.62], sur="white")
+    m.w.win(1.9, 1.32, 1.1, 1.15, ny=[.62], sur="white")
+    m.e.win(1.9, 1.12, 1.2, 1.35, ny=[.62], sur="white")
+    for f in (m.w, m.e):         # okienko na strychu, deska wiatrowa
+        f.box(-.42, .42, h + .55, h + 1.45, 0, .05, "white")
+        f.quad(-.34, .34, h + .63, h + 1.37, .052, "glass_block")
+        for q in ((-.03, .03, h + .63, h + 1.37), (-.34, .34, h + .97, h + 1.03)):
+            f.box(*q, .05, .065, "white", "d")
+    n.plinth(.30, gaps=[(-.75, .75)]); b.plinth(.30, gaps=[(-.75, .75)]); m.w.plinth(.30); m.e.plinth(.30)
+    for f in m.f.values():
+        f.band(h - .16, .16, .04, "white", ext=False)
+    # ganek na słupkach
+    pz = z0 - 1.45
+    g.box(-1.7, 1.7, 0, y, pz, z0, "wood_dark", skip=("y0",))
+    g.boxes.append(("Ganek", -1.7, 1.7, 0, y, pz, z0))
+    g.box(-.7, .7, 0, y / 2, pz - .32, pz, "wood_dark", skip=("y0",))
+    ang = math.atan2(y, .62)
+    g.ramps.append(("Podjazd", V(0, y / 2 - .05 * math.cos(ang), pz - .31 - .05 * math.sin(ang)), (1.4, .1, math.hypot(.62, y)), ang, 0))
+    for x in (-1.6, 1.6):
+        g.box(x - .06, x + .06, y, 2.62, pz + .06, pz + .18, "white")
+        for q in (-1, 1):
+            g.beam(V(x, 2.25, pz + .12), V(x + q * .30 if x * q < 0 else x, 2.60, pz + (.12 if x * q < 0 else .45)), .05, "white")
+        g.boxes.append(("Slup", x - .08, x + .08, y, 2.6, pz + .04, pz + .2))
+        g.rail((x, y, pz + .12), (x, y, z0), .85, slot="white")
+        g.boxes.append(("Barierka", x - .04, x + .04, y, y + .85, pz, z0))
+        a = sorted((x, x - np.sign(x) * .85))
+        g.rail((a[0], y, pz + .12), (a[1], y, pz + .12), .85, slot="white")
+        g.boxes.append(("Barierka", a[0], a[1], y, y + .85, pz + .08, pz + .16))
+    g.box(-1.75, 1.75, 2.60, 2.74, pz, z0, "white")
+    g.gable(-1.7, 1.7, pz + .05, z0 + 1.2, 2.74, .95, "z", .15, .18, "tile", gutter=False)
+    g.poly([V(-1.7, 2.74, pz + .06), V(1.7, 2.74, pz + .06), V(0, 3.69, pz + .06)], "wood", V(0, 0, -1))
+    front_steps(g, 0, z1, 1.5, y, 1, "concrete", .5, 1)
+    n.pipe(-n.w / 2 + .15, .4, h - .1, neck=.5)
+    F.barrel(n, n.w / 2 - .55, n.w / 2 - .15)
+    g.chimney(3.4, 1.4, h + .8, h + 3.4, .8)
+    g.dish((-2.0, 3.9, z0 + .1), (.2, .5, -.9))
+    # graty już się nie mieszczą w domu
+    junk(g, z0, y, pz)
+    babcia_inside(g, x0, x1, z0, z1, y, c)
+    g.foot = [x0, x1, z0 - .5, z1]
+    g.style = "sub"
+    g.finish()
+    g.write(f"{OUT}/babcia.glb")
+    g.mission = {"mission_title": "Babcia Nie Wyrzuca", "mission_time": 1.35, "mission_pay": 1.25,
+                 "mission_text": "Czterdzieści lat zbierania w jednym domu. Najpierw trzeba się przekopać do mebli, a stosy lubią się przewracać."}
+    g.scene(f"{SCN}/babcia.tscn", RES + "babcia.glb", "dom babci zbieraczki", (6, 3, 3, 9), 6.4, weight=1.0, walk=(-.7, .7, -5.6, pz - .3))
+
+
+def junk(g, z0, y, pz):
+    """Podwórko babci: opony, wanna z kwiatami, rower bez koła, skrzynki."""
+    r = random.Random(12)
+    for i in range(3):
+        F.lathe(g, (3.55 + r.uniform(-.04, .04), i * .19, z0 - .62), (0, 1, 0), [(.20, .02), (.27, 0), (.33, .05), (.33, .14), (.27, .19), (.20, .17)], "@guma", 20)
+    g.boxes.append(("Opony", 3.25, 3.85, 0, .57, z0 - .92, z0 - .32))
+    x, z = -4.0, z0 - .60          # wanna jako kwietnik
+    f = Fac(g, V(x, 0, z - .28), V(0, 0, -1))
+    F.rb(f, -.70, .70, .12, .52, -.56, 0, "white", .10, True)
+    F.rb(f, -.74, .74, .50, .56, -.60, .04, "white", .025, True)
+    g.box(x - .64, x + .64, .52, .565, z - .24, z + .24, "soil")
+    f.greens(-.60, .60, .56, -.26, .30, 1.0)
+    for a in (-.5, .5):
+        for b in (-.18, .18):
+            F.lathe(g, (x + a, 0, z + b), (0, 1, 0), [(.02, 0), (.045, .03), (.03, .14)], "metal_dark", 10)
+    g.boxes.append(("Wanna", x - .74, x + .74, 0, .56, z - .32, z + .32))
+    for i, (a, b, k) in enumerate(((1.98, .0, 0), (2.42, .0, 1), (2.02, .30, 2))):      # skrzynki po jabłkach przy ganku
+        q = Fac(g, V(a, 0, z0 - .55), V(0, 0, -1))
+        for v in (.02, .11, .20):
+            q.box(-.20, .20, b + v, b + v + .07, -.30, 0, "wood")
+    g.boxes.append(("Skrzynki", 1.78, 2.62, 0, .58, z0 - .56, z0 - .25))
+
+
+def Fac(g, o, n):
+    from geo import Facade
+    return Facade(g, o, n, 1, 0, 1, "white")
+
+
+def babcia_inside(g, x0, x1, z0, z1, y, c):
+    X0, X1, Z0, Z1 = x0 + T, x1 - T, z0 + T, z1 - T       # -6.12..6.12, -3.32..3.82
+    K = .96                                               # ścianki korytarza
+    g.arch("x", -K, -2.35, -.95, y, y + 2.12, slot="@drewno_ciemne")
+    kw = dict(slot="@drewno_ciemne")
+    g.inner_door("DrzwiKuchnia", "x", -K, 2.15, y, hinge=1, swing=-1, **kw)
+    g.inner_door("DrzwiSypialnia", "x", K, -1.75, y, hinge=-1, swing=1, **kw)
+    g.inner_door("DrzwiLazienka", "x", K, 2.45, y, w=.8, hinge=1, swing=1, leaf="drzwi_lazienka", **kw)
+    g.inner_door("DrzwiGraciarnia", "z", -.24, 4.7, y, hinge=1, swing=1, **kw)
+    fl, retro = "@podloga_stara", "@tapeta_retro"
+    a, b = K - P / 2, K + P / 2
+    sk = dict(skirt="@drewno_ciemne")
+    g.room(R4(-a, a, Z0, Z1), y, c, "@sciana_krem", fl, rot=True, **sk)
+    g.room(R4(X0, -b, Z0, .30), y, c, retro, fl, **sk)
+    g.room(R4(X0, -b, .42, Z1), y, c, "@sciana_mieta", "@linoleum", **sk)
+    g.room(R4(b, X1, Z0, -.30), y, c, "@tapeta_ona", fl, **sk)
+    g.room(R4(b, 2.90, -.18, Z1), y, c, "@sciana_biala", "@plytki_szare", lower=(1.5, "@plytki_metro"))
+    g.room(R4(3.02, X1, -.18, Z1), y, c, "@sciana_morela", fl, **sk)
+    thresholds(g)
+    g.slab(x0 + .05, x1 - .05, -.05, y, z0 + .05, z1 - .05, name="Podloga")
+    g.slab(x0 + T, x1 - T, c, c + .1, z0 + T, z1 - T, name="Sufit")
+    # kuchnia
+    kitchen(g, X0, Z1, y, [("szafka", .6), ("zlew", .8), ("szuflady", .5), ("plyta", .6), ("luka", .7)], front="@front_kremowy", splash="@plytki_wzor", win=(-4.95, -3.65, 1.42 - .04))
+    upper(g, X0, X0 + 1.1, Z1, y + 1.45, "@front_kremowy")
+    # piec kaflowy w salonie, w rogu przy kuchni
+    f = Fac(g, V(-1.55, 0, -.32), V(0, 0, -1))
+    F.rb(f, -.44, .44, y, y + .12, -.60, .03, "@drewno_mahon", .01)
+    F.rb(f, -.42, .42, y + .12, y + 1.95, -.60, 0, "@bl_mieta", .012)
+    F.rb(f, -.47, .47, y + 1.95, y + 2.05, -.60, .05, "@bl_mieta", .02)
+    F.rb(f, -.40, .40, y + 2.05, y + 2.14, -.55, .0, "@bl_mieta", .02)
+    for i in range(3):
+        for j in range(6):
+            if not (i == 1 and j < 2):
+                u, v = -.27 + i * .27, y + .28 + j * .30
+                F.rb(f, u - .125, u + .125, v - .135, v + .135, 0, .010, "@bl_mieta", .009)
+    F.rb(f, -.12, .12, y + .20, y + .62, 0, .03, "@czarny", .006)
+    for v in (.27, .47):
+        F.rb(f, -.095, .095, y + v - .045, y + v + .10, .03, .045, "@stal", .006)
+        F.lathe(g, f.P(.065, y + v + .03, .045), f.n, [(.012, 0), (.012, .02), (0, .022)], "@zloto", 10)
+    g.boxes.append(("Piec", -1.99, -1.11, y, y + 2.1, -.35, .30))
+    # łazienka
+    toilet(g, "Sedes", 1.45, y, Z1 - .37, 180)
+    g.prop("Umywalka", "res://nowe_assety/sink_pedestal.glb", 2.90 - .27, y, 2.55, 270, .95)
+    mirror(g, "x", 2.90, -1, 2.55, y + 1.62, .42, .55)
+    tub(g, 1.14, 2.84, -.12, .62, y)
+    for q in (("z", Z0, 1, -4.6, y, 1.0), ("z", Z0, 1, 2.55, y, .9), ("x", X1, -1, -1.65, y, 1.0), ("z", Z1, -1, 4.6, y, 1.0), ("x", X0, 1, 2.15, y, .9)):
+        g.radiator(*q)
+    g.light("LampaKorytarz", 0, c, -1.2, 1.1, 5.0, style="zarowka")
+    g.light("LampaKorytarz2", 0, c, 2.3, .9, 4.5)
+    g.light("LampaSalon", -3.6, c, -1.5, 1.4, 5.5, style="wisz")
+    g.light("LampaKuchnia", -3.6, c, 2.0, 1.4, 5.0)
+    g.light("LampaSypialnia", 3.6, c, -1.8, 1.4, 5.5, style="wisz")
+    g.light("LampaGraciarnia", 4.6, c, 1.8, 1.0, 5.0, style="zarowka")
+    g.light("LampaLazienka", 1.95, c, 1.8, 1.0, 3.6)
+    d = g.decal
+    d("x", -a, 1, .2, y + 1.35, .5, .5, 10, .03); d("x", a, -1, .55, y + 1.25, .5, .5, 6)
+    d("x", -a, 1, .85, y + 1.45, .34, .34, 13); d("x", a, -1, -.75, y + 1.40, .30, .30, 7, -.05)
+    g.ghost("z", .30, -1, -4.4, y + 1.35, .7, .5); g.ghost("z", -.30, -1, 2.6, y + 1.3, .5, .65)
+    for q in (("x", -a, 1, -2.75, y), ("x", -b, -1, -2.75, y), ("x", b, 1, -1.05, y), ("x", b, 1, 1.75, y), ("x", -b, -1, 1.45, y), ("z", -.18, 1, 4.0, y)):
+        g.switch(*q)
+    for q in (("x", X0, 1, -2.9, y), ("z", .30, -1, -5.4, y), ("z", -.30, -1, 5.7, y), ("x", a, -1, .3, y), ("z", Z1, -1, 5.7, y)):
+        g.socket(*q)
+    for q in (("z", Z0, 1, -4.6, y + 2.28, 1.6), ("z", Z0, 1, -2.55, y + 2.28, 1.5), ("z", Z0, 1, 2.55, y + 2.28, 1.5), ("z", Z0, 1, 4.6, y + 2.28, 1.6)):
+        curtain_rod(g, *q)
+    # meble
+    q = g.slot
+    q("Kanapa", "m_kanapa", -4.7, y, -.22, 180, only=("sofa_brown",))
+    q("Fotel", "m_fotel", -5.55, y, -1.95, 60, only=("fotel_uszak",))
+    q("Stolik", "m_stolik_kawowy", -4.45, y, -1.35, 0)
+    q("Komoda", "m_komoda", -3.60, y, Z0 + .26, 0)
+    q("Telewizor", "telewizor_stary", -3.60, y, Z0 + .26, 0, "Komoda")
+    q("Zegar", "m_zegar", -2.45, y, .10, 180)
+    q("Lampa", "m_lampa", -5.80, y, -2.98)
+    q("Stol", "m_stol", -3.55, y, 1.70, 0)
+    q("Wazon", "m_wazon", -3.55, y, 1.70, 0, "Stol")
+    for i, (x, z, w) in enumerate(((-3.95, 1.10, 0), (-3.15, 1.10, 0), (-3.95, 2.32, 180), (-3.15, 2.32, 180))):
+        q(f"Krzeslo{i + 1}", "m_krzeslo", x, y, z, w)
+    q("Lodowka", "m_lodowka", X0 + 2.86, y, Z1 - .42, 180)
+    q("Mikrofala", "m_mikrofalowka", X0 + .32, y + .90, Z1 - .24, 180)
+    q("Lozko", "m_lozko", 3.75, y, -1.40, 180)
+    q("NocnaL", "m_szafka_nocna", 2.55, y, -.52, 180)
+    q("Lampka", "lampka_biurkowa", 2.55, y, -.52, 180, "NocnaL")
+    q("Szafa", "m_szafa", X1 - .35, y, -2.58, 270)
+    q("Skrzynia", "m_skrzynia", 1.55, y, -3.00, 0)
+    q("Pianino", "m_pianino", 3.40, y, 2.60, 90)
+    q("Maszyna", "m_maszyna", 4.6, y, 3.50, 180)
+    q("Manekin", "m_manekin", 5.80, y, 3.45, 215)
+    q("Witryna", "m_witryna", 3.60, y, .12, 0)
+    q("Regal", "m_regal", X1 - .18, y, .95, 270)
+    q("Gramofon", "m_gramofon", 4.95, y, 1.7, 20)
+    q("Parasole", "m_parasole", .68, y, Z0 + .22)
+    # stosy: korytarz jest zawalony, w pokojach zostały ścieżki
+    gz, sl, bx, bo, wa = ("m_gazety", "gazety"), ("m_sloiki", "sloiki"), ("pudlo", "box_taped"), ("pudlo", "tote_yellow"), ("m_walizka", "walizka")
+    kr, mp = ("m_krasnal", "krasnal"), ("m_maszyna_pisania", "maszyna_do_pisania")
+    S = [(-.62, -.30, 90, [bx, bx, gz, bo]), (.60, -.45, 90, [gz, gz, gz, gz]), (.12, .15, 0, [bx, gz, bx, gz]), (-.55, .75, 90, [gz, gz, bx, gz]),
+         (.62, .95, 90, [bx, bx, bx]), (.05, 1.15, 0, [gz, gz, gz]), (.60, 3.0, 90, [sl, sl, bx]), (-.62, 3.35, 90, [gz, gz, gz, mp]),
+         (-5.85, -.55 + .0, 90, [gz, gz, gz, kr]), (-2.70, -2.98, 0, [bx, gz, bx]), (-2.05, -2.98, 0, [gz, gz, gz, gz]), (-2.75, -1.10, 20, [bx, gz]),
+         (-5.75, .82, 0, [sl, sl, sl]), (-5.15, .82, 0, [gz, gz, bx, gz]), (-1.40, .80, 0, [bx, bx, gz]), (-1.38, 3.45, 90, [sl, sl]), (-1.95, .78, 0, [gz, gz, gz]),
+         (5.75, -.62, 0, [bx, gz, bx, gz]), (5.0, -3.0, 0, [gz, gz, gz]), (4.0, -3.02, 0, [bx, bx]), (5.25, 2.55, 0, [bx, bx, gz]), (4.55, 2.72, 0, [gz, gz, gz, kr]), (5.70, 2.05, 0, [sl, sl]), (5.35, .20 + .1, 0, [bx, gz])]
+    for i, (x, z, w, it) in enumerate(S):
+        stack(g, f"Stos{chr(65 + i)}", it, x, z, y, w)
+    q("Dywan", "dywan", 1.9, y, 1.35, 90)
+    g.zones = [(X0, X1, y - .1, c, Z0, Z1)]
+
+
+def tub(g, x0, x1, z0, z1, y):
+    """Wanna przy ścianie z baterią."""
+    r, t = .56, .06
+    for a in ((x0, x1, y, y + r, z1 - .03, z1), (x0, x0 + t, y, y + r, z0, z1), (x1 - t, x1, y, y + r, z0, z1), (x0, x1, y, y + r, z0, z0 + t)):
+        g.box(*a, "@ceramika")
+    g.box(x0, x1, y + .14, y + .16, z0, z1, "@ceramika")
+    F.rb(Fac(g, V((x0 + x1) / 2, 0, z1), V(0, 0, 1)), -(x1 - x0) / 2, (x1 - x0) / 2, y + r - .02, y + r + .02, -t - .02, .02, "@ceramika", .012, True)
+    F.lathe(g, (x1 - .28, y + .162, (z0 + z1) / 2), (0, 1, 0), [(.03, 0), (.03, .003), (0, .003)], "@chrom", 14)
+    cz = (z0 + z1) / 2
+    F.sweep(g, [V(x1, y + .78, cz), V(x1 - .12, y + .78, cz), V(x1 - .16, y + .72, cz)], .016, "@chrom", 10, .03)
+    for q in (-.09, .09):
+        F.lathe(g, (x1, y + .78, cz + q), (-1, 0, 0), [(.022, 0), (.020, .05), (0, .052)], "@chrom", 12)
+    g.boxes.append(("Wanna", x0, x1, y, y + r, z0, z1))
+
+
+# --- Teściowa Wraca o 18 -----------------------------------------------------------------------
+def tesciowa():
+    """Zwykły, wzorowo utrzymany domek: hol pośrodku, salon z jadalnią, kuchnia, dwie sypialnie, łazienka."""
+    g = Walk("tesciowa")
+    x0, x1, z0, z1, h = -6.2, 6.2, -3.5, 4.2, 2.95
+    y, c = .17, 2.72
+    m = g.mass(x0, x1, z0, z1, 0, h, "@elewacja_krem")
+    g.hip(x0, x1, z0, z1, h, 2.3, .5, "tile")
+    n, b, zc = m.n, m.s, (z0 + z1) / 2
+    n.door(-.1, 1.0, 2.13, y, "door", side=.35, sur="trim", hinge=1)
+    n.win(3.5, .95, 2.4, 1.5, nx=3, sur="trim", extra="box", shut="door")
+    n.win(-3.6, .95, 1.8, 1.5, nx=2, sur="trim", extra="box", shut="door")
+    m.w.win(-1.5, .95, 1.5, 1.4, sur="trim"); m.w.win(2.0, 1.25, 1.2, 1.1, sur="trim")
+    m.e.win(2.0, .95, 1.4, 1.4, sur="trim"); m.e.win(-2.2, .95, 1.4, 1.4, sur="trim")
+    b.win(-5.0, 1.27, 1.4, 1.1, sur="trim")
+    b.door(-1.9, 1.0, 2.13, y, sur="trim", leaf="drzwi_taras", name="DrzwiTaras", hinge=1, bell=False, reg=False)
+    b.win(.1, 1.55, .7, .75, nx=1, sur="trim")
+    b.win(3.7, .95, 1.8, 1.4, sur="trim")
+    n.plinth(gaps=[(-.8, 1.0)]); m.w.plinth(); m.e.plinth(); b.plinth(gaps=[(-2.65, -1.15)])
+    # ganek pod daszkiem, taras
+    pz = z0 - 1.2
+    g.box(-1.5, 1.3, 0, .15, pz, z0, "concrete", skip=("y0",)); g.box(-1.4, 1.2, .15, .16, pz + .1, z0, "terracotta", "d")
+    g.boxes.append(("Ganek", -1.5, 1.3, 0, .15, pz, z0))
+    g.box(-1.1, .9, 0, .075, pz - .3, pz, "concrete", skip=("y0",))
+    g.ramps.append(("Podjazd", V(-.1, .025, pz - .2), (2.6, .1, .46), math.atan2(.15, .42), 0))
+    for x in (-1.35, 1.15):
+        g.cyl(x, pz + .16, .15, 2.62, .075, "white", 14, r1=.065, cap=False)
+        g.box(x - .12, x + .12, .15, .27, pz + .04, pz + .28, "white"); g.box(x - .11, x + .11, 2.52, 2.64, pz + .05, pz + .27, "white")
+        g.boxes.append(("Slup", x - .09, x + .09, .15, 2.6, pz + .07, pz + .25))
+    g.box(-1.55, 1.35, 2.62, 2.80, pz - .02, z0, "white")
+    g.gable(-1.5, 1.3, pz, z0 + 1.0, 2.80, .85, "z", .15, .15, "tile", gutter=False)
+    g.poly([V(-1.5, 2.80, pz + .02), V(1.3, 2.80, pz + .02), V(-.1, 3.65, pz + .02)], "white", V(0, 0, -1))
+    g.box(-4.3, .2, 0, .12, z1, z1 + .85, "concrete", skip=("y0",))
+    g.boxes.append(("Taras", -4.3, .2, 0, .12, z1, z1 + .85))
+    n.pipe(-n.w / 2 + .15, .1, h - .1, neck=.5); n.pipe(n.w / 2 - .15, .1, h - .1, neck=.5)
+    g.chimney(-2.0, 1.2, h + 1.2, h + 3.0, .8)
+    tesciowa_inside(g, x0, x1, z0, z1, y, c)
+    g.foot = [x0, x1, z0 - .5, z1]
+    g.style = "sub"
+    g.finish()
+    g.write(f"{OUT}/tesciowa.glb")
+    g.mission = {"mission_title": "Teściowa Wraca o 18", "mission_time": .6, "mission_pay": 1.3,
+                 "mission_text": "Teściowa wraca o 18 i ma nie zauważyć, że cokolwiek stąd wyjechało. Mało czasu i żadnych śladów na podłodze."}
+    g.scene(f"{SCN}/tesciowa.tscn", RES + "tesciowa.glb", "domek teściowej", (2, 0, 1, 4), 5.4, weight=1.0, walk=(-1.1, .9, -5.6, pz - .3))
+
+
+def tesciowa_inside(g, x0, x1, z0, z1, y, c):
+    X0, X1, Z0, Z1 = x0 + T, x1 - T, z0 + T, z1 - T       # -5.92..5.92, -3.22..3.92
+    H0, H1, M = -1.12, 1.20, .96                          # hol x, ścianka salon / kuchnia
+    g.arch("x", H0 - P / 2, -2.45, -.95, y, y + 2.15)
+    g.arch("z", M, -4.35, -2.45, y, y + 2.15)
+    g.inner_door("DrzwiKuchnia", "x", H0 - P / 2, 1.75, y, hinge=1, swing=-1)
+    g.inner_door("DrzwiLazienka", "z", 2.42, .1, y, w=.8, hinge=1, swing=1, leaf="drzwi_lazienka")
+    g.inner_door("DrzwiSypialnia", "x", H1 + P / 2, -1.55, y, hinge=-1, swing=1)
+    g.inner_door("DrzwiGoscinny", "x", H1 + P / 2, 1.35, y, hinge=1, swing=1)
+    a, b = H0 - P, H1 + P
+    fl = "@podloga_panele"
+    g.room(R4(X0, a, Z0, M - .06), y, c, "@sciana_morela", fl, crown="@listwa_biala")
+    g.room(R4(X0, a, M + .06, Z1), y, c, "@sciana_biala", "@plytki_szachownica")
+    g.room(R4(H0, H1, Z0, 2.36), y, c, "@sciana_krem", fl)
+    g.room(R4(H0, H1, 2.48, Z1), y, c, "@sciana_mieta", "@plytki_szare", lower=(1.5, "@plytki_metro"))
+    g.room(R4(b, X1, Z0, .30), y, c, "@tapeta_ona", "@wykladzina", crown="@listwa_biala")
+    g.room(R4(b, X1, .42, Z1), y, c, "@sciana_zielen", fl)
+    thresholds(g)
+    g.slab(x0 + .05, x1 - .05, -.05, y, z0 + .05, z1 - .05, name="Podloga")
+    g.slab(x0 + T, x1 - T, c, c + .1, z0 + T, z1 - T, name="Sufit")
+    kitchen(g, X0, Z1, y, [("szuflady", .4), ("zlew", .9), ("luka", .62), ("plyta", .6), ("szafka", .4)], front="@front_granat", splash="@plytki_metro", win=(-5.75, -4.25, 1.23))
+    hood(g, X0 + 2.22, Z1, y + 1.62)
+    g.radiator("z", Z0, 1, -3.5, y, 1.6); g.radiator("z", Z0, 1, 3.6, y, 1.3); g.radiator("x", X1, -1, -1.65, y, 1.0)
+    g.radiator("x", X1, -1, 2.55, y, 1.0); g.radiator("x", X0, 1, -1.15, y, 1.1); g.radiator("z", Z1, -1, 3.7, y, 1.4)
+    toilet(g, "Sedes", -.75, y, Z1 - .37, 180)
+    g.prop("Umywalka", "res://nowe_assety/sink_pedestal.glb", .10, y, Z1 - .27, 180, .95)
+    mirror(g, "z", Z1, -1, .10, y + 1.02, .44, .30)
+    shower(g, H1 - .60, H1, 2.95, Z1, y)
+    g.light("LampaSalon", -3.5, c, -1.2, 1.5, 5.8, style="wisz"); g.light("LampaKuchnia", -3.5, c, 2.4, 1.6, 5.2)
+    g.light("LampaHol", .05, c, -1.3, 1.2, 4.5); g.light("LampaHol2", .05, c, 1.2, 1.0, 4.0)
+    g.light("LampaLazienka", 0, c, 3.2, 1.0, 3.2); g.light("LampaSypialnia", 3.6, c, -1.5, 1.4, 5.5, style="wisz")
+    g.light("LampaGoscinny", 3.6, c, 2.2, 1.4, 5.5)
+    g.decal("x", H0, 1, .35, y + 1.40, .34, .34, 13); g.decal("x", H1, -1, .10, y + 1.40, .30, .30, 7, .04)
+    g.decal("x", a, -1, 2.75, y + 1.30, .32, .32, 6)
+    for q in (("x", H0, 1, -2.95, y), ("x", a, -1, -.70, y), ("x", a, -1, 1.15, y), ("x", b, 1, -.90, y), ("x", b, 1, .72, y), ("z", 2.36, -1, .75, y)):
+        g.switch(*q)
+    for q in (("x", X0, 1, .3, y), ("z", M - .06, -1, -5.2, y), ("z", .30, -1, 4.8, y), ("z", .42, 1, 4.8, y), ("x", H1, -1, .4, y)):
+        g.socket(*q)
+    for q in (("z", Z0, 1, -3.5, y + 2.30, 3.0), ("z", Z0, 1, 3.6, y + 2.30, 2.4), ("x", X1, -1, -1.65, y + 2.24, 2.0), ("x", X1, -1, 2.55, y + 2.24, 2.0), ("x", X0, 1, -1.15, y + 2.24, 2.1)):
+        curtain_rod(g, *q)
+    q = g.slot
+    q("Kanapa", "m_kanapa", -3.5, y, Z0 + .60, 0)
+    q("Stolik", "m_stolik_kawowy", -3.5, y, -1.45, 0)
+    q("Fotel", "m_fotel", -5.35, y, -1.75, 75)
+    q("Lampa", "m_lampa", -5.62, y, -2.90)
+    q("Witryna", "m_witryna", -5.00, y, M - .32, 180)
+    q("Regal", "m_regal", -1.80, y, M - .24, 180)
+    q("Zegar", "m_zegar", -1.50, y, Z0 + .20, 0)
+    q("KomodaHol", "m_komoda", H0 + .26, y, .30, 90)
+    q("Akwarium", "m_akwarium", H0 + .26, y, .30, 90, "KomodaHol")
+    q("Lustro", "m_lustro", H1 - .30, y, .05, 270)
+    q("Parasole", "m_parasole", H1 - .22, y, Z0 + .22)
+    q("Stol", "m_stol", -3.55, y, 2.15, 0)
+    q("Wazon", "m_wazon", -3.55, y, 2.15, 0, "Stol")
+    for i, (x, z, w) in enumerate(((-3.95, 1.52, 0), (-3.15, 1.52, 0), (-3.95, 2.78, 180), (-3.15, 2.78, 180))):
+        q(f"Krzeslo{i + 1}", "m_krzeslo", x, y, z, w)
+    q("Pralka", "m_pralka", X0 + 1.61, y, Z1 - .37, 180)
+    q("Lodowka", "m_lodowka", X0 + .38, y, 1.50, 90)
+    q("Mikrofala", "m_mikrofalowka", X0 + 2.70, y + .90, Z1 - .24, 180)
+    q("Lozko", "m_lozko", 3.6, y, -.77, 180)
+    q("NocnaL", "m_szafka_nocna", 2.42, y, .08, 180); q("NocnaP", "m_szafka_nocna", 4.78, y, .08, 180)
+    q("Lampka", "lampka_biurkowa", 4.78, y, .08, 180, "NocnaP")
+    q("Toaletka", "m_toaletka", 1.98, y, Z0 + .24, 0)
+    q("Szafa", "m_szafa", 5.25, y, Z0 + .35, 0)
+    q("Kanapa2", "m_kanapa", 3.55, y, .88, 0)
+    q("Rtv", "m_szafka_rtv", 3.70, y, Z1 - .34, 180)
+    q("Telewizor", "m_telewizor", 3.70, y, Z1 - .34, 180, "Rtv")
+    q("Komoda", "m_komoda", 1.95, y, Z1 - .26, 180)
+    q("Maszyna", "m_maszyna", 1.95, y, Z1 - .26, 180, "Komoda")
+    q("Fotel2", "m_fotel", 5.30, y, 1.15, 300)
+    q("Gitara", "m_gitara", 5.60, y, 3.55, 215)
+    q("Obraz", "m_obraz", 4.88, y, .52, 8)
+    q("Skrzynia", "m_skrzynia", 3.6, y, -2.55, 0)
+    q("Paproc", "roslina_doniczkowa", -5.60, y, .35)
+    q("Paproc2", "roslina_doniczkowa", 2.30, y, .72)
+    q("Grill", "m_grill", -3.6, .12, z1 + .42, 180)
+    q("Krasnal", "m_krasnal", -.25, .12, z1 + .45, 180)
+    g.zones = [(X0, X1, y - .1, c, Z0, Z1), (-4.3, .2, .05, 2.2, z1, z1 + .85)]
+
+
+BUILD = {"rozwod": rozwod, "babcia": babcia, "tesciowa": tesciowa}
 
 
 def main():

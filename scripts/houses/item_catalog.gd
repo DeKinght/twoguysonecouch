@@ -109,6 +109,11 @@ const EXTRA_MODELS: Dictionary = {
 	"pudlo_jego": {"scale": 1.0, "dir": "meble", "name": "Karton JEGO"},     # 0.48 x 0.36 x 0.36
 	"gramofon": {"scale": 1.0, "dir": "meble"},                              # 0.46 x 0.45 x 0.46
 	"wazon": {"scale": 1.0, "dir": "meble"},                                 # 0.30 x 0.45 x 0.25
+	"gazety": {"scale": 1.0, "dir": "meble"},                                # 0.44 x 0.38 x 0.33
+	"sloiki": {"scale": 1.0, "dir": "meble"},                                # 0.46 x 0.19 x 0.30
+	"krasnal": {"scale": 1.0, "dir": "meble"},                               # 0.32 x 0.64 x 0.28
+	"maszyna_do_pisania": {"scale": 1.0, "dir": "meble"},                    # 0.52 x 0.36 x 0.34
+	"parasole": {"scale": 1.0, "dir": "meble"},                              # 0.32 x 0.84 x 0.27
 }
 
 const KINDS: Dictionary = {
@@ -316,6 +321,16 @@ const KINDS: Dictionary = {
 			"mass": [7, 10], "value": [400, 1300], "durability": 35},
 	"m_wazon": {"name": "Wazon od teściów", "models": ["wazon"],
 			"mass": [3, 5], "value": [200, 900], "durability": 10, "symmetric": true},
+	"m_gazety": {"name": "Sterta gazet", "models": ["gazety"],
+			"mass": [9, 14], "value": [10, 30], "durability": 200},
+	"m_sloiki": {"name": "Skrzynka przetworów", "models": ["sloiki"],
+			"mass": [10, 14], "value": [60, 180], "durability": 12},
+	"m_krasnal": {"name": "Krasnal Zdzisiu", "models": ["krasnal"],
+			"mass": [6, 9], "value": [60, 250], "durability": 25},
+	"m_maszyna_pisania": {"name": "Maszyna do pisania", "models": ["maszyna_do_pisania"],
+			"mass": [9, 13], "value": [200, 700], "durability": 90},
+	"m_parasole": {"name": "Stojak z parasolami", "models": ["parasole"],
+			"mass": [4, 6], "value": [50, 150], "durability": 120, "symmetric": true},
 }
 
 ## Karton ze szkłem: tyle kartonów (średnio) - cenniejszy, delikatny, z napisem.

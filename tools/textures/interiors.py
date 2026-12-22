@@ -265,6 +265,30 @@ def blacha():
     return rgb(.88 + .10 * (a - .5) + .08 * (fbm(200, 142) - .5), (1, 1, 1)), a * .2 + .4
 
 
+def tapeta_retro():
+    """Tapeta babci: brązowo-musztardowe koła z lat siedemdziesiątych, trochę zaplamiona."""
+    c = rgb(np.ones((N, N)), (.80, .70, .50))
+    for ox, oy in ((0, 0), (.5, .5)):
+        x, y = (X * 3 + ox) % 1 - .5, (Y * 3 + oy) % 1 - .5
+        r = np.hypot(x, y)
+        for lo, hi, col in ((0, .10, (.62, .36, .16)), (.15, .22, (.74, .50, .18)), (.27, .33, (.50, .34, .20))):
+            c = mix(c, rgb(np.ones((N, N)), col), np.clip(np.minimum(r - lo, hi - r) * 160 + .5, 0, 1) * (.85 if lo else 1))
+    h = noise(3, seed=151)
+    c = c * (.92 + .12 * fbm(170, 152))[..., None] * (.97 + .06 * h)[..., None]
+    return mix(c, rgb(np.ones((N, N)), (.62, .52, .36)), np.clip((fbm(130, 156) - .60) * 3, 0, .35)), h * .3 + .4
+
+
+def linoleum():
+    """Stare linoleum w kuchni: beżowe romby, wytarte przejścia."""
+    a, b = (X * 8 + Y * 8) % 1, (X * 8 - Y * 8) % 1
+    e = np.minimum(np.minimum(a, 1 - a), np.minimum(b, 1 - b))
+    k = ((np.floor(X * 8 + Y * 8) + np.floor(X * 8 - Y * 8)) % 2)
+    c = mix(rgb(np.ones((N, N)), (.74, .66, .50)), rgb(np.ones((N, N)), (.52, .58, .46)), k)
+    c = mix(rgb(np.ones((N, N)), (.40, .34, .26)), c, np.clip(e * 22, 0, 1))
+    w = fbm(200, 161)
+    return mix(c * (.92 + .12 * noise(4, seed=165))[..., None], rgb(np.ones((N, N)), (.66, .60, .50)), np.clip((w - .5) * 3, 0, .6)), w * .2 + np.clip(e * 12, 0, .3)
+
+
 # nazwa: (rozmiar w metrach, wzór, wypukłość, szorstkość)
 TEX = {
     "podloga_parkiet": (2.0, lambda: boards(2, 14, (.66, .45, .27), (.40, .24, .13), 81), .8, .45),
@@ -275,6 +299,8 @@ TEX = {
     "plytki_szare": (1.8, lambda: tiles(3, 3, [(.62, .62, .61), (.58, .58, .575)], (.40, .40, .39), 95, 0, .0035, .05), .6, .4),
     "plytki_wzor": (.6, patchwork, .7, .22),
     "tapeta_ona": (1.1, tapeta_ona, .35, .9),
+    "tapeta_retro": (1.2, tapeta_retro, .35, .92),
+    "linoleum": (1.6, linoleum, .4, .5),
     "tapeta_on": (.9, tapeta_on, .35, .85),
     "tynk_gladki": (2.4, tynk, .30, .92),
     "tynk_zewn": (3.2, tynk_zewn, .9, .95),
@@ -292,6 +318,7 @@ MATS = {k: (k, (1, 1, 1), None, 0) for k in TEX if not k.startswith("tynk")}
 MATS |= {
     "sciana_krem": ("tynk_gladki", (.95, .90, .80), None, 0), "sciana_biala": ("tynk_gladki", (.96, .95, .92), None, 0),
     "sciana_roz": ("tynk_gladki", (.93, .76, .74), None, 0), "sciana_granat": ("tynk_gladki", (.30, .42, .55), None, 0),
+    "sciana_mieta": ("tynk_gladki", (.72, .85, .78), None, 0), "sciana_morela": ("tynk_gladki", (.96, .80, .64), None, 0),
     "sciana_zielen": ("tynk_gladki", (.60, .68, .56), None, 0), "sufit": ("tynk_gladki", (.97, .96, .94), None, 0),
     "elewacja_roz": ("tynk_zewn", (.95, .72, .70), None, 0), "elewacja_granat": ("tynk_zewn", (.36, .48, .62), None, 0),
     "elewacja_biala": ("tynk_zewn", (.97, .96, .93), None, 0), "elewacja_krem": ("tynk_zewn", (.90, .82, .66), None, 0),
@@ -312,7 +339,7 @@ MATS |= {
     "drewno_biale": (None, (.93, .91, .86), .5, 0), "drewno_mahon": ("drewno_ciemne", (1.0, .62, .48), .28, 0),
     "ekran": (None, (.02, .025, .035), .08, .2), "papier": (None, (.93, .89, .78), .9, 0),
     "karton": (None, (.72, .52, .32), .9, 0), "woda": (None, (.25, .60, .72), .08, 0),
-    "zolty": (None, (.93, .72, .16), .5, 0), "pomarancz": (None, (.92, .42, .10), .5, 0),
+    "skora_twarz": (None, (.93, .70, .56), .7, 0), "zolty": (None, (.93, .72, .16), .5, 0), "pomarancz": (None, (.92, .42, .10), .5, 0),
     "guma": (None, (.09, .09, .10), .9, 0),
 }
 

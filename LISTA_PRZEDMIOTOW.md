@@ -46,6 +46,11 @@ Wytrzymałość 100 = norma, im mniej, tym łatwiej coś uszkodzić. Modele: `to
 | Karton JEGO | `m_pudlo` | `pudlo_jego` | 0,48 x 0,36 x 0,36 | 6-14 | 80-250 | 90 | Rozwód |
 | Gramofon | `m_gramofon` | `gramofon` | 0,46 x 0,45 x 0,46 | 7-10 | 400-1300 | 35 | Rozwód, Babcia |
 | Wazon od teściów | `m_wazon` | `wazon` | 0,30 x 0,45 x 0,25 | 3-5 | 200-900 | 10 | Rozwód, Babcia, Teściowa |
+| Sterta gazet | `m_gazety` | `gazety` | 0,44 x 0,38 x 0,33 | 9-14 | 10-30 | 200 | wszystkie domy |
+| Skrzynka przetworów | `m_sloiki` | `sloiki` | 0,46 x 0,19 x 0,30 | 10-14 | 60-180 | 12 | wszystkie domy |
+| Krasnal Zdzisiu | `m_krasnal` | `krasnal` | 0,32 x 0,64 x 0,28 | 6-9 | 60-250 | 25 | wszystkie domy |
+| Maszyna do pisania | `m_maszyna_pisania` | `maszyna_do_pisania` | 0,52 x 0,36 x 0,34 | 9-13 | 200-700 | 90 | wszystkie domy |
+| Stojak z parasolami | `m_parasole` | `parasole` | 0,32 x 0,84 x 0,27 | 4-6 | 50-150 | 120 | wszystkie domy |
 
 ## Gotowe z `nowe_assety`, używane w zleceniach
 

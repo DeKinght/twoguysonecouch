@@ -28,6 +28,13 @@ const LOT_SIZE := Vector2(18.0, 9.0)
 @export var can_be_destination: bool = true
 ## Wysokość dachu [m] (np. tabliczka z nazwą nad domem na mapie testowej).
 @export var roof_height: float = 6.0
+@export_group("Zlecenie")
+## Dom z własnym zleceniem (PLAN_ZLECEN.md): tytuł na karcie i zdanie w opisie. Puste = zwykła przeprowadzka.
+@export var mission_title: String = ""
+@export_multiline var mission_text: String = ""
+## Mnożnik czasu i wynagrodzenia, gdy to dom klienta.
+@export_range(0.2, 3.0, 0.05) var mission_time: float = 1.0
+@export_range(0.5, 5.0, 0.05) var mission_pay: float = 1.0
 
 ## Wypełniane w grze:
 var items: Array[Grabbable] = []
