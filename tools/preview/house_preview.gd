@@ -1,7 +1,7 @@
 extends Node3D
 ## Podgląd domu ze zlecenia z podanych miejsc kamery.
-## godot --path . --windowed --resolution 960x720 res://tools/preview/house_preview.tscn -- <katalog> <scena> nazwa=x,y,z,tx,ty,tz[,fov] ... [open] [bake] [bez_mebli]
-## "open" - otwarte drzwi, "bake" - wypisuje, czy siatka nawigacji łączy ogródek ze slotami i progi pokoi.
+## godot --path . --windowed --resolution 960x720 res://tools/preview/house_preview.tscn -- <katalog> <scena> nazwa=x,y,z,tx,ty,tz[,fov] ... [open] [bake] [meble]
+## "open" - otwarte drzwi, "meble" - rzeczy we wszystkich slotach układu 1.
 
 func _ready() -> void:
 	var args: Array = Array(OS.get_cmdline_user_args())
@@ -30,7 +30,18 @@ func _ready() -> void:
 	ground.mesh = plane
 	add_child(ground)
 	var house: Node3D = (load(scene) as PackedScene).instantiate()
+	house.use_layout(0)
 	add_child(house)
+	if "meble" in args and house is JobHouse:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 5
+		var items: Array = []
+		for s in JobHouse.slots_in(house.layout):
+			var it: Dictionary = ItemCatalog.roll_item(s.kind, rng, s.only_models)
+			it["slot"] = house.slot_path(s)
+			it["node"] = s.name
+			items.append(it)
+		house.spawn_items({"items": items})
 	var cam := Camera3D.new()
 	add_child(cam)
 	cam.make_current()

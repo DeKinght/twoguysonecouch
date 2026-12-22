@@ -16,7 +16,7 @@ extends RefCounted
 ##
 ## Pola rodzaju: name, value [zł od, do], mass [kg], durability, pocket, cash (true = gotówka,
 ## bez pasera), fence (kategoria z DarkwebCatalog.FENCE), weight (jak często), on (rodzaje
-## mebli, na których może leżeć - ItemCatalog.KINDS), notice (mnożnik szansy, że klient zauważy).
+## mebli, na których może leżeć - ItemCatalog.KINDS, także z przedrostkiem "m_"), notice (mnożnik szansy, że klient zauważy).
 
 ## Ile sekund trwa chowanie do kieszeni.
 const POCKET_TIME: float = 3.0
@@ -127,7 +127,7 @@ static func roll(rng: RandomNumberGenerator, items: Array, supports: Dictionary)
 		for attempt in 4:
 			kind = _pick_kind(rng, i == 0 and attempt == 0)
 			spots = free.filter(func(it: Dictionary) -> bool:
-				return not used.has(it["node"]) and it["kind"] in (KINDS[kind]["on"] as Array) \
+				return not used.has(it["node"]) and String(it["kind"]).trim_prefix("m_") in (KINDS[kind]["on"] as Array) \
 						and _fits(kind, String(it["model"])))
 			if not spots.is_empty():
 				break

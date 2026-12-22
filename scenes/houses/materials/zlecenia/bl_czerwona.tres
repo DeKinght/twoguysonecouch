@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "bl_czerwona"
+albedo_color = Color(0.72, 0.14, 0.12, 1)
+roughness = 0.28
+metallic = 0

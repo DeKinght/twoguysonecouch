@@ -161,11 +161,31 @@ static func _roll_loot(offer: Dictionary, rng: RandomNumberGenerator) -> Array[D
 	return LootCatalog.roll(rng, offer.get("items", []), supports)
 
 
-static func _pick_house(rng: RandomNumberGenerator, role: String, avoid: String = "") -> Dictionary:
-	var pool: Array = houses().filter(func(h: Dictionary) -> bool: return h[role] and h["weight"] > 0.0)
+## Ile rzeczy z domu `a` ma w domu `b` slot tego samego rodzaju (najlepsza para układów).
+static func shared_slots(a: Dictionary, b: Dictionary) -> int:
+	var best: int = 0
+	for la: Dictionary in a["layouts"]:
+		var have: Dictionary = {}
+		for s: Dictionary in la["slots"]:
+			have[s["kind"]] = int(have.get(s["kind"], 0)) + 1
+		for lb: Dictionary in b["layouts"]:
+			var left: Dictionary = have.duplicate()
+			var n: int = 0
+			for s: Dictionary in lb["slots"]:
+				if int(left.get(s["kind"], 0)) > 0:
+					left[s["kind"]] -= 1
+					n += 1
+			best = maxi(best, n)
+	return best
+
+
+## `match_house` - dom klienta: cel musi mieć miejsca na jego rzeczy (domy ze zleceń mają inne meble niż domki Kenney).
+static func _pick_house(rng: RandomNumberGenerator, role: String, avoid: String = "", match_house: Dictionary = {}) -> Dictionary:
+	var pool: Array = houses().filter(func(h: Dictionary) -> bool:
+		return h[role] and h["weight"] > 0.0 and (match_house.is_empty() or shared_slots(match_house, h) >= MIN_ITEMS))
 	if pool.size() > 1 and avoid != "":
 		var others: Array = pool.filter(func(h: Dictionary) -> bool: return h["path"] != avoid)
-		if rng.randf() < 0.75:  # najczęściej inny dom niż klienta (ale ten sam też się zdarza)
+		if rng.randf() < 0.75 and not others.is_empty():  # najczęściej inny dom niż klienta (ale ten sam też się zdarza)
 			pool = others
 	if pool.is_empty():
 		return {}
@@ -184,9 +204,11 @@ static func _make_offer(rng: RandomNumberGenerator) -> Dictionary:
 	var best: Dictionary = {}
 	for attempt in 8:
 		var pickup: Dictionary = _pick_house(rng, "pickup")
-		var dest: Dictionary = _pick_house(rng, "dest", pickup.get("path", ""))
-		if pickup.is_empty() or dest.is_empty():
+		var dest: Dictionary = _pick_house(rng, "dest", pickup.get("path", ""), pickup)
+		if pickup.is_empty():
 			return {}
+		if dest.is_empty():
+			continue
 		var pl: int = rng.randi_range(0, (pickup["layouts"] as Array).size() - 1)
 		var dl: int = rng.randi_range(0, (dest["layouts"] as Array).size() - 1)
 		if dest["path"] == pickup["path"] and (dest["layouts"] as Array).size() > 1:

@@ -17,6 +17,8 @@ extends RefCounted
 
 const FURNITURE: String = "res://assets/models/furniture/%s.glb"
 const NEW_ASSETS: String = "res://nowe_assety/%s.glb"
+## Meble do domów ze zleceń (tools/furniture/build.py): w metrach, przód +Z; w EXTRA_MODELS mają "dir": "meble".
+const MISSION: String = "res://assets/models/meble/%s.glb"
 ## Skala mebli Kenney (są w skali ~1:2).
 const MODEL_SCALE: float = 2.0
 
@@ -68,6 +70,45 @@ const EXTRA_MODELS: Dictionary = {
 	"workbench": {"scale": 1.9},                                          # 1.80 x 1.50 x 1.03
 	"pallet_wooden": {"scale": 1.25},                                     # 1.20 x 0.52 x 1.04
 	"traffic_cone": {"scale": 0.75},                                      # 0.53 x 0.71 x 0.52
+	# --- assets/models/meble (domy ze zleceń, tools/furniture/build.py) ---
+	"sofa_pastelowa": {"scale": 1.0, "dir": "meble", "name": "Różowa kanapa"},  # 1.99 x 0.89 x 0.88
+	"fotel_uszak": {"scale": 1.0, "dir": "meble", "name": "Fotel uszak"},    # 0.84 x 1.10 x 0.86
+	"fotel_rozkladany": {"scale": 1.0, "dir": "meble", "name": "Fotel rozkładany"},  # 1.06 x 1.14 x 0.98
+	"stolik_kawowy": {"scale": 1.0, "dir": "meble"},                         # 1.10 x 0.42 x 0.64
+	"szafka_rtv_debowa": {"scale": 1.0, "dir": "meble"},                     # 1.60 x 0.49 x 0.45
+	"telewizor_plaski": {"scale": 1.0, "dir": "meble"},                      # 1.24 x 0.82 x 0.27
+	"regal_ksiazki": {"scale": 1.0, "dir": "meble"},                         # 0.94 x 1.93 x 0.33
+	"witryna": {"scale": 1.0, "dir": "meble"},                               # 1.04 x 1.87 x 0.48
+	"lampa_stojaca": {"scale": 1.0, "dir": "meble"},                         # 0.46 x 1.52 x 0.46
+	"zegar_stojacy": {"scale": 1.0, "dir": "meble"},                         # 0.54 x 2.14 x 0.34
+	"pianino": {"scale": 1.0, "dir": "meble"},                               # 1.52 x 1.24 x 0.63
+	"akwarium": {"scale": 1.0, "dir": "meble"},                              # 0.84 x 0.54 x 0.40
+	"lodowka_retro": {"scale": 1.0, "dir": "meble"},                         # 0.64 x 1.72 x 0.79
+	"pralka_ladowana": {"scale": 1.0, "dir": "meble"},                       # 0.60 x 0.85 x 0.67
+	"mikrofala_retro": {"scale": 1.0, "dir": "meble"},                       # 0.50 x 0.30 x 0.40
+	"stol_jadalny": {"scale": 1.0, "dir": "meble"},                          # 1.60 x 0.76 x 0.86
+	"krzeslo_drewniane": {"scale": 1.0, "dir": "meble"},                     # 0.43 x 0.90 x 0.49
+	"lozko_malzenskie": {"scale": 1.0, "dir": "meble"},                      # 1.74 x 1.06 x 2.08
+	"szafa_dwudrzwiowa": {"scale": 1.0, "dir": "meble"},                     # 1.30 x 2.05 x 0.66
+	"komoda_szuflady": {"scale": 1.0, "dir": "meble"},                       # 1.06 x 0.87 x 0.49
+	"szafka_nocna": {"scale": 1.0, "dir": "meble"},                          # 0.48 x 0.53 x 0.42
+	"toaletka": {"scale": 1.0, "dir": "meble"},                              # 1.00 x 1.41 x 0.44
+	"lustro_stojace": {"scale": 1.0, "dir": "meble"},                        # 0.66 x 1.68 x 0.46
+	"gitara": {"scale": 1.0, "dir": "meble"},                                # 0.36 x 1.06 x 0.35
+	"puchar": {"scale": 1.0, "dir": "meble"},                                # 0.26 x 0.36 x 0.18
+	"hantle_stojak": {"scale": 1.0, "dir": "meble"},                         # 0.90 x 0.61 x 0.54
+	"rower": {"scale": 1.0, "dir": "meble"},                                 # 0.58 x 0.99 x 1.66
+	"maszyna_do_szycia": {"scale": 1.0, "dir": "meble"},                     # 0.51 x 0.40 x 0.25
+	"manekin": {"scale": 1.0, "dir": "meble"},                               # 0.41 x 1.52 x 0.42
+	"walizka": {"scale": 1.0, "dir": "meble"},                               # 0.69 x 0.51 x 0.22
+	"skrzynia_wiano": {"scale": 1.0, "dir": "meble"},                        # 1.04 x 0.51 x 0.53
+	"obraz_ona": {"scale": 1.0, "dir": "meble", "name": "Zdjęcie ślubne (panna młoda)"},  # 0.52 x 0.60 x 0.04
+	"obraz_on": {"scale": 1.0, "dir": "meble", "name": "Zdjęcie ślubne (pan młody)"},  # 0.52 x 0.60 x 0.04
+	"grill": {"scale": 1.0, "dir": "meble"},                                 # 0.65 x 1.01 x 0.57
+	"pudlo_jej": {"scale": 1.0, "dir": "meble", "name": "Karton JEJ"},       # 0.48 x 0.36 x 0.36
+	"pudlo_jego": {"scale": 1.0, "dir": "meble", "name": "Karton JEGO"},     # 0.48 x 0.36 x 0.36
+	"gramofon": {"scale": 1.0, "dir": "meble"},                              # 0.46 x 0.45 x 0.46
+	"wazon": {"scale": 1.0, "dir": "meble"},                                 # 0.30 x 0.45 x 0.25
 }
 
 const KINDS: Dictionary = {
@@ -204,6 +245,77 @@ const KINDS: Dictionary = {
 			"mass": [1, 2], "value": [10, 30], "durability": 200},
 	"pizza": {"name": "Pudełka po pizzy", "models": ["pizza_boxes"],
 			"mass": [1, 2], "value": [5, 15], "durability": 200},
+	# --- Domy ze zleceń (PLAN_ZLECEN.md): własne meble, bez Kenney ---
+	"m_kanapa": {"name": "Kanapa", "models": ["sofa_pastelowa", "sofa_brown"],
+			"mass": [40, 55], "value": [900, 1900], "durability": 120},
+	"m_fotel": {"name": "Fotel", "models": ["fotel_uszak", "fotel_rozkladany"],
+			"mass": [22, 38], "value": [450, 1200], "durability": 110},
+	"m_stolik_kawowy": {"name": "Stolik kawowy", "models": ["stolik_kawowy"],
+			"mass": [12, 18], "value": [200, 500], "durability": 100, "symmetric": true},
+	"m_szafka_rtv": {"name": "Szafka RTV", "models": ["szafka_rtv_debowa"],
+			"mass": [24, 34], "value": [400, 800], "durability": 100},
+	"m_telewizor": {"name": "Telewizor 65 cali", "models": ["telewizor_plaski"],
+			"mass": [20, 26], "value": [2200, 4500], "durability": 30},
+	"m_regal": {"name": "Regał z książkami", "models": ["regal_ksiazki"],
+			"mass": [45, 65], "value": [300, 700], "durability": 110},
+	"m_witryna": {"name": "Witryna z porcelaną", "models": ["witryna"],
+			"mass": [60, 80], "value": [900, 2200], "durability": 35},
+	"m_lampa": {"name": "Lampa stojąca", "models": ["lampa_stojaca"],
+			"mass": [4, 7], "value": [150, 400], "durability": 45, "symmetric": true},
+	"m_zegar": {"name": "Zegar po dziadku", "models": ["zegar_stojacy"],
+			"mass": [40, 55], "value": [1500, 4000], "durability": 40},
+	"m_pianino": {"name": "Pianino", "models": ["pianino"],
+			"mass": [170, 210], "value": [3000, 8000], "durability": 70},
+	"m_akwarium": {"name": "Akwarium z rybkami", "models": ["akwarium"],
+			"mass": [70, 95], "value": [500, 1200], "durability": 15},
+	"m_lodowka": {"name": "Lodówka retro", "models": ["lodowka_retro"],
+			"mass": [65, 85], "value": [1200, 2800], "durability": 80},
+	"m_pralka": {"name": "Pralka", "models": ["pralka_ladowana"],
+			"mass": [62, 75], "value": [900, 1900], "durability": 80},
+	"m_mikrofalowka": {"name": "Mikrofalówka", "models": ["mikrofala_retro"],
+			"mass": [11, 15], "value": [200, 450], "durability": 60},
+	"m_stol": {"name": "Stół jadalny", "models": ["stol_jadalny"],
+			"mass": [32, 44], "value": [500, 1200], "durability": 100},
+	"m_krzeslo": {"name": "Krzesło", "models": ["krzeslo_drewniane"],
+			"mass": [5, 7], "value": [80, 200], "durability": 100},
+	"m_lozko": {"name": "Łóżko małżeńskie", "models": ["lozko_malzenskie"],
+			"mass": [65, 90], "value": [900, 2200], "durability": 120},
+	"m_szafa": {"name": "Szafa z lustrem", "models": ["szafa_dwudrzwiowa"],
+			"mass": [75, 100], "value": [700, 1500], "durability": 70},
+	"m_komoda": {"name": "Komoda", "models": ["komoda_szuflady"],
+			"mass": [32, 45], "value": [350, 800], "durability": 100},
+	"m_szafka_nocna": {"name": "Szafka nocna", "models": ["szafka_nocna"],
+			"mass": [9, 13], "value": [120, 300], "durability": 100},
+	"m_toaletka": {"name": "Toaletka z lustrem", "models": ["toaletka"],
+			"mass": [22, 30], "value": [400, 1000], "durability": 45},
+	"m_lustro": {"name": "Lustro stojące", "models": ["lustro_stojace"],
+			"mass": [12, 18], "value": [250, 600], "durability": 20},
+	"m_gitara": {"name": "Gitara", "models": ["gitara"],
+			"mass": [3, 5], "value": [400, 2500], "durability": 35},
+	"m_puchar": {"name": "Puchar mistrza osiedla", "models": ["puchar"],
+			"mass": [1, 3], "value": [50, 150], "durability": 120},
+	"m_hantle": {"name": "Stojak z hantlami", "models": ["hantle_stojak"],
+			"mass": [90, 130], "value": [400, 900], "durability": 200},
+	"m_rower": {"name": "Rower", "models": ["rower"],
+			"mass": [13, 17], "value": [500, 1800], "durability": 90},
+	"m_maszyna": {"name": "Maszyna do szycia", "models": ["maszyna_do_szycia"],
+			"mass": [11, 15], "value": [300, 900], "durability": 80},
+	"m_manekin": {"name": "Manekin krawiecki", "models": ["manekin"],
+			"mass": [6, 9], "value": [150, 400], "durability": 90},
+	"m_walizka": {"name": "Walizka", "models": ["walizka"],
+			"mass": [10, 22], "value": [100, 300], "durability": 130},
+	"m_skrzynia": {"name": "Skrzynia z wianem", "models": ["skrzynia_wiano"],
+			"mass": [35, 55], "value": [400, 1100], "durability": 130},
+	"m_obraz": {"name": "Pół zdjęcia ślubnego", "models": ["obraz_ona", "obraz_on"],
+			"mass": [2, 4], "value": [10, 60], "durability": 25},
+	"m_grill": {"name": "Grill", "models": ["grill"],
+			"mass": [11, 15], "value": [250, 700], "durability": 100, "symmetric": true},
+	"m_pudlo": {"name": "Podpisany karton", "models": ["pudlo_jej", "pudlo_jego"],
+			"mass": [6, 14], "value": [80, 250], "durability": 90},
+	"m_gramofon": {"name": "Gramofon", "models": ["gramofon"],
+			"mass": [7, 10], "value": [400, 1300], "durability": 35},
+	"m_wazon": {"name": "Wazon od teściów", "models": ["wazon"],
+			"mass": [3, 5], "value": [200, 900], "durability": 10, "symmetric": true},
 }
 
 ## Karton ze szkłem: tyle kartonów (średnio) - cenniejszy, delikatny, z napisem.
@@ -247,6 +359,8 @@ static func is_symmetric(model_name: String) -> bool:
 
 static func model_path(model_name: String) -> String:
 	if EXTRA_MODELS.has(model_name):
+		if (EXTRA_MODELS[model_name] as Dictionary).has("dir"):
+			return MISSION % model_name
 		return NEW_ASSETS % model_name
 	return FURNITURE % model_name
 
