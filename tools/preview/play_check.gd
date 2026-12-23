@@ -64,6 +64,14 @@ func _run() -> void:
 		if k == 1:
 			await _shot("zamach")
 		await _frames(35)
+		# Celowanie jak gracz: głowa w górę, aż tor zrobi się zielony.
+		var head := me.grabber.camera.get_parent() as Node3D
+		for step in 50:
+			if me.grabber.arc.on_target:
+				break
+			head.rotation.x += 0.02
+			await _frames(3)
+		print("  tor zielony: %s, wzniesienie %.2f, trafi w: %.1v" % [me.grabber.arc.on_target, head.rotation.x, van.to_local(me.grabber.arc.landing)])
 		Input.action_release("throw")
 		await _frames(24)
 		if k == 1:

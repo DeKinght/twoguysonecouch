@@ -45,6 +45,13 @@ func _run() -> void:
 	me.grabber._begin_grab(item, item.global_position)
 	Input.action_press("grab")
 	await _frames(20)
+	Input.action_press("rotate")
+	for k in 14:
+		me.grabber.turn_held(Vector2(28.0, 6.0), 0.0025)
+		await _frames(2)
+	await _shot("obrot")
+	Input.action_release("rotate")
+	me.head.rotation.x = 0.25
 	Input.action_press("throw")
 	await _frames(35)
 	print("trzyma: ", me.grabber.held, " zamach ", me.grabber.charge)

@@ -42,11 +42,24 @@ signal grab_ended(item: Grabbable)
 @export var throw_charge: float = 0.8      ## tyle sekund trwa pełny zamach
 @export var throw_impulse: float = 240.0   ## pełny rzut jednego gracza [N*s] (25 kg -> 9,5 m/s)
 @export var throw_max_speed: float = 9.5
+## Kondycja za pełny zamach rzeczą 40 kg (lżejsze proporcjonalnie taniej).
+@export var throw_tire: float = 0.18
+
+@export_group("Obracanie")
+## Moment obrotowy jednego gracza [N*m]: krzesło obraca się od ręki, szafa powoli, we dwóch szybciej.
+@export var turn_torque: float = 110.0
+@export var turn_sensitivity: float = 1.6
+const TURN_WHEEL: float = PI / 12.0        ## kółko przy wciśniętym R: przechył na bok
+const TURN_LEAD: float = 1.0               ## cel wyprzedza rzecz najwyżej o tyle [rad] (gdy się zaklinuje)
 
 var held: Grabbable = null
 ## Zamach 0..1, -1 = nie zamachuje się.
 var charge: float = -1.0
 var looked_at: Grabbable = null
+var arc: ThrowArc = null
+## Ustawienie trzymanej rzeczy względem gracza (po użyciu R); do pierwszego obrotu rzecz wisi luźno.
+var _turn: Quaternion = Quaternion.IDENTITY
+var _turned: bool = false
 
 ## Leżący kumpel: na kogo patrzymy / kogo ciągniemy, za jaką część ciała.
 var looked_player: Player = null
@@ -90,6 +103,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if held == null and not is_dragging():
 		return
 	if event is InputEventMouseButton and event.pressed:
+		if is_turning() and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			_add_turn(Quaternion(-camera.global_basis.z, TURN_WHEEL if event.button_index == MOUSE_BUTTON_WHEEL_UP else -TURN_WHEEL))
+			return
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_hold_distance = minf(_hold_distance + scroll_step, max_hold_distance)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
@@ -132,7 +148,7 @@ func _physics_process(_delta: float) -> void:
 				_look_props.request_take(_look_prop)
 		return
 
-	if not is_instance_valid(held) or not Input.is_action_pressed("grab"):
+	if not is_instance_valid(held) or (not Input.is_action_pressed("grab") and charge < 0.0):
 		release()
 		return
 
@@ -144,7 +160,8 @@ func _physics_process(_delta: float) -> void:
 	if (target - point_world).length() > max_stretch:
 		release()
 		return
-	held.request_update_hold(target)
+	held.request_update_hold(target, _turn_target())
+	_update_arc()
 
 
 ## Złapana stojąca rzecz z ogrodu: czekamy, aż host zamieni ją w przedmiot, i wtedy chwyt.
@@ -161,7 +178,14 @@ func _wait_take(delta: float) -> void:
 
 ## Przytrzymany klawisz rzutu = zamach, puszczony = rzut. Zwraca, czy rzecz właśnie poleciała.
 func _update_throw(delta: float) -> bool:
-	if Input.is_action_pressed("throw"):
+	if charge >= 0.0 and Input.is_action_just_pressed("rotate"):
+		charge = -1.0                # rozmyślił się
+		held.request_windup(false)
+		return false
+	# Puszczenie któregokolwiek przycisku w zamachu to rzut - ręce puszczają oba naraz.
+	if Input.is_action_pressed("throw") and Input.is_action_pressed("grab"):
+		if Input.is_action_just_pressed("throw"):
+			held.request_windup(true)
 		if charge >= 0.0 or Input.is_action_just_pressed("throw"):
 			charge = minf(maxf(charge, 0.0) + delta / throw_charge, 1.0)
 		return false
@@ -171,13 +195,87 @@ func _update_throw(delta: float) -> bool:
 	var item := held
 	held = null
 	charge = -1.0
-	item.request_throw((-global_basis.z + Vector3.UP * 0.22).normalized(), power)
+	_hide_arc()
+	item.request_throw(_throw_dir(), power)
+	var player := owner as Player
+	if player != null:
+		player.tire(throw_tire * power * clampf(item.mass / float(maxi(item.holder_count, 1)) / 40.0, 0.1, 1.0))
 	grab_ended.emit(item)
 	return true
 
 
+func _throw_dir() -> Vector3:
+	return (-global_basis.z + Vector3.UP * 0.22).normalized()
+
+
+## Podgląd toru; gdy kumpel też się zamachuje, liczymy jego siłę jak swoją.
+func _update_arc() -> void:
+	if charge < 0.0:
+		_hide_arc()
+		return
+	if arc == null:
+		arc = ThrowArc.new()
+		add_child(arc)
+	var crew: int = maxi(held.winding, 1)
+	var speed: float = minf(throw_impulse * maxf(charge, 0.15) * crew / held.mass, throw_max_speed)
+	var skip: Array[RID] = [held.get_rid()]
+	if owner is CollisionObject3D:
+		skip.append((owner as CollisionObject3D).get_rid())
+	arc.show_throw(held, _throw_dir() * speed, skip)
+
+
+func _hide_arc() -> void:
+	if arc != null:
+		arc.visible = false
+
+
+## Kumpel trzymający z nami tę samą rzecz właśnie bierze zamach.
+func partner_winding() -> bool:
+	return held != null and is_instance_valid(held) and held.winding > (1 if charge >= 0.0 else 0)
+
+
+# --- Obracanie trzymanej rzeczy (R + mysz) ----------------------------------------------------
+
+func is_turning() -> bool:
+	return held != null and is_instance_valid(held) and charge < 0.0 and Input.is_action_pressed("rotate")
+
+
+## Ruch myszy obraca rzecz, jakby się pchało jej przednią ścianę. Zwraca, czy mysz została zużyta.
+func turn_held(relative: Vector2, sens: float) -> bool:
+	if not is_turning():
+		return false
+	var k: float = sens * turn_sensitivity
+	_add_turn(Quaternion(Vector3.UP, relative.x * k) * Quaternion(camera.global_basis.x.normalized(), relative.y * k))
+	return true
+
+
+func _facing() -> Quaternion:
+	return (owner as Node3D).global_basis.get_rotation_quaternion() if owner is Node3D else Quaternion.IDENTITY
+
+
+func _add_turn(by: Quaternion) -> void:
+	if not _turned:
+		_turned = true
+		_turn = _facing().inverse() * held.global_basis.get_rotation_quaternion()
+	_turn = (_facing().inverse() * by * _facing() * _turn).normalized()
+
+
+## Cel obrotu dla hosta; same zera = rzecz wisi luźno.
+func _turn_target() -> Quaternion:
+	if not _turned:
+		return Grabbable.LOOSE
+	var want: Quaternion = _facing() * _turn
+	var now: Quaternion = held.global_basis.get_rotation_quaternion()
+	var gap: float = now.angle_to(want)
+	if gap > TURN_LEAD:
+		want = now.slerp(want, TURN_LEAD / gap)
+		_turn = (_facing().inverse() * want).normalized()
+	return want
+
+
 func release() -> void:
 	charge = -1.0
+	_hide_arc()
 	dragged = null
 	dragged_ped = null
 	if held == null:
@@ -273,6 +371,7 @@ func _begin_grab(item: Grabbable, hit_position: Vector3) -> void:
 	if _too_tired(item.mass / float(item.holder_count + 1)):
 		return
 	held = item
+	_turned = false
 	_local_point = item.to_local(hit_position)
 	_hold_distance = clampf(
 		camera.global_position.distance_to(hit_position), min_hold_distance, max_hold_distance

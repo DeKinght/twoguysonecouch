@@ -99,6 +99,8 @@ const BLAME_WINDOW: float = 3.0
 var net_position: Vector3
 var net_rotation: Quaternion = Quaternion.IDENTITY
 var holder_count: int = 0
+## Ilu trzymających bierze zamach do rzutu (drugi widzi, że czas się przyłączyć).
+var winding: int = 0
 ## Dziwactwa ze stanem (ItemQuirk): klatka = (1, pozycja uciekiniera) albo zera, akwarium = (ubytek wody 0..1, 0, 0, 0).
 ## Pisze tylko host; replikowane, gdy syncs_odd (ustawiane przed dodaniem do drzewa).
 var odd_state: Vector4 = Vector4.ZERO
@@ -339,11 +341,19 @@ func request_begin_hold(local_point: Vector3, target: Vector3) -> void:
 		rpc_begin_hold.rpc_id(1, local_point, target)
 
 
-func request_update_hold(target: Vector3) -> void:
+## rot = pożądane ustawienie w świecie (R + mysz) albo LOOSE.
+func request_update_hold(target: Vector3, rot: Quaternion = LOOSE) -> void:
 	if multiplayer.is_server():
-		_server_update_hold(multiplayer.get_unique_id(), target)
+		_server_update_hold(multiplayer.get_unique_id(), target, rot)
 	else:
-		rpc_update_hold.rpc_id(1, target)
+		rpc_update_hold.rpc_id(1, target, rot)
+
+
+func request_windup(on: bool) -> void:
+	if multiplayer.is_server():
+		_server_windup(multiplayer.get_unique_id(), on)
+	else:
+		rpc_windup.rpc_id(1, on)
 
 
 func request_end_hold() -> void:
@@ -376,9 +386,15 @@ func rpc_begin_hold(local_point: Vector3, target: Vector3) -> void:
 
 
 @rpc("any_peer", "call_remote", "unreliable")
-func rpc_update_hold(target: Vector3) -> void:
+func rpc_update_hold(target: Vector3, rot: Quaternion) -> void:
 	if multiplayer.is_server():
-		_server_update_hold(multiplayer.get_remote_sender_id(), target)
+		_server_update_hold(multiplayer.get_remote_sender_id(), target, rot)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_windup(on: bool) -> void:
+	if multiplayer.is_server():
+		_server_windup(multiplayer.get_remote_sender_id(), on)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -428,11 +444,30 @@ func _server_begin_hold(peer_id: int, local_point: Vector3, target: Vector3) -> 
 	sleeping = false
 
 
-func _server_update_hold(peer_id: int, target: Vector3) -> void:
+## Zamiast ustawienia: rzecz wisi luźno na chwycie.
+const LOOSE: Quaternion = Quaternion(0.0, 0.0, 0.0, 0.0)
+## Jak żwawo rzecz goni ustawienie [rad/s] - siłę i tak ogranicza Grabber.turn_torque.
+const TURN_RATE: float = 9.0
+
+
+func _server_windup(peer_id: int, on: bool) -> void:
+	if holders.has(peer_id):
+		(holders[peer_id] as Dictionary)["wind"] = on
+		_count_winding()
+
+
+func _count_winding() -> void:
+	winding = 0
+	for h: Dictionary in holders.values():
+		winding += 1 if h.get("wind", false) else 0
+
+
+func _server_update_hold(peer_id: int, target: Vector3, rot: Quaternion = LOOSE) -> void:
 	if not holders.has(peer_id):
 		return
 	var h: Dictionary = holders[peer_id]
 	h["target"] = target
+	h["rot"] = rot.normalized() if rot.is_finite() and rot.length_squared() > 0.5 else LOOSE
 	h["stamp"] = Time.get_ticks_msec() / 1000.0
 
 
@@ -442,6 +477,7 @@ func server_end_hold(peer_id: int) -> void:
 		return
 	_last_release_time = Time.get_ticks_msec() / 1000.0
 	holder_count = holders.size()
+	_count_winding()
 	if holders.is_empty():
 		angular_damp = _base_angular_damp
 	_award_release(peer_id, h)
@@ -449,6 +485,8 @@ func server_end_hold(peer_id: int) -> void:
 
 ## Tyle czeka się na kumpla: rzucacie razem, gdy obaj puścicie rzut w tym czasie [s].
 const DUO_WINDOW: float = 0.5
+## ...a gdy kumpel jest już w zamachu, czekamy dłużej.
+const DUO_WINDOW_WINDING: float = 1.2
 ## Celowy rzut jest łagodniejszy od upadku: próg uderzenia x2, szkody x0,35 (przez THROW_SAFE s).
 const THROW_SAFE: float = 4.0
 
@@ -491,6 +529,7 @@ func _server_launch() -> void:
 	for id: int in throwers:
 		holders.erase(id)
 	holder_count = holders.size()
+	_count_winding()
 	var now: float = Time.get_ticks_msec() / 1000.0
 	_last_release_time = now
 	linear_velocity = (push / mass).limit_length(top)
@@ -564,7 +603,7 @@ func _server_apply_holds() -> void:
 		if not holders.has(peer_id):
 			continue
 		var h: Dictionary = holders[peer_id]
-		if h.has("throw") and now - float(h["throw_at"]) > DUO_WINDOW:
+		if h.has("throw") and now - float(h["throw_at"]) > (DUO_WINDOW_WINDING if _partner_in_windup() else DUO_WINDOW):
 			_server_launch()      # kumpel nie dołączył
 			return
 		var player: Player = Net.get_player(peer_id)
@@ -586,7 +625,32 @@ func _server_apply_holds() -> void:
 		# Ciężkie rzeczy bez bujania na sprężynie: tłumienie rośnie z masą (ok. połowa krytycznego).
 		var damping: float = maxf(grip.damping, 0.9 * sqrt(grip.stiffness * share))
 		var force: Vector3 = support + error * grip.stiffness - point_velocity * damping
-		apply_force(force.limit_length(grip.max_force), r)
+		var rot: Quaternion = h.get("rot", LOOSE)
+		if rot == LOOSE:
+			apply_force(force.limit_length(grip.max_force), r)
+		else:
+			# Ustawiona rękami: ciężar bierzemy pod środek (nie zwisa z chwytu), a obrót goni cel.
+			apply_central_force(force.limit_length(grip.max_force))
+			apply_torque(_turn_torque(rot).limit_length(grip.turn_torque))
+
+
+## Moment, który obraca rzecz do ustawienia rot (sprężyna z tłumieniem krytycznym).
+func _turn_torque(rot: Quaternion) -> Vector3:
+	var diff: Quaternion = rot * global_basis.get_rotation_quaternion().inverse()
+	if diff.w < 0.0:
+		diff = -diff
+	var angle: float = diff.get_angle()
+	var turn: Vector3 = diff.get_axis() * angle if angle > 0.001 else Vector3.ZERO
+	var acc: Vector3 = turn * TURN_RATE * TURN_RATE - angular_velocity * 2.0 * TURN_RATE
+	return get_inverse_inertia_tensor().inverse() * acc
+
+
+## Ktoś jeszcze trzyma i właśnie się zamachuje.
+func _partner_in_windup() -> bool:
+	for h: Dictionary in holders.values():
+		if h.get("wind", false) and not h.has("throw"):
+			return true
+	return false
 
 
 # --- Logika hosta: uderzenia i szkody ---------------------------------------------------
@@ -706,6 +770,7 @@ func _rpc_destroy(effect: bool = true) -> void:
 	# żeby polecenie zniszczenia zdążyło dojść do klientów przed zniknięciem węzła.
 	holders.clear()
 	holder_count = 0
+	winding = 0
 	visible = false
 	freeze = true
 	collision_layer = 0
@@ -837,7 +902,7 @@ func _refresh_preview() -> void:
 
 func _setup_sync() -> void:
 	var cfg := SceneReplicationConfig.new()
-	var props: Array[String] = [":net_position", ":net_rotation", ":holder_count", ":value", ":touched"]
+	var props: Array[String] = [":net_position", ":net_rotation", ":holder_count", ":winding", ":value", ":touched"]
 	if syncs_odd:
 		props.append(":odd_state")
 	for prop: String in props:

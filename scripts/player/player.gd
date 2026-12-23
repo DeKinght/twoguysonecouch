@@ -398,6 +398,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_pitch = clampf(_pitch - event.relative.y * sens, -1.3, 1.3)
 			head.rotation.x = _pitch
 			return
+		if grabber.turn_held(event.relative, sens):
+			return  # mysz obraca mebel, nie głowę
 		rotate_y(-event.relative.x * sens)
 		_pitch = clampf(_pitch - event.relative.y * sens, -1.5, 1.5)
 		head.rotation.x = _pitch
@@ -889,6 +891,12 @@ func _update_stamina(delta: float, sprinting: bool, jumped: bool) -> void:
 			grabber.release()  # nie dał rady - wypada z rąk
 	elif exhausted and stamina >= stamina_recover:
 		exhausted = false
+
+
+## Jednorazowy wysiłek (rzut meblem).
+func tire(amount: float) -> void:
+	stamina = maxf(0.0, stamina - amount)
+	_stamina_rest = 0.0
 
 
 ## Czy w tym stanie podniesie (współ)dźwigany ciężar `share` kg.

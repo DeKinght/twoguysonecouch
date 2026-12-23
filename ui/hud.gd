@@ -272,7 +272,14 @@ func _refresh_prompt() -> void:
 		title = "Trzymasz: %s" % h.item_name
 		mass = h.mass
 		price = h.value if h.has_value() else -1.0
-		extra = "[%s] przytrzymaj i puść: rzut" % Settings.event_text("throw")
+		if grabber.partner_winding() and grabber.charge < 0.0:
+			extra = "KUMPEL BIERZE ZAMACH! Przytrzymaj [%s] i puśćcie razem" % Settings.event_text("throw")
+		elif grabber.charge >= 0.0:
+			extra = "puść [%s]: rzut   [%s]: rozmyśl się" % [Settings.event_text("throw"), Settings.event_text("rotate")]
+		elif grabber.is_turning():
+			extra = "mysz: obrót   kółko: przechył"
+		else:
+			extra = "[%s] + mysz: obróć   [%s] przytrzymaj: rzut" % [Settings.event_text("rotate"), Settings.event_text("throw")]
 		to_move = h.required
 	elif player != null and player.pocketing != null and player.pocketing.is_active():
 		title = "Chowasz do kieszeni..."
@@ -580,6 +587,7 @@ func _refresh_help() -> void:
 		c.queue_free()
 	var entries: Array = [
 		[Settings.event_text("grab"), "złap"],
+		[Settings.event_text("rotate"), "obróć"],
 		[Settings.event_text("throw"), "rzuć"],
 		[Settings.event_text("interact"), "użyj"],
 		[Settings.event_text("shove"), "popchnij"],

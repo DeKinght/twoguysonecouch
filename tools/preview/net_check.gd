@@ -79,6 +79,23 @@ func _run() -> void:
 		item.request_update_hold(item.global_position)
 		await get_tree().physics_frame
 	_check("trzymają obaj", both[0])
+	# Klient obraca wspólnie trzymaną rzecz (R + mysz), potem bierze zamach - host ma to widzieć.
+	var goal := Quaternion(Vector3.UP, PI * 0.5)
+	var turned: Array = [false]
+	await _until(func() -> bool:
+		item.request_update_hold(item.global_position, Grabbable.LOOSE if host else goal)
+		turned[0] = turned[0] or item.global_basis.get_rotation_quaternion().angle_to(goal) < 0.25
+		return turned[0], 12.0)
+	_check("klient obrócił wspólną rzecz", turned[0])
+	if not host:
+		item.request_windup(true)
+	var wound: Array = [false]
+	var t0: int = Time.get_ticks_msec()
+	await _until(func() -> bool:
+		item.request_update_hold(item.global_position)
+		wound[0] = wound[0] or item.winding == 1
+		return wound[0] and Time.get_ticks_msec() - t0 > 1500, 6.0)
+	_check("widać zamach kumpla", wound[0])
 	if host:
 		item.gravity_scale = 1.0
 	item.request_throw(Vector3(0, 0.45, -1), 1.0)

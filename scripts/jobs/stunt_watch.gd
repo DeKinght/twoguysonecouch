@@ -13,7 +13,8 @@ signal dare_done(id: String)
 const COMBO_TIME: float = 25.0
 const COMBO_STEP: float = 0.5
 const COMBO_MAX: float = 3.0
-const BREAK_LOSS: int = 25               ## taka szkoda naraz przerywa combo [zł]
+const BREAK_LOSS: int = 25               ## taka szkoda naraz przerywa combo [zł]...
+const BREAK_PART: float = 0.01           ## ...albo taka część pełnej zapłaty, jeśli to więcej (drogie zlecenia)
 const STYLE_CAP: float = 0.25            ## numery dają najwyżej tyle pełnej zapłaty
 const UNIT_PART: float = 0.005           ## jeden punkt = tyle pełnej zapłaty (min. UNIT_MIN zł)
 const UNIT_MIN: float = 5.0
@@ -212,11 +213,16 @@ func _check_dares() -> void:
 
 
 func _on_damage(peer: int, _item: String, loss: int) -> void:
-	if peer != Ledger.THIEF and loss >= BREAK_LOSS and combo > 0:      # Ledger rozsyła szkodę wszystkim - każdy kasuje u siebie
+	if peer != Ledger.THIEF and loss >= break_loss() and combo > 0:      # Ledger rozsyła szkodę wszystkim - każdy kasuje u siebie
 		var old: float = mult()
 		combo = 0
 		combo_left = 0.0
 		combo_broken.emit(old)
+
+
+## Od jakiej szkody naraz pada combo w tym zleceniu.
+func break_loss() -> int:
+	return maxi(BREAK_LOSS, roundi(JobCatalog.perfect_pay(_session().job) * BREAK_PART))
 
 
 func _send(method: StringName, args: Array) -> void:

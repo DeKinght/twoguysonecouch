@@ -18,6 +18,7 @@ const ACTIONS: Array = [
 	["crouch", "Kucanie"],
 	["grab", "Chwyć / trzymaj"],
 	["throw", "Rzut trzymaną rzeczą (przytrzymaj)"],
+	["rotate", "Obracanie trzymanej rzeczy (przytrzymaj + mysz)"],
 	["interact", "Użyj (drzwi, brama, auto)"],
 	["shove", "Popchnij kumpla"],
 	["flop", "Padnij (ragdoll)"],
