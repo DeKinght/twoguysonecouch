@@ -311,8 +311,8 @@ func _show_review(review: Dictionary) -> void:
 		child.queue_free()
 	var card := ReviewCard.new()
 	card.review = review
-	card.photo_size = 130.0
-	card.text_width = 290.0
+	card.compact = true
+	card.photo_size = 120.0
 	card.modulate.a = 0.0
 	card.scale = Vector2(0.7, 0.7)
 	_review_box.add_child(card)

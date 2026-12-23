@@ -248,7 +248,7 @@ func _build_detail(job: Dictionary) -> Control:
 
 ## Nagłówek: tytuł i poziom na tle dzielnicy, obok makieta budynku.
 func _hero(job: Dictionary, height: float, title_px: int) -> Control:
-	var frame := _backdrop(job, height, 24)
+	var frame := _backdrop(_district_of(job), height, 24)
 	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -266,7 +266,7 @@ func _hero(job: Dictionary, height: float, title_px: int) -> Control:
 	var title := _wrap(_text(job["title"], title_px, INK, true))
 	words.add_child(title)
 	row.add_child(words)
-	var pic := _model(job)
+	var pic := _model(_house_of(job))
 	pic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pic.size_flags_stretch_ratio = 1.25
 	row.add_child(pic)
@@ -690,17 +690,17 @@ static func level_pill(level: int, size_px: int) -> Control:
 
 ## Scena budynku, który nadaje ton zleceniu.
 static func _house_of(job: Dictionary) -> String:
-	return JobBoard._place(job).get_file().get_basename()
+	return JobBoard._place(job).get_file().get_basename() if job.has("pickup") else ""
 
 
 ## Ramka z zaokrąglonymi górnymi rogami i kolorem dzielnicy: jaśniej w środku, ciemniej na brzegach.
-static func _backdrop(job: Dictionary, height: float, radius: int) -> PanelContainer:
+static func _backdrop(district: int, height: float, radius: int) -> PanelContainer:
 	var frame := PanelContainer.new()
 	frame.add_theme_stylebox_override("panel", ComputerScreen.box(LINE, radius, 0, true))
 	frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	frame.custom_minimum_size.y = height
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var color: Color = SKIES[_district_of(job)]
+	var color: Color = SKIES[district]
 	var g := Gradient.new()
 	g.colors = PackedColorArray([color.lerp(Color.WHITE, 0.6), color])
 	var gt := GradientTexture2D.new()
@@ -718,12 +718,12 @@ static func _backdrop(job: Dictionary, height: float, radius: int) -> PanelConta
 
 ## Dzielnica budynku ze zdjęcia.
 static func _district_of(job: Dictionary) -> int:
-	return job["dropoff"]["district"] if job["scrap"] else job["pickup"]["district"]
+	return int(job.get("dropoff" if job.get("scrap", false) else "pickup", {}).get("district", 0))
 
 
 ## Makieta budynku (tools/preview/job_art.gd), zawsze w całości.
-static func _model(job: Dictionary) -> TextureRect:
-	var path: String = HOUSE_ART % _house_of(job)
+static func _model(house: String) -> TextureRect:
+	var path: String = HOUSE_ART % house
 	var pic := _icon(load(path) as Texture2D if ResourceLoader.exists(path) else null, 0.0)
 	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	return pic
@@ -787,9 +787,9 @@ class OfferCard extends PanelContainer:
 		all.add_theme_constant_override("separation", 0)
 		all.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(all)
-		_photo_frame = JobsApp._backdrop(job, 150.0, 18)
+		_photo_frame = JobsApp._backdrop(JobsApp._district_of(job), 150.0, 18)
 		_photo_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		var pic := ComputerScreen.padded(JobsApp._model(job), 10, 8)
+		var pic := ComputerScreen.padded(JobsApp._model(JobsApp._house_of(job)), 10, 8)
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_photo_frame.add_child(pic)
 		all.add_child(_photo_frame)
