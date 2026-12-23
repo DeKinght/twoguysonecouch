@@ -12,6 +12,7 @@ const VERSION_TEXT: String = "prototyp v0.1"
 var _pages: Dictionary = {}  ## Page -> Control
 var _current: int = -1
 var _logo: Control
+var _tagline: Label
 var _column: VBoxContainer
 var _toast_panel: PanelContainer
 var _toast_label: Label
@@ -27,7 +28,6 @@ var _code_edit: LineEdit
 var _player_slots: VBoxContainer
 var _firm_row: VBoxContainer
 var _code_row: HBoxContainer
-var _code_label: Label
 var _start_button: Button
 var _change_button: Button
 var _wait_label: Label
@@ -174,11 +174,11 @@ func _build_layout() -> void:
 	_logo = _build_logo()
 	column.add_child(_logo)
 
-	var tagline := Label.new()
-	tagline.text = "Wnosimy. Upuszczamy. Płacimy za szkody."
-	tagline.theme_type_variation = "MutedLabel"
-	tagline.add_theme_font_size_override("font_size", 24)
-	column.add_child(tagline)
+	_tagline = Label.new()
+	_tagline.text = "Wnosimy. Upuszczamy. Płacimy za szkody."
+	_tagline.theme_type_variation = "MutedLabel"
+	_tagline.add_theme_font_size_override("font_size", 24)
+	column.add_child(_tagline)
 
 	var spacer := Control.new()
 	spacer.custom_minimum_size = Vector2(0, 2)
@@ -431,12 +431,18 @@ func _build_lobby_page() -> Control:
 	_firm_row.add_theme_constant_override("separation", 8)
 	box.add_child(_firm_row)
 
+	# Kod lobby obok tytułu: pełna ekipa zajmuje całą wysokość ekranu.
+	var title: Label = box.get_child(0)
+	box.remove_child(title)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var head := HBoxContainer.new()
+	box.add_child(head)
+	box.move_child(head, 0)
+	head.add_child(title)
 	_code_row = HBoxContainer.new()
-	_code_row.add_theme_constant_override("separation", 12)
-	box.add_child(_code_row)
-	_code_label = Label.new()
-	_code_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_code_row.add_child(_code_label)
+	_code_row.add_theme_constant_override("separation", 10)
+	_code_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(_code_row)
 	_code_row.add_child(_button("KOPIUJ KOD", "SmallButton", func() -> void:
 		DisplayServer.clipboard_set(str(Net.lobby_id))
 		_toast("Kod lobby skopiowany - wyślij go kumplom!")))
@@ -498,7 +504,8 @@ func _show(page: int) -> void:
 	tween.tween_property(target, "modulate:a", 1.0, 0.18)
 
 	# Długie strony dostają mniejsze logo, żeby zmieścić się na ekranie.
-	_logo.custom_minimum_size = Vector2(620, 336) if page == Page.MAIN else Vector2(400, 217)
+	_logo.custom_minimum_size = {Page.MAIN: Vector2(620, 336), Page.LOBBY: Vector2(320, 174)}.get(page, Vector2(400, 217))
+	_tagline.visible = page != Page.LOBBY
 	match page:
 		Page.SLOTS:
 			_refresh_slots()
@@ -613,7 +620,6 @@ func _refresh_lobby() -> void:
 		card.passive = true
 		_firm_row.add_child(card)
 	_code_row.visible = Net.lobby_id != 0
-	_code_label.text = "Kod lobby: %d" % Net.lobby_id
 
 
 func _player_card(peer_id: int) -> Control:
@@ -629,6 +635,9 @@ func _player_card(peer_id: int) -> Control:
 
 	var name_label := Label.new()
 	name_label.text = Net.get_player_name(peer_id)
+	name_label.add_theme_font_override("font", UITheme.app_font(800, -3))
+	name_label.add_theme_font_size_override("font_size", 28)
+	name_label.clip_text = true
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(name_label)
 
