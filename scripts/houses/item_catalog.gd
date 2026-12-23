@@ -135,6 +135,14 @@ const EXTRA_MODELS: Dictionary = {
 	"kredens": {"scale": 1.0, "dir": "meble"},  # 1.36 x 2.12 x 0.54
 	"sekretarzyk": {"scale": 1.0, "dir": "meble"},  # 1.04 x 1.09 x 0.59
 	"wiolonczela": {"scale": 1.0, "dir": "meble"},  # 0.47 x 1.37 x 0.44
+	"automat": {"scale": 1.0, "dir": "meble"},
+	"biurko_regulowane": {"scale": 1.0, "dir": "meble"},
+	"pilkarzyki": {"scale": 1.0, "dir": "meble"},
+	"pufa": {"scale": 1.0, "dir": "meble"},
+	"serwer": {"scale": 1.0, "dir": "meble"},
+	"drukarka": {"scale": 1.0, "dir": "meble"},
+	"jednorozec": {"scale": 1.0, "dir": "meble"},
+	"fotel_gracza": {"scale": 1.0, "dir": "meble"},
 	"futon": {"scale": 1.0, "dir": "meble"},  # 1.57 x 0.88 x 0.86
 	"pralkosuszarka": {"scale": 1.0, "dir": "meble"},  # 0.61 x 1.90 x 0.62
 	"stolik_skladany": {"scale": 1.0, "dir": "meble"},  # 0.90 x 0.83 x 0.58
@@ -419,6 +427,22 @@ const KINDS: Dictionary = {
 			"mass": [9, 12], "value": [900, 3200], "durability": 35},
 	"m_frania": {"name": "Pralka Frania", "models": ["frania"],
 			"mass": [28, 36], "value": [150, 700], "durability": 160, "waterproof": true},
+	"m_automat": {"name": "Automat z przekąskami", "models": ["automat"],
+			"mass": [150, 185], "value": [3500, 8500], "durability": 70},
+	"m_biurko_regulowane": {"name": "Biurko z silnikiem i monitorem", "models": ["biurko_regulowane"],
+			"mass": [38, 52], "value": [1400, 3800], "durability": 60},
+	"m_pilkarzyki": {"name": "Stół do piłkarzyków", "models": ["pilkarzyki"],
+			"mass": [48, 66], "value": [900, 2800], "durability": 90},
+	"m_pufa": {"name": "Worek do siedzenia", "models": ["pufa"],
+			"mass": [5, 8], "value": [150, 500], "durability": 220},
+	"m_serwer": {"name": "Szafa serwerowa", "models": ["serwer"],
+			"mass": [80, 115], "value": [6000, 18000], "durability": 45},
+	"m_drukarka": {"name": "Kombajn z zacięciem papieru", "models": ["drukarka"],
+			"mass": [62, 85], "value": [1800, 5200], "durability": 80},
+	"m_jednorozec": {"name": "Jednorożec firmowy", "models": ["jednorozec"],
+			"mass": [16, 24], "value": [700, 3200], "durability": 35},
+	"m_fotel_gracza": {"name": "Fotel dyrektora do spraw gier", "models": ["fotel_gracza"],
+			"mass": [17, 23], "value": [500, 1900], "durability": 110},
 	"m_futon": {"name": "Futon na stelażu", "models": ["futon"],
 			"mass": [32, 44], "value": [400, 1200], "durability": 110},
 	"m_pralkosuszarka": {"name": "Wieża pralka + suszarka", "models": ["pralkosuszarka"],
@@ -438,6 +462,7 @@ const KINDS: Dictionary = {
 ## Rodziny: rzecz jednego rodzaju może w nowym domu stanąć na miejscu innego z tej samej rodziny
 ## (biała sofa influencerki tam, gdzie teściowa miała kanapę). Rodzaj bez rodziny pasuje tylko do siebie.
 const FAMILY: Dictionary = {
+	"m_biurko_regulowane": "biurko_m", "m_pufa": "fotel", "m_fotel_gracza": "fotel", "m_jednorozec": "ozdoba",
 	"m_futon": "sofa", "m_pralkosuszarka": "pranie", "m_pralka": "pranie", "m_frania": "pranie", "m_stolik_skladany": "stolik",
 	"m_krzeslo_skladane": "siedzisko", "m_rower_skladany": "rower", "m_rower": "rower",
 	"m_monstera": "zielen", "roslina_doniczkowa": "zielen", "m_kwietnik": "zielen",

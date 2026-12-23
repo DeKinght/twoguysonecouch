@@ -38,7 +38,8 @@ extends Marker3D
 		"m_popiersie", "m_ubrania", "m_lozko_glamour", "m_toaletka_led", "m_ekspres", "m_paczki",
 		"m_lezak", "m_flaming", "m_parasol", "m_hoker", "m_chesterfield", "m_wanna", "m_kredens", "m_sekretarzyk", "m_wiolonczela", "m_globus",
 		"m_fortepian", "m_mebloscianka", "m_wersalka", "m_kwietnik", "m_akordeon", "m_frania",
-		"m_futon", "m_pralkosuszarka", "m_stolik_skladany", "m_krzeslo_skladane", "m_rower_skladany", "m_monstera") var kind: String = "karton":
+		"m_futon", "m_pralkosuszarka", "m_stolik_skladany", "m_krzeslo_skladane", "m_rower_skladany", "m_monstera",
+		"m_automat", "m_biurko_regulowane", "m_pilkarzyki", "m_pufa", "m_serwer", "m_drukarka", "m_jednorozec", "m_fotel_gracza") var kind: String = "karton":
 	set(v):
 		kind = v
 		_refresh_preview()

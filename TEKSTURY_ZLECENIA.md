@@ -1,4 +1,4 @@
-# Tekstury do zleceń - prompty do Gemini (93 sztuki)
+# Tekstury do zleceń - prompty do Gemini (109 sztuk)
 
 Każdy prompt działa sam: skopiuj cały blok. Jeden prompt = jeden obraz, proporcje **1:1**, najlepiej 2K.
 
@@ -582,4 +582,104 @@ An enamel sign with rounded corners, thin cream border and four screws, dark red
 
 ```text
 A flat horizontal sign with rounded corners, dark graphite background: cream "BIURO SPRZEDAŻY", yellow handwriting "wejdź pojedynczo". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+## F. Plakaty i tabliczki w startupie (16)
+
+Tło magentowe, jak wyżej.
+
+### 94. `startup_0.png` - logo firmy (1:1)
+
+```text
+A flat horizontal sign with rounded corners, violet background: big cream "ZSZYWATO", yellow "Uber dla zszywaczy", handwriting "już prawie zarabiamy". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 95. `startup_1.png` - motto (1:1)
+
+```text
+A flat horizontal sign with rounded corners, warm yellow background: dark "PADNIJ SZYBKO", "PADNIJ DROGO", handwriting "motto założyciela". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 96. `startup_2.png` - wykres wzrostu (1:1)
+
+```text
+A white office poster titled "NASZ WZROST": a thick red line chart falling steeply to zero, handwritten "tu był bankiet", footer "styczeń ... komornik". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 97. `startup_3.png` - schemat firmy (1:1)
+
+```text
+A cream poster titled "NASZ ZESPÓŁ": org chart with coloured boxes "CEO", "CTO", "CFO", "CXO" and one plain box at the bottom "stażysta (robi resztę)". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 98. `startup_4.png` - tablica zadań (1:1)
+
+```text
+A white board with three columns "POMYSŁY" (nine colourful sticky notes), "W TOKU" (one note), "GOTOWE" (empty, handwritten "wkrótce!"). Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 99. `startup_5.png` - naklejka zajęcia (1:1)
+
+```text
+A flat horizontal sign with rounded corners, cream with thick red border background: big red "ZAJĘTE", small dark "nie oddychać na mebel". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 100. `startup_6.png` - tabliczka sali (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, teal background, big cream text "AKWARIUM" and smaller "spotkania o spotkaniach". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 101. `startup_7.png` - tabliczka serwerowni (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, graphite background, big cream text "SERWEROWNIA" and smaller "i toaleta". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 102. `startup_8.png` - tabliczka chillu (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, green background, big cream text "STREFA CHILLU" and smaller "maks. 4 minuty". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 103. `startup_9.png` - tabliczka prezesa (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, violet background, big cream text "PREZES" and smaller "oraz CFO, CTO i kierowca". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 104. `startup_10.png` - owocowy czwartek (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "CZWARTEK!", below handwritten black lines: "Owocowy dzień.", "Dziś: pół", "cytryny", "(wspólnej).". Amber header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 105. `startup_11.png` - hasło do wi-fi (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "WI-FI", below handwritten black lines: "sieć: BOGACTWO", "hasło:", "zaplace_jutro", "(serio)". Violet header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 106. `startup_12.png` - licznik zwolnień (1:1)
+
+```text
+A flat horizontal sign with rounded corners, graphite background: cream "DNI BEZ ZWOLNIEŃ", huge yellow "0". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 107. `startup_13.png` - kartka dla komornika (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "DO KOMORNIKA", below handwritten black lines: "Ekspres nie", "jest nasz.", "Jednorożec", "też nie.". Red header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 108. `startup_14.png` - plakat chmura (1:1)
+
+```text
+A flat horizontal sign with rounded corners, sky blue background: cream "MYŚL W CHMURZE", handwriting "(rachunki spadną na ziemię)". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 109. `startup_15.png` - kartka o jogurcie (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "KUCHNIA", below handwritten black lines: "Kto zjadł", "mój jogurt,", "ten dostaje", "1% udziałów.". Green header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```

@@ -32,6 +32,13 @@ def text(d, xy, s, f, fill, angle=0, im=None, anchor="mm"):
     d.text((xy[0] * K, xy[1] * K), s, font=f, fill=fill, anchor=anchor, align="center")
 
 
+def fit(d, name, size, t, w):
+    """Największy krój nie szerszy niż w (w pikselach komórki 512)."""
+    while size > 20 and d.textlength(t, font=font(name, size)) > w * K:
+        size -= 2
+    return font(name, size)
+
+
 def sheet(color, box=(14, 14, 498, 498), torn=None, seed=1):
     im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
@@ -255,7 +262,7 @@ def notice(head, lines, col=RED, seed=1, size=62):
     """Ogłoszenie administracji: pasek z nagłówkiem, pinezka, pismo ręczne."""
     im, d = sheet(CREAM, (50, 20, 462, 492))
     R(d, 50, 20, 462, 122, col)
-    text(d, (256, 74), head, font("hud", 66), CREAM)
+    text(d, (256, 74), head, fit(d, "hud", 66, head, 380), CREAM)
     r = random.Random(seed)
     for k, t in enumerate(lines):
         big = isinstance(t, tuple)
@@ -317,9 +324,9 @@ def plate(t, sub, col=(38, 66, 120, 255)):
     im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     R(d, 14, 116, 498, 396, col, 34); R(d, 30, 132, 482, 380, None, 24, outline=CREAM, width=7 * K)
-    text(d, (256, 226 if sub else 256), t, font("hud", 130 if len(t) < 5 else 74), CREAM)
+    text(d, (256, 226 if sub else 256), t, fit(d, "hud", 130 if len(t) < 5 else 74, t, 410), CREAM)
     if sub:
-        text(d, (256, 334), sub, font("hud", 46), CREAM)
+        text(d, (256, 334), sub, fit(d, "hud", 46, sub, 400), CREAM)
     for x in (48, 464):
         E(d, x, 256, 9, 9, (190, 190, 186, 255))
     return im
@@ -438,7 +445,74 @@ MICRO = [
     lambda: plate("5 kW", "czajnik albo światło", (150, 36, 34, 255)),
     lambda: banner([(200, "BIURO SPRZEDAŻY", 58, "hud", None), (310, "wejdź pojedynczo", 60, "handwriting", YEL)], INKD),
 ]
-SHEETS = {"mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+def growth():
+    """Wykres wzrostu, tylko w drugą stronę."""
+    im, d = sheet((250, 250, 246, 255), (14, 30, 498, 482))
+    text(d, (256, 72), "NASZ WZROST", font("hud", 56), INKD)
+    LN(d, [(60, 120), (60, 420), (460, 420)], INKD, 8)
+    LN(d, [(70, 150), (150, 165), (205, 140), (270, 270), (340, 330), (440, 408)], (200, 50, 46, 255), 16)
+    PG(d, [(456, 424), (410, 414), (440, 374)], (200, 50, 46, 255))
+    text(d, (345, 200), "tu był bankiet", font("handwriting", 44), (90, 100, 110, 255))
+    text(d, (256, 452), "styczeń ... komornik", font("hud", 30), (90, 100, 110, 255))
+    return im
+
+
+def org():
+    """Struktura firmy: siedmiu prezesów i jeden stażysta."""
+    im, d = sheet((246, 242, 232, 255), (14, 14, 498, 498))
+    text(d, (256, 54), "NASZ ZESPÓŁ", font("hud", 54), INKD)
+    LN(d, [(256, 150), (256, 390)], INKD, 5); LN(d, [(90, 220), (422, 220)], INKD, 5); LN(d, [(90, 220), (90, 260)], INKD, 5); LN(d, [(422, 220), (422, 260)], INKD, 5)
+    c = ((242, 190, 60, 255), (150, 200, 214, 255), (214, 150, 140, 255), (160, 196, 150, 255))
+    for (x, y, t), k in zip(((256, 130, "CEO"), (90, 270, "CTO"), (256, 270, "CFO"), (422, 270, "CXO")), c):
+        R(d, x - 68, y - 34, x + 68, y + 34, k, 14); text(d, (x, y), t, font("hud", 44), INKD)
+    R(d, 106, 372, 406, 452, (230, 226, 214, 255), 14, outline=INKD, width=4 * K)
+    text(d, (256, 398), "stażysta", font("hud", 38), INKD); text(d, (256, 432), "(robi resztę)", font("handwriting", 36), INKD)
+    return im
+
+
+def kanban():
+    im, d = sheet((236, 240, 242, 255), (6, 40, 506, 472))
+    c = ((250, 214, 90, 255), (246, 160, 170, 255), (150, 214, 190, 255), (150, 196, 236, 255))
+    for i, (t, n) in enumerate((("POMYSŁY", 9), ("W TOKU", 1), ("GOTOWE", 0))):
+        x = 12 + i * 164
+        text(d, (x + 80, 76), t, font("hud", 34), INKD)
+        if i:
+            LN(d, [(x, 56), (x, 456)], (150, 156, 160, 255), 4)
+        for k in range(n):
+            a, b = x + 10 + (k % 3) * 49, 112 + (k // 3) * 78 + (k % 2) * 8
+            R(d, a, b, a + 44, b + 54, c[(k * 5 + i) % 4], 3)
+            for q in range(3):
+                LN(d, [(a + 7, b + 14 + q * 12), (a + 36 - q * 6, b + 14 + q * 12)], (90, 90, 96, 255), 3)
+    text(d, (420, 280), "wkrótce!", font("handwriting", 46), (120, 126, 130, 255), 14, im)
+    return im
+
+
+def seized():
+    """Naklejka komornika."""
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    R(d, 20, 130, 492, 382, (246, 240, 224, 255), 10, outline=RED, width=12 * K)
+    text(d, (256, 218), "ZAJĘTE", font("hud", 126), RED); text(d, (256, 330), "nie oddychać na mebel", font("hud", 38), INKD)
+    return im
+
+
+VIO = (104, 76, 150, 255)
+START = [
+    lambda: banner([(170, "ZSZYWATO", 98, "hud", None), (265, "Uber dla zszywaczy", 48, "hud", YEL), (350, "już prawie zarabiamy", 50, "handwriting", None)], VIO),
+    lambda: banner([(170, "PADNIJ SZYBKO", 68, "hud", INKD), (260, "PADNIJ DROGO", 68, "hud", INKD), (356, "motto założyciela", 48, "handwriting", None)], YEL),
+    growth, org, kanban, seized,
+    lambda: plate("AKWARIUM", "spotkania o spotkaniach", (40, 104, 130, 255)),
+    lambda: plate("SERWEROWNIA", "i toaleta", (74, 80, 92, 255)),
+    lambda: plate("STREFA CHILLU", "maks. 4 minuty", (58, 120, 92, 255)),
+    lambda: plate("PREZES", "oraz CFO, CTO i kierowca", VIO),
+    lambda: notice("CZWARTEK!", ["Owocowy dzień.", "Dziś: pół", "cytryny", ("(wspólnej).", 56)], (196, 130, 20, 255), 41),
+    lambda: notice("WI-FI", ["sieć: BOGACTWO", "hasło:", "zaplace_jutro", ("(serio)", 56)], VIO, 42, 54),
+    lambda: banner([(180, "DNI BEZ ZWOLNIEŃ", 54, "hud", None), (310, "0", 190, "hud", YEL)], INKD),
+    lambda: notice("DO KOMORNIKA", ["Ekspres nie", "jest nasz.", "Jednorożec", "też nie."], RED, 43),
+    lambda: banner([(200, "MYŚL W CHMURZE", 56, "hud", None), (320, "(rachunki spadną na ziemię)", 44, "handwriting", None)], (70, 130, 170, 255)),
+    lambda: notice("KUCHNIA", ["Kto zjadł", "mój jogurt,", "ten dostaje", ("1% udziałów.", 58)], (58, 92, 78, 255), 44),
+]
+SHEETS = {"startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def main():

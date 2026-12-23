@@ -85,6 +85,14 @@ Wytrzymałość 100 = norma, im mniej, tym łatwiej coś uszkodzić. Modele: `to
 | Składane krzesło | `m_krzeslo_skladane` | `krzeslo_skladane` | 0,43 x 0,83 x 0,52 | 4-6 | 60-180 | 110 | Mikroapartament |
 | Składak | `m_rower_skladany` | `rower_skladany` | 0,54 x 0,98 x 1,32 | 12-15 | 500-1900 | 90 | Mikroapartament |
 | Monstera | `m_monstera` | `monstera` | 0,90 x 1,21 x 0,85 | 9-15 | 150-700 | 25 | Mikroapartament |
+| Automat z przekąskami | `m_automat` | `automat` | 0,91 x 1,88 x 0,80 | 150-185 | 3500-8500 | 70 | Startup |
+| Biurko z silnikiem i monitorem | `m_biurko_regulowane` | `biurko_regulowane` | 1,50 x 1,28 x 0,73 | 38-52 | 1400-3800 | 60 | Startup |
+| Stół do piłkarzyków | `m_pilkarzyki` | `pilkarzyki` | 1,37 x 0,94 x 1,17 | 48-66 | 900-2800 | 90 | Startup |
+| Worek do siedzenia | `m_pufa` | `pufa` | 0,97 x 0,84 x 0,98 | 5-8 | 150-500 | 220 | Startup |
+| Szafa serwerowa | `m_serwer` | `serwer` | 0,60 x 2,03 x 0,78 | 80-115 | 6000-18000 | 45 | Startup |
+| Kombajn z zacięciem papieru | `m_drukarka` | `drukarka` | 0,91 x 1,24 x 0,76 | 62-85 | 1800-5200 | 80 | Startup |
+| Jednorożec firmowy | `m_jednorozec` | `jednorozec` | 0,48 x 1,52 x 1,38 | 16-24 | 700-3200 | 35 | Startup |
+| Fotel dyrektora do spraw gier | `m_fotel_gracza` | `fotel_gracza` | 0,70 x 1,35 x 0,77 | 17-23 | 500-1900 | 110 | Startup |
 
 ## Gotowe z `nowe_assety`, używane w zleceniach
 
@@ -117,7 +125,6 @@ Wytrzymałość 100 = norma, im mniej, tym łatwiej coś uszkodzić. Modele: `to
 | Rzecz | Masa [kg] | Cena [zł] | Wytrz. | Zlecenie |
 |---|---|---|---|---|
 | Stary piecyk, kolekcja figurek | 5-60 | 50-400 | 120 / 15 | Babcia Nie Wyrzuca |
-| Stół do piłkarzyków, serwer, worek do siedzenia, neon | 6-90 | 200-6000 | 20-100 | Startup Się Skończył |
 | Rzeźba, obraz XXL, banan na taśmie, instalacja ze szkła | 1-200 | 100-90000 | 5-40 | Sztuka Nowoczesna |
 | Kontuar, hoker, szafa grająca, automat, beczka piwa, stół bilardowy | 5-300 | 100-7000 | 30-120 | Ostatnia Kolejka |
 | Skrzynia bez opisu (rusza się), chłodziarka z kłódką | 30-120 | 0-9000 | 60 | Nie Pytaj Co W Środku |
