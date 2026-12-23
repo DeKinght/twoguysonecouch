@@ -1,9 +1,7 @@
 class_name OutfitScreen
 extends CanvasLayer
 ## Garderoba: edycja postaci. Z lewej robotnik w szatni (osobna scenka 3D, przeciąganie myszą go obraca), z prawej
-## zakładki z paletami. Otwiera ją Wardrobe w Siedzibie i menu główne. Każda zmiana działa od razu (Net.set_look).
-
-signal closed
+## zakładki z paletami. Otwiera ją Wardrobe w Siedzibie. Każda zmiana działa od razu (Net.set_look).
 
 const ICON: String = "res://assets/ui/garderoba/%s.svg"
 const INK := Color("2b1a10")
@@ -18,7 +16,7 @@ const TABS: Array = [
 	["spodnie", "Spodnie", "pants", true, 1.6, 0.68], ["buty", "Buty", "boots", false, 0.95, 0.36],
 ]
 
-## Gracz, który stoi przy szafie (null = otwarte z menu głównego).
+## Gracz, który stoi przy szafie.
 var player: Player
 
 var _look: Dictionary = {}
@@ -50,10 +48,9 @@ func _ready() -> void:
 	_build_stage()
 	_build_panel()
 	_open_tab(0)
-	if player != null:
-		Settings.menu_open = true  # blokuje ruch, E i chwytanie
-		player.grabber.release()
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Settings.menu_open = true  # blokuje ruch, E i chwytanie
+	player.grabber.release()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	ComputerScreen.set_cursor(true)
 	_play("okno")
 	_root.modulate.a = 0.0
@@ -62,14 +59,11 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	ComputerScreen.set_cursor(false)
-	if player != null:
-		Settings.menu_open = false
+	Settings.menu_open = false
 
 
 func close() -> void:
-	if player != null:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	closed.emit()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	queue_free()
 
 
@@ -118,17 +112,19 @@ func _build_stage() -> void:
 	env.environment.background_mode = Environment.BG_COLOR
 	env.environment.background_color = Color("c98f55")
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.environment.ambient_light_color = Color(1.0, 0.93, 0.86)
-	env.environment.ambient_light_energy = 0.62
+	env.environment.ambient_light_color = Color(0.72, 0.74, 0.95)
+	env.environment.ambient_light_energy = 0.3
+	env.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.environment.tonemap_white = 1.6
+	env.environment.ssao_enabled = true
+	env.environment.ssao_radius = 0.35
+	env.environment.ssao_intensity = 2.2
 	view.add_child(env)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-38, 32, 0)
-	sun.light_color = Color(1.0, 0.95, 0.87)
-	sun.light_energy = 1.05
-	sun.shadow_enabled = true
-	sun.shadow_blur = 1.6
-	sun.directional_shadow_max_distance = 12.0
-	view.add_child(sun)
+	view.positional_shadow_atlas_size = 4096
+	# Reflektory, a nie słońce: cienie słońca nie działają przy kamerze bez perspektywy.
+	_spot(view, Vector3(-2.3, 3.0, 2.7), Vector3(0.1, 0.75, 0), Color(1.0, 0.87, 0.68), 7.4, 34.0, true)   # lampa nad szatnią
+	_spot(view, Vector3(2.2, 2.4, -0.9), Vector3(0, 1.0, 0), Color(0.62, 0.8, 1.0), 7.0, 30.0, false)       # chłodna krawędź z tyłu
+	_spot(view, Vector3(2.6, 1.2, 3.2), Vector3(0, 0.8, 0), Color(1.0, 0.72, 0.55), 1.3, 34.0, false)       # lekkie odbicie z prawej
 
 	_block(view, Vector3(0, -0.05, 0), Vector3(12, 0.1, 8), Color("a8703f"))
 	_block(view, Vector3(0, 2.0, -1.7), Vector3(12, 4.2, 0.1), Color("7fa79a"))
@@ -138,7 +134,7 @@ func _build_stage() -> void:
 		_block(view, Vector3(x * 0.42, 0.004, 0.0), Vector3(0.012, 0.004, 8), Color("8a5a30"))
 	# Szatnia: [model, miejsce, obrót, skala].
 	for d: Array in [["ekipa/garderoba", Vector3(-1.95, 0, -1.25), 0.0, 1.0], ["meble/szafka_bhp", Vector3(0.75, 0, -1.35), 0.0, 1.0],
-			["ekipa/dywan", Vector3(0, 0.006, 0.1), 0.0, 0.62], ["ekipa/siedzisko", Vector3(-0.98, 0, -0.55), 0.5, 1.0],
+			["ekipa/dywan", Vector3(0, 0.006, 0.1), PI, 0.62], ["ekipa/siedzisko", Vector3(-0.98, 0, -0.55), 0.5, 1.0],
 			["ekipa/polka_na_buty", Vector3(1.75, 0, -1.3), 0.0, 1.0]]:
 		var node: Node3D = (load("res://assets/models/%s.glb" % d[0]) as PackedScene).instantiate()
 		view.add_child(node)
@@ -158,6 +154,23 @@ func _build_stage() -> void:
 	_camera.position = Vector3(0, 1.0, 2.6)
 	view.add_child(_camera)
 	_wear()
+
+
+func _spot(view: Node, from: Vector3, at: Vector3, color: Color, energy: float, angle: float, shadow: bool) -> void:
+	var light := SpotLight3D.new()
+	light.light_color = color
+	light.light_energy = energy
+	light.spot_range = 9.0
+	light.spot_angle = angle
+	light.spot_attenuation = 1.0
+	light.spot_angle_attenuation = 0.7
+	light.shadow_enabled = shadow
+	light.shadow_blur = 1.4
+	light.shadow_bias = 0.03
+	light.shadow_normal_bias = 1.0
+	light.light_size = 0.12
+	view.add_child(light)
+	light.look_at_from_position(from, at)
 
 
 func _block(view: Node, at: Vector3, size: Vector3, color: Color) -> void:

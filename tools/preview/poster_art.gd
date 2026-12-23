@@ -58,6 +58,10 @@ var ART: Dictionary = {
 }
 
 
+const LOOKS: Array[Dictionary] = [{},
+	{"skin": "8a5333", "hair": "17120f", "hat": "2b6fd0", "shirt": 3, "shirt_a": "149aa0", "shirt_b": "f070ac", "pants_a": "c2a56b", "boots": "f6f3ec"}]
+
+
 func _ready() -> void:
 	var args: Array = Array(OS.get_cmdline_user_args())
 	var out: String = args.pop_front()
@@ -110,6 +114,8 @@ func _add(vp: Node, t: Array) -> void:
 		var man := CharacterModel.new()
 		holder.add_child(man)
 		man.setup(0)
+		if p.size() > 3:  # czwarty człon: strój z LOOKS
+			man.set_outfit(WorkerLook.outfit(LOOKS[int(p[3])]))
 		man.ragdoll.process_mode = Node.PROCESS_MODE_DISABLED
 		man.play_state(p[1])
 		man.anim.advance(0.5)

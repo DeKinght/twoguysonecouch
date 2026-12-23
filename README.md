@@ -129,8 +129,16 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
   załadunku zlecenia; szkody przedmiotów w pace, których nikt nie trzyma, idą na konto kierowcy.
   Potrącenie przy > 3 m/s przewraca gracza.
 
+## Zapisy, menu i wczytywanie
+- Są 3 sloty zapisu (`Company.SLOTS`, pierwszy to dawny `company.cfg`). W menu **Graj** pokazuje karty firm (`ui/save_card.gd`),
+  a w lobby host może jeszcze zmienić firmę. Skrót zapisu do karty: `Company.slot_info`.
+- Ekran wczytywania: `ui/loading_screen.gd` (start gry w `Net._load_level`, zlecenie w `hq_level.gd`). Póki stoi, gracze nie
+  sterują postacią. Naklejki: `tools/preview/loading_art.tscn`, potem `tools/ui/wczytywanie.py`.
+- Ikona gry: `assets/ui/ikona.svg` (`tools/ui/ikony.py`), z niej `tools/ui/ikona_gry.py` robi `icon.png`, `icon.ico` i `assets/ui/start.png`.
+- Dojście do towaru w sklepie sprawdza `tools/preview/shop_reach_check.tscn` (uruchom po przestawieniu mebli).
+
 ## Mapa i modele
-Host wybiera mapę w lobby (lista `Net.LEVELS`). Mebel do noszenia: wstaw `grabbable.tscn`,
+Mapę (lista `Net.LEVELS`) wybiera się w menu na stronie testu lokalnego; zwykła gra zawsze zaczyna w Siedzibie. Mebel do noszenia: wstaw `grabbable.tscn`,
 ustaw `model` (plik .glb z `assets/models/furniture/`), `item_name`, `mass`, `value`. Modele Kenney
 mają skalę ~1:2, stąd domyślne `model_scale = 2`.
 
@@ -259,7 +267,7 @@ Pokój pracowniczy (całe piętro Siedziby): `scripts/levels/staff_room.gd` = uk
 Modele: `tools/furniture/staff.py` -> `assets/models/ekipa`. Test (dwa procesy): `staff_check.tscn -- host|join <port>`.
 Plakaty i tabliczki sklepu oraz pokoju: `tools/textures/posters.py` (scenki z modeli gry robi `poster_art.tscn -- <repo>/tools/textures/plakaty [nazwa ...]`), wynik to `plakaty.png`, `sklep.png` i `ekipa.png` w `assets/textures/wnetrza`.
 
-Wygląd postaci: E przy garderobie albo **Garderoba** w menu głównym (`ui/outfit_screen.gd`). Kolor skóry, wąsa, kasku i butów
+Wygląd postaci: E przy garderobie (`ui/outfit_screen.gd`). Kolor skóry, wąsa, kasku i butów
 oraz kolory i wzór koszuli i spodni - palety w `scripts/player/worker_look.gd`, wzory w `shaders/fabric.gdshaderinc`. Wygląd
 zapisuje się u gracza w ustawieniach, a ekipie rozsyła go `Net` (`set_look`, `look_of`). Podgląd strojów:
 `tools/outfit_preview.tscn`. Uwaga: `worker_parts.glb` musi mieć w imporcie wyłączone LOD-y, bo psują twarz pod wąsem.

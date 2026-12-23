@@ -44,6 +44,13 @@ def group(body, move):
     return f'<g transform="{move}">{body}</g>'
 
 
+def sprite(name, box, body):
+    """Sam rysunek bez kafelka (np. dostawczak na pasku wczytywania). box = x, y, szerokość, wysokość."""
+    x, y, w, h = box
+    with open(f"{OUT}/{name}.svg", "w") as fh:
+        fh.write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{w * 3}" height="{h * 3}" viewBox="{x} {y} {w} {h}">\n{body}\n</svg>')
+
+
 def save(name, tile, low, light, body, extra=""):
     """Kafelek z promieniami, kropkami i połyskiem, na nim rysunek z cieniem przesuniętym jak przy kursorze.
     `extra` = błyski i drobiazgi bez cienia."""
@@ -143,9 +150,7 @@ save("wallpaper", "#a386e0", "#6547a3", "#cbb4ff",
      spark(108, 28, 6) + spark(106, 96, 4))
 
 # Wolna jazda: dostawczak z kanapą na boku, bagażem na dachu, spalinami i drogą.
-save("free_roam", "#5cb8e0", "#2f7ca3", "#a2e0fa",
-     f("M10 91 h108 v4 c0 7-5 11-11 11 h-86 c-6 0-11-4-11-11 Z", "#4a4f5c") + line("M24 101 h12 M50 101 h12 M76 101 h12 M100 101 h6", "#ffe9a8", 3)
-     + p("M24 27 h27 a5 5 0 0 1 0 10 h-27 a5 5 0 0 1 0-10 Z", "#e2574c", 4) + circle(24, 32, 5, "#ff9a8a", 3.4) + line("M34 28.500 v7 M44 28.500 v7", CREAM, 2.6)
+VAN = (p("M24 27 h27 a5 5 0 0 1 0 10 h-27 a5 5 0 0 1 0-10 Z", "#e2574c", 4) + circle(24, 32, 5, "#ff9a8a", 3.4) + line("M34 28.500 v7 M44 28.500 v7", CREAM, 2.6)
      + p("M57 26 h13 v11 h-13 Z", "#dba465", 4) + line("M63.500 28 v7", CREAM, 2.8)
      + p("M17 37 h57 v50 h-57 Z", ORANGE) + f("M19.500 76 h52 v8.500 h-52 Z", DARK) + line("M22 43 h46", "#ffd08a", 2.6) + line("M19.500 72.500 h52", CREAM, 3.4)
      + p("M74 47 h15 c4 0 7 2 9 5 l9 15 c3 1 5 4 5 7 v13 h-38 Z", CREAM) + f("M76.500 77 h33 v7.500 h-33 Z", SHADE)
@@ -153,7 +158,9 @@ save("free_roam", "#5cb8e0", "#2f7ca3", "#a2e0fa",
      + p("M108 73 h4 v6 h-4 Z", GOLD, 3) + p("M98 85 h16 v4 h-16 Z", "#c9d2da", 3)
      + p("M35 54 v-3 a4 4 0 0 1 4-4 h14 a4 4 0 0 1 4 4 v3 a4 4 0 0 1 7 2 v11 h-36 v-11 a4 4 0 0 1 7-2 Z", CREAM, 3.6) + line("M46 49 v8 M34 58 h24 M34 58 v6 M58 58 v6", INK, 2.4)
      + "".join(circle(x, 90, 12, INK, 0) + circle(x, 90, 7, "#c9d2da", 0) + circle(x, 90, 2.6, INK, 0) + line(f"M{x} 84.500 v2 M{x} 93.500 v2 M{x - 5.5} 90 h2 M{x + 3.5} 90 h2", INK, 1.8) for x in (37, 92))
-     + circle(13, 82, 4.5, "#ffffff", 3) + circle(9, 74, 3, "#ffffff", 2.6),
+     + circle(13, 82, 4.5, "#ffffff", 3) + circle(9, 74, 3, "#ffffff", 2.6))
+save("free_roam", "#5cb8e0", "#2f7ca3", "#a2e0fa",
+     f("M10 91 h108 v4 c0 7-5 11-11 11 h-86 c-6 0-11-4-11-11 Z", "#4a4f5c") + line("M24 101 h12 M50 101 h12 M76 101 h12 M100 101 h6", "#ffe9a8", 3) + VAN,
      spark(100, 26, 6) + spark(113, 40, 3.5))
 
 # --- Garderoba (ui/outfit_screen.gd): zakładki z częściami postaci ---
@@ -210,3 +217,57 @@ save("buty", "#e2705a", "#a83c33", "#ffab95",
      + p("M36 25 h38 v11 h-38 Z", "#c99058", 4) + p("M33 87 h78 v13 h-14 v-4 h-10 v4 h-12 v-4 h-10 v4 h-12 v-4 h-8 v4 h-12 Z", "#4a3a34")
      + line("M60 45 l13-3 M60 54 l14-4 M64 63 l14-6", INK, 6.5) + line("M60 45 l13-3 M60 54 l14-4 M64 63 l14-6", CREAM, 3) + shine("M43 44 q-1 12-1 22", 3.6, 0.8) + shine("M94 72 q7 3 9 8", 2.8, 0.9),
      spark(101, 38, 6.5) + spark(23, 50, 4.5))
+
+# --- Menu główne (ui/main_menu.gd) ---
+OUT = os.path.join(os.path.dirname(__file__), "../../assets/ui/menu")
+
+sprite("dostawczak", (0, 20, 120, 86), VAN)
+sprite("dom", (10, 14, 108, 100), p("M26 58 h76 v50 h-76 Z", CREAM) + f("M28.500 96 h71 v9.500 h-71 Z", SHADE) + p("M16 60 L64 20 L112 60 Z", "#e2574c") + f("M30 57.500 h75 L64 24 l-6 5 L92 57.500 Z", "#b03a3a")
+       + p("M55 74 h18 v34 h-18 Z", "#8a5429", 4) + circle(68.5, 92, 1.8, GOLD, 0) + p("M34 70 h14 v14 h-14 Z M80 70 h14 v14 h-14 Z", "#8fd0f0", 4) + line("M41 70 v14 M87 70 v14", INK, 2.6))
+
+# Dołącz: słuchawka z falami.
+save("dolacz", "#58b368", "#2f7d43", "#9be0a4",
+     p("M34 27 c5-5 11-5 15 0 l8 10 c3 4 3 9 0 13 l-5 5 c4 9 11 16 20 21 l5-5 c4-4 9-4 13-1 l10 8 c5 4 5 10 0 15 c-7 8-17 10-28 6 c-20-7-37-24-44-44 c-4-11-2-21 6-28 Z", "#e2574c")
+     + f("M28.500 52 c7 20 23 37 44 45 c10 4 19 2 25.500-4.500 l-9-7.500 c-6 4-14 3-21-1 c-14-8-25-19-31-33 c-2-5-2-10 1-14 l-4-5 c-6 5-8 12-5.500 20 Z", "#b03a3a")
+     + shine("M37 32 q4-4 7 0 l5 6", 3.4, 0.9) + line("M70 43 q13 2 15 15 M73 27 q26 3 29 31", INK, 11) + line("M70 43 q13 2 15 15 M73 27 q26 3 29 31", CREAM, 4.6),
+     spark(26, 96, 5) + spark(108, 104, 4))
+
+# Ustawienia: zębatka i klucz.
+teeth = "".join(f'<g transform="rotate({a} 58 62)">{p("M50 24 h16 l3 14 h-22 Z", "#c9d2da")}</g>' for a in range(0, 360, 45))
+save("ustawienia", "#8a93a8", "#5a6178", "#b9c1d4",
+     teeth + circle(58, 62, 28, "#c9d2da") + f("M58 87.500 a25.500 25.500 0 0 0 25.500-25.500 c-5 11-14 17-25.500 17 c-11 0-20.500-6-25.500-17 a25.500 25.500 0 0 0 25.500 25.500 Z", "#98a4b1") + circle(58, 62, 11.5, "#5a6178") + shine("M38 58 q3-14 16-16", 3.6, 0.95)
+     + group(p("M-6-30 v-12 c-9 3-14 11-12 20 c1 6 5 10 10 12 v44 a8 8 0 0 0 16 0 v-44 c5-2 9-6 10-12 c2-9-3-17-12-20 v12 l-6 5 Z", ORANGE) + f("M2.500-8 v45 a5.500 5.500 0 0 0 3-3 v-43 Z", DARK) + shine("M-3 0 v28", 2.8, 0.8), "translate(89 80) rotate(38) scale(.86)"),
+     spark(100, 29, 6) + spark(23, 101, 4.5))
+
+# Wyjdź: uchylone drzwi i strzałka.
+save("wyjdz", "#e0634f", "#a83c33", "#ff9d8b",
+     p("M30 23 h50 v82 h-50 Z", "#3a2b44") + p("M30 23 L63 32 V113 L30 105 Z", "#a87343") + f("M57 33 l3.500 1 v75.500 l-3.500-1 Z", "#7a5430") + p("M37 36 l16 4 v24 l-16-3 Z M37 70 l16 3 v23 l-16-4 Z", "#c99058", 3) + circle(56.5, 72, 3.4, GOLD, 2.8)
+     + p("M70 57 h17 v-12 l23 20 l-23 20 v-12 h-17 Z", GOLD) + f("M72.500 66 h17 v-1 h17 l-17 14 v-8.500 h-17 Z", ORANGE) + shine("M75 61.500 h13", 2.8, 0.95),
+     spark(99, 29, 6) + spark(98, 101, 4.5))
+
+# Kosz (kasowanie zapisu).
+save("kosz", "#e0634f", "#a83c33", "#ff9d8b",
+     p("M37 46 h54 l-5 56 a5 5 0 0 1-5 4 h-34 a5 5 0 0 1-5-4 Z", "#c9d2da") + f("M77 48.500 h11 l-4.500 52 a3 3 0 0 1-3 3 h-7 Z", "#98a4b1") + line("M52 58 l2 36 M64 58 v36 M76 58 l-2 36", INK, 4.6)
+     + p("M31 34 h66 a4 4 0 0 1 4 4 v4 a4 4 0 0 1-4 4 h-66 a4 4 0 0 1-4-4 v-4 a4 4 0 0 1 4-4 Z", "#dfe6ee") + p("M52 34 v-6 a5 5 0 0 1 5-5 h14 a5 5 0 0 1 5 5 v6", "none") + shine("M34 40 h18", 2.8, 0.95))
+
+
+# --- Ikona gry: głowa robotnika (assets/ui/ikona.svg; icon.png i icon.ico robi tools/ui/ikona_gry.py) ---
+OUT = os.path.join(os.path.dirname(__file__), "../../assets/ui")
+inside = lambda body: f'<g clip-path="url(#k)">{body}</g>'
+save("ikona", "#6a52c4", "#432f92", "#9c84f0",
+     '<clipPath id="k"><rect x="10" y="-10" width="108" height="124" rx="27"/></clipPath>'
+     # koszula w kratę i szelki
+     + inside(p("M12 124 c2-17 14-23 32-24 h40 c18 1 30 7 32 24 Z", "#db4240") + line("M25 103 v14 M103 103 v14 M14 111 h22 M92 111 h22", "#ff9a94", 5) + line("M34 100 l6 18 M94 100 l-6 18", INK, 15) + line("M34 100 l6 18 M94 100 l-6 18", "#3f77b3", 6))
+     # uszy, głowa, bokobrody
+     + circle(25, 71, 9.5, PEACH) + circle(103, 71, 9.5, PEACH) + line("M24 67 q-4 4 0 8 M104 67 q4 4 0 8", "#d98a62", 3)
+     + p("M29 55 h70 c4 32-9 55-35 55 c-26 0-39-23-35-55 Z", PEACH) + f("M64 107.500 c-20 0-31-15-32.500-36 c6 17 17 26 32.500 26 c15.500 0 26.500-9 32.500-26 c-1.500 21-12.500 36-32.500 36 Z", "#eda37a")
+     + f("M31.500 56 h8 v15 q-4 4-8 1 Z M96.500 56 h-8 v15 q4 4 8 1 Z", HAIR) + circle(42, 73, 6.5, BLUSH, 0) + circle(86, 73, 6.5, BLUSH, 0)
+     # wąs i nos
+     + group(p("M64 80 c-6-9-20-10-28-2 c-6 6-12 7-19 4 c1 14 13 21 27 19 c10-1 16-5 20-12 c4 7 10 11 20 12 c14 2 26-5 27-19 c-7 3-13 2-19-4 c-8-8-22-7-28 2 Z", HAIR, 6) + f("M20.500 87 c4 8 13 11 23 9.500 c9-1 16-5 20.500-12.500 c4.500 7.500 11.500 11.500 20.500 12.500 c10 1.500 19-1.500 23-9.500 c-3 9-12 13-23 11.500 c-9-1-16-5-20.500-12 c-4.500 7-11.500 11-20.500 12 c-11 1.500-20-2.500-23-11.500 Z", "#3d2118")
+     + line("M31 85 q9-6 18-3 M79 82 q9-3 18 3 M42 92 q9 0 14-6 M86 92 q-9 0-14-6", HAIR2, 3.4), "translate(11.500 16) scale(.82)")
+     + p("M64 58 c12 0 17 7 17 14.500 c0 9-7 13.500-17 13.500 c-10 0-17-4.500-17-13.500 c0-7.500 5-14.500 17-14.500 Z", BLUSH) + f("M64 83.500 c-9 0-14-4-14.500-10 c4 4 8.500 5.500 14.500 5.500 c6 0 10.500-1.500 14.500-5.500 c-.5 6-5.500 10-14.500 10 Z", "#d96f55") + shine("M53.500 70 q2-5 7-6", 3.6, 0.95)
+     # kask
+     + p("M24 52 c0-26 15-42 40-42 c25 0 40 16 40 42 Z", GOLD) + f("M84 16 c12 7 17.500 19 17.500 33.500 h-17 c1-13-1-25-6-36 c2 .5 4 1.500 5.500 2.500 Z", ORANGE)
+     + p("M53 52 c-3-18 0-34 3-43 c2-5 14-5 16 0 c3 9 6 25 3 43 Z", "#ffdc78") + f("M67.500 8 c4 10 6 25 4.500 41.500 h-6.500 c1-16 0-31-2.500-42.500 c2-.3 3.500 0 4.500 1 Z", GOLD)
+     + p("M20 47 h88 a6.500 6.500 0 0 1 6.500 6.500 c0 6-4 9-10 10 c-26 5-55 5-81 0 c-6-1-10-4-10-10 a6.500 6.500 0 0 1 6.500-6.500 Z", GOLD) + f("M16.500 55.500 c1 3.500 4 5 8 5.700 c25 4.500 54 4.500 79 0 c4-.7 7-2.200 8-5.700 c-29 6.500-66 6.500-95 0 Z", ORANGE) + shine("M32 39 q3-14 15-21", 4.6, 0.95) + shine("M22 52.500 h26", 3, 0.95),
+     spark(108, 24, 6.5) + spark(19, 27, 5))

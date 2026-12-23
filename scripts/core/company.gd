@@ -1,7 +1,7 @@
 extends Node
 ## Autoload "Company": konto firmy i ulepszenia dostawczaka.
 ##
-## Stan trzyma i zapisuje host (user://company.cfg), a każdą zmianę rozsyła wszystkim
+## Stan trzyma i zapisuje host (jeden z SLOTS zapisów, wybiera go w menu: use_slot), a każdą zmianę rozsyła wszystkim
 ## (tak jak Ledger). Klient ma tylko kopię do wyświetlania - jego własny zapis wraca,
 ## gdy sam zostanie hostem (poziom woła load_save() u hosta).
 ##   money    - konto firmy [zł]; wpływa tu wypłata za każde zakończone zlecenie
@@ -39,8 +39,10 @@ signal day_started(paid: int)
 ## Kredyt spłacony do zera (u wszystkich, raz na firmę).
 signal loan_paid_off
 
-const PATH: String = "user://company.cfg"
-var save_path: String = PATH            ## testy zapisują gdzie indziej, żeby nie ruszyć konta gracza
+## Sloty zapisu (menu: Graj). Pierwszy to dawny jedyny zapis.
+const SLOTS: Array[String] = ["user://company.cfg", "user://company_2.cfg", "user://company_3.cfg"]
+var slot: int = 0
+var save_path: String = SLOTS[0]        ## testy zapisują gdzie indziej, żeby nie ruszyć konta gracza
 const START_MONEY: int = 2000
 
 ## Kredyt, który wspólnicy wzięli na start (siedziba, auto, papiery). Spłacenie = cel gry.
@@ -111,7 +113,7 @@ const WAR_LOG_MAX: int = 12
 
 
 func _ready() -> void:
-	load_save()
+	use_slot(Settings.save_slot)
 
 
 func owns(cat_id: String, lvl: int) -> bool:
@@ -1056,6 +1058,46 @@ func _rpc_set_state(state: Dictionary) -> void:
 
 
 # --- Zapis ---------------------------------------------------------------------------------
+
+## Przełącza na zapis nr `index`. Nowa firma powstaje na dysku dopiero przy starcie gry (ensure_saved).
+func use_slot(index: int) -> void:
+	slot = clampi(index, 0, SLOTS.size() - 1)
+	save_path = SLOTS[slot]
+	Settings.set_save_slot(slot)
+	load_save()
+
+
+func ensure_saved() -> void:
+	if not FileAccess.file_exists(save_path):
+		_save()
+
+
+func delete_slot(index: int) -> void:
+	DirAccess.remove_absolute(SLOTS[index])
+	if index == slot:
+		load_save()
+
+
+## Skrót zapisu do menu; {} = pusty slot.
+static func slot_info(index: int) -> Dictionary:
+	var cfg := ConfigFile.new()
+	if cfg.load(SLOTS[index]) != OK:
+		return {}
+	var stars: Variant = cfg.get_value("company", "stars_hist", [])
+	var reviews_list: Variant = cfg.get_value("company", "reviews", [])
+	var rated: int = 0
+	var sum: int = 0
+	if stars is Array:
+		for i in stars.size():
+			rated += int(stars[i])
+			sum += int(stars[i]) * (i + 1)
+	return {"day": maxi(int(cfg.get_value("loan", "day", 1)), 1), "money": int(cfg.get_value("company", "money", START_MONEY)),
+		"debt": clampi(int(cfg.get_value("loan", "debt", LOAN_TOTAL)), 0, LOAN_TOTAL),
+		"bankrupt": bool(cfg.get_value("loan", "bankrupt", false)), "rating": float(sum) / rated if rated > 0 else 0.0,
+		"jobs": maxi(int(cfg.get_value("company", "jobs_done", 0)), reviews_list.size() if reviews_list is Array else 0),
+		"plate": String((cfg.get_value("van", "extras", {}) as Dictionary).get("plate_text", DEFAULT_PLATE)),
+		"time": FileAccess.get_modified_time(SLOTS[index])}
+
 
 func load_save() -> void:
 	var cfg := ConfigFile.new()

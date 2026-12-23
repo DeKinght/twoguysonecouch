@@ -577,13 +577,12 @@ func _on_job_state(pc: JobComputer) -> void:
 	if job.is_empty() and not free:
 		push_warning("Nie ma zlecenia %s" % pc.accepted_job)
 		return
-	# Generowanie miasta zatrzymuje grę na sekundę - najpierw pasek "wczytywanie", żeby było
-	# wiadomo, czemu (czekamy, aż się narysuje).
+	# Generowanie miasta zatrzymuje grę na sekundę - najpierw ekran wczytywania (czekamy, aż się narysuje).
 	_loading_job = true
-	var bar := LoadingBar.open(self, "Wczytywanie miasta..." if free else "Wczytywanie zlecenia...",
-			"Miasto i ruch uliczny" if free else "Miasto, dom klienta i ruch uliczny")
-	for i in 3:  # (klatki procesu - działa też bez okna, np. na serwerze)
-		await get_tree().process_frame
+	var bar := LoadingScreen.open("Miasto" if free else String(job["title"]))
+	bar.set_step("Budowanie miasta")
+	await bar.drawn()
+	bar.set_progress(0.3)
 	_loading_job = false
 	if world != null or pc.accepted_job == "" or pc.world_seed == 0:
 		bar.close()
@@ -601,9 +600,10 @@ func _on_job_state(pc: JobComputer) -> void:
 		_start_session(pc, job)
 	if ambience != null:
 		ambience.set_city(world)
-	# Shadery miasta kompilujemy teraz, pod paskiem, a nie w czasie jazdy (patrz ShaderWarmup).
+	# Shadery miasta kompilujemy teraz, pod ekranem wczytywania, a nie w czasie jazdy (patrz ShaderWarmup).
 	if ShaderWarmup.available():
-		bar.set_sub("Przygotowywanie grafiki...")
+		bar.set_progress(0.6)
+		bar.set_step("Przygotowywanie grafiki")
 		await ShaderWarmup.run(world, world.city_rect())
 	if is_instance_valid(bar):
 		bar.close()

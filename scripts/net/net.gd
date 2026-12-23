@@ -20,7 +20,7 @@ signal all_ready                  ## tylko host: wszyscy wczytali poziom
 const DEFAULT_PORT: int = 7777
 const MAX_PLAYERS: int = 3
 const MENU_SCENE: String = "res://ui/main_menu.tscn"
-## Mapy do wyboru w lobby (nazwa -> scena). Pierwsza jest domyślna.
+## Mapy (nazwa -> scena). Gra toczy się w pierwszej, resztę można wybrać tylko w teście lokalnym.
 const LEVELS: Dictionary = {
 	"Siedziba (baza)": "res://scenes/levels/hq.tscn",
 	"Osiedle (3 domy)": "res://scenes/levels/street.tscn",
@@ -225,6 +225,7 @@ func _on_join_requested(requested_lobby_id: int, _friend_steam_id: int) -> void:
 
 
 func leave() -> void:
+	_cancel_loading()
 	if multiplayer.multiplayer_peer != null:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
@@ -315,7 +316,7 @@ func restart_level() -> void:
 		return
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		input_locked = false
-		get_tree().reload_current_scene()
+		_load_level(get_tree().current_scene.scene_file_path)
 	else:
 		_rpc_load_level.rpc(level_scene)
 
@@ -336,7 +337,50 @@ func _rpc_load_level(scene_path: String) -> void:
 	input_locked = false
 	Ledger.reset()
 	AwardTracker.reset()
-	get_tree().change_scene_to_file(level_scene)
+	_load_level(level_scene)
+
+
+var _load_id: int = 0  ## zmienia się, gdy trwające wczytywanie jest już nieaktualne
+
+
+## Wczytuje poziom w tle pod ekranem wczytywania. Ekran znika, gdy własna postać już stoi w poziomie.
+func _load_level(path: String) -> void:
+	_load_id += 1
+	var id: int = _load_id
+	var tree: SceneTree = get_tree()
+	var screen := LoadingScreen.open("Siedziba" if path == LEVELS.values()[0] else "Mapa testowa")
+	tree.unload_current_scene.call_deferred()  # stary poziom nie może już nic wysyłać ani zapisywać
+	ResourceLoader.load_threaded_request(path)
+	var part: Array = []
+	while ResourceLoader.load_threaded_get_status(path, part) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		screen.set_progress(float(part[0]) * 0.7)
+		await tree.process_frame
+	await tree.process_frame
+	if id != _load_id:
+		return
+	screen.set_progress(0.75)
+	screen.set_step("Rozstawianie mebli")
+	await screen.drawn()
+	if id != _load_id:
+		return
+	tree.change_scene_to_packed(ResourceLoader.load_threaded_get(path))
+	await tree.scene_changed
+	screen.set_progress(0.9)
+	screen.set_step("Czekamy na resztę ekipy")
+	var give_up: int = Time.get_ticks_msec() + 30000
+	while id == _load_id and get_player(multiplayer.get_unique_id()) == null and Time.get_ticks_msec() < give_up:
+		await tree.process_frame
+	if id != _load_id:
+		return
+	screen.set_step("Przygotowywanie grafiki")
+	await ShaderWarmup.settle(tree)
+	if id == _load_id:
+		screen.close()
+
+
+func _cancel_loading() -> void:
+	_load_id += 1
+	LoadingScreen.dismiss()
 
 
 ## Tylko host: wszyscy wracają do lobby (połączenie zostaje).
@@ -349,6 +393,7 @@ func return_to_lobby() -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_back_to_lobby() -> void:
+	_cancel_loading()
 	game_started = false
 	ready_peers.clear()
 	_all_ready_emitted = false

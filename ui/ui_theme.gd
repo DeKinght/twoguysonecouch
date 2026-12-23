@@ -54,6 +54,56 @@ static func get_theme() -> Theme:
 	return _theme
 
 
+## Motyw menu głównego: wspólny motyw, ale kreskówkowy - gruby brązowy obrys, kremowe i pomarańczowe przyciski.
+static var _menu_theme: Theme = null
+const MENU_INK: Color = Color("2b1a10")
+
+
+static func menu_theme() -> Theme:
+	if _menu_theme != null:
+		return _menu_theme
+	var t: Theme = get_theme().duplicate()
+	var bold: Font = app_font(800, -3)
+	t.default_font = app_font(600, -2)
+	var cream := Color("fff6e2")
+	var looks: Dictionary = {"Button": [cream, MENU_INK, 26, 26.0, 9.0], "PrimaryButton": [Color("f5a83a"), MENU_INK, 28, 26.0, 9.0],
+		"DangerButton": [Color("e2574c"), Color.WHITE, 26, 26.0, 9.0], "SmallButton": [cream, MENU_INK, 20, 16.0, 5.0],
+		"OptionButton": [cream, MENU_INK, 21, 18.0, 5.0]}
+	for type: String in looks:
+		var l: Array = looks[type]
+		t.set_font("font", type, bold)
+		t.set_font_size("font_size", type, l[2])
+		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			var fill: Color = l[0]
+			if state == "hover":
+				fill = fill.lerp(Color("ffd98a"), 0.55) if type != "DangerButton" else fill.lightened(0.15)
+			elif state == "disabled":
+				fill = Color("9c93a8")
+			var box := CartoonBox.make(fill, 18, 5, 2.0 if state.ends_with("pressed") else 6.0, l[3], l[4])
+			box.ink = MENU_INK
+			t.set_stylebox(state, type, box)
+		t.set_stylebox("focus", type, StyleBoxEmpty.new())
+		for c: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+			t.set_color(c, type, l[1])
+		t.set_color("font_disabled_color", type, Color(MENU_INK, 0.55))
+	var panel := CartoonBox.make(Color("3a2b63"), 28, 6, 9.0, 28.0, 22.0)
+	panel.ink = MENU_INK
+	t.set_stylebox("panel", "PanelContainer", panel)
+	var card := CartoonBox.make(Color("54418c"), 18, 4, 4.0, 14.0, 7.0)
+	card.ink = MENU_INK
+	t.set_stylebox("panel", "CardPanel", card)
+	t.set_font("font", "TitleLabel", bold)
+	t.set_color("font_color", "TitleLabel", cream)
+	t.set_color("font_outline_color", "TitleLabel", MENU_INK)
+	t.set_font_size("font_size", "TitleLabel", 42)
+	t.set_font("font", "HeadingLabel", bold)
+	t.set_color("font_color", "MutedLabel", Color("d6cbee"))
+	t.set_font_size("font_size", "MutedLabel", 20)
+	t.set_color("font_color", "LinkButton", Color("d6cbee"))
+	_menu_theme = t
+	return t
+
+
 ## Motyw HUD-a w grze: wspólny motyw + okrągła gruba czcionka i "naklejki" (CartoonBox).
 ## Warianty paneli: CartoonPanel (biały), CartoonYellow, CartoonGreen, CartoonRed, HelpPanel
 ## (ciemny, pasek skrótów); KeyCap + KeyLabel (klawisz); HudSmallLabel (dopiski), HudLightLabel

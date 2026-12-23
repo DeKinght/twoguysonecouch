@@ -1007,7 +1007,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.215332, 0)
 shape = SubResource("BoxShape3D_i8x5f")
 
 [node name="BoxEnd3" type="StaticBody3D" parent="Workshop" unique_id=581846935]
-transform = Transform3D(0.7547096, 0, 0.656059, 0, 1, 0, -0.656059, 0, 0.7547096, 8.86, 0.005, 8.55)
+transform = Transform3D(0.7547096, 0, 0.656059, 0, 1, 0, -0.656059, 0, 0.7547096, 8.4, 0.005, 7.52)
 collision_mask = 0
 
 [node name="Model" parent="Workshop/BoxEnd3" unique_id=152068465 instance=ExtResource("18_tjaa7")]

@@ -1,6 +1,6 @@
 class_name ShaderWarmup
 extends RefCounted
-## Rozgrzewka shaderów zaraz po wygenerowaniu miasta (pod paskiem wczytywania).
+## Rozgrzewka shaderów zaraz po wygenerowaniu miasta (pod ekranem wczytywania).
 ##
 ## Nowe miasto to kilkadziesiąt nowych potoków graficznych (materiały budynków, ogrodów, aut,
 ## przebiegi cieni). Godot kompiluje je w tle dopiero wtedy, gdy rzecz pierwszy raz trafi
@@ -87,6 +87,18 @@ static func run(city: Node3D, area: Rect2) -> void:
 		calm = calm + 1 if now == last else 0
 		last = now
 	_finish(view)
+
+
+## Czeka, aż ucichnie kompilacja tego, co już widać na ekranie (krótko, najwyżej `limit` ms).
+static func settle(tree: SceneTree, limit: int = 2500) -> void:
+	var start: int = Time.get_ticks_msec()
+	var last: int = -1
+	var calm: int = 0
+	while available() and calm < CALM_FRAMES and Time.get_ticks_msec() - start < limit:
+		await tree.process_frame
+		var now: int = compilations()
+		calm = calm + 1 if now == last else 0
+		last = now
 
 
 static func _finish(view: SubViewport) -> void:

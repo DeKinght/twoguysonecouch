@@ -15,6 +15,7 @@ var _stand: Dictionary = {}       ## id -> skąd widać towar
 func _ready() -> void:
 	Company.save_path = SAVE
 	DirAccess.remove_absolute(SAVE)
+	Company.load_save()  # w pamięci jest jeszcze slot gracza
 	var seen: Dictionary = {}
 	var before: Dictionary = {}
 	for i in 2000:
