@@ -1021,7 +1021,113 @@ SHOP = [
     lambda: banner([(206, "OKAZJE", 128, "hud", INKD), (326, "grzeb śmiało", 66, "handwriting", RED)], YEL),
     calendar,
 ]
-SHEETS = {"sklep": (SHOP, "sklep"), "sprzet": (GEAR, "sprzet"), "dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+def month_worker():
+    def draw(d):
+        R(d, 136, 128, 376, 372, (206, 168, 84, 255), 8); R(d, 152, 144, 360, 356, (238, 226, 200, 255), 4)
+        E(d, 256, 222, 44, 48, (120, 112, 104, 255)); PG(d, [(180, 356), (196, 296), (232, 274), (280, 274), (316, 296), (332, 356)], (120, 112, 104, 255)); text(d, (256, 226), "?", font("hud", 70), CREAM)
+    return poster((52, 92, 130, 255), [(56, "PRACOWNIK", 52, "hud", None), (100, "MIESIĄCA", 44, "hud", YEL), (414, "konkurs unieważniony", 44, "handwriting", None), (458, "(brak pracy)", 40, "handwriting", YEL)], draw, CREAM)
+
+
+def dishes_rota():
+    def draw(d):
+        for j in range(6):
+            LN(d, [(70, 134 + j * 52), (442, 134 + j * 52)], INKD, 4)
+        for x in (70, 208, 266, 324, 382, 442):
+            LN(d, [(x, 134), (x, 394)], INKD, 4)
+        for i, t in enumerate(("pn", "wt", "śr", "czw")):
+            text(d, (237 + i * 58, 160), t, font("hud", 28), INKD)
+        for j, t in enumerate(("Zenek", "Kazik", "Młody", "Szef")):
+            text(d, (139, 212 + j * 52), t, font("handwriting", 40), INKD)
+            for i in range(4):
+                x, y = 237 + i * 58, 212 + j * 52
+                if j == 2:
+                    LN(d, [(x - 13, y), (x - 3, y + 11), (x + 14, y - 13)], (54, 140, 74, 255), 7)
+                elif (i + j) % 3 and j < 3:
+                    LN(d, [(x - 11, y - 11), (x + 11, y + 11)], RED, 7); LN(d, [(x + 11, y - 11), (x - 11, y + 11)], RED, 7)
+        text(d, (324, 368), "zwolniony", font("handwriting", 38), RED)
+    return poster(CREAM, [(60, "GRAFIK ZMYWANIA", 50, "hud", None), (104, "tak, dotyczy też kubków", 36, "handwriting", RED), (440, "Młody, jesteś wielki", 42, "handwriting", (54, 140, 74, 255))], draw)
+
+
+def sofa_ic(d, x, y, k, c, c2):
+    R(d, x - 120 * k, y - 78 * k, x + 120 * k, y + 20 * k, c2, 22 * k); R(d, x - 130 * k, y - 14 * k, x + 130 * k, y + 52 * k, c, 16 * k)
+    for s in (-1, 1):
+        R(d, x + s * 128 * k - 26 * k, y - 44 * k, x + s * 128 * k + 26 * k, y + 56 * k, c, 18 * k); R(d, x + s * 100 * k - 9 * k, y + 54 * k, x + s * 100 * k + 9 * k, y + 76 * k, INKD, 3)
+
+
+def sofa_movie():
+    def draw(d):
+        E(d, 256, 232, 128, 128, (246, 196, 52, 255)); PG(d, [(54, 372), (190, 268), (320, 268), (458, 372)], (70, 44, 70, 255)); sofa_ic(d, 256, 276, .92, RED, (150, 40, 34, 255))
+        for x in (218, 294):
+            E(d, x, 234, 15, 19, CREAM); E(d, x, 238, 7, 9, INKD)
+    return poster((50, 30, 56, 255), [(64, "KANAPA 2", 74, "hud", YEL), (412, "TYM RAZEM WNOSIMY", 38, "hud", None), (456, "w kinach obok klatki schodowej", 32, "handwriting", YEL)], draw, CREAM, (246, 196, 52, 255))
+
+
+def beach():
+    def draw(d):
+        R(d, 40, 8, 472, 260, (150, 212, 226, 255), 10); d.rectangle([40 * K, 220 * K, 472 * K, 330 * K], fill=(56, 146, 170, 255)); PG(d, [(40, 330), (472, 296), (472, 494), (40, 494)], (240, 208, 140, 255)); E(d, 392, 84, 40, 40, (250, 208, 90, 255))
+        LN(d, [(150, 392), (166, 300), (204, 214)], (130, 86, 54, 255), 18)
+        for a in (-2.7, -2.1, -1.2, -.5, .15, 3.0):
+            x, y = 204 + 100 * math.cos(a), 208 + 62 * math.sin(a); PG(d, [(204, 208), ((204 + x) / 2 - 12 * math.sin(a), (208 + y) / 2 - 22), (x, y + 18), ((204 + x) / 2, (208 + y) / 2 + 8)], (66, 138, 78, 255))
+        sofa_ic(d, 330, 372, .52, RED, (160, 44, 36, 255))
+    return poster((240, 208, 140, 255), [(56, "URLOP!", 78, "hud", CREAM), (440, "wniosek rozpatrzymy", 42, "handwriting", None), (476, "w 2031", 40, "hud", RED)], draw)
+
+
+def disco_crane():
+    def draw(d):
+        for i in range(10):
+            a = math.pi * (1 + i / 9); PG(d, [(256, 330), (256 + 330 * math.cos(a - .06), 330 + 330 * math.sin(a - .06)), (256 + 330 * math.cos(a + .06), 330 + 330 * math.sin(a + .06))], (150, 60, 140, 255))
+        LN(d, [(148, 400), (148, 176), (388, 176)], YEL, 16); LN(d, [(148, 226), (204, 176)], YEL, 9); LN(d, [(330, 176), (330, 226)], CREAM, 5); E(d, 330, 268, 44, 44, (206, 216, 226, 255))
+        for i in range(-2, 3):
+            LN(d, [(290 + abs(i) * 5, 268 + i * 16), (370 - abs(i) * 5, 268 + i * 16)], (120, 136, 156, 255), 3); LN(d, [(330 + i * 16, 228 + abs(i) * 5), (330 + i * 16, 308 - abs(i) * 5)], (120, 136, 156, 255), 3)
+        R(d, 40, 384, 472, 504, (90, 34, 96, 255), 10); R(d, 40, 384, 472, 420, (90, 34, 96, 255))
+    im = poster((90, 34, 96, 255), [(74, "DISCO DŹWIG", 66, "hud", YEL), (420, "„Podnieś mnie”", 52, "handwriting", None), (468, "TRASA: PARTER I PIĘTRO", 30, "hud", YEL)], draw, CREAM)
+    m = Image.new("L", im.size, 0); ImageDraw.Draw(m).rounded_rectangle([40 * K, 8 * K, 472 * K, 504 * K], 10 * K, fill=255)
+    im.putalpha(m)
+    return im
+
+
+def snore_rank():
+    def draw(d):
+        for i, (n, h, c) in enumerate((("Kazik", 88, (246, 196, 52, 255)), ("Zenek", 220, RED), ("Młody", 40, (92, 150, 200, 255)))):
+            x = 138 + i * 118
+            R(d, x - 42, 388 - h, x + 42, 388, c, 6); text(d, (x, 412), n, font("handwriting", 38), INKD); text(d, (x, 370), ("71 dB", "104 dB", "12 dB")[i], font("hud", 22), INKD if i != 1 else CREAM)
+        LN(d, [(80, 390), (432, 390)], INKD, 5)
+        for x, y, z in ((318, 176, 40), (350, 142, 54), (392, 108 + 6, 30)):
+            text(d, (x, y), "Z", font("hud", z), (92, 110, 130, 255))
+    return poster((226, 236, 224, 255), [(58, "RANKING CHRAPANIA", 46, "hud", None), (464, "Zenek liczony jak młot udarowy", 36, "handwriting", RED)], draw)
+
+
+def pierogi():
+    return poster((250, 226, 120, 255), [(100, "KTO ZJADŁ", 62, "hud", None), (176, "MOJE PIEROGI?!", 58, "hud", RED), (262, "Ja. Dobre były.", 54, "handwriting", (38, 96, 150, 255)), (330, "A PODPIS?", 46, "hud", RED), (396, "nie.", 58, "handwriting", (38, 96, 150, 255)), (460, "+1", 48, "handwriting", (54, 140, 74, 255))])
+
+
+def team_photo():
+    def draw(d):
+        R(d, 66, 34, 446, 392, (158, 206, 220, 255), 4); d.rectangle([66 * K, 306 * K, 446 * K, 392 * K], fill=(150, 142, 134, 255))
+        R(d, 92, 150, 330, 326, (246, 240, 226, 255), 10); R(d, 326, 206, 420, 326, (246, 240, 226, 255), 16); R(d, 350, 220, 408, 262, (90, 120, 140, 255), 6); sofa_ic(d, 206, 236, .5, RED, (150, 40, 34, 255))
+        for x in (150, 372):
+            E(d, x, 330, 30, 30, INKD); E(d, x, 330, 13, 13, (190, 190, 186, 255))
+        for x, c, h in ((228, (196, 54, 44, 255), 0), (306, (54, 120, 90, 255), 14)):
+            R(d, x - 26, 282 - h, x + 26, 372, c, 12); R(d, x - 22, 326 - h, x + 22, 384, (44, 70, 110, 255), 8); E(d, x, 256 - h, 23, 25, (240, 190, 150, 255)); d.pieslice([(x - 28) * K, (222 - h) * K, (x + 28) * K, (278 - h) * K], 180, 360, fill=YEL)
+            E(d, x - 8, 257 - h, 3, 4, INKD); E(d, x + 8, 257 - h, 3, 4, INKD)
+    return poster((250, 246, 236, 255), [(446, "pierwsza kanapa. doniesiona!", 40, "handwriting", None)], draw)
+
+
+CREW = [
+    lambda: banner([(178, "POKÓJ EKIPY", 82, "hud", INKD), (278, "pukać", 78, "hud", RED), (366, "albo i nie", 56, "handwriting", INKD)], YEL),
+    lambda: banner([(212, "GARDEROBA", 82, "hud", YEL), (324, "z roboczego w robocze", 52, "handwriting", None)], (44, 58, 78, 255)),
+    month_worker,
+    lambda: banner([(172, "LODÓWKA", 88, "hud", RED), (264, "cudzego nie ruszać", 50, "hud", INKD), (358, "Zenek, to o tobie", 54, "handwriting", (38, 96, 150, 255))], CREAM),
+    dishes_rota,
+    lambda: banner([(174, "CISZA NOCNA", 78, "hud", None), (272, "22:00 - 6:00", 80, "hud", YEL), (368, "nie dotyczy chrapania", 50, "handwriting", None)], NAVY),
+    sofa_movie, beach, disco_crane,
+    lambda: banner([(170, "Wi-Fi: KANAPA", 68, "hud", INKD), (262, "hasło: kanapa1", 60, "hud", (38, 96, 150, 255)), (358, "(nie zgadniecie)", 54, "handwriting", RED)], CREAM),
+    lambda: banner([(176, "KTO NIE ZMYWA", 64, "hud", None), (276, "TEN NOSI PIANINO", 56, "hud", YEL), (368, "na czwarte, bez windy", 50, "handwriting", None)], (196, 54, 44, 255)),
+    snore_rank, pierogi, team_photo,
+    lambda: banner([(196, "DRZEMKA", 108, "hud", None), (292, "W TOKU", 70, "hud", YEL), (376, "budzić tylko na obiad", 46, "handwriting", None)], GREEN),
+    lambda: banner([(180, "GÓRA: MŁODY", 70, "hud", INKD), (270, "DÓŁ: KTO PIERWSZY", 50, "hud", RED), (364, "obok: Zenek (chrapie)", 48, "handwriting", INKD)], CREAM),
+]
+SHEETS = {"ekipa": (CREW, "ekipa"), "sklep": (SHOP, "sklep"), "sprzet": (GEAR, "sprzet"), "dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def main():

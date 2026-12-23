@@ -198,6 +198,9 @@ func _setup_runtime(layout: Node3D) -> void:
 	var shop := ShopRoom.new()  # pokój z bojlerem: meble i dekoracje sklepu
 	shop.name = "ShopRoom"
 	add_child(shop)
+	var staff := StaffRoom.new()  # piętro: szatnia, aneks, sypialnia ekipy
+	staff.name = "StaffRoom"  # stała nazwa: są w nim drzwi (RPC)
+	add_child(staff)
 	var rack := GearRack.new()  # i towar na nich
 	rack.name = "GearRack"
 	add_child(rack)
