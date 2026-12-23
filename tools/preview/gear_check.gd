@@ -53,6 +53,18 @@ func _pockets() -> void:
 	_check("klawisz 1 wyjmuje do ręki", me.gear.active_id() == "tasma")
 	await _tap("pocket_2")
 	_check("klawisz 2 zamienia", me.gear.active_id() == "folia")
+	await _tap("drop_gear")
+	await _wait(0.3)
+	_check("G wyrzuca to, co w ręku", me.gear.active_id() == "" and me.gear.slots[1].is_empty() and gear.get_children().any(func(n: Node) -> bool: return n is GearItem and (n as GearItem).id() == "folia"))
+	await _tap("drop_gear")
+	await _wait(0.3)
+	_check("G z pustymi rękami opróżnia kieszeń", me.gear.slots[0].is_empty())
+	for n: Node in gear.get_children():
+		if n is GearItem:
+			gear.server_remove(n as GearItem)
+	gear.server_give(me, "tasma")
+	gear.server_give(me, "folia")
+	await _tap("pocket_2")
 	var chair: Grabbable = _thing(Vector3(0.6, 0.6, 0.6), 8.0, Vector3(0, Y + 0.31, -1.4))
 	await _look(chair.global_position)
 	_check("ze sprzętem w ręku nie łapie się mebli", me.grabber.looked_at == null)
@@ -540,6 +552,10 @@ func _press(action: String, seconds: float) -> void:
 func _reset() -> void:
 	Input.action_release("grab")
 	me.grabber.release()
+	for i in 40:  # po poprzedniej próbie mógł jeszcze leżeć
+		if not me.is_down():
+			break
+		await _wait(0.25)
 	me.global_position = Vector3(0, Y + 0.05, 0)
 	me.velocity = Vector3.ZERO
 	me.rotation.y = 0.0

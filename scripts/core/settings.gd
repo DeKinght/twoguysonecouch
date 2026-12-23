@@ -7,6 +7,10 @@ signal changed
 
 const PATH: String = "user://settings.cfg"
 
+## Zmiana domyślnych klawiszy: zapis ze starszą wersją nie przywraca starych (akcja -> dawny klawisz).
+const KEYS_VERSION: int = 2
+const MOVED_KEYS: Dictionary = {"shove": "key:66", "flop": "key:71"}
+
 ## Akcje do przypisania w ustawieniach: [nazwa akcji, opis].
 const ACTIONS: Array = [
 	["move_forward", "Do przodu"],
@@ -22,6 +26,7 @@ const ACTIONS: Array = [
 	["interact", "Użyj (drzwi, brama, auto)"],
 	["pocket_1", "Kieszeń 1: wyjmij / schowaj sprzęt"],
 	["pocket_2", "Kieszeń 2: wyjmij / schowaj sprzęt"],
+	["drop_gear", "Wyrzuć sprzęt z ręki albo kieszeni"],
 	["shove", "Popchnij kumpla"],
 	["flop", "Padnij (ragdoll)"],
 	["fork_up", "Widły w górę (wózek widłowy)"],
@@ -408,6 +413,7 @@ func _save() -> void:
 	cfg.set_value("game", "traffic_level", traffic_level)
 	cfg.set_value("player", "look", look)
 	cfg.set_value("player", "save_slot", save_slot)
+	cfg.set_value("input", "version", KEYS_VERSION)
 	for entry: Array in ACTIONS:
 		var action: String = entry[0]
 		var parts: PackedStringArray = []
@@ -435,6 +441,8 @@ func _load() -> void:
 	for entry: Array in ACTIONS:
 		var action: String = entry[0]
 		if not cfg.has_section_key("input", action):
+			continue
+		if int(cfg.get_value("input", "version", 1)) < KEYS_VERSION and str(cfg.get_value("input", action)) == MOVED_KEYS.get(action, ""):
 			continue
 		var events: Array[InputEvent] = []
 		for s: String in str(cfg.get_value("input", action)).split(",", false):

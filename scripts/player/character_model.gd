@@ -83,6 +83,11 @@ var ragdoll: Ragdoll
 ## Obrót głowy w lewo/prawo [rad] dokładany po animacji (np. rozglądanie się w aucie).
 var look_yaw: float = 0.0
 const MAX_HEAD_YAW: float = deg_to_rad(80.0)
+## Pochylenie głowy [rad], + = w górę: tam, gdzie patrzy gracz. Część bierze szyja, żeby głowa nie łamała się w karku.
+var look_pitch: float = 0.0
+const MAX_HEAD_UP: float = deg_to_rad(42.0)
+const MAX_HEAD_DOWN: float = deg_to_rad(48.0)
+const NECK_PART: float = 0.35
 
 ## Trwająca emotka ("" = brak). Dopóki jest ustawiona, update_state nie zmienia animacji
 ## (poza przewróceniem i siedzeniem). Ustawia ją Emotes przez play_emote / stop_emote.
@@ -165,11 +170,25 @@ func update_state(speed: float, crouch: float, on_floor: bool, down: bool, holdi
 
 ## Po nałożeniu animacji: dokręcamy głowę w stronę, w którą patrzy gracz (z limitem szyi).
 func _apply_look() -> void:
+	if absf(look_pitch) > 0.001 and _state != "fall" and emote == "":
+		var pitch: float = clampf(look_pitch, -MAX_HEAD_DOWN, MAX_HEAD_UP)
+		_tilt(skeleton.find_bone(bone_name("Neck")), pitch * NECK_PART)
+		_tilt(skeleton.find_bone(_head_bone), pitch * (1.0 - NECK_PART))
 	if absf(look_yaw) < 0.001:
 		return
 	var head: int = skeleton.find_bone(_head_bone)
 	var yaw: float = clampf(wrapf(look_yaw, -PI, PI), -MAX_HEAD_YAW, MAX_HEAD_YAW)
 	skeleton.set_bone_pose_rotation(head, Quaternion(Vector3.UP, yaw) * skeleton.get_bone_pose_rotation(head))
+
+
+## Pochyla kość wokół poprzecznej osi postaci (niezależnie od tego, jak ustawiły ją animacja i rodzic).
+func _tilt(bone: int, angle: float) -> void:
+	if bone < 0:
+		return
+	var side := Vector3.RIGHT if _imported == null else Vector3.LEFT  # model z pliku patrzy w +Z
+	var parent: int = skeleton.get_bone_parent(bone)
+	var axis: Vector3 = side if parent < 0 else skeleton.get_bone_global_pose(parent).basis.orthonormalized().inverse() * side
+	skeleton.set_bone_pose_rotation(bone, Quaternion(axis.normalized(), angle) * skeleton.get_bone_pose_rotation(bone))
 
 
 func play_state(state: String) -> void:

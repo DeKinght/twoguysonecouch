@@ -24,7 +24,7 @@ const SOUND_DIR: String = "res://assets/audio/van/"
 enum { SEAT_DRIVER, SEAT_PASSENGER }
 const SEAT_COUNT: int = 4  ## 0 = kierowca, reszta = pasażerowie
 
-# --- Stawianie na koła (B przy przewróconym aucie) ---
+# --- Stawianie na koła (F przy przewróconym aucie) ---
 ## Auto jest przewrócone, gdy jego "góra" odchyla się od pionu o więcej niż ~60°.
 const TIPPED_UP_DOT: float = 0.5
 ## Przewrócone auto da się postawić tylko, gdy prawie stoi [m/s].

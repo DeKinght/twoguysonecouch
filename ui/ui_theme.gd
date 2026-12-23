@@ -100,6 +100,11 @@ static func menu_theme() -> Theme:
 	t.set_color("font_color", "MutedLabel", Color("d6cbee"))
 	t.set_font_size("font_size", "MutedLabel", 20)
 	t.set_color("font_color", "LinkButton", Color("d6cbee"))
+	t.set_icon("arrow", "OptionButton", load("res://assets/ui/menu/strzalka_dol.svg"))
+	t.set_constant("arrow_margin", "OptionButton", 14)
+	var toast := CartoonBox.make(cream, 18, 5, 6.0, 24.0, 10.0)
+	toast.ink = MENU_INK
+	t.set_stylebox("panel", "PillPanel", toast)
 	_menu_theme = t
 	return t
 

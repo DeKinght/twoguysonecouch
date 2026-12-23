@@ -623,7 +623,7 @@ func shove_target(from: Vector3, forward: Vector3, reach: float) -> Pedestrian:
 	return best
 
 
-## Gracz popycha pieszego (B). impulse - jak przy popchnięciu gracza.
+## Gracz popycha pieszego (F). impulse - jak przy popchnięciu gracza.
 func request_shove(ped: Pedestrian, impulse: Vector3, hit_height: float) -> void:
 	if is_host():
 		_server_shove(multiplayer.get_unique_id(), ped.id, impulse, hit_height)

@@ -29,7 +29,7 @@ ui/hud_compass.gd         Kompas u góry: ikonki Siedziby, odbioru, dostawy i bu
 ```
 
 ## Sterowanie
-WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, R (trzymaj) + mysz obracanie trzymanej rzeczy (kółko: przechył), PPM (przytrzymaj i puść, trzymając mebel) rzut, kółko myszy odległość, B popchnij kumpla, H (trzymaj) koło emotek, Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran.
+WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, R (trzymaj) + mysz obracanie trzymanej rzeczy (kółko: przechył), PPM (przytrzymaj i puść, trzymając mebel) rzut, kółko myszy odległość, 1/2 sprzęt z kieszeni, G wyrzuć sprzęt, F popchnij kumpla, X padnij, H (trzymaj) koło emotek, Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran.
 
 Auto: E patrząc na drzwi kabiny = wsiądź (kierowca po lewej, pasażer po prawej), E patrząc na tył paki = otwórz/zamknij
 (otwarte drzwi robią za rampę). W aucie: W gaz, S hamulec / wsteczny,
@@ -56,8 +56,8 @@ A/D skręt, Spacja ręczny, V kamera (zza auta / znad maski), Shift nitro, E wys
 - Potknięcie (`Player.stumble()`): 0,55 s zachwiania - 30% sterowania, kopnięcie, przechył kamery, przedmiot
   zostaje w rękach. Samo nigdy nie przewraca. Dźwięk: `assets/audio/player/stumble*.wav`
   (bez pliku - stęknięcie z popchnięcia). Wszystkie progi w grupie „Chaos” (`player.gd`).
-- **Zawsze przewraca** tylko: popchnięcie B, zderzenie z graczem, który też na nas biegnie (zbliżanie od 9 m/s), potrącenie
-  autem / vanem i upadek z wysoka (oraz G na życzenie).
+- **Zawsze przewraca** tylko: popchnięcie F, zderzenie z graczem, który też na nas biegnie (zbliżanie od 9 m/s), potrącenie
+  autem / vanem i upadek z wysoka (oraz X na życzenie).
 - **Uderzenie** (`Player.take_hit()`, od hosta `request_hit()`): 10% szansy na glebę (`knock_chance`, suwak w F4),
   inaczej zachwianie. Losuje właściciel postaci; w trakcie zachwiania kolejne uderzenia się nie liczą.
 - Co uderza / potyka (wykrywa właściciel postaci):
@@ -75,7 +75,7 @@ A/D skręt, Spacja ręczny, V kamera (zza auta / znad maski), Shift nitro, E wys
   ~35 kg (wolniej, bez sprintu, szarpie). Złapany leży, dopóki go trzymają; po swoim czasie leżenia może się
   wyrwać Spacją (potem 2 s spokoju). Kapsuła przeskakuje do ragdolla, gdy ten jest wyżej/niżej albo za przeszkodą
   (np. wrzucony na pakę), więc wstaje się tam, gdzie się leży.
-- **G - padnij**: ragdoll na żądanie. **B w biegu** (> 5 m/s): kumpel leci w powietrze i leży 0,5 s dłużej.
+- **X - padnij**: ragdoll na żądanie. **F w biegu** (> 5 m/s): kumpel leci w powietrze i leży 0,5 s dłużej.
   **Skok na głowę** kumpla: odbicie w górę, a on dostaje uderzenie.
 - **Strojenie na żywo - F4** (`scripts/core/chaos_tuning.gd`, autoload `ChaosTuning`): panel z suwakami
   dla ~30 parametrów ruchu, noszenia, gleby, potknięć i zderzeń. Zmiana działa od razu na wszystkie postacie
@@ -139,6 +139,10 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
 - Czy ładunek przeżywa jazdę: `godot --headless --path . --fixed-fps 60 res://tools/preview/cargo_check.tscn` (uruchom po zmianach w kolizjach auta albo rzeczy).
 - Czy przez każde drzwi w domach ze zleceń da się wejść: `tools/preview/house_door_check.tscn` (uruchom po zmianie mebli, okien albo drzwi).
 - Dojście do towaru w sklepie sprawdza `tools/preview/shop_reach_check.tscn` (uruchom po przestawieniu mebli).
+
+- Pierwsze zlecenie nowej firmy prowadzi karteczka `ui/hud_guide.gd` (krok wynika ze stanu gry, po rozliczeniu znika).
+- Modele z naszego generatora rysują się z obu stron (`scripts/core/two_sided.gd`), bo miejscami są wywrócone na lewą stronę.
+  Dziury w modelach wykrywa `tools/preview/face_check.tscn` (potrzebuje okna).
 
 ## Mapa i modele
 Mapę (lista `Net.LEVELS`) wybiera się w menu na stronie testu lokalnego; zwykła gra zawsze zaczyna w Siedzibie. Mebel do noszenia: wstaw `grabbable.tscn`,
@@ -302,7 +306,7 @@ zespołowe (Polska Punktualność, Ekipa Marzeń, Ekipa Remontowa).
 - **na hoście** (`server_add` / `server_max`): przeniesione kg, noszenie w pojedynkę, puszczenie
   wspólnego mebla, rzuty, zniszczone meble (`Grabbable`), dzwony i drift busem (`Van`),
   potrącenia (`Van`, `TrafficCar` - `Player.request_knockdown` zwraca, czy przewrócenie poszło),
-  popchnięcia B (`Player._server_shove`);
+  popchnięcia F (`Player._server_shove`);
 - **przy rozliczeniu** (`AwardTracker.server_finish`, woła `JobComputer._server_finish`): szkody
   w zł z `Ledger`, dowiezione i postawione na konturze (`JobSession.credit_by_peer` - liczy się
   ostatni trzymający). Host prosi klientów o ich statystyki (czeka max 1,5 s), losuje remisy,

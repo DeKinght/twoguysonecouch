@@ -392,7 +392,7 @@ func _build_join_page() -> Control:
 	box.add_child(_muted("Wybierz lobby z listy albo wpisz kod od kumpla."))
 
 	_lobby_list = ItemList.new()
-	_lobby_list.custom_minimum_size = Vector2(0, 220)
+	_lobby_list.custom_minimum_size = Vector2(0, 190)
 	_lobby_list.item_activated.connect(func(_i: int) -> void: _on_join_selected())
 	box.add_child(_lobby_list)
 
@@ -525,7 +525,8 @@ func _toast(message: String, is_error: bool = false) -> void:
 	if message == "":
 		return
 	_toast_label.text = message
-	_toast_label.add_theme_color_override("font_color", UITheme.DANGER_HOVER if is_error else UITheme.TEXT)
+	_toast_label.add_theme_color_override("font_color", Color("c23b2e") if is_error else UITheme.MENU_INK)
+	_toast_label.add_theme_font_size_override("font_size", 25)
 	_toast_panel.visible = true
 	_toast_panel.modulate.a = 1.0
 	if _toast_tween != null:

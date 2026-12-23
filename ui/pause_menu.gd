@@ -18,7 +18,7 @@ func _ready() -> void:
 
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.theme = UITheme.get_theme()
+	root.theme = UITheme.menu_theme()
 	add_child(root)
 
 	var dim := ColorRect.new()
@@ -39,7 +39,9 @@ func _ready() -> void:
 	box.add_child(_main_page)
 	_settings_page = _build_settings_page()
 	box.add_child(_settings_page)
-	add_child(ClickSounds.new())
+	var clicks := ClickSounds.new()
+	clicks.cursor = true
+	add_child(clicks)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -63,6 +65,7 @@ func open() -> void:
 	visible = true
 	Settings.menu_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	ComputerScreen.set_cursor(true)
 	_show_main()
 	_panel.pivot_offset = _panel.size * 0.5
 	_panel.scale = Vector2.ONE * 0.94
@@ -73,6 +76,7 @@ func open() -> void:
 func close() -> void:
 	visible = false
 	Settings.menu_open = false
+	ComputerScreen.set_cursor(Net.input_locked)  # pod spodem może być podsumowanie
 	if not Net.input_locked:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -96,7 +100,7 @@ func _build_main_page() -> VBoxContainer:
 
 	page.add_child(_button("WRÓĆ DO GRY", "PrimaryButton", close))
 	page.add_child(_button("USTAWIENIA", "", _show_settings))
-	page.add_child(_button("UNSTUCK - WRÓĆ NA SPAWN", "", _on_unstuck_pressed))
+	page.add_child(_button("ZACIĄŁEM SIĘ, ODSTAW MNIE", "", _on_unstuck_pressed))
 	_new_button = _button("NOWA FIRMA", "", _on_new_company)
 	page.add_child(_new_button)
 	_leave_button = _button("WYJDŹ DO MENU", "", _on_leave_pressed)
@@ -123,6 +127,7 @@ func _button(text: String, variation: String, on_pressed: Callable) -> Button:
 	if variation != "":
 		button.theme_type_variation = variation
 	button.pressed.connect(on_pressed)
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	UITheme.juice(button)
 	return button
 

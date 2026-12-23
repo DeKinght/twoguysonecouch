@@ -502,6 +502,8 @@ func _physics_process(delta: float) -> void:
 	if couch != null:
 		_stop_held()
 		return
+	if Input.is_action_just_pressed("drop_gear") and _drop():
+		return
 	if active >= 0:
 		_aimed = _aim()
 		_tool(delta)
@@ -510,6 +512,22 @@ func _physics_process(delta: float) -> void:
 	_stop_reel()
 	_big(delta)
 	_crank()
+
+
+## Wyrzuca pod nogi to, co jest w ręku, a z pustymi rękami - ostatnią zajętą kieszeń.
+func _drop() -> bool:
+	var slot: int = active
+	if slot < 0:
+		slot = 1 if not slots[1].is_empty() else 0
+	if slots[slot].is_empty():
+		return false
+	if active_id() == "hak" and world().is_hooked(_peer()):
+		world().request("unhook")
+	if slot != active:
+		world().request("hand", [slot])
+	var dir: Vector3 = -player.global_basis.z
+	world().request("toss", [player.camera.global_position + dir * 0.5 + Vector3.DOWN * 0.35, dir * 1.4 + player.velocity * 0.5])
+	return true
 
 
 func _stop_held() -> void:
@@ -791,7 +809,7 @@ func prompt() -> Array:
 	var extra: String = why if why != "" else ("trzymaj: " if float(info.get("hold", 0.0)) > 0.0 else "") + use
 	if info.has("alt"):
 		extra += "   [%s] %s" % [Settings.event_text("rotate"), info["alt"]]
-	extra += "   [%s] rzuć" % Settings.event_text("throw")
+	extra += "   [%s] rzuć   [%s] wyrzuć" % [Settings.event_text("throw"), Settings.event_text("drop_gear")]
 	return [Settings.event_text("grab"), info["name"], extra]
 
 

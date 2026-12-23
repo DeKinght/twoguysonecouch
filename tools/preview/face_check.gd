@@ -63,17 +63,21 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+static var _paints: Dictionary = {}
+
+
 ## Przód zielony, tył czerwony; materiał dwustronny nie ma dziur, przezroczysty - niebieski.
 static func _paint(src: Material) -> ShaderMaterial:
 	var base := src as BaseMaterial3D
 	var two: bool = base != null and base.cull_mode == BaseMaterial3D.CULL_DISABLED
 	var glass: bool = base != null and base.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
-	var mat := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = "shader_type spatial; render_mode unshaded, cull_disabled; void fragment() { ALBEDO = %s; }" % \
-			("vec3(0.0, 0.0, 1.0)" if glass else ("vec3(0.0, 1.0, 0.0)" if two else "FRONT_FACING ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)"))
-	mat.shader = sh
-	return mat
+	var color: String = "vec3(0.0, 0.0, 1.0)" if glass else ("vec3(0.0, 1.0, 0.0)" if two else "FRONT_FACING ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)")
+	if not _paints.has(color):
+		var sh := Shader.new()
+		sh.code = "shader_type spatial; render_mode unshaded, cull_disabled; void fragment() { ALBEDO = %s; }" % color
+		_paints[color] = ShaderMaterial.new()
+		_paints[color].shader = sh
+	return _paints[color]
 
 
 static func _wrong(img: Image) -> float:

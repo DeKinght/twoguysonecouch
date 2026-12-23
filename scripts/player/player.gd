@@ -9,7 +9,7 @@ extends CharacterBody3D
 ## PRZEWRACANIE: przez `down_duration` sekund gracz nie steruje, a postać to prawdziwy
 ## ragdoll (Ragdoll, liczony u każdego gracza osobno). Kapsuła idzie za miednicą, kamera
 ## jest "w głowie" ragdolla. Potem postać wstaje (płynny powrót do animacji, chwilę bez sprintu).
-## Przewrócić może uderzenie ciężkiego przedmiotu, upadek z wysoka albo popchnięcie (B).
+## Przewrócić może uderzenie ciężkiego przedmiotu, upadek z wysoka albo popchnięcie (F).
 
 ## Kroki: jeden plik = JEDEN krok. Na każdą nawierzchnię (Surfaces.ALL) pliki
 ## <nawierzchnia>.wav, <nawierzchnia>_2.wav ... (też .ogg/.mp3) - losowany przy każdym kroku.
@@ -64,7 +64,7 @@ const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 @export var down_duration: float = 2.5
 ## Prędkość lądowania [m/s], od której upadek przewraca.
 @export var fall_knockdown_speed: float = 9.0
-## Zasięg popchnięcia (klawisz B) i czas leżenia popchniętego.
+## Zasięg popchnięcia (klawisz F) i czas leżenia popchniętego.
 @export var shove_reach: float = 2.0
 @export var shove_down_duration: float = 2.0
 @export var shove_cooldown: float = 1.0
@@ -128,7 +128,7 @@ const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 @export var slope_min_angle: float = 12.0
 ## Poniżej tej masy na osobę [kg] schody są bezpieczne.
 @export var slope_min_mass: float = 15.0
-## Popchnięcie (B) w biegu (szybciej niż to [m/s]): poziomy impuls, podrzut i dłuższe leżenie.
+## Popchnięcie (F) w biegu (szybciej niż to [m/s]): poziomy impuls, podrzut i dłuższe leżenie.
 @export var shove_sprint_speed: float = 5.0
 @export var shove_sprint_impulse: float = 4.3
 @export var shove_sprint_lift: float = 1.9
@@ -1371,7 +1371,7 @@ func _update_ragdoll_camera(delta: float) -> void:
 	camera.global_transform = normal.interpolate_with(_rag_cam_tf, _rag_cam_w)
 
 
-# --- Popchnięcie (B) ----------------------------------------------------------------
+# --- Popchnięcie (F) ----------------------------------------------------------------
 
 func _try_shove() -> void:
 	var forward: Vector3 = -global_basis.z
@@ -1432,7 +1432,7 @@ func _shove_aim_height(other: Node3D) -> float:
 	return clampf(y - other.global_position.y, 0.15, stand_height)
 
 
-## Przewrócone auto obok gracza, które da się postawić na koła (B), albo null.
+## Przewrócone auto obok gracza, które da się postawić na koła (F), albo null.
 func _tipped_van_nearby() -> Van:
 	for node in get_tree().get_nodes_in_group("vehicles"):
 		var van := node as Van
@@ -1740,6 +1740,7 @@ func _update_model(seated: bool) -> void:
 	_model.update_state(0.0 if seated else _ground_speed, 0.0 if seated else crouch, net_on_floor,
 			net_down, net_holding, seated)
 	_model.look_yaw = (_seat_yaw if is_local else net_head_yaw) if seated else 0.0
+	_model.look_pitch = 0.0 if net_down else head.rotation.x
 
 
 ## Nazwa nad głową cudzej postaci.

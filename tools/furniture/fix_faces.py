@@ -1,5 +1,8 @@
 """Naprawa odwróconych ścianek w modelach .glb: trójkąt nawinięty przeciwnie do swoich normalnych gra ukrywa, więc widać
 przez niego na wylot. Skrypt odwraca kolejność wierzchołków w takich trójkątach (siatka, UV i normalne bez zmian).
+double() włącza rysowanie materiałów z obu stron: otwarte skorupy (kask, abażur) i części wywrócone na lewą stronę
+wyglądają wtedy normalnie, bo gra sama odwraca im oświetlenie. Oba kroki robi build.py po zapisie modelu;
+starszym plikom pomaga autoload TwoSided (ponowny import kilkuset modeli trwałby bardzo długo).
 python tools/furniture/fix_faces.py [-n] <plik.glb albo katalog> ...     (-n: tylko policz)
 """
 import glob
@@ -54,11 +57,28 @@ def fix(path, dry=False):
     return flipped, total
 
 
+def double(path):
+    raw = open(path, "rb").read()
+    n = struct.unpack_from("<I", raw, 12)[0]
+    g = json.loads(raw[20:20 + n])
+    if all(m.get("doubleSided") for m in g.get("materials", [])):
+        return False
+    for m in g["materials"]:
+        m["doubleSided"] = True
+    doc = json.dumps(g, separators=(",", ":")).encode()
+    doc += b" " * (-len(doc) % 4)
+    rest = raw[20 + n:]
+    open(path, "wb").write(raw[:8] + struct.pack("<I", 20 + len(doc) + len(rest)) + struct.pack("<I", len(doc)) + raw[16:20] + doc + rest)
+    return True
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
     dry = "-n" in args
     for a in [q for q in args if q != "-n"]:
         for f in sorted(glob.glob(os.path.join(a, "*.glb"))) if os.path.isdir(a) else [a]:
             k, n = fix(f, dry)
+            if not dry and double(f):
+                print(f"{f}: materiały z obu stron")
             if k:
                 print(f"{f}: {k} z {n} trójkątów {'odwróconych' if dry else 'naprawionych'}")
