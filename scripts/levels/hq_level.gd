@@ -693,6 +693,10 @@ func _start_session(pc: JobComputer, job: Dictionary) -> void:
 	stunts.name = "Stunts"
 	stunts.setup(job, pc.crew_size)
 	session.add_child(stunts)
+	# Telefon służbowy z fuchami ("World/Job/Calls").
+	var calls := JobCalls.new()
+	calls.name = "Calls"
+	session.add_child(calls)
 	# Trefny towar: radiowozy ("World/Job/Police").
 	if job.get("contraband", false):
 		var police := PoliceWatch.new()

@@ -187,6 +187,16 @@ static func compute_result(job: Dictionary, stats: Dictionary, damage: int, time
 		var bet: int = _r10(base * (won * DareCatalog.PAY + (DareCatalog.ALL_PAY if all else 0.0)))
 		lines.append(["Zakłady szefa (%d z %d%s)" % [won, show["of"], ", komplet!" if all else ""], bet])
 		extra += bet
+	# Telefon służbowy (JobCalls): fuchy płacą się jak numery, przegrany zakład trzeba oddać zawsze.
+	var phone: Dictionary = stats.get("calls", {})
+	var side: int = int(phone.get("earned", 0)) if delivered > 0 else 0
+	if side > 0:
+		lines.append(["Fuchy z telefonu (%d)" % phone["won"], side])
+		extra += side
+	var lost_bet: int = int(phone.get("fines", 0))
+	if lost_bet > 0:
+		lines.append(["Przegrany zakład z konkurencją", -lost_bet])
+		extra -= lost_bet
 	if not client.is_empty() and delivered > 0:
 		var mood: float = float(client.get("mood", 60.0))
 		var trait_name: String = String(ClientPersona.trait_info(trait_id)["name"]).to_lower()

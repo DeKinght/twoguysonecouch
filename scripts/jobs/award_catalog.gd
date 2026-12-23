@@ -80,6 +80,8 @@ const AWARDS: Array[Dictionary] = [
 			"stat": "throw_dist", "dir": "max", "min_value": 4.0, "text": "rzut na %.1f m", "color": C_BLUE},
 	{"id": "showman", "name": "Człowiek Cyrk", "joke": "Klient prosił o przeprowadzkę, nie o występ.",
 			"stat": "stunts", "dir": "max", "min_value": 6.0, "text": "numery: %d", "color": C_PINK},
+	{"id": "call_center", "name": "Centrala Telefoniczna", "joke": "Halo? Tak, bierzemy. Co bierzemy?",
+			"stat": "calls", "dir": "max", "min_value": 2.0, "text": "załatwione telefony: %d", "color": C_PINK},
 	{"id": "solo_carry", "name": "Sam Se Poniosę", "joke": "Kumple są dla słabych.",
 			"stat": "kg_solo", "dir": "max", "min_value": 40.0, "text": "%.0f kg w pojedynkę", "color": C_GREEN},
 	{"id": "unemployed", "name": "Bezrobotny Z Wyboru", "joke": "Moralne wsparcie też się liczy.",

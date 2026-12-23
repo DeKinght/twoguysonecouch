@@ -29,7 +29,7 @@ ui/hud_compass.gd         Kompas u góry: ikonki Siedziby, odbioru, dostawy i bu
 ```
 
 ## Sterowanie
-WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, R (trzymaj) + mysz obracanie trzymanej rzeczy (kółko: przechył), PPM (przytrzymaj i puść, trzymając mebel) rzut, kółko myszy odległość, 1/2 sprzęt z kieszeni, G wyrzuć sprzęt, F popchnij kumpla, X padnij, H (trzymaj) koło emotek, Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran.
+WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, R (trzymaj) + mysz obracanie trzymanej rzeczy (kółko: przechył), PPM (przytrzymaj i puść, trzymając mebel) rzut, kółko myszy odległość, 1/2 sprzęt z kieszeni, G wyrzuć sprzęt, F popchnij kumpla, X padnij, H (trzymaj) koło emotek, T odbierz telefon, Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran.
 
 Auto: E patrząc na drzwi kabiny = wsiądź (kierowca po lewej, pasażer po prawej), E patrząc na tył paki = otwórz/zamknij
 (otwarte drzwi robią za rampę). W aucie: W gaz, S hamulec / wsteczny,
@@ -255,6 +255,15 @@ Nowe pojawiają się po spaniu. Tablica jest w zapisie firmy (`Company.board`).
   rozsyła stan klientom); `hud_text()` dla HUD.
 - `JobComputer`: przyjęcie, warunki zakończenia (`finish_blocker()`), rozliczenie (`job_finished`).
 - Wypłata trafia na konto firmy (`Company`).
+
+## Telefon służbowy (`scripts/jobs/job_calls.gd`, `call_catalog.gd`, `ui/hud_phone.gd`)
+W trakcie zlecenia do 3 razy dzwoni ktoś z fuchą. **T** odbiera (dowolny gracz), nieodebrany nic nie kosztuje.
+- **Rodzaje** (`CallCatalog.KINDS`): pilna rzecz, paczka po drodze, klakson pod oknem, wspólny taniec, trzy numery, zakład
+  z konkurencją (przegrany kosztuje), jazda bez dzwona. Host dzwoni tylko z tym, co da się w tej chwili zrobić (`JobCalls._prepare`).
+- **Nowa kwestia** = wiersz w `CallCatalog.OFFERS`. Nowy rodzaj: wpis w `KINDS`, warunek w `_prepare` i liczenie w `_track`.
+- Zarobek trafia do rozliczenia (`compute_result`, "calls"). Cel w mieście: `CallMarker` i różowa ikona na kompasie.
+- Portrety: `tools/ui/telefon.py`, dźwięki: `tools/audio/phone_sounds.py`. Testy: `call_check -- <port>` (sam),
+  `call_check -- <port> host|join` (dwa procesy), zdjęcia: `call_view -- <katalog> <port>`.
 
 ## Dni, kredyt i bank (`scripts/core/company.gd`, `ui/computer/bank_app.gd`, `ui/loan_screen.gd`)
 Cel gry: spłacić 100 000 zł kredytu. Dzień kończy tylko sen: E przy łóżku w pokoju pracowniczym (`Bed`),

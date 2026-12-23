@@ -24,14 +24,13 @@ var _stamina: StaminaArc
 var _compass: HudCompass
 
 var _prompt_panel: PanelContainer
-var _prompt_key: PanelContainer
-var _prompt_key_label: Label
+var _prompt_key: KeyCap
 var _prompt_name: Label
 var _prompt_mass_box: HBoxContainer
 var _prompt_mass: Label
 var _prompt_price_box: HBoxContainer
 var _prompt_price: Label
-var _prompt_extra: Label
+var _prompt_extra: KeyText
 var _prompt_move: Label  ## plakietka "do przewiezienia"
 var _prompt_care: Label
 var _prompt_shown: bool = false
@@ -123,7 +122,11 @@ func _ready() -> void:
 	_root.add_child(notebook)
 	var stunts := HudStunts.new()
 	stunts.notebook = notebook
+	stunts.guide = guide
 	_root.add_child(stunts)
+	var phone := HudPhone.new()
+	phone.make_keycap = _keycap
+	_root.add_child(phone)
 	add_to_group("hud")
 	UITheme.ignore_mouse(_root)
 
@@ -194,19 +197,9 @@ func _stat(parent: Control, icon_name: String, side: float = ICON, variation: St
 	return label
 
 
-## Żółty klawisz z obrysem (np. "E", "LPM", "Tab").
-func _keycap(text: String) -> PanelContainer:
-	var key := PanelContainer.new()
-	key.theme_type_variation = "KeyCap"
-	key.custom_minimum_size = Vector2(34, 34)
-	key.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var label := Label.new()
-	label.theme_type_variation = "KeyLabel"
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.text = text
-	key.add_child(label)
-	return key
+## Klawisz z obrysem (np. "E", "LPM", "Tab"); z akcją wciska się razem z prawdziwym.
+func _keycap(text: String, action: String = "") -> KeyCap:
+	return KeyCap.make(text, action)
 
 
 ## Podskok z "plaśnięciem" - przy zmianie liczby albo pojawieniu się elementu.
@@ -243,7 +236,6 @@ func _build_prompt() -> void:
 	row.add_theme_constant_override("separation", 12)
 	_prompt_panel.add_child(row)
 	_prompt_key = _keycap("")
-	_prompt_key_label = _prompt_key.get_child(0) as Label
 	row.add_child(_prompt_key)
 	_prompt_name = Label.new()
 	_prompt_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -252,9 +244,7 @@ func _build_prompt() -> void:
 	_prompt_mass_box = _prompt_mass.get_parent() as HBoxContainer
 	_prompt_price = _stat(row, "coins", ICON_SMALL, "HudSmallLabel")
 	_prompt_price_box = _prompt_price.get_parent() as HBoxContainer
-	_prompt_extra = Label.new()
-	_prompt_extra.theme_type_variation = "HudSmallLabel"
-	_prompt_extra.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_prompt_extra = KeyText.new()
 	row.add_child(_prompt_extra)
 	# Rzecz ze zlecenia (do przewiezienia) - zielona plakietka przy nazwie.
 	_prompt_move = Label.new()
@@ -264,7 +254,9 @@ func _build_prompt() -> void:
 	_prompt_move.add_theme_color_override("font_color", Color(1, 1, 1))
 	var pill := StyleBoxFlat.new()
 	pill.bg_color = Color(0.22, 0.68, 0.3)
-	pill.set_corner_radius_all(8)
+	pill.set_corner_radius_all(10)
+	pill.set_border_width_all(3)
+	pill.border_color = UITheme.INK
 	pill.content_margin_left = 8
 	pill.content_margin_right = 8
 	pill.content_margin_top = 1
@@ -304,9 +296,9 @@ func _refresh_prompt() -> void:
 		elif grabber.charge >= 0.0:
 			extra = "puść [%s]: rzut" % Settings.event_text("throw")
 		elif grabber.is_turning():
-			extra = "mysz: obrót   kółko: przechył"
+			extra = "[mysz]: obrót   [kółko]: przechył"
 		else:
-			extra = "[%s] + mysz: obróć   [%s] przytrzymaj: rzut" % [Settings.event_text("rotate"), Settings.event_text("throw")]
+			extra = "[%s] + [mysz]: obróć   [%s] przytrzymaj: rzut" % [Settings.event_text("rotate"), Settings.event_text("throw")]
 			if h is GearItem and GearCatalog.is_big((h as GearItem).id()):
 				extra = "przytrzymaj [%s]: %s" % [Settings.event_text("interact"), GearCatalog.info((h as GearItem).id())["e"]]
 		to_move = h.required
@@ -341,7 +333,7 @@ func _refresh_prompt() -> void:
 	var shown: bool = title != ""
 	if shown:
 		_prompt_key.visible = key != ""
-		_prompt_key_label.text = key
+		_prompt_key.text = key
 		_prompt_name.text = title
 		_prompt_mass_box.visible = mass >= 0.0
 		_prompt_mass.text = "%.0f kg" % mass
@@ -670,27 +662,21 @@ func _refresh_help() -> void:
 	for c in _help_box.get_children():
 		c.queue_free()
 	var entries: Array = [
-		[Settings.event_text("grab"), "złap"],
-		[Settings.event_text("rotate"), "obróć"],
-		[Settings.event_text("throw"), "rzuć"],
-		[Settings.event_text("interact"), "użyj"],
-		["%s / %s" % [Settings.event_text("pocket_1"), Settings.event_text("pocket_2")], "sprzęt"],
-		[Settings.event_text("drop_gear"), "wyrzuć"],
-		[Settings.event_text("shove"), "popchnij"],
-		[Settings.event_text("flop"), "padnij"],
-		[Settings.event_text("emote"), "emotki"],
-		[Settings.event_text("notes"), "notes"],
-		["Esc", "menu"],
+		[["grab"], "złap"], [["rotate"], "obróć"], [["throw"], "rzuć"], [["interact"], "użyj"], [["pocket_1", "pocket_2"], "sprzęt"],
+		[["drop_gear"], "wyrzuć"], [["shove"], "popchnij"], [["flop"], "padnij"], [["emote"], "emotki"], [["notes"], "notes"], [[], "menu"],
 	]
 	for i in entries.size():
 		if i > 0:
 			var gap := Control.new()
-			gap.custom_minimum_size.x = 8
+			gap.custom_minimum_size.x = 7
 			_help_box.add_child(gap)
-		_help_box.add_child(_keycap(entries[i][0]))
+		for action: String in entries[i][0]:
+			_help_box.add_child(_keycap(Settings.event_text(action), action))
+		if (entries[i][0] as Array).is_empty():
+			_help_box.add_child(_keycap("Esc"))
 		var label := Label.new()
 		label.theme_type_variation = "HudLightLabel"
-		label.add_theme_font_size_override("font_size", 17)
+		label.add_theme_font_size_override("font_size", 18)
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.text = entries[i][1]
 		_help_box.add_child(label)

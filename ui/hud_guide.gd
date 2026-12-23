@@ -1,5 +1,5 @@
 class_name HudGuide
-extends PanelContainer
+extends BossNote
 ## Przewodnik na pierwsze zlecenie nowej firmy: jedna karteczka, co robić teraz, i strzałka nad komputerem.
 ## Krok wynika ze stanu gry (nic nie zapisuje), więc każdy w ekipie widzi to samo. Po pierwszym rozliczonym zleceniu znika.
 
@@ -7,32 +7,32 @@ const NEAR: float = 26.0             ## tyle metrów od domu liczy się jako „
 
 var player: Player
 var _step: Label
-var _number: Label
+var _keys: KeyText
 var _shown: String = ""
+var _at: int = 0
 var _wait: float = 0.0
 var _arrow: Node3D
 
 
+func _init() -> void:
+	super("Pierwsza robota")
+
+
 func _ready() -> void:
-	theme_type_variation = "CartoonYellow"
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	anchor_top = 0.5
-	anchor_bottom = 0.5
+	width = 350.0
+	super()
+	anchor_top = 0.36
+	anchor_bottom = 0.36
 	offset_left = 28.0
 	grow_vertical = Control.GROW_DIRECTION_BOTH
 	rotation_degrees = -1.0
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 0)
-	add_child(col)
-	_number = Label.new()
-	_number.theme_type_variation = "HudSmallLabel"
-	_number.add_theme_font_size_override("font_size", 18)
-	col.add_child(_number)
-	_step = Label.new()
-	_step.add_theme_font_size_override("font_size", 24)
+	_step = text("", 24)
 	_step.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_step.custom_minimum_size.x = 330.0
-	col.add_child(_step)
+	_step.custom_minimum_size.x = width
+	_keys = KeyText.new()
+	_keys.color = UITheme.INK
+	_keys.font_size = 21
+	body.add_child(_keys)
 	visible = false
 
 
@@ -54,8 +54,15 @@ func _process(delta: float) -> void:
 	if not visible:
 		_shown = ""
 		return
-	_number.text = "Pierwsze zlecenie, krok %d z 6" % step[0]
 	_step.text = step[1]
+	_keys.text = step[2] if step.size() > 2 else ""
+	_keys.visible = _keys.text != ""
+	if step[0] != _at:
+		_at = step[0]
+		for c: Node in side.get_children():
+			c.free()
+		side.add_child(BossNote.Pips.new(_at - 1, 6))
+	reset_size()
 	if step[1].get_slice("(", 0) != _shown:
 		_shown = step[1].get_slice("(", 0)
 		pivot_offset = size * 0.5
@@ -69,7 +76,7 @@ func _current() -> Array:
 	if pc == null or Company.jobs_done > 0 or Company.debt <= 0 or player == null:
 		return []
 	if pc.accepted_job == "":
-		return [1, "Weźcie zlecenie na komputerze w biurze na dole (%s)." % Settings.event_text("interact")]
+		return [1, "Weźcie zlecenie na komputerze w biurze na dole.", "[%s] siadasz do komputera" % Settings.event_text("interact")]
 	var session := get_tree().get_first_node_in_group("job") as JobSession
 	if session == null or session.total_count == 0:
 		return []

@@ -1098,6 +1098,8 @@ func _server_impacts(delta: float) -> void:
 
 
 func _send_impact(crash: bool, strength: float) -> void:
+	if crash:
+		get_tree().call_group("crash_watch", "on_van_crash", strength)  # zakład o jazdę bez dzwona (JobCalls)
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		_rpc_impact(crash, strength)
 	else:

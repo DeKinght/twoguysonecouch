@@ -8,11 +8,12 @@ const CARD_PEEK: float = 5.0
 const COLORS: Array[Color] = [Color("ffffff"), Color("ffe066"), Color("ffb03a"), Color("ff7ac8"), Color("ff5a3c")]
 
 var notebook: Notebook
+var guide: Control            ## przewodnik (HudGuide) - kartka zakładów staje pod nim
 
 var _watch: StuntWatch = null
 var _pops: Array[Label] = []
 var _combo: ComboBar
-var _card: PanelContainer
+var _card: BossNote
 var _rows: VBoxContainer
 var _card_left: float = 0.0
 var _slide: float = 0.0
@@ -26,13 +27,10 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_combo = ComboBar.new()
 	add_child(_combo)
-	_card = PanelContainer.new()
-	_card.theme_type_variation = "CartoonYellow"
+	_card = BossNote.new("Zakłady szefa")
 	_card.rotation_degrees = -1.5
 	add_child(_card)
-	_rows = VBoxContainer.new()
-	_rows.add_theme_constant_override("separation", 2)
-	_card.add_child(_rows)
+	_rows = _card.body
 	_card.visible = false
 	_sound = AudioStreamPlayer.new()
 	_sound.stream = SummaryScreen._make_pyk()
@@ -64,7 +62,9 @@ func _process(delta: float) -> void:
 		if _refresh <= 0.0:
 			_refresh = 0.25
 			_fill_card()
-		_card.position = Vector2(lerpf(-_card.size.x - 40.0, 26.0, ease(_slide, 0.35)), size.y * 0.55)
+		_card.position = Vector2(lerpf(-_card.size.x - 40.0, 26.0, ease(_slide, 0.35)), size.y * 0.5)
+		if guide != null and guide.visible:
+			_card.position.y = maxf(_card.position.y, guide.position.y + guide.size.y + 56.0)
 
 
 func _fill_card() -> void:
@@ -76,27 +76,49 @@ func _fill_card() -> void:
 	_shown_rows = key
 	for c: Node in _rows.get_children():
 		c.free()
-	_line("ZAKŁADY SZEFA", 24, UITheme.INK)
 	var pay: int = 0
 	var session := _watch.get_parent() as JobSession
 	if session != null:
 		pay = roundi(JobCatalog.perfect_pay(session.job) * DareCatalog.PAY / 10.0) * 10
+	var won: int = 0
 	for id: String in _watch.dares:
 		var ok: bool = _watch.is_done(id)
-		var progress: String = _watch.progress(id)
-		_line("%s  %s%s" % ["✔" if ok else "•", DareCatalog.info(id)["text"], "" if ok or progress == "" else "  (%s)" % progress],
-				19, Color("1d7a2e") if ok else UITheme.INK)
-	_line("po %d zł, za komplet jeszcze %d zł" % [pay, roundi(pay * DareCatalog.ALL_PAY / DareCatalog.PAY / 10.0) * 10], 16, Color(UITheme.INK, 0.7))
+		won += 1 if ok else 0
+		_row(id, ok, pay)
+	for c: Node in _card.side.get_children():
+		c.free()
+	_card.side.add_child(BossNote.Pips.new(won, _watch.dares.size()))
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 10)
+	_rows.add_child(foot)
+	var all: bool = won == _watch.dares.size()
+	var l: Label = _card.text("Komplet!" if all else "Za komplet jeszcze", 19, Color("1d7a2e") if all else Color("8a7a5c"), foot)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	foot.add_child(BossNote.chip("+%d zł" % (roundi(pay * DareCatalog.ALL_PAY / DareCatalog.PAY / 10.0) * 10), UITheme.HUD_GREEN if all else UITheme.HUD_YELLOW, 20))
+	UITheme.ignore_mouse(_card)
 	_card.reset_size()
 
 
-func _line(text: String, font_size: int, color: Color) -> void:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", color)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_rows.add_child(l)
+## Jeden zakład: kratka, treść z kropkami postępu i premia.
+func _row(id: String, ok: bool, pay: int) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	_rows.add_child(row)
+	row.add_child(BossNote.Check.new(ok))
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 1)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(col)
+	var d: Dictionary = DareCatalog.info(id)
+	var l: Label = _card.text(d["text"], 21, Color("1d7a2e") if ok else UITheme.INK, col)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 262.0
+	var goal: int = int(d.get("goal", 1))
+	if goal > 1 and not ok:
+		col.add_child(BossNote.Pips.new(mini(int(_watch.counts.get(d["stat"], 0)), goal), goal, UITheme.HUD_YELLOW))
+	row.add_child(BossNote.chip("+%d zł" % pay, UITheme.HUD_GREEN if ok else Color.WHITE))
 
 
 func _on_stunt(e: Dictionary) -> void:
