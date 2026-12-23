@@ -101,6 +101,7 @@ var _wheel_rest_y: Array[float] = []  ## wysokość ośki koła bez ugięcia (ty
 ## Replikowane z hosta:
 var net_position: Vector3
 var net_rotation: Quaternion = Quaternion.IDENTITY
+var fx: VanFx = null
 var net_speed: float = 0.0  ## prędkość do przodu [m/s] (koła, prędkościomierz)
 var net_steer: float = 0.0
 var net_throttle: float = 0.0  ## gaz kierowcy (-1..1) - do dźwięku silnika
@@ -1074,6 +1075,10 @@ func _build_audio() -> void:
 	smoke.name = "Smoke"
 	add_child(smoke)
 	smoke.setup(self)
+	fx = VanFx.new()  # ślady opon, iskry, wstrząs kamery
+	fx.name = "Fx"
+	add_child(fx)
+	fx.setup(self)
 
 
 ## Host: uderzenia (nagła zmiana prędkości w poziomie) i wyboje (w pionie) - słyszą wszyscy.
@@ -1103,6 +1108,8 @@ func _send_impact(crash: bool, strength: float) -> void:
 func _rpc_impact(crash: bool, strength: float) -> void:
 	if sound != null:
 		sound.impact(crash, strength)
+	if fx != null:
+		fx.impact(crash, strength)
 
 
 func _build_zones() -> void:

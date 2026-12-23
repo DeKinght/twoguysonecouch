@@ -210,6 +210,7 @@ var _interact_van: Van = null
 var _interact_action: String = ""
 var _seat_yaw: float = 0.0
 var _third_person: bool = false
+var _chase_slide: float = 0.0
 var _chase_cam: Camera3D
 var _chase_fraction: float = 1.0
 
@@ -2052,7 +2053,18 @@ func _place_chase_cam(blend: float) -> void:
 	if _chase_fraction < 0.999:
 		blend = maxf(blend, 0.5)  # przy ścianie bez opóźnienia, żeby nie przelecieć przez nią
 	_chase_cam.global_position = _chase_cam.global_position.lerp(wanted, blend)
-	_chase_cam.look_at(vt.origin + Vector3.UP * 2.0 + forward * 2.0)
+	# Szybciej = szersze pole widzenia, w poślizgu kamera zagląda tam, dokąd auto naprawdę jedzie, a dzwon nią trzęsie.
+	var fast: float = clampf(absf(vehicle.net_speed) / 26.0, 0.0, 1.0)
+	var fov: float = 75.0 + 11.0 * fast * fast + (7.0 if vehicle.net_boost else 0.0)
+	_chase_cam.fov = lerpf(_chase_cam.fov, fov, blend * 0.6)
+	var slide: float = clampf(vehicle.fx.slide, -9.0, 9.0) if vehicle.fx != null and absf(_seat_yaw) < 0.3 else 0.0
+	_chase_slide = lerpf(_chase_slide, slide, blend * 0.5)
+	_chase_cam.look_at(vt.origin + Vector3.UP * 2.0 + forward * 2.0 + vt.basis.x * _chase_slide * 0.16)
+	if vehicle.fx != null and vehicle.fx.shake > 0.001:
+		var power: float = vehicle.fx.shake * vehicle.fx.shake
+		var t: float = Time.get_ticks_msec() * 0.001
+		_chase_cam.global_position += (_chase_cam.global_basis.x * sin(t * 71.0) + _chase_cam.global_basis.y * sin(t * 93.0 + 1.3)) * 0.22 * power
+		_chase_cam.rotate_object_local(Vector3.BACK, sin(t * 59.0 + 0.7) * 0.05 * power)
 
 
 ## Jaka część drogi od auta do kamery jest wolna (0..1).

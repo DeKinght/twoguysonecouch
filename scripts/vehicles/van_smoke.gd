@@ -94,6 +94,8 @@ func _process(delta: float) -> void:
 	if van == null:
 		return
 	var want: float = clampf(inverse_lerp(START, 0.9, van.net_skid.y), 0.0, 1.0)
+	if van.net_skid.z > 0.5:   # po trawie kurzy się od samej jazdy
+		want = maxf(want, clampf((absf(van.net_speed) - 3.0) / 14.0, 0.0, 0.45))
 	_amount = move_toward(_amount, want, delta * (5.0 if want > _amount else 3.0))
 	var tone: Color = DUST if van.net_skid.z > 0.5 else SMOKE
 	tone.a = lerpf(0.35, 1.0, _amount)

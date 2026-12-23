@@ -101,6 +101,12 @@ i odruchy przy staniu (`FIDGETS`). Nic nie leci po sieci: każdy gracz liczy to 
   Zbliżenia dowolnej chwili: `pose_shots.tscn -- <katalog> emote_dance@3.6@25`. Wszystko w `tools/preview`.
 - Kolory z garderoby shader dodaje do malowanej tekstury oryginału; domyślny strój to dokładnie ta tekstura.
 
+## Niebo i efekty jazdy
+- Chmury: `RenderTuning.add_clouds` (kopuła za kamerą, `shaders/clouds.gdshader`), panorama z `tools/textures/clouds.py`. Płyną powoli,
+  kolor i światło liczy shader z kierunku słońca. Nie są częścią Sky, więc odbicia nie przeliczają się co klatkę.
+- `VanFx` (`scripts/vehicles/van_fx.gd`): ślady opon (jeden MultiMesh, 700 kawałków, znikają po 45 s), iskry i odłamki przy dzwonie, `shake` i `slide`
+  dla kamery za autem (`Player._place_chase_cam`: szersze pole widzenia z prędkością, zaglądanie w poślizg). Nic nie dochodzi do sieci.
+
 ## Emotki (`scripts/player/emotes.gd`, `scripts/player/emotes/`)
 Trzymaj **H**: koło emotek (`ui/emote_wheel.gd`), myszą wskazujesz, puszczasz H (albo LPM) = emotka. Na czas emotki
 kamera przechodzi za postać (mysz ją obraca), potem wraca do oczu. Przerywa: ruch, skok, kucanie, chwyt, gleba, auto.
