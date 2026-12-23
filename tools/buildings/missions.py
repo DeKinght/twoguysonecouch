@@ -1283,12 +1283,13 @@ BUILD = {"willa": willa, "rozwod": rozwod, "babcia": babcia, "tesciowa": tesciow
 
 def main():
     import missions_city
-    BUILD.update(missions_city.BUILD)
+    import missions_port
+    BUILD.update(missions_city.BUILD); BUILD.update(missions_port.BUILD)
     os.makedirs(OUT, exist_ok=True)
     names = sys.argv[1:] or ["drzwi", *BUILD]
     for n in names:
         if n == "drzwi":
-            leaves(); missions_city.leaves()
+            leaves(); missions_city.leaves(); missions_port.leaves()
         else:
             BUILD[n]()
 

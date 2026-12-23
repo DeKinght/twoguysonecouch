@@ -1,4 +1,4 @@
-# Tekstury do zleceń - prompty do Gemini (141 sztuk)
+# Tekstury do zleceń - prompty do Gemini (157 sztuk)
 
 Każdy prompt działa sam: skopiuj cały blok. Jeden prompt = jeden obraz, proporcje **1:1**, najlepiej 2K.
 
@@ -882,4 +882,104 @@ A cream paper notice pinned with a brass pin, coloured header bar with the word 
 
 ```text
 A red marker heart scribble with handwriting "Kaśka + Tomek", Tomek crossed out and "Marek" added below. Plain background. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+## I. Magazyn w porcie: etykiety i tabliczki (16)
+
+Tło magentowe, jak wyżej.
+
+### 142. `port_0.png` - szyld magazynu (1:1)
+
+```text
+A flat horizontal sign with rounded corners, harbour navy background: cream "NABRZEŻE 13", yellow "magazyn i nic więcej", handwriting "wjazd tylko na chwilę". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 143. `port_1.png` - nie pytać (1:1)
+
+```text
+A kraft cardboard label, straight-on: big red "NIE PYTAĆ", dark handwriting "serio, nie pytać". Flat, matte, hand-painted game texture. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 144. `port_2.png` - naklejka: nie cieknie (1:1)
+
+```text
+A kraft cardboard label, straight-on: big green "NIE CIEKNIE", dark handwriting "to wilgoć naturalna". Flat, matte, hand-painted game texture. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 145. `port_3.png` - naklejka: nie tyka (1:1)
+
+```text
+A kraft cardboard label, straight-on: big red "NIE TYKA", dark handwriting "proszę nie słuchać". Flat, matte, hand-painted game texture. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 146. `port_4.png` - naklejka: nie szczeka (1:1)
+
+```text
+A kraft cardboard label, straight-on: big blue "NIE SZCZEKA", dark handwriting "nie karmić". Flat, matte, hand-painted game texture. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 147. `port_5.png` - lista ładunku (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "ŁADUNEK", below handwritten black lines: "1. skrzynia", "2. skrzynia", "3. skrzynia", "4. nieważne". Black header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 148. `port_6.png` - dyżurny (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "DYŻURNY", below handwritten black lines: "Nic nie widział.", "Nic nie słyszał.", "Kanapkę zjadł", "ktoś inny.". Navy header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 149. `port_7.png` - biuro (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, graphite background, big cream text "BIURO" and smaller "nieczynne od czynu". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 150. `port_8.png` - kontrola (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "KONTROLA", below handwritten black lines: "wtorek 9:00.", "W poniedziałek", "sprzątamy", "do zera.". Red header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 151. `port_9.png` - zawieszka dywanu (1:1)
+
+```text
+A flat horizontal sign with rounded corners, cream background: dark "TYLKO DYWAN", handwriting "zwykły. Ciężki.". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 152. `port_10.png` - kartka na chłodziarce (1:1)
+
+```text
+A flat horizontal sign with rounded corners, cream background: blue "KANAPKI", handwriting "Zenka. Nie otwierać!". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 153. `port_11.png` - napis na kontenerze (1:1)
+
+```text
+A flat horizontal sign with rounded corners, dark green background: huge cream "OWOCE", yellow handwriting "(to nie są owoce)". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 154. `port_12.png` - strefa (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, signal red background, big cream text "STREFA" and smaller "wolna od pytań". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 155. `port_13.png` - góra (1:1)
+
+```text
+A kraft cardboard label, straight-on: big red "GÓRA", dark handwriting "chyba". Flat, matte, hand-painted game texture. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 156. `port_14.png` - grafik (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "GRAFIK", below handwritten black lines: "Noc: Zenek", "Dzień: nikt", "Alibi: Zenek". Green header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 157. `port_15.png` - etykieta beczki (1:1)
+
+```text
+A flat horizontal sign with rounded corners, mustard yellow background: green "ZUPA", handwriting "beczka 4 z 3". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```

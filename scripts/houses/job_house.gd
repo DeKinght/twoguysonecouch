@@ -172,6 +172,11 @@ func spawn_items(job: Dictionary) -> void:
 		var at: Transform3D = _place(slot, models, size.y)
 		item.set_meta("spawned", Time.get_ticks_msec())
 		root.add_child(item)
+		var quirk: String = ItemCatalog.quirk(it.get("kind", ""))
+		if quirk != "":
+			var odd := ItemQuirk.new()
+			odd.kind = quirk
+			item.add_child(odd)
 		if items_asleep:
 			at.origin.y -= 0.019
 		item.global_transform = at

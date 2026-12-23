@@ -113,6 +113,13 @@ Wytrzymałość 100 = norma, im mniej, tym łatwiej coś uszkodzić. Modele: `to
 | Kolumna klubowa | `m_kolumna` | `kolumna_klubowa` | 0,70 x 1,62 x 0,63 | 48-70 | 1500-4200 | 110 | Klub |
 | Fliper Turbo Kanapa | `m_fliper` | `fliper` | 0,66 x 1,72 x 1,45 | 85-115 | 3000-8000 | 50 | Klub |
 | Loża VIP | `m_loza` | `loza_vip` | 1,86 x 0,96 x 0,86 | 55-75 | 1500-4500 | 100 | Klub |
+| Skrzynia (nie cieknie) | `m_skrzynia_cieknie` | `skrzynia_ciekaca` | 0,99 x 0,82 x 0,77 | 45-70 | 1500-5200 | 60 | Magazyn w porcie |
+| Skrzynia (nie tyka) | `m_skrzynia_tyka` | `skrzynia_tykajaca` | 0,95 x 0,80 x 0,69 | 35-55 | 2200-7000 | 30 | Magazyn w porcie |
+| Skrzynia (nie szczeka) | `m_skrzynia_szczeka` | `skrzynia_szczekajaca` | 1,20 x 0,81 x 0,81 | 40-60 | 900-3800 | 70 | Magazyn w porcie |
+| Długa skrzynia | `m_skrzynia_cicha` | `skrzynia_cicha` | 1,80 x 0,57 x 0,74 | 85-120 | 3000-9000 | 90 | Magazyn w porcie |
+| Chłodziarka z kłódką | `m_chlodziarka` | `chlodziarka_klodka` | 1,06 x 0,97 x 0,78 | 60-90 | 800-6000 | 80 | Magazyn w porcie |
+| Dywan (tylko dywan) | `m_dywan_rulon` | `dywan_rulon` | 1,94 x 0,56 x 0,59 | 70-95 | 300-2600 | 250 | Magazyn w porcie |
+| Beczka zupy | `m_beczka_zupy` | `beczka_zupa` | 0,58 x 0,84 x 0,61 | 80-115 | 400-2400 | 180 | Magazyn w porcie |
 
 ## Gotowe z `nowe_assety`, używane w zleceniach
 
@@ -145,7 +152,6 @@ Wytrzymałość 100 = norma, im mniej, tym łatwiej coś uszkodzić. Modele: `to
 | Rzecz | Masa [kg] | Cena [zł] | Wytrz. | Zlecenie |
 |---|---|---|---|---|
 | Stary piecyk, kolekcja figurek | 5-60 | 50-400 | 120 / 15 | Babcia Nie Wyrzuca |
-| Skrzynia bez opisu (rusza się), chłodziarka z kłódką | 30-120 | 0-9000 | 60 | Nie Pytaj Co W Środku |
 | Sejf | 400-600 | 5000-20000 | 500 | Sejf Prezesa |
 | Skrzynia ADR, butla, pojemnik z probówkami | 10-90 | 500-9000 | 10-25 | Towar Wrażliwy |
 | Silnik, wanna, kaloryfer, wrak skutera | 30-180 | 50-300 | 300 | Wszystko Na Złom |

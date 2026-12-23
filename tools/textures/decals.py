@@ -606,7 +606,25 @@ CLUB = [
     lambda: notice("REKORD", ["Fliper:", "1. ZDZICH 9999", "2. ZDZICH 9998", "3. żona 12000"], (40, 104, 130, 255), 65, 54),
     graffiti,
 ]
-SHEETS = {"klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+PORT = [
+    lambda: banner([(176, "NABRZEŻE 13", 84, "hud", None), (268, "magazyn i nic więcej", 44, "hud", YEL), (350, "wjazd tylko na chwilę", 42, "handwriting", None)], (44, 70, 92, 255)),
+    lambda: banner([(200, "NIE PYTAĆ", 92, "hud", (178, 40, 40, 255)), (310, "serio, nie pytać", 52, "handwriting", INKD)], (214, 178, 124, 255)),
+    lambda: banner([(190, "NIE CIEKNIE", 78, "hud", (52, 128, 40, 255)), (300, "to wilgoć naturalna", 46, "handwriting", INKD)], (214, 178, 124, 255)),
+    lambda: banner([(190, "NIE TYKA", 96, "hud", (178, 40, 40, 255)), (300, "proszę nie słuchać", 48, "handwriting", INKD)], (214, 178, 124, 255)),
+    lambda: banner([(190, "NIE SZCZEKA", 78, "hud", (40, 84, 150, 255)), (300, "nie karmić", 54, "handwriting", INKD)], (214, 178, 124, 255)),
+    lambda: notice("ŁADUNEK", ["1. skrzynia", "2. skrzynia", "3. skrzynia", "4. nieważne"], INKD, 60),
+    lambda: notice("DYŻURNY", ["Nic nie widział.", "Nic nie słyszał.", "Kanapkę zjadł", "ktoś inny."], (44, 70, 92, 255), 60),
+    lambda: plate("BIURO", "nieczynne od czynu", (74, 80, 92, 255)),
+    lambda: notice("KONTROLA", ["wtorek 9:00.", "W poniedziałek", "sprzątamy", "do zera."], RED, 60),
+    lambda: banner([(200, "TYLKO DYWAN", 78, "hud", INKD), (304, "zwykły. Ciężki.", 52, "handwriting", INKD)], CREAM),
+    lambda: banner([(190, "KANAPKI", 92, "hud", (40, 84, 150, 255)), (300, "Zenka. Nie otwierać!", 46, "handwriting", INKD)], CREAM),
+    lambda: banner([(180, "OWOCE", 110, "hud", None), (290, "(to nie są owoce)", 50, "handwriting", YEL)], (52, 110, 62, 255)),
+    lambda: plate("STREFA", "wolna od pytań", (178, 40, 40, 255)),
+    lambda: banner([(200, "GÓRA", 110, "hud", (178, 40, 40, 255)), (310, "chyba", 60, "handwriting", INKD)], (214, 178, 124, 255)),
+    lambda: notice("GRAFIK", ["Noc: Zenek", "Dzień: nikt", "Alibi: Zenek"], (52, 110, 62, 255), 64),
+    lambda: banner([(200, "ZUPA", 110, "hud", (52, 128, 40, 255)), (310, "beczka 4 z 3", 54, "handwriting", INKD)], YEL),
+]
+SHEETS = {"port": (PORT, "port"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def main():

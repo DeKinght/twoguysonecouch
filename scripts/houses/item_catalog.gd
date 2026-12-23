@@ -163,6 +163,13 @@ const EXTRA_MODELS: Dictionary = {
 	"kolumna_klubowa": {"scale": 1.0, "dir": "meble"},
 	"fliper": {"scale": 1.0, "dir": "meble"},
 	"loza_vip": {"scale": 1.0, "dir": "meble"},
+	"skrzynia_ciekaca": {"scale": 1.0, "dir": "meble"},
+	"skrzynia_tykajaca": {"scale": 1.0, "dir": "meble"},
+	"skrzynia_szczekajaca": {"scale": 1.0, "dir": "meble"},
+	"skrzynia_cicha": {"scale": 1.0, "dir": "meble"},
+	"chlodziarka_klodka": {"scale": 1.0, "dir": "meble"},
+	"dywan_rulon": {"scale": 1.0, "dir": "meble"},
+	"beczka_zupa": {"scale": 1.0, "dir": "meble"},
 	"futon": {"scale": 1.0, "dir": "meble"},  # 1.57 x 0.88 x 0.86
 	"pralkosuszarka": {"scale": 1.0, "dir": "meble"},  # 0.61 x 1.90 x 0.62
 	"stolik_skladany": {"scale": 1.0, "dir": "meble"},  # 0.90 x 0.83 x 0.58
@@ -500,6 +507,20 @@ const KINDS: Dictionary = {
 			"mass": [85, 115], "value": [3000, 8000], "durability": 50},
 	"m_loza": {"name": "Loża VIP", "models": ["loza_vip"],
 			"mass": [55, 75], "value": [1500, 4500], "durability": 100},
+	"m_skrzynia_cieknie": {"name": "Skrzynia (nie cieknie)", "models": ["skrzynia_ciekaca"],
+			"mass": [45, 70], "value": [1500, 5200], "durability": 60, "quirk": "leak"},
+	"m_skrzynia_tyka": {"name": "Skrzynia (nie tyka)", "models": ["skrzynia_tykajaca"],
+			"mass": [35, 55], "value": [2200, 7000], "durability": 30, "quirk": "tick"},
+	"m_skrzynia_szczeka": {"name": "Skrzynia (nie szczeka)", "models": ["skrzynia_szczekajaca"],
+			"mass": [40, 60], "value": [900, 3800], "durability": 70, "quirk": "bark"},
+	"m_skrzynia_cicha": {"name": "Długa skrzynia", "models": ["skrzynia_cicha"],
+			"mass": [85, 120], "value": [3000, 9000], "durability": 90},
+	"m_chlodziarka": {"name": "Chłodziarka z kłódką", "models": ["chlodziarka_klodka"],
+			"mass": [60, 90], "value": [800, 6000], "durability": 80},
+	"m_dywan_rulon": {"name": "Dywan (tylko dywan)", "models": ["dywan_rulon"],
+			"mass": [70, 95], "value": [300, 2600], "durability": 250},
+	"m_beczka_zupy": {"name": "Beczka zupy", "models": ["beczka_zupa"],
+			"mass": [80, 115], "value": [400, 2400], "durability": 180, "quirk": "leak", "waterproof": true},
 	"m_futon": {"name": "Futon na stelażu", "models": ["futon"],
 			"mass": [32, 44], "value": [400, 1200], "durability": 110},
 	"m_pralkosuszarka": {"name": "Wieża pralka + suszarka", "models": ["pralkosuszarka"],
@@ -523,6 +544,7 @@ const FAMILY: Dictionary = {
 	"m_obraz_xxl": "obraz", "m_obraz": "obraz", "m_kanapa_usta": "sofa", "m_skrzynia_sztuki": "paki",
 	"m_kula_disco": "lampa_m", "m_szafa_grajaca": "instrument", "m_konsola_dj": "biurko_m", "m_kolumna": "glosnik_m", "sprzet_audio": "glosnik_m",
 	"m_bilard": "gry", "m_pilkarzyki": "gry", "m_fliper": "gry", "m_hoker_barowy": "siedzisko", "m_loza": "sofa",
+	"m_skrzynia_cieknie": "paki", "m_skrzynia_tyka": "paki", "m_skrzynia_szczeka": "paki", "m_skrzynia_cicha": "paki", "m_beczka": "beczka", "m_beczka_zupy": "beczka",
 	"m_biurko_regulowane": "biurko_m", "m_pufa": "fotel", "m_fotel_gracza": "fotel", "m_jednorozec": "ozdoba",
 	"m_futon": "sofa", "m_pralkosuszarka": "pranie", "m_pralka": "pranie", "m_frania": "pranie", "m_stolik_skladany": "stolik",
 	"m_krzeslo_skladane": "siedzisko", "m_rower_skladany": "rower", "m_rower": "rower",
@@ -553,6 +575,11 @@ static func kind_name(kind: String) -> String:
 
 static func family(kind: String) -> String:
 	return FAMILY.get(kind, kind)
+
+
+## Dziwactwo rodzaju (ItemQuirk): "leak", "tick", "bark" albo pusty napis.
+static func quirk(kind: String) -> String:
+	return String(KINDS.get(kind, {}).get("quirk", ""))
 
 
 static func is_waterproof(kind: String) -> bool:
