@@ -94,6 +94,7 @@ size = Vector3(0.5, 0.059999943, 0.49999997)
 
 [node name="Domek" type="Node3D" unique_id=210572468]
 script = ExtResource("1_km06p")
+in_jobs = false
 display_name = "domek z ogródkiem"
 
 [node name="Shell" type="Node3D" parent="." unique_id=970852591]

@@ -4,7 +4,7 @@ extends RefCounted
 ## (domy ze scen scenes/houses + losowe rzeczy z ItemCatalog).
 ##
 ## Pola zlecenia (słownik z JobBoard):
-##   id, title, description, image, stars  - karta na komputerze
+##   id, title, pitch (co mówi klient), level, effort, rival, wait, tender, min_rep - karta na komputerze
 ##   time_limit  - czas na wykonanie [s]
 ##   pay_ratio   - jaką część wartości mienia klient płaci firmie (za idealne wykonanie)
 ##   pickup / dropoff - {scene, layout, name}: scena domu i wylosowany układ

@@ -99,6 +99,21 @@ static func hud_theme() -> Theme:
 	return t
 
 
+## Czcionka aplikacji na komputerze: hud_font ma wysokie wiersze - `tight` pikseli mniej nad i pod literami.
+static var _app_fonts: Dictionary = {}
+
+
+static func app_font(weight: int, tight: int) -> Font:
+	var key := Vector2i(weight, tight)
+	if not _app_fonts.has(key):
+		var f: Font = hud_font(weight)
+		if f is FontVariation:
+			(f as FontVariation).spacing_top = tight
+			(f as FontVariation).spacing_bottom = tight
+		_app_fonts[key] = f
+	return _app_fonts[key]
+
+
 static func hud_font(weight: int) -> Font:
 	if not ResourceLoader.exists(HUD_FONT_PATH):
 		return ThemeDB.fallback_font

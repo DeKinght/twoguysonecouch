@@ -1,0 +1,95 @@
+extends Node
+## Giełda zleceń (JobBoard, JobComputer): skład dnia, stawki, konkurencja w turach, VIP, limit dnia, zapis.
+## godot --headless --path . --audio-driver Dummy res://tools/preview/board_check.tscn
+
+const DAYS: int = 40
+var bad: int = 0
+
+
+func _ready() -> void:
+	Company.save_path = "user://test_board.cfg"
+	DirAccess.remove_absolute(Company.save_path)
+	_days()
+	await _market()
+	print("KONIEC, błędów: ", bad)
+	get_tree().quit(bad)
+
+
+func _days() -> void:
+	var houses: Dictionary = {}
+	var short: int = 0
+	var wrong: int = 0
+	var twice: int = 0
+	var tests: int = 0
+	var tenders: int = 0
+	var first: int = 0
+	var pays: Array = [[], [], [], []]
+	for d in DAYS:
+		var day: Array[Dictionary] = JobBoard.generate(d * 977 + 3)
+		short += int(day.size() != JobBoard.DAY_LEVELS.size())
+		var seen: Dictionary = {}
+		var t: int = 0
+		for i in day.size():
+			var o: Dictionary = day[i]
+			wrong += int(o["level"] != JobBoard.DAY_LEVELS[i])
+			seen[JobBoard._place(o)] = true
+			t += int(o["tender"])
+			pays[o["level"]].append(JobCatalog.perfect_pay(o))
+			for end: String in ["pickup", "dropoff", "dropoff2"]:
+				if o.has(end):
+					houses[o[end]["scene"]] = true
+					tests += int(o[end]["scene"].get_file() in ["domek.tscn", "domek2.tscn", "dom_pietrowy.tscn"])
+		twice += int(seen.size() != day.size())
+		tenders += t
+		first += int(day[0]["tender"] or day[0]["wait"] < JobBoard.ALL_DAY or t > 1)
+	_check("%d dni po 6 ofert, poziomy na swoich miejscach" % DAYS, short == 0 and wrong == 0)
+	_check("budynki nie powtarzają się w ciągu dnia (%d dni z powtórką)" % twice, twice == 0)
+	_check("domy testowe nie wpadają do zleceń, budynków w obiegu: %d" % houses.size(), tests == 0 and houses.size() == JobBoard.houses().size())
+	_check("pierwsza oferta czeka cały dzień, najwyżej jeden przetarg (razem %d)" % tenders, first == 0 and tenders > 0)
+	var mid: Array = pays.map(func(p: Array) -> int: p.sort(); return p[p.size() / 2])
+	_check("stawki rosną z poziomem: mediany %s, od %s do %s" % [mid, pays.map(func(p: Array) -> int: return p[0]), pays.map(func(p: Array) -> int: return p[-1])],
+			mid[0] < mid[1] and mid[1] < mid[2] and mid[2] < mid[3])
+
+
+func _market() -> void:
+	add_child(load("res://scenes/levels/hq.tscn").instantiate())
+	for i in 20:
+		await get_tree().process_frame
+	var pc: JobComputer = get_tree().get_first_node_in_group("job_computer")
+	var ids: Array = pc.market.map(func(e: Dictionary) -> String: return e["id"])
+	_check("rano sześć ofert, tablica zapisana", ids.size() == 6 and Company.board.get("seed") == pc.board_seed)
+	_check("VIP zamknięty dla nowej firmy: %s" % pc.offer_blocker(ids[5]), pc.offer_blocker(ids[5]) != "")
+	pc.user_id = 1
+	pc.request_accept(ids[5])
+	_check("VIP-a nie da się przyjąć z pominięciem przycisku", pc.accepted_job == "")
+	var tight: Array = pc.market.filter(func(e: Dictionary) -> bool: return e["left"] == 1).map(func(e: Dictionary) -> String: return e["id"])
+	pc._server_after_job(ids[0], 1234)
+	Company.server_count_job()
+	_check("zrobiona: %s, kwota zostaje" % pc.offer_blocker(ids[0]), pc.offer_blocker(ids[0]) == "Zrobione" and pc.market_entry(ids[0])["pay"] == 1234)
+	_check("po 1. zleceniu konkurencja zabrała %d" % tight.size(), tight.size() == 2 and tight.all(func(id: String) -> bool: return pc.market_entry(id)["taken"] != ""))
+	_check("zostały wolne oferty: %d" % pc.offers().size(), pc.offers().size() == 3)
+	# wyjście z gry i powrót: ta sama tablica
+	var before: Array = pc.market.duplicate(true)
+	Company.board = {}
+	Company.load_save()
+	pc.board_seed = 0
+	pc._server_sync_board()
+	_check("po wczytaniu zapisu ta sama tablica", pc.market == before)
+	Company.server_count_job()
+	Company.server_count_job()
+	pc.user_id = 1
+	pc.request_accept(pc.offers()[0]["id"])
+	_check("po trzech zleceniach host odmawia czwartego", pc.accepted_job == "")
+	_check("po trzech zleceniach koniec: %s" % pc.offer_blocker(ids[1]), Company.day_over() and pc.offers().all(func(o: Dictionary) -> bool: return pc.offer_blocker(o["id"]) == "Na dziś koniec"))
+	var old: int = pc.board_seed
+	Company.server_sleep()
+	await get_tree().process_frame
+	pc.user_id = 1
+	pc.request_accept(pc.market[0]["id"])
+	_check("rano pierwszą ofertę da się wziąć", pc.accepted_job == pc.market[0]["id"])
+	_check("po spaniu nowy dzień i nowa tablica", pc.board_seed != old and pc.offers().size() == 6 and Company.day == 2 and pc.offer_blocker(pc.market[1]["id"]) == "Trwa zlecenie")
+
+
+func _check(what: String, ok: bool) -> void:
+	bad += int(not ok)
+	print("OK  " if ok else "ZLE ", what)

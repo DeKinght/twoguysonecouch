@@ -207,6 +207,7 @@ size = Vector3(4.977186, 0.0040000025, 2.7017212)
 
 [node name="DomPietrowy" type="Node3D" unique_id=885262913]
 script = ExtResource("1_pt0oa")
+in_jobs = false
 display_name = "dom piętrowy"
 roof_height = 10.5
 

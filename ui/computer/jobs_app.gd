@@ -1,411 +1,904 @@
+class_name JobsApp
 extends ComputerApp
-## Aplikacja "Zlecenia": legalne przeprowadzki z tablicy (JobBoard) i trwające zlecenie
-## ("Zakończ zlecenie"). Przyjęcie zgłasza JobComputer - zlecenie widzą wszyscy gracze.
-## Konkurencja (JobComputer.market, RivalCatalog): każda oferta ma licznik - po czasie zgarnia ją
-## inna firma; przetarg (zamiast "Przyjmij" - "Złóż ofertę") wygrywa firma z lepszą oceną.
+## Aplikacja "Zlecenia": sześć ofert na dziś (JobBoard, zasady: PLAN_ZLECEN.md). Po lewej karty, po prawej szczegóły
+## wybranej i przycisk. W trakcie zlecenia ten sam ekran pokazuje postęp, stan każdej rzeczy i czego brakuje, żeby
+## zakończyć. Wszystko rozstrzyga host (JobComputer), tu są tylko prośby. Obrazki: tools/preview/job_art.gd.
 
-var _list: VBoxContainer
-var _accept_buttons: Dictionary = {}  ## id zlecenia -> Button
-## id zlecenia -> {card, timer: Label, bar: ProgressBar, total: float}
-var _cards: Dictionary = {}
+const BG: Color = Color(0.955, 0.915, 0.85)
+const CARD: Color = Color(1.0, 0.992, 0.975)
+const HEAD: Color = Color(0.29, 0.155, 0.06)
+const INK: Color = Color(0.19, 0.115, 0.07)
+const GREY: Color = Color(0.46, 0.385, 0.32)
+const LINE: Color = Color(0.89, 0.845, 0.775)
+const ORANGE: Color = Color(0.86, 0.43, 0.07)
+const GREEN: Color = Color(0.13, 0.5, 0.24)
+const RED: Color = Color(0.77, 0.17, 0.13)
+const LEVELS: Array[Color] = [Color(0.17, 0.55, 0.29), Color(0.85, 0.47, 0.05), Color(0.76, 0.19, 0.16), Color(0.42, 0.22, 0.62)]
+const SKIES: Array[Color] = [Color(0.6, 0.81, 0.92), Color(0.96, 0.75, 0.52), Color(0.62, 0.8, 0.76)]
+const DISTRICTS: Array[String] = ["Przedmieście", "Śródmieście", "Przemysł i port"]
+const HOUSE_ART: String = "res://assets/ui/zlecenia/domy/%s.webp"
+const ITEM_ART: String = "res://assets/ui/zlecenia/rzeczy/%s.webp"
+const DETAIL_W: float = 610.0
+## Rzecz tłucze się łatwo, gdy ma mniejszą wytrzymałość.
+const FRAGILE: float = 30.0
+
+var _day: Label
+var _track: DayTrack
+var _rate: Label
+var _rep: Label
+var _board: HBoxContainer
+var _grid: GridContainer
+var _cards: Dictionary = {}          ## id oferty -> OfferCard
 var _shown_key: String = "-"
-var _sub: Label
-var _notice: Label
-var _notice_tween: Tween
-## Panel trwającego zlecenia (postęp, wypłata, "Zakończ zlecenie").
-var _active: PanelContainer
-var _active_title: Label
-var _active_status: Label
-var _active_blocker: Label
-var _finish: Button
-var _active_timer: float = 0.0
+var _picked: String = ""
+var _side: PanelContainer            ## szczegóły wybranej oferty albo wieczór
+var _side_key: String = ""
+var _accept: Button
+var _work: HBoxContainer             ## trwające zlecenie
+var _work_key: String = ""
+var _live: Dictionary = {}           ## kontrolki odświeżane w trakcie zlecenia
+var _toast: PanelContainer
+var _toast_label: Label
+var _toast_tween: Tween
+var _timer: float = 0.0
 
 
 func build() -> void:
 	var bg := Panel.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.add_theme_stylebox_override("panel", ComputerScreen.box(UITheme.BG_DARK, 0, 0))
+	bg.add_theme_stylebox_override("panel", ComputerScreen.box(BG, 0, 0))
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
-
+	var page := VBoxContainer.new()
+	page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	page.add_theme_constant_override("separation", 0)
+	add_child(page)
+	page.add_child(_build_header())
 	var body := MarginContainer.new()
-	body.set_anchors_preset(Control.PRESET_FULL_RECT)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for side in ["left", "right", "top", "bottom"]:
-		body.add_theme_constant_override("margin_" + side, 34 if side != "top" else 22)
-	add_child(body)
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 16)
-	body.add_child(content)
+		body.add_theme_constant_override("margin_" + side, 24)
+	page.add_child(body)
 
-	var head := HBoxContainer.new()
-	content.add_child(head)
-	var header := ComputerScreen.label("Dostępne zlecenia", 34, UITheme.TEXT, UITheme.title_font())
-	header.theme_type_variation = "HeadingLabel"
-	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(header)
-	_sub = ComputerScreen.label("", 18, UITheme.MUTED)
-	_sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	head.add_child(_sub)
-	_notice = ComputerScreen.label("", 22, UITheme.TEXT, UITheme.title_font())
-	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_notice.modulate.a = 0.0
-	content.add_child(_notice)
+	_board = HBoxContainer.new()
+	_board.add_theme_constant_override("separation", 22)
+	body.add_child(_board)
+	_grid = GridContainer.new()
+	_grid.columns = 3
+	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_grid.add_theme_constant_override("h_separation", 18)
+	_grid.add_theme_constant_override("v_separation", 18)
+	_board.add_child(_grid)
+	_side = _panel(CARD, 24)
+	_side.custom_minimum_size.x = DETAIL_W
+	_board.add_child(_side)
+
+	_work = HBoxContainer.new()
+	_work.add_theme_constant_override("separation", 22)
+	body.add_child(_work)
+	_build_toast()
 	computer.market_notice.connect(_show_notice)
-	content.add_child(_build_active_panel())
+	refresh()
 
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	content.add_child(scroll)
-	_list = VBoxContainer.new()
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 16)
-	scroll.add_child(_list)
+
+func _build_header() -> Control:
+	var bar := PanelContainer.new()
+	bar.add_theme_stylebox_override("panel", ComputerScreen.box(HEAD, 0, 0))
+	bar.custom_minimum_size.y = 72
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	bar.add_child(ComputerScreen.padded(row, 28, 0))
+	row.add_child(_icon(UITheme.hud_icon("box"), 46))
+	row.add_child(_text("Giełda zleceń", 34, Color(1.0, 0.95, 0.86), true))
+	row.add_child(_gap(26))
+	_day = _text("", 24, UITheme.TAPE, true)
+	row.add_child(_day)
+	_track = DayTrack.new()
+	row.add_child(_track)
+	var space := Control.new()
+	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(space)
+	_rate = _text("", 20, Color(1.0, 0.95, 0.86))
+	row.add_child(_rate)
+	row.add_child(_gap(18))
+	_rep = _text("", 20, UITheme.TAPE, true)
+	row.add_child(_rep)
+	return bar
+
+
+func on_open() -> void:
 	refresh()
 
 
 func tick(delta: float) -> void:
-	_active_timer -= delta
-	if _active_timer <= 0.0:
-		_active_timer = 0.25
-		_refresh_active()
-		_refresh_timers()
+	_timer -= delta
+	if _timer <= 0.0:
+		_timer = 0.25
+		_refresh_work()
 
 
-## Komunikat rynku (konkurencja zabrała ofertę / wynik przetargu) nad listą.
-func _show_notice(text: String, style: String) -> void:
-	if _notice == null:
-		return
-	_notice.text = text
-	_notice.add_theme_color_override("font_color", UITheme.DANGER_HOVER if style == "CartoonRed" else Color(0.5, 1.0, 0.55))
-	if _notice_tween != null:
-		_notice_tween.kill()
-	_notice.modulate.a = 1.0
-	_notice_tween = create_tween()
-	_notice_tween.tween_interval(6.0)
-	_notice_tween.tween_property(_notice, "modulate:a", 0.0, 0.6)
-
-
-## Liczniki ofert i stan "przejęte przez konkurencję".
-func _refresh_timers() -> void:
-	for job_id: String in _cards:
-		var e: Dictionary = computer.market_entry(job_id)
-		if e.is_empty():
-			continue
-		var c: Dictionary = _cards[job_id]
-		var timer: Label = c["timer"]
-		var bar: ProgressBar = c["bar"]
-		var taken: String = String(e["taken"])
-		if taken != "":
-			(c["card"] as Control).modulate = Color(0.6, 0.6, 0.6)
-			timer.text = "Zgarnęła je firma %s  •  nowa oferta za %s" % [RivalCatalog.display_name(taken),
-					JobSession.format_time(float(e["back"]))]
-			timer.add_theme_color_override("font_color", UITheme.DANGER_HOVER)
-			bar.value = 0.0
-			continue
-		(c["card"] as Control).modulate = Color.WHITE
-		var left: float = float(e["left"])
-		if computer.accepted_job != "":
-			timer.text = "Oferta czeka - trwa zlecenie"
-			timer.add_theme_color_override("font_color", UITheme.MUTED)
-		elif Company.day_over():
-			timer.text = "Oferta czeka do rana"
-			timer.add_theme_color_override("font_color", UITheme.MUTED)
-		else:
-			timer.text = "Oferta ważna jeszcze: %s" % JobSession.format_time(left)
-			timer.add_theme_color_override("font_color", UITheme.DANGER_HOVER if left < 60.0 else UITheme.TEXT)
-		bar.value = left / maxf(float(c["total"]), 1.0)
-
-## Stan przycisków "Przyjmij" (przyjęte zlecenie widzą wszyscy).
 func refresh() -> void:
-	if _list == null:
+	if _grid == null:
 		return
+	var debt: bool = Company.debt > 0
+	_day.text = "Dzień %d" % Company.day
+	_track.visible = debt
+	_track.done = Company.day_jobs
+	_track.queue_redraw()
+	var due: int = Company.rate_due()
+	var lack: int = maxi(due - Company.funds(), 0)
+	_rate.text = "" if not debt or due <= 0 else "Rata %s %s%s" % [ComputerScreen._money(due), Company.when_text(Company.days_to_rate()),
+			", brakuje %s" % ComputerScreen._money(lack) if lack > 0 else ", pieniądze są"]
+	_rep.text = "Ocena %s★" % RivalCatalog.fmt(Company.rating()) if not Company.reviews.is_empty() else "Nowa firma, ocena 3,0★"
+
+	var busy: bool = computer.accepted_job != ""
+	_board.visible = not busy
+	_work.visible = busy
+	if busy:
+		_build_work()
+		_refresh_work()
+		return
+	_work_key = ""
 	var key: String = ",".join(computer.market.map(func(e: Dictionary) -> String: return e["id"]))
 	if _shown_key != key:
-		_rebuild_list(key)
-	var today: String = "Dzień %d, zlecenia %d z %d" % [Company.day, Company.day_jobs, Company.JOBS_PER_DAY] if Company.debt > 0 \
-			else "Giełda zleceń przeprowadzkowych"
-	_sub.text = today + "  •  wasza ocena: %s" % (
-			"%s★" % RivalCatalog.fmt(Company.reputation()) if not Company.reviews.is_empty() else "brak (nowa firma)")
-	_refresh_active()
-	_refresh_timers()
-	for job_id: String in _accept_buttons:
-		var button: Button = _accept_buttons[job_id]
-		var tender: bool = JobBoard.get_offer(job_id).get("tender", false)
-		if String(computer.market_entry(job_id).get("taken", "")) != "":
-			button.disabled = true
-			button.text = "Przejęte"
-			button.tooltip_text = ""
-		elif Company.day_over() and computer.accepted_job == "":
-			button.disabled = true
-			button.text = "Na dziś koniec"
-			button.tooltip_text = "Najpierw prześpijcie się w łóżku"
-		elif computer.accepted_job == "":
-			button.disabled = false
-			button.text = "Złóż ofertę" if tender else "Przyjmij"
-			button.tooltip_text = "Klient wybierze firmę z lepszą oceną" if tender else ""
-		elif computer.is_free_roam():
-			button.disabled = true
-			button.text = "Trwa wolna jazda"
-		elif computer.accepted_job == job_id:
-			button.disabled = true
-			button.text = "Przyjęte ✓"
-			button.tooltip_text = "Przyjął: %s" % Net.get_player_name(computer.accepted_by)
-		else:
-			button.disabled = true
-			button.text = "Niedostępne"
+		_rebuild_cards(key)
+	for id: String in _cards:
+		(_cards[id] as OfferCard).show_state(computer.market_entry(id), computer.offer_blocker(id), id == _picked)
+	_refresh_side()
 
 
-## Karty ofert z aktualnej tablicy (JobBoard - nowa po każdym zakończonym zleceniu).
-func _rebuild_list(key: String) -> void:
+# --- Karty -----------------------------------------------------------------------------------
+
+func _rebuild_cards(key: String) -> void:
 	_shown_key = key
-	_accept_buttons.clear()
 	_cards.clear()
-	for c in _list.get_children():
+	_picked = ""
+	for c in _grid.get_children():
+		_grid.remove_child(c)
 		c.queue_free()
 	for e: Dictionary in computer.market:
 		var job: Dictionary = JobBoard.get_offer(e["id"])
-		if not job.is_empty():
-			_list.add_child(_build_job_card(job))
-	var more := Label.new()
-	more.text = "Nie śpijcie - konkurencja też przegląda tę giełdę. Zabrane oferty po chwili zastąpią nowe." \
-			if not computer.market.is_empty() else "Brak zleceń - nie ma domów w scenes/houses."
-	more.theme_type_variation = "MutedLabel"
-	more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_list.add_child(more)
+		if job.is_empty():
+			continue
+		var card := OfferCard.new()
+		card.job = job
+		card.picked.connect(_pick)
+		_grid.add_child(card)
+		_cards[job["id"]] = card
+		if _picked == "" and computer.offer_blocker(job["id"]) == "":
+			_picked = job["id"]
+	if _picked == "" and not _cards.is_empty():
+		_picked = _cards.keys()[0]
 
 
-func _build_job_card(job: Dictionary) -> Control:
-	var card := PanelContainer.new()
-	var style := ComputerScreen.box(UITheme.PANEL, 16, 2)
-	style.border_color = UITheme.PANEL_BORDER
-	card.add_theme_stylebox_override("panel", style)
-	# Najechanie na kartę: lekko jaśniejsze tło i obramowanie w kolorze kartonu.
-	card.mouse_entered.connect(func() -> void: ComputerScreen.tween_style(card, style, UITheme.SECONDARY, UITheme.PRIMARY))
-	card.mouse_exited.connect(func() -> void: ComputerScreen.tween_style(card, style, UITheme.PANEL, UITheme.PANEL_BORDER))
-
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 22)
-	card.add_child(ComputerScreen.padded(row, 16, 16))
-
-	# Fotka klienta w mieszkaniu, gest zależny od zlecenia (ClientPersona.job_mood).
-	var client: Dictionary = ClientPersona.of(job)
-	var mood: Dictionary = ClientPersona.job_mood(job)
-	var picture := SelfiePhoto.new()
-	picture.variant = int(client.get("variant", 0))
-	picture.look = int(client.get("look", 1))
-	picture.pose = mood["pose"]
-	picture.room = true
-	picture.boxes = mood["boxes"]
-	picture.render_size = Vector2i(400, 256)
-	picture.custom_minimum_size = Vector2(250, 160)
-	picture.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", ComputerScreen.box(UITheme.TAPE, 10, 0))
-	frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-	frame.mouse_filter = Control.MOUSE_FILTER_PASS
-	frame.custom_minimum_size = Vector2(250, 160)
-	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var holder := Control.new()
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(picture)
-	frame.add_child(holder)
-	row.add_child(frame)
-
-	var info := VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override("separation", 8)
-	info.mouse_filter = Control.MOUSE_FILTER_PASS
-	row.add_child(info)
-
-	info.add_child(ComputerScreen.label(job["title"], 40, UITheme.TEXT, UITheme.title_font()))
-	var stars := StarRow.new()
-	stars.filled = job.get("stars", 0)
-	info.add_child(stars)
-
-	# Najważniejsze liczby: czas, wartość mienia (do pilnowania) i wynagrodzenie firmy.
-	var facts := HBoxContainer.new()
-	facts.add_theme_constant_override("separation", 26)
-	facts.mouse_filter = Control.MOUSE_FILTER_PASS
-	info.add_child(facts)
-	for fact: Array in [["Czas", "%d min" % roundi(JobCatalog.time_limit(job) / 60.0), UITheme.TEXT],
-			["Do przewiezienia", "%d %s" % [JobCatalog.required_items(job).size(), "rzeczy"], UITheme.TEXT],
-			["Wartość", ComputerScreen._money(JobCatalog.cargo_value(job)), UITheme.TEXT],
-			["Wynagrodzenie", ComputerScreen._money(JobCatalog.perfect_pay(job)), UITheme.PRIMARY]]:
-		facts.add_child(ComputerScreen.label("%s: %s" % [fact[0], fact[1]], 20, fact[2]))
-
-	# Konkurencja: przetarg (kto startuje, szansa) albo kto czyha na ofertę + licznik.
-	var rival: String = String(job.get("rival", ""))
-	if job.get("tender", false):
-		var theirs: float = float(Company.rival_state(rival)["rep"])
-		var chance: float = RivalCatalog.tender_chance(Company.rating(), theirs)
-		info.add_child(ComputerScreen.label("PRZETARG (płaci więcej)  •  startuje też %s (%s★)  •  wasza szansa: ok. %d%%" % [
-				RivalCatalog.display_name(rival), RivalCatalog.fmt(theirs), roundi(chance * 100.0)], 19, UITheme.TAPE))
-	elif rival != "":
-		info.add_child(ComputerScreen.label("Na to zlecenie czyha też: %s" % RivalCatalog.display_name(rival), 18,
-				UITheme.MUTED))
-	info.add_child(trait_row(job))
-	var timer_row := HBoxContainer.new()
-	timer_row.add_theme_constant_override("separation", 14)
-	timer_row.mouse_filter = Control.MOUSE_FILTER_PASS
-	info.add_child(timer_row)
-	var timer := ComputerScreen.label("", 19, UITheme.TEXT)
-	timer_row.add_child(timer)
-	var bar := ProgressBar.new()
-	bar.show_percentage = false
-	bar.max_value = 1.0
-	bar.custom_minimum_size = Vector2(220, 10)
-	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bar.add_theme_stylebox_override("background", ComputerScreen.box(Color(0, 0, 0, 0.35), 5, 0))
-	bar.add_theme_stylebox_override("fill", ComputerScreen.box(UITheme.PRIMARY, 5, 0))
-	timer_row.add_child(bar)
-	_cards[job["id"]] = {"card": card, "timer": timer, "bar": bar,
-			"total": float(job.get("offer_time", JobBoard.OFFER_TIME.y))}
-
-	var desc := ComputerScreen.label(job["description"], 18, UITheme.MUTED)
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	info.add_child(desc)
-
-	var accept := Button.new()
-	accept.text = "Przyjmij"
-	accept.theme_type_variation = "PrimaryButton"  # kolor kartonu, jaśnieje po najechaniu
-	accept.custom_minimum_size = Vector2(190, 0)
-	accept.size_flags_vertical = Control.SIZE_SHRINK_END
-	accept.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	accept.pressed.connect(func() -> void: computer.request_accept(job["id"]))
-	UITheme.juice(accept)
-	row.add_child(accept)
-	_accept_buttons[job["id"]] = accept
-	row.mouse_filter = Control.MOUSE_FILTER_PASS
-	return card
+func _pick(id: String) -> void:
+	_picked = id
+	refresh()
 
 
-## Panel nad listą: trwające zlecenie i jego zakończenie.
-func _build_active_panel() -> Control:
-	_active = PanelContainer.new()
-	var style := ComputerScreen.box(UITheme.PANEL, 16, 3)
-	style.border_color = UITheme.PRIMARY
-	_active.add_theme_stylebox_override("panel", style)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 22)
-	_active.add_child(ComputerScreen.padded(row, 18, 14))
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 4)
-	row.add_child(col)
-	_active_title = ComputerScreen.label("", 28, UITheme.TAPE, UITheme.title_font())
-	col.add_child(_active_title)
-	_active_status = ComputerScreen.label("", 20, UITheme.TEXT)
-	col.add_child(_active_status)
-	_active_blocker = ComputerScreen.label("", 18, UITheme.DANGER_HOVER)
-	col.add_child(_active_blocker)
-	_finish = Button.new()
-	_finish.text = "Zakończ zlecenie"
-	_finish.theme_type_variation = "PrimaryButton"
-	_finish.custom_minimum_size = Vector2(240, 0)
-	_finish.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_finish.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_finish.pressed.connect(_on_finish)
-	UITheme.juice(_finish)
-	row.add_child(_finish)
-	_active.visible = false
-	return _active
+# --- Szczegóły -------------------------------------------------------------------------------
 
-
-func _on_finish() -> void:
-	if computer.accepted_job != "":
-		computer.request_finish()
-
-
-func _refresh_active() -> void:
-	if _active == null:
+func _refresh_side() -> void:
+	var night: bool = Company.day_over()
+	var key: String = "noc%d_%d" % [Company.day, Company.money] if night else "%s_%s_%.2f" % [_picked,
+			computer.market_entry(_picked), Company.rating()]
+	if _side_key == key:
 		return
-	var night: bool = computer.accepted_job == "" and Company.day_over()
-	_active.visible = computer.accepted_job != "" or night
-	if not _active.visible:
-		return
+	_side_key = key
+	for c in _side.get_children():
+		_side.remove_child(c)
+		c.queue_free()
+	_accept = null
 	if night:
-		var due: int = Company.rate_due()
-		var short: int = Company.rate_short()
-		_active_title.text = "Dzień %d: trzy zlecenia zrobione. Prześpijcie się, w pokoju na piętrze są łóżka" % Company.day
-		_active_status.text = "Najbliższa rata z głowy." if due <= 0 else "Rata %s %s, na koncie %s." % [ComputerScreen._money(due),
-				Company.when_text(Company.days_to_rate()), ComputerScreen._money(Company.money)]
-		_active_blocker.text = Bed.warning() if short > 0 else ""
-		_active_blocker.visible = short > 0
-		_finish.visible = false
-		return
-	_finish.visible = true
-	var job: Dictionary = computer.get_job(computer.accepted_job)
-	_finish.text = "Zakończ jazdę" if computer.is_free_roam() else "Zakończ zlecenie"
-	if computer.is_free_roam():
-		_active_title.text = "Trwa: wolna jazda po mieście"
-		_active_status.text = "Bez zlecenia i wypłaty. Wróćcie do Siedziby i zamknijcie bramę, żeby zakończyć."
-		var free_blocker: String = computer.finish_blocker()
-		_active_blocker.text = free_blocker
-		_active_blocker.visible = free_blocker != ""
-		_finish.disabled = free_blocker != ""
-		_finish.tooltip_text = free_blocker
-		return
-	_active_title.text = "Trwa: %s" % job.get("title", "zlecenie")
-	var s: JobSession = computer.session if is_instance_valid(computer.session) else null
-	if s != null:
-		var clock: String = JobSession.format_time(s.time_left) if s.time_left > 0.0 else "po czasie!"
-		_active_status.text = "Pozostało: %s    •    Dowiezione: %d / %d    •    Na miejscu: %d / %d    •    Wypłata teraz: %s" % [
-			clock, s.delivered_count, s.total_count, s.placed_count, s.total_count, ComputerScreen._money(s.projected_pay())]
-	else:
-		_active_status.text = "Wynagrodzenie: %s" % ComputerScreen._money(JobCatalog.perfect_pay(job))
-	var blocker: String = computer.finish_blocker()
-	_active_blocker.text = blocker
-	_active_blocker.visible = blocker != ""
-	_finish.disabled = blocker != ""
-	_finish.tooltip_text = blocker
+		_side.add_child(_build_night())
+	elif _picked != "":
+		_side.add_child(_build_detail(JobBoard.get_offer(_picked)))
 
 
-## Pięć gwiazdek (obrys = pusta, wypełnienie = zdobyta). Bez podpisu.
-class StarRow extends Control:
-	var filled: int = 0
-	const COUNT: int = 5
-	const STAR: float = 30.0
-	const GAP: float = 6.0
+func _build_detail(job: Dictionary) -> Control:
+	var all := VBoxContainer.new()
+	all.add_theme_constant_override("separation", 0)
+	all.add_child(_hero(job, 104.0, 28))  # reszta miejsca dla zdjęcia - długi opis je ścieśnia
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	all.add_child(ComputerScreen.padded(col, 24, 14))
+	col.add_child(_route(job))
+	col.add_child(_line())
+	col.add_child(_client_row(job))
+	col.add_child(_line())
 
-	func _init() -> void:
-		custom_minimum_size = Vector2(COUNT * (STAR + GAP), STAR)
-		mouse_filter = Control.MOUSE_FILTER_PASS
+	var required: Array = JobCatalog.required_items(job)
+	var heaviest: Dictionary = required[0]
+	var floors: int = 0
+	for it: Dictionary in required:
+		if float(it["mass"]) > float(heaviest["mass"]):
+			heaviest = it
+		floors = maxi(floors, maxi(int(it["floor_from"]), int(it["floor_to"])))
+	var facts := HBoxContainer.new()
+	facts.add_theme_constant_override("separation", 10)
+	col.add_child(facts)
+	for f: Array in [["%d min" % roundi(JobCatalog.time_limit(job) / 60.0), "na wszystko"],
+			[str(required.size()), JobBoard._plural(required.size(), "rzecz", "rzeczy", "rzeczy")],
+			["%d kg" % roundi(float(heaviest["mass"])), "najcięższa"],
+			["parter" if floors == 0 else "%d. piętro" % floors, "bez schodów" if floors == 0 else "najwyżej"]]:
+		facts.add_child(_fact(f[0], f[1]))
+	col.add_child(_cargo(required))
 
-	func _draw() -> void:
-		for i in COUNT:
-			var center := Vector2(i * (STAR + GAP) + STAR * 0.5, STAR * 0.5)
-			var pts := PackedVector2Array()
-			for k in 10:
-				var r: float = STAR * (0.5 if k % 2 == 0 else 0.22)
-				var a: float = -PI / 2.0 + k * PI / 5.0
-				pts.append(center + Vector2(cos(a), sin(a)) * r)
-			if i < filled:
-				draw_colored_polygon(pts, UITheme.TAPE)
-			var closed_pts := pts.duplicate()
-			closed_pts.append(pts[0])
-			draw_polyline(closed_pts, UITheme.TAPE, 2.0, true)
+	var note: Array = _note(job)
+	col.add_child(_wrap(_text(note[0], 18, note[1])))
+	var foot := HBoxContainer.new()
+	col.add_child(foot)
+	var money := VBoxContainer.new()
+	money.add_theme_constant_override("separation", -2)
+	money.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(money)
+	var entry: Dictionary = computer.market_entry(job["id"])
+	money.add_child(_text("Wypłata" if entry["done"] else "Do zarobienia", 17, GREY))
+	money.add_child(_text(ComputerScreen._money(int(entry["pay"]) if entry["done"] else JobCatalog.perfect_pay(job)), 42, INK, true))
+	var why: String = computer.offer_blocker(job["id"])
+	_accept = _button((why if why != "" else ("Złóż ofertę" if job["tender"] else "Bierzemy")), func() -> void:
+		computer.request_accept(job["id"]))
+	_accept.disabled = why != ""
+	_accept.custom_minimum_size = Vector2(230, 62)
+	_accept.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	foot.add_child(_accept)
+	return all
 
 
-## Charakter klienta (ClientPersona.TRAITS): plakietka z nazwą, opis, zaleta i wada.
-static func trait_row(job: Dictionary) -> Control:
-	var info: Dictionary = ClientPersona.trait_info(ClientPersona.trait_of(job))
+## Nagłówek: tytuł i poziom na tle dzielnicy, obok makieta budynku.
+func _hero(job: Dictionary, height: float, title_px: int) -> Control:
+	var frame := _backdrop(job, height, 24)
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 6)
+	var words := VBoxContainer.new()
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override("separation", 6)
+	var tags := HBoxContainer.new()
+	tags.add_theme_constant_override("separation", 8)
+	tags.add_child(level_pill(job["level"], 17))
+	if job["tender"]:
+		tags.add_child(pill("Przetarg", HEAD, 17))
+	words.add_child(tags)
+	var title := _wrap(_text(job["title"], title_px, INK, true))
+	words.add_child(title)
+	row.add_child(words)
+	var pic := _model(job)
+	pic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pic.size_flags_stretch_ratio = 1.25
+	row.add_child(pic)
+	frame.add_child(ComputerScreen.padded(row, 24, 8))
+	return frame
+
+
+func _route(job: Dictionary) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
-	row.mouse_filter = Control.MOUSE_FILTER_PASS
-	var pill := PanelContainer.new()
-	pill.add_theme_stylebox_override("panel", ComputerScreen.box(info["color"], 8, 0))
-	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pill.add_child(ComputerScreen.padded(ComputerScreen.label(String(info["name"]).to_upper(), 16, Color.WHITE,
-			UITheme.title_font()), 10, 2))
-	row.add_child(pill)
-	var text := VBoxContainer.new()
-	text.add_theme_constant_override("separation", 0)
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(text)
-	var short := ComputerScreen.label(info["short"], 17, UITheme.TEXT)
-	short.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.add_child(short)
-	text.add_child(ComputerScreen.label("+ %s    − %s" % [info["plus"], info["minus"]], 15, UITheme.MUTED))
+	var ends: Array = [job["pickup"], job["dropoff"]]
+	if job.has("dropoff2"):
+		ends.append(job["dropoff2"])
+	for i in ends.size():
+		if i > 0:
+			row.add_child(_text("→" if i == 1 else "i", 24, ORANGE, true))
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", -2)
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var name_: String = ends[i]["name"]
+		if ends.size() > 2:
+			col.size_flags_stretch_ratio = name_.length()
+		var title := _text(name_.left(1).to_upper() + name_.substr(1), 20 if ends.size() == 2 else 17, INK, true)
+		title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		col.add_child(title)
+		col.add_child(_text(DISTRICTS[ends[i]["district"]], 16, GREY))
+		row.add_child(col)
 	return row
+
+
+func _client_row(job: Dictionary) -> Control:
+	var client: Dictionary = ClientPersona.of(job)
+	var info: Dictionary = ClientPersona.trait_info(ClientPersona.trait_of(job))
+	var mood: Dictionary = ClientPersona.job_mood(job)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	var face := SelfiePhoto.new()
+	face.variant = int(client.get("variant", 0))
+	face.look = int(client.get("look", 1))
+	face.pose = mood["pose"]
+	face.room = true
+	face.boxes = mood["boxes"]
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", ComputerScreen.box(UITheme.TAPE, 18, 0))
+	frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	frame.custom_minimum_size = Vector2(112, 112)
+	frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	frame.add_child(face)
+	row.add_child(frame)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(col)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	col.add_child(head)
+	head.add_child(_text(client["name"], 21, INK, true))
+	head.add_child(pill(info["name"], (info["color"] as Color).darkened(0.25), 15))
+	col.add_child(_wrap(_text(job["pitch"], 16, GREY)))
+	col.add_child(_wrap(_text("+ " + String(info["plus"]).trim_prefix("+"), 16, GREEN)))
+	col.add_child(_wrap(_text("− " + info["minus"], 16, RED)))
+	return row
+
+
+func _fact(value: String, what: String) -> Control:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", ComputerScreen.box(BG, 14, 0))
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", -3)
+	p.add_child(ComputerScreen.padded(col, 6, 7))
+	for l: Label in [_text(value, 22, INK, true), _text(what, 15, GREY)]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(l)
+	return p
+
+
+## Miniatury wszystkich rzeczy do zabrania; po najechaniu nazwa, waga i wartość, kruche mają czerwoną ramkę.
+## Rzeczy o tej samej nazwie, a różnej wartości (kosz z galerii i zwykły śmietnik) wyglądają tu identycznie - to zagadka.
+func _cargo(required: Array) -> Control:
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 7)
+	flow.add_theme_constant_override("v_separation", 7)
+	var per_row: int = required.size() if required.size() <= 10 else ceili(required.size() / 2.0)  # najwyżej dwa rzędy
+	var side: float = clampf(floorf((DETAIL_W - 48.0 - 7.0 * (per_row - 1)) / per_row), 30.0, 82.0)
+	if per_row < required.size():
+		side = minf(side, 50.0)
+	for it: Dictionary in required:
+		var same: Array = required.filter(func(o: Dictionary) -> bool: return o["name"] == it["name"])
+		var riddle: bool = same.any(func(o: Dictionary) -> bool: return o["value"] != it["value"] or o["durability"] != it["durability"])
+		var fragile: bool = same.any(func(o: Dictionary) -> bool: return float(o["durability"]) < FRAGILE)
+		var tile := _item_tile(it["model"], side, RED if fragile else Color.TRANSPARENT)
+		tile.tooltip_text = String(it["name"])
+		if not riddle:
+			tile.tooltip_text += "\n%d kg, warte %s" % [roundi(float(it["mass"])), ComputerScreen._money(int(it["value"]))]
+		if fragile:
+			tile.tooltip_text += "\nTłucze się od byle czego"
+		tile.mouse_filter = Control.MOUSE_FILTER_STOP
+		flow.add_child(tile)
+	return flow
+
+
+## Jedno zdanie nad przyciskiem: co z konkurencją, przetargiem albo wymaganą oceną. [tekst, kolor]
+func _note(job: Dictionary) -> Array:
+	var e: Dictionary = computer.market_entry(job["id"])
+	var rival: String = RivalCatalog.display_name(job["rival"])
+	if e["done"]:
+		return ["Robota zrobiona i rozliczona.", GREEN]
+	if e["taken"] != "":
+		return ["To zlecenie robi już %s." % RivalCatalog.display_name(e["taken"]), GREY]
+	if Company.rating() < float(job["min_rep"]):
+		return ["Klient VIP bierze tylko firmy z oceną od %s★. Wasza to %s★." % [RivalCatalog.fmt(job["min_rep"]), RivalCatalog.fmt(Company.rating())], LEVELS[JobBoard.Level.VIP]]
+	if job["tender"]:
+		var theirs: float = float(Company.rival_state(job["rival"])["rep"])
+		var sure: bool = Company.rival_value(job["rival"], "fix") > 0
+		return ["Startuje też %s (%s★). Szansa, że klient wybierze was: %d%%. Przegrany przetarg przepada." % [rival, RivalCatalog.fmt(theirs),
+				100 if sure else roundi(RivalCatalog.tender_chance(Company.rating(), theirs) * 100.0)], ORANGE]
+	var left: int = e["left"]
+	if Company.debt > 0 and left >= Company.jobs_left():
+		return ["Czeka na was do końca dnia.", GREY]
+	if left == 1:
+		return ["%s zabierze je, gdy skończycie następne zlecenie." % rival, RED]
+	return ["%s zabierze je po %d waszych zleceniach." % [rival, left], GREY]
+
+
+## Po trzech zleceniach: co dziś zarobione i co z ratą.
+func _build_night() -> Control:
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 12)
+	col.add_child(_center("Na dziś koniec", 44, INK, true))
+	col.add_child(_center("Prześpijcie się w pokoju na piętrze.\nRano będą nowe oferty.", 21, GREY))
+	col.add_child(_gap_y(14))
+	var sum: int = 0
+	for e: Dictionary in computer.market:
+		if e["done"]:
+			var job: Dictionary = JobBoard.get_offer(e["id"])
+			col.add_child(_row(job.get("title", "Zlecenie"), ComputerScreen._money(int(e["pay"])), 20, INK))
+			col.add_child(_line())
+			sum += int(e["pay"])
+	col.add_child(_row("Zarobione dziś", ComputerScreen._money(sum), 26, GREEN if sum >= 0 else RED))
+	col.add_child(_gap_y(14))
+	var due: int = Company.rate_due()
+	var lack: int = maxi(due - Company.funds(), 0)
+	if due <= 0:
+		col.add_child(_center("Najbliższa rata jest już zapłacona.", 20, GREEN))
+	else:
+		col.add_child(_center("Rata %s %s" % [ComputerScreen._money(due), Company.when_text(Company.days_to_rate())], 22, INK, true))
+		col.add_child(_center("Na koncie brakuje %s." % ComputerScreen._money(lack) if lack > 0 else "Pieniądze na nią są.", 20, RED if lack > 0 else GREEN))
+	if Company.rate_short() > 0:
+		col.add_child(_center(Bed.warning(), 19, RED))
+	return ComputerScreen.padded(col, 44, 30)
+
+
+# --- Trwające zlecenie -----------------------------------------------------------------------
+
+func _build_work() -> void:
+	var s: JobSession = _session()
+	var key: String = "%s_%s" % [computer.accepted_job, s != null]
+	if _work_key == key:
+		return
+	_work_key = key
+	_live.clear()
+	for c in _work.get_children():
+		_work.remove_child(c)
+		c.queue_free()
+	var left := _panel(CARD, 24)
+	left.custom_minimum_size.x = 760
+	_work.add_child(left)
+	var all := VBoxContainer.new()
+	all.add_theme_constant_override("separation", 0)
+	left.add_child(all)
+	var free: bool = computer.is_free_roam()
+	var job: Dictionary = computer.get_job(computer.accepted_job)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 14)
+	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var pad := ComputerScreen.padded(col, 30, 22)
+	if free:
+		pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		all.add_child(pad)
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		col.add_child(_center("Wolna jazda", 44, INK, true))
+		col.add_child(_center("Bez zlecenia i bez wypłaty. Jak się znudzi, wróćcie do Siedziby.", 21, GREY))
+	else:
+		all.add_child(_hero(job, 220.0, 38))
+		all.add_child(pad)
+		col.add_child(_route(job))
+		col.add_child(_line())
+		var numbers := HBoxContainer.new()
+		numbers.add_theme_constant_override("separation", 14)
+		col.add_child(numbers)
+		for n: Array in [["clock", "zostało"], ["pay", "wypłata teraz"]]:
+			var box := VBoxContainer.new()
+			box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			box.add_theme_constant_override("separation", -4)
+			_live[n[0]] = _text("", 54, INK, true)
+			box.add_child(_live[n[0]])
+			box.add_child(_text(n[1], 18, GREY))
+			numbers.add_child(box)
+		for n: Array in [["delivered", ORANGE], ["placed", GREEN]]:
+			_live[n[0]] = _text("", 19, INK)
+			col.add_child(_live[n[0]])
+			var bar := ProgressBar.new()
+			bar.show_percentage = false
+			bar.max_value = 1.0
+			bar.custom_minimum_size.y = 20
+			bar.add_theme_stylebox_override("background", ComputerScreen.box(LINE, 10, 0))
+			bar.add_theme_stylebox_override("fill", ComputerScreen.box(n[1], 10, 0))
+			_live[n[0] + "_bar"] = bar
+			col.add_child(bar)
+
+	var right := _panel(CARD, 24)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_work.add_child(right)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 12)
+	right.add_child(ComputerScreen.padded(list, 28, 22))
+	if not free:
+		list.add_child(_text("Rzeczy do przewiezienia", 26, INK, true))
+		var scroll := ScrollContainer.new()
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		list.add_child(scroll)
+		var items := GridContainer.new()
+		var few: bool = JobCatalog.required_items(job).size() <= 5
+		items.columns = 1 if few else 2
+		items.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		items.add_theme_constant_override("h_separation", 16)
+		items.add_theme_constant_override("v_separation", 10)
+		scroll.add_child(items)
+		var states: Dictionary = {}
+		for it: Dictionary in JobCatalog.required_items(job):
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 12)
+			row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(_item_tile(it["model"], 84.0 if few else 56.0, Color.TRANSPARENT))
+			var words := VBoxContainer.new()
+			words.alignment = BoxContainer.ALIGNMENT_CENTER
+			words.add_theme_constant_override("separation", -2)
+			words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var name_ := _text(it["name"], 24 if few else 19, INK, true)
+			name_.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			words.add_child(name_)
+			var state := _text("", 19 if few else 16, GREY)
+			words.add_child(state)
+			states[it["node"]] = state
+			row.add_child(words)
+			items.add_child(row)
+		_live["states"] = states
+	else:
+		var space := Control.new()
+		space.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		list.add_child(space)
+	list.add_child(_line())
+	for n: String in ["gate", "crew"]:
+		_live[n] = _wrap(_text("", 19, INK))
+		list.add_child(_live[n])
+	var finish := _button("Zakończ jazdę" if free else "Zakończ zlecenie", func() -> void: computer.request_finish())
+	finish.custom_minimum_size.y = 62
+	list.add_child(finish)
+	_live["finish"] = finish
+
+
+func _refresh_work() -> void:
+	if _live.is_empty() or computer.accepted_job == "":
+		return
+	if _session() != null and _work_key.ends_with("false"):
+		_build_work()
+	var open: bool = computer.gate != null and computer.gate.is_open
+	var away: PackedStringArray = computer.outside_names()
+	_check(_live["gate"], not open, "Brama zamknięta", "Zamknijcie bramę garażu")
+	_check(_live["crew"], away.is_empty(), "Cała ekipa w Siedzibie", "Poza Siedzibą: %s" % ", ".join(away))
+	(_live["finish"] as Button).disabled = computer.finish_blocker() != ""
+	var s: JobSession = _session()
+	if s == null or not _live.has("clock"):
+		return
+	var clock: Label = _live["clock"]
+	clock.text = JobSession.format_time(s.time_left) if s.time_left > 0.0 else "Po czasie"
+	clock.add_theme_color_override("font_color", RED if s.time_left < 120.0 else INK)
+	var pay: int = s.projected_pay()
+	(_live["pay"] as Label).text = ComputerScreen._money(pay)
+	(_live["pay"] as Label).add_theme_color_override("font_color", RED if pay < 0 else INK)
+	var total: int = maxi(s.total_count, 1)
+	(_live["delivered"] as Label).text = "Zgniecione %d z %d" % [s.delivered_count, s.total_count] if s.is_scrap() \
+			else "Dowiezione %d z %d" % [s.delivered_count, s.total_count]
+	(_live["placed"] as Label).text = "Na swoim miejscu %d z %d" % [s.placed_count, s.total_count]
+	(_live["delivered_bar"] as ProgressBar).value = float(s.delivered_count) / total
+	(_live["placed_bar"] as ProgressBar).value = float(s.placed_count) / total
+	(_live["placed"] as Label).visible = not s.is_scrap()
+	(_live["placed_bar"] as ProgressBar).visible = not s.is_scrap()
+	for st: Dictionary in s.item_states():
+		var l: Label = (_live["states"] as Dictionary).get(st["node"])
+		if l == null:
+			continue
+		var look: Array = ["Zniszczone", RED] if st["destroyed"] else (["Zgniecione", GREEN] if s.is_scrap() and st["delivered"] else (
+				["Na swoim miejscu", GREEN] if st["placed"] else (["Dowiezione, nie na miejscu", ORANGE] if st["delivered"] else ["Do zabrania", GREY])))
+		l.text = look[0]
+		l.add_theme_color_override("font_color", look[1])
+
+
+func _check(l: Label, ok: bool, good: String, bad: String) -> void:
+	l.text = ("✓  " + good) if ok else ("✗  " + bad)
+	l.add_theme_color_override("font_color", GREEN if ok else RED)
+
+
+func _session() -> JobSession:
+	return computer.session if is_instance_valid(computer.session) else null
+
+
+# --- Komunikaty ------------------------------------------------------------------------------
+
+func _build_toast() -> void:
+	_toast = PanelContainer.new()
+	_toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_toast.offset_top = 84
+	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_label = _text("", 21, Color.WHITE, true)
+	_toast.add_child(ComputerScreen.padded(_toast_label, 26, 12))
+	_toast.modulate.a = 0.0
+	add_child(_toast)
+
+
+func _show_notice(text: String, style: String) -> void:
+	if _toast == null:
+		return
+	_toast_label.text = text
+	_toast.add_theme_stylebox_override("panel", _shadowed(ComputerScreen.box(RED if style == "CartoonRed" else GREEN, 18, 0)))
+	_toast.reset_size()
+	if _toast_tween != null:
+		_toast_tween.kill()
+	_toast.modulate.a = 1.0
+	_toast_tween = create_tween()
+	_toast_tween.tween_interval(6.0)
+	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.6)
+
+
+# --- Klocki ----------------------------------------------------------------------------------
+
+static func _text(text: String, size_px: int, color: Color, bold: bool = false) -> Label:
+	var l := ComputerScreen.label(text, size_px, color, UITheme.app_font(800 if bold else 600, -roundi(size_px * 0.13)))
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return l
+
+
+static func _wrap(l: Label) -> Label:
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.add_theme_constant_override("line_spacing", 0)
+	return l
+
+
+static func _center(text: String, size_px: int, color: Color, bold: bool = false) -> Label:
+	var l := _wrap(_text(text, size_px, color, bold))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+
+static func _row(what: String, value: String, size_px: int, color: Color) -> Control:
+	var row := HBoxContainer.new()
+	var l := _text(what, size_px, INK)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	row.add_child(_text(value, size_px, color, true))
+	return row
+
+
+static func _gap(w: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size.x = w
+	return c
+
+
+static func _gap_y(h: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size.y = h
+	return c
+
+
+static func _line() -> Control:
+	var line := ColorRect.new()
+	line.color = LINE
+	line.custom_minimum_size.y = 2
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return line
+
+
+static func _shadowed(s: StyleBoxFlat) -> StyleBoxFlat:
+	s.shadow_color = Color(0.3, 0.15, 0.02, 0.16)
+	s.shadow_size = 12
+	s.shadow_offset = Vector2(0, 5)
+	return s
+
+
+static func _panel(color: Color, radius: int) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", _shadowed(ComputerScreen.box(color, radius, 0)))
+	return p
+
+
+static func _icon(tex: Texture2D, side: float) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = tex
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.custom_minimum_size = Vector2(side, side)
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
+
+
+static func pill(text: String, color: Color, size_px: int) -> Control:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", ComputerScreen.box(color, 10, 0))
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(ComputerScreen.padded(_text(text, size_px, Color.WHITE, true), 11, 4))
+	return p
+
+
+static func level_pill(level: int, size_px: int) -> Control:
+	return pill(JobBoard.LEVEL_NAMES[level], LEVELS[level], size_px)
+
+
+## Scena budynku, który nadaje ton zleceniu.
+static func _house_of(job: Dictionary) -> String:
+	return JobBoard._place(job).get_file().get_basename()
+
+
+## Ramka z zaokrąglonymi górnymi rogami i kolorem dzielnicy: jaśniej w środku, ciemniej na brzegach.
+static func _backdrop(job: Dictionary, height: float, radius: int) -> PanelContainer:
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", ComputerScreen.box(LINE, radius, 0, true))
+	frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	frame.custom_minimum_size.y = height
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var color: Color = SKIES[_district_of(job)]
+	var g := Gradient.new()
+	g.colors = PackedColorArray([color.lerp(Color.WHITE, 0.6), color])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.55)
+	gt.fill_to = Vector2(1.05, 1.05)
+	var sky := TextureRect.new()
+	sky.texture = gt
+	sky.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(sky)
+	return frame
+
+
+## Dzielnica budynku ze zdjęcia.
+static func _district_of(job: Dictionary) -> int:
+	return job["dropoff"]["district"] if job["scrap"] else job["pickup"]["district"]
+
+
+## Makieta budynku (tools/preview/job_art.gd), zawsze w całości.
+static func _model(job: Dictionary) -> TextureRect:
+	var path: String = HOUSE_ART % _house_of(job)
+	var pic := _icon(load(path) as Texture2D if ResourceLoader.exists(path) else null, 0.0)
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return pic
+
+
+static func _item_tile(model: String, side: float, edge: Color) -> Control:
+	var p := PanelContainer.new()
+	var style := ComputerScreen.box(Color(0.93, 0.875, 0.79), 12, 3 if edge.a > 0.0 else 0)
+	style.border_color = edge
+	p.add_theme_stylebox_override("panel", style)
+	p.custom_minimum_size = Vector2(side, side)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var gap: int = 5 if edge.a == 0.0 else 2  # ramka nie powiększa kafelka
+	var pic := _icon(load(ITEM_ART % model) as Texture2D if ResourceLoader.exists(ITEM_ART % model) else null, side - 10.0)
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	p.add_child(ComputerScreen.padded(pic, gap, gap))
+	return p
+
+
+static func _button(text: String, on_press: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.add_theme_font_override("font", UITheme.app_font(800, -3))
+	b.add_theme_font_size_override("font_size", 26)
+	for state: Array in [["normal", ORANGE], ["hover", ORANGE.lightened(0.12)], ["pressed", ORANGE.darkened(0.12)], ["disabled", Color(0.87, 0.835, 0.78)]]:
+		var s := ComputerScreen.box(state[1], 16, 0)
+		if state[0] != "disabled":
+			s.border_width_bottom = 5 if state[0] != "pressed" else 2
+			s.border_color = ORANGE.darkened(0.35)
+		b.add_theme_stylebox_override(state[0], s)
+	for c: String in ["font_color", "font_hover_color", "font_pressed_color"]:
+		b.add_theme_color_override(c, Color.WHITE)
+	b.add_theme_color_override("font_disabled_color", GREY)
+	b.pressed.connect(on_press)
+	UITheme.juice(b)
+	return b
+
+
+## Karta oferty: zdjęcie, poziom, tytuł, stawka i kiedy zniknie. Zrobione i zabrane dostają pieczątkę.
+class OfferCard extends PanelContainer:
+	signal picked(id: String)
+
+	var job: Dictionary
+	var _style: StyleBoxFlat
+	var _foot: Label
+	var _pay: Label
+	var _photo_frame: PanelContainer
+	var _stamp: Stamp
+	var _on: bool = false
+
+	func _ready() -> void:
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		size_flags_vertical = Control.SIZE_EXPAND_FILL
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		_style = JobsApp._shadowed(ComputerScreen.box(CARD, 22, 4))
+		_style.border_color = CARD
+		add_theme_stylebox_override("panel", _style)
+		var all := VBoxContainer.new()
+		all.add_theme_constant_override("separation", 0)
+		all.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(all)
+		_photo_frame = JobsApp._backdrop(job, 150.0, 18)
+		_photo_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var pic := ComputerScreen.padded(JobsApp._model(job), 10, 8)
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_photo_frame.add_child(pic)
+		all.add_child(_photo_frame)
+		var tags := HBoxContainer.new()
+		tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tags.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		tags.add_theme_constant_override("separation", 6)
+		tags.add_child(JobsApp.level_pill(job["level"], 17))
+		if job["tender"]:
+			tags.add_child(JobsApp.pill("Przetarg", HEAD, 17))
+		var tag_pad := ComputerScreen.padded(tags, 12, 12)
+		tag_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_photo_frame.add_child(tag_pad)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 2)
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var pad := ComputerScreen.padded(col, 16, 10)
+		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		all.add_child(pad)
+		var title := JobsApp._text(job["title"], 22, INK, true)
+		title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		col.add_child(title)
+		_pay = JobsApp._text(ComputerScreen._money(JobCatalog.perfect_pay(job)), 36, ORANGE, true)
+		col.add_child(_pay)
+		_foot = JobsApp._text("", 17, GREY)
+		_foot.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		col.add_child(_foot)
+		_stamp = Stamp.new()
+		add_child(_stamp)
+		mouse_entered.connect(func() -> void: _edge(true))
+		mouse_exited.connect(func() -> void: _edge(false))
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			picked.emit(job["id"])
+
+	func _edge(hover: bool) -> void:
+		_style.border_color = ORANGE if _on else (Color(0.96, 0.76, 0.48) if hover else CARD)
+
+	func show_state(entry: Dictionary, blocker: String, on: bool) -> void:
+		_on = on and not Company.day_over()
+		_edge(false)
+		var gone: bool = entry["done"] or entry["taken"] != ""
+		_photo_frame.modulate = Color(0.62, 0.58, 0.55) if gone or Company.day_over() else Color.WHITE
+		_pay.add_theme_color_override("font_color", GREY if gone else ORANGE)
+		_stamp.text = "ZROBIONE" if entry["done"] else ("ZAJĘTE" if entry["taken"] != "" else "")
+		_stamp.color = GREEN if entry["done"] else RED
+		_stamp.queue_redraw()
+		var left: int = entry["left"]
+		var color: Color = GREY
+		if entry["done"]:
+			_pay.text = ComputerScreen._money(int(entry["pay"]))
+			_foot.text = "Rozliczone"
+		elif entry["taken"] != "":
+			_foot.text = "Robi to %s" % RivalCatalog.display_name(entry["taken"])
+		elif Company.rating() < float(job["min_rep"]):
+			_foot.text = "Od oceny %s★" % RivalCatalog.fmt(job["min_rep"])
+			color = LEVELS[JobBoard.Level.VIP]
+		elif blocker != "":
+			_foot.text = blocker
+		elif Company.debt > 0 and left >= Company.jobs_left():
+			_foot.text = "Czeka do końca dnia"
+		elif left == 1:
+			_foot.text = "Zniknie po następnym zleceniu"
+			color = RED
+		else:
+			_foot.text = "Zniknie po %d zleceniach" % left
+		_foot.add_theme_color_override("font_color", color)
+
+
+## Pieczątka w poprzek zdjęcia.
+class Stamp extends Control:
+	var text: String = ""
+	var color: Color = Color.RED
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		if text == "":
+			return
+		var font: Font = UITheme.hud_font(800)
+		var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x
+		draw_set_transform(Vector2(size.x * 0.5, size.y * 0.3), deg_to_rad(-8.0))
+		var frame := ComputerScreen.box(Color(CARD, 0.93), 10, 5)
+		frame.border_color = color
+		draw_style_box(frame, Rect2(-w * 0.5 - 20, -31, w + 40, 62))
+		draw_string(font, Vector2(-w * 0.5, 14), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 38, color)
+
+
+## Trzy zlecenia dnia: zrobione pudełka są pełne, reszta to puste miejsca.
+class DayTrack extends Control:
+	var done: int = 0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(Company.JOBS_PER_DAY * 44.0, 40.0)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_PASS
+		tooltip_text = "Trzy zlecenia dziennie, potem trzeba się przespać"
+
+	func _draw() -> void:
+		var icon: Texture2D = UITheme.hud_icon("box")
+		for i in Company.JOBS_PER_DAY:
+			var r := Rect2(i * 44.0, 0, 38, 40)
+			var slot := ComputerScreen.box(Color(1, 1, 1, 0.1), 10, 2)
+			slot.border_color = Color(1, 1, 1, 0.28)
+			draw_style_box(slot, r)
+			if i < done and icon != null:
+				draw_texture_rect(icon, Rect2(r.position + Vector2(3, 4), Vector2(32, 32)), false)

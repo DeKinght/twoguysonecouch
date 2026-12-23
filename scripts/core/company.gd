@@ -85,6 +85,8 @@ var delay_used: bool = false
 var deposit: Dictionary = {}            ## {amount, day: rano którego dnia wraca} albo pusty
 var policy: bool = false                ## opłacona polisa na najbliższe (trwające) zlecenie
 var bankrupt: bool = false
+## Oferty na dziś ({seed, market} z JobComputer), {} = rano trzeba wylosować nowe. Tylko host, klientom rozsyła je komputer.
+var board: Dictionary = {}
 var _closing_down: bool = false         ## nowa firma założona, stary poziom już nic nie zapisuje
 var history: Array = []
 var cash: int = 0
@@ -327,6 +329,13 @@ func jobs_left() -> int:
 	return maxi(JOBS_PER_DAY - day_jobs, 0) if debt > 0 else 0
 
 
+## Host: tablica ofert na dziś (JobComputer) - żeby wyjście z gry jej nie odświeżało.
+func server_save_board(b: Dictionary) -> void:
+	if multiplayer.is_server():
+		board = b.duplicate(true)
+		_save()
+
+
 ## Host: zlecenie rozliczone - liczy się do dzisiejszych.
 func server_count_job() -> void:
 	if multiplayer.is_server():
@@ -368,6 +377,7 @@ func server_sleep() -> bool:
 		rate_day = day + DAYS_PER_RATE
 	day += 1
 	day_jobs = 0
+	board = {}  # rano nowe oferty (JobComputer)
 	if debt <= 0:
 		_break_deposit()
 	elif not deposit.is_empty() and day >= int(deposit["day"]):
@@ -1035,6 +1045,7 @@ func load_save() -> void:
 	deposit = cfg.get_value("loan", "deposit", {}) if ok else {}
 	policy = bool(cfg.get_value("loan", "policy", false)) if ok else false
 	bankrupt = bool(cfg.get_value("loan", "bankrupt", false)) if ok else false
+	board = cfg.get_value("jobs", "board", {}) if ok else {}
 	_closing_down = false
 	history = cfg.get_value("company", "history", []) if ok else []
 	cash = int(cfg.get_value("black", "cash", 0)) if ok else 0
@@ -1079,6 +1090,7 @@ func _save() -> void:
 	cfg.set_value("van", "equipped", equipped)
 	cfg.set_value("loan", "debt", debt)
 	cfg.set_value("loan", "day", day)
+	cfg.set_value("jobs", "board", board)
 	cfg.set_value("loan", "day_jobs", day_jobs)
 	cfg.set_value("loan", "bankrupt", bankrupt)
 	cfg.set_value("loan", "rate_no", rate_no)

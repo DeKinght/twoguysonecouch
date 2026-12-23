@@ -196,7 +196,7 @@ func _guides() -> Array[PlacementGuide]:
 	return out
 
 
-## Stan każdej rzeczy do notesu (HUD): [{name, delivered, placed, destroyed}] w stałej
+## Stan każdej rzeczy do notesu (HUD) i komputera: [{node, name, delivered, placed, destroyed}] w stałej
 ## kolejności. Liczone lokalnie u każdego gracza - pozycje przedmiotów są replikowane, a kontury
 ## (JobHouse.update_guides) i tak liczy każdy u siebie.
 func item_states() -> Array[Dictionary]:
@@ -212,6 +212,7 @@ func item_states() -> Array[Dictionary]:
 		var pressed: bool = i < _item_nodes.size() and crushed.has(_item_nodes[i])
 		var delivered: bool = pressed or (not is_scrap() and item != null and is_delivered(item))
 		out.append({
+			"node": _item_nodes[i] if i < _item_nodes.size() else "",
 			"name": _item_names[i] if i < _item_names.size() else "?",
 			"delivered": delivered,
 			"placed": pressed or (item != null and on_place.has(item)),

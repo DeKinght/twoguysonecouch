@@ -22,7 +22,7 @@ const SERVICES: Array[Dictionary] = [
 	{"id": "tires", "name": "Przebite opony", "glyph": "crowbar", "price": 2500, "bust": 0.25, "anger": 35,
 		"bank_label": "Serwis ogumienia",
 		"desc": "Gwoździe pod każde koło ich busów. Zanim zmienią opony, zlecenia z giełdy uciekają im sprzed nosa.",
-		"effect": "przez %d zlecenia zgarniają oferty z giełdy dużo wolniej"},
+		"effect": "przez %d zlecenia zabierają oferty z giełdy o jedno zlecenie później"},
 	{"id": "tax_call", "name": "Telefon do skarbówki", "glyph": "lock", "price": 4000, "bust": 0.2, "anger": 30,
 		"bank_label": "Doradztwo podatkowe",
 		"desc": "Anonimowy donos i kontrola na trzy tygodnie. Prezes zamiast przetargów liczy paragony.",
@@ -32,7 +32,7 @@ const SERVICES: Array[Dictionary] = [
 ## Efekty usług.
 const FAKE_REVIEW_DROP: float = 0.6
 const SLOW_JOBS: int = 3
-const SLOW_MULT: float = 1.8          ## czas ofert tej firmy na giełdzie x tyle (wolniej zgarnia)
+const SLOW_WAIT: int = 1              ## oferty, na które czyha ta firma, czekają o tyle naszych zleceń dłużej
 ## Wpadka: grzywna = cena x FINE_MULT, wkurzenie + anger x BUST_ANGER_MULT.
 const FINE_MULT: float = 1.5
 const BUST_ANGER_MULT: float = 1.6

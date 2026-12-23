@@ -491,7 +491,8 @@ func _refresh() -> void:
 		if computer.accepted_job != "":
 			icon.set_badge("!", UITheme.PRIMARY)  # trwa zlecenie
 		else:
-			icon.set_badge(str(computer.offers().size()) if not computer.offers().is_empty() else "", UITheme.DANGER)
+			var free: int = computer.offers().filter(func(o: Dictionary) -> bool: return computer.offer_blocker(o["id"]) == "").size()
+			icon.set_badge(str(free) if free > 0 else "", UITheme.DANGER)
 	for app_id: String in _apps:
 		_app(app_id).refresh()
 

@@ -26,6 +26,8 @@ const LOT_SIZE := Vector2(18.0, 9.0)
 @export_range(0.0, 10.0, 0.1) var weight: float = 1.0
 ## Dzielnica, w której stoi (WorldGenerator).
 @export_enum("Przedmieście", "Śródmieście", "Przemysł") var district: int = 0
+## Dom testowy (odznaczone): stoi w projekcie, ale nie pojawia się w zleceniach.
+@export var in_jobs: bool = true
 @export var can_be_pickup: bool = true
 @export var can_be_destination: bool = true
 ## Wysokość dachu [m] (np. tabliczka z nazwą nad domem na mapie testowej).

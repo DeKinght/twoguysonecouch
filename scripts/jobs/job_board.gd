@@ -7,11 +7,38 @@ extends RefCounted
 ## Oferta = dom klienta (scena z scenes/houses + wylosowany układ) -> dom docelowy (inna scena
 ## lub inny układ). W domu klienta sloty losują rzeczy (ItemCatalog), część z nich jest "do
 ## przewiezienia" - tylko te, dla których w domu docelowym jest wolny slot tego samego rodzaju
-## (tam stanie kontur). Reszta zostaje u klienta. Czas i wypłata zależą od liczby rzeczy,
-## ich wartości i pięter.
+## (tam stanie kontur). Reszta zostaje u klienta.
+##
+## Tablica to plan jednego dnia (PLAN_ZLECEN.md): DAY_LEVELS mówi, ile jest ofert łatwych, średnich, trudnych i VIP.
+## Poziom i stawka wynikają z trudu (effort_of), a nie z samej wartości mebli.
 
 const HOUSES_DIR: String = "res://scenes/houses/"
-const OFFERS_PER_BOARD: int = 3
+## Poziomy ofert na dany dzień (kolejność na tablicy).
+enum Level { EASY, MEDIUM, HARD, VIP }
+const LEVEL_NAMES: Array[String] = ["Łatwe", "Średnie", "Trudne", "VIP"]
+const DAY_LEVELS: Array[int] = [Level.EASY, Level.EASY, Level.MEDIUM, Level.MEDIUM, Level.HARD, Level.VIP]
+## Z tylu wylosowanych zleceń układa się dzień; trud, od którego zlecenie jest średnie i trudne.
+const ROLLS: int = 16
+const EFFORT_MEDIUM: float = 12.0
+const EFFORT_HARD: float = 17.5
+## Trud: punkty za rzecz, za tyle kg ładunku, tyle kg x piętro i za taką wartość mienia (do RISK_MAX).
+const EFFORT_ITEM: float = 0.7
+const EFFORT_KG: float = 40.0
+const EFFORT_STAIRS: float = 80.0
+const EFFORT_VALUE: float = 4500.0
+const EFFORT_VALUE_MAX: float = 6.0
+## Uciążliwy budynek (JobHouse.mission_pay ponad 0.8) i krótki czas (mission_time poniżej 1).
+const EFFORT_RULE: float = 6.0
+const EFFORT_SCRAP: float = -3.0      ## na złom można rzucać
+## Stawka = PAY_SQ x trud² + PAY_LIN x trud + PAY_CARGO x wartość mienia (za ryzyko), VIP i przetarg płacą więcej.
+const PAY_SQ: float = 10.5
+const PAY_LIN: float = 45.0
+const PAY_CARGO: float = 0.06
+const PAY_CARGO_MAX: float = 1500.0
+const PAY_MIN: float = 900.0
+const PAY_MAX: float = 6500.0
+const VIP_PAY: float = 1.4
+const VIP_REP: float = 4.0            ## od takiej oceny firmy dostaje się zlecenie VIP
 ## Ile rzeczy do przewiezienia (losowane z zakresu, o ile domy mają tyle miejsc).
 const MIN_ITEMS: int = 4
 const MAX_ITEMS: int = 16
@@ -22,15 +49,12 @@ const TIME_PER_ITEM: float = 75.0
 const TIME_PER_FLOOR: float = 25.0
 ## Wysokość piętra do liczenia, na którym piętrze stoi slot [m].
 const FLOOR_HEIGHT: float = 2.6
-## Gwiazdki (stars_for): wynagrodzenie [zł] i czas [s] od których liczy się 0 i 1.
-const STARS_PAY := Vector2(150.0, 2400.0)
-const STARS_TIME := Vector2(900.0, 1800.0)
-const IMAGE: String = "res://assets/ui/menu_bg.jpg"
-## Konkurencja (RivalCatalog): po ilu sekundach oferta "przepada" (dzielone przez szybkość firmy,
-## która na nią czyha), jak często zlecenie jest przetargiem i ile więcej płaci przetarg.
-const OFFER_TIME := Vector2(240.0, 540.0)
-const TENDER_CHANCE: float = 0.35
-const TENDER_PAY: float = 1.35
+## Konkurencja (RivalCatalog): po ilu naszych zleceniach zabiera ofertę (rozdane między oferty poza pierwszą łatwą
+## i VIP-em, ALL_DAY = czeka do wieczora), jak często jest danego dnia przetarg i ile więcej płaci.
+const ALL_DAY: int = 3
+const PATIENCE: Array[int] = [1, 1, 2, 2]
+const TENDER_CHANCE: float = 0.7
+const TENDER_PAY: float = 1.25
 
 const REASONS: Array[String] = ["Przeprowadzka na drugi koniec miasta.", "Zamiana mieszkania na większe.",
 		"Przenosiny bliżej pracy.", "Wyprowadzka do rodziny.", "Nowe mieszkanie prosto po remoncie.",
@@ -82,6 +106,9 @@ static func _read_house(path: String) -> Dictionary:
 	if house == null:
 		push_warning("JobBoard: %s nie ma skryptu JobHouse na korzeniu" % path)
 		return {}
+	if not house.in_jobs:
+		house.free()
+		return {}
 	var info: Dictionary = {"path": path, "name": house.display_name, "weight": house.weight, "district": house.district,
 			"pickup": house.can_be_pickup, "dest": house.can_be_destination, "layouts": [], "mission": house.mission_title,
 			"mission_text": house.mission_text, "mission_time": house.mission_time, "mission_pay": house.mission_pay,
@@ -129,21 +156,104 @@ static func _local_to(node: Node, ancestor: Node) -> Transform3D:
 static func generate(board_seed: int) -> Array[Dictionary]:
 	if _boards.has(board_seed):
 		return _boards[board_seed]
-	var offers: Array[Dictionary] = []
-	for i in OFFERS_PER_BOARD:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = hash([board_seed, i, "oferta"])
-		var offer: Dictionary = _make_offer(rng)
-		if offer.is_empty():
-			continue
+	var offers: Array[Dictionary] = _pick_day(board_seed)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([board_seed, "dzien"])
+	var waits: Array[int] = PATIENCE.duplicate()
+	for i in range(waits.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var tmp: int = waits[i]
+		waits[i] = waits[j]
+		waits[j] = tmp
+	var tender: int = rng.randi_range(2, 4) if rng.randf() < TENDER_CHANCE else -1  # średnie albo trudne
+	for i in offers.size():
+		var offer: Dictionary = offers[i]
+		var level: int = offer["level"]
+		offer["rival"] = String(RivalCatalog.roll(rng)["id"])
+		offer["wait"] = ALL_DAY if i == 0 or level == Level.VIP or waits.is_empty() else waits.pop_back()
+		offer["tender"] = i == tender and level != Level.VIP
+		offer["min_rep"] = VIP_REP if level == Level.VIP else 0.0
+		_set_pay(offer, rng)
 		offer["id"] = "b%d_%d" % [board_seed, i]
 		# Łupy (lepkie ręce) z osobnego ziarna - nie zmieniają reszty oferty.
 		var loot_rng := RandomNumberGenerator.new()
 		loot_rng.seed = hash([board_seed, i, "lupy"])
 		offer["loot"] = _roll_loot(offer, loot_rng)
-		offers.append(offer)
 	_boards[board_seed] = offers
 	return offers
+
+
+## Sześć ofert na dzień: z ROLLS wylosowanych zleceń takie, które pasują trudem do DAY_LEVELS (w razie braku najbliższe).
+## Ten sam budynek trafia się raz dziennie.
+static func _pick_day(board_seed: int) -> Array[Dictionary]:
+	var pool: Array[Dictionary] = []
+	for i in ROLLS:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([board_seed, i, "oferta"])
+		var offer: Dictionary = _make_offer(rng)
+		if not offer.is_empty():
+			pool.append(offer)
+	var picked: Dictionary = {}   # miejsce na tablicy -> oferta
+	var seen: Dictionary = {}     # budynki, które już są
+	for i: int in [5, 4, 0, 1, 2, 3]:  # najpierw skrajne - środek najłatwiej dobrać
+		var level: int = DAY_LEVELS[i]
+		var best: Dictionary = {}
+		var best_off: float = INF
+		for offer: Dictionary in pool:
+			var off: float = _level_miss(offer["effort"], level) + (100.0 if seen.has(_place(offer)) else 0.0)
+			if off < best_off:
+				best_off = off
+				best = offer
+		if best.is_empty():
+			break
+		pool.erase(best)
+		seen[_place(best)] = true
+		best["level"] = level
+		picked[i] = best
+	var out: Array[Dictionary] = []
+	for i in DAY_LEVELS.size():
+		if picked.has(i):
+			out.append(picked[i])
+	return out
+
+
+## O ile trud mija się z poziomem (0 = pasuje).
+static func _level_miss(effort: float, level: int) -> float:
+	match level:
+		Level.EASY:
+			return maxf(effort - EFFORT_MEDIUM, 0.0)
+		Level.MEDIUM:
+			return maxf(EFFORT_MEDIUM - effort, 0.0) + maxf(effort - EFFORT_HARD, 0.0)
+	return maxf(EFFORT_HARD - effort, 0.0)
+
+
+## Budynek, który nadaje ton zleceniu (złomowisko albo dom klienta).
+static func _place(offer: Dictionary) -> String:
+	return offer["dropoff"]["scene"] if offer["scrap"] else offer["pickup"]["scene"]
+
+
+## Jak ciężka jest robota: liczba i waga rzeczy, dźwiganie po schodach, wartość (jest co stłuc) i zasady budynku.
+static func effort_of(required: Array[Dictionary], mission: Dictionary) -> float:
+	var kg: float = 0.0
+	var stairs: float = 0.0
+	var value: float = 0.0
+	for it: Dictionary in required:
+		kg += float(it["mass"])
+		stairs += float(it["mass"]) * (int(it["floor_from"]) + int(it["floor_to"]))
+		value += float(it["value"])
+	var effort: float = required.size() * EFFORT_ITEM + kg / EFFORT_KG + stairs / EFFORT_STAIRS
+	effort += (float(mission["mission_pay"]) - 0.8 + maxf(1.0 - float(mission["mission_time"]), 0.0)) * EFFORT_RULE
+	return effort + (EFFORT_SCRAP if mission["scrap"] else minf(value / EFFORT_VALUE, EFFORT_VALUE_MAX))
+
+
+## Stawka z trudu; pay_ratio, bo rozliczenie (JobCatalog) liczy udział każdej rzeczy od jej wartości.
+static func _set_pay(offer: Dictionary, rng: RandomNumberGenerator) -> void:
+	var e: float = offer["effort"]
+	var cargo: float = maxf(float(JobCatalog.cargo_value(offer)), 1.0)
+	var pay: float = PAY_SQ * e * e + PAY_LIN * e + (0.0 if offer["scrap"] else minf(cargo * PAY_CARGO, PAY_CARGO_MAX))
+	pay = clampf(pay, PAY_MIN, PAY_MAX) * rng.randf_range(0.92, 1.1)
+	pay *= VIP_PAY if offer["level"] == Level.VIP else (TENDER_PAY if offer["tender"] else 1.0)
+	offer["pay_ratio"] = roundf(pay / 50.0) * 50.0 / cargo
 
 
 static func get_offer(offer_id: String) -> Dictionary:
@@ -301,6 +411,8 @@ static func _make_offer(rng: RandomNumberGenerator) -> Dictionary:
 				continue
 			l2 = rng.randi_range(0, (second["layouts"] as Array).size() - 1)
 		var offer: Dictionary = _fill(rng, pickup, pl, dest, dl, second, l2)
+		if offer.is_empty():
+			continue
 		if best.is_empty() or offer["required_count"] > best["required_count"]:
 			best = offer
 		if best["required_count"] >= MIN_ITEMS:
@@ -428,15 +540,15 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 	var time: float = TIME_BASE
 	if split:
 		time += TIME_SECOND
-	var floors: int = 0
-	var fragile: bool = false
 	var required: Array[Dictionary] = []
 	for it: Dictionary in items:
 		if it["required"]:
 			required.append(it)
 			time += TIME_PER_ITEM + TIME_PER_FLOOR * (int(it["floor_from"]) + int(it["floor_to"]))
-			floors = maxi(floors, maxi(int(it["floor_from"]), int(it["floor_to"])))
-			fragile = fragile or it["label"] != ""
+	if split:  # rozwód: każde z nich musi coś dostać
+		var hers: int = required.filter(func(it: Dictionary) -> bool: return String(it["dest"]).begins_with(SECOND)).size()
+		if mini(hers, required.size() - hers) < 2:
+			return {}
 	var mission: Dictionary = dest if dest["scrap"] else pickup  # kto narzuca zasady zlecenia
 	var title: String = "Mała przeprowadzka" if count <= 6 else ("Przeprowadzka" if count <= 11 else "Duża przeprowadzka")
 	if mission["mission"] != "":
@@ -447,14 +559,12 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 		time_limit = ceilf(time_limit * ClientPersona.CALM_TIME / 30.0) * 30.0  # wyluzowany: nigdzie się nie spieszy
 	var job: Dictionary = {
 		"title": title,
-		"description": _describe(rng, client, pickup, dest, required, floors, fragile, second),
+		"pitch": String(mission["mission_text"]) if mission["mission_text"] != "" else REASONS[rng.randi_range(0, REASONS.size() - 1)],
 		"client": client,
-		"image": IMAGE,
-		"stars": 0,
+		"effort": effort_of(required, mission),
 		"time_limit": time_limit,
-		"pay_ratio": JobCatalog.DEFAULT_PAY_RATIO * float(mission["mission_pay"]),
-		"pickup": {"scene": pickup["path"], "layout": pl, "name": pickup["name"]},
-		"dropoff": {"scene": dest["path"], "layout": dl, "name": dest["name"]},
+		"pickup": {"scene": pickup["path"], "layout": pl, "name": pickup["name"], "district": pickup["district"]},
+		"dropoff": {"scene": dest["path"], "layout": dl, "name": dest["name"], "district": dest["district"]},
 		"items": items,
 		"dest_items": dest_items,
 		"required_count": count,
@@ -462,7 +572,7 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 		"contraband": pickup["contraband"] and not dest["scrap"],
 	}
 	if split:
-		job["dropoff2"] = {"scene": second["path"], "layout": l2, "name": second["name"]}
+		job["dropoff2"] = {"scene": second["path"], "layout": l2, "name": second["name"], "district": second["district"]}
 		var here: Array[Dictionary] = []
 		var there: Array[Dictionary] = []
 		for it: Dictionary in dest_items:
@@ -470,16 +580,6 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 			it["slot"] = String(it["slot"]).trim_prefix(SECOND)
 		job["dest_items"] = here
 		job["dest_items2"] = there
-	# Konkurencja: kto czyha na zlecenie, ile ono wisi na tablicy i czy to przetarg (lepiej płatny,
-	# ale klient wybiera firmę z lepszą oceną).
-	var rival: Dictionary = RivalCatalog.roll(rng)
-	job["rival"] = rival["id"]
-	job["offer_time"] = roundf(rng.randf_range(OFFER_TIME.x, OFFER_TIME.y) / float(rival["speed"]) / 10.0) * 10.0
-	job["tender"] = rng.randf() < TENDER_CHANCE
-	if job["tender"]:
-		job["pay_ratio"] = float(job["pay_ratio"]) * TENDER_PAY
-		job["title"] = "Przetarg: " + (title if mission["mission"] != "" else title.to_lower())
-	job["stars"] = stars_for(JobCatalog.perfect_pay(job), count, time_limit)
 	return job
 
 
@@ -506,53 +606,6 @@ static func _room_for(it: Dictionary, d_slots: Array, taken: Dictionary) -> Arra
 			best.clear()
 		best.append(s)
 	return best
-
-
-## Poziom zlecenia na karcie (1-5 gwiazdek): wynagrodzenie (najważniejsze), liczba rzeczy i czas.
-## Duże, dobrze płatne, długie zlecenie = 5, szybka drobnica za grosze = 1.
-static func stars_for(pay: int, count: int, time_limit: float) -> int:
-	var pay_n: float = clampf((pay - STARS_PAY.x) / (STARS_PAY.y - STARS_PAY.x), 0.0, 1.0)
-	var count_n: float = clampf(float(count - MIN_ITEMS) / float(MAX_ITEMS - MIN_ITEMS), 0.0, 1.0)
-	var time_n: float = clampf((time_limit - STARS_TIME.x) / (STARS_TIME.y - STARS_TIME.x), 0.0, 1.0)
-	var score: float = 0.45 * pay_n + 0.3 * count_n + 0.25 * time_n
-	return clampi(1 + roundi(score * 4.0), 1, 5)
-
-
-static func _describe(rng: RandomNumberGenerator, client: Dictionary, pickup: Dictionary, dest: Dictionary,
-		required: Array[Dictionary], floors: int, fragile: bool, second: Dictionary = {}) -> String:
-	var reason: String = REASONS[rng.randi_range(0, REASONS.size() - 1)]
-	var mission: Dictionary = dest if dest["scrap"] else pickup
-	if String(mission["mission_text"]) != "":
-		reason = mission["mission_text"]
-	var text: String = "%s. %s" % [client["name"], reason]
-	if second.is_empty():
-		text += " Z: %s, do: %s." % [pickup["name"], dest["name"]]
-	else:
-		text += " Z: %s. Jej rzeczy do: %s, jego do: %s. Za pomyłkę płacicie." % [pickup["name"], dest["name"], second["name"]]
-	# Najcenniejsze rzeczy z nazwy + liczba kartonów.
-	var boxes: int = 0
-	var big: Array[Dictionary] = []
-	for it: Dictionary in required:
-		if it["kind"] == "karton":
-			boxes += 1
-		else:
-			big.append(it)
-	big.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["value"]) > int(b["value"]))
-	var names: PackedStringArray = []
-	for it: Dictionary in big.slice(0, 3):
-		if not String(it["name"]).to_lower() in names:
-			names.append(String(it["name"]).to_lower())
-	var rest: int = big.size() - names.size()
-	if boxes > 0:
-		names.append("%d %s" % [boxes, _plural(boxes, "karton", "kartony", "kartonów")])
-	if rest > 0:
-		names.append("%d %s" % [rest, _plural(rest, "inna rzecz", "inne rzeczy", "innych rzeczy")])
-	text += " Do przewiezienia: %s." % ", ".join(names)
-	if floors > 0:
-		text += " Schody aż na %d. piętro." % floors if floors > 1 else " Mieszkanie na piętrze."
-	if fragile:
-		text += " Uwaga, kartony ze szkłem!"
-	return text
 
 
 static func _plural(n: int, one: String, few: String, many: String) -> String:

@@ -690,23 +690,8 @@ static func _money(amount: int) -> String:
 
 
 func _text(text: String, size_px: int, color: Color, title: bool = false) -> Label:
-	var l := ComputerScreen.label(text, size_px, color, _font(800 if title else 600, -roundi(size_px * 0.13)))
+	var l := ComputerScreen.label(text, size_px, color, UITheme.app_font(800 if title else 600, -roundi(size_px * 0.13)))
 	return l
-
-
-## Czcionka z HUD-u ma wysokie wiersze - `tight` pikseli mniej nad i pod literami.
-static var _fonts: Dictionary = {}
-
-
-static func _font(weight: int, tight: int) -> Font:
-	var key := Vector2i(weight, tight)
-	if not _fonts.has(key):
-		var f: Font = UITheme.hud_font(weight)
-		if f is FontVariation:
-			(f as FontVariation).spacing_top = tight
-			(f as FontVariation).spacing_bottom = tight
-		_fonts[key] = f
-	return _fonts[key]
 
 
 func _wrap(l: Label) -> Label:
@@ -760,7 +745,7 @@ func _button(text: String, color: Color, ink: Color = Color.WHITE) -> Button:
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.add_theme_font_size_override("font_size", 21)
-	b.add_theme_font_override("font", _font(700, -3))
+	b.add_theme_font_override("font", UITheme.app_font(700, -3))
 	var outline: bool = color == CARD
 	for state: Array in [["normal", color], ["hover", PALE if outline else color.lightened(0.1)], ["pressed", PALE if outline else color.darkened(0.15)],
 			["hover_pressed", PALE], ["disabled", Color(0.89, 0.905, 0.92)]]:

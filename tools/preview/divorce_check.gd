@@ -25,7 +25,7 @@ func _ready() -> void:
 				job = JobCatalog.for_crew(offer, 1)
 				world_seed = w
 	_check("ofert z rozwodem: %d, najmniej rzeczy pod jednym adresem: %d" % [seen, worst], seen > 0 and worst >= 1)
-	print("   ", job["description"])
+	print("   ", job["pitch"])
 	var gen := WorldGenerator.new()
 	gen.name = "World"
 	gen.job = job

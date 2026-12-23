@@ -177,15 +177,22 @@ robi kod (`hq_level.gd`) przy starcie - w edytorze ich nie widać.
 ## Komputer ze zleceniami (Siedziba)
 Lewy monitor na biurku (`scripts/interact/job_computer.gd`, ekran `ui/computer_screen.gd`). E = kamera podjeżdża
 do monitora i otwiera się giełda zleceń; Esc lub "Wyloguj" zamyka. Z komputera korzysta jedna osoba naraz
-(stan trzyma host) - pozostali widzą "Komputer zajęty". Zlecenia są w `JobComputer.JOBS` (tytuł, opis, obrazek,
-gwiazdki 0-5). Na czas korzystania gra używa własnego, większego kursora.
+(stan trzyma host) - pozostali widzą "Komputer zajęty". Na czas korzystania gra używa własnego, większego kursora.
+
+## Giełda zleceń (`scripts/jobs/job_board.gd`, `ui/computer/jobs_app.gd`)
+Zasady opisuje [PLAN_ZLECEN.md](PLAN_ZLECEN.md). Rano host losuje 6 ofert na cały dzień (2 łatwe, 2 średnie, trudna, VIP), zrobić można 3.
+Nowe pojawiają się po spaniu. Tablica jest w zapisie firmy (`Company.board`).
+- **Poziom i stawka** wynikają z trudu (`JobBoard.effort_of`: liczba i waga rzeczy, schody, wartość, uciążliwość budynku). Stałe `PAY_*`, `EFFORT_*` na górze pliku.
+- **Konkurencja** zabiera oferty po naszym pierwszym albo drugim zleceniu dnia (`wait`), pierwsza łatwa czeka do wieczora. **VIP** wymaga oceny `VIP_REP`.
+- **Budynki** bierze z `scenes/houses/*.tscn`. Odznaczone `in_jobs` na korzeniu sceny = dom testowy, nie pojawia się w zleceniach.
+- **Obrazki** budynków i rzeczy (`assets/ui/zlecenia`): `tools/preview/job_art.tscn -- domy|rzeczy`. Nowy budynek albo mebel = trzeba je zrobić od nowa.
+- Test: `tools/preview/board_check.tscn`.
 
 ## Pętla zlecenia (`scripts/jobs/`)
-1. **Komputer w Siedzibie** pokazuje zlecenia z `JobCatalog`: czas (15 min), wartość mienia
-   i wynagrodzenie za idealne wykonanie (`pay_ratio` = 40% wartości, zaokrąglone do 10 zł).
+1. **Komputer w Siedzibie** pokazuje oferty na dziś: trasę, klienta, rzeczy, czas i wypłatę za idealne wykonanie.
 2. **Przyjmij** - wokół Siedziby powstaje miasto z dwoma domami: dom klienta z meblami
    (słup „ZLECENIE”) i pusty dom docelowy (słup „DOSTAWA”, ≥130 m dalej).
-3. Przewieźć trzeba tylko część rzeczy (pole `required` w `JobCatalog`, np. 11 z 17) - te
+3. Przewieźć trzeba tylko część rzeczy (pole `required`) - te
    lekko pulsują ciepłym światłem, dopóki ktoś ich nie złapie (LPM). Liczy się to, co leży
    we wnętrzu nowego domu (nikt tego nie trzyma). HUD: czas, dowiezione x / y, wypłata teraz.
    W pace vana ładunek jest "zabezpieczony" (próg uderzenia x2, szkody x0,35), a za klapą
@@ -199,8 +206,7 @@ gwiazdki 0-5). Na czas korzystania gra używa własnego, większego kursora.
    zamknięta i wszyscy gracze są w środku (inaczej komputer pokazuje, czego brakuje).
 5. **Podsumowanie** u wszystkich: zapłata, niedowiezione, szkody (Ledger), spóźnienie, wypłata.
    Miasto znika, można przyjąć następne zlecenie (nowe, losowe miasto).
-- `JobCatalog` (`job_catalog.gd`): dane zleceń (opis, czas, `pay_ratio`, lista mebli z wartościami)
-  i `compute_result()` - jedyne miejsce ze wzorem na wypłatę. Nowe zlecenie = nowy wpis w `JOBS`.
+- `JobCatalog` (`job_catalog.gd`): opis słownika zlecenia i `compute_result()` - jedyne miejsce ze wzorem na rozliczenie.
 - `JobSession` (`job_session.gd`, węzeł `World/Job`): czas i liczenie dowiezionych (host, 2x/s
   rozsyła stan klientom); `hud_text()` dla HUD.
 - `JobComputer`: przyjęcie, warunki zakończenia (`finish_blocker()`), rozliczenie (`job_finished`).
