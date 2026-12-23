@@ -7,6 +7,7 @@ var _sens_slider: HSlider
 var _sens_value: Label
 var _volume_slider: HSlider
 var _fps_option: OptionButton
+var _quality_option: OptionButton
 var _traffic_option: OptionButton
 var _volume_value: Label
 var _bind_buttons: Dictionary = {}  ## akcja -> Button
@@ -117,6 +118,20 @@ func _ready() -> void:
 	_fps_option.selected = maxi(0, Settings.FPS_OPTIONS.find(Settings.max_fps))
 	_fps_option.item_selected.connect(func(i: int) -> void: Settings.set_max_fps(Settings.FPS_OPTIONS[i]))
 	fps_row.add_child(_fps_option)
+	var quality_row := HBoxContainer.new()
+	add_child(quality_row)
+	var quality_label := Label.new()
+	quality_label.text = "Jakość grafiki"
+	quality_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	quality_label.tooltip_text = "Automatyczna sama obniża efekty i rozdzielczość 3D, gdy karta nie wyrabia 60 klatek."
+	quality_row.add_child(quality_label)
+	_quality_option = OptionButton.new()
+	_quality_option.custom_minimum_size = Vector2(180, 0)
+	for text: String in Settings.QUALITY_NAMES:
+		_quality_option.add_item(text)
+	_quality_option.selected = Settings.quality
+	_quality_option.item_selected.connect(func(i: int) -> void: Settings.set_quality(i))
+	quality_row.add_child(_quality_option)
 	var traffic_row := HBoxContainer.new()
 	add_child(traffic_row)
 	var traffic_label := Label.new()
@@ -236,6 +251,8 @@ func _refresh() -> void:
 	_sens_value.text = "%.2f×" % Settings.sensitivity_mult
 	if _traffic_option != null:
 		_traffic_option.selected = Settings.traffic_level
+	if _quality_option != null:
+		_quality_option.selected = Settings.quality
 	if _fps_option != null:
 		_fps_option.selected = maxi(0, Settings.FPS_OPTIONS.find(Settings.max_fps))
 	_volume_value.text = "Wyciszone" if Settings.master_volume <= 0.001 \

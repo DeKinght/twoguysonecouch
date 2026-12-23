@@ -17,6 +17,8 @@ instance uniform float beacon = 0.0;                // 1 = pomarańczowy slot to
 varying flat vec3 v_color;
 varying flat vec3 v_surf;   // szorstkość, metaliczność, świecenie
 varying flat vec3 v_glow;
+// Miganie liczone dopiero w pikselach: czas w vertex() kazałby lampom w hali rysować cienie auta od nowa co klatkę.
+varying flat float v_blink;   // 0 = świeci stale, inaczej faza + 1
 varying flat float v_paint;
 varying flat float v_glass;
 varying float v_height;
@@ -47,6 +49,7 @@ void vertex() {
 	v_height = VERTEX.y;
 	v_surf = vec3(s.a, 0.0, 0.0);
 	v_glow = vec3(0.0);
+	v_blink = 0.0;
 	bool lit = lamp_color.a > 0.5;
 	if (slot == 0) {
 		v_color = paint;
@@ -80,7 +83,8 @@ void vertex() {
 		v_color = neon_color;
 		v_glow = neon_color * 3.0;
 	} else if (slot == 18 && beacon > 0.5) {
-		v_glow = v_color * (fract(TIME * 1.4 + step(0.0, VERTEX.x) * 0.5) < 0.35 ? 3.0 : 0.15);
+		v_glow = v_color;
+		v_blink = 1.0 + step(0.0, VERTEX.x) * 0.5;
 	}
 }
 
@@ -94,5 +98,5 @@ void fragment() {
 	ALBEDO = mix(base, vec3(0.17, 0.13, 0.10), dust);
 	ROUGHNESS = mix(v_surf.x, 0.8, dust);
 	METALLIC = v_surf.y;
-	EMISSION = v_glow;
+	EMISSION = v_blink < 0.5 ? v_glow : v_glow * (fract(TIME * 1.4 + v_blink - 1.0) < 0.35 ? 3.0 : 0.15);
 }

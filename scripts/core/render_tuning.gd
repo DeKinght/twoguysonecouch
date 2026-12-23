@@ -57,6 +57,7 @@ static func tune_sun(sun: DirectionalLight3D) -> void:
 
 static func tune_lamp(light: Light3D) -> void:
 	# Cień zostaje "cube" (6 stron): tańszy dual paraboloid gubił cienie mebli na podłodze.
+	light.shadow_caster_mask = 0xFFFFF & ~CITY_LAYER
 	light.distance_fade_enabled = true
 	light.distance_fade_begin = 45.0
 	light.distance_fade_shadow = 25.0
@@ -77,7 +78,6 @@ static func tune_house_lamp(light: OmniLight3D) -> void:
 	light.shadow_enabled = true
 	light.shadow_opacity = LAMP_SHADOW
 	light.shadow_blur = 1.8
-	light.shadow_caster_mask = 0xFFFFF & ~CITY_LAYER
 	light.shadow_bias = 0.04
 	light.shadow_normal_bias = 1.2
 	light.distance_fade_shadow = 16.0
@@ -169,6 +169,7 @@ static func apply_mood(level: Node) -> void:
 		var dyn := DynamicResolution.new()
 		dyn.name = "DynamicResolution"
 		level.add_child(dyn)
+	Settings.apply_quality(level)
 
 
 static func tune_environment(env: Environment) -> void:

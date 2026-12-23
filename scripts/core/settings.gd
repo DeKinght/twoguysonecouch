@@ -203,7 +203,57 @@ func set_max_fps(value: int) -> void:
 
 
 func _apply_fps() -> void:
-	Engine.max_fps = max_fps
+	# Ekran o tej samej częstotliwości co limit: pilnuje jej synchronizacja pionowa. Dwa ograniczniki naraz rozjeżdżają się
+	# o ułamki milisekund i co jakiś czas gubią klatkę.
+	var screen: float = DisplayServer.screen_get_refresh_rate()
+	var synced: bool = DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_ENABLED and screen > 0.0 and absf(screen - max_fps) < 2.5
+	Engine.max_fps = 0 if synced else max_fps
+
+
+## Jakość grafiki: 0 automatyczna, 1 niska, 2 średnia, 3 wysoka. Automatyczna zaczyna od wysokiej i schodzi niżej, gdy karta mimo
+## mniejszej rozdzielczości nie wyrabia (DynamicResolution).
+const QUALITY_NAMES: Array[String] = ["Automatyczna", "Niska", "Średnia", "Wysoka"]
+var quality: int = 0
+var _auto_quality: int = 3
+
+
+func quality_level() -> int:
+	return quality if quality > 0 else _auto_quality
+
+
+func set_quality(value: int) -> void:
+	quality = clampi(value, 0, QUALITY_NAMES.size() - 1)
+	_auto_quality = 3
+	apply_quality(get_tree().current_scene)
+	_save()
+	changed.emit()
+
+
+func lower_auto_quality() -> bool:
+	if quality != 0 or _auto_quality <= 1:
+		return false
+	_auto_quality -= 1
+	apply_quality(get_tree().current_scene)
+	_save()
+	return true
+
+
+## Ustawienia karty dla bieżącej jakości; `level` = scena, której środowisko i lampy zmieniamy.
+func apply_quality(level: Node) -> void:
+	var q: int = quality_level()
+	var filter: int = [0, RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW][q]
+	RenderingServer.positional_soft_shadow_filter_set_quality(filter)
+	RenderingServer.directional_soft_shadow_filter_set_quality(filter)
+	RenderingServer.directional_shadow_atlas_set_size([0, 2048, 2048, 4096][q], true)
+	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW if q >= 3 else RenderingServer.ENV_SSAO_QUALITY_VERY_LOW,
+			true, 0.5, 2 if q >= 3 else 1, 50.0, 90.0 if q < 3 else 300.0)
+	if level == null:
+		return
+	for node: Node in level.find_children("*", "WorldEnvironment", true, false):
+		var env: Environment = (node as WorldEnvironment).environment
+		if env != null:
+			env.ssao_enabled = q >= 2
+			env.glow_enabled = q >= 2
 
 
 func set_traffic_level(value: int) -> void:
@@ -283,14 +333,14 @@ func _process(delta: float) -> void:
 	var scene: Node = get_tree().current_scene
 	var dyn := scene.get_node_or_null("DynamicResolution") as DynamicResolution if scene != null else null
 	_perf_label.text = ("FPS: %d   (%.1f ms, najgorsza %.0f ms)   limit: %s\n" +
-		"CPU: skrypty %.1f ms, fizyka %.1f ms   GPU: %.1f ms   rozdzielczość 3D: %d%%\n" +
+		"CPU: skrypty %.1f ms, fizyka %.1f ms   GPU: %.1f ms   rozdzielczość 3D: %d%%   jakość: %s\n" +
 		"Obiekty: %d   Wywołania rysowania: %d\nTrójkąty: %.0f tys.   Pamięć wideo: %d MB\n" +
 		"Kompilacje shaderów: %d/s\n%s") % [
 		fps, 1000.0 / maxf(fps, 1.0), _perf_worst_shown * 1000.0, fps_text(max_fps),
 		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
 		Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
 		RenderingServer.viewport_get_measured_render_time_gpu(vp),
-		roundi((dyn.scale if dyn != null else 1.0) * 100.0),
+		roundi((dyn.scale if dyn != null else 1.0) * 100.0), QUALITY_NAMES[quality_level()].to_lower() + (" (auto)" if quality == 0 else ""),
 		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0,
@@ -353,6 +403,8 @@ func reset_defaults() -> void:
 	for entry: Array in SOUND_GROUPS:
 		group_volume[entry[0]] = 1.0
 	max_fps = 60
+	quality = 0
+	_auto_quality = 3
 	_apply_volume()
 	_apply_fps()
 	_save()
@@ -410,6 +462,8 @@ func _save() -> void:
 	for g: String in group_volume:
 		cfg.set_value("audio", "volume_" + g, group_volume[g])
 	cfg.set_value("video", "max_fps", max_fps)
+	cfg.set_value("video", "quality", quality)
+	cfg.set_value("video", "auto_quality", _auto_quality)
 	cfg.set_value("game", "traffic_level", traffic_level)
 	cfg.set_value("player", "look", look)
 	cfg.set_value("player", "save_slot", save_slot)
@@ -433,6 +487,8 @@ func _load() -> void:
 	master_volume = clampf(float(cfg.get_value("audio", "master_volume", 1.0)), 0.0, 1.0)
 	for entry: Array in SOUND_GROUPS:
 		group_volume[entry[0]] = clampf(float(cfg.get_value("audio", "volume_" + entry[0], 1.0)), 0.0, 1.0)
+	quality = clampi(int(cfg.get_value("video", "quality", 0)), 0, QUALITY_NAMES.size() - 1)
+	_auto_quality = clampi(int(cfg.get_value("video", "auto_quality", 3)), 1, 3)
 	var fps: int = int(cfg.get_value("video", "max_fps", 60))
 	max_fps = fps if fps in FPS_OPTIONS else 60
 	traffic_level = clampi(int(cfg.get_value("game", "traffic_level", 2)), 0, TRAFFIC_OPTIONS.size() - 1)

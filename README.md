@@ -453,12 +453,18 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
 ## Wydajność
 - Ustawienia → **Limit klatek** (30/60/90/120/144/bez limitu, domyślnie 60). **F3** w grze: licznik FPS,
   liczba rysowanych obiektów, wywołań rysowania i trójkątów.
+- Cel: 60 FPS w 1080p na laptopie z i5 12. gen. i RTX 3050. `DynamicResolution` mierzy czas karty i zmienia rozdzielczość 3D w 5 stopniach
+  (w dół od razu, w górę po 6 s zapasu). **Jakość grafiki** (Ustawienia): Automatyczna schodzi z efektów, gdy to nie wystarcza.
+- Occlusion culling: bryły ścian z `BuildingCatalog.col` są zasłonami (`WorldGenerator._occluder`) - w śródmieściu odpada nawet 90% rysowań.
+- **Shader z `TIME` w `vertex()` = obiekt ruchomy**: każda lampa z cieniem w pobliżu rysuje wtedy mapę cieni od nowa co klatkę. Wnętrza mają
+  dlatego `building_still.gdshader`, auta migają w `fragment()`, a lampy nie widzą miasta (`RenderTuning.CITY_LAYER`).
+- Pomiar: `perf_check.tscn` (CPU na klatkę i ile zabiera każda część gry; z `rysowanie` liczba rysowań).
 - Miasto rysowane w kwadratach 72 x 72 m (panorama 150 x 150 m), więc kwadraty poza kadrem i poza warstwami
   cienia są pomijane, a dalekie kwadraty używają automatycznych LOD-ów z importu. Drobiazgi (ławki, hydranty,
   auta, kontenery, latarnie...) płynnie znikają za 90-190 m (dithering, już we mgle); budynki nigdy.
   Meble do noszenia nie są tym objęte.
 - `scripts/core/render_tuning.gd`: słońce z 2 warstwami cienia do 80 m i bez drobiazgów z wnętrz budynków
-  (warstwa renderowania 2 - dach i tak je zasłania); lampy wygaszają się z odległości (cienie lamp bez zmian).
+  (warstwa renderowania 2 - dach i tak je zasłania); lampy wygaszają się z odległości. Lampy w domach: `tune_house_lamp` (cienie), `add_room_light` (światło otoczenia bez nieba), `add_shade_glow` (abażur).
 - Różnorodność zabudowy: `_pick_model` wybiera model, który najlepiej wypełnia działkę, i omija modele oraz kolor
   ścian ostatnich sąsiadów z pierzei. Śródmieście stoi równo, ściana w ścianę; domy mają losowe cofnięcie,
   przesunięcie i lekki obrót. Część działek zostaje pusta (ogród / parking / plac), przed cofniętymi domami

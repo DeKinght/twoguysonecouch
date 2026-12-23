@@ -61,6 +61,16 @@ func _merge_shadow(visual: Node3D) -> void:
 			parts.append(mi)
 	if parts.is_empty():
 		return
+	# Ściany widzi też słońce; wyposażenie ("detail") tylko lampy - na dworze dach i tak je zasłania.
+	for inside: bool in [false, true]:
+		_add_shadow(visual, parts.filter(func(mi: MeshInstance3D) -> bool: return (mi.name == "detail") == inside), key + str(inside), inside)
+	for mi: MeshInstance3D in parts:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _add_shadow(visual: Node3D, parts: Array, key: String, inside: bool) -> void:
+	if parts.is_empty():
+		return
 	if not _shadow_meshes.has(key):
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -74,10 +84,10 @@ func _merge_shadow(visual: Node3D) -> void:
 		plain.cull_mode = BaseMaterial3D.CULL_DISABLED
 		st.set_material(plain)
 		_shadow_meshes[key] = st.commit()
-	for mi: MeshInstance3D in parts:
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var solid := MeshInstance3D.new()
-	solid.name = "Cien"
+	solid.name = "CienWnetrza" if inside else "Cien"
+	if inside:
+		solid.layers = RenderTuning.INTERIOR_LAYER
 	solid.mesh = _shadow_meshes[key]
 	solid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	visual.add_child(solid)

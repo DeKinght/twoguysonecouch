@@ -6,17 +6,21 @@ extends Node
 ## HUD, menu i napisy zawsze są w pełnej rozdzielczości (skaluje się tylko 3D).
 ## Dodawany do każdego poziomu przez RenderTuning.apply_mood.
 
-## Budżet GPU na klatkę [ms]: 60 FPS to 16,7 ms, reszta zostaje na skrypty, fizykę i sieć.
-const GPU_BUDGET_MS: float = 12.0
-## Poniżej tego czasu GPU podnosimy rozdzielczość z powrotem.
-const GPU_RELAX_MS: float = 8.5
-const MIN_SCALE: float = 0.6
-const STEP_DOWN: float = 0.08
-const STEP_UP: float = 0.04
-const CHECK_EVERY: float = 0.5   ## [s] ocena średniej z ostatnich klatek
+## Budżet GPU na klatkę [ms]: 60 FPS to 16,7 ms, reszta zostaje na przygotowanie klatki, fizykę i sieć.
+const GPU_BUDGET_MS: float = 12.8
+## Stopnie rozdzielczości. Każda zmiana każe karcie założyć bufory od nowa (krótkie szarpnięcie), dlatego jest ich mało,
+## w dół schodzimy od razu do właściwego, a w górę dopiero, gdy zapas trwa CALM sekund i wiadomo, że następny się zmieści.
+const STEPS: Array[float] = [1.0, 0.9, 0.8, 0.7, 0.6]
+const CHECK_EVERY: float = 0.4   ## [s] ocena średniej z ostatnich klatek
+const CALM: float = 6.0
 const FSR_SHARPNESS: float = 0.25  ## 0 = najostrzej
+## Jakość "Automatyczna": tyle sekund z obrazem poniżej 80% i karta dalej nie wyrabia = niższy poziom efektów.
+const DROP_QUALITY_AFTER: float = 4.0
 
 var scale: float = 1.0
+static var _step: int = 0   ## zostaje między mapami - nowa mapa nie zaczyna od przeciążenia karty
+var _calm: float = 0.0
+var _hard: float = 0.0
 var _sum: float = 0.0
 var _frames: int = 0
 var _timer: float = 0.0
@@ -24,17 +28,16 @@ var _viewport: Viewport
 
 
 var _budget: float = GPU_BUDGET_MS
-var _relax: float = GPU_RELAX_MS
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	# Test na słabszą kartę: --gpu-budget=6 (budżet i próg powrotu skalowane razem).
+	# Test na słabszą kartę: --gpu-budget=6 .
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--gpu-budget="):
 			_budget = float(a.trim_prefix("--gpu-budget="))
-			_relax = _budget * GPU_RELAX_MS / GPU_BUDGET_MS
 	_viewport = get_viewport()
+	scale = STEPS[_step]
 	RenderingServer.viewport_set_measure_render_time(_viewport.get_viewport_rid(), true)
 	_apply()
 
@@ -58,14 +61,24 @@ func _process(delta: float) -> void:
 	_timer = 0.0
 	if gpu_ms <= 0.0:
 		return  # pomiar niedostępny (np. sterownik bez znaczników czasu)
-	var old := scale
+	var old: int = _step
 	if gpu_ms > _budget:
-		# Czas GPU rośnie mniej więcej z liczbą pikseli (skala^2) - celujemy prosto w budżet.
-		var target: float = scale * sqrt(_budget * 0.9 / gpu_ms)
-		scale = maxf(MIN_SCALE, minf(scale - STEP_DOWN, target))
-	elif gpu_ms < _relax and scale < 1.0:
-		scale = minf(1.0, scale + STEP_UP)
-	if not is_equal_approx(old, scale):
+		_calm = 0.0
+		# Czas karty rośnie mniej więcej z liczbą pikseli (skala^2): pierwszy stopień, który się zmieści.
+		var target: float = scale * sqrt(_budget * 0.92 / gpu_ms)
+		while _step < STEPS.size() - 1 and STEPS[_step] > target:
+			_step += 1
+	elif _step > 0:
+		var up: float = STEPS[_step - 1] / scale
+		_calm = _calm + CHECK_EVERY if gpu_ms * up * up < _budget * 0.85 else 0.0
+		if _calm >= CALM:
+			_step -= 1
+			_calm = 0.0
+	_hard = _hard + CHECK_EVERY if _step >= 2 and gpu_ms > _budget * 0.8 else 0.0
+	if _hard >= DROP_QUALITY_AFTER and Settings.lower_auto_quality():
+		_hard = 0.0
+	if old != _step:
+		scale = STEPS[_step]
 		_apply()
 
 

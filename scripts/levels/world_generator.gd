@@ -1656,6 +1656,7 @@ func _city_rect() -> Rect2:
 
 
 func _flush_batches() -> void:
+	_flush_occluders()
 	var keys: Array = _batches.keys()
 	keys.sort()
 	var models: Dictionary = {}  ## ścieżka -> [[siatka, transform lokalny, materiał], ...]
@@ -1792,6 +1793,41 @@ func _building_collider(path: String, rot_basis: Basis, origin: Vector3, rot_y: 
 	for c: Array in building_info(path)["col"]:
 		_box_collider(origin + rot_basis * Vector3((c[0] + c[1]) * 0.5, (c[2] + c[3]) * 0.5, (c[4] + c[5]) * 0.5),
 				Vector3(c[1] - c[0], c[3] - c[2], c[5] - c[4]), rot_y)
+		_occluder(Transform3D(rot_basis, origin), c)
+
+
+var _occluders: Dictionary = {}   ## kwadrat -> [wierzchołki, indeksy]
+
+
+## Ściany budynku jako zasłona dla silnika (occlusion culling): tego, co jest w całości za nimi, karta nie rysuje.
+## Bryła jest o 12 cm mniejsza od ścian, więc nic widocznego nie zniknie.
+func _occluder(at: Transform3D, c: Array) -> void:
+	const IN: float = 0.12
+	if float(c[1]) - float(c[0]) < 2.0 or float(c[5]) - float(c[4]) < 2.0 or float(c[3]) - float(c[2]) < 2.4:
+		return
+	var key := Vector2i(floori(at.origin.x / CHUNK), floori(at.origin.z / CHUNK))
+	if not _occluders.has(key):
+		_occluders[key] = [PackedVector3Array(), PackedInt32Array()]
+	var verts: PackedVector3Array = _occluders[key][0]
+	var index: PackedInt32Array = _occluders[key][1]
+	var base: int = verts.size()
+	for y: float in [float(c[2]), float(c[3]) - IN]:
+		for p: Vector2 in [Vector2(float(c[0]) + IN, float(c[4]) + IN), Vector2(float(c[1]) - IN, float(c[4]) + IN),
+				Vector2(float(c[1]) - IN, float(c[5]) - IN), Vector2(float(c[0]) + IN, float(c[5]) - IN)]:
+			verts.append(at * Vector3(p.x, y, p.y))
+	for f: Array in [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [4, 5, 6, 7]]:
+		index.append_array([base + f[0], base + f[1], base + f[2], base + f[0], base + f[2], base + f[3]])
+	_occluders[key] = [verts, index]
+
+
+func _flush_occluders() -> void:
+	for key: Vector2i in _occluders:
+		var shape := ArrayOccluder3D.new()
+		shape.set_arrays(_occluders[key][0], _occluders[key][1])
+		var node := OccluderInstance3D.new()
+		node.occluder = shape
+		add_child(node)
+	_occluders.clear()
 
 
 func _box_collider(center: Vector3, size: Vector3, rot_y: float) -> void:

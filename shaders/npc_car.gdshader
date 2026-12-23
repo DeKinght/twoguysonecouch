@@ -7,6 +7,8 @@ instance uniform float lights = 1.0;   // 0 = zaparkowane, światła zgaszone
 
 varying flat vec3 v_color;
 varying flat vec3 v_surf;   // szorstkość, metaliczność, świecenie
+// Miganie liczone dopiero w pikselach: czas w vertex() kazałby lampom w hali rysować cienie auta od nowa co klatkę.
+varying flat float v_blink;
 varying flat vec3 v_glow;   // światła: przód ciepła biel, tył ledwo żarząca się czerwień
 varying flat float v_paint; // 1 = lakier (połysk, kurz przy progach)
 varying float v_height;     // wysokość w siatce nadwozia
@@ -39,6 +41,7 @@ void vertex() {
 	v_height = VERTEX.y;
 	v_surf = vec3(s.a, 0.0, 0.0);
 	v_glow = vec3(0.0);
+	v_blink = 0.0;
 	if (slot == 0) {
 		v_color = paint;
 		v_surf.y = 0.15;
@@ -56,8 +59,7 @@ void vertex() {
 	} else if (slot == 7) {
 		v_glow = LIGHT_REAR * 0.5;
 	} else if (slot == 12 || slot == 13) {   // koguty migają na zmianę
-		float t = fract(TIME * 1.6 + (slot == 12 ? 0.5 : 0.0));
-		v_surf.z = (t < 0.12 || (t > 0.2 && t < 0.32)) ? 2.0 : 0.1;
+		v_blink = slot == 12 ? 1.5 : 1.0;
 	}
 }
 
@@ -67,5 +69,10 @@ void fragment() {
 	ALBEDO = mix(v_color, vec3(0.17, 0.13, 0.10), dust);
 	ROUGHNESS = mix(v_surf.x, 0.8, dust);
 	METALLIC = v_surf.y;
-	EMISSION = v_color * v_surf.z + v_glow * lights;
+	float siren = v_surf.z;
+	if (v_blink > 0.5) {
+		float t = fract(TIME * 1.6 + v_blink - 1.0);
+		siren = (t < 0.12 || (t > 0.2 && t < 0.32)) ? 2.0 : 0.1;
+	}
+	EMISSION = v_color * siren + v_glow * lights;
 }
