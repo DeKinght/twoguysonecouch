@@ -109,6 +109,8 @@ var _face: Dictionary = {} ## Vector2i(moduł) -> kierunek do ulicy (N/E/S/W)
 var _road_mask: Dictionary = {}  ## Vector2i(moduł drogi) -> maska wylotów
 var _batches: Dictionary = {}    ## ścieżka modelu -> Array[Transform3D]
 var _building_batches: Dictionary = {}  ## [ścieżka budynku, w tle?, kwadrat x, z] -> [[transform, wygląd], ...]
+var _occ_points := PackedVector3Array()  ## bryły budynków zasłaniające resztę miasta (Occluders)
+var _occ_index := PackedInt32Array()
 var _collision: StaticBody3D
 ## Latarnie (osobno - da się je przewrócić autem).
 var lamps: StreetLamps
@@ -1607,6 +1609,7 @@ func _add_building(path: String, t: Transform3D, look: Color) -> void:
 	if not _building_batches.has(key):
 		_building_batches[key] = []
 	(_building_batches[key] as Array).append([t, look])
+	Occluders.box_building(path.get_file().get_basename(), t, _occ_points, _occ_index)
 
 
 ## Budynki: siatka "body" widoczna zawsze, a "detail" (balustrady, klamki, rynny, szprosy) tylko z bliska.
@@ -1641,6 +1644,9 @@ func _flush_buildings() -> void:
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mmi)
 	_building_batches.clear()
+	Occluders.add_city(self, _occ_points, _occ_index)
+	_occ_points.clear()
+	_occ_index.clear()
 
 
 ## Prostokąt miasta (XZ, w układzie generatora) - np. dla rozgrzewki shaderów.

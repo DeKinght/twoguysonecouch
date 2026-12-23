@@ -66,7 +66,7 @@ func _ready() -> void:
 			platform.position.y = height
 			var top: Node3D = GearCatalog.scene("winda_platforma").instantiate()
 			platform.add_child(top)
-			for piece: CollisionShape3D in GearFx.hulls(top):
+			for piece: CollisionShape3D in GearFx.hulls(top, GearCatalog.scene("winda_platforma")):
 				platform.add_child(piece)
 			add_child(platform)
 			_area = Area3D.new()
@@ -97,7 +97,7 @@ func _ready() -> void:
 
 
 func _hull(root: Node3D) -> void:
-	for piece: CollisionShape3D in GearFx.hulls(root):
+	for piece: CollisionShape3D in GearFx.hulls(root, GearCatalog.scene(MODELS[kind])):
 		add_child(piece)
 
 

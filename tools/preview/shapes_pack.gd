@@ -5,6 +5,9 @@ func _ready() -> void:
 	var dir: String = OS.get_cmdline_user_args()[0]
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("info.json")))
 	var out := ItemShapes.new()
+	for key: String in ItemShapes.data().parts:   # rozstawiony sprzęt robi static_shapes.py
+		if key.ends_with(ItemShapes.STANDING):
+			out.parts[key] = ItemShapes.data().parts[key]
 	var boxes: int = 0
 	var hulls: int = 0
 	for it: Dictionary in info["items"]:

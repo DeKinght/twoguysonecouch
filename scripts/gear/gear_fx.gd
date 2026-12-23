@@ -214,9 +214,11 @@ static func mesh_bounds(root: Node3D) -> AABB:
 	return box
 
 
-## Kształty kolizji z siatek modelu: każda siatka osobno, wypukła.
-static func hulls(root: Node3D) -> Array[CollisionShape3D]:
-	var out: Array[CollisionShape3D] = []
+## Kształty kolizji modelu sprzętu: gotowe bryły (ItemShapes), a bez nich dokładna siatka.
+static func hulls(root: Node3D, scene: PackedScene) -> Array[CollisionShape3D]:
+	var out: Array[CollisionShape3D] = ItemShapes.pieces(scene, mesh_bounds(root))
+	if not out.is_empty():
+		return out
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh == null:
 			continue
