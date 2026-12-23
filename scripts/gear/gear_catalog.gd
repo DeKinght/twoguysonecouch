@@ -70,7 +70,7 @@ static func price(id: String) -> int:
 
 
 ## Dostawa na regał: [ile rodzajów, najmniej sztuk, najwięcej sztuk] dla jednorazowych, na kilka użyć i na stałe.
-const STOCK: Array = [[5, 1, 3], [3, 1, 1], [5, 1, 1]]
+const STOCK: Array = [[8, 1, 3], [4, 1, 1], [8, 1, 1]]
 ## Drogie rzeczy trafiają się rzadziej (1 = zwykle).
 const RARE: Dictionary = {"winda": 0.4, "hak": 0.6, "dmuchawa": 0.7}
 

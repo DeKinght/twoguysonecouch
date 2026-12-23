@@ -1,10 +1,11 @@
 """Atlas naklejek i obrazków we wnętrzach domów ze zleceń: 4 x 4 pola po 512 px -> assets/textures/wnetrza/naklejki.png.
 
-    python tools/textures/decals.py
+    python tools/textures/decals.py [arkusz ...]
 Obraz z nowe_assety/gemini/naklejka_<nr>.png zastępuje rysowane pole (różowe tło #FF00FF = przezroczyste).
 """
 import math
 import random
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -916,11 +917,117 @@ GEAR = [
     lambda: banner([(200, "PRZED", 118, "hud", INKD), (318, "i PO", 100, "hud", RED), (388, "rysa już była!", 40, "handwriting", INKD)], CREAM),
     lambda: banner([(174, "1 OSOBA", 88, "hud", None), (268, "albo", 54, "handwriting", None), (350, "1 KANAPA", 88, "hud", YEL)], (38, 96, 150, 255)),
 ]
-SHEETS = {"sprzet": (GEAR, "sprzet"), "dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+def poster(bg, lines, draw=None, ink=INKD, frame=None):
+    """Plakat na całe pole: tło, rysunek, napisy (y, tekst, rozmiar, krój, kolor)."""
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    R(d, 40, 8, 472, 504, bg, 10)
+    if frame:
+        R(d, 54, 22, 458, 490, None, 8, outline=frame, width=7 * K)
+    if draw:
+        draw(d)
+    for y, t, s, f, c in lines:
+        text(d, (256, y), t, fit(d, f, s, t, 384), c or ink)
+    return im
+
+
+def man(d, x, y, k, c, bend=False):
+    """Ludzik z piktogramu; bend = schyla się z prostymi nogami."""
+    E(d, x + (74 * k if bend else 0), y - (86 if bend else 150) * k, 22 * k, 22 * k, c)
+    if bend:
+        LN(d, [(x, y + 40 * k), (x, y - 50 * k), (x + 62 * k, y - 66 * k), (x + 66 * k, y - 6 * k)], c, 26 * k)
+    else:
+        LN(d, [(x - 26 * k, y + 40 * k), (x + 16 * k, y - 10 * k), (x - 14 * k, y - 44 * k), (x, y - 116 * k)], c, 28 * k); LN(d, [(x, y - 104 * k), (x + 58 * k, y - 62 * k)], c, 20 * k)
+
+
+def lift_poster():
+    def draw(d):
+        for x, col, bend in ((150, (54, 140, 74, 255), False), (320, RED, True)):
+            man(d, x, 300, 1.0, INKD, bend); R(d, x + 42, 292 if bend else 236, x + 104, 340 if bend else 292, (206, 142, 78, 255), 5); LN(d, [(x + 73, 292 if bend else 236), (x + 73, 340 if bend else 292)], CREAM, 9)
+            E(d, x + 10, 372, 22, 22, col)
+        LN(d, [(150, 372), (158, 381), (172, 362)], CREAM, 7); LN(d, [(321, 363), (339, 381)], CREAM, 7); LN(d, [(339, 363), (321, 381)], CREAM, 7)
+    return poster((246, 200, 66, 255), [(64, "PODNOŚ Z NÓG", 58, "hud", None), (440, "plecy masz jedne,", 42, "handwriting", None), (474, "kanap będzie wiele", 38, "handwriting", None)], draw)
+
+
+def helmet_poster():
+    def draw(d):
+        E(d, 256, 262, 116, 104, (246, 200, 66, 255)); R(d, 120, 262, 392, 296, (246, 200, 66, 255), 16); d.rectangle([110 * K, 297 * K, 402 * K, 372 * K], fill=(38, 96, 150, 255)); R(d, 236, 150, 276, 262, (226, 172, 44, 255), 12)
+        R(d, 176, 296, 336, 372, (240, 190, 150, 255), 14); E(d, 224, 322, 13, 16, INKD); E(d, 288, 322, 13, 16, INKD); LN(d, [(228, 352), (256, 360), (286, 350)], INKD, 7)
+    return poster((38, 96, 150, 255), [(72, "KASK NOSIMY", 60, "hud", None), (118, "na głowie", 46, "handwriting", YEL), (418, "nie na kolanie", 46, "handwriting", None), (464, "Dział BHP (Zenek)", 30, "hud", YEL)], draw, CREAM)
+
+
+def boss_eyes():
+    def draw(d):
+        for x in (176, 336):
+            E(d, x, 244, 66, 50, CREAM); E(d, x + 12, 252, 27, 27, INKD); E(d, x + 20, 242, 8, 8, CREAM)
+            s = 1 if x < 256 else -1; LN(d, [(x - 66 * s, 160), (x + 56 * s, 192)], INKD, 24)
+        LN(d, [(170, 344), (220, 326), (256, 338), (292, 326), (342, 344)], INKD, 24)
+    return poster((196, 54, 44, 255), [(72, "SZEF PATRZY", 62, "hud", None), (414, "nawet jak go nie ma", 44, "handwriting", None), (462, "zwłaszcza na kasę", 38, "handwriting", YEL)], draw, CREAM)
+
+
+def truck_poster():
+    def draw(d):
+        R(d, 104, 190, 296, 316, CREAM, 10); R(d, 300, 226, 398, 316, (214, 62, 46, 255), 14); PG(d, [(336, 238), (376, 238), (390, 272), (336, 272)], (170, 214, 230, 255))
+        for x in (156, 346):
+            E(d, x, 320, 30, 30, INKD); E(d, x, 320, 13, 13, (190, 190, 186, 255))
+        text(d, (200, 250), "?", font("hud", 100), RED)
+        for y in (214, 252, 290):
+            LN(d, [(58, y), (92, y)], CREAM, 7)
+    return poster((52, 128, 112, 255), [(70, "NOWA DOSTAWA", 56, "hud", None), (124, "po każdym zleceniu", 44, "handwriting", YEL), (398, "co przyjedzie?", 48, "handwriting", None), (452, "kierowca też nie wie", 38, "handwriting", YEL)], draw, CREAM)
+
+
+def days_board():
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    R(d, 10, 90, 502, 422, (54, 120, 74, 255), 18); R(d, 24, 104, 488, 408, None, 12, outline=CREAM, width=6 * K)
+    text(d, (256, 148), "DNI BEZ WYPADKU", fit(d, "hud", 56, "DNI BEZ WYPADKU", 430), CREAM)
+    R(d, 186, 186, 326, 336, CREAM, 10); text(d, (256, 262), "0", font("hud", 150), RED)
+    text(d, (256, 374), "rekord: do obiadu", font("handwriting", 46), YEL)
+    return im
+
+
+def neon_sign():
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    R(d, 10, 90, 502, 422, (34, 52, 70, 255), 18)
+    text(d, (256, 208), "SKLEP", font("hud", 150), YEL); text(d, (256, 316), "BHP", font("hud", 92), CREAM)
+    text(d, (256, 384), "Bierzesz, Hajs Płacisz", font("handwriting", 40), CREAM)
+    for x in (60, 100, 412, 452):
+        PG(d, [(x - 18, 350), (x + 4, 286), (x + 22, 286), (x, 350)], YEL)
+    return im
+
+
+def calendar():
+    def draw(d):
+        R(d, 80, 60, 432, 236, (150, 196, 214, 255), 6); PG(d, [(80, 236), (190, 120), (270, 200), (340, 140), (432, 236)], (92, 140, 96, 255)); E(d, 380, 100, 24, 24, YEL)
+        R(d, 150, 172, 296, 214, (190, 70, 60, 255), 14); R(d, 150, 146, 296, 186, (206, 84, 72, 255), 12); R(d, 134, 166, 164, 220, (206, 84, 72, 255), 9); R(d, 282, 166, 312, 220, (206, 84, 72, 255), 9)
+        for i in range(35):
+            x, y = 104 + i % 7 * 50, 316 + i // 7 * 34
+            text(d, (x, y), str(i + 1) if i < 31 else "", font("hud", 24), RED if i % 7 == 6 else INKD)
+        E(d, 254, 384, 21, 17, None, outline=RED, width=5 * K); LN(d, [(94, 340), (114, 358)], RED, 5)
+    return poster(CREAM, [(268, "KANAPA MIESIĄCA", 40, "hud", None), (52, "", 10, "hud", None)], draw)
+
+
+NAVY, GREEN = (38, 96, 150, 255), (52, 128, 112, 255)
+SHOP = [
+    neon_sign,
+    lambda: banner([(212, "KASA", 168, "hud", INKD), (330, "samoobsługa z zaufaniem", 40, "hud", RED), (384, "(i kamerą)", 46, "handwriting", INKD)], YEL),
+    lambda: banner([(178, "PROMOCJA", 92, "hud", None), (284, "-0%", 116, "hud", YEL), (376, "taniej już było", 52, "handwriting", None)], (196, 54, 44, 255)),
+    lambda: banner([(180, "BOJLER", 112, "hud", RED), (280, "NIE NA SPRZEDAŻ", 52, "hud", INKD), (360, "naprawdę, przestańcie pytać", 42, "handwriting", INKD)], CREAM),
+    helmet_poster, lift_poster, truck_poster,
+    lambda: banner([(184, "MONITORING", 78, "hud", None), (282, "24 h", 104, "hud", YEL), (374, "(jak Zenek podłączy)", 46, "handwriting", None)], NAVY),
+    lambda: banner([(206, "WYTRZYJ", 108, "hud", (222, 196, 150, 255)), (318, "BUTY", 108, "hud", (222, 196, 150, 255)), (392, "psu też", 44, "handwriting", (222, 196, 150, 255))], (88, 66, 52, 255)),
+    lambda: banner([(176, "ZWROTY", 92, "hud", RED), (262, "tylko z uczuciem", 52, "hud", INKD), (356, "pieniędzy nie oddajemy", 48, "handwriting", INKD)], CREAM),
+    days_board, boss_eyes,
+    lambda: banner([(186, "DUŻE RZECZY", 72, "hud", None), (282, "BIERZ WE DWÓCH", 58, "hud", YEL), (368, "trzeci niech filmuje", 48, "handwriting", None)], GREEN),
+    lambda: banner([(192, "SPRZĘT EKIPY", 72, "hud", INKD), (286, "JUŻ ZAPŁACONE", 60, "hud", RED), (370, "nie kupuj drugi raz", 50, "handwriting", INKD)], YEL),
+    lambda: banner([(206, "OKAZJE", 128, "hud", INKD), (326, "grzeb śmiało", 66, "handwriting", RED)], YEL),
+    calendar,
+]
+SHEETS = {"sklep": (SHOP, "sklep"), "sprzet": (GEAR, "sprzet"), "dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def main():
     for name, (cells, src) in SHEETS.items():
+        if sys.argv[1:] and name not in sys.argv[1:]:
+            continue
         out = Image.new("RGBA", (4 * C, 4 * C), (0, 0, 0, 0))
         for i, f in enumerate(cells):
             p = SRC / f"{src}_{i}.png"

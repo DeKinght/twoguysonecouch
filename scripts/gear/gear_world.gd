@@ -271,7 +271,7 @@ static func _bare(d: Dictionary) -> Dictionary:
 ## Host, start Siedziby: sprzęt z zapisu wraca na swoje miejsca, a ten z kieszeni i z miasta - obok regału.
 func server_restore(list: Array) -> void:
 	for d: Dictionary in list.duplicate():
-		var xf: Transform3D = d["xf"] if d.get("xf") is Transform3D else _home_spot(d["id"])
+		var xf: Transform3D = d["xf"] if d.get("xf") is Transform3D and _is_free(d["xf"].origin) else _home_spot(d["id"])
 		server_spawn(_bare(d), xf)
 	_restored = true
 
@@ -283,13 +283,28 @@ func server_leave(who: Player) -> void:
 			server_spawn(_bare(d), Transform3D(Basis(), who.global_position + Vector3(randf_range(-0.3, 0.3), 0.8, randf_range(-0.3, 0.3))))
 
 
+## Czy w tym miejscu nic nie stoi (w Siedzibie mogły się przestawić meble od ostatniego zapisu).
+func _is_free(at: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = 0.04
+	q.shape = ball
+	q.transform.origin = at
+	q.collision_mask = 1
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
 func _home_spot(id: String) -> Transform3D:
 	var box: AABB = GearCatalog.bounds(GearCatalog.info(id)["model"])
 	var at: Vector3 = home
-	for k in 24:  # dwa rzędy pod ścianą, potem na tym, co już tam leży
-		at = home + Vector3(0.85 * float(k % 4), 0.7 * float(k / 8), -0.85 * float(k / 4 % 2))
-		if not get_children().any(func(n: Node) -> bool: return n is GearItem and not (n as GearItem)._destroyed \
-				and (n as GearItem).global_position.distance_to(at + Vector3.UP * 0.3) < 0.55):
+	for k in 24:  # cztery rogi kwadratu, potem warstwa wyżej, aż coś nie zachodzi na to, co już tam leży
+		at = home + Vector3(0.28 * float(k % 2 * 2 - 1), 0.62 * float(k / 4), 0.3 * float(k / 2 % 2 * 2 - 1))
+		var mine := AABB(at - Vector3(box.size.x, 0.0, box.size.z) * 0.5, box.size)
+		if not get_children().any(func(n: Node) -> bool:
+				if not n is GearItem or (n as GearItem)._destroyed:
+					return false
+				var size: Vector3 = GearCatalog.bounds(GearCatalog.info((n as GearItem).data["id"])["model"]).size
+				return mine.intersects(AABB((n as GearItem).global_position - size * 0.5, size))):
 			break
 	return Transform3D(Basis(), at + Vector3.UP * (box.size.y * 0.5 + 0.05))
 

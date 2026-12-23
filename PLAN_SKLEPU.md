@@ -1,12 +1,13 @@
 # Plan sklepu ze sprzętem
 
-Stan: wszystkie rzeczy i dwie kieszenie działają, **sklepem jest regał w pomieszczeniu z bojlerem w Siedzibie**. Ceny i liczby to punkt wyjścia do testów.
+Stan: wszystkie rzeczy i dwie kieszenie działają, **sklepem jest cały pokój z bojlerem w Siedzibie**. Ceny i liczby to punkt wyjścia do testów.
 
 ## Jak działa sklep
-- Na regale stoi tylko ostatnia dostawa: 13 z 29 rodzajów (5 jednorazowych po 1-3 sztuki, 3 na kilka użyć, 5 na stałe). Po każdym rozliczonym zleceniu cały towar losuje się od nowa; jazda bez zlecenia go nie zmienia.
+- W sklepie jest tylko ostatnia dostawa: 20 z 29 rodzajów (8 jednorazowych po 1-3 sztuki, 4 na kilka użyć, 8 na stałe).
+- Miejsce też się losuje: 8 półek regału, 4 półki za ladą, stół „OKAZJE”, 16 haków (tablica i stojak), podest, miejsce pod oknem i 3 miejsca na ścianach na duże rzeczy. Puste półki zajmują zwykłe kartony i graty. Po każdym rozliczonym zleceniu cały towar losuje się od nowa; jazda bez zlecenia go nie zmienia.
 - Co było w poprzedniej dostawie, ma o połowę mniejszą szansę. Winda, hak i dmuchawa trafiają się rzadziej.
 - E kupuje z konta firmy. Drobiazg idzie do kieszeni, duża rzecz staje przed graczem. Kupić może każdy z ekipy.
-- Kupiony sprzęt zapisuje się z firmą i zostaje w Siedzibie. Co było w kieszeniach albo w mieście przy wyjściu z gry, czeka pod ścianą obok regału.
+- Kupiony sprzęt zapisuje się z firmą i zostaje w Siedzibie. Co było w kieszeniach albo w mieście przy wyjściu z gry, czeka w żółtym kwadracie „SPRZĘT EKIPY” obok lady.
 - Po zleceniu sprzęt z paki wraca z autem. Rzeczy na stałe zostawione w mieście odwozi kurier za 20% ceny, jednorazowe i na kilka użyć przepadają.
 
 ## Od czego liczone są ceny
@@ -19,7 +20,7 @@ Stan: wszystkie rzeczy i dwie kieszenie działają, **sklepem jest regał w pomi
 
 ## Zasady wspólne
 1. Każdy gracz ma **2 kieszenie na sprzęt** (klawisze 1 i 2), jedna rzecz na slot. Klawisz wyjmuje rzecz do ręki, drugie wciśnięcie chowa. Inni widzą ją dopiero po wyjęciu. LPM używa, PPM rzuca, R robi drugą czynność. Duże rzeczy (wózek, trampolina, dmuchawa) nosi się w rękach jak meble (E rozkłada) i jadą na pace.
-2. Kupuje się z konta firmy na regale w Siedzibie.
+2. Kupuje się z konta firmy w sklepie w Siedzibie.
 3. Sprzęt można upuścić, podać i rzucić kumplowi. Zostawiony u klienta przepada (jednorazowy) albo wraca za 20% ceny (stały).
 4. **Każde ułatwienie ma cenę inną niż pieniądze**: czas, hałas, miejsce na pace albo ryzyko. Nic nie jest wyłącznie lepsze.
 5. Najlepsze rzeczy działają w pełni dopiero we dwóch, ale solo też się przydają.

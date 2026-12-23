@@ -79,6 +79,7 @@ var hired_thief: String = ""
 var war_log: Array = []
 var shop: Dictionary = {}
 var shop_full: Dictionary = {}
+var shop_seed: int = 0                  ## gdzie co stoi w sklepie (GearRack losuje z tego miejsca, u wszystkich tak samo)
 var kit: Array = []
 const WAR_LOG_MAX: int = 12
 
@@ -198,6 +199,7 @@ func server_restock() -> void:
 func _roll_shop() -> void:
 	shop_full = GearCatalog.roll_stock(shop_full)
 	shop = shop_full.duplicate()
+	shop_seed = randi()
 
 
 ## Spis sprzętu ekipy: sam zapis, bez rozsyłania (gracze i tak widzą rzeczy na świecie).
@@ -729,7 +731,7 @@ func _state() -> Dictionary:
 	return {"money": money, "owned": owned, "equipped": equipped, "debt": debt,
 			"history": history, "cash": cash, "stash": stash, "loot": loot, "extras": extras, "reviews": reviews,
 			"stars_hist": stars_hist, "jobs_done": jobs_done, "rivals": rivals,
-			"hired_thief": hired_thief, "war_log": war_log, "shop": shop, "shop_full": shop_full}
+			"hired_thief": hired_thief, "war_log": war_log, "shop": shop, "shop_full": shop_full, "shop_seed": shop_seed}
 
 
 func _server_commit() -> void:
@@ -760,6 +762,7 @@ func _rpc_set_state(state: Dictionary) -> void:
 	war_log = state.get("war_log", war_log)
 	shop = state.get("shop", shop)
 	shop_full = state.get("shop_full", shop_full)
+	shop_seed = int(state.get("shop_seed", shop_seed))
 	changed.emit()
 
 
@@ -787,6 +790,7 @@ func load_save() -> void:
 	war_log = cfg.get_value("rivals", "war_log", []) if ok else []
 	shop = _known_gear(cfg.get_value("gear", "shop", {}) if ok else {})
 	shop_full = _known_gear(cfg.get_value("gear", "shop_full", {}) if ok else {})
+	shop_seed = int(cfg.get_value("gear", "shop_seed", 0)) if ok else 0
 	kit = (cfg.get_value("gear", "kit", []) if ok else []).filter(func(d: Dictionary) -> bool: return GearCatalog.ITEMS.has(d.get("id", "")))
 	if shop_full.is_empty():
 		_roll_shop()
@@ -826,5 +830,6 @@ func _save() -> void:
 	cfg.set_value("rivals", "war_log", war_log)
 	cfg.set_value("gear", "shop", shop)
 	cfg.set_value("gear", "shop_full", shop_full)
+	cfg.set_value("gear", "shop_seed", shop_seed)
 	cfg.set_value("gear", "kit", kit)
 	cfg.save(save_path)

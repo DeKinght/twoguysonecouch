@@ -227,7 +227,7 @@ gwiazdki 0-5). Na czas korzystania gra używa własnego, większego kursora.
 
 Działanie (`scripts/gear/`): `gear_catalog.gd` = lista rzeczy, `gear_world.gd` = host i sieć (gracz prosi `request`, host ogłasza `tell`),
 `gear_hands.gd` = dwie kieszenie i rzecz w ręku, `gear_item.gd` = sprzęt leżący, `gear_prop.gd` = rozstawiony (materac, rampa, winda...),
-`gear_state.gd` = przyczepiony do mebla (folia, taśma, kółka, rakieta), `helmet_cam.gd` = powtórka wpadki, `gear_rack.gd` = regał-sklep w Siedzibie
+`gear_state.gd` = przyczepiony do mebla (folia, taśma, kółka, rakieta), `helmet_cam.gd` = powtórka wpadki, `shop_room.gd` = meble i dekoracje sklepu w pokoju z bojlerem (modele: `tools/furniture/shop.py`), `gear_rack.gd` = towar na nich
 (towar i zakup w `Company`: `shop`, `kit`, `server_buy_gear`, `server_restock`; losowanie: `GearCatalog.roll_stock`).
 Testy: `tools/preview/gear_check`, `gear_job_check` (klient, policja, złodziej), `gear_net_check` (dwa procesy), `gear_shop_check` (sklep, zapis, kurier).
 Ikony: `tools/preview/gear_icons`, kształty kolizji: `tools/preview/gear_shapes`, dźwięki: `tools/audio/gear_sounds.py`.

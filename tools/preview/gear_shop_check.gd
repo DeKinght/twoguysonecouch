@@ -1,5 +1,5 @@
 extends Node3D
-## Regał-sklep w Siedzibie: losowanie dostawy, zakup, odmowy, zapis sprzętu ekipy, kurier, sprzęt na pace.
+## Sklep w pokoju z bojlerem: losowanie dostawy, miejsca na towar i dojście do niego, zakup, odmowy, zapis sprzętu ekipy, kurier, sprzęt na pace.
 ## gear_shop_check.tscn [-- katalog] (z katalogiem i oknem także zdjęcia).
 
 const SAVE: String = "user://test_gear_shop.cfg"
@@ -8,6 +8,8 @@ var bad: int = 0
 var level: Node
 var me: Player
 var gear: GearWorld
+var _floor: Dictionary = {}       ## pola sklepu, na które da się wejść
+var _stand: Dictionary = {}       ## id -> skąd widać towar
 
 
 func _ready() -> void:
@@ -17,8 +19,8 @@ func _ready() -> void:
 	var before: Dictionary = {}
 	for i in 2000:
 		before = GearCatalog.roll_stock(before)
-		if before.size() != 13:
-			_check("13 rodzajów w dostawie", false)
+		if before.size() != 20:
+			_check("20 rodzajów w dostawie", false)
 			break
 		for id: String in before:
 			seen[id] = int(seen.get(id, 0)) + 1
@@ -27,24 +29,28 @@ func _ready() -> void:
 
 	await _open()
 	var rack := get_tree().get_first_node_in_group("gear_rack") as GearRack
-	_check("nowa firma ma towar na regale", Company.shop_full.size() == 13 and rack._slots.size() == 13)
+	_check("nowa firma ma towar w sklepie", Company.shop_full.size() == 20 and rack._slots.size() == 20)
 	# Wszystkie rodzaje naraz mieszczą się na półkach.
 	_stock(GearCatalog.ITEMS.keys(), 1)
 	for id: String in GearCatalog.ITEMS:
 		if rack.spot(id) == Vector3.INF:
 			_check("miejsce na regale: " + id, false)
 	# Najciaśniejsza możliwa dostawa: po 3 sztuki jednorazowych.
-	var widest: float = 0.0
-	for i in 100:
+	var lost: Dictionary = {}
+	for i in 300:
 		var roll: Dictionary = GearCatalog.roll_stock()
 		for id: String in roll:
 			roll[id] = 3 if int(GearCatalog.info(id)["uses"]) == 1 else 1
-		for row: Dictionary in GearRack.plan(roll):
-			var w: float = 0.0
-			for run: Array in row.values():
-				w += float(run[1])
-			widest = maxf(widest, w)
-	_check("towar mieści się na półce: najwyżej %.2f z %.2f m" % [widest, GearRack.WIDTH - 0.16], widest <= GearRack.WIDTH - 0.15)
+		var put: Dictionary = GearRack.plan(roll, i)
+		var on_show: Array = put["hook"].values() + put["floor"].values() + put["wall"].values()
+		for row: Array in put["shelf"].values():
+			for e: Array in row:
+				on_show.append(e[0])
+		for id: String in roll:
+			if on_show.count(id) != 1:
+				lost[id] = int(lost.get(id, 0)) + 1
+	_check("300 dostaw: wszystko ma swoje miejsce %s" % str(lost), lost.is_empty())
+	await _reach(rack)
 
 	_stock(["folia", "rampa", "hak", "klej"], 2)
 	Company.money = 1000
@@ -147,7 +153,7 @@ func _ready() -> void:
 	for n: Node in gear.get_children():
 		if n is GearItem:
 			var p: Vector3 = (n as GearItem).global_position
-			if p.x < 9.6 or p.x > 13.8 or p.z < 5.2 or p.z > 12.8 or p.y < -0.1 or p.y > 3.0:
+			if p.x < 9.6 or p.x > 13.8 or p.z < 5.2 or p.z > 12.2 or p.y < -0.1 or p.y > 3.0:
 				out.append("%s %v" % [(n as GearItem).id(), p])
 	_check("29 rzeczy pod ścianą, poza pokojem: %s" % str(out), out.is_empty() and gear.kit(gear.at_home).size() == 29)
 	await _shot("wszystko")
@@ -172,11 +178,13 @@ func _stock(ids: Array, n: int) -> void:
 	Company._server_commit()
 
 
-## Staje przy towarze i patrzy na niego ("" = na cały regał).
+## Staje przy towarze i patrzy na niego ("" = na cały sklep).
 func _at(id: String) -> void:
 	var rack := get_tree().get_first_node_in_group("gear_rack") as GearRack
-	var to: Vector3 = rack.spot(id) + Vector3.UP * 0.08 if id != "" else Vector3(13.4, 1.0, 8.6)
-	me.global_position = Vector3(12.0 if id != "" else 10.2, 0.1, to.z)
+	if id != "":
+		_look_for(rack, id)
+	var to: Vector3 = _aim(rack, id) if id != "" else Vector3(13.4, 1.0, 8.6)
+	me.global_position = _stand[id] if _stand.has(id) else Vector3(10.4, 0.1, 9.9)
 	me.velocity = Vector3.ZERO
 	await _sec(0.1)
 	var d: Vector3 = (to - me.camera.global_position).normalized()
@@ -184,6 +192,65 @@ func _at(id: String) -> void:
 	me._pitch = asin(d.y)
 	me.head.rotation.x = me._pitch
 	await _sec(0.3)
+
+
+## Czy od drzwi da się dojść wszędzie i do każdego towaru sięgnąć, przy różnych rozstawieniach.
+func _reach(rack: GearRack) -> void:
+	_walk()
+	_check("da się chodzić: %d pól po 20 cm" % _floor.size(), _floor.size() > 100)
+	var bad_: Array[String] = []
+	for i in 25:
+		Company.shop_full = GearCatalog.roll_stock()
+		Company.shop = Company.shop_full.duplicate()
+		Company.shop_seed = i
+		Company.changed.emit()
+		await _sec(0.04)
+		for id: String in Company.shop_full:
+			if not _look_for(rack, id):
+				bad_.append("%s %.1v" % [id, rack.spot(id)])
+	_check("do każdej rzeczy da się sięgnąć, poza: %s" % str(bad_), bad_.is_empty())
+
+
+## Pola, na które da się wejść od drzwi (kula gracza na wysokości pasa).
+func _walk() -> void:
+	_floor.clear()
+	var q := PhysicsShapeQueryParameters3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = 0.32
+	q.shape = ball
+	q.collision_mask = 1
+	var open: Array[Vector3] = [Vector3(10.3, 0.0, 10.0)]
+	while not open.is_empty():
+		var at: Vector3 = open.pop_back()
+		if _floor.has(at.snapped(Vector3.ONE * 0.1)) or at.x < 9.8 or at.x > 13.6 or at.z < 5.4 or at.z > 12.1:
+			continue
+		q.transform.origin = at + Vector3.UP * 0.6
+		if not me.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+			continue
+		_floor[at.snapped(Vector3.ONE * 0.1)] = true
+		for d: Vector3 in [Vector3(0.2, 0, 0), Vector3(-0.2, 0, 0), Vector3(0, 0, 0.2), Vector3(0, 0, -0.2)]:
+			open.append(at + d)
+
+
+func _aim(rack: GearRack, id: String) -> Vector3:
+	return rack.spot(id) + Vector3.UP * minf(GearRack.shape(id).size.y * 0.5, 0.8)
+
+
+## Szuka pola, z którego widać towar; zapamiętuje je w _stand.
+func _look_for(rack: GearRack, id: String) -> bool:
+	var to: Vector3 = _aim(rack, id)
+	var best: float = INF
+	for at: Vector3 in _floor:
+		var from: Vector3 = at + Vector3.UP * 1.6
+		var far: float = absf(from.distance_to(to) - 1.4)
+		if far >= best or from.distance_to(to) > me.interactor.reach + 0.1:
+			continue
+		var q := PhysicsRayQueryParameters3D.create(from, from + (to - from).normalized() * me.interactor.reach, 1 | 4 | Door.INTERACT_LAYER)
+		var hit: Dictionary = me.get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.get("collider") is GearRack.Slot and (hit["collider"] as GearRack.Slot).id == id:
+			best = far
+			_stand[id] = at + Vector3.UP * 0.1
+	return best < INF
 
 
 func _seen() -> String:

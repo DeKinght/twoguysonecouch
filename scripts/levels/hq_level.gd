@@ -122,7 +122,7 @@ func _ready() -> void:
 	Net.all_ready.connect(func() -> void: _restore_kit.call_deferred(), CONNECT_ONE_SHOT)
 	super()
 	var gear: GearWorld = GearWorld.of(get_tree())
-	gear.home = Vector3(10.4, 0.0, 11.6)  # pod północną ścianą pomieszczenia ze sklepem
+	gear.home = ShopRoom.OURS
 	gear.at_home = _at_hq
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		_restore_kit.call_deferred()
@@ -195,10 +195,11 @@ func _setup_runtime(layout: Node3D) -> void:
 
 	_setup_workbench(layout)
 	_setup_forklift(layout)
-	var rack := GearRack.new()  # magazyn obok hali, wschodnia ściana
+	var shop := ShopRoom.new()  # pokój z bojlerem: meble i dekoracje sklepu
+	shop.name = "ShopRoom"
+	add_child(shop)
+	var rack := GearRack.new()  # i towar na nich
 	rack.name = "GearRack"
-	rack.position = Vector3(13.58, 0.0, 5.55)
-	rack.rotation.y = -PI / 2
 	add_child(rack)
 	add_child(HQFence.new())  # murek wokół działki - stoi też wtedy, gdy nie ma miasta
 

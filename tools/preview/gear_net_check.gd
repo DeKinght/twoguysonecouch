@@ -38,9 +38,9 @@ func _run() -> void:
 	var boss: Player = Net.get_player(1)
 	_check("dwóch graczy i węzeł sprzętu", Net.players.size() == 2 and gear != null)
 	if host:
-		boss.global_position = Vector3(11.5, 0.1, 10.8)
+		boss.global_position = Vector3(10.7, 0.1, 11.0)
 	else:
-		them.global_position = Vector3(11.5, 0.1, 9.0)
+		them.global_position = Vector3(10.7, 0.1, 9.0)
 		them.rotation.y = PI
 	if host:
 		Company.money = 10000
