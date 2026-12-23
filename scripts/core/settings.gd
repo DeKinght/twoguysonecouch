@@ -141,7 +141,7 @@ func _make_buses() -> void:
 ## dodaniu do drzewa - dlatego sprawdzamy klatkę później). Ręcznie ustawiona szyna zostaje.
 func _on_node_added(node: Node) -> void:
 	if node is AudioStreamPlayer or node is AudioStreamPlayer3D or node is AudioStreamPlayer2D:
-		_assign_bus.call_deferred(node)
+		_assign_bus_id.call_deferred(node.get_instance_id())  # do końca klatki węzeł może zniknąć
 
 
 ## Odtwarzacze, które dostają dźwięk dopiero przy odtwarzaniu (np. kroki z losową wersją) -
@@ -165,6 +165,12 @@ func _check_pending_buses(delta: float) -> void:
 		elif node != null:
 			_assign_bus(node)
 	_pending_bus = still
+
+
+func _assign_bus_id(id: int) -> void:
+	var node := instance_from_id(id) as Node
+	if node != null:
+		_assign_bus(node)
 
 
 func _assign_bus(node: Node) -> void:
