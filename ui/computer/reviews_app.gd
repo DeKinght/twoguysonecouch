@@ -158,7 +158,7 @@ func refresh() -> void:
 		row.show_state(int(Company.stars_hist[row.stars - 1]), n, _only == row.stars)
 	_vip_bar.value = rep
 	_vip.text = "Klienci VIP już do was dzwonią." if rep >= JobBoard.VIP_REP \
-			else _fives(n, rep)
+			else fives_text(Company.fives_to(JobBoard.VIP_REP))
 	_recent.text = _trend(rep)
 	_recent.visible = _recent.text != ""
 
@@ -184,10 +184,8 @@ func refresh() -> void:
 			else "Nikt z ostatnich klientów nie dał wam %d★." % _only
 
 
-## Ile opinii po 5 gwiazdek z rzędu podniesie średnią do progu VIP.
-func _fives(n: int, rep: float) -> String:
-	var need: int = maxi(1, ceili(n * (JobBoard.VIP_REP - rep) / (5.0 - JobBoard.VIP_REP) - 0.001)) if n > 0 else 1
-	return "Wystarczy jedna opinia 5★." if need == 1 else "Brakuje wam %d opinii po 5★." % need
+static func fives_text(need: int) -> String:
+	return "Wystarczy jedna opinia 5★." if need <= 1 else "Brakuje wam %d opinii po 5★." % need
 
 
 ## Czy ostatnie opinie są lepsze, czy gorsze od średniej.

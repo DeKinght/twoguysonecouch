@@ -892,6 +892,14 @@ func review_total() -> int:
 	return n
 
 
+## Ile opinii po 5 gwiazdek z rzędu podniesie średnią do `target`. 0 = już jest.
+func fives_to(target: float) -> int:
+	var n: int = review_total()
+	if n == 0:
+		return 0 if rating() >= target else 1
+	return maxi(0, ceili(n * (target - reputation()) / maxf(5.0 - target, 0.01) - 0.001))
+
+
 ## Licznik gwiazdek z pamiętanych opinii (stary zapis bez licznika albo uszkodzony).
 func _hist_from_reviews() -> Array:
 	var hist: Array = [0, 0, 0, 0, 0]
