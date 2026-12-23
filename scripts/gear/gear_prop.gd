@@ -89,6 +89,14 @@ func _ready() -> void:
 				deck.shape = plank
 				deck.transform = Transform3D(Basis(Vector3.RIGHT, atan2(0.576, 2.15)), Vector3(0, 0.334, -0.03))
 				add_child(deck)
+			if kind == "trampolina":  # równa mata (bryły modelu mają tu dziurę - tools/preview/static_shapes.gd)
+				var mat := CollisionShape3D.new()
+				var disc := CylinderShape3D.new()
+				disc.radius = 0.83
+				disc.height = 0.14
+				mat.shape = disc
+				mat.position.y = 0.431 - disc.height * 0.5
+				add_child(mat)
 			if kind == "tarcza":
 				_tag(Vector3(0, 1.15, 0))
 			elif kind == "dolek":

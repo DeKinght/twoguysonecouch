@@ -8,6 +8,12 @@ const GEAR: Array[String] = ["rampa", "minigolf_dolek", "winda_rama", "winda_pla
 const FIXTURES: Array[String] = ["res://assets/models/furniture/kitchenStove.glb", "res://assets/models/furniture/kitchenSink.glb",
 		"res://assets/models/furniture/bathtub.glb", "res://assets/models/furniture/bathroomSink.glb"]
 
+## Miejsca (w układzie modelu), z których bryły wypadają. Winda: zastrzały nad pomostem - między nimi jest 44 cm
+## i szersza rzecz była zrzucana z platformy. Trampolina: mata, sprężyny i rurka pod nimi - matą jest równy krążek
+## z GearProp, bo na przechylonych bryłach rzeczy lądowały krzywo i traciły wybicie.
+const LEAVE_OUT: Dictionary = {"winda_platforma": AABB(Vector3(-0.3, 0.1, -0.2), Vector3(0.6, 0.4, 0.4)),
+		"trampolina": AABB(Vector3(-1.0, 0.4, -1.0), Vector3(2.0, 0.037, 2.0))}
+
 
 func _ready() -> void:
 	var dir: String = OS.get_cmdline_user_args()[1]
@@ -16,6 +22,13 @@ func _ready() -> void:
 	else:
 		_pack(dir)
 	get_tree().quit()
+
+
+static func middle(hull: PackedVector3Array) -> Vector3:
+	var box := AABB(hull[0], Vector3.ZERO)
+	for p: Vector3 in hull:
+		box = box.expand(p)
+	return box.get_center()
 
 
 func _hq_meshes() -> Array[MeshInstance3D]:
@@ -77,6 +90,8 @@ func _pack(dir: String) -> void:
 			continue
 		var b: Array = it["box"]
 		var box := AABB(Vector3(b[0], b[1], b[2]), Vector3(b[3], b[4], b[5]))   # jak w ItemShapes.parts: ułamki obrysu od jego środka
+		if LEAVE_OUT.has(it["name"]):
+			list = list.filter(func(h: PackedVector3Array) -> bool: return not (LEAVE_OUT[it["name"]] as AABB).has_point(middle(h)))
 		gear.parts[it["name"] + ItemShapes.STANDING] = list.map(func(h: PackedVector3Array) -> PackedVector3Array:
 			var out := PackedVector3Array()
 			for p: Vector3 in h:
