@@ -368,7 +368,8 @@ func _update_obstacles(dt: float) -> void:
 			_ray_exclude.append((node as CollisionObject3D).get_rid())
 	# Kamera hosta (dokładne pole widzenia, także z vana i z kamery zza pleców).
 	var cam: Camera3D = get_viewport().get_camera_3d()
-	if cam != null:
+	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	if cam != null and (me == null or me.gear.couch == null):  # kanapa niczego nie widzi
 		var vp: Vector2 = get_viewport().get_visible_rect().size
 		var aspect: float = vp.x / maxf(vp.y, 1.0)
 		var half_h: float = atan(tan(deg_to_rad(cam.fov * 0.5)) * maxf(aspect, 1.0))
@@ -377,7 +378,10 @@ func _update_obstacles(dt: float) -> void:
 		var p := Net.players[id] as Player
 		if p == null or not is_instance_valid(p):
 			continue
-		_views.append([p.head.global_position, -p.head.global_basis.z, VIEW_COS])
+		var blind: bool = p.gear.couch != null  # przebrany za kanapę: miasto wokół niego żyje, ale jego nikt nie widzi
+		_views.append([p.head.global_position, -p.head.global_basis.z, BLIND if blind else VIEW_COS])
+		if blind:
+			continue
 		var seated: bool = not p._find_my_seat().is_empty()
 		var prev: Vector3 = _ped_prev.get(p, p.global_position)
 		_ped_prev[p] = p.global_position
@@ -420,6 +424,8 @@ static func car_points(pos: Vector3, fwd: Vector3, half_len: float) -> Array[Vec
 func seen_by_anyone(points: Array[Vector3]) -> bool:
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	for v: Array in _views:
+		if float(v[2]) >= BLIND:
+			continue
 		var eye: Vector3 = v[0]
 		for p: Vector3 in points:
 			var to: Vector3 = p - eye
@@ -434,6 +440,10 @@ func seen_by_anyone(points: Array[Vector3]) -> bool:
 			if space.intersect_ray(q).is_empty():
 				return true
 	return false
+
+
+## Kosinus, którego żaden kierunek nie osiągnie: punkt widzenia, który nic nie widzi.
+const BLIND: float = 2.0
 
 
 func _nearest_player_dist(p: Vector3) -> float:

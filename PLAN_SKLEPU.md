@@ -1,6 +1,6 @@
 # Plan sklepu ze sprzętem
 
-Stan: modele wszystkich rzeczy są gotowe (`assets/models/sprzet/`), sklepu i działania w grze jeszcze nie ma. Ceny i liczby to punkt wyjścia do testów.
+Stan: wszystkie rzeczy **działają w grze**, są też dwie kieszenie. **Sklepu jeszcze nie ma**: sprzęt bierze się za darmo i bez ograniczeń z regału w magazynie Siedziby (drzwi z hali). Ceny i liczby to punkt wyjścia do testów. Zasady z punktów 2 i 3 dotyczące pieniędzy (zakupy, zwrot za 20%) czekają na sklep; na razie to, co zostanie w mieście po zleceniu, znika.
 
 ## Od czego liczone są ceny
 - Start: 2000 zł na koncie. Zlecenie płaci za idealne wykonanie zwykle 2000-7000 zł (mediana ok. 3600 zł z 237 losowych ofert),
@@ -11,7 +11,7 @@ Stan: modele wszystkich rzeczy są gotowe (`assets/models/sprzet/`), sklepu i dz
 - Zabawki: tanie i bez wpływu na zarobek.
 
 ## Zasady wspólne
-1. Każdy gracz ma **2 kieszenie na sprzęt** (klawisze 1 i 2). Duże rzeczy (wózek, trampolina, dmuchawa) jadą na pace i zabierają miejsce.
+1. Każdy gracz ma **2 kieszenie na sprzęt** (klawisze 1 i 2), jedna rzecz na slot. Klawisz wyjmuje rzecz do ręki, drugie wciśnięcie chowa. Inni widzą ją dopiero po wyjęciu. LPM używa, PPM rzuca, R robi drugą czynność. Duże rzeczy (wózek, trampolina, dmuchawa) nosi się w rękach jak meble (E rozkłada) i jadą na pace.
 2. Kupuje się z konta firmy na komputerze w Siedzibie, w nowej aplikacji „Sklep BHP”. Zakupy stoją potem na regale w garażu i trzeba je samemu zabrać.
 3. Sprzęt można upuścić, podać i rzucić kumplowi. Zostawiony u klienta przepada (jednorazowy) albo wraca za 20% ceny (stały).
 4. **Każde ułatwienie ma cenę inną niż pieniądze**: czas, hałas, miejsce na pace albo ryzyko. Nic nie jest wyłącznie lepsze.
@@ -21,7 +21,7 @@ Stan: modele wszystkich rzeczy są gotowe (`assets/models/sprzet/`), sklepu i dz
 ## Jednorazowe
 | Rzecz | Cena | Co robi | Haczyk |
 |---|---|---|---|
-| **Folia bąbelkowa** | 60 zł | Owinięta rzecz przyjmuje 3 uderzenia z obrażeniami −75%, potem folia jest w strzępach | Owijanie trwa 4 s, we dwóch 2 s. Strzela przy każdym stuknięciu |
+| **Folia bąbelkowa** | 60 zł | Owinięta rzecz przyjmuje 3 uderzenia z obrażeniami −75%, potem folia jest w strzępach | Owijanie trwa 4 s, a 2 s, gdy kumpel trzyma rzecz. Strzela przy każdym stuknięciu |
 | **Taśma pakowa** | 40 zł | Skleja dwie rzeczy w jedną (np. dwa krzesła) albo zamyka klatkę, wieko trumny, szafkę | Masy się sumują. Zerwana z hukiem zostawia 1% szkody |
 | **Napój „Dźwig”** | 80 zł | Przez 45 s kondycja nie spada, a siła chwytu +25% | Potem 20 s zadyszki i beknięcia, które słyszy klient |
 | **Smar silikonowy** | 70 zł | Plama 1,5 m na 60 s: meble po niej suną prawie same | Gracze i klient też. Klient, który się wywróci, traci humor |
@@ -77,11 +77,8 @@ Stan: modele wszystkich rzeczy są gotowe (`assets/models/sprzet/`), sklepu i dz
 - **Hak i winda pomijają schody**: oba są drogie, a hak obija rzecz po drodze.
 - **Materac dla dużych mebli**: limit 60 kg zostawia lodówki, kanapy i pianina na schodach.
 
-## Kolejność robienia
-1. **Podstawa**: sklep w komputerze, regał w garażu, kieszenie 1 i 2, podawanie i upuszczanie. Do tego folia, napój i pistolet na piłeczki, czyli po jednej rzeczy każdego typu (jednorazowa pomoc, wzmocnienie, zabawka na stałe).
-2. **Transport**: deska na kółkach, rampa, pasy, materac.
-3. **Śmiech**: trampolina, rakieta, poduszka pierdziuszka, konfetti, przebranie kanapy.
-4. **Reszta** według tego, co się spodoba.
+## Co zostało
+Aplikacja „Sklep BHP” w komputerze, ceny, zakupy stojące na regale, zwrot za stały sprzęt.
 
 ## Modele (`tools/furniture/gear.py` -> `assets/models/sprzet/`)
 | Rzecz | Plik | Dodatkowe części |

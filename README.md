@@ -224,6 +224,12 @@ gwiazdki 0-5). Na czas korzystania gra używa własnego, większego kursora.
   `net_check -- host|join <port>` (dwa procesy naraz), `stunt_view -- <katalog> <port>` (zdjęcia HUD-u).
 
 ## Sprzęt ze sklepu (`PLAN_SKLEPU.md`)
+
+Działanie (`scripts/gear/`): `gear_catalog.gd` = lista rzeczy, `gear_world.gd` = host i sieć (gracz prosi `request`, host ogłasza `tell`),
+`gear_hands.gd` = dwie kieszenie i rzecz w ręku, `gear_item.gd` = sprzęt leżący, `gear_prop.gd` = rozstawiony (materac, rampa, winda...),
+`gear_state.gd` = przyczepiony do mebla (folia, taśma, kółka, rakieta), `helmet_cam.gd` = powtórka wpadki, `gear_rack.gd` = regał w Siedzibie.
+Testy: `tools/preview/gear_check`, `gear_job_check` (klient, policja, złodziej), `gear_net_check` (dwa procesy).
+Ikony: `tools/preview/gear_icons`, kształty kolizji: `tools/preview/gear_shapes`, dźwięki: `tools/audio/gear_sounds.py`.
 Na razie plan i modele: `tools/furniture/gear.py [nazwa ...]` -> `assets/models/sprzet/*.glb` (te same klocki co meble,
 przód +Z, dół na y = 0), napisy z atlasu `sprzet` (`tools/textures/decals.py`). Podgląd: `items_preview.tscn -- <katalog> res://assets/models/sprzet/<nazwa>.glb`.
 

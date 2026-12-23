@@ -145,10 +145,20 @@ func host_tick(dt: float) -> void:
 				phase = NONE
 
 
+## Gracze przebrani za kanapy: dla złodzieja to porządna, porzucona kanapa.
+func _couches() -> Array:
+	var out: Array = []
+	for id: int in Net.players:
+		var pl := Net.players[id] as Player
+		if pl != null and is_instance_valid(pl) and pl.gear.couch != null and is_instance_valid(pl.gear.couch):
+			out.append(pl.gear.couch)
+	return out
+
+
 ## Rzeczy ze zlecenia: jak długo każda leży nieruszana.
 func _track_rest(session: JobSession, dt: float) -> void:
 	var seen: Dictionary = {}
-	for entry in session._items:
+	for entry in session._items + _couches():
 		if not is_instance_valid(entry) or (entry as Node).is_queued_for_deletion():
 			continue
 		var it := entry as Grabbable
@@ -189,12 +199,13 @@ func can_steal(it: Grabbable) -> bool:
 		return false
 	if it._in_cargo and _van_of(it) == null:
 		return false
-	if it.mass > SMALL_MASS or maxf(it.size.x, maxf(it.size.y, it.size.z)) > SMALL_SIZE:
+	var disguise: bool = it is GearItem and (it as GearItem).rider != 0
+	if not disguise and (it.mass > SMALL_MASS or maxf(it.size.x, maxf(it.size.y, it.size.z)) > SMALL_SIZE):
 		return false
 	if float((_rest.get(it, [Vector3.ZERO, 0.0]) as Array)[1]) < REST_TIME:
 		return false
 	var p: Vector3 = it.global_position
-	if manager.traffic._nearest_player_dist(p) < (HIRED_CLEAR if _hired != "" else START_CLEAR):
+	if not disguise and manager.traffic._nearest_player_dist(p) < (HIRED_CLEAR if _hired != "" else START_CLEAR):
 		return false
 	var van: Van = _van_of(it) if it._in_cargo else null
 	if van != null:
@@ -541,7 +552,7 @@ func _tick_carry(dt: float) -> void:
 		_unseen = 0.0
 	else:
 		_unseen += 0.25
-	if _unseen >= ESCAPE_UNSEEN and manager.traffic._nearest_player_dist(ped.global_position) > ESCAPE_FAR:
+	if _unseen >= ESCAPE_UNSEEN and (_has_rider() or manager.traffic._nearest_player_dist(ped.global_position) > ESCAPE_FAR):
 		_escape()
 
 
@@ -554,6 +565,8 @@ func _noticed(dt: float) -> bool:
 	var space: PhysicsDirectSpaceState3D = manager.get_world_3d().direct_space_state
 	for v: Array in manager.traffic._views:
 		var eye: Vector3 = v[0]
+		if float(v[2]) >= TrafficManager.BLIND:
+			continue
 		var to: Vector3 = c - eye
 		var d: float = to.length()
 		if d > NOTICE_LOOK or d < 0.01:
@@ -574,8 +587,8 @@ func _noticed(dt: float) -> bool:
 func _player_near(r: float) -> bool:
 	var p: Vector3 = ped.global_position
 	for id: int in Net.players:
-		var pl := Net.players[id] as Node3D
-		if pl != null and is_instance_valid(pl) and pl.global_position.distance_to(p) < r:
+		var pl := Net.players[id] as Player
+		if pl != null and is_instance_valid(pl) and pl.gear.couch == null and pl.global_position.distance_to(p) < r:
 			return true
 	return false
 
@@ -615,7 +628,15 @@ func _nearest_player_pos(p: Vector3) -> Vector3:
 
 
 ## Uciekł z łupem: rzecz przepada (strata dla firmy), złodziej znika (i tak nikt go nie widzi).
+func _has_rider() -> bool:
+	return is_instance_valid(item) and item is GearItem and (item as GearItem).rider != 0
+
+
 func _escape() -> void:
+	if _has_rider():  # ukradł gracza: odstawia go w spokojnym miejscu
+		GearWorld.of(get_tree()).tell("alert", [0, "Złodziej odstawił kanapę. Kanapa patrzy na niego", "CartoonGreen"])
+		_drop(true)
+		return
 	var loss: int = roundi(item.value)
 	var name_: String = item.item_name
 	item.set_carrier(null)
@@ -631,7 +652,9 @@ func _escape() -> void:
 
 ## Pieszy zniknął (za daleko od wszystkich) w trakcie - z łupem to ucieczka.
 func _on_ped_gone() -> void:
-	if phase == CARRY and is_instance_valid(item) and not item._destroyed:
+	if _has_rider():
+		item.set_carrier(null)
+	elif phase == CARRY and is_instance_valid(item) and not item._destroyed:
 		var loss: int = roundi(item.value)
 		item.set_carrier(null)
 		_send("_rpc_escaped", [-1, item.item_name, loss])
