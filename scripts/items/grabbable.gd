@@ -65,6 +65,8 @@ var loot: String = ""
 @export var on_wheels: bool = false
 ## Jedzie na złom: szkody widać, ale nikt ich nie liczy i nic nie rozpada się po drodze.
 @export var scrap: bool = false
+## Okrągłe: kolizja to walec wzdłuż najdłuższego boku (sztanga, hantel) albo kula (piłka) - toczy się.
+@export var roller: bool = false
 
 @export_group("Przewracanie graczy")
 ## Przedmiot uderzający gracza musi lecieć szybciej niż to [m/s]...
@@ -778,9 +780,12 @@ func _build_from_model() -> void:
 	size = bounds.size
 
 	var shape := CollisionShape3D.new()
-	var collision_box := BoxShape3D.new()
-	collision_box.size = size
-	shape.shape = collision_box
+	if roller:
+		_round_shape(shape)
+	else:
+		var collision_box := BoxShape3D.new()
+		collision_box.size = size
+		shape.shape = collision_box
 	add_child(shape)
 
 	_overlay = StandardMaterial3D.new()
@@ -791,6 +796,24 @@ func _build_from_model() -> void:
 		mi.material_overlay = _overlay
 
 	_add_labels()
+
+
+func _round_shape(shape: CollisionShape3D) -> void:
+	var longest: float = maxf(size.x, maxf(size.y, size.z))
+	var others: float = (size.x + size.y + size.z - longest) * 0.25  # średnia połówka pozostałych boków
+	if longest * 0.5 < others * 1.2:
+		var ball := SphereShape3D.new()
+		ball.radius = longest * 0.5
+		shape.shape = ball
+		return
+	var tube := CylinderShape3D.new()
+	tube.height = longest
+	tube.radius = minf(size.x + size.y + size.z - longest - minf(size.x, minf(size.y, size.z)), longest) * 0.5
+	shape.shape = tube
+	if longest == size.x:
+		shape.rotation.z = PI * 0.5
+	elif longest == size.z:
+		shape.rotation.x = PI * 0.5
 
 
 func _collect_meshes(node: Node, out: Array[MeshInstance3D]) -> void:

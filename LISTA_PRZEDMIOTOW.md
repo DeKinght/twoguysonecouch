@@ -144,6 +144,16 @@ Wytrzymałość 100 = norma, im mniej, tym łatwiej coś uszkodzić. Modele: `to
 | Znudzony anioł | `m_aniol` | `aniol_znudzony` | 0,84 x 1,42 x 0,64 | 95-130 | 1800-6500 | 80 | Dom pogrzebowy |
 | Kandelabr | `m_kandelabr` | `kandelabr` | 0,61 x 1,56 x 0,59 | 14-22 | 500-2200 | 55 | Dom pogrzebowy |
 | Nagrobek wystawowy | `m_nagrobek` | `nagrobek_wystawowy` | 0,84 x 0,96 x 0,45 | 80-115 | 900-3200 | 120 | Dom pogrzebowy |
+| Hantel 60 kg | `m_hantel` | `hantel_60` | 0,42 x 0,22 x 0,22 | 45-68 | 250-900 | 900 | Siłownia |
+| Sztanga z talerzami | `m_sztanga` | `sztanga` | 1,87 x 0,45 x 0,45 | 88-125 | 1200-3600 | 900 | Siłownia |
+| Zły kettlebell | `m_kettlebell` | `kettlebell` | 0,34 x 0,45 x 0,34 | 48-75 | 300-1100 | 900 | Siłownia |
+| Piłka fitness | `m_pilka` | `pilka_fitness` | 0,68 x 0,68 x 0,69 | 2-4 | 60-220 | 120 | Siłownia |
+| Bieżnia | `m_bieznia` | `bieznia` | 0,78 x 1,33 x 1,68 | 72-98 | 2500-8000 | 90 | Siłownia |
+| Ławka do wyciskania | `m_lawka_sztanga` | `lawka_do_wyciskania` | 1,56 x 1,19 x 1,44 | 82-112 | 1100-3400 | 300 | Siłownia |
+| Rower stacjonarny | `m_rower_st` | `rower_stacjonarny` | 0,55 x 1,20 x 1,00 | 34-48 | 700-2600 | 110 | Siłownia |
+| Waga, która kłamie | `m_waga` | `waga_lekarska` | 0,55 x 1,86 x 0,58 | 26-38 | 350-1400 | 80 | Siłownia |
+| Worek z kierownikiem | `m_worek` | `worek_treningowy` | 0,98 x 2,05 x 0,88 | 55-75 | 400-1500 | 250 | Siłownia |
+| Białko 10 kg (beton) | `m_odzywka` | `odzywka` | 0,44 x 0,48 x 0,41 | 10-13 | 120-480 | 150 | Siłownia |
 
 ## Gotowe z `nowe_assety`, używane w zleceniach
 

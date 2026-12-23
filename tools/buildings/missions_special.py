@@ -12,6 +12,7 @@ from walkin import P, T, Walk
 
 
 def leaves():
+    gym_leaves()
     # dwuskrzydłowe udające jedno: mahoń, mosiądz i witrażowe okienko
     for name, w, h, cell in (("drzwi_pogrzeb", 1.50, 2.45, 2), ("drzwi_salon_p", .95, 2.10, 6), ("drzwi_biuro_p", .95, 2.10, 7)):
         g, a, b = leaf_base(name)
@@ -316,4 +317,258 @@ def funeral_inside(g, x0, x1, z0, z1, y, c):
     g.zones = [(X0, X1, y - .1, c, Z0, Z1)]
 
 
-BUILD = {"dom_pogrzebowy": pogrzebowy}
+def gym_leaves():
+    # czarna rama, szyba z hantlem zamiast klamki
+    for name, w, h, glass in (("drzwi_silownia", 1.60, 2.45, True), ("drzwi_szatnia_s", .95, 2.10, False)):
+        g, a, b = leaf_base(name)
+        fr = "@bl_czarna"
+        g.box(-.024, .024, 0, h, -w / 2, -w / 2 + .10, fr); g.box(-.024, .024, 0, h, w / 2 - .10, w / 2, fr)
+        g.box(-.024, .024, 0, .28, -w / 2 + .1, w / 2 - .1, fr); g.box(-.024, .024, h - .12, h, -w / 2 + .1, w / 2 - .1, fr)
+        g.box(-.006, .006, .28, h - .12, -w / 2 + .1, w / 2 - .1, "@szyba" if glass else "@tk_zielen")
+        for f in (a, b):
+            s = f.u[2]
+            if glass:
+                g.decal_on(f, -s * .10, 1.45, .62, .62, 0, 0, -.012, "silownia")
+            else:
+                g.decal_on(f, 0, 1.22, .66, .66, 8, 0, -.012, "silownia"); [F.rb(f, -.30, .30, .36 + i * .06, .395 + i * .06, -.016, .004, fr, .006) for i in range(9)]
+            F.rb(f, -w / 2 + .03, w / 2 - .03, .03, .20, 0, .006, "@stal", .004)
+            u = s * (w / 2 - .05); q = f.P(u, 1.10, .075)                 # klamka-hantel
+            for v in (.90, 1.30):
+                F.sweep(g, [f.P(u, v, 0), f.P(u, v, .075)], .012, "@chrom", 8)
+            F.lathe(g, f.P(u, .80, .075), (0, 1, 0), [(0, 0), (.044, 0), (.050, .008), (.050, .062), (.044, .070), (.016, .072), (.016, .528), (.044, .530), (.050, .538), (.050, .592), (.044, .600), (0, .600)], "@chrom", 18)
+        g.write(f"{OUT}/{name}.glb")
+
+
+def giant_dumbbell(g, f, u, v, d, k=1.0, bend=.10):
+    """Hantel na pół elewacji, z gryfem ugiętym pod własnym ciężarem."""
+    q = [f.P(u + a * 1.55 * k, v - abs(a) ** 2 * bend * k * 3, d) for a in np.linspace(-1, 1, 13)]
+    F.sweep(g, q, .10 * k, "@chrom", 18)
+    for i in range(9):
+        a = (i - 4) * .11; F.lathe(g, f.P(u + a * 1.55 * k - .02, v - a * a * bend * k * 3, d), tuple(f.u), [(.10 * k, 0), (.118 * k, .01), (.118 * k, .03), (.10 * k, .04)], "@stal", 18)
+    for s in (-1, 1):
+        ax = F.unit(f.u * s + V(0, -bend * 1.5, 0)); o = f.P(u + s * 1.02 * k, v - .44 * bend * k * 3, d); t = 0
+        for r, w, sl in ((.98, .30, "@guma"), (.80, .24, "@bl_czerwona"), (.58, .18, "@zolty")):
+            r *= k; w *= k
+            F.lathe(g, o + ax * t, tuple(ax), [(0, 0), (r - .05, 0), (r, .05), (r, w - .05), (r - .05, w), (r * .84, w), (r * .80, w - .05), (r * .42, w - .05), (r * .38, w + .01), (0, w + .01)], sl, 44); t += w + .01
+        F.lathe(g, o + ax * t, tuple(ax), [(0, 0), (.16 * k, 0), (.17 * k, .02), (.17 * k, .16 * k), (.13 * k, .20 * k), (0, .20 * k)], "@chrom", 24)
+
+
+def silownia():
+    """"Żelazny Kefir": ceglany loft z hantlem na fasadzie, ringiem, ścianką wspinaczkową i antresolą pełną żelastwa."""
+    g = sculptor(Walk("silownia"))
+    x0, x1, z0, z1 = -8.95, 8.95, -2.85, 4.45
+    y, B = .12, 6.10
+    m = g.mass(x0, x1, z0, z1, 0, B, "brick")
+    n, s = m.n, m.s
+    for f in m.all():
+        f.zone(0, "concrete"); f.zone(.55, "brick"); f.band(B - .30, .26, .12, "concrete"); f.dentils(B - .46, d=.09, h=.12)
+    k = dict(fr="frame_dark", sill="concrete", lint="concrete", rev="brick")
+    n.door(-2.35, 1.60, 2.45, y, light=.40, fr="frame_dark", rev="metal_dark", leaf="drzwi_silownia", hinge=-1, lamp=False, name="Wejscie")
+    for x, w in ((4.75, 1.9), (7.35, 1.9)):
+        n.win(-x, y + .55, w, 4.35, nx=3, ny=5, **k)
+    n.win(-2.35, y + 3.55, 1.9, 1.40, nx=3, ny=2, **k)
+    for x in (-7.35, -5.0, -2.65):
+        n.win(-x, y + 3.55, 1.75, 1.75, nx=3, ny=2, **k)
+    for x in (-7.35, -2.65):
+        n.win(-x, y + 1.55, 1.75, .75, nx=3, ny=1, **k)
+    for x in (-6.9, -3.3):
+        s.win(x, y + 3.55, 1.9, 1.75, nx=3, ny=2, **k)
+    s.win(3.3, y + 2.6, 1.7, 2.3, nx=3, ny=3, **k); s.win(-6.9, y + 1.75, 1.3, .55, nx=2, **k)
+    for f, us in ((n, (-8.72, -6.05, -3.62, -.98, 3.82, 6.18, 8.72)), (s, (-8.72, -5.1, 0, 5.2, 8.72)), (m.e, (-3.4, 0, 3.4)), (m.w, (-3.4, 0, 3.4))):
+        for u in us:
+            f.box(u - .17, u + .17, .55, B - .30, 0, .09, "brick"); f.box(u - .21, u + .21, B - .52, B - .30, 0, .13, "concrete"); f.box(u - .21, u + .21, .40, .62, 0, .13, "concrete")
+    # wejście: stopień, zadaszenie z zegarowej obręczy, kinkiety
+    g.box(1.25, 3.45, 0, y - .02, z0 - .95, z0 + .02, "concrete"); g.slab(1.25, 3.45, 0, y - .02, z0 - .95, z0, name="Stopien"); g.box(1.70, 3.0, y - .02, y - .004, z0 - .80, z0 - .12, "@guma")
+    n.box(-3.40, -1.30, 3.02, 3.16, 0, 1.05, "metal_dark"); n.box(-3.20, -1.50, 2.99, 3.02, .15, .90, "lamp", "d")
+    for u in (-3.3, -1.4):
+        F.sweep(g, [n.P(u, 3.16, .96), n.P(u, 3.60, .10)], .016, "@zeliwo", 8)
+    # neon i hantel
+    giant_dumbbell(g, n, 4.95, 3.16, .62, .92)
+    for u in (4.35, 5.55):                                                # wsporniki
+        n.box(u - .06, u + .06, 3.00, 3.12, .06, .62, "metal_dark"); F.sweep(g, [n.P(u, 2.64, .06), n.P(u, 3.02, .54)], .025, "@zeliwo", 8)
+    g.box(-.62, .70, B - .1, B + .05, z0 - .02, z0 + .5, "concrete")
+    for u in (-.55, .55):                                                 # szyld na dachu
+        g.box(u + .04 - .05, u + .04 + .05, B, B + 2.0, z0 + .35, z0 + .45, "metal_dark"); F.sweep(g, [V(u + .04, B + 1.7, z0 + .45), V(u + .04, B + .5, z0 + 1.6)], .03, "@zeliwo", 8)
+    ff = Facade(g, V(.04, 0, z0 + .28), V(0, 0, -1), 1, 0, 9, "metal_dark"); fb = Facade(g, V(.04, 0, z0 + .32), V(0, 0, 1), 1, 0, 9, "metal_dark")
+    g.box(-1.46, 1.54, B + .55, B + 2.75, z0 + .28, z0 + .40, "metal_dark"); g.decal_on(ff, 0, B + .15, 2.86, 2.86, 0, 0, .012, "silownia")
+    F.sweep(g, [ff.P(a, b, .03) for a, b in ((-1.46, B + .58), (1.46, B + .58), (1.46, B + 2.72), (-1.46, B + 2.72), (-1.46, B + .58))], .035, "@neon_zolty", 8)
+    g.decal_on(n, 5.0, .60, 1.30, 1.30, 1, 0, .012, "silownia"); n.box(4.30, 5.70, .55, 1.95, .0, .010, "metal_dark")          # PRZED / PO
+    g.decal_on(n, -1.02, 1.30, .52, .52, 2, .03, .10, "silownia"); g.decal_on(n, -3.62, 1.35, .30, .30, 11, 0, .10, "silownia")
+    # stojak na rowery z jednym kołem - reszta odjechała
+    for i in range(4):
+        x = -3.9 - i * .42; g.snake([V(x, 0, z0 - .55), V(x, .62, z0 - .55), V(x, .80, z0 - .72), V(x, .62, z0 - .90), V(x, 0, z0 - .90)], [.020] * 5, "stal", 10)
+    c = V(-4.11, .33, z0 - .74)
+    for r_, w, sl in ((.31, .024, "@guma"), (.283, .012, "@chrom")):
+        F.sweep(g, [c + V(0, r_ * math.sin(t), r_ * math.cos(t)) for t in (math.tau * i / 30 for i in range(31))], w, sl, 8)
+    for i in range(14):
+        t = math.tau * i / 14; F.sweep(g, [c, c + V(0, math.sin(t), math.cos(t)) * .28], .0035, "@chrom", 5)
+    F.lathe(g, c - V(.04, 0, 0), (1, 0, 0), [(0, 0), (.028, 0), (.020, .02), (.020, .06), (.028, .08), (0, .08)], "@chrom", 14); F.sweep(g, [c + V(0, -.30, .08), c + V(.12, -.25, .10), c + V(.20, .10, .06), c + V(.06, .28, .02)], .012, "@bl_czerwona", 7)
+    g.boxes.append(("StojakRowery", -5.2, -3.85, 0, .75, z0 - .92, z0 - .52))
+    # dach: wentylacja, zbiornik, świetlik
+    g.flat(x0, x1, z0, z1, B, .5, "brick", "concrete")
+    g.hvac(5.6, 1.9, B, 1.9, 1.4, 1.2); g.hvac(-5.2, 2.2, B, 1.5, 1.2, 1.0); g.vent(2.6, 3.2, B); g.vent(-2.8, 2.9, B); g.skylight(-6.9, .2, B, 1.4, 1.6)
+    s.pipe(-8.3, .1, B - .4); m.w.grille(1.6, 4.6, .8, .5)
+    gym_inside(g, x0, x1, z0, z1, y, B)
+    g.foot = [x0, x1, z0, z1]
+    g.style = "com"
+    g.finish()
+    g.write(f"{OUT}/silownia.glb")
+    g.mission = {"mission_title": "Dieta Cud", "mission_pay": 1.35, "mission_time": 1.2, "district": 1,
+                 "mission_text": "Siłownia się przeprowadza, bo strop już nie prosi, tylko błaga. Rzeczy małe, waga nie. Wszystko, co okrągłe, zna drogę po schodach lepiej od was."}
+    g.scene(f"{SCN}/silownia.tscn", RES + "silownia.glb", "siłownia", (0, 4, 0, 3), B + .5, weight=.8, walk=(1.4, 3.3, -4.5, z0 - .9))
+
+
+def ring(g, x0, x1, z0, z1, y, h=.30):
+    """Ring: podest z falbaną, narożniki w dwóch kolorach, trzy liny."""
+    g.soft_hexa([[[V(a, y + b, c) for c in (z0, z1)] for b in (0, h - .02)] for a in (x0, x1)], "@bl_niebieska", b=.02)
+    g.soft_hexa([[[V(a, y + b, c) for c in (z0 - .02, z1 + .02)] for b in (h - .04, h)] for a in (x0 - .02, x1 + .02)], "@tk_krem", b=.012)
+    g.slab(x0, x1, y, y + h, z0, z1, name="Ring")
+    cs = [(x0 + .16, z0 + .16, "@bl_czerwona"), (x1 - .16, z0 + .16, "@bl_biala"), (x1 - .16, z1 - .16, "@bl_niebieska"), (x0 + .16, z1 - .16, "@bl_biala")]
+    for x, z, sl in cs:
+        F.lathe(g, (x, y + h, z), (0, 1, 0), [(.075, 0), (.075, .03), (.045, .05), (.045, 1.22), (.055, 1.23), (.055, 1.27), (0, 1.29)], "@bl_czarna", 18)
+        ix, iz = (1 if x < (x0 + x1) / 2 else -1), (1 if z < (z0 + z1) / 2 else -1)
+        for v in (.32, .66, 1.0):
+            g.soft_hexa([[[V(x + ix * (.02 + a * .09), y + h + v + b, z + iz * (.02 + c * .09)) for c in (0, 1)] for b in (-.12, .12)] for a in (0, 1)], sl, b=.03)
+        g.boxes.append(("Naroznik", x - .07, x + .07, y + h, y + h + 1.25, z - .07, z + .07))
+    for i, v in enumerate((.32, .66, 1.0)):
+        for a, b in ((1, 2), (2, 3), (3, 0)):                            # od wejścia (przód) lin nie ma: ktoś je pożyczył na pranie
+            A, B = V(cs[a][0], y + h + v, cs[a][1]), V(cs[b][0], y + h + v, cs[b][1]); F.sweep(g, [A, (A + B) / 2 - V(0, .025, 0), B], .020, ("@bl_czerwona", "@bl_biala", "@bl_niebieska")[i], 9)
+    g.box(x0 + .25, x1 - .25, y, y + h / 2, z0 - .34, z0 - .02, "@bl_czarna"); g.slab(x0 + .25, x1 - .25, y, y + h / 2, z0 - .34, z0, name="RingStopien")
+
+
+def climb_wall(g, c, side, a0, a1, y0, y1, seed=4):
+    """Ścianka: sklejkowe panele i kolorowe chwyty, które wyglądają jak przeżuta guma."""
+    f = g.on_wall("x", c, side, 0); su = f.u[2]; r = random.Random(seed)
+    nx, ny = 3, 4; w, h = (a1 - a0) / nx, (y1 - y0) / ny
+    for i in range(nx):
+        for j in range(ny):
+            u0, u1 = sorted(((a0 + i * w + .008) * su, (a0 + (i + 1) * w - .008) * su))
+            F.rb(f, u0, u1, y0 + j * h + .008, y0 + (j + 1) * h - .008, 0, .035, ("@drewno_jasne", "@drewno_jasne", "@tk_musztarda", "@bl_mieta")[(i * 3 + j * 2) % 4], .006)
+            for a in range(4):
+                for b in range(5):
+                    F.lathe(g, f.P(u0 + (a + .5) * (u1 - u0) / 4, y0 + j * h + (b + .5) * h / 5, .035), f.n, [(.010, 0), (.010, .001), (0, .001)], "@czarny", 8)
+    for i in range(46):
+        a, v = a0 + .15 + (a1 - a0 - .3) * ((i * .618) % 1), y0 + .15 + (y1 - y0 - .3) * (i + .5) / 46; p = f.P(a * su, v, .045); q = r.uniform(.045, .085); t = r.uniform(0, 6.28)
+        sl = ("bl_czerwona", "bl_niebieska", "zolty", "tk_zielen", "bl_roz", "tk_fiolet")[r.randrange(6)]
+        g.ball(*p, .055, q * .7, q, sl, 14, 9); g.ball(*(p + V(side * .02, q * .35 * math.sin(t), q * .7 * math.cos(t))), .045, q * .5, q * .55, sl, 12, 8); g.ball(*(p + V(side * .052, 0, 0)), .008, .011, .011, "stal", 8, 6)
+
+
+def gym_inside(g, x0, x1, z0, z1, y, B):
+    X0, X1, Z0, Z1, h = x0 + T, x1 - T, z0 + T, z1 - T, .06
+    xw, c1, y2, c2 = -1.06, 2.70, 2.88, 5.70
+    sz0, sz1 = -1.02, 2.90
+    BL, CG = "@bl_czarna", "@sciana_krem"
+    g.inner_door("DrzwiSzatnia", "x", xw, -1.83, y, w=.95, h=2.1, hinge=-1, swing=-1, leaf="drzwi_szatnia_s", slot=BL)
+    g.arch("x", xw, -2.45, 4.10, y2, y2 + 2.55, slot=BL)
+    g.arch("x", -5.55, -.60, 1.20, y, y + 2.15, slot=BL)
+    g.room(R4(xw + h, X1, Z0, Z1), y, c2, CG, "@guma", ceil="@sciana_grafit", skirt=BL, lower=(1.10, "@tk_zielen"))
+    g.room(R4(-5.55 + h, xw - h, Z0, Z1), y, c1, CG, "@linoleum", skirt=BL, lower=(1.10, "@tk_zielen"))
+    g.room(R4(X0, -5.55 - h, Z0, Z1), y, c1, "@plytki_metro", "@plytki_szare", skirt=None)
+    g.room(R4(X0, xw - h, Z0, Z1), y2, c2, CG, "@guma", ceil="@sciana_grafit", skirt=BL, lower=(1.10, "@bl_czerwona"))
+    thresholds(g, BL)
+    g.slab(x0 + .05, x1 - .05, 0, y, z0 + .05, z1 - .05, name="Podloga"); g.slab(x0 + .05, x1 - .05, c2, c2 + .1, z0 + .05, z1 - .05, name="Sufit")
+    g.slab(x0 + .05, xw + .05, c1, y2, z0 + .05, z1 - .05, name="Strop"); g.slab(xw, 1.0, y2 - .20, y2, sz1, Z1, name="Podest")
+    g.stairs(-1.0, 1.0, sz0, sz1, y, y2, 15, tread="@drewno_jasne", riser=BL, side="@tk_zielen", open_side="e")
+    g.box(-1.0, 1.0, y2 - .20, y2, sz1 - .02, Z1, BL); g.poly([V(-1.0, y2 + .002, sz1), V(1.0, y2 + .002, sz1), V(1.0, y2 + .002, Z1), V(-1.0, y2 + .002, Z1)], "@guma", V(0, 1, 0))
+    g.banister([(.95, sz1 + .06), (.95, Z1 - .04)], y2, tread=BL, white="@bl_czerwona"); g.banister([(xw + .02, -2.42), (xw + .02, sz1 - .02)], y2, tread=BL, white="@bl_czerwona")
+    g.box(-1.0, 1.0, y2 - .01, y2 + .006, sz1 - .24, sz1 - .16, "@zolty", "d")
+    D = lambda ax, cc, sd, a, v, w, cell, t=0.0, yy=y: g.decal(ax, cc, sd, a, yy + v, w, w, cell, t, .008, "silownia")
+    r = random.Random(8)
+    for i in range(5):                                                   # wgniecenia po sztangach na ścianie schodów
+        z = 2.3 - i * .62; yy = y + (z - sz0) / (sz1 - sz0) * (y2 - y) + r.uniform(.25, .5); f = g.on_wall("x", xw + h, 1, z)
+        F.lathe(g, f.P(0, yy, 0), f.n, [(.0, .002), (.09, .002), (.13, .006), (.15, .001)], "@gips", 14); [F.sweep(g, [f.P(0, yy, .004), f.P(.16 * math.cos(t), yy + .16 * math.sin(t), .004), f.P(.27 * math.cos(t + .3), yy + .27 * math.sin(t + .3), .003)], .005, "@tk_szary", 5) for t in (r.uniform(0, 6.28) for _ in range(5))]
+    # hala: ring, ścianka, lina, rury, lampy
+    rx0, rx1, rz0, rz1 = 4.55, 7.95, .95, 3.98
+    ring(g, rx0, rx1, rz0, rz1, y); climb_wall(g, X1, -1, .9, 3.9, y + .35, c2 - .15)
+    g.snake([V(3.9, c2, 3.2), V(3.9, 3.6, 3.2), V(3.93, 2.0, 3.22), V(3.88, .75, 3.18)], [.024] * 4, "sznur", 12); g.ball(3.88, .74, 3.18, .055, .075, .055, "sznur", 16, 10); F.lathe(g, (3.9, c2, 3.2), (0, -1, 0), [(.08, 0), (.08, .02), (.03, .05), (0, .05)], BL, 16)
+    for z, r_ in ((3.75, .20),):                                         # spiralny kanał
+        F.lathe(g, (1.2, 5.10, z), (1, 0, 0), [(0, 0), (r_, 0), (r_, X1 - 1.25), (0, X1 - 1.25)], "@stal", 26)
+        for i in range(16):
+            F.lathe(g, (1.35 + i * .46, 5.10, z), (1, 0, 0), [(r_, 0), (r_ + .012, .008), (r_ + .012, .022), (r_, .03)], "@stal", 26)
+        for x in (2.4, 4.6, 6.8):
+            F.lathe(g, (x, 5.10 - r_ + .02, z), (0, -1, 0), [(.12, 0), (.16, .07), (.14, .07), (0, .02)], BL, 20); F.sweep(g, [V(x + .5, 5.2, z), V(x + .5, c2, z)], .012, BL, 6)
+    for i, (x, z) in enumerate(((2.8, .4), (5.9, -.9), (6.2, 2.45))):
+        g.light(f"LampaHala{i}", x, c2, z, 2.0, 8.0, (1, .90, .74), style="wisz")
+    g.lamps.append(("Doswietlenie", 3.4, y + 2.6, .8, .8, 6.0, (1, .88, .72)))
+    # recepcja z barem białkowym
+    a, b, zc = 1.45, 3.45, 2.62
+    g.soft_hexa([[[V(p, y + q, zc + o) for o in (0, .50)] for q in (0, 1.0)] for p in (a, b)], BL, b=.02); g.soft_hexa([[[V(p, y + q, zc + o) for o in (-.06, .56)] for q in (1.0, 1.05)] for p in (a - .05, b + .05)], "@drewno_jasne", b=.014); g.boxes.append(("Recepcja", a - .05, b + .05, y, y + 1.05, zc - .05, zc + .55))
+    fr = Facade(g, V((a + b) / 2, y, zc), V(0, 0, -1), 1, 0, 1, "white")
+    for i in range(14):
+        F.rb(fr, -.96 + i * .138, -.86 + i * .138, .06, .96, 0, .016, "@drewno_jasne", .008)
+    F.rb(fr, -.42, .42, .20, .88, .012, .030, BL, .008); g.decal_on(fr, 0, .14, .80, .80, 0, 0, .032, "silownia")
+    yt = y + 1.05
+    F.lathe(g, (b - .32, yt, zc + .26), (0, 1, 0), [(0, 0), (.10, 0), (.11, .02), (.09, .16), (.05, .18), (.055, .20), (.095, .46), (.09, .46), (.05, .21), (0, .21)], "@bl_czerwona", 22); F.lathe(g, (b - .32, yt + .21, zc + .26), (0, 1, 0), [(.052, 0), (.080, .16), (0, .17)], "@bl_roz", 18)       # blender z koktajlem
+    g.soft_hexa([[[V(p, yt + q, zc + .30 + o) for o in (0, .04)] for q in (.02, .30)] for p in (a + .55, a + 1.0)], BL, b=.01); g.soft_hexa([[[V(p, yt + q, zc + .22 + o) for o in (0, .14)] for q in (0, .025)] for p in (a + .68, a + .87)], BL, b=.006)
+    F.lathe(g, (a + .22, yt, zc + .18), (0, 1, 0), [(0, 0), (.13, 0), (.15, .02), (.16, .035), (0, .02)], "@bl_biala", 24)                                             # pączki "tylko dla personelu"
+    for i, sl in enumerate(("bl_roz", "czekolada", "bl_mieta")):
+        t = i * 2.1; o = V(a + .22 + .065 * math.cos(t), yt + .042, zc + .18 + .065 * math.sin(t)); F.sweep(g, [o + V(.034 * math.cos(u), 0, .034 * math.sin(u)) for u in (math.tau * j / 16 for j in range(17))], .020, "@drewno_jasne", 10); F.sweep(g, [o + V(.034 * math.cos(u), .007, .034 * math.sin(u)) for u in (math.tau * j / 16 for j in range(17))], .0175, "@" + sl, 10)
+    for v in (1.25, 1.75):                                                # półki z odżywkami
+        g.soft_hexa([[[V(p, y + v + q, zz) for zz in (Z1 - .30, Z1 - .005)] for q in (-.035, 0)] for p in (1.45, 3.35)], "@drewno_jasne", b=.006)
+        for i in range(6):
+            x = 1.65 + i * .30; k = .085 + .02 * ((i + int(v * 4)) % 2); sl = ("@bl_czerwona", "@tk_granat", "@zolty", "@tk_zielen", "@bl_biala")[(i + int(v * 4)) % 5]
+            F.lathe(g, (x, y + v, Z1 - .16), (0, 1, 0), [(0, 0), (k, 0), (k, k * 2.6), (k * .8, k * 2.9), (0, k * 2.9)], sl, 20); F.lathe(g, (x, y + v + k * 2.85, Z1 - .16), (0, 1, 0), [(0, 0), (k * .86, 0), (k * .86, .04), (0, .045)], BL, 18)
+    g.lamps.append(("LampaBar", 2.45, y + 2.3, 3.1, .9, 3.6, (1, .82, .58)))
+    D("z", Z1, -1, 2.40, 2.30, .95, 5, .01); D("x", xw + h, 1, -2.20, 1.30, .50, 2, .02); D("x", xw + h, 1, .45, 3.45, 1.10, 4, -.02)
+    D("z", Z0, 1, 3.55, 1.35, .42, 10, .03); D("x", X1, -1, .35, 1.35, .60, 13, -.03); D("z", Z0, 1, 6.05, 1.55, .62, 11, .02); g.switch("z", Z0, 1, 1.25, y)
+    # pas biegowy na posadzce
+    for i in range(12):
+        g.box(1.35 + i * .58, 1.70 + i * .58, y, y + .004, .16, .24, "@zolty")
+    # szatnia: szafki z karteczkami, ławka, zapomniana skarpeta
+    f = g.on_wall("z", Z1, -1, 0); su = f.u[0]
+    for i in range(6):
+        u0 = -5.10 + i * .46
+        for j in range(2):
+            u, v = sorted((u0 * su, (u0 + .44) * su)), y + .08 + j * .95
+            F.rb(f, u[0], u[1], v, v + .93, 0, .46, ("@bl_czerwona", "@tk_zielen", "@zolty")[(i + j) % 3], .010); F.rb(f, u[0] + .03, u[1] - .03, v + .03, v + .90, .455, .468, ("@bl_czerwona", "@tk_zielen", "@zolty")[(i + j) % 3], .006)
+            for q in range(4):
+                F.rb(f, u[0] + .12, u[1] - .12, v + .72 + q * .035, v + .735 + q * .035, .466, .471, "@czarny", .001)
+            g.ball(*f.P(u[1] - .08, v + .48, .475), .016, .022, .014, "zloto", 10, 7)
+    g.boxes.append(("Szafki", -5.10, -2.32, y, y + 2.0, Z1 - .47, Z1)); F.rb(f, *sorted((-5.12 * su, -2.30 * su)), y, y + .08, 0, .43, BL, .004)
+    g.soft_hexa([[[V(p, y + q, o) for o in (1.55, 1.90)] for q in (.40, .45)] for p in (-4.7, -2.7)], "@drewno_jasne", b=.012); g.boxes.append(("LawkaSzatnia", -4.7, -2.7, y, y + .45, 1.55, 1.90))
+    for x in (-4.5, -2.9):
+        F.sweep(g, [V(x, y, 1.62), V(x, y + .40, 1.62)], .018, "@bl_czarna", 9); F.sweep(g, [V(x, y, 1.83), V(x, y + .40, 1.83)], .018, "@bl_czarna", 9)
+    g.snake([V(-3.2, y + .47, 1.70), V(-3.1, y + .475, 1.74), V(-3.02, y + .47, 1.68), V(-2.93, y + .465, 1.70)], [.030, .034, .032, .022], "tk_biel", 12)
+    g.light("LampaSzatnia", -3.3, c1, .4, 1.4, 5.0, (1, .90, .74)); g.switch("x", xw - h, -1, -1.05, y); D("x", xw - h, -1, .7, 1.30, .60, 9, .02); D("z", Z0, 1, -3.9, 1.35, .60, 10, -.02); g.radiator("z", Z0, 1, -2.65, y, 1.2)
+    # prysznice
+    fs = g.on_wall("x", X0, 1, 0)
+    for z in (-1.6, .0, 1.6):
+        u = z * fs.u[2]; F.sweep(g, [fs.P(u, y + 1.0, .05), fs.P(u, y + 2.12, .05), fs.P(u, y + 2.20, .14), fs.P(u, y + 2.18, .30)], .014, "@chrom", 9); F.lathe(g, fs.P(u, y + 2.18, .30), (0, -1, 0), [(.02, 0), (.09, .05), (.09, .065), (0, .065)], "@chrom", 20)
+        for q in (-.09, .09):
+            F.lathe(g, fs.P(u + q, y + 1.05, 0), fs.n, [(.02, 0), (.02, .04), (.035, .045), (.035, .07), (0, .075)], "@bl_czerwona" if q < 0 else "@bl_niebieska", 14)
+        F.lathe(g, (X0 + .45, y, z), (0, 1, 0), [(.075, 0), (.075, .004), (0, .005)], "@stal", 20); [g.box(X0 + .45 + .02 * i - .004, X0 + .45 + .02 * i + .004, y + .005, y + .0065, z - .045, z + .045, "@czarny") for i in (-2, -1, 0, 1, 2)]
+    for z in (-.8, .8):
+        g.soft_hexa([[[V(p, y + q, z + o) for o in (-.02, .02)] for q in (.15, 1.95)] for p in (X0, X0 + 1.0)], "@tk_zielen", b=.010); g.boxes.append(("Przegroda", X0, X0 + 1.0, y, y + 1.95, z - .03, z + .03))
+    g.light("LampaPrysznic", -7.0, c1, .8, 1.2, 4.6, (.92, .96, 1)); g.switch("x", -5.55 + h, 1, -.95, y)
+    # antresola: lustra, hantlowy stojak na stałe, pomosty do martwego ciągu, drabinki
+    for i in range(3):
+        F.rb(g.on_wall("x", X0, 1, 0), *sorted(((.36 + i * .98) * fs.u[2], (.36 + (i + 1) * .98 - .02) * fs.u[2])), y2 + .85, y2 + 2.45, 0, .02, "@lustro", .006)
+    g.soft_hexa([[[V(p, y2 + q, o) for o in (.36, 3.28)] for q in (.38, .44)] for p in (X0 + .03, X0 + .46)], BL, b=.012); g.boxes.append(("StojakHantle", X0, X0 + .46, y2, y2 + .44, .36, 3.28))
+    for z in (.50, 1.82, 3.14):
+        g.soft_hexa([[[V(p, y2 + q, z + o) for o in (-.04, .04)] for q in (0, .39)] for p in (X0 + .05, X0 + .42)], "@bl_czerwona", b=.012)
+    for z in (1.05, 2.75):
+        g.box(-6.15, -3.85, y2, y2 + .025, z - .55, z + .55, "@drewno_jasne"); [g.box(q, q + .55, y2 + .025, y2 + .032, z - .55, z + .55, BL) for q in (-6.15, -4.40)]
+    fz = g.on_wall("z", Z1, -1, 0); sz = fz.u[0]                                # drabinki gimnastyczne
+    for x in (-3.45, -2.45):
+        F.rb(fz, *sorted(((x - .035) * sz, (x + .035) * sz)), y2 + .05, y2 + 2.55, 0, .13, "@drewno_jasne", .008)
+    for i in range(13):
+        F.sweep(g, [fz.P(-3.45 * sz, y2 + .22 + i * .18, .10), fz.P(-2.45 * sz, y2 + .22 + i * .18, .10)], .018, "@drewno_mahon", 9)
+    g.boxes.append(("Drabinki", -3.5, -2.4, y2, y2 + 2.55, Z1 - .14, Z1))
+    D("z", Z0, 1, -6.18, 1.45, .62, 12, .02, y2); D("z", Z0, 1, -3.82, 1.45, .62, 9, -.03, y2); D("x", X0, 1, -1.0, 1.35, .95, 11, .02, y2); D("z", Z1, -1, -5.05, 1.45, .70, 7, .02, y2)
+    for i, x in enumerate((-6.6, -3.2)):
+        g.light(f"LampaAntresola{i}", x, c2, .8, 1.7, 6.5, (1, .88, .70), style="wisz")
+    q = g.slot
+    for i, z in enumerate((.72, 1.38, 2.04, 2.70)):
+        q(f"Hantel{i + 1}", "m_hantel", X0 + .235, y2 + .44, z, 90)
+    q("SztangaA", "m_sztanga", -5.0, y2 + .032, 1.05, 0); q("SztangaB", "m_sztanga", -5.0, y2 + .032, 2.75, 0)
+    q("LawkaA", "m_lawka_sztanga", -7.2, y2, -1.70, 0); q("LawkaB", "m_lawka_sztanga", -5.1, y2, -1.70, 0)
+    q("KettlebellA", "m_kettlebell", -6.75, y2, .72, 120); q("KettlebellB", "m_kettlebell", -3.35, y2, -2.15, 10); q("Stojak", "m_hantle", -7.30, y2, 3.80, 180)
+    q("WorekGora", "m_worek", -2.25, y2, -1.85, 0); q("PilkaGora", "m_pilka", -1.75, y2, .35, 200)
+    q("Bieznia", "m_bieznia", 7.70, y, -1.95, 270); q("BiezniaB", "m_bieznia", 7.70, y, -.85, 270)
+    q("RowerA", "m_rower_st", 5.75, y, -1.85, 180); q("RowerB", "m_rower_st", 4.70, y, -1.85, 180)
+    q("WorekRing", "m_worek", 6.25, y + .30, 2.9, 180); q("PilkaRing", "m_pilka", 5.3, y + .30, 1.8, 200)
+    q("Waga", "m_waga", -1.65, y, 3.75, 180); q("BialkoA", "m_odzywka", -4.2, y + .45, 1.72, 180); q("BialkoB", "m_odzywka", 1.85, y, Z1 - .25, 180); q("BialkoC", "m_odzywka", 2.35, y, Z1 - .25, 180); q("Kwietnik", "m_kwietnik", 3.55, y, -2.15, 0)
+    g.zones = [(X0, X1, y - .1, c2, Z0, Z1)]
+
+
+BUILD = {"dom_pogrzebowy": pogrzebowy, "silownia": silownia}

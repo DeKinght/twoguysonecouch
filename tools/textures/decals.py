@@ -702,6 +702,37 @@ def witraz(seed, sun):
     return im
 
 
+def before_after():
+    """Plakat PRZED / PO: ten sam pan, drugi raz z wciągniętym brzuchem."""
+    im = banner([(136, "DIETA CUD", 62, "hud", INKD)], (246, 220, 120, 255)); d = ImageDraw.Draw(im)
+    for x, t, b in ((146, "PRZED", 62), (366, "PO", 54)):
+        E(d, x, 326, b, 58, (238, 178, 140, 255)); R(d, x - 34, 262, x + 34, 300, (238, 178, 140, 255), 14); E(d, x, 226, 36, 40, (238, 178, 140, 255)); E(d, x, 196, 36, 16, (84, 54, 40, 255))
+        R(d, x - b + 8, 352, x + b - 8, 388, RED, 14); E(d, x, 334, 5, 6, (150, 90, 70, 255))
+        for q in (-1, 1):
+            E(d, x + q * 13, 226, 5, 6, INKD); d.line([((x + q * (b - 6)) * K, 292 * K), ((x + q * (b + 16)) * K, 330 * K), ((x + q * (b - 4)) * K, 362 * K)], fill=(238, 178, 140, 255), width=17 * K)
+        d.arc([(x - 13) * K, (232 if b > 60 else 226) * K, (x + 13) * K, 250 * K], 200 if b > 60 else 20, 340 if b > 60 else 160, fill=INKD, width=4 * K)
+        text(d, (x, 406), t, font("hud", 32), RED)
+    return im
+
+
+GYM = [
+    lambda: banner([(180, "ŻELAZNY KEFIR", 72, "hud", YEL), (264, "siłownia", 62, "hud", None), (346, "masa albo kasa", 54, "handwriting", None)], (42, 40, 44, 255)),
+    before_after,
+    lambda: notice("CENNIK", ["karnet: drogo", "rezygnacja: ha ha", "prysznic: zimny", "lustro: gratis"], (40, 84, 60, 255), 56),
+    lambda: banner([(230, "60 KG", 150, "hud", YEL), (352, "na oko", 60, "handwriting", None)], (42, 40, 44, 255)),
+    lambda: banner([(180, "BÓL MIJA", 88, "hud", None), (296, "kanapka zostaje", 56, "hud", YEL), (366, "(w brzuchu)", 46, "handwriting", None)], RED),
+    lambda: notice("DIETA CUD", ["pn: sałata", "wt: zdjęcie sałaty", "śr: woda", "czw: pizza"], RED, 58),
+    lambda: banner([(200, "WAGA", 120, "hud", INKD), (318, "KŁAMIE", 104, "hud", (150, 38, 34, 255))], CREAM),
+    lambda: banner([(170, "BIAŁKO", 112, "hud", None), (280, "10 kg", 74, "hud", YEL), (360, "smak: beton", 52, "handwriting", None)], (40, 100, 156, 255)),
+    lambda: plate("SZATNIA", "skarpety osobno", (42, 40, 44, 255)),
+    lambda: notice("CIĘŻARY", ["Odkładamy", "na miejsce.", "Nie na podłogę.", "Nie na Zenka."], INKD, 58),
+    lambda: notice("NIE JĘCZEĆ", ["po 22:00.", "Sąsiadka", "źle to odbiera."], (196, 130, 20, 255), 62),
+    lambda: banner([(200, "JESZCZE", 96, "hud", None), (306, "JEDNO!", 118, "hud", YEL), (384, "powtórzenie", 40, "handwriting", None)], (40, 84, 60, 255)),
+    lambda: notice("REKORD", ["Zenek: 120 kg", "(razem z ławką", "i ratownikiem)"], (40, 84, 150, 255), 58),
+    lambda: notice("KARATE", ["odwołane.", "Mistrz oddał pas", "do pralni", "i się skurczył."], RED, 56, 58),
+    lambda: banner([(190, "PIŁKA", 110, "hud", None), (300, "nie siadać", 58, "hud", None), (368, "w szpilkach", 54, "handwriting", None)], (150, 60, 110, 255)),
+    lambda: notice("BIEŻNIA", ["Od 2019 roku", "nikt nie dobiegł.", "Ale próbujcie."], INKD, 58),
+]
 PLUM = (74, 44, 66, 255)
 FUNERAL = [
     lambda: banner([(168, "OSTATNI PRZYSTANEK", 47, "hud", (236, 190, 60, 255)), (256, "zakład pogrzebowy", 48, "hud", None), (346, "nikt jeszcze nie narzekał", 46, "handwriting", None)], PLUM),
@@ -739,7 +770,7 @@ SCRAP = [
     lambda: plate("OPONY", "letnie. Już wszystkie", (92, 58, 36, 255)),
     lambda: banner([(230, "10 zł", 170, "hud", INKD), (350, "za dwa", 56, "handwriting", (150, 38, 34, 255))], CREAM),
 ]
-SHEETS = {"pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+SHEETS = {"silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def main():

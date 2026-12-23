@@ -1,4 +1,4 @@
-# Tekstury do zleceń - prompty do Gemini (221 sztuk)
+# Tekstury do zleceń - prompty do Gemini (237 sztuk)
 
 Każdy prompt działa sam: skopiuj cały blok. Jeden prompt = jeden obraz, proporcje **1:1**, najlepiej 2K.
 
@@ -1382,4 +1382,104 @@ A cream paper notice pinned with a brass pin, coloured header bar with the word 
 
 ```text
 A cream paper notice pinned with a brass pin, coloured header bar with the word "ZNALEZIONO", below handwritten black lines: "sztuczną szczękę", "(uśmiechnięta).", "Odbiór w biurze,", "ale szybko.". Orange header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+## N. Siłownia: plakaty i tabliczki (16)
+
+Tło magentowe, jak wyżej.
+
+### 222. `silownia_0.png` - szyld siłowni (1:1)
+
+```text
+A flat horizontal sign with rounded corners, near-black background: gold "ŻELAZNY KEFIR", cream "siłownia", handwriting "masa albo kasa". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 223. `silownia_1.png` - plakat PRZED / PO (1:1)
+
+```text
+A square pale yellow gym poster, headline "DIETA CUD" at the top. Two cartoon men side by side in red shorts, the same mustard-haired man: left one with a round belly and a sad face labelled "PRZED", right one sucking his belly in slightly, smiling, labelled "PO". Chunky, funny, hand-painted. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 224. `silownia_2.png` - cennik (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "CENNIK", below handwritten black lines: "karnet: drogo", "rezygnacja: ha ha", "prysznic: zimny", "lustro: gratis". Green header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 225. `silownia_3.png` - 60 kg na oko (1:1)
+
+```text
+A flat horizontal sign with rounded corners, near-black background: huge yellow "60 KG", handwriting "na oko". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 226. `silownia_4.png` - ból mija (1:1)
+
+```text
+A flat horizontal sign with rounded corners, signal red background: cream "BÓL MIJA", yellow "kanapka zostaje", handwriting "(w brzuchu)". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 227. `silownia_5.png` - jadłospis (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "DIETA CUD", below handwritten black lines: "pn: sałata", "wt: zdjęcie sałaty", "śr: woda", "czw: pizza". Red header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 228. `silownia_6.png` - waga kłamie (1:1)
+
+```text
+A flat horizontal sign with rounded corners, cream background: huge black "WAGA", huge red "KŁAMIE". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 229. `silownia_7.png` - białko (1:1)
+
+```text
+A flat horizontal sign with rounded corners, medium blue background: huge cream "BIAŁKO", yellow "10 kg", handwriting "smak: beton". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 230. `silownia_8.png` - szatnia (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, near-black background, big cream text "SZATNIA" and smaller "skarpety osobno". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 231. `silownia_9.png` - ciężary (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "CIĘŻARY", below handwritten black lines: "Odkładamy", "na miejsce.", "Nie na podłogę.", "Nie na Zenka.". Black header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 232. `silownia_10.png` - nie jęczeć (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "NIE JĘCZEĆ", below handwritten black lines: "po 22:00.", "Sąsiadka", "źle to odbiera.". Orange header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 233. `silownia_11.png` - jeszcze jedno (1:1)
+
+```text
+A flat horizontal sign with rounded corners, dark green background: cream "JESZCZE", huge yellow "JEDNO!", handwriting "powtórzenie". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 234. `silownia_12.png` - rekord (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "REKORD", below handwritten black lines: "Zenek: 120 kg", "(razem z ławką", "i ratownikiem)". Blue header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 235. `silownia_13.png` - karate (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "KARATE", below handwritten black lines: "odwołane.", "Mistrz oddał pas", "do pralni", "i się skurczył.". Red header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 236. `silownia_14.png` - piłka (1:1)
+
+```text
+A flat horizontal sign with rounded corners, magenta pink background: huge cream "PIŁKA", "nie siadać", handwriting "w szpilkach". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 237. `silownia_15.png` - bieżnia (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "BIEŻNIA", below handwritten black lines: "Od 2019 roku", "nikt nie dobiegł.", "Ale próbujcie.". Black header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```

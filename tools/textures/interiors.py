@@ -482,7 +482,7 @@ def save_mats():
             f'[resource]\nresource_name = "{name}"\ntransparency = 2\nalpha_scissor_threshold = 0.5\nalbedo_texture = ExtResource("1")\nroughness = 0.8\n', encoding="utf8", newline="\n")
 
 
-ATLASES = ["naklejki", "klatka", "blok", "mikro", "startup", "galeria", "klub", "port", "fabryka", "chlodnia", "zlom", "pogrzeb"]
+ATLASES = ["naklejki", "klatka", "blok", "mikro", "startup", "galeria", "klub", "port", "fabryka", "chlodnia", "zlom", "pogrzeb", "silownia"]
 
 
 def main():

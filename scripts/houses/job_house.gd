@@ -171,6 +171,7 @@ func spawn_items(job: Dictionary) -> void:
 		item.label_text = it.get("label", "")
 		item.waterproof = ItemCatalog.is_waterproof(it.get("kind", ""))
 		item.on_wheels = ItemCatalog.flag(it.get("kind", ""), "wheels")
+		item.roller = ItemCatalog.flag(it.get("kind", ""), "roller")
 		item.required = it.get("required", false)
 		item.scrap = item.required and job.get("scrap", false)
 		var size: Vector3 = ItemCatalog.model_size(it["model"])

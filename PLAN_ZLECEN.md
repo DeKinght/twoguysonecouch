@@ -35,6 +35,6 @@ Stan: `-` nie zaczęte, `bryła` budynek z wnętrzem bez mebli, `gra` losuje si�
 | Zlecenie | Budynek | Co je wyróżnia | Stan |
 |---|---|---|---|
 | **Ostatnia Przeprowadzka** | Dom pogrzebowy | Trumna musi jechać poziomo. Przechylisz (27°) i wieko się otwiera (-10% za każdym razem) | gra |
-| **Dieta Cud** | Siłownia | Małe, ale absurdalnie ciężkie hantle, sztangi toczą się po schodach | - |
+| **Dieta Cud** | Siłownia | Małe, ale absurdalnie ciężkie hantle, sztangi toczą się po schodach | gra |
 | **Zwierzyniec** | Sklep zoologiczny | Akwaria się wylewają, klatki się otwierają, trzeba łapać uciekinierów | - |
 | **Nawiedzona Okazja** | Stary dwór | Drzwi same się zamykają, meble wracają na miejsce | - |
