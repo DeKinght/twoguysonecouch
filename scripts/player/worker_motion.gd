@@ -23,6 +23,7 @@ const BODY_BONES: Array[String] = ["Hips", "Chest", "Head"]
 const HIP := Vector3(0.31, 0.55, 0.05)   ## nadgarstek ręki opartej na prawym biodrze
 const ANKLE_MAX: float = 0.95           ## [rad]
 const FOLD: float = 0.13
+const ARM_ROLL: float = 0.25               ## [rad]
 const SIDES: Array[String] = ["L", "R"]
 ## Gesty: nazwa -> czas [s].
 const ACTS: Dictionary = {"shove": 0.5, "throw": 0.55, "use": 0.5, "stumble": 0.7, "hurt": 0.45}
@@ -295,6 +296,8 @@ var _grab: Array[float] = [0.0, 0.0]                  ## w celu ma być środek 
 var _foot_at: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _foot_rot: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 var _foot_w: Array[float] = [0.0, 0.0]
+var _arm_fix: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]
+var _arm_fix_frame: int = -100
 var _pole_out: Array[float] = [0.0, 0.0]
 var _wrist: Array[float] = [0.0, 0.0]
 var _hand_dir: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]  ## dokąd celują kostki dłoni (długość = waga)
@@ -340,10 +343,7 @@ func apply() -> void:
 	_to_sk = _to_char.affine_inverse()
 	_pose_body()
 	_pose_fingers()
-	for k in 3:
-		var bone: String = BODY_BONES[k]
-		_body_pose[k] = _pose(bone) * (_rest[bone] as Transform3D).affine_inverse()
-		_body_inv[k] = _body_pose[k].affine_inverse()
+	_read_body()
 	_pose_arms()
 	_pose_legs()
 
@@ -723,6 +723,67 @@ func _out_of_body(i: int) -> void:
 		if push.length_squared() < 0.000004 and arm.length_squared() < 0.000004:
 			return
 		_nudge(i, wrist + push, arm)
+
+
+## Ragdoll: ręka rzucona fizyką też nie wchodzi w brzuch ani w głowę. Cała ręka odchyla się w barku - łokcia nie ruszamy, bo jego
+## zgięcia pilnuje Ragdoll.
+func keep_arms_out(ground: Variant = null) -> void:
+	var floor_plane := Plane()
+	if ground != null:
+		floor_plane = (_base_to_char * _sk.global_transform.affine_inverse()) * (ground as Plane)
+		floor_plane = floor_plane.normalized()
+	_to_char = _base_to_char
+	_to_sk = _to_char.affine_inverse()
+	_read_body()
+	for i in 2:
+		var upper: String = "UpperArm." + SIDES[i]
+		var bone: int = _bones[upper]
+		var thrown: Quaternion = _sk.get_bone_pose_rotation(bone)
+		# Zaczynamy od poprawki z poprzedniej klatki: ręka zostaje po tej stronie ciała, po której już jest.
+		var fresh: bool = Engine.get_process_frames() - _arm_fix_frame > 5
+		if fresh:
+			_arm_fix[i] = Quaternion.IDENTITY
+		else:
+			_sk.set_bone_pose_rotation(bone, (Quaternion.IDENTITY.slerp(_arm_fix[i], 0.94) * thrown).normalized())
+		for _try in 8:
+			var shoulder: Vector3 = _pose(upper).origin
+			var elbow: Vector3 = _pose("LowerArm." + SIDES[i]).origin
+			var wrist: Vector3 = _pose("Hand." + SIDES[i]).origin
+			var from := Vector3.ZERO
+			var push := Vector3.ZERO
+			var points: Array = [[elbow, FOREARM_R], [elbow.lerp(wrist, 0.5), FOREARM_R], [wrist, WRIST_R]]
+			if not _hand_bones[i].is_empty() and _hand_bones[i][0] >= 0:
+				for k in 2:
+					points.append([_to_char * _sk.get_bone_global_pose(_hand_bones[i][k]).origin, WRIST_R])
+			for p: Array in points:
+				var out: Vector3 = _push(p[0], p[1])
+				if ground != null:
+					var under: float = float(p[1]) - floor_plane.distance_to((p[0] as Vector3) + out)
+					if under > 0.0:
+						out += floor_plane.normal * under
+				if out.length_squared() > push.length_squared():
+					push = out
+					from = p[0]
+			if push.length_squared() < 0.000025:
+				break
+			_turn_bone(upper, _arc(from - shoulder, from + push - shoulder))
+		var fix: Quaternion = (_sk.get_bone_pose_rotation(bone) * thrown.inverse()).normalized()
+		# Samo odchylenie ręki; skręt wokół jej osi najwyżej ARM_ROLL (inaczej rękaw by się wykręcał).
+		var along: Vector3 = (thrown * _sk.get_bone_rest(_bones["LowerArm." + SIDES[i]]).origin).normalized()
+		if fix.w < 0.0:
+			fix = -fix
+		var roll: float = 2.0 * atan2(Vector3(fix.x, fix.y, fix.z).dot(along), fix.w)
+		fix = fix * Quaternion(along, clampf(roll, -ARM_ROLL, ARM_ROLL) - roll)
+		_arm_fix[i] = _arm_fix[i].slerp(fix, minf(0.3, 0.12 / maxf(_arm_fix[i].angle_to(fix), 0.001)))   # narasta płynnie
+		_sk.set_bone_pose_rotation(bone, (_arm_fix[i] * thrown).normalized())
+	_arm_fix_frame = Engine.get_process_frames()
+
+
+func _read_body() -> void:
+	for k in 3:
+		var bone: String = BODY_BONES[k]
+		_body_pose[k] = _pose(bone) * (_rest[bone] as Transform3D).affine_inverse()
+		_body_inv[k] = _body_pose[k].affine_inverse()
 
 
 ## O ile przesunąć punkt, żeby był co najmniej `r` nad skórą (układ postaci).

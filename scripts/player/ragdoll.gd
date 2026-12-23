@@ -19,6 +19,9 @@ extends SkeletonModifier3D
 ## odjechał od swojego rodzica, wraca na miejsce. Do tego limit prędkości kawałków i siła
 ## ciągnięcia rozkładana na całe ciało (nie urywa ręki).
 
+const ANGULAR_DAMP: float = 2.5
+const LINEAR_DAMP: float = 0.12
+const CALM_DAMP: float = 14.0
 const RAGDOLL_LAYER: int = 1 << 11  ## warstwa fizyki 12: kawałki ragdolli
 ## Grubość brył względem promieni z PARTS (mniej = chudszy ragdoll, bliżej siatki robotnika).
 const THICKNESS: float = 0.75
@@ -44,20 +47,39 @@ const VISUAL_JUMP: float = 0.3
 ## Dolna granica limitu prędkości na starcie (patrz start()) [m/s].
 const START_SPEED_MIN: float = 8.0
 
-## [część, kość, kość końca (albo ""), część-rodzic, masa kg, promień m, wydłużenie, wychylenie °, skręt °]
+## [część, kość, kość końca (albo ""), część-rodzic, masa kg, promień m, wydłużenie]
 const PARTS: Array = [
-	["pelvis", "Hips", "Spine", "", 12.0, 0.11, 1.0, 0.0, 0.0],
-	["torso", "Spine", "Neck", "pelvis", 20.0, 0.14, 1.0, 35.0, 20.0],
-	["head", "Head", "", "torso", 5.0, 0.11, 1.0, 50.0, 45.0],
-	["upper_arm_l", "UpperArm.L", "LowerArm.L", "torso", 2.5, 0.055, 1.0, 90.0, 45.0],
-	["lower_arm_l", "LowerArm.L", "Hand.L", "upper_arm_l", 2.0, 0.05, 1.35, 75.0, 10.0],
-	["upper_arm_r", "UpperArm.R", "LowerArm.R", "torso", 2.5, 0.055, 1.0, 90.0, 45.0],
-	["lower_arm_r", "LowerArm.R", "Hand.R", "upper_arm_r", 2.0, 0.05, 1.35, 75.0, 10.0],
-	["upper_leg_l", "UpperLeg.L", "LowerLeg.L", "pelvis", 8.0, 0.075, 1.0, 70.0, 20.0],
-	["lower_leg_l", "LowerLeg.L", "Foot.L", "upper_leg_l", 4.5, 0.06, 1.0, 75.0, 5.0],
-	["upper_leg_r", "UpperLeg.R", "LowerLeg.R", "pelvis", 8.0, 0.075, 1.0, 70.0, 20.0],
-	["lower_leg_r", "LowerLeg.R", "Foot.R", "upper_leg_r", 4.5, 0.06, 1.0, 75.0, 5.0],
+	["pelvis", "Hips", "Spine", "", 12.0, 0.11, 1.0],
+	["torso", "Spine", "Neck", "pelvis", 20.0, 0.14, 1.0],
+	["head", "Head", "", "torso", 5.0, 0.11, 1.0],
+	["upper_arm_l", "UpperArm.L", "LowerArm.L", "torso", 2.5, 0.055, 1.0],
+	["lower_arm_l", "LowerArm.L", "Hand.L", "upper_arm_l", 2.0, 0.05, 1.35],
+	["upper_arm_r", "UpperArm.R", "LowerArm.R", "torso", 2.5, 0.055, 1.0],
+	["lower_arm_r", "LowerArm.R", "Hand.R", "upper_arm_r", 2.0, 0.05, 1.35],
+	["upper_leg_l", "UpperLeg.L", "LowerLeg.L", "pelvis", 8.0, 0.075, 1.0],
+	["lower_leg_l", "LowerLeg.L", "Foot.L", "upper_leg_l", 4.5, 0.06, 1.0],
+	["upper_leg_r", "UpperLeg.R", "LowerLeg.R", "pelvis", 8.0, 0.075, 1.0],
+	["lower_leg_r", "LowerLeg.R", "Foot.R", "upper_leg_r", 4.5, 0.06, 1.0],
 ]
+## Zakres ruchu stawów [°] od pozy spoczynkowej (człowiek stojący prosto), a nie od pozy w chwili upadku:
+## zgięcie od, do | w bok od, do (+ = na zewnątrz) | skręt wzdłuż kości od, do.
+## Zgięcie +: tułów i głowa w przód, udo kolanem w przód, kolano piętą do pośladka, ręka w przód, łokieć dłonią w przód.
+const LIMITS: Dictionary = {
+	"torso": [-22.0, 40.0, -22.0, 22.0, -22.0, 22.0],
+	"head": [-32.0, 35.0, -26.0, 26.0, -45.0, 45.0],
+	"upper_arm": [-45.0, 110.0, 0.0, 0.0, -40.0, 40.0],   # w bok: liczone z ułożenia rąk w modelu (ARM_UP, ARM_DOWN)
+	"lower_arm": [0.0, 130.0, -4.0, 4.0, -30.0, 30.0],
+	"upper_leg": [-22.0, 95.0, -8.0, 42.0, -18.0, 18.0],
+	"lower_leg": [0.0, 125.0, -3.0, 3.0, -5.0, 5.0],
+}
+## Ręka w bok: najwyżej tyle nad poziom i najniżej tyle pod poziom [°].
+const ARM_UP: float = 60.0
+const ARM_DOWN: float = 80.0
+## Staw poza zakresem wraca z taką prędkością: [1/s] razy kąt przekroczenia, najwyżej [rad/s].
+const LIMIT_RATE: float = 14.0
+const LIMIT_SPEED: float = 9.0
+## Powyżej tylu [rad] poza zakresem bryła jest od razu obracana (kopnięcie, wybuch fizyki).
+const LIMIT_HARD: float = 0.35
 ## Ile impulsu przewrócenia dostaje część (góra mocniej = postać się przewraca, a nie sunie).
 const IMPULSE_WEIGHT: Dictionary = {
 	"pelvis": 1.0, "torso": 1.25, "head": 1.28,
@@ -70,6 +92,15 @@ var character: Node3D = null
 
 ## Zamiana nazwy kości (logiczna -> w szkielecie), np. CharacterModel.bone_name.
 var bone_map: Callable = func(n: String) -> String: return n
+
+## Ręce zderzają się z własnym tułowiem i głową, a nogi ze sobą (gracz; u pieszych ręce wiszą za blisko ciała).
+var self_collide: bool = false
+## O tyle [°] zakres stawu może się rozszerzyć, żeby objąć pozę z chwili upadku (patrz _forgive).
+var forgive: float = 45.0
+
+## Wołane po ułożeniu kości (robotnik: ręce nie wchodzą w brzuch ani w podłogę - WorkerMotion.keep_arms_out);
+## dostaje płaszczyznę podłoża pod ciałem (świat) albo null.
+var after_pose: Callable = Callable()
 
 ## Mnożnik mas części (piesi są ciężsi od graczy - patrz Pedestrian.RAG_MASS_SCALE).
 var mass_scale: float = 1.0
@@ -84,6 +115,10 @@ var girth: Dictionary = {}
 ## Tułów przesunięty o tyle [m] w przód (brzuch odstaje przed kręgosłup - bryła na środku
 ## kręgosłupa wystawałaby z pleców, a brzuch wchodziłby w podłogę).
 var belly: float = 0.0
+## Inne wydłużenie brył niż w PARTS (przedramię razem z dłonią) - klucz bez strony.
+var reach: Dictionary = {}
+## Promień buta [m]; > 0 = podudzie ma też kształt stopy, a stopa i dłoń trzymają pozę spoczynkową (nie z animacji).
+var boots: float = 0.0
 
 ## Sprężyna przyciągająca miednicę cudzej kopii do pozycji od właściciela.
 var pull_stiffness: float = 1500.0
@@ -102,6 +137,9 @@ var _age: float = 0.0
 var _grace: Array = []  ## [[nasza bryła, cudza bryła, id cudzego ragdolla]] bez zderzeń
 var _grace_rags: Dictionary = {}  ## id ragdolla -> Ragdoll, z którym się nie zderzamy
 var _grace_t: float = 0.0
+var _calm: float = 0.0       ## 1 = leży spokojnie (patrz _settle)
+var _held_t: float = 0.0     ## ktoś trzyma (apply_hold) - jeszcze przez tyle sekund
+var _ground: Variant = null   ## Plane podłoża pod leżącym (świat)
 
 
 func _ready() -> void:
@@ -183,7 +221,7 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3, hit_height: fl
 			if end_idx < 0:
 				continue
 			var b: Vector3 = (sk_tf * sk.get_bone_global_pose(end_idx)).origin
-			b = a + (b - a) * (p[6] as float)
+			b = a + (b - a) * float(reach.get(part.trim_suffix("_l").trim_suffix("_r"), p[6]))
 			var length: float = a.distance_to(b)
 			var cap := CapsuleShape3D.new()
 			cap.radius = radius
@@ -205,8 +243,8 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3, hit_height: fl
 		rb.mass = (p[4] as float) * MASS_SCALE * mass_scale
 		rb.collision_layer = RAGDOLL_LAYER
 		rb.collision_mask = 1 | 4 | RAGDOLL_LAYER | GardenProps.PROP_LAYER | Door.OPEN_LAYER  # świat (też auta), przedmioty, inne ragdolle, rzeczy w ogrodach
-		rb.linear_damp = 0.12
-		rb.angular_damp = 2.5
+		rb.linear_damp = LINEAR_DAMP
+		rb.angular_damp = ANGULAR_DAMP
 		rb.continuous_cd = true  # cienkie ręce i nogi nie przelatują przez ściany z siatki (trimesh)
 		var mat := PhysicsMaterial.new()
 		mat.friction = friction
@@ -215,6 +253,8 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3, hit_height: fl
 		var cs := CollisionShape3D.new()
 		cs.shape = shape
 		rb.add_child(cs)
+		if boots > 0.0 and part.begins_with("lower_leg"):
+			_add_boot(rb, sk, sk_tf, idx, body_tf, bone_map.call(p[2]))
 		_root.add_child(rb)
 		rb.global_transform = body_tf
 		rb.linear_velocity = velocity
@@ -246,12 +286,15 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3, hit_height: fl
 	_age = 0.0
 	_ignore_overlapping(bodies)
 
-	# Kawałki tej samej postaci nie zderzają się ze sobą (nachodzą na siebie w stawach).
+	# Kawałki tej samej postaci nie zderzają się ze sobą (nachodzą na siebie w stawach). Wyjątek: przedramiona z tułowiem i głową
+	# oraz podudzia ze sobą - chyba że już w chwili upadku na siebie nachodzą (fizyka by je rozerwała).
 	for i in bodies.size():
 		for j in range(i + 1, bodies.size()):
-			bodies[i].add_collision_exception_with(bodies[j])
+			if not (self_collide and _may_touch(bodies[i].name, bodies[j].name) and not _shapes_touch(bodies[i], bodies[j])):
+				bodies[i].add_collision_exception_with(bodies[j])
 
-	# Stawy: cone-twist w punkcie kości dziecka, oś skrętu (X stawu) wzdłuż kości.
+	# Stawy: przegub kulowy w punkcie kości dziecka. Zakresu ruchu pilnuje _limit_joints.
+	_read_anatomy(sk)
 	for p: Array in PARTS:
 		var part: String = p[0]
 		var parent: String = p[3]
@@ -260,24 +303,21 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3, hit_height: fl
 		var child_body: RigidBody3D = _parts[part]["body"]
 		var parent_body: RigidBody3D = _parts[parent]["body"]
 		var pivot: Vector3 = (sk_tf * sk.get_bone_global_pose(_parts[part]["bone"])).origin + shift
-		var axis: Vector3 = child_body.global_basis.y
-		var joint := ConeTwistJoint3D.new()
+		var joint := PinJoint3D.new()
 		joint.name = "Joint_" + part
 		_root.add_child(joint)
-		var jy: Vector3 = axis.cross(right if absf(axis.dot(right)) < 0.9 else forward).normalized()
-		joint.global_transform = Transform3D(Basis(axis, jy, axis.cross(jy)), pivot)
-		joint.set_param(ConeTwistJoint3D.PARAM_SWING_SPAN, deg_to_rad(p[7]))
-		joint.set_param(ConeTwistJoint3D.PARAM_TWIST_SPAN, deg_to_rad(p[8]))
-		joint.set_param(ConeTwistJoint3D.PARAM_SOFTNESS, 0.9)
-		joint.set_param(ConeTwistJoint3D.PARAM_RELAXATION, 0.8)
+		joint.global_position = pivot
 		joint.node_a = joint.get_path_to(parent_body)
 		joint.node_b = joint.get_path_to(child_body)
 		# Punkt stawu w układzie obu brył - do pilnowania, czy się nie rozjechał.
 		_parts[part]["pivot_child"] = child_body.global_transform.affine_inverse() * pivot
 		_parts[part]["pivot_parent"] = parent_body.global_transform.affine_inverse() * pivot
 		_parts[part]["parent"] = parent
+		_forgive(part)
 
 	_simulating = true
+	_calm = 0.0
+	_held_t = 0.0
 	# Limit na pierwsze chwile: najszybsza część na starcie + zapas (więcej = wybuch fizyki).
 	# Najmniej START_SPEED_MIN: głowa przewracającego się człowieka uderza w ziemię z ~7 m/s -
 	# niższy limit walczy z grawitacją, stawy się rozjeżdżają i kawałki wbijają w podłogę.
@@ -288,6 +328,62 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3, hit_height: fl
 	_age = 0.0
 	influence = 1.0
 	active = true
+
+
+const TOUCH: Dictionary = {"lower_arm": ["torso", "pelvis", "head", "lower_arm"], "lower_leg": ["lower_leg"]}
+
+
+func _may_touch(a: String, b: String) -> bool:
+	var ka: String = a.trim_suffix("_l").trim_suffix("_r")
+	var kb: String = b.trim_suffix("_l").trim_suffix("_r")
+	return kb in TOUCH.get(ka, []) or ka in TOUCH.get(kb, [])
+
+
+static func _shapes_touch(a: RigidBody3D, b: RigidBody3D) -> bool:
+	var sa: Array = _segment(a)
+	var sb: Array = _segment(b)
+	var c: PackedVector3Array = Geometry3D.get_closest_points_between_segments(sa[0], sa[1], sb[0], sb[1])
+	return c[0].distance_to(c[1]) < float(sa[2]) + float(sb[2]) + 0.01
+
+
+## Główny kształt bryły jako odcinek z grubością: [początek, koniec, promień].
+static func _segment(rb: RigidBody3D) -> Array:
+	var shape: Shape3D = (rb.get_child(0) as CollisionShape3D).shape
+	var t: Transform3D = rb.global_transform
+	if shape is CapsuleShape3D:
+		var half: Vector3 = t.basis.y * ((shape as CapsuleShape3D).height * 0.5 - (shape as CapsuleShape3D).radius)
+		return [t.origin - half, t.origin + half, (shape as CapsuleShape3D).radius]
+	if shape is BoxShape3D:
+		var size: Vector3 = (shape as BoxShape3D).size
+		var wide: Vector3 = t.basis.x * maxf((size.x - size.z) * 0.5, 0.0)
+		return [t.origin - wide, t.origin + wide, size.z * 0.5]
+	return [t.origin, t.origin + Vector3.UP * 0.001, (shape as SphereShape3D).radius]
+
+
+## But: kapsuła od kostki do czubka stopy w pozie spoczynkowej względem podudzia.
+func _add_boot(rb: RigidBody3D, sk: Skeleton3D, sk_tf: Transform3D, shin: int, body_tf: Transform3D, foot: String) -> void:
+	var ankle: int = sk.find_bone(foot)
+	if ankle < 0 or sk.get_bone_children(ankle).is_empty():
+		return
+	var toe: int = sk.get_bone_children(ankle)[0]
+	var to_shin: Transform3D = sk.get_bone_global_rest(shin).affine_inverse()
+	var to_body: Transform3D = body_tf.affine_inverse() * sk_tf * sk.get_bone_global_pose(shin)
+	var from: Vector3 = to_body * (to_shin * sk.get_bone_global_rest(ankle).origin)
+	var tip: Vector3 = to_body * (to_shin * sk.get_bone_global_rest(toe).origin)
+	var dir: Vector3 = tip - from
+	if dir.length() < 0.02:
+		return
+	var cap := CapsuleShape3D.new()
+	cap.radius = boots
+	cap.height = dir.length() * 1.35 + boots * 1.6
+	var cs := CollisionShape3D.new()
+	cs.shape = cap
+	rb.add_child(cs)
+	var y: Vector3 = dir.normalized()
+	var x: Vector3 = y.cross(Vector3.RIGHT if absf(y.x) < 0.8 else Vector3.BACK).normalized()
+	cs.transform = Transform3D(Basis(x, y, x.cross(y)), from + dir * 0.6)
+	rb.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+	rb.center_of_mass = Vector3.ZERO
 
 
 ## Świeży ragdoll obok innego (przewrócony przez ciało, które na niego wpadło - to pchnięcie
@@ -541,6 +637,7 @@ func apply_hold(part: String, local_point: Vector3, target: Vector3,
 	var rb: RigidBody3D = body(part)
 	if rb == null or not _simulating or not target.is_finite():
 		return
+	_held_t = 0.3
 	var point: Vector3 = rb.to_global(local_point)
 	var r: Vector3 = point - rb.global_position
 	var point_vel: Vector3 = rb.linear_velocity + rb.angular_velocity.cross(r)
@@ -585,8 +682,12 @@ func _physics_process(delta: float) -> void:
 			_update_grace()
 	if _simulating:
 		_age += delta
+		_settle(delta)
 		_damp_explosions(delta)
+		_limit_joints()
 		_guard_joints()
+		if after_pose.is_valid():
+			_find_ground()
 
 
 ## Wybuch fizyki: kawałek nagle dostał ogromną prędkość (wyrzucony ze ściany / podłogi) -
@@ -649,6 +750,177 @@ func _depenetration(bodies: Array[RigidBody3D]) -> Vector3:
 	return Vector3(side.x, minf(push.y, 0.6), side.z)
 
 
+## Ciało, które już leży, uspokaja się (bez tego ręka oparta o brzuch drżała w nieskończoność). Trzymane i lecące - pełna swoboda.
+func _settle(delta: float) -> void:
+	_held_t = maxf(_held_t - delta, 0.0)
+	var hip: RigidBody3D = body("pelvis")
+	if hip == null:
+		return
+	var calm: bool = _age > 0.8 and _held_t <= 0.0 and hip.linear_velocity.length() < 0.7
+	_calm = move_toward(_calm, 1.0 if calm else 0.0, delta * (1.5 if calm else 8.0))
+	for part: String in _order:
+		var rb: RigidBody3D = _parts[part]["body"]
+		if not is_instance_valid(rb) or rb.sleeping:
+			continue
+		var damp: float = lerpf(ANGULAR_DAMP, CALM_DAMP, _calm)
+		if absf(rb.angular_damp - damp) > 0.01:
+			rb.angular_damp = damp
+			rb.linear_damp = lerpf(LINEAR_DAMP, CALM_DAMP * 0.4, _calm)
+
+
+func _find_ground() -> void:
+	_ground = null
+	var hip: RigidBody3D = body("torso")
+	if hip == null or not hip.is_inside_tree():
+		return
+	var q := PhysicsRayQueryParameters3D.create(hip.global_position, hip.global_position + Vector3.DOWN * 0.9, 1)
+	var hit: Dictionary = hip.get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty() and (hit["normal"] as Vector3).y > 0.5:
+		_ground = Plane(hit["normal"], hit["position"])
+
+
+# --- Zakres ruchu stawów ------------------------------------------------------------------------------------------
+
+## Osie stawów z pozy spoczynkowej szkieletu: kierunek kości, oś zgięcia i oś ruchu w bok.
+func _read_anatomy(sk: Skeleton3D) -> void:
+	var at := func(n: String) -> Vector3:
+		var i: int = sk.find_bone(bone_map.call(n))
+		return sk.get_bone_global_rest(i).origin if i >= 0 else Vector3.ZERO
+	var left: Vector3 = ((at.call("UpperLeg.L") as Vector3) - (at.call("UpperLeg.R") as Vector3)).normalized()
+	var up: Vector3 = (at.call("Neck") as Vector3) - (at.call("Hips") as Vector3)
+	up = (up - left * up.dot(left)).normalized()
+	var front: Vector3 = left.cross(up)
+	if not front.is_normalized():
+		return
+	for p: Array in PARTS:
+		var part: String = p[0]
+		if not _parts.has(part):
+			continue
+		var d: Dictionary = _parts[part]
+		d["rest"] = sk.get_bone_global_rest(d["bone"]).basis.get_rotation_quaternion()
+		d["turn"] = (d["offset"] as Transform3D).basis.get_rotation_quaternion()   # bryła -> kość
+		if p[3] == "":
+			continue
+		var kind: String = part.trim_suffix("_l").trim_suffix("_r")
+		var out: Vector3 = left if part.ends_with("_l") else -left
+		var dir: Vector3 = up
+		if p[2] != "":
+			dir = ((at.call(p[2]) as Vector3) - (at.call(p[1]) as Vector3)).normalized()
+		var limit: Array = (LIMITS[kind] as Array).duplicate()
+		var bend: Vector3
+		var side: Vector3
+		match kind:
+			"upper_leg":
+				bend = dir.cross(front)
+				side = dir.cross(out)
+			"lower_leg":
+				bend = dir.cross(-front)
+				side = dir.cross(out)
+			"upper_arm", "lower_arm":
+				bend = dir.cross(front)
+				side = dir.cross(up)
+				if kind == "upper_arm":
+					var level: float = rad_to_deg(asin(clampf(dir.dot(up), -1.0, 1.0)))
+					limit[2] = -ARM_DOWN - level
+					limit[3] = ARM_UP - level
+			_:
+				bend = dir.cross(front)
+				side = dir.cross(left)
+		d["dir"] = dir
+		d["bend"] = bend.normalized()
+		d["side"] = side.normalized()
+		d["limit"] = PackedFloat32Array(limit.map(func(x: float) -> float: return deg_to_rad(x)))
+
+
+## Poza chodu niektórych przechodniów sama wychodzi poza zakres (skręcone uda) - zakres rozszerza się o pozę z chwili upadku.
+func _forgive(part: String) -> void:
+	var d: Dictionary = _parts[part]
+	if forgive <= 0.0 or not d.has("limit"):
+		return
+	var a: Array = _angles(part, body(d["parent"]).global_basis.orthonormalized(), body(part).global_basis.orthonormalized())
+	var limit: PackedFloat32Array = d["limit"]
+	var most: float = deg_to_rad(forgive)
+	for k in 3:
+		limit[k * 2] = maxf(minf(limit[k * 2], a[k]), limit[k * 2] - most)
+		limit[k * 2 + 1] = minf(maxf(limit[k * 2 + 1], a[k]), limit[k * 2 + 1] + most)
+	d["limit"] = limit
+
+
+## Kąty stawu: [zgięcie, w bok, skręt, obrót rodzica od spoczynku, zamiana kość -> bryła].
+func _angles(part: String, parent_basis: Basis, basis: Basis) -> Array:
+	var d: Dictionary = _parts[part]
+	var pd: Dictionary = _parts[d["parent"]]
+	var parent_turn: Quaternion = parent_basis.get_rotation_quaternion() * (pd["turn"] as Quaternion) * (pd["rest"] as Quaternion).inverse()
+	var back: Quaternion = (d["turn"] as Quaternion) * (d["rest"] as Quaternion).inverse()
+	var q: Quaternion = (parent_turn.inverse() * basis.get_rotation_quaternion() * back).normalized()
+	if q.w < 0.0:
+		q = -q
+	# Rozkład: skręt wzdłuż kości + wychylenie (zgięcie i ruch w bok).
+	var dir: Vector3 = d["dir"]
+	var along: float = q.x * dir.x + q.y * dir.y + q.z * dir.z
+	var twist := Quaternion(dir.x * along, dir.y * along, dir.z * along, q.w)
+	twist = twist.normalized() if twist.length_squared() > 0.000001 else Quaternion.IDENTITY
+	var swing: Quaternion = q * twist.inverse()
+	if swing.w < 0.0:
+		swing = -swing
+	var v := Vector3(swing.x, swing.y, swing.z)
+	var size: float = v.length()
+	v = v / size * (2.0 * atan2(size, swing.w)) if size > 0.00001 else Vector3.ZERO
+	return [v.dot(d["bend"]), v.dot(d["side"]), 2.0 * atan2(along, q.w), parent_turn, back]
+
+
+## Obrót bryły `basis` przycięty do zakresu stawu przy rodzicu obróconym o `parent_basis` (świat).
+func _limited(part: String, parent_basis: Basis, basis: Basis) -> Basis:
+	var d: Dictionary = _parts[part]
+	var a: Array = _angles(part, parent_basis, basis)
+	var limit: PackedFloat32Array = d["limit"]
+	var bend: float = clampf(a[0], limit[0], limit[1])
+	var side: float = clampf(a[1], limit[2], limit[3])
+	var roll: float = clampf(a[2], limit[4], limit[5])
+	if bend == a[0] and side == a[1] and roll == a[2]:
+		return basis
+	var w: Vector3 = (d["bend"] as Vector3) * bend + (d["side"] as Vector3) * side
+	var angle: float = w.length()
+	var fixed: Quaternion = Quaternion(w / angle, angle) if angle > 0.00001 else Quaternion.IDENTITY
+	return Basis(((a[3] as Quaternion) * fixed * Quaternion(d["dir"], roll) * (a[4] as Quaternion).inverse()).normalized())
+
+
+## Staw poza zakresem ruchu: bryła dostaje prędkość obrotową z powrotem do zakresu (wokół punktu stawu), a gdy przekroczenie
+## jest duże - także od razu część obrotu. Rodzic dostaje przeciwny moment, więc ciało nie nabiera energii znikąd.
+func _limit_joints() -> void:
+	for part: String in _order:
+		var d: Dictionary = _parts[part]
+		if not d.has("limit") or not d.has("parent"):
+			continue
+		var rb: RigidBody3D = d["body"]
+		var parent_body: RigidBody3D = _parts[d["parent"]]["body"]
+		if not is_instance_valid(rb) or not is_instance_valid(parent_body):
+			continue
+		var now: Basis = rb.global_basis.orthonormalized()
+		var good: Basis = _limited(part, parent_body.global_basis.orthonormalized(), now)
+		var turn: Quaternion = (good * now.inverse()).get_rotation_quaternion()
+		if turn.w < 0.0:
+			turn = -turn
+		var angle: float = turn.get_angle()
+		if angle < lerpf(0.01, 0.14, _calm):   # leżące ciało nie walczy o ostatnie stopnie - może zasnąć
+			continue
+		var axis: Vector3 = turn.get_axis()
+		var pivot: Vector3 = parent_body.global_transform * (d["pivot_parent"] as Vector3)
+		if angle > LIMIT_HARD:
+			var jump := Quaternion(axis, angle - LIMIT_HARD)
+			var local: Vector3 = d["pivot_child"]
+			rb.global_basis = Basis(jump) * now
+			rb.global_position = pivot - rb.global_basis * local
+		var speed: float = (rb.angular_velocity - parent_body.angular_velocity).dot(axis)
+		var add: float = minf(angle * LIMIT_RATE, LIMIT_SPEED) - speed
+		if add <= 0.0:
+			continue
+		var share: float = rb.mass / (rb.mass + parent_body.mass)
+		rb.angular_velocity += axis * add * (1.0 - share)
+		rb.linear_velocity += (axis * add * (1.0 - share)).cross(rb.global_position - pivot)
+		parent_body.angular_velocity -= axis * add * share * 0.5
+
+
 ## Pilnowanie stawów i prędkości (patrz opis na górze). Rodzice są w _order przed dziećmi,
 ## więc poprawiony kawałek ciągnie za sobą swoje dzieci.
 func _guard_joints() -> void:
@@ -695,6 +967,13 @@ func _process_modification() -> void:
 		if _visual.has(part):
 			var d: Dictionary = _parts[part]
 			sk.set_bone_global_pose(d["bone"], inv * (_visual[part] as Transform3D) * (d["offset"] as Transform3D))
+	if boots > 0.0:
+		for n: String in ["Foot.L", "Foot.R", "Hand.L", "Hand.R"]:
+			var i: int = sk.find_bone(bone_map.call(n))
+			if i >= 0:
+				sk.set_bone_pose_rotation(i, sk.get_bone_rest(i).basis.get_rotation_quaternion())
+	if after_pose.is_valid():
+		after_pose.call(_ground)
 
 
 ## Położenie kawałków do RYSOWANIA: od miednicy w dół łańcucha - każdy kawałek ma obrót ze
@@ -715,6 +994,8 @@ func _update_visual() -> void:
 		if d.has("parent") and _visual.has(d["parent"]):
 			var pivot: Vector3 = (_visual[d["parent"]] as Transform3D) * (d["pivot_parent"] as Vector3)
 			var b: Basis = t.basis.orthonormalized()
+			if d.has("limit"):
+				b = _limited(part, (_visual[d["parent"]] as Transform3D).basis, b)
 			t = Transform3D(b, pivot - b * (d["pivot_child"] as Vector3))
 		_visual[part] = t
 		d["vis"] = t
