@@ -56,6 +56,9 @@ func _ready() -> void:
 	_build_toast()
 
 	ComputerScreen.set_cursor(true)
+	var clicks := ClickSounds.new()
+	clicks.cursor = true
+	add_child(clicks)
 	Net.player_list_changed.connect(_refresh_lobby)
 	Net.connected.connect(func() -> void: _show(Page.LOBBY))
 	Net.lobby_ready.connect(func() -> void: _show(Page.LOBBY))
@@ -274,6 +277,7 @@ func _button(text: String, variation: String, on_pressed: Callable) -> Button:
 	if variation != "":
 		button.theme_type_variation = variation
 	button.pressed.connect(on_pressed)
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	UITheme.juice(button)
 	return button
 

@@ -39,6 +39,7 @@ func _ready() -> void:
 	box.add_child(_main_page)
 	_settings_page = _build_settings_page()
 	box.add_child(_settings_page)
+	add_child(ClickSounds.new())
 
 
 func _unhandled_input(event: InputEvent) -> void:
