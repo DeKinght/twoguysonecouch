@@ -26,7 +26,7 @@ Stan: `-` nie zaczęte, `bryła` budynek z wnętrzem bez mebli, `gra` losuje si�
 ## Przemysł i port
 | Zlecenie | Budynek | Co je wyróżnia | Stan |
 |---|---|---|---|
-| **Nie Pytaj, Co W Środku** | Magazyn w porcie | Skrzynie bez opisu: jedna cieknie, jedna tyka, jedna szczeka. (Omijanie policji - jeszcze nie) | gra |
+| **Nie Pytaj, Co W Środku** | Magazyn w porcie | Skrzynie bez opisu: jedna cieknie, jedna tyka, jedna szczeka. Radiowozy przyglądają się busowi: jazda na widoku nabija podejrzenia, pełny pasek to kontrola i mandat; pomaga skręcić za róg albo stanąć | gra |
 | **Sejf Prezesa** | Stara fabryka | Jeden sejf na 3-4 osoby (na kółkach: po równym popchnie go jedna), na schodach nie do zatrzymania | gra |
 | **Towar Wrażliwy** | Chłodnia | Ślisko, a towar rozmraża się w drodze (mrożonki trzymane razem topnieją wolniej, w komorze marzną z powrotem) | gra |
 | **Wszystko Na Złom** | Złomowisko | Szkody się nie liczą, płacą za wrzucanie rzeczy do zgniatarki (jadą taśmą, wypada z nich kostka; miejsce dostawy, nie odbioru) | gra |

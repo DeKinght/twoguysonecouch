@@ -241,8 +241,8 @@ def magazyn():
     g.style = "ind"
     g.finish()
     g.write(f"{OUT}/magazyn.glb")
-    g.mission = {"mission_title": "Nie Pytaj, Co W Środku", "mission_pay": 1.25, "mission_time": 1.0, "district": 2,
-                 "mission_text": "Skrzynie bez opisu. Jedna cieknie, jedna tyka, jedna szczeka. Klient płaci dobrze i nie lubi pytań. My też nie lubimy odpowiedzi."}
+    g.mission = {"mission_title": "Nie Pytaj, Co W Środku", "mission_pay": 1.25, "mission_time": 1.0, "district": 2, "contraband": True,
+                 "mission_text": "Skrzynie bez opisu. Jedna cieknie, jedna tyka, jedna szczeka. Klient płaci dobrze i nie lubi pytań. My też nie lubimy odpowiedzi. Radiowozy omijajcie szerokim łukiem, a jak patrzą, to stańcie i udawajcie zaparkowanych."}
     g.scene(f"{SCN}/magazyn.tscn", RES + "magazyn.glb", "magazyn w porcie", (0, 3, 2, 13), B + 2.4, weight=1.0)
 
 

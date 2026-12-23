@@ -28,7 +28,7 @@ var _poll: float = 0.0
 ## Złomowisko: węzeł rzeczy -> kto ją wrzucił do zgniatarki (peer).
 var crushed: Dictionary = {}
 ## Tylko host: co się działo na zleceniu (do opinii klienta - ReviewWriter): nazwa -> liczba.
-##   stolen, thief_scared (PedThief), peds_hit (bus potrącił przechodnia).
+##   stolen, thief_scared (PedThief), peds_hit (bus potrącił przechodnia), police_fines (PoliceWatch).
 var events: Dictionary = {}
 
 
@@ -203,12 +203,33 @@ func stats() -> Dictionary:
 	var loot: LootTracker = loot_tracker()
 	return {"delivered": delivered_count, "placed": placed_count, "total": total_count,
 			"delivered_value": delivered_value, "placed_value": placed_value,
-			"theft": loot.outcome if loot != null else {}}
+			"theft": loot.outcome if loot != null else {},
+			"police": police().fined if police() != null else 0}
 
 
 ## Lepkie ręce (LootTracker) albo null.
 func loot_tracker() -> LootTracker:
 	return get_node_or_null("Loot") as LootTracker
+
+
+## Radiowozy (PoliceWatch) albo null, gdy towar jest legalny.
+func police() -> PoliceWatch:
+	return get_node_or_null("Police") as PoliceWatch
+
+
+## Rzeczy ze zlecenia, które jeszcze istnieją.
+func live_items() -> Array[Grabbable]:
+	var out: Array[Grabbable] = []
+	for entry in _items:  # bez typu - zniszczony przedmiot to zwolniony obiekt
+		if is_instance_valid(entry) and not (entry as Node).is_queued_for_deletion():
+			out.append(entry as Grabbable)
+	return out
+
+
+## Pilna wiadomość do paska w HUD: policja patrzy, zwierzak uciekł. Pusta = nic pilnego.
+func notice() -> String:
+	var watch: String = police().notice() if police() != null else ""
+	return watch if watch != "" else _runaways()
 
 
 ## Rozliczenie (host): pozycje i suma - patrz JobCatalog.compute_result.
@@ -244,15 +265,15 @@ func hud_text() -> String:
 	var clock: String = format_time(time_left) if time_left > 0.0 else "PO CZASIE"
 	if is_scrap():
 		return "%s    •    Zgniecione: %d / %d    •    Za złom: %d zł" % [clock, delivered_count, total_count, projected_pay()]
-	var loose: String = _runaways()
+	var extra: String = notice()
 	return "%s    •    Dowiezione: %d / %d    •    Na miejscu: %d / %d    •    Za zlecenie: %d zł%s" % [
-		clock, delivered_count, total_count, placed_count, total_count, projected_pay(), loose]
+		clock, delivered_count, total_count, placed_count, total_count, projected_pay(), "" if extra == "" else "    •    " + extra]
 
 
-## Kto akurat biega luzem ("    •    Łapcie: Chomik Mietek"), pusty napis = wszyscy w klatkach.
+## Kto akurat biega luzem ("Łapcie: Chomik Mietek"), pusty napis = wszyscy w klatkach.
 func _runaways() -> String:
 	var names := PackedStringArray()
 	for entry in _items:
 		if is_instance_valid(entry) and (entry as Grabbable).is_empty_cage():
 			names.append((entry as Grabbable).item_name)
-	return "" if names.is_empty() else "    •    Łapcie: " + ", ".join(names)
+	return "" if names.is_empty() else "Łapcie: " + ", ".join(names)

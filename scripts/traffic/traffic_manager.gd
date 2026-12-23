@@ -72,6 +72,7 @@ var _vis_timer: float = 0.0
 var _spawn_timer: float = 0.0
 var _obs_timer: float = 0.0
 var _ped_prev: Dictionary = {}     ## gracz -> poprzednia pozycja (prędkość pieszego)
+var patrols: int = 0               ## co najmniej tyle radiowozów w ruchu (PoliceWatch)
 var peds: PedestrianManager = null ## piesi na chodnikach (ustawia PedestrianManager)
 var _views: Array = []             ## [oko, kierunek, cos kąta widzenia] każdego gracza (+ kamera hosta)
 var _ray_exclude: Array[RID] = []  ## auta i vany - nie zasłaniają widoku
@@ -564,12 +565,21 @@ func _spawn(m: Vector2i, din: int, pos: Vector3, heading: Vector3) -> void:
 	var id: int = _next_id
 	_next_id += 1
 	var model: int = NpcCars.pick(_rng, 0)
+	if patrols > 0 and _police_count() < patrols:
+		model = NpcCars.names().find("policja")
 	var paint: int = _pick_paint()
 	var t := Transform3D(Basis(Vector3.UP, atan2(heading.x, heading.z)), pos + Vector3(0, 0.02, 0))
 	var car: TrafficCar = _create(id, model, paint, t)
 	car.start_route(m, din)
 	for peer in _peers:
 		_rpc_spawn.rpc_id(peer, id, model, paint, false, t, time)
+
+
+func _police_count() -> int:
+	var n: int = 0
+	for car: TrafficCar in cars.values():
+		n += int(not car.parked and NpcCars.is_police(car.model_scene))
+	return n
 
 
 func _create(id: int, model: int, paint: int, t: Transform3D, parked_spot: int = -1,

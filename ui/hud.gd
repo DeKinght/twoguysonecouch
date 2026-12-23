@@ -503,10 +503,17 @@ func _refresh_job() -> void:
 	var session := job as JobSession
 	for chip in _job_chips:
 		chip.visible = session != null
-	_job_text_chip.visible = session == null
+	var notice: String = session.notice() if session != null else ""
+	_job_text_chip.visible = session == null or notice != ""
 	if session == null:
 		_job_text.text = job.hud_text()
 		return
+	_job_text.text = notice
+	var alarm: String = "CartoonRed" if session.police() != null and session.police().watched else "CartoonYellow"
+	if _job_text_chip.theme_type_variation != alarm:
+		_job_text_chip.theme_type_variation = alarm
+		_job_text.theme_type_variation = "HudLightLabel" if alarm == "CartoonRed" else ""
+		_bump(_job_text_chip, 1.2)
 
 	var late: bool = session.time_left <= 0.0
 	var warn: bool = not late and session.time_left <= WARN_SECONDS

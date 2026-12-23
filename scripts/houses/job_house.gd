@@ -42,6 +42,8 @@ const LOT_SIZE := Vector2(18.0, 9.0)
 ## Złomowisko: rzeczy nie stawia się na miejscach, tylko wrzuca do zgniatarki (Crusher). Szkody się
 ## nie liczą, a tytuł i tekst zlecenia bierze się stąd, nie z domu klienta.
 @export var scrapyard: bool = false
+## Trefny towar: po drodze busowi przyglądają się radiowozy (PoliceWatch).
+@export var contraband: bool = false
 
 ## Wypełniane w grze:
 var items: Array[Grabbable] = []

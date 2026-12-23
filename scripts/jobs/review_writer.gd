@@ -207,7 +207,10 @@ const VOICE_EVENTS: Dictionary = {
 		"fast": ["W {min} minut się uwinęli. Jak cela przed kipiszem."],
 		"peds_hit": ["Przechodniów potrąconych: {n}. Psy już krążą po rejonie, dzięki."],
 		"van_crashes": ["Busem jeździli jak po wódzie, dzwonów naliczyłem: {n}. Frajerzy za kółkiem."],
-		"run_over": ["Jeden drugiego przejechał busem. Kumpla, kurwa. Pod celą by za to była rozmowa."],
+		"police_fines": ["Policja zatrzymała ich z moim towarem. Mieli nie rzucać się w oczy, kurwa.",
+			"Prosiłem o dyskrecję. Kontroli po drodze: {n}.",
+			"Dzwoni do mnie dzielnicowy i pyta, co było w skrzyniach. A skąd ja mam wiedzieć?"],
+	"run_over": ["Jeden drugiego przejechał busem. Kumpla, kurwa. Pod celą by za to była rozmowa."],
 		"beer": ["Browara pili na moim podwórku i nawet nie kopsnęli. Brak kultury."],
 		"smoke": ["Jarali szlugi na klatce. Kopsnęliby jednego, to bym nic nie mówił."],
 		"pee": ["Jeden lał mi do ogródka jak pies pod blokiem. Widziałem wszystko."],
@@ -411,7 +414,7 @@ const EVENTS: Dictionary = {
 
 ## Kolejność ważności (pierwsze trafiają do opinii na pewno, dalsze - jak starczy miejsca).
 const PRIORITY: Array[String] = ["nothing", "theft_caught", "stolen", "theft_found", "destroyed", "client_knocked",
-		"damage_heavy", "peds_hit", "run_over", "client_angry",
+		"damage_heavy", "police_fines", "peds_hit", "run_over", "client_angry",
 		"missing", "late", "pee", "thief_scared", "beer", "van_crashes", "throw", "smoke", "fart", "nap",
 		"drift", "knockdowns", "partner_drops", "shoves", "client_oops", "unplaced", "damage_some", "client_happy",
 		"fast", "client_helped", "all_placed", "no_damage"]
@@ -519,6 +522,7 @@ static func _events(ctx: Dictionary) -> Array[String]:
 		"all_placed": total > 0 and placed >= total,
 		"late": result.get("late", false),
 		"fast": _fast(ctx),
+		"police_fines": int(ev.get("police_fines", 0)) > 0,
 		"peds_hit": int(ev.get("peds_hit", 0)) > 0,
 		"van_crashes": float(st.get("van_crashes", 0.0)) >= 3.0,
 		"run_over": float(st.get("run_over", 0.0)) >= 1.0,
@@ -568,6 +572,7 @@ static func _vars(ctx: Dictionary, client: Dictionary, voice: int) -> Dictionary
 		"zl": str(int(ctx.get("damage", 0))),
 		"min": str(used_min),
 		"n_missing": str(n),
+		"n_police": str(int(ev.get("police_fines", 0))),
 		"n_peds": str(int(ev.get("peds_hit", 0))),
 		"n_crash": str(int(st.get("van_crashes", 0.0))),
 		"n_throw": str(roundi(float(st.get("throw_dist", 0.0)))),
@@ -581,7 +586,9 @@ static func _fill(text: String, vars: Dictionary) -> String:
 	var low: String = text.to_lower()
 	if "przechodni" in low or "strike" in low:
 		n = vars["n_peds"]
-	elif "dzwon" in low:
+	elif "kontroli" in low:
+		n = vars["n_police"]
+	elif "dzwon" in low or "stłuczek" in low or "kolizji" in low:
 		n = vars["n_crash"]
 	elif "metr" in low:
 		n = vars["n_throw"]

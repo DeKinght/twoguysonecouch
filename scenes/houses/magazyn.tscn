@@ -158,7 +158,8 @@ mission_title = "Nie Pytaj, Co W Środku"
 mission_pay = 1.25
 mission_time = 1.0
 district = 2
-mission_text = "Skrzynie bez opisu. Jedna cieknie, jedna tyka, jedna szczeka. Klient płaci dobrze i nie lubi pytań. My też nie lubimy odpowiedzi."
+contraband = true
+mission_text = "Skrzynie bez opisu. Jedna cieknie, jedna tyka, jedna szczeka. Klient płaci dobrze i nie lubi pytań. My też nie lubimy odpowiedzi. Radiowozy omijajcie szerokim łukiem, a jak patrzą, to stańcie i udawajcie zaparkowanych."
 
 [node name="Shell" type="Node3D" parent="." unique_id=829011737]
 

@@ -59,6 +59,10 @@ static func names() -> Array:
 	return CARS.keys()
 
 
+static func is_police(scene: PackedScene) -> bool:
+	return scene != null and scene.resource_path == DIR % "policja"
+
+
 static func load_scene(car_name: String) -> PackedScene:
 	return load(DIR % car_name) as PackedScene
 

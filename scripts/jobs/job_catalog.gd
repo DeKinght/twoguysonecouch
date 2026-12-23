@@ -148,6 +148,10 @@ static func compute_result(job: Dictionary, stats: Dictionary, damage: int, time
 			names.append(String(nm).to_lower())
 		lines.append(["Klient zauważył, że zniknęło: %s (zwrot + kara)" % ", ".join(names), -fine])
 		extra -= fine
+	var police: int = int(stats.get("police", 0))
+	if police > 0:
+		lines.append(["Mandaty (kontrola ładunku)", -police])
+		extra -= police
 	if not client.is_empty() and delivered > 0:
 		var mood: float = float(client.get("mood", 60.0))
 		var trait_name: String = String(ClientPersona.trait_info(trait_id)["name"]).to_lower()

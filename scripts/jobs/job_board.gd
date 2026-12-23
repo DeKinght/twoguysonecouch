@@ -85,7 +85,7 @@ static func _read_house(path: String) -> Dictionary:
 	var info: Dictionary = {"path": path, "name": house.display_name, "weight": house.weight, "district": house.district,
 			"pickup": house.can_be_pickup, "dest": house.can_be_destination, "layouts": [], "mission": house.mission_title,
 			"mission_text": house.mission_text, "mission_time": house.mission_time, "mission_pay": house.mission_pay,
-			"scrap": house.scrapyard}
+			"scrap": house.scrapyard, "contraband": house.contraband}
 	for layout: Node3D in house.layout_nodes():
 		var slots: Array = []
 		for slot: ItemSlot in JobHouse.slots_in(layout):
@@ -376,6 +376,7 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 		"dest_items": dest_items,
 		"required_count": count,
 		"scrap": dest["scrap"],
+		"contraband": pickup["contraband"] and not dest["scrap"],
 	}
 	# Konkurencja: kto czyha na zlecenie, ile ono wisi na tablicy i czy to przetarg (lepiej płatny,
 	# ale klient wybiera firmę z lepszą oceną).
