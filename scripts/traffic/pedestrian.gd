@@ -106,6 +106,9 @@ const GESTURE_CLIPS: Dictionary = {
 	"agree": "Agree_Gesture",
 	"listen": "Listening_Gesture",
 }
+## Gesty-ciosy (PedSocial): szybkie, odgrywane od początku.
+const STRIKES: Array[String] = ["shove", "swat"]
+static var _gesture_clips: Dictionary = {}  ## klip -> true (wartości GESTURE_CLIPS)
 const RUN_SPEED: float = 2.5
 ## Wstawanie: [klip, od której sekundy (jeszcze leży), do której (już stoi), tempo].
 ## 0 = z pleców, 1 = z brzucha.
@@ -193,6 +196,8 @@ var has_goal: bool = false
 var ground_every: bool = false
 var busy: bool = false
 var speed_mult: float = 1.0
+## Goni tego gracza (PedSocial) - nie schodzi mu z drogi.
+var chasing: Player = null
 ## Cel bliżej niż tyle [m] = doszedł (stoi). Klient idący trasą po domu ustawia 0 - jego cel to
 ## punkt na trasie przed nim, który przy zakręcie (schody, drzwi) bywa tuż obok, a stać nie wolno.
 var goal_slack: float = 0.55
@@ -427,7 +432,10 @@ func _update_client_solid() -> void:
 func _update_anim(speed: float, st: int, delta: float) -> void:
 	# Odchylanie rąk na zewnątrz (fix_pose) jest pod chód - gesty z animacji mają ręce
 	# już ułożone pod tę sylwetkę (telefon przy uchu, ręka na biodrze).
-	var gest_clip: bool = persistent and GESTURE_CLIPS.values().has(_clip)  # tylko klient gestykuluje
+	if _gesture_clips.is_empty():
+		for c: String in GESTURE_CLIPS.values():
+			_gesture_clips[c] = true
+	var gest_clip: bool = _gesture_clips.has(_clip)
 	_fix_w = move_toward(_fix_w, 1.0 if st != DOWN and st != UP and not gest_clip else 0.0, delta * 3.0)
 	_hunch_w = move_toward(_hunch_w, 1.0 if st != DOWN and st != UP else 0.0, delta * 2.0)
 	if st == DOWN or st == UP:
@@ -651,7 +659,8 @@ func _gesture_arms() -> void:
 			want = false  # najpierw opuszcza ręce ze starego gestu
 		else:
 			_gest_last = gesture
-	_gest_w = move_toward(_gest_w, 1.0 if want else 0.0, dt * 3.5)
+			_gest_t = 0.0
+	_gest_w = move_toward(_gest_w, 1.0 if want else 0.0, dt * (9.0 if _gest_last in STRIKES or gesture in STRIKES else 3.5))
 	if _gest_w <= 0.001 or _gest_last == "":
 		return
 	_gest_t += dt
@@ -688,6 +697,15 @@ func _gesture_arms() -> void:
 				else:
 					hand = base + Vector3.UP * 0.55 * h + side * 0.17 * h
 					pole = side * 1.0 - fwd * 0.6
+			"shove":  # obie dłonie od piersi do przodu
+				var k: float = smoothstep(0.12, 0.3, t)
+				hand = base + Vector3.UP * (0.72 + 0.03 * k) * h + fwd * lerpf(0.14, 0.42, k) * h + side * 0.09 * h
+				pole = Vector3.DOWN + side * 0.7
+			"swat":  # zamach zza głowy w dół przed siebie
+				if sgn > 0.0:
+					var k: float = smoothstep(0.16, 0.34, t)
+					hand = shoulder + Vector3.UP * lerpf(0.3, 0.02, k) * h + fwd * lerpf(-0.04, 0.38, k) * h + side * 0.05 * h
+					pole = side * 1.0 + Vector3.DOWN * 0.3
 			"point":
 				if sgn > 0.0:
 					hand = shoulder + fwd * 0.42 * h + Vector3.UP * (0.03 + 0.015 * sin(t * 9.0)) * h + side * 0.04 * h
@@ -892,7 +910,7 @@ func _avoid(desired: Vector3, speed: float) -> Vector3:
 				out += away * 0.9 * (1.5 - ahead)  # stoi - obchodzimy
 	for pid: int in Net.players:
 		var pl := Net.players[pid] as Player
-		if pl == null or not is_instance_valid(pl) or pl.collision.disabled or pl.is_down():
+		if pl == null or not is_instance_valid(pl) or pl.collision.disabled or pl.is_down() or pl == chasing:
 			continue
 		var d: Vector3 = p - pl.global_position
 		if absf(d.y) > 1.5:
@@ -1264,6 +1282,60 @@ func shove_aside(v: Vector3) -> void:
 		_set_state(WALK)
 
 
+## Biegnie prosto do gracza z prędkością `speed` (co klatkę z PedSocial); stop_chase - wraca na chodnik.
+func chase(pl: Player, speed: float) -> void:
+	if state == WAIT or state == CROSS:
+		manager.zebra_leave(self)
+	if state != WALK:
+		_set_state(WALK)
+	chasing = pl
+	has_goal = true
+	goal = pl.global_position
+	goal_slack = 0.0
+	pause_t = 0.0
+	speed_mult = speed / maxf(speed_base, 0.1)
+	_flee = false
+	_hurry_t = 0.3  # (szybciej się rozpędza)
+
+
+func stop_chase() -> void:
+	chasing = null
+	has_goal = false
+	goal_slack = 0.55
+	speed_mult = 1.0
+	_hurry_t = 0.0
+	_to_sidewalk()
+
+
+## Ucieka biegiem przez `seconds`, chodnikiem, ale nie w stronę `from`.
+func flee_from(from: Vector3, seconds: float) -> void:
+	var at_curb: bool = state == WAIT
+	if at_curb:
+		manager.zebra_leave(self)
+	if state == IDLE or at_curb:
+		_set_state(WALK)
+	_flee = true
+	_hurry_t = seconds
+	var g: SidewalkGraph = manager.graph
+	if state == WALK and node_a < 0 and node_b >= 0:
+		# Dopiero wstał: z najbliższego węzła i jego sąsiadów ten najdalej od napastnika.
+		for n: int in g.adj[node_b]:
+			if not g.is_crossing(node_b, n) and g.pos[n].distance_to(from) > g.pos[node_b].distance_to(from):
+				node_b = n
+		node_c = pick_next(-1, node_b)
+	elif state == WALK and node_a >= 0 and node_b >= 0 \
+			and (at_curb or g.pos[node_b].distance_to(from) < g.pos[node_a].distance_to(from)):
+		_turn_back()
+
+
+## Najbliższy chodnik (po uderzeniu autem albo pogoni może być na jezdni / w ogródku).
+func _to_sidewalk() -> void:
+	var n: int = manager.graph.nearest(global_position, 40.0)
+	node_a = -1
+	node_b = n
+	node_c = pick_next(-1, n) if n >= 0 else -1
+
+
 # --- Przewracanie i wstawanie (wszyscy) ---------------------------------------------------------
 
 ## Przewrócenie: ragdoll z prędkością `base` i impulsem (na hoście i u klientów).
@@ -1447,13 +1519,10 @@ func _finish_getup() -> void:
 	_set_state(WALK)
 	_immune_t = 1.0
 	if manager != null and manager.is_host():
-		# Wraca na najbliższy chodnik (po uderzeniu autem mógł wylądować na jezdni).
-		var n: int = manager.graph.nearest(global_position, 40.0)
-		node_a = -1
-		node_b = n
-		node_c = pick_next(-1, n) if n >= 0 else -1
+		_to_sidewalk()
 		if _flee:
 			_hurry_t = 2.5
+		manager.social.on_getup(self)
 
 
 # --- Klient -------------------------------------------------------------------------------------
@@ -1571,7 +1640,7 @@ static func _cane_visual(length: float) -> Node3D:
 func _place_cane() -> void:
 	if _cane == null or not _cane.visible:
 		return
-	var hold: bool = not is_carrying() and not GESTURE_CLIPS.values().has(_clip) and _gest_w < 0.3
+	var hold: bool = not is_carrying() and not _gesture_clips.has(_clip) and _gest_w < 0.3
 	_cane_w = move_toward(_cane_w, 1.0 if hold else 0.0, get_process_delta_time() * 3.0)
 	var yaw := Basis(Vector3.UP, global_rotation.y)
 	var fwd: Vector3 = yaw * Vector3.FORWARD
@@ -1590,6 +1659,11 @@ func _place_cane() -> void:
 		var z: Vector3 = (-fwd - up * up.dot(-fwd)).normalized()
 		var lean := Transform3D(Basis(up.cross(z), up, z), tip + up * _cane_len)
 		t = lean.interpolate_with(in_hand, _cane_w)
+	if _gest_last == "swat" and _gest_w > 0.05:  # laska przedłuża rękę: znad głowy w dół przed siebie
+		var k: float = smoothstep(0.16, 0.34, _gest_t)
+		var out: Vector3 = (Vector3.UP * lerpf(1.0, -0.25, k) + fwd * lerpf(-0.35, 1.0, k)).normalized()
+		var z: Vector3 = right.cross(-out).normalized()
+		t = in_hand.interpolate_with(Transform3D(Basis(right, -out, z), hand), minf(1.0, _gest_w * 1.5))
 	_cane.global_transform = t
 
 

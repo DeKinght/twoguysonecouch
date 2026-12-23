@@ -420,6 +420,20 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
   klakson generowany w pamięci.
 - Zaparkowane auta stoją na poboczu (nie na pasie) i nie tuż przy skrzyżowaniach.
 
+## Przechodnie: rozmowy i złość (`scripts/traffic/ped_social.gd`)
+- **E przy stojącym przechodniu** (`scripts/player/ped_talk.gd`): stuknięcie = zagadaj, przytrzymanie = koło (zagadaj,
+  komplement, pożebraj, obraź, nastrasz, przeproś). Klienta zlecenia da się tylko zagadać (`JobClient.on_talk`).
+- **Charakter** (spokojny, nerwus, zadziorny, tchórz, wesoły) losuje się z id według rodzaju (`TEMPER_SHARE`) i widać go
+  po kolorze ksywki w dymku (`TEMPER_COLOR`). **Złość** rośnie od szturchnięć, popchnięć i obelg, spada z czasem
+  (`ANGER_FADE`) i od przeprosin.
+- **Po popchnięciu** (`_react`, gdy wstanie): nawrzuca, dzwoni „na policję” (tylko gada - prawdziwej nie wzywa), ucieka
+  albo goni gracza i go popycha (`CHASE`; prędkości `CHASE_SPEED`, szansa na glebę `STRIKE_KNOCK`). Babcia bije laską.
+- **Sami z siebie**: komentują niesione rzeczy, bieg, glebę, emotki, klakson i vana jadącego obok; świadkowie reagują
+  na popchnięcia; dwóch przechodniów potrafi stanąć i pogadać (`PedLines.MEETS`, `"end": "b_leci"` = kończy się popchnięciem).
+- **Teksty**: `scripts/traffic/ped_lines.gd` - `LINES[klucz]` ma kwestie wspólne (`"all"`), dla rodzaju (0-5) i dla charakteru;
+  `{item}` to nazwa niesionej rzeczy, `{zl}` kwota. Nowa kwestia = dopisany wiersz.
+- Sieć: decyduje host (`host_tick`), reszta dostaje dymki, gesty i dźwięki przez RPC.
+
 ## Wydajność
 - Ustawienia → **Limit klatek** (30/60/90/120/144/bez limitu, domyślnie 60). **F3** w grze: licznik FPS,
   liczba rysowanych obiektów, wywołań rysowania i trójkątów.

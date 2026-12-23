@@ -154,6 +154,7 @@ func _ready() -> void:
 	_layer.add_child(_bubble)
 	if multiplayer.is_server():
 		add_to_group("emote_watch")
+		add_to_group("client_talk")
 		Ledger.damage_recorded.connect(_on_damage)
 		_host_init.call_deferred()
 
@@ -1192,6 +1193,19 @@ func on_emote(player: Player, id: String) -> void:
 		_hurt(-delta, "")
 		_say_event(key, "angry" if delta <= -5.0 else "normal", true)
 	_note("client_saw_" + id)
+
+
+## Gracz zagadał do klienta (E - PedTalk): opowieść, zwykła kwestia albo burknięcie, gdy jest wściekły.
+func on_talk(player: Player, _what: String) -> void:
+	var pd: Pedestrian = ped()
+	if not _ready_host or pd == null or player == null or _say_t > 0.0 \
+			or player.global_position.distance_to(pd.global_position) > 5.0:
+		return
+	_face(pd, player.global_position)
+	if mood < 30.0:
+		_say_event("angry_idle", "angry", true)
+	elif mood < STORY_MOOD or not _story.is_empty() or _rng.randf() < 0.4 or not _start_story():
+		_say_event("happy_idle" if mood >= 85.0 and _rng.randf() < 0.3 else "idle", "normal", true)
 
 
 func _hurt(amount: float, line: String) -> void:

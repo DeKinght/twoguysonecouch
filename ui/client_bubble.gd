@@ -1,6 +1,6 @@
 class_name ClientBubble
 extends Control
-## Dymek nad głową klienta (JobClient): naklejka z HUD-a (CartoonBox) z ogonkiem w stronę
+## Dymek nad głową klienta (JobClient), przechodnia i gracza (PedSocial): naklejka z HUD-a (CartoonBox) z ogonkiem w stronę
 ## głowy, buźka nastroju, ksywka i to, co klient właśnie mówi. Rysowany na ekranie (nie w 3D) -
 ## zawsze ostry i czytelny; pozycja z rzutu głowy na ekran co klatkę.
 ##
@@ -17,7 +17,10 @@ const FILLS: Dictionary = {
 	"happy": Color("e4f7dc"),
 }
 
-var ped: Pedestrian = null
+var ped: Node3D = null              ## kto mówi: Pedestrian albo Player
+var far: float = FAR
+var own: bool = false               ## moja postać: kwestia na dole ekranu, bez ogonka
+var show_face: bool = true
 var who: String = ""
 var tint: Color = Color.WHITE       ## kolor charakteru (ksywka)
 var mood: float = 70.0
@@ -74,6 +77,7 @@ func _ready() -> void:
 ## Nowa kwestia: dymek wyskakuje (sprężyście), zły klient dodatkowo się trzęsie.
 func say(text: String, tone: String = "normal") -> void:
 	_text.text = text
+	_face.visible = show_face
 	_name.text = who
 	_name.add_theme_color_override("font_color", tint.darkened(0.25))
 	_box.fill = FILLS.get(tone, Color.WHITE)
@@ -91,16 +95,36 @@ func say(text: String, tone: String = "normal") -> void:
 	tw.tween_property(_panel, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+func is_done() -> bool:
+	return _left <= 0.0
+
+
+## Wysokość głowy nad stopami: leżący mówi przy ziemi.
+func _head_up() -> float:
+	if ped is Pedestrian:
+		return (ped as Pedestrian).head_height() if (ped as Pedestrian).is_standing() else 0.45
+	var pl := ped as Player
+	return pl.net_height + 0.05 if pl != null else 1.6
+
+
 func _process(delta: float) -> void:
 	_face.mood = mood
 	_left -= delta
+	if own:
+		_panel.visible = _left > 0.0
+		_tail.visible = false
+		_panel.reset_size()
+		var area: Vector2 = get_viewport_rect().size
+		_panel.position = Vector2((area.x - _panel.size.x) * 0.5, area.y * 0.825 - _panel.size.y)  # nad podpowiedzią E, pod twarzą rozmówcy
+		_panel.modulate.a = clampf(_left / 0.3, 0.0, 1.0)
+		return
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	var show: bool = _left > 0.0 and ped != null and is_instance_valid(ped) and cam != null
 	var head := Vector3.ZERO
 	if show:
-		head = ped.global_position + Vector3.UP * (ped.head_height() + ABOVE_HEAD)
+		head = ped.global_position + Vector3.UP * (_head_up() + ABOVE_HEAD)
 		var dist: float = cam.global_position.distance_to(head)
-		show = dist < FAR and not cam.is_position_behind(head)
+		show = dist < far and not cam.is_position_behind(head)
 		if show:
 			_ray_t -= delta
 			if _ray_t <= 0.0:
@@ -113,7 +137,7 @@ func _process(delta: float) -> void:
 		return
 	_panel.reset_size()  # zawijany tekst: wysokość znana dopiero po ułożeniu szerokości
 	var dist: float = cam.global_position.distance_to(head)
-	var k: float = 1.0 if dist < NEAR_FULL else lerpf(1.0, MIN_SCALE, clampf((dist - NEAR_FULL) / (FAR - NEAR_FULL), 0.0, 1.0))
+	var k: float = 1.0 if dist < NEAR_FULL else lerpf(1.0, MIN_SCALE, clampf((dist - NEAR_FULL) / (far - NEAR_FULL), 0.0, 1.0))
 	var anchor: Vector2 = cam.unproject_position(head)
 	var tail_h: float = 16.0 * k
 	_shake = maxf(0.0, _shake - delta)
@@ -134,7 +158,7 @@ func _process(delta: float) -> void:
 	_tail.set_meta("tip", Vector2(anchor.x, minf(anchor.y, pos.y + ps.y + tail_h)))
 	_tail.set_meta("k", k)
 	_tail.queue_redraw()
-	_panel.modulate.a = clampf((FAR - dist) / 3.0, 0.0, 1.0)
+	_panel.modulate.a = clampf((far - dist) / 3.0, 0.0, 1.0)
 	_tail.modulate.a = _panel.modulate.a
 
 

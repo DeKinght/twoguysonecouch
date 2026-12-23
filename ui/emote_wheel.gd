@@ -11,6 +11,7 @@ const DEADZONE: float = 34.0
 const AIM_LIMIT: float = 140.0
 
 var items: Array[Dictionary] = []
+var title: String = "Emotki"     ## środek koła, gdy nic nie wybrane
 var _aim: Vector2 = Vector2.ZERO
 var _selected: int = -1
 var _pop: float = 0.0
@@ -94,18 +95,18 @@ func _draw() -> void:
 		outline.append(pts[0])
 		draw_polyline(outline, UITheme.INK, 4.0, true)
 		var label_pos: Vector2 = c + Vector2(cos(mid), sin(mid)) * (R_INNER + R_OUTER) * 0.5 * s
-		var title: String = items[i]["name"]
+		var label: String = items[i]["name"]
 		var fs: int = 24 if sel else 21
-		var w: float = _font.get_string_size(title, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
+		var w: float = _font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
 		var text_col: Color = UITheme.INK if ready else Color(UITheme.INK, 0.45)
-		draw_string(_font, label_pos + Vector2(-w * 0.5, 6), title, HORIZONTAL_ALIGNMENT_CENTER, -1, fs, text_col)
+		draw_string(_font, label_pos + Vector2(-w * 0.5, 6), label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs, text_col)
 		if not ready:
 			var soon: String = "wkrótce"
 			var ws: float = _font.get_string_size(soon, HORIZONTAL_ALIGNMENT_CENTER, -1, 15).x
 			draw_string(_font, label_pos + Vector2(-ws * 0.5, 26), soon, HORIZONTAL_ALIGNMENT_CENTER, -1, 15, Color(UITheme.INK, 0.4))
 	# Środek: nazwa wybranej albo podpowiedź.
 	draw_circle(c, (R_INNER - 10.0) * s, UITheme.INK)
-	var center_text: String = "Emotki"
+	var center_text: String = title
 	if _selected >= 0:
 		center_text = items[_selected]["name"] if items[_selected].has("fx") else "wkrótce"
 	var cw: float = _font.get_string_size(center_text, HORIZONTAL_ALIGNMENT_CENTER, -1, 22).x

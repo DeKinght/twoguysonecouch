@@ -1251,7 +1251,7 @@ func _knock_pedestrians() -> void:
 		if absf(local.x) < half_w + 0.3 and absf(local.z - _center_z) < half_l + 0.3 and local.y > -0.6 and local.y < 2.0:
 			var away: Vector3 = ped.global_position - global_position
 			away.y = 0.0
-			manager.peds.knock(ped, PedestrianManager.vehicle_impulse(v, away, v.length()), 0.6)
+			manager.peds.knock(ped, PedestrianManager.vehicle_impulse(v, away, v.length()), 0.6, true, "auto")
 			_after_hit()
 
 

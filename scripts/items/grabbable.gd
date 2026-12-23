@@ -1022,7 +1022,7 @@ func _hit_client(ped: Pedestrian, at: Vector3) -> void:
 	if closing >= knock_speed and closing * mass >= knock_momentum and holders.is_empty():
 		var m: PedestrianManager = PedestrianManager.instance
 		if m != null:
-			m.knock.call_deferred(ped, dir * minf(closing, 6.0) * 0.6, -1.0, false)
+			m.knock.call_deferred(ped, dir * minf(closing, 6.0) * 0.6, -1.0, false, "rzecz", last_holder_id)
 		return
 	if holders.is_empty() and closing < 0.3:
 		return

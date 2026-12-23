@@ -77,6 +77,8 @@ var _synced: bool = false
 var _request_timer: float = 0.5
 ## Złodziej-przechodzień (PedThief) - raz na jakiś czas kradnie małą rzecz z ulicy.
 var thief: PedThief
+## Rozmowy i humory przechodniów (gadanie z ekipą, złość po popchnięciu, oddawanie, komentarze).
+var social: PedSocial
 
 
 func _ready() -> void:
@@ -88,6 +90,10 @@ func _ready() -> void:
 	thief.name = "Thief"
 	thief.manager = self
 	add_child(thief)
+	social = PedSocial.new()
+	social.name = "Social"
+	social.manager = self
+	add_child(social)
 	if multiplayer.is_server():
 		Net.peer_left.connect(func(peer: int) -> void: _peers.erase(peer))
 	if is_host():
@@ -162,6 +168,7 @@ func _physics_process(delta: float) -> void:
 		ped.host_tick(delta)
 	_chain_hits()
 	thief.host_tick(delta)
+	social.host_tick(delta)
 	_vis_timer -= delta
 	if _vis_timer <= 0.0:
 		_vis_timer = 0.25
@@ -305,6 +312,7 @@ func _despawn(id: int) -> void:
 	traffic.obstacles = traffic.obstacles.filter(func(o: Array) -> bool: return o[4] != ped)
 	_push_last.erase(id)
 	thief.ped_removed(ped)
+	social.ped_removed(ped)
 	ped.queue_free()
 	if is_host():
 		for peer in _peers:
@@ -587,10 +595,13 @@ func _chain_player(h: Array, pl: Player, c: Dictionary) -> void:
 		pl.request_stumble(dir)
 
 
-## Przewraca pieszego u wszystkich. `flee`: po wstaniu ucieka biegiem.
-func knock(ped: Pedestrian, impulse: Vector3, hit_height: float = -1.0, flee: bool = true) -> void:
+## Przewraca pieszego u wszystkich. `flee`: po wstaniu ucieka biegiem (klient zlecenia; o reszcie decyduje
+## PedSocial - z charakteru, `cause`: co go przewróciło, i `who`: który gracz).
+func knock(ped: Pedestrian, impulse: Vector3, hit_height: float = -1.0, flee: bool = true,
+		cause: String = "inne", who: int = 0) -> void:
 	if not is_instance_valid(ped) or (ped.is_standing() and ped._immune_t > 0.0):
 		return
+	social.on_knock(ped, cause, who)
 	var base: Vector3 = ped.vel
 	ped._flee = flee
 	ped.knock(base, impulse, hit_height)
@@ -691,7 +702,7 @@ func _server_shove(sender_id: int, id: int, impulse: Vector3, hit_height: float)
 	var ped: Pedestrian = peds.get(id)
 	if ped == null or not impulse.is_finite() or not _sender_near(sender_id, ped.global_position, 4.0):
 		return
-	knock(ped, impulse.limit_length(6.0), clampf(hit_height, -1.0, 2.0))
+	knock(ped, impulse.limit_length(6.0), clampf(hit_height, -1.0, 2.0), true, "gracz", sender_id)
 
 
 func _server_bump(sender_id: int, id: int, v: Vector3) -> void:
@@ -701,10 +712,13 @@ func _server_bump(sender_id: int, id: int, v: Vector3) -> void:
 	v.y = 0.0
 	v = v.limit_length(12.0)
 	var closing: float = v.length()
+	if ped.chasing != null and closing > 0.1:
+		closing = maxf(0.0, closing + ped.vel.dot(v / closing))  # biegnie na gracza - liczy się tylko pęd gracza
+		v = v.normalized() * maxf(closing, 0.01)
 	if closing >= KNOCK_CLOSING:
 		# Wbiegnięcie: przewraca się, ale nie odlatuje (sam pęd + lekkie pchnięcie).
-		knock(ped, v / closing * clampf(closing * 0.35, 1.5, 2.5) + Vector3.UP * 0.5, 1.0)
-	elif closing >= SHOVE_MIN:
+		knock(ped, v / closing * clampf(closing * 0.35, 1.5, 2.5) + Vector3.UP * 0.5, 1.0, true, "gracz", sender_id)
+	elif closing >= SHOVE_MIN and social.on_bump(ped, sender_id):
 		# Napieranie: odsuwa się o tyle, o ile gracz pcha (zgłoszenia co 0,1 s) - pieszy się zapiera.
 		ped.shove_aside(v / closing * minf((closing - SHOVE_MIN) * 0.45 + 0.4, Pedestrian.PUSH_MAX))
 

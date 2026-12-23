@@ -167,6 +167,7 @@ func _rpc_request_horn() -> void:
 func _server_horn(peer_id: int) -> void:
 	if peer_id != van.driver_id():
 		return
+	get_tree().call_group("horn_watch", "on_horn", van)  # przechodnie (PedSocial)
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		_rpc_horn()
 	else:
