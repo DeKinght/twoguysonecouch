@@ -96,7 +96,13 @@ static func _read_house(path: String) -> Dictionary:
 			var y: float = _local_to(slot, house).origin.y
 			slots.append({"path": house._relative_path(slot), "kind": slot.kind, "fill": slot.fill_chance,
 					"support": house._relative_path(sup) if sup != null else "",
-					"only": slot.only_models, "floor": maxi(0, floori((y + 0.5) / FLOOR_HEIGHT))})
+					"only": slot.only_models, "floor": maxi(0, floori((y + 0.5) / FLOOR_HEIGHT)), "y": y,
+					"door": ItemShapes.narrowest_door(path.get_file().get_basename(), String(slot.name))})
+		var ground: Dictionary = {}  # piętro -> najniższy slot
+		for s: Dictionary in slots:
+			ground[s["floor"]] = minf(float(ground.get(s["floor"], INF)), s["y"])
+		for s: Dictionary in slots:  # na półce, gzymsie, blacie - a nie na podłodze
+			s["raised"] = s["y"] > float(ground[s["floor"]]) + 0.4
 		# Najpierw sloty "na podłodze", potem te, które stoją na innych (ich podstawa musi już być).
 		var ordered: Array = slots.filter(func(s: Dictionary) -> bool: return s["support"] == "")
 		ordered.append_array(slots.filter(func(s: Dictionary) -> bool: return s["support"] != ""))
@@ -191,7 +197,6 @@ static func shared_slots(a: Dictionary, b: Dictionary) -> int:
 	return best
 
 
-## Na złom jadą zwykłe graty - nie rzeczy, o które chodzi w innym zleceniu (sejf, mamut, skrzynie).
 ## Rozwód: sloty drugiego adresu mają w zleceniu ten przedrostek.
 const SECOND: String = "2|"
 const TIME_SECOND: float = 150.0   ## dodatkowy czas na drugi adres
@@ -228,6 +233,22 @@ static func _alternate(list: Array[Dictionary]) -> Array[Dictionary]:
 	return out
 
 
+## Czy rzecz zmieści się w slocie przeznaczonym na inny rodzaj mebla. Na podłodze liczy się obrys, a na
+## półce, gzymsie albo innym meblu także wysokość - i musi tam pasować dokładniej.
+static func _slot_fits(model: String, s: Dictionary) -> bool:
+	if ItemCatalog.flag(s["kind"], "own_spot"):   # flaming pływa w basenie, reszta by utonęła
+		return false
+	var need: Vector3 = ItemCatalog.model_size(model)
+	var high: bool = s["support"] != "" or s["raised"]
+	var slack: float = 0.05 if high else 0.2
+	for m: String in ItemCatalog.models_for(s["kind"], s["only"]):
+		var size: Vector3 = ItemCatalog.model_size(m)
+		if size.x >= need.x - slack and size.z >= need.z - slack and (not high or size.y >= need.y - 0.15):
+			return true
+	return false
+
+
+## Na złom jadą zwykłe graty - nie rzeczy, o które chodzi w innym zleceniu (sejf, mamut, skrzynie).
 static func _scrappable(house: Dictionary) -> bool:
 	for l: Dictionary in house["layouts"]:
 		for s: Dictionary in l["slots"]:
@@ -323,6 +344,7 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 		it["node"] = "%s_%d" % [s["kind"], counter[s["kind"]]]
 		it["slot"] = s["path"]
 		it["floor_from"] = s["floor"]
+		it["stuck"] = not ItemShapes.passes(it["model"], s["door"])   # nie wyniesie się przez drzwi - zostaje
 		it["required"] = false
 		it["dest"] = ""
 		if split:
@@ -332,7 +354,7 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 		items.append(it)
 	_plant_decoys(rng, items)
 	# 2. Co z tego jedzie: losowa kolejność, każda rzecz dostaje wolny slot tej samej rodziny.
-	var order: Array[Dictionary] = items.duplicate()
+	var order: Array[Dictionary] = items.filter(func(it: Dictionary) -> bool: return not it["stuck"])
 	for i in range(order.size() - 1, 0, -1):
 		var j: int = rng.randi_range(0, i)
 		var tmp: Dictionary = order[i]
@@ -365,6 +387,10 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 					continue
 				var only: PackedStringArray = s["only"]
 				if same and not only.is_empty() and not it["model"] in only:
+					continue
+				if not ItemShapes.passes(it["model"], s["door"]):
+					continue
+				if not same and not _slot_fits(it["model"], s):
 					continue
 				options.append(s)
 			if options.is_empty() and ItemCatalog.flag(it["kind"], "signature"):
@@ -467,7 +493,7 @@ static func _room_for(it: Dictionary, d_slots: Array, taken: Dictionary) -> Arra
 	var best: Array = []
 	var lowest: int = 99
 	for s: Dictionary in d_slots:
-		if s["support"] != "" or taken.has(s["path"]) or held.has(s["path"]) or int(s["floor"]) > lowest:
+		if s["support"] != "" or s["raised"] or not ItemShapes.passes(it["model"], s["door"]) or ItemCatalog.flag(s["kind"], "own_spot") or taken.has(s["path"]) or held.has(s["path"]) or int(s["floor"]) > lowest:
 			continue
 		var fits: bool = false
 		for model: String in ItemCatalog.models_for(s["kind"], s["only"]):

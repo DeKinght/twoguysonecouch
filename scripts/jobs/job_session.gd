@@ -117,14 +117,7 @@ func _count() -> void:
 		placed_count = delivered_count
 		placed_value = delivered_value
 		return
-	for entry in _items:  # bez typu w pętli - zniszczony przedmiot to już zwolniony obiekt
-		if not is_instance_valid(entry) or (entry as Node).is_queued_for_deletion():
-			continue
-		var item := entry as Grabbable
-		if is_delivered(item):
-			delivered_count += 1
-			delivered_value += _original_value(item)
-	total_count = _items.size()
+	# Najpierw kontury - rzecz na swoim miejscu jest też dowieziona.
 	if _house != null:
 		var p: Dictionary = _house.update_guides()
 		placed_count = p["placed"]
@@ -133,6 +126,14 @@ func _count() -> void:
 		var q: Dictionary = _second.update_guides()
 		placed_count += int(q["placed"])
 		placed_value += float(q["placed_value"])
+	for entry in _items:  # bez typu w pętli - zniszczony przedmiot to już zwolniony obiekt
+		if not is_instance_valid(entry) or (entry as Node).is_queued_for_deletion():
+			continue
+		var item := entry as Grabbable
+		if is_delivered(item):
+			delivered_count += 1
+			delivered_value += _original_value(item)
+	total_count = _items.size()
 
 
 ## Wartość z katalogu (bez szkód - szkody liczy Ledger osobno).
@@ -155,7 +156,17 @@ func _rpc_status(left: float, delivered: int, total: int, value: float, placed: 
 ## Czy rzecz stoi już u klienta (na miejscu dostawy, przez nikogo nietrzymana).
 func is_delivered(item: Grabbable) -> bool:
 	var zone: Area3D = _zone_of(item)
-	return zone != null and item.holder_count == 0 and not item.is_empty_cage() and zone.overlaps_body(item)
+	if item.holder_count > 0 or item.is_empty_cage():
+		return false
+	return (zone != null and zone.overlaps_body(item)) or _on_guide(item)
+
+
+## Stoi na swoim konturze (taras, hol na parterze - miejsca poza strefą dostawy też się liczą).
+func _on_guide(item: Grabbable) -> bool:
+	for guide: PlacementGuide in _guides():
+		if guide.placed_item == item:
+			return true
+	return false
 
 
 func _zone_of(item: Grabbable, other: bool = false) -> Area3D:
@@ -229,8 +240,7 @@ func credit_by_peer() -> Dictionary:
 		if not is_instance_valid(entry) or (entry as Node).is_queued_for_deletion():
 			continue
 		var item := entry as Grabbable
-		var zone: Area3D = _zone_of(item)
-		if zone != null and item.holder_count == 0 and item.last_holder_id != 0 and zone.overlaps_body(item):
+		if item.last_holder_id != 0 and is_delivered(item):
 			delivered[item.last_holder_id] = int(delivered.get(item.last_holder_id, 0)) + 1
 	return {"delivered": delivered, "placed": placed}
 

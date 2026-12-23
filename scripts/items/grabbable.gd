@@ -163,7 +163,7 @@ func _ready() -> void:
 	collision_mask = 7 | ITEM_BARRIER_LAYER | Pedestrian.CLIENT_LAYER | Door.OPEN_LAYER   # world + players + items + bariery + klient zlecenia + otwarte drzwi
 	continuous_cd = true
 	contact_monitor = true
-	max_contacts_reported = 8
+	max_contacts_reported = 16
 	_base_angular_damp = angular_damp
 	_max_value = maxf(value, 1.0)
 	_had_value = value > 0.0
@@ -791,7 +791,7 @@ func _update_visual() -> void:
 		_overlay.albedo_color = Color(0, 0, 0, 0.6 * damaged)
 
 
-## Wstawia model wyśrodkowany na środku ciała i dopasowuje do niego kolizję (box).
+## Wstawia model wyśrodkowany na środku ciała i dopasowuje do niego kolizję (ItemShapes).
 func _build_from_model() -> void:
 	var visual: Node3D = model.instantiate()
 	visual.name = "Model"
@@ -816,14 +816,20 @@ func _build_from_model() -> void:
 	visual.position -= center  # środek modelu = środek ciała (i środek masy)
 	size = bounds.size
 
-	var shape := CollisionShape3D.new()
-	if roller:
-		_round_shape(shape)
-	else:
-		var collision_box := BoxShape3D.new()
-		collision_box.size = size
-		shape.shape = collision_box
-	add_child(shape)
+	var parts: Array = [] if roller else ItemShapes.for_model(model, size)
+	for part: Shape3D in parts:  # kształt mebla z kilku brył
+		var piece := CollisionShape3D.new()
+		piece.shape = part
+		add_child(piece)
+	if parts.is_empty():
+		var shape := CollisionShape3D.new()
+		if roller:
+			_round_shape(shape)
+		else:
+			var collision_box := BoxShape3D.new()
+			collision_box.size = size
+			shape.shape = collision_box
+		add_child(shape)
 
 	_overlay = StandardMaterial3D.new()
 	_overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

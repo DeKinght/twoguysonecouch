@@ -63,6 +63,8 @@ const WOOD_OPEN: String = "res://assets/audio/doors/wood_open.wav"
 const WOOD_CLOSE: String = "res://assets/audio/doors/wood_close.wav"
 ## Trzask zamykania rusza po tej części ruchu - wtedy skrzydło dochodzi do ościeżnicy.
 const CLOSE_SOUND_AT: float = 0.5
+## Kolizja skrzydła: sama płyta. Rozmiar modelu obejmuje klamki - inaczej otwarte drzwi zwężałyby przejście.
+const SOLID_THICKNESS: float = 0.05
 
 
 func _ready() -> void:
@@ -121,7 +123,7 @@ func build_panel(size: Vector3, offset: Vector3, material: Material, model_path:
 
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = size
+	box.size = Vector3(minf(size.x, SOLID_THICKNESS), size.y, size.z)
 	shape.shape = box
 	panel.add_child(shape)
 

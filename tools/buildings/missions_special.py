@@ -1106,6 +1106,7 @@ def dwor():
     s.pipe(8.5, .1, B - .4)
     manor_inside(g, x0, x1, z0, z1, y, c, y1, c1)
     g.foot = [x0, x1, z0, z1]; g.style = "com"
+    g.zones = [(x0 + T, x1 - T, y - .1, c1, z0 + T, z1 - T)]
     g.finish(); g.write(f"{OUT}/stary_dwor.glb")
     g.mission = {"mission_title": "Nawiedzona Okazja", "mission_pay": 1.7, "mission_time": 1.3, "district": 1,
                  "mission_text": "Dwór tani, bo z lokatorem. Hieronim zatrzaskuje drzwi i odnosi meble na miejsce, gdy tylko spuścicie je z oka. Złapcie mebel, który niesie, to odpuści. Podobno."}

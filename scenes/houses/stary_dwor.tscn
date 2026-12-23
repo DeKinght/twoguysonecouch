@@ -278,6 +278,9 @@ size = Vector3(1.12, 0.3, 5.274)
 [sub_resource type="BoxMesh" id="m89"]
 size = Vector3(2, 0.03, 0.13)
 
+[sub_resource type="BoxShape3D" id="b90"]
+size = Vector3(17.34, 6.09, 6.74)
+
 [node name="Stary_dwor" type="Node3D" unique_id=1617390942]
 script = ExtResource("1")
 display_name = "stary dwór"
@@ -761,6 +764,10 @@ script = ExtResource("ghost")
 room = AABB(-8.95, 0, -4.45, 17.9, 6.45, 8.9)
 
 [node name="DeliveryZone" type="Area3D" parent="." unique_id=595156100]
+
+[node name="Ksztalt1" type="CollisionShape3D" parent="DeliveryZone" unique_id=1746655013]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.105, 0.8)
+shape = SubResource("b90")
 
 [node name="Layouts" type="Node3D" parent="." unique_id=1672026147]
 

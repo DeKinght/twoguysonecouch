@@ -308,6 +308,22 @@ class M(Walk):
                 self.mat[k] = [v[:6] + (v[6] * s, v[7] * s) for v in vs]
 
 
+    def lower(self, knots):
+        """Spłaszcza mebel w pionie: [(wysokość, nowa wysokość), ...] - żeby przeszedł bokiem przez drzwi."""
+        old, new = zip(*knots)
+        for k, vs in self.mat.items():
+            out = []
+            for v in vs:
+                i = min(max(int(np.searchsorted(old, v[1])), 1), len(old) - 1)
+                f = (new[i] - new[i - 1]) / (old[i] - old[i - 1])
+                n = V(v[3], v[4] / f, v[5])
+                out.append((v[0], float(np.interp(v[1], old, new)), v[2], *(n / max(np.linalg.norm(n), 1e-9)), *v[6:]))
+            self.mat[k] = out
+
+
+# Drzwi pokojowe mają 0,86 m w świetle (tools/furniture/doors.py)
+LOW = {"lozko_malzenskie": [(0, 0), (.50, .42), (1.06, .80)], "lozko_glamour": [(0, 0), (.58, .44), (1.20, .80)]}
+
 ALL = {}
 
 
@@ -6533,6 +6549,8 @@ def main():
         for key in ("b", "d"):
             assert not g.tri[key], f"{n}: ścianki bez materiału"
         g.scale_uv()
+        if n in LOW:
+            g.lower(LOW[n])
         g.write(f"{OUT}/{n}.glb")
 
 

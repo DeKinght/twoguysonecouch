@@ -71,9 +71,9 @@ const EXTRA_MODELS: Dictionary = {
 	"pallet_wooden": {"scale": 1.25},                                     # 1.20 x 0.52 x 1.04
 	"traffic_cone": {"scale": 0.75},                                      # 0.53 x 0.71 x 0.52
 	# --- assets/models/meble (domy ze zleceń, tools/furniture/build.py) ---
-	"sofa_pastelowa": {"scale": 1.0, "dir": "meble", "name": "Różowa kanapa"},  # 1.99 x 0.89 x 0.88
+	"sofa_pastelowa": {"scale": 0.95, "dir": "meble", "name": "Różowa kanapa"},  # 1.89 x 0.85 x 0.84
 	"fotel_uszak": {"scale": 1.0, "dir": "meble", "name": "Fotel uszak"},    # 0.84 x 1.10 x 0.86
-	"fotel_rozkladany": {"scale": 1.0, "dir": "meble", "name": "Fotel rozkładany"},  # 1.06 x 1.14 x 0.98
+	"fotel_rozkladany": {"scale": 0.87, "dir": "meble", "name": "Fotel rozkładany"},  # 0.92 x 0.99 x 0.85
 	"stolik_kawowy": {"scale": 1.0, "dir": "meble"},                         # 1.10 x 0.42 x 0.64
 	"szafka_rtv_debowa": {"scale": 1.0, "dir": "meble"},                     # 1.60 x 0.49 x 0.45
 	"telewizor_plaski": {"scale": 1.0, "dir": "meble"},                      # 1.24 x 0.82 x 0.27
@@ -88,7 +88,7 @@ const EXTRA_MODELS: Dictionary = {
 	"mikrofala_retro": {"scale": 1.0, "dir": "meble"},                       # 0.50 x 0.30 x 0.40
 	"stol_jadalny": {"scale": 1.0, "dir": "meble"},                          # 1.60 x 0.76 x 0.86
 	"krzeslo_drewniane": {"scale": 1.0, "dir": "meble"},                     # 0.43 x 0.90 x 0.49
-	"lozko_malzenskie": {"scale": 1.0, "dir": "meble"},                      # 1.74 x 1.06 x 2.08
+	"lozko_malzenskie": {"scale": 1.0, "dir": "meble"},                      # 1.74 x 0.80 x 2.08
 	"szafa_dwudrzwiowa": {"scale": 1.0, "dir": "meble"},                     # 1.30 x 2.05 x 0.66
 	"komoda_szuflady": {"scale": 1.0, "dir": "meble"},                       # 1.06 x 0.87 x 0.49
 	"szafka_nocna": {"scale": 1.0, "dir": "meble"},                          # 0.48 x 0.53 x 0.42
@@ -116,13 +116,13 @@ const EXTRA_MODELS: Dictionary = {
 	"parasole": {"scale": 1.0, "dir": "meble"},                              # 0.32 x 0.84 x 0.27
 	"sofa_modulowa": {"scale": 1.0, "dir": "meble"},  # 2.32 x 0.86 x 1.02
 	"stolik_marmurowy": {"scale": 1.0, "dir": "meble"},  # 0.89 x 0.54 x 0.89
-	"fotel_jajo": {"scale": 1.0, "dir": "meble"},  # 0.96 x 1.96 x 1.04
+	"fotel_jajo": {"scale": 0.92, "dir": "meble"},  # 0.88 x 1.80 x 0.96
 	"lampa_pierscieniowa": {"scale": 1.0, "dir": "meble"},  # 0.56 x 1.87 x 0.49
 	"tlo_foto": {"scale": 1.0, "dir": "meble"},  # 2.01 x 2.09 x 0.81
 	"neon_lajk": {"scale": 1.0, "dir": "meble"},  # 0.96 x 0.51 x 0.18
 	"popiersie": {"scale": 1.0, "dir": "meble"},  # 0.38 x 1.31 x 0.38
 	"stojak_ubran": {"scale": 1.0, "dir": "meble"},  # 1.25 x 1.58 x 0.50
-	"lozko_glamour": {"scale": 1.0, "dir": "meble"},  # 1.82 x 1.18 x 2.15
+	"lozko_glamour": {"scale": 1.0, "dir": "meble"},  # 1.82 x 0.80 x 2.15
 	"toaletka_gwiazdy": {"scale": 1.0, "dir": "meble"},  # 1.22 x 1.50 x 0.49
 	"ekspres_kawy": {"scale": 1.0, "dir": "meble"},  # 0.34 x 0.49 x 0.47
 	"paczki_pr": {"scale": 1.0, "dir": "meble"},  # 0.57 x 0.57 x 0.43
@@ -210,7 +210,7 @@ const EXTRA_MODELS: Dictionary = {
 	"klatka_chomik": {"scale": 1.0, "dir": "meble"},
 	"terrarium_waz": {"scale": 1.0, "dir": "meble"},
 	"kanapa_dla_psa": {"scale": 1.0, "dir": "meble"},
-	"buda_willa": {"scale": 1.0, "dir": "meble"},
+	"buda_willa": {"scale": 0.88, "dir": "meble"},
 	"drapak": {"scale": 1.0, "dir": "meble"},
 	"karma_dla_psa": {"scale": 1.0, "dir": "meble"},
 	"kanapa_nawiedzona": {"scale": 1.0, "dir": "meble"},
@@ -228,7 +228,7 @@ const EXTRA_MODELS: Dictionary = {
 	"rower_skladany": {"scale": 1.0, "dir": "meble"},  # 0.56 x 0.97 x 1.31
 	"monstera": {"scale": 1.0, "dir": "meble"},  # 1.02 x 1.32 x 1.02
 	"fortepian": {"scale": 1.0, "dir": "meble"},  # 1.43 x 0.93 x 1.40
-	"mebloscianka": {"scale": 1.0, "dir": "meble"},  # 2.14 x 2.06 x 0.45
+	"mebloscianka": {"scale": 0.94, "dir": "meble"},  # 2.01 x 1.94 x 0.42
 	"wersalka": {"scale": 1.0, "dir": "meble"},  # 1.97 x 0.90 x 0.90
 	"kwietnik": {"scale": 1.0, "dir": "meble"},  # 0.60 x 1.28 x 0.60
 	"akordeon": {"scale": 1.0, "dir": "meble"},  # 0.52 x 0.44 x 0.34
@@ -477,7 +477,7 @@ const KINDS: Dictionary = {
 			"mass": [6, 12], "value": [400, 1800], "durability": 60},
 	"m_lezak": {"name": "Leżak", "models": ["lezak"],
 			"mass": [14, 20], "value": [400, 1100], "durability": 130, "waterproof": true},
-	"m_flaming": {"name": "Dmuchany flaming", "models": ["flaming"],
+	"m_flaming": {"own_spot": true, "name": "Dmuchany flaming", "models": ["flaming"],
 			"mass": [2, 4], "value": [80, 250], "durability": 140, "waterproof": true},
 	"m_parasol": {"name": "Parasol ogrodowy", "models": ["parasol_plazowy"],
 			"mass": [22, 30], "value": [300, 800], "durability": 90, "symmetric": true, "waterproof": true},
