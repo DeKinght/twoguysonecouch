@@ -120,6 +120,13 @@ Wytrzymałość 100 = norma, im mniej, tym łatwiej coś uszkodzić. Modele: `to
 | Chłodziarka z kłódką | `m_chlodziarka` | `chlodziarka_klodka` | 1,06 x 0,97 x 0,78 | 60-90 | 800-6000 | 80 | Magazyn w porcie |
 | Dywan (tylko dywan) | `m_dywan_rulon` | `dywan_rulon` | 1,94 x 0,56 x 0,59 | 70-95 | 300-2600 | 250 | Magazyn w porcie |
 | Beczka zupy | `m_beczka_zupy` | `beczka_zupa` | 0,58 x 0,84 x 0,61 | 80-115 | 400-2400 | 180 | Magazyn w porcie |
+| Sejf prezesa | `m_sejf` | `sejf_prezesa` | 0,99 x 1,47 x 0,90 | 140-190 | 6000-16000 | 700 | Stara fabryka |
+| Biurko prezesa | `m_biurko_prezesa` | `biurko_prezesa` | 1,78 x 1,15 x 0,91 | 85-115 | 2500-7000 | 130 | Stara fabryka |
+| Portret prezesa | `m_portret` | `portret_prezesa` | 0,92 x 1,18 x 0,13 | 12-18 | 300-3500 | 45 | Stara fabryka |
+| Złoty Trybik 1974 | `m_trybik` | `zloty_trybik` | 0,37 x 0,52 x 0,24 | 6-11 | 400-2200 | 60 | Stara fabryka |
+| Zegar na karty | `m_zegar_zakladowy` | `zegar_zakladowy` | 0,51 x 1,31 x 0,37 | 22-34 | 500-1800 | 70 | Stara fabryka |
+| Szafka BHP | `m_szafka_bhp` | `szafka_bhp` | 0,84 x 2,05 x 0,61 | 38-52 | 120-480 | 200 | Stara fabryka |
+| Tokarka stołowa | `m_tokarka` | `tokarka_stolowa` | 1,12 x 1,30 x 0,52 | 75-100 | 1800-5200 | 260 | Stara fabryka |
 
 ## Gotowe z `nowe_assety`, używane w zleceniach
 

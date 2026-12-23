@@ -274,6 +274,9 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 		var tmp: Dictionary = order[i]
 		order[i] = order[j]
 		order[j] = tmp
+	# Rzeczy, o które chodzi w zleceniu (sejf, dziwne skrzynie, trzy kosze), jadą zawsze - na początek kolejki.
+	var stars: Array[Dictionary] = order.filter(func(it: Dictionary) -> bool: return ItemCatalog.flag(it["kind"], "signature"))
+	order = stars + order.filter(func(it: Dictionary) -> bool: return not it in stars)
 	var target: int = rng.randi_range(MIN_ITEMS, MAX_ITEMS)
 	var taken: Dictionary = {}  # slot docelowy -> true
 	var count: int = 0
@@ -292,6 +295,8 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 				if same and not only.is_empty() and not it["model"] in only:
 					continue
 				options.append(s)
+			if options.is_empty() and ItemCatalog.flag(it["kind"], "signature"):
+				options = _room_for(it, d_slots, taken)
 			if options.is_empty():
 				continue
 			var d: Dictionary = options[rng.randi_range(0, options.size() - 1)]
@@ -364,6 +369,31 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 		job["title"] = "Przetarg: " + (title if pickup["mission"] != "" else title.to_lower())
 	job["stars"] = stars_for(JobCatalog.perfect_pay(job), count, time_limit)
 	return job
+
+
+## Gdzie jeszcze zmieści się rzecz bez własnego miejsca w nowym domu: wolne sloty na podłodze
+## (na parterze, jeśli się da), w których mieści się coś co najmniej tak dużego.
+static func _room_for(it: Dictionary, d_slots: Array, taken: Dictionary) -> Array:
+	var need: Vector3 = ItemCatalog.model_size(it["model"])
+	var held: Dictionary = {}  # sloty, na których coś ma stać
+	for s: Dictionary in d_slots:
+		held[s["support"]] = true
+	var best: Array = []
+	var lowest: int = 99
+	for s: Dictionary in d_slots:
+		if s["support"] != "" or taken.has(s["path"]) or held.has(s["path"]) or int(s["floor"]) > lowest:
+			continue
+		var fits: bool = false
+		for model: String in ItemCatalog.models_for(s["kind"], s["only"]):
+			var size: Vector3 = ItemCatalog.model_size(model)
+			fits = fits or (size.x >= need.x - 0.12 and size.z >= need.z - 0.12)
+		if not fits:
+			continue
+		if int(s["floor"]) < lowest:
+			lowest = int(s["floor"])
+			best.clear()
+		best.append(s)
+	return best
 
 
 ## Poziom zlecenia na karcie (1-5 gwiazdek): wynagrodzenie (najważniejsze), liczba rzeczy i czas.

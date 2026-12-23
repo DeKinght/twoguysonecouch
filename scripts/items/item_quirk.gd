@@ -56,6 +56,8 @@ func _physics_process(delta: float) -> void:
 				_way = 0.0
 				_drip()
 		"tick":
+			if not (_player.playing and _player.stream == ALARM):
+				_wait = minf(_wait, lerpf(1.0, 0.16, _shake))
 			if _wait <= 0.0:
 				var ringing: bool = _shake > 0.7
 				_wait = 1.6 if ringing else lerpf(1.0, 0.16, _shake)

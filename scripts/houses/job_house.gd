@@ -167,6 +167,7 @@ func spawn_items(job: Dictionary) -> void:
 		item.durability = it["durability"]
 		item.label_text = it.get("label", "")
 		item.waterproof = ItemCatalog.is_waterproof(it.get("kind", ""))
+		item.on_wheels = ItemCatalog.flag(it.get("kind", ""), "wheels")
 		item.required = it.get("required", false)
 		var size: Vector3 = ItemCatalog.model_size(it["model"])
 		var at: Transform3D = _place(slot, models, size.y)

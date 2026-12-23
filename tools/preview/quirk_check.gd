@@ -34,7 +34,7 @@ func _ready() -> void:
 	_check("niesiona zostawia plamy (%d)" % _spots(root), _spots(root) >= 3)
 	var tick: Grabbable = root.get_node("Tyka")
 	var odd: ItemQuirk = _quirk(tick)
-	await _drag(tick, Vector3(0, 0, -4.0), 0.9)
+	await _drag(tick, Vector3(0, 0, -4.0), 1.7)
 	_check("trzęsiona dzwoni (trzęsienie %.2f)" % odd._shake, odd._player.stream == ItemQuirk.ALARM)
 	var bark: Grabbable = root.get_node("Szczeka")
 	var y0: float = bark.global_position.y

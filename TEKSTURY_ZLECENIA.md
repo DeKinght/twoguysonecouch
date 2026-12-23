@@ -1,4 +1,4 @@
-# Tekstury do zleceń - prompty do Gemini (157 sztuk)
+# Tekstury do zleceń - prompty do Gemini (173 sztuki)
 
 Każdy prompt działa sam: skopiuj cały blok. Jeden prompt = jeden obraz, proporcje **1:1**, najlepiej 2K.
 
@@ -982,4 +982,104 @@ A cream paper notice pinned with a brass pin, coloured header bar with the word 
 
 ```text
 A flat horizontal sign with rounded corners, mustard yellow background: green "ZUPA", handwriting "beczka 4 z 3". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+## J. Stara fabryka: tablice i ogłoszenia (16)
+
+Tło magentowe, jak wyżej.
+
+### 158. `fabryka_0.png` - szyld fabryki (1:1)
+
+```text
+A flat horizontal sign with rounded corners, deep red background: huge cream "POSTĘP", yellow "Zakłady Trybików, rok zał. 1952", handwriting "postępu brak od 1989". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 159. `fabryka_1.png` - BHP (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "BHP", below handwritten black lines: "Palec to nie", "narzędzie.", "Drugi palec", "też nie.". Red header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 160. `fabryka_2.png` - przodownik miesiąca (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "PRZODOWNIK", below handwritten black lines: "miesiąca (386.)". Red header. Above the text a yellow framed portrait of a dark steel safe with googly eyes, a curly moustache and a proud smile. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 161. `fabryka_3.png` - tabliczka prezesa (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, walnut brown background, big cream text "PREZES" and smaller "pukać nisko". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 162. `fabryka_4.png` - tabliczka sekretariatu (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, walnut brown background, big cream text "SEKRETARIAT" and smaller "prezesa nie ma. Pani też". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 163. `fabryka_5.png` - dni bez wypadku (1:1)
+
+```text
+A flat horizontal sign with rounded corners, bottle green background: cream "DNI BEZ WYPADKU", huge yellow "0", handwriting "(rekord: 1)". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 164. `fabryka_6.png` - uwaga sejf (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "UWAGA SEJF", below handwritten black lines: "Zjeżdża sam.", "Nie stać na dole.", "Nie stać", "na górze też.". Orange header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 165. `fabryka_7.png` - szatnia (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, graphite background, big cream text "SZATNIA" and smaller "kapcie własne". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 166. `fabryka_8.png` - menu stołówki (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "STOŁÓWKA", below handwritten black lines: "pn: zupa", "wt: ta sama zupa", "śr: co zostało", "cz: zwolnienie". Green header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 167. `fabryka_9.png` - szyfr (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "SZYFR", below handwritten black lines: "urodziny", "teściowej.", "Nikt nie", "pamięta.". Mustard header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 168. `fabryka_10.png` - hala (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, graphite background, big cream text "HALA 1" and smaller "hali 2 nigdy nie było". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 169. `fabryka_11.png` - norma (1:1)
+
+```text
+A flat horizontal sign with rounded corners, deep red background: big yellow "NORMA 110%", handwriting "z czego 30% na papierze". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 170. `fabryka_12.png` - karty (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "KARTY", below handwritten black lines: "Odbijać swoją.", "Nie kolegi.", "Nie z domu.", "Heniek, no.". Black header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 171. `fabryka_13.png` - winda (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "WINDA", below handwritten black lines: "Nieczynna", "od otwarcia.", "Schody", "w dobrej formie.". Blue header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 172. `fabryka_14.png` - zwolnienia (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "ZWOLNIENIA", below handwritten black lines: "wydaje pani", "z sekretariatu.", "Pani też", "zwolniona.". Red header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 173. `fabryka_15.png` - sprzedane (1:1)
+
+```text
+A flat horizontal sign with rounded corners, bright yellow background: huge dark "SPRZEDANE", red "tu będą lofty", handwriting "od 19 metrów". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```

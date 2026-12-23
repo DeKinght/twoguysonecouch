@@ -624,7 +624,35 @@ PORT = [
     lambda: notice("GRAFIK", ["Noc: Zenek", "Dzień: nikt", "Alibi: Zenek"], (52, 110, 62, 255), 64),
     lambda: banner([(200, "ZUPA", 110, "hud", (52, 128, 40, 255)), (310, "beczka 4 z 3", 54, "handwriting", INKD)], YEL),
 ]
-SHEETS = {"port": (PORT, "port"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+def worker():
+    """Przodownik miesiąca: w ramce jest sejf z wąsami."""
+    im = notice("PRZODOWNIK", ["", "", "", ("miesiąca (386.)", 46)], RED, 54); d = ImageDraw.Draw(im)
+    R(d, 156, 146, 356, 372, YEL, 10); R(d, 168, 158, 344, 360, (180, 200, 206, 255), 6)
+    R(d, 188, 190, 324, 344, (74, 80, 92, 255), 12); E(d, 226, 232, 12, 12, CREAM); E(d, 286, 232, 12, 12, CREAM); E(d, 228, 234, 5, 5, INKD); E(d, 284, 234, 5, 5, INKD)
+    d.arc([206 * K, 262 * K, 258 * K, 306 * K], 180, 350, fill=INKD, width=11 * K); d.arc([254 * K, 262 * K, 306 * K, 306 * K], 190, 360, fill=INKD, width=11 * K)
+    d.arc([236 * K, 296 * K, 276 * K, 322 * K], 20, 160, fill=CREAM, width=5 * K)
+    return im
+
+
+FACTORY = [
+    lambda: banner([(170, "POSTĘP", 116, "hud", None), (268, "Zakłady Trybików, rok zał. 1952", 32, "hud", YEL), (350, "postępu brak od 1989", 44, "handwriting", None)], (150, 38, 34, 255)),
+    lambda: notice("BHP", ["Palec to nie", "narzędzie.", "Drugi palec", "też nie."], RED, 62),
+    worker,
+    lambda: plate("PREZES", "pukać nisko", (92, 58, 36, 255)),
+    lambda: plate("SEKRETARIAT", "prezesa nie ma. Pani też", (92, 58, 36, 255)),
+    lambda: banner([(160, "DNI BEZ WYPADKU", 54, "hud", None), (268, "0", 150, "hud", YEL), (372, "(rekord: 1)", 44, "handwriting", None)], (40, 84, 60, 255)),
+    lambda: notice("UWAGA SEJF", ["Zjeżdża sam.", "Nie stać na dole.", "Nie stać", "na górze też."], (196, 130, 20, 255), 60),
+    lambda: plate("SZATNIA", "kapcie własne", (74, 80, 92, 255)),
+    lambda: notice("STOŁÓWKA", ["pn: zupa", "wt: ta sama zupa", "śr: co zostało", "cz: zwolnienie"], (40, 84, 60, 255), 58),
+    lambda: notice("SZYFR", ["urodziny", "teściowej.", "Nikt nie", "pamięta."], (150, 110, 30, 255), 64),
+    lambda: plate("HALA 1", "hali 2 nigdy nie było", (74, 80, 92, 255)),
+    lambda: banner([(200, "NORMA 110%", 84, "hud", YEL), (304, "z czego 30% na papierze", 44, "handwriting", None)], (150, 38, 34, 255)),
+    lambda: notice("KARTY", ["Odbijać swoją.", "Nie kolegi.", "Nie z domu.", ("Heniek, no.", 58)], INKD, 60),
+    lambda: notice("WINDA", ["Nieczynna", "od otwarcia.", "Schody", "w dobrej formie."], (40, 84, 150, 255), 58),
+    lambda: notice("ZWOLNIENIA", ["wydaje pani", "z sekretariatu.", "Pani też", "zwolniona."], RED, 60, 60),
+    lambda: banner([(176, "SPRZEDANE", 90, "hud", INKD), (270, "tu będą lofty", 56, "hud", (150, 38, 34, 255)), (354, "od 19 metrów", 48, "handwriting", INKD)], YEL),
+]
+SHEETS = {"fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def main():

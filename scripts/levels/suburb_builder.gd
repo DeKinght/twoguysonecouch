@@ -841,8 +841,9 @@ func _back_garden(ctx: _Ctx) -> void:
 ## Rzecz w ogrodzie, jeśli jest na nią miejsce.
 func _garden_thing(ctx: _Ctx, name: String, u: float, v: float, yaw: float) -> void:
 	var b: AABB = CityDecorCatalog.box(name)
-	var hu: float = b.size.x * 0.5
-	var hv: float = b.size.z * 0.5
+	# Model nie musi stać na środku swojego obrysu (krasnal_b wystaje do tyłu), a yaw bywa dowolny.
+	var hu: float = maxf(absf(b.position.x), absf(b.end.x))
+	var hv: float = maxf(absf(b.position.z), absf(b.end.z))
 	if v + hv > ctx.depth - 0.15 or v - hv < FENCE_V + 0.2 or not ctx.is_free(u - hu, u + hu, v - hv, v + hv) \
 			or gen._in_house(ctx.at(u, v), maxf(hu, hv) + 0.1):
 		return

@@ -60,6 +60,9 @@ var loot: String = ""
 
 ## Nie szkodzi jej woda (basen).
 @export var waterproof: bool = false
+## Na kółkach (sejf): po równym jedzie nawet za jednym, dźwignąć go można dopiero w kilka osób,
+## a na schodach i rampie zjeżdża sam.
+@export var on_wheels: bool = false
 
 @export_group("Przewracanie graczy")
 ## Przedmiot uderzający gracza musi lecieć szybciej niż to [m/s]...
@@ -68,6 +71,7 @@ var loot: String = ""
 @export var knock_momentum: float = 30.0
 
 ## W pace vana (zabezpieczony ładunek): próg uderzenia x2, szkody x0,35.
+const WHEEL_FRICTION := 0.07
 const CARGO_THRESHOLD_MULT: float = 2.0
 const CARGO_DAMAGE_MULT: float = 0.35
 const SOAK_MAX: float = 0.6
@@ -153,6 +157,10 @@ func _ready() -> void:
 	_base_angular_damp = angular_damp
 	_max_value = maxf(value, 1.0)
 	_had_value = value > 0.0
+	if on_wheels:
+		var slick := PhysicsMaterial.new()
+		slick.friction = WHEEL_FRICTION
+		physics_material_override = slick
 	if get_child_count() == 0:
 		if model != null:
 			_build_from_model()
@@ -454,6 +462,8 @@ func _server_apply_holds() -> void:
 		# (na tylu trzymających) zostaje na ziemi albo opada, a nie wisi metr pod rękami.
 		var share: float = mass / float(holders.size())
 		var support: Vector3 = Vector3.UP * share * _gravity()
+		if on_wheels and support.y > grip.max_force:
+			support = Vector3.ZERO  # nie do udźwignięcia: cała siła idzie w pchanie po podłodze
 		# Ciężkie rzeczy bez bujania na sprężynie: tłumienie rośnie z masą (ok. połowa krytycznego).
 		var damping: float = maxf(grip.damping, 0.9 * sqrt(grip.stiffness * share))
 		var force: Vector3 = support + error * grip.stiffness - point_velocity * damping
