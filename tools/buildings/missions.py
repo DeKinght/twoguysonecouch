@@ -650,6 +650,24 @@ def front_steps(g, x, z, w, y, n=1, slot="concrete", dep=.9, up=-1):
     g.ramps.append(("Podjazd", c, (w - .1, .1, math.hypot(L, y)), ang if up < 0 else -ang, 0))
 
 
+def door_ramp(g, x, z, w, y, up=-1, slot="concrete", mat=True, L=None):
+    """Podjazd od chodnika do progu na wysokości y, żeby wejście nie było stopniem do przeskakiwania: widoczny klin
+    (z wycieraczką) i kolizja. z = krawędź progu, up = strona świata: -1 przed domem, 1 za domem."""
+    L = L or max(.50, y * 4.2)
+    at = lambda d: z + up * d
+    a, b = x - w / 2, x + w / 2
+    top = [V(a, y, at(-.02)), V(b, y, at(-.02)), V(b, .006, at(L)), V(a, .006, at(L))]
+    g.poly(top, slot, V(0, 1, 0)); g.poly([V(a, .006, at(L)), V(b, .006, at(L)), V(b, 0, at(L)), V(a, 0, at(L))], slot, V(0, 0, up))
+    for q, n in ((a, -1), (b, 1)):
+        g.poly([V(q, y, at(-.02)), V(q, .006, at(L)), V(q, 0, at(L)), V(q, 0, at(-.02))], slot, V(n, 0, 0))
+    if mat:
+        h = lambda d: y * (1 - d / L) + .010
+        g.poly([V(a + .16, h(.07), at(.07)), V(b - .16, h(.07), at(.07)), V(b - .16, h(L - .08), at(L - .08)), V(a + .16, h(L - .08), at(L - .08))], "rubber", V(0, 1, 0), "d")
+    ang = math.atan2(y, L)
+    c = V(x, y / 2 - .05 * math.cos(ang), at(L / 2 - .05 * math.sin(ang)))
+    g.ramps.append(("Podjazd", c, (w, .1, math.hypot(L, y)), ang if up < 0 else -ang, 0))
+
+
 def stack(g, name, items, x, z, y, yaw=0.0, r=None):
     """Chwiejny stos: items = [(rodzaj, model)], każda rzecz stoi na poprzedniej (ItemSlot.support)."""
     from catalog import height
@@ -910,7 +928,7 @@ def tesciowa():
     g.gable(-1.5, 1.3, pz, z0 + 1.0, 2.80, .85, "z", .15, .15, "tile", gutter=False)
     g.poly([V(-1.5, 2.80, pz + .02), V(1.3, 2.80, pz + .02), V(-.1, 3.65, pz + .02)], "white", V(0, 0, -1))
     g.box(-4.3, .2, 0, .12, z1, z1 + .85, "concrete", skip=("y0",))
-    g.boxes.append(("Taras", -4.3, .2, 0, .12, z1, z1 + .85))
+    g.boxes.append(("Taras", -4.3, .2, 0, .12, z1, z1 + .85)); door_ramp(g, -2.05, z1 + .85, 4.5, .12, 1, mat=False)
     n.pipe(-n.w / 2 + .15, .1, h - .1, neck=.5); n.pipe(n.w / 2 - .15, .1, h - .1, neck=.5)
     g.chimney(-2.0, 1.2, h + 1.2, h + 3.0, .8)
     tesciowa_inside(g, x0, x1, z0, z1, y, c)

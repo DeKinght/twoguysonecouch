@@ -123,6 +123,9 @@ size = Vector3(0.28, 13.4, 7.3)
 size = Vector3(0.28, 13.4, 7.3)
 
 [sub_resource type="BoxShape3D" id="b38"]
+size = Vector3(1.6, 0.1, 0.6476)
+
+[sub_resource type="BoxShape3D" id="b39"]
 size = Vector3(3, 3.4, 3.01)
 
 [node name="Mikro" type="Node3D" unique_id=895769383]
@@ -298,6 +301,10 @@ shape = SubResource("b36")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.81, 6.7, 0.8)
 shape = SubResource("b37")
 
+[node name="PodjazdRampa1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=758149544]
+transform = Transform3D(1, 0, 0, 0, 0.97281, 0.23162, 0, -0.23162, 0.97281, 1.9, 0.02636, -3.15342)
+shape = SubResource("b38")
+
 [node name="Wejscie" type="Node3D" parent="Shell" unique_id=939133030]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1.25, 0.165, -2.68)
 script = ExtResource("4")
@@ -366,7 +373,7 @@ model_scale = 0.85
 
 [node name="Ksztalt1" type="CollisionShape3D" parent="DeliveryZone" unique_id=868259009]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.17, 1.75, 2.665)
-shape = SubResource("b38")
+shape = SubResource("b39")
 
 [node name="Layouts" type="Node3D" parent="." unique_id=2061352265]
 

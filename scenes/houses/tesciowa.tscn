@@ -244,13 +244,16 @@ size = Vector3(0.28, 2.95, 7.7)
 [sub_resource type="BoxShape3D" id="b77"]
 size = Vector3(2.6, 0.1, 0.46)
 
-[sub_resource type="BoxMesh" id="m78"]
+[sub_resource type="BoxShape3D" id="b78"]
+size = Vector3(4.5, 0.1, 0.5181)
+
+[sub_resource type="BoxMesh" id="m79"]
 size = Vector3(2, 0.03, 0.6)
 
-[sub_resource type="BoxShape3D" id="b79"]
+[sub_resource type="BoxShape3D" id="b80"]
 size = Vector3(11.84, 2.65, 7.14)
 
-[sub_resource type="BoxShape3D" id="b80"]
+[sub_resource type="BoxShape3D" id="b81"]
 size = Vector3(4.5, 2.15, 0.85)
 
 [node name="Tesciowa" type="Node3D" unique_id=1076995612]
@@ -585,10 +588,14 @@ shape = SubResource("b76")
 transform = Transform3D(1, 0, 0, 0, 0.94174, 0.33634, 0, -0.33634, 0.94174, -0.1, 0.025, -4.9)
 shape = SubResource("b77")
 
+[node name="PodjazdRampa2" type="CollisionShape3D" parent="Shell/Sciany" unique_id=800041326]
+transform = Transform3D(1, 0, 0, 0, 0.97281, -0.23162, 0, 0.23162, 0.97281, -2.05, 0.01136, 5.29042)
+shape = SubResource("b78")
+
 [node name="Sciezka" type="MeshInstance3D" parent="Shell" unique_id=973774481]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 0.012, -5.3)
 material_override = ExtResource("4")
-mesh = SubResource("m78")
+mesh = SubResource("m79")
 
 [node name="DrzwiWejsciowe" type="Node3D" parent="Shell" unique_id=134602899]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.4, 0.185, -3.33)
@@ -703,11 +710,11 @@ model_scale = 0.95
 
 [node name="Ksztalt1" type="CollisionShape3D" parent="DeliveryZone" unique_id=126314052]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.395, 0.35)
-shape = SubResource("b79")
+shape = SubResource("b80")
 
 [node name="Ksztalt2" type="CollisionShape3D" parent="DeliveryZone" unique_id=512636926]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.05, 1.125, 4.625)
-shape = SubResource("b80")
+shape = SubResource("b81")
 
 [node name="Layouts" type="Node3D" parent="." unique_id=506437681]
 

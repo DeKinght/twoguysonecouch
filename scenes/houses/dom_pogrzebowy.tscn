@@ -199,10 +199,13 @@ size = Vector3(0.28, 4.15, 7.3)
 [sub_resource type="BoxShape3D" id="b63"]
 size = Vector3(0.28, 4.15, 7.3)
 
-[sub_resource type="BoxMesh" id="m64"]
+[sub_resource type="BoxShape3D" id="b64"]
+size = Vector3(2.7, 0.1, 0.6044)
+
+[sub_resource type="BoxMesh" id="m65"]
 size = Vector3(2, 0.03, 0.05)
 
-[sub_resource type="BoxShape3D" id="b65"]
+[sub_resource type="BoxShape3D" id="b66"]
 size = Vector3(17.34, 3.69, 6.74)
 
 [node name="Dom_pogrzebowy" type="Node3D" unique_id=2103948134]
@@ -482,10 +485,14 @@ shape = SubResource("b62")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.81, 2.075, 0.8)
 shape = SubResource("b63")
 
+[node name="PodjazdRampa1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=700183225]
+transform = Transform3D(1, 0, 0, 0, 0.97281, 0.23162, 0, -0.23162, 0.97281, 0.4, 0.02136, -4.73242)
+shape = SubResource("b64")
+
 [node name="Sciezka" type="MeshInstance3D" parent="Shell" unique_id=1678326902]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.012, -4.475)
 material_override = ExtResource("4")
-mesh = SubResource("m64")
+mesh = SubResource("m65")
 
 [node name="Wejscie" type="Node3D" parent="Shell" unique_id=1382135695]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.35, 0.175, -2.68)
@@ -564,7 +571,7 @@ omni_attenuation = 1.1
 
 [node name="Ksztalt1" type="CollisionShape3D" parent="DeliveryZone" unique_id=1861696493]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.905, 0.8)
-shape = SubResource("b65")
+shape = SubResource("b66")
 
 [node name="Layouts" type="Node3D" parent="." unique_id=1768339154]
 

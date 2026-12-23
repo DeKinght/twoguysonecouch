@@ -6,7 +6,7 @@ import numpy as np
 
 import fittings as F
 from geo import Facade, V
-from missions import OUT, RES, SCN, R4, hood, kitchen, leaf_base, lever, mirror, curtain_rod, panels, thresholds, toilet
+from missions import OUT, RES, SCN, R4, door_ramp, hood, kitchen, leaf_base, lever, mirror, curtain_rod, panels, thresholds, toilet
 from walkin import T, Walk
 
 
@@ -317,7 +317,7 @@ def winda():
     n, s = m.n, m.s
     for f in (n, s, m.e, m.w):
         f.zone(0, "plaster2"); f.zone(Y[1] - .25, "panel")
-    n.door(-sx, 1.3, 2.35, Y[0], light=.35, fr="frame_dark", rev="concrete", sur=None, leaf="drzwi_kamienica", hinge=1, canopy="concrete", name="Brama")
+    n.door(-sx, 1.3, 2.35, Y[0], light=.35, fr="frame_dark", rev="concrete", sur=None, leaf="drzwi_kamienica", hinge=1, canopy="concrete", name="Brama", mat=False); door_ramp(g, sx, z0, 1.3 + .3, Y[0])
     n.box(-sx + .92, -sx + 1.24, 1.15, 1.70, 0, .07, "metal_light", "d")              # domofon
     for j in range(5):
         for i in range(2):
@@ -484,7 +484,7 @@ def mikro():
     # parter: biuro sprzedaży, wejście, witryna z makietą
     n.shop(1.30, 8.55, 2.75, .12, "frame_dark", awning=False, sign=False, sh=.30)
     n.shop(-8.55, -4.60, 2.75, .9, "frame_dark", awning=False, sign=False, sh=.30)
-    n.door(-1.9, 1.3, 2.35, y, light=0, fr="frame_dark", rev="metal_dark", sur=None, leaf="drzwi_nowoczesne", hinge=1, canopy="metal_dark", name="Wejscie")
+    n.door(-1.9, 1.3, 2.35, y, light=0, fr="frame_dark", rev="metal_dark", sur=None, leaf="drzwi_nowoczesne", hinge=1, canopy="metal_dark", name="Wejscie", mat=False); door_ramp(g, 1.9, z0, 1.3 + .3, y)
     g.decal_on(n, 4.9, 2.55, 2.0, 2.0, 5, 0, .03, "mikro"); g.decal_on(n, -6.6, 2.72, 1.4, 1.4, 15, 0, .03, "mikro"); g.decal_on(n, -.35, 1.15, 1.25, 1.25, 6, 0, .012, "mikro")
     # elewacja: siatka malutkich okien, każde to osobne "mieszkanie", żółte i drewniane ramy
     r = random.Random(8)
@@ -656,7 +656,7 @@ def startup():
     for f in m.all():
         f.zone(0, "metal_dark"); f.zone(.45, "concrete")
     k = dict(fr="frame_dark", rev="metal_dark", sill="metal_dark")
-    n.door(-1.10, 1.45, 2.40, y, light=.45, fr="frame_dark", rev="metal_dark", leaf="drzwi_startup", hinge=1, lamp=False, name="Wejscie")
+    n.door(-1.10, 1.45, 2.40, y, light=.45, fr="frame_dark", rev="metal_dark", leaf="drzwi_startup", hinge=1, lamp=False, name="Wejscie", mat=False); door_ramp(g, 1.10, z0, 1.45 + .3, y)
     for x, w in ((-5.85, 3.9), (3.55, 3.0), (6.95, 2.8)):   # okna obok drzwi (0,38-1,83)
         n.win(-x, y + .42, w, 2.45, nx=3 if w > 3 else 2, **k)
     for x, w, v, h in ((-7.9, .7, 1.75, .6), (-4.90, 1.5, 1.05, 1.25), (0.10, 2.6, .55, 1.95), (6.0, 3.0, .55, 1.95)):
@@ -832,7 +832,7 @@ def galeria():
         f.zone(0, "metal_dark"); f.zone(.40, "white")
     k = dict(fr="frame_dark", rev="metal_dark", sill="metal_dark")
     # parter: szerokie szklane wejście pod daszkiem, dwie wielkie witryny
-    n.door(6.30, 1.55, 2.60, y, light=.55, fr="frame_dark", rev="metal_dark", leaf="drzwi_galeria", hinge=1, lamp=False, name="Wejscie")
+    n.door(6.30, 1.55, 2.60, y, light=.55, fr="frame_dark", rev="metal_dark", leaf="drzwi_galeria", hinge=1, lamp=False, name="Wejscie", mat=False); door_ramp(g, -6.30, z0, 1.55 + .3, y)
     for x, w in ((-.35, 4.3), (6.20, 3.4)):
         n.win(-x, y + .36, w, 3.10, nx=3 if w > 4 else 2, **k)
     n.box(4.75, 7.85, 3.52, 3.70, 0, 1.45, "metal_dark"); n.box(5.0, 7.6, 3.49, 3.52, .15, 1.30, "lamp", "d")
@@ -1018,7 +1018,7 @@ def klub():
     n.zone(0, "metal_dark"); n.zone(B, "brick")
     for f in (s, m.e, m.w):
         f.zone(0, "concrete"); f.zone(.6, "brick")
-    n.door(6.95, 1.50, 2.35, y, light=0, fr="frame_dark", rev="metal_dark", leaf="drzwi_klub", hinge=1, lamp=False, name="Wejscie")
+    n.door(6.95, 1.50, 2.35, y, light=0, fr="frame_dark", rev="metal_dark", leaf="drzwi_klub", hinge=1, lamp=False, name="Wejscie", mat=False); door_ramp(g, -6.95, z0, 1.50 + .3, y)
     # parter: czarne kasetony, zaślepione witryny z luksferami, pas neonu
     for u in (3.4, .2, -3.0, -6.2):
         n.box(u - 1.25, u + 1.25, .55, 3.05, 0, .07, "wood_dark"); n.box(u - 1.12, u + 1.12, .68, 2.92, .07, .10, "metal_dark")
@@ -1259,7 +1259,7 @@ def czwarte():
     n.shop(-8.55, -4.75, 2.55, 0, "frame_dark", awning=True, sign=True, sh=.5)         # u = -x: prawa strona
     n.shop(-1.10, 3.75, 2.55, .5, "frame_brown", awning=False, sign=True, sh=.5)
     n.shop(4.05, 8.60, 2.55, 1, "door", awning=True, sign=True, sh=.5)
-    n.door(-sx, 1.3, 2.35, Y[0], light=.35, fr="frame_dark", rev="stone", sur="trim", leaf="drzwi_kamienica", hinge=1, name="Brama")
+    n.door(-sx, 1.3, 2.35, Y[0], light=.35, fr="frame_dark", rev="stone", sur="trim", leaf="drzwi_kamienica", hinge=1, name="Brama", mat=False); door_ramp(g, sx, z0, 1.3 + .3, Y[0])
     g.decal_on(n, -sx - 1.12, 2.05, .46, .46, 11, 0, .012, "klatka")
     for a, b, v0, v1, d in ((-sx - 1.02, -sx - .84, .0, 2.95, .10), (-sx + .84, -sx + 1.02, .0, 2.95, .10)):
         n.box(a, b, v0, v1, 0, d, "trim", back=True)
