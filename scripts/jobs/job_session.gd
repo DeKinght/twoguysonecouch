@@ -114,7 +114,7 @@ func _count() -> void:
 		if not is_instance_valid(entry) or (entry as Node).is_queued_for_deletion():
 			continue
 		var item := entry as Grabbable
-		if _zone != null and item.holder_count == 0 and _zone.overlaps_body(item):
+		if is_delivered(item):
 			delivered_count += 1
 			delivered_value += _original_value(item)
 	total_count = _items.size()
@@ -143,7 +143,7 @@ func _rpc_status(left: float, delivered: int, total: int, value: float, placed: 
 
 ## Czy rzecz stoi już u klienta (na miejscu dostawy, przez nikogo nietrzymana).
 func is_delivered(item: Grabbable) -> bool:
-	return _zone != null and item.holder_count == 0 and _zone.overlaps_body(item)
+	return _zone != null and item.holder_count == 0 and not item.is_empty_cage() and _zone.overlaps_body(item)
 
 
 ## Stan każdej rzeczy do notesu (HUD): [{name, delivered, placed, destroyed}] w stałej
@@ -244,5 +244,15 @@ func hud_text() -> String:
 	var clock: String = format_time(time_left) if time_left > 0.0 else "PO CZASIE"
 	if is_scrap():
 		return "%s    •    Zgniecione: %d / %d    •    Za złom: %d zł" % [clock, delivered_count, total_count, projected_pay()]
-	return "%s    •    Dowiezione: %d / %d    •    Na miejscu: %d / %d    •    Za zlecenie: %d zł" % [
-		clock, delivered_count, total_count, placed_count, total_count, projected_pay()]
+	var loose: String = _runaways()
+	return "%s    •    Dowiezione: %d / %d    •    Na miejscu: %d / %d    •    Za zlecenie: %d zł%s" % [
+		clock, delivered_count, total_count, placed_count, total_count, projected_pay(), loose]
+
+
+## Kto akurat biega luzem ("    •    Łapcie: Chomik Mietek"), pusty napis = wszyscy w klatkach.
+func _runaways() -> String:
+	var names := PackedStringArray()
+	for entry in _items:
+		if is_instance_valid(entry) and (entry as Grabbable).is_empty_cage():
+			names.append((entry as Grabbable).item_name)
+	return "" if names.is_empty() else "    •    Łapcie: " + ", ".join(names)

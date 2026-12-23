@@ -174,11 +174,12 @@ func spawn_items(job: Dictionary) -> void:
 		item.roller = ItemCatalog.flag(it.get("kind", ""), "roller")
 		item.required = it.get("required", false)
 		item.scrap = item.required and job.get("scrap", false)
+		var quirk: String = ItemCatalog.quirk(it.get("kind", ""))
+		item.syncs_odd = quirk in ItemQuirk.SYNCED
 		var size: Vector3 = ItemCatalog.model_size(it["model"])
 		var at: Transform3D = _place(slot, models, size.y)
 		item.set_meta("spawned", Time.get_ticks_msec())
 		root.add_child(item)
-		var quirk: String = ItemCatalog.quirk(it.get("kind", ""))
 		if quirk != "":
 			var odd := ItemQuirk.new()
 			odd.kind = quirk

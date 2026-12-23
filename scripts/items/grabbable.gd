@@ -99,6 +99,10 @@ const BLAME_WINDOW: float = 3.0
 var net_position: Vector3
 var net_rotation: Quaternion = Quaternion.IDENTITY
 var holder_count: int = 0
+## Dziwactwa ze stanem (ItemQuirk): klatka = (1, pozycja uciekiniera) albo zera, akwarium = (ubytek wody 0..1, 0, 0, 0).
+## Pisze tylko host; replikowane, gdy syncs_odd (ustawiane przed dodaniem do drzewa).
+var odd_state: Vector4 = Vector4.ZERO
+var syncs_odd: bool = false
 
 ## Tylko host: peer_id -> {point: Vector3, target: Vector3, stamp: float}
 var holders: Dictionary = {}
@@ -611,6 +615,11 @@ func top_height() -> float:
 	return global_position.y + half_y
 
 
+## Klatka, z której zwierzak uciekł i jeszcze go nie złapano - pusta nie liczy się jako dowieziona.
+func is_empty_cage() -> bool:
+	return syncs_odd and odd_state.x == 1.0 and odd_state.y != 0.0
+
+
 func has_value() -> bool:
 	return _had_value
 
@@ -714,7 +723,10 @@ func _refresh_preview() -> void:
 
 func _setup_sync() -> void:
 	var cfg := SceneReplicationConfig.new()
-	for prop: String in [":net_position", ":net_rotation", ":holder_count", ":value", ":touched"]:
+	var props: Array[String] = [":net_position", ":net_rotation", ":holder_count", ":value", ":touched"]
+	if syncs_odd:
+		props.append(":odd_state")
+	for prop: String in props:
 		var path := NodePath(prop)
 		cfg.add_property(path)
 		cfg.property_set_replication_mode(path, SceneReplicationConfig.REPLICATION_MODE_ALWAYS)

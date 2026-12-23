@@ -154,6 +154,15 @@ Wytrzymałość 100 = norma, im mniej, tym łatwiej coś uszkodzić. Modele: `to
 | Waga, która kłamie | `m_waga` | `waga_lekarska` | 0,55 x 1,86 x 0,58 | 26-38 | 350-1400 | 80 | Siłownia |
 | Worek z kierownikiem | `m_worek` | `worek_treningowy` | 0,98 x 2,05 x 0,88 | 55-75 | 400-1500 | 250 | Siłownia |
 | Białko 10 kg (beton) | `m_odzywka` | `odzywka` | 0,44 x 0,48 x 0,41 | 10-13 | 120-480 | 150 | Siłownia |
+| Akwarium z zamkiem | `m_akwarium_xl` | `akwarium_duze` | 1,26 x 1,21 x 0,57 | 78-104 | 1800-5600 | 45 | Sklep zoologiczny |
+| Kula ze złotą rybką | `m_kula` | `akwarium_kula` | 0,36 x 0,29 x 0,37 | 9-13 | 250-900 | 22 | Sklep zoologiczny |
+| Papuga Henryk | `m_papuga` | `klatka_papuga` | 0,60 x 1,20 x 0,60 | 10-15 | 1500-5200 | 60 | Sklep zoologiczny |
+| Chomik Mietek | `m_chomik` | `klatka_chomik` | 0,77 x 0,55 x 0,45 | 7-11 | 200-850 | 60 | Sklep zoologiczny |
+| Wąż Zygmunt | `m_waz` | `terrarium_waz` | 0,92 x 0,51 x 0,50 | 30-42 | 1400-4800 | 45 | Sklep zoologiczny |
+| Kanapa dla psa | `m_kanapa_psa` | `kanapa_dla_psa` | 0,94 x 0,59 x 0,58 | 12-18 | 600-2600 | 110 | Sklep zoologiczny |
+| Buda willowa | `m_buda` | `buda_willa` | 1,08 x 1,12 x 0,97 | 34-48 | 500-2200 | 130 | Sklep zoologiczny |
+| Drapak z kotem | `m_drapak` | `drapak` | 0,73 x 1,61 x 0,61 | 20-29 | 400-1700 | 90 | Sklep zoologiczny |
+| Karma 15 kg | `m_karma` | `karma_dla_psa` | 0,46 x 0,71 x 0,27 | 15-16 | 80-260 | 200 | Sklep zoologiczny |
 
 ## Gotowe z `nowe_assety`, używane w zleceniach
 

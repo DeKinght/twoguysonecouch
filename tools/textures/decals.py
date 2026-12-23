@@ -715,6 +715,44 @@ def before_after():
     return im
 
 
+def paw_sign():
+    im = banner([(300, "ŁAPA W ŁAPĘ", 66, "hud", None), (372, "sklep zoologiczny", 44, "handwriting", YEL)], (34, 104, 112, 255)); d = ImageDraw.Draw(im)
+    E(d, 256, 222, 50, 40, CREAM)
+    for x, y in ((184, 180), (228, 142), (284, 142), (328, 180)):
+        E(d, x, y, 21, 27, CREAM)
+    return im
+
+
+def wanted():
+    """List gończy za chomikiem."""
+    im = banner([(128, "POSZUKIWANY", 60, "hud", INKD), (372, "CHOMIK MIETEK", 44, "hud", RED), (416, "uzbrojony w zęby", 36, "handwriting", INKD)], (240, 220, 170, 255)); d = ImageDraw.Draw(im); F_ = (206, 132, 62, 255)
+    for q in (-1, 1):
+        E(d, 256 + q * 54, 184, 22, 24, F_); E(d, 256 + q * 54, 186, 12, 14, (238, 160, 160, 255))
+    E(d, 256, 246, 82, 74, F_); E(d, 256, 276, 52, 40, CREAM)
+    for q in (-1, 1):
+        E(d, 256 + q * 34, 230, 12, 14, INKD); E(d, 256 + q * 30, 226, 4, 5, CREAM); d.line([((256 + q * 56) * K, 204 * K), ((256 + q * 20) * K, 216 * K)], fill=INKD, width=8 * K)
+    E(d, 256, 256, 10, 7, (220, 110, 110, 255)); R(d, 246, 276, 266, 298, (255, 255, 255, 255), 3)
+    return im
+
+
+ZOO = [
+    paw_sign,
+    wanted,
+    lambda: notice("RYBKI", ["Nie pukać.", "One też", "nie pukają", "do was."], (30, 100, 150, 255), 64),
+    lambda: banner([(200, "NIE PRZECHYLAĆ", 56, "hud", None), (290, "TU SIĘ PŁYWA", 62, "hud", YEL), (366, "~ ~ ~ ~", 60, "handwriting", None)], (30, 100, 150, 255)),
+    lambda: notice("PAPUGA HENRYK", ["Mówi. Za dużo.", "Zna wasze", "hasło do banku."], (40, 120, 60, 255), 52),
+    lambda: notice("WĄŻ ZYGMUNT", ["Łagodny.", "Tylko się", "przytula.", "Długo."], RED, 58),
+    lambda: banner([(178, "CHRUPEK", 98, "hud", None), (276, "karma 15 kg", 62, "hud", YEL), (356, "smak: listonosz", 54, "handwriting", None)], (190, 84, 30, 255)),
+    lambda: notice("CENNIK", ["rybka: 5 zł", "druga: urodzi się", "żółw: w ratach", "(ma czas)"], (34, 104, 112, 255), 54),
+    lambda: plate("ZAPLECZE", "wchodzić cicho, śpią", (34, 104, 112, 255)),
+    lambda: banner([(206, "REKS", 128, "hud", INKD), (320, "właściciel", 64, "handwriting", RED)], CREAM),
+    lambda: notice("ZASADY", ["Klatki zamykamy.", "Zygmunta liczymy", "dwa razy", "dziennie."], INKD, 54),
+    lambda: notice("PROMOCJA", ["Kup dwa chomiki,", "za miesiąc", "masz czternaście."], (196, 130, 20, 255), 54),
+    lambda: banner([(188, "ŚWIEŻE", 92, "hud", None), (288, "ROBAKI", 104, "hud", YEL), (368, "same przyszły", 52, "handwriting", None)], (74, 104, 40, 255)),
+    lambda: notice("ODDAM", ["kota w dobre ręce.", "Kot się nie zgadza.", "Pomocy."], (140, 60, 110, 255), 52),
+    lambda: notice("ŻÓŁW", ["uciekł w marcu.", "Jest już", "przy kasie."], (74, 104, 40, 255), 60),
+    lambda: banner([(200, "FRYZJER", 96, "hud", None), (296, "dla psów", 66, "hud", YEL), (366, "pan też siada", 50, "handwriting", None)], (150, 60, 110, 255)),
+]
 GYM = [
     lambda: banner([(180, "ŻELAZNY KEFIR", 72, "hud", YEL), (264, "siłownia", 62, "hud", None), (346, "masa albo kasa", 54, "handwriting", None)], (42, 40, 44, 255)),
     before_after,
@@ -770,7 +808,7 @@ SCRAP = [
     lambda: plate("OPONY", "letnie. Już wszystkie", (92, 58, 36, 255)),
     lambda: banner([(230, "10 zł", 170, "hud", INKD), (350, "za dwa", 56, "handwriting", (150, 38, 34, 255))], CREAM),
 ]
-SHEETS = {"silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+SHEETS = {"zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def main():

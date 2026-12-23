@@ -1,4 +1,4 @@
-# Tekstury do zleceń - prompty do Gemini (237 sztuk)
+# Tekstury do zleceń - prompty do Gemini (253 sztuk)
 
 Każdy prompt działa sam: skopiuj cały blok. Jeden prompt = jeden obraz, proporcje **1:1**, najlepiej 2K.
 
@@ -1482,4 +1482,104 @@ A flat horizontal sign with rounded corners, magenta pink background: huge cream
 
 ```text
 A cream paper notice pinned with a brass pin, coloured header bar with the word "BIEŻNIA", below handwritten black lines: "Od 2019 roku", "nikt nie dobiegł.", "Ale próbujcie.". Black header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+## O. Sklep zoologiczny: szyldy i kartki (16)
+
+Tło magentowe, jak wyżej.
+
+### 238. `zoolog_0.png` - szyld sklepu (1:1)
+
+```text
+A square teal shop sign: a big cream paw print in the upper half, below it chunky cream letters "ŁAPA W ŁAPĘ" and yellow handwriting "sklep zoologiczny". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 239. `zoolog_1.png` - list gończy (1:1)
+
+```text
+A square old yellowed wanted poster: headline "POSZUKIWANY", mug shot of an angry orange hamster with bushy eyebrows and one big tooth, red "CHOMIK MIETEK", handwriting "uzbrojony w zęby". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 240. `zoolog_2.png` - rybki (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "RYBKI", below handwritten black lines: "Nie pukać.", "One też", "nie pukają", "do was.". Blue header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 241. `zoolog_3.png` - nie przechylać (1:1)
+
+```text
+A flat horizontal sign with rounded corners, medium blue background: cream "NIE PRZECHYLAĆ", yellow "TU SIĘ PŁYWA", a wavy line below. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 242. `zoolog_4.png` - papuga Henryk (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "PAPUGA HENRYK", below handwritten black lines: "Mówi. Za dużo.", "Zna wasze", "hasło do banku.". Green header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 243. `zoolog_5.png` - wąż Zygmunt (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "WĄŻ ZYGMUNT", below handwritten black lines: "Łagodny.", "Tylko się", "przytula.", "Długo.". Red header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 244. `zoolog_6.png` - karma (1:1)
+
+```text
+A flat horizontal sign with rounded corners, burnt orange background: huge cream "CHRUPEK", yellow "karma 15 kg", handwriting "smak: listonosz". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 245. `zoolog_7.png` - cennik (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "CENNIK", below handwritten black lines: "rybka: 5 zł", "druga: urodzi się", "żółw: w ratach", "(ma czas)". Teal header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 246. `zoolog_8.png` - zaplecze (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, dark teal background, big cream text "ZAPLECZE" and smaller "wchodzić cicho, śpią". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 247. `zoolog_9.png` - buda (1:1)
+
+```text
+A flat horizontal sign with rounded corners, cream background: huge black "REKS", red handwriting "właściciel". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 248. `zoolog_10.png` - zasady (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "ZASADY", below handwritten black lines: "Klatki zamykamy.", "Zygmunta liczymy", "dwa razy", "dziennie.". Black header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 249. `zoolog_11.png` - promocja (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "PROMOCJA", below handwritten black lines: "Kup dwa chomiki,", "za miesiąc", "masz czternaście.". Orange header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 250. `zoolog_12.png` - robaki (1:1)
+
+```text
+A flat horizontal sign with rounded corners, moss green background: cream "ŚWIEŻE", huge yellow "ROBAKI", handwriting "same przyszły". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 251. `zoolog_13.png` - oddam kota (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "ODDAM", below handwritten black lines: "kota w dobre ręce.", "Kot się nie zgadza.", "Pomocy.". Magenta header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 252. `zoolog_14.png` - żółw (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "ŻÓŁW", below handwritten black lines: "uciekł w marcu.", "Jest już", "przy kasie.". Moss green header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 253. `zoolog_15.png` - fryzjer (1:1)
+
+```text
+A flat horizontal sign with rounded corners, magenta pink background: huge cream "FRYZJER", yellow "dla psów", handwriting "pan też siada". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```
