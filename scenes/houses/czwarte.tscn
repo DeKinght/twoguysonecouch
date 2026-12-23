@@ -1019,7 +1019,7 @@ kind = "m_fotel"
 only_models = PackedStringArray("fotel_uszak")
 
 [node name="Gazety" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=749526042]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.52, 12.45, 1.28)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.79, 12.45, 1.26)
 script = ExtResource("8")
 kind = "m_gazety"
 

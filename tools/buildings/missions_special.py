@@ -309,13 +309,13 @@ def funeral_inside(g, x0, x1, z0, z1, y, c):
     q("Katafalk", "m_katafalk", -7.35, py, za, 90); q("TrumnaGlowna", "m_trumna", -7.35, py, za, 90, "Katafalk")
     q("KandelabrL", "m_kandelabr", -6.45, py, -.62, 90); q("KandelabrP", "m_kandelabr", -8.15, py, 2.25, 90)
     q("WieniecA", "m_wieniec", -8.05, y, -1.75, 90); q("WieniecB", "m_wieniec", -6.55, y, -1.90, 40)
-    q("Fisharmonia", "m_fisharmonia", -7.65, y, Z1 - .36, 180); q("Zegar", "m_zegar", -.75, y, Z1 - .32, 180); q("Kwietnik", "m_kwietnik", 1.45, y, Z1 - .45, 180); q("Parasole", "m_parasole", 1.62, y, Z0 + .35)
+    q("Fisharmonia", "m_fisharmonia", -7.65, y, Z1 - .36, 180); q("Zegar", "m_zegar", -.75, y, Z1 - .32, 180); q("Kwietnik", "m_kwietnik", .35, y, Z1 - .45, 180); q("Parasole", "m_parasole", 1.62, y, Z0 + .35)
     q("TrumnaDab", "m_trumna", 3.85, y + .48, -1.35, 90, only=("trumna_debowa",)); q("TrumnaTurbo", "m_trumna", 5.65, y + .48, -1.35, 90, only=("trumna_turbo",))
     for i, x in enumerate((4.55, 5.55, 6.55)):
         q(f"Urna{i + 1}", "m_urna", x, y + .95, zb - .20, 180)
     q("Aniol", "m_aniol", 8.12, y, .62, 235); q("Nagrobek", "m_nagrobek", 7.95, y, -1.85, 300)
     q("Biurko", "biurko_drewniane", 6.6, y, 2.75, 180); q("Fotel", "fotel_biurowy", 6.6, y, 3.55, 180); q("Maszyna", "m_maszyna_pisania", 6.6, y, 2.75, 180, "Biurko"); q("Krzeslo", "m_krzeslo", 6.1, y, 1.90, 0)
-    q("Kanapa", "m_chesterfield", 3.45, y, Z1 - .62, 180); q("Akta", "szafka_na_dokumenty", 8.10, y, 3.62, 180); q("Globus", "m_globus", 8.2, y, 1.90, 270)
+    q("Kanapa", "m_chesterfield", 4.15, y, Z1 - .62, 180); q("Akta", "szafka_na_dokumenty", 8.10, y, 3.62, 180); q("Globus", "m_globus", 8.2, y, 1.90, 270)
     g.zones = [(X0, X1, y - .1, c, Z0, Z1)]
 
 

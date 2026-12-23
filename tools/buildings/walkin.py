@@ -71,6 +71,9 @@ class WalkFacade(Facade):
         c = p[0] if ax == "x" else p[2]
         a = sorted((p[2], q[2]) if ax == "x" else (p[0], q[0]))
         o = Open(ax, float(c), a[0], a[1], v0, v1, kind)
+        for q in self.g.openings:   # np. okno zachodzące na drzwi zastawia przejście
+            if q.axis == ax and abs(q.c - o.c) < .05 and min(q.a1, o.a1) - max(q.a0, o.a0) > .01 and min(q.y1, o.y1) - max(q.y0, o.y0) > .01:
+                print(f"UWAGA {self.g.name}: {kind} {a[0]:.2f}-{a[1]:.2f} zachodzi na {q.kind} {q.a0:.2f}-{q.a1:.2f} (ściana {ax} = {c:.2f})")
         self.g.openings.append(o)
         return o
 

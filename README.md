@@ -135,6 +135,7 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
 - Ekran wczytywania: `ui/loading_screen.gd` (start gry w `Net._load_level`, zlecenie w `hq_level.gd`). Póki stoi, gracze nie
   sterują postacią. Naklejki: `tools/preview/loading_art.tscn`, potem `tools/ui/wczytywanie.py`.
 - Ikona gry: `assets/ui/ikona.svg` (`tools/ui/ikony.py`), z niej `tools/ui/ikona_gry.py` robi `icon.png`, `icon.ico` i `assets/ui/start.png`.
+- Czy przez każde drzwi w domach ze zleceń da się wejść: `tools/preview/house_door_check.tscn` (uruchom po zmianie mebli, okien albo drzwi).
 - Dojście do towaru w sklepie sprawdza `tools/preview/shop_reach_check.tscn` (uruchom po przestawieniu mebli).
 
 ## Mapa i modele

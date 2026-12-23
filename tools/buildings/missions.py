@@ -489,9 +489,9 @@ def rozwod_inside(g, x0, xm, x1, z0, z1, gz0, gz1, y0, y1, c0, c1):
     toilet(g, "SedesParter", .38, y0, Z1 - .37, 180)
     g.prop("UmywalkaParter", sk, H0 + .27, y0, 3.35, 90, .85)
     mirror(g, "x", H0, 1, 3.35, y0 + 1.30, .42, .62)
-    toilet(g, "SedesPietro", 1.42, y1, Z0 + .37, 0)
-    g.prop("UmywalkaPietro", sk, 1.45, y1, sz0 - .18 - .28, 180, .95)
-    mirror(g, "z", sz0 - .18, -1, 1.45, y1 + 1.32, .50, .62)
+    toilet(g, "SedesPietro", 2.60, y1, Z0 + .37, 0)
+    g.prop("UmywalkaPietro", sk, 1.76, y1, sz0 - .18 - .28, 180, .95)
+    mirror(g, "z", sz0 - .18, -1, 1.76, y1 + 1.32, .50, .62)
     shower(g, X1 - .92, X1, sz0 - .18 - .92, sz0 - .18, y1)
     # grzejniki pod oknami
     g.radiator("z", Z0, 1, -3.8, y0, 1.6)
@@ -836,9 +836,9 @@ def babcia_inside(g, x0, x1, z0, z1, y, c):
         q(f"Krzeslo{i + 1}", "m_krzeslo", x, y, z, w)
     q("Lodowka", "m_lodowka", X0 + 2.86, y, Z1 - .42, 180)
     q("Mikrofala", "m_mikrofalowka", X0 + .32, y + .90, Z1 - .24, 180)
-    q("Lozko", "m_lozko", 3.75, y, -1.40, 180)
-    q("NocnaL", "m_szafka_nocna", 2.55, y, -.52, 180)
-    q("Lampka", "lampka_biurkowa", 2.55, y, -.52, 180, "NocnaL")
+    q("Lozko", "m_lozko", 3.36, y, -1.40, 180)
+    q("NocnaL", "m_szafka_nocna", 2.16, y, -.52, 180)
+    q("Lampka", "lampka_biurkowa", 2.16, y, -.52, 180, "NocnaL")
     q("Szafa", "m_szafa", X1 - .38, y, -2.62, 270)
     q("Skrzynia", "m_skrzynia", 1.55, y, -3.00, 0)
     q("Pianino", "m_pianino", 3.40, y, 2.60, 90)
@@ -852,10 +852,10 @@ def babcia_inside(g, x0, x1, z0, z1, y, c):
     gz, sl, bx, bo, wa = ("m_gazety", "gazety"), ("m_sloiki", "sloiki"), ("pudlo", "box_taped"), ("pudlo", "tote_yellow"), ("m_walizka", "walizka")
     kr, mp = ("m_krasnal", "krasnal"), ("m_maszyna_pisania", "maszyna_do_pisania")
     S = [(-.62, -.30, 90, [bx, bx, gz, bo]), (.60, -.45, 90, [gz, gz, gz, gz]), (.12, .15, 0, [bx, gz, bx, gz]), (-.55, .75, 90, [gz, gz, bx, gz]),
-         (.62, .95, 90, [bx, bx, bx]), (.05, 1.15, 0, [gz, gz, gz]), (.60, 3.0, 90, [sl, sl, bx]), (-.62, 3.35, 90, [gz, gz, gz, mp]),
+         (.62, .95, 90, [bx, bx, bx]), (.05, 1.15, 0, [gz, gz, gz]), (.62, 1.60, 90, [sl, sl, bx]), (-.62, 3.35, 90, [gz, gz, gz, mp]),
          (-5.85, -.55 + .0, 90, [gz, gz, gz, kr]), (-2.70, -2.98, 0, [bx, gz, bx]), (-2.05, -2.98, 0, [gz, gz, gz, gz]), (-2.75, -1.10, 20, [bx, gz]),
          (-5.75, .82, 0, [sl, sl, sl]), (-5.15, .82, 0, [gz, gz, bx, gz]), (-1.40, .80, 0, [bx, bx, gz]), (-1.38, 3.45, 90, [sl, sl]), (-1.95, .78, 0, [gz, gz, gz]),
-         (5.75, -.62, 0, [bx, gz, bx, gz]), (5.0, -3.0, 0, [gz, gz, gz]), (4.0, -3.02, 0, [bx, bx]), (5.25, 2.55, 0, [bx, bx, gz]), (4.55, 2.72, 0, [gz, gz, gz, kr]), (5.70, 2.05, 0, [sl, sl]), (5.35, .20 + .1, 0, [bx, gz])]
+         (5.75, -.62, 0, [bx, gz, bx, gz]), (5.0, -3.0, 0, [gz, gz, gz]), (4.0, -3.02, 0, [bx, bx]), (5.25, 2.55, 0, [bx, bx, gz]), (4.55, 2.72, 0, [gz, gz, gz, kr]), (5.70, 2.05, 0, [sl, sl]), (5.72, .22, 0, [bx, gz])]
     for i, (x, z, w, it) in enumerate(S):
         stack(g, f"Stos{chr(65 + i)}", it, x, z, y, w)
     q("Dywan", "dywan", 1.9, y, 1.35, 90)

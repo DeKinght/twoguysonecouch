@@ -406,7 +406,7 @@ script = ExtResource("7")
 kind = "m_krzeslo_skladane"
 
 [node name="Skladak" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1882236533]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1.95, 0.15, -2.15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.86, 0.15, -1.72)
 script = ExtResource("7")
 kind = "m_rower_skladany"
 

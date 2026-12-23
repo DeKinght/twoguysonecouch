@@ -625,7 +625,7 @@ script = ExtResource("8")
 kind = "m_monstera"
 
 [node name="Hoker" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=108522679]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -7.4, 0.12, 0.5)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.75, 0.12, 0.5)
 script = ExtResource("8")
 kind = "m_hoker"
 

@@ -1215,13 +1215,13 @@ model = ExtResource("9")
 model_scale = 0.85
 
 [node name="SedesPietro" type="StaticBody3D" parent="Shell" unique_id=74537601]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.42, 3.35446, -2.95)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 3.35446, -2.95)
 script = ExtResource("7")
 model = ExtResource("8")
 model_scale = 0.85
 
 [node name="UmywalkaPietro" type="StaticBody3D" parent="Shell" unique_id=343192205]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1.45, 3.40157, -1.91)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1.76, 3.40157, -1.91)
 script = ExtResource("7")
 model = ExtResource("9")
 model_scale = 0.95

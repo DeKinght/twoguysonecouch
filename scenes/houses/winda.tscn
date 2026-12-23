@@ -1072,7 +1072,7 @@ script = ExtResource("8")
 kind = "m_wersalka"
 
 [node name="Akordeon" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=227246253]
-transform = Transform3D(-0.93969, 0, 0.34202, 0, 1, 0, -0.34202, 0, -0.93969, -5.05, 12.15, 1.1)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -6.38, 12.15, -0.85)
 script = ExtResource("8")
 kind = "m_akordeon"
 

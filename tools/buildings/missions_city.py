@@ -420,7 +420,7 @@ def flat_m4(g, x0, z0, z1, y, c):
     q("Fortepian", "m_fortepian", -3.75, y, -.95, 180)
     q("Mebloscianka", "m_mebloscianka", xb + h + .245, y, -1.30, 90)
     q("Wersalka", "m_wersalka", -3.72, y, zb - h - .47, 180)
-    q("Akordeon", "m_akordeon", -5.05, y, 1.10, 160)
+    q("Akordeon", "m_akordeon", -6.38, y, -.85, 90)
     q("Kwietnik", "m_kwietnik", -5.02, y, -2.02, 20)
     q("FotelBlok", "m_fotel", -1.76, y, -.08, 270, only=("fotel_rozkladany",))
     # pokój dziecka, które ma 34 lata
@@ -593,7 +593,7 @@ def micro_inside(g, x0, z0, z1, y, c):
     q("Stolik", "m_stolik_skladany", -7.12, y, 2.62, 90)
     q("Laptop", "komputer", -7.12, y, 2.62, 0, "Stolik")
     q("Krzeslo", "m_krzeslo_skladane", -6.42, y, 2.70, 270)
-    q("Skladak", "m_rower_skladany", 1.95, y, -2.15, 90)
+    q("Skladak", "m_rower_skladany", 2.86, y, -1.72, 0)
     q("MonsteraHall", "m_monstera", .92, y, -.72)
     q("Walizka", "m_walizka", -8.15, y + 2.46, k1 + h + .20, 0)
     q("Karton1", "pudlo", -7.35, y + 2.46, k1 + h + .21, 0, only=("box_taped",))
@@ -657,7 +657,7 @@ def startup():
         f.zone(0, "metal_dark"); f.zone(.45, "concrete")
     k = dict(fr="frame_dark", rev="metal_dark", sill="metal_dark")
     n.door(-1.10, 1.45, 2.40, y, light=.45, fr="frame_dark", rev="metal_dark", leaf="drzwi_startup", hinge=1, lamp=False, name="Wejscie")
-    for x, w in ((-5.85, 3.9), (3.10, 3.6), (6.95, 2.8)):
+    for x, w in ((-5.85, 3.9), (3.55, 3.0), (6.95, 2.8)):   # okna obok drzwi (0,38-1,83)
         n.win(-x, y + .42, w, 2.45, nx=3 if w > 3 else 2, **k)
     for x, w, v, h in ((-7.9, .7, 1.75, .6), (-4.90, 1.5, 1.05, 1.25), (0.10, 2.6, .55, 1.95), (6.0, 3.0, .55, 1.95)):
         s.win(x, y + v, w, h, nx=1 if w < 1 else 3 if w > 2 else 2, **k)
@@ -756,7 +756,7 @@ def startup_inside(g, x0, x1, z0, z1, y, c):
         q(f"Fotel{i}", "fotel_biurowy", x - .05 + .06 * i, y, -.72, 180 + (i - 1) * 22)
     q("Drukarka", "m_drukarka", X1 - .38, y, .72, 270)
     q("Jednorozec", "m_jednorozec", 2.72, y, .56, 180)
-    q("Automat", "m_automat", .75, y, Z0 + .45, 0)
+    q("Automat", "m_automat", -.85, y, Z0 + .45, 0)
     q("RoslinaOpen", "roslina_doniczkowa", 6.9, y, .85); q("LaptopLada", "komputer", 1.75, y + 1.05, .75, 180, only=("laptop_open",))
     # akwarium
     q("StolAkwarium", "m_stol", 6.35, y, 2.85, 0)
@@ -971,7 +971,7 @@ def gallery_inside(g, x0, x1, z0, z1, y, c):
     q("NeonLajk", "m_neon", 4.70, y, 3.70, 150); q("Manekin", "m_manekin", 8.10, y, 1.30, 270)
     # hol
     q("Ekspres", "komputer", -7.15, y + 1.06, -.16, 180, only=("laptop_open",))
-    q("Fikus", "m_monstera", -4.55, y, -2.02); q("Hoker", "m_hoker", -7.40, y, .50, 180)
+    q("Fikus", "m_monstera", -4.55, y, -2.02); q("Hoker", "m_hoker", -6.75, y, .50, 180)
     # magazyn
     q("Skrzynia1", "m_skrzynia_sztuki", -5.95, y, zb + h + .34, 0); q("Skrzynia2", "m_skrzynia_sztuki", -7.98, y, -2.18, 0)
     q("Karton1", "pudlo", -4.35, y, 1.42, 0, only=("box_taped",)); q("Karton2", "pudlo", -4.35, y, 1.42, 0, "Karton1", only=("box_taped",)); q("Folia", "folia", -4.95, y, 1.40, 0)
@@ -1593,7 +1593,7 @@ def flat4(g, x0, z0, z1, y, c):
     q("Wiolonczela", "m_wiolonczela", -1.62, y, -2.12, 340)
     q("Lampa", "m_lampa", -5.02, y, -2.12)
     q("Fotel", "m_fotel", -1.95, y, .15, 215, only=("fotel_uszak",))
-    q("Gazety", "m_gazety", -2.52, y, 1.28, 0)
+    q("Gazety", "m_gazety", -3.79, y, 1.26, 0)
     # sypialnia
     q("Lozko", "m_lozko", X0 + 1.10, y, -.70, 90)
     q("Nocna1", "m_szafka_nocna", X0 + .26, y, -1.92, 90); q("Nocna2", "m_szafka_nocna", X0 + .26, y, .52, 90)
