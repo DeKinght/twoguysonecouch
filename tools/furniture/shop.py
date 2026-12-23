@@ -13,11 +13,10 @@ import sys
 import build as B
 from build import F, I, V, Facade
 
-from gear import CROP, G, TAU
+from gear import CROP, G, TAU, bill
 
 OUT = "assets/models/sklep"
 A = "sklep"
-POSTER = (.08, .016, .92, .984)
 ALL = {}
 
 for _k, _c, _r in (("sk_granat", (.21, .34, .43), .65), ("sk_sosna", (.90, .66, .38), .85), ("sk_plyta", (.80, .60, .38), .9), ("sk_dziura", (.30, .21, .15), .95)):
@@ -33,13 +32,13 @@ def side(g, x, y, z, n):
     return Facade(g, V(x, y, z), V(*n), 1, 0, 1, "@stal")
 
 
-def sign(g, w, cell, y=0.0, z=0.0, crop=CROP, t=.03, rim="drewno_ciemne", x=0.0):
+def sign(g, w, cell, y=0.0, z=0.0, crop=CROP, t=.03, rim="drewno_ciemne", x=0.0, atlas=A):
     """Szyld w ramie: y = dolna krawędź."""
     h = w * (crop[3] - crop[1]) / (crop[2] - crop[0])
     e = .022
     g.pad(x - w / 2 - e, x + w / 2 + e, y, y + h + 2 * e, z, z + t, rim, .010)
     f = g.front(z + t, x)
-    g.tag(f, 0, y + e + h / 2, w, cell, .0015, crop, A)
+    g.tag(f, 0, y + e + h / 2, w, cell, .0015, crop, atlas)
     return h + 2 * e
 
 
@@ -360,11 +359,10 @@ def wycieraczka(g):
 @item
 def potykacz(g):
     """Potykacz przy wejściu: nowa dostawa po każdym zleceniu."""
-    h = .60 * (POSTER[3] - POSTER[1]) / (POSTER[2] - POSTER[0])
     for ry in (0, 180):
         with g.at((0, .02, 0), ry=ry):
             with g.at((0, 0, .20), rx=-13):
-                sign(g, .56, 6 if ry == 0 else 5, .10, -.012, POSTER, .024, "drewno_jasne")
+                sign(g, .54, 0, .10, -.012, bill(10 if ry == 0 else 9), .024, "drewno_jasne", atlas="plakaty")
                 for x in (-.27, .27):
                     g.pad(x - .02, x + .02, 0, .16, -.014, .014, "drewno_jasne", .006)
     g.tube([(-.25, .30, -.14), (-.25, .30, .14)], .004, "stal", 6); g.tube([(.25, .30, -.14), (.25, .30, .14)], .004, "stal", 6)
@@ -387,14 +385,13 @@ def paczki_poczta(g):
         g.pad(-.075, .035, 0, .018, -.012, .012, "zolty", .005); g.pad(.03, .075, .006, .009, -.008, .008, "stal", .001)
 
 
-for _n, _w, _c, _p in (("plakat_kask", .56, 4, 1), ("plakat_nogi", .56, 5, 1), ("plakat_dostawa", .56, 6, 1), ("plakat_szef", .56, 11, 1), ("kalendarz", .42, 15, 1),
-                       ("tab_promocja", .62, 2, 0), ("tab_bojler", .52, 3, 0), ("tab_monitoring", .40, 7, 0), ("tab_zwroty", .58, 9, 0), ("tab_dni", .84, 10, 0), ("tab_duze", .84, 12, 0), ("tab_ekipa", .96, 13, 0)):
+for _n, _w, _c, _p in (("plakat_kask", .50, 8, 1), ("plakat_nogi", .50, 9, 1), ("plakat_dostawa", .50, 10, 1), ("plakat_szef", .54, 12, 1), ("kalendarz", .42, 13, 1), ("tab_dni", .56, 11, 1),
+                       ("tab_promocja", .62, 2, 0), ("tab_bojler", .52, 3, 0), ("tab_monitoring", .40, 7, 0), ("tab_zwroty", .58, 9, 0), ("tab_duze", .84, 12, 0), ("tab_ekipa", .96, 13, 0)):
     def _f(g, w=_w, c=_c, p=_p, n=_n):
-        sign(g, w, c, 0, .002, POSTER if p else CROP, .022, {"plakat_kask": "bl_biala", "plakat_szef": "czarny", "kalendarz": "papier"}.get(n, "drewno_jasne" if p else "drewno_ciemne"))
-        if n == "kalendarz":
-            h = w * (POSTER[3] - POSTER[1]) / (POSTER[2] - POSTER[0]) + .044
-            for i in range(9):
-                g.ring((-.16 + i * .04, h - .006, .014), (1, 0, 0), .012, .002, "stal", 12, 6)
+        rim = {"plakat_kask": "bl_biala", "plakat_szef": "czarny", "tab_dni": "czarny", "kalendarz": "papier"}.get(n, "drewno_jasne" if p else "drewno_ciemne")
+        h = sign(g, w, 0 if p else c, 0, .002, bill(c) if p else CROP, .022, rim, atlas="plakaty" if p else A)
+        if n == "kalendarz":                                           # gwóźdź i sznurek
+            g.tube([(-.12, h - .02, .014), (0, h + .07, .010), (.12, h - .02, .014)], .003, "sznur", 6); g.turn(0, h + .07, 0, [(.004, 0), (.004, .02), (.010, .022), (0, .026)], "stal", 10, (0, 0, 1))
     _f.__name__ = _n
     item(_f)
 

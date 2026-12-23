@@ -3,7 +3,7 @@
     python tools/furniture/staff.py [nazwa ...]      potem import w Godocie
 
 Te same klocki i zasady co gear.py i shop.py: metry, środek podstawy w (0, 0, 0), przód w stronę +Z; rzeczy na ścianę
-mają ścianę w z = 0. Napisy: atlas "ekipa" (tools/textures/decals.py). Miejsca w pokoju: scripts/levels/staff_room.gd.
+mają ścianę w z = 0. Napisy: atlas "ekipa" i "plakaty" (tools/textures/posters.py). Miejsca w pokoju: scripts/levels/staff_room.gd.
 """
 import math
 import os
@@ -14,8 +14,7 @@ import numpy as np
 
 import build as B
 from build import F, I, V, Facade
-from gear import CROP, G, TAU
-from shop import POSTER
+from gear import CROP, G, TAU, bill
 
 OUT = "assets/models/ekipa"
 A = "ekipa"
@@ -452,10 +451,10 @@ def garderoba(g):
     g.tube([(W + .075, 1.46, .05), (W + .075, 1.52, .05), (W + .045, 1.54, .05)], .009, "drewno_ciemne", 10, .03); g.turn(W + .075, .70, .05, [(0, 0), (.006, .01), (.020, .10), (.032, .40), (.030, .62), (.012, .70), (.010, .76), (0, .76)], "bl_czerwona", 16)
 
 
-def _board(g, w, cell, y=0.0, z=0.0, crop=CROP, rim="sk_sosna", t=.024):
+def _board(g, w, cell, y=0.0, z=0.0, crop=CROP, rim="sk_sosna", t=.024, atlas=A):
     h = w * (crop[3] - crop[1]) / (crop[2] - crop[0])
     g.pad(-w / 2 - .02, w / 2 + .02, y, y + h + .04, z, z + t, rim, .009)
-    g.tag(g.front(z + t), 0, y + .02 + h / 2, w, cell, .0015, crop, A)
+    g.tag(g.front(z + t), 0, y + .02 + h / 2, w, cell, .0015, crop, atlas)
     return h + .04
 
 
@@ -639,12 +638,12 @@ def tablica_korkowa(g):
     g.pad(-W, W, 0, H, .004, .024, "futro", .004); g.pad(-W + .01, W - .01, .01, H - .01, .020, .028, "sznur", .002)
     for a, b, c, d in ((-W - .03, W + .03, -.03, .025), (-W - .03, W + .03, H - .025, H + .03), (-W - .03, -W + .025, -.03, H + .03), (W - .025, W + .03, -.03, H + .03)):
         g.pad(a, b, c, d, 0, .042, "drewno_ciemne", .010)
-    for i, (u, v, w, cell, r) in enumerate(((-.49, .55, .36, 4, 2), (-.10, .62, .32, 11, -3), (.22, .60, .26, 13, 5), (.50, .56, .27, 12, -4))):
-        h = w * (POSTER[3] - POSTER[1]) / (POSTER[2] - POSTER[0])
+    for i, (u, v, w, cell, r) in enumerate(((-.50, .60, .34, 5, 2), (-.12, .64, .33, 4, -3), (.22, .63, .31, 7, 4), (.53, .62, .28, 6, -4))):
+        h = w * 1.5
         with g.at((u, v, .0285), rz=r):
-            g.bar(-w / 2, w / 2, -h / 2, h / 2, 0, .003, "papier", .001); g.tag(g.front(.003), 0, 0, w, cell, .0008, POSTER, A)
+            g.bar(-w / 2, w / 2, -h / 2, h / 2, 0, .003, "papier", .001); g.tag(g.front(.003), 0, 0, w, 0, .0008, bill(cell), "plakaty")
             g.turn(0, h / 2 - .018, .003, [(.006, 0), (.006, .008), (.011, .012), (.011, .018), (0, .022)], ("bl_czerwona", "zolty", "bl_niebieska", "bl_zielona")[i], 14, (0, 0, 1))
-    for u, v, w, cell, r in ((-.46, .16, .34, 9, -4), (.42, .20, .30, 3, 3)):
+    for u, v, w, cell, r in ((-.50, .17, .36, 9, -4), (.46, .19, .36, 3, 3)):
         with g.at((u, v, .0285), rz=r):
             h = w * .64 / .96
             g.bar(-w / 2, w / 2, -h / 2, h / 2, 0, .003, "papier", .001); g.tag(g.front(.003), 0, 0, w, cell, .0008, CROP, A)
@@ -655,7 +654,7 @@ def tablica_korkowa(g):
             for k in range(3):
                 g.bar(-.038, .030 - .02 * (k == 2), .024 - k * .022, .028 - k * .022, .0028, .0034, "czarny", .0002)
             g.turn(0, .040, .003, [(.005, 0), (.005, .006), (.009, .010), (0, .016)], "bl_niebieska", 12, (0, 0, 1))
-    g.tube([(-.49, .76, .050), (-.10, .80, .052), (.22, .74, .050), (.50, .69, .050)], .0022, "bl_czerwona", 5)
+    g.tube([(-.49, .83, .050), (-.12, .86, .052), (.23, .84, .050), (.53, .80, .050)], .0022, "bl_czerwona", 5)
     g.ring((.62, .07, .040), (0, 0, 1), .020, .003, "chrom", 16, 6); g.pad(.612, .628, .0, .052, .038, .044, "zloto", .002)
 
 
@@ -914,22 +913,22 @@ def drzwi_rama(g):
         f.box(W - .050, W - .012 - .012 * (i % 2), v, v + .005, 0, .0008, "@" + ("czarny", "bl_czerwona", "bl_niebieska")[i % 3], "d")
 
 
-for _n, _w, _c, _p, _rim in (("plakat_pracownik", .56, 2, 1, "drewno_ciemne"), ("plakat_film", .62, 6, 1, None), ("plakat_urlop", .56, 7, 1, None), ("plakat_disco", .60, 8, 1, None), ("plakat_chrapanie", .52, 11, 1, None),
+for _n, _w, _c, _p, _rim in (("plakat_pracownik", .56, 0, 1, "drewno_ciemne"), ("plakat_film", .60, 1, 1, None), ("plakat_urlop", .54, 2, 1, None), ("plakat_disco", .58, 3, 1, None), ("plakat_chrapanie", .52, 4, 1, None), ("plakat_taniec", .56, 14, 1, None),
                              ("tab_zmywanie", .74, 10, 0, "sk_sosna"), ("tab_cisza", .60, 5, 0, "sk_granat"), ("tab_wifi", .36, 9, 0, None), ("tab_lodowka", .30, 3, 0, None), ("tab_drzemka", .50, 14, 0, "drewno_ciemne"), ("tab_prycze", .42, 15, 0, None)):
-    def _f(g, w=_w, c=_c, p=_p, rim=_rim, n=_n):
-        crop = POSTER if p else CROP
+    def _f(g, w=_w, c=_c, p=_p, rim=_rim):
+        crop, atlas = (bill(c), "plakaty") if p else (CROP, A)
+        cell = 0 if p else c
         h = w * (crop[3] - crop[1]) / (crop[2] - crop[0])
         if rim:
-            _board(g, w, c, 0, .002, crop, rim)
+            _board(g, w, cell, 0, .002, crop, rim, atlas=atlas)
             return
         # papier na taśmę, jeden róg odklejony
-        P = lambda u, v: V(-w / 2 + w * u, h * v, .006 + (.10 * max(0.0, u + v - 1.72) ** 1.1 * 2.2 if p else 0))
-        cx, cy = c % 4, c // 4
+        P = lambda u, v: V(-w / 2 + w * u, h * v, .006 + (.22 * max(0.0, u + v - 1.72) ** 1.1 if p else 0))
         k = 16
         for i in range(k):
             for j in range(k):
                 q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
-                g.poly([P(a / k, b / k) for a, b in q], "@" + A, V(0, 0, 1), uv2=[((cx + crop[0] + (crop[2] - crop[0]) * a / k) / 4, (cy + crop[3] + (crop[1] - crop[3]) * b / k) / 4) for a, b in q])
+                g.poly([P(a / k, b / k) for a, b in q], "@" + atlas, V(0, 0, 1), uv2=[((cell % 4 + crop[0] + (crop[2] - crop[0]) * a / k) / 4, (cell // 4 + crop[3] + (crop[1] - crop[3]) * b / k) / 4) for a, b in q])
                 g.poly([P(a / k, b / k) - V(0, 0, .002) for a, b in q], "@papier", V(0, 0, -1))
         for u, v, r in ((0, 1, 45), (0, 0, -45), (1, 0, 45)):
             with g.at((-w / 2 + w * u, h * v, .008), rz=r):

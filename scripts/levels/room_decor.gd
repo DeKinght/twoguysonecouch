@@ -56,3 +56,37 @@ func _box(body: StaticBody3D, at: Vector3, size: Vector3) -> void:
 	cs.shape = shape
 	cs.position = at * k
 	body.add_child(cs)
+
+
+## Gotowe plakaty z assets/posters: [numer, środek na ścianie, obrót, wysokość, przekrzywienie w stopniach].
+func hang(list: Array) -> void:
+	for p: Array in list:
+		var tex := load("res://assets/posters/poster_%d.jpg" % p[0]) as Texture2D
+		var size := Vector2(tex.get_width(), tex.get_height()) / tex.get_height() * float(p[3])
+		var holder := Node3D.new()
+		add_child(holder)
+		holder.position = p[1]
+		holder.rotation = Vector3(0.0, p[2], deg_to_rad(p[4]))
+		var sheet := QuadMesh.new()
+		sheet.size = size
+		var paint := StandardMaterial3D.new()
+		paint.albedo_texture = tex
+		paint.roughness = 0.8
+		paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		sheet.material = paint
+		var face := MeshInstance3D.new()
+		face.mesh = sheet
+		face.position.z = 0.006
+		holder.add_child(face)
+		for x: float in [-1.0, 1.0]:  # taśma na górnych rogach
+			var tape := MeshInstance3D.new()
+			var strip := QuadMesh.new()
+			strip.size = Vector2(0.09, 0.028)
+			var yellow := StandardMaterial3D.new()
+			yellow.albedo_color = Color(0.95, 0.76, 0.2)
+			yellow.roughness = 0.6
+			strip.material = yellow
+			tape.mesh = strip
+			tape.position = Vector3(x * size.x * 0.48, size.y * 0.485, 0.009)
+			tape.rotation.z = -x * PI / 4
+			holder.add_child(tape)

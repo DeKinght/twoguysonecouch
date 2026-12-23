@@ -42,7 +42,8 @@ const DECOR: Array = [
 	[NEW, "box_open", Vector3(5.34, 2.72, 11.1), W, 0.45, false],
 	[NEW, "plant_succulent", Vector3(5.34, 2.72, 11.75), W, 0.36, false],
 	[DIR, "plakat_pracownik", Vector3(5.8, 1.3, 9.69), S, 1.0, false],
-	[DIR, "tab_wifi", Vector3(8.2, 1.62, 9.69), S, 1.0, false],
+	[DIR, "tab_wifi", Vector3(8.2, 1.3, 9.69), S, 0.9, false],
+	[DIR, "plakat_taniec", Vector3(8.25, 1.62, 9.69), S, 1.0, false],
 	[DIR, "tab_zmywanie", Vector3(5.72, 1.5, 14.07), N, 1.0, false],
 	[MEBLE, "zegar_zakladowy", Vector3(5.11, 2.72, 13.32), W, 0.9, false],
 	[DIR, "hamak", Vector3(8.375, 3.05, 13.055), PI / 4, 1.0, false],
@@ -60,15 +61,22 @@ const DECOR: Array = [
 	[DIR, "wiadro_przeciek", Vector3(6.02, 0, 8.72), 0.4, 1.0, true],
 	[MEBLE, "gitara", Vector3(5.38, 0, 8.95), 2.4, 1.0, true],
 	[DIR, "lotki", Vector3(5.8, 1.72, 9.27), N, 1.0, false],
-	[DIR, "tab_drzemka", Vector3(8.75, 2.0, 9.27), N, 1.0, false],
-	[DIR, "plakat_urlop", Vector3(9.39, 1.86, 5.2), E, 1.0, false],
-	[DIR, "plakat_chrapanie", Vector3(9.39, 1.86, 6.1), E, 1.0, false],
-	[DIR, "plakat_film", Vector3(9.39, 1.86, 7.4), E, 1.0, false],
+	[DIR, "tab_drzemka", Vector3(9.05, 2.0, 9.27), N, 0.9, false],
+	[DIR, "plakat_urlop", Vector3(9.39, 1.82, 5.2), E, 1.0, false],
+	[DIR, "plakat_chrapanie", Vector3(9.39, 1.82, 6.1), E, 1.0, false],
+	[DIR, "plakat_film", Vector3(9.39, 1.8, 7.3), E, 1.0, false],
 	[DIR, "plakat_disco", Vector3(8.78, 1.86, 4.69), S, 1.0, false],
 	[DIR, "tab_prycze", Vector3(9.39, 1.9, 8.35), E, 1.0, false],
 	[DIR, "pranie", Vector3(7.25, 2.75, 5.45), S, 1.014, false],
 	[DIR, "lampki", Vector3(7.25, 2.9, 7.0), S, 1.02, false],
 	[DIR, "lampki", Vector3(7.25, 3.0, 9.25), N, 1.02, false],
+]
+## Gotowe plakaty (assets/posters).
+const POSTERS: Array = [
+	[7, Vector3(5.105, 1.75, 4.99 + 3.6), W, 0.78, 2.0],
+	[5, Vector3(5.105, 1.72, 12.22), W, 0.74, -2.0],
+	[1, Vector3(8.35, 2.2, 9.275), N, 0.8, 1.5],
+	[4, Vector3(8.98, 2.35, 14.075), N, 0.74, -1.0],
 ]
 ## Ciepłe światło lampek: [miejsce, zasięg, moc].
 const GLOW: Array = [[Vector3(7.2, 2.7, 12.0), 4.5, 0.7], [Vector3(7.2, 2.6, 7.0), 4.5, 0.8]]
@@ -77,6 +85,7 @@ const GLOW: Array = [[Vector3(7.2, 2.7, 12.0), 4.5, 0.7], [Vector3(7.2, 2.6, 7.0
 func _ready() -> void:
 	position.y = FLOOR
 	furnish(DECOR)
+	hang(POSTERS)
 	_door()
 	var spot := Marker3D.new()
 	spot.name = "WardrobeSpot"

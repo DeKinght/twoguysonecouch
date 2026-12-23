@@ -234,6 +234,10 @@ Ikony: `tools/preview/gear_icons`, kształty kolizji: `tools/preview/gear_shapes
 Modele: `tools/furniture/gear.py [nazwa ...]` -> `assets/models/sprzet/*.glb` (te same klocki co meble,
 przód +Z, dół na y = 0), napisy z atlasu `sprzet` (`tools/textures/decals.py`). Podgląd: `items_preview.tscn -- <katalog> res://assets/models/sprzet/<nazwa>.glb`.
 
+Pokój pracowniczy (całe piętro Siedziby): `scripts/levels/staff_room.gd` = układ mebli, drzwi do sypialni i miejsce `WardrobeSpot` przed lustrem garderoby (pod przyszłą edycję postaci); wspólny kod mebli i plakatów z tabeli: `room_decor.gd`.
+Modele: `tools/furniture/staff.py` -> `assets/models/ekipa`. Test (dwa procesy): `staff_check.tscn -- host|join <port>`.
+Plakaty i tabliczki sklepu oraz pokoju: `tools/textures/posters.py` (scenki z modeli gry robi `poster_art.tscn -- <repo>/tools/textures/plakaty [nazwa ...]`), wynik to `plakaty.png`, `sklep.png` i `ekipa.png` w `assets/textures/wnetrza`.
+
 ## Wytrzymałość rzeczy (`scripts/items/grabbable.gd`, wartości w `item_catalog.gd`)
 - `durability`: 100 = zwykły mebel, do 30 = KRUCHE (plakietka w HUD-zie, brzęk, rzut nie chroni), od 180 = WYTRZYMAŁE.
   Szkoda to CZĘŚĆ wartości: (uderzenie - próg) × `damage_part` × 100 / durability; próg też maleje z kruchością.

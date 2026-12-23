@@ -21,6 +21,12 @@ TAU = math.tau
 A = "sprzet"
 CROP = (.02, .18, .98, .82)     # sam prostokąt napisu z pola atlasu
 
+
+def bill(i):
+    """Pole nr i z arkusza "plakaty" (800 x 1200 px, tools/textures/posters.py) jako crop pola 0."""
+    x, y = i % 5 * 816, i // 5 * 1216
+    return (x / 1024, y / 1024, (x + 800) / 1024, (y + 1200) / 1024)
+
 for _k, _c, _r in (("folia", (.80, .91, .97), .22), ("folia_cien", (.62, .80, .91), .3), ("pomaranczowy", (.96, .46, .14), .6), ("turkus", (.16, .60, .62), .6),
                    ("lukier", (.98, .60, .70), .35), ("czeko", (.40, .22, .14), .35), ("ciasto", (.88, .60, .30), .9), ("smar", (.98, .84, .36), .08),
                    ("bl_fiolet", (.50, .28, .62), .65), ("bl_zielona", (.36, .62, .32), .65), ("trawa", (.42, .68, .30), .95), ("alu", (.80, .81, .82), .5)):
