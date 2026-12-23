@@ -145,8 +145,8 @@ func update_state(speed: float, crouch: float, on_floor: bool, down: bool, holdi
 		motion.on_floor = on_floor
 		motion.crouch = crouch
 		motion.holding = holding
-		motion.active = emote == "" and not down and not seated
-	if emote != "" and not down and not seated:
+		motion.active = (emote == "" or emote == motion.emote) and not down and not seated
+	if emote != "" and not down and not seated and (motion == null or motion.emote != emote):
 		anim.speed_scale = 1.0
 		return  # animacja emotki gra do końca (albo do stop_emote)
 	var state: String
@@ -188,7 +188,7 @@ func update_state(speed: float, crouch: float, on_floor: bool, down: bool, holdi
 func _apply_look() -> void:
 	if motion != null:
 		motion.apply()
-	if absf(look_pitch) > 0.001 and _state != "fall" and emote == "":
+	if absf(look_pitch) > 0.001 and _state != "fall" and (emote == "" or motion != null and motion.emote != ""):
 		var pitch: float = clampf(look_pitch, -MAX_HEAD_DOWN, MAX_HEAD_UP)
 		_tilt(skeleton.find_bone(bone_name("Neck")), pitch * NECK_PART)
 		_tilt(skeleton.find_bone(_head_bone), pitch * (1.0 - NECK_PART))
@@ -219,6 +219,9 @@ func play_state(state: String) -> void:
 ## Emotka od początku (animacja "emote_<nazwa>", bez pętli).
 func play_emote(emote_name: String) -> void:
 	emote = emote_name
+	if motion != null and WorkerEmotes.has(emote_name):
+		motion.start_emote(emote_name)
+		return
 	_state = "emote_" + emote_name
 	anim.speed_scale = 1.0
 	anim.play(_clips.get(_state, _state), 0.25)
@@ -228,10 +231,15 @@ func play_emote(emote_name: String) -> void:
 ## Koniec emotki: następne update_state wybierze zwykłą animację.
 func stop_emote() -> void:
 	emote = ""
+	if motion != null and motion.emote != "":
+		motion.start_emote("")
+		return
 	_state = ""
 
 
 func has_emote(emote_name: String) -> bool:
+	if motion != null and WorkerEmotes.has(emote_name):
+		return true
 	var state: String = "emote_" + emote_name
 	return anim != null and anim.has_animation(_clips.get(state, state))
 
@@ -468,11 +476,9 @@ func _anim_jump() -> Animation:
 	})
 
 
-## Animacje emotek (proceduralne, jak reszta) - każda emotka ma je w swoim skrypcie efektów.
+## Emotki z własnym klipem (pozostałe układa na żywo WorkerEmotes).
 func _emote_animations() -> Dictionary:
 	return {
-		"smoke": EmoteSmoke.build_animation(self),
-		"beer": EmoteBeer.build_animation(self),
 		"pocket": Pocketing.build_animation(self),  # lepkie ręce (nie ma jej w kole emotek)
 	}
 

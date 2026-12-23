@@ -147,6 +147,7 @@ func _build_stage() -> void:
 	_model.setup(CharacterModel.MAIN_VARIANT)
 	_model.ragdoll.process_mode = Node.PROCESS_MODE_DISABLED
 	_model.rotation.y = PI + _turn
+	_model.update_state(0.0, 0.0, true, false, false, false)  # oddycha, poprawia kask, tupie nogą
 	_camera = Camera3D.new()
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_camera.size = 1.9

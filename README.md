@@ -85,6 +85,14 @@ A/D skręt, Spacja ręczny, V kamera (zza auta / znad maski), Shift nitro, E wys
 - Sieć: ragdoll liczy się u każdego osobno; właściciel wysyła tylko pozycję miednicy (`net_hips`), a cudze kopie
   są do niej przyciągane sprężyną (przy > 4 m różnicy - przesuwane).
 
+## Ruch robotnika (`scripts/player/worker_motion.gd`)
+Klip daje tylko postawę (stanie, noszenie, kucanie), a resztę liczy na żywo `WorkerMotion`: kroki z IK stóp, kołysanie, zamach rąk,
+obrót w miejscu, lot i lądowanie, sięganie do niesionej rzeczy, gesty (`ACTS`: popchnięcie, rzut, użycie, potknięcie, oberwanie)
+i odruchy przy staniu (`FIDGETS`). Nic nie leci po sieci: każdy gracz liczy to z ruchu, który widzi.
+- Sprawdzian: `godot --headless --path . res://tools/preview/anim_check.tscn` (stopy na podłodze, poślizg).
+- Klatki: `anim_check.tscn` i `anim_sheet.tscn` (gesty, bok, tył, spadanie) z katalogiem po `--`, potrzebują okna.
+- Kolory z garderoby shader dodaje do malowanej tekstury oryginału; domyślny strój to dokładnie ta tekstura.
+
 ## Emotki (`scripts/player/emotes.gd`, `scripts/player/emotes/`)
 Trzymaj **H**: koło emotek (`ui/emote_wheel.gd`), myszą wskazujesz, puszczasz H (albo LPM) = emotka. Na czas emotki
 kamera przechodzi za postać (mysz ją obraca), potem wraca do oczu. Przerywa: ruch, skok, kucanie, chwyt, gleba, auto.
@@ -96,13 +104,17 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
   głową, „aaah”, beknięcie (zielonkawa chmurka), otarcie wąsa przedramieniem, zgniecenie puszki o kask i rzut przez
   ramię. Puszka to bryła fizyczna, brzęczy o podłogę (maks. 30 na mapie). Etykieta „Loose Load”:
   `assets/textures/emotes/beer_label.png` (2:1, owija walec - podmiana pliku = nowa etykieta).
-- Ręce w emotkach ustawia się kierunkami łokcia i przedramienia (`EmoteSmoke._pose`), nie kątami - łokieć zostaje
-  poza brzuchem. Palce robotnika zaciskają się z metadanych animacji `grip` (`CharacterModel._retarget_grip`).
-- Nowa emotka: podklasa `EmoteFx` z `build_animation()` (animacja proceduralna jak w `CharacterModel`) i efektami
-  zależnymi od czasu `t`, wpis w `Emotes.LIST` (z `"fx"`) i w `CharacterModel._emote_animations()`.
-- Podgląd bez gry (klatki do PNG): `godot --windowed --resolution 640x720 --path . -s tools/emote_preview.gd -- smoke <katalog> --front|--side|--face [czasy]`.
+- Pozostałe: Cześć, Taniec (własna muzyczka, nutki), Kierownik (gwizdek), Bez faktury (liczy banknoty), Drzemka (kładzie się
+  i chrapie), Sikanie (kałuża), Pierd, Dłubanie. Klient reaguje na każdą (`JobClient.on_emote`, `ClientLines`).
+- Pozy są w `scripts/player/worker_emotes.gd`: funkcje czasu, które podają, gdzie mają być dłonie, stopy i tułów. Punkt można
+  przypiąć do głowy (`on_head`), więc puszka i papieros trafiają w usta także przy odchylonej głowie.
+- Nowa emotka: funkcja i długość w `WorkerEmotes`, podklasa `EmoteFx` z rekwizytami i dźwiękiem, wpis w `Emotes.LIST`.
+- Podgląd klatek: `godot --path . --resolution 400x400 --fixed-fps 30 res://tools/preview/emote_sheet.tscn -- <katalog> <id>`.
+- Sprawdzian: `godot --headless --path . --fixed-fps 60 res://tools/preview/emote_check.tscn [-- id]` (czas, podłoga, szarpnięcia).
+- Jedna klatka z wybranej strony: `godot --windowed --resolution 640x720 --path . -s tools/emote_preview.gd -- smoke <katalog> --side 3.2`.
 - Dźwięki: `assets/audio/emotes/*.wav` z ElevenLabs (`tools/audio/elevenlabs_sfx.py`, prompty w
   `tools/audio/emote_sounds.sh`), przycięte `tools/audio/process_sfx.py trim`. Nazwa pliku = nazwa w `play("...")`.
+  Dźwięki nowszych emotek liczy `tools/audio/emote_synth.py`.
 - Sieć: start/koniec wysyła właściciel (`Player.rpc_emote`), rekwizyty i dym liczy każdy gracz u siebie.
 
 ## Auto (`scenes/vehicles/van.tscn`, `scripts/vehicles/van.gd`)

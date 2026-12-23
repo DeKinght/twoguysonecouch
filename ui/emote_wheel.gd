@@ -4,11 +4,18 @@ extends Control
 ## Mysz zostaje przechwycona - kierunek liczymy z sumy ruchów (aim), jak w kołach broni.
 ## Emotki bez efektów (jeszcze nie zrobione) są wyszarzone z dopiskiem "wkrótce".
 
-const R_OUTER: float = 250.0
-const R_INNER: float = 92.0
+const R_OUTER: float = 292.0
+const R_INNER: float = 104.0
+const GAP: float = 7.0          ## odstęp między kawałkami [px]
+const ICONS: String = "res://assets/ui/emotki/%s.svg"
+const CREAM: Color = Color("fff6e2")
+const CREAM_2: Color = Color("f6e6c6")
+const PRIMARY: Color = Color("f5a83a")
 ## Od jakiego wychylenia myszy [px] wybór się liczy.
 const DEADZONE: float = 34.0
 const AIM_LIMIT: float = 140.0
+
+static var _icons: Dictionary = {}
 
 var items: Array[Dictionary] = []
 var _aim: Vector2 = Vector2.ZERO
@@ -21,7 +28,7 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
-	_font = UITheme.hud_font(800)
+	_font = UITheme.app_font(800, -3)
 
 
 func open() -> void:
@@ -66,50 +73,61 @@ func _draw() -> void:
 	var n: int = items.size()
 	if n == 0:
 		return
+	var ink: Color = UITheme.MENU_INK
 	var step: float = TAU / n
-	draw_circle(c, R_OUTER * s + 10.0, Color(UITheme.INK, 0.55))
+	draw_circle(c + Vector2(0, 8) * s, R_OUTER * s + 12.0, Color(ink, 0.45))
+	draw_circle(c, R_OUTER * s + 10.0, ink)
 	for i in n:
 		var mid: float = i * step - PI * 0.5
 		var ready: bool = items[i].has("fx")
 		var sel: bool = i == _selected
-		var r_out: float = (R_OUTER + (14.0 if sel else 0.0)) * s
-		var fill: Color = UITheme.HUD_YELLOW if sel and ready else (Color(0.42, 0.4, 0.46) if sel else Color.WHITE)
-		if not ready and not sel:
-			fill = Color(0.78, 0.76, 0.8)
-		var pts := PackedVector2Array()
-		var segs: int = 14
-		var gap: float = 0.025
-		for k in segs + 1:
-			var a: float = mid - step * 0.5 + gap + (step - gap * 2.0) * k / segs
-			pts.append(c + Vector2(cos(a), sin(a)) * r_out)
-		for k in range(segs, -1, -1):
-			var a: float = mid - step * 0.5 + gap * 2.2 + (step - gap * 4.4) * k / segs
-			pts.append(c + Vector2(cos(a), sin(a)) * R_INNER * s)
-		var shadow := PackedVector2Array()
-		for p: Vector2 in pts:
-			shadow.append(p + Vector2(4, 5))
-		draw_colored_polygon(shadow, Color(UITheme.INK, 0.6))
-		draw_colored_polygon(pts, fill)
-		var outline := pts.duplicate()
-		outline.append(pts[0])
-		draw_polyline(outline, UITheme.INK, 4.0, true)
-		var label_pos: Vector2 = c + Vector2(cos(mid), sin(mid)) * (R_INNER + R_OUTER) * 0.5 * s
-		var title: String = items[i]["name"]
-		var fs: int = 24 if sel else 21
-		var w: float = _font.get_string_size(title, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
-		var text_col: Color = UITheme.INK if ready else Color(UITheme.INK, 0.45)
-		draw_string(_font, label_pos + Vector2(-w * 0.5, 6), title, HORIZONTAL_ALIGNMENT_CENTER, -1, fs, text_col)
+		var dir := Vector2(cos(mid), sin(mid))
+		var r_out: float = (R_OUTER + (20.0 if sel else 0.0)) * s
+		var fill: Color = PRIMARY if sel else (CREAM if i % 2 == 0 else CREAM_2)
 		if not ready:
-			var soon: String = "wkrótce"
-			var ws: float = _font.get_string_size(soon, HORIZONTAL_ALIGNMENT_CENTER, -1, 15).x
-			draw_string(_font, label_pos + Vector2(-ws * 0.5, 26), soon, HORIZONTAL_ALIGNMENT_CENTER, -1, 15, Color(UITheme.INK, 0.4))
+			fill = Color("b8aea6") if sel else Color("cfc6bb")
+		var pts: PackedVector2Array = _slice(c, mid, step, R_INNER * s, r_out)
+		draw_colored_polygon(pts, fill)
+		if sel:
+			# jaśniejszy pas przy brzegu, jak na przyciskach
+			draw_arc(c, r_out - 9.0, mid - step * 0.36, mid + step * 0.36, 16, Color(1, 1, 1, 0.5), 5.0, true)
+			pts.append(pts[0])
+			draw_polyline(pts, ink, 6.0, true)
+		var icon: Texture2D = _icon(items[i]["id"])
+		var at: Vector2 = c + dir * (R_INNER + (R_OUTER - R_INNER) * 0.56 + (8.0 if sel else 0.0)) * s
+		if icon != null:
+			var side: float = (136.0 if sel else 108.0) * s
+			draw_texture_rect(icon, Rect2(at - Vector2.ONE * side * 0.5, Vector2.ONE * side), false, Color.WHITE if ready else Color(1, 1, 1, 0.35))
+		else:
+			_text(at, items[i]["name"], 20, ink)
 	# Środek: nazwa wybranej albo podpowiedź.
-	draw_circle(c, (R_INNER - 10.0) * s, UITheme.INK)
-	var center_text: String = "Emotki"
+	draw_circle(c, R_INNER * s, ink)
+	draw_circle(c, (R_INNER - 7.0) * s, CREAM)
+	var title: String = "Emotki"
 	if _selected >= 0:
-		center_text = items[_selected]["name"] if items[_selected].has("fx") else "wkrótce"
-	var cw: float = _font.get_string_size(center_text, HORIZONTAL_ALIGNMENT_CENTER, -1, 22).x
-	draw_string(_font, c + Vector2(-cw * 0.5, 8), center_text, HORIZONTAL_ALIGNMENT_CENTER, -1, 22, Color.WHITE)
-	# Wskaźnik kierunku myszy.
-	if _aim.length() > 4.0:
-		draw_circle(c + _aim.limit_length(R_INNER - 22.0) * s, 7.0, UITheme.HUD_YELLOW)
+		title = items[_selected]["name"] if items[_selected].has("fx") else "wkrótce"
+	_text(c + Vector2(0, -2), title, 30, ink)
+
+
+## Kawałek koła z równym odstępem od sąsiadów.
+static func _slice(c: Vector2, mid: float, step: float, r_in: float, r_out: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for ring: float in [r_out, r_in]:
+		var half: float = step * 0.5 - GAP * 0.5 / ring
+		for k in 17:
+			var t: float = k / 16.0 if ring == r_out else 1.0 - k / 16.0
+			pts.append(c + Vector2.from_angle(mid - half + 2.0 * half * t) * ring)
+	return pts
+
+
+func _text(at: Vector2, text: String, font_size: int, color: Color) -> void:
+	var w: float = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	draw_string(_font, at + Vector2(-w * 0.5, font_size * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+
+
+## Ikona emotki (assets/ui/emotki/<id>.svg z tools/ui/emote_icons.py); bez pliku zostaje napis.
+static func _icon(id: String) -> Texture2D:
+	if not _icons.has(id):
+		var path: String = ICONS % id
+		_icons[id] = load(path) if ResourceLoader.exists(path) else null
+	return _icons[id]

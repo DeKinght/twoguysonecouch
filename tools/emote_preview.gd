@@ -59,6 +59,7 @@ func _initialize() -> void:
 	fx.model = model
 	world.add_child(fx)
 	fx.begin()
+	model.update_state(0.0, 0.0, true, false, false, false)
 	model.play_emote(emote)
 	for _i in 20:
 		await process_frame  # przejście z idle (blend) musi się skończyć
@@ -83,7 +84,10 @@ func _initialize() -> void:
 		times = [0.0, 0.7, 1.3, 2.6, 3.1, 4.8, 6.2, 7.6, 8.5, 8.7]
 	var prev: float = -1.0
 	for t: float in times:
-		model.anim.seek(t, true)
+		if model.motion != null and WorkerEmotes.has(emote):
+			model.motion.seek_emote(t)  # poza liczona na żywo
+		else:
+			model.anim.seek(t, true)
 		await process_frame  # poza szkieletu musi się przeliczyć, zanim ustawimy rekwizyty
 		fx.update(prev, t)
 		fx.visible = not no_fx

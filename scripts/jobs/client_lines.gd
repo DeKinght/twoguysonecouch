@@ -69,6 +69,9 @@ const COMMON: Dictionary = {
 	"emote_smoke_ok": ["Zapalisz? Dobra, ja też.", "Luz, palcie."],
 	"emote_nap_ok": ["Odpocznij, odpocznij.", "Też bym się zdrzemnął."],
 	"emote_fart_ok": ["Hehe, mocne!", "Ha! Dziesięć na dziesięć."],
+	"emote_wave_ok": ["No cześć, cześć.", "Dzień dobry, panowie."],
+	"emote_dance": ["Tańczyć to na weselu, a nie u mnie!", "Meble same się nie wyniosą!"],
+	"emote_dance_ok": ["Ha! Dajesz, dajesz!", "O, disco! Ruszajcie się, ruszajcie!"],
 }
 
 const BY_TRAIT: Dictionary = {

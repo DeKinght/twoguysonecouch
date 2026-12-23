@@ -7,7 +7,7 @@ extends EmoteFx
 
 const LENGTH: float = 9.8
 
-# Oś czasu [s] - animacja (build_animation) i efekty muszą się zgadzać.
+# Oś czasu [s] - pozy (WorkerEmotes) i efekty muszą się zgadzać.
 const T_CAN_OUT: float = 0.55      ## puszka w dłoni (wyjęta zza szelek)
 const T_OPEN: float = 1.5          ## otwarcie - syk i piana
 const T_DRINK: float = 2.25        ## puszka przy ustach
@@ -33,7 +33,7 @@ const CRUSH_XZ: float = 1.16
 const TOSS_BACK: float = 3.6
 const TOSS_UP: float = 4.2
 const TOSS_SIDE: float = 0.9
-const MOUTH_OFFSET: Vector3 = Vector3(0.02, 0.05, -0.2)
+const MOUTH_OFFSET: Vector3 = Vector3(0.0, 0.065, -0.285)
 
 var _can: Node3D
 var _can_body: Node3D   ## to, co się zgniata (skala)
@@ -85,7 +85,11 @@ func update(prev: float, t: float) -> void:
 	var held: bool = t >= T_CAN_OUT and not _tossed
 	_can.visible = held
 	if held:
-		_can.global_transform = place(_at_hand)
+		# Przy piciu puszka trzyma się ust (otworem do wąsa), a dłoń idzie za nią; przechyla się, w miarę jak ubywa.
+		var tilt: float = lerpf(0.55, -0.6, smoothstep(T_DRINK - 0.1, T_DRINK_END - 0.2, t))
+		var axis := Vector3(0.0, tilt, 0.85).normalized()
+		var at_lips := place(_at_head) * Transform3D(basis_along(axis), MOUTH_OFFSET - axis * CAN_HEIGHT * 0.48)
+		_can.global_transform = place(_at_hand).interpolate_with(at_lips, WorkerEmotes.on(t, T_DRINK - 0.25, T_DRINK_END + 0.2, 0.2))
 		var opened: bool = t >= T_OPEN
 		_hole.visible = opened
 		_tab.rotation.x = deg_to_rad(-70.0) if opened else 0.0
@@ -251,100 +255,6 @@ static func _label_material() -> StandardMaterial3D:
 
 # --- Animacja ---------------------------------------------------------------------------
 
-static func build_animation(m: CharacterModel) -> Animation:
-	var base: Dictionary = {
-		"UpperArm.L": Vector3(0, 0, -6), "UpperArm.R": Vector3(0, 0, 6),
-		"LowerArm.L": Vector3(12, 0, 0), "LowerArm.R": Vector3(12, 0, 0),
-		"Hand.R": Vector3.ZERO, "Hand.L": Vector3.ZERO,
-		"Head": Vector3.ZERO, "Neck": Vector3.ZERO, "Chest": Vector3.ZERO, "Spine": Vector3.ZERO,
-	}
-	var l_rest: Array = [Vector3(-0.32, -0.94, 0.05), Vector3(-0.2, -0.93, -0.3), Vector3.ZERO]
-	# Prawa ręka: [łokieć, przedramię, dłoń] (patrz EmoteSmoke._pose).
-	var r_bib: Array = [Vector3(0.45, -0.85, -0.25), Vector3(-0.55, 0.62, -0.56), Vector3(0, 0, 0)]
-	var r_hold: Array = [Vector3(0.5, -0.82, -0.27), Vector3(-0.15, 0.3, -0.94), Vector3(0, 0, 0)]
-	var r_open: Array = [Vector3(0.5, -0.8, -0.33), Vector3(-0.9, -0.08, -0.42), Vector3(0, 0, 0)]
-	var l_open: Array = [Vector3(-0.35, -0.68, -0.64), Vector3(0.95, 0.06, -0.3), Vector3(0, 0, 0)]
-	var r_drink: Array = [Vector3(0.62, -0.25, -0.74), Vector3(-0.86, 0.4, -0.32), Vector3(-35, 0, 0)]
-	var r_drink2: Array = [Vector3(0.66, 0.0, -0.75), Vector3(-0.82, 0.55, -0.15), Vector3(-50, 0, 0)]
-	var r_side: Array = [Vector3(0.5, -0.85, -0.15), Vector3(0.1, -0.5, -0.86), Vector3(0, 0, 0)]
-	var l_wipe_a: Array = [Vector3(-0.45, -0.55, -0.7), Vector3(0.92, 0.15, -0.35), Vector3(0, 0, 0)]
-	var l_wipe_b: Array = [Vector3(-0.75, -0.4, -0.52), Vector3(0.45, 0.18, -0.87), Vector3(0, 0, 0)]
-	var r_helmet: Array = [Vector3(0.66, 0.1, -0.74), Vector3(-0.78, 0.58, -0.24), Vector3(-15, 0, 0)]
-	var r_look: Array = [Vector3(0.5, -0.7, -0.5), Vector3(-0.25, 0.45, -0.86), Vector3(0, 0, 0)]
-	var r_toss_a: Array = [Vector3(0.45, -0.8, -0.4), Vector3(-0.1, -0.3, -0.95), Vector3(20, 0, 0)]
-	var r_toss_b: Array = [Vector3(0.55, 0.5, 0.67), Vector3(0.2, 0.85, 0.48), Vector3(-30, 0, 0)]
-
-	var t_drink: Dictionary = {"Spine": Vector3(4, 0, 0), "Chest": Vector3(6, 12, 0), "Neck": Vector3(8, -4, 0), "Head": Vector3(18, -10, 0)}
-	var t_drink2: Dictionary = {"Spine": Vector3(6, 0, 0), "Chest": Vector3(9, 12, 0), "Neck": Vector3(12, -4, 0), "Head": Vector3(26, -10, 0)}
-	var t_burp_in: Dictionary = {"Chest": Vector3(-6, 0, 0), "Head": Vector3(-12, 0, 0)}
-	var t_burp: Dictionary = {"Chest": Vector3(6, 0, 0), "Neck": Vector3(-6, 0, 0), "Head": Vector3(10, 0, 0)}
-	var t_helmet: Dictionary = {"Chest": Vector3(-3, 8, 0), "Head": Vector3(-8, -6, 0)}
-	var t_crush: Dictionary = {"Chest": Vector3(2, 8, 0), "Head": Vector3(14, -6, 4)}
-	var t_look: Dictionary = {"Head": Vector3(-14, -8, 0)}
-	var t_toss: Dictionary = {"Chest": Vector3(-4, -16, 0), "Head": Vector3(0, 10, 0)}
-
-	var bib: Dictionary = EmoteSmoke._pose({}, r_bib, l_rest)
-	var hold: Dictionary = EmoteSmoke._pose({}, r_hold, l_rest)
-	var open_a: Dictionary = EmoteSmoke._pose({"Head": Vector3(-12, 0, 0)}, r_open, l_open)
-	var open_b: Dictionary = EmoteSmoke._with(open_a, {"Hand.L": Vector3(-35, 0, 0)})
-	var drink: Dictionary = EmoteSmoke._pose(t_drink, r_drink, l_rest)
-	var drink2: Dictionary = EmoteSmoke._pose(t_drink2, r_drink2, l_rest)
-	var burp_in: Dictionary = EmoteSmoke._pose(t_burp_in, r_hold, l_rest)
-	var burp: Dictionary = EmoteSmoke._pose(t_burp, r_hold, l_rest)
-	var wipe_a: Dictionary = EmoteSmoke._pose({"Head": Vector3(-4, -10, 0)}, r_side, l_wipe_a)
-	var wipe_b: Dictionary = EmoteSmoke._pose({"Head": Vector3(-4, 10, 0)}, r_side, l_wipe_b)
-	var helmet: Dictionary = EmoteSmoke._pose(t_helmet, r_helmet, l_rest)
-	var crush: Dictionary = EmoteSmoke._pose(t_crush, r_helmet, l_rest)
-	var look: Dictionary = EmoteSmoke._pose(t_look, r_look, l_rest)
-	var toss_a: Dictionary = EmoteSmoke._pose({"Chest": Vector3(0, 10, 0)}, r_toss_a, l_rest)
-	var toss_b: Dictionary = EmoteSmoke._pose(t_toss, r_toss_b, l_rest)
-
-	var keys: Array = [
-		[0.0, {}],
-		[0.4, bib],
-		[T_CAN_OUT + 0.1, bib],
-		[1.05, open_a],
-		[T_OPEN - 0.08, open_a],
-		[T_OPEN + 0.06, open_b],
-		[1.75, open_b],
-		[T_DRINK - 0.1, drink],
-		[T_GULPS[1], EmoteSmoke._with(drink, {"Head": Vector3(21, -6, 0)})],
-		[T_DRINK_END - 0.15, drink2],
-		[T_DRINK_END + 0.2, hold],
-		[T_BURP - 0.15, burp_in],
-		[T_BURP + 0.12, burp],
-		[T_BURP + 0.45, burp],
-		[T_WIPE - 0.1, wipe_a],
-		[T_WIPE_END, wipe_b],
-		[T_WIPE_END + 0.2, hold],
-		[T_HELMET, helmet],
-		[T_CRUSH - 0.04, EmoteSmoke._with(helmet, {"Head": Vector3(-14, -6, 0)})],
-		[T_CRUSH + 0.06, crush],
-		[T_CRUSH + 0.3, crush],
-		[7.95, look],
-		[8.3, look],
-		[T_TOSS - 0.14, toss_a],
-		[T_TOSS + 0.04, toss_b],
-		[T_TOSS + 0.4, toss_b],
-		[LENGTH - 0.25, {}],
-		[LENGTH, {}],
-	]
-	var rots: Dictionary = {}
-	for bone: String in base:
-		var track: Array = []
-		for k: Array in keys:
-			track.append([k[0], (k[1] as Dictionary).get(bone, base[bone])])
-		rots[bone] = track
-	var hips: Array = [[0.0, Vector3.ZERO], [T_DRINK, Vector3(0, -0.006, 0.01)], [T_DRINK_END, Vector3(0, -0.006, 0.01)],
-			[T_BURP, Vector3(0, -0.012, 0)], [T_BURP + 0.3, Vector3.ZERO], [LENGTH, Vector3.ZERO]]
-	var a: Animation = m._make(LENGTH, rots, hips, false)
-	# Palce: prawa trzyma puszkę od wyjęcia do wyrzutu, lewa zgina się przy otwieraniu i ocieraniu.
-	a.set_meta("grip", {
-		"R": [[0.0, 0.0], [0.4, 0.15], [T_CAN_OUT + 0.08, 0.5], [T_TOSS, 0.5], [T_TOSS + 0.08, 0.0], [LENGTH, 0.0]],
-		"L": [[0.0, 0.0], [1.0, 0.2], [T_OPEN - 0.1, 0.55], [T_OPEN + 0.1, 0.85], [1.9, 0.2], [T_WIPE - 0.2, 0.7],
-				[T_WIPE_END + 0.2, 0.7], [7.0, 0.0], [LENGTH, 0.0]],
-	})
-	return a
 
 
 # --- Puszka po wyrzuceniu ---------------------------------------------------------------
