@@ -23,14 +23,15 @@ const MOUNTS: Array = [
 ]
 ## Reszta mebli i dekoracji: [ścieżka, miejsce spodu (na środku), obrót, skala, czy ma kolizję].
 const DECOR: Array = [
-	# za ladą zostaje metr przejścia (do tablicy i półek na zapleczu); kolizja bez pustego miejsca nad blatem, żeby dało się przez nie sięgać
-	[DIR, "lada", Vector3(12.42, 0, 10.3), N, 0.92, [[Vector3(0, 0.475, 0.01), Vector3(2.24, 0.95, 0.66)],
+	# kolizja bez pustego miejsca nad blatem, żeby dało się przez nie sięgać
+	[DIR, "lada", Vector3(12.3, 0, 10.75), N, 1.0, [[Vector3(0, 0.475, 0.01), Vector3(2.24, 0.95, 0.66)],
 			[Vector3(-0.48, 1.14, -0.02), Vector3(0.46, 0.38, 0.32)], [Vector3(0.9, 1.26, -0.1), Vector3(0.44, 0.34, 0.06)]]],
+	[MEBLE, "hoker_barowy", Vector3(12.3, 0, 11.42), 0.3, 0.9, true],
 	[DIR, "potykacz", Vector3(8.95, 0, 8.85), E, 1.0, true],  # w hali, przed drzwiami
 	[DIR, "wycieraczka", Vector3(10.3, 0.005, 10.0), E, 0.9, false],
 	[DIR, "koszyki", Vector3(10.08, 0, 9.2), W, 0.95, true],
 	[DIR, "paczki_poczta", Vector3(10.35, 0, 5.98), S, 0.82, true],
-	[MEBLE, "krasnal", Vector3(13.38, 0, 9.74), -2.6, 0.7, true],
+	[MEBLE, "krasnal", Vector3(13.2, 0, 10.18), -2.6, 0.7, true],
 	[NEW, "traffic_cone", Vector3(10.3, 0, 7.75), 0.2, 0.42, true],
 	[NEW, "traffic_cone", Vector3(10.22, 0, 8.65), 1.2, 0.42, true],
 	# ściany
@@ -38,7 +39,7 @@ const DECOR: Array = [
 	[DIR, "kamera", Vector3(13.2, 3.2, 12.07), N, 1.0, false],
 	[DIR, "tab_monitoring", Vector3(13.2, 2.62, 12.07), N, 1.1, false],
 	[DIR, "tab_dni", Vector3(13.59, 2.55, 10.65), E, 1.0, false],
-	[DIR, "tab_zwroty", Vector3(12.42, 0.12, 9.99), N, 0.95, false],
+	[DIR, "tab_zwroty", Vector3(12.3, 0.13, 10.42), N, 0.95, false],
 	[DIR, "tab_promocja", Vector3(9.81, 2.32, 9.98), W, 1.2, false],
 	[DIR, "tab_bojler", Vector3(9.81, 2.05, 7.3), W, 1.0, false],
 	[DIR, "tab_duze", Vector3(9.81, 3.0, 7.6), W, 1.0, false],
@@ -52,7 +53,8 @@ const DECOR: Array = [
 	[MEBLE, "portret_prezesa", Vector3(9.81, 3.75, 11.2), W, 1.0, false],
 	[MEBLE, "neon_lajk", Vector3(9.81, 4.2, 9.65), W, 1.0, false],
 	# za ladą i po kątach
-	[NEW, "trash_bin", Vector3(13.42, 0, 11.56), N, 0.42, true],
+	[NEW, "barrel_blue", Vector3(13.28, 0, 11.45), 0.6, 0.62, true],
+	[NEW, "trash_bin", Vector3(11.45, 0, 11.5), N, 0.42, true],
 	[NEW, "step_ladder", Vector3(10.93, 0, 6.99), E, 1.1, true],
 	# pod sufitem
 	[DIR, "girlanda", Vector3(11.7, 4.0, 7.3), S, 1.02, false],
@@ -67,7 +69,7 @@ const DECOR: Array = [
 	[NEW, "speaker_box", Vector3(13.33, 3.4, 10.55), E, 0.5, false],
 	[NEW, "box_open", Vector3(13.33, 3.4, 11.25), E, 0.5, false],
 	# na ladzie, regałach i parapetach
-	[NEW, "plant_cactus", Vector3(13.3, 0.9, 10.46), N, 0.3, false],
+	[NEW, "plant_cactus", Vector3(13.22, 0.975, 10.95), N, 0.3, false],
 	[NEW, "pizza_boxes", Vector3(13.25, 1.94, 6.05), E, 0.42, false],
 	[NEW, "radio_retro", Vector3(13.25, 1.94, 6.7), E, 0.42, false],
 	[NEW, "plant_monstera", Vector3(13.25, 1.94, 7.55), 1.3, 0.55, false],
