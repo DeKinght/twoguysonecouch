@@ -38,7 +38,14 @@ signal grab_ended(item: Grabbable)
 ## Luz [m]: tyle przedmiot może odstawać od rąk, zanim zacznie ciągnąć.
 @export var pull_deadzone: float = 0.25
 
+@export_group("Rzut")
+@export var throw_charge: float = 0.8      ## tyle sekund trwa pełny zamach
+@export var throw_impulse: float = 240.0   ## pełny rzut jednego gracza [N*s] (25 kg -> 9,5 m/s)
+@export var throw_max_speed: float = 9.5
+
 var held: Grabbable = null
+## Zamach 0..1, -1 = nie zamachuje się.
+var charge: float = -1.0
 var looked_at: Grabbable = null
 
 ## Leżący kumpel: na kogo patrzymy / kogo ciągniemy, za jaką część ciała.
@@ -130,6 +137,8 @@ func _physics_process(_delta: float) -> void:
 		return
 
 	_check_partner_release(player)
+	if _update_throw(_delta):
+		return
 	var point_world: Vector3 = held.to_global(_local_point)
 	var target: Vector3 = _hold_target()
 	if (target - point_world).length() > max_stretch:
@@ -150,7 +159,25 @@ func _wait_take(delta: float) -> void:
 		_begin_grab(item, _take_hit)
 
 
+## Przytrzymany klawisz rzutu = zamach, puszczony = rzut. Zwraca, czy rzecz właśnie poleciała.
+func _update_throw(delta: float) -> bool:
+	if Input.is_action_pressed("throw"):
+		if charge >= 0.0 or Input.is_action_just_pressed("throw"):
+			charge = minf(maxf(charge, 0.0) + delta / throw_charge, 1.0)
+		return false
+	if charge < 0.0:
+		return false
+	var power: float = maxf(charge, 0.15)
+	var item := held
+	held = null
+	charge = -1.0
+	item.request_throw((-global_basis.z + Vector3.UP * 0.22).normalized(), power)
+	grab_ended.emit(item)
+	return true
+
+
 func release() -> void:
+	charge = -1.0
 	dragged = null
 	dragged_ped = null
 	if held == null:
@@ -233,7 +260,7 @@ func is_dragging() -> bool:
 
 
 func _hold_target() -> Vector3:
-	return global_position + (-global_basis.z) * _hold_distance
+	return global_position + (-global_basis.z) * (_hold_distance - 0.4 * maxf(charge, 0.0))   # zamach cofa ręce
 
 
 ## Wyczerpany gracz nie podniesie ciężaru (lekkie rzeczy - tak).

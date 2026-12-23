@@ -353,6 +353,13 @@ func request_end_hold() -> void:
 		rpc_end_hold.rpc_id(1)
 
 
+func request_throw(dir: Vector3, power: float) -> void:
+	if multiplayer.is_server():
+		_server_throw(multiplayer.get_unique_id(), dir, power)
+	else:
+		rpc_throw.rpc_id(1, dir, power)
+
+
 func request_push(impulse: Vector3) -> void:
 	if multiplayer.is_server():
 		apply_central_impulse(impulse.limit_length(MAX_PUSH_IMPULSE))
@@ -380,6 +387,12 @@ func rpc_end_hold() -> void:
 		server_end_hold(multiplayer.get_remote_sender_id())
 
 
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_throw(dir: Vector3, power: float) -> void:
+	if multiplayer.is_server():
+		_server_throw(multiplayer.get_remote_sender_id(), dir, power)
+
+
 @rpc("any_peer", "call_remote", "unreliable")
 func rpc_push(impulse: Vector3) -> void:
 	if multiplayer.is_server():
@@ -394,7 +407,12 @@ func _server_begin_hold(peer_id: int, local_point: Vector3, target: Vector3) -> 
 	if freeze:
 		freeze = false  # zerwany ze ściany / sufitu
 	touched = true
+	if _throw_by != 0 and _throw_by != peer_id:
+		var stunts := StuntWatch.of(get_tree())
+		if stunts != null:
+			stunts.server_caught(self, _throw_by, global_position.distance_to(_throw_from))
 	_throw_by = 0  # złapany w locie - rzut się nie liczy
+	_thrown_until = -10.0
 	holders[peer_id] = {
 		"point": local_point,
 		"target": target,
@@ -429,6 +447,63 @@ func server_end_hold(peer_id: int) -> void:
 	_award_release(peer_id, h)
 
 
+## Tyle czeka się na kumpla: rzucacie razem, gdy obaj puścicie rzut w tym czasie [s].
+const DUO_WINDOW: float = 0.5
+## Celowy rzut jest łagodniejszy od upadku: próg uderzenia x2, szkody x0,35 (przez THROW_SAFE s).
+const THROW_SAFE: float = 4.0
+
+var _thrown_until: float = -10.0
+var _throw_crew: int = 1
+var _throw_value: float = 0.0
+
+
+## Leci po rzucie (host).
+func is_flying() -> bool:
+	return _throw_by != 0
+
+
+## Host: gracz rzuca. Gdy trzyma ktoś jeszcze, rzut chwilę czeka, żeby zamachy się zsumowały.
+func _server_throw(peer_id: int, dir: Vector3, power: float) -> void:
+	if not holders.has(peer_id) or not dir.is_finite():
+		return
+	var h: Dictionary = holders[peer_id]
+	h["throw"] = dir.normalized() * clampf(power, 0.0, 1.0)
+	h["throw_at"] = Time.get_ticks_msec() / 1000.0
+	for other: Dictionary in holders.values():
+		if not other.has("throw"):
+			return
+	_server_launch()
+
+
+## Rzut wszystkich, którzy się zamachnęli (reszta trzyma dalej).
+func _server_launch() -> void:
+	var push := Vector3.ZERO
+	var top: float = 0.0
+	var throwers: Dictionary = {}
+	for id: int in holders.keys():
+		var h: Dictionary = holders[id]
+		if not h.has("throw"):
+			continue
+		var player: Player = Net.get_player(id)
+		push += (h["throw"] as Vector3) * (player.grabber.throw_impulse if player != null else 240.0)
+		top = maxf(top, player.grabber.throw_max_speed if player != null else 9.5)
+		throwers[id] = h
+	for id: int in throwers:
+		holders.erase(id)
+	holder_count = holders.size()
+	var now: float = Time.get_ticks_msec() / 1000.0
+	_last_release_time = now
+	linear_velocity = (push / mass).limit_length(top)
+	angular_velocity *= 0.3
+	sleeping = false
+	if holders.is_empty():
+		angular_damp = _base_angular_damp
+		_thrown_until = now + THROW_SAFE
+	for id: int in throwers:
+		_award_release(id, throwers[id])
+	_throw_crew = throwers.size()
+
+
 ## Statystyki do nagród przy puszczeniu (host): przeniesione kg, noszenie w pojedynkę,
 ## zostawienie kumpla z meblem, początek rzutu.
 func _award_release(peer_id: int, h: Dictionary) -> void:
@@ -450,6 +525,8 @@ func _award_release(peer_id: int, h: Dictionary) -> void:
 		_throw_from = global_position
 		_throw_peak = global_position.y
 		_throw_t = 0.0
+		_throw_crew = 1
+		_throw_value = value
 
 
 ## Host: lot rzuconego przedmiotu - na koniec (wylądował, złapany, za długo) zapisujemy rekord
@@ -461,6 +538,10 @@ func _track_throw(delta: float) -> void:
 		return
 	var flat := Vector2(global_position.x - _throw_from.x, global_position.z - _throw_from.z)
 	AwardTracker.server_max(_throw_by, "throw_dist", maxf(flat.length(), _throw_peak - _throw_from.y))
+	var stunts := StuntWatch.of(get_tree())
+	if stunts != null and required:
+		stunts.server_landed(self, {"by": _throw_by, "crew": _throw_crew, "dist": flat.length(),
+				"drop": _throw_from.y - global_position.y, "lost": _throw_value - value, "cargo": _in_cargo})
 	_throw_by = 0
 
 
@@ -480,7 +561,12 @@ func _server_apply_holds() -> void:
 		return
 	var now: float = Time.get_ticks_msec() / 1000.0
 	for peer_id: int in holders.keys():
+		if not holders.has(peer_id):
+			continue
 		var h: Dictionary = holders[peer_id]
+		if h.has("throw") and now - float(h["throw_at"]) > DUO_WINDOW:
+			_server_launch()      # kumpel nie dołączył
+			return
 		var player: Player = Net.get_player(peer_id)
 		if player == null or (peer_id != multiplayer.get_unique_id() and now - float(h["stamp"]) > HOLD_TIMEOUT):
 			server_end_hold(peer_id)
@@ -526,6 +612,9 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		if is_instance_valid(_cargo_van):  # maty, pasy, zawieszenie z warsztatu
 			threshold_mult *= _cargo_van.cargo_threshold_mult
 			damage_mult *= _cargo_van.cargo_damage_mult
+	elif now < _thrown_until:
+		threshold_mult = CARGO_THRESHOLD_MULT
+		damage_mult = CARGO_DAMAGE_MULT
 	var threshold: float = hit_speed_threshold * threshold_mult
 	if max_dv > threshold and now >= _no_hit_until:
 		_apply_damage((max_dv - threshold) * damage_mult, now)

@@ -25,6 +25,9 @@ func _ready() -> void:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	_bind_event("grab", click)
+	var right := InputEventMouseButton.new()
+	right.button_index = MOUSE_BUTTON_RIGHT
+	_bind_event("throw", right)
 
 
 ## F11 przełącza pełny ekran / okno (przydatne przy testach dwóch instancji na jednym PC).

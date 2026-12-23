@@ -29,7 +29,7 @@ ui/hud_compass.gd         Kompas u góry: ikonki Siedziby, odbioru, dostawy i bu
 ```
 
 ## Sterowanie
-WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, kółko myszy odległość, B popchnij kumpla, H (trzymaj) koło emotek, Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran.
+WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, PPM (przytrzymaj i puść, trzymając mebel) rzut, kółko myszy odległość, B popchnij kumpla, H (trzymaj) koło emotek, Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran.
 
 Auto: E patrząc na drzwi kabiny = wsiądź (kierowca po lewej, pasażer po prawej), E patrząc na tył paki = otwórz/zamknij
 (otwarte drzwi robią za rampę). W aucie: W gaz, S hamulec / wsteczny,
@@ -205,6 +205,19 @@ gwiazdki 0-5). Na czas korzystania gra używa własnego, większego kursora.
   rozsyła stan klientom); `hud_text()` dla HUD.
 - `JobComputer`: przyjęcie, warunki zakończenia (`finish_blocker()`), rozliczenie (`job_finished`).
 - Pieniądze są na razie tylko wyświetlane (konto firmy - później).
+
+## Rzut, numery, combo i zakłady szefa
+- **Rzut** (`grabber.gd` -> `grabbable.gd`): trzymając mebel przytrzymaj PPM (0,8 s do pełnego zamachu) i puść.
+  12 kg leci ok. 10 m, 60 kg samemu ok. 2 m; gdy obaj puszczą w odstępie 0,5 s, siły się sumują (60 kg: ok. 7 m).
+  Celowy rzut niszczy meble słabiej niż wypadek (próg ×2, szkoda ×0,35 przez 4 s).
+- **Numery** (`scripts/jobs/stunt_watch.gd`, tylko host liczy): kosz na pakę, daleki rzut, podanie kumplowi, zrzut z góry,
+  rzecz od razu na swoim miejscu, drift i skok z ładunkiem. Kolejny w ciągu 25 s podbija combo (×1 do ×3),
+  jedna szkoda od 25 zł je kasuje. Premia wchodzi do wypłaty, najwyżej 25% stawki.
+- **Zakłady szefa** (`scripts/jobs/dare_catalog.gd`): trzy na zlecenie, tylko wykonalne w tym domu. Kartka po lewej na
+  początku i przy notesie (Tab), wygląd: `ui/hud_stunts.gd`.
+- **Ręczny** w busie zarzuca tył już od ok. 30 km/h (stałe `DRIFT_*` w `van.gd`).
+- Testy: `stunt_check`, `drift_check`, `play_check -- <katalog> <port>` (prawdziwe klawisze),
+  `net_check -- host|join <port>` (dwa procesy naraz), `stunt_view -- <katalog> <port>` (zdjęcia HUD-u).
 
 ## Nagrody po zmianie (`scripts/core/award_tracker.gd`, `scripts/jobs/award_catalog.gd`)
 Na ekranie podsumowania, obok rozliczenia, jest kolumna **„Wyróżnienia zmiany”**: karty

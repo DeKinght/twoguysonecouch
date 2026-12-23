@@ -158,6 +158,18 @@ static func compute_result(job: Dictionary, stats: Dictionary, damage: int, time
 	if police > 0:
 		lines.append(["Mandaty (kontrola ładunku)", -police])
 		extra -= police
+	# Numery i zakłady szefa (StuntWatch). Zakłady płacą się dopiero, gdy coś dojechało.
+	var show: Dictionary = stats.get("stunts", {})
+	var style: int = int(show.get("style", 0)) if delivered > 0 else 0
+	if style > 0:
+		lines.append(["Premia za numery (%d, najlepsze combo x%s)" % [show["stunts"], String.num(show["best"], 1)], style])
+		extra += style
+	var won: int = int(show.get("dares", 0)) if delivered > 0 else 0
+	if won > 0:
+		var all: bool = won >= int(show["of"])
+		var bet: int = _r10(base * (won * DareCatalog.PAY + (DareCatalog.ALL_PAY if all else 0.0)))
+		lines.append(["Zakłady szefa (%d z %d%s)" % [won, show["of"], ", komplet!" if all else ""], bet])
+		extra += bet
 	if not client.is_empty() and delivered > 0:
 		var mood: float = float(client.get("mood", 60.0))
 		var trait_name: String = String(ClientPersona.trait_info(trait_id)["name"]).to_lower()

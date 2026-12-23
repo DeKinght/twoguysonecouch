@@ -1,0 +1,184 @@
+class_name HudStunts
+extends Control
+## Numery na ekranie (StuntWatch): napis z kwotą, który wyskakuje pod celownikiem, pasek combo i kartka
+## z zakładami szefa po lewej. Kartka pokazuje się na początku zlecenia, przy notesie (Tab) i po zaliczeniu.
+
+const CARD_SECONDS: float = 14.0
+const CARD_PEEK: float = 5.0
+const COLORS: Array[Color] = [Color("ffffff"), Color("ffe066"), Color("ffb03a"), Color("ff7ac8"), Color("ff5a3c")]
+
+var notebook: Notebook
+
+var _watch: StuntWatch = null
+var _pops: Array[Label] = []
+var _combo: ComboBar
+var _card: PanelContainer
+var _rows: VBoxContainer
+var _card_left: float = 0.0
+var _slide: float = 0.0
+var _shown_rows: String = ""
+var _sound: AudioStreamPlayer
+var _refresh: float = 0.0
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_combo = ComboBar.new()
+	add_child(_combo)
+	_card = PanelContainer.new()
+	_card.theme_type_variation = "CartoonYellow"
+	_card.rotation_degrees = -1.5
+	add_child(_card)
+	_rows = VBoxContainer.new()
+	_rows.add_theme_constant_override("separation", 2)
+	_card.add_child(_rows)
+	_card.visible = false
+	_sound = AudioStreamPlayer.new()
+	_sound.stream = SummaryScreen._make_pyk()
+	_sound.volume_db = -6.0
+	_sound.max_polyphony = 3
+	add_child(_sound)
+
+
+func _process(delta: float) -> void:
+	var now := StuntWatch.of(get_tree())
+	if now != _watch:
+		_watch = now
+		_shown_rows = ""
+		if _watch != null:
+			_watch.stunt.connect(_on_stunt)
+			_watch.combo_broken.connect(_on_broken)
+			_watch.dare_done.connect(_on_dare)
+			_card_left = CARD_SECONDS
+	var live: bool = is_instance_valid(_watch)
+	_combo.mult = _watch.mult() if live and _watch.combo >= 2 else 0.0
+	_combo.left = _watch.combo_left / StuntWatch.COMBO_TIME if live else 0.0
+	_combo.position = Vector2(size.x * 0.5, size.y * 0.5 + 118.0)
+	_card_left = maxf(_card_left - delta, 0.0)
+	var want: bool = live and not _watch.dares.is_empty() and (_card_left > 0.0 or (notebook != null and notebook.is_open()))
+	_slide = move_toward(_slide, 1.0 if want else 0.0, delta * 4.0)
+	_card.visible = _slide > 0.001 and live
+	if _card.visible:
+		_refresh -= delta
+		if _refresh <= 0.0:
+			_refresh = 0.25
+			_fill_card()
+		_card.position = Vector2(lerpf(-_card.size.x - 40.0, 26.0, ease(_slide, 0.35)), size.y * 0.55)
+
+
+func _fill_card() -> void:
+	var key: String = ""
+	for id: String in _watch.dares:
+		key += "%s%s%s|" % [id, _watch.is_done(id), _watch.progress(id)]
+	if key == _shown_rows:
+		return
+	_shown_rows = key
+	for c: Node in _rows.get_children():
+		c.free()
+	_line("ZAKŁADY SZEFA", 24, UITheme.INK)
+	var pay: int = 0
+	var session := _watch.get_parent() as JobSession
+	if session != null:
+		pay = roundi(JobCatalog.perfect_pay(session.job) * DareCatalog.PAY / 10.0) * 10
+	for id: String in _watch.dares:
+		var ok: bool = _watch.is_done(id)
+		var progress: String = _watch.progress(id)
+		_line("%s  %s%s" % ["✔" if ok else "•", DareCatalog.info(id)["text"], "" if ok or progress == "" else "  (%s)" % progress],
+				19, Color("1d7a2e") if ok else UITheme.INK)
+	_line("po %d zł, za komplet jeszcze %d zł" % [pay, roundi(pay * DareCatalog.ALL_PAY / DareCatalog.PAY / 10.0) * 10], 16, Color(UITheme.INK, 0.7))
+	_card.reset_size()
+
+
+func _line(text: String, font_size: int, color: Color) -> void:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rows.add_child(l)
+
+
+func _on_stunt(e: Dictionary) -> void:
+	var level: int = clampi(roundi((float(e["mult"]) - 1.0) / StuntWatch.COMBO_STEP), 0, COLORS.size() - 1)
+	var who: String = "" if e["peer"] == multiplayer.get_unique_id() else "%s: " % Ledger.display_name(e["peer"])
+	var pay: String = "  +%d zł" % e["pay"] if e["pay"] > 0 else ""
+	_pop("%s%s%s" % [who, e["text"], pay], COLORS[level], 34 + level * 4)
+	_play(1.0 + level * 0.14)
+
+
+func _on_broken(mult: float) -> void:
+	if mult > 1.0:
+		_pop("Po combo...", Color("c9ced6"), 28)
+		_play(0.5)
+
+
+func _on_dare(id: String) -> void:
+	_pop("ZAKŁAD WYGRANY!", Color("8dff9a"), 44)
+	_card_left = CARD_PEEK
+	_shown_rows = ""
+	for k: int in 3:
+		get_tree().create_timer(0.12 * k).timeout.connect(_play.bind(1.2 + 0.25 * k))
+
+
+func _play(pitch: float) -> void:
+	_sound.pitch_scale = pitch
+	_sound.play()
+
+
+## Napis wyskakuje, wisi chwilę i odpływa; starsze przesuwają się w dół.
+func _pop(text: String, color: Color, font_size: int) -> void:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", UITheme.INK)
+	label.add_theme_constant_override("outline_size", 12)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(label)
+	label.reset_size()
+	label.pivot_offset = label.size * 0.5
+	var at := Vector2(size.x * 0.5 - label.size.x * 0.5, size.y * 0.5 + 140.0)
+	label.position = at
+	label.rotation_degrees = randf_range(-3.0, 3.0)
+	label.scale = Vector2(0.2, 0.2)
+	_pops = _pops.filter(func(l: Variant) -> bool: return is_instance_valid(l))
+	for old: Label in _pops:
+		old.create_tween().tween_property(old, "position:y", old.position.y + 44.0, 0.15)
+	_pops.append(label)
+	if _pops.size() > 3:
+		_pops.pop_front().queue_free()
+	var tw := label.create_tween()
+	tw.tween_property(label, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(1.3)
+	tw.tween_property(label, "modulate:a", 0.0, 0.35)
+	tw.tween_callback(label.queue_free)
+
+
+## "x2" z paskiem, który ucieka: tyle czasu na następny numer.
+class ComboBar extends Control:
+	var mult: float = 0.0
+	var left: float = 0.0
+	var _seen: float = 0.0
+	var _punch: float = 0.0
+
+	func _process(delta: float) -> void:
+		if mult != _seen:
+			_punch = 1.0 if mult > _seen else 0.0
+			_seen = mult
+		_punch = move_toward(_punch, 0.0, delta * 3.0)
+		visible = mult > 0.0
+		if visible:
+			queue_redraw()
+
+	func _draw() -> void:
+		var font: Font = UITheme.hud_font(800)
+		var level: int = clampi(roundi((mult - 1.0) / StuntWatch.COMBO_STEP), 0, HudStunts.COLORS.size() - 1)
+		var color: Color = HudStunts.COLORS[level]
+		var fs: int = int(26 + 12 * _punch)
+		var text: String = "COMBO x%s" % String.num(mult, 1)
+		var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string_outline(font, Vector2(-w * 0.5, 0.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 10, UITheme.INK)
+		draw_string(font, Vector2(-w * 0.5, 0.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color)
+		draw_rect(Rect2(-73.0, 6.0, 146.0, 12.0), UITheme.INK)
+		draw_rect(Rect2(-70.0, 9.0, 140.0 * clampf(left, 0.0, 1.0), 6.0), color)

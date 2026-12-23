@@ -111,6 +111,10 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
+func is_open() -> bool:
+	return _open
+
+
 func _session() -> JobSession:
 	return get_tree().get_first_node_in_group("job") as JobSession
 

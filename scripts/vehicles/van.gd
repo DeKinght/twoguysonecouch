@@ -43,7 +43,7 @@ const FLIP_LIFT: float = 1.6
 @export var reverse_speed_kmh: float = 15.0
 ## Hamulec (wartość Godota ~ impuls na koło na klatkę; 45 ≈ 6 m/s² przy 1,8 t).
 @export var brake_strength: float = 45.0
-@export var handbrake_strength: float = 65.0
+@export var handbrake_strength: float = 25.0
 ## Hamowanie silnikiem, gdy nic nie wciskamy.
 @export var engine_braking: float = 3.0
 ## Opór powietrza F = c·v² i toczenia F = c·m·g.
@@ -178,11 +178,16 @@ const ROLL_DAMPING: float = 2.5
 ## Najwięcej o tyle podnosimy rysowane koło, żeby nie tonęło w ziemi [m].
 const WHEEL_SINK_MAX: float = 0.12
 ## Ręczny: ile bocznej przyczepności zostaje z tyłu, jak długo wraca [s], skręt i kąt poślizgu [rad].
-const DRIFT_GRIP: float = 0.36
+const DRIFT_GRIP: float = 0.20
 const DRIFT_RECOVER: float = 1.1
 const DRIFT_STEER: float = 0.34
 const DRIFT_MAX_ANGLE: float = 0.8
-const DRIFT_SPIN: float = 1.35       ## najszybszy obrót w poślizgu [rad/s]
+const DRIFT_SPIN: float = 1.8       ## najszybszy obrót w poślizgu [rad/s]
+## Pomoc jak w grach zręcznościowych: skręt na ręcznym zarzuca tył także przy miejskich prędkościach,
+## a gaz w poślizgu pcha auto tam, gdzie jedzie (nie traci całego rozpędu).
+const DRIFT_KICK: float = 10.0
+const DRIFT_PUSH: float = 3.0
+const DRIFT_FRONT_GRIP: float = 0.45   ## tyle przyczepności zostaje z przodu - auto sunie, zamiast ciasno skręcać
 ## Osie kół w modelu (player_van.py): z przedniej i tylnej, połowa rozstawu.
 const AXLE_F_U: float = 1.01
 const AXLE_R_U: float = -0.61
@@ -603,12 +608,17 @@ func _drift(delta: float, speed: float) -> void:
 	var active: bool = _in_handbrake and absf(speed) > 3.0
 	_drift_amount = move_toward(_drift_amount, 1.0 if active else 0.0, delta / (0.1 if active else DRIFT_RECOVER))
 	for i in _wheels.size():
-		if not _wheel_front[i]:
-			_wheels[i].wheel_friction_slip = _wheel_grip[i] * lerpf(1.0, DRIFT_GRIP, _drift_amount)
+		_wheels[i].wheel_friction_slip = _wheel_grip[i] * lerpf(1.0, DRIFT_FRONT_GRIP if _wheel_front[i] else DRIFT_GRIP, _drift_amount)
 	if _drift_amount <= 0.0:
 		return
 	var side: float = linear_velocity.dot(global_basis.x)
 	var angle: float = atan2(absf(side), maxf(absf(speed), 0.5))
+	var wheels: int = wheels_down()
+	if active and speed > 0.0 and absf(_in_steer) > 0.2 and wheels >= 3 and angle < DRIFT_MAX_ANGLE * 0.8:
+		var want: float = DRIFT_SPIN * _in_steer * clampf(speed / 10.0, 0.4, 1.0)
+		apply_torque(Vector3.UP * (want - angular_velocity.y) * mass * DRIFT_KICK)
+	if _in_throttle > 0.05 and angle > 0.15 and wheels >= 3:
+		apply_central_force(Vector3(linear_velocity.x, 0.0, linear_velocity.z).normalized() * mass * DRIFT_PUSH * _drift_amount)
 	# Dozwolone tempo obrotu maleje, im bardziej bokiem już jedzie (nadmiar zdejmuje moment).
 	if angular_velocity.y * side < 0.0 or angle < 0.15:
 		var allowed: float = DRIFT_SPIN * clampf(1.0 - (angle - 0.35) / (DRIFT_MAX_ANGLE - 0.35), 0.0, 1.0)
@@ -815,6 +825,14 @@ func _server_bump_pedestrian(ped: Pedestrian) -> void:
 ## od tego miejsca): płaski przód vana - na wysokości bioder.
 func _hit_height(_feet: Vector3) -> float:
 	return 0.9
+
+
+## Ile kół dotyka ziemi (numery: drift, skok).
+func wheels_down() -> int:
+	var n: int = 0
+	for w: VehicleWheel3D in _wheels:
+		n += 1 if w.is_in_contact() else 0
+	return n
 
 
 ## Statystyki kierowcy do nagród (host): zderzenia (nagły spadek prędkości) i drift na ręcznym.

@@ -104,7 +104,11 @@ func _ready() -> void:
 	_vehicle_hud.player = get_parent() as Player
 	_vehicle_hud.make_keycap = _keycap
 	_root.add_child(_vehicle_hud)
-	_root.add_child(Notebook.new())
+	var notebook := Notebook.new()
+	_root.add_child(notebook)
+	var stunts := HudStunts.new()
+	stunts.notebook = notebook
+	_root.add_child(stunts)
 	add_to_group("hud")
 	UITheme.ignore_mouse(_root)
 
@@ -268,7 +272,7 @@ func _refresh_prompt() -> void:
 		title = "Trzymasz: %s" % h.item_name
 		mass = h.mass
 		price = h.value if h.has_value() else -1.0
-		extra = "kółko myszy: odległość"
+		extra = "[%s] przytrzymaj i puść: rzut" % Settings.event_text("throw")
 		to_move = h.required
 	elif player != null and player.pocketing != null and player.pocketing.is_active():
 		title = "Chowasz do kieszeni..."
@@ -350,6 +354,8 @@ func _refresh_crosshair() -> void:
 	var holding: bool = is_instance_valid(grabber.held)
 	_crosshair.set_state(is_instance_valid(grabber.looked_at) or _usable() != null, holding)
 	_crosshair.progress = player.pocketing.progress() if player != null and player.pocketing != null else -1.0
+	if holding and grabber.charge >= 0.0:
+		_crosshair.progress = grabber.charge
 
 
 ## Biała kropka z obrysem; nad czymś do złapania / użycia rośnie i żółknie (z "plaśnięciem");
@@ -574,6 +580,7 @@ func _refresh_help() -> void:
 		c.queue_free()
 	var entries: Array = [
 		[Settings.event_text("grab"), "złap"],
+		[Settings.event_text("throw"), "rzuć"],
 		[Settings.event_text("interact"), "użyj"],
 		[Settings.event_text("shove"), "popchnij"],
 		[Settings.event_text("flop"), "padnij"],

@@ -256,12 +256,18 @@ func stats() -> Dictionary:
 	return {"swapped": swapped.size(), "swapped_value": swapped_value, "delivered": delivered_count, "placed": placed_count, "total": total_count,
 			"delivered_value": delivered_value, "placed_value": placed_value,
 			"theft": loot.outcome if loot != null else {},
+			"stunts": stunts().stats() if stunts() != null else {},
 			"police": police().fined if police() != null else 0}
 
 
 ## Lepkie ręce (LootTracker) albo null.
 func loot_tracker() -> LootTracker:
 	return get_node_or_null("Loot") as LootTracker
+
+
+## Numery i zakłady szefa (StuntWatch) albo null.
+func stunts() -> StuntWatch:
+	return get_node_or_null("Stunts") as StuntWatch
 
 
 ## Radiowozy (PoliceWatch) albo null, gdy towar jest legalny.

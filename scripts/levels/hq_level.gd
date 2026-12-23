@@ -594,6 +594,11 @@ func _start_session(pc: JobComputer, job: Dictionary) -> void:
 	client.name = "Client"
 	client.setup(job, world.pickup_house, world.destination_house)
 	session.add_child(client)
+	# Numery i zakłady szefa ("World/Job/Stunts").
+	var stunts := StuntWatch.new()
+	stunts.name = "Stunts"
+	stunts.setup(job, pc.crew_size)
+	session.add_child(stunts)
 	# Trefny towar: radiowozy ("World/Job/Police").
 	if job.get("contraband", false):
 		var police := PoliceWatch.new()

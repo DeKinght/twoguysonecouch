@@ -1,0 +1,127 @@
+extends Node
+## Dwóch graczy przez sieć (dwa procesy): wspólny rzut, podanie, numery i drzwi od strony klienta.
+## godot --headless --path . --fixed-fps 60 res://tools/preview/net_check.tscn -- host|join <port>
+## (bez --fixed-fps, jeśli procesy mają iść równo z zegarem)
+
+var bad: int = 0
+var host: bool
+var level: Node
+var seen: Array = []
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	reparent(get_tree().root)
+	name = "NetCheck"
+	get_tree().current_scene = null
+	var a: PackedStringArray = OS.get_cmdline_user_args()
+	host = a[0] == "host"
+	if host:
+		print("host: ", Net.host_game(int(a[1])))
+		await _until(func() -> bool: return multiplayer.get_peers().size() > 0, 40.0)
+		await _sec(1.0)
+		Net.level_scene = "res://scenes/levels/hq.tscn"
+		Net.start_game()
+	else:
+		await _sec(3.0)
+		print("join: ", Net.join_game("127.0.0.1", int(a[1])))
+	await _until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.has_method("_start_session"), 60.0)
+	level = get_tree().current_scene
+	await _until(func() -> bool: return Net.players.size() == 2, 30.0)
+	_check("dwóch graczy", Net.players.size() == 2)
+	if host:
+		var pc: JobComputer = level.find_children("*", "JobComputer", true, false)[0]
+		pc._broadcast(0, pc.offers()[0]["id"], 1, 7)
+	await _until(func() -> bool: return StuntWatch.of(get_tree()) != null, 60.0)
+	var stunts := StuntWatch.of(get_tree())
+	_check("sesja jest", stunts != null)
+	if stunts == null:
+		get_tree().quit(1)
+		return
+	print("  zakłady: ", stunts.dares)
+	stunts.stunt.connect(func(e: Dictionary) -> void:
+		seen.append(e["id"])
+		print("  numer %s, gracz %d, +%d zł, x%.1f" % [e["text"], e["peer"], e["pay"], e["mult"]]))
+	await _sec(6.0)
+	var session := stunts.get_parent() as JobSession
+	var items: Array[Grabbable] = session.live_items()
+	var item: Grabbable = items[0]
+	var other: Grabbable = items[1]
+	if host:
+		var pad := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(60, 1, 60)
+		cs.shape = box
+		pad.add_child(cs)
+		level.add_child(pad)
+		pad.global_position = Vector3(0, 80, 0)
+		for it: Grabbable in [item, other]:
+			it.freeze = false
+			it.linear_velocity = Vector3.ZERO
+			it.global_transform = Transform3D(Basis.IDENTITY, Vector3(4.0 if it == other else 0.0, 81.5, 0))
+			it.mass = 40.0
+			it.gravity_scale = 0.0
+			it.sleeping = false
+	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	await _until(func() -> bool: return item.global_position.y > 78.0, 10.0)
+	# Wspólny rzut: obaj łapią i rzucają prawie razem.
+	item.request_begin_hold(Vector3.ZERO, item.global_position)
+	var both: Array = [false]
+	await _until(func() -> bool:
+		item.request_update_hold(item.global_position)
+		both[0] = both[0] or item.holder_count == 2
+		return both[0], 30.0)
+	for k in 10:         # drugi też musi to zobaczyć
+		item.request_update_hold(item.global_position)
+		await get_tree().physics_frame
+	_check("trzymają obaj", both[0])
+	if host:
+		item.gravity_scale = 1.0
+	item.request_throw(Vector3(0, 0.45, -1), 1.0)
+	await _until(func() -> bool: return "throw" in seen, 12.0)
+	_check("wspólny rzut widzą obaj: %s, razem: %d" % [seen, stunts.counts.get("duo", 0)], "throw" in seen and int(stunts.counts.get("duo", 0)) == 1)
+	await _sec(2.0)
+	# Podanie: host rzuca, klient łapie.
+	if host:
+		other.gravity_scale = 0.6
+		other.request_begin_hold(Vector3.ZERO, other.global_position)
+		await _sec(1.5)
+		other.request_throw(Vector3(0, 0.6, -1), 1.0)
+	else:
+		await _until(func() -> bool: return other.global_position.z < -3.0, 8.0)
+		other.request_begin_hold(Vector3.ZERO, other.global_position)
+	await _until(func() -> bool: return "pass" in seen, 6.0)
+	_check("podanie: %s" % ("pass" in seen), "pass" in seen)
+	_check("premia taka sama u obu: %d zł, combo x%.1f" % [stunts.total, stunts.mult()], stunts.total > 0)
+	# Klient otwiera drzwi - otwierają się od niego, u obu na tę samą stronę.
+	var door := level.world.pickup_house.find_children("*", "Door", true, false).filter(func(d: Node) -> bool: return (d as Door).sound == null)[0] as Door
+	if not host:
+		me.global_position = door.to_global(Vector3(1.0, 0.0, 0.5))
+		await _sec(0.5)
+		door.interact()
+	await _until(func() -> bool: return door.is_open, 8.0)
+	await _sec(1.0)
+	_check("drzwi otwarte przez klienta, strona %d" % int(door.swing), door.is_open)
+	print("WYNIK %s: %s" % [a[0], "OK" if bad == 0 else "BŁĘDY: %d" % bad])
+	await _sec(3.0 if host else 0.5)
+	get_tree().quit(bad)
+
+
+func _sec(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+
+func _until(what: Callable, limit: float) -> void:
+	var t: int = Time.get_ticks_msec()
+	while not what.call() and Time.get_ticks_msec() - t < limit * 1000.0:
+		await get_tree().physics_frame
+
+
+func _check(text: String, ok: bool) -> void:
+	print(("OK   " if ok else "ŹLE  ") + text)
+	if not ok:
+		bad += 1

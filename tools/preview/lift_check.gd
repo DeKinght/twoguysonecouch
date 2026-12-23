@@ -48,7 +48,8 @@ func _ready() -> void:
 	_check("gracz jedzie razem z podłogą (odchyłka %.2f)" % worst, worst < 0.35)
 	_check("fortepian stoi w kabinie", piano.global_position.y - lift.car.global_position.y > 0.2 and lift._bodies().has(piano))
 	# 2. przeciążenie w dół
-	_put("Frania", lift.car.global_position + Vector3(0.44, 0.1, 0.48), Vector3.ZERO)
+	_put("Frania", lift.car.global_position + Vector3(0.55, 0.05, 0.48), Vector3.ZERO)
+	player.global_position = lift.car.to_global(Vector3(0.52, 0.05, -0.45))   # fortepian przy osiadaniu spycha go na próg
 	lift.limit = 300.0
 	await _wait(1.5)
 	print("w kabinie %.0f kg" % lift.load_mass())
