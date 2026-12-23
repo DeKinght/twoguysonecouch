@@ -373,8 +373,16 @@ wskazywany na kompasie w HUD-zie. Modele rysowane przez MultiMesh (kilkadziesią
   i `scripts/levels/building_catalog.gd` (obrys, wysokość, drzwi, kolizje, dozwolone kolory - pliku nie poprawiać ręcznie).
   Domy: `houses.py`, śródmieście: `town.py`, zakłady: `industry.py`, dodatki: `shed.py`, szyldy i plakaty: `signs.py`.
 - Modele są w metrach (skala 1, front = -Z) i szyte na szerokość działki; drzwi mają ok. 2,1 m. Nic nie jest skalowane.
-- Jeden wspólny materiał (`shaders/building.gdshader`): cegła, dachówka, tynk, blacha i wnętrza za szybami liczone
+- Jeden wspólny materiał (`shaders/building.gdshader`): cegła, dachówka, tynk, blacha i wnętrza sklepów liczone
   w shaderze. Kolor ścian, dachu, akcentów i szyld losuje miasto osobno dla każdego budynku (`building_look`).
+- Okna mieszkań (slot `glass`, `window_glass` w `shaders/building.gdshaderinc`): za szybą jest zdjęcie jednego z 16 pokoi
+  umeblowanych modelami z gry, z głębią (z boku widać, co stoi za czym), a przed nim losowo: firanka (4 koronki), zasłony
+  (5 wzorów, 10 par kolorów), roleta, żaluzja, zazdrostka, rzadko gazety, folia na upał albo panterka; na parapecie kwiatki,
+  krasnal, papuga, czasem sąsiad. W części mieszkań pali się światło, miga telewizor albo trwa impreza. Szyba odbija niebo
+  i dachy, więc widać przez nią słabiej. Małe szybki (drzwi, garaż) mają szkło ornamentowe, a zakłady (`look.w` od 256)
+  żaluzje i kartony zamiast firanek. Wszystko wynika z `UV.y` okna i ziarna budynku, więc u obu graczy jest takie samo.
+  Tekstury `okna_*` w `assets/models/buildings`: pokoje i parapety renderuje `tools/preview/window_rooms.tscn` (tam lista
+  mebli), składa je i rysuje tkaniny `tools/textures/windows.py`. Podgląd ściany okien: `tools/preview/window_wall.tscn`.
 - Siatka `detail` (balustrady, klamki, lampy...) znika z daleka i nie rzuca cienia; `body` widać zawsze.
 - Na mapach składanych ręcznie: skrypt `building_prop.gd` (`BuildingProp` - nazwa modelu i `look`), jak na "Osiedlu".
 - Sprawdzanie: `tools/preview/building_preview.tscn` (zdjęcie każdego modelu), `city_preview.tscn` (ujęcia miasta
@@ -450,12 +458,25 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
   klakson generowany w pamięci.
 - Zaparkowane auta stoją na poboczu (nie na pasie) i nie tuż przy skrzyżowaniach.
 
+## Przechodnie: rozmowy i złość (`scripts/traffic/ped_social.gd`)
+- **E przy stojącym przechodniu** (`scripts/player/ped_talk.gd`): stuknięcie = zagadaj, przytrzymanie = koło (zagadaj,
+  komplement, pożebraj, obraź, nastrasz, przeproś). Klienta zlecenia da się tylko zagadać (`JobClient.on_talk`).
+- **Charakter** (spokojny, nerwus, zadziorny, tchórz, wesoły) losuje się z id według rodzaju (`TEMPER_SHARE`) i widać go
+  po kolorze ksywki w dymku (`TEMPER_COLOR`). **Złość** rośnie od szturchnięć, popchnięć i obelg, spada z czasem
+  (`ANGER_FADE`) i od przeprosin.
+- **Po popchnięciu** (`_react`, gdy wstanie): nawrzuca, dzwoni „na policję” (tylko gada - prawdziwej nie wzywa), ucieka
+  albo goni gracza i go popycha (`CHASE`; prędkości `CHASE_SPEED`, szansa na glebę `STRIKE_KNOCK`). Babcia bije laską.
+- **Sami z siebie**: komentują niesione rzeczy, bieg, glebę, emotki, klakson i vana jadącego obok; świadkowie reagują
+  na popchnięcia; dwóch przechodniów potrafi stanąć i pogadać (`PedLines.MEETS`, `"end": "b_leci"` = kończy się popchnięciem).
+- **Teksty**: `scripts/traffic/ped_lines.gd` - `LINES[klucz]` ma kwestie wspólne (`"all"`), dla rodzaju (0-5) i dla charakteru;
+  `{item}` to nazwa niesionej rzeczy, `{zl}` kwota. Nowa kwestia = dopisany wiersz.
+- Sieć: decyduje host (`host_tick`), reszta dostaje dymki, gesty i dźwięki przez RPC.
+
 ## Wydajność
 - Ustawienia → **Limit klatek** (30/60/90/120/144/bez limitu, domyślnie 60). **F3** w grze: licznik FPS,
   liczba rysowanych obiektów, wywołań rysowania i trójkątów.
 - Cel: 60 FPS w 1080p na laptopie z i5 12. gen. i RTX 3050. `DynamicResolution` mierzy czas karty i zmienia rozdzielczość 3D w 5 stopniach
   (w dół od razu, w górę po 6 s zapasu). **Jakość grafiki** (Ustawienia): Automatyczna schodzi z efektów, gdy to nie wystarcza.
-- Occlusion culling: bryły ścian z `BuildingCatalog.col` są zasłonami (`WorldGenerator._occluder`) - w śródmieściu odpada nawet 90% rysowań.
 - **Shader z `TIME` w `vertex()` = obiekt ruchomy**: każda lampa z cieniem w pobliżu rysuje wtedy mapę cieni od nowa co klatkę. Wnętrza mają
   dlatego `building_still.gdshader`, auta migają w `fragment()`, a lampy nie widzą miasta (`RenderTuning.CITY_LAYER`).
 - Pomiar: `perf_check.tscn` (CPU na klatkę i ile zabiera każda część gry; z `rysowanie` liczba rysowań).

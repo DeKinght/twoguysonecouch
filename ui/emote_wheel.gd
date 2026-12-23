@@ -18,6 +18,7 @@ const AIM_LIMIT: float = 140.0
 static var _icons: Dictionary = {}
 
 var items: Array[Dictionary] = []
+var title: String = "Emotki"     ## środek koła, gdy nic nie wybrane
 var _aim: Vector2 = Vector2.ZERO
 var _selected: int = -1
 var _pop: float = 0.0
@@ -103,10 +104,10 @@ func _draw() -> void:
 	# Środek: nazwa wybranej albo podpowiedź.
 	draw_circle(c, R_INNER * s, ink)
 	draw_circle(c, (R_INNER - 7.0) * s, CREAM)
-	var title: String = "Emotki"
+	var center: String = title
 	if _selected >= 0:
-		title = items[_selected]["name"] if items[_selected].has("fx") else "wkrótce"
-	_text(c + Vector2(0, -2), title, 30, ink)
+		center = items[_selected]["name"] if items[_selected].has("fx") else "wkrótce"
+	_text(c + Vector2(0, -2), center, 30, ink)
 
 
 ## Kawałek koła z równym odstępem od sąsiadów.

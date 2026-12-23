@@ -150,6 +150,41 @@ static func mark_interior(root: Node3D, inside: AABB, max_size: float = 2.6) -> 
 	return count
 
 
+## Z jak daleka rysować rzeczy pod `root`: wnętrze (`inside`, w układzie `root`) tylko z bliska, resztę zależnie
+## od wielkości, a ściany i dachy zawsze. Bez tego meble, półki i śrubki z Siedziby rysowały się z każdego
+## miejsca w mieście: 1600 wywołań i 1,6 mln trójkątów na klatkę przez całe zlecenie.
+const INTERIOR_RANGE: float = 45.0
+
+
+static func limit_range(root: Node3D, inside: AABB) -> int:
+	var count: int = 0
+	var to_root: Transform3D = root.global_transform.affine_inverse()
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		if node is Player or node is Van or node is WorldGenerator:
+			continue
+		stack.append_array(node.get_children())
+		var geo := node as GeometryInstance3D
+		if geo == null or not geo.is_inside_tree() or geo.visibility_range_end > 0.0:
+			continue
+		var box: AABB = to_root * geo.global_transform * geo.get_aabb()
+		var longest: float = box.get_longest_axis_size()
+		if inside.encloses(box) and longest < 8.0:
+			set_range(geo, INTERIOR_RANGE)
+		elif longest < 6.0:
+			set_range(geo, 60.0 if longest < 1.2 else (110.0 if longest < 3.0 else 180.0))
+		else:
+			continue
+		count += 1
+	return count
+
+
+static func set_range(geo: GeometryInstance3D, end: float) -> void:
+	geo.visibility_range_end = end
+	geo.visibility_range_end_margin = end * 0.12
+
+
 ## Wspólny nastrój poziomu: szuka WorldEnvironment i słońca (DirectionalLight3D) wśród dzieci
 ## `level` i nadpisuje ich ustawienia. Wywoływane z level.gd dla każdego poziomu.
 static func apply_mood(level: Node) -> void:

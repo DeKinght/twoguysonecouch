@@ -78,6 +78,34 @@ const DETAIL_PREFIXES: Array[String] = ["Lampa_", "Instalacja_", "Plac_"]
 const DETAIL_NO_COLLISION: Array[String] = ["_wnetrze", "_osprzet", "_oprawka", "_zarowka", "_metal", "_brass", "_dark", "_green", "_orange",
 		"_zinc", "_farba_zolta", "_trawnik"]
 
+
+## Czy siatka budynku o tej nazwie jest twarda (schody mają rampy, drobiazgi nic).
+static func has_collision(part: String) -> bool:
+	if part in STAIR_PARTS:
+		return false
+	if part.begins_with(STAIR_PREFIX) and STAIR_NO_COLLISION.any(func(suffix: String) -> bool: return part.ends_with(suffix)):
+		return false
+	return not (DETAIL_PREFIXES.any(func(prefix: String) -> bool: return part.begins_with(prefix))
+			and DETAIL_NO_COLLISION.any(func(suffix: String) -> bool: return part.ends_with(suffix)))
+
+
+## Śruby, klamki, obejmy, druciane kosze lamp i rzeczy płasko na ziemi: ich cienia nie widać, a każda taka
+## siatka była rysowana jeszcze raz w obu warstwach cienia słońca i po razie na każdą stronę lampy z cieniem.
+const NO_SHADOW: Array[String] = ["_sruby", "_detale", "_klamki", "_mocowania", "_laczenia", "_uszczelki", "_noski_stopnie"]
+const NO_SHADOW_PARTS: Array[String] = ["Sruby_", "Listwy_", "Pasy_", "Progi", "Podloga_", "Podjazd_", "Plac_Nawierzchnia_"]
+
+
+static func casts_shadow(part: String) -> bool:
+	if NO_SHADOW.any(func(suffix: String) -> bool: return part.ends_with(suffix)) \
+			or NO_SHADOW_PARTS.any(func(prefix: String) -> bool: return part.begins_with(prefix)):
+		return false
+	return part.begins_with("Plac_") or not (DETAIL_PREFIXES.any(func(prefix: String) -> bool: return part.begins_with(prefix))
+			and DETAIL_NO_COLLISION.any(func(suffix: String) -> bool: return part.ends_with(suffix)))
+
+
+## Oprócz ścian ("..._sciana_...") te siatki też zasłaniają to, co za nimi (Occluders).
+const OCCLUDING: Array[String] = ["Antresola_strop", "Dach_hala_L", "Dach_hala_P", "Dach_magazyn", "Dach_zaplecze"]
+
 ## Lampy z modelu: świecąca część nazywa się "<prefiks>..._zarowka" i pod nią wisi światło.
 ## range / energy: zasięg i moc, glow: jak mocno świeci sama żarówka albo szkło,
 ## spot: kierunek i kąt stożka (klosz na wysięgniku) - bez niego lampa świeci dookoła, shadow: cienie.
@@ -183,13 +211,15 @@ func _setup_runtime(layout: Node3D) -> void:
 		var mi := node as MeshInstance3D
 		# Szyby i bryły modelu mają ścianki tylko z zewnątrz - cień z obu stron, żeby słońce
 		# nie przebijało do środka.
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-		var stair_visual: bool = String(mi.name).begins_with(STAIR_PREFIX) \
-				and STAIR_NO_COLLISION.any(func(suffix: String) -> bool: return String(mi.name).ends_with(suffix))
-		var detail: bool = DETAIL_PREFIXES.any(func(prefix: String) -> bool: return String(mi.name).begins_with(prefix)) \
-				and DETAIL_NO_COLLISION.any(func(suffix: String) -> bool: return String(mi.name).ends_with(suffix))
-		if not mi.name in STAIR_PARTS and not stair_visual and not detail:
-			mi.create_trimesh_collision()
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if casts_shadow(mi.name) \
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if has_collision(mi.name):
+			ItemShapes.collide_hq(mi)
+	var walls: Array[MeshInstance3D] = []
+	for node: Node in building.find_children("*", "MeshInstance3D", true, false):
+		if String(node.name).contains("_sciana_") or String(node.name) in OCCLUDING:
+			walls.append(node as MeshInstance3D)
+	Occluders.add_meshes(building as Node3D, walls)
 	_build_stair_ramps(layout)
 	_build_lamps(layout, building)
 	_build_ambience()
@@ -540,6 +570,13 @@ func _tune_rendering() -> void:
 	for room: AABB in ROOMS:
 		inside = inside.merge(room)
 	RenderTuning.mark_interior(self, inside)
+	for node: Node in find_children("*", "MeshInstance3D", true, false):
+		var part: String = node.name
+		if part.begins_with("Lampa_maszt_") or part.begins_with("Lampa_plac_") or part.begins_with("Lampa_wysiegnik_"):
+			RenderTuning.set_range(node as MeshInstance3D, 180.0)   # świecą na dworze
+		elif part.begins_with("Instalacja_") or not casts_shadow(part):
+			RenderTuning.set_range(node as MeshInstance3D, 60.0)    # jedna siatka na cały budynek, ale same drobiazgi
+	RenderTuning.limit_range(self, inside)
 
 
 ## Wnętrze Siedziby (hala, magazyn, pokój, zaplecze) - tu muszą być wszyscy, żeby zakończyć zlecenie.

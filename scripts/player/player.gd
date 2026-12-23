@@ -193,6 +193,7 @@ var _model: CharacterModel
 var emotes: Emotes
 ## Lepkie ręce: chowanie drobnych łupów do kieszeni (przytrzymaj E).
 var pocketing: Pocketing
+var talk: PedTalk = null  ## zagadywanie przechodniów (E)
 ## Sprzęt w kieszeniach 1 i 2 (u każdego gracza, stan od hosta).
 var gear: GearHands
 
@@ -311,6 +312,10 @@ func _ready() -> void:
 	pocketing.name = "Pocketing"
 	pocketing.player = self
 	add_child(pocketing)
+	talk = PedTalk.new()
+	talk.name = "PedTalk"
+	talk.player = self
+	add_child(talk)
 	gear = GearHands.new()
 	gear.name = "GearHands"
 	gear.player = self
@@ -402,6 +407,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _down_timer > 0.0:
 			return
 		var sens: float = mouse_sensitivity * Settings.sensitivity_mult
+		if talk != null and talk.handle_mouse(event.relative):
+			return  # koło rozmowy z przechodniem
 		if emotes != null and emotes.handle_mouse(event.relative, sens):
 			return  # koło emotek albo kamera emotki - postać się nie obraca
 		if vehicle != null:
@@ -1688,7 +1695,8 @@ func _setup_sync() -> void:
 func _update_emotes() -> void:
 	var steady: bool = _down_timer <= 0.0 and _stumble_timer <= 0.0 and _air_time < 0.25
 	var can_start: bool = steady and not gear.in_hand() and not _crouching and not grabber.is_holding() and not grabber.is_dragging()
-	emotes.local_input(can_start)
+	talk.local_update(get_physics_process_delta_time(), steady and vehicle == null)
+	emotes.local_input(can_start and not talk.wheel_open())
 	if emotes.is_playing() and (not steady or _move_input != Vector2.ZERO or _jump_pressed or _crouch_held
 			or grabber.is_holding() or Input.is_action_just_pressed("grab")):
 		request_emote("")
@@ -1871,6 +1879,8 @@ func _on_interact() -> void:
 		vehicle.request_exit()
 	elif interactor != null and is_instance_valid(interactor.looked_at):
 		return  # E obsługuje Interactor (drzwi, brama...)
+	elif talk.target != null and is_instance_valid(talk.target):
+		talk.press()
 	elif _interact_van != null and is_instance_valid(_interact_van):
 		_interact_van.request_interact(_interact_action)
 
@@ -1982,6 +1992,7 @@ func _seated_process(delta: float) -> void:
 func _update_interaction() -> void:
 	interact_hint = ""
 	_interact_van = null
+	talk.target = null
 	if grabber.dragged_ped != null:
 		interact_hint = "Ciągniesz przechodnia"
 		return
@@ -1996,6 +2007,9 @@ func _update_interaction() -> void:
 		return
 	if grabber.looked_ped != null:
 		interact_hint = "[%s]  Złap przechodnia" % Settings.event_text("grab")
+		return
+	if (interactor == null or interactor.looked_at == null) and talk.find_target() != null:
+		interact_hint = talk.hint()
 		return
 	var from: Vector3 = camera.global_position
 	var dir: Vector3 = -camera.global_basis.z

@@ -809,7 +809,7 @@ func _server_bump_pedestrian(ped: Pedestrian) -> void:
 	if closing >= ped_knock_speed and ped._immune_t <= 0.0:  # (świeżo wstały - tylko odepchnięty)
 		JobSession.note_in(get_tree(), "peds_hit")  # do opinii klienta
 		PedestrianManager.instance.knock(ped, PedestrianManager.vehicle_impulse(v, n, closing),
-				_hit_height(ped.global_position))
+				_hit_height(ped.global_position), true, "van", driver_id())
 		return
 	if v.length() < 0.15:
 		return  # auto stoi - piesi sami je obchodzą

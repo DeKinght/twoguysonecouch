@@ -42,7 +42,7 @@ func _rebuild() -> void:
 	visual.name = "Model"
 	visual.scale = Vector3.ONE * model_scale
 	add_child(visual)
-	if collide:
+	if collide and not _use_pieces(visual):
 		for mi: MeshInstance3D in _meshes(visual):
 			var shape := CollisionShape3D.new()
 			var trimesh: ConcavePolygonShape3D = mi.mesh.create_trimesh_shape()
@@ -52,6 +52,23 @@ func _rebuild() -> void:
 			shape.transform = _transform_to_self(mi)
 			add_child(shape)
 	update_configuration_warnings()
+
+
+## Gęsty model (sedes, umywalka, lodówka) z gotowymi bryłami z ItemShapes: siatka jako kolizja
+## kosztowała do 110 ms na krok fizyki, gdy ktoś jej dotykał.
+func _use_pieces(visual: Node3D) -> bool:
+	if not _meshes(visual).any(func(mi: MeshInstance3D) -> bool: return ItemShapes.is_dense(mi.mesh)):
+		return false
+	var box := AABB()
+	var first: bool = true
+	for mi: MeshInstance3D in _meshes(visual):
+		var b: AABB = _transform_to_self(mi) * mi.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	var list: Array[CollisionShape3D] = ItemShapes.pieces(model, box)
+	for piece: CollisionShape3D in list:
+		add_child(piece)
+	return not list.is_empty()
 
 
 func _meshes(node: Node) -> Array[MeshInstance3D]:

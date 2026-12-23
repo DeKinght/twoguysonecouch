@@ -154,6 +154,7 @@ var _carry_layers: Vector2i = Vector2i(-1, -1)  ## warstwa/maska sprzed niesieni
 var _last_release_time: float = -10.0
 var _destroyed: bool = false
 var _in_cargo: bool = false
+var _roof: Node = null   ## dom, pod którego dachem stoi rzecz (JobHouse._roof_items)
 ## Auto, w którego pace jedzie przedmiot (jego ulepszenia zmniejszają szkody).
 var _cargo_van: Van = null
 var _rode: int = 0                  ## klient: net_ride z poprzedniej klatki i miejsce rzeczy w tym aucie
@@ -1021,7 +1022,7 @@ func _hit_client(ped: Pedestrian, at: Vector3) -> void:
 	if closing >= knock_speed and closing * mass >= knock_momentum and holders.is_empty():
 		var m: PedestrianManager = PedestrianManager.instance
 		if m != null:
-			m.knock.call_deferred(ped, dir * minf(closing, 6.0) * 0.6, -1.0, false)
+			m.knock.call_deferred(ped, dir * minf(closing, 6.0) * 0.6, -1.0, false, "rzecz", last_holder_id)
 		return
 	if holders.is_empty() and closing < 0.3:
 		return
@@ -1177,6 +1178,15 @@ func _round_shape(shape: CollisionShape3D) -> void:
 		shape.rotation.z = PI * 0.5
 	elif longest == size.z:
 		shape.rotation.x = PI * 0.5
+
+
+## Rzecz weszła pod dach domu `house` albo z niego wyszła: pod dachem słońce jej nie cieniuje.
+func set_roofed(house: Node, on: bool) -> void:
+	if on == (_roof == house):
+		return
+	_roof = house if on else null
+	for node: Node in find_children("*", "GeometryInstance3D", true, false):
+		(node as GeometryInstance3D).layers = RenderTuning.INTERIOR_LAYER if on else 1
 
 
 func _collect_meshes(node: Node, out: Array[MeshInstance3D]) -> void:

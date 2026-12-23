@@ -3,7 +3,7 @@
 //   UV.x  = slot materiału (kolejność jak SLOTS w tools/buildings/geo.py), UV.y = liczba losowa,
 //   UV2   = współrzędne szyby / szyldu / markizy.
 // INSTANCE_CUSTOM (MultiMesh, WorldGenerator._add_building): x = kolor ścian, y = kolor dachu,
-//   z = akcent (drzwi, markizy, okiennice), w = ziarno (szyld, zapalone okna).
+//   z = akcent (drzwi, markizy, okiennice), w = ziarno (szyld, okna: firanki, meble, światło); od 256 = zakład.
 // Ściany i dachy: tekstury `surfaces` (tools/textures/prepare.py) nakładane z pozycji w metrach i mnożone przez
 // kolor budynku; pozostałe wzory liczone w shaderze.
 
@@ -17,6 +17,14 @@ uniform sampler2DArray surfaces : filter_linear_mipmap_anisotropic, repeat_enabl
 uniform sampler2D leaves : filter_linear_mipmap_anisotropic, repeat_disable;
 #endif
 uniform sampler2D labels : source_color, filter_linear_mipmap_anisotropic, repeat_disable;  // naklejki 8 x 2 (tools/buildings/labels.py)
+#ifndef LEAVES
+// Okna mieszkań (tools/preview/window_rooms.tscn + tools/textures/windows.py): umeblowane pokoje (A = głębia),
+// rzeczy na parapet (A = kształt), tkaniny (R, B = wzory, G = cień, A = krycie). Wszystkie po 16 warstw.
+uniform sampler2DArray window_rooms : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2DArray window_walls : source_color, filter_linear_mipmap, repeat_disable;   // te same pokoje bez mebli
+uniform sampler2DArray window_sills : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2DArray window_cloth : filter_linear_mipmap_anisotropic, repeat_enable;
+#endif
 uniform sampler2D decor_signs : source_color, filter_linear_mipmap_anisotropic, repeat_disable;  // billboardy, znaki
 // Budynek postawiony pojedynczo (bez MultiMesh): to samo co INSTANCE_CUSTOM.
 instance uniform vec4 look = vec4(-1.0, 0.0, 0.0, 0.0);
@@ -231,6 +239,273 @@ vec4 room(vec2 q, vec3 size, vec3 ray, float rnd, bool shop) {
 	return vec4(c * c, 1.0 - 0.6 * h.z / size.z);
 }
 
+#ifndef LEAVES
+// ---- okna mieszkań ----
+const vec3 ROOM = vec3(3.2, 2.7, 3.6);   // pokój na zdjęciach (window_rooms.gd)
+const float EYE = 4.0;                   // z jakiej odległości od szyby zrobione
+const float REVEAL = 0.16;               // grubość ściany od szyby do pokoju
+const float CELL = 0.8;                  // komórka rzeczy na parapet [m]
+const float PERSON = 1.05;
+// Kolory zasłon: tło i wzór (sRGB).
+const vec3 CLOTH_A[10] = {
+	vec3(0.86, 0.79, 0.66), vec3(0.55, 0.14, 0.15), vec3(0.20, 0.29, 0.42), vec3(0.83, 0.63, 0.26), vec3(0.36, 0.46, 0.36),
+	vec3(0.80, 0.77, 0.73), vec3(0.76, 0.52, 0.50), vec3(0.45, 0.31, 0.22), vec3(0.27, 0.48, 0.49), vec3(0.78, 0.42, 0.24)
+};
+const vec3 CLOTH_B[10] = {
+	vec3(0.62, 0.24, 0.18), vec3(0.87, 0.70, 0.40), vec3(0.85, 0.80, 0.70), vec3(0.47, 0.25, 0.13), vec3(0.90, 0.84, 0.68),
+	vec3(0.33, 0.37, 0.43), vec3(0.93, 0.87, 0.82), vec3(0.86, 0.62, 0.30), vec3(0.93, 0.62, 0.30), vec3(0.95, 0.86, 0.70)
+};
+
+float pick(float rnd, float seed, float k) {
+	return hash(vec2(rnd * 97.0 + k * 7.1, seed + 3.0 + k * 13.7));
+}
+
+// Kładzie warstwę bliższą szybie na to, co już widać: acc = światło dzienne, glow = z lampy, left = ile jeszcze prześwituje.
+void lay(inout vec3 acc, inout vec3 glow, inout float left, vec3 c, float a, float day, float lamp) {
+	acc += c * (left * a * day);
+	glow += c * (left * a * lamp);
+	left *= 1.0 - a;
+}
+
+// Czy punkt odcinka (układ jak w furnished) jest w meblu: za tym, co widać na zdjęciu, ale nie dalej niż pół metra.
+bool inside(vec3 q, float layer, float lod) {
+	vec2 at = lod < 1.0 ? (floor(q.xy * 1024.0) + 0.5) / 1024.0 : q.xy;
+	float gap = EYE / q.z - EYE - textureLod(window_rooms, vec3(at, layer), lod).a * ROOM.z;
+	return gap > 0.03 && gap < 0.52;
+}
+
+// Umeblowany pokój: promień r z punktu p (metry, z = w głąb). Z bliska meble mają głębię, z daleka zdjęcie leży na ścianach.
+vec4 furnished(vec3 p, vec3 r, float layer, float px) {
+	vec3 lim = vec3(r.x > 0.0 ? ROOM.x : 0.0, r.y > 0.0 ? ROOM.y : 0.0, ROOM.z);
+	vec3 t3 = max((lim - p) / r, 0.0);
+	vec3 h = p + r * min(t3.x, min(t3.y, t3.z));
+	// W rzucie na zdjęcie promień jest odcinkiem a -> b (xy = miejsce, z = EYE / (EYE + głębokość)).
+	float ka = EYE / (EYE + p.z);
+	float kb = EYE / (EYE + h.z);
+	vec2 mid = ROOM.xy * 0.5;
+	vec3 a = vec3((p.xy - mid) * ka, ka);
+	vec3 b = vec3((h.xy - mid) * kb, kb);
+	a.xy = a.xy / (ROOM.xy * vec2(1.0, -1.0)) + 0.5;
+	b.xy = b.xy / (ROOM.xy * vec2(1.0, -1.0)) + 0.5;
+	float lod = max(log2(px * 220.0), 0.0);
+	vec3 s = b;
+	if (px < 0.018) {
+		float f0 = clamp((0.87 - ka) / min(kb - ka, -1e-4), 0.0, 1.0);   // bliżej niż 0,6 m od szyby nic nie stoi
+		float f1 = 1.0;
+		float gap = (1.0 - f0) * 0.1;
+		bool hit = false;
+		for (int i = 1; i <= 10; i++) {
+			float f = f0 + gap;
+			if (inside(mix(a, b, f), layer, lod)) {
+				f1 = f;
+				hit = true;
+				break;
+			}
+			f0 = f;
+		}
+		if (hit) {                             // dokładne miejsce: połowienie ostatniego kroku
+			for (int i = 0; i < 5; i++) {
+				float f = (f0 + f1) * 0.5;
+				if (inside(mix(a, b, f), layer, lod)) { f1 = f; } else { f0 = f; }
+			}
+			s = mix(a, b, f1);
+		} else if (h.z - textureLod(window_rooms, vec3(b.xy, layer), lod).a * ROOM.z > 0.2) {
+			// Promień minął mebel, a zdjęcie pokazuje w tym miejscu ten mebel: tu jest goła ściana.
+			return vec4(textureLod(window_walls, vec3(b.xy, layer), max(lod - 1.0, 0.4)).rgb, h.z / ROOM.z);
+		}
+	}
+	vec4 t = textureLod(window_rooms, vec3(clamp(s.xy, vec2(0.004), vec2(0.996)), layer), max(lod, 0.8));   // lekko nieostro: chowa ząbki na krawędziach
+	return vec4(t.rgb, t.a);
+}
+
+// Kolor (rgb) i krycie (a) tkaniny w punkcie at [m, y od dolnego brzegu]; pierwsza ćwiartka tekstury od dołu to brzeg.
+vec4 cloth_at(vec2 at, float layer, vec3 ca, vec3 cb, vec3 cc, float px) {
+	float v = at.y < 0.25 ? max(at.y, 0.002) : 0.25 + fract((at.y - 0.25) / 0.75) * 0.75;
+	vec4 t = textureLod(window_cloth, vec3(at.x, 1.0 - v, layer), max(log2(px * 512.0), 0.0));
+	vec3 c = mix(mix(ca, cc, t.b), cb, t.r);
+	return vec4(c * (t.g * 2.0), t.a);
+}
+
+// Okno mieszkania. f = miejsce na szybie 0..1, size = szyba w metrach, ray = promień w osiach ściany, upright = pionowa ściana.
+void window_glass(vec2 f, vec2 size, vec3 ray, float rnd, float seed, float px, bool upright, out vec3 day, out vec3 light) {
+	vec3 r = ray;
+	float len = length(r);
+	r.z = max(r.z, 0.06 * len);
+	vec3 acc = vec3(0.0);
+	vec3 glow = vec3(0.0);
+	float left = 1.0;
+	vec2 at = f * size;                       // metry od lewego dolnego rogu szyby
+	vec2 step_ = r.xy / r.z;                  // przesunięcie na metr w głąb
+	bool small = size.x < 0.62 || size.y < 0.72;
+	bool tall = size.y > 1.85;                // drzwi balkonowe: bez parapetu
+	float kind = pick(rnd, seed, 0.0);
+	float which = pick(rnd, seed, 1.0);
+	float extra = pick(rnd, seed, 2.0);
+	float hue = pick(rnd, seed, 3.0);
+	float house = hash(vec2(seed, 5.0));      // firanki w jednym budynku są do siebie podobne
+	float lit = step(0.68, hash(vec2(rnd * 97.0, seed + 3.0)));
+	vec3 warm = mix(vec3(1.0, 0.72, 0.42), vec3(1.0, 0.88, 0.70), fract(rnd * 7.0));
+	int pal = int(mod(floor(house * 10.0) + floor(hue * 3.0) * 3.0, 10.0));
+	vec3 ca = lin(CLOTH_A[pal]);
+	vec3 cb = lin(CLOTH_B[pal]);
+	vec3 cc = lin(CLOTH_A[(pal + 4) % 10]) * 0.8;
+	vec3 white = mix(vec3(0.80, 0.78, 0.74), vec3(0.78, 0.70, 0.56), step(0.7, fract(house * 7.3)) * 0.8);
+	float room_layer = floor(pick(rnd, seed, 4.0) * 15.999);
+	if (seed > 255.5) {                       // zakład: bez firanek, za to żaluzje, kartony i regały
+		kind = kind < 0.45 ? 0.76 + kind * 0.4 : (kind < 0.55 ? 0.96 : 0.99);
+		room_layer = which < 0.6 ? 12.0 : 4.0;
+	}
+	float dim = mix(0.75, 1.2, fract(which * 5.3));
+
+	// 1. Tuż za szybą: roleta, żaluzja, a czasem gazety, folia albo szyba ornamentowa.
+	float front = -1.0;
+	float low = 0.0;                          // dolny brzeg [m]
+	vec3 fa = white;
+	float lamp_k = 0.30;
+	if (small) {
+		front = 13.0;
+	} else if (!upright) {
+		front = kind < 0.45 ? 8.0 : (kind < 0.6 ? 9.0 : -1.0);
+		low = size.y * 0.7 * which;
+	} else if (kind > 0.70 && kind < 0.955) {
+		front = kind < 0.76 ? 8.0 : (kind < 0.80 ? 10.0 : (kind < 0.90 ? 9.0 : 14.0));
+		low = which < 0.35 || front == 14.0 ? 0.0 : size.y * mix(0.15, 0.8, fract(which * 3.7));
+		fa = front == 9.0 || front == 14.0 ? mix(white, ca, step(0.6, hue) * 0.7) : ca;
+		if (front == 10.0) { fa = mix(white, ca, 0.5); }
+	} else if (kind >= 0.955 && kind < 0.985) {
+		front = kind < 0.965 ? 11.0 : 12.0;
+		low = 0.0;
+	}
+	if (front == 13.0) {                       // szkło ornamentowe: z pokoju zostaje rozmyta plama koloru
+		vec4 t = textureLod(window_cloth, vec3(at * 1.6, 13.0), max(log2(px * 820.0), 0.0));
+		vec2 off = (t.rb - 0.5) * 0.10;
+		vec3 blur = textureLod(window_rooms, vec3(vec2(0.32, 0.36) + 0.36 * vec2(f.x, 1.0 - f.y) + off, room_layer), 5.0).rgb;
+		vec3 milk = mix(blur, vec3(0.42, 0.47, 0.47), 0.6) * (0.8 + 0.4 * t.g);
+		lay(acc, glow, left, milk, 1.0, 0.42, 0.45);
+	} else if (front >= 0.0) {
+		vec2 p = at + step_ * 0.03 - vec2(0.0, low);
+		if (p.y > 0.0) {
+			vec3 mb = cb;
+			if (front == 11.0) { fa = vec3(0.60, 0.55, 0.43); mb = vec3(0.10); cc = vec3(0.16); }
+			if (front == 12.0) { fa = vec3(0.50, 0.52, 0.55); lamp_k = 0.0; }
+			vec4 k = cloth_at(p, front, fa, mb, cc, px);
+			lay(acc, glow, left, k.rgb, k.a, 0.62, lamp_k);
+		}
+	}
+
+	if (left > 0.02) {
+		// 2. Parapet: kwiatki, krasnal, papuga albo sąsiad, który patrzy, co wieziesz.
+		vec3 e = vec3(at + step_ * 0.09, 0.09);
+		bool person = !small && !tall && upright && front < 0.0 && size.x > 0.95 && size.y > 1.0 && extra > 0.955;
+		if (!small && !tall && upright && e.x > 0.0 && e.x < size.x && e.y > 0.0) {
+			float cell = person ? PERSON : CELL;
+			float n = person ? 1.0 : clamp(floor(size.x / 0.52 + 0.02), 1.0, 5.0);
+			float slot = floor(e.x / size.x * n);
+			float g = hash(vec2(slot + rnd * 61.0, seed + 11.0));
+			if (person || g < 0.42) {
+				float mid = person ? size.x * mix(0.4, 0.6, g) : (slot + 0.5) * size.x / n;
+				vec2 s = vec2((e.x - mid) / cell + 0.5, 1.0 - e.y / cell);
+				float item = person ? 12.0 + floor(g * 3.999) : floor(pow(g / 0.42, 1.35) * 11.999);
+				if (s.y > 0.0 && abs(s.x - 0.5) < min(0.5, person ? 0.5 : size.x / n / cell * 0.5)) {
+					if (fract(g * 91.0) > 0.5) { s.x = 1.0 - s.x; }
+					vec4 t = textureLod(window_sills, vec3(s, item), max(log2(px * 256.0 / cell), 0.0));
+					lay(acc, glow, left, t.rgb, smoothstep(0.2, 0.8, t.a), 0.50, 0.40);
+				}
+			}
+		}
+		// 3. Ościeże: grubość ściany widoczna pod kątem, na dole biały parapet.
+		vec2 e2 = at + step_ * REVEAL;
+		if (e2.x < 0.0 || e2.x > size.x || e2.y < 0.0 || e2.y > size.y) {
+			float side = e2.y < 0.0 ? 1.0 : (e2.y > size.y ? 0.55 : 0.75);
+			lay(acc, glow, left, vec3(0.62, 0.59, 0.54), 1.0, 0.55 * side, 0.45 * side);
+		}
+	}
+
+	if (left > 0.02) {
+		// 4. Firanka i zasłony, 6 cm za ościeżem.
+		vec2 h = at + step_ * (REVEAL + 0.06);
+		bool hung = upright && (front < 0.0 || (front == 9.0 && low > 0.0)) && !small;
+		float wave = h.x * 38.0 + 2.2 * sin(h.x * 9.0 + rnd * 40.0) + 1.3 * sin(h.x * 4.1 + rnd * 90.0);
+		float fold = sin(wave);
+		float soft = 1.0 - smoothstep(0.02, 0.07, px);
+		if (hung && kind > 0.24 && (kind < 0.62 || front == 9.0)) {
+			float wide = size.x * mix(0.14, 0.27, which);
+			float y = h.y / size.y;
+			bool one = fract(which * 13.0) > 0.85;   // zasunięta z jednej strony
+			float tie = !one && fract(extra * 9.0) > 0.45 ? 0.45 * smoothstep(0.42, 0.0, abs(y - 0.34)) : 0.0;   // upięte
+			wide *= 1.0 - tie;
+			float ragged = 0.015 * fold;
+			float right = one ? size.x * 0.62 : wide;
+			float cover = max(1.0 - smoothstep(0.0, 0.012 + px, h.x - wide - ragged), 1.0 - smoothstep(0.0, 0.012 + px, size.x - h.x - right - ragged));
+			if (cover > 0.0) {
+				float layer = 4.0 + floor(fract(house * 5.0 + floor(which * 2.0) * 0.37) * 3.999);
+				if (extra < 0.05) { layer = 15.0; ca = vec3(0.60, 0.36, 0.12); cb = vec3(0.03, 0.02, 0.015); cc = vec3(0.32, 0.15, 0.04); }
+				float plain = fract(hue * 7.0) < 0.35 && layer < 15.0 ? 0.0 : 1.0;   // co trzecia gładka
+				float squeeze = 1.0 / (1.0 - tie);       // wzór zwęża się razem z materiałem
+				vec4 k = cloth_at(vec2((h.x < size.x * 0.5 ? h.x : size.x - h.x) * 1.35 * squeeze + 0.02 * cos(wave), h.y + 0.2), layer, ca, mix(ca, cb, plain), mix(ca, cc, plain), px);
+				float shade = mix(0.72, 0.62 + 0.42 * (fold * 0.5 + 0.5), soft);
+				lay(acc, glow, left, k.rgb * shade, cover, 0.62, 0.34);
+			}
+		}
+		if (hung && (kind < 0.52 || (kind > 0.62 && kind < 0.70)) && left > 0.02) {
+			float layer = fract(which * 17.0) < 0.6 ? floor(house * 3.999) : floor(fract(which * 29.0) * 3.999);
+			float top = kind > 0.62 ? size.y * 0.52 : 99.0;   // zazdrostka: tylko dolna połowa
+			float up = kind > 0.62 ? 0.03 : (tall ? 0.05 : mix(-0.25, 0.30, step(0.6, fract(which * 7.0))));
+			if (h.y > up && h.y < top) {
+				vec4 k = cloth_at(vec2(h.x * 1.25 + 0.018 * cos(wave), h.y - up), layer, white, white, white, px);
+				float dense = clamp(k.a * (1.12 + 0.30 * fold * soft), 0.0, 0.96) * step(0.02, k.a);
+				lay(acc, glow, left, white * mix(0.82, 0.70 + 0.30 * (fold * 0.5 + 0.5), soft), dense, 0.66, 0.42);
+			}
+			if (abs(h.y - top) < 0.014) { lay(acc, glow, left, vec3(0.45, 0.30, 0.12), 1.0, 0.5, 0.2); }   // drążek
+		}
+	}
+
+	if (left > 0.02) {
+		// 5. Pokój: górna krawędź okna 2,35 m nad podłogą.
+		float wide = min(size.x, ROOM.x - 0.3);
+		vec3 p = vec3((f.x - 0.5) * wide + ROOM.x * 0.5 + (extra - 0.5) * (ROOM.x - 0.3 - wide), max(2.35 - size.y, 0.05) + f.y * min(size.y, 2.3), 0.0);
+		p.xy = clamp(p.xy + step_ * REVEAL, vec2(0.02), ROOM.xy - 0.02);
+		p.z = 0.02;
+		vec3 q = r + vec3(1e-5);
+		bool text = room_layer == 5.0 || room_layer == 11.0 || room_layer == 12.0 || room_layer == 15.0;
+		if (hue > 0.5 && !text) { p.x = ROOM.x - p.x; q.x = -q.x; }   // odbicie: dwa razy więcej różnych pokoi
+		vec4 t = furnished(p, q, room_layer, px);
+		vec3 c = t.rgb * dim;
+		float deep = 1.0 - 0.55 * t.a;
+		lay(acc, glow, left, c, 1.0, 0.34 * deep, 0.62);
+		bool tv = lit < 0.5 && which > 0.55 && (room_layer == 0.0 || room_layer == 1.0 || room_layer == 5.0 || room_layer == 9.0);
+		if (tv) {                              // zgaszone światło, gra telewizor
+			float s = floor(TIME * 2.6 + rnd * 40.0);
+			float k = mix(hash(vec2(s, rnd)), hash(vec2(s + 1.0, rnd)), smoothstep(0.0, 0.35, fract(TIME * 2.6 + rnd * 40.0)));
+			glow *= mix(vec3(0.10, 0.17, 0.34), vec3(0.24, 0.30, 0.38), k) * (0.5 + 0.9 * k);
+			lit = 1.0;
+			warm = vec3(1.0);
+		} else if (room_layer == 11.0) {       // impreza
+			glow *= 0.35 + 0.65 * (0.5 + 0.5 * cos(TIME * 2.4 + rnd * 30.0 + vec3(0.0, 2.1, 4.2)));
+			lit = 1.0;
+			warm = vec3(1.1);
+		}
+	}
+
+	// 6. Szyba: odbite niebo i ciemna linia dachów po drugiej stronie ulicy, mocniej pod kątem.
+	vec2 tilt = (vec2(which, extra) - 0.5) * vec2(0.10, 0.05);
+	vec3 d = normalize(ray) + vec3(tilt, 0.0);
+	float az = d.x * 5.0 + seed * 1.7;
+	float roofs = 0.03 + 0.16 * noise(vec2(az, 3.0)) + 0.05 * noise(vec2(az * 3.7, 9.0));
+	float sky = smoothstep(-0.015, 0.03, d.y - roofs);
+	vec3 seen = mix(vec3(0.045, 0.040, 0.042), mix(vec3(0.46, 0.30, 0.20), vec3(0.12, 0.15, 0.26), smoothstep(0.0, 0.7, d.y)), sky);
+	float grazing = pow(1.0 - clamp(d.z, 0.0, 1.0), 3.0);
+	float mirror = clamp(0.25 + 0.62 * grazing, 0.0, 0.85);
+	// Ukośne smugi blasku, przesuwają się, gdy idziesz obok.
+	float along = at.x * 0.8 - at.y * 0.55 + d.x * 1.6 + rnd * 9.0;
+	float gleam = smoothstep(0.30, 0.36, fract(along * 0.55)) * (1.0 - smoothstep(0.50, 0.56, fract(along * 0.55)))
+			+ 0.7 * smoothstep(0.62, 0.65, fract(along * 0.55)) * (1.0 - smoothstep(0.68, 0.71, fract(along * 0.55)));
+	gleam *= (0.35 + 0.65 * f.y) * (1.0 - smoothstep(0.03, 0.12, px));
+	day = acc * (1.0 - mirror) + vec3(0.050, 0.046, 0.042) * gleam;
+	light = glow * warm * lit * (1.0 - mirror * 0.8) + seen * mirror * 0.62 + vec3(0.016, 0.014, 0.013) * gleam;
+}
+#endif
+
 void fragment() {
 	int slot = int(v_prop.x + 0.5);
 	float rnd = v_prop.y;
@@ -436,29 +711,25 @@ void fragment() {
 		vec2 f = abs(fract(uv / 0.2) - 0.5);
 		c *= 0.55 * (1.0 - 0.4 * (1.0 - smoothstep(0.03, 0.10, px)) * smoothstep(0.42, 0.47, max(f.x, f.y)));
 		spec = 0.8;
-	} else if (slot == 18 || slot == 19) {                             // okno, witryna
-		bool shop = slot == 19;
-		vec2 q = shop ? vec2(fract(UV2.x) * 3.0, UV2.y * 2.9) : (UV2 - 0.5) * vec2(1.4, 1.6) + vec2(1.6, 1.55);
-		float id = shop ? floor(UV2.x) * 0.13 : 0.0;
-		vec4 r = room(q, shop ? vec3(3.0, 3.0, 3.5) : vec3(3.2, 2.7, 3.6), v_ray, fract(rnd + id), shop);
-		float lit = shop ? step(0.25, fract(rnd * 3.7 + seed * 0.31)) : step(0.70, hash(vec2(rnd * 97.0, seed + 3.0)));
+#ifndef LEAVES
+	} else if (slot == 18) {                                           // okno mieszkania
+		vec2 gu = vec2(dFdx(u), dFdy(u));
+		vec2 gv = vec2(dFdx(v), dFdy(v));
+		vec2 ga = vec2(dFdx(UV2.x), dFdy(UV2.x));
+		vec2 gb = vec2(dFdx(UV2.y), dFdy(UV2.y));
+		bool mapped = dot(ga, ga) > 1e-14 && dot(gb, gb) > 1e-14;   // szybki bez UV2 (świetliki, budki): sama szyba
+		vec2 size = mapped ? vec2(length(gu) / length(ga), length(gv) / length(gb)) : vec2(0.5);
+		vec2 f = vec2(dot(gu, ga) < 0.0 ? 1.0 - UV2.x : UV2.x, dot(gv, gb) < 0.0 ? 1.0 - UV2.y : UV2.y);
+		window_glass(f, clamp(size, vec2(0.05), vec2(12.0)), v_ray, rnd, seed, px, abs(v_vax.y) > 0.98, c, emit);
+#endif
+	} else if (slot == 19) {                                           // witryna
+		vec2 q = vec2(fract(UV2.x) * 3.0, UV2.y * 2.9);
+		float id = floor(UV2.x) * 0.13;
+		vec4 r = room(q, vec3(3.0, 3.0, 3.5), v_ray, fract(rnd + id), true);
+		float lit = step(0.25, fract(rnd * 3.7 + seed * 0.31));
 		vec3 warm = mix(vec3(1.0, 0.72, 0.42), vec3(1.0, 0.88, 0.70), fract(rnd * 7.0));
 		c = r.rgb * r.a * 0.30;
-		emit = r.rgb * r.a * warm * lit * (shop ? 1.3 : 1.1);
-		if (!shop) {   // zasłony po bokach albo roleta
-			float kind = fract(rnd * 13.0 + seed * 0.17);
-			vec3 cloth = lin(mix(vec3(0.85, 0.80, 0.70), 0.35 + 0.5 * fract(rnd * vec3(37.0, 59.0, 83.0)), 0.35));
-			float cover = 0.0;
-			if (kind < 0.5) {
-				cover = step(0.5 - (0.16 + 0.2 * fract(rnd * 29.0)), abs(UV2.x - 0.5));
-				cloth *= 0.75 + 0.25 * sin(UV2.x * 60.0);
-			} else if (kind < 0.8) {
-				cover = step(1.0 - 0.75 * fract(rnd * 31.0), UV2.y);
-				cloth *= 0.85 + 0.15 * step(0.3, fract(UV2.y * 22.0));
-			}
-			c = mix(c, cloth * 0.45, cover);
-			emit = mix(emit, cloth * warm * lit * 0.4, cover);
-		}
+		emit = r.rgb * r.a * warm * lit * 1.3;
 		spec = 1.0;
 		metal = 0.12;
 	} else if (slot == 20) {                                           // ściana kurtynowa biurowca

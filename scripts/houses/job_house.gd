@@ -59,6 +59,8 @@ var layout: Node3D
 
 var _guide_items: Array = []
 var _guide_timer: float = 0.0
+var _roof_timer: float = randf() * 0.4
+var _inside := AABB()   ## wnętrze domu (strefa dostawy)
 var _floors: Array = []   ## [AABB, nawierzchnia] płaskich siatek z rozpoznaną nawierzchnią
 var _floors_ready: bool = false
 
@@ -70,12 +72,14 @@ func _ready() -> void:
 	for light in find_children("*", "OmniLight3D", true, false):
 		RenderTuning.tune_house_lamp(light)
 	_find_shades.call_deferred()
+	Occluders.add_house(self)
 	delivery_zone = _find_zone()
 	if delivery_zone != null:
 		delivery_zone.collision_layer = 0
 		delivery_zone.collision_mask = 4  # przedmioty
 		delivery_zone.monitorable = false
-		RenderTuning.mark_interior(self, zone_bounds())
+		_inside = zone_bounds()
+		RenderTuning.mark_interior(self, _inside)
 		RenderTuning.add_room_light(self, room_bounds())
 
 
@@ -325,12 +329,30 @@ func build_guides(job: Dictionary, moving_items: Array, prefix: String = "") -> 
 
 
 func _process(delta: float) -> void:
-	if Engine.is_editor_hint() or guides.is_empty():
+	if Engine.is_editor_hint():
+		return
+	_roof_timer -= delta
+	if _roof_timer <= 0.0:
+		_roof_timer = 0.4
+		_roof_items()
+	if guides.is_empty():
 		return
 	_guide_timer -= delta
 	if _guide_timer <= 0.0:
 		_guide_timer = 0.25
 		update_guides()
+
+
+## Rzeczy pod dachem nie rzucają cienia od słońca (dach i tak je zasłania) - inaczej kilkadziesiąt mebli
+## było rysowanych jeszcze raz w każdej warstwie cienia. Wyniesiona na dwór rzecz odzyskuje cień.
+func _roof_items() -> void:
+	if _inside.size == Vector3.ZERO:
+		return
+	var to_house: Transform3D = global_transform.affine_inverse()
+	for list: Array in [items, _guide_items]:
+		for entry: Variant in list:   # bez typu - zniszczony przedmiot to zwolniony obiekt
+			if is_instance_valid(entry):
+				(entry as Grabbable).set_roofed(self, _inside.has_point(to_house * (entry as Grabbable).global_position))
 
 
 ## Które rzeczy stoją na swoich miejscach (jeden przedmiot = jedno miejsce). Liczone lokalnie
