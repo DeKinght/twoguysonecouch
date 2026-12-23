@@ -174,24 +174,41 @@ def tynk_zewn():
 
 
 def beton():
+    """Zatarta posadzka: chmury od pacy, drobne kruszywo, blade zacieki i pęknięcia. Bez dużych plam - powtarzałyby się co 2,6 m."""
     a, b = fbm(150, 31), fbm(9, 32)
-    c = rgb(.75 + .35 * a + .10 * (b - .5), (.56, .55, .53))
-    oil = np.clip((noise(70, seed=35) - .66) * 6, 0, 1)
-    c = mix(c, rgb(np.ones((N, N)), (.26, .25, .25)), oil * .55)
+    trowel = noise(60, 5, seed=36) * .5 + noise(6, 70, seed=37) * .5
+    c = rgb(.93 + .16 * (a - .5) + .10 * (b - .5) + .10 * (trowel - .5), (.60, .585, .56))
+    # zacieki: poszarpany brzeg z kilku skal szumu, ledwo ciemniejsze niż reszta, z cienką obwódką
+    s = noise(80, seed=35) + .35 * (fbm(24, 38) - .5) + .12 * (noise(4, seed=39) - .5)
+    wet = np.clip((s - .60) * 7, 0, 1)
+    ring = np.exp(-((s - .605) / .012) ** 2)
+    c *= (1 - .10 * wet - .05 * ring)[..., None]
+    # kruszywo i pory
+    grit = noise(1.1, seed=40)
+    c *= (1 + .10 * np.clip((grit - .86) * 8, 0, 1) - .22 * np.clip((.13 - grit) * 9, 0, 1))[..., None]
 
-    def crack(d, ox, oy):
-        r = np.random.default_rng(5)
-        for k in range(4):
+    def crack(d, ox, oy, fill=(52, 48, 46, 200), width=3, shift=0):
+        r = np.random.default_rng(8)
+        for k in range(3):
             p = r.random(2) * 2 * N
             q = r.random() * 6.3
-            pts = [tuple(p + (ox, oy))]
-            for i in range(26):
-                q += r.normal() * .5
-                p = p + np.array((np.cos(q), np.sin(q))) * 26
-                pts.append(tuple(p + (ox, oy)))
-            d.line(pts, fill=(60, 58, 56, 210), width=4)
+            pts = [tuple(p + (ox + shift, oy + shift))]
+            for i in range(34):
+                q += r.normal() * .33
+                p = p + np.array((np.cos(q), np.sin(q))) * (10 + 18 * r.random()) + r.normal(size=2) * 5
+                pts.append(tuple(p + (ox + shift, oy + shift)))
+                if r.random() < .09:                              # odnoga
+                    w, o = q + r.choice((-1, 1)) * .9, p.copy()
+                    twig = [tuple(o + (ox + shift, oy + shift))]
+                    for _ in range(int(r.integers(3, 7))):
+                        w += r.normal() * .3
+                        o = o + np.array((np.cos(w), np.sin(w))) * 16
+                        twig.append(tuple(o + (ox + shift, oy + shift)))
+                    d.line(twig, fill=fill, width=max(width - 1, 1))
+            d.line(pts, fill=fill, width=width)
+    light = stamp(lambda d, x, y: crack(d, x, y, (222, 214, 202, 110), 4, 3))
     im = stamp(crack)
-    return over(c, im), .5 * b + .3 - .3 * im[..., 3]
+    return over(over(c, light), im), .5 * b + .12 * trowel + .3 - .3 * im[..., 3]
 
 
 def wykladzina():
