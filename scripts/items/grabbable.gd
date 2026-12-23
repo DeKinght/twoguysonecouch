@@ -534,6 +534,17 @@ func server_soak(part: float) -> void:
 		_server_destroy.call_deferred()
 
 
+## Host: mrożonka topnieje (ItemQuirk). part = ułamek pełnej wartości; wytrzymałość nie ma tu nic do rzeczy.
+func server_melt(part: float) -> void:
+	if _destroyed or not _had_value or value <= 1.0:
+		return
+	var loss: int = mini(maxi(roundi(_max_value * part), 1), roundi(value) - 1)
+	if loss <= 0:
+		return
+	value -= loss
+	Ledger.record(_blame_id(Time.get_ticks_msec() / 1000.0), item_name, loss)
+
+
 ## Host: przedmiot stracił całą wartość - znika u wszystkich (z efektem i dźwiękiem).
 ## effect = false: znika po cichu (ukradziony).
 func _server_destroy(effect: bool = true) -> void:

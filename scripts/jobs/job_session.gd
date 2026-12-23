@@ -107,6 +107,11 @@ func _rpc_status(left: float, delivered: int, total: int, value: float, placed: 
 	status_changed.emit()
 
 
+## Czy rzecz stoi już u klienta (na miejscu dostawy, przez nikogo nietrzymana).
+func is_delivered(item: Grabbable) -> bool:
+	return _zone != null and item.holder_count == 0 and _zone.overlaps_body(item)
+
+
 ## Stan każdej rzeczy do notesu (HUD): [{name, delivered, placed, destroyed}] w stałej
 ## kolejności. Liczone lokalnie u każdego gracza - pozycje przedmiotów są replikowane, a kontury
 ## (JobHouse.update_guides) i tak liczy każdy u siebie.

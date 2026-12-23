@@ -127,6 +127,14 @@ Wytrzymałość 100 = norma, im mniej, tym łatwiej coś uszkodzić. Modele: `to
 | Zegar na karty | `m_zegar_zakladowy` | `zegar_zakladowy` | 0,51 x 1,31 x 0,37 | 22-34 | 500-1800 | 70 | Stara fabryka |
 | Szafka BHP | `m_szafka_bhp` | `szafka_bhp` | 0,84 x 2,05 x 0,61 | 38-52 | 120-480 | 200 | Stara fabryka |
 | Tokarka stołowa | `m_tokarka` | `tokarka_stolowa` | 1,12 x 1,30 x 0,52 | 75-100 | 1800-5200 | 260 | Stara fabryka |
+| Łabędź z lodu | `m_labedz` | `labedz_z_lodu` | 0,73 x 0,90 x 0,57 | 38-52 | 2600-7200 | 22 | Chłodnia |
+| Mamut w bryle lodu | `m_mamut` | `mamut_w_lodzie` | 1,07 x 1,05 x 0,74 | 110-145 | 4500-12000 | 90 | Chłodnia |
+| Tort lodowy na wesele | `m_tort_lodowy` | `tort_lodowy` | 0,52 x 0,71 x 0,52 | 14-20 | 700-2600 | 25 | Chłodnia |
+| Skrzynka ryb na lodzie | `m_ryby` | `skrzynka_ryb` | 0,77 x 0,40 x 0,53 | 24-34 | 400-1500 | 80 | Chłodnia |
+| Wózek z szynkami | `m_szynki` | `wozek_szynek` | 1,14 x 1,55 x 0,60 | 60-85 | 900-3200 | 150 | Chłodnia |
+| Wiadro lodów pistacjowych | `m_wiadro_lodow` | `wiadro_lodow` | 0,38 x 0,47 x 0,38 | 9-14 | 200-900 | 90 | Chłodnia |
+| Lodziarka sklepowa | `m_zamrazarka_lody` | `lodziarka` | 1,28 x 1,48 x 0,74 | 62-85 | 900-3400 | 90 | Chłodnia |
+| Pingwin Roman | `m_pingwin` | `pingwin_roman` | 0,57 x 0,99 x 0,42 | 18-28 | 350-2200 | 55 | Chłodnia |
 
 ## Gotowe z `nowe_assety`, używane w zleceniach
 

@@ -1,4 +1,4 @@
-# Tekstury do zleceń - prompty do Gemini (173 sztuki)
+# Tekstury do zleceń - prompty do Gemini (189 sztuk)
 
 Każdy prompt działa sam: skopiuj cały blok. Jeden prompt = jeden obraz, proporcje **1:1**, najlepiej 2K.
 
@@ -1082,4 +1082,104 @@ A cream paper notice pinned with a brass pin, coloured header bar with the word 
 
 ```text
 A flat horizontal sign with rounded corners, bright yellow background: huge dark "SPRZEDANE", red "tu będą lofty", handwriting "od 19 metrów". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+## K. Chłodnia: szyldy i tabliczki (16)
+
+Tło magentowe, jak wyżej.
+
+### 174. `chlodnia_0.png` - szyld chłodni (1:1)
+
+```text
+A flat horizontal sign with rounded corners, ice blue background: huge cream "BIEGUN", yellow "chłodnia pełna wrażeń", handwriting "zimno od 1978". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 175. `chlodnia_1.png` - pingwin z szyldu (1:1)
+
+```text
+A square rounded sign, ice blue background: a chubby cartoon penguin with a red scarf standing on a small ice floe, grumpy brows, no text. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 176. `chlodnia_2.png` - komora (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, deep blue background, big cream text "KOMORA 1" and smaller "-18°. Ciepło nie wchodzić". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 177. `chlodnia_3.png` - ślisko (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "ŚLISKO", below handwritten black lines: "Nie biegać.", "Nie skręcać.", "Najlepiej", "nie stać.". Orange header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 178. `chlodnia_4.png` - zamykać (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "ZAMYKAĆ!", below handwritten black lines: "Drzwi zamykać.", "Ryby się wstydzą", "jak ciepło.", "(kierownik)". Red header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 179. `chlodnia_5.png` - mamut (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "MAMUT", below handwritten black lines: "Nie budzić.", "Nie karmić.", "Nie pytać,", "skąd jest.". Blue header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 180. `chlodnia_6.png` - kruche (1:1)
+
+```text
+A flat horizontal sign with rounded corners, signal red background: big cream "KRUCHE", "łabędź. Prawdziwy lód", handwriting "jak lato, to po łabędziu". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 181. `chlodnia_7.png` - temperatura (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "TEMPERATURA", below handwritten black lines: "pn: -18", "wt: -18", "śr: -17", "cz: Zenek otworzył". Black header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 182. `chlodnia_8.png` - etykieta wiadra (1:1)
+
+```text
+A flat horizontal sign with rounded corners, pistachio green background: big cream "PISTACJA", handwriting "z pistacją! (jedną)". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 183. `chlodnia_9.png` - lody (1:1)
+
+```text
+A flat horizontal sign with rounded corners, raspberry pink background: huge cream "LODY", handwriting "nie dla magazynierów". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 184. `chlodnia_10.png` - dyspozytor (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, graphite background, big cream text "DYSPOZYTOR" and smaller "ma kaloryfer. Nie da". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 185. `chlodnia_11.png` - czapki (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "CZAPKI", below handwritten black lines: "obowiązkowe.", "Uszy zbieramy", "w piątki.". Green header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 186. `chlodnia_12.png` - etykieta ryb (1:1)
+
+```text
+A flat horizontal sign with rounded corners, ocean blue background: big cream "ŚWIEŻE", handwriting "w zeszłym roku". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 187. `chlodnia_13.png` - razem zimniej (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "RAZEM ZIMNIEJ", below handwritten black lines: "Trzymaj mrożone", "obok siebie.", "Wolniej", "się topi!". Blue header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 188. `chlodnia_14.png` - rampa (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, graphite background, big cream text "RAMPA" and smaller "cofać na słuch". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 189. `chlodnia_15.png` - grafik Romana (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "GRAFIK", below handwritten black lines: "Roman: pn-nd", "Roman: noc", "Roman: święta", "(pingwin)". Black header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```

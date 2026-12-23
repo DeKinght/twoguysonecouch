@@ -35,7 +35,34 @@ def leaves():
     steel_leaf("drzwi_biuro_port", 1.00, 2.10, "@tk_szary", 7, "port")
     steel_leaf("drzwi_fabryka", 1.40, 2.35, "@tk_zielen", 10, "fabryka", True)
     steel_leaf("drzwi_szatnia", 0.95, 2.10, "@tk_zielen", 7, "fabryka")
+    steel_leaf("drzwi_dyspozytor", 1.00, 2.10, "@tk_szary", 10, "chlodnia")
+    steel_leaf("drzwi_chlodnia", 1.10, 2.20, "@bl_niebieska", 14, "chlodnia", True)
+    freezer_leaf()
     steel_leaf("drzwi_prezes", 1.15, 2.10, "@drewno_mahon", 3, "fabryka")
+
+
+def freezer_leaf():
+    """Drzwi komory: gruba izolowana płyta, zawiasy na pół metra i dźwignia jak w sejfie."""
+    w, h = 1.70, 2.35
+    g, a, b = leaf_base("drzwi_komora")
+    g.soft_hexa([[[V(x, y, z) for z in (-w / 2, w / 2)] for y in (0, h)] for x in (-.055, .055)], "@bl_biala", b=.020)
+    for f, front in ((a, True), (b, False)):
+        f.o = f.o + f.n * .035
+        s = f.u[2]
+        F.rb(f, -w / 2 + .05, w / 2 - .05, .04, .46, -.002, .008, "@stal", .004)
+        F.rb(f, -w / 2 + .10, w / 2 - .10, .60, h - .12, -.002, .012, "@bl_blekit", .014)
+        u = s * (w / 2 - .16)
+        F.rb(f, u - .05, u + .05, .92, 1.22, .010, .030, "@bl_czarna", .010); F.sweep(g, [f.P(u, 1.12, .03), f.P(u, 1.12, .10), f.P(u - s * .24, 1.05, .11)], .020, "@bl_czerwona", 12)
+        for v in (.36, h - .36):
+            F.rb(f, min(-s * (w / 2 - .02), -s * (w / 2 - .52)), max(-s * (w / 2 - .02), -s * (w / 2 - .52)), v - .045, v + .045, .008, .024, "@stal", .008)
+            for q in (.10, .26, .42):
+                F.lathe(g, f.P(-s * (w / 2 - q), v, .024), f.n, [(.014, 0), (.012, .008), (0, .009)], "@chrom", 10)
+        g.decal_on(f, 0, 1.28, .80, .80, 2 if front else 4, 0, .016, "chlodnia")
+        r = random.Random(4)
+        for i in range(11):                                              # szron przy progu
+            q = -w / 2 + .12 + i * (w - .24) / 10
+            F.lathe(g, f.P(q, .06 + r.uniform(0, .05), .006), f.n, [(r.uniform(.05, .09), 0), (.03, .008), (0, .010)], "@szron", 12)
+    g.write(f"{OUT}/drzwi_komora.glb")
 
 
 def ribs(g, ax, c, side, a0, a1, y0, y1, slot, holes=(), step=.30, d=.05):
@@ -510,4 +537,244 @@ def factory_inside(g, x0, x1, z0, z1, y, B):
     g.zones = [(X0, X1, y - .1, c2, Z0, Z1)]
 
 
-BUILD = {"magazyn": magazyn, "fabryka_postep": fabryka}
+def penguin(g, x, y, z, k):
+    """Pingwin z dachu: dwa i pół metra, szalik i czapka."""
+    p = lambda a, b, c: V(x + a * k, y + b * k, z - c * k)
+    B = lambda a, b, c, rx, ry, rz, s, n=24, m=15: g.ball(*p(a, b, c), rx * k, ry * k, rz * k, s, n, m)
+    F.lathe(g, p(0, 0, 0), (0, 1, 0), [(0, 0), (.30 * k, 0), (.33 * k, .02 * k), (.31 * k, .07 * k), (0, .08 * k)], "@szron", 26)
+    F.lathe(g, p(0, .08, 0), (0, 1, 0), [(0, 0), (.13 * k, 0), (.185 * k, .06 * k), (.20 * k, .17 * k), (.185 * k, .32 * k), (.145 * k, .44 * k), (.10 * k, .52 * k), (0, .54 * k)], "@bl_czarna", 34)
+    B(0, .32, .065, .155, .225, .145, "papier"); B(0, .71, 0, .142, .136, .134, "bl_czarna")
+    for q in (-1, 1):
+        B(q * .052, .715, .076, .066, .078, .066, "papier"); B(q * .042, .728, .132, .020, .027, .014, "czarny", 14, 9)
+        g.loft([(p(q * .08, .095, .03), V(.045 * k, 0, 0), V(0, .018 * k, 0)), (p(q * .10, .095, .15), V(.072 * k, 0, 0), V(0, .022 * k, 0)), (p(q * .10, .085, .20), V(.05 * k, 0, 0), V(0, .008 * k, 0))], "zolty", 18)
+    g.loft([(p(0, .685, .115), V(.040 * k, 0, 0), V(0, .024 * k, 0)), (p(0, .672, .170), V(.030 * k, 0, 0), V(0, .017 * k, 0)), (p(0, .660, .225), V(.006 * k, 0, 0), V(0, .005 * k, 0))], "zolty", 18)
+    g.snake([p(-.17, .50, 0), p(-.27, .56, .02), p(-.33, .70, .03)], [.036 * k, .048 * k, .022 * k], "bl_czarna", 16, flat=.6); g.snake([p(.17, .50, 0), p(.25, .40, .04), p(.27, .28, .06)], [.036 * k, .048 * k, .022 * k], "bl_czarna", 16, flat=.6)
+    F.sweep(g, [p(.152 * math.cos(t), .565, .145 * math.sin(t)) for t in (math.tau * i / 30 for i in range(31))], .036 * k, "@bl_czerwona", 14)
+    for i in range(5):
+        F.rb(Facade(g, p(0, 0, .150 + .010 * min(i, 2)), V(0, 0, -1), 1, 0, 1, "@bl_czerwona"), -.115 * k, -.040 * k, (.50 - i * .05) * k, (.55 - i * .05) * k, 0, .024 * k, "@papier" if i % 2 else "@bl_czerwona", .010)
+    F.lathe(g, p(0, .79, 0), (0, 1, 0), [(.136 * k, 0), (.146 * k, .012 * k), (.146 * k, .045 * k), (.128 * k, .055 * k), (.112 * k, .085 * k), (.070 * k, .135 * k), (0, .160 * k)], "@bl_niebieska", 28); B(0, .975, 0, .042, .042, .042, "papier", 16, 10)
+
+
+def icicles(g, pts, y, seed, slot="@lod"):
+    r = random.Random(seed)
+    for x, z in pts:
+        L, w = r.uniform(.10, .42), r.uniform(.018, .040)
+        F.lathe(g, (x + r.uniform(-.05, .05), y, z), (0, -1, 0), [(w, -.01), (w * .8, L * .35), (w * .35, L * .8), (0, L)], slot, 9)
+
+
+def snowman(g, x, z, y):
+    for v, r in ((.22, .27), (.58, .20), (.86, .145)):
+        g.ball(x, y + v, z, r, r * .92, r, "szron", 24, 15)
+    q = V(-.75, 0, -.66); o = V(-q[2], 0, q[0])
+    for sg in (-1, 1):
+        g.ball(*(V(x, y + .90, z) + q * .128 + o * sg * .050), .017, .020, .017, "czarny", 10, 7)
+        F.sweep(g, [V(x, y + .62, z) + o * sg * .17, V(x, y + .74, z) + o * sg * .36, V(x, y + .72, z) + o * sg * .46], .013, "@drewno_ciemne", 7); F.sweep(g, [V(x, y + .74, z) + o * sg * .36, V(x, y + .84, z) + o * sg * .41], .009, "@drewno_ciemne", 6)
+    F.lathe(g, V(x, y + .85, z) + q * .13, q, [(.022, 0), (.016, .07), (0, .16)], "@pomarancz", 12)
+    for v in (.50, .60, .70):
+        g.ball(*(V(x, y + v, z) + q * (.195 if v < .65 else .165)), .016, .016, .016, "czarny", 10, 7)
+    F.lathe(g, (x, y + .97, z), (0, 1, 0), [(.17, 0), (.175, .012), (.105, .020), (.095, .15), (0, .155)], "@zolty", 24)       # kask zamiast garnka
+    F.sweep(g, [V(x + .165 * math.cos(t), y + .755, z + .165 * math.sin(t)) for t in (math.tau * i / 24 for i in range(25))], .028, "@bl_niebieska", 10)
+    g.boxes.append(("Balwan", x - .22, x + .22, y, y + 1.1, z - .22, z + .22))
+
+
+LOD = [(2.35, -1.05, 1.9, 1.3), (4.85, .75, 2.3, 1.5), (2.10, 2.75, 1.6, 1.2), (6.75, -1.30, 1.6, 1.2)]
+
+
+def chlodnia():
+    """"Biegun": chłodnia z pingwinem na dachu. Komora mrożona po prawej, śliska jak szklanka."""
+    g = sculptor(Walk("chlodnia"))
+    x0, x1, z0, z1 = -8.95, 8.95, -2.85, 4.45
+    y, c, B = .04, 3.75, 4.55
+    m = g.mass(x0, x1, z0, z1, 0, B, "panel")
+    n, s = m.n, m.s
+    for f in m.all():
+        f.zone(0, "concrete"); f.zone(.55, "panel"); f.zone(B - .85, "blue")
+        f.box(-f.w / 2 - .02, f.w / 2 + .02, B - .10, B + .28, -.02, .09, "white"); f.box(-f.w / 2, f.w / 2, B - .92, B - .84, 0, .05, "white")
+        for i in range(1, round(f.w / 1.2)):                              # łączenia płyt warstwowych
+            u = -f.w / 2 + i * f.w / round(f.w / 1.2)
+            if f is not n or not (-.1 < u < 3.3 or 3.5 < u < 5.0 or 5.8 < u < 8.1):
+                f.box(u - .018, u + .018, .58, B - .92, 0, .012, "metal_light", "d")
+    n.garage(1.55, 2.6, 2.45, "garage", sur="blue", name="BramaRampy")
+    n.door(4.25, 1.10, 2.20, y, light=0, fr="white", rev="metal_dark", leaf="drzwi_chlodnia", hinge=1, lamp=True, name="Wejscie")
+    n.win(6.95, y + 1.0, 1.9, 1.15, nx=3, fr="frame_white", sill="metal_dark", rev="metal_dark")
+    s.box(-6.9, -5.9, .04, 2.1, 0, .05, "metal_dark"); s.box(-6.1, -6.0, 1.0, 1.1, .05, .10, "yellow")
+    for q in (-1, 1):                                                     # gumowe odboje bramy i pasy
+        a = 1.55 + q * 1.52
+        n.box(a - .10, a + .10, .06, 2.60, .03, .16, "rubber")
+        for i in range(4):
+            n.box(a - .105, a + .105, .10 + i * .20, .30 + i * .20, .16, .165, "yellow" if i % 2 else "black", "d")
+    n.box(.02, 3.08, 2.62, 2.82, .03, .20, "rubber")
+    # ściana komory: wielkie płatki śniegu, szyld, pingwin
+    for u, v, r in ((-2.0, 2.15, .62), (-7.35, 1.75, .50)):
+        for i in range(6):
+            t = math.tau * i / 6 + .2
+            e = lambda q, d=0.0: n.P(u + math.cos(t) * q - math.sin(t) * d, v + math.sin(t) * q + math.cos(t) * d, .055)
+            F.sweep(g, [e(0), e(r)], .036, "@bl_niebieska", 8)
+            for q, L in ((.45, .20), (.72, .15)):
+                for sg in (-1, 1):
+                    F.sweep(g, [e(r * q), e(r * (q + L), sg * r * L)], .026, "@bl_niebieska", 8)
+    n.box(-6.45, -2.95, 1.55, 3.50, .03, .10, "white")
+    g.decal_on(n, -4.70, 1.02, 3.0, 3.0, 0, 0, .106, "chlodnia")
+    g.decal_on(n, 3.42, 1.25, .46, .46, 13, .03, .05, "chlodnia")
+    g.poly([V(x0, B, z0), V(x1, B, z0), V(x1, B, z1), V(x0, B, z1)], "bitumen", V(0, 1, 0))
+    penguin(g, 4.70, B + .02, -1.90, 2.75)
+    icicles(g, [(x0 + .3 + i * .34, z0 - .07) for i in range(53) if (i * 7) % 5 != 2], B - .10, 77)
+    for i, x in enumerate((-6.8, -4.6, 1.2, 7.2)):                         # agregaty z wentylatorami
+        z = 2.2
+        g.box(x - .85, x + .85, B + .15, B + 1.05, z - .55, z + .55, "metal_light"); g.box(x - .88, x + .88, B + 1.05, B + 1.10, z - .58, z + .58, "metal_dark")
+        for q in (-1, 1):
+            g.box(x + q * .7 - .06, x + q * .7 + .06, B, B + .15, z - .5, z + .5, "metal_dark"); o = V(x + q * .42, B + 1.10, z)
+            F.lathe(g, o, (0, 1, 0), [(.34, 0), (.36, .02), (.36, .12), (.33, .12), (.32, .03), (0, .03)], "@stal", 24)
+            for j in range(5):
+                t = math.tau * j / 5 + i
+                F.sweep(g, [o + V(0, .08, 0), o + V(.29 * math.cos(t), .08, .29 * math.sin(t))], .030, "@bl_czarna", 6)
+            for r in (.12, .22, .31):
+                F.sweep(g, [o + V(r * math.cos(t), .125, r * math.sin(t)) for t in (math.tau * j / 24 for j in range(25))], .006, "@chrom", 5)
+        ff = Facade(g, V(x, B, z - .55), V(0, 0, -1), 1, 0, 3, "metal_light")
+        for j in range(9):
+            ff.box(-.72, .72, .26 + j * .08, .30 + j * .08, 0, .012, "metal_dark", "d")
+    for zz in (1.35, 1.50):
+        F.sweep(g, [V(-7.6, B + .22, zz), V(8.0, B + .22, zz)], .045, "@szron", 10)
+    cold_inside(g, x0, x1, z0, z1, y, c)
+    g.foot = [x0, x1, z0, z1]
+    g.style = "ind"
+    g.finish()
+    g.write(f"{OUT}/chlodnia.glb")
+    cx, cz, sx, sz = (.26 + 8.67) / 2, .80, 8.41, 6.74
+    extra = [f'[node name="Mroz" type="Node3D" parent="Shell" unique_id=71560001]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, {cx:g}, {y:g}, {cz:g})\nscript = ExtResource("cold")\nsize = Vector3({sx:g}, 3.6, {sz:g})\n',
+             slip_node("SzronKomory", 71560002, cx, cz, y, sx / .84, sz / .84, .34, .9)]
+    extra += [slip_node(f"Lod{i + 1}", 71560010 + i, a, b, y, w, d, .10, 3.0) for i, (a, b, w, d) in enumerate(LOD)]
+    g.mission = {"mission_title": "Towar Wrażliwy", "mission_pay": 1.2, "mission_time": .95, "district": 2,
+                 "mission_text": "W komorze minus osiemnaście i ślisko jak na weselu po północy. Towar topnieje, jak tylko wyjedzie. Trzymajcie mrożonki razem, to dłużej wytrzymają. Mamuta nie budzić."}
+    g.scene(f"{SCN}/chlodnia.tscn", RES + "chlodnia.glb", "chłodnia", (0, 3, 2, 17), B + 3.0, weight=1.0, extra=extra,
+            scripts={"slip": "res://scripts/houses/slip_zone.gd", "cold": "res://scripts/houses/cold_zone.gd"})
+
+
+def cold_inside(g, x0, x1, z0, z1, y, c):
+    X0, X1, Z0, Z1, h = x0 + T, x1 - T, z0 + T, z1 - T, .06
+    xk, xo, zo = .20, -5.35, .70                                          # ściana komory, dyspozytornia w rogu
+    BL, SZ, SR = "@bl_czarna", "@tk_szary", "@szron"
+    g.inner_door("DrzwiKomora", "x", xk, 1.15, y, w=1.70, h=2.35, hinge=1, swing=-1, leaf="drzwi_komora", slot="@bl_niebieska")
+    g.inner_door("DrzwiDyspozytor", "x", xo, -.35, y, w=1.0, h=2.1, hinge=-1, swing=-1, leaf="drzwi_dyspozytor", slot=BL)
+    g.room([(X0, Z1), (X0, zo + h), (xo + h, zo + h), (xo + h, Z0), (xk - h, Z0), (xk - h, Z1)], y, c, "@sciana_biala", "@beton_garaz", ceil=SZ, skirt=None, lower=(1.2, "@bl_blekit"))
+    g.room(R4(X0, xo - h, Z0, zo - h), y, 2.75, "@sciana_krem", "@linoleum", skirt=BL)
+    g.room(R4(xk + h, X1, Z0, Z1), y, 3.30, "@bl_biala", "@szron", ceil="@bl_biala", skirt="@stal")
+    thresholds(g, "@stal")
+    g.slab(x0 + .05, x1 - .05, y - .2, y, z0 + .05, z1 - .05, name="Podloga"); g.slab(x0 + .05, x1 - .05, c, c + .1, z0 + .05, z1 - .05, name="Sufit")
+    D = lambda ax, cc, sd, a, v, w, cell, t=0.0: g.decal(ax, cc, sd, a, y + v, w, w, cell, t, .010, "chlodnia")
+    r = random.Random(18)
+    # komora: łączenia płyt, szron w narożach, sople, lód na podłodze
+    K0, K1 = xk + h, X1
+    for x in np.arange(K0 + 1.05, K1 - .3, 1.05):
+        for z, sd in ((Z0, 1), (Z1, -1)):
+            f = g.on_wall("z", z, sd, x); f.box(-.010, .010, y + .1, y + 3.26, 0, .004, "@bl_blekit", "d")
+    for z in np.arange(Z0 + 1.12, Z1 - .3, 1.12):
+        f = g.on_wall("x", X1, -1, z); f.box(-.010, .010, y + .1, y + 3.26, 0, .004, "@bl_blekit", "d")
+    for ax, cc, sd, a0, a1 in (("z", Z0, 1, K0, K1), ("z", Z1, -1, K0, K1), ("x", X1, -1, Z0, Z1)):
+        a = a0 + .2
+        while a < a1 - .15:
+            f = g.on_wall(ax, cc, sd, a); w = r.uniform(.14, .32)
+            F.lathe(g, f.P(0, y + r.uniform(.02, .10), 0), f.n, [(w, 0), (w * .8, .020), (w * .4, .040), (0, .048)], SR, 14)
+            a += w * r.uniform(1.0, 1.9)
+        a = a0 + .3
+        while a < a1 - .2:
+            f = g.on_wall(ax, cc, sd, a); w = r.uniform(.12, .26)
+            F.lathe(g, f.P(0, 3.30 - r.uniform(-.02, .05), 0), f.n, [(w, 0), (w * .75, .016), (0, .034)], SR, 14); a += r.uniform(.5, 1.2)
+    icicles(g, [(r.uniform(K0 + .2, K1 - .2), r.choice((Z0 + .05, Z1 - .05))) for _ in range(34)] + [(4.3 + i * .16, 3.02) for i in range(17)], 3.30, 9)
+    for i, (x, z, w, d) in enumerate(LOD):
+        puddle(g, x, z, w * 1.05, d * 1.07, y - .002, 60 + i, "@bl_blekit", False); puddle(g, x, z, w, d, y, 60 + i, "@lustro", False)
+        for j in range(3):                                               # rysy po łyżwach
+            a = r.uniform(0, 3); k = [V(x + (q - .5) * w * .6 * math.cos(a) + .05 * j, y + .0085, z + (q - .5) * d * .6 * math.sin(a) + .08 * j + .05 * math.sin(q * 6)) for q in np.linspace(0, 1, 8)]
+            F.sweep(g, k, .0035, "@bl_biala", 5)
+    # parownik pod sufitem z trzema wentylatorami
+    g.box(4.10, 7.10, 2.62, 3.22, 3.05, 4.10, "@bl_biala"); g.box(4.06, 7.14, 2.56, 2.63, 3.00, 4.14, "@stal")
+    for i in range(3):
+        o = V(4.62 + i * .98, 2.93, 3.05)
+        F.lathe(g, o, (0, 0, -1), [(.27, 0), (.28, .05), (.25, .05), (.24, .01), (0, .01)], "@stal", 26)
+        for j in range(5):
+            t = math.tau * j / 5 + i * .5
+            F.sweep(g, [o + V(0, 0, -.03), o + V(.22 * math.cos(t), .22 * math.sin(t), -.03)], .026, "@bl_blekit", 7)
+        for q in (.09, .17, .24):
+            F.sweep(g, [o + V(q * math.cos(t), q * math.sin(t), -.052) for t in (math.tau * j / 22 for j in range(23))], .005, "@chrom", 5)
+    for v, sl in ((2.75, "@szron"), (2.92, "@bl_czerwona")):
+        F.sweep(g, [V(7.12, v, 3.7), V(8.2, v, 3.7), V(8.2, v, 4.05), V(8.2, 3.30, 4.05)], .035, sl, 10)
+    # szyna z hakami i półtusze przy tylnej ścianie
+    F.sweep(g, [V(K0 + .1, 2.95, 3.35), V(3.75, 2.95, 3.35)], .028, "@chrom", 12)
+    for x in (.7, 2.1, 3.5):
+        F.sweep(g, [V(x, 2.95, 3.35), V(x, 3.30, 3.35)], .016, "@stal", 8)
+    for i, x in enumerate((.95, 1.55, 2.75)):
+        F.sweep(g, [V(x, 2.98, 3.35), V(x + .03, 2.90, 3.35), V(x, 2.72, 3.35)], .010, "@chrom", 8)
+        L = lambda pts, sl: g.loft([(V(x + u, v, 3.35 + w), V(a_, 0, 0), V(0, 0, d_)) for u, v, w, a_, d_ in pts], sl, 24)
+        L(((0, 2.78, 0, .020, .020), (0, 2.70, 0, .045, .040), (0, 2.58, 0, .040, .036)), "papier")                                       # kość nogi
+        L(((0, 2.62, 0, .045, .042), (.02, 2.44, 0, .105, .085), (.04, 2.25, .01, .175, .120), (.03, 2.08, .01, .155, .110), (.01, 1.90, 0, .125, .085), (.02, 1.66, 0, .165, .100), (.03, 1.42, 0, .185, .115), (.01, 1.24, 0, .150, .100), (-.02, 1.12, 0, .085, .070), (-.03, 1.05, 0, .040, .035)), "mieso")
+        L(((.10, 2.30, -.02, .020, .030), (.15, 2.12, 0, .060, .085), (.12, 1.90, 0, .045, .070), (.16, 1.62, 0, .050, .090), (.18, 1.40, 0, .050, .095), (.13, 1.22, 0, .040, .070), (.10, 1.16, 0, .010, .020)), "tk_krem")       # płat tłuszczu
+        L(((-.12, 1.62, 0, .012, .012), (-.16, 1.48, -.02, .045, .040), (-.20, 1.26, -.03, .036, .034), (-.21, 1.10, -.03, .018, .018)), "mieso")      # łopatka
+        ff = Facade(g, V(x, 0, 3.35 - .125), V(0, 0, -1), 1, 0, 3, "@papier")
+        for j in range(5):                                               # żebra
+            F.sweep(g, [ff.P(-.09, 1.74 - j * .085, -.045), ff.P(.02, 1.76 - j * .085, -.010), ff.P(.12, 1.70 - j * .085, -.040)], .013, "@papier", 7)
+        F.rb(ff, -.01, .07, 2.14, 2.27, .0, .004, "@zolty", .001)
+        g.boxes.append((f"Poltusza{i}", x - .16, x + .16, 1.06, 2.7, 3.25, 3.46))
+    # regał z zapasem pod ścianą szczytową
+    rack(g, 7.72, 8.62, -.55, 2.75, y, (.95, 1.95), 2, "RegalMroz", "@bl_niebieska", "@stal")
+    for v in (.04, .97, 1.97):
+        for z in (.27, 1.93):
+            for j in range(2):
+                if r.random() < .85:
+                    carton(g, 7.84 + .02 * j, 8.44, y + v + .03, y + v + .03 + r.uniform(.34, .52), z - .66 + j * .70, z - .06 + j * .70)
+                    g.soft_hexa([[[V(a, y + v + .03 + b, z - .62 + j * .70 + q) for q in (.12, .40)] for b in (.10, .26)] for a in (7.835, 7.85)], ("@bl_blekit", "@bl_roz")[(j + int(v)) % 2], b=.002)
+    snowman(g, 8.12, 3.62, y)
+    # paski kurtyny w drzwiach komory: rozchylone, żeby było widać przejście
+    F.sweep(g, [V(xk + .10, 2.36, .32), V(xk + .10, 2.36, 1.98)], .018, "@stal", 8)
+    for i in range(9):
+        z = .37 + i * .195
+        L = (1.95, 1.55, 1.00, .62, .45, .50, .85, 1.45, 1.98)[i]
+        g.poly([V(xk + .11 + .02 * (i % 2), 2.36, z - .10), V(xk + .11 + .02 * (i % 2), 2.36, z + .10), V(xk + .13 + .02 * (i % 2), 2.36 - L, z + .10), V(xk + .13 + .02 * (i % 2), 2.36 - L, z - .10)], "@lod", V(1, 0, 0))
+    for i, (x, z) in enumerate(((2.6, .3), (6.0, .3))):
+        g.light(f"LampaKomora{i}", x, 3.30, z, 1.7, 6.5, (.70, .88, 1), style="rura")
+    # rampa: pasy, wieszak na kurtki, tablica, sprężarki
+    for i in range(16):
+        a = -2.75 + i * .15
+        g.box(a, a + .15, y, y + .003, -2.40, -2.22, "@zolty" if i % 2 else BL, "d")
+    for x, z, nm in ((-3.6, .4, "A"), (-1.6, 2.9, "B"), (-6.6, 2.6, "C")):
+        hall_lamp(g, f"LampaRampa{nm}", x, z, c, 2.85, 1.9, 6.0)
+    for i, z in enumerate((1.55, 2.95)):                                  # sprężarki z manometrami
+        x = -7.95
+        g.box(x - .55, x + .55, y, y + .12, z - .42, z + .42, BL)
+        F.lathe(g, (x - .50, y + .50, z), (1, 0, 0), [(0, 0), (.24, .01), (.31, .07), (.31, .80), (.24, .86), (0, .87)], ("@bl_niebieska", "@bl_czerwona")[i], 28)
+        F.lathe(g, (x + .10, y + .78, z), (0, 1, 0), [(.12, 0), (.12, .22), (.15, .23), (.15, .30), (.08, .34), (0, .34)], "@stal", 20)
+        F.sweep(g, [V(x + .10, y + 1.10, z), V(x + .10, y + 1.55, z), V(X0 + .06, y + 1.55, z), V(X0 + .06, c, z)], .030, ("@szron", "@zloto")[i], 10)
+        o = V(x + .38, y + .55, z); F.lathe(g, o, (1, 0, 0), [(.09, 0), (.095, .03), (.085, .035), (.080, .025), (0, .025)], "@chrom", 22); F.lathe(g, o + V(.026, 0, 0), (1, 0, 0), [(.080, 0), (0, .001)], "@papier", 20); F.sweep(g, [o + V(.032, 0, 0), o + V(.032, .045, .035 - .07 * i)], .005, "@bl_czerwona", 6)
+        g.boxes.append((f"Sprezarka{i}", x - .56, x + .56, y, y + 1.1, z - .43, z + .43))
+    F.sweep(g, [V(-4.55, y + 1.72, Z1 - .05), V(-2.75, y + 1.72, Z1 - .05)], .020, "@drewno_jasne", 8)
+    for i in range(5):
+        x = -4.42 + i * .38
+        F.sweep(g, [V(x, y + 1.72, Z1 - .05), V(x, y + 1.70, Z1 - .13), V(x, y + 1.75, Z1 - .15)], .009, "@chrom", 7)
+        if i in (0, 1, 3):                                                # kufajki
+            sl = ("bl_niebieska", "pomarancz", "bl_niebieska")[i % 3]
+            g.loft([(V(x, y + 1.70, Z1 - .14), V(.05, 0, 0), V(0, 0, .04)), (V(x, y + 1.62, Z1 - .13), V(.165, 0, 0), V(0, 0, .08)), (V(x, y + 1.30, Z1 - .13), V(.16, 0, 0), V(0, 0, .10)), (V(x, y + 1.02, Z1 - .13), V(.175, 0, 0), V(0, 0, .10)), (V(x, y + 1.0, Z1 - .13), V(.14, 0, 0), V(0, 0, .08))], sl, 22)
+            for q in (-1, 1):
+                g.snake([(x + q * .14, y + 1.60, Z1 - .13), (x + q * .185, y + 1.35, Z1 - .15), (x + q * .175, y + 1.12, Z1 - .16)], [.050, .052, .046], sl, 12)
+            F.sweep(g, [V(x + .07 * math.cos(t), y + 1.70 + .015 * math.sin(t), Z1 - .13 + .05 * math.sin(t)) for t in (math.tau * k / 16 for k in range(17))], .026, "@papier", 9)
+    D("x", xk - h, -1, -.35, 1.42, .55, 3, .03); D("x", xk - h, -1, 2.55, 1.42, .55, 4, -.02); D("x", xk - h, -1, 3.25, 1.42, .55, 7, .03)
+    D("z", Z1, -1, -1.85, 1.35, .60, 13, -.02); D("z", Z1, -1, -.95, 1.35, .55, 11, .03); D("x", xo + h, 1, -1.75, 1.45, .55, 15, -.02)
+    D("z", Z0, 1, 2.85, 1.50, .62, 5, .02); D("z", Z0, 1, 5.4, 1.45, .85, 1)
+    # dyspozytornia: kaloryfer, okno na rampę
+    f = g.on_wall("x", X0, 1, -1.0)
+    for i in range(9):
+        F.rb(f, -.42 + i * .094, -.35 + i * .094, y + .16, y + .72, .04, .13, "@grzejnik", .018)
+    g.light("LampaDyspozytor", -7.0, 2.75, -1.0, 1.2, 4.2, (1, .88, .68), style="klosz")
+    for sw in (("x", xk - h, -1, .05, y), ("x", xo - h, -1, .38, y)):
+        g.switch(*sw)
+    q = g.slot
+    q("Mamut", "m_mamut", 6.15, y, 1.55, 0); q("Labedz", "m_labedz", 3.35, y, -1.95, 0)
+    q("SzynkiA", "m_szynki", 4.85, y, Z0 + .50, 0); q("SzynkiB", "m_szynki", 1.15, y, Z0 + .50, 0)
+    q("RybyA", "m_ryby", 5.15, y, 3.55, 180); q("RybyB", "m_ryby", 4.15, y, 3.55, 180); q("RybyC", "m_ryby", 6.20, y, 3.55, 180)
+    q("TortStolik", "m_stolik_skladany", 3.35, y, 1.10, 0); q("Tort", "m_tort_lodowy", 3.35, y, 1.10, 0, "TortStolik")
+    q("WiadroA", "m_wiadro_lodow", 7.20, y, -2.15, 0); q("WiadroB", "m_wiadro_lodow", 7.75, y, -2.10, 25); q("WiadroC", "m_wiadro_lodow", 7.45, y, -1.65, -20)
+    q("Lodziarka", "m_zamrazarka_lody", -1.15, y, Z1 - .42, 180); q("Roman", "m_pingwin", -.42, y, -.95, 270)
+    q("Beczka", "m_beczka", -4.75, y, -2.05, 0); q("Wozek", "wozek_narzedziowy", -5.55, y, Z1 - .45, 180); q("PaletaA", "paleta", -3.65, y, 3.05, 0)
+    q("BiurkoDysp", "biurko_drewniane", -7.10, y, .20, 180); q("Termos", "komputer", -7.10, y, .20, 180, "BiurkoDysp"); q("FotelDysp", "fotel_biurowy", -7.10, y, -.75, 0); q("Akta", "szafka_na_dokumenty", -8.20, y, Z0 + .60, 0); q("Kwiat", "roslina_doniczkowa", -5.90, y, Z0 + .40, 0)
+    g.zones = [(X0, X1, y - .1, c, Z0, Z1)]
+
+
+BUILD = {"chlodnia": chlodnia, "magazyn": magazyn, "fabryka_postep": fabryka}

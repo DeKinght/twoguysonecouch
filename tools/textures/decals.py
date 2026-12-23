@@ -652,7 +652,35 @@ FACTORY = [
     lambda: notice("ZWOLNIENIA", ["wydaje pani", "z sekretariatu.", "Pani też", "zwolniona."], RED, 60, 60),
     lambda: banner([(176, "SPRZEDANE", 90, "hud", INKD), (270, "tu będą lofty", 56, "hud", (150, 38, 34, 255)), (354, "od 19 metrów", 48, "handwriting", INKD)], YEL),
 ]
-SHEETS = {"fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+def penguin():
+    """Szyld: pingwin w szaliku na krze."""
+    im = banner([], (52, 116, 168, 255)); d = ImageDraw.Draw(im)
+    E(d, 256, 372, 150, 30, (214, 238, 248, 255)); E(d, 256, 250, 88, 118, INKD); E(d, 256, 276, 60, 86, CREAM)
+    for q in (-1, 1):
+        E(d, 256 + q * 28, 186, 20, 24, CREAM); E(d, 256 + q * 24, 190, 8, 10, INKD); E(d, 256 + q * 34, 368, 30, 13, YEL)
+    d.polygon([(232 * K, 212 * K), (280 * K, 212 * K), (256 * K, 240 * K)], fill=YEL); R(d, 184, 240, 328, 264, RED, 10); R(d, 292, 252, 322, 322, RED, 8)
+    return im
+
+
+FREEZER = [
+    lambda: banner([(170, "BIEGUN", 118, "hud", None), (268, "chłodnia pełna wrażeń", 40, "hud", YEL), (350, "zimno od 1978", 46, "handwriting", None)], (40, 100, 156, 255)),
+    penguin,
+    lambda: plate("KOMORA 1", "-18°. Ciepło nie wchodzić", (40, 100, 156, 255)),
+    lambda: notice("ŚLISKO", ["Nie biegać.", "Nie skręcać.", "Najlepiej", "nie stać."], (196, 130, 20, 255), 62),
+    lambda: notice("ZAMYKAĆ!", ["Drzwi zamykać.", "Ryby się wstydzą", "jak ciepło.", ("(kierownik)", 50)], RED, 56, 60),
+    lambda: notice("MAMUT", ["Nie budzić.", "Nie karmić.", "Nie pytać,", "skąd jest."], (40, 100, 156, 255), 62),
+    lambda: banner([(176, "KRUCHE", 112, "hud", None), (284, "łabędź. Prawdziwy lód", 40, "hud", None), (360, "jak lato, to po łabędziu", 42, "handwriting", None)], RED),
+    lambda: notice("TEMPERATURA", ["pn: -18", "wt: -18", "śr: -17", "cz: Zenek otworzył"], INKD, 56, 54),
+    lambda: banner([(190, "PISTACJA", 100, "hud", None), (300, "z pistacją! (jedną)", 46, "handwriting", None)], (92, 140, 62, 255)),
+    lambda: banner([(190, "LODY", 150, "hud", None), (320, "nie dla magazynierów", 44, "handwriting", None)], (206, 92, 130, 255)),
+    lambda: plate("DYSPOZYTOR", "ma kaloryfer. Nie da", (74, 80, 92, 255)),
+    lambda: notice("CZAPKI", ["obowiązkowe.", "Uszy zbieramy", "w piątki."], (40, 84, 60, 255), 60),
+    lambda: banner([(190, "ŚWIEŻE", 120, "hud", None), (310, "w zeszłym roku", 52, "handwriting", None)], (40, 100, 156, 255)),
+    lambda: notice("RAZEM ZIMNIEJ", ["Trzymaj mrożone", "obok siebie.", "Wolniej", "się topi!"], (40, 84, 150, 255), 56, 52),
+    lambda: plate("RAMPA", "cofać na słuch", (74, 80, 92, 255)),
+    lambda: notice("GRAFIK", ["Roman: pn-nd", "Roman: noc", "Roman: święta", ("(pingwin)", 50)], INKD, 58),
+]
+SHEETS = {"chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def main():

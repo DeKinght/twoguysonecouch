@@ -1,6 +1,6 @@
 class_name ItemQuirk
 extends Node3D
-## Dziwactwo rzeczy ze zlecenia: skrzynia cieknie, tyka albo szczeka. Dziecko Grabbable.
+## Dziwactwo rzeczy ze zlecenia: skrzynia cieknie, tyka albo szczeka, mrożonka topnieje. Dziecko Grabbable.
 ##
 ## Dźwięki i plamy liczy każdy gracz u siebie z ruchu przedmiotu (pozycja i tak jest synchronizowana).
 ## Fizyką - podskakiwaniem - rusza tylko host.
@@ -15,7 +15,18 @@ const MAX_SPOTS := 24
 const SPOT_LIFE := 50.0      ## [s], potem plama wysycha
 const SLIME := Color(0.36, 0.80, 0.22, 0.85)
 
-var kind: String = ""        ## "leak", "tick" albo "bark"
+## Topnienie: poza chłodnią najpierw chwila spokoju, potem przez MELT_TIME znika MELT_MAX wartości.
+## Mrożonki stojące obok siebie trzymają zimno - topnieją wolniej.
+const THAW_GRACE := 45.0
+const MELT_TIME := 420.0
+const MELT_MAX := 0.55
+const MELT_TICK := 5.0
+const HUDDLE_DIST := 1.5
+const HUDDLE_RATE := 0.45
+const THAW_GROUP := "mrozonki"
+const WATER := Color(0.62, 0.84, 0.95, 0.55)
+
+var kind: String = ""        ## "leak", "tick", "bark" albo "thaw"
 
 var _item: Grabbable
 var _player: AudioStreamPlayer3D
@@ -23,6 +34,10 @@ var _last_pos: Vector3
 var _shake: float = 0.0      ## 0..1: jak bardzo ostatnio nią trzęsło
 var _wait: float = 1.0
 var _way: float = 0.0
+var _warm: float = 0.0       ## [s] poza zimnem (z uwzględnieniem sąsiadów)
+var _melted: float = 0.0     ## ułamek wartości, który już spłynął
+var _check: float = 0.0
+var _rate: float = 0.0       ## 0 = zimno, 1 = samotnie w cieple
 var _spots: Array[Node3D] = []
 var _rng := RandomNumberGenerator.new()
 
@@ -38,6 +53,9 @@ func _ready() -> void:
 	_player.unit_size = 2.5
 	_player.max_distance = 16.0
 	add_child(_player)
+	if kind == "thaw":
+		add_to_group(THAW_GROUP)
+		_check = _rng.randf() * 0.5
 
 
 func _physics_process(delta: float) -> void:
@@ -55,6 +73,8 @@ func _physics_process(delta: float) -> void:
 			if _way >= DRIP_STEP:
 				_way = 0.0
 				_drip()
+		"thaw":
+			_thaw(delta, step)
 		"tick":
 			if not (_player.playing and _player.stream == ALARM):
 				_wait = minf(_wait, lerpf(1.0, 0.16, _shake))
@@ -68,6 +88,44 @@ func _physics_process(delta: float) -> void:
 				_sound(BARKS[_rng.randi() % BARKS.size()], lerpf(-12.0, -4.0, _shake), _rng.randf_range(1.05, 1.25))
 				if multiplayer.is_server():
 					_hop()
+
+
+func _thaw(delta: float, step: float) -> void:
+	_check -= delta
+	if _check <= 0.0:
+		_check = 0.5
+		_rate = _warmth()
+	if _rate <= 0.0:
+		_warm = maxf(_warm - delta * 0.5, 0.0)
+		return
+	_warm += delta * _rate
+	if _warm < THAW_GRACE:
+		return
+	_way += step
+	if _way >= DRIP_STEP * 2.5:
+		_way = 0.0
+		_drip()
+	if not multiplayer.is_server() or _melted >= MELT_MAX:
+		return
+	_wait -= delta * _rate - delta  # w _physics_process zeszła już pełna delta
+	if _wait <= 0.0:
+		_wait = MELT_TICK
+		var part: float = minf(MELT_MAX * MELT_TICK / MELT_TIME, MELT_MAX - _melted)
+		_melted += part
+		_item.server_melt(part)
+
+
+## 0 w chłodni i u klienta (ma zamrażarkę), 1 samotnie w cieple, mniej w kupie z innymi mrożonkami.
+func _warmth() -> float:
+	if ColdZone.is_cold(self, _item.global_position):
+		return 0.0
+	var job := get_tree().get_first_node_in_group("job") as JobSession
+	if job != null and job.is_delivered(_item):
+		return 0.0
+	for other: Node in get_tree().get_nodes_in_group(THAW_GROUP):
+		if other != self and (other as Node3D).global_position.distance_to(global_position) < HUDDLE_DIST:
+			return HUDDLE_RATE
+	return 1.0
 
 
 ## Skrzynia podskakuje sama - ale dopiero ruszona z miejsca i kiedy nikt jej nie trzyma.
@@ -104,7 +162,7 @@ func _drip() -> void:
 	disc.radial_segments = 16
 	disc.rings = 0
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = SLIME
+	mat.albedo_color = WATER if kind == "thaw" else SLIME
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.roughness = 0.08
 	disc.material = mat
