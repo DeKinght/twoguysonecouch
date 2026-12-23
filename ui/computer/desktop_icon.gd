@@ -1,7 +1,7 @@
 class_name DesktopIcon
 extends Control
 ## Ikona aplikacji na pulpicie: kafelek z obrazkiem i podpis (z obrysem - czytelny na każdej
-## tapecie). Najechanie podświetla, kliknięcie otwiera aplikację. Odznaka w rogu (np. liczba
+## tapecie). Kafelek: assets/ui/ikony/<id>.svg (tools/ui/ikony.py), a gdy go nie ma, gradient i ComputerGlyph. Najechanie podświetla, kliknięcie otwiera aplikację. Odznaka w rogu (np. liczba
 ## nowych zleceń).
 
 signal activated
@@ -103,11 +103,22 @@ static func make_tile(app: Dictionary, side: float) -> Control:
 
 
 class AppTile extends Control:
+	const ART: String = "res://assets/ui/ikony/%s.svg"
+
 	var app: Dictionary
+	var _pic: Texture2D
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 	func _draw() -> void:
 		var s: float = size.x
 		var r := Rect2(Vector2.ZERO, size)
+		var art: String = ART % app.get("id", "")
+		if ResourceLoader.exists(art):  # cały kafelek narysowany w pliku
+			_pic = load(art) as Texture2D  # trzymana, bo narysowanie samo nie utrzymuje tekstury
+			draw_texture_rect(_pic, r.grow(s * 0.04), false)
+			return
 		var shadow := ComputerScreen.box(Color(0, 0, 0, 0.35), int(s * 0.24), 0)
 		draw_style_box(shadow, Rect2(Vector2(0, s * 0.05), size))
 		var base := ComputerScreen.box(app.get("tile_dark", Color.BLACK), int(s * 0.24), 0)
@@ -118,11 +129,7 @@ class AppTile extends Control:
 		var gloss := ComputerScreen.box(Color(1, 1, 1, 0.12), int(s * 0.2), 0)
 		draw_style_box(gloss, Rect2(Vector2(s * 0.06, s * 0.05), Vector2(s * 0.88, s * 0.38)))
 		var inner := Rect2(Vector2(s * 0.16, s * 0.13), Vector2(s * 0.68, s * 0.68))
-		if app.has("icon"):
-			var tex: Texture2D = UITheme.hud_icon(app["icon"])
-			if tex != null:
-				draw_texture_rect(tex, inner, false)
-		elif app.has("glyph"):
+		if app.has("glyph"):
 			ComputerGlyph.draw_glyph(self, app["glyph"], inner, app.get("glyph_color", Color.WHITE))
 		if app.has("glyph") and app.get("id", "") == "darkweb":
 			draw_style_box(_outline(s, app.get("glyph_color", Color.WHITE)), r)

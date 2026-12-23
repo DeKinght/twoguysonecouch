@@ -1,8 +1,13 @@
 class_name DesktopWallpaper
 extends Control
-## Tapeta pulpitu rysowana w kodzie: zachód słońca nad miastem, a na dachu jednego bloku
-## kanapa z dwoma typami (nazwa firmy). Lewy pas jest przyciemniony, żeby ikony były
-## czytelne. Wszystko z ziarna - przy tym samym rozmiarze zawsze ten sam obrazek.
+## Tapeta pulpitu: obrazek z assets/ui/tapety (tools/preview/desktop_art.gd, tools/ui/tapety.py) albo "miasto" rysowane
+## w kodzie: zachód słońca, a na dachu jednego bloku kanapa z dwoma typami (z ziarna - zawsze ten sam obrazek).
+## Którą pokazać, trzyma Company.wallpaper(); `fixed` = miniatura w WallpaperPicker. Lewy pas przyciemniony pod ikony.
+
+## [id, nazwa], pierwsza = domyślna
+const LIST: Array = [["wzgorze", "Zielone wzgórze"], ["miasto", "Zachód nad miastem"], ["plaza", "Urlop"], ["zima", "Zimowy kurs"],
+		["neon", "Nocna trasa"], ["kosmos", "Daleka dostawa"], ["kartony", "Do wyniesienia"], ["klasyczna", "Klasyczna"]]
+const ART: String = "res://assets/ui/tapety/%s.webp"
 
 const SKY_TOP: Color = Color(0.075, 0.06, 0.16)
 const SKY_MID: Color = Color(0.3, 0.15, 0.36)
@@ -13,10 +18,29 @@ const NEAR: Color = Color(0.09, 0.065, 0.13)
 const WINDOW: Color = Color(1.0, 0.84, 0.45)
 
 
+var fixed: String = ""
+var _id: String = ""
+var _pic: Texture2D
+var _logo: Texture2D
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip_contents = true
+	_logo = UITheme.load_texture(UITheme.LOGO_PATH)
 	resized.connect(queue_redraw)
+	refresh()
+
+
+func refresh() -> void:
+	var id: String = fixed if fixed != "" else Company.wallpaper()
+	if id == _id:
+		return
+	_id = id
+	_pic = load(ART % id) as Texture2D if ResourceLoader.exists(ART % id) else null
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	queue_redraw()
 
 
 func _draw() -> void:
@@ -24,6 +48,25 @@ func _draw() -> void:
 	var h: float = size.y
 	if w < 8.0 or h < 8.0:
 		return
+	if _pic != null:
+		# Wypełnij cały pulpit, nadmiar uciekaj równo z obu stron.
+		var ps: Vector2 = _pic.get_size()
+		var k: float = maxf(w / ps.x, h / ps.y)
+		draw_texture_rect_region(_pic, Rect2(0, 0, w, h), Rect2((ps - size / k) * 0.5, size / k))
+	else:
+		_city(w, h)
+	if fixed == "":
+		# Przyciemnienie pod kolumną ikon.
+		var band: float = 260.0
+		draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(band, 0), Vector2(band, h), Vector2(0, h)]),
+				PackedColorArray([Color(0, 0, 0, 0.42), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.42)]))
+
+
+func _city(w: float, h: float) -> void:
+	var u: float = h / 1028.0  # rozmiary bloków są w pikselach pulpitu 1080p, miniatura je zmniejsza
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(u, u))
+	w /= u
+	h = 1028.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1977
 	var horizon: float = h * 0.74
@@ -40,7 +83,7 @@ func _draw() -> void:
 		draw_circle(p, rng.randf_range(0.8, 2.0), Color(1, 1, 1, a))
 
 	# Słońce z poświatą i paskami (retro).
-	var sun_c := Vector2(w * 0.66, horizon - h * 0.04)
+	var sun_c := Vector2(w * 0.5, horizon - h * 0.27)
 	var sun_r: float = h * 0.15
 	for k in 6:
 		draw_circle(sun_c, sun_r * (1.0 + 0.22 * (6 - k)), Color(SUN, 0.035))
@@ -54,10 +97,10 @@ func _draw() -> void:
 	while x < w:
 		var bw: float = rng.randf_range(40, 110)
 		var bh: float = h * rng.randf_range(0.08, 0.27)
-		draw_rect(Rect2(x, horizon - bh, bw, bh + 4), FAR)
+		draw_rect(Rect2(x, horizon - bh, bw, h), FAR)
 		if rng.randf() < 0.3:  # antena
 			draw_line(Vector2(x + bw * 0.5, horizon - bh), Vector2(x + bw * 0.5, horizon - bh - 18), FAR, 3)
-		x += bw + rng.randf_range(-6, 10)
+		x += bw + rng.randf_range(-6, 0)
 
 	# Bliskie bloki z oświetlonymi oknami; jeden szeroki z kanapą na dachu.
 	var couch_x: float = w * 0.8
@@ -88,20 +131,16 @@ func _draw() -> void:
 		_couch(Vector2(couch_x, roof_y), h / 1000.0)
 
 	# Logo w prawym górnym rogu.
-	var logo: Texture2D = UITheme.load_texture(UITheme.LOGO_PATH)
-	if logo != null:
+	if _logo != null:
 		var lw: float = minf(w * 0.17, 300.0)
-		var lh: float = lw * logo.get_height() / maxf(1.0, logo.get_width())
-		draw_texture_rect(logo, Rect2(w - lw - 36.0, 30.0, lw, lh), false, Color(1, 1, 1, 0.85))
-
-	# Przyciemnienie pod kolumną ikon.
-	var band: float = 260.0
-	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(band, 0), Vector2(band, h), Vector2(0, h)]),
-			PackedColorArray([Color(0, 0, 0, 0.42), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.42)]))
+		var lh: float = lw * _logo.get_height() / maxf(1.0, _logo.get_width())
+		draw_texture_rect(_logo, Rect2(w - lw - 36.0, 30.0, lw, lh), false, Color(1, 1, 1, 0.85))
+	draw_set_transform(Vector2.ZERO)
 
 
 func _vgradient(y0: float, y1: float, c0: Color, c1: Color) -> void:
-	draw_polygon(PackedVector2Array([Vector2(0, y0), Vector2(size.x, y0), Vector2(size.x, y1), Vector2(0, y1)]),
+	var w: float = 4000.0
+	draw_polygon(PackedVector2Array([Vector2(0, y0), Vector2(w, y0), Vector2(w, y1), Vector2(0, y1)]),
 			PackedColorArray([c0, c0, c1, c1]))
 
 

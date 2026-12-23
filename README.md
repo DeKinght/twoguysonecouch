@@ -178,6 +178,9 @@ robi kod (`hq_level.gd`) przy starcie - w edytorze ich nie widać.
 Lewy monitor na biurku (`scripts/interact/job_computer.gd`, ekran `ui/computer_screen.gd`). E = kamera podjeżdża
 do monitora i otwiera się giełda zleceń; Esc lub "Wyloguj" zamyka. Z komputera korzysta jedna osoba naraz
 (stan trzyma host) - pozostali widzą "Komputer zajęty". Na czas korzystania gra używa własnego, większego kursora.
+Komputer działa na systemie **Kanapa 98**: po podejściu uruchamia się 3 sekundy (`ui/computer/boot_screen.gd`, klik albo
+klawisz pomija). Tapetę zmienia ikona obrazka w rogu pulpitu albo prawy przycisk myszy; jest wspólna dla ekipy i zapisuje się
+z firmą. Nowa tapeta to plik w `assets/ui/tapety/` i wiersz w `DesktopWallpaper.LIST`. Ikony rysuje `tools/ui/ikony.py`.
 
 ## Giełda zleceń (`scripts/jobs/job_board.gd`, `ui/computer/jobs_app.gd`)
 Zasady opisuje [PLAN_ZLECEN.md](PLAN_ZLECEN.md). Rano host losuje 6 ofert na cały dzień (2 łatwe, 2 średnie, trudna, VIP), zrobić można 3.

@@ -99,7 +99,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	Settings.menu_open = false
-	_set_cursor(false)
+	ComputerScreen.set_cursor(false)
 	_set_hud(true)
 	if is_instance_valid(bench) and is_instance_valid(bench.van):
 		bench.van.apply_upgrades()  # zdejmij podgląd
@@ -116,7 +116,7 @@ func close() -> void:
 	if _closing:
 		return
 	_closing = true
-	_set_cursor(false)
+	ComputerScreen.set_cursor(false)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var tween := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(_panel, "position:x", -PANEL_W, 0.18)
@@ -130,7 +130,7 @@ func close() -> void:
 func _show_menu() -> void:
 	_shown = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_set_cursor(true)
+	ComputerScreen.set_cursor(true)
 	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(_panel, "position:x", PANEL_X, 0.35)
 	tween.tween_property(_panel, "modulate:a", 1.0, 0.2)
@@ -853,13 +853,6 @@ func _set_hud(shown: bool) -> void:
 	var hud := player.get_node_or_null("HUD") as CanvasLayer
 	if hud != null:
 		hud.visible = shown
-
-
-func _set_cursor(enabled: bool) -> void:
-	if enabled:
-		Input.set_custom_mouse_cursor(ComputerScreen._cursor_texture(UITheme.TEXT), Input.CURSOR_ARROW, Vector2(3, 3))
-	else:
-		Input.set_custom_mouse_cursor(null, Input.CURSOR_ARROW)
 
 
 ## Pasek osiągu bez liczb: obecna wartość, a po zmianie części zielony (zysk) albo czerwony

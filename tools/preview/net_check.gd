@@ -32,6 +32,10 @@ func _run() -> void:
 	level = get_tree().current_scene
 	await _until(func() -> bool: return Net.players.size() == 2, 30.0)
 	_check("dwóch graczy", Net.players.size() == 2)
+	if not host:
+		Company.request_wallpaper("kosmos")
+	await _until(func() -> bool: return Company.wallpaper() == "kosmos", 10.0)
+	_check("tapeta od gościa u obu", Company.wallpaper() == "kosmos")
 	if host:
 		var pc: JobComputer = level.find_children("*", "JobComputer", true, false)[0]
 		pc._broadcast(0, pc.offers()[0]["id"], 1, 7)

@@ -26,7 +26,7 @@ extends Node
 ##   shop     - co leży na regale w Siedzibie {id z GearCatalog: ile sztuk zostało}, shop_full = ile przyjechało;
 ##              nowa losowa dostawa po każdym zleceniu
 ##   kit      - kupiony sprzęt ekipy [{id, uses, tape?, xf?}] (spis robi GearWorld, xf = gdzie leży w Siedzibie)
-##   extras   - ustawienia auta bez ceny, np. {"plate_text": "2GUY 1C"} (tekst tablicy)
+##   extras   - ustawienia auta bez ceny, np. {"plate_text": "2GUY 1C"} (tekst tablicy), "wallpaper" (tapeta komputera)
 ## Kupno/montaż zgłasza stół warsztatowy (Workbench), który pilnuje, kto przy nim stoi.
 ## Spłatę kredytu i zakupy na darkwebie zgłasza komputer (request_* -> host); zakupy na darkwebie są
 ## na razie wyłączone flagą BLACK_MARKET_ENABLED - cała logika już jest.
@@ -164,6 +164,25 @@ func server_equip(cat_id: String, lvl: int) -> bool:
 	equipped[cat_id] = lvl
 	_server_commit()
 	return true
+
+
+## Tapeta na firmowym komputerze (DesktopWallpaper.LIST), wspólna dla ekipy.
+func wallpaper() -> String:
+	return String(extras.get("wallpaper", DesktopWallpaper.LIST[0][0]))
+
+
+func request_wallpaper(id: String) -> void:
+	if multiplayer.is_server():
+		_rpc_request_wallpaper(id)
+	else:
+		_rpc_request_wallpaper.rpc_id(1, id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_wallpaper(id: String) -> void:
+	if multiplayer.is_server() and id != wallpaper() and DesktopWallpaper.LIST.any(func(w: Array) -> bool: return w[0] == id):
+		extras["wallpaper"] = id
+		_server_commit()
 
 
 ## Tekst tablicy rejestracyjnej (wielkie litery, cyfry, spacja i myślnik, do PLATE_MAX znaków).

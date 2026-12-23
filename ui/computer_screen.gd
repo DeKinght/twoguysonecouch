@@ -1,35 +1,36 @@
 class_name ComputerScreen
 extends CanvasLayer
-## Ekran komputera firmy ("TGOC OS"). Tworzy go JobComputer u gracza, który usiadł.
+## Ekran komputera firmy (system Kanapa 98). Tworzy go JobComputer u gracza, który usiadł.
 ##
-## Najpierw kamera podjeżdża do monitora, potem pokazuje się pulpit: tapeta, ikony aplikacji
+## Najpierw kamera podjeżdża do monitora, system się uruchamia (BootScreen, 3 s), potem pokazuje się pulpit: tapeta, ikony aplikacji
 ## i pasek zadań (aplikacje, stan konta, zegar, "Wyloguj"). Kliknięcie ikony otwiera aplikację
 ## w oknie na cały pulpit; Esc zamyka najpierw aplikację, potem wylogowuje.
 ## Aplikacje (ComputerApp) są w APPS - nowa aplikacja = nowy wpis + skrypt w ui/computer/.
-## Na czas korzystania: własny (większy) kursor, a sterowanie postacią jest zablokowane.
+## Na czas korzystania: własny kursor i klik myszy (assets/ui/kursor, assets/audio/ui/komp_*), a sterowanie postacią jest zablokowane.
 ## Mała ikonka busa w prawym dolnym rogu pulpitu: "uruchom bez zlecenia" (wolna jazda po mieście).
 
 signal closed
 
 const ZOOM_TIME: float = 0.45
-const CURSOR_SIZE: int = 40
+const CURSOR: String = "res://assets/ui/kursor/%s.svg"
+const CLICK: String = "res://assets/audio/ui/komp_%s.wav"
 const TASKBAR_H: float = 62.0
 
 ## Rejestr aplikacji: id, podpis ikony, skrypt (ComputerApp), wygląd kafelka.
-## icon = obrazek z assets/ui/hud albo glyph = rysunek ComputerGlyph.
+## Obrazek kafelka: assets/ui/ikony/<id>.svg albo glyph = rysunek ComputerGlyph.
 const APPS: Array[Dictionary] = [
 	{"id": "jobs", "title": "Zlecenia", "script": "res://ui/computer/jobs_app.gd",
-		"icon": "box", "tile": Color(0.949, 0.647, 0.255), "tile_dark": Color(0.78, 0.47, 0.13)},
+		"tile": Color(0.98, 0.83, 0.5), "tile_dark": Color(0.78, 0.47, 0.13)},
 	{"id": "bank", "title": "Konto bankowe", "script": "res://ui/computer/bank_app.gd",
-		"icon": "coins", "tile": Color(0.16, 0.62, 0.58), "tile_dark": Color(0.08, 0.42, 0.4)},
+		"tile": Color(0.16, 0.62, 0.58), "tile_dark": Color(0.08, 0.42, 0.4)},
 	{"id": "darkweb", "title": "Darkweb", "script": "res://ui/computer/darkweb_app.gd",
 		"glyph": "onion", "glyph_color": Color(0.3, 1.0, 0.45), "tile": Color(0.07, 0.08, 0.08),
 		"tile_dark": Color(0.0, 0.0, 0.0)},
 	{"id": "reviews", "title": "Opinie", "script": "res://ui/computer/reviews_app.gd",
-		"glyph": "star", "glyph_color": Color(1.0, 0.85, 0.3), "tile": Color(0.85, 0.3, 0.36),
+		"tile": Color(0.85, 0.3, 0.36),
 		"tile_dark": Color(0.6, 0.16, 0.22)},
 	{"id": "ranking", "title": "Ranking firm", "script": "res://ui/computer/ranking_app.gd",
-		"glyph": "podium", "glyph_color": Color(1.0, 0.85, 0.3), "tile": Color(0.2, 0.3, 0.55),
+		"tile": Color(0.27, 0.42, 0.78),
 		"tile_dark": Color(0.12, 0.18, 0.36)},
 ]
 
@@ -48,11 +49,16 @@ var _clock: Label
 var _balance: Label
 var _closing: bool = false
 var _free_roam: Button
+var _boot: BootScreen
+var _wallpaper: DesktopWallpaper
+var _picker: WallpaperPicker
+var _sounds: Dictionary = {}
 
 ## Kafelek ikonki wolnej jazdy (mały, w rogu - to nie jest zwykła aplikacja ani zlecenie).
-const FREE_ROAM_TILE: Dictionary = {"id": "free_roam", "icon": "compass_van",
+const FREE_ROAM_TILE: Dictionary = {"id": "free_roam",
 	"tile": Color(0.36, 0.42, 0.55), "tile_dark": Color(0.2, 0.24, 0.33)}
-const FREE_ROAM_SIZE: float = 56.0
+const WALLPAPER_TILE: Dictionary = {"id": "wallpaper", "tile": Color(0.62, 0.5, 0.85), "tile_dark": Color(0.4, 0.29, 0.62)}
+const FREE_ROAM_SIZE: float = 64.0
 
 
 func _ready() -> void:
@@ -83,7 +89,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	Settings.menu_open = false
-	_set_cursor(false)
+	set_cursor(false)
 	if Company.changed.is_connected(_refresh):
 		Company.changed.disconnect(_refresh)
 	if is_instance_valid(_camera):
@@ -93,9 +99,19 @@ func _exit_tree() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not _closing and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+		play("klik" if event.pressed else "puszczenie", 0.05)
+		set_cursor(true, event.pressed)
+	if _booting() and event is InputEventKey and event.pressed and not event.is_echo() and not event.is_action("ui_cancel"):
+		_boot.skip()
 		get_viewport().set_input_as_handled()
-		if _open_id != "":
+	elif event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		if _booting():
+			close()
+		elif is_instance_valid(_picker):
+			_picker.queue_free()
+		elif _open_id != "":
 			var app: ComputerApp = _app(_open_id)
 			if app == null or not app.handle_cancel():
 				close_app()
@@ -115,7 +131,7 @@ func close() -> void:
 	if _closing:
 		return
 	_closing = true
-	_set_cursor(false)
+	set_cursor(false)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var tween := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(_root, "modulate:a", 0.0, 0.12)
@@ -128,8 +144,26 @@ func close() -> void:
 
 func _show_desktop() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_set_cursor(true)
-	create_tween().tween_property(_root, "modulate:a", 1.0, 0.18)
+	set_cursor(true)
+	_root.modulate.a = 1.0
+	_boot.start()
+
+
+func _booting() -> bool:
+	return is_instance_valid(_boot) and _boot.time < BootScreen.FADE_FROM
+
+
+## Dźwięk komputera (komp_<id>.wav); `vary` = losowa zmiana wysokości.
+func play(id: String, vary: float = 0.0) -> void:
+	if not _sounds.has(id):
+		var p := AudioStreamPlayer.new()
+		p.stream = load(CLICK % id)
+		p.max_polyphony = 4
+		add_child(p)
+		_sounds[id] = p
+	var player_ := _sounds[id] as AudioStreamPlayer
+	player_.pitch_scale = randf_range(1.0 - vary, 1.0 + vary)
+	player_.play()
 
 
 # --- Okna aplikacji ----------------------------------------------------------------------
@@ -156,6 +190,7 @@ func open_app(app_id: String, animate: bool = true) -> void:
 	_window_host.move_child(window, -1)
 	_app(app_id).on_open()
 	if animate:
+		play("okno")
 		window.pivot_offset = window.size * 0.5
 		window.scale = Vector2(0.96, 0.96)
 		window.modulate.a = 0.0
@@ -171,6 +206,7 @@ func open_app(app_id: String, animate: bool = true) -> void:
 func close_app() -> void:
 	if _open_id == "":
 		return
+	play("zamkniecie")
 	_hide_window(_open_id, true)
 	_open_id = ""
 	_refresh_taskbar()
@@ -288,7 +324,12 @@ func _build_ui() -> void:
 	_desktop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_desktop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	glass.add_child(_desktop)
-	_desktop.add_child(DesktopWallpaper.new())
+	_wallpaper = DesktopWallpaper.new()
+	_desktop.add_child(_wallpaper)
+	_wallpaper.mouse_filter = Control.MOUSE_FILTER_STOP
+	_wallpaper.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+			_open_picker())
 
 	# Ikony w kolumnie po lewej (tapeta jest tam przyciemniona).
 	var icons := VBoxContainer.new()
@@ -302,7 +343,11 @@ func _build_ui() -> void:
 		icons.add_child(icon)
 		_icons[info["id"]] = icon
 
-	_desktop.add_child(_build_free_roam_button())
+	_free_roam = _corner_button(FREE_ROAM_TILE, 0)
+	_free_roam.pressed.connect(_on_free_roam_pressed)
+	var paint := _corner_button(WALLPAPER_TILE, 1)
+	paint.tooltip_text = "Zmień tapetę"
+	paint.pressed.connect(_open_picker)
 
 	_window_host = Control.new()
 	_window_host.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -311,6 +356,8 @@ func _build_ui() -> void:
 	_desktop.add_child(_window_host)
 
 	_desktop.add_child(_build_taskbar())
+	_boot = BootScreen.new()
+	_desktop.add_child(_boot)
 
 	# Zaokrąglone rogi ekranu: ramka w kolorze obudowy na wierzchu (clip_children nie działa
 	# zagnieżdżony, a zdjęcia w kartach zleceń już go używają).
@@ -339,7 +386,8 @@ func _build_taskbar() -> Control:
 
 	# "Start": logo firmy - wraca na pulpit.
 	var start := Button.new()
-	start.icon = UITheme.load_texture(UITheme.LOGO_PATH)
+	start.icon = load("res://assets/ui/ranking/logo_my.svg") as Texture2D
+	start.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	start.expand_icon = true
 	start.custom_minimum_size = Vector2(70, 48)
 	start.tooltip_text = "Pulpit"
@@ -348,8 +396,8 @@ func _build_taskbar() -> Control:
 	hover_colour(start, Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.1))
 	row.add_child(start)
 	var os_name := Label.new()
-	os_name.text = "TGOC OS"
-	os_name.add_theme_font_override("font", UITheme.title_font())
+	os_name.text = BootScreen.OS_NAME
+	os_name.add_theme_font_override("font", UITheme.app_font(800, -2))
 	os_name.add_theme_font_size_override("font_size", 20)
 	os_name.add_theme_color_override("font_color", UITheme.TAPE)
 	os_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -419,31 +467,27 @@ func _build_taskbar() -> Control:
 	return bar
 
 
-## Mała ikonka w rogu pulpitu (pod oknami aplikacji): start / stan wolnej jazdy.
-func _build_free_roam_button() -> Control:
-	var holder := Control.new()
-	holder.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	holder.offset_left = -FREE_ROAM_SIZE - 26.0
-	holder.offset_top = -TASKBAR_H - FREE_ROAM_SIZE - 22.0
-	holder.offset_right = -26.0
-	holder.offset_bottom = -TASKBAR_H - 22.0
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_free_roam = Button.new()
-	_free_roam.flat = true
-	_free_roam.focus_mode = Control.FOCUS_NONE
-	_free_roam.custom_minimum_size = Vector2(FREE_ROAM_SIZE, FREE_ROAM_SIZE)
-	_free_roam.size = Vector2(FREE_ROAM_SIZE, FREE_ROAM_SIZE)
-	_free_roam.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_free_roam.pivot_offset = Vector2(FREE_ROAM_SIZE, FREE_ROAM_SIZE) * 0.5
-	var tile := DesktopIcon.make_tile(FREE_ROAM_TILE, FREE_ROAM_SIZE)
-	_free_roam.add_child(tile)
-	_free_roam.mouse_entered.connect(func() -> void:
-		_free_roam.create_tween().tween_property(_free_roam, "scale", Vector2.ONE * 1.1, 0.1))
-	_free_roam.mouse_exited.connect(func() -> void:
-		_free_roam.create_tween().tween_property(_free_roam, "scale", Vector2.ONE, 0.1))
-	_free_roam.pressed.connect(_on_free_roam_pressed)
-	holder.add_child(_free_roam)
-	return holder
+## Mała ikonka w prawym dolnym rogu pulpitu, pod oknami aplikacji (`index` od prawej).
+func _corner_button(info: Dictionary, index: int) -> Button:
+	var b := Button.new()
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	b.offset_right = -26.0 - index * (FREE_ROAM_SIZE + 16.0)
+	b.offset_left = b.offset_right - FREE_ROAM_SIZE
+	b.offset_bottom = -TASKBAR_H - 22.0
+	b.offset_top = b.offset_bottom - FREE_ROAM_SIZE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.add_child(DesktopIcon.make_tile(info, FREE_ROAM_SIZE))
+	UITheme.juice(b)
+	_desktop.add_child(b)
+	return b
+
+
+func _open_picker() -> void:
+	play("okno")
+	_picker = WallpaperPicker.new()
+	_desktop.add_child(_picker)
 
 
 func _on_free_roam_pressed() -> void:
@@ -485,6 +529,9 @@ func _refresh() -> void:
 	if _balance != null:
 		_balance.text = _money(Company.money)
 		_balance.add_theme_color_override("font_color", UITheme.TEXT if Company.money >= 0 else UITheme.DANGER_HOVER)
+	_wallpaper.refresh()
+	if is_instance_valid(_picker):
+		_picker.refresh()
 	_refresh_free_roam()
 	if _icons.has("jobs"):
 		var icon: DesktopIcon = _icons["jobs"]
@@ -570,47 +617,7 @@ static func label(text: String, font_size: int, color: Color, font: Font = null)
 
 # --- Kursor ----------------------------------------------------------------------------
 
-## Duży kursor w stylu gry: kremowa strzałka z ciemnym obrysem (na przyciskach - pomarańczowa).
-func _set_cursor(enabled: bool) -> void:
-	if enabled:
-		Input.set_custom_mouse_cursor(_cursor_texture(UITheme.TEXT), Input.CURSOR_ARROW, Vector2(3, 3))
-		Input.set_custom_mouse_cursor(_cursor_texture(UITheme.PRIMARY), Input.CURSOR_POINTING_HAND, Vector2(3, 3))
-	else:
-		Input.set_custom_mouse_cursor(null, Input.CURSOR_ARROW)
-		Input.set_custom_mouse_cursor(null, Input.CURSOR_POINTING_HAND)
-
-
-static func _cursor_texture(fill: Color) -> ImageTexture:
-	var n: int = CURSOR_SIZE
-	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
-	# Strzałka (wierzchołek w lewym górnym rogu) w jednostkach 0..1.
-	var arrow := PackedVector2Array([
-		Vector2(0.08, 0.06), Vector2(0.08, 0.84), Vector2(0.3, 0.64), Vector2(0.46, 0.96),
-		Vector2(0.6, 0.9), Vector2(0.45, 0.58), Vector2(0.74, 0.58),
-	])
-	var scaled := PackedVector2Array()
-	for p in arrow:
-		scaled.append(p * n)
-	var outline: Color = UITheme.TEXT_DARK
-	for y in n:
-		for x in n:
-			var p := Vector2(x + 0.5, y + 0.5)
-			if Geometry2D.is_point_in_polygon(p, scaled):
-				var edge: float = _distance_to_outline(p, scaled)
-				img.set_pixel(x, y, outline if edge < 2.4 else fill)
-			else:
-				var d: float = _distance_to_outline(p, scaled)
-				if d < 1.2:
-					img.set_pixel(x, y, Color(outline, 1.0 - d / 1.2))     # wygładzenie krawędzi
-				elif d < 4.0 and x > 2 and y > 2:
-					img.set_pixel(x, y, Color(0, 0, 0, 0.25 * (1.0 - d / 4.0)))  # delikatny cień
-	return ImageTexture.create_from_image(img)
-
-
-static func _distance_to_outline(p: Vector2, poly: PackedVector2Array) -> float:
-	var best: float = INF
-	for i in poly.size():
-		var a: Vector2 = poly[i]
-		var b: Vector2 = poly[(i + 1) % poly.size()]
-		best = minf(best, p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)))
-	return best
+## Strzałka, a nad klikalnymi rzeczami rękawica. Wciśnięty przycisk = trochę mniejszy kursor.
+static func set_cursor(enabled: bool, pressed: bool = false) -> void:
+	for c: Array in [["strzalka", Input.CURSOR_ARROW, Vector2(9, 6)], ["raczka", Input.CURSOR_POINTING_HAND, Vector2(21, 5)]]:
+		Input.set_custom_mouse_cursor(load(CURSOR % (c[0] + ("_klik" if pressed else ""))) if enabled else null, c[1], c[2])
