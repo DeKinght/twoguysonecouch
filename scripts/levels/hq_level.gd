@@ -583,7 +583,7 @@ func _start_session(pc: JobComputer, job: Dictionary) -> void:
 	for item: Grabbable in world.target_items:
 		if item.required:
 			required.append(item)
-	session.setup(job, world.destination_house, required)
+	session.setup(job, world.destination_house, required, world.second_house)
 	# Lepkie ręce: łupy z domu klienta ("World/Job/Loot" - ta sama ścieżka u wszystkich).
 	var loot := LootTracker.new()
 	loot.name = "Loot"

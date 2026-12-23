@@ -63,7 +63,7 @@ func _city(world_seed: int) -> Array:
 				area += _area(poly)
 			if area > 0.3:
 				problems.append("%s wchodzi na ulicę / chodnik (%.1f m2) %s" % [out[i][0], area, out[i][1][0]])
-		for h: JobHouse in [gen.pickup_house, gen.destination_house]:
+		for h: JobHouse in [gen.pickup_house, gen.destination_house, gen.second_house]:
 			if h != null and Geometry2D.is_point_in_polygon(Vector2(h.global_position.x, h.global_position.z), out[i][1]):
 				problems.append("%s stoi na domu ze zlecenia" % out[i][0])
 	_check_decor(gen, out, problems)

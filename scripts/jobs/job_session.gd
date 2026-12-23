@@ -20,6 +20,9 @@ var placed_value: float = 0.0
 
 var _house: JobHouse
 var _zone: Area3D
+## Rozwód: drugi adres (jego rzeczy); przy zwykłym zleceniu null.
+var _second: JobHouse
+var _his: Dictionary = {}   ## węzły rzeczy, które jadą pod drugi adres
 var _items: Array[Grabbable] = []
 ## Nazwy rzeczy z setup() - zniszczona rzecz to zwolniony obiekt, a notes nadal ją wypisuje.
 var _item_names: PackedStringArray = []
@@ -32,11 +35,15 @@ var crushed: Dictionary = {}
 var events: Dictionary = {}
 
 
-func setup(job_data: Dictionary, destination: JobHouse, items: Array[Grabbable]) -> void:
+func setup(job_data: Dictionary, destination: JobHouse, items: Array[Grabbable], second: JobHouse = null) -> void:
 	job = job_data
 	time_left = JobCatalog.time_limit(job)
 	_house = destination
 	_zone = destination.delivery_zone if destination != null else null
+	_second = second
+	for it: Dictionary in job.get("items", []):
+		if _second != null and int(it.get("side", 0)) == 1:
+			_his[it["node"]] = true
 	_items = items
 	total_count = items.size()
 	for item in items:
@@ -122,6 +129,10 @@ func _count() -> void:
 		var p: Dictionary = _house.update_guides()
 		placed_count = p["placed"]
 		placed_value = p["placed_value"]
+	if _second != null:
+		var q: Dictionary = _second.update_guides()
+		placed_count += int(q["placed"])
+		placed_value += float(q["placed_value"])
 
 
 ## Wartość z katalogu (bez szkód - szkody liczy Ledger osobno).
@@ -143,7 +154,35 @@ func _rpc_status(left: float, delivered: int, total: int, value: float, placed: 
 
 ## Czy rzecz stoi już u klienta (na miejscu dostawy, przez nikogo nietrzymana).
 func is_delivered(item: Grabbable) -> bool:
-	return _zone != null and item.holder_count == 0 and not item.is_empty_cage() and _zone.overlaps_body(item)
+	var zone: Area3D = _zone_of(item)
+	return zone != null and item.holder_count == 0 and not item.is_empty_cage() and zone.overlaps_body(item)
+
+
+func _zone_of(item: Grabbable, other: bool = false) -> Area3D:
+	if _second == null:
+		return null if other else _zone
+	return _second.delivery_zone if _his.has(String(item.name)) != other else _zone
+
+
+## Rozwód: rzeczy zostawione u niewłaściwego eks.
+func swapped_items() -> Array[Grabbable]:
+	var out: Array[Grabbable] = []
+	if _second == null:
+		return out
+	for item: Grabbable in live_items():
+		var zone: Area3D = _zone_of(item, true)
+		if zone != null and item.holder_count == 0 and zone.overlaps_body(item):
+			out.append(item)
+	return out
+
+
+## Kontury we wszystkich nowych domach.
+func _guides() -> Array[PlacementGuide]:
+	var out: Array[PlacementGuide] = []
+	for house: JobHouse in [_house, _second]:
+		if house != null:
+			out.append_array(house.guides)
+	return out
 
 
 ## Stan każdej rzeczy do notesu (HUD): [{name, delivered, placed, destroyed}] w stałej
@@ -151,10 +190,9 @@ func is_delivered(item: Grabbable) -> bool:
 ## (JobHouse.update_guides) i tak liczy każdy u siebie.
 func item_states() -> Array[Dictionary]:
 	var on_place: Dictionary = {}
-	if _house != null:
-		for guide: PlacementGuide in _house.guides:
-			if is_instance_valid(guide.placed_item):
-				on_place[guide.placed_item] = true
+	for guide: PlacementGuide in _guides():
+		if is_instance_valid(guide.placed_item):
+			on_place[guide.placed_item] = true
 	var out: Array[Dictionary] = []
 	for i in _items.size():
 		var entry = _items[i]  # bez typu - zniszczony przedmiot to zwolniony obiekt
@@ -183,16 +221,16 @@ func credit_by_peer() -> Dictionary:
 				delivered[peer] = int(delivered.get(peer, 0)) + 1
 				placed[peer] = int(placed.get(peer, 0)) + 1
 		return {"delivered": delivered, "placed": placed}
-	if _house != null:
-		for guide: PlacementGuide in _house.guides:
-			if is_instance_valid(guide.placed_item) and guide.placed_item.last_holder_id != 0:
-				var id: int = guide.placed_item.last_holder_id
-				placed[id] = int(placed.get(id, 0)) + 1
+	for guide: PlacementGuide in _guides():
+		if is_instance_valid(guide.placed_item) and guide.placed_item.last_holder_id != 0:
+			var id: int = guide.placed_item.last_holder_id
+			placed[id] = int(placed.get(id, 0)) + 1
 	for entry in _items:  # bez typu - zniszczony przedmiot to zwolniony obiekt
 		if not is_instance_valid(entry) or (entry as Node).is_queued_for_deletion():
 			continue
 		var item := entry as Grabbable
-		if _zone != null and item.holder_count == 0 and item.last_holder_id != 0 and _zone.overlaps_body(item):
+		var zone: Area3D = _zone_of(item)
+		if zone != null and item.holder_count == 0 and item.last_holder_id != 0 and zone.overlaps_body(item):
 			delivered[item.last_holder_id] = int(delivered.get(item.last_holder_id, 0)) + 1
 	return {"delivered": delivered, "placed": placed}
 
@@ -201,7 +239,11 @@ func credit_by_peer() -> Dictionary:
 ## (LootTracker.outcome), pusty w trakcie zlecenia.
 func stats() -> Dictionary:
 	var loot: LootTracker = loot_tracker()
-	return {"delivered": delivered_count, "placed": placed_count, "total": total_count,
+	var swapped: Array[Grabbable] = swapped_items()
+	var swapped_value: float = 0.0
+	for item: Grabbable in swapped:
+		swapped_value += _original_value(item)
+	return {"swapped": swapped.size(), "swapped_value": swapped_value, "delivered": delivered_count, "placed": placed_count, "total": total_count,
 			"delivered_value": delivered_value, "placed_value": placed_value,
 			"theft": loot.outcome if loot != null else {},
 			"police": police().fined if police() != null else 0}
@@ -229,7 +271,13 @@ func live_items() -> Array[Grabbable]:
 ## Pilna wiadomość do paska w HUD: policja patrzy, zwierzak uciekł. Pusta = nic pilnego.
 func notice() -> String:
 	var watch: String = police().notice() if police() != null else ""
-	return watch if watch != "" else _runaways()
+	if watch != "":
+		return watch
+	var lost: Array[Grabbable] = swapped_items()
+	if not lost.is_empty():
+		return "To nie ten adres: " + ", ".join(lost.slice(0, 2).map(func(it: Grabbable) -> String: return it.item_name)) \
+				+ (" i %d inne" % (lost.size() - 2) if lost.size() > 2 else "")
+	return _runaways()
 
 
 ## Rozliczenie (host): pozycje i suma - patrz JobCatalog.compute_result.

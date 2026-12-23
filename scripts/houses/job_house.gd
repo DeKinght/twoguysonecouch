@@ -44,6 +44,8 @@ const LOT_SIZE := Vector2(18.0, 9.0)
 @export var scrapyard: bool = false
 ## Trefny towar: po drodze busowi przyglądają się radiowozy (PoliceWatch).
 @export var contraband: bool = false
+## Rozwód: nazwy slotów z JEGO rzeczami (po przecinku), reszta jest JEJ. Niepuste = dwa adresy dostawy.
+@export var his_slots: String = ""
 
 ## Wypełniane w grze:
 var items: Array[Grabbable] = []
@@ -260,21 +262,24 @@ func _place(slot: ItemSlot, models: Dictionary, height: float) -> Transform3D:
 # --- Dom docelowy: kontury ------------------------------------------------------------------
 
 ## Kontur każdej rzeczy do przewiezienia na jej slocie w tym domu (pole "dest").
-func build_guides(job: Dictionary, moving_items: Array) -> void:
+## `prefix` - "" dla pierwszego adresu, JobBoard.SECOND dla drugiego (rozwód).
+func build_guides(job: Dictionary, moving_items: Array, prefix: String = "") -> void:
 	var root := Node3D.new()
 	root.name = "Guides"
 	add_child(root)
 	_guide_items = moving_items
 	var models: Dictionary = {}  # slot docelowy -> model
 	for it: Dictionary in job.get("items", []):
-		if it.get("required", false) and String(it.get("dest", "")) != "":
-			models[it["dest"]] = it["model"]
+		var to: String = JobBoard.dest_slot(it, prefix)
+		if to != "":
+			models[to] = it["model"]
 	for it: Dictionary in job.get("items", []):
-		if not it.get("required", false) or String(it.get("dest", "")) == "":
+		var to: String = JobBoard.dest_slot(it, prefix)
+		if to == "":
 			continue
-		var slot := get_node_or_null(NodePath(it["dest"])) as ItemSlot
+		var slot := get_node_or_null(NodePath(to)) as ItemSlot
 		if slot == null:
-			push_warning("JobHouse %s: brak slotu %s" % [name, it["dest"]])
+			push_warning("JobHouse %s: brak slotu %s" % [name, to])
 			continue
 		var size: Vector3 = ItemCatalog.model_size(it["model"])
 		var guide := PlacementGuide.new()

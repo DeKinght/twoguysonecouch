@@ -364,7 +364,11 @@ def rozwod():
     g.finish()
     g.write(f"{OUT}/rozwod.glb")
     g.mission = {"mission_title": "Rozwód Ekspresowy", "mission_pay": 1.15,
-                 "mission_text": "Rozwód. Co jest po której stronie taśmy, to jej albo jego, i lepiej się nie pomylić."}
+                 "mission_text": "Rozwód. Co jest po której stronie taśmy, to jej albo jego, i jedzie pod inny adres.",
+                 # reszta rzeczy jest jej
+                 "his_slots": "Rtv,Telewizor,FotelJego,Regal,KomodaHol,Akwarium,Lodowka,Mikrofala,Krzeslo3,Krzeslo4,NocnaJego,"
+                              "KanapaJego,NocnaPuchar,Puchar,Gitara,Biurko,Komputer,FotelBiurowy,KomodaJego,Gramofon,Hantle,"
+                              "KartonJego1,KartonJego2,ZdjecieJego,Skrzynia,Rower,Grill,Wozek,Drabina"}
     g.scene(f"{SCN}/rozwod.tscn", RES + "rozwod.glb", "dom w trakcie rozwodu", (0, 4, 0, 3), 7.9, weight=1.0, dest=False, walk=(-1.0, 1.0, -5.6, pz))
 
 

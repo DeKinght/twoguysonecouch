@@ -54,7 +54,7 @@ static func for_crew(job: Dictionary, crew: int) -> Dictionary:
 	if crew == 2 or job.is_empty():
 		return job
 	var out: Dictionary = job.duplicate(true)  # (JobBoard trzyma oferty w pamięci)
-	for key: String in ["items", "dest_items"]:
+	for key: String in ["items", "dest_items", "dest_items2"]:
 		for it: Dictionary in out.get(key, []):
 			it["mass"] = crew_mass(float(it["mass"]), crew)
 	return out
@@ -101,6 +101,7 @@ const FAST_LEFT: float = 0.35
 const BONUS_PLACED: float = 0.15    ## pedant: wszystko na swoim miejscu
 const BONUS_BEER: float = 0.1       ## gaduła: zadowolony (BEER_MOOD) daje na piwo
 const BEER_MOOD: float = 70.0
+const SWAP_PART: float = 0.25       ## rozwód: kara za rzecz pod złym adresem (część wartości)
 const STINGY_DAMAGE: float = 0.5    ## sknera: szkody liczy x1,5 (dopłata 50% szkód)
 
 
@@ -148,6 +149,11 @@ static func compute_result(job: Dictionary, stats: Dictionary, damage: int, time
 			names.append(String(nm).to_lower())
 		lines.append(["Klient zauważył, że zniknęło: %s (zwrot + kara)" % ", ".join(names), -fine])
 		extra -= fine
+	var swapped: int = int(stats.get("swapped", 0))
+	if swapped > 0:
+		var swap_fine: int = _r10(float(stats.get("swapped_value", 0.0)) * SWAP_PART)
+		lines.append(["Rzeczy u niewłaściwego eks (%d szt.)" % swapped, -swap_fine])
+		extra -= swap_fine
 	var police: int = int(stats.get("police", 0))
 	if police > 0:
 		lines.append(["Mandaty (kontrola ładunku)", -police])

@@ -1,5 +1,5 @@
 extends Node3D
-## Dom ze zlecenia na swojej działce w mieście: szuka ziarna, w którym jest domem klienta, i robi zdjęcia.
+## Dom ze zlecenia na swojej działce w mieście: szuka ziarna, w którym jest na zleceniu (skąd albo dokąd), i robi zdjęcia.
 ## godot --path . --windowed --resolution 1280x720 res://tools/preview/house_city.tscn -- <katalog> <dom, np. willa> [które z kolei]
 
 func _ready() -> void:
@@ -26,7 +26,9 @@ func _ready() -> void:
 	cam.make_current()
 	for world_seed in range(1, 400):
 		for offer: Dictionary in JobBoard.generate(world_seed):
-			if not String(offer["pickup"]["scene"]).contains("/" + want + ".tscn"):
+			var file: String = "/" + want + ".tscn"
+			var is_dest: bool = String(offer["dropoff"]["scene"]).contains(file)
+			if not is_dest and not String(offer["pickup"]["scene"]).contains(file):
 				continue
 			if skip > 0:
 				skip -= 1
@@ -35,7 +37,7 @@ func _ready() -> void:
 			gen.job = JobCatalog.for_crew(offer, 1)
 			add_child(gen)
 			gen.generate(world_seed)
-			var t: Transform3D = gen.pickup_house.global_transform
+			var t: Transform3D = (gen.destination_house if is_dest else gen.pickup_house).global_transform
 			print("%s: ziarno %d, środek %s" % [want, world_seed, t.origin])
 			for v: Array in [["ulica", Vector3(-9, 2.2, -17), Vector3(0, 2.4, 0), 70], ["bok", Vector3(15, 7, -15), Vector3(0, 1.5, 0), 65], ["tyl", Vector3(-13, 9, 17), Vector3(0, 1, 0), 65], ["gora", Vector3(0.1, 34, -2), Vector3(0, 0, 0), 55]]:
 				cam.position = t * (v[1] as Vector3)

@@ -85,7 +85,7 @@ static func _read_house(path: String) -> Dictionary:
 	var info: Dictionary = {"path": path, "name": house.display_name, "weight": house.weight, "district": house.district,
 			"pickup": house.can_be_pickup, "dest": house.can_be_destination, "layouts": [], "mission": house.mission_title,
 			"mission_text": house.mission_text, "mission_time": house.mission_time, "mission_pay": house.mission_pay,
-			"scrap": house.scrapyard, "contraband": house.contraband}
+			"scrap": house.scrapyard, "contraband": house.contraband, "his": house.his_slots.split(",", false)}
 	for layout: Node3D in house.layout_nodes():
 		var slots: Array = []
 		for slot: ItemSlot in JobHouse.slots_in(layout):
@@ -192,6 +192,42 @@ static func shared_slots(a: Dictionary, b: Dictionary) -> int:
 
 
 ## Na złom jadą zwykłe graty - nie rzeczy, o które chodzi w innym zleceniu (sejf, mamut, skrzynie).
+## Rozwód: sloty drugiego adresu mają w zleceniu ten przedrostek.
+const SECOND: String = "2|"
+const TIME_SECOND: float = 150.0   ## dodatkowy czas na drugi adres
+const SIDES: Array[String] = ["jej", "jego"]
+
+
+## Slot, na który ma trafić rzecz, jeśli jedzie pod ten adres (prefix "" albo SECOND). "" = nie tu.
+static func dest_slot(it: Dictionary, prefix: String) -> String:
+	var to: String = it.get("dest", "")
+	if not it.get("required", false) or to == "" or to.begins_with(SECOND) != (prefix == SECOND):
+		return ""
+	return to.trim_prefix(SECOND)
+
+
+## Sloty drugiego adresu - z przedrostkiem, żeby nie myliły się z pierwszym.
+static func _second_slots(slots: Array) -> Array:
+	return slots.map(func(s: Dictionary) -> Dictionary:
+		var c: Dictionary = s.duplicate()
+		c["path"] = SECOND + s["path"]
+		c["support"] = SECOND + s["support"] if s["support"] != "" else ""
+		return c)
+
+
+## Rzeczy na zmianę: jej, jego, jej... - oba adresy dostają podobnie dużo.
+static func _alternate(list: Array[Dictionary]) -> Array[Dictionary]:
+	var hers: Array = list.filter(func(it: Dictionary) -> bool: return it["side"] == 0)
+	var his: Array = list.filter(func(it: Dictionary) -> bool: return it["side"] == 1)
+	var out: Array[Dictionary] = []
+	for i in maxi(hers.size(), his.size()):
+		if i < hers.size():
+			out.append(hers[i])
+		if i < his.size():
+			out.append(his[i])
+	return out
+
+
 static func _scrappable(house: Dictionary) -> bool:
 	for l: Dictionary in house["layouts"]:
 		for s: Dictionary in l["slots"]:
@@ -201,9 +237,9 @@ static func _scrappable(house: Dictionary) -> bool:
 
 
 ## `match_house` - dom klienta: cel musi mieć miejsca na jego rzeczy (domy ze zleceń mają inne meble niż domki Kenney).
-static func _pick_house(rng: RandomNumberGenerator, role: String, avoid: String = "", match_house: Dictionary = {}) -> Dictionary:
+static func _pick_house(rng: RandomNumberGenerator, role: String, avoid: String = "", match_house: Dictionary = {}, scrap: bool = true) -> Dictionary:
 	var pool: Array = houses().filter(func(h: Dictionary) -> bool:
-		return h[role] and h["weight"] > 0.0 and (match_house.is_empty()
+		return h[role] and (scrap or not h["scrap"]) and h["weight"] > 0.0 and (match_house.is_empty()
 				or (_scrappable(match_house) if h["scrap"] else shared_slots(match_house, h) >= MIN_ITEMS)))
 	if pool.size() > 1 and avoid != "":
 		var others: Array = pool.filter(func(h: Dictionary) -> bool: return h["path"] != avoid)
@@ -236,7 +272,14 @@ static func _make_offer(rng: RandomNumberGenerator) -> Dictionary:
 		if dest["path"] == pickup["path"] and (dest["layouts"] as Array).size() > 1:
 			while dl == pl:
 				dl = rng.randi_range(0, (dest["layouts"] as Array).size() - 1)
-		var offer: Dictionary = _fill(rng, pickup, pl, dest, dl)
+		var second: Dictionary = {}
+		var l2: int = 0
+		if not (pickup["his"] as PackedStringArray).is_empty() and not dest["scrap"]:
+			second = _pick_house(rng, "dest", dest["path"], pickup, false)
+			if second.is_empty():
+				continue
+			l2 = rng.randi_range(0, (second["layouts"] as Array).size() - 1)
+		var offer: Dictionary = _fill(rng, pickup, pl, dest, dl, second, l2)
 		if best.is_empty() or offer["required_count"] > best["required_count"]:
 			best = offer
 		if best["required_count"] >= MIN_ITEMS:
@@ -257,9 +300,15 @@ static func _plant_decoys(rng: RandomNumberGenerator, items: Array[Dictionary]) 
 
 
 ## Losuje rzeczy w domu klienta i dobiera im miejsca w domu docelowym.
-static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest: Dictionary, dl: int) -> Dictionary:
+static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest: Dictionary, dl: int,
+		second: Dictionary = {}, l2: int = 0) -> Dictionary:
 	var p_slots: Array = pickup["layouts"][pl]["slots"]
 	var d_slots: Array = dest["layouts"][dl]["slots"]
+	var split: bool = not second.is_empty()   # rozwód: jej rzeczy pod pierwszy adres, jego pod drugi
+	var sides: Array = [d_slots]
+	if split:
+		sides.append(_second_slots(second["layouts"][l2]["slots"]))
+		d_slots = sides[0] + sides[1]
 	# 1. Co stoi u klienta: cały układ umeblowany (każdy slot), jedzie tylko część rzeczy.
 	var filled: Dictionary = {}  # slot -> rzecz
 	var items: Array[Dictionary] = []
@@ -276,6 +325,9 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 		it["floor_from"] = s["floor"]
 		it["required"] = false
 		it["dest"] = ""
+		if split:
+			it["side"] = int(String(s["path"]).get_file() in (pickup["his"] as PackedStringArray))
+			it["name"] = "%s (%s)" % [it["name"], SIDES[it["side"]]]
 		filled[s["path"]] = it
 		items.append(it)
 	_plant_decoys(rng, items)
@@ -289,6 +341,8 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 	# Rzeczy, o które chodzi w zleceniu (sejf, dziwne skrzynie, trzy kosze), jadą zawsze - na początek kolejki.
 	var stars: Array[Dictionary] = order.filter(func(it: Dictionary) -> bool: return ItemCatalog.flag(it["kind"], "signature"))
 	order = stars + order.filter(func(it: Dictionary) -> bool: return not it in stars)
+	if split:
+		order = _alternate(order)
 	var target: int = rng.randi_range(MIN_ITEMS, MAX_ITEMS)
 	var taken: Dictionary = {}  # slot docelowy -> true
 	var count: int = 0
@@ -302,7 +356,8 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 			if count >= target or it["required"]:
 				continue
 			var options: Array = []
-			for s: Dictionary in d_slots:
+			var slots: Array = sides[int(it.get("side", 0))]
+			for s: Dictionary in slots:
 				var same: bool = s["kind"] == it["kind"]
 				if ItemCatalog.family(s["kind"]) != ItemCatalog.family(it["kind"]) or taken.has(s["path"]):
 					continue
@@ -313,7 +368,7 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 					continue
 				options.append(s)
 			if options.is_empty() and ItemCatalog.flag(it["kind"], "signature"):
-				options = _room_for(it, d_slots, taken)
+				options = _room_for(it, slots, taken)
 			if options.is_empty():
 				continue
 			var d: Dictionary = options[rng.randi_range(0, options.size() - 1)]
@@ -345,6 +400,8 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 		dest_items.append(it)
 	# 4. Karta zlecenia.
 	var time: float = TIME_BASE
+	if split:
+		time += TIME_SECOND
 	var floors: int = 0
 	var fragile: bool = false
 	var required: Array[Dictionary] = []
@@ -364,7 +421,7 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 		time_limit = ceilf(time_limit * ClientPersona.CALM_TIME / 30.0) * 30.0  # wyluzowany: nigdzie się nie spieszy
 	var job: Dictionary = {
 		"title": title,
-		"description": _describe(rng, client, pickup, dest, required, floors, fragile),
+		"description": _describe(rng, client, pickup, dest, required, floors, fragile, second),
 		"client": client,
 		"image": IMAGE,
 		"stars": 0,
@@ -378,6 +435,15 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 		"scrap": dest["scrap"],
 		"contraband": pickup["contraband"] and not dest["scrap"],
 	}
+	if split:
+		job["dropoff2"] = {"scene": second["path"], "layout": l2, "name": second["name"]}
+		var here: Array[Dictionary] = []
+		var there: Array[Dictionary] = []
+		for it: Dictionary in dest_items:
+			(there if String(it["slot"]).begins_with(SECOND) else here).append(it)
+			it["slot"] = String(it["slot"]).trim_prefix(SECOND)
+		job["dest_items"] = here
+		job["dest_items2"] = there
 	# Konkurencja: kto czyha na zlecenie, ile ono wisi na tablicy i czy to przetarg (lepiej płatny,
 	# ale klient wybiera firmę z lepszą oceną).
 	var rival: Dictionary = RivalCatalog.roll(rng)
@@ -427,13 +493,16 @@ static func stars_for(pay: int, count: int, time_limit: float) -> int:
 
 
 static func _describe(rng: RandomNumberGenerator, client: Dictionary, pickup: Dictionary, dest: Dictionary,
-		required: Array[Dictionary], floors: int, fragile: bool) -> String:
+		required: Array[Dictionary], floors: int, fragile: bool, second: Dictionary = {}) -> String:
 	var reason: String = REASONS[rng.randi_range(0, REASONS.size() - 1)]
 	var mission: Dictionary = dest if dest["scrap"] else pickup
 	if String(mission["mission_text"]) != "":
 		reason = mission["mission_text"]
 	var text: String = "%s. %s" % [client["name"], reason]
-	text += " Z: %s, do: %s." % [pickup["name"], dest["name"]]
+	if second.is_empty():
+		text += " Z: %s, do: %s." % [pickup["name"], dest["name"]]
+	else:
+		text += " Z: %s. Jej rzeczy do: %s, jego do: %s. Za pomyłkę płacicie." % [pickup["name"], dest["name"], second["name"]]
 	# Najcenniejsze rzeczy z nazwy + liczba kartonów.
 	var boxes: int = 0
 	var big: Array[Dictionary] = []

@@ -95,6 +95,8 @@ var pickup_house: JobHouse
 ## Domy ze zlecenia stojące w pierzei śródmieścia / przemysłu: moduł -> drugi moduł.
 var city_targets: Dictionary = {}
 var destination_house: JobHouse
+## Rozwód: drugi adres dostawy (jego rzeczy), zwykle null.
+var second_house: JobHouse
 var destination_position: Vector3 = Vector3.ZERO
 
 var _rng := RandomNumberGenerator.new()
@@ -501,6 +503,16 @@ func _pick_target() -> void:
 	destination_position = destination_house.position
 	suburb.set_target_house(site[0], destination_house)
 	destination_house.build_guides(job, pickup_house.items)
+
+	if not job.has("dropoff2"):
+		return
+	site = _pick_site(JobBoard.house_district(job["dropoff2"]["scene"]), from)
+	if site.is_empty():
+		push_warning("WorldGenerator: brak miejsca na drugi adres")
+		return
+	second_house = _build_house(site[2], site[1], false, site[0], "2")
+	suburb.set_target_house(site[0], second_house)
+	second_house.build_guides(job, pickup_house.items, JobBoard.SECOND)
 
 
 ## Losuje i zajmuje działkę na dom ze zlecenia. Zwraca [moduły, kierunek frontu, środek domu] albo [].
@@ -1494,11 +1506,11 @@ func _apply_atmosphere() -> void:
 
 ## Dom ze zlecenia (scena z wylosowanym układem): z meblami klienta (TargetHouse) albo dom
 ## docelowy (DestinationHouse) z meblami, które już tam stoją.
-func _build_house(center: Vector3, d: int, furnished: bool, mods: Array = []) -> JobHouse:
+func _build_house(center: Vector3, d: int, furnished: bool, mods: Array = [], which: String = "") -> JobHouse:
 	var dir: Vector2i = DIRS[d]
-	var spec: Dictionary = job["pickup"] if furnished else job["dropoff"]
+	var spec: Dictionary = job["pickup"] if furnished else job["dropoff" + which]
 	var house := (load(spec["scene"]) as PackedScene).instantiate() as JobHouse
-	house.name = "TargetHouse" if furnished else "DestinationHouse"
+	house.name = "TargetHouse" if furnished else "DestinationHouse" + which
 	house.use_layout(int(spec["layout"]))
 	house.position = center
 	house.rotation.y = atan2(-float(dir.x), -float(dir.y))  # front domu (-Z) do ulicy
@@ -1511,7 +1523,7 @@ func _build_house(center: Vector3, d: int, furnished: bool, mods: Array = []) ->
 	house.set_meta("street_z", -(edge - house.position).dot(Vector3(dir.x, 0, dir.y)))
 	# Dom klienta: cały układ (część jedzie). Dom docelowy: meble, które już tam stoją -
 	# wolne zostają tylko miejsca z konturami na rzeczy klienta.
-	house.spawn_items(job if furnished else {"items": job.get("dest_items", [])})
+	house.spawn_items(job if furnished else {"items": job.get("dest_items" + which, [])})
 	if furnished:
 		house.spawn_loot(job)  # lepkie ręce: drobne cenne rzeczy na meblach
 	_limit_house_range(house)

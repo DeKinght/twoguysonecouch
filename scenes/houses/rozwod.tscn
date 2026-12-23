@@ -455,7 +455,8 @@ roof_height = 7.9
 items_asleep = true
 mission_title = "Rozwód Ekspresowy"
 mission_pay = 1.15
-mission_text = "Rozwód. Co jest po której stronie taśmy, to jej albo jego, i lepiej się nie pomylić."
+mission_text = "Rozwód. Co jest po której stronie taśmy, to jej albo jego, i jedzie pod inny adres."
+his_slots = "Rtv,Telewizor,FotelJego,Regal,KomodaHol,Akwarium,Lodowka,Mikrofala,Krzeslo3,Krzeslo4,NocnaJego,KanapaJego,NocnaPuchar,Puchar,Gitara,Biurko,Komputer,FotelBiurowy,KomodaJego,Gramofon,Hantle,KartonJego1,KartonJego2,ZdjecieJego,Skrzynia,Rower,Grill,Wozek,Drabina"
 
 [node name="Shell" type="Node3D" parent="." unique_id=1080119240]
 

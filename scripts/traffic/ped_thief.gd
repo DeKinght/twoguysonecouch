@@ -239,7 +239,7 @@ func _ramp_stand(van: Van) -> Vector3:
 ## Na dworze: nie we wnętrzu domu ze zlecenia (domy nie mają kolizji dachu - obrys strefy
 ## dostawy, czyli wnętrza) i nic nad nią nie ma (sufit, daszek, dach busa).
 func _outdoors(it: Grabbable) -> bool:
-	for house: JobHouse in [manager.gen.pickup_house, manager.gen.destination_house]:
+	for house: JobHouse in [manager.gen.pickup_house, manager.gen.destination_house, manager.gen.second_house]:
 		if house == null or not is_instance_valid(house):
 			continue
 		if not _interior.has(house):

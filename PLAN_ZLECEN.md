@@ -8,7 +8,7 @@ Stan: `-` nie zaczęte, `bryła` budynek z wnętrzem bez mebli, `gra` losuje si�
 ## Przedmieście
 | Zlecenie | Budynek | Co je wyróżnia | Stan |
 |---|---|---|---|
-| **Rozwód Ekspresowy** | Dom z połową rzeczy "jego" i "jej" | Dwa adresy dostawy. Pomylisz rzeczy, płacisz karę | gra |
+| **Rozwód Ekspresowy** | Dom z połową rzeczy "jego" i "jej" | Dwa adresy dostawy (jej i jego, na kompasie osobno). Rzecz zostawiona u niewłaściwego eks to kara 25% jej wartości | gra |
 | **Babcia Nie Wyrzuca** | Dom zbieracza zawalony gratami | Najpierw trzeba wykopać przejście, stosy się walą | gra |
 | **Teściowa Wraca o 18** | Zwykły domek | Krótki czas, nic nie może zostać na podłodze | gra |
 | **Willa Influencerki** | Nowoczesna willa z basenem | Wszystko białe i kruche, meble wpadają do basenu | gra |

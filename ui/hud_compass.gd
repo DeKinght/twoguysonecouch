@@ -19,13 +19,14 @@ const WIDTH_FRACTION: float = 1.0 / 3.0
 const MIN_WIDTH: float = 320.0
 const MAX_WIDTH: float = 760.0
 ## Bliżej niż tyle metrów (w poziomie) kierunek nic nie mówi - ikonka znika.
-const HIDE_NEAR: Dictionary = {"hq": 0.0, "pickup": 7.0, "delivery": 7.0, "van": 3.0, "thief": 0.0}
+const HIDE_NEAR: Dictionary = {"hq": 0.0, "pickup": 7.0, "delivery": 7.0, "delivery2": 7.0, "van": 3.0, "thief": 0.0}
 ## Kolejność rysowania (później = na wierzchu, gdy ikonki na siebie wchodzą).
-const KINDS: Array[String] = ["hq", "pickup", "delivery", "van", "thief"]
+const KINDS: Array[String] = ["hq", "pickup", "delivery", "delivery2", "van", "thief"]
 const COLORS: Dictionary = {
 	"hq": Color("f2a541"),        # karton / firma
 	"pickup": Color("5fa8ff"),    # dom klienta
 	"delivery": Color("5fd068"),  # cel
+	"delivery2": Color("5fa8ff"), # drugi adres (rozwód: jego rzeczy)
 	"van": Color("ffd23f"),       # bus
 	"thief": Color("e8352b"),     # złodziej z łupem (PedThief)
 }
@@ -35,6 +36,7 @@ var player: Node   ## lokalny Player (do sprawdzania, czy siedzi w busie)
 var _icons: Dictionary = {}    ## kind -> Texture2D albo null
 ## kind -> {x: float (-1..1), scale: float, alpha: float}
 var _state: Dictionary = {}
+var _split: bool = false       ## dwa adresy: ikonki podpisane "JEJ" / "JEGO"
 
 
 func _ready() -> void:
@@ -44,7 +46,7 @@ func _ready() -> void:
 	offset_top = TOP_MARGIN
 	offset_bottom = TOP_MARGIN + BAR_HEIGHT
 	for kind: String in KINDS:
-		_icons[kind] = UITheme.hud_icon("compass_" + kind)
+		_icons[kind] = UITheme.hud_icon("compass_" + kind.trim_suffix("2"))
 		_state[kind] = {"x": 0.0, "scale": 1.0, "alpha": 0.0}
 	get_viewport().size_changed.connect(_fit_width)
 	_fit_width()
@@ -115,6 +117,10 @@ func _find_targets() -> Dictionary:
 				out["delivery"] = dest.delivery_zone.global_position
 			else:
 				out["delivery"] = dest.global_position
+		var second: JobHouse = world.second_house
+		if second != null:
+			out["delivery2"] = second.delivery_zone.global_position if second.delivery_zone != null else second.global_position
+	_split = out.has("delivery2")
 	var in_van: Van = player.get("vehicle") as Van if player != null and "vehicle" in player else null
 	var van: Van = null
 	for v: Node in get_tree().get_nodes_in_group("vehicles"):
@@ -169,6 +175,13 @@ func _draw() -> void:
 			draw_texture_rect(tex, Rect2(center - sz * 0.5, sz), false, Color(1, 1, 1, alpha))
 		else:
 			_draw_placeholder(kind, center, side, alpha)
+		if _split and kind.begins_with("delivery"):
+			var text: String = "JEGO" if kind == "delivery2" else "JEJ"
+			var font: Font = get_theme_default_font()
+			var tw: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			var at := center + Vector2(-tw * 0.5, side * 0.5 + 6.0)
+			draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 7, Color(ink, alpha))
+			draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Color("8fd0ff") if kind == "delivery2" else Color("ffb3d1"), alpha))
 
 
 ## Zastępczy znaczek (kółko z kształtem), dopóki nie ma ikon z Gemini.
