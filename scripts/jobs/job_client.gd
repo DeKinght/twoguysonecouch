@@ -1095,14 +1095,17 @@ func _on_damage(peer_id: int, item_name: String, loss: int) -> void:
 		_say_event("stolen", "angry", true, item_name)
 		return
 	var k: float = 1.5 if trait_id == "pedant" else 1.0
-	_hurt(clampf(float(loss) / 12.0, 1.0, 12.0) * k, "")
+	# Ile to dla niego dużo, zależy od wartości całego mienia (12 zł / 120 zł przy 4400 zł).
+	var session := get_parent() as JobSession
+	var point: float = maxf(12.0, JobCatalog.cargo_value(session.job) * 0.0027 if session != null else 0.0)
+	_hurt(clampf(float(loss) / point, 1.0, 12.0) * k, "")
 	# Komentuje tylko to, co widział (blisko niego albo duża strata).
 	var pd: Pedestrian = ped()
 	var near: bool = pd != null and _players_here().any(func(pl: Player) -> bool:
 		return pl.global_position.distance_to(pd.global_position) < 12.0)
-	if not near and loss < 150:
+	if not near and loss < point * 12.0:
 		return
-	if loss >= 120:
+	if loss >= point * 10.0:
 		_say_event("damage_big", "angry", true, item_name)
 	else:
 		_say_event("damage_small", "angry" if trait_id in ["nerwus", "pedant", "sknera"] else "normal", false, item_name)

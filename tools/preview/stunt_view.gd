@@ -28,6 +28,7 @@ func _run() -> void:
 	item.mass = 28.0
 	item.value = 900.0
 	item.required = true
+	item.durability = 12.0      # plakietka KRUCHE
 	level.add_child(item)
 	var session := JobSession.new()
 	session.name = "Job"

@@ -64,6 +64,7 @@ func _run() -> void:
 			it.linear_velocity = Vector3.ZERO
 			it.global_transform = Transform3D(Basis.IDENTITY, Vector3(4.0 if it == other else 0.0, 81.5, 0))
 			it.mass = 40.0
+			it.durability = 100.0    # wylosowany wazon rozbiłby się przy rzucie
 			it.gravity_scale = 0.0
 			it.sleeping = false
 	var me: Player = Net.get_player(multiplayer.get_unique_id())

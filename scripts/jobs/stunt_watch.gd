@@ -267,7 +267,7 @@ func is_done(id: String) -> bool:
 		"tidy":
 			return s.placed_count >= s.total_count
 		"gentle":
-			return Ledger.total_lost() < JobCatalog.cargo_value(s.job) * 0.03
+			return Ledger.total_lost() < JobCatalog.cargo_value(s.job) * 0.05
 		"fast":
 			return s.time_left >= JobCatalog.time_limit(s.job) * 0.5
 	return false

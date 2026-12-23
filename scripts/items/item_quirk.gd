@@ -444,7 +444,9 @@ func _nearest_player(at: Vector3) -> Player:
 func _hop() -> void:
 	if _item.freeze or _item.sleeping or _item.holder_count > 0 or _item.carrier != null:
 		return
-	_item.apply_central_impulse(Vector3(_rng.randf_range(-0.4, 0.4), 1.1, _rng.randf_range(-0.4, 0.4)) * _item.mass)
+	var hop := Vector3(_rng.randf_range(-0.4, 0.4), 1.1, _rng.randf_range(-0.4, 0.4))
+	_item.apply_central_impulse(hop * _item.mass)
+	_item.shoved(hop)
 
 
 func _sound(stream: AudioStream, db: float, pitch: float) -> void:

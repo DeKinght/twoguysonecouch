@@ -20,7 +20,7 @@ const DARES: Array[Dictionary] = [
 	{"id": "pass", "text": "Złap 3 podania od kumpla", "stat": "pass", "goal": 3, "need": {"crew": 2}},
 	{"id": "duo", "text": "Rzućcie czymś razem 2 razy", "stat": "duo", "goal": 2, "need": {"crew": 2}},
 	{"id": "tidy", "text": "Wszystko na swoim miejscu", "check": "tidy", "need": {"guides": true}},
-	{"id": "gentle", "text": "Szkody poniżej 3% wartości mienia", "check": "gentle", "need": {"guides": true}},
+	{"id": "gentle", "text": "Szkody poniżej 5% wartości mienia", "check": "gentle", "need": {"guides": true}},
 	{"id": "fast", "text": "Skończ w połowie czasu", "check": "fast"},
 ]
 

@@ -4,17 +4,33 @@ extends Node3D
 ## obłoczek kurzu i dźwięk. Sam się usuwa po zakończeniu.
 ## Działa lokalnie u każdego gracza (host rozsyła polecenie przez RPC w Grabbable).
 
+const GLASS_SOUND: AudioStream = preload("res://assets/audio/items/szklo.wav")
 const SOUND_PATH: String = "res://assets/audio/item_destroy.wav"
 const LIFETIME: float = 2.0
 
 
-static func spawn(parent: Node, at: Vector3, debris_color: Color, item_size: Vector3) -> void:
+static func spawn(parent: Node, at: Vector3, debris_color: Color, item_size: Vector3, glass: bool = false) -> void:
 	if parent == null:
 		return
 	var effect := DestroyEffect.new()
 	parent.add_child(effect)
 	effect.global_position = at
-	effect._play(debris_color, item_size)
+	effect._play(Color(0.86, 0.95, 1.0) if glass else debris_color, item_size)
+	if glass:
+		clink(effect, 1.0)
+
+
+## Brzęk tłuczonego szkła: pęknięcie (part mały) albo całość w drobny mak (part = 1).
+static func clink(at: Node3D, part: float) -> void:
+	var player := AudioStreamPlayer3D.new()
+	player.stream = GLASS_SOUND
+	player.unit_size = 7.0
+	player.max_distance = 35.0
+	player.volume_db = lerpf(-11.0, 0.0, clampf(part, 0.0, 1.0))
+	player.pitch_scale = lerpf(1.45, 1.0, clampf(part, 0.0, 1.0)) * randf_range(0.94, 1.06)
+	at.add_child(player)
+	player.finished.connect(player.queue_free)
+	player.play()
 
 
 func _play(debris_color: Color, item_size: Vector3) -> void:

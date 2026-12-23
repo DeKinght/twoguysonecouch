@@ -105,6 +105,16 @@ const SWAP_PART: float = 0.25       ## rozwód: kara za rzecz pod złym adresem 
 const STINGY_DAMAGE: float = 0.5    ## sknera: szkody liczy x1,5 (dopłata 50% szkód)
 
 
+## Ubezpieczenie ładunku: szkody do INSURED_FROM pełnej zapłaty płaci firma, z nadwyżki tylko 25%.
+## Jedno stłuczone dzieło sztuki boli, ale nie kasuje całego zlecenia.
+const INSURED_FROM: float = 0.35
+const INSURED_PART: float = 0.75
+
+
+static func insurance(base: int, damage: int) -> int:
+	return maxi(roundi((damage - base * INSURED_FROM) * INSURED_PART), 0)
+
+
 static func _r10(x: float) -> int:
 	return roundi(x / 10.0) * 10
 
@@ -137,6 +147,9 @@ static func compute_result(job: Dictionary, stats: Dictionary, damage: int, time
 		lines.append(["Nie na swoim miejscu (%d szt.)" % (delivered - placed), -unplaced])
 	if damage > 0:
 		lines.append(["Szkody w mieniu klienta", -damage])
+	var insured: int = insurance(base, damage)
+	if insured > 0:
+		lines.append(["Ubezpieczenie pokrywa resztę szkód (%d%%)" % roundi(INSURED_PART * 100.0), insured])
 	if late > 0:
 		lines.append(["Spóźnienie (−%d%%)" % roundi(LATE_PENALTY * 100.0 * (0.5 if trait_id == "sknera" else 1.0)), -late])
 	var extra: int = 0
@@ -174,7 +187,7 @@ static func compute_result(job: Dictionary, stats: Dictionary, damage: int, time
 		var mood: float = float(client.get("mood", 60.0))
 		var trait_name: String = String(ClientPersona.trait_info(trait_id)["name"]).to_lower()
 		if trait_id == "sknera" and damage > 0:
-			var more: int = roundi(damage * STINGY_DAMAGE)
+			var more: int = roundi((damage - insured) * STINGY_DAMAGE)
 			lines.append(["Sknera dolicza za szkody (x1,5)", -more])
 			extra -= more
 		if mood >= TIP_FROM and trait_id != "sknera":
@@ -211,5 +224,5 @@ static func compute_result(job: Dictionary, stats: Dictionary, damage: int, time
 		"total": total,
 		"late": time_left <= 0.0,
 		"lines": lines,
-		"total_pay": base - missing - unplaced - damage - late + extra,
+		"total_pay": base - missing - unplaced - damage + insured - late + extra,
 	}

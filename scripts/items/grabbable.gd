@@ -51,12 +51,15 @@ var loot: String = ""
 @export_group("Szkody")
 ## Wartość w zł - spada przy uderzeniach.
 @export var value: float = 100.0
-## Wytrzymałość: im niższa, tym większe szkody od tego samego uderzenia (100 = norma).
+## Wytrzymałość: 100 = zwykły mebel, do FRAGILE = kruche (szkło, porcelana), od STURDY = nie do zdarcia.
+## Im niższa, tym lżejsze stuknięcie już szkodzi i tym większą CZĘŚĆ wartości zabiera.
 @export var durability: float = 100.0
-## Zmiana prędkości [m/s] przy kontakcie, poniżej której nic się nie dzieje.
+## Szkło, lustro, porcelana, lód: brzęczy przy stłuczeniu.
+@export var glass: bool = false
+## Zmiana prędkości [m/s] przy kontakcie, poniżej której nic się nie dzieje (przy durability = 100).
 @export var hit_speed_threshold: float = 2.5
-## Ile zł strat na każdy m/s ponad próg (przy durability = 100).
-@export var damage_scale: float = 6.0
+## Jaką część początkowej wartości zabiera każdy m/s ponad próg (przy durability = 100).
+@export var damage_part: float = 0.022
 
 ## Nie szkodzi jej woda (basen).
 @export var waterproof: bool = false
@@ -78,6 +81,10 @@ var loot: String = ""
 const WHEEL_FRICTION := 0.07
 const CARGO_THRESHOLD_MULT: float = 2.0
 const CARGO_DAMAGE_MULT: float = 0.35
+const FRAGILE: float = 30.0
+const STURDY: float = 180.0
+## Próg uderzenia rośnie z wytrzymałością: x (durability / 100) ^ to (szkło: ok. 1,6 m/s, sejf: ok. 3,5 m/s).
+const THRESHOLD_POW: float = 0.18
 const SOAK_MAX: float = 0.6
 ## Warstwa "barier tylko dla przedmiotów" (np. za tylną klapą vana) - gracze jej nie czują.
 const ITEM_BARRIER_LAYER: int = 64
@@ -129,6 +136,12 @@ var _material: StandardMaterial3D
 var _overlay: StandardMaterial3D
 var _prev_velocity: Vector3 = Vector3.ZERO
 var _last_hit_time: float = -10.0
+var _hit_peak: float = 0.0
+const IMPACT_NOISE: float = 0.35     ## mniejsza zmiana prędkości w jednej klatce to tarcie i osiadanie
+var _known_dv: Vector3 = Vector3.ZERO
+var _impact: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]   ## ostatnie trzy klatki
+var _state_tick: int = -10
+var _solid_tick: int = -10
 var _no_hit_until: float = -10.0  ## do tej chwili zderzenia nie niszczą (po odłożeniu przez przechodnia)
 var _carry_layers: Vector2i = Vector2i(-1, -1)  ## warstwa/maska sprzed niesienia
 var _last_release_time: float = -10.0
@@ -214,6 +227,8 @@ func _physics_process(delta: float) -> void:
 					_in_cargo = true
 					_cargo_van = node as Van
 		_server_apply_holds()
+		if _set_down_left > 0.0:
+			_set_down(delta)
 		if _throw_by != 0:
 			_track_throw(delta)
 		net_position = global_position
@@ -225,6 +240,8 @@ func _physics_process(delta: float) -> void:
 		global_basis = Basis(q)
 
 	if value != _shown_value:
+		if glass and _shown_value - value > _max_value * 0.04 and value > 0.0:
+			DestroyEffect.clink(self, 1.0 - value / _max_value)
 		_shown_value = value
 		_update_visual()
 	if required and not _highlight_done:
@@ -373,6 +390,7 @@ func request_throw(dir: Vector3, power: float) -> void:
 func request_push(impulse: Vector3) -> void:
 	if multiplayer.is_server():
 		apply_central_impulse(impulse.limit_length(MAX_PUSH_IMPULSE))
+		shoved(impulse.limit_length(MAX_PUSH_IMPULSE) / mass)
 	else:
 		rpc_push.rpc_id(1, impulse)
 
@@ -413,6 +431,7 @@ func rpc_throw(dir: Vector3, power: float) -> void:
 func rpc_push(impulse: Vector3) -> void:
 	if multiplayer.is_server():
 		apply_central_impulse(impulse.limit_length(MAX_PUSH_IMPULSE))
+		shoved(impulse.limit_length(MAX_PUSH_IMPULSE) / mass)
 
 
 # --- Logika hosta: chwyt ------------------------------------------------------------
@@ -480,7 +499,34 @@ func server_end_hold(peer_id: int) -> void:
 	_count_winding()
 	if holders.is_empty():
 		angular_damp = _base_angular_damp
+		if linear_velocity.length() < SET_DOWN_SPEED and not on_wheels and not roller:
+			_set_down_left = SET_DOWN_TIME
 	_award_release(peer_id, h)
+
+
+## Odstawianie: rzecz puszczona powoli przy samej podłodze staje na najbliższej ścianie, zamiast się wywrócić.
+const SET_DOWN_SPEED: float = 1.5
+const SET_DOWN_TIME: float = 0.8
+const SET_DOWN_TILT: float = 0.7        ## najwyżej taki przechył [rad] ręce jeszcze wyprostują
+var _set_down_left: float = 0.0
+
+
+func _set_down(delta: float) -> void:
+	_set_down_left -= delta
+	if not holders.is_empty() or freeze or linear_velocity.length() > SET_DOWN_SPEED * 1.5:
+		_set_down_left = 0.0
+		return
+	if get_contact_count() == 0:
+		return
+	for axis: Vector3 in [global_basis.x, global_basis.y, global_basis.z]:
+		if absf(axis.y) > cos(SET_DOWN_TILT):
+			var fix := Quaternion(axis.normalized() * signf(axis.y), Vector3.UP)
+			var angle: float = fix.get_angle()
+			if angle > 0.01:
+				# Siła jak od podpierających rąk (z ciężaru), przy pionie łagodnie gaśnie.
+				apply_torque(fix.get_axis() * mass * _gravity() * size.length() * 0.4 * clampf(angle * 5.0, 0.0, 1.0)
+						- get_inverse_inertia_tensor().inverse() * angular_velocity * 6.0)
+			return
 
 
 ## Tyle czeka się na kumpla: rzucacie razem, gdy obaj puścicie rzut w tym czasie [s].
@@ -532,7 +578,9 @@ func _server_launch() -> void:
 	_count_winding()
 	var now: float = Time.get_ticks_msec() / 1000.0
 	_last_release_time = now
+	var before: Vector3 = linear_velocity
 	linear_velocity = (push / mass).limit_length(top)
+	shoved(linear_velocity - before)
 	angular_velocity *= 0.3
 	sleeping = false
 	if holders.is_empty():
@@ -625,6 +673,7 @@ func _server_apply_holds() -> void:
 		# Ciężkie rzeczy bez bujania na sprężynie: tłumienie rośnie z masą (ok. połowa krytycznego).
 		var damping: float = maxf(grip.damping, 0.9 * sqrt(grip.stiffness * share))
 		var force: Vector3 = support + error * grip.stiffness - point_velocity * damping
+		shoved(force.limit_length(grip.max_force) / mass * get_physics_process_delta_time())
 		var rot: Quaternion = h.get("rot", LOOSE)
 		if rot == LOOSE:
 			apply_force(force.limit_length(grip.max_force), r)
@@ -659,7 +708,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	if Engine.is_editor_hint() or not multiplayer.is_server():
 		return
 	var now: float = Time.get_ticks_msec() / 1000.0
-	var max_dv: float = 0.0
+	var solid: bool = false
 	for i in state.get_contact_count():
 		var other: Object = state.get_contact_collider_object(i)
 		if other is Player:
@@ -667,7 +716,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		elif other is Pedestrian and (other as Pedestrian).persistent:
 			_hit_client(other as Pedestrian, state.get_contact_collider_position(i))  # klient zlecenia: popchnięty albo przewrócony
 		else:
-			max_dv = maxf(max_dv, state.get_contact_impulse(i).length() / mass)
+			solid = true
+	var max_dv: float = _measure_impact(state, solid)
 	var threshold_mult: float = 1.0
 	var damage_mult: float = 1.0
 	if _in_cargo:
@@ -677,19 +727,66 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			threshold_mult *= _cargo_van.cargo_threshold_mult
 			damage_mult *= _cargo_van.cargo_damage_mult
 	elif now < _thrown_until:
-		threshold_mult = CARGO_THRESHOLD_MULT
-		damage_mult = CARGO_DAMAGE_MULT
-	var threshold: float = hit_speed_threshold * threshold_mult
+		# Ostrożny rzut chroni meble, ale nie szkło.
+		var soft: float = smoothstep(FRAGILE, 90.0, durability)
+		threshold_mult = lerpf(1.0, CARGO_THRESHOLD_MULT, soft)
+		damage_mult = lerpf(1.0, CARGO_DAMAGE_MULT, soft)
+	var threshold: float = hit_threshold() * threshold_mult
 	if max_dv > threshold and now >= _no_hit_until:
 		_apply_damage((max_dv - threshold) * damage_mult, now)
 	_prev_velocity = state.linear_velocity
 
 
+## Uderzenie [m/s] = zmiana prędkości, której nie tłumaczy grawitacja, ręce ani popchnięcie. Impulsy
+## styków z silnika fizyki się do tego nie nadają: przychodzą klatkę później i z przypadkową wartością.
+## Szybki lot kończy się czasem na dwie raty (continuous_cd), więc sumujemy trzy ostatnie klatki.
+func _measure_impact(state: PhysicsDirectBodyState3D, solid: bool) -> float:
+	var tick: int = Engine.get_physics_frames()
+	if tick - _state_tick > 1:
+		_prev_velocity = Vector3.ZERO    # spała albo była zamrożona
+		_impact = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+	_state_tick = tick
+	if solid:
+		_solid_tick = tick
+	var change: Vector3 = state.linear_velocity - _prev_velocity
+	var jolt: Vector3 = (change - state.total_gravity * state.step - _known_dv).limit_length(change.length())
+	_known_dv = Vector3.ZERO
+	_impact = [_impact[1], _impact[2], jolt if jolt.length() > IMPACT_NOISE else Vector3.ZERO]
+	return (_impact[0] + _impact[1] + _impact[2]).length() if tick - _solid_tick <= 2 else 0.0
+
+
+## Ktoś celowo zmienił prędkość (rzut, popchnięcie, widły) - to nie jest uderzenie.
+func shoved(dv: Vector3) -> void:
+	_known_dv += dv
+
+
+func is_fragile() -> bool:
+	return has_value() and durability <= FRAGILE
+
+
+func is_sturdy() -> bool:
+	return has_value() and durability >= STURDY
+
+
+## Od jakiej zmiany prędkości [m/s] ta rzecz się obija.
+func hit_threshold() -> float:
+	return hit_speed_threshold * pow(maxf(durability, 1.0) / 100.0, THRESHOLD_POW)
+
+
 func _apply_damage(excess_speed: float, now: float) -> void:
-	if _destroyed or value <= 0.0 or now - _last_hit_time < HIT_COOLDOWN:
+	if _destroyed or value <= 0.0:
 		return
-	_last_hit_time = now
-	var loss: float = excess_speed * damage_scale * (100.0 / maxf(durability, 1.0))
+	# Jedno uderzenie trwa kilka klatek: w tym czasie liczy się tylko najmocniejsza z nich.
+	if now - _last_hit_time < HIT_COOLDOWN:
+		var peak: float = _hit_peak
+		_hit_peak = maxf(peak, excess_speed)
+		excess_speed -= peak
+		if excess_speed <= 0.0:
+			return
+	else:
+		_last_hit_time = now
+		_hit_peak = excess_speed
+	var loss: float = excess_speed * damage_part * _max_value * (100.0 / maxf(durability, 1.0))
 	var loss_int: int = mini(roundi(loss), roundi(value))
 	if loss_int <= 0:
 		return
@@ -762,7 +859,7 @@ func _rpc_destroy(effect: bool = true) -> void:
 		carrier.end_carry()
 	carrier = null
 	if effect:
-		DestroyEffect.spawn(get_tree().current_scene, global_position, color, size)
+		DestroyEffect.spawn(get_tree().current_scene, global_position, color, size, glass)
 	if not multiplayer.is_server():
 		queue_free()
 		return

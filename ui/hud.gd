@@ -33,6 +33,7 @@ var _prompt_price_box: HBoxContainer
 var _prompt_price: Label
 var _prompt_extra: Label
 var _prompt_move: Label  ## plakietka "do przewiezienia"
+var _prompt_care: Label
 var _prompt_shown: bool = false
 var _prompt_last: String = ""
 var _prompt_tween: Tween
@@ -255,6 +256,10 @@ func _build_prompt() -> void:
 	_prompt_move.visible = false
 	row.add_child(_prompt_move)
 	row.move_child(_prompt_move, _prompt_name.get_index() + 1)
+	_prompt_care = _prompt_move.duplicate()
+	_prompt_care.add_theme_stylebox_override("normal", pill.duplicate())
+	row.add_child(_prompt_care)
+	row.move_child(_prompt_care, _prompt_move.get_index() + 1)
 
 
 func _refresh_prompt() -> void:
@@ -316,12 +321,25 @@ func _refresh_prompt() -> void:
 		_prompt_extra.visible = extra != ""
 		_prompt_extra.text = extra
 		_prompt_move.visible = to_move
+		_show_care()
 	if shown != _prompt_shown:
 		_prompt_shown = shown
 		_animate_prompt(shown)
 	elif shown and title != _prompt_last:
 		_bump(_prompt_panel, 1.06)  # inny cel - lekkie drgnięcie
 	_prompt_last = title
+
+
+## Plakietka "KRUCHE" / "WYTRZYMAŁE" przy rzeczy w ręku albo pod celownikiem.
+func _show_care() -> void:
+	var item: Grabbable = grabber.held if is_instance_valid(grabber.held) else null
+	if item == null and is_instance_valid(grabber.looked_at):
+		item = grabber.looked_at
+	_prompt_care.visible = item != null and (item.is_fragile() or item.is_sturdy())
+	if _prompt_care.visible:
+		_prompt_care.text = "KRUCHE" if item.is_fragile() else "WYTRZYMAŁE"
+		(_prompt_care.get_theme_stylebox("normal") as StyleBoxFlat).bg_color = \
+				Color(0.86, 0.2, 0.16) if item.is_fragile() else Color(0.36, 0.42, 0.5)
 
 
 func _animate_prompt(shown: bool) -> void:

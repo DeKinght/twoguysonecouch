@@ -803,6 +803,7 @@ func _server_hold_load(delta: float) -> void:
 		if dv.length() > max_dv:
 			dv = dv.normalized() * max_dv
 		item.apply_central_impulse(dv * item.mass)
+		item.shoved(dv)
 		var dw: float = clampf(fw.y - item.angular_velocity.y, -max_dv * 2.0, max_dv * 2.0)
 		item.angular_velocity.y += dw
 

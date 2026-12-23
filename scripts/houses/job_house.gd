@@ -172,6 +172,7 @@ func spawn_items(job: Dictionary) -> void:
 		item.mass = it["mass"]
 		item.value = it["value"]
 		item.durability = it["durability"]
+		item.glass = ItemCatalog.is_glass(it.get("kind", "")) or it.get("label", "") == "SZKŁO"
 		item.label_text = it.get("label", "")
 		item.waterproof = ItemCatalog.is_waterproof(it.get("kind", ""))
 		item.on_wheels = ItemCatalog.flag(it.get("kind", ""), "wheels")
@@ -241,6 +242,7 @@ func spawn_loot(job: Dictionary) -> void:
 		item.mass = lt["mass"]
 		item.value = lt["value"]
 		item.durability = lt["durability"]
+		item.glass = lt["kind"] in ["whisky", "piggy"]
 		item.loot = lt["kind"]
 		root.add_child(item)
 		var base: Transform3D = under.global_transform

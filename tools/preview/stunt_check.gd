@@ -119,6 +119,7 @@ func _ready() -> void:
 func _box(item: Grabbable, kg: float = 12.0) -> Grabbable:
 	item.freeze = false
 	item.mass = kg
+	item.durability = 100.0       # tu sprawdzamy numery, nie kruchość wylosowanej rzeczy
 	item.linear_velocity = Vector3.ZERO
 	item.angular_velocity = Vector3.ZERO
 	item.global_transform = Transform3D(Basis.IDENTITY, Vector3(0, 60.5 + item.size.y * 0.5 + 1.0, 0))

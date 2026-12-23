@@ -223,6 +223,16 @@ gwiazdki 0-5). Na czas korzystania gra używa własnego, większego kursora.
 - Testy: `turn_check` (obracanie, tor, odwołanie), `stunt_check`, `drift_check`, `play_check -- <katalog> <port>` (prawdziwe klawisze),
   `net_check -- host|join <port>` (dwa procesy naraz), `stunt_view -- <katalog> <port>` (zdjęcia HUD-u).
 
+## Wytrzymałość rzeczy (`scripts/items/grabbable.gd`, wartości w `item_catalog.gd`)
+- `durability`: 100 = zwykły mebel, do 30 = KRUCHE (plakietka w HUD-zie, brzęk, rzut nie chroni), od 180 = WYTRZYMAŁE.
+  Szkoda to CZĘŚĆ wartości: (uderzenie - próg) × `damage_part` × 100 / durability; próg też maleje z kruchością.
+- Upadek z 1 m: wazon ok. 60%, telewizor ok. 25%, krzesło ok. 4%, gazety i sejf 0%.
+- Uderzenie mierzymy zmianą prędkości (`_measure_impact`), nie impulsami styków - te są w silniku przypadkowe. Kto sam
+  zmienia prędkość rzeczy (nie przez uderzenie), woła `shoved(dv)`.
+- Rzecz puszczona powoli przy ziemi sama staje prosto (`_set_down`).
+- Ubezpieczenie (`JobCatalog.insurance`): szkody ponad 35% stawki pokrywa w 75%.
+- Rodzaje brzęczące przy stłuczeniu: `ItemCatalog.GLASS`. Test: `tools/preview/fragile_check.tscn` (tabela upadków).
+
 ## Nagrody po zmianie (`scripts/core/award_tracker.gd`, `scripts/jobs/award_catalog.gd`)
 Na ekranie podsumowania, obok rozliczenia, jest kolumna **„Wyróżnienia zmiany”**: karty
 z nagrodami „po imprezie” (Fachowiec z OLX-a, Pijany Mistrz, Dywanik Firmowy...). Karty
