@@ -440,6 +440,7 @@ MATS |= {
     "laminat": ("drewno_jasne", (.86, .80, .74), .55, 0), "polysk": ("drewno_ciemne", (1.30, .98, .74), .42, 0),
     "fortepian": ("farba", (.13, .12, .13), .32, 0), "tk_braz": ("tkanina", (.60, .38, .22), None, 0), "tk_pomarancz": ("tkanina", (.93, .52, .22), None, 0),
     "sciana_grafit": ("tynk_gladki", (.34, .36, .38), None, 0), "sciana_miod": ("tynk_gladki", (.94, .74, .36), None, 0),
+    "sciana_czarna": ("tynk_gladki", (.13, .12, .16), None, 0), "sciana_sliwka": ("tynk_gladki", (.34, .16, .36), None, 0), "tk_fiolet": ("tkanina", (.42, .20, .52), None, 0),
     "guma": ("farba", (.22, .2, .19), .95, 0),
 }
 
@@ -463,6 +464,10 @@ def save_mats():
     head = '[gd_resource type="StandardMaterial3D" format=3]\n\n'
     sp = {"szyba": "transparency = 1\ncull_mode = 2\nalbedo_color = Color(0.72, 0.84, 0.90, 0.16)\nroughness = 0.04\nmetallic_specular = 0.8\n",
           "neon": "albedo_color = Color(1, 0.62, 0.72, 1)\nemission_enabled = true\nemission = Color(1, 0.15, 0.40, 1)\nemission_energy_multiplier = 1.2\n",
+          "neon_cyjan": "albedo_color = Color(0.60, 0.95, 1, 1)\nemission_enabled = true\nemission = Color(0.10, 0.65, 1, 1)\nemission_energy_multiplier = 1.2\n",
+          "neon_fiolet": "albedo_color = Color(0.80, 0.66, 1, 1)\nemission_enabled = true\nemission = Color(0.45, 0.16, 1, 1)\nemission_energy_multiplier = 1.2\n",
+          "neon_zolty": "albedo_color = Color(1, 0.90, 0.55, 1)\nemission_enabled = true\nemission = Color(1, 0.62, 0.08, 1)\nemission_energy_multiplier = 1.2\n",
+          "piwo": "transparency = 1\ncull_mode = 2\nalbedo_color = Color(0.86, 0.58, 0.16, 0.42)\nroughness = 0.03\nmetallic_specular = 0.9\n",
           "swiatlo": "albedo_color = Color(1, 0.97, 0.90, 1)\nemission_enabled = true\nemission = Color(1, 0.90, 0.74, 1)\nemission_energy_multiplier = 1.8\n",
           "klosz": "albedo_color = Color(1, 0.93, 0.80, 1)\nemission_enabled = true\nemission = Color(1, 0.82, 0.58, 1)\nemission_energy_multiplier = 1.8\n",
           "abazur": "cull_mode = 2\nalbedo_color = Color(0.90, 0.80, 0.64, 1)\nroughness = 0.9\nemission_enabled = true\nemission = Color(0.85, 0.55, 0.28, 1)\nemission_energy_multiplier = 0.35\n",
@@ -475,7 +480,7 @@ def save_mats():
             f'[resource]\nresource_name = "{name}"\ntransparency = 2\nalpha_scissor_threshold = 0.5\nalbedo_texture = ExtResource("1")\nroughness = 0.8\n', encoding="utf8", newline="\n")
 
 
-ATLASES = ["naklejki", "klatka", "blok", "mikro", "startup", "galeria"]
+ATLASES = ["naklejki", "klatka", "blok", "mikro", "startup", "galeria", "klub"]
 
 
 def main():

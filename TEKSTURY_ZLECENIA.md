@@ -1,4 +1,4 @@
-# Tekstury do zleceń - prompty do Gemini (125 sztuk)
+# Tekstury do zleceń - prompty do Gemini (141 sztuk)
 
 Każdy prompt działa sam: skopiuj cały blok. Jeden prompt = jeden obraz, proporcje **1:1**, najlepiej 2K.
 
@@ -782,4 +782,104 @@ Minimalist painting filling the whole square: slightly lighter white square on a
 
 ```text
 A flat horizontal sign with rounded corners, light kraft beige background: bold red "OSTROŻNIE SZTUKA", handwriting "ta strona do góry". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+## H. Klub nocny: plakaty i tabliczki (16)
+
+Tło magentowe, jak wyżej.
+
+### 126. `klub_0.png` - szyld klubu (1:1)
+
+```text
+A flat horizontal sign with rounded corners, near-black navy background: pink "PIWNICA", cream "klub na parterze", yellow handwriting "otwarte, dopóki stoi". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 127. `klub_1.png` - plakat techno (1:1)
+
+```text
+A vertical club poster: purple rays, a big pink smiley, yellow "TECHNO", cream "dla dorosłych", handwriting "koniec o 22:00". Straight-on. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 128. `klub_2.png` - plakat ostatni wieczór (1:1)
+
+```text
+A vertical coral-red poster: cream "OSTATNI WIECZÓR", a big yellow beer mug with foam, handwriting "(znowu)". Straight-on. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 129. `klub_3.png` - pieczątka z nadgarstka (1:1)
+
+```text
+A pink stamp print on plain background: wavy ring, handwriting "TU BYŁAM" and "nie pamiętam". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 130. `klub_4.png` - selekcja (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "SELEKCJA", below handwritten black lines: "Nie w dresie.", "Nie w kapciach.", "Nie z kanapą.", "(no dobra)". Red header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 131. `klub_5.png` - szatnia (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, burgundy background, big cream text "SZATNIA" and smaller "płaszcz 5 zł, żal 10 zł". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 132. `klub_6.png` - cennik (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "CENNIK", below handwritten black lines: "Piwo 14", "Woda 16", "Szklanka 3", "Rozmowa 25". Black header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 133. `klub_7.png` - VIP (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, old gold background, big cream text "VIP" and smaller "bardzo inny przedział". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 134. `klub_8.png` - zaplecze (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, graphite background, big cream text "ZAPLECZE" and smaller "tu się nie tańczy". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 135. `klub_9.png` - toalety (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, teal background, big cream text "TOALETY" and smaller "oba rodzaje zajęte". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 136. `klub_10.png` - uwaga ślisko (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "UWAGA ŚLISKO", below handwritten black lines: "To nie woda.", "Nie biegać.", "Nie lizać.", "Serio, Marek.". Orange header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 137. `klub_11.png` - baner didżeja (1:1)
+
+```text
+A flat horizontal sign with rounded corners, near-black navy background: light blue "DJ SPOKÓJ", handwriting "gra, bo go nie wypuszczamy". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 138. `klub_12.png` - zgubiono (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "ZGUBIONO", below handwritten black lines: "Godność,", "sobota, ok. 2:00.", "Znalazcę proszę", "o dyskrecję.". Purple header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 139. `klub_13.png` - zamykamy (1:1)
+
+```text
+A flat horizontal sign with rounded corners, mustard yellow background: dark "ZAMYKAMY", "czynsz 1, my 0", red handwriting "dziękujemy za tańce". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 140. `klub_14.png` - rekord flipera (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "REKORD", below handwritten black lines: "Fliper:", "1. ZDZICH 9999", "2. ZDZICH 9998", "3. żona 12000". Teal header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 141. `klub_15.png` - serce w toalecie (1:1)
+
+```text
+A red marker heart scribble with handwriting "Kaśka + Tomek", Tomek crossed out and "Marek" added below. Plain background. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```

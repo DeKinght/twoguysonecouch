@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/wnetrza/tynk_gladki.jpg" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/wnetrza/tynk_gladki_n.png" id="2"]
+
+[resource]
+resource_name = "sciana_czarna"
+albedo_color = Color(0.13, 0.12, 0.16, 1)
+roughness = 0.92
+metallic = 0
+albedo_texture = ExtResource("1")
+normal_enabled = true
+normal_texture = ExtResource("2")
+uv1_scale = Vector3(0.41667, 0.41667, 1)
+texture_filter = 5

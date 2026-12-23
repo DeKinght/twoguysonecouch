@@ -104,6 +104,15 @@ Wytrzymałość 100 = norma, im mniej, tym łatwiej coś uszkodzić. Modele: `to
 | Płótno XXL | `m_obraz_xxl` | `obraz_bialy` | 1,84 x 1,60 x 0,34 | 14-20 | 3000-11000 | 30 | Galeria |
 | Kanapa usta | `m_kanapa_usta` | `kanapa_usta` | 1,96 x 0,87 x 0,79 | 42-56 | 2500-6500 | 110 | Galeria |
 | Skrzynia na sztukę | `m_skrzynia_sztuki` | `skrzynia_na_sztuke` | 1,26 x 1,22 x 0,55 | 35-60 | 600-2400 | 90 | Galeria |
+| Kula dyskotekowa | `m_kula_disco` | `kula_disco` | 0,57 x 1,51 x 0,57 | 14-20 | 900-3200 | 10 | Klub |
+| Szafa grająca | `m_szafa_grajaca` | `szafa_grajaca` | 0,90 x 1,44 x 0,65 | 95-130 | 3500-9000 | 55 | Klub |
+| Stół bilardowy | `m_bilard` | `stol_bilardowy` | 2,09 x 0,92 x 1,23 | 170-220 | 2800-7500 | 120 | Klub |
+| Beczka piwa | `m_beczka` | `beczka_piwa` | 0,41 x 0,70 x 0,42 | 30-60 | 250-700 | 200 | Klub |
+| Stołek barowy | `m_hoker_barowy` | `hoker_barowy` | 0,44 x 0,81 x 0,44 | 8-12 | 120-420 | 150 | Klub |
+| Konsola didżeja | `m_konsola_dj` | `konsola_dj` | 1,60 x 1,40 x 0,68 | 55-75 | 4000-9500 | 40 | Klub |
+| Kolumna klubowa | `m_kolumna` | `kolumna_klubowa` | 0,70 x 1,62 x 0,63 | 48-70 | 1500-4200 | 110 | Klub |
+| Fliper Turbo Kanapa | `m_fliper` | `fliper` | 0,66 x 1,72 x 1,45 | 85-115 | 3000-8000 | 50 | Klub |
+| Loża VIP | `m_loza` | `loza_vip` | 1,86 x 0,96 x 0,86 | 55-75 | 1500-4500 | 100 | Klub |
 
 ## Gotowe z `nowe_assety`, używane w zleceniach
 
@@ -136,7 +145,6 @@ Wytrzymałość 100 = norma, im mniej, tym łatwiej coś uszkodzić. Modele: `to
 | Rzecz | Masa [kg] | Cena [zł] | Wytrz. | Zlecenie |
 |---|---|---|---|---|
 | Stary piecyk, kolekcja figurek | 5-60 | 50-400 | 120 / 15 | Babcia Nie Wyrzuca |
-| Kontuar, hoker, szafa grająca, automat, beczka piwa, stół bilardowy | 5-300 | 100-7000 | 30-120 | Ostatnia Kolejka |
 | Skrzynia bez opisu (rusza się), chłodziarka z kłódką | 30-120 | 0-9000 | 60 | Nie Pytaj Co W Środku |
 | Sejf | 400-600 | 5000-20000 | 500 | Sejf Prezesa |
 | Skrzynia ADR, butla, pojemnik z probówkami | 10-90 | 500-9000 | 10-25 | Towar Wrażliwy |

@@ -261,6 +261,7 @@ var _sfx_streams: Dictionary = {}
 var _step_timer: float = 0.0
 var _last_step_pos: Vector3
 var wade_factor: float = 1.0  ## < 1: brodzi w wodzie (Pool)
+var slip_zones: Dictionary = {}  ## SlipZone -> przyczepność (rozlane piwo, lód)
 var _ground_speed: float = 0.0  ## wygładzona prędkość pozioma (też dla cudzych postaci)
 var _sfx_on_floor: bool = true
 var _air_time: float = 0.0
@@ -542,6 +543,8 @@ func _apply_horizontal_motion(desired: Vector3, delta: float) -> void:
 		hvel = hvel.move_toward(desired, air_accel * delta)
 	else:
 		var inertia: float = grabber.get_inertia_factor()
+		for grip: float in slip_zones.values():
+			inertia = minf(inertia, grip)
 		var accel: float = ground_accel * inertia
 		var cur: float = hvel.length()
 		if cur < walk_speed * 0.5:

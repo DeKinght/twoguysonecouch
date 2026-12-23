@@ -565,7 +565,48 @@ ART = [
     lambda: abstract(0), lambda: abstract(1), lambda: abstract(2),
     lambda: banner([(176, "OSTROŻNIE", 92, "hud", (176, 40, 40, 255)), (262, "SZTUKA", 92, "hud", (176, 40, 40, 255)), (358, "ta strona do góry", 46, "handwriting", INKD)], (236, 214, 176, 255)),
 ]
-SHEETS = {"galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+def rave(k):
+    """Plakat imprezy."""
+    im, d = sheet(((34, 26, 60, 255), (232, 92, 60, 255))[k], (60, 14, 452, 498))
+    if k == 0:
+        for i in range(10):
+            a = math.tau * i / 10
+            PG(d, [(256, 230), (256 + 420 * math.cos(a), 230 + 420 * math.sin(a)), (256 + 420 * math.cos(a + .31), 230 + 420 * math.sin(a + .31))], (70, 40, 130, 255))
+        R(d, 0, 0, 59, 512, (0, 0, 0, 0)); R(d, 453, 0, 512, 512, (0, 0, 0, 0)); R(d, 0, 0, 512, 13, (0, 0, 0, 0)); R(d, 0, 499, 512, 512, (0, 0, 0, 0))
+        E(d, 256, 230, 92, 92, (250, 80, 150, 255)); E(d, 226, 215, 12, 16, INKD); E(d, 286, 215, 12, 16, INKD); d.arc([206 * K, 200 * K, 306 * K, 290 * K], 20, 160, fill=INKD, width=9 * K)
+        text(d, (256, 82), "TECHNO", font("hud", 82), YEL); text(d, (256, 400), "dla dorosłych", font("hud", 44), CREAM); text(d, (256, 456), "koniec o 22:00", font("handwriting", 48), CREAM)
+    else:
+        text(d, (256, 92), "OSTATNI", font("hud", 76), CREAM); text(d, (256, 170), "WIECZÓR", font("hud", 76), CREAM)
+        R(d, 196, 236, 300, 392, YEL, 12); R(d, 188, 214, 308, 254, CREAM, 20); d.arc([286 * K, 262 * K, 346 * K, 352 * K], -90, 90, fill=YEL, width=14 * K)
+        text(d, (256, 446), "(znowu)", font("handwriting", 60), INKD)
+    return im
+
+
+def stamp():
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    c = (250, 80, 150, 255)
+    LN(d, [(256 + 200 * math.cos(t) * (1 + .05 * math.sin(9 * t)), 256 + 200 * math.sin(t) * (1 + .05 * math.sin(9 * t))) for t in (math.tau * i / 90 for i in range(91))], c, 14)
+    text(d, (256, 220), "TU BYŁAM", font("handwriting", 96), c, 8, im); text(ImageDraw.Draw(im), (256, 320), "nie pamiętam", font("handwriting", 62), c, 8, im)
+    return im
+
+
+CLUB = [
+    lambda: banner([(190, "PIWNICA", 112, "hud", (250, 80, 150, 255)), (296, "klub na parterze", 50, "hud", None), (366, "otwarte, dopóki stoi", 42, "handwriting", YEL)], (26, 22, 40, 255)),
+    lambda: rave(0), lambda: rave(1), stamp,
+    lambda: notice("SELEKCJA", ["Nie w dresie.", "Nie w kapciach.", "Nie z kanapą.", ("(no dobra)", 58)], RED, 61),
+    lambda: plate("SZATNIA", "płaszcz 5 zł, żal 10 zł", (104, 30, 60, 255)),
+    lambda: notice("CENNIK", ["Piwo 14", "Woda 16", "Szklanka 3", "Rozmowa 25"], INKD, 62, 66),
+    lambda: plate("VIP", "bardzo inny przedział", (150, 110, 30, 255)),
+    lambda: plate("ZAPLECZE", "tu się nie tańczy", (74, 80, 92, 255)),
+    lambda: plate("TOALETY", "oba rodzaje zajęte", (40, 104, 130, 255)),
+    lambda: notice("UWAGA ŚLISKO", ["To nie woda.", "Nie biegać.", "Nie lizać.", ("Serio, Marek.", 58)], (196, 130, 20, 255), 63),
+    lambda: banner([(200, "DJ SPOKÓJ", 84, "hud", (110, 220, 255, 255)), (310, "gra, bo go nie wypuszczamy", 42, "handwriting", None)], (26, 22, 40, 255)),
+    lambda: notice("ZGUBIONO", ["Godność,", "sobota, ok. 2:00.", "Znalazcę proszę", "o dyskrecję."], (104, 76, 150, 255), 64, 56),
+    lambda: banner([(180, "ZAMYKAMY", 92, "hud", INKD), (270, "czynsz 1, my 0", 54, "hud", INKD), (354, "dziękujemy za tańce", 50, "handwriting", (176, 40, 40, 255))], YEL),
+    lambda: notice("REKORD", ["Fliper:", "1. ZDZICH 9999", "2. ZDZICH 9998", "3. żona 12000"], (40, 104, 130, 255), 65, 54),
+    graffiti,
+]
+SHEETS = {"klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def main():
