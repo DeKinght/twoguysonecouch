@@ -60,6 +60,9 @@ var arc: ThrowArc = null
 ## Ustawienie trzymanej rzeczy względem gracza (po użyciu R); do pierwszego obrotu rzecz wisi luźno.
 var _turn: Quaternion = Quaternion.IDENTITY
 var _turned: bool = false
+const BOTH_WINDOW: float = 0.12       ## tyle może dzielić puszczenie obu przycisków przy rzucie [s]
+const REGRIP_WINDOW: float = 0.45     ## tyle jest czasu, by po odwołaniu zamachu znów złapać [s]
+var _loose_t: float = -1.0            ## ile trwa puszczony chwyt w zamachu, -1 = trzyma
 
 ## Leżący kumpel: na kogo patrzymy / kogo ciągniemy, za jaką część ciała.
 var looked_player: Player = null
@@ -148,7 +151,7 @@ func _physics_process(_delta: float) -> void:
 				_look_props.request_take(_look_prop)
 		return
 
-	if not is_instance_valid(held) or (not Input.is_action_pressed("grab") and charge < 0.0):
+	if not is_instance_valid(held) or not _still_gripping(_delta):
 		release()
 		return
 
@@ -176,14 +179,26 @@ func _wait_take(delta: float) -> void:
 		_begin_grab(item, _take_hit)
 
 
+## Puszczenie chwytu w zamachu: jeśli zaraz puści się też rzut, to rzut (ręce puszczają oba naraz), a jeśli nie,
+## zamach jest odwołany i rzecz zostaje w rękach, o ile chwyt szybko wróci.
+func _still_gripping(delta: float) -> bool:
+	if Input.is_action_pressed("grab"):
+		_loose_t = -1.0
+		return true
+	if charge >= 0.0 and _loose_t < 0.0:
+		_loose_t = 0.0
+	if _loose_t < 0.0:
+		return false
+	_loose_t += delta
+	if charge >= 0.0 and _loose_t > BOTH_WINDOW and Input.is_action_pressed("throw"):
+		charge = -1.0
+		held.request_windup(false)
+	return _loose_t < REGRIP_WINDOW
+
+
 ## Przytrzymany klawisz rzutu = zamach, puszczony = rzut. Zwraca, czy rzecz właśnie poleciała.
 func _update_throw(delta: float) -> bool:
-	if charge >= 0.0 and Input.is_action_just_pressed("rotate"):
-		charge = -1.0                # rozmyślił się
-		held.request_windup(false)
-		return false
-	# Puszczenie któregokolwiek przycisku w zamachu to rzut - ręce puszczają oba naraz.
-	if Input.is_action_pressed("throw") and Input.is_action_pressed("grab"):
+	if Input.is_action_pressed("throw"):
 		if Input.is_action_just_pressed("throw"):
 			held.request_windup(true)
 		if charge >= 0.0 or Input.is_action_just_pressed("throw"):
@@ -371,6 +386,7 @@ func _begin_grab(item: Grabbable, hit_position: Vector3) -> void:
 	if _too_tired(item.mass / float(item.holder_count + 1)):
 		return
 	held = item
+	_loose_t = -1.0
 	_turned = false
 	_local_point = item.to_local(hit_position)
 	_hold_distance = clampf(

@@ -209,8 +209,8 @@ gwiazdki 0-5). Na czas korzystania gra używa własnego, większego kursora.
 ## Rzut, numery, combo i zakłady szefa
 - **Obracanie** (`grabber.gd`, `turn_torque`): przytrzymaj R i ruszaj myszą, kółko przechyla na bok. Rzecz trzyma potem ustawienie
   i obraca się razem z graczem; do pierwszego R wisi luźno na chwycie. Siła jest ograniczona, we dwóch idzie szybciej.
-- **Celowanie**: w zamachu widać tor (`throw_arc.gd`), zielony = trafi na pakę. R odwołuje zamach, puszczenie któregokolwiek
-  przycisku myszy rzuca. Gdy kumpel bierze zamach, drugi trzymający widzi podpowiedź. Rzut męczy zależnie od masy.
+- **Celowanie**: w zamachu widać tor (`throw_arc.gd`), zielony = trafi na pakę. Puszczenie PPM (albo obu
+  przycisków naraz) rzuca, puszczenie na chwilę samego LPM odwołuje zamach. Gdy kumpel bierze zamach, drugi trzymający widzi podpowiedź. Rzut męczy zależnie od masy.
 - **Rzut** (`grabber.gd` -> `grabbable.gd`): trzymając mebel przytrzymaj PPM (0,8 s do pełnego zamachu) i puść.
   12 kg leci ok. 10 m, 60 kg samemu ok. 2 m; gdy obaj puszczą w odstępie 0,5 s (1,2 s, jeśli drugi już się zamachuje), siły się sumują (60 kg: ok. 7 m).
   Celowy rzut niszczy meble słabiej niż wypadek (próg ×2, szkoda ×0,35 przez 4 s).

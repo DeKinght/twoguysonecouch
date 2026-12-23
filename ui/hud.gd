@@ -274,13 +274,13 @@ func _refresh_prompt() -> void:
 		pass  # w pojeździe wszystko pokazuje HudVehicle (prędkościomierz + klawisze)
 	elif grabber.held != null and is_instance_valid(grabber.held):
 		var h: Grabbable = grabber.held
-		title = "Trzymasz: %s" % h.item_name
+		title = h.item_name
 		mass = h.mass
 		price = h.value if h.has_value() else -1.0
 		if grabber.partner_winding() and grabber.charge < 0.0:
 			extra = "KUMPEL BIERZE ZAMACH! Przytrzymaj [%s] i puśćcie razem" % Settings.event_text("throw")
 		elif grabber.charge >= 0.0:
-			extra = "puść [%s]: rzut   [%s]: rozmyśl się" % [Settings.event_text("throw"), Settings.event_text("rotate")]
+			extra = "puść [%s]: rzut" % Settings.event_text("throw")
 		elif grabber.is_turning():
 			extra = "mysz: obrót   kółko: przechył"
 		else:

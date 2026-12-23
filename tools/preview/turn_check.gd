@@ -115,15 +115,33 @@ func _cancel() -> void:
 	Input.action_press("throw")
 	await _frames(20)
 	var wound: int = it.winding
-	Input.action_press("rotate")
-	await _frames(3)
-	Input.action_release("rotate")
+	Input.action_release("grab")
+	await _frames(12)
+	Input.action_press("grab")
 	await _frames(20)
 	Input.action_release("throw")
 	await _frames(20)
-	_check("R odwołuje zamach (zamachów %d -> %d), rzecz dalej w rękach" % [wound, it.winding], wound == 1 and it.winding == 0 and me.grabber.held == it and me.grabber.charge < 0.0)
+	_check("LPM puszczony na chwilę odwołuje zamach (zamachów %d -> %d), rzecz dalej w rękach" % [wound, it.winding], wound == 1 and it.winding == 0 and me.grabber.held == it and me.grabber.charge < 0.0)
+	# Puszczony na dobre: rzecz zostaje odłożona, nie rzucona.
+	Input.action_press("throw")
+	await _frames(20)
 	Input.action_release("grab")
+	await _frames(40)
+	_check("LPM puszczony na dobre: odłożona (%.1f m/s)" % it.linear_velocity.length(), me.grabber.held == null and it.holder_count == 0 and Vector2(it.linear_velocity.x, it.linear_velocity.z).length() < 1.5)
+	Input.action_release("throw")
 	await _frames(3)
+	# LPM o włos przed PPM to nadal rzut.
+	me.grabber._begin_grab(it, it.global_position)
+	Input.action_press("grab")
+	await _frames(20)
+	Input.action_press("throw")
+	await _frames(50)
+	Input.action_release("grab")
+	await _frames(4)
+	Input.action_release("throw")
+	await _frames(4)
+	var v: float = it.linear_velocity.length()
+	_check("LPM tuż przed PPM: rzut (%.1f m/s)" % v, me.grabber.held == null and v > 5.0)
 
 
 func _frames(n: int) -> void:
