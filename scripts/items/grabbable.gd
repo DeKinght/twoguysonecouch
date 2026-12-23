@@ -104,6 +104,9 @@ const BLAME_WINDOW: float = 3.0
 
 ## Replikowane z hosta do klientów:
 var net_position: Vector3
+## Auto, w którego pace jedzie rzecz (skrót ścieżki, 0 = żadne): wtedy net_position / net_rotation są względem auta.
+## Dzięki temu u klienta jedzie razem z nim, nawet gdy pakiet się zgubi albo spóźni.
+var net_ride: int = 0
 var net_rotation: Quaternion = Quaternion.IDENTITY
 var holder_count: int = 0
 ## Ilu trzymających bierze zamach do rzutu (drugi widzi, że czas się przyłączyć).
@@ -154,6 +157,8 @@ var _in_cargo: bool = false
 var _roof: Node = null   ## dom, pod którego dachem stoi rzecz (JobHouse._roof_items)
 ## Auto, w którego pace jedzie przedmiot (jego ulepszenia zmniejszają szkody).
 var _cargo_van: Van = null
+var _rode: int = 0                  ## klient: net_ride z poprzedniej klatki i miejsce rzeczy w tym aucie
+var _ride_at: Transform3D
 ## Ktoś już go złapał (u każdego gracza z replikowanego holder_count) - koniec podświetlenia.
 var touched: bool = false
 var _highlight_done: bool = false
@@ -231,18 +236,23 @@ func _physics_process(delta: float) -> void:
 				if (node as Van).is_in_cargo(global_position):
 					_in_cargo = true
 					_cargo_van = node as Van
+			# CCD liczy ruch względem świata, a ściany paki jadą razem z rzeczą: brałoby je za przeszkodę,
+			# hamowało rzecz i rzucało nią o tył. Ściany są grube, więc w pace nie jest potrzebne.
+			continuous_cd = not _in_cargo
 		_server_apply_holds()
 		if _set_down_left > 0.0:
 			_set_down(delta)
 		if _throw_by != 0:
 			_track_throw(delta)
-		net_position = global_position
-		net_rotation = global_basis.get_rotation_quaternion()
+		var at: Transform3D = global_transform
+		net_ride = 0
+		if is_instance_valid(_cargo_van):
+			net_ride = _ride_key(_cargo_van)
+			at = _cargo_van.global_transform.affine_inverse() * at
+		net_position = at.origin
+		net_rotation = at.basis.get_rotation_quaternion()
 	else:
-		var t: float = 1.0 - exp(-NET_SMOOTHING * delta)
-		global_position = global_position.lerp(net_position, t)
-		var q: Quaternion = global_basis.get_rotation_quaternion().slerp(net_rotation, t)
-		global_basis = Basis(q)
+		_client_follow(1.0 - exp(-NET_SMOOTHING * delta))
 
 	if value != _shown_value:
 		if glass and _shown_value - value > _max_value * 0.04 and value > 0.0:
@@ -258,6 +268,34 @@ func _physics_process(delta: float) -> void:
 				_overlay.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 		else:
 			_pulse_highlight()
+
+
+static func _ride_key(van: Node) -> int:
+	return String(van.get_path()).hash()
+
+
+## Klient: dogania pozycję z hosta - w świecie albo w układzie auta, w którym rzecz jedzie.
+func _client_follow(t: float) -> void:
+	var base := Transform3D.IDENTITY
+	if net_ride != 0:
+		if not is_instance_valid(_cargo_van) or _ride_key(_cargo_van) != net_ride:
+			_cargo_van = null
+			for node in get_tree().get_nodes_in_group("vehicles"):
+				if _ride_key(node) == net_ride:
+					_cargo_van = node as Van
+		if _cargo_van == null:
+			return
+		base = _cargo_van.global_transform
+	elif _cargo_van != null:
+		_cargo_van = null
+	if net_ride != _rode:  # wsiadła albo wysiadła: dalej od miejsca, w którym ją widać
+		_rode = net_ride
+		_ride_at = base.affine_inverse() * global_transform
+	elif net_ride == 0:
+		_ride_at = global_transform
+	_ride_at.origin = _ride_at.origin.lerp(net_position, t)
+	_ride_at.basis = Basis(_ride_at.basis.get_rotation_quaternion().slerp(net_rotation, t))
+	global_transform = base * _ride_at
 
 
 ## Złodziej podnosi przedmiot (null = puszcza). Na hoście: zamrożenie na czas niesienia, potem
@@ -349,6 +387,7 @@ func _follow_carrier(delta: float) -> void:
 	_carry_k = minf(1.0, _carry_k + delta / 0.6)
 	global_transform = _carry_from.interpolate_with(target, smoothstep(0.0, 1.0, _carry_k)) if _carry_k < 1.0 else target
 	if multiplayer.is_server():
+		net_ride = 0
 		net_position = global_position
 		net_rotation = global_basis.get_rotation_quaternion()
 
@@ -1030,7 +1069,7 @@ func _refresh_preview() -> void:
 
 func _setup_sync() -> void:
 	var cfg := SceneReplicationConfig.new()
-	var props: Array[String] = [":net_position", ":net_rotation", ":holder_count", ":winding", ":value", ":touched"]
+	var props: Array[String] = [":net_position", ":net_rotation", ":net_ride", ":holder_count", ":winding", ":value", ":touched"]
 	if syncs_odd:
 		props.append(":odd_state")
 	for prop: String in props:

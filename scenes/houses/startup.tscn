@@ -193,6 +193,9 @@ size = Vector3(0.28, 3.8, 7.3)
 size = Vector3(0.28, 3.8, 7.3)
 
 [sub_resource type="BoxShape3D" id="b61"]
+size = Vector3(1.75, 0.1, 0.5181)
+
+[sub_resource type="BoxShape3D" id="b62"]
 size = Vector3(17.34, 3.43, 6.74)
 
 [node name="Startup" type="Node3D" unique_id=1397327684]
@@ -460,6 +463,10 @@ shape = SubResource("b59")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.81, 1.9, 0.8)
 shape = SubResource("b60")
 
+[node name="PodjazdRampa1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1580671093]
+transform = Transform3D(1, 0, 0, 0, 0.97281, 0.23162, 0, -0.23162, 0.97281, 1.1, 0.01136, -3.09042)
+shape = SubResource("b61")
+
 [node name="Wejscie" type="Node3D" parent="Shell" unique_id=1903656411]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.375, 0.135, -2.68)
 script = ExtResource("4")
@@ -563,7 +570,7 @@ model_scale = 0.95
 
 [node name="Ksztalt1" type="CollisionShape3D" parent="DeliveryZone" unique_id=905839316]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.735, 0.8)
-shape = SubResource("b61")
+shape = SubResource("b62")
 
 [node name="Layouts" type="Node3D" parent="." unique_id=1845895538]
 
@@ -612,7 +619,7 @@ script = ExtResource("8")
 kind = "m_jednorozec"
 
 [node name="Automat" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=599882820]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75, 0.12, -2.12)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 0.12, -2.12)
 script = ExtResource("8")
 kind = "m_automat"
 

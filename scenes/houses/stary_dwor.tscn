@@ -273,12 +273,15 @@ size = Vector3(0.28, 6.45, 7.3)
 size = Vector3(0.28, 6.45, 7.3)
 
 [sub_resource type="BoxShape3D" id="b88"]
+size = Vector3(2.7, 0.1, 0.6044)
+
+[sub_resource type="BoxShape3D" id="b89"]
 size = Vector3(1.12, 0.3, 5.274)
 
-[sub_resource type="BoxMesh" id="m89"]
+[sub_resource type="BoxMesh" id="m90"]
 size = Vector3(2, 0.03, 0.13)
 
-[sub_resource type="BoxShape3D" id="b90"]
+[sub_resource type="BoxShape3D" id="b91"]
 size = Vector3(17.34, 6.09, 6.74)
 
 [node name="Stary_dwor" type="Node3D" unique_id=1617390942]
@@ -654,14 +657,18 @@ shape = SubResource("b86")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.81, 3.225, 0.8)
 shape = SubResource("b87")
 
-[node name="SchodyRampa1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=109069973]
-transform = Transform3D(1, 0, 0, 0, 0.79634, 0.60484, 0, -0.60484, 0.79634, 2.08, 1.63555, 0.7172)
+[node name="PodjazdRampa1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=450175329]
+transform = Transform3D(1, 0, 0, 0, 0.97281, 0.23162, 0, -0.23162, 0.97281, -0.4, 0.02136, -4.65242)
 shape = SubResource("b88")
+
+[node name="SchodyRampa2" type="CollisionShape3D" parent="Shell/Sciany" unique_id=529078063]
+transform = Transform3D(1, 0, 0, 0, 0.79634, 0.60484, 0, -0.60484, 0.79634, 2.08, 1.63555, 0.7172)
+shape = SubResource("b89")
 
 [node name="Sciezka" type="MeshInstance3D" parent="Shell" unique_id=1211800673]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 0.012, -4.435)
 material_override = ExtResource("4")
-mesh = SubResource("m89")
+mesh = SubResource("m90")
 
 [node name="Wejscie" type="Node3D" parent="Shell" unique_id=2119309208]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.1, 0.175, -2.68)
@@ -767,7 +774,7 @@ room = AABB(-8.95, 0, -4.45, 17.9, 6.45, 8.9)
 
 [node name="Ksztalt1" type="CollisionShape3D" parent="DeliveryZone" unique_id=1746655013]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.105, 0.8)
-shape = SubResource("b90")
+shape = SubResource("b91")
 
 [node name="Layouts" type="Node3D" parent="." unique_id=1672026147]
 

@@ -6,7 +6,7 @@ import numpy as np
 
 import fittings as F
 from geo import Facade, V
-from missions import OUT, RES, SCN, R4, leaf_base, lever, thresholds
+from missions import OUT, RES, SCN, R4, door_ramp, leaf_base, lever, thresholds
 from missions_city import rosette, sculptor
 from walkin import P, T, Walk
 
@@ -111,7 +111,7 @@ def pogrzebowy():
                     g.decal_on(ff, u if d_ > -.15 else -u, y + .80 + q * 1.03, .96, 1.02, cell, 0, 0, "pogrzeb")
     # portyk
     px, pz = .40, z0 - 1.32
-    g.box(px - 1.95, px + 1.95, 0, y - .02, pz - .28, z0 + .02, "stone"); g.slab(px - 1.95, px + 1.95, 0, y - .02, pz - .28, z0, name="Portyk")
+    g.box(px - 1.95, px + 1.95, 0, y - .02, pz - .28, z0 + .02, "stone"); g.slab(px - 1.95, px + 1.95, 0, y - .02, pz - .28, z0, name="Portyk"); door_ramp(g, px, pz - .28, 2.7, y - .02, slot="stone", mat=False)
     g.box(px - 1.2, px + 1.2, y - .02, y, pz - .20, z0, "@tk_bordo")
     for q in (-1.62, 1.62):
         column(g, px + q, pz, y - .02, 3.28); column(g, px + q, z0 - .24, y - .02, 3.28)
@@ -309,13 +309,13 @@ def funeral_inside(g, x0, x1, z0, z1, y, c):
     q("Katafalk", "m_katafalk", -7.35, py, za, 90); q("TrumnaGlowna", "m_trumna", -7.35, py, za, 90, "Katafalk")
     q("KandelabrL", "m_kandelabr", -6.45, py, -.62, 90); q("KandelabrP", "m_kandelabr", -8.15, py, 2.25, 90)
     q("WieniecA", "m_wieniec", -8.05, y, -1.75, 90); q("WieniecB", "m_wieniec", -6.55, y, -1.90, 40)
-    q("Fisharmonia", "m_fisharmonia", -7.65, y, Z1 - .36, 180); q("Zegar", "m_zegar", -.75, y, Z1 - .32, 180); q("Kwietnik", "m_kwietnik", 1.45, y, Z1 - .45, 180); q("Parasole", "m_parasole", 1.62, y, Z0 + .35)
+    q("Fisharmonia", "m_fisharmonia", -7.65, y, Z1 - .36, 180); q("Zegar", "m_zegar", -.75, y, Z1 - .32, 180); q("Kwietnik", "m_kwietnik", .35, y, Z1 - .45, 180); q("Parasole", "m_parasole", 1.62, y, Z0 + .35)
     q("TrumnaDab", "m_trumna", 3.85, y + .48, -1.35, 90, only=("trumna_debowa",)); q("TrumnaTurbo", "m_trumna", 5.65, y + .48, -1.35, 90, only=("trumna_turbo",))
     for i, x in enumerate((4.55, 5.55, 6.55)):
         q(f"Urna{i + 1}", "m_urna", x, y + .95, zb - .20, 180)
     q("Aniol", "m_aniol", 8.12, y, .62, 235); q("Nagrobek", "m_nagrobek", 7.95, y, -1.85, 300)
     q("Biurko", "biurko_drewniane", 6.6, y, 2.75, 180); q("Fotel", "fotel_biurowy", 6.6, y, 3.55, 180); q("Maszyna", "m_maszyna_pisania", 6.6, y, 2.75, 180, "Biurko"); q("Krzeslo", "m_krzeslo", 6.1, y, 1.90, 0)
-    q("Kanapa", "m_chesterfield", 3.45, y, Z1 - .62, 180); q("Akta", "szafka_na_dokumenty", 8.10, y, 3.62, 180); q("Globus", "m_globus", 8.2, y, 1.90, 270)
+    q("Kanapa", "m_chesterfield", 4.15, y, Z1 - .62, 180); q("Akta", "szafka_na_dokumenty", 8.10, y, 3.62, 180); q("Globus", "m_globus", 8.2, y, 1.90, 270)
     g.zones = [(X0, X1, y - .1, c, Z0, Z1)]
 
 
@@ -380,7 +380,7 @@ def silownia():
         for u in us:
             f.box(u - .17, u + .17, .55, B - .30, 0, .09, "brick"); f.box(u - .21, u + .21, B - .52, B - .30, 0, .13, "concrete"); f.box(u - .21, u + .21, .40, .62, 0, .13, "concrete")
     # wejście: stopień, zadaszenie z zegarowej obręczy, kinkiety
-    g.box(1.25, 3.45, 0, y - .02, z0 - .95, z0 + .02, "concrete"); g.slab(1.25, 3.45, 0, y - .02, z0 - .95, z0, name="Stopien"); g.box(1.70, 3.0, y - .02, y - .004, z0 - .80, z0 - .12, "@guma")
+    g.box(1.25, 3.45, 0, y - .02, z0 - .95, z0 + .02, "concrete"); g.slab(1.25, 3.45, 0, y - .02, z0 - .95, z0, name="Stopien"); door_ramp(g, 2.35, z0 - .95, 2.2, y - .02, mat=False); g.box(1.70, 3.0, y - .02, y - .004, z0 - .80, z0 - .12, "@guma")
     n.box(-3.40, -1.30, 3.02, 3.16, 0, 1.05, "metal_dark"); n.box(-3.20, -1.50, 2.99, 3.02, .15, .90, "lamp", "d")
     for u in (-3.3, -1.4):
         F.sweep(g, [n.P(u, 3.16, .96), n.P(u, 3.60, .10)], .016, "@zeliwo", 8)
@@ -676,7 +676,7 @@ def zoologiczny():
     for u, cell, w, t in ((1.10, 7, .52, .03), (-1.15, 14, .52, -.03), (-5.10, 13, .58, .04), (5.03, 1, .52, -.04)):
         g.decal_on(n, u, 1.35, w, w, cell, t, .012, "zoolog")
     # przed wejściem: wycieraczka-łapa, hydrant dla psów z barierką, miska
-    g.box(-1.05, 1.05, 0, y - .02, z0 - .85, z0 + .02, "stone"); g.slab(-1.05, 1.05, 0, y - .02, z0 - .85, z0, name="Stopien"); g.box(-.62, .62, y - .02, y - .005, z0 - .75, z0 - .12, "@guma")
+    g.box(-1.05, 1.05, 0, y - .02, z0 - .85, z0 + .02, "stone"); door_ramp(g, 0, z0 - .85, 2.1, y - .02, slot="stone", mat=False); g.slab(-1.05, 1.05, 0, y - .02, z0 - .85, z0, name="Stopien"); g.box(-.62, .62, y - .02, y - .005, z0 - .75, z0 - .12, "@guma")
     hx, hz = 4.95, z0 - .55
     F.lathe(g, (hx, 0, hz), (0, 1, 0), [(0, 0), (.19, 0), (.19, .05), (.13, .07), (.13, .50), (.17, .52), (.17, .58), (.13, .60), (.12, .68), (.07, .76), (.04, .78), (.04, .83), (0, .83)], "@bl_czerwona", 26)
     for d in ((1, 0, 0), (-1, 0, 0), (0, 0, -1)):
@@ -1057,7 +1057,7 @@ def dwor():
     g.boxes.append(("Wieza", tx - 1.0, tx + 1.0, 0, B, tz - .95, z0 + .05)); g.boxes.append(("WiezaBok", tx - 1.18, tx + 1.18, 0, 3, tz - .45, z0 + .05))
     # ganek
     pz = z0 - 1.30; a0, a1 = px - 1.75, px + 1.75
-    g.box(a0, a1, 0, y - .02, pz - .22, z0 + .02, "stone"); g.slab(a0, a1, 0, y - .02, pz - .22, z0, name="Ganek")
+    g.box(a0, a1, 0, y - .02, pz - .22, z0 + .02, "stone"); g.slab(a0, a1, 0, y - .02, pz - .22, z0, name="Ganek"); door_ramp(g, px, pz - .22, 2.7, y - .02, slot="stone", mat=False)
     for i in range(12):
         zz = pz - .22 + i * (z0 - pz + .22) / 12; g.soft_hexa([[[V(a, b, e) for e in (zz + .006, zz + (z0 - pz + .22) / 12 - .004)] for b in (y - .02, y)] for a in (a0 - .03 + .02 * (i % 3), a1 + .03 - .02 * (i * 2 % 3))], "@drewno_ciemne", b=.004)
     g.box(-.40 - .55, -.40 + .55, y, y + .012, z0 - .72, z0 - .10, "@tk_fiolet"); [F.lathe(g, (-.40 + q * .16, y + .012, z0 - .36), (0, 1, 0), [(.055, 0), (0, .002)], "@bl_biala", 14) or F.lathe(g, (-.40 + q * .16, y + .014, z0 - .37), (0, 1, 0), [(.022, 0), (0, .002)], "@czarny", 10) for q in (-1, 1)]

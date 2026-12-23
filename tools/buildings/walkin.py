@@ -71,6 +71,9 @@ class WalkFacade(Facade):
         c = p[0] if ax == "x" else p[2]
         a = sorted((p[2], q[2]) if ax == "x" else (p[0], q[0]))
         o = Open(ax, float(c), a[0], a[1], v0, v1, kind)
+        for q in self.g.openings:   # np. okno zachodzące na drzwi zastawia przejście
+            if q.axis == ax and abs(q.c - o.c) < .05 and min(q.a1, o.a1) - max(q.a0, o.a0) > .01 and min(q.y1, o.y1) - max(q.y0, o.y0) > .01:
+                print(f"UWAGA {self.g.name}: {kind} {a[0]:.2f}-{a[1]:.2f} zachodzi na {q.kind} {q.a0:.2f}-{q.a1:.2f} (ściana {ax} = {c:.2f})")
         self.g.openings.append(o)
         return o
 
@@ -135,7 +138,7 @@ class WalkFacade(Facade):
                 self.g.beam(self.P(c, v - .22, .02), self.P(c, v - .02, .30), .025, "metal_dark")
 
     def door(self, u, w=1.0, h=2.15, v=.0, slot="door", light=0.0, side=0.0, dep=.12, fr="frame_white", glazed=False, lamp=True,
-             reg=True, sur=None, canopy=None, rev=None, leaf="drzwi_wejsciowe", hinge=1, name="DrzwiWejsciowe", bell=True):
+             reg=True, sur=None, canopy=None, rev=None, leaf="drzwi_wejsciowe", hinge=1, name="DrzwiWejsciowe", bell=True, mat=True):
         """Prawdziwe drzwi: otwór, ościeżnica i skrzydło (węzeł Door w scenie). side = doświetle z boku."""
         e = .05
         u0, u1, v1 = u - w / 2 - e, u + w / 2 + e + side, v + h + e + light
@@ -159,7 +162,7 @@ class WalkFacade(Facade):
             c = q + s * .28
             self.box(c - .04, c + .04, v + 1.13, v + 1.30, 0, .025, "metal_light", "d")
             self.box(c - .015, c + .015, v + 1.20, v + 1.23, .025, .034, "black", "d")
-        if v < .4:
+        if v < .4 and mat:
             self.box(a, b, v, v + .025, .12, .68, "rubber", "d", back=True)
         if sur:
             self.box(u0 - .16, u0, v, v1, 0, .07, sur)

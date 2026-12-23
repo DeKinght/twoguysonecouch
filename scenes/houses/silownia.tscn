@@ -209,12 +209,15 @@ size = Vector3(0.28, 6.1, 7.3)
 size = Vector3(0.28, 6.1, 7.3)
 
 [sub_resource type="BoxShape3D" id="b67"]
+size = Vector3(2.2, 0.1, 0.5099)
+
+[sub_resource type="BoxShape3D" id="b68"]
 size = Vector3(2, 0.3, 4.794)
 
-[sub_resource type="BoxMesh" id="m68"]
+[sub_resource type="BoxMesh" id="m69"]
 size = Vector3(1.9, 0.03, 0.75)
 
-[sub_resource type="BoxShape3D" id="b69"]
+[sub_resource type="BoxShape3D" id="b70"]
 size = Vector3(17.34, 5.68, 6.74)
 
 [node name="Silownia" type="Node3D" unique_id=128866419]
@@ -506,14 +509,18 @@ shape = SubResource("b65")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.81, 3.05, 0.8)
 shape = SubResource("b66")
 
-[node name="SchodyRampa1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1603020345]
-transform = Transform3D(1, 0, 0, 0, 0.81766, 0.5757, 0, -0.5757, 0.81766, 0, 1.37735, 0.89569)
+[node name="PodjazdRampa1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1173144258]
+transform = Transform3D(1, 0, 0, 0, 0.98058, 0.19612, 0, -0.19612, 0.98058, 2.35, 0.00097, -4.04019)
 shape = SubResource("b67")
+
+[node name="SchodyRampa2" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1183152003]
+transform = Transform3D(1, 0, 0, 0, 0.81766, 0.5757, 0, -0.5757, 0.81766, 0, 1.37735, 0.89569)
+shape = SubResource("b68")
 
 [node name="Sciezka" type="MeshInstance3D" parent="Shell" unique_id=1657088920]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.35, 0.012, -4.125)
 material_override = ExtResource("4")
-mesh = SubResource("m68")
+mesh = SubResource("m69")
 
 [node name="Wejscie" type="Node3D" parent="Shell" unique_id=1420664929]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.15, 0.135, -2.68)
@@ -598,7 +605,7 @@ omni_attenuation = 1.1
 
 [node name="Ksztalt1" type="CollisionShape3D" parent="DeliveryZone" unique_id=39335171]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.86, 0.8)
-shape = SubResource("b69")
+shape = SubResource("b70")
 
 [node name="Layouts" type="Node3D" parent="." unique_id=1387773135]
 
