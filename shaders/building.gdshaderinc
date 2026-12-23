@@ -130,11 +130,13 @@ void vertex() {
 	v_col = lin(c);
 	v_prop = vec4(float(slot), UV.y, k.w, rough);
 	v_pos = VERTEX;
+#ifndef STILL
 	if (slot == 46 || slot == 47 || slot == 50 || slot == 60 || slot == 62) {   // zieleń kołysze się na wietrze
 		vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		float t = TIME * 1.3 + (at.x + at.z) * 0.35;
 		VERTEX.xz += vec2(sin(t) + 0.4 * sin(t * 2.7 + at.y * 2.0), cos(t * 0.8) * 0.7) * 0.012 * max(VERTEX.y, 0.0);
 	}
+#endif
 	vec3 n = NORMAL;
 	v_uax = abs(n.y) > 0.98 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), n));
 	v_vax = cross(n, v_uax);
@@ -352,7 +354,11 @@ void fragment() {
 		bump = t.yz * 0.7;
 		c = mix(c, lin(vec3(0.34, 0.42, 0.20)), 0.45 * smoothstep(0.55, 0.9, noise(v_pos.xz * 3.0 + 5.0)));
 	} else if (slot == 54) {                                           // woda
+#ifdef STILL
+		float t = 0.0;
+#else
 		float t = TIME * 0.8;
+#endif
 		bump = vec2(noise(v_pos.xz * 3.0 + t) - 0.5, noise(v_pos.zx * 3.4 - t * 0.8 + 9.0) - 0.5) * 0.35;
 		spec = 0.9;
 	} else if (slot == 55) {                                           // karton

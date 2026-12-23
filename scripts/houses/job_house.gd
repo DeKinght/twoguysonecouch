@@ -68,13 +68,32 @@ func _ready() -> void:
 		_build_lot_preview()
 		return
 	for light in find_children("*", "OmniLight3D", true, false):
-		RenderTuning.tune_lamp(light)
+		RenderTuning.tune_house_lamp(light)
+	_find_shades.call_deferred()
 	delivery_zone = _find_zone()
 	if delivery_zone != null:
 		delivery_zone.collision_layer = 0
 		delivery_zone.collision_mask = 4  # przedmioty
 		delivery_zone.monitorable = false
 		RenderTuning.mark_interior(self, zone_bounds())
+		RenderTuning.add_room_light(self, room_bounds())
+
+
+## Lampy na kablu (daleko od sufitu) dostają poświatę przez abażur.
+func _find_shades() -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().physics_frame
+	if not is_inside_tree():
+		return
+	for node: Node in find_children("*", "OmniLight3D", true, false):
+		var light := node as OmniLight3D
+		if not light.shadow_enabled or light.get_child_count() > 0:
+			continue
+		var from: Vector3 = light.global_position
+		var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.UP * 2.0, 1))
+		if not hit.is_empty() and from.distance_to(hit["position"]) > 0.85:
+			RenderTuning.add_shade_glow(light, from.distance_to(hit["position"]))
 
 
 # --- Układy i sloty -----------------------------------------------------------------------
@@ -129,6 +148,15 @@ func _find_zone() -> Area3D:
 		if own != null:
 			return own
 	return get_node_or_null("DeliveryZone") as Area3D
+
+
+## Całe wnętrze budynku (z korytarzami i klatką), z podłóg: strefa dostawy bywa mniejsza niż dom.
+func room_bounds() -> AABB:
+	var out: AABB = zone_bounds()
+	for light: Node in find_children("*", "OmniLight3D", true, false):
+		var at: Vector3 = global_transform.affine_inverse() * (light as OmniLight3D).global_position
+		out = out.expand(at + Vector3(0, 0.6, 0)).expand(at + Vector3(0, -2.2, 0))
+	return out
 
 
 ## Obrys strefy dostawy w układzie domu.

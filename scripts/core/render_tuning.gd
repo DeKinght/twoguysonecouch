@@ -28,6 +28,21 @@ const MOOD_OVERLAY: String = "res://shaders/mood_overlay.gdshader"
 
 ## Warstwa renderowania drobiazgów w budynkach: widzi je kamera i lampy, słońce ich nie cieniuje.
 const INTERIOR_LAYER: int = 1 << 1
+## Miasto na zewnątrz: lampy w domach nie rzucają jego cieni. Drzewa się kołyszą, więc inaczej każda lampa przy ścianie
+## rysowałaby swoją mapę cieni co klatkę.
+const CITY_LAYER: int = 1 << 14
+
+
+static func mark_city(root: Node) -> void:
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		if node is JobHouse or node is RigidBody3D or node is CharacterBody3D:
+			continue
+		stack.append_array(node.get_children())
+		var geo := node as GeometryInstance3D
+		if geo != null and geo.layers == 1:
+			geo.layers = CITY_LAYER
 
 
 static func tune_sun(sun: DirectionalLight3D) -> void:
@@ -46,6 +61,71 @@ static func tune_lamp(light: Light3D) -> void:
 	light.distance_fade_begin = 45.0
 	light.distance_fade_shadow = 25.0
 	light.distance_fade_length = 10.0
+
+
+## Lampa w domu ze zlecenia: prawdziwe cienie mebli i brak światła przeciekającego przez ściany i stropy. Cień nie jest
+## czarny (LAMP_SHADOW) - resztę dopowiada światło odbite od ścian, którego silnik nie liczy. Mapy cieni liczą się od nowa
+## tylko wtedy, gdy coś się rusza w zasięgu lampy, a dalekie lampy w ogóle ich nie mają.
+const LAMP_SHADOW: float = 0.9
+const LAMP_BOOST: float = 1.3       ## w środku nie świeci już niebo (add_room_light), więc lampy dają trochę więcej
+static func tune_house_lamp(light: OmniLight3D) -> void:
+	tune_lamp(light)
+	if light.omni_range < 2.5 or light.light_energy < 0.3:
+		return   # świeczka, żar w kominku - tylko poświata
+	light.light_energy *= LAMP_BOOST
+	light.position.y -= 0.12       # dalej od krawędzi abażuru: krąg na suficie jest mniejszy i łagodniejszy
+	light.shadow_enabled = true
+	light.shadow_opacity = LAMP_SHADOW
+	light.shadow_blur = 1.8
+	light.shadow_caster_mask = 0xFFFFF & ~CITY_LAYER
+	light.shadow_bias = 0.04
+	light.shadow_normal_bias = 1.2
+	light.distance_fade_shadow = 16.0
+
+
+## Lampa na kablu: abażur trochę prześwituje, więc sufit nad nim nie jest czarny. `gap` = odległość źródła od sufitu [m].
+static func add_shade_glow(light: OmniLight3D, gap: float) -> void:
+	var glow := OmniLight3D.new()
+	glow.name = "Glow"
+	glow.position = Vector3(0, minf(gap - 0.3, 0.55), 0)
+	glow.light_color = light.light_color
+	glow.light_energy = light.light_energy * 0.22
+	glow.light_specular = 0.0
+	glow.omni_range = 2.6
+	glow.omni_attenuation = 0.7
+	glow.distance_fade_enabled = true
+	glow.distance_fade_begin = 25.0
+	glow.distance_fade_length = 6.0
+	light.add_child(glow)
+
+
+## Wnętrze domu bez światła nieba: sonda odbić o wielkości budynku daje własne, słabe i ciepłe światło otoczenia. Bez niej
+## niebo rozjaśniało pokoje tak samo jak ulicę i zjadało cienie. Kolor to średnia z lamp domu (chłodnia zostaje zimna). Sonda robi jedno zdjęcie wnętrza, potem nic nie kosztuje.
+const ROOM_AMBIENT_ENERGY: float = 0.20
+static func add_room_light(house: Node3D, inside: AABB) -> void:
+	if inside.size.x < 1.0 or inside.size.y < 1.0 or house.has_node("RoomLight"):
+		return
+	var probe := ReflectionProbe.new()
+	probe.name = "RoomLight"
+	probe.size = inside.size + Vector3(0.6, 0.6, 0.6)   # razem ze ścianami, bez elewacji
+	probe.position = inside.get_center()
+	probe.interior = true
+	probe.box_projection = true
+	probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
+	var tone := Vector3.ZERO
+	var sum: float = 0.0
+	for node: Node in house.find_children("*", "OmniLight3D", true, false):
+		var lamp := node as OmniLight3D
+		tone += Vector3(lamp.light_color.r, lamp.light_color.g, lamp.light_color.b) * lamp.light_energy
+		sum += lamp.light_energy
+	tone = tone / sum if sum > 0.0 else Vector3(1.0, 0.86, 0.72)
+	probe.ambient_color = Color(tone.x, tone.y, tone.z)
+	probe.ambient_color_energy = ROOM_AMBIENT_ENERGY
+	probe.intensity = 0.6
+	probe.max_distance = 40.0
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	probe.blend_distance = 0.02
+	house.add_child(probe)
 
 
 ## Drobne obiekty (do `max_size` m) w prostokącie `inside` (lokalnie względem `root`)

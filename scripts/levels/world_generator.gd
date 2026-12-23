@@ -195,6 +195,7 @@ func generate(world_seed: int) -> void:
 	fences.build()
 	props.build()
 	_apply_atmosphere()
+	RenderTuning.mark_city(self)
 	var traffic := TrafficManager.new()
 	traffic.name = "Traffic"
 	traffic.gen = self

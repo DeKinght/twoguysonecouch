@@ -44,6 +44,43 @@ func _rebuild() -> void:
 			mi.visibility_range_end = DETAIL_RANGE
 		elif mi.name == "szyby":
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not Engine.is_editor_hint():
+		_merge_shadow(visual)
+
+
+static var _shadow_meshes: Dictionary = {}   ## plik modelu -> sklejona siatka do cieni
+
+
+## Skorupa domu to kilkadziesiąt powierzchni, a lampa rysuje swoją mapę cieni na 6 stron. Do cieni wystarczy jedna sklejona
+## bryła bez materiałów; siatki, które widać, cieni już nie rzucają.
+func _merge_shadow(visual: Node3D) -> void:
+	var key: String = model.resource_path
+	var parts: Array[MeshInstance3D] = []
+	for mi: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh != null and mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+			parts.append(mi)
+	if parts.is_empty():
+		return
+	if not _shadow_meshes.has(key):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var to_visual: Transform3D = visual.global_transform.affine_inverse()
+		for mi: MeshInstance3D in parts:
+			for i in mi.mesh.get_surface_count():
+				var mat := mi.get_active_material(i) as BaseMaterial3D
+				if mat == null or mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+					st.append_from(mi.mesh, i, to_visual * mi.global_transform)
+		var plain := StandardMaterial3D.new()
+		plain.cull_mode = BaseMaterial3D.CULL_DISABLED
+		st.set_material(plain)
+		_shadow_meshes[key] = st.commit()
+	for mi: MeshInstance3D in parts:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var solid := MeshInstance3D.new()
+	solid.name = "Cien"
+	solid.mesh = _shadow_meshes[key]
+	solid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	visual.add_child(solid)
 
 
 func _dress_doors() -> void:
@@ -52,6 +89,17 @@ func _dress_doors() -> void:
 	for node in get_parent().get_children():
 		if node is Door:
 			dress(node, look)
+
+
+static var _still_material: ShaderMaterial = null
+
+
+## Materiał budynku bez wiatru i wody (shaders/building_still.gdshader).
+static func _still() -> ShaderMaterial:
+	if _still_material == null:
+		_still_material = (BUILDING as ShaderMaterial).duplicate() as ShaderMaterial
+		_still_material.shader = load("res://shaders/building_still.gdshader")
+	return _still_material
 
 
 ## Zakłada materiały wszystkim siatkom pod `root`.
@@ -63,7 +111,7 @@ static func dress(root: Node, colors: Vector4 = Vector4.ZERO) -> void:
 			var src: Material = mi.mesh.surface_get_material(i)
 			var key: String = src.resource_name if src != null else ""
 			if key == "budynek":
-				mi.set_surface_override_material(i, BUILDING)
+				mi.set_surface_override_material(i, _still())
 				mi.set_instance_shader_parameter("look", colors)
 			elif key != "" and ResourceLoader.exists(MATERIALS % key):
 				mi.set_surface_override_material(i, load(MATERIALS % key))
