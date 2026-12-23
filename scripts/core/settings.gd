@@ -20,6 +20,8 @@ const ACTIONS: Array = [
 	["throw", "Rzut trzymaną rzeczą (przytrzymaj)"],
 	["rotate", "Obracanie trzymanej rzeczy (przytrzymaj + mysz)"],
 	["interact", "Użyj (drzwi, brama, auto)"],
+	["pocket_1", "Kieszeń 1: wyjmij / schowaj sprzęt"],
+	["pocket_2", "Kieszeń 2: wyjmij / schowaj sprzęt"],
 	["shove", "Popchnij kumpla"],
 	["flop", "Padnij (ragdoll)"],
 	["fork_up", "Widły w górę (wózek widłowy)"],

@@ -300,12 +300,18 @@ func notice() -> String:
 func result() -> Dictionary:
 	if multiplayer.is_server():
 		_count()
-	return JobCatalog.compute_result(job, stats(), Ledger.total_lost(), time_left, client_state())
+	return JobCatalog.compute_result(job, stats(), charged_damage(), time_left, client_state())
+
+
+## Szkody, za które płaci ekipa: zdjęcia "przed" (aparat) zdejmują część winy.
+func charged_damage() -> int:
+	var gear: GearWorld = GearWorld.of(get_tree())
+	return maxi(Ledger.total_lost() - (gear.photo_discount() if gear != null else 0), 0)
 
 
 ## Wypłata, gdyby zakończyć teraz (podgląd na komputerze i w HUD).
 func projected_pay() -> int:
-	return int(JobCatalog.compute_result(job, stats(), Ledger.total_lost(), time_left, client_state())["total_pay"])
+	return int(JobCatalog.compute_result(job, stats(), charged_damage(), time_left, client_state())["total_pay"])
 
 
 ## Klient na miejscu (JobClient) albo null.

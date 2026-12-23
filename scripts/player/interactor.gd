@@ -26,14 +26,18 @@ func _physics_process(_delta: float) -> void:
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 	looked_at = null if hit.is_empty() else _find_interactable(hit["collider"])
 
+	if player != null and player.gear != null and player.gear.couch != null:
+		looked_at = null
 	if looked_at != null and Input.is_action_just_pressed("interact"):
 		looked_at.interact()
 
 
 func _find_interactable(collider: Object) -> Node:
 	var node := collider as Node
+	if node is Grabbable and (node as Grabbable).gear != null and (node as Grabbable).gear.interact_text() != "":
+		return (node as Grabbable).gear  # taśma, wózek pod spodem
 	while node != null and node != get_tree().current_scene:
 		if node.has_method("interact") and node.has_method("interact_text"):
-			return node
+			return node if String(node.interact_text()) != "" else null
 		node = node.get_parent()
 	return null

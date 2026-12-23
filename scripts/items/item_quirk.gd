@@ -169,7 +169,7 @@ func _thaw(delta: float, step: float) -> void:
 
 ## 0 w chłodni i u klienta (ma zamrażarkę), 1 samotnie w cieple, mniej w kupie z innymi mrożonkami.
 func _warmth() -> float:
-	if ColdZone.is_cold(self, _item.global_position):
+	if ColdZone.is_cold(self, _item.global_position) or GearWorld.is_iced(get_tree(), _item.global_position):
 		return 0.0
 	var job := get_tree().get_first_node_in_group("job") as JobSession
 	if job != null and job.is_delivered(_item):
@@ -183,7 +183,7 @@ func _warmth() -> float:
 func _coffin(delta: float, speed: float) -> void:
 	var tilt: float = rad_to_deg(_item.global_basis.y.normalized().angle_to(Vector3.UP))
 	if not _lid_open:
-		if tilt > LID_OPEN:
+		if tilt > LID_OPEN and not _taped():
 			_lid_open = true
 			_wait = LID_REST
 			_sound(CREAK, -4.0, _rng.randf_range(0.9, 1.1))
@@ -194,7 +194,7 @@ func _coffin(delta: float, speed: float) -> void:
 	elif _wait <= 0.0:
 		_lid_open = false
 		_sound(SLAM, -3.0, _rng.randf_range(0.92, 1.05))
-	var goal: float = 108.0 if _lid_open else clampf(inverse_lerp(LID_LOOSE, LID_OPEN, tilt), 0.0, 1.0) * 11.0
+	var goal: float = 108.0 if _lid_open else (0.0 if _taped() else clampf(inverse_lerp(LID_LOOSE, LID_OPEN, tilt), 0.0, 1.0) * 11.0)
 	if goal <= 0.0 and _lid == null:
 		return
 	_lid_angle = move_toward(_lid_angle, goal, delta * (230.0 if goal > _lid_angle else 160.0))
@@ -225,6 +225,11 @@ func _split_coffin() -> void:
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		mi.material_overlay = _item._overlay
 	whole.hide()
+
+
+## Zaklejona taśmą: wieko i rygiel nie puszczą.
+func _taped() -> bool:
+	return _item.gear != null and _item.gear.shut
 
 
 func _tilt() -> float:
@@ -357,7 +362,7 @@ func _server_cage(delta: float) -> void:
 	_last_velocity = velocity
 	_calm = maxf(_calm - delta, 0.0)
 	if not _item.is_empty_cage():
-		if _calm > 0.0 or _item.freeze or _item.sleeping or (_tilt() < CAGE_TILT and (jolt < CAGE_JOLT or not _item.touched)):
+		if _taped() or _calm > 0.0 or _item.freeze or _item.sleeping or (_tilt() < CAGE_TILT and (jolt < CAGE_JOLT or not _item.touched)):
 			return
 		var ground: Dictionary = _ground(_item.global_position + Vector3.UP * 0.2, 4.0)
 		if ground.is_empty():
@@ -387,6 +392,14 @@ func _server_cage(delta: float) -> void:
 		_set_runner(false)
 		_calm = 3.0
 		return
+	var duck: Vector3 = GearWorld.duck_near(get_tree(), _run_pos)
+	if duck.is_finite():  # wabik: biegnie do kaczki i siada przy niej
+		var to: Vector3 = (duck - _run_pos) * Vector3(1, 0, 1)
+		if to.length() < 0.7:
+			return
+		_run_dir = to.normalized()
+		_breath = 1.0
+		_run_time = minf(_run_time, RUN_TIRED - 1.0)
 	_breath -= delta
 	if _breath < -1.1:
 		_breath = _rng.randf_range(1.6, 2.8)
@@ -396,7 +409,7 @@ func _server_cage(delta: float) -> void:
 	var fast: float = RUN_SPEED[_model] * (1.0 if gap < 5.0 else 0.35)
 	var from_home: Vector3 = _item.global_position - _run_pos
 	from_home.y = 0.0
-	if from_home.length() > RUN_RANGE:
+	if from_home.length() > RUN_RANGE and not duck.is_finite():
 		_run_dir = _run_dir.lerp(from_home.normalized(), minf(delta * 6.0, 1.0)).normalized()
 	for turn: float in [0.0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6, PI]:
 		var dir: Vector3 = _run_dir.rotated(Vector3.UP, turn)

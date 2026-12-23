@@ -93,6 +93,9 @@ func _ready() -> void:
 	_build_job_bar()
 	_build_help()
 	_build_damage_panel()
+	var pockets := HudPockets.new()
+	pockets.player = get_parent() as Player
+	_root.add_child(pockets)
 	_alert_box = VBoxContainer.new()
 	_alert_box.anchor_left = 0.5
 	_alert_box.anchor_right = 0.5
@@ -134,6 +137,7 @@ func _process(delta: float) -> void:
 	var job_top: float = 80.0 if _compass.is_showing() else 18.0
 	_job_bar.offset_top = move_toward(_job_bar.offset_top, job_top, delta * 200.0)
 	_help_idle += delta
+	_help_panel.visible = (get_parent() as Player) == null or (get_parent() as Player).vehicle == null  # w aucie ma swój pasek
 	var help_alpha: float = 1.0 if _help_idle < HELP_IDLE else HELP_DIM
 	var p := get_parent() as Player
 	if p != null and p.vehicle != null:
@@ -216,8 +220,8 @@ func _build_prompt() -> void:
 	_prompt_panel.anchor_right = 0.5
 	_prompt_panel.anchor_top = 1.0
 	_prompt_panel.anchor_bottom = 1.0
-	_prompt_panel.offset_top = -110
-	_prompt_panel.offset_bottom = -110
+	_prompt_panel.offset_top = -196  # nad kieszeniami
+	_prompt_panel.offset_bottom = -196
 	_prompt_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_prompt_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_prompt_panel.visible = false
@@ -272,6 +276,11 @@ func _refresh_prompt() -> void:
 	var player := get_parent() as Player
 	if player != null and player.vehicle != null:
 		pass  # w pojeździe wszystko pokazuje HudVehicle (prędkościomierz + klawisze)
+	elif player != null and not player.gear.prompt().is_empty():  # sprzęt z kieszeni w ręku
+		var tool: Array = player.gear.prompt()
+		key = tool[0]
+		title = tool[1]
+		extra = tool[2]
 	elif grabber.held != null and is_instance_valid(grabber.held):
 		var h: Grabbable = grabber.held
 		title = h.item_name
@@ -285,6 +294,8 @@ func _refresh_prompt() -> void:
 			extra = "mysz: obrót   kółko: przechył"
 		else:
 			extra = "[%s] + mysz: obróć   [%s] przytrzymaj: rzut" % [Settings.event_text("rotate"), Settings.event_text("throw")]
+			if h is GearItem and GearCatalog.is_big((h as GearItem).id()):
+				extra = "przytrzymaj [%s]: %s" % [Settings.event_text("interact"), GearCatalog.info((h as GearItem).id())["e"]]
 		to_move = h.required
 	elif player != null and player.pocketing != null and player.pocketing.is_active():
 		title = "Chowasz do kieszeni..."
@@ -299,9 +310,14 @@ func _refresh_prompt() -> void:
 		if player != null and player.pocketing != null and player.pocketing.can_start_on(l):
 			extra = "przytrzymaj [%s]: do kieszeni" % Settings.event_text("interact") \
 					if player.pocketing.in_reach(l) else "podejdź bliżej, żeby schować do kieszeni"
+		var on_it: Node = _usable()
+		if on_it is GearItem or on_it is GearState:
+			extra = "[%s] %s" % [Settings.event_text("interact"), String(on_it.interact_text()).to_lower()]
 	elif _usable() != null:
 		key = Settings.event_text("interact")
 		title = _usable().interact_text()
+		if _usable().has_method("gear_note"):
+			extra = _usable().gear_note()
 	elif player != null and player.interact_hint != "":
 		title = player.interact_hint
 		# "[E]  Wsiądź" -> klawisz + tekst
@@ -583,15 +599,13 @@ func _refresh_job() -> void:
 
 func _build_help() -> void:
 	_help_panel = _panel("HelpPanel")
-	_help_panel.anchor_left = 1.0
-	_help_panel.anchor_right = 1.0
+	_help_panel.anchor_left = 0.5
+	_help_panel.anchor_right = 0.5
 	_help_panel.anchor_top = 1.0
 	_help_panel.anchor_bottom = 1.0
-	_help_panel.offset_left = -20
-	_help_panel.offset_right = -20
 	_help_panel.offset_top = -20
 	_help_panel.offset_bottom = -20
-	_help_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_help_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_help_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_root.add_child(_help_panel)
 	_help_box = HBoxContainer.new()
@@ -608,6 +622,7 @@ func _refresh_help() -> void:
 		[Settings.event_text("rotate"), "obróć"],
 		[Settings.event_text("throw"), "rzuć"],
 		[Settings.event_text("interact"), "użyj"],
+		["%s / %s" % [Settings.event_text("pocket_1"), Settings.event_text("pocket_2")], "sprzęt"],
 		[Settings.event_text("shove"), "popchnij"],
 		[Settings.event_text("flop"), "padnij"],
 		[Settings.event_text("emote"), "emotki"],

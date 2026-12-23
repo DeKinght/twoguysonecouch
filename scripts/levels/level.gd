@@ -15,6 +15,9 @@ func _ready() -> void:
 	if multiplayer.is_server():
 		Company.load_save()  # konto i auto hosta (klient mógł mieć w pamięci stan innego hosta)
 	RenderTuning.apply_mood(self)
+	var gear := GearWorld.new()  # sprzęt ekipy; stała nazwa = ta sama ścieżka RPC u wszystkich
+	gear.name = "Gear"
+	add_child(gear)
 
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		Ledger.reset()

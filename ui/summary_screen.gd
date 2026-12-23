@@ -90,6 +90,9 @@ func _ready() -> void:
 func _build_result(box: VBoxContainer) -> void:
 	_label(box, "ZLECENIE ZAKOŃCZONE" + ("  (PO CZASIE)" if data.get("late", false) else ""), 28, Color.WHITE, true)
 	_label(box, data.get("title", ""), 20, Color(0.85, 0.85, 0.85), true)
+	var clip: Control = HelmetCam.make_player()  # kask z kamerką: wpadka dnia
+	if clip != null:
+		box.add_child(clip)
 	_label(box, "Dowiezione: %d / %d    •    Na swoim miejscu: %d / %d" % [data.get("delivered", 0),
 			data.get("total", 0), data.get("placed", 0), data.get("total", 0)], 18, Color.WHITE, true)
 	box.add_child(HSeparator.new())

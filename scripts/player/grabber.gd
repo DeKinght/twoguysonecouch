@@ -130,12 +130,20 @@ func _physics_process(_delta: float) -> void:
 	if is_dragging():
 		_update_drag()
 		return
+	if player != null and player.gear != null and player.gear.in_hand():
+		release()  # w ręku jest sprzęt
+		looked_at = null
+		looked_player = null
+		looked_ped = null
+		return
 
 	if held == null:
 		if _take_prop >= 0:
 			_wait_take(_delta)
 			return
 		_update_look_target()
+		if _gloves_fumble(player, _delta):
+			return
 		if Input.is_action_just_pressed("grab"):
 			if looked_at != null:
 				_begin_grab(looked_at, _look_hit_position)
@@ -160,11 +168,30 @@ func _physics_process(_delta: float) -> void:
 		return
 	var point_world: Vector3 = held.to_global(_local_point)
 	var target: Vector3 = _hold_target()
-	if (target - point_world).length() > max_stretch:
+	if (target - point_world).length() > max_stretch * (player.gear.stretch_mult() if player != null else 1.0):
 		release()
 		return
 	held.request_update_hold(target, _turn_target())
 	_update_arc()
+
+
+## Grube rękawice: drobiazg łapie się z opóźnieniem. Zwraca, czy właśnie po niego sięga.
+var _fumble: float = -1.0
+
+
+func _gloves_fumble(player: Player, delta: float) -> bool:
+	if player == null or not player.gear.wears("rekawice"):
+		return false
+	if Input.is_action_just_pressed("grab") and looked_at != null and looked_at.mass < GearHands.GLOVE_SMALL:
+		_fumble = GearHands.GLOVE_DELAY
+	if _fumble < 0.0:
+		return false
+	_fumble -= delta
+	if not Input.is_action_pressed("grab") or looked_at == null:
+		_fumble = -1.0
+	elif _fumble < 0.0:
+		_begin_grab(looked_at, _look_hit_position)
+	return true
 
 
 ## Złapana stojąca rzecz z ogrodu: czekamy, aż host zamieni ją w przedmiot, i wtedy chwyt.
@@ -259,7 +286,7 @@ func is_turning() -> bool:
 func turn_held(relative: Vector2, sens: float) -> bool:
 	if not is_turning():
 		return false
-	var k: float = sens * turn_sensitivity
+	var k: float = sens * turn_sensitivity * ((owner as Player).gear.turn_mult() if owner is Player else 1.0)
 	_add_turn(Quaternion(Vector3.UP, relative.x * k) * Quaternion(camera.global_basis.x.normalized(), relative.y * k))
 	return true
 
@@ -310,14 +337,20 @@ func mass_share() -> float:
 		return DRAG_MASS
 	if held == null or not is_instance_valid(held):
 		return 0.0
-	return held.mass / float(maxi(1, held.holder_count))
+	return held.carry_mass() / float(maxi(1, held.holder_count)) / _belt_help()
+
+
+## Pas zdejmuje część ciężaru z pleców.
+func _belt_help() -> float:
+	var player := owner as Player
+	return maxf(player.gear.force_mult(), 1.0) if player != null and player.gear != null else 1.0
 
 
 ## Kumpel puścił wspólnie niesiony mebel, a sami go nie utrzymamy - zachwianie w jego stronę.
 func _check_partner_release(player: Player) -> void:
 	var count: int = held.holder_count
 	if player != null and count < _last_holder_count and count >= 1 \
-			and held.mass * 9.8 / float(count) > max_force * 1.05:
+			and held.carry_mass() * 9.8 / float(count) > max_force * _belt_help() * 1.05:
 		player.stumble(held.global_position - player.global_position)
 	_last_holder_count = count
 
@@ -383,7 +416,10 @@ func _too_tired(share: float) -> bool:
 
 
 func _begin_grab(item: Grabbable, hit_position: Vector3) -> void:
-	if _too_tired(item.mass / float(item.holder_count + 1)):
+	if item.gear != null and item.gear.drying():
+		get_tree().call_group("hud", "show_alert", "Klej schnie, jeszcze %d s" % ceili(item.gear.dry_until - GearState.now()), "CartoonYellow")
+		return
+	if _too_tired(item.carry_mass() / float(item.holder_count + 1)):
 		return
 	held = item
 	_loose_t = -1.0

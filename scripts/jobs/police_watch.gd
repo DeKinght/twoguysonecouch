@@ -121,6 +121,10 @@ func _ticket() -> void:
 	suspicion = 0.0
 	watched = false
 	_calm = COOLDOWN
+	var gear: GearWorld = GearWorld.of(get_tree())
+	if gear != null and gear.server_consume_any("paczki") != null:
+		gear.tell("alert", [0, "Policja: pączki? No dobrze, tym razem pouczenie.", "CartoonGreen"])
+		return
 	_session().note("police_fines")
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		_rpc_ticket(fines + 1, fined + fine, fine)

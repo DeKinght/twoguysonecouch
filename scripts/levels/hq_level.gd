@@ -182,6 +182,11 @@ func _setup_runtime(layout: Node3D) -> void:
 
 	_setup_workbench(layout)
 	_setup_forklift(layout)
+	var rack := GearRack.new()  # magazyn obok hali, wschodnia ściana
+	rack.name = "GearRack"
+	rack.position = Vector3(13.58, 0.0, 5.55)
+	rack.rotation.y = -PI / 2
+	add_child(rack)
 	add_child(HQFence.new())  # murek wokół działki - stoi też wtedy, gdy nie ma miasta
 
 
@@ -508,6 +513,9 @@ func _on_job_state(pc: JobComputer) -> void:
 	if pc.accepted_job == "":
 		if world != null:
 			_park_vehicles()
+			var gear: GearWorld = GearWorld.of(get_tree())
+			if gear != null and multiplayer.is_server():
+				gear.server_cleanup(_at_hq)
 			_retire_world(world)
 			world = null
 			if ambience != null:
@@ -534,6 +542,7 @@ func _on_job_state(pc: JobComputer) -> void:
 		return
 	job = {} if free else JobCatalog.for_crew(JobCatalog.get_job(pc.accepted_job), pc.crew_size)
 	_drop_old_world()  # nazwa "World" musi być wolna dla nowego miasta
+	HelmetCam.best = {}
 	world = WorldGenerator.new()
 	world.name = "World"
 	world.job = job

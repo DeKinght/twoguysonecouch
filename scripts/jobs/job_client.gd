@@ -307,13 +307,61 @@ func _physics_process(dt: float) -> void:
 			nav.refresh_furniture(session._items)
 	_steer(pd, dt)
 	_think_t -= dt
-	if _think_t <= 0.0:
+	if _hurry_t > 0.0:
+		_hurry_t -= dt
+		pd.speed_mult *= 1.6
+	if _lure_t > 0.0 and pd.is_standing():
+		_lure_t -= dt
+		_doors_on_path(pd)
+	elif _think_t <= 0.0:
 		_think_t = THINK
 		_think(pd, session)
 	if absf(mood - _sent_mood) >= 0.5 and _sent_t <= 0.0:
 		_sent_t = 0.3
 		_sent_mood = mood
 		_send("_rpc_mood", [mood])
+
+
+# --- Sprzęt ekipy (GearWorld) -------------------------------------------------------------------
+
+var _lure_t: float = 0.0
+var _hurry_t: float = 0.0
+
+
+## Humor w górę albo w dół z powodu sprzętu (bez mnożnika charakteru) i komentarz.
+func gear_mood(delta: float, line: String) -> void:
+	_set_mood(mood + delta)
+	if line != "":
+		_say_line(line, "happy" if delta > 0.0 else "angry")
+
+
+## Kwacząca kaczka: idzie sprawdzić, co to.
+func lure(at: Vector3) -> void:
+	var pd: Pedestrian = ped()
+	if pd == null or not pd.is_standing() or _help_phase == 3:
+		return
+	if _lure_t <= 0.0:
+		_say_line("Co tu tak kwacze?", "normal")
+	_lure_t = 2.0
+	if not _moving or _goal_pt.distance_to(at) > 1.5:
+		if _flat(pd.global_position, at) > 1.4:
+			_go_to(pd, at, 1.15)
+
+
+func hurry(seconds: float) -> void:
+	_hurry_t = seconds
+
+
+## Czy punkt jest w mieszkaniu klienta (starym albo nowym).
+func is_home(p: Vector3) -> bool:
+	for nav: Variant in _navs:
+		if nav != null and (nav as HouseNav).is_inside(p):
+			return true
+	return false
+
+
+func favourite_tape() -> int:
+	return absi(hash(String(client.get("name", "")))) % GearCatalog.TAPES.size()
 
 
 # --- Ruch po siatce domu ------------------------------------------------------------------------

@@ -32,6 +32,29 @@ func _rpc_damage(peer_id: int, item_name: String, loss: int) -> void:
 	damage_recorded.emit(peer_id, item_name, loss)
 
 
+## Tylko host: klej oddał część wartości - skreśla ją z ostatnich strat tej rzeczy.
+func refund(item_name: String, amount: int) -> void:
+	if not multiplayer.is_server() or amount <= 0:
+		return
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		_rpc_refund(item_name, amount)
+	else:
+		_rpc_refund.rpc(item_name, amount)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_refund(item_name: String, amount: int) -> void:
+	for i in range(records.size() - 1, -1, -1):
+		var r: Dictionary = records[i]
+		if amount <= 0 or r["item"] != item_name:
+			continue
+		var cut: int = mini(amount, int(r["loss"]))
+		amount -= cut
+		r["loss"] = int(r["loss"]) - cut
+		if int(r["loss"]) <= 0:
+			records.remove_at(i)
+
+
 func total_lost() -> int:
 	var sum: int = 0
 	for r in records:

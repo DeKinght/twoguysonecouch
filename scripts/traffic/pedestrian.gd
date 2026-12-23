@@ -182,6 +182,8 @@ var _ground_y: float = 0.0
 var _down_still: float = 0.0
 var _immune_t: float = 0.0
 var _flee: bool = false
+## Host: tyle sekund stoi w miejscu (sprzęt ekipy: banknoty, kaczka).
+var pause_t: float = 0.0
 ## Złodziej (PedThief, tylko host): trasa po węzłach chodnika (pick_next bierze z niej po kolei),
 ## cel poza chodnikiem (idzie prosto do przedmiotu) i zajętość (bez przystawania).
 var route: Array[int] = []
@@ -494,6 +496,12 @@ func host_tick(dt: float) -> void:
 		desired = _obstacles(desired, speed, dt)
 	if state == WALK or state == CROSS:
 		desired = _avoid(desired, speed)
+	if pause_t > 0.0:  # zbiera banknoty, gapi się na kaczkę
+		pause_t -= dt
+		if state != CROSS:
+			desired = Vector3.ZERO
+		if pause_t <= 0.0 and not persistent:
+			face_on = false
 	_pass_t -= dt
 	_pass = move_toward(_pass, -PASS_OFFSET if _pass_t > 0.0 else 0.0, 0.9 * dt)
 	vel = vel.move_toward(desired, (ACCEL if _hurry_t <= 0.0 else ACCEL * 2.5) * dt)

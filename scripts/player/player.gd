@@ -193,6 +193,8 @@ var _model: CharacterModel
 var emotes: Emotes
 ## Lepkie ręce: chowanie drobnych łupów do kieszeni (przytrzymaj E).
 var pocketing: Pocketing
+## Sprzęt w kieszeniach 1 i 2 (u każdego gracza, stan od hosta).
+var gear: GearHands
 
 var is_local: bool = true
 ## "Użyj" (E) - tylko u lokalnego gracza.
@@ -304,6 +306,10 @@ func _ready() -> void:
 	pocketing.name = "Pocketing"
 	pocketing.player = self
 	add_child(pocketing)
+	gear = GearHands.new()
+	gear.name = "GearHands"
+	gear.player = self
+	add_child(gear)
 	_cam_local = camera.transform
 	_remote_prev_pos = global_position
 	ChaosTuning.apply_to(self)  # wartości ze strojenia na żywo (F4)
@@ -417,6 +423,9 @@ func _physics_process(delta: float) -> void:
 	if noclip:
 		_noclip_process(delta)
 		return
+	if gear.couch != null:
+		_couch_process(delta)
+		return
 	if Input.is_action_just_pressed("interact") and not Settings.input_blocked() and _down_timer <= 0.0:
 		_on_interact()
 	if vehicle != null:
@@ -479,6 +488,7 @@ func _physics_process(delta: float) -> void:
 		if _down_timer > 0.0:
 			speed = 0.0  # leżymy (bez ragdolla): sunąc hamujemy do zera
 		_apply_horizontal_motion(dir * speed, delta)
+		gear.tether(delta)
 
 	# Gracze się nie przenikają: stojący zderza się z innymi stojącymi i z leżącymi (ich
 	# ragdollem - wchodząc w leżącego, popychamy go). Ciągnięty przez nas kumpel nie blokuje.
@@ -501,7 +511,8 @@ func _physics_process(delta: float) -> void:
 	if global_position.y < fall_respawn_y or not global_position.is_finite():
 		_respawn()
 		return
-	if not was_on_floor and is_on_floor() and vy_before < -fall_knockdown_speed and _knock_immune <= 0.0 \
+	var cushioned: bool = _down_timer <= 0.0 and is_on_floor() and _land_on_gear(vy_before)
+	if not cushioned and not was_on_floor and is_on_floor() and vy_before < -fall_knockdown_speed and _knock_immune <= 0.0 \
 			and _down_timer <= 0.0:
 		knock_down(Vector3.ZERO, down_duration)
 	_check_collisions_chaos(hvel_before)
@@ -527,6 +538,43 @@ func _physics_process(delta: float) -> void:
 	if _held_down:
 		interact_hint = "[%s]  %s" % [Settings.event_text("jump"), "Zeskocz z wideł" if _on_forks else "Wyrwij się"]
 	_update_model(false)
+
+
+## Trampolina albo materac pod nogami: odbija i chroni przed glebą.
+func _land_on_gear(vy: float) -> bool:
+	for i in get_slide_collision_count():
+		var prop := get_slide_collision(i).get_collider() as GearProp
+		if prop != null and get_slide_collision(i).get_normal().y > 0.5 and prop.player_landed(self, vy):
+			return true
+	return false
+
+
+## Przebrany za kanapę: jest tam, gdzie ona.
+func _couch_process(delta: float) -> void:
+	gear.couch_process(delta)
+	_update_stamina(delta, false, false)
+	_apply_height(crouch_height)
+	net_position = global_position
+	net_yaw = rotation.y
+	net_pitch = _pitch
+	net_height = _capsule.height
+	net_down = false
+	net_on_floor = true
+	net_holding = false
+	interact_hint = ""
+
+
+## Dźwięk czynności ze sprzętem (np. owijanie folią) - słyszą go wszyscy.
+func request_gear_sound(sound_name: String) -> void:
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		rpc_gear_sound(sound_name)
+	else:
+		rpc_gear_sound.rpc(sound_name)
+
+
+@rpc("authority", "call_local", "unreliable")
+func rpc_gear_sound(sound_name: String) -> void:
+	GearFx.sound(get_tree(), sound_name.get_file(), global_position + Vector3.UP, -3.0, randf_range(0.95, 1.08))
 
 
 ## Ruch poziomy z bezwładnością: rozpęd, poślizg przy hamowaniu ze sprintu, szerokie
@@ -792,7 +840,7 @@ func request_knockdown(impulse: Vector3, duration: float, hit_height: float = -1
 func take_hit(impulse: Vector3, duration: float, hit_height: float = -1.0) -> bool:
 	if not is_local or _down_timer > 0.0 or _stumble_timer > 0.0 or vehicle != null:
 		return false
-	if randf() < knock_chance:
+	if randf() < knock_chance * gear.knock_mult():
 		knock_down(impulse, duration, hit_height)
 		return true
 	stumble(impulse)
@@ -876,6 +924,12 @@ func _update_stamina(delta: float, sprinting: bool, jumped: bool) -> void:
 		drain += stamina_carry_drain * over * over * (1.0 if moving else stamina_hold_still)
 	if jumped:
 		stamina = maxf(0.0, stamina - stamina_jump_cost)
+		_stamina_rest = 0.0
+	if gear.drunk():
+		drain = 0.0  # „Dźwig” trzyma na nogach
+		_stamina_rest = stamina_regen_delay
+	elif gear.winded():
+		stamina = minf(stamina, 0.3)
 		_stamina_rest = 0.0
 	if drain > 0.0:
 		stamina = maxf(0.0, stamina - drain * delta)
@@ -1564,9 +1618,9 @@ func _remote_update(delta: float) -> void:
 		_update_model(true)
 		visible = not van.hides_occupants()  # w kabinie vana nikogo nie widać (nieprzezroczyste szyby)
 		return
-	visible = true
-	collision.disabled = false
-	collision_layer = 0 if net_down else PLAYERS_LAYER  # leżący nie blokuje innych
+	visible = gear.couch == null
+	collision.disabled = gear.couch != null
+	collision_layer = 0 if net_down or gear.couch != null else PLAYERS_LAYER  # leżący nie blokuje innych
 	head.rotation.y = 0.0
 	if not net_position.is_finite():
 		return  # uszkodzony stan z sieci - zostajemy w ostatnim dobrym miejscu
@@ -1604,7 +1658,7 @@ func _setup_sync() -> void:
 ## Koło emotek i przerywanie emotki (własna postać, co klatkę fizyki).
 func _update_emotes() -> void:
 	var steady: bool = _down_timer <= 0.0 and _stumble_timer <= 0.0 and _air_time < 0.25
-	var can_start: bool = steady and not _crouching and not grabber.is_holding() and not grabber.is_dragging()
+	var can_start: bool = steady and not gear.in_hand() and not _crouching and not grabber.is_holding() and not grabber.is_dragging()
 	emotes.local_input(can_start)
 	if emotes.is_playing() and (not steady or _move_input != Vector2.ZERO or _jump_pressed or _crouch_held
 			or grabber.is_holding() or Input.is_action_just_pressed("grab")):
@@ -1836,7 +1890,7 @@ func _update_interaction() -> void:
 	if grabber.is_dragging():
 		interact_hint = "Ciągniesz: %s" % Net.get_player_name(grabber.dragged.get_multiplayer_authority())
 		return
-	if grabber.is_holding() or _down_timer > 0.0:
+	if grabber.is_holding() or _down_timer > 0.0 or gear.in_hand():
 		return
 	if grabber.looked_player != null:
 		interact_hint = "[%s]  Złap: %s" % [Settings.event_text("grab"),

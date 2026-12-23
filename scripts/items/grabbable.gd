@@ -119,6 +119,8 @@ var holders: Dictionary = {}
 var last_holder_id: int = 0
 
 var net_sync: MultiplayerSynchronizer
+## Sprzęt przyczepiony do rzeczy (folia, taśma, wózek...) - null, dopóki nikt nic nie przyczepił.
+var gear: GearState = null
 
 ## Niesie go pieszy-złodziej (PedThief): pozycję co klatkę daje jego ręka - u każdego gracza
 ## z jego własnej kopii pieszego. Na hoście ciało jest wtedy zamrożone (kinematyczne).
@@ -137,6 +139,8 @@ var _overlay: StandardMaterial3D
 var _prev_velocity: Vector3 = Vector3.ZERO
 var _last_hit_time: float = -10.0
 var _hit_peak: float = 0.0
+var _soft_tick: int = -100
+var _hit_soft: float = 1.0           ## folia: taka część szkody przechodzi
 const IMPACT_NOISE: float = 0.35     ## mniejsza zmiana prędkości w jednej klatce to tarcie i osiadanie
 var _known_dv: Vector3 = Vector3.ZERO
 var _impact: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]   ## ostatnie trzy klatki
@@ -437,7 +441,7 @@ func rpc_push(impulse: Vector3) -> void:
 # --- Logika hosta: chwyt ------------------------------------------------------------
 
 func _server_begin_hold(peer_id: int, local_point: Vector3, target: Vector3) -> void:
-	if _destroyed:
+	if _destroyed or (gear != null and gear.drying()):
 		return
 	if freeze:
 		freeze = false  # zerwany ze ściany / sufitu
@@ -666,21 +670,36 @@ func _server_apply_holds() -> void:
 		var point_velocity: Vector3 = linear_velocity + angular_velocity.cross(r)
 		# Podtrzymanie swojej części ciężaru + sprężyna do celu - razem do siły gracza: za ciężkie
 		# (na tylu trzymających) zostaje na ziemi albo opada, a nie wisi metr pod rękami.
-		var share: float = mass / float(holders.size())
+		var whole: float = mass
+		if gear != null and is_instance_valid(gear.partner):
+			whole += gear.partner.mass
+		var share: float = whole / float(holders.size())
+		var force_max: float = grip.max_force * player.gear.force_mult()
 		var support: Vector3 = Vector3.UP * share * _gravity()
-		if on_wheels and support.y > grip.max_force:
+		if (on_wheels or (gear != null and gear.rolls())) and support.y > force_max:
 			support = Vector3.ZERO  # nie do udźwignięcia: cała siła idzie w pchanie po podłodze
 		# Ciężkie rzeczy bez bujania na sprężynie: tłumienie rośnie z masą (ok. połowa krytycznego).
-		var damping: float = maxf(grip.damping, 0.9 * sqrt(grip.stiffness * share))
+		var damping: float = maxf(grip.damping, 0.9 * sqrt(grip.stiffness * (carry_mass() / float(holders.size()) if gear != null else share)))
 		var force: Vector3 = support + error * grip.stiffness - point_velocity * damping
-		shoved(force.limit_length(grip.max_force) / mass * get_physics_process_delta_time())
+		shoved(force.limit_length(force_max) / mass * get_physics_process_delta_time())
 		var rot: Quaternion = h.get("rot", LOOSE)
 		if rot == LOOSE:
-			apply_force(force.limit_length(grip.max_force), r)
+			apply_force(force.limit_length(force_max), r)
+			if holders.size() > 1 and player.gear.buddy != 0 and holders.has(player.gear.buddy):
+				_level()
 		else:
 			# Ustawiona rękami: ciężar bierzemy pod środek (nie zwisa z chwytu), a obrót goni cel.
-			apply_central_force(force.limit_length(grip.max_force))
-			apply_torque(_turn_torque(rot).limit_length(grip.turn_torque))
+			apply_central_force(force.limit_length(force_max))
+			apply_torque(_turn_torque(rot).limit_length(grip.turn_torque * player.gear.turn_mult()))
+
+
+## Niesiona na pasach: podpierana z obu stron, więc trzyma się prosto.
+func _level() -> void:
+	for axis: Vector3 in [global_basis.x, global_basis.y, global_basis.z]:
+		if absf(axis.y) > 0.72:
+			var lean: Vector3 = (axis * signf(axis.y)).cross(Vector3.UP)
+			apply_torque(get_inverse_inertia_tensor().inverse() * (lean * 24.0 - angular_velocity * 3.0))
+			return
 
 
 ## Moment, który obraca rzecz do ustawienia rot (sprężyna z tłumieniem krytycznym).
@@ -715,6 +734,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			_try_knock_player(other as Player)
 		elif other is Pedestrian and (other as Pedestrian).persistent:
 			_hit_client(other as Pedestrian, state.get_contact_collider_position(i))  # klient zlecenia: popchnięty albo przewrócony
+		elif other is GearProp and (other as GearProp).softens(self, _prev_velocity):
+			_soft_tick = Engine.get_physics_frames()  # materac, trampolina
 		else:
 			solid = true
 	var max_dv: float = _measure_impact(state, solid)
@@ -752,7 +773,15 @@ func _measure_impact(state: PhysicsDirectBodyState3D, solid: bool) -> float:
 	var jolt: Vector3 = (change - state.total_gravity * state.step - _known_dv).limit_length(change.length())
 	_known_dv = Vector3.ZERO
 	_impact = [_impact[1], _impact[2], jolt if jolt.length() > IMPACT_NOISE else Vector3.ZERO]
+	if tick - _soft_tick <= 3:
+		_impact = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+		return 0.0
 	return (_impact[0] + _impact[1] + _impact[2]).length() if tick - _solid_tick <= 2 else 0.0
+
+
+## Ile kilogramów trzeba nieść: z przyklejoną rzeczą, bez tego, co bierze na siebie wózek.
+func carry_mass() -> float:
+	return gear.carry_mass() if gear != null else mass
 
 
 ## Ktoś celowo zmienił prędkość (rzut, popchnięcie, widły) - to nie jest uderzenie.
@@ -786,7 +815,8 @@ func _apply_damage(excess_speed: float, now: float) -> void:
 	else:
 		_last_hit_time = now
 		_hit_peak = excess_speed
-	var loss: float = excess_speed * damage_part * _max_value * (100.0 / maxf(durability, 1.0))
+		_hit_soft = gear.absorb(excess_speed) if gear != null else 1.0
+	var loss: float = excess_speed * damage_part * _max_value * (100.0 / maxf(durability, 1.0)) * _hit_soft
 	var loss_int: int = mini(roundi(loss), roundi(value))
 	if loss_int <= 0:
 		return

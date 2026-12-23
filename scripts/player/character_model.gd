@@ -598,3 +598,90 @@ func _retarget(src: Animation, sk_path: String, absolute_hips: bool) -> Animatio
 		out.track_set_path(nt, NodePath(sk_path + ":" + bone_nm))
 		out.rotation_track_insert_key(nt, 0.0, skeleton.get_bone_rest(i).basis.get_rotation_quaternion())
 	return out
+
+
+# --- Kask (pistolet na piłeczki, kask z kamerką) ---------------------------------------------------------
+
+const WORKER_DIR: String = "res://assets/characters/worker/"
+
+var _full_mesh: Mesh
+var _bald: Node3D
+
+
+## Robotnik bez swojego żółtego kasku: łysina, oczy i trzy włosy.
+func set_helmet(on: bool) -> void:
+	if _imported == null or on == (_bald == null):
+		return
+	var body := _imported.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	if on:
+		body.mesh = _full_mesh
+		body.set_surface_override_material(0, null)
+		_bald.queue_free()
+		_bald = null
+		return
+	_full_mesh = body.mesh
+	var mat: Material = _full_mesh.surface_get_material(0)
+	body.mesh = load(WORKER_DIR + "bez_kasku.res")
+	body.set_surface_override_material(0, mat)
+	_bald = Node3D.new()
+	_bald.top_level = true
+	add_child(_bald)
+	_ball(Vector3(0, -0.02, -0.005), Vector3(0.44, 0.42, 0.43), Color("fbd0b0"))
+	for s: float in [-1.0, 1.0]:
+		_ball(Vector3(s * 0.062, -0.005, 0.187), Vector3(0.075, 0.09, 0.05), Color.WHITE)
+		_ball(Vector3(s * 0.058, -0.01, 0.209), Vector3(0.032, 0.042, 0.02), Color("2a1c16"))
+	for i in 3:
+		var hair := _ball(Vector3((i - 1) * 0.02, 0.215, 0.0), Vector3(0.008, 0.075, 0.008), Color("2a1c16"))
+		hair.rotation.z = (i - 1) * -0.45
+	for mi: Node in _bald.get_children():
+		(mi as MeshInstance3D).layers = body.layers
+	_place_bald()
+
+
+func _ball(at: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	mesh.radial_segments = 24
+	mesh.rings = 12
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 0.75
+	mesh.material = mat
+	mi.mesh = mesh
+	mi.position = at
+	mi.scale = size
+	_bald.add_child(mi)
+	return mi
+
+
+## Układ głowy: środek łysiny, przód +Z (jak model przed obrotem).
+func head_frame() -> Transform3D:
+	var bone: int = skeleton.find_bone(_head_bone)
+	var turn: Transform3D = skeleton.get_bone_global_pose(bone) * skeleton.get_bone_global_rest(bone).affine_inverse()
+	return skeleton.global_transform * turn * Transform3D(Basis(), HEAD_CENTER)
+
+
+const HEAD_CENTER: Vector3 = Vector3(0, 1.50, 0.0)
+
+
+func _place_bald() -> void:
+	if _bald != null:
+		_bald.global_transform = head_frame()
+
+
+func _process(_delta: float) -> void:
+	_place_bald()
+
+
+## Kask robotnika jako osobny przedmiot (do zrzucenia z głowy).
+func helmet_copy() -> Node3D:
+	if _imported == null:
+		return null
+	var body := _imported.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var mi := MeshInstance3D.new()
+	mi.mesh = load(WORKER_DIR + "kask.res")
+	mi.material_override = body.get_active_material(0)
+	mi.scale = Vector3.ONE * IMPORTED_SCALE
+	return mi
