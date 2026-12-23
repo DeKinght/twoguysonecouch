@@ -37,4 +37,4 @@ Stan: `-` nie zaczęte, `bryła` budynek z wnętrzem bez mebli, `gra` losuje si�
 | **Ostatnia Przeprowadzka** | Dom pogrzebowy | Trumna musi jechać poziomo. Przechylisz (27°) i wieko się otwiera (-10% za każdym razem) | gra |
 | **Dieta Cud** | Siłownia | Małe, ale absurdalnie ciężkie hantle, sztangi toczą się po schodach | gra |
 | **Zwierzyniec** | Sklep zoologiczny | Akwaria się wylewają, klatki się otwierają, trzeba łapać uciekinierów | gra |
-| **Nawiedzona Okazja** | Stary dwór | Drzwi same się zamykają, meble wracają na miejsce | - |
+| **Nawiedzona Okazja** | Stary dwór | Drzwi same się zamykają, a duch Hieronim odnosi meble zostawione bez opieki (złapany mebel puszcza) | gra |

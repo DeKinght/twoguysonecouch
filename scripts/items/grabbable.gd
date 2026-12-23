@@ -115,6 +115,8 @@ var net_sync: MultiplayerSynchronizer
 ## z jego własnej kopii pieszego. Na hoście ciało jest wtedy zamrożone (kinematyczne).
 var carrier: Pedestrian = null
 var _carry_from: Transform3D
+## Niesie go duch (Haunting): zamrożony i bez zderzeń, ale gracz może go złapać i odebrać.
+var haunted: bool = false
 var _carry_k: float = 1.0
 
 var _base_angular_damp: float
@@ -253,6 +255,29 @@ func set_carrier(ped: Pedestrian) -> void:
 			freeze = true
 	else:
 		_end_carry()
+
+
+## Duch bierze przedmiot (true) albo puszcza (false). Wołane u wszystkich; przesuwa go host.
+func set_haunted(on: bool) -> void:
+	if haunted == on:
+		return
+	haunted = on
+	if not on:
+		_end_carry()
+		return
+	if _carry_layers.x < 0:
+		_carry_layers = Vector2i(collision_layer, collision_mask)
+	collision_layer = CARRIED_LAYER
+	collision_mask = 0
+	if multiplayer.is_server():
+		var here: Transform3D = global_transform
+		freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+		freeze = true
+		global_transform = here  # bez tego silnik cofa ciało tam, gdzie ustawiono je ostatnio
+
+
+func is_in_cargo() -> bool:
+	return _in_cargo
 
 
 ## Koniec niesienia: wracają kolizje, przedmiot ląduje w wolnym miejscu (nie w płocie, ścianie

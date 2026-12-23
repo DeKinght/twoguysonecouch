@@ -163,6 +163,14 @@ Wytrzymałość 100 = norma, im mniej, tym łatwiej coś uszkodzić. Modele: `to
 | Buda willowa | `m_buda` | `buda_willa` | 1,08 x 1,12 x 0,97 | 34-48 | 500-2200 | 130 | Sklep zoologiczny |
 | Drapak z kotem | `m_drapak` | `drapak` | 0,73 x 1,61 x 0,61 | 20-29 | 400-1700 | 90 | Sklep zoologiczny |
 | Karma 15 kg | `m_karma` | `karma_dla_psa` | 0,46 x 0,71 x 0,27 | 15-16 | 80-260 | 200 | Sklep zoologiczny |
+| Kanapa, która ziewa | `m_kanapa_duch` | `kanapa_nawiedzona` | 2,08 x 1,48 x 0,90 | 58-78 | 2200-7200 | 90 | Stary dwór |
+| Kufer z zębami | `m_mimik` | `kufer_mimik` | 1,09 x 0,93 x 0,74 | 32-46 | 900-3600 | 120 | Stary dwór |
+| Zbroja z zegarkiem | `m_zbroja` | `zbroja` | 1,01 x 2,16 x 0,57 | 44-62 | 2600-8600 | 140 | Stary dwór |
+| Lustro z lokatorem | `m_lustro_duch` | `lustro_duch` | 1,00 x 1,83 x 0,57 | 24-34 | 1300-4600 | 35 | Stary dwór |
+| Lalka na bujaku | `m_lalka` | `lalka_bujana` | 0,57 x 1,12 x 0,86 | 9-14 | 500-2300 | 60 | Stary dwór |
+| Gargulec domowy | `m_gargulec` | `gargulec` | 0,77 x 0,89 x 0,50 | 58-82 | 900-3400 | 260 | Stary dwór |
+| Kociołek z ogórkową | `m_kociolek` | `kociolek` | 0,69 x 0,93 x 0,64 | 28-40 | 400-1700 | 200 | Stary dwór |
+| Księga zaklęć | `m_ksiega` | `ksiega_zaklec` | 0,74 x 1,03 x 0,58 | 17-25 | 1500-5600 | 90 | Stary dwór |
 
 ## Gotowe z `nowe_assety`, używane w zleceniach
 

@@ -735,6 +735,52 @@ def wanted():
     return im
 
 
+def ancestor(kind):
+    """Portret przodka: babka z wąsem, hrabia bez głowy, kot z monoklem."""
+    im, d = sheet((58, 44, 40, 255), seed=4); G = (196, 154, 66, 255); SK = (226, 190, 160, 255)
+    for i in range(9):
+        E(d, 256, 250, 236 - i * 14, 236 - i * 14, (58 + i * 7, 44 + i * 6, 40 + i * 3, 255))
+    if kind == 0:
+        E(d, 256, 470, 176, 130, (70, 40, 80, 255)); E(d, 256, 232, 88, 104, SK); E(d, 256, 150, 104, 62, (206, 204, 210, 255)); E(d, 256, 92, 44, 38, (206, 204, 210, 255))
+        for q in (-1, 1):
+            E(d, 256 + q * 92, 206, 26, 60, (206, 204, 210, 255)); E(d, 256 + q * 34, 226, 19, 15, (252, 250, 240, 255)); E(d, 256 + q * 38, 228, 8, 10, INKD)
+            d.line([((256 + q * 62) * K, 192 * K), ((256 + q * 16) * K, 206 * K)], fill=(120, 112, 116, 255), width=9 * K); E(d, 256 + q * 30, 284, 32, 11, (150, 144, 150, 255))
+        E(d, 256, 258, 13, 20, (206, 160, 130, 255)); d.arc([228 * K, 300 * K, 284 * K, 330 * K], 200, 340, fill=(140, 50, 50, 255), width=6 * K); E(d, 256, 372, 20, 24, G); E(d, 256, 372, 12, 15, (60, 130, 90, 255))
+    elif kind == 1:
+        E(d, 256, 470, 190, 160, (40, 60, 56, 255)); R(d, 214, 262, 298, 330, (240, 236, 224, 255), 16)
+        for q in (-1, 1):
+            d.polygon([(256 * K, 330 * K), ((256 + q * 66) * K, 300 * K), ((256 + q * 56) * K, 366 * K)], fill=RED)
+        E(d, 372, 396, 58, 66, SK); E(d, 372, 346, 58, 26, (70, 46, 34, 255))                     # głowa pod pachą
+        for q in (-1, 1):
+            E(d, 372 + q * 21, 388, 11, 11, (252, 250, 240, 255)); E(d, 372 + q * 21, 389, 5, 6, INKD); E(d, 372 + q * 17, 420, 20, 7, (70, 46, 34, 255))
+        d.arc([352 * K, 418 * K, 392 * K, 440 * K], 20, 160, fill=(140, 50, 50, 255), width=5 * K)
+        d.arc([286 * K, 330 * K, 460 * K, 500 * K], 100, 200, fill=(52, 78, 72, 255), width=34 * K)
+    else:
+        E(d, 256, 470, 170, 130, (110, 34, 40, 255)); E(d, 256, 250, 108, 98, (62, 60, 68, 255))
+        for q in (-1, 1):
+            d.polygon([((256 + q * 100) * K, 214 * K), ((256 + q * 96) * K, 110 * K), ((256 + q * 26) * K, 168 * K)], fill=(62, 60, 68, 255)); E(d, 256 + q * 42, 240, 26, 26, (226, 196, 70, 255)); E(d, 256 + q * 42, 240, 7, 20, INKD)
+            for i in (-1, 0, 1):
+                d.line([((256 + q * 30) * K, 292 * K), ((256 + q * 140) * K, (292 + i * 22) * K)], fill=CREAM, width=4 * K)
+        d.arc([252 * K, 194 * K, 344 * K, 286 * K], 0, 360, fill=G, width=8 * K); d.line([(342 * K, 250 * K), (366 * K, 400 * K)], fill=G, width=4 * K); E(d, 256, 282, 13, 9, (220, 130, 130, 255)); E(d, 256, 372, 30, 18, CREAM)
+    return im
+
+
+HAUNTED = [
+    lambda: banner([(150, "NA SPRZEDAŻ", 68, "hud", None), (250, "OKAZJA!", 104, "hud", YEL), (330, "cisza, spokój,", 48, "handwriting", None), (386, "sąsiedzi nie żyją", 48, "handwriting", None)], (110, 40, 44, 255)),
+    lambda: ancestor(0), lambda: ancestor(1), lambda: ancestor(2),
+    lambda: banner([(176, "DUCH", 118, "hud", None), (290, "wliczony w cenę", 58, "hud", YEL), (366, "(nie do zwrotu)", 50, "handwriting", None)], (60, 44, 84, 255)),
+    lambda: notice("REGULAMIN", ["Po północy", "nie wyć.", "To dotyczy", "też gości."], INKD, 62),
+    lambda: notice("PRZECIĄGI", ["Drzwi zamykają", "się same.", "To nie wiatr.", "To Hieronim."], (60, 44, 84, 255), 58),
+    lambda: notice("MEBLE", ["wracają same", "na miejsce.", "Nie pilnować.", "Wstydzą się."], (40, 84, 60, 255), 56),
+    lambda: notice("ZAKLĘCIA", ["1. Abrakadabra", "2. Hokus pokus", "3. Kanapo, idź!", "(nie działa)"], RED, 56),
+    lambda: banner([(200, "NIE KARMIĆ", 82, "hud", None), (302, "kufra", 96, "hud", YEL), (376, "już jadł", 50, "handwriting", None)], RED),
+    lambda: notice("DYPLOM", ["Najlepszy Duch", "roku 1887.", "Drugi nie", "przyszedł."], (150, 110, 30, 255), 58),
+    lambda: notice("WI-FI", ["sieć: ZAŚWIATY", "hasło: buuuuu", "(pięć u)", "zasięg: słaby"], (30, 100, 150, 255), 58),
+    lambda: banner([(208, "OCZY", 128, "hud", INKD), (320, "(oliwki)", 78, "handwriting", RED)], CREAM),
+    lambda: banner([(178, "ELIKSIR", 100, "hud", None), (286, "ogórkowa", 82, "hud", YEL), (362, "zostało od wtorku", 48, "handwriting", None)], (40, 84, 60, 255)),
+    lambda: plate("BIBLIOTEKA", "cisza, bo budzi się", (60, 44, 84, 255)),
+    lambda: plate("GABINET", "hrabia nie żyje, pukać", (60, 44, 84, 255)),
+]
 ZOO = [
     paw_sign,
     wanted,
@@ -808,7 +854,7 @@ SCRAP = [
     lambda: plate("OPONY", "letnie. Już wszystkie", (92, 58, 36, 255)),
     lambda: banner([(230, "10 zł", 170, "hud", INKD), (350, "za dwa", 56, "handwriting", (150, 38, 34, 255))], CREAM),
 ]
-SHEETS = {"zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+SHEETS = {"dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def main():

@@ -1,4 +1,4 @@
-# Tekstury do zleceń - prompty do Gemini (253 sztuk)
+# Tekstury do zleceń - prompty do Gemini (269 sztuk)
 
 Każdy prompt działa sam: skopiuj cały blok. Jeden prompt = jeden obraz, proporcje **1:1**, najlepiej 2K.
 
@@ -1582,4 +1582,104 @@ A cream paper notice pinned with a brass pin, coloured header bar with the word 
 
 ```text
 A flat horizontal sign with rounded corners, magenta pink background: huge cream "FRYZJER", yellow "dla psów", handwriting "pan też siada". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+## P. Stary dwór: portrety, kartki i tabliczki (16)
+
+Tło magentowe, jak wyżej.
+
+### 254. `dwor_0.png` - tablica agenta (1:1)
+
+```text
+A flat horizontal sign with rounded corners, dark red background: cream "NA SPRZEDAŻ", huge yellow "OKAZJA!", handwriting "cisza, spokój, sąsiedzi nie żyją". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 255. `dwor_1.png` - portret babki (1:1)
+
+```text
+A square old oil portrait, funny cartoon, dark brown background with a soft glow: a stern grandmother with a big grey bun, angry eyebrows AND a magnificent grey moustache, purple dress, green brooch. No frame. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 256. `dwor_2.png` - portret hrabiego (1:1)
+
+```text
+A square old oil portrait, funny cartoon, dark brown background with a soft glow: a headless count in a green tailcoat with a white collar and red bow tie, holding his own cheerful moustached head under his arm. No frame. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 257. `dwor_3.png` - portret kota (1:1)
+
+```text
+A square old oil portrait, funny cartoon, dark brown background with a soft glow: a very dignified dark grey cat in a dark red velvet coat, golden monocle with a chain. No frame. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 258. `dwor_4.png` - duch w cenie (1:1)
+
+```text
+A flat horizontal sign with rounded corners, dark purple background: huge cream "DUCH", yellow "wliczony w cenę", handwriting "(nie do zwrotu)". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 259. `dwor_5.png` - regulamin (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "REGULAMIN", below handwritten black lines: "Po północy", "nie wyć.", "To dotyczy", "też gości.". Black header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 260. `dwor_6.png` - przeciągi (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "PRZECIĄGI", below handwritten black lines: "Drzwi zamykają", "się same.", "To nie wiatr.", "To Hieronim.". Dark purple header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 261. `dwor_7.png` - meble (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "MEBLE", below handwritten black lines: "wracają same", "na miejsce.", "Nie pilnować.", "Wstydzą się.". Dark green header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 262. `dwor_8.png` - zaklęcia (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "ZAKLĘCIA", below handwritten black lines: "1. Abrakadabra", "2. Hokus pokus", "3. Kanapo, idź!", "(nie działa)". Red header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 263. `dwor_9.png` - kufer (1:1)
+
+```text
+A flat horizontal sign with rounded corners, red background: cream "NIE KARMIĆ", huge yellow "kufra", handwriting "już jadł". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 264. `dwor_10.png` - dyplom (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "DYPLOM", below handwritten black lines: "Najlepszy Duch", "roku 1887.", "Drugi nie", "przyszedł.". Old gold header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 265. `dwor_11.png` - wi-fi (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "WI-FI", below handwritten black lines: "sieć: ZAŚWIATY", "hasło: buuuuu", "(pięć u)", "zasięg: słaby". Blue header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 266. `dwor_12.png` - oczy (1:1)
+
+```text
+A flat horizontal sign with rounded corners, cream background: huge black "OCZY", red handwriting "(oliwki)". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 267. `dwor_13.png` - eliksir (1:1)
+
+```text
+A flat horizontal sign with rounded corners, dark green background: huge cream "ELIKSIR", yellow "ogórkowa", handwriting "zostało od wtorku". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 268. `dwor_14.png` - biblioteka (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, dark purple background, big cream text "BIBLIOTEKA" and smaller "cisza, bo budzi się". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 269. `dwor_15.png` - gabinet (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, dark purple background, big cream text "GABINET" and smaller "hrabia nie żyje, pukać". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```
