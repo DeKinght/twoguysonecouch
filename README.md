@@ -367,8 +367,16 @@ wskazywany na kompasie w HUD-zie. Modele rysowane przez MultiMesh (kilkadziesią
   i `scripts/levels/building_catalog.gd` (obrys, wysokość, drzwi, kolizje, dozwolone kolory - pliku nie poprawiać ręcznie).
   Domy: `houses.py`, śródmieście: `town.py`, zakłady: `industry.py`, dodatki: `shed.py`, szyldy i plakaty: `signs.py`.
 - Modele są w metrach (skala 1, front = -Z) i szyte na szerokość działki; drzwi mają ok. 2,1 m. Nic nie jest skalowane.
-- Jeden wspólny materiał (`shaders/building.gdshader`): cegła, dachówka, tynk, blacha i wnętrza za szybami liczone
+- Jeden wspólny materiał (`shaders/building.gdshader`): cegła, dachówka, tynk, blacha i wnętrza sklepów liczone
   w shaderze. Kolor ścian, dachu, akcentów i szyld losuje miasto osobno dla każdego budynku (`building_look`).
+- Okna mieszkań (slot `glass`, `window_glass` w `shaders/building.gdshaderinc`): za szybą jest zdjęcie jednego z 16 pokoi
+  umeblowanych modelami z gry, z głębią (z boku widać, co stoi za czym), a przed nim losowo: firanka (4 koronki), zasłony
+  (5 wzorów, 10 par kolorów), roleta, żaluzja, zazdrostka, rzadko gazety, folia na upał albo panterka; na parapecie kwiatki,
+  krasnal, papuga, czasem sąsiad. W części mieszkań pali się światło, miga telewizor albo trwa impreza. Szyba odbija niebo
+  i dachy, więc widać przez nią słabiej. Małe szybki (drzwi, garaż) mają szkło ornamentowe, a zakłady (`look.w` od 256)
+  żaluzje i kartony zamiast firanek. Wszystko wynika z `UV.y` okna i ziarna budynku, więc u obu graczy jest takie samo.
+  Tekstury `okna_*` w `assets/models/buildings`: pokoje i parapety renderuje `tools/preview/window_rooms.tscn` (tam lista
+  mebli), składa je i rysuje tkaniny `tools/textures/windows.py`. Podgląd ściany okien: `tools/preview/window_wall.tscn`.
 - Siatka `detail` (balustrady, klamki, lampy...) znika z daleka i nie rzuca cienia; `body` widać zawsze.
 - Na mapach składanych ręcznie: skrypt `building_prop.gd` (`BuildingProp` - nazwa modelu i `look`), jak na "Osiedlu".
 - Sprawdzanie: `tools/preview/building_preview.tscn` (zdjęcie każdego modelu), `city_preview.tscn` (ujęcia miasta

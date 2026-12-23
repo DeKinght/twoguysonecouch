@@ -924,8 +924,11 @@ static func building_look(building: String, rng: RandomNumberGenerator) -> Color
 	var info: Dictionary = BuildingCatalog.DATA[building]
 	var walls: Array = info["walls"]
 	var roofs: Array = info["roofs"]
-	return Color(walls[rng.randi_range(0, walls.size() - 1)], roofs[rng.randi_range(0, roofs.size() - 1)],
+	var look := Color(walls[rng.randi_range(0, walls.size() - 1)], roofs[rng.randi_range(0, roofs.size() - 1)],
 			rng.randi_range(0, 7), rng.randi_range(0, 255))
+	if info["kind"] == "ind":
+		look.a += 256.0  # zakład: w oknach żaluzje i kartony zamiast firanek
+	return look
 
 
 ## Stawia budynek (model + kolizja) tak, żeby środek jego obrysu wypadł w `place`.
