@@ -120,7 +120,13 @@ func _ready() -> void:
 	_tune_rendering()
 	# Przed super(): sam host zgłasza gotowość już tam. Odroczone, bo sprzęt powstaje w super().
 	Net.all_ready.connect(func() -> void: _restore_kit.call_deferred(), CONNECT_ONE_SHOT)
+	if not multiplayer.is_server():
+		Company.bankrupt = false  # stan poprzedniej firmy; aktualny zaraz przyśle host
+	Company.changed.connect(_check_bankrupt)  # też stan z zapisu i od hosta
+	Company.day_started.connect(func(paid: int) -> void: _loan_screen("night", paid))
+	Company.loan_paid_off.connect(func() -> void: _loan_screen("won"))
 	super()
+	_check_bankrupt.call_deferred()
 	var gear: GearWorld = GearWorld.of(get_tree())
 	gear.home = ShopRoom.OURS
 	gear.at_home = _at_hq
@@ -128,6 +134,21 @@ func _ready() -> void:
 		_restore_kit.call_deferred()
 	if multiplayer.is_server():
 		_schedule_flicker()
+
+
+func _check_bankrupt() -> void:
+	if Company.bankrupt and is_inside_tree() and get_tree().get_first_node_in_group("loan_screen") == null:
+		_loan_screen("bankrupt")
+
+
+func _loan_screen(kind: String, paid: int = 0) -> void:
+	var pc := get_node_or_null("Computer") as JobComputer
+	if pc != null:
+		pc.close_screen()
+	var screen := LoanScreen.new()
+	screen.kind = kind
+	screen.paid = paid
+	add_child(screen)
 
 
 ## Host: kupiony sprzęt z zapisu firmy wraca do Siedziby.
@@ -501,8 +522,9 @@ func _rpc_flicker(index: int) -> void:
 	if fixture != null:
 		fixture.material_override = _off_material
 	get_tree().create_timer(FLICKER_OFF).timeout.connect(func() -> void:
-		light.visible = true
-		if fixture != null:
+		if is_instance_valid(light):
+			light.visible = true
+		if is_instance_valid(fixture):
 			fixture.material_override = on_material)
 
 

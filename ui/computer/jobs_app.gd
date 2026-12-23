@@ -108,6 +108,9 @@ func _refresh_timers() -> void:
 		if computer.accepted_job != "":
 			timer.text = "Oferta czeka - trwa zlecenie"
 			timer.add_theme_color_override("font_color", UITheme.MUTED)
+		elif Company.day_over():
+			timer.text = "Oferta czeka do rana"
+			timer.add_theme_color_override("font_color", UITheme.MUTED)
 		else:
 			timer.text = "Oferta ważna jeszcze: %s" % JobSession.format_time(left)
 			timer.add_theme_color_override("font_color", UITheme.DANGER_HOVER if left < 60.0 else UITheme.TEXT)
@@ -120,7 +123,9 @@ func refresh() -> void:
 	var key: String = ",".join(computer.market.map(func(e: Dictionary) -> String: return e["id"]))
 	if _shown_key != key:
 		_rebuild_list(key)
-	_sub.text = "Giełda zleceń przeprowadzkowych  •  wasza ocena: %s" % (
+	var today: String = "Dzień %d, zlecenia %d z %d" % [Company.day, Company.day_jobs, Company.JOBS_PER_DAY] if Company.debt > 0 \
+			else "Giełda zleceń przeprowadzkowych"
+	_sub.text = today + "  •  wasza ocena: %s" % (
 			"%s★" % RivalCatalog.fmt(Company.reputation()) if not Company.reviews.is_empty() else "brak (nowa firma)")
 	_refresh_active()
 	_refresh_timers()
@@ -131,6 +136,10 @@ func refresh() -> void:
 			button.disabled = true
 			button.text = "Przejęte"
 			button.tooltip_text = ""
+		elif Company.day_over() and computer.accepted_job == "":
+			button.disabled = true
+			button.text = "Na dziś koniec"
+			button.tooltip_text = "Najpierw prześpijcie się w łóżku"
 		elif computer.accepted_job == "":
 			button.disabled = false
 			button.text = "Złóż ofertę" if tender else "Przyjmij"
@@ -297,19 +306,36 @@ func _build_active_panel() -> Control:
 	_finish.custom_minimum_size = Vector2(240, 0)
 	_finish.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_finish.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_finish.pressed.connect(func() -> void: computer.request_finish())
+	_finish.pressed.connect(_on_finish)
 	UITheme.juice(_finish)
 	row.add_child(_finish)
 	_active.visible = false
 	return _active
 
 
+func _on_finish() -> void:
+	if computer.accepted_job != "":
+		computer.request_finish()
+
+
 func _refresh_active() -> void:
 	if _active == null:
 		return
-	_active.visible = computer.accepted_job != ""
+	var night: bool = computer.accepted_job == "" and Company.day_over()
+	_active.visible = computer.accepted_job != "" or night
 	if not _active.visible:
 		return
+	if night:
+		var due: int = Company.rate_due()
+		var short: int = Company.rate_short()
+		_active_title.text = "Dzień %d: trzy zlecenia zrobione. Prześpijcie się, w pokoju na piętrze są łóżka" % Company.day
+		_active_status.text = "Najbliższa rata z głowy." if due <= 0 else "Rata %s %s, na koncie %s." % [ComputerScreen._money(due),
+				Company.when_text(Company.days_to_rate()), ComputerScreen._money(Company.money)]
+		_active_blocker.text = Bed.warning() if short > 0 else ""
+		_active_blocker.visible = short > 0
+		_finish.visible = false
+		return
+	_finish.visible = true
 	var job: Dictionary = computer.get_job(computer.accepted_job)
 	_finish.text = "Zakończ jazdę" if computer.is_free_roam() else "Zakończ zlecenie"
 	if computer.is_free_roam():

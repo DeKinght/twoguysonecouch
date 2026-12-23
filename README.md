@@ -204,7 +204,19 @@ gwiazdki 0-5). Na czas korzystania gra używa własnego, większego kursora.
 - `JobSession` (`job_session.gd`, węzeł `World/Job`): czas i liczenie dowiezionych (host, 2x/s
   rozsyła stan klientom); `hud_text()` dla HUD.
 - `JobComputer`: przyjęcie, warunki zakończenia (`finish_blocker()`), rozliczenie (`job_finished`).
-- Pieniądze są na razie tylko wyświetlane (konto firmy - później).
+- Wypłata trafia na konto firmy (`Company`).
+
+## Dni, kredyt i bank (`scripts/core/company.gd`, `ui/computer/bank_app.gd`, `ui/loan_screen.gd`)
+Cel gry: spłacić 100 000 zł kredytu. Dzień kończy tylko sen: E przy łóżku w pokoju pracowniczym (`Bed`),
+o każdej porze, byle nie w trakcie zlecenia. Po 3 zleceniach (`JOBS_PER_DAY`) nowe są zablokowane, dopóki ekipa się nie prześpi. Wolna jazda się nie liczy.
+- **Rata co 3 dni** (`LOAN_RATES`: 10, 15, 20, 25, 30 tys.). Bank bierze ją sam w nocy po dniu terminu, w razie braku
+  zrywa lokatę. Wpłata przed terminem zalicza się na najbliższe raty.
+- **Brak na ratę = koniec firmy.** Łóżko najpierw ostrzega. Host zakłada nową firmę: konto, auto, sprzęt i opinie od zera.
+- **Spłacony kredyt = wygrana**, gra toczy się dalej bez rat i bez limitu zleceń (nowa firma od zera: menu pod Esc, host).
+- **Usługi banku:** lokata (2 noce, 8%), polisa na jedno zlecenie (oddaje połowę szkód, które zostały po zwykłym
+  ubezpieczeniu), odroczenie raty o dzień za 10% (raz na firmę).
+- Obrazki 3D banku (`assets/ui/bank`): `python tools/ui/bank_art.py [nazwa]` (Python z modułem bpy). Mina świnki zależy od tego, czy jest na ratę.
+- Test dwóch graczy: `tools/preview/loan_check.tscn -- host|join <port>`.
 
 ## Rzut, numery, combo i zakłady szefa
 - **Obracanie** (`grabber.gd`, `turn_torque`): przytrzymaj R i ruszaj myszą, kółko przechyla na bok. Rzecz trzyma potem ustawienie

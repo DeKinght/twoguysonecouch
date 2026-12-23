@@ -54,6 +54,13 @@ var _client_word: String = ""
 var _job_chips: Array[PanelContainer] = []
 var _job_second: int = -1
 
+## Pasek dnia (w Siedzibie między zleceniami): dzień, zlecenia zrobione dziś, odłożone na ratę.
+var _day_bar: HBoxContainer
+var _day_chips: Array[PanelContainer] = []
+var _day_no: Label
+var _day_jobs: Label
+var _day_rate: Label
+
 var _help_panel: PanelContainer
 var _help_box: HBoxContainer
 var _help_idle: float = 0.0
@@ -91,6 +98,7 @@ func _ready() -> void:
 	_compass.player = get_parent()
 	_root.add_child(_compass)
 	_build_job_bar()
+	_build_day_bar()
 	_build_help()
 	_build_damage_panel()
 	var pockets := HudPockets.new()
@@ -136,6 +144,8 @@ func _process(delta: float) -> void:
 	# Pasek zlecenia zjeżdża pod kompas, gdy ten coś pokazuje.
 	var job_top: float = 80.0 if _compass.is_showing() else 18.0
 	_job_bar.offset_top = move_toward(_job_bar.offset_top, job_top, delta * 200.0)
+	_refresh_day()
+	_day_bar.offset_top = _job_bar.offset_top
 	_help_idle += delta
 	_help_panel.visible = (get_parent() as Player) == null or (get_parent() as Player).vehicle == null  # w aucie ma swój pasek
 	var help_alpha: float = 1.0 if _help_idle < HELP_IDLE else HELP_DIM
@@ -534,6 +544,45 @@ func _build_job_bar() -> void:
 	_job_text = Label.new()
 	_job_text_chip.add_child(_job_text)
 	_job_chips = [_job_time_chip, progress, pay, _client_chip]
+
+
+func _build_day_bar() -> void:
+	_day_bar = HBoxContainer.new()
+	_day_bar.add_theme_constant_override("separation", 10)
+	_day_bar.anchor_left = 0.5
+	_day_bar.anchor_right = 0.5
+	_day_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_day_bar.visible = false
+	_root.add_child(_day_bar)
+	_day_bar.sort_children.connect(func() -> void:
+		for chip in _day_chips:
+			chip.rotation_degrees = chip.get_meta("tilt", 0.0))
+	_day_chips = [_panel("CartoonYellow", -2.0), _panel("CartoonPanel", 1.5), _panel("CartoonPanel", -1.5)]
+	for chip in _day_chips:
+		_day_bar.add_child(chip)
+	_day_no = Label.new()
+	_day_no.add_theme_font_size_override("font_size", 26)
+	_day_chips[0].add_child(_day_no)
+	_day_jobs = _stat(_day_chips[1], "check")
+	_day_rate = _stat(_day_chips[2], "coins")
+
+
+## Zielony = na ratę już jest, czerwony = dziś termin i brakuje.
+func _refresh_day() -> void:
+	var pc := get_tree().get_first_node_in_group("job_computer") as JobComputer
+	_day_bar.visible = not _job_bar.visible and pc != null and pc.accepted_job == "" and Company.debt > 0
+	if not _day_bar.visible:
+		return
+	_set_number(_day_no, "Dzień %d" % Company.day)
+	_set_number(_day_jobs, "%d/%d" % [Company.day_jobs, Company.JOBS_PER_DAY])
+	var due: int = Company.rate_due()
+	var ready: bool = Company.funds() >= due
+	_set_number(_day_rate, "rata z głowy" if due <= 0 else "%s / %s  %s" % [ComputerScreen._money(clampi(Company.funds(), 0, due)).trim_suffix(" zł"),
+			ComputerScreen._money(due), Company.when_text(Company.days_to_rate())])
+	var style: String = "CartoonGreen" if ready else ("CartoonRed" if Company.days_to_rate() == 0 else "CartoonPanel")
+	if _day_chips[2].theme_type_variation != style:
+		_day_chips[2].theme_type_variation = style
+		_day_rate.theme_type_variation = "HudLightLabel" if style == "CartoonRed" else ""
 
 
 ## Pasek zlecenia: JobSession (z rozbiciem na liczby) albo inny węzeł "job" z hud_text().

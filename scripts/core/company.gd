@@ -8,6 +8,8 @@ extends Node
 ##   owned    - {kategoria: [kupione poziomy]} (poziom 0 = fabryczny, jest zawsze)
 ##   equipped - {kategoria: zamontowany poziom}
 ##   debt     - ile kredytu na założenie firmy zostało do spłaty (cel gry: zejść do zera)
+##   day, day_jobs - który to dzień i ile zleceń dziś zrobionych (JOBS_PER_DAY dziennie, potem trzeba iść spać)
+##   bankrupt - zabrakło na ratę: koniec gry, zostaje tylko nowa firma (server_new_company)
 ##   history  - ostatnie operacje na koncie [{t: czas unix, label, amount}] (aplikacja "Konto bankowe")
 ##   cash     - brudna gotówka spoza konta (w przyszłości: łupy z nocnych włamań, zakupy na darkwebie)
 ##   stash    - przedmioty kupione na darkwebie {id z DarkwebCatalog: ilość}
@@ -26,29 +28,42 @@ extends Node
 ##   kit      - kupiony sprzęt ekipy [{id, uses, tape?, xf?}] (spis robi GearWorld, xf = gdzie leży w Siedzibie)
 ##   extras   - ustawienia auta bez ceny, np. {"plate_text": "2GUY 1C"} (tekst tablicy)
 ## Kupno/montaż zgłasza stół warsztatowy (Workbench), który pilnuje, kto przy nim stoi.
-## Spłatę kredytu i zakupy na darkwebie zgłasza komputer (request_* -> host); na razie są
-## wyłączone flagami REPAY_ENABLED / BLACK_MARKET_ENABLED - cała logika już jest.
+## Spłatę kredytu i zakupy na darkwebie zgłasza komputer (request_* -> host); zakupy na darkwebie są
+## na razie wyłączone flagą BLACK_MARKET_ENABLED - cała logika już jest.
 
 signal changed
 ## Nowa opinia klienta (ReviewWriter) - u wszystkich, zaraz po rozliczeniu zlecenia.
 signal review_added(review: Dictionary)
+## Noc minęła (u wszystkich): zaczął się nowy dzień, paid = pobrana rata (0 = dziś nie było raty).
+signal day_started(paid: int)
+## Kredyt spłacony do zera (u wszystkich, raz na firmę).
+signal loan_paid_off
 
 const PATH: String = "user://company.cfg"
 var save_path: String = PATH            ## testy zapisują gdzie indziej, żeby nie ruszyć konta gracza
 const START_MONEY: int = 2000
 
 ## Kredyt, który wspólnicy wzięli na start (siedziba, auto, papiery). Spłacenie = cel gry.
-const LOAN_TOTAL: int = 250000
+const LOAN_TOTAL: int = 100000
 const LOAN_PARTS: Array = [
-	["Siedziba firmy (magazyn)", 150000],
-	["Dostawczak", 65000],
-	["Rejestracja, sprzęt i ubezpieczenie", 35000],
+	["Siedziba (hala do remontu)", 60000],
+	["Dostawczak z drugiej ręki", 25000],
+	["Papiery, sprzęt i ubezpieczenie", 15000],
 ]
-const LOAN_RATE: float = 0.089          ## oprocentowanie roczne (pod przyszłe raty)
-const LOAN_INSTALLMENT: int = 5200      ## orientacyjna rata (pod przyszły kalendarz rat)
+## Rytm gry: tyle zleceń dziennie, a co tyle dni bank ściąga ratę (w nocy, gdy ekipa idzie spać).
+const JOBS_PER_DAY: int = 3
+const DAYS_PER_RATE: int = 3
+## Kolejne raty (razem LOAN_TOTAL). Typowe zlecenie płaci ok. 3500 zł, a na ratę jest 9 zleceń.
+## Wpłata przed terminem zalicza się na najbliższe raty, więc nic nie przepada.
+const LOAN_RATES: Array[int] = [10000, 15000, 20000, 25000, 30000]
+## Usługi banku: lokata (jedna naraz), polisa na jedno zlecenie, odroczenie raty o dzień (raz na firmę).
+const DEPOSIT_STEPS: Array[int] = [1000, 3000, 6000]
+const DEPOSIT_DAYS: int = 2
+const DEPOSIT_RATE: float = 0.08
+const POLICY_PRICE: int = 400
+const POLICY_PART: float = 0.5          ## polisa oddaje tyle szkód, które zostały na firmie
+const DELAY_FEE: float = 0.1            ## opłata za odroczenie: część raty
 const LOAN_BANK: String = "KartonBank S.A."
-## Przyciski spłaty w aplikacji banku. Logika (server_repay) działa już teraz.
-const REPAY_ENABLED: bool = false
 ## Zakupy w sklepie na darkwebie (płatne brudną gotówką).
 const BLACK_MARKET_ENABLED: bool = false
 const HISTORY_MAX: int = 40
@@ -62,6 +77,15 @@ var money: int = START_MONEY
 var owned: Dictionary = {}
 var equipped: Dictionary = {}
 var debt: int = LOAN_TOTAL
+var day: int = 1
+var day_jobs: int = 0
+var rate_no: int = 0                    ## która rata teraz (0 = pierwsza) i w noc po którym dniu ją biorą
+var rate_day: int = DAYS_PER_RATE
+var delay_used: bool = false
+var deposit: Dictionary = {}            ## {amount, day: rano którego dnia wraca} albo pusty
+var policy: bool = false                ## opłacona polisa na najbliższe (trwające) zlecenie
+var bankrupt: bool = false
+var _closing_down: bool = false         ## nowa firma założona, stary poziom już nic nie zapisuje
 var history: Array = []
 var cash: int = 0
 var stash: Dictionary = {}
@@ -204,7 +228,7 @@ func _roll_shop() -> void:
 
 ## Spis sprzętu ekipy: sam zapis, bez rozsyłania (gracze i tak widzą rzeczy na świecie).
 func server_set_kit(list: Array) -> void:
-	if multiplayer.is_server() and list != kit:
+	if multiplayer.is_server() and list != kit and not _closing_down:
 		kit = list
 		_save()
 
@@ -218,8 +242,6 @@ func loan_progress() -> float:
 
 ## Pusty tekst = można spłacić tyle; inaczej powód.
 func repay_blocker(amount: int) -> String:
-	if not REPAY_ENABLED:
-		return "Spłaty ruszą w jednej z kolejnych aktualizacji"
 	if debt <= 0:
 		return "Kredyt spłacony!"
 	if amount <= 0:
@@ -249,9 +271,230 @@ func server_repay(amount: int) -> bool:
 	var paid: int = mini(amount, debt)
 	money -= paid
 	debt -= paid
-	_log("Spłata kredytu (%s)" % LOAN_BANK, -paid)
+	_log("Wpłata na kredyt", -paid)
+	if debt <= 0:
+		_break_deposit()
+	_server_commit()
+	if debt <= 0:
+		_server_event(true, 0)
+	return true
+
+
+# --- Dni i raty ------------------------------------------------------------------------------
+
+## Ile bank ściągnie przy najbliższym terminie (wpłaty przed terminem już odjęte; 0 = rata z głowy).
+func rate_due() -> int:
+	var until: int = 0
+	for i in mini(rate_no + 1, LOAN_RATES.size()):
+		until += LOAN_RATES[i]
+	return clampi(until - (LOAN_TOTAL - debt), 0, debt)
+
+
+## Za ile dni rata (0 = dziś w nocy).
+func days_to_rate() -> int:
+	return maxi(rate_day - day, 0)
+
+
+## Pieniądze, po które bank może sięgnąć: konto i lokata (w razie czego sam ją zerwie).
+func funds() -> int:
+	return money + int(deposit.get("amount", 0))
+
+
+## Ile brakuje na dzisiejszą ratę (0 = starczy albo rata nie dziś).
+func rate_short() -> int:
+	return maxi(rate_due() - funds(), 0) if days_to_rate() == 0 and rate_due() > 0 else 0
+
+
+static func when_text(days: int) -> String:
+	return "dziś" if days <= 0 else ("jutro" if days == 1 else "za %d dni" % days)
+
+
+## Zlecenia na dziś zrobione - pora spać. Po spłacie kredytu nikt już nie liczy zleceń.
+func day_over() -> bool:
+	return debt > 0 and day_jobs >= JOBS_PER_DAY
+
+
+## Pusty tekst = można iść spać (kończy dzień całej ekipie); inaczej powód. Wolno o każdej porze, byle nie w trakcie zlecenia.
+func sleep_blocker() -> String:
+	var pc := get_tree().get_first_node_in_group("job_computer") as JobComputer
+	if pc != null and pc.accepted_job != "":
+		return "Najpierw wróćcie z miasta" if pc.is_free_roam() else "Najpierw skończcie zlecenie"
+	return ""
+
+
+## Ile zleceń można jeszcze dziś wziąć (po spłacie kredytu nikt tego nie liczy).
+func jobs_left() -> int:
+	return maxi(JOBS_PER_DAY - day_jobs, 0) if debt > 0 else 0
+
+
+## Host: zlecenie rozliczone - liczy się do dzisiejszych.
+func server_count_job() -> void:
+	if multiplayer.is_server():
+		policy = false  # polisa była na to jedno zlecenie
+		day_jobs += 1 if debt > 0 else 0
+		_server_commit()
+
+
+func request_sleep() -> void:
+	if multiplayer.is_server():
+		server_sleep()
+	else:
+		_rpc_request_sleep.rpc_id(1)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_sleep() -> void:
+	server_sleep()
+
+
+## Host: noc. W dniu raty bank sam bierze ją z konta; jak nie ma z czego - koniec firmy.
+func server_sleep() -> bool:
+	if not multiplayer.is_server() or bankrupt or sleep_blocker() != "":
+		return false
+	var last_day: bool = days_to_rate() == 0
+	var due: int = rate_due() if last_day else 0
+	if due > 0 and funds() < due:
+		bankrupt = true
+		_server_commit()
+		return true
+	if due > 0:
+		if money < due:
+			_break_deposit()
+		money -= due
+		debt -= due
+		_log("Rata kredytu %d z %d" % [rate_no + 1, LOAN_RATES.size()], -due)
+	if last_day and (due > 0 or debt > 0):
+		rate_no += 1
+		rate_day = day + DAYS_PER_RATE
+	day += 1
+	day_jobs = 0
+	if debt <= 0:
+		_break_deposit()
+	elif not deposit.is_empty() and day >= int(deposit["day"]):
+		var back: int = deposit_payout(int(deposit["amount"]))
+		money += back
+		_log("Lokata z odsetkami", back)
+		deposit = {}
+	_server_commit()
+	_server_event(debt <= 0 and due > 0, due)
+	return true
+
+
+# --- Usługi banku ----------------------------------------------------------------------------
+
+static func deposit_payout(amount: int) -> int:
+	return amount + roundi(amount * DEPOSIT_RATE / 10.0) * 10
+
+
+## Zerwana lokata oddaje wpłatę bez odsetek.
+func _break_deposit() -> void:
+	if deposit.is_empty():
+		return
+	money += int(deposit["amount"])
+	_log("Zerwana lokata", int(deposit["amount"]))
+	deposit = {}
+
+
+## Ile kosztuje odroczenie najbliższej raty.
+func delay_fee() -> int:
+	return roundi(rate_due() * DELAY_FEE / 10.0) * 10
+
+
+## Pusty tekst = usługa dostępna; inaczej powód. Usługi: "deposit" (amount), "break", "policy", "delay".
+func service_blocker(id: String, amount: int = 0) -> String:
+	if bankrupt:
+		return "Konto zajęte"
+	match id:
+		"deposit":
+			if debt <= 0:
+				return "Lokaty są tylko dla kredytobiorców"
+			if not deposit.is_empty():
+				return "Macie już lokatę"
+			if not amount in DEPOSIT_STEPS or money < amount:
+				return "Za mało pieniędzy na koncie"
+		"break":
+			if deposit.is_empty():
+				return "Nie macie lokaty"
+		"policy":
+			var pc := get_tree().get_first_node_in_group("job_computer") as JobComputer
+			if policy:
+				return "Polisa czeka na zlecenie"
+			if pc != null and pc.accepted_job != "" and not pc.is_free_roam():
+				return "Polisę kupuje się przed zleceniem"
+			if money < POLICY_PRICE:
+				return "Za mało pieniędzy na koncie"
+		"delay":
+			if debt <= 0:
+				return "Nie ma już czego odraczać"
+			if delay_used:
+				return "Bank odracza ratę tylko raz"
+			if rate_due() <= 0:
+				return "Najbliższa rata już zapłacona"
+		_:
+			return "Nie ma takiej usługi"
+	return ""
+
+
+func request_service(id: String, amount: int = 0) -> void:
+	if multiplayer.is_server():
+		server_service(id, amount)
+	else:
+		_rpc_request_service.rpc_id(1, id, amount)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_service(id: String, amount: int) -> void:
+	server_service(id, amount)
+
+
+func server_service(id: String, amount: int = 0) -> bool:
+	if not multiplayer.is_server() or service_blocker(id, amount) != "":
+		return false
+	match id:
+		"deposit":
+			money -= amount
+			deposit = {"amount": amount, "day": day + DEPOSIT_DAYS}
+			_log("Wpłata na lokatę", -amount)
+		"break":
+			_break_deposit()
+		"policy":
+			money -= POLICY_PRICE
+			policy = true
+			_log("Polisa na zlecenie", -POLICY_PRICE)
+		"delay":  # opłata może zrobić debet - to ostatnia deska ratunku
+			var fee: int = delay_fee()
+			money -= fee
+			delay_used = true
+			rate_day += 1
+			_log("Odroczenie raty o dzień", -fee)
 	_server_commit()
 	return true
+
+
+func _server_event(paid_off: bool, paid: int) -> void:
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		_rpc_event(paid_off, paid)
+	else:
+		_rpc_event.rpc(paid_off, paid)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_event(paid_off: bool, paid: int) -> void:
+	if paid_off:
+		loan_paid_off.emit()
+	else:
+		day_started.emit(paid)
+
+
+## Host: wszystko od zera (konto, auto, sprzęt, opinie, kredyt) i poziom wczytany na nowo u wszystkich.
+func server_new_company() -> void:
+	if not multiplayer.is_server():
+		return
+	DirAccess.remove_absolute(save_path)
+	load_save()
+	_save()
+	_closing_down = true  # do load_save() w nowym poziomie
+	Net.restart_level()
 
 
 # --- Czarny rynek (darkweb) ------------------------------------------------------------------
@@ -615,7 +858,7 @@ func _rpc_alert(text: String, style: String) -> void:
 # --- Synchronizacja ---------------------------------------------------------------------------
 
 func _log(label: String, amount: int) -> void:
-	history.push_front({"t": int(Time.get_unix_time_from_system()), "label": label, "amount": amount})
+	history.push_front({"t": int(Time.get_unix_time_from_system()), "label": label, "amount": amount, "day": day})
 	if history.size() > HISTORY_MAX:
 		history.resize(HISTORY_MAX)
 
@@ -729,7 +972,8 @@ func server_send_to(peer_id: int) -> void:
 
 func _state() -> Dictionary:
 	return {"money": money, "owned": owned, "equipped": equipped, "debt": debt,
-			"history": history, "cash": cash, "stash": stash, "loot": loot, "extras": extras, "reviews": reviews,
+			"day": day, "day_jobs": day_jobs, "rate_no": rate_no, "rate_day": rate_day, "delay_used": delay_used,
+			"deposit": deposit, "policy": policy, "bankrupt": bankrupt, "history": history, "cash": cash, "stash": stash, "loot": loot, "extras": extras, "reviews": reviews,
 			"stars_hist": stars_hist, "jobs_done": jobs_done, "rivals": rivals,
 			"hired_thief": hired_thief, "war_log": war_log, "shop": shop, "shop_full": shop_full, "shop_seed": shop_seed}
 
@@ -749,6 +993,14 @@ func _rpc_set_state(state: Dictionary) -> void:
 	owned = state.get("owned", owned)
 	equipped = state.get("equipped", equipped)
 	debt = int(state.get("debt", debt))
+	day = int(state.get("day", day))
+	day_jobs = int(state.get("day_jobs", day_jobs))
+	rate_no = int(state.get("rate_no", rate_no))
+	rate_day = int(state.get("rate_day", rate_day))
+	delay_used = bool(state.get("delay_used", delay_used))
+	deposit = state.get("deposit", deposit)
+	policy = bool(state.get("policy", policy))
+	bankrupt = bool(state.get("bankrupt", bankrupt))
 	history = state.get("history", history)
 	cash = int(state.get("cash", cash))
 	stash = state.get("stash", stash)
@@ -775,6 +1027,15 @@ func load_save() -> void:
 	owned = cfg.get_value("van", "owned", {}) if ok else {}
 	equipped = cfg.get_value("van", "equipped", {}) if ok else {}
 	debt = clampi(int(cfg.get_value("loan", "debt", LOAN_TOTAL)), 0, LOAN_TOTAL) if ok else LOAN_TOTAL
+	day = maxi(int(cfg.get_value("loan", "day", 1)), 1) if ok else 1
+	day_jobs = int(cfg.get_value("loan", "day_jobs", 0)) if ok else 0
+	rate_no = int(cfg.get_value("loan", "rate_no", 0)) if ok else 0
+	rate_day = int(cfg.get_value("loan", "rate_day", DAYS_PER_RATE)) if ok else DAYS_PER_RATE
+	delay_used = bool(cfg.get_value("loan", "delay_used", false)) if ok else false
+	deposit = cfg.get_value("loan", "deposit", {}) if ok else {}
+	policy = bool(cfg.get_value("loan", "policy", false)) if ok else false
+	bankrupt = bool(cfg.get_value("loan", "bankrupt", false)) if ok else false
+	_closing_down = false
 	history = cfg.get_value("company", "history", []) if ok else []
 	cash = int(cfg.get_value("black", "cash", 0)) if ok else 0
 	stash = cfg.get_value("black", "stash", {}) if ok else {}
@@ -817,6 +1078,14 @@ func _save() -> void:
 	cfg.set_value("van", "owned", owned)
 	cfg.set_value("van", "equipped", equipped)
 	cfg.set_value("loan", "debt", debt)
+	cfg.set_value("loan", "day", day)
+	cfg.set_value("loan", "day_jobs", day_jobs)
+	cfg.set_value("loan", "bankrupt", bankrupt)
+	cfg.set_value("loan", "rate_no", rate_no)
+	cfg.set_value("loan", "rate_day", rate_day)
+	cfg.set_value("loan", "delay_used", delay_used)
+	cfg.set_value("loan", "deposit", deposit)
+	cfg.set_value("loan", "policy", policy)
 	cfg.set_value("company", "history", history)
 	cfg.set_value("black", "cash", cash)
 	cfg.set_value("black", "stash", stash)

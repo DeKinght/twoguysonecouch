@@ -1,282 +1,625 @@
 extends ComputerApp
-## Aplikacja "Konto bankowe": rachunek firmy, kredyt na start (cel gry: spłacić go do zera)
-## i historia operacji. Wszystkie dane z autoloadu Company.
-## Spłata działa przez Company.request_repay (decyduje host); dopóki REPAY_ENABLED = false,
-## przyciski są wyszarzone z podpowiedzią.
+## Aplikacja "Konto bankowe" (KartonBank). Zakładki:
+##   Pulpit   - stan konta z wykresem, najbliższa rata, ostatnie operacje,
+##   Kredyt   - kalendarz rat i wpłata przed terminem (suwak),
+##   Usługi   - lokata, polisa na zlecenie, odroczenie raty,
+##   Historia - wszystkie operacje z filtrem i stanem konta po każdej.
+## Dane i zasady trzyma autoload Company; o wszystkim decyduje host (request_repay, request_service).
+## Obrazki 3D: assets/ui/bank (tools/ui/bank_art.py); mina świnki zależy od tego, czy jest na ratę.
+## Raty bank ściąga sam, gdy ekipa idzie spać (Company.server_sleep).
 
-const BG: Color = Color(0.93, 0.945, 0.95)
+const BG: Color = Color(0.88, 0.935, 0.925)
 const CARD: Color = Color(1, 1, 1)
-const NAVY: Color = Color(0.09, 0.15, 0.24)
-const TEAL: Color = Color(0.1, 0.56, 0.53)
-const TEAL_DARK: Color = Color(0.06, 0.38, 0.37)
-const GREY: Color = Color(0.45, 0.5, 0.56)
-const LINE: Color = Color(0.86, 0.88, 0.9)
-const RED: Color = Color(0.8, 0.22, 0.22)
-const GREEN: Color = Color(0.13, 0.6, 0.3)
-const REPAY_STEPS: Array[int] = [1000, 10000]
+const NAVY: Color = Color(0.075, 0.13, 0.21)
+const NAVY_SOFT: Color = Color(0.08, 0.17, 0.29)
+const HEAD: Color = Color(0.025, 0.25, 0.26)
+const HEAD_ON: Color = Color(0.05, 0.37, 0.37)
+const ART: String = "res://assets/ui/bank/%s.png"
+const TEAL: Color = Color(0.07, 0.53, 0.5)
+const TEAL_DARK: Color = Color(0.04, 0.36, 0.35)
+const MINT: Color = Color(0.42, 0.88, 0.78)
+const PALE: Color = Color(0.9, 0.965, 0.955)
+const GREY: Color = Color(0.39, 0.45, 0.52)
+const LINE: Color = Color(0.86, 0.885, 0.905)
+const RED: Color = Color(0.78, 0.18, 0.18)
+const GREEN: Color = Color(0.08, 0.54, 0.27)
+const AMBER: Color = Color(0.72, 0.45, 0.03)
 const ACCOUNT_NO: String = "PL 61 1090 1014 0000 0712 1981 2874"
+const PAGES: Array[String] = ["Pulpit", "Kredyt", "Usługi", "Historia"]
+const FILTERS: Array[String] = ["Wszystko", "Wpływy", "Wydatki"]
+const RECENT: int = 9
 
+var _tabs: Array[Button] = []
+var _pages: Array[Control] = []
+var _page: int = 0
+var _toast: PanelContainer
+var _toast_label: Label
+var _toast_tween: Tween
+## Co powiedzieć, gdy host potwierdzi operację (historia się zmieni).
+var _pending: String = ""
+var _history_key: String = "-"
+
+# Pulpit
 var _balance: Label
+var _today: Label
+var _chart: BalanceChart
+var _next_title: Label
+var _pigs: Array[Picture] = []
+## Liczby, które dojeżdżają do nowej wartości: Label -> [pokazana, docelowa, wzór tekstu]
+var _counters: Dictionary = {}
+var _next_sum: Label
+var _next_when: Label
+var _next_bar: Bar
+var _next_note: Label
+var _next_pay: Button
+var _recent: VBoxContainer
+# Kredyt
 var _debt: Label
 var _debt_sub: Label
-var _progress: LoanBar
-var _repay_buttons: Array[Button] = []
-var _repay_note: Label
+var _debt_bar: Bar
+var _rates: HBoxContainer
+var _pay_box: VBoxContainer
+var _slider: HSlider
+var _amount: int = 0
+var _pay: Button
+var _pay_note: Label
+var _pay_after: Label
+# Usługi: id -> {status: Label, buttons: [[Button, id usługi, kwota]]}
+var _services: Dictionary = {}
+# Historia
+var _filter: int = 0
+var _filter_buttons: Array[Button] = []
 var _history: VBoxContainer
-var _history_key: String = "-"
 
 
 func build() -> void:
-	var bg := Panel.new()
+	var bg := ColorRect.new()
+	bg.color = BG
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.add_theme_stylebox_override("panel", ComputerScreen.box(BG, 0, 0))
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
-
 	var column := VBoxContainer.new()
 	column.set_anchors_preset(Control.PRESET_FULL_RECT)
 	column.add_theme_constant_override("separation", 0)
 	add_child(column)
 	column.add_child(_build_header())
-
-	var body := HBoxContainer.new()
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 22)
-	var margin := ComputerScreen.padded(body, 30, 22)
-	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(margin)
-
-	var left := VBoxContainer.new()
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.size_flags_stretch_ratio = 1.25
-	left.add_theme_constant_override("separation", 20)
-	body.add_child(left)
-	left.add_child(_build_account_card())
-	left.add_child(_build_loan_card())
-	left.add_child(_build_services_card())
-
-	body.add_child(_build_history_card())
+	var host := MarginContainer.new()
+	host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for side in ["left", "right", "top", "bottom"]:
+		host.add_theme_constant_override("margin_" + side, 28 if side in ["left", "right"] else 24)
+	column.add_child(host)
+	_pages = [_build_home(), _build_loan(), _build_services(), _build_history()]
+	for p in _pages:
+		host.add_child(p)
+	_build_toast()
+	_open_page(0)
 	refresh()
 
 
+func on_open() -> void:
+	_open_page(0)
+	refresh()
+
+
+## Esc na podstronie wraca na pulpit banku.
+func handle_cancel() -> bool:
+	if _page == 0:
+		return false
+	_open_page(0)
+	return true
+
+
+func _open_page(index: int) -> void:
+	if index != _page or not _pages[index].visible:
+		var page: Control = _pages[index]
+		page.modulate.a = 0.0
+		page.create_tween().tween_property(page, "modulate:a", 1.0, 0.18)
+	_page = index
+	for i in _pages.size():
+		_pages[i].visible = i == index
+		_tabs[i].set_pressed_no_signal(i == index)
+
+
 func refresh() -> void:
-	if _balance == null:
+	if _history == null:
 		return
-	_balance.text = ComputerScreen._money(Company.money)
-	_balance.add_theme_color_override("font_color", NAVY if Company.money >= 0 else RED)
-	var paid: int = Company.LOAN_TOTAL - Company.debt
-	if Company.debt <= 0:
-		_debt.text = "Kredyt spłacony!"
-		_debt.add_theme_color_override("font_color", GREEN)
-		_debt_sub.text = "Firma jest wolna od długów. Siedziba i dostawczak są wasze."
-	else:
-		_debt.text = ComputerScreen._money(Company.debt)
-		_debt.add_theme_color_override("font_color", RED)
-		_debt_sub.text = "pozostało do spłaty z %s  •  spłacono %s (%d%%)" % [
-			ComputerScreen._money(Company.LOAN_TOTAL), ComputerScreen._money(paid), floori(Company.loan_progress() * 100.0)]
-	_progress.value = Company.loan_progress()
-	_progress.queue_redraw()
-
-	var amounts: Array[int] = []
-	amounts.append_array(REPAY_STEPS)
-	amounts.append(Company.debt)
-	var reason: String = ""
-	for i in _repay_buttons.size():
-		var b: Button = _repay_buttons[i]
-		var blocker: String = Company.repay_blocker(amounts[i])
-		b.disabled = blocker != ""
-		b.tooltip_text = blocker
-		if blocker != "" and reason == "":
-			reason = blocker
-	_repay_note.text = reason if not Company.REPAY_ENABLED else "Nadpłata nie przepada - spłacasz tyle, ile zostało."
-
-	var key: String = "%d|%s" % [Company.history.size(), str(Company.history[0]) if not Company.history.is_empty() else ""]
+	_refresh_home()
+	_refresh_loan()
+	_refresh_services()
+	var key: String = "%d|%s|%d" % [Company.history.size(), str(Company.history.slice(0, 2)), Company.money]
 	if key != _history_key:
+		var first: bool = _history_key == "-"
 		_history_key = key
-		_rebuild_history()
+		_fill_history(_recent, RECENT, 0)
+		_fill_history(_history, Company.HISTORY_MAX, _filter)
+		if not first and _pending != "":
+			_show_toast(_pending)
+			_pending = ""
 
 
-# --- Nagłówek banku ----------------------------------------------------------------------
+func tick(delta: float) -> void:
+	for label: Label in _counters:
+		var c: Array = _counters[label]
+		if c[0] != c[1]:
+			c[0] = move_toward(lerpf(c[0], c[1], minf(delta * 9.0, 1.0)), c[1], delta * 60.0)
+			label.text = String(c[2]) % _money(roundi(c[0]))
+
+
+func _count_to(label: Label, value: int, pattern: String = "%s") -> void:
+	if not _counters.has(label):
+		_counters[label] = [float(value), float(value), pattern]
+	var c: Array = _counters[label]
+	c[1] = float(value)
+	c[2] = pattern
+	label.text = pattern % _money(roundi(c[0]))
+
+
+# --- Nagłówek ------------------------------------------------------------------------------
 
 func _build_header() -> Control:
 	var bar := PanelContainer.new()
-	var style := ComputerScreen.box(NAVY, 0, 0)
-	bar.add_theme_stylebox_override("panel", style)
+	bar.add_theme_stylebox_override("panel", ComputerScreen.box(HEAD, 0, 0))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
-	bar.add_child(ComputerScreen.padded(row, 30, 12))
-
+	bar.add_child(ComputerScreen.padded(row, 28, 0))
 	var logo := BankLogo.new()
 	logo.custom_minimum_size = Vector2(46, 46)
+	logo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(logo)
-	var names := VBoxContainer.new()
-	names.add_theme_constant_override("separation", -4)
-	row.add_child(names)
-	names.add_child(ComputerScreen.label("KartonBank", 28, Color.WHITE, UITheme.title_font()))
-	names.add_child(ComputerScreen.label("bankowość firmowa", 15, Color(0.7, 0.85, 0.85)))
-
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(spacer)
-	var who := VBoxContainer.new()
-	who.add_theme_constant_override("separation", -2)
-	row.add_child(who)
-	var company := ComputerScreen.label("Two Guys One Couch sp. z o.o.", 19, Color.WHITE)
+	row.add_child(_text("KartonBank", 34, Color.WHITE, true))
+	var gap := Control.new()
+	gap.custom_minimum_size.x = 26
+	row.add_child(gap)
+	for i in PAGES.size():
+		var b := Button.new()
+		b.text = PAGES[i]
+		b.toggle_mode = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(130, 72)
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		b.add_theme_font_size_override("font_size", 23)
+		b.add_theme_font_override("font", UITheme.hud_font(700))
+		var on := ComputerScreen.box(HEAD_ON, 0, 0)
+		on.border_width_bottom = 5
+		on.border_color = MINT
+		b.add_theme_stylebox_override("normal", ComputerScreen.box(HEAD, 0, 0))
+		b.add_theme_stylebox_override("hover", ComputerScreen.box(HEAD.lerp(HEAD_ON, 0.6), 0, 0))
+		b.add_theme_stylebox_override("pressed", on)
+		b.add_theme_stylebox_override("hover_pressed", on)
+		b.add_theme_color_override("font_color", Color(0.76, 0.83, 0.89))
+		for key in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+			b.add_theme_color_override(key, Color.WHITE)
+		b.pressed.connect(_open_page.bind(i))
+		row.add_child(b)
+		_tabs.append(b)
+	var company := _text("Two Guys One Couch sp. z o.o.", 19, Color(0.76, 0.83, 0.89))
+	company.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	company.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	who.add_child(company)
-	var t: Dictionary = Time.get_datetime_dict_from_system()
-	var session := ComputerScreen.label("Zalogowano: %02d.%02d.%d, %02d:%02d  •  połączenie szyfrowane" % [
-			t["day"], t["month"], t["year"], t["hour"], t["minute"]], 14, Color(0.7, 0.78, 0.85))
-	session.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	who.add_child(session)
+	company.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(company)
 	return bar
 
 
-# --- Karty -----------------------------------------------------------------------------
+# --- Pulpit --------------------------------------------------------------------------------
 
-func _card(title: String) -> Array:
-	var card := PanelContainer.new()
-	var style := ComputerScreen.box(CARD, 14, 1)
-	style.border_color = LINE
-	style.shadow_color = Color(0.1, 0.15, 0.2, 0.08)
-	style.shadow_size = 8
-	style.shadow_offset = Vector2(0, 3)
-	card.add_theme_stylebox_override("panel", style)
+func _build_home() -> Control:
+	var page := HBoxContainer.new()
+	page.add_theme_constant_override("separation", 22)
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.size_flags_stretch_ratio = 1.3
+	left.add_theme_constant_override("separation", 22)
+	page.add_child(left)
+
+	# Konto: granatowa karta z wykresem w tle.
+	var account := PanelContainer.new()
+	account.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	account.add_theme_stylebox_override("panel", _shadowed(ComputerScreen.box(NAVY_SOFT, 24, 0)))
+	left.add_child(account)
+	account.add_child(Glow.new())
+	var acc := VBoxContainer.new()
+	acc.add_theme_constant_override("separation", 0)
+	account.add_child(ComputerScreen.padded(acc, 32, 22))
+	var top := HBoxContainer.new()
+	acc.add_child(top)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", -6)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(words)
+	words.add_child(_text("Rachunek firmowy", 23, Color(0.86, 0.95, 0.95), true))
+	words.add_child(_text(ACCOUNT_NO, 17, Color(0.68, 0.82, 0.84)))
+	_balance = _text("", 84, Color.WHITE, true)
+	words.add_child(_balance)
+	_today = _text("", 21, MINT)
+	words.add_child(_today)
+	top.add_child(_picture("bank", Vector2(230, 216)))
+	_chart = BalanceChart.new()
+	_chart.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_chart.custom_minimum_size.y = 150
+	acc.add_child(_chart)
+
+	# Najbliższa rata.
+	var rate_row := HBoxContainer.new()
+	rate_row.add_theme_constant_override("separation", 24)
+	_card(left).add_child(rate_row)
+	_pigs.append(_picture("swinka_happy", Vector2(196, 190)))
+	rate_row.add_child(_pigs[0])
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
-	card.add_child(ComputerScreen.padded(col, 24, 18))
-	col.add_child(ComputerScreen.label(title.to_upper(), 15, GREY))
-	return [card, col]
+	col.add_theme_constant_override("separation", 6)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rate_row.add_child(col)
+	var head := HBoxContainer.new()
+	col.add_child(head)
+	_next_title = _text("", 24, NAVY, true)
+	_next_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(_next_title)
+	_next_when = _text("", 20, NAVY)
+	head.add_child(_next_when)
+	var sums := HBoxContainer.new()
+	sums.add_theme_constant_override("separation", 20)
+	col.add_child(sums)
+	_next_sum = _text("", 54, NAVY, true)
+	_next_sum.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sums.add_child(_next_sum)
+	var more := _button("Kalendarz rat", CARD, NAVY)
+	more.pressed.connect(_open_page.bind(1))
+	sums.add_child(more)
+	_next_pay = _button("Zapłać teraz", TEAL)
+	_next_pay.pressed.connect(func() -> void: _repay(Company.rate_due()))
+	sums.add_child(_next_pay)
+	_next_bar = Bar.new()
+	_next_bar.custom_minimum_size.y = 24
+	col.add_child(_next_bar)
+	_next_note = _wrap(_text("", 18, GREY))
+	col.add_child(_next_note)
+
+	var right := _card(page, true)
+	var right_head := HBoxContainer.new()
+	right.add_child(right_head)
+	var recent_title := _text("Ostatnie operacje", 24, NAVY, true)
+	recent_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_head.add_child(recent_title)
+	var all := _button("Cała historia", CARD, NAVY)
+	all.pressed.connect(_open_page.bind(3))
+	right_head.add_child(all)
+	_recent = VBoxContainer.new()
+	_recent.add_theme_constant_override("separation", 0)
+	right.add_child(_recent)
+	return page
 
 
-func _build_account_card() -> Control:
-	var parts: Array = _card("Rachunek firmowy")
-	var col: VBoxContainer = parts[1]
-	col.add_child(ComputerScreen.label(ACCOUNT_NO, 17, GREY))
+func _refresh_home() -> void:
+	_count_to(_balance, Company.money)
+	_balance.add_theme_color_override("font_color", Color.WHITE if Company.money >= 0 else Color(1.0, 0.6, 0.56))
+	var plus: int = 0
+	var minus: int = 0
+	for h: Dictionary in Company.history:
+		if int(h.get("day", 0)) == Company.day:
+			plus += maxi(int(h["amount"]), 0)
+			minus += mini(int(h["amount"]), 0)
+	_today.text = "Dziś bez operacji" if plus == 0 and minus == 0 else "Dziś  +%s   %s" % [_money(plus), _money(minus) if minus < 0 else ""]
+	if not Company.deposit.is_empty():
+		_today.text += "   •   na lokacie %s" % _money(int(Company.deposit["amount"]))
+	_chart.queue_redraw()
+
+	var due: int = Company.rate_due()
+	var have: int = Company.funds()
+	var days: int = Company.days_to_rate()
+	for pig in _pigs:
+		pig.show_art(_pig_mood())
+	_next_pay.visible = due > 0
+	_next_bar.visible = due > 0
+	if Company.debt <= 0:
+		_next_title.text = "Kredyt spłacony"
+		_next_when.text = ""
+		_next_sum.text = "0 zł długu"
+		_next_sum.add_theme_color_override("font_color", GREEN)
+		_next_note.text = "Siedziba i dostawczak są wasze. Bank nic już od was nie chce."
+		return
+	_next_title.text = "Rata %d z %d" % [Company.rate_no + 1, Company.LOAN_RATES.size()]
+	_next_when.text = "termin: dziś w nocy" if days == 0 else ("termin: jutro w nocy" if days == 1 else "termin: za %d dni" % days)
+	_next_when.visible = due > 0
+	_next_when.add_theme_color_override("font_color", RED if days == 0 and due > have else GREY)
+	_next_sum.text = _money(due) if due > 0 else "Zapłacona"
+	_next_sum.add_theme_color_override("font_color", NAVY if due > 0 else GREEN)
+	_next_bar.value = clampf(float(have) / maxf(due, 1.0), 0.0, 1.0)
+	_next_bar.color = GREEN if have >= due else (RED if days == 0 else TEAL)
+	_next_bar.queue_redraw()
+	_next_pay.disabled = Company.repay_blocker(due) != ""
+	_next_pay.tooltip_text = Company.repay_blocker(due)
+	if due <= 0:
+		_next_note.text = "Możecie spać spokojnie. Kolejną ratę bank weźmie po dniu %d." % (Company.rate_day + Company.DAYS_PER_RATE)
+	elif have >= due:
+		_next_note.text = "Pieniądze są. Bank sam weźmie ratę w nocy po dniu %d." % Company.rate_day
+	else:
+		_next_note.text = "Brakuje %s. Bank weźmie ratę w nocy po dniu %d, a bez niej wchodzi komornik." % [_money(due - have), Company.rate_day]
+
+
+## Luz po spłacie, uśmiech, gdy na ratę starcza, panika w dniu raty bez pieniędzy.
+func _pig_mood() -> String:
+	if Company.debt <= 0:
+		return "swinka_luz"
+	if Company.rate_due() <= Company.funds():
+		return "swinka_happy"
+	return "swinka_panika" if Company.days_to_rate() == 0 or Company.money < 0 else "swinka_nerwowa"
+
+
+# --- Kredyt --------------------------------------------------------------------------------
+
+func _build_loan() -> Control:
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 22)
+	var debt_row := HBoxContainer.new()
+	debt_row.add_theme_constant_override("separation", 30)
+	_card(page).add_child(debt_row)
+	_pigs.append(_picture("swinka_happy", Vector2(150, 140)))
+	debt_row.add_child(_pigs[1])
+	var top := VBoxContainer.new()
+	top.add_theme_constant_override("separation", 0)
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	debt_row.add_child(top)
+	_debt = _text("", 60, NAVY, true)
+	top.add_child(_debt)
+	_debt_sub = _text("", 20, GREY)
+	top.add_child(_debt_sub)
+	_debt_bar = Bar.new()
+	_debt_bar.custom_minimum_size.y = 26
+	top.add_child(_debt_bar)
+
+	_rates = HBoxContainer.new()
+	_rates.add_theme_constant_override("separation", 16)
+	page.add_child(_rates)
+	for i in Company.LOAN_RATES.size():
+		var card := RateCard.new()
+		card.index = i
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.custom_minimum_size.y = 190
+		_rates.add_child(card)
+
+	var bottom := HBoxContainer.new()
+	bottom.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	bottom.add_theme_constant_override("separation", 22)
+	page.add_child(bottom)
+
+	_pay_box = _card(bottom, true)
+	(_pay_box.get_meta("card") as Control).size_flags_stretch_ratio = 1.7
+	_pay_box.add_theme_constant_override("separation", 14)
+	_pay_box.add_child(_text("Wpłata przed terminem", 24, NAVY, true))
+	_pay_box.add_child(_wrap(_text("Zalicza się od razu na najbliższe raty. Im szybciej spłacicie wszystko, tym szybciej koniec z bankiem.", 18, GREY)))
+	_slider = HSlider.new()
+	_slider.step = 1
+	_slider.custom_minimum_size.y = 40
+	_slider.focus_mode = Control.FOCUS_NONE
+	var track := ComputerScreen.box(LINE, 6, 0)
+	track.content_margin_top = 6
+	track.content_margin_bottom = 6
+	var fill := track.duplicate() as StyleBoxFlat
+	fill.bg_color = TEAL
+	_slider.add_theme_stylebox_override("slider", track)
+	_slider.add_theme_stylebox_override("grabber_area", fill)
+	_slider.add_theme_stylebox_override("grabber_area_highlight", fill)
+	var knob: Texture2D = _knob(TEAL_DARK)
+	_slider.add_theme_icon_override("grabber", knob)
+	_slider.add_theme_icon_override("grabber_highlight", _knob(TEAL))
+	_slider.add_theme_icon_override("grabber_disabled", _knob(Color(0.7, 0.74, 0.78)))
+	_slider.value_changed.connect(func(v: float) -> void:
+		_set_amount(int(v) if v >= _slider.max_value else int(snappedf(v, 100.0))))
+	_pay_box.add_child(_slider)
 	var row := HBoxContainer.new()
-	col.add_child(row)
-	_balance = ComputerScreen.label("", 54, NAVY, UITheme.title_font())
-	_balance.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(_balance)
-	var avail := ComputerScreen.label("dostępne środki", 17, GREY)
-	avail.size_flags_vertical = Control.SIZE_SHRINK_END
-	row.add_child(avail)
-	col.add_child(ComputerScreen.label("Tu wpływają wypłaty za zlecenia; stąd płacicie za części w warsztacie.", 16, GREY))
-	return parts[0]
+	row.add_theme_constant_override("separation", 12)
+	_pay_box.add_child(row)
+	for quick: Array in [["Najbliższa rata", func() -> int: return Company.rate_due()],
+			["Połowa konta", func() -> int: return floori(Company.money * 0.5)], ["Ile się da", func() -> int: return _pay_max()]]:
+		var b := _button(quick[0], CARD, NAVY)
+		var how: Callable = quick[1]
+		b.pressed.connect(func() -> void: _set_amount(how.call()))
+		row.add_child(b)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(spacer)
+	_pay = _button("", TEAL)
+	_pay.custom_minimum_size.x = 240
+	_pay.pressed.connect(func() -> void: _repay(_amount))
+	row.add_child(_pay)
+	_pay_after = _text("", 18, NAVY)
+	_pay_box.add_child(_pay_after)
+	_pay_note = _text("", 18, RED)
+	_pay_box.add_child(_pay_note)
 
-
-func _build_loan_card() -> Control:
-	var parts: Array = _card("Kredyt na start firmy  •  " + Company.LOAN_BANK)
-	var card: PanelContainer = parts[0]
-	var col: VBoxContainer = parts[1]
-
-	_debt = ComputerScreen.label("", 46, RED, UITheme.title_font())
-	col.add_child(_debt)
-	_debt_sub = ComputerScreen.label("", 17, GREY)
-	col.add_child(_debt_sub)
-	_progress = LoanBar.new()
-	_progress.custom_minimum_size = Vector2(0, 22)
-	col.add_child(_progress)
-
-	# Na co poszły pieniądze.
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 24)
-	grid.add_theme_constant_override("v_separation", 4)
-	col.add_child(grid)
+	var bought := _card(bottom, true)
+	bought.add_child(_text("Na co poszedł kredyt", 24, NAVY, true))
 	for part: Array in Company.LOAN_PARTS:
-		var name_l := ComputerScreen.label("•  " + String(part[0]), 18, NAVY)
+		var line := HBoxContainer.new()
+		bought.add_child(ComputerScreen.padded(line, 0, 5))
+		var name_l := _text(part[0], 19, NAVY)
 		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_child(name_l)
-		var amount := ComputerScreen.label(ComputerScreen._money(int(part[1])), 18, NAVY)
-		amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		grid.add_child(amount)
-	col.add_child(ComputerScreen.label("Oprocentowanie %.1f%% w skali roku  •  rata ok. %s / mies." % [
-			Company.LOAN_RATE * 100.0, ComputerScreen._money(Company.LOAN_INSTALLMENT)], 16, GREY))
+		line.add_child(name_l)
+		line.add_child(_text(_money(int(part[1])), 19, NAVY))
+		bought.add_child(_rule())
+	bought.add_child(_wrap(_text("Bank bierze ratę sam, w nocy po dniu terminu. Jeśli na koncie jest za mało, najpierw zrywa lokatę.", 18, GREY)))
+	return page
 
-	var goal := PanelContainer.new()
-	var goal_style := ComputerScreen.box(Color(0.92, 0.97, 0.96), 10, 0)
-	goal_style.border_width_left = 4
-	goal_style.border_color = TEAL
-	goal.add_theme_stylebox_override("panel", goal_style)
-	var goal_l := ComputerScreen.label("Cel firmy: spłacić kredyt do zera. Każde zlecenie przybliża was do wolności.", 17, TEAL_DARK)
-	goal_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	goal.add_child(ComputerScreen.padded(goal_l, 14, 8))
-	col.add_child(goal)
 
-	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 12)
-	col.add_child(buttons)
-	var labels: Array[String] = []
-	for step: int in REPAY_STEPS:
-		labels.append("Spłać " + ComputerScreen._money(step))
-	labels.append("Spłać całość")
-	for i in labels.size():
-		var b := Button.new()
-		b.text = labels[i]
-		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		b.add_theme_font_size_override("font_size", 19)
-		_style_button(b, TEAL if i < labels.size() - 1 else NAVY)
-		var amount_index: int = i
+func _pay_max() -> int:
+	return clampi(Company.money, 0, Company.debt)
+
+
+func _set_amount(v: int) -> void:
+	_amount = clampi(v, 0, _pay_max())
+	_slider.set_value_no_signal(_amount)
+	_refresh_pay()
+
+
+func _refresh_loan() -> void:
+	var paid: int = Company.LOAN_TOTAL - Company.debt
+	if Company.debt <= 0:
+		_counters.erase(_debt)
+		_debt.text = "Kredyt spłacony"
+		_debt.add_theme_color_override("font_color", GREEN)
+		_debt_sub.text = "Oddaliście bankowi całe %s." % _money(Company.LOAN_TOTAL)
+	else:
+		_count_to(_debt, Company.debt, "Zostało %s")
+		_debt_sub.text = "Spłacone %s z %s" % [_money(paid), _money(Company.LOAN_TOTAL)]
+	_debt_bar.value = Company.loan_progress()
+	_debt_bar.color = GREEN if Company.debt <= 0 else TEAL
+	_debt_bar.queue_redraw()
+	for c in _rates.get_children():
+		(c as Control).queue_redraw()
+	_slider.max_value = maxi(_pay_max(), 1)
+	_slider.editable = _pay_max() > 0
+	if _amount <= 0 or _amount > _pay_max():
+		_amount = mini(Company.rate_due(), _pay_max())
+	_slider.set_value_no_signal(_amount)
+	_refresh_pay()
+
+
+func _refresh_pay() -> void:
+	var why: String = Company.repay_blocker(_amount)
+	if why == "Podaj kwotę" and _pay_max() <= 0:
+		why = "Konto puste, najpierw coś zaróbcie"
+	_pay.disabled = why != ""
+	_pay.text = "Wpłać %s" % _money(_amount)
+	_pay_note.text = why if Company.debt > 0 else ""
+	_pay_after.text = "Na koncie zostanie %s, do spłaty %s." % [_money(Company.money - _amount), _money(Company.debt - _amount)]
+	_pay_after.visible = why == ""
+
+
+func _repay(amount: int) -> void:
+	_pending = "Wpłacone %s na kredyt" % _money(mini(amount, Company.debt))
+	_amount = 0
+	Company.request_repay(amount)
+
+
+# --- Usługi --------------------------------------------------------------------------------
+
+func _build_services() -> Control:
+	var page := HBoxContainer.new()
+	page.add_theme_constant_override("separation", 22)
+	var gain: int = roundi(Company.DEPOSIT_RATE * 100.0)
+	var steps: Array = []
+	for amount: int in Company.DEPOSIT_STEPS:
+		steps.append(["Wpłać %s, wróci %s" % [_money(amount), _money(Company.deposit_payout(amount))], "deposit", amount, "Lokata założona"])
+	steps.append(["Zerwij lokatę", "break", 0, "Lokata zerwana, pieniądze są na koncie"])
+	_service(page, "deposit", "Lokata firmowa", "lokata", Color(0.80, 0.93, 0.83),
+			"Odłóżcie pieniądze na %d noce, a wrócą z %d%% odsetek. Zerwana wcześniej oddaje samą wpłatę." % [Company.DEPOSIT_DAYS, gain], steps)
+	_service(page, "policy", "Polisa na zlecenie", "polisa", Color(1.0, 0.89, 0.74),
+			"Działa na jedno, najbliższe zlecenie. Oddaje %d%% szkód, które normalnie spadłyby na was. Dobra na galerię, akwaria i niezdarnych kolegów." % roundi(
+			Company.POLICY_PART * 100.0), [["Kup za %s" % _money(Company.POLICY_PRICE), "policy", 0, "Polisa kupiona"]])
+	_service(page, "delay", "Odroczenie raty", "odroczenie", Color(0.84, 0.87, 0.98),
+			"Jeden dzień więcej na najbliższą ratę, czyli trzy dodatkowe zlecenia. Kosztuje %d%% raty, może zrobić debet i działa tylko raz." % roundi(
+			Company.DELAY_FEE * 100.0), [["", "delay", 0, "Rata odroczona o dzień"]])
+	return page
+
+
+func _service(parent: Control, id: String, title: String, art: String, tint: Color, text: String, actions: Array) -> void:
+	var col := _card(parent, true)
+	col.add_theme_constant_override("separation", 14)
+	var stage := PanelContainer.new()
+	stage.add_theme_stylebox_override("panel", ComputerScreen.box(tint, 20, 0))
+	stage.add_child(ComputerScreen.padded(_picture(art, Vector2(0, 200)), 10, 10))
+	col.add_child(stage)
+	col.add_child(_text(title, 30, NAVY, true))
+	col.add_child(_wrap(_text(text, 20, GREY)))
+	var example := VBoxContainer.new()
+	example.add_theme_constant_override("separation", 6)
+	col.add_child(example)
+	var push := Control.new()
+	push.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(push)
+	var status := _wrap(_text("", 19, TEAL_DARK))
+	col.add_child(status)
+	var buttons: Array = []
+	for a: Array in actions:
+		var b := _button(a[0], TEAL)
+		b.custom_minimum_size.y = 54
 		b.pressed.connect(func() -> void:
-			var amount: int = REPAY_STEPS[amount_index] if amount_index < REPAY_STEPS.size() else Company.debt
-			Company.request_repay(amount))
-		buttons.add_child(b)
-		_repay_buttons.append(b)
-	_repay_note = ComputerScreen.label("", 15, GREY)
-	col.add_child(_repay_note)
-	return card
+			_pending = a[3]
+			Company.request_service(a[1], a[2]))
+		col.add_child(b)
+		buttons.append([b, a[1], a[2]])
+	_services[id] = {"example": example, "status": status, "buttons": buttons}
 
 
-## Pozostałe usługi banku - kafelki pod przyszłe mechaniki (na razie zablokowane).
-const SERVICES: Array = [
-	["Lokata firmowa", "Odłóż nadwyżkę na procent."],
-	["Leasing auta", "Większy dostawczak bez gotówki."],
-	["Ubezpieczenie ładunku", "Szkody w transporcie pokrywa bank."],
-	["Karta firmowa", "Płatności w warsztacie i sklepach."],
-]
+func _refresh_services() -> void:
+	for id: String in _services:
+		var status: Label = _services[id]["status"]
+		var why: String = ""
+		for b: Array in _services[id]["buttons"]:
+			var button: Button = b[0]
+			var blocker: String = Company.service_blocker(b[1], b[2])
+			button.disabled = blocker != ""
+			button.tooltip_text = blocker
+			if b[1] == id and why == "":
+				why = blocker
+			if id == "deposit":  # albo kwoty do wpłacenia, albo zerwanie
+				button.visible = (b[1] == "break") == not Company.deposit.is_empty()
+			elif id == "delay":
+				button.text = "Odrocz za %s" % _money(Company.delay_fee()) if blocker == "" else "Odrocz"
+		_fill_example(_services[id]["example"], _example(id))
+		status.text = why
+		status.add_theme_color_override("font_color", GREY)
+		if id == "deposit" and not Company.deposit.is_empty():
+			var amount: int = int(Company.deposit["amount"])
+			status.text = "Na lokacie %s. Rano dnia %d wróci %s." % [_money(amount), int(Company.deposit["day"]), _money(Company.deposit_payout(amount))]
+			status.add_theme_color_override("font_color", GREEN)
+		elif id == "policy" and Company.policy:
+			status.text = "Polisa działa na najbliższe zlecenie." if computer.accepted_job == "" or computer.is_free_roam() else "Polisa działa na to zlecenie."
+			status.add_theme_color_override("font_color", GREEN)
+		elif id == "delay" and Company.delay_used and Company.debt > 0:
+			status.text = "Wykorzystane. Najbliższy termin: po dniu %d." % Company.rate_day
 
 
-func _build_services_card() -> Control:
-	var parts: Array = _card("Inne usługi")
-	var card: PanelContainer = parts[0]
-	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var col: VBoxContainer = parts[1]
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 12)
-	col.add_child(grid)
-	for service: Array in SERVICES:
-		var tile := PanelContainer.new()
-		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var style := ComputerScreen.box(Color(0.96, 0.97, 0.975), 10, 1)
-		style.border_color = LINE
-		tile.add_theme_stylebox_override("panel", style)
-		tile.tooltip_text = "Wkrótce"
-		tile.mouse_filter = Control.MOUSE_FILTER_PASS
-		var box_col := VBoxContainer.new()
-		box_col.add_theme_constant_override("separation", 2)
-		tile.add_child(ComputerScreen.padded(box_col, 14, 10))
-		var head := HBoxContainer.new()
-		box_col.add_child(head)
-		var name_l := ComputerScreen.label(service[0], 18, NAVY)
+## Wyliczenie pod opisem usługi: [podpis, wartość].
+func _example(id: String) -> Array:
+	match id:
+		"deposit":
+			return [["Zysk z %s" % _money(Company.DEPOSIT_STEPS[-1]), "+%s" % _money(Company.deposit_payout(Company.DEPOSIT_STEPS[-1]) - Company.DEPOSIT_STEPS[-1])],
+					["Założona dziś wraca", "rano dnia %d" % (Company.day + Company.DEPOSIT_DAYS)]]
+		"policy":
+			return [["Szkody 2 000 zł bez polisy", _money(-2000)], ["Szkody 2 000 zł z polisą", _money(-roundi(2000 * (1.0 - Company.POLICY_PART)))]]
+		"delay":
+			if Company.debt > 0 and not Company.delay_used and Company.rate_due() > 0:
+				return [["Termin teraz", "po dniu %d" % Company.rate_day], ["Termin po odroczeniu", "po dniu %d" % (Company.rate_day + 1)]]
+	return []
+
+
+func _fill_example(box: VBoxContainer, rows: Array) -> void:
+	for c in box.get_children():
+		c.queue_free()
+	for r: Array in rows:
+		box.add_child(_rule())
+		var line := HBoxContainer.new()
+		box.add_child(ComputerScreen.padded(line, 0, 4))
+		var name_l := _text(r[0], 19, NAVY)
 		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		head.add_child(name_l)
-		var soon := PanelContainer.new()
-		soon.add_theme_stylebox_override("panel", ComputerScreen.box(Color(0.88, 0.9, 0.92), 8, 0))
-		soon.add_child(ComputerScreen.padded(ComputerScreen.label("wkrótce", 13, GREY), 8, 1))
-		head.add_child(soon)
-		box_col.add_child(ComputerScreen.label(service[1], 15, GREY))
-		grid.add_child(tile)
-	return card
+		line.add_child(name_l)
+		line.add_child(_text(r[1], 21, NAVY, true))
 
 
-func _build_history_card() -> Control:
-	var parts: Array = _card("Historia operacji")
-	var card: PanelContainer = parts[0]
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var col: VBoxContainer = parts[1]
+# --- Historia ------------------------------------------------------------------------------
+
+func _build_history() -> Control:
+	var page := VBoxContainer.new()
+	var col := _card(page, true)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	col.add_child(head)
+	var title := _text("Historia operacji", 28, NAVY, true)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	for i in FILTERS.size():
+		var b := _button(FILTERS[i], CARD, NAVY)
+		b.toggle_mode = true
+		b.button_pressed = i == 0
+		b.pressed.connect(func() -> void:
+			_filter = i
+			for k in _filter_buttons.size():
+				_filter_buttons[k].set_pressed_no_signal(k == i)
+			_fill_history(_history, Company.HISTORY_MAX, _filter))
+		head.add_child(b)
+		_filter_buttons.append(b)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -285,78 +628,380 @@ func _build_history_card() -> Control:
 	_history.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_history.add_theme_constant_override("separation", 0)
 	scroll.add_child(_history)
-	return card
+	return page
 
 
-func _rebuild_history() -> void:
-	for c in _history.get_children():
+## Wpisy, najnowszy na górze; stan konta po operacji liczy się wstecz od obecnego.
+func _fill_history(list: VBoxContainer, limit: int, filter: int) -> void:
+	for c in list.get_children():
 		c.queue_free()
-	if Company.history.is_empty():
-		var empty := ComputerScreen.label("Brak operacji. Pierwsza wypłata pojawi się tu po zakończonym zleceniu.", 17, GREY)
-		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_history.add_child(empty)
-		return
-	for entry: Dictionary in Company.history:
-		var amount: int = int(entry.get("amount", 0))
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 14)
-		var when: Dictionary = Time.get_datetime_dict_from_unix_time(int(entry.get("t", 0)))
-		var date := ComputerScreen.label("%02d.%02d\n%02d:%02d" % [when["day"], when["month"], when["hour"], when["minute"]], 14, GREY)
-		date.custom_minimum_size = Vector2(52, 0)
-		row.add_child(date)
-		var what := ComputerScreen.label(String(entry.get("label", "")), 18, NAVY)
-		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		what.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		row.add_child(what)
-		var sum := ComputerScreen.label(("+" if amount > 0 else "") + ComputerScreen._money(amount), 19, GREEN if amount >= 0 else RED)
-		sum.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		row.add_child(sum)
-		_history.add_child(ComputerScreen.padded(row, 0, 8))
-		var line := ColorRect.new()
-		line.color = LINE
-		line.custom_minimum_size = Vector2(0, 1)
-		_history.add_child(line)
+	var after: int = Company.money
+	var shown: int = 0
+	var full: bool = list == _history
+	for h: Dictionary in Company.history:
+		var amount: int = int(h.get("amount", 0))
+		var balance: int = after
+		after -= amount
+		if shown >= limit or (filter == 1 and amount < 0) or (filter == 2 and amount > 0):
+			continue
+		shown += 1
+		list.add_child(_history_row(h, amount, balance, full))
+		list.add_child(_rule())
+	if shown == 0:
+		list.add_child(ComputerScreen.padded(_wrap(_text("Jeszcze nic tu nie ma. Pierwsza wypłata pojawi się po zleceniu.", 19, GREY)), 0, 14))
 
 
-func _style_button(b: Button, color: Color) -> void:
-	for state: Array in [["normal", color], ["hover", color.lightened(0.12)], ["pressed", color.darkened(0.15)],
-			["focus", color], ["disabled", Color(0.8, 0.82, 0.85)]]:
-		var s := ComputerScreen.box(state[1], 10, 0)
+func _history_row(h: Dictionary, amount: int, balance: int, full: bool) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	var icon := EntryIcon.new()
+	icon.label = String(h.get("label", ""))
+	icon.income = amount > 0
+	icon.custom_minimum_size = Vector2(44, 44)
+	row.add_child(icon)
+	var names := VBoxContainer.new()
+	names.add_theme_constant_override("separation", -2)
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(names)
+	var what := _text(icon.label, 20, NAVY)
+	what.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	what.clip_text = true
+	what.tooltip_text = icon.label
+	names.add_child(what)
+	names.add_child(_text("Dzień %d" % int(h["day"]) if h.has("day") else "Dawniej", 15, GREY))
+	var sum := _text(("+" if amount > 0 else "") + _money(amount), 22, GREEN if amount >= 0 else NAVY, true)
+	sum.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(sum)
+	if full:
+		var left := _text(_money(balance), 18, GREY)
+		left.custom_minimum_size.x = 170
+		left.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		left.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		left.tooltip_text = "Stan konta po operacji"
+		row.add_child(left)
+	return ComputerScreen.padded(row, 2, 7)
+
+
+# --- Klocki --------------------------------------------------------------------------------
+
+static func _money(amount: int) -> String:
+	return ComputerScreen._money(amount)
+
+
+func _text(text: String, size_px: int, color: Color, title: bool = false) -> Label:
+	var l := ComputerScreen.label(text, size_px, color, _font(800 if title else 600, -roundi(size_px * 0.13)))
+	return l
+
+
+## Czcionka z HUD-u ma wysokie wiersze - `tight` pikseli mniej nad i pod literami.
+static var _fonts: Dictionary = {}
+
+
+static func _font(weight: int, tight: int) -> Font:
+	var key := Vector2i(weight, tight)
+	if not _fonts.has(key):
+		var f: Font = UITheme.hud_font(weight)
+		if f is FontVariation:
+			(f as FontVariation).spacing_top = tight
+			(f as FontVariation).spacing_bottom = tight
+		_fonts[key] = f
+	return _fonts[key]
+
+
+func _wrap(l: Label) -> Label:
+	l.add_theme_constant_override("line_spacing", 1)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+
+func _rule() -> Control:
+	var line := ColorRect.new()
+	line.color = LINE
+	line.custom_minimum_size.y = 1
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return line
+
+
+func _shadowed(s: StyleBoxFlat) -> StyleBoxFlat:
+	s.shadow_color = Color(0.02, 0.2, 0.2, 0.13)
+	s.shadow_size = 12
+	s.shadow_offset = Vector2(0, 5)
+	return s
+
+
+func _picture(art: String, side: Vector2) -> Picture:
+	var p := Picture.new()
+	p.custom_minimum_size = side
+	p.show_art(art)
+	return p
+
+
+## Biała karta; zwraca kolumnę na treść (sama karta w meta "card").
+func _card(parent: Control, fill: bool = false) -> VBoxContainer:
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", _shadowed(ComputerScreen.box(CARD, 24, 0)))
+	if fill:
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	parent.add_child(card)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	card.add_child(ComputerScreen.padded(col, 28, 22))
+	col.set_meta("card", card)
+	return col
+
+
+## Przycisk pełny (kolor) albo z samą ramką (color == CARD).
+func _button(text: String, color: Color, ink: Color = Color.WHITE) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.add_theme_font_size_override("font_size", 21)
+	b.add_theme_font_override("font", _font(700, -3))
+	var outline: bool = color == CARD
+	for state: Array in [["normal", color], ["hover", PALE if outline else color.lightened(0.1)], ["pressed", PALE if outline else color.darkened(0.15)],
+			["hover_pressed", PALE], ["disabled", Color(0.89, 0.905, 0.92)]]:
+		var s := ComputerScreen.box(state[1], 14, 2 if outline else 0)
+		s.border_color = TEAL if outline and state[0] in ["pressed", "hover_pressed"] else Color(0.76, 0.81, 0.85)
 		s.content_margin_left = 20
 		s.content_margin_right = 20
 		s.content_margin_top = 10
 		s.content_margin_bottom = 10
+		if not outline and state[0] != "disabled":  # gruby spód jak na naklejkach w grze
+			s.border_width_bottom = 5 if state[0] != "pressed" else 2
+			s.border_color = color.darkened(0.3)
 		b.add_theme_stylebox_override(state[0], s)
-	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(key, Color.WHITE)
-	b.add_theme_color_override("font_disabled_color", Color(0.55, 0.58, 0.62))
+	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(key, ink)
+	b.add_theme_color_override("font_disabled_color", Color(0.45, 0.5, 0.56))
+	return b
 
 
-## Pasek spłaty kredytu.
-class LoanBar extends Control:
+static func _knob(color: Color) -> Texture2D:
+	var im := Image.create_empty(30, 30, false, Image.FORMAT_RGBA8)
+	for y in 30:
+		for x in 30:
+			var d: float = Vector2(x - 14.5, y - 14.5).length()
+			var c: Color = Color.WHITE if d < 6.0 else color
+			im.set_pixel(x, y, Color(c, clampf(14.5 - d, 0.0, 1.0)))
+	return ImageTexture.create_from_image(im)
+
+
+func _build_toast() -> void:
+	_toast = PanelContainer.new()
+	var s := ComputerScreen.box(GREEN, 12, 0)
+	s.shadow_color = Color(0, 0, 0, 0.25)
+	s.shadow_size = 12
+	_toast.add_theme_stylebox_override("panel", s)
+	_toast.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_toast.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_toast.offset_bottom = -36
+	_toast_label = _text("", 22, Color.WHITE)
+	_toast.add_child(ComputerScreen.padded(_toast_label, 28, 14))
+	add_child(_toast)
+	UITheme.ignore_mouse(_toast)
+	_toast.modulate.a = 0.0
+
+
+func _show_toast(text: String) -> void:
+	_toast_label.text = text
+	if _toast_tween != null:
+		_toast_tween.kill()
+	_toast_tween = create_tween()
+	_toast_tween.tween_property(_toast, "modulate:a", 1.0, 0.15)
+	_toast_tween.tween_interval(2.6)
+	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.4)
+
+
+# --- Rysunki -------------------------------------------------------------------------------
+
+## Pasek postępu.
+class Bar extends Control:
 	var value: float = 0.0
+	var shown: float = -1.0
+	var color: Color = TEAL
+
+	func _process(delta: float) -> void:
+		if shown != value:
+			shown = move_toward(lerpf(shown, value, minf(delta * 7.0, 1.0)), value, delta * 0.1) if shown >= 0.0 else value
+			queue_redraw()
 
 	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
-		draw_style_box(ComputerScreen.box(Color(0.88, 0.9, 0.92), int(size.y * 0.5), 0), r)
-		if value > 0.001:
-			var fill := Rect2(Vector2.ZERO, Vector2(maxf(size.y, size.x * clampf(value, 0.0, 1.0)), size.y))
-			draw_style_box(ComputerScreen.box(Color(0.1, 0.56, 0.53), int(size.y * 0.5), 0), fill)
-		# Kreski co 25%.
-		for k in range(1, 4):
-			var x: float = size.x * k * 0.25
-			draw_line(Vector2(x, 4), Vector2(x, size.y - 4), Color(1, 1, 1, 0.7), 2.0)
+		var r: int = int(size.y * 0.5)
+		draw_style_box(ComputerScreen.box(Color(0.82, 0.88, 0.885), r, 0), Rect2(Vector2.ZERO, size))
+		if shown > 0.001:
+			var w: float = maxf(size.y, size.x * shown)
+			draw_style_box(ComputerScreen.box(color, r, 0), Rect2(Vector2.ZERO, Vector2(w, size.y)))
+			if w > size.y * 1.5:  # połysk
+				draw_style_box(ComputerScreen.box(Color(1, 1, 1, 0.28), 3, 0), Rect2(Vector2(r, size.y * 0.2), Vector2(w - size.y, size.y * 0.2)))
+
+
+## Stan konta w czasie, odtworzony z historii operacji.
+class BalanceChart extends Control:
+	func _draw() -> void:
+		var v: Array[float] = [float(Company.money)]
+		for h: Dictionary in Company.history.slice(0, 24):
+			v.push_front(v[0] - float(h.get("amount", 0)))
+		if v.size() == 1:
+			v.push_front(v[0])
+		var lo: float = minf(v.min(), 0.0)
+		var hi: float = maxf(v.max(), 1000.0)
+		var area := Rect2(0, 22, size.x - 8, size.y - 34)
+		var at := func(k: float) -> float: return area.end.y - area.size.y * (k - lo) / (hi - lo)
+		var pts := PackedVector2Array()
+		for i in v.size() - 1:  # gładko między operacjami, bez wyskakiwania ponad wartości
+			for k in 12:
+				pts.append(Vector2(area.size.x * (i + k / 12.0) / (v.size() - 1), at.call(lerpf(v[i], v[i + 1], smoothstep(0.0, 1.0, k / 12.0)))))
+		pts.append(Vector2(area.size.x, at.call(v[-1])))
+		var zero: float = at.call(0.0)
+		for i in range(1, 4):
+			var y: float = area.position.y + area.size.y * i / 4.0
+			draw_line(Vector2(0, y), Vector2(size.x, y), Color(1, 1, 1, 0.07), 1.5)
+		var bottom: float = size.y
+		var top_c := Color(MINT, 0.42)
+		for i in pts.size() - 1:
+			draw_polygon(PackedVector2Array([pts[i], pts[i + 1], Vector2(pts[i + 1].x, bottom), Vector2(pts[i].x, bottom)]),
+					PackedColorArray([top_c, top_c, Color(MINT, 0.0), Color(MINT, 0.0)]))
+		if lo < 0.0:
+			draw_dashed_line(Vector2(0, zero), Vector2(size.x, zero), Color(1.0, 0.6, 0.56, 0.8), 2.0, 8.0)
+		draw_polyline(pts, MINT, 4.5, true)
+		for i in v.size() - 1:
+			draw_circle(Vector2(area.size.x * i / (v.size() - 1), at.call(v[i])), 4.5, NAVY_SOFT, true, -1.0, true)
+			draw_circle(Vector2(area.size.x * i / (v.size() - 1), at.call(v[i])), 4.5, MINT, false, 2.5, true)
+		draw_circle(pts[-1], 13.0, Color(MINT, 0.3), true, -1.0, true)
+		draw_circle(pts[-1], 7.5, Color.WHITE, true, -1.0, true)
+
+
+## Jedna rata w kalendarzu.
+class RateCard extends Control:
+	var index: int = 0
+
+	func _draw() -> void:
+		var rate: int = Company.LOAN_RATES[index]
+		var before: int = 0
+		for i in index:
+			before += Company.LOAN_RATES[i]
+		var part: float = clampf(float(Company.LOAN_TOTAL - Company.debt - before) / rate, 0.0, 1.0)
+		var now: bool = index == Company.rate_no and Company.debt > 0
+		var done: bool = part >= 1.0
+		var late: bool = now and not done and Company.days_to_rate() == 0
+		var bold: Font = UITheme.hud_font(800)
+		var font: Font = UITheme.hud_font(600)
+		var tone: Color = GREEN if done else (RED if late else (TEAL if now else Color(0.55, 0.66, 0.68)))
+		var bg := ComputerScreen.box(CARD, 20, 0)
+		bg.shadow_color = Color(0.02, 0.2, 0.2, 0.16)
+		bg.shadow_size = 10
+		bg.shadow_offset = Vector2(0, 5)
+		draw_style_box(bg, Rect2(Vector2.ZERO, size))
+		draw_style_box(ComputerScreen.box(tone, 20, 0, true), Rect2(0, 0, size.x, 50))
+		for x: float in [0.25, 0.75]:  # kółka kalendarza
+			var hole := Vector2(size.x * x, 12)
+			draw_circle(hole, 7, tone.darkened(0.45), true, -1.0, true)
+			draw_style_box(ComputerScreen.box(Color(0.93, 0.95, 0.96), 4, 0), Rect2(hole + Vector2(-4, -20), Vector2(8, 22)))
+		draw_string(bold, Vector2(0, 36), "Rata %d" % (index + 1), HORIZONTAL_ALIGNMENT_CENTER, size.x, 23, Color.WHITE)
+		draw_string(bold, Vector2(0, 102), ComputerScreen._money(rate), HORIZONTAL_ALIGNMENT_CENTER, size.x, 40, Color(NAVY, 0.35) if done else NAVY)
+		var bar := Rect2(26, size.y - 34, size.x - 52, 14)
+		if done:
+			draw_set_transform(Vector2(size.x * 0.5, size.y - 44), deg_to_rad(-6.0))
+			var frame := ComputerScreen.box(Color(CARD, 0.9), 8, 4)
+			frame.border_color = GREEN
+			draw_style_box(frame, Rect2(-92, -23, 184, 46))
+			draw_string(bold, Vector2(-92, 10), "ZAPŁACONA", HORIZONTAL_ALIGNMENT_CENTER, 184, 27, GREEN)
+			draw_set_transform(Vector2.ZERO)
+			return
+		var when: String = "po dniu %d" % (Company.rate_day + (index - Company.rate_no) * Company.DAYS_PER_RATE)
+		if now:
+			when += ", " + Company.when_text(Company.days_to_rate())
+		draw_string(font, Vector2(0, 136), when, HORIZONTAL_ALIGNMENT_CENTER, size.x, 21, RED if late else GREY)
+		draw_style_box(ComputerScreen.box(Color(0.82, 0.88, 0.885), 7, 0), bar)
+		if part > 0.0:
+			draw_style_box(ComputerScreen.box(TEAL, 7, 0), Rect2(bar.position, Vector2(maxf(bar.size.x * part, 14), 14)))
+
+
+## Kółko z ikoną operacji: zlecenie, warsztat, sprzęt, kredyt, reszta.
+class EntryIcon extends Control:
+	const KINDS: Array = [["Zlecenie", "box", Color(1.0, 0.89, 0.7)], ["Warsztat", "compass_van", Color(0.82, 0.88, 0.98)],
+			["Sprzęt", "weight", Color(0.9, 0.86, 0.97)], ["Rata", "clock", Color(0.98, 0.84, 0.82)], ["Odroczenie", "clock", Color(0.98, 0.84, 0.82)],
+			["Wpłata na kredyt", "check", Color(0.82, 0.94, 0.85)], ["Polisa", "vase", Color(0.82, 0.94, 0.93)]]
+	var label: String = ""
+	var income: bool = false
+
+	func _draw() -> void:
+		var icon: String = "coins"
+		var color: Color = Color(0.86, 0.94, 0.88) if income else Color(0.9, 0.915, 0.93)
+		for k: Array in KINDS:
+			if label.begins_with(k[0]):
+				icon = k[1]
+				color = k[2]
+				break
+		var s: float = minf(size.x, size.y)
+		var mid: Vector2 = size * 0.5
+		draw_circle(mid, s * 0.5, color, true, -1.0, true)
+		var t: Texture2D = UITheme.hud_icon(icon)
+		if t != null:
+			draw_texture_rect(t, Rect2(mid - Vector2(s, s) * 0.32, Vector2(s, s) * 0.64), false)
+
+
+## Obrazek 3D, który lekko się buja, a przy zmianie (mina świnki) podskakuje.
+class Picture extends Control:
+	var _tex: TextureRect = TextureRect.new()
+	var _name: String = ""
+	var _t: float = randf() * 6.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_tex.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_tex.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(_tex)
+
+	func show_art(art: String) -> void:
+		if art == _name:
+			return
+		var first: bool = _name == ""
+		_name = art
+		_tex.texture = load(ART % art) as Texture2D
+		if not first and is_inside_tree():
+			_tex.scale = Vector2(1.18, 0.84)
+			_tex.create_tween().tween_property(_tex, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+	func _process(delta: float) -> void:
+		_t += delta * (9.0 if _name == "swinka_panika" else 1.7)
+		_tex.pivot_offset = Vector2(size.x * 0.5, size.y)
+		_tex.rotation = sin(_t) * (0.022 if _name == "swinka_panika" else 0.014)
+
+
+## Turkusowa poświata w rogu granatowej karty konta.
+class Glow extends Control:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var r: float = 24.0
+		var pts := PackedVector2Array()
+		for c: Array in [[Vector2(r, r), PI], [Vector2(size.x - r, r), PI * 1.5], [Vector2(size.x - r, size.y - r), 0.0], [Vector2(r, size.y - r), PI * 0.5]]:
+			for k in 9:
+				pts.append(c[0] + Vector2.from_angle(float(c[1]) + k / 8.0 * PI * 0.5) * r)
+		var colors := PackedColorArray()
+		for p in pts:
+			colors.append(Color(0.06, 0.5, 0.47, clampf(0.95 - p.y / size.y * 0.8 - (1.0 - p.x / size.x) * 0.45, 0.0, 1.0)))
+		draw_polygon(pts, colors)
 
 
 ## Logo banku: turkusowy kwadrat z kartonem.
 class BankLogo extends Control:
 	func _draw() -> void:
 		var s: float = minf(size.x, size.y)
-		draw_style_box(ComputerScreen.box(Color(0.1, 0.56, 0.53), int(s * 0.25), 0), Rect2(Vector2.ZERO, Vector2(s, s)))
+		draw_style_box(ComputerScreen.box(TEAL, int(s * 0.25), 0), Rect2(Vector2.ZERO, Vector2(s, s)))
 		var crate := Rect2(Vector2(s * 0.22, s * 0.34), Vector2(s * 0.56, s * 0.42))
 		draw_rect(crate, Color.WHITE)
 		draw_colored_polygon(PackedVector2Array([crate.position, crate.position + Vector2(crate.size.x, 0),
 				crate.position + Vector2(crate.size.x * 0.8, -s * 0.12), crate.position + Vector2(crate.size.x * 0.2, -s * 0.12)]),
 				Color(1, 1, 1, 0.75))
-		draw_rect(Rect2(crate.position + Vector2(crate.size.x * 0.42, 0), Vector2(crate.size.x * 0.16, crate.size.y)), Color(0.1, 0.56, 0.53, 0.6))
+		draw_rect(Rect2(crate.position + Vector2(crate.size.x * 0.42, 0), Vector2(crate.size.x * 0.16, crate.size.y)), Color(TEAL, 0.6))

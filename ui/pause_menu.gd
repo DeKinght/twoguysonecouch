@@ -8,6 +8,8 @@ var _main_page: VBoxContainer
 var _settings_page: VBoxContainer
 var _leave_button: Button
 var _leave_confirm: bool = false
+var _new_button: Button     ## start od zera: tylko host i tylko po spłacie kredytu
+var _new_confirm: bool = false
 
 
 func _ready() -> void:
@@ -94,6 +96,8 @@ func _build_main_page() -> VBoxContainer:
 	page.add_child(_button("WRÓĆ DO GRY", "PrimaryButton", close))
 	page.add_child(_button("USTAWIENIA", "", _show_settings))
 	page.add_child(_button("UNSTUCK - WRÓĆ NA SPAWN", "", _on_unstuck_pressed))
+	_new_button = _button("NOWA FIRMA", "", _on_new_company)
+	page.add_child(_new_button)
 	_leave_button = _button("WYJDŹ DO MENU", "", _on_leave_pressed)
 	page.add_child(_leave_button)
 	page.add_child(_button("WYJDŹ Z GRY", "DangerButton", _on_quit_pressed))
@@ -125,6 +129,10 @@ func _button(text: String, variation: String, on_pressed: Callable) -> Button:
 func _show_main() -> void:
 	_main_page.visible = true
 	_settings_page.visible = false
+	_new_confirm = false
+	_new_button.text = "NOWA FIRMA"
+	_new_button.theme_type_variation = ""
+	_new_button.visible = multiplayer.is_server() and Company.debt <= 0
 	_leave_confirm = false
 	_leave_button.text = "WYJDŹ DO MENU"
 	_leave_button.theme_type_variation = ""
@@ -137,6 +145,16 @@ func _show_settings() -> void:
 
 func _is_hosting() -> bool:
 	return multiplayer.is_server() and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer)
+
+
+func _on_new_company() -> void:
+	if not _new_confirm:
+		_new_confirm = true
+		_new_button.text = "NA PEWNO? KASUJE CAŁĄ FIRMĘ"
+		_new_button.theme_type_variation = "DangerButton"
+		return
+	close()
+	Company.server_new_company()
 
 
 func _on_leave_pressed() -> void:

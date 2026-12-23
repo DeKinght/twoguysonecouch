@@ -267,6 +267,17 @@ func start_game() -> void:
 	_rpc_load_level.rpc(level_scene)
 
 
+## Tylko host: ten sam poziom od nowa u wszystkich (nowa firma po bankructwie).
+func restart_level() -> void:
+	if not multiplayer.is_server():
+		return
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		input_locked = false
+		get_tree().reload_current_scene()
+	else:
+		_rpc_load_level.rpc(level_scene)
+
+
 ## Każdy peer woła to po wczytaniu poziomu.
 func notify_level_ready() -> void:
 	_rpc_level_ready.rpc_id(1)

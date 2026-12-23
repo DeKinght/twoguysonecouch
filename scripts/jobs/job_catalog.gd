@@ -150,6 +150,10 @@ static func compute_result(job: Dictionary, stats: Dictionary, damage: int, time
 	var insured: int = insurance(base, damage)
 	if insured > 0:
 		lines.append(["Ubezpieczenie pokrywa resztę szkód (%d%%)" % roundi(INSURED_PART * 100.0), insured])
+	var policy: int = 0  # polisa z banku: połowa tego, co zostało po zwykłym ubezpieczeniu
+	if stats.get("policy", false) and damage > insured:
+		policy = roundi((damage - insured) * Company.POLICY_PART)
+		lines.append(["Polisa z banku oddaje", policy])
 	if late > 0:
 		lines.append(["Spóźnienie (−%d%%)" % roundi(LATE_PENALTY * 100.0 * (0.5 if trait_id == "sknera" else 1.0)), -late])
 	var extra: int = 0
@@ -224,5 +228,5 @@ static func compute_result(job: Dictionary, stats: Dictionary, damage: int, time
 		"total": total,
 		"late": time_left <= 0.0,
 		"lines": lines,
-		"total_pay": base - missing - unplaced - damage + insured - late + extra,
+		"total_pay": base - missing - unplaced - damage + insured + policy - late + extra,
 	}

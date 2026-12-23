@@ -168,8 +168,8 @@ func server_send_to(peer_id: int) -> void:
 
 
 func _process(delta: float) -> void:
-	if accepted_job != "" or market.is_empty():
-		return
+	if accepted_job != "" or market.is_empty() or Company.day_over():
+		return  # w trakcie zlecenia i po robocie giełda stoi
 	for e: Dictionary in market:
 		if e["taken"] == "":
 			e["left"] = maxf(0.0, float(e["left"]) - delta)
@@ -376,6 +376,8 @@ func _rpc_request_accept(job_id: String) -> void:
 
 
 func _server_request_job(peer_id: int, job_id: String) -> void:
+	if Company.day_over() or Company.bankrupt:
+		return
 	if JobBoard.get_offer(job_id).get("tender", false):
 		_server_tender(peer_id, job_id)
 	else:
@@ -415,6 +417,7 @@ func _server_finish(peer_id: int) -> void:
 			else JobCatalog.compute_result(get_job(accepted_job), {}, 0, 1.0)
 	Company.server_add_money(int(result.get("total_pay", 0)),  # wypłata na konto firmy
 			"Zlecenie: %s" % result.get("title", "przeprowadzka"))
+	Company.server_count_job()
 	Company.server_restock()  # nowy towar na regale ze sprzętem
 	# Nagrody "po imprezie": host zbiera statystyki i rozsyła przydział (dochodzi po podsumowaniu).
 	var credit: Dictionary = session.credit_by_peer() if session != null and is_instance_valid(session) else {}
@@ -543,6 +546,12 @@ func _rpc_set_state(user: int, job: String, by: int, new_seed: int, board: int, 
 
 
 # --- Ekran ------------------------------------------------------------------------------
+
+## Zamyka ekran u gracza, który siedzi przy komputerze (koniec dnia, bankructwo, spłacony kredyt).
+func close_screen() -> void:
+	if _screen_ui != null:
+		_screen_ui.close()
+
 
 func _open_screen() -> void:
 	var player: Player = Net.get_player(multiplayer.get_unique_id())

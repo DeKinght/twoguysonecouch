@@ -71,6 +71,9 @@ const DECOR: Array = [
 	[DIR, "lampki", Vector3(7.25, 2.9, 7.0), S, 1.02, false],
 	[DIR, "lampki", Vector3(7.25, 3.0, 9.25), N, 1.02, false],
 ]
+## Łóżka, w których można zakończyć dzień: [środek, rozmiar strefy na E].
+const BEDS: Array = [[Vector3(8.9, 0.9, 5.76), Vector3(0.96, 1.8, 2.06)], [Vector3(8.9, 0.9, 7.86), Vector3(0.96, 1.8, 2.06)],
+		[Vector3(5.64, 0.26, 6.85), Vector3(1.06, 0.52, 2.1)]]
 ## Gotowe plakaty (assets/posters).
 const POSTERS: Array = [
 	[7, Vector3(5.105, 1.75, 4.99 + 3.6), W, 0.78, 2.0],
@@ -87,6 +90,11 @@ func _ready() -> void:
 	furnish(DECOR)
 	hang(POSTERS)
 	_door()
+	for b: Array in BEDS:
+		var bed := Bed.new()
+		bed.position = b[0]
+		bed.size = b[1]
+		add_child(bed)
 	var spot := Marker3D.new()
 	spot.name = "WardrobeSpot"
 	spot.position = WARDROBE

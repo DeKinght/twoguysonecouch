@@ -294,13 +294,24 @@ func _is_free(at: Vector3) -> bool:
 	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
+## Czy rzecz tej wielkości wchodziłaby tu w ścianę, sufit albo mebel (fizyka wypchnęłaby ją poza pokój).
+func _in_wall(at: Vector3, size: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	q.shape = shape
+	q.transform.origin = at
+	q.collision_mask = 1
+	return get_world_3d().direct_space_state.intersect_shape(q, 8).any(func(h: Dictionary) -> bool: return h["collider"] is StaticBody3D)
+
+
 func _home_spot(id: String) -> Transform3D:
 	var box: AABB = GearCatalog.bounds(GearCatalog.info(id)["model"])
 	var at: Vector3 = home
 	for k in 24:  # cztery rogi kwadratu, potem warstwa wyżej, aż coś nie zachodzi na to, co już tam leży
 		at = home + Vector3(0.28 * float(k % 2 * 2 - 1), 0.62 * float(k / 4), 0.3 * float(k / 2 % 2 * 2 - 1))
 		var mine := AABB(at - Vector3(box.size.x, 0.0, box.size.z) * 0.5, box.size)
-		if not get_children().any(func(n: Node) -> bool:
+		if not _in_wall(at + Vector3.UP * (box.size.y * 0.5 + 0.05), box.size) and not get_children().any(func(n: Node) -> bool:
 				if not n is GearItem or (n as GearItem)._destroyed:
 					return false
 				var size: Vector3 = GearCatalog.bounds(GearCatalog.info((n as GearItem).data["id"])["model"]).size

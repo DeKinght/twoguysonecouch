@@ -253,7 +253,7 @@ func stats() -> Dictionary:
 	var swapped_value: float = 0.0
 	for item: Grabbable in swapped:
 		swapped_value += _original_value(item)
-	return {"swapped": swapped.size(), "swapped_value": swapped_value, "delivered": delivered_count, "placed": placed_count, "total": total_count,
+	return {"policy": Company.policy, "swapped": swapped.size(), "swapped_value": swapped_value, "delivered": delivered_count, "placed": placed_count, "total": total_count,
 			"delivered_value": delivered_value, "placed_value": placed_value,
 			"theft": loot.outcome if loot != null else {},
 			"stunts": stunts().stats() if stunts() != null else {},

@@ -24,6 +24,7 @@ static var _pyk_stream: AudioStreamWAV
 
 func _ready() -> void:
 	layer = 20
+	add_to_group("summary")
 	Net.input_locked = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -113,6 +114,9 @@ func _build_result(box: VBoxContainer) -> void:
 	var total: int = data["total_pay"]
 	_label(box, "WYPŁATA: %d zł" % total, 30, Color(0.5, 1.0, 0.5) if total >= 0 else Color(1.0, 0.4, 0.4), true)
 	_label(box, "Trafia na konto firmy (stan: %d zł)" % Company.money, 14, Color(0.7, 0.7, 0.7), true)
+	if Company.debt > 0:
+		_label(box, "Dzień %d, zlecenie %d z %d   •   rata %s %s" % [Company.day, Company.day_jobs, Company.JOBS_PER_DAY,
+				ComputerScreen._money(Company.rate_due()), Company.when_text(Company.days_to_rate())], 16, Color(1.0, 0.82, 0.35), true)
 	_build_theft(box)
 	var close := Button.new()
 	close.text = "Zamknij"
