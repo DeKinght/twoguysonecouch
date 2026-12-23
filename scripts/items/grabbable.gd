@@ -63,6 +63,8 @@ var loot: String = ""
 ## Na kółkach (sejf): po równym jedzie nawet za jednym, dźwignąć go można dopiero w kilka osób,
 ## a na schodach i rampie zjeżdża sam.
 @export var on_wheels: bool = false
+## Jedzie na złom: szkody widać, ale nikt ich nie liczy i nic nie rozpada się po drodze.
+@export var scrap: bool = false
 
 @export_group("Przewracanie graczy")
 ## Przedmiot uderzający gracza musi lecieć szybciej niż to [m/s]...
@@ -507,6 +509,9 @@ func _apply_damage(excess_speed: float, now: float) -> void:
 	var loss_int: int = mini(roundi(loss), roundi(value))
 	if loss_int <= 0:
 		return
+	if scrap:
+		value = maxf(value - loss_int, 1.0)
+		return
 	value -= loss_int
 	var blame: int = _blame_id(now)
 	Ledger.record(blame, item_name, loss_int)
@@ -519,7 +524,7 @@ func _apply_damage(excess_speed: float, now: float) -> void:
 ## Host: zamoczenie (Pool). part = ułamek pełnej wartości przy wytrzymałości 100;
 ## woda zabiera łącznie najwyżej SOAK_MAX - resztę da się jeszcze wysuszyć.
 func server_soak(part: float) -> void:
-	if waterproof or _destroyed or not _had_value or value <= 0.0:
+	if scrap or waterproof or _destroyed or not _had_value or value <= 0.0:
 		return
 	var cut: float = minf(part * clampf(100.0 / maxf(durability, 1.0), 0.6, 2.5), SOAK_MAX - _soaked)
 	if cut <= 0.0:
@@ -532,6 +537,14 @@ func server_soak(part: float) -> void:
 	if value <= 0.0:
 		AwardTracker.server_add(blame, "destroyed")
 		_server_destroy.call_deferred()
+
+
+## Host: rzecz przepada w całości (zgniatarka zjadła nie to, co trzeba).
+func server_write_off() -> void:
+	if _destroyed or value <= 0.0:
+		return
+	Ledger.record(_blame_id(Time.get_ticks_msec() / 1000.0), item_name, roundi(value))
+	value = 0.0
 
 
 ## Host: mrożonka topnieje (ItemQuirk). part = ułamek pełnej wartości; wytrzymałość nie ma tu nic do rzeczy.

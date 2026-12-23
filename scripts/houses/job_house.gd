@@ -39,6 +39,9 @@ const LOT_SIZE := Vector2(18.0, 9.0)
 ## Mnożnik czasu i wynagrodzenia, gdy to dom klienta.
 @export_range(0.2, 3.0, 0.05) var mission_time: float = 1.0
 @export_range(0.5, 5.0, 0.05) var mission_pay: float = 1.0
+## Złomowisko: rzeczy nie stawia się na miejscach, tylko wrzuca do zgniatarki (Crusher). Szkody się
+## nie liczą, a tytuł i tekst zlecenia bierze się stąd, nie z domu klienta.
+@export var scrapyard: bool = false
 
 ## Wypełniane w grze:
 var items: Array[Grabbable] = []
@@ -169,6 +172,7 @@ func spawn_items(job: Dictionary) -> void:
 		item.waterproof = ItemCatalog.is_waterproof(it.get("kind", ""))
 		item.on_wheels = ItemCatalog.flag(it.get("kind", ""), "wheels")
 		item.required = it.get("required", false)
+		item.scrap = item.required and job.get("scrap", false)
 		var size: Vector3 = ItemCatalog.model_size(it["model"])
 		var at: Transform3D = _place(slot, models, size.y)
 		item.set_meta("spawned", Time.get_ticks_msec())

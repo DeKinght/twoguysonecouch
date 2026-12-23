@@ -1,4 +1,4 @@
-# Tekstury do zleceń - prompty do Gemini (189 sztuk)
+# Tekstury do zleceń - prompty do Gemini (205 sztuk)
 
 Każdy prompt działa sam: skopiuj cały blok. Jeden prompt = jeden obraz, proporcje **1:1**, najlepiej 2K.
 
@@ -1182,4 +1182,104 @@ An enamel sign with rounded corners, thin cream border and four screws, graphite
 
 ```text
 A cream paper notice pinned with a brass pin, coloured header bar with the word "GRAFIK", below handwritten black lines: "Roman: pn-nd", "Roman: noc", "Roman: święta", "(pingwin)". Black header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+## L. Złomowisko: szyldy i tabliczki (16)
+
+Tło magentowe, jak wyżej.
+
+### 190. `zlom_0.png` - szyld złomowiska (1:1)
+
+```text
+A flat horizontal sign with rounded corners, rusty brown background: huge yellow "ZŁOMPOL", cream "skup, sprzedaż, zgniatanie", handwriting "żalu nie skupujemy". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 191. `zlom_1.png` - cennik (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "CENNIK", below handwritten black lines: "kanapa: zł", "kanapa z myszą:", "zł i mysz", "teściowa: nie". Green header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 192. `zlom_2.png` - zgniatarka (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "ZGNIATARKA", below handwritten black lines: "Nie wchodzić.", "Nie zaglądać.", "Nie sprawdzać", "ręką.". Red header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 193. `zlom_3.png` - wrzucaj (1:1)
+
+```text
+A flat horizontal sign with rounded corners, warning yellow background: huge black "WRZUCAJ", "szkody się nie liczą", red handwriting "nareszcie!". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 194. `zlom_4.png` - biuro (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, graphite background, big cream text "BIURO" and smaller "gotówka i herbata". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 195. `zlom_5.png` - zły pies (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "ZŁY PIES", below handwritten black lines: "Bardzo zły.", "Czasem wstaje.", "Raz szczeknął", "(2019).". Black header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 196. `zlom_6.png` - magnes (1:1)
+
+```text
+A flat horizontal sign with rounded corners, signal red background: huge cream "MAGNES", handwriting "zdjąć okulary i zegarki". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 197. `zlom_7.png` - nie kupujemy (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "NIE KUPUJEMY", below handwritten black lines: "- pociągów", "- cudzych bram", "- torów", "(znowu)". Red header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 198. `zlom_8.png` - sprzedam (1:1)
+
+```text
+A flat horizontal sign with rounded corners, blue background: big cream "SPRZEDAM", yellow "auto, stan: płaski", handwriting "Niemiec płakał". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 199. `zlom_9.png` - waga (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "WAGA", below handwritten black lines: "Waży dobrze.", "Oszukuje", "tylko trochę.", "Na korzyść.". Blue header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 200. `zlom_10.png` - wjazd (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, dark green background, big cream text "WJAZD" and smaller "wyjazd w kostce". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 201. `zlom_11.png` - części (1:1)
+
+```text
+A flat horizontal sign with rounded corners, graphite background: huge cream "CZĘŚCI", handwriting "do wszystkiego. Prawie". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 202. `zlom_12.png` - dziś zgnieciono (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "DZIŚ ZGNIECIONO", below handwritten black lines: "pralka", "druga pralka", "marzenia Zenka", "(ciasne były)". Black header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 203. `zlom_13.png` - do odbioru (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "DO ODBIORU", below handwritten black lines: "zegarek z kanapy", "zęby z fotela", "mysz (żywa)". Orange header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 204. `zlom_14.png` - opony (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, rusty brown background, big cream text "OPONY" and smaller "letnie. Już wszystkie". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 205. `zlom_15.png` - cena (1:1)
+
+```text
+A flat horizontal sign with rounded corners, cream background: giant black "10 zł", red handwriting "za dwa". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```

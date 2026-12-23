@@ -15,6 +15,7 @@ const OFFERS_PER_BOARD: int = 3
 ## Ile rzeczy do przewiezienia (losowane z zakresu, o ile domy mają tyle miejsc).
 const MIN_ITEMS: int = 4
 const MAX_ITEMS: int = 16
+const SCRAP_ITEMS := Vector2i(6, 13)  ## na złomowisko
 ## Czas: podstawa + na każdą rzecz + za każde piętro (w obu domach) [s].
 const TIME_BASE: float = 600.0
 const TIME_PER_ITEM: float = 75.0
@@ -83,7 +84,8 @@ static func _read_house(path: String) -> Dictionary:
 		return {}
 	var info: Dictionary = {"path": path, "name": house.display_name, "weight": house.weight, "district": house.district,
 			"pickup": house.can_be_pickup, "dest": house.can_be_destination, "layouts": [], "mission": house.mission_title,
-			"mission_text": house.mission_text, "mission_time": house.mission_time, "mission_pay": house.mission_pay}
+			"mission_text": house.mission_text, "mission_time": house.mission_time, "mission_pay": house.mission_pay,
+			"scrap": house.scrapyard}
 	for layout: Node3D in house.layout_nodes():
 		var slots: Array = []
 		for slot: ItemSlot in JobHouse.slots_in(layout):
@@ -189,10 +191,20 @@ static func shared_slots(a: Dictionary, b: Dictionary) -> int:
 	return best
 
 
+## Na złom jadą zwykłe graty - nie rzeczy, o które chodzi w innym zleceniu (sejf, mamut, skrzynie).
+static func _scrappable(house: Dictionary) -> bool:
+	for l: Dictionary in house["layouts"]:
+		for s: Dictionary in l["slots"]:
+			if ItemCatalog.flag(s["kind"], "signature"):
+				return false
+	return true
+
+
 ## `match_house` - dom klienta: cel musi mieć miejsca na jego rzeczy (domy ze zleceń mają inne meble niż domki Kenney).
 static func _pick_house(rng: RandomNumberGenerator, role: String, avoid: String = "", match_house: Dictionary = {}) -> Dictionary:
 	var pool: Array = houses().filter(func(h: Dictionary) -> bool:
-		return h[role] and h["weight"] > 0.0 and (match_house.is_empty() or shared_slots(match_house, h) >= MIN_ITEMS))
+		return h[role] and h["weight"] > 0.0 and (match_house.is_empty()
+				or (_scrappable(match_house) if h["scrap"] else shared_slots(match_house, h) >= MIN_ITEMS)))
 	if pool.size() > 1 and avoid != "":
 		var others: Array = pool.filter(func(h: Dictionary) -> bool: return h["path"] != avoid)
 		if rng.randf() < 0.75 and not others.is_empty():  # najczęściej inny dom niż klienta (ale ten sam też się zdarza)
@@ -280,7 +292,12 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 	var target: int = rng.randi_range(MIN_ITEMS, MAX_ITEMS)
 	var taken: Dictionary = {}  # slot docelowy -> true
 	var count: int = 0
-	for pass_i in 2:  # drugi przebieg: rzeczy na innych rzeczach (ich podstawa już przydzielona)
+	if dest["scrap"]:  # złomowisko: bierzemy, co popadnie, bez konturów
+		for it: Dictionary in order.slice(0, rng.randi_range(SCRAP_ITEMS.x, SCRAP_ITEMS.y)):
+			it["required"] = true
+			it["floor_to"] = 0
+			count += 1
+	for pass_i in (0 if dest["scrap"] else 2):  # drugi przebieg: rzeczy na innych rzeczach (ich podstawa już przydzielona)
 		for it: Dictionary in order:
 			if count >= target or it["required"]:
 				continue
@@ -337,10 +354,11 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 			time += TIME_PER_ITEM + TIME_PER_FLOOR * (int(it["floor_from"]) + int(it["floor_to"]))
 			floors = maxi(floors, maxi(int(it["floor_from"]), int(it["floor_to"])))
 			fragile = fragile or it["label"] != ""
+	var mission: Dictionary = dest if dest["scrap"] else pickup  # kto narzuca zasady zlecenia
 	var title: String = "Mała przeprowadzka" if count <= 6 else ("Przeprowadzka" if count <= 11 else "Duża przeprowadzka")
-	if pickup["mission"] != "":
-		title = pickup["mission"]
-	var time_limit: float = ceilf(time * float(pickup["mission_time"]) / 30.0) * 30.0
+	if mission["mission"] != "":
+		title = mission["mission"]
+	var time_limit: float = ceilf(time * float(mission["mission_time"]) / 30.0) * 30.0
 	var client: Dictionary = ClientPersona.roll(rng)
 	if client["trait"] == "wyluz":
 		time_limit = ceilf(time_limit * ClientPersona.CALM_TIME / 30.0) * 30.0  # wyluzowany: nigdzie się nie spieszy
@@ -351,12 +369,13 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 		"image": IMAGE,
 		"stars": 0,
 		"time_limit": time_limit,
-		"pay_ratio": JobCatalog.DEFAULT_PAY_RATIO * float(pickup["mission_pay"]),
+		"pay_ratio": JobCatalog.DEFAULT_PAY_RATIO * float(mission["mission_pay"]),
 		"pickup": {"scene": pickup["path"], "layout": pl, "name": pickup["name"]},
 		"dropoff": {"scene": dest["path"], "layout": dl, "name": dest["name"]},
 		"items": items,
 		"dest_items": dest_items,
 		"required_count": count,
+		"scrap": dest["scrap"],
 	}
 	# Konkurencja: kto czyha na zlecenie, ile ono wisi na tablicy i czy to przetarg (lepiej płatny,
 	# ale klient wybiera firmę z lepszą oceną).
@@ -366,7 +385,7 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 	job["tender"] = rng.randf() < TENDER_CHANCE
 	if job["tender"]:
 		job["pay_ratio"] = float(job["pay_ratio"]) * TENDER_PAY
-		job["title"] = "Przetarg: " + (title if pickup["mission"] != "" else title.to_lower())
+		job["title"] = "Przetarg: " + (title if mission["mission"] != "" else title.to_lower())
 	job["stars"] = stars_for(JobCatalog.perfect_pay(job), count, time_limit)
 	return job
 
@@ -409,8 +428,9 @@ static func stars_for(pay: int, count: int, time_limit: float) -> int:
 static func _describe(rng: RandomNumberGenerator, client: Dictionary, pickup: Dictionary, dest: Dictionary,
 		required: Array[Dictionary], floors: int, fragile: bool) -> String:
 	var reason: String = REASONS[rng.randi_range(0, REASONS.size() - 1)]
-	if String(pickup["mission_text"]) != "":
-		reason = pickup["mission_text"]
+	var mission: Dictionary = dest if dest["scrap"] else pickup
+	if String(mission["mission_text"]) != "":
+		reason = mission["mission_text"]
 	var text: String = "%s. %s" % [client["name"], reason]
 	text += " Z: %s, do: %s." % [pickup["name"], dest["name"]]
 	# Najcenniejsze rzeczy z nazwy + liczba kartonów.

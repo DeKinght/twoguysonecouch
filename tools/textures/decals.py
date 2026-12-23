@@ -680,7 +680,25 @@ FREEZER = [
     lambda: plate("RAMPA", "cofać na słuch", (74, 80, 92, 255)),
     lambda: notice("GRAFIK", ["Roman: pn-nd", "Roman: noc", "Roman: święta", ("(pingwin)", 50)], INKD, 58),
 ]
-SHEETS = {"chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+SCRAP = [
+    lambda: banner([(172, "ZŁOMPOL", 104, "hud", YEL), (268, "skup, sprzedaż, zgniatanie", 36, "hud", None), (350, "żalu nie skupujemy", 46, "handwriting", None)], (92, 58, 36, 255)),
+    lambda: notice("CENNIK", ["kanapa: zł", "kanapa z myszą:", "zł i mysz", "teściowa: nie"], (40, 84, 60, 255), 56),
+    lambda: notice("ZGNIATARKA", ["Nie wchodzić.", "Nie zaglądać.", "Nie sprawdzać", "ręką."], RED, 62, 60),
+    lambda: banner([(176, "WRZUCAJ", 100, "hud", INKD), (280, "szkody się nie liczą", 44, "hud", INKD), (360, "nareszcie!", 56, "handwriting", (150, 38, 34, 255))], YEL),
+    lambda: plate("BIURO", "gotówka i herbata", (74, 80, 92, 255)),
+    lambda: notice("ZŁY PIES", ["Bardzo zły.", "Czasem wstaje.", "Raz szczeknął", "(2019)."], INKD, 60),
+    lambda: banner([(190, "MAGNES", 116, "hud", None), (300, "zdjąć okulary i zegarki", 42, "handwriting", None)], RED),
+    lambda: notice("NIE KUPUJEMY", ["- pociągów", "- cudzych bram", "- torów", "(znowu)"], RED, 60, 58),
+    lambda: banner([(190, "SPRZEDAM", 96, "hud", None), (290, "auto, stan: płaski", 46, "hud", YEL), (360, "Niemiec płakał", 44, "handwriting", None)], (40, 100, 156, 255)),
+    lambda: notice("WAGA", ["Waży dobrze.", "Oszukuje", "tylko trochę.", "Na korzyść."], (40, 84, 150, 255), 60),
+    lambda: plate("WJAZD", "wyjazd w kostce", (40, 84, 60, 255)),
+    lambda: banner([(200, "CZĘŚCI", 116, "hud", None), (310, "do wszystkiego. Prawie", 44, "handwriting", None)], (74, 80, 92, 255)),
+    lambda: notice("DZIŚ ZGNIECIONO", ["pralka", "druga pralka", "marzenia Zenka", "(ciasne były)"], INKD, 54, 50),
+    lambda: notice("DO ODBIORU", ["zegarek z kanapy", "zęby z fotela", "mysz (żywa)"], (196, 130, 20, 255), 54),
+    lambda: plate("OPONY", "letnie. Już wszystkie", (92, 58, 36, 255)),
+    lambda: banner([(230, "10 zł", 170, "hud", INKD), (350, "za dwa", 56, "handwriting", (150, 38, 34, 255))], CREAM),
+]
+SHEETS = {"zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def main():

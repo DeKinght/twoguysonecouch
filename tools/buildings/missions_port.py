@@ -38,6 +38,8 @@ def leaves():
     steel_leaf("drzwi_dyspozytor", 1.00, 2.10, "@tk_szary", 10, "chlodnia")
     steel_leaf("drzwi_chlodnia", 1.10, 2.20, "@bl_niebieska", 14, "chlodnia", True)
     freezer_leaf()
+    steel_leaf("drzwi_zlom", 0.95, 2.05, "@bl_niebieska", 4, "zlom", True)
+    press_jaw()
     steel_leaf("drzwi_prezes", 1.15, 2.10, "@drewno_mahon", 3, "fabryka")
 
 
@@ -63,6 +65,22 @@ def freezer_leaf():
             q = -w / 2 + .12 + i * (w - .24) / 10
             F.lathe(g, f.P(q, .06 + r.uniform(0, .05), .006), f.n, [(r.uniform(.05, .09), 0), (.03, .008), (0, .010)], "@szron", 12)
     g.write(f"{OUT}/drzwi_komora.glb")
+
+
+def press_jaw():
+    """Szczęka zgniatarki: gruba płyta z zębami, siłownikami z tyłu i pasami ostrzegawczymi. Zęby w stronę +Z."""
+    from walkin import Walk as W
+    g = W("zgniatarka_szczeka")
+    w, h = .86, 1.70
+    g.soft_hexa([[[V(x, y, z) for z in (-.16, -.02)] for y in (.03, h)] for x in (-w, w)], "@tk_szary", b=.020)
+    f = Facade(g, V(0, 0, -.02), V(0, 0, 1), 1, 0, 2, "@stal")
+    for i in range(6):
+        for j in range(6):
+            u, v = -w + .17 + i * .276, .20 + j * .265
+            F.lathe(g, f.P(u, v, 0), f.n, [(.075, 0), (.070, .012), (.012, .085), (0, .088)], "@stal", 4)
+    for i in range(12):
+        F.rb(f, -w + .01 + i * .1415, -w + .01 + (i + 1) * .1415, h - .115, h - .015, -.002, .010, "@zolty" if i % 2 else "@bl_czarna", .002)
+    g.write(f"{OUT}/zgniatarka_szczeka.glb")
 
 
 def ribs(g, ax, c, side, a0, a1, y0, y1, slot, holes=(), step=.30, d=.05):
@@ -777,4 +795,287 @@ def cold_inside(g, x0, x1, z0, z1, y, c):
     g.zones = [(X0, X1, y - .1, c, Z0, Z1)]
 
 
-BUILD = {"chlodnia": chlodnia, "magazyn": magazyn, "fabryka_postep": fabryka}
+def wreck(g, x, y, z, yaw, slot, seed, h=.52):
+    """Auto po prasie: płaska buda, pomięta maska, zbite reflektory i wystająca opona."""
+    r = random.Random(seed)
+    c, n = V(math.cos(yaw), 0, math.sin(yaw)), V(-math.sin(yaw), 0, math.cos(yaw))
+    P = lambda a, b, q: V(x, y, z) + c * a + V(0, b, 0) + n * q
+    j = lambda k: r.uniform(-k, k)
+    ring = []
+    for a, w, lo, hi in ((-1.06, .44, .10, h * .62), (-.98, .52, .04, h * .74), (-.45, .56, .02, h * .80), (0, .56, .02, h * .84), (.55, .56, .02, h * .76), (.98, .52, .04, h * .66), (1.08, .44, .10, h * .54)):
+        ring.append((a, w, lo, hi))
+    for (a0, w0, l0, h0), (a1, w1, l1, h1) in zip(ring, ring[1:]):
+        k = j(.03)
+        g.soft_hexa([[[P(a, (lo if q == 0 else hi + (k if s > 0 else -k)), s * w) for s in (-1, 1)] for q in (0, 1)] for a, w, lo, hi in ((a0, w0, l0, h0), (a1 + .01, w1, l1, h1))], slot, b=.030)
+    g.soft_hexa([[[P(a * (1 if q == 0 else .80) - .05, h * .78 + q * h * .24 + j(.02), s * (.46 if q == 0 else .40)) for s in (-1, 1)] for q in (0, 1)] for a in (-.52, .46)], slot, b=.030)      # dach wgnieciony w środek
+    for s in (-1, 1):
+        g.soft_hexa([[[P(a, h * .84 + q * h * .10, s * (.448 + .012 * o)) for o in (0, 1)] for q in (0, 1)] for a in (-.40, .32)], "@bl_czarna", b=.004)
+        o = P(1.075, h * .40, s * .30); F.lathe(g, o, c + V(0, j(.2), 0), [(.085, 0), (.090, .02), (.075, .035), (0, .030)], "@chrom", 20); F.lathe(g, o + c * .031, c, [(.066, 0), (0, .010)], "@papier" if s > 0 else "@czarny", 16)
+        g.soft_hexa([[[P(-1.075 - .02 * o, h * .34 + q * .10, s * .32 + t * .09) for t in (-1, 1)] for q in (0, 1)] for o in (0, 1)], "@bl_czerwona", b=.010)
+        for a in (-.64, .64):
+            if r.random() < .55:
+                F.lathe(g, P(a, .15, s * .52), n * s + V(0, j(.35), 0), [(0, 0), (.17, 0), (.185, .02), (.185, .09), (.165, .11), (.095, .10), (.085, .07), (0, .07)], "@guma", 22); F.lathe(g, P(a, .15, s * .52) + n * s * .065, n * s, [(.085, 0), (.07, .02), (0, .025)], "@stal", 16)
+    F.sweep(g, [P(1.09, .13, -.46), P(1.13, .12 + j(.03), -.1), P(1.12, .15, .2), P(1.16, .06, .50)], .030, "@chrom", 9)
+    for i in range(5):                                                   # rdza i zadrapania
+        a, q = r.uniform(-.85, .85), r.choice((-1, 1)); o = P(a, r.uniform(.10, h * .5), q * .562)
+        F.lathe(g, o, n * q, [(r.uniform(.05, .11), 0), (.03, .004), (0, .006)], "@rdza", 9)
+
+
+def tyre(g, x, y, z, r=.31, ax=(0, 1, 0), t=.20):
+    F.lathe(g, (x, y, z), ax, [(r * .55, .02), (r * .62, 0), (r * .92, .005), (r, .04), (r, t - .04), (r * .92, t - .005), (r * .62, t), (r * .55, t - .02), (r * .55, .02)], "@guma", 24)
+
+
+def zlomowisko():
+    """"Złompol": plac za blaszanym płotem, stosy aut po prasie, żuraw z magnesem i zgniatarka z taśmą."""
+    g = sculptor(Walk("zlomowisko"))
+    x0, x1, z0, z1 = -8.95, 8.95, -2.85, 4.45
+    y, B = .04, 2.95
+    bx, bz = -4.95, .95                                                    # róg biura
+    m = g.mass(x0, bx, bz, z1, 0, B, "corr")
+    n = m.n
+    for f in m.all():
+        f.zone(0, "rust"); f.zone(.45, "corr")
+    n.door(1.15, .95, 2.05, y, light=0, fr="blue", rev="metal_dark", leaf="drzwi_zlom", hinge=1, lamp=True, name="Biuro")
+    n.win(-.75, y + 1.0, 1.5, 1.0, nx=2, fr="frame_white", sill="metal_dark", rev="metal_dark")
+    m.gable_ends(.55, "x")
+    g.gable(x0, bx, bz, z1, B, .55, "x", eave=.25, verge=.18, slot="corr_grey", soffit="metal_dark")
+    n.box(-1.65, 1.65, 2.34, 2.88, .02, .05, "metal_dark"); g.decal_on(n, -1.05, 2.20, .80, .80, 11, .02, .056, "zlom"); g.decal_on(n, .85, 2.24, .72, .72, 15, -.05, .056, "zlom")
+    # plac
+    g.box(x0, x1, 0, y, z0, z1, "concrete"); g.slab(x0 + .02, x1 - .02, y - .2, y, z0 + .02, z1 - .02, name="Plac")
+    r = random.Random(77)
+    for i in range(9):                                                    # plamy oleju i placki rdzy
+        puddle(g, r.uniform(-4, 8), r.uniform(-2.3, .4), r.uniform(.5, 1.3), r.uniform(.4, .9), y - .004 + i * .0006, 300 + i, ("@bl_czarna", "@rdza")[i % 2], False)
+    # płot z czego popadnie
+    def fence(ax, c, a0, a1, out):
+        a, i = a0, 0
+        while a < a1 - .05:
+            w = min(r.uniform(.75, 1.25), a1 - a)
+            w = a1 - a if a1 - a - w < .35 else w
+            h, o = r.uniform(2.05, 2.55), r.uniform(0, .05)
+            sl = r.choice(("corr", "corr_grey", "rust", "corr", "garage", "blue", "corr_grey", "door", "rust"))
+            q = [a + .01, a + w - .01]
+            lo, hi = (c + o - .025, c + o + .025)
+            g.box(*((q[0], q[1], y, h, lo, hi) if ax == "z" else (lo, hi, y, h, q[0], q[1])), sl)
+            if sl in ("blue", "door"):                                    # drzwi od lodówki też są płotem
+                g.box(*((q[1] - .16, q[1] - .11, 1.1, 1.5, lo - .05, hi + .05) if ax == "z" else (lo - .05, hi + .05, 1.1, 1.5, q[1] - .16, q[1] - .11)), "metal_light")
+            p = (a, c - out * .07) if ax == "z" else (c - out * .07, a)
+            g.box(p[0] - .045, p[0] + .045, 0, 2.62, p[1] - .045, p[1] + .045, "metal_dark")
+            a += w; i += 1
+        for v in (.55, 1.85):
+            g.box(*((a0, a1, v, v + .07, c - out * .10, c - out * .03) if ax == "z" else (c - out * .10, c - out * .03, v, v + .07, a0, a1)), "metal_dark")
+        g.boxes.append(("Plot", *((a0, a1, 0, 2.5, c - .06, c + .06) if ax == "z" else (c - .06, c + .06, 0, 2.5, a0, a1))))
+        k = [V(*((u, 2.70 + .05 * math.sin(u * 9), c) if ax == "z" else (c, 2.70 + .05 * math.sin(u * 9), u))) for u in np.arange(a0, a1, .12)]
+        F.sweep(g, k, .008, "@stal", 5)
+        for u in np.arange(a0 + .2, a1, .36):                              # drut kolczasty
+            for t in (0, 1.05, 2.1):
+                e = V(math.cos(t), math.sin(t), 0) if ax == "x" else V(0, math.sin(t), math.cos(t))
+                o_ = V(*((u, 2.70 + .05 * math.sin(u * 9), c) if ax == "z" else (c, 2.70 + .05 * math.sin(u * 9), u)))
+                F.sweep(g, [o_ - e * .045, o_ + e * .045], .004, "@stal", 4)
+    gx0, gx1 = -3.60, .80
+    fence("z", z0 + .07, x0, gx0, -1); fence("z", z0 + .07, gx1, x1, -1); fence("z", z1 - .07, bx + .05, x1, 1); fence("x", x1 - .07, z0 + .1, z1 - .1, 1); fence("x", x0 + .07, z0 + .1, bz, -1)
+    # brama: słupy z felg i szyld na dwuteowniku
+    for x in (gx0 - .02, gx1 + .02):
+        for i in range(9):
+            tyre(g, x, y + i * .20, z0 + .12, .27); F.lathe(g, (x, y + i * .20 + .03, z0 + .12), (0, 1, 0), [(0, 0), (.15, 0), (.15, .14), (0, .14)], "@stal", 16)
+        g.box(x - .06, x + .06, y, 4.35, z0 + .06, z0 + .18, "metal_dark"); g.boxes.append(("SlupBramy", x - .27, x + .27, 0, 3.0, z0 - .15, z0 + .39))
+    for v in (3.02, 4.28):
+        g.box(gx0 - .25, gx1 + .25, v, v + .10, z0 + .04, z0 + .20, "rust")
+    ff = Facade(g, V(0, 0, z0 + .05), V(0, 0, -1), 1, 0, 5, "metal_dark")
+    ff.box(.30, 2.50, 3.12, 4.28, -.03, .02, "metal_dark"); g.decal_on(ff, 1.40, 2.55, 2.3, 2.3, 0, 0, .026, "zlom")
+    for u in (-.45, 3.25):                                                 # kołpaki po bokach szyldu
+        F.lathe(g, ff.P(u, 3.70, .0), ff.n, [(.40, 0), (.42, .03), (.36, .06), (.12, .05), (.10, .10), (0, .11)], "@chrom", 28)
+        for i in range(6):
+            t = math.tau * i / 6
+            F.sweep(g, [ff.P(u + .13 * math.cos(t), 3.70 + .13 * math.sin(t), .07), ff.P(u + .33 * math.cos(t), 3.70 + .33 * math.sin(t), .07)], .024, "@stal", 7)
+    g.decal_on(ff, -1.75, .95, .72, .72, 1, .03, .05, "zlom"); g.decal_on(ff, 4.55, 1.00, .66, .66, 7, -.04, .05, "zlom"); g.decal_on(ff, -5.4, .95, 1.05, 1.05, 8, .03, .05, "zlom")
+    # stosy aut
+    cars = ("@bl_czerwona", "@bl_niebieska", "@bl_mieta", "@zolty", "@tk_zielen", "@bl_biala", "@pomarancz", "@tk_fiolet")
+    for i in range(5):
+        wreck(g, 7.55 + r.uniform(-.08, .08), y + i * .56, -1.95 + r.uniform(-.06, .06), r.uniform(-.10, .10) + (math.pi if i % 2 else 0), cars[i], 20 + i)
+    for i in range(2):
+        wreck(g, 5.0 + r.uniform(-.06, .06), y + i * .56, -2.05, r.uniform(-.12, .12), cars[4 + i], 30 + i)
+    for i in range(4):
+        wreck(g, -7.55 + r.uniform(-.08, .08), y + i * .56, -1.85, r.uniform(-.10, .10) + (math.pi if i % 2 else 0), cars[(6 + i) % 8], 40 + i)
+    g.boxes += [("AutaA", 6.35, 8.75, y, y + 2.85, -2.55, -1.35), ("AutaB", 3.85, 6.15, y, y + 1.2, -2.62, -1.48), ("AutaC", -8.75, -6.35, y, y + 2.3, -2.45, -1.25)]
+    g.decal_on(Facade(g, V(5.0, 0, -1.485), V(0, 0, 1), 1, 0, 2, "white"), 0, .12, .42, .42, 8, -.04, .012, "zlom")
+    # opony
+    for i in range(6):
+        tyre(g, -4.72 + r.uniform(-.03, .03), y + i * .20, .52 + r.uniform(-.03, .03))
+    for i in range(3):
+        tyre(g, -4.15 + r.uniform(-.03, .03), y + i * .20, .42)
+    tyre(g, -4.10, y + .60 + .03, .43, .31, (.22, 1, .1)); g.boxes += [("OponyA", -5.0, -4.42, y, y + 1.2, .22, .82), ("OponyB", -4.42, -3.86, y, y + .8, .14, .72)]
+    crane(g, -3.35, 3.45, y)
+    crusher(g, y)
+    # góra AGD przy tylnym płocie i pies
+    for nm, sc, x, z, yaw, dy in (("PralkaZlom", "pralka_ladowana", -2.05, 3.85, 12, 0), ("LodowkaZlom", "lodowka_retro", -1.20, 3.95, -9, 0), ("MikroZlom", "mikrofala_retro", -2.02, 3.86, 30, .0)):
+        if nm != "MikroZlom":
+            g.prop(nm, f"res://assets/models/meble/{sc}.glb", x, y + dy, z, 180 + yaw, 1.0)
+    doghouse(g, -5.35 + 1.0, -2.05, y)
+    office(g, x0, bx, bz, z1, y)
+    for x, z, nm in ((-1.2, .6, "A"), (4.4, .2, "B")):                        # girlanda nad placem
+        g.lamps.append((f"LampaPlac{nm}", x, 3.5, z, 1.5, 6.5, (1, .82, .56)))
+    p0, p1 = V(bx, 2.85, 1.3), V(5.2, 3.50, 1.2)
+    k = [p0 + (p1 - p0) * t + V(0, -.55 * math.sin(math.pi * t), 0) for t in np.linspace(0, 1, 26)]
+    F.sweep(g, k, .010, "@bl_czarna", 6)
+    for i in range(2, 25, 2):
+        F.lathe(g, k[i], (0, -1, 0), [(.016, 0), (.016, .035), (0, .036)], "@bl_czarna", 8); g.ball(*(k[i] - V(0, .065, 0)), .030, .036, .030, "swiatlo", 12, 8)
+    g.foot = [x0, x1, z0, z1]
+    g.style = "ind"
+    g.finish()
+    g.write(f"{OUT}/zlomowisko.glb")
+    g.mission = {"mission_title": "Wszystko Na Złom", "mission_pay": 1.0, "mission_time": .8, "district": 2, "scrapyard": True,
+                 "mission_text": "Klient ma dość tych gratów i chce je zobaczyć w kostce. Na złomowisku wrzućcie wszystko na taśmę do zgniatarki. Szkody się nie liczą. Tak, dobrze przeczytaliście."}
+    extra = [f'[node name="Zgniatarka" type="Node3D" parent="Shell" unique_id=71570001]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.0, {y:g}, 2.15)\nscript = ExtResource("crush")\n']
+    g.scene(f"{SCN}/zlomowisko.tscn", RES + "zlomowisko.glb", "złomowisko", (0, 3, 2, 9), 6.4, weight=1.3, pickup=False, extra=extra,
+            scripts={"crush": "res://scripts/houses/crusher.gd"})
+
+
+def crusher(g, y):
+    """Korpus zgniatarki wokół węzła Crusher (x = 5,0, z = 2,15): boki taśmy, komora, siłowniki, zsyp na kostki."""
+    cx, cz = 5.0, 2.15
+    Y, BL, SL = "@zolty", "@bl_czarna", "@stal"
+    a, b = V(cx - 3.6, y + .30, cz), V(cx, y + 1.12, cz)
+    for q in (-1, 1):                                                     # burty taśmy, rolki, nogi
+        z = cz + q * 1.17
+        g.hexa([[[V(p[0], p[1] + v, z + s) for s in (-.045, .045)] for v in (-.20, .17)] for p in (a, b)], Y)
+        for i in range(9):
+            t = (i + .5) / 9; p = a + (b - a) * t
+            F.lathe(g, (p[0], p[1] - .06, z + q * .045), (0, 0, q), [(.055, 0), (.055, .012), (.022, .016), (0, .026)], SL, 14)
+        for t in (.30, .62, .92):
+            p = a + (b - a) * t
+            g.box(p[0] - .05, p[0] + .05, y, p[1] - .15, z - .045, z + .045, BL); g.box(p[0] - .10, p[0] + .10, y, y + .03, z - .10, z + .10, SL)
+        for i in range(12):                                                # pasy ostrzegawcze na burcie
+            t0, t1 = i / 12, (i + 1) / 12
+            p, w = a + (b - a) * t0, a + (b - a) * t1
+            if i % 2:
+                g.hexa([[[V(k[0], k[1] + v, z + q * .045 + s * q) for s in (0, .004)] for v in (.08, .165)] for k in (p, w)], BL)
+        for i in range(6):                                                # kolizja burty schodkami
+            p, w = a + (b - a) * (i / 6), a + (b - a) * ((i + 1) / 6)
+            g.boxes.append(("Burta", p[0], w[0], y, p[1] + .20, z - .045, z + .045))
+    F.lathe(g, (a[0], a[1] - .06, cz - 1.12), (0, 0, 1), [(0, 0), (.085, 0), (.085, 2.24), (0, 2.24)], SL, 20)
+    X0, X1, h0, h1 = cx + .02, cx + 2.12, y + 1.10, y + 3.10
+    for q in (-1, 1):                                                     # ściany komory z siłownikami
+        z = cz + q * 1.42
+        g.soft_hexa([[[V(x, v, z + s * .12) for s in (-1, 1)] for v in (y, h1 + .12)] for x in (X0, X1)], Y, b=.03)
+        g.boxes.append(("Komora", X0, X1, y, h1 + .12, z - .12, z + .12))
+        f = Facade(g, V((X0 + X1) / 2, y, z + q * .12), V(0, 0, q), 1, 0, 3, Y)
+        for u in (-.98, -.33, .33, .98):
+            F.rb(f, u - .055, u + .055, .05, 3.10, -.002, .07, Y, .012)
+        for v in (1.55, 2.55):
+            F.lathe(g, f.P(0, v, .0), f.n, [(.20, 0), (.20, .05), (.14, .06), (.14, .42), (.16, .43), (.16, .50), (0, .51)], SL, 26)
+            F.sweep(g, [f.P(.14, v + .05, .40), f.P(.42, v + .15, .36), f.P(.66, v - .20, .18), f.P(.66, .7, .10)], .026, BL, 9)
+        for i in range(10):
+            F.rb(f, -1.03 + i * .206, -1.03 + (i + 1) * .206, 2.96, 3.12, .068, .078, BL if i % 2 else "@bl_biala", .002)
+        g.decal_on(f, -.66 if q < 0 else .66, 1.10, .60, .60, 2 if q < 0 else 12, .02, .085, "zlom")
+    g.box(X0, X1, y, h0 - .02, cz - 1.30, cz + 1.30, "@tk_szary"); g.boxes.append(("DnoKomory", X0, X1, y, h0 - .01, cz - 1.30, cz + 1.30))
+    g.box(X0, X1, h0 - .02, h0, cz - 1.30, cz + 1.30, SL)
+    g.soft_hexa([[[V(x, v, cz + s * 1.54) for s in (-1, 1)] for v in (h1 + .08, h1 + .30)] for x in (X0 - .06, X1 + .06)], Y, b=.03); g.boxes.append(("DachKomory", X0, X1, h1 + .10, h1 + .30, cz - 1.54, cz + 1.54))
+    g.box(X1 - .10, X1, h0 + .85, h1 + .1, cz - 1.30, cz + 1.30, "@tk_szary"); g.boxes.append(("TylKomory", X1 - .10, X1, h0, h1 + .1, cz - 1.30, cz + 1.30))
+    for i in range(9):                                                    # gumowe paski na wylocie
+        z = cz - 1.14 + i * .285
+        g.box(X1 - .06, X1 - .04, h0 + .03, h0 + .88, z - .13, z + .13, "@guma")
+    g.hexa([[[V(x, v, cz + s * 1.0) for s in (-1, 1)] for v in ((h0 - .06, h0) if x < X1 + .1 else (h0 - .42, h0 - .36))] for x in (X1, X1 + .45)], SL)
+    f = Facade(g, V(X0, 0, cz), V(-1, 0, 0), 1, 0, 4, Y)                       # czoło: szyld, oczy i zęby (bo to paszcza)
+    F.rb(f, -1.54, 1.54, y + 3.02, y + 4.12, -.10, .02, Y, .04); g.decal_on(f, 0, y + 2.97, 1.25, 1.25, 3, 0, .026, "zlom")
+    for q in (-1, 1):
+        o = f.P(q * 1.08, y + 3.52, .02)
+        F.lathe(g, o, f.n, [(.25, 0), (.26, .03), (.22, .05), (0, .06)], "@bl_biala", 28); F.lathe(g, o + f.n * .055 + V(0, -.05, -q * .05), f.n, [(.10, 0), (.09, .012), (0, .014)], "@czarny", 20)
+        F.sweep(g, [f.P(q * 1.34, y + 3.84, .07), f.P(q * .84, y + 3.68, .07)], .035, BL, 9)
+    for i in range(8):
+        u = -1.05 + i * .30
+        g.poly([f.P(u - .14, y + 3.04, .03), f.P(u + .14, y + 3.04, .03), f.P(u, y + 2.80, .03)], "@bl_biala", f.n); g.poly([f.P(u - .14, y + 3.04, .0), f.P(u + .14, y + 3.04, .0), f.P(u, y + 2.80, .0)], "@bl_biala", -f.n)
+    # pulpit z grzybkiem
+    px, pz = 2.35, .62
+    g.box(px - .05, px + .05, y, y + .95, pz - .05, pz + .05, BL); g.soft_hexa([[[V(px + u, y + v + (.10 if s > 0 else 0), pz + s * .12) for s in (-1, 1)] for v in (.92, 1.05)] for u in (-.20, .20)], Y, b=.015)
+    F.lathe(g, (px - .08, y + 1.10, pz), (0, 1, -.4), [(.035, 0), (.035, .02), (.055, .03), (.05, .05), (0, .058)], "@bl_czerwona", 20); F.lathe(g, (px + .08, y + 1.10, pz), (0, 1, -.4), [(.030, 0), (.030, .015), (0, .018)], "@tk_zielen", 16)
+    g.boxes.append(("Pulpit", px - .2, px + .2, y, y + 1.1, pz - .12, pz + .12))
+    F.lathe(g, (X0 + .3, h1 + .30, cz), (0, 1, 0), [(.11, 0), (.11, .04), (.08, .05), (.08, .16), (.05, .20), (0, .21)], "@pomarancz", 20)      # kogut
+    # kostki z poprzedniej zmiany
+    r = random.Random(12)
+    for i, (x, z, v) in enumerate(((8.42, .95, 0), (8.42, 1.55, 0), (8.42, 1.25, .5), (8.42, 3.35, 0), (8.42, 3.90, 0), (8.42, 3.62, .5))):
+        s = ("@bl_czerwona", "@tk_zielen", "@bl_niebieska", "@rdza", "@zolty", "@bl_mieta")[i]
+        for k in range(4):
+            q = .24 + r.uniform(-.02, .02)
+            g.soft_hexa([[[V(x + e * (q + r.uniform(-.02, .02)), y + v + .125 * (k + w) - .004 * w, z + t * (q + r.uniform(-.02, .02))) for t in (-1, 1)] for w in (0, 1)] for e in (-1, 1)], s if k % 3 else "@stal", b=.018)
+        g.boxes.append((f"Kostka{i}", x - .25, x + .25, y + v, y + v + .5, z - .25, z + .25))
+
+
+def crane(g, x, z, y):
+    """Żuraw z elektromagnesem: trzyma kuchenkę nad placem."""
+    Y, BL, SL = "@bl_czerwona", "@bl_czarna", "@stal"
+    g.box(x - .55, x + .55, y, y + .30, z - .55, z + .55, "concrete"); F.lathe(g, (x, y + .30, z), (0, 1, 0), [(.42, 0), (.42, .12), (.30, .14), (.30, .26), (0, .26)], BL, 26)
+    H = 4.9
+    for a in (-.16, .16):
+        for b in (-.16, .16):
+            g.box(x + a - .03, x + a + .03, y + .5, y + H, z + b - .03, z + b + .03, Y)
+    n = 9
+    for i in range(n):
+        v0, v1 = y + .5 + (H - .5) * i / n, y + .5 + (H - .5) * (i + 1) / n
+        for s in (-1, 1):
+            F.sweep(g, [V(x - .16 * s, v0, z + .16 * s), V(x + .16 * s, v1, z + .16 * s)], .014, Y, 6); F.sweep(g, [V(x + .16 * s, v0, z - .16 * s), V(x + .16 * s, v1, z + .16 * s)], .014, Y, 6)
+    d = F.unit(V(1, 0, -.62)); e = V(-d[2], 0, d[0]); o = V(x, y + H, z)
+    A = lambda t, v, s: o + d * t + V(0, v, 0) + e * s
+    for s in (-.15, .15):
+        F.sweep(g, [A(-1.0, 0, s), A(4.3, 0, s)], .032, Y, 8)
+    F.sweep(g, [A(-1.0, .02, 0), A(-.3, .55, 0), A(.3, .55, 0), A(4.3, .04, 0)], .030, Y, 8)
+    for i in range(14):
+        t = -.9 + i * .38
+        top = .55 if -.3 <= t <= .3 else (.02 + .53 * (t + 1.0) / .7 if t < -.3 else .55 - .51 * (t - .3) / 4.0)
+        for s in (-.15, .15):
+            F.sweep(g, [A(t, 0, s), A(min(t + .19, 4.3), max(top - .02, .04), 0), A(min(t + .38, 4.3), 0, s)], .012, Y, 5)
+    F.sweep(g, [A(.1, .55, 0), A(.1, 1.15, 0)], .035, Y, 8); F.sweep(g, [A(.1, 1.12, 0), A(3.4, .15, 0)], .010, SL, 6); F.sweep(g, [A(.1, 1.12, 0), A(-.95, .04, 0)], .010, SL, 6)
+    c = A(-.85, -.18, 0); g.soft_hexa([[[c + d * p * .30 + V(0, q * .26, 0) + e * s * .24 for s in (-1, 1)] for q in (-1, 1)] for p in (-1, 1)], "concrete", b=.03)
+    m = A(3.55, 0, 0)
+    g.soft_hexa([[[m + d * p * .16 + V(0, q, 0) + e * s * .19 for s in (-1, 1)] for q in (-.10, .02)] for p in (-1, 1)], BL, b=.015)
+    for s in (-1, 1):
+        F.sweep(g, [m + e * s * .06, V(m[0], 3.42, m[2]) + e * s * .06], .010, SL, 6)
+    F.lathe(g, (m[0], 3.42, m[2]), (0, -1, 0), [(0, 0), (.10, 0), (.14, .06), (.40, .09), (.44, .13), (.44, .24), (.38, .26), (0, .26)], BL, 32); F.lathe(g, (m[0], 3.29, m[2]), (0, -1, 0), [(.445, 0), (.450, .01), (.450, .05), (.445, .06)], "@zolty", 32)
+    F.sweep(g, [V(m[0] + .12, 3.40, m[2]), V(m[0] + .30, 3.85, m[2] + .05), V(m[0] + .10, 4.5, m[2])], .012, BL, 6)
+    g.prop("KuchenkaMagnes", "res://assets/models/meble/mikrofala_retro.glb", float(m[0]), 2.80, float(m[2]), 25, 1.0, False)
+    for i, (a, b) in enumerate(((.20, .16), (-.24, .10), (.02, -.28))):       # kilka garnków przylepionych bokiem
+        F.lathe(g, (m[0] + a, 3.155, m[2] + b), (0, -1, 0), [(0, 0), (.07, 0), (.075, .01), (.085, .09), (.08, .09), (.068, .02), (0, .02)], ("@chrom", "@bl_mieta", "@bl_czerwona")[i], 18)
+    g.boxes.append(("Zuraw", x - .55, x + .55, y, y + H, z - .55, z + .55)); g.decal_on(Facade(g, V(x, y, z - .19), V(0, 0, -1), 1, 0, 3, "white"), 0, 1.05, .62, .62, 6, .03, .03, "zlom")
+
+
+def doghouse(g, x, z, y):
+    """Buda i Bardzo Zły Pies, który śpi."""
+    g.soft_hexa([[[V(x + a, y + b, z + c) for c in (-.36, .30)] for b in (.03, .62)] for a in (-.36, .36)], "@drewno_jasne", b=.015)
+    for s in (-1, 1):
+        g.soft_hexa([[[V(x + (0 if q == 0 else s * .48), y + (.98 if q == 0 else .56) + t, z + c) for c in (-.44, .40)] for t in (0, .05)] for q in (0, 1)], "@bl_czerwona", b=.008)
+    for c, nn in ((.301, 1), (-.361, -1)):
+        g.poly([V(x - .36, y + .60, z + c), V(x + .36, y + .60, z + c), V(x, y + .94, z + c)], "@drewno_jasne", V(0, 0, nn))
+    f = Facade(g, V(x, y, z + .30), V(0, 0, 1), 1, 0, 1, "@czarny")
+    F.rb(f, -.17, .17, .03, .34, 0, .004, "@czarny", .001); F.lathe(g, f.P(0, .34, 0), f.n, [(.17, 0), (.17, .004), (0, .004)], "@czarny", 24)
+    g.decal_on(f, 0, .44, .30, .30, 5, .05, .008, "zlom")
+    c = V(x + .10, y, z + .66)                                              # śpiący kundel z łatą
+    g.ball(*(c + V(0, .13, 0)), .25, .13, .15, "tk_musztarda", 22, 13); g.ball(*(c + V(-.27, .11, .06)), .115, .095, .10, "tk_musztarda", 20, 12); g.ball(*(c + V(-.37, .085, .08)), .065, .050, .058, "tk_krem", 16, 10); g.ball(*(c + V(-.425, .095, .085)), .022, .018, .022, "czarny", 12, 8)
+    g.ball(*(c + V(.06, .19, .02)), .12, .085, .125, "drewno_ciemne", 16, 10)
+    for s in (-1, 1):
+        g.ball(*(c + V(-.23, .13, .06 + s * .095)), .045, .070, .022, "drewno_ciemne", 14, 9); F.sweep(g, [c + V(-.345, .125, .07 + s * .038), c + V(-.352, .118, .07 + s * .055), c + V(-.335, .122, .07 + s * .070)], .005, "@czarny", 5)
+        g.snake([c + V(-.10, .06, s * .10 + .02), c + V(-.24, .035, s * .15 + .04), c + V(-.32, .030, s * .15 + .04)], [.035, .030, .032], "tk_musztarda", 12)
+    g.snake([c + V(.22, .12, 0), c + V(.33, .06, .06), c + V(.30, .035, .17)], [.028, .022, .012], "tk_musztarda", 12); F.sweep(g, [c + V(-.19 + .02 * math.cos(t), .115 + .095 * math.sin(t), .055 + .10 * math.cos(t)) for t in (math.tau * i / 20 for i in range(21))], .014, "@bl_czerwona", 7)
+    F.lathe(g, (x - .52, y, z + .62), (0, 1, 0), [(0, 0), (.12, 0), (.10, .06), (.09, .06), (.08, .02), (0, .02)], "@bl_niebieska", 20); g.ball(x - .52, y + .035, z + .62, .07, .025, .07, "drewno_ciemne", 12, 7)
+    g.boxes.append(("Buda", x - .42, x + .42, y, y + .95, z - .42, z + .85))
+
+
+def office(g, x0, x1, z0, z1, y):
+    X0, X1, Z0, Z1, c = x0 + T, x1 - T, z0 + T, z1 - T, 2.60
+    g.room(R4(X0, X1, Z0, Z1), y, c, "@sciana_krem", "@linoleum", skirt="@bl_czarna", lower=(1.1, "@boazeria"))
+    thresholds(g, "@stal")
+    g.slab(x0 + .05, x1 - .05, c, c + .1, z0 + .05, z1 - .05, name="Sufit")
+    D = lambda ax, cc, sd, a, v, w, cell, t=0.0: g.decal(ax, cc, sd, a, y + v, w, w, cell, t, .008, "zlom")
+    D("x", X0, 1, 3.0, 1.30, .55, 13, .03); D("z", Z1, -1, -6.0, 1.30, .55, 9, -.03); D("x", X1, -1, 2.55, 1.35, .60, 1, .02)
+    for i in range(5):                                                    # kolekcja kołpaków i tablic
+        f = g.on_wall("z", Z1, -1, -8.05 + i * .38); v = y + 1.75 + .16 * (i % 2)
+        F.lathe(g, f.P(0, v, 0), f.n, [(.16, 0), (.17, .015), (.14, .03), (.05, .025), (.04, .05), (0, .055)], ("@chrom", "@stal", "@zloto", "@chrom", "@stal")[i], 24)
+        for j in range(5 + i % 3):
+            t = math.tau * j / (5 + i % 3); F.sweep(g, [f.P(.05 * math.cos(t), v + .05 * math.sin(t), .03), f.P(.135 * math.cos(t), v + .135 * math.sin(t), .03)], .012, "@bl_czarna", 6)
+    g.light("LampaBiuroZlom", (X0 + X1) / 2, c, (Z0 + Z1) / 2, 1.2, 4.6, (1, .86, .62), style="klosz"); g.switch("z", Z0, 1, -5.42, y)
+    q = g.slot
+    q("Biurko", "biurko_drewniane", -7.55, y, 2.35, 0); q("KrzesloSzefa", "fotel_biurowy", -7.55, y, 1.62, 0); q("Kasa", "m_maszyna_pisania", -7.55, y, 2.35, 0, "Biurko")
+    q("Kanapa", "m_chesterfield", -6.95, y, Z1 - .52, 180); q("Akta", "szafka_na_dokumenty", -5.74, y, 2.62, 270); q("Kwiat", "roslina_doniczkowa", -8.30, y, 1.55, 0)
+    q("Gasnica", "gasnica", -5.42, y, 3.45)
+    g.zones = [(X0, X1, y - .1, c, Z0, Z1)]
+
+
+BUILD = {"zlomowisko": zlomowisko, "chlodnia": chlodnia, "magazyn": magazyn, "fabryka_postep": fabryka}

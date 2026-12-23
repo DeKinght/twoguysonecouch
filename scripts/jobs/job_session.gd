@@ -23,7 +23,10 @@ var _zone: Area3D
 var _items: Array[Grabbable] = []
 ## Nazwy rzeczy z setup() - zniszczona rzecz to zwolniony obiekt, a notes nadal ją wypisuje.
 var _item_names: PackedStringArray = []
+var _item_nodes: PackedStringArray = []
 var _poll: float = 0.0
+## Złomowisko: węzeł rzeczy -> kto ją wrzucił do zgniatarki (peer).
+var crushed: Dictionary = {}
 ## Tylko host: co się działo na zleceniu (do opinii klienta - ReviewWriter): nazwa -> liczba.
 ##   stolen, thief_scared (PedThief), peds_hit (bus potrącił przechodnia).
 var events: Dictionary = {}
@@ -38,10 +41,33 @@ func setup(job_data: Dictionary, destination: JobHouse, items: Array[Grabbable])
 	total_count = items.size()
 	for item in items:
 		_item_names.append(item.item_name)
+		_item_nodes.append(String(item.name))
 
 
 func _ready() -> void:
 	add_to_group("job")
+
+
+func is_scrap() -> bool:
+	return job.get("scrap", false)
+
+
+## Host (Crusher): rzecz poszła do zgniatarki. Zwraca, czy była na liście.
+func server_crush(item: Grabbable) -> bool:
+	var node: String = String(item.name)
+	if not is_scrap() or not node in _item_nodes or crushed.has(node):
+		return false
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		_rpc_crushed(node, item.last_holder_id)
+	else:
+		_rpc_crushed.rpc(node, item.last_holder_id)
+	_poll = 0.0
+	return true
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_crushed(node: String, peer: int) -> void:
+	crushed[node] = peer
 
 
 ## Host: zapisuje wydarzenie (do opinii klienta).
@@ -76,6 +102,14 @@ func _physics_process(delta: float) -> void:
 func _count() -> void:
 	delivered_count = 0
 	delivered_value = 0.0
+	if is_scrap():  # liczy się tylko to, co zgniecione
+		total_count = _items.size()
+		for node: String in crushed:
+			delivered_count += 1
+			delivered_value += maxf(JobCatalog.item_value(job, node), 0.0)
+		placed_count = delivered_count
+		placed_value = delivered_value
+		return
 	for entry in _items:  # bez typu w pętli - zniszczony przedmiot to już zwolniony obiekt
 		if not is_instance_valid(entry) or (entry as Node).is_queued_for_deletion():
 			continue
@@ -126,12 +160,13 @@ func item_states() -> Array[Dictionary]:
 		var entry = _items[i]  # bez typu - zniszczony przedmiot to zwolniony obiekt
 		var gone: bool = not is_instance_valid(entry) or (entry as Node).is_queued_for_deletion()
 		var item: Grabbable = null if gone else entry as Grabbable
-		var delivered: bool = item != null and _zone != null and item.holder_count == 0 				and _zone.overlaps_body(item)
+		var pressed: bool = i < _item_nodes.size() and crushed.has(_item_nodes[i])
+		var delivered: bool = pressed or (not is_scrap() and item != null and is_delivered(item))
 		out.append({
 			"name": _item_names[i] if i < _item_names.size() else "?",
 			"delivered": delivered,
-			"placed": item != null and on_place.has(item),
-			"destroyed": gone,
+			"placed": pressed or (item != null and on_place.has(item)),
+			"destroyed": gone and not pressed,
 		})
 	return out
 
@@ -141,6 +176,13 @@ func item_states() -> Array[Dictionary]:
 func credit_by_peer() -> Dictionary:
 	var delivered: Dictionary = {}
 	var placed: Dictionary = {}
+	if is_scrap():
+		for node: String in crushed:
+			var peer: int = crushed[node]
+			if peer != 0:
+				delivered[peer] = int(delivered.get(peer, 0)) + 1
+				placed[peer] = int(placed.get(peer, 0)) + 1
+		return {"delivered": delivered, "placed": placed}
 	if _house != null:
 		for guide: PlacementGuide in _house.guides:
 			if is_instance_valid(guide.placed_item) and guide.placed_item.last_holder_id != 0:
@@ -200,5 +242,7 @@ static func format_time(seconds: float) -> String:
 ## Tekst paska zlecenia w HUD.
 func hud_text() -> String:
 	var clock: String = format_time(time_left) if time_left > 0.0 else "PO CZASIE"
+	if is_scrap():
+		return "%s    •    Zgniecione: %d / %d    •    Za złom: %d zł" % [clock, delivered_count, total_count, projected_pay()]
 	return "%s    •    Dowiezione: %d / %d    •    Na miejscu: %d / %d    •    Za zlecenie: %d zł" % [
 		clock, delivered_count, total_count, placed_count, total_count, projected_pay()]

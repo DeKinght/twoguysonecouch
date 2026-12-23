@@ -425,7 +425,7 @@ MATS |= {
     "bl_niebieska": ("farba", (.27, .47, .7), .65, 0), "zloto": ("farba", (.93, .68, .3), .65, 0),
     "drewno_biale": ("farba", (.96, .91, .82), .8, 0), "drewno_mahon": ("drewno_ciemne", (1.12, .74, .58), .75, 0),
     "ekran": (None, (.22, .23, .29), .3, 0), "papier": ("farba", (.97, .92, .8), .95, 0),
-    "sluz": (None, (.42, .82, .26), .12, 0), "lod": (None, (.66, .88, .97), .10, 0), "szron": ("tkanina", (.84, .93, .98), None, 0), "mieso": ("tkanina", (.80, .38, .35), None, 0), "futro": ("tkanina", (.60, .38, .22), None, 0), "pistacja": ("tkanina", (.70, .86, .50), None, 0), "czekolada": ("tkanina", (.40, .24, .16), None, 0), "bl_blekit": ("blacha", (.62, .82, .92), None, 0), "sznur": ("tkanina", (.78, .62, .38), None, 0), "tk_oliwka": ("tkanina", (.50, .52, .30), None, 0),
+    "sluz": (None, (.42, .82, .26), .12, 0), "rdza": ("tkanina", (.62, .34, .18), None, 0), "lod": (None, (.66, .88, .97), .10, 0), "szron": ("tkanina", (.84, .93, .98), None, 0), "mieso": ("tkanina", (.80, .38, .35), None, 0), "futro": ("tkanina", (.60, .38, .22), None, 0), "pistacja": ("tkanina", (.70, .86, .50), None, 0), "czekolada": ("tkanina", (.40, .24, .16), None, 0), "bl_blekit": ("blacha", (.62, .82, .92), None, 0), "sznur": ("tkanina", (.78, .62, .38), None, 0), "tk_oliwka": ("tkanina", (.50, .52, .30), None, 0),
     "karton": ("farba", (.86, .61, .34), .95, 0), "woda": (None, (.25, .60, .72), .08, 0),
     "skora_twarz": ("farba", (.95, .72, .56), .85, 0), "zolty": ("farba", (.96, .74, .22), .75, 0), "pomarancz": ("farba", (.94, .5, .18), .75, 0),
     "sciana_pudr": ("tynk_gladki", (.95, .80, .77), None, 0), "bl_roz": ("farba", (.96, .56, .62), .65, 0),
@@ -482,7 +482,7 @@ def save_mats():
             f'[resource]\nresource_name = "{name}"\ntransparency = 2\nalpha_scissor_threshold = 0.5\nalbedo_texture = ExtResource("1")\nroughness = 0.8\n', encoding="utf8", newline="\n")
 
 
-ATLASES = ["naklejki", "klatka", "blok", "mikro", "startup", "galeria", "klub", "port", "fabryka", "chlodnia"]
+ATLASES = ["naklejki", "klatka", "blok", "mikro", "startup", "galeria", "klub", "port", "fabryka", "chlodnia", "zlom"]
 
 
 def main():
