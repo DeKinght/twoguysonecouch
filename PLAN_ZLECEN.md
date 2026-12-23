@@ -11,7 +11,7 @@ półtorej karty ściany tekstu.
    i jak uciążliwy jest budynek (`mission_pay`, krótki `mission_time`). Z trudu wynika poziom i **stawka**: zwykle łatwe ok. 2 tys.,
    średnie 4 tys., trudne 7 tys., VIP 9 tys. zł.
 3. **Konkurencja gra w turach.** Każda oferta mówi, kto na nią czyha i po którym waszym zleceniu ją zabierze. Pierwsza łatwa czeka
-   zawsze do wieczora, więc nigdy nie zostajecie z niczym.
+   zawsze do wieczora, a ostatniej dostępnej oferty nikt nie zabiera, więc trzy zlecenia da się zrobić zawsze.
 4. **Przetarg** (najwyżej jeden dziennie): płaci więcej, ale klient wybiera firmę według oceny. Przegrany przepada.
 5. **VIP** wymaga oceny 4,0. Widać go od pierwszego dnia, żeby było po co dbać o opinie.
 6. **Zrobione** oferty zostają na tablicy z zarobioną kwotą, zabrane z nazwą firmy. Nowe są dopiero po spaniu. Tablica jest w zapisie gry.

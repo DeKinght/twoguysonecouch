@@ -86,8 +86,26 @@ func _market() -> void:
 	await get_tree().process_frame
 	pc.user_id = 1
 	pc.request_accept(pc.market[0]["id"])
+	_check("trzy zlecenia da się zrobić w każdej kolejności", _any_order(pc))
 	_check("rano pierwszą ofertę da się wziąć", pc.accepted_job == pc.market[0]["id"])
 	_check("po spaniu nowy dzień i nowa tablica", pc.board_seed != old and pc.offers().size() == 6 and Company.day == 2 and pc.offer_blocker(pc.market[1]["id"]) == "Trwa zlecenie")
+
+
+## Wszystkie kolejności brania ofert przy nowej firmie: zawsze zostaje coś na drugie i trzecie zlecenie.
+func _any_order(pc: JobComputer) -> bool:
+	var start: Array = pc.market.duplicate(true)
+	var ok: bool = true
+	for a in 5:
+		for b in 5:
+			pc.market = start.duplicate(true)
+			for k: int in [a, b]:
+				var open: Array = range(5).filter(func(i: int) -> bool: return JobComputer._is_free(pc.market[i]))
+				ok = ok and not open.is_empty()
+				if not open.is_empty():
+					pc._server_after_job(pc.market[open[k % open.size()]]["id"], 0)
+			ok = ok and range(5).any(func(i: int) -> bool: return JobComputer._is_free(pc.market[i]))
+	pc.market = start
+	return ok
 
 
 func _check(what: String, ok: bool) -> void:

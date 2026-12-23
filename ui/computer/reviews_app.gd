@@ -1,7 +1,7 @@
 extends ComputerApp
 ## Aplikacja "Opinie": co klienci piszą o firmie po zleceniach (Company.reviews, najnowsze
 ## pierwsze). Nagłówek: średnia ocena firmy (Company.reputation - wszystkie opinie), liczba opinii
-## i rozkład gwiazdek. Niżej karty opinii (ReviewCard) z selfie klientów, w dwóch kolumnach.
+## i rozkład gwiazdek. Niżej karty opinii (ReviewCard) ze zdjęciami klientów, w dwóch kolumnach.
 
 const BG: Color = Color(0.12, 0.1, 0.11)
 const HEADER: Color = Color(0.6, 0.16, 0.22)

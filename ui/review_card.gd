@@ -1,6 +1,6 @@
 class_name ReviewCard
 extends PanelContainer
-## Opinia klienta (Company.reviews): selfie, ksywka, gwiazdki, zlecenie i wypłata, tekst.
+## Opinia klienta (Company.reviews): zdjęcie, ksywka, gwiazdki, zlecenie i wypłata, tekst.
 ## W podsumowaniu zlecenia i w aplikacji "Opinie" na komputerze.
 
 var review: Dictionary = {}
@@ -29,7 +29,7 @@ func _ready() -> void:
 	frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	frame.custom_minimum_size = Vector2(photo_size, photo_size)
 	frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	var photo := SelfiePhoto.new()
+	var photo := ClientPhoto.new()
 	photo.variant = int(review.get("variant", 0))
 	photo.look = int(review.get("look", 1))
 	photo.custom_minimum_size = Vector2(photo_size, photo_size)

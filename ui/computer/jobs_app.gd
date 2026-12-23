@@ -282,7 +282,7 @@ func _route(job: Dictionary) -> Control:
 		ends.append(job["dropoff2"])
 	for i in ends.size():
 		if i > 0:
-			row.add_child(_text("→" if i == 1 else "i", 24, ORANGE, true))
+			row.add_child(_text("→" if i == 1 else "+", 24, ORANGE, true))
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", -2)
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -300,15 +300,12 @@ func _route(job: Dictionary) -> Control:
 func _client_row(job: Dictionary) -> Control:
 	var client: Dictionary = ClientPersona.of(job)
 	var info: Dictionary = ClientPersona.trait_info(ClientPersona.trait_of(job))
-	var mood: Dictionary = ClientPersona.job_mood(job)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
-	var face := SelfiePhoto.new()
+	var face := ClientPhoto.new()
 	face.variant = int(client.get("variant", 0))
 	face.look = int(client.get("look", 1))
-	face.pose = mood["pose"]
-	face.room = true
-	face.boxes = mood["boxes"]
+	face.tint = info["color"]
 	var frame := PanelContainer.new()
 	frame.add_theme_stylebox_override("panel", ComputerScreen.box(UITheme.TAPE, 18, 0))
 	frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW

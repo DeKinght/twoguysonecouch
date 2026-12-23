@@ -151,6 +151,14 @@ static func _is_free(entry: Dictionary) -> bool:
 	return entry["taken"] == "" and not entry["done"]
 
 
+## Czy poza tą ofertą nie ma już nic, co ekipa mogłaby dziś wziąć (VIP przy za niskiej ocenie się nie liczy).
+func _is_last(index: int) -> bool:
+	for i in market.size():
+		if i != index and _is_free(market[i]) and Company.rating() >= float(JobBoard.get_offer(market[i]["id"]).get("min_rep", 0.0)):
+			return false
+	return true
+
+
 ## Pusty tekst = ofertę można wziąć (albo złożyć w przetargu); inaczej powód na przycisk.
 func offer_blocker(job_id: String) -> String:
 	var e: Dictionary = market_entry(job_id)
@@ -215,6 +223,8 @@ func server_rival_steal(rival_id: String) -> bool:
 	if free.is_empty():
 		return false
 	var i: int = free[randi() % free.size()]
+	if _is_last(i):
+		return false
 	var job: Dictionary = JobBoard.get_offer(market[i]["id"])
 	_server_take(i, rival_id)
 	_server_notice("%s podkupiła wam klienta: „%s”. Zemsta za sabotaż?" % [RivalCatalog.display_name(rival_id),
@@ -242,14 +252,17 @@ func _server_sync_board() -> void:
 ## Host: zlecenie rozliczone - zostaje na tablicy jako zrobione, a konkurencja zabiera to, na co przyszła pora.
 func _server_after_job(job_id: String, pay: int) -> void:
 	var gone: PackedStringArray = []
+	var mine: Dictionary = market_entry(job_id)
+	if not mine.is_empty():
+		mine["done"] = true
+		mine["pay"] = pay
 	for i in market.size():
 		var e: Dictionary = market[i]
-		if e["id"] == job_id:
-			e["done"] = true
-			e["pay"] = pay
-		elif _is_free(e):
+		if _is_free(e):
 			e["left"] = int(e["left"]) - 1
-			if int(e["left"]) <= 0:
+			if int(e["left"]) <= 0 and _is_last(i):
+				e["left"] = JobBoard.ALL_DAY  # ostatniej, którą ekipa może wziąć, nikt nie zabiera
+			elif int(e["left"]) <= 0:
 				var job: Dictionary = JobBoard.get_offer(e["id"])
 				_server_take(i, String(job["rival"]))
 				gone.append("„%s” (%s)" % [job["title"], RivalCatalog.display_name(job["rival"])])
