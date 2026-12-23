@@ -32,6 +32,18 @@ func _run() -> void:
 	level = get_tree().current_scene
 	await _until(func() -> bool: return Net.players.size() == 2, 30.0)
 	_check("dwóch graczy", Net.players.size() == 2)
+	var id: int = multiplayer.get_unique_id()
+	var mate: int = Net.players.keys().filter(func(p: int) -> bool: return p != id)[0]
+	var hats: Array = ["2b6fd0", "f070ac"] if host else ["f070ac", "2b6fd0"]  # [mój, kumpla]
+	Settings.look = WorkerLook.clean({"hat": hats[0], "shirt": WorkerOutfit.Pattern.HAWAII})  # bez zapisu do ustawień
+	if host:
+		Net._share_looks()
+	else:
+		Net._rpc_register_look.rpc_id(1, Settings.look)
+	await _until(func() -> bool: return Net.look_of(mate)["hat"] == hats[1], 10.0)
+	await _sec(0.2)
+	var worn: Dictionary = Net.get_player(mate).get_model()._outfit._worn
+	_check("widać strój kumpla", worn["hat_color"] == Color(hats[1]) and worn["shirt_pattern"] == WorkerOutfit.Pattern.HAWAII)
 	if not host:
 		Company.request_wallpaper("kosmos")
 	await _until(func() -> bool: return Company.wallpaper() == "kosmos", 10.0)

@@ -7,6 +7,7 @@ extends Node
 ## dynamicznie (Engine.get_singleton), więc gra działa też, gdy Steam jest niedostępny.
 
 signal player_list_changed
+signal looks_changed               ## ktoś zmienił wygląd postaci
 signal connected                  ## klient połączył się z hostem
 signal connection_failed
 signal disconnected_from_host
@@ -47,6 +48,8 @@ var local_name: String = "Gracz"
 var status_message: String = ""
 ## peer_id -> nazwa gracza
 var names: Dictionary = {}
+## peer_id -> wygląd postaci (WorkerLook), rozsyła host
+var looks: Dictionary = {}
 ## peer_id -> Player (rejestrowane przez same postacie)
 var players: Dictionary = {}
 var game_started: bool = false
@@ -230,6 +233,7 @@ func leave() -> void:
 	lobby_id = 0
 	_joining_lobby = false
 	names.clear()
+	looks.clear()
 	players.clear()
 	ready_peers.clear()
 	game_started = false
@@ -238,6 +242,44 @@ func leave() -> void:
 
 func get_player_name(peer_id: int) -> String:
 	return names.get(peer_id, "Gracz %d" % peer_id)
+
+
+# --- Wygląd postaci -----------------------------------------------------------------
+
+func look_of(peer_id: int) -> Dictionary:
+	return Settings.look if peer_id == multiplayer.get_unique_id() else looks.get(peer_id, WorkerLook.DEFAULT)
+
+
+## Zmienia wygląd własnej postaci: zapisuje go i pokazuje reszcie ekipy.
+func set_look(look: Dictionary) -> void:
+	Settings.set_look(look)
+	looks_changed.emit()
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		return
+	if multiplayer.is_server():
+		_share_looks()
+	else:
+		_rpc_register_look.rpc_id(1, Settings.look)
+
+
+func _share_looks() -> void:
+	looks[1] = Settings.look
+	_rpc_set_looks.rpc(looks)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_register_look(look: Dictionary) -> void:
+	if not multiplayer.is_server():
+		return
+	looks[multiplayer.get_remote_sender_id()] = WorkerLook.clean(look)
+	_share_looks()
+	looks_changed.emit()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_set_looks(new_looks: Dictionary) -> void:
+	looks = new_looks
+	looks_changed.emit()
 
 
 # --- Rejestr postaci ----------------------------------------------------------------
@@ -363,6 +405,7 @@ func _on_peer_disconnected(id: int) -> void:
 	if not multiplayer.is_server():
 		return
 	names.erase(id)
+	looks.erase(id)
 	ready_peers.erase(id)
 	_rpc_set_names.rpc(names)
 	peer_left.emit(id)
@@ -372,6 +415,7 @@ func _on_peer_disconnected(id: int) -> void:
 
 func _on_connected_to_server() -> void:
 	_rpc_register_name.rpc_id(1, local_name)
+	_rpc_register_look.rpc_id(1, Settings.look)
 	connected.emit()
 
 

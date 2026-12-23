@@ -16,7 +16,7 @@ extends Node3D
 ## Mixamo (_retarget). Robotnik jest postacią główną (MAIN_ONLY): dostaje go każdy gracz.
 
 const VARIANTS: Array[Dictionary] = [
-	{"name": "Robotnik", "scene": "res://assets/characters/worker/worker.glb"},
+	{"name": "Robotnik", "scene": "res://assets/characters/worker/worker_parts.glb"},
 	{"name": "Bartek", "mesh": "res://assets/characters/bartek.res"},
 	{"name": "Ola", "mesh": "res://assets/characters/ola.res"},
 	{"name": "Dawid", "mesh": "res://assets/characters/dawid.res"},
@@ -466,6 +466,8 @@ func _setup_imported(path: String) -> void:
 	add_child(_imported)
 	skeleton = _imported.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	_head_bone = MIXAMO_BONES["Head"]
+	_outfit = WorkerOutfit.new()
+	_outfit.setup(_imported)
 	anim = _imported.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	anim.mixer_applied.connect(_apply_look)
 	for clip: String in IMPORTED_CLIPS.values():
@@ -600,42 +602,42 @@ func _retarget(src: Animation, sk_path: String, absolute_hips: bool) -> Animatio
 	return out
 
 
-# --- Kask (pistolet na piłeczki, kask z kamerką) ---------------------------------------------------------
+# --- Strój i kask ----------------------------------------------------------------------------------------
 
-const WORKER_DIR: String = "res://assets/characters/worker/"
+## Środek głowy w układzie modelu [m].
+const HEAD_CENTER: Vector3 = Vector3(0, 1.50, 0.0)
 
-var _full_mesh: Mesh
-var _bald: Node3D
+var _outfit: WorkerOutfit
+var _face: Node3D
 
 
-## Robotnik bez swojego żółtego kasku: łysina, oczy i trzy włosy.
+## Kolory i wzory (słownik jak w WorkerOutfit.DEFAULT, np. z WorkerLook.outfit).
+func set_outfit(outfit: Dictionary) -> void:
+	if _outfit != null:
+		_outfit.apply(outfit)
+
+
+## Zdejmuje albo zakłada własny kask robotnika (pistolet na piłeczki, kask z kamerką). Pod kaskiem model nie ma
+## oczu, więc na czas bez niego dostaje je razem z trzema włosami na łysinie.
 func set_helmet(on: bool) -> void:
-	if _imported == null or on == (_bald == null):
+	if _outfit == null or on == (_face == null):
 		return
-	var body := _imported.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	_outfit.show_hat(on)
 	if on:
-		body.mesh = _full_mesh
-		body.set_surface_override_material(0, null)
-		_bald.queue_free()
-		_bald = null
+		_face.queue_free()
+		_face = null
 		return
-	_full_mesh = body.mesh
-	var mat: Material = _full_mesh.surface_get_material(0)
-	body.mesh = load(WORKER_DIR + "bez_kasku.res")
-	body.set_surface_override_material(0, mat)
-	_bald = Node3D.new()
-	_bald.top_level = true
-	add_child(_bald)
-	_ball(Vector3(0, -0.02, -0.005), Vector3(0.44, 0.42, 0.43), Color("fbd0b0"))
+	_face = Node3D.new()
+	_face.top_level = true
+	add_child(_face)
 	for s: float in [-1.0, 1.0]:
-		_ball(Vector3(s * 0.062, -0.005, 0.187), Vector3(0.075, 0.09, 0.05), Color.WHITE)
-		_ball(Vector3(s * 0.058, -0.01, 0.209), Vector3(0.032, 0.042, 0.02), Color("2a1c16"))
+		_ball(Vector3(s * 0.062, -0.04, 0.196), Vector3(0.075, 0.09, 0.05), Color.WHITE)
+		_ball(Vector3(s * 0.058, -0.045, 0.218), Vector3(0.032, 0.042, 0.02), Color("2a1c16"))
 	for i in 3:
-		var hair := _ball(Vector3((i - 1) * 0.02, 0.215, 0.0), Vector3(0.008, 0.075, 0.008), Color("2a1c16"))
-		hair.rotation.z = (i - 1) * -0.45
-	for mi: Node in _bald.get_children():
-		(mi as MeshInstance3D).layers = body.layers
-	_place_bald()
+		_ball(Vector3((i - 1) * 0.02, 0.112, 0.0), Vector3(0.008, 0.075, 0.008), _outfit.hair_color()).rotation.z = (i - 1) * -0.45
+	for mi: MeshInstance3D in _face.get_children():
+		mi.layers = _outfit.layers()
+	_place_face()
 
 
 func _ball(at: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
@@ -652,8 +654,17 @@ func _ball(at: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
 	mi.mesh = mesh
 	mi.position = at
 	mi.scale = size
-	_bald.add_child(mi)
+	_face.add_child(mi)
 	return mi
+
+
+func _place_face() -> void:
+	if _face != null:
+		_face.global_transform = head_frame()
+
+
+func _process(_delta: float) -> void:
+	_place_face()
 
 
 ## Układ głowy: środek łysiny, przód +Z (jak model przed obrotem).
@@ -663,25 +674,6 @@ func head_frame() -> Transform3D:
 	return skeleton.global_transform * turn * Transform3D(Basis(), HEAD_CENTER)
 
 
-const HEAD_CENTER: Vector3 = Vector3(0, 1.50, 0.0)
-
-
-func _place_bald() -> void:
-	if _bald != null:
-		_bald.global_transform = head_frame()
-
-
-func _process(_delta: float) -> void:
-	_place_bald()
-
-
-## Kask robotnika jako osobny przedmiot (do zrzucenia z głowy).
+## Kask robotnika jako osobny przedmiot (do zrzucenia z głowy), w kolorze gracza.
 func helmet_copy() -> Node3D:
-	if _imported == null:
-		return null
-	var body := _imported.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	var mi := MeshInstance3D.new()
-	mi.mesh = load(WORKER_DIR + "kask.res")
-	mi.material_override = body.get_active_material(0)
-	mi.scale = Vector3.ONE * IMPORTED_SCALE
-	return mi
+	return _outfit.hat_copy(IMPORTED_SCALE) if _outfit != null else null

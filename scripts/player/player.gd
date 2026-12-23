@@ -1721,8 +1721,15 @@ func _build_model() -> void:
 	add_child(_model)
 	var fallback: int = CharacterModel.MAIN_VARIANT if CharacterModel.MAIN_ONLY else randi() % CharacterModel.VARIANTS.size()
 	_model.setup(skin if skin >= 0 else fallback)
+	_wear_look()
+	Net.looks_changed.connect(_wear_look)
 	if is_local:
 		_model.set_render_layers(OWN_BODY_LAYER)
+
+
+## Kolory i wzory z garderoby (WorkerLook).
+func _wear_look() -> void:
+	_model.set_outfit(WorkerLook.outfit(Net.look_of(get_multiplayer_authority())))
 
 
 func _update_model(seated: bool) -> void:

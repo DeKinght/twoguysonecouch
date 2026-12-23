@@ -33,6 +33,8 @@ const DEFAULT: Dictionary = {
 
 var _materials: Array[ShaderMaterial] = []
 var _parts: Dictionary = {}  ## kategoria -> {numer: MeshInstance3D}
+var _worn: Dictionary = {}
+var _hat_on: bool = true
 
 
 ## Podpina materiały do części modelu (root = wczytana scena worker_parts.glb).
@@ -55,8 +57,9 @@ func setup(root: Node3D) -> void:
 
 
 func apply(outfit: Dictionary) -> void:
+	_worn = outfit
 	for cat: String in _parts:
-		var number: int = int(outfit.get(cat, DEFAULT[cat]))
+		var number: int = 0 if cat == "hat" and not _hat_on else int(outfit.get(cat, DEFAULT[cat]))
 		for i: int in _parts[cat]:
 			(_parts[cat][i] as MeshInstance3D).visible = i == number
 	for key: String in DEFAULT:
@@ -67,3 +70,36 @@ func apply(outfit: Dictionary) -> void:
 			value = Vector3(value.r, value.g, value.b)
 		for mat in _materials:
 			mat.set_shader_parameter(key, value)
+
+
+func hair_color() -> Color:
+	return _worn.get("hair_color", DEFAULT["hair_color"])
+
+
+## Warstwy renderowania modelu (własna postać ma inne niż cudza).
+func layers() -> int:
+	return (_parts["hat"][1] as MeshInstance3D).layers
+
+
+func show_hat(on: bool) -> void:
+	if on != _hat_on:
+		_hat_on = on
+		apply(_worn)
+
+
+const HAT_HALF: float = 0.21  ## pół wysokości kasku [m]
+
+
+## Sam kask jako osobna, wyśrodkowana siatka (null = strój bez kasku).
+func hat_copy(scale: float) -> Node3D:
+	var src: MeshInstance3D = _parts.get("hat", {}).get(int(_worn.get("hat", DEFAULT["hat"])))
+	if src == null:
+		return null
+	var out := Node3D.new()
+	var mi := MeshInstance3D.new()
+	mi.mesh = src.mesh
+	mi.material_override = src.material_override
+	mi.scale = Vector3.ONE * scale
+	mi.position = Vector3(0, HAT_HALF - src.mesh.get_aabb().end.y, 0) * scale
+	out.add_child(mi)
+	return out

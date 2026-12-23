@@ -263,6 +263,15 @@ func _button(text: String, variation: String, on_pressed: Callable) -> Button:
 	return button
 
 
+func _pair(a: Button, b: Button) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	for button: Button in [a, b]:
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(button)
+	return row
+
+
 func _muted(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
@@ -289,7 +298,7 @@ func _build_main_page() -> Control:
 		warning.add_theme_color_override("font_color", UITheme.DANGER_HOVER)
 		box.add_child(warning)
 
-	box.add_child(_button("USTAWIENIA", "", func() -> void: _show(Page.SETTINGS)))
+	box.add_child(_pair(_button("GARDEROBA", "", _open_wardrobe), _button("USTAWIENIA", "", func() -> void: _show(Page.SETTINGS))))
 	box.add_child(_button("WYJDŹ", "DangerButton", func() -> void: get_tree().quit()))
 
 	if OS.is_debug_build():
@@ -379,7 +388,7 @@ func _build_lobby_page() -> Control:
 	_wait_label.theme_type_variation = "HeadingLabel"
 	box.add_child(_wait_label)
 
-	box.add_child(_button("OPUŚĆ LOBBY", "", _on_leave_lobby))
+	box.add_child(_pair(_button("GARDEROBA", "", _open_wardrobe), _button("OPUŚĆ LOBBY", "", _on_leave_lobby)))
 	return parts[0]
 
 
@@ -425,6 +434,11 @@ func _show(page: int) -> void:
 		Page.LOBBY:
 			_wait_time = 0.0
 			_refresh_lobby()
+
+
+## Wygląd postaci; ten sam ekran otwiera szafa w Siedzibie.
+func _open_wardrobe() -> void:
+	add_child(OutfitScreen.new())
 
 
 func _toast(message: String, is_error: bool = false) -> void:

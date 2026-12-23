@@ -140,7 +140,12 @@ def main_patch(sel, tri, n):
     sel = np.zeros(len(tri), bool)
     sel[idx[lab == np.bincount(lab).argmax()]] = True
     idx, lab = pieces(~sel)
-    sel[idx[lab != np.bincount(lab).argmax()]] = True
+    mine = np.zeros(n, bool)
+    mine[tri[sel]] = True
+    for k in range(lab.max() + 1):  # dziurki stykają się z kawałkiem; odprysk siatki z tułowia nie
+        hole = idx[lab == k]
+        if k != np.bincount(lab).argmax() and mine[tri[hole]].any():
+            sel[hole] = True
     return sel
 
 

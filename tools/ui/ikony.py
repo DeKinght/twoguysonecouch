@@ -155,3 +155,58 @@ save("free_roam", "#5cb8e0", "#2f7ca3", "#a2e0fa",
      + "".join(circle(x, 90, 12, INK, 0) + circle(x, 90, 7, "#c9d2da", 0) + circle(x, 90, 2.6, INK, 0) + line(f"M{x} 84.500 v2 M{x} 93.500 v2 M{x - 5.5} 90 h2 M{x + 3.5} 90 h2", INK, 1.8) for x in (37, 92))
      + circle(13, 82, 4.5, "#ffffff", 3) + circle(9, 74, 3, "#ffffff", 2.6),
      spark(100, 26, 6) + spark(113, 40, 3.5))
+
+# --- Garderoba (ui/outfit_screen.gd): zakładki z częściami postaci ---
+OUT = os.path.join(os.path.dirname(__file__), "../../assets/ui/garderoba")
+PEACH, BLUSH, HAIR, HAIR2 = "#ffc39c", "#f28f74", "#5a3324", "#7d4a33"
+STACHE = "M64 {0} c-5-9-17-10-24-2 c-5 6-11 8-18 5 c1 13 12 19 24 17 c9-1 15-5 18-11 c3 6 9 10 18 11 c12 2 23-4 24-17 c-7 3-13 1-18-5 c-7-8-19-7-24 2 Z"
+
+# Skóra: łysa głowa z uszami, nosem i rumieńcami.
+save("skora", "#5fc0a8", "#2f8a76", "#9be6d2",
+     circle(29, 66, 10, PEACH) + circle(99, 66, 10, PEACH) + line("M29 62 q-4 4 0 8 M99 62 q4 4 0 8", "#d98a62", 2.6)
+     + p("M64 22 c22 0 35 17 35 40 c0 24-14 40-35 40 c-21 0-35-16-35-40 c0-23 13-40 35-40 Z", PEACH) + f("M64 99.500 c-19 0-31-14-32-34 c5 17 17 25 32 25 c15 0 27-8 32-25 c-1 20-13 34-32 34 Z", "#eda37a")
+     + circle(43, 74, 7, BLUSH, 0) + circle(85, 74, 7, BLUSH, 0) + circle(51, 57, 4.6, INK, 0) + circle(77, 57, 4.6, INK, 0) + circle(52.5, 55.5, 1.5, "#ffffff", 0) + circle(78.5, 55.5, 1.5, "#ffffff", 0)
+     + line("M43 46 q7-5 13-1 M85 46 q-7-5-13-1", INK, 4) + p("M64 60 c8 0 12 5 12 10 c0 6-5 9-12 9 c-7 0-12-3-12-9 c0-5 4-10 12-10 Z", BLUSH, 4.2) + line("M53 88 q11 7 22 0", INK, 4)
+     + shine("M41 41 q6-10 17-12", 4, 0.9),
+     spark(105, 30, 6) + spark(22, 34, 4.5))
+
+# Wąs: sumiasty, z nosem i grzebykiem.
+save("was", "#f0a63a", "#c06f1b", "#ffcf7d",
+     p("M64 25 c14 0 22 8 22 18 c0 11-9 17-22 17 c-13 0-22-6-22-17 c0-10 8-18 22-18 Z", BLUSH) + shine("M51 39 q3-7 11-8", 3.6, 0.9)
+     + p(STACHE.format(62), HAIR) + f("M25.500 69.500 c4 8 12 11.500 21 10 c7-1 13-4 17-11 c4 7 10 10 17 11 c9 1.500 17-2 21-10 c-3 9-11 13.500-21 12 c-8-1-14-5-17-11 c-3 6-9 10-17 11 c-10 1.500-18-3-21-12 Z", "#41241a")
+     + line("M36 66 q8-7 17-3 M75 63 q9-3 17 3 M44 73 q8-1 12-5 M84 73 q-8-1-12-5", HAIR2, 3)
+     + p("M34 90 h60 v8 h-60 Z", "#7cc7ee", 4) + p("M36 98 h5 v9 h-5 Z M46 98 h5 v9 h-5 Z M56 98 h5 v9 h-5 Z M66 98 h5 v9 h-5 Z M76 98 h5 v9 h-5 Z M86 98 h5 v9 h-5 Z", "#7cc7ee", 3),
+     spark(103, 40, 6) + spark(24, 45, 5))
+
+# Kask: z grzebieniem i czołówką.
+save("kask", "#4f8fe0", "#2a5ba8", "#8fc0ff",
+     p("M28 80 c0-29 15-49 36-49 c21 0 36 20 36 49 Z", GOLD) + f("M84 40 c9 9 13.500 22 13.500 37.500 h-17 c1-14-1-28-6-41 c3 .5 6.500 1.500 9.500 3.500 Z", ORANGE)
+     + p("M54 80 c-2-22 0-40 3-51 c1-4 13-4 14 0 c3 11 5 29 3 51 Z", "#ffdc78") + f("M67 29 c3 11 5.500 28 4.500 48.500 h-6 c1-20 0-36-2-49.500 Z", GOLD)
+     + p("M22 77 h84 a6 6 0 0 1 6 6 c0 6-4 9-10 10 c-24 5-52 5-76 0 c-6-1-10-4-10-10 a6 6 0 0 1 6-6 Z", GOLD) + f("M18.500 85 c1 3 4 5 8 5.500 c24 4.500 51 4.500 75 0 c4-.5 7-2.500 8-5.500 c-28 6-63 6-91 0 Z", ORANGE)
+     + p("M55 56 h18 a3 3 0 0 1 3 3 v9 a3 3 0 0 1-3 3 h-18 a3 3 0 0 1-3-3 v-9 a3 3 0 0 1 3-3 Z", "#8a93a3", 4) + circle(64, 63.5, 5, CREAM, 3) + shine("M36 66 q2-17 13-26", 4, 0.95) + shine("M24 82 h22", 2.6, 0.9),
+     spark(106, 34, 6.5) + spark(23, 41, 4.5) + spark(100, 104, 4))
+
+# Koszula w kratę.
+check = "".join(f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}"/>' for d, c, w in (("M48 33 V101 M80 33 V101", "#ff9a94", 9), ("M40 58 H88 M40 82 H88", "#ff9a94", 9), ("M48 33 V101 M80 33 V101 M40 58 H88 M40 82 H88", "#ffd2cc", 2.4)))
+save("koszula", "#7b68d8", "#4c3ca0", "#b3a5ff",
+     p("M46 27 L20 42 L14 68 L32 73 L38 60 V102 H90 V60 L96 73 L114 68 L108 42 L82 27 Z", "#db4240") + check + line("M20 60 l15 4 M108 60 l-15 4", "#ff9a94", 6)
+     + line("M46 27 L20 42 L14 68 L32 73 L38 60 V102 H90 V60 L96 73 L114 68 L108 42 L82 27")
+     + p("M46 27 c8 7 28 7 36 0 l3 12 l-13 10 l-8-10 l-8 10 l-13-10 Z", CREAM) + line("M64 41 V101", "#8f2525", 3.4) + "".join(circle(64, y, 3, CREAM, 2.4) for y in (56, 70, 84, 96))
+     + p("M72 62 h13 v12 l-6.500 4 l-6.500-4 Z", "#db4240", 3.4) + shine("M25 46 l16-9", 3.2, 0.8),
+     spark(104, 26, 6) + spark(22, 28, 4.5) + spark(104, 96, 5))
+
+# Spodnie: ogrodniczki.
+save("spodnie", "#f3c24a", "#c78a1c", "#ffe08e",
+     line("M46 24 L48 46 M82 24 L80 46", INK, 14) + line("M46 24 L48 46 M82 24 L80 46", "#3f77b3", 5)
+     + p("M44 44 h40 l3 22 h6 l3 38 h-24 l-8-24 l-8 24 h-24 l3-38 h6 Z", "#3f77b3") + f("M84 68 h6.500 l2.600 33.500 h-9 Z M53 101.500 l8-23 l-1-8 h-4 l-9 31 Z", "#285a8c")
+     + line("M37 95 h19 M72 95 h19", "#a9cbee", 5) + p("M39 64 h50 v8 h-50 Z", "#8a5429", 4) + p("M58 62 h12 v12 h-12 Z", "#dfe6ee", 3.4)
+     + p("M54 49 h20 v7 q-10 7-20 0 Z", "#5a92cd", 3) + circle(48, 47, 4.4, GOLD, 3) + circle(80, 47, 4.4, GOLD, 3) + line("M44 80 l-1 9 M84 80 l1 9", "#a9cbee", 2.2) + shine("M45 57 l-1.500 4", 3, 0.7),
+     spark(105, 36, 6) + spark(23, 44, 5))
+
+# Buty: robocze, z grubą podeszwą.
+save("buty", "#e2705a", "#a83c33", "#ffab95",
+     p("M39 26 h32 l1 28 c8 8 24 8 32 17 c5 5 5 12 5 18 h-72 c-2-22 0-42 2-63 Z", "#a87343") + f("M106 80 v6.500 h-66.500 c-.5-5-.5-9 0-13 c20 8 45 10 66.500 6.500 Z", "#7a5430")
+     + p("M83 60 c12 4 24 9 26 21 v5 h-16 c1-12-3-20-10-26 Z", "#c99058", 3.6)
+     + p("M36 25 h38 v11 h-38 Z", "#c99058", 4) + p("M33 87 h78 v13 h-14 v-4 h-10 v4 h-12 v-4 h-10 v4 h-12 v-4 h-8 v4 h-12 Z", "#4a3a34")
+     + line("M60 45 l13-3 M60 54 l14-4 M64 63 l14-6", INK, 6.5) + line("M60 45 l13-3 M60 54 l14-4 M64 63 l14-6", CREAM, 3) + shine("M43 44 q-1 12-1 22", 3.6, 0.8) + shine("M94 72 q7 3 9 8", 2.8, 0.9),
+     spark(101, 38, 6.5) + spark(23, 50, 4.5))

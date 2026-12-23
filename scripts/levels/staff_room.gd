@@ -11,7 +11,7 @@ const SHOP: String = "res://assets/models/sklep/%s.glb"
 const FLOOR: float = 4.405
 ## Zawias drzwi do sypialni (skrzydło idzie od niego w stronę -X).
 const HINGE := Vector3(7.63, 0.0, 9.48)
-## Tu stanie gracz przed lustrem garderoby, gdy dojdzie edycja postaci (węzeł "WardrobeSpot", -Z patrzy w lustro).
+## Miejsce przed lustrem garderoby (węzeł "WardrobeSpot", -Z patrzy w lustro).
 const WARDROBE := Vector3(8.0, 0.0, 11.65)
 
 const BUNK: Array = [[Vector3(0, 0.25, 0), Vector3(2.0, 0.5, 0.9)], [Vector3(0, 1.29, 0), Vector3(2.0, 0.17, 0.9)],
@@ -95,6 +95,10 @@ func _ready() -> void:
 		bed.position = b[0]
 		bed.size = b[1]
 		add_child(bed)
+	var wardrobe := Wardrobe.new()
+	wardrobe.position = Vector3(9.04, 1.05, 10.95)
+	wardrobe.size = Vector3(0.72, 2.1, 2.22)
+	add_child(wardrobe)
 	var spot := Marker3D.new()
 	spot.name = "WardrobeSpot"
 	spot.position = WARDROBE

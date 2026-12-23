@@ -72,6 +72,9 @@ const SOUND_FOLDERS: Dictionary = {
 ## Głośność każdej grupy (0..1).
 var group_volume: Dictionary = {}
 
+## Wygląd własnej postaci (WorkerLook). Zmienia go Net.set_look, żeby zobaczyli to wszyscy.
+var look: Dictionary = WorkerLook.DEFAULT.duplicate()
+
 ## Otwarte menu pauzy - gracz nie steruje postacią.
 var menu_open: bool = false
 
@@ -294,6 +297,11 @@ func _hardware_text() -> String:
 	return _hardware
 
 
+func set_look(value: Dictionary) -> void:
+	look = WorkerLook.clean(value)
+	_save()
+
+
 func set_sensitivity(value: float) -> void:
 	sensitivity_mult = clampf(value, 0.1, 3.0)
 	_save()
@@ -383,6 +391,7 @@ func _save() -> void:
 		cfg.set_value("audio", "volume_" + g, group_volume[g])
 	cfg.set_value("video", "max_fps", max_fps)
 	cfg.set_value("game", "traffic_level", traffic_level)
+	cfg.set_value("player", "look", look)
 	for entry: Array in ACTIONS:
 		var action: String = entry[0]
 		var parts: PackedStringArray = []
@@ -405,6 +414,7 @@ func _load() -> void:
 	var fps: int = int(cfg.get_value("video", "max_fps", 60))
 	max_fps = fps if fps in FPS_OPTIONS else 60
 	traffic_level = clampi(int(cfg.get_value("game", "traffic_level", 2)), 0, TRAFFIC_OPTIONS.size() - 1)
+	look = WorkerLook.clean(cfg.get_value("player", "look", {}))
 	for entry: Array in ACTIONS:
 		var action: String = entry[0]
 		if not cfg.has_section_key("input", action):

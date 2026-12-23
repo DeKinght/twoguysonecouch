@@ -1,6 +1,6 @@
-extends SceneTree
+extends Node
 ## Podgląd strojów bez gry: rząd robotników w różnych ubraniach zapisany do PNG.
-## godot --windowed --resolution 1800x900 --path . -s tools/outfit_preview.gd -- <katalog> [stan] [--back|--side|--face]
+## godot --windowed --resolution 1800x900 --path . res://tools/outfit_preview.tscn -- <katalog> [stan] [--back|--side|--face]
 ## stan: animacja z CharacterModel (idle, walk, run, crouch, carry, sit, jump, fall).
 
 const P := WorkerOutfit.Pattern
@@ -30,7 +30,7 @@ const LOOKS: Array[Dictionary] = [
 ]
 
 
-func _initialize() -> void:
+func _ready() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var out: String = args[0] if args.size() > 0 else "user://outfit_preview"
 	var state: String = "idle"
@@ -41,10 +41,10 @@ func _initialize() -> void:
 		else:
 			state = args[i]
 	DirAccess.make_dir_recursive_absolute(out)
-	await process_frame
+	await get_tree().process_frame
 
 	var world := Node3D.new()
-	root.add_child(world)
+	add_child(world)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
@@ -84,7 +84,7 @@ func _initialize() -> void:
 	cam.position = Vector3(0, 1.12 if view == "face" else 0.75, -8)
 	cam.look_at(Vector3(0, 1.1 if view == "face" else 0.68, 0))
 	cam.make_current()
-	for _i in 40:
-		await process_frame
-	root.get_texture().get_image().save_png(out.path_join("outfits_%s_%s.png" % [state, view]))
-	quit()
+	for _i in 6:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out.path_join("outfits_%s_%s.png" % [state, view]))
+	get_tree().quit()
