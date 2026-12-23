@@ -68,6 +68,10 @@ const MIXAMO_ARM_IN: float = 25.0
 const MIXAMO_LEG_SCALE: float = 0.49
 ## Wielkość robotnika względem oryginalnego modelu (1.0 = 1,73 m).
 const IMPORTED_SCALE: float = 0.8
+## Ragdoll robotnika: mnożniki grubości brył, żeby brzuch, głowa z kaskiem i buty leżały na podłodze, a nie w niej.
+const RAG_GIRTH: Dictionary = {"pelvis": 2.2, "torso": 1.95, "head": 2.8, "upper_arm": 1.5, "lower_arm": 1.5, "upper_leg": 1.6, "lower_leg": 1.8}
+const RAG_REACH: Dictionary = {"lower_arm": 1.7}
+const RAG_BOOTS: float = 0.075
 
 ## Prędkość [m/s], przy której animacja chodu ma tempo 1.0, i próg biegu.
 const WALK_ANIM_SPEED: float = 3.2
@@ -119,6 +123,13 @@ func setup(variant_index: int) -> void:
 	ragdoll.bone_map = bone_name
 	ragdoll.character = get_parent() as Node3D
 	skeleton.add_child(ragdoll)
+	if motion != null:
+		ragdoll.girth = RAG_GIRTH
+		ragdoll.reach = RAG_REACH
+		ragdoll.boots = RAG_BOOTS
+		ragdoll.self_collide = true
+		ragdoll.forgive = 0.0
+		ragdoll.after_pose = motion.keep_arms_out
 
 
 ## Nazwa kości w szkielecie dla nazwy logicznej (Hips, UpperArm.L...).

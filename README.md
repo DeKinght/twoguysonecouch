@@ -94,6 +94,9 @@ i odruchy przy staniu (`FIDGETS`). Nic nie leci po sieci: każdy gracz liczy to 
 - Ręce nie wchodzą w ciało: po ułożeniu pozy dłonie, przedramiona i łokcie są wypychane na powierzchnię (`WorkerShape`, mapa
   kształtu z `tools/characters/worker_shape.py`), a dłonie od siebie nawzajem. Kolana to zawiasy, kostka ma ograniczenie, w bok krok dostawny.
 - Siatka: `worker_parts.py` -> `worker_weights.py` -> `worker_armpit.py` (rozcina zrośnięte pachy, wszywa klin, porządkuje wagi) -> `worker_shape.py`.
+- Ragdoll (`ragdoll.gd`): stawy to przeguby z zakresem ruchu człowieka (`LIMITS`, kąty od pozy stojącej, nie od chwili upadku), kolano
+  i łokieć to zawiasy. Ręce zderzają się z własnym brzuchem, buty i dłonie mają bryły, leżące ciało się uspokaja (`_settle`).
+  Sprawdzian: `ragdoll_dump.tscn -- upadki.json` i `joint_check.py`, klatki `ragdoll_sheet.tscn`, przechodnie `ped_ragdoll_check.tscn`.
 - Sprawdzian siatki: `mesh_dump.tscn -- pozy.json`, potem `mesh_check.py` (rozciągnięcia, przenikanie) i `leg_check.py` (skręt nóg).
   Zbliżenia dowolnej chwili: `pose_shots.tscn -- <katalog> emote_dance@3.6@25`. Wszystko w `tools/preview`.
 - Kolory z garderoby shader dodaje do malowanej tekstury oryginału; domyślny strój to dokładnie ta tekstura.
