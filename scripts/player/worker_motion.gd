@@ -14,6 +14,15 @@ const SOLE: Array[Vector3] = [Vector3(0, -0.11, 0.10), Vector3(0, -0.11, -0.10),
 const LEG_STRETCH: float = 1.22       ## kreskówkowe wydłużenie nogi i ręki, gdy cel jest za daleko
 const ARM_STRETCH: float = 1.22
 const TURN_LAG: float = 0.62          ## tyle [rad] tułów może się obrócić, zanim nogi zrobią krok w miejscu
+## Grubość ręki przy kolizji z ciałem [m]: nadgarstek, punkty dłoni, przedramię; odstęp osi obu dłoni.
+const WRIST_R: float = 0.05
+const HAND_POINTS: Dictionary = {"Middle1": 0.04, "Middle4": 0.02, "Pinky2": 0.035, "Thumb2": 0.045, "Thumb4": 0.03, "Index2": 0.03, "Thumb3": 0.045}
+const FOREARM_R: float = 0.05
+const HANDS_R: float = 0.12
+const BODY_BONES: Array[String] = ["Hips", "Chest", "Head"]
+const HIP := Vector3(0.31, 0.55, 0.05)   ## nadgarstek ręki opartej na prawym biodrze
+const ANKLE_MAX: float = 0.95           ## [rad]
+const FOLD: float = 0.13
 const SIDES: Array[String] = ["L", "R"]
 ## Gesty: nazwa -> czas [s].
 const ACTS: Dictionary = {"shove": 0.5, "throw": 0.55, "use": 0.5, "stumble": 0.7, "hurt": 0.45}
@@ -39,6 +48,9 @@ var _m: CharacterModel
 var _sk: Skeleton3D
 var _to_char: Transform3D             ## szkielet -> postać
 var _to_sk: Transform3D
+var _hand_bones: Array = [[], []]                      ## kostki, czubek palca, mały palec, kciuk
+var _body_pose: Array[Transform3D] = [Transform3D(), Transform3D(), Transform3D()]  ## spoczynek -> poza: biodra, klatka, głowa
+var _body_inv: Array[Transform3D] = [Transform3D(), Transform3D(), Transform3D()]
 var _base_to_char: Transform3D
 var _bones: Dictionary = {}
 var _rest: Dictionary = {}            ## kość -> spoczynek w układzie postaci
@@ -94,6 +106,7 @@ func setup(model: CharacterModel) -> void:
 		_rest[logical] = _to_char * _sk.get_bone_global_rest(i)
 	for side: String in SIDES:
 		var prefix: String = "mixamorig_%sHand" % ("Left" if side == "L" else "Right")
+		_hand_bones[0 if side == "L" else 1] = HAND_POINTS.keys().map(func(n: String) -> int: return _sk.find_bone(prefix + n))
 		var a: int = _sk.find_bone(prefix + "Index1")
 		var b: int = _sk.find_bone(prefix + "Pinky1")
 		if a < 0 or b < 0:
@@ -284,6 +297,7 @@ var _foot_rot: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 var _foot_w: Array[float] = [0.0, 0.0]
 var _pole_out: Array[float] = [0.0, 0.0]
 var _wrist: Array[float] = [0.0, 0.0]
+var _hand_dir: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]  ## dokąd celują kostki dłoni (długość = waga)
 var _spin: float = 0.0
 
 
@@ -310,6 +324,7 @@ func apply() -> void:
 		_grab[i] = 0.0
 		_pole_out[i] = 0.0
 		_wrist[i] = 0.0
+		_hand_dir[i] = Vector3.ZERO
 		_foot_w[i] = 0.0
 	_spin = 0.0
 	_body()
@@ -324,9 +339,13 @@ func apply() -> void:
 		_hip_rot.y += rad_to_deg(_spin * _emote_w)
 	_to_sk = _to_char.affine_inverse()
 	_pose_body()
+	_pose_fingers()
+	for k in 3:
+		var bone: String = BODY_BONES[k]
+		_body_pose[k] = _pose(bone) * (_rest[bone] as Transform3D).affine_inverse()
+		_body_inv[k] = _body_pose[k].affine_inverse()
 	_pose_arms()
 	_pose_legs()
-	_pose_fingers()
 
 
 func _body() -> void:
@@ -483,7 +502,7 @@ func _pose_fidget(t: float, end: float) -> void:
 			_curl[1] = 0.55
 		"sweat":  # ociera czoło przedramieniem
 			var wipe: float = smoothstep(0.6, 1.35, t)
-			_hand_to(1, Vector3(lerpf(-0.02, 0.24, wipe), 1.06, -0.24), w)
+			_hand_to(1, Vector3(lerpf(0.0, 0.25, wipe), 1.07, -0.31), w)
 			_head_rot += Vector3(6.0, lerpf(9.0, -12.0, wipe), 0) * w
 			_curl[1] = 0.7
 		"belly":  # klepie się po brzuchu
@@ -495,7 +514,8 @@ func _pose_fidget(t: float, end: float) -> void:
 			_head_rot.x -= 12.0 * w
 		"stretch":  # prostuje krzyż, ręce na biodra
 			for i in 2:
-				_hand_to(i, Vector3((-1.0 if i == 0 else 1.0) * 0.235, 0.545, 0.04), w)
+				_hand_to(i, HIP * Vector3(-1.0 if i == 0 else 1.0, 1, 1), w)
+				_hand_dir[i] = Vector3(0.12 if i == 0 else -0.12, -0.35, -1.0).normalized() * w
 				_pole_out[i] = w
 				_curl[i] = 0.5
 			var bend: float = _env(t - 0.5, 0.6, 1.3, 1.9)
@@ -504,7 +524,8 @@ func _pose_fidget(t: float, end: float) -> void:
 			_head_rot.x += 14.0 * bend
 		"tap":  # tupie, czekając
 			for i in 2:
-				_hand_to(i, Vector3((-1.0 if i == 0 else 1.0) * 0.235, 0.545, -0.075), w)
+				_hand_to(i, HIP * Vector3(-1.0 if i == 0 else 1.0, 1, 1), w)
+				_hand_dir[i] = Vector3(0.12 if i == 0 else -0.12, -0.35, -1.0).normalized() * w
 				_pole_out[i] = w
 				_curl[i] = 0.6
 			_head_rot += Vector3(-3.0, -14.0, 6.0) * w
@@ -545,9 +566,15 @@ func hand(i: int, at: Vector3, w: float, on_head: float, grab: float) -> void:
 ## Ręka na biodrze, łokieć na zewnątrz.
 func akimbo(i: int, w: float) -> void:
 	var s: float = -1.0 if i == 0 else 1.0
-	hand(i, Vector3(s * 0.235, 0.545, -0.075), w, 0.0, 0.0)
+	hand(i, HIP * Vector3(s, 1, 1), w, 0.0, 0.0)
 	_pole_out[i] = maxf(_pole_out[i], clampf(w, 0.0, 1.0) * _emote_w)
-	_curl[i] = lerpf(_curl[i], 0.6, w)
+	aim_hand(i, Vector3(-s * 0.12, -0.35, -1.0), w)
+	_curl[i] = lerpf(_curl[i], 0.45, w)
+
+
+## Kierunek dłoni (od nadgarstka do kostek).
+func aim_hand(i: int, dir: Vector3, w: float) -> void:
+	_hand_dir[i] = _hand_dir[i].lerp(dir.normalized(), clampf(w, 0.0, 1.0) * _emote_w)
 
 
 ## Zgięcie nadgarstka [°]: + wierzchem do góry (dłoń prosto), - opada.
@@ -614,13 +641,13 @@ func _pose_body() -> void:
 func _pose_arms() -> void:
 	for i in 2:
 		var side: String = SIDES[i]
+		var s: float = -1.0 if i == 0 else 1.0
 		_turn_bone("UpperArm." + side, _euler(_arm_rot[i] * _w))
 		# Łokieć zgina się w płaszczyźnie, w której ręka się buja.
 		var axis: Vector3 = Quaternion(Vector3.FORWARD, deg_to_rad(-_arm_rot[i].z * 0.5)) * Vector3.RIGHT
 		_turn_bone("LowerArm." + side, Quaternion(axis.normalized(), deg_to_rad(_elbow[i] * _w)))
 		var w: float = _goal_w[i] * _w
 		if w > 0.001:
-			var s: float = -1.0 if i == 0 else 1.0
 			var at: Vector3 = _goal[i]
 			if _on_head[i] > 0.0:
 				at = at.lerp(_pose("Head") * ((_rest["Head"] as Transform3D).affine_inverse() * at), _on_head[i])
@@ -628,17 +655,143 @@ func _pose_arms() -> void:
 				var elbow: Vector3 = _pose("UpperArm." + side).origin + Vector3(s * 0.12, -0.14, 0)
 				at -= (at - elbow).normalized() * 0.085 * _grab[i]
 			_two_bone("UpperArm." + side, "LowerArm." + side, "Hand." + side, at, Vector3(s * 0.75, -1.0, 0.35).lerp(Vector3(s * 1.0, 0.15, 0.45), _pole_out[i]), ARM_STRETCH, w)
+		var turn: float = _hand_dir[i].length() * _w
+		if turn > 0.01 and not _hand_bones[i].is_empty() and _hand_bones[i][0] >= 0:
+			var now: Vector3 = _to_char * _sk.get_bone_global_pose(_hand_bones[i][0]).origin - _pose("Hand." + side).origin
+			_turn_bone("Hand." + side, Quaternion.IDENTITY.slerp(_arc(now, _hand_dir[i]), minf(turn, 1.0)))
+			# Obrót wzdłuż dłoni: palec wskazujący do góry, czyli wnętrze dłoni do ciała.
+			var axis_dir: Vector3 = _hand_dir[i].normalized()
+			var index: Vector3 = _to_char * _sk.get_bone_global_pose(_hand_bones[i][5]).origin - _to_char * _sk.get_bone_global_pose(_hand_bones[i][2]).origin
+			var up: Vector3 = (Vector3.UP - axis_dir * axis_dir.y).normalized()
+			index = (index - axis_dir * index.dot(axis_dir)).normalized()
+			_turn_bone("Hand." + side, Quaternion(axis_dir, index.signed_angle_to(up, axis_dir) * minf(turn, 1.0)))
+	for i in 2:
+		_out_of_body(i)
+	for _try in 3:
+		if not _hands_apart():
+			break
+		for i in 2:
+			_out_of_body(i)
+
+
+## Przesuwa dłoń do `at` małymi obrotami w łokciu i barku: skręt ręki i zgięcie nadgarstka zostają, jakie były.
+func _nudge(i: int, at: Vector3, elbow_push: Vector3) -> void:
+	var upper: String = "UpperArm." + SIDES[i]
+	var lower: String = "LowerArm." + SIDES[i]
+	var hand: String = "Hand." + SIDES[i]
+	var shoulder: Vector3 = _pose(upper).origin
+	if elbow_push.length_squared() > 0.000001:
+		var e: Vector3 = _pose(lower).origin
+		_turn_bone(upper, _arc(e - shoulder, e + elbow_push - shoulder))
+	var elbow: Vector3 = _pose(lower).origin
+	_turn_bone(lower, _arc(_pose(hand).origin - elbow, at - elbow))
+	_turn_bone(upper, _arc(_pose(hand).origin - shoulder, at - shoulder))
+
+
+static func _arc(from: Vector3, to: Vector3) -> Quaternion:
+	if from.length_squared() < 0.000001 or to.length_squared() < 0.000001:
+		return Quaternion.IDENTITY
+	from = from.normalized()
+	to = to.normalized()
+	return Quaternion(from, to) if from.dot(to) > -0.99 else Quaternion.IDENTITY
+
+
+# --- Ręce nie przechodzą przez ciało ------------------------------------------------------------------------------
+
+## Dłoń, palce, przedramię i łokieć wystające "do środka" wracają na powierzchnię (WorkerShape), więc dłoń na biodrze
+## albo na brzuchu naprawdę na nim leży. Wypychanie jest ciągłe - nic nie przeskakuje.
+func _out_of_body(i: int) -> void:
+	var side: String = SIDES[i]
+	for _try in 7:
+		var wrist: Vector3 = _pose("Hand." + side).origin
+		var elbow: Vector3 = _pose("LowerArm." + side).origin
+		var push: Vector3 = _push(wrist, WRIST_R)
+		for k in HAND_POINTS.size():
+			if _hand_bones[i][k] >= 0:
+				var p: Vector3 = _push(_to_char * _sk.get_bone_global_pose(_hand_bones[i][k]).origin, HAND_POINTS.values()[k])
+				if p.length_squared() > push.length_squared():
+					push = p
+		var arm := Vector3.ZERO
+		for k in 4:
+			var p: Vector3 = _push(elbow.lerp(wrist, k * 0.25), FOREARM_R)
+			if p.length_squared() > arm.length_squared():
+				arm = p
+			if k >= 2 and p.length_squared() > push.length_squared():
+				push = p
+		if on_floor and wrist.y + push.y < WRIST_R:   # podłoga (siadanie, drzemka)
+			push.y = WRIST_R - wrist.y
+		if push.length_squared() < 0.000004 and arm.length_squared() < 0.000004:
+			return
+		_nudge(i, wrist + push, arm)
+
+
+## O ile przesunąć punkt, żeby był co najmniej `r` nad skórą (układ postaci).
+func _push(p: Vector3, r: float) -> Vector3:
+	# Tułów się zgina: miejsce na ciele to średnia z miejsc widzianych przez sąsiednie kości.
+	var rest := Vector3.ZERO
+	var back := Vector3.ZERO
+	var sum: float = 0.0
+	var y: float = _on_bone(1, p).y
+	if y > 1.5 or y < 0.1:
+		return Vector3.ZERO
+	var weights: Array[float] = [1.0 - smoothstep(0.44, 0.52, y), smoothstep(0.44, 0.52, y) * (1.0 - smoothstep(0.84, 0.92, y)), smoothstep(0.84, 0.92, y)]
+	for k in 3:
+		if weights[k] > 0.0:
+			rest += _on_bone(k, p) * weights[k]
+			sum += weights[k]
+	rest /= sum
+	var flat := Vector3(rest.x, 0, rest.z)
+	var body: float = WorkerShape.radius(rest)
+	var gap: float = body + r - flat.length()
+	if body <= 0.0 or gap <= 0.0:
+		return Vector3.ZERO
+	var out: Vector3 = flat.normalized() * gap if flat.length() > 0.01 else Vector3(0, 0, -gap)
+	for k in 3:
+		if weights[k] > 0.0:
+			back += (_body_pose[k].basis * out) * weights[k]
+	return back / sum
+
+
+func _on_bone(k: int, p: Vector3) -> Vector3:
+	return _body_inv[k] * p
+
+
+## Dłonie i przedramiona nie wchodzą w siebie nawzajem.
+func _hands_apart() -> bool:
+	var points: Array = [[], []]
+	for i in 2:
+		points[i] = [_pose("LowerArm." + SIDES[i]).origin, _pose("Hand." + SIDES[i]).origin]
+		for k in 2:
+			points[i].append(_to_char * _sk.get_bone_global_pose(_hand_bones[i][k]).origin if _hand_bones[i][k] >= 0 else points[i][1])
+	var worst: float = 0.0
+	var away := Vector3.ZERO
+	for a in 3:
+		for b in 3:
+			var c: PackedVector3Array = Geometry3D.get_closest_points_between_segments(points[0][a], points[0][a + 1], points[1][b], points[1][b + 1])
+			var d: Vector3 = c[0] - c[1]
+			var gap: float = HANDS_R - (0.025 if a == 2 else 0.0) - (0.025 if b == 2 else 0.0) - d.length()
+			if gap > worst:
+				worst = gap
+				away = d.normalized() * gap if d.length() > 0.005 else Vector3(-gap, 0, 0)
+	if worst < 0.002:
+		return false
+	_nudge(0, points[0][1] + away * 0.5, Vector3.ZERO)
+	_nudge(1, points[1][1] - away * 0.5, Vector3.ZERO)
+	return true
 
 
 func _pose_legs() -> void:
 	var go: float = _move * (1.0 - _air)
 	var lag := Quaternion(Vector3.UP, _lag * (1.0 - _air))
 	var walk: float = clampf(_vel.length() / 1.0, 0.0, 1.0)
+	# W bok krok dostawny: noga od strony ruchu idzie pierwsza, druga ją dogania - nigdy się nie krzyżują.
+	var side_step: float = smoothstep(0.4, 0.85, absf(_dir.x))
+	var apart: float = lerpf(0.5, 0.13 if _dir.x > 0.0 else 0.87, side_step)
 	for i in 2:
 		var side: String = SIDES[i]
 		var s: float = -1.0 if i == 0 else 1.0
 		var ankle: Vector3 = _rest["Foot." + side].origin
-		var ph: float = fposmod(_phase + 0.5 * i, 1.0)
+		var ph: float = fposmod(_phase + apart * i, 1.0)
 		var step := Vector3.ZERO
 		var clear: float = 0.0
 		var pitch: float = 0.0                       # + = czubek w górę
@@ -661,7 +814,11 @@ func _pose_legs() -> void:
 		step *= go
 		var tap: float = maxf(sin(_fidget_t * 15.0), 0.0) * 17.0 * _env(_fidget_t, 0.5, 2.0, 2.4) if _fidget == "tap" and i == 1 else 0.0
 		pitch += tap
-		ankle.x += s * (0.03 * crouch - 0.025 * _run * go)
+		ankle.x += s * (0.04 * side_step * go + 0.03 * crouch - 0.025 * _run * go)
+		# Każda stopa zostaje po swojej stronie: im bliżej środka, tym krótszy krok w bok.
+		var inner: float = s * (ankle.x + step.x) - 0.105
+		if inner < 0.05:
+			step.x = s * (0.105 + 0.05 * exp((inner - 0.05) / 0.05)) - ankle.x
 		var turn: Quaternion = lag * Quaternion(Vector3.RIGHT, deg_to_rad(pitch))
 		# Kostka tak wysoko, żeby najniższy punkt podeszwy był dokładnie `clear` nad ziemią, a śródstopie na swoim miejscu.
 		var low: float = 9.0
@@ -680,7 +837,7 @@ func _pose_legs() -> void:
 			fly += Vector3(0, sin(paddle) * 0.035, cos(paddle) * 0.075) * fall
 			goal = goal.lerp(fly, _air)
 			turn = turn.slerp(Quaternion(Vector3.RIGHT, deg_to_rad((-14.0 if i == 0 else -38.0) - 12.0 * fall)), _air)
-		var knee: Vector3 = lag * Vector3(s * 0.22, 0.05, -1.0)
+		var knee: Vector3 = lag * Vector3(1.0, 0.0, s * 0.22)     # oś kolana: w prawo, kolana lekko na zewnątrz
 		if _foot_w[i] > 0.0:
 			var own: Quaternion = Quaternion(Vector3.UP, deg_to_rad(_foot_rot[i].y)) * Quaternion(Vector3.RIGHT, deg_to_rad(_foot_rot[i].x))
 			var under: float = 9.0
@@ -689,8 +846,20 @@ func _pose_legs() -> void:
 			var place := Vector3(ankle.x + _foot_at[i].x, _foot_at[i].y - under, ankle.z + _foot_at[i].z)
 			goal = goal.lerp(place, _foot_w[i])
 			turn = turn.slerp(own, _foot_w[i])
-			knee = knee.lerp(Vector3(s * 0.2, 1.0 if _hip_rot.x > 40.0 else 0.05, -1.0), _foot_w[i])
+		# Noga nie składa się całkiem: stopa w wymachu trzyma się co najmniej FOLD od biodra.
+		var hip_at: Vector3 = _pose("UpperLeg." + side).origin
+		var from_hip: Vector3 = goal - hip_at
+		if from_hip.length() < FOLD:
+			from_hip.y = -sqrt(maxf(FOLD * FOLD - Vector2(from_hip.x, from_hip.z).length_squared(), 0.0))
+			goal = Vector3(goal.x, maxf(hip_at.y + from_hip.y, minf(goal.y, -low)), goal.z)
 		_two_bone("UpperLeg." + side, "LowerLeg." + side, "Foot." + side, goal, knee, LEG_STRETCH, _w)
+		# Kostka zgina się najwyżej o ANKLE_MAX względem łydki - dalej stopa idzie za łydką, a nie obraca się w nogawce.
+		var shin: Quaternion = (_pose("LowerLeg." + side).basis * (_rest["LowerLeg." + side] as Transform3D).basis.inverse()).get_rotation_quaternion()
+		var bend: Quaternion = (shin.inverse() * turn).normalized()
+		if bend.w < 0.0:
+			bend = -bend
+		if bend.get_angle() > ANKLE_MAX:
+			turn = shin * Quaternion(bend.get_axis(), ANKLE_MAX)
 		_set_rotation("Foot." + side, turn * (_rest["Foot." + side] as Transform3D).basis.get_rotation_quaternion(), _w)
 
 
@@ -710,7 +879,7 @@ func _set_rotation(logical: String, q: Quaternion, w: float) -> void:
 	_sk.set_bone_pose_rotation(i, _sk.get_bone_pose_rotation(i).slerp(local, w))
 
 
-## IK dwóch kości: koniec (stopa, dłoń) trafia w `goal`, zgięcie w stronę `pole`. Za daleki cel lekko rozciąga kończynę.
+## IK dwóch kości: koniec (stopa, dłoń) trafia w `goal`; łokieć zgina się w stronę `pole`, a dla nogi `pole` to oś kolana. Za daleki cel lekko rozciąga kończynę.
 func _two_bone(a: String, b: String, c: String, goal: Vector3, pole: Vector3, stretch: float, w: float) -> void:
 	var start: Vector3 = _pose(a).origin
 	var ra: Vector3 = (_rest[b] as Transform3D).origin - (_rest[a] as Transform3D).origin
@@ -723,7 +892,8 @@ func _two_bone(a: String, b: String, c: String, goal: Vector3, pole: Vector3, st
 	var lb: float = rb.length() * k
 	dist = clampf(dist, absf(la - lb) + 0.005, (la + lb) * 0.9995)
 	var bend: float = acos(clampf((la * la + dist * dist - lb * lb) / (2.0 * la * dist), -1.0, 1.0))
-	var side: Vector3 = dir.cross(pole)
+	# Kolano to zawias: oś jest stała (`pole` = oś), więc noga nigdy nie skręca się wokół siebie, nawet gdy stopa idzie w tył i w górę.
+	var side: Vector3 = pole - dir * dir.dot(pole) if a.begins_with("UpperLeg") else dir.cross(pole)
 	if side.length() < 0.001:
 		side = Vector3.RIGHT
 	side = side.normalized()

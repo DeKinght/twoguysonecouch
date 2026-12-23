@@ -91,6 +91,11 @@ obrót w miejscu, lot i lądowanie, sięganie do niesionej rzeczy, gesty (`ACTS`
 i odruchy przy staniu (`FIDGETS`). Nic nie leci po sieci: każdy gracz liczy to z ruchu, który widzi.
 - Sprawdzian: `godot --headless --path . res://tools/preview/anim_check.tscn` (stopy na podłodze, poślizg).
 - Klatki: `anim_check.tscn` i `anim_sheet.tscn` (gesty, bok, tył, spadanie) z katalogiem po `--`, potrzebują okna.
+- Ręce nie wchodzą w ciało: po ułożeniu pozy dłonie, przedramiona i łokcie są wypychane na powierzchnię (`WorkerShape`, mapa
+  kształtu z `tools/characters/worker_shape.py`), a dłonie od siebie nawzajem. Kolana to zawiasy, kostka ma ograniczenie, w bok krok dostawny.
+- Siatka: `worker_parts.py` -> `worker_weights.py` -> `worker_armpit.py` (rozcina zrośnięte pachy, wszywa klin, porządkuje wagi) -> `worker_shape.py`.
+- Sprawdzian siatki: `mesh_dump.tscn -- pozy.json`, potem `mesh_check.py` (rozciągnięcia, przenikanie) i `leg_check.py` (skręt nóg).
+  Zbliżenia dowolnej chwili: `pose_shots.tscn -- <katalog> emote_dance@3.6@25`. Wszystko w `tools/preview`.
 - Kolory z garderoby shader dodaje do malowanej tekstury oryginału; domyślny strój to dokładnie ta tekstura.
 
 ## Emotki (`scripts/player/emotes.gd`, `scripts/player/emotes/`)

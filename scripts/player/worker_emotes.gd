@@ -87,7 +87,7 @@ static func _beer(m: WorkerMotion, t: float) -> void:
 			on(t, 0.75, 1.95, 0.3), 0.0, 1.0)
 	# Ocieranie wąsa przedramieniem.
 	var wipe: float = smoothstep(B.T_WIPE, B.T_WIPE_END, t)
-	m.hand(L, Vector3(lerpf(0.20, -0.20, wipe), 0.99, -0.30), on(t, 5.95, 7.05, 0.3), 1.0, 0.0)
+	m.hand(L, Vector3(lerpf(0.20, -0.20, wipe), 0.98, -0.33), on(t, 5.95, 7.05, 0.3), 1.0, 0.0)
 	m.curl(L, 0.75)
 	var drink: float = on(t, B.T_DRINK - 0.15, B.T_DRINK_END + 0.1, 0.35)
 	var down: float = smoothstep(B.T_DRINK, B.T_DRINK_END, t)
@@ -110,7 +110,8 @@ static func _pee(m: WorkerMotion, t: float) -> void:
 	var shake: float = on(t, EmotePee.T_STOP + 0.15, EmotePee.T_STOP + 0.8, 0.12)
 	for i in 2:
 		var s: float = -1.0 if i == L else 1.0
-		m.hand(i, Vector3(s * 0.055, 0.43 + 0.03 * on(t, 5.95, 6.4, 0.15), -0.27), w, 0.0, 0.0)
+		m.hand(i, Vector3(s * 0.135, 0.45 + 0.03 * on(t, 5.95, 6.4, 0.15), -0.25), w, 0.0, 0.0)
+		m.aim_hand(i, Vector3(-s * 0.8, -0.5, -0.35), w)
 		m.curl(i, 0.7)
 		m.foot(i, Vector3(s * 0.06, 0, -0.02), 0.0, s * -14.0, on(t, 0.2, 6.5, 0.4))
 	m.hips(Vector3(sin(t * 1.7) * 0.012 * going, absf(sin(t * 24.0)) * 0.014 * shake - 0.015 * w, -0.05 * going))
@@ -121,7 +122,7 @@ static func _pee(m: WorkerMotion, t: float) -> void:
 
 static func _nap(m: WorkerMotion, t: float) -> void:
 	# Siada, kładzie się na plecach, ręce pod głowę, noga na nogę; budzi się nagle.
-	var down: float = k(t, [[0.1, 0.0], [0.75, 0.45], [1.25, 0.45], [2.0, 1.0], [9.3, 1.0], [9.7, 0.62], [10.0, 0.5], [10.8, 0.0]])
+	var down: float = k(t, [[0.05, 0.0], [0.95, 0.45], [1.3, 0.45], [2.0, 1.0], [9.3, 1.0], [9.7, 0.62], [10.0, 0.5], [10.8, 0.0]])
 	var sat: float = smoothstep(0.0, 0.42, down)
 	var lay: float = smoothstep(0.45, 1.0, down)
 	var snore: float = sin((t - 2.0) * TAU / EmoteNap.BREATH) * lay
@@ -131,8 +132,9 @@ static func _nap(m: WorkerMotion, t: float) -> void:
 	m.head(Vector3(-16.0 * lay + 6.0 * snore, 0, 7.0 * lay))
 	for i in 2:
 		var s: float = -1.0 if i == L else 1.0
-		m.hand(i, Vector3(s * 0.25, 0.10, 0.36), on(t, 0.35, 2.4, 0.3) + on(t, 9.0, 10.6, 0.3), 0.0, 0.0)
-		m.hand(i, Vector3(s * 0.20, 0.17, 0.66), on(t, 1.6, 9.75, 0.6), 0.0, 0.0)
+		m.hand(i, Vector3(s * 0.25, 0.10, 0.36), on(t, 0.3, 2.9, 0.6) + on(t, 8.8, 10.9, 0.7), 0.0, 0.0)
+		m.hand(i, Vector3(s * 0.30, 0.17, 0.72), on(t, 1.5, 10.1, 1.0), 0.0, 0.0)
+		m.aim_hand(i, Vector3(-s * 0.9, -0.15, 0.35), on(t, 1.5, 10.1, 1.0))
 		m.curl(i, 0.25)
 	m.foot(L, Vector3(0.02, 0, -0.12), 0.0, 0.0, sat)
 	m.foot(R, Vector3(0.0, 0, -0.14), 0.0, 0.0, sat * (1.0 - on(t, 2.2, 9.35, 0.5)))
@@ -158,9 +160,9 @@ static func _boss(m: WorkerMotion, t: float) -> void:
 		for c: float in EmoteBoss.T_CLAPS:
 			gap = minf(gap, clampf(absf(t - c) / 0.13, 0.0, 1.0))
 		for i in 2:
-			m.hand(i, Vector3((-1.0 if i == L else 1.0) * (0.035 + 0.13 * gap), 0.80, -0.44), claps, 0.0, 0.0)
+			m.hand(i, Vector3((-1.0 if i == L else 1.0) * (0.10 + 0.11 * gap), 0.76, -0.38), claps, 0.0, 0.0)
 			m.curl(i, 0.0)
-			m.wrist(i, 30.0, claps)
+			m.aim_hand(i, Vector3(0.45 if i == L else -0.45, 0.35, -0.8), claps)
 	m.chest(Vector3(6.0 * on(t, 0.2, 4.7) + 4.0 * blow, -20.0 * there + 18.0 * here, 0))
 	m.head(Vector3(5.0 * on(t, 1.4, 4.7) + 5.0 * blow - 4.0 * claps, -24.0 * there + 26.0 * here, 4.0 * sin((t - 3.4) * 7.5) * wag))
 	m.hips(Vector3(0, 0.012 * blow - 0.012 * claps * absf(sin(t * 12.0)), 0))
@@ -193,14 +195,14 @@ static func _cash(m: WorkerMotion, t: float) -> void:
 	m.head(Vector3(-4.0 * absf(look), 40.0 * look, 0))
 	m.chest(Vector3(-7.0 * on(t, 0.1, 6.0, 0.5), 9.0 * look, 0))
 	var give: float = on(t, 4.55, 5.65, 0.25)
-	m.hand(L, k(t, [[1.0, Vector3(-0.27, 0.42, -0.06)], [1.25, Vector3(-0.27, 0.42, -0.06)], [1.7, Vector3(-0.07, 0.72, -0.40)], [4.5, Vector3(-0.07, 0.72, -0.40)],
+	m.hand(L, k(t, [[1.0, Vector3(-0.27, 0.42, -0.06)], [1.25, Vector3(-0.27, 0.42, -0.06)], [1.7, Vector3(-0.07, 0.72, -0.40)], [3.4, Vector3(-0.07, 0.72, -0.40)], [3.7, Vector3(-0.09, 0.62, -0.40)], [4.5, Vector3(-0.09, 0.62, -0.40)],
 			[4.85, Vector3(-0.05, 0.80, -0.56)], [5.6, Vector3(-0.05, 0.80, -0.56)], [6.1, Vector3(-0.27, 0.42, -0.06)]]), on(t, 0.9, 6.5, 0.35), 0.0, 0.0)
 	m.curl(L, 0.6)
 	var count: float = on(t, EmoteCash.T_COUNT, EmoteCash.T_COUNT_END, 0.2)
 	var flick: float = fposmod(t * EmoteCash.RATE, 1.0)
-	m.hand(R, Vector3(-0.02 + 0.11 * flick, 0.80 + 0.05 * sin(flick * PI), -0.42), count, 0.0, 0.0)
+	m.hand(R, Vector3(0.05 + 0.10 * flick, 0.84 + 0.05 * sin(flick * PI), -0.50), count, 0.0, 0.0)
 	var psst: float = on(t, 3.5, 4.55, 0.25)
-	m.hand(R, MOUTH + Vector3(0.02, -0.03, -0.10), psst, 1.0, 0.0)
+	m.hand(R, MOUTH + Vector3(0.10, -0.05, -0.10), psst, 1.0, 0.0)
 	m.point(R, psst)
 	m.curl(R, 0.4)
 	m.akimbo(R, on(t, 4.6, 6.2, 0.35))
