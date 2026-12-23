@@ -51,6 +51,7 @@ const GATE_NODE: String = "Brama_garazowa"
 const GATE_LIFT: float = 4.0
 const GATE_SOUND: String = "res://assets/audio/gate/garage_door.wav"
 ## Brama otwiera się dopiero po przyjęciu zlecenia - wtedy wokół Siedziby powstaje miasto.
+const DOOR_LOCKED_TEXT: String = "Drzwi zamknięte - najpierw przyjmij zlecenie przy komputerze"
 const GATE_LOCKED_TEXT: String = "Brama zamknięta - najpierw przyjmij zlecenie przy komputerze"
 
 ## Schody: stopnie z modelu tylko widać, chodzi się po rampach [od, do, szerokość w poprzek].
@@ -134,6 +135,7 @@ var _lamps: Array = []
 var _off_material: StandardMaterial3D
 var world: WorldGenerator
 var _gate: Door
+var _front_door: Door   ## z biura na podwórko
 ## Dźwięki otoczenia (wiatr, ptaki, liście, miasto, świetlówki, trzaski hali) - Ambience.
 var ambience: Ambience
 
@@ -205,6 +207,9 @@ func _setup_runtime(layout: Node3D) -> void:
 		gate = _make_gate(doors, gate_wing)
 		gate.locked_reason = GATE_LOCKED_TEXT
 	_gate = gate
+	_front_door = doors.get_node_or_null("BiuroFront") as Door
+	if _front_door != null:
+		_front_door.locked_reason = DOOR_LOCKED_TEXT
 
 	# Kolizja = siatka budynku (drzwi są już osobnymi skrzydłami), schody jako rampy.
 	for node: Node in building.find_children("*", "MeshInstance3D", true, false):
@@ -240,6 +245,7 @@ func _setup_runtime(layout: Node3D) -> void:
 				m = _mesh_aabb(monitor, monitor).size
 			pc.setup(Vector2(m.x * 0.86, m.y * 0.56), Vector3(0.0, m.y * 0.6, m.z * 0.5 - 0.035))
 		pc.gate = gate
+		pc.front_door = _front_door
 		pc.inside_check = _is_inside_hq
 		# Po przyjęciu zlecenia wokół Siedziby powstaje losowe miasto (to samo u wszystkich).
 		pc.state_changed.connect(func() -> void: _on_job_state(pc))
@@ -252,6 +258,16 @@ func _setup_runtime(layout: Node3D) -> void:
 	var staff := StaffRoom.new()  # piętro: szatnia, aneks, sypialnia ekipy
 	staff.name = "StaffRoom"  # stała nazwa: są w nim drzwi (RPC)
 	add_child(staff)
+	_company_signs(building as Node3D)
+	for room: Array in [[OfficeRoom.new(), "OfficeRoom"], [BathRoom.new(), "BathRoom"], [GarageRoom.new(), "GarageRoom"]]:
+		(room[0] as Node).name = room[1]  # stałe nazwy: są w nich rzeczy do noszenia i na E (RPC)
+		add_child(room[0])
+	if multiplayer.is_server():
+		var rest := Timer.new()
+		rest.wait_time = 2.0
+		rest.autostart = true
+		rest.timeout.connect(func() -> void: RoomDecor.calm(get_tree()))
+		add_child(rest)
 	var rack := GearRack.new()  # i towar na nich
 	rack.name = "GearRack"
 	add_child(rack)
@@ -566,6 +582,15 @@ func _tune_rendering() -> void:
 	for light in find_children("*", "Light3D", true, false):
 		if light is OmniLight3D or light is SpotLight3D:
 			RenderTuning.tune_lamp(light)
+	_light_rooms()
+	var solid: Array[MeshInstance3D] = []   # ściany, dachy i meble z makiety: jeden wspólny cień (drzwi i brama mają własne)
+	for node: Node in find_children("*", "MeshInstance3D", true, false):
+		var up: Node = node.get_parent()
+		while up != self and not (up is Door or up is RigidBody3D or up is CharacterBody3D or up is RoomDecor or up is GearRack):
+			up = up.get_parent()
+		if up == self:
+			solid.append(node as MeshInstance3D)
+	RenderTuning.merge_shadow(self, solid)
 	var inside: AABB = ROOMS[0]
 	for room: AABB in ROOMS:
 		inside = inside.merge(room)
@@ -577,6 +602,49 @@ func _tune_rendering() -> void:
 		elif part.begins_with("Instalacja_") or not casts_shadow(part):
 			RenderTuning.set_range(node as MeshInstance3D, 60.0)    # jedna siatka na cały budynek, ale same drobiazgi
 	RenderTuning.limit_range(self, inside)
+
+
+## Szyldy firmy "2 Guys 1 Couch" (tools/furniture/hq.py, grafika: tools/textures/firma.py): nad bramą, na dachu i przy bramie.
+## Stare tablice z modelu budynku chowają się pod nimi.
+const SIGNS: Array = [["szyld_front", Vector3(-0.005, 4.62, 7.58)], ["szyld_dach", Vector3(0.2, 11.72, 8.38)], ["szyld_tabliczka", Vector3(-0.005, 2.58, 11.48)]]
+const OLD_SIGNS: Array[String] = ["Szyld", "Szyld_tlo", "Maszt_tablica", "Maszt_rama"]
+
+
+func _company_signs(building: Node3D) -> void:
+	for old: String in OLD_SIGNS:
+		var mi := building.find_child(old, true, false) as MeshInstance3D
+		if mi != null:
+			mi.visible = false
+	for sign_: Array in SIGNS:
+		var node: Node3D = (load("res://assets/models/siedziba/%s.glb" % sign_[0]) as PackedScene).instantiate()
+		node.name = String(sign_[0]).to_pascal_case()
+		node.position = sign_[1]
+		node.rotation.y = -PI / 2   # przodem do ulicy (-X)
+		add_child(node)
+
+
+## Lampy sufitowe w pokojach rzucają cienie, a każdy pokój ma własne światło otoczenia zamiast nieba (jak domy ze zleceń).
+const LIT_ROOMS: Dictionary = {
+	"Biuro": AABB(Vector3(2.95, 0.0, 14.48), Vector3(5.9, 5.0, 5.6)),
+	"Lazienka": AABB(Vector3(9.25, 0.0, 12.48), Vector3(4.35, 5.0, 4.4)),
+	"Sklep": AABB(Vector3(9.8, 0.0, 5.48), Vector3(3.8, 6.0, 6.6)),
+	"Szatnia": AABB(Vector3(5.1, 4.4, 9.68), Vector3(4.3, 4.6, 4.4)),
+	"Sypialnia": AABB(Vector3(5.1, 4.4, 4.68), Vector3(4.3, 4.6, 4.6)),
+	"Warsztat": AABB(Vector3(4.9, 0.0, 4.68), Vector3(4.5, 4.0, 9.4)),
+}
+
+
+func _light_rooms() -> void:
+	for room: String in LIT_ROOMS:
+		var holder := Node3D.new()
+		holder.name = "Swiatlo" + room
+		add_child(holder)
+		RenderTuning.add_room_light(holder, LIT_ROOMS[room])
+	var lamps: Node = find_child("Lamps", true, false)
+	for node: Node in lamps.get_children() if lamps != null else []:
+		var lamp := node as OmniLight3D
+		if lamp != null and not lamp.shadow_enabled and LIT_ROOMS.values().any(func(b: AABB) -> bool: return b.has_point(to_local(lamp.global_position))):
+			RenderTuning.tune_house_lamp(lamp)
 
 
 ## Wnętrze Siedziby (hala, magazyn, pokój, zaplecze) - tu muszą być wszyscy, żeby zakończyć zlecenie.
@@ -595,12 +663,16 @@ var _loading_job: bool = false
 func _on_job_state(pc: JobComputer) -> void:
 	if _gate != null:
 		_gate.locked_reason = GATE_LOCKED_TEXT if pc.accepted_job == "" else ""
+	if _front_door != null:
+		_front_door.locked_reason = DOOR_LOCKED_TEXT if pc.accepted_job == "" else ""
 	if pc.accepted_job == "":
 		if world != null:
 			_park_vehicles()
 			var gear: GearWorld = GearWorld.of(get_tree())
 			if gear != null and multiplayer.is_server():
 				gear.server_cleanup(_at_hq)
+			if multiplayer.is_server():
+				RoomDecor.bring_home(get_tree(), _at_hq)
 			_retire_world(world)
 			world = null
 			if ambience != null:

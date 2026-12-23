@@ -27,13 +27,14 @@ const DECOR: Array = [
 	[DIR, "lada", Vector3(12.3, 0, 10.75), N, 1.0, [[Vector3(0, 0.475, 0.01), Vector3(2.24, 0.95, 0.66)],
 			[Vector3(-0.48, 1.14, -0.02), Vector3(0.46, 0.38, 0.32)], [Vector3(0.9, 1.26, -0.1), Vector3(0.44, 0.34, 0.06)]]],
 	[MEBLE, "hoker_barowy", Vector3(12.3, 0, 11.42), 0.3, 0.9, true],
-	[DIR, "potykacz", Vector3(8.95, 0, 8.85), E, 1.0, true],  # w hali, przed drzwiami
+	[DIR, "potykacz", Vector3(9.05, 0, 8.3), E, 1.0, true],  # w hali, przed drzwiami
 	[DIR, "wycieraczka", Vector3(10.3, 0.005, 10.0), E, 0.9, false],
 	[DIR, "koszyki", Vector3(10.08, 0, 9.2), W, 0.95, true],
 	[DIR, "paczki_poczta", Vector3(10.35, 0, 5.98), S, 0.82, true],
 	[MEBLE, "krasnal", Vector3(13.2, 0, 10.18), -2.6, 0.7, true],
 	[NEW, "traffic_cone", Vector3(10.3, 0, 7.75), 0.2, 0.42, true],
 	[NEW, "traffic_cone", Vector3(10.22, 0, 8.65), 1.2, 0.42, true],
+	[HQ, "sklep_sufit", Vector3.ZERO, S, 1.0, false],
 	# ściany
 	[DIR, "szyld", Vector3(11.85, 2.62, 12.07), N, 1.0, false],
 	[DIR, "kamera", Vector3(13.2, 3.2, 12.07), N, 1.0, false],

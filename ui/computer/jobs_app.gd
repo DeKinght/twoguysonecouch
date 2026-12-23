@@ -533,9 +533,11 @@ func _refresh_work() -> void:
 		return
 	if _session() != null and _work_key.ends_with("false"):
 		_build_work()
-	var open: bool = computer.gate != null and computer.gate.is_open
+	var gate_open: bool = computer.gate != null and computer.gate.is_open
+	var door_open: bool = computer.front_door != null and computer.front_door.is_open
+	var open: bool = gate_open or door_open
 	var away: PackedStringArray = computer.outside_names()
-	_check(_live["gate"], not open, "Brama zamknięta", "Zamknijcie bramę garażu")
+	_check(_live["gate"], not open, "Brama i drzwi biura zamknięte", "Zamknijcie: " + " i ".join(PackedStringArray((["bramę garażu"] if gate_open else []) + (["drzwi biura"] if door_open else []))))
 	_check(_live["crew"], away.is_empty(), "Cała ekipa w Siedzibie", "Poza Siedzibą: %s" % ", ".join(away))
 	(_live["finish"] as Button).disabled = computer.finish_blocker() != ""
 	var s: JobSession = _session()

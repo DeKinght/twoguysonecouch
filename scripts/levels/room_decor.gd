@@ -6,6 +6,10 @@ extends Node3D
 
 const NEW: String = "res://nowe_assety/%s.glb"
 const MEBLE: String = "res://assets/models/meble/%s.glb"
+const HQ: String = "res://assets/models/siedziba/%s.glb"     ## tools/furniture/hq.py
+const EKIPA: String = "res://assets/models/ekipa/%s.glb"
+const SHOP: String = "res://assets/models/sklep/%s.glb"
+const PROPS: String = "res://scenes/props/decor/%s.tscn"
 ## Obroty: przy której ścianie stoi mebel (przodem patrzy na pokój).
 const E: float = -PI / 2
 const W: float = PI / 2
@@ -25,6 +29,11 @@ func furnish(list: Array) -> void:
 				_box(solid, box[0], box[1])
 		elif d[5]:
 			_box(_solid(node), b.get_center(), b.size * Vector3(0.94, 1.0, 0.94))
+	var parts: Array[MeshInstance3D] = []
+	for node: Node in get_children():
+		if not node is Grabbable and not node is Door:
+			parts.append_array(node.find_children("*", "MeshInstance3D", true, false))
+	RenderTuning.merge_shadow(self, parts)
 
 
 func _put(path: String, at: Vector3, turn: float, k: float) -> Node3D:
@@ -90,3 +99,76 @@ func hang(list: Array) -> void:
 			tape.position = Vector3(x * size.x * 0.48, size.y * 0.485, 0.009)
 			tape.rotation.z = -x * PI / 4
 			holder.add_child(tape)
+
+
+## Rzeczy do noszenia i rzucania: [ścieżka, model, nazwa, miejsce spodu, obrót, skala, kg]. Nic nie kosztują, a po zleceniu
+## wracają na swoje miejsca (bring_home).
+func scatter(list: Array) -> void:
+	for i in list.size():
+		var d: Array = list[i]
+		var it := (load("res://scenes/items/grabbable.tscn") as PackedScene).instantiate() as Grabbable
+		it.name = "Rzecz%d" % i   # stała nazwa = ta sama ścieżka u wszystkich
+		it.model = load(d[0] % d[1])
+		it.model_scale = d[5]
+		it.item_name = d[2]
+		it.mass = d[6]
+		it.value = 0.0
+		it.roller = d[1] == "pilka"
+		it.spawn_from_bottom = true
+		it.transform = Transform3D(Basis(Vector3.UP, d[4]), d[3] + Vector3(0, 0.004, 0))
+		add_child(it)
+		it.add_to_group("home_things")
+		it.set_meta("home", it.global_transform)
+		it.sleeping = true
+
+
+## Host: wszystko, co wyjechało z Siedziby (`keep` mówi, co jeszcze w niej jest) albo gdzieś wypadło, wraca do domu.
+static func bring_home(tree: SceneTree, keep: Callable) -> void:
+	for node: Node in tree.get_nodes_in_group("home_things"):
+		var it := node as Grabbable
+		if it.holder_count > 0 or (keep.call(it.global_position) and it.global_position.y > -1.0):
+			continue
+		it.linear_velocity = Vector3.ZERO
+		it.angular_velocity = Vector3.ZERO
+		it.global_transform = it.get_meta("home")
+
+
+## Stosy (kartony, opony) drżą w silniku o ułamki milimetra i nigdy nie zasypiają, a każda drżąca rzecz każe lampom rysować
+## cienie od nowa. Co prawie stoi, to zasypia; dotknięte budzi się samo.
+static func calm(tree: SceneTree) -> void:
+	for node: Node in tree.get_nodes_in_group("home_things"):
+		var it := node as Grabbable
+		if not it.sleeping and it.holder_count == 0 and it.linear_velocity.length() < 0.09 and it.angular_velocity.length() < 0.25:
+			it.linear_velocity = Vector3.ZERO
+			it.angular_velocity = Vector3.ZERO
+			it.sleeping = true
+
+
+## Miękkie światło bez cienia (żarówki przy lustrze, lampa w kącie).
+func glow(at: Vector3, reach: float, power: float) -> void:
+	var light := OmniLight3D.new()
+	light.position = at
+	light.omni_range = reach
+	light.light_energy = power
+	light.light_color = Color(1.0, 0.8, 0.55)
+	light.set_meta("glow", true)
+	add_child(light)
+
+
+## Rzeczy na E: [środek, rozmiar, rodzaj, obrót] - co robią, mówi HqGadget.
+func gadgets(list: Array) -> void:
+	for i in list.size():
+		var g := HqGadget.new()
+		g.name = "Uzyj%d" % i
+		g.position = list[i][0]
+		g.size = list[i][1]
+		g.kind = list[i][2]
+		g.rotation.y = list[i][3]
+		add_child(g)
+
+
+func tell(method: StringName, args: Array) -> void:
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		callv(method, args)
+	else:
+		callv(&"rpc", [method] + args)

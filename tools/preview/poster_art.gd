@@ -53,6 +53,8 @@ var ART: Dictionary = {
 			Vector3(0, 1.3, 5.4), Vector3(0, 0.88, 0), 28.0, Vector3(-42, 30, 0), Color(1, 0.95, 0.86), 0.65, Vector2i(900, 800)],
 	"we_dwoch": [[["robotnik:carry:0.2", Vector3(-1.15, 0, 0), Vector3(0, -80, 0), 0.0], ["robotnik:carry:0.2", Vector3(1.15, 0, 0), Vector3(0, 80, 0), 0.0], ["NEW/sofa_brown", Vector3(0, 0.45, 0), Vector3(0, 0, 4), 0.66]],
 			Vector3(0, 1.0, 5.2), Vector3(0, 0.75, 0), 32.0, Vector3(-42, 30, 0), Color(1, 0.94, 0.84), 0.65, Vector2i(1100, 700)],
+	"logo": [[["robotnik:emote_logo_l:0.5", Vector3(-1.23, 0, 0), Vector3(0, -90, 0), 0.0], ["robotnik:emote_logo_p:0.5", Vector3(1.23, 0, 0), Vector3(0, 90, 0), 0.0], ["ekipa/kanapa_weteran", Vector3(0, 0.44, 0), Vector3(0, 0, 0), 0.0]],
+			Vector3(0, 1.15, 6.4), Vector3(0, 0.76, 0), 30.0, Vector3(-42, 30, 0), Color(1, 0.94, 0.84), 0.65, Vector2i(2000, 1200)],
 	"koszyki": [[["sklep/koszyki", Vector3.ZERO, Vector3(0, 25, 0), 0.0]],
 			Vector3(0, 1.0, 2.6), Vector3(0, 0.28, 0), 28.0, Vector3(-42, 30, 0), Color(1, 0.95, 0.86), 0.65, Vector2i(700, 700)],
 }
@@ -102,6 +104,15 @@ func _shoot(name_: String, a: Array, out: String) -> void:
 	for i in 6:
 		await get_tree().process_frame
 	vp.get_texture().get_image().save_png(out.path_join(name_ + ".png"))
+	if name_ == "logo":   # drugie zdjęcie: same kierunki ścianek - z nich firma.py rysuje kontury wewnętrzne
+		var shape := ShaderMaterial.new()
+		shape.shader = Shader.new()
+		shape.shader.code = "shader_type spatial; render_mode unshaded, cull_disabled; void fragment() { ALBEDO = pow(NORMAL * 0.5 + 0.5, vec3(2.2)); }"
+		for node: Node in vp.find_children("*", "GeometryInstance3D", true, false):
+			(node as GeometryInstance3D).material_override = shape
+		for i in 4:
+			await get_tree().process_frame
+		vp.get_texture().get_image().save_png(out.path_join(name_ + "_ksztalt.png"))
 	vp.free()
 
 
@@ -117,10 +128,17 @@ func _add(vp: Node, t: Array) -> void:
 		if p.size() > 3:  # czwarty człon: strój z LOOKS
 			man.set_outfit(WorkerLook.outfit(LOOKS[int(p[3])]))
 		man.ragdoll.process_mode = Node.PROCESS_MODE_DISABLED
-		man.play_state(p[1])
-		man.anim.advance(0.5)
-		man.anim.seek(float(p[2]), true)
-		man.anim.pause()
+		if p[1].begins_with("emote_logo"):
+			man.update_state(0.0, 0.0, true, false, false, false)
+			man.play_emote(p[1].trim_prefix("emote_"))
+			for i in 30:
+				man.motion.advance(0.05)
+			man.motion.seek_emote(float(p[2]))
+		else:
+			man.play_state(p[1])
+			man.anim.advance(0.5)
+			man.anim.seek(float(p[2]), true)
+			man.anim.pause()
 	elif path == "furgonetka":
 		var van: RigidBody3D = (load("res://scenes/vehicles/van.tscn") as PackedScene).instantiate()
 		van.freeze = true

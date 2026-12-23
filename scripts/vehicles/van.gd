@@ -244,6 +244,9 @@ func _physics_process(delta: float) -> void:
 	if multiplayer.is_server():
 		if global_position.y < FALL_Y:
 			_server_reset_position()
+		if _parked(delta):
+			_animate_door(delta)
+			return
 		if _flip_t >= 0.0:
 			_server_flip_step(delta)
 		else:
@@ -263,14 +266,57 @@ func _physics_process(delta: float) -> void:
 			global_transform = Transform3D(Basis(net_rotation), net_position)  # teleport (parking)
 		else:
 			var t: float = 1.0 - exp(-18.0 * delta)
-			global_position = global_position.lerp(net_position, t)
-			global_basis = Basis(global_basis.get_rotation_quaternion().slerp(net_rotation, t))
+			var turn: Quaternion = global_basis.get_rotation_quaternion()
+			if global_position.distance_squared_to(net_position) > 0.000001 or turn.angle_to(net_rotation) > 0.0005:
+				global_position = global_position.lerp(net_position, t)
+				global_basis = Basis(turn.slerp(net_rotation, t))
 		_client_wheel_visuals(delta)
 	_animate_door(delta)
 
 
+## Host: auto, w którym nikt nie siedzi, zasypia. Zawieszenie drży o ułamki milimetra bez końca, a każdy taki ruch kazał lampom
+## w Siedzibie rysować cienie od nowa. Uderzenie albo kierowca budzi je od razu.
+const REST_AFTER: float = 1.5
+var _still_t: float = 0.0
+
+
+func _parked(delta: float) -> bool:
+	if driver_id() != 0 or _flip_t >= 0.0 or not is_zero_approx(net_nitro - 1.0) and nitro_force > 0.0 or _bumper_near():
+		_still_t = 0.0
+		if can_sleep:
+			can_sleep = false
+			sleeping = false
+			_hold_still(false)
+		return false
+	if sleeping or _held:
+		return true
+	can_sleep = false
+	_still_t = _still_t + delta if linear_velocity.length() < 0.07 and angular_velocity.length() < 0.07 else 0.0
+	if _still_t < REST_AFTER:
+		return false
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	can_sleep = true
+	sleeping = true
+	_hold_still(true)
+	return true
+
+
+var _held: bool = false
+
+
+## Wózek widłowy musi być do tego zamrożony (Forklift) - jego widły to osobne ciało, które stale go budzi.
+func _hold_still(_on: bool) -> void:
+	pass
+
+
+func _bumper_near() -> bool:
+	return false
+
+
 func _process(delta: float) -> void:
-	_settle_wheels(delta)
+	if not sleeping and not _held:
+		_settle_wheels(delta)
 
 
 ## Koła fizyczne Godota rysują się kilka cm pod ziemią - podnosimy same siatki tak, żeby opona

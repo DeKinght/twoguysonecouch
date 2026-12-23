@@ -13,7 +13,7 @@ const L: int = 0
 
 ## Długości [s].
 const LENGTHS: Dictionary = {"smoke": 9.7, "beer": 9.8, "pee": 7.0, "nap": 11.0, "boss": 6.4, "fart": 4.8, "cash": 6.6, "nose": 5.8,
-		"dance": 9.0, "wave": 2.8}
+		"dance": 9.0, "wave": 2.8, "mycie": 5.6, "suszenie": 5.0, "kubek": 5.4, "kawa": 7.4, "siad": 900.0, "tron": 14.0, "prysznic": 9.0, "lustro": 6.0, "logo_l": 600.0, "logo_p": 600.0}
 
 
 static func has(id: String) -> bool:
@@ -32,6 +32,174 @@ static func pose(m: WorkerMotion, id: String, t: float) -> void:
 		"nose": _nose(m, t)
 		"dance": _dance(m, t)
 		"wave": _wave(m, t)
+		"mycie": _wash(m, t)
+		"suszenie": _dry(m, t)
+		"kubek": _cup(m, t, false)
+		"kawa": _cup(m, t, true)
+		"siad": _sit(m, t)
+		"tron": _throne(m, t)
+		"prysznic": _shower(m, t)
+		"lustro": _mirror(m, t)
+		"logo_l": _logo(m, 1.0)
+		"logo_p": _logo(m, -1.0)
+
+
+# --- Rzeczy w Siedzibie (HqGadget). Postać stoi przodem do rzeczy, a przy siadaniu tyłem. ---------------------------
+
+## Szoruje łapy nad umywalką, strząsa wodę i sprawdza pod światło, czy czyste.
+static func _wash(m: WorkerMotion, t: float) -> void:
+	var scrub: float = on(t, 0.2, 3.7, 0.4)
+	var shake: float = on(t, 3.6, 4.4, 0.15)
+	var look: float = on(t, 4.35, 5.5, 0.25)
+	for i in 2:
+		var s: float = -1.0 if i == L else 1.0
+		var rub := Vector3(sin(t * 15.0 + i * PI) * 0.035, cos(t * 15.0 + i * PI) * 0.022, sin(t * 7.0) * 0.02)
+		m.hand(i, Vector3(s * 0.045, 0.86, -0.50) + rub, scrub, 0.0, 0.0)
+		m.hand(i, Vector3(s * 0.17, 0.84 + absf(sin(t * 26.0)) * 0.06, -0.46), shake, 0.0, 0.0)
+		m.hand(i, Vector3(s * 0.15, 1.02, -0.38), look, 0.0, 0.0)
+		m.wrist(i, 30.0, look)
+		m.curl(i, 0.25 if scrub > 0.3 else 0.05)
+	m.chest(Vector3(-11.0 * scrub - 5.0 * shake + 4.0 * look, sin(t * 7.5) * 3.0 * scrub, 0))
+	m.head(Vector3(-14.0 * scrub - 4.0 * look, 14.0 * sin((t - 4.4) * 5.5) * look, 0))
+	m.hips(Vector3(sin(t * 7.5) * 0.012 * scrub, -0.015 * scrub, 0.02))
+
+
+## Łapy pod suszarką, obraca je i chucha dla pewności.
+static func _dry(m: WorkerMotion, t: float) -> void:
+	var w: float = on(t, 0.1, 3.9, 0.35)
+	var wipe: float = on(t, 3.8, 4.9, 0.25)
+	for i in 2:
+		var s: float = -1.0 if i == L else 1.0
+		m.hand(i, Vector3(s * 0.07 + sin(t * 9.0 + i * PI) * 0.03, 0.87 + sin(t * 31.0 + i) * 0.006, -0.40), w, 0.0, 0.0)
+		m.wrist(i, 22.0 * sin(t * 4.5), w)
+		m.hand(i, Vector3(s * 0.20, 0.46 + 0.07 * sin(t * 14.0), -0.24), wipe, 0.0, 0.0)
+		m.curl(i, 0.1)
+	m.chest(Vector3(-4.0 * w, 0, sin(t * 4.5) * 2.0 * w))
+	m.head(Vector3(-8.0 * w + 6.0 * wipe, 0, 6.0 * sin(t * 2.2) * w))
+
+
+## Kubek z wodą (duszkiem i do kosza) albo z kawą (dmucha, siorbie, a potem dostaje kopa).
+static func _cup(m: WorkerMotion, t: float, coffee: bool) -> void:
+	var U := EmoteUse
+	var front := Vector3(0.13, 0.80, -0.42)
+	var lips := MOUTH + Vector3(0.03, -0.01, -0.10)
+	if coffee:
+		m.hand(R, k(t, [[0.1, Vector3(0.16, 0.80, -0.50)], [0.8, Vector3(0.16, 0.80, -0.50)], [1.3, front], [U.T_SIP - 0.4, front + Vector3(-0.05, 0.08, 0.05)], [U.T_SIP, lips],
+				[U.T_SIP_END, lips], [U.T_SIP_END + 0.4, front], [7.2, front]]), on(t, 0.0, 7.3, 0.35), on(t, U.T_SIP - 0.3, U.T_SIP_END + 0.2), 1.0)
+		m.curl(R, 0.6)
+		var kick: float = on(t, 4.7, 6.7, 0.15)
+		m.hand(L, Vector3(-0.44, 1.16 + 0.05 * sin(t * 30.0), -0.10), kick, 0.0, 0.0)
+		m.curl(L, 0.95 * kick)
+		m.chest(Vector3(4.0 * on(t, U.T_SIP, U.T_SIP_END) + 6.0 * kick, 0, sin(t * 38.0) * 1.6 * kick))
+		m.head(Vector3(-9.0 * on(t, 1.3, U.T_SIP - 0.2) + 9.0 * on(t, U.T_SIP, U.T_SIP_END) + 8.0 * kick, sin(t * 44.0) * 2.4 * kick, 0))
+		m.hips(Vector3(0, absf(sin(t * 13.0)) * 0.035 * kick, 0))
+		for i in 2:
+			m.foot(i, Vector3(0, maxf(0.0, sin(t * 13.0 + i * PI)) * 0.07, 0), 0.0, 0.0, kick)
+		return
+	m.hand(R, k(t, [[0.1, Vector3(0.10, 0.62, -0.52)], [1.1, Vector3(0.10, 0.62, -0.52)], [1.6, front], [1.9, lips], [3.2, lips], [3.6, front], [4.0, front],
+			[4.35, Vector3(0.30, 1.06, 0.0)], [4.62, Vector3(0.22, 0.92, -0.52)], [5.2, front]]), on(t, 0.0, 5.3, 0.35), on(t, 1.6, 3.4), 1.0)
+	m.curl(R, 0.6 if t < 4.5 else 0.05)
+	var gulp: float = on(t, 1.9, 3.2, 0.2)
+	m.chest(Vector3(-9.0 * on(t, 0.1, 1.3) + 7.0 * gulp, 0, 0))
+	m.head(Vector3(-8.0 * on(t, 0.1, 1.3) + 22.0 * gulp + absf(sin(t * 8.0)) * 3.0 * gulp + 10.0 * on(t, 3.3, 3.9), 0, 0))
+	m.hand(L, MOUTH + Vector3(-0.02, 0.0, -0.10), on(t, 3.4, 4.0, 0.2), 1.0, 0.0)
+
+
+## Siada na brzegu mebla za sobą (wysokość siedziska SEAT): krótkie nogi dyndają w powietrzu.
+static func _seat(m: WorkerMotion, t: float, end: float) -> float:
+	var up: float = smoothstep(0.12, 0.55, t) * (1.0 - smoothstep(end - 0.5, end - 0.1, t))
+	var hop: float = on(t, 0.0, 0.6, 0.2) + on(t, end - 0.55, end, 0.2)
+	m.hips(Vector3(0, 0.055 * up + 0.10 * hop, 0.40 * up))
+	for i in 2:
+		var s: float = -1.0 if i == L else 1.0
+		m.foot(i, Vector3(s * 0.02, 0.20 + 0.025 * sin(t * 3.1 + i * 1.7), 0.03 + 0.05 * sin(t * 3.1 + i * 1.7)), -12.0 + 14.0 * sin(t * 3.1 + i * 1.7), s * -9.0, up)
+	return up
+
+
+## Kanapa: ręce rozłożone na oparciu, nogami macha, co jakiś czas zerka na boki.
+static func _sit(m: WorkerMotion, t: float) -> void:
+	var up: float = _seat(m, t, LENGTHS["siad"])
+	var lazy: float = smoothstep(0.9, 1.7, t)
+	m.pelvis(Vector3(8.0 * up, 0, 0))
+	m.chest(Vector3((13.0 + 1.6 * sin(t * 1.3)) * up, 0, 0))
+	m.head(Vector3(-5.0 * up, 24.0 * sin(t * 0.55) * smoothstep(0.55, 0.95, absf(sin(t * 0.21))) * lazy, 5.0 * sin(t * 0.8) * up))
+	for i in 2:
+		var s: float = -1.0 if i == L else 1.0
+		m.hand(i, Vector3(s * 0.27, 0.60, 0.16), on(t, 0.1, 1.5, 0.35), 0.0, 0.0)
+		m.hand(i, Vector3(s * 0.56, 0.86 + 0.03 * maxf(0.0, sin(t * 4.0 + i)), 0.40), lazy, 0.0, 0.0)
+		m.curl(i, 0.2)
+
+
+## Tron: gazeta, przewracanie stron, skupienie i ulga.
+static func _throne(m: WorkerMotion, t: float) -> void:
+	var up: float = _seat(m, t, LENGTHS["tron"])
+	var read: float = on(t, 0.9, 12.6, 0.45)
+	var push: float = on(t, EmoteUse.T_PUSH, EmoteUse.T_RELIEF, 0.3)
+	var ahh: float = on(t, EmoteUse.T_RELIEF, EmoteUse.T_RELIEF + 1.6, 0.2)
+	var flip: float = on(t, 4.0, 4.7, 0.2)
+	m.pelvis(Vector3(-2.0 * up, 0, 0))
+	m.chest(Vector3(-6.0 * up - 13.0 * push + 11.0 * ahh, 0, sin(t * 60.0) * 0.9 * push))
+	m.head(Vector3(-9.0 * read * (1.0 - ahh) - 6.0 * push + 16.0 * ahh, 7.0 * sin(t * 1.6) * read * (1.0 - push), 0))
+	for i in 2:
+		var s: float = -1.0 if i == L else 1.0
+		var at := Vector3(s * 0.27, 0.82 + 0.008 * sin(t * 2.0), -0.10)
+		if i == R:
+			at += Vector3(-0.20, 0.05, -0.04) * flip
+		m.hand(i, at, read, 0.0, 1.0)
+		m.curl(i, 0.75)
+
+
+## Prysznic: szoruje pachy i plecy, śpiewa z rozłożonymi rękami.
+static func _shower(m: WorkerMotion, t: float) -> void:
+	var a: float = on(t, 0.3, 2.7, 0.3)
+	var b: float = on(t, 2.6, 4.9, 0.3)
+	var sing: float = on(t, 4.9, 8.7, 0.35)
+	m.hand(L, Vector3(-0.34, 1.20, -0.05), a, 0.0, 0.0)
+	m.hand(R, Vector3(-0.20, 0.80 + 0.06 * sin(t * 13.0), -0.20), a, 0.0, 0.0)
+	m.hand(R, Vector3(0.34, 1.20, -0.05), b, 0.0, 0.0)
+	m.hand(L, Vector3(0.20, 0.80 + 0.06 * sin(t * 13.0), -0.20), b, 0.0, 0.0)
+	m.hand(R, MOUTH + Vector3(0.03, -0.05, -0.16), sing, 1.0, 0.0)
+	m.curl(R, 0.8 * sing + 0.15)
+	m.hand(L, Vector3(-0.50, 0.95 + 0.10 * sin(t * 3.4), -0.22), sing, 0.0, 0.0)
+	m.chest(Vector3(6.0 * sing, 9.0 * sin(t * 3.4) * sing, -7.0 * a + 7.0 * b))
+	m.head(Vector3(16.0 * sing + 4.0 * sin(t * 6.8) * sing, 0, 8.0 * sin(t * 3.4) * sing + 7.0 * a - 7.0 * b))
+	m.hips(Vector3(0.03 * sin(t * 3.4), 0.0, 0.0) * (a + b + sing))
+
+
+## Lustro: podkręca wąsa, sprawdza profile i strzela z palców do przystojniaka po drugiej stronie.
+static func _mirror(m: WorkerMotion, t: float) -> void:
+	var twirl: float = on(t, 0.2, 2.6, 0.3)
+	var pose_: float = on(t, 2.6, 4.2, 0.3)
+	var guns: float = on(t, 4.2, 5.8, 0.18)
+	for i in 2:
+		var s: float = -1.0 if i == L else 1.0
+		m.hand(i, MOUTH + Vector3(s * (0.10 + 0.02 * sin(t * 9.0)), 0.02 + 0.02 * cos(t * 9.0), -0.06), twirl, 1.0, 0.0)
+		m.hand(i, Vector3(s * 0.22, 0.90 + 0.05 * absf(sin(t * 8.0)), -0.52), guns, 0.0, 0.0)
+	m.akimbo(L, pose_)
+	m.akimbo(R, pose_)
+	m.curl(L, 0.7 * twirl)
+	m.curl(R, 0.7 * twirl)
+	m.point(L, guns)
+	m.point(R, guns)
+	m.chest(Vector3(-5.0 * twirl + 9.0 * pose_ + 3.0 * guns, 22.0 * sin((t - 2.6) * 4.0) * pose_, 0))
+	m.head(Vector3(-4.0 * twirl + 5.0 * pose_, 32.0 * sin((t - 2.6) * 4.0) * pose_, 9.0 * guns))
+	m.hips(Vector3(0, -0.02 * guns, 0.02 * guns))
+
+
+## Szyld firmy (tools/preview/poster_art.gd): dźwiga koniec kanapy, obiema rękami od spodu, odchylony od ciężaru, w pół kroku.
+## side: po której stronie ma widza (1 = prawa ręka bliżej).
+static func _logo(m: WorkerMotion, side: float) -> void:
+	var near: int = R if side > 0.0 else L
+	var far: int = 1 - near
+	m.hand(near, Vector3(0.36 * side, 0.50, -0.47), 1.0, 0.0, 1.0)
+	m.hand(far, Vector3(-0.30 * side, 0.47, -0.47), 1.0, 0.0, 1.0)
+	m.curl(near, 0.7)
+	m.curl(far, 0.7)
+	m.hips(Vector3(0, -0.07, 0.03))
+	m.chest(Vector3(9.0, 0, 0))
+	m.head(Vector3(-4.0, -16.0 * side, 5.0 * side))
+	m.foot(near, Vector3(0.03 * side, 0.0, -0.20 if side > 0.0 else 0.20), 0.0, 0.0, 1.0)
+	m.foot(far, Vector3(-0.03 * side, 0.07, 0.24 if side > 0.0 else -0.18), 24.0 if side > 0.0 else -8.0, 0.0, 1.0)
 
 
 ## Wartość z kluczy [[czas, wartość], ...] - łagodnie między nimi, na końcach stoi.

@@ -86,7 +86,7 @@ func _current() -> Array:
 	var w := world as WorldGenerator
 	var left: int = session.total_count - session.delivered_count
 	if left <= 0:
-		return [6, "Gotowe! Wróćcie do Siedziby, zamknijcie bramę i zakończcie zlecenie na komputerze."]
+		return [6, "Gotowe! Wróćcie do Siedziby, zamknijcie bramę i drzwi, a potem zakończcie zlecenie na komputerze."]
 	var van: Van = null
 	for v: Node in get_tree().get_nodes_in_group("vehicles"):
 		if v is Van and not v is Forklift:

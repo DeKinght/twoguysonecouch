@@ -45,6 +45,7 @@ var market: Array = []
 
 ## Ustawia poziom: brama garażu (musi być zamknięta) i sprawdzanie "czy punkt jest w Siedzibie".
 var gate: Door
+var front_door: Door   ## drzwi biura na podwórko: zasady jak przy bramie
 var inside_check: Callable
 ## Trwające zlecenie (ustawia poziom po wygenerowaniu miasta).
 var session: JobSession
@@ -350,6 +351,8 @@ func finish_blocker() -> String:
 		return "Brak przyjętego zlecenia"
 	if gate != null and gate.is_open:
 		return "Zamknij bramę garażu"
+	if front_door != null and front_door.is_open:
+		return "Zamknij drzwi biura na podwórko"
 	var outside: PackedStringArray = outside_names()
 	if not outside.is_empty():
 		return "Wszyscy muszą być w Siedzibie (brakuje: %s)" % ", ".join(outside)

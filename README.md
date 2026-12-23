@@ -195,7 +195,7 @@ eksport: `tools/blender/export_hq_building.py`): hala z bramą rolowaną i antre
 Wygląd z zewnątrz powstaje krokami: `tools/blender/hq_v7_roof.py` ... `hq_v22_yard.py`, każdy skrypt bierze
 poprzedni plik `siedziba_vN.blend` i zapisuje następny (dach, blacha, front, dach hali, biuro, schody pożarowe,
 okna w siatkę, przybudówka i rury, sprzęt na dachach, barierki i obramowania, wyciągnik i drabina, wnętrze, lampy, instalacje, podwórko). Tekstury: `assets/textures/hq_ext/`. Klatki z butlami: `tools/blender/gas_cage.py`, kaseta przełącznika bramy: `tools/blender/gate_switch.py`.
-Meble i rzeczy na placu stoją w scenie `scenes/levels/hq_layout.tscn` (w `hq.tscn` węzeł `Layout`;
+Plac, biurko z komputerem i warsztat stoją w scenie `scenes/levels/hq_layout.tscn` (w `hq.tscn` węzeł `Layout`;
 sekcje: Ground, Building, Yard, Office, Workshop, Garden). Drzwi i bramę z modelu, światła pod lampami modelu i rampy na schodach
 robi kod (`hq_level.gd`) przy starcie - w edytorze ich nie widać.
 - **Przesuwanie**: W / E / R (przesuń / obróć / skaluj), Ctrl = przyciąganie. Przy meblach w środku
@@ -214,6 +214,19 @@ robi kod (`hq_level.gd`) przy starcie - w edytorze ich nie widać.
 - **Komputer ze zleceniami** działa w monitorze o nazwie `PCMonitor` (przesuń biurko z monitorem,
   a komputer pojedzie razem z nim). Kolizję budynku kod robi sam z siatki `HQBuilding`.
 - Nazwy przedmiotów (`Decor12`, `Karton3`) muszą być unikalne - sieć rozpoznaje je po ścieżce.
+
+### Pokoje, rzeczy do noszenia i interakcje
+Wystrój pokoi jest w tabelach w kodzie (`RoomDecor`): `office_room.gd` (biuro), `bath_room.gd` (łazienka), `garage_room.gd` (warsztat),
+`shop_room.gd`, `staff_room.gd`. Modele: `tools/furniture/hq.py` -> `assets/models/siedziba`, tabliczki: `tools/textures/posters.py`.
+- **LOOSE** = rzeczy do noszenia i rzucania (bez wartości, więc bez szkód). Po zleceniu wracają na miejsce (`RoomDecor.bring_home`).
+- **GADGETS** = rzeczy na E (`hq_gadget.gd`, spis w `KINDS`): dźwięk, efekt i czynność postaci. Czynności to emotki spoza koła
+  (`Emotes.USES`, pozy w `worker_emotes.gd`, rekwizyty w `emote_use.gd`). Podgląd klatek: `use_sheet.tscn`.
+- **Kosz w garażu** liczy punkty (`GarageRoom`): 2, a z daleka 3.
+- **Drzwi biura na podwórko** działają jak brama: zamknięte bez zlecenia i muszą być zamknięte, żeby je zakończyć.
+- **Szyldy** "2 Guys 1 Couch": grafika `tools/textures/firma.py` (scenka: `poster_art.tscn -- <katalog> logo`), modele `szyld_*`.
+- **Światło**: `hq_level.gd` `_light_rooms`. Nieruchome meble i ściany rzucają jeden wspólny cień (`RenderTuning.merge_shadow`), a zaparkowane
+  auta zasypiają (`Van._parked`). Cokolwiek rusza się bez przerwy przy lampie, kosztuje tysiące rysowań na klatkę.
+- Test całości (przejścia, wystające modele, interakcje, drzwi, kosz): `tools/preview/hq_check.tscn`.
 
 ## Komputer ze zleceniami (Siedziba)
 Lewy monitor na biurku (`scripts/interact/job_computer.gd`, ekran `ui/computer_screen.gd`). E = kamera podjeżdża
