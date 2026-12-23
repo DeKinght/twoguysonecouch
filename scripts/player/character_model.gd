@@ -92,6 +92,10 @@ const NECK_PART: float = 0.35
 ## Trwająca emotka ("" = brak). Dopóki jest ustawiona, update_state nie zmienia animacji
 ## (poza przewróceniem i siedzeniem). Ustawia ją Emotes przez play_emote / stop_emote.
 var emote: String = ""
+## Kroki, zamach rąk, gesty - liczone na żywo i nakładane na animację (tylko robotnik).
+var motion: WorkerMotion
+## Player podaje prawdziwą prędkość i obrót; bez tego (podglądy) postać idzie przed siebie.
+var guided: bool = false
 
 var _mesh_instance: MeshInstance3D
 var _state: String = ""
@@ -135,6 +139,13 @@ func set_render_layers(mask: int) -> void:
 
 ## speed: prędkość pozioma [m/s], crouch: 0..1, holding: niesie coś, seated: siedzi w aucie.
 func update_state(speed: float, crouch: float, on_floor: bool, down: bool, holding: bool, seated: bool) -> void:
+	if motion != null:
+		if not guided:
+			motion.velocity = Vector3(0, 2.0 if not on_floor else 0.0, -speed)
+		motion.on_floor = on_floor
+		motion.crouch = crouch
+		motion.holding = holding
+		motion.active = emote == "" and not down and not seated
 	if emote != "" and not down and not seated:
 		anim.speed_scale = 1.0
 		return  # animacja emotki gra do końca (albo do stop_emote)
@@ -155,6 +166,11 @@ func update_state(speed: float, crouch: float, on_floor: bool, down: bool, holdi
 		state = "walk"
 	else:
 		state = "idle"
+	if motion != null and not down and not seated:
+		# Nogi, ręce w ruchu i lot dokłada WorkerMotion - klip daje tylko postawę.
+		play_state("crouch" if crouch > 0.5 else ("carry" if holding else "idle"))
+		anim.speed_scale = 1.0
+		return
 	if _imported != null:
 		_update_imported(state, speed)
 		return
@@ -170,6 +186,8 @@ func update_state(speed: float, crouch: float, on_floor: bool, down: bool, holdi
 
 ## Po nałożeniu animacji: dokręcamy głowę w stronę, w którą patrzy gracz (z limitem szyi).
 func _apply_look() -> void:
+	if motion != null:
+		motion.apply()
 	if absf(look_pitch) > 0.001 and _state != "fall" and emote == "":
 		var pitch: float = clampf(look_pitch, -MAX_HEAD_DOWN, MAX_HEAD_UP)
 		_tilt(skeleton.find_bone(bone_name("Neck")), pitch * NECK_PART)
@@ -485,6 +503,8 @@ func _setup_imported(path: String) -> void:
 	add_child(_imported)
 	skeleton = _imported.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	_head_bone = MIXAMO_BONES["Head"]
+	motion = WorkerMotion.new()
+	motion.setup(self)
 	_outfit = WorkerOutfit.new()
 	_outfit.setup(_imported)
 	anim = _imported.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -682,7 +702,9 @@ func _place_face() -> void:
 		_face.global_transform = head_frame()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if motion != null:
+		motion.advance(delta)
 	_place_face()
 
 

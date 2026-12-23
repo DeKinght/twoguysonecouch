@@ -264,6 +264,10 @@ var _step_timer: float = 0.0
 var _last_step_pos: Vector3
 var wade_factor: float = 1.0  ## < 1: brodzi w wodzie (Pool)
 var slip_zones: Dictionary = {}  ## SlipZone -> przyczepność (rozlane piwo, lód)
+var _step_vel: Vector3 = Vector3.ZERO  ## ruch względem podłoża (świat) - dla animacji
+var _step_van: Van = null
+var _step_in_van: Vector3
+var _step_contact: int = 0
 var _ground_speed: float = 0.0  ## wygładzona prędkość pozioma (też dla cudzych postaci)
 var _sfx_on_floor: bool = true
 var _air_time: float = 0.0
@@ -1496,12 +1500,13 @@ func _setup_footsteps() -> void:
 func _update_footsteps(delta: float, on_floor: bool) -> void:
 	if _step_player == null or delta <= 0.0:
 		return
-	var moved: Vector3 = global_position - _last_step_pos
+	var moved: Vector3 = _own_step()
 	moved.y = 0.0
-	_last_step_pos = global_position
 	var speed: float = moved.length() / delta
 	if speed > 30.0:
 		speed = 0.0  # teleport/spawn, nie ruch
+		moved = Vector3.ZERO
+	_step_vel = moved / delta
 	_ground_speed = lerpf(_ground_speed, speed, 0.2)
 
 	var lying: bool = is_down()
@@ -1523,9 +1528,30 @@ func _update_footsteps(delta: float, on_floor: bool) -> void:
 	if gait == 0:
 		interval *= clampf(walk_speed * 0.7 / _ground_speed, 1.0, 1.8)
 	_step_timer += delta
-	if _step_timer >= interval:
+	# Dźwięk wtedy, gdy stopa naprawdę dotyka ziemi (WorkerMotion), w przybliżeniu co `interval`.
+	var landed: bool = true
+	if _model != null and _model.motion != null:
+		landed = _model.motion.contacts != _step_contact
+		_step_contact = _model.motion.contacts
+	if (landed and _step_timer >= interval * 0.8) or _step_timer >= interval * 1.6:
 		_step_timer = 0.0
 		_play_step(gait, 0.0)
+
+
+## Przesunięcie od poprzedniej klatki względem tego, na czym stoi: w pace jadącego auta gracz nie „idzie”.
+func _own_step() -> Vector3:
+	var van: Van = null
+	for node: Node in get_tree().get_nodes_in_group("vehicles"):
+		if node is Van and (node as Van).carries(global_position):
+			van = node as Van
+	var moved: Vector3 = global_position - _last_step_pos
+	if van != null and van == _step_van:
+		moved = van.global_basis * (van.to_local(global_position) - _step_in_van)
+	_step_van = van
+	if van != null:
+		_step_in_van = van.to_local(global_position)
+	_last_step_pos = global_position
+	return moved
 
 
 ## 0 = chód, 1 = sprint, 2 = kucanie.
@@ -1595,6 +1621,8 @@ func rpc_sfx(sound: String) -> void:
 
 
 func _play_sfx(sound: String) -> void:
+	if _model != null and _model.motion != null:
+		_model.motion.act(sound)  # popchnięcie, potknięcie, oberwanie
 	if sound == "stumble" and not _sfx_streams.has(sound):
 		sound = "shove"  # brak stumble*.wav w assets/audio/player/ - stęknięcie z popchnięcia
 	if _sfx_player == null or not _sfx_streams.has(sound):
@@ -1737,10 +1765,71 @@ func _update_model(seated: bool) -> void:
 		return
 	var crouch: float = clampf((stand_height - net_height) / maxf(stand_height - crouch_height, 0.01), 0.0, 1.0)
 	seated = seated or vehicle != null
+	_guide_motion()
 	_model.update_state(0.0 if seated else _ground_speed, 0.0 if seated else crouch, net_on_floor,
 			net_down, net_holding, seated)
 	_model.look_yaw = (_seat_yaw if is_local else net_head_yaw) if seated else 0.0
 	_model.look_pitch = 0.0 if net_down else head.rotation.x
+
+
+## Dla WorkerMotion: prawdziwy ruch, niesiona rzecz i zamach.
+func _guide_motion() -> void:
+	var m: WorkerMotion = _model.motion
+	if m == null:
+		return
+	_model.guided = true
+	var vy: float = velocity.y if is_local else _remote_vel.y
+	m.velocity = global_basis.inverse() * Vector3(_step_vel.x, 0.0, _step_vel.z) + Vector3.UP * (0.0 if net_on_floor else vy)
+	m.yaw = global_rotation.y
+	m.gear_in_hand = gear != null and gear.in_hand()
+	var was: Grabbable = m.item as Grabbable if is_instance_valid(m.item) else null
+	var it: Grabbable = null
+	if net_holding:
+		it = grabber.held if is_local else _find_held(was)
+	if is_instance_valid(it):
+		m.item_size = it.size
+		m.load_kg = it.mass / float(maxi(1, it.holder_count))
+		m.windup = maxf(grabber.charge, 0.0) if is_local else (1.0 if it.winding > 0 else 0.0)
+	else:
+		if was != null and m.windup > 0.15 and not net_holding:
+			m.act("throw")
+		it = null
+		m.windup = 0.0
+		m.load_kg = 0.0
+	m.item = it
+
+
+## Co niesie cudza postać: najbliższa trzymana rzecz przed nią (z sieci wiadomo tylko, że coś niesie).
+func _find_held(before: Grabbable) -> Grabbable:
+	if before != null and before.holder_count > 0 and Engine.get_physics_frames() % 15 != 0:
+		return before
+	var best: Grabbable = null
+	var best_d: float = 3.4
+	for group: String in ["grabbables", "gear"]:
+		for node: Node in get_tree().get_nodes_in_group(group):
+			var it := node as Grabbable
+			if it == null or it.holder_count == 0:
+				continue
+			var to: Vector3 = it.global_position - global_position
+			var d: float = to.length() - it.size.length() * 0.25 + (1.0 if to.dot(-global_basis.z) < 0.0 else 0.0)
+			if d < best_d:
+				best_d = d
+				best = it
+	return best
+
+
+## Gest widoczny dla wszystkich (np. "use" przy drzwiach). Woła właściciel postaci.
+func show_act(act_name: String) -> void:
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		rpc_act(act_name)
+	else:
+		rpc_act.rpc(act_name)
+
+
+@rpc("authority", "call_local", "unreliable")
+func rpc_act(act_name: String) -> void:
+	if _model != null and _model.motion != null:
+		_model.motion.act(act_name)
 
 
 ## Nazwa nad głową cudzej postaci.
