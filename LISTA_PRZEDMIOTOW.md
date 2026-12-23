@@ -93,6 +93,17 @@ Wytrzymałość 100 = norma, im mniej, tym łatwiej coś uszkodzić. Modele: `to
 | Kombajn z zacięciem papieru | `m_drukarka` | `drukarka` | 0,91 x 1,24 x 0,76 | 62-85 | 1800-5200 | 80 | Startup |
 | Jednorożec firmowy | `m_jednorozec` | `jednorozec` | 0,48 x 1,52 x 1,38 | 16-24 | 700-3200 | 35 | Startup |
 | Fotel dyrektora do spraw gier | `m_fotel_gracza` | `fotel_gracza` | 0,70 x 1,35 x 0,77 | 17-23 | 500-1900 | 110 | Startup |
+| Bez tytułu (kosz) | `m_smietnik` | `kosz_a` | 0,38 x 0,48 x 0,38 | 38-46 | 6000-14000 | 25 | Galeria |
+| Balonowy jamnik | `m_jamnik` | `jamnik_balonowy` | 0,96 x 0,92 x 0,49 | 34-48 | 5000-12000 | 35 | Galeria |
+| Banan na taśmie | `m_banan` | `banan_na_tasmie` | 0,72 x 1,40 x 0,40 | 12-18 | 3000-9000 | 12 | Galeria |
+| Źródło, hydraulik | `m_pisuar` | `pisuar_zrodlo` | 0,55 x 1,25 x 0,57 | 45-62 | 4000-10000 | 25 | Galeria |
+| Ruchoma rzeźba | `m_mobil` | `mobil` | 1,15 x 1,52 x 0,53 | 9-14 | 3000-8000 | 18 | Galeria |
+| Szklana instalacja | `m_szklo` | `szklany_lek` | 0,50 x 1,31 x 0,49 | 26-36 | 5000-13000 | 8 | Galeria |
+| Płótno XXL | `m_obraz_xxl` | `obraz_plamy` | 1,84 x 1,60 x 0,34 | 14-20 | 3000-11000 | 30 | Galeria |
+| Płótno XXL | `m_obraz_xxl` | `obraz_kratka` | 1,84 x 1,60 x 0,34 | 14-20 | 3000-11000 | 30 | Galeria |
+| Płótno XXL | `m_obraz_xxl` | `obraz_bialy` | 1,84 x 1,60 x 0,34 | 14-20 | 3000-11000 | 30 | Galeria |
+| Kanapa usta | `m_kanapa_usta` | `kanapa_usta` | 1,96 x 0,87 x 0,79 | 42-56 | 2500-6500 | 110 | Galeria |
+| Skrzynia na sztukę | `m_skrzynia_sztuki` | `skrzynia_na_sztuke` | 1,26 x 1,22 x 0,55 | 35-60 | 600-2400 | 90 | Galeria |
 
 ## Gotowe z `nowe_assety`, używane w zleceniach
 
@@ -125,7 +136,6 @@ Wytrzymałość 100 = norma, im mniej, tym łatwiej coś uszkodzić. Modele: `to
 | Rzecz | Masa [kg] | Cena [zł] | Wytrz. | Zlecenie |
 |---|---|---|---|---|
 | Stary piecyk, kolekcja figurek | 5-60 | 50-400 | 120 / 15 | Babcia Nie Wyrzuca |
-| Rzeźba, obraz XXL, banan na taśmie, instalacja ze szkła | 1-200 | 100-90000 | 5-40 | Sztuka Nowoczesna |
 | Kontuar, hoker, szafa grająca, automat, beczka piwa, stół bilardowy | 5-300 | 100-7000 | 30-120 | Ostatnia Kolejka |
 | Skrzynia bez opisu (rusza się), chłodziarka z kłódką | 30-120 | 0-9000 | 60 | Nie Pytaj Co W Środku |
 | Sejf | 400-600 | 5000-20000 | 500 | Sejf Prezesa |

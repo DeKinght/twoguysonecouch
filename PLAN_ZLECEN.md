@@ -20,7 +20,7 @@ Stan: `-` nie zaczęte, `bryła` budynek z wnętrzem bez mebli, `gra` losuje si�
 | **Winda Jaka Jest, Każdy Widzi** | Blok z wielkiej płyty | Limit wagi, przeciążona staje między piętrami | gra |
 | **Mikroapartament 9 m²** | Klitka dewelopera | Meble z dużego domu trzeba ułożyć jak puzzle | gra |
 | **Startup Się Skończył** | Biurowiec | Wynosicie biurka i automat, zanim przyjdzie komornik | gra |
-| **Sztuka Nowoczesna** | Galeria | Bardzo drogie, kruche eksponaty. Jeden to zwykły śmietnik, ale który? | - |
+| **Sztuka Nowoczesna** | Galeria | Bardzo drogie, kruche eksponaty. Jeden to zwykły śmietnik, ale który? | gra |
 | **Ostatnia Kolejka** | Nocny klub | Ciemno, śliska podłoga, bar i kula dyskotekowa do wyniesienia | - |
 
 ## Przemysł i port

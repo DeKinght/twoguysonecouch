@@ -232,6 +232,18 @@ static func _make_offer(rng: RandomNumberGenerator) -> Dictionary:
 	return best if not best.is_empty() and best["required_count"] > 0 else {}
 
 
+## Galeria: jedna z identycznych rzeczy rodzaju z polem "decoy" to zwykły śmietnik (lekki i za 10 zł).
+static func _plant_decoys(rng: RandomNumberGenerator, items: Array[Dictionary]) -> void:
+	var same: Dictionary = {}  # rodzaj -> rzeczy
+	for it: Dictionary in items:
+		if (ItemCatalog.KINDS[it["kind"]] as Dictionary).has("decoy"):
+			(same.get_or_add(it["kind"], []) as Array).append(it)
+	for kind: String in same:
+		var list: Array = same[kind]
+		if list.size() > 1:
+			(list[rng.randi_range(0, list.size() - 1)] as Dictionary).merge(ItemCatalog.KINDS[kind]["decoy"], true)
+
+
 ## Losuje rzeczy w domu klienta i dobiera im miejsca w domu docelowym.
 static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest: Dictionary, dl: int) -> Dictionary:
 	var p_slots: Array = pickup["layouts"][pl]["slots"]
@@ -254,6 +266,7 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 		it["dest"] = ""
 		filled[s["path"]] = it
 		items.append(it)
+	_plant_decoys(rng, items)
 	# 2. Co z tego jedzie: losowa kolejność, każda rzecz dostaje wolny slot tej samej rodziny.
 	var order: Array[Dictionary] = items.duplicate()
 	for i in range(order.size() - 1, 0, -1):

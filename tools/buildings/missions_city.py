@@ -83,6 +83,35 @@ def leaves():
         for i in range(4):
             F.lathe(g, f.P(-.36 + i * .22, 1.42, -.016), f.n, [(.028, 0), (0, .001)], "@bl_biala", 12)
     g.write(f"{OUT}/drzwi_startup.glb")
+    g, a, b = leaf_base("drzwi_galeria")
+    w, h, t = 1.55, 2.58, .07
+    k = "@bl_czarna"
+    for p in ((-w / 2, -w / 2 + t, 0, h), (w / 2 - t, w / 2, 0, h), (-w / 2 + t, w / 2 - t, 0, .20), (-w / 2 + t, w / 2 - t, h - t, h)):
+        g.box(-.024, .024, p[2], p[3], p[0], p[1], k)
+    g.poly([V(0, .2, -w / 2 + t), V(0, .2, w / 2 - t), V(0, h - t, w / 2 - t), V(0, h - t, -w / 2 + t)], "@szyba")
+    for f in (a, b):
+        q = f.u[2] * (w / 2 - .14)
+        F.sweep(g, [f.P(q, .70, .06), f.P(q, 1.70, .06)], .016, "@zloto", 12)
+        for v in (.82, 1.58):
+            F.lathe(g, f.P(q, v, 0), f.n, [(.012, 0), (.012, .06)], "@zloto", 10)
+        for i in range(4):
+            F.lathe(g, f.P(-.36 + i * .22, 1.42, -.016), f.n, [(.028, 0), (0, .001)], "@bl_biala", 12)
+    g.write(f"{OUT}/drzwi_galeria.glb")
+    g, a, b = leaf_base("drzwi_magazyn")            # szerokie stalowe drzwi magazynu
+    w, h = 1.6, 2.45
+    g.box(-.028, .028, 0, h, -w / 2, w / 2, "@tk_szary")
+    for f in (a, b):
+        f.o = f.o + f.n * .008
+        s = f.u[2]
+        F.rb(f, -w / 2 + .03, w / 2 - .03, .02, .50, 0, .005, "@stal", .003)
+        for v in (.95, 1.75):
+            F.rb(f, -w / 2 + .10, w / 2 - .10, v - .30, v + .30, -.002, .010, "@tk_szary", .008)
+        q = s * (w / 2 - .12)
+        F.sweep(g, [f.P(q, .95, .055), f.P(q, 1.35, .055)], .014, "@bl_czarna", 12)
+        for v in (.98, 1.32):
+            F.lathe(g, f.P(q, v, 0), f.n, [(.010, 0), (.010, .055)], "@bl_czarna", 10)
+        g.decal_on(f, 0, 1.42, .62, .62, 10, 0, .012, "galeria")
+    g.write(f"{OUT}/drzwi_magazyn.glb")
 
 
 def run(g, x0, x1, za, zb, ya, yb, n, inner, tread="@lastryko", rail=True, closed=False):
@@ -209,7 +238,7 @@ def lift_parts():
         for u in (-ww / 2 + .18, 0, ww / 2 - .18):
             F.sweep(g, [f.P(u, .92, .01), f.P(u, .92, .075)], .009, "@chrom", 8)
     f = walls[2]
-    F.rb(f, -.42, .42, 1.14, 2.02, 0, .022, st, .008); f.quad(-.39, .39, 1.17, 1.99, .024, "lustro" if False else "@chrom")
+    F.rb(f, -.42, .42, 1.14, 2.02, 0, .022, st, .008); f.quad(-.39, .39, 1.17, 1.99, .024, "@chrom")
     for v0, v1, u0, u1 in ((1.62, 1.70, -.30, .05), (1.40, 1.46, .02, .30)):   # odblask
         g.poly([f.P(u0, v0, .025), f.P(u0 + .06, v0, .025), f.P(u1, v1 + .2, .025), f.P(u1 - .06, v1 + .2, .025)], "@papier", f.n)
     # panel z guzikami: jak Lift.button_at
@@ -231,7 +260,7 @@ def lift_parts():
     g.decal_on(f, .10, 1.22, .46, .46, 5, 0, .016, "blok"); g.decal_on(f, -.52, 1.30, .42, .42, 7, .04, .016, "blok")
     f = walls[0]
     g.decal_on(f, -.35, 1.28, .50, .50, 8, -.03, .016, "blok"); g.decal_on(f, .45, 1.40, .30, .30, 9, .06, .016, "blok"); g.decal_on(f, .28, 1.16, .30, .30, 9, .06, .016, "klatka")
-    F.rb(Facade(g, V(d / 2, h, 0), V(0, -1, 0), 1, 0, 1, "@swiatlo") if False else walls[2], -.01, .01, .3, .31, 0, .001, lam, .0005)
+    F.rb(walls[2], -.01, .01, .3, .31, 0, .001, lam, .0005)
     g.box(d / 2 - .34, d / 2 + .34, h - .045, h, -.20, .20, st); g.box(d / 2 - .30, d / 2 + .30, h - .05, h - .044, -.16, .16, "@swiatlo")
     for i in range(9):                                                                                      # kratka lampy
         g.box(d / 2 - .29 + i * .0725, d / 2 - .284 + i * .0725, h - .062, h - .046, -.17, .17, st)
@@ -726,6 +755,202 @@ def startup_inside(g, x0, x1, z0, z1, y, c):
     g.zones = [(X0, X1, y - .1, c, Z0, Z1)]
 
 
+def sculptor(g):
+    """Pożycza bryły obrotowe i loft z generatora mebli (do rzeźb będących częścią budynku)."""
+    import importlib.util
+    import os
+    import types
+    sp = importlib.util.spec_from_file_location("meble_build", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "furniture", "build.py"))
+    b = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(b)
+    for k in ("loft", "snake", "ball"):
+        setattr(g, k, types.MethodType(getattr(b.M, k), g))
+    return g
+
+
+def spot_rail(g, x0, x1, z, y, n, to=1):
+    """Szyna z reflektorkami pod sufitem, skierowanymi na ścianę."""
+    g.box(x0, x1, y - .05, y - .02, z - .02, z + .02, "@bl_czarna")
+    for i in range(n):
+        x = x0 + (x1 - x0) * (i + .5) / n
+        d = F.unit(V(0, -.75, .66 * to))
+        F.lathe(g, (x, y - .11, z), (0, 1, 0), [(.012, 0), (.012, .07)], "@bl_czarna", 8)
+        F.lathe(g, V(x, y - .13, z) - d * .06, d, [(0, 0), (.034, .002), (.038, .02), (.040, .135), (.034, .137), (.032, .115)], "@bl_czarna", 16)
+        F.lathe(g, V(x, y - .13, z) + d * .055, d, [(.033, 0), (0, .004)], "@klosz", 14)
+
+
+def ropes(g, pts, y):
+    """Złote słupki ze sznurem."""
+    for i, (x, z) in enumerate(pts):
+        F.lathe(g, (x, y, z), (0, 1, 0), [(0, 0), (.13, 0), (.135, .012), (.05, .035), (.022, .05), (.020, .86), (.030, .88), (.030, .90), (.034, .93), (.022, .965), (0, .975)], "@zloto", 20)
+        g.boxes.append(("Slupek", x - .06, x + .06, y, y + .95, z - .06, z + .06))
+        if i:
+            a, b = V(pts[i - 1][0], y + .85, pts[i - 1][1]), V(x, y + .85, z)
+            F.sweep(g, [a + (b - a) * t - V(0, .20 * 4 * t * (1 - t), 0) for t in (k / 8 for k in range(9))], .016, "@sk_bordo", 10)
+
+
+def exhibit_label(g, ax, c, side, a, y, cell):
+    g.decal(ax, c, side, a, y + 1.22, .30, .30, cell, 0, .006, "galeria")
+
+
+def galeria():
+    """"Galeria Nic": biały sześcian z czarną wnęką, wielkim bananem na fasadzie i ciemną salą w środku."""
+    g = sculptor(Walk("galeria"))
+    x0, x1, z0, z1 = -8.95, 8.95, -2.85, 4.45
+    y, c, H = .12, 4.30, 9.2
+    m = g.mass(x0, x1, z0, z1, 0, H + .4, "white")
+    n, s = m.n, m.s
+    for f in m.all():
+        f.zone(0, "metal_dark"); f.zone(.40, "white")
+    k = dict(fr="frame_dark", rev="metal_dark", sill="metal_dark")
+    # parter: szerokie szklane wejście pod daszkiem, dwie wielkie witryny
+    n.door(6.30, 1.55, 2.60, y, light=.55, fr="frame_dark", rev="metal_dark", leaf="drzwi_galeria", hinge=1, lamp=False, name="Wejscie")
+    for x, w in ((-.35, 4.3), (6.20, 3.4)):
+        n.win(-x, y + .36, w, 3.10, nx=3 if w > 4 else 2, **k)
+    n.box(4.75, 7.85, 3.52, 3.70, 0, 1.45, "metal_dark"); n.box(5.0, 7.6, 3.49, 3.52, .15, 1.30, "lamp", "d")
+    for u in (4.85, 7.75):
+        n.box(u - .05, u + .05, 0, 3.52, 1.30, 1.40, "metal_dark")
+    m.w.win(1.35, y + 1.9, 1.5, .8, nx=2, **k); m.e.win(-1.0, y + .36, 2.6, 3.10, nx=2, **k)
+    s.win(-7.2, y + 2.3, 1.6, .8, nx=2, **k); s.win(-1.2, y + .36, 3.2, 3.10, nx=3, **k)
+    # góra: pusta biała ściana, poziome szczeliny i świetlik
+    for f in m.all():
+        f.band(4.55, .16, .05, "metal_dark"); f.band(H + .22, .20, .08, "metal_dark")
+        for i in range(1, max(2, round(f.w / 2.98))):                     # fugi płyt elewacyjnych
+            u = -f.w / 2 + f.w * i / max(2, round(f.w / 2.98))
+            f.box(u - .012, u + .012, 4.72, H + .2, -.002, .006, "metal_dark", "d")
+        f.box(-f.w / 2, f.w / 2, 6.95, 6.975, -.002, .006, "metal_dark", "d")
+    for x in (-7.2, -4.2, 4.2, 7.2):
+        Facade.win(s, x, 5.4, 1.9, .8, nx=2, fr="frame_dark", sill=None)
+    # banan na taśmie, tylko sześć metrów
+    B = lambda u, v, d: n.P(u, v, d)
+    pts = [(-3.05, 7.75), (-2.45, 6.75), (-1.30, 6.05), (.10, 5.95), (1.35, 6.50), (2.15, 7.45)]
+    pts = [(u + 1.2, v - .1) for u, v in pts]
+    g.snake([tuple(B(u, v, .46)) for u, v in pts], [.14, .42, .54, .54, .40, .16], "zolty", 9, 7)
+    g.snake([tuple(B(3.30, 7.25, .46)), tuple(B(3.50, 7.70, .44)), tuple(B(3.62, 8.05, .44))], [.17, .13, .15], "tk_zielen", 9, 4)
+    g.ball(*B(-1.87, 7.72, .46), .15, .15, .15, "drewno_ciemne", 12, 7)
+    for u, v, r in ((-.9, 6.45, .10), (.35, 5.95, .13), (1.35, 6.10, .08), (1.9, 6.30, .10), (-.2, 6.20, .07)):
+        g.ball(*B(u, v, .96), r, r * .6, .05, "drewno_ciemne", 12, 6)
+    c0, d = (.75, 6.05), (.60, .80)
+    L = [(-1.75, .02), (-.95, .04), (-.66, .72), (-.25, 1.06), (.25, 1.06), (.66, .72), (.95, .04), (1.75, .02)]
+    for (a, p0), (b, p1) in zip(L, L[1:]):
+        q = [B(c0[0] + d[0] * t + e * -d[1] * .42, c0[1] + d[1] * t + e * d[0] * .42, p) for t, p, e in ((a, p0, 1), (b, p1, 1), (b, p1, -1), (a, p0, -1))]
+        g.poly(q, "@stal", n.n + (V(0, 0, 0)))
+    g.decal_on(n, 6.45, 4.70, 2.9, 2.9, 0, 0, .03, "galeria"); g.decal_on(n, -6.6, 5.0, 3.2, 3.2, 11, 0, .03, "galeria")
+    g.flat(x0, x1, z0, z1, H, .4, "white", "metal_light")
+    for x in (-3.2, 1.4):                                                # świetliki piłokształtne
+        g.box(x - 1.5, x + 1.5, H, H + .9, .2, 2.6, "metal_light")
+        g.poly([V(x - 1.4, H + .1, .19), V(x + 1.4, H + .1, .19), V(x + 1.4, H + .8, .19), V(x - 1.4, H + .8, .19)], "glass", V(0, 0, -1), rnd=.8)
+    g.hvac(6.4, 2.2, H, 1.6, 1.2, 1.1); g.hvac(-6.8, 2.2, H, 1.6, 1.2, 1.1)
+    gallery_inside(g, x0, x1, z0, z1, y, c)
+    g.foot = [x0, x1, z0, z1]
+    g.style = "com"
+    g.finish()
+    g.write(f"{OUT}/galeria.glb")
+    g.mission = {"mission_title": "Sztuka Nowoczesna", "mission_pay": .8, "mission_time": 1.25, "district": 1,
+                 "mission_text": "Eksponaty kosztują tyle co mieszkanie i pękają od spojrzenia. Trzy identyczne kosze: dwa są z brązu i ważą swoje, jeden to zwykły śmietnik. Nie pomylcie ich w papierach."}
+    g.scene(f"{SCN}/galeria.tscn", RES + "galeria.glb", "galeria sztuki", (0, 3, 2, 9), H + 2.4, weight=1.0)
+
+
+def gallery_inside(g, x0, x1, z0, z1, y, c):
+    X0, X1, Z0, Z1, h = x0 + T, x1 - T, z0 + T, z1 - T, .06
+    xa, zb, xb, xw = -3.90, 1.00, 3.90, -6.90                              # hol|sala, hol|magazyn, sala|ciemna, toaleta|magazyn
+    g.arch("x", xa, -2.20, .40, y, y + 3.0, slot="@bl_czarna")
+    g.arch("x", xb, .60, 2.60, y, y + 2.70, slot="@bl_czarna")
+    g.inner_door("DrzwiMagazyn", "x", xa, 2.60, y, w=1.6, h=2.45, hinge=-1, swing=-1, leaf="drzwi_magazyn", slot="@bl_czarna")
+    g.inner_door("DrzwiToaleta", "z", zb, -7.85, y, w=.95, h=2.1, hinge=-1, swing=1, leaf="drzwi_nowoczesne", slot="@bl_czarna")
+    W_ = "@sciana_biala"
+    g.room(R4(X0, xa - h, Z0, zb - h), y, c, "@sciana_grafit", "@lastryko", skirt="@bl_czarna")
+    g.room(R4(xa + h, xb - h, Z0, Z1), y, c, W_, "@podloga_parkiet", ceil="@sufit", skirt="@listwa_biala")
+    g.room(R4(xb + h, X1, Z0, Z1), y, c, "@sciana_grafit", "@wykladzina", ceil="@sciana_grafit", skirt="@bl_czarna")
+    g.room(R4(xw + h, xa - h, zb + h, Z1), y, c, W_, "@beton_garaz", skirt="@bl_czarna")
+    g.room(R4(X0, xw - h, zb + h, Z1), y, c, W_, "@plytki_szare", skirt="@bl_czarna", lower=(1.5, "@plytki_metro"))
+    thresholds(g, "@bl_czarna")
+    g.slab(x0 + .05, x1 - .05, y - .2, y, z0 + .05, z1 - .05, name="Podloga"); g.slab(x0 + .05, x1 - .05, c, c + .1, z0 + .05, z1 - .05, name="Sufit")
+    D = lambda ax, cc, sd, a, v, w, cell, t=0.0: g.decal(ax, cc, sd, a, y + v, w, w, cell, t, .006, "galeria")
+    # hol: kasa, sklepik z pocztówkami, szatnia
+    counter(g, -8.10, -6.70, -.42, .10, y, 1.06, "@bl_biala", "@drewno_jasne")
+    f = Facade(g, V(-7.40, y, -.42), V(0, 0, -1), 1, 0, 3, "@bl_biala"); g.decal_on(f, 0, .06, .90, .90, 0, 0, .008, "galeria")
+    D("x", X0, 1, -1.70, 1.05, 1.30, 11); D("z", zb - h, -1, -7.00, 1.50, .42, 9)
+    F.lathe(g, (-4.55, y, .42), (0, 1, 0), [(0, 0), (.20, 0), (.21, .02), (.03, .05), (.022, .10), (.022, 1.62), (.03, 1.64), (0, 1.66)], "@bl_czarna", 22)      # obrotowy stojak z pocztówkami
+    r = random.Random(3)
+    for i in range(6):
+        t = math.tau * i / 6
+        d, u = V(math.cos(t), 0, math.sin(t)), V(-math.sin(t), 0, math.cos(t))
+        ff = Facade(g, V(-4.55, y, .42) + d * .15, d, 1, 0, 2, "@bl_biala")
+        for j in range(4):
+            F.rb(ff, -.078, .078, .62 + j * .25, .82 + j * .25, 0, .006, "@papier", .001)
+            g.decal_on(ff, 0, .645 + j * .25, .136, .15, (12, 13, 14, 0, 11)[(i * 3 + j) % 5], 0, .0075, "galeria")
+            F.rb(ff, -.082, .082, .605 + j * .25, .618 + j * .25, -.01, .022, "@bl_czarna", .002)
+    g.boxes.append(("Stojak", -4.76, -4.34, y, y + 1.66, .21, .63))
+    # sala biała: ścianka ekspozycyjna na środku, obrazy na ścianach, tabliczki, postumenty dla koszy
+    g.box(-1.35, 1.35, y, y + 2.85, .52, .76, W_); g.box(-1.36, 1.36, y, y + .10, .51, .77, "@bl_czarna"); g.boxes.append(("Scianka", -1.35, 1.35, y, y + 2.85, .52, .76))
+    for (ax, cc, sd, a, w, hh, cell) in (("x", xa + h, 1, 1.05, .95, 1.25, 13), ("x", xb - h, -1, -1.15, 1.9, 1.55, 12), ("x", xb - h, -1, 3.40, .8, 1.0, 14), ("x", xa + h, 1, 3.75, .55, .75, 12)):
+        f = g.on_wall(ax, cc, sd, a)
+        yy = y + 1.55 - hh / 2 + .1
+        F.rb(f, -w / 2 - .035, w / 2 + .035, yy - .035, yy + hh + .035, 0, .030, "@bl_czarna", .006); g.decal_on(f, 0, yy, w, hh, cell, 0, .032, "galeria")
+    exhibit_label(g, "z", .52, -1, -1.10, y, 3); D("z", .52, -1, 1.02, 1.30, .46, 7, -.03); exhibit_label(g, "z", .76, 1, 1.05, y, 5)
+    for i, x in enumerate((-.72, 0, .72)):                                # trzy identyczne cokoły pod kosze
+        g.soft_hexa([[[V(x + a * .235, y + b * .46, .20 + d * .235) for d in (-1, 1)] for b in (0, 1)] for a in (-1, 1)], "@bl_biala", b=.010)
+        g.boxes.append((f"Cokol{i}", x - .235, x + .235, y, y + .46, -.035, .435))
+    ropes(g, [(-1.35, -.52), (0, -.62), (1.35, -.52)], y)
+    g.soft_hexa([[[V(a, y + b, d) for d in (2.62, 3.04)] for b in (.38, .46)] for a in (-.85, .85)], "@drewno_jasne", b=.012)     # ławka do zadumy
+    for x in (-.62, .62):
+        g.box(x - .03, x + .03, y, y + .38, 2.68, 2.98, "@bl_czarna")
+    g.boxes.append(("Lawka", -.85, .85, y, y + .46, 2.62, 3.04))
+    spot_rail(g, -3.4, 3.4, -.95, c, 6); spot_rail(g, -3.4, 3.4, 2.15, c, 5, -1)
+    # sala ciemna: neonowe koła na ścianie
+    for (z, yy, r_, sl) in ((-1.15, 1.75, .62, "@neon"), (-.55, 2.10, .42, "@swiatlo"), (-1.75, 2.25, .30, "@swiatlo")):
+        F.sweep(g, [V(X1 - .06, y + yy + r_ * math.cos(math.tau * i / 40), z + r_ * math.sin(math.tau * i / 40)) for i in range(41)], .014, sl, 8)
+        for t in (.6, 2.7, 4.8):
+            F.lathe(g, (X1, y + yy + r_ * math.cos(t), z + r_ * math.sin(t)), (-1, 0, 0), [(.010, 0), (.010, .05)], "@chrom", 8)
+    exhibit_label(g, "x", xb + h, 1, 2.92, y, 6); spot_rail(g, 4.4, 8.3, 2.9, c, 4, 1)
+    # magazyn: regał na obrazy, stół do pakowania, ogłoszenie o wiadrze
+    for x in (-6.60, -6.12, -5.64, -5.16):
+        g.box(x - .025, x + .025, y, y + 2.05, Z1 - .95, Z1 - .02, "@drewno_jasne")
+    for v in (.08, 2.02):
+        g.box(-6.625, -5.135, y + v - .05, y + v, Z1 - .95, Z1 - .02, "@drewno_jasne")
+    r = random.Random(6)
+    for i in range(9):                                                   # obrazy wsunięte na sztorc
+        x = -6.52 + i * .155 + (.02 if i % 3 == 0 else 0)
+        hh = r.uniform(1.0, 1.75)
+        if min(abs(x - q) for q in (-6.60, -6.12, -5.64, -5.16)) > .045:
+            g.box(x - .016, x + .016, y + .085, y + .085 + hh, Z1 - .97 - r.uniform(0, .10), Z1 - .10, ("@zloto", "@bl_czarna", "@drewno_ciemne", "@tk_biel")[i % 4])
+    g.boxes.append(("RegalObrazy", -6.63, -5.13, y, y + 2.05, Z1 - 1.06, Z1))
+    D("x", xw + h, 1, 1.75, 1.30, .50, 8, .03)
+    F.lathe(g, (-6.60, y, 1.32), (0, 1, 0), [(0, 0), (.115, 0), (.145, .27), (.150, .275), (.146, .28), (.135, .265), (.110, .02), (0, .02)], "@bl_niebieska", 22)     # wiadro. Zwykłe.
+    F.sweep(g, [V(-6.60 + .145 * math.cos(t), y + .26 + .13 * math.sin(t), 1.32) for t in (math.pi * k / 10 for k in range(11))], .005, "@stal", 6)
+    F.sweep(g, [V(-6.62, y + .03, 1.30), V(-6.78, y + 1.35, 1.16)], .011, "@drewno_jasne", 8)
+    toilet(g, "SedesGaleria", -7.95, y, Z1 - .37, 180)
+    g.prop("UmywalkaGaleria", "res://nowe_assety/sink_pedestal.glb", X0 + .27, y, 2.35, 90, .95); mirror(g, "x", X0, 1, 2.35, y + 1.32, .5, .65)
+    for i, (x, z, e, r_) in enumerate(((-2.0, -1.2, 1.3, 5.6), (2.0, -1.2, 1.3, 5.6), (0, 2.6, 1.4, 6.0))):
+        g.lamps.append((f"LampaSala{i}", x, c - .35, z, e, r_, (1, .96, .90)))
+    g.lamps.append(("LampaCiemna", 6.3, c - .4, 2.6, .8, 5.0, (1, .86, .70))); g.lamps.append(("LampaNeon", X1 - .5, y + 1.9, -1.1, 1.1, 4.6, (1, .38, .50)))
+    g.light("LampaHol", -6.2, c, -.9, 1.3, 5.4, (1, .92, .80), style="wisz"); g.light("LampaMagazyn", -5.3, c, 2.4, 1.2, 4.8, (.95, .98, 1), style="rura"); g.light("LampaToaleta", -7.8, c, 2.6, .9, 3.6, (1, .93, .82), style="klosz")
+    for a in (("z", Z0, 1, -4.95, y, 2), ("x", xa - h, -1, 1.50, y), ("z", zb + h, 1, -7.10, y), ("x", xb - h, -1, .36, y)):
+        g.switch(*a[:5], *(a[5:] or (1,)))
+    q = g.slot
+    for i, x in enumerate((-.72, 0, .72)):
+        q(f"Kosz{i}", "m_smietnik", x, y + .46, .20, 0)
+    q("Jamnik", "m_jamnik", -2.55, y, -1.55, 25)
+    q("Banan", "m_banan", 2.65, y, 3.55, 200)
+    q("Pisuar", "m_pisuar", -2.75, y, 2.45, 90)
+    q("Mobil", "m_mobil", 2.55, y, 1.55, 30)
+    q("PlotnoXXL", "m_obraz_xxl", 0, y, 1.02, 0)
+    q("Popiersie", "m_popiersie", 2.85, y, -1.85, 320)
+    # ciemna sala
+    q("Szklo", "m_szklo", 6.25, y, -.35, 0); q("Szklo2", "m_szklo", 4.62, y, -1.75, 45)
+    q("Usta", "m_kanapa_usta", 6.35, y, 3.35, 180)
+    q("NeonLajk", "m_neon", 4.70, y, 3.70, 150); q("Manekin", "m_manekin", 8.10, y, 1.30, 270)
+    # hol
+    q("Ekspres", "komputer", -7.15, y + 1.06, -.16, 180, only=("laptop_open",))
+    q("Fikus", "m_monstera", -4.55, y, -2.02); q("Hoker", "m_hoker", -7.40, y, .50, 180)
+    # magazyn
+    q("Skrzynia1", "m_skrzynia_sztuki", -5.95, y, zb + h + .34, 0); q("Skrzynia2", "m_skrzynia_sztuki", -7.98, y, -2.18, 0)
+    q("Karton1", "pudlo", -4.35, y, 1.42, 0, only=("box_taped",)); q("Karton2", "pudlo", -4.35, y, 1.42, 0, "Karton1", only=("box_taped",)); q("Folia", "folia", -4.95, y, 1.40, 0)
+    q("Gasnica", "gasnica", -7.20, y, 1.45)
+    g.zones = [(X0, X1, y - .1, c, Z0, Z1)]
+
+
 def czwarte():
     """Kamienica w pierzei: trzy sklepy, wąska klatka z duszą i mieszkanie na czwartym piętrze. Windy brak."""
     g = Walk("czwarte")
@@ -1107,4 +1332,4 @@ def flat4(g, x0, z0, z1, y, c):
     g.zones = [(X0, X1, y - .1, c, Z0, Z1)]
 
 
-BUILD = {"czwarte": czwarte, "winda": winda, "mikro": mikro, "startup": startup}
+BUILD = {"czwarte": czwarte, "winda": winda, "mikro": mikro, "startup": startup, "galeria": galeria}

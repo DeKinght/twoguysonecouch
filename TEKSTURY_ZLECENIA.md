@@ -1,4 +1,4 @@
-# Tekstury do zleceń - prompty do Gemini (109 sztuk)
+# Tekstury do zleceń - prompty do Gemini (125 sztuk)
 
 Każdy prompt działa sam: skopiuj cały blok. Jeden prompt = jeden obraz, proporcje **1:1**, najlepiej 2K.
 
@@ -682,4 +682,104 @@ A flat horizontal sign with rounded corners, sky blue background: cream "MYŚL W
 
 ```text
 A cream paper notice pinned with a brass pin, coloured header bar with the word "KUCHNIA", below handwritten black lines: "Kto zjadł", "mój jogurt,", "ten dostaje", "1% udziałów.". Green header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+## G. Galeria: podpisy, plakaty i płótna (16)
+
+Tło magentowe, jak wyżej.
+
+### 110. `galeria_0.png` - logo galerii (1:1)
+
+```text
+A flat horizontal sign with rounded corners, dark graphite background: big cream "GALERIA NIC", yellow "sztuka nowoczesna", handwriting "wstęp wolny, wyjście 40 zł". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 111. `galeria_1.png` - podpis: Jamnik, wydech (1:1)
+
+```text
+A small white museum label, straight-on: dark title "Jamnik, wydech", grey line "2021, stal i ego", handwriting "nie przekłuwać". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 112. `galeria_2.png` - podpis: Obiad (1:1)
+
+```text
+A small white museum label, straight-on: dark title "Obiad", grey line "2023, banan, taśma", handwriting "termin: czwartek". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 113. `galeria_3.png` - podpis: Bez tytułu (kosz) (1:1)
+
+```text
+A small white museum label, straight-on: dark title "Bez tytułu (kosz)", grey line "2022, technika własna", handwriting "dwa z trzech są z brązu". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 114. `galeria_4.png` - podpis: Źródło, hydraulik (1:1)
+
+```text
+A small white museum label, straight-on: dark title "Źródło, hydraulik", grey line "2020, ceramika", handwriting "nie używać. SERIO". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 115. `galeria_5.png` - podpis: Równowaga (1:1)
+
+```text
+A small white museum label, straight-on: dark title "Równowaga", grey line "2018, blacha i nerwy", handwriting "nie kichać". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 116. `galeria_6.png` - podpis: Lęk nr 4 (1:1)
+
+```text
+A small white museum label, straight-on: dark title "Lęk nr 4", grey line "2024, szkło", handwriting "4, bo trzy już pękły". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 117. `galeria_7.png` - zakazy (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "NIE DOTYKAĆ", below handwritten black lines: "Nie siadać.", "Nie wzdychać.", "Nie pytać", "„co to jest”.". Red header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 118. `galeria_8.png` - kartka o wiadrze (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "DO EKIPY", below handwritten black lines: "To w rogu to", "wiadro. Zwykłe.", "Proszę nie", "podziwiać.". Green header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 119. `galeria_9.png` - tabliczka toalety (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, teal background, big cream text "TOALETA" and smaller "to nie instalacja". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 120. `galeria_10.png` - tabliczka magazynu (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, graphite background, big cream text "MAGAZYN" and smaller "sztuka śpi". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 121. `galeria_11.png` - plakat wystawy (1:1)
+
+```text
+A flat horizontal sign with rounded corners, red background: huge cream "BÓL", yellow "retrospektywa", handwriting "do niedzieli albo do skutku". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 122. `galeria_12.png` - płótno XXL: plamy (1:1)
+
+```text
+Abstract expressionist painting filling the whole square: large overlapping blobs of warm red-orange, blue, mustard and black on cream, loose black, white and pink brush strokes, scattered paint drops. No border, no text. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 123. `galeria_13.png` - płótno XXL: kratka (1:1)
+
+```text
+Geometric abstract painting filling the whole square: thick black grid lines on off-white, a few rectangles filled with red, blue and yellow. No border, no text. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 124. `galeria_14.png` - płótno XXL: biel (1:1)
+
+```text
+Minimalist painting filling the whole square: slightly lighter white square on a white canvas and one small grey fingerprint near the lower right corner. No border, no text. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 125. `galeria_15.png` - naklejka na skrzynię (1:1)
+
+```text
+A flat horizontal sign with rounded corners, light kraft beige background: bold red "OSTROŻNIE SZTUKA", handwriting "ta strona do góry". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```

@@ -512,7 +512,60 @@ START = [
     lambda: banner([(200, "MYŚL W CHMURZE", 56, "hud", None), (320, "(rachunki spadną na ziemię)", 44, "handwriting", None)], (70, 130, 170, 255)),
     lambda: notice("KUCHNIA", ["Kto zjadł", "mój jogurt,", "ten dostaje", ("1% udziałów.", 58)], (58, 92, 78, 255), 44),
 ]
-SHEETS = {"startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+def label(title, year, what):
+    """Tabliczka przy eksponacie: tytuł, rok i technika."""
+    im, d = sheet((250, 248, 242, 255), (40, 130, 472, 382))
+    f = fit(d, "hud", 60, title, 390)
+    d.text((66 * K, 188 * K), title, font=f, fill=INKD, anchor="lm")
+    d.text((66 * K, 252 * K), year, font=font("hud", 36), fill=(120, 124, 130, 255), anchor="lm")
+    d.text((66 * K, 324 * K), what, font=fit(d, "handwriting", 50, what, 390), fill=(90, 94, 100, 255), anchor="lm")
+    return im
+
+
+def abstract(k):
+    """Bohomaz za grube pieniądze (cała kratka, bez marginesu)."""
+    r = random.Random(40 + k)
+    if k == 0:                                     # wielkie plamy i chlapnięcia
+        im = Image.new("RGBA", (W, W), (244, 236, 218, 255)); d = ImageDraw.Draw(im)
+        for x, y, a, b, c in ((150, 170, 170, 130, (232, 92, 60, 255)), (360, 300, 160, 190, (44, 86, 150, 255)), (190, 400, 130, 90, (242, 190, 60, 255)), (400, 90, 90, 70, (40, 40, 46, 255))):
+            PG(d, [(x + a * math.cos(t) * (1 + .16 * math.sin(3 * t + x)), y + b * math.sin(t) * (1 + .14 * math.cos(4 * t + y))) for t in (math.tau * i / 60 for i in range(60))], c)
+        for i in range(9):
+            y = 60 + i * 48
+            LN(d, [(q, y + 26 * math.sin(q / 60 + i * 1.7)) for q in range(20 + i * 12, 330 + (i * 53) % 170, 8)], ((40, 40, 46, 255), (246, 160, 170, 255), (250, 250, 244, 255))[i % 3], 5 + i % 4 * 4)
+        for i in range(70):
+            x, y, q = r.uniform(10, 500), r.uniform(10, 500), r.uniform(2, 9)
+            E(d, x, y, q, q, ((40, 40, 46, 255), (232, 92, 60, 255), (250, 250, 244, 255))[i % 3])
+    elif k == 1:                                   # kostka w czerni i kolorach
+        im = Image.new("RGBA", (W, W), (248, 246, 238, 255)); d = ImageDraw.Draw(im)
+        for x0, y0, x1, y1, c in ((0, 0, 170, 210, (226, 70, 50, 255)), (330, 340, 512, 512, (40, 84, 160, 255)), (170, 400, 330, 512, (246, 200, 60, 255)), (400, 0, 512, 90, (246, 200, 60, 255)), (0, 330, 80, 512, (40, 84, 160, 255))):
+            R(d, x0, y0, x1, y1, c)
+        for x0, y0, x1, y1 in ((162, 0, 178, 512), (322, 0, 338, 512), (0, 202, 512, 218), (0, 322, 330, 338), (322, 332, 512, 348), (162, 392, 330, 408), (392, 0, 408, 210), (322, 82, 512, 98), (72, 330, 88, 512)):
+            R(d, x0, y0, x1, y1, (30, 32, 36, 255))
+    else:                                          # biały na białym, z odciskiem palca
+        im = Image.new("RGBA", (W, W), (246, 244, 238, 255)); d = ImageDraw.Draw(im)
+        R(d, 90, 80, 430, 420, (252, 251, 248, 255), 6)
+        for i in range(6):
+            d.arc([(396 - i * 7) * K, (396 - i * 9) * K, (416 + i * 7) * K, (424 + i * 9) * K], 20 * i, 300 + 9 * i, fill=(168, 160, 150, 255), width=3 * K)
+    return im
+
+
+ART = [
+    lambda: banner([(180, "GALERIA NIC", 76, "hud", None), (272, "sztuka nowoczesna", 48, "hud", YEL), (352, "wstęp wolny, wyjście 40 zł", 42, "handwriting", None)], INKD),
+    lambda: label("Jamnik, wydech", "2021, stal i ego", "nie przekłuwać"),
+    lambda: label("Obiad", "2023, banan, taśma", "termin: czwartek"),
+    lambda: label("Bez tytułu (kosz)", "2022, technika własna", "dwa z trzech są z brązu"),
+    lambda: label("Źródło, hydraulik", "2020, ceramika", "nie używać. SERIO"),
+    lambda: label("Równowaga", "2018, blacha i nerwy", "nie kichać"),
+    lambda: label("Lęk nr 4", "2024, szkło", "4, bo trzy już pękły"),
+    lambda: notice("NIE DOTYKAĆ", ["Nie siadać.", "Nie wzdychać.", "Nie pytać", "„co to jest”."], RED, 51),
+    lambda: notice("DO EKIPY", ["To w rogu to", "wiadro. Zwykłe.", "Proszę nie", "podziwiać."], (58, 92, 78, 255), 52),
+    lambda: plate("TOALETA", "to nie instalacja", (40, 104, 130, 255)),
+    lambda: plate("MAGAZYN", "sztuka śpi", (74, 80, 92, 255)),
+    lambda: banner([(196, "BÓL", 118, "hud", None), (300, "retrospektywa", 60, "hud", YEL), (376, "do niedzieli albo do skutku", 40, "handwriting", None)], (176, 44, 40, 255)),
+    lambda: abstract(0), lambda: abstract(1), lambda: abstract(2),
+    lambda: banner([(176, "OSTROŻNIE", 92, "hud", (176, 40, 40, 255)), (262, "SZTUKA", 92, "hud", (176, 40, 40, 255)), (358, "ta strona do góry", 46, "handwriting", INKD)], (236, 214, 176, 255)),
+]
+SHEETS = {"galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def main():
