@@ -4,7 +4,7 @@ extends Node
 ## pierwszym pojawieniu się modelu w grze - pliki zostają bez zmian, a gra sama odwraca oświetlenie takich ścianek.
 ## Które modele tego potrzebują, pokazuje tools/preview/face_check.tscn.
 
-const DIRS: Array[String] = ["res://assets/models/meble/", "res://assets/models/sprzet/", "res://assets/models/ekipa/", "res://assets/models/sklep/"]
+const DIRS: Array[String] = ["res://assets/models/meble/", "res://assets/models/furniture/", "res://assets/models/sprzet/", "res://assets/models/ekipa/", "res://assets/models/sklep/"]
 
 var _done: Dictionary = {}  ## siatka -> true
 

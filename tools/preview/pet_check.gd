@@ -61,6 +61,7 @@ func _cage(kind: String) -> void:
 		var step: Vector3 = where - player.global_position
 		step.y = 0.0
 		player.global_position += step.limit_length(5.8 / 60.0)
+		player.global_position.y = 0.05  # przestawiany gracz wspinałby się po ścianie
 		time += 1.0 / 60.0
 		await get_tree().physics_frame
 	_check("biegnący gracz łapie po %.1f s" % time, time > 0.3 and time < 40.0)

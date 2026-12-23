@@ -22,6 +22,8 @@ const GROUND_BOTTOM: Color = Color(0.16, 0.14, 0.13)
 const AMBIENT_ENERGY: float = 0.45
 const FOG_COLOR: Color = Color(0.66, 0.52, 0.42)
 const FOG_DENSITY: float = 0.006
+const CLOUDS: String = "res://shaders/clouds.gdshader"
+const CLOUD_PANORAMA: String = "res://assets/textures/niebo/chmury.png"
 const MOOD_OVERLAY: String = "res://shaders/mood_overlay.gdshader"
 
 ## Warstwa renderowania drobiazgów w budynkach: widzi je kamera i lampy, słońce ich nie cieniuje.
@@ -82,6 +84,7 @@ static func apply_mood(level: Node) -> void:
 			sun.shadow_blur = 1.6           # miękkie brzegi długich cieni
 			sun.shadow_opacity = 0.92
 	add_mood_overlay(level)
+	add_clouds(level)
 	if not level.has_node("DynamicResolution"):
 		var dyn := DynamicResolution.new()
 		dyn.name = "DynamicResolution"
@@ -133,6 +136,31 @@ static func tune_environment(env: Environment) -> void:
 	env.adjustment_brightness = 0.97
 	env.adjustment_contrast = 1.12
 	env.adjustment_saturation = 1.05
+
+
+## Chmury: kopuła doklejona do kamery, rysowana za wszystkim (shaders/clouds.gdshader). Nie jest częścią Sky, więc płynąc
+## nie każe silnikowi przeliczać odbić nieba.
+static func add_clouds(level: Node) -> void:
+	if level.has_node("Clouds") or not ResourceLoader.exists(CLOUDS) or not ResourceLoader.exists(CLOUD_PANORAMA):
+		return
+	var dome := MeshInstance3D.new()
+	dome.name = "Clouds"
+	var ball := SphereMesh.new()
+	ball.radius = 10.0
+	ball.height = 20.0
+	ball.radial_segments = 48
+	ball.rings = 24
+	var mat := ShaderMaterial.new()
+	mat.shader = load(CLOUDS)
+	mat.render_priority = -100
+	mat.set_shader_parameter("panorama", load(CLOUD_PANORAMA))
+	mat.set_shader_parameter("horizon", SKY_HORIZON)
+	mat.set_shader_parameter("sun_dir", Basis.from_euler(Vector3(deg_to_rad(SUN_PITCH_DEG), deg_to_rad(SUN_YAW_DEG), 0.0)).z)
+	ball.material = mat
+	dome.mesh = ball
+	dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dome.custom_aabb = AABB(Vector3.ONE * -20000.0, Vector3.ONE * 40000.0)   # kamera jest zawsze w środku
+	level.add_child(dome)
 
 
 ## Winieta i ziarno na wierzchu obrazu (pod HUD-em, który ma warstwy >= 1).
