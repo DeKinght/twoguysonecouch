@@ -1,6 +1,6 @@
 # Plan sklepu ze sprzętem
 
-Stan: pomysł, nic z tego nie jest jeszcze w grze. Ceny i liczby to punkt wyjścia do testów.
+Stan: modele wszystkich rzeczy są gotowe (`assets/models/sprzet/`), sklepu i działania w grze jeszcze nie ma. Ceny i liczby to punkt wyjścia do testów.
 
 ## Od czego liczone są ceny
 - Start: 2000 zł na koncie. Zlecenie płaci za idealne wykonanie zwykle 2000-7000 zł (mediana ok. 3600 zł z 237 losowych ofert),
@@ -82,3 +82,36 @@ Stan: pomysł, nic z tego nie jest jeszcze w grze. Ceny i liczby to punkt wyjśc
 2. **Transport**: deska na kółkach, rampa, pasy, materac.
 3. **Śmiech**: trampolina, rakieta, poduszka pierdziuszka, konfetti, przebranie kanapy.
 4. **Reszta** według tego, co się spodoba.
+
+## Modele (`tools/furniture/gear.py` -> `assets/models/sprzet/`)
+| Rzecz | Plik | Dodatkowe części |
+|---|---|---|
+| Folia bąbelkowa | `folia_babelkowa` | |
+| Taśma pakowa | `tasma_pakowa` | |
+| Napój „Dźwig” | `napoj_dzwig` | |
+| Smar silikonowy | `smar_silikonowy` | `smar_plama` |
+| Pudełko pączków | `paczki` | |
+| Worek suchego lodu | `suchy_lod` | |
+| Gumowa kaczka-wabik | `kaczka_wabik` | |
+| Rolka banknotów | `falszywe_banknoty` | `banknot` |
+| Klej „Kropelka XXL” | `klej_kropelka` | |
+| Dmuchany materac | `materac` | `materac_zlozony` (do noszenia) |
+| Rakieta przyczepiana | `rakieta` | |
+| Megafon | `megafon` | |
+| Aparat „Przed i po” | `aparat_przed_po` | |
+| Rękawice z gumą | `rekawice` | |
+| Pasy transportowe | `pasy_transportowe` | |
+| Wózek dwukołowy | `wozek_schodowy` | |
+| Deska na kółkach | `deska_na_kolkach` | |
+| Rampa składana | `rampa` | `rampa_zlozona` (do noszenia) |
+| Dmuchawa do liści | `dmuchawa` | |
+| Hak z liną | `hak_z_lina` | `hak_grot` (hak w locie) |
+| Mała winda okienna | `winda_okienna` | `winda_rama`, `winda_platforma` (jeździ po ramie) |
+| Pistolet na piłeczki | `pistolet_na_pileczki` | `pileczka`, `tarcza` |
+| Trampolina | `trampolina` | |
+| Kask z kamerką | `kask_z_kamerka` | |
+| Magnetofon | `magnetofon` | |
+| Poduszka pierdziuszka | `poduszka_pierdziuszka` | |
+| Petarda konfetti | `petarda_konfetti` | `petarda_wystrzal` |
+| Przebranie kanapy | `przebranie_kanapy` | |
+| Kij do minigolfa i piłeczka | `minigolf` | `minigolf_kij`, `minigolf_dolek`, `minigolf_pileczka` |

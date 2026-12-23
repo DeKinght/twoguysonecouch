@@ -1,4 +1,4 @@
-# Tekstury do zleceń - prompty do Gemini (269 sztuk)
+# Tekstury do zleceń - prompty do Gemini (285 sztuk)
 
 Każdy prompt działa sam: skopiuj cały blok. Jeden prompt = jeden obraz, proporcje **1:1**, najlepiej 2K.
 
@@ -1682,4 +1682,102 @@ An enamel sign with rounded corners, thin cream border and four screws, dark pur
 
 ```text
 An enamel sign with rounded corners, thin cream border and four screws, dark purple background, big cream text "GABINET" and smaller "hrabia nie żyje, pukać". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+## Sprzęt ze sklepu firmy (16)
+
+### 270. `sprzet_0.png` - folia (1:1)
+
+```text
+A flat horizontal label with rounded corners, blue background: huge cream "FOLIA", yellow "bąbelkowa", cream handwriting "pęka ze śmiechu". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 271. `sprzet_1.png` - puszka Dźwig (1:1)
+
+```text
+A flat rectangular energy drink label, 4:3, almost black background, yellow and black hazard stripes along the top and bottom edge, huge yellow "DŹWIG", below it a cream crane hook lifting a red cartoon sofa on two ropes, small cream handwriting "wypij i nie pytaj". The label touches the left and right edge of the image. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 272. `sprzet_2.png` - smar (1:1)
+
+```text
+A flat horizontal label with rounded corners, yellow background: huge black "SMAR", red "silikonowy", black handwriting "suń się, kanapo". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 273. `sprzet_3.png` - pączki (1:1)
+
+```text
+A flat horizontal label with rounded corners, cream background: big raspberry "PĄCZKI", black "dla klienta", black handwriting "(i dla władzy)". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 274. `sprzet_4.png` - suchy lód (1:1)
+
+```text
+A flat horizontal label with rounded corners, dark blue background: cream "SUCHY LÓD", huge pale blue "-78°C", cream handwriting "nie lizać". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 275. `sprzet_5.png` - klej (1:1)
+
+```text
+A flat horizontal label with rounded corners, yellow background: red "KROPELKA", huge black "XXL", black handwriting "klei wszystko, palce też". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 276. `sprzet_6.png` - banknot (1:1)
+
+```text
+A flat fake banknote, wide rectangle 16:9, pale green with a dark green border, in the middle a smiling brown cartoon sofa wearing a golden crown, "100" on the left and right, below them handwriting "kanap" on the left and "chyba" on the right. The note touches the left and right edge of the image. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 277. `sprzet_7.png` - rakieta (1:1)
+
+```text
+A flat horizontal label with rounded corners, cream background: black "TĄ STRONĄ", huge red "W TYŁ!", black handwriting "(sprawdzone raz)". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 278. `sprzet_8.png` - max 60 kg (1:1)
+
+```text
+A flat horizontal label with rounded corners, red background: cream "MAX 60 KG", big yellow "celować", cream handwriting "nie w brzeg". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 279. `sprzet_9.png` - max 200 kg (1:1)
+
+```text
+A flat horizontal label with rounded corners, yellow background: black "MAX 200 KG", red "szwagra też ważymy", black handwriting "~ kierownictwo". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 280. `sprzet_10.png` - poduszka (1:1)
+
+```text
+Only lettering with no label behind it: huge dark raspberry "PRRRT!", below it dark raspberry handwriting "to krzesło, serio". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 281. `sprzet_11.png` - konfetti (1:1)
+
+```text
+A flat horizontal label with rounded corners, purple background: cream "KONFETTI", yellow "HUK! 120 dB", cream handwriting "nie w sufit klienta". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 282. `sprzet_12.png` - kaseta (1:1)
+
+```text
+A flat cassette tape label, horizontal rectangle, cream with three stripes at the top (red, yellow, teal), black "HITY", black handwriting "do noszenia szaf", small red handwriting "strona B: jęki". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 283. `sprzet_13.png` - tarcza (1:1)
+
+```text
+A round shooting target, concentric rings from the outside: red, cream, red, cream, yellow bullseye. No text. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 284. `sprzet_14.png` - przed i po (1:1)
+
+```text
+A flat horizontal label with rounded corners, cream background: huge black "PRZED", big red "i PO", black handwriting "rysa już była!". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 285. `sprzet_15.png` - trampolina (1:1)
+
+```text
+A flat horizontal label with rounded corners, blue background: big cream "1 OSOBA", cream handwriting "albo", big yellow "1 KANAPA". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```

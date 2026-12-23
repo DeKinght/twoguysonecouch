@@ -854,7 +854,69 @@ SCRAP = [
     lambda: plate("OPONY", "letnie. Już wszystkie", (92, 58, 36, 255)),
     lambda: banner([(230, "10 zł", 170, "hud", INKD), (350, "za dwa", 56, "handwriting", (150, 38, 34, 255))], CREAM),
 ]
-SHEETS = {"dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+def crane_can():
+    """Napój "Dźwig": hak dźwigu niosący kanapę."""
+    im, d = sheet((28, 30, 38, 255), (0, 60, 512, 452)); Y_ = (246, 196, 52, 255)
+    for i in range(-1, 9):                                              # taśma ostrzegawcza
+        for y in (60, 428):
+            PG(d, [(i * 64, y + 24), (i * 64 + 32, y + 24), (i * 64 + 56, y), (i * 64 + 24, y)], Y_)
+    text(d, (256, 148), "DŹWIG", font("hud", 122), Y_)
+    LN(d, [(256, 214), (256, 262)], CREAM, 9); d.arc([232 * K, 252 * K, 280 * K, 300 * K], -60, 200, fill=CREAM, width=10 * K)
+    LN(d, [(256, 300), (176, 334)], CREAM, 5); LN(d, [(256, 300), (336, 334)], CREAM, 5)
+    R(d, 168, 326, 344, 372, (214, 70, 52, 255), 14); R(d, 150, 344, 188, 392, (184, 52, 40, 255), 12); R(d, 324, 344, 362, 392, (184, 52, 40, 255), 12); R(d, 184, 362, 328, 392, (232, 96, 72, 255), 8)
+    text(d, (256, 413), "wypij i nie pytaj", font("handwriting", 29), CREAM)
+    return im
+
+
+def fake_note():
+    """Banknot, który nie przejdzie w żadnym sklepie."""
+    im, d = sheet((150, 190, 136, 255), (0, 110, 512, 402)); G = (66, 104, 62, 255)
+    R(d, 14, 124, 498, 388, None, 16, outline=G, width=7 * K)
+    for i in range(5):
+        E(d, 256, 256, 112 - i * 9, 112 - i * 9, (166 + i * 9, 204 + i * 6, 150 + i * 9, 255))
+    R(d, 196, 236, 316, 290, (120, 78, 48, 255), 16); R(d, 180, 262, 212, 316, (98, 62, 38, 255), 12); R(d, 300, 262, 332, 316, (98, 62, 38, 255), 12); R(d, 206, 282, 306, 316, (146, 98, 62, 255), 8)
+    for q in (-1, 1):
+        E(d, 256 + q * 22, 256, 11, 12, CREAM); E(d, 256 + q * 22, 258, 5, 6, INKD)
+    d.arc([232 * K, 256 * K, 280 * K, 284 * K], 25, 155, fill=INKD, width=5 * K)
+    PG(d, [(212, 236), (222, 196), (240, 218), (256, 188), (272, 218), (290, 196), (300, 236)], (236, 190, 60, 255))    # korona
+    for x in (82, 430):
+        text(d, (x, 206), "100", font("hud", 74), G)
+    text(d, (84, 316), "kanap", font("handwriting", 44), G); text(d, (430, 316), "chyba", font("handwriting", 44), G)
+    return im
+
+
+def cassette():
+    im, d = sheet((244, 236, 214, 255), (10, 90, 502, 422))
+    R(d, 10, 90, 502, 160, (214, 70, 52, 255)); R(d, 10, 160, 502, 184, (246, 196, 52, 255)); R(d, 10, 184, 502, 208, (48, 140, 140, 255))
+    text(d, (256, 262), "HITY", font("hud", 88), INKD); text(d, (256, 330), "do noszenia szaf", font("handwriting", 58), INKD); text(d, (256, 388), "strona B: jęki", font("handwriting", 38), RED)
+    return im
+
+
+def bullseye():
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    for r, c in ((246, (206, 52, 44, 255)), (198, CREAM), (150, (206, 52, 44, 255)), (102, CREAM), (54, (246, 196, 52, 255))):
+        E(d, 256, 256, r, r, c)
+    return im
+
+
+GEAR = [
+    lambda: banner([(188, "FOLIA", 124, "hud", None), (296, "bąbelkowa", 72, "hud", YEL), (372, "pęka ze śmiechu", 46, "handwriting", None)], (38, 96, 150, 255)),
+    crane_can,
+    lambda: banner([(190, "SMAR", 136, "hud", INKD), (300, "silikonowy", 66, "hud", RED), (374, "suń się, kanapo", 50, "handwriting", INKD)], (246, 200, 66, 255)),
+    lambda: banner([(178, "PĄCZKI", 104, "hud", (190, 50, 92, 255)), (282, "dla klienta", 62, "hud", INKD), (360, "(i dla władzy)", 54, "handwriting", INKD)], (252, 240, 222, 255)),
+    lambda: banner([(178, "SUCHY LÓD", 84, "hud", None), (284, "-78°C", 104, "hud", (170, 226, 244, 255)), (372, "nie lizać", 56, "handwriting", None)], (30, 78, 130, 255)),
+    lambda: banner([(180, "KROPELKA", 88, "hud", RED), (280, "XXL", 110, "hud", INKD), (370, "klei wszystko, palce też", 40, "handwriting", INKD)], (246, 200, 66, 255)),
+    fake_note,
+    lambda: banner([(168, "TĄ STRONĄ", 74, "hud", INKD), (256, "W TYŁ!", 104, "hud", RED), (358, "(sprawdzone raz)", 50, "handwriting", INKD)], CREAM),
+    lambda: banner([(190, "MAX 60 KG", 86, "hud", None), (290, "celować", 84, "hud", YEL), (370, "nie w brzeg", 52, "handwriting", None)], (190, 44, 40, 255)),
+    lambda: banner([(190, "MAX 200 KG", 78, "hud", INKD), (290, "szwagra też ważymy", 46, "hud", RED), (366, "~ kierownictwo", 48, "handwriting", INKD)], (246, 200, 66, 255)),
+    lambda: banner([(210, "PRRRT!", 128, "hud", (150, 30, 70, 255)), (330, "to krzesło, serio", 56, "handwriting", (150, 30, 70, 255))], (0, 0, 0, 0)),
+    lambda: banner([(184, "KONFETTI", 88, "hud", None), (288, "HUK! 120 dB", 66, "hud", YEL), (368, "nie w sufit klienta", 46, "handwriting", None)], (110, 50, 130, 255)),
+    cassette, bullseye,
+    lambda: banner([(200, "PRZED", 118, "hud", INKD), (318, "i PO", 100, "hud", RED), (388, "rysa już była!", 40, "handwriting", INKD)], CREAM),
+    lambda: banner([(174, "1 OSOBA", 88, "hud", None), (268, "albo", 54, "handwriting", None), (350, "1 KANAPA", 88, "hud", YEL)], (38, 96, 150, 255)),
+]
+SHEETS = {"sprzet": (GEAR, "sprzet"), "dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def main():

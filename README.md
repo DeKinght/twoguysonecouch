@@ -223,6 +223,10 @@ gwiazdki 0-5). Na czas korzystania gra używa własnego, większego kursora.
 - Testy: `turn_check` (obracanie, tor, odwołanie), `stunt_check`, `drift_check`, `play_check -- <katalog> <port>` (prawdziwe klawisze),
   `net_check -- host|join <port>` (dwa procesy naraz), `stunt_view -- <katalog> <port>` (zdjęcia HUD-u).
 
+## Sprzęt ze sklepu (`PLAN_SKLEPU.md`)
+Na razie plan i modele: `tools/furniture/gear.py [nazwa ...]` -> `assets/models/sprzet/*.glb` (te same klocki co meble,
+przód +Z, dół na y = 0), napisy z atlasu `sprzet` (`tools/textures/decals.py`). Podgląd: `items_preview.tscn -- <katalog> res://assets/models/sprzet/<nazwa>.glb`.
+
 ## Wytrzymałość rzeczy (`scripts/items/grabbable.gd`, wartości w `item_catalog.gd`)
 - `durability`: 100 = zwykły mebel, do 30 = KRUCHE (plakietka w HUD-zie, brzęk, rzut nie chroni), od 180 = WYTRZYMAŁE.
   Szkoda to CZĘŚĆ wartości: (uderzenie - próg) × `damage_part` × 100 / durability; próg też maleje z kruchością.
