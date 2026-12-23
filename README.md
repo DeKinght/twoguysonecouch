@@ -380,3 +380,10 @@ zbiorczych siatek - jedna na kwadrat 72 m (`WorldGenerator._merge_box`).
   z `BuildingCatalog` (`open`), czasem auto na podjeździe. Port: kontenerowiec (`tools/decor/ships.py`) przy nabrzeżu,
   statki na redzie, holownik i boje. Parkingi: rzędy miejsc w śródmieściu i pod estakadą, auta na podjazdach
   przed niektórymi domami (bez pojedynczych aut na skwerach).
+
+### Kształt kolizji i przejścia przez drzwi
+- Kolizja mebla to do 18 wypukłych brył z `assets/models/ksztalty.res` (`ItemShapes`). Nowy / zmieniony model:
+  `shapes_export.tscn` -> `tools/furniture/shapes.py` -> `routes_export.tscn` -> `tools/furniture/doors.py` -> `shapes_pack.tscn`.
+  Model bez wpisu dostaje zwykłe pudło. Podgląd: `tools/preview/hitbox_view.tscn`.
+- `tools/preview/carry_check.tscn -- <dom>` szuka drogi dla każdego dużego mebla od jego miejsca na ulicę.
+- Drzwi pokojowe otwierają się od gracza (w obie strony), więc skrzydło zawsze da się odchylić z drogi.

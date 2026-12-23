@@ -56,7 +56,7 @@ def work(job):
     faces = faces[(faces[:, 0] != faces[:, 1]) & (faces[:, 1] != faces[:, 2]) & (faces[:, 0] != faces[:, 2])]
     parts = None
     try:
-        parts = coacd.run_coacd(coacd.Mesh(verts, faces), threshold=.045, max_convex_hull=MAX_HULLS, preprocess_mode="on",
+        parts = coacd.run_coacd(coacd.Mesh(verts, faces), threshold=float(os.environ.get("PROG", .045)), max_convex_hull=MAX_HULLS, preprocess_mode="on",
                                 preprocess_resolution=40, resolution=700, mcts_nodes=10, mcts_iterations=30, mcts_max_depth=2, seed=1)
     except Exception as e:  # noqa: BLE001
         print(name, "CoACD:", e)

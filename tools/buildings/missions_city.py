@@ -383,7 +383,7 @@ def flat_m4(g, x0, z0, z1, y, c):
     xa, xb, za, zb, xc, xd, h = -1.16, -5.98, -.32, 1.50, -1.16, -3.30, .06
     pk = "@podloga_parkiet"
     g.arch("x", xa, -2.20, -.62, y, y + 2.25)
-    g.inner_door("DrzwiKuchnia", "z", za, .55, y, w=.95, hinge=1, swing=1)
+    g.inner_door("DrzwiKuchnia", "z", za, .50, y, w=1.10, hinge=-1, swing=1)
     g.inner_door("DrzwiPokojDziecka", "x", xb, .55, y, w=.95, hinge=1, swing=-1)
     g.inner_door("DrzwiSypialnia", "z", zb, -5.35, y, w=.95, hinge=-1, swing=1)
     g.inner_door("DrzwiLazienka", "z", zb, -2.10, y, w=.9, hinge=-1, swing=1, leaf="drzwi_lazienka")
@@ -464,12 +464,12 @@ def modern_door(g, f, cell, seed):
     p = f.P(0, 0, .30)
     g.soft_hexa([[[V(p[0] + a, p[1] + b, p[2] + d) for d in (-.17, .17)] for b in (0, .014)] for a in (-.30, .30)], ("@tk_szary", "@tk_musztarda", "@tk_granat")[seed % 3], b=.004)
     if seed % 2:                                                                    # paczki, które nie weszły do środka
-        q = f.P(-.70 if seed % 4 == 1 else .72, 0, .16)
-        for i, (sx_, sy, sz) in enumerate(((.17, .22, .12), (.13, .16, .10))):
+        q = f.P(-.70 if seed % 4 == 1 else .72, 0, .085)      # płasko pod ścianą, żeby dało się przenieść mebel
+        for i, (sx_, sy, sz) in enumerate(((.17, .22, .075), (.13, .16, .065))):
             y = q[1] + sum(((.22,), (.16,))[k][0] for k in range(i))
             g.soft_hexa([[[V(q[0] + a * sx_, y + b * sy, q[2] + d * sz) for d in (-1, 1)] for b in (0, 1)] for a in (-1, 1)], "@karton", b=.008)
             g.box(q[0] - .025, q[0] + .025, y + sy, y + sy + .002, q[2] - sz, q[2] + sz, "@tasma", "b", skip=("y0",))
-        g.boxes.append(("Paczki", q[0] - .17, q[0] + .17, q[1], q[1] + .38, q[2] - .12, q[2] + .12))
+        g.boxes.append(("Paczki", q[0] - .17, q[0] + .17, q[1], q[1] + .38, q[2] - .075, q[2] + .075))
 
 
 def mikro():
@@ -536,7 +536,7 @@ def micro_inside(g, x0, z0, z1, y, c):
     e = 3.70                                                 # koniec korytarza
     # wejście do hallu, hall i korytarz
     g.arch("z", k0, 1.05, 2.75, y, y + 2.45, slot="@bl_czarna")
-    g.inner_door("DrzwiKlitka", "z", k1, -6.42, y, w=.95, h=2.1, hinge=1, swing=1, leaf="drzwi_nowoczesne", slot="@bl_czarna")
+    g.inner_door("DrzwiKlitka", "z", k1, -6.42, y, w=1.10, h=2.1, hinge=1, swing=1, leaf="drzwi_nowoczesne", slot="@bl_czarna")
     g.room(R4(.30, 3.60, Z0, k0 - h), y, c, "@sciana_grafit", "@plytki_szare")
     g.room(R4(X0, e, k0 + h, k1 - h), y, c, "@sciana_biala", "@wykladzina", lower=(1.10, "@sciana_miod"))
     g.room(R4(X0, ux, k1 + h, Z1), y, c, "@sciana_biala", "@podloga_panele")
@@ -1549,7 +1549,7 @@ def flat4(g, x0, z0, z1, y, c):
     wh, jo = "@sciana_krem", "@jodelka"
     # przejścia
     g.arch("x", xa, -1.80, -.25, y, y + 2.30)
-    g.inner_door("DrzwiKuchnia", "z", za, .55, y, w=.95, hinge=1, swing=1)
+    g.inner_door("DrzwiKuchnia", "z", za, .50, y, w=1.10, hinge=1, swing=1)
     g.inner_door("DrzwiSypialnia", "x", xb, .80, y, w=.95, hinge=1, swing=-1)
     g.inner_door("DrzwiGabinet", "z", zb, -4.65, y, w=.95, hinge=-1, swing=1)
     g.inner_door("DrzwiLazienka", "z", zb, -2.95, y, w=.9, hinge=-1, swing=1, leaf="drzwi_lazienka")

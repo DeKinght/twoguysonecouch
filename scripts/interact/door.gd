@@ -54,6 +54,10 @@ var is_open: bool = false
 var locked_reason: String = ""
 var panel: AnimatableBody3D
 
+## Po której stronie stoi otwarte skrzydło: 1 = jak open_rotation, -1 = na drugą stronę.
+## Drzwi otwierają się OD gracza, więc z meblem w rękach zawsze można odchylić je z drogi.
+var swing: float = 1.0
+
 var _closed_rotation: Vector3
 var _closed_position: Vector3
 var _tween: Tween
@@ -167,30 +171,35 @@ func interact_text() -> String:
 func interact() -> void:
 	if not is_open and locked_reason != "":
 		return
+	var camera: Camera3D = get_viewport().get_camera_3d()      # oczy gracza, który wcisnął E
+	var from: Vector3 = camera.global_position if camera != null else Vector3.INF
 	if multiplayer.is_server():
-		_server_toggle()
+		_server_toggle(from)
 	else:
-		_rpc_request_toggle.rpc_id(1)
+		_rpc_request_toggle.rpc_id(1, from)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_request_toggle() -> void:
+func _rpc_request_toggle(from: Vector3) -> void:
 	if multiplayer.is_server():
-		_server_toggle()
+		_server_toggle(from)
 
 
-func _server_toggle() -> void:
+## `from` - gdzie stoi otwierający (INF = nikt: skrzydło idzie w swoją stronę).
+func _server_toggle(from: Vector3 = Vector3.INF) -> void:
 	var open: bool = not is_open
+	var side: float = _side_away(from) if open else swing
 	if open and locked_reason != "":
 		return  # host też pilnuje blokady (prośba klienta mogła przyjść z opóźnieniem)
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_set_open(open)
+		_rpc_set_open(open, side)
 	else:
-		_rpc_set_open.rpc(open)
+		_rpc_set_open.rpc(open, side)
 
 
 @rpc("authority", "call_local", "reliable")
-func _rpc_set_open(open: bool) -> void:
+func _rpc_set_open(open: bool, side: float = 1.0) -> void:
+	swing = side
 	var changed: bool = open != is_open
 	is_open = open
 	if _tween != null:
@@ -200,7 +209,7 @@ func _rpc_set_open(open: bool) -> void:
 	_set_solid(false)
 	set_physics_process(false)
 	_tween = create_tween().set_trans(transition).set_ease(Tween.EASE_OUT).set_parallel()
-	_tween.tween_property(self, "rotation", _closed_rotation + (open_rotation if open else Vector3.ZERO), duration)
+	_tween.tween_property(self, "rotation", _closed_rotation + (open_rotation * swing if open else Vector3.ZERO), duration)
 	_tween.tween_property(self, "position", _closed_position + (open_offset if open else Vector3.ZERO), duration)
 	if changed and _sound_player != null:
 		if sound != null:
@@ -210,6 +219,43 @@ func _rpc_set_open(open: bool) -> void:
 		else:
 			_tween.tween_callback(_play_swing.bind(sound_close)).set_delay(duration * CLOSE_SOUND_AT)
 	_tween.chain().tween_callback(func() -> void: set_physics_process(true))
+
+
+## Strona, na którą skrzydło odchyla się od otwierającego, o ile nie wejdzie tam w ścianę.
+func _side_away(from: Vector3) -> float:
+	if panel == null or not from.is_finite() or sound != null or absf(open_rotation.y) < 0.5:
+		return 1.0      # bramy mają jedną stronę
+	var closed: Transform3D = _closed_pose()
+	var at: Vector3 = closed.affine_inverse() * from
+	var into: Vector3 = Basis(Vector3.UP, open_rotation.y * 0.5) * Vector3(0.0, 0.0, 1.0)
+	var side: float = -1.0 if at.x * into.x > 0.0 else 1.0
+	return -side if _wall_at(closed, side) and not _wall_at(closed, -side) else side
+
+
+func _closed_pose() -> Transform3D:
+	var closed := Transform3D(Basis.from_euler(_closed_rotation), _closed_position)
+	return (get_parent() as Node3D).global_transform * closed if get_parent() is Node3D else closed
+
+
+## Czy skrzydło zmieści się otwarte na daną stronę (1 / -1).
+func can_swing(side: float) -> bool:
+	return sound == null and not _wall_at(_closed_pose(), side)
+
+
+## Czy otwarte skrzydło weszłoby w coś nieruchomego (ściana, blat).
+func _wall_at(closed: Transform3D, side: float) -> bool:
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.03, panel_size.y * 0.6, panel_size.z * 0.7)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = box
+	query.transform = closed * Transform3D(Basis.from_euler(open_rotation * side), Vector3.ZERO) \
+		* Transform3D(Basis.IDENTITY, panel_offset + Vector3(0.0, panel_size.y * 0.1, panel_size.z * 0.1))
+	query.collision_mask = 1
+	query.exclude = [panel.get_rid()]
+	for hit: Dictionary in get_world_3d().direct_space_state.intersect_shape(query, 8):
+		if hit["collider"] is StaticBody3D:
+			return true
+	return false
 
 
 ## Skrzydło jest w ruchu (np. kontrolka na przełączniku bramy).

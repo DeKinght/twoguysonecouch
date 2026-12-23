@@ -1171,8 +1171,8 @@ def willa_inside(g, x0, x1, z0, z1, ux, uz, y, c0, y1, c1):
     g.inner_door("DrzwiStudio", "x", H1 + P / 2, -2.16, y, hinge=-1, swing=1)
     g.inner_door("DrzwiWC", "x", H1 + P / 2, 3.05, y, w=.8, hinge=1, swing=1, leaf="drzwi_lazienka")
     B = -3.20
-    g.inner_door("DrzwiSypialnia", "x", B, -.55, y1, hinge=1, swing=-1)
-    g.inner_door("DrzwiGarderoba", "x", B, 1.75, y1, hinge=-1, swing=-1)
+    g.inner_door("DrzwiSypialnia", "x", B, -.60, y1, w=1.15, hinge=1, swing=-1)
+    g.inner_door("DrzwiGarderoba", "x", B, 1.80, y1, w=1.15, hinge=-1, swing=-1)
     g.inner_door("DrzwiLazienka", "z", -1.78, -2.45, y1, w=.8, hinge=-1, swing=-1, leaf="drzwi_lazienka")
     # parter
     a, b = H0 - P, H1 + P

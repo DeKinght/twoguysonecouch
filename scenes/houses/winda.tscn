@@ -149,13 +149,13 @@ size = Vector3(0.06, 0.57, 1.06)
 size = Vector3(0.06, 2.7, 0.41)
 
 [sub_resource type="BoxShape3D" id="b46"]
-size = Vector3(1.145, 2.7, 0.06)
+size = Vector3(1.02, 2.7, 0.06)
 
 [sub_resource type="BoxShape3D" id="b47"]
-size = Vector3(1.01, 0.62, 0.06)
+size = Vector3(1.16, 0.62, 0.06)
 
 [sub_resource type="BoxShape3D" id="b48"]
-size = Vector3(0.245, 2.7, 0.06)
+size = Vector3(0.22, 2.7, 0.06)
 
 [sub_resource type="BoxShape3D" id="b49"]
 size = Vector3(0.06, 2.7, 0.37)
@@ -167,13 +167,13 @@ size = Vector3(0.06, 0.45, 1.58)
 size = Vector3(0.06, 2.7, 0.24)
 
 [sub_resource type="BoxShape3D" id="b52"]
-size = Vector3(1.145, 2.7, 0.06)
+size = Vector3(1.02, 2.7, 0.06)
 
 [sub_resource type="BoxShape3D" id="b53"]
-size = Vector3(1.01, 0.62, 0.06)
+size = Vector3(1.16, 0.62, 0.06)
 
 [sub_resource type="BoxShape3D" id="b54"]
-size = Vector3(0.245, 2.7, 0.06)
+size = Vector3(0.22, 2.7, 0.06)
 
 [sub_resource type="BoxShape3D" id="b55"]
 size = Vector3(0.06, 2.7, 4.43)
@@ -579,15 +579,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.33, 13.5, -0.585)
 shape = SubResource("b45")
 
 [node name="Sciana20" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1351665686]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5275, 13.5, -0.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.59, 13.5, -0.35)
 shape = SubResource("b46")
 
 [node name="Sciana21" type="CollisionShape3D" parent="Shell/Sciany" unique_id=664270976]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 14.54, -0.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 14.54, -0.35)
 shape = SubResource("b47")
 
 [node name="Sciana22" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1050585402]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1775, 13.5, -0.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.19, 13.5, -0.35)
 shape = SubResource("b48")
 
 [node name="Sciana23" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1234803116]
@@ -603,15 +603,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.13, 13.5, -0.5)
 shape = SubResource("b51")
 
 [node name="Sciana26" type="CollisionShape3D" parent="Shell/Sciany" unique_id=972254499]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5275, 13.5, -0.29)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.59, 13.5, -0.29)
 shape = SubResource("b52")
 
 [node name="Sciana27" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1324637621]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 14.54, -0.29)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 14.54, -0.29)
 shape = SubResource("b53")
 
 [node name="Sciana28" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1581989924]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1775, 13.5, -0.29)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.19, 13.5, -0.29)
 shape = SubResource("b54")
 
 [node name="Sciana29" type="CollisionShape3D" parent="Shell/Sciany" unique_id=692875442]
@@ -891,11 +891,11 @@ panel_offset = Vector3(0, 1.044, 0.497)
 panel_model = "res://assets/models/zlecenia/drzwi_mieszkanie.glb"
 
 [node name="DrzwiKuchnia" type="Node3D" parent="Shell" unique_id=1027082842]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.025, 12.158, -0.32)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.05, 12.158, -0.32)
 script = ExtResource("4")
-open_rotation = Vector3(0, 1.7104, 0)
-panel_size = Vector3(0.14, 2.038, 0.944)
-panel_offset = Vector3(0, 1.019, 0.472)
+open_rotation = Vector3(0, -1.7104, 0)
+panel_size = Vector3(0.14, 2.038, 1.094)
+panel_offset = Vector3(0, 1.019, 0.547)
 panel_model = "res://assets/models/zlecenia/drzwi_pokojowe.glb"
 
 [node name="DrzwiPokojDziecka" type="Node3D" parent="Shell" unique_id=1880089645]

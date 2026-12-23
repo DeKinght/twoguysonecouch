@@ -469,7 +469,7 @@ func _doors_on_path(pd: Pedestrian) -> void:
 			if walked > 3.0:
 				break
 		if near and _flat(c, pd.global_position) < DOOR_REACH:
-			door._server_toggle()
+			door._server_toggle(pd.global_position)
 
 
 func _open_door_near(pd: Pedestrian, r: float) -> void:
@@ -480,7 +480,7 @@ func _open_door_near(pd: Pedestrian, r: float) -> void:
 		if not door.is_open and door.panel != null and door.locked_reason == "" \
 				and _flat(door.panel.global_position, pd.global_position) < r \
 				and absf(door.panel.global_position.y - pd.global_position.y - 1.0) < 1.6:
-			door._server_toggle()
+			door._server_toggle(pd.global_position)
 
 
 func _seg_dist(c: Vector3, a: Vector3, b: Vector3) -> float:
