@@ -77,4 +77,7 @@ func _on_peer_ready(id: int) -> void:
 func _on_peer_left(id: int) -> void:
 	var player: Node = players_root.get_node_or_null(str(id))
 	if player != null:
+		var gear := GearWorld.of(get_tree())
+		if multiplayer.is_server() and gear != null:
+			gear.server_leave(player as Player)
 		player.queue_free()

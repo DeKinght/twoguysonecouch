@@ -415,6 +415,7 @@ func _server_finish(peer_id: int) -> void:
 			else JobCatalog.compute_result(get_job(accepted_job), {}, 0, 1.0)
 	Company.server_add_money(int(result.get("total_pay", 0)),  # wypłata na konto firmy
 			"Zlecenie: %s" % result.get("title", "przeprowadzka"))
+	Company.server_restock()  # nowy towar na regale ze sprzętem
 	# Nagrody "po imprezie": host zbiera statystyki i rozsyła przydział (dochodzi po podsumowaniu).
 	var credit: Dictionary = session.credit_by_peer() if session != null and is_instance_valid(session) else {}
 	# Opinia klienta: fakty ze zlecenia teraz (miasto zaraz zniknie), tekst - gdy host ma już

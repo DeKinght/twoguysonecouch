@@ -1,6 +1,13 @@
 # Plan sklepu ze sprzętem
 
-Stan: wszystkie rzeczy **działają w grze**, są też dwie kieszenie. **Sklepu jeszcze nie ma**: sprzęt bierze się za darmo i bez ograniczeń z regału w magazynie Siedziby (drzwi z hali). Ceny i liczby to punkt wyjścia do testów. Zasady z punktów 2 i 3 dotyczące pieniędzy (zakupy, zwrot za 20%) czekają na sklep; na razie to, co zostanie w mieście po zleceniu, znika.
+Stan: wszystkie rzeczy i dwie kieszenie działają, **sklepem jest regał w pomieszczeniu z bojlerem w Siedzibie**. Ceny i liczby to punkt wyjścia do testów.
+
+## Jak działa sklep
+- Na regale stoi tylko ostatnia dostawa: 13 z 29 rodzajów (5 jednorazowych po 1-3 sztuki, 3 na kilka użyć, 5 na stałe). Po każdym rozliczonym zleceniu cały towar losuje się od nowa; jazda bez zlecenia go nie zmienia.
+- Co było w poprzedniej dostawie, ma o połowę mniejszą szansę. Winda, hak i dmuchawa trafiają się rzadziej.
+- E kupuje z konta firmy. Drobiazg idzie do kieszeni, duża rzecz staje przed graczem. Kupić może każdy z ekipy.
+- Kupiony sprzęt zapisuje się z firmą i zostaje w Siedzibie. Co było w kieszeniach albo w mieście przy wyjściu z gry, czeka pod ścianą obok regału.
+- Po zleceniu sprzęt z paki wraca z autem. Rzeczy na stałe zostawione w mieście odwozi kurier za 20% ceny, jednorazowe i na kilka użyć przepadają.
 
 ## Od czego liczone są ceny
 - Start: 2000 zł na koncie. Zlecenie płaci za idealne wykonanie zwykle 2000-7000 zł (mediana ok. 3600 zł z 237 losowych ofert),
@@ -12,7 +19,7 @@ Stan: wszystkie rzeczy **działają w grze**, są też dwie kieszenie. **Sklepu 
 
 ## Zasady wspólne
 1. Każdy gracz ma **2 kieszenie na sprzęt** (klawisze 1 i 2), jedna rzecz na slot. Klawisz wyjmuje rzecz do ręki, drugie wciśnięcie chowa. Inni widzą ją dopiero po wyjęciu. LPM używa, PPM rzuca, R robi drugą czynność. Duże rzeczy (wózek, trampolina, dmuchawa) nosi się w rękach jak meble (E rozkłada) i jadą na pace.
-2. Kupuje się z konta firmy na komputerze w Siedzibie, w nowej aplikacji „Sklep BHP”. Zakupy stoją potem na regale w garażu i trzeba je samemu zabrać.
+2. Kupuje się z konta firmy na regale w Siedzibie.
 3. Sprzęt można upuścić, podać i rzucić kumplowi. Zostawiony u klienta przepada (jednorazowy) albo wraca za 20% ceny (stały).
 4. **Każde ułatwienie ma cenę inną niż pieniądze**: czas, hałas, miejsce na pace albo ryzyko. Nic nie jest wyłącznie lepsze.
 5. Najlepsze rzeczy działają w pełni dopiero we dwóch, ale solo też się przydają.
@@ -76,9 +83,6 @@ Stan: wszystkie rzeczy **działają w grze**, są też dwie kieszenie. **Sklepu 
 - **Aparat + rozwalanie**: chroni tylko sfotografowane rzeczy, ubezpieczenie liczy się po jego uwzględnieniu.
 - **Hak i winda pomijają schody**: oba są drogie, a hak obija rzecz po drodze.
 - **Materac dla dużych mebli**: limit 60 kg zostawia lodówki, kanapy i pianina na schodach.
-
-## Co zostało
-Aplikacja „Sklep BHP” w komputerze, ceny, zakupy stojące na regale, zwrot za stały sprzęt.
 
 ## Modele (`tools/furniture/gear.py` -> `assets/models/sprzet/`)
 | Rzecz | Plik | Dodatkowe części |

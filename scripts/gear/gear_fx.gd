@@ -7,6 +7,8 @@ const CONFETTI: Array[Color] = [Color("ff4f5e"), Color("ffd23f"), Color("3bceac"
 
 
 static func stream(name: String) -> AudioStream:
+	if name.begins_with("res://"):
+		return load(name)
 	for ext: String in [".wav", ".ogg"]:
 		if ResourceLoader.exists(SOUNDS + name + ext):
 			return load(SOUNDS + name + ext)

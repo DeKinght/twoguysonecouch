@@ -18,6 +18,8 @@ func _run() -> void:
 	get_tree().current_scene = null
 	var a: PackedStringArray = OS.get_cmdline_user_args()
 	host = a[0] == "host"
+	Company.save_path = "user://test_gear_net_%s.cfg" % a[0]  # konto gracza zostaje w spokoju
+	DirAccess.remove_absolute(Company.save_path)
 	if host:
 		Net.host_game(int(a[1]))
 		await _until(func() -> bool: return multiplayer.get_peers().size() > 0, 30.0)
@@ -40,17 +42,24 @@ func _run() -> void:
 	else:
 		them.global_position = Vector3(11.5, 0.1, 9.0)
 		them.rotation.y = PI
+	if host:
+		Company.money = 10000
+		Company.shop_full = {"pasy": 1, "magnetofon": 1, "folia": 2, "rampa": 1, "hak": 1, "kanapa": 1}
+		Company.shop = Company.shop_full.duplicate()
+		Company._server_commit()
 	await _sec(1.0)
 
 	if not host:
-		gear.request("shelf", ["pasy"])
-		gear.request("shelf", ["magnetofon"])
+		gear.request("buy", ["pasy"])
+		gear.request("buy", ["pasy"])  # druga sztuka: już sprzedane
+		gear.request("buy", ["magnetofon"])
 		gear.request("hand", [1])
 	await _until(func() -> bool: return them.gear.active_id() == "magnetofon", 5.0)
 	_check("kieszenie klienta widzą obaj: %s, %s" % [them.gear.slots[0].get("id", "-"), them.gear.active_id()], them.gear.slots[0].get("id", "") == "pasy" and them.gear.active == 1)
 	if not host:
 		_use({})
 	await _until(func() -> bool: return gear.playing().size() == 1, 5.0)
+	_check("firma zapłaciła u obu: %d zł, pasów %d" % [Company.money, Company.shop["pasy"]], Company.money == 9150 and Company.shop["pasy"] == 0)
 	_check("magnetofon gra u obu", gear.playing().size() == 1)
 	if not host:
 		gear.request("toss", [them.camera.global_position, Vector3(0, 1, 2)])
@@ -60,7 +69,7 @@ func _run() -> void:
 	_check("rzucony leży: y %.2f, dalej gra" % (box.global_position.y if box != null else -9.0), box != null and box.global_position.y < 1.0 and gear.playing().size() == 1)
 	# Folia i zdjęcie na czymś z poziomu: tu na samym magnetofonie.
 	if not host:
-		gear.request("shelf", ["folia"])
+		gear.request("buy", ["folia"])
 		await _sec(0.3)
 		gear.request("hand", [1])
 		await _sec(0.3)
@@ -82,7 +91,7 @@ func _run() -> void:
 	# Duża rzecz: klient bierze, rozkłada.
 	if not host:
 		gear.request("hand", [0])
-		gear.request("shelf", ["rampa"])
+		gear.request("buy", ["rampa"])
 	await _until(func() -> bool: return _find("rampa") != null, 5.0)
 	var ramp: GearItem = _find("rampa")
 	if not host:
@@ -102,7 +111,7 @@ func _run() -> void:
 	_check("rampa złożona u obu", _prop("rampa") == null and _find("rampa") != null)
 	# Hak na kumplu.
 	if not host:
-		gear.request("shelf", ["hak"])
+		gear.request("buy", ["hak"])
 		await _sec(0.3)
 		gear.request("hand", [1])
 		await _sec(0.3)
@@ -133,7 +142,7 @@ func _run() -> void:
 				await _sec(0.3)
 			gear.request("toss", [them.camera.global_position, Vector3(0, 0, 1)])
 			await _sec(0.3)
-		gear.request("shelf", ["kanapa"])
+		gear.request("buy", ["kanapa"])
 		await _sec(0.3)
 		gear.request("hand", [0])
 		await _sec(0.3)

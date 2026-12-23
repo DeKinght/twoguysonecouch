@@ -118,9 +118,22 @@ func _ready() -> void:
 		add_child(layout)
 	_setup_runtime(layout)
 	_tune_rendering()
+	# Przed super(): sam host zgłasza gotowość już tam. Odroczone, bo sprzęt powstaje w super().
+	Net.all_ready.connect(func() -> void: _restore_kit.call_deferred(), CONNECT_ONE_SHOT)
 	super()
+	var gear: GearWorld = GearWorld.of(get_tree())
+	gear.home = Vector3(10.4, 0.0, 11.6)  # pod północną ścianą pomieszczenia ze sklepem
+	gear.at_home = _at_hq
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		_restore_kit.call_deferred()
 	if multiplayer.is_server():
 		_schedule_flicker()
+
+
+## Host: kupiony sprzęt z zapisu firmy wraca do Siedziby.
+func _restore_kit() -> void:
+	if multiplayer.is_server():
+		GearWorld.of(get_tree()).server_restore(Company.kit)
 
 
 ## To, co w scenie zapisać się nie da: drzwi, kolizja budynku z siatki, światła, komputer.
@@ -226,7 +239,16 @@ func _park_vehicles() -> void:
 	var van := get_node_or_null("Van") as Van
 	if van != null and not _at_hq(van.global_position):
 		var spot := get_node_or_null("VanDriveway") as Node3D
+		var gear: GearWorld = GearWorld.of(get_tree())
+		var aboard: Dictionary = {}  # sprzęt na pace wraca razem z autem
+		for n: Node in gear.get_children():
+			if n is GearItem and (n as GearItem)._cargo_van == van and (n as GearItem).holder_count == 0:
+				aboard[n] = van.global_transform.affine_inverse() * (n as GearItem).global_transform
 		van.server_park(spot.global_transform if spot != null else global_transform * VAN_DRIVEWAY)
+		for it: GearItem in aboard:
+			it.global_transform = van.global_transform * (aboard[it] as Transform3D)
+			it.linear_velocity = Vector3.ZERO
+			it.angular_velocity = Vector3.ZERO
 	var fk := get_node_or_null("Forklift") as Forklift
 	if fk != null and not _at_hq(fk.global_position):
 		fk.server_park(fk._start_transform)

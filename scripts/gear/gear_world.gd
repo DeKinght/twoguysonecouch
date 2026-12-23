@@ -23,6 +23,7 @@ const TAPE_GAP: float = 0.35
 const REACH: float = 5.0                ## zapas na opóźnienie sieci
 const MAX_SMALL: int = 12               ## tyle sztuk jednego rodzaju naraz na świecie
 const MAX_BIG: int = 3
+const FETCH_PART: float = 0.2          ## tyle ceny bierze kurier za odwiezienie z miasta rzeczy na stałe
 const LAYERS_AIM: int = 1 | 4
 
 ## Najlepsze wyniki minigolfa (tablica w Siedzibie): [{who, strokes}]; do wyłączenia gry.
@@ -44,6 +45,11 @@ var _alarm_cd: float = 0.0
 var _nodding: Array[Node3D] = []
 var _whoopee_vans: Dictionary = {}
 var _down_before: Dictionary = {}
+## Siedziba: gdzie układa się sprzęt bez swojego miejsca. Inne poziomy nie zapisują sprzętu (INF).
+var home := Vector3.INF
+var at_home: Callable
+var _restored: bool = false
+var _kit_t: float = 0.0
 
 
 static func of(tree: SceneTree) -> GearWorld:
@@ -178,7 +184,7 @@ func server_prop(kind: String, data: Dictionary, xf: Transform3D) -> GearProp:
 	for n: Node in get_children():
 		if n is GearProp and (n as GearProp).kind == kind and not n.is_queued_for_deletion():
 			same.append(n as GearProp)
-	if same.size() >= (6 if kind in ["smar", "poduszka"] else 4):
+	if same.size() >= (MAX_SMALL if kind == "materac" else (6 if kind in ["smar", "poduszka"] else 4)):
 		server_unprop(same[0], false)
 	var node_name: String = "p%d" % _next
 	_next += 1
@@ -220,19 +226,110 @@ func _prop(node_name: String) -> GearProp:
 	return p if p != null and not p.is_queued_for_deletion() else null
 
 
-## Koniec zlecenia: co zostało w mieście, przepada. keep(p) = miejsce, z którego nic nie ginie.
+# --- Spis sprzętu ekipy (zapis firmy) ----------------------------------------------------------------------
+
+## Wszystko, co ekipa ma: leży, rozstawione, podłożone pod mebel albo w kieszeniach.
+func kit(keep: Callable) -> Array:
+	var out: Array = []
+	for n: Node in get_children():
+		var d: Dictionary = {}
+		if n is GearItem and not (n as GearItem)._destroyed and not n.is_queued_for_deletion() \
+				and not (n as GearItem).active() and (n as GearItem).rider == 0:
+			d = _bare((n as GearItem).data)
+		elif n is GearProp and not n.is_queued_for_deletion() and (n as GearProp).kind != "poduszka":
+			d = _bare((n as GearProp).data)
+		if d.is_empty():
+			continue
+		if keep.call((n as Node3D).global_position):
+			d["xf"] = (n as Node3D).global_transform.orthonormalized() if n is GearItem \
+					else Transform3D(Basis(Vector3.UP, (n as Node3D).global_rotation.y), (n as Node3D).global_position + Vector3.UP * 0.7)
+		out.append(d)
+	for s: Node in get_tree().get_nodes_in_group("gear_state"):
+		if (s as GearState).wheels != "":
+			out.append({"id": (s as GearState).wheels, "uses": 0})
+	for peer: int in Net.players:
+		var p := Net.players[peer] as Player
+		if p == null or not is_instance_valid(p) or p.gear == null:
+			continue
+		for slot: Dictionary in p.gear.slots:
+			var d: Dictionary = _bare(slot)
+			if not d.is_empty():
+				out.append(d)
+	return out
+
+
+## Sam spis: co to, ile użyć zostało, która kaseta. Pusty = to nie jest rzecz ze sklepu (piłeczka, tarcza, plama).
+static func _bare(d: Dictionary) -> Dictionary:
+	if not GearCatalog.ITEMS.has(d.get("id", "")) or d.get("id") == "smar" and not d.has("uses"):
+		return {}
+	var out: Dictionary = {"id": d["id"], "uses": int(d.get("uses", 0))}
+	if d.has("tape"):
+		out["tape"] = d["tape"]
+	return out
+
+
+## Host, start Siedziby: sprzęt z zapisu wraca na swoje miejsca, a ten z kieszeni i z miasta - obok regału.
+func server_restore(list: Array) -> void:
+	for d: Dictionary in list.duplicate():
+		var xf: Transform3D = d["xf"] if d.get("xf") is Transform3D else _home_spot(d["id"])
+		server_spawn(_bare(d), xf)
+	_restored = true
+
+
+## Gracz wyszedł z gry: jego kieszenie zostają na ziemi.
+func server_leave(who: Player) -> void:
+	for d: Dictionary in who.gear.slots:
+		if not _bare(d).is_empty():
+			server_spawn(_bare(d), Transform3D(Basis(), who.global_position + Vector3(randf_range(-0.3, 0.3), 0.8, randf_range(-0.3, 0.3))))
+
+
+func _home_spot(id: String) -> Transform3D:
+	var box: AABB = GearCatalog.bounds(GearCatalog.info(id)["model"])
+	var at: Vector3 = home
+	for k in 24:  # dwa rzędy pod ścianą, potem na tym, co już tam leży
+		at = home + Vector3(0.85 * float(k % 4), 0.7 * float(k / 8), -0.85 * float(k / 4 % 2))
+		if not get_children().any(func(n: Node) -> bool: return n is GearItem and not (n as GearItem)._destroyed \
+				and (n as GearItem).global_position.distance_to(at + Vector3.UP * 0.3) < 0.55):
+			break
+	return Transform3D(Basis(), at + Vector3.UP * (box.size.y * 0.5 + 0.05))
+
+
+## Koniec zlecenia: rzeczy na stałe odwozi z miasta kurier (za FETCH_PART ceny), reszta przepada. keep(p) = miejsce, z którego nic nie ginie.
 func server_cleanup(keep: Callable) -> void:
 	_photos.clear()
 	_confetti_done = false
 	_tape_liked = false
 	for peer: int in _hooks.keys():
 		_unhook(peer)
+	var lost: Array[Dictionary] = []
 	for n: Node in get_children():
 		if n is GearItem and not keep.call((n as Node3D).global_position) and (n as GearItem).rider == 0:
+			lost.append(_bare((n as GearItem).data))
 			server_remove(n as GearItem)
 		elif n is GearProp and not keep.call((n as Node3D).global_position):
+			lost.append(_bare((n as GearProp).data))
 			server_unprop(n as GearProp, false)
+	for s: Node in get_tree().get_nodes_in_group("gear_state"):
+		if (s as GearState).wheels != "" and not keep.call((s as GearState).item.global_position):
+			lost.append({"id": (s as GearState).wheels, "uses": 0})
+	_fetch(lost)
 	tell("job_over")
+
+
+func _fetch(lost: Array[Dictionary]) -> void:
+	if not home.is_finite():
+		return
+	var fee: int = 0
+	var n: int = 0
+	for d: Dictionary in lost:
+		if d.is_empty() or int(GearCatalog.info(d["id"])["uses"]) != 0:
+			continue
+		fee += roundi(GearCatalog.price(d["id"]) * FETCH_PART)
+		n += 1
+		server_spawn(d, _home_spot(d["id"]))
+	if n > 0:
+		Company.server_add_money(-fee, "Kurier odwiózł sprzęt z miasta")
+		tell("alert", [0, "Kurier odwiózł sprzęt zostawiony w mieście: -%d zł" % fee, "CartoonYellow"])
 
 
 func _on_job_over() -> void:
@@ -243,10 +340,39 @@ func _on_job_over() -> void:
 
 # --- Kieszenie -----------------------------------------------------------------------------------------------
 
-## Regał: nowa rzecz do kieszeni albo (duża) w ręce przed graczem.
-func _do_shelf(who: Player, id: String) -> void:
-	if not GearCatalog.ITEMS.has(id):
+## Zakup z regału: płaci firma, rzecz idzie do kieszeni albo (duża) staje przed graczem.
+func _do_buy(who: Player, id: String) -> void:
+	var rack := get_tree().get_first_node_in_group("gear_rack") as GearRack
+	if rack == null or not GearCatalog.ITEMS.has(id) or not _near(who, rack.spot(id), REACH + 1.0):
 		return
+	var why: String = buy_blocker(who, id)
+	if why != "":
+		_alert(who, why)
+		return
+	if Company.server_buy_gear(id):
+		server_give(who, id)
+		tell("bought", [rack.spot(id)])
+
+
+func buy_blocker(who: Player, id: String) -> String:
+	var why: String = Company.gear_blocker(id)
+	if why != "":
+		return why
+	if not GearCatalog.is_big(id):
+		return "" if who.gear.slots.any(func(d: Dictionary) -> bool: return d.is_empty()) else "Obie kieszenie pełne"
+	return "" if _count_of(id) < MAX_BIG else "Macie już %d, więcej się nie zmieści" % MAX_BIG
+
+
+func _count_of(id: String) -> int:
+	return kit(func(_p: Vector3) -> bool: return false).filter(func(d: Dictionary) -> bool: return d["id"] == id).size()
+
+
+func _on_bought(at: Vector3) -> void:
+	GearFx.sound(get_tree(), "res://assets/audio/workshop/buy.wav", at, -4.0)
+
+
+## Host: nowa rzecz do kieszeni albo (duża) przed gracza.
+func server_give(who: Player, id: String) -> void:
 	var data: Dictionary = {"id": id, "uses": int(GearCatalog.info(id).get("uses", 0))}
 	if GearCatalog.is_big(id):
 		var fwd: Vector3 = -who.global_basis.z
@@ -1376,6 +1502,10 @@ func _physics_process(delta: float) -> void:
 	if _tick > 0.0:
 		return
 	_tick = 0.25
+	_kit_t -= 0.25
+	if _restored and _kit_t <= 0.0 and Net.get_player(1) != null:
+		_kit_t = 2.0
+		Company.server_set_kit(kit(at_home))
 	_lure()
 	_watch_vans()
 	_watch_falls()

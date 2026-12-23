@@ -46,8 +46,8 @@ func _pockets() -> void:
 	_check("małe pod celownikiem: [E] %s" % (me.interactor.looked_at.interact_text() if me.interactor.looked_at != null else "-"), me.interactor.looked_at == it)
 	await _tap("pocket_2")
 	_check("klawisz 2 chowa do drugiej kieszeni", me.gear.slots[1].get("id", "") == "folia" and me.gear.slots[0].is_empty())
-	gear.request("shelf", ["tasma"])
-	gear.request("shelf", ["klej"])
+	gear.server_give(me, "tasma")
+	gear.server_give(me, "klej")
 	_check("regał: trzecia rzecz się nie mieści", me.gear.slots[0].get("id", "") == "tasma")
 	await _tap("pocket_1")
 	_check("klawisz 1 wyjmuje do ręki", me.gear.active_id() == "tasma")
@@ -499,7 +499,7 @@ func _carry(id: String) -> GearItem:
 	me.gear.server_clear(0)
 	me.gear.server_clear(1)
 	await _reset()
-	gear.request("shelf", [id])
+	gear.server_give(me, id)
 	await _wait(0.5)
 	var it: GearItem = null
 	for n: Node in gear.get_children():

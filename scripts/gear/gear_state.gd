@@ -46,6 +46,7 @@ static func of(it: Grabbable, create: bool = false) -> GearState:
 		var s := GearState.new()
 		s.name = "Sprzet"
 		s.item = it
+		s.add_to_group("gear_state")
 		it.gear = s
 		it.add_child(s)
 	return it.gear

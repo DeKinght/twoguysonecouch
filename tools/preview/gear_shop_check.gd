@@ -1,0 +1,217 @@
+extends Node3D
+## Regał-sklep w Siedzibie: losowanie dostawy, zakup, odmowy, zapis sprzętu ekipy, kurier, sprzęt na pace.
+## gear_shop_check.tscn [-- katalog] (z katalogiem i oknem także zdjęcia).
+
+const SAVE: String = "user://test_gear_shop.cfg"
+
+var bad: int = 0
+var level: Node
+var me: Player
+var gear: GearWorld
+
+
+func _ready() -> void:
+	Company.save_path = SAVE
+	DirAccess.remove_absolute(SAVE)
+	var seen: Dictionary = {}
+	var before: Dictionary = {}
+	for i in 2000:
+		before = GearCatalog.roll_stock(before)
+		if before.size() != 13:
+			_check("13 rodzajów w dostawie", false)
+			break
+		for id: String in before:
+			seen[id] = int(seen.get(id, 0)) + 1
+	print("   ile razy na 2000 dostaw: ", seen)
+	_check("każda rzecz się trafia", seen.size() == GearCatalog.ITEMS.size())
+
+	await _open()
+	var rack := get_tree().get_first_node_in_group("gear_rack") as GearRack
+	_check("nowa firma ma towar na regale", Company.shop_full.size() == 13 and rack._slots.size() == 13)
+	# Wszystkie rodzaje naraz mieszczą się na półkach.
+	_stock(GearCatalog.ITEMS.keys(), 1)
+	for id: String in GearCatalog.ITEMS:
+		if rack.spot(id) == Vector3.INF:
+			_check("miejsce na regale: " + id, false)
+	# Najciaśniejsza możliwa dostawa: po 3 sztuki jednorazowych.
+	var widest: float = 0.0
+	for i in 100:
+		var roll: Dictionary = GearCatalog.roll_stock()
+		for id: String in roll:
+			roll[id] = 3 if int(GearCatalog.info(id)["uses"]) == 1 else 1
+		for row: Dictionary in GearRack.plan(roll):
+			var w: float = 0.0
+			for run: Array in row.values():
+				w += float(run[1])
+			widest = maxf(widest, w)
+	_check("towar mieści się na półce: najwyżej %.2f z %.2f m" % [widest, GearRack.WIDTH - 0.16], widest <= GearRack.WIDTH - 0.15)
+
+	_stock(["folia", "rampa", "hak", "klej"], 2)
+	Company.money = 1000
+	await _at("folia")
+	_check("pod celownikiem: %s" % _seen(), _seen().begins_with("Kup: Folia"))
+	await _shot("folia")
+	me.interactor.looked_at.interact()
+	await _sec(0.2)
+	_check("folia w kieszeni za 60 zł, została 1", me.gear.slots[0].get("id", "") == "folia" and Company.money == 940 and Company.shop["folia"] == 1)
+	gear.request("buy", ["hak"])
+	_check("na hak nie stać", Company.money == 940 and me.gear.slots[1].is_empty())
+	gear.request("buy", ["magnetofon"])
+	_check("czego nie ma, nie da się kupić", Company.money == 940)
+	gear.request("buy", ["klej"])
+	gear.request("buy", ["klej"])
+	_check("pełne kieszenie: bez płacenia", Company.money == 660 and Company.shop["klej"] == 1)
+	Company.money = 5000
+	gear.request("buy", ["folia"])
+	me.gear.server_clear(0)
+	gear.request("buy", ["folia"])
+	_check("półka pusta", Company.shop["folia"] == 0 and Company.money == 4940)
+	me.global_position = Vector3(0, 0.1, 5)
+	await _sec(0.1)
+	gear.request("buy", ["rampa"])
+	_check("z daleka się nie kupi", Company.money == 4940)
+	Company._server_commit()
+	await _at("rampa")
+	gear.request("buy", ["rampa"])
+	await _sec(1.2)
+	var ramp: GearItem = _find("rampa")
+	_check("rampa przed graczem za 750 zł", ramp != null and Company.money == 4190)
+	await _shot("rampa")
+
+	# Zapis i powrót do Siedziby.
+	me.gear.server_clear(0)
+	await _sec(2.6)
+	var at: Vector3 = ramp.global_position
+	_check("spis: %s" % str(Company.kit.map(func(d: Dictionary) -> String: return "%s/%d" % [d["id"], d["uses"]])), Company.kit.size() == 2)
+	var stock: Dictionary = Company.shop.duplicate()
+	level.queue_free()
+	await _sec(0.3)
+	await _open()
+	await _sec(1.0)
+	_check("po powrocie ten sam towar", Company.shop == stock)
+	_check("rampa leży tam, gdzie leżała", _find("rampa") != null and _find("rampa").global_position.distance_to(at) < 0.3)
+	_check("klej z kieszeni czeka na ziemi, 5 użyć", _find("klej") != null and int(_find("klej").data["uses"]) == 5)
+	_check("i dalej tylko dwie rzeczy", gear.kit(gear.at_home).size() == 2)
+
+	# Koniec zlecenia: kurier, jednorazówka przepada, sprzęt na pace wraca z autem.
+	var van := level.get_node("Van") as Van
+	Company.money = 1000
+	gear.server_spawn({"id": "wozek", "uses": 0}, Transform3D(Basis(), Vector3(200, 1, 0)))
+	gear.server_spawn({"id": "folia", "uses": 1}, Transform3D(Basis(), Vector3(205, 1, 0)))
+	var load_ := Grabbable.new()
+	var shape := BoxMesh.new()
+	var pm := PackedScene.new()
+	var mi := MeshInstance3D.new()
+	mi.mesh = shape
+	pm.pack(mi)
+	mi.free()
+	load_.model = pm
+	add_child(load_)
+	load_.global_position = Vector3(210, 1, 0)
+	gear.tell("wheels", [load_.get_path(), "deska"])
+	van.freeze = true
+	van.global_position = Vector3(100, 0.5, 0)
+	var on_board: GearItem = gear.server_spawn({"id": "napoj", "uses": 1}, Transform3D(Basis(), van.global_position + Vector3.UP * 1.2))
+	await get_tree().physics_frame
+	on_board._cargo_van = van
+	level._park_vehicles()
+	van.freeze = false
+	gear.server_cleanup(level._at_hq)
+	load_.queue_free()
+	await _sec(1.0)
+	_check("kurier: wózek i deska za 280 zł", _find("wozek") != null and _find("deska") != null and Company.money == 720)
+	_check("folia z miasta przepadła", _find("folia") == null)
+	_check("napój wrócił na pace", _find("napoj") != null and _find("napoj").global_position.distance_to(van.global_position) < 4.0)
+
+	var old: Dictionary = Company.shop_full
+	# Prawdziwe rozliczenie zlecenia przy komputerze (bez budowania miasta).
+	var pc := level.get_node("Computer") as JobComputer
+	pc.accepted_job = pc.offers()[0]["id"]
+	pc.user_id = 1
+	pc.inside_check = Callable()
+	print("   zakończenie: „%s”" % pc.finish_blocker())
+	pc.request_finish()
+	_check("zlecenie rozliczone", pc.accepted_job == "")
+	_check("po zleceniu nowa dostawa", Company.shop_full != old)
+	await _at("")
+	await _shot("dostawa")
+
+	# Cały sprzęt naraz obok regału: nic nie wypada z pokoju.
+	for n: Node in gear.get_children():
+		if n is GearItem:
+			gear.server_remove(n as GearItem)
+	await _sec(0.2)
+	gear.server_restore(GearCatalog.ITEMS.keys().map(func(id: String) -> Dictionary: return {"id": id, "uses": 1}))
+	await _sec(2.0)
+	var out: Array[String] = []
+	for n: Node in gear.get_children():
+		if n is GearItem:
+			var p: Vector3 = (n as GearItem).global_position
+			if p.x < 9.6 or p.x > 13.8 or p.z < 5.2 or p.z > 12.8 or p.y < -0.1 or p.y > 3.0:
+				out.append("%s %v" % [(n as GearItem).id(), p])
+	_check("29 rzeczy pod ścianą, poza pokojem: %s" % str(out), out.is_empty() and gear.kit(gear.at_home).size() == 29)
+	await _shot("wszystko")
+	print("WYNIK: ", "OK" if bad == 0 else "BŁĘDY: %d" % bad)
+	DirAccess.remove_absolute(SAVE)
+	get_tree().quit(bad)
+
+
+func _open() -> void:
+	level = load("res://scenes/levels/hq.tscn").instantiate()
+	add_child(level)
+	await _sec(0.8)
+	gear = level.get_node("Gear")
+	me = Net.get_player(1)
+
+
+func _stock(ids: Array, n: int) -> void:
+	Company.shop_full = {}
+	for id: String in ids:
+		Company.shop_full[id] = n
+	Company.shop = Company.shop_full.duplicate()
+	Company._server_commit()
+
+
+## Staje przy towarze i patrzy na niego ("" = na cały regał).
+func _at(id: String) -> void:
+	var rack := get_tree().get_first_node_in_group("gear_rack") as GearRack
+	var to: Vector3 = rack.spot(id) + Vector3.UP * 0.08 if id != "" else Vector3(13.4, 1.0, 8.6)
+	me.global_position = Vector3(12.0 if id != "" else 10.2, 0.1, to.z)
+	me.velocity = Vector3.ZERO
+	await _sec(0.1)
+	var d: Vector3 = (to - me.camera.global_position).normalized()
+	me.rotation.y = atan2(-d.x, -d.z)
+	me._pitch = asin(d.y)
+	me.head.rotation.x = me._pitch
+	await _sec(0.3)
+
+
+func _seen() -> String:
+	return me.interactor.looked_at.interact_text() if me.interactor.looked_at != null else "-"
+
+
+func _shot(name_: String) -> void:
+	var a: PackedStringArray = OS.get_cmdline_user_args()
+	if a.is_empty() or DisplayServer.get_name() == "headless":
+		return
+	for i in 25:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("%s/sklep_%s.png" % [a[0], name_])
+
+
+func _find(id: String) -> GearItem:
+	for n: Node in gear.get_children():
+		if n is GearItem and (n as GearItem).id() == id and not (n as GearItem)._destroyed:
+			return n as GearItem
+	return null
+
+
+func _sec(t: float) -> void:
+	for i in maxi(roundi(t * Engine.physics_ticks_per_second), 1):
+		await get_tree().physics_frame
+
+
+func _check(what: String, ok: bool) -> void:
+	print("OK   " if ok else "ŹLE  ", what)
+	if not ok:
+		bad += 1

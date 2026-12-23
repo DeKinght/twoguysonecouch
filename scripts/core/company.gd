@@ -21,6 +21,9 @@ extends Node
 ##              przy którym naszym zleceniu (jobs_done) ostatnio ich sabotowaliśmy
 ##   hired_thief - firma, która nasłała złodzieja na następne zlecenie ("" = nikt)
 ##   war_log  - ostatnie wydarzenia wojny firm [{t, text, bad}] (Darkweb -> Konkurencja)
+##   shop     - co leży na regale w Siedzibie {id z GearCatalog: ile sztuk zostało}, shop_full = ile przyjechało;
+##              nowa losowa dostawa po każdym zleceniu
+##   kit      - kupiony sprzęt ekipy [{id, uses, tape?, xf?}] (spis robi GearWorld, xf = gdzie leży w Siedzibie)
 ##   extras   - ustawienia auta bez ceny, np. {"plate_text": "2GUY 1C"} (tekst tablicy)
 ## Kupno/montaż zgłasza stół warsztatowy (Workbench), który pilnuje, kto przy nim stoi.
 ## Spłatę kredytu i zakupy na darkwebie zgłasza komputer (request_* -> host); na razie są
@@ -31,6 +34,7 @@ signal changed
 signal review_added(review: Dictionary)
 
 const PATH: String = "user://company.cfg"
+var save_path: String = PATH            ## testy zapisują gdzie indziej, żeby nie ruszyć konta gracza
 const START_MONEY: int = 2000
 
 ## Kredyt, który wspólnicy wzięli na start (siedziba, auto, papiery). Spłacenie = cel gry.
@@ -73,6 +77,9 @@ var jobs_done: int = 0
 var rivals: Dictionary = {}
 var hired_thief: String = ""
 var war_log: Array = []
+var shop: Dictionary = {}
+var shop_full: Dictionary = {}
+var kit: Array = []
 const WAR_LOG_MAX: int = 12
 
 
@@ -157,6 +164,47 @@ func server_add_money(amount: int, label: String = "Wpływ") -> void:
 	money += amount
 	_log(label, amount)
 	_server_commit()
+
+
+# --- Sprzęt z regału --------------------------------------------------------------------------
+
+## Pusty tekst = można kupić; inaczej powód, dla którego nie.
+func gear_blocker(id: String) -> String:
+	if int(shop.get(id, 0)) <= 0:
+		return "Sprzedane. Nowa dostawa po zleceniu"
+	if money < GearCatalog.price(id):
+		return "Za mało pieniędzy (brakuje %d zł)" % (GearCatalog.price(id) - money)
+	return ""
+
+
+func server_buy_gear(id: String) -> bool:
+	if not multiplayer.is_server() or gear_blocker(id) != "":
+		return false
+	shop[id] = int(shop[id]) - 1
+	money -= GearCatalog.price(id)
+	_log("Sprzęt: %s" % GearCatalog.label(id), -GearCatalog.price(id))
+	_server_commit()
+	return true
+
+
+## Nowa dostawa na regał (po każdym zleceniu).
+func server_restock() -> void:
+	if not multiplayer.is_server():
+		return
+	_roll_shop()
+	_server_commit()
+
+
+func _roll_shop() -> void:
+	shop_full = GearCatalog.roll_stock(shop_full)
+	shop = shop_full.duplicate()
+
+
+## Spis sprzętu ekipy: sam zapis, bez rozsyłania (gracze i tak widzą rzeczy na świecie).
+func server_set_kit(list: Array) -> void:
+	if multiplayer.is_server() and list != kit:
+		kit = list
+		_save()
 
 
 # --- Kredyt --------------------------------------------------------------------------------
@@ -681,7 +729,7 @@ func _state() -> Dictionary:
 	return {"money": money, "owned": owned, "equipped": equipped, "debt": debt,
 			"history": history, "cash": cash, "stash": stash, "loot": loot, "extras": extras, "reviews": reviews,
 			"stars_hist": stars_hist, "jobs_done": jobs_done, "rivals": rivals,
-			"hired_thief": hired_thief, "war_log": war_log}
+			"hired_thief": hired_thief, "war_log": war_log, "shop": shop, "shop_full": shop_full}
 
 
 func _server_commit() -> void:
@@ -710,6 +758,8 @@ func _rpc_set_state(state: Dictionary) -> void:
 	rivals = state.get("rivals", rivals)
 	hired_thief = String(state.get("hired_thief", hired_thief))
 	war_log = state.get("war_log", war_log)
+	shop = state.get("shop", shop)
+	shop_full = state.get("shop_full", shop_full)
 	changed.emit()
 
 
@@ -717,7 +767,7 @@ func _rpc_set_state(state: Dictionary) -> void:
 
 func load_save() -> void:
 	var cfg := ConfigFile.new()
-	var ok: bool = cfg.load(PATH) == OK
+	var ok: bool = cfg.load(save_path) == OK
 	money = int(cfg.get_value("company", "money", START_MONEY)) if ok else START_MONEY
 	owned = cfg.get_value("van", "owned", {}) if ok else {}
 	equipped = cfg.get_value("van", "equipped", {}) if ok else {}
@@ -735,6 +785,11 @@ func load_save() -> void:
 	rivals = cfg.get_value("rivals", "state", {}) if ok else {}
 	hired_thief = String(cfg.get_value("rivals", "hired_thief", "")) if ok else ""
 	war_log = cfg.get_value("rivals", "war_log", []) if ok else []
+	shop = _known_gear(cfg.get_value("gear", "shop", {}) if ok else {})
+	shop_full = _known_gear(cfg.get_value("gear", "shop_full", {}) if ok else {})
+	kit = (cfg.get_value("gear", "kit", []) if ok else []).filter(func(d: Dictionary) -> bool: return GearCatalog.ITEMS.has(d.get("id", "")))
+	if shop_full.is_empty():
+		_roll_shop()
 	if not extras.has("plate_text"):
 		extras["plate_text"] = DEFAULT_PLATE
 	# Zapis z innej wersji gry: wyrzucamy części, których już nie ma w katalogu.
@@ -742,6 +797,14 @@ func load_save() -> void:
 		if UpgradeCatalog.level(cat_id, int(equipped[cat_id])).is_empty() or not owns(cat_id, int(equipped[cat_id])):
 			equipped.erase(cat_id)
 	changed.emit()
+
+
+## Zapis z innej wersji gry: bez rzeczy, których już nie ma w katalogu.
+func _known_gear(d: Dictionary) -> Dictionary:
+	for id: Variant in d.keys():
+		if not GearCatalog.ITEMS.has(id):
+			d.erase(id)
+	return d
 
 
 func _save() -> void:
@@ -761,4 +824,7 @@ func _save() -> void:
 	cfg.set_value("rivals", "state", rivals)
 	cfg.set_value("rivals", "hired_thief", hired_thief)
 	cfg.set_value("rivals", "war_log", war_log)
-	cfg.save(PATH)
+	cfg.set_value("gear", "shop", shop)
+	cfg.set_value("gear", "shop_full", shop_full)
+	cfg.set_value("gear", "kit", kit)
+	cfg.save(save_path)
