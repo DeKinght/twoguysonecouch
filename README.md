@@ -29,7 +29,7 @@ ui/hud_compass.gd         Kompas u góry: ikonki Siedziby, odbioru, dostawy i bu
 ```
 
 ## Sterowanie
-WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, R (trzymaj) + mysz obracanie trzymanej rzeczy (kółko: przechył), PPM (przytrzymaj i puść, trzymając mebel) rzut, kółko myszy odległość, B popchnij kumpla, H (trzymaj) koło emotek, Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran.
+WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, R (trzymaj) + mysz obracanie trzymanej rzeczy (kółko: przechył), PPM (przytrzymaj i puść, trzymając mebel) rzut, kółko myszy odległość, 1/2 sprzęt z kieszeni, G wyrzuć sprzęt, F popchnij kumpla, X padnij, H (trzymaj) koło emotek, Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran.
 
 Auto: E patrząc na drzwi kabiny = wsiądź (kierowca po lewej, pasażer po prawej), E patrząc na tył paki = otwórz/zamknij
 (otwarte drzwi robią za rampę). W aucie: W gaz, S hamulec / wsteczny,
@@ -56,8 +56,8 @@ A/D skręt, Spacja ręczny, V kamera (zza auta / znad maski), Shift nitro, E wys
 - Potknięcie (`Player.stumble()`): 0,55 s zachwiania - 30% sterowania, kopnięcie, przechył kamery, przedmiot
   zostaje w rękach. Samo nigdy nie przewraca. Dźwięk: `assets/audio/player/stumble*.wav`
   (bez pliku - stęknięcie z popchnięcia). Wszystkie progi w grupie „Chaos” (`player.gd`).
-- **Zawsze przewraca** tylko: popchnięcie B, zderzenie z graczem, który też na nas biegnie (zbliżanie od 9 m/s), potrącenie
-  autem / vanem i upadek z wysoka (oraz G na życzenie).
+- **Zawsze przewraca** tylko: popchnięcie F, zderzenie z graczem, który też na nas biegnie (zbliżanie od 9 m/s), potrącenie
+  autem / vanem i upadek z wysoka (oraz X na życzenie).
 - **Uderzenie** (`Player.take_hit()`, od hosta `request_hit()`): 10% szansy na glebę (`knock_chance`, suwak w F4),
   inaczej zachwianie. Losuje właściciel postaci; w trakcie zachwiania kolejne uderzenia się nie liczą.
 - Co uderza / potyka (wykrywa właściciel postaci):
@@ -75,7 +75,7 @@ A/D skręt, Spacja ręczny, V kamera (zza auta / znad maski), Shift nitro, E wys
   ~35 kg (wolniej, bez sprintu, szarpie). Złapany leży, dopóki go trzymają; po swoim czasie leżenia może się
   wyrwać Spacją (potem 2 s spokoju). Kapsuła przeskakuje do ragdolla, gdy ten jest wyżej/niżej albo za przeszkodą
   (np. wrzucony na pakę), więc wstaje się tam, gdzie się leży.
-- **G - padnij**: ragdoll na żądanie. **B w biegu** (> 5 m/s): kumpel leci w powietrze i leży 0,5 s dłużej.
+- **X - padnij**: ragdoll na żądanie. **F w biegu** (> 5 m/s): kumpel leci w powietrze i leży 0,5 s dłużej.
   **Skok na głowę** kumpla: odbicie w górę, a on dostaje uderzenie.
 - **Strojenie na żywo - F4** (`scripts/core/chaos_tuning.gd`, autoload `ChaosTuning`): panel z suwakami
   dla ~30 parametrów ruchu, noszenia, gleby, potknięć i zderzeń. Zmiana działa od razu na wszystkie postacie
@@ -84,6 +84,19 @@ A/D skręt, Spacja ręczny, V kamera (zza auta / znad maski), Shift nitro, E wys
   domyślne w skryptach, „Domyślne” wszystko cofa. Nowy parametr = wiersz w `ChaosTuning.PARAMS`.
 - Sieć: ragdoll liczy się u każdego osobno; właściciel wysyła tylko pozycję miednicy (`net_hips`), a cudze kopie
   są do niej przyciągane sprężyną (przy > 4 m różnicy - przesuwane).
+
+## Ruch robotnika (`scripts/player/worker_motion.gd`)
+Klip daje tylko postawę (stanie, noszenie, kucanie), a resztę liczy na żywo `WorkerMotion`: kroki z IK stóp, kołysanie, zamach rąk,
+obrót w miejscu, lot i lądowanie, sięganie do niesionej rzeczy, gesty (`ACTS`: popchnięcie, rzut, użycie, potknięcie, oberwanie)
+i odruchy przy staniu (`FIDGETS`). Nic nie leci po sieci: każdy gracz liczy to z ruchu, który widzi.
+- Sprawdzian: `godot --headless --path . res://tools/preview/anim_check.tscn` (stopy na podłodze, poślizg).
+- Klatki: `anim_check.tscn` i `anim_sheet.tscn` (gesty, bok, tył, spadanie) z katalogiem po `--`, potrzebują okna.
+- Ręce nie wchodzą w ciało: po ułożeniu pozy dłonie, przedramiona i łokcie są wypychane na powierzchnię (`WorkerShape`, mapa
+  kształtu z `tools/characters/worker_shape.py`), a dłonie od siebie nawzajem. Kolana to zawiasy, kostka ma ograniczenie, w bok krok dostawny.
+- Siatka: `worker_parts.py` -> `worker_weights.py` -> `worker_armpit.py` (rozcina zrośnięte pachy, wszywa klin, porządkuje wagi) -> `worker_shape.py`.
+- Sprawdzian siatki: `mesh_dump.tscn -- pozy.json`, potem `mesh_check.py` (rozciągnięcia, przenikanie) i `leg_check.py` (skręt nóg).
+  Zbliżenia dowolnej chwili: `pose_shots.tscn -- <katalog> emote_dance@3.6@25`. Wszystko w `tools/preview`.
+- Kolory z garderoby shader dodaje do malowanej tekstury oryginału; domyślny strój to dokładnie ta tekstura.
 
 ## Emotki (`scripts/player/emotes.gd`, `scripts/player/emotes/`)
 Trzymaj **H**: koło emotek (`ui/emote_wheel.gd`), myszą wskazujesz, puszczasz H (albo LPM) = emotka. Na czas emotki
@@ -96,13 +109,17 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
   głową, „aaah”, beknięcie (zielonkawa chmurka), otarcie wąsa przedramieniem, zgniecenie puszki o kask i rzut przez
   ramię. Puszka to bryła fizyczna, brzęczy o podłogę (maks. 30 na mapie). Etykieta „Loose Load”:
   `assets/textures/emotes/beer_label.png` (2:1, owija walec - podmiana pliku = nowa etykieta).
-- Ręce w emotkach ustawia się kierunkami łokcia i przedramienia (`EmoteSmoke._pose`), nie kątami - łokieć zostaje
-  poza brzuchem. Palce robotnika zaciskają się z metadanych animacji `grip` (`CharacterModel._retarget_grip`).
-- Nowa emotka: podklasa `EmoteFx` z `build_animation()` (animacja proceduralna jak w `CharacterModel`) i efektami
-  zależnymi od czasu `t`, wpis w `Emotes.LIST` (z `"fx"`) i w `CharacterModel._emote_animations()`.
-- Podgląd bez gry (klatki do PNG): `godot --windowed --resolution 640x720 --path . -s tools/emote_preview.gd -- smoke <katalog> --front|--side|--face [czasy]`.
+- Pozostałe: Cześć, Taniec (własna muzyczka, nutki), Kierownik (gwizdek), Bez faktury (liczy banknoty), Drzemka (kładzie się
+  i chrapie), Sikanie (kałuża), Pierd, Dłubanie. Klient reaguje na każdą (`JobClient.on_emote`, `ClientLines`).
+- Pozy są w `scripts/player/worker_emotes.gd`: funkcje czasu, które podają, gdzie mają być dłonie, stopy i tułów. Punkt można
+  przypiąć do głowy (`on_head`), więc puszka i papieros trafiają w usta także przy odchylonej głowie.
+- Nowa emotka: funkcja i długość w `WorkerEmotes`, podklasa `EmoteFx` z rekwizytami i dźwiękiem, wpis w `Emotes.LIST`.
+- Podgląd klatek: `godot --path . --resolution 400x400 --fixed-fps 30 res://tools/preview/emote_sheet.tscn -- <katalog> <id>`.
+- Sprawdzian: `godot --headless --path . --fixed-fps 60 res://tools/preview/emote_check.tscn [-- id]` (czas, podłoga, szarpnięcia).
+- Jedna klatka z wybranej strony: `godot --windowed --resolution 640x720 --path . -s tools/emote_preview.gd -- smoke <katalog> --side 3.2`.
 - Dźwięki: `assets/audio/emotes/*.wav` z ElevenLabs (`tools/audio/elevenlabs_sfx.py`, prompty w
   `tools/audio/emote_sounds.sh`), przycięte `tools/audio/process_sfx.py trim`. Nazwa pliku = nazwa w `play("...")`.
+  Dźwięki nowszych emotek liczy `tools/audio/emote_synth.py`.
 - Sieć: start/koniec wysyła właściciel (`Player.rpc_emote`), rekwizyty i dym liczy każdy gracz u siebie.
 
 ## Auto (`scenes/vehicles/van.tscn`, `scripts/vehicles/van.gd`)
@@ -139,6 +156,10 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
 - Czy ładunek przeżywa jazdę: `godot --headless --path . --fixed-fps 60 res://tools/preview/cargo_check.tscn` (uruchom po zmianach w kolizjach auta albo rzeczy).
 - Czy przez każde drzwi w domach ze zleceń da się wejść: `tools/preview/house_door_check.tscn` (uruchom po zmianie mebli, okien albo drzwi).
 - Dojście do towaru w sklepie sprawdza `tools/preview/shop_reach_check.tscn` (uruchom po przestawieniu mebli).
+
+- Pierwsze zlecenie nowej firmy prowadzi karteczka `ui/hud_guide.gd` (krok wynika ze stanu gry, po rozliczeniu znika).
+- Modele z naszego generatora rysują się z obu stron (`scripts/core/two_sided.gd`), bo miejscami są wywrócone na lewą stronę.
+  Dziury w modelach wykrywa `tools/preview/face_check.tscn` (potrzebuje okna).
 
 ## Mapa i modele
 Mapę (lista `Net.LEVELS`) wybiera się w menu na stronie testu lokalnego; zwykła gra zawsze zaczyna w Siedzibie. Mebel do noszenia: wstaw `grabbable.tscn`,
@@ -302,7 +323,7 @@ zespołowe (Polska Punktualność, Ekipa Marzeń, Ekipa Remontowa).
 - **na hoście** (`server_add` / `server_max`): przeniesione kg, noszenie w pojedynkę, puszczenie
   wspólnego mebla, rzuty, zniszczone meble (`Grabbable`), dzwony i drift busem (`Van`),
   potrącenia (`Van`, `TrafficCar` - `Player.request_knockdown` zwraca, czy przewrócenie poszło),
-  popchnięcia B (`Player._server_shove`);
+  popchnięcia F (`Player._server_shove`);
 - **przy rozliczeniu** (`AwardTracker.server_finish`, woła `JobComputer._server_finish`): szkody
   w zł z `Ledger`, dowiezione i postawione na konturze (`JobSession.credit_by_peer` - liczy się
   ostatni trzymający). Host prosi klientów o ich statystyki (czeka max 1,5 s), losuje remisy,

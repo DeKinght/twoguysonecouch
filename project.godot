@@ -26,6 +26,7 @@ config/windows_native_icon="res://icon.ico"
 
 InputSetup="*res://scripts/core/input_setup.gd"
 Settings="*res://scripts/core/settings.gd"
+TwoSided="*res://scripts/core/two_sided.gd"
 Net="*res://scripts/net/net.gd"
 Ledger="*res://scripts/core/damage_ledger.gd"
 AwardTracker="*res://scripts/core/award_tracker.gd"

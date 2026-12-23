@@ -7,6 +7,10 @@ signal changed
 
 const PATH: String = "user://settings.cfg"
 
+## Zmiana domyślnych klawiszy: zapis ze starszą wersją nie przywraca starych (akcja -> dawny klawisz).
+const KEYS_VERSION: int = 2
+const MOVED_KEYS: Dictionary = {"shove": "key:66", "flop": "key:71"}
+
 ## Akcje do przypisania w ustawieniach: [nazwa akcji, opis].
 const ACTIONS: Array = [
 	["move_forward", "Do przodu"],
@@ -22,6 +26,7 @@ const ACTIONS: Array = [
 	["interact", "Użyj (drzwi, brama, auto)"],
 	["pocket_1", "Kieszeń 1: wyjmij / schowaj sprzęt"],
 	["pocket_2", "Kieszeń 2: wyjmij / schowaj sprzęt"],
+	["drop_gear", "Wyrzuć sprzęt z ręki albo kieszeni"],
 	["shove", "Popchnij kumpla"],
 	["flop", "Padnij (ragdoll)"],
 	["fork_up", "Widły w górę (wózek widłowy)"],
@@ -141,7 +146,7 @@ func _make_buses() -> void:
 ## dodaniu do drzewa - dlatego sprawdzamy klatkę później). Ręcznie ustawiona szyna zostaje.
 func _on_node_added(node: Node) -> void:
 	if node is AudioStreamPlayer or node is AudioStreamPlayer3D or node is AudioStreamPlayer2D:
-		_assign_bus.call_deferred(node)
+		_assign_bus_id.call_deferred(node.get_instance_id())  # do końca klatki węzeł może zniknąć
 
 
 ## Odtwarzacze, które dostają dźwięk dopiero przy odtwarzaniu (np. kroki z losową wersją) -
@@ -165,6 +170,12 @@ func _check_pending_buses(delta: float) -> void:
 		elif node != null:
 			_assign_bus(node)
 	_pending_bus = still
+
+
+func _assign_bus_id(id: int) -> void:
+	var node := instance_from_id(id) as Node
+	if node != null:
+		_assign_bus(node)
 
 
 func _assign_bus(node: Node) -> void:
@@ -402,6 +413,7 @@ func _save() -> void:
 	cfg.set_value("game", "traffic_level", traffic_level)
 	cfg.set_value("player", "look", look)
 	cfg.set_value("player", "save_slot", save_slot)
+	cfg.set_value("input", "version", KEYS_VERSION)
 	for entry: Array in ACTIONS:
 		var action: String = entry[0]
 		var parts: PackedStringArray = []
@@ -429,6 +441,8 @@ func _load() -> void:
 	for entry: Array in ACTIONS:
 		var action: String = entry[0]
 		if not cfg.has_section_key("input", action):
+			continue
+		if int(cfg.get_value("input", "version", 1)) < KEYS_VERSION and str(cfg.get_value("input", action)) == MOVED_KEYS.get(action, ""):
 			continue
 		var events: Array[InputEvent] = []
 		for s: String in str(cfg.get_value("input", action)).split(",", false):

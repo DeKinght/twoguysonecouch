@@ -6,7 +6,7 @@ extends EmoteFx
 
 const LENGTH: float = 9.7
 
-# Oś czasu [s] - animacja (build_animation) i efekty muszą się zgadzać.
+# Oś czasu [s] - pozy (WorkerEmotes) i efekty muszą się zgadzać.
 const T_CIG_OUT: float = 0.6       ## papieros pojawia się w dłoni (kieszeń)
 const T_TO_LIPS: float = 1.25      ## papieros w ustach
 const T_LIGHTER_OUT: float = 1.85  ## zapalniczka w dłoni
@@ -27,12 +27,12 @@ const T_FLICK: float = 8.66        ## pstryknięcie kiepa
 const MAX_BUTTS: int = 40
 
 ## Wymiary papierosa [m] (lekko przesadzone, żeby było go widać).
-const CIG_RADIUS: float = 0.0068
-const FILTER_LEN: float = 0.028
-const PAPER_LEN: float = 0.072
+const CIG_RADIUS: float = 0.0115
+const FILTER_LEN: float = 0.042
+const PAPER_LEN: float = 0.108
 ## Gdzie są usta względem kości głowy (w osiach postaci, poza spoczynkowa).
-const MOUTH_OFFSET: Vector3 = Vector3(0.03, 0.05, -0.2)
-const NOSE_OFFSET: Vector3 = Vector3(0.0, 0.135, -0.19)
+const MOUTH_OFFSET: Vector3 = Vector3(0.03, 0.06, -0.285)
+const NOSE_OFFSET: Vector3 = Vector3(0.0, 0.14, -0.31)
 ## Siła pstryknięcia kiepa [m/s].
 const FLICK_SPEED: float = 7.5
 const FLICK_UP: float = 2.4
@@ -110,8 +110,9 @@ func update(prev: float, t: float) -> void:
 	var cig_visible: bool = t >= T_CIG_OUT and t < T_FLICK and not _cig_gone
 	_cig.visible = cig_visible
 	if cig_visible:
-		var in_mouth: bool = t >= T_TO_LIPS and t < T_TAKE
-		_cig.global_transform = place(_at_mouth if in_mouth else _at_hand)
+		# W ustach także przy zaciąganiu - dłoń wtedy tylko go przytrzymuje, więc nie mija warg.
+		var lips: float = maxf(WorkerEmotes.on(t, T_TO_LIPS - 0.12, T_DRAG1_END + 0.12, 0.12), WorkerEmotes.on(t, T_DRAG2 - 0.12, T_DRAG2_END + 0.12, 0.12))
+		_cig.global_transform = place(_at_hand).interpolate_with(place(_at_mouth), lips)
 		_set_paper(_paper_len(t))
 	var lit: bool = cig_visible and t >= T_LIT
 	_ember.visible = lit
@@ -313,83 +314,7 @@ func _spawn_butt(from: Transform3D, velocity: Vector3, flicked: bool) -> void:
 
 ## Kąty jak w CharacterModel (stopnie, X/Y/Z): +X na ramieniu = do przodu, +X na przedramieniu
 ## = zgięcie łokcia, +X na głowie = odchylenie do tyłu, -X na kręgosłupie = pochylenie.
-static func build_animation(m: CharacterModel) -> Animation:
-	var base: Dictionary = {
-		"UpperArm.L": Vector3(0, 0, -6), "UpperArm.R": Vector3(0, 0, 6),
-		"LowerArm.L": Vector3(12, 0, 0), "LowerArm.R": Vector3(12, 0, 0),
-		"Hand.R": Vector3.ZERO, "Hand.L": Vector3.ZERO,
-		"Head": Vector3.ZERO, "Neck": Vector3.ZERO, "Chest": Vector3.ZERO, "Spine": Vector3.ZERO,
-	}
-	# Ręce ustawiane kierunkami (łokieć: u, przedramię: f, w osiach postaci) - patrz _pose.
-	# Robotnik ma krótkie ręce i duży brzuch: łokcie zawsze idą w bok i do przodu, a do ust
-	# sięga głównie pochylenie i obrót głowy, nie ręka.
-	var l_rest: Array = [Vector3(-0.32, -0.94, 0.05), Vector3(-0.2, -0.93, -0.3), Vector3.ZERO]
-	var torso_drag: Dictionary = {"Spine": Vector3(-6, 0, 0), "Chest": Vector3(-3, 14, 0),
-			"Neck": Vector3(-2, -8, 0), "Head": Vector3(-3, -14, -8)}
-	var torso_light: Dictionary = {"Spine": Vector3(-6, 0, 0), "Chest": Vector3(-4, 0, 0),
-			"Neck": Vector3(-4, 0, 0), "Head": Vector3(-6, 0, 0)}
-	var torso_exhale: Dictionary = {"Head": Vector3(20, 0, 0), "Chest": Vector3(7, 0, 0), "Spine": Vector3(3, 0, 0)}
-	var r_pocket: Array = [Vector3(0.42, -0.9, 0.1), Vector3(0.18, -0.95, -0.25), Vector3(10, 0, 0)]
-	var r_mouth: Array = [Vector3(0.62, -0.42, -0.66), Vector3(-0.76, 0.1, -0.64), Vector3(-20, 0, 0)]
-	var r_hold: Array = [Vector3(0.5, -0.82, -0.27), Vector3(-0.08, 0.35, -0.93), Vector3(-20, 0, 0)]
-	var r_light: Array = [Vector3(0.58, -0.45, -0.68), Vector3(-0.72, 0.04, -0.69), Vector3(-10, 0, 0)]
-	var l_light: Array = [Vector3(-0.58, -0.45, -0.68), Vector3(0.72, 0.04, -0.69), Vector3.ZERO]
-	var r_windup: Array = [Vector3(0.42, -0.3, -0.86), Vector3(0.05, 0.75, -0.66), Vector3(-50, 0, 0)]
-	var r_flick: Array = [Vector3(0.35, -0.15, -0.92), Vector3(0.08, 0.1, -0.99), Vector3(40, 0, 0)]
 
-	var pocket: Dictionary = _pose({}, r_pocket, l_rest)
-	var mouth: Dictionary = _pose(torso_drag, r_mouth, l_rest)
-	var hold: Dictionary = _pose({}, r_hold, l_rest)
-	var hold_exhale: Dictionary = _pose(torso_exhale, r_hold, l_rest)
-	var hold_nose: Dictionary = _pose({"Head": Vector3(-8, 0, 0)}, r_hold, l_rest)
-	var light: Dictionary = _pose(torso_light, r_light, l_light)
-	var strike: Dictionary = _with(light, {"Hand.R": Vector3(5, 0, 0)})
-	var windup: Dictionary = _pose({"Chest": Vector3(0, 10, 0)}, r_windup, l_rest)
-	var flick: Dictionary = _pose({"Chest": Vector3(-4, -8, 0)}, r_flick, l_rest)
-	var pocket_up: Dictionary = _pose({"Head": Vector3(4, 0, 0)}, r_pocket, l_rest)
-
-	var keys: Array = [
-		[0.0, {}],
-		[0.45, pocket],
-		[T_CIG_OUT + 0.1, pocket],
-		[T_TO_LIPS, mouth],
-		[T_TO_LIPS + 0.2, mouth],
-		[T_LIGHTER_OUT, pocket],
-		[T_LIGHTER_OUT + 0.15, pocket],
-		[2.5, light],
-		[T_FAIL - 0.05, light],
-		[T_FAIL + 0.08, strike],
-		[T_FLAME - 0.05, light],
-		[T_FLAME + 0.08, strike],
-		[T_FLAME_OFF, light],
-		[T_LIGHTER_IN, pocket_up],
-		[4.15, pocket],
-		[T_TAKE, mouth],
-		[T_DRAG1_END, mouth],
-		[T_EXHALE - 0.1, hold],
-		[T_EXHALE + 0.25, hold_exhale],
-		[T_EXHALE_END + 0.6, hold_exhale],
-		[7.1, hold],
-		[T_DRAG2, mouth],
-		[T_DRAG2_END, mouth],
-		[T_NOSE + 0.1, hold_nose],
-		[8.45, windup],
-		[T_FLICK - 0.06, windup],
-		[T_FLICK + 0.04, flick],
-		[T_FLICK + 0.35, flick],
-		[LENGTH - 0.15, {}],
-		[LENGTH, {}],
-	]
-	var rots: Dictionary = {}
-	for bone: String in base:
-		var track: Array = []
-		for k: Array in keys:
-			track.append([k[0], (k[1] as Dictionary).get(bone, base[bone])])
-		rots[bone] = track
-	# Lekki oddech w miejscu (biodra minimalnie w dół i w górę).
-	var hips: Array = [[0.0, Vector3.ZERO], [LENGTH * 0.25, Vector3(0, -0.008, 0)], [LENGTH * 0.5, Vector3.ZERO],
-			[LENGTH * 0.75, Vector3(0, -0.008, 0)], [LENGTH, Vector3.ZERO]]
-	return m._make(LENGTH, rots, hips, false)
 
 
 static func _with(a: Dictionary, b: Dictionary) -> Dictionary:

@@ -314,7 +314,7 @@ func _home_spot(id: String) -> Transform3D:
 		if not _in_wall(at + Vector3.UP * (box.size.y * 0.5 + 0.05), box.size) and not get_children().any(func(n: Node) -> bool:
 				if not n is GearItem or (n as GearItem)._destroyed:
 					return false
-				var size: Vector3 = GearCatalog.bounds(GearCatalog.info((n as GearItem).data["id"])["model"]).size
+				var size: Vector3 = (n as GearItem).size  # nie z katalogu: piłeczki i przebrania kanapy w nim nie ma
 				return mine.intersects(AABB((n as GearItem).global_position - size * 0.5, size))):
 			break
 	return Transform3D(Basis(), at + Vector3.UP * (box.size.y * 0.5 + 0.05))

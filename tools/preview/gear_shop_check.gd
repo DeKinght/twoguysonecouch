@@ -158,6 +158,10 @@ func _ready() -> void:
 				out.append("%s %v" % [(n as GearItem).id(), p])
 	_check("29 rzeczy pod ścianą, poza pokojem: %s" % str(out), out.is_empty() and gear.kit(gear.at_home).size() == 29)
 	await _shot("wszystko")
+	# Piłeczki i przebrania kanapy nie ma w katalogu, a kurier szuka miejsca obok nich (kiedyś wywalało to koniec zlecenia).
+	var world_: GearWorld = GearWorld.of(get_tree())
+	world_.server_spawn({"id": GearItem.BALL, "by": 1}, Transform3D(Basis(), world_.home + Vector3.UP * 0.2))
+	_check("kurier znajduje miejsce obok piłeczki", world_._home_spot("wozek").origin.is_finite())
 	print("WYNIK: ", "OK" if bad == 0 else "BŁĘDY: %d" % bad)
 	DirAccess.remove_absolute(SAVE)
 	get_tree().quit(bad)

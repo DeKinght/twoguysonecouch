@@ -1169,7 +1169,7 @@ func on_emote(player: Player, id: String) -> void:
 		return
 	var inside: bool = _nav() != null and _nav().is_inside(player.global_position)
 	var delta: float = {"pee": -14.0, "fart": -5.0, "nap": -6.0, "beer": -3.0, "smoke": -2.0 if not inside else -5.0,
-			"boss": -1.0, "cash": 1.0, "nose": -2.0}.get(id, 0.0)
+			"boss": -1.0, "cash": 1.0, "nose": -2.0, "wave": 1.0, "dance": 1.0}.get(id, 0.0)
 	match trait_id:
 		"gadula":
 			if id == "beer":
@@ -1185,6 +1185,8 @@ func on_emote(player: Player, id: String) -> void:
 		"nerwus":
 			if id in ["nap", "boss"]:
 				delta *= 2.0
+			elif id == "dance":
+				delta = -3.0
 	var key: String = "emote_" + id
 	if delta >= 0.0:
 		_set_mood(mood + delta)

@@ -76,7 +76,11 @@ func _letter() -> void:
 	add_child(dim)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.theme = UITheme.get_theme()
+	center.theme = UITheme.menu_theme()
+	ComputerScreen.set_cursor(true)
+	var clicks := ClickSounds.new()
+	clicks.cursor = true
+	add_child(clicks)
 	add_child(center)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 22)
@@ -158,6 +162,11 @@ func _letter() -> void:
 	tw.tween_property(stamp, "modulate:a", 1.0, 0.05)
 	tw.parallel().tween_property(stamp, "scale", Vector2.ONE, 0.14).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tw.tween_callback(func() -> void: _sound("res://assets/audio/sprzet/bonk.wav"))
+
+
+func _exit_tree() -> void:
+	if kind != "night":
+		ComputerScreen.set_cursor(get_tree().get_first_node_in_group("summary") != null)
 
 
 func _close() -> void:

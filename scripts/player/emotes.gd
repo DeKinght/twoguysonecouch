@@ -12,16 +12,18 @@ extends Node3D
 const LIST: Array[Dictionary] = [
 	{"id": "smoke", "name": "Fajka", "fx": "EmoteSmoke"},
 	{"id": "beer", "name": "Browar", "fx": "EmoteBeer"},
-	{"id": "pee", "name": "Sikanie"},
-	{"id": "nap", "name": "Drzemka"},
-	{"id": "boss", "name": "Kierownik"},
-	{"id": "fart", "name": "Pierd"},
-	{"id": "cash", "name": "Bez faktury"},
-	{"id": "nose", "name": "Dłubanie"},
+	{"id": "wave", "name": "Cześć", "fx": "EmoteWave"},
+	{"id": "dance", "name": "Taniec", "fx": "EmoteDance"},
+	{"id": "boss", "name": "Kierownik", "fx": "EmoteBoss"},
+	{"id": "cash", "name": "Bez faktury", "fx": "EmoteCash"},
+	{"id": "nap", "name": "Drzemka", "fx": "EmoteNap"},
+	{"id": "pee", "name": "Sikanie", "fx": "EmotePee"},
+	{"id": "fart", "name": "Pierd", "fx": "EmoteFart"},
+	{"id": "nose", "name": "Dłubanie", "fx": "EmoteNose"},
 ]
 const SOUND_DIR: String = "res://assets/audio/emotes/"
 ## Dźwięki powtarzane (łyki) - za każdym razem trochę inna wysokość.
-const RANDOM_PITCH: Array[String] = ["gulp"]
+const RANDOM_PITCH: Array[String] = ["gulp", "bill", "clap", "fart", "pop"]
 
 ## Kamera emotki: odległość [m], wysokość punktu, na który patrzy, początkowy kąt
 ## (0 = za plecami, PI = przodem do postaci).

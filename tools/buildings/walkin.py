@@ -10,7 +10,9 @@ Układ współrzędnych jak w grze: front = -Z, środek działki = początek uk�
 """
 import json
 import math
+import os
 import struct
+import sys
 import zlib
 
 import numpy as np
@@ -606,6 +608,9 @@ class Walk(Geo):
         with open(path, "wb") as f:
             f.write(struct.pack("<III", 0x46546C67, 2, 28 + len(js) + len(bin_)))
             f.write(struct.pack("<II", len(js), 0x4E4F534A) + js + struct.pack("<II", len(bin_), 0x004E4942) + bin_)
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "furniture"))
+        import fix_faces
+        fix_faces.fix(path)      # bez ścianek, przez które widać na wylot
         tr = sum(len(v) for v in self.tri.values()) // 3 + sum(len(v) for v in self.mat.values()) // 3
         print(f"{self.name}: {tr} trójkątów, {len(mats)} materiałów, {len(self.boxes)} kolizji")
 

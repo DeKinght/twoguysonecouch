@@ -116,6 +116,9 @@ func _ready() -> void:
 	_vehicle_hud.player = get_parent() as Player
 	_vehicle_hud.make_keycap = _keycap
 	_root.add_child(_vehicle_hud)
+	var guide := HudGuide.new()  # pierwsze zlecenie nowej firmy: co teraz
+	guide.player = get_parent() as Player
+	_root.add_child(guide)
 	var notebook := Notebook.new()
 	_root.add_child(notebook)
 	var stunts := HudStunts.new()
@@ -672,6 +675,7 @@ func _refresh_help() -> void:
 		[Settings.event_text("throw"), "rzuć"],
 		[Settings.event_text("interact"), "użyj"],
 		["%s / %s" % [Settings.event_text("pocket_1"), Settings.event_text("pocket_2")], "sprzęt"],
+		[Settings.event_text("drop_gear"), "wyrzuć"],
 		[Settings.event_text("shove"), "popchnij"],
 		[Settings.event_text("flop"), "padnij"],
 		[Settings.event_text("emote"), "emotki"],

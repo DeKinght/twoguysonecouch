@@ -83,10 +83,19 @@ var ragdoll: Ragdoll
 ## Obrót głowy w lewo/prawo [rad] dokładany po animacji (np. rozglądanie się w aucie).
 var look_yaw: float = 0.0
 const MAX_HEAD_YAW: float = deg_to_rad(80.0)
+## Pochylenie głowy [rad], + = w górę: tam, gdzie patrzy gracz. Część bierze szyja, żeby głowa nie łamała się w karku.
+var look_pitch: float = 0.0
+const MAX_HEAD_UP: float = deg_to_rad(42.0)
+const MAX_HEAD_DOWN: float = deg_to_rad(48.0)
+const NECK_PART: float = 0.35
 
 ## Trwająca emotka ("" = brak). Dopóki jest ustawiona, update_state nie zmienia animacji
 ## (poza przewróceniem i siedzeniem). Ustawia ją Emotes przez play_emote / stop_emote.
 var emote: String = ""
+## Kroki, zamach rąk, gesty - liczone na żywo i nakładane na animację (tylko robotnik).
+var motion: WorkerMotion
+## Player podaje prawdziwą prędkość i obrót; bez tego (podglądy) postać idzie przed siebie.
+var guided: bool = false
 
 var _mesh_instance: MeshInstance3D
 var _state: String = ""
@@ -130,7 +139,14 @@ func set_render_layers(mask: int) -> void:
 
 ## speed: prędkość pozioma [m/s], crouch: 0..1, holding: niesie coś, seated: siedzi w aucie.
 func update_state(speed: float, crouch: float, on_floor: bool, down: bool, holding: bool, seated: bool) -> void:
-	if emote != "" and not down and not seated:
+	if motion != null:
+		if not guided:
+			motion.velocity = Vector3(0, 2.0 if not on_floor else 0.0, -speed)
+		motion.on_floor = on_floor
+		motion.crouch = crouch
+		motion.holding = holding
+		motion.active = (emote == "" or emote == motion.emote) and not down and not seated
+	if emote != "" and not down and not seated and (motion == null or motion.emote != emote):
 		anim.speed_scale = 1.0
 		return  # animacja emotki gra do końca (albo do stop_emote)
 	var state: String
@@ -150,6 +166,11 @@ func update_state(speed: float, crouch: float, on_floor: bool, down: bool, holdi
 		state = "walk"
 	else:
 		state = "idle"
+	if motion != null and not down and not seated:
+		# Nogi, ręce w ruchu i lot dokłada WorkerMotion - klip daje tylko postawę.
+		play_state("crouch" if crouch > 0.5 else ("carry" if holding else "idle"))
+		anim.speed_scale = 1.0
+		return
 	if _imported != null:
 		_update_imported(state, speed)
 		return
@@ -165,11 +186,27 @@ func update_state(speed: float, crouch: float, on_floor: bool, down: bool, holdi
 
 ## Po nałożeniu animacji: dokręcamy głowę w stronę, w którą patrzy gracz (z limitem szyi).
 func _apply_look() -> void:
+	if motion != null:
+		motion.apply()
+	if absf(look_pitch) > 0.001 and _state != "fall" and (emote == "" or motion != null and motion.emote != ""):
+		var pitch: float = clampf(look_pitch, -MAX_HEAD_DOWN, MAX_HEAD_UP)
+		_tilt(skeleton.find_bone(bone_name("Neck")), pitch * NECK_PART)
+		_tilt(skeleton.find_bone(_head_bone), pitch * (1.0 - NECK_PART))
 	if absf(look_yaw) < 0.001:
 		return
 	var head: int = skeleton.find_bone(_head_bone)
 	var yaw: float = clampf(wrapf(look_yaw, -PI, PI), -MAX_HEAD_YAW, MAX_HEAD_YAW)
 	skeleton.set_bone_pose_rotation(head, Quaternion(Vector3.UP, yaw) * skeleton.get_bone_pose_rotation(head))
+
+
+## Pochyla kość wokół poprzecznej osi postaci (niezależnie od tego, jak ustawiły ją animacja i rodzic).
+func _tilt(bone: int, angle: float) -> void:
+	if bone < 0:
+		return
+	var side := Vector3.RIGHT if _imported == null else Vector3.LEFT  # model z pliku patrzy w +Z
+	var parent: int = skeleton.get_bone_parent(bone)
+	var axis: Vector3 = side if parent < 0 else skeleton.get_bone_global_pose(parent).basis.orthonormalized().inverse() * side
+	skeleton.set_bone_pose_rotation(bone, Quaternion(axis.normalized(), angle) * skeleton.get_bone_pose_rotation(bone))
 
 
 func play_state(state: String) -> void:
@@ -182,6 +219,9 @@ func play_state(state: String) -> void:
 ## Emotka od początku (animacja "emote_<nazwa>", bez pętli).
 func play_emote(emote_name: String) -> void:
 	emote = emote_name
+	if motion != null and WorkerEmotes.has(emote_name):
+		motion.start_emote(emote_name)
+		return
 	_state = "emote_" + emote_name
 	anim.speed_scale = 1.0
 	anim.play(_clips.get(_state, _state), 0.25)
@@ -191,10 +231,15 @@ func play_emote(emote_name: String) -> void:
 ## Koniec emotki: następne update_state wybierze zwykłą animację.
 func stop_emote() -> void:
 	emote = ""
+	if motion != null and motion.emote != "":
+		motion.start_emote("")
+		return
 	_state = ""
 
 
 func has_emote(emote_name: String) -> bool:
+	if motion != null and WorkerEmotes.has(emote_name):
+		return true
 	var state: String = "emote_" + emote_name
 	return anim != null and anim.has_animation(_clips.get(state, state))
 
@@ -431,11 +476,9 @@ func _anim_jump() -> Animation:
 	})
 
 
-## Animacje emotek (proceduralne, jak reszta) - każda emotka ma je w swoim skrypcie efektów.
+## Emotki z własnym klipem (pozostałe układa na żywo WorkerEmotes).
 func _emote_animations() -> Dictionary:
 	return {
-		"smoke": EmoteSmoke.build_animation(self),
-		"beer": EmoteBeer.build_animation(self),
 		"pocket": Pocketing.build_animation(self),  # lepkie ręce (nie ma jej w kole emotek)
 	}
 
@@ -466,6 +509,8 @@ func _setup_imported(path: String) -> void:
 	add_child(_imported)
 	skeleton = _imported.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	_head_bone = MIXAMO_BONES["Head"]
+	motion = WorkerMotion.new()
+	motion.setup(self)
 	_outfit = WorkerOutfit.new()
 	_outfit.setup(_imported)
 	anim = _imported.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -663,7 +708,9 @@ func _place_face() -> void:
 		_face.global_transform = head_frame()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if motion != null:
+		motion.advance(delta)
 	_place_face()
 
 

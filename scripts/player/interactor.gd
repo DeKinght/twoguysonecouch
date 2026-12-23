@@ -30,6 +30,8 @@ func _physics_process(_delta: float) -> void:
 		looked_at = null
 	if looked_at != null and Input.is_action_just_pressed("interact"):
 		looked_at.interact()
+		if player != null:
+			player.show_act("use")
 
 
 func _find_interactable(collider: Object) -> Node:
