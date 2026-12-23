@@ -135,6 +135,15 @@ Wytrzymałość 100 = norma, im mniej, tym łatwiej coś uszkodzić. Modele: `to
 | Wiadro lodów pistacjowych | `m_wiadro_lodow` | `wiadro_lodow` | 0,38 x 0,47 x 0,38 | 9-14 | 200-900 | 90 | Chłodnia |
 | Lodziarka sklepowa | `m_zamrazarka_lody` | `lodziarka` | 1,28 x 1,48 x 0,74 | 62-85 | 900-3400 | 90 | Chłodnia |
 | Pingwin Roman | `m_pingwin` | `pingwin_roman` | 0,57 x 0,99 x 0,42 | 18-28 | 350-2200 | 55 | Chłodnia |
+| Trumna (pusta, chyba) | `m_trumna` | `trumna_debowa` | 1,99 x 0,57 x 0,71 | 62-84 | 3500-12000 | 70 | Dom pogrzebowy |
+| Trumna (pusta, chyba) | `m_trumna` | `trumna_turbo` | 2,05 x 0,71 x 0,71 | 62-84 | 3500-12000 | 70 | Dom pogrzebowy |
+| Urna (to nie kawa) | `m_urna` | `urna` | 0,39 x 0,47 x 0,27 | 5-9 | 600-3200 | 22 | Dom pogrzebowy |
+| Wieniec na sztaludze | `m_wieniec` | `wieniec` | 0,83 x 1,52 x 0,63 | 9-14 | 250-900 | 60 | Dom pogrzebowy |
+| Fisharmonia | `m_fisharmonia` | `fisharmonia` | 1,32 x 1,81 x 0,56 | 88-118 | 2500-7500 | 65 | Dom pogrzebowy |
+| Katafalk na kółkach | `m_katafalk` | `katafalk` | 2,19 x 0,63 x 0,73 | 48-66 | 900-2600 | 160 | Dom pogrzebowy |
+| Znudzony anioł | `m_aniol` | `aniol_znudzony` | 0,84 x 1,42 x 0,64 | 95-130 | 1800-6500 | 80 | Dom pogrzebowy |
+| Kandelabr | `m_kandelabr` | `kandelabr` | 0,61 x 1,56 x 0,59 | 14-22 | 500-2200 | 55 | Dom pogrzebowy |
+| Nagrobek wystawowy | `m_nagrobek` | `nagrobek_wystawowy` | 0,84 x 0,96 x 0,45 | 80-115 | 900-3200 | 120 | Dom pogrzebowy |
 
 ## Gotowe z `nowe_assety`, używane w zleceniach
 

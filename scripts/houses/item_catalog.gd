@@ -185,6 +185,15 @@ const EXTRA_MODELS: Dictionary = {
 	"wiadro_lodow": {"scale": 1.0, "dir": "meble"},
 	"lodziarka": {"scale": 1.0, "dir": "meble"},
 	"pingwin_roman": {"scale": 1.0, "dir": "meble"},
+	"trumna_debowa": {"scale": 1.0, "dir": "meble"},
+	"trumna_turbo": {"scale": 1.0, "dir": "meble"},
+	"urna": {"scale": 1.0, "dir": "meble"},
+	"wieniec": {"scale": 1.0, "dir": "meble"},
+	"fisharmonia": {"scale": 1.0, "dir": "meble"},
+	"katafalk": {"scale": 1.0, "dir": "meble"},
+	"aniol_znudzony": {"scale": 1.0, "dir": "meble"},
+	"kandelabr": {"scale": 1.0, "dir": "meble"},
+	"nagrobek_wystawowy": {"scale": 1.0, "dir": "meble"},
 	"futon": {"scale": 1.0, "dir": "meble"},  # 1.57 x 0.88 x 0.86
 	"pralkosuszarka": {"scale": 1.0, "dir": "meble"},  # 0.61 x 1.90 x 0.62
 	"stolik_skladany": {"scale": 1.0, "dir": "meble"},  # 0.90 x 0.83 x 0.58
@@ -566,6 +575,22 @@ const KINDS: Dictionary = {
 			"mass": [62, 85], "value": [900, 3400], "durability": 90},
 	"m_pingwin": {"name": "Pingwin Roman", "models": ["pingwin_roman"],
 			"mass": [18, 28], "value": [350, 2200], "durability": 55},
+	"m_trumna": {"name": "Trumna (pusta, chyba)", "models": ["trumna_debowa", "trumna_turbo"],
+			"mass": [62, 84], "value": [3500, 12000], "durability": 70, "signature": true, "quirk": "coffin"},
+	"m_urna": {"name": "Urna (to nie kawa)", "models": ["urna"],
+			"mass": [5, 9], "value": [600, 3200], "durability": 22},
+	"m_wieniec": {"name": "Wieniec na sztaludze", "models": ["wieniec"],
+			"mass": [9, 14], "value": [250, 900], "durability": 60},
+	"m_fisharmonia": {"name": "Fisharmonia", "models": ["fisharmonia"],
+			"mass": [88, 118], "value": [2500, 7500], "durability": 65},
+	"m_katafalk": {"name": "Katafalk na kółkach", "models": ["katafalk"],
+			"mass": [48, 66], "value": [900, 2600], "durability": 160, "wheels": true},
+	"m_aniol": {"name": "Znudzony anioł", "models": ["aniol_znudzony"],
+			"mass": [95, 130], "value": [1800, 6500], "durability": 80},
+	"m_kandelabr": {"name": "Kandelabr", "models": ["kandelabr"],
+			"mass": [14, 22], "value": [500, 2200], "durability": 55},
+	"m_nagrobek": {"name": "Nagrobek wystawowy", "models": ["nagrobek_wystawowy"],
+			"mass": [80, 115], "value": [900, 3200], "durability": 120},
 	"m_futon": {"name": "Futon na stelażu", "models": ["futon"],
 			"mass": [32, 44], "value": [400, 1200], "durability": 110},
 	"m_pralkosuszarka": {"name": "Wieża pralka + suszarka", "models": ["pralkosuszarka"],
@@ -592,7 +617,7 @@ const FAMILY: Dictionary = {
 	"m_skrzynia_cieknie": "paki", "m_skrzynia_tyka": "paki", "m_skrzynia_szczeka": "paki", "m_skrzynia_cicha": "paki", "m_beczka": "beczka", "m_beczka_zupy": "beczka",
 	"m_sejf": "sejf", "m_biurko_prezesa": "biurko_m", "m_portret": "obraz", "m_trybik": "ozdoba", "m_szafka_bhp": "komoda_m",
 	"m_pingwin": "ozdoba", "m_tort_lodowy": "ozdoba", "m_wiadro_lodow": "ozdoba",
-	"m_biurko_regulowane": "biurko_m", "m_pufa": "fotel", "m_fotel_gracza": "fotel", "m_jednorozec": "ozdoba",
+	"m_urna": "ozdoba", "m_wieniec": "ozdoba", "m_fisharmonia": "instrument", "m_aniol": "ozdoba", "m_kandelabr": "lampa_m", "m_nagrobek": "ozdoba", "m_biurko_regulowane": "biurko_m", "m_pufa": "fotel", "m_fotel_gracza": "fotel", "m_jednorozec": "ozdoba",
 	"m_futon": "sofa", "m_pralkosuszarka": "pranie", "m_pralka": "pranie", "m_frania": "pranie", "m_stolik_skladany": "stolik",
 	"m_krzeslo_skladane": "siedzisko", "m_rower_skladany": "rower", "m_rower": "rower",
 	"m_monstera": "zielen", "roslina_doniczkowa": "zielen", "m_kwietnik": "zielen",
@@ -629,7 +654,7 @@ static func flag(kind: String, key: String) -> bool:
 	return bool(KINDS.get(kind, {}).get(key, false))
 
 
-## Dziwactwo rodzaju (ItemQuirk): "leak", "tick", "bark" albo pusty napis.
+## Dziwactwo rodzaju (ItemQuirk): "leak", "tick", "bark", "thaw", "coffin" albo pusty napis.
 static func quirk(kind: String) -> String:
 	return String(KINDS.get(kind, {}).get("quirk", ""))
 

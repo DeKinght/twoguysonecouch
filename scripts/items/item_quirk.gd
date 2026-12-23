@@ -1,6 +1,7 @@
 class_name ItemQuirk
 extends Node3D
-## Dziwactwo rzeczy ze zlecenia: skrzynia cieknie, tyka albo szczeka, mrożonka topnieje. Dziecko Grabbable.
+## Dziwactwo rzeczy ze zlecenia: skrzynia cieknie, tyka albo szczeka, mrożonka topnieje, trumna otwiera
+## się od przechyłu. Dziecko Grabbable.
 ##
 ## Dźwięki i plamy liczy każdy gracz u siebie z ruchu przedmiotu (pozycja i tak jest synchronizowana).
 ## Fizyką - podskakiwaniem - rusza tylko host.
@@ -24,9 +25,18 @@ const MELT_TICK := 5.0
 const HUDDLE_DIST := 1.5
 const HUDDLE_RATE := 0.45
 const THAW_GROUP := "mrozonki"
+## Trumna: wieko leży luzem. Od LID_LOOSE stopni przechyłu zaczyna się uchylać, przy LID_OPEN spada na
+## zawiasach i kosztuje. Zamyka się samo, gdy postoi równo.
+const CREAK: AudioStream = preload("res://assets/audio/items/wieko_skrzyp.wav")
+const SLAM: AudioStream = preload("res://assets/audio/items/wieko_trzask.wav")
+const LID_LOOSE := 13.0
+const LID_OPEN := 27.0
+const LID_REST := 2.5        ## [s] równo i spokojnie, zanim się zamknie
+const LID_COST := 0.10
+const LID_HINGE := Vector3(0.0, 0.354, -0.325)
 const WATER := Color(0.62, 0.84, 0.95, 0.55)
 
-var kind: String = ""        ## "leak", "tick", "bark" albo "thaw"
+var kind: String = ""        ## "leak", "tick", "bark" "thaw" albo "coffin"
 
 var _item: Grabbable
 var _player: AudioStreamPlayer3D
@@ -38,6 +48,9 @@ var _warm: float = 0.0       ## [s] poza zimnem (z uwzględnieniem sąsiadów)
 var _melted: float = 0.0     ## ułamek wartości, który już spłynął
 var _check: float = 0.0
 var _rate: float = 0.0       ## 0 = zimno, 1 = samotnie w cieple
+var _lid: Node3D              ## zawias wieka (pusty, dopóki się nie poruszyło)
+var _lid_open: bool = false
+var _lid_angle: float = 0.0
 var _spots: Array[Node3D] = []
 var _rng := RandomNumberGenerator.new()
 
@@ -75,6 +88,8 @@ func _physics_process(delta: float) -> void:
 				_drip()
 		"thaw":
 			_thaw(delta, step)
+		"coffin":
+			_coffin(delta, speed)
 		"tick":
 			if not (_player.playing and _player.stream == ALARM):
 				_wait = minf(_wait, lerpf(1.0, 0.16, _shake))
@@ -126,6 +141,53 @@ func _warmth() -> float:
 		if other != self and (other as Node3D).global_position.distance_to(global_position) < HUDDLE_DIST:
 			return HUDDLE_RATE
 	return 1.0
+
+
+func _coffin(delta: float, speed: float) -> void:
+	var tilt: float = rad_to_deg(_item.global_basis.y.normalized().angle_to(Vector3.UP))
+	if not _lid_open:
+		if tilt > LID_OPEN:
+			_lid_open = true
+			_wait = LID_REST
+			_sound(CREAK, -4.0, _rng.randf_range(0.9, 1.1))
+			if multiplayer.is_server():
+				_item.server_melt(LID_COST)
+	elif tilt > LID_LOOSE or speed > 0.35:
+		_wait = LID_REST
+	elif _wait <= 0.0:
+		_lid_open = false
+		_sound(SLAM, -3.0, _rng.randf_range(0.92, 1.05))
+	var goal: float = 108.0 if _lid_open else clampf(inverse_lerp(LID_LOOSE, LID_OPEN, tilt), 0.0, 1.0) * 11.0
+	if goal <= 0.0 and _lid == null:
+		return
+	_lid_angle = move_toward(_lid_angle, goal, delta * (230.0 if goal > _lid_angle else 160.0))
+	if _lid == null:
+		_split_coffin()
+	if _lid != null:
+		_lid.rotation.x = -deg_to_rad(_lid_angle)
+
+
+## Cały model zamienia się w pudło (z tym, co w środku) i osobne wieko na zawiasach z tyłu.
+func _split_coffin() -> void:
+	var whole := _item.get_node_or_null("Model") as Node3D
+	var path: String = _item.model.resource_path if _item.model != null else ""
+	if whole == null or path == "":
+		return
+	var box: Node3D = (load(path.replace(".glb", "_dol.glb")) as PackedScene).instantiate()
+	var top: Node3D = (load(path.replace(".glb", "_wieko.glb")) as PackedScene).instantiate()
+	var root := Node3D.new()
+	root.name = "Trumna"
+	root.transform = whole.transform
+	_item.add_child(root)
+	root.add_child(box)
+	_lid = Node3D.new()
+	_lid.position = LID_HINGE
+	root.add_child(_lid)
+	_lid.add_child(top)
+	top.position = -LID_HINGE
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		mi.material_overlay = _item._overlay
+	whole.hide()
 
 
 ## Skrzynia podskakuje sama - ale dopiero ruszona z miejsca i kiedy nikt jej nie trzyma.

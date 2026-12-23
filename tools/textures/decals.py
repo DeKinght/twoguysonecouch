@@ -680,6 +680,47 @@ FREEZER = [
     lambda: plate("RAMPA", "cofać na słuch", (74, 80, 92, 255)),
     lambda: notice("GRAFIK", ["Roman: pn-nd", "Roman: noc", "Roman: święta", ("(pingwin)", 50)], INKD, 58),
 ]
+def witraz(seed, sun):
+    """Witraż: ołowiane szprosy, promienie i lilie."""
+    im, d = sheet((60, 56, 64, 255), (10, 10, 502, 502)); r = random.Random(seed)
+    glass = [(236, 176, 74, 255), (226, 120, 74, 255), (112, 158, 190, 255), (150, 118, 176, 255), (240, 208, 140, 255), (104, 156, 120, 255)]
+    c = (256, 196)
+    for i in range(20):
+        a0, a1 = math.tau * i / 20, math.tau * (i + 1) / 20
+        for r0, r1, k in ((66, 170, 0), (178, 420, 3)):
+            q = [(c[0] + math.cos(a) * rr, c[1] + math.sin(a) * rr) for a, rr in ((a0 + .02, r0), (a1 - .02, r0), (a1 - .02, r1), (a0 + .02, r1))]
+            q = [(min(max(x, 18), 494) * K, min(max(y, 18), 494) * K) for x, y in q]
+            b = glass[(i + k + r.randrange(2)) % 6]; d.polygon(q, fill=tuple(int(v * r.uniform(.88, 1.06)) if v * 1.06 < 255 else 250 for v in b[:3]) + (255,))
+    E(d, *c, 60, 60, (250, 214, 110, 255) if sun else (236, 236, 226, 255))
+    if not sun:
+        E(d, c[0] + 22, c[1] - 12, 46, 46, (112, 158, 190, 255))
+    for x, h in ((150, 300), (256, 270), (362, 300)):                       # lilie
+        d.line([(x * K, 494 * K), (x * K, h * K + 40 * K)], fill=(60, 56, 64, 255), width=16 * K); d.line([(x * K, 494 * K), (x * K, h * K + 40 * K)], fill=(98, 150, 104, 255), width=9 * K)
+        for s_ in (-1, 0, 1):
+            q = [(x, h + 62), (x + s_ * 34 - 17, h + 14), (x + s_ * 46, h - 26), (x + s_ * 34 + 17, h + 14)]
+            d.polygon([(a * K, b * K) for a, b in q], fill=(250, 240, 224, 255), outline=(60, 56, 64, 255)); d.line([(a * K, b * K) for a, b in q + q[:1]], fill=(60, 56, 64, 255), width=5 * K)
+    return im
+
+
+PLUM = (74, 44, 66, 255)
+FUNERAL = [
+    lambda: banner([(168, "OSTATNI PRZYSTANEK", 47, "hud", (236, 190, 60, 255)), (256, "zakład pogrzebowy", 48, "hud", None), (346, "nikt jeszcze nie narzekał", 46, "handwriting", None)], PLUM),
+    lambda: witraz(3, True),
+    lambda: witraz(8, False),
+    lambda: notice("CENNIK", ["dąb: drogo", "sosna: taniej", "karton: bywało", "raty: do końca"], PLUM, 60),
+    lambda: banner([(170, "PROMOCJA", 92, "hud", YEL), (268, "druga urna gratis", 50, "hud", None), (352, "weź na zapas!", 54, "handwriting", None)], RED),
+    lambda: notice("NIE PRZECHYLAĆ", ["Wieko samo", "się otwiera.", "Potem nie chce", "się zamknąć."], RED, 60, 58),
+    lambda: plate("SALON", "można przymierzyć", PLUM),
+    lambda: plate("BIURO", "cicho, kierownik leży", PLUM),
+    lambda: notice("REGULAMIN", ["Nie biegać.", "Nie klaskać.", "O bis", "nie prosić."], INKD, 62),
+    lambda: banner([(180, "OD KOLEGÓW", 72, "hud", INKD), (262, "z pracy", 60, "hud", INKD), (348, "kto teraz zrobi raport?", 46, "handwriting", (150, 38, 34, 255))], CREAM),
+    lambda: banner([(190, "DĄB 3000", 88, "hud", INKD), (280, "testowany na kierowniku", 36, "hud", INKD), (352, "wyspał się", 52, "handwriting", INKD)], (222, 178, 92, 255)),
+    lambda: banner([(210, "TO NIE", 110, "hud", INKD), (330, "KAWA", 130, "hud", (150, 38, 34, 255))], CREAM),
+    lambda: banner([(160, "TU JEST MIEJSCE", 56, "hud", YEL), (240, "na twoją", 52, "hud", YEL), (330, "REKLAMĘ", 92, "hud", YEL)], (62, 60, 66, 255)),
+    lambda: banner([(200, "OSTATNIA", 84, "hud", None), (296, "JAZDA", 110, "hud", YEL), (372, "0-100 w dół", 44, "handwriting", None)], RED),
+    lambda: notice("KSIĘGA ŻYCZEŃ", ["Cisza i spokój.", "Polecam. 5/5", "Wrócę na pewno.", "(Zenek)"], (40, 84, 60, 255), 56),
+    lambda: notice("ZNALEZIONO", ["sztuczną szczękę", "(uśmiechnięta).", "Odbiór w biurze,", "ale szybko."], (196, 130, 20, 255), 54),
+]
 SCRAP = [
     lambda: banner([(172, "ZŁOMPOL", 104, "hud", YEL), (268, "skup, sprzedaż, zgniatanie", 36, "hud", None), (350, "żalu nie skupujemy", 46, "handwriting", None)], (92, 58, 36, 255)),
     lambda: notice("CENNIK", ["kanapa: zł", "kanapa z myszą:", "zł i mysz", "teściowa: nie"], (40, 84, 60, 255), 56),
@@ -698,7 +739,7 @@ SCRAP = [
     lambda: plate("OPONY", "letnie. Już wszystkie", (92, 58, 36, 255)),
     lambda: banner([(230, "10 zł", 170, "hud", INKD), (350, "za dwa", 56, "handwriting", (150, 38, 34, 255))], CREAM),
 ]
-SHEETS = {"zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+SHEETS = {"pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def main():

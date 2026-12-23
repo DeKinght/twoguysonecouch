@@ -1,4 +1,4 @@
-# Tekstury do zleceń - prompty do Gemini (205 sztuk)
+# Tekstury do zleceń - prompty do Gemini (221 sztuk)
 
 Każdy prompt działa sam: skopiuj cały blok. Jeden prompt = jeden obraz, proporcje **1:1**, najlepiej 2K.
 
@@ -1282,4 +1282,104 @@ An enamel sign with rounded corners, thin cream border and four screws, rusty br
 
 ```text
 A flat horizontal sign with rounded corners, cream background: giant black "10 zł", red handwriting "za dwa". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+## M. Dom pogrzebowy: witraże i tabliczki (16)
+
+Tło magentowe, jak wyżej.
+
+### 206. `pogrzeb_0.png` - szyld zakładu (1:1)
+
+```text
+A flat horizontal sign with rounded corners, dark plum background: gold "OSTATNI PRZYSTANEK", cream "zakład pogrzebowy", handwriting "nikt jeszcze nie narzekał". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 207. `pogrzeb_1.png` - witraż ze słońcem (1:1)
+
+```text
+A square stained glass window panel: a golden sun in the upper middle with radiating rays of amber, orange, teal blue, violet and green glass, three cream lilies on green stems at the bottom, thick dark lead lines, no text. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 208. `pogrzeb_2.png` - witraż z księżycem (1:1)
+
+```text
+A square stained glass window panel: a pale crescent moon in the upper middle with radiating rays of amber, orange, teal blue, violet and green glass, three cream lilies on green stems at the bottom, thick dark lead lines, no text. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 209. `pogrzeb_3.png` - cennik (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "CENNIK", below handwritten black lines: "dąb: drogo", "sosna: taniej", "karton: bywało", "raty: do końca". Plum header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 210. `pogrzeb_4.png` - promocja (1:1)
+
+```text
+A flat horizontal sign with rounded corners, signal red background: big yellow "PROMOCJA", cream "druga urna gratis", handwriting "weź na zapas!". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 211. `pogrzeb_5.png` - nie przechylać (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "NIE PRZECHYLAĆ", below handwritten black lines: "Wieko samo", "się otwiera.", "Potem nie chce", "się zamknąć.". Red header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 212. `pogrzeb_6.png` - salon (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, dark plum background, big cream text "SALON" and smaller "można przymierzyć". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 213. `pogrzeb_7.png` - biuro (1:1)
+
+```text
+An enamel sign with rounded corners, thin cream border and four screws, dark plum background, big cream text "BIURO" and smaller "cicho, kierownik leży". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 214. `pogrzeb_8.png` - regulamin (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "REGULAMIN", below handwritten black lines: "Nie biegać.", "Nie klaskać.", "O bis", "nie prosić.". Black header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 215. `pogrzeb_9.png` - szarfa (1:1)
+
+```text
+A flat horizontal sign with rounded corners, cream background: black "OD KOLEGÓW", "z pracy", red handwriting "kto teraz zrobi raport?". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 216. `pogrzeb_10.png` - tabliczka Dąb 3000 (1:1)
+
+```text
+A flat horizontal sign with rounded corners, brushed gold background: black "DĄB 3000", "testowany na kierowniku", handwriting "wyspał się". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 217. `pogrzeb_11.png` - karteczka na urnie (1:1)
+
+```text
+A flat horizontal sign with rounded corners, cream background: huge black "TO NIE", huge red "KAWA". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 218. `pogrzeb_12.png` - nagrobek wystawowy (1:1)
+
+```text
+A flat horizontal sign with rounded corners, graphite background: gold "TU JEST MIEJSCE", "na twoją", huge "REKLAMĘ". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 219. `pogrzeb_13.png` - trumna turbo (1:1)
+
+```text
+A flat horizontal sign with rounded corners, signal red background: big cream "OSTATNIA", huge yellow "JAZDA", handwriting "0-100 w dół". Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 220. `pogrzeb_14.png` - księga życzeń (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "KSIĘGA ŻYCZEŃ", below handwritten black lines: "Cisza i spokój.", "Polecam. 5/5", "Wrócę na pewno.", "(Zenek)". Green header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
+```
+
+### 221. `pogrzeb_15.png` - znaleziono (1:1)
+
+```text
+A cream paper notice pinned with a brass pin, coloured header bar with the word "ZNALEZIONO", below handwritten black lines: "sztuczną szczękę", "(uśmiechnięta).", "Odbiór w biurze,", "ale szybko.". Orange header. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated colours, no photographic detail, no fine noise, no gloss, like a cozy cartoon moving-company game. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF). Any text must be spelled exactly as given, in Polish.
 ```
