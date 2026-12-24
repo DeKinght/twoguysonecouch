@@ -26,13 +26,16 @@ SIZE = 1024
 SKIN, HAIR, TOP, BOTTOM, HAT, SHOES, EXTRA1, EXTRA2 = range(8)
 KEEP = 8  # nie ruszać
 
-# postać: lista (strefa, kolor wzorcowy, od wysokości, do wysokości [ułamek wzrostu])
+BACK = True   # piąte pole: tylko za osią głowy (rondo z tyłu opada niżej niż z przodu, gdzie na tej wysokości są oczy)
+
+# postać: lista (strefa, kolor wzorcowy, od wysokości, do wysokości [ułamek wzrostu], ewentualnie BACK)
 ZONES = {
     "ziomek": [
         (SKIN, (142, 86, 56), 0, 1), (SKIN, (178, 110, 74), 0, 1), (SKIN, (95, 52, 32), 0, 1),
         (TOP, (117, 57, 181), .25, .75), (TOP, (90, 40, 140), .25, .75),
         (BOTTOM, (137, 151, 171), .04, .38), (BOTTOM, (118, 132, 152), .04, .38), (BOTTOM, (165, 178, 195), .04, .38),
-        (HAT, (16, 16, 16), .83, 1), (HAT, (40, 40, 40), .83, 1), (KEEP, (16, 16, 16), 0, .83),
+        (HAT, (16, 16, 16), .82, 1), (HAT, (40, 40, 40), .82, 1), (HAT, (16, 16, 16), .797, .82, BACK), (HAT, (40, 40, 40), .797, .82, BACK),
+        (KEEP, (16, 16, 16), 0, .82),
         (SHOES, (188, 36, 33), 0, .14), (SHOES, (119, 24, 24), 0, .14),
         (KEEP, (251, 238, 108), 0, 1), (KEEP, (200, 180, 60), 0, 1), (KEEP, (250, 252, 249), 0, 1)],
     "kark": [
@@ -82,18 +85,20 @@ ZONES = {
         (SHOES, (194, 146, 88), 0, .19), (SHOES, (170, 122, 70), 0, .19),
         (KEEP, (245, 212, 135), 0, 1), (KEEP, (255, 235, 180), 0, 1), (KEEP, (50, 33, 24), 0, .2), (KEEP, (119, 77, 56), 0, .2)],
     "meksykanin": [
-        (SKIN, (183, 117, 83), 0, 1), (SKIN, (200, 135, 100), 0, 1), (SKIN, (157, 113, 85), .7, 1), (SKIN, (155, 92, 62), 0, 1),
-        (HAIR, (26, 21, 15), .62, .88), (HAIR, (45, 38, 30), .62, .88),
+        (SKIN, (183, 117, 83), 0, .84), (SKIN, (200, 135, 100), 0, .84), (SKIN, (157, 113, 85), .7, .84), (SKIN, (155, 92, 62), 0, .84),
+        (HAIR, (26, 21, 15), .62, .835), (HAIR, (45, 38, 30), .62, .835),
         (BOTTOM, (24, 45, 65), .12, .37), (BOTTOM, (36, 62, 88), .12, .37), (BOTTOM, (16, 32, 48), .12, .37),
-        (HAT, (237, 217, 183), .80, 1), (HAT, (215, 192, 155), .80, 1),
+        (HAT, (237, 217, 183), .80, 1), (HAT, (215, 192, 155), .80, 1), (HAT, (170, 135, 105), .84, 1),
+        (HAT, (237, 217, 183), .73, .80, BACK), (HAT, (215, 192, 155), .73, .80, BACK),
         (SHOES, (83, 47, 23), 0, .22), (SHOES, (67, 38, 20), 0, .22), (SHOES, (105, 62, 32), 0, .22),
-        (SHOES, (83, 47, 23), .30, .40), (SHOES, (67, 38, 20), .30, .40), (SHOES, (83, 47, 23), .845, .95), (SHOES, (62, 35, 18), .845, .95),
-        (KEEP, (26, 21, 15), 0, .6), (KEEP, (150, 150, 150), .28, .42), (KEEP, (250, 248, 245), .6, .86)],
+        (SHOES, (83, 47, 23), .30, .40), (SHOES, (67, 38, 20), .30, .40),
+        (SHOES, (72, 40, 18), .845, .95), (SHOES, (55, 32, 17), .845, .95), (SHOES, (72, 40, 18), .80, .845, BACK), (SHOES, (55, 32, 17), .80, .845, BACK),
+        (KEEP, (26, 21, 15), 0, .6), (KEEP, (150, 150, 150), .28, .42), (KEEP, (250, 248, 245), .6, .70)],
     "chinczyk": [
         (SKIN, (214, 159, 123), .10, 1), (SKIN, (226, 176, 142), .10, 1), (SKIN, (179, 122, 92), .10, 1),
         (HAIR, (25, 24, 20), .70, .90), (HAIR, (48, 45, 40), .70, .90),
         (TOP, (177, 68, 50), .38, .72), (TOP, (150, 52, 38), .38, .72), (TOP, (200, 88, 68), .38, .72),
-        (HAT, (195, 175, 145), .828, 1), (HAT, (170, 150, 120), .828, 1),
+        (HAT, (195, 175, 145), .828, 1), (HAT, (170, 150, 120), .828, 1), (HAT, (195, 175, 145), .75, .828, BACK), (HAT, (170, 150, 120), .75, .828, BACK),
         (EXTRA1, (153, 133, 98), .335, .72), (EXTRA1, (179, 158, 127), .335, .72), (EXTRA1, (130, 112, 82), .335, .72),
         (BOTTOM, (179, 158, 127), .17, .335), (BOTTOM, (160, 140, 108), .17, .335), (BOTTOM, (195, 175, 145), .17, .335),
         (EXTRA2, (40, 50, 34), .30, .44), (EXTRA2, (55, 66, 46), .30, .44),
@@ -139,9 +144,12 @@ def zones(name):
     paint = lab(tex) * np.array([0.6, 1.0, 1.0], np.float32)  # cienie mniej ważne niż barwa
     best = np.full(used.shape, np.inf, np.float32)
     zone = np.full(used.shape, KEEP, np.uint8)
-    for z, ref, lo, hi in ZONES[name]:
+    behind = pos[..., 2] < np.median(pos[..., 2][used & (height > 0.9)])
+    for z, ref, lo, hi, *back in ZONES[name]:
         d = ((paint - lab(ref) * np.array([0.6, 1.0, 1.0], np.float32)) ** 2).sum(-1)
         hit = used & (d < best) & (height >= lo) & (height <= hi)
+        if back:
+            hit &= behind
         best[hit] = d[hit]
         zone[hit] = z
     # Pojedyncze piksele idą za otoczeniem.
@@ -193,7 +201,7 @@ def main():
             # Krata to wszystko na tułowiu, co nie jest skórą, paskiem, zegarkiem ani podkoszulkiem pod szyją.
             shirt = shirt_area(tex, zone, height)
             masks[..., TOP] = shirt * check(tex, zone)
-            masks[..., SKIN] *= 1 - shirt
+            masks[..., [SKIN, HAIR]] *= 1 - shirt[..., None]
         if name in SOFT:
             soften(tex, zone, masks, used, SOFT[name])
         full = masks.reshape(SIZE, WORK // SIZE, SIZE, WORK // SIZE, 8).mean((1, 3))

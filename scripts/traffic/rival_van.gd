@@ -429,6 +429,11 @@ func _target_speed(v: float) -> float:
 	return vt
 
 
+## Pod domem stoi na ręcznym - auta przeciskające się obok nie spychają go razem z rampą.
+func _locked_wheels() -> bool:
+	return halted and absf(speed()) < 3.0
+
+
 ## Trzyma się swojego toru co do centymetra (parkuje przy krawężniku).
 func _offset() -> float:
 	return _shift

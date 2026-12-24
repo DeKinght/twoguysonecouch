@@ -57,13 +57,14 @@ const RETALIATE_DELAY: float = 9.0
 ##   crew - na następne zlecenie podjeżdżają swoim busem i podbierają meble (RivalCrew)
 const RETALIATIONS: Array = [["bad_review", 1.0], ["steal_offer", 1.0], ["break_in", 0.7], ["thief", 1.2], ["crew", 1.2]]
 ## Ekipa konkurencji na zleceniu (RivalCrew) - także bez zapowiedzi: od którego zlecenia, wkurzenie, gdy ją
-## pogonicie, i szansa (rośnie z każdym zleceniem bez nich i z ich wkurzeniem).
+## pogonicie, i szansa: `gap` - które to zlecenie od ich ostatniej wizyty, `anger` - najbardziej wkurzona firma.
+## Średnio co 5 zleceń, gdy nikt nie ma do was pretensji, co 3 przy wkurzeniu 50 i co 2 przy 100.
 const CREW_FROM_JOB: int = 2
 const CREW_BEATEN_ANGER: int = 10
 
 
 static func crew_chance(gap: int, anger: int) -> float:
-	return minf(0.12 + 0.14 * gap + anger * 0.0035, 0.9)
+	return minf(0.03 + 0.07 * (gap - 1) + anger * 0.004, 0.9)
 
 
 const BREAK_IN := Vector2i(400, 1600)

@@ -223,6 +223,8 @@ var persistent: bool = false
 var crew: bool = false
 ## Razem niosą jeden mebel (RivalLoad) - nie odsuwa się od tej osoby.
 var yoke: Pedestrian = null
+## To niesie (nie zatrzyma się na własnym ładunku, a na innych ciężkich meblach tak).
+var load_rids: Array[RID] = []
 ## Po tych autach może chodzić (podłoga paki busa konkurencji) - zwykle stopy szukają ziemi pod autem.
 var boards: Array[RID] = []
 ## Kto go ostatnio przewrócił (id gracza, 0 = nikt z ekipy).
@@ -936,8 +938,13 @@ func _avoid(desired: Vector3, speed: float) -> Vector3:
 		if dist > 1.6:
 			continue
 		if crew and o.crew:
-			if dist > 0.001 and dist < 0.5:
-				out += d / dist * (0.5 - dist) * 3.0
+			if absf(p.y - o.global_position.y) > 1.2:
+				continue
+			if dist > 0.001 and dist < 0.65:
+				out += d / dist * (0.65 - dist) * 3.0
+			# Swój stoi na drodze (podnosi coś, przepuszcza) - krok w bok; mijanie w ruchu pilnuje RivalCrew.
+			if o.vel.length() < 0.3 and desired.length() > 0.2 and dist < 1.1 and -d.dot(fwd) > 0.1 and absf(d.dot(right)) < 0.55:
+				out += (right if d.dot(right) > 0.0 else -right) * (1.1 - dist) * 1.6
 			continue
 		if dist < 0.001:
 			d = right
@@ -1021,13 +1028,14 @@ func _avoid(desired: Vector3, speed: float) -> Vector3:
 
 ## Wysokość ziemi pod pieszym (promień co 0,4 s, wygładzona).
 func _ground(p: Vector3, dt: float) -> float:
-	_ground_t = 0.0 if ground_every else _ground_t - dt
+	# W domu (klient, ekipa) w ruchu co klatkę - na schodach stopy zapadały się w stopnie albo wisiały nad nimi.
+	_ground_t = 0.0 if ground_every or (persistent and vel.length() > 0.1) else _ground_t - dt
 	if _ground_t <= 0.0:
 		_ground_t = 0.4
 		var y: float = ground_at(p)
 		if y > -INF:
 			_ground_y = y
-	return move_toward(p.y, _ground_y, 2.0 * dt)
+	return move_toward(p.y, _ground_y, (3.0 if persistent else 2.0) * dt)
 
 
 func ground_at(p: Vector3) -> float:
@@ -1228,7 +1236,7 @@ func _slide_on_obstacles(step: Vector3) -> Vector3:
 	# Klient zlecenia obchodzi też ciężkie meble (przedmioty go nie przenikają); lżejsze odsuwa
 	# nogą (nawigacja ich nie zna - zablokowałyby mu przejścia). Niosąc coś - bez tego, bo
 	# zatrzymałby się na własnym ładunku.
-	var mask: int = 1 | (4 if persistent and not is_carrying() else 0)
+	var mask: int = 1 | (4 if persistent and (not is_carrying() or not load_rids.is_empty()) else 0)
 	# Klient: na wysokości piersi kula o promieniu ciała (sam promień ze środka mijał futrynę,
 	# a bok wchodził w ścianę przy przejściu skosem przez drzwi), nisko promienie ze środka
 	# i z boków (kula zahaczałaby o kolejne stopnie schodów). Piesi na chodniku - dwa promienie.
@@ -1249,7 +1257,7 @@ func _slide_on_obstacles(step: Vector3) -> Vector3:
 			if dist < 0.0001:
 				break
 			var from: Vector3 = global_position + Vector3.UP * h + off
-			var q := PhysicsRayQueryParameters3D.create(from, from + flat / dist * (RADIUS + dist + 0.05), mask)
+			var q := PhysicsRayQueryParameters3D.create(from, from + flat / dist * (RADIUS + dist + 0.05), mask, load_rids)
 			var hit: Dictionary = space.intersect_ray(q)
 			var tries: int = 0
 			while not hit.is_empty() and hit["collider"] is Grabbable and (hit["collider"] as Grabbable).mass < CLIENT_PUSH_MASS \
@@ -1296,6 +1304,7 @@ func _slide_body(space: PhysicsDirectSpaceState3D, flat: Vector3, mask: int) -> 
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _body_sphere
 	q.collision_mask = mask
+	q.exclude = load_rids
 	var base: Vector3 = global_position + Vector3.UP * 1.0 * tall
 	for attempt in 4:
 		q.transform = Transform3D(Basis.IDENTITY, base)

@@ -4,7 +4,7 @@ extends RefCounted
 ## konkurencji (RivalCrew). Prowadzi pieszego trasą, nie ścina rogów przez ściany, otwiera drzwi, a gdy utknie,
 ## liczy trasę od nowa i w końcu rezygnuje.
 
-const CARROT: float = 0.9           ## punkt, do którego idzie: tyle [m] dalej po trasie
+const CARROT: float = 0.9           ## punkt, do którego idzie: tyle [m] dalej po trasie (domyślnie)
 const ARRIVE: float = 0.65
 const DOOR_REACH: float = 1.35      ## otwiera drzwi z takiej odległości
 const STUCK_TIME: float = 2.5
@@ -16,6 +16,7 @@ var moving: bool = false
 var goal: Vector3                   ## koniec trasy
 var speed: float = 1.0
 var arrive: float = ARRIVE
+var ahead: float = CARROT           ## mniej = dokładniej trzyma się trasy na zakrętach
 
 var _plan: Callable                 ## (skąd) -> punkty trasy; pusta = nie da się dojść
 var _ver: int = -1                  ## wersja siatki (HouseNav.version), z której jest trasa
@@ -100,7 +101,7 @@ func steer(ped: Pedestrian, dt: float) -> bool:
 	var ab0 := Vector2(b0.x - a0.x, b0.z - a0.z)
 	var t0: float = clampf(Vector2(p.x - a0.x, p.z - a0.z).dot(ab0) / maxf(ab0.length_squared(), 0.0001), 0.0, 1.0)
 	var cur: Vector3 = a0.lerp(b0, t0)
-	var left: float = CARROT
+	var left: float = ahead
 	var carrot: Vector3 = path[path.size() - 1]
 	var way: float = 0.0            # ile jeszcze do końca trasy
 	var found: bool = false
@@ -139,6 +140,42 @@ func steer(ped: Pedestrian, dt: float) -> bool:
 		_fails = 0
 		return true
 	return false
+
+
+## Liczy trasę od nowa (zszedł z niej, żeby kogoś przepuścić).
+func again(ped: Pedestrian) -> void:
+	if moving and not follow(ped, _plan, speed, arrive):
+		stop(ped)
+
+
+## Najbliższy kawałek trasy: punkty od pieszego do `dist` metrów dalej.
+func coming(ped: Pedestrian, dist: float) -> PackedVector3Array:
+	var out := PackedVector3Array([ped.global_position])
+	if not moving:
+		return out
+	var cur: Vector3 = ped.global_position
+	for i in range(1, path.size()):
+		var seg: float = flat(cur, path[i])
+		if seg >= dist:
+			out.append(cur.lerp(path[i], dist / maxf(seg, 0.0001)))
+			return out
+		dist -= seg
+		cur = path[i]
+		out.append(cur)
+	return out
+
+
+## Ile metrów trasy zostało.
+func left() -> float:
+	var out: float = 0.0
+	for i in range(1, path.size()):
+		out += flat(path[i - 1], path[i])
+	return out
+
+
+## Trasa przed nim idzie po schodach (nachylenie najbliższego kawałka).
+func on_stairs() -> bool:
+	return moving and path.size() > 1 and absf(path[1].y - path[0].y) > 0.35 * maxf(flat(path[0], path[1]), 0.3)
 
 
 ## Ściana (albo zamknięte drzwi) między nami a punktem - na wysokości bioder, szerokość barków.

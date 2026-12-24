@@ -222,7 +222,7 @@ func _nav_for(i: int) -> HouseNav:
 		_navs[i] = nav
 		var session := get_parent() as JobSession
 		if session != null:
-			nav.refresh_furniture(session._items)  # od razu z obrysami mebli (w tle)
+			nav.refresh_furniture()  # od razu z obrysami mebli (w tle)
 	return _navs[i]
 
 
@@ -300,7 +300,7 @@ func _physics_process(dt: float) -> void:
 		_furn_t = 1.5
 		var nav: HouseNav = _nav()
 		if nav != null:
-			nav.refresh_furniture(session._items)
+			nav.refresh_furniture()
 	_walk.nav = _nav()
 	if _walk.steer(pd, dt):
 		_idle_left = 1.5

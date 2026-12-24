@@ -468,6 +468,11 @@ func _grounded() -> bool:
 	return global_basis.y.y > 0.75 and global_position.y < 0.8
 
 
+## Koła zablokowane hamulcem: opony trzymają pełną siłą także przy powolnym spychaniu.
+func _locked_wheels() -> bool:
+	return false
+
+
 func _drive(delta: float) -> void:
 	var target_steer: float = clampf(atan(wheelbase * _curv), -0.8, 0.8)  # ciasny skręt w prawo: R 3,2 m
 	steer = move_toward(steer, target_steer, delta * 4.0)
@@ -483,7 +488,9 @@ func _drive(delta: float) -> void:
 	var vl: float = v.dot(lat)
 	var grip: float = MU * G
 	var a_long: float = (_speed_cmd - vf) * 2.5
-	if _speed_cmd < 0.0 and vf <= 0.5:
+	if _locked_wheels():
+		a_long = clampf(-vf / delta * 0.9, -grip, grip)
+	elif _speed_cmd < 0.0 and vf <= 0.5:
 		a_long = clampf(a_long, -2.0, BRAKE_MAX)  # cofanie powoli
 	else:
 		a_long = clampf(a_long, -BRAKE_MAX, accel)

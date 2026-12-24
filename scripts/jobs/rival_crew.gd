@@ -48,6 +48,12 @@ const WALK: float = 1.45
 const CARRY: float = 1.2
 const DUO: float = 0.95
 const HURRY: float = 2.1
+const STAIRS: float = 0.8           ## mnożnik tempa na schodach
+## Rzeczy od tylu kg tragarze obchodzą, jeśli się da (cięższe od HouseNav.FURNITURE_MASS - zawsze).
+const FINE_MASS: float = 1.0
+## Tak daleko od drogi kolegi trzeba stać, żeby mógł przejść [m] (z rzeczą w rękach szerzej).
+const PASS: float = 0.72
+const PASS_LOAD: float = 0.2
 
 ## Testy: firma, która przyjedzie na pewno, i po ilu sekundach.
 static var force_firm: int = -1
@@ -71,6 +77,11 @@ class Mate extends RefCounted:
 	var idle: float = 0.0
 	var say_t: float = 0.0
 	var gest_t: float = 0.0
+	var aside := Vector3.INF          ## tu przepuszcza kolegę (albo INF)
+	var aside_t: float = 0.0
+	var aside_cool: float = 0.0
+	var slow_t: float = 0.0           ## tyle idzie za kolegą, nie wchodząc mu na pięty
+	var slow: float = 1.0
 
 	func ready() -> bool:
 		return ped != null and is_instance_valid(ped) and ped.is_standing()
@@ -178,7 +189,8 @@ var stolen: Array[String] = []      ## co przepadło na dobre
 var _rng := RandomNumberGenerator.new()
 var _manager: PedestrianManager
 var _traffic: TrafficManager
-var _nav: HouseNav
+var _nav: HouseNav                  ## omija ciężkie meble - tędy da się przejść na pewno
+var _fine: HouseNav                 ## omija też krzesła, kartony i lampy - tędy chodzą, gdy tylko się da
 var _nav_ready: bool = false
 var _t: float = 0.0
 var _delay: float = -1.0
@@ -197,6 +209,7 @@ var _airborne: Array = []           ## [[ścieżka, ile jeszcze leci, prędkoś�
 var _given_up: bool = false
 var _won_said: bool = false
 var _yanks: Array[float] = []
+var _pass_t: float = 0.0
 var _open_t: float = 0.0
 var _kick_t: float = 0.0
 var _rammed_t: float = -10.0
@@ -234,8 +247,9 @@ func _exit_tree() -> void:
 			_manager.despawn(m.id)
 	if _traffic != null and is_instance_valid(_traffic) and van_id >= 0:
 		_traffic.despawn(van_id)
-	if _nav != null:
-		_nav.free_rids()
+	for n: HouseNav in [_nav, _fine]:
+		if n != null:
+			n.free_rids()
 
 
 ## Ekipa konkurencji w trwającym zleceniu (albo null).
@@ -519,9 +533,11 @@ func _host_init() -> void:
 		return
 	_nav = HouseNav.new()
 	_nav.build(house, true)
-	_nav.refresh_furniture(session()._items)
+	_fine = _nav.fine_copy(FINE_MASS)
+	for n: HouseNav in [_nav, _fine]:
+		n.refresh_furniture()
 	for i in 180:
-		if _nav.synced():
+		if _nav.synced() and _fine.synced():
 			break
 		await get_tree().physics_frame
 	if not is_inside_tree():
@@ -742,7 +758,8 @@ func _arrive(v: RivalVan) -> void:
 		m.ped.global_position = spot
 		m.ped._ground_y = spot.y
 		m.ped.goal = spot
-		m.walk.nav = _nav
+		m.walk.nav = _fine
+		m.walk.ahead = 0.6
 		m.walk.stop(m.ped)
 		mates.append(m)
 		mate_ids.append(m.id)
@@ -821,7 +838,9 @@ func _tick_work(dt: float) -> void:
 	_furn_t -= dt
 	if _furn_t <= 0.0:
 		_furn_t = 1.5
-		_nav.refresh_furniture(session()._items, _blocks(v))
+		var blocks: Array = _blocks(v)
+		for n: HouseNav in [_nav, _fine]:
+			n.refresh_furniture(blocks)
 	if phase == WORK:
 		_work_left -= dt
 		var up: int = mates.filter(func(m: Mate) -> bool: return m.grit > 0 and m.act != "gone").size()
@@ -835,6 +854,7 @@ func _tick_work(dt: float) -> void:
 			_call_off("leave" if _touched else "empty")
 	_guard_mates(dt)
 	_guard_hold(v)
+	_tick_passing(v, dt)
 	for m: Mate in mates:
 		_tick_mate(m, v, dt)
 	for task: Task in tasks.duplicate():
@@ -983,8 +1003,9 @@ func _guard_hold(v: RivalVan) -> void:
 func _tick_mate(m: Mate, v: RivalVan, dt: float) -> void:
 	if m.act == "gone":
 		return
-	var near: bool = m.ped.global_position.distance_to(v.global_position) < 8.0
-	m.ped.ground_every = near
+	m.ped.load_rids.clear()
+	if m.task != null and m.task.stage == "haul" and is_instance_valid(m.task.item) and not v.in_hold(m.ped.global_position, 1.2):
+		m.ped.load_rids.append(m.task.item.get_rid())
 	if phase == BOARD and m.act == "seek":
 		m.act = "home"
 	match m.act:
@@ -1014,12 +1035,19 @@ func _tick_mate(m: Mate, v: RivalVan, dt: float) -> void:
 			if not v.in_hold(m.ped.global_position, 0.3):
 				m.act = "home"
 	var leads: bool = m.task == null or m.task.stage != "haul" or m.task.who[0] == m
-	if leads:
+	if m.aside != Vector3.INF:
+		_wait_aside(m)
+	elif leads:
 		if m.walk.steer(m.ped, dt) and m.act == "home":
 			m.idle += 1.0
 			if m.idle > 3.0:
 				_leave_on_foot(m)
 				return
+		if m.walk.on_stairs():
+			m.ped.speed_mult *= STAIRS
+		if m.slow_t > 0.0:
+			m.slow_t -= dt
+			m.ped.speed_mult *= m.slow
 		m.walk.open_doors(m.ped)
 	if m.act in ["seek", "inside", "aboard", "home"] and not m.walk.moving and m.act != "aboard":
 		m.ped.face_target = _nearest_view(m.ped.global_position)
@@ -1055,7 +1083,210 @@ func _leave_on_foot(m: Mate) -> void:
 	m.ped._to_sidewalk()
 
 
+# --- Host: mijanie się ----------------------------------------------------------------------------
+
+## Dwóch na jednej drodze: ten z pustymi rękami schodzi z drogi, zanim się zderzą, i czeka, aż kolega przejdzie.
+## (Zwykłe omijanie pieszych rozpychało ich o ściany i meble - w domu nie ma na to miejsca.)
+func _tick_passing(v: RivalVan, dt: float) -> void:
+	for m: Mate in mates:
+		m.aside_cool -= dt
+		if m.aside == Vector3.INF:
+			continue
+		m.aside_t += dt
+		var other: Mate = _colleague(m)
+		if m.aside_t > 7.0 or not m.ready() or not m.walk.moving or other == null or not other.ready() \
+				or (m.aside_t > 0.8 and _way_clear(m, other)):
+			_step_back_in(m)
+	_pass_t -= dt
+	if _pass_t > 0.0:
+		return
+	_pass_t = 0.15
+	for m: Mate in mates:
+		var other: Mate = _colleague(m)
+		if other == null or m.aside != Vector3.INF or other.aside != Vector3.INF or not _yields(m, other):
+			continue
+		if not other.walk.moving or m.act == "chase" or not m.ready() or not other.ready():
+			continue
+		if not m.walk.moving:
+			# Stoi i czeka na robotę akurat na drodze kolegi - przesuwa się.
+			if m.act == "seek" and _will_meet(m, other):
+				var free: Vector3 = _side_spot(m, other, v)
+				if free != Vector3.INF and NavWalker.flat(free, m.ped.global_position) > 0.2:
+					m.walk.follow(m.ped, _route.bind(free), WALK, 0.2)
+			continue
+		if m.ped.yoke != null or m.aside_cool > 0.0 or not _will_meet(m, other):
+			continue
+		var mine: Vector3 = m.ped.vel
+		var alongside: bool = mine.length() > 0.3 and other.ped.vel.length() > 0.3 \
+				and mine.normalized().dot(other.ped.vel.normalized()) > 0.5
+		if alongside or m.walk.goal.distance_to(other.walk.goal) < 1.6:
+			# W tę samą stronę albo w to samo miejsce: kto ma dalej, zostaje z tyłu.
+			var last: Mate = other
+			if m.slow_t > 0.0 or (other.slow_t <= 0.0 and m.walk.left() >= other.walk.left()):
+				last = m
+			last.slow_t = 0.4
+			last.slow = 0.35 if m.ped.global_position.distance_to(other.ped.global_position) < 1.5 else 0.65
+			continue
+		var spot: Vector3 = _side_spot(m, other, v)
+		if spot != Vector3.INF:
+			m.aside = spot
+			m.aside_t = 0.0
+		elif _on_ramp(v, m.ped.global_position):
+			other.slow_t = 0.4   # schodzi z rampy - kolega chwilę czeka na dole
+			other.slow = 0.15
+
+
+func _colleague(m: Mate) -> Mate:
+	for o: Mate in mates:
+		if o != m and o.act != "gone" and is_instance_valid(o.ped):
+			return o
+	return null
+
+
+## Kto ustępuje: ten bez ładunku, a przy równych - drugi.
+func _yields(m: Mate, other: Mate) -> bool:
+	var a: int = 1 if m.task != null and m.task.stage == "haul" else 0
+	var b: int = 1 if other.task != null and other.task.stage == "haul" else 0
+	return a < b or (a == b and m.i > other.i)
+
+
+func _room_for(m: Mate, other: Mate) -> float:
+	var out: float = PASS
+	for k: Mate in [m, other]:
+		if k.task != null and k.task.stage == "haul":
+			out += PASS_LOAD
+	return out
+
+
+## Czy idąc dalej tak jak teraz, zderzą się w ciągu 3 s.
+func _will_meet(m: Mate, other: Mate) -> bool:
+	var now: float = m.ped.global_position.distance_to(other.ped.global_position)
+	if now > 9.0:
+		return false
+	var a: PackedVector3Array = m.walk.coming(m.ped, 5.0)
+	var b: PackedVector3Array = other.walk.coming(other.ped, 5.0)
+	for i in range(1, 9):
+		var t: float = i * 0.35
+		var pa: Vector3 = _along_way(a, m.walk.speed * t)
+		var pb: Vector3 = _along_way(b, other.walk.speed * t)
+		var d: float = NavWalker.flat(pa, pb)
+		if d < PASS * 0.9 and d < now - 0.05 and absf(pa.y - pb.y) < 1.3:
+			return true
+	return false
+
+
+static func _along_way(pts: PackedVector3Array, dist: float) -> Vector3:
+	for i in range(1, pts.size()):
+		var seg: float = NavWalker.flat(pts[i - 1], pts[i])
+		if seg >= dist:
+			return pts[i - 1].lerp(pts[i], dist / maxf(seg, 0.0001))
+		dist -= seg
+	return pts[pts.size() - 1]
+
+
+## Najkrótsza odległość punktu od drogi (tylko to samo piętro).
+static func _off_way(p: Vector3, pts: PackedVector3Array) -> float:
+	var best: float = INF
+	for i in range(1, pts.size()):
+		if minf(absf(pts[i - 1].y - p.y), absf(pts[i].y - p.y)) < 1.4:
+			best = minf(best, NavWalker._seg_dist(p, pts[i - 1], pts[i]))
+	if pts.size() == 1 and absf(pts[0].y - p.y) < 1.4:
+		best = NavWalker.flat(p, pts[0])
+	return best
+
+
+## Najbliższe miejsce, z którego nie zawadza koledze (czasem trzeba się cofnąć za drzwi albo na podest).
+func _side_spot(m: Mate, other: Mate, v: RivalVan) -> Vector3:
+	var p: Vector3 = m.ped.global_position
+	if v.in_hold(p, 0.3):
+		return v.stand_spot(m.i)     # w pace mają osobne miejsca
+	if _on_ramp(v, p):
+		return Vector3.INF
+	var way: PackedVector3Array = other.walk.coming(other.ped, 8.0)
+	var need: float = _room_for(m, other)
+	if _off_way(p, way) >= need:
+		return p
+	var to_other: Vector3 = (other.ped.global_position - p) * Vector3(1, 0, 1)
+	to_other = to_other.normalized()
+	for r: float in [0.45, 0.8, 1.2, 1.7, 2.3, 3.0, 4.0]:
+		var best := Vector3.INF
+		var best_cost: float = INF
+		for k in 12:
+			var dir := Vector3(sin(k * TAU / 12.0), 0.0, cos(k * TAU / 12.0))
+			var q: Vector3 = _fine.closest(p + dir * r)
+			if NavWalker.flat(q, p + dir * r) > 0.5 or _off_way(q, way) < need:
+				continue
+			var there: float = _fine.path_length(_fine.closest(p), q)
+			# Nie na wylot obok kolegi: ma zdążyć zejść, zanim ten dojdzie.
+			if there > r * 1.5 + 0.7 or q.distance_to(other.ped.global_position) < need:
+				continue
+			var cost: float = there + maxf(0.0, dir.dot(to_other)) * 0.8
+			if cost < best_cost:
+				best_cost = cost
+				best = q
+		if best != Vector3.INF:
+			return best
+	return Vector3.INF
+
+
+## Kolega przeszedł (albo skręcił): nasza droga i jego droga już się nie krzyżują.
+func _way_clear(m: Mate, other: Mate) -> bool:
+	if not other.walk.moving:
+		return true
+	if _off_way(m.ped.global_position, other.walk.coming(other.ped, 6.0)) < PASS * 0.8:
+		return false
+	return not _will_meet(m, other)
+
+
+func _step_back_in(m: Mate) -> void:
+	m.aside = Vector3.INF
+	m.aside_cool = 0.6
+	if is_instance_valid(m.ped) and m.ped.is_standing():
+		m.walk.again(m.ped)
+
+
+## Schodzi z drogi i patrzy, jak kolega przechodzi.
+func _wait_aside(m: Mate) -> void:
+	var d: float = NavWalker.flat(m.ped.global_position, m.aside)
+	var other: Mate = _colleague(m)
+	m.ped.has_goal = true
+	m.ped.goal = m.aside
+	m.ped.goal_slack = 0.12
+	m.ped.speed_mult = maxf(m.walk.speed, WALK) * (1.0 if d > 0.5 else 0.7)
+	m.ped.face_on = d < 0.35
+	if other != null:
+		m.ped.face_target = other.ped.global_position
+
+
 # --- Host: trasy ----------------------------------------------------------------------------------
+
+## Droga po domu: omija wszystko, co stoi na podłodze, a gdy tak się nie da (albo wychodzi dużo dalej) - tylko
+## ciężkie meble. Zakręty odsunięte od rogów, żeby nie ocierali się o futryny i szafki.
+func _walkway(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var sure: PackedVector3Array = _on_net(_nav, from, to)
+	var fine: PackedVector3Array = _on_net(_fine, from, to)
+	if not fine.is_empty() and (sure.is_empty() or _length(fine) < _length(sure) * 1.8 + 3.0):
+		return _fine.ease_corners(fine)
+	return _nav.ease_corners(sure)
+
+
+static func _on_net(net: HouseNav, from: Vector3, to: Vector3) -> PackedVector3Array:
+	var end: Vector3 = net.closest(to)
+	if NavWalker.flat(end, to) > 0.75 or absf(end.y - to.y) > 0.8:
+		return PackedVector3Array()
+	var way: PackedVector3Array = net.path(net.closest(from), end)
+	if way.is_empty() or way[way.size() - 1].distance_to(end) > 0.6:
+		return PackedVector3Array()
+	return way
+
+
+static func _length(pts: PackedVector3Array) -> float:
+	var out: float = 0.0
+	for i in range(1, pts.size()):
+		out += pts[i - 1].distance_to(pts[i])
+	return out
+
+
 
 ## Trasa z dowolnego miejsca (także z paki) do punktu.
 func _route(from: Vector3, to: Vector3) -> PackedVector3Array:
@@ -1073,9 +1304,15 @@ func _route(from: Vector3, to: Vector3) -> PackedVector3Array:
 			pts.append(v.ramp_top())
 		pts.append(v.ramp_foot())
 		from = v.ramp_foot()
-	var end: Vector3 = _nav.closest(v.ramp_foot() if there else to)
-	var way: PackedVector3Array = _nav.path(_nav.closest(from), end)
-	if way.is_empty() or way[way.size() - 1].distance_to(end) > 0.6:
+	# Auto stanęło tuż za busem i miejsce przed rampą wypadło z siatki: kto już tam jest, idzie prosto na rampę
+	# (trasa z siatki zawracała go na chodnik).
+	var foot: Vector3 = v.ramp_foot()
+	if there and pts.is_empty() and NavWalker.flat(_nav.closest(from), from) > 0.3 \
+			and NavWalker.flat(from, foot) < NavWalker.flat(_nav.closest(from), foot) + 0.2:
+		return PackedVector3Array([from, foot, v.ramp_top(), to])
+	var end: Vector3 = _nav.closest(foot if there else to)
+	var way: PackedVector3Array = _walkway(from, end)
+	if way.is_empty():
 		if NavWalker.flat(from, end) > 0.7:
 			return out if pts.is_empty() else PackedVector3Array()
 		way = PackedVector3Array([from, end])
@@ -1163,6 +1400,7 @@ func _boxes() -> Array[AABB]:
 
 func _seek(m: Mate, v: RivalVan) -> void:
 	if _taken + tasks.size() >= _quota:
+		_wait_by_van(m, v)
 		return
 	var mate: Mate = null
 	for o: Mate in mates:
@@ -1190,9 +1428,7 @@ func _seek(m: Mate, v: RivalVan) -> void:
 			best_score = score
 			best = c
 	if best.is_empty():
-		# Nie ma co brać: czeka przed busem.
-		if v.in_hold(m.ped.global_position, 0.3) and not m.walk.moving:
-			m.walk.follow(m.ped, _route.bind(v.ramp_foot(1.2 + m.i * 0.8)), WALK)
+		_wait_by_van(m, v)
 		return
 	var item: Grabbable = best[0]
 	var room: Array = RivalVan.find_room(item.size, _boxes())
@@ -1222,12 +1458,44 @@ func _seek(m: Mate, v: RivalVan) -> void:
 		_say(m, "take" if task.who.size() == 1 else "duo", item.item_name)
 
 
+## Nie ma co brać: schodzi z paki i czeka obok rampy, od strony domu - nie w przejściu, którym nosi się rzeczy.
+func _wait_by_van(m: Mate, v: RivalVan) -> void:
+	var p: Vector3 = m.ped.global_position
+	if m.walk.moving or not (v.in_hold(p, 0.3) or _on_ramp(v, p) or NavWalker.flat(p, v.ramp_foot()) < 0.9):
+		return
+	var foot: Vector3 = v.ramp_foot(0.7 + m.i * 0.9)
+	var side: Vector3 = v.global_transform.basis.x * 1.5
+	var near: Vector3 = foot + side if (foot + side).distance_to(_gate) < (foot - side).distance_to(_gate) else foot - side
+	for spot: Vector3 in [near, foot * 2.0 - near, v.ramp_foot(1.2 + m.i * 0.8)]:
+		if m.walk.follow(m.ped, _route.bind(spot), WALK):
+			return
+
+
+## Gdzie stanąć, żeby podnieść rzecz: na brzegu jej obrysu, od strony, z której przychodzi.
+func _beside(it: Grabbable, low: Vector3, from: Vector3) -> Vector3:
+	var best: Vector3 = _nav.closest(low)
+	var best_way: float = INF
+	var half: float = maxf(it.size.x, it.size.z) * 0.5
+	for k in 8:
+		var dir := Vector3(sin(k * TAU / 8.0), 0.0, cos(k * TAU / 8.0))
+		var p: Vector3 = _fine.closest(low + dir * (half + 0.35))
+		if not _reach(it, p) or NavWalker.flat(p, low) > half + 0.6:
+			continue
+		var way: float = _length(_on_net(_fine, from, p))
+		if way > 0.0 and way < best_way:
+			best_way = way
+			best = p
+	return best
+
+
 ## Wysyła noszących po rzecz: jednego obok niej, dwóch na dłuższe końce.
 func _send_for(task: Task) -> bool:
 	var it: Grabbable = task.item
 	var low: Vector3 = it.global_position - Vector3.UP * it.size.y * 0.4
 	if task.who.size() == 1:
-		return task.who[0].walk.follow(task.who[0].ped, _route.bind(_nav.closest(low)), WALK)
+		# Obok rzeczy (dokładna siatka kończy się przy jej brzegu), nie w niej.
+		var by: Vector3 = _beside(it, low, task.who[0].ped.global_position)
+		return task.who[0].walk.follow(task.who[0].ped, _route.bind(by), WALK, 0.3 if by != _nav.closest(low) else NavWalker.ARRIVE)
 	var axis: Vector3 = it.global_basis.x * it.size.x
 	for a: Vector3 in [it.global_basis.y * it.size.y, it.global_basis.z * it.size.z]:
 		if Vector2(a.x, a.z).length() > Vector2(axis.x, axis.z).length():
@@ -1235,7 +1503,10 @@ func _send_for(task: Task) -> bool:
 	axis.y = 0.0
 	var ends: Array[Vector3] = []
 	for sgn: float in [1.0, -1.0]:
-		var p: Vector3 = _nav.closest(low + axis * 0.5 * sgn + axis.normalized() * 0.4 * sgn)
+		var want: Vector3 = low + axis * 0.5 * sgn + axis.normalized() * 0.4 * sgn
+		var p: Vector3 = _fine.closest(want)
+		if NavWalker.flat(p, want) > 0.5 or not _reach(it, p):
+			p = _nav.closest(want)
 		ends.append(p if _reach(it, p) else _nav.closest(low))
 	if ends[0].distance_to(ends[1]) < 0.5:
 		ends[1] = _nav.closest(ends[0] + axis.normalized().cross(Vector3.UP) * 0.8)
@@ -1295,7 +1566,7 @@ func _tick_task(task: Task, v: RivalVan, dt: float) -> void:
 		"haul":
 			var m: Mate = task.who[0]
 			if task.who.size() > 1:
-				_follow_lead(task, v)
+				_follow_lead(task)
 			if task.stage != "haul":
 				return
 			var up: bool = v.in_hold(m.ped.global_position)
@@ -1340,7 +1611,7 @@ func _pick_up(task: Task, _v: RivalVan) -> void:
 
 
 ## Drugi idzie śladem prowadzącego, w odległości długości mebla. Prowadzący idzie tyłem i czeka na niego.
-func _follow_lead(task: Task, v: RivalVan) -> void:
+func _follow_lead(task: Task) -> void:
 	var a: Pedestrian = task.who[0].ped
 	var b: Pedestrian = task.who[1].ped
 	var last: Vector3 = task.trail[task.trail.size() - 1]
@@ -1368,7 +1639,6 @@ func _follow_lead(task: Task, v: RivalVan) -> void:
 	b.speed_mult = clampf(d * 3.5, 0.0, 1.9)
 	if d < 0.06:
 		b.goal = b.global_position
-	b.ground_every = b.global_position.distance_to(v.global_position) < 8.0
 	b.face_on = true
 	b.face_target = a.global_position
 	a.face_on = true
@@ -1511,6 +1781,12 @@ func _free_slot(n: int) -> void:
 
 # --- Host: odjazd ---------------------------------------------------------------------------------
 
+## Gracz trzyma rzecz, która jest jeszcze w pace albo w klapie.
+func _pulled_out(v: RivalVan) -> bool:
+	return session().live_items().any(func(it: Grabbable) -> bool:
+			return it.holder_count > 0 and v.in_hold(it.global_position, 0.8))
+
+
 func _tick_board(v: RivalVan, dt: float) -> void:
 	var waiting: Array = mates.filter(func(m: Mate) -> bool: return not m.act in ["aboard", "gone"])
 	if not waiting.is_empty():
@@ -1546,6 +1822,8 @@ func _tick_board(v: RivalVan, dt: float) -> void:
 		if _open_t < 25.0:
 			return
 	if door:
+		if _open_t < 20.0 and _pulled_out(v):
+			return   # ktoś właśnie wyciąga łup - klapa by go przycięła
 		door = false
 		_sync()
 		return
