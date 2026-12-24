@@ -451,7 +451,8 @@ func _rpc_alert(text: String, style: String) -> void:
 func _say(m: Mate, key: String, item: String = "", tone: String = "normal") -> void:
 	var id: int = m.id if m != null else 0
 	if m != null:
-		if m.say_t > 0.0 and key in ["take", "loaded", "duo"]:
+		# Zwykłe gadanie po kolei (dymki by na siebie weszły); krzyki - od razu.
+		if key in ["take", "loaded", "duo"] and mates.any(func(o: Mate) -> bool: return o.say_t > 0.0):
 			return
 		m.say_t = 3.5
 	var variant: int = m.ped.variant if m != null and is_instance_valid(m.ped) else 1
@@ -749,15 +750,18 @@ func _arrive(v: RivalVan) -> void:
 	_set_phase(OPEN)
 
 
-## Numer pieszego odpowiedniego rodzaju (wygląd wynika z numeru).
+## Numer pieszego odpowiedniego rodzaju (wygląd wynika z numeru). Każdy z ekipy jest innym rodzajem postaci.
 func _new_id(i: int) -> int:
+	var staff: Dictionary = STAFF.duplicate()
+	for m: Mate in mates:
+		staff.erase(String(Pedestrian.VARIANTS[m.ped.variant]["name"]))
 	var total: float = 0.0
-	for w: float in STAFF.values():
+	for w: float in staff.values():
 		total += w
 	var x: float = _rng.randf() * total
-	var want: String = "kark"
-	for n: String in STAFF:
-		x -= float(STAFF[n])
+	var want: String = staff.keys()[0]
+	for n: String in staff:
+		x -= float(staff[n])
 		if x <= 0.0:
 			want = n
 			break
