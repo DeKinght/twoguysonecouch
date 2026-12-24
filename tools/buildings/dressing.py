@@ -226,7 +226,7 @@ HOME = (K.books(5), K.VASE, K.plant, K.photo(6), K.MUG, K.books(3), K.CANDLE, K.
 def silownia(d):
     n, s, e, w = (d.w(0, q) for q in "nsew")
     d.g.toy("worek", 3.25, 2.62, -.9, 0, (.42, 1.2, .42), "zab_worek")
-    F.sweep(d.g, [V(3.25, 5.70, -.9), V(3.25, 2.62 + .55, -.9)], .012, "@chrom", 6)
+    F.sweep(d.g, [V(3.25, 5.70, -.9), V(3.25, 2.61, -.9)], .012, "@chrom", 6)
     e.put(K.neon, 1.3, 1.0, 3.6, -1.4, .10, shape="hantel", back="@bl_czarna"); n.put(K.poster, .95, .95, 2.6, 2.3, img=1); s.put(K.poster, .85, .85, 1.45, 5.0, img=0); e.put(medals, 1.2, .55, 2.35, -1.5)
     toy_on(n, "gong", nothing, .3, .3, 1.75, 3.6, .2, (.4, .6, .4), "zab_dzwon", .14, must=False)
     s.put(mirror_big, 2.0, 1.7, .95, 6.6, .04, must=False); K.bunting(d, (.9, 4.9, -2.4), (8.5, 4.9, 1.0), ("@bl_czerwona", "@zolty", "@bl_czarna")); K.bunting(d, (.9, 4.9, 3.0), (8.5, 4.8, 1.0), ("@zolty", "@bl_biala", "@bl_czerwona"))
