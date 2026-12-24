@@ -1,14 +1,17 @@
 extends Node3D
-## Pokoje i rzeczy na parapet do okien budynków tła (shaders/building.gdshaderinc: glass_window).
-## Umeblowane pokoje z modeli gry -> zdjęcie "przez okno" + głębia; dalej tools/textures/windows.py składa z tego
-## assets/models/buildings/okna_pokoje.webp i okna_parapet.png.
+## Pokoje i rzeczy na parapet do okien budynków tła (shaders/building.gdshaderinc: window_glass).
+## Umeblowane pokoje z modeli gry -> zdjęcia "przez okno": ściany z tym, co przy nich stoi, i osobno meble wycięte
+## na przezroczystym tle (środek pokoju, bliżej okna); dalej tools/textures/windows.py składa z tego
+## assets/models/buildings/okna_pokoje.webp, okna_meble.webp i okna_parapet.png.
 ## xvfb-run ... godot --path . res://tools/preview/window_rooms.tscn -- <katalog> pokoje|parapet [część] [z ilu] [nr ...]
 ##
 ## Pokój ma 3,2 x 2,7 x 3,6 m (te same liczby w shaderze). Układ: x w prawo, y w górę, z w głąb od szyby.
 
 const ROOM := Vector3(3.2, 2.7, 3.6)
 const EYE: float = 4.0          ## kamera tyle przed szybą (EYE w shaderze i w windows.py)
-const PX := Vector2i(1536, 1296)
+const PX := Vector2i(2048, 1728)
+const WALL_Z: float = 2.8       ## co zaczyna się dalej, zostaje na zdjęciu ściany
+const NEAR_Z: float = 2.1       ## meble ze środkiem bliżej są w warstwie przy oknie
 const L: float = -100.0         ## x przy lewej ścianie
 const R: float = 100.0          ## przy prawej ścianie / przy tylnej (z)
 const TEX: String = "res://assets/textures/wnetrza/%s.jpg"
@@ -118,23 +121,6 @@ func _shoot(vp: SubViewport, frames: int, path: String) -> void:
 	vp.get_texture().get_image().save_png(path)
 
 
-## Głębia od `near` do `near + span` metrów jako szarość (1 = najdalej).
-func _depth_material(near: float, span: float) -> ShaderMaterial:
-	var sh := Shader.new()
-	sh.code = """shader_type spatial;
-render_mode unshaded, cull_disabled, fog_disabled;
-uniform float near; uniform float span;
-void fragment() {
-	float d = clamp((-VERTEX.z - near) / span, 0.0, 1.0);
-	ALBEDO = vec3(d < 0.04045 ? d / 12.92 : pow((d + 0.055) / 1.055, 2.4));
-}"""
-	var m := ShaderMaterial.new()
-	m.shader = sh
-	m.set_shader_parameter("near", near)
-	m.set_shader_parameter("span", span)
-	return m
-
-
 func _plane(root: Node3D, size: Vector2, at: Transform3D, tex: Array) -> void:
 	var m := MeshInstance3D.new()
 	var q := QuadMesh.new()
@@ -173,7 +159,7 @@ static func _model(model: String) -> Node3D:
 
 
 ## Stawia model tak, żeby środek jego obrysu wypadł w (x, z), a dół na wysokości y; L / R = przy ścianie.
-func _put(root: Node3D, e: Array) -> void:
+func _put(root: Node3D, e: Array) -> AABB:
 	var n: Node3D = _model(e[0])
 	var turn := Node3D.new()
 	root.add_child(turn)
@@ -185,18 +171,20 @@ func _put(root: Node3D, e: Array) -> void:
 	var x: float = clampf(float(e[1]), h.x + 0.02, ROOM.x - h.x - 0.02)
 	var z: float = clampf(float(e[2]), h.z + 0.02, ROOM.z - h.z - 0.02)
 	turn.position += Vector3(x, (float(e[4]) if e.size() > 4 else 0.0) + h.y, -z) - b.get_center()
+	return AABB(Vector3(x, 0, z) - Vector3(h.x, 0, h.z), b.size)
 
 
 func _room(i: int) -> void:
 	var r: Dictionary = ROOMS[i]
-	var vp := _viewport(PX, false)
-	var root := Node3D.new()
-	vp.add_child(root)
+	var vp := _viewport(PX, true)
+	var top := Node3D.new()
+	vp.add_child(top)
+	var root := Node3D.new()                  # ściany
+	top.add_child(root)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	env.environment = e
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color.BLACK
+	e.background_mode = Environment.BG_CLEAR_COLOR
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.9, 0.9, 1.0)
 	e.ambient_light_energy = 0.55
@@ -214,10 +202,15 @@ func _room(i: int) -> void:
 	for s: Array in [[Vector3(0, 0, ROOM.z - 0.02), Vector3(ROOM.x, 0.09, ROOM.z)], [Vector3(0, 0, 0), Vector3(0.02, 0.09, ROOM.z)], [Vector3(ROOM.x - 0.02, 0, 0), Vector3(ROOM.x, 0.09, ROOM.z)],
 			[Vector3(0, ROOM.y - 0.07, ROOM.z - 0.05), ROOM], [Vector3(0, ROOM.y - 0.07, 0), Vector3(0.05, ROOM.y, ROOM.z)], [Vector3(ROOM.x - 0.05, ROOM.y - 0.07, 0), ROOM]]:
 		_box(root, s[0], s[1], "ece6d8")
-	var items := Node3D.new()
-	root.add_child(items)
+	var groups: Array[Node3D] = []            # przy ścianie, środek pokoju, przy oknie
+	for k in 3:
+		groups.append(Node3D.new())
+		top.add_child(groups[k])
 	for it: Array in r["items"]:
-		_put(items, it)
+		var b: AABB = _put(groups[0], it)
+		var flat: bool = String(it[0]).begins_with("rug") or String(it[0]).begins_with("kitchen") or it[0] == "lodowka_retro"
+		if b.position.z < WALL_Z and not flat:   # dywany i zabudowa kuchni zostają na zdjęciu ściany i podłogi
+			groups[0].get_child(-1).reparent(groups[2 if b.get_center().z < NEAR_Z else 1])
 	var bulb := OmniLight3D.new()
 	bulb.position = Vector3(1.6, 2.35, -1.9)
 	bulb.light_color = Color(r["lamp"])
@@ -227,18 +220,19 @@ func _room(i: int) -> void:
 	bulb.shadow_enabled = true
 	bulb.shadow_blur = 2.0
 	bulb.light_size = 0.15
-	root.add_child(bulb)
+	top.add_child(bulb)
 	var day := DirectionalLight3D.new()       # dzienne światło wpadające przez okno
 	day.rotation_degrees = Vector3(-28, 18, 0)
 	day.light_energy = 0.45
-	root.add_child(day)
-	if r["name"] != "impreza":                # abażur pod sufitem
+	top.add_child(day)
+	if r["name"] != "impreza":                # plafon pod sufitem
 		var lamp := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.17
-		sm.height = 0.3
+		var sm := CylinderMesh.new()
+		sm.top_radius = 0.22
+		sm.bottom_radius = 0.19
+		sm.height = 0.07
 		lamp.mesh = sm
-		lamp.position = Vector3(1.6, 2.5, -1.9)
+		lamp.position = Vector3(1.6, ROOM.y - 0.035, -1.9)
 		lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color(r["lamp"])
@@ -246,7 +240,7 @@ func _room(i: int) -> void:
 		mat.emission = Color(r["lamp"])
 		mat.emission_energy_multiplier = 0.8
 		lamp.material_override = mat
-		items.add_child(lamp)
+		root.add_child(lamp)
 	var cam := Camera3D.new()
 	cam.fov = rad_to_deg(2.0 * atan(ROOM.y * 0.5 / EYE))
 	cam.position = Vector3(ROOM.x / 2, ROOM.y / 2, EYE)
@@ -254,16 +248,12 @@ func _room(i: int) -> void:
 	cam.far = 20.0
 	vp.add_child(cam)
 	cam.make_current()
-	await _shoot(vp, 6, out.path_join("pokoj_%02d.png" % i))
-	items.visible = false                     # same ściany: widać je za meblem, gdy patrzy się z boku
-	await _shoot(vp, 4, out.path_join("sciany_%02d.png" % i))
-	items.visible = true
-	e.ssao_enabled = false
-	var dm: ShaderMaterial = _depth_material(EYE, ROOM.z)
-	for g: GeometryInstance3D in root.find_children("*", "GeometryInstance3D", true, false):
-		g.material_override = dm
-		g.material_overlay = null
-	await _shoot(vp, 3, out.path_join("pokoj_%02d_z.png" % i))
+	for k in 3:                               # reszta mebli tylko rzuca cień
+		root.visible = k == 0
+		for j in 3:
+			for g: GeometryInstance3D in groups[j].find_children("*", "GeometryInstance3D", true, false):
+				g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if j == k else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		await _shoot(vp, 6 if k == 0 else 4, out.path_join("pokoj_%02d_%d.png" % [i, k]))
 	vp.free()
 
 

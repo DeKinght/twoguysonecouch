@@ -2,8 +2,8 @@
 
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
-uid="uid://cw83i33v4whsq"
-path.bptc="res://.godot/imported/okna_sciany.webp-de0bee3a62b721d29b0ac6431dd231ad.bptc.ctexarray"
+uid="uid://d22lo13npf2f2"
+path.bptc="res://.godot/imported/okna_meble.webp-dc9999f4fcd6d46b4d2d20f37e5e82dd.bptc.ctexarray"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/models/buildings/okna_sciany.webp"
-dest_files=["res://.godot/imported/okna_sciany.webp-de0bee3a62b721d29b0ac6431dd231ad.bptc.ctexarray"]
+source_file="res://assets/models/buildings/okna_meble.webp"
+dest_files=["res://.godot/imported/okna_meble.webp-dc9999f4fcd6d46b4d2d20f37e5e82dd.bptc.ctexarray"]
 
 [params]
 
