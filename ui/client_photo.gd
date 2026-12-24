@@ -2,7 +2,7 @@ class_name ClientPhoto
 extends TextureRect
 ## Zdjęcie profilowe klienta (karta zlecenia, opinie): głowa i ramiona modelu przechodnia (Pedestrian.VARIANTS)
 ## na gładkim tle. Renderowane raz w osobnym świecie (SubViewport), potem zwykła tekstura w pamięci podręcznej.
-## `look` (z ziarna klienta) daje obrót i kolor tła, `tint` narzuca kolor tła.
+## `look` (z ziarna klienta) daje kolory postaci (PedLook), obrót i kolor tła, `tint` narzuca kolor tła.
 
 const SIZE: int = 256
 const RENDER: int = 768
@@ -12,7 +12,11 @@ const FRAME: float = 1.75
 const HEADROOM: float = 0.1
 const CAP_TILT: float = -7.0
 
+## Tyle gotowych zdjęć pamiętamy (każdy klient wygląda inaczej), najstarsze wypadają.
+const CACHE_MAX: int = 80
+
 static var _cache: Dictionary = {}
+static var _painter: ClientPhoto  ## kto teraz robi zdjęcie - po jednym naraz, żeby lista opinii nie przycięła gry
 
 var variant: int = 0
 var look: int = 1
@@ -23,16 +27,30 @@ func _ready() -> void:
 	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var back: Color = tint if tint.a > 0.0 else BACKS[posmod(look, BACKS.size())]
 	var turn: int = posmod(look / 7, 4)
-	var key: String = "%d_%d_%s" % [variant, turn, back.to_html()]
+	var key: String = "%s_%d_%s" % [PedLook.key(variant, look), turn, back.to_html()]
 	if _cache.has(key):
 		texture = _cache[key]
 		return
 	_render(key, back, [-20.0, -11.0, 11.0, 20.0][turn])
 
 
+func _exit_tree() -> void:
+	if _painter == self:
+		_painter = null
+
+
 func _render(key: String, back: Color, yaw: float) -> void:
+	while is_instance_valid(_painter):
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		if _cache.has(key):
+			texture = _cache[key]
+			return
+	_painter = self
 	var vp := SubViewport.new()
 	vp.size = Vector2i(RENDER, RENDER)
 	vp.own_world_3d = true
@@ -58,6 +76,7 @@ func _render(key: String, back: Color, yaw: float) -> void:
 	var model: Node3D = Pedestrian.make_visual(variant)
 	vp.add_child(model)
 	model.rotation.y += deg_to_rad(yaw)
+	PedLook.apply(model, variant, look)
 	var sk := model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	var ap := model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	ap.play(Pedestrian.CLIP_IDLE)
@@ -78,6 +97,8 @@ func _render(key: String, back: Color, yaw: float) -> void:
 
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
+	if _painter == self:
+		_painter = null
 	if not is_instance_valid(vp):
 		return
 	var img: Image = vp.get_texture().get_image()
@@ -104,9 +125,10 @@ func _render(key: String, back: Color, yaw: float) -> void:
 	out.convert(Image.FORMAT_RGBA8)
 	out.blend_rect(shot, Rect2i(0, 0, SIZE, SIZE), Vector2i.ZERO)
 	out.generate_mipmaps()
+	while _cache.size() >= CACHE_MAX:
+		_cache.erase(_cache.keys()[0])
 	_cache[key] = ImageTexture.create_from_image(out)
 	texture = _cache[key]
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
 func _light(vp: Node, degrees: Vector3, color: Color, energy: float, shadow: bool) -> void:

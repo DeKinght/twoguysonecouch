@@ -243,6 +243,7 @@ var skeleton: Skeleton3D
 var anim: AnimationPlayer
 var ragdoll: Ragdoll
 var _shape: CollisionShape3D
+var look: int = -1             ## ziarno kolorów skóry, włosów i ubrań (PedLook), zwykle = id
 var _clip: String = ""
 var _fix_w: float = 1.0
 var _hunch_w: float = 1.0  ## przygarbienie (babcia) - też w gestach, bez niego tylko leżąc / wstając
@@ -285,6 +286,8 @@ func _ready() -> void:
 	model = make_visual(variant)
 	model.scale *= size
 	add_child(model)
+	look = id
+	PedLook.apply(model, variant, look)
 	skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	anim.mixer_applied.connect(func() -> void:
@@ -313,6 +316,13 @@ static func size_for(ped_id: int) -> float:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(ped_id * 7919 + 104729)
 	return r.randf_range(SIZE_MIN, SIZE_MAX)
+
+
+## Kolory z innego ziarna niż id (klient zlecenia wygląda tak, jak na swoim zdjęciu).
+func set_look(value: int) -> void:
+	if look != value:
+		look = value
+		PedLook.apply(model, variant, look)
 
 
 ## Liczba 0..1 z id (stała u wszystkich graczy) - do losowania cech pieszego.
