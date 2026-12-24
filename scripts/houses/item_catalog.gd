@@ -737,7 +737,15 @@ static func flag(kind: String, key: String) -> bool:
 
 ## Dziwactwo rodzaju (ItemQuirk): "leak", "tick", "bark", "thaw", "coffin" albo pusty napis.
 static func quirk(kind: String) -> String:
-	return String(KINDS.get(kind, {}).get("quirk", ""))
+	var own: String = String(KINDS.get(kind, {}).get("quirk", ""))
+	return own if own != "" else String(LIVELY.get(kind, ""))
+
+
+## Zwykłe rzeczy, które w drodze żyją własnym życiem: instrumenty grają na wybojach, szafy gubią ubrania.
+const LIVELY: Dictionary = {
+	"m_pianino": "piano", "m_fortepian": "piano", "m_gitara": "strings", "m_wiolonczela": "strings", "m_akordeon": "squeeze",
+	"m_zegar": "gong", "m_szafa": "clothes", "m_komoda": "clothes", "m_ubrania": "clothes", "komoda": "clothes",
+}
 
 
 ## Szkło, lustra, ekrany, porcelana i lód: brzęczą przy uderzeniu (Grabbable.glass).

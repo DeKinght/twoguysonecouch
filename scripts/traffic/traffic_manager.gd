@@ -462,6 +462,8 @@ func _update_visibility(dt: float) -> void:
 	for id: int in cars.keys():
 		var car: TrafficCar = cars[id]
 		var p: Vector3 = car.global_position + Vector3.UP
+		if car.hunt.is_valid():
+			continue   # bierze udział w pościgu (RoadEvents sprząta samo)
 		var near: float = _nearest_player_dist(p)
 		if near > DESPAWN_FAR or car.global_position.y < -10.0:
 			_despawn(id)
@@ -588,6 +590,27 @@ func _spawn(m: Vector2i, din: int, pos: Vector3, heading: Vector3) -> void:
 	car.start_route(m, din)
 	for peer in _peers:
 		_rpc_spawn.rpc_id(peer, id, model, paint, false, t, time)
+
+
+## Auto na zamówienie (RoadEvents): rodzaj z NpcCars, stoi w `pos` przodem do `heading`.
+func spawn_named(model_name: String, pos: Vector3, heading: Vector3) -> TrafficCar:
+	var id: int = _next_id
+	_next_id += 1
+	var model: int = NpcCars.names().find(model_name)
+	var t := Transform3D(Basis(Vector3.UP, atan2(heading.x, heading.z)), pos)
+	var car: TrafficCar = _create(id, model, 0, t)
+	for peer in _peers:
+		_rpc_spawn.rpc_id(peer, id, model, 0, false, t, time)
+	return car
+
+
+## Kierunek (bit wylotu, jak w masce drogi) najbliższy wektorowi.
+static func dir_of(v: Vector3) -> int:
+	var best: int = 1
+	for d: int in [1, 2, 4, 8]:
+		if dir3(d).dot(v) > dir3(best).dot(v):
+			best = d
+	return best
 
 
 func _police_count() -> int:

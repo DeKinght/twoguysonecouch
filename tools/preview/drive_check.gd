@@ -7,6 +7,8 @@ var gen: WorldGenerator
 var drive: DriveStyle
 var van: Van
 var seen: Array[String] = []
+var road: RoadEvents
+var calls: JobCalls
 
 
 func _ready() -> void:
@@ -32,17 +34,27 @@ func _ready() -> void:
 	drive = DriveStyle.new()
 	drive.name = "Drive"
 	session.add_child(drive)
+	road = RoadEvents.new()
+	road.name = "Road"
+	session.add_child(road)
+	calls = JobCalls.new()
+	calls.name = "Calls"
+	session.add_child(calls)
 	gen.add_child(session)
+	road._wait = 1e9
+	calls._wait = 1e9
 	drive.scored.connect(func(e: Dictionary) -> void:
 		seen.append(e["id"])
 		print("   %s +%d" % [e["text"], e["points"]]))
 	AwardTracker.reset()
 	van = (load("res://scenes/vehicles/van.tscn") as PackedScene).instantiate() as Van
 	gen.add_child(van)
-	await _score()
-	await _window()
-	await _bed()
-	await _extra()
+	if not "zdarzenia" in args:
+		await _score()
+		await _window()
+		await _bed()
+		await _extra()
+	await _events()
 	print("WYNIK: %s" % ("OK" if bad == 0 else "BŁĘDY: %d" % bad))
 	get_tree().quit(bad)
 
@@ -180,7 +192,145 @@ func _bed() -> void:
 
 
 func _extra() -> void:
-	pass
+	# Żywy ładunek: pianino i szafa na pace, bus przez skocznię na budowie.
+	van.net_seats = PackedInt32Array([2, 0, 0, 0])
+	var quirks: Dictionary = {}
+	for kind: String in ["m_pianino", "m_szafa"]:
+		var item := _loose_item(kind)
+		quirks[kind] = item.get_node("Quirk")
+	var way: Dictionary = gen.passages.list.filter(func(w: Dictionary) -> bool: return w["kind"] == "budowa")[0]
+	var dir: Vector3 = ((way["to"] as Vector3) - (way["from"] as Vector3)).normalized()
+	_place((way["from"] as Vector3) - dir * 3.0, dir)
+	var at: float = -0.7
+	for kind: String in quirks:
+		var item: Grabbable = (quirks[kind] as Node).get_parent()
+		item.global_transform = van.global_transform * Transform3D(Basis(Vector3.UP, 0.0), Vector3(0, Van.CARGO_FLOOR_U * Van.S + item.size.y * 0.5 + 0.03, at))
+		at -= 1.0
+	await _drive_for(1.0, 0.0)
+	var piano: ItemQuirk = quirks["m_pianino"]
+	var quiet: int = piano._voices.size()
+	van.linear_velocity = dir * 11.0
+	for q: ItemQuirk in quirks.values():
+		(q.get_parent() as Grabbable).linear_velocity = dir * 11.0
+	await _drive_for(2.6, 1.0, dir)
+	_ok("pianino milczy na postoju (%d) i gra na skoczni (%d głosów)" % [quiet, piano._voices.size()], quiet <= 1 and piano._voices.size() >= 1)
+	_ok("szafa gubi ubrania: %d" % (quirks["m_szafa"] as ItemQuirk)._clothes, (quirks["m_szafa"] as ItemQuirk)._clothes >= 1)
+
+
+func _events() -> void:
+	var traffic := gen.get_node("Traffic") as TrafficManager
+	traffic.process_mode = Node.PROCESS_MODE_INHERIT
+	for id: int in traffic.cars.keys():
+		traffic._despawn(id)
+	seen.clear()
+	var player := (load("res://scenes/player/player.tscn") as PackedScene).instantiate() as Player
+	gen.add_child(player)
+	van.net_seats = PackedInt32Array([2, 1, 0, 0])
+	# Materace z auta przed busem.
+	var line: Array = _straight()
+	_place(line[0], line[1])
+	await _drive_for(0.4, 0.0)
+	var started: bool = false
+	for attempt in 6:   # auto może skręcić albo stanąć na skrzyżowaniu - w grze host też próbuje dalej
+		var car: TrafficCar = traffic.spawn_named("kombi", van.global_position + van.global_basis.z * 24.0, line[1])
+		car.start_route(gen._module_at(car.global_position), TrafficManager.dir_of(line[1]))
+		await _drive_for(0.7, 1.0, line[1])
+		started = road.server_start("graty", van)
+		if started:
+			break
+	_ok("materace: zdarzenie rusza", started)
+	await _shot("graty")
+	await _drive_for(8.0, 0.7, line[1])
+	_ok("spadły %d materace, ominięte: %s" % [road._junk.size(), "dodge" in seen], road._junk.size() == 4 and road.active == "")
+	# Konkurencja: dogania, spycha, kradnie z otwartej paki i odpuszcza po trafieniach.
+	for id: int in traffic.cars.keys():
+		traffic._despawn(id)
+	_place(line[0], line[1])
+	road._trail.clear()
+	var item: Grabbable = null
+	for it: Grabbable in (road.get_parent() as JobSession).live_items():
+		if it.size[it.size.max_axis_index()] < 1.2:
+			item = it
+			break
+	van.net_door_open = true
+	if item != null:
+		item.freeze = false
+		item.global_transform = van.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, Van.CARGO_FLOOR_U * Van.S + item.size.y * 0.5 + 0.05, -1.2))
+	await _drive_for(7.0, 1.0, line[1])
+	print("  ślad %d, bus %.1f m/s %.1v" % [road._trail.size(), van.linear_velocity.length(), van.global_position])
+	_ok("konkurencja: zdarzenie rusza", road.server_start("rywal", van))
+	var near: float = 99.0
+	var stolen: bool = false
+	for k in 60 * 11:
+		await _drive_for(1.0 / 60.0, 0.4 if van.linear_velocity.length() < 8.0 else 0.0, line[1])
+		if is_instance_valid(road.car):
+			near = minf(near, road.car.global_position.distance_to(van.global_position))
+		stolen = stolen or road.loot != null
+		if k == 260:
+			await _shot("rywal")
+	_ok("rywal dogania busa: najbliżej %.1f m, kradzież: %s" % [near, stolen], near < 9.0)
+	if road.active == "rywal":
+		for k in 3:
+			road.on_car_hit(road.car)
+		await _drive_for(0.4, 0.0)
+	_ok("po trafieniach odpuszcza, łup oddany", road.active == "" and road.loot == null and "rival" in seen)
+	# Babcia na podwózkę.
+	calls._wait = 1e9
+	_ok("babcia dzwoni", calls.server_ring("podwozka"))
+	calls._server_answer(1)
+	await _drive_for(0.3, 0.0)
+	var m: PedestrianManager = PedestrianManager.instance
+	_ok("babcia czeka przy krawężniku", m.peds.has(JobCalls.PASSENGER_ID) and calls.spot != Vector3.INF)
+	await _shot("babcia")
+	for step in 2:
+		var stop: Array = _road_by(calls.spot, 7.0)
+		if stop.is_empty():
+			stop = [calls.spot, van.global_basis.z]
+		_place(stop[0], stop[1])
+		await _drive_for(1.6, 0.0)
+		if step == 0:
+			_ok("wsiadła, cel się przeniósł", calls._aboard and not m.peds.has(JobCalls.PASSENGER_ID))
+	print("  stan %d, do celu %.1f m, %.1f m/s, zostało %.0f s" % [calls.state, van.global_position.distance_to(calls._drop), van.linear_velocity.length(), calls.left])
+	_ok("dowieziona: +%d zł" % calls.earned, calls.earned > 0 and calls.won == 1)
+
+
+## Zdjęcie zza busa (tylko z oknem i katalogiem w drugim argumencie).
+func _shot(what: String) -> void:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	if args.size() < 2 or DisplayServer.get_name() == "headless":
+		return
+	var cam := Camera3D.new()
+	cam.fov = 70.0
+	add_child(cam)
+	var at: Vector3 = van.global_position
+	if what == "babcia":
+		at = calls.spot
+	var f: Vector3 = van.global_basis.z
+	cam.global_position = at - f * (15.0 if what == "rywal" else 8.0) + van.global_basis.x * (-4.5 if what != "rywal" else 8.0) + Vector3.UP * 4.5
+	cam.look_at(at + f * 6.0 + Vector3.UP)
+	cam.make_current()
+	for k in 3:
+		await RenderingServer.frame_post_draw
+	DirAccess.make_dir_recursive_absolute(args[1])
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [args[1], what])
+	cam.queue_free()
+
+
+func _loose_item(kind: String) -> Grabbable:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	var it: Dictionary = ItemCatalog.roll_item(kind, rng, [])
+	var item := (load("res://scenes/items/grabbable.tscn") as PackedScene).instantiate() as Grabbable
+	item.model = load(ItemCatalog.model_path(it["model"]))
+	item.mass = 60.0
+	item.value = 1000.0
+	item.model_scale = ItemCatalog.model_scale(it["model"])
+	var odd := ItemQuirk.new()
+	odd.name = "Quirk"
+	odd.kind = ItemCatalog.quirk(kind)
+	gen.add_child(item)
+	item.add_child(odd)
+	return item
 
 
 # --- Pomocnicze -------------------------------------------------------------------------------------------
@@ -191,7 +341,7 @@ func _drive_for(t: float, gas: float, keep: Vector3 = Vector3.ZERO) -> void:
 		var steer: float = 0.0
 		if keep != Vector3.ZERO:
 			steer = clampf(van.global_basis.z.signed_angle_to(keep, Vector3.UP) * 2.0, -1.0, 1.0)
-		van._server_set_input(2, gas, steer, false)
+		van._server_set_input(2, gas, steer, gas == 0.0 and van.linear_velocity.length() < 2.0)
 		await get_tree().physics_frame
 
 

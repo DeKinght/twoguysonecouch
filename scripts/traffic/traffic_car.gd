@@ -100,6 +100,7 @@ var _wobble: float = 0.0           ## faza "pływania" po pasie i wahań prędko
 var stuck_flag: bool = false
 
 # --- SI (host) ---
+var hunt: Callable                ## kto steruje zamiast zwykłej jazdy (auto, 0,1 s)
 var legs: Array = []              ## kolejne odcinki trasy (TrafficManager.make_leg)
 var leg_s: float = 0.0            ## postęp na legs[0] [m]
 var cruise: float = 11.0
@@ -446,7 +447,16 @@ func _rest(delta: float) -> bool:
 	return false
 
 
+## Jazda na wskazany punkt z podaną prędkością (dla `hunt`).
+func aim_at(target: Vector3, kmps: float) -> void:
+	_steer_to(target)
+	_speed_cmd = kmps
+
+
 func _enter_shock(duration: float) -> void:
+	if hunt.is_valid():   # konkurencja szybko się zbiera
+		duration = 0.5
+		get_tree().call_group("road_events", "on_car_hit", self)
 	state = SHOCK
 	_state_t = 0.0
 	_shock_time = duration
@@ -519,6 +529,10 @@ func _ai(dt: float) -> void:
 				_state_t = 0.0
 				_end_pass()
 			return
+	if hunt.is_valid():   # pościg (RoadEvents): kieruje kto inny
+		state = DRIVE
+		hunt.call(self, dt)
+		return
 	if legs.is_empty():
 		_reroute()
 	_project()

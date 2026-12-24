@@ -256,6 +256,7 @@ func _landed(a: Vector3, b: Vector3, f: Array) -> bool:
 		elif hit["collider"] is TrafficCar and not (hit["collider"] as TrafficCar).parked:
 			var car := hit["collider"] as TrafficCar
 			car.manager.honk(car)
+			get_tree().call_group("road_events", "on_car_hit", car)
 			_score("car_hit")
 	return true
 

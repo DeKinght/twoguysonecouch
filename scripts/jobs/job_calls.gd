@@ -26,6 +26,9 @@ const HORN_RADIUS: float = 16.0
 const CRASH: float = 2.6                       ## [m/s] nagłej zmiany prędkości busa = dzwon
 const DRIVE_PACE: float = 7.0                  ## [m/s] średnie tempo jazdy do liczenia czasu dojazdu
 const WORK_TIME: float = 0.25
+const RIDE_RADIUS: float = 7.5                 ## tak blisko trzeba stanąć, żeby pasażerka wsiadła albo wysiadła
+const PATIENCE: int = 4                        ## tyle dzwonów wytrzyma
+static var PASSENGER_ID: int = _granny_id()
 
 var state: int = State.IDLE
 ## Bieżący telefon: {id, who, name, offer, task, win, lose, goal, time, reward, fine, node}.
@@ -49,6 +52,8 @@ var _before: Dictionary = {}    ## co było na pace przy starcie zakładu (host)
 var _drop := Vector3.INF        ## dokąd paczka (host)
 var _horn_ms: int = 0
 var _parcels: int = 0
+var _aboard: bool = false       ## pani Halinka już jedzie (host)
+var _bumps: int = 0
 var _marker: CallMarker
 static var _recent: Array[String] = []   ## ostatnie rodzaje, żeby kolejne zlecenia nie zaczynały się tak samo
 
@@ -140,7 +145,7 @@ func _prepare(id: String) -> Dictionary:
 			time += _drive_time(item.global_position, _home_of(item))
 			if not item.is_in_cargo():
 				time += 45.0
-		"paczka", "klakson":
+		"paczka", "klakson", "podwozka":
 			if van == null or _spot_near(_crew_middle(), 30.0, 110.0) == Vector3.INF:
 				return {}
 		"taniec":
@@ -213,6 +218,16 @@ func _server_answer(peer: int) -> void:
 		"klakson":
 			at = _spot_near(_crew_middle(), 45.0, 130.0)
 			time += _drive_time(_van().global_position, at)
+		"podwozka":
+			at = _curb_near(_van().global_position, 25.0, 110.0)
+			_drop = _curb_near(at, 90.0, 230.0)
+			if at == Vector3.INF or _drop == Vector3.INF:
+				at = _spot_near(_crew_middle(), 25.0, 110.0)
+				_drop = _spot_near(at, 60.0, 200.0)
+			time += _drive_time(_van().global_position, at) + _drive_time(at, _drop)
+			_aboard = false
+			_bumps = 0
+			_stand(at)
 		"paczka":
 			at = _spot_near(_crew_middle(), 12.0, 60.0)
 			_drop = _spot_near(at, 55.0, 150.0)
@@ -264,6 +279,18 @@ func _track(delta: float) -> void:
 			at = _drop if moving or parcel.global_position.distance_to(_drop) < 25.0 else parcel.global_position
 			var flat := Vector2(parcel.global_position.x - _drop.x, parcel.global_position.z - _drop.z)
 			now = 1 if not moving and flat.length() < SPOT_RADIUS and parcel.linear_velocity.length() < 0.5 else 0
+		"podwozka":
+			var bus: Van = _van()
+			var there: Vector3 = _drop if _aboard else spot
+			if bus != null and bus.linear_velocity.length() < 1.0 and Vector2(bus.global_position.x - there.x, bus.global_position.z - there.z).length() < RIDE_RADIUS:
+				if _aboard:
+					_stand(_drop)
+					now = 1
+				else:
+					_aboard = true
+					PedestrianManager.instance.despawn(PASSENGER_ID)
+					at = _drop
+					_send(&"_rpc_say", ["No to gaz, młodzi! Tylko ostrożnie. Albo nie."])
 		"zaklad":
 			now = 0
 			for it: Grabbable in _session().live_items():
@@ -277,9 +304,40 @@ func _track(delta: float) -> void:
 		_finish(false)
 
 
+## Pani Halinka stoi przy krawężniku i czeka (albo już wysiadła).
+func _stand(at: Vector3) -> void:
+	var m: PedestrianManager = PedestrianManager.instance
+	if m == null:
+		return
+	var id: int = PASSENGER_ID
+	var to: Vector3 = _van().global_position - at
+	m.spawn_special(id, at, atan2(to.x, to.z))
+
+
+## Miejsce na chodniku tuż przy prostej, płaskiej ulicy - tam da się zatrzymać bus.
+func _curb_near(from: Vector3, near: float, far: float) -> Vector3:
+	var gen := _session().get_parent() as WorldGenerator
+	if gen == null:
+		return Vector3.INF
+	for attempt in 40:
+		var p: Vector3 = _spot_near(from, near, far)
+		if p == Vector3.INF:
+			return p
+		var m: Vector2i = gen._module_at(p)
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i.ZERO]:
+			if gen._road_mask.has(m + d) and gen.terrain.is_flat(m + d) and not gen.curves.at.has(m + d):
+				return p
+	return Vector3.INF
+
+
 func _finish(win: bool) -> void:
 	if state != State.ACTIVE:
 		return
+	if call_data["id"] == "podwozka" and PedestrianManager.instance != null:
+		var id: int = PASSENGER_ID
+		get_tree().create_timer(12.0 if win else 1.0).timeout.connect(func() -> void:
+			if is_instance_valid(PedestrianManager.instance):
+				PedestrianManager.instance.despawn(id))
 	if win:
 		AwardTracker.server_add(_by, "calls")
 		if call_data["who"] == "klient" and _session().client() != null:
@@ -307,6 +365,12 @@ func on_horn(van: Node3D) -> void:
 
 ## Bus w coś uderzył (Van -> grupa "crash_watch").
 func on_van_crash(strength: float) -> void:
+	if multiplayer.is_server() and _doing("podwozka") and _aboard and strength > CRASH:
+		_bumps += 1
+		if _bumps >= PATIENCE:
+			_finish(false)
+			return
+		_send(&"_rpc_say", [["Jezusie Nazareński!", "Moja biodrówka! Znaczy: biodro!", "Kazik czołgiem delikatniej jeździł!"][_bumps % 3]])
 	if multiplayer.is_server() and _doing("gladko") and strength >= CRASH and _sum > 1.0:
 		_finish(false)
 
@@ -423,6 +487,19 @@ func _rpc_end(result: String, text: String, pay: int) -> void:
 		parcel.queue_free()
 	parcel = null
 	ended.emit(result, text, pay)
+
+
+## Numer pieszego, który wypada na babcię (rodzaj postaci zależy od numeru).
+static func _granny_id() -> int:
+	var id: int = 910000
+	while String(Pedestrian.VARIANTS[Pedestrian.variant_for(id)]["name"]) != "babcia":
+		id += 1
+	return id
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_say(text: String) -> void:
+	get_tree().call_group("hud", "show_alert", "Pani Halinka: %s" % text, "CartoonYellow")
 
 
 @rpc("authority", "call_local", "reliable")

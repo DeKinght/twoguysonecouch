@@ -43,3 +43,32 @@ def main():
 
 
 main()
+
+
+def instruments():
+    """Jedna nuta C4 na instrument; ItemQuirk zmienia wysokość."""
+    hz = 261.63
+    t = np.arange(int(1.6 * SR)) / SR
+    y = sum(np.sin(2 * np.pi * hz * k * np.sqrt(1 + 0.0006 * k * k) * t * d) * np.exp(-t * (2.2 + 0.9 * k)) / k ** 1.15
+            for k in range(1, 12) for d in (1.0, 1.004))   # dwie struny, lekko rozstrojone
+    knock = band(rng.normal(size=len(t)), 150, 900) * np.exp(-t * 90) * 1.5
+    save("klawisz", (y + knock) * np.minimum(t / 0.002, 1), 0.7)
+    # Szarpnięta struna (Karplus-Strong).
+    n = int(1.3 * SR)
+    p = int(SR / (hz / 2))
+    buf = band(rng.normal(size=p), 100, 4000)
+    out = np.zeros(n)
+    for i in range(n):
+        out[i] = buf[i % p]
+        buf[i % p] = 0.4985 * (buf[i % p] + buf[(i + 1) % p])
+    save("struna", out * np.linspace(1, 0, n) ** 0.5, 0.7)
+    t = np.arange(int(0.9 * SR)) / SR
+    y = sum(np.sign(np.sin(2 * np.pi * hz * m * t)) for m in (1.0, 1.007, 1.26))
+    f = np.fft.rfft(y)
+    f /= 1 + (np.fft.rfftfreq(len(y), 1 / SR) / 2600) ** 4
+    save("akordeon", np.fft.irfft(f, len(y)) * np.clip(t / 0.05, 0, 1) * np.clip((0.9 - t) / 0.4, 0, 1), 0.45)
+    t = np.arange(int(3.0 * SR)) / SR
+    save("gong", sum(np.sin(2 * np.pi * 196 * r * t) * np.exp(-t * d) * a for r, d, a in ((0.5, 1.0, .7), (1, 1.2, 1), (1.19, 1.6, .7), (1.5, 2.1, .5), (2.0, 2.4, .6), (2.74, 4, .3), (3.76, 6, .2))) * np.minimum(t / 0.003, 1), 0.7)
+
+
+instruments()

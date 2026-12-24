@@ -9,6 +9,7 @@ extends RefCounted
 const KINDS: Dictionary = {
 	"pilne": {"part": 0.07, "time": 75.0, "goal": 1, "task": "Dowieźcie na już: {item}"},
 	"paczka": {"part": 0.07, "time": 100.0, "goal": 1, "task": "Zawieźcie paczkę pod wskazany adres"},
+	"podwozka": {"part": 0.08, "time": 90.0, "goal": 1, "task": "Podrzućcie panią Halinkę"},
 	"klakson": {"part": 0.05, "time": 60.0, "goal": 3, "task": "Zatrąbcie {n} razy pod oknem"},
 	"taniec": {"part": 0.04, "time": 60.0, "goal": 5, "task": "Tańczcie razem przez {n} s"},
 	"numery": {"part": 0.06, "time": 80.0, "goal": 3, "task": "{n} numery: rzut, kosz, podanie"},
@@ -46,6 +47,12 @@ const OFFERS: Dictionary = {
 				"Super. A tykanie to normalne, spoko.", "Eee, dobra. To może nawet lepiej dla was."],
 		["zenek", "Kurier zostawił mi paczkę pod złym domem. Ratujcie, w środku jest ŻÓŁW!",
 				"Zdzisław cały i zdrowy! Trochę zielony, ale to normalne.", "Zdzisław ruszył pieszo. Będzie za miesiąc."],
+	],
+	"podwozka": [
+		["halinka", "Złociutcy, tramwaj uciekł, a kolana nie te. Podwieźcie mnie kawałek, zapłacę z chusteczki!",
+				"Dziękuję, kochani! Jeździcie jak mój Kazik. Kazik jeździł czołgiem.", "Doszłam pieszo. Szybciej było."],
+		["halinka", "Kochani, promocja na cukier za kwadrans się kończy! Zabierzecie babcię?",
+				"Zdążyłam! Czterdzieści kilo. Wniesiecie na trzecie piętro?", "Cukier wykupiony. Krystyna była pierwsza. Znowu ta Krystyna."],
 	],
 	"klakson": [
 		["szwagier", "Koleś wisi mi dwie stówy i udaje, że śpi. Podjedźcie i zatrąbcie mu {n} razy pod oknem!",

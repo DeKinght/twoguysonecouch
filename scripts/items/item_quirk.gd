@@ -55,11 +55,22 @@ const RUN_TIRED := 50.0      ## [s], potem siada i czeka
 const RUN_HOME := 150.0      ## [s], potem wraca sam (gdyby siadł gdzieś, gdzie nikt nie wejdzie)
 const WATER := Color(0.62, 0.84, 0.95, 0.55)
 
-var kind: String = ""        ## "leak", "tick", "bark" "thaw", "coffin", "spill" albo "cage"
+## Ładunek na wybojach (ItemCatalog.LIVELY): szarpnięcie od JOLT_MIN [m/s] gra na instrumencie albo otwiera szafę.
+const JOLT_MIN := 0.45
+const JOLT_BIG := 1.6
+const NOTES := {"piano": preload("res://assets/audio/items/klawisz.wav"), "strings": preload("res://assets/audio/items/struna.wav"),
+		"squeeze": preload("res://assets/audio/items/akordeon.wav"), "gong": preload("res://assets/audio/items/gong.wav")}
+const SCALE: Array[int] = [-12, -9, -7, -5, -4, 0, 1, 3, 5, 6, 7, 10, 12]    ## półtony; trochę fałszu, bo nikt nie stroił
+const CLOTHES_MAX := 7       ## tyle ubrań może wypaść z jednej szafy
+const CLOTHES_COST := 0.012
+const CLOTHES_LIFE := 40.0
+
+var kind: String = ""        ## "leak", "tick", "bark" "thaw", "coffin", "spill", "cage" albo rodzaj z ItemCatalog.LIVELY
 
 var _item: Grabbable
 var _player: AudioStreamPlayer3D
 var _last_pos: Vector3
+var _before: Vector3
 var _shake: float = 0.0      ## 0..1: jak bardzo ostatnio nią trzęsło
 var _wait: float = 1.0
 var _way: float = 0.0
@@ -82,6 +93,10 @@ var _breath: float = 0.0     ## >0 biegnie, <0 łapie oddech
 var _last_velocity: Vector3
 var _calm: float = 0.0       ## [s] po złapaniu, zanim rygiel znów może puścić
 var _spots: Array[Node3D] = []
+var _vel: Vector3            ## prędkość z poprzedniej klatki (z ruchu, więc też u klientów)
+var _jolt: float = 0.0       ## najmocniejsze szarpnięcie od ostatniego dźwięku
+var _clothes: int = 0
+var _voices: Array[AudioStreamPlayer3D] = []
 var _rng := RandomNumberGenerator.new()
 
 
@@ -91,6 +106,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		return
 	_last_pos = _item.global_position
+	_before = _last_pos
 	_rng.seed = hash(String(_item.name))
 	_player = AudioStreamPlayer3D.new()
 	_player.unit_size = 2.5
@@ -107,6 +123,12 @@ func _physics_process(delta: float) -> void:
 	var pos: Vector3 = _item.global_position
 	var step: float = pos.distance_to(_last_pos)
 	_last_pos = pos
+	var now: Vector3 = _vel
+	if step <= 3.0:
+		now = (pos - _before) / maxf(delta, 0.0001)
+	_before = pos
+	var kick: float = (now - _vel).length()
+	_vel = _vel.lerp(now, 0.6)
 	if step > 3.0:
 		_last_velocity = _item.linear_velocity
 		return  # przestawiona (spawn, naprawa pozycji), nie niesiona
@@ -124,7 +146,16 @@ func _physics_process(delta: float) -> void:
 		"coffin":
 			_coffin(delta, speed)
 		"spill":
+			if kick > JOLT_BIG and _wait <= 0.0 and multiplayer.is_server() and _item.odd_state.x < 0.9 and _item.is_in_cargo():
+				_item.odd_state.x += 0.05   # wybój: chlusnęło przez brzeg
+				_item.server_melt(0.05 * SPILL_COST)
+				_wait = 0.5
+				_sound(SPLASH, -4.0, _rng.randf_range(0.9, 1.15))
 			_spill(delta)
+		"piano", "strings", "squeeze", "gong":
+			_play_along(kick)
+		"clothes":
+			_shed(kick)
 		"cage":
 			_cage(delta)
 		"tick":
@@ -140,6 +171,51 @@ func _physics_process(delta: float) -> void:
 				_sound(BARKS[_rng.randi() % BARKS.size()], lerpf(-12.0, -4.0, _shake), _rng.randf_range(1.05, 1.25))
 				if multiplayer.is_server():
 					_hop()
+
+
+## Instrument na wyboju: lekko - jedna nuta, mocno - cały akord naraz.
+func _play_along(kick: float) -> void:
+	if kick < JOLT_MIN or _wait > 0.0:
+		return
+	var big: bool = kick > JOLT_BIG
+	_wait = 1.6 if kind == "gong" else _rng.randf_range(0.1, 0.3)
+	var notes: int = 1 if kind == "gong" else (4 if big else 1 + int(_rng.randf() < 0.35))
+	for k in notes:
+		var p: AudioStreamPlayer3D = _voice()
+		p.stream = NOTES[kind]
+		p.pitch_scale = 1.0 if kind == "gong" else pow(2.0, SCALE[_rng.randi() % SCALE.size()] / 12.0)
+		p.volume_db = lerpf(-14.0, 0.0, clampf((kick - JOLT_MIN) / 2.0, 0.0, 1.0))
+		p.play()
+
+
+func _voice() -> AudioStreamPlayer3D:
+	for v: AudioStreamPlayer3D in _voices:
+		if not v.playing:
+			return v
+	if _voices.size() >= 5:
+		return _voices[_rng.randi() % 5]
+	var p := AudioStreamPlayer3D.new()
+	p.unit_size = 5.0
+	p.max_distance = 40.0
+	add_child(p)
+	_voices.append(p)
+	return p
+
+
+## Szafa i komoda: na mocnym wyboju drzwi odskakują i wylatuje jakiś ciuch.
+func _shed(kick: float) -> void:
+	if kick < JOLT_BIG * 0.8 or _wait > 0.0 or _clothes >= CLOTHES_MAX:
+		return
+	_wait = 0.35
+	_clothes += 1
+	_sound(LATCH, -6.0, 0.8)
+	if multiplayer.is_server():
+		_item.server_melt(CLOTHES_COST)
+	for k in 1 + int(kick > JOLT_BIG * 1.5):
+		var rag := FlyingRag.new()
+		_item.get_parent().add_child(rag)
+		rag.launch(_item.global_position + Vector3.UP * (_item.size.y * 0.3), _vel * 0.75 + Vector3(_rng.randf_range(-1.6, 1.6), _rng.randf_range(2.4, 4.0), _rng.randf_range(-1.6, 1.6)),
+				_rng.randi(), CLOTHES_LIFE)
 
 
 func _thaw(delta: float, step: float) -> void:
