@@ -283,17 +283,17 @@ def drip(x, y, h, w, f):
 def brand(k):
     """Znaczki sponsorów, każdy ok. 300 x 110, środek w (0, 0)."""
     B = {
-        "kanapex": lambda: rect(-160, -52, 320, 104, "#e0312a", 18, INK, 8) + text("KANAPEX", 66, "plakat", WHITE, skew=8),
-        "pigwa": lambda: f'<ellipse rx="150" ry="62" fill="#ffd21f" stroke="{INK}" stroke-width="8"/>' + text("Pigwa", 78, "pismo", "#c8161d"),
-        "flak": lambda: rect(-160, -46, 320, 92, "#15181d", 10, WHITE, 6) + text("OPONY FLAK", 58, "wojsko", "#ffc928", skew=6),
-        "bigos": lambda: poly([(-160, 50), (-130, -54), (160, -54), (130, 50)], "#2f8f3a", INK, 8) + text("TURBO BIGOS", 54, "komiks", "#fff36b", [(9, INK)]),
-        "sloik": lambda: rect(-150, -54, 300, 108, "#1f56a8", 54, INK, 8) + text("BANK SŁOIK", 56, "wysoki", WHITE, gap=2),
-        "tasmex": lambda: rect(-158, -44, 316, 88, "#f2f2f2", 0, INK, 8) + rect(-158, 20, 316, 24, "#f28c1a") + text("TAŚMEX", 66, "plakat", INK),
-        "kurz": lambda: poly([(-150, -40), (0, -66), (150, -40), (120, 46), (-120, 46)], "#7b2fd0", INK, 8) + text("KURZ", 72, "wojsko", "#9dff3c", [(8, INK)]),
-        "sprezyna": lambda: rect(-160, -50, 320, 100, "#ffb300", 50, INK, 8) + text("SPRĘŻYNA", 60, "gruby", "#b3161c"),
-        "lokiec": lambda: rect(-150, -58, 300, 116, "#fff4dc", 30, "#c03418", 10) + text("ŁOKIEĆ", 70, "gruby", "#c03418") + text("BURGER", 24, "wysoki", "#2f8f3a").replace("<text", '<text dy="42"'),
-        "gips": lambda: circ(0, 0, 70, "#1cb5b0", INK, 8) + text("GIPS", 50, "komiks", WHITE, [(8, INK)]) + text("98.6 FM", 24, "wysoki", INK).replace("<text", '<text dy="36"'),
-        "wersal": lambda: rect(-160, -44, 320, 88, "#101820", 44, "#d8b04a", 8) + text("Wersalka", 62, "pismo", "#f1cf6b"),
+        "kanapex": lambda: rect(-160, -52, 320, 104, "#e0312a", 18, INK, 8) + text("COUCHEX", 64, "plakat", WHITE, skew=8),
+        "pigwa": lambda: f'<ellipse rx="150" ry="62" fill="#ffd21f" stroke="{INK}" stroke-width="8"/>' + text("Regret", 74, "pismo", "#c8161d"),
+        "flak": lambda: rect(-160, -46, 320, 92, "#15181d", 10, WHITE, 6) + text("BALD TIRES", 46, "wojsko", "#ffc928", skew=6),
+        "bigos": lambda: poly([(-160, 50), (-130, -54), (160, -54), (130, 50)], "#2f8f3a", INK, 8) + text("TURBO LARD", 56, "komiks", "#fff36b", [(9, INK)]),
+        "sloik": lambda: rect(-150, -54, 300, 108, "#1f56a8", 54, INK, 8) + text("BANK OF DEBT", 54, "wysoki", WHITE, gap=2),
+        "tasmex": lambda: rect(-158, -44, 316, 88, "#f2f2f2", 0, INK, 8) + rect(-158, 20, 316, 24, "#f28c1a") + text("DUCT IT", 66, "plakat", INK),
+        "kurz": lambda: poly([(-150, -40), (0, -66), (150, -40), (120, 46), (-120, 46)], "#7b2fd0", INK, 8) + text("PANIC", 64, "wojsko", "#9dff3c", [(8, INK)]),
+        "sprezyna": lambda: rect(-160, -50, 320, 100, "#ffb300", 50, INK, 8) + text("BACK PAIN", 50, "gruby", "#b3161c"),
+        "lokiec": lambda: rect(-150, -58, 300, 116, "#fff4dc", 30, "#c03418", 10) + text("SAD", 78, "gruby", "#c03418") + text("BURGER", 24, "wysoki", "#2f8f3a").replace("<text", '<text dy="42"'),
+        "gips": lambda: circ(0, 0, 70, "#1cb5b0", INK, 8) + text("WHINE", 40, "komiks", WHITE, [(8, INK)]) + text("98.6 FM", 24, "wysoki", INK).replace("<text", '<text dy="36"'),
+        "wersal": lambda: rect(-160, -44, 320, 88, "#101820", 44, "#d8b04a", 8) + text("Naptime", 64, "pismo", "#f1cf6b"),
         "dwoch": lambda: rect(-166, -56, 332, 112, "#1e3a5c", 22, CREAM, 8) + text("2 GUYS 1 COUCH", 40, "gruby", "#ffb347", [(10, INK)]),
     }
     return B[k]()

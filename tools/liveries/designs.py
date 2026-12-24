@@ -6,7 +6,7 @@ from kit import *
 
 ALL = ["gang", "racing", "pigwa", "kebab", "taxi", "free_candy", "plomienie", "rekin", "zachod", "graffiti", "pogotowie", "moro", "idolka",
        "lowrider", "kosmos", "fala", "spadlo", "rdza", "naklejki", "chomik", "nie_policja",
-       "pasy", "retro", "dwukolor", "szyldzik", "tonwton", "karbon", "kreski", "bok", "panterka", "dolary", "dolary_lakier"]
+       "pasy", "retro", "dwukolor", "szyldzik", "tonwton", "karbon", "kreski", "bok", "panterka", "dolary", "dolary_lakier", "pizza", "ameryka"]
 
 
 def free_candy(s):
@@ -38,17 +38,17 @@ def gang(s):
         back += clip(inside, poly(pts, "#000")) + poly(pts, "none", INK, 22)
     back += path("M964 0V1208", st=INK, sw=26)
     s.bg(back)
-    s.put(1735, 555, text("WIELKA", fit("WIELKA", "plakat", 560), "plakat", WHITE, [(46, INK)], (10, 16, INK), skew=4))
-    s.put(1735, 688, text("PRZEPROWADZKA", fit("PRZEPROWADZKA", "plakat", 860), "plakat", "#ffcf3f", [(46, INK)], (10, 16, INK), skew=4))
+    s.put(1735, 555, text("GRAND THEFT", fit("GRAND THEFT", "plakat", 760), "plakat", WHITE, [(46, INK)], (10, 16, INK), skew=4))
+    s.put(1735, 688, text("COUCH", fit("COUCH", "plakat", 560), "plakat", "#ffcf3f", [(46, INK)], (10, 16, INK), skew=4))
 
 
 def gang_T():
-    out = rect(0, 0, W, TOP, grad("#f0437a", "#ff8a3c", "#ffd65a", a=0)) + f'<g opacity=".3">{rays(1735, 618, 1700, 26, WHITE)}</g>'
+    out = rect(0, 0, W, TOP, grad("#f0437a", "#ff8a3c", "#ffd65a", a=0)) + f'<g opacity=".3">{rays(1735, 618, 3200, 26, WHITE)}</g>'
     return out + g(img("para", 640), 1735, 960) + g(text("2 GUYS 1 COUCH", 130, "gruby", "#ffcf3f", [(46, INK)], (8, 14, INK)), 1735, 210)
 
 
 def gang_F():
-    return rect(0, 0, END, H, grad("#ff8a3c", "#f0437a", "#5b2a86")) + g(text("WIELKA PRZEPROWADZKA", 82, "plakat", WHITE, [(24, INK)], (4, 7, INK)), 617, 108) + g(skyline(1300, 150, INK, 9), -20, 742) + rect(0, 740, END, 470, "#2a1446")
+    return rect(0, 0, END, H, grad("#ff8a3c", "#f0437a", "#5b2a86")) + g(text("GRAND THEFT COUCH", 92, "plakat", WHITE, [(24, INK)], (4, 7, INK)), 617, 108) + g(skyline(1300, 150, INK, 9), -20, 742) + rect(0, 740, END, 470, "#2a1446")
 
 
 def gang_B():
@@ -69,7 +69,7 @@ def racing(s):
     b += clip(g(fade("#12264f", 1500, 420, 90, .55), 1060, 790), poly([(1230, 780), (2240, 780), (1840, 1208), (1600, 1208)], "#000")) + checker(2330, 0, 230, 230, 5, "#12264f", None)
     b += clip(g(fade("#ffffff", 700, 420, 180, .5), 0, 800), rect(0, 780, 800, 430, "#000"))
     s.bg(b)
-    s.put(1960, 270, text("KANAPEX", fit("KANAPEX", "plakat", 960), "plakat", "#d9232e", [(40, WHITE), (22, "#12264f")], (10, 14, "#12264f"), skew=12))
+    s.put(1960, 440, text("RACING TEAM · STILL COUNTS AS FINISHING", 54, "wysoki", "#12264f", gap=3)); s.put(1960, 270, text("DEAD LAST", fit("DEAD LAST", "plakat", 960), "plakat", "#d9232e", [(40, WHITE), (22, "#12264f")], (10, 14, "#12264f"), skew=12))
     s.put(1215, 330, circ(0, 0, 178, WHITE, "#12264f", 24) + text("21", 270, "wojsko", "#12264f"))
     s.put(1735, 615, brand("flak"), 0, .95); s.put(2090, 640, brand("bigos"), 0, .95); s.put(2350, 650, brand("kurz"), 0, .8); s.put(1400, 625, brand("sprezyna"), 0, .85)
     s.put(590, 668, brand("pigwa"), 0, .85); s.put(885, 830, brand("tasmex"), 0, .36); s.put(200, 690, text("21", 130, "wojsko", WHITE, skew=8))
@@ -83,7 +83,7 @@ def racing_T():
 
 def racing_F():
     b = _race_bg(END, H) + rect(400, 0, 190, H, "#d9232e") + rect(646, 0, 190, H, "#d9232e") + rect(370, 0, 14, H, "#12264f") + rect(852, 0, 14, H, "#12264f")
-    return b + rect(120, 36, 995, 142, "#12264f") + g(text("KANAPEX", 128, "plakat", WHITE, skew=10, gap=8), 617, 108)
+    return b + rect(120, 36, 995, 142, "#12264f") + g(text("DEAD LAST", 128, "plakat", WHITE, skew=10, gap=8), 617, 108)
 
 
 def racing_B():
@@ -107,26 +107,27 @@ def _can(h=520):
     return (path(f"M{-w*.42} {y}H{w*.42}L{w*.5} {y+h*.09}V{y+h*.91}L{w*.42} {y+h}H{-w*.42}L{-w*.5} {y+h*.91}V{y+h*.09}Z", grad("#a80f1c", ("#f03a34", .22), ("#ff8f78", .34), ("#e2242c", .5), "#8c0c1a", a=0), INK, 16) +
             path(f"M{-w*.5} {y+h*.09}H{w*.5}L{w*.42} {y}H{-w*.42}Z", "#d9dee2", INK, 12) + path(f"M{-w*.5} {y+h*.91}H{w*.5}L{w*.42} {y+h}H{-w*.42}Z", "#aab3ba", INK, 12) +
             path(f"M{-w*.5} {h*.16}C{-w*.2} {h*.02} {w*.15} {h*.34} {w*.5} {h*.14}V{h*.24}C{w*.15} {h*.44} {-w*.2} {h*.12} {-w*.5} {h*.26}Z", "#ffd21f", INK, 8) +
-            g(text("Pigwa", h * .20, "pismo", WHITE, [(h * .035, INK)]), 0, -h * .10, -10) + g(text("COLA", h * .09, "gruby", "#ffd21f", [(h * .02, INK)], gap=4), 0, h * .02, -10))
+            g(text("Regret", h * .18, "pismo", WHITE, [(h * .035, INK)]), 0, -h * .10, -10) + g(text("COLA", h * .09, "gruby", "#ffd21f", [(h * .02, INK)], gap=4), 0, h * .02, -10))
 
 
 def pigwa(s):
     wave = "M0 880C420 560 760 1010 1180 830S1900 520 2560 760V{}C1960 {} 1700 1010 1200 {}S420 {} 0 {}Z"
-    b = rect(0, 0, W, H, grad("#f0303a", "#b30d1f")) + f'<g opacity=".16">{rays(1735, 380, 1900, 30, "#ffd0a0")}</g>' + _bubbles(60, W, H, 3, "#ffd9c8")
+    b = rect(0, 0, W, H, grad("#f0303a", "#b30d1f")) + f'<g opacity=".16">{rays(1735, 380, 3200, 30, "#ffd0a0")}</g>' + _bubbles(60, W, H, 3, "#ffd9c8")
     b += path(wave.format(960, 710, 1010, 770, 1060), "#7d0716") + path(wave.format(900, 660, 965, 710, 1000), WHITE) + path("M0 940C420 640 760 1060 1190 880S1900 580 2560 800", st="#ffd21f", sw=22)
     s.bg(b)
-    s.put(1690, 320, text("Pigwa", 430, "pismo", WHITE, [(64, "#7d0716"), (30, INK)], (14, 20, "#5a0410")), -7)
-    s.put(1960, 575, text("COLA", 180, "gruby", "#ffd21f", [(40, INK)], (8, 14, INK), gap=14), -7)
+    s.put(1690, 320, text("Regret", 390, "pismo", WHITE, [(64, "#7d0716"), (30, INK)], (14, 20, "#5a0410")), -7)
+    s.put(1840, 575, text("COLA", 170, "gruby", "#ffd21f", [(40, INK)], (8, 14, INK), gap=14), -7)
     s.put(2310, 470, _can(560), 12); s.put(1130, 500, _can(400), -14)
-    s.put(600, 660, text("Pigwa", 130, "pismo", WHITE, [(24, INK)]), -5)
+    s.put(1245, 868, text("TASTE IT TWICE", 72, "komiks", INK, skew=8), -6)
+    s.put(600, 660, text("Regret", 120, "pismo", WHITE, [(24, INK)]), -5)
 
 
 def pigwa_T():
-    return rect(0, 0, W, TOP, "#d81e2c") + f'<g opacity=".2">{rays(1735, 618, 1900, 28, "#ffd0a0")}</g>' + _bubbles(70, W, TOP, 7, "#ffd9c8") + g(text("Pigwa", 560, "pismo", WHITE, [(64, "#7d0716"), (30, INK)], (14, 20, "#5a0410")), 1735, 600, -6) + path("M0 1130C700 960 1500 1240 2560 1040", st=WHITE, sw=60)
+    return rect(0, 0, W, TOP, "#d81e2c") + f'<g opacity=".2">{rays(1735, 618, 3200, 28, "#ffd0a0")}</g>' + _bubbles(70, W, TOP, 7, "#ffd9c8") + g(text("Regret", 500, "pismo", WHITE, [(64, "#7d0716"), (30, INK)], (14, 20, "#5a0410")), 1735, 600, -6) + path("M0 1130C700 960 1500 1240 2560 1040", st=WHITE, sw=60)
 
 
 def pigwa_F():
-    return rect(0, 0, END, H, grad("#f0303a", "#b30d1f")) + g(text("Pigwa COLA", 128, "pismo", WHITE, [(22, INK)]), 617, 108) + path("M0 880C300 700 900 1080 1235 880V1208H0Z", WHITE) + path("M0 900C300 720 900 1100 1235 900", st="#ffd21f", sw=20)
+    return rect(0, 0, END, H, grad("#f0303a", "#b30d1f")) + g(text("Regret COLA", 128, "pismo", WHITE, [(22, INK)]), 617, 108) + path("M0 880C300 700 900 1080 1235 880V1208H0Z", WHITE) + path("M0 900C300 720 900 1100 1235 900", st="#ffd21f", sw=20)
 
 
 def pigwa_B():
@@ -146,12 +147,12 @@ def _kebab(h=560):
 
 
 def kebab(s):
-    b = rect(0, 0, W, H, "#ffd34a") + f'<g opacity=".55">{rays(1735, 420, 1900, 32, "#ffb21c")}</g>' + rect(0, 760, W, 460, "#c8281e") + checker(0, 744, W, 90, 2, "#ffffff", "#1c8a48")
+    b = rect(0, 0, W, H, "#ffd34a") + f'<g opacity=".55">{rays(1735, 420, 3200, 32, "#ffb21c")}</g>' + rect(0, 760, W, 460, "#c8281e") + checker(0, 744, W, 90, 2, "#ffffff", "#1c8a48")
     aw = "".join(rect(964 + i * 110, 0, 111, 124, ("#c8281e", WHITE)[i % 2]) + path(f"M{964+i*110} 118a55.5 48 0 0 0 111 0Z", ("#c8281e", WHITE)[i % 2], INK, 8) for i in range(15))
     b += aw + g(_kebab(620), 1195, 470) + rect(90, 600, 880, 14, "#c8281e")
     s.bg(b + g(_kebab(620), 2380, 470))
     s.put(1785, 355, text("KEBAB", 300, "gruby", "#ffde59", [(66, INK), (34, "#c8281e")], (10, 18, INK)), -4)
-    s.put(1785, 585, text("u Grubasa", 200, "pismo", WHITE, [(40, INK)], (6, 12, INK)), -4)
+    s.put(1785, 585, text("probably lamb", 158, "pismo", WHITE, [(40, INK)], (6, 12, INK)), -4)
     s.put(600, 672, text("KEBAB", 90, "gruby", "#c8281e", [(20, WHITE)]))
 
 
@@ -161,7 +162,7 @@ def kebab_T():
 
 
 def kebab_F():
-    return rect(0, 0, END, H, "#ffd34a") + rect(0, 700, END, 520, "#c8281e") + checker(0, 640, END, 80, 2, "#ffffff", "#1c8a48") + g(text("KEBAB U GRUBASA", 104, "gruby", "#c8281e", [(20, INK)]), 617, 108)
+    return rect(0, 0, END, H, "#ffd34a") + rect(0, 700, END, 520, "#c8281e") + checker(0, 640, END, 80, 2, "#ffffff", "#1c8a48") + g(text("PROBABLY LAMB", 118, "gruby", "#c8281e", [(20, INK)]), 617, 108)
 
 
 def kebab_B():
@@ -175,17 +176,17 @@ def taxi(s):
     b = rect(0, 0, W, H, grad("#ffcb1f", "#f6a50a")) + checker(0, 604, W, 132, 3, "#17151a", "#fff7e0") + rect(0, 592, W, 14, "#17151a") + rect(0, 734, W, 14, "#17151a")
     b += f'<g opacity=".35">{g(fade("#e07f00", W, 420, 90, .7), 0, 790)}</g>'
     s.bg(b)
-    s.put(1735, 250, text("TAXÓWKA", fit("TAXÓWKA", "gruby", 1240), "gruby", "#17151a", [(34, "#fff7e0")], (8, 14, "#b56b00")))
-    s.put(1735, 490, text("BAGAŻOWA", 150, "wysoki", "#c4231c", gap=44))
+    s.put(1735, 250, text("TAXI", fit("TAXI", "gruby", 800), "gruby", "#17151a", [(34, "#fff7e0")], (8, 14, "#b56b00")))
+    s.put(1735, 490, text("WE TAKE THE LONG WAY", 112, "wysoki", "#c4231c", gap=10))
     s.put(590, 668, rect(-140, -50, 280, 100, "#17151a", 20) + text("TAXI 069", 78, "wysoki", "#ffcb1f", gap=4))
 
 
 def taxi_T():
-    return rect(0, 0, W, TOP, "#ffc219") + checker(964, 0, 1600, 210, 3, "#17151a", "#fff7e0") + checker(964, 1026, 1600, 210, 3, "#17151a", "#fff7e0") + g(text("TAXÓWKA", 330, "gruby", "#17151a", [(34, "#fff7e0")], (8, 14, "#b56b00")), 1735, 618)
+    return rect(0, 0, W, TOP, "#ffc219") + checker(964, 0, 1600, 210, 3, "#17151a", "#fff7e0") + checker(964, 1026, 1600, 210, 3, "#17151a", "#fff7e0") + g(text("TAXI", 430, "gruby", "#17151a", [(34, "#fff7e0")], (8, 14, "#b56b00")), 1735, 618)
 
 
 def taxi_F():
-    return rect(0, 0, END, H, grad("#ffcb1f", "#f6a50a")) + rect(240, 40, 755, 136, "#17151a", 24) + g(text("TAXÓWKA", 124, "wysoki", "#ffcb1f", gap=16), 617, 110) + checker(0, 620, END, 100, 2, "#17151a", "#fff7e0")
+    return rect(0, 0, END, H, grad("#ffcb1f", "#f6a50a")) + rect(240, 40, 755, 136, "#17151a", 24) + g(text("OFF DUTY", 124, "wysoki", "#ffcb1f", gap=16), 617, 110) + checker(0, 620, END, 100, 2, "#17151a", "#fff7e0")
 
 
 def taxi_B():
@@ -321,7 +322,7 @@ def zachod(s):
 
 
 def zachod_T():
-    b = rect(0, 0, W, TOP, grad(*SUNSET, a=0)) + f'<g opacity=".25">{rays(1735, 618, 1700, 30, "#fff27a")}</g>'
+    b = rect(0, 0, W, TOP, grad(*SUNSET, a=0)) + f'<g opacity=".25">{rays(1735, 618, 3200, 30, "#fff27a")}</g>'
     return b + g(_sun(430, "#ff8a3c"), 1735, 600) + g(palm(820, "#160a30", .15, 3), 1300, 1230) + g(palm(700, "#160a30", -.15, 4), 2200, 1230)
 
 
@@ -365,14 +366,13 @@ def _clouds(w, h, seed, cols):
 
 def graffiti(s):
     s.bg(_wall(W, H, 3) + _clouds(W, 900, 4, ("#18b7c9", "#ff4f8b", "#ffc928", "#7b3fe0", "#27c06a")))
-    s.put(1735, 410, _wild("KANAPA", 392, "#fff36b", "#ff4f1f", 7))
-    for dx, L in ((-420, 190), (-150, 120), (170, 230), (460, 140)):
-        s.put(1735 + dx, 0, drip(0, 560, L, 10, "#1b1030"))
-    s.put(1130, 150, star(56, "#ffc928", INK, 10), 12); s.put(590, 668, _wild("SZAFA", 104, "#b6ff5a", "#1c9a48", 5))
+    s.put(1735, 410, _wild("M.I.L.F.", 420, "#fff36b", "#ff4f1f", 7))
+    s.put(1130, 150, star(56, "#ffc928", INK, 10), 12); s.put(590, 668, _wild("BROKE", 100, "#b6ff5a", "#1c9a48", 5))
+    s.put(1735, 655, text("man, i lift furniture", 118, "pedzel", WHITE, [(24, INK)]), -3)
 
 
 def graffiti_T():
-    return _wall(W, TOP, 6) + _clouds(W, TOP, 9, ("#18b7c9", "#ff4f8b", "#ffc928", "#7b3fe0")) + g(_wild("WNOSIMY", 330, "#ff9ad5", "#c2187a", 9), 1735, 600)
+    return _wall(W, TOP, 6) + _clouds(W, TOP, 9, ("#18b7c9", "#ff4f8b", "#ffc928", "#7b3fe0")) + g(_wild("UNINSURED", 260, "#ff9ad5", "#c2187a", 9), 1735, 600)
 
 
 def graffiti_F():
@@ -397,10 +397,10 @@ def _cross(r, inner=True):
 def pogotowie(s):
     b = rect(0, 0, W, H, "#fbfbf7") + g(_battenburg(W, 232, 2), 0, 560) + rect(0, 540, W, 20, "#e2231a") + rect(0, 792, W, 20, "#e2231a") + rect(0, 990, W, 220, "#e2231a")
     s.bg(b)
-    s.put(1215, 290, _cross(185)); s.put(1935, 190, text("POGOTOWIE", fit("POGOTOWIE", "wojsko", 960), "wojsko", "#e2231a"))
-    s.put(1935, 385, text("MEBLOWE", fit("MEBLOWE", "wojsko", 960), "wojsko", "#1e63c4"))
+    s.put(1215, 290, _cross(185)); s.put(1935, 190, text("CHEAPER THAN", fit("CHEAPER THAN", "wojsko", 960), "wojsko", "#e2231a"))
+    s.put(1935, 385, text("AN AMBULANCE", fit("AN AMBULANCE", "wojsko", 960), "wojsko", "#1e63c4"))
     s.put(585, 668, _cross(56, False))
-    s.put(200, 880, text("999", 110, "wysoki", "#1e63c4"))
+    s.put(200, 880, text("911", 110, "wysoki", "#1e63c4"))
 
 
 def pogotowie_T():
@@ -408,7 +408,7 @@ def pogotowie_T():
 
 
 def pogotowie_F():
-    t = g(text("POGOTOWIE", 136, "wojsko", "#e2231a", gap=6), 617, 108)
+    t = g(text("AMBULANCE-ISH", 120, "wojsko", "#e2231a", gap=6), 617, 108)
     return rect(0, 0, END, H, "#fbfbf7") + f'<g transform="translate({END} 0) scale(-1 1)">{t}</g>' + g(_battenburg(END, 160, 2), 0, 620)
 
 
@@ -489,10 +489,10 @@ def idolka(s):
     b += poly([(0, 1208), (0, 820), (900, 560), (1300, 1208)], "#ffffff", extra='opacity=".92"') + clip(g(fade("#ff5aa8", 1300, 640, 90, .7), 0, 580), poly([(0, 1208), (0, 820), (900, 560), (1300, 1208)], "#000")) + _petals(W, H, 70, 3)
     b += "".join(g(_sparkle(random.Random(i).randint(18, 60)), random.Random(i + 7).randint(964, W), random.Random(i + 50).randint(40, 740)) for i in range(26))
     s.bg(b + g(circ(0, 0, 330, "#fff36b", WHITE, 26) + f'<g opacity=".7">{rays(0, 0, 330, 16, "#ffc928")}</g>', 1330, 420) + g(img("babcia", 780), 1330, 815))
-    s.put(2020, 230, text("BABCIA", fit("BABCIA", "gruby", 800), "gruby", grad("#ffffff", "#ffd3e6"), [(70, WHITE), (46, "#d11a7c"), (20, INK)], (6, 12, "#7a1a9a"), skew=8), -4)
-    s.put(2060, 400, text("DRIFT KLUB", 134, "komiks", "#6ff3ff", [(30, INK)], (5, 9, INK), skew=12, gap=4), -4)
+    s.put(2020, 230, text("GRANDMA", fit("GRANDMA", "gruby", 800), "gruby", grad("#ffffff", "#ffd3e6"), [(70, WHITE), (46, "#d11a7c"), (20, INK)], (6, 12, "#7a1a9a"), skew=8), -4)
+    s.put(2060, 400, text("DRIFT CLUB", 134, "komiks", "#6ff3ff", [(30, INK)], (5, 9, INK), skew=12, gap=4), -4)
     s.put(1990, 575, _heart(50, "#ff2f6a", WHITE, 12))
-    s.put(2290, 860, brand("tasmex"), 0, .9); s.put(600, 668, text("BABCIA", 100, "gruby", "#d11a7c", [(22, WHITE)], skew=8))
+    s.put(2290, 860, brand("tasmex"), 0, .9); s.put(600, 668, text("GRANDMA", 82, "gruby", "#d11a7c", [(22, WHITE)], skew=8))
     s.put(200, 860, _heart(64, "#ff2f6a", WHITE, 12))
 
 
@@ -502,7 +502,7 @@ def idolka_T():
 
 
 def idolka_F():
-    return rect(0, 0, END, H, grad("#ff8cc4", "#ff5aa8", "#ffffff")) + _petals(END, H, 26, 5) + g(text("BABCIA DRIFT", 122, "gruby", WHITE, [(26, "#d11a7c")], skew=8), 617, 108)
+    return rect(0, 0, END, H, grad("#ff8cc4", "#ff5aa8", "#ffffff")) + _petals(END, H, 26, 5) + g(text("GRANDMA DRIFT", 122, "gruby", WHITE, [(26, "#d11a7c")], skew=8), 617, 108)
 
 
 def idolka_B():
@@ -540,10 +540,10 @@ def lowrider(s):
     b += clip(_scales(W, H, "#c22fd0", "#f0c24a"), path(fish, "#000")) + path(fish, "none", au, 16)
     b += path("M0 604C420 524 760 664 1180 604S2100 504 2560 614M0 916C420 816 700 900 1180 896S2000 856 2560 936", st=au, sw=6) + rect(1000, 76, 1470, 470, "none", 60, au, 12) + rect(1020, 96, 1430, 430, "none", 46, au, 4)
     s.bg(b)
-    s.bg(g(_scroll(1.25, au, 9), 1735, 500, extra='opacity=".55"')); s.put(1735, 280, text("Kanapa Loca", fit("Kanapa Loca", "pismo", 1080), "pismo", au, [(48, INK), (18, "#5a0f1e")], (8, 14, INK)), -4)
+    s.bg(g(_scroll(1.25, au, 9), 1735, 500, extra='opacity=".55"')); s.put(1735, 280, text("Low Expectations", fit("Low Expectations", "pismo", 1130), "pismo", au, [(48, INK), (18, "#5a0f1e")], (8, 14, INK)), -4)
     for x, y, q in ((1090, 500, 60), (2380, 500, 60), (1190, 556, 40), (2280, 556, 40)):
         s.put(x, y, _rose(q))
-    s.put(600, 676, text("Loca", 130, "pismo", au, [(20, INK)])); s.put(210, 850, _rose(44))
+    s.put(600, 676, text("Low", 130, "pismo", au, [(20, INK)])); s.put(210, 850, _rose(44))
 
 
 def lowrider_T():
@@ -551,7 +551,7 @@ def lowrider_T():
 
 
 def lowrider_F():
-    au = grad(*GOLD); return rect(0, 0, END, H, grad("#8a1fae", "#4a0f78")) + g(text("Kanapa Loca", 140, "pismo", au, [(22, INK)]), 617, 104) + g(_scroll(.8, au, 10), 617, 900)
+    au = grad(*GOLD); return rect(0, 0, END, H, grad("#8a1fae", "#4a0f78")) + g(text("Low Expectations", 128, "pismo", au, [(22, INK)]), 617, 104) + g(_scroll(.8, au, 10), 617, 900)
 
 
 def lowrider_B():
@@ -669,7 +669,7 @@ def _box(q):
 def spadlo(s):
     b = rect(964, 0, 1600, H, grad("#6b4423", "#4a2d14")) + path("M964 700C1400 560 2000 860 2560 620V760C2000 980 1400 690 964 830Z", "#ffb91a")
     s.bg(b + g(_box(380), 1265, 400, 24))
-    s.put(1990, 210, text("ojej", 260, "gruby", "#ffb91a", [(30, INK)], (6, 10, INK)), -4); s.put(1990, 420, text("SPADŁO", fit("SPADŁO", "gruby", 860), "gruby", WHITE, [(30, INK)], (6, 10, INK)), 5)
+    s.put(1990, 270, text("OOPS", 260, "gruby", "#ffb91a", [(30, INK)], (6, 10, INK)), -4); s.put(1990, 470, text("IT CAME LIKE THAT", fit("IT CAME LIKE THAT", "gruby", 860), "gruby", WHITE, [(26, INK)], (5, 8, INK)), -4)
 
 
 def spadlo_B():
@@ -780,8 +780,9 @@ def nie_policja(s):
     b = rect(0, 0, W, H, "#14161d") + rect(560, 0, 1620, H, WHITE) + poly([(500, 0), (600, 0), (480, 1208), (380, 1208)], "#14161d") + path("M0 604H2560", st="#2a62d8", sw=26) + path("M0 640H2560", st="#e2231a", sw=12)
     b = rect(0, 0, W, H, "#14161d") + poly([(420, 0), (956, 0), (956, 1208), (300, 1208)], WHITE) + poly([(964, 0), (2250, 0), (2130, 1208), (964, 1208)], WHITE) + rect(0, 578, W, 30, "#2a62d8") + rect(0, 618, W, 12, "#e2231a")
     s.bg(b)
-    s.put(1620, 240, text("NIE", 170, "plakat", "#e2231a", skew=6), -3); s.put(1590, 430, text("POLICJA", fit("POLICJA", "plakat", 1000), "plakat", "#14161d", skew=6)); s.put(2340, 330, _shield(165))
-    s.put(590, 680, text("NIE POLICJA", 78, "wysoki", "#14161d", gap=3))
+    s.put(1620, 240, text("NOT", 170, "plakat", "#e2231a", skew=6), -3); s.put(1590, 430, text("POLICE", fit("POLICE", "plakat", 940), "plakat", "#14161d", skew=6)); s.put(2340, 330, _shield(165))
+    s.put(590, 680, text("NOT POLICE", 78, "wysoki", "#14161d", gap=3))
+    s.put(1590, 692, text("TO PROTECT AND TO SOFA", 74, "wysoki", "#14161d", gap=8))
 
 
 def nie_policja_T():
@@ -789,7 +790,7 @@ def nie_policja_T():
 
 
 def nie_policja_F():
-    return rect(0, 0, END, H, "#14161d") + rect(60, 40, 1115, 136, "#2a62d8", 20) + g(text("NIE POLICJA", 130, "wysoki", WHITE, gap=14), 617, 110) + rect(0, 610, END, 26, "#2a62d8")
+    return rect(0, 0, END, H, "#14161d") + rect(60, 40, 1115, 136, "#2a62d8", 20) + g(text("NOT POLICE", 130, "wysoki", WHITE, gap=14), 617, 110) + rect(0, 610, END, 26, "#2a62d8")
 
 
 def nie_policja_B():
@@ -855,8 +856,8 @@ def _mark(r, c="#f4efe2", ink="#17181d"):
 
 def szyldzik(s):
     s.put(1190, 300, _mark(130)); s.put(1800, 262, text("2 Guys 1 Couch", fit("2 Guys 1 Couch", "pismo", 880), "pismo", "#f4efe2", [(12, "#17181d")]))
-    s.put(1800, 392, text("PRZEPROWADZKI", 66, "wysoki", "#f4efe2", [(9, "#17181d")], gap=20)); s.bg(rect(1360, 340, 880, 5, "#f4efe2"))
-    s.put(1210, 905, text("tel. 555-WNIEŚ", 52, "wysoki", "#f4efe2", [(9, "#17181d")], gap=3)); s.put(590, 668, text("2 Guys 1 Couch", 58, "pismo", "#f4efe2", [(9, "#17181d")]))
+    s.put(1800, 392, text("DISCREET REMOVALS", 66, "wysoki", "#f4efe2", [(9, "#17181d")], gap=20)); s.bg(rect(1360, 340, 880, 5, "#f4efe2"))
+    s.put(1210, 905, text("555-NO-BODY", 52, "wysoki", "#f4efe2", [(9, "#17181d")], gap=3)); s.put(590, 668, text("2 Guys 1 Couch", 58, "pismo", "#f4efe2", [(9, "#17181d")]))
 
 
 def szyldzik_F():
@@ -1028,3 +1029,166 @@ def dolary_lakier_F():
 
 def dolary_lakier_B():
     return _money(END, H, 10, True)
+
+
+# --- Dowóz pizzy --------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+def _pizza(r, cut=True, seed=2):
+    """Pizza z góry, środek w (0, 0); cut: jeden kawałek odjeżdża w lewo na ciągnącym się serze."""
+    q = random.Random(seed); a0, a1 = math.radians(158), math.radians(202); out = ""
+    def pie(inner_only=False):
+        o = circ(0, 0, r, "#d98a35", INK, r * .035) + circ(0, 0, r * .93, "#f0ad4e") + circ(0, 0, r * .86, "#c8301c") + path("".join(("M" if i == 0 else "L") + f"{r*.83*(1+.03*math.sin(i*2.7))*math.cos(i*math.tau/60):.0f} {r*.83*(1+.03*math.sin(i*2.7))*math.sin(i*math.tau/60):.0f}" for i in range(60)) + "Z", "#ffd257")
+        o += "".join(circ(round(r * k * math.cos(t)), round(r * k * math.sin(t)), round(r * z), "#ffe795") for k, t, z in ((q.uniform(.1, .75), q.uniform(0, 6.28), q.uniform(.03, .08)) for _ in range(26)))
+        for i, (k, n) in enumerate(((.60, 8), (.24, 3))):
+            for j in range(n):
+                t = math.tau * j / n + i * .5 + .2; x, y = r * k * math.cos(t), r * k * math.sin(t); z = r * .118
+                o += circ(round(x), round(y), round(z), "#c5271d", INK, r * .018) + circ(round(x), round(y), round(z * .78), "#de3d2b") + "".join(circ(round(x + z * u), round(y + z * v), round(z * .13), "#9c1a14") for u, v in ((-.3, -.2), (.25, -.35), (.1, .3), (-.35, .35), (.42, .12)))
+        for j in range(9):
+            t, k = math.tau * j / 9 + .55, q.uniform(.36, .46); o += g(path(f"M{-r*.07} 0Q0 {-r*.06} {r*.07} 0Q0 {r*.06} {-r*.07} 0Z", "#3f9b3c", INK, r * .012) + path(f"M{-r*.05} 0H{r*.05}", st="#a5dc7a", sw=r * .010), round(r * k * math.cos(t)), round(r * k * math.sin(t)), q.randint(0, 180))
+        for j in range(7):
+            t, k = math.tau * j / 7 + .1, q.uniform(.68, .76); o += circ(round(r * k * math.cos(t)), round(r * k * math.sin(t)), round(r * .042), INK) + circ(round(r * k * math.cos(t)), round(r * k * math.sin(t)), round(r * .018), "#ffd257")
+        return o
+    if not cut:
+        return pie()
+    R = r * 1.2; wedge = f"M0 0L{R*math.cos(a0):.0f} {R*math.sin(a0):.0f}L{-R*1.2:.0f} 0L{R*math.cos(a1):.0f} {R*math.sin(a1):.0f}Z"
+    rest = f"M0 0L{R*math.cos(a0):.0f} {R*math.sin(a0):.0f}L{-R:.0f} {R:.0f}H{R:.0f}V{-R:.0f}H{-R:.0f}L{R*math.cos(a1):.0f} {R*math.sin(a1):.0f}Z"
+    body = pie(); edge = lambda d: path(d, "none", INK, r * .035)
+    out += clip(body, path(rest, "#000")) + edge(f"M{r*math.cos(a0):.0f} {r*math.sin(a0):.0f}L0 0L{r*math.cos(a1):.0f} {r*math.sin(a1):.0f}")
+    dx = -r * .34
+    for k, y0, y1, sag in ((.18, -.03, -.05, .02), (.36, .10, .13, .10), (.56, -.17, -.2, -.02), (.72, .24, .27, .12)):
+        d = f"M{-r*k:.0f} {r*y0:.0f}Q{-r*k+dx*.5:.0f} {r*(y0+sag):.0f} {-r*k+dx:.0f} {r*y1:.0f}"; out += path(d, st=INK, sw=r * .062) + path(d, st="#ffd257", sw=r * .036)
+    return out + g(clip(body, path(wedge, "#000")) + edge(f"M{r*math.cos(a0):.0f} {r*math.sin(a0):.0f}L0 0L{r*math.cos(a1):.0f} {r*math.sin(a1):.0f}"), dx, 0)
+
+
+def _melt(w, h, seed, c="#ffd257"):
+    """Ser spływający z górnej krawędzi."""
+    r = random.Random(seed); x, d = -20, "M-20 -20"
+    d += f"V{h*.35:.0f}"
+    while x < w + 40:
+        a, L = r.randint(46, 86), r.uniform(.35, 1.0) * h; gap = r.randint(34, 60)
+        d += f"V{L:.0f}a{a/2} {a/2} 0 0 0 {a} 0V{h*.3:.0f}a{gap/2} {gap/2} 0 0 1 {gap} 0"; x += a + gap
+    return path(d + "V-20Z", c, INK, 12)
+
+
+def _gingham(w, h, q=58, a="#d5281e"):
+    return rect(0, 0, w, h, "#fff8ea") + "".join(rect(i * 2 * q, 0, q, h, a, extra='opacity=".5"') for i in range(int(w / q / 2) + 1)) + "".join(rect(0, j * 2 * q, w, q, a, extra='opacity=".5"') for j in range(int(h / q / 2) + 1))
+
+
+def pizza(s):
+    b = rect(0, 0, W, H, grad("#1f8a47", "#146234")) + f'<g opacity=".22">{rays(2100, 380, 3200, 30, "#ffe795")}</g>' + clip(g(_gingham(W, 480), 0, 760), rect(0, 760, W, 480, "#000")) + rect(0, 744, W, 20, INK)
+    b += clip(_melt(W, 190, 4), rect(962, 0, 1600, H, "#000")) + g(_pizza(330), 2150, 440, 8)
+    s.bg(b)
+    s.put(1385, 310, text("Mamma", 190, "pismo", WHITE, [(40, INK), (0, INK)], (6, 12, INK)), -5); s.put(1400, 475, text("MAFIA", 210, "gruby", "#ffd257", [(46, INK), (20, "#c8301c")], (8, 14, INK)), -5)
+    s.put(1385, 655, text("30 MINUTES OR IT'S YOUR PROBLEM", fit("30 MINUTES OR IT'S YOUR PROBLEM", "wysoki", 740), "wysoki", WHITE, [(14, INK)], gap=1)); s.put(580, 668, text("PIZZA", 100, "gruby", "#ffd257", [(24, INK)]))
+
+
+def pizza_T():
+    return _gingham(W, TOP) + g(_pizza(540, False), 1735, 618)
+
+
+def pizza_F():
+    return rect(0, 0, END, H, "#1f8a47") + clip(_gingham(END, 480), rect(0, 0, 1, 1, "#000")) + g(_gingham(END, 480), 0, 720) + g(text("Mamma MAFIA", 128, "pismo", WHITE, [(24, INK)]), 617, 108)
+
+
+def pizza_B():
+    return rect(0, 0, END, H, grad("#1f8a47", "#146234")) + g(_gingham(END, 440), 0, 790) + _melt(END, 150, 9) + g(_pizza(235, False, 5), 617, 430) + g(text("NO WITNESSES, NO REFUNDS", 90, "wysoki", WHITE, [(16, INK)]), 617, 735)
+
+
+# --- Ameryka ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+RED, BLUE, OLD = "#c4202e", "#1d2f66", "#f7f1e3"
+
+
+def _feather(L, w, f, ink=INK):
+    return path(f"M0 0C{w*.7} {-L*.25} {w*.75} {-L*.75} {w*.12} {-L}C{-w*.6} {-L*.8} {-w*.7} {-L*.3} 0 0Z", f, ink, 9) + path(f"M0 {-L*.12}L{w*.08} {-L*.84}", st=ink, sw=4, extra='opacity=".5"')
+
+
+def _wing(k=1.0):
+    """Rozpostarte skrzydło w prawo od (0, 0)."""
+    out = ""
+    for i in range(9):
+        t = i / 8; out += g(_feather((470 - 150 * t) * k, 84 * k, ("#6a3d1e", "#7c4a26")[i % 2]), (60 + 200 * (1 - t)) * k, (-30 + 120 * t) * k, 34 + 78 * t)
+    for i in range(7):
+        t = i / 6; out += g(_feather((250 - 70 * t) * k, 72 * k, ("#99602f", "#a9703c")[i % 2]), (40 + 170 * (1 - t)) * k, (-30 + 110 * t) * k, 30 + 78 * t)
+    return out
+
+
+def _eagle():
+    """Głowa bielika z profilu, patrzy w lewo i drze dziób; ok. 560 x 620, środek w (0, 0)."""
+    head = ("M-120 -190C-60 -262 70 -275 150 -205C196 -172 214 -128 222 -84L262 -92L232 -36L286 -24L240 26L296 58L240 88L284 142L222 150L250 214L186 202L190 268L132 236L112 300"
+            "L70 250L30 306L6 246L-44 286L-52 224L-104 238C-92 190 -96 140 -110 96C-128 60 -150 10 -150 -40C-152 -100 -146 -152 -120 -190Z")
+    out = path(head, OLD, INK, 18)
+    out += path("M60 -40q50 20 60 70M110 20q50 24 52 76M40 60q50 24 50 80M100 110q46 20 44 66M-10 120q44 26 38 76M140 -90q40 14 52 52M-50 150q34 20 28 50", st="#b9b3a4", sw=11)
+    out += path("M-118 40C-150 60 -196 74 -236 70C-206 104 -150 128 -102 116C-84 92 -92 58 -118 40Z", "#f09a1a", INK, 16)                        # dolna szczęka
+    out += path("M-120 44C-160 58 -200 66 -232 66C-216 30 -180 4 -128 -6Z", "#7c1018", INK, 10) + path("M-124 46C-160 58 -190 60 -214 52C-196 34 -160 26 -128 28Z", "#ef6f78", INK, 7)
+    out += path("M-104 -128C-170 -150 -250 -128 -286 -72C-306 -38 -306 6 -286 44C-272 14 -252 -6 -222 -8C-180 -8 -140 2 -104 12C-92 -30 -92 -84 -104 -128Z", grad("#ffd23f", "#f09a1a"), INK, 18)
+    out += path("M-250 -86q28 -28 74 -30", st="#fff0a8", sw=13) + path("M-176 -62q20 -8 30 4", st=INK, sw=11)
+    out += path("M-126 -128C-60 -150 40 -150 96 -120L92 -86C60 -98 -30 -98 -112 -88Z", "#e6dfcd", INK, 12)                                           # groźna brew
+    out += path("M96 -96L226 -70", st="#d8b04a", sw=15) + path("M-112 -96C-60 -108 60 -106 92 -92C96 -30 66 22 8 22C-52 22 -108 -20 -112 -96Z", grad("#4a5a78", "#11151f"), INK, 13) + path("M-112 -96C-60 -108 60 -106 92 -92", st="#ffd970", sw=11)
+    return out + path("M-74 -78L-30 -84L-62 -28L-86 -44ZM-14 -84L8 -85L-34 -10L-50 -20Z", "#ffffff", extra='opacity=".55"')
+
+
+def _rifle(c="#4a5260", c2="#8a94a3", wood="#9a5a28"):
+    """Karabin lufą w lewo; ok. 900 px, środek w (0, 0)."""
+    return (rect(-470, -20, 270, 22, c2, 5, INK, 11) + rect(-486, -28, 44, 38, c, 6, INK, 11) + poly([(-405, -20), (-392, -62), (-378, -62), (-372, -20)], c, INK, 10) + rect(-250, -36, 200, 62, wood, 14, INK, 12) + "".join(path(f"M{x} -20v30", st=INK, sw=7) for x in (-218, -186, -154, -122, -90)) +
+            path("M-60 -52H150L176 -34V34H-60Z", c, INK, 12) + path("M-10 34L-34 176C-20 196 40 200 62 184L76 34Z", c2, INK, 12) + "".join(path(f"M{-14-i*7} {74+i*32}l84 10", st=INK, sw=6) for i in range(3)) + path("M112 34L138 150C150 160 178 158 188 146L164 34Z", wood, INK, 12) + path("M78 34q4 48 48 42", st=INK, sw=10) +
+            path("M176 -30L300 -16L430 -40C452 -40 460 -26 460 -8V94C458 108 444 112 430 104L300 36L176 26Z", wood, INK, 12) + rect(438, -42, 24, 156, c, 6, INK, 10) + rect(-20, -98, 170, 38, c2, 12, INK, 11) + rect(-34, -106, 30, 54, c, 8, INK, 10) + rect(136, -106, 26, 54, c, 8, INK, 10) + path("M20 -60v12M110 -60v12", st=INK, sw=16) + path("M-40 -40H130", st="#7b8492", sw=7))
+
+
+def _revolver(m="#e8c15a", d="#b5832a", hi="#fff0b0"):
+    """Złoty rewolwer lufą w lewo; ok. 520 px."""
+    return (path("M110 20C150 40 190 120 214 214C190 236 140 240 112 226C100 150 76 90 40 50Z", "#f7f1e3", INK, 13) + path("M128 96l38 -14M142 140l40 -14M150 184l44 -12", st="#c9bfa6", sw=7) + path("M14 44q-10 76 50 72q34 -4 26 -50", st=INK, sw=13) + path("M44 50q-6 30 12 44", st=INK, sw=12) +
+            rect(-300, -58, 270, 50, m, 8, INK, 13) + rect(-292, -14, 200, 26, d, 8, INK, 11) + poly([(-290, -58), (-272, -84), (-252, -58)], d, INK, 10) + path("M-60 -70H108L140 -40L122 40H20L-60 26Z", m, INK, 13) + rect(-46, -62, 118, 92, d, 18, INK, 12) + "".join(path(f"M{x} -44v56", st=INK, sw=8) for x in (-18, 13, 44)) +
+            path("M112 -56L156 -96L172 -84L146 -36Z", d, INK, 11) + path("M-284 -44H-60", st=hi, sw=8) + path("M-30 -50h84", st=hi, sw=7))
+
+
+def _burger(q=1.0):
+    """Burger z flagą; środek w (0, 0), szerokość ok. 420."""
+    out = path("M0 -140V-262", st="#c98a4a", sw=11) + path("M4 -262q46 -20 92 0t60 -4V-190q-40 14 -80 0t-72 4Z", OLD, INK, 9) + path("M4 -240q46 -20 92 0t60 -4M4 -212q46 -20 92 0t60 -4", st=RED, sw=10) + rect(4, -264, 48, 40, BLUE)
+    out += path("M-196 46H196C200 110 160 140 110 140H-110C-160 140 -200 110 -196 46Z", "#e79a3c", INK, 14) + rect(-206, 4, 412, 62, "#6b3216", 30, INK, 13) + path("M-196 18H196L150 34L120 78L78 36L20 40L-30 96L-74 38L-140 36L-160 60Z", "#ffc928", INK, 11)
+    out += path("M-214 0q26 34 54 6q26 34 54 4q26 34 54 4q26 34 54 0q26 34 54 2q26 34 54 -2q26 30 50 -4q12 -40 -30 -44H-184q-44 0 -30 34Z", "#57b03c", INK, 12) + rect(-190, -52, 380, 34, "#d8322a", 16, INK, 11)
+    out += path("M-200 -48C-206 -140 -110 -176 0 -176S206 -140 200 -48Z", grad("#f7b956", "#e08a30"), INK, 14) + "".join(g(f'<ellipse rx="12" ry="7" fill="#fff0c8" stroke="{INK}" stroke-width="4"/>', x, y, a) for x, y, a in ((-120, -96, -30), (-60, -136, -12), (10, -112, 8), (76, -140, 14), (128, -92, 34), (-20, -152, 0), (-74, -84, -20), (60, -86, 20)))
+    return out
+
+
+def _boom(r, a, b, seed=1):
+    """Fajerwerk."""
+    q = random.Random(seed); n = 18; out = ""
+    for i in range(n):
+        t = math.tau * i / n; L = r * q.uniform(.78, 1.0); c, k = math.cos(t), math.sin(t)
+        out += path(f"M{r*.22*c:.0f} {r*.22*k:.0f}L{L*c:.0f} {L*k:.0f}", st=(a, b)[i % 2], sw=r * .045) + circ(round(L * 1.12 * c), round(L * 1.12 * k), round(r * .045), (a, b)[i % 2])
+    return out
+
+
+def _flag_stripes(w, h, n, seed=0.0, amp=26):
+    """Falujące pasy z cieniem fałd."""
+    q = h / n; out = rect(0, 0, w, h, OLD); y = lambda x, b: b + amp * math.sin(x / 210 + seed)
+    for i in range(-1, n + 1, 2):
+        top = [(x, y(x, i * q)) for x in range(0, w + 41, 40)]; out += poly(top + [(x, v + q) for x, v in top[::-1]], RED)
+    folds = "".join(rect(x, -20, 150, h + 40, grad(("#00000000", 0), ("#00000048", .5), ("#00000000", 1), a=0)) for x in range(90 - int(seed * 210) % 660, w, 660))
+    return out + folds.replace('stop-color="#00000048"', 'stop-color="#000" stop-opacity=".13"').replace('stop-color="#00000000"', 'stop-color="#000" stop-opacity="0"')
+
+
+def _stars(x0, y0, w, h, q=86, r=25):
+    return "".join(g(star(r, OLD), round(x0 + q * (i + .5 + .5 * (j % 2))), round(y0 + q * .8 * (j + .6))) for j in range(int(h / q / .8)) for i in range(int(w / q)))
+
+
+def ameryka(s):
+    b = _flag_stripes(W, H, 13) + rect(0, 0, 958, 600, BLUE) + _stars(0, 0, 958, 600) + rect(0, 594, 958, 14, OLD)
+    b += g(_boom(150, "#ffd23f", OLD, 2), 1110, 170) + g(_boom(120, OLD, "#ffd23f", 4), 2390, 150)
+    b += g(_wing(.95), 1520, 400) + f'<g transform="translate(1440 400) scale(-1 1)">{_wing(.95)}</g>'
+    b += g(_rifle(), 1500, 470, 24, 1.3) + f'<g transform="translate(1460 470) rotate(-24) scale(-1.3 1.3)">{_rifle()}</g>' + g(_eagle(), 1480, 390, 0, 1.02)
+    s.bg(b)
+    s.put(2145, 330, text("'MERICA", fit("'MERICA", "plakat", 540), "plakat", OLD, [(48, INK), (24, BLUE)], (8, 14, INK), skew=6), -4); s.put(2150, 445, text("*terms and conditions apply", 52, "pedzel", "#ffd23f", [(16, INK)]), -4)
+
+
+def ameryka_T():
+    return _flag_stripes(W, TOP, 13, 1.4) + rect(964, 0, 1600, TOP, BLUE) + _stars(964, 0, 1600, TOP, 120, 34) + g(_boom(480, "#ffd23f", OLD, 6), 1735, 640, extra='opacity=".6"') + g(_revolver(), 1470, 760, 28, 1.1) + f'<g transform="translate(2000 760) rotate(-28) scale(-1.1 1.1)">{_revolver()}</g>' + g(_burger(), 1735, 660, 0, 1.35)
+
+
+def ameryka_F():
+    return _flag_stripes(END, H, 11, .6, 16) + rect(0, 0, END, 560, BLUE) + _stars(0, 180, END, 380) + g(text("LAND OF THE FEE", 128, "plakat", OLD, [(22, INK)], skew=4), 617, 108)
+
+
+def ameryka_B():
+    return _flag_stripes(END, H, 13, 2.2, 16) + rect(0, 0, END, 144, BLUE) + _stars(0, 0, END, 160, 80, 22) + g(_burger(), 617, 440, 0, .82) + g(text("MY OTHER CAR", 110, "plakat", OLD, [(28, INK)]), 617, 650) + g(text("IS ALSO A LOAN", 110, "plakat", "#ffd23f", [(28, INK)]), 617, 750)
