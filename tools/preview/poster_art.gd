@@ -64,6 +64,9 @@ const LOOKS: Array[Dictionary] = [{},
 	{"skin": "8a5333", "hair": "17120f", "hat": "2b6fd0", "shirt": 3, "shirt_a": "149aa0", "shirt_b": "f070ac", "pants_a": "c2a56b", "boots": "f6f3ec"}]
 
 
+var shapes: bool = false   ## zawsze rób też zdjęcie kształtu (kontury wewnętrzne)
+
+
 func _ready() -> void:
 	var args: Array = Array(OS.get_cmdline_user_args())
 	var out: String = args.pop_front()
@@ -104,7 +107,7 @@ func _shoot(name_: String, a: Array, out: String) -> void:
 	for i in 6:
 		await get_tree().process_frame
 	vp.get_texture().get_image().save_png(out.path_join(name_ + ".png"))
-	if name_ == "logo":   # drugie zdjęcie: same kierunki ścianek - z nich firma.py rysuje kontury wewnętrzne
+	if name_ == "logo" or shapes:   # drugie zdjęcie: same kierunki ścianek - z nich firma.py rysuje kontury wewnętrzne
 		var shape := ShaderMaterial.new()
 		shape.shader = Shader.new()
 		shape.shader.code = "shader_type spatial; render_mode unshaded, cull_disabled; void fragment() { ALBEDO = pow(NORMAL * 0.5 + 0.5, vec3(2.2)); }"
@@ -134,11 +137,25 @@ func _add(vp: Node, t: Array) -> void:
 			for i in 30:
 				man.motion.advance(0.05)
 			man.motion.seek_emote(float(p[2]))
+		elif p[1].begins_with("gest_"):   # ruch liczony od początku, żeby ręce zdążyły dojść do pozy
+			man.update_state(0.0, 0.0, true, false, false, false)
+			man.play_emote(p[1].trim_prefix("gest_"))
+			for i in int(float(p[2]) / 0.05):
+				man.motion.advance(0.05)
 		else:
 			man.play_state(p[1])
 			man.anim.advance(0.5)
 			man.anim.seek(float(p[2]), true)
 			man.anim.pause()
+	elif path.begins_with("npc:"):   # npc:postać:animacja:chwila
+		var q: PackedStringArray = path.split(":")
+		var who: Node3D = (load(NPC % [q[1], q[1]]) as PackedScene).instantiate()
+		holder.add_child(who)
+		who.scale *= 0.8
+		var player: AnimationPlayer = who.find_children("*", "AnimationPlayer", true, false)[0]
+		player.play(q[2])
+		player.seek(float(q[3]), true)
+		player.pause()
 	elif path == "furgonetka":
 		var van: RigidBody3D = (load("res://scenes/vehicles/van.tscn") as PackedScene).instantiate()
 		van.freeze = true

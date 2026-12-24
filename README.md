@@ -215,6 +215,12 @@ robi kod (`hq_level.gd`) przy starcie - w edytorze ich nie widać.
   a komputer pojedzie razem z nim). Kolizję budynku kod robi sam z siatki `HQBuilding`.
 - Nazwy przedmiotów (`Decor12`, `Karton3`) muszą być unikalne - sieć rozpoznaje je po ścieżce.
 
+### Okleiny busa
+Jeden obrazek (2560 x 4860) opisuje całe auto: boki, dach z maską, przód i tył; rzutuje go `shaders/player_van.gdshader`. Przezroczyste
+miejsca pokazują lakier z warsztatu. Projekty: `tools/liveries/designs.py` (pomoce i wymiary: `kit.py`), składanie: `make.py` (Chromium).
+Postacie to modele z gry sfotografowane przez `livery_art.tscn` i przerobione na komiks przez `cel.py`. Podgląd i miniatury do
+warsztatu: `livery_view.tscn`. Nową okleinę dopisuje się na KOŃCU listy "livery" w `UpgradeCatalog`: numer jest w zapisie gry.
+
 ### Pokoje, rzeczy do noszenia i interakcje
 Wystrój pokoi jest w tabelach w kodzie (`RoomDecor`): `office_room.gd` (biuro), `bath_room.gd` (łazienka), `garage_room.gd` (warsztat),
 `shop_room.gd`, `staff_room.gd`. Modele: `tools/furniture/hq.py` -> `assets/models/siedziba`, tabliczki: `tools/textures/posters.py`.

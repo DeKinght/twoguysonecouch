@@ -42,7 +42,6 @@ const FLAMES: Array = [
 
 var van: Van
 var _model: Node3D
-var _decals: Array[Decal] = []
 var _rim_meshes: Array[Mesh] = []
 var _tire_meshes: Array[Mesh] = []
 var _part_nodes: Dictionary = {}  ## kategoria -> {numer: MeshInstance3D}
@@ -62,7 +61,7 @@ func _ready() -> void:
 	van = get_parent() as Van
 	_model = van.get_node("Model") as Node3D
 	_setup_parts()
-	_setup_livery()
+	_setup_layers()
 	_setup_lamps()
 	_setup_plates()
 	_setup_nitro()
@@ -98,9 +97,7 @@ func refresh() -> void:
 ## Wygląd z dowolnych parametrów (UpgradeCatalog.params) - podgląd w warsztacie.
 func preview(p: Dictionary, plate_text: String = "") -> void:
 	var livery: String = p.get("livery", "")
-	for d in _decals:
-		d.texture_albedo = load(livery) if livery != "" and ResourceLoader.exists(livery) else null
-		d.visible = d.texture_albedo != null
+	var wrap: Texture2D = load(livery) if livery != "" and ResourceLoader.exists(livery) else null
 	for cat: String in PARTS:
 		_show_part(cat, int(p.get(cat, 0)))
 	for holder: Node3D in van._wheel_meshes:
@@ -113,6 +110,8 @@ func preview(p: Dictionary, plate_text: String = "") -> void:
 		tint.a = 1.0  # szyby są zawsze nieprzezroczyste
 	var neon: Color = p.get("neon_color", Color.WHITE)
 	for mat: ShaderMaterial in [van.mat_cab, van.mat_box]:
+		mat.set_shader_parameter("livery", wrap)
+		mat.set_shader_parameter("livery_on", wrap != null)
 		mat.set_shader_parameter("paint_metal", finish[0])
 		mat.set_shader_parameter("paint_rough", finish[1])
 		mat.set_shader_parameter("pearl", finish[2])
@@ -228,8 +227,8 @@ func _pick(list: Array[Mesh], n: int) -> Mesh:
 	return list[clampi(n, 0, list.size() - 1)] if not list.is_empty() else null
 
 
-## Okleina: Decal na każdym boku paki, widoczny tylko na jej blachach (warstwa LIVERY_LAYER).
-func _setup_livery() -> void:
+## Osobne warstwy paki i jej wnętrza (LIVERY_LAYER, CARGO_LAYER), żeby neon spod auta nie świecił przez blachę.
+func _setup_layers() -> void:
 	var box := _model.get_node_or_null("box") as MeshInstance3D
 	if box == null:
 		return
@@ -239,24 +238,6 @@ func _setup_livery() -> void:
 	for mi: MeshInstance3D in inside:
 		if mi != null:
 			mi.layers = CARGO_LAYER
-	var s: float = Van.S
-	for side: float in [1.0, -1.0]:
-		var d := Decal.new()
-		d.name = "LiveryL" if side > 0 else "LiveryR"
-		# Bok paki między listwami: z -1,56..0,39, y 0,40..1,58; głębokość tylko na zewnętrzną ścianę.
-		d.size = Vector3(1.95, 0.1, 1.18) * s
-		# Lokalnie: Y = na zewnątrz (rzut do środka), X = poziomo obrazka, Z = w dół obrazka.
-		# Lewy bok (+X): obrazek od przodu (lewo) do tyłu (prawo); prawy bok - odwrotnie.
-		var x_axis := Vector3(0, 0, -side)
-		var y_axis := Vector3(side, 0, 0)
-		d.transform = Transform3D(Basis(x_axis, y_axis, x_axis.cross(y_axis)), Vector3(0.735 * side, 0.99, -0.585) * s)
-		d.cull_mask = LIVERY_LAYER
-		d.upper_fade = 0.0
-		d.lower_fade = 0.0
-		d.normal_fade = 0.4  # nie na krawędziach nadkola
-		d.visible = false
-		add_child(d)
-		_decals.append(d)
 
 
 ## Snopy światła przed reflektorami (same klosze świecą w shaderze - lamp_color).

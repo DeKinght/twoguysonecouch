@@ -11,9 +11,16 @@ uniform vec4 rim_color : source_color = vec4(0.0);  // a < 0.5 = fabryczne
 uniform vec4 glass_color : source_color = vec4(0.0);
 uniform vec4 lamp_color : source_color = vec4(0.0); // a < 0.5 = słabe, fabryczne żarówki
 uniform vec3 neon_color : source_color = vec3(0.1, 0.4, 1.0);
+// Okleina na całe auto (tools/liveries/make.py): bok lewy, bok prawy, góra, przód i tył w jednym obrazku.
+// Przezroczyste miejsca pokazują lakier.
+uniform sampler2D livery : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform bool livery_on = false;
 uniform float brake = 0.0;                          // 1 = światła stopu
 instance uniform float beacon = 0.0;                // 1 = pomarańczowy slot to migający kogut
 
+varying vec3 v_pos;          // miejsce na karoserii (jednostki modelu)
+varying vec3 v_dir;          // kierunek blachy
+varying flat float v_wrap;   // na ten slot kleimy okleinę
 varying flat vec3 v_color;
 varying flat vec3 v_surf;   // szorstkość, metaliczność, świecenie
 varying flat vec3 v_glow;
@@ -44,6 +51,9 @@ void vertex() {
 	int slot = clamp(int(UV.x * 36.0), 0, 35);
 	vec4 s = SLOT[slot];
 	v_color = to_linear(s.rgb);
+	v_pos = VERTEX;
+	v_dir = NORMAL;
+	v_wrap = slot == 0 ? 1.0 : (slot == 1 ? 0.9 : 0.0);
 	v_paint = slot <= 1 ? 1.0 : 0.0;
 	v_glass = 0.0;
 	v_height = VERTEX.y;
@@ -88,9 +98,33 @@ void vertex() {
 	}
 }
 
+const vec2 SHEET = vec2(2560.0, 4860.0) / 753.0;   // rozmiar obrazka w jednostkach modelu
+
+// (Listwy klapy - ciemny lakier - biorą obrazek z tyłu także na wąskich ściankach, inaczej przecinałyby napisy.)
+// Miejsce na obrazku dla blachy patrzącej w stronę n. Kolejne pasy: lewy bok, prawy bok, góra, przód | tył.
+vec2 wrap_uv(vec3 p, vec3 n) {
+	vec3 a = abs(n);
+	if (a.x >= a.y && a.x >= a.z) {
+		return n.x > 0.0 ? vec2(1.72 - p.z, 1.68 - p.y) : vec2(p.z + 1.68, 1.68 - p.y + 1208.0 / 753.0);
+	}
+	if (a.y >= a.z) {
+		return vec2(1.72 - p.z, p.x + 0.82 + 2416.0 / 753.0);
+	}
+	return n.z > 0.0 ? vec2(p.x + 0.82, 1.68 - p.y + 3652.0 / 753.0) : vec2(0.82 - p.x + 1300.0 / 753.0, 1.68 - p.y + 3652.0 / 753.0);
+}
+
 void fragment() {
 	float dust = v_paint * (1.0 - smoothstep(0.15, 0.5, v_height)) * 0.35;
 	vec3 base = v_color;
+	// Pochodne z położenia, nie z uv: na granicy boku i dachu uv przeskakuje i zostawiałoby kreskę.
+	vec3 px = dFdx(v_pos);
+	vec3 py = dFdy(v_pos);
+	if (livery_on && v_wrap > 0.0) {
+		vec2 gx = vec2(length(px)) / SHEET;
+		vec2 gy = vec2(length(py)) / SHEET;
+		vec4 art = textureGrad(livery, wrap_uv(v_pos, v_wrap < 1.0 ? vec3(0.0, 0.0, v_pos.z) : v_dir) / SHEET, vec2(gx.x, 0.0), vec2(0.0, gy.y));
+		base = mix(base, art.rgb * v_wrap, art.a);
+	}
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
 	base = mix(base, mix(base.gbr, vec3(1.0), 0.25), rim * pearl * v_paint);
 	// Szyba: jaśniejszy skos odbicia, żeby nieprzezroczyste szkło nie wyglądało jak plastik.
