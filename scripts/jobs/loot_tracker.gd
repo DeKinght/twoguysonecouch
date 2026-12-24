@@ -205,8 +205,8 @@ func server_spill(peer: int) -> void:
 	for i in out.size():
 		var it: Grabbable = out[i]
 		var way := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / out.size() + 0.7)
-		it.global_position = pl.global_position + way * 0.45 + Vector3.UP * 0.9
-		it.linear_velocity = way * 1.6 + Vector3.UP * 2.0
+		it.global_position = pl.global_position + way * 0.22 + Vector3.UP * (0.7 + 0.15 * i)
+		it.linear_velocity = way * 1.3 + Vector3.UP * 1.5
 		it.angular_velocity = way * 5.0
 	server_alert("%s: wysypały się kieszenie!" % Net.get_player_name(peer), "CartoonRed")
 	var client := (get_parent() as JobSession).client() if get_parent() is JobSession else null

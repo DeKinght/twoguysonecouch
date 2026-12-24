@@ -396,7 +396,7 @@ func set_pocket(peer: int) -> void:
 		if multiplayer.is_server():
 			freeze = false
 			sleeping = false
-			_no_hit_until = Time.get_ticks_msec() / 1000.0 + 0.4
+			_no_hit_until = Time.get_ticks_msec() / 1000.0 + 1.5      # wysypane z kieszeni nie tłuką się od razu
 
 
 func _leave_drawer() -> void:

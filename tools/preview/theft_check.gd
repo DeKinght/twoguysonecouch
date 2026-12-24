@@ -80,6 +80,7 @@ func _ready() -> void:
 		pl.set_physics_process(false)
 		pl._down_timer = 0.0        # spadli z nieba
 	client.trait_id = "wyluz"
+	client.info = ClientPersona.trait_info("wyluz")
 	client._listen_n = 0
 	var pd: Pedestrian = client.ped()
 	var items: Array[Grabbable] = tracker.items
@@ -132,6 +133,7 @@ func _ready() -> void:
 	# --- zagadanie
 	client._stop(pd)
 	client._listen_rest = 0.0
+	client.mood = 60.0
 	client.set_physics_process(false)
 	pd.set_physics_process(false)
 	pd.set_process(false)
@@ -139,8 +141,7 @@ func _ready() -> void:
 	var spot: Vector3 = _clear(pd)
 	_put(me, spot)
 	mate.global_position = pd.global_position + (spot - pd.global_position) * 0.6
-	await _sec(0.1)
-	_check("klient widzi złodzieja", client.watch_level(me) == 3)
+	_check("klient widzi złodzieja (poziom %d, %.1f m, widać %s)" % [client.watch_level(me), me.global_position.distance_to(pd.global_position), client._sees(pd, me)], client.watch_level(me) == 3)
 	await _shot("widzi")
 	client._say_t = 0.0
 	client.on_talk(mate, "talk")
@@ -192,9 +193,9 @@ func _put(pl: Player, at: Vector3) -> void:
 
 ## Miejsce przed klientem, z którego go widać.
 func _clear(pd: Pedestrian) -> Vector3:
-	for k in 24:
+	for k in 72:
 		pd.rotation.y = TAU * k / 24.0
-		var at: Vector3 = pd.global_position + pd.facing() * 3.0
+		var at: Vector3 = pd.global_position + pd.facing() * [3.0, 2.2, 1.6][k / 24]
 		_put(me, at)
 		if client._sees(pd, me):
 			return at
@@ -219,4 +220,6 @@ func _search() -> void:
 		if client.searched() == 0:
 			print("  rewizja po %.1f s" % (i / 60.0))
 			return
+		if i % 240 == 239:
+			print("  pościg %.0f s: %.1f m, stoi %s, gdzie %d, szuka %.1f s, idzie %s, humor %.0f" % [i / 60.0, me.global_position.distance_to(pd.global_position), pd.is_standing(), client.where, client._search_t, client._moving, client.mood])
 		await get_tree().physics_frame

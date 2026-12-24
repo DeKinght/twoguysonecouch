@@ -196,6 +196,8 @@ func _run() -> void:
 		await _until(func() -> bool: return tracker.count_of(guest_id) == 0, 10.0)
 		await _sec(0.5)
 		_check("wypadło z kieszeni u obu", small.pocket_of == 0 and small.visible)
+		await _until(func() -> bool: return not Net.get_player(guest_id).is_down(), 8.0)
+		await _sec(1.5)       # wstaje
 	# Siedziba: gość siada na kanapie i rzuca piłką - widzi to też host.
 	var sofa: HqGadget = level.get_node("OfficeRoom").get_children().filter(func(n: Node) -> bool: return n is HqGadget and (n as HqGadget).kind == "kanapa")[0]
 	if not host:

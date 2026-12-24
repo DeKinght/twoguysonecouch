@@ -985,7 +985,7 @@ func _catch_pocketing(pd: Pedestrian, pl: Player, peer: int, tracker: LootTracke
 
 const SEARCH_MIN: float = 3.0       ## tyle najmniej ma się na oddanie fantów kumplowi [s]
 const SEARCH_MAX: float = 15.0      ## tyle wytrzymuje pościg
-const SEARCH_REACH: float = 1.8
+const SEARCH_REACH: float = 2.4     ## z zapasem na stolik, który nie daje podejść bliżej
 const SEARCH_LOST: float = 16.0     ## dalej = uciekł
 ## Zagadany słucha tyle sekund (z charakteru); każda następna pogawędka działa krócej.
 const LISTEN: Dictionary = {"gadula": 16.0, "wyluz": 13.0, "pomocny": 11.0, "nerwus": 7.0, "pedant": 7.0, "sknera": 6.0}
@@ -1042,7 +1042,7 @@ func _do_search(pd: Pedestrian) -> bool:
 		_stop(pd)
 		return false
 	hurry(THINK * 2.0)
-	if d > SEARCH_REACH * 0.8:
+	if d > 1.4:
 		_go_to(pd, pl.global_position, 1.25)
 	else:
 		_stop(pd)
