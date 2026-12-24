@@ -219,6 +219,14 @@ var chasing: Player = null
 var goal_slack: float = 0.55
 ## Nie znika, gdy nikt go nie widzi (klient zlecenia - JobClient pilnuje go sam).
 var persistent: bool = false
+## Ekipa konkurencji (RivalCrew, u wszystkich): może iść tyłem i nie schodzi z drogi swoim.
+var crew: bool = false
+## Razem niosą jeden mebel (RivalLoad) - nie odsuwa się od tej osoby.
+var yoke: Pedestrian = null
+## Po tych autach może chodzić (podłoga paki busa konkurencji) - zwykle stopy szukają ziemi pod autem.
+var boards: Array[RID] = []
+## Kto go ostatnio przewrócił (id gracza, 0 = nikt z ekipy).
+var hit_by: int = 0
 ## Stojąc, obraca się przodem do tego punktu (face_on) - klient patrzy na graczy.
 var face_target: Vector3 = Vector3.ZERO
 var face_on: bool = false
@@ -488,6 +496,8 @@ func _update_anim(speed: float, st: int, delta: float) -> void:
 	elif speed > 0.2 and st != IDLE and st != WAIT:
 		_play(_walk_clip)
 		anim.speed_scale = clampf(speed / (_walk_speed * size), 0.7, 2.4)  # wyższy = dłuższy krok
+		if crew and vel.dot(facing()) < -0.25 * speed:
+			anim.speed_scale *= -1.0  # niesie mebel tyłem
 	else:
 		var gc: String = GESTURE_CLIPS.get(gesture, "")
 		if gc != "" and not is_carrying() and anim.has_animation(gc):
@@ -918,12 +928,16 @@ func _avoid(desired: Vector3, speed: float) -> Vector3:
 	var out: Vector3 = desired
 	var limit: float = INF
 	for o: Pedestrian in manager.peds_near(p):
-		if o == self:
+		if o == self or o == yoke:
 			continue
 		var d: Vector3 = p - o.global_position
 		d.y = 0.0
 		var dist: float = d.length()
 		if dist > 1.6:
+			continue
+		if crew and o.crew:
+			if dist > 0.001 and dist < 0.5:
+				out += d / dist * (0.5 - dist) * 3.0
 			continue
 		if dist < 0.001:
 			d = right
@@ -989,8 +1003,8 @@ func _avoid(desired: Vector3, speed: float) -> Vector3:
 		var cv: Vector3 = car.linear_velocity
 		cv.y = 0.0
 		var cs: float = cv.length()
-		if cs < 0.5 or rel.dot(cv) <= 0.0:
-			continue
+		if cs < (3.0 if crew else 0.5) or rel.dot(cv) <= 0.0:
+			continue  # (tragarze pracują na jezdni - przed hamującym autem nie uciekają)
 		var cdir: Vector3 = cv / cs
 		var off: Vector3 = rel - cdir * rel.dot(cdir)  # odsunięcie od toru auta
 		if off.length() < car.half_w + 0.9 and (rel.dot(cdir) - car.half_l) / cs < 1.2:
@@ -1019,6 +1033,8 @@ func _ground(p: Vector3, dt: float) -> float:
 func ground_at(p: Vector3) -> float:
 	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, p.y + 0.9, p.z), Vector3(p.x, p.y - 2.0, p.z), 1)
 	q.exclude = manager.traffic._ray_exclude
+	if not boards.is_empty():
+		q.exclude = q.exclude.filter(func(r: RID) -> bool: return not r in boards)
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
 	return (hit["position"] as Vector3).y if not hit.is_empty() else -INF
 

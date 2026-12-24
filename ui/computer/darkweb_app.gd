@@ -340,7 +340,7 @@ func _build_rivals_page() -> Control:
 func _refresh_rivals() -> void:
 	if _rivals_list == null:
 		return
-	var key: String = str([Company.rivals, Company.money, Company.jobs_done, Company.war_log, Company.hired_thief])
+	var key: String = str([Company.rivals, Company.money, Company.jobs_done, Company.war_log, Company.hired_thief, Company.hired_crew])
 	if key == _rivals_key:
 		return
 	_rivals_key = key
@@ -397,6 +397,8 @@ func _build_rival(info: Dictionary) -> Control:
 		status.append("rozejm: jeszcze %d zlec." % Company.rival_value(id, "truce"))
 	if Company.hired_thief == id:
 		status.append("PLOTKA: nasyłają złodzieja na wasze następne zlecenie")
+	if Company.hired_crew == id:
+		status.append("PLOTKA: podjadą busem na wasze następne zlecenie")
 	if not status.is_empty():
 		var st_l := mlabel("  •  ".join(status), 15, AMBER)
 		st_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

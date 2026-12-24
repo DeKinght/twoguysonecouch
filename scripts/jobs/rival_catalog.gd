@@ -59,3 +59,11 @@ static func tender_chance(ours: float, theirs: float) -> float:
 ## Ocena z przecinkiem ("4,2").
 static func fmt(rep: float) -> String:
 	return ("%.1f" % rep).replace(".", ",")
+
+
+## Numer firmy na liście (-1 = nie ma takiej).
+static func index_of(id: String) -> int:
+	for i in RIVALS.size():
+		if RIVALS[i]["id"] == id:
+			return i
+	return -1

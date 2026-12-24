@@ -54,7 +54,18 @@ const RETALIATE_DELAY: float = 9.0
 ##   steal_offer - podkupują klienta: zabierają ofertę z naszej giełdy
 ##   break_in - włamanie do siedziby: znika gotówka z kasetki (część konta)
 ##   thief - na następnym zleceniu nasyłają złodzieja (szybko i śmielej niż zwykle)
-const RETALIATIONS: Array = [["bad_review", 1.0], ["steal_offer", 1.0], ["break_in", 0.7], ["thief", 1.2]]
+##   crew - na następne zlecenie podjeżdżają swoim busem i podbierają meble (RivalCrew)
+const RETALIATIONS: Array = [["bad_review", 1.0], ["steal_offer", 1.0], ["break_in", 0.7], ["thief", 1.2], ["crew", 1.2]]
+## Ekipa konkurencji na zleceniu (RivalCrew) - także bez zapowiedzi: od którego zlecenia, wkurzenie, gdy ją
+## pogonicie, i szansa (rośnie z każdym zleceniem bez nich i z ich wkurzeniem).
+const CREW_FROM_JOB: int = 2
+const CREW_BEATEN_ANGER: int = 10
+
+
+static func crew_chance(gap: int, anger: int) -> float:
+	return minf(0.12 + 0.14 * gap + anger * 0.0035, 0.9)
+
+
 const BREAK_IN := Vector2i(400, 1600)
 
 ## Opinie od świadka wpadki (sabotujemy -> ktoś nas nagrał), osobno dla każdej usługi.

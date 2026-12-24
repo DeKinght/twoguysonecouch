@@ -31,7 +31,7 @@ var _poll: float = 0.0
 ## Złomowisko: węzeł rzeczy -> kto ją wrzucił do zgniatarki (peer).
 var crushed: Dictionary = {}
 ## Tylko host: co się działo na zleceniu (do opinii klienta - ReviewWriter): nazwa -> liczba.
-##   stolen, thief_scared (PedThief), peds_hit (bus potrącił przechodnia), police_fines (PoliceWatch).
+##   rival_stole, rival_beaten (RivalCrew), stolen, thief_scared (PedThief), peds_hit (bus potrącił przechodnia), police_fines (PoliceWatch).
 var events: Dictionary = {}
 
 
@@ -276,6 +276,11 @@ func police() -> PoliceWatch:
 	return get_node_or_null("Police") as PoliceWatch
 
 
+## Ekipa konkurencji (RivalCrew) - jest zawsze, zwykle się nie pokazuje.
+func rivals() -> RivalCrew:
+	return get_node_or_null("Rivals") as RivalCrew
+
+
 ## Rzeczy ze zlecenia, które jeszcze istnieją.
 func live_items() -> Array[Grabbable]:
 	var out: Array[Grabbable] = []
@@ -290,6 +295,9 @@ func notice() -> String:
 	var watch: String = police().notice() if police() != null else ""
 	if watch != "":
 		return watch
+	var crew: String = rivals().notice() if rivals() != null else ""
+	if crew != "":
+		return crew
 	var lost: Array[Grabbable] = swapped_items()
 	if not lost.is_empty():
 		return "To nie ten adres: " + ", ".join(lost.slice(0, 2).map(func(it: Grabbable) -> String: return it.item_name)) \

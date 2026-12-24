@@ -22,6 +22,8 @@ extends Node
 ##              ile zleceń mają przebite opony, ile przetargów "ustawionych", ile zleceń rozejmu,
 ##              przy którym naszym zleceniu (jobs_done) ostatnio ich sabotowaliśmy
 ##   hired_thief - firma, która nasłała złodzieja na następne zlecenie ("" = nikt)
+##   hired_crew - firma, która zapowiedziała się ze swoim busem na następne zlecenie (RivalCrew)
+##   crew_gap - ile zleceń minęło, odkąd ekipa konkurencji podjechała ostatnio
 ##   war_log  - ostatnie wydarzenia wojny firm [{t, text, bad}] (Darkweb -> Konkurencja)
 ##   shop     - co leży na regale w Siedzibie {id z GearCatalog: ile sztuk zostało}, shop_full = ile przyjechało;
 ##              nowa losowa dostawa po każdym zleceniu
@@ -104,6 +106,8 @@ var stars_hist: Array = [0, 0, 0, 0, 0]
 var jobs_done: int = 0
 var rivals: Dictionary = {}
 var hired_thief: String = ""
+var hired_crew: String = ""
+var crew_gap: int = 0
 var war_log: Array = []
 var shop: Dictionary = {}
 var shop_full: Dictionary = {}
@@ -776,6 +780,8 @@ func server_truce(rival_id: String) -> bool:
 	rivals[rival_id] = st
 	if hired_thief == rival_id:
 		hired_thief = ""
+	if hired_crew == rival_id:
+		hired_crew = ""
 	_war_event("Rozejm z %s: flaszka, koperta i uścisk dłoni. Spokój na %d zlecenia." % [
 			RivalCatalog.display_name(rival_id), SabotageCatalog.TRUCE_JOBS], false)
 	_server_commit()
@@ -796,7 +802,7 @@ func _server_retaliations() -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.randomize()
 		var kind: String = SabotageCatalog.roll_retaliation(rng)
-		if kind == "thief" and hired_thief != "":
+		if (kind == "thief" and hired_thief != "") or (kind == "crew" and hired_crew != ""):
 			kind = "bad_review"
 		_server_retaliate(id, kind)
 		st = rival_state(id).duplicate()
@@ -835,6 +841,10 @@ func _server_retaliate(rival_id: String, kind: String) -> void:
 			hired_thief = rival_id
 			_war_event("Na mieście mówią, że %s nasłała złodzieja na wasze następne zlecenie." % firm, true)
 			_server_alert("Plotka: %s nasyła złodzieja na wasze następne zlecenie" % firm, "CartoonYellow")
+		"crew":
+			hired_crew = rival_id
+			_war_event("Ekipa %s odgraża się, że następne zlecenie zrobi za was. Swoim busem." % firm, true)
+			_server_alert("Plotka: ekipa %s podjedzie busem na wasze następne zlecenie" % firm, "CartoonYellow")
 
 
 ## Host: przetarg wygrany dzięki kontroli skarbowej u konkurencji.
@@ -855,6 +865,62 @@ func server_take_hired_thief() -> String:
 	hired_thief = ""
 	_server_commit()
 	return id
+
+
+## Host, na starcie zlecenia: numer firmy (RivalCatalog.RIVALS), której ekipa podjedzie podbierać meble
+## (RivalCrew), albo -1. Im dawniej ktoś był i im bardziej wkurzona konkurencja, tym pewniej.
+func server_rival_crew(job: Dictionary) -> int:
+	if not multiplayer.is_server() or job.get("scrap", false) or jobs_done < SabotageCatalog.CREW_FROM_JOB:
+		return -1
+	crew_gap += 1
+	var weights: Array[float] = []
+	var total: float = 0.0
+	var angriest: int = 0
+	for info: Dictionary in RivalCatalog.RIVALS:
+		var id: String = info["id"]
+		var w: float = 0.0
+		if rival_value(id, "truce") <= 0:
+			var anger: int = rival_value(id, "anger")
+			angriest = maxi(angriest, anger)
+			w = 1.0 + anger * 0.05 + (1.5 if String(job.get("rival", "")) == id else 0.0)
+		weights.append(w)
+		total += w
+	if hired_crew != "":
+		return RivalCatalog.index_of(hired_crew)
+	if total <= 0.0 or randf() >= SabotageCatalog.crew_chance(crew_gap, angriest):
+		return -1
+	var x: float = randf() * total
+	for i in weights.size():
+		x -= weights[i]
+		if x < 0.0 and weights[i] > 0.0:
+			return i
+	return -1
+
+
+## Host: ich bus właśnie wyruszył.
+func server_rival_crew_came() -> void:
+	if not multiplayer.is_server():
+		return
+	crew_gap = 0
+	hired_crew = ""
+	_server_commit()
+
+
+## Host: jak im poszło - ile rzeczy wywieźli (0 = pogoniliście ich).
+func server_rival_crew_done(rival_id: String, count: int, loss: int) -> void:
+	if not multiplayer.is_server():
+		return
+	var firm: String = RivalCatalog.display_name(rival_id)
+	var st: Dictionary = rival_state(rival_id).duplicate()
+	var anger: int = int(st.get("anger", 0))
+	if count > 0:
+		st["anger"] = maxi(0, anger - SabotageCatalog.VENT)
+		_war_event("Ekipa %s podjechała na wasze zlecenie i wywiozła towar za %d zł (%d szt.)." % [firm, loss, count], true)
+	else:
+		st["anger"] = mini(100, anger + SabotageCatalog.CREW_BEATEN_ANGER)
+		_war_event("Ekipa %s próbowała podebrać wam meble. Wrócili z pustym busem i siniakami." % firm, false)
+	rivals[rival_id] = st
+	_server_commit()
 
 
 ## Opinia spoza zlecenia (troll konkurencji, świadek wpadki) - liczy się do oceny firmy.
@@ -1014,7 +1080,7 @@ func _state() -> Dictionary:
 			"day": day, "day_jobs": day_jobs, "rate_no": rate_no, "rate_day": rate_day, "delay_used": delay_used,
 			"deposit": deposit, "policy": policy, "bankrupt": bankrupt, "history": history, "cash": cash, "stash": stash, "loot": loot, "extras": extras, "reviews": reviews,
 			"stars_hist": stars_hist, "jobs_done": jobs_done, "rivals": rivals,
-			"hired_thief": hired_thief, "war_log": war_log, "shop": shop, "shop_full": shop_full, "shop_seed": shop_seed}
+			"hired_thief": hired_thief, "hired_crew": hired_crew, "war_log": war_log, "shop": shop, "shop_full": shop_full, "shop_seed": shop_seed}
 
 
 func _server_commit() -> void:
@@ -1050,6 +1116,7 @@ func _rpc_set_state(state: Dictionary) -> void:
 	jobs_done = int(state.get("jobs_done", jobs_done))
 	rivals = state.get("rivals", rivals)
 	hired_thief = String(state.get("hired_thief", hired_thief))
+	hired_crew = String(state.get("hired_crew", hired_crew))
 	war_log = state.get("war_log", war_log)
 	shop = state.get("shop", shop)
 	shop_full = state.get("shop_full", shop_full)
@@ -1128,6 +1195,8 @@ func load_save() -> void:
 	jobs_done = maxi(int(cfg.get_value("company", "jobs_done", 0)) if ok else 0, reviews.size())
 	rivals = cfg.get_value("rivals", "state", {}) if ok else {}
 	hired_thief = String(cfg.get_value("rivals", "hired_thief", "")) if ok else ""
+	hired_crew = String(cfg.get_value("rivals", "hired_crew", "")) if ok else ""
+	crew_gap = int(cfg.get_value("rivals", "crew_gap", 0)) if ok else 0
 	war_log = cfg.get_value("rivals", "war_log", []) if ok else []
 	shop = _known_gear(cfg.get_value("gear", "shop", {}) if ok else {})
 	shop_full = _known_gear(cfg.get_value("gear", "shop_full", {}) if ok else {})
@@ -1177,6 +1246,8 @@ func _save() -> void:
 	cfg.set_value("company", "jobs_done", jobs_done)
 	cfg.set_value("rivals", "state", rivals)
 	cfg.set_value("rivals", "hired_thief", hired_thief)
+	cfg.set_value("rivals", "hired_crew", hired_crew)
+	cfg.set_value("rivals", "crew_gap", crew_gap)
 	cfg.set_value("rivals", "war_log", war_log)
 	cfg.set_value("gear", "shop", shop)
 	cfg.set_value("gear", "shop_full", shop_full)

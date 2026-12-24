@@ -556,7 +556,10 @@ func _server_talk(peer: int, id: int, what: String) -> void:
 		return
 	if ped.persistent:
 		_player_line(peer, ped, what)
-		get_tree().call_group("client_talk", "on_talk", pl, what)
+		if ped.crew:
+			get_tree().call_group("rival_talk", "on_talk", ped, pl, what)
+		else:
+			get_tree().call_group("client_talk", "on_talk", pl, what)
 		return
 	var m: Mind = mind(ped)
 	if m.mode == TALK and what == "talk" and not m.queue.is_empty():

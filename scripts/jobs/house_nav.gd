@@ -1,11 +1,12 @@
 class_name HouseNav
 extends RefCounted
-## Siatka nawigacji jednego domu ze zlecenia (dla klienta - JobClient). Własna mapa
+## Siatka nawigacji jednego domu ze zlecenia (dla klienta - JobClient, i ekipy konkurencji - RivalCrew). Własna mapa
 ## NavigationServer3D, pieczona w trakcie gry z kolizji domu (ściany, schody, meble stałe)
 ## i tego, co stoi na działce (płoty, ogródek, chodnik przed domem). Drzwi na czas pieczenia
 ## są "otwarte" - przejście przez nie jest na siatce, a klient sam je otwiera (JobClient).
 ##
-## Siatka obejmuje tylko działkę i kawałek przed nią (FRONT) - klient nie ma jak wyjść dalej.
+## Siatka obejmuje tylko działkę i kawałek przed nią (FRONT) - klient nie ma jak wyjść dalej. Dla konkurencji
+## (`street`) sięga dalej: chodnik i bliższy pas jezdni, po STREET_SIDE metrów w obie strony domu.
 ##
 ## Meble z ładunku (Grabbable) to ciała ruchome - nie ma ich w geometrii domu. Ciężkie (tych klient
 ## nie odsunie) dokładamy jako przeszkody rzutowane (obrys z góry, odsunięty o promień klienta)
@@ -19,6 +20,7 @@ const CELL_H: float = 0.05
 const FRONT: float = 3.0
 ## Margines z boków i z tyłu działki [m].
 const SIDE: float = 0.5
+const STREET_SIDE: float = 15.0
 const AGENT_RADIUS: float = 0.3
 const AGENT_HEIGHT: float = 1.5
 const AGENT_CLIMB: float = 0.3
@@ -41,14 +43,17 @@ var version: int = 0
 const FURNITURE_MASS: float = 25.0
 
 
-## Piecze siatkę (synchronicznie - działka to kilkaset m², kilkadziesiąt ms).
-func build(h: JobHouse) -> void:
+## Piecze siatkę (synchronicznie - działka to kilkaset m², kilkadziesiąt ms). `street` - razem z ulicą przed domem.
+func build(h: JobHouse, street: bool = false) -> void:
 	house = h
+	var side: float = STREET_SIDE if street else SIDE
 	var half: Vector2 = JobHouse.LOT_SIZE * 0.5
 	# Z przodu co najmniej FRONT, a przy domu cofniętym od ulicy (ogródek) - aż do chodnika.
 	var front: float = maxf(FRONT, -float(house.get_meta("street_z", -half.y)) - half.y + 1.0)
-	area = AABB(Vector3(-half.x - SIDE, -1.0, -half.y - front),
-			Vector3(JobHouse.LOT_SIZE.x + SIDE * 2.0, maxf(12.0, house.roof_height + 2.0), JobHouse.LOT_SIZE.y + front + SIDE))
+	if street:  # do osi jezdni
+		front = -float(house.get_meta("street_z", -half.y)) - half.y + WorldGenerator.M * 0.5
+	area = AABB(Vector3(-half.x - side, -1.0, -half.y - front),
+			Vector3(JobHouse.LOT_SIZE.x + side * 2.0, maxf(12.0, house.roof_height + 2.0), JobHouse.LOT_SIZE.y + front + SIDE))
 	for d in house.find_children("*", "Door", true, false):
 		doors.append(d as Door)
 
@@ -105,22 +110,25 @@ func build(h: JobHouse) -> void:
 
 
 ## Meble się poprzesuwały - piecze siatkę od nowa w tle z ich obrysami (bez zmian - nic nie robi).
-func refresh_furniture(items: Array) -> void:
+## `blocks`: inne przeszkody (auta na ulicy) - pary [ustawienie w świecie, połówki pudła].
+func refresh_furniture(items: Array, blocks: Array = []) -> void:
 	if _baking or _src_static == null or not region.is_valid():
 		return
 	var inv: Transform3D = house.global_transform.affine_inverse()
-	var shapes: Array = []
-	var sig: int = 17
+	var boxes: Array = blocks.duplicate()
 	for entry in items:
 		if not is_instance_valid(entry):
 			continue
 		var it := entry as Grabbable
 		if it == null or it._destroyed or it.mass < FURNITURE_MASS or it.holder_count > 0 or it.carrier != null:
 			continue
-		if not in_area(it.global_position, 0.5):
-			continue
-		var t: Transform3D = inv * it.global_transform
-		var h: Vector3 = it.size * 0.5
+		if in_area(it.global_position, 0.5):
+			boxes.append([it.global_transform, it.size * 0.5])
+	var shapes: Array = []
+	var sig: int = 17
+	for box: Array in boxes:
+		var t: Transform3D = inv * (box[0] as Transform3D)
+		var h: Vector3 = box[1]
 		var flat := PackedVector2Array()
 		var y0: float = INF
 		var y1: float = -INF

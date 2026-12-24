@@ -103,6 +103,8 @@ func is_done() -> bool:
 func _head_up() -> float:
 	if ped is Pedestrian:
 		return (ped as Pedestrian).head_height() if (ped as Pedestrian).is_standing() else 0.45
+	if ped is RivalVan:
+		return 2.75
 	var pl := ped as Player
 	return pl.net_height + 0.05 if pl != null else 1.6
 

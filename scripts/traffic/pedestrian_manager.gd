@@ -602,6 +602,7 @@ func knock(ped: Pedestrian, impulse: Vector3, hit_height: float = -1.0, flee: bo
 	if not is_instance_valid(ped) or (ped.is_standing() and ped._immune_t > 0.0):
 		return
 	social.on_knock(ped, cause, who)
+	ped.hit_by = who
 	var base: Vector3 = ped.vel
 	ped._flee = flee
 	ped.knock(base, impulse, hit_height)

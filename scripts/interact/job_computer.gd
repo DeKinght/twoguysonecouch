@@ -443,6 +443,9 @@ func _server_finish(peer_id: int) -> void:
 			_rpc_free_roam_finished.rpc()
 		_broadcast(0, "", 0, 0)
 		return
+	# Co konkurencja ma jeszcze w swoim busie, przepadło (przed rozliczeniem - to strata).
+	if session != null and is_instance_valid(session) and session.rivals() != null:
+		session.rivals().server_settle()
 	# Lepkie ręce: co pojechało do Siedziby / auta / kieszeni i czy klient się doliczył braków
 	# (kara wchodzi do wypłaty). Gotówka i fanty do kryjówki - na konto "brudne" firmy.
 	var loot: LootTracker = session.loot_tracker() if session != null and is_instance_valid(session) else null
@@ -482,9 +485,13 @@ func _review_context(result: Dictionary) -> Dictionary:
 	var damage: int = 0
 	var per_item: Dictionary = {}
 	var stolen: Array = []
+	var rivals_took: Array = []
 	for r: Dictionary in Ledger.records:
 		if int(r["peer"]) == Ledger.THIEF:
 			stolen.append(r["item"])
+			continue
+		if int(r["peer"]) == Ledger.RIVAL:
+			rivals_took.append(r["item"])
 			continue
 		damage += int(r["loss"])
 		per_item[r["item"]] = int(per_item.get(r["item"], 0)) + int(r["loss"])
@@ -494,7 +501,7 @@ func _review_context(result: Dictionary) -> Dictionary:
 			worst = item
 	var destroyed: Array = []
 	if live:
-		var left_stolen: Array = stolen.duplicate()
+		var left_stolen: Array = stolen + rivals_took
 		for st: Dictionary in session.item_states():
 			if st["destroyed"]:
 				if st["name"] in left_stolen:
@@ -504,6 +511,8 @@ func _review_context(result: Dictionary) -> Dictionary:
 	ctx["damage"] = damage
 	ctx["worst"] = worst
 	ctx["stolen"] = stolen
+	ctx["rivals_took"] = rivals_took
+	ctx["rival_firm"] = session.rivals().firm_name() if live and session.rivals() != null else ""
 	ctx["destroyed"] = destroyed
 	ctx["theft"] = result.get("theft", {})  # lepkie ręce (LootTracker.outcome)
 	return ctx
