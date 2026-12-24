@@ -205,6 +205,13 @@ var interactor: Interactor = null
 ## Miejsca przydziela host (Van.net_seats) - tu tylko za tym nadążamy.
 var vehicle: Van = null
 var seat: int = -1
+var leave_to_bed: bool = false       ## pasażer przechodzi z kabiny na pakę zamiast wysiadać
+## Bus, na którego pace (albo dachu) teraz jedzie na własnych nogach; ruch gracza liczy się wtedy względem busa.
+var ride_van: Van = null
+var net_ride: bool = false           ## pozycja w net_position jest w układzie busa
+var _ride_from: Transform3D
+var _ride_vel: Vector3
+var _ride_seen: Van = null
 ## Podpowiedź dla HUD-a ("[E] Wsiądź za kierownicę" itp.).
 var interact_hint: String = ""
 var _interact_van: Van = null
@@ -298,6 +305,7 @@ func _ready() -> void:
 	is_local = is_multiplayer_authority()
 	Net.register_player(self)
 	net_position = global_position
+	net_ride = false
 	net_yaw = rotation.y
 	net_height = stand_height
 	_setup_sync()
@@ -384,6 +392,7 @@ func _noclip_process(delta: float) -> void:
 	global_position += velocity * delta
 	_apply_height(stand_height)
 	net_position = global_position
+	net_ride = false
 	net_yaw = rotation.y
 	net_pitch = _pitch
 	net_height = _capsule.height
@@ -438,6 +447,7 @@ func _physics_process(delta: float) -> void:
 	if gear.couch != null:
 		_couch_process(delta)
 		return
+	_ride_along(delta)
 	if Input.is_action_just_pressed("interact") and not Settings.input_blocked() and _down_timer <= 0.0:
 		_on_interact()
 	if vehicle != null:
@@ -537,8 +547,9 @@ func _physics_process(delta: float) -> void:
 	if AwardTracker.active:
 		_track_awards(delta, sprinting)
 
-	net_position = global_position
-	net_yaw = rotation.y
+	net_ride = ride_van != null and _down_timer <= 0.0
+	net_position = ride_van.global_transform.affine_inverse() * global_position if net_ride else global_position
+	net_yaw = rotation.y - (atan2(ride_van.global_basis.z.x, ride_van.global_basis.z.z) if net_ride else 0.0)
 	net_pitch = _pitch
 	net_height = _capsule.height
 	net_down = _down_timer > 0.0
@@ -567,6 +578,7 @@ func _couch_process(delta: float) -> void:
 	_update_stamina(delta, false, false)
 	_apply_height(crouch_height)
 	net_position = global_position
+	net_ride = false
 	net_yaw = rotation.y
 	net_pitch = _pitch
 	net_height = _capsule.height
@@ -1652,7 +1664,7 @@ func _remote_update(delta: float) -> void:
 		head.rotation.x = net_pitch
 		_apply_height(lerpf(_capsule.height, net_height, 0.3))
 		_update_model(true)
-		visible = not van.hides_occupants()  # w kabinie vana nikogo nie widać (nieprzezroczyste szyby)
+		visible = not van.hides_occupants() or (van.crew != null and van.crew.leaning(found[1]))  # w kabinie nikogo nie widać, wychylonego tak
 		return
 	visible = gear.couch == null
 	collision.disabled = gear.couch != null
@@ -1661,11 +1673,25 @@ func _remote_update(delta: float) -> void:
 	if not net_position.is_finite():
 		return  # uszkodzony stan z sieci - zostajemy w ostatnim dobrym miejscu
 	var t: float = 1.0 - exp(-remote_smoothing * delta)
-	global_position = global_position.lerp(net_position, t)
+	var yaw_now: float = net_yaw
+	if net_ride:   # jedzie na pace: gładko względem naszej kopii busa, nie ulicy
+		var bus: Van = _nearest_van()
+		if bus == null:
+			return
+		var here: Vector3 = bus.global_transform.affine_inverse() * global_position
+		if bus == _ride_seen:
+			here = _ride_from.origin
+		_ride_seen = bus
+		_ride_from.origin = here.lerp(net_position, t)
+		global_position = bus.global_transform * _ride_from.origin
+		yaw_now += atan2(bus.global_basis.z.x, bus.global_basis.z.z)
+	else:
+		_ride_seen = null
+		global_position = global_position.lerp(net_position, t)
 	_remote_vel = _remote_vel.lerp((global_position - _remote_prev_pos) / maxf(delta, 0.001), 0.3)
 	_remote_prev_pos = global_position
 	# Zawsze pionowo: po wyjściu z auta zostawał przechył fotela (pochylone auto na zboczu).
-	rotation = Vector3(0.0, lerp_angle(rotation.y, net_yaw, t), 0.0)
+	rotation = Vector3(0.0, lerp_angle(rotation.y, yaw_now, t), 0.0)
 	head.rotation.x = lerpf(head.rotation.x, net_pitch, t)
 	_down_blend = move_toward(_down_blend, 1.0 if net_down else 0.0, 3.0 * delta)
 	_apply_height(lerpf(_capsule.height, net_height, t))
@@ -1674,9 +1700,18 @@ func _remote_update(delta: float) -> void:
 	_update_model(false)
 
 
+func _nearest_van() -> Van:
+	var best: Van = null
+	for node: Node in get_tree().get_nodes_in_group("vehicles"):
+		var van := node as Van
+		if van != null and not van is Forklift and (best == null or van.global_position.distance_to(global_position) < best.global_position.distance_to(global_position)):
+			best = van
+	return best
+
+
 func _setup_sync() -> void:
 	var cfg := SceneReplicationConfig.new()
-	for prop: String in [":net_position", ":net_yaw", ":net_pitch", ":net_height", ":net_down", ":net_on_floor", ":net_holding", ":net_head_yaw", ":net_hips"]:
+	for prop: String in [":net_position", ":net_yaw", ":net_pitch", ":net_height", ":net_down", ":net_on_floor", ":net_holding", ":net_head_yaw", ":net_hips", ":net_ride"]:
 		var path := NodePath(prop)
 		cfg.add_property(path)
 		cfg.property_set_replication_mode(path, SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
@@ -1881,7 +1916,8 @@ func _sync_vehicle_state() -> void:
 
 func _on_interact() -> void:
 	if vehicle != null:
-		vehicle.request_exit()
+		if vehicle.crew == null or not vehicle.crew.try_snatch(seat):
+			vehicle.request_exit()
 	elif interactor != null and is_instance_valid(interactor.looked_at):
 		return  # E obsługuje Interactor (drzwi, brama...)
 	elif talk.target != null and is_instance_valid(talk.target):
@@ -1923,6 +1959,11 @@ func _leave_seat() -> void:
 	net_head_yaw = 0.0
 	if is_instance_valid(van):
 		var points: Array[Vector3] = van.exit_points(old_seat)
+		if leave_to_bed:
+			points = van.bed_points() + points
+		elif van.linear_velocity.length() > 6.0 or absf(van.net_speed) > 6.0:   # wyskok w biegu
+			velocity = van.global_basis.z * van.net_speed * 0.8
+		leave_to_bed = false
 		global_position = points[0]
 		for p in points:
 			if _space_free(p):
@@ -1930,6 +1971,60 @@ func _leave_seat() -> void:
 				break
 	_third_person = false
 	_update_camera()
+
+
+## Pasażer wychylony z okna: widok z pierwszej osoby, po schowaniu się znowu zza busa.
+func _show_window(on: bool) -> void:
+	if on == not _third_person:
+		return
+	_third_person = not on
+	visible = not vehicle.hides_occupants()
+	_update_camera()
+
+
+## Kierunek patrzenia: z okna kamera głowy, zza busa kamera za autem.
+func view_direction() -> Vector3:
+	if vehicle != null and _third_person and _chase_cam != null:
+		return (-_chase_cam.global_basis.z + Vector3.UP * 0.12).normalized()
+	return -camera.global_basis.z
+
+
+## Jazda na pace na własnych nogach: gracz przesuwa się i obraca razem z busem, a rozpęd, hamowanie i zakręty
+## nim rzucają. Po wypadnięciu leci dalej z prędkością busa.
+func _ride_along(delta: float) -> void:
+	var van: Van = null
+	if vehicle == null and not noclip:
+		for node: Node in get_tree().get_nodes_in_group("vehicles"):
+			var v := node as Van
+			if v != null and v.carries(global_position) and global_position.y - v.global_position.y < 3.6:
+				van = v
+	if van != ride_van:
+		if ride_van != null and van == null and vehicle == null and is_instance_valid(ride_van):
+			velocity += _ride_vel
+			if _ride_vel.length() > 5.0 and _down_timer <= 0.0:
+				knock_down(_ride_vel.limit_length(3.0), down_duration)
+		ride_van = van
+		platform_floor_layers = 0 if van != null else 0xFFFFFFFF
+		_ride_vel = Vector3.ZERO
+		if van != null:
+			_ride_from = van.global_transform
+			_ride_vel = van.global_basis.z * van.net_speed
+		return
+	if van == null:
+		return
+	var now: Transform3D = van.global_transform
+	var move: Transform3D = now * _ride_from.affine_inverse()
+	var to: Vector3 = move * global_position
+	var vel: Vector3 = (to - global_position) / delta
+	if vel.length() < 60.0:
+		global_position = to
+		rotation.y += _ride_from.basis.z.signed_angle_to(now.basis.z, Vector3.UP)
+		var jolt: Vector3 = _ride_vel - vel
+		jolt.y = 0.0
+		if is_on_floor():
+			velocity += (jolt * 0.55).limit_length(1.6)
+		_ride_vel = vel
+	_ride_from = now
 
 
 func _space_free(feet: Vector3) -> bool:
@@ -1981,8 +2076,12 @@ func _seated_process(delta: float) -> void:
 			Settings.event_text("jump"), extra, keys]
 	else:
 		interact_hint = keys
+		if vehicle.crew != null:
+			vehicle.crew.passenger_input(self)
+			_show_window(vehicle.crew.leaning(seat))
 
 	net_position = global_position
+	net_ride = false
 	net_yaw = rotation.y
 	net_head_yaw = _seat_yaw
 	net_pitch = _pitch
@@ -2134,3 +2233,4 @@ func _respawn() -> void:
 	global_position = target + Vector3.UP * 0.1
 	_last_step_pos = global_position
 	net_position = global_position
+	net_ride = false

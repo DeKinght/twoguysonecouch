@@ -556,6 +556,33 @@ func prop_at(pos: Vector3) -> int:
 	return best
 
 
+## Najbliższa stojąca rzecz do `kg` w promieniu `reach` od `pos` (łapanie z okna busa), -1 gdy brak.
+func nearest_loose(pos: Vector3, reach: float, kg: float) -> int:
+	var best: int = -1
+	var best_d: float = reach
+	var cell := Vector2i(floori(pos.x / CELL), floori(pos.z / CELL))
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			for i: int in _grid.get(cell + Vector2i(dx, dz), []):
+				if _knocked.has(i) or _shapes[i] == null or int(types[_type[i]]["kind"]) != Kind.KNOCK or float(types[_type[i]]["mass"]) > kg:
+					continue
+				var c: Vector3 = _xf[i] * (_box[i].get_center() / _xf[i].basis.get_scale().x)
+				var d: float = Vector2(c.x - pos.x, c.z - pos.z).length() + maxf(absf(c.y - pos.y) - 1.4, 0.0)
+				if d < best_d:
+					best_d = d
+					best = i
+	return best
+
+
+## Wszystkie rzeczy podanych rodzajów: [numer, miejsce na wysokości `up` nad podstawą].
+func places_of(names: Array, up: float) -> Array:
+	var out: Array = []
+	for i in _type.size():
+		if _type[i] in names:
+			out.append([i, _xf[i].origin + Vector3.UP * up])
+	return out
+
+
 ## Przedmiot, w który zamieniła się rzecz (po wybiciu albo złapaniu), albo null.
 func item_of(i: int) -> Grabbable:
 	if not _knocked.has(i):

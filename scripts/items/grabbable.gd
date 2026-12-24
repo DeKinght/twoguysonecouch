@@ -270,6 +270,15 @@ func _physics_process(delta: float) -> void:
 			_pulse_highlight()
 
 
+## Bus o podanym kluczu (_ride_key) albo null.
+func _van_of(ride: int) -> Van:
+	if ride != 0:
+		for node: Node in get_tree().get_nodes_in_group("vehicles"):
+			if _ride_key(node) == ride:
+				return node as Van
+	return null
+
+
 static func _ride_key(van: Node) -> int:
 	return String(van.get_path()).hash()
 
@@ -403,11 +412,15 @@ func request_begin_hold(local_point: Vector3, target: Vector3) -> void:
 
 
 ## rot = pożądane ustawienie w świecie (R + mysz) albo LOOSE.
-func request_update_hold(target: Vector3, rot: Quaternion = LOOSE) -> void:
+## `van` = trzymający stoi na pace jadącego busa: cel wędruje razem z busem (inaczej zostawałby w tyle o opóźnienie sieci).
+func request_update_hold(target: Vector3, rot: Quaternion = LOOSE, van: Van = null) -> void:
+	var ride: int = _ride_key(van) if van != null else 0
+	if ride != 0:
+		target = van.global_transform.affine_inverse() * target
 	if multiplayer.is_server():
-		_server_update_hold(multiplayer.get_unique_id(), target, rot)
+		_server_update_hold(multiplayer.get_unique_id(), target, rot, ride)
 	else:
-		rpc_update_hold.rpc_id(1, target, rot)
+		rpc_update_hold.rpc_id(1, target, rot, ride)
 
 
 func request_windup(on: bool) -> void:
@@ -448,9 +461,9 @@ func rpc_begin_hold(local_point: Vector3, target: Vector3) -> void:
 
 
 @rpc("any_peer", "call_remote", "unreliable")
-func rpc_update_hold(target: Vector3, rot: Quaternion) -> void:
+func rpc_update_hold(target: Vector3, rot: Quaternion, ride: int) -> void:
 	if multiplayer.is_server():
-		_server_update_hold(multiplayer.get_remote_sender_id(), target, rot)
+		_server_update_hold(multiplayer.get_remote_sender_id(), target, rot, ride)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -525,11 +538,12 @@ func _count_winding() -> void:
 		winding += 1 if h.get("wind", false) else 0
 
 
-func _server_update_hold(peer_id: int, target: Vector3, rot: Quaternion = LOOSE) -> void:
+func _server_update_hold(peer_id: int, target: Vector3, rot: Quaternion = LOOSE, ride: int = 0) -> void:
 	if not holders.has(peer_id):
 		return
 	var h: Dictionary = holders[peer_id]
 	h["target"] = target
+	h["van"] = _van_of(ride)
 	h["rot"] = rot.normalized() if rot.is_finite() and rot.length_squared() > 0.5 else LOOSE
 	h["stamp"] = Time.get_ticks_msec() / 1000.0
 
@@ -705,9 +719,12 @@ func _server_apply_holds() -> void:
 
 		var grip: Grabber = player.grabber
 		var point_world: Vector3 = to_global(h["point"])
-		var error: Vector3 = (h["target"] as Vector3) - point_world
+		var bus: Van = h["van"] if h.has("van") and is_instance_valid(h["van"]) else null
+		var error: Vector3 = (bus.global_transform * (h["target"] as Vector3) if bus != null else h["target"] as Vector3) - point_world
 		var r: Vector3 = point_world - global_position
 		var point_velocity: Vector3 = linear_velocity + angular_velocity.cross(r)
+		if bus != null:   # tłumienie względem jadącej paki, nie ulicy
+			point_velocity -= bus.linear_velocity + bus.angular_velocity.cross(point_world - bus.global_position)
 		# Podtrzymanie swojej części ciężaru + sprężyna do celu - razem do siły gracza: za ciężkie
 		# (na tylu trzymających) zostaje na ziemi albo opada, a nie wisi metr pod rękami.
 		var whole: float = mass

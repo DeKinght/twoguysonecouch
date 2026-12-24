@@ -510,7 +510,7 @@ func _client_wheel_visuals(delta: float) -> void:
 
 # --- Budowa ---------------------------------------------------------------------------
 
-func _interaction_points(peer_id: int) -> Array[Dictionary]:
+func _interaction_points(peer_id: int, _inside: bool = false) -> Array[Dictionary]:
 	var pts: Array[Dictionary] = []
 	if seat_of(peer_id) >= 0:
 		return pts

@@ -259,6 +259,7 @@ func stats() -> Dictionary:
 			"theft": loot.outcome if loot != null else {},
 			"stunts": stunts().stats() if stunts() != null else {},
 			"calls": calls().stats() if calls() != null else {},
+			"drive": drive().stats() if drive() != null else {},
 			"police": police().fined if police() != null else 0}
 
 
@@ -270,6 +271,11 @@ func loot_tracker() -> LootTracker:
 ## Numery i zakłady szefa (StuntWatch) albo null.
 func stunts() -> StuntWatch:
 	return get_node_or_null("Stunts") as StuntWatch
+
+
+## Seria za styl jazdy (DriveStyle) albo null.
+func drive() -> DriveStyle:
+	return get_node_or_null("Drive") as DriveStyle
 
 
 ## Telefon służbowy (JobCalls) albo null.

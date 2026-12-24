@@ -187,6 +187,10 @@ static func compute_result(job: Dictionary, stats: Dictionary, damage: int, time
 		var bet: int = _r10(base * (won * DareCatalog.PAY + (DareCatalog.ALL_PAY if all else 0.0)))
 		lines.append(["Zakłady szefa (%d z %d%s)" % [won, show["of"], ", komplet!" if all else ""], bet])
 		extra += bet
+	var ride: int = int((stats.get("drive", {}) as Dictionary).get("earned", 0)) if delivered > 0 else 0
+	if ride > 0:
+		lines.append(["Jazda z fantazją", ride])
+		extra += ride
 	# Telefon służbowy (JobCalls): fuchy płacą się jak numery, przegrany zakład trzeba oddać zawsze.
 	var phone: Dictionary = stats.get("calls", {})
 	var side: int = int(phone.get("earned", 0)) if delivered > 0 else 0

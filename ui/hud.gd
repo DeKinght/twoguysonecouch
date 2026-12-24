@@ -124,6 +124,10 @@ func _ready() -> void:
 	stunts.notebook = notebook
 	stunts.guide = guide
 	_root.add_child(stunts)
+	_root.add_child(HudDrive.new())
+	var window := HudPassenger.new()
+	window.player = get_parent() as Player
+	_root.add_child(window)
 	var phone := HudPhone.new()
 	phone.make_keycap = _keycap
 	_root.add_child(phone)

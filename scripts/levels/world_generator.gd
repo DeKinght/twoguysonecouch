@@ -168,6 +168,7 @@ func generate(world_seed: int) -> void:
 	add_child(fences)
 	suburb = SuburbBuilder.new(self)
 	suburb.fences = fences
+	add_to_group("world_generator")
 	props = GardenProps.new()
 	props.name = "Props"
 	props.ground = ground_y

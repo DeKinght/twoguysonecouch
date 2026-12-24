@@ -111,6 +111,8 @@ var net_boost: bool = false    ## nitro właśnie działa
 var net_handbrake: bool = false
 ## Opony (do dźwięku i śladów): x = pisk w zakręcie, y = tarcie zablokowanych / jadących bokiem, z = 1 na trawie i ziemi.
 var net_skid: Vector3 = Vector3.ZERO
+var net_lean: int = 0          ## którzy pasażerowie wychylają się z okna (bit = miejsce)
+var crew: VanCrew
 ## peer_id na każdym miejscu (0 = wolne).
 var net_seats: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 
@@ -221,6 +223,9 @@ func _ready() -> void:
 	_build_materials(visual)
 	_build_zones()
 	_build_audio()
+	crew = VanCrew.new()   # robota pasażera
+	crew.name = "Crew"
+	add_child(crew)
 	var style := VanStyle.new()  # okleina, szyby, reflektory, tablice, felgi, klakson (warsztat)
 	style.name = "Style"
 	add_child(style)
@@ -355,7 +360,9 @@ func hides_occupants() -> bool:
 
 ## Gdzie "siedzi" gracz (forward = -Z bazy). Postaci nie widać, więc liczy się tylko oko
 ## (0,9 m nad stopami): kamera V patrzy znad maski.
-func seat_transform(_seat: int) -> Transform3D:
+func seat_transform(seat: int) -> Transform3D:
+	if crew != null and crew.leaning(seat):
+		return crew.window_transform()
 	return global_transform * Transform3D(Basis(Vector3.UP, PI), HOOD_EYE_U * S - Vector3(0.0, 0.9, 0.0))
 
 
@@ -434,7 +441,7 @@ func preview_paint(cab: Color, box: Color) -> void:
 func find_interaction(from: Vector3, dir: Vector3, reach: float, peer_id: int) -> Dictionary:
 	var best: Dictionary = {}
 	var best_score: float = INF
-	for entry: Dictionary in _interaction_points(peer_id):
+	for entry: Dictionary in _interaction_points(peer_id, is_in_cargo(from - Vector3.UP)):
 		var p: Vector3 = global_transform * (entry["pos"] as Vector3)
 		var along: float = (p - from).dot(dir)
 		if along < 0.0 or along > reach:
@@ -796,6 +803,20 @@ func _torque_curve(ratio: float) -> float:
 
 ## Potrącenie: gracz w pobliżu jadącego auta (nie w środku) się przewraca.
 ## Jedzie razem z autem (na pace; w wózku widłowym - na widłach) - auto go nie potrąca.
+func door_rid() -> RID:
+	return _door.get_rid()
+
+
+## Miejsca na pace dla kogoś, kto przechodzi z kabiny w czasie jazdy (od ścianki kabiny do tyłu).
+func bed_points() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for z: float in [CARGO_FRONT_U - 0.3, CARGO_FRONT_U - 0.7, CARGO_FRONT_U - 1.1, CARGO_FRONT_U - 1.5]:
+		for x: float in [0.0, 0.28, -0.28]:
+			out.append(global_transform * (Vector3(x, CARGO_FLOOR_U + 0.03, z) * S))
+	return out
+
+
+## Czy ktoś w tym miejscu jedzie z busem (na pace albo na jej dachu).
 func carries(world_point: Vector3) -> bool:
 	return is_in_cargo(world_point)
 
@@ -932,10 +953,14 @@ func _ground_height_below(p: Vector3) -> float:
 
 # --- Budowa ---------------------------------------------------------------------------
 
-func _interaction_points(peer_id: int) -> Array[Dictionary]:
+func _interaction_points(peer_id: int, inside: bool = false) -> Array[Dictionary]:
 	var pts: Array[Dictionary] = []
 	if seat_of(peer_id) >= 0:
 		return pts
+	if inside:   # z paki: okienko do kabiny i drzwi
+		var seat: int = net_seats.find(0, SEAT_PASSENGER)
+		if seat > 0:
+			pts.append({"id": "seat%d" % seat, "pos": Vector3(0, 1.05, CARGO_FRONT_U) * S, "radius": 0.55, "text": "Przejdź do kabiny"})
 	pts.append({"id": "seat%d" % SEAT_DRIVER, "pos": Vector3(0.76, 0.95, 0.9) * S, "radius": 1.0,
 			"text": _seat_text(SEAT_DRIVER)})
 	var free: int = net_seats.find(0, SEAT_PASSENGER)
@@ -1192,7 +1217,7 @@ func _build_zones() -> void:
 
 func _setup_sync() -> void:
 	var cfg := SceneReplicationConfig.new()
-	for prop: String in [":net_position", ":net_rotation", ":net_speed", ":net_steer", ":net_throttle", ":net_door_open", ":net_seats", ":net_nitro", ":net_boost", ":net_handbrake", ":net_skid"]:
+	for prop: String in [":net_position", ":net_rotation", ":net_speed", ":net_steer", ":net_throttle", ":net_door_open", ":net_seats", ":net_nitro", ":net_boost", ":net_handbrake", ":net_skid", ":net_lean"]:
 		var path := NodePath(prop)
 		cfg.add_property(path)
 		cfg.property_set_replication_mode(path, SceneReplicationConfig.REPLICATION_MODE_ALWAYS)

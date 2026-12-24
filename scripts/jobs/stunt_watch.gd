@@ -19,7 +19,6 @@ const STYLE_CAP: float = 0.25            ## numery dają najwyżej tyle pełnej 
 const UNIT_PART: float = 0.005           ## jeden punkt = tyle pełnej zapłaty (min. UNIT_MIN zł)
 const UNIT_MIN: float = 5.0
 const PER_ITEM: int = 2                  ## ten sam numer z tą samą rzeczą liczy się najwyżej tyle razy
-const VAN_MAX: int = 6                   ## a z busem tyle razy na zlecenie
 
 const THROW_FROM: float = 4.0            ## rzut od tylu metrów to numer
 const FAR: float = 7.0
@@ -40,8 +39,6 @@ const TRICKS: Dictionary = {
 	"drop": ["WINDA GRAWITACYJNA!", 4.0],
 	"pass": ["PODANIE!", 3.0],
 	"sniper": ["SNAJPER!", 8.0],
-	"drift": ["DRIFT Z ŁADUNKIEM!", 3.0],
-	"air": ["LOT CZARTEROWY!", 4.0],
 }
 
 ## Replikowane zdarzeniami:
@@ -163,9 +160,9 @@ func _watch_van(delta: float) -> void:
 		_air_t = _air_t + delta if van.wheels_down() == 0 and van.global_basis.y.y > 0.5 else 0.0
 		if _drift_t >= DRIFT_TIME and _loaded():
 			_drift_t = -2.5
-			_trick("drift", van.driver_id(), null, 0.0, VAN_MAX)
+			_count("drift")   # punkty za jazdę liczy DriveStyle, tu tylko zakład
 		if was >= AIR_TIME and _air_t == 0.0 and van.global_basis.y.y > 0.5 and _loaded():
-			_trick("air", van.driver_id(), null, 0.0, VAN_MAX)
+			_count("air")
 		return
 
 

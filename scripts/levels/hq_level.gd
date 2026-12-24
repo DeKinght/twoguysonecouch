@@ -769,6 +769,10 @@ func _start_session(pc: JobComputer, job: Dictionary) -> void:
 	var calls := JobCalls.new()
 	calls.name = "Calls"
 	session.add_child(calls)
+	# Seria za styl jazdy ("World/Job/Drive").
+	var drive := DriveStyle.new()
+	drive.name = "Drive"
+	session.add_child(drive)
 	# Trefny towar: radiowozy ("World/Job/Police").
 	if job.get("contraband", false):
 		var police := PoliceWatch.new()

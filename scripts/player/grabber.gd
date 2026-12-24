@@ -171,7 +171,7 @@ func _physics_process(_delta: float) -> void:
 	if (target - point_world).length() > max_stretch * (player.gear.stretch_mult() if player != null else 1.0):
 		release()
 		return
-	held.request_update_hold(target, _turn_target())
+	held.request_update_hold(target, _turn_target(), player.ride_van if player != null else null)
 	_update_arc()
 
 

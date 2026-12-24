@@ -142,7 +142,7 @@ func _market(c: Vector3, w: float, d: float, turn: float) -> void:
 			var z: float = (k - 1) * 3.0
 			_put(c, turn, "stol_ogrodowy", x, z, PI * 0.5)
 			_put(c, turn, "parasol", x + sx * 1.0, z, 0.0, 1.05)
-			_put(c, turn, ["skrzynka_0", "skrzynka_1", "skrzynka_2"][rng.randi_range(0, 2)], x - sx * 0.1, z + 1.35, rng.randf() * TAU)
+			_put(c, turn, ["skrzynki", "beczka_b", "donica_a"][rng.randi_range(0, 2)], x - sx * 0.1, z + 1.35, rng.randf() * TAU)
 	_put(c, turn, "wozek_hotdog", 2.6, d * 0.5 - 1.7, PI)
 	_put(c, turn, "slup_ogloszeniowy", -3.0, d * 0.5 - 1.5, 0.0)
 	_put(c, turn, "potykacz_a", 4.2, d * 0.5 - 1.2, PI + 0.3)

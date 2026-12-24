@@ -11,7 +11,7 @@ const KINDS: Dictionary = {
 	"paczka": {"part": 0.07, "time": 100.0, "goal": 1, "task": "Zawieźcie paczkę pod wskazany adres"},
 	"klakson": {"part": 0.05, "time": 60.0, "goal": 3, "task": "Zatrąbcie {n} razy pod oknem"},
 	"taniec": {"part": 0.04, "time": 60.0, "goal": 5, "task": "Tańczcie razem przez {n} s"},
-	"numery": {"part": 0.06, "time": 80.0, "goal": 3, "task": "{n} numery: rzut, kosz, podanie, drift"},
+	"numery": {"part": 0.06, "time": 80.0, "goal": 3, "task": "{n} numery: rzut, kosz, podanie"},
 	"zaklad": {"part": 0.08, "fine": 0.04, "time": 50.0, "goal": 3, "task": "Załadujcie na pakę: {n} szt."},
 	"gladko": {"part": 0.06, "time": 70.0, "goal": 300, "task": "{m} m z ładunkiem bez dzwona"},
 }

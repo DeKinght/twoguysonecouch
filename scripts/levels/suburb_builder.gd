@@ -716,10 +716,12 @@ func _front_garden(ctx: _Ctx) -> void:
 				ctx.busy.append([u - 0.55, u + 0.55, FENCE_V, FENCE_V + 1.1])
 			u += _rng.randf_range(0.9, 1.4)
 	# Skrzynka na listy przy furtce (z wolnej strony; potem kosze jej nie zastawią).
-	if ctx.front_style != "" and ctx.front_style != "hedge" and _rng.randf() < 0.6:
-		for g: Array in ctx.gaps:
-			if String(g[2]) != "gate":
-				continue
+	# Stoi prawie przed każdym domem - pasażer rzuca do nich ulotki (VanCrew).
+	if _rng.randf() < 0.92:
+		var posts: Array = ctx.gaps.filter(func(g: Array) -> bool: return String(g[2]) == "gate")
+		if posts.is_empty():
+			posts = [[ctx.u0 + 1.0, ctx.u1 - 1.0]]
+		for g: Array in posts:
 			var mv: float = FENCE_V + 0.25
 			for mu: float in [float(g[1]) + 0.35, float(g[0]) - 0.35]:
 				if mu > ctx.u0 + 0.2 and mu < ctx.u1 - 0.2 and ctx.is_free(mu - 0.3, mu + 0.3, mv - 0.25, mv + 0.35):
