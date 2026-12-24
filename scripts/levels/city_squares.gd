@@ -178,7 +178,10 @@ func _park(c: Vector3, w: float, d: float, turn: float) -> void:
 			else:
 				for t in 3:
 					var a: float = TAU * t / 3.0 + rng.randf()
-					_tree(c, turn, x + cos(a) * 2.3, z + sin(a) * 1.7)
+					var tx: float = x + cos(a) * 2.3
+					var tz: float = z + sin(a) * 1.7
+					if Vector2(tx - sx * (w * 0.5 - 4.0), tz - sz * 2.1).length() > 1.9:   # nie na ławce
+						_tree(c, turn, tx, tz)
 				_put(c, turn, ["stol_piknikowy", "rabata", "skala_a", "pien"][rng.randi_range(0, 3)], x, z, rng.randf() * TAU, 0.9)
 			_put(c, turn, "lawka_a", sx * (w * 0.5 - 4.0), sz * 2.1, PI if sz > 0.0 else 0.0)
 			_lamp(c, turn, sx * 6.0, sz * 2.0)

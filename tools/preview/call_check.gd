@@ -122,7 +122,8 @@ func _solo() -> void:
 
 	# Bus pod dom klienta: zakład i jazda bez dzwona.
 	var gate: Vector3 = level.world.pickup_house.global_position + level.world.pickup_house.global_basis.z * -12.0
-	van.global_position = Vector3(gate.x, van.global_position.y, gate.z)
+	van.global_position = gate + Vector3.UP * 0.7   # dom może stać na wzgórzu
+	van.linear_velocity = Vector3.ZERO
 	items = calls._waiting()
 	_ring("zaklad")
 	calls.request_answer()

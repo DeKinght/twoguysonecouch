@@ -257,6 +257,14 @@ func _events() -> void:
 		item.freeze = false
 		item.global_transform = van.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, Van.CARGO_FLOOR_U * Van.S + item.size.y * 0.5 + 0.05, -1.2))
 	await _drive_for(7.0, 1.0, line[1])
+	if van.linear_velocity.length() < 2.0:
+		var q := PhysicsShapeQueryParameters3D.new()
+		var ball := SphereShape3D.new()
+		ball.radius = 3.6
+		q.shape = ball
+		q.transform.origin = van.global_position + Vector3.UP * 3.9
+		q.exclude = [van.get_rid()]
+		print("  bus stoi: ", get_world_3d().direct_space_state.intersect_shape(q).map(func(h: Dictionary) -> String: return str(h["collider"])), " koła ", van.wheels_down(), " przechył ", van.global_basis.y)
 	print("  ślad %d, bus %.1f m/s %.1v" % [road._trail.size(), van.linear_velocity.length(), van.global_position])
 	started = road.server_start("rywal", van)
 	for attempt in 6:   # gdy za busem akurat ktoś jedzie, host próbuje znowu

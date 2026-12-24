@@ -221,10 +221,11 @@ func _stairs(w: Dictionary, length: float) -> void:
 			_block(w, q, u, Vector3(0.62, 1.15, 0.62), 0.0, C_WALL)
 			gen._merge_box(Transform3D(Basis(Vector3.UP, _yaw(w)), _p(w, q, u) + Vector3(0, 1.2, 0)), Vector3(0.74, 0.1, 0.74), C_STONE)
 			gen.decor.put("krzak_kula", _p(w, q, u) + Vector3(0, 1.22, 0), 0.0, 0.42)
-	_green_sides(w, 2.8, length - 2.8, 0.75)
 	for q: Array in [[a * 0.5, 1.0], [(b + length) * 0.5, -1.0]]:
 		if a > 5.0 or q[1] < 0.0:
 			gen.decor.put("lawka_a", _p(w, q[0], q[1] * (PATH * 0.5 + 0.55)), _yaw(w) - q[1] * PI * 0.5)
+			gen.decor.keep_clear(_p(w, q[0], q[1] * (PATH * 0.5 + 0.55)), 1.0)
+	_green_sides(w, 2.8, length - 2.8, 0.75)
 
 
 ## Gładka pochylnia (kolizja) między dwoma punktami osi.
