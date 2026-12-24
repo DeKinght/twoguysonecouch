@@ -56,6 +56,9 @@ void vertex() {
 		v_glow = LIGHT_FRONT;
 	} else if (slot == 31) {
 		v_glow = LIGHT_REAR;
+	} else if (slot == 8) {
+		v_surf.x = 0.12;
+		v_glow = vec3(0.10, 0.035, 0.002);   // klosz kierunkowskazu lekko świeci pozycyjnym
 	} else if (slot == 7) {
 		v_glow = LIGHT_REAR * 0.5;
 	} else if (slot == 12 || slot == 13) {   // koguty migają na zmianę

@@ -588,7 +588,27 @@ class Car:
                 dome((m * x, (lo + hi) / 2, z), r_ * .92, r_ * .42, 1, "lens")
             if max(xs) - xm > .025:              # reszta wielokąta zawija się na bok auta: pomarańczowy klosz
                 side = [(-a, b) for a, b in clip_x([(-a, b) for a, b in poly], -(xm + .012))]
-                self.b.patch([(m * a, b) for a, b in side], "z", self.b.z1 - .3, self.b.z1 + .3, "amber", .012, True)
+                if m > 0:
+                    self.blinker(side)
+
+    def blinker(self, poly, deep=.17):
+        """Kierunkowskaz na rogu błotnika: chromowana oprawka i klosz z trzech poziomych żeber."""
+        z, xs = self.b.z1, [p[0] for p in poly]
+        x0 = min(xs)
+        a0, b0 = span_y(poly, x0 + .002)
+        a1, b1 = span_y(poly, max(min(max(xs), self.b.x(z - deep, (a0 + b0) / 2)) - .004, x0 + .004))
+        far, h = max(xs) + .2, 3
+        def band(lo, hi, x):                     # pas klosza między ułamkami wysokości, podąża za skosem lampy
+            k = (far - x0) / max(max(xs) - x0, .02)
+            ya, yb = lambda t: a0 + (a1 - a0) * min(t, 1), lambda t: b0 + (b1 - b0) * min(t, 1)
+            return [(x, ya(0) + (yb(0) - ya(0)) * lo), (far, ya(1) + (yb(1) - ya(1)) * lo), (far, ya(1) + (yb(1) - ya(1)) * hi), (x, ya(0) + (yb(0) - ya(0)) * hi)]
+        def on(pts, sl, dd, d):
+            for m in (1, -1):
+                self.b.patch([(m * x, y) for x, y in pts], "z", z - d, z + .3, sl, dd, True)
+        on(band(0, 1, x0), "chrome", .009, deep)
+        g = .10
+        for i in range(h):
+            on(band(g + (1 - 2 * g) * i / h + .035, g + (1 - 2 * g) * (i + 1) / h - .035, x0 + .009), "amber", .019, deep - .012)
 
     def taillamp(self, poly, d, deep):
         """Tylna lampa: ciemna podstawa i wypukłe segmenty (stop, kierunkowskaz, cofanie)."""

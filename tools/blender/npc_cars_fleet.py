@@ -13,7 +13,6 @@ def sedan(paint="paint", mirror="paint", plate="N0 M0N3Y"):
     k.bumpers(.36, paint, .022)
     k.sills("trim", .24)
     k.front([(.3, .5), (.66, .53), (.66, .64), (.36, .61)], "head", .012, True)
-    k.front([(.675, .5), (.8, .5), (.8, .66), (.675, .66)], "amber", .014, True, .3)
     k.grille(.26, .45, .59, 4)
     k.front(rect(-.42, .2, .42, .3), "black", .026, False, .2, False)
     k.rear([(.3, .55), (.72, .55), (.72, .68), (.34, .68)], "tail", .012, True)
@@ -46,7 +45,7 @@ def kombi():
     for y in (.5, .7):
         k.b.side(rect(-1.26, y - .012, .51, y + .012), "cream", .012, True, .4)
     k.front(rect(.36, .47, .64, .62), "head", .012, True)
-    k.front(rect(.65, .47, .75, .62), "amber", .013, True)
+    k.blinker(rect(.655, .47, .75, .62))
     k.grille(.33, .47, .62, 9, "chrome", vertical=True)
     k.rear(rect(.52, .5, .75, .78), "tail", .012, True)
     k.seams([-.8, -.21, .44], y0=.24)
@@ -217,7 +216,8 @@ def terenowka():
     rbox((0, .42, -1.22), (1.36, .15, .12), "trim", .03)
     for s in (1, -1):                          # orurowanie, reflektory na dachu
         cyl((s * .26, .68, 1.38), .022, .46, "y", "chrome", 8)
-        rbox((s * .56, .97, 1.08), (.07, .05, .13), "amber", .015)
+        rbox((s * .56, .965, 1.07), (.085, .05, .13), "chrome", .015)
+        dome((s * .56, .972, 1.134), .030, .024, 1, "amber", 14, 3)
         rbox((s * .59, .64, -1.19), (.1, .2, .04), "tail", .012)
         for x in (.14, .4):
             cyl((s * x, 1.52, .3), .07, .06, "z", "trim", 12)
@@ -316,7 +316,7 @@ def supersport():
     k.sills("trim", .2, .025)
     k.front(rect(.4, .235, .57, .3), "black", .008, True)                   # wlot chłodzenia hamulców, światła są w masce
     k.front(rect(.4, .262, .57, .272), "chrome", .014, True)
-    k.front(rect(.6, .235, .8, .3), "amber", .014, True)
+    k.blinker(rect(.585, .235, .72, .3))
     for s in (1, -1):                           # otwierane lampy
         rbox((s * .43, k.b.y1(1.02) + .035, 1.02), (.24, .1, .14), "paint", .015)
         rbox((s * .43, k.b.y1(1.02) + .038, 1.088), (.21, .078, .02), "black", .008, seg=1)
@@ -403,7 +403,7 @@ def pickup():
     k.flares("trim", .05, .022)
     k.sills("trim", .33, .025)
     k.front(rect(.42, .5, .66, .74), "head", .014, True)
-    k.front(rect(.68, .5, .76, .74), "amber", .016, True)
+    k.blinker(rect(.675, .5, .76, .74))
     k.grille(.38, .48, .75, 3)
     k.rear(rect(.55, .5, .76, .76), "tail", .014, True)
     text("BIG DEBT", (0, .66, -1.53), .8, "white", "-z")
@@ -659,7 +659,7 @@ def ciezarowka():
     text("HOW'S MY HANGING?", (0, 1.25, -1.716), 1.15, "red", "-z")
     k.bumpers(.42, "trim", .03, r=False)
     k.front(rect(.42, .5, .64, .68), "head", .014, True)
-    k.front(rect(.65, .5, .78, .68), "amber", .014, True)
+    k.blinker(rect(.655, .5, .78, .68))
     k.grille(.36, .48, .74, 4)
     k.seams([.5, 1.3], y0=.42)
     k.plates(.34, .4, "BR4CKET")
