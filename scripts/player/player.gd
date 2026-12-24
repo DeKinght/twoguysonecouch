@@ -487,6 +487,8 @@ func _physics_process(delta: float) -> void:
 	var sprinting: bool = speed == sprint_speed and _move_input != Vector2.ZERO
 	_update_stamina(delta, sprinting, was_on_floor and _jump_pressed and not _crouching)
 	speed *= grabber.get_speed_factor() * wade_factor
+	if CityRiver.current != null and CityRiver.current.depth(global_position) > 0.3:
+		speed *= 0.55   # brodzi w rzece
 	if _stumble_timer > 0.0:
 		speed *= stumble_control
 

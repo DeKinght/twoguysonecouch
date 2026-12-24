@@ -74,7 +74,7 @@ func _check_city(world_seed: int) -> void:
 		if not (gen._road_mask.has(m) or gen._type[m] == WorldGenerator.SLOPE):
 			continue
 		var p: Vector2 = gen._center2(m) + Vector2(1.1, -0.7)
-		var y: float = ter.height(p)
+		var y: float = gen.ground_y(Vector3(p.x, 0, p.y))
 		var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, y + 0.5, p.y), Vector3(p.x, y - 1.5, p.y), 1)
 		var hit: Dictionary = space.intersect_ray(q)
 		var d: float = absf((hit["position"] as Vector3).y - y) if not hit.is_empty() else 9.0
@@ -89,6 +89,8 @@ func _check_city(world_seed: int) -> void:
 			var leg: Dictionary = tr.make_leg(m, din, tr.pick_exit(m, din))
 			var nm: Vector2i = m + WorldGenerator.DIRS[leg["dout"]]
 			var next: Dictionary = tr.make_leg(nm, leg["dout"], tr.pick_exit(nm, leg["dout"]))
+			if (leg["pts"] as PackedVector3Array)[-1].distance_to((next["pts"] as PackedVector3Array)[0]) > 0.6:
+				print("   uskok: ", m, " -> ", nm, " ", leg["pts"][-1], " ", next["pts"][0], " łuk ", gen.curves.at.has(nm), " maska ", gen._road_mask[nm], " wylot ", leg["dout"])
 			jump = maxf(jump, (leg["pts"] as PackedVector3Array)[-1].distance_to((next["pts"] as PackedVector3Array)[0]))
 	_ok("tory aut na łukach schodzą się (największy uskok %.2f m)" % jump, jump < 0.6)
 	await _drive(gen, tr)
@@ -142,7 +144,7 @@ func _plan_image(gen: WorldGenerator, path: String) -> void:
 	var img := Image.create(int(r.size.x * PX), int(r.size.y * PX), false, Image.FORMAT_RGB8)
 	var colors: Dictionary = {WorldGenerator.ROAD: Color("4a4d55"), WorldGenerator.HQ: Color("ff8a2a"), WorldGenerator.BUILDING: Color("d9c9a3"),
 			WorldGenerator.PARK: Color("8cc36a"), WorldGenerator.BOUNDARY: Color("9aa4ad"), WorldGenerator.TARGET: Color("e0302a"),
-			WorldGenerator.CORNER: Color("5fae6f"), WorldGenerator.SLOPE: Color("3f8f4a"), WorldGenerator.SQUARE: Color("c77dff")}
+			WorldGenerator.CORNER: Color("5fae6f"), WorldGenerator.SLOPE: Color("3f8f4a"), WorldGenerator.SQUARE: Color("c77dff"), WorldGenerator.RIVER: Color("3f8fd0")}
 	for x in img.get_width():
 		for y in img.get_height():
 			var p: Vector2 = r.position + Vector2(x, y) / PX
@@ -159,6 +161,11 @@ func _plan_image(gen: WorldGenerator, path: String) -> void:
 					var k: int = gen._road_mask[m]
 					on = (k & 5 and absf(q.x) < 3.3) or (k & 10 and absf(q.y) < 3.3)
 				c = Color("4a4d55") if on else Color("b8b8b2")
+			if gen.river != null:   # tafla ciągnie się też pod mostami (widać ją przy chodnikach)
+				var along: float = p.y if gen.river.along_z else p.x
+				if gen.river.distance(p) < gen.river.water_half(along) and c != Color("4a4d55"):
+					img.set_pixel(x, y, Color("3f8fd0"))
+					continue
 			var g: Vector2 = gen.terrain.gradient(p)
 			c = c * (1.0 + 0.10 * gen.terrain.height(p) / 4.0) * clampf(1.0 - (g.x + g.y) * 1.6, 0.45, 1.6)
 			c.a = 1.0
@@ -234,6 +241,8 @@ func _view(gen: WorldGenerator, v: String) -> Array:
 			return [gen.on_ground(a + back * 14.0) + Vector3(0, 6.5, 0), gen.on_ground(b)]
 		"schody":
 			return gen.passages.view("schody", n)
+		"most", "skok", "zrodlo", "ujscie", "rzeka":
+			return gen.river.view(kind, n) if gen.river != null else []
 		"plac":
 			return gen.squares.view(n)
 		"budowa", "park", "zaulek":
@@ -276,6 +285,8 @@ func _bus(gen: WorldGenerator) -> void:
 				r = await _run(gen, (w["from"] as Vector3) - way * 2.0, way, 12.0, 1.0, 4.0)
 				_ok("%s: %.0f z %.0f m, lot %.1f s, przechył %.0f°" % [kind, r["dist"], length, r["air"], r["tilt"]], r["dist"] > length and r["upright"])
 				break
+	if gen.river != null:
+		await _river(gen)
 	gen.free()
 
 
@@ -295,7 +306,7 @@ func _run(gen: WorldGenerator, at: Vector3, dir: Vector3, speed: float, gas: flo
 		await get_tree().physics_frame
 	van.linear_velocity = f * speed
 	var start: Vector3 = van.global_position
-	var out: Dictionary = {"air": 0.0, "tilt": 0.0}
+	var out: Dictionary = {"air": 0.0, "tilt": 0.0, "low": 99.0}
 	var air: float = 0.0
 	for i in int(t * 60.0):
 		van.net_seats = PackedInt32Array([1, 0, 0, 0])
@@ -307,9 +318,43 @@ func _run(gen: WorldGenerator, at: Vector3, dir: Vector3, speed: float, gas: flo
 		var down: bool = van._wheels.any(func(w: VehicleWheel3D) -> bool: return w.is_in_contact())
 		air = 0.0 if down else air + 1.0 / 60.0
 		out["air"] = maxf(out["air"], air)
+		if gen.river != null and gen.river.distance(Vector2(van.global_position.x, van.global_position.z)) < 7.0:
+			out["low"] = minf(out["low"], van.global_position.y)   # najniżej nad wodą
 		out["tilt"] = maxf(out["tilt"], rad_to_deg(van.global_basis.y.angle_to(Vector3.UP)))
+	out["end"] = van.global_position
 	out["dist"] = (van.global_position - start).dot(dir)
 	out["upright"] = van.global_basis.y.y > 0.7 and van.global_position.y > gen.ground_y(van.global_position) - 0.5
 	van.free()
 	await get_tree().physics_frame
 	return out
+
+
+## Skok przez rzekę z obu brzegów każdego najazdu, za wolny najazd ląduje w wodzie, bród zjazdem i most.
+func _river(gen: WorldGenerator) -> void:
+	var river: CityRiver = gen.river
+	print("  rzeka: szeroka na %.0f m, mosty %d, najazdy %d, zjazdy %d" % [river.half * 2.0, river.bridges.size(), river.jumps.size(), river.slips.size()])
+	_ok("jest gdzie skakać", river.jumps.size() >= 2)
+	var flown: int = 0
+	var worst: float = 0.0
+	for j: float in river.jumps:
+		for sd: float in [-1.0, 1.0]:
+			var lane: float = 2.5 * sd * (1.0 if river.along_z else -1.0)
+			var way: Vector3 = river._basis() * Vector3(-sd, 0, 0)
+			var r: Dictionary = await _run(gen, river._ground(sd * 26.0, j - lane), way, 18.0, 1.0, 3.2)
+			worst = maxf(worst, r["tilt"])
+			if r["low"] > CityRiver.WATER + 0.25 and river.side(r["end"]) == -int(sd) or (river.side(r["end"]) == 9 and r["dist"] > 45.0 and r["low"] > CityRiver.WATER + 0.25):
+				flown += 1
+			else:
+				var probe := PhysicsShapeQueryParameters3D.new()
+				var ball := SphereShape3D.new()
+				ball.radius = 2.4
+				probe.shape = ball
+				probe.transform.origin = (r["end"] as Vector3) + way * 2.0 + Vector3.UP
+				print("    przy busie: ", get_world_3d().direct_space_state.intersect_shape(probe).map(func(h: Dictionary) -> String: return "%s %s" % [h["collider"], gen._collision.shape_owner_get_transform(gen._collision.shape_find_owner(h["shape"])).origin if h["collider"] == gen._collision else ""]))
+				print("    nie przeskoczył: s %.0f, brzeg %.0f, %.0f m, lot %.1f s, przechył %.0f, najniżej %.1f, na końcu %s, skos %.2f" % [j, sd, r["dist"], r["air"], r["tilt"], r["low"], river.local(Vector2(r["end"].x, r["end"].z)), river._curve(j).y])
+	_ok("przeskoczone przy 65 km/h: %d z %d, największy przechył %.0f°" % [flown, river.jumps.size() * 2, worst], flown == river.jumps.size() * 2)
+	var way: Vector3 = river._basis() * Vector3(-1, 0, 0)
+	var ford: Dictionary = await _run(gen, river._ground(13.5, river.slips[1]), way, 5.0, 1.0, 12.0)
+	_ok("bród po zjazdach: %.0f m, na kołach %s" % [ford["dist"], ford["upright"]], ford["dist"] > 25.0)
+	var over: Dictionary = await _run(gen, river._ground(river.half + 3.0, river.bridges[1] + (1.45 if not river.along_z else -1.45)), way, 12.0, 0.6, 4.0)
+	_ok("most: %.0f m, przechył %.0f°" % [over["dist"], over["tilt"]], over["dist"] > river.half * 2.0 and over["tilt"] < 20.0)

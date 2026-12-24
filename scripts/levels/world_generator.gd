@@ -38,7 +38,7 @@ const HQ_RECT: Rect2 = Rect2(-10.0, 3.2, 27.0, 18.0)
 const DRIVEWAY_Z: Vector2 = Vector2(5.08, 10.08)
 
 ## CORNER - zieleniec odcięty przez łuk ulicy, SLOPE - skarpa (teren zmienia wysokość), oba bez budynków; PASSAGE - schody albo skrót, SQUARE - rynek, park albo boisko (CitySquares).
-enum { EMPTY, ROAD, HQ, BUILDING, PARK, BOUNDARY, TARGET, CORNER, SLOPE, PASSAGE, SQUARE }
+enum { EMPTY, ROAD, HQ, BUILDING, PARK, BOUNDARY, TARGET, CORNER, SLOPE, PASSAGE, SQUARE, RIVER }
 const N: int = 1
 const E: int = 2
 const S: int = 4
@@ -122,6 +122,7 @@ var fences: GardenFences
 var props: GardenProps
 ## Działki przedmieścia: domy z ogrodami, chodniki (SuburbBuilder).
 var suburb: SuburbBuilder
+var river: CityRiver = null      ## rzeka (nie w każdym mieście)
 var squares: CitySquares          ## rynki, parki, boiska
 var passages: CityPassages        ## schody i skróty przez kwartały
 var slopes: CitySlopes            ## skarpy, schody, zieleńce przy łukach
@@ -180,16 +181,27 @@ func generate(world_seed: int) -> void:
 	_make_lines()
 	_make_edges()
 	_prune_edges()
+	if CityRiver.wanted(world_seed):
+		river = CityRiver.new(self)
+		if not river.choose():
+			river = null
+	CityRiver.current = river
 	curves = RoadCurves.new(self)
 	curves.shape_network()
 	_mark_roads()
+	if river != null:
+		river.pick_jumps()
 	curves.plan()
+	if river != null:
+		river.mark()
 	_mark_blocks()
 	passages = CityPassages.new(self)
 	terrain = CityTerrain.new(self)
 	terrain.plan()
 	_mark_slopes()
 	_setup_districts()
+	if river != null:
+		river.choose_mouth()
 	squares = CitySquares.new(self)
 	squares.plan()
 	_edge = CityEdge.new(self)
@@ -214,6 +226,12 @@ func generate(world_seed: int) -> void:
 	_edge.build()
 	passages.build()
 	squares.build()
+	if river != null:
+		river.build()
+		var water := RiverWater.new()
+		water.name = "RiverWater"
+		water.river = river
+		add_child(water)
 	_flush_batches()
 	lamps.build()
 	fences.build()
@@ -338,7 +356,7 @@ func _connected() -> bool:
 				if not seen.has(nb):
 					seen[nb] = true
 					queue.append(nb)
-	return seen.size() == _xl.size() * _zl.size()
+	return seen.size() == _xl.size() * _zl.size() - (river.gone.size() if river != null else 0)
 
 
 # --- 3. Moduły ---------------------------------------------------------------------------
@@ -348,6 +366,8 @@ func _mark_roads() -> void:
 		for j in _zl.size():
 			var node := Vector2i(_xl[i], _zl[j])
 			var mask: int = _node_mask(Vector2i(i, j))
+			if mask == 0:
+				continue   # skrzyżowanie zalane rzeką
 			_type[node] = ROAD
 			_road_mask[node] = mask
 	for key: Vector2i in _h:
@@ -399,6 +419,8 @@ func _mark_slopes() -> void:
 
 ## Wysokość ziemi w punkcie. Generator planuje na płasko (y od ziemi), a wspólne funkcje stawiania dodają to na końcu.
 func ground_y(p: Vector3) -> float:
+	if river != null and river.on_deck(p):
+		return river.deck_height(p)   # most: płyta nad korytem
 	return terrain.height(Vector2(p.x, p.z)) if terrain != null else 0.0
 
 
@@ -488,7 +510,7 @@ func surface_at(p: Vector3) -> String:
 			return Surfaces.CONCRETE  # betonowe podwórko Siedziby
 		PASSAGE:
 			return Surfaces.CONCRETE if passages.on_path(p2, m) else Surfaces.GRASS
-		PARK, TARGET, EMPTY, CORNER, SLOPE, SQUARE:
+		PARK, TARGET, EMPTY, CORNER, SLOPE, SQUARE, RIVER:
 			return Surfaces.CONCRETE if _is_paved(m, p2) else Surfaces.GRASS
 		_:  # BUILDING, BOUNDARY: przedmieścia - ogródki (chodniki, podjazdy), reszta - bruk / płyty
 			if _district_of(m) != SUBURBAN or _is_paved(m, p2):
@@ -722,7 +744,7 @@ func _decorate_straight(m: Vector2i, mask: int) -> void:
 	var perp := Vector3(0, 0, 1) if along_x else Vector3(1, 0, 0)
 	var c: Vector3 = _center(m)
 	var over: Vector2i = Vector2i(0, 1) if along_x else Vector2i(1, 0)
-	if _near_hq_entrance(c) or _type.get(m + over, EMPTY) in [TARGET, PASSAGE] or _type.get(m - over, EMPTY) in [TARGET, PASSAGE]:
+	if _near_hq_entrance(c) or _type.get(m + over, EMPTY) in [TARGET, PASSAGE] or _type.get(m - over, EMPTY) in [TARGET, PASSAGE] or (river != null and river.touches_module(m)):
 		return   # przed domem ze zlecenia i wjazdem w przejście nic nie stoi
 	var lamp_side: float = 0.0
 	var parked_side: Array = []
@@ -866,7 +888,7 @@ func _register_walkways() -> void:
 	var keys: Array = _type.keys()
 	keys.sort()
 	for m: Vector2i in keys:
-		if _type[m] in [SLOPE, PASSAGE, SQUARE]:   # półka przy ulicy na skarpie i wejście w przejście - chodnik w każdej dzielnicy
+		if _type[m] in [SLOPE, PASSAGE, SQUARE, RIVER]:   # półka przy ulicy na skarpie i wejście w przejście - chodnik w każdej dzielnicy
 			for d: int in DIRS:
 				if _type.get(m + DIRS[d], EMPTY) == ROAD and not curves.at.has(m + DIRS[d]):
 					walkways[Vector3i(m.x, m.y, d)] = WALK_LINE
@@ -1987,3 +2009,8 @@ func _local_box(parent: Node3D, center: Vector3, size: Vector3, material: Materi
 		shape.shape = box
 		body.add_child(shape)
 		parent.add_child(body)
+
+
+func _exit_tree() -> void:
+	if CityRiver.current == river:
+		CityRiver.current = null

@@ -32,7 +32,7 @@ func shape_network() -> void:
 	var nodes: Array[Vector2i] = []
 	for i in range(1, gen._xl.size() - 1):
 		for j in range(1, gen._zl.size() - 1):
-			if not _near_hq(Vector2i(i, j), 1):
+			if not _near_hq(Vector2i(i, j), 1) and not (gen.river != null and gen.river.touches(Vector2i(i, j))):
 				nodes.append(Vector2i(i, j))
 	for k in range(nodes.size() - 1, 0, -1):
 		var r: int = gen._rng.randi_range(0, k)
@@ -117,7 +117,7 @@ func plan() -> void:
 		for j in range(1, gen._zl.size() - 1):
 			var n := Vector2i(i, j)
 			var mask: int = gen._node_mask(n)
-			if _near_hq(n, 2):
+			if _near_hq(n, 2) or (gen.river != null and gen.river.touches(n)):
 				continue
 			if mask == (WorldGenerator.E | WorldGenerator.W):
 				_bend(n, WorldGenerator.E)
@@ -153,6 +153,8 @@ func _corner(n: Vector2i, a: int, b: int) -> void:
 	var inner: Array[Vector2i] = [c + da + db]
 	if k == 2:
 		inner.append_array([c + da * 2 + db, c + da + db * 2])
+	if gen.river != null and (gen.river.bridge_node(n) or inner.any(gen.river._wet_module)):
+		return
 	for m: Vector2i in inner:
 		if gen._type.has(m) or gen._module_rect(m).intersects(WorldGenerator.HQ_RECT):
 			return
@@ -191,7 +193,7 @@ func _bend(n: Vector2i, d: int) -> void:
 		s -= 1
 	if e - s < 6:
 		e += 1
-	if e - s < 6 or _used(n, d) > 0 or _used(n, back) > 0:
+	if e - s < 6 or edge_bent(n, d) or edge_bent(n, back) or _used(n, d) > 0 or _used(n, back) > 0:
 		return
 	var sides: Array = [WorldGenerator.N, WorldGenerator.S] if d == WorldGenerator.E else [WorldGenerator.E, WorldGenerator.W]
 	if gen._rng.randf() < 0.5:
@@ -398,8 +400,9 @@ func _frame(axis: Callable, s: float, length: float) -> Array:
 		var q: Array = axis.call(clampf(s, 0.0, length))
 		var p: Vector2 = q[0]
 		var d: Vector2 = q[1]
-		var slope: float = (gen.terrain.height(p + d * 0.75) - gen.terrain.height(p - d * 0.75)) / 1.5
+		var up := func(o: Vector2) -> float: return gen.ground_y(Vector3(o.x, 0, o.y))
+		var slope: float = (up.call(p + d * 0.75) - up.call(p - d * 0.75)) / 1.5
 		var f := Vector3(d.x, slope, d.y).normalized()
 		var x := Vector3.UP.cross(Vector3(d.x, 0, d.y))
-		_frames[key] = [Vector3(p.x, gen.terrain.height(p), p.y), Basis(x, f.cross(x), f)]
+		_frames[key] = [Vector3(p.x, up.call(p), p.y), Basis(x, f.cross(x), f)]
 	return _frames[key]

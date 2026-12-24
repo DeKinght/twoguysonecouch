@@ -34,6 +34,7 @@ const MOVES: Dictionary = {
 	"air": ["LOT %.1f S", 300],
 	"schody": ["SCHODAMI SZYBCIEJ!", 350],
 	"budowa": ["PRZEZ BUDOWĘ!", 300],
+	"river": ["PRZEZ RZEKĘ!", 900],
 	"park": ["SKRÓT PRZEZ PARK!", 200],
 	"zaulek": ["ZAUŁEK!", 200],
 	"mailbox": ["PROSTO DO SKRZYNKI!", 220],
@@ -59,6 +60,7 @@ var _passing: Dictionary = {}             ## id auta -> [najmniejszy luz, prędk
 var _done: Dictionary = {}                ## id auta -> do kiedy się nie liczy
 var _way: Dictionary = {}                 ## przejście, którym teraz jedzie: {n, from}
 var _way_done: Dictionary = {}
+var _shore: int = 9                        ## brzeg, z którego bus jedzie (CityRiver.side)
 var _calm: float = 9.0                    ## [s] od ostatniego dzwona
 var _t: float = 0.0
 var _sync: float = 0.0
@@ -98,6 +100,7 @@ func _physics_process(delta: float) -> void:
 	_watch_body(van, delta)
 	_watch_cars(van)
 	_watch_way(van)
+	_watch_river(van)
 	_sync -= delta
 	if _sync <= 0.0:
 		_sync = 2.0
@@ -198,6 +201,22 @@ func _watch_way(van: Van) -> void:
 		add(w["kind"])
 	elif _t > float(_way["until"]) or Geometry3D.get_closest_point_to_segment(Vector3(p.x, 0, p.z), _ground(w["from"]), _ground(w["to"])).distance_to(Vector3(p.x, 0, p.z)) > 7.0:
 		_way = {}
+
+
+## Skok przez rzekę: z brzegu na brzeg, nie wpadając po drodze do wody.
+func _watch_river(van: Van) -> void:
+	var river: CityRiver = CityRiver.current
+	if river == null:
+		return
+	var side: int = river.side(van.global_position)
+	if side == 0:
+		if van.wheels_down() > 0 and van.global_position.y < CityRiver.WATER + 0.25:   # w wodzie; o skarpę można zahaczyć
+			_shore = 9
+		return
+	if side != 9 and _shore != 9 and side != _shore:
+		add("river")
+		record["shortcuts"] += 1
+	_shore = side
 
 
 static func _ground(v: Vector3) -> Vector3:

@@ -402,9 +402,22 @@ dodają wysokość ziemi (`ground_y`). Współrzędne w planowaniu mają więc y
 - **Zakręty** (`road_curves.gd`): łuki 13,5 i 22,5 m w miejscu skrzyżowań z dwoma wylotami oraz esy. Moduły łuku mają wyloty jak zwykły
   kafel, więc ruch uliczny ich nie odróżnia; oś jezdni daje `leg_points`. Kafel `ulica_pas` jest wyginany w `sweep`.
 - **Przejścia** (`city_passages.gd`): schody na skarpie, budowa ze skocznią, park, zaułek - przejezdne busem skróty przez kwartał.
+- **Rzeka** (`city_river.gd`, w około połowie miast): wodospad we wzgórzach za miastem -> cztery garbate mosty -> morze przy porcie.
+  Wije się między mostami, zalane ulice znikają, a na części uciętych stoją rampy (ok. 60 km/h wystarcza na skok). Woda sięga pasa
+  (`river_water.gd`): bus w niej grzęźnie, ładunek moknie, rzeczy spływają z nurtem; wyjeżdża się łagodnymi zjazdami.
 - **Place** (`city_squares.gd`): rynek, park, boisko - całe kwartały bez domów.
 - Test: `terrain_check.tscn -- <ziarno>`; `-- bus <ziarno>` jeździ busem po podjazdach, schodach i skoczni;
   `-- plan <katalog> <ziarno>` rysuje mapkę bez karty graficznej; `-- foto <katalog> <ziarno> schody podjazd2 luk es plac ...` robi zdjęcia.
+
+### Jazda od A do B
+- `drive_style.gd` (World/Job/Drive): seria za styl (muśnięcia, drift, loty, skróty, rzeka), dzwon ją kasuje, spokój wypłaca. Liczby idą na
+  planszę w podsumowaniu, rekordy firmy trzyma `Company.extras["ride"]`.
+- `van_crew.gd` (Van/Crew): pasażer - PPM wychyla, LPM rzuca ulotką do skrzynek, E łapie rzeczy z chodnika, spacja przechodzi na pakę.
+  Gracz na pace jedzie w układzie busa (`Player._ride_along`), także w sieci.
+- `item_quirk.gd` + `ItemCatalog.LIVELY`: instrumenty grają na wybojach, szafy gubią ubrania.
+- `road_events.gd` (World/Job/Road): materace z auta przed busem i konkurencja; babcia na podwózkę jest telefonem (`podwozka`).
+- `van_radio.gd` (Van/Radio): R zmienia stację; muzyka z `tools/audio/radio_music.py`, wiadomości komentują jazdę.
+- Testy: `drive_check.tscn -- <ziarno> [zdarzenia]`, `ride_net_check.tscn -- host|join <port>` (dwa procesy), zdjęcia `ride_view.tscn`.
 
 ### Budynki tła (`tools/buildings/`)
 81 modeli (25 domów, 33 budynki śródmieścia, 17 zakładowych, altanki, portiernia, kominy) robi generator w Pythonie

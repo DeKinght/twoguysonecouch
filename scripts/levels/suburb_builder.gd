@@ -245,7 +245,7 @@ func build_sidewalks() -> void:
 	keys.sort()
 	for m: Vector2i in keys:
 		var t: int = gen._type[m]
-		if not t in [WorldGenerator.BUILDING, WorldGenerator.TARGET, WorldGenerator.PARK, WorldGenerator.PASSAGE, WorldGenerator.SLOPE, WorldGenerator.SQUARE]:
+		if not t in [WorldGenerator.BUILDING, WorldGenerator.TARGET, WorldGenerator.PARK, WorldGenerator.PASSAGE, WorldGenerator.SLOPE, WorldGenerator.SQUARE, WorldGenerator.RIVER]:
 			continue
 		# Śródmieście i dzielnica przemysłowa (też działki zakładów) - tam, gdzie generator
 		# zarejestrował chodnik.

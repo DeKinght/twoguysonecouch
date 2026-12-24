@@ -68,7 +68,8 @@ func prepare() -> void:
 	_build_ring_order()
 	var raw: Array[int] = []
 	for m in ring:
-		raw.append(_type_for(gen._district_at(gen._center2(_inner_neighbor(m)))))
+		var forced: int = gen.river.edge_type(m) if gen.river != null else -1   # źródło we wzgórzach, ujście w porcie
+		raw.append(forced if forced >= 0 else _type_for(gen._district_at(gen._center2(_inner_neighbor(m)))))
 	var smooth: Array[int] = _smooth_runs(raw)
 	for i in ring.size():
 		types[ring[i]] = smooth[i]
@@ -245,6 +246,8 @@ func _choose_stubs() -> void:
 			var node := Vector2i(cross[k], line_val) if side[3] else Vector2i(line_val, cross[k])
 			var mask: int = gen._road_mask.get(node, 0)
 			var out: int = side[2]
+			if gen.river != null and gen.river.edge_type(node) >= 0:
+				continue   # przy końcach rzeki bez wylotów
 			var inward: int = {WorldGenerator.N: WorldGenerator.S, WorldGenerator.S: WorldGenerator.N,
 					WorldGenerator.E: WorldGenerator.W, WorldGenerator.W: WorldGenerator.E}[out]
 			if not (mask & inward) or (mask & out) or made >= 2 or _rng.randf() > 0.4:
@@ -279,7 +282,7 @@ func _plan_hills() -> void:
 	var kind: int = H_MEADOW
 	var left: int = 0
 	for m in ring:
-		if types[m] != HILLS:
+		if types[m] != HILLS or (gen.river != null and gen.river.mods.has(m)):
 			left = 0
 			continue
 		if _outward_dirs(m).size() != 1:
@@ -444,7 +447,17 @@ func _build_ships() -> void:
 		var yaw: float = atan2(side.x, side.z)  # model statku: długość wzdłuż lokalnej osi Z
 		if sub.size() >= 6:
 			var ship: String = ["statek_a", "statek_a", "statek_c"][_rng.randi_range(0, 2)]
-			_place_ship(ship, edge + out * 10.6, yaw + (PI if _rng.randf() < 0.5 else 0.0), 1.0)
+			var at: Vector3 = edge + out * 10.6
+			if gen.river != null:   # ujście rzeki zostaje otwarte: statek cumuje obok albo wcale
+				var q: Vector2 = gen.river.local(Vector2(at.x, at.z))
+				if absf(q.y - gen.river.mouth()) < 30.0 and absf(q.x) < 70.0:
+					var room: float = sub.size() * WorldGenerator.M * 0.5
+					var way: float = 1.0 if q.x > 0.0 else -1.0
+					at += gen.river._basis() * Vector3(way * (70.0 - absf(q.x)), 0, 0)
+					if room < 95.0:
+						at = Vector3.INF
+			if at != Vector3.INF:
+				_place_ship(ship, at, yaw + (PI if _rng.randf() < 0.5 else 0.0), 1.0)
 		if sub.size() >= 4:
 			var tug := _Boat.new()
 			tug.name = "Tug"
@@ -1178,7 +1191,7 @@ func _with_sea(w: Vector3, sea: float) -> Vector3:
 func _height(p: Vector2) -> float:
 	var d: float = _out_dist(p)
 	if d <= 0.0:
-		return -0.3
+		return -0.3 if gen.river == null else gen.river.outside(p, -0.3)
 	var w: Vector3 = _weights(p)
 	var n1: float = _noise.get_noise_2dv(p)
 	var n2: float = _noise.get_noise_2d(p.x * 2.7 + 311.0, p.y * 2.7 - 97.0)
@@ -1191,7 +1204,7 @@ func _height(p: Vector2) -> float:
 	var h: float = w.x * port + w.y * hwy + w.z * hills + ridge * (1.0 - w.x)
 	if _carve and h > DECK_H - 1.5 and (_occ_at(p) & OCC_DECK):
 		return DECK_H - 1.5  # wykop pod estakadą aż do portalu tunelu
-	return h
+	return h if gen.river == null else gen.river.outside(p, h)
 
 
 func _terrain_color(h: float, slope: float, p: Vector2, port_w: float) -> Color:
@@ -1312,8 +1325,19 @@ func _build_water() -> void:
 		return
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(6000, 6000)  # morze aż po horyzont
+	plane.material = water_material("res://shaders/water.gdshader")
+	var mi := MeshInstance3D.new()
+	mi.name = "Water"
+	mi.mesh = plane
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(rect.get_center().x, WATER_Y, rect.get_center().y)
+	gen.add_child(mi)
+
+
+## Materiał wody z dwiema mapami fal (morze, rzeka).
+static func water_material(shader: String) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/water.gdshader")
+	mat.shader = load(shader)
 	for k in 2:
 		var noise := FastNoiseLite.new()
 		noise.seed = 17 + k
@@ -1326,13 +1350,7 @@ func _build_water() -> void:
 		tex.bump_strength = 6.0
 		tex.noise = noise
 		mat.set_shader_parameter("waves_a" if k == 0 else "waves_b", tex)
-	plane.material = mat
-	var mi := MeshInstance3D.new()
-	mi.name = "Water"
-	mi.mesh = plane
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.position = Vector3(rect.get_center().x, WATER_Y, rect.get_center().y)
-	gen.add_child(mi)
+	return mat
 
 
 ## Las: tuż przy mieście prawdziwe drzewa, dalej ich zdjęcia przodem do kamery (MultiMesh, bez cieni),

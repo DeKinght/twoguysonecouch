@@ -19,6 +19,7 @@ const TERRACE_UP: float = 0.35        ## taras domu tyle nad środkiem swojego o
 const SINK: float = 0.012             ## ziemia tyle pod nawierzchniami (bez migotania)
 const GRASS: Color = Color(0.33, 0.5, 0.29)
 const BANK_GRASS: Color = Color(0.31, 0.47, 0.25)
+const RIVER_BED: Color = Color(0.5, 0.46, 0.36)
 const PAVED: Color = Color(0.62, 0.62, 0.6)
 
 var gen: WorldGenerator
@@ -61,6 +62,8 @@ func height(p: Vector2) -> float:
 ## Spadek terenu: o ile rośnie wysokość na metr w stronę X i Z.
 func gradient(p: Vector2) -> Vector2:
 	const E: float = 0.4
+	if gen.river != null and gen.river.on_deck(Vector3(p.x, 0, p.y)):
+		return gen.river.deck_gradient(p)
 	return Vector2(height(p + Vector2(E, 0)) - height(p - Vector2(E, 0)), height(p + Vector2(0, E)) - height(p - Vector2(0, E))) / (2.0 * E)
 
 
@@ -106,7 +109,7 @@ func _make_levels() -> void:
 			for h: Array in hills:
 				v += float(h[1]) * exp(-pow(Vector2(n).distance_to(h[0]) / float(h[2]), 2.0))
 			levels[n] = clampi(roundi(v), 0, TOP_LEVEL)
-			if i == 0 or j == 0 or i == ni - 1 or j == nj - 1 or (n - hq).clamp(Vector2i.ZERO, Vector2i.ONE) == n - hq:
+			if (gen.river != null and gen.river.touches(n)) or i == 0 or j == 0 or i == ni - 1 or j == nj - 1 or (n - hq).clamp(Vector2i.ZERO, Vector2i.ONE) == n - hq:
 				levels[n] = 0
 	# Sąsiednie skrzyżowania różnią się najwyżej o poziom, a za krótkie i wygięte ulice są płaskie.
 	var changed: bool = true
@@ -176,9 +179,25 @@ func _level_roads() -> void:
 				break
 		for m: Vector2i in c["mods"]:
 			_set_flat(m, y)
+	if gen.river != null:
+		for span: Array in gen.river.spans:
+			_open_bridge(span[0], span[1])
 	for m: Vector2i in gen._road_mask:   # środek esa (przesunięty rząd)
 		if not _flat.has(m) and not ramp_of.has(m):
 			_set_flat(m, _near_road_height(m))
+
+
+## Most: jezdnia jest wygiętą płytą, a pod nią zostaje koryto.
+func _open_bridge(mods: Array[Vector2i], d: int) -> void:
+	for m: Vector2i in mods:
+		_flat.erase(m)
+		ramp_of[m] = ramps.size()
+		var o: Vector2i = _corner_vertex(m)
+		for u in PER + 1:
+			for v in PER + 1:
+				var q: Vector2i = o + Vector2i(u, v)
+				_fix(q, gen.river.bed(_lo + Vector2(q) * CELL))
+	ramps.append({"mods": mods, "d": d, "from": 0.0, "to": 0.0, "bridge": true})
 
 
 func _near_road_height(m: Vector2i) -> float:
@@ -238,7 +257,20 @@ func _fits(m: Vector2i, y: float) -> bool:
 	return true
 
 
+## Koryto rzeki; wierzchołki przy ulicach i mostach są już ustalone na zero.
+func _dig_river() -> void:
+	for m: Vector2i in gen.river.mods:
+		var o: Vector2i = _corner_vertex(m)
+		for u in PER + 1:
+			for v in PER + 1:
+				var q: Vector2i = o + Vector2i(u, v)
+				if _fixed[q.y * _nx + q.x] == 0:
+					_fix(q, gen.river.bed(_lo + Vector2(q) * CELL))
+
+
 func _level_blocks() -> void:
+	if gen.river != null:
+		_dig_river()
 	for a in range(gen._amin, gen._amax + 1):
 		for b in range(gen._bmin, gen._bmax + 1):
 			var m := Vector2i(a, b)
@@ -458,13 +490,17 @@ func _build_mesh() -> void:
 
 
 func _module_mesh(m: Vector2i, verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray) -> void:
-	var road: bool = gen._road_mask.has(m)
+	var road: bool = gen._road_mask.has(m) and not (ramp_of.has(m) and ramps[ramp_of[m]].has("bridge"))
 	var color: Color = PAVED if gen.curves.at.has(m) or (road and ramp_of.has(m)) else (GRASS if _flat.has(m) else BANK_GRASS)
 	var o: Vector2i = _corner_vertex(m)
 	var step: int = PER if _flat.has(m) else 1
 	for u in range(0, PER, step):
 		for v in range(0, PER, step):
 			var a: Vector2i = o + Vector2i(u, v)
+			if gen.river != null and _h[a.y * _nx + a.x] < -0.45:
+				color = RIVER_BED
+			elif not road:
+				color = GRASS if _flat.has(m) else BANK_GRASS
 			for t: Array in [[a, a + Vector2i(step, 0), a + Vector2i(0, step)], [a + Vector2i(step, 0), a + Vector2i(step, step), a + Vector2i(0, step)]]:
 				for q: Vector2i in t:
 					verts.append(_vertex(q) - Vector3(0, SINK, 0))
@@ -528,6 +564,8 @@ func _build_collision() -> void:
 		shape.position = Vector3(c.x, y - 0.5, c.y)
 		gen._collision.add_child(shape)
 	for m: Vector2i in ramp_of:
+		if ramps[ramp_of[m]].has("bridge"):
+			continue
 		var o: Vector2i = _corner_vertex(m)
 		var along_x: bool = int(ramps[ramp_of[m]]["d"]) == WorldGenerator.E
 		for k in PER:
@@ -536,7 +574,7 @@ func _build_collision() -> void:
 	var types: Array = gen._type.keys()
 	types.sort()
 	for m: Vector2i in types:
-		if _flat.has(m) or ramp_of.has(m):
+		if _flat.has(m) or (ramp_of.has(m) and not ramps[ramp_of[m]].has("bridge")):
 			continue
 		var o: Vector2i = _corner_vertex(m)
 		for u in PER:

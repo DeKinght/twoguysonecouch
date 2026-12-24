@@ -258,7 +258,12 @@ func _events() -> void:
 		item.global_transform = van.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, Van.CARGO_FLOOR_U * Van.S + item.size.y * 0.5 + 0.05, -1.2))
 	await _drive_for(7.0, 1.0, line[1])
 	print("  ślad %d, bus %.1f m/s %.1v" % [road._trail.size(), van.linear_velocity.length(), van.global_position])
-	_ok("konkurencja: zdarzenie rusza", road.server_start("rywal", van))
+	started = road.server_start("rywal", van)
+	for attempt in 6:   # gdy za busem akurat ktoś jedzie, host próbuje znowu
+		if not started:
+			await _drive_for(0.6, 1.0, line[1])
+			started = road.server_start("rywal", van)
+	_ok("konkurencja: zdarzenie rusza", started)
 	var near: float = 99.0
 	var stolen: bool = false
 	for k in 60 * 11:
