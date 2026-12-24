@@ -22,6 +22,9 @@ const TEMPER_SHARE: Array = [
 	[0.35, 0.2, 0.08, 0.1, 0.27],    # grubas
 	[0.15, 0.13, 0.05, 0.55, 0.12],  # nerd
 	[0.15, 0.3, 0.25, 0.02, 0.28],   # Tonya
+	[0.62, 0.05, 0.18, 0.0, 0.15],   # szef (spokój, który straszy)
+	[0.12, 0.32, 0.2, 0.06, 0.3],    # taryfiarz
+	[0.1, 0.15, 0.03, 0.17, 0.55],   # turysta (wszystko go cieszy)
 ]
 ## Kolor ksywki w dymku - po nim widać, z kim ma się do czynienia.
 const TEMPER_COLOR: Dictionary = {"spokojny": Color("3f9d5a"), "nerwus": Color("e07a1f"), "zadziorny": Color("d5382f"),
@@ -36,9 +39,9 @@ const CHASE_TIME: float = 11.0
 const CHASE_FAR: float = 20.0
 const CHASE_REST: float = 25.0
 ## Prędkość pogoni [m/s] wg rodzaju - gracz idzie 4,1, biegnie 6,3 (przed karkiem trzeba uciekać biegiem).
-const CHASE_SPEED: Array[float] = [4.3, 4.5, 2.6, 2.9, 3.6, 3.7]
+const CHASE_SPEED: Array[float] = [4.3, 4.5, 2.6, 2.9, 3.6, 3.7, 2.7, 3.8, 3.5]
 ## Szansa, że oddając, przewróci gracza (reszta - gracz się tylko zachwieje).
-const STRIKE_KNOCK: Array[float] = [0.6, 1.0, 0.35, 0.9, 0.3, 0.75]
+const STRIKE_KNOCK: Array[float] = [0.6, 1.0, 0.35, 0.9, 0.3, 0.75, 1.0, 0.6, 0.35]
 const STRIKE_REACH: float = 1.3
 const HEAR: float = 9.0              ## świadkowie, emotki, gleba gracza
 const BUBBLE_FAR: float = 16.0
@@ -612,7 +615,8 @@ func _talk(ped: Pedestrian, m: Mind, peer: int) -> void:
 	for i in topics.size():
 		if not m.asked.has(i):
 			fresh.append(i)
-	if m.topics >= TALK_TOPICS or fresh.is_empty():
+	var chatty: bool = ped.variant == ClientLines.TURYSTA  # gada, dopóki ktoś stoi
+	if m.topics >= TALK_TOPICS + (3 if chatty else 0) or fresh.is_empty():
 		_player_say(peer, "", "talk", ped)
 		_answer(ped, m, peer, "talk_enough")
 		m.rest = TALK_REST
@@ -620,7 +624,7 @@ func _talk(ped: Pedestrian, m: Mind, peer: int) -> void:
 		return
 	m.topics += 1
 	# Czasem zamiast tematu dłuższa opowieść (ta sama, co u klientów, ale nie o przeprowadzce).
-	if m.topics > 1 and _rng.randf() < 0.3:
+	if m.topics > 1 and _rng.randf() < (0.5 if chatty else 0.3):
 		var story: Array = _story(ped.variant)
 		if not story.is_empty():
 			_player_say(peer, "Opowiadaj, co ciekawego?", "", ped)
@@ -645,7 +649,7 @@ static func _own_voice(line: String, variant: int) -> String:
 
 ## Opowieść z ClientLines.STORIES bez nawiązań do trwającej przeprowadzki klienta.
 func _story(variant: int) -> Array:
-	var key: String = ["ziomek", "kark", "babcia", "grubas", "nerd", "tonya"][clampi(variant, 0, 5)]
+	var key: String = ClientLines.STORY_KEYS[clampi(variant, 0, ClientLines.STORY_KEYS.size() - 1)]
 	var ok: Array = []
 	for story: Array in ClientLines.STORIES.get(key, []):
 		var text: String = " ".join(story).to_lower()
@@ -921,7 +925,7 @@ func _passing(pl: Player, peer: int) -> void:
 		_say(ped, m, "carry", "normal", "point" if _rng.randf() < 0.35 else "", it.item_name)
 	elif v > 5.0 and _flat(ped.global_position, pl.global_position) < 2.6:
 		_say(ped, m, "run", "angry" if m.temper == "nerwus" else "normal", "listen")
-	elif v < 5.0 and _rng.randf() < 0.3:
+	elif v < 5.0 and _rng.randf() < (0.85 if ped.variant == ClientLines.TURYSTA else 0.3):  # turysta zagada każdego
 		_say(ped, m, "hello", "happy" if m.temper == "wesoly" else "normal", "listen")
 	else:
 		_remark[peer] = 2.0
