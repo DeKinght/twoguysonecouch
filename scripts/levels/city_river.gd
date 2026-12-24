@@ -644,6 +644,9 @@ func _top_green(sd: float, s: float, wide: float, n: int) -> void:
 	var at: Vector3 = _ground(sd * (TOP_HALF + 1.1 + rng.randf_range(-0.3, 0.5)) * wide, s)
 	if not mods.has(gen._module_at(at)) or not gen.decor.is_clear(at, 1.4):
 		return
+	for o: Vector2 in [Vector2(2.2, 0), Vector2(-2.2, 0), Vector2(0, 2.2), Vector2(0, -2.2), Vector2(1.6, 1.6), Vector2(-1.6, 1.6), Vector2(1.6, -1.6), Vector2(-1.6, -1.6)]:
+		if not gen.grass.grows(Vector2(at.x, at.z) + o):   # ściana albo chodnik za blisko
+			return
 	gen.decor.keep_clear(at, 0.6)
 	match n % 6:
 		0, 3:

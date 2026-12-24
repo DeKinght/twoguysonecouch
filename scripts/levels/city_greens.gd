@@ -76,7 +76,7 @@ func _grow(p: Vector3, m: Vector2i, lot: bool, lush: float) -> void:
 		var roll: float = rng.randf()
 		if roll < 0.45:
 			_put(bush, p, rng.randf_range(0.65, 1.05), 0.75)
-		elif roll < 0.53 and _open(p, 2.0):
+		elif roll < 0.53 and _open(p, 2.0) and _off_walks(p, m):
 			_put(CityDecor.ROCKS[rng.randi_range(0, 3)], p, rng.randf_range(0.45, 0.8), 0.6)
 		else:
 			_put("laka" if roll < 0.8 else "trawa_b", p, rng.randf_range(0.9, 1.35), 0.35)
@@ -86,6 +86,17 @@ func _put(name: String, p: Vector3, s: float, r: float) -> void:
 	if r > 0.0:
 		gen.decor.keep_clear(p, r)
 	gen.decor.put(name, p, rng.randf() * TAU, s)
+
+
+## Głaz nie może stać na linii marszu pieszych (5,3 m od osi ulicy) - także na końcach pierzei.
+func _off_walks(p: Vector3, m: Vector2i) -> bool:
+	for d: int in WorldGenerator.DIRS:
+		var r: Vector2i = m + WorldGenerator.DIRS[d]
+		if gen._road_mask.has(r):
+			var o := (Vector2(p.x, p.z) - gen._center2(r)) * Vector2(WorldGenerator.DIRS[d])
+			if absf(o.x + o.y) < 6.9:
+				return false
+	return true
 
 
 ## Czy w promieniu `r` jest sama trawa.
