@@ -70,15 +70,17 @@ def racing(s):
     b += clip(g(fade("#ffffff", 700, 420, 180, .5), 0, 800), rect(0, 780, 800, 430, "#000"))
     s.bg(b)
     s.put(1960, 440, text("RACING TEAM · STILL COUNTS AS FINISHING", 54, "wysoki", "#12264f", gap=3)); s.put(1960, 270, text("DEAD LAST", fit("DEAD LAST", "plakat", 960), "plakat", "#d9232e", [(40, WHITE), (22, "#12264f")], (10, 14, "#12264f"), skew=12))
-    s.put(1215, 330, circ(0, 0, 178, WHITE, "#12264f", 24) + text("21", 270, "wojsko", "#12264f"))
-    s.put(1735, 615, brand("flak"), 0, .95); s.put(2090, 640, brand("bigos"), 0, .95); s.put(2350, 650, brand("kurz"), 0, .8); s.put(1400, 625, brand("sprezyna"), 0, .85)
-    s.put(590, 668, brand("pigwa"), 0, .85); s.put(885, 830, brand("tasmex"), 0, .36); s.put(200, 690, text("21", 130, "wojsko", WHITE, skew=8))
-    s.put(1180, 905, brand("sloik"), 0, .95)
+    s.put(1215, 330, circ(0, 0, 178, WHITE, "#12264f", 24) + text("21", 236, "wojsko", "#12264f"))
+    for i, k in enumerate(("sprezyna", "flak", "bigos", "kurz")):               # główny rząd
+        s.put(1392 + i * 290, 625, brand(k), 0, .82)
+    s.put(1192, 800, brand("sloik"), 0, .80); s.put(1192, 911, brand("tasmex"), 0, .80); s.put(2300, 800, brand("lokiec"), 0, .80); s.put(2300, 911, brand("gips"), 0, .80)
+    s.put(570, 668, brand("pigwa"), 0, .74); s.put(200, 690, text("21", 130, "wojsko", WHITE, skew=8))
+    s.put(200, 800, brand("wersal"), 0, .40)
 
 
 def racing_T():
     b = _race_bg(W, TOP) + rect(0, 400, W, 190, "#d9232e") + rect(0, 646, W, 190, "#d9232e") + rect(0, 370, W, 14, "#12264f") + rect(0, 852, W, 14, "#12264f")
-    return b + g(circ(0, 0, 330, WHITE, "#12264f", 34) + text("21", 480, "wojsko", "#12264f"), 1735, 618, 90)
+    return b + g(circ(0, 0, 330, WHITE, "#12264f", 34) + text("21", 420, "wojsko", "#12264f"), 1735, 618, 90)
 
 
 def racing_F():
@@ -88,7 +90,7 @@ def racing_F():
 
 def racing_B():
     b = _race_bg(END, H) + poly([(0, 1208), (0, 700), (1235, 420), (1235, 1208)], "#d9232e") + poly([(0, 700), (0, 610), (1235, 330), (1235, 420)], "#12264f") + checker(0, 0, END, 144, 3, "#12264f", None)
-    return b + g(circ(0, 0, 190, WHITE, "#12264f", 26) + text("21", 290, "wojsko", "#12264f"), 617, 400) + g(brand("flak"), 430, 740, 0, .9) + g(brand("pigwa"), 800, 740, 0, .9)
+    return b + g(circ(0, 0, 175, WHITE, "#12264f", 24) + text("21", 230, "wojsko", "#12264f"), 617, 395) + "".join(g(brand(k), 445 + 344 * (i % 2), 690 + 118 * (i // 2), 0, .92) for i, k in enumerate(("flak", "pigwa", "sprezyna", "sloik")))
 
 
 # --- Pigwa Cola: ciężarówka z napojem -----------------------------------------------------------------------------------------------------

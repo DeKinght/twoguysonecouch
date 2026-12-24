@@ -66,7 +66,7 @@ def stripes_band():
 
 
 def racing_B(b):
-    return b + streaks(12, 60, 800, 160, 380, 9, ("#c9d3e6", "#19b5c9"), .5)
+    return b + streaks(7, 60, 800, 160, 205, 9, ("#c9d3e6", "#19b5c9"), .5)
 
 
 def _ice(q, a=0):

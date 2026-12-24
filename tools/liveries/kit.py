@@ -296,21 +296,42 @@ def drip(x, y, h, w, f):
 
 # --- marki z miasta (zmyślone) -------------------------------------------------------------------------------------------------------
 
+def _logo(bg, icon, rows, edge=INK, skew=0):
+    """Logo sponsora 336 x 124: biała naklejka, tło, znak po lewej i napis dopasowany do pola. rows: [(napis, pismo, kolor, wysokość pola)]."""
+    plate = lambda w, h, r, f, **k: g(rect(-w / 2, -h / 2, w, h, f, r), 0, 0, 0, 1, skew)
+    out = plate(336, 124, 24, WHITE) + plate(322, 110, 18, edge) + plate(308, 96, 13, bg) + clip(g(rect(-154, -48, 308, 40, WHITE, 0, extra='opacity=".14"'), 0, 0, 0, 1, skew), g(rect(-154, -48, 308, 96, "#000", 13), 0, 0, 0, 1, skew) if not skew else rect(-165, -48, 330, 96, "#000", 13))
+    y = -sum(r[3] for r in rows) / 2
+    for t, f, c, h in rows:
+        out += g(text(t, min(fit(t, f, 186), h * 1.16), f, c, skew=skew), 50, round(y + h / 2)); y += h
+    return out + g(icon, -100, 0)
+
+
 def brand(k):
-    """Znaczki sponsorów, każdy ok. 300 x 110, środek w (0, 0)."""
+    """Znaczki sponsorów: 336 x 124, środek w (0, 0)."""
+    tyre = circ(0, 0, 42, "#0c0d10", WHITE, 4) + circ(0, 0, 25, "#c9ced6", INK, 5) + "".join(path(f"M0 0L{22*math.cos(i*1.257):.0f} {22*math.sin(i*1.257):.0f}", st=INK, sw=6) for i in range(5)) + circ(0, 0, 6, INK) + path("M-29 -18A34 34 0 0 1 -6 -33", st=WHITE, sw=6)
+    bolt = poly([(8, -46), (-26, 8), (-4, 8), (-12, 46), (28, -12), (4, -12), (20, -46)], "#ffe14a", INK, 6)
+    spine = "".join(rect(-15 + 9 * math.sin(i * 1.1), -44 + i * 18, 30, 13, WHITE, 6, INK, 4) for i in range(5)) + g(star(20, "#ffe14a", INK, 4, 8, .5), 22, 10)
+    drop = path("M0 -46C22 -14 34 2 34 18A34 28 0 0 1 -34 18C-34 2 -22 -14 0 -46Z", "#fff0b8", INK, 6) + path("M-18 18a18 16 0 0 0 14 17", st="#e0b24a", sw=7) + circ(-9, 6, 4, INK) + circ(11, 6, 4, INK) + path("M-8 20q9 9 18 0", st=INK, sw=5)
+    bank = poly([(-42, -18), (0, -44), (42, -18)], WHITE, INK, 5) + "".join(rect(x, -14, 13, 36, WHITE, 2, INK, 4) for x in (-34, -7, 20)) + rect(-42, 24, 84, 12, WHITE, 3, INK, 4) + path("M-34 -34L2 6L14 -8L40 34M40 34L38 12M40 34L18 32", st="#ff3b30", sw=8)
+    roll = circ(0, 0, 41, "#9aa2ac", INK, 6) + circ(0, 0, 41 * .72, "none", "#c9ced6", 7) + circ(0, 0, 18, "#f28c1a", INK, 6) + path("M30 28L58 40L50 52L16 40Z", "#9aa2ac", INK, 5)
+    burger = path("M-38 -6C-38 -48 38 -48 38 -6Z", "#e79a3c", INK, 6) + rect(-42, -6, 84, 12, "#57b03c", 6, INK, 5) + rect(-38, 6, 76, 13, "#6b3216", 5, INK, 5) + path("M-38 20H38Q36 40 20 40H-20Q-36 40 -38 20Z", "#e79a3c", INK, 6) + circ(-12, -22, 4, INK) + circ(12, -22, 4, INK) + path("M-9 -10q9 -8 18 0", st=INK, sw=5) + path("M15 -16q5 8 0 11q-5 -3 0 -11Z", "#6ff3ff")
+    can = rect(-24, -43, 48, 86, "#d81e2c", 9, INK, 6) + rect(-24, -43, 48, 11, "#d9dee2", 5, INK, 4) + path("M-22 8C-6 -4 8 22 22 6V20C8 34 -6 10 -22 22Z", "#ffd21f") + path("M-14 -24V30", st=WHITE, sw=5, extra='opacity=".7"')
+    mic = rect(-17, -44, 34, 54, "#d9dee2", 17, INK, 6) + path("M-15 -26h30M-15 -12h30", st=INK, sw=4) + path("M-30 -8A30 30 0 0 0 30 -8M0 22V40M-18 42H18", st=INK, sw=7)
+    moon = path("M14 -40A42 42 0 1 0 34 24A36 36 0 0 1 14 -40Z", "#f1cf6b", INK, 6) + g(text("z", 34, "gruby", WHITE), 24, -14) + g(text("z", 24, "gruby", WHITE), 38, -34)
+    couch = lambda c, d, l: g(sofa(c, d, l, sw=20), 0, 40, 0, .22)
     B = {
-        "kanapex": lambda: rect(-160, -52, 320, 104, "#e0312a", 18, INK, 8) + text("COUCHEX", 64, "plakat", WHITE, skew=8),
-        "pigwa": lambda: f'<ellipse rx="150" ry="62" fill="#ffd21f" stroke="{INK}" stroke-width="8"/>' + text("Regret", 74, "pismo", "#c8161d"),
-        "flak": lambda: rect(-160, -46, 320, 92, "#15181d", 10, WHITE, 6) + text("BALD TIRES", 46, "wojsko", "#ffc928", skew=6),
-        "bigos": lambda: poly([(-160, 50), (-130, -54), (160, -54), (130, 50)], "#2f8f3a", INK, 8) + text("TURBO LARD", 56, "komiks", "#fff36b", [(9, INK)]),
-        "sloik": lambda: rect(-150, -54, 300, 108, "#1f56a8", 54, INK, 8) + text("BANK OF DEBT", 54, "wysoki", WHITE, gap=2),
-        "tasmex": lambda: rect(-158, -44, 316, 88, "#f2f2f2", 0, INK, 8) + rect(-158, 20, 316, 24, "#f28c1a") + text("DUCT IT", 66, "plakat", INK),
-        "kurz": lambda: poly([(-150, -40), (0, -66), (150, -40), (120, 46), (-120, 46)], "#7b2fd0", INK, 8) + text("PANIC", 64, "wojsko", "#9dff3c", [(8, INK)]),
-        "sprezyna": lambda: rect(-160, -50, 320, 100, "#ffb300", 50, INK, 8) + text("BACK PAIN", 50, "gruby", "#b3161c"),
-        "lokiec": lambda: rect(-150, -58, 300, 116, "#fff4dc", 30, "#c03418", 10) + text("SAD", 78, "gruby", "#c03418") + text("BURGER", 24, "wysoki", "#2f8f3a").replace("<text", '<text dy="42"'),
-        "gips": lambda: circ(0, 0, 70, "#1cb5b0", INK, 8) + text("WHINE", 40, "komiks", WHITE, [(8, INK)]) + text("98.6 FM", 24, "wysoki", INK).replace("<text", '<text dy="36"'),
-        "wersal": lambda: rect(-160, -44, 320, 88, "#101820", 44, "#d8b04a", 8) + text("Naptime", 64, "pismo", "#f1cf6b"),
-        "dwoch": lambda: rect(-166, -56, 332, 112, "#1e3a5c", 22, CREAM, 8) + text("2 GUYS 1 COUCH", 40, "gruby", "#ffb347", [(10, INK)]),
+        "kanapex": lambda: _logo("#d81e2c", couch("#fff4dc", "#e0c79a", "#ffffff"), [("COUCHEX", "plakat", WHITE, 58)]),
+        "pigwa": lambda: _logo("#ffd21f", can, [("Regret", "pismo", "#c8161d", 62), ("COLA", "gruby", INK, 24)]),
+        "flak": lambda: _logo("#23262d", tyre, [("BALD", "wojsko", "#ffc928", 44), ("TIRES", "wojsko", WHITE, 38)], skew=6),
+        "bigos": lambda: _logo("#2f8f3a", drop, [("TURBO", "komiks", WHITE, 38), ("LARD", "komiks", "#fff36b", 48)], skew=8),
+        "sloik": lambda: _logo("#1f56a8", bank, [("BANK OF", "wysoki", WHITE, 34), ("DEBT", "plakat", WHITE, 50)]),
+        "tasmex": lambda: _logo("#f2f2f2", roll, [("DUCT IT", "plakat", INK, 54), ("GOOD ENOUGH", "wysoki", "#d86a00", 26)]),
+        "kurz": lambda: _logo("#6a24c0", bolt, [("PANIC", "wojsko", "#9dff3c", 52), ("ENERGY DRINK", "wysoki", WHITE, 26)], skew=8),
+        "sprezyna": lambda: _logo("#ff8a1c", spine, [("BACK", "gruby", WHITE, 44), ("PAIN", "gruby", "#7a0f16", 44)]),
+        "lokiec": lambda: _logo("#fff4dc", burger, [("SAD", "gruby", "#c03418", 52), ("BURGER", "wysoki", "#2f8f3a", 32)], edge="#c03418"),
+        "gips": lambda: _logo("#1cb5b0", mic, [("WHINE", "komiks", WHITE, 52), ("98.6 FM", "wysoki", INK, 30)]),
+        "wersal": lambda: _logo("#101a3a", moon, [("Naptime", "pismo", "#f1cf6b", 58)], edge="#d8b04a"),
+        "dwoch": lambda: _logo("#1e3a5c", couch("#ffb347", "#d07a1c", "#ffd08a"), [("2 GUYS", "gruby", "#ffb347", 42), ("1 COUCH", "gruby", WHITE, 40)]),
     }
     return B[k]()
 
