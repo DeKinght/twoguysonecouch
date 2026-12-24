@@ -359,7 +359,10 @@ func _do_patrol(pd: Pedestrian) -> void:
 		return
 	if not _walk.moving and _t > 3.5:
 		_t = 0.0
-		var posts: Array = info["post"]
+		var posts: Array = info.get("post", [])
+		if posts.is_empty():            # nie ma już gdzie spać (łóżko wyniesione) - krąży po domu
+			_walk.go_to(pd, session.nav.random_point(true), 1.0)
+			return
 		_post = (_post + 1) % posts.size()
 		_walk.go_to(pd, session.house.to_global(Vector3(posts[_post][0], posts[_post][1], posts[_post][2])), 1.0)
 

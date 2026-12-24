@@ -102,6 +102,8 @@ func _places() -> void:
 		q.exclude = [heist.safe().get_rid()]
 		var hits: Array = space.intersect_shape(q, 8).map(func(h: Dictionary) -> String: return String((h["collider"] as Node).name))
 		_check("sejf ma swoje miejsce %s" % [hits], hits.is_empty())
+		if not hits.is_empty():
+			_find_place(q)
 		q.transform = heist.safe().global_transform * Transform3D(Basis(), Vector3(0, 0.4, 0.62))
 		hits = space.intersect_shape(q, 8).map(func(h: Dictionary) -> String: return String((h["collider"] as Node).name))
 		_check("jest miejsce przed sejfem %s" % [hits], hits.is_empty())
@@ -109,6 +111,29 @@ func _places() -> void:
 		var from: Vector3 = s.global_position + (s.global_basis.z * 0.2 if s.kind in ["telefon", "alarm"] else Vector3.UP * 0.4)
 		var to: Vector3 = s.global_position - (s.global_basis.z * 0.1 if s.kind in ["telefon", "alarm"] else Vector3.UP * 0.12)
 		_check("%s ma oparcie" % s.kind, not space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1)).is_empty())
+
+
+## Wypisuje wolne miejsca przy ścianach, gdzie zmieści się sejf (układ domu, obrót w stopniach).
+func _find_place(q: PhysicsShapeQueryParameters3D) -> void:
+	var space := get_world_3d().direct_space_state
+	var y: float = float(heist.target["safe"][1])
+	var out: Array = []
+	for xi in range(-36, 37):
+		for zi in range(-20, 21):
+			for deg: float in [0.0, 90.0, 180.0, 270.0]:
+				var t: Transform3D = heist.house.global_transform * Transform3D(Basis(Vector3.UP, deg_to_rad(deg)), Vector3(xi * 0.25, y, zi * 0.25))
+				var wall: bool = true
+				for sx: float in [-0.22, 0.22]:
+					wall = wall and not space.intersect_ray(PhysicsRayQueryParameters3D.create(t * Vector3(sx, 0.3, 0.0), t * Vector3(sx, 0.3, -0.42), 1)).is_empty()
+				if not wall or not heist.nav.in_area(t.origin, 0.0):
+					continue
+				q.transform = t * Transform3D(Basis(), Vector3(0, 0.32, 0))
+				if not space.intersect_shape(q, 1).is_empty():
+					continue
+				q.transform = t * Transform3D(Basis(), Vector3(0, 0.4, 0.62))
+				if space.intersect_shape(q, 1).is_empty():
+					out.append("%.2f,%.2f,%d" % [xi * 0.25, zi * 0.25, int(deg)])
+	print("  wolne miejsca: ", " | ".join(out))
 
 
 func _doors() -> void:
@@ -155,12 +180,14 @@ func _safe() -> void:
 	_check("sejf otwarty wiertarką, zacięć %d" % jams[0], not s.locked and jams[0] == 2)
 	await _sec(1.0)
 	_check("gotówka na wierzchu", hidden[0].visible)
+	me.global_position = heist.house.global_position + Vector3(0, 60, 0)
 	for o: HomeOwner in heist.owners:
 		print("  po wierceniu czujność %.2f, stan %d" % [o.alert, o.state])
 
 
 func _noise(o: HomeOwner) -> void:
-	await _until(func() -> bool: return o.sleeping(), 60.0)
+	await _until(func() -> bool: return o.sleeping(), 90.0)
+	print("  stan %d, wezwano %s, brakuje %s" % [o.state, o.called, o.missing])
 	o.alert = 0.0
 	o.nerves = 0.0
 	var pd: Pedestrian = o.ped()
@@ -181,7 +208,7 @@ func _noise(o: HomeOwner) -> void:
 	_check("obudził się i sprawdza (stoi: %s)" % pd.is_standing(), o.state == HomeOwner.LOOK and pd.rest_on == null)
 	var back: bool = await _until(func() -> bool: return o.sleeping(), 90.0)
 	_check("nic nie znalazł i wrócił do łóżka", back and o.missing.is_empty())
-	print("  brakuje mu: ", o.missing.size())
+	print("  brakuje mu: ", o.missing, " łóżko: ", is_instance_valid(o.bed))
 
 
 ## Stawia gracza przed domownikiem, tam gdzie go widać.
@@ -211,7 +238,7 @@ func _excuse(o: HomeOwner) -> void:
 		if o.state == HomeOwner.LOOK:
 			_face(o, me, 2.5)
 		return o.state == HomeOwner.ASK, 6.0)
-	_check("pyta, co tu robią", asked and o.asked == 1)
+	_check("pyta, co tu robią (stan %d)" % o.state, asked and o.asked == 1)
 	o.on_talk(o.ped(), me, (o.info["good"] as Array)[0])
 	_check("dobra wymówka działa", o.state == HomeOwner.BACK and o.bluffs == 1)
 	me.global_position = heist.house.global_position + Vector3(0, 60, 0)

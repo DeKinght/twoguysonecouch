@@ -348,8 +348,12 @@ static func _hand_model(id: String) -> String:
 
 
 func _show_helmet() -> void:
-	if player.get_model() != null:
-		player.get_model().set_helmet(_hat == null and not hatless() and not "balaclava" in body)
+	if player.get_model() == null:
+		return
+	if _worn.has("balaclava"):
+		player.get_model().set_masked(_worn["balaclava"])
+	else:
+		player.get_model().set_helmet(_hat == null and not hatless())
 
 
 func lose_hat(dir: Vector3) -> void:

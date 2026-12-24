@@ -665,6 +665,7 @@ const HEAD_CENTER: Vector3 = Vector3(0, 1.50, 0.0)
 
 var _outfit: WorkerOutfit
 var _face: Node3D
+var _mask: Node3D
 
 
 ## Kolory i wzory (słownik jak w WorkerOutfit.DEFAULT, np. z WorkerLook.outfit).
@@ -675,7 +676,31 @@ func set_outfit(outfit: Dictionary) -> void:
 
 ## Zdejmuje albo zakłada własny kask robotnika (pistolet na piłeczki, kask z kamerką). Pod kaskiem model nie ma
 ## oczu, więc na czas bez niego dostaje je razem z trzema włosami na łysinie.
+## Kominiarka: kask schowany, a oczy ma sama kominiarka (assets/models/sprzet/kominiarka_na_glowe.glb).
+func set_masked(mask: Node3D) -> void:
+	if _outfit == null or _mask == mask:
+		return
+	set_helmet(true)
+	_mask = mask
+	_outfit.show_hat(false)
+	_tint(mask)
+
+
+## Powieki i brwi w kolorach gracza.
+func _tint(model: Node3D) -> void:
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for s in mi.mesh.get_surface_count():
+			var mat := mi.mesh.surface_get_material(s) as StandardMaterial3D
+			if mat != null and mat.resource_name in ["skora_gracza", "brwi_gracza"]:
+				var own := mat.duplicate() as StandardMaterial3D
+				own.albedo_color = _outfit.skin_color() if mat.resource_name == "skora_gracza" else _outfit.hair_color()
+				mi.set_surface_override_material(s, own)
+
+
 func set_helmet(on: bool) -> void:
+	if _outfit != null and _mask != null:
+		_mask = null
+		_outfit.show_hat(true)
 	if _outfit == null or on == (_face == null):
 		return
 	_outfit.show_hat(on)
@@ -686,12 +711,13 @@ func set_helmet(on: bool) -> void:
 	_face = Node3D.new()
 	_face.top_level = true
 	add_child(_face)
-	for s: float in [-1.0, 1.0]:
-		_ball(Vector3(s * 0.062, -0.04, 0.196), Vector3(0.075, 0.09, 0.05), Color.WHITE)
-		_ball(Vector3(s * 0.058, -0.045, 0.218), Vector3(0.032, 0.042, 0.02), Color("2a1c16"))
 	for i in 3:
 		_ball(Vector3((i - 1) * 0.02, 0.112, 0.0), Vector3(0.008, 0.075, 0.008), _outfit.hair_color()).rotation.z = (i - 1) * -0.45
-	for mi: MeshInstance3D in _face.get_children():
+	var eyes: Node3D = (load("res://assets/models/sprzet/oczy_robotnika.glb") as PackedScene).instantiate()
+	eyes.scale = Vector3.ONE / IMPORTED_SCALE      # model jest w metrach gry
+	_face.add_child(eyes)
+	_tint(eyes)
+	for mi: MeshInstance3D in _face.find_children("*", "MeshInstance3D", true, false):
 		mi.layers = _outfit.layers()
 	_place_face()
 

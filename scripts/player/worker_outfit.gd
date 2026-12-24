@@ -73,6 +73,10 @@ func apply(outfit: Dictionary) -> void:
 			mat.set_shader_parameter(key, value)
 
 
+func skin_color() -> Color:
+	return _worn.get("skin_color", DEFAULT["skin_color"])
+
+
 func hair_color() -> Color:
 	return _worn.get("hair_color", DEFAULT["hair_color"])
 

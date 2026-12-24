@@ -44,13 +44,13 @@ const TARGETS: Array[Dictionary] = [
 		"hint": "Oboje czekają, aż ktoś wreszcie zabierze rzeczy tego drugiego: przeprowadzka brzmi jak spełnienie marzeń.",
 		"owners": [{"variant": 5, "name": "Ona", "bed": "Lozko", "good": ["przeprowadzka"], "bad": ["rodzina", "telewizja"], "ears": 1.0, "pace": 1.1},
 				{"variant": 1, "name": "On", "bed": "", "sofa": "m_kanapa", "good": ["przeprowadzka", "remont"], "bad": ["sen", "rodzina"], "ears": 0.7, "pace": 1.15}],
-		"doors": ["DrzwiWejsciowe", "DrzwiTaras", "DrzwiGaraz"], "padlock": "DrzwiGaraz", "keys": [["wycieraczka", 0.0, 0.150, -3.95], ["doniczka", 0.85, 0.145, -3.85]], "safe": [-5.55, 2.95, 3.68, 180.0], "phone": [-0.2, 1.25, 4.8, 0.0],
+		"doors": ["DrzwiWejsciowe", "DrzwiTaras", "DrzwiGaraz"], "padlock": "DrzwiGaraz", "keys": [["wycieraczka", 0.0, 0.150, -3.95], ["doniczka", 0.85, 0.145, -3.85]], "safe": [-1.9, 2.95, 1.40, 0.0], "phone": [-0.2, 1.25, 4.8, 0.0],
 		"prize": {"slot": "", "kind": "m_puchar", "text": "puchar mistrza osiedla", "pay": 3200}},
 	{"id": "willa", "title": "Willa influencerki", "risk": 4, "rep": 8,
 		"note": "Alarm, basen i ani jednej zasłony. Właścicielka śpi w opasce, ale telefon ładuje przy uchu. Tylko nie wejdźcie jej w kadr.",
 		"hint": "Za występ w telewizji odda wszystko. Rodzina zawsze czegoś od niej chce.",
 		"owners": [{"variant": 5, "name": "Klaudia, 2 mln obserwujących", "bed": "Lozko", "good": ["telewizja"], "bad": ["rodzina", "gaz"], "ears": 1.2, "pace": 1.2}],
-		"doors": ["DrzwiWejsciowe", "DrzwiBasen", "DrzwiTarasGora"], "keys": [["wycieraczka", -2.35, 0.615, -3.50], ["doniczka", -1.40, 0.61, -3.35]], "safe": [-5.9, 3.45, 3.70, 180.0], "phone": [-0.6, 1.9, 4.6, 0.0], "alarm": [-2.6, 2.05, -2.15, 90.0],
+		"doors": ["DrzwiWejsciowe", "DrzwiBasen", "DrzwiTarasGora"], "keys": [["wycieraczka", -2.35, 0.615, -3.50], ["doniczka", -1.40, 0.61, -3.35]], "safe": [-3.48, 3.45, 2.4, 270.0], "phone": [-0.6, 1.9, 4.6, 0.0], "alarm": [-2.6, 2.05, -2.15, 90.0],
 		"prize": {"slot": "", "kind": "m_popiersie", "text": "popiersie w okularach", "pay": 5200}},
 ]
 
