@@ -12,6 +12,7 @@ const SPEED: float = 4.4              ## [m/s]: szybciej niż marsz, wolniej ni�
 const SIGHT: float = 17.0
 const REACH: float = 1.15
 const THINK: float = 0.2
+const LANE_SIDE: float = 1.35          ## od osi jezdni w stronę domu
 const BRAKE_TIME: float = 3.4         ## dojazd radiowozu [s]
 const LINES: Dictionary = {
 	"arrive": ["POLICJA! Odłożyć kanapę i ręce do góry!", "Policja! Nikt nie rusza szafy!"],
@@ -35,6 +36,7 @@ var _goal: Dictionary = {}            ## id -> {t, lost, at}
 var _think: float = 0.0
 var _say_cd: float = 0.0
 var _car: Node3D
+var _road_z: float = INF               ## środek bliższego pasa w układzie domu
 var _car_t: float = -1.0
 var _lights: Array[OmniLight3D] = []
 var _siren: AudioStreamPlayer3D
@@ -99,9 +101,17 @@ func _cop(id: int) -> Pedestrian:
 
 # --- Radiowóz (u wszystkich) ------------------------------------------------------------------------------
 
+## Jezdnia przed domem (bliższy pas), x metrów w bok od drzwi.
 func _street(x: float) -> Vector3:
-	var z: float = float(session.house.get_meta("street_z", -8.0)) - 2.4
-	return session.house.global_transform * Vector3(x, 0, z)
+	if is_inf(_road_z):
+		_road_z = float(session.house.get_meta("street_z", -8.0)) - 6.0
+		var world := session.get_parent() as WorldGenerator
+		var traffic: TrafficManager = world.find_child("Traffic", false, false) as TrafficManager if world != null else null
+		if traffic != null:
+			var m: Vector2i = traffic.nearest_road(session.house.global_transform * Vector3(0, 0, _road_z))
+			if m.x != -99999:
+				_road_z = session.house.to_local(world._center(m)).z + LANE_SIDE
+	return session.house.global_transform * Vector3(x, 0, _road_z)
 
 
 func _drive_in() -> void:
@@ -109,7 +119,9 @@ func _drive_in() -> void:
 	(_car as StaticBody3D).collision_layer = 1
 	_car.name = "Radiowoz"
 	session.get_parent().add_child(_car)
-	_car.add_child(NpcCars.load_scene("policja").instantiate())
+	var body: Node3D = NpcCars.load_scene("policja").instantiate()
+	_car.add_child(body)
+	NpcCars.apply_paint(body, 3)
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(1.7, 1.3, 3.9)

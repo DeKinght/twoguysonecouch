@@ -64,10 +64,11 @@ func _ready() -> void:
 			heist.safe()._rpc_open()
 		elif shot == "policja":
 			heist.police._rpc_called(3.0)
-			RenderingServer.render_loop_enabled = false        # bez rysowania, inaczej minuty
+			Engine.max_physics_steps_per_frame = 120        # klatka trwa tu sekundy, inaczej minuty
 			for i in 420:
 				await get_tree().physics_frame
-			RenderingServer.render_loop_enabled = true
+			Engine.max_physics_steps_per_frame = 8
+			print("  radiowóz %s, policjanci %s" % [house.to_local(heist.police._car.global_position), heist.police._ids.map(func(i: int) -> Vector3: return house.to_local(heist.police._cop(i).global_position))])
 		elif shot == "szuka":
 			o._where = o.bed.global_position
 			o._wake(o.ped())
