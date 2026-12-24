@@ -7,7 +7,6 @@ extends RoomDecor
 ## Sypialnia: x 5,10-9,40, z 4,68-9,28. Otwór na drzwi w ścianie między nimi: x 6,50-7,70, wysoki na 2,4 m.
 
 const DIR: String = "res://assets/models/ekipa/%s.glb"
-const SHOP: String = "res://assets/models/sklep/%s.glb"
 const FLOOR: float = 4.405
 ## Zawias drzwi do sypialni (skrzydło idzie od niego w stronę -X).
 const HINGE := Vector3(7.63, 0.0, 9.48)
@@ -24,6 +23,7 @@ const SPOOL: Array = [[Vector3(0, 0.72, 0), Vector3(0.8, 0.05, 0.8)], [Vector3(0
 const PALLETS: Array = [[Vector3(0, 0.2, 0), Vector3(2.04, 0.4, 1.0)]]
 
 const DECOR: Array = [
+	[HQ, "pietro_sufit", Vector3(0, -FLOOR, 0), S, 1.0, false],
 	# --- szatnia ---
 	[DIR, "garderoba", Vector3(9.08, 0, 10.95), E, 1.0, DRESSER],
 	[DIR, "aneks", Vector3(7.28, 0, 13.77), N, 1.0, KITCHEN],

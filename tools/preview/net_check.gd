@@ -140,6 +140,29 @@ func _run() -> void:
 	await _until(func() -> bool: return door.is_open, 8.0)
 	await _sec(1.0)
 	_check("drzwi otwarte przez klienta, strona %d" % int(door.swing), door.is_open)
+	# Siedziba: gość siada na kanapie i rzuca piłką - widzi to też host.
+	var sofa: HqGadget = level.get_node("OfficeRoom").get_children().filter(func(n: Node) -> bool: return n is HqGadget and (n as HqGadget).kind == "kanapa")[0]
+	if not host:
+		me.global_position = sofa.global_position + Vector3(1.2, 0.0, 0.0)
+		me.global_position.y = 0.1
+		await _sec(0.6)
+		sofa.interact()
+	var guest: Player = me if not host else Net.get_player(mate)
+	await _until(func() -> bool: return sofa.on and guest.emotes.current == "siad", 8.0)
+	_check("gość siedzi na kanapie u obu", sofa.on and guest.emotes.current == "siad")
+	var ball: Grabbable = level.get_tree().get_nodes_in_group("home_things").filter(func(n: Node) -> bool: return (n as Grabbable).item_name == "Piłka")[0]
+	var from: Vector3 = ball.global_position
+	if not host:
+		await _sec(1.0)
+		ball.request_begin_hold(Vector3.ZERO, ball.global_position)
+	var lifted: Array = [false]
+	await _until(func() -> bool:
+		if not host:
+			ball.request_update_hold(from + Vector3.UP * 0.8)
+		lifted[0] = lifted[0] or ball.global_position.y > from.y + 0.4
+		return lifted[0], 10.0)
+	_check("piłka z garażu w rękach gościa u obu", lifted[0])
+	await _sec(1.0)
 	print("WYNIK %s: %s" % [a[0], "OK" if bad == 0 else "BŁĘDY: %d" % bad])
 	await _sec(3.0 if host else 0.5)
 	get_tree().quit(bad)

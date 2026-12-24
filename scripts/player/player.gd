@@ -1751,10 +1751,15 @@ func _apply_emote(id: String, cancelled: bool) -> void:
 		emotes.start(id)
 
 
+## Postać jest trochę większa niż jej kapsuła i oczy: przy meblach wygląda jak dorosły chłop, a kamera zostaje na swojej wysokości.
+const MODEL_SCALE: float = 1.09
+
+
 ## Postać (model ze szkieletem) dla każdego gracza. Własną widać tylko w kamerze zza auta i po cieniu.
 func _build_model() -> void:
 	_model = CharacterModel.new()
 	_model.name = "Model"
+	_model.scale = Vector3.ONE * MODEL_SCALE
 	add_child(_model)
 	var fallback: int = CharacterModel.MAIN_VARIANT if CharacterModel.MAIN_ONLY else randi() % CharacterModel.VARIANTS.size()
 	_model.setup(skin if skin >= 0 else fallback)
@@ -1788,7 +1793,7 @@ func _guide_motion() -> void:
 		return
 	_model.guided = true
 	var vy: float = velocity.y if is_local else _remote_vel.y
-	m.velocity = global_basis.inverse() * Vector3(_step_vel.x, 0.0, _step_vel.z) + Vector3.UP * (0.0 if net_on_floor else vy)
+	m.velocity = global_basis.inverse() * Vector3(_step_vel.x, 0.0, _step_vel.z) / MODEL_SCALE + Vector3.UP * (0.0 if net_on_floor else vy)
 	m.yaw = global_rotation.y
 	m.gear_in_hand = gear != null and gear.in_hand()
 	var was: Grabbable = m.item as Grabbable if is_instance_valid(m.item) else null

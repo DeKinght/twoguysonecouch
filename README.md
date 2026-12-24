@@ -29,7 +29,7 @@ ui/hud_compass.gd         Kompas u góry: ikonki Siedziby, odbioru, dostawy i bu
 ```
 
 ## Sterowanie
-WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, R (trzymaj) + mysz obracanie trzymanej rzeczy (kółko: przechył), PPM (przytrzymaj i puść, trzymając mebel) rzut, kółko myszy odległość, 1/2 sprzęt z kieszeni, G wyrzuć sprzęt, F popchnij kumpla, X padnij, H (trzymaj) koło emotek, Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran.
+WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, R (trzymaj) + mysz obracanie trzymanej rzeczy (kółko: przechył), PPM (przytrzymaj i puść, trzymając mebel) rzut, kółko myszy odległość, 1/2 sprzęt z kieszeni, G wyrzuć sprzęt, F popchnij kumpla, X padnij, H (trzymaj) koło emotek, T odbierz telefon, Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran.
 
 Auto: E patrząc na drzwi kabiny = wsiądź (kierowca po lewej, pasażer po prawej), E patrząc na tył paki = otwórz/zamknij
 (otwarte drzwi robią za rampę). W aucie: W gaz, S hamulec / wsteczny,
@@ -195,7 +195,7 @@ eksport: `tools/blender/export_hq_building.py`): hala z bramą rolowaną i antre
 Wygląd z zewnątrz powstaje krokami: `tools/blender/hq_v7_roof.py` ... `hq_v22_yard.py`, każdy skrypt bierze
 poprzedni plik `siedziba_vN.blend` i zapisuje następny (dach, blacha, front, dach hali, biuro, schody pożarowe,
 okna w siatkę, przybudówka i rury, sprzęt na dachach, barierki i obramowania, wyciągnik i drabina, wnętrze, lampy, instalacje, podwórko). Tekstury: `assets/textures/hq_ext/`. Klatki z butlami: `tools/blender/gas_cage.py`, kaseta przełącznika bramy: `tools/blender/gate_switch.py`.
-Meble i rzeczy na placu stoją w scenie `scenes/levels/hq_layout.tscn` (w `hq.tscn` węzeł `Layout`;
+Plac, biurko z komputerem i warsztat stoją w scenie `scenes/levels/hq_layout.tscn` (w `hq.tscn` węzeł `Layout`;
 sekcje: Ground, Building, Yard, Office, Workshop, Garden). Drzwi i bramę z modelu, światła pod lampami modelu i rampy na schodach
 robi kod (`hq_level.gd`) przy starcie - w edytorze ich nie widać.
 - **Przesuwanie**: W / E / R (przesuń / obróć / skaluj), Ctrl = przyciąganie. Przy meblach w środku
@@ -214,6 +214,25 @@ robi kod (`hq_level.gd`) przy starcie - w edytorze ich nie widać.
 - **Komputer ze zleceniami** działa w monitorze o nazwie `PCMonitor` (przesuń biurko z monitorem,
   a komputer pojedzie razem z nim). Kolizję budynku kod robi sam z siatki `HQBuilding`.
 - Nazwy przedmiotów (`Decor12`, `Karton3`) muszą być unikalne - sieć rozpoznaje je po ścieżce.
+
+### Okleiny busa
+Projekty mają drugą warstwę ozdób w `tools/liveries/polish.py`. Jeden obrazek (2560 x 4860) opisuje całe auto: boki, dach z maską, przód i tył; rzutuje go `shaders/player_van.gdshader`. Przezroczyste
+miejsca pokazują lakier z warsztatu. Projekty: `tools/liveries/designs.py` (pomoce i wymiary: `kit.py`), składanie: `make.py` (Chromium).
+Postacie to modele z gry sfotografowane przez `livery_art.tscn` i przerobione na komiks przez `cel.py`. Podgląd i miniatury do
+warsztatu: `livery_view.tscn`. Nową okleinę dopisuje się na KOŃCU listy "livery" w `UpgradeCatalog`: numer jest w zapisie gry.
+
+### Pokoje, rzeczy do noszenia i interakcje
+Wystrój pokoi jest w tabelach w kodzie (`RoomDecor`): `office_room.gd` (biuro), `bath_room.gd` (łazienka), `garage_room.gd` (warsztat),
+`shop_room.gd`, `staff_room.gd`. Modele: `tools/furniture/hq.py` -> `assets/models/siedziba`, tabliczki: `tools/textures/posters.py`.
+- **LOOSE** = rzeczy do noszenia i rzucania (bez wartości, więc bez szkód). Po zleceniu wracają na miejsce (`RoomDecor.bring_home`).
+- **GADGETS** = rzeczy na E (`hq_gadget.gd`, spis w `KINDS`): dźwięk, efekt i czynność postaci. Czynności to emotki spoza koła
+  (`Emotes.USES`, pozy w `worker_emotes.gd`, rekwizyty w `emote_use.gd`). Podgląd klatek: `use_sheet.tscn`.
+- **Kosz w garażu** liczy punkty (`GarageRoom`): 2, a z daleka 3.
+- **Drzwi biura na podwórko** działają jak brama: zamknięte bez zlecenia i muszą być zamknięte, żeby je zakończyć.
+- **Szyldy** "2 Guys 1 Couch": grafika `tools/textures/firma.py` (scenka: `poster_art.tscn -- <katalog> logo`), modele `szyld_*`.
+- **Światło**: `hq_level.gd` `_light_rooms`. Nieruchome meble i ściany rzucają jeden wspólny cień (`RenderTuning.merge_shadow`), a zaparkowane
+  auta zasypiają (`Van._parked`). Cokolwiek rusza się bez przerwy przy lampie, kosztuje tysiące rysowań na klatkę.
+- Test całości (przejścia, wystające modele, interakcje, drzwi, kosz): `tools/preview/hq_check.tscn`.
 
 ## Komputer ze zleceniami (Siedziba)
 Lewy monitor na biurku (`scripts/interact/job_computer.gd`, ekran `ui/computer_screen.gd`). E = kamera podjeżdża
@@ -255,6 +274,15 @@ Nowe pojawiają się po spaniu. Tablica jest w zapisie firmy (`Company.board`).
   rozsyła stan klientom); `hud_text()` dla HUD.
 - `JobComputer`: przyjęcie, warunki zakończenia (`finish_blocker()`), rozliczenie (`job_finished`).
 - Wypłata trafia na konto firmy (`Company`).
+
+## Telefon służbowy (`scripts/jobs/job_calls.gd`, `call_catalog.gd`, `ui/hud_phone.gd`)
+W trakcie zlecenia do 3 razy dzwoni ktoś z fuchą. **T** odbiera (dowolny gracz), nieodebrany nic nie kosztuje.
+- **Rodzaje** (`CallCatalog.KINDS`): pilna rzecz, paczka po drodze, klakson pod oknem, wspólny taniec, trzy numery, zakład
+  z konkurencją (przegrany kosztuje), jazda bez dzwona. Host dzwoni tylko z tym, co da się w tej chwili zrobić (`JobCalls._prepare`).
+- **Nowa kwestia** = wiersz w `CallCatalog.OFFERS`. Nowy rodzaj: wpis w `KINDS`, warunek w `_prepare` i liczenie w `_track`.
+- Zarobek trafia do rozliczenia (`compute_result`, "calls"). Cel w mieście: `CallMarker` i różowa ikona na kompasie.
+- Portrety: `tools/ui/telefon.py`, dźwięki: `tools/audio/phone_sounds.py`. Testy: `call_check -- <port>` (sam),
+  `call_check -- <port> host|join` (dwa procesy), zdjęcia: `call_view -- <katalog> <port>`.
 
 ## Dni, kredyt i bank (`scripts/core/company.gd`, `ui/computer/bank_app.gd`, `ui/loan_screen.gd`)
 Cel gry: spłacić 100 000 zł kredytu. Dzień kończy tylko sen: E przy łóżku w pokoju pracowniczym (`Bed`),

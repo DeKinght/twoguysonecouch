@@ -258,6 +258,7 @@ func stats() -> Dictionary:
 			"delivered_value": delivered_value, "placed_value": placed_value,
 			"theft": loot.outcome if loot != null else {},
 			"stunts": stunts().stats() if stunts() != null else {},
+			"calls": calls().stats() if calls() != null else {},
 			"police": police().fined if police() != null else 0}
 
 
@@ -269,6 +270,11 @@ func loot_tracker() -> LootTracker:
 ## Numery i zakłady szefa (StuntWatch) albo null.
 func stunts() -> StuntWatch:
 	return get_node_or_null("Stunts") as StuntWatch
+
+
+## Telefon służbowy (JobCalls) albo null.
+func calls() -> JobCalls:
+	return get_node_or_null("Calls") as JobCalls
 
 
 ## Radiowozy (PoliceWatch) albo null, gdy towar jest legalny.

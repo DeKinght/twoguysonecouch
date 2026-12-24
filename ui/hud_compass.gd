@@ -19,9 +19,9 @@ const WIDTH_FRACTION: float = 1.0 / 3.0
 const MIN_WIDTH: float = 320.0
 const MAX_WIDTH: float = 760.0
 ## Bliżej niż tyle metrów (w poziomie) kierunek nic nie mówi - ikonka znika.
-const HIDE_NEAR: Dictionary = {"hq": 0.0, "pickup": 7.0, "delivery": 7.0, "delivery2": 7.0, "van": 3.0, "thief": 0.0, "rival": 9.0}
+const HIDE_NEAR: Dictionary = {"hq": 0.0, "pickup": 7.0, "delivery": 7.0, "delivery2": 7.0, "van": 3.0, "thief": 0.0, "rival": 9.0, "call": 4.0}
 ## Kolejność rysowania (później = na wierzchu, gdy ikonki na siebie wchodzą).
-const KINDS: Array[String] = ["hq", "pickup", "delivery", "delivery2", "van", "rival", "thief"]
+const KINDS: Array[String] = ["hq", "pickup", "delivery", "delivery2", "van", "rival", "thief", "call"]
 const COLORS: Dictionary = {
 	"hq": Color("f2a541"),        # karton / firma
 	"pickup": Color("5fa8ff"),    # dom klienta
@@ -30,6 +30,7 @@ const COLORS: Dictionary = {
 	"van": Color("ffd23f"),       # bus
 	"thief": Color("e8352b"),     # złodziej z łupem (PedThief)
 	"rival": Color("e8352b"),     # bus konkurencji (RivalCrew)
+	"call": Color("ff7ac8"),      # cel telefonu (JobCalls)
 }
 
 var player: Node   ## lokalny Player (do sprawdzania, czy siedzi w busie)
@@ -47,7 +48,7 @@ func _ready() -> void:
 	offset_top = TOP_MARGIN
 	offset_bottom = TOP_MARGIN + BAR_HEIGHT
 	for kind: String in KINDS:
-		_icons[kind] = UITheme.hud_icon("compass_" + kind.trim_suffix("2"))
+		_icons[kind] = load("res://assets/ui/telefon/cel.svg") if kind == "call" else UITheme.hud_icon("compass_" + kind.trim_suffix("2"))
 		_state[kind] = {"x": 0.0, "scale": 1.0, "alpha": 0.0}
 	get_viewport().size_changed.connect(_fit_width)
 	_fit_width()
@@ -130,6 +131,9 @@ func _find_targets() -> Dictionary:
 			break
 	if van != null and van != in_van:
 		out["van"] = van.global_position
+	var calls := JobCalls.of(get_tree())
+	if calls != null and calls.spot != Vector3.INF:
+		out["call"] = calls.spot
 	var peds := PedestrianManager.instance
 	if peds != null and is_instance_valid(peds) and peds.thief != null:
 		var t: Variant = peds.thief.target_position()

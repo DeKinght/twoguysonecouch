@@ -19,6 +19,7 @@ func _ready() -> void:
 	_bind_key("camera_toggle", KEY_V)
 	_bind_key("notes", KEY_TAB)
 	_bind_key("emote", KEY_H)
+	_bind_key("phone", KEY_T)  # telefon służbowy (HudPhone)
 	_bind_key("rotate", KEY_R)  # przytrzymaj: mysz obraca trzymaną rzecz (Grabber)
 	_bind_key("pocket_1", KEY_1)  # kieszenie na sprzęt (GearHands)
 	_bind_key("pocket_2", KEY_2)

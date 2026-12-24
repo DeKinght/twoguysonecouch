@@ -204,6 +204,8 @@ func _physics_process(delta: float) -> void:
 	if multiplayer.is_server():
 		if global_position.y < FALL_Y:
 			_server_reset_position()
+		if _parked(delta):
+			return
 		if _flip_t >= 0.0:
 			_server_flip_step(delta)
 		else:
@@ -224,8 +226,10 @@ func _physics_process(delta: float) -> void:
 			global_transform = Transform3D(Basis(net_rotation), net_position)
 		else:
 			var t: float = 1.0 - exp(-18.0 * delta)
-			global_position = global_position.lerp(net_position, t)
-			global_basis = Basis(global_basis.get_rotation_quaternion().slerp(net_rotation, t))
+			var turn: Quaternion = global_basis.get_rotation_quaternion()
+			if global_position.distance_squared_to(net_position) > 0.000001 or turn.angle_to(net_rotation) > 0.0005:
+				global_position = global_position.lerp(net_position, t)
+				global_basis = Basis(turn.slerp(net_rotation, t))
 		_client_wheel_visuals(delta)
 	_place_forks(delta)
 	_hold_ragdolls(delta)
@@ -448,6 +452,21 @@ func _server_forks(delta: float) -> void:
 
 ## Widły na wysokość z net_fork (u klienta płynnie). Ciało kinematyczne - przesunięte
 ## podnosi to, co na nim leży.
+func _hold_still(on: bool) -> void:
+	_held = on
+	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	freeze = on
+
+
+## Bus jedzie prosto na zaparkowany wózek: ma się dać go przesunąć.
+func _bumper_near() -> bool:
+	for node: Node in get_tree().get_nodes_in_group("vehicles"):
+		var other := node as Van
+		if other != self and other != null and other.linear_velocity.length() > 0.5 and other.global_position.distance_to(global_position) < 9.0:
+			return true
+	return false
+
+
 func _place_forks(delta: float) -> void:
 	if _forks == null:
 		return
@@ -462,7 +481,10 @@ func _place_forks(delta: float) -> void:
 	var tilt: float = FORK_TILT * clampf((_fork_vis - FORK_MIN - FORK_SLIPPERY) / 0.12, 0.0, 1.0)
 	var pivot := Vector3(0.0, BLADE_BOTTOM, CARRIAGE_Z) * _k
 	var rot := Basis(Vector3.RIGHT, -tilt)
-	_forks.transform = Transform3D(rot, pivot - rot * pivot + Vector3(0.0, _fork_vis * _k, 0.0))
+	var pose := Transform3D(rot, pivot - rot * pivot + Vector3(0.0, _fork_vis * _k, 0.0))
+	if delta > 0.0 and pose.is_equal_approx(_forks.transform):
+		return   # przesuwanie kształtów w miejscu i tak budzi wózek (Van._parked)
+	_forks.transform = pose
 	var proxy_on: bool = _fork_vis > FORK_MIN + PROXY_FROM
 	for entry: Array in _fork_proxy:
 		var cs := entry[0] as CollisionShape3D

@@ -21,6 +21,8 @@ const LIST: Array[Dictionary] = [
 	{"id": "fart", "name": "Pierd", "fx": "EmoteFart"},
 	{"id": "nose", "name": "Dłubanie", "fx": "EmoteNose"},
 ]
+## Czynności przy rzeczach w Siedzibie (HqGadget) - te same emotki, ale bez miejsca w kole.
+const USES: Array[String] = ["mycie", "suszenie", "kubek", "kawa", "siad", "tron", "prysznic", "lustro"]
 const SOUND_DIR: String = "res://assets/audio/emotes/"
 ## Dźwięki powtarzane (łyki) - za każdym razem trochę inna wysokość.
 const RANDOM_PITCH: Array[String] = ["gulp", "bill", "clap", "fart", "pop"]
@@ -80,6 +82,8 @@ func wheel_open() -> bool:
 
 
 static func is_ready(id: String) -> bool:
+	if id in USES:
+		return true
 	for e: Dictionary in LIST:
 		if e["id"] == id:
 			return e.has("fx")
@@ -129,6 +133,10 @@ func start(id: String) -> void:
 		if e["id"] == id:
 			var script: Script = fx_script(e["fx"])
 			_fx = script.new() as EmoteFx if script != null else null
+	if id in USES:
+		_fx = EmoteUse.new()
+		(_fx as EmoteUse).id = id
+		_fx.length = WorkerEmotes.LENGTHS[id]
 	if _fx != null:
 		_fx.model = model
 		_fx.sound = _play_sound

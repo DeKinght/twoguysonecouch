@@ -42,6 +42,7 @@ static var _hud_theme: Theme = null
 const HUD_DIR: String = "res://assets/ui/hud/"
 const HUD_FONT_PATH: String = "res://assets/ui/fonts/hud.ttf"   ## Baloo 2 (OFL)
 const INK: Color = Color("1d1a24")        ## obrysy, cienie, tekst na jasnym
+const HUD_CASE: Color = Color("4a4468")   ## ciemna obudowa: komórka, pasek klawiszy, kieszenie
 const HUD_YELLOW: Color = Color("ffd23f")
 const HUD_GREEN: Color = Color("5fd068")
 const HUD_RED: Color = Color("ff4d3d")
@@ -110,8 +111,8 @@ static func menu_theme() -> Theme:
 
 
 ## Motyw HUD-a w grze: wspólny motyw + okrągła gruba czcionka i "naklejki" (CartoonBox).
-## Warianty paneli: CartoonPanel (biały), CartoonYellow, CartoonGreen, CartoonRed, HelpPanel
-## (ciemny, pasek skrótów); KeyCap + KeyLabel (klawisz); HudSmallLabel (dopiski), HudLightLabel
+## Warianty paneli: CartoonPanel (kremowy), CartoonYellow, CartoonGreen, CartoonRed, HelpPanel
+## (ciemny, pasek skrótów); HudSmallLabel (dopiski), HudLightLabel
 ## (jasny tekst na ciemnym / czerwonym).
 static func hud_theme() -> Theme:
 	if _hud_theme != null:
@@ -132,24 +133,13 @@ static func hud_theme() -> Theme:
 	t.set_type_variation("HudLightLabel", "Label")
 	t.set_color("font_color", "HudLightLabel", Color.WHITE)
 
-	for v: Array in [["CartoonPanel", Color.WHITE], ["CartoonYellow", HUD_YELLOW],
+	for v: Array in [["CartoonPanel", Color("fff6e2")], ["CartoonYellow", HUD_YELLOW],
 			["CartoonGreen", HUD_GREEN], ["CartoonRed", HUD_RED]]:
 		t.set_type_variation(v[0], "PanelContainer")
 		t.set_stylebox("panel", v[0], CartoonBox.make(v[1]))
 
 	t.set_type_variation("HelpPanel", "PanelContainer")
-	var help := _flat(Color(INK, 0.78), 12)
-	help.content_margin_left = 12
-	help.content_margin_right = 12
-	help.content_margin_top = 6
-	help.content_margin_bottom = 6
-	t.set_stylebox("panel", "HelpPanel", help)
-
-	t.set_type_variation("KeyCap", "PanelContainer")
-	t.set_stylebox("panel", "KeyCap", CartoonBox.make(HUD_YELLOW, 8, 3, 3.0, 8.0, 0.0))
-	t.set_type_variation("KeyLabel", "Label")
-	t.set_font_size("font_size", "KeyLabel", 17)
-	t.set_color("font_color", "KeyLabel", INK)
+	t.set_stylebox("panel", "HelpPanel", CartoonBox.make(HUD_CASE, 20, 4, 5.0, 16.0, 6.0))
 	_hud_theme = t
 	return t
 

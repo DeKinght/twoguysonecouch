@@ -1,5 +1,5 @@
 """Plakaty: Siedziba (sklep BHP, pokój ekipy) -> assets/textures/wnetrza/plakaty.png (5 x 3 pola po 800 x 1200 px na 4096 x 4096)
-oraz tabliczki sklep.png i ekipa.png (4 x 4 pola po 1024 px).
+oraz tabliczki sklep.png, ekipa.png i siedziba.png (4 x 4 pola po 1024 px).
 
     python tools/textures/posters.py [początek nazwy podglądów]
 Scenki z modeli gry: tools/textures/plakaty/*.png (tools/preview/poster_art.gd); tu dostają kontur, raster, napisy i papier po przejściach.
@@ -580,17 +580,83 @@ EKIPA = {
 }
 
 
+def mapa():
+    """Plan miasta z trasą wyrysowaną flamastrem."""
+    im = Image.new("RGB", (SW, SH), (232, 222, 190)); d = ImageDraw.Draw(im); r = random.Random(4)
+    xs, ys = [90, 320, 560, 830, 1080, 1360], [80, 270, 480, 700, 900]
+    for i in range(-1, len(xs)):
+        for j in range(-1, len(ys)):
+            x0, x1 = (xs[i] + 26 if i >= 0 else -20), (xs[i + 1] - 26 if i + 1 < len(xs) else SW + 20)
+            y0, y1 = (ys[j] + 26 if j >= 0 else -20), (ys[j + 1] - 26 if j + 1 < len(ys) else SH + 20)
+            kind = r.random()
+            d.rounded_rectangle([x0, y0, x1, y1], 16, fill=(150, 186, 118) if kind < .22 else (214, 178, 126) if kind < .6 else (206, 160, 120), outline=INK, width=5)
+            if kind < .22:
+                for _ in range(7):
+                    a, b = r.uniform(x0 + 24, max(x0 + 25, x1 - 24)), r.uniform(y0 + 24, max(y0 + 25, y1 - 24)); d.ellipse([a - 17, b - 17, a + 17, b + 17], fill=(98, 146, 84), outline=INK, width=4)
+            else:
+                a = x0 + 16
+                while a < x1 - 50:
+                    w = r.randint(44, 84); d.rectangle([a, y0 + 14, min(a + w, x1 - 14), y0 + 62], fill=r.choice([(196, 84, 62), (90, 128, 156), (240, 214, 150)]), outline=INK, width=4); a += w + 12
+    d.polygon([(SW, SH), (SW - 330, SH), (SW - 210, SH - 120), (SW - 60, SH - 190), (SW, SH - 260)], fill=(106, 166, 190)); d.line([(SW - 330, SH), (SW - 210, SH - 120), (SW - 60, SH - 190), (SW, SH - 260)], fill=INK, width=6)
+    way = [(xs[0], ys[3]), (xs[2], ys[3]), (xs[2], ys[1]), (xs[4], ys[1]), (xs[4], ys[2])]
+    for a, b in zip(way, way[1:]):
+        n = int(math.dist(a, b) / 34)
+        for i in range(0, n, 2):
+            q = lambda t: (a[0] + (b[0] - a[0]) * t / n + 4 * math.sin(t), a[1] + (b[1] - a[1]) * t / n + 4 * math.cos(t * 2)); d.line([q(i), q(i + 1.2)], fill=RED, width=15)
+    for (x, y), t, c in ((way[0], "MY", TEAL), (way[-1], "KLIENT", RED)):
+        d.polygon([(x - 26, y - 44), (x + 26, y - 44), (x, y + 6)], fill=INK); d.ellipse([x - 42, y - 112, x + 42, y - 28], fill=c, outline=INK, width=8); d.ellipse([x - 13, y - 83, x + 13, y - 57], fill=CREAM)
+        word(im, (x + (104 if t == "MY" else 0), y - (76 if t == "MY" else 146)), t, "komiks", 78, CREAM, 300, stroke=9)
+    word(im, (SW * .27, 122), "MIASTO", "plakat", 104, INK, 420, stroke=0); word(im, (SW * .58, SH - 120), "tu nie skręcać (kury)", "pedzel", 74, RED, 560, rot=-3)
+    return paper(im, 31, .9)
+
+
+def plan_dnia():
+    """Suchościeralna: plan dnia pisany w pośpiechu."""
+    im = Image.new("RGB", (SW, SH), (240, 242, 240)); d = ImageDraw.Draw(im)
+    word(im, (SW * .5, 78), "PLAN NA DZIŚ", "pedzel", 130, BLUE, 900); d.line([(260, 140), (SW - 250, 148)], fill=BLUE, width=8)
+    for i, (t, c, done) in enumerate((("wstać", GREEN, 1), ("kawa", GREEN, 1), ("druga kawa", GREEN, 1), ("znaleźć kluczyki", RED, 0), ("robota", INK, 0))):
+        y = 218 + i * 92; d.rectangle([96, y - 30, 154, y + 28], outline=INK, width=8)
+        if done:
+            d.line([(104, y - 4), (124, y + 22), (172, y - 48)], fill=GREEN, width=13, joint="curve")
+        word(im, (430, y), t, "pedzel", 88, c, 480)
+    d.rectangle([800, 330, 1230, 520], outline=INK, width=9); d.rectangle([1120, 390, 1330, 520], outline=INK, width=9); d.rounded_rectangle([860, 250, 1160, 330], 20, fill=(206, 90, 60), outline=INK, width=8)
+    for x in (900, 1230):
+        d.ellipse([x - 46, 480, x + 46, 572], fill=(240, 242, 240), outline=INK, width=10)
+    word(im, (1050, 640), "da się? da się.", "pedzel", 88, RED, 520, rot=4)
+    return im
+
+
+SIEDZIBA = {
+    0: lambda: plate([("ŁAZIENKA", "gruby", 260, INK, .24), ("zajęte = śpiewać", "pismo", 126, RED, .50), ("wolne = też można", "pedzel", 104, INK, .78)], YEL, "blacha", None, 3),
+    1: lambda: plate([("SPŁUCZ!", "komiks", 330, RED, .28), ("Zenek, naprawdę.", "pedzel", 150, INK, .58), ("wszyscy wiemy, że to ty", "pedzel", 104, BLUE, .81)], WHITE, "papier", None, 5),
+    2: lambda: plate([("MYJ ŁAPY", "gruby", 270, CREAM, .24), ("po robocie", "wysoki", 150, YEL, .52), ("i przed kanapką", "wysoki", 150, YEL, .72)], TEAL, "blacha", None, 8),
+    3: lambda: plate([("PRYSZNIC", "wojsko", 220, CREAM, .23), ("max 5 minut", "wysoki", 170, YEL, .50), ("ciepła woda dla odważnych", "pedzel", 104, CREAM, .77)], BLUE, "blacha", None, 10),
+    4: lambda: plate([("BIURO", "gruby", 330, YEL, .28), ("szef zaraz wróci", "pismo", 130, CREAM, .58), ("(od 2009 roku)", "pedzel", 104, CREAM, .80)], NAVY, "blacha", None, 12),
+    5: mapa,
+    6: lambda: plate([("PRACOWNIK", "plakat", 170, RED, .18), ("MIESIĄCA", "plakat", 170, RED, .37), ("Zenek", "pismo", 170, INK, .62), ("(innych nie było)", "pedzel", 96, INK, .84)], YEL, "papier", ("chrapie", 560, .19, .60), 14),
+    7: lambda: plate([("DYPLOM", "kino", 230, (120, 70, 30), .22), ("za wniesienie pianina", "pismo", 116, INK, .47), ("na czwarte piętro", "pismo", 116, INK, .63), ("i zniesienie, bo zły blok", "pedzel", 92, RED, .83)], (246, 232, 196), "papier", None, 16),
+    8: lambda: plate([("DNI BEZ WYPADKU:", "wysoki", 190, CREAM, .19), ("0", "plakat", 430, YEL, .55), ("rekord: pół", "pedzel", 116, CREAM, .87)], GREEN, "blacha", None, 18),
+    9: lambda: plate([("KLUCZYKI", "szablon", 250, INK, .30), ("wisiały tu wczoraj", "pedzel", 130, RED, .66)], YEL, "blacha", None, 20),
+    10: lambda: plate([("DWÓCH GOŚCI", "gruby", 230, YEL, .20), ("JEDNA KANAPA", "gruby", 210, CREAM, .83)], RED, "blacha", ("kanapa", 380, .5, .51, 760, 1), 22),
+    11: lambda: plate([("WARSZTAT", "wojsko", 240, YEL, .26), ("jak nie da się naprawić,", "pedzel", 112, CREAM, .58), ("to da się przykryć taśmą", "pedzel", 112, CREAM, .77)], SLATE, "blacha", None, 24),
+    12: lambda: plate([("KOSZ", "komiks", 330, YEL, .27), ("kto nie trafi, ten zmywa", "pedzel", 126, CREAM, .60), ("faule dozwolone", "wysoki", 110, CREAM, .81)], ORANGE, "blacha", None, 26),
+    13: lambda: plate([("KASK NA GŁOWĘ", "szablon", 200, INK, .23), ("albo głowa w kask", "pismo", 126, RED, .52), ("byle razem", "pedzel", 110, INK, .77)], YEL, "blacha", ("kask", 540, .19, .60), 28),
+    14: plan_dnia,
+    15: lambda: plate([("PAPIER", "gruby", 270, RED, .24), ("3 listki na osobę", "wysoki", 150, INK, .52), ("(kanapa: 2 listki)", "pedzel", 110, BLUE, .77)], WHITE, "papier", None, 30),
+}
+
+
 def _one(i):
     return np.asarray(LIST[i]().resize((800, 1200), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.2, 60, 2)))
 
 
 def _sign(k):
-    return k, np.asarray((SKLEP if k[0] == "sklep" else EKIPA)[k[1]]().resize((983, 655), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.2, 50, 2)))
+    return k, np.asarray({"sklep": SKLEP, "ekipa": EKIPA, "siedziba": SIEDZIBA}[k[0]][k[1]]().resize((983, 655), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.2, 50, 2)))
 
 
 def main():
     from multiprocessing import Pool
-    keys = [("sklep", i) for i in SKLEP] + [("ekipa", i) for i in EKIPA]
+    keys = [("sklep", i) for i in SKLEP] + [("ekipa", i) for i in EKIPA] + [("siedziba", i) for i in SIEDZIBA]
     with Pool(4) as p:
         cells = p.map(_one, range(len(LIST)), 1)
         signs = p.map(_sign, keys, 1)
@@ -601,7 +667,7 @@ def main():
     where = ROOT / "assets/textures/wnetrza"
     Image.fromarray(out).save(where / "plakaty.png")
     view = [Image.fromarray(out[:3648, :4080]).resize((2040, 1824), Image.LANCZOS)]
-    for name in ("sklep", "ekipa"):
+    for name in ("sklep", "ekipa", "siedziba"):
         o = np.zeros((4096, 4096, 3), "u1") + 200
         for (n, i), c in signs:
             if n == name:

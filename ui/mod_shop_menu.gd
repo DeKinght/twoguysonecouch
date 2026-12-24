@@ -711,6 +711,7 @@ func _fill_row(row: Control, item: Dictionary, selected: bool) -> void:
 	row.add_theme_stylebox_override("panel", _style(UITheme.PRIMARY if selected else Color(0.1, 0.085, 0.15, 0.9), 0, 14))
 	label.text = item["label"]
 	icon.texture = item.get("icon")
+	icon.custom_minimum_size.x = 38.0
 	icon.visible = icon.texture != null
 	swatch.visible = false
 	badge.texture = null
@@ -737,7 +738,9 @@ func _fill_row(row: Control, item: Dictionary, selected: bool) -> void:
 			swatch.color = color
 		var livery: String = (info["mods"] as Dictionary).get("=livery", "")
 		if livery != "":
-			icon.texture = load(livery)  # miniatura okleiny
+			# Mały bus w okleinie: sama okleina to 16 MB, nie wczytujemy wszystkich naraz.
+			icon.texture = load(livery.get_base_dir() + "/icons/" + livery.get_file().trim_prefix("livery_"))
+			icon.custom_minimum_size.x = 66.0
 			icon.visible = true
 		if Company.equipped_level(cat_id) == lvl:
 			badge.texture = load("res://assets/ui/hud/icon_check.png")

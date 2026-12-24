@@ -128,6 +128,73 @@ static func add_room_light(house: Node3D, inside: AABB) -> void:
 	house.add_child(probe)
 
 
+## Nieruchome rzeczy pod `root` rzucają cień jedną wspólną, uproszczoną bryłą zamiast setek osobnych siatek: każda lampa
+## rysuje sześć stron, a mebel ma 5-12 materiałów. Rzeczy mniejsze niż SHADE_FROM w ogóle nie rzucają cienia.
+const SHADE_FROM: float = 0.3
+const SHADE_LOD: float = 0.02      ## dopuszczalne uproszczenie kształtu [m]
+static var _shade: Dictionary = {}   ## siatka -> wierzchołki trójkątów uproszczonej wersji
+
+
+static func merge_shadow(root: Node3D, parts: Array[MeshInstance3D]) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var points := PackedVector3Array()
+	var to_root: Transform3D = root.global_transform.affine_inverse()
+	for mi: MeshInstance3D in parts:
+		if mi.mesh == null or mi.cast_shadow in [GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY]:
+			continue
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var xf: Transform3D = to_root * mi.global_transform
+		if (xf * mi.get_aabb()).get_longest_axis_size() >= SHADE_FROM:
+			points.append_array(xf * _shade_points(mi.mesh))
+	if points.is_empty():
+		return
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var solid := StandardMaterial3D.new()
+	solid.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mesh.surface_set_material(0, solid)
+	var one := MeshInstance3D.new()
+	one.name = "Cien"
+	one.mesh = mesh
+	one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	root.add_child(one)
+
+
+## Trójkąty najprostszej wersji siatki (LOD z importu), która jeszcze trzyma kształt.
+static func _shade_points(mesh: Mesh) -> PackedVector3Array:
+	if _shade.has(mesh):
+		return _shade[mesh]
+	var out := PackedVector3Array()
+	for s in mesh.get_surface_count():
+		if mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
+			continue
+		var verts: PackedVector3Array = mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+		var index := PackedInt32Array()
+		var best := PackedByteArray()
+		for lod: Dictionary in RenderingServer.mesh_get_surface(mesh.get_rid(), s).get("lods", []):
+			if float(lod["edge_length"]) <= SHADE_LOD:
+				best = lod["index_data"]
+		if best.is_empty():
+			var raw: Variant = mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX]
+			index = raw if raw != null else PackedInt32Array(range(verts.size()))
+		elif verts.size() > 65536:
+			index = best.to_int32_array()
+		else:
+			index.resize(best.size() / 2)
+			for i in index.size():
+				index[i] = best.decode_u16(i * 2)
+		var at: int = out.size()
+		out.resize(at + index.size())
+		for i in index.size():
+			out[at + i] = verts[index[i]]
+	_shade[mesh] = out
+	return out
+
+
 ## Drobne obiekty (do `max_size` m) w prostokącie `inside` (lokalnie względem `root`)
 ## dostają warstwę wnętrz. Meble do noszenia zostają - wyniesione na dwór muszą mieć cień.
 static func mark_interior(root: Node3D, inside: AABB, max_size: float = 2.6) -> int:

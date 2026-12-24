@@ -33,6 +33,7 @@ const ACTIONS: Array = [
 	["fork_down", "Widły w dół (wózek widłowy)"],
 	["notes", "Notes ze zleceniem"],
 	["emote", "Emotki (trzymaj - koło)"],
+	["phone", "Odbierz telefon służbowy"],
 ]
 
 const KEY_NAMES: Dictionary = {
