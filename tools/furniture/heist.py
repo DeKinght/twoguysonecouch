@@ -544,11 +544,6 @@ def strip_nose(c):
     return ((c[:, 2] > .135) & (np.abs(c[:, 0]) < .075) & (c[:, 1] < -.095) & (c[:, 1] > -.225)) | ((c[:, 2] > .115) & (np.abs(c[:, 0]) < .19) & (c[:, 1] < -.18) & (c[:, 1] > -.30)) | (c[:, 1] < -.315)
 
 
-def _slit(n=56):
-    """Otwór na oczy: łagodny, lekko zawadiacki kształt maski."""
-    t = np.linspace(0, TAU, n, endpoint=False); x = .136 * np.sign(np.cos(t)) * np.abs(np.cos(t)) ** .72; return np.stack([x, -.042 + .041 * np.sign(np.sin(t)) * np.abs(np.sin(t)) ** .80 + .55 * x * x - .010 * np.exp(-(x / .026) ** 2) * np.sign(np.sin(t))], 1)
-
-
 def _mouth(n=60):
     """Jeden otwór na nos i wąsy: u góry wąski na nos, niżej szeroki na całe wąsy i brodę."""
     p = [(0, -.100), (.044, -.106), (.068, -.136), (.084, -.170), (.124, -.198), (.146, -.232), (.128, -.264), (.072, -.283), (0, -.288)]; p = p + [(-x, y) for x, y in p[-2:0:-1]]; c = cat([(*q, 0) for q in p], 8, True)[:, :2]; return c[np.linspace(0, len(c), n, endpoint=False).astype(int)]
@@ -581,25 +576,16 @@ def oczy_robotnika(g):
     _eyes(g, Fit("robotnik_glowa", strip_nose), V(0, -.120, -.010))
 
 
-def _mask(g, kind="rondo"):
-    """Kominiarka na głowę robotnika: gęsta dzianina po kształcie czaszki, otwór na oczy, drugi na nos i wąsy, gruby golf na szyi.
-    kind: rondo = grube zawinięcie nasunięte na oczy (tak jak kask zasłania je na co dzień), oczy = otwór z oczami w kolorach gracza, pusto = sam otwór."""
-    fit = Fit("robotnik_glowa", strip_nose); c = V(0, -.120, -.010); n, m = 144, 84; az = np.linspace(0, TAU, n, endpoint=False); E = np.radians(np.linspace(-50, 90, m + 1)); D = dirs((0, 1, 0), az[None], E[:, None]); raw = fit.ray(c, D); hard = np.where(np.isnan(raw), 0, raw); q = np.pad(np.concatenate([raw[:, -2:], raw, raw[:, :2]], 1), ((2, 2), (0, 0)), "edge"); raw = np.where(np.isnan(raw), raw, np.nanmedian(np.stack([q[2 + a:2 + a + m + 1, 2 + b:2 + b + n] for a in range(-2, 3) for b in range(-2, 3)]), 0)); base = ease(raw, 1, 3)
-    ear = np.exp(-((np.abs(np.sin(az)) - 1) / .10) ** 2)[None] * np.exp(-((E[:, None] + .10) / .42) ** 2); R = base.copy()                     # uszy: jedno łagodne wybrzuszenie zamiast odcisku małżowiny
-    for _ in range(16):
-        q = np.pad(np.concatenate([R[:, -1:], R, R[:, :1]], 1), ((1, 1), (0, 0)), "edge"); R = np.maximum(R, (1 - ear) * R + ear * ((q[:-2, 1:-1] + q[2:, 1:-1] + q[1:-1, :-2] + q[1:-1, 2:]) / 4 + .0008))
-    for _ in range(14):
-        q = np.pad(np.concatenate([R[:, -1:], R, R[:, :1]], 1), ((1, 1), (0, 0)), "edge"); R = (q[:-2, 1:-1] + q[2:, 1:-1] + q[1:-1, :-2] + q[1:-1, 2:] + 2 * R) / 6
-    R = np.maximum(R, np.where(np.isnan(raw), 0, raw) - .004 * ear)
-    for _ in range(3):
-        q = np.pad(np.concatenate([R[:, -1:], R, R[:, :1]], 1), ((1, 1), (0, 0)), "edge"); R = np.maximum((q[:-2, 1:-1] + q[2:, 1:-1] + q[1:-1, :-2] + q[1:-1, 2:]) / 4, np.where(np.isnan(raw), 0, raw) - .004)
-    R[-1] = R[-2].mean(); R += .0095 + .0150 * np.maximum(ear, (np.exp(-((np.abs(np.sin(az)) - 1) / .30) ** 2) * (np.cos(az) < 0))[None] * np.exp(-((E[:, None] - .02) / .30) ** 2)); ex = np.clip(hard + .004 - R, 0, .03)                                                        # pojedyncze wystające trójkąty (za uchem): szeroki, miękki garb
-    ex = ease(ex, 4, 1); q = ex
-    for _ in range(8):
-        q = (np.roll(q, 1, 1) + np.roll(q, -1, 1) + np.pad(q, ((1, 1), (0, 0)), "edge")[:-2] + np.pad(q, ((1, 1), (0, 0)), "edge")[2:]) / 4
-    R += np.maximum(q, np.clip(hard + .003 - R, 0, 1)); top = np.clip((np.degrees(E) - 48) / 42, 0, 1)[:, None]; R = R + .010 * top * (2 - top)                       # luźny czubek czapki
-    P = c + D * R[..., None]; P[..., 2] -= .004 * top ** 2; P[..., 1] += .0022 * np.sin(np.clip((-E[:, None] - .55) / .30, 0, 1) * TAU * 1.5 + np.sin(az * 2)[None]) * (np.degrees(E)[:, None] < -28)
-    holes = [_slit(), _mouth()][kind == "rondo":]; Q = (P + np.roll(P, -1, 1)) / 2; Q = (Q[:-1] + Q[1:]) / 2; cut = np.array([[Q[i, j][2] > .04 and any(_inside(h, Q[i, j][:2]) for h in holes) for j in range(n)] for i in range(m)])
+def _mask(g):
+    """Kominiarka na głowę robotnika: gęsta dzianina po kształcie czaszki, jeden otwór na nos i wąsy, gruby golf na szyi.
+    Bez otworu na oczy: na co dzień i tak zasłania je kask."""
+    fit = Fit("robotnik_glowa", lambda t: strip_nose(t) | (np.abs(t[:, 0]) > .176) & (t[:, 1] > -.26)); c = V(0, -.120, -.010); n, m = 144, 84; az = np.linspace(0, TAU, n, endpoint=False); E = np.radians(np.linspace(-50, 90, m + 1)); D = dirs((0, 1, 0), az[None], E[:, None]); raw = fit.ray(c, D); q = np.pad(np.concatenate([raw[:, -2:], raw, raw[:, :2]], 1), ((2, 2), (0, 0)), "edge"); raw = np.where(np.isnan(raw), raw, np.nanmedian(np.stack([q[2 + a:2 + a + m + 1, 2 + b:2 + b + n] for a in range(-2, 3) for b in range(-2, 3)]), 0)); base = ease(raw, 1, 3)
+    R = base.copy(); pad = lambda q: np.pad(np.concatenate([q[:, -1:], q, q[:, :1]], 1), ((1, 1), (0, 0)), "edge")                   # uszy i kark chowa shader (worker_outfit), więc dzianina idzie po czaszce
+    for _ in range(26):
+        q = pad(R); R = (q[:-2, 1:-1] + q[2:, 1:-1] + q[1:-1, :-2] + q[1:-1, 2:] + 2 * R) / 6
+    front = (np.cos(az)[None] * np.cos(E)[:, None]).clip(0, 1); R = np.maximum(R, (np.where(np.isnan(raw), 0, raw)) * (front > .35)); R[-1] = R[-2].mean(); R += .0085; top = np.clip((np.degrees(E) - 48) / 42, 0, 1)[:, None]
+    P = c + D * R[..., None]; P[..., 1] += .0020 * np.sin(np.clip((-E[:, None] - .55) / .30, 0, 1) * TAU * 1.5 + np.sin(az * 2)[None]) * (np.degrees(E)[:, None] < -28)
+    holes = [_mouth()]; Q = (P + np.roll(P, -1, 1)) / 2; Q = (Q[:-1] + Q[1:]) / 2; cut = np.array([[Q[i, j][2] > .04 and any(_inside(h, Q[i, j][:2]) for h in holes) for j in range(n)] for i in range(m)])
     surf(g, P, "dz_czarna", (.13 * 6, None), True, lambda i, j: cut[i, j], out=c)
     zs = lambda x, y, d=0.0: V(x, y, max((p[2] for p in (P[i, j] for i, j in near(x, y))), default=.15) + d)
     F_ = P[(P[..., 2] > .02)]
@@ -607,18 +593,11 @@ def _mask(g, kind="rondo"):
         d = (P[..., 0] - x) ** 2 + (P[..., 1] - y) ** 2 + np.where(P[..., 2] > .02, 0, 9); k = np.argsort(d, axis=None)[:3]; return [np.unravel_index(i, d.shape) for i in k]
     def on(x, y):                                                        # punkt na masce nad (x, y): średnia ważona najbliższych oczek
         d = (F_[:, 0] - x) ** 2 + (F_[:, 1] - y) ** 2; k = np.argsort(d)[:6]; w = 1 / (d[k] + 1e-7); return V(x, y, float((F_[k, 2] * w).sum() / w.sum()))
-    for h, r in zip(holes, (.0088, .0095)[kind == "rondo":]):                              # wywinięte, obdziergane brzegi
+    for h, r in zip(holes, (.0095,)):                              # wywinięte, obdziergane brzegi
         C = np.array([on(*q) for q in h]); C[:, 2] = (np.roll(C[:, 2], 1) + C[:, 2] * 2 + np.roll(C[:, 2], -1)) / 4; k = len(C); C = np.vstack([C, C[:1]]); T = unit(np.vstack([C[1:], C[1:2]]) - np.vstack([C[-2:-1], C[:-1]])); o = unit(C - c); s = np.cross(T, o); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]); L *= round(L[-1] / .065) * .065 / L[-1]
         surf(g, [[p + o_ * (math.sin(TAU * j / 10) * r * .75 + .0005) + s_ * math.cos(TAU * j / 10) * r for j in range(10)] for p, o_, s_ in zip(C, o, s)], "sc_czarny", [[(l, .013 * j / 10 * 3) for j in range(11)] for l in L], True, out=lambda Z: Z - C[:, None])
     N0 = P[0]; ec = unit(N0 * V(1, 0, 1)); prof = [(.030, -.002), (.026, .008), (.014, .014), (.000, .015), (-.012, .013), (-.018, .008), (-.024, .013), (-.036, .014), (-.044, .008), (-.044, -.004)]      # golf w dwóch wałkach
     front = ((ec[:, 2] + .2) / 1.2).clip(0, 1) ** 1.5; surf(g, [N0 + V(0, 1, 0) * (a - front * max(0, .014 - a) * .62)[:, None] + ec * (b - front * max(0, -a) * .25)[:, None] for a, b in prof], "sc_czarny", [[(.13 * 6 * j / n, .012 * i) for j in range(n + 1)] for i in range(len(prof))], True, out=lambda Z: Z - (N0 - ec * .02)[None])
-    if kind == "oczy":
-        _eyes(g, fit, c)
-    if kind == "rondo":                                                  # grube zawinięcie nasunięte na oczy, jak daszek kasku
-        ring = lambda y: np.array([[np.interp(y, P[:m - 6, j, 1], P[:m - 6, j, k]) for k in range(3)] for j in range(n)]); f = (np.cos(az).clip(0, 1) ** 1.5)[:, None]; L = np.array([ring(y) for y in np.linspace(-.110, .040, 16)]); ys = np.linspace(-.110, .040, 16); e = unit(L[5] * V(1, 0, 1)); rows = []
-        for h, b in ((.074, .000), (.072, .012), (.058, .019), (.036, .022), (.014, .023), (-.002, .020), (-.010, .011), (-.007, .000)):
-            y = -.066 + h - f[:, 0] * .020 - (h < .05) * .030 * (.35 - np.cos(az)).clip(0, 1); q = np.stack([np.array([np.interp(y[j], ys, L[:, j, k]) for j in range(n)]) for k in range(3)], 1); rows.append(q + e * b + e * f * .010 * (b > 0) - V(0, .010, 0) * (h < .03) * f)
-        mid = (rows[0] + rows[-1]) / 2; surf(g, rows, "sc_czarny", [[(.13 * 7 * j / n, .012 * i) for j in range(n + 1)] for i in range(len(rows))], True, out=lambda Z: Z - (mid - e * .02)[None])
     return c, E, az, R
 
 

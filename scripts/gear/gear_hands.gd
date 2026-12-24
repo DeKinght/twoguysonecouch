@@ -317,7 +317,7 @@ func _refresh_worn() -> void:
 		if _worn.has(id) and id == "headlamp" and bool((_worn[id] as Node3D).get_meta("mask")) != ("balaclava" in body):
 			(_worn[id] as Node3D).queue_free()      # taśma czołówki ma inną długość na kasku, inną na kominiarce
 			_worn.erase(id)
-		if _worn.has(id) or id == "gloves":      # rękawiczek na dłoniach nie widać, liczą się tylko odciski
+		if _worn.has(id) or id == "gloves":      # rękawiczki to kolor dłoni (CharacterModel.set_gloves)
 			continue
 		var n: Node3D = GearCatalog.scene({"headlamp": "czolowka_na_maske" if "balaclava" in body else "czolowka_na_kask", "balaclava": "kominiarka_na_glowe", "loot_bag": "torba_na_plecy"}[id]).instantiate()
 		n.set_meta("mask", "balaclava" in body)
@@ -350,6 +350,7 @@ static func _hand_model(id: String) -> String:
 func _show_helmet() -> void:
 	if player.get_model() == null:
 		return
+	player.get_model().set_gloves("gloves" in body)
 	if _worn.has("balaclava"):
 		player.get_model().set_masked(_worn["balaclava"])
 	else:

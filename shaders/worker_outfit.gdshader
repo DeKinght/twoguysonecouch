@@ -60,7 +60,22 @@ vec3 to_linear(vec3 c) {
 
 #include "fabric.gdshaderinc"
 
+// Kominiarka: czaszka i uszy pod dzianiną nie są rysowane (uszy by ją wypychały). Układ głowy: CharacterModel.head_frame.
+uniform float masked = 0.0;
+uniform mat4 to_head;
+varying vec3 world_at;
+
+void vertex() {
+	world_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
 void fragment() {
+	if (masked > 0.5) {
+		vec3 h = (to_head * vec4(world_at, 1.0)).xyz;
+		if (h.y > -0.265 && h.y < 0.15 && h.z < 0.085 && length(h.xz) < 0.30) {
+			discard;
+		}
+	}
 	vec3 detail = texture(detail_tex, UV).rgb * 2.0;
 	float shade = dot(detail, vec3(0.3333));
 	vec3 paint = texture(paint_tex, UV).rgb;

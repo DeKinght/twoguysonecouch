@@ -35,6 +35,7 @@ var noise_flash: float = 0.0
 var has_key: bool = false
 var unlocked: Dictionary = {}          ## nazwa drzwi -> true
 var cuffed: Dictionary = {}            ## peer -> true
+var prints: bool = false               ## ktoś macał rzeczy bez rękawiczek
 var face_seen: bool = false            ## domownik widział was bez kominiarki
 var phone_cut: bool = false
 var haul_value: int = 0
@@ -277,6 +278,7 @@ func _physics_process(delta: float) -> void:
 	_tick = PLAYER_TICK
 	_listen_to_players()
 	_watch_falls()
+	_watch_hands()
 	var top: float = 0.0
 	for o: HomeOwner in owners:
 		top = maxf(top, o.shown_alert())
@@ -399,6 +401,7 @@ func _serve(peer: int, what: String, node_path: NodePath, args: Array) -> void:
 	var node: Node = get_node_or_null(node_path)
 	if node is Node3D and who.global_position.distance_to((node as Node3D).global_position) > 5.0:
 		return
+	_touch(who)
 	match what:
 		"unlock":       # [czym]
 			if node is HeistLock:
@@ -520,13 +523,33 @@ func server_settle(busted: bool) -> Dictionary:
 		lines.append(["Łapówka dla drogówki", -fined])
 	if lines.is_empty():
 		lines.append(["Puste ręce", 0])
+	if prints:
+		lines.append(["Odciski palców na wszystkim (policja będzie węszyć)", 0])
 	var total: int = cash + pay - bail - fined
 	for h: Dictionary in hideout:
 		total += int(h["price"])
 	Company.server_heist_result({"cash": cash + pay, "hideout": hideout, "bail": bail + fined, "ok": not busted and (got_prize or taken.size() >= 3), "prize": got_prize,
-			"heat": (1 if police.called else 0) + (1 if face_seen else 0) + (1 if busted else 0)})
+			"heat": (1 if police.called else 0) + (1 if face_seen else 0) + (1 if busted else 0) + (1 if prints else 0)})
 	return {"heist": true, "title": "Wpadka!" if busted else ("Robota stulecia" if got_prize and events.is_empty() else "Robota skończona"), "headline": _headline(busted, got_prize, taken),
 			"lines": lines, "total_pay": total, "prize": got_prize, "count": taken.size(), "delivered": taken.size(), "total": taken.size(), "placed": 0}
+
+
+## Odciski palców: kto bez rękawiczek nosi rzeczy z domu albo grzebie przy zamkach.
+func _watch_hands() -> void:
+	if prints:
+		return
+	for it: Grabbable in live_items():
+		for peer: int in it.holders:
+			_touch(Net.get_player(peer))
+
+
+func _touch(who: Player) -> void:
+	if prints or who == null or who.gear.wears("gloves") or who.gear.wears("rekawice"):
+		return
+	prints = true
+	var gear := GearWorld.of(get_tree())
+	if gear != null:
+		gear._alert(who, "Zostawiasz odciski! Przydałyby się rękawiczki.")
 
 
 ## Nagłówek porannej gazety.

@@ -86,6 +86,22 @@ func layers() -> int:
 	return (_parts["hat"][1] as MeshInstance3D).layers
 
 
+## Kominiarka na głowie: układ głowy (metry gry) dla shadera, który chowa pod nią czaszkę i uszy.
+func set_masked(on: bool, head: Transform3D = Transform3D.IDENTITY) -> void:
+	for mat in _materials:
+		mat.set_shader_parameter("masked", 1.0 if on else 0.0)
+		if on:
+			mat.set_shader_parameter("to_head", head.affine_inverse())
+
+
+## Rękawiczki z darkwebu: ciemne dłonie zamiast koloru stroju.
+func show_gloves(on: bool) -> void:
+	for mat in _materials:
+		mat.set_shader_parameter("gloves", 1.0 if on else float(_worn.get("gloves", DEFAULT["gloves"])))
+		var c: Color = Color("33363f") if on else _worn.get("gloves_color", DEFAULT["gloves_color"])
+		mat.set_shader_parameter("gloves_color", Vector3(c.r, c.g, c.b))
+
+
 func show_hat(on: bool) -> void:
 	if on != _hat_on:
 		_hat_on = on

@@ -676,14 +676,18 @@ func set_outfit(outfit: Dictionary) -> void:
 
 ## Zdejmuje albo zakłada własny kask robotnika (pistolet na piłeczki, kask z kamerką). Pod kaskiem model nie ma
 ## oczu, więc na czas bez niego dostaje je razem z trzema włosami na łysinie.
-## Kominiarka: kask schowany, a oczy ma sama kominiarka (assets/models/sprzet/kominiarka_na_glowe.glb).
+func set_gloves(on: bool) -> void:
+	if _outfit != null:
+		_outfit.show_gloves(on)
+
+
+## Kominiarka: kask schowany, oczy zakrywa dzianina (assets/models/sprzet/kominiarka_na_glowe.glb).
 func set_masked(mask: Node3D) -> void:
 	if _outfit == null or _mask == mask:
 		return
 	set_helmet(true)
 	_mask = mask
 	_outfit.show_hat(false)
-	_tint(mask)
 
 
 ## Powieki i brwi w kolorach gracza.
@@ -700,6 +704,7 @@ func _tint(model: Node3D) -> void:
 func set_helmet(on: bool) -> void:
 	if _outfit != null and _mask != null:
 		_mask = null
+		_outfit.set_masked(false)
 		_outfit.show_hat(true)
 	if _outfit == null or on == (_face == null):
 		return
@@ -741,6 +746,8 @@ func _ball(at: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
 
 
 func _place_face() -> void:
+	if _mask != null:
+		_outfit.set_masked(true, head_frame().orthonormalized())
 	if _face != null:
 		_face.global_transform = head_frame()
 

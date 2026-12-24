@@ -15,7 +15,7 @@ func _ready() -> void:
 	sun.light_color = Color(1.0, 0.93, 0.82)
 	sun.shadow_enabled = true
 	add_child(sun)
-	var views: Array = [[["balaclava"], PI], [["balaclava"], PI + 0.7], [["balaclava"], PI * 0.5], [["balaclava"], 0.3], [["balaclava", "headlamp"], PI - 0.5], [[], PI]]
+	var views: Array = [[["balaclava"], PI], [["balaclava"], PI + 0.7], [["balaclava"], PI * 0.5], [["balaclava"], 0.3], [["balaclava", "headlamp", "gloves"], PI - 0.5], [[], PI]]
 	for i in views.size():
 		var pl: Player = (load("res://scenes/player/player.tscn") as PackedScene).instantiate()
 		pl.name = str(20 + i)
