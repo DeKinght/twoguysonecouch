@@ -48,10 +48,12 @@ func _ready() -> void:
 	var house: Node3D = gen.pickup_house
 	cam.global_transform = Transform3D(Basis(), house.global_position + Vector3(0, 60, 0))
 	var o: HomeOwner = heist.owners[0]
+	RenderingServer.render_loop_enabled = false
 	for i in 4000:
 		await get_tree().physics_frame
 		if o.ped() != null and o.state != HomeOwner.WAIT:
 			break
+	RenderingServer.render_loop_enabled = true
 	print("domownik ", o.state, " ", Time.get_ticks_msec())
 	var torch: SpotLight3D = Night.make_torch(0.8)
 	cam.add_child(torch)
@@ -62,8 +64,10 @@ func _ready() -> void:
 			heist.safe()._rpc_open()
 		elif shot == "policja":
 			heist.police._rpc_called(3.0)
-			for i in 260:
+			RenderingServer.render_loop_enabled = false        # bez rysowania, inaczej minuty
+			for i in 420:
 				await get_tree().physics_frame
+			RenderingServer.render_loop_enabled = true
 		elif shot == "szuka":
 			o._where = o.bed.global_position
 			o._wake(o.ped())

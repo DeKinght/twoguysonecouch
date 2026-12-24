@@ -493,7 +493,9 @@ func server_settle(busted: bool) -> Dictionary:
 	var prize_name: String = String((job["prize"] as Dictionary).get("node", ""))
 	var got_prize: bool = false
 	var rows: Dictionary = {}
-	var taken: Array[Grabbable] = [] if busted else haul()
+	var taken: Array[Grabbable] = []
+	if not busted:
+		taken = haul()
 	for it: Grabbable in taken:
 		if String(it.name) == prize_name:
 			got_prize = true
