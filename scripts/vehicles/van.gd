@@ -113,6 +113,7 @@ var net_handbrake: bool = false
 var net_skid: Vector3 = Vector3.ZERO
 var net_lean: int = 0          ## którzy pasażerowie wychylają się z okna (bit = miejsce)
 var crew: VanCrew
+var _left_seat: Dictionary = {}   ## gracz -> kiedy wstał z fotela (host)
 var net_radio: Vector3i = Vector3i(1, 0, -1)   ## [stacja (0 = cisza), segment, komunikat] - VanRadio
 var radio: VanRadio
 ## peer_id na każdym miejscu (0 = wolne).
@@ -562,6 +563,7 @@ func _server_interact(peer_id: int, action: String) -> void:
 		var i: int = seats.find(peer_id)
 		if i >= 0:
 			seats[i] = 0
+			_left_seat[peer_id] = Time.get_ticks_msec()
 	elif action == "door":
 		net_door_open = not net_door_open
 	elif action.begins_with("seat"):
@@ -846,8 +848,8 @@ func _server_knock_players(delta: float) -> void:
 		var player := body as Player
 		if player == null or seat_of(player.get_multiplayer_authority()) >= 0:
 			continue
-		if carries(player.global_position):
-			continue
+		if player.net_ride or carries(player.global_position) or Time.get_ticks_msec() - int(_left_seat.get(player.get_multiplayer_authority(), -9999)) < 1200:
+			continue   # jedzie na pace albo dopiero wstał z fotela (jego kopia jeszcze przelatuje przez kabinę)
 		var away: Vector3 = player.global_position - global_position
 		away.y = 0.0
 		if away.normalized().dot(vel.normalized()) < 0.2:

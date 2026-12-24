@@ -205,6 +205,8 @@ var interactor: Interactor = null
 ## Miejsca przydziela host (Van.net_seats) - tu tylko za tym nadążamy.
 var vehicle: Van = null
 var seat: int = -1
+const RIDE_FIRM: float = 4.0          ## [m/s2] do takiego przyspieszenia busa stoi się na pace pewnie...
+const RIDE_PUSH: float = 3.0         ## ...a nadwyżka rzuca z taką siłą (tarcie nóg i tak ją hamuje)
 var leave_to_bed: bool = false       ## pasażer przechodzi z kabiny na pakę zamiast wysiadać
 ## Bus, na którego pace (albo dachu) teraz jedzie na własnych nogach; ruch gracza liczy się wtedy względem busa.
 var ride_van: Van = null
@@ -547,7 +549,7 @@ func _physics_process(delta: float) -> void:
 	if AwardTracker.active:
 		_track_awards(delta, sprinting)
 
-	net_ride = ride_van != null and _down_timer <= 0.0
+	net_ride = ride_van != null
 	net_position = ride_van.global_transform.affine_inverse() * global_position if net_ride else global_position
 	net_yaw = rotation.y - (atan2(ride_van.global_basis.z.x, ride_van.global_basis.z.z) if net_ride else 0.0)
 	net_pitch = _pitch
@@ -2020,11 +2022,13 @@ func _ride_along(delta: float) -> void:
 	if vel.length() < 60.0:
 		global_position = to
 		rotation.y += _ride_from.basis.z.signed_angle_to(now.basis.z, Vector3.UP)
-		var jolt: Vector3 = _ride_vel - vel
-		jolt.y = 0.0
-		if is_on_floor():
-			velocity += (jolt * 0.55).limit_length(1.6)
-		_ride_vel = vel
+		# Rzuca dopiero wygładzone przyspieszenie busa - surowe szarpie, bo u gościa bus dogania pozycje z sieci.
+		var smooth: Vector3 = _ride_vel.lerp(vel, 1.0 - exp(-delta * 7.0))
+		var push: Vector3 = (_ride_vel - smooth) / delta
+		push.y = 0.0
+		_ride_vel = smooth
+		if is_on_floor() and push.length() > RIDE_FIRM:
+			velocity += push.limit_length(22.0) * (1.0 - RIDE_FIRM / push.length()) * RIDE_PUSH * delta
 	_ride_from = now
 
 
