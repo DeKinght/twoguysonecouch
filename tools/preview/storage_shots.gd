@@ -62,4 +62,29 @@ func _ready() -> void:
 			st.aimed = it.stow_part
 			st.server_set(1 << it.stow_part if step == 0 else 0)
 			await get_tree().create_timer(0.7).timeout
+	await _watch_shots(player, house.loot[0], out)
 	get_tree().quit()
+
+
+## Oko klienta i kółko z zielonym polem (klienta tu nie ma - stany wpisane na sztywno).
+func _watch_shots(player: Player, it: Grabbable, out: String) -> void:
+	var st: Storage = it.stowed
+	st.server_set(1 << it.stow_part)
+	await get_tree().create_timer(0.7).timeout
+	var hud: Node = player.get_node("HUD")
+	for k in 3:
+		var watch: Control = hud.get("_watch")
+		hud.set("_watch_t", 999.0)
+		watch.visible = true
+		watch.level = [3, 4, 2][k]
+		watch.left = 9.0
+		watch.count = k
+		watch.worth = [0, 640, 890][k]
+		if k == 2:
+			player.camera.global_position = it.global_position + Vector3(0.2, 0.8, 0.7)
+			player.pocketing._begin(it)
+			player.pocketing._t = LootCatalog.POCKET_TIME * (LootCatalog.quick_zone(String(it.name)).x + 0.05)
+		for i in 8:
+			watch.queue_redraw()
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(out.path_join("oko_%d.png" % k))

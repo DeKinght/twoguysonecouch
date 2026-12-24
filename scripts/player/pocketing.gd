@@ -71,7 +71,7 @@ func local_update(delta: float, steady: bool) -> void:
 		if not holding or _cooldown > 0.0 or not steady or not Input.is_action_just_pressed("interact"):
 			return
 		var looked: Grabbable = player.grabber.looked_at
-		if not can_start_on(looked) or not in_reach(looked) or player.grabber.is_holding() \
+		if not can_start_on(looked) or not in_reach(looked) or not has_room() or player.grabber.is_holding() \
 				or player.emotes.is_playing():
 			return
 		_begin(looked)
@@ -80,15 +80,61 @@ func local_update(delta: float, steady: bool) -> void:
 			or player.grabber.is_holding() or player.global_position.distance_to(_start) > MOVE_LIMIT \
 			or not in_reach(_target, 0.5)
 	if stop:
-		cancel()
+		var zone: Vector2 = LootCatalog.quick_zone(String(_target.name)) if is_instance_valid(_target) else Vector2.ZERO
+		var at: float = _t / LootCatalog.POCKET_TIME
+		if not holding and steady and LootTracker.can_pocket(_target) and at >= zone.x and at <= zone.y and not _sent_finish:
+			_finish()       # zręczne palce: puszczone w zielonym polu
+		else:
+			cancel()
 		return
 	_t += delta
 	if _t >= LootCatalog.POCKET_TIME and not _sent_finish:
-		_sent_finish = true
-		var tracker: LootTracker = LootTracker.of(get_tree())
-		if tracker != null:
-			tracker.request_pocket(String(_target.name), 2)
-		_end(false)
+		_finish()
+
+
+func _finish() -> void:
+	_sent_finish = true
+	var tracker: LootTracker = LootTracker.of(get_tree())
+	if tracker != null:
+		tracker.request_pocket(String(_target.name), 2)
+	_end(false)
+
+
+## Zielone pole kółka dla HUD-a.
+func zone() -> Vector2:
+	return LootCatalog.quick_zone(String(_target.name)) if is_instance_valid(_target) else Vector2.ZERO
+
+
+func has_room() -> bool:
+	var tracker: LootTracker = LootTracker.of(get_tree())
+	return tracker != null and tracker.count_of(player.get_multiplayer_authority()) < LootCatalog.POCKET_MAX
+
+
+## Kumpel na celowniku, któremu można podać fant z kieszeni.
+func mate() -> Player:
+	var tracker: LootTracker = LootTracker.of(get_tree())
+	if tracker == null or tracker.count_of(player.get_multiplayer_authority()) == 0:
+		return null
+	var from: Vector3 = player.camera.global_position
+	var dir: Vector3 = -player.camera.global_basis.z
+	for id: int in Net.players:
+		var pl: Player = Net.get_player(id)
+		if pl == null or pl == player or pl.vehicle != null:
+			continue
+		var to: Vector3 = pl.global_position + Vector3.UP * 1.0 - from
+		var along: float = to.dot(dir)
+		var off: Vector3 = to - dir * along
+		if along > 0.0 and along < 2.4 and Vector2(off.x, off.z).length() < 0.45 and absf(off.y) < 0.9:
+			return pl
+	return null
+
+
+func try_pass() -> bool:
+	var pl: Player = mate()
+	if pl == null:
+		return false
+	LootTracker.of(get_tree()).request_pass(pl.get_multiplayer_authority())
+	return true
 
 
 func _begin(item: Grabbable) -> void:

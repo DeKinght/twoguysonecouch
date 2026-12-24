@@ -178,6 +178,24 @@ func _run() -> void:
 			out[0] = out[0] or (small.stowed == null and small.global_position.y > up.y - 0.35)
 			return out[0], 8.0)
 		_check("drobiazg w rękach gościa u obu", out[0])
+		# Do kieszeni i na podłogę: gość chowa, przewraca się, a rzecz wypada u obu.
+		var tracker := LootTracker.of(get_tree())
+		var guest_id: int = id if not host else mate
+		if not host:
+			small.request_end_hold()
+			await _sec(0.6)
+			tracker.request_pocket(String(small.name), 0)
+			await _sec(LootCatalog.POCKET_TIME + 0.2)
+			tracker.request_pocket(String(small.name), 2)
+		await _until(func() -> bool: return tracker.count_of(guest_id) == 1, 10.0)
+		await _sec(0.3)
+		_check("w kieszeni gościa u obu", small.pocket_of == guest_id and not small.visible)
+		if not host:
+			await _sec(0.8)
+			me.request_knockdown(Vector3(0, 1, 0), 1.5)
+		await _until(func() -> bool: return tracker.count_of(guest_id) == 0, 10.0)
+		await _sec(0.5)
+		_check("wypadło z kieszeni u obu", small.pocket_of == 0 and small.visible)
 	# Siedziba: gość siada na kanapie i rzuca piłką - widzi to też host.
 	var sofa: HqGadget = level.get_node("OfficeRoom").get_children().filter(func(n: Node) -> bool: return n is HqGadget and (n as HqGadget).kind == "kanapa")[0]
 	if not host:

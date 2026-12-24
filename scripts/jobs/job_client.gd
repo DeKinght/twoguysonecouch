@@ -181,6 +181,8 @@ func state() -> Dictionary:
 
 
 func _process(_delta: float) -> void:
+	_listen_t = maxf(0.0, _listen_t - _delta)
+	_listen_rest = maxf(0.0, _listen_rest - _delta)
 	var pd: Pedestrian = ped()
 	if pd != null:
 		pd.set_look(int(client.get("look", 1)))  # kolory jak na zdjęciu w zleceniu
@@ -390,6 +392,8 @@ func _think(pd: Pedestrian, session: JobSession) -> void:
 	_check_events(pd, session)
 	_watch_loot(pd)
 	if not pd.is_standing():
+		return
+	if _do_search(pd) or _do_listen(pd):
 		return
 	if _leash(pd):
 		return
@@ -952,8 +956,8 @@ func _notices(pd: Pedestrian, pl: Player, max_d: float) -> bool:
 	var to: Vector3 = pl.global_position - pd.global_position
 	to.y = 0.0
 	var d: float = to.length()
-	if d > max_d:
-		return false
+	if d > max_d or (_listen_t > 0.0 and pl.get_multiplayer_authority() != _listen_to and d > 1.1):
+		return false        # zagadany widzi tylko tego, z kim rozmawia
 	if d > SIGHT_NEAR:
 		var fwd: Vector3 = pd.facing()
 		fwd.y = 0.0
@@ -968,12 +972,139 @@ func _catch_pocketing(pd: Pedestrian, pl: Player, peer: int, tracker: LootTracke
 	_pocket_seen.clear()
 	_stop(pd)
 	_face(pd, pl.global_position)
-	_hurt(30.0, "")
+	_hurt(12.0, "")
 	_note("client_caught_theft")
 	_act = ""
+	_start_search(peer, tracker)
 	var line: String = _pick_line("caught")
 	if line != "":
 		_say_line(ClientLines._capital(line), "angry", true, "caught")
+
+
+# --- Rewizja i odwracanie uwagi --------------------------------------------------------------------
+
+const SEARCH_MIN: float = 3.0       ## tyle najmniej ma się na oddanie fantów kumplowi [s]
+const SEARCH_MAX: float = 15.0      ## tyle wytrzymuje pościg
+const SEARCH_REACH: float = 1.8
+const SEARCH_LOST: float = 16.0     ## dalej = uciekł
+## Zagadany słucha tyle sekund (z charakteru); każda następna pogawędka działa krócej.
+const LISTEN: Dictionary = {"gadula": 16.0, "wyluz": 13.0, "pomocny": 11.0, "nerwus": 7.0, "pedant": 7.0, "sknera": 6.0}
+const LISTEN_FADE: float = 0.7
+const LISTEN_REST: float = 12.0     ## przerwa, zanim znowu da się zagadać
+
+var _search_peer: int = 0
+var _search_t: float = 0.0
+## U wszystkich: komu teraz poświęca uwagę i jak długo jeszcze.
+var _listen_t: float = 0.0
+var _listen_to: int = 0
+var _listen_n: int = 0
+var _listen_rest: float = 0.0
+
+
+func _start_search(peer: int, tracker: LootTracker) -> void:
+	_search_peer = peer
+	_search_t = 0.0
+	_listen_t = 0.0
+	tracker.server_alert("REWIZJA! %s: oddaj fanty kumplowi albo zwiewaj!" % Net.get_player_name(peer), "CartoonRed")
+
+
+## Goni przyłapanego i go przeszukuje. true = zajęty pościgiem.
+func _do_search(pd: Pedestrian) -> bool:
+	if _search_peer == 0:
+		return false
+	var pl := Net.get_player(_search_peer)
+	var tracker := LootTracker.of(get_tree())
+	if pl == null or tracker == null or where != 0:
+		_search_peer = 0
+		return false
+	_search_t += THINK
+	var d: float = pl.global_position.distance_to(pd.global_position)
+	if _search_t >= SEARCH_MIN and d <= SEARCH_REACH:
+		_stop(pd)
+		_face(pd, pl.global_position)
+		var names: PackedStringArray = tracker.server_confiscate(_search_peer, pd.global_position + pd.facing() * 0.6)
+		if names.is_empty():
+			tracker.caught = maxi(0, tracker.caught - 1)
+			_set_mood(mood + 10.0)
+			_say_event("search_empty", "normal", true)
+			tracker.server_alert("Rewizja: kieszenie puste. Klient przeprasza!", "CartoonGreen")
+		else:
+			_hurt(14.0, "")
+			_say_event("search_found", "angry", true)
+			tracker.server_alert("Rewizja: klient odebrał: %s" % ", ".join(names), "CartoonRed")
+		_search_peer = 0
+		return true
+	if _search_t >= SEARCH_MAX or d > SEARCH_LOST:
+		_hurt(6.0, "")
+		_say_event("search_escaped", "angry", true)
+		tracker.server_alert("%s ucieka przed rewizją. Klient da spokój... na razie." % Net.get_player_name(_search_peer), "CartoonYellow")
+		_search_peer = 0
+		_stop(pd)
+		return false
+	hurry(THINK * 2.0)
+	if d > SEARCH_REACH * 0.8:
+		_go_to(pd, pl.global_position, 1.25)
+	else:
+		_stop(pd)
+		_face(pd, pl.global_position)
+	return true
+
+
+func searched() -> int:
+	return _search_peer
+
+
+## Komuś wysypały się kieszenie (LootTracker.server_spill) - jeśli to widzi, jest awantura.
+func on_spill(pl: Player, peer: int) -> void:
+	var pd: Pedestrian = ped()
+	var tracker := LootTracker.of(get_tree())
+	if not _ready_host or where != 0 or pd == null or pl == null or tracker == null or _search_peer != 0 or not _notices(pd, pl, CATCH_DIST):
+		return
+	_catch_pocketing(pd, pl, peer, tracker)
+
+
+func _distract(player: Player) -> void:
+	if where != 0 or _search_peer != 0 or _listen_t > 0.0 or _listen_rest > 0.0 or mood < 20.0:
+		return
+	var seconds: float = maxf(3.0, float(LISTEN.get(trait_id, 9.0)) * pow(LISTEN_FADE, _listen_n))
+	_listen_n += 1
+	_listen_rest = seconds + LISTEN_REST
+	_send("_rpc_listen", [player.get_multiplayer_authority(), seconds])
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_listen(peer: int, seconds: float) -> void:
+	_listen_to = peer
+	_listen_t = seconds
+
+
+## Stoi i słucha tego, kto go zagadał.
+func _do_listen(pd: Pedestrian) -> bool:
+	if _listen_t <= 0.0:
+		return false
+	var pl := Net.get_player(_listen_to)
+	if pl == null or pl.global_position.distance_to(pd.global_position) > 5.0:
+		_send("_rpc_listen", [0, 0.0])
+		return false
+	_stop(pd)
+	_face(pd, pl.global_position)
+	return true
+
+
+## Dla HUD-a (u każdego): 0 nie ma go tu, 1 nie widzi, 2 blisko, 3 widzi gracza, 4 zagadany.
+func watch_level(pl: Player) -> int:
+	var pd: Pedestrian = ped()
+	if where != 0 or pd == null or not pd.is_standing():
+		return 0 if where != 0 or pd == null else 1
+	if _notices(pd, pl, CATCH_DIST):
+		return 3
+	if _listen_t > 0.0 and _listen_to != pl.get_multiplayer_authority():
+		return 4
+	return 2 if pl.global_position.distance_to(pd.global_position) < 6.0 else 1
+
+
+func listen_left() -> float:
+	return _listen_t
 
 
 ## Konkurencja pod domem (RivalCrew): podjechali, wynoszą pierwszą rzecz, uciekli z łupem, pogonieni.
@@ -1054,8 +1185,10 @@ func on_emote(player: Player, id: String) -> void:
 ## Gracz zagadał do klienta (E - PedTalk): opowieść, zwykła kwestia albo burknięcie, gdy jest wściekły.
 func on_talk(player: Player, _what: String) -> void:
 	var pd: Pedestrian = ped()
-	if not _ready_host or pd == null or player == null or _say_t > 0.0 \
-			or player.global_position.distance_to(pd.global_position) > 5.0:
+	if not _ready_host or pd == null or player == null or player.global_position.distance_to(pd.global_position) > 5.0:
+		return
+	_distract(player)
+	if _say_t > 0.0:
 		return
 	_face(pd, player.global_position)
 	if mood < 30.0:

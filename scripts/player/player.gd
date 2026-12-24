@@ -1925,6 +1925,8 @@ func _on_interact() -> void:
 			vehicle.request_exit()
 	elif interactor != null and is_instance_valid(interactor.looked_at):
 		return  # E obsługuje Interactor (drzwi, brama...)
+	elif not grabber.is_holding() and pocketing.try_pass():
+		return
 	elif talk.target != null and is_instance_valid(talk.target):
 		talk.press()
 	elif _interact_van != null and is_instance_valid(_interact_van):
@@ -2121,6 +2123,11 @@ func _update_interaction() -> void:
 	if grabber.looked_ped != null:
 		interact_hint = "[%s]  Złap przechodnia" % Settings.event_text("grab")
 		return
+	if interactor == null or interactor.looked_at == null:
+		var mate: Player = pocketing.mate()
+		if mate != null:
+			interact_hint = "[%s]  Podaj fant z kieszeni: %s" % [Settings.event_text("interact"), Net.get_player_name(mate.get_multiplayer_authority())]
+			return
 	if (interactor == null or interactor.looked_at == null) and talk.find_target() != null:
 		interact_hint = talk.hint()
 		return

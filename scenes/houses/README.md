@@ -113,4 +113,8 @@ Sprawdzanie: `house_toy_check` (czy zabawki da się dosięgnąć i użyć), `hou
   pamiątki (album, szczęka, pilot, klucze, miś) leżą w szufladach. Odwiezione klientowi dają premię, schowane do kieszeni
   albo wywiezione do Siedziby są łupem. Modele: `lup_*` w `tools/furniture/build.py`,
   druki na nich (banknot, ekran, etykiety): `tools/textures/loot_art.py`.
-- Sprawdzenie: `res://tools/preview/storage_check.tscn`, zdjęcia: `res://tools/preview/storage_shots.tscn`.
+- Kradzież (`Pocketing`, `LootTracker`, `JobClient`): E chowa do kieszeni, puszczone w zielonym polu kółka kończy od razu
+  (`LootCatalog.quick_zone`). Kieszenie mieszczą 3 rzeczy, przewrócenie je wysypuje, E na kumplu podaje mu fant. Oko w HUD-ie
+  pokazuje, czy klient widzi; zagadany (E) patrzy tylko na rozmówcę. Przyłapanego goni i przeszukuje. Paser czasem szuka jednej
+  rzeczy i płaci za nią 2,5 raza tyle. Sprawdzenie: `res://tools/preview/theft_check.tscn`.
+- Sprawdzenie szuflad: `res://tools/preview/storage_check.tscn`, zdjęcia: `res://tools/preview/storage_shots.tscn`.

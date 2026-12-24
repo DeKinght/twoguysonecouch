@@ -78,7 +78,7 @@ func hint() -> String:
 	if target.crew:
 		return "[%s]  Zagadaj konkurencję" % key
 	if _is_client(target):
-		return "[%s]  Pogadaj z klientem" % key
+		return "[%s]  Zagadaj klienta (nie będzie patrzył na resztę)" % key
 	return "[%s]  Zagadaj   •   przytrzymaj [%s]: więcej" % [key, key]
 
 

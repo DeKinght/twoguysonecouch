@@ -289,6 +289,7 @@ func spawn_loot(job: Dictionary) -> void:
 		item.durability = lt["durability"]
 		item.glass = lt["kind"] in ["whisky", "piggy", "teeth"]
 		item.loot = lt["kind"]
+		item.wanted = lt.get("wish", false)
 		root.add_child(item)
 		if store != null:
 			item.stow(store, part % store.parts.size(), float(lt["yaw"]))

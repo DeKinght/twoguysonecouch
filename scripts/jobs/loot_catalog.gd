@@ -23,6 +23,13 @@ extends RefCounted
 
 ## Ile sekund trwa chowanie do kieszeni.
 const POCKET_TIME: float = 3.0
+## Ile rzeczy mieści się w kieszeniach jednej osoby.
+const POCKET_MAX: int = 3
+## Zręczne palce: puszczenie E w zielonym polu kółka kończy chowanie od razu. Szerokość pola (część POCKET_TIME).
+const QUICK_WIDTH: float = 0.11
+## Zamówienie pasera: jak często jest i ile razy lepiej płaci za tę jedną rzecz.
+const WISH_CHANCE: float = 0.5
+const WISH_MULT: float = 2.5
 ## W ilu zleceniach w ogóle jest co ukraść.
 const THEFT_CHANCE: float = 0.75
 ## Szansa, że łup z listy "small" leży w szufladzie, a nie na wierzchu.
@@ -98,6 +105,12 @@ static func info(kind: String) -> Dictionary:
 
 static func is_pocket(kind: String) -> bool:
 	return bool(info(kind).get("pocket", false))
+
+
+## Zielone pole kółka dla tej rzeczy: (początek, koniec) jako część POCKET_TIME - to samo u gracza i hosta.
+static func quick_zone(item_name: String) -> Vector2:
+	var at: float = 0.34 + 0.30 * float(absi(hash(item_name + "palce")) % 1000) / 1000.0
+	return Vector2(at, at + QUICK_WIDTH)
 
 
 static func is_cash(kind: String) -> bool:
@@ -180,6 +193,9 @@ static func roll(rng: RandomNumberGenerator, items: Array, supports: Dictionary,
 		if drawers.size() >= 2 + i * 3 and rng.randf() < 0.62 - 0.12 * i:
 			var kind: String = kinds.pop_at(rng.randi_range(0, kinds.size() - 1))
 			out.append(_entry(rng, out.size(), kind, drawers.pop_at(rng.randi_range(0, drawers.size() - 1))))
+	var wanted: Array = out.filter(func(lt: Dictionary) -> bool: return not is_cash(lt["kind"]))
+	if not wanted.is_empty() and rng.randf() < WISH_CHANCE:
+		wanted[rng.randi_range(0, wanted.size() - 1)]["wish"] = true
 	return out
 
 

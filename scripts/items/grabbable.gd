@@ -155,6 +155,10 @@ var _carry_layers: Vector2i = Vector2i(-1, -1)  ## warstwa/maska sprzed niesieni
 var _last_release_time: float = -10.0
 ## Drobiazg w szufladzie (Storage): jedzie z nią, a bierze się go dopiero z otwartej.
 var stowed: Storage = null
+## Czyjaś kieszeń (peer), w której siedzi łup; 0 = nie w kieszeni. Ustawia LootTracker u wszystkich.
+var pocket_of: int = 0
+## Tej rzeczy szuka paser.
+var wanted: bool = false
 var stow_part: int = 0
 var _stow_yaw: float = 0.0
 var _destroyed: bool = false
@@ -224,6 +228,12 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
+		return
+	if pocket_of != 0:
+		var thief: Player = Net.get_player(pocket_of)
+		if thief != null:
+			global_position = thief.global_position + Vector3.UP
+		net_position = global_position
 		return
 	if stowed != null:
 		if is_instance_valid(stowed) and (multiplayer.is_server() or not touched):
@@ -360,6 +370,33 @@ func server_unstow() -> void:
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	_no_hit_until = Time.get_ticks_msec() / 1000.0 + 0.5
+
+
+## Do kieszeni gracza `peer` albo z niej (0): znika ze świata, ale nadal istnieje - może wypaść.
+func set_pocket(peer: int) -> void:
+	if peer == pocket_of:
+		return
+	pocket_of = peer
+	if peer != 0:
+		touched = true
+		if stowed != null:
+			_leave_drawer()
+		visible = false
+		collision_layer = 0
+		collision_mask = 0
+		if multiplayer.is_server():
+			freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+			freeze = true
+	else:
+		var visual := get_node_or_null("Model") as Node3D
+		if visual != null:
+			visual.visible = true
+		_leave_drawer()
+		_ride_at = global_transform
+		if multiplayer.is_server():
+			freeze = false
+			sleeping = false
+			_no_hit_until = Time.get_ticks_msec() / 1000.0 + 0.4
 
 
 func _leave_drawer() -> void:

@@ -6,6 +6,10 @@ extends Node
 ##   KIESZEŃ: gracz (Pocketing) zgłasza początek, przerwanie i koniec chowania. Host pamięta, kto
 ##   teraz chowa (pocketing) - klient (JobClient) co chwilę sprawdza, czy tego nie widzi, i jeśli
 ##   tak - robi awanturę (catch). Na koniec host sprawdza czas i zabiera rzecz z gry.
+##   Zielone pole kółka (LootCatalog.quick_zone) kończy chowanie wcześniej. W kieszeniach mieści się POCKET_MAX rzeczy
+##   (pocketed, stan rozsyła host): kto się przewróci, temu wszystko się wysypuje, a E na kumplu oddaje mu ostatnią.
+##   REWIZJA (JobClient): przyłapanego klient goni i przeszukuje - fanty wracają do niego (server_confiscate).
+##   ZAMÓWIENIE PASERA: jedna z rzeczy bywa poszukiwana (pole "wish") - płaci za nią WISH_MULT razy tyle.
 ##   CO KLIENT WIDZIAŁ: ktoś niósł jego rzecz (seen) albo chował coś do kieszeni (caught) -
 ##   przy rozliczeniu tym łatwiej się zorientuje (LootCatalog.find_chance).
 ##   ROZLICZENIE (host, server_settle - zanim miasto zniknie): co pojechało do Siedziby albo
@@ -68,7 +72,7 @@ func find_item(item_name: String) -> Grabbable:
 ## Rzecz z kieszeni, którą można teraz chować (cała, nikt jej nie trzyma).
 static func can_pocket(item: Grabbable) -> bool:
 	return item != null and is_instance_valid(item) and not item._destroyed and item.loot != "" \
-			and LootCatalog.is_pocket(item.loot) and item.holder_count == 0 and item.carrier == null \
+			and item.pocket_of == 0 and LootCatalog.is_pocket(item.loot) and item.holder_count == 0 and item.carrier == null \
 			and (item.stowed == null or item.visible)
 
 
@@ -93,7 +97,7 @@ func _server_pocket(peer: int, item_name: String, phase: int) -> void:
 	var item: Grabbable = find_item(item_name)
 	match phase:
 		0:
-			if can_pocket(item):
+			if can_pocket(item) and count_of(peer) < LootCatalog.POCKET_MAX:
 				pocketing[peer] = {"item": item, "t": Time.get_ticks_msec()}
 		1:
 			pocketing.erase(peer)
@@ -102,34 +106,183 @@ func _server_pocket(peer: int, item_name: String, phase: int) -> void:
 			pocketing.erase(peer)
 			if entry.is_empty() or entry["item"] != item or not can_pocket(item):
 				return
-			if Time.get_ticks_msec() - int(entry["t"]) < int((LootCatalog.POCKET_TIME - 0.6) * 1000.0):
+			if count_of(peer) >= LootCatalog.POCKET_MAX or Time.get_ticks_msec() - int(entry["t"]) \
+					< int(LootCatalog.POCKET_TIME * LootCatalog.quick_zone(item_name).x * 1000.0) - 350:
 				return
 			pocketed.append({"kind": item.loot, "name": item.item_name, "value": roundi(item.value),
-					"node": String(item.name), "peer": peer})
-			item._server_destroy(false)  # znika po cichu u wszystkich
+					"node": String(item.name), "peer": peer, "wish": item.wanted})
+			_share()
 			var text: String = "Do kieszeni: %s (%d zł)" % [item.item_name.to_lower(), roundi(item.value)]
 			_tell(peer, true, text)
 
 
 ## Host: klient zobaczył, jak `peer` chowa coś do kieszeni - przerywamy i zapamiętujemy.
 func server_catch(peer: int) -> void:
-	if not pocketing.has(peer):
-		return
-	pocketing.erase(peer)
 	caught += 1
-	_tell(peer, false, "Klient cię przyłapał!")
+	if pocketing.erase(peer):
+		_tell(peer, false, "Klient cię przyłapał!")
 
 
 func _tell(peer: int, ok: bool, text: String) -> void:
 	if peer == multiplayer.get_unique_id():
 		_rpc_pocket_done(ok, text)
-	else:
+	elif peer in multiplayer.get_peers():
 		_rpc_pocket_done.rpc_id(peer, ok, text)
 
 
 @rpc("authority", "call_remote", "reliable")
 func _rpc_pocket_done(ok: bool, text: String) -> void:
 	pocket_done.emit(ok, text)
+
+
+# --- Kieszenie -----------------------------------------------------------------------------------
+
+func count_of(peer: int) -> int:
+	return pocketed.filter(func(e: Dictionary) -> bool: return int(e["peer"]) == peer).size()
+
+
+func worth_of(peer: int) -> int:
+	var sum: int = 0
+	for e: Dictionary in pocketed:
+		if int(e["peer"]) == peer:
+			sum += int(e["value"])
+	return sum
+
+
+## Host: stan kieszeni do wszystkich (całość - prościej niż różnice i nic się nie rozjedzie).
+func _share() -> void:
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		_rpc_pockets(pocketed.duplicate(true))
+	else:
+		_rpc_pockets.rpc(pocketed.duplicate(true))
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_pockets(state: Array) -> void:
+	var where: Dictionary = {}
+	pocketed.assign(state)
+	for e: Dictionary in pocketed:
+		where[e["node"]] = int(e["peer"])
+	for it in items:
+		if is_instance_valid(it):
+			(it as Grabbable).set_pocket(int(where.get(String((it as Node).name), 0)))
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_alert(text: String, style: String) -> void:
+	get_tree().call_group("hud", "show_alert", text, style)
+
+
+func server_alert(text: String, style: String = "CartoonYellow") -> void:
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		_rpc_alert(text, style)
+	else:
+		_rpc_alert.rpc(text, style)
+
+
+var _was_down: Dictionary = {}
+var _wish_said: bool = false
+
+
+func _physics_process(_delta: float) -> void:
+	_wish_sms()
+	if not multiplayer.is_server() or not outcome.is_empty():
+		return
+	for peer: int in Net.players:
+		var pl := Net.get_player(peer)
+		if pl == null:
+			continue
+		var down: bool = pl.is_down()
+		if down and not _was_down.get(peer, false) and count_of(peer) > 0:
+			server_spill(peer)
+		_was_down[peer] = down
+
+
+## Host: wszystko z kieszeni leży na podłodze dookoła gracza.
+func server_spill(peer: int) -> void:
+	var pl := Net.get_player(peer)
+	var out: Array = server_take(peer)
+	for i in out.size():
+		var it: Grabbable = out[i]
+		var way := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / out.size() + 0.7)
+		it.global_position = pl.global_position + way * 0.45 + Vector3.UP * 0.9
+		it.linear_velocity = way * 1.6 + Vector3.UP * 2.0
+		it.angular_velocity = way * 5.0
+	server_alert("%s: wysypały się kieszenie!" % Net.get_player_name(peer), "CartoonRed")
+	var client := (get_parent() as JobSession).client() if get_parent() is JobSession else null
+	if client != null:
+		client.on_spill(pl, peer)
+
+
+## Host: opróżnia kieszenie gracza; zwraca rzeczy, już widoczne i z fizyką.
+func server_take(peer: int) -> Array:
+	var out: Array = []
+	for e: Dictionary in pocketed:
+		if int(e["peer"]) == peer:
+			var it: Grabbable = find_item(e["node"])
+			if it != null:
+				out.append(it)
+	pocketed.assign(pocketed.filter(func(e: Dictionary) -> bool: return int(e["peer"]) != peer))
+	_share()
+	return out
+
+
+## Host: rewizja - klient zabiera wszystko z kieszeni i odkłada przy sobie. Zwraca nazwy.
+func server_confiscate(peer: int, at: Vector3) -> PackedStringArray:
+	var names: PackedStringArray = []
+	var out: Array = server_take(peer)
+	for i in out.size():
+		var it: Grabbable = out[i]
+		names.append(it.item_name.to_lower())
+		it.global_position = at + Vector3(0.25 * (i - 1), 0.6 + 0.2 * i, 0)
+		it.linear_velocity = Vector3.ZERO
+	return names
+
+
+## Oddaj kumplowi ostatnią rzecz z kieszeni.
+func request_pass(to: int) -> void:
+	if multiplayer.is_server():
+		_server_pass(multiplayer.get_unique_id(), to)
+	else:
+		_rpc_pass.rpc_id(1, to)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_pass(to: int) -> void:
+	_server_pass(multiplayer.get_remote_sender_id(), to)
+
+
+func _server_pass(from: int, to: int) -> void:
+	if not multiplayer.is_server():
+		return
+	var a := Net.get_player(from)
+	var b := Net.get_player(to)
+	if from == to or a == null or b == null or a.global_position.distance_to(b.global_position) > 3.5:
+		return
+	if count_of(to) >= LootCatalog.POCKET_MAX:
+		_tell(from, false, "%s ma pełne kieszenie" % Net.get_player_name(to))
+		return
+	for i in range(pocketed.size() - 1, -1, -1):
+		if int(pocketed[i]["peer"]) == from:
+			pocketed[i]["peer"] = to
+			_share()
+			_tell(from, true, "Podane: %s" % String(pocketed[i]["name"]).to_lower())
+			_tell(to, true, "%s wciska ci do kieszeni: %s" % [Net.get_player_name(from), String(pocketed[i]["name"]).to_lower()])
+			return
+
+
+## Każdy u siebie: wiadomość od pasera, gdy ekipa dojedzie pod dom.
+func _wish_sms() -> void:
+	if _wish_said:
+		return
+	var me := Net.get_player(multiplayer.get_unique_id())
+	if me == null:
+		return
+	for it in items:
+		if is_instance_valid(it) and (it as Grabbable).wanted and me.global_position.distance_to(_start.get(String((it as Node).name), Vector3.INF)) < 16.0:
+			_wish_said = true
+			get_tree().call_group("hud", "show_alert", "SMS od pasera: szukam „%s”. Płacę dużo lepiej niż zwykle." % (it as Grabbable).item_name, "CartoonGreen")
+			return
 
 
 # --- Rozliczenie (host) --------------------------------------------------------------------------
@@ -149,7 +302,7 @@ func server_settle(client: Dictionary, in_base: Callable) -> Dictionary:
 		if not is_instance_valid(it):
 			continue
 		var item := it as Grabbable
-		if item._destroyed:
+		if item._destroyed or item.pocket_of != 0:
 			continue
 		if session != null and session.holds_loot(item):
 			returned.append(item.item_name)
@@ -162,7 +315,7 @@ func server_settle(client: Dictionary, in_base: Callable) -> Dictionary:
 				in_van = true
 		if in_van or bool(in_base.call(p)):
 			taken.append({"kind": item.loot, "name": item.item_name, "value": roundi(item.value),
-					"node": String(item.name), "peer": item.last_holder_id})
+					"node": String(item.name), "peer": item.last_holder_id, "wish": item.wanted})
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	var trait_id: String = String(client.get("trait", ""))
@@ -181,8 +334,9 @@ func server_settle(client: Dictionary, in_base: Callable) -> Dictionary:
 		elif LootCatalog.is_cash(t["kind"]):
 			cash += int(t["value"])
 		else:
-			hideout.append({"name": t["name"], "kind": t["kind"], "value": int(t["value"]),
-					"price": LootCatalog.fence_price(t["kind"], int(t["value"]))})
+			var wish: bool = t.get("wish", false)
+			hideout.append({"name": String(t["name"]) + (" (na zamówienie)" if wish else ""), "kind": t["kind"], "value": int(t["value"]),
+					"price": roundi(LootCatalog.fence_price(t["kind"], int(t["value"])) * (LootCatalog.WISH_MULT if wish else 1.0))})
 	outcome = {"taken": taken.size(), "cash": cash, "hideout": hideout, "found": found, "fine": fine,
 			"caught": caught, "returned": returned, "reward": reward}
 	return outcome

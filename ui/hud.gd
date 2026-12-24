@@ -321,7 +321,7 @@ func _refresh_prompt() -> void:
 			extra = _honest(h) + "   |   Siedziba: łup"
 	elif player != null and player.pocketing != null and player.pocketing.is_active():
 		title = "Chowasz do kieszeni..."
-		extra = "puść [%s], żeby przestać" % Settings.event_text("interact")
+		extra = "puść [%s] w zielonym polu: błyskawiczny chwyt" % Settings.event_text("interact")
 	elif is_instance_valid(grabber.looked_at):  # przedmiot mógł właśnie zostać zniszczony
 		var l: Grabbable = grabber.looked_at
 		key = Settings.event_text("grab")
@@ -330,8 +330,8 @@ func _refresh_prompt() -> void:
 		price = l.value if l.has_value() else -1.0
 		to_move = l.required  # widać też, gdy podświetlenie już zgasło (ktoś ją ruszył)
 		if player != null and player.pocketing != null and player.pocketing.can_start_on(l):
-			extra = "przytrzymaj [%s]: ukradnij do kieszeni" % Settings.event_text("interact") \
-					if player.pocketing.in_reach(l) else "podejdź bliżej, żeby schować do kieszeni"
+			extra = "kieszenie pełne" if not player.pocketing.has_room() \
+					else "przytrzymaj [%s]: ukradnij do kieszeni" % Settings.event_text("interact") if player.pocketing.in_reach(l) else "podejdź bliżej, żeby schować do kieszeni"
 			extra += "   |   " + _honest(l)
 		elif _stealable(l):
 			extra = "wywieź do Siedziby: łup   |   " + _honest(l)
@@ -364,6 +364,7 @@ func _refresh_prompt() -> void:
 		_prompt_move.visible = to_move
 		var target: Grabbable = grabber.held if is_instance_valid(grabber.held) else (grabber.looked_at if is_instance_valid(grabber.looked_at) else null)
 		_prompt_steal.visible = target != null and _stealable(target)
+		_prompt_steal.text = "PASER SZUKA!" if target != null and target.wanted else "MOŻNA UKRAŚĆ"
 		_show_care()
 	if shown != _prompt_shown:
 		_prompt_shown = shown
@@ -431,8 +432,92 @@ func _refresh_crosshair() -> void:
 	var holding: bool = is_instance_valid(grabber.held)
 	_crosshair.set_state(is_instance_valid(grabber.looked_at) or _usable() != null, holding)
 	_crosshair.progress = player.pocketing.progress() if player != null and player.pocketing != null else -1.0
+	_crosshair.zone = player.pocketing.zone() if _crosshair.progress >= 0.0 else Vector2.ZERO
+	_refresh_watch(player)
 	if holding and grabber.charge >= 0.0:
 		_crosshair.progress = grabber.charge
+
+
+## Oko klienta i kieszenie: widać, gdy jest co ukraść na celowniku, trwa chowanie albo coś już siedzi w kieszeni.
+var _watch: Watch
+var _watch_t: float = 0.0
+
+
+func _refresh_watch(player: Player) -> void:
+	_watch_t -= get_process_delta_time()
+	if _watch_t > 0.0:
+		return
+	_watch_t = 0.12
+	if _watch == null:
+		_watch = Watch.new()
+		_watch.set_anchors_preset(Control.PRESET_CENTER)
+		_watch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_watch.scale = Vector2(1.45, 1.45)
+		_crosshair.get_parent().add_child(_watch)
+	var tracker: LootTracker = LootTracker.of(get_tree())
+	var client: JobClient = (tracker.get_parent() as JobSession).client() if tracker != null and tracker.get_parent() is JobSession else null
+	if player == null or tracker == null or player.vehicle != null:
+		_watch.visible = false
+		return
+	var me: int = player.get_multiplayer_authority()
+	_watch.count = tracker.count_of(me)
+	_watch.worth = tracker.worth_of(me)
+	_watch.level = client.watch_level(player) if client != null else 0
+	_watch.left = client.listen_left() if client != null else 0.0
+	var tempting: bool = is_instance_valid(grabber.looked_at) and _stealable(grabber.looked_at)
+	_watch.visible = _watch.count > 0 or player.pocketing.is_active() or tempting
+	_watch.queue_redraw()
+
+
+## Oko (zamknięte / przymknięte / otwarte) z podpisem, pod nim trzy kieszenie.
+class Watch extends Control:
+	const COLORS: Array[Color] = [Color(0.75, 0.78, 0.82), Color(0.45, 0.85, 0.45), Color(1.0, 0.8, 0.25), Color(1.0, 0.32, 0.26), Color(0.45, 0.85, 0.45)]
+	const TEXTS: Array[String] = ["klienta tu nie ma", "klient nie patrzy", "klient jest blisko", "KLIENT CIĘ WIDZI", "zagadany"]
+	var level: int = 0
+	var left: float = 0.0
+	var count: int = 0
+	var worth: int = 0
+	var _open: float = 0.0
+
+	func _draw() -> void:
+		var c: Color = COLORS[level]
+		var at := Vector2(0, 84)
+		_open = lerpf(_open, [0.0, 0.0, 0.45, 1.0, 0.0][level], 0.6)
+		var lid := PackedVector2Array()
+		var low := PackedVector2Array()
+		for i in 17:
+			var t: float = i / 16.0
+			var y: float = sin(t * PI) * 13.0
+			lid.append(at + Vector2(lerpf(-24, 24, t), -y * _open + (1.0 - _open) * y * 0.45))
+			low.append(at + Vector2(lerpf(24, -24, t), y * maxf(_open, 0.45)))
+		if _open > 0.12:
+			draw_colored_polygon(lid + low.slice(1, 16), Color.WHITE)
+			draw_circle(at, 9.0 * minf(1.0, _open + 0.25), c.darkened(0.15))
+			draw_circle(at, 4.0, UITheme.INK)
+		for line: PackedVector2Array in [lid, low]:
+			draw_polyline(line, UITheme.INK, 8.0, true)
+			draw_polyline(line, c, 4.0, true)
+		if _open < 0.2:
+			for i in 5:         # rzęsy zamkniętego oka
+				var p: Vector2 = low[3 + i * 2 + 1]
+				var out: Vector2 = (p - at + Vector2(0, 4)).normalized() * 8.0
+				draw_line(p, p + out, UITheme.INK, 6.0, true)
+				draw_line(p, p + out, c, 3.0, true)
+		var font: Font = ThemeDB.fallback_font if get_theme_default_font() == null else get_theme_default_font()
+		var text: String = TEXTS[level] + (" %d s" % ceili(left) if level == 4 else "")
+		_label(font, text, at + Vector2(0, 38), 17, c)
+		for i in LootCatalog.POCKET_MAX:
+			var r := Rect2(at + Vector2(-39 + i * 27, 50), Vector2(24, 22))
+			draw_rect(r.grow(2.0), UITheme.INK)
+			draw_rect(r, UITheme.HUD_YELLOW if i < count else Color(0.30, 0.30, 0.46))
+			draw_line(r.position + Vector2(3, 6), r.position + Vector2(21, 6), UITheme.INK, 2.0)
+		if count > 0:
+			_label(font, "w kieszeniach: %d zł" % worth, at + Vector2(0, 92), 16, UITheme.HUD_YELLOW)
+
+	func _label(font: Font, text: String, at: Vector2, px: int, color: Color) -> void:
+		var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		draw_string_outline(font, at - Vector2(w * 0.5, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 7, UITheme.INK)
+		draw_string(font, at - Vector2(w * 0.5, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
 
 
 ## Biała kropka z obrysem; nad czymś do złapania / użycia rośnie i żółknie (z "plaśnięciem");
@@ -440,6 +525,8 @@ func _refresh_crosshair() -> void:
 class Crosshair extends Control:
 	## Postęp czynności trwającej chwilę (chowanie do kieszeni) 0..1, -1 = brak.
 	var progress: float = -1.0
+	## Zielone pole (początek, koniec) na kółku postępu.
+	var zone: Vector2 = Vector2.ZERO
 	var _active: bool = false
 	var _holding: bool = false
 	var _radius: float = 4.5
@@ -472,9 +559,18 @@ class Crosshair extends Control:
 			draw_circle(Vector2.ZERO, dot + 2.5, ink)
 			draw_circle(Vector2.ZERO, dot, _color)
 		if progress >= 0.0:
-			draw_arc(Vector2.ZERO, 20.0, 0.0, TAU, 48, Color(ink, 0.6), 9.0, true)
+			var big: bool = zone.y > zone.x       # chowanie do kieszeni: większe kółko, bo liczy się refleks
+			var r: float = 40.0 if big else 20.0
+			draw_arc(Vector2.ZERO, r, 0.0, TAU, 64, Color(ink, 0.75 if big else 0.6), 17.0 if big else 9.0, true)
+			if big:
+				var hot: bool = progress >= zone.x and progress <= zone.y
+				draw_arc(Vector2.ZERO, r, -PI * 0.5 + TAU * zone.x, -PI * 0.5 + TAU * zone.y, 20, Color(0.35, 0.98, 0.42) if not hot else Color.WHITE, 19.0 if hot else 14.0, true)
 			if progress > 0.005:
-				draw_arc(Vector2.ZERO, 20.0, -PI * 0.5, -PI * 0.5 + TAU * progress, 48, UITheme.HUD_YELLOW, 5.0, true)
+				draw_arc(Vector2.ZERO, r, -PI * 0.5, -PI * 0.5 + TAU * progress, 64, UITheme.HUD_YELLOW, 5.0, true)
+			if big:
+				var tip := Vector2.UP.rotated(TAU * progress) * r
+				draw_circle(tip, 8.0, ink)
+				draw_circle(tip, 5.0, Color.WHITE)
 
 
 ## Kondycja: łuk pod celownikiem - widać go tylko, gdy nie jest pełna; czerwienieje
