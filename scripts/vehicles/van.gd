@@ -113,6 +113,8 @@ var net_handbrake: bool = false
 var net_skid: Vector3 = Vector3.ZERO
 var net_lean: int = 0          ## którzy pasażerowie wychylają się z okna (bit = miejsce)
 var crew: VanCrew
+var net_radio: Vector3i = Vector3i(1, 0, -1)   ## [stacja (0 = cisza), segment, komunikat] - VanRadio
+var radio: VanRadio
 ## peer_id na każdym miejscu (0 = wolne).
 var net_seats: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 
@@ -226,6 +228,10 @@ func _ready() -> void:
 	crew = VanCrew.new()   # robota pasażera
 	crew.name = "Crew"
 	add_child(crew)
+	if not has_method("send_fork_input"):   # wózek widłowy nie ma radia
+		radio = VanRadio.new()
+		radio.name = "Radio"
+		add_child(radio)
 	var style := VanStyle.new()  # okleina, szyby, reflektory, tablice, felgi, klakson (warsztat)
 	style.name = "Style"
 	add_child(style)
@@ -1217,7 +1223,7 @@ func _build_zones() -> void:
 
 func _setup_sync() -> void:
 	var cfg := SceneReplicationConfig.new()
-	for prop: String in [":net_position", ":net_rotation", ":net_speed", ":net_steer", ":net_throttle", ":net_door_open", ":net_seats", ":net_nitro", ":net_boost", ":net_handbrake", ":net_skid", ":net_lean"]:
+	for prop: String in [":net_position", ":net_rotation", ":net_speed", ":net_steer", ":net_throttle", ":net_door_open", ":net_seats", ":net_nitro", ":net_boost", ":net_handbrake", ":net_skid", ":net_lean", ":net_radio"]:
 		var path := NodePath(prop)
 		cfg.add_property(path)
 		cfg.property_set_replication_mode(path, SceneReplicationConfig.REPLICATION_MODE_ALWAYS)

@@ -455,6 +455,7 @@ func _server_finish(peer_id: int) -> void:
 		Company.server_add_loot(outcome)
 	var result: Dictionary = session.result() if session != null and is_instance_valid(session) \
 			else JobCatalog.compute_result(get_job(accepted_job), {}, 0, 1.0)
+	_server_ride(result)
 	Company.server_add_money(int(result.get("total_pay", 0)),  # wypłata na konto firmy
 			"Zlecenie: %s" % result.get("title", "przeprowadzka"))
 	Company.server_count_job()
@@ -474,6 +475,26 @@ func _server_finish(peer_id: int) -> void:
 	var job_id: String = accepted_job
 	_broadcast(0, "", 0, 0)
 	_server_after_job(job_id, int(result.get("total_pay", 0)))
+
+
+## Plansza trasy (DriveStyle) do podsumowania i rekordy firmy: result["ride"] + "new" = pobite rekordy.
+func _server_ride(result: Dictionary) -> void:
+	var drive: DriveStyle = session.drive() if session != null and is_instance_valid(session) else null
+	if drive == null or float(drive.record["way"]) < 150.0:
+		return
+	var ride: Dictionary = drive.stats()
+	ride["pace"] = float(ride["way"]) / maxf(float(ride["time"]), 1.0) * 3.6
+	ride["whole"] = clampf(1.0 - Ledger.total_lost() / maxf(JobCatalog.cargo_value(session.job), 1.0), 0.0, 1.0)
+	var best: Dictionary = (Company.extras.get("ride", {}) as Dictionary).duplicate()
+	var fresh: Array[String] = []
+	for key: String in DriveStyle.RECORDS:
+		if float(ride[key]) > float(best.get(key, 0.0)) and float(ride[key]) >= float(DriveStyle.RECORDS[key]):
+			if best.has(key):
+				fresh.append(key)      # pierwszy przejazd ustala poprzeczkę, nie bije rekordu
+			best[key] = ride[key]
+	ride["new"] = fresh
+	Company.extras["ride"] = best
+	result["ride"] = ride
 
 
 ## Host: co działo się na zleceniu (ReviewWriter) - póki zlecenie i miasto jeszcze istnieją.

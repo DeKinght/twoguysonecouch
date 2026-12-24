@@ -1687,7 +1687,8 @@ func _remote_update(delta: float) -> void:
 		yaw_now += atan2(bus.global_basis.z.x, bus.global_basis.z.z)
 	else:
 		_ride_seen = null
-		global_position = global_position.lerp(net_position, t)
+		# Daleki skok (Unstuck, wysiadanie) od razu na miejsce - inaczej kopia taranowałaby wszystko po drodze.
+		global_position = net_position if global_position.distance_to(net_position) > 7.0 else global_position.lerp(net_position, t)
 	_remote_vel = _remote_vel.lerp((global_position - _remote_prev_pos) / maxf(delta, 0.001), 0.3)
 	_remote_prev_pos = global_position
 	# Zawsze pionowo: po wyjściu z auta zostawał przechył fotela (pochylone auto na zboczu).
@@ -2051,6 +2052,8 @@ func _seated_process(delta: float) -> void:
 
 	if AwardTracker.active:
 		AwardTracker.local_add("driver_time" if seat == Van.SEAT_DRIVER else "passenger_time", delta)
+	if Input.is_action_just_pressed("rotate") and not Settings.input_blocked() and vehicle.radio != null and not vehicle is Forklift:
+		vehicle.radio.request_next()
 	var keys: String = "[%s] Wysiądź" % Settings.event_text("interact")
 	if seat == Van.SEAT_DRIVER:
 		var throttle: float = 0.0

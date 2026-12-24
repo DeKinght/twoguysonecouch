@@ -125,6 +125,9 @@ func _ready() -> void:
 	stunts.guide = guide
 	_root.add_child(stunts)
 	_root.add_child(HudDrive.new())
+	var radio := HudRadio.new()
+	radio.player = get_parent() as Player
+	_root.add_child(radio)
 	var window := HudPassenger.new()
 	window.player = get_parent() as Player
 	_root.add_child(window)

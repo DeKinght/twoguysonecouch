@@ -274,6 +274,20 @@ func _events() -> void:
 			road.on_car_hit(road.car)
 		await _drive_for(0.4, 0.0)
 	_ok("po trafieniach odpuszcza, łup oddany", road.active == "" and road.loot == null and "rival" in seen)
+	# Radio: muzyka, potem spiker; dzwon trafia do wiadomości drogowych.
+	van.net_seats = PackedInt32Array([2, 1, 0, 0])
+	van.radio._wait = 0.0
+	drive.record["crashes"] = 9
+	drive.record["shortcuts"] = 0
+	drive.record["rivals"] = 0
+	van.radio.request_next()
+	await _drive_for(0.2, 0.0)
+	var first: String = van.radio.station()["name"]
+	var music: bool = van.radio.line == ""
+	van.radio._t = 999.0
+	await _drive_for(0.2, 0.0)
+	_ok("radio „%s”: muzyka, potem spiker: %s" % [first, van.radio.line], music and van.radio.line in VanRadio.NEWS["crash"])
+	await _shot("radio")
 	# Babcia na podwózkę.
 	calls._wait = 1e9
 	_ok("babcia dzwoni", calls.server_ring("podwozka"))

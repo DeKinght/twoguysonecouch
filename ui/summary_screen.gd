@@ -91,6 +91,7 @@ func _build_result(box: VBoxContainer) -> void:
 	_rule(box)
 	for line: Array in data["lines"]:
 		_row(box, line[0], int(line[1]))
+	_build_ride(box)
 	_damage_section(box, 120)
 	_total(box, int(data["total_pay"]))
 	_label(box, "Na koncie firmy: %s" % ComputerScreen._money(Company.money), 20, FADED, true)
@@ -107,6 +108,35 @@ func _build_result(box: VBoxContainer) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		queue_free())
 	box.add_child(close)
+
+
+## Trasa: liczby z jazdy na kafelkach, pobite rekordy firmy na żółto.
+func _build_ride(box: VBoxContainer) -> void:
+	var ride: Dictionary = data.get("ride", {})
+	if ride.is_empty():
+		return
+	_rule(box)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	box.add_child(grid)
+	var fresh: Array = ride.get("new", [])
+	for t: Array in [["chain", "%d" % ride["chain"], "najlepsza seria"], ["drift", "%.1f s" % ride["drift"], "drift"], ["air", "%.1f s" % ride["air"], "w powietrzu"],
+			["near", "%d" % ride["near"], "na centymetry"], ["top", "%d km/h" % roundi(ride["top"]), "najszybciej"], ["shortcuts", "%d" % ride["shortcuts"], "skróty"],
+			["mail", "%d" % ride["mail"], "ulotki w skrzynkach"], ["whole", "%d%%" % roundi(float(ride["whole"]) * 100.0), "ładunek w całości"]]:
+		var record: bool = t[0] in fresh
+		var card := PanelContainer.new()
+		var style := CartoonBox.make(Color("ffd84d") if record else Color("ffffff"), 12, 3, 3.0, 8.0, 4.0)
+		style.ink = INK
+		card.add_theme_stylebox_override("panel", style)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(card)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", -4)
+		card.add_child(col)
+		for l: Label in [_label(col, t[1], 25, INK), _label(col, "REKORD!" if record else t[2], 14, RED if record else FADED)]:
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
 ## Lepkie ręce (LootTracker.outcome): co się "przykleiło" i nie wyszło na jaw - brudna gotówka

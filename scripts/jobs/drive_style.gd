@@ -23,6 +23,9 @@ const VAN_HALF := Vector2(1.25, 2.75)     ## pół szerokości i pół długośc
 const DRIFT_FROM: float = 0.6
 const AIR_FROM: float = 0.4
 
+## Co się liczy do rekordów firmy (Company.extras["ride"]) i od jakiej wartości.
+const RECORDS: Dictionary = {"drift": 1.0, "air": 0.5, "near": 2, "chain": 500, "top": 50.0, "mail": 2, "shortcuts": 1, "pace": 15.0}
+
 ## id -> [napis, punkty]
 const MOVES: Dictionary = {
 	"near": ["NA CENTYMETRY!", 100],
@@ -47,7 +50,7 @@ var left: float = 0.0
 var earned: int = 0
 var last: Dictionary = {}
 ## Liczby na planszę: drift [s], air [s], near, shortcuts, mail, chain (najlepsza seria), top [km/h], way [m], crashes, time [s].
-var record: Dictionary = {"drift": 0.0, "air": 0.0, "near": 0, "shortcuts": 0, "mail": 0, "chain": 0, "top": 0.0, "way": 0.0, "crashes": 0, "time": 0.0}
+var record: Dictionary = {"drift": 0.0, "air": 0.0, "near": 0, "shortcuts": 0, "mail": 0, "rivals": 0, "chain": 0, "top": 0.0, "way": 0.0, "crashes": 0, "time": 0.0}
 
 var _drift: float = 0.0
 var _drift_gap: float = 0.0
@@ -217,6 +220,8 @@ func add(id: String, amount: float = 1.0, number: float = 0.0) -> void:
 	var got: int = roundi(float(MOVES[id][1]) * amount * (LOADED if _loaded() else 1.0) / 10.0) * 10
 	if id == "mailbox":
 		record["mail"] += 1
+	elif id == "rival":
+		record["rivals"] += 1
 	_send(&"_rpc_score", [id, text, got, points + got, hits + 1])
 	_send(&"_rpc_record", [record])
 
