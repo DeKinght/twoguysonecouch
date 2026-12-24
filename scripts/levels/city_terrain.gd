@@ -522,6 +522,7 @@ func _normal(v: Vector2i) -> Vector3:
 
 
 var _mat: StandardMaterial3D
+var _owner: int = -1                  ## właściciel kształtów skarp w CityCollision
 
 
 func _material() -> StandardMaterial3D:
@@ -599,8 +600,9 @@ func _wedge(corners: Array) -> void:
 		var p: Vector3 = _vertex(v)
 		pts.append(p)
 		pts.append(p - Vector3(0, 1.0, 0))
-	var shape := CollisionShape3D.new()
+	# Wszystkie kliny pod jednym właścicielem: tysiące węzłów kolizji spowalniały drzewo sceny.
 	var hull := ConvexPolygonShape3D.new()
 	hull.points = pts
-	shape.shape = hull
-	gen._collision.add_child(shape)
+	if _owner < 0:
+		_owner = gen._collision.create_shape_owner(gen._collision)
+	gen._collision.shape_owner_add_shape(_owner, hull)

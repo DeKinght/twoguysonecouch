@@ -307,13 +307,14 @@ func _park(w: Dictionary, length: float) -> void:
 	for side: float in [-1.0, 1.0]:
 		for s0: float in [0.0]:
 			_block(w, length * 0.5, side * 1.96, Vector3(0.1, 0.07, length - 0.6), 0.0, C_STONE_B, false)
-	_green_sides(w, 2.8, length - 2.8, 0.9)
 	var k: float = 6.0
 	var side: float = 1.0
 	while k < length - 5.0:
+		gen.decor.keep_clear(_p(w, k, side * 2.7), 1.0)
 		gen.decor.put(["lawka_a", "lawka_b"][int(side > 0.0)], _p(w, k, side * 2.7), _yaw(w) - side * PI * 0.5)
 		side = -side
 		k += 8.0
+	_green_sides(w, 2.8, length - 2.8, 0.9)   # po ławkach, żeby drzewka je omijały
 
 
 func _alley(w: Dictionary, length: float) -> void:
