@@ -241,8 +241,8 @@ def pracownik():
     im = base((244, 238, 222)); d = ImageDraw.Draw(im)
     for m, w, c in ((36, 14, NAVY), (62, 5, (190, 146, 60)), (78, 3, NAVY)):
         frame(im, m, w, c)
-    word(im, (600, 200), "PRACOWNIK", "plakat", 128, NAVY, 960, shadow=(206, 180, 120), off=(6, 6)); word(im, (600, 335), "MIESIĄCA", "plakat", 128, NAVY, 960, shadow=(206, 180, 120), off=(6, 6))
-    word(im, (600, 430), "za wybitne stanie w miejscu", "maszyna", 42, INK, 900)
+    word(im, (600, 200), "EMPLOYEE", "plakat", 128, NAVY, 960, shadow=(206, 180, 120), off=(6, 6)); word(im, (600, 335), "OF THE MONTH", "plakat", 128, NAVY, 960, shadow=(206, 180, 120), off=(6, 6))
+    word(im, (600, 430), "for outstanding standing around", "maszyna", 42, INK, 900)
     x0, y0, x1, y1 = 250, 545, 950, 1270                                # złota rama
     for i, c in enumerate(((120, 82, 28), (214, 164, 66), (246, 212, 120), (190, 138, 48), (232, 186, 86), (120, 82, 28))):
         q = i * 11; d.rectangle([x0 - 62 + q, y0 - 62 + q, x1 + 62 - q, y1 + 62 - q], fill=c)
@@ -253,8 +253,8 @@ def pracownik():
             d.ellipse([x - 13, y - 13, x + 13, y + 13], fill=(190, 138, 48))
     g = base((96, 136, 142), (44, 74, 86)).resize((x1 - x0, y1 - y0)); im.paste(g, (x0, y0)); rays(im, 600, 900, 20, (120, 160, 162), box=(x0, y0, x1, y1), alpha=110)
     d.ellipse([400, 1192, 800, 1240], fill=(34, 56, 66)); put(im, art("woda", height=640), 600, 905)
-    word(im, (600, 1435), "Dystrybutor", "pismo", 150, RED, 900)
-    lines(im, 600, 1555, ("jedyny, co nigdy nie zszedł na przerwę",), "maszyna", 40, INK); word(im, (780, 1665), "Szef", "pismo", 84, NAVY, rot=6); d.line([(620, 1700), (940, 1700)], fill=INK, width=3); word(im, (400, 1665), "gratulacje!", "pedzel", 62, RED, rot=-4)
+    word(im, (600, 1435), "Water Cooler", "pismo", 150, RED, 900)
+    lines(im, 600, 1555, ("the only one who never took a break",), "maszyna", 40, INK); word(im, (780, 1665), "The Boss", "pismo", 84, NAVY, rot=6); d.line([(620, 1700), (940, 1700)], fill=INK, width=3); word(im, (400, 1665), "congrats!", "pedzel", 62, RED, rot=-4)
     return paper(im, 13)
 
 
@@ -270,8 +270,8 @@ def film():
         d.line([(600 + s * 205, 446), (600 + s * 740, 196)], fill=(14, 6, 10), width=26)
     put(im, art("kanapa", width=1120, levels=6, ink=(16, 4, 14), sat=1.35), 600, 1010, halo=(214, 40, 26), w=5)
     put(im, art("uciekaja", width=560, duo=((14, 6, 12), (232, 120, 50)), levels=4, ink=(14, 4, 10)), 600, 1415)
-    word(im, (600, 178), "KANAPA 2", "plakat", 230, (232, 44, 28), 1080, shadow=(70, 8, 12), off=(9, 11), arc=-36, wear=.25); word(im, (600, 330), "Tym razem to ona wnosi was.", "wysoki", 84, CREAM, 1000)
-    lines(im, 600, 1652, ("REŻYSERIA ZENEK „PLECY” NOSAL   MUZYKA SPRĘŻYNA SOLO", "W ROLI GŁÓWNEJ KANAPA   KASKADERZY KAZIK I MŁODY   ZDJĘCIA KAMERA Z MAGAZYNU"), "wysoki", 38, (206, 160, 140), 1.1, 1060); word(im, (600, 1742), "OD PIĄTKU W KINIE „PÓŁPIĘTRO”", "wysoki", 56, YEL, 1000)
+    word(im, (600, 178), "COUCH 2", "plakat", 230, (232, 44, 28), 1080, shadow=(70, 8, 12), off=(9, 11), arc=-36, wear=.25); word(im, (600, 330), "This time it carries you.", "wysoki", 84, CREAM, 1000)
+    lines(im, 600, 1652, ("DIRECTED BY ZENEK \"BAD BACK\" NOSAL   MUSIC BY LOOSE SPRING", "STARRING A COUCH   STUNTS BY KAZIK AND THE KID   SHOT ON SECURITY CAMERA"), "wysoki", 38, (206, 160, 140), 1.1, 1060); word(im, (600, 1742), "IN THEATERS FRIDAY. STREAMING BY SATURDAY.", "wysoki", 56, YEL, 1000)
     return paper(im, 21, .8, edge=(120, 100, 92))
 
 
@@ -295,8 +295,8 @@ def urlop():
             L = 300 * k; mid = (tx + L * .55 * math.cos(a), ty + L * .55 * math.sin(a) - 60 * k); end = (tx + L * math.cos(a), ty + L * math.sin(a) + 60 * k); n = (-math.sin(a) * 34 * k, math.cos(a) * 34 * k)
             d.polygon([(tx, ty), (mid[0] - n[0], mid[1] - n[1]), end, (mid[0] + n[0], mid[1] + n[1])], fill=(40, 122, 78)); d.line([(tx, ty), mid, end], fill=(98, 176, 96), width=int(7 * k))
     d.ellipse([90, 1400, 1130, 1480], fill=(214, 166, 88)); put(im, art("plaza", width=1000), 590, 1120)
-    word(im, (560, 215), "URLOP!", "pismo", 330, CREAM, 1000, rot=6, shadow=RED, off=(12, 14), stroke=5, ink=RED); word(im, (430, 405), "zasłużony odpoczynek", "pedzel", 78, NAVY, 700, rot=4)
-    d.polygon([(0, 1560), (W, 1520), (W, H), (0, H)], fill=RED); word(im, (600, 1630), "wniosek rozpatrzymy w 2031", "gruby", 78, CREAM, 1040, rot=1.5); word(im, (600, 1730), "(szef już był. dwa razy.)", "pedzel", 62, YEL, 900, rot=1.5)
+    word(im, (560, 215), "VACATION!", "pismo", 330, CREAM, 1000, rot=6, shadow=RED, off=(12, 14), stroke=5, ink=RED); word(im, (430, 405), "you've earned nothing", "pedzel", 78, NAVY, 700, rot=4)
+    d.polygon([(0, 1560), (W, 1520), (W, H), (0, H)], fill=RED); word(im, (600, 1630), "request pending until 2031", "gruby", 78, CREAM, 1040, rot=1.5); word(im, (600, 1730), "(the boss went. twice.)", "pedzel", 62, YEL, 900, rot=1.5)
     return paper(im, 34)
 
 
@@ -314,8 +314,8 @@ def disco():
     r = random.Random(3)
     for i in range(40):
         x, y, s = r.uniform(60, W - 60), r.uniform(380, 1240), r.uniform(8, 26); d.polygon([(x, y - s), (x + s * .2, y - s * .2), (x + s, y), (x + s * .2, y + s * .2), (x, y + s), (x - s * .2, y + s * .2), (x - s, y), (x - s * .2, y - s * .2)], fill=CREAM)
-    word(im, (600, 175), "DISCO DŹWIG", "gruby", 190, YEL, 1080, stroke=9, ink=(74, 22, 92), shadow=PINK, off=(12, 14), arc=-40); word(im, (600, 335), "i Babcia Wanda na basie", "pismo", 86, CREAM, 900)
-    d.rectangle([0, 1570, W, H], fill=(44, 14, 58)); word(im, (600, 1640), "TRASA „PODNIEŚ MNIE”", "wysoki", 98, YEL, 1040); word(im, (600, 1732), "PARTER  *  PÓŁPIĘTRO  *  PIERWSZE (jak się uda)", "wysoki", 56, CREAM, 1060)
+    word(im, (600, 175), "DISCO LIFT", "gruby", 190, YEL, 1080, stroke=9, ink=(74, 22, 92), shadow=PINK, off=(12, 14), arc=-40); word(im, (600, 335), "feat. Grandma Wanda on bass", "pismo", 86, CREAM, 900)
+    d.rectangle([0, 1570, W, H], fill=(44, 14, 58)); word(im, (600, 1640), "THE \"LIFT ME UP\" TOUR", "wysoki", 98, YEL, 1040); word(im, (600, 1732), "LOBBY  *  STAIRWELL  *  2ND FLOOR (IF WE MAKE IT)", "wysoki", 56, CREAM, 1060)
     return paper(im, 42)
 
 
@@ -325,9 +325,9 @@ def chrapanie():
         d.line([(0, y), (W, y)], fill=(204, 220, 214), width=3)
     for x in range(0, W, 48):
         d.line([(x, 0), (x, H)], fill=(204, 220, 214), width=3)
-    d.rectangle([0, 0, W, 330], fill=NAVY); word(im, (600, 120), "RANKING", "wojsko", 150, YEL, 900); word(im, (600, 255), "CHRAPANIA", "wojsko", 126, CREAM, 960)
+    d.rectangle([0, 0, W, 330], fill=NAVY); word(im, (600, 120), "TOP 3 IN", "wojsko", 150, YEL, 900); word(im, (600, 255), "SNORING", "wojsko", 126, CREAM, 960)
     d.rectangle([0, 330, W, 352], fill=RED)
-    for i, (n, h, c, dB, col) in enumerate((("Kazik", 380, YEL, "71 dB", None), ("Zenek", 640, RED, "104 dB", 1), ("Młody", 200, (90, 160, 190), "12 dB", None))):
+    for i, (n, h, c, dB, col) in enumerate((("Kazik", 380, YEL, "71 dB", None), ("Zenek", 640, RED, "104 dB", 1), ("The Kid", 200, (90, 160, 190), "12 dB", None))):
         x = 250 + i * 350; y = 1500 - h
         d.rectangle([x - 128, y + 14, x + 152, 1514], fill=(190, 196, 184)); d.rectangle([x - 140, y, x + 140, 1500], fill=c, outline=INK, width=8); dots(im, (x - 134, y + h * .4, x + 134, 1494), tuple(int(v * .82) for v in c), 24)
         a = art("chrapie", width=230 if i != 1 else 270, line=6, flip=i == 2); put(im, a, x, y - a.height / 2 + 14)
@@ -335,7 +335,7 @@ def chrapanie():
         word(im, (x, 1450), str((2, 1, 3)[i]), "plakat", 100, CREAM if i == 1 else INK)
     for x, y, s, r in ((800, 640, 90, 12), (890, 555, 130, 20), (1010, 440, 170, 8), (420, 860, 60, -10), (385, 800, 80, -14)):
         word(im, (x, y), "Z", "komiks", s, CREAM, rot=r, stroke=7)
-    d.line([(80, 1504), (1120, 1504)], fill=INK, width=10); word(im, (600, 1668), "Zenek liczony jako sprzęt budowlany", "maszyna", 46, INK, 1000); word(im, (760, 1738), "odwołanie odrzucono", "pedzel", 56, RED, rot=2)
+    d.line([(80, 1504), (1120, 1504)], fill=INK, width=10); word(im, (600, 1668), "Zenek is classified as heavy machinery", "maszyna", 46, INK, 1000); word(im, (760, 1738), "appeal denied", "pedzel", 56, RED, rot=2)
     return paper(im, 55)
 
 
@@ -344,13 +344,13 @@ def zmywanie():
     for y in range(400, H, 62):
         d.line([(0, y), (W, y)], fill=(190, 212, 226), width=3)
     d.line([(120, 0), (120, H)], fill=(232, 150, 150), width=4)
-    word(im, (610, 150), "GRAFIK ZMYWANIA", "gruby", 130, TEAL, 980, shadow=YEL, off=(6, 7)); word(im, (620, 280), "tak, kubek to też naczynie", "pedzel", 72, RED, 900, rot=-1.5)
+    word(im, (610, 150), "DISH DUTY", "gruby", 130, TEAL, 980, shadow=YEL, off=(6, 7)); word(im, (620, 280), "yes, a mug is also a dish", "pedzel", 72, RED, 900, rot=-1.5)
     x0, xs, y0, rh = 70, (400, 546, 692, 838, 984), 400, 176
     cols = (YEL, (232, 140, 90), (110, 180, 200), (150, 190, 110))
     d.rounded_rectangle([x0, y0, 1130, y0 + 90 + 4 * rh], 12, fill=(255, 253, 244), outline=INK, width=7); d.rectangle([x0 + 4, y0 + 4, 1126, y0 + 90], fill=TEAL)
-    for x, t in zip(xs, ("PN", "WT", "ŚR", "CZ", "PT")):
+    for x, t in zip(xs, ("MO", "TU", "WE", "TH", "FR")):
         word(im, (x + 62, y0 + 48), t, "wysoki", 76, CREAM)
-    for j, n in enumerate(("Zenek", "Kazik", "Młody", "Szef")):
+    for j, n in enumerate(("Zenek", "Kazik", "The Kid", "The Boss")):
         y = y0 + 90 + j * rh; d.line([(x0, y), (1130, y)], fill=INK, width=5); d.rectangle([x0 + 5, y + 3, xs[0] - 12, y + rh - 3], fill=cols[j]); word(im, ((x0 + xs[0]) / 2 - 4, y + rh / 2), n, "pedzel", 90, INK, 300)
         for i, x in enumerate(xs):
             d.line([(x - 12, y0), (x - 12, y0 + 90 + 4 * rh)], fill=INK, width=4); cx, cy = x + 58, y + rh / 2
@@ -359,8 +359,8 @@ def zmywanie():
             elif j < 2 and (i + j) % 4 != 1:
                 d.line([(cx - 32, cy - 32), (cx + 34, cy + 30)], fill=RED, width=15); d.line([(cx + 34, cy - 34), (cx - 30, cy + 34)], fill=RED, width=15)
             elif j < 2:
-                word(im, (cx, cy), ("plecy", "śpi")[j], "pedzel", 56, NAVY, rot=8)
-    word(im, (780, y0 + 90 + 3.5 * rh), "zwolniony z urzędu", "pedzel", 88, RED, 640, rot=-3)
+                word(im, (cx, cy), ("bad back", "asleep")[j], "pedzel", 56, NAVY, rot=8)
+    word(im, (780, y0 + 90 + 3.5 * rh), "excused, he owns the place", "pedzel", 88, RED, 640, rot=-3)
     y = 1480                                                            # wieża z talerzy
     for i in range(7):
         x = 330 + (0, 14, -10, 18, -4, 22, 6)[i]; w = 190 - (i % 3) * 18; yy = y + 150 - i * 34
@@ -368,13 +368,13 @@ def zmywanie():
     d.ellipse([300, 1380, 356, 1404], fill=(120, 170, 80), outline=INK, width=4)
     for x, y1 in ((560, 1440), (600, 1400), (150, 1420)):
         d.line([(x, y1), (x + 18, y1 - 40), (x, y1 - 80)], fill=(130, 150, 90), width=7, joint="curve")
-    word(im, (830, 1500), "Młody,", "pedzel", 110, GREEN, rot=4); word(im, (830, 1610), "jesteś wielki", "pedzel", 104, GREEN, 560, rot=4); word(im, (820, 1710), "(i jedyny)", "pedzel", 64, INK, rot=3)
+    word(im, (830, 1500), "Kid,", "pedzel", 110, GREEN, rot=4); word(im, (830, 1610), "you're the best", "pedzel", 104, GREEN, 560, rot=4); word(im, (820, 1710), "(and only)", "pedzel", 64, INK, rot=3)
     return paper(im, 60)
 
 
 def pierogi():
     im = base((252, 226, 112), (246, 210, 84)); d = ImageDraw.Draw(im)
-    word(im, (600, 180), "KTO ZJADŁ", "pedzel", 190, INK, 1000, rot=2); word(im, (600, 370), "MOJE PIEROGI?!", "pedzel", 210, RED, 1080, rot=2); d.line([(110, 480), (600, 462), (1090, 440)], fill=RED, width=12, joint="curve"); d.line([(180, 505), (1000, 474)], fill=RED, width=8)
+    word(im, (600, 180), "WHO ATE", "pedzel", 190, INK, 1000, rot=2); word(im, (600, 370), "MY DUMPLINGS?!", "pedzel", 210, RED, 1080, rot=2); d.line([(110, 480), (600, 462), (1090, 440)], fill=RED, width=12, joint="curve"); d.line([(180, 505), (1000, 474)], fill=RED, width=8)
     d.ellipse([190, 560, 1010, 860], fill=(236, 240, 238), outline=INK, width=9); d.ellipse([310, 620, 890, 800], outline=(120, 150, 170), width=6)     # pusty talerz, jeden pieróg z wąsem
     pts = [(480, 730)] + [(480 + 240 * i / 14, 730 - 105 * math.sin(math.pi * i / 14)) for i in range(15)] + [(720, 730)]
     d.polygon(pts, fill=(246, 226, 176)); d.line(pts + [pts[0]], fill=INK, width=9, joint="curve")
@@ -385,9 +385,9 @@ def pierogi():
     d.line([(560, 712), (600, 700), (640, 712)], fill=(80, 46, 30), width=13, joint="curve")
     for x, y in ((330, 700), (380, 760), (830, 690), (790, 770), (850, 740)):
         d.ellipse([x, y, x + 14, y + 10], fill=(200, 160, 90))
-    for y, s, c, k, r in ((960, "Ja. Dobre były.", (38, 96, 160), 130, -2), (1090, "A PODPIS?", RED, 120, 1), (1215, "nie.", (38, 96, 160), 130, -4), (1340, "to był mój obiad na CAŁY TYDZIEŃ", RED, 96, 1), (1450, "potwierdzam, starczyło na 10 minut", GREEN, 84, -1), (1560, "ile zapłacicie za milczenie? ~ Babcia", (130, 50, 120), 80, 1)):
+    for y, s, c, k, r in ((960, "Me. It was great.", (38, 96, 160), 130, -2), (1090, "SIGN IT, COWARD", RED, 120, 1), (1215, "no.", (38, 96, 160), 130, -4), (1340, "that was my food for the WEEK", RED, 96, 1), (1450, "can confirm, lasted 10 minutes", GREEN, 84, -1), (1560, "how much for my silence? ~ Grandma", (130, 50, 120), 80, 1)):
         word(im, (600, y), s, "pedzel", k, c, 1040, rot=r)
-    word(im, (320, 1690), "+1", "pedzel", 120, INK, rot=8); word(im, (520, 1685), "+1", "pedzel", 90, GREEN, rot=-10); word(im, (880, 1690), "skarga nr 47", "maszyna", 58, INK, rot=-3)
+    word(im, (320, 1690), "+1", "pedzel", 120, INK, rot=8); word(im, (520, 1685), "+1", "pedzel", 90, GREEN, rot=-10); word(im, (880, 1690), "complaint no. 47", "maszyna", 58, INK, rot=-3)
     return paper(im, 73, .9, edge=(252, 240, 180))
 
 
@@ -402,7 +402,7 @@ def zdjecie():
     d.rectangle([x0, 940, x1, y1], fill=(150, 144, 140)); d.polygon([(x0, 1000), (x1, 1000), (x1, 1022), (x0, 1022)], fill=(206, 200, 190))
     a = art("ekipa", width=1070, line=5, levels=7, sat=1.05, shade=False); d.ellipse([110, 1160, 1090, 1240], fill=(110, 104, 104)); put(im, a, 600, 1215 - a.height / 2)
     d.rectangle([x0 - 4, y0 - 4, x1 + 4, y1 + 4], outline=(206, 200, 186), width=6)
-    word(im, (600, 1420), "Pierwsza kanapa.", "pedzel", 140, INK, 1000, rot=2); word(im, (600, 1560), "Doniesiona!", "pedzel", 150, RED, 900, rot=2); word(im, (600, 1690), "(nie ten adres, ale jednak)", "pedzel", 78, NAVY, 960, rot=1)
+    word(im, (600, 1420), "Our first couch.", "pedzel", 140, INK, 1000, rot=2); word(im, (600, 1560), "Delivered!", "pedzel", 150, RED, 900, rot=2); word(im, (600, 1690), "(wrong address, but still)", "pedzel", 78, NAVY, 960, rot=1)
     return paper(im, 80, .6, creases=False)
 
 
@@ -411,9 +411,9 @@ def kask():
     d.ellipse([130, 440, 1070, 1380], fill=NAVY); d.ellipse([168, 478, 1032, 1342], outline=CREAM, width=9); dots(im, (190, 900, 1010, 1300), (44, 74, 112), 28)
     a = art("kask", width=880); m = Image.new("L", im.size, 0); ImageDraw.Draw(m).ellipse([130, 440, 1070, 1380], fill=255); ImageDraw.Draw(m).rectangle([0, 0, W, 900], fill=255)
     lay = im.copy(); put(lay, a, 600, 1400 - a.height / 2, halo=CREAM, w=8); im.paste(lay, (0, 0), m)
-    word(im, (600, 160), "KASK NOSIMY", "plakat", 170, NAVY, 1080, shadow=CREAM, off=(6, 7)); word(im, (600, 320), "NA GŁOWIE", "plakat", 190, RED, 1080, shadow=CREAM, off=(6, 7))
+    word(im, (600, 160), "HELMETS GO", "plakat", 170, NAVY, 1080, shadow=CREAM, off=(6, 7)); word(im, (600, 320), "ON YOUR HEAD", "plakat", 190, RED, 1080, shadow=CREAM, off=(6, 7))
     d = ImageDraw.Draw(im); d.polygon([(0, 1420), (W, 1360), (W, 1590), (0, 1650)], fill=RED); d.line([(0, 1440), (W, 1380)], fill=CREAM, width=7); d.line([(0, 1630), (W, 1570)], fill=CREAM, width=7)
-    word(im, (600, 1507), "Nie na kolanie. Nie na bojlerze.", "pismo", 90, CREAM, 1060, rot=2.8); word(im, (600, 1715), "DZIAŁ BHP  (ZENEK)", "wysoki", 76, NAVY, 900); frame(im, 30, 10, NAVY)
+    word(im, (600, 1507), "Not your knee. Not the water heater.", "pismo", 90, CREAM, 1060, rot=2.8); word(im, (600, 1715), "SAFETY DEPT.  (ZENEK)", "wysoki", 76, NAVY, 900); frame(im, 30, 10, NAVY)
     return paper(im, 91)
 
 
@@ -423,10 +423,10 @@ def nogi():
     for x, y, s in ((60, 1330, 120), (60, 1240, 90), (180, 1350, 100), (1010, 1310, 140), (1040, 1200, 100)):
         d.rectangle([x, y, x + s, y + s], fill=(226, 134, 78), outline=(248, 232, 200), width=4); d.line([(x + s / 2, y), (x + s / 2, y + s)], fill=(248, 232, 200), width=6)
     d.ellipse([220, 1420, 1010, 1510], fill=(176, 70, 34)); a = art("niesie", height=880); put(im, a, 610, 1475 - a.height / 2, halo=(248, 232, 200), w=10)
-    word(im, (600, 180), "PODNOŚ Z NÓG!", "komiks", 220, NAVY, 960, rot=5, skew=.12); word(im, (480, 352), "Plecy masz jedne,", "pismo", 104, NAVY, 900, rot=5); word(im, (720, 440), "lodówek będzie wiele.", "pismo", 96, RED, 780, rot=5)
+    word(im, (600, 180), "LIFT WITH YOUR LEGS!", "komiks", 220, NAVY, 960, rot=5, skew=.12); word(im, (480, 352), "You have one spine.", "pismo", 104, NAVY, 900, rot=5); word(im, (720, 440), "There are many fridges.", "pismo", 96, RED, 780, rot=5)
     for x, y, r in ((985, 820, 30), (1035, 880, 10), (1010, 760, 50), (960, 700, 66)):
         t = Image.new("RGBA", (60, 60), (0, 0, 0, 0)); q = ImageDraw.Draw(t); q.polygon([(30, 4), (44, 38), (16, 38)], fill=NAVY + (255,)); q.ellipse([14, 26, 46, 56], fill=NAVY + (255,)); q.ellipse([22, 34, 38, 50], fill=(150, 206, 226, 255)); t = t.rotate(-r); im.paste(t.convert("RGB"), (x, y), t.getchannel("A"))
-    word(im, (500, 1610), "KRĘGOSŁUP NIE JEST NA GWARANCJI", "wysoki", 88, CREAM, 850); word(im, (470, 1715), "sprawdzone na Kaziku", "pedzel", 72, NAVY); badge(im, 1040, 1665, 92, NAVY, (("BHP", "plakat", .5), ("ponad", "wysoki", .32), ("wszystko", "wysoki", .32))); frame(im, 34, 8, ORANGE)
+    word(im, (500, 1610), "YOUR SPINE IS OUT OF WARRANTY", "wysoki", 88, CREAM, 850); word(im, (470, 1715), "tested on Kazik", "pedzel", 72, NAVY); badge(im, 1040, 1665, 92, NAVY, (("OSHA", "plakat", .5), ("above", "wysoki", .32), ("all", "wysoki", .32))); frame(im, 34, 8, ORANGE)
     return paper(im, 100)
 
 
@@ -438,9 +438,9 @@ def dostawa():
     for i in range(9):
         y = 830 + i * 52; d.line([(20 + (i * 37) % 60, y), (230 - (i * 53) % 90, y)], fill=CREAM, width=9)
     a = art("dostawa", width=1040); put(im, a, 640, 1390 - a.height / 2, halo=CREAM, w=10); p = art("paczki", width=460, line=6); put(im, p, 290, 1470 - p.height / 2, halo=CREAM, w=6)
-    word(im, (600, 180), "NOWA DOSTAWA", "gruby", 170, CREAM, 1080, stroke=8, shadow=RED, off=(12, 13)); word(im, (600, 340), "po każdym zleceniu", "pismo", 112, YEL, 960)
-    badge(im, 960, 560, 150, RED, (("CO", "plakat", .40), ("PRZYJEDZIE?", "plakat", .40)), spikes=18, rot=8)
-    d.rectangle([0, 1480, W, H], fill=CREAM); d.rectangle([0, 1480, W, 1496], fill=RED); word(im, (600, 1580), "Kierowca też nie wie.", "plakat", 96, NAVY, 1060); word(im, (600, 1700), "reklamacje: do poprzedniego kierowcy", "maszyna", 48, INK, 1040)
+    word(im, (600, 180), "NEW DELIVERY", "gruby", 170, CREAM, 1080, stroke=8, shadow=RED, off=(12, 13)); word(im, (600, 340), "after every job", "pismo", 112, YEL, 960)
+    badge(im, 960, 560, 150, RED, (("WHAT'S", "plakat", .40), ("INSIDE?", "plakat", .40)), spikes=18, rot=8)
+    d.rectangle([0, 1480, W, H], fill=CREAM); d.rectangle([0, 1480, W, 1496], fill=RED); word(im, (600, 1580), "The driver has no idea either.", "plakat", 96, NAVY, 1060); word(im, (600, 1700), "complaints: ask the previous driver", "maszyna", 48, INK, 1040)
     return paper(im, 111)
 
 
@@ -451,41 +451,41 @@ def wypadek():
         q.polygon([(i * 130, 0), (i * 130 + 65, 0), (i * 130 + 65 + H, H), (i * 130 + H, H)], fill=255)
     im.paste(YEL, (0, 0, W, H)); im.paste(INK, (0, 0), t); d = ImageDraw.Draw(im)
     d.rounded_rectangle([78, 78, W - 78, H - 78], 26, fill=(214, 208, 196)); d.rounded_rectangle([78, 78, W - 78, 520], 26, fill=YEL); d.rectangle([78, 480, W - 78, 520], fill=YEL); d.line([(78, 524), (W - 78, 524)], fill=INK, width=10)
-    word(im, (600, 210), "DNI BEZ", "szablon", 190, INK, 960, wear=.3); word(im, (600, 390), "WYPADKU", "szablon", 200, INK, 980, wear=.3)
+    word(im, (600, 210), "DAYS WITHOUT", "szablon", 190, INK, 960, wear=.3); word(im, (600, 390), "ACCIDENT", "szablon", 200, INK, 980, wear=.3)
     for i, c in enumerate("000"):                                       # licznik z klapkami
         x = 330 + i * 270; d.rounded_rectangle([x - 122, 580, x + 122, 880], 16, fill=(70, 70, 74)); d.rounded_rectangle([x - 108, 594, x + 108, 866], 10, fill=(246, 243, 232)); word(im, (x, 734), c if i == 2 else "", "wojsko", 270, RED if i == 2 else INK); d.line([(x - 108, 730), (x + 108, 730)], fill=(120, 116, 110), width=5)
         for s in (-1, 1):
             d.rounded_rectangle([x + s * 110 - 12, 706, x + s * 110 + 12, 754], 4, fill=(150, 150, 150), outline=INK, width=3)
-    word(im, (600, 955), "REKORD: DO OBIADU", "szablon", 88, INK, 960); a = art("wypadek", width=940, levels=5); d.polygon([(78, 1590), (W - 78, 1540), (W - 78, 1640), (78, 1640)], fill=(160, 152, 140)); d.ellipse([170, 1540, 1060, 1610], fill=(136, 128, 118)); put(im, a, 600, 1580 - a.height / 2)
-    word(im, (880, 1115), "ŁUP!", "komiks", 130, RED, rot=-12, stroke=8, ink=CREAM); d.rounded_rectangle([78, 1620, W - 78, H - 78], 26, fill=INK); word(im, (600, 1672), "Zenek, przestań liczyć na głos.", "pedzel", 66, YEL, 960)
+    word(im, (600, 955), "RECORD: UNTIL LUNCH", "szablon", 88, INK, 960); a = art("wypadek", width=940, levels=5); d.polygon([(78, 1590), (W - 78, 1540), (W - 78, 1640), (78, 1640)], fill=(160, 152, 140)); d.ellipse([170, 1540, 1060, 1610], fill=(136, 128, 118)); put(im, a, 600, 1580 - a.height / 2)
+    word(im, (880, 1115), "THUD!", "komiks", 130, RED, rot=-12, stroke=8, ink=CREAM); d.rounded_rectangle([78, 1620, W - 78, H - 78], 26, fill=INK); word(im, (600, 1672), "Zenek, stop counting out loud.", "pedzel", 66, YEL, 960)
     return paper(im, 121, 1.2, metal=True)
 
 
 def szef():
     im = base((190, 44, 36), (130, 22, 26)); rays(im, 600, 900, 24, (216, 70, 48)); d = ImageDraw.Draw(im)
     a = art("szef", width=1120, duo=((40, 14, 20), (250, 222, 176)), levels=5, line=9, ink=(34, 10, 16)); put(im, a, 600, 1420 - a.height / 2 + 30, halo=CREAM, w=10)
-    word(im, (600, 190), "SZEF PATRZY", "plakat", 210, CREAM, 1080, shadow=(70, 10, 16), off=(9, 10))
+    word(im, (600, 190), "BOSS IS WATCHING", "plakat", 210, CREAM, 1080, shadow=(70, 10, 16), off=(9, 10))
     d.polygon([(0, 1360), (W, 1420), (W, H), (0, H)], fill=(34, 14, 20)); d.line([(0, 1374), (W, 1434)], fill=YEL, width=9)
-    word(im, (600, 1510), "Nawet jak go nie ma.", "pismo", 128, YEL, 1040, rot=-2.6); word(im, (600, 1660), "ZWŁASZCZA NA KASĘ", "wysoki", 130, CREAM, 1000); frame(im, 32, 9, CREAM)
+    word(im, (600, 1510), "Even from the yacht.", "pismo", 128, YEL, 1040, rot=-2.6); word(im, (600, 1660), "MOSTLY THE REGISTER", "wysoki", 130, CREAM, 1000); frame(im, 32, 9, CREAM)
     return paper(im, 131, edge=(236, 214, 190))
 
 
 def kalendarz():
     im = base((250, 244, 230)); d = ImageDraw.Draw(im); g = base((236, 150, 128), (250, 214, 168)).resize((W - 100, 860)); im.paste(g, (50, 120)); rays(im, 600, 640, 20, (246, 186, 150), box=(50, 120, W - 50, 980), alpha=150); d.rectangle([50, 860, W - 50, 980], fill=(176, 104, 84)); d.line([(50, 858), (W - 50, 858)], fill=CREAM, width=6)
     d.ellipse([170, 880, 1030, 950], fill=(136, 74, 62)); a = art("miss", width=960); put(im, a, 600, 930 - a.height / 2, halo=CREAM, w=7)
-    d.polygon([(50, 160), (430, 160), (390, 214), (430, 268), (50, 268)], fill=RED); word(im, (222, 214), "Miss Lipca", "pismo", 72, CREAM); word(im, (830, 210), "Różowa Bożena", "pismo", 104, (120, 30, 44), 560); word(im, (850, 296), "3 os., nogi z buku, lubi parter", "maszyna", 34, (120, 30, 44), 540)
+    d.polygon([(50, 160), (430, 160), (390, 214), (430, 268), (50, 268)], fill=RED); word(im, (222, 214), "Miss July", "pismo", 72, CREAM); word(im, (830, 210), "Pink Brenda", "pismo", 104, (120, 30, 44), 560); word(im, (850, 296), "3 seats, beech legs, likes ground floors", "maszyna", 34, (120, 30, 44), 540)
     d.rectangle([0, 0, W, 84], fill=(70, 74, 84))
     for i in range(17):
         x = 60 + i * 67; d.ellipse([x - 13, 50, x + 13, 76], fill=(24, 24, 30)); d.arc([x - 13, 14, x + 13, 74], 180, 60, fill=(206, 210, 216), width=7)
-    word(im, (600, 1070), "KANAPA MIESIĄCA", "plakat", 100, NAVY, 1060)
-    for i, t in enumerate(("PN", "WT", "ŚR", "CZ", "PT", "SO", "ND")):
+    word(im, (600, 1070), "COUCH OF THE MONTH", "plakat", 100, NAVY, 1060)
+    for i, t in enumerate(("MO", "TU", "WE", "TH", "FR", "SA", "SU")):
         x = 150 + i * 150; d.rounded_rectangle([x - 66, 1150, x + 66, 1212], 8, fill=RED if i == 6 else NAVY); word(im, (x, 1183), t, "wysoki", 56, CREAM)
     for n in range(31):
         i, j = (n + 2) % 7, (n + 2) // 7; x, y = 150 + i * 150, 1265 + j * 96; d.rounded_rectangle([x - 66, y - 42, x + 66, y + 44], 8, fill=(255, 252, 244), outline=(190, 180, 164), width=3); word(im, (x - 30, y - 8), str(n + 1), "wysoki", 54, RED if i == 6 else INK)
         if n < 11:
             d.line([(x - 50, y + 34), (x + 54, y - 32)], fill=(90, 110, 160), width=6)
         if n + 1 in (14, 19, 24, 30):
-            word(im, (x + 22, y + 20), {14: "wypłata?", 19: "urlop NIE", 24: "bojler!", 30: "wypłata!"}[n + 1], "pedzel", 32, RED, rot=8)
+            word(im, (x + 22, y + 20), {14: "payday?", 19: "vacation NO", 24: "boiler!", 30: "payday!"}[n + 1], "pedzel", 32, RED, rot=8)
         if n + 1 == 12:
             d.ellipse([x - 60, y - 44, x + 60, y + 46], outline=RED, width=8)
     return paper(im, 142, .7, creases=False)
@@ -499,14 +499,14 @@ def taniec():
     d.ellipse([260, 1330, 960, 1410], fill=(150, 40, 60)); a = art("taniec", height=860); put(im, a, 610, 1385 - a.height / 2, halo=CREAM, w=10)
     for x, y, k, c in ((170, 620, 1.2, NAVY), (1040, 700, 1.0, NAVY), (130, 1120, .8, RED), (1090, 1080, 1.1, RED), (960, 520, .8, NAVY)):
         d.ellipse([x - 34 * k, y - 22 * k, x + 22 * k, y + 22 * k], fill=c); d.rectangle([x + 12 * k, y - 130 * k, x + 22 * k, y], fill=c); d.polygon([(x + 12 * k, y - 130 * k), (x + 70 * k, y - 96 * k), (x + 70 * k, y - 60 * k), (x + 12 * k, y - 96 * k)], fill=c)
-    word(im, (600, 160), "KURS TAŃCA", "kino", 170, (150, 30, 56), 1060); word(im, (600, 340), "z Lodówką", "pismo", 200, NAVY, 960, shadow=(246, 180, 120), off=(7, 8), rot=2)
-    d.rectangle([0, 1440, W, H - 170], fill=NAVY); word(im, (600, 1535), "Ona prowadzi. Ty się nie kłócisz.", "gruby", 72, CREAM, 1080)
+    word(im, (600, 160), "DANCE LESSONS", "kino", 170, (150, 30, 56), 1060); word(im, (600, 340), "with a Fridge", "pismo", 200, NAVY, 960, shadow=(246, 180, 120), off=(7, 8), rot=2)
+    d.rectangle([0, 1440, W, H - 170], fill=NAVY); word(im, (600, 1535), "She leads. You don't argue.", "gruby", 72, CREAM, 1080)
     for i in range(8):                                                  # paski do oderwania
         x = i * 150; d.rectangle([x, H - 170, x + 150, H], fill=(255, 250, 236)); d.line([(x, H - 170), (x, H)], fill=(130, 120, 110), width=5)
         if i in (2, 5):
             d.rectangle([x + 4, H - 164 + (i % 3) * 10, x + 150, H], fill=(120, 96, 76))
         else:
-            word(im, (x + 75, H - 100), "Zenek", "pedzel", 52, INK); word(im, (x + 75, H - 50), "pukać 2x", "maszyna", 28, RED)
+            word(im, (x + 75, H - 100), "Zenek", "pedzel", 52, INK); word(im, (x + 75, H - 50), "knock 2x", "maszyna", 28, RED)
     return paper(im, 153, .8)
 
 
@@ -557,26 +557,26 @@ def plate(rows, bg, style="blacha", pic=None, seed=1, light=None):
 
 WHITE, WOOD, SLATE, BLUE = (244, 240, 226), (206, 150, 92), (42, 58, 64), (36, 92, 150)
 SKLEP = {
-    0: lambda: plate([("SKLEP", "gruby", 330, YEL, .30), ("BHP", "gruby", 270, CREAM, .60), ("Bierzesz, Hajs Płacisz", "pismo", 104, CREAM, .84)], NAVY, "blacha", None, 2),
-    1: lambda: plate([("KASA", "plakat", 330, INK, .34), ("samoobsługa z zaufaniem", "wysoki", 118, RED, .65), ("(i kamerą)", "pedzel", 104, INK, .82)], YEL, "blacha", ("kamera", 430, .20, .50), 5),
-    2: lambda: plate([("PROMOCJA", "komiks", 230, CREAM, .22), ("-0%", "plakat", 400, YEL, .53), ("taniej już było", "pismo", 120, CREAM, .83)], RED, "blacha", None, 7),
-    3: lambda: plate([("BOJLER", "wojsko", 300, RED, .27), ("NIE NA SPRZEDAŻ", "wysoki", 200, INK, .57), ("naprawdę, przestańcie pytać", "pedzel", 104, NAVY, .81)], WHITE, "blacha", None, 11),
-    7: lambda: plate([("MONITORING", "wojsko", 200, CREAM, .25), ("24 h", "wojsko", 270, YEL, .53), ("(jak Zenek podłączy)", "pedzel", 100, CREAM, .80)], NAVY, "blacha", ("kamera", 470, .21, .52), 14),
-    8: lambda: plate([("WYTRZYJ", "szablon", 300, (232, 208, 160), .27), ("BUTY", "szablon", 320, (232, 208, 160), .57), ("psu też", "pedzel", 130, (232, 208, 160), .84)], (92, 68, 50), "deska", None, 17),
-    9: lambda: plate([("ZWROTY", "gruby", 230, RED, .22), ("tylko z uczuciem", "pismo", 128, INK, .43), ("pieniędzy nie oddajemy", "pedzel", 110, NAVY, .84)], WHITE, "papier", ("koszyki", 300, .5, .64, 260, 1), 19),
-    12: lambda: plate([("DUŻE RZECZY BIERZ WE DWÓCH", "wysoki", 176, CREAM, .17), ("trzeci niech filmuje", "pedzel", 108, YEL, .87)], TEAL, "blacha", ("we_dwoch", 480, .5, .53, 860, 1), 22),
-    13: lambda: plate([("SPRZĘT EKIPY", "szablon", 190, INK, .22), ("JUŻ ZAPŁACONE", "plakat", 150, RED, .48), ("nie kupuj drugi raz", "pedzel", 110, INK, .76)], YEL, "blacha", ("kask", 620, .20, .60), 25),
-    14: lambda: plate([("OKAZJE!", "komiks", 400, RED, .34), ("grzeb śmiało,", "pedzel", 140, INK, .66), ("nic nie gryzie. chyba", "pedzel", 104, INK, .84)], YEL, "blacha", ("koszyki", 480, .20, .55), 28),
+    0: lambda: plate([("THE SHOP", "gruby", 330, YEL, .30), ("NO REFUNDS", "gruby", 270, CREAM, .60), ("You Break It, We Bill It", "pismo", 104, CREAM, .84)], NAVY, "blacha", None, 2),
+    1: lambda: plate([("CASH", "plakat", 330, INK, .34), ("self-checkout, trust issues", "wysoki", 118, RED, .65), ("(and cameras)", "pedzel", 104, INK, .82)], YEL, "blacha", ("kamera", 430, .20, .50), 5),
+    2: lambda: plate([("SALE", "komiks", 230, CREAM, .22), ("-0%", "plakat", 400, YEL, .53), ("same price, bigger sign", "pismo", 120, CREAM, .83)], RED, "blacha", None, 7),
+    3: lambda: plate([("BOILER", "wojsko", 300, RED, .27), ("NOT FOR SALE", "wysoki", 200, INK, .57), ("seriously, stop asking", "pedzel", 104, NAVY, .81)], WHITE, "blacha", None, 11),
+    7: lambda: plate([("SURVEILLANCE", "wojsko", 200, CREAM, .25), ("24/7", "wojsko", 270, YEL, .53), ("(once Zenek plugs it in)", "pedzel", 100, CREAM, .80)], NAVY, "blacha", ("kamera", 470, .21, .52), 14),
+    8: lambda: plate([("WIPE YOUR", "szablon", 300, (232, 208, 160), .27), ("BOOTS", "szablon", 320, (232, 208, 160), .57), ("the dog's too", "pedzel", 130, (232, 208, 160), .84)], (92, 68, 50), "deska", None, 17),
+    9: lambda: plate([("RETURNS", "gruby", 230, RED, .22), ("we refund nothing,", "pismo", 128, INK, .43), ("but with feeling", "pedzel", 110, NAVY, .84)], WHITE, "papier", ("koszyki", 300, .5, .64, 260, 1), 19),
+    12: lambda: plate([("BIG STUFF TAKES TWO", "wysoki", 176, CREAM, .17), ("the third one films", "pedzel", 108, YEL, .87)], TEAL, "blacha", ("we_dwoch", 480, .5, .53, 860, 1), 22),
+    13: lambda: plate([("CREW GEAR", "szablon", 190, INK, .22), ("ALREADY PAID FOR", "plakat", 150, RED, .48), ("don't buy it twice", "pedzel", 110, INK, .76)], YEL, "blacha", ("kask", 620, .20, .60), 25),
+    14: lambda: plate([("BARGAINS!", "komiks", 400, RED, .34), ("dig in,", "pedzel", 140, INK, .66), ("nothing bites. probably", "pedzel", 104, INK, .84)], YEL, "blacha", ("koszyki", 480, .20, .55), 28),
 }
 EKIPA = {
-    0: lambda: plate([("POKÓJ EKIPY", "gruby", 210, INK, .22), ("PUKAĆ", "plakat", 270, RED, .53), ("albo i nie", "pismo", 140, INK, .83)], YEL, "blacha", ("chrapie", 520, .19, .60), 3),
-    1: lambda: plate([("Garderoba", "pismo", 290, YEL, .32), ("z roboczego", "wysoki", 150, CREAM, .62), ("w robocze", "wysoki", 150, CREAM, .80)], (44, 62, 88), "blacha", ("kask", 640, .20, .56), 6),
-    3: lambda: plate([("LODÓWKA", "gruby", 230, RED, .20), ("cudzego nie ruszać!", "pedzel", 150, INK, .44), ("Zenek, to o tobie", "pedzel", 130, BLUE, .64), ("Zenek: jakiej lodówce?", "pedzel", 96, GREEN, .82)], WHITE, "papier", ("lodowka", 760, .14, .52), 9),
-    5: lambda: plate([("CISZA NOCNA", "gruby", 200, CREAM, .22), ("22:00 - 6:00", "wojsko", 210, YEL, .50), ("nie dotyczy chrapania", "pismo", 116, CREAM, .78)], (34, 44, 92), "blacha", ("prycza", 560, .20, .55, 440), 12),
-    9: lambda: plate([("Wi-Fi: KANAPA", "gruby", 190, INK, .22), ("hasło: kanapa7", "maszyna", 160, BLUE, .48), ("(nie zgadniecie)", "pedzel", 128, RED, .70), ("zasięg: tylko na kanapie", "pedzel", 90, INK, .87)], WHITE, "papier", None, 15),
-    10: lambda: plate([("KTO NIE ZMYWA,", "wysoki", 210, CREAM, .18), ("TEN NOSI PIANINO", "wysoki", 210, YEL, .40), ("na czwarte,", "pismo", 128, CREAM, .65, .27), ("bez windy", "pismo", 128, CREAM, .82, .27)], RED, "blacha", ("pianino", 520, .77, .72, 540, 1), 18),
-    14: lambda: plate([("DRZEMKA", "gruby", 280, CREAM, .22), ("w toku", "pismo", 190, YEL, .45), ("budzić tylko na obiad", "pedzel", 116, CREAM, .88)], GREEN, "blacha", ("lozko", 330, .5, .68, 640, 1), 21),
-    15: lambda: plate([("GÓRA: Młody", "pedzel", 170, INK, .20), ("DÓŁ: kto pierwszy", "pedzel", 160, RED, .44), ("obok: Zenek", "pedzel", 140, BLUE, .66), ("(chrapie)", "pedzel", 120, BLUE, .83)], WHITE, "papier", ("prycza", 600, .20, .52, 440), 24),
+    0: lambda: plate([("CREW ROOM", "gruby", 210, INK, .22), ("KNOCK", "plakat", 270, RED, .53), ("or don't", "pismo", 140, INK, .83)], YEL, "blacha", ("chrapie", 520, .19, .60), 3),
+    1: lambda: plate([("Wardrobe", "pismo", 290, YEL, .32), ("into work clothes", "wysoki", 150, CREAM, .62), ("out of trouble", "wysoki", 150, CREAM, .80)], (44, 62, 88), "blacha", ("kask", 640, .20, .56), 6),
+    3: lambda: plate([("FRIDGE", "gruby", 230, RED, .20), ("hands off my food!", "pedzel", 150, INK, .44), ("Zenek, this means you", "pedzel", 130, BLUE, .64), ("Zenek: what fridge?", "pedzel", 96, GREEN, .82)], WHITE, "papier", ("lodowka", 760, .14, .52), 9),
+    5: lambda: plate([("QUIET HOURS", "gruby", 200, CREAM, .22), ("10 PM - 6 AM", "wojsko", 210, YEL, .50), ("snoring exempt", "pismo", 116, CREAM, .78)], (34, 44, 92), "blacha", ("prycza", 560, .20, .55, 440), 12),
+    9: lambda: plate([("Wi-Fi: COUCH", "gruby", 190, INK, .22), ("password: couch7", "maszyna", 160, BLUE, .48), ("(you'll never guess)", "pedzel", 128, RED, .70), ("range: couch only", "pedzel", 90, INK, .87)], WHITE, "papier", None, 15),
+    10: lambda: plate([("NO DISHES?", "wysoki", 210, CREAM, .18), ("YOU GET THE PIANO", "wysoki", 210, YEL, .40), ("fourth floor,", "pismo", 128, CREAM, .65, .27), ("no elevator", "pismo", 128, CREAM, .82, .27)], RED, "blacha", ("pianino", 520, .77, .72, 540, 1), 18),
+    14: lambda: plate([("NAPPING", "gruby", 280, CREAM, .22), ("in progress", "pismo", 190, YEL, .45), ("wake for lunch or cops", "pedzel", 116, CREAM, .88)], GREEN, "blacha", ("lozko", 330, .5, .68, 640, 1), 21),
+    15: lambda: plate([("TOP: The Kid", "pedzel", 170, INK, .20), ("BOTTOM: first come", "pedzel", 160, RED, .44), ("next to it: Zenek", "pedzel", 140, BLUE, .66), ("(snores)", "pedzel", 120, BLUE, .83)], WHITE, "papier", ("prycza", 600, .20, .52, 440), 24),
 }
 
 
@@ -603,18 +603,18 @@ def mapa():
         n = int(math.dist(a, b) / 34)
         for i in range(0, n, 2):
             q = lambda t: (a[0] + (b[0] - a[0]) * t / n + 4 * math.sin(t), a[1] + (b[1] - a[1]) * t / n + 4 * math.cos(t * 2)); d.line([q(i), q(i + 1.2)], fill=RED, width=15)
-    for (x, y), t, c in ((way[0], "MY", TEAL), (way[-1], "KLIENT", RED)):
+    for (x, y), t, c in ((way[0], "US", TEAL), (way[-1], "CLIENT", RED)):
         d.polygon([(x - 26, y - 44), (x + 26, y - 44), (x, y + 6)], fill=INK); d.ellipse([x - 42, y - 112, x + 42, y - 28], fill=c, outline=INK, width=8); d.ellipse([x - 13, y - 83, x + 13, y - 57], fill=CREAM)
-        word(im, (x + (104 if t == "MY" else 0), y - (76 if t == "MY" else 146)), t, "komiks", 78, CREAM, 300, stroke=9)
-    word(im, (SW * .27, 122), "MIASTO", "plakat", 104, INK, 420, stroke=0); word(im, (SW * .58, SH - 120), "tu nie skręcać (kury)", "pedzel", 74, RED, 560, rot=-3)
+        word(im, (x + (104 if t == "US" else 0), y - (76 if t == "US" else 146)), t, "komiks", 78, CREAM, 300, stroke=9)
+    word(im, (SW * .27, 122), "THE CITY", "plakat", 104, INK, 420, stroke=0); word(im, (SW * .58, SH - 120), "no turning here (chickens)", "pedzel", 74, RED, 560, rot=-3)
     return paper(im, 31, .9)
 
 
 def plan_dnia():
     """Suchościeralna: plan dnia pisany w pośpiechu."""
     im = Image.new("RGB", (SW, SH), (240, 242, 240)); d = ImageDraw.Draw(im)
-    word(im, (SW * .5, 78), "PLAN NA DZIŚ", "pedzel", 130, BLUE, 900); d.line([(260, 140), (SW - 250, 148)], fill=BLUE, width=8)
-    for i, (t, c, done) in enumerate((("wstać", GREEN, 1), ("kawa", GREEN, 1), ("druga kawa", GREEN, 1), ("znaleźć kluczyki", RED, 0), ("robota", INK, 0))):
+    word(im, (SW * .5, 78), "TODAY'S PLAN", "pedzel", 130, BLUE, 900); d.line([(260, 140), (SW - 250, 148)], fill=BLUE, width=8)
+    for i, (t, c, done) in enumerate((("get up", GREEN, 1), ("coffee", GREEN, 1), ("second coffee", GREEN, 1), ("find the keys", RED, 0), ("work", INK, 0))):
         y = 218 + i * 92; d.rectangle([96, y - 30, 154, y + 28], outline=INK, width=8)
         if done:
             d.line([(104, y - 4), (124, y + 22), (172, y - 48)], fill=GREEN, width=13, joint="curve")
@@ -622,27 +622,27 @@ def plan_dnia():
     d.rectangle([800, 330, 1230, 520], outline=INK, width=9); d.rectangle([1120, 390, 1330, 520], outline=INK, width=9); d.rounded_rectangle([860, 250, 1160, 330], 20, fill=(206, 90, 60), outline=INK, width=8)
     for x in (900, 1230):
         d.ellipse([x - 46, 480, x + 46, 572], fill=(240, 242, 240), outline=INK, width=10)
-    word(im, (1050, 640), "da się? da się.", "pedzel", 88, RED, 520, rot=4)
+    word(im, (1050, 640), "can we? we can.", "pedzel", 88, RED, 520, rot=4)
     return im
 
 
 SIEDZIBA = {
-    0: lambda: plate([("ŁAZIENKA", "gruby", 260, INK, .24), ("zajęte = śpiewać", "pismo", 126, RED, .50), ("wolne = też można", "pedzel", 104, INK, .78)], YEL, "blacha", None, 3),
-    1: lambda: plate([("SPŁUCZ!", "komiks", 330, RED, .28), ("Zenek, naprawdę.", "pedzel", 150, INK, .58), ("wszyscy wiemy, że to ty", "pedzel", 104, BLUE, .81)], WHITE, "papier", None, 5),
-    2: lambda: plate([("MYJ ŁAPY", "gruby", 270, CREAM, .24), ("po robocie", "wysoki", 150, YEL, .52), ("i przed kanapką", "wysoki", 150, YEL, .72)], TEAL, "blacha", None, 8),
-    3: lambda: plate([("PRYSZNIC", "wojsko", 220, CREAM, .23), ("max 5 minut", "wysoki", 170, YEL, .50), ("ciepła woda dla odważnych", "pedzel", 104, CREAM, .77)], BLUE, "blacha", None, 10),
-    4: lambda: plate([("BIURO", "gruby", 330, YEL, .28), ("szef zaraz wróci", "pismo", 130, CREAM, .58), ("(od 2009 roku)", "pedzel", 104, CREAM, .80)], NAVY, "blacha", None, 12),
+    0: lambda: plate([("BATHROOM", "gruby", 260, INK, .24), ("occupied = sing", "pismo", 126, RED, .50), ("vacant = also sing", "pedzel", 104, INK, .78)], YEL, "blacha", None, 3),
+    1: lambda: plate([("FLUSH!", "komiks", 330, RED, .28), ("Zenek, seriously.", "pedzel", 150, INK, .58), ("we all know it's you", "pedzel", 104, BLUE, .81)], WHITE, "papier", None, 5),
+    2: lambda: plate([("WASH YOUR PAWS", "gruby", 270, CREAM, .24), ("after work", "wysoki", 150, YEL, .52), ("and before lunch", "wysoki", 150, YEL, .72)], TEAL, "blacha", None, 8),
+    3: lambda: plate([("SHOWER", "wojsko", 220, CREAM, .23), ("max 5 minutes", "wysoki", 170, YEL, .50), ("hot water for the brave", "pedzel", 104, CREAM, .77)], BLUE, "blacha", None, 10),
+    4: lambda: plate([("OFFICE", "gruby", 330, YEL, .28), ("boss will be right back", "pismo", 130, CREAM, .58), ("(since 2009)", "pedzel", 104, CREAM, .80)], NAVY, "blacha", None, 12),
     5: mapa,
-    6: lambda: plate([("PRACOWNIK", "plakat", 170, RED, .18), ("MIESIĄCA", "plakat", 170, RED, .37), ("Zenek", "pismo", 170, INK, .62), ("(innych nie było)", "pedzel", 96, INK, .84)], YEL, "papier", ("chrapie", 560, .19, .60), 14),
-    7: lambda: plate([("DYPLOM", "kino", 230, (120, 70, 30), .22), ("za wniesienie pianina", "pismo", 116, INK, .47), ("na czwarte piętro", "pismo", 116, INK, .63), ("i zniesienie, bo zły blok", "pedzel", 92, RED, .83)], (246, 232, 196), "papier", None, 16),
-    8: lambda: plate([("DNI BEZ WYPADKU:", "wysoki", 190, CREAM, .19), ("0", "plakat", 430, YEL, .55), ("rekord: pół", "pedzel", 116, CREAM, .87)], GREEN, "blacha", None, 18),
-    9: lambda: plate([("KLUCZYKI", "szablon", 250, INK, .30), ("wisiały tu wczoraj", "pedzel", 130, RED, .66)], YEL, "blacha", None, 20),
-    10: lambda: plate([("DWÓCH GOŚCI", "gruby", 230, YEL, .20), ("JEDNA KANAPA", "gruby", 210, CREAM, .83)], RED, "blacha", ("kanapa", 380, .5, .51, 760, 1), 22),
-    11: lambda: plate([("WARSZTAT", "wojsko", 240, YEL, .26), ("jak nie da się naprawić,", "pedzel", 112, CREAM, .58), ("to da się przykryć taśmą", "pedzel", 112, CREAM, .77)], SLATE, "blacha", None, 24),
-    12: lambda: plate([("KOSZ", "komiks", 330, YEL, .27), ("kto nie trafi, ten zmywa", "pedzel", 126, CREAM, .60), ("faule dozwolone", "wysoki", 110, CREAM, .81)], ORANGE, "blacha", None, 26),
-    13: lambda: plate([("KASK NA GŁOWĘ", "szablon", 200, INK, .23), ("albo głowa w kask", "pismo", 126, RED, .52), ("byle razem", "pedzel", 110, INK, .77)], YEL, "blacha", ("kask", 540, .19, .60), 28),
+    6: lambda: plate([("EMPLOYEE", "plakat", 170, RED, .18), ("OF THE MONTH", "plakat", 170, RED, .37), ("Zenek", "pismo", 170, INK, .62), ("(nobody else applied)", "pedzel", 96, INK, .84)], YEL, "papier", ("chrapie", 560, .19, .60), 14),
+    7: lambda: plate([("DIPLOMA", "kino", 230, (120, 70, 30), .22), ("for carrying a piano", "pismo", 116, INK, .47), ("to the fourth floor", "pismo", 116, INK, .63), ("and back down, wrong building", "pedzel", 92, RED, .83)], (246, 232, 196), "papier", None, 16),
+    8: lambda: plate([("DAYS WITHOUT ACCIDENT:", "wysoki", 190, CREAM, .19), ("0", "plakat", 430, YEL, .55), ("record: half", "pedzel", 116, CREAM, .87)], GREEN, "blacha", None, 18),
+    9: lambda: plate([("KEYS", "szablon", 250, INK, .30), ("they were here yesterday", "pedzel", 130, RED, .66)], YEL, "blacha", None, 20),
+    10: lambda: plate([("TWO GUYS", "gruby", 230, YEL, .20), ("ONE COUCH", "gruby", 210, CREAM, .83)], RED, "blacha", ("kanapa", 380, .5, .51, 760, 1), 22),
+    11: lambda: plate([("WORKSHOP", "wojsko", 240, YEL, .26), ("if you can't fix it,", "pedzel", 112, CREAM, .58), ("duct tape it", "pedzel", 112, CREAM, .77)], SLATE, "blacha", None, 24),
+    12: lambda: plate([("HOOPS", "komiks", 330, YEL, .27), ("loser does the dishes", "pedzel", 126, CREAM, .60), ("fouls encouraged", "wysoki", 110, CREAM, .81)], ORANGE, "blacha", None, 26),
+    13: lambda: plate([("HELMET ON HEAD", "szablon", 200, INK, .23), ("or head in helmet", "pismo", 126, RED, .52), ("just keep them together", "pedzel", 110, INK, .77)], YEL, "blacha", ("kask", 540, .19, .60), 28),
     14: plan_dnia,
-    15: lambda: plate([("PAPIER", "gruby", 270, RED, .24), ("3 listki na osobę", "wysoki", 150, INK, .52), ("(kanapa: 2 listki)", "pedzel", 110, BLUE, .77)], WHITE, "papier", None, 30),
+    15: lambda: plate([("PAPER", "gruby", 270, RED, .24), ("3 sheets per person", "wysoki", 150, INK, .52), ("(couch: 2 sheets)", "pedzel", 110, BLUE, .77)], WHITE, "papier", None, 30),
 }
 
 

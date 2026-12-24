@@ -24,7 +24,11 @@ def font(name, size):
     return ImageFont.truetype(str(FONTS / f"{name}.ttf"), int(size * K))
 
 
-def text(d, xy, s, f, fill, angle=0, im=None, anchor="mm"):
+def text(d, xy, s, f, fill, angle=0, im=None, anchor="mm", w=None):
+    """Napis środkiem w xy; za szeroki sam się zmniejsza (w = najwięcej tyle, domyślnie do brzegu pola)."""
+    w = w or 2 * min(xy[0], 512 - xy[0]) - 34
+    if anchor == "mm" and not 45 < abs(angle) < 135 and d.textlength(s, font=f) > w * K > 40 * K:
+        f = ImageFont.truetype(f.path, max(10, int(f.size * w * K / d.textlength(s, font=f))))
     if angle and im is not None:
         t = Image.new("RGBA", im.size, (0, 0, 0, 0))
         ImageDraw.Draw(t).text((im.size[0] / 2, im.size[1] / 2), s, font=f, fill=fill, anchor="mm")
@@ -118,7 +122,7 @@ def note(lines, color, ink, seed, size=92, tape=True):
     for i, s in enumerate(lines):
         k = size if isinstance(s, str) else s[1]
         t = s if isinstance(s, str) else s[0]
-        text(d, (256, 256 + (i - (n - 1) / 2) * size * 1.0), t, font("handwriting", k), ink, r.uniform(-3, 3), im)
+        text(d, (256, 256 + (i - (n - 1) / 2) * size * 1.0), t, font("handwriting", k), ink, r.uniform(-3, 3), im, w=396)
     if tape:
         R(ImageDraw.Draw(im), 196, 40, 316, 84, (226, 208, 150, 255))
     return im
@@ -127,28 +131,28 @@ def note(lines, color, ink, seed, size=92, tape=True):
 def sale():
     im, d = sheet((206, 40, 36, 255), (10, 90, 502, 422))
     R(d, 24, 104, 488, 408, None, 10, outline=(255, 250, 240, 255), width=7 * K)
-    text(d, (256, 172), "NA SPRZEDAŻ", font("hud", 70), (255, 250, 240, 255))
-    text(d, (256, 262), "dom z charakterem", font("handwriting", 58), (255, 232, 150, 255))
-    text(d, (256, 312), "(i dwoma właścicielami)", font("handwriting", 40), (255, 232, 150, 255))
-    text(d, (256, 372), "tel. 500 100 900", font("hud", 44), (255, 250, 240, 255))
+    text(d, (256, 172), "FOR SALE", font("hud", 70), (255, 250, 240, 255))
+    text(d, (256, 262), "home with character", font("handwriting", 58), (255, 232, 150, 255))
+    text(d, (256, 312), "(and two angry owners)", font("handwriting", 40), (255, 232, 150, 255))
+    text(d, (256, 372), "call 555-ALIMONY", font("hud", 44), (255, 250, 240, 255))
     return im
 
 
 def lawyer():
     im, d = sheet((244, 240, 228, 255), (30, 110, 482, 402))
     R(d, 30, 110, 482, 178, (38, 48, 70, 255))
-    text(d, (256, 144), "MEC. ROZWODZKI", font("hud", 44), (238, 214, 140, 255))
-    text(d, (256, 232), "Rozwód ekspresowy", font("hud", 40), (38, 48, 70, 255))
-    text(d, (256, 282), "w 24 h albo pół żony gratis", font("handwriting", 44), (120, 40, 40, 255))
+    text(d, (256, 144), "SPLITT & SPLITT LLP", font("hud", 44), (238, 214, 140, 255))
+    text(d, (256, 232), "Divorce in 24 hours", font("hud", 40), (38, 48, 70, 255))
+    text(d, (256, 282), "or your half is free", font("handwriting", 44), (120, 40, 40, 255))
     LN(d, [(80, 324), (432, 324)], (180, 170, 150, 255), 3)
-    text(d, (256, 362), "ul. Sądowa 13", font("hud", 34), (90, 90, 96, 255))
+    text(d, (256, 362), "13 Bitter End Ave", font("hud", 34), (90, 90, 96, 255))
     return im
 
 
 def calendar():
     im, d = sheet((250, 248, 242, 255), (50, 20, 462, 492))
     R(d, 50, 20, 462, 130, (176, 44, 44, 255))
-    text(d, (256, 78), "WOLNOŚĆ", font("hud", 62), (255, 250, 240, 255))
+    text(d, (256, 78), "FREEDOM", font("hud", 62), (255, 250, 240, 255))
     f = font("hud", 34)
     for i in range(30):
         x, y = 90 + (i % 7) * 55, 180 + i // 7 * 62
@@ -170,7 +174,7 @@ def poster_motor():
         E(d, x, 318, 62, 62, (34, 34, 38, 255)); E(d, x, 318, 42, 42, (150, 152, 156, 255)); E(d, x, 318, 10, 10, (34, 34, 38, 255))
     PG(d, [(165, 318), (232, 238), (330, 246), (262, 326)], (150, 36, 34, 255)); PG(d, [(210, 232), (290, 222), (330, 246), (240, 256)], (60, 34, 28, 255))
     E(d, 322, 226, 40, 24, (150, 36, 34, 255)); LN(d, [(350, 318), (318, 190), (276, 176)], (190, 192, 196, 255), 10); E(d, 334, 206, 18, 18, (250, 240, 190, 255))
-    text(d, (256, 82), "WOLNA DROGA", font("hud", 50), (70, 34, 26, 255)); text(d, (256, 440), "życie zaczyna się po 40", font("handwriting", 44), (70, 34, 26, 255))
+    text(d, (256, 82), "BORN TO FLEE", font("hud", 50), (70, 34, 26, 255)); text(d, (256, 440), "life begins at 40 mph", font("handwriting", 44), (70, 34, 26, 255))
     return im
 
 
@@ -182,8 +186,8 @@ def poster_yoga():
     LN(d, [(240, 182), (196, 232), (180, 268)], c, 14); LN(d, [(272, 182), (316, 232), (332, 268)], c, 14)
     LN(d, [(240, 262), (166, 296), (250, 304)], c, 24); LN(d, [(272, 262), (346, 296), (262, 304)], c, 24)
     f = font("handwriting", 60)
-    text(d, (256, 372), "żyj, śmiej się,", f, (120, 64, 70, 255)); text(d, (256, 430), "kochaj", f, (120, 64, 70, 255))
-    LN(d, [(186, 436), (330, 424)], (40, 40, 44, 255), 6); text(d, (256, 476), "dziel majątek", font("handwriting", 40), (40, 40, 44, 255))
+    text(d, (256, 372), "live, laugh,", f, (120, 64, 70, 255)); text(d, (256, 430), "love", f, (120, 64, 70, 255))
+    LN(d, [(186, 436), (330, 424)], (40, 40, 44, 255), 6); text(d, (256, 476), "lawyer up", font("handwriting", 40), (40, 40, 44, 255))
     return im
 
 
@@ -197,7 +201,7 @@ def kid():
         E(d, x - 11, h - 4, 4, 4, c); E(d, x + 11, h - 4, 4, 4, c)
     for i in range(8):
         LN(d, [(196 if x else 196, 90 + i * 40), (184, 110 + i * 40)], (120, 120, 126, 255), 4); LN(d, [(326, 90 + i * 40), (316, 110 + i * 40)], (120, 120, 126, 255), 4)
-    text(d, (120, 116), "mama", font("handwriting", 46), (210, 70, 90, 255)); text(d, (392, 116), "tata", font("handwriting", 46), (60, 100, 170, 255)); text(d, (256, 200), "pies", font("handwriting", 40), (200, 140, 30, 255))
+    text(d, (120, 116), "mom", font("handwriting", 46), (210, 70, 90, 255)); text(d, (392, 116), "dad", font("handwriting", 46), (60, 100, 170, 255)); text(d, (256, 200), "dog", font("handwriting", 40), (200, 140, 30, 255))
     return im
 
 
@@ -218,7 +222,7 @@ def dart():
 def height():
     im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    for i, s in enumerate(("Kuba 7 lat", "Kuba 6 lat", "Kuba 5 lat", "Burek (stoi)", "Kuba 3 lata")):
+    for i, s in enumerate(("Kyle, 7", "Kyle, 6", "Kyle, 5", "Dog (standing)", "Kyle, 3")):
         y = 70 + i * 92
         LN(d, [(120, y), (230, y + (-4, 3, -2, 4, 0)[i])], (70, 60, 56, 255), 6)
         text(d, (250, y), s, font("handwriting", 46), (70, 60, 56, 255), anchor="lm")
@@ -227,8 +231,8 @@ def height():
 
 def keys():
     im, d = sheet((196, 160, 110, 255), (30, 130, 482, 382))
-    text(d, (256, 186), "KLUCZE", font("hud", 50), (90, 56, 30, 255))
-    for x, s in ((120, "jej"), (256, "jego"), (392, "teściowa")):
+    text(d, (256, 186), "KEYS", font("hud", 50), (90, 56, 30, 255))
+    for x, s in ((120, "hers"), (256, "his"), (392, "mom")):
         E(d, x, 262, 9, 9, (190, 160, 70, 255)); text(d, (x, 310), s, font("handwriting", 46), (90, 56, 30, 255))
     LN(d, [(330, 318), (454, 304)], (170, 40, 40, 255), 7)
     return im
@@ -237,12 +241,12 @@ def keys():
 PINK, BLUE = (246, 196, 204, 255), (184, 210, 232, 255)
 CELLS = [
     lambda: wedding("l"), lambda: wedding("r"),
-    lambda: note([("JEJ", 210)], PINK, (150, 30, 60, 255), 1), lambda: note([("JEGO", 170)], BLUE, (26, 48, 96, 255), 2),
+    lambda: note([("HERS", 210)], PINK, (150, 30, 60, 255), 1), lambda: note([("HIS", 170)], BLUE, (26, 48, 96, 255), 2),
     sale, lawyer, calendar,
-    lambda: note([("NIE DOTYKAĆ!", 72), "to moje", ("(sofa też)", 66)], (250, 232, 130, 255), (40, 40, 46, 255), 3, 84),
+    lambda: note([("DO NOT TOUCH!", 72), "it's mine", ("(sofa too)", 66)], (250, 232, 130, 255), (40, 40, 46, 255), 3, 84),
     poster_motor, poster_yoga, kid, dart, height, keys,
-    lambda: note(["kanapa: ja", "telewizor: ja", "teściowa: ty", ("podpis: ........", 60)], (250, 248, 240, 255), (40, 50, 110, 255), 5, 78),
-    lambda: note([("Połowa lodówki", 74), "= dolna", ("NIE pytaj", 66)], BLUE, (26, 48, 96, 255), 6, 84),
+    lambda: note(["couch: me", "TV: me", "your mom: you", ("signed: ........", 60)], (250, 248, 240, 255), (40, 50, 110, 255), 5, 78),
+    lambda: note([("Half the fridge", 74), "= the bottom one", ("DON'T ask", 66)], BLUE, (26, 48, 96, 255), 6, 84),
 ]
 
 
@@ -256,7 +260,7 @@ def floor_no(n):
     im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     E(d, 256, 256, 236, 236, (58, 92, 78, 255)); E(d, 256, 256, 212, 212, CREAM); E(d, 256, 256, 198, 198, (58, 92, 78, 255))
-    text(d, (256, 238), str(n), font("hud", 270), CREAM); text(d, (256, 388), "PIĘTRO", font("hud", 52), CREAM)
+    text(d, (256, 238), str(n), font("hud", 270), CREAM); text(d, (256, 388), "FLOOR", font("hud", 52), CREAM)
     return im
 
 
@@ -268,14 +272,14 @@ def notice(head, lines, col=RED, seed=1, size=62):
     r = random.Random(seed)
     for k, t in enumerate(lines):
         big = isinstance(t, tuple)
-        text(d, (256, 176 + k * 300 / max(len(lines) - .2, 1)), t[0] if big else t, font("handwriting", t[1] if big else size), INK, r.uniform(-2, 2), im)
+        text(d, (256, 176 + k * 300 / max(len(lines) - .2, 1)), t[0] if big else t, font("handwriting", t[1] if big else size), INK, r.uniform(-2, 2), im, w=384)
     E(ImageDraw.Draw(im), 256, 28, 13, 13, (236, 190, 60, 255))
     return im
 
 
 def lost_cat():
     im, d = sheet(CREAM, (50, 10, 462, 502))
-    text(d, (256, 58), "ZAGINĄŁ KOT", font("hud", 64), RED)
+    text(d, (256, 58), "LOST CAT", font("hud", 64), RED)
     R(d, 96, 104, 416, 344, (166, 196, 204, 255), 10)
     c, k = (222, 142, 62, 255), (186, 104, 40, 255)
     PG(d, [(160, 344), (178, 262), (334, 262), (352, 344)], c)
@@ -288,15 +292,15 @@ def lost_cat():
     for x in (226, 256, 286):
         LN(d, [(x, 160), (x, 186)], k, 9)
     PG(d, [(246, 238), (266, 238), (256, 250)], (206, 96, 96, 255)); LN(d, [(236, 262), (256, 254), (276, 262)], INK, 4)
-    text(d, (256, 386), "wabi się PREZES", font("handwriting", 56), INK); text(d, (256, 436), "nie reaguje.", font("handwriting", 56), INK)
-    text(d, (256, 480), "nagroda: 20 zł i kot", font("handwriting", 40), RED)
+    text(d, (256, 386), "answers to CEO,", font("handwriting", 56), INK); text(d, (256, 436), "ignores everyone.", font("handwriting", 56), INK)
+    text(d, (256, 480), "reward: $20 and the cat", font("handwriting", 40), RED)
     return im
 
 
 def tearoff():
     im, d = sheet((250, 244, 200, 255), (40, 20, 472, 492))
-    text(d, (256, 76), "SPRZEDAM", font("hud", 72), (40, 60, 120, 255))
-    for i, t in enumerate(("PIANINO", "4 piętro, bez windy", "odbiór własny :)")):
+    text(d, (256, 76), "FOR SALE", font("hud", 72), (40, 60, 120, 255))
+    for i, t in enumerate(("PIANO", "4th floor, no elevator", "pickup only, lol")):
         text(d, (256, 156 + i * 66), t, font("handwriting", (84, 56, 56)[i]), INK)
     for i in range(7):
         x = 40 + i * 432 / 7
@@ -316,8 +320,8 @@ def graffiti():
     d = ImageDraw.Draw(im)
     p = [(256 + 13.6 * 16 * math.sin(t) ** 3, 236 - 13.6 * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t))) for t in (math.tau * i / 60 for i in range(61))]
     LN(d, p, (196, 60, 74, 255), 13)
-    text(d, (256, 196), "Kaśka", font("handwriting", 104), (196, 60, 74, 255)); text(d, (256, 288), "+ Tomek", font("handwriting", 88), (196, 60, 74, 255))
-    LN(d, [(196, 300), (366, 280)], INK, 10); text(d, (270, 356), "Marek", font("handwriting", 66), INK)
+    text(d, (256, 196), "Kasey", font("handwriting", 104), (196, 60, 74, 255)); text(d, (256, 288), "+ Tommy", font("handwriting", 88), (196, 60, 74, 255))
+    LN(d, [(196, 300), (366, 280)], INK, 10); text(d, (270, 356), "Mark", font("handwriting", 66), INK)
     return im
 
 
@@ -336,15 +340,15 @@ def plate(t, sub, col=(38, 66, 120, 255)):
 
 STAIRS = [
     lambda: floor_no(1), lambda: floor_no(2), lambda: floor_no(3), lambda: floor_no(4),
-    lambda: notice("WINDA", [("Nie ma.", 84), ("Nie było.", 84), ("Nie będzie.", 84), "administracja"], RED, 1),
-    lambda: notice("CISZA!", ["Nie trzaskać", "drzwiami.", "Nie tłuc się", "kanapą po nocy.", "Lokator spod 7"], (40, 60, 120, 255), 2),
+    lambda: notice("ELEVATOR", [("Broken.", 84), ("Never was.", 84), ("Never will be.", 84), "the management"], RED, 1),
+    lambda: notice("QUIET!", ["Stop slamming", "the doors.", "No dragging", "couches at night.", "The guy in 7"], (40, 60, 120, 255), 2),
     lost_cat,
-    lambda: notice("MYCIE KLATKI", ["pon: Nowakowa", "wt: Nowakowa", "śr: Nowakowa", "czw: Nowakowa", ("(ile można?!)", 54)], (58, 92, 78, 255), 3, 58),
+    lambda: notice("STAIR CLEANING", ["Mon: Karen", "Tue: Karen", "Wed: Karen", "Thu: Karen", ("(I have a lawyer)", 54)], (58, 92, 78, 255), 3, 58),
     tearoff, graffiti,
-    lambda: plate("13", "KOWALSCY"), lambda: plate("24", "ul. Długa"),
-    lambda: plate("ZAKAZ GRY", "w piłkę i na nerwach", (150, 36, 34, 255)), lambda: plate("PIWNICA", "nie zaglądać", (70, 66, 62, 255)),
-    lambda: notice("ZEBRANIE", ["Temat: winda.", "Wynik: nie.", ("Kawa: była.", 62)], (150, 96, 30, 255), 4),
-    lambda: plate("UWAGA", "stopień (74 razy)", (196, 130, 20, 255)),
+    lambda: plate("13", "THE SMITHS"), lambda: plate("24", "Regret Ave"),
+    lambda: plate("NO BALL GAMES", "no mind games either", (150, 36, 34, 255)), lambda: plate("BASEMENT", "don't look down there", (70, 66, 62, 255)),
+    lambda: notice("HOA MEETING", ["Topic: elevator.", "Verdict: no.", ("Donuts: gone.", 62)], (150, 96, 30, 255), 4),
+    lambda: plate("WARNING", "step (74 of them)", (196, 130, 20, 255)),
 ]
 def big(t, sub=None, col=(38, 66, 120, 255)):
     """Wielki znak malowany od szablonu na betonie."""
@@ -370,8 +374,8 @@ def disco():
         w = math.sqrt(max(0, 92 ** 2 - (j * 26) ** 2))
         LN(d, [(256 - w, 236 + j * 26), (256 + w, 236 + j * 26)], (150, 130, 168, 255), 4)
         LN(d, [(256 + j * 26, 236 - w), (256 + j * 26, 236 + w)], (150, 130, 168, 255), 4)
-    text(d, (256, 88), "DYSKOTEKA", font("hud", 62), (250, 206, 90, 255))
-    text(d, (256, 388), "w pralni", font("handwriting", 78), CREAM); text(d, (256, 452), "wstęp: 1 proszek", font("handwriting", 50), CREAM)
+    text(d, (256, 88), "DISCO", font("hud", 62), (250, 206, 90, 255))
+    text(d, (256, 388), "in the laundry", font("handwriting", 78), CREAM); text(d, (256, 452), "entry: 1 detergent", font("handwriting", 50), CREAM)
     return im
 
 
@@ -387,15 +391,15 @@ def smiley():
 
 NAVY = (40, 60, 120, 255)
 BLOCK = [
-    lambda: big("P", "parter"), lambda: big("1"), lambda: big("2"), lambda: big("3"), lambda: big("4"),
-    lambda: plate("400 kg", "max 1 pianino", (150, 36, 34, 255)),
-    lambda: notice("DŹWIG", [("Działa.", 84), ("Nie działa.", 84), ("Działa.", 84), "(odpukać)"], NAVY, 21),
-    lambda: notice("UWAGA", ["Jak stanie,", "walnąć w panel.", "Trzy razy.", "Nie w lustro!"], RED, 22),
+    lambda: big("P", "lobby"), lambda: big("1"), lambda: big("2"), lambda: big("3"), lambda: big("4"),
+    lambda: plate("900 lbs", "max 1 piano", (150, 36, 34, 255)),
+    lambda: notice("ELEVATOR", [("It works.", 84), ("It lies.", 84), ("It works.", 84), "(knock on wood)"], NAVY, 21),
+    lambda: notice("WARNING", ["If it stops,", "punch the panel.", "Three times.", "Not the mirror!"], RED, 22),
     disco, smiley,
-    lambda: plate("24 B", "klatka III", NAVY), lambda: plate("ZSYP", "nie na kanapy", (70, 66, 62, 255)),
-    lambda: notice("KTO", ["trzyma rower", "na korytarzu?", ("Będzie sprzedany.", 58), "(tanio)"], (58, 92, 78, 255), 23),
-    lambda: notice("CIEPŁA WODA", ["pon: nie", "wt: nie", "śr: może", "czw: gorąca!", "pt: patrz pon."], NAVY, 24, 58),
-    lambda: big("BLOK", "RZĄDZI", (176, 48, 60, 255)), lambda: plate("PIŁKA", "w okno = 50 zł", (196, 130, 20, 255)),
+    lambda: plate("24 B", "stairwell III", NAVY), lambda: plate("TRASH CHUTE", "no couches. or bodies", (70, 66, 62, 255)),
+    lambda: notice("WHO", ["keeps a bike", "in the hallway?", ("It's on eBay now.", 58), "(cheap)"], (58, 92, 78, 255), 23),
+    lambda: notice("HOT WATER", ["Mon: no", "Tue: no", "Wed: maybe", "Thu: lava!", "Fri: see Mon"], NAVY, 24, 58),
+    lambda: big("THE HOOD", "RULES", (176, 48, 60, 255)), lambda: plate("FOOTBALL", "1 window = $50", (196, 130, 20, 255)),
 ]
 def door_no(n, area):
     """Modna tabliczka na drzwiach klitki."""
@@ -418,64 +422,64 @@ def banner(lines, bg, ink=CREAM):
 def flat_plan():
     """Rzut klitki: wszystko w jednym pomieszczeniu, opisane jak pałac."""
     im, d = sheet((246, 242, 232, 255), (40, 20, 472, 492))
-    text(d, (256, 60), "APARTAMENT 9 m²", font("hud", 46), (36, 38, 42, 255))
+    text(d, (256, 60), "LUXURY 97 SQ FT", font("hud", 46), (36, 38, 42, 255))
     R(d, 86, 100, 426, 440, (222, 232, 226, 255), 0, outline=(36, 38, 42, 255), width=10 * K)
     c = (120, 130, 130, 255)
-    R(d, 104, 118, 214, 178, (242, 190, 60, 255), 8); text(d, (159, 148), "kuchnia", font("hud", 26), (36, 38, 42, 255))
+    R(d, 104, 118, 214, 178, (242, 190, 60, 255), 8); text(d, (159, 148), "kitchen", font("hud", 26), (36, 38, 42, 255))
     R(d, 226, 118, 306, 198, (150, 200, 214, 255), 8); text(d, (266, 158), "SPA", font("hud", 30), (36, 38, 42, 255))
-    R(d, 318, 118, 408, 208, (214, 150, 140, 255), 8); text(d, (363, 163), "salon", font("hud", 28), (36, 38, 42, 255))
-    R(d, 104, 230, 200, 420, (150, 170, 210, 255), 8); text(d, (152, 325), "sypialnia", font("hud", 26), (36, 38, 42, 255), 90)
-    text(d, (308, 300), "sala balowa", font("handwriting", 46), c); text(d, (308, 350), "(30 cm)", font("handwriting", 40), c)
+    R(d, 318, 118, 408, 208, (214, 150, 140, 255), 8); text(d, (363, 163), "lounge", font("hud", 28), (36, 38, 42, 255))
+    R(d, 104, 230, 200, 420, (150, 170, 210, 255), 8); text(d, (152, 325), "bedroom", font("hud", 26), (36, 38, 42, 255), 90)
+    text(d, (308, 300), "ballroom", font("handwriting", 46), c); text(d, (308, 350), "(12 inches)", font("handwriting", 40), c)
     d.rectangle([330 * K, 428 * K, 400 * K, 446 * K], fill=(246, 242, 232, 255))
-    text(d, (256, 466), "wizualizacja", font("hud", 24), c)
+    text(d, (256, 466), "artist was high", font("hud", 24), c)
     return im
 
 
 INKD = (36, 38, 42, 255)
 YEL = (242, 190, 60, 255)
 MICRO = [
-    lambda: door_no("1", "9 m²"), lambda: door_no("2", "8,5 m²"), lambda: door_no("3", "9 m²"), lambda: door_no("4", "7 m²"), lambda: door_no("5", "9 m²"),
-    lambda: banner([(175, "NORA", 150, "hud", None), (300, "RESIDENCE", 74, "hud", YEL), (376, "apartamenty z charakterem", 34, "hud", None)], INKD),
-    lambda: banner([(170, "OD 9 m²", 120, "hud", INKD), (280, "z kosztami na 30 lat", 46, "hud", INKD), (356, "ostatnie sztuki!", 64, "handwriting", (176, 40, 40, 255))], YEL),
+    lambda: door_no("1", "97 sq ft"), lambda: door_no("2", "91 sq ft"), lambda: door_no("3", "97 sq ft"), lambda: door_no("4", "75 sq ft"), lambda: door_no("5", "97 sq ft"),
+    lambda: banner([(175, "THE HOLE", 150, "hud", None), (300, "RESIDENCES", 74, "hud", YEL), (376, "micro living, macro rent", 34, "hud", None)], INKD),
+    lambda: banner([(170, "FROM 97 SQ FT", 120, "hud", INKD), (280, "30 years of debt included", 46, "hud", INKD), (356, "act now, regret later!", 64, "handwriting", (176, 40, 40, 255))], YEL),
     flat_plan,
-    lambda: banner([(200, "SPRZEDANE", 88, "hud", None), (320, "(nam się też nie śniło)", 52, "handwriting", None)], (176, 40, 40, 255)),
-    lambda: notice("REGULAMIN", ["Nie rozkładać", "rąk na boki.", "Goście: max 1", ("(szczupły).", 62)], INKD, 31),
-    lambda: notice("PROMOCJA", ["Miejsce", "parkingowe", "większe niż", "mieszkanie!"], (196, 130, 20, 255), 32),
-    lambda: plate("SPA", "sedes z kuchnią", (52, 110, 120, 255)),
-    lambda: notice("SĄSIAD!", ["Słyszę, jak", "Pan myśli.", "Proszę ciszej.", ("nr 4", 60)], (58, 92, 78, 255), 33),
-    lambda: banner([(190, "DOM", 130, "hud", None), (330, "tam, gdzie wejdzie kanapa", 44, "handwriting", None)], (92, 120, 104, 255)),
-    lambda: plate("5 kW", "czajnik albo światło", (150, 36, 34, 255)),
-    lambda: banner([(200, "BIURO SPRZEDAŻY", 58, "hud", None), (310, "wejdź pojedynczo", 60, "handwriting", YEL)], INKD),
+    lambda: banner([(200, "SOLD OUT", 88, "hud", None), (320, "(we can't believe it either)", 52, "handwriting", None)], (176, 40, 40, 255)),
+    lambda: notice("HOUSE RULES", ["Do not spread", "your arms.", "Guests: max 1", ("(a thin one).", 62)], INKD, 31),
+    lambda: notice("HOT DEAL", ["Parking spot", "now bigger", "than your", "apartment!"], (196, 130, 20, 255), 32),
+    lambda: plate("SPA", "toilet with kitchen", (52, 110, 120, 255)),
+    lambda: notice("NEIGHBOR!", ["I can hear", "you think.", "Think quieter.", ("no. 4", 60)], (58, 92, 78, 255), 33),
+    lambda: banner([(190, "HOME", 130, "hud", None), (330, "is where the couch fits", 44, "handwriting", None)], (92, 120, 104, 255)),
+    lambda: plate("FUSE BOX", "kettle OR lights", (150, 36, 34, 255)),
+    lambda: banner([(200, "SALES OFFICE", 58, "hud", None), (310, "enter one at a time", 60, "handwriting", YEL)], INKD),
 ]
 def growth():
     """Wykres wzrostu, tylko w drugą stronę."""
     im, d = sheet((250, 250, 246, 255), (14, 30, 498, 482))
-    text(d, (256, 72), "NASZ WZROST", font("hud", 56), INKD)
+    text(d, (256, 72), "OUR GROWTH", font("hud", 56), INKD)
     LN(d, [(60, 120), (60, 420), (460, 420)], INKD, 8)
     LN(d, [(70, 150), (150, 165), (205, 140), (270, 270), (340, 330), (440, 408)], (200, 50, 46, 255), 16)
     PG(d, [(456, 424), (410, 414), (440, 374)], (200, 50, 46, 255))
-    text(d, (345, 200), "tu był bankiet", font("handwriting", 44), (90, 100, 110, 255))
-    text(d, (256, 452), "styczeń ... komornik", font("hud", 30), (90, 100, 110, 255))
+    text(d, (345, 200), "launch party", font("handwriting", 44), (90, 100, 110, 255))
+    text(d, (256, 452), "January ... bailiff", font("hud", 30), (90, 100, 110, 255))
     return im
 
 
 def org():
     """Struktura firmy: siedmiu prezesów i jeden stażysta."""
     im, d = sheet((246, 242, 232, 255), (14, 14, 498, 498))
-    text(d, (256, 54), "NASZ ZESPÓŁ", font("hud", 54), INKD)
+    text(d, (256, 54), "OUR TEAM", font("hud", 54), INKD)
     LN(d, [(256, 150), (256, 390)], INKD, 5); LN(d, [(90, 220), (422, 220)], INKD, 5); LN(d, [(90, 220), (90, 260)], INKD, 5); LN(d, [(422, 220), (422, 260)], INKD, 5)
     c = ((242, 190, 60, 255), (150, 200, 214, 255), (214, 150, 140, 255), (160, 196, 150, 255))
     for (x, y, t), k in zip(((256, 130, "CEO"), (90, 270, "CTO"), (256, 270, "CFO"), (422, 270, "CXO")), c):
         R(d, x - 68, y - 34, x + 68, y + 34, k, 14); text(d, (x, y), t, font("hud", 44), INKD)
     R(d, 106, 372, 406, 452, (230, 226, 214, 255), 14, outline=INKD, width=4 * K)
-    text(d, (256, 398), "stażysta", font("hud", 38), INKD); text(d, (256, 432), "(robi resztę)", font("handwriting", 36), INKD)
+    text(d, (256, 398), "unpaid intern", font("hud", 38), INKD); text(d, (256, 432), "(does the work)", font("handwriting", 36), INKD)
     return im
 
 
 def kanban():
     im, d = sheet((236, 240, 242, 255), (6, 40, 506, 472))
     c = ((250, 214, 90, 255), (246, 160, 170, 255), (150, 214, 190, 255), (150, 196, 236, 255))
-    for i, (t, n) in enumerate((("POMYSŁY", 9), ("W TOKU", 1), ("GOTOWE", 0))):
+    for i, (t, n) in enumerate((("IDEAS", 9), ("DOING", 1), ("DONE", 0))):
         x = 12 + i * 164
         text(d, (x + 80, 76), t, font("hud", 34), INKD)
         if i:
@@ -485,7 +489,7 @@ def kanban():
             R(d, a, b, a + 44, b + 54, c[(k * 5 + i) % 4], 3)
             for q in range(3):
                 LN(d, [(a + 7, b + 14 + q * 12), (a + 36 - q * 6, b + 14 + q * 12)], (90, 90, 96, 255), 3)
-    text(d, (420, 280), "wkrótce!", font("handwriting", 46), (120, 126, 130, 255), 14, im)
+    text(d, (420, 280), "soon!", font("handwriting", 46), (120, 126, 130, 255), 14, im)
     return im
 
 
@@ -494,25 +498,25 @@ def seized():
     im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     R(d, 20, 130, 492, 382, (246, 240, 224, 255), 10, outline=RED, width=12 * K)
-    text(d, (256, 218), "ZAJĘTE", font("hud", 126), RED); text(d, (256, 330), "nie oddychać na mebel", font("hud", 38), INKD)
+    text(d, (256, 218), "SEIZED", font("hud", 126), RED); text(d, (256, 330), "do not breathe on it", font("hud", 38), INKD)
     return im
 
 
 VIO = (104, 76, 150, 255)
 START = [
-    lambda: banner([(170, "ZSZYWATO", 98, "hud", None), (265, "Uber dla zszywaczy", 48, "hud", YEL), (350, "już prawie zarabiamy", 50, "handwriting", None)], VIO),
-    lambda: banner([(170, "PADNIJ SZYBKO", 68, "hud", INKD), (260, "PADNIJ DROGO", 68, "hud", INKD), (356, "motto założyciela", 48, "handwriting", None)], YEL),
+    lambda: banner([(170, "STAPLR", 98, "hud", None), (265, "Uber for staplers", 48, "hud", YEL), (350, "pre-revenue, post-shame", 50, "handwriting", None)], VIO),
+    lambda: banner([(170, "FAIL FAST", 68, "hud", INKD), (260, "FAIL EXPENSIVE", 68, "hud", INKD), (356, "our founder, from Bali", 48, "handwriting", None)], YEL),
     growth, org, kanban, seized,
-    lambda: plate("AKWARIUM", "spotkania o spotkaniach", (40, 104, 130, 255)),
-    lambda: plate("SERWEROWNIA", "i toaleta", (74, 80, 92, 255)),
-    lambda: plate("STREFA CHILLU", "maks. 4 minuty", (58, 120, 92, 255)),
-    lambda: plate("PREZES", "oraz CFO, CTO i kierowca", VIO),
-    lambda: notice("CZWARTEK!", ["Owocowy dzień.", "Dziś: pół", "cytryny", ("(wspólnej).", 56)], (196, 130, 20, 255), 41),
-    lambda: notice("WI-FI", ["sieć: BOGACTWO", "hasło:", "zaplace_jutro", ("(serio)", 56)], VIO, 42, 54),
-    lambda: banner([(180, "DNI BEZ ZWOLNIEŃ", 54, "hud", None), (310, "0", 190, "hud", YEL)], INKD),
-    lambda: notice("DO KOMORNIKA", ["Ekspres nie", "jest nasz.", "Jednorożec", "też nie."], RED, 43),
-    lambda: banner([(200, "MYŚL W CHMURZE", 56, "hud", None), (320, "(rachunki spadną na ziemię)", 44, "handwriting", None)], (70, 130, 170, 255)),
-    lambda: notice("KUCHNIA", ["Kto zjadł", "mój jogurt,", "ten dostaje", ("1% udziałów.", 58)], (58, 92, 78, 255), 44),
+    lambda: plate("FISHBOWL", "meetings about meetings", (40, 104, 130, 255)),
+    lambda: plate("SERVER ROOM", "and restroom", (74, 80, 92, 255)),
+    lambda: plate("CHILL ZONE", "max 4 minutes, we count", (58, 120, 92, 255)),
+    lambda: plate("THE CEO", "and CFO, CTO and driver", VIO),
+    lambda: notice("FRUIT DAY!", ["Instead of raises.", "Today: half", "a lemon", ("(shared).", 56)], (196, 130, 20, 255), 41),
+    lambda: notice("WI-FI", ["network: UNICORN", "password:", "ipo_next_year", ("(seriously)", 56)], VIO, 42, 54),
+    lambda: banner([(180, "DAYS WITHOUT LAYOFFS", 54, "hud", None), (310, "0", 190, "hud", YEL)], INKD),
+    lambda: notice("DEAR BAILIFF", ["The espresso", "machine is leased.", "The unicorn", "is rented too."], RED, 43),
+    lambda: banner([(200, "THINK IN THE CLOUD", 56, "hud", None), (320, "(the bills live on earth)", 44, "handwriting", None)], (70, 130, 170, 255)),
+    lambda: notice("KITCHEN", ["Whoever ate", "my yogurt", "now owns", ("1% equity.", 58)], (58, 92, 78, 255), 44),
 ]
 def label(title, year, what):
     """Tabliczka przy eksponacie: tytuł, rok i technika."""
@@ -552,20 +556,20 @@ def abstract(k):
 
 
 ART = [
-    lambda: banner([(180, "GALERIA NIC", 76, "hud", None), (272, "sztuka nowoczesna", 48, "hud", YEL), (352, "wstęp wolny, wyjście 40 zł", 42, "handwriting", None)], INKD),
-    lambda: label("Jamnik, wydech", "2021, stal i ego", "nie przekłuwać"),
-    lambda: label("Obiad", "2023, banan, taśma", "termin: czwartek"),
-    lambda: label("Bez tytułu (kosz)", "2022, technika własna", "dwa z trzech są z brązu"),
-    lambda: label("Źródło, hydraulik", "2020, ceramika", "nie używać. SERIO"),
-    lambda: label("Równowaga", "2018, blacha i nerwy", "nie kichać"),
-    lambda: label("Lęk nr 4", "2024, szkło", "4, bo trzy już pękły"),
-    lambda: notice("NIE DOTYKAĆ", ["Nie siadać.", "Nie wzdychać.", "Nie pytać", "„co to jest”."], RED, 51),
-    lambda: notice("DO EKIPY", ["To w rogu to", "wiadro. Zwykłe.", "Proszę nie", "podziwiać."], (58, 92, 78, 255), 52),
-    lambda: plate("TOALETA", "to nie instalacja", (40, 104, 130, 255)),
-    lambda: plate("MAGAZYN", "sztuka śpi", (74, 80, 92, 255)),
-    lambda: banner([(196, "BÓL", 118, "hud", None), (300, "retrospektywa", 60, "hud", YEL), (376, "do niedzieli albo do skutku", 40, "handwriting", None)], (176, 44, 40, 255)),
+    lambda: banner([(180, "GALLERY OF NOTHING", 76, "hud", None), (272, "modern art, medieval prices", 48, "hud", YEL), (352, "free entry, $40 to leave", 42, "handwriting", None)], INKD),
+    lambda: label("Dachshund, Exhaling", "2021, steel and ego", "do not pop"),
+    lambda: label("Lunch", "2023, banana, tape", "expires Thursday"),
+    lambda: label("Untitled (Trash Can)", "2022, trust fund on tin", "one of these is a trash can"),
+    lambda: label("Fountain, Plumber", "2020, ceramic", "do not use. AGAIN"),
+    lambda: label("Balance", "2018, tin and anxiety", "do not sneeze"),
+    lambda: label("Panic No. 4", "2024, glass", "no. 4, the rest broke"),
+    lambda: notice("DO NOT TOUCH", ["Do not sit.", "Do not sigh.", "Do not ask", "\"is this art?\""], RED, 51),
+    lambda: notice("TO THE MOVERS", ["The thing in the", "corner is a bucket.", "Please stop", "admiring it."], (58, 92, 78, 255), 52),
+    lambda: plate("RESTROOM", "not an installation", (40, 104, 130, 255)),
+    lambda: plate("STORAGE", "art is napping", (74, 80, 92, 255)),
+    lambda: banner([(196, "PAIN", 118, "hud", None), (300, "a retrospective", 60, "hud", YEL), (376, "until Sunday or a lawsuit", 40, "handwriting", None)], (176, 44, 40, 255)),
     lambda: abstract(0), lambda: abstract(1), lambda: abstract(2),
-    lambda: banner([(176, "OSTROŻNIE", 92, "hud", (176, 40, 40, 255)), (262, "SZTUKA", 92, "hud", (176, 40, 40, 255)), (358, "ta strona do góry", 46, "handwriting", INKD)], (236, 214, 176, 255)),
+    lambda: banner([(176, "CAREFUL", 92, "hud", (176, 40, 40, 255)), (262, "ART", 92, "hud", (176, 40, 40, 255)), (358, "this side up. we think", 46, "handwriting", INKD)], (236, 214, 176, 255)),
 ]
 def rave(k):
     """Plakat imprezy."""
@@ -576,11 +580,11 @@ def rave(k):
             PG(d, [(256, 230), (256 + 420 * math.cos(a), 230 + 420 * math.sin(a)), (256 + 420 * math.cos(a + .31), 230 + 420 * math.sin(a + .31))], (70, 40, 130, 255))
         R(d, 0, 0, 59, 512, (0, 0, 0, 0)); R(d, 453, 0, 512, 512, (0, 0, 0, 0)); R(d, 0, 0, 512, 13, (0, 0, 0, 0)); R(d, 0, 499, 512, 512, (0, 0, 0, 0))
         E(d, 256, 230, 92, 92, (250, 80, 150, 255)); E(d, 226, 215, 12, 16, INKD); E(d, 286, 215, 12, 16, INKD); d.arc([206 * K, 200 * K, 306 * K, 290 * K], 20, 160, fill=INKD, width=9 * K)
-        text(d, (256, 82), "TECHNO", font("hud", 82), YEL); text(d, (256, 400), "dla dorosłych", font("hud", 44), CREAM); text(d, (256, 456), "koniec o 22:00", font("handwriting", 48), CREAM)
+        text(d, (256, 82), "TECHNO", font("hud", 82), YEL); text(d, (256, 400), "for divorced dads", font("hud", 44), CREAM); text(d, (256, 456), "ends at 10 pm sharp", font("handwriting", 48), CREAM)
     else:
-        text(d, (256, 92), "OSTATNI", font("hud", 76), CREAM); text(d, (256, 170), "WIECZÓR", font("hud", 76), CREAM)
+        text(d, (256, 92), "THE LAST", font("hud", 76), CREAM); text(d, (256, 170), "NIGHT", font("hud", 76), CREAM)
         R(d, 196, 236, 300, 392, YEL, 12); R(d, 188, 214, 308, 254, CREAM, 20); d.arc([286 * K, 262 * K, 346 * K, 352 * K], -90, 90, fill=YEL, width=14 * K)
-        text(d, (256, 446), "(znowu)", font("handwriting", 60), INKD)
+        text(d, (256, 446), "(again)", font("handwriting", 60), INKD)
     return im
 
 
@@ -588,47 +592,47 @@ def stamp():
     im = Image.new("RGBA", (W, W), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     c = (250, 80, 150, 255)
     LN(d, [(256 + 200 * math.cos(t) * (1 + .05 * math.sin(9 * t)), 256 + 200 * math.sin(t) * (1 + .05 * math.sin(9 * t))) for t in (math.tau * i / 90 for i in range(91))], c, 14)
-    text(d, (256, 220), "TU BYŁAM", font("handwriting", 96), c, 8, im); text(ImageDraw.Draw(im), (256, 320), "nie pamiętam", font("handwriting", 62), c, 8, im)
+    text(d, (256, 220), "WAS HERE", font("handwriting", 96), c, 8, im); text(ImageDraw.Draw(im), (256, 320), "I don't remember", font("handwriting", 62), c, 8, im)
     return im
 
 
 CLUB = [
-    lambda: banner([(190, "PIWNICA", 112, "hud", (250, 80, 150, 255)), (296, "klub na parterze", 50, "hud", None), (366, "otwarte, dopóki stoi", 42, "handwriting", YEL)], (26, 22, 40, 255)),
+    lambda: banner([(190, "BASEMENT", 112, "hud", (250, 80, 150, 255)), (296, "a club, somehow upstairs", 50, "hud", None), (366, "open till it collapses", 42, "handwriting", YEL)], (26, 22, 40, 255)),
     lambda: rave(0), lambda: rave(1), stamp,
-    lambda: notice("SELEKCJA", ["Nie w dresie.", "Nie w kapciach.", "Nie z kanapą.", ("(no dobra)", 58)], RED, 61),
-    lambda: plate("SZATNIA", "płaszcz 5 zł, żal 10 zł", (104, 30, 60, 255)),
-    lambda: notice("CENNIK", ["Piwo 14", "Woda 16", "Szklanka 3", "Rozmowa 25"], INKD, 62, 66),
-    lambda: plate("VIP", "bardzo inny przedział", (150, 110, 30, 255)),
-    lambda: plate("ZAPLECZE", "tu się nie tańczy", (74, 80, 92, 255)),
-    lambda: plate("TOALETY", "oba rodzaje zajęte", (40, 104, 130, 255)),
-    lambda: notice("UWAGA ŚLISKO", ["To nie woda.", "Nie biegać.", "Nie lizać.", ("Serio, Marek.", 58)], (196, 130, 20, 255), 63),
-    lambda: banner([(200, "DJ SPOKÓJ", 84, "hud", (110, 220, 255, 255)), (310, "gra, bo go nie wypuszczamy", 42, "handwriting", None)], (26, 22, 40, 255)),
-    lambda: notice("ZGUBIONO", ["Godność,", "sobota, ok. 2:00.", "Znalazcę proszę", "o dyskrecję."], (104, 76, 150, 255), 64, 56),
-    lambda: banner([(180, "ZAMYKAMY", 92, "hud", INKD), (270, "czynsz 1, my 0", 54, "hud", INKD), (354, "dziękujemy za tańce", 50, "handwriting", (176, 40, 40, 255))], YEL),
-    lambda: notice("REKORD", ["Fliper:", "1. ZDZICH 9999", "2. ZDZICH 9998", "3. żona 12000"], (40, 104, 130, 255), 65, 54),
+    lambda: notice("DRESS CODE", ["No tracksuits.", "No slippers.", "No couches.", ("(ok, fine)", 58)], RED, 61),
+    lambda: plate("COAT CHECK", "coat $5, regrets $10", (104, 30, 60, 255)),
+    lambda: notice("PRICE LIST", ["Beer $14", "Water $16", "Glass $3", "Small talk $25"], INKD, 62, 66),
+    lambda: plate("VIP", "very insecure people", (150, 110, 30, 255)),
+    lambda: plate("BACKSTAGE", "no dancing. no witnesses", (74, 80, 92, 255)),
+    lambda: plate("RESTROOMS", "both kinds occupied", (40, 104, 130, 255)),
+    lambda: notice("SLIPPERY", ["It's not water.", "No running.", "No licking.", ("Seriously, Mark.", 58)], (196, 130, 20, 255), 63),
+    lambda: banner([(200, "DJ XANAX", 84, "hud", (110, 220, 255, 255)), (310, "he plays, we feed him", 42, "handwriting", None)], (26, 22, 40, 255)),
+    lambda: notice("LOST", ["My dignity,", "Saturday, 2 am.", "If found, please", "delete the video."], (104, 76, 150, 255), 64, 56),
+    lambda: banner([(180, "CLOSING DOWN", 92, "hud", INKD), (270, "landlord 1, us 0", 54, "hud", INKD), (354, "thanks for the lawsuits", 50, "handwriting", (176, 40, 40, 255))], YEL),
+    lambda: notice("HIGH SCORE", ["Pinball:", "1. CHAD 9999", "2. CHAD 9998", "3. his ex 12000"], (40, 104, 130, 255), 65, 54),
     graffiti,
 ]
 PORT = [
-    lambda: banner([(176, "NABRZEŻE 13", 84, "hud", None), (268, "magazyn i nic więcej", 44, "hud", YEL), (350, "wjazd tylko na chwilę", 42, "handwriting", None)], (44, 70, 92, 255)),
-    lambda: banner([(200, "NIE PYTAĆ", 92, "hud", (178, 40, 40, 255)), (310, "serio, nie pytać", 52, "handwriting", INKD)], (214, 178, 124, 255)),
-    lambda: banner([(190, "NIE CIEKNIE", 78, "hud", (52, 128, 40, 255)), (300, "to wilgoć naturalna", 46, "handwriting", INKD)], (214, 178, 124, 255)),
-    lambda: banner([(190, "NIE TYKA", 96, "hud", (178, 40, 40, 255)), (300, "proszę nie słuchać", 48, "handwriting", INKD)], (214, 178, 124, 255)),
-    lambda: banner([(190, "NIE SZCZEKA", 78, "hud", (40, 84, 150, 255)), (300, "nie karmić", 54, "handwriting", INKD)], (214, 178, 124, 255)),
-    lambda: notice("ŁADUNEK", ["1. skrzynia", "2. skrzynia", "3. skrzynia", "4. nieważne"], INKD, 60),
-    lambda: notice("DYŻURNY", ["Nic nie widział.", "Nic nie słyszał.", "Kanapkę zjadł", "ktoś inny."], (44, 70, 92, 255), 60),
-    lambda: plate("BIURO", "nieczynne od czynu", (74, 80, 92, 255)),
-    lambda: notice("KONTROLA", ["wtorek 9:00.", "W poniedziałek", "sprzątamy", "do zera."], RED, 60),
-    lambda: banner([(200, "TYLKO DYWAN", 78, "hud", INKD), (304, "zwykły. Ciężki.", 52, "handwriting", INKD)], CREAM),
-    lambda: banner([(190, "KANAPKI", 92, "hud", (40, 84, 150, 255)), (300, "Zenka. Nie otwierać!", 46, "handwriting", INKD)], CREAM),
-    lambda: banner([(180, "OWOCE", 110, "hud", None), (290, "(to nie są owoce)", 50, "handwriting", YEL)], (52, 110, 62, 255)),
-    lambda: plate("STREFA", "wolna od pytań", (178, 40, 40, 255)),
-    lambda: banner([(200, "GÓRA", 110, "hud", (178, 40, 40, 255)), (310, "chyba", 60, "handwriting", INKD)], (214, 178, 124, 255)),
-    lambda: notice("GRAFIK", ["Noc: Zenek", "Dzień: nikt", "Alibi: Zenek"], (52, 110, 62, 255), 64),
-    lambda: banner([(200, "ZUPA", 110, "hud", (52, 128, 40, 255)), (310, "beczka 4 z 3", 54, "handwriting", INKD)], YEL),
+    lambda: banner([(176, "PIER 13", 84, "hud", None), (268, "totally just a warehouse", 44, "hud", YEL), (350, "in and out, no questions", 42, "handwriting", None)], (44, 70, 92, 255)),
+    lambda: banner([(200, "DON'T ASK", 92, "hud", (178, 40, 40, 255)), (310, "no really, don't", 52, "handwriting", INKD)], (214, 178, 124, 255)),
+    lambda: banner([(190, "NOT LEAKING", 78, "hud", (52, 128, 40, 255)), (300, "it's just sweating", 46, "handwriting", INKD)], (214, 178, 124, 255)),
+    lambda: banner([(190, "NOT TICKING", 96, "hud", (178, 40, 40, 255)), (300, "please stop listening", 48, "handwriting", INKD)], (214, 178, 124, 255)),
+    lambda: banner([(190, "NOT BARKING", 78, "hud", (40, 84, 150, 255)), (300, "do not feed", 54, "handwriting", INKD)], (214, 178, 124, 255)),
+    lambda: notice("CARGO", ["1. crate", "2. crate", "3. crate", "4. forget it"], INKD, 60),
+    lambda: notice("NIGHT WATCH", ["Saw nothing.", "Heard nothing.", "The sandwich", "ate itself."], (44, 70, 92, 255), 60),
+    lambda: plate("OFFICE", "closed since the incident", (74, 80, 92, 255)),
+    lambda: notice("INSPECTION", ["Tuesday 9 am.", "On Monday", "we shred", "everything."], RED, 60),
+    lambda: banner([(200, "JUST A RUG", 78, "hud", INKD), (304, "a regular, heavy rug.", 52, "handwriting", INKD)], CREAM),
+    lambda: banner([(190, "SANDWICHES", 92, "hud", (40, 84, 150, 255)), (300, "Zenek's. Do not open!", 46, "handwriting", INKD)], CREAM),
+    lambda: banner([(180, "FRUIT", 110, "hud", None), (290, "(these are not fruit)", 50, "handwriting", YEL)], (52, 110, 62, 255)),
+    lambda: plate("ZONE", "question-free", (178, 40, 40, 255)),
+    lambda: banner([(200, "THIS WAY UP", 110, "hud", (178, 40, 40, 255)), (310, "allegedly", 60, "handwriting", INKD)], (214, 178, 124, 255)),
+    lambda: notice("SHIFTS", ["Night: Zenek", "Day: nobody", "Alibi: Zenek"], (52, 110, 62, 255), 64),
+    lambda: banner([(200, "SOUP", 110, "hud", (52, 128, 40, 255)), (310, "barrel 4 of 3", 54, "handwriting", INKD)], YEL),
 ]
 def worker():
     """Przodownik miesiąca: w ramce jest sejf z wąsami."""
-    im = notice("PRZODOWNIK", ["", "", "", ("miesiąca (386.)", 46)], RED, 54); d = ImageDraw.Draw(im)
+    im = notice("EMPLOYEE", ["", "", "", ("of the month (386th)", 46)], RED, 54); d = ImageDraw.Draw(im)
     R(d, 156, 146, 356, 372, YEL, 10); R(d, 168, 158, 344, 360, (180, 200, 206, 255), 6)
     R(d, 188, 190, 324, 344, (74, 80, 92, 255), 12); E(d, 226, 232, 12, 12, CREAM); E(d, 286, 232, 12, 12, CREAM); E(d, 228, 234, 5, 5, INKD); E(d, 284, 234, 5, 5, INKD)
     d.arc([206 * K, 262 * K, 258 * K, 306 * K], 180, 350, fill=INKD, width=11 * K); d.arc([254 * K, 262 * K, 306 * K, 306 * K], 190, 360, fill=INKD, width=11 * K)
@@ -637,22 +641,22 @@ def worker():
 
 
 FACTORY = [
-    lambda: banner([(170, "POSTĘP", 116, "hud", None), (268, "Zakłady Trybików, rok zał. 1952", 32, "hud", YEL), (350, "postępu brak od 1989", 44, "handwriting", None)], (150, 38, 34, 255)),
-    lambda: notice("BHP", ["Palec to nie", "narzędzie.", "Drugi palec", "też nie."], RED, 62),
+    lambda: banner([(170, "PROGRESS", 116, "hud", None), (268, "Cog Works, est. 1952", 32, "hud", YEL), (350, "no progress since 1989", 44, "handwriting", None)], (150, 38, 34, 255)),
+    lambda: notice("SAFETY", ["A finger is", "not a tool.", "Neither is", "the other one."], RED, 62),
     worker,
-    lambda: plate("PREZES", "pukać nisko", (92, 58, 36, 255)),
-    lambda: plate("SEKRETARIAT", "prezesa nie ma. Pani też", (92, 58, 36, 255)),
-    lambda: banner([(160, "DNI BEZ WYPADKU", 54, "hud", None), (268, "0", 150, "hud", YEL), (372, "(rekord: 1)", 44, "handwriting", None)], (40, 84, 60, 255)),
-    lambda: notice("UWAGA SEJF", ["Zjeżdża sam.", "Nie stać na dole.", "Nie stać", "na górze też."], (196, 130, 20, 255), 60),
-    lambda: plate("SZATNIA", "kapcie własne", (74, 80, 92, 255)),
-    lambda: notice("STOŁÓWKA", ["pn: zupa", "wt: ta sama zupa", "śr: co zostało", "cz: zwolnienie"], (40, 84, 60, 255), 58),
-    lambda: notice("SZYFR", ["urodziny", "teściowej.", "Nikt nie", "pamięta."], (150, 110, 30, 255), 64),
-    lambda: plate("HALA 1", "hali 2 nigdy nie było", (74, 80, 92, 255)),
-    lambda: banner([(200, "NORMA 110%", 84, "hud", YEL), (304, "z czego 30% na papierze", 44, "handwriting", None)], (150, 38, 34, 255)),
-    lambda: notice("KARTY", ["Odbijać swoją.", "Nie kolegi.", "Nie z domu.", ("Heniek, no.", 58)], INKD, 60),
-    lambda: notice("WINDA", ["Nieczynna", "od otwarcia.", "Schody", "w dobrej formie."], (40, 84, 150, 255), 58),
-    lambda: notice("ZWOLNIENIA", ["wydaje pani", "z sekretariatu.", "Pani też", "zwolniona."], RED, 60, 60),
-    lambda: banner([(176, "SPRZEDANE", 90, "hud", INKD), (270, "tu będą lofty", 56, "hud", (150, 38, 34, 255)), (354, "od 19 metrów", 48, "handwriting", INKD)], YEL),
+    lambda: plate("THE CEO", "knock with respect", (92, 58, 36, 255)),
+    lambda: plate("FRONT DESK", "boss is out. so am I", (92, 58, 36, 255)),
+    lambda: banner([(160, "DAYS WITHOUT INJURY", 54, "hud", None), (268, "0", 150, "hud", YEL), (372, "(record: 1)", 44, "handwriting", None)], (40, 84, 60, 255)),
+    lambda: notice("FALLING SAFE", ["It has opinions.", "Don't stand below.", "Don't stand above", "it either."], (196, 130, 20, 255), 60),
+    lambda: plate("LOCKER ROOM", "bring your own slippers", (74, 80, 92, 255)),
+    lambda: notice("CAFETERIA", ["Mon: soup", "Tue: same soup", "Wed: what's left", "Thu: sick leave"], (40, 84, 60, 255), 58),
+    lambda: notice("SAFE CODE", ["mother-in-law's", "birthday.", "Nobody can", "remember it."], (150, 110, 30, 255), 64),
+    lambda: plate("HALL 1", "there was never a hall 2", (74, 80, 92, 255)),
+    lambda: banner([(200, "QUOTA 110%", 84, "hud", YEL), (304, "30% of it on paper only", 44, "handwriting", None)], (150, 38, 34, 255)),
+    lambda: notice("TIME CARDS", ["Punch your own.", "Not your buddy's.", "Not from home.", ("Come on, Hank.", 58)], INKD, 60),
+    lambda: notice("ELEVATOR", ["Closed since", "opening day.", "The stairs are", "in great shape."], (40, 84, 150, 255), 58),
+    lambda: notice("LAYOFFS", ["are handled by", "the front desk.", "She was", "laid off too."], RED, 60, 60),
+    lambda: banner([(176, "SOLD OUT", 90, "hud", INKD), (270, "future overpriced lofts", 56, "hud", (150, 38, 34, 255)), (354, "from 200 sq ft", 48, "handwriting", INKD)], YEL),
 ]
 def penguin():
     """Szyld: pingwin w szaliku na krze."""
@@ -665,22 +669,22 @@ def penguin():
 
 
 FREEZER = [
-    lambda: banner([(170, "BIEGUN", 118, "hud", None), (268, "chłodnia pełna wrażeń", 40, "hud", YEL), (350, "zimno od 1978", 46, "handwriting", None)], (40, 100, 156, 255)),
+    lambda: banner([(170, "THE POLE", 118, "hud", None), (268, "cold storage, colder people", 40, "hud", YEL), (350, "frigid since 1978", 46, "handwriting", None)], (40, 100, 156, 255)),
     penguin,
-    lambda: plate("KOMORA 1", "-18°. Ciepło nie wchodzić", (40, 100, 156, 255)),
-    lambda: notice("ŚLISKO", ["Nie biegać.", "Nie skręcać.", "Najlepiej", "nie stać."], (196, 130, 20, 255), 62),
-    lambda: notice("ZAMYKAĆ!", ["Drzwi zamykać.", "Ryby się wstydzą", "jak ciepło.", ("(kierownik)", 50)], RED, 56, 60),
-    lambda: notice("MAMUT", ["Nie budzić.", "Nie karmić.", "Nie pytać,", "skąd jest."], (40, 100, 156, 255), 62),
-    lambda: banner([(176, "KRUCHE", 112, "hud", None), (284, "łabędź. Prawdziwy lód", 40, "hud", None), (360, "jak lato, to po łabędziu", 42, "handwriting", None)], RED),
-    lambda: notice("TEMPERATURA", ["pn: -18", "wt: -18", "śr: -17", "cz: Zenek otworzył"], INKD, 56, 54),
-    lambda: banner([(190, "PISTACJA", 100, "hud", None), (300, "z pistacją! (jedną)", 46, "handwriting", None)], (92, 140, 62, 255)),
-    lambda: banner([(190, "LODY", 150, "hud", None), (320, "nie dla magazynierów", 44, "handwriting", None)], (206, 92, 130, 255)),
-    lambda: plate("DYSPOZYTOR", "ma kaloryfer. Nie da", (74, 80, 92, 255)),
-    lambda: notice("CZAPKI", ["obowiązkowe.", "Uszy zbieramy", "w piątki."], (40, 84, 60, 255), 60),
-    lambda: banner([(190, "ŚWIEŻE", 120, "hud", None), (310, "w zeszłym roku", 52, "handwriting", None)], (40, 100, 156, 255)),
-    lambda: notice("RAZEM ZIMNIEJ", ["Trzymaj mrożone", "obok siebie.", "Wolniej", "się topi!"], (40, 84, 150, 255), 56, 52),
-    lambda: plate("RAMPA", "cofać na słuch", (74, 80, 92, 255)),
-    lambda: notice("GRAFIK", ["Roman: pn-nd", "Roman: noc", "Roman: święta", ("(pingwin)", 50)], INKD, 58),
+    lambda: plate("FREEZER 1", "0°F. no warm feelings", (40, 100, 156, 255)),
+    lambda: notice("SLIPPERY", ["No running.", "No turning.", "Ideally", "no standing."], (196, 130, 20, 255), 62),
+    lambda: notice("SHUT IT!", ["Shut the door.", "The fish are shy", "when warm.", ("(the manager)", 50)], RED, 56, 60),
+    lambda: notice("MAMMOTH", ["Do not wake.", "Do not feed.", "Do not ask", "who paid for it."], (40, 100, 156, 255), 62),
+    lambda: banner([(176, "FRAGILE", 112, "hud", None), (284, "a swan. real ice, fake class", 40, "hud", None), (360, "summer kills the swan", 42, "handwriting", None)], RED),
+    lambda: notice("TEMPERATURE", ["Mon: 0°F", "Tue: 0°F", "Wed: 1°F", "Thu: Zenek opened it"], INKD, 56, 54),
+    lambda: banner([(190, "PISTACHIO", 100, "hud", None), (300, "with pistachio! (one)", 46, "handwriting", None)], (92, 140, 62, 255)),
+    lambda: banner([(190, "ICE CREAM", 150, "hud", None), (320, "not for the staff", 44, "handwriting", None)], (206, 92, 130, 255)),
+    lambda: plate("DISPATCHER", "has a heater. won't share", (74, 80, 92, 255)),
+    lambda: notice("HATS", ["are mandatory.", "Lost ears are", "collected Fridays."], (40, 84, 60, 255), 60),
+    lambda: banner([(190, "FRESH", 120, "hud", None), (310, "last year", 52, "handwriting", None)], (40, 100, 156, 255)),
+    lambda: notice("COLDER TOGETHER", ["Keep the frozen stuff", "side by side.", "It melts", "slower!"], (40, 84, 150, 255), 56, 52),
+    lambda: plate("LOADING DOCK", "reverse until it crunches", (74, 80, 92, 255)),
+    lambda: notice("SHIFTS", ["Roman: Mon-Sun", "Roman: nights", "Roman: Christmas", ("(the penguin)", 50)], INKD, 58),
 ]
 def witraz(seed, sun):
     """Witraż: ołowiane szprosy, promienie i lilie."""
@@ -706,8 +710,8 @@ def witraz(seed, sun):
 
 def before_after():
     """Plakat PRZED / PO: ten sam pan, drugi raz z wciągniętym brzuchem."""
-    im = banner([(136, "DIETA CUD", 62, "hud", INKD)], (246, 220, 120, 255)); d = ImageDraw.Draw(im)
-    for x, t, b in ((146, "PRZED", 62), (366, "PO", 54)):
+    im = banner([(136, "MIRACLE DIET", 62, "hud", INKD)], (246, 220, 120, 255)); d = ImageDraw.Draw(im)
+    for x, t, b in ((146, "BEFORE", 62), (366, "AFTER", 54)):
         E(d, x, 326, b, 58, (238, 178, 140, 255)); R(d, x - 34, 262, x + 34, 300, (238, 178, 140, 255), 14); E(d, x, 226, 36, 40, (238, 178, 140, 255)); E(d, x, 196, 36, 16, (84, 54, 40, 255))
         R(d, x - b + 8, 352, x + b - 8, 388, RED, 14); E(d, x, 334, 5, 6, (150, 90, 70, 255))
         for q in (-1, 1):
@@ -718,7 +722,7 @@ def before_after():
 
 
 def paw_sign():
-    im = banner([(300, "ŁAPA W ŁAPĘ", 66, "hud", None), (372, "sklep zoologiczny", 44, "handwriting", YEL)], (34, 104, 112, 255)); d = ImageDraw.Draw(im)
+    im = banner([(300, "PAWS & CLAWS", 66, "hud", None), (372, "pet store, no refunds", 44, "handwriting", YEL)], (34, 104, 112, 255)); d = ImageDraw.Draw(im)
     E(d, 256, 222, 50, 40, CREAM)
     for x, y in ((184, 180), (228, 142), (284, 142), (328, 180)):
         E(d, x, y, 21, 27, CREAM)
@@ -727,7 +731,7 @@ def paw_sign():
 
 def wanted():
     """List gończy za chomikiem."""
-    im = banner([(128, "POSZUKIWANY", 60, "hud", INKD), (372, "CHOMIK MIETEK", 44, "hud", RED), (416, "uzbrojony w zęby", 36, "handwriting", INKD)], (240, 220, 170, 255)); d = ImageDraw.Draw(im); F_ = (206, 132, 62, 255)
+    im = banner([(128, "WANTED", 60, "hud", INKD), (372, "HAMSTER MITCH", 44, "hud", RED), (416, "armed to the teeth", 36, "handwriting", INKD)], (240, 220, 170, 255)); d = ImageDraw.Draw(im); F_ = (206, 132, 62, 255)
     for q in (-1, 1):
         E(d, 256 + q * 54, 184, 22, 24, F_); E(d, 256 + q * 54, 186, 12, 14, (238, 160, 160, 255))
     E(d, 256, 246, 82, 74, F_); E(d, 256, 276, 52, 40, CREAM)
@@ -768,93 +772,93 @@ def ancestor(kind):
 
 
 HAUNTED = [
-    lambda: banner([(150, "NA SPRZEDAŻ", 68, "hud", None), (250, "OKAZJA!", 104, "hud", YEL), (330, "cisza, spokój,", 48, "handwriting", None), (386, "sąsiedzi nie żyją", 48, "handwriting", None)], (110, 40, 44, 255)),
+    lambda: banner([(150, "FOR SALE", 68, "hud", None), (250, "A STEAL!", 104, "hud", YEL), (330, "quiet street,", 48, "handwriting", None), (386, "dead neighbors", 48, "handwriting", None)], (110, 40, 44, 255)),
     lambda: ancestor(0), lambda: ancestor(1), lambda: ancestor(2),
-    lambda: banner([(176, "DUCH", 118, "hud", None), (290, "wliczony w cenę", 58, "hud", YEL), (366, "(nie do zwrotu)", 50, "handwriting", None)], (60, 44, 84, 255)),
-    lambda: notice("REGULAMIN", ["Po północy", "nie wyć.", "To dotyczy", "też gości."], INKD, 62),
-    lambda: notice("PRZECIĄGI", ["Drzwi zamykają", "się same.", "To nie wiatr.", "To Hieronim."], (60, 44, 84, 255), 58),
-    lambda: notice("MEBLE", ["wracają same", "na miejsce.", "Nie pilnować.", "Wstydzą się."], (40, 84, 60, 255), 56),
-    lambda: notice("ZAKLĘCIA", ["1. Abrakadabra", "2. Hokus pokus", "3. Kanapo, idź!", "(nie działa)"], RED, 56),
-    lambda: banner([(200, "NIE KARMIĆ", 82, "hud", None), (302, "kufra", 96, "hud", YEL), (376, "już jadł", 50, "handwriting", None)], RED),
-    lambda: notice("DYPLOM", ["Najlepszy Duch", "roku 1887.", "Drugi nie", "przyszedł."], (150, 110, 30, 255), 58),
-    lambda: notice("WI-FI", ["sieć: ZAŚWIATY", "hasło: buuuuu", "(pięć u)", "zasięg: słaby"], (30, 100, 150, 255), 58),
-    lambda: banner([(208, "OCZY", 128, "hud", INKD), (320, "(oliwki)", 78, "handwriting", RED)], CREAM),
-    lambda: banner([(178, "ELIKSIR", 100, "hud", None), (286, "ogórkowa", 82, "hud", YEL), (362, "zostało od wtorku", 48, "handwriting", None)], (40, 84, 60, 255)),
-    lambda: plate("BIBLIOTEKA", "cisza, bo budzi się", (60, 44, 84, 255)),
-    lambda: plate("GABINET", "hrabia nie żyje, pukać", (60, 44, 84, 255)),
+    lambda: banner([(176, "GHOST", 118, "hud", None), (290, "included in the price", 58, "hud", YEL), (366, "(non-refundable)", 50, "handwriting", None)], (60, 44, 84, 255)),
+    lambda: notice("HOUSE RULES", ["After midnight", "no howling.", "This includes", "guests."], INKD, 62),
+    lambda: notice("DRAFTS", ["The doors shut", "themselves.", "Not the wind.", "It's Jerome."], (60, 44, 84, 255), 58),
+    lambda: notice("FURNITURE", ["moves back", "on its own.", "Don't watch.", "They get shy."], (40, 84, 60, 255), 56),
+    lambda: notice("SPELLS", ["1. Abracadabra", "2. Hocus pocus", "3. Couch, walk!", "(didn't work)"], RED, 56),
+    lambda: banner([(200, "DO NOT FEED", 82, "hud", None), (302, "the trunk", 96, "hud", YEL), (376, "already ate someone", 50, "handwriting", None)], RED),
+    lambda: notice("AWARD", ["Best Ghost", "of 1887.", "Runner-up", "didn't show up."], (150, 110, 30, 255), 58),
+    lambda: notice("WI-FI", ["network: AFTERLIFE", "password: boooooo", "(five o's)", "signal: dead"], (30, 100, 150, 255), 58),
+    lambda: banner([(208, "EYEBALLS", 128, "hud", INKD), (320, "(olives)", 78, "handwriting", RED)], CREAM),
+    lambda: banner([(178, "POTION", 100, "hud", None), (286, "pickle soup", 82, "hud", YEL), (362, "left from Tuesday", 48, "handwriting", None)], (40, 84, 60, 255)),
+    lambda: plate("LIBRARY", "quiet, or it wakes up", (60, 44, 84, 255)),
+    lambda: plate("STUDY", "the count is dead, knock", (60, 44, 84, 255)),
 ]
 ZOO = [
     paw_sign,
     wanted,
-    lambda: notice("RYBKI", ["Nie pukać.", "One też", "nie pukają", "do was."], (30, 100, 150, 255), 64),
-    lambda: banner([(200, "NIE PRZECHYLAĆ", 56, "hud", None), (290, "TU SIĘ PŁYWA", 62, "hud", YEL), (366, "~ ~ ~ ~", 60, "handwriting", None)], (30, 100, 150, 255)),
-    lambda: notice("PAPUGA HENRYK", ["Mówi. Za dużo.", "Zna wasze", "hasło do banku."], (40, 120, 60, 255), 52),
-    lambda: notice("WĄŻ ZYGMUNT", ["Łagodny.", "Tylko się", "przytula.", "Długo."], RED, 58),
-    lambda: banner([(178, "CHRUPEK", 98, "hud", None), (276, "karma 15 kg", 62, "hud", YEL), (356, "smak: listonosz", 54, "handwriting", None)], (190, 84, 30, 255)),
-    lambda: notice("CENNIK", ["rybka: 5 zł", "druga: urodzi się", "żółw: w ratach", "(ma czas)"], (34, 104, 112, 255), 54),
-    lambda: plate("ZAPLECZE", "wchodzić cicho, śpią", (34, 104, 112, 255)),
-    lambda: banner([(206, "REKS", 128, "hud", INKD), (320, "właściciel", 64, "handwriting", RED)], CREAM),
-    lambda: notice("ZASADY", ["Klatki zamykamy.", "Zygmunta liczymy", "dwa razy", "dziennie."], INKD, 54),
-    lambda: notice("PROMOCJA", ["Kup dwa chomiki,", "za miesiąc", "masz czternaście."], (196, 130, 20, 255), 54),
-    lambda: banner([(188, "ŚWIEŻE", 92, "hud", None), (288, "ROBAKI", 104, "hud", YEL), (368, "same przyszły", 52, "handwriting", None)], (74, 104, 40, 255)),
-    lambda: notice("ODDAM", ["kota w dobre ręce.", "Kot się nie zgadza.", "Pomocy."], (140, 60, 110, 255), 52),
-    lambda: notice("ŻÓŁW", ["uciekł w marcu.", "Jest już", "przy kasie."], (74, 104, 40, 255), 60),
-    lambda: banner([(200, "FRYZJER", 96, "hud", None), (296, "dla psów", 66, "hud", YEL), (366, "pan też siada", 50, "handwriting", None)], (150, 60, 110, 255)),
+    lambda: notice("FISH", ["Don't knock.", "They don't", "knock", "on yours."], (30, 100, 150, 255), 64),
+    lambda: banner([(200, "DO NOT TILT", 56, "hud", None), (290, "SOMEBODY LIVES HERE", 62, "hud", YEL), (366, "~ ~ ~ ~", 60, "handwriting", None)], (30, 100, 150, 255)),
+    lambda: notice("HENRY THE PARROT", ["He talks. Too much.", "He knows your", "bank password."], (40, 120, 60, 255), 52),
+    lambda: notice("SIGMUND THE SNAKE", ["Very gentle.", "Just likes", "hugging.", "For ages."], RED, 58),
+    lambda: banner([(178, "KIBBLES & BITES", 98, "hud", None), (276, "dog food, 33 lbs", 62, "hud", YEL), (356, "flavor: mailman", 54, "handwriting", None)], (190, 84, 30, 255)),
+    lambda: notice("PRICE LIST", ["fish: $5", "2nd fish: give it a week", "turtle: installments", "(he has time)"], (34, 104, 112, 255), 54),
+    lambda: plate("BACKSTAGE", "quiet, they're plotting", (34, 104, 112, 255)),
+    lambda: banner([(206, "REX", 128, "hud", INKD), (320, "the real owner", 64, "handwriting", RED)], CREAM),
+    lambda: notice("RULES", ["Lock the cages.", "Count Sigmund", "twice", "a day."], INKD, 54),
+    lambda: notice("HOT DEAL", ["Buy two hamsters,", "wait a month,", "get fourteen."], (196, 130, 20, 255), 54),
+    lambda: banner([(188, "FRESH", 92, "hud", None), (288, "BUGS", 104, "hud", YEL), (368, "they just showed up", 52, "handwriting", None)], (74, 104, 40, 255)),
+    lambda: notice("FREE CAT", ["to a good home.", "The cat disagrees.", "Help."], (140, 60, 110, 255), 52),
+    lambda: notice("TURTLE", ["escaped in March.", "He has reached", "the register."], (74, 104, 40, 255), 60),
+    lambda: banner([(200, "GROOMER", 96, "hud", None), (296, "for dogs", 66, "hud", YEL), (366, "you can sit too, sir", 50, "handwriting", None)], (150, 60, 110, 255)),
 ]
 GYM = [
-    lambda: banner([(180, "ŻELAZNY KEFIR", 72, "hud", YEL), (264, "siłownia", 62, "hud", None), (346, "masa albo kasa", 54, "handwriting", None)], (42, 40, 44, 255)),
+    lambda: banner([(180, "IRON BRO", 72, "hud", YEL), (264, "gym", 62, "hud", None), (346, "gains or refunds. no refunds", 54, "handwriting", None)], (42, 40, 44, 255)),
     before_after,
-    lambda: notice("CENNIK", ["karnet: drogo", "rezygnacja: ha ha", "prysznic: zimny", "lustro: gratis"], (40, 84, 60, 255), 56),
-    lambda: banner([(230, "60 KG", 150, "hud", YEL), (352, "na oko", 60, "handwriting", None)], (42, 40, 44, 255)),
-    lambda: banner([(180, "BÓL MIJA", 88, "hud", None), (296, "kanapka zostaje", 56, "hud", YEL), (366, "(w brzuchu)", 46, "handwriting", None)], RED),
-    lambda: notice("DIETA CUD", ["pn: sałata", "wt: zdjęcie sałaty", "śr: woda", "czw: pizza"], RED, 58),
-    lambda: banner([(200, "WAGA", 120, "hud", INKD), (318, "KŁAMIE", 104, "hud", (150, 38, 34, 255))], CREAM),
-    lambda: banner([(170, "BIAŁKO", 112, "hud", None), (280, "10 kg", 74, "hud", YEL), (360, "smak: beton", 52, "handwriting", None)], (40, 100, 156, 255)),
-    lambda: plate("SZATNIA", "skarpety osobno", (42, 40, 44, 255)),
-    lambda: notice("CIĘŻARY", ["Odkładamy", "na miejsce.", "Nie na podłogę.", "Nie na Zenka."], INKD, 58),
-    lambda: notice("NIE JĘCZEĆ", ["po 22:00.", "Sąsiadka", "źle to odbiera."], (196, 130, 20, 255), 62),
-    lambda: banner([(200, "JESZCZE", 96, "hud", None), (306, "JEDNO!", 118, "hud", YEL), (384, "powtórzenie", 40, "handwriting", None)], (40, 84, 60, 255)),
-    lambda: notice("REKORD", ["Zenek: 120 kg", "(razem z ławką", "i ratownikiem)"], (40, 84, 150, 255), 58),
-    lambda: notice("KARATE", ["odwołane.", "Mistrz oddał pas", "do pralni", "i się skurczył."], RED, 56, 58),
-    lambda: banner([(190, "PIŁKA", 110, "hud", None), (300, "nie siadać", 58, "hud", None), (368, "w szpilkach", 54, "handwriting", None)], (150, 60, 110, 255)),
-    lambda: notice("BIEŻNIA", ["Od 2019 roku", "nikt nie dobiegł.", "Ale próbujcie."], INKD, 58),
+    lambda: notice("PRICE LIST", ["membership: a kidney", "cancelling: ha ha", "shower: please", "mirror: free"], (40, 84, 60, 255), 56),
+    lambda: banner([(230, "135 LBS", 150, "hud", YEL), (352, "eyeballed", 60, "handwriting", None)], (42, 40, 44, 255)),
+    lambda: banner([(180, "PAIN IS TEMPORARY", 88, "hud", None), (296, "gym selfies are forever", 56, "hud", YEL), (366, "(sadly)", 46, "handwriting", None)], RED),
+    lambda: notice("MIRACLE DIET", ["Mon: salad", "Tue: photo of salad", "Wed: water", "Thu: pizza"], RED, 58),
+    lambda: banner([(200, "THE SCALE", 120, "hud", INKD), (318, "LIES", 104, "hud", (150, 38, 34, 255))], CREAM),
+    lambda: banner([(170, "PROTEIN", 112, "hud", None), (280, "22 lbs", 74, "hud", YEL), (360, "flavor: drywall", 52, "handwriting", None)], (40, 100, 156, 255)),
+    lambda: plate("LOCKER ROOM", "smell at your own risk", (42, 40, 44, 255)),
+    lambda: notice("WEIGHTS", ["Put them", "back. Yes, you.", "Not on the floor.", "Not on Zenek."], INKD, 58),
+    lambda: notice("NO MOANING", ["after 10 pm.", "The neighbors", "keep joining in."], (196, 130, 20, 255), 62),
+    lambda: banner([(200, "ONE MORE", 96, "hud", None), (306, "REP!", 118, "hud", YEL), (384, "said the paramedic", 40, "handwriting", None)], (40, 84, 60, 255)),
+    lambda: notice("PERSONAL BEST", ["Zenek: 265 lbs", "(with the bench", "and a paramedic)"], (40, 84, 150, 255), 58),
+    lambda: notice("KARATE", ["is cancelled.", "Sensei's belt", "shrank in", "the laundry."], RED, 56, 58),
+    lambda: banner([(190, "YOGA BALL", 110, "hud", None), (300, "do not sit", 58, "hud", None), (368, "in stilettos", 54, "handwriting", None)], (150, 60, 110, 255)),
+    lambda: notice("TREADMILL", ["Since 2019", "nobody got anywhere.", "Keep trying."], INKD, 58),
 ]
 PLUM = (74, 44, 66, 255)
 FUNERAL = [
-    lambda: banner([(168, "OSTATNI PRZYSTANEK", 47, "hud", (236, 190, 60, 255)), (256, "zakład pogrzebowy", 48, "hud", None), (346, "nikt jeszcze nie narzekał", 46, "handwriting", None)], PLUM),
+    lambda: banner([(168, "LAST STOP", 47, "hud", (236, 190, 60, 255)), (256, "funeral home", 48, "hud", None), (346, "zero complaints so far", 46, "handwriting", None)], PLUM),
     lambda: witraz(3, True),
     lambda: witraz(8, False),
-    lambda: notice("CENNIK", ["dąb: drogo", "sosna: taniej", "karton: bywało", "raty: do końca"], PLUM, 60),
-    lambda: banner([(170, "PROMOCJA", 92, "hud", YEL), (268, "druga urna gratis", 50, "hud", None), (352, "weź na zapas!", 54, "handwriting", None)], RED),
-    lambda: notice("NIE PRZECHYLAĆ", ["Wieko samo", "się otwiera.", "Potem nie chce", "się zamknąć."], RED, 60, 58),
-    lambda: plate("SALON", "można przymierzyć", PLUM),
-    lambda: plate("BIURO", "cicho, kierownik leży", PLUM),
-    lambda: notice("REGULAMIN", ["Nie biegać.", "Nie klaskać.", "O bis", "nie prosić."], INKD, 62),
-    lambda: banner([(180, "OD KOLEGÓW", 72, "hud", INKD), (262, "z pracy", 60, "hud", INKD), (348, "kto teraz zrobi raport?", 46, "handwriting", (150, 38, 34, 255))], CREAM),
-    lambda: banner([(190, "DĄB 3000", 88, "hud", INKD), (280, "testowany na kierowniku", 36, "hud", INKD), (352, "wyspał się", 52, "handwriting", INKD)], (222, 178, 92, 255)),
-    lambda: banner([(210, "TO NIE", 110, "hud", INKD), (330, "KAWA", 130, "hud", (150, 38, 34, 255))], CREAM),
-    lambda: banner([(160, "TU JEST MIEJSCE", 56, "hud", YEL), (240, "na twoją", 52, "hud", YEL), (330, "REKLAMĘ", 92, "hud", YEL)], (62, 60, 66, 255)),
-    lambda: banner([(200, "OSTATNIA", 84, "hud", None), (296, "JAZDA", 110, "hud", YEL), (372, "0-100 w dół", 44, "handwriting", None)], RED),
-    lambda: notice("KSIĘGA ŻYCZEŃ", ["Cisza i spokój.", "Polecam. 5/5", "Wrócę na pewno.", "(Zenek)"], (40, 84, 60, 255), 56),
-    lambda: notice("ZNALEZIONO", ["sztuczną szczękę", "(uśmiechnięta).", "Odbiór w biurze,", "ale szybko."], (196, 130, 20, 255), 54),
+    lambda: notice("PRICE LIST", ["oak: ouch", "pine: cheaper", "cardboard: it happens", "payments: for life"], PLUM, 60),
+    lambda: banner([(170, "HOT DEAL", 92, "hud", YEL), (268, "2nd urn free", 50, "hud", None), (352, "stock up!", 54, "handwriting", None)], RED),
+    lambda: notice("DO NOT TILT", ["The lid", "pops open.", "Then it won't", "close again."], RED, 60, 58),
+    lambda: plate("SHOWROOM", "try before you die", PLUM),
+    lambda: plate("OFFICE", "quiet, manager is lying down", PLUM),
+    lambda: notice("HOUSE RULES", ["No running.", "No clapping.", "No asking", "for an encore."], INKD, 62),
+    lambda: banner([(180, "FROM THE GUYS", 72, "hud", INKD), (262, "at the office", 60, "hud", INKD), (348, "who does the report now?", 46, "handwriting", (150, 38, 34, 255))], CREAM),
+    lambda: banner([(190, "OAK 3000", 88, "hud", INKD), (280, "tested on the manager", 36, "hud", INKD), (352, "he slept great", 52, "handwriting", INKD)], (222, 178, 92, 255)),
+    lambda: banner([(210, "THIS IS NOT", 110, "hud", INKD), (330, "COFFEE", 130, "hud", (150, 38, 34, 255))], CREAM),
+    lambda: banner([(160, "YOUR AD", 56, "hud", YEL), (240, "could be", 52, "hud", YEL), (330, "HERE", 92, "hud", YEL)], (62, 60, 66, 255)),
+    lambda: banner([(200, "THE LAST", 84, "hud", None), (296, "RIDE", 110, "hud", YEL), (372, "0 to 6 feet under", 44, "handwriting", None)], RED),
+    lambda: notice("GUEST BOOK", ["So peaceful.", "5 stars. Dying to", "come back.", "(Zenek)"], (40, 84, 60, 255), 56),
+    lambda: notice("FOUND", ["a set of teeth", "(smiling).", "Claim at the office,", "quickly."], (196, 130, 20, 255), 54),
 ]
 SCRAP = [
-    lambda: banner([(172, "ZŁOMPOL", 104, "hud", YEL), (268, "skup, sprzedaż, zgniatanie", 36, "hud", None), (350, "żalu nie skupujemy", 46, "handwriting", None)], (92, 58, 36, 255)),
-    lambda: notice("CENNIK", ["kanapa: zł", "kanapa z myszą:", "zł i mysz", "teściowa: nie"], (40, 84, 60, 255), 56),
-    lambda: notice("ZGNIATARKA", ["Nie wchodzić.", "Nie zaglądać.", "Nie sprawdzać", "ręką."], RED, 62, 60),
-    lambda: banner([(176, "WRZUCAJ", 100, "hud", INKD), (280, "szkody się nie liczą", 44, "hud", INKD), (360, "nareszcie!", 56, "handwriting", (150, 38, 34, 255))], YEL),
-    lambda: plate("BIURO", "gotówka i herbata", (74, 80, 92, 255)),
-    lambda: notice("ZŁY PIES", ["Bardzo zły.", "Czasem wstaje.", "Raz szczeknął", "(2019)."], INKD, 60),
-    lambda: banner([(190, "MAGNES", 116, "hud", None), (300, "zdjąć okulary i zegarki", 42, "handwriting", None)], RED),
-    lambda: notice("NIE KUPUJEMY", ["- pociągów", "- cudzych bram", "- torów", "(znowu)"], RED, 60, 58),
-    lambda: banner([(190, "SPRZEDAM", 96, "hud", None), (290, "auto, stan: płaski", 46, "hud", YEL), (360, "Niemiec płakał", 44, "handwriting", None)], (40, 100, 156, 255)),
-    lambda: notice("WAGA", ["Waży dobrze.", "Oszukuje", "tylko trochę.", "Na korzyść."], (40, 84, 150, 255), 60),
-    lambda: plate("WJAZD", "wyjazd w kostce", (40, 84, 60, 255)),
-    lambda: banner([(200, "CZĘŚCI", 116, "hud", None), (310, "do wszystkiego. Prawie", 44, "handwriting", None)], (74, 80, 92, 255)),
-    lambda: notice("DZIŚ ZGNIECIONO", ["pralka", "druga pralka", "marzenia Zenka", "(ciasne były)"], INKD, 54, 50),
-    lambda: notice("DO ODBIORU", ["zegarek z kanapy", "zęby z fotela", "mysz (żywa)"], (196, 130, 20, 255), 54),
-    lambda: plate("OPONY", "letnie. Już wszystkie", (92, 58, 36, 255)),
-    lambda: banner([(230, "10 zł", 170, "hud", INKD), (350, "za dwa", 56, "handwriting", (150, 38, 34, 255))], CREAM),
+    lambda: banner([(172, "SCRAP KING", 104, "hud", YEL), (268, "we buy, we sell, we crush", 36, "hud", None), (350, "no emotional baggage", 46, "handwriting", None)], (92, 58, 36, 255)),
+    lambda: notice("PRICE LIST", ["couch: $1", "couch with mouse:", "$1 and a mouse", "mother-in-law: no"], (40, 84, 60, 255), 56),
+    lambda: notice("CRUSHER", ["Do not enter.", "Do not peek.", "Do not test", "with your hand."], RED, 62, 60),
+    lambda: banner([(176, "THROW IT IN", 100, "hud", INKD), (280, "no damage charges here", 44, "hud", INKD), (360, "finally!", 56, "handwriting", (150, 38, 34, 255))], YEL),
+    lambda: plate("OFFICE", "cash only, no receipts", (74, 80, 92, 255)),
+    lambda: notice("BAD DOG", ["Very bad.", "Sometimes gets up.", "Barked once", "(2019)."], INKD, 60),
+    lambda: banner([(190, "MAGNET", 116, "hud", None), (300, "remove watch and pacemaker", 42, "handwriting", None)], RED),
+    lambda: notice("WE DON'T BUY", ["- trains", "- other people's gates", "- railroads", "(ever again)"], RED, 60, 58),
+    lambda: banner([(190, "FOR SALE", 96, "hud", None), (290, "car, condition: flat", 46, "hud", YEL), (360, "one careful owner, once", 44, "handwriting", None)], (40, 100, 156, 255)),
+    lambda: notice("THE SCALE", ["It's accurate.", "It cheats", "just a little.", "In our favor."], (40, 84, 150, 255), 60),
+    lambda: plate("ENTRANCE", "exit as a cube", (40, 84, 60, 255)),
+    lambda: banner([(200, "PARTS", 116, "hud", None), (310, "for everything. almost", 44, "handwriting", None)], (74, 80, 92, 255)),
+    lambda: notice("CRUSHED TODAY", ["a washer", "another washer", "Zenek's dreams", "(they were tight)"], INKD, 54, 50),
+    lambda: notice("LOST & FOUND", ["watch from a couch", "teeth from a chair", "mouse (alive)"], (196, 130, 20, 255), 54),
+    lambda: plate("TIRES", "all summer tires now", (92, 58, 36, 255)),
+    lambda: banner([(230, "$10", 170, "hud", INKD), (350, "for two", 56, "handwriting", (150, 38, 34, 255))], CREAM),
 ]
 def crane_can():
     """Napój "Dźwig": hak dźwigu niosący kanapę."""
@@ -862,11 +866,11 @@ def crane_can():
     for i in range(-1, 9):                                              # taśma ostrzegawcza
         for y in (60, 428):
             PG(d, [(i * 64, y + 24), (i * 64 + 32, y + 24), (i * 64 + 56, y), (i * 64 + 24, y)], Y_)
-    text(d, (256, 148), "DŹWIG", font("hud", 122), Y_)
+    text(d, (256, 148), "CRANE", font("hud", 122), Y_)
     LN(d, [(256, 214), (256, 262)], CREAM, 9); d.arc([232 * K, 252 * K, 280 * K, 300 * K], -60, 200, fill=CREAM, width=10 * K)
     LN(d, [(256, 300), (176, 334)], CREAM, 5); LN(d, [(256, 300), (336, 334)], CREAM, 5)
     R(d, 168, 326, 344, 372, (214, 70, 52, 255), 14); R(d, 150, 344, 188, 392, (184, 52, 40, 255), 12); R(d, 324, 344, 362, 392, (184, 52, 40, 255), 12); R(d, 184, 362, 328, 392, (232, 96, 72, 255), 8)
-    text(d, (256, 413), "wypij i nie pytaj", font("handwriting", 29), CREAM)
+    text(d, (256, 413), "drink now, sue later", font("handwriting", 29), CREAM)
     return im
 
 
@@ -883,14 +887,14 @@ def fake_note():
     PG(d, [(212, 236), (222, 196), (240, 218), (256, 188), (272, 218), (290, 196), (300, 236)], (236, 190, 60, 255))    # korona
     for x in (82, 430):
         text(d, (x, 206), "100", font("hud", 74), G)
-    text(d, (84, 316), "kanap", font("handwriting", 44), G); text(d, (430, 316), "chyba", font("handwriting", 44), G)
+    text(d, (84, 316), "couch", font("handwriting", 44), G); text(d, (430, 316), "allegedly", font("handwriting", 44), G)
     return im
 
 
 def cassette():
     im, d = sheet((244, 236, 214, 255), (10, 90, 502, 422))
     R(d, 10, 90, 502, 160, (214, 70, 52, 255)); R(d, 10, 160, 502, 184, (246, 196, 52, 255)); R(d, 10, 184, 502, 208, (48, 140, 140, 255))
-    text(d, (256, 262), "HITY", font("hud", 88), INKD); text(d, (256, 330), "do noszenia szaf", font("handwriting", 58), INKD); text(d, (256, 388), "strona B: jęki", font("handwriting", 38), RED)
+    text(d, (256, 262), "HITS", font("hud", 88), INKD); text(d, (256, 330), "for carrying wardrobes", font("handwriting", 58), INKD); text(d, (256, 388), "side B: groaning", font("handwriting", 38), RED)
     return im
 
 
@@ -902,21 +906,21 @@ def bullseye():
 
 
 GEAR = [
-    lambda: banner([(188, "FOLIA", 124, "hud", None), (296, "bąbelkowa", 72, "hud", YEL), (372, "pęka ze śmiechu", 46, "handwriting", None)], (38, 96, 150, 255)),
+    lambda: banner([(188, "BUBBLE", 124, "hud", None), (296, "WRAP", 72, "hud", YEL), (372, "pop therapy", 46, "handwriting", None)], (38, 96, 150, 255)),
     crane_can,
-    lambda: banner([(190, "SMAR", 136, "hud", INKD), (300, "silikonowy", 66, "hud", RED), (374, "suń się, kanapo", 50, "handwriting", INKD)], (246, 200, 66, 255)),
-    lambda: banner([(178, "PĄCZKI", 104, "hud", (190, 50, 92, 255)), (282, "dla klienta", 62, "hud", INKD), (360, "(i dla władzy)", 54, "handwriting", INKD)], (252, 240, 222, 255)),
-    lambda: banner([(178, "SUCHY LÓD", 84, "hud", None), (284, "-78°C", 104, "hud", (170, 226, 244, 255)), (372, "nie lizać", 56, "handwriting", None)], (30, 78, 130, 255)),
-    lambda: banner([(180, "KROPELKA", 88, "hud", RED), (280, "XXL", 110, "hud", INKD), (370, "klei wszystko, palce też", 40, "handwriting", INKD)], (246, 200, 66, 255)),
+    lambda: banner([(190, "LUBE", 136, "hud", INKD), (300, "silicone", 66, "hud", RED), (374, "slide into it, couch", 50, "handwriting", INKD)], (246, 200, 66, 255)),
+    lambda: banner([(178, "DONUTS", 104, "hud", (190, 50, 92, 255)), (282, "for the client", 62, "hud", INKD), (360, "(and the cops)", 54, "handwriting", INKD)], (252, 240, 222, 255)),
+    lambda: banner([(178, "DRY ICE", 84, "hud", None), (284, "-109°F", 104, "hud", (170, 226, 244, 255)), (372, "do not lick", 56, "handwriting", None)], (30, 78, 130, 255)),
+    lambda: banner([(180, "SUPER GLUE", 88, "hud", RED), (280, "XXL", 110, "hud", INKD), (370, "bonds everything, incl. you", 40, "handwriting", INKD)], (246, 200, 66, 255)),
     fake_note,
-    lambda: banner([(168, "TĄ STRONĄ", 74, "hud", INKD), (256, "W TYŁ!", 104, "hud", RED), (358, "(sprawdzone raz)", 50, "handwriting", INKD)], CREAM),
-    lambda: banner([(190, "MAX 60 KG", 86, "hud", None), (290, "celować", 84, "hud", YEL), (370, "nie w brzeg", 52, "handwriting", None)], (190, 44, 40, 255)),
-    lambda: banner([(190, "MAX 200 KG", 78, "hud", INKD), (290, "szwagra też ważymy", 46, "hud", RED), (366, "~ kierownictwo", 48, "handwriting", INKD)], (246, 200, 66, 255)),
-    lambda: banner([(210, "PRRRT!", 128, "hud", (150, 30, 70, 255)), (330, "to krzesło, serio", 56, "handwriting", (150, 30, 70, 255))], (0, 0, 0, 0)),
-    lambda: banner([(184, "KONFETTI", 88, "hud", None), (288, "HUK! 120 dB", 66, "hud", YEL), (368, "nie w sufit klienta", 46, "handwriting", None)], (110, 50, 130, 255)),
+    lambda: banner([(168, "THIS SIDE", 74, "hud", INKD), (256, "BACK!", 104, "hud", RED), (358, "(tested once)", 50, "handwriting", INKD)], CREAM),
+    lambda: banner([(190, "MAX 130 LBS", 86, "hud", None), (290, "aim for the middle", 84, "hud", YEL), (370, "not the edge", 52, "handwriting", None)], (190, 44, 40, 255)),
+    lambda: banner([(190, "MAX 440 LBS", 78, "hud", INKD), (290, "we weigh your brother-in-law too", 46, "hud", RED), (366, "~ the management", 48, "handwriting", INKD)], (246, 200, 66, 255)),
+    lambda: banner([(210, "PFFFT!", 128, "hud", (150, 30, 70, 255)), (330, "it was the chair, honest", 56, "handwriting", (150, 30, 70, 255))], (0, 0, 0, 0)),
+    lambda: banner([(184, "CONFETTI", 88, "hud", None), (288, "BANG! 120 dB", 66, "hud", YEL), (368, "not at the client's ceiling", 46, "handwriting", None)], (110, 50, 130, 255)),
     cassette, bullseye,
-    lambda: banner([(200, "PRZED", 118, "hud", INKD), (318, "i PO", 100, "hud", RED), (388, "rysa już była!", 40, "handwriting", INKD)], CREAM),
-    lambda: banner([(174, "1 OSOBA", 88, "hud", None), (268, "albo", 54, "handwriting", None), (350, "1 KANAPA", 88, "hud", YEL)], (38, 96, 150, 255)),
+    lambda: banner([(200, "BEFORE", 118, "hud", INKD), (318, "& AFTER", 100, "hud", RED), (388, "it was already scratched!", 40, "handwriting", INKD)], CREAM),
+    lambda: banner([(174, "1 PERSON", 88, "hud", None), (268, "or", 54, "handwriting", None), (350, "1 COUCH", 88, "hud", YEL)], (38, 96, 150, 255)),
 ]
 SHEETS = {"sprzet": (GEAR, "sprzet"), "dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 

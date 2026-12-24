@@ -150,7 +150,7 @@ def front():
     im = board(3240, 1200, NAVY, NAVY2, 2440, 560, 1); border(im)
     sun(im, 2470, 520, 420); guys(im, 2470, 935, 1330)
     lettering(im, 900, 345, "2 GUYS", 480, 3.0, 3, 1400, .02); lettering(im, 920, 725, "1 COUCH", 450, 3.0, 5, 1480, .01)
-    ribbon(im, 920, 1045, "PRZEPROWADZKI", 1380, 150, RED); ribbon(im, 2470, 1045, "WNIESIEMY WSZYSTKO", 1000, 128, TEAL)
+    ribbon(im, 920, 1045, "MOVING CO.", 1380, 150, RED); ribbon(im, 2470, 1045, "WE CARRY ANYTHING", 1000, 128, TEAL)
     return im
 
 
@@ -158,7 +158,7 @@ def dach():
     im = board(4000, 1200, NAVY, NAVY2, 2000, 620, 2); border(im)
     sun(im, 2000, 590, 480); guys(im, 2000, 1065, 1640)
     lettering(im, 690, 520, "2 GUYS", 560, 4.0, 3, 1020, .0); lettering(im, 3320, 520, "1 COUCH", 560, -4.0, 5, 1060, .0)
-    ribbon(im, 690, 990, "PRZEPROWADZKI", 960, 150, RED); ribbon(im, 3310, 990, "NA CZWARTE? DA SIĘ", 960, 150, TEAL)
+    ribbon(im, 690, 990, "MOVING CO.", 960, 150, RED); ribbon(im, 3310, 990, "4TH FLOOR? SURE", 960, 150, TEAL)
     return im
 
 
@@ -166,7 +166,7 @@ def tabliczka():
     im = board(2040, 1190, TEAL, (62, 160, 150), 1020, 420, 3); border(im)
     guys(im, 1020, 590, 1130)
     lettering(im, 1020, 700, "2 GUYS 1 COUCH", 260, 0, 4, 1700, .0)
-    P.word(im, (1020, 905), "tel. 600-KANAPA", "gruby", 130, CREAM, 1500, shadow=(16, 44, 48), off=(5, 7)); P.word(im, (1020, 1050), "czynne, jak otwarte", "pismo", 104, (255, 214, 110), 1300, shadow=(16, 44, 48), off=(4, 5))
+    P.word(im, (1020, 905), "555-COUCH", "gruby", 130, CREAM, 1500, shadow=(16, 44, 48), off=(5, 7)); P.word(im, (1020, 1050), "open when open", "pismo", 104, (255, 214, 110), 1300, shadow=(16, 44, 48), off=(4, 5))
     return im
 
 

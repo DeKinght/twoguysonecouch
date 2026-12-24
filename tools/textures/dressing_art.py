@@ -207,7 +207,7 @@ def stitch():
             if ch != ".":
                 for q in range(4):
                     cross(136 + i * 24 + q % 2 * 12, 80 + j * 22 + q // 2 * 11, P[ch])
-    title(d, 318, "Dom jest tam,", 66, (176, 50, 60, 255), "handwriting"); title(d, 378, "gdzie kanapa", 74, (176, 50, 60, 255), "handwriting"); title(d, 432, "~ nie dźwigać ~", 40, (70, 120, 84, 255), "handwriting")
+    title(d, 318, "Home is where", 66, (176, 50, 60, 255), "handwriting"); title(d, 378, "the couch is", 74, (176, 50, 60, 255), "handwriting"); title(d, 432, "~ do not lift ~", 40, (70, 120, 84, 255), "handwriting")
     return im
 
 
@@ -369,7 +369,7 @@ def checker(a, b):
 OBRAZY = [rykowisko, nad_morzem, holownik, martwa, paproc, szef, rodzina, roman, stitch, tesciowa, arches, lineface, gwiazda, park, noc_dwor, ekipa]
 R_, N_, G_, Z_ = (164, 44, 42, 255), (40, 52, 92, 255), (54, 92, 70, 255), (232, 186, 96, 255)
 DYWANY = [lambda: persian(R_, N_, CREAM, Z_), lambda: persian(N_, R_, Z_, CREAM), crochet, folk, lambda: shag((246, 176, 190, 255), (255, 218, 222, 255)), modern, kids_road,
-          lambda: mat("POT", (44, 92, 150, 255), (220, 236, 246, 255), "mata do leżenia"), lambda: mat("WYCIERAJ!", (120, 84, 54, 255), (246, 230, 190, 255), "buty też"), lambda: persian(G_, Z_, CREAM, R_), leopard, rainbow,
+          lambda: mat("SWEAT", (44, 92, 150, 255), (220, 236, 246, 255), "the lying down mat"), lambda: mat("WIPE!", (120, 84, 54, 255), (246, 230, 190, 255), "feet too"), lambda: persian(G_, Z_, CREAM, R_), leopard, rainbow,
           lambda: checker((244, 240, 230, 255), (96, 170, 176, 255)), lambda: persian((74, 40, 92, 255), (40, 24, 54, 255), Z_, (190, 150, 200, 255)), lambda: deco((26, 66, 72, 255), Z_, (190, 90, 70, 255)), lambda: shag((236, 226, 208, 255), (255, 250, 240, 255), 2)]
 SHEETS = {"obrazy": OBRAZY, "dywany": DYWANY}
 
