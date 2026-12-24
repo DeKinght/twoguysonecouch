@@ -121,6 +121,8 @@ func host_tick(dt: float) -> void:
 		_track_rest(session, 0.5)
 	if phase == NONE:
 		_cool -= dt
+		if _cool <= 0.0 and session.rivals() != null and session.rivals().active():
+			_cool = RETRY  # konkurencja robi swoje - nie dwie kradzieże naraz
 		if _cool <= 0.0:
 			_cool = RETRY
 			if try_start():

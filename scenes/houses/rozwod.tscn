@@ -1244,7 +1244,7 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.93, 1.27, -2.2)
 script = ExtResource("10")
 kind = "swiatlo"
 size = Vector3(0.22, 0.24, 0.1)
-lamps = PackedStringArray("LampaHol", "LampaKorytarz", "LampaWC")
+lamps = PackedStringArray("LampaHol", "LampaKorytarz")
 
 [node name="Zabawka4" type="StaticBody3D" parent="Shell" unique_id=1662409187]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -1.11, 1.27, -2.25)
@@ -1272,7 +1272,7 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.93, 4.05, -0.85)
 script = ExtResource("10")
 kind = "swiatlo"
 size = Vector3(0.22, 0.24, 0.1)
-lamps = PackedStringArray("LampaPietro", "LampaLazienka")
+lamps = PackedStringArray("LampaPietro")
 
 [node name="Zabawka8" type="StaticBody3D" parent="Shell" unique_id=1788876232]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -1.11, 4.05, 0.55)
@@ -1293,7 +1293,7 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.89, 4.05, -1.85)
 script = ExtResource("10")
 kind = "swiatlo"
 size = Vector3(0.22, 0.24, 0.1)
-lamps = PackedStringArray("LampaPietro", "LampaLazienka")
+lamps = PackedStringArray("LampaPietro")
 
 [node name="Zabawka11" type="StaticBody3D" parent="Shell" unique_id=1196146281]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -5.18, 1.87, 0.92)

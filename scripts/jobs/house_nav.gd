@@ -1,11 +1,12 @@
 class_name HouseNav
 extends RefCounted
-## Siatka nawigacji jednego domu ze zlecenia (dla klienta - JobClient). Własna mapa
+## Siatka nawigacji jednego domu ze zlecenia (dla klienta - JobClient, i ekipy konkurencji - RivalCrew). Własna mapa
 ## NavigationServer3D, pieczona w trakcie gry z kolizji domu (ściany, schody, meble stałe)
 ## i tego, co stoi na działce (płoty, ogródek, chodnik przed domem). Drzwi na czas pieczenia
 ## są "otwarte" - przejście przez nie jest na siatce, a klient sam je otwiera (JobClient).
 ##
-## Siatka obejmuje tylko działkę i kawałek przed nią (FRONT) - klient nie ma jak wyjść dalej.
+## Siatka obejmuje tylko działkę i kawałek przed nią (FRONT) - klient nie ma jak wyjść dalej. Dla konkurencji
+## (`street`) sięga dalej: chodnik i bliższy pas jezdni, po STREET_SIDE metrów w obie strony domu.
 ##
 ## Meble z ładunku (Grabbable) to ciała ruchome - nie ma ich w geometrii domu. Ciężkie (tych klient
 ## nie odsunie) dokładamy jako przeszkody rzutowane (obrys z góry, odsunięty o promień klienta)
@@ -19,6 +20,7 @@ const CELL_H: float = 0.05
 const FRONT: float = 3.0
 ## Margines z boków i z tyłu działki [m].
 const SIDE: float = 0.5
+const STREET_SIDE: float = 15.0
 const AGENT_RADIUS: float = 0.3
 const AGENT_HEIGHT: float = 1.5
 const AGENT_CLIMB: float = 0.3
@@ -39,16 +41,24 @@ var _furniture_sig: int = 0
 var version: int = 0
 ## Meble od tylu kg w górę są przeszkodą na trasie (lżejsze klient odsuwa - Pedestrian.CLIENT_PUSH_MASS).
 const FURNITURE_MASS: float = 25.0
+## To samo dla tej siatki (dokładna siatka konkurencji omija też krzesła i kartony - fine_copy).
+var min_mass: float = FURNITURE_MASS
+## Niższe rzeczy (dywan, deska) nie przeszkadzają w chodzeniu [m].
+const LOW: float = 0.15
 
 
-## Piecze siatkę (synchronicznie - działka to kilkaset m², kilkadziesiąt ms).
-func build(h: JobHouse) -> void:
+## Piecze siatkę (synchronicznie - działka to kilkaset m², kilkadziesiąt ms). `street` - razem z ulicą przed domem.
+func build(h: JobHouse, street: bool = false) -> void:
 	house = h
+	var side: float = STREET_SIDE if street else SIDE
 	var half: Vector2 = JobHouse.LOT_SIZE * 0.5
 	# Z przodu co najmniej FRONT, a przy domu cofniętym od ulicy (ogródek) - aż do chodnika.
 	var front: float = maxf(FRONT, -float(house.get_meta("street_z", -half.y)) - half.y + 1.0)
-	area = AABB(Vector3(-half.x - SIDE, -1.0, -half.y - front),
-			Vector3(JobHouse.LOT_SIZE.x + SIDE * 2.0, maxf(12.0, house.roof_height + 2.0), JobHouse.LOT_SIZE.y + front + SIDE))
+	if street:  # do osi jezdni
+		front = -float(house.get_meta("street_z", -half.y)) - half.y + WorldGenerator.M * 0.5
+	var low: float = -4.0 if street else -1.0        # ulica pod wzgórzem bywa niżej niż dom
+	area = AABB(Vector3(-half.x - side, low, -half.y - front),
+			Vector3(JobHouse.LOT_SIZE.x + side * 2.0, maxf(12.0, house.roof_height + 2.0) - 1.0 - low, JobHouse.LOT_SIZE.y + front + SIDE))
 	for d in house.find_children("*", "Door", true, false):
 		doors.append(d as Door)
 
@@ -89,7 +99,24 @@ func build(h: JobHouse) -> void:
 		n.remove_from_group(group)
 	_src_static = src
 	NavigationServer3D.bake_from_source_geometry_data(nm, src)
+	navmesh = nm
+	_make_map()
 
+
+## Druga siatka tego samego domu (bez ponownego szukania geometrii), na której przeszkodą są rzeczy od `mass` kg.
+func fine_copy(mass: float) -> HouseNav:
+	var n := HouseNav.new()
+	n.house = house
+	n.area = area
+	n.doors = doors
+	n._src_static = _src_static
+	n.navmesh = navmesh
+	n.min_mass = mass
+	n._make_map()
+	return n
+
+
+func _make_map() -> void:
 	map = NavigationServer3D.map_create()
 	NavigationServer3D.map_set_cell_size(map, CELL)
 	NavigationServer3D.map_set_cell_height(map, CELL_H)
@@ -99,28 +126,29 @@ func build(h: JobHouse) -> void:
 	NavigationServer3D.region_set_map(region, map)
 	NavigationServer3D.region_set_transform(region, house.global_transform)
 	NavigationServer3D.region_set_navigation_layers(region, 1)
-	NavigationServer3D.region_set_navigation_mesh(region, nm)
-	navmesh = nm
+	NavigationServer3D.region_set_navigation_mesh(region, navmesh)
 	NavigationServer3D.map_force_update(map)
 
 
 ## Meble się poprzesuwały - piecze siatkę od nowa w tle z ich obrysami (bez zmian - nic nie robi).
-func refresh_furniture(items: Array) -> void:
+## `blocks`: inne przeszkody (auta na ulicy) - pary [ustawienie w świecie, połówki pudła].
+func refresh_furniture(blocks: Array = []) -> void:
 	if _baking or _src_static == null or not region.is_valid():
 		return
 	var inv: Transform3D = house.global_transform.affine_inverse()
+	var boxes: Array = blocks.duplicate()
+	# Wszystko, co stoi w domu - także rzeczy klienta, które zostają (lustro, rower).
+	for node: Node in house.get_tree().get_nodes_in_group("grabbables"):
+		var it := node as Grabbable
+		if it == null or it._destroyed or it.mass < min_mass or it.holder_count > 0 or it.carrier != null:
+			continue
+		if in_area(it.global_position, 0.5):
+			boxes.append([it.global_transform, it.size * 0.5])
 	var shapes: Array = []
 	var sig: int = 17
-	for entry in items:
-		if not is_instance_valid(entry):
-			continue
-		var it := entry as Grabbable
-		if it == null or it._destroyed or it.mass < FURNITURE_MASS or it.holder_count > 0 or it.carrier != null:
-			continue
-		if not in_area(it.global_position, 0.5):
-			continue
-		var t: Transform3D = inv * it.global_transform
-		var h: Vector3 = it.size * 0.5
+	for box: Array in boxes:
+		var t: Transform3D = inv * (box[0] as Transform3D)
+		var h: Vector3 = box[1]
 		var flat := PackedVector2Array()
 		var y0: float = INF
 		var y1: float = -INF
@@ -132,7 +160,7 @@ func refresh_furniture(items: Array) -> void:
 		var hull: PackedVector2Array = Geometry2D.convex_hull(flat)
 		if hull.size() > 1 and hull[0] == hull[hull.size() - 1]:
 			hull.remove_at(hull.size() - 1)
-		if hull.size() < 3:
+		if hull.size() < 3 or y1 - y0 < LOW:
 			continue
 		shapes.append([hull, y0, y1])
 		sig = hash([sig, roundi(t.origin.x * 5.0), roundi(t.origin.z * 5.0), roundi(t.basis.get_euler().y * 10.0)])
@@ -221,6 +249,27 @@ func path_length(from: Vector3, to: Vector3) -> float:
 	for i in pts.size() - 1:
 		sum += pts[i].distance_to(pts[i + 1])
 	return sum
+
+
+## Odsuwa zakręty trasy od rogów (siatka prowadzi tuż przy nich): na zewnątrz zakrętu, o ile jest miejsce.
+func ease_corners(pts: PackedVector3Array) -> PackedVector3Array:
+	var out: PackedVector3Array = pts.duplicate()
+	for i in range(1, pts.size() - 1):
+		var a := Vector2(pts[i - 1].x - pts[i].x, pts[i - 1].z - pts[i].z)
+		var b := Vector2(pts[i + 1].x - pts[i].x, pts[i + 1].z - pts[i].z)
+		if a.length() < 0.05 or b.length() < 0.05:
+			continue
+		var turn: Vector2 = -(a.normalized() + b.normalized())
+		if turn.length() < 0.12:
+			continue  # prawie prosto
+		var away: Vector2 = turn.normalized()
+		for k: float in [0.26, 0.16, 0.08]:
+			var p: Vector3 = pts[i] + Vector3(away.x, 0.0, away.y) * k
+			var q: Vector3 = closest(p)
+			if Vector2(q.x - p.x, q.z - p.z).length() < 0.04 and absf(q.y - p.y) < 0.3:
+				out[i] = q
+				break
+	return out
 
 
 ## Losowy punkt na siatce (użyj `inside`, żeby wybrać punkt w domu - strefa dostawy).

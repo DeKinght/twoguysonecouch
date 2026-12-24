@@ -765,6 +765,12 @@ func _start_session(pc: JobComputer, job: Dictionary) -> void:
 	stunts.name = "Stunts"
 	stunts.setup(job, pc.crew_size)
 	session.add_child(stunts)
+	# Ekipa konkurencji, która może podjechać podbierać meble ("World/Job/Rivals").
+	if not job.get("scrap", false):
+		var rivals := RivalCrew.new()
+		rivals.name = "Rivals"
+		rivals.setup(world.pickup_house)
+		session.add_child(rivals)
 	# Telefon służbowy z fuchami ("World/Job/Calls").
 	var calls := JobCalls.new()
 	calls.name = "Calls"

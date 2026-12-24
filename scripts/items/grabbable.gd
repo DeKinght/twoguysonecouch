@@ -125,9 +125,10 @@ var net_sync: MultiplayerSynchronizer
 ## Sprzęt przyczepiony do rzeczy (folia, taśma, wózek...) - null, dopóki nikt nic nie przyczepił.
 var gear: GearState = null
 
-## Niesie go pieszy-złodziej (PedThief): pozycję co klatkę daje jego ręka - u każdego gracza
-## z jego własnej kopii pieszego. Na hoście ciało jest wtedy zamrożone (kinematyczne).
-var carrier: Pedestrian = null
+## Niesie go pieszy (złodziej, klient, konkurencja), para tragarzy (RivalLoad) albo stoi na miejscu w busie
+## konkurencji (RivalVan.Slot): pozycję co klatkę daje carry_transform() - u każdego gracza z jego własnej
+## kopii niosącego. Na hoście ciało jest wtedy zamrożone (kinematyczne).
+var carrier: Node3D = null
 var _carry_from: Transform3D
 ## Niesie go duch (Haunting): zamrożony i bez zderzeń, ale gracz może go złapać i odebrać.
 var haunted: bool = false
@@ -307,9 +308,10 @@ func _client_follow(t: float) -> void:
 	global_transform = base * _ride_at
 
 
-## Złodziej podnosi przedmiot (null = puszcza). Na hoście: zamrożenie na czas niesienia, potem
-## znowu zwykła fizyka z prędkością złodzieja. U klientów tylko przestawienie, skąd brać pozycję.
-func set_carrier(ped: Pedestrian) -> void:
+## Ktoś podnosi przedmiot (null = puszcza): Node3D z begin_carry / end_carry / carry_transform. Na hoście:
+## zamrożenie na czas niesienia, potem znowu zwykła fizyka z prędkością niosącego. U klientów tylko
+## przestawienie, skąd brać pozycję.
+func set_carrier(ped: Node3D) -> void:
 	if carrier != null and is_instance_valid(carrier):
 		carrier.end_carry()
 	carrier = ped

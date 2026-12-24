@@ -39,11 +39,6 @@ const ROOMY_GESTURES: Array[String] = ["phone", "listen", "cross"]
 ## Opowiada (z pierdla, z osiedla) tylko w takim humorze.
 const STORY_MOOD: float = 45.0
 const THINK: float = 0.25
-## Punkt na trasie, do którego idzie (tyle metrów przed sobą) - płynnie za zakręty.
-const CARROT: float = 0.9
-const ARRIVE: float = 0.65
-## Drzwi: otwiera, gdy ma je na trasie bliżej niż tyle metrów.
-const DOOR_REACH: float = 1.35
 ## Najmniej sekund między kwestiami (ważne - wcześniej).
 const SAY_GAP: float = 3.0
 ## Do nowego mieszkania jedzie, gdy dowiezione jest tyle rzeczy (część)...
@@ -83,14 +78,10 @@ var _think_t: float = 0.0
 var _rng := RandomNumberGenerator.new()
 
 # Ruch (host).
-var _path := PackedVector3Array()
-var _moving: bool = false
-var _goal_pt: Vector3
-var _path_ver: int = -1     ## wersja siatki (HouseNav.version), z której jest trasa
-var _progress_d: float = INF
-var _progress_t: float = 0.0
-var _fails: int = 0
-var _speed: float = 1.0
+var _walk := NavWalker.new()
+var _moving: bool:           ## idzie trasą (NavWalker)
+	get:
+		return _walk.moving
 
 # Zachowanie (host).
 var _act: String = ""
@@ -101,6 +92,8 @@ var _say_t: float = 0.0
 var _story: Array = []
 var _story_cd: float = 20.0
 var _told: Dictionary = {}
+const SAID_MAX: int = 30
+var _said: Array[String] = []  ## ostatnio powiedziane (żeby się nie powtarzał)
 var _greeted: bool = false
 var _was_down: bool = false
 var _last_delivered: int = -1
@@ -188,8 +181,11 @@ func state() -> Dictionary:
 
 
 func _process(_delta: float) -> void:
+	var pd: Pedestrian = ped()
+	if pd != null:
+		pd.set_look(int(client.get("look", 1)))  # kolory jak na zdjęciu w zleceniu
 	if _bubble != null:
-		_bubble.ped = ped()
+		_bubble.ped = pd
 		_bubble.mood = mood
 
 
@@ -226,7 +222,7 @@ func _nav_for(i: int) -> HouseNav:
 		_navs[i] = nav
 		var session := get_parent() as JobSession
 		if session != null:
-			nav.refresh_furniture(session._items)  # od razu z obrysami mebli (w tle)
+			nav.refresh_furniture()  # od razu z obrysami mebli (w tle)
 	return _navs[i]
 
 
@@ -250,8 +246,7 @@ func _spawn_at(p: Vector3, yaw: float) -> void:
 	var pd: Pedestrian = _manager.spawn_special(ped_id, p, yaw)
 	pd.speed_base = Pedestrian.WALK_SPEED * (1.2 if trait_id == "nerwus" else 1.0) * pd.pace()
 	pd.side = 0.0
-	_moving = false
-	_path.clear()
+	_walk.stop(pd)
 	_act = ""
 	_idle_left = 0.0
 	_send("_rpc_setup", [ped_id, where])
@@ -305,15 +300,17 @@ func _physics_process(dt: float) -> void:
 		_furn_t = 1.5
 		var nav: HouseNav = _nav()
 		if nav != null:
-			nav.refresh_furniture(session._items)
-	_steer(pd, dt)
+			nav.refresh_furniture()
+	_walk.nav = _nav()
+	if _walk.steer(pd, dt):
+		_idle_left = 1.5
 	_think_t -= dt
 	if _hurry_t > 0.0:
 		_hurry_t -= dt
 		pd.speed_mult *= 1.6
 	if _lure_t > 0.0 and pd.is_standing():
 		_lure_t -= dt
-		_doors_on_path(pd)
+		_walk.open_doors(pd)
 	elif _think_t <= 0.0:
 		_think_t = THINK
 		_think(pd, session)
@@ -344,7 +341,7 @@ func lure(at: Vector3) -> void:
 	if _lure_t <= 0.0:
 		_say_line("Co tu tak kwacze?", "normal")
 	_lure_t = 2.0
-	if not _moving or _goal_pt.distance_to(at) > 1.5:
+	if not _moving or _walk.goal.distance_to(at) > 1.5:
 		if _flat(pd.global_position, at) > 1.4:
 			_go_to(pd, at, 1.15)
 
@@ -373,177 +370,23 @@ func _nav() -> HouseNav:
 
 ## Wyznacza trasę do punktu (false - nie da się tam dojść).
 func _go_to(pd: Pedestrian, p: Vector3, speed: float = 1.0) -> bool:
-	var nav: HouseNav = _nav()
-	if nav == null:
-		return false
-	var from: Vector3 = nav.closest(pd.global_position)
-	var to: Vector3 = nav.closest(p)
-	var pts: PackedVector3Array = nav.path(from, to)
-	if pts.size() < 2 or pts[pts.size() - 1].distance_to(to) > 0.6:
-		return false
-	_path = pts
-	_goal_pt = to
-	_path_ver = nav.version
-	_moving = true
-	_progress_d = INF
-	_progress_t = 0.0
-	_speed = speed
-	return true
+	_walk.nav = _nav()
+	return _walk.go_to(pd, p, speed)
 
 
 func _stop(pd: Pedestrian) -> void:
-	_moving = false
-	_path.clear()
-	pd.goal = pd.global_position
-	pd.goal_slack = 0.55
+	_walk.stop(pd)
 
 
 func _flat(a: Vector3, b: Vector3) -> float:
-	return Vector2(a.x - b.x, a.z - b.z).length()
-
-
-func _steer(pd: Pedestrian, dt: float) -> void:
-	pd.has_goal = true
-	if not pd.is_standing():
-		_progress_t = 0.0  # leży / wstaje - po wstaniu idzie dalej tą samą trasą
-		return
-	if not _moving:
-		if _flat(pd.goal, pd.global_position) > 0.5:
-			pd.goal = pd.global_position
-		pd.speed_mult = 1.0
-		pd.face_on = true
-		return
-	pd.face_on = false
-	var p: Vector3 = pd.global_position
-	# Siatka przepieczona z nowymi obrysami mebli - trasa od nowa (stara mogła iść przez łóżko).
-	var nav: HouseNav = _nav()
-	if nav != null and nav.version != _path_ver:
-		_path_ver = nav.version
-		var keep: PackedVector3Array = _path
-		if not _go_to(pd, _goal_pt, _speed):
-			_path = keep
-	# Odcinki za nami - wyrzucamy (rzut na odcinek dalej niż jego koniec).
-	while _path.size() > 2:
-		var a: Vector3 = _path[0]
-		var b: Vector3 = _path[1]
-		var ab := Vector2(b.x - a.x, b.z - a.z)
-		var ap := Vector2(p.x - a.x, p.z - a.z)
-		var t: float = ap.dot(ab) / maxf(ab.length_squared(), 0.0001)
-		if t >= 1.0 or _flat(p, b) < 0.4:
-			_path.remove_at(0)
-		else:
-			break
-	# Marchewka: CARROT metrów dalej po trasie od rzutu naszej pozycji.
-	var a0: Vector3 = _path[0]
-	var b0: Vector3 = _path[1]
-	var ab0 := Vector2(b0.x - a0.x, b0.z - a0.z)
-	var t0: float = clampf(Vector2(p.x - a0.x, p.z - a0.z).dot(ab0) / maxf(ab0.length_squared(), 0.0001), 0.0, 1.0)
-	var cur: Vector3 = a0.lerp(b0, t0)
-	var left: float = CARROT
-	var carrot: Vector3 = _path[_path.size() - 1]
-	var i: int = 1
-	while i < _path.size():
-		var seg: float = _flat(cur, _path[i])
-		if seg >= left:
-			carrot = cur.lerp(_path[i], left / maxf(seg, 0.0001))
-			break
-		left -= seg
-		cur = _path[i]
-		i += 1
-	# Nie celuje za róg przez ścianę (ścinał zakręty w drzwiach) - wtedy najpierw do narożnika trasy.
-	if _path.size() > 2 and _wall_between(pd, p, carrot):
-		carrot = _path[1]
-	pd.goal = carrot
-	# Punkt na trasie (nie jej koniec) - idzie do niego, choćby był tuż obok (zakręt).
-	pd.goal_slack = 0.0 if carrot.distance_to(_path[_path.size() - 1]) > 0.05 else 0.55
-	var remaining: float = _flat(p, _goal_pt)
-	pd.speed_mult = _speed * (1.0 if remaining > 1.5 else 0.8)
-	if remaining < ARRIVE and absf(p.y - _goal_pt.y) < 1.4:
-		_stop(pd)
-		_fails = 0
-		return
-	# Utknął (gracz w przejściu, mebel) - po chwili nowa trasa, po kilku razach rezygnuje.
-	if remaining < _progress_d - 0.25:
-		_progress_d = remaining
-		_progress_t = 0.0
-	else:
-		_progress_t += dt
-		if _progress_t > 2.5:
-			_fails += 1
-			_open_door_near(pd, 1.6)
-			if _fails > 3 or not _go_to(pd, _goal_pt, _speed):
-				_stop(pd)
-				_fails = 0
-				_idle_left = 1.5
-
-
-## Ściana (albo zamknięte drzwi) między nami a punktem - na wysokości bioder, szerokość barków.
-func _wall_between(pd: Pedestrian, a: Vector3, b: Vector3) -> bool:
-	var space := pd.get_world_3d().direct_space_state
-	var d: Vector3 = Vector3(b.x - a.x, 0.0, b.z - a.z)
-	if d.length() < 0.05:
-		return false
-	var side: Vector3 = d.normalized().cross(Vector3.UP) * Pedestrian.RADIUS * 0.8
-	for off: Vector3 in [Vector3.ZERO, side, -side]:
-		var from: Vector3 = a + Vector3.UP * 0.6 + off
-		var q := PhysicsRayQueryParameters3D.create(from, Vector3(b.x, from.y, b.z) + off, 1)
-		if not space.intersect_ray(q).is_empty():
-			return true
-	return false
-
-
-## Drzwi na trasie (bliżej niż DOOR_REACH) - otwiera (host, jak gracz klawiszem E).
-func _doors_on_path(pd: Pedestrian) -> void:
-	var nav: HouseNav = _nav()
-	if nav == null or not _moving:
-		return
-	for door: Door in nav.doors:
-		if door.is_open or door.panel == null or door.locked_reason != "":
-			continue
-		var c: Vector3 = door.panel.global_position
-		if absf(c.y - pd.global_position.y - 1.0) > 1.6 or _flat(c, pd.global_position) > DOOR_REACH + 1.0:
-			continue
-		# Czy trasa (pierwsze ~3 m) przechodzi obok skrzydła.
-		var near: bool = false
-		var walked: float = 0.0
-		var prev: Vector3 = pd.global_position
-		for k in _path.size():
-			var q: Vector3 = _path[k]
-			if _seg_dist(c, prev, q) < 0.75:
-				near = walked + _flat(prev, q) < DOOR_REACH + 1.5
-				if near:
-					break
-			walked += _flat(prev, q)
-			prev = q
-			if walked > 3.0:
-				break
-		if near and _flat(c, pd.global_position) < DOOR_REACH:
-			door._server_toggle(pd.global_position)
-
-
-func _open_door_near(pd: Pedestrian, r: float) -> void:
-	var nav: HouseNav = _nav()
-	if nav == null:
-		return
-	for door: Door in nav.doors:
-		if not door.is_open and door.panel != null and door.locked_reason == "" \
-				and _flat(door.panel.global_position, pd.global_position) < r \
-				and absf(door.panel.global_position.y - pd.global_position.y - 1.0) < 1.6:
-			door._server_toggle(pd.global_position)
-
-
-func _seg_dist(c: Vector3, a: Vector3, b: Vector3) -> float:
-	var ab := Vector2(b.x - a.x, b.z - a.z)
-	var ac := Vector2(c.x - a.x, c.z - a.z)
-	var t: float = clampf(ac.dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
-	return (ac - ab * t).length()
+	return NavWalker.flat(a, b)
 
 
 # --- Myślenie (host, co THINK) -------------------------------------------------------------------
 
 func _think(pd: Pedestrian, session: JobSession) -> void:
 	_act_t += THINK
-	_doors_on_path(pd)
+	_walk.open_doors(pd)
 	_check_events(pd, session)
 	_watch_loot(pd)
 	if not pd.is_standing():
@@ -592,11 +435,8 @@ func _leash(pd: Pedestrian) -> bool:
 		pd.goal = back
 		pd.has_goal = true
 		pd.face_on = false
-		_path = PackedVector3Array([pd.global_position, back])
-		_goal_pt = back
-		_moving = true
-		_progress_d = INF
-		_speed = 1.0
+		_walk.nav = nav
+		_walk.follow(pd, func(from: Vector3) -> PackedVector3Array: return PackedVector3Array([from, back]))
 	return true
 
 
@@ -749,7 +589,7 @@ func _do_follow(pd: Pedestrian, players: Array[Player], dist: float, carrier_fir
 	var want: Vector3 = target + (away.normalized() if away.length() > 0.1 else Vector3.FORWARD) * dist
 	if not seen:
 		want = target  # gracz za ścianą (w innym pokoju) - idzie do niego, aż go zobaczy
-	if not _moving or _goal_pt.distance_to(_nav().closest(want)) > 1.2:
+	if not _moving or _walk.goal.distance_to(_nav().closest(want)) > 1.2:
 		if not _go_to(pd, want, speed * (2.2 if far else 1.0)):
 			_go_to(pd, target, speed * (2.2 if far else 1.0))
 
@@ -1136,7 +976,19 @@ func _catch_pocketing(pd: Pedestrian, pl: Player, peer: int, tracker: LootTracke
 		_say_line(ClientLines._capital(line), "angry", true, "caught")
 
 
+## Konkurencja pod domem (RivalCrew): podjechali, wynoszą pierwszą rzecz, uciekli z łupem, pogonieni.
+func on_rivals(event: String, item: String = "") -> void:
+	if not _ready_host or where < 0:
+		return
+	if event == "rivals_beaten":
+		_set_mood(mood + 14.0)
+	_say_event(event, "happy" if event == "rivals_beaten" else "angry", true, item)
+
+
 func _on_damage(peer_id: int, item_name: String, loss: int) -> void:
+	if peer_id == Ledger.RIVAL:
+		_hurt(8.0, "")
+		return
 	if not _ready_host or where < 0:
 		if peer_id == Ledger.THIEF:
 			_hurt(10.0, "")
@@ -1262,7 +1114,7 @@ func _maybe_move_house(pd: Pedestrian, session: JobSession) -> bool:
 func _arrive_destination() -> void:
 	where = 1
 	var nav: HouseNav = _nav_for(1)
-	_moving = false
+	_walk.moving = false
 	_act = ""
 	_greeted = true  # "jestem!" zamiast drugiego powitania
 	# Wysiada z taksówki na chodniku przed domem i idzie do środka.
@@ -1308,7 +1160,18 @@ func _pick_line(key: String) -> String:
 			pool = common
 	if pool.is_empty():
 		return ""
-	var line: String = pool[_rng.randi_range(0, pool.size() - 1)]
+	# Bez powtórek z ostatnich kwestii (z krótkiej puli - trudno, byle nie dwa razy to samo pod rząd).
+	var line: String = ""
+	for i in 8:
+		line = pool[_rng.randi_range(0, pool.size() - 1)]
+		if not _said.has(line):
+			break
+	_said.erase(line)
+	_said.append(line)
+	if _said.size() > SAID_MAX:
+		_said.pop_front()
+	if ClientLines.is_female(variant) and not is_same(pool, voiced):
+		line = ClientLines.feminine(line)
 	return ClientLines.voice(line, variant, _rng, mood)
 
 
@@ -1342,6 +1205,8 @@ func _start_story() -> bool:
 	var pick: Array = fresh[_rng.randi_range(0, fresh.size() - 1)]
 	_told["%s%d" % pick] = true
 	_story = (ClientLines.STORIES[pick[0]][pick[1]] as Array).duplicate()
+	if pick[0] == "gadula" and ClientLines.is_female(variant):  # wspólna - swoje są już po żeńsku
+		_story = _story.map(ClientLines.feminine)
 	_story_cd = 22.0 if trait_id == "gadula" or variant == ClientLines.TURYSTA else 40.0
 	_story_next()
 	return true
@@ -1353,8 +1218,6 @@ func _story_next() -> void:
 		_story.clear()
 		return
 	var line: String = _story.pop_front()
-	if ClientLines.is_female(int(client.get("variant", 0))):
-		line = ClientLines.feminine(line)
 	_say_line(ClientLines._capital(line), "happy" if mood >= 70.0 else "normal", false, "story")
 	_say_t += 0.8  # chwila na przeczytanie przed ciągiem dalszym
 
@@ -1372,7 +1235,7 @@ func _say_line(text: String, tone: String, _important: bool = false, kind: Strin
 func _talk_clip(tone: String, kind: String) -> String:
 	if tone == "angry" and kind == "caught":
 		return "stomp"
-	if tone == "angry" and kind in ["damage_big", "knocked", "stolen", "late"] and mood < 45.0:
+	if tone == "angry" and kind in ["damage_big", "knocked", "stolen", "late", "rivals_escaped"] and mood < 45.0:
 		return "stomp"
 	if tone == "angry" or mood < ClientLines.MID_FROM:
 		return "angry"

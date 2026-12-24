@@ -426,14 +426,14 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -5.39, 1.14, 0.08)
 script = ExtResource("6")
 kind = "swiatlo"
 size = Vector3(0.22, 0.24, 0.1)
-lamps = PackedStringArray("LampaHalaA", "LampaHalaB", "LampaBiuro", "LampaKontener")
+lamps = PackedStringArray("LampaBiuro")
 
 [node name="Zabawka2" type="StaticBody3D" parent="Shell" unique_id=1890211152]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -5.21, 1.14, 0.1)
 script = ExtResource("6")
 kind = "swiatlo"
 size = Vector3(0.22, 0.24, 0.1)
-lamps = PackedStringArray("LampaHalaA", "LampaHalaB", "LampaBiuro", "LampaKontener")
+lamps = PackedStringArray("LampaHalaA", "LampaHalaB", "LampaKontener")
 
 [node name="Zabawka3" type="StaticBody3D" parent="Shell" unique_id=128804294]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.7, 1.84, -2.415)

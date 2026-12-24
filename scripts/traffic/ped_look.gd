@@ -1,0 +1,196 @@
+class_name PedLook
+extends RefCounted
+## Losowe kolory przechodniów i klientów: skóra, włosy, ubrania. Jeden model = dziesiątki różnych ludzi.
+##
+## Wygląd wynika z samego ziarna (id pieszego albo `look` klienta), więc u wszystkich graczy jest ten sam
+## i nic nie trzeba przesyłać. Strefy na teksturach to maski z tools/characters/ped_zones.py, a kolor
+## podmienia shaders/pedestrian.gdshader - cienie i szwy zostają z oryginału.
+##
+## Palety są dobrane ręcznie do postaci: części, które muszą do siebie pasować (sweter i romby, kapelusz
+## i pasek), losują się razem jako zestaw. "" = zostaje namalowany kolor. Kolory to sRGB tekstury,
+## w grze światło je rozjaśnia - dlatego są ciemniejsze, niż się wydaje.
+
+enum {SKIN, HAIR, TOP, BOTTOM, HAT, SHOES, EXTRA1, EXTRA2}
+
+const SHADER: Shader = preload("res://shaders/pedestrian.gdshader")
+const DIR: String = "res://assets/characters/looks/"
+const NAMES: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "czarnababa", "czarnygruby", "meksykanin", "chinczyk"]
+
+## Namalowany kolor stref (wypisuje go ped_zones.py; buty ziomka - czerwień cholewki, bez podeszwy).
+## Kolejność jak w enum. U bossa HAIR to najniższy pas swetra.
+const BASE: Array[Array] = [
+	["8e5638", "", "763ab6", "8697aa", "111213", "bc2421", "", ""],
+	["d1835f", "", "f7f7f6", "2d333a", "", "191310", "", ""],
+	["e8b196", "a4a19c", "662b2e", "1a1f25", "", "161714", "", ""],
+	["cf9577", "1c1309", "cdc0ae", "3c3e3f", "", "0e2032", "", ""],
+	["dfa88e", "2d1e13", "b48447", "5b3a1f", "", "", "774d28", ""],
+	["7a4e38", "24180f", "764885", "171717", "f4c45e", "", "d86b4d", ""],
+	["7b4d38", "1d2741", "d4a45e", "151b2b", "0e100e", "c69559", "ab3939", "396d69"],
+	["b77453", "1a1713", "145c64", "172e42", "edd9b7", "512d15", "", ""],
+	["d7a07b", "38342c", "b34331", "b59f7e", "c4ae8e", "", "998562", "353c2a"],
+]
+
+## Strefa bez cieniowania po jasności: krata taryfiarza (maska mówi, ile w pikselu ciemnego koloru).
+const FLAT: Dictionary = {7: [TOP]}
+
+## Palety: na wariant lista [strefy, zestawy kolorów]. Z każdej listy losuje się jeden zestaw.
+const PALETTES: Array[Array] = [
+	# Ziomek: koszula, czapka i buty razem; spodnie zawsze spokojne.
+	[
+		[[SKIN], [[""], ["7a4729"], ["5f3822"], ["a0673f"]]],
+		[[TOP, HAT, SHOES], [["", "", ""], ["1f6b45", "", "1c1c1e"], ["96242a", "", ""], ["2456a0", "1a2440", "1d4fa0"],
+				["26262b", "8c1d22", ""], ["1c7278", "d4d2cc", "8a8d90"], ["b8591f", "", "1c1c1e"], ["6d7177", "1a2440", "1d4fa0"],
+				["b8932c", "", "1c1c1e"], ["5c6236", "4a4034", "4a4034"], ["7690b4", "8c1d22", ""], ["6a2440", "55585c", "8a8d90"]]],
+		[[BOTTOM], [[""], ["35465e"], ["1f2125"], ["8d7c5c"], ["63676c"], ["5b7088"]]],
+	],
+	# Kark: podkoszulek i dresy.
+	[
+		[[SKIN], [[""], ["df9b7b"], ["bb6f4b"], ["c97a52"]]],
+		[[TOP], [[""], [""], ["202124"], ["8b8e92"], ["20304e"], ["6c2028"], ["555b3c"], ["7d97ab"]]],
+		[[BOTTOM], [[""], ["18191b"], ["6b6f74"], ["1c2b50"], ["454b34"], ["46343a"]]],
+		[[SHOES], [[""], [""], ["1d3f86"], ["8c1d22"], ["4b4e52"]]],
+	],
+	# Babcia: włosy siwe, białe, z płukanką albo świeżo od fryzjera.
+	[
+		[[SKIN], [[""], ["efc0a8"], ["dba386"]]],
+		[[HAIR], [[""], [""], ["cdcac5"], ["a596b8"], ["97a4b6"], ["b0946a"], ["6e4334"], ["5d4536"]]],
+		[[TOP], [[""], ["2b5240"], ["2a3659"], ["94702f"], ["a2646d"], ["6b5b88"], ["9a8468"], ["66696e"], ["29606a"], ["8a4a2c"]]],
+		[[BOTTOM], [[""], ["1b1b1d"], ["3d2d23"], ["494b50"], ["3d2030"], ["2c3a30"]]],
+		[[SHOES], [[""], [""], ["3f2a1c"], ["3c1c22"]]],
+	],
+	# Grubas: znoszony podkoszulek i dres.
+	[
+		[[SKIN], [[""], ["dca98e"], ["c1865f"], ["d99682"]]],
+		[[HAIR], [[""], ["3a2515"], ["5a3b22"], ["74706a"], ["100e0c"]]],
+		[[TOP], [[""], ["dedbd4"], ["8d8f90"], ["8aa2b4"], ["7c8062"], ["435069"], ["c4b47e"], ["8a5a50"]]],
+		[[BOTTOM], [[""], ["27324a"], ["4a3b2e"], ["474b32"], ["4d2428"], ["777a7c"], ["1b1c1e"]]],
+		[[SHOES], [[""], ["161618"], ["3e2a1c"], ["7a1e22"], ["1f4a34"]]],
+	],
+	# Nerd: sweter i romby w parze.
+	[
+		[[SKIN], [[""], ["ecbfa9"], ["d29b7c"]]],
+		[[HAIR], [[""], ["17130f"], ["5f4027"], ["94703f"], ["96481f"], ["b08a52"]]],
+		[[TOP, EXTRA1], [["", ""], ["3e6b4a", "21402b"], ["7a2c34", "43181e"], ["33486f", "1a2643"], ["888a8d", "4a4d52"],
+				["6b8fb0", "2f4a68"], ["6c4b32", "b8935c"], ["75628e", "42345a"], ["2f6a6c", "183c40"], ["c4b594", "8a5a34"]]],
+		[[BOTTOM], [[""], ["242d41"], ["55585c"], ["968360"], ["1f2023"], ["494b34"]]],
+	],
+	# Tonya: dres i opaska na włosach w parze.
+	[
+		[[SKIN], [[""], ["68402d"], ["8c5d44"], ["573524"]]],
+		[[HAIR], [[""], ["131110"], ["35221a"]]],
+		[[TOP, HAT, EXTRA1], [["", "", ""], ["9a3b70", "e8d9bc", "9a3b70"], ["1f7074", "dd9440", "8c3f22"], ["93292f", "e6d8bc", "93292f"],
+				["2a4d9c", "", ""], ["2f7547", "", "8a4a20"], ["b05a28", "3f9490", "1d4a52"], ["2b2b2f", "d4688c", "7a2648"],
+				["7e8186", "9a70b0", "4a2a60"], ["b88a2c", "5a4030", "d8a048"]]],
+		[[BOTTOM], [[""], [""], ["3b3c40"], ["1d2744"], ["3f1c28"], ["33302a"]]],
+	],
+	# Boss: pasy swetra od góry (złoty, czerwony, morski, granat) jako zestaw.
+	[
+		[[SKIN], [[""], ["674030"], ["8b5b43"], ["563626"]]],
+		[[TOP, EXTRA1, EXTRA2, HAIR], [["", "", "", ""], ["d6c5a0", "8a5a34", "5c6238", "3a281e"], ["c8a05a", "2f6b4c", "962e2e", "1c1d20"],
+				["9db1c6", "3f6aa0", "26406e", "151f38"], ["d08546", "8a2f3c", "5a2a55", "2a1a38"], ["c6c4be", "85878b", "4a4d52", "1c1d20"],
+				["d8c9a8", "2f7478", "1f4a66", "18243e"], ["cfa84e", "3a3a3e", "8a2a2c", "1a1a1c"]]],
+		[[BOTTOM], [[""], ["121214"], ["2d2f33"], ["34261c"], ["334866"]]],
+		[[HAT], [[""], [""], ["1b2442"], ["3c2a1e"], ["4c4e52"], ["4a1c22"]]],
+		[[SHOES], [[""], ["5a3923"], ["1e1c1b"], ["8a5e38"]]],
+	],
+	# Taryfiarz: kapelusz i skóry (pas, opaska kapelusza, kowbojki) w parze; koszula zawsze w kratę.
+	[
+		[[SKIN], [[""], ["c98a67"], ["a16243"], ["8f573b"]]],
+		[[HAIR], [[""], [""], ["2f2119"], ["5f5d59"], ["8a8782"]]],
+		[[TOP], [[""], ["8c1c20"], ["1b4586"], ["256032"], ["643e20"], ["26262a"], ["55306e"], ["ac5218"], ["8a6a14"]]],
+		[[BOTTOM], [[""], ["58718a"], ["18191c"], ["3e2d20"], ["4a4c50"]]],
+		[[HAT, SHOES], [["", ""], ["ab8656", ""], ["24201d", "1c1916"], ["57392a", "7a4c28"], ["e6e2d8", "1c1916"], ["8b8478", "3a2a1e"], ["c4a878", "7a4c28"]]],
+	],
+	# Turysta: kapelusik, kamizelka i spodenki w zestawie, pod spodem kolorowa koszulka.
+	[
+		[[SKIN], [[""], ["e2b494"], ["ca9069"]]],
+		[[HAIR], [[""], [""], ["2e2118"], ["7e7b76"], ["b2afa9"]]],
+		[[TOP], [[""], ["2f5f9a"], ["3a7848"], ["dcd8ce"], ["c0942c"], ["27365c"], ["b8642a"], ["7ba2c0"], ["7a4a78"]]],
+		[[HAT, EXTRA1, BOTTOM], [["", "", ""], ["7d8059", "5f6442", "8b8a64"], ["9c9e9e", "6b6e70", "85888a"], ["2a3654", "998562", "b59f7e"],
+				["dcd8ce", "7c8084", "3a4358"], ["876849", "694e36", "a08b69"], ["7f94a4", "586d7d", "b3a686"], ["c3ae8e", "4a4c50", "6b5a44"]]],
+		[[EXTRA2], [[""], ["1f1f21"], ["84291f"], ["243f6c"], ["a8621f"]]],
+	],
+]
+
+const LUMA: Vector3 = Vector3(0.299, 0.587, 0.114)
+## Ciemne strefy (czarna czapka, włosy) mają drobne różnice jasności - od tej jasności w dół liczymy cienie łagodniej.
+const DARK: float = 0.22
+
+## Tyle zestawów kolorów pamiętamy (sam materiał jest malutki, tekstury są wspólne), najstarsze wypadają.
+const MATERIALS_MAX: int = 300
+
+static var _materials: Dictionary = {}
+
+
+## Kolory stref dla ziarna: 8 napisów jak w BASE ("" = bez zmian).
+static func roll(variant: int, look: int) -> Array[String]:
+	var out: Array[String] = ["", "", "", "", "", "", "", ""]
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(look * 15731 + 789221)
+	for group: Array in PALETTES[variant]:
+		var sets: Array = group[1]
+		var pick: Array = sets[r.randi_range(0, sets.size() - 1)]
+		for i in pick.size():
+			out[group[0][i]] = pick[i]
+	return out
+
+
+## Krótki opis wyglądu - ten sam dla ziaren, które dały te same kolory (klucz pamięci podręcznej).
+static func key(variant: int, look: int) -> String:
+	return "%d:%s" % [variant, ",".join(roll(variant, look))]
+
+
+## Przebiera model (Pedestrian.make_visual) w kolory z ziarna.
+static func apply(model: Node3D, variant: int, look: int) -> void:
+	dress(model, variant, roll(variant, look))
+
+
+## Przebiera model w podane kolory (8 napisów jak w BASE, "" = bez zmian).
+static func dress(model: Node3D, variant: int, colors: Array[String]) -> void:
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin != null and mi.mesh != null and mi.mesh.get_surface_count() > 0:
+			var m: ShaderMaterial = _material(mi.mesh.surface_get_material(0) as BaseMaterial3D, variant, colors)
+			if m != null:
+				mi.set_surface_override_material(0, m)
+
+
+## Materiał dla zestawu kolorów. Piesi w tych samych kolorach mają wspólny.
+static func _material(painted: BaseMaterial3D, variant: int, colors: Array[String]) -> ShaderMaterial:
+	if painted == null:
+		return null
+	var id: String = "%d:%s" % [variant, ",".join(colors)]
+	if _materials.has(id):
+		return _materials[id]
+	var m := ShaderMaterial.new()
+	m.shader = SHADER
+	m.set_shader_parameter("paint_tex", painted.albedo_texture)
+	m.set_shader_parameter("surface_tex", painted.roughness_texture)
+	m.set_shader_parameter("normal_tex", painted.normal_texture)
+	m.set_shader_parameter("zones_a", load(DIR + NAMES[variant] + "_a.png"))
+	m.set_shader_parameter("zones_b", load(DIR + NAMES[variant] + "_b.png"))
+	var delta := PackedVector3Array()
+	var gain := PackedFloat32Array()
+	var bias := PackedFloat32Array()
+	for i in 8:
+		var from: String = BASE[variant][i]
+		if from == "" or colors[i] == "":
+			delta.append(Vector3.ZERO)
+			gain.append(0.0)
+			bias.append(1.0)
+			continue
+		var a := Color(from)
+		var b := Color(colors[i])
+		delta.append(Vector3(b.r - a.r, b.g - a.g, b.b - a.b))
+		var luma: float = Vector3(a.r, a.g, a.b).dot(LUMA)
+		var g: float = 0.0 if FLAT.get(variant, []).has(i) else 1.0 / maxf(luma, DARK)
+		gain.append(g)
+		bias.append(1.0 - luma * g)
+	m.set_shader_parameter("delta", delta)
+	m.set_shader_parameter("gain_a", Vector4(gain[0], gain[1], gain[2], gain[3]))
+	m.set_shader_parameter("bias_a", Vector4(bias[0], bias[1], bias[2], bias[3]))
+	m.set_shader_parameter("gain_b", Vector4(gain[4], gain[5], gain[6], gain[7]))
+	m.set_shader_parameter("bias_b", Vector4(bias[4], bias[5], bias[6], bias[7]))
+	if _materials.size() >= MATERIALS_MAX:
+		_materials.erase(_materials.keys()[0])
+	_materials[id] = m
+	return m

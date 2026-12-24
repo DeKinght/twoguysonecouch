@@ -219,6 +219,16 @@ var chasing: Player = null
 var goal_slack: float = 0.55
 ## Nie znika, gdy nikt go nie widzi (klient zlecenia - JobClient pilnuje go sam).
 var persistent: bool = false
+## Ekipa konkurencji (RivalCrew, u wszystkich): może iść tyłem i nie schodzi z drogi swoim.
+var crew: bool = false
+## Razem niosą jeden mebel (RivalLoad) - nie odsuwa się od tej osoby.
+var yoke: Pedestrian = null
+## To niesie (nie zatrzyma się na własnym ładunku, a na innych ciężkich meblach tak).
+var load_rids: Array[RID] = []
+## Po tych autach może chodzić (podłoga paki busa konkurencji) - zwykle stopy szukają ziemi pod autem.
+var boards: Array[RID] = []
+## Kto go ostatnio przewrócił (id gracza, 0 = nikt z ekipy).
+var hit_by: int = 0
 ## Stojąc, obraca się przodem do tego punktu (face_on) - klient patrzy na graczy.
 var face_target: Vector3 = Vector3.ZERO
 var face_on: bool = false
@@ -243,6 +253,7 @@ var skeleton: Skeleton3D
 var anim: AnimationPlayer
 var ragdoll: Ragdoll
 var _shape: CollisionShape3D
+var look: int = -1             ## ziarno kolorów skóry, włosów i ubrań (PedLook), zwykle = id
 var _clip: String = ""
 var _fix_w: float = 1.0
 var _hunch_w: float = 1.0  ## przygarbienie (babcia) - też w gestach, bez niego tylko leżąc / wstając
@@ -285,6 +296,8 @@ func _ready() -> void:
 	model = make_visual(variant)
 	model.scale *= size
 	add_child(model)
+	look = id
+	PedLook.apply(model, variant, look)
 	skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	anim.mixer_applied.connect(func() -> void:
@@ -313,6 +326,13 @@ static func size_for(ped_id: int) -> float:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(ped_id * 7919 + 104729)
 	return r.randf_range(SIZE_MIN, SIZE_MAX)
+
+
+## Kolory z innego ziarna niż id (klient zlecenia wygląda tak, jak na swoim zdjęciu).
+func set_look(value: int) -> void:
+	if look != value:
+		look = value
+		PedLook.apply(model, variant, look)
 
 
 ## Liczba 0..1 z id (stała u wszystkich graczy) - do losowania cech pieszego.
@@ -478,6 +498,8 @@ func _update_anim(speed: float, st: int, delta: float) -> void:
 	elif speed > 0.2 and st != IDLE and st != WAIT:
 		_play(_walk_clip)
 		anim.speed_scale = clampf(speed / (_walk_speed * size), 0.7, 2.4)  # wyższy = dłuższy krok
+		if crew and vel.dot(facing()) < -0.25 * speed:
+			anim.speed_scale *= -1.0  # niesie mebel tyłem
 	else:
 		var gc: String = GESTURE_CLIPS.get(gesture, "")
 		if gc != "" and not is_carrying() and anim.has_animation(gc):
@@ -908,12 +930,21 @@ func _avoid(desired: Vector3, speed: float) -> Vector3:
 	var out: Vector3 = desired
 	var limit: float = INF
 	for o: Pedestrian in manager.peds_near(p):
-		if o == self:
+		if o == self or o == yoke:
 			continue
 		var d: Vector3 = p - o.global_position
 		d.y = 0.0
 		var dist: float = d.length()
 		if dist > 1.6:
+			continue
+		if crew and o.crew:
+			if absf(p.y - o.global_position.y) > 1.2:
+				continue
+			if dist > 0.001 and dist < 0.65:
+				out += d / dist * (0.65 - dist) * 3.0
+			# Swój stoi na drodze (podnosi coś, przepuszcza) - krok w bok; mijanie w ruchu pilnuje RivalCrew.
+			if o.vel.length() < 0.3 and desired.length() > 0.2 and dist < 1.1 and -d.dot(fwd) > 0.1 and absf(d.dot(right)) < 0.55:
+				out += (right if d.dot(right) > 0.0 else -right) * (1.1 - dist) * 1.6
 			continue
 		if dist < 0.001:
 			d = right
@@ -979,8 +1010,8 @@ func _avoid(desired: Vector3, speed: float) -> Vector3:
 		var cv: Vector3 = car.linear_velocity
 		cv.y = 0.0
 		var cs: float = cv.length()
-		if cs < 0.5 or rel.dot(cv) <= 0.0:
-			continue
+		if cs < (3.0 if crew else 0.5) or rel.dot(cv) <= 0.0:
+			continue  # (tragarze pracują na jezdni - przed hamującym autem nie uciekają)
 		var cdir: Vector3 = cv / cs
 		var off: Vector3 = rel - cdir * rel.dot(cdir)  # odsunięcie od toru auta
 		if off.length() < car.half_w + 0.9 and (rel.dot(cdir) - car.half_l) / cs < 1.2:
@@ -997,18 +1028,21 @@ func _avoid(desired: Vector3, speed: float) -> Vector3:
 
 ## Wysokość ziemi pod pieszym (promień co 0,4 s, wygładzona).
 func _ground(p: Vector3, dt: float) -> float:
-	_ground_t = 0.0 if ground_every else _ground_t - dt
+	# W domu (klient, ekipa) w ruchu co klatkę - na schodach stopy zapadały się w stopnie albo wisiały nad nimi.
+	_ground_t = 0.0 if ground_every or (persistent and vel.length() > 0.1) else _ground_t - dt
 	if _ground_t <= 0.0:
 		_ground_t = 0.4
 		var y: float = ground_at(p)
 		if y > -INF:
 			_ground_y = y
-	return move_toward(p.y, _ground_y, 2.0 * dt)
+	return move_toward(p.y, _ground_y, (3.0 if persistent else 2.0) * dt)
 
 
 func ground_at(p: Vector3) -> float:
 	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, p.y + 0.9, p.z), Vector3(p.x, p.y - 2.0, p.z), 1)
 	q.exclude = manager.traffic._ray_exclude
+	if not boards.is_empty():
+		q.exclude = q.exclude.filter(func(r: RID) -> bool: return not r in boards)
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
 	return (hit["position"] as Vector3).y if not hit.is_empty() else -INF
 
@@ -1202,7 +1236,7 @@ func _slide_on_obstacles(step: Vector3) -> Vector3:
 	# Klient zlecenia obchodzi też ciężkie meble (przedmioty go nie przenikają); lżejsze odsuwa
 	# nogą (nawigacja ich nie zna - zablokowałyby mu przejścia). Niosąc coś - bez tego, bo
 	# zatrzymałby się na własnym ładunku.
-	var mask: int = 1 | (4 if persistent and not is_carrying() else 0)
+	var mask: int = 1 | (4 if persistent and (not is_carrying() or not load_rids.is_empty()) else 0)
 	# Klient: na wysokości piersi kula o promieniu ciała (sam promień ze środka mijał futrynę,
 	# a bok wchodził w ścianę przy przejściu skosem przez drzwi), nisko promienie ze środka
 	# i z boków (kula zahaczałaby o kolejne stopnie schodów). Piesi na chodniku - dwa promienie.
@@ -1223,7 +1257,7 @@ func _slide_on_obstacles(step: Vector3) -> Vector3:
 			if dist < 0.0001:
 				break
 			var from: Vector3 = global_position + Vector3.UP * h + off
-			var q := PhysicsRayQueryParameters3D.create(from, from + flat / dist * (RADIUS + dist + 0.05), mask)
+			var q := PhysicsRayQueryParameters3D.create(from, from + flat / dist * (RADIUS + dist + 0.05), mask, load_rids)
 			var hit: Dictionary = space.intersect_ray(q)
 			var tries: int = 0
 			while not hit.is_empty() and hit["collider"] is Grabbable and (hit["collider"] as Grabbable).mass < CLIENT_PUSH_MASS \
@@ -1270,6 +1304,7 @@ func _slide_body(space: PhysicsDirectSpaceState3D, flat: Vector3, mask: int) -> 
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _body_sphere
 	q.collision_mask = mask
+	q.exclude = load_rids
 	var base: Vector3 = global_position + Vector3.UP * 1.0 * tall
 	for attempt in 4:
 		q.transform = Transform3D(Basis.IDENTITY, base)

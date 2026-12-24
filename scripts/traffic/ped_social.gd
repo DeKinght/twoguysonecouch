@@ -288,10 +288,12 @@ func _line(ped: Pedestrian, m: Mind, key: String, item: String = "") -> String:
 	_said.append(line)
 	if _said.size() > 40:
 		_said.pop_front()
+	if ClientLines.is_female(ped.variant) and not (set_.get(ped.variant, []) as Array).has(line):
+		line = ClientLines.feminine(line)  # swoje kwestie kobiety mają już po żeńsku
 	line = line.replace("{item}", item.to_lower()).replace("{Item}", ClientLines._capital(item.to_lower()))
 	if TO_FACE.has(key):
 		return ClientLines.voice(line, ped.variant, _rng, _mood(m))
-	return ClientLines.feminine(line) if ClientLines.is_female(ped.variant) else line
+	return line
 
 
 func _say(ped: Pedestrian, m: Mind, key: String, tone: String = "normal", gest: String = "", item: String = "") -> void:
@@ -554,7 +556,10 @@ func _server_talk(peer: int, id: int, what: String) -> void:
 		return
 	if ped.persistent:
 		_player_line(peer, ped, what)
-		get_tree().call_group("client_talk", "on_talk", pl, what)
+		if ped.crew:
+			get_tree().call_group("rival_talk", "on_talk", ped, pl, what)
+		else:
+			get_tree().call_group("client_talk", "on_talk", pl, what)
 		return
 	var m: Mind = mind(ped)
 	if m.mode == TALK and what == "talk" and not m.queue.is_empty():
@@ -631,7 +636,7 @@ func _talk(ped: Pedestrian, m: Mind, peer: int) -> void:
 			_begin(ped, m, TALK, peer)
 			m.wait = 0.9
 			for line: String in story:
-				m.queue.append([_own_voice(line, ped.variant), "happy", "talk_passion" if _rng.randf() < 0.4 else ""])
+				m.queue.append([line, "happy", "talk_passion" if _rng.randf() < 0.4 else ""])
 			return
 	var pick: int = fresh[_rng.randi_range(0, fresh.size() - 1)]
 	m.asked.append(pick)
@@ -640,11 +645,7 @@ func _talk(ped: Pedestrian, m: Mind, peer: int) -> void:
 	_begin(ped, m, TALK, peer)
 	m.wait = 0.9
 	for i in range(1, topic.size()):
-		m.queue.append([_own_voice(topic[i], ped.variant), "normal", ""])
-
-
-static func _own_voice(line: String, variant: int) -> String:
-	return ClientLines.feminine(line) if ClientLines.is_female(variant) else line
+		m.queue.append([topic[i], "normal", ""])
 
 
 ## Opowieść z ClientLines.STORIES bez nawiązań do trwającej przeprowadzki klienta.
@@ -795,7 +796,10 @@ func _tick_meets(dt: float) -> void:
 		var who: Pedestrian = a if int(lines[i][0]) == 0 else b
 		var other: Pedestrian = b if who == a else a
 		var last_angry: bool = String(meet["end"]) != "" and i >= lines.size() - 2
-		_speak(who, mind(who), _own_voice(lines[i][1], who.variant), "angry" if last_angry else "normal", "")
+		var text: String = lines[i][1]
+		if int(meet["roles"][lines[i][0]]) < 0 and ClientLines.is_female(who.variant):
+			text = ClientLines.feminine(text)  # rozmowa ogólna - pisana po męsku
+		_speak(who, mind(who), text, "angry" if last_angry else "normal", "")
 		_gesture(other, "listen")
 		meet["t"] = mind(who).wait
 		meet["i"] = i + 1
@@ -841,7 +845,7 @@ func start_meet(a: Pedestrian, b: Pedestrian) -> void:
 	_said.append(dialog["lines"][0][1])
 	for p: Pedestrian in [pick[1], pick[2]]:
 		_begin(p, mind(p), MEET, 0)
-	_meets.append({"a": pick[1], "b": pick[2], "lines": dialog["lines"], "end": dialog.get("end", ""), "i": 0, "t": 0.6})
+	_meets.append({"a": pick[1], "b": pick[2], "roles": [dialog["a"], dialog["b"]], "lines": dialog["lines"], "end": dialog.get("end", ""), "i": 0, "t": 0.6})
 
 
 func _end_meet(meet: Dictionary) -> void:
@@ -927,6 +931,9 @@ func _passing(pl: Player, peer: int) -> void:
 		_say(ped, m, "run", "angry" if m.temper == "nerwus" else "normal", "listen")
 	elif v < 5.0 and _rng.randf() < (0.85 if ped.variant == ClientLines.TURYSTA else 0.3):  # turysta zagada każdego
 		_say(ped, m, "hello", "happy" if m.temper == "wesoly" else "normal", "listen")
+	elif v < 5.0 and _rng.randf() < 0.25:  # nikogo nie zaczepia - mruczy do siebie albo gada przez telefon
+		var line: String = _line(ped, m, "mutter")
+		_speak(ped, m, line, "normal", "phone" if line.begins_with("Halo") else "chat")
 	else:
 		_remark[peer] = 2.0
 		return

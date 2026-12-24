@@ -19,9 +19,9 @@ const WIDTH_FRACTION: float = 1.0 / 3.0
 const MIN_WIDTH: float = 320.0
 const MAX_WIDTH: float = 760.0
 ## Bliżej niż tyle metrów (w poziomie) kierunek nic nie mówi - ikonka znika.
-const HIDE_NEAR: Dictionary = {"hq": 0.0, "pickup": 7.0, "delivery": 7.0, "delivery2": 7.0, "van": 3.0, "thief": 0.0, "call": 4.0}
+const HIDE_NEAR: Dictionary = {"hq": 0.0, "pickup": 7.0, "delivery": 7.0, "delivery2": 7.0, "van": 3.0, "thief": 0.0, "rival": 9.0, "call": 4.0}
 ## Kolejność rysowania (później = na wierzchu, gdy ikonki na siebie wchodzą).
-const KINDS: Array[String] = ["hq", "pickup", "delivery", "delivery2", "van", "thief", "call"]
+const KINDS: Array[String] = ["hq", "pickup", "delivery", "delivery2", "van", "rival", "thief", "call"]
 const COLORS: Dictionary = {
 	"hq": Color("f2a541"),        # karton / firma
 	"pickup": Color("5fa8ff"),    # dom klienta
@@ -29,6 +29,7 @@ const COLORS: Dictionary = {
 	"delivery2": Color("5fa8ff"), # drugi adres (rozwód: jego rzeczy)
 	"van": Color("ffd23f"),       # bus
 	"thief": Color("e8352b"),     # złodziej z łupem (PedThief)
+	"rival": Color("e8352b"),     # bus konkurencji (RivalCrew)
 	"call": Color("ff7ac8"),      # cel telefonu (JobCalls)
 }
 
@@ -138,6 +139,10 @@ func _find_targets() -> Dictionary:
 		var t: Variant = peds.thief.target_position()
 		if t != null:
 			out["thief"] = t
+	var crew: RivalCrew = RivalCrew.of(get_tree())
+	var bus: Variant = crew.target_position() if crew != null else null
+	if bus != null:
+		out["rival"] = bus
 	return out
 
 
@@ -212,7 +217,7 @@ func _draw_placeholder(kind: String, c: Vector2, side: float, alpha: float) -> v
 		"thief":  # wykrzyknik
 			draw_line(c + Vector2(0, -s * 1.1), c + Vector2(0, s * 0.3), white, 4.0)
 			draw_circle(c + Vector2(0, s * 0.85), 2.6, white)
-		"van":  # bus z boku
+		"van", "rival":  # bus z boku
 			draw_rect(Rect2(c + Vector2(-s, -s * 0.6), Vector2(s * 2, s)), white)
 			draw_circle(c + Vector2(-s * 0.5, s * 0.5), s * 0.3, ink)
 			draw_circle(c + Vector2(s * 0.5, s * 0.5), s * 0.3, ink)

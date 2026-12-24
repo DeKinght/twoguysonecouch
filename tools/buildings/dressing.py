@@ -618,14 +618,22 @@ HOUSES = {f.__name__: f for f in (silownia, klub, galeria, startup, magazyn, chl
 HOUSES["fabryka_postep"] = fabryka
 
 
+def inside(pts, x, z):
+    """Czy punkt leży w narysie pokoju (także w kształcie L)."""
+    c = False
+    for (x0, z0), (x1, z1) in zip(pts, pts[1:] + pts[:1]):
+        if (z0 > z) != (z1 > z) and x < x0 + (z - z0) * (x1 - x0) / (z1 - z0):
+            c = not c
+    return c
+
+
 def switches(g):
     """Każdy włącznik na ścianie naprawdę gasi lampy swojego pokoju."""
     for ax, c, side, a, y in g.switches:
         x, z = (c + side * .1, a) if ax == "x" else (a, c + side * .1); hit = []
         for pts, y0, y1 in g.rooms:
-            x0, x1, z0, z1 = min(p[0] for p in pts), max(p[0] for p in pts), min(p[1] for p in pts), max(p[1] for p in pts)
-            if x0 < x < x1 and z0 < z < z1 and y0 - .1 < y + 1 < y1:
-                hit = [q[0] for q in g.lamps if x0 - .05 < q[1] < x1 + .05 and z0 - .05 < q[3] < z1 + .05 and y0 < q[2] < y1 + .1]
+            if inside(pts, x, z) and y0 - .1 < y + 1 < y1:
+                hit = [q[0] for q in g.lamps if inside(pts, q[1], q[3]) and y0 < q[2] < y1 + .1]
                 break
         if hit:
             yaw = (90 if side > 0 else -90) if ax == "x" else (0 if side > 0 else 180); p = (c + side * .03, a) if ax == "x" else (a, c + side * .03)

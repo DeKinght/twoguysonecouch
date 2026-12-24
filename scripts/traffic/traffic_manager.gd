@@ -79,6 +79,7 @@ var _views: Array = []             ## [oko, kierunek, cos kąta widzenia] każde
 var _ray_exclude: Array[RID] = []  ## auta i vany - nie zasłaniają widoku
 var _spot_car: Dictionary = {}     ## miejsce parkingowe -> id auta
 var _parked_count: int = 0
+var _kept_count: int = 0           ## auta z `keep` (bus konkurencji) - poza limitem ruchu
 var _park_timer: float = 0.0
 # Klient
 var _clock_offset: float = -INF
@@ -195,6 +196,40 @@ func pick_exit(m: Vector2i, din: int) -> int:
 		if r <= 0.0:
 			return options[i]
 	return options[-1]
+
+
+## Ile modułów jazdy dzieli każdy stan (moduł, kierunek wjazdu) od celu: Vector3i(x, y, din) -> liczba.
+## Auto z celem (RivalVan) wybiera na każdym skrzyżowaniu wylot z najmniejszą. Brak stanu = nie dojedzie.
+func distances_to(goal: Vector2i, goal_din: int) -> Dictionary:
+	var out: Dictionary = {Vector3i(goal.x, goal.y, goal_din): 0}
+	var queue: Array[Vector3i] = [Vector3i(goal.x, goal.y, goal_din)]
+	var head: int = 0
+	while head < queue.size():
+		var s: Vector3i = queue[head]
+		head += 1
+		var from: Vector2i = Vector2i(s.x, s.y) - WorldGenerator.DIRS[s.z]   # skąd się tu wjeżdża
+		if not _mask.has(from) or not (_mask[from] & s.z):
+			continue
+		for din: int in WorldGenerator.DIRS:
+			if not (_mask[from] & opposite(din)) or not exits(from, din).has(s.z):
+				continue
+			var k := Vector3i(from.x, from.y, din)
+			if not out.has(k):
+				out[k] = int(out[s]) + 1
+				queue.append(k)
+	return out
+
+
+## Wyloty, którymi wolno opuścić moduł (zawracanie tylko w ślepej uliczce).
+func exits(m: Vector2i, din: int) -> Array[int]:
+	var out: Array[int] = []
+	var mask: int = _mask.get(m, 0)
+	for d: int in WorldGenerator.DIRS:
+		if (mask & d) and d != opposite(din):
+			out.append(d)
+	if out.is_empty():
+		out.append(opposite(din))
+	return out
 
 
 ## Odcinek trasy przez moduł: tor pasa od wjazdu do wylotu (łuk na skrętach).
@@ -354,8 +389,8 @@ func _update_obstacles(dt: float) -> void:
 	for id: int in cars:
 		var car: TrafficCar = cars[id]
 		var f: Vector3 = car.forward()
-		var e := Vector2(car.half_w, car.half_l)
-		_add_obstacle([car.global_position + f * car._center_z, e.length(), car.linear_velocity, OBS_CAR, car, e, f, 0.0])
+		var e := Vector2(car.half_w, car.half_l + car.tail * 0.5)
+		_add_obstacle([car.global_position + f * (car._center_z - car.tail * 0.5), e.length(), car.linear_velocity, OBS_CAR, car, e, f, 0.0])
 	for node in get_tree().get_nodes_in_group("vehicles"):
 		var van := node as Node3D
 		var vf: Vector3 = van.global_basis.z
@@ -465,6 +500,10 @@ func _update_visibility(dt: float) -> void:
 		if car.hunt.is_valid():
 			continue   # bierze udział w pościgu (RoadEvents sprząta samo)
 		var near: float = _nearest_player_dist(p)
+		if car.keep:
+			var seen: bool = near < VIS_FAR and seen_by_anyone(car_points(car.global_position, car.forward(), car.half_l))
+			car.unseen = 0.0 if seen else car.unseen + dt
+			continue
 		if near > DESPAWN_FAR or car.global_position.y < -10.0:
 			_despawn(id)
 			continue
@@ -492,12 +531,12 @@ func _update_visibility(dt: float) -> void:
 			if _moving_count() <= Settings.traffic_cars():
 				break
 			var c: TrafficCar = cars[id]
-			if not c.parked and c.unseen > 0.0:
+			if not c.parked and not c.keep and c.unseen > 0.0:
 				_despawn(id)
 
 
 func _moving_count() -> int:
-	return cars.size() - _parked_count
+	return cars.size() - _parked_count - _kept_count
 
 
 ## Zaparkowane auta na wolnych miejscach w pobliżu graczy (poza ich wzrokiem; zaraz po
@@ -558,7 +597,7 @@ func _try_spawn() -> void:
 				dirs.append(dd)
 		var din: int = dirs[_rng.randi_range(0, 1)]
 		var heading: Vector3 = dir3(din)
-		var pos: Vector3 = c + heading.cross(Vector3.UP) * LANE
+		var pos: Vector3 = gen.on_ground(c + heading.cross(Vector3.UP) * LANE)
 		var free: bool = true
 		for o: Array in obstacles:
 			if (o[0] as Vector3).distance_to(pos) < 11.0:
@@ -622,23 +661,51 @@ func _police_count() -> int:
 
 func _create(id: int, model: int, paint: int, t: Transform3D, parked_spot: int = -1,
 		parked: bool = false) -> TrafficCar:
-	var car := TrafficCar.new()
+	var rival: bool = model >= RivalVan.MODEL_BASE
+	var car: TrafficCar = RivalVan.new() if rival else TrafficCar.new()
 	car.name = "Car%d" % id
+	car.model_index = model
+	if rival:
+		car.keep = true
+		_kept_count += 1
 	car.parked = parked or parked_spot >= 0  # zgaszony silnik i światła (także u klienta)
 	if parked_spot >= 0:
 		car.parked_spot = parked_spot
 		_spot_car[parked_spot] = id
 		_parked_count += 1
-	car.heavy = NpcCars.CARS.values()[model][2]
+	car.heavy = false if rival else NpcCars.CARS.values()[model][2]
 	car.paint = paint
-	car.engine_type = NpcCars.CARS.values()[model][3]
+	car.engine_type = "diesel4" if rival else NpcCars.CARS.values()[model][3]
 	car.id = id
 	car.manager = self
-	car.model_scene = _scenes[model]
+	car.model_scene = RivalVan.MODEL if rival else _scenes[model]
 	car.transform = t
 	add_child(car)
 	cars[id] = car
 	return car
+
+
+func _known_model(model: int) -> bool:
+	return (model >= 0 and model < _scenes.size()) or RivalVan.firm_index(model) >= 0
+
+
+## Host: bus konkurencji (numer firmy z RivalCatalog.RIVALS) na module `m`, w kierunku `din`. Nie znika
+## sam - despawn() woła ten, kto go zamówił (RivalCrew).
+func spawn_rival(firm: int, m: Vector2i, din: int) -> RivalVan:
+	var id: int = _next_id
+	_next_id += 1
+	var heading: Vector3 = dir3(din)
+	var pos: Vector3 = gen.on_ground(gen._center(m) + heading.cross(Vector3.UP) * LANE)
+	var t := Transform3D(Basis(Vector3.UP, atan2(heading.x, heading.z)), pos + Vector3(0, 0.02, 0))
+	var model: int = RivalVan.MODEL_BASE + firm
+	var van := _create(id, model, 0, t) as RivalVan
+	for peer in _peers:
+		_rpc_spawn.rpc_id(peer, id, model, 0, false, t, time)
+	return van
+
+
+func despawn(id: int) -> void:
+	_despawn(id)
 
 
 func _despawn(id: int) -> void:
@@ -647,6 +714,8 @@ func _despawn(id: int) -> void:
 	var car: TrafficCar = cars[id]
 	car.release_all()
 	cars.erase(id)
+	if car.keep:
+		_kept_count -= 1
 	if car.parked_spot >= 0:
 		_spot_car.erase(car.parked_spot)
 		_parked_count -= 1
@@ -719,7 +788,7 @@ func _rpc_request_full() -> void:
 	_rpc_hello.rpc_id(peer, time)
 	for id: int in cars:
 		var car: TrafficCar = cars[id]
-		_rpc_spawn.rpc_id(peer, id, _scenes.find(car.model_scene), car.paint, car.parked, car.global_transform, time)
+		_rpc_spawn.rpc_id(peer, id, car.model_index, car.paint, car.parked, car.global_transform, time)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -731,7 +800,7 @@ func _rpc_hello(host_time: float) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _rpc_spawn(id: int, model: int, paint: int, parked: bool, t: Transform3D, host_time: float) -> void:
 	_synced = true
-	if cars.has(id) or model < 0 or model >= _scenes.size():
+	if cars.has(id) or not _known_model(model):
 		return
 	var car: TrafficCar = _create(id, model, paint, t, -1, parked)
 	car.push_state(host_time, t.origin, t.basis.get_rotation_quaternion(), 0.0, 0.0)

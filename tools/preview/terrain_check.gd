@@ -94,6 +94,7 @@ func _check_city(world_seed: int) -> void:
 			jump = maxf(jump, (leg["pts"] as PackedVector3Array)[-1].distance_to((next["pts"] as PackedVector3Array)[0]))
 	_ok("tory aut na łukach schodzą się (największy uskok %.2f m)" % jump, jump < 0.6)
 	await _drive(gen, tr)
+	_spawned(gen, tr)
 	gen.free()
 	await get_tree().process_frame
 
@@ -376,3 +377,25 @@ func _river(gen: WorldGenerator) -> void:
 	_ok("bród po zjazdach: %.0f m, na kołach %s" % [ford["dist"], ford["upright"]], ford["dist"] > 25.0)
 	var over: Dictionary = await _run(gen, river._ground(river.half + 3.0, river.bridges[1] + (1.45 if not river.along_z else -1.45)), way, 12.0, 0.6, 4.0)
 	_ok("most: %.0f m, przechył %.0f°" % [over["dist"], over["tilt"]], over["dist"] > river.half * 2.0 and over["tilt"] < 20.0)
+
+
+## Auta z ruchu pojawiają się na jezdni, także na wzgórzu.
+func _spawned(gen: WorldGenerator, tr: TrafficManager) -> void:
+	var old: Array = tr.cars.keys()
+	var hill := Vector3.ZERO
+	for m: Vector2i in tr._spawnable:
+		if gen.ground_y(gen._center(m)) > gen.ground_y(hill):
+			hill = gen._center(m)
+	tr._views = [[hill + Vector3(tr.SPAWN_MIN * 1.2, 300.0, 0.0), Vector3.UP, 0.99]]
+	for i in 60:
+		tr._try_spawn()
+	var worst: float = 0.0
+	var high: float = 0.0
+	var n: int = 0
+	for id: int in tr.cars:
+		if not id in old:
+			var car: TrafficCar = tr.cars[id]
+			worst = maxf(worst, absf(car._above_ground()))
+			high = maxf(high, gen.ground_y(car.global_position))
+			n += 1
+	_ok("nowe auta stoją na jezdni: %d, najwyżej na %.1f m, błąd %.2f m" % [n, high, worst], n > 5 and worst < 0.2)

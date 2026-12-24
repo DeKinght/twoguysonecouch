@@ -1,0 +1,233 @@
+"""Maski stref (skóra, włosy, ubrania) na teksturach przechodniów - do losowych kolorów (scripts/traffic/ped_look.gd).
+
+    python tools/characters/ped_zones.py [postać ...] [--podglad katalog]
+
+Wejście: assets/characters/<postać>/<postać>.glb i <postać>_Image_0.png (kolor), bez zmian.
+Wyjście: assets/characters/looks/<postać>_a.png i _b.png - po cztery maski w kanałach RGBA.
+Kolejność stref: a = skóra, włosy, góra, dół; b = czapka, buty, dodatek 1, dodatek 2 (co to jest u której
+postaci - ZONES niżej). Na koniec wypisuje kolor bazowy każdej strefy (sRGB) - te same liczby są w PedLook.BASE.
+
+Każdy piksel dostaje strefę po najbliższym kolorze wzorcowym i miejscu na ciele. Czego nie ma na liście stref
+(oczy, złoto, białe koszulki, aparat), zostaje takie, jak namalowane.
+"""
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+from scipy.ndimage import distance_transform_edt, uniform_filter
+
+sys.dont_write_bytecode = True
+from worker_parts import accessor, bake, read_glb  # noqa: E402
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "characters")
+WORK = 2048
+SIZE = 1024
+SKIN, HAIR, TOP, BOTTOM, HAT, SHOES, EXTRA1, EXTRA2 = range(8)
+KEEP = 8  # nie ruszać
+
+BACK = True   # piąte pole: tylko za osią głowy (rondo z tyłu opada niżej niż z przodu, gdzie na tej wysokości są oczy)
+
+# postać: lista (strefa, kolor wzorcowy, od wysokości, do wysokości [ułamek wzrostu], ewentualnie BACK)
+ZONES = {
+    "ziomek": [
+        (SKIN, (142, 86, 56), 0, 1), (SKIN, (178, 110, 74), 0, 1), (SKIN, (95, 52, 32), 0, 1),
+        (TOP, (117, 57, 181), .25, .75), (TOP, (90, 40, 140), .25, .75),
+        (BOTTOM, (137, 151, 171), .04, .38), (BOTTOM, (118, 132, 152), .04, .38), (BOTTOM, (165, 178, 195), .04, .38),
+        (HAT, (16, 16, 16), .82, 1), (HAT, (40, 40, 40), .82, 1), (HAT, (16, 16, 16), .797, .82, BACK), (HAT, (40, 40, 40), .797, .82, BACK),
+        (KEEP, (16, 16, 16), 0, .82),
+        (SHOES, (188, 36, 33), 0, .14), (SHOES, (119, 24, 24), 0, .14),
+        (KEEP, (251, 238, 108), 0, 1), (KEEP, (200, 180, 60), 0, 1), (KEEP, (250, 252, 249), 0, 1)],
+    "kark": [
+        (SKIN, (210, 131, 94), 0, 1), (SKIN, (202, 127, 91), 0, 1), (SKIN, (165, 95, 65), 0, 1), (SKIN, (228, 160, 120), 0, 1),
+        (TOP, (246, 246, 246), .36, .78), (TOP, (215, 215, 215), .36, .78),
+        (BOTTOM, (45, 51, 57), .05, .42), (BOTTOM, (62, 70, 78), .05, .42), (BOTTOM, (30, 34, 40), .05, .42),
+        (SHOES, (26, 20, 16), 0, .09),
+        (KEEP, (9, 5, 4), .42, 1), (KEEP, (26, 20, 16), .42, 1), (KEEP, (248, 221, 92), 0, 1), (KEEP, (205, 175, 60), 0, 1),
+        (KEEP, (238, 227, 207), 0, .12), (KEEP, (214, 203, 190), 0, .12), (KEEP, (246, 246, 246), .78, 1)],
+    "babcia": [
+        (SKIN, (231, 178, 151), 0, 1), (SKIN, (240, 195, 168), 0, 1), (SKIN, (205, 145, 120), 0, 1),
+        (HAIR, (165, 161, 156), .70, 1), (HAIR, (130, 126, 122), .70, 1), (HAIR, (195, 192, 188), .70, 1),
+        (TOP, (103, 43, 47), .28, .75), (TOP, (80, 32, 36), .28, .75), (TOP, (125, 55, 60), .28, .75),
+        (BOTTOM, (26, 31, 37), .13, .42), (BOTTOM, (40, 47, 56), .13, .42),
+        (SHOES, (22, 23, 20), 0, .12), (SHOES, (45, 46, 42), 0, .12),
+        (KEEP, (169, 145, 123), 0, .2), (KEEP, (146, 123, 110), 0, 1), (KEEP, (253, 245, 229), 0, 1), (KEEP, (60, 45, 38), .6, 1)],
+    "grubas": [
+        (SKIN, (205, 147, 118), .08, 1), (SKIN, (214, 162, 134), .08, 1), (SKIN, (174, 135, 113), .7, 1), (SKIN, (165, 110, 85), .08, 1),
+        (HAIR, (28, 19, 8), .68, 1), (HAIR, (48, 27, 13), .68, 1), (HAIR, (80, 55, 40), .68, 1),
+        (TOP, (205, 193, 177), .30, .76), (TOP, (185, 170, 145), .30, .76), (TOP, (222, 212, 198), .30, .76),
+        (BOTTOM, (60, 61, 63), .07, .38), (BOTTOM, (45, 46, 47), .07, .38), (BOTTOM, (78, 80, 82), .07, .38),
+        (SHOES, (14, 32, 50), 0, .09), (SHOES, (25, 50, 75), 0, .09),
+        (KEEP, (205, 193, 177), 0, .12), (KEEP, (225, 220, 210), 0, .12), (KEEP, (240, 235, 230), .7, 1)],
+    "nerd": [
+        (SKIN, (222, 168, 143), 0, 1), (SKIN, (232, 185, 160), 0, 1), (SKIN, (205, 140, 118), 0, 1),
+        (HAIR, (45, 30, 18), .70, 1), (HAIR, (62, 42, 26), .70, 1), (HAIR, (30, 20, 12), .86, 1),
+        (TOP, (177, 129, 68), .30, .68), (TOP, (188, 140, 78), .30, .68), (TOP, (155, 110, 55), .30, .68),
+        (EXTRA1, (122, 76, 36), .38, .62), (EXTRA1, (105, 62, 30), .38, .62),
+        (BOTTOM, (91, 59, 32), .06, .36), (BOTTOM, (113, 77, 46), .06, .36), (BOTTOM, (70, 44, 24), .06, .36),
+        (KEEP, (19, 16, 12), .3, .86), (KEEP, (199, 190, 178), 0, .12), (KEEP, (240, 235, 228), 0, 1), (KEEP, (121, 108, 97), 0, .12)],
+    "czarnababa": [
+        (SKIN, (122, 78, 56), 0, 1), (SKIN, (142, 94, 70), 0, 1), (SKIN, (98, 60, 42), 0, 1),
+        (HAIR, (36, 24, 14), .66, 1), (HAIR, (52, 36, 24), .66, 1),
+        (TOP, (117, 73, 132), .28, .70), (TOP, (98, 58, 112), .28, .70), (TOP, (140, 96, 155), .28, .70),
+        (BOTTOM, (23, 23, 22), .07, .36), (BOTTOM, (38, 38, 37), .07, .36),
+        (HAT, (243, 193, 95), .66, .92), (HAT, (225, 170, 75), .66, .92),
+        (EXTRA1, (214, 90, 65), .66, .92),
+        (KEEP, (230, 227, 224), 0, 1), (KEEP, (225, 187, 137), .3, .68), (KEEP, (170, 60, 90), .2, .4), (KEEP, (196, 182, 196), .3, .68)],
+    "czarnygruby": [
+        (SKIN, (119, 77, 56), .24, 1), (SKIN, (140, 92, 68), .24, 1), (SKIN, (95, 60, 42), .24, 1),
+        (TOP, (212, 164, 94), .47, .76), (TOP, (190, 145, 80), .47, .76),
+        (EXTRA1, (170, 59, 56), .40, .66), (EXTRA1, (140, 45, 45), .40, .66),
+        (EXTRA2, (59, 108, 105), .36, .60), (EXTRA2, (45, 88, 86), .36, .60),
+        (HAIR, (30, 40, 65), .315, .55), (HAIR, (40, 52, 82), .315, .55),
+        (BOTTOM, (20, 27, 43), .09, .335), (BOTTOM, (24, 30, 47), .09, .335), (BOTTOM, (35, 44, 66), .09, .335),
+        (HAT, (14, 14, 12), .865, 1), (HAT, (32, 32, 30), .865, 1), (KEEP, (14, 14, 12), .6, .865),
+        (SHOES, (194, 146, 88), 0, .19), (SHOES, (170, 122, 70), 0, .19),
+        (KEEP, (245, 212, 135), 0, 1), (KEEP, (255, 235, 180), 0, 1), (KEEP, (50, 33, 24), 0, .2), (KEEP, (119, 77, 56), 0, .2)],
+    "meksykanin": [
+        (SKIN, (183, 117, 83), 0, .84), (SKIN, (200, 135, 100), 0, .84), (SKIN, (157, 113, 85), .7, .84), (SKIN, (155, 92, 62), 0, .84),
+        (HAIR, (26, 21, 15), .62, .835), (HAIR, (45, 38, 30), .62, .835),
+        (BOTTOM, (24, 45, 65), .12, .37), (BOTTOM, (36, 62, 88), .12, .37), (BOTTOM, (16, 32, 48), .12, .37),
+        (HAT, (237, 217, 183), .80, 1), (HAT, (215, 192, 155), .80, 1), (HAT, (170, 135, 105), .84, 1),
+        (HAT, (237, 217, 183), .73, .80, BACK), (HAT, (215, 192, 155), .73, .80, BACK),
+        (SHOES, (83, 47, 23), 0, .22), (SHOES, (67, 38, 20), 0, .22), (SHOES, (105, 62, 32), 0, .22),
+        (SHOES, (83, 47, 23), .30, .40), (SHOES, (67, 38, 20), .30, .40),
+        (SHOES, (72, 40, 18), .845, .95), (SHOES, (55, 32, 17), .845, .95), (SHOES, (72, 40, 18), .80, .845, BACK), (SHOES, (55, 32, 17), .80, .845, BACK),
+        (KEEP, (26, 21, 15), 0, .6), (KEEP, (150, 150, 150), .28, .42), (KEEP, (250, 248, 245), .6, .70)],
+    "chinczyk": [
+        (SKIN, (214, 159, 123), .10, 1), (SKIN, (226, 176, 142), .10, 1), (SKIN, (179, 122, 92), .10, 1),
+        (HAIR, (25, 24, 20), .70, .90), (HAIR, (48, 45, 40), .70, .90),
+        (TOP, (177, 68, 50), .38, .72), (TOP, (150, 52, 38), .38, .72), (TOP, (200, 88, 68), .38, .72),
+        (HAT, (195, 175, 145), .828, 1), (HAT, (170, 150, 120), .828, 1), (HAT, (195, 175, 145), .75, .828, BACK), (HAT, (170, 150, 120), .75, .828, BACK),
+        (EXTRA1, (153, 133, 98), .335, .72), (EXTRA1, (179, 158, 127), .335, .72), (EXTRA1, (130, 112, 82), .335, .72),
+        (BOTTOM, (179, 158, 127), .17, .335), (BOTTOM, (160, 140, 108), .17, .335), (BOTTOM, (195, 175, 145), .17, .335),
+        (EXTRA2, (40, 50, 34), .30, .44), (EXTRA2, (55, 66, 46), .30, .44),
+        (KEEP, (25, 24, 20), 0, .70), (KEEP, (57, 57, 57), 0, .70), (KEEP, (237, 231, 218), 0, .2), (KEEP, (240, 238, 235), .3, 1), (KEEP, (120, 120, 120), .3, .9)],
+}
+
+# Twarz: źrenice, oprawki okularów i brwi pod czapką mają kolor włosów albo czapki, ale zostają bez zmian.
+# (od wysokości, do wysokości [ułamek wzrostu], najdalej w bok, od jakiego przodu [m])
+FACE = {
+    "grubas": [(.80, .843, .13, .15)],
+    "nerd": [(.76, .853, .17, .12)],
+    "czarnababa": [(.73, .766, .14, .17)],
+    "czarnygruby": [(.80, .882, .30, .04), (.80, .892, .15, .14)],
+    "meksykanin": [(.74, .780, .12, .16)],
+    "chinczyk": [(.78, .833, .12, .13)],
+}
+
+# Tkaniny z kilku kolorów, które przechodzą jeden w drugi.
+SOFT = {"czarnygruby": [TOP, EXTRA1, EXTRA2, HAIR], "nerd": [TOP, EXTRA1], "czarnababa": [HAT, EXTRA1]}
+
+
+def lab(rgb):
+    c = np.asarray(rgb, np.float32) / 255.0
+    c = np.where(c > 0.04045, ((c + 0.055) / 1.055) ** 2.4, c / 12.92)
+    xyz = c @ np.array([[0.4124, 0.2126, 0.0193], [0.3576, 0.7152, 0.1192], [0.1805, 0.0722, 0.9505]], np.float32)
+    f = np.cbrt(xyz / np.array([0.9505, 1.0, 1.089], np.float32))
+    return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
+
+
+def zones(name):
+    gltf, blob = read_glb(os.path.join(ROOT, name, name + ".glb"))
+    prim = gltf["meshes"][0]["primitives"][0]
+    get = lambda i: accessor(gltf, blob, i)  # noqa: E731
+    pos = get(prim["attributes"]["POSITION"]).astype(np.float64)
+    pos, face = bake(get(prim["attributes"]["TEXCOORD_0"]).astype(np.float64), get(prim["indices"]).reshape(-1, 3), pos, WORK)
+    used = face >= 0
+    tex = Image.open(os.path.join(ROOT, name, name + "_Image_0.png")).convert("RGB")
+    if tex.width != WORK:
+        tex = tex.resize((WORK, WORK), Image.BOX)
+    tex = np.asarray(tex)
+    y = pos[..., 1]
+    height = (y - y[used].min()) / (y[used].max() - y[used].min())
+    paint = lab(tex) * np.array([0.6, 1.0, 1.0], np.float32)  # cienie mniej ważne niż barwa
+    best = np.full(used.shape, np.inf, np.float32)
+    zone = np.full(used.shape, KEEP, np.uint8)
+    behind = pos[..., 2] < np.median(pos[..., 2][used & (height > 0.9)])
+    for z, ref, lo, hi, *back in ZONES[name]:
+        d = ((paint - lab(ref) * np.array([0.6, 1.0, 1.0], np.float32)) ** 2).sum(-1)
+        hit = used & (d < best) & (height >= lo) & (height <= hi)
+        if back:
+            hit &= behind
+        best[hit] = d[hit]
+        zone[hit] = z
+    # Pojedyncze piksele idą za otoczeniem.
+    votes = np.stack([uniform_filter((used & (zone == i)).astype(np.float32), 5) for i in range(9)])
+    zone = np.where(used, votes.argmax(0), KEEP).astype(np.uint8)
+    for lo, hi, side, front in FACE.get(name, []):
+        eyes = (height > lo) & (height < hi) & (np.abs(pos[..., 0]) < side) & (pos[..., 2] > front)
+        zone[eyes & np.isin(zone, (HAIR, HAT))] = KEEP
+    near = distance_transform_edt(~used, return_distances=False, return_indices=True)
+    return tex, zone[near[0], near[1]], used, height
+
+
+def soften(tex, zone, masks, used, group):
+    """Granica dwóch pasów tkaniny: piksel to mieszanka obu kolorów, więc maski dzielą się w tej samej proporcji
+    (ostry podział zostawiałby po przefarbowaniu cienką linię starego koloru)."""
+    votes = np.stack([uniform_filter((used & (zone == i)).astype(np.float32), 13) for i in group])
+    order = votes.argsort(0)
+    one, two = order[-1], order[-2]
+    edge = used & (np.isin(zone, group) | (zone == KEEP)) & (np.take_along_axis(votes, order[-2:-1], 0)[0] > 0.12)
+    base = np.array([np.median(tex[used & (zone == i)], 0) for i in group], np.float32)
+    a, b = base[one[edge]], base[two[edge]]
+    t = np.clip(((tex[edge] - a) * (b - a)).sum(-1) / np.maximum(((b - a) ** 2).sum(-1), 1), 0, 1)
+    ys, xs = np.nonzero(edge)
+    index = np.array(group)
+    masks[ys, xs] = 0
+    masks[ys, xs, index[one[edge]]] = 1 - t
+    masks[ys, xs, index[two[edge]]] = t
+
+
+def check(tex, zone):
+    """Koszula taryfiarza w kratę: maska = ile w pikselu ciemnego koloru kraty."""
+    light, dark = np.array([222, 212, 188.0]), np.array([46, 108, 111.0])
+    t = ((light - tex) @ (light - dark)) / ((light - dark) @ (light - dark))
+    return np.clip(t, 0, 1.15) / 1.15
+
+
+def main():
+    args = [a for a in sys.argv[1:]]
+    out = ""
+    if "--podglad" in args:
+        i = args.index("--podglad")
+        out = args[i + 1]
+        del args[i:i + 2]
+    os.makedirs(os.path.join(ROOT, "looks"), exist_ok=True)
+    for name in args or ZONES:
+        tex, zone, used, height = zones(name)
+        masks = np.stack([(zone == i).astype(np.float32) for i in range(8)], -1)
+        if name == "meksykanin":
+            # Krata to wszystko na tułowiu, co nie jest skórą, paskiem, zegarkiem ani podkoszulkiem pod szyją.
+            shirt = shirt_area(tex, zone, height)
+            masks[..., TOP] = shirt * check(tex, zone)
+            masks[..., [SKIN, HAIR]] *= 1 - shirt[..., None]
+        if name in SOFT:
+            soften(tex, zone, masks, used, SOFT[name])
+        full = masks.reshape(SIZE, WORK // SIZE, SIZE, WORK // SIZE, 8).mean((1, 3))
+        for part, k in (("a", 0), ("b", 4)):
+            img = Image.fromarray((full[..., k:k + 4] * 255 + 0.5).astype(np.uint8), "RGBA")
+            img.save(os.path.join(ROOT, "looks", "%s_%s.png" % (name, part)), optimize=True)
+        base = []
+        for i in range(8):
+            sel = used & (masks[..., i] > 0.9)
+            base.append(np.median(tex[sel], 0).astype(int).tolist() if sel.sum() > 200 else None)
+        print(name, [("%02x%02x%02x" % tuple(b)) if b else "" for b in base], (used & (zone == KEEP)).sum() * 100 // used.sum(), "% bez zmian")
+        if out:
+            show = np.array([[230, 150, 120], [60, 200, 60], [230, 40, 40], [40, 80, 230], [240, 220, 40], [160, 60, 220],
+                             [40, 220, 220], [250, 130, 20], [30, 30, 30]], np.uint8)[zone]
+            show[~used] = 90
+            both = np.concatenate([tex, show], 1)
+            Image.fromarray(both).resize((1500, 750), Image.LANCZOS).save(os.path.join(out, name + "_strefy.png"))
+
+
+def shirt_area(tex, zone, height):
+    c = tex.astype(np.float32)
+    teal = c[..., 1] - c[..., 0]
+    cream = (c.min(-1) > 125) & (c[..., 0] - c[..., 2] < 62) & (height < 0.70)
+    area = (height > 0.33) & (height < 0.72) & ((teal > 6) | cream) & (zone != BOTTOM)
+    return (uniform_filter(area.astype(np.float32), 7) > 0.5).astype(np.float32)
+
+
+if __name__ == "__main__":
+    main()

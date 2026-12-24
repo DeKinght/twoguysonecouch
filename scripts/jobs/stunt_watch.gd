@@ -210,7 +210,7 @@ func _check_dares() -> void:
 
 
 func _on_damage(peer: int, _item: String, loss: int) -> void:
-	if peer != Ledger.THIEF and loss >= break_loss() and combo > 0:      # Ledger rozsyła szkodę wszystkim - każdy kasuje u siebie
+	if not peer in [Ledger.THIEF, Ledger.RIVAL] and loss >= break_loss() and combo > 0:      # Ledger rozsyła szkodę wszystkim - każdy kasuje u siebie
 		var old: float = mult()
 		combo = 0
 		combo_left = 0.0

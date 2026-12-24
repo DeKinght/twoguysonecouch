@@ -85,6 +85,12 @@ var parked: bool = false
 var parked_spot: int = -1
 var _rest_t: float = 0.0
 var snap_asleep: bool = false  ## host: stan po zaśnięciu już wysłany klientom
+var model_index: int = 0       ## numer modelu w TrafficManager (idzie do klientów)
+## Nie znika samo i nie liczy się do limitu ruchu (bus konkurencji - pilnuje go RivalCrew).
+var keep: bool = false
+## Tyle metrów za zderzakiem też jest zajęte (rampa stojącego busa) - inne auta stają dalej.
+var tail: float = 0.0
+var _rude: bool = false        ## nie zważa na ludzi przed maską
 
 # --- Charakter kierowcy (losowany na hoście) ---
 var aggr: float = 0.5              ## agresja 0..1
@@ -276,11 +282,16 @@ func speed() -> float:
 # --- Trasa -------------------------------------------------------------------------------------
 
 func start_route(m: Vector2i, din: int) -> void:
-	legs = [manager.make_leg(m, din, manager.pick_exit(m, din))]
+	legs = [manager.make_leg(m, din, _next_exit(m, din))]
 	_plan()
 	_project()
 	linear_velocity = forward() * cruise * 0.7
 	_prev_vel = linear_velocity
+
+
+## Którędy z modułu `m`, do którego wjeżdża w kierunku `din` (zwykłe auto błądzi losowo).
+func _next_exit(m: Vector2i, din: int) -> int:
+	return manager.pick_exit(m, din)
 
 
 func _plan() -> void:
@@ -292,7 +303,7 @@ func _plan() -> void:
 		var nm: Vector2i = last["m"] + WorldGenerator.DIRS[last["dout"]]
 		if not manager.has_road(nm):
 			break
-		var leg: Dictionary = manager.make_leg(nm, last["dout"], manager.pick_exit(nm, last["dout"]))
+		var leg: Dictionary = manager.make_leg(nm, last["dout"], _next_exit(nm, last["dout"]))
 		legs.append(leg)
 		ahead += leg["len"]
 
@@ -471,6 +482,11 @@ func _above_ground() -> float:
 	return global_position.y - manager.gen.ground_y(global_position)
 
 
+## Koła zablokowane hamulcem: opony trzymają pełną siłą także przy powolnym spychaniu.
+func _locked_wheels() -> bool:
+	return false
+
+
 func _drive(delta: float) -> void:
 	var target_steer: float = clampf(atan(wheelbase * _curv), -0.8, 0.8)  # ciasny skręt w prawo: R 3,2 m
 	steer = move_toward(steer, target_steer, delta * 4.0)
@@ -486,7 +502,9 @@ func _drive(delta: float) -> void:
 	var vl: float = v.dot(lat)
 	var grip: float = MU * G
 	var a_long: float = (_speed_cmd - vf) * 2.5
-	if _speed_cmd < 0.0 and vf <= 0.5:
+	if _locked_wheels():
+		a_long = clampf(-vf / delta * 0.9, -grip, grip)
+	elif _speed_cmd < 0.0 and vf <= 0.5:
 		a_long = clampf(a_long, -2.0, BRAKE_MAX)  # cofanie powoli
 	else:
 		a_long = clampf(a_long, -BRAKE_MAX, accel)
@@ -792,7 +810,7 @@ func _obstacle_speed(v: float, dt: float) -> float:
 	var f: Vector3 = forward()
 	var near: Array = []
 	for o: Array in manager.obstacles:
-		if o[4] == self:
+		if o[4] == self or (_rude and o[3] == TrafficManager.OBS_PED):
 			continue
 		var rel: Vector3 = (o[0] as Vector3) - me
 		if rel.length_squared() > (sense + 8.0) * (sense + 8.0) or rel.dot(f) < -half_l - float(o[1]):
@@ -1181,7 +1199,7 @@ func _turn_around() -> void:
 		if mask & d and TrafficManager.dir3(d).dot(f) < best_dot:
 			best_dot = TrafficManager.dir3(d).dot(f)
 			best = d
-	legs = [manager.make_leg(m, best, manager.pick_exit(m, best))]
+	legs = [manager.make_leg(m, best, _next_exit(m, best))]
 	leg_s = 0.0
 	_plan()
 	state = RECOVER
@@ -1236,7 +1254,7 @@ func _reroute() -> void:
 		if mask & d and TrafficManager.dir3(d).dot(f) > best_dot:
 			best_dot = TrafficManager.dir3(d).dot(f)
 			best = d
-	legs = [manager.make_leg(m, best, manager.pick_exit(m, best))]
+	legs = [manager.make_leg(m, best, _next_exit(m, best))]
 	leg_s = 0.0
 	_plan()
 

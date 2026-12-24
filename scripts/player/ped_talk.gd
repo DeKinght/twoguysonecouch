@@ -75,6 +75,8 @@ func find_target() -> Pedestrian:
 
 func hint() -> String:
 	var key: String = Settings.event_text("interact")
+	if target.crew:
+		return "[%s]  Zagadaj konkurencję" % key
 	if _is_client(target):
 		return "[%s]  Pogadaj z klientem" % key
 	return "[%s]  Zagadaj   •   przytrzymaj [%s]: więcej" % [key, key]
@@ -88,7 +90,7 @@ func press() -> void:
 		PedestrianManager.instance.social.request_talk(target, "wait")  # przystaje, zanim wybiorę
 
 
-## Klient zlecenia (persistent zna tylko host - u reszty poznajemy go po id).
+## Klient zlecenia albo konkurencja (persistent zna tylko host - u reszty poznajemy ich po id).
 static func _is_client(ped: Pedestrian) -> bool:
 	return ped.id >= JobClient.ID_BASE
 

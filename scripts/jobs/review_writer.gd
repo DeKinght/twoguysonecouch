@@ -247,6 +247,8 @@ const VOICE_EVENTS: Dictionary = {
 				"Bracie, {items} – pyk i nie ma. Złodziej szybszy niż Usain Bolt."],
 		"theft_caught": ["Yo, typ chował moje rzeczy do kieszeni, jakby to był jego chill room. Widziałem wszystko, bracie."],
 		"theft_found": ["Bracie, po ich wyjeździe patrzę – {loot} – nie ma. Zwrot plus kara i jesteśmy kwita. Prawie."],
+		"rivals_took": ["Yo, w trakcie wbiła konkurencja, {firma}, i zawinęła mi: {ritems}. Ekipa kumała to jakieś pół godziny."],
+		"rivals_beaten": ["Podjechała konkurencja, chciała mnie obrobić, a ziomki wzięły i zrobiły im z dupy garaż. Propsy."],
 		"thief_scared": ["Propsy, że pogoniliście złodzieja, spierdalał jak w GTA."],
 		"destroyed": ["{Items} – rozjebane w drobny mak, mordo. Tego się nie da odzobaczyć."],
 		"damage_heavy": ["{zl} zł strat, bracie. Za tyle to miałbym nowe Jordany. Dwie pary."],
@@ -270,6 +272,8 @@ const VOICE_EVENTS: Dictionary = {
 		"stolen": ["Jakiś frajer zajumał mi sprzed nosa – {items} – a chłopaki stali jak klawisze na spacerniaku."],
 		"theft_caught": ["Przyłapałem jednego, jak mi chował fanty do kieszeni. Na rejonie za coś takiego się zęby zbiera."],
 		"theft_found": ["Po robocie brakowało: {loot}. Mnie się nie okrada, frajerzy. Zwrócili z nawiązką."],
+		"rivals_took": ["{firma} wjechała mi na rejon i wzięła: {ritems}. A ci moi? Zero reakcji. Na zawiasach mam lepszych ludzi."],
+		"rivals_beaten": ["Konkurencja podbiła pod blok i dostała taki wpierdol, że aż mi się łezka zakręciła. Szanuję."],
 		"thief_scared": ["Złodzieja pogonili, git. Jumać na moim rejonie? Nie ma takiej opcji."],
 		"destroyed": ["{Items} – w drzazgi. Za takie coś pod celą to by się płaciło inaczej."],
 		"damage_heavy": ["{zl} zł strat. Za mniej ludzie u nas chodzili w gipsie.",
@@ -304,6 +308,8 @@ const VOICE_EVENTS: Dictionary = {
 		"stolen": ["Jakiś łobuz ukradł mi sprzed domu – {items} – a chłopcy nic, gapy jedne."],
 		"theft_caught": ["Złapałam jednego za rękę, jak mi do kieszeni chował! Złodzieje, łachudry, policję wołać!"],
 		"theft_found": ["Liczę po nich wszystko, a tu brakuje – {loot}! Ja mam wszystko spisane w zeszycie, łobuzy."],
+		"rivals_took": ["Podjechali jacyś drudzy, {firma}, i wynieśli mi: {ritems}. Myślałam, że to swoi, to im jeszcze drzwi przytrzymałam!"],
+		"rivals_beaten": ["Obca firma chciała mi meble podebrać, ale chłopcy ich pogonili, aż im czapki pospadały. Złote dzieci."],
 		"thief_scared": ["Złodzieja pogonili, aż się kurzyło. Jak mój Zdzisiu w siedemdziesiątym ósmym."],
 		"destroyed": ["{Items} – w drobny mak. To było jeszcze z wiana, psiakrew!"],
 		"damage_heavy": ["{zl} zł strat. Tyle to ja mam emerytury przez dwa miesiące!",
@@ -333,6 +339,8 @@ const VOICE_EVENTS: Dictionary = {
 		"stolen": ["Złodziej zawinął mi sprzed domu – {items} – a ja go nie dogonię, ja mam klapki."],
 		"theft_caught": ["Jeden pakował moje rzeczy do kieszeni. Ja pakuję do kieszeni tylko kabanosy, i to swoje."],
 		"theft_found": ["Po ich wyjeździe patrzę: {loot} – zniknęło. Szybciej niż moja pizza, a to wyczyn."],
+		"rivals_took": ["Druga firma, {firma}, zjadła mi z domu: {ritems}. Tak, zjadła. Tak to przeżywam."],
+		"rivals_beaten": ["Konkurencja chciała mi podebrać meble, a chłopaki ich rozłożyli jak ja schabowego. Pięknie."],
 		"thief_scared": ["Złodzieja pogonili. Ja bym nie pogonił, ale kibicowałem z całych sił."],
 		"destroyed": ["{Items} – w drzazgi. Odkładałem na to trzy wypłaty bez piwa!"],
 		"damage_heavy": ["{zl} zł strat. Za tyle to ja mam kebaby na pół roku.",
@@ -362,6 +370,8 @@ const VOICE_EVENTS: Dictionary = {
 		"stolen": ["Złodziej zawinął mi sprzed domu – {items} – szybciej niż bot na wyprzedaży kart graficznych."],
 		"theft_caught": ["Jeden chował moje rzeczy do kieszeni. Myślał, że nie widzę, a ja mam minus siedem i widzę WSZYSTKO."],
 		"theft_found": ["Porównałem stan z arkuszem: brakuje – {loot}. Excel nie kłamie. Zwrot i kara potrącone."],
+		"rivals_took": ["{firma} przeprowadziła atak typu man-in-the-middle na moje mieszkanie. Straty: {ritems}."],
+		"rivals_beaten": ["Obca ekipa próbowała przejąć moje meble. Atak odparty, logi czyste, wróg na chodniku."],
 		"thief_scared": ["Złodzieja pogonili jak bossa na ostatnim etapie. Szacun."],
 		"destroyed": ["{Items} – w arkuszu zmieniam status na: ZNISZCZONE. Nie do odzyskania, nawet z kopii zapasowej. Idę popłakać."],
 		"damage_heavy": ["{zl} zł strat. Za tyle miałbym nową kartę graficzną.",
@@ -391,6 +401,8 @@ const VOICE_EVENTS: Dictionary = {
 		"stolen": ["Złodziej zabrał mi sprzed domu – {items} – a ci idioci nawet nie zauważyli. Oh hell no."],
 		"theft_caught": ["Jeden chował moje rzeczy do kieszeni! Przy mnie! Złapałam go za rękę i nie puściłam."],
 		"theft_found": ["Po robocie patrzę: brakuje – {loot}. Myśleli, że Tonya nie zauważy? Tonya zauważa wszystko."],
+		"rivals_took": ["Podjechała {firma} i zabrała mi: {ritems}! Prosto z domu! A moja ekipa? Looking like fools!"],
+		"rivals_beaten": ["Konkurencja chciała mnie okraść, a oni im pokazali, whose house this is. Yes, sir!"],
 		"thief_scared": ["Złodzieja pogonili. Good job, ale ja bym go jeszcze dogoniła."],
 		"destroyed": ["{Items} – rozjebane. To przypłynęło z Ameryki, motherfuckers!"],
 		"damage_heavy": ["{zl} zł strat! Tyle zarabiam w salonie przez miesiąc!",
@@ -420,6 +432,8 @@ const VOICE_EVENTS: Dictionary = {
 		"stolen": ["Ktoś zabrał mi sprzed domu: {items}. Ekipa patrzyła. Ja patrzyłem, jak patrzą."],
 		"theft_caught": ["Jeden włożył moje rzeczy do swojej kieszeni. Porozmawialiśmy. Cicho. Wyjął."],
 		"theft_found": ["Po robocie policzyłem. Brakuje: {loot}. Nie pytam kto. Wiem kto."],
+		"rivals_took": ["{firma} zabrała mi: {ritems}. Z mojego domu. Przy mojej ekipie. Będziemy o tym rozmawiać."],
+		"rivals_beaten": ["Ktoś obcy sięgnął po moje. Ekipa wytłumaczyła, że nie warto. Lubię ludzi, którzy umieją tłumaczyć."],
 		"thief_scared": ["Złodzieja pogonili. Dobrze. Oszczędzili mi biegania, a jemu rozmowy ze mną."],
 		"destroyed": ["{Items}. Na kawałki. Minuta ciszy. A teraz, kurwa, rachunek."],
 		"damage_heavy": ["Straty: {zl} zł. Zapisałem. Tuszem.",
@@ -452,6 +466,8 @@ const VOICE_EVENTS: Dictionary = {
 		"stolen": ["Ladrón zabrał mi sprzed domu: {items}! A ekipa co? Postój, silnik zgaszony!"],
 		"theft_caught": ["Jeden pakował moje rzeczy do kieszeni! W lusterku go widziałem, cabróna!"],
 		"theft_found": ["Liczę bagaże, hombre, i brakuje: {loot}! Pasażer na gapę to jedno, ale bagaż na gapę?!"],
+		"rivals_took": ["{firma} zrobiła mi lewy kurs: {ritems}! Bez licznika! A ekipa stała na postoju!"],
+		"rivals_beaten": ["Konkurencja chciała mi podebrać pasażerów, znaczy meble! Wysadzeni w biegu! Olé!"],
 		"thief_scared": ["Złodzieja pogonili jak pasażera bez biletu! Ole!"],
 		"destroyed": ["{Items} - do kasacji! Nawet mój kuzyn blacharz się przeżegnał!"],
 		"damage_heavy": ["Szkód na {zl} zł! Tyle to ja mam za miesiąc nocek, hombre!",
@@ -484,6 +500,8 @@ const VOICE_EVENTS: Dictionary = {
 		"stolen": ["Złodziej wziął sprzed domu: {items}! Mam jego zdjęcie! Kciuk w połowie kadru, ale reszta to on!"],
 		"theft_caught": ["Jeden pan chował moje rzeczy do kieszeni! Zrobiłem serię! Dwanaście klatek! Można z tego zrobić film!"],
 		"theft_found": ["Porównałem zdjęcia przed i po: brakuje - {loot}! Zagadka! Uwielbiam zagadki! Oddajcie!"],
+		"rivals_took": ["Przyjechała druga firma, {firma}, i zabrała: {ritems}! Myślałem, że to atrakcja! To NIE była atrakcja!"],
+		"rivals_beaten": ["Dwie ekipy biły się o moje meble! Czułem się taki ważny! Zdjęć: trzysta! Ostrych: cztery!"],
 		"thief_scared": ["Pogoń za złodziejem! Na żywo! Za darmo! W Paryżu tego nie mieli!"],
 		"destroyed": ["{Items} - w kawałkach! Każdy kawałek sfotografowany osobno! Będzie wystawa!"],
 		"damage_heavy": ["Szkody na {zl} zł! Targowałem się ze sobą, żeby mniej bolało. Nie pomogło!",
@@ -514,7 +532,8 @@ const VOICE_EVENTS: Dictionary = {
 	},
 }
 
-## Wydarzenia: [klucz, waga (kolejność), teksty]. {ekipa} {item} {items} {worst} {n} {zl} {min} {name}
+## Wydarzenia: [klucz, waga (kolejność), teksty]. {ekipa} {item} {items} {worst} {n} {zl} {min} {name},
+## {firma} {ritems} - konkurencja, która podjechała (RivalCrew), i co wywiozła
 const EVENTS: Dictionary = {
 	"stolen": ["Jakiś typ zawinął mi sprzed nosa – {items} – a {ekipa} stali jak słupy soli.",
 			"Zniknęło mi z chodnika: {items}. Złodziej spierdolił, a ja zostałem z niczym.",
@@ -525,6 +544,11 @@ const EVENTS: Dictionary = {
 	"theft_found": ["Po ich wyjeździe brakowało: {loot}. Zwrot i kara potrącone z rachunku, ale zaufania już nie odzyskają.",
 			"Patrzę po robocie – a tu {loot} wyparowało. Przypadek? Nie sądzę.",
 			"Lepkie ręce ma ta ekipa. Zniknęło mi: {loot}. Odliczyłem z wypłaty z nawiązką."],
+	"rivals_took": ["W trakcie roboty podjechała {firma} i wyniosła mi: {ritems}. A {ekipa} patrzyli jak na film.",
+			"Zamawiam jedną firmę, przyjeżdżają dwie, a druga zabiera: {ritems}. Do SWOJEGO busa. Ja pierdolę.",
+			"{firma} obrobiła mi mieszkanie w biały dzień, zniknęło: {ritems}. Pilnować to nie łaska?"],
+	"rivals_beaten": ["Konkurencja próbowała podebrać mi meble, ale {ekipa} pogonili ich, aż się kurzyło. Szacun.",
+			"Pod domem bitwa dwóch firm przeprowadzkowych o moje rzeczy. Moi wygrali. Lepsze niż telewizja."],
 	"thief_scared": ["Plus za to, że pogoniliście złodzieja. Spierdalał, aż się kurzyło.",
 			"Widziałem akcję ze złodziejem, {ekipa} spłoszyli go jak gołębia."],
 	"destroyed": ["{Items} – w drzazgi. To była pamiątka po babci, kurwa!",
@@ -583,9 +607,9 @@ const EVENTS: Dictionary = {
 }
 
 ## Kolejność ważności (pierwsze trafiają do opinii na pewno, dalsze - jak starczy miejsca).
-const PRIORITY: Array[String] = ["nothing", "theft_caught", "stolen", "theft_found", "destroyed", "client_knocked",
+const PRIORITY: Array[String] = ["nothing", "theft_caught", "rivals_took", "stolen", "theft_found", "destroyed", "client_knocked",
 		"damage_heavy", "police_fines", "peds_hit", "run_over", "client_angry",
-		"missing", "late", "pee", "thief_scared", "beer", "van_crashes", "throw", "smoke", "fart", "nap",
+		"missing", "late", "pee", "rivals_beaten", "thief_scared", "beer", "van_crashes", "throw", "smoke", "fart", "nap",
 		"drift", "knockdowns", "partner_drops", "shoves", "client_oops", "unplaced", "damage_some", "client_happy",
 		"fast", "client_helped", "all_placed", "no_damage"]
 ## Ile zdań o wydarzeniach (najwyżej).
@@ -610,7 +634,7 @@ static func write(ctx: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 		if not own.is_empty() and rng.randf() < VOICE_CHANCE:
 			pool = own
 		var sentence: String = _fill(_pick(rng, pool), vars)
-		parts.append(ClientLines.feminine(sentence) if ClientLines.is_female(voice) else sentence)
+		parts.append(ClientLines.feminine(sentence) if ClientLines.is_female(voice) and not is_same(pool, own) else sentence)
 		picked += 1
 	parts.append(_fill(_pick(rng, CLOSE[voice][stars]), vars))
 	return {
@@ -637,7 +661,7 @@ static func stars_for(ctx: Dictionary) -> int:
 	var perfect: float = maxf(float(JobCatalog.perfect_pay(job)), 1.0)
 	var share: float = float(result.get("total_pay", 0)) / perfect
 	var score: float = 1.0 + 4.0 * clampf((share - PAY_SHARE_MIN) / (PAY_SHARE_MAX - PAY_SHARE_MIN), 0.0, 1.0)
-	if not (ctx.get("stolen", []) as Array).is_empty():
+	if not (ctx.get("stolen", []) as Array).is_empty() or not (ctx.get("rivals_took", []) as Array).is_empty():
 		score -= 1.0
 	var theft: Dictionary = ctx.get("theft", {})
 	if int(theft.get("caught", 0)) > 0:
@@ -683,6 +707,8 @@ static func _events(ctx: Dictionary) -> Array[String]:
 	var on: Dictionary = {
 		"nothing": delivered == 0,
 		"stolen": not (ctx.get("stolen", []) as Array).is_empty(),
+		"rivals_took": not (ctx.get("rivals_took", []) as Array).is_empty(),
+		"rivals_beaten": int(ev.get("rival_beaten", 0)) > 0 and (ctx.get("rivals_took", []) as Array).is_empty(),
 		"theft_caught": int((ctx.get("theft", {}) as Dictionary).get("caught", 0)) > 0 \
 				or int(ev.get("client_caught_theft", 0)) > 0,
 		"theft_found": not ((ctx.get("theft", {}) as Dictionary).get("found", []) as Array).is_empty(),
@@ -741,6 +767,8 @@ static func _vars(ctx: Dictionary, client: Dictionary, voice: int) -> Dictionary
 		"ekipa": ["ziomki", "chłopaki", "chłopcy", "panowie", "tragarze", "chłopaki", "młodzi", "muchachos", "tragarze"][clampi(voice, 0, 8)],
 		"name": client.get("name", ""),
 		"items": _list(stolen if not stolen.is_empty() else destroyed),
+		"ritems": _list(ctx.get("rivals_took", [])),
+		"firma": String(ctx.get("rival_firm", "")) if String(ctx.get("rival_firm", "")) != "" else "konkurencja",
 		"loot": _list((ctx.get("theft", {}) as Dictionary).get("found", [])),
 		"worst": String(ctx.get("worst", "")).to_lower(),
 		"zl": str(int(ctx.get("damage", 0))),
