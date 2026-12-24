@@ -230,6 +230,7 @@ def neighbour(g, c, side, z, y, kind, seed):
     F.rb(f, e * .68 - .035, e * .68 + .035, 1.24, 1.34, 0, .022, "@bl_biala", .008)                  # dzwonek
     F.lathe(g, f.P(e * .68, 1.29, .022), f.n, [(.014, 0), (.012, .007), (0, .009)], "@bl_czerwona" if seed % 3 == 0 else "@czarny", 12)
     col = ("@tk_bordo", "@tk_zielen", "@tk_musztarda", "@tk_granat")[seed % 4]                       # wycieraczka
+    g.toy("sasiad", *f.P(0, 1.15, .04), 90 if side > 0 else -90, (1.0, 1.9, .14))
     p = f.P(0, 0, .42)
     g.soft_hexa([[[V(p[0] + a, y + b, p[2] + d) for d in (-.36, .36)] for b in (0, .016)] for a in (-.21, .21)], col, b=.005)
     for d in (-.31, .31):
@@ -461,6 +462,7 @@ def modern_door(g, f, cell, seed):
             F.lathe(g, f.P(.348 + i * .017, 1.055 + j * .022, .036), f.n, [(.0055, 0), (.004, .003), (0, .003)], "@chrom", 8)
     F.rb(f, .26, .385, .955, .980, .050, .066, "@chrom", .006); F.rb(f, .355, .378, .957, .978, .03, .055, "@chrom", .004)
     g.decal_on(f, 0, 1.36, .30, .30, cell, 0, .020, "mikro")
+    g.toy("sasiad", *f.P(0, 1.15, .04), 0 if f.n[2] > 0 else 180, (.95, 1.9, .12))
     p = f.P(0, 0, .30)
     g.soft_hexa([[[V(p[0] + a, p[1] + b, p[2] + d) for d in (-.17, .17)] for b in (0, .014)] for a in (-.30, .30)], ("@tk_szary", "@tk_musztarda", "@tk_granat")[seed % 3], b=.004)
     if seed % 2:                                                                    # paczki, które nie weszły do środka
@@ -788,6 +790,10 @@ def sculptor(g):
     import importlib.util
     import os
     import types
+    import sys
+    q = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "furniture")
+    if q not in sys.path:
+        sys.path.insert(0, q)         # build.py bierze stamtąd fix_faces, shapes...
     sp = importlib.util.spec_from_file_location("meble_build", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "furniture", "build.py"))
     b = importlib.util.module_from_spec(sp)
     sp.loader.exec_module(b)

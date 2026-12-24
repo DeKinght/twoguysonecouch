@@ -8,7 +8,8 @@
 [ext_resource type="PackedScene" path="res://assets/models/meble/mikrofala_retro.glb" id="6"]
 [ext_resource type="PackedScene" path="res://assets/models/meble/pralka_ladowana.glb" id="7"]
 [ext_resource type="PackedScene" path="res://assets/models/meble/lodowka_retro.glb" id="8"]
-[ext_resource type="Script" path="res://scripts/houses/item_slot.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/houses/house_toy.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/houses/item_slot.gd" id="10"]
 [ext_resource type="Script" path="res://scripts/houses/crusher.gd" id="crush"]
 
 [sub_resource type="BoxShape3D" id="b0"]
@@ -456,6 +457,43 @@ script = ExtResource("5")
 model = ExtResource("8")
 model_scale = 1.0
 
+[node name="Zabawka1" type="StaticBody3D" parent="Shell" unique_id=2059185916]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.42, 1.14, 1.26)
+script = ExtResource("9")
+kind = "swiatlo"
+size = Vector3(0.22, 0.24, 0.1)
+lamps = PackedStringArray("LampaBiuroZlom")
+
+[node name="Zabawka2" type="StaticBody3D" parent="Shell" unique_id=1672871750]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.25, 0.35, -1.22)
+script = ExtResource("9")
+kind = "pies"
+size = Vector3(0.95, 0.6, 0.3)
+
+[node name="Zabawka3" type="StaticBody3D" parent="Shell" unique_id=347262928]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.75, -1.1)
+script = ExtResource("9")
+kind = "klakson"
+size = Vector3(1.2, 0.5, 0.3)
+
+[node name="Zabawka4" type="StaticBody3D" parent="Shell" unique_id=181820019]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.4, 0.75, -0.95)
+script = ExtResource("9")
+kind = "klakson"
+size = Vector3(1.2, 0.5, 0.3)
+
+[node name="Zabawka5" type="StaticBody3D" parent="Shell" unique_id=2110876389]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -5.31, 1.46, 3.12)
+script = ExtResource("9")
+kind = "telefon"
+size = Vector3(0.24, 0.34, 0.2)
+
+[node name="Zabawka6" type="StaticBody3D" parent="Shell" unique_id=1691892575]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -8.59, 1.54, 1.7)
+script = ExtResource("9")
+kind = "radio"
+size = Vector3(0.5, 0.3, 0.2)
+
 [node name="Zgniatarka" type="Node3D" parent="Shell" unique_id=71570001]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.0, 0.04, 2.15)
 script = ExtResource("crush")
@@ -474,36 +512,36 @@ shape = SubResource("b53")
 
 [node name="Biurko" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=576000831]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.55, 0.04, 2.35)
-script = ExtResource("9")
+script = ExtResource("10")
 kind = "biurko_drewniane"
 
 [node name="KrzesloSzefa" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=931032695]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.55, 0.04, 1.62)
-script = ExtResource("9")
+script = ExtResource("10")
 kind = "fotel_biurowy"
 
 [node name="Kasa" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=2117940546]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.55, 0.04, 2.35)
-script = ExtResource("9")
+script = ExtResource("10")
 kind = "m_maszyna_pisania"
 support = NodePath("../Biurko")
 
 [node name="Kanapa" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1658593820]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.95, 0.04, 3.65)
-script = ExtResource("9")
+script = ExtResource("10")
 kind = "m_chesterfield"
 
 [node name="Akta" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1398195767]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -5.74, 0.04, 2.62)
-script = ExtResource("9")
+script = ExtResource("10")
 kind = "szafka_na_dokumenty"
 
 [node name="Kwiat" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=2030397892]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.3, 0.04, 1.55)
-script = ExtResource("9")
+script = ExtResource("10")
 kind = "roslina_doniczkowa"
 
 [node name="Gasnica" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1520889154]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.42, 0.04, 3.45)
-script = ExtResource("9")
+script = ExtResource("10")
 kind = "gasnica"

@@ -211,6 +211,10 @@ class Walk(Geo):
         self.shells = []       # bryły zewnętrzne do kolizji
         self.uvrot = False
         self.mission = {}      # pola JobHouse z grupy Zlecenie
+        self.rooms = []        # (narys, podłoga, sufit) - dla wystroju (dressing.py)
+        self.open_sides = []
+        self.toys = []         # rzeczy na E (scripts/houses/house_toy.gd)
+        self.switches = []     # włączniki światła: (oś, c, strona, a, y)
 
     # --- siatka ---
     def poly(self, pts, slot, hint=None, l="b", rnd=0.0, uv2=None, normals=None):
@@ -300,7 +304,9 @@ class Walk(Geo):
         holes = prostokąty (x0, x1, z0, z1, "f"/"c") wycięte z podłogi / sufitu, lower = (wysokość, slot) płytek od dołu."""
         area = sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1] for i in range(len(pts)))
         P_ = pts if area > 0 else pts[::-1]
+        self.rooms.append(([tuple(p) for p in pts], y0, y1))
         walls = walls or {}
+        self.open_sides.append({i for i, q in walls.items() if q is None})       # bok bez ściany: nic na nim nie wisi
         for i in range(len(P_)):
             a, b = P_[i], P_[(i + 1) % len(P_)]
             w = walls.get(i, wall)
@@ -523,6 +529,7 @@ class Walk(Geo):
         return Facade(self, V(c, 0, a) if ax == "x" else V(a, 0, c), V(side, 0, 0) if ax == "x" else V(0, 0, side), 1, 0, 1, "@listwa_biala")
 
     def switch(self, ax, c, side, a, y, n=1):
+        self.switches.append((ax, c, side, a, y))
         f = self.on_wall(ax, c, side, a)
         F.rb(f, -.04 * n, .04 * n, y + 1.06, y + 1.14, 0, .010, "@listwa_biala", .004)
         for i in range(n):
@@ -566,8 +573,15 @@ class Walk(Geo):
         """Miejsce na mebel (ItemSlot): yaw w stopniach, 0 = przodem do +Z (tył domu)."""
         self.slots.append((name, kind, x, y, z, yaw, support, only))
 
+    def toy(self, kind, x, y, z, yaw=0.0, size=(.3, .3, .3), model=None, lamps=(), say=None):
+        """Rzecz do zabawy na E: środek pola do celowania w (x, y, z), przód = +Z po obrocie yaw [stopnie]."""
+        self.toys.append((kind, x, y, z, yaw, size, model, lamps, say))
+
     # --- zapis ---
     def write(self, path):
+        if self.rooms:
+            import dressing
+            dressing.apply(self)
         bin_, views, accs, meshes, nodes, mats = b"", [], [], [], [], []
 
         def acc(arr, ctype, typ, target, mm=False):
@@ -667,6 +681,10 @@ class Walk(Geo):
             node(n, "OmniLight3D", "Shell", xf(x, y, z) + f"light_color = Color({c[0]}, {c[1]}, {c[2]}, 1)\nlight_energy = {e}\nomni_range = {r}\nomni_attenuation = 1.1\n")
         for n, sc, x, y, z, yaw, k, col in self.props:
             node(n, "StaticBody3D", "Shell", xf(x, y, z, math.radians(yaw)) + f'script = {S("res://scripts/levels/static_prop.gd")}\nmodel = {res("PackedScene", sc)}\nmodel_scale = {k}\n' + ("" if col else "collide = false\n"))
+        for i, (kind, x, y, z, yaw, size, model, lamps, say) in enumerate(self.toys):
+            node(f"Zabawka{i + 1}", "StaticBody3D", "Shell", xf(x, y, z, math.radians(yaw)) + f'script = {S("res://scripts/houses/house_toy.gd")}\nkind = "{kind}"\nsize = Vector3({", ".join(f"{v:.3g}" for v in size)})\n'
+                 + (f'model = {res("PackedScene", f"{DOOR_DIR}{model}.glb")}\n' if model else "") + (f'lamps = PackedStringArray({", ".join(json.dumps(q) for q in lamps)})\n' if lamps else "")
+                 + (f'say = PackedStringArray({", ".join(json.dumps(q, ensure_ascii=False) for q in say)})\n' if say else ""))
         nodes += extra
         node("DeliveryZone", "Area3D", ".")
         for i, (x0, x1, y0, y1, z0, z1) in enumerate(self.zones):

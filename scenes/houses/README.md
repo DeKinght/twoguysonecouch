@@ -80,3 +80,22 @@ Liczby są w `scripts/jobs/job_board.gd` (stałe na górze) i `scripts/jobs/job_
 
 Dopisz go w `scripts/houses/item_catalog.gd` (`KINDS`) **oraz** do listy `@export_enum`
 w `scripts/houses/item_slot.gd` - ta sama nazwa w obu miejscach.
+
+## Wystrój i zabawki (domy ze zleceń)
+
+Domy ze zleceń powstają z generatora (`tools/buildings/missions*.py`), a ich **wystrój** z osobnych plików:
+
+- `tools/buildings/dressing.py` - co jest w którym domu (obrazy, zasłony, neony, murale, rzeczy pod sufitem, zabawki),
+- `tools/buildings/dresskit.py` - klocki i szukanie wolnego miejsca: element sam omija okna, drzwi, meble stałe i rzeczy klienta
+  (wymiary w `item_sizes.json`; po dodaniu nowych rzeczy odśwież je z `ItemCatalog`),
+- `tools/textures/dressing_art.py` - arkusze `obrazy`, `plansze`, `dywany` (4 x 4 pola),
+- `scripts/houses/house_toy.gd` - rzeczy do zabawy na E (worek, koło pivotów, organy, drzwi sąsiada, włączniki światła...);
+  nowy rodzaj = wpis w `KINDS` i `toy_on(...)` / `d.g.toy(...)` w `dressing.py`; dźwięki: `tools/audio/house_toys.py`.
+
+Zasady: wystrój wisi albo leży płasko (nie blokuje drogi i nie udaje rzeczy do wyniesienia), a każdy dom ma co najmniej trzy zabawki.
+
+    python tools/buildings/dressing.py            # ruchome części zabawek (zab_*.glb)
+    python tools/buildings/missions.py <dom>      # model i scena domu, potem import w Godocie
+
+Sprawdzanie: `house_toy_check` (czy zabawki da się dosięgnąć i użyć), `house_door_check`, `house_step_check`, `house_nav_check`,
+`house_items_check`; oglądanie: `interior_tour` (wszystkie pokoje z oczu gracza) i `toy_view`.

@@ -140,6 +140,13 @@ func _run() -> void:
 	await _until(func() -> bool: return door.is_open, 8.0)
 	await _sec(1.0)
 	_check("drzwi otwarte przez klienta, strona %d" % int(door.swing), door.is_open)
+	# Rzecz do zabawy w domu: gość gasi światło, u obu gasną te same lampy.
+	var toy: HouseToy = level.world.pickup_house.find_children("*", "HouseToy", true, false).filter(func(n: Node) -> bool: return (n as HouseToy).kind == "swiatlo")[0]
+	if not host:
+		toy.interact()
+	await _until(func() -> bool: return toy.off, 8.0)
+	var lamp := toy.get_parent().get_node(NodePath(toy.lamps[0])) as OmniLight3D
+	_check("światło zgaszone przez gościa u obu", toy.off and not lamp.visible)
 	# Siedziba: gość siada na kanapie i rzuca piłką - widzi to też host.
 	var sofa: HqGadget = level.get_node("OfficeRoom").get_children().filter(func(n: Node) -> bool: return n is HqGadget and (n as HqGadget).kind == "kanapa")[0]
 	if not host:

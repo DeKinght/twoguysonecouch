@@ -21,7 +21,8 @@ func _ready() -> void:
 	nav.build(house)
 	for i in 5:
 		await get_tree().physics_frame
-	for i in 120:          # serwer nawigacji liczy mapę w tle
+	var t0: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 12000:          # serwer nawigacji liczy mapę w tle, w swoim tempie (nie w klatkach)
 		if NavigationServer3D.map_get_path(nav.map, Vector3(0, 0, -7), Vector3(0, 0, -6), true).size() > 0:
 			break
 		await get_tree().physics_frame

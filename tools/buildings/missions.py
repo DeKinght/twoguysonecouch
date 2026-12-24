@@ -240,6 +240,7 @@ def toilet(g, name, x, y, z, yaw):
     a = math.radians(yaw)
     cx, cz = x + math.sin(a) * .10, z + math.cos(a) * .10
     F.lathe(g, (cx, y + .245, cz), (0, 1, 0), [(.125, 0), (0, .001)], "@lustro", 18)
+    g.toy("spluczka", x, y + .42, z, yaw, (.42, .75, .62))
 
 
 def mirror(g, ax, c, side, a, y, w, h):

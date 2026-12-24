@@ -114,7 +114,7 @@ def truss(g, x, z0, z1, y, h=.55, slot="@stal"):
 def hall_lamp(g, name, x, z, c, y, e=2.2, r=7.5, col=(1, .90, .74)):
     """Przemysłowy klosz na pręcie."""
     F.sweep(g, [V(x, c, z), V(x, y + .22, z)], .012, "@stal", 8)
-    F.lathe(g, (x, y, z), (0, 1, 0), [(.26, 0), (.265, .012), (.17, .13), (.07, .19), (.06, .26), (0, .27)], "@tk_zielen", 26)
+    F.lathe(g, (x, y, z), (0, 1, 0), [(.26, 0), (.265, .012), (.17, .13), (.07, .19), (.06, .26), (0, .27)], "@emalia", 26)
     F.lathe(g, (x, y + .012, z), (0, 1, 0), [(.245, 0), (.12, .06), (0, .065)], "@klosz", 26)
     F.lathe(g, (x, y - .02, z), (0, 1, 0), [(0, 0), (.055, .01), (.065, .06), (0, .08)], "@swiatlo", 16)
     g.lamps.append((name, x, y - .25, z, e, r, col))

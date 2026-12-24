@@ -78,6 +78,8 @@ func _add_shadow(visual: Node3D, parts: Array, key: String, inside: bool) -> voi
 		for mi: MeshInstance3D in parts:
 			for i in mi.mesh.get_surface_count():
 				var mat := mi.get_active_material(i) as BaseMaterial3D
+				if mat != null and mat.emission_enabled:
+					continue   # abażur i żarówka: bez tego nad każdą lampą był na suficie czarny krąg
 				if mat == null or mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
 					st.append_from(mi.mesh, i, to_visual * mi.global_transform)
 		var plain := StandardMaterial3D.new()
