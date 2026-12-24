@@ -36,8 +36,8 @@ const TARGET_SHIFT: float = 4.5
 const TARGET_SHIFT_HALF: float = 3.0
 ## Domy mają drzwi na wzrost postaci (WorldGenerator.DOOR_MIN_H) - są duże, więc zwykle
 ## stoją na działce na dwa moduły wzdłuż ulicy.
-const PAIR_CHANCE: float = 0.85
-const ORCHARD_CHANCE: float = 0.06
+const PAIR_CHANCE: float = 0.25
+const ORCHARD_CHANCE: float = 0.02
 const L0: float = 2.0                      ## długość nominalna przęsła
 
 const C_SIDEWALK := Color(0.63, 0.63, 0.61)
@@ -245,7 +245,7 @@ func build_sidewalks() -> void:
 	keys.sort()
 	for m: Vector2i in keys:
 		var t: int = gen._type[m]
-		if not (t == WorldGenerator.BUILDING or t == WorldGenerator.TARGET or t == WorldGenerator.PARK):
+		if not t in [WorldGenerator.BUILDING, WorldGenerator.TARGET, WorldGenerator.PARK, WorldGenerator.PASSAGE, WorldGenerator.SLOPE, WorldGenerator.SQUARE]:
 			continue
 		# Śródmieście i dzielnica przemysłowa (też działki zakładów) - tam, gdzie generator
 		# zarejestrował chodnik.

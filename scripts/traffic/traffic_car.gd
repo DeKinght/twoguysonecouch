@@ -454,7 +454,11 @@ func _enter_shock(duration: float) -> void:
 
 
 func _grounded() -> bool:
-	return global_basis.y.y > 0.75 and global_position.y < 0.8
+	return global_basis.y.y > 0.75 and _above_ground() < 0.8
+
+
+func _above_ground() -> float:
+	return global_position.y - manager.gen.ground_y(global_position)
 
 
 func _drive(delta: float) -> void:
@@ -462,7 +466,7 @@ func _drive(delta: float) -> void:
 	steer = move_toward(steer, target_steer, delta * 4.0)
 	var v: Vector3 = linear_velocity
 	if not _grounded():
-		if global_position.y < 1.6:  # leży na boku albo na dachu - szoruje o jezdnię
+		if _above_ground() < 1.6:  # leży na boku albo na dachu - szoruje o jezdnię
 			var hv := Vector3(v.x, 0.0, v.z)
 			apply_central_force(-hv.limit_length(1.0) * 6.0 * mass)
 		return
@@ -480,7 +484,9 @@ func _drive(delta: float) -> void:
 	var acc := Vector2(a_long, a_lat)
 	if acc.length() > grip:
 		acc = acc.normalized() * grip  # koło tarcia: hamując mocno, słabiej trzymamy tor
-	apply_central_force((f * acc.x + lat * acc.y) * mass)
+	# Na podjeździe opony trzymają auto na zboczu (kolizja jest śliska - bez tego zjeżdżałoby bokiem i w tył).
+	var hill: Vector2 = manager.gen.terrain.gradient(Vector2(global_position.x, global_position.z))
+	apply_central_force((f * acc.x + lat * acc.y + Vector3(hill.x, 0.0, hill.y) * G / (1.0 + hill.length_squared())) * mass)
 	# Obrót: w poślizgu (duża prędkość boczna) kierownica prawie nic nie daje.
 	var control: float = clampf(1.0 - (absf(vl) - 1.5) / 4.0, 0.1, 1.0)
 	var w_target: float = vf * tan(steer) / wheelbase

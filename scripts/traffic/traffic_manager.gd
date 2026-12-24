@@ -23,6 +23,7 @@ extends Node3D
 
 const SCALE: float = 1.35         ## modele NpcCars: sedan 2,8 j. -> 3,8 m (2 m szerokości)
 const LANE: float = 1.45          ## oś pasa od osi jezdni (ruch prawostronny)
+const CURVE_G: float = 3.4        ## przyspieszenie boczne, z jakim auta biorą łuki [m/s2]
 const HALF: float = WorldGenerator.M * 0.5
 const SNAP_INTERVAL: float = 1.0 / 15.0
 const RENDER_DELAY: float = 0.12
@@ -150,7 +151,8 @@ func _build_network() -> void:
 		if mask == 0:
 			continue
 		_mask[m] = mask
-		if mask == (WorldGenerator.N | WorldGenerator.S) or mask == (WorldGenerator.E | WorldGenerator.W):
+		if (mask == (WorldGenerator.N | WorldGenerator.S) or mask == (WorldGenerator.E | WorldGenerator.W)) \
+				and not gen.curves.at.has(m) and gen.terrain.is_flat(m):
 			_spawnable.append(m)
 
 
@@ -206,7 +208,10 @@ func make_leg(m: Vector2i, din: int, dout: int, center := Vector3.INF) -> Dictio
 	var b: Vector3 = c + t_out * HALF + r_out * LANE
 	var pts := PackedVector3Array()
 	var limit: float = INF
-	if din == dout:
+	if center == Vector3.INF and gen.curves.at.has(m) and dout != opposite(din):   # łuk: oś z RoadCurves
+		pts = gen.curves.leg_points(m, din, LANE)
+		limit = sqrt(CURVE_G * gen.curves.radius(m))
+	elif din == dout:
 		for k in 4:
 			pts.append(a.lerp(b, k / 3.0))
 	elif dout == opposite(din):

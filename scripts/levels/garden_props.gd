@@ -68,6 +68,10 @@ var _leaf_mat: StandardMaterial3D
 var _leaf_mesh: BoxMesh
 
 
+## Wysokość ziemi w punkcie (WorldGenerator.ground_y).
+var ground: Callable
+
+
 func define(type: String, parts: Array, kind: int, box: AABB, mass: float = 10.0, fade: float = 110.0,
 		solid: bool = true, slow: float = 0.97, label: String = "Rzecz") -> void:
 	types[type] = {"parts": parts, "kind": kind, "box": box, "mass": mass, "fade": fade,
@@ -84,6 +88,8 @@ func has_type(type: String) -> bool:
 func add(type: String, t: Transform3D, shape: AABB = AABB(), hit_r: float = -1.0) -> void:
 	if not types.has(type):
 		return
+	if ground.is_valid():
+		t.origin.y += float(ground.call(t.origin))
 	var spec: Dictionary = types[type]
 	var s: float = t.basis.get_scale().x
 	if not shape.has_volume():

@@ -124,7 +124,7 @@ func street(m: Vector2i, along_x: bool, busy: Array, calm: bool, lamp_side: floa
 	for side: float in [-1.0, 1.0]:
 		var n: Vector2i = m + (Vector2i(0, int(side)) if along_x else Vector2i(int(side), 0))
 		var typ: int = gen._type.get(n, WorldGenerator.EMPTY)
-		if side in busy or not typ in [WorldGenerator.BUILDING, WorldGenerator.PARK]:
+		if side in busy or not typ in [WorldGenerator.BUILDING, WorldGenerator.PARK, WorldGenerator.SQUARE]:
 			continue
 		var district: int = gen._district_of(n)
 		var out: Vector3 = perp * side

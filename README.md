@@ -387,12 +387,24 @@ i odkomentować „Kręgle Na Chodniku” w katalogu.
 ## Generator miasta (`scripts/levels/world_generator.gd`)
 Po przyjęciu zlecenia na komputerze host losuje ziarno (`JobComputer.world_seed`) i rozsyła je graczom - każdy
 buduje identyczne miasto wokół Siedziby. Siatka modułów 9 x 9 m (kafel drogi = budynek z podstawą):
-linie ulic co 36/45/54 m, 4 przecznice w każdą stronę; losowo usuwane odcinki ulic (sieć zawsze spójna, bez
+linie ulic co 36 albo 45 m, 11 przecznic w każdą stronę; losowo usuwane odcinki ulic (sieć zawsze spójna, bez
 ślepych uliczek); kafle skrzyżowań dobierane do wylotów; budynki frontem do ulic, w głębi kwartałów parki
 i parkingi; obrzeże zabudowane wysokimi budynkami + niewidzialne ściany. Kwartał Siedziby (27 x 18 m, sam
 budynek z podjazdem) jest zawsze otoczony ulicami, wjazd do garażu łączy się z ulicą przy x = -14,5; wokół
 działki ceglany murek tuż przy chodnikach, z przerwą na wjazd (`scripts/levels/hq_fence.gd`, stoi też przed zleceniem). Dom docelowy (z meblami do zabrania) w losowym kwartale >110 m od Siedziby,
 wskazywany na kompasie w HUD-zie. Modele rysowane przez MultiMesh (kilkadziesiąt węzłów zamiast tysięcy).
+
+### Teren, zakręty, przejścia, place
+Generator planuje miasto na płasko, a wspólne funkcje stawiania (`_add`, `_merge_box`, `_box_collider`, latarnie, płoty, chodniki) na końcu
+dodają wysokość ziemi (`ground_y`). Współrzędne w planowaniu mają więc y liczone od ziemi.
+- **Wysokości** (`city_terrain.gd`): skrzyżowania mają poziomy co 4 m, ulica między różnymi poziomami to podjazd. Siedziba, skraj miasta, łuki
+  i skrzyżowania są płaskie. Domy przy podjazdach stoją na tarasach z fundamentem i schodkami (`city_slopes.gd`), reszta stoku to skarpy.
+- **Zakręty** (`road_curves.gd`): łuki 13,5 i 22,5 m w miejscu skrzyżowań z dwoma wylotami oraz esy. Moduły łuku mają wyloty jak zwykły
+  kafel, więc ruch uliczny ich nie odróżnia; oś jezdni daje `leg_points`. Kafel `ulica_pas` jest wyginany w `sweep`.
+- **Przejścia** (`city_passages.gd`): schody na skarpie, budowa ze skocznią, park, zaułek - przejezdne busem skróty przez kwartał.
+- **Place** (`city_squares.gd`): rynek, park, boisko - całe kwartały bez domów.
+- Test: `terrain_check.tscn -- <ziarno>`; `-- bus <ziarno>` jeździ busem po podjazdach, schodach i skoczni;
+  `-- plan <katalog> <ziarno>` rysuje mapkę bez karty graficznej; `-- foto <katalog> <ziarno> schody podjazd2 luk es plac ...` robi zdjęcia.
 
 ### Budynki tła (`tools/buildings/`)
 81 modeli (25 domów, 33 budynki śródmieścia, 17 zakładowych, altanki, portiernia, kominy) robi generator w Pythonie

@@ -58,6 +58,12 @@ func _city(world_seed: int) -> Array:
 			var r: Rect2 = gen._module_rect(m).grow(0.0 if BuildingCatalog.DATA[out[i][0]]["kind"] in ["shed", "gate"] else 1.2)
 			if r.get_center().distance_to(out[i][1][0]) > 30.0:
 				continue
+			if gen.curves.at.has(m):   # łuk: liczy się odległość od osi jezdni, nie cały moduł
+				for p: Vector2 in out[i][1]:
+					if gen.curves.distance(p) < WorldGenerator.M * 0.5 + 0.9:
+						problems.append("%s stoi na łuku ulicy %s" % [out[i][0], p])
+						break
+				continue
 			var area: float = 0.0
 			for poly: PackedVector2Array in Geometry2D.intersect_polygons(out[i][1], PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])):
 				area += _area(poly)

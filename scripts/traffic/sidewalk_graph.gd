@@ -26,6 +26,7 @@ var crossing: Dictionary = {}
 ## Węzeł przy krawężniku -> [moduł z pasami, węzeł po drugiej stronie jezdni].
 var curb: Dictionary = {}
 var _keys: Dictionary = {}
+var _ground: Callable          ## WorldGenerator.ground_y
 
 
 func size() -> int:
@@ -41,6 +42,7 @@ func is_crossing(a: int, b: int) -> bool:
 
 
 func build(gen: WorldGenerator) -> void:
+	_ground = gen.ground_y
 	var ways: Dictionary = gen.walkways
 	var keys: Array = ways.keys()
 	keys.sort()
@@ -179,7 +181,7 @@ func _node(key: String, p: Vector3) -> int:
 	if _keys.has(key):
 		return _keys[key]
 	var i: int = pos.size()
-	pos.append(Vector3(p.x, 0.0, p.z))
+	pos.append(Vector3(p.x, _ground.call(p) if _ground.is_valid() else 0.0, p.z))
 	adj.append([])
 	_keys[key] = i
 	return i

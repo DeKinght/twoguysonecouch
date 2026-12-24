@@ -413,7 +413,23 @@ def plotek(name):
 
 
 R = "flat"
-MODELS = [("ulica_a", lambda n: ulica(n, "prosta"), R), ("ulica_b", lambda n: ulica(n, "prosta", [("g", K - .22, 1.6), ("g", .22 - K, -2.2)]), R),
+def pas(name):
+    """Prosty kafel z gęstym podziałem wzdłuż (co 1 m): gra wygina go w łuki i podjazdy (scripts/levels/road_curves.gd)."""
+    g = Decor(name)
+    g.road = True
+    cuts, across = np.linspace(-4.5, 4.5, 10), [-4.5, -1.5, 1.5, 4.5]
+    uv = lambda x, z: ((x + 4.5) / 9, (z + 4.5) / 9)
+    for z0, z1 in zip(cuts, cuts[1:]):
+        for x0, x1 in zip(across, across[1:]):
+            g.poly([V(x0, 0, z0), V(x0, 0, z1), V(x1, 0, z1), V(x1, 0, z0)], "black", V(0, 1, 0), rnd=.5 / 8, uv2=[uv(x0, z0), uv(x0, z1), uv(x1, z1), uv(x1, z0)])
+    for s in (1, -1):
+        e = curb(g, [(s * K, s * z) for z in cuts[::-1]])
+        for a, b in zip(e, e[1:]):
+            pave(g, [a, b, (s * 4.5, TOP, b[2]), (s * 4.5, TOP, a[2])])
+    return g
+
+
+MODELS = [("ulica_pas", pas, R), ("ulica_a", lambda n: ulica(n, "prosta"), R), ("ulica_b", lambda n: ulica(n, "prosta", [("g", K - .22, 1.6), ("g", .22 - K, -2.2)]), R),
           ("ulica_c", lambda n: ulica(n, "prosta", [("m", 1.4, -1.7)]), R), ("ulica_pasy", lambda n: ulica(n, "pasy", [("g", K - .22, 3.2), ("g", .22 - K, 3.2)]), R),
           ("ulica_zakret", lambda n: ulica(n, "zakret", [("m", -1.3, 1.5)]), R), ("ulica_t", lambda n: ulica(n, "t", [("m", 1.2, .9), ("g", .22 - K, 2.4)]), R),
           ("ulica_krzyz", lambda n: ulica(n, "krzyz", [("m", -1.1, 1.3), ("m", 1.5, -.9)]), R),

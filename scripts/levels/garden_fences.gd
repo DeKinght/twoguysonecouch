@@ -54,6 +54,10 @@ var _extents: Dictionary = {}
 var _leaf_mat: StandardMaterial3D
 
 
+## Wysokość ziemi w punkcie (WorldGenerator.ground_y).
+var ground: Callable
+
+
 func define(type: String, parts: Array, l0: float, height: float, break_kmh: float, slow: float,
 		style: int = Style.TIP, thick: float = THICK) -> void:
 	types[type] = {"parts": parts, "l0": l0, "h": height, "speed": break_kmh / 3.6, "slow": slow,
@@ -63,7 +67,8 @@ func define(type: String, parts: Array, l0: float, height: float, break_kmh: flo
 func add(type: String, a: Vector3, b: Vector3) -> void:
 	if not types.has(type) or a.distance_to(b) < 0.25:
 		return
-	panels.append([type, Vector3(a.x, 0.0, a.z), Vector3(b.x, 0.0, b.z)])
+	var y: float = ground.call((a + b) * 0.5) if ground.is_valid() else 0.0
+	panels.append([type, Vector3(a.x, y, a.z), Vector3(b.x, y, b.z)])
 
 
 ## Ciąg przęseł od a do b (równe, nie dłuższe niż `max_len`).
