@@ -107,7 +107,8 @@ def _can(h=520):
     return (path(f"M{-w*.42} {y}H{w*.42}L{w*.5} {y+h*.09}V{y+h*.91}L{w*.42} {y+h}H{-w*.42}L{-w*.5} {y+h*.91}V{y+h*.09}Z", grad("#a80f1c", ("#f03a34", .22), ("#ff8f78", .34), ("#e2242c", .5), "#8c0c1a", a=0), INK, 16) +
             path(f"M{-w*.5} {y+h*.09}H{w*.5}L{w*.42} {y}H{-w*.42}Z", "#d9dee2", INK, 12) + path(f"M{-w*.5} {y+h*.91}H{w*.5}L{w*.42} {y+h}H{-w*.42}Z", "#aab3ba", INK, 12) +
             path(f"M{-w*.5} {h*.16}C{-w*.2} {h*.02} {w*.15} {h*.34} {w*.5} {h*.14}V{h*.24}C{w*.15} {h*.44} {-w*.2} {h*.12} {-w*.5} {h*.26}Z", "#ffd21f", INK, 8) +
-            g(text("Regret", h * .18, "pismo", WHITE, [(h * .035, INK)]), 0, -h * .10, -10) + g(text("COLA", h * .09, "gruby", "#ffd21f", [(h * .02, INK)], gap=4), 0, h * .02, -10))
+            g(text("Regret", h * .18, "pismo", WHITE, [(h * .035, INK)]), 0, -h * .10, -10) + g(text("COLA", h * .09, "gruby", "#ffd21f", [(h * .02, INK)], gap=4), 0, h * .02, -10) +
+            path(f"M{-w*.34} {y+h*.14}V{y+h*.86}", st=WHITE, sw=h * .022, extra='opacity=".65"') + "".join(circ(round(w * u), round(h * v), round(h * q), "#ffffff", extra='opacity=".75"') + circ(round(w * u + h * q * .25), round(h * v + h * q * .3), round(h * q * .7), "#f03a34", extra='opacity=".55"') for u, v, q in ((.30, -.32, .016), (.38, -.20, .022), (.24, -.05, .012), (.41, .02, .015), (-.18, .36, .018), (.10, .33, .013), (.33, .37, .021), (-.40, .30, .012), (.18, -.36, .011))))
 
 
 def pigwa(s):
@@ -637,9 +638,11 @@ def _seigaiha(w, h, q=70):
 def fala(s):
     b = rect(0, 0, W, H, grad("#f3c48a", "#f7e3bd", "#f6efdc")) + circ(1300, 300, 190, "#d8402c")
     b += "".join(rect(x, y, w, 20, SEA[4], 10, "#d9a86a", 5) for x, y, w in ((1090, 330, 300), (1180, 372, 330), (200, 150, 260), (120, 196, 200)))
+    b += path("M330 700L690 330C716 306 760 304 790 330L1150 700Z", "#6d93ad", SEA[0], 13) + path("M580 443L690 330C716 306 760 304 790 330L900 443L842 420L806 470L760 418L716 474L672 420L630 466Z", SEA[4], SEA[0], 9)
+    b += "".join(rect(x, y, w, 22, SEA[4], 11, "#d9a86a", 5) for x, y, w in ((330, 520, 330), (820, 560, 300), (1960, 70, 0)) if w)
     b += _wave([(-40, 640), ((200, 560), (420, 720), (700, 640)), ((900, 580), (1100, 700), (1300, 640)), ((1600, 560), (1900, 640), (2600, 560))], 1300, 3, 32, 4)
     big = [(1130, 1010), ((1330, 930), (1480, 800), (1560, 640)), ((1650, 440), (1760, 330), (1700, 190)), ((1690, 160), (1640, 150), (1560, 200)), ((1660, 40), (1880, 10), (2100, 70)), ((2300, 130), (2440, 110), (2620, 40))]
-    s.bg(b + _wave(big, 1300, 7, 50, 7) + _wave([(-40, 830), ((240, 760), (460, 900), (760, 830)), ((960, 780), (1250, 930), (1500, 850)), ((1800, 780), (2100, 930), (2620, 800))], 1300, 5, 36, 5))
+    s.bg(b + g(sofa(ink=SEA[0]), 1190, 600, 13, .62) + _wave(big, 1300, 7, 50, 7) + _wave([(-40, 830), ((240, 760), (460, 900), (760, 830)), ((960, 780), (1250, 930), (1500, 850)), ((1800, 780), (2100, 930), (2620, 800))], 1300, 5, 36, 5))
 
 
 def fala_T():
@@ -756,7 +759,7 @@ def naklejki_B():
 def chomik(s):
     r = random.Random(6)
     pines = lambda y, hh, c, q: "".join(g(path(f"M0 {-hh}L{hh*.12} {-hh*.70}H{hh*.06}L{hh*.19} {-hh*.42}H{hh*.10}L{hh*.27} {-hh*.12}H{hh*.03}V0H{-hh*.03}V{-hh*.12}H{-hh*.27}L{-hh*.10} {-hh*.42}H{-hh*.19}L{-hh*.06} {-hh*.70}H{-hh*.12}Z", c), x, y, 0, r.uniform(.8, 1.2)) for x in range(980, 2580, q))
-    b = rect(964, 0, 1600, H, grad("#0a0f3a", "#2a2f8c", "#7a4fc0")) + "".join(circ(r.randint(964, W), r.randint(0, 560), r.choice((2, 3, 5)), WHITE) for _ in range(150))
+    b = rect(964, 0, 1600, H, grad("#0a0f3a", "#2a2f8c", "#7a4fc0")) + "".join(circ(r.randint(964, W), r.randint(0, 560), r.choice((2, 3, 5)), WHITE) for _ in range(150)) + "".join(path(f"M964 {y}C1300 {y-150} 1600 {y+120} 1960 {y-40}S2400 {y-140} 2560 {y-20}V{y+110}C2400 {y+10} 2200 {y+180} 1960 {y+100}S1300 {y-10} 964 {y+140}Z", c, extra='opacity=".26"') for y, c in ((130, "#3affc0"), (230, "#6ff3ff"), (330, "#c07aff")))
     b += circ(2030, 330, 440, glow("#cfe0ff90", "#cfe0ff00")) + circ(2030, 330, 265, grad("#ffffff", "#bcd0ff")) + "".join(circ(x, y, q, "#a4bbf0", extra='opacity=".7"') for x, y, q in ((1930, 250, 50), (2110, 220, 30), (2140, 410, 58), (1960, 440, 28), (2040, 330, 20)))
     b += path("M964 640L1180 420L1330 560L1560 380L1760 600L2060 470L2300 620L2560 450V1208H964Z", "#1c2468") + path("M1180 420L1115 486L1150 478L1175 502L1200 470L1225 462ZM1560 380L1491 434L1530 428L1560 456L1590 430L1620 446Z", "#e6eeff") + rect(964, 795, 1600, 420, "#121a4c") + pines(800, 230, "#121a4c", 76) + pines(1010, 330, "#080c26", 118)
     b += path("M964 1208V740C1150 690 1330 700 1500 770C1620 830 1700 900 1720 1208Z", "#05071a")
@@ -1099,18 +1102,60 @@ def pizza_B():
 RED, BLUE, OLD = "#c4202e", "#1d2f66", "#f7f1e3"
 
 
-def _feather(L, w, f, ink=INK):
-    return path(f"M0 0C{w*.7} {-L*.25} {w*.75} {-L*.75} {w*.12} {-L}C{-w*.6} {-L*.8} {-w*.7} {-L*.3} 0 0Z", f, ink, 9) + path(f"M0 {-L*.12}L{w*.08} {-L*.84}", st=ink, sw=4, extra='opacity=".5"')
+def _plume(L, w, tone, tip=False):
+    """Pióro w górę od (0, 0): światło z jednej strony, stosina, nacięcia."""
+    a, b, hi = tone
+    d = f"M{-w*.18:.0f} 0C{-w*.62:.0f} {-L*.25:.0f} {-w*.60:.0f} {-L*.72:.0f} {-w*.10:.0f} {-L:.0f}C{w*.42:.0f} {-L*.90:.0f} {w*.60:.0f} {-L*.45:.0f} {w*.22:.0f} 0Z"
+    out = path(d, a) + path(f"M0 0C{w*.05:.0f} {-L*.4:.0f} {w*.02:.0f} {-L*.8:.0f} {-w*.10:.0f} {-L:.0f}C{w*.42:.0f} {-L*.90:.0f} {w*.60:.0f} {-L*.45:.0f} {w*.22:.0f} 0Z", b)
+    if tip:
+        out += path(f"M{-w*.46:.0f} {-L*.80:.0f}Q{-w*.34:.0f} {-L*.94:.0f} {-w*.10:.0f} {-L:.0f}Q{w*.30:.0f} {-L*.93:.0f} {w*.44:.0f} {-L*.76:.0f}Q0 {-L*.88:.0f} {-w*.46:.0f} {-L*.80:.0f}Z", hi)
+    out += path(f"M0 {-L*.06:.0f}Q{w*.04:.0f} {-L*.5:.0f} {-w*.07:.0f} {-L*.94:.0f}", st=INK, sw=4, extra='opacity=".55"') + "".join(path(f"M{x*w:.0f} {-L*y:.0f}l{x*w*.5:.0f} {-L*.05:.0f}", st=INK, sw=5) for x, y in ((-.30, .42), (.30, .56)))
+    return out + path(d, "none", INK, 9)
 
 
-def _wing(k=1.0):
-    """Rozpostarte skrzydło w prawo od (0, 0)."""
+BROWN = (("#7a4724", "#552d14", "#b98352"), ("#8a5530", "#643819", "#c99560"), ("#a56a3a", "#7d4a22", "#d8a874"))
+
+
+def _spread():
+    """Prawe skrzydło uniesione: bark w (0, 0), nadgarstek w (250, -170)."""
     out = ""
+    for i in range(10):                                     # lotki od nadgarstka
+        t = i / 9; out += g(_plume(330 - 40 * abs(t - .35) - 70 * t, 74, BROWN[0], True), 262 - 26 * t, -168 + 40 * t, round(6 + 92 * t, 1))
+    for i in range(8):                                      # lotki wzdłuż ramienia
+        t = i / 7; out += g(_plume(236 - 40 * t, 72, BROWN[0], True), 236 - 200 * t, -130 + 120 * t, round(104 + 62 * t, 1))
     for i in range(9):
-        t = i / 8; out += g(_feather((470 - 150 * t) * k, 84 * k, ("#6a3d1e", "#7c4a26")[i % 2]), (60 + 200 * (1 - t)) * k, (-30 + 120 * t) * k, 34 + 78 * t)
-    for i in range(7):
-        t = i / 6; out += g(_feather((250 - 70 * t) * k, 72 * k, ("#99602f", "#a9703c")[i % 2]), (40 + 170 * (1 - t)) * k, (-30 + 110 * t) * k, 30 + 78 * t)
-    return out
+        t = i / 8; out += g(_plume(190 - 50 * t, 62, BROWN[1]), 256 - 30 * t, -170 + 30 * t, round(10 + 98 * t, 1))
+    for i in range(8):
+        t = i / 7; out += g(_plume(140 - 20 * t, 62, BROWN[1]), 226 - 200 * t, -136 + 122 * t, round(108 + 58 * t, 1))
+    for i in range(15):                                     # pokrywy
+        t = i / 14; x, y = 270 - 270 * t, -176 + 170 * t - 34 * math.sin(math.pi * t); out += g(_plume(82, 50, BROWN[2]), round(x), round(y), round(30 + 120 * t))
+    return out + path("M280 -178C250 -214 180 -200 120 -142S20 -40 -20 -20L-10 24C40 0 90 -60 140 -104S240 -140 276 -140Z", "#b87a45", INK, 10) + path("M262 -180C230 -196 180 -176 130 -128S50 -50 10 -26", st="#e0b27c", sw=9)
+
+
+def _claw(k=1):
+    """Łapa: podudzie z góry (0, -110), szpony zaciśnięte wokół (0, 0)."""
+    leg = path("M-26 -116L-20 -26H24L30 -116Z", "#f0b01e", INK, 10) + "".join(path(f"M-20 {y}q22 10 44 0", st="#b87408", sw=6) for y in (-96, -76, -56, -38))
+    toe = lambda x, r: g(path("M-15 -34C-26 -4 -22 26 -6 40C6 44 16 34 16 20V-34Z", "#f0b01e", INK, 9) + path("M-10 32C-14 56 2 74 20 78C14 60 18 46 14 28Z", "#22242c", INK, 6) + path("M-8 -20v26", st="#ffe08a", sw=6), x, 0, r)
+    return leg + toe(-30, 14) + toe(28, -12) + toe(-1, 0)
+
+
+def _shield_us(r):
+    d = f"M{-r*.8} {-r*.86}Q{-r*.4} {-r*.74} 0 {-r*.92}Q{r*.4} {-r*.74} {r*.8} {-r*.86}Q{r*.92} {-r*.2} {r*.70} {r*.32}Q{r*.46} {r*.80} 0 {r*1.08}Q{-r*.46} {r*.80} {-r*.70} {r*.32}Q{-r*.92} {-r*.2} {-r*.8} {-r*.86}Z"
+    ins = rect(-r, -r, 2 * r, 2.2 * r, OLD) + "".join(rect(round(-r * .9 + i * r * .2571), -r, round(r * .1286), 2.2 * r, RED) for i in range(8)) + rect(-r, -r, 2 * r, r * .72, BLUE)
+    ins += "".join(g(star(r * .10, OLD), round(x * r), round(y * r)) for x, y in ((-.6, -.62), (-.3, -.62), (0, -.66), (.3, -.62), (.6, -.62), (-.45, -.42), (-.15, -.44), (.15, -.44), (.45, -.42)))
+    return clip(ins + path(f"M{r*.1} {-r}H{r}V{r*1.1}H{-r*.1}Q{r*.5} {r*.2} {r*.1} {-r}Z", "#000", extra='opacity=".16"') + path(f"M{-r*.68} {-r*.7}Q{-r*.76} {-r*.1} {-r*.56} {r*.34}", st=WHITE, sw=r * .06, extra='opacity=".7"'), path(d, "#000")) + path(d, "none", INK, r * .15) + path(d, "none", "#e8b93a", r * .07)
+
+
+def _great_eagle():
+    """Orzeł jak z godła: skrzydła w górze, tarcza na piersi, karabin i rewolwer w szponach. Ok. 1150 x 760, środek piersi w (0, 0)."""
+    tail = "".join(g(_plume(210, 76, ("#fbf6ea", "#d5cfc0", "#ffffff")), x, 90, a) for x, a in ((-54, 208), (54, 152), (-30, 194), (30, 166), (0, 180)))
+    wings = g(_spread(), 78, -50) + f'<g transform="translate(-78 -50) scale(-1 1)">{_spread()}</g>'
+    body = path("M-96 -150C-150 -60 -140 80 -70 170Q0 214 70 170C140 80 150 -60 96 -150Z", "#6d3d1c", INK, 13)
+    rows = "".join(path(f"M{x-19} {y-14}Q{x-19} {y+16} {x} {y+24}Q{x+19} {y+16} {x+19} {y-14}Z", ("#8a5530", "#7a4724", "#96603a")[(i + j) % 3], INK, 5) for j, y in enumerate(range(150, -150, -28)) for i in range(-4, 5) for x in [i * 31 + (j % 2) * 15] if abs(x) < 118 - abs(y - 10) * .30)
+    body += clip(rows, path("M-96 -150C-150 -60 -140 80 -70 170Q0 214 70 170C140 80 150 -60 96 -150Z", "#000")) + path("M-96 -150C-150 -60 -140 80 -70 170Q0 214 70 170C140 80 150 -60 96 -150Z", "none", INK, 13)
+    thigh = lambda q: g(path("M-46 -70C-70 -10 -54 60 -34 92L-20 74L-8 104L6 78L20 100L30 72C54 40 60 -20 44 -70Z", "#7a4724", INK, 11) + path("M-24 -30v50M0 -34v62M22 -28v48", st="#4c2811", sw=7), 86 * q, 150, -16 * q)
+    guns = g(_rifle(), -250, 268, 14, .60) + f'<g transform="translate(262 262) rotate(-12) scale(-.66 .66)">{_revolver()}</g>'
+    return tail + wings + thigh(-1) + thigh(1) + guns + g(_claw(), -146, 262, 12, .92) + g(_claw(), 146, 262, -12, .92) + body + g(_shield_us(104), 0, 26) + g(_eagle(), -4, -196, 0, .60)
 
 
 def _eagle():
@@ -1118,6 +1163,7 @@ def _eagle():
     head = ("M-120 -190C-60 -262 70 -275 150 -205C196 -172 214 -128 222 -84L262 -92L232 -36L286 -24L240 26L296 58L240 88L284 142L222 150L250 214L186 202L190 268L132 236L112 300"
             "L70 250L30 306L6 246L-44 286L-52 224L-104 238C-92 190 -96 140 -110 96C-128 60 -150 10 -150 -40C-152 -100 -146 -152 -120 -190Z")
     out = path(head, OLD, INK, 18)
+    out += clip(path("M260 -140C140 -120 120 60 150 330H330V-140Z", "#8fa0b8", extra='opacity=".35"') + path("M-120 -190C-60 -262 70 -275 150 -205", st=WHITE, sw=40), path(head, "#000")) + path(head, "none", INK, 18)
     out += path("M60 -40q50 20 60 70M110 20q50 24 52 76M40 60q50 24 50 80M100 110q46 20 44 66M-10 120q44 26 38 76M140 -90q40 14 52 52M-50 150q34 20 28 50", st="#b9b3a4", sw=11)
     out += path("M-118 40C-150 60 -196 74 -236 70C-206 104 -150 128 -102 116C-84 92 -92 58 -118 40Z", "#f09a1a", INK, 16)                        # dolna szczęka
     out += path("M-120 44C-160 58 -200 66 -232 66C-216 30 -180 4 -128 -6Z", "#7c1018", INK, 10) + path("M-124 46C-160 58 -190 60 -214 52C-196 34 -160 26 -128 28Z", "#ef6f78", INK, 7)
@@ -1165,8 +1211,9 @@ def _flag_stripes(w, h, n, seed=0.0, amp=26):
     q = h / n; out = rect(0, 0, w, h, OLD); y = lambda x, b: b + amp * math.sin(x / 210 + seed)
     for i in range(-1, n + 1, 2):
         top = [(x, y(x, i * q)) for x in range(0, w + 41, 40)]; out += poly(top + [(x, v + q) for x, v in top[::-1]], RED)
-    folds = "".join(rect(x, -20, 150, h + 40, grad(("#00000000", 0), ("#00000048", .5), ("#00000000", 1), a=0)) for x in range(90 - int(seed * 210) % 660, w, 660))
-    return out + folds.replace('stop-color="#00000048"', 'stop-color="#000" stop-opacity=".13"').replace('stop-color="#00000000"', 'stop-color="#000" stop-opacity="0"')
+    soft_ = lambda c, k: define(f'<linearGradient id="ID"><stop offset="0" stop-color="{c}" stop-opacity="0"/><stop offset=".5" stop-color="{c}" stop-opacity="{k}"/><stop offset="1" stop-color="{c}" stop-opacity="0"/></linearGradient>')
+    dark, lite = soft_("#1a1030", .20), soft_("#ffffff", .32)
+    return out + "".join(g(rect(0, -200, 420, h + 400, dark), x, 0, 0, 1, -12) + g(rect(0, -200, 260, h + 400, lite), x + 400, 0, 0, 1, -12) for x in range(-200 - int(seed * 210) % 660, w + 200, 660))
 
 
 def _stars(x0, y0, w, h, q=86, r=25):
@@ -1175,11 +1222,13 @@ def _stars(x0, y0, w, h, q=86, r=25):
 
 def ameryka(s):
     b = _flag_stripes(W, H, 13) + rect(0, 0, 958, 600, BLUE) + _stars(0, 0, 958, 600) + rect(0, 594, 958, 14, OLD)
-    b += g(_boom(150, "#ffd23f", OLD, 2), 1110, 170) + g(_boom(120, OLD, "#ffd23f", 4), 2390, 150)
-    b += g(_wing(.95), 1520, 400) + f'<g transform="translate(1440 400) scale(-1 1)">{_wing(.95)}</g>'
-    b += g(_rifle(), 1500, 470, 24, 1.3) + f'<g transform="translate(1460 470) rotate(-24) scale(-1.3 1.3)">{_rifle()}</g>' + g(_eagle(), 1480, 390, 0, 1.02)
-    s.bg(b)
-    s.put(2145, 330, text("'MERICA", fit("'MERICA", "plakat", 540), "plakat", OLD, [(48, INK), (24, BLUE)], (8, 14, INK), skew=6), -4); s.put(2150, 445, text("*terms and conditions apply", 52, "pedzel", "#ffd23f", [(16, INK)]), -4)
+    b += g(_boom(130, "#ffd23f", RED, 2), 2060, 130) + g(_boom(110, RED, "#ffd23f", 4), 2370, 700)
+    front = g(_great_eagle(), 1480, 400, 0, .84)
+    s.bg(b); s.bg(front)
+    s.put(2235, 270, text("'MERICA", fit("'MERICA", "plakat", 420), "plakat", OLD, [(40, INK), (20, BLUE)], (7, 12, INK), skew=6), -4)
+    ribbon = poly([(-250, -8), (-176, -20), (-176, 78), (-250, 92), (-218, 40)], "#8c1420", INK, 10) + poly([(250, -8), (176, -20), (176, 78), (250, 92), (218, 40)], "#8c1420", INK, 10) + path("M-206 -52Q0 -84 206 -52V54Q0 22 -206 54Z", RED, INK, 11) + path("M-194 -38Q0 -68 194 -38M-194 40Q0 10 194 40", st="#ffd23f", sw=5)
+    s.put(2235, 465, ribbon + g(text("FREEDOM*", 96, "wysoki", OLD, [(14, INK)], gap=3), 0, -14), -4)
+    s.put(2235, 372, text("NOW WITH 20% MORE", 58, "wysoki", "#ffd23f", [(16, INK)], gap=2), -4); s.put(2235, 578, text("*terms and conditions apply", 42, "pedzel", OLD, [(14, INK)]), -4)
 
 
 def ameryka_T():
@@ -1191,4 +1240,4 @@ def ameryka_F():
 
 
 def ameryka_B():
-    return _flag_stripes(END, H, 13, 2.2, 16) + rect(0, 0, END, 144, BLUE) + _stars(0, 0, END, 160, 80, 22) + g(_burger(), 617, 440, 0, .82) + g(text("MY OTHER CAR", 110, "plakat", OLD, [(28, INK)]), 617, 650) + g(text("IS ALSO A LOAN", 110, "plakat", "#ffd23f", [(28, INK)]), 617, 750)
+    return _flag_stripes(END, H, 13, 2.2, 16) + rect(0, 0, END, 144, BLUE) + _stars(0, 0, END, 160, 80, 22) + g(_great_eagle(), 617, 400, 0, .60) + g(text("MY OTHER CAR", 110, "plakat", OLD, [(28, INK)]), 617, 650) + g(text("IS ALSO A LOAN", 110, "plakat", "#ffd23f", [(28, INK)]), 617, 750)

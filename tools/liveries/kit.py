@@ -143,6 +143,11 @@ def text(t, size, font="gruby", fill=WHITE, lines=(), deep=None, skew=0, gap=0, 
     for w, c in lines:
         out += f'<text {a} fill="{c}" stroke="{c}" stroke-width="{w}" stroke-linejoin="round">{t}</text>'
     out += f'<text {a} fill="{fill}">{t}</text>'
+    if lines and size >= 84 and fill != INK:      # światło: jaśniejsza góra liter, cień przy dole i cienki błysk na krawędzi
+        k = define(f'<linearGradient id="ID" gradientUnits="userSpaceOnUse" x1="0" y1="{-size*.40:.0f}" x2="0" y2="{size*.40:.0f}"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset=".46" stop-color="#fff" stop-opacity=".10"/>'
+                   f'<stop offset=".50" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".26"/></linearGradient>')
+        m = define(f'<clipPath id="ID"><text {a}>{t}</text></clipPath>')
+        out += f'<text {a} fill="{k}">{t}</text><g clip-path="{m}"><text {a} fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="{size*.045:.1f}" transform="translate(0 {size*.022:.1f})">{t}</text><text {a} fill="{fill}" transform="translate(0 {size*.030:.1f})">{t}</text><text {a} fill="{k}" transform="translate(0 {size*.030:.1f})">{t}</text></g>'
     return f'<g transform="skewX({-skew})">{out}</g>' if skew else out
 
 
@@ -177,12 +182,14 @@ class Side:
     """Bok auta. bg = tło (odbija się na prawym boku), put = rzecz, której nie wolno odbić (napis)."""
 
     def __init__(self, flip):
-        self.flip, self.out = flip, ""
+        self.flip, self.out, self.deco = flip, "", None
 
     def x(self, x):
         return W - x if self.flip else x
 
     def bg(self, svg):
+        if self.deco:              # warstwa ozdób (polish.py) leży tuż nad tłem, pod resztą rysunku
+            svg, self.deco = svg + self.deco(), None
         self.out += f'<g transform="translate({W} 0) scale(-1 1)">{svg}</g>' if self.flip else svg
 
     def put(self, x, y, svg, rot=0, s=1.0):
@@ -192,11 +199,20 @@ class Side:
 # --- wspólne motywy ---------------------------------------------------------------------------------------------------------------
 
 def sofa(c="#e8472b", dark="#a92a1c", light="#ff7d55", ink=INK, sw=12):
-    """Kanapa w stylu ikon gry; środek dołu w (0, 0), szerokość 400, wysokość 210."""
-    return (path("M-140 -14v34M140 -14v34", st=ink, sw=26) + rect(-160, -205, 320, 150, c, 42, ink, sw) + path("M0 -198v90", st=ink, sw=sw * .6) +
-            path("M-135 -180q14 -14 40 -14h50", st=light, sw=9) + rect(-150, -112, 150, 62, light, 20, ink, sw) + rect(0, -112, 150, 62, light, 20, ink, sw) +
-            rect(-168, -62, 336, 52, dark, 14, ink, sw) + rect(-200, -140, 66, 128, c, 30, ink, sw) + rect(134, -140, 66, 128, c, 30, ink, sw) +
-            path("M-184 -108q4 -16 20 -16M150 -108q4 -16 20 -16", st=light, sw=8))
+    """Kanapa w stylu ikon gry; środek dołu w (0, 0), szerokość 400, wysokość 210. Jednobarwna (c == light) = sam znak."""
+    flat = c == light
+    up = c if flat else grad(light, (c, .45), dark); arm = c if flat else grad(light, (c, .35), dark, a=70); seat = light if flat else grad("#ffb08c" if light == "#ff7d55" else light, (light, .35), c)
+    out = path("M-140 -14v34M140 -14v34", st=ink, sw=26) + ("" if flat else path("M-140 -8v26M140 -8v26", st="#8a5a2e", sw=11))
+    out += rect(-160, -205, 320, 150, up, 42, ink, sw) + path("M0 -198v90", st=ink, sw=sw * .6)
+    if not flat:
+        out += path("M-138 -178q12 -16 40 -16h56M34 -194h66q24 0 34 12", st="#ffd0b8" if light == "#ff7d55" else light, sw=8, extra='opacity=".85"')
+        out += "".join(path(f"M{x-26} {y-8}Q{x} {y+4} {x+26} {y-8}M{x} {y+4}V{y+26}", st=dark, sw=5) + circ(x, y, 7, dark, ink, 3) for x, y in ((-80, -152), (80, -152)))
+    out += rect(-150, -112, 150, 62, seat, 20, ink, sw) + rect(0, -112, 150, 62, seat, 20, ink, sw)
+    if not flat:
+        out += path("M-132 -98h70M18 -98h70", st="#ffffff", sw=6, extra='opacity=".5"')
+    out += rect(-168, -62, 336, 52, dark, 14, ink, sw) + ("" if flat else path("M-126 -34H126", st=c, sw=5, extra='stroke-dasharray="14 12"'))
+    out += rect(-200, -140, 66, 128, arm, 30, ink, sw) + rect(134, -140, 66, 128, arm, 30, ink, sw) + path("M-184 -108q4 -16 20 -16M150 -108q4 -16 20 -16", st=light, sw=8)
+    return out if flat else out + "".join(circ(x, -106, 15, "none", dark, 5) for x in (-167, 167))
 
 
 def palm(h, f, lean=.12, seed=1):

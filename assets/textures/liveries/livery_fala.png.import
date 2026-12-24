@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://crpxdsndm16o0"
-path.bptc="res://.godot/imported/livery_fala.png-cf7bcaa9e163b7111e6b12e5669a809b.bptc.ctex"
+path.s3tc="res://.godot/imported/livery_fala.png-cf7bcaa9e163b7111e6b12e5669a809b.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/textures/liveries/livery_fala.png"
-dest_files=["res://.godot/imported/livery_fala.png-cf7bcaa9e163b7111e6b12e5669a809b.bptc.ctex"]
+dest_files=["res://.godot/imported/livery_fala.png-cf7bcaa9e163b7111e6b12e5669a809b.s3tc.ctex"]
 
 [params]
 

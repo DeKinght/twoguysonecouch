@@ -216,7 +216,7 @@ robi kod (`hq_level.gd`) przy starcie - w edytorze ich nie widać.
 - Nazwy przedmiotów (`Decor12`, `Karton3`) muszą być unikalne - sieć rozpoznaje je po ścieżce.
 
 ### Okleiny busa
-Jeden obrazek (2560 x 4860) opisuje całe auto: boki, dach z maską, przód i tył; rzutuje go `shaders/player_van.gdshader`. Przezroczyste
+Projekty mają drugą warstwę ozdób w `tools/liveries/polish.py`. Jeden obrazek (2560 x 4860) opisuje całe auto: boki, dach z maską, przód i tył; rzutuje go `shaders/player_van.gdshader`. Przezroczyste
 miejsca pokazują lakier z warsztatu. Projekty: `tools/liveries/designs.py` (pomoce i wymiary: `kit.py`), składanie: `make.py` (Chromium).
 Postacie to modele z gry sfotografowane przez `livery_art.tscn` i przerobione na komiks przez `cel.py`. Podgląd i miniatury do
 warsztatu: `livery_view.tscn`. Nową okleinę dopisuje się na KOŃCU listy "livery" w `UpgradeCatalog`: numer jest w zapisie gry.
