@@ -204,6 +204,45 @@ def lathe(profile, slot, n=20, smooth=40, ring=False):
     return mk("lathe", v, f, slot, smooth)
 
 
+def dome(c, r, h, sgn, slot, n=16, m=4):
+    """Wypukła soczewka: czasza o promieniu r i wysokości h, skierowana w +z (sgn=1) albo -z."""
+    v = [(c[0] + r * math.cos(b) * math.cos(math.tau * i / n), c[1] + r * math.cos(b) * math.sin(math.tau * i / n), c[2] + sgn * h * math.sin(b))
+         for b in (math.pi / 2 * k / m for k in range(m)) for i in range(n)] + [(c[0], c[1], c[2] + sgn * h)]
+    f = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(m - 1) for i in range(n)]
+    f += [((m - 1) * n + i, (m - 1) * n + (i + 1) % n, m * n) for i in range(n)] + [tuple(range(n))]
+    return mk("dome", v, f, slot, 60)
+
+
+def tube(pts, r, slot, n=6):
+    """Zamknięta rurka po punktach (ramka lampy)."""
+    P = [Vector(p) for p in pts]
+    v, k = [], len(P)
+    for i in range(k):
+        t = (P[(i + 1) % k] - P[i - 1]).normalized()
+        a = t.cross(Vector((0, 0, 1))).normalized()
+        b = t.cross(a)
+        v += [tuple(P[i] + a * r * math.cos(math.tau * j / n) + b * r * math.sin(math.tau * j / n)) for j in range(n)]
+    f = [(i * n + j, i * n + (j + 1) % n, (i + 1) % k * n + (j + 1) % n, (i + 1) % k * n + j) for i in range(k) for j in range(n)]
+    return mk("tube", v, f, slot, 60)
+
+
+def clip_x(poly, xm):
+    """Część wielokąta z x <= xm."""
+    out = []
+    for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]):
+        if x0 <= xm:
+            out.append((x0, y0))
+        if (x0 <= xm) != (x1 <= xm):
+            out.append((xm, y0 + (y1 - y0) * (xm - x0) / (x1 - x0)))
+    return out
+
+
+def span_y(poly, x):
+    """Dół i góra wielokąta na danym x."""
+    ys = [y0 + (y1 - y0) * (x - x0) / (x1 - x0) for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]) if min(x0, x1) <= x <= max(x0, x1) and abs(x1 - x0) > 1e-9]
+    return min(ys), max(ys)
+
+
 # --- Nadwozie -------------------------------------------------------------------------------------
 
 def lerp_poly(poly, z):
@@ -506,44 +545,79 @@ class Car:
                 y = y0 + h * (.35 + .15 * i)
                 on(rect(-w * .7, y, w * .7, y + .004), "rust", .012)
 
-    def _lamp(self, poly, slot, d, deep, sgn):
-        """Oprawka i wnętrze lampy: soczewki z przodu, segmenty z tyłu (po obu stronach auta)."""
-        z = self.b.z1 if sgn > 0 else self.b.z0
+    def surf(self, x, y, sgn=1):
+        """Punkt i normalna gładkiej karoserii widziane z przodu (sgn=1) albo z tyłu."""
+        if not hasattr(self, "_tree"):
+            me = self.b.ref().data
+            self._tree = BVHTree.FromPolygons([v.co for v in me.vertices], [p.vertices[:] for p in me.polygons])
+        co, n, _, _ = self._tree.ray_cast(to_bl((x, y, sgn * 4)), to_bl((0, 0, -sgn)))
+        return (-co.y, -n.y * sgn) if co else (None, 0)
+
+    def headlamp(self, poly):
+        """Reflektor: wnęka w błotniku, chromowana ramka, klosze z wypukłymi soczewkami i kierunkowskaz na rogu."""
+        xs = [p[0] for p in poly]
+        x0, xm = min(xs), min(xs)
+        while xm < max(xs):                      # tylko tam, gdzie blacha patrzy do przodu
+            lo, hi = span_y(poly, min(xm + .01, max(xs) - 1e-4))
+            z, n = self.surf(xm + .01, (lo + hi) / 2)
+            if z is None or n < .62:
+                break
+            xm += .01
+        xm = min(xm, max(xs))
+        face = clip_x(poly, xm)
+        ring = []
+        for (ax, ay), (bx, by) in zip(face, face[1:] + face[:1]):
+            k = max(1, round(math.hypot(bx - ax, by - ay) / .035))
+            ring += [(ax + (bx - ax) * i / k, ay + (by - ay) * i / k) for i in range(k)]
+        zs = [self.surf(x, y)[0] for x, y in ring]
+        ok = [z for z in zs if z is not None]
+        zs = [z if z is not None else min(ok) for z in zs]
+        back = min(zs) - .06
+        two = xm - x0 > .17
+        for m in (1, -1):
+            c = prism([(m * x, y) for x, y in face], "z", back, self.b.z1 + .3, "trim")
+            boolean(self.b.ob, c, "DIFFERENCE")
+            drop(c)
+            tube([(m * x, y, z + .001) for (x, y), z in zip(ring, zs)], .0115, "chrome")
+            for f in ((.27, .73) if two else (.5,)):
+                x = x0 + (xm - x0) * f
+                lo, hi = span_y(face, x)
+                r_ = min((hi - lo) * .43, (xm - x0) * (.22 if two else .43), .075)
+                z = (self.surf(x, (lo + hi) / 2)[0] or min(zs)) - .012
+                cyl((m * x, (lo + hi) / 2, (back + z) / 2), r_ * .8, z - back, "z", "chrome", 16, r_ * 1.08)
+                dome((m * x, (lo + hi) / 2, z), r_ * .92, r_ * .42, 1, "lens")
+            if max(xs) - xm > .025:              # reszta wielokąta zawija się na bok auta: pomarańczowy klosz
+                side = [(-a, b) for a, b in clip_x([(-a, b) for a, b in poly], -(xm + .012))]
+                self.b.patch([(m * a, b) for a, b in side], "z", self.b.z1 - .3, self.b.z1 + .3, "amber", .012, True)
+
+    def taillamp(self, poly, d, deep):
+        """Tylna lampa: ciemna podstawa i wypukłe segmenty (stop, kierunkowskaz, cofanie)."""
+        z = self.b.z0
+        xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+        x0, x1, y0, y1 = min(xs), min(max(xs), self.b.x(z + .1, sum(ys) / len(ys)) - .02), min(ys), max(ys)
         def on(pts, sl, dd):
             for m in (1, -1):
-                self.b.patch([(m * x, y) for x, y in pts], "z", z - sgn * deep, z + sgn * .3, sl, dd)
-        xs, ys = [p[0] for p in poly], [p[1] for p in poly]
-        cx, cy = sum(xs) / len(xs), sum(ys) / len(ys)
-        w, h = max(xs) - min(xs), max(ys) - min(ys)
-        g = .012
-        on([(cx + (x - cx) * (1 + 2 * g / w), cy + (y - cy) * (1 + 2 * g / h)) for x, y in poly], "seam", d - .004)
-        x0, x1 = min(xs), min(max(xs), self.b.x(z - sgn * .1, cy) - .02)
-        if h < .05 or x1 - x0 < .08:
-            return
-        ins = .014
-        if slot == "head":
-            r = min(h * .3, (x1 - x0) * .22, .055)
-            for f in ((.3, .72) if (x1 - x0) > h * 1.3 else (.5,)):
-                x = x0 + (x1 - x0) * f
-                lo = [y for y in ys]
-                c = (cy if len(poly) == 4 and w > 0 else sum(lo) / len(lo)) + (f - .5) * h * (.25 if len(set(ys)) > 2 else 0)
-                on(circle(x, c, r * 1.25, 14), "chrome", d + .002)
-                on(circle(x, c, r, 14), "lens", d + .004)
-        elif slot == "tail":
-            if h > (x1 - x0):
-                a, b2 = min(ys) + ins, max(ys) - ins
-                on(rect(x0 + ins, a + (b2 - a) * .55, x1 + .2, b2), "hot", d + .003)
-                on(rect(x0 + ins, a, x1 + .2, a + (b2 - a) * .2), "white", d + .003)
-                on(rect(x0 + ins, a + (b2 - a) * .26, x1 + .2, a + (b2 - a) * .48), "amber", d + .003)
-            else:
-                a, b2, ww = min(ys) + ins, max(ys) - ins, x1 - x0
-                on(rect(x0 + ins + ww * .08, a, x0 + ww * .26, b2), "white", d + .003)
-                on(rect(x0 + ww * .32, a, x1 + .2, a + (b2 - a) * .45), "hot", d + .003)
+                self.b.patch([(m * x, y) for x, y in pts], "z", z + deep, z - .3, sl, dd, True)
+        on(poly, "trim", d)
+        g, w, h = .011, x1 - x0, y1 - y0
+        if h > w:
+            for a, b, sl, dd in ((.52, 1, "hot", .020), (.26, .52, "amber", .017), (0, .26, "white", .014)):
+                on(rect(x0 + g, y0 + h * a + g * (.5 if a else 1), x1 + .2, y0 + h * b - g * (.5 if b < 1 else 1)), sl, d + dd)
+        else:
+            for a, b, sl, dd in ((0, .24, "white", .014), (.24, .62, "tail", .018), (.62, 1.0, "hot", .020)):
+                on(rect(x0 + w * a + g * (.5 if a else 1), y0 + g, x0 + w * b - g * .5 if b < 1 else x1 + .2, y1 - g), sl, d + dd)
+
+    def fog(self, x, y, r=.034):
+        """Halogen w zderzaku."""
+        z = self.surf(x, y)[0] + .024
+        for s in (1, -1):
+            cyl((s * x, y, z), r * 1.25, .03, "z", "chrome", 14)
+            dome((s * x, y, z + .013), r, .014, 1, "lens", 12, 3)
 
     def front(self, poly, slot, d=.008, solid=False, deep=.3, mirror=True):
         z = self.b.z1
         if slot == "head":
-            self._lamp(poly, slot, d, deep, 1)
+            return self.headlamp(poly)
         self.b.patch(poly, "z", z - deep, z + .3, slot, d, solid)
         if mirror:
             self.b.patch([(-x, y) for x, y in poly], "z", z - deep, z + .3, slot, d, solid)
@@ -553,7 +627,7 @@ class Car:
         if slot in ("tail", "amber"):
             deep = min(deep, .17)
         if slot == "tail" and mirror:
-            self._lamp(poly, slot, d, deep, -1)
+            return self.taillamp(poly, d, deep)
         self.b.patch(poly, "z", z + deep, z - .3, slot, d, solid)
         if mirror:
             self.b.patch([(-x, y) for x, y in poly], "z", z + deep, z - .3, slot, d, solid)
@@ -562,7 +636,7 @@ class Car:
         for s in (1, -1):
             cyl((s * x, y, z), r * 1.18, .06, "z", ring, 16)
             cyl((s * x, y, z + sgn * .02), r, .04, "z", "head" if slot == "lens" else slot, 16)
-            cyl((s * x, y, z + sgn * .025), r * .72, .046, "z", slot, 14, r * (.5 if sgn > 0 else .72))
+            dome((s * x, y, z + sgn * .038), r * .9, r * .38, sgn, slot)
 
     def bumpers(self, y1=.36, slot="trim", d=.028, f=True, r=True, deep=.26):
         if f:

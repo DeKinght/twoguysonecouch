@@ -13,7 +13,7 @@ def sedan(paint="paint", mirror="paint", plate="N0 M0N3Y"):
     k.bumpers(.36, paint, .022)
     k.sills("trim", .24)
     k.front([(.3, .5), (.66, .53), (.66, .64), (.36, .61)], "head", .012, True)
-    k.front([(.6, .5), (.8, .5), (.8, .66), (.6, .66)], "amber", .014, True, .3)
+    k.front([(.675, .5), (.8, .5), (.8, .66), (.675, .66)], "amber", .014, True, .3)
     k.grille(.26, .45, .59, 4)
     k.front(rect(-.42, .2, .42, .3), "black", .026, False, .2, False)
     k.rear([(.3, .55), (.72, .55), (.72, .68), (.34, .68)], "tail", .012, True)
@@ -28,9 +28,7 @@ def sedan(paint="paint", mirror="paint", plate="N0 M0N3Y"):
     if paint == "paint":
         k.sunroof(-.42, -.08)
     rbox((0, 1.2, -.5), (.03, .06, .13), paint, .012, (0, 0, 0), taper=(.5, .4))
-    for s in (1, -1):
-        k.front(circle(s * .52, .25, .035, 12), "chrome", .03, False, .2, False)
-        k.front(circle(s * .52, .25, .025, 12), "lens", .032, False, .2, False)
+    k.fog(.52, .25)
     return k
 
 
@@ -51,7 +49,6 @@ def kombi():
     k.front(rect(.65, .47, .75, .62), "amber", .013, True)
     k.grille(.33, .47, .62, 9, "chrome", vertical=True)
     k.rear(rect(.52, .5, .75, .78), "tail", .012, True)
-    k.rear(rect(.52, .5, .75, .57), "amber", .016, True)
     k.seams([-.8, -.21, .44], y0=.24)
     k.hood(.64, 1.26)
     k.mirrors(.46, slot="trim")
@@ -198,8 +195,7 @@ def suv():
     k.sill_strip(-1.26, .56)
     for s in (1, -1):
         rbox((s * .73, .24, .02), (.1, .03, .86), "chrome", .012, seg=1)
-        k.front(circle(s * .5, .33, .042, 12), "chrome", .034, False, .2, False)
-        k.front(circle(s * .5, .33, .03, 12), "lens", .036, False, .2, False)
+    k.fog(.5, .33)
     for z in (-.9, -.1):
         rbox((0, 1.4, z), (.95, .02, .04), "trim", .006, seg=1)
     return k
@@ -318,11 +314,14 @@ def supersport():
     k.front(rect(-1, .05, 1, .2), "trim", .022, True, .26, False)
     k.rear(rect(-1, .05, 1, .3), "trim", .022, True, .26, False)
     k.sills("trim", .2, .025)
-    k.front(rect(.4, .235, .66, .3), "head", .012, True)
+    k.front(rect(.4, .235, .57, .3), "black", .008, True)                   # wlot chłodzenia hamulców, światła są w masce
+    k.front(rect(.4, .262, .57, .272), "chrome", .014, True)
     k.front(rect(.6, .235, .8, .3), "amber", .014, True)
     for s in (1, -1):                           # otwierane lampy
         rbox((s * .43, k.b.y1(1.02) + .035, 1.02), (.24, .1, .14), "paint", .015)
-        rbox((s * .43, k.b.y1(1.02) + .04, 1.09), (.2, .065, .02), "lens", .005, seg=1)
+        rbox((s * .43, k.b.y1(1.02) + .038, 1.088), (.21, .078, .02), "black", .008, seg=1)
+        for x in (.383, .477):
+            rbox((s * x, k.b.y1(1.02) + .038, 1.097), (.082, .060, .022), "lens", .009)
         rbox((s * .55, .88, -1.16), (.03, .3, .16), "paint", .008, (-15, 0, 0), seg=1)
     rbox((0, 1.03, -1.24), (1.38, .035, .26), "paint", .012, (7, 0, 0))
     k.b.side([(-.42, .34), (-.02, .4), (-.02, .46), (-.42, .62)], "black", .01)
@@ -404,7 +403,7 @@ def pickup():
     k.flares("trim", .05, .022)
     k.sills("trim", .33, .025)
     k.front(rect(.42, .5, .66, .74), "head", .014, True)
-    k.front(rect(.42, .5, .74, .56), "amber", .018, True)
+    k.front(rect(.68, .5, .76, .74), "amber", .016, True)
     k.grille(.38, .48, .75, 3)
     k.rear(rect(.55, .5, .76, .76), "tail", .014, True)
     text("BIG DEBT", (0, .66, -1.53), .8, "white", "-z")
@@ -544,7 +543,8 @@ def gruz():
     k.c.side([(-.86, .81), (-.34, .81), (-.34, 1.1), (-.74, 1.1)], "trash", .02)      # worek na śmieci
     k.c.side(rect(-.8, .93, -.34, .955), "tape", .024)
     k.front(rect(-.66, .5, .66, .67), "trim", .006, False, .2, False)
-    rbox((.5, .585, 1.345), (.24, .13, .03), "head", .015)
+    rbox((.5, .585, 1.342), (.26, .15, .03), "chrome", .015)
+    rbox((.5, .585, 1.356), (.21, .10, .03), "lens", .014, seg=3)
     cyl((-.5, .585, 1.33), .07, .03, "z", "black", 12)                                 # wybita lampa
     rbox((-.5, .585, 1.352), (.26, .025, .01), "tape", 0, (0, 0, 28))
     rbox((-.5, .585, 1.352), (.26, .025, .01), "tape", 0, (0, 0, -28))
