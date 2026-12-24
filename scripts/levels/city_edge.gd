@@ -1202,6 +1202,9 @@ func _height(p: Vector2) -> float:
 	# Pasmo gór na horyzoncie zamyka widok (kraniec terenu ginie za grzbietem we mgle).
 	var ridge: float = smoothstep(750.0, 1350.0, d) * (95.0 + 45.0 * n2)
 	var h: float = w.x * port + w.y * hwy + w.z * hills + ridge * (1.0 - w.x)
+	if w.x > 0.03:   # przy morzu stok łagodnieje w plażę
+		var over: float = h - WATER_Y
+		h = WATER_Y + over * lerpf(0.30, 1.0, smoothstep(0.0, 1.0, absf(over) / 3.4))
 	if _carve and h > DECK_H - 1.5 and (_occ_at(p) & OCC_DECK):
 		return DECK_H - 1.5  # wykop pod estakadą aż do portalu tunelu
 	return h if gen.river == null else gen.river.outside(p, h)
@@ -1210,7 +1213,7 @@ func _height(p: Vector2) -> float:
 func _terrain_color(h: float, slope: float, p: Vector2, port_w: float) -> Color:
 	if h < WATER_Y - 0.4:
 		return Color(0.4, 0.4, 0.33).lerp(Color(0.24, 0.27, 0.25), clampf((WATER_Y - h) / 4.0, 0.0, 1.0))
-	if h < WATER_Y + 1.0 and port_w > 0.05:  # plaża tylko nad wodą
+	if h < WATER_Y + 1.15 and port_w > 0.05:  # plaża tylko nad wodą
 		return Color(0.78, 0.72, 0.54)
 	var grass := Color(0.36, 0.52, 0.29)
 	var forest := Color(0.2, 0.34, 0.2)
@@ -1283,7 +1286,7 @@ func _build_terrain() -> void:
 			verts[k] = Vector3(xs[i], h, zs[j])
 			norms[k] = n
 			var p2 := Vector2(xs[i], zs[j])
-			cols[k] = _terrain_color(h, 1.0 - n.y + absf((hx1 - hx0) / dx) * 0.5, p2, _weights(p2).x if h < WATER_Y + 1.0 else 0.0)
+			cols[k] = _terrain_color(h, 1.0 - n.y + absf((hx1 - hx0) / dx) * 0.5, p2, _weights(p2).x if h < WATER_Y + 1.15 else 0.0)
 	var idx := PackedInt32Array()
 	for j in nz - 1:
 		for i in nx - 1:
@@ -1304,10 +1307,9 @@ func _build_terrain() -> void:
 	arrays[Mesh.ARRAY_INDEX] = idx
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.roughness = 1.0
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/edge_ground.gdshader")
+	mat.set_shader_parameter("noise_map", CityGrass.NOISE)
 	mesh.surface_set_material(0, mat)
 	var mi := MeshInstance3D.new()
 	mi.name = "Terrain"
@@ -1350,6 +1352,7 @@ static func water_material(shader: String) -> ShaderMaterial:
 		tex.bump_strength = 6.0
 		tex.noise = noise
 		mat.set_shader_parameter("waves_a" if k == 0 else "waves_b", tex)
+	mat.set_shader_parameter("noise_map", CityGrass.NOISE)
 	return mat
 
 
@@ -1370,13 +1373,21 @@ func _build_forest() -> void:
 				var h: float = _height(p)
 				var dens: float = _forest_density(p, h)
 				if in_near:
-					if h > WATER_Y - 0.6 and h < WATER_Y + 0.7 and _rng.randf() < 0.18:
+					if h > WATER_Y + 0.15 and h < WATER_Y + 2.0 and _weights(p).x > 0.05:
+						_beach_thing(p, h)
+					elif h > WATER_Y - 0.6 and h < WATER_Y + 0.7 and _rng.randf() < 0.18:
 						gen._add(CityDecorCatalog.path(CityDecor.ROCKS[_rng.randi_range(0, 3)]),
 								Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(1.6, 3.2)), Vector3(p.x, h - 0.3, p.y)))
 					elif _rng.randf() < dens * 0.8:
 						gen._add(CityDecorCatalog.path(CityDecor.TREES[_rng.randi_range(0, CityDecor.TREES.size() - 1)]),
 								Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.9, 1.5)), Vector3(p.x, h - 0.2, p.y)))
-				elif _rng.randf() < dens:
+				if in_near and _undergrowth(p, h) and _occ_at(p) == 0:   # podszyt: krzewy i łąka między drzewami
+					for k in 3:
+						var q: Vector2 = p + Vector2(_rng.randf_range(-3.6, 3.6), _rng.randf_range(-3.6, 3.6))
+						if _out_dist(q) > 4.0 and _occ_at(q) == 0:
+							gen._add(CityDecorCatalog.path(CityDecor.BUSHES[_rng.randi_range(0, 4)] if k == 0 and _rng.randf() < 0.5 else (["laka", "trawa_b", "trawa_a"][k] as String)),
+									Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.8, 1.5)), Vector3(q.x, _height(q) - 0.06, q.y)))
+				if not in_near and _rng.randf() < dens:
 					var key := Vector2i(floori(p.x / 150.0), floori(p.y / 150.0))
 					var kind: int = 0 if _rng.randf() < 0.6 else 1
 					if not far_batches.has(key):
@@ -1403,6 +1414,36 @@ func _build_forest() -> void:
 		mmi.material_override = FAR_TREE_MATERIAL
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		gen.add_child(mmi)
+
+
+func _undergrowth(p: Vector2, h: float) -> bool:
+	return h > WATER_Y + 1.6 and _weights(p).y < 0.6
+
+
+## Plaża: na mokrym piasku głazy i kłody, wyżej parasole z leżakami, łódka wyciągnięta na brzeg i trawy na wydmach.
+func _beach_thing(p: Vector2, h: float) -> void:
+	var roll: float = _rng.randf()
+	var at := Vector3(p.x, h - 0.05, p.y)
+	var turn: float = _rng.randf() * TAU
+	var put := func(name: String, o: Vector3, yaw: float, s: float) -> void:
+		var q: Vector3 = at + o
+		q.y = _height(Vector2(q.x, q.z)) - 0.04
+		gen._add(CityDecorCatalog.path(name), Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s), q))
+	if h < WATER_Y + 0.7:
+		if roll < 0.22:
+			for k in _rng.randi_range(1, 3):
+				put.call(CityDecor.ROCKS[_rng.randi_range(0, 3)], Vector3(_rng.randf_range(-1.6, 1.6), 0, _rng.randf_range(-1.6, 1.6)), turn + k, _rng.randf_range(0.6, 1.9))
+		elif roll < 0.27:
+			put.call("lodka_a" if roll < 0.245 else "lodka_b", Vector3.ZERO, turn, 1.1)
+		elif roll < 0.33:
+			put.call("pien", Vector3.ZERO, turn, 0.9)
+	elif roll < 0.20:
+		put.call("parasol", Vector3.ZERO, turn, 1.1)
+		put.call("lezak", Vector3(cos(turn), 0, sin(turn)) * 0.95, -turn, 1.0)
+		put.call("lezak", Vector3(cos(turn), 0, sin(turn)) * -0.95, -turn + 0.2, 1.0)
+	else:
+		for k in 5:
+			put.call(["trawa_b", "trawa_a", "trzcina_a", "trawa_b", "krzak_jalowiec"][k] if k < 4 or roll > 0.7 else "trawa_a", Vector3(_rng.randf_range(-2.8, 2.8), 0, _rng.randf_range(-2.8, 2.8)), turn + k, _rng.randf_range(0.8, 1.5))
 
 
 const FAR_TREE_MATERIAL: ShaderMaterial = preload("res://assets/models/decor/far_tree_material.tres")

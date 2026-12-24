@@ -72,3 +72,30 @@ def instruments():
 
 
 instruments()
+
+
+def river():
+    """rzeka.wav - spokojny nurt z bulgotaniem (pętla 8 s), wodospad.wav - huk spadającej wody (pętla 5 s)."""
+    def loop(x, fade):
+        k = int(fade * SR)
+        w = np.linspace(0, 1, k)
+        y = x[:-k].copy()
+        y[:k] = y[:k] * np.sqrt(w) + x[-k:] * np.sqrt(1 - w)
+        return y
+    n = int(9 * SR)
+    t = np.arange(n) / SR
+    slow = lambda hz, seed: np.interp(t, np.arange(int(12 * hz)) / hz, np.random.default_rng(seed).random(int(12 * hz)))
+    x = band(rng.normal(size=n), 260, 1400) * (0.55 + 0.45 * slow(2.3, 1)) + 0.45 * band(rng.normal(size=n), 1400, 5200) * (0.3 + 0.7 * slow(3.7, 2)) ** 2
+    x /= np.max(np.abs(x))
+    for _ in range(95):         # bąbelki: krótkie, rosnące gwizdki
+        i, d, f = rng.integers(0, n - SR // 4), rng.uniform(.03, .11), rng.uniform(320, 1250)
+        q = np.arange(int(d * SR)) / SR
+        x[i:i + len(q)] += np.sin(2 * np.pi * (f * q + f * 2.2 * q * q)) * np.sin(np.pi * q / d) ** 2 * rng.uniform(.03, .16)
+    save("rzeka", loop(x, 1.0), 0.6)
+    n = int(6 * SR)
+    t = np.arange(n) / SR
+    x = band(rng.normal(size=n), 90, 700) + 0.8 * band(rng.normal(size=n), 700, 4500) * (0.75 + 0.25 * slow(7, 3))
+    save("wodospad", loop(x, 1.0), 0.75)
+
+
+river()

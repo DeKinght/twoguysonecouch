@@ -175,19 +175,18 @@ func _plan_image(gen: WorldGenerator, path: String) -> void:
 
 func _photos(dir: String, world_seed: int, views: Array) -> void:
 	var gen: WorldGenerator = _city(world_seed)
+	# To samo światło, niebo i mgła co w grze.
+	var hq: SceneState = (load("res://scenes/levels/hq.tscn") as PackedScene).get_state()
 	var env := WorldEnvironment.new()
-	env.environment = Environment.new()
-	env.environment.background_mode = Environment.BG_COLOR
-	env.environment.background_color = Color(0.62, 0.74, 0.86)
-	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.environment.ambient_light_color = Color(0.8, 0.86, 1.0)
-	env.environment.ambient_light_energy = 0.55
+	for i in hq.get_node_count():
+		if hq.get_node_name(i) == &"WorldEnvironment":
+			env.environment = hq.get_node_property_value(i, 0)
 	add_child(env)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-46, 40, 0)
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 220.0
 	add_child(sun)
+	RenderTuning.apply_mood(self)
+	gen._apply_atmosphere()
 	var cam := Camera3D.new()
 	cam.far = 1500.0
 	add_child(cam)
@@ -243,6 +242,25 @@ func _view(gen: WorldGenerator, v: String) -> Array:
 			return gen.passages.view("schody", n)
 		"most", "skok", "zrodlo", "ujscie", "rzeka":
 			return gen.river.view(kind, n) if gen.river != null else []
+		"wejscie":
+			var all: Array = gen.terrain.terrace.keys().filter(func(m: Vector2i) -> bool: return gen._district_of(m) == WorldGenerator.SUBURBAN)
+			all.sort()
+			var m: Vector2i = all[(n * 37 + 11) % all.size()]
+			var to: Vector3 = TrafficManager.dir3(gen.terrain.terrace_front[m])
+			var at: Vector3 = gen._center(m) + to * 9.5 + to.cross(Vector3.UP) * 4.5
+			return [gen.on_ground(at) + Vector3(0, 1.7, 0), Vector3(gen._center(m).x, float(gen.terrain.terrace[m]) + 1.0, gen._center(m).z) + to * 2.0]
+		"brzeg":
+			var s: float = lerpf(gen.river.points[1].x, gen.river.points[2].x, 0.35 + 0.1 * n)
+			return [gen.on_ground(gen.river._ground(10.5, s)) + Vector3(0, 1.6, 0), gen.river._ground(-4.0, s + 16.0) + Vector3(0, -0.4, 0)]
+		"plaza":
+			for k in gen._edge.ring.size():
+				var m: Vector2i = gen._edge.ring[(k + n * 40) % gen._edge.ring.size()]
+				var o: Vector2 = gen._edge.rect.get_center() + (gen._center2(m) - gen._edge.rect.get_center()) * 1.09
+				var h: float = gen._edge._height(o)
+				if gen._edge.types[m] != CityEdge.PORT and h > CityEdge.WATER_Y + 0.2 and h < CityEdge.WATER_Y + 1.6 and gen._edge._weights(o).x > 0.15:
+					var c2: Vector2 = gen._center2(m)
+					return [Vector3(c2.x, 4.5, c2.y), Vector3(o.x, h, o.y) + (Vector3(o.x, 0, o.y) - Vector3(c2.x, 0, c2.y)) * 0.4]
+			return []
 		"plac":
 			return gen.squares.view(n)
 		"budowa", "park", "zaulek":

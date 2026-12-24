@@ -5,8 +5,8 @@ extends RefCounted
 const M: float = WorldGenerator.M
 const COUNT: Dictionary = {"rynek": 2, "park": 4, "boisko": 2}
 const EDGE: float = 2.0              ## pas chodnika dookoła
-const C_SLAB: Color = Color(0.73, 0.7, 0.65)
-const C_SLAB_B: Color = Color(0.62, 0.55, 0.5)
+const C_SLAB: Color = Color(0.73, 0.7, 0.65, 0.9)      ## a = 0.9: układane płyty (shaders/solid.gdshader)
+const C_SLAB_B: Color = Color(0.56, 0.42, 0.34, 0.9)
 const C_GRAVEL: Color = Color(0.72, 0.65, 0.52)
 const C_CURB: Color = Color(0.6, 0.59, 0.57)
 const C_COURT: Color = Color(0.24, 0.45, 0.5)
@@ -148,6 +148,13 @@ func _market(c: Vector3, w: float, d: float, turn: float) -> void:
 	_put(c, turn, "potykacz_a", 4.2, d * 0.5 - 1.2, PI + 0.3)
 	_put(c, turn, "stojak_rowery", -2.6, -d * 0.5 + 1.4, 0.0)
 	_put(c, turn, "kosz_a", 2.4, -d * 0.5 + 1.4, 0.0)
+	for k in 14:   # zieleń w donicach tam, gdzie zostało miejsce: wokół środka i wzdłuż boków
+		var a: float = TAU * (k + 0.5) / 8.0
+		var x: float = cos(a) * 7.2 if k < 8 else lerpf(-w * 0.5 + 4.0, w * 0.5 - 4.0, ((k - 8) % 3) / 2.0)
+		var z: float = sin(a) * minf(6.6, d * 0.5 - 1.2) if k < 8 else (d * 0.5 - 0.9) * (1.0 if k < 11 else -1.0)
+		var at: Vector3 = _p(c, turn, x, z)
+		if gen.decor.placed.all(func(o: Array) -> bool: return (o[1] as Transform3D).origin.distance_to(at) > 1.75):
+			_put(c, turn, ["donica_a", "donica_b", "donica_d"][k % 3], x, z, PI * 0.5 - a if k < 8 else 0.0)
 
 
 # --- Park ----------------------------------------------------------------------------------------------------------

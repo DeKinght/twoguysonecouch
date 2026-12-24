@@ -11,19 +11,17 @@ extends RefCounted
 const M: float = WorldGenerator.M
 const PER: int = 3                    ## oczek siatki na bok modułu
 const CELL: float = M / PER
+const FINE: float = CELL * 0.5         ## oczko siatki w korycie rzeki
 const LEVEL: float = 4.0              ## różnica wysokości sąsiednich poziomów [m]
 const TOP_LEVEL: int = 4
 const EASE: float = 0.28              ## taka część podjazdu na początku i na końcu wygładza przejście
 const RAMP_MODULES: int = 3           ## podjazd ma co najmniej tyle modułów
 const TERRACE_UP: float = 0.35        ## taras domu tyle nad środkiem swojego odcinka podjazdu
 const SINK: float = 0.012             ## ziemia tyle pod nawierzchniami (bez migotania)
-const GRASS: Color = Color(0.33, 0.5, 0.29)
-const BANK_GRASS: Color = Color(0.31, 0.47, 0.25)
-const RIVER_BED: Color = Color(0.5, 0.46, 0.36)
-const PAVED: Color = Color(0.62, 0.62, 0.6)
 
 var gen: WorldGenerator
 var levels: Dictionary = {}           ## węzeł (i, j) -> poziom
+var _bed: Dictionary = {}             ## wierzchołek siatki FINE w korycie -> wysokość
 var ramps: Array = []                 ## [{mods, axis (kierunek), from, to}]
 var ramp_of: Dictionary = {}          ## moduł podjazdu -> numer
 var terrace: Dictionary = {}          ## moduł przy podjeździe, na którym stanie dom -> wysokość tarasu
@@ -43,6 +41,10 @@ func _init(generator: WorldGenerator) -> void:
 # --- Wysokość ------------------------------------------------------------------------------------------
 
 func height(p: Vector2) -> float:
+	if gen.river != null and not _bed.is_empty():
+		var m := Vector2i(roundi((p.x - WorldGenerator.ORIGIN.x) / M), roundi((p.y - WorldGenerator.ORIGIN.y) / M))
+		if gen.river.deep.has(m):
+			return _river_height(p)
 	var q: Vector2 = (p - _lo) / CELL
 	var x: int = floori(q.x)
 	var z: int = floori(q.y)
@@ -57,6 +59,20 @@ func height(p: Vector2) -> float:
 	if fx + fz <= 1.0:   # ten sam podział oczka na trójkąty co w siatce i kolizji
 		return a + (b - a) * fx + (c - a) * fz
 	return d + (c - d) * (1.0 - fx) + (b - d) * (1.0 - fz)
+
+
+## Koryto ma gęstszą siatkę (oczko FINE).
+func _river_height(p: Vector2) -> float:
+	var q: Vector2 = (p - _lo) / FINE
+	var v := Vector2i(floori(q.x), floori(q.y))
+	var f: Vector2 = q - Vector2(v)
+	var a: float = _bed.get(v, 0.0)
+	var b: float = _bed.get(v + Vector2i(1, 0), 0.0)
+	var c: float = _bed.get(v + Vector2i(0, 1), 0.0)
+	var d: float = _bed.get(v + Vector2i(1, 1), 0.0)
+	if f.x + f.y <= 1.0:
+		return a + (b - a) * f.x + (c - a) * f.y
+	return d + (c - d) * (1.0 - f.x) + (b - d) * (1.0 - f.y)
 
 
 ## Spadek terenu: o ile rośnie wysokość na metr w stronę X i Z.
@@ -259,6 +275,11 @@ func _fits(m: Vector2i, y: float) -> bool:
 
 ## Koryto rzeki; wierzchołki przy ulicach i mostach są już ustalone na zero.
 func _dig_river() -> void:
+	for m: Vector2i in gen.river.deep:
+		var f: Vector2i = _corner_vertex(m) * 2
+		for u in PER * 2 + 1:
+			for v in PER * 2 + 1:
+				_bed[f + Vector2i(u, v)] = gen.river.bed(_lo + Vector2(f + Vector2i(u, v)) * FINE)
 	for m: Vector2i in gen.river.mods:
 		var o: Vector2i = _corner_vertex(m)
 		for u in PER + 1:
@@ -491,21 +512,36 @@ func _build_mesh() -> void:
 
 func _module_mesh(m: Vector2i, verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray) -> void:
 	var road: bool = gen._road_mask.has(m) and not (ramp_of.has(m) and ramps[ramp_of[m]].has("bridge"))
-	var color: Color = PAVED if gen.curves.at.has(m) or (road and ramp_of.has(m)) else (GRASS if _flat.has(m) else BANK_GRASS)
+	if gen.river != null and gen.river.deep.has(m):
+		_river_mesh(m, verts, norms, cols)
+		return
+	var color := Color(1.0 if gen.curves.at.has(m) or (road and ramp_of.has(m)) else 0.0, 0.0, 0.0)   # znaczenie: shaders/ground.gdshader
 	var o: Vector2i = _corner_vertex(m)
 	var step: int = PER if _flat.has(m) else 1
 	for u in range(0, PER, step):
 		for v in range(0, PER, step):
 			var a: Vector2i = o + Vector2i(u, v)
-			if gen.river != null and _h[a.y * _nx + a.x] < -0.45:
-				color = RIVER_BED
-			elif not road:
-				color = GRASS if _flat.has(m) else BANK_GRASS
 			for t: Array in [[a, a + Vector2i(step, 0), a + Vector2i(0, step)], [a + Vector2i(step, 0), a + Vector2i(step, step), a + Vector2i(0, step)]]:
 				for q: Vector2i in t:
 					verts.append(_vertex(q) - Vector3(0, SINK, 0))
 					norms.append(Vector3.UP if step > 1 else _normal(q))
 					cols.append(color)
+
+
+func _river_mesh(m: Vector2i, verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray) -> void:
+	var o: Vector2i = _corner_vertex(m) * 2
+	for u in PER * 2:
+		for v in PER * 2:
+			var a: Vector2i = o + Vector2i(u, v)
+			for q: Vector2i in [a, a + Vector2i(1, 0), a + Vector2i(0, 1), a + Vector2i(1, 0), a + Vector2i(1, 1), a + Vector2i(0, 1)]:
+				verts.append(_bed_vertex(q) - Vector3(0, SINK, 0))
+				var p: Vector2 = _lo + Vector2(q) * FINE
+				norms.append(Vector3(gen.river.bed(p - Vector2(0.6, 0)) - gen.river.bed(p + Vector2(0.6, 0)), 1.2, gen.river.bed(p - Vector2(0, 0.6)) - gen.river.bed(p + Vector2(0, 0.6))).normalized())
+				cols.append(Color(0, 1, 0))
+
+
+func _bed_vertex(v: Vector2i) -> Vector3:
+	return Vector3(_lo.x + v.x * FINE, _bed[v], _lo.y + v.y * FINE)
 
 
 func _vertex(v: Vector2i) -> Vector3:
@@ -521,16 +557,16 @@ func _normal(v: Vector2i) -> Vector3:
 			(_h[z0 * _nx + v.x] - _h[z1 * _nx + v.x]) / ((z1 - z0) * CELL)).normalized()
 
 
-var _mat: StandardMaterial3D
+var _mat: ShaderMaterial
 var _owner: int = -1                  ## właściciel kształtów skarp w CityCollision
 
 
-func _material() -> StandardMaterial3D:
+func _material() -> ShaderMaterial:
 	if _mat == null:
-		_mat = StandardMaterial3D.new()
-		_mat.vertex_color_use_as_albedo = true
-		_mat.vertex_color_is_srgb = true
-		_mat.roughness = 0.9
+		_mat = ShaderMaterial.new()
+		_mat.shader = load("res://shaders/ground.gdshader")
+		_mat.set_shader_parameter("noise_map", CityGrass.NOISE)
+		_mat.set_shader_parameter("surfaces", WorldGenerator.SOLID_MATERIAL.get_shader_parameter("surfaces"))
 	return _mat
 
 
@@ -577,6 +613,14 @@ func _build_collision() -> void:
 	for m: Vector2i in types:
 		if _flat.has(m) or (ramp_of.has(m) and not ramps[ramp_of[m]].has("bridge")):
 			continue
+		if gen.river != null and gen.river.deep.has(m):
+			var f: Vector2i = _corner_vertex(m) * 2
+			for u in PER * 2:
+				for v in PER * 2:
+					var a: Vector2i = f + Vector2i(u, v)
+					_solid_wedge([a, a + Vector2i(1, 0), a + Vector2i(0, 1)].map(_bed_vertex))
+					_solid_wedge([a + Vector2i(1, 0), a + Vector2i(1, 1), a + Vector2i(0, 1)].map(_bed_vertex))
+			continue
 		var o: Vector2i = _corner_vertex(m)
 		for u in PER:
 			for v in PER:
@@ -595,9 +639,12 @@ func _joinable(m: Vector2i, y: float, done: Dictionary) -> bool:
 
 
 func _wedge(corners: Array) -> void:
+	_solid_wedge(corners.map(_vertex))
+
+
+func _solid_wedge(corners: Array) -> void:
 	var pts := PackedVector3Array()
-	for v: Vector2i in corners:
-		var p: Vector3 = _vertex(v)
+	for p: Vector3 in corners:
 		pts.append(p)
 		pts.append(p - Vector3(0, 1.0, 0))
 	# Wszystkie kliny pod jednym właścicielem: tysiące węzłów kolizji spowalniały drzewo sceny.

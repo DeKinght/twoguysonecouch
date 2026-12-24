@@ -4,6 +4,8 @@ extends Node3D
 ## który niesie rzeczy.
 
 const SPLASH: AudioStream = preload("res://assets/audio/items/chlust.wav")
+const FLOW: AudioStreamWAV = preload("res://assets/audio/items/rzeka.wav")
+const FALLS: AudioStreamWAV = preload("res://assets/audio/items/wodospad.wav")
 const DRAG: float = 1.15
 const SOAK_EVERY: float = 0.8
 const SOAK: float = 0.018
@@ -16,6 +18,8 @@ var _scan: float = 0.0
 var _afloat: Array = []
 var _spray: CPUParticles3D
 var _sound: AudioStreamPlayer3D
+var _flow: AudioStreamPlayer3D        ## szum nurtu: chodzi za słuchaczem po najbliższym miejscu rzeki
+var _near: float = 0.0
 
 
 func _ready() -> void:
@@ -48,6 +52,42 @@ func _ready() -> void:
 	_sound.max_distance = 90.0
 	_sound.volume_db = 4.0
 	add_child(_sound)
+	_flow = _loop(FLOW, 5.5, 60.0, -2.0)
+	var falls: AudioStreamPlayer3D = _loop(FALLS, 16.0, 150.0, 2.0)
+	var p: Vector2 = river._p2(0.0, river.source() - CityRiver.SPRING * river.flow)
+	falls.position = Vector3(p.x, 1.0, p.y)
+
+
+func _loop(stream: AudioStreamWAV, size: float, far: float, db: float) -> AudioStreamPlayer3D:
+	var own := stream.duplicate() as AudioStreamWAV
+	own.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	own.loop_end = roundi(own.get_length() * own.mix_rate)
+	var p := AudioStreamPlayer3D.new()
+	p.stream = own
+	p.unit_size = size
+	p.max_distance = far
+	p.volume_db = db
+	p.autoplay = true
+	add_child(p)
+	return p
+
+
+func _process(delta: float) -> void:
+	_near -= delta
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null or _near > 0.0:
+		return
+	_near = 0.12
+	var c := Vector2(cam.global_position.x, cam.global_position.z)
+	var s: float = river.local(c).y
+	var best: Vector2 = Vector2.INF
+	for k in range(-6, 7):   # najbliższy punkt nurtu; bliżej brzegu słychać go bardziej z boku niż ze środka
+		var at: float = clampf(s + k * 7.0, river.s0, river.s1)
+		var u: float = clampf(river.local(c).x if k == 0 else 0.0, -5.0, 5.0)
+		var p: Vector2 = river._p2(u, at)
+		if p.distance_squared_to(c) < best.distance_squared_to(c):
+			best = p
+	_flow.global_position = Vector3(best.x, CityRiver.WATER, best.y)
 
 
 func _physics_process(delta: float) -> void:

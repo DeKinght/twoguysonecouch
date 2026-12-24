@@ -3,8 +3,11 @@ extends RefCounted
 ## Skarpy między ulicami na różnych wysokościach i zieleńce odcięte przez łuki.
 
 const M: float = WorldGenerator.M
-const FRONT: float = 2.6           ## front domu na tarasie tyle od krawędzi ulicy
-const FOUNDATION: Color = Color(0.6, 0.58, 0.55)
+const FRONT: float = 2.7           ## front domu na tarasie tyle od krawędzi ulicy
+const FOUNDATION: Color = Color(0.64, 0.6, 0.54, 0.9)   ## a = 0.9: układany kamień (shaders/solid.gdshader)
+const CAP: Color = Color(0.74, 0.71, 0.65)
+const PATH: Color = Color(0.7, 0.67, 0.6, 0.9)
+const IRON: Color = Color(0.13, 0.13, 0.15, 0.25)
 
 var gen: WorldGenerator
 var rng := RandomNumberGenerator.new()
@@ -53,6 +56,11 @@ func _terrace_house(m: Vector2i) -> bool:
 	var place: Vector3 = gen._center(m) + to_road * (M * 0.5 - FRONT - size.z * 0.5) + along * shift
 	var rot: float = atan2(-to_road.x, -to_road.z)
 	var floor_y: float = gen.terrain.terrace[m]
+	# Próg nigdy niżej niż chodnik przed drzwiami - na stromej ulicy ziemia wchodziłaby do środka.
+	var doors: Array = gen._openings(pick[0]).filter(func(o: Array) -> bool: return o[3] is float or o[3] is int)
+	for o: Array in doors:
+		var at: Vector3 = place + Basis(Vector3.UP, rot) * Vector3(o[0], 0.0, 0.0) + to_road * (size.z * 0.5 + 1.2)
+		floor_y = maxf(floor_y, gen.ground_y(at) + 0.16)
 	# Fundament sięga poniżej najniższego gruntu przy ścianach; dom stoi na nim, nie na ziemi pod swoim środkiem.
 	var low: float = floor_y
 	for sx: float in [-0.5, 0.5]:
@@ -61,12 +69,11 @@ func _terrace_house(m: Vector2i) -> bool:
 	var lift: float = floor_y - gen.ground_y(place)
 	var deep: float = floor_y - low + 0.35
 	gen._merge_box(Transform3D(Basis(Vector3.UP, rot), place + Vector3(0, lift - deep * 0.5 + 0.004, 0)), Vector3(size.x + 0.16, deep, size.z + 0.16), FOUNDATION)
+	gen._merge_box(Transform3D(Basis(Vector3.UP, rot), place + Vector3(0, lift - 0.05, 0)), Vector3(size.x + 0.3, 0.12, size.z + 0.3), CAP)   # gzyms cokołu
 	gen._box_collider(place + Vector3(0, lift - deep * 0.5, 0), Vector3(size.x + 0.16, deep, size.z + 0.16), rot)
 	var pos: Vector3 = gen._put_building(pick[0], place + Vector3(0, lift, 0), rot, pick[1])
 	var house := Basis(Vector3.UP, rot)
-	for o: Array in gen._openings(pick[0]):
-		if not o[3] is float and not o[3] is int:
-			continue
+	for o: Array in doors:
 		var door: Vector3 = pos + house * Vector3(o[0], 0.0, o[3])
 		door.y = 0.0
 		_steps(door, to_road, minf(float(o[1]) + 0.5, 3.0), floor_y)
@@ -110,18 +117,60 @@ func _off_road(m: Vector2i, p: Vector3) -> bool:
 	return true
 
 
-## Schodki od progu (na wysokości `top`) w stronę ulicy, aż do poziomu gruntu.
+## Wejście: kamienny podest, schodki z murkami i poręczą, potem ścieżka z płyt do chodnika.
 func _steps(door: Vector3, out: Vector3, width: float, top: float) -> void:
-	for k in 7:
-		var at: Vector3 = door + out * (0.18 + k * 0.30)
-		var y: float = top - k * 0.17
-		var ground: float = gen.ground_y(at)
-		if y <= ground + 0.02:
-			return
-		var h: float = y - ground + 0.3
-		var t := Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), at + Vector3(0, y - ground - h * 0.5, 0))
-		gen._merge_box(t, Vector3(width, h, 0.36 if k > 0 else 0.44), FOUNDATION)
-		gen._box_collider(t.origin, Vector3(width, h, 0.36), t.basis.get_euler().y)
+	const RISE: float = 0.165
+	const RUN: float = 0.29
+	const LAND: float = 0.55
+	var yaw: float = atan2(out.x, out.z)
+	var side := Vector3(-out.z, 0, out.x)
+	var basis := Basis(Vector3.UP, yaw)
+	var block := func(s: float, u: float, y: float, size: Vector3, color: Color, solid: bool) -> void:
+		var at: Vector3 = door + out * s + side * u
+		at.y = y - gen.ground_y(at) - size.y * 0.5       # y = wierzch, bezwzględnie
+		gen._merge_box(Transform3D(basis, at), size, color)
+		if solid:
+			gen._box_collider(at, size, yaw)
+	var end: float = LAND
+	var count: int = 0
+	while count < 8 and top - count * RISE > gen.ground_y(door + out * (end + RUN * 0.5)) + 0.05:
+		count += 1
+		end += RUN
+	var low: float = gen.ground_y(door + out * end)
+	block.call(LAND * 0.5 - 0.05, 0.0, top + 0.004, Vector3(width + 0.3, maxf(top - minf(low, gen.ground_y(door)) + 0.4, 0.3), LAND + 0.1), CAP, true)
+	for k in range(1, count):
+		var y: float = top - k * RISE
+		block.call(LAND + (k - 0.5) * RUN, 0.0, y, Vector3(width, y - low + 0.4, RUN + 0.02), CAP, true)
+	if count >= 3:
+		for sd: float in [-1.0, 1.0]:
+			var u: float = sd * (width * 0.5 + 0.12)
+			for k in range(1, count):   # murek schodzi razem ze stopniami
+				var y: float = top - (k - 1) * RISE + 0.05
+				block.call(LAND + (k - 0.5) * RUN, u, y, Vector3(0.2, y - low + 0.4, RUN + 0.02), FOUNDATION, false)
+			var a: Vector3 = door + out * (LAND * 0.35) + side * u
+			var b: Vector3 = door + out * (end - RUN) + side * u
+			var ya: float = top + 0.92
+			var yb: float = top - (count - 1) * RISE + 0.95
+			for t: float in [0.0, 0.5, 1.0]:
+				var p: Vector3 = a.lerp(b, t)
+				var y: float = lerpf(ya, yb, t)
+				p.y = y - 0.46 - gen.ground_y(p)
+				gen._merge_box(Transform3D(basis, p), Vector3(0.045, 0.92, 0.045), IRON)
+			var mid: Vector3 = (a + b) * 0.5
+			var rail := Vector3(b.x - a.x, yb - ya, b.z - a.z)
+			mid.y = (ya + yb) * 0.5 - gen.ground_y(mid)
+			gen._merge_box(Transform3D(Basis.looking_at(rail.normalized(), Vector3.UP), mid), Vector3(0.06, 0.05, rail.length() + 0.1), IRON)
+	# Ścieżka układa się na terenie aż do chodnika.
+	var road: float = end
+	while road < 6.0 and not gen._road_mask.has(gen._module_at(door + out * (road + WorldGenerator.SHOP_WALK))):
+		road += 0.25
+	if road - end > 0.2:
+		gen._merge_box(Transform3D(basis, door + out * (end + road) * 0.5 + Vector3(0, 0.03, 0)), Vector3(minf(width, 1.5), 0.04, road - end), PATH, false)
+	for sd: float in [-1.0, 1.0]:   # krzaki po bokach wejścia
+		var p: Vector3 = door + out * 0.7 + side * sd * (width * 0.5 + 0.95)
+		if gen.decor.is_clear(p, 0.5):
+			gen.decor.keep_clear(p, 0.5)
+			gen.decor.put(CityDecor.BUSHES[rng.randi_range(0, CityDecor.BUSHES.size() - 1)], p, rng.randf() * TAU, rng.randf_range(0.5, 0.7))
 
 
 ## Czy rzecz o promieniu `r` nie wchodzi na jezdnię, chodnik ani łuk.

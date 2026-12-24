@@ -409,6 +409,13 @@ dodają wysokość ziemi (`ground_y`). Współrzędne w planowaniu mają więc y
 - Test: `terrain_check.tscn -- <ziarno>`; `-- bus <ziarno>` jeździ busem po podjazdach, schodach i skoczni;
   `-- plan <katalog> <ziarno>` rysuje mapkę bez karty graficznej; `-- foto <katalog> <ziarno> schody podjazd2 luk es plac ...` robi zdjęcia.
 
+- **Trawa i zieleń**: `city_grass.gd` prowadzi mapę zakrycia (co 0,5 m; zapełniają ją `_merge_box`, `_box_collider` i domy) i sieje
+  kępki 3D oraz kwiaty tylko wokół kamery (gęstość zależy od jakości grafiki). `city_greens.gd` dosadza na końcu krzewy, drzewa i łąkę tam,
+  gdzie została goła trawa. Kolor trawy ma jedno źródło: `shaders/grass.gdshaderinc`.
+- **Ziemia i woda**: `ground.gdshader` (miasto, brzeg rzeki), `edge_ground.gdshader` (wzgórza, plaże), `river.gdshader`, `water.gdshader` (morze).
+  Płaskie nawierzchnie same układają się na pochyłościach (`_MeshAcc.drape`). Kolor z alfą 0,9 w `_merge_box` = układany kamień.
+- Modele znad rzeki: `tools/decor/river.py`; szum nurtu i wodospadu: `tools/audio/ride_sounds.py`.
+
 ### Jazda od A do B
 - `drive_style.gd` (World/Job/Drive): seria za styl (muśnięcia, drift, loty, skróty, rzeka), dzwon ją kasuje, spokój wypłaca. Liczby idą na
   planszę w podsumowaniu, rekordy firmy trzyma `Company.extras["ride"]`.

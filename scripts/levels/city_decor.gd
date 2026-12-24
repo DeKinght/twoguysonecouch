@@ -36,7 +36,7 @@ const STREET: Dictionary = {
 }
 ## Szansa na rzecz w jednym miejscu (dwa na stronę każdego modułu ulicy) i na drzewo zamiast niej.
 const FILL: Dictionary = {WorldGenerator.COMMERCIAL: 0.62, WorldGenerator.SUBURBAN: 0.28, WorldGenerator.INDUSTRIAL: 0.34}
-const TREE_CHANCE: Dictionary = {WorldGenerator.COMMERCIAL: 0.45, WorldGenerator.SUBURBAN: 0.4, WorldGenerator.INDUSTRIAL: 0.0}
+const TREE_CHANCE: Dictionary = {WorldGenerator.COMMERCIAL: 0.45, WorldGenerator.SUBURBAN: 0.6, WorldGenerator.INDUSTRIAL: 0.12}
 
 var gen: WorldGenerator
 var rng := RandomNumberGenerator.new()

@@ -122,6 +122,7 @@ var fences: GardenFences
 var props: GardenProps
 ## Działki przedmieścia: domy z ogrodami, chodniki (SuburbBuilder).
 var suburb: SuburbBuilder
+var grass: CityGrass
 var river: CityRiver = null      ## rzeka (nie w każdym mieście)
 var squares: CitySquares          ## rynki, parki, boiska
 var passages: CityPassages        ## schody i skróty przez kwartały
@@ -170,6 +171,8 @@ func generate(world_seed: int) -> void:
 	suburb = SuburbBuilder.new(self)
 	suburb.fences = fences
 	add_to_group("world_generator")
+	grass = CityGrass.new()
+	grass.name = "Grass"
 	props = GardenProps.new()
 	props.name = "Props"
 	props.ground = ground_y
@@ -179,6 +182,7 @@ func generate(world_seed: int) -> void:
 	slopes = CitySlopes.new(self)
 
 	_make_lines()
+	grass.setup(self)
 	_make_edges()
 	_prune_edges()
 	if CityRiver.wanted(world_seed):
@@ -232,7 +236,10 @@ func generate(world_seed: int) -> void:
 		water.name = "RiverWater"
 		water.river = river
 		add_child(water)
+	_cover_modules()
+	CityGreens.new(self).build()
 	_flush_batches()
+	add_child(grass)
 	lamps.build()
 	fences.build()
 	props.build()
@@ -1006,6 +1013,7 @@ func _put_building(path: String, place: Vector3, rot: float, look: Color, solid:
 	var pos: Vector3 = place - b * Vector3(c.x, 0.0, c.z) + Vector3(0, 0.012, 0)
 	_add_building(path, Transform3D(b, pos), look)
 	decor.clear_openings(path, b, pos)
+	grass.cover_box(Vector3(place.x, 1.0, place.z), b, Vector3(box.size.x + 0.3, 2.5, box.size.z + 0.3), Color.WHITE)
 	if solid:
 		_building_collider(path, b, pos, rot)
 		if building_info(path)["kind"] in ["sub", "com", "ind"]:
@@ -1873,6 +1881,8 @@ func _building_collider(path: String, rot_basis: Basis, origin: Vector3, rot_y: 
 
 
 func _box_collider(center: Vector3, size: Vector3, rot_y: float) -> void:
+	if size.x < 60.0 and size.z < 60.0:
+		grass.cover_box(center, Basis(Vector3.UP, rot_y), size, Color.WHITE)
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = size
@@ -1900,13 +1910,30 @@ func _visual_box(center: Vector3, size: Vector3, rot_y: float, color: Color) -> 
 
 
 func _merge_box(t: Transform3D, size: Vector3, color: Color, shadow: bool = true) -> void:
-	t.origin = on_ground(t.origin)
+	grass.cover_box(t.origin, t.basis, size, color)
+	var draped: bool = size.y <= 0.06 and t.basis.y.y > 0.999 and _uneven(t, size)
+	if not draped:
+		t.origin = on_ground(t.origin)
 	var key := Vector3i(floori(t.origin.x / CHUNK), floori(t.origin.z / CHUNK), 1 if shadow else 0)
 	var acc: _MeshAcc = _merged.get(key)
 	if acc == null:
 		acc = _MeshAcc.new()
 		_merged[key] = acc
-	acc.box(t, size, color)
+	if draped:
+		acc.drape(t, size, color, ground_y)
+	else:
+		acc.box(t, size, color)
+
+
+## Czy pod płaską płytą teren zmienia wysokość - wtedy nawierzchnia układa się na nim, zamiast wisieć poziomo.
+func _uneven(t: Transform3D, size: Vector3) -> bool:
+	if terrain == null or terrain.ramps.is_empty() or not _city_rect().has_point(Vector2(t.origin.x, t.origin.z)):
+		return false
+	var y: float = ground_y(t.origin)
+	for q: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
+		if absf(ground_y(t * Vector3(size.x * q.x, 0, size.z * q.y)) - y) > 0.012:
+			return true
+	return false
 
 
 ## Belka między dwoma punktami (słupy, odciągi, liny).
@@ -1975,6 +2002,26 @@ class _MeshAcc:
 				cols.append(color)
 			idx.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
 
+	## Nawierzchnia ułożona na terenie: wierzch płyty podzielony na kawałki do 0,75 m.
+	func drape(t: Transform3D, size: Vector3, color: Color, ground: Callable) -> void:
+		var nx: int = maxi(1, ceili(size.x / 0.75))
+		var nz: int = maxi(1, ceili(size.z / 0.75))
+		var base: int = verts.size()
+		for i in nx + 1:
+			for k in nz + 1:
+				var p: Vector3 = t * Vector3(size.x * (float(i) / nx - 0.5), size.y * 0.5, size.z * (float(k) / nz - 0.5))
+				var y: float = ground.call(p)
+				var n := Vector3(float(ground.call(p - Vector3(0.3, 0, 0))) - float(ground.call(p + Vector3(0.3, 0, 0))), 0.6,
+						float(ground.call(p - Vector3(0, 0, 0.3))) - float(ground.call(p + Vector3(0, 0, 0.3)))).normalized()
+				verts.append(p + Vector3(0, y + 0.006, 0))
+				norms.append(n)
+				cols.append(color)
+		for i in nx:
+			for k in nz:
+				var a: int = base + i * (nz + 1) + k
+				var b: int = a + nz + 1
+				idx.append_array([a, b, b + 1, a, b + 1, a + 1])
+
 	func commit(material: Material) -> ArrayMesh:
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
@@ -2009,6 +2056,16 @@ func _local_box(parent: Node3D, center: Vector3, size: Vector3, material: Materi
 		shape.shape = box
 		body.add_child(shape)
 		parent.add_child(body)
+
+
+## Moduły, na których na pewno nie rośnie trawa z CityGrass.
+func _cover_modules() -> void:
+	for m: Vector2i in _type:
+		if (_type[m] == ROAD and not curves.at.has(m)) or _type[m] in [HQ, TARGET]:
+			grass.cover_module(m)
+	for m: Vector2i in city_targets:
+		grass.cover_module(m)
+		grass.cover_module(city_targets[m])
 
 
 func _exit_tree() -> void:

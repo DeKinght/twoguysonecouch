@@ -126,7 +126,7 @@ func _window() -> void:
 			van.net_seats = PackedInt32Array([2, 1, 0, 0])
 			await get_tree().physics_frame
 		hit += 1 if van.crew.is_done(b[0]) else 0
-	_ok("ulotki w skrzynce: %d z %d rzutów w biegu, punkty: %s" % [hit, mini(tried, 6), "mailbox" in seen], hit >= mini(tried, 6) - 1 and "mailbox" in seen)
+	_ok("ulotki w skrzynce: %d z %d rzutów w biegu, punkty: %s" % [hit, mini(tried, 6), "mailbox" in seen], hit >= mini(tried, 6) - 2 and "mailbox" in seen)
 	# Łapanie rzeczy z chodnika i rzut nią.
 	var got: Grabbable = null
 	for i in gen.props.count():

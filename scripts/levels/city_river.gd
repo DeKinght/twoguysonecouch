@@ -20,10 +20,6 @@ const HUMP: float = 1.55               ## garb mostu
 const ARCH: float = 8.2                ## pół rozpiętości łuku
 const DECK: float = 3.0                ## most szerszy od jezdni o tyle z każdej strony
 const SPRING: float = 38.0             ## źródło tyle metrów za miastem
-const C_STONE := Color(0.66, 0.62, 0.55)
-const C_STONE_B := Color(0.52, 0.48, 0.43)
-const C_PLANK := Color(0.72, 0.52, 0.31)
-const C_PLANK_B := Color(0.55, 0.38, 0.22)
 
 ## Rzeka miasta, w którym teraz jesteśmy (albo null) - dla gracza i busa.
 static var current: CityRiver = null
@@ -37,9 +33,11 @@ var points: Array[Vector2] = []        ## [s, środek nurtu] pod mostami
 var deck_len: Dictionary = {}          ## s mostu -> pół długości płyty
 var spans: Array = []                  ## [moduły jezdni na moście, kierunek]
 var _plain: Dictionary = {}            ## skrzyżowania, które mają zostać proste
+var deep: Dictionary = {}              ## moduły z korytem (z mostami) - CityTerrain liczy je dokładniej
 var gone: Dictionary = {}              ## zalane skrzyżowania
 var runway: Dictionary = {}            ## s najazdu -> [metry od osi do ulicy z lewej, z prawej]
 var half: float = 14.0                 ## pół długości mostu
+var _docks: Array[Vector2] = []        ## pomosty: [brzeg, s]
 var _lock: float = NAN                 ## budowa mostu / najazdu: środek nurtu z tego miejsca
 var s0: float = 0.0                    ## granice miasta wzdłuż rzeki
 var s1: float = 0.0
@@ -205,6 +203,30 @@ func _wet_module(m: Vector2i) -> bool:
 	return false
 
 
+## Moduł, w który wchodzi łagodny zjazd (szerszy niż zwykła skarpa).
+func _near_slip(m: Vector2i) -> bool:
+	var c: Vector2 = gen._center2(m)
+	var s: float = c.y if along_z else c.x
+	if slips.all(func(q: float) -> bool: return absf(q - s) > 14.0):
+		return false
+	for d: Vector2 in [Vector2.ZERO, Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+		if distance(c + d * M * 0.5) < SLIP_HALF + 0.3:
+			return true
+	return false
+
+
+## Zjazd tylko tam, gdzie nie dochodzi do niego żadna ulica.
+func _slip_fits(s: float) -> bool:
+	for a in range(gen._amin, gen._amax + 1):
+		for b in range(gen._bmin, gen._bmax + 1):
+			var m := Vector2i(a, b)
+			if gen._type.has(m):
+				var c: Vector2 = gen._center2(m)
+				if absf((c.y if along_z else c.x) - s) < 14.0 and distance(c) < SLIP_HALF + 6.6:
+					return false
+	return true
+
+
 ## Węzły ulic blisko wody: bez łuków i na poziomie zero (rzeka płynie doliną).
 func touches(n: Vector2i) -> bool:
 	return distance(gen._center2(Vector2i(gen._xl[n.x], gen._zl[n.y]))) < 52.0
@@ -255,8 +277,10 @@ func pick_jumps() -> void:
 	for i in points.size() - 1:
 		for t: float in [0.3, 0.7]:
 			var s: float = lerpf(points[i].x, points[i + 1].x, t)
-			if jumps.all(func(q: float) -> bool: return absf(q - s) > 16.0):
-				slips.append(s)
+			for off: float in [0.0, 9.0, -9.0, 18.0]:
+				if (jumps + bridges).all(func(q: float) -> bool: return absf(q - s - off) > 18.0) and _slip_fits(s + off):
+					slips.append(s + off)
+					break
 
 
 ## Po ułożeniu łuków: oznacza moduły rzeki.
@@ -264,17 +288,21 @@ func mark() -> void:
 	for a in range(gen._amin, gen._amax + 1):
 		for b in range(gen._bmin, gen._bmax + 1):
 			var m := Vector2i(a, b)
-			if _wet_module(m):
+			if _wet_module(m) or (_near_slip(m) and not gen._type.has(m)):
 				mods[m] = true
+				deep[m] = true
 	for m: Vector2i in mods.keys():
 		if gen._type.has(m):
 			mods.erase(m)
+			deep.erase(m)
 		else:
 			gen._type[m] = WorldGenerator.RIVER
 	for i in rows.size():
 		var span: Array[Vector2i] = []
 		for a in range(int(_across()[cols[i]]) + 1, int(_across()[cols[i] + 1])):
 			span.append(_node(a, _down()[rows[i]]))
+		for m: Vector2i in span:
+			deep[m] = true
 		spans.append([span, WorldGenerator.E if along_z else WorldGenerator.S])
 		deck_len[bridges[i]] = span.size() * M * 0.5
 
@@ -431,19 +459,21 @@ func _build_water() -> void:
 	var to: float = s1 + (16.0 if flow > 0 else SPRING + 1.0)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rows: int = ceili((to - from) / 3.0)
+	var rows: int = ceili((to - from) / 2.0)
 	for r in rows:
 		var a: float = lerpf(from, to, float(r) / rows)
 		var b: float = lerpf(from, to, float(r + 1) / rows)
-		for c in 3:
+		for c in 8:
 			for v: Array in [[a, c], [b, c + 1], [b, c], [a, c], [a, c + 1], [b, c + 1]]:
 				var s: float = v[0]
 				var open: float = clampf(maxf(s0 - s, s - s1) / 10.0, 0.0, 1.0)      # za miastem koryto jest szersze
-				var w: float = (lerpf(water_half(s), 9.0, open) + 0.6) * _skew(s)
+				var w: float = (lerpf(water_half(s), 9.0, open) + 1.3) * _skew(s)
 				var col: int = v[1]
-				var u: float = [-w, -w + 1.6, w - 1.6, w][col]
-				var calm: float = clampf((s - mouth()) * flow / 14.0, 0.0, 1.0)       # na morzu nurt się wygładza
-				st.set_color(Color(1.0 if col in [0, 3] else 0.0, 1.0 - calm, 0, 1))
+				var u: float = lerpf(-w, w, col / 8.0)
+				var calm: float = clampf(((s - mouth()) * flow + 4.0) / 14.0, 0.0, 1.0)       # na morzu nurt się wygładza
+				var at: Vector2 = _p2(u, s)
+				st.set_uv2(Vector2(WATER - bed(at) if open <= 0.0 else (1.4 * (1.0 - absf(u) / w) - 0.12 if calm > 0.5 else 1.2), 0))
+				st.set_color(Color(0, 1.0 - calm, 0, 1))
 				st.set_uv(Vector2(u, s * flow))
 				st.set_normal(Vector3.UP)
 				var p: Vector2 = _p2(u, s)
@@ -462,43 +492,23 @@ func _material(fall: bool) -> ShaderMaterial:
 	return mat
 
 
-## Kamienny garbaty most z jednym łukiem, pod którym płynie woda. Jezdnię układa CityTerrain (wygięty kafel).
+## Kamienny garbaty most z jednym łukiem (tools/decor/river.py). Jezdnię układa CityTerrain (wygięty kafel).
 func _bridge(b: float) -> void:
 	var length: float = _deck_half(b)
 	var n: int = roundi(length)
 	var wide: float = M + DECK * 2.0
-	for i in n:   # płyta: spód i chodniki, z kolizją
+	var c: Vector2 = _p2(0.0, b)
+	gen._add(CityDecorCatalog.path("most_%d" % roundi(length * 2.0)), Transform3D(_basis(), Vector3(c.x, -gen.ground_y(Vector3(c.x, 0, c.y)), c.y)))
+	for i in n:   # kolizja płyty: garb z krótkich brył
 		var u0: float = lerpf(-length, length, float(i) / n)
 		var u1: float = lerpf(-length, length, float(i + 1) / n)
-		var y0: float = _hump(u0, length)
-		var y1: float = _hump(u1, length)
-		_slab(u0, u1, y0 - 0.062, y1 - 0.062, b, wide, 0.45)
-		var c: Vector3 = _abs((u0 + u1) * 0.5, b, (y0 + y1) * 0.5 - 0.285)
-		var tilt := Basis(Vector3(0, 0, 1), atan2(y1 - y0, u1 - u0))
-		gen._merge_box(Transform3D(_basis() * tilt, c), Vector3((u1 - u0) / cos(atan2(y1 - y0, u1 - u0)) + 0.03, 0.5, wide), C_STONE)
+		_slab(u0, u1, _hump(u0, length) - 0.062, _hump(u1, length) - 0.062, b, wide, 0.45)
 	for sd: float in [-1.0, 1.0]:
 		var face: float = b + sd * (M * 0.5 + DECK)
-		var step: float = 0.45
-		var u: float = -length + step * 0.5
-		var k: int = 0
-		while u < length:
-			var top: float = _hump(u, length)
-			var arch: float = -2.3                      # przyczółek sięga dna
-			if absf(u) < ARCH:
-				arch = lerpf(-1.5, _hump(0.0, length) - 0.62, sqrt(1.0 - pow(u / ARCH, 2.0)))
-				_box(u, face + sd * 0.06, arch + 0.14, Vector3(step + 0.02, 0.34, 0.62), C_STONE_B, false, false)
-			_box(u, face, (top + arch) * 0.5, Vector3(step + 0.01, top - arch, 0.5), C_STONE)
-			_box(u, face, top + 1.0, Vector3(step + 0.02, 0.16, 0.42), C_STONE)      # poręcz
-			if k % 3 == 1:
-				_box(u, face, top + 0.48, Vector3(0.22, 0.96, 0.28), C_STONE_B)
-			k += 1
-			u += step
 		for i in 6:
-			var c: float = lerpf(-length, length, (i + 0.5) / 6.0)
-			var size := Vector3(length / 3.0, 1.5, 0.42)
-			gen._box_collider(_abs(c, face, _hump(c, length) + 0.45), size, _yaw())
+			var u: float = lerpf(-length, length, (i + 0.5) / 6.0)
+			gen._box_collider(_abs(u, face, _hump(u, length) + 0.45), Vector3(length / 3.0, 1.5, 0.42), _yaw())
 		for e: float in [-1.0, 1.0]:
-			_box(e * (length - 0.35), face, 0.62, Vector3(0.7, 1.24, 0.7), C_STONE, true)
 			var lamp: Vector2 = _p2(e * 5.2, face - sd * 0.8)
 			gen.lamps.add(gen.on_ground(Vector3(lamp.x, 0, lamp.y)), _yaw() + PI * 0.5 * sd, 1)
 
@@ -541,46 +551,33 @@ func bridge_node(n: Vector2i) -> bool:
 func _ramp(j: float, sd: float) -> void:
 	var road: float = (runway[j] as Array)[0 if sd < 0.0 else 1]          # tu zaczyna się skrzyżowanie
 	var lip: float = 4.7 * _skew(j)
-	var length: float = clampf(road - lip - 0.4, 7.4, 9.5)
-	var from: float = lip + length
-	var tall: float = length * 0.295
+	const LONG: float = 8.2                 # model rampa_skok
+	const TALL: float = LONG * 0.295
+	lip = minf(lip, road - LONG - 0.2)
+	var from: float = lip + LONG
+	var turn: Basis = _basis() * Basis(Vector3.UP, 0.0 if sd > 0.0 else PI)
 	if road > from:   # dojazd od skrzyżowania
-		_box(sd * (road + from) * 0.5, j, 0.0, Vector3(road - from, 0.05, 8.4), Color(0.36, 0.36, 0.38), false, false)
+		_box(sd * (road + from) * 0.5, j, 0.0, Vector3(road - from, 0.05, 8.4), Color(0.36, 0.36, 0.38, 0.5), false, false)
 	var lane: float = 2.5 * sd * (1.0 if along_z else -1.0)     # prawa strona dla jadącego w stronę wody
 	var s: float = j - lane
-	var n: int = 10
-	var up := func(t: float) -> float: return tall * t
-	for i in n:
-		var t0: float = float(i) / n
-		var t1: float = float(i + 1) / n
-		var y0: float = up.call(t0)
-		var y1: float = up.call(t1)
-		var c: Vector3 = _abs(sd * (from - length * (t0 + t1) * 0.5), s, (y0 + y1) * 0.5 + 0.02)
-		var tilt: float = atan2(y1 - y0, length / n) * sd
-		gen._merge_box(Transform3D(_basis() * Basis(Vector3(0, 0, 1), -tilt), c), Vector3(length / n + 0.02, 0.09, 3.9), C_PLANK if i % 2 == 0 else C_PLANK_B)
-		if i > 1:
-			for z: float in [-1.75, 1.75]:
-				_box(sd * (from - length * t1), s + z, y1 * 0.5 - 0.3, Vector3(0.14, y1 + 0.6, 0.14), C_PLANK_B)
-	_slab(sd * from, sd * (from - length), 0.0, tall, s, 3.9, 0.3)   # jedna bryła: na łączeniach klocków bus zahaczałby przodem
-	for i in 8:   # pasiasta krawędź
-		_box(sd * (from - length - 0.03), s - 1.7 + i * 0.486, tall - 0.08, Vector3(0.06, 0.2, 0.486), Color("f2c230") if i % 2 == 0 else Color("26242b"), false, false)
+	gen._add(CityDecorCatalog.path("rampa_skok"), Transform3D(turn, _abs(sd * lip, s, 0.0)))
+	_slab(sd * from, sd * lip, 0.0, TALL, s, 3.9, 0.3)   # jedna bryła: na łączeniach klocków bus zahaczałby przodem
 	# Tablica po zewnętrznej stronie najazdu - drugi pas zostaje wolny, bo tam ląduje się z przeciwka.
-	var side: float = j - lane * 2.45
-	var board: Vector3 = _abs(sd * (from - 1.1), side + signf(lane) * 0.2, 0.0)
-	for z: float in [-1.15, 1.15]:
-		_box(sd * (from - 1.2), side + z, 1.1, Vector3(0.12, 2.2, 0.12), C_PLANK_B, true)
-	_box(sd * (from - 1.1), side, 2.15, Vector3(0.1, 1.05, 2.9), Color("f2c230"))
+	var side: float = j - lane * 2.5
+	var face: Basis = turn * Basis(Vector3.UP, PI * 0.5)     # przodem do nadjeżdżającego
+	gen._add(CityDecorCatalog.path("rampa_tablica"), Transform3D(face, _abs(sd * (from - 1.1), side, 0.0)))
+	for z: float in [-1.2, 1.2]:
+		gen._box_collider(_abs(sd * (from - 1.1), side + z, 1.35), Vector3(0.16, 2.7, 0.16), 0.0)
 	var text := Label3D.new()
 	text.text = ["BRIDGE OUT\nSINCE 1987", "NO BRIDGE\nNO REFUNDS", "BRIDGE CLOSED\nGRAVITY OPEN", "DO NOT JUMP\n(60 KM/H)"][absi(roundi(j)) % 4]
 	text.font = UITheme.hud_font(800)
 	text.font_size = 72
 	text.modulate = Color("26242b")
 	text.outline_size = 0
-	text.pixel_size = 0.0052
+	text.pixel_size = 0.0056
 	text.line_spacing = -14.0
-	var at: Vector2 = _p2(sd * (from - 1.03), side)
-	text.position = Vector3(at.x, 2.15 + gen.ground_y(board) * 0.0, at.y)
-	text.rotation.y = atan2(sd, 0.0) if along_z else (0.0 if sd > 0.0 else PI)
+	var at: Vector2 = _p2(sd * (from - 1.1), side)
+	text.transform = Transform3D(face, Vector3(at.x, 1.80, at.y) + face.z * 0.085)
 	text.visibility_range_end = 70.0
 	gen.add_child(text)
 
@@ -607,32 +604,102 @@ func _clear_of(s: float, r: float) -> bool:
 	return true
 
 
-## Zieleń nad wodą: drzewa i ławki u góry, trawy i głazy przy tafli.
+## Życie nad wodą: szpaler drzew i ławki u góry, na skarpie krzewy i wysokie trawy, przy tafli trzciny i głazy,
+## na wodzie lilie, łódki przy pomostach i kaczki.
 func _banks() -> void:
+	_piers()   # najpierw pomosty - rośliny i głazy je omijają
 	for sd: float in [-1.0, 1.0]:
-		var s: float = s0 + 6.0
+		var s: float = s0 + 4.0
 		var n: int = 0
-		while s < s1 - 6.0:
+		while s < s1 - 4.0:
 			n += 1
 			var wide: float = _skew(s)
-			if _clear_of(s, 11.0) and _slip(s) < 0.05:
-				var at: Vector3 = _ground(sd * (TOP_HALF + 1.2) * wide, s)
-				if mods.has(gen._module_at(at)) and gen.decor.is_clear(at, 1.7):
-					gen.decor.keep_clear(at, 0.6)
-					match n % 4:
-						0, 2:
-							gen.decor.tree(at, 0.75, 1.0)
-						1 when gen.decor.is_clear(at, 1.6):
-							gen.decor.put("lawka_a", at, _yaw() - PI * 0.5 * sd)
-						_:
-							gen.decor.put(CityDecor.BUSHES[rng.randi_range(0, CityDecor.BUSHES.size() - 1)], at, rng.randf() * TAU, 0.8)
-			if _clear_of(s, 8.0) and _slip(s) < 0.05:
-				var edge: float = (water_half(s) + rng.randf_range(-0.7, 0.5)) * wide
-				if rng.randf() < 0.5 and _clear_of(s, 13.0):
-					gen.decor.put(CityDecor.ROCKS[rng.randi_range(0, 3)], _ground(sd * edge, s + rng.randf_range(-1.5, 1.5)), rng.randf() * TAU, rng.randf_range(0.8, 1.5))
-				for g in 2:
-					gen.decor.put(CityDecor.GRASS[rng.randi_range(0, 2)], _ground(sd * (edge + rng.randf_range(0.2, 1.4)), s + rng.randf_range(-2.0, 2.0)), rng.randf() * TAU, rng.randf_range(1.3, 1.9))
-			s += rng.randf_range(4.0, 6.0)
+			var thick: float = 0.5 + 0.5 * sin(s * 0.083 + sd * 2.0 + float(gen.seed_value))   # raz gąszcz, raz polana
+			if _clear_of(s, 10.5) and _slip(s) < 0.05:
+				_top_green(sd, s, wide, n)
+				if rng.randf() < 0.35 + 0.5 * thick:   # skarpa
+					var u: float = sd * rng.randf_range(water_half(s) + 0.9, TOP_HALF * _narrow(s) + 0.4) * wide
+					_plant(CityDecor.BUSHES[rng.randi_range(0, CityDecor.BUSHES.size() - 1)] if rng.randf() < 0.55 else "trawa_b", u, s, 0.5, rng.randf_range(0.7, 1.1))
+			if _clear_of(s, 8.6) and _slip(s) < 0.05:
+				var edge: float = (water_half(s) + 0.1) * wide
+				if thick > 0.4:
+					for k in 3:
+						_plant("trzcina_b" if rng.randf() < 0.6 else "trzcina_a", sd * (edge - rng.randf_range(-0.25, 0.75)), s + rng.randf_range(-1.6, 1.6), 0.0, rng.randf_range(0.8, 1.25))
+				for k in 1 + rng.randi_range(0, 2):
+					_plant(CityDecor.ROCKS[rng.randi_range(0, 3)], sd * (edge + rng.randf_range(-0.6, 0.8)), s + rng.randf_range(-1.7, 1.7), 0.0, rng.randf_range(0.35, 1.0) * (1.3 if k == 0 else 0.6))
+				_plant(CityDecor.GRASS[rng.randi_range(0, 2)], sd * (edge + rng.randf_range(0.5, 1.7)), s, 0.0, rng.randf_range(1.1, 1.7))
+				if thick > 0.62 and rng.randf() < 0.6 and not _by_pier(sd, s, 4.5):
+					var p: Vector2 = _p2(sd * (edge - rng.randf_range(1.5, 2.6)), s)
+					gen._add(CityDecorCatalog.path("lilie_a" if rng.randf() < 0.5 else "lilie_b"), Transform3D(Basis(Vector3.UP, rng.randf() * TAU), _wet(p)))
+			s += rng.randf_range(2.6, 4.0)
+	for c: float in slips:   # zjazd do wody: głazy po bokach pokazują, którędy
+		for sd: float in [-1.0, 1.0]:
+			for z: float in [-7.6, 7.6]:
+				for k in 3:
+					_plant(CityDecor.ROCKS[(k + 1) % 4], sd * (7.0 + k * 1.7) * _skew(c), c + z + rng.randf_range(-0.5, 0.5), 0.0, rng.randf_range(0.7, 1.1))
+
+
+## Bulwar na górze skarpy: drzewa, ławki, krzewy i kwiaty.
+func _top_green(sd: float, s: float, wide: float, n: int) -> void:
+	var at: Vector3 = _ground(sd * (TOP_HALF + 1.1 + rng.randf_range(-0.3, 0.5)) * wide, s)
+	if not mods.has(gen._module_at(at)) or not gen.decor.is_clear(at, 1.4):
+		return
+	gen.decor.keep_clear(at, 0.6)
+	match n % 6:
+		0, 3:
+			gen.decor.tree(at, 0.85, 1.25)
+		1:
+			gen.decor.put("lawka_a", at, _yaw() - PI * 0.5 * sd)
+		4:
+			gen.decor.put("krzak_kwitnacy", at, rng.randf() * TAU, rng.randf_range(0.8, 1.1))
+		_:
+			gen.decor.put(["laka", "krzak_szeroki", "krzak_wysoki", "laka"][rng.randi_range(0, 3)], at, rng.randf() * TAU, rng.randf_range(0.8, 1.2))
+
+
+## Roślina albo głaz w korycie; `r` > 0 pilnuje miejsca, żeby krzewy na siebie nie wchodziły.
+func _plant(name: String, u: float, s: float, r: float, size: float) -> void:
+	var at: Vector3 = _ground(u, s)
+	if _by_pier(signf(u), s, 2.6):
+		return
+	if not deep.has(gen._module_at(at)):
+		return
+	if r > 0.0:
+		if not gen.decor.is_clear(at, r):
+			return
+		gen.decor.keep_clear(at, r)
+	gen._add(CityDecorCatalog.path(name), Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), at - Vector3(0, 0.05, 0)))
+
+
+## Punkt na tafli dla funkcji, które same dodają wysokość ziemi.
+func _wet(p: Vector2) -> Vector3:
+	return Vector3(p.x, WATER - gen.ground_y(Vector3(p.x, 0, p.y)), p.y)
+
+
+func _by_pier(sd: float, s: float, r: float) -> bool:
+	return _docks.any(func(d: Vector2) -> bool: return d.x == sd and absf(d.y - s) < r)
+
+
+## Pomosty z łódkami i stadka kaczek.
+func _piers() -> void:
+	var s: float = s0 + rng.randf_range(24.0, 40.0)
+	while s < s1 - 20.0:
+		var sd: float = -1.0 if rng.randf() < 0.5 else 1.0
+		if _clear_of(s, 13.0) and _slip(s) < 0.02:
+			var u: float = sd * (water_half(s) + 1.5) * _skew(s)
+			var p: Vector2 = _p2(u, s)
+			var to_water: Basis = _basis() * Basis(Vector3.UP, -PI * 0.5 * sd)
+			var deck: float = gen.ground_y(Vector3(p.x, 0, p.y)) + 0.10
+			_docks.append(Vector2(sd, s))
+			gen._add(CityDecorCatalog.path("pomost"), Transform3D(to_water, _abs(u, s, deck)))
+			gen._box_collider(_abs(u - sd * 2.4, s, deck + 0.0), Vector3(5.6, 0.15, 1.9), _yaw())
+			for k: float in ([-1.0, 1.0] if rng.randf() < 0.4 else [1.0]):
+				var q: Vector2 = _p2(u - sd * rng.randf_range(3.0, 4.2), s + k * 1.75)
+				gen._add(CityDecorCatalog.path("lodka_a" if rng.randf() < 0.5 else "lodka_b"), Transform3D(to_water * Basis(Vector3.UP, rng.randf_range(-0.15, 0.15)), _wet(q)))
+		else:
+			for k in rng.randi_range(2, 4):
+				var q: Vector2 = _p2(rng.randf_range(-3.0, 3.0), s + rng.randf_range(-2.5, 2.5))
+				gen._add(CityDecorCatalog.path("kaczka_a" if k == 0 else "kaczka_b"), Transform3D(_basis() * Basis(Vector3.UP, rng.randf_range(-0.7, 0.7) + (PI if flow > 0 else 0.0)), _wet(q)))
+		s += rng.randf_range(34.0, 62.0)
 
 
 func _ground(u: float, s: float) -> Vector3:
