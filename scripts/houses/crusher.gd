@@ -110,7 +110,7 @@ func _physics_process(delta: float) -> void:
 		return
 	for node: Node3D in _area.get_overlapping_bodies():
 		var item := node as Grabbable
-		if item == null or item.holder_count > 0 or item.carrier != null or item.is_queued_for_deletion():
+		if item == null or item._destroyed or item.holder_count > 0 or item.carrier != null or item.is_queued_for_deletion():
 			continue
 		_busy = CLOSE_TIME + HOLD_TIME + OPEN_TIME
 		if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
@@ -122,9 +122,10 @@ func _physics_process(delta: float) -> void:
 
 
 ## Host: szczęki się zeszły - rzecz znika, a zlecenie ją zalicza.
-func _swallow(item: Grabbable) -> void:
-	if not is_instance_valid(item) or item.is_queued_for_deletion():
+func _swallow(entry: Variant) -> void:  # bez typu - rzecz mogła zniknąć, zanim szczęki się zeszły
+	if not is_instance_valid(entry) or (entry as Grabbable)._destroyed or (entry as Grabbable).is_queued_for_deletion():
 		return
+	var item := entry as Grabbable
 	var job := get_tree().get_first_node_in_group("job") as JobSession
 	var counted: bool = job != null and job.server_crush(item)
 	if not counted and item.has_value():

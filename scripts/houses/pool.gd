@@ -80,10 +80,11 @@ func _physics_process(delta: float) -> void:
 	var soak: bool = _tick >= 1.0
 	if soak:
 		_tick = 0.0
-	for item: Grabbable in _items.duplicate():
-		if not is_instance_valid(item):
-			_items.erase(item)
+	for k in range(_items.size() - 1, -1, -1):
+		if not is_instance_valid(_items[k]):
+			_items.remove_at(k)      # zniszczony w wodzie
 			continue
+		var item: Grabbable = _items[k]
 		if soak and item.top_height() > global_position.y - size.y:
 			item.server_soak(SOAK_SECOND)          # także to, co już leży na dnie
 		if item.sleeping or item.freeze:

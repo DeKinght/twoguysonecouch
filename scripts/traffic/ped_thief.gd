@@ -177,9 +177,9 @@ func try_start() -> bool:
 	if not manager._graph_ready or manager.traffic._views.is_empty():
 		return false
 	var items: Array[Grabbable] = []
-	for it: Grabbable in _rest.keys():
-		if is_instance_valid(it) and can_steal(it):
-			items.append(it)
+	for entry in _rest.keys():  # bez typu - zniszczona rzecz (np. zmielona) to zwolniony obiekt
+		if is_instance_valid(entry) and can_steal(entry as Grabbable):
+			items.append(entry as Grabbable)
 	items.shuffle()
 	for it in items:
 		var node: int = _approach_for(it)
