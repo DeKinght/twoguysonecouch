@@ -610,7 +610,7 @@ static func write(ctx: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 		if not own.is_empty() and rng.randf() < VOICE_CHANCE:
 			pool = own
 		var sentence: String = _fill(_pick(rng, pool), vars)
-		parts.append(ClientLines.feminine(sentence) if ClientLines.is_female(voice) else sentence)
+		parts.append(ClientLines.feminine(sentence) if ClientLines.is_female(voice) and not is_same(pool, own) else sentence)
 		picked += 1
 	parts.append(_fill(_pick(rng, CLOSE[voice][stars]), vars))
 	return {

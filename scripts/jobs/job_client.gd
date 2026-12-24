@@ -101,6 +101,8 @@ var _say_t: float = 0.0
 var _story: Array = []
 var _story_cd: float = 20.0
 var _told: Dictionary = {}
+const SAID_MAX: int = 30
+var _said: Array[String] = []  ## ostatnio powiedziane (żeby się nie powtarzał)
 var _greeted: bool = false
 var _was_down: bool = false
 var _last_delivered: int = -1
@@ -1311,7 +1313,18 @@ func _pick_line(key: String) -> String:
 			pool = common
 	if pool.is_empty():
 		return ""
-	var line: String = pool[_rng.randi_range(0, pool.size() - 1)]
+	# Bez powtórek z ostatnich kwestii (z krótkiej puli - trudno, byle nie dwa razy to samo pod rząd).
+	var line: String = ""
+	for i in 8:
+		line = pool[_rng.randi_range(0, pool.size() - 1)]
+		if not _said.has(line):
+			break
+	_said.erase(line)
+	_said.append(line)
+	if _said.size() > SAID_MAX:
+		_said.pop_front()
+	if ClientLines.is_female(variant) and not is_same(pool, voiced):
+		line = ClientLines.feminine(line)
 	return ClientLines.voice(line, variant, _rng, mood)
 
 
@@ -1345,6 +1358,8 @@ func _start_story() -> bool:
 	var pick: Array = fresh[_rng.randi_range(0, fresh.size() - 1)]
 	_told["%s%d" % pick] = true
 	_story = (ClientLines.STORIES[pick[0]][pick[1]] as Array).duplicate()
+	if pick[0] == "gadula" and ClientLines.is_female(variant):  # wspólna - swoje są już po żeńsku
+		_story = _story.map(ClientLines.feminine)
 	_story_cd = 22.0 if trait_id == "gadula" or variant == ClientLines.TURYSTA else 40.0
 	_story_next()
 	return true
@@ -1356,8 +1371,6 @@ func _story_next() -> void:
 		_story.clear()
 		return
 	var line: String = _story.pop_front()
-	if ClientLines.is_female(int(client.get("variant", 0))):
-		line = ClientLines.feminine(line)
 	_say_line(ClientLines._capital(line), "happy" if mood >= 70.0 else "normal", false, "story")
 	_say_t += 0.8  # chwila na przeczytanie przed ciągiem dalszym
 
