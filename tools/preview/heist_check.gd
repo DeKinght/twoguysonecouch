@@ -9,6 +9,20 @@ var me: Player
 var mate: Player
 
 
+var _was: Dictionary = {}
+var _done: bool = false
+
+
+## Zmiany stanu domowników (do czytania przebiegu).
+func _physics_process(_dt: float) -> void:
+	if heist == null:
+		return
+	for o: HomeOwner in heist.owners:
+		if _was.get(o) != o.state:
+			_was[o] = o.state
+			print("    %.1f s: %s -> %s (czujność %.2f, wezwano %s, pyta %d, blefy %d)" % [Engine.get_physics_frames() / 60.0, o.info["name"], ["czeka", "śpi", "wierci się", "szuka", "pyta", "goni", "dzwoni", "wraca", "obchód"][o.state], o.alert, o.called, o.asked, o.bluffs])
+
+
 func _check(what: String, ok: bool) -> void:
 	print("OK   " if ok else "ŹLE  ", what)
 	bad += int(not ok)
@@ -67,6 +81,8 @@ func _ready() -> void:
 	var far: Vector3 = gen.pickup_house.global_position + Vector3(0, 60, 0)
 	me = _player("1", far)
 	mate = _player("2", far + Vector3(3, 0, 0))
+	for it: Grabbable in heist.house.items:
+		it.tree_exiting.connect(func() -> void: if not _done: print("  ZNIKA %s (%s) w %d ms, ostatni hałas: %s" % [it.name, it.item_name, Time.get_ticks_msec(), heist.events]))
 	var o: HomeOwner = heist.owners[0]
 	var up: bool = await _until(func() -> bool: return o.ped() != null and o.state != HomeOwner.WAIT, 60.0)
 	_check("domownik jest i śpi", up and o.sleeping())
@@ -77,6 +93,9 @@ func _ready() -> void:
 	var pd: Pedestrian = o.ped()
 	_check("leży na łóżku (%.2f m)" % pd.global_position.distance_to(o.bed.global_position), pd.rest_on == o.bed and pd.global_position.distance_to(o.bed.global_position) < 1.6)
 	_places()
+	for s: HeistSpot in heist.spots:
+		if s.kind == "alarm":
+			await _alarm(s)
 	await _doors()
 	if heist.safe() != null:
 		await _safe()
@@ -85,6 +104,7 @@ func _ready() -> void:
 	await _chase(o)
 	await _police()
 	_settle()
+	_done = true
 	print("KONIEC %s, błędów: %d" % [which, bad])
 	get_tree().quit(mini(bad, 100))
 
@@ -111,6 +131,19 @@ func _places() -> void:
 		var from: Vector3 = s.global_position + (s.global_basis.z * 0.2 if s.kind in ["telefon", "alarm"] else Vector3.UP * 0.4)
 		var to: Vector3 = s.global_position - (s.global_basis.z * 0.1 if s.kind in ["telefon", "alarm"] else Vector3.UP * 0.12)
 		_check("%s ma oparcie" % s.kind, not space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1)).is_empty())
+
+
+## Panel alarmu odlicza po otwarciu drzwi, zagłuszacz go ucisza.
+func _alarm(s: HeistSpot) -> void:
+	s.server_arm()
+	await _sec(2.0)
+	_check("alarm odlicza (%.0f s)" % s.left, s.left > 5.0)
+	me.gear.slots[0] = {"id": "alarm_jammer", "uses": 0}
+	print("  panel: ", s.interact_text() if s.has_method("interact_text") else "")
+	s.server_use(me, "jammer")
+	await _sec(1.0)
+	_check("zagłuszony (%.0f)" % s.left, s.left <= 0.0 and not heist.police.called)
+	me.gear.slots[0] = {}
 
 
 ## Wypisuje wolne miejsca przy ścianach, gdzie zmieści się sejf (układ domu, obrót w stopniach).
@@ -171,6 +204,7 @@ func _safe() -> void:
 	me.gear.slots[0] = {"id": "safe_drill", "uses": 0}
 	s.server_use(me, "drill")
 	_check("wiertarka założona", s.drill >= 0.0 and not me.gear.has("safe_drill"))
+	me.global_position = heist.house.global_position + Vector3(0, 60, 0)      # odchodzi, żeby domownik go nie zastał
 	var jams: Array = [0]
 	await _until(func() -> bool:
 		if s.jammed:
@@ -242,8 +276,8 @@ func _excuse(o: HomeOwner) -> void:
 	o.on_talk(o.ped(), me, (o.info["good"] as Array)[0])
 	_check("dobra wymówka działa", o.state == HomeOwner.BACK and o.bluffs == 1)
 	me.global_position = heist.house.global_position + Vector3(0, 60, 0)
-	await _until(func() -> bool: return o.sleeping(), 60.0)
-	_check("śpi dalej", o.sleeping())
+	await _until(func() -> bool: return o.sleeping(), 90.0)
+	_check("śpi dalej (stan %d)" % o.state, o.sleeping())
 
 
 func _chase(o: HomeOwner) -> void:

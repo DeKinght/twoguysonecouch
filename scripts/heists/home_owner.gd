@@ -303,6 +303,20 @@ func _do_sleep(pd: Pedestrian) -> void:
 		_go(SLEEP)
 
 
+## Wstając i kładąc się nie rozbija własnych mebli: rzeczy przy łóżku na chwilę go nie czują.
+func _spare(pd: Pedestrian, at: Vector3) -> void:
+	for it: Variant in session.house.items:
+		if is_instance_valid(it) and (it as Grabbable).global_position.distance_to(at) < 3.0:
+			pd.add_collision_exception_with(it)
+			(it as Grabbable).add_collision_exception_with(pd)
+	get_tree().create_timer(4.0).timeout.connect(func() -> void:
+		if not is_instance_valid(pd):
+			return
+		for it: PhysicsBody3D in pd.get_collision_exceptions():
+			pd.remove_collision_exception_with(it)
+			it.remove_collision_exception_with(pd))
+
+
 func _wake(pd: Pedestrian) -> void:
 	nerves += 0.15
 	session.note("woken")
@@ -312,6 +326,7 @@ func _wake(pd: Pedestrian) -> void:
 	_look_step = 0
 	alert = 0.5
 	_go(LOOK)
+	_spare(pd, at)
 	pd.global_position = at
 	pd._ground_y = at.y
 	pd.vel = Vector3.ZERO
@@ -616,6 +631,7 @@ func _do_back(pd: Pedestrian) -> void:
 		if pd.global_position.distance_to(side) < 1.0 or _t > 22.0:
 			_walk.stop(pd)
 			alert = minf(alert, 0.12)
+			_spare(pd, pd.global_position)
 			_go(SLEEP)
 		else:
 			_walk.go_to(pd, side, 1.0)
