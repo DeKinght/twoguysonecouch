@@ -1106,14 +1106,14 @@ kind = "m_sloiki"
 only_models = PackedStringArray("sloiki")
 
 [node name="StosG2" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=7614099]
-transform = Transform3D(-0.00758, 0, 0.99997, 0, 1, 0, -0.99997, 0, -0.00758, 0.62344, 0.517, 1.60154)
+transform = Transform3D(-0.00758, 0, 0.99997, 0, 1, 0, -0.99997, 0, -0.00758, 0.62344, 0.49975, 1.60154)
 script = ExtResource("11")
 kind = "m_sloiki"
 support = NodePath("../StosG1")
 only_models = PackedStringArray("sloiki")
 
 [node name="StosG3" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=2004033029]
-transform = Transform3D(0.0799, 0, 0.9968, 0, 1, 0, -0.9968, 0, 0.0799, 0.60395, 0.714, 1.59075)
+transform = Transform3D(0.0799, 0, 0.9968, 0, 1, 0, -0.9968, 0, 0.0799, 0.60395, 0.6795, 1.59075)
 script = ExtResource("11")
 kind = "pudlo"
 support = NodePath("../StosG2")
@@ -1240,14 +1240,14 @@ kind = "m_sloiki"
 only_models = PackedStringArray("sloiki")
 
 [node name="StosM2" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=2057029145]
-transform = Transform3D(0.99721, 0, 0.07467, 0, 1, 0, -0.07467, 0, 0.99721, -5.7598, 0.517, 0.83093)
+transform = Transform3D(0.99721, 0, 0.07467, 0, 1, 0, -0.07467, 0, 0.99721, -5.7598, 0.49975, 0.83093)
 script = ExtResource("11")
 kind = "m_sloiki"
 support = NodePath("../StosM1")
 only_models = PackedStringArray("sloiki")
 
 [node name="StosM3" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=228390543]
-transform = Transform3D(0.99438, 0, 0.10589, 0, 1, 0, -0.10589, 0, 0.99438, -5.74493, 0.714, 0.83797)
+transform = Transform3D(0.99438, 0, 0.10589, 0, 1, 0, -0.10589, 0, 0.99438, -5.74493, 0.6795, 0.83797)
 script = ExtResource("11")
 kind = "m_sloiki"
 support = NodePath("../StosM2")
@@ -1307,7 +1307,7 @@ kind = "m_sloiki"
 only_models = PackedStringArray("sloiki")
 
 [node name="StosP2" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=100116997]
-transform = Transform3D(0.05091, 0, 0.9987, 0, 1, 0, -0.9987, 0, 0.05091, -1.39485, 0.517, 3.46297)
+transform = Transform3D(0.05091, 0, 0.9987, 0, 1, 0, -0.9987, 0, 0.05091, -1.39485, 0.49975, 3.46297)
 script = ExtResource("11")
 kind = "m_sloiki"
 support = NodePath("../StosP1")
@@ -1447,7 +1447,7 @@ kind = "m_sloiki"
 only_models = PackedStringArray("sloiki")
 
 [node name="StosW2" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1253457090]
-transform = Transform3D(0.99876, 0, -0.04977, 0, 1, 0, 0.04977, 0, 0.99876, 5.69481, 0.517, 2.04469)
+transform = Transform3D(0.99876, 0, -0.04977, 0, 1, 0, 0.04977, 0, 0.99876, 5.69481, 0.49975, 2.04469)
 script = ExtResource("11")
 kind = "m_sloiki"
 support = NodePath("../StosW1")

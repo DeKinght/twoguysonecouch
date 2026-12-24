@@ -584,3 +584,100 @@ class _Top:
 
     def P(self, u, v, d=0.0):
         return self.o + V(u, d, v)
+
+
+# --- słoiki z przetworami (półki w domach i skrzynka do przeniesienia) ---
+def jar(g, o, n, kind="ogorki", r=.045, h=.15, cloth=True, pattern="krata_czerwona", seed=1, m=18, lite=False):
+    """Szklany słoik: zawartość widoczna przez szkło, kraciasta szmatka na sznurku albo zakrętka, naklejka z kreską pisma.
+
+    o = środek dna, n = przód (etykieta), g musi mieć ball() (sculptor() albo generator mebli). lite = bez drobiazgów, do skrzynki z tuzinem."""
+    import random
+    q = random.Random(seed * 7 + 3); u = np.cross(V(0, 1, 0), n); up = V(0, 1, 0); top = h * .72; R = r * .90
+    full = lambda sl, k=1.0, t=top: lathe(g, o, up, [(0, .006), (R * k * .96, .006), (R * k, .012), (R * k, t - .004), (R * k * .8, t), (0, t + .001)], "@" + sl, m)
+    if kind == "ogorki":
+        full("tk_oliwka", .62, top * .96)
+        for i in range(7):
+            t = TAU * i / 7 + q.uniform(-.1, .1); c = o + (u * math.cos(t) + n * math.sin(t)) * R * .66; k = R * q.uniform(.27, .33); y0, y1 = .010 + q.uniform(0, .01), top * q.uniform(.86, 1.0)
+            lathe(g, c, up + (u * math.cos(t) + n * math.sin(t)) * q.uniform(-.06, .06), [(0, y0), (k * .7, y0 + k * .4), (k, y0 + k * 1.5), (k * 1.04, (y0 + y1) / 2), (k, y1 - k * 1.5), (k * .7, y1 - k * .4), (0, y1)], ("@tk_zielen", "@tk_oliwka", "@pistacja")[i % 3], 6 if lite else 8)
+        g.ball(*(o + n * R * .74 + u * R * .1 + V(0, top * .22, 0)), R * .2, R * .17, R * .12, "bl_biala", 8, 6)
+        for i in range(0 if lite else 4):
+            t = q.uniform(0, TAU); c = o + (u * math.cos(t) + n * math.sin(t)) * R * .5; sweep(g, [c + V(0, top * .9, 0), c + V(R * .1, top * 1.05, 0), c + V(R * .2, top * 1.12, R * .1)], .0014, "@tk_zielen", 4)
+    elif kind in ("sliwki", "brzoskwinie"):
+        a, b = ("tk_fiolet", "sk_bordo") if kind == "sliwki" else ("pomarancz", "tk_musztarda"); full(b, .70, top * .95); k = R * (.30 if kind == "sliwki" else .37); rows = max(3, int(top / (k * 1.75)))
+        for j in range(rows):
+            y = .008 + k + (top - 2 * k - .008) * j / (rows - 1)
+            for i in range(6):
+                t = TAU * (i + .5 * (j % 2)) / 6; g.ball(*(o + (u * math.cos(t) + n * math.sin(t)) * (R - k * .92) + V(0, y, 0)), k * .96, k * .92, k * .96, a if (i + j) % 4 else b, *((7, 4) if lite else (8, 6)))
+    elif kind == "kapusta":
+        full("tk_krem", .97)
+        for i in range(12 if lite else 26):
+            t = q.uniform(0, TAU); y = q.uniform(.02, top - .01); d = lambda e, z: o + (u * math.cos(t + e) + n * math.sin(t + e)) * R * .985 + V(0, y + z, 0); sweep(g, [d(0, 0), d(.22, q.uniform(-.008, .008)), d(.42, q.uniform(-.012, .012))], .0016, ("@pomarancz", "@bl_biala", "@tk_krem")[i % 3], 4)
+    else:
+        full({"dzem": "bl_czerwona", "buraki": "sk_bordo", "miod": "tk_musztarda"}.get(kind, "sk_bordo"), .99)
+        if kind == "dzem":
+            for i in range(9):
+                t = TAU * i / 9 + q.uniform(-.2, .2); g.ball(*(o + (u * math.cos(t) + n * math.sin(t)) * R * .93 + V(0, q.uniform(.02, top - .015), 0)), R * .14, R * .13, R * .14, "sk_bordo", 7, 5)
+    lathe(g, o, up, [(0, 0), (r * .93, 0), (r, .007), (r, h * .74), (r * .94, h * .81), (r * .80, h * .87), (r * .78, h * .90), (r * .78, h * .985)], "@sloik", m + 4)
+    lathe(g, o, up, [(r * .93, .001), (r * 1.01, .006), (r * 1.01, .010), (r, .013)], "@sloik", m + 4)
+    lt = h * .985
+    if cloth:                        # szmatka: czapeczka i pofalowana falbana
+        lathe(g, o, up, [(r * .81, lt - .014), (r * .83, lt - .002), (r * .76, lt + .008), (r * .3, lt + .011), (0, lt + .011)], "@" + pattern, m + 4); w = 16 if lite else 26
+        wv = lambda i: (r * (1.12 + .07 * math.cos(i * 2.42 + seed)), lt - .036 + .004 * math.sin(i * 1.7))
+        for i in range(w):
+            t0, t1 = TAU * i / w, TAU * (i + 1) / w; a, b = wv(i), wv((i + 1) % w); P = [o + (u * math.cos(t) + n * math.sin(t)) * k + V(0, y, 0) for t, k, y in ((t0, r * .80, lt - .013), (t1, r * .80, lt - .013), (t1, b[0], b[1]), (t0, a[0], a[1]))]; e = u * math.cos((t0 + t1) / 2) + n * math.sin((t0 + t1) / 2)
+            g.poly(P, "@" + pattern, e + V(0, .4, 0)); g.poly(P, "@" + pattern, -e - V(0, .4, 0))
+        lathe(g, o, up, [(r * .80, lt - .017), (r * .855, lt - .015), (r * .855, lt - .011), (r * .80, lt - .009)], "@sznur", m); c = o + n * r * .87 + V(0, lt - .013, 0)
+        for s in () if lite else (-1, 1):
+            sweep(g, [c, c + u * s * .012 + V(0, .007, 0) + n * .003, c + u * s * .017 + V(0, .000, 0) + n * .004, c + n * .002], .0014, "@sznur", 4); sweep(g, [c, c + u * s * .006 + V(0, -.018, 0) + n * .004], .0013, "@sznur", 4)
+    else:                            # zakrętka z karbowaniem
+        col = ("@zloto", "@bl_czerwona", "@bl_biala")[seed % 3]; lathe(g, o, up, [(r * .80, lt - .016), (r * .86, lt - .015), (r * .86, lt + .001), (r * .83, lt + .005), (r * .70, lt + .005), (r * .66, lt + .003), (0, lt + .003)], col, m + 4)
+        for i in range(0 if lite else 20):
+            t = TAU * i / 20; c = o + (u * math.cos(t) + n * math.sin(t)) * r * .862; sweep(g, [c + V(0, lt - .013, 0), c + V(0, lt - .001, 0)], .0014, col, 4)
+    lo, hi, A = h * .22, h * .54, .62           # naklejka owinięta na szkle
+    pt = lambda a, y, e=.0008: o + (n * math.cos(a) + u * math.sin(a)) * (r + e) + V(0, y, 0); k = 4 if lite else 6
+    for i in range(k):
+        a0, a1 = -A + 2 * A * i / k, -A + 2 * A * (i + 1) / k; e = n * math.cos((a0 + a1) / 2) + u * math.sin((a0 + a1) / 2)
+        for y0, y1, sl, z in ((lo, hi, "@papier", .0008), (hi - .006, hi - .003, "@bl_czerwona", .0012), (lo + .003, lo + .005, "@bl_czerwona", .0012)):
+            g.poly([pt(a0, y0, z), pt(a1, y0, z), pt(a1, y1, z), pt(a0, y1, z)], sl, e)
+    for y, w in () if lite else ((lo + (hi - lo) * .58, .72), (lo + (hi - lo) * .34, .46)):
+        sweep(g, [pt((-1 + 2 * i / 9) * A * w, y + (.0022 if i % 2 else -.0022), .0014) for i in range(10)], .0009, "@tk_granat", 4)
+
+
+def smooth(prof, k=4):
+    """Profil toczony wygładzony krzywą (Catmull-Rom); końce i punkty na osi zostają."""
+    out = []; n = len(prof)
+    for i in range(n - 1):
+        a, b, c, d = prof[max(i - 1, 0)], prof[i], prof[i + 1], prof[min(i + 2, n - 1)]
+        for j in range(k):
+            t = j / k; out.append(tuple(max(0, .5 * (2 * q + (r - p_) * t + (2 * p_ - 5 * q + 4 * r - s_) * t * t + (3 * q - p_ - 3 * r + s_) * t ** 3)) for p_, q, r, s_ in zip(a, b, c, d)))
+    return out + [prof[-1]]
+
+
+def tub(g, o, n, r=.10, h=.24, col="@bl_czarna", band="@bl_czerwona", lid="@bl_czarna", art=None, m=26):
+    """Pudło z odżywką: barki, karbowana zakrętka, owinięta etykieta z paskami; art(o, n, w, h) maluje środek etykiety."""
+    up = V(0, 1, 0); u = np.cross(up, n)
+    lathe(g, o, up, [(0, 0), (r * .92, 0), (r * .985, .006), (r, .016), (r, h * .74)], col, m); lathe(g, o, up, smooth([(r, h * .74), (r * .985, h * .79), (r * .90, h * .835), (r * .84, h * .85)], 3), col, m)
+    lathe(g, o, up, [(r * .80, h * .845), (r * .93, h * .850), (r * .945, h * .862), (r * .945, h * .975), (r * .92, h * .992), (r * .82, h), (r * .78, h * .992), (0, h * .992)], lid, m)
+    for i in range(30):
+        t = TAU * i / 30; c = o + (u * math.cos(t) + n * math.sin(t)) * r * .945; sweep(g, [c + V(0, h * .868, 0), c + V(0, h * .968, 0)], .0024, lid, 4)
+    lo, hi = h * .12, h * .70; k = 20
+    for y0, y1, sl, e in ((lo, hi, "@bl_biala", .0008), (lo, lo + h * .075, band, .0014), (hi - h * .105, hi, band, .0014), (hi - h * .125, hi - h * .115, "@zloto", .0014)):
+        lathe(g, o, up, [(r + e, y0), (r + e, y1)], sl, m)
+    if art:
+        art(o + n * (r + .0022), n, r * 1.28, (hi - lo) - h * .22, lo + h * .085)
+    for q in range(3):                 # drobny druk z boku
+        a = .95; p = lambda a_, y: o + (n * math.cos(a_) + u * math.sin(a_)) * (r + .0018) + V(0, y, 0); y = lo + h * (.14 + .07 * q); sweep(g, [p(a, y), p(a + .25, y), p(a + .45 - .1 * (q % 2), y)], .0012, "@tk_szary", 4)
+
+
+def blender(g, o, n):
+    """Blender kielichowy z różowym koktajlem: podstawa z pokrętłem, szklany dzbanek z podziałką, pokrywka."""
+    up = V(0, 1, 0); u = np.cross(up, n)
+    lathe(g, o, up, smooth([(0, 0), (.088, 0), (.096, .010), (.092, .060), (.078, .105), (.066, .122), (0, .124)], 3), "@bl_czerwona", 28); lathe(g, o, up, [(.094, .014), (.0965, .020), (.0955, .026)], "@chrom", 28); lathe(g, o, up, [(.066, .120), (.070, .126), (.066, .136), (.058, .138)], "@bl_czarna", 26)
+    c = o + n * .080 + V(0, .052, 0); lathe(g, c, n, [(.026, 0), (.025, .012), (.020, .016), (0, .016)], "@chrom", 20); sweep(g, [c + n * .0165, c + n * .017 + V(0, .017, 0)], .002, "@bl_czerwona", 4)
+    for i in range(3):
+        q = o + n * .0885 + u * (i - 1) * .017 + V(0, .024, 0); g.soft_hexa([[[q + u * a + V(0, y, 0) + n * d for d in (-.004, .006)] for y in (-.004, .004)] for a in (-.006, .006)], "@bl_biala", b=.002)
+    lathe(g, o, up, [(0, .142), (.052, .142), (.060, .200), (.067, .272), (.066, .276), (0, .274)], "@bl_roz", 22); lathe(g, o, up, [(.056, .138), (.060, .142), (.078, .330), (.082, .372), (.078, .372), (.074, .330)], "@sloik", 26)
+    lathe(g, o, up, [(.080, .366), (.086, .370), (.086, .386), (.078, .392), (.030, .392), (.028, .408), (0, .410)], "@bl_czarna", 26)
+    sweep(g, [o + u * .074 + V(0, .345, 0), o + u * .126 + V(0, .335, 0), o + u * .118 + V(0, .195, 0), o + u * .063 + V(0, .178, 0)], .0095, "@bl_czarna", 9, .03)
+    for i in range(5):
+        y = .180 + i * .034; k = .0625 + (y - .142) * .098; q = o + n * k + V(0, y, 0); sweep(g, [q - u * .010, q + u * (.004 + .006 * (i % 2))], .0010, "@bl_biala", 4)

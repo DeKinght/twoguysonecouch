@@ -604,7 +604,7 @@ kind = "organy"
 size = Vector3(1.4, 0.9, 0.5)
 
 [node name="Zabawka5" type="StaticBody3D" parent="Shell" unique_id=1481536071]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.74, 1.07, 0.98)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.74, 1.22, 0.98)
 script = ExtResource("6")
 kind = "ksiega"
 size = Vector3(0.6, 0.3, 0.4)

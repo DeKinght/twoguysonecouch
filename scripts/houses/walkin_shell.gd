@@ -101,6 +101,23 @@ func _dress_doors() -> void:
 	for node in get_parent().get_children():
 		if node is Door:
 			dress(node, look)
+			_plain_door_shadow(node as Door)
+
+
+## Skrzydło rzuca cień jako gładka płyta: cień własnych listew i płycin był drobniejszy niż piksel mapy cieni i na drzwiach
+## robiły się z niego przerywane kreski.
+func _plain_door_shadow(door: Door) -> void:
+	if Engine.is_editor_hint() or door.panel == null or door.panel_size == Vector3.ZERO or door.panel.has_node("CienSkrzydla"):
+		return
+	for mi: MeshInstance3D in door.panel.find_children("*", "MeshInstance3D", true, false):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var box := BoxMesh.new()
+	box.size = Vector3(0.012, door.panel_size.y - 0.01, door.panel_size.z)
+	var plate := MeshInstance3D.new()
+	plate.name = "CienSkrzydla"
+	plate.mesh = box
+	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	door.panel.add_child(plate)
 
 
 static var _still_material: ShaderMaterial = null

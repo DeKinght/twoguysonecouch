@@ -500,7 +500,7 @@ def gym_inside(g, x0, x1, z0, z1, y, B):
         F.rb(fr, -.96 + i * .138, -.86 + i * .138, .06, .96, 0, .016, "@drewno_jasne", .008)
     F.rb(fr, -.42, .42, .20, .88, .012, .030, BL, .008); g.decal_on(fr, 0, .14, .80, .80, 0, 0, .032, "silownia")
     yt = y + 1.05
-    F.lathe(g, (b - .32, yt, zc + .26), (0, 1, 0), [(0, 0), (.10, 0), (.11, .02), (.09, .16), (.05, .18), (.055, .20), (.095, .46), (.09, .46), (.05, .21), (0, .21)], "@bl_czerwona", 22); F.lathe(g, (b - .32, yt + .21, zc + .26), (0, 1, 0), [(.052, 0), (.080, .16), (0, .17)], "@bl_roz", 18)       # blender z koktajlem
+    F.blender(g, V(b - .32, yt, zc + .26), V(0, 0, -1))
     g.soft_hexa([[[V(p, yt + q, zc + .30 + o) for o in (0, .04)] for q in (.02, .30)] for p in (a + .55, a + 1.0)], BL, b=.01); g.soft_hexa([[[V(p, yt + q, zc + .22 + o) for o in (0, .14)] for q in (0, .025)] for p in (a + .68, a + .87)], BL, b=.006)
     F.lathe(g, (a + .22, yt, zc + .18), (0, 1, 0), [(0, 0), (.13, 0), (.15, .02), (.16, .035), (0, .02)], "@bl_biala", 24)                                             # pączki "tylko dla personelu"
     for i, sl in enumerate(("bl_roz", "czekolada", "bl_mieta")):
@@ -508,10 +508,12 @@ def gym_inside(g, x0, x1, z0, z1, y, B):
     for v in (1.25, 1.75):                                                # półki z odżywkami
         g.soft_hexa([[[V(p, y + v + q, zz) for zz in (Z1 - .30, Z1 - .005)] for q in (-.035, 0)] for p in (1.45, 3.35)], "@drewno_jasne", b=.006)
         for i in range(6):
-            x = 1.65 + i * .30; k = .085 + .02 * ((i + int(v * 4)) % 2); sl = ("@bl_czerwona", "@tk_granat", "@zolty", "@tk_zielen", "@bl_biala")[(i + int(v * 4)) % 5]
-            F.lathe(g, (x, y + v, Z1 - .16), (0, 1, 0), [(0, 0), (k, 0), (k, k * 2.6), (k * .8, k * 2.9), (0, k * 2.9)], sl, 20); F.lathe(g, (x, y + v + k * 2.85, Z1 - .16), (0, 1, 0), [(0, 0), (k * .86, 0), (k * .86, .04), (0, .045)], BL, 18)
+            x = 1.63 + i * .305; j = (i + int(v * 4)) % 5; k = (.098, .082, .090, .104, .086)[j]
+            def art(o, n, w, h_, y0, j=j):
+                q = g.on_wall("z", o[2], -1, o[0]); g.decal_on(q, 0, o[1] + y0 - w * .12, w * 1.02, w * 1.02, (7, 7, 5, 7, 6)[j], 0, .0012, "silownia")
+            F.tub(g, V(x, y + v, Z1 - .15), V(0, 0, -1), k, k * (2.55, 2.9, 2.5, 2.35, 2.8)[j], ("@bl_czarna", "@bl_czerwona", "@tk_granat", "@bl_czarna", "@tk_zielen")[j], ("@bl_niebieska", "@bl_czerwona", "@zolty", "@tk_fiolet", "@pomarancz")[j], ("@bl_niebieska", "@bl_czarna", "@bl_biala", "@bl_czerwona", "@bl_czarna")[j], art if j in (0, 1, 3) else None)
     g.lamps.append(("LampaBar", 2.45, y + 2.3, 3.1, .9, 3.6, (1, .82, .58)))
-    D("z", Z1, -1, 2.40, 2.30, .95, 5, .01); D("x", xw + h, 1, -2.20, 1.30, .50, 2, .02); D("x", xw + h, 1, .45, 3.45, 1.10, 4, -.02)
+    D("z", Z1, -1, 1.55, 2.15, .62, 5, .01); D("x", xw + h, 1, -2.20, 1.30, .50, 2, .02); D("x", xw + h, 1, .45, 3.45, 1.10, 4, -.02)
     D("z", Z0, 1, 3.55, 1.35, .42, 10, .03); D("x", X1, -1, .35, 1.35, .60, 13, -.03); D("z", Z0, 1, 6.05, 1.55, .62, 11, .02); g.switch("z", Z0, 1, 1.25, y)
     # pas biegowy na posadzce
     for i in range(12):
@@ -569,7 +571,7 @@ def gym_inside(g, x0, x1, z0, z1, y, B):
     q("Bieznia", "m_bieznia", 7.70, y, -1.95, 270); q("BiezniaB", "m_bieznia", 7.70, y, -.85, 270)
     q("RowerA", "m_rower_st", 5.75, y, -1.85, 180); q("RowerB", "m_rower_st", 4.70, y, -1.85, 180)
     q("WorekRing", "m_worek", 6.25, y + .30, 2.9, 180); q("PilkaRing", "m_pilka", 5.3, y + .30, 1.8, 200)
-    q("Waga", "m_waga", -1.65, y, 3.75, 180); q("BialkoA", "m_odzywka", -4.2, y + .45, 1.72, 180); q("BialkoB", "m_odzywka", 1.85, y, Z1 - .25, 180); q("BialkoC", "m_odzywka", 2.35, y, Z1 - .25, 180); q("Kwietnik", "m_kwietnik", 3.55, y, -2.15, 0)
+    q("Waga", "m_waga", -1.65, y, 3.75, 180); q("BialkoA", "m_odzywka", -4.2, y + .45, 1.72, 180); q("BialkoB", "m_odzywka", 1.85, y, Z1 - .25, 180); q("BialkoC", "m_odzywka", 2.35, y, Z1 - .25, 180); q("Kwietnik", "m_kwietnik", 8.25, y, .28, 270)
     g.zones = [(X0, X1, y - .1, c2, Z0, Z1)]
 
 

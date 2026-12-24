@@ -27,7 +27,7 @@ OUT = "assets/models/meble"
 TEXDIR = "../../textures/wnetrza/"
 GLOW = {"neon": ((1, .22, .40), (.62, .05, .18)), "swiatlo": ((1, .93, .80), (.55, .46, .32)),
         "neon_cyjan": ((.40, .85, 1), (.05, .38, .60)), "neon_fiolet": ((.62, .38, 1), (.26, .10, .60)), "neon_zolty": ((1, .80, .30), (.60, .36, .05))}      # świecące: kolor, emisja
-GLASS = {"lod": (.60, .85, .97, .46), "bryla": (.60, .86, .98, .13), "szyba": (.72, .84, .90, .10), "woda": (.12, .50, .66, .10), "odblask": (1, 1, 1, .10)}
+GLASS = {"sloik": (.72, .88, .84, .09), "lod": (.60, .85, .97, .46), "bryla": (.60, .86, .98, .13), "szyba": (.72, .84, .90, .10), "woda": (.12, .50, .66, .10), "odblask": (1, 1, 1, .10)}
 
 
 class M(Walk):
@@ -1472,26 +1472,58 @@ def gazety(g):
 
 @item
 def sloiki(g):
-    """Skrzynka przetworów. Część z nich pamięta PRL."""
+    """Skrzynka przetworów: ogórki, śliwki, dżem i kapusta. Część z nich pamięta PRL."""
     s = "drewno_jasne"
-    for z in (-.15, .138):
-        for y in (.02, .11):
-            g.rbox(-.23, .23, y, y + .07, z, z + .012, s, .003)
-    for x in (-.23, .218):
-        for y in (.02, .11):
-            g.rbox(x, x + .012, y, y + .07, -.138, .138, s, .003)
-    g.rbox(-.22, .22, .0, .02, -.14, .14, s, .003)
-    for x in (-.218, .218):
-        for y in (.055, .145):
+    for z in (-.158, .146):
+        for y in (.018, .096):
+            g.rbox(-.236, .236, y, y + .058, z, z + .012, s, .003)
+    for x in (-.236, .224):
+        for y in (.018, .096):
+            g.rbox(x, x + .012, y, y + .058, -.146, .146, s, .003)
+    for x in (-.219, .207):
+        for z in (-.146, .134):
+            g.rbox(x, x + .012, .0, .150, z, z + .012, "drewno_ciemne", .002)
+    for i in range(4):
+        z = -.140 + i * .074; g.rbox(-.226, .226, .004, .016, z, z + .060, s, .002)
+    for x in (-.213, .213):
+        for y in (.047, .125):
             for q in (-1, 1):
-                g.turn(x, y, q * .1505, [(.005, 0), (.004, .002), (0, .003)], "stal", 8, (0, 0, q))
-    r = random.Random(5)
+                g.turn(x, y, q * .1585, [(.005, 0), (.004, .002), (0, .003)], "stal", 8, (0, 0, q))
+    r = random.Random(5); kinds = ["ogorki", "sliwki", "dzem", "kapusta", "ogorki", "brzoskwinie", "buraki", "ogorki", "dzem", "brzoskwinie", "sliwki", "ogorki"]
     for i in range(4):
         for j in range(3):
-            x, z = -.162 + i * .108, -.094 + j * .094
-            c = r.choice(("bl_czerwona", "pomarancz", "tk_zielen", "tk_bordo", "zolty"))
-            g.turn(x, .02, z, [(0, 0), (.036, 0), (.038, .01), (.038, .13), (.028, .145), (0, .146)], c, 12)
-            g.turn(x, .165, z, [(.028, 0), (.028, .008), (.034, .010), (.034, .026), (0, .028)], r.choice(("zloto", "tk_krem", "bl_czerwona", "stal")), 12)
+            k = kinds[i * 3 + j]; t = r.uniform(-.5, .5); n = V(math.sin(t), 0, math.cos(t)); F.jar(g, V(-.162 + i * .108, .017, -.094 + j * .094), n, k, .041, .150, r.random() < .55, r.choice(("krata_czerwona", "krata_niebieska")), i * 3 + j, 11, True)
+
+
+@item
+def glosnik_hifi(g):
+    """Kolumna hi-fi z osiemdziesiątego ósmego: fornir, czarny front, dwa głośniki i maskownica, którą zgubiono."""
+    w, h, d = .155, .52, .145
+    g.pad(-w, w, .022, h, -d, d - .018, "drewno_mahon", .010); g.pad(-w + .010, w - .010, .032, h - .010, d - .030, d, "bl_czarna", .008)
+    for x in (-w + .035, w - .035):
+        for z in (-d + .035, d - .045):
+            g.turn(x, 0, z, [(0, 0), (.018, 0), (.020, .004), (.017, .024), (0, .024)], "guma", 14); g.turn(x, .010, z, [(.0201, 0), (.0205, .002), (.0201, .004)], "chrom", 14)
+    f = g.front(d)
+    def driver(y, r, cone, cap, bolts):
+        k = r * .20; F.lathe(g, f.P(0, y, 0), f.n, [(r + .004, 0), (r + .001, k)], "@chrom", 44); c = f.P(0, y, k)          # wystający kosz robi miejsce na głębię membrany
+        F.lathe(g, c, f.n, [(r, 0), (r, .007), (r - .004, .010), (r * .90, .010), (r * .885, .004)], "@chrom", 44)                         # kosz
+        F.lathe(g, c, f.n, [(r * .885, .004), (r * .85, .012), (r * .80, .0135), (r * .75, .011), (r * .72, .002)], "@guma", 44)             # gumowe zawieszenie
+        F.lathe(g, c, f.n, [(r * .72, .002), (r * .50, -k * .5), (r * .30, -k * .95)], "@" + cone, 44); [F.lathe(g, c, f.n, [(r * q, -k * (.70 - q) / .42 + .0016), (r * (q - .022), -k * (.722 - q) / .42 + .0016)], "@czarny", 40) for q in (.62, .52, .42)]
+        F.lathe(g, c, f.n, [(r * .32, -k * .95), (r * .30, -k * .50), (r * .22, -k * .18), (r * .10, -k * .04), (0, 0)], "@" + cap, 30)
+        for i in range(bolts):
+            t = math.tau * (i + .5) / bolts; F.lathe(g, f.P(r * .945 * math.cos(t), y + r * .945 * math.sin(t), k + .010), f.n, [(.0055, 0), (.0050, .0025), (.0025, .003), (.0022, .001), (0, .001)], "@czarny", 10)
+    driver(.170, .112, "tk_szary", "bl_czarna", 8); driver(.352, .060, "zolty", "bl_czarna", 6)
+    c = f.P(0, .452, 0); F.lathe(g, c, f.n, [(.038, 0), (.038, .005), (.034, .007), (.018, .001)], "@bl_czarna", 30); F.lathe(g, c, f.n, [(.018, .001), (.017, .007), (.010, .012), (0, .014)], "@zloto", 24)        # kopułka wysokotonowa
+    for q in (-1, 1):                                                    # tunele bas-refleks i pokrętło
+        o = f.P(q * .108, .388, 0); F.lathe(g, o, f.n, [(.022, 0), (.022, .010), (.018, .012), (.014, .002)], "@chrom", 22); F.lathe(g, o, f.n, [(.0145, .002), (0, .002)], "@czarny", 18)
+    o = f.P(.108, .452, 0); F.lathe(g, o, f.n, [(.016, 0), (.015, .012), (.012, .014), (0, .014)], "@chrom", 20); F.rb(f, .1065, .1095, .455, .467, .014, .0155, "@bl_czerwona", .0006); [F.lathe(g, f.P(.108 + .023 * math.cos(t), .452 + .023 * math.sin(t), 0), f.n, [(.0018, .0008), (0, .001)], "@bl_biala", 6) for t in (math.pi * (1.25 - 1.5 * i / 8) for i in range(9))]
+    F.rb(f, -.140, -.078, .440, .464, 0, .004, "@zloto", .0015); F.rb(f, -.136, -.082, .444, .460, .0035, .0048, "@bl_czarna", .0008)          # tabliczka
+    for i in range(4):
+        F.rb(f, -.131 + i * .0118, -.123 + i * .0118, .4485, .4555, .0045, .0056, "@zloto", .0005)
+    b = g.front(-d, 0, True); F.rb(b, -.045, .045, .10, .17, 0, .005, "@bl_czarna", .003)
+    for i, k in enumerate(("bl_czerwona", "bl_czarna")):
+        F.lathe(g, b.P(-.020 + i * .040, .135, .005), b.n, [(.010, 0), (.010, .012), (.007, .016), (0, .016)], "@" + k, 14)
+    g.curve([b.P(-.020, .135, .020), b.P(-.030, .09, .045), b.P(-.060, .03, .030), b.P(-.110, .008, .035), b.P(-.080, .006, .075)], .004, "czarny", 8)
 
 
 @item
@@ -4047,25 +4079,28 @@ def kolumna_klubowa(g):
         for z in (-.21, .19):
             g.turn(x - .014, .030, z, [(0, 0), (.030, 0), (.030, .026), (0, .026)], "guma", 14, (1, 0, 0)); g.rbox(x - .022, x + .022, .04, .06, z - .022, z + .022, "stal", .003)
     f = g.front(.25)
-    F.rb(f, -.29, .29, .08, 1.47, -.004, .006, "@tk_szary", .006)
-    for y, r in ((.40, .25), (.93, .20)):                                 # głośniki: kosz, zawieszenie, membrana, kopułka
-        c = f.P(0, y, .006)
-        F.lathe(g, c, f.n, [(r, 0), (r, .016), (r - .012, .022), (r - .030, .018)], "@chrom", 40)
-        F.lathe(g, c, f.n, [(r - .030, .018), (r - .045, .030), (r - .065, .018)], "@guma", 40)
-        F.lathe(g, c, f.n, [(r - .065, .018), (r * .55, .000), (r * .36, -.012)], "@sk_czarna" if y < .6 else "@zolty", 40)
-        F.lathe(g, c, f.n, [(r * .37, -.012), (r * .30, .016), (r * .15, .030), (0, .034)], "@bl_czarna", 28)
+    F.rb(f, -.29, .29, .08, 1.47, -.004, .006, "@guma", .006)
+    for y, r, glow, cone in ((.40, .255, "neon_fiolet", "tk_szary"), (.945, .195, "neon", "zolty")):      # wystający kosz, świecący pierścień, zawieszenie, głęboka membrana, kopułka
+        k = r * .20; c = f.P(0, y, .006 + k)
+        F.lathe(g, f.P(0, y, .006), f.n, [(r + .020, 0), (r + .018, .010), (r + .004, .012)], "@" + glow, 48); F.lathe(g, f.P(0, y, .006), f.n, [(r + .004, .004), (r, k)], "@chrom", 48)
+        F.lathe(g, c, f.n, [(r, 0), (r, .010), (r - .008, .016), (r * .90, .016), (r * .885, .004)], "@chrom", 48)
+        F.lathe(g, c, f.n, [(r * .885, .004), (r * .85, .020), (r * .79, .024), (r * .73, .018), (r * .70, .002)], "@bl_czarna", 48)
+        F.lathe(g, c, f.n, [(r * .70, .002), (r * .48, -k * .5), (r * .28, -k * .95)], "@" + cone, 48)
+        for q in (.60, .50, .40):
+            F.lathe(g, c, f.n, [(r * q, -k * (.70 - q) / .42 + .003), (r * (q - .016), -k * (.716 - q) / .42 + .003)], "@bl_czarna", 40)
+        F.lathe(g, c, f.n, [(r * .30, -k * .95), (r * .28, -k * .5), (r * .20, -k * .12), (r * .09, 0), (0, .002)], "@chrom" if y > .6 else "@bl_czarna", 32)
         for i in range(8):
             t = math.tau * i / 8 + .2
-            F.lathe(g, f.P((r - .008) * math.cos(t), y + (r - .008) * math.sin(t), .020), f.n, [(.010, 0), (.008, .005), (0, .006)], "@stal", 10)
-    F.rb(f, -.25, .25, 1.19, 1.42, .004, .020, "@bl_czarna", .012)          # tuba wysokotonowa
-    P0 = [(-.215, 1.215), (.215, 1.215), (.215, 1.395), (-.215, 1.395)]; P1 = [(-.05, 1.285), (.05, 1.285), (.05, 1.325), (-.05, 1.325)]
-    for i in range(4):
-        k = (i + 1) % 4
-        q = [f.P(*P0[i], .0205), f.P(*P0[k], .0205), f.P(*P1[k], -.0), f.P(*P1[i], -.0)]
-        g.poly(q, "@tk_szary", f.n)
-        q = [f.P(*P0[i], .021), f.P(*P0[k], .021)]; g.tube(q, .006, "chrom", 8)
-    f.quad(-.05, .05, 1.285, 1.325, .001, "@czarny")
-    F.rb(f, -.265, -.12, .665, .70, .006, .012, "@bl_czerwona", .004)
+            F.lathe(g, f.P(r * .945 * math.cos(t), y + r * .945 * math.sin(t), .006 + k + .016), f.n, [(.011, 0), (.010, .005), (.005, .006), (.004, .002), (0, .002)], "@czarny", 10)
+    for q in ((-.255, .255, 1.402, 1.425), (-.255, .255, 1.185, 1.208), (-.255, -.232, 1.208, 1.402), (.232, .255, 1.208, 1.402)):         # tuba wysokotonowa: rama i trzy stopnie w głąb
+        F.rb(f, *q, .004, .060, "@chrom", .006)
+    T_ = [(.232, .097, .054), (.155, .062, .036), (.085, .038, .018), (.050, .026, .007)]
+    for (x0, y0, d0), (x1, y1, d1), sl in zip(T_, T_[1:], ("tk_szary", "bl_czarna", "czarny")):
+        P0, P1 = ([(-x, 1.305 - y), (x, 1.305 - y), (x, 1.305 + y), (-x, 1.305 + y)] for x, y in ((x0, y0), (x1, y1)))
+        for i in range(4):
+            k = (i + 1) % 4; g.poly([f.P(*P0[i], d0), f.P(*P0[k], d0), f.P(*P1[k], d1), f.P(*P1[i], d1)], "@" + sl, f.n)
+    f.quad(-.050, .050, 1.279, 1.331, .0075, "@neon")
+    F.rb(f, -.075, .075, .650, .690, .010, .020, "@bl_czerwona", .004); [F.rb(f, -.055 + i * .024, -.041 + i * .024, .660, .680, .019, .022, "@bl_biala", .001) for i in range(5)]
     for x in (-1, 1):
         k = Facade(g, V(x * .32, 0, 0), V(x, 0, 0), 1, 0, 2, "@czarny")
         F.rb(k, -.09, .09, 1.02, 1.12, -.002, .004, "@czarny", .010); g.tube([k.P(-.075, 1.07, .010), k.P(.075, 1.07, .010)], .012, "stal", 10)

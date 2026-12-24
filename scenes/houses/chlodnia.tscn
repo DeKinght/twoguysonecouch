@@ -471,7 +471,7 @@ kind = "lody"
 size = Vector3(0.34, 0.52, 0.2)
 
 [node name="Zabawka4" type="StaticBody3D" parent="Shell" unique_id=1311973014]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.065, 1.57, 3.98)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.065, 1.42, 3.98)
 script = ExtResource("6")
 kind = "zamiec"
 size = Vector3(0.3, 0.6, 0.3)

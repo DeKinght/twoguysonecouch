@@ -88,9 +88,13 @@ Domy ze zleceń powstają z generatora (`tools/buildings/missions*.py`), a ich *
 - `tools/buildings/dressing.py` - co jest w którym domu (obrazy, zasłony, neony, murale, rzeczy pod sufitem, zabawki),
 - `tools/buildings/dresskit.py` - klocki i szukanie wolnego miejsca: element sam omija okna, drzwi, meble stałe i rzeczy klienta
   (wymiary w `item_sizes.json`; po dodaniu nowych rzeczy odśwież je z `ItemCatalog`),
-- `tools/textures/dressing_art.py` - arkusze `obrazy`, `plansze`, `dywany` (4 x 4 pola),
+- `tools/textures/dressing_art.py` - arkusze `obrazy` i `dywany` (4 x 4 pola) oraz koronka firan; obrazy to postacie i widoki
+  z gry przemalowane pędzlem,
+- `tools/textures/mission_posters.py` - plakaty `plansze` (4 x 4 pola 2:3) ze scenek z modeli (`tools/preview/poster_art.gd`),
 - `scripts/houses/house_toy.gd` - rzeczy do zabawy na E (worek, koło pivotów, organy, drzwi sąsiada, włączniki światła...);
   nowy rodzaj = wpis w `KINDS` i `toy_on(...)` / `d.g.toy(...)` w `dressing.py`; dźwięki: `tools/audio/house_toys.py`.
+
+Plakat albo tabliczka z generatora domu zachodząca na okno lub drzwi sama się odsuwa (`dresskit.nudge`).
 
 Zasady: wystrój wisi albo leży płasko (nie blokuje drogi i nie udaje rzeczy do wyniesienia), a każdy dom ma co najmniej trzy zabawki.
 

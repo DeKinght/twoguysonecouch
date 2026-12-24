@@ -24,6 +24,7 @@ T = .28            # grubość ścian zewnętrznych
 P = .12            # grubość ścianek działowych
 MAT_DIR = "res://scenes/houses/materials/zlecenia/"
 DOOR_DIR = "res://assets/models/zlecenia/"
+OLD_HOMES = {"babcia", "tesciowa", "rozwod", "czwarte", "winda", "stary_dwor", "dom_pogrzebowy", "fabryka_postep"}      # żeliwne kaloryfery, lampy z frędzlami
 LEAF_D = {"drzwi_mieszkanie": .16, "drzwi_kamienica": .16, "drzwi_wejsciowe": .15, "drzwi_taras": .14, "drzwi_pokojowe": .14, "drzwi_lazienka": .14}   # grubość z klamkami
 
 
@@ -389,12 +390,18 @@ class Walk(Geo):
         B(a0 - .001, a0 + .022, y0, y1, lo, hi); B(a1 - .022, a1 + .001, y0, y1, lo, hi); B(a0, a1, y1 - .022, y1 + .001, lo, hi)
         for e, f in ((lo, c - t / 2), (c + t / 2, hi)):
             B(a0 - w, a0, y0, y1 + w, e, f); B(a1, a1 + w, y0, y1 + w, e, f); B(a0, a1, y1, y1 + w, e, f)
+            o, q = (e - .011, e) if e < c else (f, f + .011)          # wypukły brzeg opaski i kostki u dołu
+            B(a0 - w, a0 - w + .020, y0 + .14, y1 + w, o, q); B(a1 + w - .020, a1 + w, y0 + .14, y1 + w, o, q); B(a0 - w, a1 + w, y1 + w - .020, y1 + w, o, q)
+            B(a0 - w, a0 + .001, y0, y0 + .14, o, q); B(a1 - .001, a1 + w, y0, y0 + .14, o, q)
 
     def inner_door(self, name, ax, c, a, y, w=.9, h=2.05, t=P, leaf="drzwi_pokojowe", hinge=1, swing=1, slot="@stolarka_biala"):
         """Drzwi w ściance: a = środek, hinge = po której stronie zawias (+1 = dalej na osi), swing = w którą stronę ściany się otwierają."""
         a0, a1 = a - w / 2 - .03, a + w / 2 + .03
         self.openings.append(Open(ax, c, a0, a1, y, y + h + .03, "door", t))
         self.casing(ax, c, t, a0, a1, y, y + h + .03, slot)
+        q0, q1 = sorted((c - swing * .024, c - swing * .038))         # przylga: listwa, do której dobija skrzydło, zasłania szparę
+        for p0, p1, v0, v1 in ((a0 + .020, a0 + .046, y, y + h + .01), (a1 - .046, a1 - .020, y, y + h + .01), (a0 + .020, a1 - .020, y + h - .016, y + h + .01)):
+            self.box(*((q0, q1, v0, v1, p0, p1) if ax == "x" else (p0, p1, v0, v1, q0, q1)), slot)
         if leaf:
             p = a + hinge * w / 2
             at = V(c, y + .008, p) if ax == "x" else V(p, y + .008, c)
@@ -492,7 +499,13 @@ class Walk(Geo):
         elif style == "wisz":         # abażur na kablu
             F.sweep(self, [V(x, y, z), V(x, y - .55, z)], .006, "@czarny", 5)
             F.lathe(self, (x, y - .03, z), up, [(.05, 0), (.05, .03)], "@chrom", 12)
-            F.lathe(self, (x, y - .82, z), up, [(.21, 0), (.215, .01), (.10, .25), (.03, .27)], "@abazur", 22)
+            F.lathe(self, (x, y - .82, z), up, [(.21, 0), (.215, .01), (.10, .25), (.03, .27)], "@abazur", 28)
+            if self.name in OLD_HOMES:       # lamówka, frędzle i rozeta
+                for r_, v0 in ((.216, .0), (.104, .245)):
+                    F.lathe(self, (x, y - .82 + v0, z), up, [(r_ - .002, -.006), (r_ + .004, 0), (r_ + .001, .012)], "@fredzle", 28)
+                for i in range(44):
+                    t = math.tau * i / 44; F.sweep(self, [V(x + .213 * math.cos(t), y - .822, z + .213 * math.sin(t)), V(x + .214 * math.cos(t), y - .858, z + .214 * math.sin(t))], .0042, "@fredzle", 4)
+                F.lathe(self, (x, y - .034, z), up, [(.17, .034), (.165, .014), (.13, .010), (.115, .020), (.08, .004), (.05, 0)], "@gips", 32)
             F.lathe(self, (x, y - .80, z), up, [(0, -.0), (.04, .02), (.05, .06), (.025, .12)], "@klosz", 12)
             d = .95
         elif style == "zarowka":      # goła żarówka na kablu
@@ -510,11 +523,24 @@ class Walk(Geo):
         """Grzejnik panelowy pod oknem: przy ścianie ax/c od strony side."""
         f = Facade(self, V(c, 0, a) if ax == "x" else V(a, 0, c), V(side, 0, 0) if ax == "x" else V(0, 0, side), w, 0, 1, "@grzejnik")
         v = y + .13
-        F.rb(f, -w / 2, w / 2, v, v + h, .045, .10, "@grzejnik", .01, True)
-        n = int(w / .05)
-        for i in range(n):
-            u = -w / 2 + .04 + (w - .08) * i / (n - 1)
-            f.box(u - .013, u + .013, v + .04, v + h - .04, .10, .106, "@grzejnik")
+        if self.name in OLD_HOMES:       # żeliwne żeberka
+            n = max(4, round(w / .062))
+            for i in range(n):
+                u = -w / 2 + w * (i + .5) / n
+                for d in (.052, .104):
+                    F.lathe(self, f.P(u, v + .012, d), (0, 1, 0), [(0, 0), (.020, .006), (.026, .035), (.0165, .075), (.0165, h - .10), (.026, h - .060), (.020, h - .030), (0, h - .024)], "@grzejnik", 7)
+                f.box(u - .009, u + .009, v + .05, v + h - .07, .055, .100, "@grzejnik")
+            for q in (v + .045, v + h - .072):
+                F.lathe(self, f.P(-w / 2 + .01, q, .078), f.u, [(0, 0), (.022, .002), (.022, w - .022), (0, w - .02)], "@grzejnik", 9)
+            for s_ in (-1, 1):
+                F.rb(f, s_ * (w / 2 - .05) - .018, s_ * (w / 2 - .05) + .018, y, v + .03, .045, .11, "@grzejnik", .008)
+        else:
+            F.rb(f, -w / 2, w / 2, v, v + h, .045, .092, "@grzejnik", .01, True)
+            n = int(w / .046)
+            for i in range(n):
+                u = -w / 2 + .035 + (w - .07) * i / (n - 1)
+                F.rb(f, u - .0145, u + .0145, v + .035, v + h - .035, .088, .106, "@grzejnik", .008)
+            F.rb(f, -w / 2 - .002, w / 2 + .002, v + h - .012, v + h + .012, .040, .108, "@grzejnik", .006, True)
         for u in (-w / 2 + .15, w / 2 - .15):
             f.box(u - .02, u + .02, v + .1, v + h - .1, 0, .05, "@stal")
         F.lathe(self, f.P(w / 2 + .0, v + h - .06, .075), f.u, [(.014, 0), (.014, .03), (.024, .035), (.026, .09), (.018, .10), (0, .10)], "@listwa_biala", 12)

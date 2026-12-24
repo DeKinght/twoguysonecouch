@@ -757,7 +757,7 @@ size = Vector3(0.22, 0.24, 0.1)
 lamps = PackedStringArray("LampaHol", "LampaHol2")
 
 [node name="Zabawka8" type="StaticBody3D" parent="Shell" unique_id=407861891]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.02, 2.03, -3.16)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.32, 2.53, -3.16)
 script = ExtResource("9")
 kind = "kukulka"
 size = Vector3(0.5, 0.7, 0.3)

@@ -254,36 +254,39 @@ size = Vector3(1.01, 2.4, 0.4)
 size = Vector3(1.82, 0.8, 2.14)
 
 [sub_resource type="BoxShape3D" id="b81"]
-size = Vector3(7.8, 6.45, 0.28)
+size = Vector3(0.32, 1.235, 0.715)
 
 [sub_resource type="BoxShape3D" id="b82"]
-size = Vector3(1.5, 0.16, 0.28)
+size = Vector3(7.8, 6.45, 0.28)
 
 [sub_resource type="BoxShape3D" id="b83"]
-size = Vector3(1.5, 3.89, 0.28)
+size = Vector3(1.5, 0.16, 0.28)
 
 [sub_resource type="BoxShape3D" id="b84"]
-size = Vector3(8.6, 6.45, 0.28)
+size = Vector3(1.5, 3.89, 0.28)
 
 [sub_resource type="BoxShape3D" id="b85"]
-size = Vector3(17.9, 6.45, 0.28)
+size = Vector3(8.6, 6.45, 0.28)
 
 [sub_resource type="BoxShape3D" id="b86"]
-size = Vector3(0.28, 6.45, 7.3)
+size = Vector3(17.9, 6.45, 0.28)
 
 [sub_resource type="BoxShape3D" id="b87"]
 size = Vector3(0.28, 6.45, 7.3)
 
 [sub_resource type="BoxShape3D" id="b88"]
-size = Vector3(2.7, 0.1, 0.6044)
+size = Vector3(0.28, 6.45, 7.3)
 
 [sub_resource type="BoxShape3D" id="b89"]
+size = Vector3(2.7, 0.1, 0.6044)
+
+[sub_resource type="BoxShape3D" id="b90"]
 size = Vector3(1.12, 0.3, 5.274)
 
-[sub_resource type="BoxMesh" id="m90"]
+[sub_resource type="BoxMesh" id="m91"]
 size = Vector3(2, 0.03, 0.13)
 
-[sub_resource type="BoxShape3D" id="b91"]
+[sub_resource type="BoxShape3D" id="b92"]
 size = Vector3(17.34, 6.09, 6.74)
 
 [node name="Stary_dwor" type="Node3D" unique_id=1617390942]
@@ -631,46 +634,50 @@ shape = SubResource("b79")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.3, 3.75, -1.45)
 shape = SubResource("b80")
 
+[node name="Zabawka1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=313941864]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.62, 0.9475, 2.54)
+shape = SubResource("b81")
+
 [node name="Mur1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=794056863]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.05, 3.225, -2.71)
-shape = SubResource("b81")
+shape = SubResource("b82")
 
 [node name="Mur2" type="CollisionShape3D" parent="Shell/Sciany" unique_id=912066853]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 0.08, -2.71)
-shape = SubResource("b82")
+shape = SubResource("b83")
 
 [node name="Mur3" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1096432051]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 4.505, -2.71)
-shape = SubResource("b83")
+shape = SubResource("b84")
 
 [node name="Mur4" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1597942800]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.65, 3.225, -2.71)
-shape = SubResource("b84")
+shape = SubResource("b85")
 
 [node name="Mur5" type="CollisionShape3D" parent="Shell/Sciany" unique_id=674864262]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.225, 4.31)
-shape = SubResource("b85")
+shape = SubResource("b86")
 
 [node name="Mur6" type="CollisionShape3D" parent="Shell/Sciany" unique_id=825281852]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.81, 3.225, 0.8)
-shape = SubResource("b86")
+shape = SubResource("b87")
 
 [node name="Mur7" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1178074538]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.81, 3.225, 0.8)
-shape = SubResource("b87")
+shape = SubResource("b88")
 
 [node name="PodjazdRampa1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=450175329]
 transform = Transform3D(1, 0, 0, 0, 0.97281, 0.23162, 0, -0.23162, 0.97281, -0.4, 0.02136, -4.65242)
-shape = SubResource("b88")
+shape = SubResource("b89")
 
 [node name="SchodyRampa2" type="CollisionShape3D" parent="Shell/Sciany" unique_id=529078063]
 transform = Transform3D(1, 0, 0, 0, 0.79634, 0.60484, 0, -0.60484, 0.79634, 2.08, 1.63555, 0.7172)
-shape = SubResource("b89")
+shape = SubResource("b90")
 
 [node name="Sciezka" type="MeshInstance3D" parent="Shell" unique_id=1211800673]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 0.012, -4.435)
 material_override = ExtResource("4")
-mesh = SubResource("m90")
+mesh = SubResource("m91")
 
 [node name="Wejscie" type="Node3D" parent="Shell" unique_id=2119309208]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.1, 0.175, -2.68)
@@ -776,20 +783,26 @@ size = Vector3(0.22, 0.24, 0.1)
 lamps = PackedStringArray("SwiatloHol")
 
 [node name="Zabawka2" type="StaticBody3D" parent="Shell" unique_id=1163219331]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.71, 1.13, 2.54)
+script = ExtResource("6")
+kind = "organy"
+size = Vector3(1.4, 0.9, 0.5)
+
+[node name="Zabawka3" type="StaticBody3D" parent="Shell" unique_id=844259605]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.87, 2.21, 4.03)
 script = ExtResource("6")
 kind = "dzwon"
 size = Vector3(0.45, 0.8, 0.4)
 model = ExtResource("7")
 
-[node name="Zabawka3" type="StaticBody3D" parent="Shell" unique_id=844259605]
+[node name="Zabawka4" type="StaticBody3D" parent="Shell" unique_id=741799094]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 8.59, 1.735, -0.28)
 script = ExtResource("6")
 kind = "czaszka"
 size = Vector3(0.8, 0.35, 0.2)
 
-[node name="Zabawka4" type="StaticBody3D" parent="Shell" unique_id=741799094]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.69, 4.72, -2.49)
+[node name="Zabawka5" type="StaticBody3D" parent="Shell" unique_id=1529988128]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.81, 4.72, -2.49)
 script = ExtResource("6")
 kind = "telefon_zaswiaty"
 size = Vector3(0.24, 0.34, 0.2)
@@ -802,7 +815,7 @@ room = AABB(-8.95, 0, -4.45, 17.9, 6.45, 8.9)
 
 [node name="Ksztalt1" type="CollisionShape3D" parent="DeliveryZone" unique_id=1746655013]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.105, 0.8)
-shape = SubResource("b91")
+shape = SubResource("b92")
 
 [node name="Layouts" type="Node3D" parent="." unique_id=1672026147]
 

@@ -36,7 +36,7 @@ const EXTRA_MODELS: Dictionary = {
 	"laptop_open": {"scale": 0.36, "name": "Laptop",                      # 0.34 x 0.21 x 0.32
 			"mass": [2, 3], "value": [1000, 4000], "durability": 25},
 	"radio_retro": {"scale": 0.45, "name": "Radio retro"},                # 0.40 x 0.43 x 0.15
-	"speaker_box": {"scale": 0.45, "name": "Głośnik"},                    # 0.36 x 0.39 x 0.43
+	"glosnik_hifi": {"scale": 1.0, "dir": "meble", "name": "Kolumna hi-fi"},  # 0.31 x 0.52 x 0.33
 	"coffee_machine": {"scale": 0.45, "name": "Ekspres do kawy"},                                    # 0.27 x 0.40 x 0.43
 	"kitchen_blender": {"scale": 0.42, "name": "Blender",                 # 0.23 x 0.40 x 0.21
 			"mass": [2, 4], "value": [100, 400]},
@@ -324,7 +324,7 @@ const KINDS: Dictionary = {
 			"mass": [12, 20], "value": [150, 600], "durability": 40},
 	"komputer": {"name": "Komputer", "models": ["computer_vintage_set", "laptop_open"],
 			"mass": [4, 7], "value": [300, 1000], "durability": 40},
-	"sprzet_audio": {"name": "Sprzęt audio", "models": ["radio_retro", "speaker_box"],
+	"sprzet_audio": {"name": "Sprzęt audio", "models": ["radio_retro", "glosnik_hifi"],
 			"mass": [2, 5], "value": [100, 400], "durability": 50},
 	"agd_kuchenne": {"name": "Sprzęt kuchenny", "models": ["coffee_machine", "kitchen_blender"],
 			"mass": [6, 9], "value": [300, 1500], "durability": 50},

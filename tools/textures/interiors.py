@@ -236,6 +236,13 @@ def farba():
     return rgb(.91 + .15 * (h - .5), (1, 1, 1)), h
 
 
+def gingham(c):
+    """Kraciasta szmatka na słoiki: biało-kolorowa kratka i widoczny splot."""
+    a, b = (np.floor(X * 8) % 2 == 0).astype(float), (np.floor(Y * 8) % 2 == 0).astype(float); k = (a + b) / 2; w = .5 + .5 * np.sin(X * N * .9) * np.sin(Y * N * .9)
+    col = np.array((.97, .95, .90)) * (1 - k[..., None]) + np.array(c) * k[..., None]
+    return col * (.93 + .10 * w)[..., None], .4 + .4 * w
+
+
 def patchwork():
     """Azulejos nad blatem: 4 x 4 płytki, wzór w każdej."""
     c, h = tiles(4, 4, [(.93, .91, .85)], (.72, .69, .63), 61, gap=.005)
@@ -393,6 +400,8 @@ TEX = {
     "plytki_metro": (.9, lambda: tiles(3, 9, [(.93, .93, .91)], (.70, .69, .66), 91, .5, .006, .02), .7, .45),
     "plytki_szare": (1.8, lambda: tiles(3, 3, [(.62, .62, .61), (.58, .58, .575)], (.40, .40, .39), 95, 0, .0035, .05), .6, .6),
     "plytki_wzor": (.6, patchwork, .7, .5),
+    "krata_czerwona": (.16, lambda: gingham((.80, .20, .17)), .25, .95),
+    "krata_niebieska": (.16, lambda: gingham((.20, .36, .62)), .25, .95),
     "tapeta_ona": (1.1, tapeta_ona, .35, .9),
     "tapeta_retro": (1.2, tapeta_retro, .35, .92),
     "linoleum": (1.6, linoleum, .4, .7),

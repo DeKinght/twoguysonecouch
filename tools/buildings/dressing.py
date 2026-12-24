@@ -366,7 +366,7 @@ def stary_dwor(d):
 def babcia(d):
     h = [d.w(0, q) for q in "nsew"]; [h[i].put(K.plates, 1.0, .5, 1.55, z, must=False) for i, z in ((2, 1.6), (3, -1.2))]; pics(h[2], ((6, .42, .42), (8, .42, .42)), 1.5, "@zloto"); pics(h[3], ((15, .4, .4), (0, .42, .42)), 1.5); K.rug(d, 0, 0, .9, 1.0, 3.0, 3); K.rug(d, 0, 0, -2.75, .95, .95, 8); toy_on(h[1], "domofon", phone_wall, .24, .34, 1.3, None, .16, must=False)
     s = [d.w(1, q) for q in "nsew"]; K.windows(d, 1, "tk_musztarda"); pics(s[1], ((0, .75, .6), (6, .5, .5), (1, .7, .55)), 1.4, "@zloto"); s[2].put(K.picture, .6, .6, 1.5, None, must=False, img=7); K.rug(d, 1, -4.1, -1.4, 2.6, 2.0, 0, 90); toy_on(s[1], "kukulka", K.cuckoo, .42, .74, 1.3, -2.0, .2, (.5, .7, .3), "zab_kukulka", .06, must=False, at=(0, .56)); s[0].put(K.shelf, .9, .35, 1.7, None, .22, must=False, things=(K.cat_fig(), K.VASE2, K.cat_fig("@bl_roz"), K.cat_fig("@bl_czarna"))); s[3].put(K.shelf, .9, .35, 1.75, None, .22, must=False, things=(K.cat_fig(), K.VASE, K.photo(6), K.cat_fig("@pomarancz")))
-    k = [d.w(2, q) for q in "nsew"]; K.windows(d, 2, "tk_krem", "firanka"); k[0].put(K.plates, 1.6, .55, 1.6, -3.5, must=False, n=7); k[3].put(K.picture, .6, .6, 1.5, 2.4, must=False, img=8); toy_on(k[1], "spizarnia", K.shelves, 1.3, .9, 1.4, None, .22, must=False, things=(K.PICKLES, K.JAR, K.PICKLES, K.TIN, K.JAR)); k[2].put(K.wall_clock, .36, .36, 1.8, None, must=False, rim="@bl_mieta", at=(4, 20)); K.rug(d, 2, -3.6, 2.0, 2.0, 2.0, 2)
+    k = [d.w(2, q) for q in "nsew"]; K.windows(d, 2, "tk_krem", "firanka"); k[0].put(K.plates, 1.6, .55, 1.6, -3.5, must=False, n=7); k[3].put(K.picture, .6, .6, 1.5, 2.4, must=False, img=8); toy_on(k[1], "spizarnia", K.shelves, 1.3, .9, 1.4, None, .22, must=False, things=(K.PICKLES, K.JAR, K.PLUMS, K.KRAUT, K.PEACH, K.BEETS, K.PICKLES, K.JAR)); k[2].put(K.wall_clock, .36, .36, 1.8, None, must=False, rim="@bl_mieta", at=(4, 20)); K.rug(d, 2, -3.6, 2.0, 2.0, 2.0, 2)
     b = [d.w(3, q) for q in "nsew"]; K.windows(d, 3, "tk_pudr"); b[1].put(K.picture, .7, .7, 1.5, 3.6, must=False, img=15, fr="@zloto"); b[2].put(K.picture, .55, .55, 1.5, None, must=False, img=4); b[3].put(K.shelf, .8, .35, 1.6, None, .22, must=False, things=(K.cat_fig("@bl_roz"), K.photo(6), K.VASE2)); K.rug(d, 3, 3.3, -1.5, 1.9, 1.9, 2)
     t = d.w(4, "w"); t.put(K.shelf, .9, .35, 1.6, None, .22, must=False, things=(K.SPRAY, K.TIN, K.SPRAY), wood="@bl_biala"); K.rug(d, 4, 1.95, 2.0, 1.1, .8, 12); d.w(4, "e").put(K.hooks, .8, .9, .95, None, .12, must=False, hang=("tk_roz", "tk_biel", "tk_blekit") if False else ("tk_roz", "tk_biel", "tk_lila"))
     m = [d.w(5, q) for q in "nsew"]; K.windows(d, 5, "tk_oliwka"); pics(m[1], ((4, .6, .6), (3, .7, .55)), 1.45, "@zloto"); toy_on(m[2], "radio", K.shelf, .9, .35, 1.45, None, .22, must=False, things=(K.radio, K.cat_fig(), K.VASE)); K.rug(d, 5, 4.5, 1.8, 2.0, 1.7, 9)
@@ -428,12 +428,30 @@ def czwarte(d):
 
 
 def winda(d):
-    h = [d.w(0, q) for q in "nsew"]; h[3].put(K.picture, .5, .5, 1.5, None, must=False, img=15, fr="@zloto"); K.rug(d, 0, .1, -1.6, 1.1, 1.3, 3); toy_on(h[0], "domofon", phone_wall, .24, .34, 1.3, None, .16, must=False, slot="@bl_mieta")
-    k = [d.w(1, q) for q in "nsew"]; K.windows(d, 1, "tk_musztarda", "firanka"); k[3].put(K.shelf, 1.0, .35, 1.6, None, .22, must=False, things=(K.TIN, K.radio, K.PICKLES)); toy_on(k[2], "radio", K.shelf, .6, .35, 1.5, None, .22, must=False, things=(K.radio,)); K.rug(d, 1, .1, 1.8, 1.3, 1.8, 2)
-    s = [d.w(2, q) for q in "nsew"]; K.windows(d, 2, "tk_pomarancz"); s[1].put(K.picture, .9, .7, 1.45, -3.0, must=False, img=0, fr="@zloto", b=.07); s[2].put(K.picture, .6, .6, 1.5, None, must=False, img=6, fr="@zloto"); K.rug(d, 2, -3.4, -.6, 2.6, 2.0, 1)
-    t = [d.w(3, q) for q in "nsew"]; K.windows(d, 3, "tk_granat"); t[2].put(K.poster, .7, .7, 1.4, None, must=False, img=4); t[1].put(vinyls, 1.3, .5, 1.6, None, must=False, n=4); t[0].put(K.neon, .6, .6, 1.8, None, .1, shape="rakieta", must=False); K.rug(d, 3, -7.3, -.5, 1.7, 1.7, 6)
-    b = [d.w(4, q) for q in "nsew"]; K.windows(d, 4, "tk_braz"); b[1].put(K.picture, .7, .55, 1.5, None, must=False, img=1, fr="@zloto"); b[2].put(K.picture, .5, .5, 1.5, None, must=False, img=4); K.rug(d, 4, -5.6, 2.9, 2.2, 1.6, 3)
-    d.w(5, "s").put(K.shelf, .8, .3, 1.5, None, .22, must=False, things=(K.SPRAY, K.TIN), wood="@bl_biala"); K.rug(d, 5, -2.2, 2.8, .9, .8, 12)
+    """M-4 po cioci w bloku z 1976: każda rzecz ma swoje miejsce względem mebli i okien (numery: pokoje flat_m4)."""
+    g = d.g
+    # przedpokój: płaszcze nad parasolami, klucze przy drzwiach, telefon obok łuku, wycieraczka pod progiem
+    n, s, e, w = (d.w(0, q) for q in "nsew")
+    s.put(K.coats, .74, 1.10, .95, -.70, .085, .0, .2, dy=(0, .05, .1), cols=("tk_granat", "tk_bordo", "tk_oliwka")); n.put(K.key_rack, .30, .20, 1.50, 1.05, .05, .01, .2); toy_on(n, "domofon", phone_wall, .24, .34, 1.36, -.86, .16, must=False, slot="@bl_mieta"); K.rug(d, 0, .86, -1.32, .80, .54, 8, 90); K.rug(d, 0, -.15, -1.35, .95, 1.25, 3, 90)
+    e.put(K.picture, .42, .42, 1.46, -2.24, .06, .02, .2, img=8, fr="@drewno_mahon")
+    # kuchnia: lamperia olejna, półki ze szkłem nad stołem, makatka, ścierki przy zlewie, zegar nad drzwiami
+    n, s, e, w = (d.w(1, q) for q in "nsew")
+    for W in (n, e, w):
+        K.mural(d, W, [(flat(.10), flat(1.12), "@front_kremowy"), (flat(1.12), flat(1.15), "@tk_zielen")], .5)
+    K.windows(d, 1, "tk_musztarda", "firanka"); K.sills(d, 1, 4)
+    e.put(K.tapestry, .74, .72, 1.28, 1.30, .04, .02, .1); toy_on(w, "radio", K.shelves, 1.25, .92, 1.22, 1.25, .22, None, None, .22, must=False, things=(K.radio, K.JAR, K.SUGAR, K.PICKLES, K.MUG, K.PLUMS, K.MUG2, K.PEACH, K.TIN, K.KRAUT)); w.put(K.towel_rail, .46, .62, .92, 2.75, .10, .02, .3, cols=("tk_krem", "tk_zielen")); n.put(K.wall_clock, .34, .34, 2.24, .50, .06, .0, .3, must=False, rim="@bl_mieta", at=(4, 5)); w.put(K.plates, .95, .46, 1.60, 2.95, .05, .03, .5, must=False, n=5); K.rug(d, 1, -.35, 2.75, 1.05, 1.05, 2)
+    # duży pokój: jednorożec na rykowisku nad wersalką, kinkiety po bokach, rodzina nad fotelem, kukułka
+    n, s, e, w = (d.w(2, q) for q in "nsew"); K.windows(d, 2, "tk_pomarancz")
+    s.put(K.picture, 1.15, .82, 1.22, -3.72, .06, .02, .06, img=0, fr="@zloto", b=.085); [s.put(K.sconce, .20, .42, 1.42, x, .085, .02, .12, must=False) for x in (-4.60, -2.86)]
+    e.put(K.picture, .48, .48, 1.42, .10, .06, .02, .12, img=6, fr="@drewno_mahon"); toy_on(e, "kukulka", K.cuckoo, .40, .72, 1.36, .86, .2, (.5, .7, .3), "zab_kukulka", .06, must=False, at=(0, .55)); K.rug(d, 2, -3.72, -.45, 2.7, 1.9, 1); K.sills(d, 2, 7)
+    # pokój "dziecka", które ma 34 lata: plakaty w rzędzie, półka nad biurkiem, lampki przy oknie
+    n, s, e, w = (d.w(3, q) for q in "nsew"); K.windows(d, 3, "tk_granat")
+    w.put(K.shelf, .92, .36, 1.42, -1.72, .22, .02, .1, things=(K.CUP, K.GLOBE, K.books(6), K.CUP)); s.put(K.poster, .80, .92, 1.10, -8.18, .04, .02, .1, img=3); s.put(K.poster, .80, .92, 1.10, -7.36, .04, .02, .2, img=1); e.put(K.poster, .80, .92, 1.12, -.72, .04, .02, .2, img=4); e.put(K.poster, .80, .92, 1.12, -1.50, .04, .02, .2, img=2); w.put(vinyls, .95, .44, 1.72, .72, .03, .02, .2, must=False, n=3); K.rug(d, 3, -7.0, -.35, 1.7, 1.7, 14); K.bulbs(d, (-8.6, 14.72, -2.46), (-6.1, 14.72, -2.46), .12, .20)
+    # sypialnia: obraz nad łóżkiem, dywanik przy łóżku, zdjęcie nad komodą
+    n, s, e, w = (d.w(4, q) for q in "nsew"); K.windows(d, 4, "tk_braz")
+    w.put(K.picture, .98, .70, 1.32, 2.95, .06, .02, .06, img=2, fr="@zloto", b=.075); n.put(K.picture, .44, .44, 1.45, -7.35, .06, .02, .3, img=15); n.put(K.picture, .44, .44, 1.45, -6.75, .06, .02, .3, img=8); K.rug(d, 4, -5.55, 2.85, 1.35, 1.9, 9); K.sills(d, 4, 9)
+    # łazienka: kubek i mydło pod lustrem, ręczniki, papier przy sedesie, półka nad pralką
+    n, s, e, w = (d.w(5, q) for q in "nsew"); w.put(K.towel_rail, .62, .78, .90, 2.35, .10, .02, .3, cols=("tk_krem", "tk_pomarancz")); s.put(K.paper_roll, .13, .15, .72, -2.05, .12, .02, .15); w.put(K.shelf, .62, .36, 1.62, 3.72, .22, .02, .2, things=(K.SHAMPOO, K.TIN, K.SPRAY), wood="@bl_biala", br="@chrom"); K.rug(d, 5, -2.0, 2.55, .80, .55, 3, 90)
 
 
 # --- druga warstwa: murale i duże formy pod sufitem ---
@@ -595,19 +613,10 @@ def more_mikro(d):
 
 
 def more_stairs(d, ys, atlas):
-    """Klatka schodowa: sąsiedzi zawiesili swoje obrazy, ktoś domalował kwiatki, są doniczki."""
-    I = [0, 7, 1, 9, 3, 5, 15, 2, 8, 4]; k = 0
-    for c, side in ((1.50, 1), (4.22, -1)):
-        W = K.Wall(d, 0, "x", c, side, -2.57, 4.17, ys[0], ys[-1] + 2.7)
-        for i, y in enumerate(ys):
-            for z, dy in ((.55, 1.75), (3.45, 1.5 + 1.5)):
-                if y + dy + .5 > ys[-1] + 2.6:
-                    continue
-                if W.put(K.picture, .46, .46, y - ys[0] + dy, z, .06, .04, 1.0, (0, .2, -.2, .4), must=False, img=I[k % 10], fr=("@zloto", "@drewno_mahon", "@bl_czarna")[k % 3]):
-                    k += 1
-    W = K.Wall(d, 0, "z", 4.17, -1, 1.50, 4.22, ys[0], ys[-1] + 2.7)
-    for i in range(len(ys)):
-        W.put(K.shelf, .5, .3, (ys[i] - ys[0]) + (ys[1] - ys[0]) / 2 + 1.5, 1.85 if i % 2 else 3.9, .22, .02, .5, (0, .2, -.2), must=False, things=(K.plant,))
+    """Klatka schodowa: ktoś dba o kwiatki na parapetach, na parterze stoi wieszak na ogłoszenia. Na biegach schodów ściany są puste -
+    tam i tak nosi się kanapę."""
+    for i, c in enumerate(((4.17, -1), (-2.57, 1))):
+        W = K.Wall(d, 0, "z", c[0], c[1], 1.50, 4.22, ys[0], ys[-1] + 2.7); K.sills(d, W, 3 + i)
 
 
 MORE = {"silownia": more_silownia, "klub": more_klub, "galeria": more_galeria, "startup": more_startup, "magazyn": more_magazyn, "fabryka_postep": more_fabryka, "chlodnia": more_chlodnia, "sklep_zoologiczny": more_zoo,
@@ -648,6 +657,7 @@ def apply(g):
     if not hasattr(g, "ball"):
         from missions_city import sculptor
         sculptor(g)
+    K.nudge(g)
     d = K.Dress(g, {"magazyn": {0: .055}}.get(g.name))
     more = MORE.get(g.name, lambda _: None)
     keep = g.mat, g.tri, g.toys, g.lamps, g.boxes, g.faces      # przymiarka na sucho: gdzie zmieszczą się zabawki

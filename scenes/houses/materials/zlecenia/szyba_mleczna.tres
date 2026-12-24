@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "szyba_mleczna"
+transparency = 1
+cull_mode = 2
+albedo_color = Color(0.86, 0.92, 0.90, 0.62)
+roughness = 0.35
+metallic_specular = 0.8

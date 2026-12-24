@@ -35,13 +35,41 @@ def lever(f, u, v, s, slot="@chrom"):
     F.lathe(f.g, f.P(u, v - .085, .007), f.n, [(.008, 0), (.008, .004), (0, .004)], "@czarny", 8)
 
 
+def panelled(g, a, b, w, h, rows, slot, glass=None, t=.021):
+    """Skrzydło ramowe z wpuszczonymi płycinami. Stopnie są szerokie i skośne: węższe od piksela migotały jak przerywane kreski.
+    glass = rząd z mleczną szybą i szprosami."""
+    st, mu = .110, .045
+    holes = [(v0, v1, z0, z1, i == glass) for i, (v0, v1) in enumerate(rows) for z0, z1 in (((-w / 2 + st, w / 2 - st),) if i == glass else ((-w / 2 + st, -mu), (mu, w / 2 - st)))]
+    for x0, x1, y0, y1, z0, z1, n in ((-t, t, 0, h, -w / 2, -w / 2, V(0, 0, -1)), (-t, t, 0, h, w / 2, w / 2, V(0, 0, 1)), (-t, t, 0, 0, -w / 2, w / 2, V(0, -1, 0)), (-t, t, h, h, -w / 2, w / 2, V(0, 1, 0))):      # krawędzie
+        g.poly([V(x0, y0, z0), V(x1, y0, z0), V(x1, y1, z1), V(x0, y1, z1)] if z0 == z1 else [V(x0, y0, z0), V(x1, y0, z0), V(x1, y0, z1), V(x0, y0, z1)], slot, n)
+    for s in (-1, 1):
+        n = V(s, 0, 0); ys = sorted({0, h} | {v for q in holes for v in q[:2]}); zs = sorted({-w / 2, w / 2} | {v for q in holes for v in q[2:4]})
+        for y0, y1 in zip(ys, ys[1:]):
+            run = None
+            for z0, z1 in list(zip(zs, zs[1:])) + [(None, None)]:
+                if z0 is not None and not any(q[0] < (y0 + y1) / 2 < q[1] and q[2] < (z0 + z1) / 2 < q[3] for q in holes):
+                    run = [run[0], z1] if run else [z0, z1]
+                elif run:
+                    g.poly([V(s * t, y0, run[0]), V(s * t, y0, run[1]), V(s * t, y1, run[1]), V(s * t, y1, run[0])], slot, n); run = None
+        for v0, v1, z0, z1, gl in holes:
+            prof = ((0, t), (.018, .004)) if gl else ((0, t), (.024, .006), (.050, .006), (.092, .0165))
+            for (i0, d0), (i1, d1) in zip(prof, prof[1:]):
+                A = [(v0 + i0, z0 + i0), (v0 + i0, z1 - i0), (v1 - i0, z1 - i0), (v1 - i0, z0 + i0)]; B = [(v0 + i1, z0 + i1), (v0 + i1, z1 - i1), (v1 - i1, z1 - i1), (v1 - i1, z0 + i1)]
+                for k in range(4):
+                    j = (k + 1) % 4; g.poly([V(s * d0, *A[k]), V(s * d0, *A[j]), V(s * d1, *B[j]), V(s * d1, *B[k])], slot, n)
+            i, d = prof[-1]; q = [V(s * d, v0 + i, z0 + i), V(s * d, v0 + i, z1 - i), V(s * d, v1 - i, z1 - i), V(s * d, v1 - i, z0 + i)]
+            g.poly(q, "@szyba_mleczna" if gl else slot, n)
+            if gl:
+                m, c = (z0 + z1) / 2, (v0 + v1) / 2; x0, x1 = sorted((s * .003, s * .014)); g.box(x0, x1, v0 + i, v1 - i, m - .014, m + .014, slot); g.box(x0, x1, c - .014, c + .014, z0 + i, z1 - i, slot)
+
+
 def panels(f, w, h, rows, slot, d=.006):
     """Płyciny: wpuszczone pole i ćwierćwałek dookoła."""
     for v0, v1 in rows:
         for u0, u1 in ((-w / 2 + .11, -.035), (.035, w / 2 - .11)):
             for a, b, c, e in ((u0, u1, v0, v0 + .018), (u0, u1, v1 - .018, v1), (u0, u0 + .018, v0, v1), (u1 - .018, u1, v0, v1)):
-                f.box(a, b, c, e, 0, .012, slot)
-            F.rb(f, u0 + .04, u1 - .04, v0 + .04, v1 - .04, 0, d + .003, slot, .008)
+                F.rb(f, a, b, c, e, 0, .017, slot, .007)
+            F.rb(f, u0 + .045, u1 - .045, v0 + .045, v1 - .045, 0, max(d + .003, .014), slot, .012)
 
 
 def patio(name, slot):
@@ -61,14 +89,10 @@ def leaves():
     for name, glass in (("drzwi_pokojowe", False), ("drzwi_lazienka", True)):
         g, a, b = leaf_base(name)
         w, h = .9, 2.05
-        g.box(-.02, .02, 0, h, -w / 2, w / 2, "@stolarka_biala")
+        panelled(g, a, b, w, h, [(.14, .86), (1.12, 1.93)], "@stolarka_biala", 1 if glass else None)
         for f in (a, b):
             s = f.u[2]          # +Z = wolny brzeg
-            panels(f, w, h, [(.14, .86), (1.12, 1.93)] if not glass else [(.14, .86)], "@stolarka_biala")
-            if glass:
-                F.rb(f, -.26, .26, 1.14, 1.90, 0, .012, "@stolarka_biala", .008)
-                f.quad(-.22, .22, 1.18, 1.86, .013, "glass_block", "d")
-            lever(f, s * (w / 2 - .065), 1.02, -s)
+            lever(f, s * (w / 2 - .052), 1.02, -s, "@zloto" if False else "@chrom")
             for v in (.25, 1.75):
                 f.box(-s * w / 2 - .008, -s * w / 2 + .008, v, v + .09, -.02, .004, "@chrom", "d", back=True)
         g.write(f"{OUT}/{name}.glb")
