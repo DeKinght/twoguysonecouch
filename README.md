@@ -417,7 +417,7 @@ dodają wysokość ziemi (`ground_y`). Współrzędne w planowaniu mają więc y
 - `item_quirk.gd` + `ItemCatalog.LIVELY`: instrumenty grają na wybojach, szafy gubią ubrania.
 - `road_events.gd` (World/Job/Road): materace z auta przed busem i konkurencja; babcia na podwózkę jest telefonem (`podwozka`).
 - `van_radio.gd` (Van/Radio): R zmienia stację; muzyka z `tools/audio/radio_music.py`, wiadomości komentują jazdę.
-- Testy: `drive_check.tscn -- <ziarno> [zdarzenia]`, `ride_net_check.tscn -- host|join <port>` (dwa procesy), zdjęcia `ride_view.tscn`.
+- Testy: `drive_check.tscn -- <ziarno> [zdarzenia]`, `ride_net_check.tscn -- host|join <port>` (dwa procesy), zdjęcia `ride_view.tscn`, liczba rysowań `draw_check.tscn`.
 
 ### Budynki tła (`tools/buildings/`)
 81 modeli (25 domów, 33 budynki śródmieścia, 17 zakładowych, altanki, portiernia, kominy) robi generator w Pythonie
