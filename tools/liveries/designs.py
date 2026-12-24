@@ -71,20 +71,25 @@ def racing(s):
     s.bg(b)
     navy = "#12264f"
     s.put(1215, 270, circ(0, 0, 178, WHITE, navy, 24) + text("21", 236, "wojsko", navy))
-    s.put(1960, 192, text("DEAD LAST", fit("DEAD LAST", "plakat", 940), "plakat", "#d9232e", [(40, WHITE), (22, navy)], (10, 14, navy), skew=12)); s.put(1950, 314, text("RACING TEAM · STILL COUNTS AS FINISHING", 48, "wysoki", navy, gap=2))
-    # Każde logo musi dać się przeczytać z paru metrów: naklejki od ok. 200 px w górę, nic pod nadkolem ani klamką.
-    s.put(1985, 488, mark("kurz", 690, "#8dff2a", INK, 14, (8, 11, "#3b0f86"), "#6a24c0"), -6)
-    s.put(1318, 565, brand("flak"), -44, 1.0)
-    for i, k in enumerate(("sprezyna", "bigos", "lokiec")):
-        s.put(1650 + 316 * i, 672 - 14 * i, brand(k), -5, .90)
-    s.put(1168, 796, brand("tasmex"), 4, .92); s.put(1172, 902, brand("wersal"), 4, .86)
-    s.put(2280, 794, brand("pigwa"), -4, .92); s.put(2286, 900, brand("kanapex"), -4, .86)
-    s.put(560, 668, brand("sloik"), 0, .95)
+    s.put(1960, 215, text("DEAD LAST", fit("DEAD LAST", "plakat", 940), "plakat", "#d9232e", [(40, WHITE), (22, navy)], (10, 14, navy), skew=12)); s.put(1950, 345, text("RACING TEAM · STILL COUNTS AS FINISHING", 48, "wysoki", navy, gap=2))
+    # główny sponsor wielki i pod kątem, średni wzdłuż pasów, reszta drobnicą za kołem
+    s.put(1960, 505, mark("kurz", 740, "#8dff2a", INK, 14, (8, 11, "#3b0f86"), "#6a24c0"), -7)
+    s.put(1322, 535, mark("flak", 400, INK, WHITE), -44)
+    s.put(1520, 706, mark("sprezyna", 340, "#ff7a12", navy), -7); s.put(1920, 690, mark("bigos", 380, "#27a043", WHITE, 8, None), -7)
+    s.put(2300, 690, mark("lokiec", 320, "#c03418", WHITE), -7)
+    s.put(2300, 900, mark("pigwa", 330, WHITE, navy, 0), -7)
+    small = ("sloik", "tasmex", "gips", "wersal", "kanapex", "dwoch")
+    for i, k in enumerate(small):
+        s.put(1078 + 150 * (i % 2), 778 + 60 * (i // 2), brand(k), 0, .42)
+    s.put(1153, 958, brand("lokiec"), 0, .42)
+    for i, k in enumerate(("flak", "bigos", "sprezyna", "tasmex", "gips")):       # słupek przy tylnej krawędzi kabiny
+        s.put(893, 792 + 44 * i, brand(k), 0, .31)
+    s.put(560, 668, mark("sloik", 330, WHITE, navy, 6)); s.put(182, 700, text("21", 120, "wojsko", WHITE, skew=8))
 
 
 def racing_T():
     b = _race_bg(W, TOP) + rect(0, 400, W, 190, "#d9232e") + rect(0, 646, W, 190, "#d9232e") + rect(0, 370, W, 14, "#12264f") + rect(0, 852, W, 14, "#12264f")
-    return b + g(circ(0, 0, 330, WHITE, "#12264f", 34) + text("21", 420, "wojsko", "#12264f"), 1735, 618, 90) + g(mark("pigwa", 620, WHITE, INK, 0, None, "#d9232e"), 190, 618, 90) + g(mark("kurz", 560, "#8dff2a", INK, 10, None, "#6a24c0"), 675, 618, 90) + g(mark("flak", 900, "#ffc928", INK, 10, None, "#12264f"), 1130, 618, 90) + g(mark("kurz", 900, "#8dff2a", INK, 10, None, "#6a24c0"), 2320, 618, 90)
+    return b + g(circ(0, 0, 330, WHITE, "#12264f", 34) + text("21", 420, "wojsko", "#12264f"), 1735, 618, 90) + g(mark("pigwa", 620, WHITE, INK, 0, None, "#d9232e"), 190, 618, 90) + g(mark("kurz", 560, "#8dff2a", INK, 10, None, "#6a24c0"), 675, 618, 90) + g(mark("flak", 900, WHITE, "#12264f", 8), 1130, 618, 90) + g(mark("kurz", 900, "#8dff2a", INK, 10, None, "#6a24c0"), 2320, 618, 90)
 
 
 def racing_F():
@@ -94,7 +99,7 @@ def racing_F():
 
 def racing_B():
     b = _race_bg(END, H) + poly([(0, 1208), (0, 700), (1235, 420), (1235, 1208)], "#d9232e") + poly([(0, 700), (0, 610), (1235, 330), (1235, 420)], "#12264f") + checker(0, 0, END, 144, 3, "#12264f", None)
-    return b + g(circ(0, 0, 138, WHITE, "#12264f", 20) + text("21", 184, "wojsko", "#12264f"), 617, 318) + "".join(g(brand(k), 440 + 354 * (i % 2), 568 + 126 * (i // 2), 0, 1.0) for i, k in enumerate(("flak", "pigwa", "sprezyna", "gips", "bigos", "lokiec")))
+    return b + g(circ(0, 0, 150, WHITE, "#12264f", 22) + text("21", 200, "wojsko", "#12264f"), 617, 345) + g(mark("flak", 660, WHITE, "#12264f", 8), 617, 610, -5) + "".join(g(brand(k), 400 + 218 * (i % 3), 745 + 82 * (i // 3), 0, .60) for i, k in enumerate(("pigwa", "sprezyna", "sloik", "kurz", "bigos", "gips")))
 
 
 # --- Pigwa Cola: ciężarówka z napojem -----------------------------------------------------------------------------------------------------
