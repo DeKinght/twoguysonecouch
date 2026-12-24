@@ -118,3 +118,21 @@ Sprawdzanie: `house_toy_check` (czy zabawki da się dosięgnąć i użyć), `hou
   pokazuje, czy klient widzi; zagadany (E) patrzy tylko na rozmówcę. Przyłapanego goni i przeszukuje. Paser czasem szuka jednej
   rzeczy i płaci za nią 2,5 raza tyle. Sprawdzenie: `res://tools/preview/theft_check.tscn`.
 - Sprawdzenie szuflad: `res://tools/preview/storage_check.tscn`, zdjęcia: `res://tools/preview/storage_shots.tscn`.
+
+## Nocne włamania (darkweb)
+
+Roboty z darkwebu używają tych samych domów co zlecenia. Dane domu są w `scripts/heists/heist_catalog.gd` (`TARGETS`), wszystko w układzie domu:
+
+- `owners` - kto śpi: `variant` (Pedestrian.VARIANTS), `bed` (nazwa slotu łóżka; `""` + `sofa` = rodzaj mebla), wymówki `good`/`bad` (`EXCUSES`), słuch, tempo;
+- `doors` - drzwi z zamkiem (pierwsze = wejście, przy nich lampka), `padlock` - kłódka na nożyce;
+- `keys` - `[wycieraczka|doniczka|krasnal, x, y, z]`, w jednym z tych miejsc leży klucz;
+- `safe` - `[x, y, z, obrót]`, tył 19 cm od środka, przed nim musi być metr miejsca;
+- `phone`, `alarm` - z grubsza przy ścianie, skrzynka sama się do niej przykleja;
+- `prize` - zamówiona rzecz (nazwa slotu) i zapłata.
+
+Po zmianie: `heist_check.tscn -- <id>` (cały przebieg bez renderowania; gdy sejf nie ma miejsca, wypisuje wolne ściany),
+`heist_net_check.tscn -- host|join <port>` (dwóch graczy), `heist_shots.tscn` (zdjęcia nocy), `heist_ui.tscn` (darkweb, pasek, gazeta).
+
+Rzeczy na postacie szyje `tools/furniture/heist.py` z miar w `tools/furniture/miary/`. Nowy domownik = dopisana pozycja w `szlafmyca` i `koldra`,
+a po zmianie modelu postaci najpierw `heist_measure.tscn`. Przymiarka: `heist_dress.tscn`, `heist_mask.tscn`.
+Napisy na rzeczach są po angielsku, w humorze GTA (`tools/textures/heist_art.py`).

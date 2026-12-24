@@ -7,7 +7,7 @@ const NIGHT := Color(0.13, 0.13, 0.24, 0.94)
 const GREEN := Color(0.42, 0.86, 0.46)
 const YELLOW := Color(1.0, 0.80, 0.26)
 const RED := Color(1.0, 0.34, 0.27)
-const W: float = 560.0
+const W: float = 720.0
 const H: float = 92.0
 
 var player: Player
@@ -114,9 +114,9 @@ func _draw() -> void:
 				draw_line(at + Vector2(17 * s, -17), at + Vector2(4 * s, -11), UITheme.INK, 4.0, true)
 			draw_circle(at + Vector2(0, 12), 7.0, UITheme.INK)
 			_text(String(mood[0]), at + Vector2(29, -12), 34, RED, 8)
-	_text(String(mood[1]), Vector2(92, 30), 21, CREAM)
+	_text(String(mood[1]), Vector2(92, 30), _fit(String(mood[1]), 21, 424.0), CREAM)
 	# pasek czujności z progami
-	var bar := Rect2(92, 40, 300, 18)
+	var bar := Rect2(92, 40, 424, 18)
 	draw_rect(bar.grow(3.0), UITheme.INK)
 	draw_rect(bar, Color(0.27, 0.27, 0.42))
 	var fill: Color = GREEN if _level < HomeOwner.STIR_AT else (YELLOW if _level < HomeOwner.WAKE_AT else RED)
@@ -132,11 +132,11 @@ func _draw() -> void:
 	else:
 		_text("[%s] latarka   [%s] po cichu" % [Settings.event_text("torch"), Settings.event_text("crouch")], Vector2(92, 80), 15, Color(CREAM, 0.6))
 	# łup
-	draw_line(Vector2(410, 14), Vector2(410, H - 14), Color(CREAM, 0.22), 2.0)
-	_text("ŁUP", Vector2(424, 27), 14, Color(CREAM, 0.65))
-	_text("%d zł" % h.haul_value, Vector2(424, 54), 25, YELLOW)
+	draw_line(Vector2(534, 14), Vector2(534, H - 14), Color(CREAM, 0.22), 2.0)
+	_text("ŁUP", Vector2(550, 27), 14, Color(CREAM, 0.65))
+	_text("%d zł" % h.haul_value, Vector2(550, 54), 25, YELLOW)
 	var prize: String = String((h.job["prize"] as Dictionary)["name"]) if (h.job["prize"] as Dictionary).has("name") else ""
-	_text(("✓ " if h.prize_in else "• ") + prize, Vector2(424, 78), 14, GREEN if h.prize_in else CREAM, 6, 128.0)
+	_text(("✓ " if h.prize_in else "• ") + prize, Vector2(550, 78), _fit("• " + prize, 15, 156.0), GREEN if h.prize_in else CREAM)
 	if h.police != null and h.police.called:
 		var r := Rect2(W * 0.5 - 150, H + 8, 300, 40)
 		var blink: bool = fmod(_t, 0.6) < 0.3
@@ -153,3 +153,8 @@ func _draw() -> void:
 func _text(s: String, at: Vector2, px: int, color: Color, outline: int = 6, width: float = -1.0) -> void:
 	draw_string_outline(_font, at, s, HORIZONTAL_ALIGNMENT_LEFT, width, px, outline, Color(UITheme.INK, color.a))
 	draw_string(_font, at, s, HORIZONTAL_ALIGNMENT_LEFT, width, px, color)
+
+
+## Rozmiar czcionki, przy którym napis mieści się w szerokości.
+func _fit(s: String, px: int, width: float) -> int:
+	return mini(px, floori(px * width / maxf(1.0, _font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)))
