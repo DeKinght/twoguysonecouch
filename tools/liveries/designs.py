@@ -69,18 +69,27 @@ def racing(s):
     b += clip(g(fade("#12264f", 1500, 420, 90, .55), 1060, 790), poly([(1230, 780), (2240, 780), (1840, 1208), (1600, 1208)], "#000")) + checker(2330, 0, 230, 230, 5, "#12264f", None)
     b += clip(g(fade("#ffffff", 700, 420, 180, .5), 0, 800), rect(0, 780, 800, 430, "#000"))
     s.bg(b)
-    s.put(1960, 440, text("RACING TEAM · STILL COUNTS AS FINISHING", 54, "wysoki", "#12264f", gap=3)); s.put(1960, 270, text("DEAD LAST", fit("DEAD LAST", "plakat", 960), "plakat", "#d9232e", [(40, WHITE), (22, "#12264f")], (10, 14, "#12264f"), skew=12))
-    s.put(1215, 330, circ(0, 0, 178, WHITE, "#12264f", 24) + text("21", 236, "wojsko", "#12264f"))
-    for i, k in enumerate(("sprezyna", "flak", "bigos", "kurz")):               # główny rząd
-        s.put(1392 + i * 290, 625, brand(k), 0, .82)
-    s.put(1192, 800, brand("sloik"), 0, .80); s.put(1192, 911, brand("tasmex"), 0, .80); s.put(2300, 800, brand("lokiec"), 0, .80); s.put(2300, 911, brand("gips"), 0, .80)
-    s.put(570, 668, brand("pigwa"), 0, .74); s.put(200, 690, text("21", 130, "wojsko", WHITE, skew=8))
-    s.put(200, 800, brand("wersal"), 0, .40)
+    navy = "#12264f"
+    s.put(1215, 270, circ(0, 0, 178, WHITE, navy, 24) + text("21", 236, "wojsko", navy))
+    s.put(1960, 215, text("DEAD LAST", fit("DEAD LAST", "plakat", 940), "plakat", "#d9232e", [(40, WHITE), (22, navy)], (10, 14, navy), skew=12)); s.put(1950, 345, text("RACING TEAM · STILL COUNTS AS FINISHING", 48, "wysoki", navy, gap=2))
+    # główny sponsor wielki i pod kątem, średni wzdłuż pasów, reszta drobnicą za kołem
+    s.put(1960, 505, mark("kurz", 740, "#8dff2a", INK, 14, (8, 11, "#3b0f86"), "#6a24c0"), -7)
+    s.put(1322, 535, mark("flak", 400, INK, WHITE), -44)
+    s.put(1520, 706, mark("sprezyna", 340, "#ff7a12", navy), -7); s.put(1920, 690, mark("bigos", 380, "#27a043", WHITE, 8, None), -7)
+    s.put(2300, 690, mark("lokiec", 320, "#c03418", WHITE), -7)
+    s.put(2300, 900, mark("pigwa", 330, WHITE, navy, 0), -7)
+    small = ("sloik", "tasmex", "gips", "wersal", "kanapex", "dwoch")
+    for i, k in enumerate(small):
+        s.put(1078 + 150 * (i % 2), 778 + 60 * (i // 2), brand(k), 0, .42)
+    s.put(1153, 958, brand("lokiec"), 0, .42)
+    for i, k in enumerate(("flak", "bigos", "sprezyna", "tasmex", "gips")):       # słupek przy tylnej krawędzi kabiny
+        s.put(893, 792 + 44 * i, brand(k), 0, .31)
+    s.put(560, 668, mark("sloik", 330, WHITE, navy, 6)); s.put(182, 700, text("21", 120, "wojsko", WHITE, skew=8))
 
 
 def racing_T():
     b = _race_bg(W, TOP) + rect(0, 400, W, 190, "#d9232e") + rect(0, 646, W, 190, "#d9232e") + rect(0, 370, W, 14, "#12264f") + rect(0, 852, W, 14, "#12264f")
-    return b + g(circ(0, 0, 330, WHITE, "#12264f", 34) + text("21", 420, "wojsko", "#12264f"), 1735, 618, 90)
+    return b + g(circ(0, 0, 330, WHITE, "#12264f", 34) + text("21", 420, "wojsko", "#12264f"), 1735, 618, 90) + g(mark("pigwa", 620, WHITE, INK, 0, None, "#d9232e"), 190, 618, 90) + g(mark("kurz", 560, "#8dff2a", INK, 10, None, "#6a24c0"), 675, 618, 90) + g(mark("flak", 900, WHITE, "#12264f", 8), 1130, 618, 90) + g(mark("kurz", 900, "#8dff2a", INK, 10, None, "#6a24c0"), 2320, 618, 90)
 
 
 def racing_F():
@@ -90,7 +99,7 @@ def racing_F():
 
 def racing_B():
     b = _race_bg(END, H) + poly([(0, 1208), (0, 700), (1235, 420), (1235, 1208)], "#d9232e") + poly([(0, 700), (0, 610), (1235, 330), (1235, 420)], "#12264f") + checker(0, 0, END, 144, 3, "#12264f", None)
-    return b + g(circ(0, 0, 175, WHITE, "#12264f", 24) + text("21", 230, "wojsko", "#12264f"), 617, 395) + "".join(g(brand(k), 445 + 344 * (i % 2), 690 + 118 * (i // 2), 0, .92) for i, k in enumerate(("flak", "pigwa", "sprezyna", "sloik")))
+    return b + g(circ(0, 0, 150, WHITE, "#12264f", 22) + text("21", 200, "wojsko", "#12264f"), 617, 345) + g(mark("flak", 660, WHITE, "#12264f", 8), 617, 610, -5) + "".join(g(brand(k), 400 + 218 * (i % 3), 745 + 82 * (i // 3), 0, .60) for i, k in enumerate(("pigwa", "sprezyna", "sloik", "kurz", "bigos", "gips")))
 
 
 # --- Pigwa Cola: ciężarówka z napojem -----------------------------------------------------------------------------------------------------

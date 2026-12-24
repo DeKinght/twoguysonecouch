@@ -306,8 +306,7 @@ def _logo(bg, icon, rows, edge=INK, skew=0):
     return out + g(icon, -100, 0)
 
 
-def brand(k):
-    """Znaczki sponsorów: 336 x 124, środek w (0, 0)."""
+def _icons():
     tyre = circ(0, 0, 42, "#0c0d10", WHITE, 4) + circ(0, 0, 25, "#c9ced6", INK, 5) + "".join(path(f"M0 0L{22*math.cos(i*1.257):.0f} {22*math.sin(i*1.257):.0f}", st=INK, sw=6) for i in range(5)) + circ(0, 0, 6, INK) + path("M-29 -18A34 34 0 0 1 -6 -33", st=WHITE, sw=6)
     bolt = poly([(8, -46), (-26, 8), (-4, 8), (-12, 46), (28, -12), (4, -12), (20, -46)], "#ffe14a", INK, 6)
     spine = "".join(rect(-15 + 9 * math.sin(i * 1.1), -44 + i * 18, 30, 13, WHITE, 6, INK, 4) for i in range(5)) + g(star(20, "#ffe14a", INK, 4, 8, .5), 22, 10)
@@ -319,8 +318,28 @@ def brand(k):
     mic = rect(-17, -44, 34, 54, "#d9dee2", 17, INK, 6) + path("M-15 -26h30M-15 -12h30", st=INK, sw=4) + path("M-30 -8A30 30 0 0 0 30 -8M0 22V40M-18 42H18", st=INK, sw=7)
     moon = path("M14 -40A42 42 0 1 0 34 24A36 36 0 0 1 14 -40Z", "#f1cf6b", INK, 6) + g(text("z", 34, "gruby", WHITE), 24, -14) + g(text("z", 24, "gruby", WHITE), 38, -34)
     couch = lambda c, d, l: g(sofa(c, d, l, sw=20), 0, 40, 0, .22)
+    return {"kanapex": couch("#fff4dc", "#e0c79a", "#ffffff"), "pigwa": can, "flak": tyre, "bigos": drop, "sloik": bank, "tasmex": roll, "kurz": bolt, "sprezyna": spine, "lokiec": burger, "gips": mic, "wersal": moon,
+            "dwoch": couch("#ffb347", "#d07a1c", "#ffd08a")}
+
+
+MARKS = {"kanapex": ("COUCHEX", "plakat"), "pigwa": ("Regret Cola", "pismo"), "flak": ("BALD TIRES", "wojsko"), "bigos": ("TURBO LARD", "komiks"), "sloik": ("BANK OF DEBT", "wysoki"), "tasmex": ("DUCT IT", "plakat"),
+         "kurz": ("PANIC", "wojsko"), "sprezyna": ("BACK PAIN", "gruby"), "lokiec": ("SAD BURGER", "gruby"), "gips": ("WHINE FM", "komiks"), "wersal": ("Naptime", "pismo"), "dwoch": ("2 GUYS 1 COUCH", "gruby")}
+
+
+def mark(k, w, fill, line, skew=10, deep=None, halo=None):
+    """Logo wycięte z folii, bez tła: znak i napis w jednej linii, razem w px szerokości; środek w (0, 0)."""
+    t, f = MARKS[k]; size = 100.0; tw = width(t, f, size); full = tw + 112; q = w / full
+    rows = ([(34, halo)] if halo else []) + [(17, line)]
+    ic = g(_icons()[k], -full / 2 + 50, 0, 0, 1.02)
+    back = (circ(-full / 2 + 50, 0, 62, halo) if halo else "")
+    return g(back + ic + g(text(t, size, f, fill, rows, deep, skew=skew), 56, 0), 0, 0, 0, q)
+
+
+def brand(k):
+    """Znaczki sponsorów: 336 x 124, środek w (0, 0)."""
+    I = _icons(); tyre, bolt, spine, drop, bank, roll, burger, can, mic, moon = (I[q] for q in ("flak", "kurz", "sprezyna", "bigos", "sloik", "tasmex", "lokiec", "pigwa", "gips", "wersal"))
     B = {
-        "kanapex": lambda: _logo("#d81e2c", couch("#fff4dc", "#e0c79a", "#ffffff"), [("COUCHEX", "plakat", WHITE, 58)]),
+        "kanapex": lambda: _logo("#d81e2c", I["kanapex"], [("COUCHEX", "plakat", WHITE, 58)]),
         "pigwa": lambda: _logo("#ffd21f", can, [("Regret", "pismo", "#c8161d", 62), ("COLA", "gruby", INK, 24)]),
         "flak": lambda: _logo("#23262d", tyre, [("BALD", "wojsko", "#ffc928", 44), ("TIRES", "wojsko", WHITE, 38)], skew=6),
         "bigos": lambda: _logo("#2f8f3a", drop, [("TURBO", "komiks", WHITE, 38), ("LARD", "komiks", "#fff36b", 48)], skew=8),
@@ -331,7 +350,7 @@ def brand(k):
         "lokiec": lambda: _logo("#fff4dc", burger, [("SAD", "gruby", "#c03418", 52), ("BURGER", "wysoki", "#2f8f3a", 32)], edge="#c03418"),
         "gips": lambda: _logo("#1cb5b0", mic, [("WHINE", "komiks", WHITE, 52), ("98.6 FM", "wysoki", INK, 30)]),
         "wersal": lambda: _logo("#101a3a", moon, [("Naptime", "pismo", "#f1cf6b", 58)], edge="#d8b04a"),
-        "dwoch": lambda: _logo("#1e3a5c", couch("#ffb347", "#d07a1c", "#ffd08a"), [("2 GUYS", "gruby", "#ffb347", 42), ("1 COUCH", "gruby", WHITE, 40)]),
+        "dwoch": lambda: _logo("#1e3a5c", I["dwoch"], [("2 GUYS", "gruby", "#ffb347", 42), ("1 COUCH", "gruby", WHITE, 40)]),
     }
     return B[k]()
 
