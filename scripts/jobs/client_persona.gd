@@ -34,6 +34,21 @@ const NAMES_TONYA: Array[String] = ["Tonya", "Pani Tonya z ósmego", "Tasha", "M
 		"Tonya Kowalska", "Latoya", "Yolanda", "Tamika", "Rhonda", "Vanessa", "Crystal", "Pani Angela", "Jasmine",
 		"Brenda", "Kim", "Shante", "Tonya Nails", "Pani Monique spod Żabki"]
 
+## Szef (kaszkiet, ciemne okulary, złoty łańcuch, sweter w fale) - nigdy nie podnosi głosu, a i tak wszyscy słuchają.
+const NAMES_SZEF: Array[String] = ["Big Moe", "Szef Wszystkich Szefów", "Wielki Lou", "Duży Format", "Papa Curtis",
+		"Big Otis", "Pan Prezes Leroy", "Don Marcellus", "Gruby Bas", "Fat Reggie", "Wujek Cedric", "Big Earl",
+		"Złoty Vernon", "Pan Spokojny", "King Clarence", "DJ Sernik", "Sweter Joe", "Prezes z Brooklynu",
+		"Tony Trzy Pralnie", "Big Wendell"]
+## Taryfiarz (kowbojski kapelusz, wąs, koszula w kratę) - złotówa z Guadalajary, zna każdy skrót i ma kuzyna od wszystkiego.
+const NAMES_TARYFIARZ: Array[String] = ["Don Pedro", "Señor Gómez", "Paco Skrót", "Pablo Taxi", "Don Ernesto",
+		"Wujek Chucho", "Ramírez Taryfa Nocna", "El Bigote", "Miguel z postoju", "Don Hernando", "José Objazd",
+		"Panie Sánchez", "Rodrigo Reszty Nie Ma", "Felipe Pięć Minut", "Kapelusz Raúl", "Don Alfonso", "Diego Autostrada",
+		"Señor Taksometr", "Manolo z dworca", "Czarny Wąs"]
+## Turysta (kapelusik, okrągłe okulary, aparat na brzuchu, skarpety do sandałów) - zachwycony wszystkim, gada bez przerwy.
+const NAMES_TURYSTA: Array[String] = ["Pan Li", "Pan Wang z wycieczki", "Pan Chen", "Dyrektor Zhang", "Wujek Liu",
+		"Pan Huang", "Pan Zhao Dwa Obiektywy", "Pan Wu", "Pan Lin Pięć Gwiazdek", "Kierownik Sun", "Pan Zhou",
+		"Pan Xu od zdjęć", "Dyrektor Gao", "Pan Ma Jeszcze Jedno", "Pan Guo", "Wujek Deng", "Pan Feng",
+		"Pan Song z przewodnikiem", "Pan Tang", "Pan Hu z sandałami"]
 
 ## Charaktery klientów:
 ##   name, short (opis na karcie), plus / minus (zaleta i wada na karcie), anger (jak szybko się
@@ -65,7 +80,8 @@ const TRAIT_ORDER: Array[String] = ["nerwus", "wyluz", "pedant", "gadula", "skne
 
 
 static func names_for(variant: int) -> Array[String]:
-	return [NAMES_ZIOMEK, NAMES_KARK, NAMES_BABCIA, NAMES_GRUBAS, NAMES_NERD, NAMES_TONYA][clampi(variant, 0, 5)]
+	return [NAMES_ZIOMEK, NAMES_KARK, NAMES_BABCIA, NAMES_GRUBAS, NAMES_NERD, NAMES_TONYA,
+			NAMES_SZEF, NAMES_TARYFIARZ, NAMES_TURYSTA][clampi(variant, 0, 8)]
 
 
 ## Losuje klienta (rng zlecenia - u wszystkich graczy ten sam).

@@ -3,8 +3,9 @@
   python3 tools/textures/windows.py <katalog ze zdjęciami z tools/preview/window_rooms.tscn>
 
 Zapisuje do assets/models/buildings:
-  okna_pokoje.webp  4 x 4 pokoje, RGB = zdjęcie, A = głębia (0 = szyba, 1 = tylna ściana),
-  okna_sciany.webp  te same pokoje bez mebli (widać, co jest za meblem, gdy patrzy się z boku),
+  okna_pokoje.webp  4 x 4 pokoje: ściany z tym, co przy nich stoi,
+  okna_meble.webp   4 x 4 te same pokoje: wycięte meble (A = kształt), górna połowa = środek pokoju, dolna = przy oknie;
+                    każda połowa to dolne 0,7 zdjęcia (wyżej nic nie stoi),
   okna_parapet.png  4 x 4 rzeczy na parapet (0,8 x 0,8 m), A = kształt,
   okna_tkaniny.png  4 x 4 tkaniny (1 x 1 m): R = wzór, G = cień splotu (0,5 = średnia), B = drugi wzór, A = krycie.
                     Dolne 0,25 m to brzeg (rąbek, koronka), reszta powtarza się w górę.
@@ -29,26 +30,38 @@ def pack(tiles, size, cols=4):
     return im
 
 
+def bleed(im):
+    """Kolor rozlany za kształt: bez ciemnej obwódki na krawędziach wycinanki."""
+    a = np.asarray(im).copy()
+    near = ndimage.distance_transform_edt(a[..., 3] < 200, return_distances=False, return_indices=True)
+    a[..., :3] = a[..., :3][near[0], near[1]]
+    return a
+
+
 def rooms(src):
-    out, bare = [], []
+    base, things = [], []
     for i in range(16):
-        bare.append(Image.open(src / f"sciany_{i:02d}.png").convert("RGB").resize((ROOM // 2, ROOM // 2), Image.LANCZOS))
-        c = Image.open(src / f"pokoj_{i:02d}.png").convert("RGB").resize((ROOM, ROOM), Image.LANCZOS)
-        z = np.asarray(Image.open(src / f"pokoj_{i:02d}_z.png").convert("L"))
-        z = ndimage.minimum_filter(z, 2)
-        z = Image.fromarray(z).resize((ROOM, ROOM), Image.NEAREST)
-        c.putalpha(z)
-        out.append(c)
-    pack(out, ROOM).save(OUT / "okna_pokoje.webp", quality=88, alpha_quality=100, exact=True, method=6)
-    pack(bare, ROOM // 2).convert("RGB").save(OUT / "okna_sciany.webp", quality=88, method=6)
+        base.append(Image.open(src / f"pokoj_{i:02d}_0.png").convert("RGB").resize((ROOM, ROOM), Image.LANCZOS))
+        t = np.zeros((ROOM, ROOM, 4), "uint8")
+        for k in (1, 2):
+            im = Image.open(src / f"pokoj_{i:02d}_{k}.png").convert("RGBA")
+            if np.asarray(im)[:int(im.height * .3), :, 3].max() > 8:
+                print(f"pokój {i}, warstwa {k}: coś wystaje ponad kadr mebli")
+            im = im.crop((0, round(im.height * .3), im.width, im.height)).resize((ROOM, ROOM // 2), Image.LANCZOS)
+            if not np.asarray(im)[..., 3].max():
+                continue
+            a = bleed(im)
+            a[:3, :, 3] = a[-3:, :, 3] = a[:, :2, 3] = a[:, -2:, 3] = 0
+            t[(k - 1) * ROOM // 2:k * ROOM // 2] = a
+        things.append(Image.fromarray(t))
+    pack(base, ROOM).convert("RGB").save(OUT / "okna_pokoje.webp", quality=88, method=6)
+    pack(things, ROOM).save(OUT / "okna_meble.webp", quality=88, alpha_quality=100, exact=True, method=6)
 
 
 def sills(src):
     out = []
     for i in range(16):
-        a = np.asarray(Image.open(src / f"parapet_{i:02d}.png").convert("RGBA").resize((SPRITE, SPRITE), Image.LANCZOS)).copy()
-        near = ndimage.distance_transform_edt(a[..., 3] < 200, return_distances=False, return_indices=True)
-        a[..., :3] = a[..., :3][near[0], near[1]]        # kolor rozlany za kształt: bez ciemnej obwódki
+        a = bleed(Image.open(src / f"parapet_{i:02d}.png").convert("RGBA").resize((SPRITE, SPRITE), Image.LANCZOS))
         a[0, :, 3] = a[:, 0, 3] = a[:, -1, 3] = 0
         out.append(Image.fromarray(a))
     pack(out, SPRITE).save(OUT / "okna_parapet.png", optimize=True)

@@ -985,7 +985,7 @@ func _help_drop(pd: Pedestrian, oops: bool, done: bool = true) -> void:
 	_help_reset()
 
 
-## Gada sam z siebie: gaduła ciągle, nerwus poganiania, reszta czasem.
+## Gada sam z siebie: gaduła i turysta ciągle, nerwus poganiania, reszta czasem.
 func _chatter(pd: Pedestrian, players: Array[Player]) -> void:
 	if players.is_empty() or _say_t > -1.0:
 		return
@@ -993,6 +993,8 @@ func _chatter(pd: Pedestrian, players: Array[Player]) -> void:
 		return  # nie gada przez ścianę do kogoś w innym pokoju
 	var chance: float = {"gadula": 0.18, "nerwus": 0.06, "pedant": 0.04, "sknera": 0.04, "pomocny": 0.03,
 			"wyluz": 0.015}.get(trait_id, 0.03)
+	if int(client.get("variant", 0)) == ClientLines.TURYSTA:
+		chance = maxf(chance, 0.12)  # turysta gada bez przerwy, jaki by nie był
 	if _rng.randf() > chance:
 		return
 	if not _story.is_empty():
@@ -1297,8 +1299,8 @@ func _pick_line(key: String) -> String:
 	var pool: Array = own.get(key, [])
 	var voiced: Array = ClientLines.voice_lines(variant, key, mood)
 	var common: Array = ClientLines.COMMON.get(key, [])
-	# Babcia ma dużo swoich kwestii - mówi nimi częściej (wspólne i tak przerabia na żeńskie).
-	var voiced_chance: float = 0.7 if variant == ClientLines.BABCIA else (0.55 if variant == ClientLines.TONYA else 0.4)
+	# Kto ma dużo swoich kwestii (babcia, szef, taryfiarz, turysta), mówi nimi częściej niż wspólnymi.
+	var voiced_chance: float = VOICED[clampi(variant, 0, VOICED.size() - 1)]
 	if not voiced.is_empty() and (pool.is_empty() or _rng.randf() < voiced_chance):
 		pool = voiced
 	elif pool.is_empty() or (not common.is_empty() and _rng.randf() < 0.35):
@@ -1310,16 +1312,23 @@ func _pick_line(key: String) -> String:
 	return ClientLines.voice(line, variant, _rng, mood)
 
 
+## Wg wyglądu (Pedestrian.VARIANTS): jak często mówi po swojemu i jak chętnie opowiada (turysta - bez przerwy).
+const VOICED: Array[float] = [0.4, 0.4, 0.7, 0.4, 0.4, 0.55, 0.7, 0.7, 0.75]
+const STORY: Array[float] = [0.12, 0.22, 0.3, 0.25, 0.2, 0.25, 0.18, 0.28, 0.45]
+
+
 func _story_chance() -> float:
 	if trait_id == "gadula":
-		return 0.35
-	return [0.12, 0.22, 0.3, 0.25, 0.2, 0.25][clampi(int(client.get("variant", 0)), 0, 5)]  # babcia lubi opowiadać, grubas też
+		return maxf(0.35, STORY[clampi(int(client.get("variant", 0)), 0, STORY.size() - 1)])
+	return STORY[clampi(int(client.get("variant", 0)), 0, STORY.size() - 1)]
 
 
 ## Zaczyna opowieść (kark - z pierdla, ziomek - z osiedla, babcia - z PRL-u, grubas - grill i dieta,
-## nerd - gry, figurki i mama, Tonya - LA i Zbyszek, gaduła - jeszcze swoje). Bez powtórek.
+## nerd - gry, figurki i mama, Tonya - LA i Zbyszek, szef - Brooklyn i mama, taryfiarz - kursy,
+## turysta - o wszystkim, gaduła - jeszcze swoje). Bez powtórek.
 func _start_story() -> bool:
-	var keys: Array[String] = [["ziomek", "kark", "babcia", "grubas", "nerd", "tonya"][clampi(int(client.get("variant", 0)), 0, 5)]]
+	var variant: int = clampi(int(client.get("variant", 0)), 0, ClientLines.STORY_KEYS.size() - 1)
+	var keys: Array[String] = [ClientLines.STORY_KEYS[variant]]
 	if trait_id == "gadula":
 		keys.append("gadula")
 	var fresh: Array = []
@@ -1333,7 +1342,7 @@ func _start_story() -> bool:
 	var pick: Array = fresh[_rng.randi_range(0, fresh.size() - 1)]
 	_told["%s%d" % pick] = true
 	_story = (ClientLines.STORIES[pick[0]][pick[1]] as Array).duplicate()
-	_story_cd = 22.0 if trait_id == "gadula" else 40.0
+	_story_cd = 22.0 if trait_id == "gadula" or variant == ClientLines.TURYSTA else 40.0
 	_story_next()
 	return true
 

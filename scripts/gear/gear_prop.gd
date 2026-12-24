@@ -193,9 +193,9 @@ func _physics_process(delta: float) -> void:
 		_ride(delta)
 	if not multiplayer.is_server():
 		return
-	for it: Grabbable in _bounce:
+	for it in _bounce:                        # bez typu - zniszczona rzecz to zwolniony obiekt
 		if is_instance_valid(it):
-			_kick_up(it, _bounce[it])
+			_kick_up(it as Grabbable, _bounce[it])
 	_bounce.clear()
 	if kind == "dolek":
 		_watch_ball()

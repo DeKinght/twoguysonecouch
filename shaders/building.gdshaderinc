@@ -18,10 +18,10 @@ uniform sampler2D leaves : filter_linear_mipmap_anisotropic, repeat_disable;
 #endif
 uniform sampler2D labels : source_color, filter_linear_mipmap_anisotropic, repeat_disable;  // naklejki 8 x 2 (tools/buildings/labels.py)
 #ifndef LEAVES
-// Okna mieszkań (tools/preview/window_rooms.tscn + tools/textures/windows.py): umeblowane pokoje (A = głębia),
-// rzeczy na parapet (A = kształt), tkaniny (R, B = wzory, G = cień, A = krycie). Wszystkie po 16 warstw.
+// Okna mieszkań (tools/preview/window_rooms.tscn + tools/textures/windows.py): pokoje (ściany i to, co przy nich stoi),
+// wycięte meble (górna połowa = środek pokoju, dolna = przy oknie), rzeczy na parapet (A = kształt), tkaniny (R, B = wzory, G = cień, A = krycie). Wszystkie po 16 warstw.
 uniform sampler2DArray window_rooms : source_color, filter_linear_mipmap, repeat_disable;
-uniform sampler2DArray window_walls : source_color, filter_linear_mipmap, repeat_disable;   // te same pokoje bez mebli
+uniform sampler2DArray window_things : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2DArray window_sills : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2DArray window_cloth : filter_linear_mipmap_anisotropic, repeat_enable;
 #endif
@@ -267,55 +267,30 @@ void lay(inout vec3 acc, inout vec3 glow, inout float left, vec3 c, float a, flo
 	left *= 1.0 - a;
 }
 
-// Czy punkt odcinka (układ jak w furnished) jest w meblu: za tym, co widać na zdjęciu, ale nie dalej niż pół metra.
-bool inside(vec3 q, float layer, float lod) {
-	vec2 at = lod < 1.0 ? (floor(q.xy * 1024.0) + 0.5) / 1024.0 : q.xy;
-	float gap = EYE / q.z - EYE - textureLod(window_rooms, vec3(at, layer), lod).a * ROOM.z;
-	return gap > 0.03 && gap < 0.52;
+// Meble jako wycinanka stojąca na głębokości `deep`: miejsce na zdjęciu tam, gdzie promień mija tę płaszczyznę.
+vec4 things(vec3 p, vec3 r, float deep, float half_, float layer, float lod) {
+	vec2 s = (p.xy + r.xy * ((deep - p.z) / r.z) - ROOM.xy * 0.5) * (EYE / (EYE + deep));
+	s = s / (ROOM.xy * vec2(1.0, -1.0)) + 0.5;
+	s.y = (s.y - 0.3) / 0.7;                  // wyżej nic nie stoi
+	vec2 inside = step(vec2(0.002, 0.004), s) * step(s, vec2(0.998, 0.996));
+	vec4 t = textureLod(window_things, vec3(s.x, (s.y + half_) * 0.5, layer), lod);
+	t.a *= inside.x * inside.y;
+	return t;
 }
 
-// Umeblowany pokój: promień r z punktu p (metry, z = w głąb). Z bliska meble mają głębię, z daleka zdjęcie leży na ścianach.
+// Umeblowany pokój: promień r z punktu p (metry, z = w głąb). Zdjęcie leży na ścianach, meble stoją przed nim w dwóch rzędach.
+// Zwraca kolor (rgb) i głębokość 0..1 (a).
 vec4 furnished(vec3 p, vec3 r, float layer, float px) {
 	vec3 lim = vec3(r.x > 0.0 ? ROOM.x : 0.0, r.y > 0.0 ? ROOM.y : 0.0, ROOM.z);
 	vec3 t3 = max((lim - p) / r, 0.0);
 	vec3 h = p + r * min(t3.x, min(t3.y, t3.z));
-	// W rzucie na zdjęcie promień jest odcinkiem a -> b (xy = miejsce, z = EYE / (EYE + głębokość)).
-	float ka = EYE / (EYE + p.z);
-	float kb = EYE / (EYE + h.z);
-	vec2 mid = ROOM.xy * 0.5;
-	vec3 a = vec3((p.xy - mid) * ka, ka);
-	vec3 b = vec3((h.xy - mid) * kb, kb);
-	a.xy = a.xy / (ROOM.xy * vec2(1.0, -1.0)) + 0.5;
-	b.xy = b.xy / (ROOM.xy * vec2(1.0, -1.0)) + 0.5;
+	vec2 s = (h.xy - ROOM.xy * 0.5) * (EYE / (EYE + h.z)) / (ROOM.xy * vec2(1.0, -1.0)) + 0.5;
 	float lod = max(log2(px * 220.0), 0.0);
-	vec3 s = b;
-	if (px < 0.018) {
-		float f0 = clamp((0.87 - ka) / min(kb - ka, -1e-4), 0.0, 1.0);   // bliżej niż 0,6 m od szyby nic nie stoi
-		float f1 = 1.0;
-		float gap = (1.0 - f0) * 0.1;
-		bool hit = false;
-		for (int i = 1; i <= 10; i++) {
-			float f = f0 + gap;
-			if (inside(mix(a, b, f), layer, lod)) {
-				f1 = f;
-				hit = true;
-				break;
-			}
-			f0 = f;
-		}
-		if (hit) {                             // dokładne miejsce: połowienie ostatniego kroku
-			for (int i = 0; i < 5; i++) {
-				float f = (f0 + f1) * 0.5;
-				if (inside(mix(a, b, f), layer, lod)) { f1 = f; } else { f0 = f; }
-			}
-			s = mix(a, b, f1);
-		} else if (h.z - textureLod(window_rooms, vec3(b.xy, layer), lod).a * ROOM.z > 0.2) {
-			// Promień minął mebel, a zdjęcie pokazuje w tym miejscu ten mebel: tu jest goła ściana.
-			return vec4(textureLod(window_walls, vec3(b.xy, layer), max(lod - 1.0, 0.4)).rgb, h.z / ROOM.z);
-		}
-	}
-	vec4 t = textureLod(window_rooms, vec3(clamp(s.xy, vec2(0.004), vec2(0.996)), layer), max(lod, 0.8));   // lekko nieostro: chowa ząbki na krawędziach
-	return vec4(t.rgb, t.a);
+	vec4 c = vec4(textureLod(window_rooms, vec3(clamp(s, vec2(0.004), vec2(0.996)), layer), lod).rgb, h.z / ROOM.z);
+	vec4 mid = things(p, r, 2.5, 0.0, layer, lod);
+	c = mix(c, vec4(mid.rgb, 2.5 / ROOM.z), mid.a);
+	vec4 near = things(p, r, 1.6, 1.0, layer, lod);
+	return mix(c, vec4(near.rgb, 1.6 / ROOM.z), near.a);
 }
 
 // Kolor (rgb) i krycie (a) tkaniny w punkcie at [m, y od dolnego brzegu]; pierwsza ćwiartka tekstury od dołu to brzeg.
@@ -487,13 +462,11 @@ void window_glass(vec2 f, vec2 size, vec3 ray, float rnd, float seed, float px, 
 		}
 	}
 
-	// 6. Szyba: odbite niebo i ciemna linia dachów po drugiej stronie ulicy, mocniej pod kątem.
+	// 6. Szyba: odbite niebo u góry, ciemniejsza ulica u dołu (łagodnie, bez kształtów), mocniej pod kątem.
 	vec2 tilt = (vec2(which, extra) - 0.5) * vec2(0.10, 0.05);
 	vec3 d = normalize(ray) + vec3(tilt, 0.0);
-	float az = d.x * 5.0 + seed * 1.7;
-	float roofs = 0.03 + 0.16 * noise(vec2(az, 3.0)) + 0.05 * noise(vec2(az * 3.7, 9.0));
-	float sky = smoothstep(-0.015, 0.03, d.y - roofs);
-	vec3 seen = mix(vec3(0.045, 0.040, 0.042), mix(vec3(0.46, 0.30, 0.20), vec3(0.12, 0.15, 0.26), smoothstep(0.0, 0.7, d.y)), sky);
+	float sky = smoothstep(-0.25, 0.55, d.y);
+	vec3 seen = mix(vec3(0.085, 0.070, 0.066), mix(vec3(0.34, 0.24, 0.18), vec3(0.12, 0.15, 0.26), smoothstep(0.15, 0.8, d.y)), sky);
 	float grazing = pow(1.0 - clamp(d.z, 0.0, 1.0), 3.0);
 	float mirror = clamp(0.25 + 0.62 * grazing, 0.0, 0.85);
 	// Ukośne smugi blasku, przesuwają się, gdy idziesz obok.

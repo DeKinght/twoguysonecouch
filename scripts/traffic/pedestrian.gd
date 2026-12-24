@@ -29,34 +29,50 @@ extends AnimatableBody3D
 ## (rag_girth - mnożniki promieni części, rag_belly - tułów w przód [m], rag_friction - tarcie, żeby
 ## jeden gracz jeszcze go ruszył, choć z trudem). Nerd: 1,64 m, chudy, okulary, sweter w romby -
 ## lżejszy, szczuplejszy ragdoll i kapsuła, chodzi żwawo (pace > 1). Tonya: 1,62 m, gruba, szeroka
-## w biodrach, fioletowy dres - szeroki ragdoll (najszersza miednica), kobiecy chód (Walking_Woman). alt_walk: drugi styl chodu
+## w biodrach, fioletowy dres - szeroki ragdoll (najszersza miednica), kobiecy chód (Walking_Woman).
+## Boss: 1,78 m, wielki brzuch, kaszkiet, ciemne okulary, złoty łańcuch - najgrubszy ragdoll, kołysze się
+## powoli (nigdzie się nie spieszy). Taryfiarz: 1,65 m, kowbojski kapelusz, wąs, koszula w kratę, krótkie
+## nogi (lie_lift [m] - leżąc i siedząc biodra wyżej, inaczej zapadałby się w chodnik). Turysta: 1,62 m,
+## kapelusik, okulary, kamizelka i aparat na brzuchu - drepcze żwawo. alt_walk: drugi styl chodu
 ## [klip, walk_speed], losowany per pieszy z szansą alt_share. client_share - jak często to klient
 ## zlecenia (ClientPersona). getup - własne klipy wstawania zamiast GETUP: {rodzaj: [jak w GETUP]}.
 const VARIANTS: Array = [
 	{"name": "ziomek", "scene": "res://assets/characters/ziomek/ziomek.glb", "walk": "walking_2_inplace",
 		"walk_speed": 0.45, "run_speed": 1.5, "arm_out": 13.0, "leg_out": 9.0, "height": 1.7, "mass": 1.0,
-		"share": 0.35, "client_share": 0.45},
+		"share": 0.27, "client_share": 0.45},
 	{"name": "kark", "scene": "res://assets/characters/kark/kark.glb", "walk": "Walking",
 		"walk_speed": 0.77, "run_speed": 1.84, "arm_out": 0.0, "leg_out": 0.0, "height": 1.8, "mass": 1.15,
-		"share": 0.22, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
+		"share": 0.17, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
 	{"name": "babcia", "scene": "res://assets/characters/babcia/babcia.glb", "walk": "Walking",
 		"walk_speed": 0.36, "run_speed": 1.1, "arm_out": 6.0, "leg_out": 7.0, "height": 1.55, "mass": 0.8,
-		"share": 0.12, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": true},
+		"share": 0.1, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": true},
 	{"name": "grubas", "scene": "res://assets/characters/grubas/grubas.glb", "walk": "Walking",
 		"walk_speed": 0.73, "run_speed": 1.72, "arm_out": 18.0, "leg_out": 5.0, "height": 1.7, "mass": 1.35,
-		"share": 0.11, "client_share": 0.25, "pace": 0.8, "body_r": 1.15, "rag_friction": 0.21,
+		"share": 0.09, "client_share": 0.25, "pace": 0.8, "body_r": 1.15, "rag_friction": 0.21,
 		"rag_belly": 0.05, "rag_girth": {"torso": 1.9, "pelvis": 1.7, "head": 1.6, "upper_arm": 1.5,
 				"lower_arm": 1.35, "upper_leg": 1.7, "lower_leg": 1.5}},
 	{"name": "nerd", "scene": "res://assets/characters/nerd/nerd.glb", "walk": "Walking",
 		"walk_speed": 0.64, "run_speed": 1.5, "arm_out": 8.0, "leg_out": 4.0, "height": 1.64, "mass": 0.85,
-		"share": 0.11, "client_share": 0.25, "pace": 1.1, "body_r": 0.9, "rag_girth": {"torso": 0.85,
+		"share": 0.09, "client_share": 0.25, "pace": 1.1, "body_r": 0.9, "rag_girth": {"torso": 0.85,
 				"pelvis": 0.9, "upper_arm": 0.85, "lower_arm": 0.85, "upper_leg": 0.85, "lower_leg": 0.85},
 		"getup": {1: ["Stand_Up6", 1.1, 4.0, 1.3]}},
 	{"name": "tonya", "scene": "res://assets/characters/czarnababa/czarnababa.glb", "walk": "Walking_Woman",
 		"walk_speed": 0.62, "run_speed": 1.59, "arm_out": 16.0, "leg_out": 6.0, "height": 1.62, "mass": 1.3,
-		"share": 0.09, "client_share": 0.25, "pace": 0.85, "body_r": 1.12, "rag_friction": 0.22,
+		"share": 0.08, "client_share": 0.25, "pace": 0.85, "body_r": 1.12, "rag_friction": 0.22,
 		"alt_walk": ["Walking", 0.67], "alt_share": 0.3, "rag_belly": 0.03, "rag_girth": {"torso": 1.6,
 				"pelvis": 1.85, "head": 1.3, "upper_arm": 1.4, "lower_arm": 1.25, "upper_leg": 1.65, "lower_leg": 1.35}},
+	{"name": "boss", "scene": "res://assets/characters/czarnygruby/czarnygruby.glb", "walk": "walking_2_inplace",
+		"walk_speed": 0.54, "run_speed": 1.83, "arm_out": 17.0, "leg_out": 5.0, "height": 1.78, "mass": 1.4, "lie_lift": 0.05,
+		"share": 0.06, "client_share": 0.25, "pace": 0.75, "body_r": 1.2, "rag_friction": 0.2,
+		"alt_walk": ["Walking", 0.75], "alt_share": 0.35, "rag_belly": 0.05, "rag_girth": {"torso": 2.1,
+				"pelvis": 1.9, "head": 1.5, "upper_arm": 1.6, "lower_arm": 1.4, "upper_leg": 1.7, "lower_leg": 1.5}},
+	{"name": "taryfiarz", "scene": "res://assets/characters/meksykanin/meksykanin.glb", "walk": "Walking",
+		"walk_speed": 0.7, "run_speed": 1.75, "arm_out": 13.0, "leg_out": 3.0, "height": 1.65, "mass": 1.0, "lie_lift": 0.14,
+		"share": 0.07, "client_share": 0.25, "rag_belly": 0.03, "rag_girth": {"torso": 1.3, "pelvis": 1.25,
+				"head": 1.3}},
+	{"name": "turysta", "scene": "res://assets/characters/chinczyk/chinczyk.glb", "walk": "Walking",
+		"walk_speed": 0.76, "run_speed": 1.87, "arm_out": 11.0, "leg_out": 3.0, "height": 1.62, "mass": 0.9,
+		"share": 0.07, "client_share": 0.25, "pace": 1.05, "rag_girth": {"torso": 1.15, "head": 1.15}},
 ]
 ## Skala modeli jak robotnik (CharacterModel.IMPORTED_SCALE): ziomek 1,70 m -> ok. 1,36 m,
 ## kark 1,80 m -> ok. 1,44 m (proporcje wzrostu zostają).
@@ -355,6 +371,9 @@ static func make_visual(kind: int = 0, with_fix: bool = false) -> Node3D:
 ## a babcia przygarbiona (hw - waga garbu, osobno: zostaje też w gestach).
 ## W układzie szkieletu przód postaci to +Z, lewa strona +X.
 static func fix_pose(sk: Skeleton3D, w: float, kind: int = 0, hw: float = 1.0) -> void:
+	var lift: float = float(VARIANTS[kind].get("lie_lift", 0.0))
+	if lift > 0.0:
+		_lift_hips(sk, lift)
 	var hunch: float = float(VARIANTS[kind].get("hunch", 0.0)) * hw
 	if hunch > 0.01:
 		# Plecy w przód (górny odcinek kręgosłupa), szyja i głowa z powrotem - patrzy przed siebie.
@@ -371,6 +390,19 @@ static func fix_pose(sk: Skeleton3D, w: float, kind: int = 0, hw: float = 1.0) -
 	if leg > 0.01:
 		_rotate_out(sk, "mixamorig_LeftUpLeg", leg, "mixamorig_LeftFoot")
 		_rotate_out(sk, "mixamorig_RightUpLeg", -leg, "mixamorig_RightFoot")
+
+
+## Leżąc i siedząc (wstawanie) biodra wyżej o tyle [m], stojąc - bez zmian: animacja opuszcza biodra
+## o tyle samo u każdego, więc krótkonogi albo gruby zapadałby się w chodnik.
+static func _lift_hips(sk: Skeleton3D, lift: float) -> void:
+	var b: int = sk.find_bone("mixamorig_Hips")
+	if b < 0:
+		return
+	var g: Transform3D = sk.get_bone_global_pose(b)
+	var k: float = clampf(1.0 - g.origin.y / sk.get_bone_global_rest(b).origin.y, 0.0, 1.0)
+	if k > 0.05:
+		g.origin.y += lift * (k - 0.05) / 0.95
+		sk.set_bone_global_pose(b, g)
 
 
 static func _rotate_out(sk: Skeleton3D, bone: String, deg: float, keep_flat: String) -> void:

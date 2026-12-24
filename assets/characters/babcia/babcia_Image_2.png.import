@@ -2,14 +2,11 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cpmwo5f6mhscw"
+uid="uid://5ckwrcu6fdc0"
 path.s3tc="res://.godot/imported/babcia_Image_2.png-525b1ad39c4af5f75d24c3b0e8d83137.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
-}
-generator_parameters={
-"md5": "18b21dc1dc2f424a6b343df1b6f5480d"
 }
 
 [deps]

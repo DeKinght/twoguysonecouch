@@ -431,7 +431,7 @@ func _rpc_knock(i: int, vel: Vector3, from: Vector3) -> void:
 func _rpc_restore(i: int) -> void:
 	if not _knocked.has(i):
 		return
-	var item: Grabbable = _knocked[i]["body"]
+	var item: Grabbable = _body_of(i)
 	if item != null and is_instance_valid(item):
 		_debris.erase(item)
 		if multiplayer.is_server() and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
@@ -554,8 +554,14 @@ func prop_at(pos: Vector3) -> int:
 func item_of(i: int) -> Grabbable:
 	if not _knocked.has(i):
 		return null
-	var item: Grabbable = _knocked[i]["body"]
-	return item if item != null and is_instance_valid(item) and item.visible else null
+	var item: Grabbable = _body_of(i)
+	return item if item != null and item.visible else null
+
+
+## Przedmiot wybitej rzeczy, także schowany; null, gdy już go nie ma (zmielony, zniszczony).
+func _body_of(i: int) -> Grabbable:
+	var raw: Variant = _knocked[i]["body"]  # bez typu - zniszczony przedmiot to zwolniony obiekt
+	return raw as Grabbable if is_instance_valid(raw) else null
 
 
 ## Gracz łapie stojącą rzecz: host zamienia ją w przedmiot (bez rzutu), potem zwykły chwyt.
@@ -586,7 +592,7 @@ func _try_respawn(traffic: Node) -> void:
 		if _time - float(_knocked[i]["t"]) < RESPAWN_AFTER:
 			continue
 		var o: Vector3 = _xf[i].origin
-		var item: Grabbable = _knocked[i]["body"]
+		var item: Grabbable = _body_of(i)
 		var at: Vector3 = item.global_position if item != null and is_instance_valid(item) else o
 		if item != null and is_instance_valid(item) and item.holder_count > 0:
 			continue  # ktoś go niesie
