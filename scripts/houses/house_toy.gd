@@ -131,6 +131,7 @@ func _rpc_ask() -> void:
 func _server_use(peer: int) -> void:
 	if busy > 0.0:
 		return
+	HeistSession.noise(global_position, clampf(0.02 + float((KINDS[kind]["sound"] as Array)[2]) * 0.011, 0.0, 0.7) if kind != "swiatlo" else 0.012, KINDS[kind]["text"].to_lower())
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		_rpc_play(peer, randi() & 0xFFFF, not off)
 	else:

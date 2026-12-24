@@ -161,6 +161,7 @@ var pocket_of: int = 0
 var wanted: bool = false
 var stow_part: int = 0
 var _stow_yaw: float = 0.0
+var _stow_shift := Vector3.ZERO
 var _destroyed: bool = false
 var _in_cargo: bool = false
 var _roof: Node = null   ## dom, pod którego dachem stoi rzecz (JobHouse._roof_items)
@@ -328,7 +329,8 @@ func _client_follow(t: float) -> void:
 
 
 ## Chowa rzecz w części `part` mebla (u każdego gracza, zaraz po wstawieniu do sceny).
-func stow(storage: Storage, part: int, yaw: float) -> void:
+func stow(storage: Storage, part: int, yaw: float, shift := Vector3.ZERO) -> void:
+	_stow_shift = shift
 	stowed = storage
 	stow_part = part
 	_stow_yaw = yaw
@@ -343,6 +345,7 @@ func stow(storage: Storage, part: int, yaw: float) -> void:
 func _follow_drawer() -> void:
 	var at: Transform3D = stowed.spot(stow_part)
 	var lying: bool = stowed.parts[stow_part].drawer and size.y > 0.13      # miś w szufladzie leży na plecach
+	at.origin += at.basis * _stow_shift
 	at.origin += at.basis.y * ((size.z if lying else size.y) * 0.5 + 0.004)
 	at.basis = at.basis * Basis(Vector3.UP, _stow_yaw)
 	if lying:
@@ -898,6 +901,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		else:
 			solid = true
 	var max_dv: float = _measure_impact(state, solid)
+	if max_dv > 1.3 and HeistSession.live != null and now >= _no_hit_until:
+		HeistSession.noise(global_position, clampf((max_dv - 0.9) * (0.05 + 0.0035 * minf(mass, 60.0)), 0.0, 0.6), item_name.to_lower())
 	var threshold_mult: float = 1.0
 	var damage_mult: float = 1.0
 	if _in_cargo:
@@ -1031,6 +1036,8 @@ func server_melt(part: float) -> void:
 ## Host: przedmiot stracił całą wartość - znika u wszystkich (z efektem i dźwiękiem).
 ## effect = false: znika po cichu (ukradziony).
 func _server_destroy(effect: bool = true) -> void:
+	if effect:
+		HeistSession.noise(global_position, 0.5, "brzęk")
 	if _destroyed:
 		return
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:

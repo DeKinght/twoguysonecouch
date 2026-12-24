@@ -84,7 +84,7 @@ func _ready() -> void:
 	_refresh()
 	# Trwa zlecenie: od razu aplikacja Zleceń (tam jest "Zakończ zlecenie").
 	if computer.accepted_job != "":
-		open_app("jobs", false)
+		open_app("darkweb" if computer.is_heist() else "jobs", false)
 
 
 func _exit_tree() -> void:

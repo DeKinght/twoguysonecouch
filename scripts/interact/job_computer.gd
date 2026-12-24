@@ -49,6 +49,8 @@ var front_door: Door   ## drzwi biura na podwórko: zasady jak przy bramie
 var inside_check: Callable
 ## Trwające zlecenie (ustawia poziom po wygenerowaniu miasta).
 var session: JobSession
+## Trwające włamanie (zamiast session).
+var heist: HeistSession
 
 var _glow: StandardMaterial3D
 var _screen_ui: ComputerScreen
@@ -131,6 +133,80 @@ func request_accept(job_id: String) -> void:
 		_server_request_job(multiplayer.get_unique_id(), job_id)
 	else:
 		_rpc_request_accept.rpc_id(1, job_id)
+
+
+func is_heist() -> bool:
+	return HeistCatalog.is_heist(accepted_job)
+
+
+## Pusty tekst = nocną robotę można przyjąć; inaczej powód na przycisk (Darkweb).
+func heist_blocker(job: Dictionary) -> String:
+	if accepted_job != "":
+		return "Jedna robota naraz"
+	if Company.night_done:
+		return "Dziś już było głośno. Prześpijcie się"
+	if Company.heist_rep < int(job.get("rep", 0)):
+		return "Za małe zaufanie"
+	return ""
+
+
+func request_heist(job_id: String) -> void:
+	if multiplayer.is_server():
+		_server_heist(multiplayer.get_unique_id(), job_id)
+	else:
+		_rpc_request_heist.rpc_id(1, job_id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_heist(job_id: String) -> void:
+	if multiplayer.is_server():
+		_server_heist(multiplayer.get_remote_sender_id(), job_id)
+
+
+func _server_heist(peer_id: int, job_id: String) -> void:
+	var job: Dictionary = HeistCatalog.get_job(job_id)
+	if user_id != peer_id or Company.bankrupt or job.is_empty() or heist_blocker(job) != "" or not HeistCatalog.contracts(maxi(1, board_seed)).any(func(j: Dictionary) -> bool: return j["id"] == job_id):
+		return
+	crew_size = maxi(1, Net.players.size())
+	_broadcast(user_id, job_id, peer_id, randi_range(1, 2147483646))
+
+
+## Host: koniec nocy (z komputera albo z komisariatu).
+func server_heist_over(busted: bool) -> void:
+	if not multiplayer.is_server() or heist == null or not is_instance_valid(heist):
+		return
+	if busted:
+		for peer: int in Net.players:
+			heist._send("_rpc_cuff", [peer, false])
+		_send_home()
+	var result: Dictionary = heist.server_settle(busted)
+	Company.server_end_night()
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		_rpc_job_finished(result)
+	else:
+		_rpc_job_finished.rpc(result)
+	_broadcast(0, "", 0, 0)
+
+
+func _send_home() -> void:
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		_rpc_home()
+	else:
+		_rpc_home.rpc()
+
+
+## Każdy wraca przed komputer (noc na komisariacie skończyła się nad ranem).
+@rpc("authority", "call_local", "reliable")
+func _rpc_home() -> void:
+	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	if me == null:
+		return
+	if me.vehicle != null:
+		me.vehicle.request_exit()
+	me.grabber.release()
+	var i: int = Net.players.keys().find(multiplayer.get_unique_id())
+	me.global_position = global_position + global_basis.z.normalized() * 1.3 + global_basis.x.normalized() * (0.7 * i - 0.5)
+	me.velocity = Vector3.ZERO
 
 
 func get_job(job_id: String) -> Dictionary:
@@ -445,6 +521,9 @@ func _server_finish(peer_id: int) -> void:
 		else:
 			_rpc_free_roam_finished.rpc()
 		_broadcast(0, "", 0, 0)
+		return
+	if is_heist():
+		server_heist_over(false)
 		return
 	# Co konkurencja ma jeszcze w swoim busie, przepadło (przed rozliczeniem - to strata).
 	if session != null and is_instance_valid(session) and session.rivals() != null:

@@ -119,8 +119,8 @@ func _physics_process(delta: float) -> void:
 		_update_visibility(0.25)
 	_spawn_timer -= delta
 	if _spawn_timer <= 0.0:
-		_spawn_timer = 0.15 if _moving_count() < Settings.traffic_cars() * 0.5 else 0.4
-		if _moving_count() < Settings.traffic_cars():
+		_spawn_timer = 0.15 if _moving_count() < _car_limit() * 0.5 else 0.4
+		if _moving_count() < _car_limit():
 			_try_spawn()
 	_park_timer -= delta
 	if _park_timer <= 0.0:
@@ -526,13 +526,17 @@ func _update_visibility(dt: float) -> void:
 			elif car._jam_t > TrafficCar.VANISH_TIME and car.unseen > 0.5:
 				_despawn(id)  # zakleszczone, nikt nie patrzy - sprzątamy korek
 	# Za dużo aut (gracz zmniejszył limit) - znikają te niewidoczne.
-	if _moving_count() > Settings.traffic_cars():
+	if _moving_count() > _car_limit():
 		for id: int in cars.keys():
-			if _moving_count() <= Settings.traffic_cars():
+			if _moving_count() <= _car_limit():
 				break
 			var c: TrafficCar = cars[id]
 			if not c.parked and not c.keep and c.unseen > 0.0:
 				_despawn(id)
+
+
+func _car_limit() -> int:
+	return roundi(Settings.traffic_cars() * (0.45 if Night.active else 1.0))
 
 
 func _moving_count() -> int:

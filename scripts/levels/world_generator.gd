@@ -579,6 +579,8 @@ func _pick_target() -> void:
 	target_items = pickup_house.items
 
 	var from: Vector3 = site[2]
+	if job.get("heist", false):
+		return      # nocna robota: łupy jadą prosto do Siedziby
 	site = _pick_site(JobBoard.house_district(job["dropoff"]["scene"]), from)
 	if site.is_empty():
 		return
@@ -1605,6 +1607,8 @@ func _build_house(center: Vector3, d: int, furnished: bool, mods: Array = [], wh
 	# Dom klienta: cały układ (część jedzie). Dom docelowy: meble, które już tam stoją -
 	# wolne zostają tylko miejsca z konturami na rzeczy klienta.
 	house.spawn_items(job if furnished else {"items": job.get("dest_items" + which, [])})
+	if job.get("heist", false):
+		HeistSafe.place(house, job)
 	if furnished:
 		house.spawn_loot(job)  # lepkie ręce: drobne cenne rzeczy na meblach
 	_limit_house_range(house)

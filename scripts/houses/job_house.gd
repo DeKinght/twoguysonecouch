@@ -203,6 +203,7 @@ func spawn_items(job: Dictionary) -> void:
 		item.model = load(ItemCatalog.model_path(it["model"]))
 		item.model_scale = ItemCatalog.model_scale(it["model"])
 		item.item_name = it["name"]
+		item.set_meta("kind", it.get("kind", ""))
 		item.mass = it["mass"]
 		item.value = it["value"]
 		item.durability = it["durability"]
@@ -263,7 +264,9 @@ func spawn_loot(job: Dictionary) -> void:
 		var part: int = int(lt.get("in", -1))
 		var store: Storage = null
 		if part >= 0:
-			if under != null:
+			if String(lt["on"]) == HeistCatalog.SAFE:
+				store = (get_node("Sejf") as HeistSafe).store if has_node("Sejf") else null
+			elif under != null:
 				store = under.get_node_or_null("Storage") as Storage
 			else:
 				for shell: Node in find_children("*", "WalkinShell", true, false):
@@ -292,7 +295,7 @@ func spawn_loot(job: Dictionary) -> void:
 		item.wanted = lt.get("wish", false)
 		root.add_child(item)
 		if store != null:
-			item.stow(store, part % store.parts.size(), float(lt["yaw"]))
+			item.stow(store, part % store.parts.size(), float(lt["yaw"]), lt.get("shift", Vector3.ZERO))
 		else:
 			var base: Transform3D = under.global_transform
 			item.global_transform = Transform3D(base.basis * Basis(Vector3.UP, float(lt["yaw"])), base * local)

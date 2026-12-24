@@ -131,7 +131,7 @@ func refresh() -> void:
 			", brakuje %s" % ComputerScreen._money(lack) if lack > 0 else ", pieniądze są"]
 	_rep.text = "Ocena %s★" % RivalCatalog.fmt(Company.rating()) if not Company.reviews.is_empty() else "Nowa firma, ocena 3,0★"
 
-	var busy: bool = computer.accepted_job != ""
+	var busy: bool = computer.accepted_job != "" and not computer.is_heist()      # włamanie kończy się na darkwebie
 	_board.visible = not busy
 	_work.visible = busy
 	if busy:

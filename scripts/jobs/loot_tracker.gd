@@ -97,7 +97,7 @@ func _server_pocket(peer: int, item_name: String, phase: int) -> void:
 	var item: Grabbable = find_item(item_name)
 	match phase:
 		0:
-			if can_pocket(item) and count_of(peer) < LootCatalog.POCKET_MAX:
+			if can_pocket(item) and count_of(peer) < room_of(peer):
 				pocketing[peer] = {"item": item, "t": Time.get_ticks_msec()}
 		1:
 			pocketing.erase(peer)
@@ -106,7 +106,7 @@ func _server_pocket(peer: int, item_name: String, phase: int) -> void:
 			pocketing.erase(peer)
 			if entry.is_empty() or entry["item"] != item or not can_pocket(item):
 				return
-			if count_of(peer) >= LootCatalog.POCKET_MAX or Time.get_ticks_msec() - int(entry["t"]) \
+			if count_of(peer) >= room_of(peer) or Time.get_ticks_msec() - int(entry["t"]) \
 					< int(LootCatalog.POCKET_TIME * LootCatalog.quick_zone(item_name).x * 1000.0) - 350:
 				return
 			pocketed.append({"kind": item.loot, "name": item.item_name, "value": roundi(item.value),
@@ -139,6 +139,12 @@ func _rpc_pocket_done(ok: bool, text: String) -> void:
 
 func count_of(peer: int) -> int:
 	return pocketed.filter(func(e: Dictionary) -> bool: return int(e["peer"]) == peer).size()
+
+
+## Ile rzeczy zmieści: trzy w kieszeniach, z torbą na łupy sześć więcej.
+static func room_of(peer: int) -> int:
+	var pl := Net.get_player(peer)
+	return LootCatalog.POCKET_MAX + (6 if pl != null and pl.gear.wears("loot_bag") else 0)
 
 
 func worth_of(peer: int) -> int:
@@ -259,7 +265,7 @@ func _server_pass(from: int, to: int) -> void:
 	var b := Net.get_player(to)
 	if from == to or a == null or b == null or a.global_position.distance_to(b.global_position) > 3.5:
 		return
-	if count_of(to) >= LootCatalog.POCKET_MAX:
+	if count_of(to) >= room_of(to):
 		_tell(from, false, "%s ma pełne kieszenie" % Net.get_player_name(to))
 		return
 	for i in range(pocketed.size() - 1, -1, -1):

@@ -546,13 +546,16 @@ func rpc_talk(id: int, what: String) -> void:
 func _server_talk(peer: int, id: int, what: String) -> void:
 	var ped: Pedestrian = manager.peds.get(id)
 	var pl: Player = _player(peer)
-	if ped == null or pl == null or not WHATS.has(what) or pl.is_down() or not ped.is_standing() \
+	if ped == null or pl == null or not (WHATS.has(what) or HeistCatalog.EXCUSES.has(what)) or pl.is_down() or not ped.is_standing() \
 			or pl.global_position.distance_to(ped.global_position) > TALK_REACH:
 		return
 	if what == "wait":
 		if _free(ped):
 			_begin(ped, mind(ped), TALK, peer)
 			mind(ped).wait = 3.0 - TALK_SILENCE
+		return
+	if ped.id >= HomeOwner.ID_BASE:
+		get_tree().call_group("heist_talk", "on_talk", ped, pl, what)
 		return
 	if ped.persistent:
 		_player_line(peer, ped, what)

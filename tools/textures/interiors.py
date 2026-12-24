@@ -392,6 +392,94 @@ def jodelka():
 
 
 # nazwa: (rozmiar w metrach, wzór, wypukłość, szorstkość)
+# --- rzeczy z nocnych włamań (tools/furniture/heist.py): jasne, kolor nadaje materiał ---
+def _uv(nx, ny):
+    y, x = np.mgrid[0:N, 0:N] / N
+    return x * nx, y * ny
+
+
+def dzianina(nx=14, ny=18):
+    """Prawe oczka: kolumny warkoczyków w kształcie V."""
+    x, y = _uv(nx, ny); s = np.abs(x % 1 - .5) * 2; k = (y - .62 * s) % 1
+    h = (np.sin(np.pi * np.clip(s * .94 + .05, 0, 1)) ** .55) * (np.sin(np.pi * k) ** .45)
+    f = .5 + .5 * np.sin(TAU_ * (k * 3 + s * 2)); h = h * (.93 + .07 * f); g = .42 + .58 * h + .05 * (noise(5, 5, 501) - .5)
+    return np.repeat(g[..., None], 3, 2) * np.array([1, .985, .965]), h
+
+
+def sciagacz(nx=10, ny=20):
+    """Ściągacz: wypukłe prążki z oczek."""
+    x, y = _uv(nx, ny); r = np.sin(np.pi * (x % 1)); s = np.abs(x % 1 - .5) * 2; k = (y - .5 * s) % 1
+    h = r ** .8 * (.72 + .28 * np.sin(np.pi * k) ** .5); g = .34 + .66 * h
+    return np.repeat(g[..., None], 3, 2) * np.array([1, .985, .965]), h
+
+
+def juta(n=34):
+    """Rzadki splot płócienny z nierównych nitek."""
+    x, y = _uv(n, n); x = x + .22 * (noise(9, 9, 511) - .5) * 2; y = y + .22 * (noise(9, 9, 512) - .5) * 2
+    a = np.sin(np.pi * (x % 1)) ** .6; b = np.sin(np.pi * (y % 1)) ** .6; up = (np.floor(x) + np.floor(y)) % 2
+    h = np.where(up > 0, a * (.62 + .38 * np.sin(np.pi * (y % 1))), b * (.62 + .38 * np.sin(np.pi * (x % 1)))); g = .46 + .50 * h + .16 * (noise(60, 4, 513) - .5) + .16 * (noise(4, 60, 514) - .5)
+    return np.clip(np.repeat(g[..., None], 3, 2), 0, 1) * np.array([1, .97, .92]), h
+
+
+def baranek(seed=521):
+    """Kudełki: sztuczny baranek."""
+    r = np.random.default_rng(seed); h = np.zeros((N, N)); yy, xx = np.mgrid[0:N, 0:N]
+    for i in range(520):
+        cx, cy, q = r.uniform(0, N), r.uniform(0, N), r.uniform(26, 44); R = int(q) + 2; X = (np.arange(-R, R) + int(cx)) % N; Y = (np.arange(-R, R) + int(cy)) % N
+        dx, dy = np.meshgrid(np.arange(-R, R), np.arange(-R, R)); d = np.hypot(dx, dy) / q; a = np.arctan2(dy, dx); v = np.clip(1 - d, 0, 1) ** .5 * (.80 + .20 * np.sin(d * 11 + a + i)); h[np.ix_(Y, X)] = np.maximum(h[np.ix_(Y, X)], v)
+    g = .58 + .42 * h; return np.repeat(g[..., None], 3, 2) * np.array([1, .98, .94]), h
+
+
+def skret(n=4):
+    """Lina: skręcone pasma z włóknami (u = wzdłuż, v = dookoła)."""
+    x, y = _uv(n, 3); k = (x + y) % 1; h = np.sin(np.pi * k) ** .6; f = .5 + .5 * np.sin(TAU_ * ((x * .35 - y) * 7)); g = .40 + .56 * h * (.86 + .14 * f) + .08 * (noise(40, 40, 531) - .5)
+    return np.repeat(g[..., None], 3, 2) * np.array([1, .97, .90]), h * (.9 + .1 * f)
+
+
+def pikowana():
+    """Patchwork 4 x 4 po babci: kratki, groszki, kwiatki, paski; przeszycia i puch."""
+    cols = [(.93, .52, .52), (.98, .90, .74), (.48, .68, .72), (.96, .74, .36), (.66, .74, .50), (.80, .58, .74)]; im = Image.new("RGB", (N, N)); d = ImageDraw.Draw(im); q = N // 4; r = np.random.default_rng(541)
+    t = lambda c: tuple(int(255 * v) for v in c); lit = lambda c, k: tuple(min(1, v + (1 - v) * k) for v in c); dark = lambda c, k: tuple(v * k for v in c)
+    for j in range(4):
+        for i in range(4):
+            c = cols[(i * 2 + j * 3 + (i * j) % 2) % 6]; x, y = i * q, j * q; d.rectangle([x, y, x + q, y + q], fill=t(c)); m = (i + j * 2 + j // 2) % 5
+            if m == 0:
+                [d.ellipse([x + a * 52 + (b % 2) * 26 - 9, y + b * 43 + 21 - 9, x + a * 52 + (b % 2) * 26 + 9, y + b * 43 + 21 + 9], fill=t(lit(c, .7))) for a in range(6) for b in range(6)]; d.rectangle([x + q, y, x + q + 12, y + q], fill=0)
+            elif m == 1:
+                for a in range(0, q, 64):
+                    d.rectangle([x + a, y, x + a + 24, y + q], fill=t(lit(c, .45)))
+            elif m == 2:
+                for a in range(3):
+                    for b in range(3):
+                        u, v = x + 44 + a * 84, y + 44 + b * 84
+                        for k in range(5):
+                            e = TAU_ * k / 5 + a; d.ellipse([u + 15 * np.cos(e) - 11, v + 15 * np.sin(e) - 11, u + 15 * np.cos(e) + 11, v + 15 * np.sin(e) + 11], fill=t(lit(c, .75)))
+                        d.ellipse([u - 8, v - 8, u + 8, v + 8], fill=t(dark(c, .7)))
+            elif m == 3:
+                for a in range(0, q, 64):
+                    d.rectangle([x + a, y, x + a + 20, y + q], fill=t(dark(c, .84)))
+                for a in range(0, q, 64):
+                    d.rectangle([x, y + a, x + q, y + a + 20], fill=t(lit(c, .4)))
+    c = np.asarray(im, float) / 255; x, y = _uv(4, 4); u, v = x % 1, y % 1; e = np.minimum(np.minimum(u, 1 - u), np.minimum(v, 1 - v)); h = np.clip(e / .22, 0, 1) ** .5; h = h * (.93 + .07 * noise(24, 24, 542))
+    st = (np.abs(e - .065) < .010) & (((np.where(np.minimum(u, 1 - u) < np.minimum(v, 1 - v), v, u) * 14) % 1) < .6); c = c * (.62 + .38 * h)[..., None]; c[st] = (.99, .96, .88); return c, h - st * .05
+
+
+def kokos():
+    """Włosie maty kokosowej."""
+    r = np.random.default_rng(551); im = Image.new("L", (N, N), 70); d = ImageDraw.Draw(im)
+    for i in range(9000):
+        x, y, a = r.uniform(0, N), r.uniform(0, N), r.uniform(0, TAU_); l = r.uniform(9, 20); c = int(r.uniform(90, 255))
+        for ox in (-N, 0, N):
+            for oy in (-N, 0, N):
+                if -30 < x + ox < N + 30 and -30 < y + oy < N + 30:
+                    d.line([x + ox, y + oy, x + ox + l * np.cos(a), y + oy + l * np.sin(a)], fill=c, width=4)
+    h = np.asarray(im, float) / 255; g = .45 + .55 * h; return np.repeat(g[..., None], 3, 2) * np.array([1, .96, .90]), h
+
+
+TAU_ = 2 * np.pi
+HEIST = {"dzianina": (.13, dzianina, 1.5, .95), "sciagacz": (.13, sciagacz, 1.5, .95), "juta": (.16, juta, 1.2, .95), "baranek": (.14, baranek, 1.6, 1.0), "skret": (.08, skret, 1.4, .9), "pikowana": (.72, pikowana, 2.4, .95), "kokos": (.22, kokos, 1.0, 1.0)}
+
+
 TEX = {
     "podloga_parkiet": (2.0, lambda: boards(2, 12, (.70, .43, .24), (.58, .33, .17), 81), .6, .7),
     "podloga_panele": (2.2, lambda: boards(2, 10, (.86, .67, .45), (.76, .56, .35), 85), .5, .75),
@@ -427,6 +515,7 @@ TEX = {
     "drewno_ciemne": (1.0, lambda: drewno((.52, .32, .19), (.40, .23, .13), 105), .3, .8),
 }
 # materiał: (tekstura albo None, kolor, szorstkość albo None, metaliczność)
+TEX |= HEIST
 MATS = {k: (k, (1, 1, 1), None, 0) for k in TEX if not k.startswith("tynk")}
 MATS |= {
     "sciana_krem": ("tynk_gladki", (.95, .90, .80), None, 0), "sciana_biala": ("tynk_gladki", (.96, .95, .92), None, 0),
@@ -508,7 +597,7 @@ def save_mats():
             f'[resource]\nresource_name = "{name}"\ntransparency = 2\nalpha_scissor_threshold = 0.5\nalbedo_texture = ExtResource("1")\nroughness = 0.8\n', encoding="utf8", newline="\n")
 
 
-ATLASES = ["naklejki", "klatka", "blok", "mikro", "startup", "galeria", "klub", "port", "fabryka", "chlodnia", "zlom", "pogrzeb", "silownia", "zoolog", "dwor", "sprzet", "sklep", "ekipa", "siedziba", "firma", "plakaty", "drobiazgi"]
+ATLASES = ["naklejki", "klatka", "blok", "mikro", "startup", "galeria", "klub", "port", "fabryka", "chlodnia", "zlom", "pogrzeb", "silownia", "zoolog", "dwor", "sprzet", "sklep", "ekipa", "siedziba", "firma", "plakaty", "drobiazgi", "wlamanie"]
 
 
 def main():

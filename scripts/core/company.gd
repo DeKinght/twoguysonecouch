@@ -69,7 +69,7 @@ const POLICY_PART: float = 0.5          ## polisa oddaje tyle szkód, które zos
 const DELAY_FEE: float = 0.1            ## opłata za odroczenie: część raty
 const LOAN_BANK: String = "KartonBank S.A."
 ## Zakupy w sklepie na darkwebie (płatne brudną gotówką).
-const BLACK_MARKET_ENABLED: bool = false
+const BLACK_MARKET_ENABLED: bool = true
 const HISTORY_MAX: int = 40
 ## Ile opinii klientów pamiętamy (do pokazania). Ocena firmy liczy się ze WSZYSTKICH opinii -
 ## osobny licznik gwiazdek (stars_hist), który nie gubi starszych opinii.
@@ -97,7 +97,12 @@ var cash: int = 0
 var stash: Dictionary = {}
 var loot: Array = []
 ## Ile najwyżej łupów mieści kryjówka (nadmiarowe przepadają - paser nie nadąża).
-const LOOT_MAX: int = 30
+const LOOT_MAX: int = 80
+## Półświatek: zaufanie z nocnych robót, ile dziennych zleceń policja jeszcze się przygląda i czy tej nocy już coś było.
+var heist_rep: int = 0
+var heat: int = 0
+var night_done: bool = false
+const HEAT_MAX: int = 4
 var extras: Dictionary = {"plate_text": DEFAULT_PLATE}
 ## Opinie klientów, najnowsza pierwsza: {stars, text, name, variant, look, title, pay, t}.
 var reviews: Array = []
@@ -366,6 +371,7 @@ func server_count_job() -> void:
 	if multiplayer.is_server():
 		policy = false  # polisa była na to jedno zlecenie
 		day_jobs += 1 if debt > 0 else 0
+		heat = maxi(0, heat - 1)
 		_server_commit()
 
 
@@ -400,6 +406,7 @@ func server_sleep() -> bool:
 	if last_day and (due > 0 or debt > 0):
 		rate_no += 1
 		rate_day = day + DAYS_PER_RATE
+	night_done = false
 	day += 1
 	day_jobs = 0
 	board = {}  # rano nowe oferty (JobComputer)
@@ -534,8 +541,10 @@ func server_new_company() -> void:
 
 # --- Czarny rynek (darkweb) ------------------------------------------------------------------
 
+## Sprzęt z darkwebu to zwykłe przedmioty (GearItem): leżą w Siedzibie, w kieszeniach albo na kimś.
 func stash_count(item_id: String) -> int:
-	return int(stash.get(item_id, 0))
+	var gear := GearWorld.of(get_tree())
+	return gear._count_of(item_id) if gear != null else int(stash.get(item_id, 0))
 
 
 func black_buy_blocker(item_id: String) -> String:
@@ -567,7 +576,10 @@ func server_black_buy(item_id: String) -> bool:
 	if not multiplayer.is_server() or black_buy_blocker(item_id) != "":
 		return false
 	cash -= int(DarkwebCatalog.item(item_id)["price"])
-	stash[item_id] = stash_count(item_id) + 1
+	var gear := GearWorld.of(get_tree())
+	if gear != null:
+		gear.server_spawn({"id": item_id, "uses": 0}, gear._home_spot(item_id))
+		_server_alert("Paczka czeka przy regale ze sprzętem: %s" % DarkwebCatalog.item(item_id)["name"], "CartoonGreen")
 	_server_commit()
 	return true
 
@@ -632,6 +644,34 @@ func server_fence() -> bool:
 	_server_alert("Paser zabrał łupy: +%d zł gotówki" % paid, "CartoonGreen")
 	_server_commit()
 	return true
+
+
+## Host, po włamaniu (HeistSession.server_settle): gotówka, fanty do kryjówki, zaufanie i uwaga policji.
+func server_heist_result(r: Dictionary) -> void:
+	if not multiplayer.is_server():
+		return
+	var owed: int = int(r["bail"])
+	cash += int(r["cash"])
+	var from_cash: int = mini(cash, owed)
+	cash -= from_cash
+	if owed > from_cash:
+		money -= owed - from_cash
+		_log("Kaucja i mandaty", from_cash - owed)
+	for it: Dictionary in r["hideout"]:
+		if loot.size() < LOOT_MAX:
+			loot.append(it)
+	if r["ok"]:
+		heist_rep += 2 if r["prize"] else 1
+	heat = mini(HEAT_MAX, heat + int(r["heat"]))
+	_server_commit()
+
+
+## Host: po nocnej robocie dzień się kończy - zostaje tylko sen.
+func server_end_night() -> void:
+	night_done = true
+	if debt > 0:
+		day_jobs = maxi(day_jobs, JOBS_PER_DAY)
+	_server_commit()
 
 
 func launder_blocker() -> String:
@@ -1079,6 +1119,7 @@ func _state() -> Dictionary:
 	return {"money": money, "owned": owned, "equipped": equipped, "debt": debt,
 			"day": day, "day_jobs": day_jobs, "rate_no": rate_no, "rate_day": rate_day, "delay_used": delay_used,
 			"deposit": deposit, "policy": policy, "bankrupt": bankrupt, "history": history, "cash": cash, "stash": stash, "loot": loot, "extras": extras, "reviews": reviews,
+			"heist_rep": heist_rep, "heat": heat, "night_done": night_done,
 			"stars_hist": stars_hist, "jobs_done": jobs_done, "rivals": rivals,
 			"hired_thief": hired_thief, "hired_crew": hired_crew, "war_log": war_log, "shop": shop, "shop_full": shop_full, "shop_seed": shop_seed}
 
@@ -1110,6 +1151,9 @@ func _rpc_set_state(state: Dictionary) -> void:
 	cash = int(state.get("cash", cash))
 	stash = state.get("stash", stash)
 	loot = state.get("loot", loot)
+	heist_rep = int(state.get("heist_rep", heist_rep))
+	heat = int(state.get("heat", heat))
+	night_done = bool(state.get("night_done", night_done))
 	extras = state.get("extras", extras)
 	reviews = state.get("reviews", reviews)
 	stars_hist = state.get("stars_hist", stars_hist)
@@ -1187,6 +1231,9 @@ func load_save() -> void:
 	cash = int(cfg.get_value("black", "cash", 0)) if ok else 0
 	stash = cfg.get_value("black", "stash", {}) if ok else {}
 	loot = cfg.get_value("black", "loot", []) if ok else []
+	heist_rep = int(cfg.get_value("black", "heist_rep", 0)) if ok else 0
+	heat = int(cfg.get_value("black", "heat", 0)) if ok else 0
+	night_done = bool(cfg.get_value("black", "night_done", false)) if ok else false
 	extras = cfg.get_value("van", "extras", {}) if ok else {}
 	reviews = cfg.get_value("company", "reviews", []) if ok else []
 	stars_hist = cfg.get_value("company", "stars_hist", []) if ok else []
@@ -1240,6 +1287,9 @@ func _save() -> void:
 	cfg.set_value("black", "cash", cash)
 	cfg.set_value("black", "stash", stash)
 	cfg.set_value("black", "loot", loot)
+	cfg.set_value("black", "heist_rep", heist_rep)
+	cfg.set_value("black", "heat", heat)
+	cfg.set_value("black", "night_done", night_done)
 	cfg.set_value("van", "extras", extras)
 	cfg.set_value("company", "reviews", reviews)
 	cfg.set_value("company", "stars_hist", stars_hist)

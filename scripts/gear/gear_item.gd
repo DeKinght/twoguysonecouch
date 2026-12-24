@@ -72,6 +72,7 @@ func _physics_process(delta: float) -> void:
 		_beat -= delta
 		if _beat <= 0.0:
 			_beat = 1.05
+			HeistSession.noise(global_position, 0.20, "kaczka")
 			GearFx.sound(get_tree(), "kaczka", global_position, 2.0, randf_range(0.92, 1.1), 45.0)
 	if not multiplayer.is_server():
 		return

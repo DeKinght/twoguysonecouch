@@ -38,6 +38,16 @@ const ITEMS: Dictionary = {
 	"petarda": {"name": "Petarda konfetti", "price": 40, "model": "petarda_konfetti", "mass": 0.3, "uses": 1, "hold": 0.0, "use": "odpal"},
 	"kanapa": {"name": "Przebranie kanapy", "price": 500, "model": "przebranie_kanapy", "mass": 6.0, "uses": 0, "hold": 0.0, "worn": true, "use": "zostań kanapą"},
 	"golf": {"name": "Kij do minigolfa", "price": 200, "model": "minigolf", "mass": 1.0, "uses": 0, "hold": 1.2, "use": "zamach", "alt": "piłeczka / dołek"},
+	# Z darkwebu ("Cicha Noc", DarkwebCatalog.ITEMS - te same id): black = nie leży na regale w Siedzibie, body = po założeniu nie zajmuje kieszeni.
+	"lockpick": {"name": "Zestaw wytrychów", "price": 450, "model": "wytrychy", "mass": 0.3, "uses": 0, "hold": 0.0, "use": "podejdź do zamka i wciśnij E", "black": true},
+	"crowbar": {"name": "Łom", "price": 180, "model": "lom", "mass": 3.0, "uses": 0, "hold": 0.0, "use": "przytrzymaj E przy drzwiach", "black": true},
+	"bolt_cutter": {"name": "Nożyce do kłódek", "price": 320, "model": "nozyce", "mass": 3.0, "uses": 0, "hold": 0.0, "use": "kłódka albo kabel telefonu: przytrzymaj E", "black": true},
+	"safe_drill": {"name": "Wiertarka do sejfów", "price": 5200, "model": "wiertarka", "mass": 6.0, "uses": 0, "hold": 0.0, "use": "wciśnij E przy sejfie", "black": true},
+	"alarm_jammer": {"name": "Zagłuszacz alarmu", "price": 2400, "model": "zagluszacz", "mass": 0.8, "uses": 0, "hold": 0.0, "use": "wciśnij E przy panelu alarmu", "black": true},
+	"balaclava": {"name": "Kominiarka", "price": 90, "model": "kominiarka", "mass": 0.2, "uses": 0, "hold": 0.5, "use": "załóż", "black": true, "body": true},
+	"gloves": {"name": "Rękawiczki", "price": 60, "model": "rekawiczki", "mass": 0.2, "uses": 0, "hold": 0.5, "use": "załóż", "black": true, "body": true},
+	"headlamp": {"name": "Latarka czołowa", "price": 120, "model": "czolowka", "mass": 0.3, "uses": 0, "hold": 0.5, "use": "załóż (włącznik: L)", "black": true, "body": true},
+	"loot_bag": {"name": "Torba na łupy", "price": 150, "model": "torba_lupy", "mass": 0.8, "uses": 0, "hold": 0.5, "use": "załóż", "black": true, "body": true},
 }
 
 
@@ -81,6 +91,8 @@ static func roll_stock(before: Dictionary = {}) -> Dictionary:
 	for group in 3:
 		var pool: Dictionary = {}
 		for id: String in ITEMS:
+			if ITEMS[id].get("black", false):
+				continue
 			var uses: int = int(ITEMS[id]["uses"])
 			if (0 if uses == 1 else (1 if uses > 1 else 2)) == group:
 				pool[id] = float(RARE.get(id, 1.0)) * (0.5 if before.has(id) else 1.0)

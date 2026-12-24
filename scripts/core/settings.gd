@@ -34,6 +34,7 @@ const ACTIONS: Array = [
 	["notes", "Notes ze zleceniem"],
 	["emote", "Emotki (trzymaj - koło)"],
 	["phone", "Odbierz telefon służbowy"],
+	["torch", "Latarka"],
 ]
 
 const KEY_NAMES: Dictionary = {

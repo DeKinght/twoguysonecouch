@@ -55,10 +55,12 @@ func _ready() -> void:
 	box.custom_minimum_size = Vector2(620, 0)
 	box.add_theme_constant_override("separation", 7)
 	panel.add_child(box)
-	_build_awards_panel(columns)
+	if not data.get("heist", false):
+		_build_awards_panel(columns)
 
 	if data.has("lines"):
-		_build_review_panel(columns)
+		if not data.get("heist", false):
+			_build_review_panel(columns)
 		_build_result(box)
 		return
 
@@ -79,6 +81,9 @@ func _ready() -> void:
 ## Rozliczenie zlecenia z miasta (JobCatalog.compute_result).
 func _build_result(box: VBoxContainer) -> void:
 	_label(box, String(data.get("title", "Zlecenie zakończone")), 38, INK, true)
+	if data.get("heist", false):
+		_build_heist(box)
+		return
 	var delivered: int = data.get("delivered", 0)
 	var total_items: int = data.get("total", 0)
 	var facts: PackedStringArray = ["dowiezione %d z %d" % [delivered, total_items], "na swoim miejscu %d" % int(data.get("placed", 0))]
@@ -99,6 +104,38 @@ func _build_result(box: VBoxContainer) -> void:
 		_label(box, "Dzień %d, zlecenie %d z %d   •   rata %s %s" % [Company.day, Company.day_jobs, Company.JOBS_PER_DAY,
 				ComputerScreen._money(Company.rate_due()), Company.when_text(Company.days_to_rate())], 19, FADED, true)
 	_build_theft(box)
+	var close := Button.new()
+	close.text = "DALEJ"
+	close.theme_type_variation = "PrimaryButton"
+	close.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	close.pressed.connect(func() -> void:
+		Net.input_locked = false
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		queue_free())
+	box.add_child(close)
+
+
+## Nocna robota: poranna gazeta z nagłówkiem i rozliczenie w brudnej gotówce.
+func _build_heist(box: VBoxContainer) -> void:
+	var paper := PanelContainer.new()
+	var style := CartoonBox.make(Color("efe6cf"), 6, 3, 4.0, 18.0, 12.0)
+	style.ink = INK
+	paper.add_theme_stylebox_override("panel", style)
+	box.add_child(paper)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2)
+	paper.add_child(col)
+	_label(col, "PORANNY KARTON   •   dzień %d   •   cena: 2 zł albo ziemniak" % Company.day, 15, FADED, true)
+	var head := _label(col, String(data["headline"]), 27, INK, true)
+	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head.custom_minimum_size.x = 540
+	_rule(box)
+	for line: Array in data["lines"]:
+		_row(box, line[0], int(line[1]))
+	_total(box, int(data["total_pay"]))
+	_label(box, "Fanty czekają na pasera (Darkweb). Brudna gotówka: %s" % ComputerScreen._money(Company.cash), 18, FADED, true)
+	if Company.heat > 0:
+		_label(box, "Policja węszy: przez %d %s drogówka będzie patrzeć na wasz bus" % [Company.heat, "zlecenie" if Company.heat == 1 else "zlecenia"], 18, RED, true)
 	var close := Button.new()
 	close.text = "DALEJ"
 	close.theme_type_variation = "PrimaryButton"

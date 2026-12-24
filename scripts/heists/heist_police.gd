@@ -1,0 +1,281 @@
+class_name HeistPolice
+extends Node
+## Policja na włamaniu ("World/Job/Cops"): po telefonie odlicza, podjeżdża radiowóz na sygnale, wysiada dwóch funkcjonariuszy
+## i zbiera wszystkich, kogo widzi. Dotknięty gracz jest skuty (HeistSession.server_cuff), kumpel może go uwolnić.
+## Po wezwaniu radiowozy w mieście patrzą też na busa z łupami (PoliceWatch).
+
+const CALL_TIME: float = 60.0
+const NEIGHBOUR_TIME: float = 100.0
+const COPS: int = 2
+const ID_BASE: int = 4_000_000
+const SPEED: float = 4.4              ## [m/s]: szybciej niż marsz, wolniej niż sprint
+const SIGHT: float = 17.0
+const REACH: float = 1.15
+const THINK: float = 0.2
+const BRAKE_TIME: float = 3.4         ## dojazd radiowozu [s]
+const LINES: Dictionary = {
+	"arrive": ["POLICJA! Odłożyć kanapę i ręce do góry!", "Policja! Nikt nie rusza szafy!"],
+	"chase": ["Stać! W imieniu osiedla!", "Stój, bo spiszę!", "Nie uciekaj, i tak mamy kolegę z drugiej strony!", "Stać! To jest służbowe bieganie!"],
+	"cuff": ["Mam go! Ale ciężki od tych sztućców.", "Ma pan prawo zachować kapeć.", "Do suki. Znaczy: do radiowozu."],
+	"lost": ["Gdzie on pobiegł?", "Sprawdź pod łóżkiem!", "Widziałeś go? Bo ja mam zadyszkę."],
+}
+
+var session: HeistSession
+var called: bool = false
+var arrived: bool = false
+var left: float = 0.0                 ## odliczanie do przyjazdu
+var fined: int = 0:
+	get:
+		return watch.fined if watch != null else fined
+var watch: PoliceWatch
+
+var _ids: Array[int] = []
+var _walks: Dictionary = {}
+var _goal: Dictionary = {}            ## id -> {t, lost, at}
+var _think: float = 0.0
+var _say_cd: float = 0.0
+var _car: Node3D
+var _car_t: float = -1.0
+var _lights: Array[OmniLight3D] = []
+var _siren: AudioStreamPlayer3D
+var _bubbles: Dictionary = {}
+var _hats: Dictionary = {}
+
+
+## Host: ktoś zadzwonił.
+func server_call(seconds: float = CALL_TIME) -> void:
+	if not called:
+		_share("_rpc_called", [seconds])
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_called(seconds: float) -> void:
+	called = true
+	left = seconds
+	get_tree().call_group("hud", "show_alert", "Policja w drodze! Zostało %d s." % roundi(seconds), "CartoonRed")
+	watch = PoliceWatch.new()
+	watch.name = "Police"
+	session.add_child(watch)
+
+
+func _exit_tree() -> void:
+	var m := PedestrianManager.instance
+	if multiplayer.is_server() and m != null and is_instance_valid(m):
+		for id: int in _ids:
+			m.despawn(id)
+	if _car != null and is_instance_valid(_car):
+		_car.queue_free()
+
+
+func _physics_process(delta: float) -> void:
+	if not called:
+		return
+	if not arrived:
+		left = maxf(0.0, left - delta)
+		if left <= BRAKE_TIME and _car == null:
+			_drive_in()
+		if left <= 0.0 and multiplayer.is_server():
+			_arrive()
+		return
+	if not multiplayer.is_server():
+		return
+	_say_cd -= delta
+	for id: int in _ids:
+		var pd: Pedestrian = _cop(id)
+		if pd != null:
+			(_walks[id] as NavWalker).nav = session.nav
+			(_walks[id] as NavWalker).steer(pd, delta)
+	_think -= delta
+	if _think <= 0.0:
+		_think = THINK
+		for id: int in _ids:
+			_think_cop(id)
+
+
+func _cop(id: int) -> Pedestrian:
+	var m := PedestrianManager.instance
+	return m.peds.get(id) as Pedestrian if m != null else null
+
+
+# --- Radiowóz (u wszystkich) ------------------------------------------------------------------------------
+
+func _street(x: float) -> Vector3:
+	var z: float = float(session.house.get_meta("street_z", -8.0)) - 2.4
+	return session.house.global_transform * Vector3(x, 0, z)
+
+
+func _drive_in() -> void:
+	_car = StaticBody3D.new()
+	(_car as StaticBody3D).collision_layer = 1
+	_car.name = "Radiowoz"
+	session.get_parent().add_child(_car)
+	_car.add_child(NpcCars.load_scene("policja").instantiate())
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.7, 1.3, 3.9)
+	cs.shape = box
+	cs.position.y = 0.8
+	_car.add_child(cs)
+	for side: float in [-1.0, 1.0]:
+		var l := OmniLight3D.new()
+		l.light_color = Color(0.15, 0.3, 1.0) if side > 0.0 else Color(1.0, 0.1, 0.1)
+		l.omni_range = 15.0
+		l.light_energy = 0.0
+		l.position = Vector3(side * 0.45, 1.9, 0)
+		_car.add_child(l)
+		_lights.append(l)
+	_siren = GearFx.loop("res://assets/audio/items/kogut.wav", 2.0, 80.0)
+	_car.add_child(_siren)
+	_siren.play()
+	_car_t = 0.0
+
+
+func _process(delta: float) -> void:
+	for id: int in _ids:
+		_dress(id)
+	if _car == null or not is_instance_valid(_car):
+		return
+	_car_t += delta
+	var k: float = clampf(_car_t / BRAKE_TIME, 0.0, 1.0)
+	if k < 1.0 or _car_t < BRAKE_TIME + 0.2:
+		var x: float = lerpf(44.0, 6.5, 1.0 - pow(1.0 - k, 2.0))
+		var at: Vector3 = _street(x)
+		var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 6.0, at + Vector3.DOWN * 8.0, 1)
+		q.exclude = [(_car as StaticBody3D).get_rid()]
+		var hit: Dictionary = _car.get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			at.y = hit["position"].y
+		_car.global_position = at
+		var way: Vector3 = _street(0.0) - _street(1.0)
+		_car.rotation.y = atan2(way.x, way.z)
+	var blink: float = fmod(_car_t * 3.2, 1.0)
+	_lights[0].light_energy = 5.0 if blink < 0.5 else 0.0
+	_lights[1].light_energy = 5.0 if blink >= 0.5 else 0.0
+	if _car_t > 14.0 and _siren.playing:
+		_siren.stop()
+
+
+# --- Host: funkcjonariusze -----------------------------------------------------------------------------------
+
+func _arrive() -> void:
+	for o: HomeOwner in session.owners:
+		o.called = true
+	for door_name: String in session.target["doors"]:
+		var door := session.house.find_child(door_name, true, false) as Door
+		if door != null and door.lock != null and door.lock.locked:
+			door.lock.server_open("policja")
+	var ids: Array[int] = []
+	for i in COPS:
+		var id: int = ID_BASE + i * 1000
+		while Pedestrian.variant_for(id) != 1 or (i > 0 and id == ids[0]):
+			id += 1
+		ids.append(id)
+		var at: Vector3 = session.nav.closest(_street(4.0 + i * 1.6) + Vector3.UP * 0.3)
+		var pd: Pedestrian = PedestrianManager.instance.spawn_special(id, at, 0.0)
+		pd.speed_base = Pedestrian.WALK_SPEED
+		var w := NavWalker.new()
+		w.nav = session.nav
+		w.stop(pd)
+		_walks[id] = w
+		_goal[id] = {"t": 0.0, "lost": 0.0, "at": session.house.global_position}
+	_share("_rpc_arrived", [ids])
+	session.note("police")
+	_say(ids[0], "arrive")
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_arrived(ids: Array) -> void:
+	arrived = true
+	_ids.assign(ids)
+	get_tree().call_group("hud", "show_alert", "POLICJA! Do busa albo za płot - na piechotę was nie dogonią za działką.", "CartoonRed")
+
+
+func _say(id: int, key: String) -> void:
+	if _say_cd > 0.0 and key != "cuff":
+		return
+	_say_cd = 4.0
+	_share("_rpc_say", [id, String(LINES[key][randi() % (LINES[key] as Array).size()])])
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_say(id: int, text: String) -> void:
+	if not _bubbles.has(id):
+		var layer := CanvasLayer.new()
+		layer.layer = 3
+		add_child(layer)
+		var b := ClientBubble.new()
+		b.who = "Posterunkowy"
+		b.tint = Color(0.6, 0.8, 1.0)
+		b.show_face = false
+		layer.add_child(b)
+		_bubbles[id] = b
+	(_bubbles[id] as ClientBubble).ped = _cop(id)
+	(_bubbles[id] as ClientBubble).say(text, "angry")
+
+
+func _think_cop(id: int) -> void:
+	var pd: Pedestrian = _cop(id)
+	if pd == null or not pd.is_standing():
+		return
+	var w: NavWalker = _walks[id]
+	var g: Dictionary = _goal[id]
+	w.open_doors(pd)
+	g["t"] = float(g["t"]) - THINK
+	var pl: Player = _nearest(pd, id)
+	if pl != null:
+		g["lost"] = 0.0
+		g["at"] = pl.global_position
+		_say(id, "chase")
+		if pl.global_position.distance_to(pd.global_position) < REACH:
+			session.server_cuff(pl.get_multiplayer_authority())
+			_say(id, "cuff")
+			w.stop(pd)
+			g["t"] = 1.5
+			return
+	else:
+		g["lost"] = float(g["lost"]) + THINK
+	if float(g["t"]) > 0.0:
+		return
+	if pl != null:
+		g["t"] = 0.35
+		w.go_to(pd, g["at"], SPEED / maxf(pd.speed_base, 0.2))
+	elif not w.moving:
+		g["t"] = 1.2
+		if float(g["lost"]) > 4.0:
+			_say(id, "lost")
+			g["at"] = session.nav.random_point(randf() < 0.75)
+		w.go_to(pd, g["at"], SPEED * 0.62 / maxf(pd.speed_base, 0.2))
+
+
+func _nearest(pd: Pedestrian, id: int) -> Player:
+	var best: Player = null
+	var bd: float = SIGHT
+	for peer: int in Net.players:
+		var pl := Net.get_player(peer)
+		if pl == null or pl.vehicle != null or session.cuffed.has(peer) or pl.gear.couch != null or not session.nav.in_area(pl.global_position, 0.3):
+			continue
+		var d: float = pl.global_position.distance_to(pd.global_position)
+		# Każdy policjant ma "swojego" złodzieja: ten, którego goni kolega, jest trochę dalej.
+		if id != _ids[0] and Net.players.size() > 1 and d > 3.0 and (_goal[_ids[0]]["at"] as Vector3).distance_to(pl.global_position) < 1.0:
+			d += 6.0
+		if d >= bd:
+			continue
+		var q := PhysicsRayQueryParameters3D.create(pd.global_position + Vector3.UP * 1.3, pl.global_position + Vector3.UP * pl.net_height * 0.7, 1)
+		if d < 2.5 or pd.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+			bd = d
+			best = pl
+	return best
+
+
+func _dress(id: int) -> void:
+	var pd: Pedestrian = _cop(id)
+	if pd == null or _hats.has(id) and is_instance_valid(_hats[id]):
+		return
+	_hats[id] = HomeOwner.wear_hat(pd, "czapka_policji")
+
+
+func _share(method: String, args: Array) -> void:
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		callv(method, args)
+	else:
+		callv("rpc", [method] + args)

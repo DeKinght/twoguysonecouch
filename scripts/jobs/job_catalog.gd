@@ -27,7 +27,7 @@ const UNPLACED_FACTOR: float = 0.8
 
 
 static func get_job(job_id: String) -> Dictionary:
-	return JobBoard.get_offer(job_id)
+	return HeistCatalog.get_job(job_id) if HeistCatalog.is_heist(job_id) else JobBoard.get_offer(job_id)
 
 
 ## Wagi w katalogu są pod dwóch graczy (lodówka 60-75 kg - razem, bez problemu).

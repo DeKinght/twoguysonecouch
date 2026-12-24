@@ -24,6 +24,8 @@ const HOP_GAP: float = 0.75
 var player: Player
 var slots: Array = [{}, {}]
 var active: int = -1
+var body: Array = []                  ## założone rzeczy z darkwebu (nie zajmują kieszeni)
+var _worn: Dictionary = {}            ## id -> model na postaci
 var buddy: int = 0                    ## z kim spięty pasem (peer), 0 = z nikim
 var couch: GearItem = null            ## przebranie, w którym siedzi
 ## Postęp trzymanej czynności 0..1 (celownik), -1 = nic.
@@ -69,7 +71,43 @@ func in_hand() -> bool:
 	return active >= 0 or couch != null
 
 
+## Ma przy sobie: w ręku, w kieszeni albo na sobie.
+func has(id: String) -> bool:
+	return id in body or slots.any(func(d: Dictionary) -> bool: return String(d.get("id", "")) == id)
+
+
+## Host: zabiera jedną sztukę.
+func server_remove_id(id: String) -> bool:
+	for i in 2:
+		if String(slots[i].get("id", "")) == id:
+			server_clear(i)
+			return true
+	return false
+
+
+## Host: zakłada to, co ma w ręku, i zwalnia kieszeń.
+func server_dress() -> void:
+	var id: String = active_id()
+	if id == "" or id in body:
+		return
+	body = body + [id]
+	slots[active] = {}
+	active = -1
+	_share()
+
+
+## Host: zdejmuje wszystko (koniec nocy); zwraca id.
+func server_undress() -> Array:
+	var out: Array = body
+	body = []
+	if not out.is_empty():
+		_share()
+	return out
+
+
 func wears(id: String) -> bool:
+	if id in body:
+		return true
 	for d: Dictionary in slots:
 		if String(d.get("id", "")) == id and bool(d.get("on", false)):
 			return true
@@ -218,16 +256,17 @@ func _share() -> void:
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		_refresh()
 	else:
-		_rpc_state.rpc(slots, active)
+		_rpc_state.rpc(slots, active, body)
 
 
 @rpc("any_peer", "call_local", "reliable")
-func _rpc_state(new_slots: Array, new_active: int) -> void:
+func _rpc_state(new_slots: Array, new_active: int, new_body: Array = []) -> void:
 	if not multiplayer.get_remote_sender_id() in [0, 1] and multiplayer.get_unique_id() != 1:
 		return
 	if multiplayer.get_unique_id() != 1:
 		slots = new_slots.duplicate(true)
 		active = new_active
+		body = new_body.duplicate()
 	_refresh()
 
 
@@ -246,6 +285,7 @@ func _refresh() -> void:
 			_view.top_level = true
 			for mi: MeshInstance3D in _view.find_children("*", "MeshInstance3D", true, false):
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_refresh_worn()
 	var helmet: bool = wears("kask")
 	if helmet and _hat == null:
 		_hat = GearCatalog.scene("kask_z_kamerka").instantiate()
@@ -268,13 +308,48 @@ func _refresh() -> void:
 			cam = null
 
 
+func _refresh_worn() -> void:
+	for id: String in _worn.keys():
+		if not id in body:
+			(_worn[id] as Node3D).queue_free()
+			_worn.erase(id)
+	for id: String in body:
+		if _worn.has(id) and id == "headlamp" and bool((_worn[id] as Node3D).get_meta("mask")) != ("balaclava" in body):
+			(_worn[id] as Node3D).queue_free()      # taśma czołówki ma inną długość na kasku, inną na kominiarce
+			_worn.erase(id)
+		if _worn.has(id) or id == "gloves":      # rękawiczek na dłoniach nie widać, liczą się tylko odciski
+			continue
+		var n: Node3D = GearCatalog.scene({"headlamp": "czolowka_na_maske" if "balaclava" in body else "czolowka_na_kask", "balaclava": "kominiarka_na_glowe", "loot_bag": "torba_na_plecy"}[id]).instantiate()
+		n.set_meta("mask", "balaclava" in body)
+		add_child(n)
+		n.top_level = true
+		if player.is_local:
+			for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+				mi.layers = Player.OWN_BODY_LAYER
+		_worn[id] = n
+
+
+func _place_worn() -> void:
+	var m: CharacterModel = player.get_model()
+	for id: String in _worn:
+		var n: Node3D = _worn[id]
+		n.visible = player.visible and m != null and player.vehicle == null and couch == null
+		if not n.visible:
+			continue
+		match id:
+			"loot_bag":
+				n.global_transform = m.chest_frame().orthonormalized()
+			_:
+				n.global_transform = m.head_frame().orthonormalized()
+
+
 static func _hand_model(id: String) -> String:
 	return {"golf": "minigolf_kij"}.get(id, GearCatalog.info(id)["model"])
 
 
 func _show_helmet() -> void:
 	if player.get_model() != null:
-		player.get_model().set_helmet(_hat == null and not hatless())
+		player.get_model().set_helmet(_hat == null and not hatless() and not "balaclava" in body)
 
 
 func lose_hat(dir: Vector3) -> void:
@@ -325,6 +400,8 @@ func _process(delta: float) -> void:
 	_kick = move_toward(_kick, 0.0, delta * 4.0)
 	if _view != null:
 		_place_view()
+	if not _worn.is_empty():
+		_place_worn()
 	if _hat != null and player.get_model() != null:
 		_hat.global_transform = player.get_model().head_frame().orthonormalized() * Transform3D(Basis.from_scale(Vector3.ONE * 1.42), Vector3(0, -0.125, 0))
 		_hat.visible = player.visible and not hatless()

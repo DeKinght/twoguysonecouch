@@ -126,6 +126,9 @@ func _ready() -> void:
 	stunts.guide = guide
 	_root.add_child(stunts)
 	_root.add_child(HudDrive.new())
+	var heist := HudHeist.new()
+	heist.player = get_parent() as Player
+	_root.add_child(heist)
 	var radio := HudRadio.new()
 	radio.player = get_parent() as Player
 	_root.add_child(radio)
@@ -294,7 +297,10 @@ func _refresh_prompt() -> void:
 	var extra: String = ""
 	var to_move: bool = false
 	var player := get_parent() as Player
-	if player != null and player.vehicle != null:
+	if HeistSession.live != null and HeistSession.live.work != null and HeistSession.live.work.active():
+		title = HeistSession.live.work.title()
+		extra = HeistSession.live.work.hint()
+	elif player != null and player.vehicle != null:
 		pass  # w pojeździe wszystko pokazuje HudVehicle (prędkościomierz + klawisze)
 	elif player != null and not player.gear.prompt().is_empty():  # sprzęt z kieszeni w ręku
 		var tool: Array = player.gear.prompt()
@@ -318,7 +324,7 @@ func _refresh_prompt() -> void:
 				extra = "przytrzymaj [%s]: %s" % [Settings.event_text("interact"), GearCatalog.info((h as GearItem).id())["e"]]
 		to_move = h.required
 		if _stealable(h):
-			extra = _honest(h) + "   |   Siedziba: łup"
+			extra = _honest(h) + ("" if HeistSession.live != null else "   |   Siedziba: łup")
 	elif player != null and player.pocketing != null and player.pocketing.is_active():
 		title = "Chowasz do kieszeni..."
 		extra = "puść [%s] w zielonym polu: błyskawiczny chwyt" % Settings.event_text("interact")
@@ -334,7 +340,7 @@ func _refresh_prompt() -> void:
 					else "przytrzymaj [%s]: ukradnij do kieszeni" % Settings.event_text("interact") if player.pocketing.in_reach(l) else "podejdź bliżej, żeby schować do kieszeni"
 			extra += "   |   " + _honest(l)
 		elif _stealable(l):
-			extra = "wywieź do Siedziby: łup   |   " + _honest(l)
+			extra = _honest(l) if HeistSession.live != null else "wywieź do Siedziby: łup   |   " + _honest(l)
 		var on_it: Node = _usable()
 		if on_it is GearItem or on_it is GearState or on_it is Storage:
 			extra = "[%s] %s" % [Settings.event_text("interact"), String(on_it.interact_text()).to_lower()]
@@ -364,7 +370,10 @@ func _refresh_prompt() -> void:
 		_prompt_move.visible = to_move
 		var target: Grabbable = grabber.held if is_instance_valid(grabber.held) else (grabber.looked_at if is_instance_valid(grabber.looked_at) else null)
 		_prompt_steal.visible = target != null and _stealable(target)
-		_prompt_steal.text = "PASER SZUKA!" if target != null and target.wanted else "MOŻNA UKRAŚĆ"
+		if target != null and HeistSession.live != null and String(target.name) == String((HeistSession.live.job["prize"] as Dictionary).get("node", "")):
+			_prompt_steal.text = "ZAMÓWIENIE!"
+		else:
+			_prompt_steal.text = "PASER SZUKA!" if target != null and target.wanted else "MOŻNA UKRAŚĆ"
 		_show_care()
 	if shown != _prompt_shown:
 		_prompt_shown = shown
@@ -376,10 +385,14 @@ func _refresh_prompt() -> void:
 
 ## Drobiazg klienta, który można odwieźć albo podprowadzić (LootCatalog) - tylko w trakcie zlecenia.
 func _stealable(item: Grabbable) -> bool:
+	if HeistSession.live != null:
+		return item.has_value() and (item.loot != "" or HeistSession.price_of(item) >= 150)
 	return item.loot != "" and LootTracker.of(get_tree()) != null
 
 
 func _honest(item: Grabbable) -> String:
+	if HeistSession.live != null:
+		return "gotówka" if item.loot != "" and LootCatalog.is_cash(item.loot) else "paser da %d zł" % HeistSession.price_of(item)
 	return "odwieź klientowi: +%d zł" % LootCatalog.reward(item.loot, roundi(item.value))
 
 
@@ -434,6 +447,13 @@ func _refresh_crosshair() -> void:
 	_crosshair.progress = player.pocketing.progress() if player != null and player.pocketing != null else -1.0
 	_crosshair.zone = player.pocketing.zone() if _crosshair.progress >= 0.0 else Vector2.ZERO
 	_refresh_watch(player)
+	var work: HeistWork = HeistSession.live.work if HeistSession.live != null else null
+	if work != null and work.active():
+		_crosshair.progress = work.progress
+		_crosshair.zone = work.zone
+		_crosshair.rotation = sin(work.shake * 40.0) * 0.35 * work.shake
+	else:
+		_crosshair.rotation = 0.0
 	if holding and grabber.charge >= 0.0:
 		_crosshair.progress = grabber.charge
 
@@ -461,6 +481,7 @@ func _refresh_watch(player: Player) -> void:
 		return
 	var me: int = player.get_multiplayer_authority()
 	_watch.count = tracker.count_of(me)
+	_watch.room = LootTracker.room_of(me)
 	_watch.worth = tracker.worth_of(me)
 	_watch.level = client.watch_level(player) if client != null else 0
 	_watch.left = client.listen_left() if client != null else 0.0
@@ -476,6 +497,7 @@ class Watch extends Control:
 	var level: int = 0
 	var left: float = 0.0
 	var count: int = 0
+	var room: int = 3
 	var worth: int = 0
 	var _open: float = 0.0
 
@@ -505,9 +527,11 @@ class Watch extends Control:
 				draw_line(p, p + out, c, 3.0, true)
 		var font: Font = ThemeDB.fallback_font if get_theme_default_font() == null else get_theme_default_font()
 		var text: String = TEXTS[level] + (" %d s" % ceili(left) if level == 4 else "")
+		if HeistSession.live != null:
+			text = ""
 		_label(font, text, at + Vector2(0, 38), 17, c)
-		for i in LootCatalog.POCKET_MAX:
-			var r := Rect2(at + Vector2(-39 + i * 27, 50), Vector2(24, 22))
+		for i in room:
+			var r := Rect2(at + Vector2(-13.5 * room + 1.5 + i * 27, 50), Vector2(24, 22))
 			draw_rect(r.grow(2.0), UITheme.INK)
 			draw_rect(r, UITheme.HUD_YELLOW if i < count else Color(0.30, 0.30, 0.46))
 			draw_line(r.position + Vector2(3, 6), r.position + Vector2(21, 6), UITheme.INK, 2.0)

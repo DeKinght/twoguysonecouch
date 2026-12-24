@@ -8,7 +8,7 @@ extends ComputerApp
 ##   Paser          - stawki (DarkwebCatalog.FENCE), kryjówka z łupami ze zleceń (Company.loot,
 ##                    "lepkie ręce") - sprzedaż: Company.request_fence; pralnia brudnej gotówki
 ##                    (Company.request_launder) - wraca na konto jako faktura za "doradztwo"
-## Nocne zlecenia na razie do oglądania: przyciski są wyszarzone z podpowiedzią, dlaczego.
+## Przyjęta robota (JobComputer.request_heist) robi z miasta noc i zaczyna włamanie (HeistSession).
 
 const BG: Color = Color(0.03, 0.04, 0.035)
 const PANEL: Color = Color(0.05, 0.075, 0.06)
@@ -136,9 +136,10 @@ func refresh() -> void:
 	for id: String in Company.stash:
 		items += int(Company.stash[id])
 	_wallet.text = "gotówka: %s\nzaufanie: %s\nschowek: %d szt. • kryjówka: %d" % [
-		ComputerScreen._money(Company.cash), DarkwebCatalog.reputation_name(0), items, Company.loot.size()]
+		ComputerScreen._money(Company.cash), DarkwebCatalog.reputation_name(Company.heist_rep), items, Company.loot.size()]
 	_refresh_hideout()
-	if _shown_seed != computer.board_seed:
+	var key: int = _jobs_key()
+	if _shown_seed != key:
 		_rebuild_jobs()
 	_refresh_rivals()
 	for entry: Array in _shop_cards:
@@ -437,7 +438,7 @@ func _build_jobs_page() -> Control:
 	var banner := _panel(AMBER, Color(0.12, 0.09, 0.03))
 	var text := mlabel("◐  Za dnia jesteście porządną firmą przeprowadzkową. Roboty przyjmujemy tylko nocą (%02d:00-%02d:00).\n" \
 			% [DarkwebCatalog.NIGHT_START, DarkwebCatalog.NIGHT_END] \
-			+ "   Nocna zmiana jeszcze nie ruszyła - zajrzyj tu w jednej z kolejnych aktualizacji.", 17, AMBER)
+			+ "   Przyjęta robota kończy dzień: robi się noc, a rano czeka już tylko łóżko.", 17, AMBER)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	banner.add_child(ComputerScreen.padded(text, 16, 10))
 	col.add_child(banner)
@@ -447,11 +448,17 @@ func _build_jobs_page() -> Control:
 	return parts[0]
 
 
+## Zmiana czegokolwiek, od czego zależą karty (przyjęta robota, sprzęt, zaufanie).
+func _jobs_key() -> int:
+	return hash([computer.board_seed, computer.accepted_job, computer.finish_blocker() if computer.is_heist() else "", Company.night_done, Company.heist_rep,
+			DarkwebCatalog.ITEMS.map(func(i: Dictionary) -> int: return Company.stash_count(i["id"]))])
+
+
 func _rebuild_jobs() -> void:
-	_shown_seed = computer.board_seed
+	_shown_seed = _jobs_key()
 	for c in _jobs_list.get_children():
 		c.queue_free()
-	for job: Dictionary in DarkwebCatalog.contracts(maxi(1, computer.board_seed)):
+	for job: Dictionary in HeistCatalog.contracts(maxi(1, computer.board_seed)):
 		_jobs_list.add_child(_build_contract(job))
 
 
@@ -477,10 +484,10 @@ func _build_contract(job: Dictionary) -> Control:
 		risk.add_child(ComputerGlyph.make("skull", RED if i < int(job["risk"]) else Color(0.2, 0.22, 0.2), 22))
 	head.add_child(risk)
 
-	var note := mlabel("\"%s\"" % job["note"], 17, TEXT)
+	var note := mlabel("\"%s\"\n// plotka: %s" % [job["note"], job["hint"]], 17, TEXT)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(note)
-	info.add_child(mlabel("łupy: " + ", ".join(job["loot"]), 17, GREEN_DIM))
+	info.add_child(mlabel("zamówienie: %s    śpi: %s" % [job["prize"]["text"], ", ".join((HeistCatalog.target(job)["owners"] as Array).map(func(o: Dictionary) -> String: return o["name"]))], 17, GREEN_DIM))
 	info.add_child(mlabel("szacowany łup: ~%s    prowizja zleceniodawcy: %s" % [
 			ComputerScreen._money(job["value"]), ComputerScreen._money(job["fee"])], 17, GREEN_DIM))
 	var tools := HBoxContainer.new()
@@ -503,8 +510,18 @@ func _build_contract(job: Dictionary) -> Control:
 
 	var take := _button("Przyjmij robotę")
 	take.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	take.disabled = true
-	take.tooltip_text = "Nocne roboty ruszą razem z systemem włamań"
+	var blocker: String = computer.heist_blocker(job)
+	var current: bool = computer.accepted_job == String(job["id"])
+	if current:
+		take.text = "Kończymy noc"
+		blocker = computer.finish_blocker()
+	take.disabled = blocker != ""
+	take.tooltip_text = blocker
+	take.pressed.connect(func() -> void:
+		if current:
+			computer.request_finish()
+		else:
+			computer.request_heist(job["id"]))
 	row.add_child(take)
 	return card
 

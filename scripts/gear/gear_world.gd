@@ -255,6 +255,8 @@ func kit(keep: Callable) -> Array:
 			var d: Dictionary = _bare(slot)
 			if not d.is_empty():
 				out.append(d)
+		for id: String in p.gear.body:
+			out.append({"id": id, "uses": 0})
 	return out
 
 
@@ -322,6 +324,7 @@ func _home_spot(id: String) -> Transform3D:
 
 ## Koniec zlecenia: rzeczy na stałe odwozi z miasta kurier (za FETCH_PART ceny), reszta przepada. keep(p) = miejsce, z którego nic nie ginie.
 func server_cleanup(keep: Callable) -> void:
+	server_undress_all()
 	_photos.clear()
 	_confetti_done = false
 	_tape_liked = false
@@ -797,6 +800,7 @@ func _use_megafon(who: Player, _a: Dictionary) -> bool:
 func _on_shout(peer: int) -> void:
 	var p: Player = Net.get_player(peer)
 	if p != null:
+		HeistSession.noise(p.global_position, 1.2, "megafon")
 		GearFx.sound(get_tree(), "megafon", p.global_position + Vector3.UP * 1.4, 8.0, randf_range(0.94, 1.06), 70.0)
 		GearFx.word(get_tree(), ["Z DROGI!", "UWAGA, KANAPA!", "PRZEPRASZAM, PRZEPROWADZKA!"].pick_random(), p.global_position + Vector3.UP * 1.9, Color("ffe066"))
 
@@ -843,6 +847,36 @@ func photo_discount() -> int:
 func _use_rekawice(who: Player, _a: Dictionary) -> bool:
 	who.gear.server_wear(true)
 	return false
+
+
+func _use_balaclava(who: Player, _a: Dictionary) -> bool:
+	who.gear.server_dress()
+	return false
+
+
+func _use_gloves(who: Player, _a: Dictionary) -> bool:
+	who.gear.server_dress()
+	return false
+
+
+func _use_headlamp(who: Player, _a: Dictionary) -> bool:
+	who.gear.server_dress()
+	return false
+
+
+func _use_loot_bag(who: Player, _a: Dictionary) -> bool:
+	who.gear.server_dress()
+	return false
+
+
+## Koniec nocy: ubranie z darkwebu wraca na półkę w Siedzibie.
+func server_undress_all() -> void:
+	for peer: int in Net.players:
+		var p := Net.players[peer] as Player
+		if p == null or p.gear == null:
+			continue
+		for id: String in p.gear.server_undress():
+			server_spawn({"id": id, "uses": 0}, _home_spot(id))
 
 
 func _use_kask(who: Player, _a: Dictionary) -> bool:
@@ -1338,6 +1372,7 @@ func server_fart(at: Vector3, prop: GearProp) -> void:
 
 
 func _on_toot(at: Vector3) -> void:
+	HeistSession.noise(at, 0.32, "...pardon")
 	GearFx.sound(get_tree(), "pierd_%d" % randi_range(1, 3), at, 6.0, randf_range(0.9, 1.1), 40.0)
 	GearFx.puff(get_tree(), at + Vector3.UP * 0.15, Color(0.72, 0.85, 0.42, 0.55), 12, 1.6, 0.09, 1.2, -0.3)
 	GearFx.word(get_tree(), ["PRRRT", "PFFFT", "BRRRAP"].pick_random(), at + Vector3.UP * 0.5, Color("c9e265"))
@@ -1355,6 +1390,7 @@ func _use_petarda(who: Player, a: Dictionary) -> bool:
 
 
 func _on_confetti(at: Vector3, dir: Vector3) -> void:
+	HeistSession.noise(at, 0.8, "petarda")
 	GearFx.sound(get_tree(), "konfetti", at, 6.0, 1.0, 50.0)
 	GearFx.confetti(get_tree(), at, dir)
 	GearFx.word(get_tree(), "BUM!", at + dir * 0.6, Color("ffe066"))

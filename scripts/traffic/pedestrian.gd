@@ -219,6 +219,9 @@ var chasing: Player = null
 var goal_slack: float = 0.55
 ## Nie znika, gdy nikt go nie widzi (klient zlecenia - JobClient pilnuje go sam).
 var persistent: bool = false
+## Śpi na tej rzeczy (HomeOwner): leży tam, gdzie ona, choćby ją właśnie nieśli.
+var rest_on: Node3D = null
+var rest_local := Transform3D.IDENTITY
 ## Ekipa konkurencji (RivalCrew, u wszystkich): może iść tyłem i nie schodzi z drogi swoim.
 var crew: bool = false
 ## Razem niosą jeden mebel (RivalLoad) - nie odsuwa się od tej osoby.
@@ -304,6 +307,7 @@ func _ready() -> void:
 		fix_pose(skeleton, _fix_w, variant, _hunch_w)
 		_carry_arms()
 		_gesture_arms()
+		_tool_arms()
 		_place_cane())
 	if _v.get("cane", false):
 		_make_cane()
@@ -511,7 +515,28 @@ func _update_anim(speed: float, st: int, delta: float) -> void:
 
 # --- Host: chodzenie ----------------------------------------------------------------------------
 
+## Kładzie na rzeczy (układ rzeczy, początek = stopy, -Z = twarz) albo z niej podnosi (null).
+func rest(on: Node3D, local := Transform3D.IDENTITY) -> void:
+	if on == null and rest_on != null:
+		rotation = Vector3(0, rotation.y, 0)
+	rest_on = on
+	rest_local = local
+	_shape.disabled = on != null
+
+
+func _lie(dt: float) -> bool:
+	if rest_on == null or not is_instance_valid(rest_on) or state == DOWN or state == UP:
+		return false
+	global_transform = rest_on.global_transform.orthonormalized() * rest_local
+	vel = Vector3.ZERO
+	_update_anim(0.0, IDLE, dt)
+	anim.speed_scale = 0.35
+	return true
+
+
 func host_tick(dt: float) -> void:
+	if _lie(dt):
+		return
 	_state_t += dt
 	_immune_t = maxf(0.0, _immune_t - dt)
 	match state:
@@ -672,6 +697,45 @@ func _carry_arms() -> void:
 				- facing() * carry_size.z * 0.1
 		var pole_w: Vector3 = Vector3.DOWN + yaw.x * sgn * 0.7 - facing() * 0.3
 		_two_bone(arm[0], arm[1], arm[2], to_sk * hand_w, (to_sk.basis * pole_w).normalized(), _carry_w)
+
+
+## Co trzyma w rękach (HomeOwner: latarka, kapeć): [prawa, lewa] - punkt dłoni w układzie postaci (przód -Z) w ułamkach wzrostu albo null.
+var hold_at: Array = [null, null]
+## Pochylenie dłoni z rzeczą [rad]: 0 = palce w dół, uchwyt poziomo do przodu (jak przy opuszczonej ręce), PI/2 = palce przed siebie, uchwyt w górę.
+var hold_pitch: Array[float] = [0.0, 0.0]
+var _hold_w: Array[float] = [0.0, 0.0]
+
+
+func _tool_arms() -> void:
+	if hold_at[0] == null and hold_at[1] == null and _hold_w[0] + _hold_w[1] <= 0.0:
+		return
+	var h: float = float(_v["height"]) * SCALE * size
+	var yaw := Basis(Vector3.UP, rotation.y)
+	var to_sk: Transform3D = skeleton.global_transform.affine_inverse()
+	for i in 2:
+		var want: float = 1.0 if hold_at[i] != null and state != DOWN and state != UP and rest_on == null else 0.0
+		_hold_w[i] = move_toward(_hold_w[i], want, get_process_delta_time() * 5.0)
+		if _hold_w[i] <= 0.0 or hold_at[i] == null:
+			continue
+		var side: String = ["Right", "Left"][i]
+		var at: Vector3 = global_position + yaw * ((hold_at[i] as Vector3) * h)
+		var pole: Vector3 = Vector3.DOWN + yaw.x * (0.8 if i == 0 else -0.8)
+		_two_bone(skeleton.find_bone("mixamorig_%sArm" % side), skeleton.find_bone("mixamorig_%sForeArm" % side), skeleton.find_bone("mixamorig_%sHand" % side),
+				to_sk * at, (to_sk.basis * pole).normalized(), _hold_w[i])
+		var hand: int = skeleton.find_bone("mixamorig_%sHand" % side)
+		var now: Basis = skeleton.get_bone_global_pose(hand).basis.orthonormalized()
+		var want_b: Basis = to_sk.basis.orthonormalized() * yaw * Basis(Vector3.RIGHT, hold_pitch[i]) * Basis(Vector3.UP, PI) \
+				* skeleton.get_bone_global_rest(hand).basis.orthonormalized()
+		var turn := Quaternion.IDENTITY.slerp((want_b * now.inverse()).get_rotation_quaternion(), _hold_w[i])
+		_rotate_global(skeleton, hand, Basis(turn))
+
+
+## Uchwyt w dłoni (0 prawa, 1 lewa) w świecie: środek zamkniętej pięści; osie: -Z wzdłuż uchwytu (od strony kciuka), -Y w stronę palców.
+func grip(i: int) -> Transform3D:
+	var hand: int = skeleton.find_bone("mixamorig_%sHand" % ["Right", "Left"][i])
+	var t: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(hand)
+	var axes: Basis = (t.basis.orthonormalized() * skeleton.get_bone_global_rest(hand).basis.orthonormalized().inverse() * Basis(Vector3.UP, PI)).orthonormalized()
+	return Transform3D(axes, t.origin + axes * (Vector3(0.012 if i == 1 else -0.012, -0.105, -0.015) * size))
 
 
 func _two_bone(ia: int, ib: int, ic: int, target: Vector3, pole: Vector3, w: float) -> void:
@@ -1607,7 +1671,7 @@ func client_update(render_t: float, delta: float) -> void:
 		_tick_up(delta)
 		if state == UP:
 			return
-	if _buf.is_empty():
+	if _lie(delta) or _buf.is_empty():
 		return
 	var a: Array = _buf[0]
 	var b: Array = _buf[0]
@@ -1707,7 +1771,10 @@ static func _cane_visual(length: float) -> Node3D:
 func _place_cane() -> void:
 	if _cane == null or not _cane.visible:
 		return
-	var hold: bool = not is_carrying() and not _gesture_clips.has(_clip) and _gest_w < 0.3
+	if hold_at[1] != null:      # latarka zamiast laski
+		_cane.global_position = Vector3(0, -50, 0)
+		return
+	var hold: bool = hold_at[0] == null and rest_on == null and not is_carrying() and not _gesture_clips.has(_clip) and _gest_w < 0.3
 	_cane_w = move_toward(_cane_w, 1.0 if hold else 0.0, get_process_delta_time() * 3.0)
 	var yaw := Basis(Vector3.UP, global_rotation.y)
 	var fwd: Vector3 = yaw * Vector3.FORWARD

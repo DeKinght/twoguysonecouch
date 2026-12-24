@@ -42,8 +42,9 @@ func _ready() -> void:
 	add_child(_player)
 
 
-func _session() -> JobSession:
-	return get_parent() as JobSession
+## Zlecenie albo włamanie - wspólne: live_items(), note().
+func _session() -> Node:
+	return get_parent()
 
 
 func _physics_process(delta: float) -> void:
@@ -95,7 +96,7 @@ func _stare(traffic: TrafficManager) -> float:
 
 
 func _carries_goods(van: Van) -> bool:
-	for item: Grabbable in _session().live_items():
+	for item: Grabbable in _session().call("live_items"):
 		if van.is_in_cargo(item.global_position):
 			return true
 	return false
@@ -117,7 +118,7 @@ func _sees(car: TrafficCar, van: Van) -> bool:
 
 
 func _ticket() -> void:
-	var fine: int = int(round(JobCatalog.perfect_pay(_session().job) * FINE_PART / 10.0)) * 10
+	var fine: int = int(round((_session() as HeistSession).fine_base() if _session() is HeistSession else JobCatalog.perfect_pay((_session() as JobSession).job)) * FINE_PART / 10.0) * 10
 	suspicion = 0.0
 	watched = false
 	_calm = COOLDOWN
@@ -125,7 +126,7 @@ func _ticket() -> void:
 	if gear != null and gear.server_consume_any("paczki") != null:
 		gear.tell("alert", [0, "Policja: pączki? No dobrze, tym razem pouczenie.", "CartoonGreen"])
 		return
-	_session().note("police_fines")
+	_session().call("note", "police_fines")
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		_rpc_ticket(fines + 1, fined + fine, fine)
 	else:

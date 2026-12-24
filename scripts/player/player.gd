@@ -193,6 +193,10 @@ var _model: CharacterModel
 var emotes: Emotes
 ## Lepkie ręce: chowanie drobnych łupów do kieszeni (przytrzymaj E).
 var pocketing: Pocketing
+var torch: Torch
+## Skuty na włamaniu (HeistSession): nie chodzi i nic nie łapie, aż ktoś go uwolni.
+var cuffed: bool = false
+var _cuffs: Node3D
 var talk: PedTalk = null  ## zagadywanie przechodniów (E)
 ## Sprzęt w kieszeniach 1 i 2 (u każdego gracza, stan od hosta).
 var gear: GearHands
@@ -322,6 +326,10 @@ func _ready() -> void:
 	pocketing.name = "Pocketing"
 	pocketing.player = self
 	add_child(pocketing)
+	torch = Torch.new()
+	torch.name = "Torch"
+	torch.player = self
+	add_child(torch)
 	talk = PedTalk.new()
 	talk.name = "PedTalk"
 	talk.player = self
@@ -435,6 +443,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed \
 			and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _process(_delta: float) -> void:
+	_place_cuffs()
 
 
 func _physics_process(delta: float) -> void:
@@ -654,6 +666,46 @@ func _read_input() -> void:
 	_jump_pressed = Input.is_action_just_pressed("jump")
 	_sprint_held = Input.is_action_pressed("sprint")
 	_crouch_held = Input.is_action_pressed("crouch")
+	if cuffed:
+		_move_input = Vector2.ZERO
+		_jump_pressed = false
+		_sprint_held = false
+		_crouch_held = true
+
+
+func set_cuffed(on: bool) -> void:
+	if cuffed == on:
+		return
+	cuffed = on
+	if on and is_local:
+		grabber.release()
+		pocketing.cancel()
+	if _cuffs != null:
+		_cuffs.queue_free()
+		_cuffs = null
+	if on and ResourceLoader.exists("res://assets/models/wlamanie/lina.glb"):
+		_cuffs = (load("res://assets/models/wlamanie/lina.glb") as PackedScene).instantiate()
+		add_child(_cuffs)
+		_cuffs.top_level = true
+		_place_cuffs()
+
+
+## Lina jest uszyta na tułów robotnika - idzie za jego klatką piersiową.
+func _place_cuffs() -> void:
+	if _cuffs != null and get_model() != null:
+		_cuffs.global_transform = get_model().chest_frame().orthonormalized()
+
+
+## Skuty kumpel na celowniku.
+func _cuffed_mate() -> Player:
+	if HeistSession.live == null or HeistSession.live.cuffed.is_empty() or cuffed:
+		return null
+	for peer: int in HeistSession.live.cuffed:
+		var pl: Player = Net.get_player(peer)
+		if pl != null and pl != self and pl.global_position.distance_to(global_position) < 1.9 \
+				and (-camera.global_basis.z).dot((pl.global_position + Vector3.UP * 0.7 - camera.global_position).normalized()) > 0.75:
+			return pl
+	return null
 
 
 func _update_crouch(delta: float) -> void:
@@ -1925,6 +1977,9 @@ func _on_interact() -> void:
 			vehicle.request_exit()
 	elif interactor != null and is_instance_valid(interactor.looked_at):
 		return  # E obsługuje Interactor (drzwi, brama...)
+	elif _cuffed_mate() != null and not grabber.is_holding():
+		var tied: Player = _cuffed_mate()
+		HeistSession.live.work.start("free", tied, tied.get_multiplayer_authority())
 	elif not grabber.is_holding() and pocketing.try_pass():
 		return
 	elif talk.target != null and is_instance_valid(talk.target):
@@ -2122,6 +2177,13 @@ func _update_interaction() -> void:
 		return
 	if grabber.looked_ped != null:
 		interact_hint = "[%s]  Złap przechodnia" % Settings.event_text("grab")
+		return
+	if cuffed:
+		interact_hint = "W kajdankach. Zawołaj kumpla, niech przytrzyma [%s] przy tobie." % Settings.event_text("interact")
+		return
+	var tied: Player = _cuffed_mate()
+	if tied != null:
+		interact_hint = "[%s]  Uwolnij: %s (przytrzymaj)" % [Settings.event_text("interact"), Net.get_player_name(tied.get_multiplayer_authority())]
 		return
 	if interactor == null or interactor.looked_at == null:
 		var mate: Player = pocketing.mate()

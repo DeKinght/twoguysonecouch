@@ -142,6 +142,8 @@ func _physics_process(_delta: float) -> void:
 			_wait_take(_delta)
 			return
 		_update_look_target()
+		if player != null and player.cuffed:
+			return
 		if _gloves_fumble(player, _delta):
 			return
 		if Input.is_action_just_pressed("grab"):

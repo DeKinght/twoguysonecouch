@@ -53,6 +53,8 @@ var is_open: bool = false
 ## przyjętego zlecenia - za nią nie ma jeszcze miasta). Zamknąć zawsze można.
 var locked_reason: String = ""
 var panel: AnimatableBody3D
+## Zamek do otwarcia wytrychem / łomem (włamanie, HeistLock); null = zwykłe drzwi.
+var lock: HeistLock = null
 
 ## Po której stronie stoi otwarte skrzydło: 1 = jak open_rotation, -1 = na drugą stronę.
 ## Drzwi otwierają się OD gracza, więc z meblem w rękach zawsze można odchylić je z drogi.
@@ -163,12 +165,17 @@ func adopt_wing(visual: Node3D) -> AnimatableBody3D:
 
 
 func interact_text() -> String:
+	if not is_open and lock != null and lock.locked:
+		return lock.interact_text()
 	if not is_open and locked_reason != "":
 		return locked_reason
 	return label_open if is_open else label_closed
 
 
 func interact() -> void:
+	if not is_open and lock != null and lock.locked:
+		lock.interact()
+		return
 	if not is_open and locked_reason != "":
 		return
 	var camera: Camera3D = get_viewport().get_camera_3d()      # oczy gracza, który wcisnął E
@@ -189,6 +196,9 @@ func _rpc_request_toggle(from: Vector3) -> void:
 func _server_toggle(from: Vector3 = Vector3.INF) -> void:
 	var open: bool = not is_open
 	var side: float = _side_away(from) if open else swing
+	if open and lock != null and lock.locked:
+		return
+	HeistSession.noise(global_position + Vector3.UP, 0.035, "drzwi")
 	if open and locked_reason != "":
 		return  # host też pilnuje blokady (prośba klienta mogła przyjść z opóźnieniem)
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:

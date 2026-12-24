@@ -31,7 +31,9 @@ def put(im, a, cx, cy):
     im.paste(a, (int(cx - a.width / 2), int(cy - a.height / 2)), a if a.mode == "RGBA" else None)
 
 
-def text(d, x, y, s, f, size, c, anchor="mm", stroke=0, sc=None):
+def text(d, x, y, s, f, size, c, anchor="mm", stroke=0, sc=None, fit=None):
+    if fit and font(f, size).getlength(s) > fit:                        # nie szerszy niż fit
+        size = size * fit / font(f, size).getlength(s)
     d.text((x, y), s, font=font(f, size), fill=c, anchor=anchor, stroke_width=stroke, stroke_fill=sc)
 
 
@@ -57,10 +59,10 @@ def banknote():
         text(d, x, y, "100", "plakat", s, G, stroke=8, sc=(240, 242, 214))
     for x, y in ((W - 250, 190), (250, H - 185)):
         text(d, x, y, "100", "plakat", 130, (190, 98, 48))
-    text(d, 1024, 84, "NARODOWY BANK PRZEPROWADZEK", "wysoki", 44, G); text(d, 330, 445, "STO", "plakat", 120, G); text(d, 330, 560, "ZŁOTYCH", "wysoki", 100, G); text(d, 1720, 430, "KP 0070012", "maszyna", 62, (180, 46, 40)); text(d, 1720, 540, "Szef Wszystkich Szefów", "pismo", 48, G)
+    text(d, 1024, 84, "FEDERAL RESERVE OF BAD DECISIONS", "wysoki", 44, G); text(d, 330, 445, "ONE", "plakat", 120, G); text(d, 330, 560, "HUNDRED", "wysoki", 100, G); text(d, 1720, 430, "LOL 0070012", "maszyna", 62, (180, 46, 40)); text(d, 1720, 540, "Boss of All Bosses", "pismo", 48, G)
     d.rectangle([1440, 60, 1470, H - 60], fill=(214, 190, 112, 230))
     for y in range(80, H - 60, 90):
-        text(d, 1455, y, "zł", "wysoki", 30, (110, 86, 30))
+        text(d, 1455, y, "$", "wysoki", 30, (110, 86, 30))
     return im
 
 
@@ -70,9 +72,9 @@ def phone():
     for x, y, s in zip(r.uniform(0, W, 60), r.uniform(0, H * .6, 60), r.uniform(2, 6, 60)):
         d.ellipse([x - s, y - s, x + s, y + s], fill=(255, 255, 255, 190))
     put(im, art("plakaty/jednorozec", (760, 700)), W / 2, 1110); d = ImageDraw.Draw(im, "RGBA")
-    text(d, 60, 62, "BEZ ZASIĘGU", "Nunito-Black" if (ROOT / "assets/ui/fonts/Nunito-Black.ttf").exists() else "wysoki", 44, (255, 255, 255), "lm"); d.rounded_rectangle([W - 150, 40, W - 60, 84], 10, outline=(255, 255, 255), width=6); d.rectangle([W - 140, 50, W - 122, 74], fill=(255, 80, 60))
-    text(d, W / 2, 250, "13:37", "wysoki", 330, (255, 255, 255)); text(d, W / 2, 440, "sobota, dzień przeprowadzki", "wysoki", 62, (255, 236, 246))
-    for y, c, a, b in ((540, (92, 200, 110), "Teściowa (14)", "GDZIE SĄ MOJE ZĘBY?!"), (700, (250, 190, 60), "Grupa: Sąsiedzi", "Czyja kanapa stoi w windzie?")):
+    text(d, 60, 62, "NO SIGNAL", "Nunito-Black" if (ROOT / "assets/ui/fonts/Nunito-Black.ttf").exists() else "wysoki", 44, (255, 255, 255), "lm"); d.rounded_rectangle([W - 150, 40, W - 60, 84], 10, outline=(255, 255, 255), width=6); d.rectangle([W - 140, 50, W - 122, 74], fill=(255, 80, 60))
+    text(d, W / 2, 250, "13:37", "wysoki", 330, (255, 255, 255)); text(d, W / 2, 440, "Saturday, day of regret", "wysoki", 62, (255, 236, 246))
+    for y, c, a, b in ((540, (92, 200, 110), "Mother-in-law (14)", "WHERE ARE MY TEETH?!"), (700, (250, 190, 60), "Neighborhood Snitch", "Whose couch is in the lift?")):
         d.rounded_rectangle([50, y, W - 50, y + 140], 34, fill=(255, 255, 255, 235)); d.rounded_rectangle([74, y + 26, 162, y + 114], 24, fill=c); text(d, 118, y + 70, a[0], "wysoki", 76, (255, 255, 255)); text(d, 186, y + 46, a, "wysoki", 52, (30, 30, 50), "lm"); text(d, 186, y + 98, b, "wysoki", 46, (90, 90, 110), "lm")
     for i, c in enumerate(((92, 200, 110), (70, 140, 240), (250, 190, 60), (232, 80, 70))):
         x = 75 + i * 200; d.rounded_rectangle([x, H - 220, x + 150, H - 70], 40, fill=c)
@@ -92,7 +94,7 @@ def dial():
         a = math.tau * i / 60; r = 400 if i % 5 == 0 else 440; d.line([(c + r * math.sin(a), c - r * math.cos(a)), (c + 468 * math.sin(a), c - 468 * math.cos(a))], fill=INK, width=18 if i % 5 == 0 else 6)
     for h in range(1, 13):
         a = math.tau * h / 12; text(d, c + 335 * math.sin(a), c - 335 * math.cos(a), str(h), "kino", 112, INK)
-    text(d, c, 330, "Szefex", "pismo", 92, RED); text(d, c, 690, "WODOODPORNY", "wysoki", 44, INK); text(d, c, 736, "raczej", "wysoki", 40, INK)
+    text(d, c, 330, "Rollecks", "pismo", 92, RED); text(d, c, 690, "WATERPROOF", "wysoki", 44, INK); text(d, c, 736, "ish", "wysoki", 40, INK)
     for a, r, w, k in ((math.radians(305), 250, 34, INK), (math.radians(60), 370, 22, INK), (math.radians(200), 410, 8, RED)):
         x, y = c + r * math.sin(a), c - r * math.cos(a); d.line([(c - 50 * math.sin(a), c + 50 * math.cos(a)), (x, y)], fill=k, width=w)
     d.ellipse([c - 34, c - 34, c + 34, c + 34], fill=(214, 164, 60), outline=INK, width=6)
@@ -102,7 +104,7 @@ def dial():
 def album():
     W, H = 1300, 960; im = Image.new("RGB", (W, H), CREAM); d = ImageDraw.Draw(im); d.rectangle([14, 14, W - 14, H - 14], outline=(196, 146, 50), width=16)
     bg = fill("obrazy/plaza", W - 100, 690); im.paste(bg, (50, 50)); a = art("plakaty/o_rodzina", (880, 640)); clip = im.copy(); put(clip, a, W / 2, 740 - a.height / 2); im.paste(clip.crop((50, 50, W - 50, 740)), (50, 50)); d = ImageDraw.Draw(im)
-    text(d, W / 2, 850, "Nasze wakacje 1987", "pismo", 128, (120, 36, 34))
+    text(d, W / 2, 850, "Before the Divorce", "pismo", 128, (120, 36, 34))
     return im
 
 
@@ -110,14 +112,14 @@ def whisky():
     W, H = 1400, 900; im = Image.new("RGB", (W, H), (240, 224, 184)); d = ImageDraw.Draw(im)
     d.rectangle([20, 20, W - 20, H - 20], outline=(170, 122, 40), width=14); d.rectangle([48, 48, W - 48, H - 48], outline=INK, width=5)
     put(im, art("plakaty/kanapa", (430, 230)), W / 2, 200); d = ImageDraw.Draw(im)
-    d.rectangle([48, 345, W - 48, 580], fill=(30, 28, 32)); text(d, W / 2, 462, "STARY SZEF", "plakat", 190, (236, 192, 88)); text(d, W / 2, 648, "whisky jednokanapowa", "pismo", 92, (120, 36, 34)); text(d, W / 2, 760, "12 LAT W PIWNICY, 3 W GARAŻU", "wysoki", 78, INK); text(d, W / 2, 832, "0,7 L     40% OBJ.     100% ŻALU", "wysoki", 46, (100, 80, 50))
+    d.rectangle([48, 345, W - 48, 580], fill=(30, 28, 32)); text(d, W / 2, 462, "OLD REGRET", "plakat", 190, (236, 192, 88), fit=1180); text(d, W / 2, 648, "single couch whisky", "pismo", 92, (120, 36, 34)); text(d, W / 2, 760, "AGED 12 YEARS, 3 IN CUSTODY", "wysoki", 78, INK); text(d, W / 2, 832, "70 CL    40% VOL    100% BAD IDEAS", "wysoki", 46, (100, 80, 50))
     return im
 
 
 def envelope():
     W, H = 1900, 1000; im = Image.new("RGB", (W, H), (222, 176, 112)); r = np.random.default_rng(7); n = Image.fromarray((r.random((H // 3, W // 3)) * 255).astype("u1")).resize((W, H)).filter(ImageFilter.GaussianBlur(2))
     im = Image.composite(im, Image.new("RGB", (W, H), (196, 146, 86)), n.point(lambda v: 150 + v // 3)); d = ImageDraw.Draw(im)
-    for i, s in enumerate(("Do rąk własnych", "Pan Zdzisław", "(żona ma nie widzieć)")):
+    for i, s in enumerate(("Totally Not", "a Bribe", "(do not tell my wife)")):
         text(d, 140, 420 + i * 150, s, "pismo", (130, 150, 96)[i], NAVY, "lm")
     x0, y0, x1, y1 = W - 420, 70, W - 90, 480; d.rectangle([x0, y0, x1, y1], fill=(250, 244, 226))
     for x in range(x0, x1 + 1, 33):
@@ -126,13 +128,13 @@ def envelope():
     for y in range(y0, y1 + 1, 34):
         for x in (x0, x1):
             d.ellipse([x - 9, y - 9, x + 9, y + 9], fill=(214, 166, 102))
-    d.rectangle([x0 + 28, y0 + 28, x1 - 28, y1 - 28], fill=TEAL); put(im, art("plakaty/o_pingwin", (260, 270)), (x0 + x1) / 2, y0 + 190); d = ImageDraw.Draw(im); text(d, (x0 + x1) / 2, y1 - 62, "POCZTA 5 zł", "wysoki", 58, CREAM)
+    d.rectangle([x0 + 28, y0 + 28, x1 - 28, y1 - 28], fill=TEAL); put(im, art("plakaty/o_pingwin", (260, 270)), (x0 + x1) / 2, y0 + 190); d = ImageDraw.Draw(im); text(d, (x0 + x1) / 2, y1 - 62, "SNAIL MAIL $5", "wysoki", 58, CREAM)
     for k in (150, 118):
         d.ellipse([1370 - k, 250 - k, 1370 + k, 250 + k], outline=(60, 50, 60), width=8)
-    text(d, 1370, 250, "24.XII", "maszyna", 60, (60, 50, 60))
+    text(d, 1370, 250, "DEC 24", "maszyna", 60, (60, 50, 60))
     for i in range(4):
         d.line([(1480 + t * 6, 180 + i * 42 + 12 * math.sin(t * .35)) for t in range(60)], fill=(60, 50, 60), width=7)
-    d.rounded_rectangle([90, 70, 690, 240], 10, outline=RED, width=12); text(d, 390, 155, "NIE OTWIERAĆ", "szablon", 78, RED)
+    d.rounded_rectangle([90, 70, 690, 240], 10, outline=RED, width=12); text(d, 390, 155, "DO NOT OPEN", "szablon", 78, RED)
     return im
 
 
@@ -153,7 +155,7 @@ def keypad():
 
 def band():
     im = Image.new("RGB", (500, 1200), (214, 150, 60)); d = ImageDraw.Draw(im); d.rectangle([22, 0, 40, 1200], fill=(150, 90, 30)); d.rectangle([460, 0, 478, 1200], fill=(150, 90, 30))
-    t = Image.new("RGBA", (1200, 380)); e = ImageDraw.Draw(t); text(e, 600, 120, "10 000 zł", "plakat", 170, (110, 40, 24)); text(e, 600, 280, "NIE LICZYĆ DWA RAZY", "wysoki", 96, (110, 40, 24)); t = t.rotate(90, expand=True); im.paste(t, (60, 0), t); return im
+    t = Image.new("RGBA", (1200, 380)); e = ImageDraw.Draw(t); text(e, 600, 120, "$10,000", "plakat", 170, (110, 40, 24)); text(e, 600, 280, "TAX FREE (ALLEGEDLY)", "wysoki", 96, (110, 40, 24)); t = t.rotate(90, expand=True); im.paste(t, (60, 0), t); return im
 
 
 def sticker(bg, l1, l2, c1, c2, name=None):
@@ -167,11 +169,11 @@ def medal():
     im = Image.new("RGBA", (800, 800)); d = ImageDraw.Draw(im)
     for k in range(24):
         a = math.tau * k / 24; d.ellipse([400 + 340 * math.cos(a) - 58, 400 + 340 * math.sin(a) - 58, 400 + 340 * math.cos(a) + 58, 400 + 340 * math.sin(a) + 58], fill=(150, 34, 34))
-    d.ellipse([60, 60, 740, 740], fill=(176, 42, 40)); d.ellipse([130, 130, 670, 670], fill=(236, 190, 84), outline=(120, 80, 20), width=10); text(d, 400, 370, "1.", "plakat", 270, (110, 40, 24)); text(d, 400, 545, "NA IMIENINACH", "wysoki", 74, (110, 40, 24)); return im
+    d.ellipse([60, 60, 740, 740], fill=(176, 42, 40)); d.ellipse([130, 130, 670, 670], fill=(236, 190, 84), outline=(120, 80, 20), width=10); text(d, 400, 370, "#1", "plakat", 230, (110, 40, 24)); text(d, 400, 545, "AT PARTICIPATING", "wysoki", 74, (110, 40, 24)); return im
 
 
-CELLS = [banknote, phone, dial, album, whisky, envelope, lambda: polaroid("obrazy/plaza", "Mielno, 12 stopni", "plakaty/o_szef"), lambda: polaroid("obrazy/park", "Mamusia", "plakaty/o_tesciowa"), keypad, band,
-         lambda: sticker(NAVY, "GRA-BOX", "NIE RUSZAĆ", YEL, CREAM), lambda: sticker(YEL, "PIWNICA?", "albo strych", RED, INK), medal, lambda: sticker(PINK, "BABCIA", "nie pić!", CREAM, NAVY), lambda: sticker(CREAM, "Pan Kluska", "prać w 30°", RED, NAVY), lambda: sticker(ORANGE, "3 zł", "na remont", CREAM, INK)]
+CELLS = [banknote, phone, dial, album, whisky, envelope, lambda: polaroid("obrazy/plaza", "Spring Break '58", "plakaty/o_szef"), lambda: polaroid("obrazy/park", "Prime Suspect", "plakaty/o_tesciowa"), keypad, band,
+         lambda: sticker(NAVY, "GAME BRO", "touch grass", YEL, CREAM), lambda: sticker(YEL, "EVIDENCE", "or snacks", RED, INK), medal, lambda: sticker(PINK, "GRANDMA", "do not drink!", CREAM, NAVY), lambda: sticker(CREAM, "Mr. Noodle", "sees everything", RED, NAVY), lambda: sticker(ORANGE, "$3", "for bail", CREAM, INK)]
 
 
 def main():

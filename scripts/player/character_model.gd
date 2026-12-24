@@ -732,6 +732,13 @@ func head_frame() -> Transform3D:
 	return skeleton.global_transform * turn * Transform3D(Basis(), HEAD_CENTER)
 
 
+## Układ klatki piersiowej: środek w kości, osie jak w pozie spoczynkowej (przód +Z) - worek na plecach, lina.
+func chest_frame() -> Transform3D:
+	var bone: int = skeleton.find_bone(bone_name("Chest"))
+	var rest: Transform3D = skeleton.get_bone_global_rest(bone)
+	return skeleton.global_transform * skeleton.get_bone_global_pose(bone) * rest.affine_inverse() * Transform3D(Basis(), rest.origin)
+
+
 ## Kask robotnika jako osobny przedmiot (do zrzucenia z głowy), w kolorze gracza.
 func helmet_copy() -> Node3D:
 	return _outfit.hat_copy(IMPORTED_SCALE) if _outfit != null else null

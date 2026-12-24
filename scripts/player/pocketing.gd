@@ -107,7 +107,7 @@ func zone() -> Vector2:
 
 func has_room() -> bool:
 	var tracker: LootTracker = LootTracker.of(get_tree())
-	return tracker != null and tracker.count_of(player.get_multiplayer_authority()) < LootCatalog.POCKET_MAX
+	return tracker != null and tracker.count_of(player.get_multiplayer_authority()) < LootTracker.room_of(player.get_multiplayer_authority())
 
 
 ## Kumpel na celowniku, któremu można podać fant z kieszeni.

@@ -75,6 +75,8 @@ func find_target() -> Pedestrian:
 
 func hint() -> String:
 	var key: String = Settings.event_text("interact")
+	if target.id >= HomeOwner.ID_BASE:
+		return "przytrzymaj [%s]: wymówka (%d s)" % [key, ceili(_asking(target).timer)] if _asking(target) != null else ""
 	if target.crew:
 		return "[%s]  Zagadaj konkurencję" % key
 	if _is_client(target):
@@ -86,8 +88,28 @@ func hint() -> String:
 func press() -> void:
 	_press = target
 	_held = 0.0
+	if _press.id >= HomeOwner.ID_BASE:
+		if _asking(_press) == null:
+			_press = null
+		elif _wheel != null:
+			_wheel.items.assign(HeistCatalog.EXCUSES.keys().map(func(id: String) -> Dictionary: return {"id": id, "name": HeistCatalog.EXCUSES[id], "fx": ""}))
+			_wheel.title = "Wymówka"
+			_wheel.open()
+		return
+	if _wheel != null and _wheel.title != "Rozmowa":
+		_wheel.items = OPTIONS
+		_wheel.title = "Rozmowa"
 	if not _is_client(target):
 		PedestrianManager.instance.social.request_talk(target, "wait")  # przystaje, zanim wybiorę
+
+
+## Domownik, który właśnie czeka na wymówkę (włamanie), albo null.
+static func _asking(ped: Pedestrian) -> HomeOwner:
+	if HeistSession.live != null:
+		for o: HomeOwner in HeistSession.live.owners:
+			if o.ped_id == ped.id and o.state == HomeOwner.ASK:
+				return o
+	return null
 
 
 ## Klient zlecenia albo konkurencja (persistent zna tylko host - u reszty poznajemy ich po id).

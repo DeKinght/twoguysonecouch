@@ -675,9 +675,11 @@ func _on_job_state(pc: JobComputer) -> void:
 				RoomDecor.bring_home(get_tree(), _at_hq)
 			_retire_world(world)
 			world = null
+			Night.end(self)
 			if ambience != null:
 				ambience.set_city(null)
 			pc.session = null
+			pc.heist = null
 		return
 	if world != null or pc.world_seed == 0 or _loading_job:
 		return
@@ -705,7 +707,9 @@ func _on_job_state(pc: JobComputer) -> void:
 	world.free_roam = free
 	add_child(world)
 	world.generate(pc.world_seed)
-	if not free:  # wolna jazda: bez przebiegu zlecenia (paska, czasu, mebli)
+	if job.get("heist", false):
+		_start_heist(pc, job)
+	elif not free:  # wolna jazda: bez przebiegu zlecenia (paska, czasu, mebli)
 		_start_session(pc, job)
 	if ambience != null:
 		ambience.set_city(world)
@@ -740,6 +744,20 @@ func _drop_old_world() -> void:
 		_old_world.name = "WorldOld"  # nowe miasto może powstać, zanim to zniknie - nazwa "World" wolna
 		_old_world.queue_free()
 	_old_world = null
+
+
+## Nocna robota z darkwebu: ciemne miasto i HeistSession zamiast zwykłego zlecenia ("World/Job").
+func _start_heist(pc: JobComputer, job: Dictionary) -> void:
+	Night.begin(self, world)
+	var heist := HeistSession.new()
+	heist.name = "Job"
+	heist.setup(job, world.pickup_house)
+	var loot := LootTracker.new()
+	loot.name = "Loot"
+	loot.setup(world.pickup_house.loot)
+	heist.add_child(loot)
+	world.add_child(heist)
+	pc.heist = heist
 
 
 func _start_session(pc: JobComputer, job: Dictionary) -> void:
@@ -784,7 +802,7 @@ func _start_session(pc: JobComputer, job: Dictionary) -> void:
 	road.name = "Road"
 	session.add_child(road)
 	# Trefny towar: radiowozy ("World/Job/Police").
-	if job.get("contraband", false):
+	if job.get("contraband", false) or Company.heat > 0:      # po głośnej nocy drogówka patrzy na wasze busy
 		var police := PoliceWatch.new()
 		police.name = "Police"
 		session.add_child(police)

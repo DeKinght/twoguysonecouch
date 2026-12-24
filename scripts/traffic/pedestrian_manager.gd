@@ -322,7 +322,7 @@ func _despawn(id: int) -> void:
 ## Ilu pieszych naraz: pełny limit z ustawień, gdy ktoś jest w śródmieściu (wieżowce, sklepy),
 ## mniej na przedmieściach, a najmniej, gdy wszyscy są w dzielnicy przemysłowej.
 func _limit() -> int:
-	var full: int = Settings.pedestrians()
+	var full: int = roundi(Settings.pedestrians() * (0.3 if Night.active else 1.0))
 	var share: float = INDUSTRY_SHARE
 	for v: Array in traffic._views:
 		var e: Vector3 = v[0]

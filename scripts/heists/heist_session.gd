@@ -1,0 +1,552 @@
+class_name HeistSession
+extends Node
+## Trwające włamanie ("World/Job"): noc, hałas, domownicy, zamki, sejf, policja i rozliczenie. Zastępuje JobSession, więc nic
+## ze zwykłych zleceń (czas, kontury, klient) tu nie działa. Buduje go hq_level.gd, kończy JobComputer.
+##
+##   HAŁAS: każdy dźwięk (upuszczony mebel, bieg, łom, dzwon...) trafia do HeistSession.noise(). Słyszą go domownicy (HomeOwner) -
+##   tym gorzej, im dalej stoją i im więcej ścian po drodze. Pasek w HUD-ie to czujność tego, kto słyszy najlepiej.
+##   PRZYKRYWKA: ekipa w kaskach wygląda jak tragarze. Zaskoczony domownik najpierw pyta - dobra wymówka odsyła go do łóżka.
+##   POLICJA: po telefonie (HomeOwner) albo alarmie jedzie HeistPolice.
+##   ŁUP: liczy się wszystko, co na koniec stoi w Siedzibie, leży w busie albo w kieszeniach.
+
+signal changed
+
+const NOISE_NAMES_GAP: float = 0.25
+const RUN_SPEED: float = 4.9          ## szybciej [m/s] = tupanie
+const PLAYER_TICK: float = 0.25
+const NEAR: float = 26.0              ## dalej od domu nikt nic nie słyszy
+const BAIL: int = 600                 ## kaucja za każdego skutego
+
+static var live: HeistSession
+
+var job: Dictionary = {}
+var house: JobHouse
+var target: Dictionary = {}
+var nav: HouseNav
+var owners: Array[HomeOwner] = []
+var spots: Array[HeistSpot] = []
+var police: HeistPolice
+var work: HeistWork
+
+## Stan u wszystkich (rozsyła host).
+var alert: float = 0.0                 ## czujność najlepiej słyszącego 0..1
+var last_noise: String = ""
+var noise_flash: float = 0.0
+var has_key: bool = false
+var unlocked: Dictionary = {}          ## nazwa drzwi -> true
+var cuffed: Dictionary = {}            ## peer -> true
+var face_seen: bool = false            ## domownik widział was bez kominiarki
+var phone_cut: bool = false
+var haul_value: int = 0
+var haul_count: int = 0
+var prize_in: bool = false
+var time: float = 0.0
+## Host: co się działo (nagłówek w gazecie): nazwa -> liczba.
+var events: Dictionary = {}
+
+var _tick: float = 0.0
+var _count_t: float = 0.0
+var _name_t: float = 0.0
+var _pos: Dictionary = {}
+var _was_down: Dictionary = {}
+var _entered: bool = false
+var _furn_t: float = 0.0
+var _box := AABB()
+
+
+func setup(job_data: Dictionary, pickup: JobHouse) -> void:
+	job = job_data
+	house = pickup
+	target = HeistCatalog.target(job)
+
+
+func _enter_tree() -> void:
+	add_to_group("job")
+	live = self
+
+
+func _exit_tree() -> void:
+	if live == self:
+		live = null
+	if nav != null:
+		nav.free_rids()
+	for peer: int in cuffed:
+		var pl := Net.get_player(peer)
+		if pl != null:
+			pl.set_cuffed(false)
+
+
+func _ready() -> void:
+	_lock_doors()
+	_build_spots()
+	work = HeistWork.new()
+	work.name = "Work"
+	work.session = self
+	add_child(work)
+	police = HeistPolice.new()
+	police.name = "Cops"
+	police.session = self
+	add_child(police)
+	for i in (target["owners"] as Array).size():
+		var o := HomeOwner.new()
+		o.name = "Owner%d" % i
+		o.session = self
+		o.index = i
+		o.info = target["owners"][i]
+		owners.append(o)
+		add_child(o)
+	Night.house_lights_off(house)
+	Night.porch_light(house, target)
+	_snap_spots()
+	if multiplayer.is_server():
+		_host_init()
+
+
+## Skrzynka i panel wiszą na najbliższej ścianie za plecami (w katalogu są tylko z grubsza).
+func _snap_spots() -> void:
+	for i in 2:
+		await get_tree().physics_frame
+	for s: HeistSpot in spots:
+		if not s.kind in ["telefon", "alarm"] or not is_instance_valid(s) or not s.is_inside_tree():
+			continue
+		var back: Vector3 = -s.global_basis.z
+		var q := PhysicsRayQueryParameters3D.create(s.global_position, s.global_position + back * 2.0, 1)
+		var hit: Dictionary = s.get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			s.global_position = hit["position"] + (hit["normal"] as Vector3) * 0.004
+
+
+## Siatka do chodzenia (z kawałkiem ulicy - dla policji), potem domownicy kładą się spać.
+func _host_init() -> void:
+	for i in 3:
+		await get_tree().physics_frame
+	while is_inside_tree() and (PedestrianManager.instance == null or not PedestrianManager.instance._graph_ready):
+		await get_tree().physics_frame
+	if not is_inside_tree():
+		return
+	nav = HouseNav.new()
+	nav.build(house, true)
+	for i in 120:
+		if nav.synced():
+			break
+		await get_tree().physics_frame
+	if not is_inside_tree():
+		return
+	nav.refresh_furniture()
+	for o: HomeOwner in owners:
+		o.host_start()
+
+
+# --- Drzwi i miejsca -------------------------------------------------------------------------------
+
+func _lock_doors() -> void:
+	for door_name: String in target["doors"]:
+		var door := house.find_child(door_name, true, false) as Door
+		if door != null:
+			door.lock = HeistLock.new()
+			door.lock.name = "Lock"
+			door.lock.session = self
+			door.lock.door = door
+			door.lock.padlock = door_name == String(target.get("padlock", ""))
+			door.add_child(door.lock)
+
+
+func _build_spots() -> void:
+	var keys: Array = target["keys"]
+	for i in keys.size():
+		_spot(String(keys[i][0]), Vector3(keys[i][1], keys[i][2], keys[i][3]), 180.0 if float(keys[i][3]) < 0.0 else 0.0, i == int(job["key"]))
+	if not (target["phone"] as Array).is_empty():
+		var p: Array = target["phone"]
+		_spot("telefon", Vector3(p[0], p[1], p[2]), p[3])
+	if not (target.get("alarm", []) as Array).is_empty():
+		var a: Array = target["alarm"]
+		_spot("alarm", Vector3(a[0], a[1], a[2]), a[3])
+
+
+func _spot(kind: String, at: Vector3, yaw: float, lucky: bool = false) -> void:
+	var s := HeistSpot.new()
+	s.name = "Spot%d" % spots.size()
+	s.session = self
+	s.kind = kind
+	s.lucky = lucky
+	spots.append(s)
+	house.add_child(s)
+	s.position = at
+	s.rotation.y = deg_to_rad(yaw)
+
+
+func spot_of(kind: String) -> HeistSpot:
+	for s: HeistSpot in spots:
+		if s.kind == kind:
+			return s
+	return null
+
+
+func safe() -> HeistSafe:
+	return house.get_node_or_null("Sejf") as HeistSafe
+
+
+## Punkt w środku domu (bez ogródka).
+func inside(p: Vector3) -> bool:
+	if _box.size == Vector3.ZERO:
+		_box = house.room_bounds().grow(0.15)
+	return _box.has_point(house.to_local(p) + Vector3.UP * 0.6)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_face() -> void:
+	face_seen = true      # ktoś widział twarze
+
+
+# --- Hałas -----------------------------------------------------------------------------------------
+
+## Wołane skądkolwiek (tylko host coś z tym robi). loud: 0.05 skrzypnięcie, 0.3 upuszczone krzesło, 1.0 dzwon nad uchem.
+static func noise(at: Vector3, loud: float, why: String) -> void:
+	if live != null and live.is_inside_tree() and live.multiplayer.is_server():
+		live._hear(at, loud, why)
+
+
+func _hear(at: Vector3, loud: float, why: String) -> void:
+	if at.distance_to(house.global_position) > NEAR or loud <= 0.0:
+		return
+	var heard: float = 0.0
+	for o: HomeOwner in owners:
+		heard = maxf(heard, o.hear(at, loud, why))
+	if heard > 0.02 and (_name_t <= 0.0 or heard > 0.15):
+		_name_t = NOISE_NAMES_GAP
+		_send("_rpc_noise", [why, heard])
+
+
+@rpc("authority", "call_local", "unreliable")
+func _rpc_noise(why: String, heard: float) -> void:
+	last_noise = why
+	noise_flash = maxf(noise_flash, clampf(heard * 3.0, 0.25, 1.0))
+
+
+## Host: tupanie, skoki i gleby graczy.
+func _listen_to_players() -> void:
+	for peer: int in Net.players:
+		var pl := Net.get_player(peer)
+		if pl == null or pl.vehicle != null:
+			_pos.erase(peer)
+			continue
+		var p: Vector3 = pl.global_position
+		var before: Vector3 = _pos.get(peer, p)
+		_pos[peer] = p
+		var v: Vector3 = (p - before) / PLAYER_TICK
+		var speed: float = Vector2(v.x, v.z).length()
+		var inside: bool = inside(p)
+		var down: bool = pl.is_down()
+		if down and not _was_down.get(peer, false):
+			_hear(p, 0.30, "ktoś się wywrócił")
+		elif speed > RUN_SPEED and speed < 12.0 and inside:
+			_hear(p, 0.055, "tupanie")
+		elif v.y < -5.5:
+			_hear(p, 0.12, "skok")
+		_was_down[peer] = down
+		if inside and not _entered:
+			_entered = true
+			_send("_rpc_entered", [])
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_entered() -> void:
+	_entered = true
+	get_tree().call_group("hud", "show_alert", "Jesteście w środku. Kucajcie, nie biegajcie i nic nie upuśćcie.", "CartoonYellow")
+
+
+# --- Co klatkę --------------------------------------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	time += delta
+	noise_flash = maxf(0.0, noise_flash - delta * 0.8)
+	_name_t -= delta
+	_count_t -= delta
+	if _count_t <= 0.0:
+		_count_t = 0.5
+		_count_haul()
+	if not multiplayer.is_server():
+		return
+	_furn_t -= delta
+	if _furn_t <= 0.0 and nav != null:
+		_furn_t = 2.0
+		nav.refresh_furniture()
+	_tick -= delta
+	if _tick > 0.0:
+		return
+	_tick = PLAYER_TICK
+	_listen_to_players()
+	_watch_falls()
+	var top: float = 0.0
+	for o: HomeOwner in owners:
+		top = maxf(top, o.shown_alert())
+	if absf(top - alert) > 0.004:
+		alert = top
+		if not multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+			_rpc_alert.rpc(top)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _rpc_alert(a: float) -> void:
+	alert = a
+
+
+## Skuty i leżący: kieszenie wysypuje LootTracker, tu tylko pilnujemy, żeby wszyscy skuci = wpadka.
+func _watch_falls() -> void:
+	if cuffed.is_empty():
+		return
+	for peer: int in Net.players:
+		if not cuffed.has(peer):
+			return
+	bust()
+
+
+## Rzeczy (meble, sprzęt, drobiazgi), które na koniec będą wasze.
+func haul() -> Array[Grabbable]:
+	var out: Array[Grabbable] = []
+	if house == null or not is_instance_valid(house):
+		return out
+	for entry: Variant in house.items:
+		if not is_instance_valid(entry) or (entry as Grabbable)._destroyed:
+			continue
+		var it := entry as Grabbable
+		if it.pocket_of != 0 or _is_ours(it.global_position):
+			out.append(it)
+	return out
+
+
+func _is_ours(p: Vector3) -> bool:
+	if WorldGenerator.HQ_RECT.grow(1.0).has_point(Vector2(p.x, p.z)):
+		return true
+	for node: Node in get_tree().get_nodes_in_group("vehicles"):
+		if node is Van and (node as Van).is_in_cargo(p):
+			return true
+	return false
+
+
+static func price_of(it: Grabbable) -> int:
+	if it.loot != "":
+		return LootCatalog.fence_price(it.loot, roundi(it.value))
+	return HeistCatalog.sale_price(String(it.get_meta("kind", "")), roundi(it.value))
+
+
+func _count_haul() -> void:
+	haul_value = 0
+	haul_count = 0
+	prize_in = false
+	for it: Grabbable in haul():
+		haul_value += price_of(it)
+		haul_count += 1
+		if String(it.name) == String((job["prize"] as Dictionary).get("node", "")):
+			prize_in = true
+			haul_value += int(job["prize"]["pay"])
+	if multiplayer.is_server() and not events.has("kidnapped"):
+		for o: HomeOwner in owners:
+			if o.sleeping() and o.bed != null and is_instance_valid(o.bed) and _is_ours(o.bed.global_position):
+				note("kidnapped")
+				alert_all("%s śpi dalej. W waszym busie." % o.info["name"], "CartoonGreen")
+	changed.emit()
+
+
+## Rzeczy w busie (PoliceWatch patrzy, czy coś wieziecie).
+func live_items() -> Array[Grabbable]:
+	return haul()
+
+
+func fine_base() -> int:
+	return maxi(haul_value * 2, 2000)
+
+
+func note(event: String, amount: int = 1) -> void:
+	events[event] = int(events.get(event, 0)) + amount
+
+
+func alert_all(text: String, style: String = "CartoonYellow") -> void:
+	_send("_rpc_alert_text", [text, style])
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_alert_text(text: String, style: String) -> void:
+	get_tree().call_group("hud", "show_alert", text, style)
+
+
+func _send(method: String, args: Array) -> void:
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		callv(method, args)
+	else:
+		callv("rpc", [method] + args)
+
+
+# --- Prośby graczy (HeistWork) -> host -----------------------------------------------------------------
+
+func request(what: String, node_path: NodePath, args: Array = []) -> void:
+	if multiplayer.is_server():
+		_serve(multiplayer.get_unique_id(), what, node_path, args)
+	else:
+		_rpc_request.rpc_id(1, what, node_path, args)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request(what: String, node_path: NodePath, args: Array) -> void:
+	if multiplayer.is_server():
+		_serve(multiplayer.get_remote_sender_id(), what, node_path, args)
+
+
+func _serve(peer: int, what: String, node_path: NodePath, args: Array) -> void:
+	var who := Net.get_player(peer)
+	if who == null or cuffed.has(peer):
+		return
+	var node: Node = get_node_or_null(node_path)
+	if node is Node3D and who.global_position.distance_to((node as Node3D).global_position) > 5.0:
+		return
+	match what:
+		"unlock":       # [czym]
+			if node is HeistLock:
+				(node as HeistLock).server_open(String(args[0]))
+		"fumble":       # wytrych się omsknął
+			_hear(who.global_position + Vector3.UP, 0.07, "zgrzyt wytrycha")
+		"spot":
+			if node is HeistSpot:
+				(node as HeistSpot).server_use(who, String(args[0]))
+		"safe":
+			if node is HeistSafe:
+				(node as HeistSafe).server_use(who, String(args[0]))
+		"free":
+			server_free(int(args[0]))
+
+
+## Klucz znaleziony: otwiera wszystkie drzwi na dwór.
+func server_got_key(who: Player) -> void:
+	_send("_rpc_key", [])
+	alert_all("%s ma klucz! Otwiera wszystkie drzwi po cichu." % Net.get_player_name(who.get_multiplayer_authority()), "CartoonGreen")
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_key() -> void:
+	has_key = true
+
+
+func server_phone_cut() -> void:
+	_send("_rpc_phone_cut", [])
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_phone_cut() -> void:
+	phone_cut = true
+
+
+# --- Kajdanki --------------------------------------------------------------------------------------------
+
+func server_cuff(peer: int) -> void:
+	if cuffed.has(peer):
+		return
+	note("cuffed")
+	var tracker := LootTracker.of(get_tree())
+	if tracker != null and tracker.count_of(peer) > 0:
+		tracker.server_spill(peer)
+	_send("_rpc_cuff", [peer, true])
+	alert_all("%s w kajdankach! Kumpel może to otworzyć (przytrzymaj %s)." % [Net.get_player_name(peer), Settings.event_text("interact")], "CartoonRed")
+
+
+func server_free(peer: int) -> void:
+	if cuffed.has(peer):
+		_send("_rpc_cuff", [peer, false])
+		alert_all("%s znowu na wolności!" % Net.get_player_name(peer), "CartoonGreen")
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_cuff(peer: int, on: bool) -> void:
+	if on:
+		cuffed[peer] = true
+	else:
+		cuffed.erase(peer)
+	var pl := Net.get_player(peer)
+	if pl != null:
+		pl.set_cuffed(on)
+
+
+var _busted: bool = false
+
+
+## Wszyscy skuci: koniec roboty, noc na komisariacie.
+func bust() -> void:
+	if _busted:
+		return
+	_busted = true
+	alert_all("WSZYSCY W KAJDANKACH! Noc na komisariacie.", "CartoonRed")
+	await get_tree().create_timer(3.0).timeout
+	var pc := get_tree().get_first_node_in_group("job_computer") as JobComputer
+	if is_inside_tree() and pc != null:
+		pc.server_heist_over(true)
+
+
+# --- Rozliczenie (host) --------------------------------------------------------------------------------------
+
+## busted: wszyscy złapani - łup przepada. Zwraca dane dla SummaryScreen i dopisuje wszystko do firmy.
+func server_settle(busted: bool) -> Dictionary:
+	var lines: Array = []
+	var cash: int = 0
+	var hideout: Array = []
+	var prize_name: String = String((job["prize"] as Dictionary).get("node", ""))
+	var got_prize: bool = false
+	var rows: Dictionary = {}
+	var taken: Array[Grabbable] = [] if busted else haul()
+	for it: Grabbable in taken:
+		if String(it.name) == prize_name:
+			got_prize = true
+			continue
+		if it.loot != "" and LootCatalog.is_cash(it.loot):
+			cash += roundi(it.value)
+			continue
+		var price: int = price_of(it)
+		var cat: String = String(LootCatalog.info(it.loot).get("fence", "Meble")) if it.loot != "" else HeistCatalog.category(String(it.get_meta("kind", "")))
+		hideout.append({"name": it.item_name, "kind": it.loot, "value": roundi(it.value), "price": price})
+		rows[cat] = [int((rows.get(cat, [0, 0]) as Array)[0]) + 1, int((rows.get(cat, [0, 0]) as Array)[1]) + price]
+	if cash > 0:
+		lines.append(["Gotówka", cash])
+	var pay: int = 0
+	if got_prize:
+		pay = int(job["prize"]["pay"])
+		lines.append(["Zleceniodawca: %s" % job["prize"]["text"], pay])
+	for cat: String in rows:
+		lines.append(["Do pasera: %s (%d szt.)" % [cat.to_lower(), rows[cat][0]], rows[cat][1]])
+	var bail: int = 0
+	for peer: int in cuffed:
+		bail += BAIL
+	if bail > 0:
+		lines.append(["Kaucja (%d os.)" % cuffed.size(), -bail])
+	var fined: int = police.fined
+	if fined > 0:
+		lines.append(["Łapówka dla drogówki", -fined])
+	if lines.is_empty():
+		lines.append(["Puste ręce", 0])
+	var total: int = cash + pay - bail - fined
+	for h: Dictionary in hideout:
+		total += int(h["price"])
+	Company.server_heist_result({"cash": cash + pay, "hideout": hideout, "bail": bail + fined, "ok": not busted and (got_prize or taken.size() >= 3), "prize": got_prize,
+			"heat": (1 if police.called else 0) + (1 if face_seen else 0) + (1 if busted else 0)})
+	return {"heist": true, "title": "Wpadka!" if busted else ("Robota stulecia" if got_prize and events.is_empty() else "Robota skończona"), "headline": _headline(busted, got_prize, taken),
+			"lines": lines, "total_pay": total, "prize": got_prize, "count": taken.size(), "delivered": taken.size(), "total": taken.size(), "placed": 0}
+
+
+## Nagłówek porannej gazety.
+func _headline(busted: bool, got_prize: bool, taken: Array[Grabbable]) -> String:
+	var who: String = String((target["owners"][0] as Dictionary)["name"])
+	var bed: bool = taken.any(func(it: Grabbable) -> bool: return String(it.get_meta("kind", "")).begins_with("m_lozko"))
+	if busted:
+		return "TRAGARZE W ARESZCIE. „My tylko nieśliśmy kanapę”"
+	if int(events.get("kidnapped", 0)) > 0 and bed:
+		return "SKRADZIONO ŁÓŻKO. RAZEM Z WŁAŚCICIELKĄ. „Wyspałam się jak nigdy”"
+	if int(events.get("bluffed", 0)) > 0:
+		return "%s: „MÓWILI, ŻE TO PRZEPROWADZKA. BARDZO MILI”" % who.to_upper()
+	if int(events.get("cuffed", 0)) > 0:
+		return "ZŁODZIEJE UCIEKLI POLICJI. JEDEN MIAŁ KAJDANKI GRATIS"
+	if police.called:
+		return "POŚCIG ZA BUSEM Z MEBLAMI. Lodówka nadal poszukiwana"
+	if taken.size() >= 12:
+		return "DOM ZNIKNĄŁ W JEDNĄ NOC. Zostały ściany i krasnal"
+	if got_prize:
+		return "IDEALNE WŁAMANIE. %s zauważyła dopiero przy śniadaniu" % who
+	if taken.is_empty():
+		return "NOC MINĘŁA SPOKOJNIE. Aż za spokojnie"
+	return "TAJEMNICZE BRAKI NA OSIEDLU. Policja szuka ludzi w kaskach"
