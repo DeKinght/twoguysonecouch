@@ -93,6 +93,16 @@ func _ready() -> void:
 	var pd: Pedestrian = o.ped()
 	_check("leży na łóżku (%.2f m)" % pd.global_position.distance_to(o.bed.global_position), pd.rest_on == o.bed and pd.global_position.distance_to(o.bed.global_position) < 1.6)
 	_places()
+	for ow: HomeOwner in heist.owners:
+		var side: Vector3 = ow._side_of_bed()
+		var row: Array = []
+		for n: String in heist.target["doors"]:
+			row.append(heist.nav.path_length(side, heist.nav.closest((heist.house.find_child(n, true, false) as Node3D).global_position)))
+		var ring: Array = []
+		for k in 8:
+			var q: Vector3 = heist.nav.closest(ow.bed.global_position + Vector3(1.6, -0.3, 0).rotated(Vector3.UP, TAU * k / 8.0))
+			ring.append("%s %.1f" % [heist.house.to_local(q).snappedf(0.01), heist.nav.path_length(side, q)])
+		print("  start: wstaje %s, łóżko %s wymiar %s, trasy do drzwi %s, wokół %s" % [heist.house.to_local(side), heist.house.to_local(ow.bed.global_position), ow.bed.size, row, ring])
 	for s: HeistSpot in heist.spots:
 		if s.kind == "alarm":
 			await _alarm(s)
@@ -289,10 +299,14 @@ func _chase(o: HomeOwner) -> void:
 		if o.state == HomeOwner.LOOK:
 			_face(o, me, 2.0)
 		return o.state == HomeOwner.CHASE, 6.0)
+	print("  start: domownik %s, gracz %s, łóżko %s" % [heist.house.to_local(o.ped().global_position), heist.house.to_local(me.global_position), heist.house.to_local(o.bed.global_position)])
 	_check("kominiarka = pościg bez pytania", o.state == HomeOwner.CHASE)
 	me._down_timer = 0.0
 	var hit: bool = await _until(func() -> bool: return int(heist.events.get("slapped", 0)) > 0, 14.0)
 	_check("dogonił i strzelił kapciem", hit)
+	if not hit:
+		var pd: Pedestrian = o.ped()
+		print("  dzieli %.2f m, domownik %s, gracz %s, trasa %s, idzie %s, tempo %.2f" % [pd.global_position.distance_to(me.global_position), heist.house.to_local(pd.global_position), heist.house.to_local(me.global_position), heist.nav.path(heist.nav.closest(pd.global_position), heist.nav.closest(me.global_position)).size(), o._walk.moving, pd.vel.length()])
 	me._down_timer = 0.0
 	me.global_position = heist.house.global_position + Vector3(0, 60, 0)
 	var calling: bool = await _until(func() -> bool: return o.state == HomeOwner.CALL, 25.0)

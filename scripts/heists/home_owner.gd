@@ -152,14 +152,28 @@ func host_start() -> void:
 	_go(PATROL if info.has("post") else SLEEP)
 
 
+## Miejsce obok łóżka, z którego da się wyjść z pokoju (siatka ma też wysepki pod meblami i na nich).
 func _side_of_bed() -> Vector3:
-	for off: Vector3 in [Vector3(1.3, 0, 0.3), Vector3(-1.3, 0, 0.3), Vector3(0, 0, 1.6)]:
-		var p: Vector3 = bed.global_transform * off
-		p.y = bed.global_position.y - bed.size.y * 0.5 + 0.1
-		var q: Vector3 = session.nav.closest(p)
-		if q.distance_to(p) < 0.7:
-			return q
-	return session.nav.closest(bed.global_position)
+	var half: Vector3 = bed.size * 0.5
+	var floor_y: float = bed.global_position.y - half.y + 0.1
+	var out: Vector3 = session.nav.closest((session.house.find_child(String((session.target["doors"] as Array)[0]), true, false) as Node3D).global_position)
+	var best: Vector3 = session.nav.closest(bed.global_position)
+	var bd: float = INF
+	for ring: float in [0.45, 0.8, 1.3]:
+		for side: Vector3 in [Vector3(1, 0, 0.3), Vector3(-1, 0, 0.3), Vector3(1, 0, 0.8), Vector3(-1, 0, 0.8), Vector3(0, 0, 1), Vector3(0.6, 0, 1), Vector3(-0.6, 0, 1), Vector3(1, 0, -0.5), Vector3(-1, 0, -0.5), Vector3(0, 0, -1)]:
+			var p: Vector3 = bed.global_transform * (side * Vector3(half.x, 0, half.z) + side.sign() * ring * Vector3(float(absf(side.x) == 1.0), 0, float(absf(side.z) == 1.0)))
+			p.y = floor_y
+			var q: Vector3 = session.nav.closest(p)
+			var l: Vector3 = bed.global_transform.affine_inverse() * q
+			if absf(q.y - floor_y) > 0.6 or absf(l.x) < half.x + 0.12 and absf(l.z) < half.z + 0.12:
+				continue
+			var d: float = q.distance_to(p) + ring * 0.5
+			if d < bd and session.nav.path_length(q, out) < INF:
+				bd = d
+				best = q
+		if bd < 0.7:
+			break
+	return best
 
 
 func _go(s: int, seconds: float = 0.0, who: int = 0) -> void:
@@ -313,6 +327,8 @@ func _spare(pd: Pedestrian, at: Vector3) -> void:
 		if not is_instance_valid(pd):
 			return
 		for it: PhysicsBody3D in pd.get_collision_exceptions():
+			if it == null:
+				continue
 			pd.remove_collision_exception_with(it)
 			it.remove_collision_exception_with(pd))
 
@@ -327,6 +343,7 @@ func _wake(pd: Pedestrian) -> void:
 	alert = 0.5
 	_go(LOOK)
 	_spare(pd, at)
+	pd.rest(null)            # od razu, bo leżący wraca co klatkę na łóżko
 	pd.global_position = at
 	pd._ground_y = at.y
 	pd.vel = Vector3.ZERO
