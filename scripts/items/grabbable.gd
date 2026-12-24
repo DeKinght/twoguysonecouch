@@ -153,6 +153,10 @@ var _solid_tick: int = -10
 var _no_hit_until: float = -10.0  ## do tej chwili zderzenia nie niszczą (po odłożeniu przez przechodnia)
 var _carry_layers: Vector2i = Vector2i(-1, -1)  ## warstwa/maska sprzed niesienia
 var _last_release_time: float = -10.0
+## Drobiazg w szufladzie (Storage): jedzie z nią, a bierze się go dopiero z otwartej.
+var stowed: Storage = null
+var stow_part: int = 0
+var _stow_yaw: float = 0.0
 var _destroyed: bool = false
 var _in_cargo: bool = false
 var _roof: Node = null   ## dom, pod którego dachem stoi rzecz (JobHouse._roof_items)
@@ -221,6 +225,11 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
+	if stowed != null:
+		if is_instance_valid(stowed) and (multiplayer.is_server() or not touched):
+			_follow_drawer()
+			return
+		_leave_drawer()
 	if carrier != null:
 		if is_instance_valid(carrier):
 			_follow_carrier(delta)
@@ -306,6 +315,59 @@ func _client_follow(t: float) -> void:
 	_ride_at.origin = _ride_at.origin.lerp(net_position, t)
 	_ride_at.basis = Basis(_ride_at.basis.get_rotation_quaternion().slerp(net_rotation, t))
 	global_transform = base * _ride_at
+
+
+## Chowa rzecz w części `part` mebla (u każdego gracza, zaraz po wstawieniu do sceny).
+func stow(storage: Storage, part: int, yaw: float) -> void:
+	stowed = storage
+	stow_part = part
+	_stow_yaw = yaw
+	add_to_group("stowed")
+	collision_layer = 0
+	collision_mask = 0
+	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	freeze = true
+	_follow_drawer()
+
+
+func _follow_drawer() -> void:
+	var at: Transform3D = stowed.spot(stow_part)
+	var lying: bool = stowed.parts[stow_part].drawer and size.y > 0.13      # miś w szufladzie leży na plecach
+	at.origin += at.basis.y * ((size.z if lying else size.y) * 0.5 + 0.004)
+	at.basis = at.basis * Basis(Vector3.UP, _stow_yaw)
+	if lying:
+		at.basis = at.basis * Basis(Vector3.RIGHT, -PI * 0.5)
+	global_transform = at
+	net_position = at.origin
+	net_rotation = at.basis.get_rotation_quaternion()
+	net_ride = 0
+	visible = stowed.parts[stow_part].k > 0.05
+
+
+## Host: ktoś bierze rzecz z szuflady albo wypada ona z przechylonego mebla. Staje przed frontem, żeby nie utknęła w kolizji.
+func server_unstow() -> void:
+	if stowed == null:
+		return
+	if is_instance_valid(stowed):
+		var part: Storage.Part = stowed.parts[stow_part]
+		var at: Transform3D = stowed.spot(stow_part, maxf(size.x, size.z) * 0.5 + (0.10 if part.drawer else 0.28))
+		at.origin += Vector3.UP * (size.y * 0.5 + 0.05)
+		at.basis = at.basis * Basis(Vector3.UP, _stow_yaw)
+		global_transform = at
+	touched = true
+	_leave_drawer()
+	freeze = false
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	_no_hit_until = Time.get_ticks_msec() / 1000.0 + 0.5
+
+
+func _leave_drawer() -> void:
+	stowed = null
+	remove_from_group("stowed")
+	visible = true
+	collision_layer = 4
+	collision_mask = 7 | ITEM_BARRIER_LAYER | Pedestrian.CLIENT_LAYER | Door.OPEN_LAYER
 
 
 ## Ktoś podnosi przedmiot (null = puszcza): Node3D z begin_carry / end_carry / carry_transform. Na hoście:
@@ -498,6 +560,7 @@ func rpc_push(impulse: Vector3) -> void:
 func _server_begin_hold(peer_id: int, local_point: Vector3, target: Vector3) -> void:
 	if _destroyed or (gear != null and gear.drying()):
 		return
+	server_unstow()
 	if freeze:
 		freeze = false  # zerwany ze ściany / sufitu
 	touched = true
@@ -1171,6 +1234,7 @@ func _build_from_model() -> void:
 			shape.shape = collision_box
 		add_child(shape)
 
+	Storage.attach(self, visual)
 	_overlay = StandardMaterial3D.new()
 	_overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

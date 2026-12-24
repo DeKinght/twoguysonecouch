@@ -44,6 +44,8 @@ func setup(loot_items: Array[Grabbable]) -> void:
 
 ## Jak daleko [m] łup jest od miejsca, gdzie leżał.
 func moved(item: Grabbable) -> float:
+	if item.stowed != null:
+		return 0.0      # jedzie w szufladzie razem z meblem
 	var p0: Vector3 = _start.get(String(item.name), item.global_position)
 	return p0.distance_to(item.global_position)
 
@@ -66,7 +68,8 @@ func find_item(item_name: String) -> Grabbable:
 ## Rzecz z kieszeni, którą można teraz chować (cała, nikt jej nie trzyma).
 static func can_pocket(item: Grabbable) -> bool:
 	return item != null and is_instance_valid(item) and not item._destroyed and item.loot != "" \
-			and LootCatalog.is_pocket(item.loot) and item.holder_count == 0 and item.carrier == null
+			and LootCatalog.is_pocket(item.loot) and item.holder_count == 0 and item.carrier == null \
+			and (item.stowed == null or item.visible)
 
 
 # --- Kieszeń ---------------------------------------------------------------------------------
@@ -137,6 +140,9 @@ func server_settle(client: Dictionary, in_base: Callable) -> Dictionary:
 	if not outcome.is_empty():
 		return outcome
 	var taken: Array[Dictionary] = []
+	var returned: Array = []      # oddane klientowi w nowym domu
+	var reward: int = 0
+	var session := get_parent() as JobSession
 	for entry: Dictionary in pocketed:
 		taken.append(entry)
 	for it in items:
@@ -144,6 +150,10 @@ func server_settle(client: Dictionary, in_base: Callable) -> Dictionary:
 			continue
 		var item := it as Grabbable
 		if item._destroyed:
+			continue
+		if session != null and session.holds_loot(item):
+			returned.append(item.item_name)
+			reward += LootCatalog.reward(item.loot, roundi(item.value))
 			continue
 		var p: Vector3 = item.global_position
 		var in_van: bool = false
@@ -174,7 +184,7 @@ func server_settle(client: Dictionary, in_base: Callable) -> Dictionary:
 			hideout.append({"name": t["name"], "kind": t["kind"], "value": int(t["value"]),
 					"price": LootCatalog.fence_price(t["kind"], int(t["value"]))})
 	outcome = {"taken": taken.size(), "cash": cash, "hideout": hideout, "found": found, "fine": fine,
-			"caught": caught}
+			"caught": caught, "returned": returned, "reward": reward}
 	return outcome
 
 

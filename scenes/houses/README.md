@@ -103,3 +103,14 @@ Zasady: wystrój wisi albo leży płasko (nie blokuje drogi i nie udaje rzeczy d
 
 Sprawdzanie: `house_toy_check` (czy zabawki da się dosięgnąć i użyć), `house_door_check`, `house_step_check`, `house_nav_check`,
 `house_items_check`; oglądanie: `interior_tour` (wszystkie pokoje z oczu gracza) i `toy_view`.
+
+## Szuflady, szafki i drobiazgi
+
+- Ruchome części robią w generatorach `fittings.drawer` i `fittings.leaf` (osobne siatki `Szuflada_*`, `Drzwiczki_*`), pusty
+  korpus z półkami `fittings.hollow`, zawartość `fittings.stuff`. W grze otwiera je `scripts/houses/storage.gd` (E).
+  Nowy mebel z szufladami trzeba dopisać do `Storage.MODELS`.
+- Co leży w środku i na blatach, losuje `LootCatalog.roll`: coś cennego trafia się w około połowie zleceń (`THEFT_CHANCE`),
+  pamiątki (album, szczęka, pilot, klucze, miś) leżą w szufladach. Odwiezione klientowi dają premię, schowane do kieszeni
+  albo wywiezione do Siedziby są łupem. Modele: `lup_*` w `tools/furniture/build.py`,
+  druki na nich (banknot, ekran, etykiety): `tools/textures/loot_art.py`.
+- Sprawdzenie: `res://tools/preview/storage_check.tscn`, zdjęcia: `res://tools/preview/storage_shots.tscn`.

@@ -166,6 +166,13 @@ static func compute_result(job: Dictionary, stats: Dictionary, damage: int, time
 			names.append(String(nm).to_lower())
 		lines.append(["Klient zauważył, że zniknęło: %s (zwrot + kara)" % ", ".join(names), -fine])
 		extra -= fine
+	var honest: int = int(theft.get("reward", 0))
+	if honest > 0:
+		var things: PackedStringArray = []
+		for nm in theft.get("returned", []):
+			things.append(String(nm).to_lower())
+		lines.append(["Oddane drobiazgi: %s" % ", ".join(things), honest])
+		extra += honest
 	var swapped: int = int(stats.get("swapped", 0))
 	if swapped > 0:
 		var swap_fine: int = _r10(float(stats.get("swapped_value", 0.0)) * SWAP_PART)

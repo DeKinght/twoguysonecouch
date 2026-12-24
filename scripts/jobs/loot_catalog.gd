@@ -11,6 +11,9 @@ extends RefCounted
 ##   pocket = false - większe (konsola, szkatułka, whisky, skarbonka): trzeba wynieść w rękach
 ##                    i przywieźć do Siedziby (albo zostawić w aucie) - po zleceniu trafiają do
 ##                    kryjówki, skąd zabiera je paser (Darkweb -> Paser).
+## Część rzeczy leży w szufladach i szafkach (Storage, pole "in"). Pamiątki (keep = true: album, sztuczna szczęka, pilot...)
+## to przede wszystkim rzeczy do przeniesienia: odwiezione do nowego domu dają premię za uczciwość (reward), a kto woli,
+## może je podprowadzić. To samo dotyczy każdego innego łupu, tylko premia jest mniejsza.
 ## Po zleceniu klient może się zorientować, że czegoś brakuje (find_chance) - wtedy potrąca
 ## wartość z karą z zapłaty (FOUND_FINE), a łup przepada.
 ##
@@ -20,6 +23,13 @@ extends RefCounted
 
 ## Ile sekund trwa chowanie do kieszeni.
 const POCKET_TIME: float = 3.0
+## W ilu zleceniach w ogóle jest co ukraść.
+const THEFT_CHANCE: float = 0.75
+## Szansa, że łup z listy "small" leży w szufladzie, a nie na wierzchu.
+const DRAWER_CHANCE: float = 0.55
+## Odwieziony klientowi drobiazg: taka część wartości, co najmniej REWARD_MIN.
+const REWARD_PART: float = 0.12
+const REWARD_MIN: int = 20
 ## Klient, który zauważył brak: potrąca wartość rzeczy razy tyle (zwrot + kara).
 const FOUND_FINE: float = 1.25
 ## Klient widział, jak ktoś niesie jego rzecz - przy rozliczeniu sprawdzi ją na pewno z taką szansą.
@@ -36,17 +46,17 @@ const CABINETS: Array[String] = ["komoda", "szafka_nocna", "regal_niski"]
 
 const KINDS: Dictionary = {
 	"cash": {"name": "Plik banknotów", "value": [40, 180], "mass": 0.2, "durability": 400,
-			"pocket": true, "cash": true, "fence": "", "weight": 2.5, "notice": 0.8,
+			"pocket": true, "cash": true, "fence": "", "weight": 2.5, "small": true, "notice": 0.8,
 			"on": ["stol", "stol_okragly", "stolik_kawowy", "biurko", "biurko_narozne", "biurko_drewniane",
 					"komoda", "szafka_nocna", "regal_niski", "szafka_kuchenna", "szafka_rtv"]},
 	"envelope": {"name": "Koperta z kasą", "value": [150, 350], "mass": 0.2, "durability": 400,
-			"pocket": true, "cash": true, "fence": "", "weight": 1.5, "notice": 1.2,
+			"pocket": true, "cash": true, "fence": "", "weight": 1.5, "small": true, "notice": 1.2,
 			"on": ["komoda", "szafka_nocna", "biurko", "biurko_narozne", "biurko_drewniane", "regal_niski"]},
 	"watch": {"name": "Złoty zegarek", "value": [200, 650], "mass": 0.3, "durability": 60,
-			"pocket": true, "cash": false, "fence": "Biżuteria i zegarki", "weight": 1.5, "notice": 1.0,
+			"pocket": true, "cash": false, "fence": "Biżuteria i zegarki", "weight": 1.5, "small": true, "notice": 1.0,
 			"on": ["szafka_nocna", "komoda", "biurko", "biurko_narozne", "biurko_drewniane"]},
 	"phone": {"name": "Smartfon", "value": [300, 900], "mass": 0.3, "durability": 40,
-			"pocket": true, "cash": false, "fence": "Elektronika", "weight": 1.5, "notice": 1.3,
+			"pocket": true, "cash": false, "fence": "Elektronika", "weight": 1.5, "small": true, "notice": 1.3,
 			"on": ["stol", "stol_okragly", "stolik_kawowy", "biurko", "biurko_narozne", "biurko_drewniane",
 					"komoda", "szafka_nocna"]},
 	"jewelry": {"name": "Szkatułka z biżuterią", "value": [300, 850], "mass": 1.2, "durability": 70,
@@ -61,6 +71,16 @@ const KINDS: Dictionary = {
 	"piggy": {"name": "Skarbonka", "value": [30, 120], "mass": 1.3, "durability": 20,
 			"pocket": false, "cash": true, "fence": "", "weight": 0.8, "notice": 0.9,
 			"on": ["komoda", "szafka_nocna", "regal_niski", "biurko", "biurko_drewniane"]},
+	"album": {"name": "Album rodzinny", "value": [60, 140], "mass": 0.8, "durability": 200, "keep": true, "reward": 90,
+			"pocket": true, "cash": false, "fence": "Obrazy i antyki", "weight": 1.2, "notice": 1.8, "small": true, "on": []},
+	"teeth": {"name": "Sztuczna szczęka", "value": [40, 90], "mass": 0.4, "durability": 25, "keep": true, "reward": 80,
+			"pocket": true, "cash": false, "fence": "Obrazy i antyki", "weight": 1.0, "notice": 2.0, "small": true, "on": []},
+	"remote": {"name": "Pilot do wszystkiego", "value": [30, 80], "mass": 0.2, "durability": 80, "keep": true, "reward": 60,
+			"pocket": true, "cash": false, "fence": "Elektronika", "weight": 1.3, "notice": 1.5, "small": true, "on": []},
+	"keys": {"name": "Klucze do niczego", "value": [20, 60], "mass": 0.2, "durability": 400, "keep": true, "reward": 50,
+			"pocket": true, "cash": false, "fence": "Obrazy i antyki", "weight": 1.2, "notice": 1.2, "small": true, "on": []},
+	"teddy": {"name": "Miś Pan Kluska", "value": [40, 100], "mass": 0.3, "durability": 300, "keep": true, "reward": 100,
+			"pocket": true, "cash": false, "fence": "Obrazy i antyki", "weight": 1.0, "notice": 1.9, "small": true, "on": []},
 }
 
 ## Charakter klienta (ClientPersona.TRAITS) -> bazowa szansa, że zauważy brak jednej rzeczy.
@@ -91,6 +111,15 @@ static func fence_price(kind: String, value: int) -> int:
 	return roundi(value * DarkwebCatalog.fence_rate(String(info(kind).get("fence", ""))))
 
 
+static func is_keepsake(kind: String) -> bool:
+	return bool(info(kind).get("keep", false))
+
+
+## Premia, gdy rzecz wróci do klienta w nowym domu.
+static func reward(kind: String, value: int) -> int:
+	return int(info(kind).get("reward", maxi(REWARD_MIN, roundi(value * REWARD_PART / 10.0) * 10)))
+
+
 ## Szansa, że klient po zleceniu zauważy brak tej rzeczy.
 ## seen - widział, jak ktoś ją niesie; caught - przyłapał kogoś na chowaniu do kieszeni.
 static func find_chance(kind: String, trait_id: String, variant: int, seen: bool, caught: bool) -> float:
@@ -104,57 +133,76 @@ static func find_chance(kind: String, trait_id: String, variant: int, seen: bool
 	return clampf(p, 0.0, 0.95)
 
 
-## Losuje łupy do oferty: items = rzeczy z domu klienta (JobBoard - pola node, kind, model,
-## slot), supports = ścieżki slotów, na których coś stoi (tam nic nie kładziemy).
-## Każdy łup: {node, kind, name, value, mass, durability, on (node mebla), off (x, z w -1..1
-## dostępnego blatu), yaw}.
-static func roll(rng: RandomNumberGenerator, items: Array, supports: Dictionary) -> Array[Dictionary]:
+## Losuje drobiazgi do oferty: items = rzeczy z domu klienta (JobBoard - pola node, kind, model, slot), supports = ścieżki
+## slotów, na których coś stoi (tam nic nie kładziemy), kitchen = ile szuflad i drzwiczek ma kuchnia w domu.
+## Każdy: {node, kind, name, value, mass, durability, on (node mebla albo HOUSE), in (numer szuflady, -1 = na blacie),
+## off (x, z w -1..1 dostępnego blatu), yaw}.
+const HOUSE: String = "@dom"
+
+
+static func roll(rng: RandomNumberGenerator, items: Array, supports: Dictionary, kitchen: int = 0) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var free: Array = items.filter(func(it: Dictionary) -> bool:
 		return not supports.has(it["slot"]))
-	if free.is_empty():
-		return out
-	var count: int = 1
-	if rng.randf() < 0.55:
-		count += 1
-	if rng.randf() < 0.2:
-		count += 1
-	var used: Dictionary = {}  # mebel -> true (jeden łup na mebel)
+	var drawers: Array = []             # [node mebla, numer części]
+	for it: Dictionary in items:
+		for i in int(Storage.MODELS.get(String(it["model"]), 0)):
+			drawers.append([it["node"], i])
+	for i in kitchen:
+		drawers.append([HOUSE, i])
+	var used: Dictionary = {}           # mebel -> true (jeden łup na blat)
+	var count: int = 0
+	if rng.randf() < THEFT_CHANCE:
+		count = 1 + int(rng.randf() < 0.55) + int(rng.randf() < 0.2)
 	for i in count:
 		# Pierwszy łup to zwykle gotówka (najczęstsza pokusa), następne - losowo z wagami.
 		# Rzecz, która nie mieści się na żadnym wolnym meblu - losujemy jeszcze raz.
 		var kind: String = ""
 		var spots: Array = []
+		var hidden: bool = false
 		for attempt in 4:
 			kind = _pick_kind(rng, i == 0 and attempt == 0)
+			hidden = not drawers.is_empty() and bool(KINDS[kind].get("small", false)) and rng.randf() < DRAWER_CHANCE
 			spots = free.filter(func(it: Dictionary) -> bool:
 				return not used.has(it["node"]) and String(it["kind"]).trim_prefix("m_") in (KINDS[kind]["on"] as Array) \
 						and _fits(kind, String(it["model"])))
-			if not spots.is_empty():
+			if hidden or not spots.is_empty():
 				break
-		if spots.is_empty():
-			continue
-		var spot: Dictionary = spots[rng.randi_range(0, spots.size() - 1)]
-		used[spot["node"]] = true
-		var k: Dictionary = KINDS[kind]
-		var value: int = roundi(rng.randi_range(int(k["value"][0]), int(k["value"][1])) / 10.0) * 10
-		out.append({
-			"node": "loot_%d" % (out.size() + 1), "kind": kind, "name": k["name"], "value": value,
-			"mass": float(k["mass"]), "durability": float(k["durability"]), "on": spot["node"],
-			"off": Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)),
-			"yaw": rng.randf() * TAU,
-		})
+		if hidden:
+			out.append(_entry(rng, out.size(), kind, drawers.pop_at(rng.randi_range(0, drawers.size() - 1))))
+		elif not spots.is_empty():
+			var spot: Dictionary = spots[rng.randi_range(0, spots.size() - 1)]
+			used[spot["node"]] = true
+			out.append(_entry(rng, out.size(), kind, [spot["node"], -1]))
+	# Pamiątki w szufladach: im więcej szuflad, tym więcej warto zajrzeć.
+	var kinds: Array = KINDS.keys().filter(func(k: String) -> bool: return is_keepsake(k))
+	for i in 3:
+		if drawers.size() >= 2 + i * 3 and rng.randf() < 0.62 - 0.12 * i:
+			var kind: String = kinds.pop_at(rng.randi_range(0, kinds.size() - 1))
+			out.append(_entry(rng, out.size(), kind, drawers.pop_at(rng.randi_range(0, drawers.size() - 1))))
 	return out
+
+
+static func _entry(rng: RandomNumberGenerator, index: int, kind: String, at: Array) -> Dictionary:
+	var k: Dictionary = KINDS[kind]
+	return {
+		"node": "loot_%d" % (index + 1), "kind": kind, "name": k["name"],
+		"value": roundi(rng.randi_range(int(k["value"][0]), int(k["value"][1])) / 10.0) * 10,
+		"mass": float(k["mass"]), "durability": float(k["durability"]), "on": at[0], "in": at[1],
+		"off": Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)),
+		"yaw": rng.randf() * TAU if int(at[1]) < 0 else rng.randf_range(-0.35, 0.35),
+	}
 
 
 static func _pick_kind(rng: RandomNumberGenerator, first: bool) -> String:
 	if first:
 		return "cash" if rng.randf() < 0.65 else ("envelope" if rng.randf() < 0.6 else "piggy")
+	var kinds: Array = KINDS.keys().filter(func(k: String) -> bool: return not is_keepsake(k))
 	var total: float = 0.0
-	for kind: String in KINDS:
+	for kind: String in kinds:
 		total += float(KINDS[kind]["weight"])
 	var r: float = rng.randf() * total
-	for kind: String in KINDS:
+	for kind: String in kinds:
 		r -= float(KINDS[kind]["weight"])
 		if r <= 0.0:
 			return kind

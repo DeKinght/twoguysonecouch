@@ -33,6 +33,7 @@ var _prompt_price: Label
 var _prompt_extra: KeyText
 var _prompt_move: Label  ## plakietka "do przewiezienia"
 var _prompt_care: Label
+var _prompt_steal: Label  ## plakietka "można ukraść"
 var _prompt_shown: bool = false
 var _prompt_last: String = ""
 var _prompt_tween: Tween
@@ -276,6 +277,13 @@ func _build_prompt() -> void:
 	_prompt_care.add_theme_stylebox_override("normal", pill.duplicate())
 	row.add_child(_prompt_care)
 	row.move_child(_prompt_care, _prompt_move.get_index() + 1)
+	_prompt_steal = _prompt_move.duplicate()
+	_prompt_steal.text = "MOŻNA UKRAŚĆ"
+	var steal_pill := pill.duplicate() as StyleBoxFlat
+	steal_pill.bg_color = Color(0.50, 0.24, 0.72)
+	_prompt_steal.add_theme_stylebox_override("normal", steal_pill)
+	row.add_child(_prompt_steal)
+	row.move_child(_prompt_steal, _prompt_move.get_index() + 1)
 
 
 func _refresh_prompt() -> void:
@@ -309,6 +317,8 @@ func _refresh_prompt() -> void:
 			if h is GearItem and GearCatalog.is_big((h as GearItem).id()):
 				extra = "przytrzymaj [%s]: %s" % [Settings.event_text("interact"), GearCatalog.info((h as GearItem).id())["e"]]
 		to_move = h.required
+		if _stealable(h):
+			extra = _honest(h) + "   |   Siedziba: łup"
 	elif player != null and player.pocketing != null and player.pocketing.is_active():
 		title = "Chowasz do kieszeni..."
 		extra = "puść [%s], żeby przestać" % Settings.event_text("interact")
@@ -320,10 +330,13 @@ func _refresh_prompt() -> void:
 		price = l.value if l.has_value() else -1.0
 		to_move = l.required  # widać też, gdy podświetlenie już zgasło (ktoś ją ruszył)
 		if player != null and player.pocketing != null and player.pocketing.can_start_on(l):
-			extra = "przytrzymaj [%s]: do kieszeni" % Settings.event_text("interact") \
+			extra = "przytrzymaj [%s]: ukradnij do kieszeni" % Settings.event_text("interact") \
 					if player.pocketing.in_reach(l) else "podejdź bliżej, żeby schować do kieszeni"
+			extra += "   |   " + _honest(l)
+		elif _stealable(l):
+			extra = "wywieź do Siedziby: łup   |   " + _honest(l)
 		var on_it: Node = _usable()
-		if on_it is GearItem or on_it is GearState:
+		if on_it is GearItem or on_it is GearState or on_it is Storage:
 			extra = "[%s] %s" % [Settings.event_text("interact"), String(on_it.interact_text()).to_lower()]
 	elif _usable() != null:
 		key = Settings.event_text("interact")
@@ -343,12 +356,14 @@ func _refresh_prompt() -> void:
 		_prompt_key.text = key
 		_prompt_name.text = title
 		_prompt_mass_box.visible = mass >= 0.0
-		_prompt_mass.text = "%.0f kg" % mass
+		_prompt_mass.text = "%.0f kg" % mass if mass >= 1.0 else "%d dag" % roundi(mass * 100.0)
 		_prompt_price_box.visible = price >= 0.0
 		_prompt_price.text = "%.0f zł" % price
 		_prompt_extra.visible = extra != ""
 		_prompt_extra.text = extra
 		_prompt_move.visible = to_move
+		var target: Grabbable = grabber.held if is_instance_valid(grabber.held) else (grabber.looked_at if is_instance_valid(grabber.looked_at) else null)
+		_prompt_steal.visible = target != null and _stealable(target)
 		_show_care()
 	if shown != _prompt_shown:
 		_prompt_shown = shown
@@ -356,6 +371,15 @@ func _refresh_prompt() -> void:
 	elif shown and title != _prompt_last:
 		_bump(_prompt_panel, 1.06)  # inny cel - lekkie drgnięcie
 	_prompt_last = title
+
+
+## Drobiazg klienta, który można odwieźć albo podprowadzić (LootCatalog) - tylko w trakcie zlecenia.
+func _stealable(item: Grabbable) -> bool:
+	return item.loot != "" and LootTracker.of(get_tree()) != null
+
+
+func _honest(item: Grabbable) -> String:
+	return "odwieź klientowi: +%d zł" % LootCatalog.reward(item.loot, roundi(item.value))
 
 
 ## Plakietka "KRUCHE" / "WYTRZYMAŁE" przy rzeczy w ręku albo pod celownikiem.

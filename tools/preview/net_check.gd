@@ -50,7 +50,11 @@ func _run() -> void:
 	_check("tapeta od gościa u obu", Company.wallpaper() == "kosmos")
 	if host:
 		var pc: JobComputer = level.find_children("*", "JobComputer", true, false)[0]
-		pc._broadcast(0, pc.offers()[0]["id"], 1, 7)
+		var pick: Dictionary = pc.offers()[0]
+		for offer: Dictionary in pc.offers():      # najlepiej dom, w którym coś leży w szufladzie
+			if offer.get("loot", []).any(func(lt: Dictionary) -> bool: return int(lt["in"]) >= 0):
+				pick = offer
+		pc._broadcast(0, pick["id"], 1, 7)
 	await _until(func() -> bool: return StuntWatch.of(get_tree()) != null, 60.0)
 	var stunts := StuntWatch.of(get_tree())
 	_check("sesja jest", stunts != null)
@@ -131,15 +135,15 @@ func _run() -> void:
 	await _until(func() -> bool: return "pass" in seen, 6.0)
 	_check("podanie: %s" % ("pass" in seen), "pass" in seen)
 	_check("premia taka sama u obu: %d zł, combo x%.1f" % [stunts.total, stunts.mult()], stunts.total > 0)
-	# Klient otwiera drzwi - otwierają się od niego, u obu na tę samą stronę.
-	var door := level.world.pickup_house.find_children("*", "Door", true, false).filter(func(d: Node) -> bool: return (d as Door).sound == null)[0] as Door
+	# (Nie wejściowe - te otwiera też sam klient zlecenia.) Klient otwiera drzwi - otwierają się od niego, u obu na tę samą stronę.
+	var door := level.world.pickup_house.find_children("*", "Door", true, false).filter(func(d: Node) -> bool: return (d as Door).sound == null and d.name != "DrzwiWejsciowe")[0] as Door
 	if not host:
 		me.global_position = door.to_global(Vector3(1.0, 0.0, 0.5))
 		await _sec(0.5)
 		door.interact()
 	await _until(func() -> bool: return door.is_open, 8.0)
 	await _sec(1.0)
-	_check("drzwi otwarte przez klienta, strona %d" % int(door.swing), door.is_open)
+	_check("drzwi otwarte przez klienta, strona %d (%s, %s)" % [int(door.swing), door.name, level.world.pickup_house.name], door.is_open)
 	# Rzecz do zabawy w domu: gość gasi światło, u obu gasną te same lampy.
 	var toy: HouseToy = level.world.pickup_house.find_children("*", "HouseToy", true, false).filter(func(n: Node) -> bool: return (n as HouseToy).kind == "swiatlo")[0]
 	if not host:
@@ -147,6 +151,33 @@ func _run() -> void:
 	await _until(func() -> bool: return toy.off, 8.0)
 	var lamp := toy.get_parent().get_node(NodePath(toy.lamps[0])) as OmniLight3D
 	_check("światło zgaszone przez gościa u obu", toy.off and not lamp.visible)
+	# Szuflada: gość otwiera i wyjmuje drobiazg, host widzi to samo.
+	var hidden: Array = level.world.pickup_house.loot.filter(func(it: Grabbable) -> bool: return it.stowed != null)
+	if hidden.is_empty():
+		print("  (w tym domu nic nie leży w szufladzie)")
+	else:
+		var small: Grabbable = hidden[0]
+		var store: Storage = small.stowed
+		var part: int = small.stow_part
+		_check("drobiazg schowany", not small.visible)
+		if not host:
+			await _sec(0.5)
+			store.aimed = part
+			store.interact()
+		await _until(func() -> bool: return store.is_open(part), 8.0)
+		await _sec(0.8)
+		_check("szuflada otwarta przez gościa u obu, widać: %s" % small.item_name, store.is_open(part) and small.visible)
+		if not host:
+			await _sec(0.5)
+			small.request_begin_hold(Vector3.ZERO, small.global_position)
+		var up: Vector3 = small.global_position + Vector3.UP * 0.6
+		var out: Array = [false]
+		await _until(func() -> bool:
+			if not host:
+				small.request_update_hold(up)
+			out[0] = out[0] or (small.stowed == null and small.global_position.y > up.y - 0.35)
+			return out[0], 8.0)
+		_check("drobiazg w rękach gościa u obu", out[0])
 	# Siedziba: gość siada na kanapie i rzuca piłką - widzi to też host.
 	var sofa: HqGadget = level.get_node("OfficeRoom").get_children().filter(func(n: Node) -> bool: return n is HqGadget and (n as HqGadget).kind == "kanapa")[0]
 	if not host:

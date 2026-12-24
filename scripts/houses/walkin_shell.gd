@@ -45,6 +45,10 @@ func _rebuild() -> void:
 		elif mi.name == "szyby":
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if not Engine.is_editor_hint():
+		var old_store: Node = get_node_or_null("Storage")
+		if old_store != null:
+			old_store.free()
+		Storage.attach(self, visual)      # szafki i szuflady w kuchni
 		_merge_shadow(visual)
 
 

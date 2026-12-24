@@ -8,6 +8,7 @@ Walk zachowuje się jak Geo, więc przyjmują go też generatory z houses.py / t
   - scene() zapisuje GLB i scenę JobHouse (.tscn): bryła, kolizje, drzwi, lampy, strefa dostawy, układ ze slotami.
 Układ współrzędnych jak w grze: front = -Z, środek działki = początek układu, metry.
 """
+import contextlib
 import json
 import math
 import os
@@ -215,7 +216,19 @@ class Walk(Geo):
         self.rooms = []        # (narys, podłoga, sufit) - dla wystroju (dressing.py)
         self.open_sides = []
         self.toys = []         # rzeczy na E (scripts/houses/house_toy.gd)
+        self.parts = []        # ruchome części: (nazwa, siatka jak self.mat) - fittings.drawer / leaf
+        self.spots = []        # (nazwa części, punkt) - gdzie w środku leży znalezisko
         self.switches = []     # włączniki światła: (oś, c, strona, a, y)
+
+    @contextlib.contextmanager
+    def part(self, name):
+        """Wszystko z bloku trafia do osobnej siatki o tej nazwie (szuflada, drzwiczki)."""
+        old, tri = self.mat, self.tri
+        self.mat, self.tri = {}, {k: [] for k in tri}
+        yield
+        assert not any(self.tri.values()), f"{self.name}: {name} bez materiału"
+        self.parts.append((name, self.mat))
+        self.mat, self.tri = old, tri
 
     # --- siatka ---
     def poly(self, pts, slot, hint=None, l="b", rnd=0.0, uv2=None, normals=None):
@@ -630,7 +643,12 @@ class Walk(Geo):
                 at["TEXCOORD_1"] = acc(uq[:, 8:10].copy(), 5126, "VEC2", 34962)
             return {"attributes": at, "indices": acc(inv.reshape(-1).astype(np.uint32), 5125, "SCALAR", 34963)}
 
+        known = {}
+
         def mat(name):
+            if name in known:
+                return known[name]
+            known[name] = len(mats)
             mats.append({"name": name, "pbrMetallicRoughness": {"metallicFactor": 0, "roughnessFactor": .9}})
             return len(mats) - 1
         for key, name in (("b", "body"), ("d", "detail")):
@@ -641,6 +659,11 @@ class Walk(Geo):
             if keys:
                 meshes.append({"name": name, "primitives": [dict(prim(self.mat[k], False), material=mat(k)) for k in keys]})
                 nodes.append({"name": name, "mesh": len(meshes) - 1})
+        for name, own in self.parts:
+            meshes.append({"name": name, "primitives": [dict(prim(own[k], False), material=mat(k)) for k in sorted(own)]})
+            nodes.append({"name": name, "mesh": len(meshes) - 1})
+        for name, p in self.spots:
+            nodes.append({"name": "Miejsce_" + name, "translation": [round(float(c), 4) for c in p]})
         doc = {"asset": {"version": "2.0", "generator": "tools/buildings/walkin.py"}, "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}],
                "nodes": nodes, "meshes": meshes, "materials": mats, "accessors": accs, "bufferViews": views, "buffers": [{"byteLength": len(bin_)}]}
         js = json.dumps(doc, separators=(",", ":")).encode()

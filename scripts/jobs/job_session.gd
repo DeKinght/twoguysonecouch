@@ -161,6 +161,18 @@ func is_delivered(item: Grabbable) -> bool:
 	return (zone != null and zone.overlaps_body(item)) or _on_guide(item)
 
 
+## Drobiazg klienta (LootTracker) leży w którymś z nowych domów albo przyjechał tam w szufladzie swojego mebla.
+func holds_loot(item: Grabbable) -> bool:
+	if item.holder_count > 0:
+		return false
+	if item.stowed != null:
+		return item.stowed.body != null and is_delivered(item.stowed.body)
+	for zone: Area3D in [_zone_of(item), _zone_of(item, true)]:
+		if zone != null and zone.overlaps_body(item):
+			return true
+	return false
+
+
 ## Stoi na swoim konturze (taras, hol na parterze - miejsca poza strefą dostawy też się liczą).
 func _on_guide(item: Grabbable) -> bool:
 	for guide: PlacementGuide in _guides():

@@ -260,9 +260,20 @@ func spawn_loot(job: Dictionary) -> void:
 		models[it["node"]] = it["model"]
 	for lt: Dictionary in job.get("loot", []):
 		var under := root.get_node_or_null(NodePath(String(lt["on"]))) as Grabbable
-		if under == null or not models.has(lt["on"]):
+		var part: int = int(lt.get("in", -1))
+		var store: Storage = null
+		if part >= 0:
+			if under != null:
+				store = under.get_node_or_null("Storage") as Storage
+			else:
+				for shell: Node in find_children("*", "WalkinShell", true, false):
+					store = shell.get_node_or_null("Storage") as Storage if store == null else store
+			if store == null:
+				push_warning("JobHouse %s: brak szuflady dla %s w %s" % [name, lt["kind"], lt["on"]])
+				continue
+		elif under == null or not models.has(lt["on"]):
 			continue
-		var top: Vector3 = ItemCatalog.model_size(models[lt["on"]])
+		var top: Vector3 = ItemCatalog.model_size(models[lt["on"]]) if part < 0 else Vector3.ONE
 		var size: Vector3 = LootModels.size(lt["kind"])
 		var foot: float = maxf(size.x, size.z) * 0.5 + 0.04
 		var off: Vector2 = lt["off"]
@@ -276,11 +287,14 @@ func spawn_loot(job: Dictionary) -> void:
 		item.mass = lt["mass"]
 		item.value = lt["value"]
 		item.durability = lt["durability"]
-		item.glass = lt["kind"] in ["whisky", "piggy"]
+		item.glass = lt["kind"] in ["whisky", "piggy", "teeth"]
 		item.loot = lt["kind"]
 		root.add_child(item)
-		var base: Transform3D = under.global_transform
-		item.global_transform = Transform3D(base.basis * Basis(Vector3.UP, float(lt["yaw"])), base * local)
+		if store != null:
+			item.stow(store, part % store.parts.size(), float(lt["yaw"]))
+		else:
+			var base: Transform3D = under.global_transform
+			item.global_transform = Transform3D(base.basis * Basis(Vector3.UP, float(lt["yaw"])), base * local)
 		items.append(item)
 		loot.append(item)
 

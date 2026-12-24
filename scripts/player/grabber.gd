@@ -465,6 +465,13 @@ func _update_look_target() -> void:
 				looked_ped = ped
 				_look_part = part_body.get_meta("ragdoll_part")
 
+	var dir: Vector3 = -camera.global_basis.z
+	var inside: Grabbable = Storage.item_on_ray(get_tree(), from, dir, reach)     # drobiazg w otwartej szufladzie
+	if inside != null and (hit.is_empty() or found == null or found.stowed != null or found.get_node_or_null("Storage") != null \
+			or from.distance_to(inside.global_position) < from.distance_to(hit["position"]) + 0.55):
+		if hit.is_empty() or from.distance_to(inside.global_position) < from.distance_to(hit["position"]) + 0.7:
+			found = inside
+			_look_hit_position = inside.global_position
 	if found != looked_at:
 		looked_at = found
 		target_changed.emit(looked_at)

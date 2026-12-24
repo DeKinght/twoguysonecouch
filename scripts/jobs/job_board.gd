@@ -112,7 +112,7 @@ static func _read_house(path: String) -> Dictionary:
 	var info: Dictionary = {"path": path, "name": house.display_name, "weight": house.weight, "district": house.district,
 			"pickup": house.can_be_pickup, "dest": house.can_be_destination, "layouts": [], "mission": house.mission_title,
 			"mission_text": house.mission_text, "mission_time": house.mission_time, "mission_pay": house.mission_pay,
-			"scrap": house.scrapyard, "contraband": house.contraband, "his": house.his_slots.split(",", false)}
+			"kitchen": _kitchen_parts(house), "scrap": house.scrapyard, "contraband": house.contraband, "his": house.his_slots.split(",", false)}
 	for layout: Node3D in house.layout_nodes():
 		var slots: Array = []
 		for slot: ItemSlot in JobHouse.slots_in(layout):
@@ -270,21 +270,35 @@ static func get_offer(offer_id: String) -> Dictionary:
 
 ## Drobne cenne rzeczy klienta na meblach w jego domu (LootCatalog) - nie na tych, na których
 ## coś stoi (telewizor na szafce RTV, lampka na szafce nocnej).
+## Ile szuflad i drzwiczek ma zabudowa kuchni w domu (Storage) - z nazw węzłów modelu.
+static func _kitchen_parts(house: JobHouse) -> int:
+	var n: int = 0
+	for node: Node in house.find_children("*", "WalkinShell", true, false):
+		var state: SceneState = (node as WalkinShell).model.get_state() if (node as WalkinShell).model != null else null
+		for i in (state.get_node_count() if state != null else 0):
+			var part: String = String(state.get_node_name(i))
+			if part.begins_with("Szuflada_") or part.begins_with("Drzwiczki_"):
+				n += 1
+	return n
+
+
 static func _roll_loot(offer: Dictionary, rng: RandomNumberGenerator) -> Array[Dictionary]:
 	var supports: Dictionary = {}
 	var filled: Dictionary = {}
+	var kitchen: int = 0
 	for it: Dictionary in offer.get("items", []):
 		filled[it["slot"]] = true
 	for h: Dictionary in houses():
 		if h["path"] != offer["pickup"]["scene"]:
 			continue
+		kitchen = int(h.get("kitchen", 0))
 		var layouts: Array = h["layouts"]
 		var li: int = int(offer["pickup"]["layout"])
 		if li < layouts.size():
 			for s: Dictionary in layouts[li]["slots"]:
 				if s["support"] != "" and filled.has(s["path"]):
 					supports[s["support"]] = true
-	return LootCatalog.roll(rng, offer.get("items", []), supports)
+	return LootCatalog.roll(rng, offer.get("items", []), supports, kitchen)
 
 
 ## Ile rzeczy z domu `a` ma w domu `b` slot tej samej rodziny (najlepsza para układów).

@@ -6,6 +6,7 @@ Metry, środek podstawy w (0, 0, 0), przód w stronę +Z, tak jak wymaga ItemSlo
 tools/textures/interiors.py; tekstury (assets/textures/wnetrza) są podpięte w pliku .glb przez ścieżkę względną,
 więc podmiana obrazka działa od razu we wszystkich meblach.
 """
+import contextlib
 import json
 import math
 import os
@@ -27,7 +28,7 @@ OUT = "assets/models/meble"
 TEXDIR = "../../textures/wnetrza/"
 GLOW = {"neon": ((1, .22, .40), (.62, .05, .18)), "swiatlo": ((1, .93, .80), (.55, .46, .32)),
         "neon_cyjan": ((.40, .85, 1), (.05, .38, .60)), "neon_fiolet": ((.62, .38, 1), (.26, .10, .60)), "neon_zolty": ((1, .80, .30), (.60, .36, .05))}      # świecące: kolor, emisja
-GLASS = {"sloik": (.72, .88, .84, .09), "lod": (.60, .85, .97, .46), "bryla": (.60, .86, .98, .13), "szyba": (.72, .84, .90, .10), "woda": (.12, .50, .66, .10), "odblask": (1, 1, 1, .10)}
+GLASS = {"bursztyn": (.62, .22, .03, .86), "bl_blekitna_woda": (.45, .78, .90, .35), "sloik": (.72, .88, .84, .09), "lod": (.60, .85, .97, .46), "bryla": (.60, .86, .98, .13), "szyba": (.72, .84, .90, .10), "woda": (.12, .50, .66, .10), "odblask": (1, 1, 1, .10)}
 
 
 class M(Walk):
@@ -304,11 +305,12 @@ class M(Walk):
 
     def scale_uv(self):
         """UV w metrach -> powtórzenia tekstury (w grze robi to materiał, tu musi siatka)."""
-        for k, vs in self.mat.items():
-            t = I.MATS.get(k, (None,))[0]
-            if t:
-                s = 1 / I.TEX[t][0]
-                self.mat[k] = [v[:6] + (v[6] * s, v[7] * s) for v in vs]
+        for mat in [self.mat] + [m for _, m in self.parts]:
+            for k, vs in mat.items():
+                t = I.MATS.get(k, (None,))[0]
+                if t:
+                    s = 1 / I.TEX[t][0]
+                    mat[k] = [v[:6] + (v[6] * s, v[7] * s) for v in vs]
 
 
     def lower(self, knots):
@@ -448,12 +450,14 @@ def szafka_rtv_debowa(g):
         F.lathe(g, b.P(u, .36, 0), b.n, [(.034, 0), (.032, .004), (.024, .004), (.024, .001), (0, .001)], "@czarny", 20)
     f = g.front(.195)
     for a, b in ((-.785, -.265), (.265, .785)):
-        F.rb(f, a, b, .155, .455, 0, .018, "@drewno_biale", .005)
-        n = 12
-        for i in range(n):
-            u = a + .02 + (b - a - .04) * (i + .5) / n
-            f.box(u - .014, u + .014, .175, .435, .018, .026, "@drewno_biale", "d")
-        g.knob(f, (b - .05) if a < 0 else (a + .05), .31, .026, "czarny", .012)
+        F.stuff(f, a + .03, b - .03, .168, .43, -.36, -.18, "papiery" if a < 0 else "garnki", 3)
+        with F.leaf(g, f, a, b, .155, .455, a < 0, ((a + b) / 2, .168, -.12)):
+            F.rb(f, a, b, .155, .455, 0, .018, "@drewno_biale", .005)
+            n = 12
+            for i in range(n):
+                u = a + .02 + (b - a - .04) * (i + .5) / n
+                f.box(u - .014, u + .014, .175, .435, .018, .026, "@drewno_biale", "d")
+            g.knob(f, (b - .05) if a < 0 else (a + .05), .31, .026, "czarny", .012)
     g.rbox(-.245, .245, .30, .315, -.19, .19, s, .003)
     g.rbox(-.18, .16, .316, .36, -.12, .15, "bl_czarna", .006)       # dekoder
     g.turn(.12, .34, .151, [(.006, 0), (.006, .002), (0, .002)], "bl_czerwona", 8, (0, 0, 1))
@@ -540,7 +544,7 @@ def regal_ksiazki(g):
 def witryna(g):
     """Przeszklona witryna z porcelaną po teściowej."""
     s = "drewno_mahon"
-    g.rbox(-.48, .48, .08, .62, -.21, .20, s, .008)
+    F.hollow(g.front(.20), -.48, .48, .08, .62, .41, "@" + s, "@drewno_ciemne", (.36,), "talerze")
     g.rbox(-.50, .50, .62, .65, -.22, .225, s, .01)
     for x in (-.46, .43):
         g.rbox(x, x + .03, .65, 1.78, -.20, .158, s, .002)
@@ -549,8 +553,8 @@ def witryna(g):
     g.rbox(-.52, .52, 1.82, 1.87, -.23, .22, s, .018)
     f = g.front(.20)
     for x in (-.235, .235):
-        g.panel(f, x - .225, x + .225, .11, .60, s, .014)
-        g.knob(f, x - np.sign(x) * .19, .38, .022, "zloto")
+        with F.leaf(g, f, x - .225, x + .225, .11, .60, x < 0, (x, .36, -.13)):
+            g.panel(f, x - .225, x + .225, .11, .60, s, .014); g.knob(f, x - np.sign(x) * .19, .38, .022, "zloto")
     f = g.front(.155)
     for x in (-.215, .215):
         a, b = x - .213, x + .213
@@ -730,22 +734,29 @@ def akwarium(g):
 # --- kuchnia ---
 @item
 def lodowka_retro(g):
-    s = "bl_mieta"
-    g.pad(-.32, .32, .05, 1.72, -.32, .27, s, .07)
-    for a, b in ((.10, 1.10), (1.115, 1.69)):
-        g.pad(-.315, .315, a, b, .25, .345, s, .05, .006)
+    s = "bl_mieta"; f = g.front(.27)
+    for p in ((-.32, -.285, .05, 1.72), (.285, .32, .05, 1.72), (-.32, .32, 1.665, 1.72), (-.32, .32, .05, .115), (-.30, .30, 1.085, 1.130)):
+        g.pad(*p, -.32, .27, s, .017)
+    g.pad(-.31, .31, .06, 1.71, -.32, -.27, s, .02); F.rb(f, -.285, .285, .115, 1.665, -.545, -.538, "@bl_biala", .001)
+    for x in (-.286, .278):
+        F.rb(f, x, x + .008, .115, 1.665, -.54, -.004, "@bl_biala", .001, True)
+    for y in (.118, .42, .74, 1.132):
+        F.rb(f, -.278, .278, y - .008, y, -.54, -.05, "@bl_biala", .002, True); F.stuff(f, -.25, .25, y, y + .28, -.50, -.26, "lodowka", int(y * 10))
     f = g.front(.345)
-    for v in (.93, 1.24):
-        F.rb(f, -.265, -.235, v - .09, v + .09, 0, .012, "@chrom", .004)
-        g.tube([f.P(-.25, v - .07, .01), f.P(-.25, v - .06, .05), f.P(-.25, v + .06, .05), f.P(-.25, v + .07, .01)], .012, "chrom", 10, .02)
-    F.rb(f, .04, .24, 1.52, 1.565, 0, .010, "@chrom", .004)
+    for a, b, v, at in ((.10, 1.10, .93, .742), (1.115, 1.69, 1.24, 1.134)):
+        with F.leaf(g, f, -.315, .315, a, b, False, (0, at, -.24)):
+            g.pad(-.315, .315, a, b, .272, .345, s, .035, .006); F.rb(g.front(.272, 0, True), -.27, .27, a + .05, b - .05, 0, .006, "@bl_biala", .003)
+            F.rb(f, -.265, -.235, v - .09, v + .09, 0, .012, "@chrom", .004)
+            g.tube([f.P(-.25, v - .07, .01), f.P(-.25, v - .06, .05), f.P(-.25, v + .06, .05), f.P(-.25, v + .07, .01)], .012, "chrom", 10, .02)
+            if a > 1:
+                F.rb(f, .04, .24, 1.52, 1.565, 0, .010, "@chrom", .004)
+            else:
+                for x, y, c in ((.10, .84, 14), (-.02, .55, 15)):
+                    g.cell(f, x, y, .20, .20, c, .012); g.turn(x, y + .18, .355, [(.014, 0), (.014, .008), (0, .010)], "bl_czerwona", 12, (0, 0, 1))
     for v in (1.108, 1.655, .14):             # zawiasy
         F.rb(f, .27, .318, v - .012, v + .012, -.03, .008, "@chrom", .004)
     F.rb(f, -.20, .20, .015, .085, -.09, -.035, "@bl_czarna", .006)
     g.vents(f, -.17, .17, .035, .070, 3, -.035, "stal")
-    for x, y, c in ((.10, .84, 14), (-.02, .55, 15)):
-        g.cell(f, x, y, .20, .20, c, .012)
-        g.turn(x, y + .18, .355, [(.014, 0), (.014, .008), (0, .010)], "bl_czerwona", 12, (0, 0, 1))
     g.rbox(-.29, .29, .015, .06, -.28, .24, "czarny", .006)
     for x in (-.25, .25):
         for z in (-.24, .24):
@@ -902,30 +913,32 @@ def lozko_malzenskie(g):
 @item
 def szafa_dwudrzwiowa(g):
     s = "drewno_biale"
-    g.rbox(-.60, .60, .08, 1.98, -.30, .28, s, .008)
+    F.hollow(g.front(.28), -.60, .60, .40, 1.98, .58, "@" + s, "@drewno_jasne", (), "wieszaki", .024); g.rbox(-.60, .60, .08, .41, -.30, .28, s, .008)
     g.rbox(-.57, .57, 0, .08, -.28, .25, s, .004)
     g.rbox(-.63, .63, 1.98, 2.02, -.31, .31, s, .012)
     g.rbox(-.65, .65, 2.02, 2.05, -.32, .33, s, .014)
     f = g.front(.28)
     for x in (-.297, .297):
-        g.panel(f, x - .29, x + .29, .40, 1.96, s, .018, .07)
         k = -np.sign(x)
-        if x > 0:
-            f.quad(x - .22, x + .22, .47, 1.89, .0195, "@lustro")
-            g.glare(f, x - .22, x + .22, .47, 1.89, .020)
-        else:
-            for v in (.93, 1.42):
-                F.rb(f, x - .225, x + .225, v - .03, v + .03, .016, .0285, "@" + s, .005)
-        g.pull(f, x + k * .25, 1.15, .026, .16, "zloto", True)
+        with F.leaf(g, f, x - .29, x + .29, .40, 1.96, x < 0, (x, .425, -.16)):
+            g.panel(f, x - .29, x + .29, .40, 1.96, s, .018, .07)
+            if x > 0:
+                f.quad(x - .22, x + .22, .47, 1.89, .0195, "@lustro")
+                g.glare(f, x - .22, x + .22, .47, 1.89, .020)
+            else:
+                for v in (.93, 1.42):
+                    F.rb(f, x - .225, x + .225, v - .03, v + .03, .016, .0285, "@" + s, .005)
+            g.pull(f, x + k * .25, 1.15, .026, .16, "zloto", True)
         for v in (.55, 1.75):
             f.box(x - k * .292 - .008, x - k * .292 + .008, v, v + .07, .0, .022, "@zloto", "d")
-    g.panel(f, -.587, .587, .11, .385, s, .018, .05)
+    with F.drawer(g, f, -.587, .587, .11, .385, .50, "@drewno_jasne", "ubrania"):
+        g.panel(f, -.587, .587, .11, .385, s, .018, .05)
+        for x in (-.30, .30):
+            g.pull(f, x, .25, .026, .14, "zloto")
     b = g.front(-.30, 0, True)
     for u in (-.295, .295):
         g.panel(b, u - .285, u + .285, .12, 1.94, "drewno_jasne", .004, raised=False)
     F.rb(b, -.03, .03, .10, 1.96, 0, .012, "@" + s, .004)
-    for x in (-.30, .30):
-        g.pull(f, x, .25, .026, .14, "zloto")
 
 
 @item
@@ -937,16 +950,16 @@ def komoda_szuflady(g):
     f = g.front(.20)
     for i, (a, b) in enumerate(((.14, .38), (.39, .62), (.63, .825))):
         for u in ([(-.49, .49)] if i < 2 else [(-.49, -.005), (.005, .49)]):
-            F.rb(f, u[0] + .004, u[1] - .004, a + .004, b - .004, -.005, .024, "@" + s, .007)
-            for x in ((-.26, .26) if i < 2 else ((u[0] + u[1]) / 2,)):
-                g.knob(f, x, (a + b) / 2, .024, "ceramika", .017)
+            with F.drawer(g, f, u[0], u[1], a, b, .36, "@drewno_jasne", "ubrania"):
+                F.rb(f, u[0] + .004, u[1] - .004, a + .004, b - .004, -.005, .024, "@" + s, .007)
+                for x in ((-.26, .26) if i < 2 else ((u[0] + u[1]) / 2,)):
+                    g.knob(f, x, (a + b) / 2, .024, "ceramika", .017)
+                if i == 0:                                              # skarpetka przytrzaśnięta szufladą
+                    g.pad(.07, .135, .315, .395, .215, .240, "tk_roz", .011, .003); g.pad(.072, .133, .372, .392, .213, .243, "tk_krem", .009)
+                    g.pad(.07, .185, .270, .328, .216, .242, "tk_roz", .012, .004); g.pad(.150, .188, .272, .326, .2155, .2435, "tk_krem", .012, .003)
     for x in (-.45, .45):
         for z in (-.17, .15):
             g.leg(x, z, .13, "drewno_ciemne", .016, .026, (np.sign(x) * .02, np.sign(z) * .02))
-    g.pad(.07, .135, .315, .395, .215, .240, "tk_roz", .011, .003)      # skarpetka przytrzaśnięta szufladą
-    g.pad(.072, .133, .372, .392, .213, .243, "tk_krem", .009)
-    g.pad(.07, .185, .270, .328, .216, .242, "tk_roz", .012, .004)
-    g.pad(.150, .188, .272, .326, .2155, .2435, "tk_krem", .012, .003)
     b = g.front(-.22, 0, True)
     F.rb(b, -.47, .47, .15, .81, 0, .004, "@drewno_ciemne", .002)
     for u in (-.45, 0, .45):
@@ -962,10 +975,9 @@ def szafka_nocna(g):
     F.rb(g.front(-.19, 0, True), -.195, .195, .175, .475, 0, .004, "@drewno_ciemne", .002)
     g.rbox(-.24, .24, .50, .525, -.20, .20, s, .010)
     f = g.front(.17)
-    F.rb(f, -.21, .21, .345, .485, 0, .018, "@drewno_biale", .006)
-    F.rb(f, -.21, .21, .165, .335, 0, .018, "@drewno_biale", .006)
-    for v in (.415, .25):
-        g.knob(f, 0, v, .018, "zloto", .014)
+    for v0, v1, k in ((.345, .485, "papiery"), (.165, .335, "ubrania")):
+        with F.drawer(g, f, -.21, .21, v0, v1, .31, "@drewno_jasne", k):
+            F.rb(f, -.21, .21, v0, v1, 0, .018, "@drewno_biale", .006); g.knob(f, 0, (v0 + v1) / 2, .018, "zloto", .014)
     for x in (-.18, .18):
         for z in (-.15, .13):
             g.leg(x, z, .16, "drewno_ciemne", .012, .020, (np.sign(x) * .02, np.sign(z) * .02))
@@ -978,8 +990,8 @@ def toaletka(g):
     g.rbox(-.47, .47, .56, .70, -.19, .19, s, .006)
     f = g.front(.19)
     for x in (-.31, 0, .31):
-        g.panel(f, x - .148, x + .148, .575, .69, s, .014, .02)
-        g.knob(f, x, .632, .016, "zloto", .012)
+        with F.drawer(g, f, x - .148, x + .148, .575, .69, .33, "@drewno_jasne", "papiery" if x else "sztucce"):
+            g.panel(f, x - .148, x + .148, .575, .69, s, .014, .02); g.knob(f, x, .632, .016, "zloto", .012)
     for x in (-.43, .43):
         for z in (-.15, .15):
             g.turn(x, 0, z, [(0, 0), (.020, 0), (.025, .03), (.019, .06), (.032, .30), (.037, .46), (.028, .52), (.038, .56)], s, 18, soft=True)
@@ -1956,8 +1968,8 @@ def toaletka_gwiazdy(g):
         g.rbox(a, b, .40, .72, -.22, .20, w, .010)
         f = g.front(.201, (a + b) / 2)
         for v0, v1 in ((.415, .555), (.565, .705)):
-            g.panel(f, -.155, .155, v0, v1, w, .016, .030)
-            g.knob(f, 0, (v0 + v1) / 2, .018, "zloto", .012)
+            with F.drawer(g, f, -.155, .155, v0, v1, .36, "@drewno_jasne", "papiery" if s < 0 else "ubrania"):
+                g.panel(f, -.155, .155, v0, v1, w, .016, .030); g.knob(f, 0, (v0 + v1) / 2, .018, "zloto", .012)
     g.rbox(-.25, .25, .60, .72, -.22, .19, w, .008)
     f = g.front(.191)
     g.panel(f, -.225, .225, .615, .705, w, .016, .025); g.pull(f, 0, .66, .016, .10, "zloto")
@@ -2316,7 +2328,9 @@ def wanna_lwia(g):
 def kredens(g):
     """Przedwojenny kredens: dół z szufladami, góra ze szkłem, talerze i filiżanki w środku."""
     s = "drewno_mahon"
-    g.rbox(-.64, .64, .10, .86, -.25, .22, s, .014)
+    F.hollow(g.front(.22), -.64, .64, .10, .69, .47, "@" + s, "@drewno_ciemne", (.40,), "garnki", .03); g.rbox(-.64, .64, .665, .86, -.25, .22, s, .010)
+    for x in (-.21, .21):
+        g.rbox(x - .012, x + .012, .12, .68, -.24, .215, s, .003)
     g.rbox(-.68, .68, .86, .91, -.26, .27, s, .014)
     g.rbox(-.66, .66, .05, .12, -.25, .24, s, .012)
     for x in (-.56, .56):
@@ -2325,12 +2339,14 @@ def kredens(g):
     f = g.front(.22)
     for i in range(3):
         u = -.42 + i * .42
-        g.panel(f, u - .20, u + .20, .69, .845, s, .018, .026)
-        F.rb(f, u - .05, u + .05, .755, .785, .026, .032, "@zloto", .006); g.curve([f.P(u - .036, .765, .034), f.P(u - .024, .735, .046), f.P(u + .024, .735, .046), f.P(u + .036, .765, .034)], .004, "zloto", 8)
-        g.panel(f, u - .20, u + .20, .145, .665, s, .018, .05)
-        F.rb(f, u - .085, u + .085, .30, .51, .024, .036, "@drewno_ciemne", .022)
-        g.turn(*f.P(u, .405, .034), [(.055, 0), (.050, .010), (.030, .014), (.022, .022), (0, .026)], s, 20, (0, 0, 1))
-        g.knob(f, u + (.155 if i != 2 else -.155), .42, .028, "zloto", .010)
+        with F.drawer(g, f, u - .20, u + .20, .69, .845, .42, "@drewno_jasne", "sztucce"):
+            g.panel(f, u - .20, u + .20, .69, .845, s, .018, .026)
+            F.rb(f, u - .05, u + .05, .755, .785, .026, .032, "@zloto", .006); g.curve([f.P(u - .036, .765, .034), f.P(u - .024, .735, .046), f.P(u + .024, .735, .046), f.P(u + .036, .765, .034)], .004, "zloto", 8)
+        with F.leaf(g, f, u - .20, u + .20, .145, .665, i != 2, (u, .40, -.14)):
+            g.panel(f, u - .20, u + .20, .145, .665, s, .018, .05)
+            F.rb(f, u - .085, u + .085, .30, .51, .024, .036, "@drewno_ciemne", .022)
+            g.turn(*f.P(u, .405, .034), [(.055, 0), (.050, .010), (.030, .014), (.022, .022), (0, .026)], s, 20, (0, 0, 1))
+            g.knob(f, u + (.155 if i != 2 else -.155), .42, .028, "zloto", .010)
     # nadstawka
     for x in (-.60, .56):
         g.rbox(x, x + .04, .91, 1.86, -.25, .06, s, .008)
@@ -2382,6 +2398,7 @@ def sekretarzyk(g):
         g.rbox(a, b, .10, .70, -.26, .25, s, .010)
         f = g.front(.25, (a + b) / 2)
         for i, (v0, v1) in enumerate(((.12, .30), (.31, .49), (.50, .68))):
+          with F.drawer(g, f, -.118, .118, v0, v1, .42, "@drewno_jasne", "papiery"):
             g.panel(f, -.118, .118, v0, v1, s, .016, .022)
             F.rb(f, -.036, .036, (v0 + v1) / 2 - .008, (v0 + v1) / 2 + .012, .024, .030, "@zloto", .004)
             g.curve([f.P(-.026, (v0 + v1) / 2, .032), f.P(-.016, (v0 + v1) / 2 - .024, .042), f.P(.016, (v0 + v1) / 2 - .024, .042), f.P(.026, (v0 + v1) / 2, .032)], .0035, "zloto", 8)
@@ -2651,17 +2668,23 @@ def mebloscianka(g):
     def door(x0, x1, y0, y1, h=0):
         f = g.front(D - .004, (x0 + x1) / 2)
         w = (x1 - x0) / 2 - .004
-        F.rb(f, -w, w, y0 + .004, y1 - .004, 0, .022, "@" + s, .006)
-        if h:
-            pull(f, h * (w - .035), (y0 + y1) / 2)
+        with F.leaf(g, f, -w, w, y0, y1, h > 0, (0, .435, -.13)) if h else contextlib.nullcontext():
+            F.rb(f, -w, w, y0 + .004, y1 - .004, 0, .022, "@" + s, .006)
+            if h:
+                pull(f, h * (w - .035), (y0 + y1) / 2)
         return f
+    for a, b in ((-1.036, -.364), (.364, 1.036)):
+        g.rbox(a, b, .41, .43, -.20, D - .03, c, .003); f = g.front(D)
+        for y, k in ((.10, "garnki" if a < 0 else "ubrania"), (.435, "talerze" if a < 0 else "papiery")):
+            F.stuff(f, a + .03, b - .03, y, y + .27, -.39, -.21, k, 4)
     # dół: drzwiczki, szuflady, drzwiczki
     for a, b in ((-1.036, -.70), (-.70, -.364)):
         door(a, b, .10, .76, 1 if a < -1 else -1)
     for a, b in ((.364, .70), (.70, 1.036)):
         door(a, b, .10, .76, 1 if a < .5 else -1)
     for i in range(3):
-        f = door(-.336, .336, .10 + i * .22, .32 + i * .22); pull(f, 0, .21 + i * .22, False)
+        with F.drawer(g, g.front(D - .004), -.336, .336, .10 + i * .22, .32 + i * .22, .36, "@drewno_jasne", ("ubrania", "ubrania", "sztucce")[i], False):
+            f = door(-.336, .336, .10 + i * .22, .32 + i * .22); pull(f, 0, .21 + i * .22, False)
     # lewa kolumna: książki na trzech półkach
     r = random.Random(9)
     cols = ("tk_bordo", "tk_granat", "tk_zielen", "tk_musztarda", "tk_braz", "papier", "bl_niebieska")
@@ -4541,6 +4564,7 @@ def biurko_prezesa(g):
         f = g.front(-d + .02, 0, True)
         m = -(a + b) / 2
         for i, (v0, v1) in enumerate(((.11, .33), (.35, .52), (.54, .70))):
+          with F.drawer(g, f, m - .19, m + .19, v0, v1, .60, "@drewno_jasne", "papiery"):
             F.rb(f, m - .19, m + .19, v0, v1, -.002, .016, "@" + k, .008); F.rb(f, m - .15, m + .15, v0 + .03, v1 - .03, .012, .020, "@drewno_ciemne", .006); g.knob(f, m, (v0 + v1) / 2, .020, "zloto", .016)
     f = g.front(d - .03)
     F.rb(f, -w * .97 + .42, w * .97 - .42, .16, h - .05, -.03, -.002, "@" + k, .008)
@@ -6577,6 +6601,252 @@ def ksiega_zaklec(g):
     g.snake([H(0, .04, .16), H(.004, .035, .215), H(.006, -.02, .245), H(.006, -.09, .235)], [.010, .010, .009, .006], "bl_czerwona", 9)
     g.ball(.0, .60, .075, .050, .046, .044, "bl_biala", 20, 12); g.ball(0, .60, .112, .024, .024, .012, "tk_fiolet", 14, 9); g.ball(0, .60, .121, .010, .018, .005, "czarny", 10, 7); g.curve([V(.052 * math.cos(t), .60 + .046 * math.sin(t), .085) for t in (math.tau * i / 20 for i in range(20))], .011, d, 9, 2, True)      # oko w trzonie
     g.snake([V(.05, .70, -.03), V(.24, .68, -.05), V(.36, .74, -.05), V(.375, .82, -.05)], [.016, .015, .014, .016], d, 11); g.turn(.375, .82, -.05, [(0, 0), (.030, .004), (.056, .018), (.052, .022), (.024, .014), (.024, .020), (0, .020)], d, 22); g.turn(.375, .835, -.05, [(0, 0), (.026, 0), (.026, .13), (.020, .14), (0, .135)], "wosk", 18); [g.snake([V(.375 + .024 * math.sin(t), .972, -.05 + .024 * math.cos(t)), V(.375 + .029 * math.sin(t), .95, -.05 + .029 * math.cos(t)), V(.375 + .029 * math.sin(t), .95 - l, -.05 + .029 * math.cos(t))], [.006, .007, .009], "wosk", 8) for t, l in ((.3, .05), (2.2, .08), (4.1, .04))]; g.ball(.375, .998, -.05, .012, .026, .012, "swiatlo", 12, 9)
+
+
+# --- drobiazgi: łupy i znaleziska z szuflad (scripts/items/loot_models.gd) ---
+def sheet(g, o, w, h, cell, t=0.0, n=(0, 1, 0), up=(0, 0, -1), two=False):
+    """Druk z arkusza drobiazgi.png (tools/textures/loot_art.py) na płasko: o = środek, n = skąd się patrzy, up = góra druku, t = obrót."""
+    n, up = F.unit(V(*n)), F.unit(V(*up)); r = np.cross(up, n); u, v = r * math.cos(t) + up * math.sin(t), up * math.cos(t) - r * math.sin(t)
+    cx, cy = cell % 4, cell // 4; e = .002; uv = [((cx + a) / 4, (cy + b) / 4) for a, b in ((e, 1 - e), (1 - e, 1 - e), (1 - e, e), (e, e))]
+    P_ = [V(*o) + u * a * w / 2 + v * b * h / 2 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; g.poly(P_, "@drobiazgi", n, uv2=uv)
+    if two:
+        g.poly(P_, "@drobiazgi", -n, uv2=uv)
+
+
+def wrap(g, r, y0, y1, A, cell, m=16):
+    """Etykieta owinięta dookoła butelki o osi Y."""
+    cx, cy = cell % 4, cell // 4; e = lambda t: V(math.sin(t), 0, math.cos(t))
+    for i in range(m):
+        a, b = i / m, (i + 1) / m; p, q = e(-A + 2 * A * a), e(-A + 2 * A * b)
+        g.poly([p * r + V(0, y0, 0), q * r + V(0, y0, 0), q * r + V(0, y1, 0), p * r + V(0, y1, 0)], "@drobiazgi", p + q, normals=[p, q, q, p], uv2=[((cx + a) / 4, (cy + .998) / 4), ((cx + b) / 4, (cy + .998) / 4), ((cx + b) / 4, (cy + .002) / 4), ((cx + a) / 4, (cy + .002) / 4)])
+
+
+def banknote(g, o, w=.19, d=.092, t=0.0, curl=.0):
+    """Stówka z drukiem po obu stronach, lekko wygięta."""
+    m = 6; c, s_ = math.cos(t), math.sin(t); pt = lambda a, b: V(o[0] + a * c + b * s_, o[1] + curl * (2 * a / w) ** 2, o[2] - a * s_ + b * c)
+    for i in range(m):
+        a, b = -w / 2 + w * i / m, -w / 2 + w * (i + 1) / m; q = [pt(a, d / 2), pt(b, d / 2), pt(b, -d / 2), pt(a, -d / 2)]; uv = [(i / m / 4, .2495), ((i + 1) / m / 4, .2495), ((i + 1) / m / 4, .0005), (i / m / 4, .0005)]
+        g.poly(q, "@drobiazgi", V(0, 1, 0), uv2=uv); g.poly([p - V(0, .0004, 0) for p in q], "@drobiazgi", V(0, -1, 0), uv2=uv)
+
+
+def wad(g, x, y, z, t=0.0, h=.026, seed=1):
+    """Paczka stówek w banderoli."""
+    r = random.Random(seed); c, s_ = math.cos(t), math.sin(t); R_ = lambda a, b, k: V(x + a * c + b * s_, y + k, z - a * s_ + b * c); n = 9
+    for i in range(n):
+        e = r.uniform(-.0016, .0016); g.hexa([[[R_(a + e, b + e * .7, k) for b in (-.046, .046)] for k in (h * i / n, h * (i + .86) / n)] for a in (-.095, .095)], "@" + ("bl_biala", "bl_mieta", "tk_krem")[i % 3])
+    banknote(g, (x, y + h + .0006, z), t=t); u, v = V(c, 0, -s_), V(s_, 0, c); q = .021
+    g.soft_hexa([[[R_(a, b, k) for b in (-.0472, .0472)] for k in (-.0008, h + .0012)] for a in (-q, q)], "@pomarancz", b=.0012); sheet(g, R_(0, 0, h + .0016), q * 2, .094, 9, t)
+
+
+@item
+def lup_cash(g):
+    """Trzy paczki stówek i dwie luźne na wierzchu."""
+    wad(g, 0, .001, -.026, .04, seed=1); wad(g, .004, .001, .070 - .026 + .026, -.06, seed=2); wad(g, -.004, .0300, .020, .30, seed=3)
+    banknote(g, (.030, .0605, .030), t=-.35, curl=.006); banknote(g, (-.030, .0630, .008), t=.75, curl=.010)
+
+
+@item
+def lup_envelope(g):
+    """Gruba koperta przewiązana gumką: znaczek, pieczątka i stówki wystające z rozdarcia."""
+    g.pad(-.120, .120, 0, .022, -.064, .064, "karton", .008, .004); sheet(g, (0, .0268, 0), .222, .112, 5)
+    for i in range(5):
+        banknote(g, (.052 + i * .009, .0065 + i * .0030, (-1) ** i * .003), t=.03 * (i - 2))
+    for i in range(9):                                                  # rozdarty brzeg
+        z = -.056 + i * .014; g.poly([V(.112, .0205, z - .007), V(.112, .0205, z + .007), V(.124 + .006 * (i % 2), .0195, z)], "@tk_braz", V(0, 1, 0))
+    for x in (.012, .017):                                            # gumka
+        g.curve([V(x, .0278, -.052), V(x + .001, .0282, 0), V(x, .0278, .052), V(x, .014, .0665), V(x, -.0005, .050), V(x, -.0005, -.050), V(x, .014, -.0665)], .0015, "bl_czerwona", 6, 3, True)
+
+
+@item
+def lup_watch(g):
+    """Złoty zegarek w otwartym etui na poduszce."""
+    g.pad(-.066, .066, 0, .046, -.052, .052, "tk_granat", .010); g.pad(-.056, .056, .036, .054, -.042, .042, "tk_krem", .012, .004)
+    c = lambda y0, y1, d0, d1: [[[V(x, .046 + y * .985 + d * -.17, -.050 - y * .17 - d) for d in (d0, d1)] for y in (y0, y1)] for x in (-.066, .066)]
+    g.soft_hexa(c(0, .098, 0, .016), "@tk_granat", b=.005); g.soft_hexa(c(.010, .088, -.003, .001), "@tk_krem", b=.001)
+    for z in (-1, 1):                                                   # bransoleta z ogniw
+        for i in range(4):
+            q = .030 + i * .0085; g.pad(-.0125 + i * .0008, .0125 - i * .0008, .054 - i * i * .0011, .060 - i * i * .0011, min(z * q, z * (q + .0072)), max(z * q, z * (q + .0072)), "zloto", .0025)
+    g.turn(0, .053, 0, [(0, 0), (.028, 0), (.033, .004), (.033, .009), (.030, .013), (.0265, .013), (.0255, .0105)], "zloto", 36); sheet(g, (0, .0641, 0), .0512, .0512, 2, .0)
+    for i in range(40):                                                 # karbowany pierścień
+        a = math.tau * i / 40; e = V(math.sin(a), 0, math.cos(a)); g.ball(*(e * .0322 + V(0, .0635, 0)), .0016, .0022, .0016, "zloto", 6, 4)
+    for i in range(3):
+        g.pad(-.010 + .0068 * i, -.0045 + .0068 * i, .0592, .0612, .0325, .0335, "zloto", .0004)
+    g.turn(0, .044, .0525, [(.008, 0), (.007, .003), (0, .004)], "zloto", 16, (0, 0, 1)); g.tube([(-.050, .046, -.0505), (.050, .046, -.0505)], .0032, "zloto", 8)
+    g.turn(.032, .060, 0, [(0, 0), (.0045, 0), (.0045, .006), (0, .007)], "zloto", 12, (1, 0, 0))
+
+
+@item
+def lup_phone(g):
+    """Smartfon: ekran z wiadomościami od teściowej, pęknięty róg i etui z uszami."""
+    g.pad(-.047, .047, 0, .0135, -.090, .090, "bl_roz", .010); g.pad(-.0425, .0425, .004, .0152, -.0855, .0855, "bl_czarna", .007)
+    sheet(g, (0, .0156, 0), .078, .160, 1); g.pad(-.011, .011, .0148, .0161, -.0775, -.0735, "czarny", .0006); g.turn(.008, .0160, -.0755, [(.0012, 0), (0, .0003)], "bl_niebieska", 8)
+    for q in (-1, 1):                                                   # uszy królika na etui
+        g.loft([((q * .022, .006, -.086), (.013, 0, 0), (0, .005, 0)), ((q * .024, .006, -.102), (.013, 0, 0), (0, .005, 0)), ((q * .027, .006, -.118), (.009, 0, 0), (0, .004, 0)), ((q * .028, .006, -.124), (.003, 0, 0), (0, .002, 0))], "bl_roz", 16)
+        g.loft([((q * .023, .0100, -.094), (.006, 0, 0), (0, .0015, 0)), ((q * .025, .0098, -.106), (.007, 0, 0), (0, .0016, 0)), ((q * .027, .0088, -.116), (.003, 0, 0), (0, .001, 0))], "bl_biala", 10)
+    for z in (-.040, -.018):
+        g.pad(.0455, .0485, .005, .0095, z - .008, z + .008, "bl_biala", .001)
+    g.curve([V(-.040, .006, .088), V(-.056, .004, .102), V(-.050, .004, .118), V(-.036, .005, .108), V(-.040, .006, .090)], .0013, "bl_biala", 6, 4); g.ball(-.053, .008, .121, .008, .008, .008, "zolty", 14, 9); g.ball(-.053, .010, .129, .0035, .002, .003, "pomarancz", 8, 5)
+
+
+@item
+def lup_jewelry(g):
+    """Szkatułka: aksamit, perły przewieszone przez krawędź, pierścionek i złoto."""
+    w = "drewno_mahon"; g.pad(-.11, .11, .010, .080, -.075, .075, w, .010); g.pad(-.116, .116, .004, .020, -.081, .081, "drewno_ciemne", .006)
+    for x in (-.095, .095):
+        for z in (-.060, .060):
+            g.ball(x, .006, z, .010, .007, .010, "zloto", 12, 7)
+    g.pad(-.098, .098, .072, .086, -.063, .063, "sk_bordo", .008, .003)
+    c = lambda y0, y1, d0, d1, i=0: [[[V(x, .080 + y * .90 - d * .43, -.072 - y * .43 - d * .90) for d in (d0, d1)] for y in (y0, y1)] for x in (-.11 + i, .11 - i)]
+    g.soft_hexa(c(0, .150, 0, .026), "@" + w, b=.008); g.soft_hexa(c(.012, .138, -.004, .002, .012), "@sk_bordo", b=.002); g.soft_hexa(c(.024, .126, -.007, -.003, .030), "@lustro", b=.001)
+    for x0 in (-.112, .098):
+        for z in (-.077, .063):
+            g.pad(x0, x0 + .014, .012, .078, z, z + .014, "zloto", .004)
+    g.pad(-.014, .014, .044, .072, .072, .080, "zloto", .004); g.turn(0, .058, .080, [(.0035, 0), (0, .001)], "czarny", 8, (0, 0, 1))
+    pts = [V(-.070, .092, -.030), V(-.030, .094, -.045), V(.015, .093, -.020), V(-.010, .094, .025), V(-.055, .093, .040), V(-.066, .090, .072), V(-.060, .060, .086), V(-.040, .040, .088), V(-.022, .062, .086), V(-.020, .090, .070)]
+    n = 34
+    for i in range(n):
+        t = i / (n - 1) * (len(pts) - 1); j = min(int(t), len(pts) - 2); p = pts[j] * (1 - t + j) + pts[j + 1] * (t - j); g.ball(*p, .0062, .0062, .0062, "bl_biala", 9, 6)
+    g.curve([V(.060 + .014 * math.cos(t), .096 + .014 * math.sin(t), .015) for t in (math.tau * i / 14 for i in range(14))], .0018, "zloto", 7, 2, True); g.turn(.060, .110, .015, [(.004, 0), (.008, .005), (.005, .009), (0, .009)], "bl_blekit", 8)
+    g.turn(.022, .0868, .038, [(0, 0), (.0135, 0), (.0145, .002), (.0110, .004), (0, .004)], "zloto", 24); g.turn(.022, .0905, .038, [(.0092, 0), (.0098, .003), (.0060, .007), (0, .0072)], "bl_czerwona", 8); [g.ball(.022 + .0125 * math.cos(a), .0905, .038 + .0125 * math.sin(a), .0020, .0020, .0020, "bl_biala", 7, 5) for a in (math.tau * i / 10 for i in range(10))]
+    g.curve([V(-.020 + .1 * t, .0885 + .001 * math.sin(20 * t), -.050 + .010 * math.sin(9 * t)) for t in (i / 12 for i in range(13))], .0022, "zloto", 7, 3)
+    for i in range(9):
+        g.turn(.055 + .012 * (i % 2), .087 + (i // 3) * .0026, -.034 + .014 * (i % 3), [(0, 0), (.015, 0), (.015, .0022), (0, .0024)], "zloto", 18)
+
+
+@item
+def lup_console(g):
+    """Konsola z padem: biała skorupa, czarny środek, niebieska kreska światła."""
+    g.pad(-.150, .150, .006, .026, -.115, .115, "bl_biala", .008); g.pad(-.142, .142, .022, .052, -.108, .110, "bl_czarna", .006); g.pad(-.150, .150, .047, .068, -.115, .115, "bl_biala", .009, .003)
+    f = g.front(.1105); F.rb(f, -.130, .070, .0345, .0385, 0, .0016, "@neon", .0004); F.rb(f, .084, .096, .031, .043, 0, .002, "@chrom", .001); F.rb(f, .106, .128, .031, .042, 0, .002, "@czarny", .001)
+    sheet(g, (.095, .0716, .070), .070, .049, 10, -.10); g.pad(-.075, .010, .0350, .0375, .1085, .1125, "czarny", .0006)
+    for x in (.030, .050):
+        F.rb(f, x, x + .013, .027, .032, 0, .0014, "@tk_szary", .0006)
+    g.curve([V(-.12, .012, -.112), V(-.145, .008, -.130), V(-.10, .007, -.142), V(-.02, .007, -.135), V(.03, .007, -.146), V(.08, .007, -.134), V(.07, .008, -.122)], .0028, "czarny", 7); g.pad(.058, .082, .001, .016, -.128, -.114, "czarny", .003)
+    b = g.front(-.108, 0, True); g.vents(b, -.12, .12, .028, .046, 5)
+    for x in (-.12, .12):
+        for z in (-.09, .09):
+            g.turn(x, 0, z, [(0, 0), (.010, 0), (.010, .008)], "guma", 12)
+    t = .30; R_ = lambda x, y, z: V(-.01 + x * math.cos(t) + z * math.sin(t), .070 + y, .005 - x * math.sin(t) + z * math.cos(t)); u, k = V(math.cos(t), 0, -math.sin(t)), V(math.sin(t), 0, math.cos(t))
+    for s_ in (-1, 1):
+        g.loft([(R_(s_ * .040, .017, -.030), u * .008, V(0, .006, 0)), (R_(s_ * .044, .018, -.022), u * .026, V(0, .015, 0)), (R_(s_ * .050, .017, .005), u * .024, V(0, .016, 0)), (R_(s_ * .060, .013, .036), u * .015, V(0, .012, 0)), (R_(s_ * .064, .010, .046), u * .004, V(0, .004, 0))], "bl_czarna", 14)
+        o = R_(s_ * .022, .026, .010); g.turn(*o, [(.010, 0), (.007, .004), (.006, .009), (.0095, .012), (.007, .014), (0, .013)], "tk_szary", 16)
+    g.soft_hexa([[[R_(x, y, z) for z in (-.030, .014)] for y in (.004, .031)] for x in (-.042, .042)], "@bl_czarna", b=.008)
+    for i, c in enumerate(("bl_czerwona", "zolty", "bl_mieta", "bl_niebieska")):
+        a = math.tau * i / 4; g.turn(*R_(.048 + .0095 * math.cos(a), .031, -.010 + .0095 * math.sin(a)), [(.0046, 0), (.0040, .003), (0, .0038)], c, 12)
+    for a, b_ in ((.012, .004), (.004, .012)):
+        g.soft_hexa([[[R_(-.048 + x * a, y, -.010 + z * b_) for z in (-1, 1)] for y in (.030, .035)] for x in (-1, 1)], "@tk_szary", b=.001)
+
+
+@item
+def lup_whisky(g):
+    """Whisky kolekcjonerska: ciężka butelka, bursztyn pod samą szyjkę, lak na korku i medal na wstążce."""
+    r = [(0, .012), (.037, .012), (.0425, .018), (.0425, .168), (.0385, .184), (.0215, .202), (.0145, .214), (.0140, .232), (0, .233)]; g.turn(0, 0, 0, r, "bursztyn", 32)
+    g.turn(0, 0, 0, [(0, 0), (.042, 0), (.047, .005), (.047, .170), (.0425, .188), (.0245, .206), (.0170, .218), (.0165, .262), (.0195, .264), (.0195, .272), (.0165, .273)], "sloik", 34)
+    for i in range(12):                                                 # szlif przy dnie
+        a = math.tau * i / 12; g.tube([(.0468 * math.sin(a), .006, .0468 * math.cos(a)), (.0474 * math.sin(a), .030, .0474 * math.cos(a))], .0016, "sloik", 6)
+    g.turn(0, .258, 0, [(.0200, 0), (.0212, .004), (.0206, .016), (.0220, .022), (.0205, .034), (.0150, .039), (0, .040)], "sk_bordo", 26); [g.snake([V(.0205 * math.sin(a), .262, .0205 * math.cos(a)), V(.0190 * math.sin(a), .262 - l, .0190 * math.cos(a))], [.0030, .0038], "sk_bordo", 8) for a, l in ((.2, .012), (1.5, .020), (2.9, .009), (4.4, .017), (5.4, .010))]
+    g.turn(0, .2975, 0, [(.011, 0), (.010, .0015), (.007, .0005), (0, .0005)], "zloto", 20)
+    wrap(g, .0476, .044, .134, 1.30, 4); [g.turn(0, y, 0, [(.0474, 0), (.0482, .001), (.0474, .002)], "zloto", 34) for y in (.0405, .1360)]
+    g.turn(0, .2085, 0, [(.0235, 0), (.0240, .003), (.0210, .005)], "zloto", 26); g.curve([V(.012, .208, .022), V(.018, .192, .040), V(.016, .176, .0475)], .0016, "sk_bordo", 6); sheet(g, (.014, .164, .0500), .034, .034, 12, -.12, (.14, .10, 1), (0, 1, 0), True)
+
+
+@item
+def lup_piggy(g):
+    """Świnka-skarbonka w kwiatki. Patrzy, jakby wiedziała."""
+    p, c = "bl_roz", "czarny"
+    g.loft([((0, .088, -.092), (.004, 0, 0), (0, .004, 0)), ((0, .090, -.082), (.040, 0, 0), (0, .038, 0)), ((0, .090, -.045), (.068, 0, 0), (0, .064, 0)), ((0, .090, .005), (.074, 0, 0), (0, .068, 0)), ((0, .092, .050), (.064, 0, 0), (0, .060, 0)), ((0, .094, .082), (.042, 0, 0), (0, .042, 0)), ((0, .094, .092), (.028, 0, 0), (0, .026, 0))], p, 30)
+    g.turn(0, .092, .086, [(.026, 0), (.029, .012), (.028, .020), (.022, .022), (0, .021)], "tk_roz", 24, (0, 0, 1))
+    for s in (-1, 1):
+        g.turn(s * .010, .093, .107, [(.0052, 0), (.0050, .0012), (0, .0010)], "sk_bordo", 12, (0, 0, 1)); g.ball(s * .028, .118, .083, .0085, .010, .006, "bl_biala", 12, 8); g.ball(s * .0275, .117, .0882, .0048, .0062, .004, c, 10, 7)
+        g.loft([((s * .034, .144, .040), (.018, 0, 0), (0, 0, .007)), ((s * .046, .164, .044), (.014, 0, 0), (0, 0, .006)), ((s * .056, .172, .054), (.004, 0, 0), (0, 0, .003))], "tk_roz", 14); g.ball(s * .052, .092, .062, .012, .009, .008, "tk_roz", 12, 7)
+        for z in (-.045, .045):
+            g.turn(s * .040, 0, z, [(0, 0), (.017, 0), (.019, .004), (.018, .040), (0, .046)], p, 18); g.turn(s * .040, 0, z, [(.0195, .001), (.0200, .008), (.0192, .010)], "tk_roz", 18)
+        for a, y, z in ((.071, .108, -.010), (.066, .070, -.034)):
+            for i in range(5):
+                t = math.tau * i / 5; g.ball(s * a, y + .008 * math.sin(t), z + .008 * math.cos(t), .003, .005, .005, "bl_biala", 8, 5)
+            g.ball(s * (a + .002), y, z, .003, .004, .004, "zolty", 8, 5)
+    g.pad(-.0045, .0045, .1555, .1592, -.026, .020, c, .0015); g.turn(-.0022, .166, -.002, [(0, 0), (.0150, 0), (.0160, .0010), (.0160, .0032), (.0150, .0042), (0, .0042)], "zloto", 26, (1, 0, 0)); sheet(g, (.0755, .104, .012), .058, .041, 15, .10, (1, .12, 0), (0, 1, 0)); g.curve([V(-.018, .076, .0985), V(0, .070, .1035), V(.018, .076, .0985)], .0016, "sk_bordo", 6); g.curve([V(0, .100, -.088), V(.010, .108, -.100), V(-.004, .118, -.106), V(-.010, .106, -.110), V(.004, .098, -.116)], .0035, p, 9)
+
+
+@item
+def lup_album(g):
+    """Album rodzinny: zdjęcie na okładce, okute rogi, odbitki wystające ze stron i wstążka."""
+    b, c = "sk_bordo", "zloto"
+    g.pad(-.112, .112, 0, .007, -.086, .086, b, .003); g.rbox(-.100, .106, .007, .043, -.080, .080, "papier", .001); g.pad(-.112, .112, .042, .050, -.086, .086, b, .0035); g.pad(-.121, -.102, 0, .050, -.086, .086, b, .009)
+    for i in range(6):
+        y = .011 + i * .0055; g.rbox(-.098, .1068, y, y + .0016, -.0808, .0808, "tk_krem", .0003)
+    for z in (-.058, -.020, .020, .058):                                 # garby na grzbiecie
+        g.pad(-.1232, -.100, .003, .0515, z - .004, z + .004, "drewno_mahon", .003)
+    sheet(g, (.006, .0514, 0), .158, .117, 3); q = (.006, .079, .0585); g.tube([(q[0] - q[1], .0512, -q[2]), (q[0] + q[1], .0512, -q[2]), (q[0] + q[1], .0512, q[2]), (q[0] - q[1], .0512, q[2]), (q[0] - q[1], .0512, -q[2])], .0016, c, 6, .001)
+    for x in (-.098, .101):
+        for z in (-.075, .075):
+            g.pad(x - .012, x + .012, .0405, .0520, z - .012, z + .012, c, .003); g.ball(x, .0520, z, .0035, .002, .0035, c, 10, 6)
+    sheet(g, (.112, .0260, -.030), .058, .069, 6, -1.35, two=True); sheet(g, (.108, .0370, .034), .058, .069, 7, -1.75, two=True); sheet(g, (.030, .0205, .090), .058, .069, 7, .12, two=True)
+    g.loft([((-.030, .046, .084), (.006, 0, 0), (0, .0006, 0)), ((-.031, .030, .092), (.006, 0, 0), (0, .0006, .0004)), ((-.028, .008, .094), (.006, 0, 0), (0, .0004, .0006)), ((-.026, .0015, .112), (.007, 0, 0), (0, .0008, 0))], "bl_czerwona", 10)
+
+
+@item
+def lup_teeth(g):
+    """Sztuczna szczęka w szklance. Uśmiecha się."""
+    g.turn(0, 0, 0, [(0, .006), (.038, .006), (.043, .076), (0, .076)], "bl_blekitna_woda", 28); g.turn(0, 0, 0, [(0, 0), (.036, 0), (.040, .005), (.048, .108), (.046, .110), (.0435, .107), (.0375, .007), (0, .006)], "sloik", 30)
+    for y, s, k in ((.026, 1, 0), (.056, -1, .25)):
+        arc = [V(.027 * math.sin(a), y + k * .006, .027 * math.cos(a) - .004 + k * .02) for a in (-1.45 + 2.9 * i / 10 for i in range(11))]
+        g.snake(arc, [.0055] + [.0075] * 9 + [.0055], "bl_roz", 10)
+        for i in range(9):
+            a = -1.25 + 2.5 * i / 8; o = V(.029 * math.sin(a), y + k * .006 + s * .009, .029 * math.cos(a) - .004 + k * .02); u, v = V(math.cos(a), 0, -math.sin(a)), V(math.sin(a), 0, math.cos(a)); w = .0040 if abs(i - 4) < 2 else .0034
+            g.soft_hexa([[[o + u * x * w + V(0, h * .0068, 0) + v * z * .0030 for z in (-1, 1)] for h in (-1, 1)] for x in (-1, 1)], "@bl_biala", b=.0016)
+    g.turn(0, -.0002, 0, [(0, 0), (.040, 0), (.062, .007), (.0635, .009), (.044, .004), (0, .003)], "ceramika", 34); g.turn(0, 0, 0, [(.0560, .0056), (.0590, .0068)], "bl_niebieska", 34); wrap(g, .0450, .080, .104, .42, 13, 6); g.turn(.050, .009, .024, [(0, 0), (.010, 0), (.011, .001), (.011, .004), (.010, .005), (0, .005)], "bl_biala", 18, (.3, 1, .1))
+    for x, y, z in ((.020, .060, -.010), (-.018, .068, .012), (.008, .070, .022), (-.026, .046, -.014)):
+        g.ball(x, y, z, .0028, .0028, .0028, "bl_biala", 8, 6)
+
+
+@item
+def lup_remote(g):
+    """Pilot do wszystkiego, sklejony taśmą. Bez niego nie ma niedzieli."""
+    g.pad(-.027, .027, 0, .021, -.095, .095, "bl_czarna", .009, .002); f = lambda x, z, r, c, h=.0205: g.turn(x, h, z, [(r, 0), (r * .92, .0028), (r * .6, .0036), (0, .0036)], c, 16)
+    f(-.014, -.078, .0065, "bl_czerwona"); f(.014, -.078, .0050, "tk_szary"); g.turn(0, .0205, -.044, [(.019, 0), (.018, .003), (.011, .0035), (.010, .001)], "tk_szary", 26); f(0, -.044, .0078, "bl_biala")
+    for i in range(12):
+        x, z = -.0145 + (i % 3) * .0145, -.010 + (i // 3) * .0145; g.pad(x - .0060, x + .0060, .0195, .0242, z - .0058, z + .0058, "tk_krem", .0022)
+    sheet(g, (0, .02435, .01175), .0435, .0580, 8)
+    for i, c in enumerate(("bl_czerwona", "bl_mieta", "zolty", "bl_niebieska")):
+        g.pad(-.0205 + i * .0110, -.0125 + i * .0110, .0205, .0238, .050, .0555, c, .001)
+    g.pad(-.0285, .0285, -.001, .0225, .064, .086, "bl_biala", .008); g.pad(-.0287, .0287, -.0012, .0227, .072, .076, "tk_krem", .008); sheet(g, (0, .0231, .0800), .030, .0135, 13, .06); g.pad(-.0275, .0275, .0085, .0110, -.0965, .0955, "tk_szary", .002); g.ball(0, .012, -.094, .010, .006, .004, "bl_czerwona", 12, 7)
+
+
+@item
+def lup_keys(g):
+    """Pęk kluczy do niczego: grube kółko, sześć kluczy, zawieszka i breloczek-kanapa."""
+    g.curve([V(.026 * math.cos(t), .010 + .002 * math.sin(2 * t), .026 * math.sin(t)) for t in (math.tau * i / 18 for i in range(18))], .0028, "chrom", 9, 3, True)
+    for i, (a, c, l, old) in enumerate(((-.75, "zloto", .066, 1), (-.10, "chrom", .050, 0), (.50, "stal", .078, 1), (1.10, "zloto", .048, 0), (1.70, "chrom", .056, 0), (2.35, "drewno_ciemne", .070, 1))):
+        e = V(math.cos(a), 0, math.sin(a)); k = V(-e[2], 0, e[0]); y = .001 + (i % 3) * .0052; o = e * .040 + V(0, y, 0); h = .0048; hx = lambda x0, x1, z0, z1, b=.001: g.soft_hexa([[[o + e * x + k * z + V(0, v, 0) for z in (z0, z1)] for v in (.0002, h - .0002)] for x in (x0, x1)], "@" + c, b=b)
+        if old:                                                          # stary klucz: serce z ucha, okrągły trzon, duże pióro
+            for q in (-1, 0, 1):
+                m = o + e * (-.004 + .010 * (q == 0) * -1) + k * q * .0098 + V(0, h / 2, 0); g.curve([m + e * .0080 * math.cos(t) + k * .0080 * math.sin(t) for t in (math.tau * j / 10 for j in range(10))], .0016, c, 7, 2, True)
+            F.sweep(g, [o + e * .004 + V(0, h / 2, 0), o + e * (.010 + l) + V(0, h / 2, 0)], .0036, "@" + c, 12); g.ball(*(o + e * .012 + V(0, h / 2, 0)), .0050, .0050, .0050, c, 12, 8); g.ball(*(o + e * (.010 + l) + V(0, h / 2, 0)), .0042, .0042, .0042, c, 12, 8)
+            hx(l - .010, l - .003, .002, .018); hx(l + .001, l + .007, .002, .015); hx(l - .004, l + .003, .012, .0165)
+        else:                                                            # zwykły: gumowa nakładka i ząbki
+            g.turn(*o, [(0, 0), (.0150, 0), (.0165, .0012), (.0165, h - .0012), (.0150, h), (0, h)], ("bl_niebieska", "bl_czerwona", "zolty")[i % 3], 26); g.turn(*(o - e * .008 + V(0, h, 0)), [(.0042, 0), (.0030, .0004), (0, .0002)], "chrom", 12)
+            hx(.012, .012 + l, -.0045, .0035); [hx(.020 + j * .0072, .0248 + j * .0072, .003, .0085 - .0022 * (j % 2), .0006) for j in range(int(l / .0078))]; g.box
+            F.sweep(g, [o + e * .018 + V(0, h, 0), o + e * (.008 + l) + V(0, h, 0)], .0009, "@tk_szary", 5)
+    g.tube([(-.026, .010, .0), (-.036, .008, .004), (-.046, .006, .004)], .0020, "chrom", 7)                                      # kanapa na szczęście
+    p = "pomarancz"; g.pad(-.100, -.044, .003, .014, -.012, .020, p, .005, .002); g.pad(-.101, -.043, .003, .034, -.021, -.009, p, .006, .002); g.pad(-.098, -.073, .012, .0195, -.010, .018, p, .004, .002); g.pad(-.071, -.046, .012, .0195, -.010, .018, p, .004, .002)
+    for x in (-.107, -.047):
+        g.pad(x, x + .011, .001, .024, -.018, .021, "drewno_mahon", .005)
+    g.curve([V(-.012, .010, -.022), V(-.018, .008, -.032), V(-.022, .006, -.040)], .0014, "sznur", 6); g.pad(-.052, .008, .0020, .0050, -.082, -.040, "tk_krem", .0012); sheet(g, (-.022, .0054, -.061), .056, .039, 11)
+
+
+@item
+def lup_teddy(g):
+    """Miś Pan Kluska: łata, guzik zamiast oka i kokardka."""
+    b, c = "tk_musztarda", "tk_krem"
+    g.ball(0, .062, 0, .046, .052, .040, b, 22, 14); g.ball(0, .062, .012, .032, .038, .032, c, 18, 11); g.ball(0, .138, .004, .044, .040, .038, b, 22, 14); g.ball(0, .127, .034, .020, .016, .016, c, 16, 10); g.ball(0, .134, .049, .0075, .0055, .005, "czarny", 12, 8)
+    for s in (-1, 1):
+        g.ball(s * .036, .172, 0, .016, .016, .009, b, 14, 9); g.ball(s * .036, .172, .006, .010, .010, .006, c, 12, 8)
+        g.snake([V(s * .036, .092, .004), V(s * .056, .078, .014), V(s * .066, .056, .026), V(s * .064, .042, .036)], [.015, .0165, .0165, .015], b, 16); g.ball(s * .0635, .040, .046, .0095, .0100, .005, c, 12, 8)
+        g.loft([((s * .022, .022, .006), (.016, 0, 0), (0, .016, 0)), ((s * .032, .020, .036), (.018, 0, 0), (0, .018, 0)), ((s * .036, .022, .062), (.019, 0, 0), (0, .021, 0)), ((s * .036, .022, .072), (.010, 0, 0), (0, .011, 0))], b, 16); g.turn(s * .036, .022, .0705, [(.011, 0), (.009, .002), (0, .0025)], c, 14, (0, 0, 1))
+        g.loft([((0, .100, .036), (.003, 0, 0), (0, .004, 0)), ((s * .020, .104, .040), (.004, 0, 0), (0, .012, 0)), ((s * .026, .103, .038), (.002, 0, 0), (0, .010, 0))], "bl_czerwona", 12)
+    g.ball(0, .100, .040, .007, .007, .006, "bl_czerwona", 10, 7); g.ball(-.016, .146, .037, .0060, .0072, .004, "czarny", 10, 7); g.turn(.016, .146, .036, [(.0085, 0), (.0085, .003), (.006, .0035), (0, .002)], "bl_niebieska", 14, (.2, .1, 1))
+    f = g.front(.0405); g.curve([V(0, .088, .0395), V(0, .066, .0442), V(0, .044, .0420), V(0, .030, .0360)], .0009, "tk_braz", 5); [g.tube([(-.0035, y, z), (.0035, y, z)], .0008, "tk_braz", 5) for y, z in ((.082, .0415), (.074, .0435), (.058, .0445), (.042, .0420), (.034, .0385))]; sheet(g, (-.052, .105, -.014), .036, .025, 14, -.45, (-.35, 0, 1), (0, 1, 0), True); F.rb(f, .008, .026, .046, .064, .002, .0040, "@krata_czerwona", .0004); g.curve([V(-.009, .120, .0495), V(0, .116, .051), V(.009, .120, .0495)], .0011, "czarny", 5)
 
 
 def main():

@@ -26,6 +26,11 @@ func _physics_process(_delta: float) -> void:
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 	looked_at = null if hit.is_empty() else _find_interactable(hit["collider"])
 
+	var on_item: Grabbable = player.grabber.looked_at if player != null and player.grabber != null else null
+	if looked_at == null and not (is_instance_valid(on_item) and on_item.loot != ""):      # E na drobiazgu = do kieszeni
+		looked_at = Storage.aim(get_tree(), from, (to - from).normalized(), reach,
+				from.distance_to(hit["position"]) if not hit.is_empty() else reach)
+
 	if player != null and player.gear != null and player.gear.couch != null:
 		looked_at = null
 	if looked_at != null and Input.is_action_just_pressed("interact"):

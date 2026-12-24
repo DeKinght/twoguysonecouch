@@ -5,6 +5,7 @@ a kończy w innym urządzeniu, nad dachem albo w kołnierzu przepustu w ścianie
 Skrzynki mają fazowane krawędzie, wpuszczone drzwiczki, zawiasy, zamek, dławiki i naklejkę z atlasu labels.png.
 Współrzędne na ścianie: (u, v, d) = w bok, w górę, od lica ściany.
 """
+import contextlib
 import math
 
 import numpy as np
@@ -681,3 +682,102 @@ def blender(g, o, n):
     sweep(g, [o + u * .074 + V(0, .345, 0), o + u * .126 + V(0, .335, 0), o + u * .118 + V(0, .195, 0), o + u * .063 + V(0, .178, 0)], .0095, "@bl_czarna", 9, .03)
     for i in range(5):
         y = .180 + i * .034; k = .0625 + (y - .142) * .098; q = o + n * k + V(0, y, 0); sweep(g, [q - u * .010, q + u * (.004 + .006 * (i % 2))], .0010, "@bl_biala", 4)
+
+
+# --- szuflady i drzwiczki do otwierania (scripts/houses/storage.gd) ---
+def _part_name(g, kind, f, u_hinge=None):
+    """Szuflada_3_p / Drzwiczki_4_ma: numer, zwrot frontu (p = +Z, m = -Z), zawias przy mniejszym (a) albo większym (b) x."""
+    g.part_n = getattr(g, "part_n", 0) + 1; s = "p" if f.n[2] > 0 else "m"
+    if u_hinge is not None:
+        s += "a" if f.P(u_hinge[0], 0, 0)[0] < f.P(u_hinge[1], 0, 0)[0] else "b"
+    return f"{kind}_{g.part_n}_{s}"
+
+
+@contextlib.contextmanager
+def drawer(g, f, u0, u1, v0, v1, depth, slot="@drewno_jasne", junk="ubrania", hole=True):
+    """Szuflada: wewnątrz bloku rysuje się jej front, a pudełko z drobiazgami dokłada się samo. (u0, u1, v0, v1) = obrys frontu."""
+    m = .012; a, b, lo, hi = u0 + m, u1 - m, v0 + m, v1 - m * 2.2; name = _part_name(g, "Szuflada", f)
+    if hole:
+        f.quad(u0 + .004, u1 - .004, v0 + .004, v1 - .004, .0012, "@czarny", "d")
+    with g.part(name):
+        for p in ((a, a + .008, lo, hi, -depth, 0), (b - .008, b, lo, hi, -depth, 0), (a, b, lo, hi, -depth, -depth + .008), (a, b, lo, hi, -.006, .001)):
+            rb(f, *p, slot, .001, True)
+        rb(f, a, b, lo, lo + .006, -depth, 0, slot, .001, True)
+        stuff(f, a + .012, b - .012, lo + .006, hi, -depth + .012, -depth * .60, junk, g.part_n)
+        y = max(lo + .008, hi - .125)                    # ściereczka albo sterta pod znaleziskiem: w głębokiej szufladzie widać je zza frontu
+        rb(f, a + .012, b - .012, lo + .005, y, -depth * .58, -.012, "@krata_niebieska" if g.part_n % 2 else "@krata_czerwona", .002, True)
+        yield
+    g.spots.append((name, f.P((u0 + u1) / 2, y + .001, -depth * .33)))
+
+
+@contextlib.contextmanager
+def leaf(g, f, u0, u1, v0, v1, left, spot):
+    """Drzwiczki: w bloku rysuje się skrzydło; left = zawias przy u0, spot = (u, v, d) miejsca na rzecz w środku."""
+    name = _part_name(g, "Drzwiczki", f, (u0, u1) if left else (u1, u0))
+    with g.part(name):
+        yield
+    g.spots.append((name, f.P(*spot)))
+
+
+def hollow(f, u0, u1, v0, v1, depth, slot, inner=None, shelves=(), junk="garnki", t=.018, seed=1):
+    """Pusty korpus szafki z półkami i zawartością przy plecach; front otwarty na d = 0."""
+    inner = inner or slot
+    for p in ((u0, u0 + t, v0, v1), (u1 - t, u1, v0, v1), (u0 + t, u1 - t, v0, v0 + t), (u0 + t, u1 - t, v1 - t, v1)):
+        rb(f, *p, -depth, 0, slot, .003, True)
+    rb(f, u0 + t, u1 - t, v0 + t, v1 - t, -depth, -depth + .010, inner, .001, True)
+    lv = [v0 + t] + list(shelves) + [v1 - t]
+    for y in shelves:
+        rb(f, u0 + t, u1 - t, y - .016, y, -depth + .01, -.030, inner, .003, True)
+    for i, (y, top) in enumerate(zip(lv, lv[1:])):
+        stuff(f, u0 + t + .02, u1 - t - .02, y, top - .03, -depth + .02, -depth * .50, junk, seed * 5 + i)
+
+
+def stuff(f, u0, u1, y, top, d0, d1, kind, seed):
+    """Zawartość szuflad i szafek: tania w trójkątach, ułożona z tyłu, żeby z przodu zostało miejsce na znalezisko."""
+    import random
+    q = random.Random(seed * 13 + 5); g = f.g; w = u1 - u0; dm = (d0 + d1) / 2; C = ("@tk_granat", "@tk_roz", "@tk_krem", "@tk_bordo", "@tk_zielen", "@tk_musztarda"); H = top - y
+    if kind == "ubrania":
+        n = max(1, int(w / .22)); k = w / n
+        for i in range(n):
+            v = y; h = min(.034, H / 3)
+            for j in range(min(2 + (i + seed) % 2, int(H / h))):
+                rb(f, u0 + i * k + .008, u0 + (i + 1) * k - .008 - .01 * (j % 2), v, v + h - .002, d0, d1 - .008 * j, C[(i * 2 + j + seed) % 6], .010, True); v += h
+    elif kind == "papiery":
+        for j in range(4):
+            e = q.uniform(-.012, .012); rb(f, u0 + w * .12 + e, u0 + w * .62 + e, y + j * .008, y + j * .008 + .006, d0 + .01, d1, ("@papier", "@tk_krem", "@bl_niebieska", "@papier")[j], .001)
+        for j in range(2):
+            sweep(g, [f.P(u1 - .03 - j * .02, y + .006, d0 + .02), f.P(u1 - .04 - j * .02, y + .006, d1)], .004, ("@bl_czerwona", "@zolty")[j], 5)
+    elif kind == "sztucce":
+        n = max(3, int(w / .075)); k = w / n
+        for i in range(n):
+            u = u0 + (i + .5) * k; rb(f, u + k * .5 - .003, u + k * .5 + .003, y, y + min(.035, H * .6), d0, d1, "@drewno_ciemne", .001) if i < n - 1 else None
+            for j in range(2):
+                o = u + (j - .5) * .018; sweep(g, [f.P(o, y + .006 + j * .004, d0 + .02), f.P(o, y + .008 + j * .004, d1 - .035)], .0032, "@chrom", 5); lathe(g, f.P(o, y + .009 + j * .004, d1 - .028), (0, 1, 0), [(.012, 0), (.013, .003), (.007, .001)], "@chrom", 8)
+    elif kind == "garnki":
+        n = max(1, int(w / .24)); k = w / n
+        for i in range(n):
+            c = f.P(u0 + (i + .5) * k, y, dm); r = min(k * .42, (d1 - d0) * .48, .10); h = min(H * .62, .13); s = ("@bl_czerwona", "@stal", "@bl_mieta", "@bl_niebieska")[(i + seed) % 4]
+            lathe(g, c, (0, 1, 0), [(0, 0), (r * .92, 0), (r, .010), (r, h), (r * 1.04, h + .004), (r * .96, h + .008), (r * .5, h + .020), (.014, h + .024), (.018, h + .040), (0, h + .042)], s, 18)
+    elif kind == "talerze":
+        n = max(1, int(w / .24)); k = w / n
+        for i in range(n):
+            c = f.P(u0 + (i + .5) * k, y, dm); r = min(k * .42, (d1 - d0) * .48, .11)
+            for j in range(5):
+                lathe(g, c + V(0, j * .009, 0), (0, 1, 0), [(0, .001), (r * .6, 0), (r, .012), (r, .015), (r * .6, .004), (0, .004)], ("@ceramika", "@bl_niebieska")[(j + i) % 4 == 3], 18)
+    elif kind == "lodowka":
+        n = max(3, int(w / .10)); k = w / n
+        for i in range(n):
+            c = f.P(u0 + (i + .5) * k, y, dm + q.uniform(-.02, .02)); t = (i + seed) % 5; h = min(H * .8, .19)
+            if t == 0:
+                rb(f, u0 + i * k + .012, u0 + (i + 1) * k - .012, y, y + h, dm - .035, dm + .035, "@bl_biala", .004); rb(f, u0 + i * k + .011, u0 + (i + 1) * k - .011, y + h * .3, y + h * .6, dm - .036, dm + .036, "@bl_niebieska", .004)
+            elif t in (1, 3):
+                r = .030; lathe(g, c, (0, 1, 0), [(0, 0), (r, 0), (r, h * .55), (r * .4, h * .78), (r * .4, h), (0, h)], ("@tk_zielen", "@bl_czerwona")[t == 3], 12)
+            elif t == 2:
+                rb(f, u0 + i * k + .006, u0 + (i + 1) * k - .006, y, y + min(.06, H * .5), dm - .05, dm + .05, "@zolty", .010)
+            else:
+                lathe(g, c, (0, 1, 0), [(0, 0), (.036, 0), (.038, h * .4), (.034, h * .42), (0, h * .43)], "@bl_mieta", 12)
+    elif kind == "wieszaki":
+        yb = top - .06; sweep(g, [f.P(u0 - .02, yb, dm), f.P(u1 + .02, yb, dm)], .010, "@chrom", 8); n = max(3, int(w / .085))
+        for i in range(n):
+            u = u0 + (i + .5) * w / n; L = q.uniform(.55, .95) * min(H - .16, 1.0); s = C[(i * 5 + seed) % 6]; e = (d1 - d0) * .5 + .02
+            sweep(g, [f.P(u, yb + .012, dm), f.P(u, yb - .03, dm)], .0025, "@stal", 4); c = [[[f.P(u + a * .022, yb - .04 - b * L, dm + z * e * (.62 if b == 0 else 1.0)) for z in (-1, 1)] for b in (1, 0)] for a in (-1, 1)]; g.soft_hexa(c, s, "d", (), 0.0, .010)

@@ -163,7 +163,10 @@ def kitchen(g, x0, z, y, plan, front="@front_kremowy", top="@blat_kamien", splas
                 runs.append((start, x))
             start = x + w
         else:
-            g.box(x, x + w, y + .10, y + H - .04, z - d, z, front)
+            if kind in ("szafka", "zlew"):
+                F.hollow(f, -w / 2, w / 2, .10, H - .04, d - .01, front, "@drewno_jasne", () if kind == "zlew" else (.46,), "garnki" if kind == "zlew" else "talerze", seed=int(w * 100))
+            else:
+                g.box(x, x + w, y + .10, y + H - .04, z - d, z, front)
             g.box(x, x + w, y, y + .10, z - d + .05, z, "@czarny")
             fr = [(.115, H - .055)]
             if kind == "szuflady":
@@ -183,14 +186,15 @@ def kitchen(g, x0, z, y, plan, front="@front_kremowy", top="@blat_kamien", splas
                 n = 2 if w > .75 and kind != "szuflady" else 1
                 for i in range(n):
                     u0, u1 = -w / 2 + w * i / n + .003, -w / 2 + w * (i + 1) / n - .003
-                    F.rb(f, u0, u1, a, b, 0, .020, front, .005)
-                    for p in ((u0 + .05, u1 - .05, a + .05, a + .06), (u0 + .05, u1 - .05, b - .06, b - .05), (u0 + .05, u0 + .06, a + .05, b - .05), (u1 - .06, u1 - .05, a + .05, b - .05)):
-                        f.box(*p, .020, .024, front)
                     c = (u0 + u1) / 2 if kind == "szuflady" else (u1 - .035 if i == 0 and n == 2 else u0 + .035)
-                    if kind == "szuflady":
-                        F.sweep(g, [f.P(c - .06, b - .03, .02), f.P(c - .06, b - .03, .045), f.P(c + .06, b - .03, .045), f.P(c + .06, b - .03, .02)], .006, "@chrom", 6)
-                    else:
-                        F.sweep(g, [f.P(c, b - .20, .02), f.P(c, b - .20, .045), f.P(c, b - .07, .045), f.P(c, b - .07, .02)], .006, "@chrom", 6)
+                    with F.drawer(g, f, u0, u1, a, b, d - .08, "@drewno_jasne", "sztucce" if b > .7 else "talerze") if kind == "szuflady" else F.leaf(g, f, u0, u1, a, b, c > (u0 + u1) / 2, ((u0 + u1) / 2, .118 if kind == "zlew" else .46, -.15)):
+                        F.rb(f, u0, u1, a, b, 0, .020, front, .005)
+                        for p in ((u0 + .05, u1 - .05, a + .05, a + .06), (u0 + .05, u1 - .05, b - .06, b - .05), (u0 + .05, u0 + .06, a + .05, b - .05), (u1 - .06, u1 - .05, a + .05, b - .05)):
+                            f.box(*p, .020, .024, front)
+                        if kind == "szuflady":
+                            F.sweep(g, [f.P(c - .06, b - .03, .02), f.P(c - .06, b - .03, .045), f.P(c + .06, b - .03, .045), f.P(c + .06, b - .03, .02)], .006, "@chrom", 6)
+                        else:
+                            F.sweep(g, [f.P(c, b - .20, .02), f.P(c, b - .20, .045), f.P(c, b - .07, .045), f.P(c, b - .07, .02)], .006, "@chrom", 6)
             if kind == "zlew":
                 c = x + w / 2
                 g.box(c - .25, c + .25, y + H, y + H + .006, z - d + .07, z - .10, "@stal")
