@@ -468,6 +468,8 @@ w Pythonie, na wspólnym shaderze z budynkami.
   potem `python tools/textures/far_trees.py <plik.png>`.
 - `tekstury/` - listy wszystkich tekstur do wygenerowania z promptami; `tools/textures/gemini.bat` kopiuje kolejne prompty
   do schowka i przenosi obrazy z Pobranych do `nowe_assety/gemini/`.
+- `tools/textures/lekki_png.py` - zapis dużych arkuszy (plakaty, dywany, okleiny). Po zmianie jednego obrazka `git pull` pobiera tylko jego
+  pas, a nie cały arkusz. Nowe skrypty, które robią duże PNG, też mają zapisywać przez `lekki_png.save()`.
 
 ### Dzielnice, horyzont, dom klienta
 - Każdy moduł miasta należy do dzielnicy: przedmieście, śródmieście albo przemysł (własne modele - patrz

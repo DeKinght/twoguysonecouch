@@ -17,6 +17,9 @@ import designs
 import kit
 import polish
 
+sys.path.insert(0, str(kit.ROOT / "tools/textures"))
+import lekki_png  # noqa: E402
+
 OUT = kit.ROOT / "assets/textures/liveries"
 CHROME = os.environ.get("CHROMIUM") or ("/opt/pw-browsers/chromium" if Path("/opt/pw-browsers/chromium").exists() else "chromium")
 BOX = {"L": (0, 0, kit.W, kit.H), "R": (0, 1208, kit.W, kit.H), "T": (0, 2416, kit.W, kit.TOP), "F": (0, 3652, kit.END, kit.H), "B": (1300, 3652, kit.END, kit.H)}
@@ -49,19 +52,20 @@ def sheet(name):
 def build(name):
     html = sheet(name)
     with tempfile.TemporaryDirectory() as tmp:
-        page = Path(tmp) / "p.html"; page.write_text(html, encoding="utf-8")
+        page = Path(tmp) / "p.html"; shot = Path(tmp) / "okleina.png"; page.write_text(html, encoding="utf-8")
         out = OUT / f"livery_{name}.png"
         for tries in range(4):     # Chromium potrafi się zawiesić przy starcie
             try:
                 subprocess.run([CHROME, "--headless", "--no-sandbox", "--disable-gpu", "--disable-background-networking", "--disable-component-update", "--hide-scrollbars", "--allow-file-access-from-files", "--force-device-scale-factor=1",
                                 f"--window-size={kit.SHEET[0]},{kit.SHEET[1]}", "--default-background-color=00000000", "--virtual-time-budget=4000",
-                                f"--user-data-dir={tmp}/u", f"--screenshot={out}", f"file://{page}"], check=True, capture_output=True, timeout=25)
+                                f"--user-data-dir={tmp}/u", f"--screenshot={shot}", f"file://{page}"], check=True, capture_output=True, timeout=25)
                 break
             except subprocess.TimeoutExpired:
                 if tries == 3:
                     raise
-    with Image.open(out) as im:
-        assert im.size == kit.SHEET, im.size
+        with Image.open(shot) as im:
+            assert im.size == kit.SHEET, im.size
+            lekki_png.save(im, out)
     print(name, out.stat().st_size // 1024, "KB")
 
 

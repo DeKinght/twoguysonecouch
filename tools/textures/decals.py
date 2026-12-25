@@ -13,6 +13,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
+import lekki_png
+
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "nowe_assety" / "gemini"
 FONTS = ROOT / "assets" / "ui" / "fonts"
@@ -1490,7 +1492,7 @@ def _sheet(name):
                 im = aged(im, seed_of(name, i), "paper")
             im = im.resize((C, C), Image.LANCZOS)
         out.paste(im, (i % 4 * C, i // 4 * C))
-    out.save(ROOT / f"assets/textures/wnetrza/{name}.png", optimize=True)
+    lekki_png.save(out, ROOT / f"assets/textures/wnetrza/{name}.png")
 
 
 def main():
