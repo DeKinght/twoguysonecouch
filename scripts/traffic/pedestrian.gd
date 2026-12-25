@@ -33,16 +33,18 @@ extends AnimatableBody3D
 ## Boss: 1,78 m, wielki brzuch, kaszkiet, ciemne okulary, złoty łańcuch - najgrubszy ragdoll, kołysze się
 ## powoli (nigdzie się nie spieszy). Taryfiarz: 1,65 m, kowbojski kapelusz, wąs, koszula w kratę, krótkie
 ## nogi (lie_lift [m] - leżąc i siedząc biodra wyżej, inaczej zapadałby się w chodnik). Turysta: 1,62 m,
-## kapelusik, okulary, kamizelka i aparat na brzuchu - drepcze żwawo. alt_walk: drugi styl chodu
+## kapelusik, okulary, kamizelka i aparat na brzuchu - drepcze żwawo. Janusz: 1,72 m, po pięćdziesiątce,
+## garnitur, wąs i "gniazdo" na czubku głowy, zegarek na mankiecie - brzuch jak u szefa działu, nosi teczkę
+## (briefcase - klasa Briefcase). alt_walk: drugi styl chodu
 ## [klip, walk_speed], losowany per pieszy z szansą alt_share. client_share - jak często to klient
 ## zlecenia (ClientPersona). getup - własne klipy wstawania zamiast GETUP: {rodzaj: [jak w GETUP]}.
 const VARIANTS: Array = [
 	{"name": "ziomek", "scene": "res://assets/characters/ziomek/ziomek.glb", "walk": "walking_2_inplace",
 		"walk_speed": 0.45, "run_speed": 1.5, "arm_out": 13.0, "leg_out": 9.0, "height": 1.7, "mass": 1.0,
-		"share": 0.27, "client_share": 0.45},
+		"share": 0.23, "client_share": 0.45},
 	{"name": "kark", "scene": "res://assets/characters/kark/kark.glb", "walk": "Walking",
 		"walk_speed": 0.77, "run_speed": 1.84, "arm_out": 0.0, "leg_out": 0.0, "height": 1.8, "mass": 1.15,
-		"share": 0.17, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
+		"share": 0.14, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
 	{"name": "babcia", "scene": "res://assets/characters/babcia/babcia.glb", "walk": "Walking",
 		"walk_speed": 0.36, "run_speed": 1.1, "arm_out": 6.0, "leg_out": 7.0, "height": 1.55, "mass": 0.8,
 		"share": 0.1, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": true},
@@ -73,6 +75,11 @@ const VARIANTS: Array = [
 	{"name": "turysta", "scene": "res://assets/characters/chinczyk/chinczyk.glb", "walk": "Walking",
 		"walk_speed": 0.76, "run_speed": 1.87, "arm_out": 11.0, "leg_out": 3.0, "height": 1.62, "mass": 0.9,
 		"share": 0.07, "client_share": 0.25, "pace": 1.05, "rag_girth": {"torso": 1.15, "head": 1.15}},
+	{"name": "janusz", "scene": "res://assets/characters/wazniak/wazniak.glb", "walk": "Walking",
+		"walk_speed": 0.64, "run_speed": 1.58, "arm_out": 14.0, "leg_out": 4.0, "height": 1.72, "mass": 1.2, "lie_lift": 0.08,
+		"share": 0.07, "client_share": 0.25, "body_r": 1.12, "rag_friction": 0.23, "briefcase": true, "rag_belly": 0.03,
+		"rag_girth": {"torso": 1.7, "pelvis": 1.6, "head": 1.35, "upper_arm": 1.35, "lower_arm": 1.25, "upper_leg": 1.4,
+				"lower_leg": 1.3}},
 ]
 ## Skala modeli jak robotnik (CharacterModel.IMPORTED_SCALE): ziomek 1,70 m -> ok. 1,36 m,
 ## kark 1,80 m -> ok. 1,44 m (proporcje wzrostu zostają).
@@ -267,6 +274,8 @@ var _walk_speed: float = 1.0
 var _cane: Node3D
 var _cane_drop: RigidBody3D
 var _cane_hand: int = -1
+## Teczka (Janusz) - układa się sama, tu tylko dostaje znać, co się dzieje.
+var _case: Briefcase
 var _getup_left: float = 0.0
 var _up_host_t: float = -INF   ## (klient) czas hosta, od którego wstaje - starsze migawki "leży" się nie liczą
 
@@ -308,9 +317,13 @@ func _ready() -> void:
 		_carry_arms()
 		_gesture_arms()
 		_tool_arms()
-		_place_cane())
+		_place_cane()
+		if _case != null:
+			_case.pose(get_process_delta_time()))
 	if _v.get("cane", false):
 		_make_cane()
+	if _v.get("briefcase", false):
+		_case = Briefcase.attach(self)
 	ragdoll = Ragdoll.new()
 	ragdoll.name = "Ragdoll"
 	ragdoll.character = self
@@ -450,6 +463,11 @@ static func _rotate_global(sk: Skeleton3D, b: int, r: Basis) -> void:
 
 func is_standing() -> bool:
 	return state != DOWN and state != UP
+
+
+## Ma czym przyłożyć (laska, teczka) - bije "swat" zamiast popychać.
+func is_armed() -> bool:
+	return _cane != null or _case != null
 
 
 func is_down() -> bool:
@@ -1487,6 +1505,8 @@ func knock(base: Vector3, impulse: Vector3, hit_height: float) -> void:
 	_hunch_w = 0.0
 	_drags.clear()
 	_drop_cane(base)
+	if _case != null:
+		_case.drop(base)
 	ragdoll.start(base.limit_length(12.0), impulse.limit_length(8.0), facing(), hit_height)
 
 
@@ -1644,6 +1664,8 @@ func _finish_getup() -> void:
 		global_transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(hips.origin.x - off.x, global_position.y, hips.origin.z - off.z))
 	_shape.disabled = false
 	_return_cane()
+	if _case != null:
+		_case.take_back()
 	_clip = ""
 	_play(CLIP_IDLE, 0.15)
 	anim.speed_scale = 1.0

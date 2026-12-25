@@ -1284,7 +1284,7 @@ func _pick_line(key: String) -> String:
 	var pool: Array = own.get(key, [])
 	var voiced: Array = ClientLines.voice_lines(variant, key, mood)
 	var common: Array = ClientLines.COMMON.get(key, [])
-	# Kto ma dużo swoich kwestii (babcia, szef, taryfiarz, turysta), mówi nimi częściej niż wspólnymi.
+	# Kto ma dużo swoich kwestii (babcia, szef, taryfiarz, turysta, Janusz), mówi nimi częściej niż wspólnymi.
 	var voiced_chance: float = VOICED[clampi(variant, 0, VOICED.size() - 1)]
 	if not voiced.is_empty() and (pool.is_empty() or _rng.randf() < voiced_chance):
 		pool = voiced
@@ -1309,8 +1309,8 @@ func _pick_line(key: String) -> String:
 
 
 ## Wg wyglądu (Pedestrian.VARIANTS): jak często mówi po swojemu i jak chętnie opowiada (turysta - bez przerwy).
-const VOICED: Array[float] = [0.4, 0.4, 0.7, 0.4, 0.4, 0.55, 0.7, 0.7, 0.75]
-const STORY: Array[float] = [0.12, 0.22, 0.3, 0.25, 0.2, 0.25, 0.18, 0.28, 0.45]
+const VOICED: Array[float] = [0.4, 0.4, 0.7, 0.4, 0.4, 0.55, 0.7, 0.7, 0.75, 0.7]
+const STORY: Array[float] = [0.12, 0.22, 0.3, 0.25, 0.2, 0.25, 0.18, 0.28, 0.45, 0.32]
 
 
 func _story_chance() -> float:
@@ -1321,7 +1321,7 @@ func _story_chance() -> float:
 
 ## Zaczyna opowieść (kark - z pierdla, ziomek - z osiedla, babcia - z PRL-u, grubas - grill i dieta,
 ## nerd - gry, figurki i mama, Tonya - LA i Zbyszek, szef - Brooklyn i mama, taryfiarz - kursy,
-## turysta - o wszystkim, gaduła - jeszcze swoje). Bez powtórek.
+## turysta - o wszystkim, Janusz - firma, Mietek i siostrzeniec, gaduła - jeszcze swoje). Bez powtórek.
 func _start_story() -> bool:
 	var variant: int = clampi(int(client.get("variant", 0)), 0, ClientLines.STORY_KEYS.size() - 1)
 	var keys: Array[String] = [ClientLines.STORY_KEYS[variant]]

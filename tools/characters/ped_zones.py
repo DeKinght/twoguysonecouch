@@ -18,6 +18,7 @@ from PIL import Image
 from scipy.ndimage import distance_transform_edt, uniform_filter
 
 sys.dont_write_bytecode = True
+from janusz_fix import DIAL, GOLD, LINK, WHITE  # noqa: E402
 from worker_parts import accessor, bake, read_glb  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "characters")
@@ -103,6 +104,17 @@ ZONES = {
         (BOTTOM, (179, 158, 127), .17, .335), (BOTTOM, (160, 140, 108), .17, .335), (BOTTOM, (195, 175, 145), .17, .335),
         (EXTRA2, (40, 50, 34), .30, .44), (EXTRA2, (55, 66, 46), .30, .44),
         (KEEP, (25, 24, 20), 0, .70), (KEEP, (57, 57, 57), 0, .70), (KEEP, (237, 231, 218), 0, .2), (KEEP, (240, 238, 235), .3, 1), (KEEP, (120, 120, 120), .3, .9)],
+    # Janusz: marynarka i spodnie są namalowane jednym kolorem - dzieli je dopiero dolny brzeg marynarki (trousers).
+    # Dodatek 1 to krawat, dodatek 2 - koszula z mankietami. Siwe skronie, złota poszetka i zegarek bez zmian.
+    "wazniak": [
+        (SKIN, (234, 176, 148), .14, 1), (SKIN, (222, 160, 134), .14, 1), (SKIN, (200, 135, 110), .14, 1), (SKIN, (165, 105, 85), .6, 1),
+        (HAIR, (56, 43, 36), .722, 1), (HAIR, (74, 60, 54), .722, 1), (HAIR, (38, 28, 24), .722, 1),
+        (TOP, (72, 48, 25), .03, .72), (TOP, (58, 38, 20), .03, .72), (TOP, (90, 64, 38), .03, .72),
+        (EXTRA1, (8, 58, 32), .46, .70), (EXTRA1, (6, 40, 22), .46, .70),
+        (EXTRA2, (250, 245, 238), .28, .72), (EXTRA2, (205, 198, 190), .28, .72), (EXTRA2, (160, 152, 146), .55, .72),
+        (SHOES, (10, 9, 9), 0, .12), (SHOES, (26, 25, 25), 0, .12),
+        (KEEP, (10, 9, 9), .3, 1), (KEEP, (120, 120, 120), .74, 1), (KEEP, (95, 92, 90), .74, 1), (KEEP, (240, 215, 140), .3, .7),
+        (KEEP, (248, 245, 240), .72, 1), (KEEP, (70, 84, 104), .7, .9)],
 }
 
 # Twarz: źrenice, oprawki okularów i brwi pod czapką mają kolor włosów albo czapki, ale zostają bez zmian.
@@ -114,6 +126,7 @@ FACE = {
     "czarnygruby": [(.80, .882, .30, .04), (.80, .892, .15, .14)],
     "meksykanin": [(.74, .780, .12, .16)],
     "chinczyk": [(.78, .833, .12, .13)],
+    "wazniak": [(.785, .832, .16, .10)],
 }
 
 # Tkaniny z kilku kolorów, które przechodzą jeden w drugi.
@@ -159,7 +172,24 @@ def zones(name):
         eyes = (height > lo) & (height < hi) & (np.abs(pos[..., 0]) < side) & (pos[..., 2] > front)
         zone[eyes & np.isin(zone, (HAIR, HAT))] = KEEP
     near = distance_transform_edt(~used, return_distances=False, return_indices=True)
-    return tex, zone[near[0], near[1]], used, height
+    zone = zone[near[0], near[1]]
+    if name == "wazniak":
+        zone[(zone == TOP) & trousers(pos, get(prim["attributes"]["POSITION"]).astype(np.float64), get(prim["indices"]).reshape(-1, 3))[near[0], near[1]]] = BOTTOM
+        for (x, y, half), what in ((DIAL, KEEP), (LINK, KEEP), (GOLD, KEEP), (WHITE, EXTRA2)):
+            zone[y - half:y + half, x - half:x + half] = what
+    return tex, zone, used, height
+
+
+def trousers(at, pos, tri):
+    """Janusz: co jest niżej niż dolny brzeg marynarki (jej spód patrzy w dół), to spodnie."""
+    top = pos[:, 1].max()
+    mid = pos[tri].mean(1)
+    n = np.cross(pos[tri[:, 1]] - pos[tri[:, 0]], pos[tri[:, 2]] - pos[tri[:, 0]])
+    down = (n[:, 1] < -0.6 * np.linalg.norm(n, axis=1)) & (mid[:, 1] > .222 * top) & (mid[:, 1] < .30 * top) & (np.abs(mid[:, 0]) < .40)
+    ang = np.arctan2(mid[down, 0], mid[down, 2])
+    steps = np.linspace(-np.pi, np.pi, 73)
+    hem = np.array([np.percentile(mid[down, 1][np.abs((ang - a + np.pi) % (2 * np.pi) - np.pi) < .16], 60) for a in steps])
+    return (at[..., 1] < np.interp(np.arctan2(at[..., 0], at[..., 2]), steps, hem) - .002 * top) & (np.abs(at[..., 0]) < .42)
 
 
 def soften(tex, zone, masks, used, group):

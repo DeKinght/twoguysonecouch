@@ -14,7 +14,7 @@ enum {SKIN, HAIR, TOP, BOTTOM, HAT, SHOES, EXTRA1, EXTRA2}
 
 const SHADER: Shader = preload("res://shaders/pedestrian.gdshader")
 const DIR: String = "res://assets/characters/looks/"
-const NAMES: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "czarnababa", "czarnygruby", "meksykanin", "chinczyk"]
+const NAMES: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "czarnababa", "czarnygruby", "meksykanin", "chinczyk", "wazniak"]
 
 ## Namalowany kolor stref (wypisuje go ped_zones.py; buty ziomka - czerwień cholewki, bez podeszwy).
 ## Kolejność jak w enum. U bossa HAIR to najniższy pas swetra.
@@ -28,6 +28,7 @@ const BASE: Array[Array] = [
 	["7b4d38", "1d2741", "d4a45e", "151b2b", "0e100e", "c69559", "ab3939", "396d69"],
 	["b77453", "1a1713", "145c64", "172e42", "edd9b7", "512d15", "", ""],
 	["d7a07b", "38342c", "b34331", "b59f7e", "c4ae8e", "", "998562", "353c2a"],
+	["e7ae91", "382c24", "452f1b", "452f1a", "", "0a0a0a", "05371b", "f7f0e8"],
 ]
 
 ## Strefa bez cieniowania po jasności: krata taryfiarza (maska mówi, ile w pikselu ciemnego koloru).
@@ -109,6 +110,16 @@ const PALETTES: Array[Array] = [
 		[[HAT, EXTRA1, BOTTOM], [["", "", ""], ["7d8059", "5f6442", "8b8a64"], ["9c9e9e", "6b6e70", "85888a"], ["2a3654", "998562", "b59f7e"],
 				["dcd8ce", "7c8084", "3a4358"], ["876849", "694e36", "a08b69"], ["7f94a4", "586d7d", "b3a686"], ["c3ae8e", "4a4c50", "6b5a44"]]],
 		[[EXTRA2], [[""], ["1f1f21"], ["84291f"], ["243f6c"], ["a8621f"]]],
+	],
+	# Janusz: garnitur (góra i dół z jednego kompletu, ta sama tkanina) z krawatem, koszula biała albo ledwo kolorowa.
+	[
+		[[SKIN], [[""], ["e9b59c"], ["d99a7c"], ["e39d86"]]],
+		[[HAIR], [[""], [""], ["1f1a17"], ["5a3c26"], ["6e6863"], ["7d7975"]]],
+		[[TOP, BOTTOM, EXTRA1], [["", "", ""], ["1c2540", "1c2540", "7a1c22"], ["1c2540", "1c2540", "b08a3c"], ["35373b", "35373b", "23406e"],
+				["35373b", "35373b", "6a1f2c"], ["5e6166", "5e6166", "1f3558"], ["7d6d54", "7d6d54", "4a1f1c"], ["2c3a2e", "2c3a2e", "8a6a2a"],
+				["4a1f26", "4a1f26", "a8925c"], ["1b1b1d", "1b1b1d", "8c1d22"], ["6b4a2c", "6b4a2c", "1f5a5c"], ["4c5a70", "4c5a70", "7a3a1c"]]],
+		[[EXTRA2], [[""], [""], [""], ["c9d6e4"], ["e6d9b8"], ["dcc3c4"]]],
+		[[SHOES], [[""], [""], ["3a2114"], ["5a3820"]]],
 	],
 ]
 
