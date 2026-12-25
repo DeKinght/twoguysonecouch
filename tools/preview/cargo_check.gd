@@ -1,7 +1,7 @@
 extends Node3D
 ## Czy ładunek przeżywa jazdę: pełna paka, rozpędzanie, zakręty, krawężniki, poślizg, hamowanie i cofanie. Rzeczy mają
 ## zostać w środku prawie całe, auto ma się rozpędzić, a uderzenie w mur ma szkodzić. Uruchomienie:
-##   godot --headless --path . --fixed-fps 60 res://tools/preview/cargo_check.tscn
+##   godot --headless --path . --fixed-fps 60 res://tools/preview/cargo_check.tscn [-- jazda|klapa]
 
 const LOADS: Array = [
 	["m_automat", "m_jednorozec", "pudlo", "m_drukarka", "m_wazon"],
@@ -20,6 +20,12 @@ func _ready() -> void:
 	_block(Vector3(0, -0.5, 0), Vector3(3000, 1, 3000))
 	for i in 60:
 		_block(Vector3(0, 0.03, 60 + i * 41.0), Vector3(600, 0.12, 1.2))
+	var part: String = "" if OS.get_cmdline_user_args().is_empty() else OS.get_cmdline_user_args()[0]   # żeby puścić części naraz
+	if part == "klapa":
+		await _doors()
+		print("WYNIK: ", "OK" if bad == 0 else "%d ŹLE" % bad)
+		get_tree().quit(bad)
+		return
 	for i in LOADS.size():
 		await _load(LOADS[i], i + 1)
 		for leg: Array in [[8, 1, 0], [3, 1, 0.6], [3, 1, -0.6], [2.5, -1, 0], [6, 1, 0], [3, 1, 1, true], [3, -1, 0], [4, -1, 0.5]]:
@@ -40,8 +46,34 @@ func _ready() -> void:
 	await _drive(0.5, 0, 0)
 	var hurt: int = items.filter(func(g: Variant) -> bool: return not is_instance_valid(g) or g.value < g._max_value * 0.98).size()
 	_check("po uderzeniu w mur ucierpiało %d z %d rzeczy" % [hurt, items.size()], hurt >= 2 and out < 0.0)
+	_clear()
+	if part != "jazda":
+		await _doors()
 	print("WYNIK: ", "OK" if bad == 0 else "%d ŹLE" % bad)
 	get_tree().quit(bad)
+
+
+## Klapa: lekko wystającą rzecz wpycha do środka, a przy pełnej pace zostaje otwarta - auto ma ani drgnąć.
+func _doors() -> void:
+	for plan: Array in [["jedna wystająca kanapa", ["m_kanapa"], 0.5, true], ["lodówka leżąca na klapie", ["m_lodowka"], 1.5, false],
+			["pełna paka i kanapa", ["m_automat", "m_lodowka", "m_kanapa"], 0.0, false]]:
+		await _load([], 1)
+		van.net_door_open = true
+		await _drive(1.5, 0, 0)
+		await _load_into(plan[1], 7, plan[2])
+		await _drive(1.0, 0, 0)
+		var start: Vector3 = van.global_position
+		van._server_interact(1, "door")
+		var fastest: float = 0.0
+		for i in 240:
+			await get_tree().physics_frame
+			for g: Grabbable in items:
+				fastest = maxf(fastest, g.linear_velocity.length())
+		var inside: int = items.filter(func(g: Grabbable) -> bool: return van.is_in_cargo(g.global_position)).size()
+		_check("klapa, %s: %s, w pace %d z %d, auto przesunęło się o %.2f m, ładunek najszybciej %.1f m/s" % [plan[0],
+				"zostaje otwarta" if van.net_door_open else "zamknięta", inside, items.size(), van.global_position.distance_to(start), fastest],
+				van.net_door_open != bool(plan[3]) and van.global_position.distance_to(start) < 0.3 and fastest < 4.0 and (not plan[3] or inside == items.size()))
+		_clear()
 
 
 func _check(text: String, ok: bool) -> void:
@@ -77,6 +109,12 @@ func _load(kinds: Array, from_seed: int) -> void:
 	top = 0.0
 	for i in 60:
 		await get_tree().physics_frame
+	await _load_into(kinds, from_seed)
+	await _drive(1.5, 0, 0)
+
+
+## `back` > 0: rzecz stoi na środku i wystaje o tyle metrów za krawędź paki.
+func _load_into(kinds: Array, from_seed: int, back: float = 0.0) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = from_seed
 	var x: float = -0.9
@@ -97,6 +135,12 @@ func _load(kinds: Array, from_seed: int) -> void:
 		if s.x > 1.7:
 			turn = Basis(Vector3.UP, PI / 2)
 			s = Vector3(s.z, s.y, s.x)
+		elif s.y > (Van.CARGO_CEIL_U - Van.CARGO_FLOOR_U) * Van.S - 0.05:
+			turn = Basis(Vector3.RIGHT, PI / 2)   # wyższe niż paka jedzie na leżąco
+			s = Vector3(s.x, s.z, s.y)
+		if back > 0.0:
+			z = Van.HINGE_U.z * Van.S + s.z - back
+			x = s.x * -0.5
 		if x + s.x > 0.87:
 			x = -0.9
 			z -= row + 0.03
@@ -105,7 +149,6 @@ func _load(kinds: Array, from_seed: int) -> void:
 		x += s.x + 0.03
 		row = maxf(row, s.z)
 		items.append(g)
-	await _drive(1.5, 0, 0)
 
 
 func _drive(seconds: float, throttle: float, steer: float, handbrake: bool = false) -> void:

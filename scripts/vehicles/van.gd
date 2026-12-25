@@ -137,6 +137,8 @@ var _door: AnimatableBody3D
 var _rear_wall: CollisionShape3D
 var _door_shape: CollisionShape3D
 var _door_angle: float = 0.0  ## 0 = zamknięte, 1 = otwarte
+var _door_mesh: Node3D
+var _jam_t: float = 0.0       ## 1 -> 0: klapa podskakuje, bo coś wystaje
 var _wheels: Array[VehicleWheel3D] = []
 var _wheel_front: Array[bool] = []  ## czy koło (siatka) jest skrętne - też u klientów
 var _wheel_meshes: Array[Node3D] = []
@@ -183,6 +185,10 @@ const CARGO_HALF_W_U: float = 0.55
 const CARGO_BACK_U: float = -1.6
 const CARGO_FRONT_U: float = 0.36
 const HINGE_U: Vector3 = Vector3(0.0, 0.5, -1.55)
+const DOOR_INSIDE: float = -1.5 * S   ## wewnętrzna strona zamkniętej klapy [m]
+const DOOR_SLACK: float = 0.07        ## tyle ładunek może się ścisnąć [m]
+const DOOR_PUSH: float = 0.82         ## o tyle klapa dopchnie dużą rzecz; dalej podnosiłaby ją jak dźwignia i wystrzeliła [m]
+const DOOR_KICK: float = 0.9          ## klapa, która przy zamykaniu rozpędza stojącego busa [m/s], puszcza
 ## Poniżej tej wysokości auto uznajemy za spadnięte z mapy i stawiamy z powrotem na starcie.
 const FALL_Y: float = -15.0
 ## Zakręty: przeciążenie boczne [m/s²], do którego pozwala skręt, i stabilizator przechyłu.
@@ -587,7 +593,11 @@ func _server_interact(peer_id: int, action: String) -> void:
 			seats[i] = 0
 			_left_seat[peer_id] = Time.get_ticks_msec()
 	elif action == "door":
-		net_door_open = not net_door_open
+		var stuck: Array = door_blocker() if net_door_open else []
+		if stuck.is_empty():
+			net_door_open = not net_door_open
+		else:
+			_server_door_jam(peer_id, stuck)
 	elif action.begins_with("seat"):
 		var i: int = int(action.substr(4))
 		# Pasażer zajmuje pierwsze wolne miejsce (dwóch mogło wcisnąć E naraz).
@@ -596,6 +606,70 @@ func _server_interact(peer_id: int, action: String) -> void:
 		if i >= 0 and i < SEAT_COUNT and seats[i] == 0 and seats.find(peer_id) == -1:
 			seats[i] = peer_id
 	net_seats = seats
+
+
+## Co nie da domknąć klapy: [rzecz, ile metrów wystaje za dużo, czy leży cała na klapie] albo []. Klapa dociska rzeczy do środka z dowolną
+## siłą - gdy paka jest pełna, ta siła katapultowała busa i ładunek, więc najpierw liczymy, czy wszystko się po dopchnięciu mieści.
+func door_blocker() -> Array:
+	var inv: Transform3D = global_transform.affine_inverse()
+	var floor_y: float = CARGO_FLOOR_U * S
+	var boxes: Array = []                     # [obrys w układzie busa, rzecz]
+	for node: Node in get_tree().get_nodes_in_group("grabbables"):
+		var it := node as Grabbable
+		if it == null or it.global_position.distance_to(global_position) > 8.0:
+			continue
+		var b: AABB = (inv * it.global_transform) * AABB(it.size * -0.5, it.size)
+		var c: Vector3 = b.get_center()
+		if absf(c.x) > CARGO_HALF_W_U * S + 0.1 or c.y > CARGO_CEIL_U * S or b.end.y < 0.05 or b.position.z > CARGO_FRONT_U * S \
+				or b.end.z < DOOR_INSIDE - 1.0 * S or (b.end.z < DOOR_INSIDE and not net_door_open):
+			continue
+		b.position.y = maxf(b.position.y, floor_y)   # leży na rampie: klapa podniesie ją na wysokość podłogi
+		boxes.append([b, it])
+	var worst: Array = []
+	for e: Array in boxes:
+		var sticks: float = DOOR_INSIDE - (e[0] as AABB).position.z
+		if sticks <= DOOR_SLACK:
+			continue
+		var over: float = _push_over(e, sticks, boxes)
+		if (e[0] as AABB).size.z > 0.8 or (e[1] as Grabbable).mass > 20.0:
+			over = maxf(over, sticks - DOOR_PUSH)
+		if over > DOOR_SLACK and (worst.is_empty() or over > float(worst[1])):
+			worst = [e[1], over, (e[0] as AABB).end.z < DOOR_INSIDE + 0.1]
+	return worst
+
+
+## O ile rzecz (i wszystko, co ma przed sobą) wbije się w ścianę kabiny, gdy przesuniemy ją o `by` w głąb paki.
+func _push_over(e: Array, by: float, boxes: Array) -> float:
+	var b: AABB = e[0]
+	var over: float = b.end.z + by - CARGO_FRONT_U * S
+	for o: Array in boxes:
+		var c: AABB = o[0]
+		if o == e or c.get_center().z <= b.get_center().z or minf(b.end.x, c.end.x) - maxf(b.position.x, c.position.x) < 0.05 \
+				or minf(b.end.y, c.end.y) - maxf(b.position.y, c.position.y) < 0.05:
+			continue
+		var need: float = by - maxf(c.position.z - b.end.z, 0.0)
+		if need > 0.0:
+			over = maxf(over, _push_over(o, need, boxes))
+	return over
+
+
+func _server_door_jam(peer_id: int, stuck: Array) -> void:
+	var gear: GearWorld = GearWorld.of(get_tree())
+	if gear != null and peer_id != 0 and not stuck.is_empty():
+		var it := stuck[0] as Grabbable
+		var why: String = "leży na klapie: %s" % it.item_name if stuck[2] else "%s wystaje o %d cm za dużo" % [it.item_name, maxi(roundi(float(stuck[1]) * 100.0), 1)]
+		gear.tell("alert", [peer_id, "Klapa się nie domyka, " + why, "CartoonYellow"])
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		_rpc_door_jam()
+	else:
+		_rpc_door_jam.rpc()
+
+
+## Klapa podskakuje i opada z powrotem.
+@rpc("authority", "call_local", "reliable")
+func _rpc_door_jam() -> void:
+	_jam_t = 1.0
+	_impact_sound(false, 3.0)
 
 
 func _server_set_input(peer_id: int, throttle: float, steer: float, handbrake: bool) -> void:
@@ -960,7 +1034,15 @@ func _client_wheel_visuals(delta: float) -> void:
 
 
 func _animate_door(delta: float) -> void:
+	if multiplayer.is_server() and not net_door_open and _door_angle > 0.0 and driver_id() == 0 and _flip_t < 0.0 \
+			and Vector2(linear_velocity.x, linear_velocity.z).length() > DOOR_KICK:
+		net_door_open = true              # jednak coś się zaklinowało (skos, stos): puszcza, zanim zepchnie auto
+		linear_velocity = Vector3.ZERO
+		_server_door_jam(0, [])
 	_door_angle = move_toward(_door_angle, 1.0 if net_door_open else 0.0, delta / door_open_time)
+	if _jam_t > 0.0:
+		_jam_t = maxf(0.0, _jam_t - delta * 2.4)
+		_door_mesh.rotation.x = 0.16 * sin(PI * _jam_t) * (1.0 + 0.5 * sin(_jam_t * 21.0)) * _door_angle
 	# Otwarte drzwi opierają się końcem o ziemię (kąt zależy od wysokości zawiasu).
 	var length: float = 1.0 * S
 	var hinge_h: float = _door.global_position.y - _ground_height_below(_door.global_position)
@@ -1072,6 +1154,7 @@ func _build_door(visual: Node3D) -> void:
 	add_collision_exception_with(_door)
 	var mesh := visual.get_node("door") as Node3D
 	mesh.reparent(_door, true)
+	_door_mesh = mesh
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(1.1, 1.0, 0.09) * S
