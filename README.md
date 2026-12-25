@@ -484,7 +484,7 @@ w Pythonie, na wspólnym shaderze z budynkami.
 
 
 ## Ruch uliczny (`scripts/traffic/`)
-21 modeli aut (sedan, garbus, pickup, food truck, policja, śmieciarka...) ze skrętnymi kołami jeżdżą
+29 modeli aut (sedan, garbus, kamper, hot rod, food truck, policja, autobus szkolny...) ze skrętnymi kołami jeżdżą
 prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach -> **Ruch uliczny**
 (Wyłączony / Mały 8 / Średni 14 / Duży 22; liczy się ustawienie hosta).
 - **Modele i lakiery** (`npc_cars.gd`): lista aut, ich częstość i paleta 16 kolorów. Auta cywilne losują kolor
