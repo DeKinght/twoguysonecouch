@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://tools/preview/car_studio.gd" id="1"]
 
-[node name="HouseItemsCheck" type="Node3D"]
+[node name="CarStudio" type="Node3D"]
 script = ExtResource("1")

@@ -30,6 +30,14 @@ const CARS: Dictionary = {
 	"karetka": [0.3, 0.0, false, "diesel4"],
 	"straz": [0.2, 0.0, true, "diesel6"],
 	"smieciarka": [0.3, 0.0, true, "diesel6"],
+	"maluch": [1.2, 1.4, false, "i3"],
+	"kamper": [0.7, 0.9, false, "boxer4"],
+	"elektryk": [0.6, 0.6, false, "i4_sport"],
+	"hotrod": [0.4, 0.4, false, "v8_muscle"],
+	"limuzyna": [0.3, 0.0, false, "v8"],
+	"szkolny": [0.4, 0.0, true, "diesel6"],
+	"lodziarnia": [0.4, 0.0, true, "diesel4"],
+	"rajdowka": [0.5, 0.5, false, "turbo6"],
 }
 
 ## 16 lakierów aut cywilnych.

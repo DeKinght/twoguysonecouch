@@ -724,6 +724,7 @@ class Car:
         self.b = self.c = None
         self.boot, self.badge = True, None
         self.arch_depth, self.sag = .3, None
+        self.fw = None                             # inne przednie koła niż tylne: (promień, szerokość, x)
         self.tail = None                           # koniec pojazdu, gdy nadwozie `b` to tylko kabina (ciężarówki)
         self.flap = None                           # wlew paliwa: z (None = za tylnym kołem, 0 = brak)
         self.marker = True                         # boczny kierunkowskaz za przednim kołem (True albo wysokość)
@@ -1002,7 +1003,8 @@ class Car:
         g = .009
         wide = min(max(xs), self.b.x(self.b.z0 + .045, (y0 + y1) / 2)) - x0
         for a, b, sl in parts:
-            seg = rect(x0 + g, y0 + h * a + g * .7, x1 - g, y0 + h * b - g * .7) if tall else rect(x0 + wide * a + g * .7, y0 + g, x1 - g if b >= 1 else x0 + wide * b - g * .7, y1 - g)
+            lo, hi = a if a > 0 else -.3, b if b < 1 else 1.3        # skrajne klosze tnie dopiero obrys lampy
+            seg = rect(x0 - .05, y0 + h * lo + g * .7, x1 + .05, y0 + h * hi - g * .7) if tall else rect(x0 + wide * lo + g * .7, y0 - .05, x1 + .05 if b >= 1 else x0 + wide * b - g * .7, y1 + .05)
             c = prism(seg, "z", z - .5, z + deep + .1)
             o = [self.b.patch([(m * p, q) for p, q in grown(poly, -g)], "z", z + deep - .010, z - .4, sl, -.010, True) for m in (1, -1)]
             for k, ob in enumerate(o):
@@ -1367,7 +1369,8 @@ class Car:
         w = self.wx or min(self.b.x(z, .3 + self.r * .7) for z in self.wz) - self.tw / 2 - .034
         for z, fb in ((self.wz[1], "front"), (self.wz[0], "back")):
             for s, lr in ((1, "left"), (-1, "right")):
-                obs.append(wheel("wheel-%s-%s" % (fb, lr), (s * w, self.r, z), self.r, self.tw, self.rims, s))
+                r, tw, x = self.fw if self.fw and fb == "front" else (self.r, self.tw, w)
+                obs.append(wheel("wheel-%s-%s" % (fb, lr), (s * x, r, z), r, tw, self.rims, s))
         return obs
 
 
