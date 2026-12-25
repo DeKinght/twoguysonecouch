@@ -39,7 +39,9 @@ def _build():
 def rek(g, name):
     build = _build()
     n = "rek_" + name; q = build.M(n); yield q
-    g.boxes += q.boxes; g.lamps += q.lamps; q.scale_uv(); tmp = DIR + "_" + n + ".glb"; q.write(tmp); path = DIR + n + ".glb"
+    g.boxes += q.boxes; g.lamps += q.lamps
+    g.rek = getattr(g, "rek", []) + [[tuple(p[:3]) for p in v] for v in [*q.mat.values(), *q.tri.values()] if len(v)]          # żeby obrazy i półki ich nie zasłaniały (dresskit.Dress)
+    q.scale_uv(); tmp = DIR + "_" + n + ".glb"; q.write(tmp); path = DIR + n + ".glb"
     from paint import stamp
     if stamp(open(tmp, "rb").read()) == painted_from(path):
         os.remove(tmp)

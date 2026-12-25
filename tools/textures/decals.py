@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "nowe_assety" / "gemini"
@@ -587,6 +587,95 @@ START = [
     lambda: banner([(200, "THINK IN THE CLOUD", 56, "hud", None), (320, "(the bills live on earth)", 44, "handwriting", None)], (70, 130, 170, 255)),
     lambda: notice("KITCHEN", ["Whoever ate", "my yogurt", "now owns", ("1% equity.", 58)], (58, 92, 78, 255), 44),
 ]
+
+def suit(d, cx=256, top=30, col=(58, 70, 96, 255)):
+    """Kartonowy inwestor: garnitur, uścisk dłoni i dziura zamiast twarzy."""
+    PG(d, [(cx - 74, top + 118), (cx + 74, top + 118), (cx + 92, top + 160), (cx + 70, top + 268), (cx - 70, top + 268), (cx - 92, top + 160)], col)
+    PG(d, [(cx - 62, top + 262), (cx - 6, top + 262), (cx - 10, top + 432), (cx - 54, top + 432)], (46, 56, 80, 255)); PG(d, [(cx + 62, top + 262), (cx + 6, top + 262), (cx + 10, top + 432), (cx + 54, top + 432)], (46, 56, 80, 255))
+    PG(d, [(cx - 24, top + 116), (cx + 24, top + 116), (cx, top + 196)], CREAM); PG(d, [(cx - 9, top + 122), (cx + 9, top + 122), (cx + 13, top + 178), (cx, top + 196), (cx - 13, top + 178)], (178, 40, 40, 255))
+    LN(d, [(cx - 80, top + 140), (cx - 108, top + 210), (cx - 84, top + 262)], col, 34); LN(d, [(cx + 80, top + 140), (cx + 112, top + 196), (cx + 150, top + 178)], col, 34)
+    E(d, cx - 82, top + 270, 17, 17, (240, 192, 158, 255)); E(d, cx + 166, top + 172, 19, 16, (240, 192, 158, 255))
+    E(d, cx, top + 62, 50, 58, (240, 192, 158, 255)); PG(d, [(cx - 52, top + 56), (cx - 44, top + 6), (cx + 6, top - 8), (cx + 48, top + 8), (cx + 52, top + 56), (cx + 34, top + 26), (cx - 30, top + 30)], (92, 62, 40, 255))
+    E(d, cx, top + 72, 34, 38, (28, 30, 36, 255)); text(d, (cx, top + 74), "?", font("hud", 62), YEL)
+    PG(d, [(cx - 66, top + 426), (cx - 4, top + 426), (cx - 4, top + 446), (cx - 74, top + 446)], INKD); PG(d, [(cx + 66, top + 426), (cx + 4, top + 426), (cx + 4, top + 446), (cx + 74, top + 446)], INKD)
+    PG(d, [(cx - 52, top + 150), (cx - 30, top + 146), (cx - 34, top + 164)], (250, 214, 92, 255))
+
+
+def investor():
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0)); d = ImageDraw.Draw(im); suit(d); a = im.split()[3].filter(ImageFilter.MaxFilter(2 * (5 * K // 2) + 1)); b = Image.new("RGBA", (W, W), CREAM); b.putalpha(a); b.alpha_composite(im); return b
+
+
+def bali():
+    """Prezes na łączach: hamak, palma, okulary i zamrożony obraz."""
+    im, d = sheet((116, 200, 222, 255), (0, 0, 512, 512))
+    for i in range(6):
+        R(d, 0, i * 34, 512, 36 + i * 34, (106 + i * 12, 192 + i * 6, 224, 255))
+    R(d, 0, 204, 512, 280, (40, 146, 178, 255)); R(d, 0, 272, 512, 512, (244, 212, 148, 255)); E(d, 420, 84, 40, 40, (255, 232, 130, 255))
+    LN(d, [(70, 420), (84, 300), (118, 176)], (140, 92, 52, 255), 22)
+    for a in range(7):
+        t = -2.9 + a * .5; LN(d, [(118 + 108 * f * math.cos(t), 176 + 108 * f * math.sin(t) + 60 * f * f) for f in (0, .35, .7, 1)], (52, 136, 74, 255), 18)
+    PG(d, [(150, 512), (176, 400), (250, 372), (330, 372), (404, 400), (430, 512)], (226, 90, 70, 255))
+    for x, y in ((206, 430), (300, 416), (370, 450), (256, 480), (330, 490)):
+        E(d, x, y, 14, 14, YEL); E(d, x, y, 6, 6, CREAM)
+    R(d, 262, 330, 318, 392, (226, 160, 118, 255), 14); E(d, 290, 268, 74, 86, (238, 174, 132, 255)); PG(d, [(212, 262), (214, 190), (262, 158), (330, 160), (368, 194), (368, 262), (346, 214), (292, 204), (236, 216)], (222, 182, 96, 255))
+    R(d, 226, 240, 284, 278, INKD, 12); R(d, 298, 240, 356, 278, INKD, 12); LN(d, [(282, 252), (300, 252)], INKD, 7); PG(d, [(236, 246), (252, 246), (240, 270)], (110, 130, 160, 255)); PG(d, [(308, 246), (324, 246), (312, 270)], (110, 130, 160, 255))
+    E(d, 292, 312, 26, 17, (150, 40, 44, 255)); R(d, 268, 298, 316, 310, CREAM, 4)
+    for y in (120, 226, 330, 418):                       # szarpnięty obraz
+        q = im.crop((0, y * K, W, (y + 12) * K)); im.paste(q, (18 * K, y * K))
+    d = ImageDraw.Draw(im); R(d, 96, 410, 416, 486, INKD, 14); text(d, (256, 448), "you're on mute", font("hud", 46), CREAM, w=296); R(d, 18, 18, 134, 62, RED, 10); text(d, (76, 40), "LIVE-ish", font("hud", 30), CREAM, w=106)
+    return im
+
+
+def dollar():
+    """Pierwszy zarobiony dolar w ramce."""
+    im, d = sheet((236, 228, 208, 255), (4, 4, 508, 508))
+    R(d, 60, 130, 452, 316, (118, 160, 112, 255), 8); R(d, 76, 146, 436, 300, None, 6, outline=(226, 238, 214, 255), width=5 * K); E(d, 256, 222, 56, 66, (226, 238, 214, 255)); text(d, (256, 224), "$", font("hud", 100), (70, 112, 70, 255))
+    for x, y in ((106, 176), (406, 176), (106, 272), (406, 272)):
+        text(d, (x, y), "1", font("hud", 46), (226, 238, 214, 255), w=60)
+    text(d, (256, 372), "OUR FIRST DOLLAR", font("hud", 48), INKD, w=420); text(d, (256, 436), "(we owe it back)", font("handwriting", 52), RED, w=420)
+    return im
+
+
+def markets():
+    """Mapa podboju świata: chorągiewki wszędzie, tylko nie tam, gdzie są klienci."""
+    im, d = sheet((150, 200, 216, 255), (4, 4, 508, 508)); g_ = (126, 164, 108, 255)
+    for p in ([(40, 150), (110, 120), (180, 140), (170, 200), (120, 230), (128, 262), (90, 236), (56, 200)], [(130, 270), (180, 276), (196, 320), (160, 400), (140, 372)], [(230, 140), (290, 116), (320, 150), (286, 196), (236, 190)], [(236, 210), (310, 206), (336, 262), (300, 360), (268, 330), (240, 262)], [(300, 110), (420, 96), (476, 140), (460, 210), (400, 246), (350, 226), (326, 170)], [(396, 330), (460, 318), (474, 366), (420, 386)]):
+        PG(d, p, g_)
+    for i, (x, y) in enumerate(((84, 178), (160, 330), (264, 156), (286, 270), (392, 160), (440, 352), (210, 420), (340, 400))):
+        LN(d, [(x, y), (x, y - 40)], INKD, 4); PG(d, [(x, y - 42), (x + 30, y - 32), (x, y - 20)], (VIO, RED, YEL)[i % 3])
+    R(d, 4, 4, 508, 74, VIO); text(d, (256, 40), "WORLD DOMINATION", font("hud", 46), CREAM); text(d, (256, 470), "customers so far: my mom", font("handwriting", 46), INKD)
+    return im
+
+
+def chalk():
+    """Obrys jogurtu kredą i tabliczka z dowodem."""
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0)); d = ImageDraw.Draw(im); c = (250, 250, 246, 255)
+    LN(d, [(150, 150), (176, 380), (320, 380), (346, 150), (150, 150)], c, 16); LN(d, [(134, 150), (362, 150), (362, 118), (134, 118), (134, 150)], c, 16); LN(d, [(320, 118), (392, 40), (416, 58)], c, 14)
+    for x, y, r in ((398, 330, 26), (430, 380, 16), (96, 300, 20)):
+        E(d, x, y, r, r * .7, (246, 200, 214, 255))
+    text(d, (248, 452), "died: Tuesday", font("handwriting", 62), c, w=420); return im
+
+
+START2 = [
+    lambda: banner([(172, "OUR FLEET", 104, "hud", YEL), (272, "20 staplers. 19 jammed.", 50, "hud", None), (352, "surge pricing on Mondays", 46, "handwriting", None)], VIO),
+    lambda: banner([(176, "CRY POD", 118, "hud", None), (282, "10 min max", 58, "hud", YEL), (354, "tissues: $2 each", 48, "handwriting", None)], (40, 104, 130, 255)),
+    lambda: banner([(178, "EXIT STRATEGY", 80, "hud", INKD), (276, "founders first", 56, "hud", (150, 38, 34, 255)), (350, "(keep your arms and equity inside)", 40, "handwriting", INKD)], YEL),
+    investor,
+    lambda: notice("5-YEAR PLAN", ["1. raise money", "2. move to Bali", "3. ???", "4. sue everyone"], VIO, 81, 58),
+    bali,
+    lambda: banner([(184, "CEO-BOT", 112, "hud", None), (292, "speaks fluent synergy", 48, "hud", YEL), (356, "do not feed it ideas", 44, "handwriting", None)], INKD),
+    lambda: banner([(172, "CEREAL BAR", 96, "hud", INKD), (270, "breakfast, lunch", 52, "hud", (150, 38, 34, 255)), (346, "& severance package", 54, "handwriting", INKD)], (240, 214, 150, 255)),
+    lambda: banner([(172, "BRAINSTORM PIT", 74, "hud", None), (266, "lost inside: 3 interns", 50, "hud", YEL), (346, "if found, promote", 50, "handwriting", None)], (196, 70, 110, 255)),
+    chalk,
+    dollar,
+    lambda: banner([(166, "VALUATION", 84, "hud", None), (272, "$1 BILLION", 96, "hud", YEL), (362, "source: vibes", 54, "handwriting", None)], (52, 110, 62, 255)),
+    lambda: banner([(200, "STAPLR", 128, "hud", None), (318, "please take a staple", 54, "handwriting", YEL)], VIO),
+    lambda: plate("INVESTOR", "life-size. the real one left", (74, 80, 92, 255)),
+    markets,
+    lambda: plate("CRIME SCENE", "yogurt, 1% equity", (178, 40, 40, 255)),
+]
+
+
 def label(title, year, what):
     """Tabliczka przy eksponacie: tytuł, rok i technika."""
     im, d = sheet((250, 248, 242, 255), (40, 130, 472, 382))
@@ -1012,7 +1101,7 @@ GEAR = [
     lambda: banner([(200, "BEFORE", 118, "hud", INKD), (318, "& AFTER", 100, "hud", RED), (388, "it was already scratched!", 40, "handwriting", INKD)], CREAM),
     lambda: banner([(174, "1 PERSON", 88, "hud", None), (268, "or", 54, "handwriting", None), (350, "1 COUCH", 88, "hud", YEL)], (38, 96, 150, 255)),
 ]
-SHEETS = {"mikro2": (MICRO2, "mikro2"), "sprzet": (GEAR, "sprzet"), "dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "port2": (PORT2, "port2"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+SHEETS = {"startup2": (START2, "startup2"), "mikro2": (MICRO2, "mikro2"), "sprzet": (GEAR, "sprzet"), "dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "port2": (PORT2, "port2"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def main():

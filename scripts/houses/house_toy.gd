@@ -45,6 +45,19 @@ const KINDS: Dictionary = {
 		"Kolejka oczekujących: 214 osób.", "Ostatnia strona wyrwana. Ktoś wie, jak się kończy, i nie mówi.", "Dedykacja: „Dla żony. Wyprowadziła się na 11 metrów.”"]},
 	"widok": {"text": "Wrzuć złotówkę za widok", "hold": 3.2, "sound": ["domy/bandyta", -4.0, 16.0], "wait": 0.8, "say": ["Morze szumi. To kaloryfer.", "Palma się odkleja. Nadal lepiej niż na parking.",
 		"Minuta minęła. Dopłata za zachód słońca.", "Za tapetą jest ściana. Za ścianą też ściana.", "Mewa w pakiecie premium.", "Automat wydał resztę: guzik i muszelkę."]},
+	"zszywacz": {"text": "Zszyj coś", "hold": 0.9, "sound": ["items/wieko_trzask", 0.0, 24.0], "move": ["bite", 0.24, 0.5], "say": ["KŁAP. Zszyliście powietrze.", "KŁAP. Aplikacja naliczyła 14,99.",
+		"Kartka zszyta z ladą. Lada zszyta z kartką. Synergia.", "KŁAP. Palec cały. Tym razem.", "Zszywacz oddał serię. Inwestor by płakał, gdyby był.", "Ocena przejazdu: cztery zszywki na pięć."]},
+	"flota": {"text": "Zamów zszywacz", "hold": 2.4, "sound": ["ui/komp_bip", 0.0, 16.0], "say": ["Zszywacz przyjedzie za 47 minut. Stoi metr od was.", "Kierowca Marek anulował zszycie.", "Wzmożony popyt! Mnożnik x9. Zszyjcie śliną.",
+		"Wybrano: STAPLR Premium. Ten sam, tylko drożej.", "Najbliższy zszywacz zaciął się w korku. Dosłownie.", "Dzielicie przejazd z dziurkaczem. Nie rozmawia."]},
+	"inwestor": {"text": "Uściśnij dłoń inwestorowi", "hold": 1.8, "sound": ["domy/niszczarka", -8.0, 10.0], "say": ["Uścisk papierowy. Umowa też.", "Inwestor milczy. Czyli jak zwykle.", "„Wrócimy do tematu w przyszłym kwartale” - mówi karton.",
+		"Dał wam wizytówkę. Jest nią on cały.", "Zapytał o EBITDA. Udajecie, że to pies."]},
+	"kulki": {"text": "Zanurkuj po kulkę", "hold": 1.2, "sound": ["domy/kolowrotek", 0.0, 16.0], "say": ["Wyłowiliście: kulkę, klucze i stażystę. Stażysta wrócił.", "Na dnie jest umowa o pracę. Wygasła.", "Ręka z kubkiem prosi o dolewkę.",
+		"Coś was złapało za kostkę. To Bartek, od wtorku.", "Tysiąc kulek. Jeden pomysł. Kiepski."]},
+	"prezesobot": {"text": "Zapytaj prezesa", "hold": 3.0, "sound": ["ui/tel_gada_gwiazda", -2.0, 18.0], "wait": 0.9, "say": ["„Halo? Słychać mnie? Nie? Świetnie, to wypłat nie będzie.”", "„Jestem myślami z zespołem. Ciałem w basenie.”",
+		"„Zróbmy pivot. Nie, nie wiem, w co. W lewo.”", "„Kanapy? Uber dla kanap! Zapiszcie to!”", "„To nie szum morza, to... zakłócenia.”", "Obraz się zaciął. Mina prezesa też."]},
+	"placz": {"text": "Popłacz sobie", "hold": 4.0, "sound": ["hq/prysznic", -10.0, 12.0], "say": ["Dziesięć minut minęło. Proszę płakać dalej przy biurku.", "Chusteczka: dwa dolary. Łzy: bez VAT-u.", "Chmurka popłakała razem z wami. Zespołowo.",
+		"Ulżyło. Kanapa nadal waży 60 kilo.", "Zajęte! Kadry też mają uczucia. Kto by pomyślał."]},
+	"platki": {"text": "Nasyp sobie płatków", "hold": 2.0, "sound": ["emotes/clap", -14.0, 10.0], "say": ["Chrupie. To chyba były zszywki.", "Bogate w żelazo. Bardzo dosłownie.", "Mleka brak. Mleko ma inwestor.", "Płatki czekoladowe, rocznik 2019. Nuty kartonu.", "To jest wasza premia. Smacznego."]},
 	"waga": {"text": "Stań na wadze", "hold": 2.0, "sound": ["ui/komp_bip", 0.0, 12.0], "say": ["Waga: „Jeden na raz, proszę.”", "82 kg. Z butami. Buty ważą 20.", "Waga pokazuje „OJ”.", "60 kg na oko. Drugie oko mówi 95."]},
 	"gong": {"text": "Uderz w gong", "hold": 2.0, "sound": ["items/gong", 2.0, 40.0], "move": ["swing", 0.7, 3.0], "say": ["RUNDA PIERWSZA! Ty kontra pianino.", "Runda druga. Pianino prowadzi.", "Koniec rundy. Wygrały schody."]},
 	"gong_sukcesu": {"text": "Uderz w gong sukcesu", "hold": 2.4, "sound": ["items/gong", 2.0, 40.0], "move": ["swing", 0.7, 3.0], "fx": "confetti", "say": ["Sprzedaż! (zszywacza, używanego)", "Runda finansowania zamknięta. Na klucz.", "Sukces! Kto teraz posprząta konfetti?"]},
@@ -121,6 +134,8 @@ func _ready() -> void:
 			cs.position.y = -0.75
 		elif kind == "worek":
 			cs.position.y = -0.95      # zawieszony wysoko, celuje się w korpus
+		elif kind == "zszywacz":
+			cs.position = Vector3(0, 0, 0.32)
 		elif kind == "mobil":
 			cs.position.y = -1.6
 		elif size.y > 0.55 and kind in ["gong", "gong_sukcesu", "dzwon", "dzwonek_trumna"]:
@@ -250,6 +265,8 @@ func _move() -> bool:
 			_visual.position.z = amount * pow(absf(sin(PI * n * p)), 0.45) if p < 1.0 else 0.0
 		"press":
 			_visual.position.z = -amount * sin(PI * p)
+		"bite":                    # szczęka zszywacza: zamyka się i odskakuje
+			_visual.rotation.x = amount * pow(sin(PI * p), 0.5) if p < 1.0 else 0.0
 		"flip":
 			_visual.rotation.x = lerpf(0.0 if off else amount, amount if off else 0.0, ease(p, 0.4))
 	return p >= 1.0

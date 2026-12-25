@@ -6,6 +6,7 @@ import numpy as np
 
 import fittings as F
 import micro as U
+import stapl as ST_
 from geo import Facade, V
 from missions import OUT, RES, SCN, R4, door_ramp, hood, kitchen, leaf_base, lever, mirror, curtain_rod, panels, thresholds, toilet
 from rek import rek
@@ -752,7 +753,7 @@ def startup():
     for x, w, v, h in ((-7.9, .7, 1.75, .6), (-4.90, 1.5, 1.05, 1.25), (0.10, 2.6, .55, 1.95), (6.0, 3.0, .55, 1.95)):
         s.win(x, y + v, w, h, nx=1 if w < 1 else 3 if w > 2 else 2, **k)
     m.e.win(-(-.75 - .8), y + .42, 2.0, 2.30, nx=2, **k); m.w.win(-.75 - .8, y + .42, 2.0, 2.30, nx=2, **k)
-    n.box(-(-1.10) - 1.6, 1.10 + 1.6, 3.18, 3.34, 0, 1.15, "metal_dark"); n.box(-.35, 2.55, 3.15, 3.18, .15, 1.0, "lamp", "d")
+    n.box(-2.70, .50, 3.18, 3.34, 0, 1.15, "metal_dark"); n.box(-2.55, .35, 3.15, 3.18, .15, 1.0, "lamp", "d")
     # szklana wieża nad parterem
     t = g.mass(x0, x1, z0, z1, B, H + .5, "metal_light", solid=False)
     fl = 4
@@ -773,8 +774,14 @@ def startup():
         g.hvac(x, 2.0, H, 1.8, 1.3, 1.2)
     # neonowy znak firmy: pionowy kaseton i tablica nad wejściem
     t.n.box(6.35, 8.55, 8.2, 10.4, .10, .34, "metal_dark"); g.decal_on(t.n, 7.45, 8.25, 2.1, 2.1, 0, 0, .35, "startup")
-    g.decal_on(n, 1.10, 2.72, 1.55, 1.55, 0, 0, 1.17, "startup")
+    g.decal_on(n, -1.10, 2.735, 1.55, 1.55, 0, 0, 1.175, "startup")
     g.decal_on(n, -.20, 1.25, .62, .62, 5, .05, .012, "startup")
+    # produkt firmy nad wejściem, w skali mówiącej o kosztach marketingu
+    F.rb(Facade(g, V(1.10, 0, z0), V(0, 0, -1), 1, 0, 9, "metal_dark"), -.76, .76, 3.04, 3.98, 1.02, 1.155, "metal_dark", .02, True)
+    with rek(g, "zszywacz_szyld") as q:
+        ST_.stapler(q, (1.02, 4.06, z0 - .98), 0, 2.45, "zloto", 15, 26, base="bl_czarna", cuts=5)
+        for a in (.35, 1.85):
+            K_ = ST_.K; K_.tube(q, [V(a, 3.33, z0 - .98), V(a, 4.12, z0 - .98)], .045, "bl_czarna", 14, 1)
     startup_inside(g, x0, x1, z0, z1, y, c)
     g.foot = [x0, x1, z0, z1]
     g.style = "com"
@@ -783,6 +790,71 @@ def startup():
     g.mission = {"mission_title": "Startup Się Skończył", "mission_pay": 1.35, "mission_time": .75, "district": 1,
                  "mission_text": "Inwestor przestał odbierać telefon, a komornik zaczął. Wynieście biurka, automat i jednorożca, zanim przyjedzie. Ekspres jest pożyczony. Jednorożec nie."}
     g.scene(f"{SCN}/startup.tscn", RES + "startup.glb", "biuro startupu", (0, 1, 2, 5), H + 2.6, weight=1.0)
+
+
+def startup_props(g, y, c, X0, X1, Z0, Z1, xa, xb, xw, zb, h):
+    """STAPLR od środka: flota zszywaczy, recepcja, zjeżdżalnia do kulek, budka do płakania, prezes z Bali na tablecie."""
+    A = ST_.A; W = lambda ax, cc, sd, a, v=0.0: Facade(g, V(cc, y + v, a) if ax == "x" else V(a, y + v, cc), V(sd, 0, 0) if ax == "x" else V(0, 0, sd), 1, 0, 3, "@bl_biala"); at = lambda q, f: Facade(q, f.o, f.n, 1, 0, 3, "@bl_biala")
+    S = lambda f, u, v, w, cell, t=0.0, d=.008: g.decal_on(f, u, v, w, w, cell, t, d, A)
+    # recepcja: ryflowana lada, na niej zszywacz, który gryzie
+    with rek(g, "startup_recepcja") as q:
+        ST_.reception(q, .55, 2.15, .52, .98, y)
+    g.boxes.append(("Lada", .53, 2.17, y, y + 1.05, .48, 1.0)); fr = W("z", .47, -1, 1.35); S(fr, 0, .12, .84, 12)
+    with rek(g, "startup_zszywacz") as q:
+        ST_.stapler_base(q, ST_.frame((1.03, y + 1.052, .74), 0, .74), "bl_czerwona", 24, 4); ST_.candy(q, .66, .70, y + 1.05)
+    g.toy("zszywacz", 1.03 + ST_.HINGE[0] * .74, y + 1.052 + ST_.HINGE[1] * .74, .74, 90, (.26, .30, .80), "zab_zszywacz")
+    # OUR FLEET na ścianie gabinetu
+    ff = W("x", xa + h, 1, -1.30, .86)
+    with rek(g, "startup_flota") as q:
+        ST_.fleet(q, at(q, ff))
+    S(ff, -.05, 1.32, .92, 0); g.toy("flota", *ff.P(0, .65, .12), 90, (1.95, 1.35, .24))
+    # kartonowy inwestor przy drzwiach
+    fi = Facade(g, V(-2.06, y, Z0 + .52), V(math.sin(.35), 0, math.cos(.35)), 1, 0, 3, "@karton")
+    with rek(g, "startup_inwestor") as q:
+        ST_.standee(q, at(q, fi))
+    S(fi, 0, .015, 1.62, 3, 0, .0); g.poly([fi.P(a, b, -.004) for a, b in ((.81, .015), (-.81, .015), (-.81, 1.635), (.81, 1.635))], "@" + A, -fi.n, uv2=[(1, .25), (.75, .25), (.75, 0), (1, 0)]); g.decal_on(fi, 0, -.015, .34, .34, 13, 0, .012, A)
+    g.toy("inwestor", *fi.P(0, .85, 0), 20, (.70, 1.5, .14))
+    # wycena wisi nad biurkami
+    for s_ in (-1, 1):
+        fv = Facade(g, V(5.25, y + 2.10, .10), V(0, 0, s_), 1, 0, 3, "@bl_biala"); S(fv, 0, 0, 1.15, 11, 0, .016)
+    F.rb(Facade(g, V(5.25, y + 2.10, .10), V(0, 0, 1), 1, 0, 3, "@tk_zielen"), -.555, .555, .215, .94, -.015, .015, "@tk_zielen", .008, True)
+    for a in (-.45, .45):
+        F.sweep(g, [V(5.25 + a, y + 3.04, .10), V(5.25 + a, c, .10)], .006, "@chrom", 6)
+    # EXIT STRATEGY: zjeżdżalnia z sufitu prosto do kulek
+    px, pz = xb - h - .74, Z1 - .75
+    with rek(g, "startup_basen") as q:
+        ST_.ball_pit(q, px, pz, y)
+    with rek(g, "startup_zjezdzalnia") as q:
+        ST_.slide(q, [(xb - h - .36, c + .02, zb + h + .44), (xb - h - .36, y + 2.55, zb + h + .46), (xb - h - .37, y + 1.92, zb + h + .74), (xb - h - .40, y + 1.40, zb + h + 1.16), (xb - h - .48, y + 1.02, zb + h + 1.52)])
+    g.boxes += [("Kulki", px - .56, px + .56, y, y + .40, pz - .56, pz + .56), ("Zjezdzalnia", xb - h - .66, xb - h, y + 1.62, c, zb + h + .12, zb + h + .92), ("Zjezdzalnia", xb - h - .74, xb - h, y + .98, y + 1.95, zb + h + .92, zb + h + 1.50)]
+    S(W("x", xb - h, -1, 3.62), 0, 1.62, .84, 2, .02); S(W("z", Z1, -1, 1.98), 0, 1.36, .74, 8, -.02); g.toy("kulki", px, y + .42, pz, 0, (1.1, .40, 1.1))
+    # akwarium: prezes na kółkach u szczytu stołu
+    with rek(g, "startup_ceobot") as q:
+        fb = ST_.ceo_bot(q, 7.92, 2.92, y, -100)
+    g.decal_on(Facade(g, fb.o, fb.n, 1, 0, 1, "@ekran"), 0, -.185, .37, .37, 5, 0, .026, A); S(W("z", Z1, -1, 8.08), 0, 1.50, .74, 6, .02); g.toy("prezesobot", 7.92, y + 1.15, 2.92, -100, (.44, .85, .34)); g.lamps.append(("LampaBot", 7.60, y + 1.40, 2.86, .30, 1.3, (.55, .85, 1)))
+    # gabinet: mapa podboju, plan, pierwszy dolar, deska z Bali, zszywacz pod kloszem
+    fm = W("x", xa - h, -1, -1.32); F.rb(fm, -.66, .66, 1.00, 2.32, 0, .030, "@bl_czarna", .010); S(fm, 0, 1.03, 1.26, 14, 0, .032)
+    S(W("z", zb - h, -1, -5.18), 0, 1.36, .82, 4, -.03); fd = W("x", X0, 1, .78); F.rb(fd, -.36, .36, 1.32, 2.04, 0, .030, "@zloto", .012); S(fd, 0, 1.355, .65, 10, 0, .032)
+    with rek(g, "startup_deska") as q:
+        ST_.surfboard(q, at(q, W("z", zb - h, -1, -6.00)))
+    with rek(g, "startup_trofeum") as q:
+        o = ST_.trophy(q, X0 + .36, Z0 + .36, y)
+    F.lathe(g, o, (0, 1, 0), [(.158, 0), (.158, .20), (.140, .275), (.09, .325), (0, .345)], "@szyba", 28); g.ball(*(o + V(0, .358, 0)), .016, .016, .016, "zloto", 10, 7) if hasattr(g, "ball") else None
+    # kuchnia: budka do płakania, bar z płatkami, miejsce zbrodni na jogurcie
+    fp = W("z", zb + h, 1, -4.62)
+    with rek(g, "startup_budka") as q:
+        glass = ST_.cry_pod(q, at(q, fp))
+    g.poly(glass, "@szyba", fp.n); S(fp, 0, 2.10, .82, 1, 0, .80); F.rb(fp, -.40, .40, 2.245, 2.775, .772, .796, "@bl_niebieska", .010, True)
+    for a in (-.3, .3):
+        F.sweep(g, [fp.P(a, 2.20, .78), fp.P(a, 2.27, .784)], .012, "@bl_czarna", 8)
+    g.toy("placz", *fp.P(0, 1.25, .78), 0, (.84, 1.9, .12)); g.lamps.append(("LampaBudka", *fp.P(0, 1.75, .45), .35, 1.2, (.75, .70, 1)))
+    fc = W("z", zb + h, 1, -5.86, 1.02)
+    with rek(g, "startup_platki") as q:
+        ST_.cereal_bar(q, at(q, fc))
+    S(fc, 0, .66, .80, 7, .015); g.toy("platki", *fc.P(0, .36, .16), 0, (.86, .72, .32))
+    with rek(g, "startup_zbrodnia") as q:
+        ST_.crime_tape(q, -4.55, 2.92, y)
+    g.poly([V(-4.55 + a, y + .0045, 2.92 + b) for a, b in ((-.29, .29), (.29, .29), (.29, -.29), (-.29, -.29))], "@" + A, V(0, 1, 0), uv2=[(.25, .75), (.5, .75), (.5, .5), (.25, .5)])
 
 
 def startup_inside(g, x0, x1, z0, z1, y, c):
@@ -805,17 +877,16 @@ def startup_inside(g, x0, x1, z0, z1, y, c):
     ceiling_duct(g, xa + .25, X1 - .1, -1.95, c - .42); ceiling_duct(g, xb + .3, X1 - .1, 3.62, c - .42, .13)
     D = lambda ax, cc, sd, a, v, w, cell, t=0.0: g.decal(ax, cc, sd, a, y + v, w, w, cell, t, .006, "startup")
     # recepcja i open space
-    counter(g, .55, 2.15, .52, .98, y, 1.05)
-    fr = Facade(g, V(1.35, y, .52), V(0, 0, -1), 1, 0, 3, "@bl_biala"); g.decal_on(fr, 0, .03, .92, .92, 0, 0, .008, "startup")
-    D("z", Z0, 1, -2.30, 1.25, .75, 12, .02); D("x", xa + h, 1, -1.55, 1.05, 1.35, 1); D("x", xa + h, 1, -.62, 1.30, .42, 11, -.05); D("x", X1, -1, .75, 1.15, .80, 14, .02)
+    startup_props(g, y, c, X0, X1, Z0, Z1, xa, xb, xw, zb, h)
+    D("z", Z0, 1, -2.08, 1.86, .78, 12, .02); D("z", Z0, 1, .02, 1.30, .42, 11, -.05); D("x", X1, -1, .75, 1.15, .80, 14, .02)
     D("z", zb - h, -1, 2.72, 1.55, .62, 6); D("z", zb - h, -1, 2.72, .95, .50, 13, .03); D("z", zb - h, -1, -2.66, 1.60, .34, 8)
     # akwarium: ekran z wykresem, kartki
     D("x", X1, -1, 2.75, 1.0, 1.35, 2); D("z", Z1, -1, 3.85, 1.05, .95, 3); D("x", xb + h, 1, 2.55, .95, 1.45, 4)
     # prezes
-    D("x", xa - h, -1, -1.35, 1.10, 1.0, 9, .0); D("x", X0, 1, .78, 1.20, .85, 2, .03); D("z", zb - h, -1, -5.2, 1.15, .95, 1, -.02)
+    D("x", xa + h, 1, .45, 2.24, .72, 9)
     # kuchnia
     kitchen(g, xw + h, Z1, y, [("szuflady", .60), ("zlew", .75), ("szuflady", .45), ("plyta", .55)], front="@front_granat", splash="@plytki_metro", win=(-5.65, -4.15, 1.05 - .04))
-    D("z", zb + h, 1, -5.55, 1.25, .60, 15, .03); D("z", zb + h, 1, -4.65, 1.25, .60, 10, -.04)
+    D("z", zb + h, 1, -3.42, 1.30, .56, 15, .03); D("x", xa - h, -1, 1.72, 1.42, .44, 10, -.04)
     D("x", xw + h, 1, 1.82, 1.55, .42, 7)
     # toaleta z serwerownią
     toilet(g, "SedesSerwer", -7.90, y, Z1 - .37, 180)
@@ -824,7 +895,7 @@ def startup_inside(g, x0, x1, z0, z1, y, c):
         F.sweep(g, [V(-7.02 + i * .035, c, 1.66), V(-7.02 + i * .035, y + 2.15, 1.60), V(-7.00 + i * .030, y + 1.85, 1.56)], .009, q, 8)
     # strefa chillu: sztuczna trawa i półka na trofea
     g.box(-1.75, 1.75, y, y + .014, 1.75, 3.85, "@tk_zielen", "b", skip=("y0",))
-    for i, u in enumerate((-2.0, -1.55, 2.0, 2.45)):
+    for i, u in enumerate((-2.0, -1.55)):
         g.soft_hexa([[[V(u + a, y + 1.45 + (i % 2) * .4 + b, Z1 + d) for d in (-.20, 0)] for b in (0, .03)] for a in (-.20, .20)], "@drewno_jasne", b=.005)
         F.lathe(g, (u, y + 1.48 + (i % 2) * .4, Z1 - .10), (0, 1, 0), [(0, 0), (.045, 0), (.06, .09), (.052, .09), (.05, .08), (0, .08)], ("@bl_roz", "@zolty", "@bl_mieta", "@bl_biala")[i], 16)
         F.lathe(g, (u, y + 1.56 + (i % 2) * .4, Z1 - .10), (0, 1, 0), [(0, 0), (.045, .02), (.055, .06), (.03, .11), (0, .13)], "@tk_zielen", 14)
@@ -833,7 +904,7 @@ def startup_inside(g, x0, x1, z0, z1, y, c):
         g.light(f"LampaOpen{i}", x, c, -.75, 1.0, 4.4, (1, .95, .86), style="wisz")
     for nm, x, z, e, r, st in (("Akwarium", 6.0, 2.6, 1.3, 5.0, "rura"), ("Chill", 0, 2.75, 1.4, 5.0, "wisz"), ("Prezes", -5.8, -.65, 1.5, 5.4, "wisz"), ("Kuchnia", -4.7, 2.6, 1.3, 4.6, "klosz"), ("Serwer", -7.6, 2.8, .9, 3.4, "zarowka")):
         g.light("Lampa" + nm, x, c, z, e, r, (1, .93, .82), style=st)
-    for a in (("z", Z0, 1, -1.98, y, 2), ("x", xa - h, -1, -.32, y), ("x", xa - h, -1, 1.86, y), ("x", xw + h, 1, 3.20, y), ("x", xb + h, 1, 1.66, y)):
+    for a in (("z", Z0, 1, .17, y, 2), ("x", xa - h, -1, -.32, y), ("x", xa - h, -1, 1.86, y), ("x", xw + h, 1, 3.20, y), ("x", xb + h, 1, 1.66, y)):
         g.switch(*a[:5], *(a[5:] or (1,)))
     for a in (("z", Z0, 1, 3.4, y), ("z", Z0, 1, 6.4, y), ("x", X0, 1, -1.0, y), ("x", X1, -1, 3.7, y), ("z", Z1, -1, 1.7, y)):
         g.socket(*a)
@@ -855,7 +926,7 @@ def startup_inside(g, x0, x1, z0, z1, y, c):
     q("Tablica", "tablica", 4.35, y, 3.72, 180)
     # chill
     q("Pilkarzyki", "m_pilkarzyki", 0, y + .014, 2.55, 0)
-    q("Pufa1", "m_pufa", -1.95, y, 3.45, 140); q("Pufa2", "m_pufa", 2.45, y, 3.42, 215); q("Pufa3", "m_pufa", 2.55, y, 2.05, 285)
+    q("Pufa1", "m_pufa", -2.24, y, 3.62, 180); q("Pufa2", "m_pufa", -1.10, y, 3.64, 180); q("Pufa3", "m_pufa", 2.55, y, 2.05, 285)
     q("Monstera", "m_monstera", .95, y + .014, 3.62)
     # prezes
     q("BiurkoPrezesa", "biurko_drewniane", -6.35, y, -1.0, 90); q("KomputerPrezesa", "komputer", -6.35, y, -1.0, 90, "BiurkoPrezesa", only=("laptop_open",))
@@ -866,8 +937,8 @@ def startup_inside(g, x0, x1, z0, z1, y, c):
     q("DywanPrezesa", "dywan", -4.75, y, -.75, 0)
     # kuchnia i serwerownia
     q("Dystrybutor", "dystrybutor_wody", xa - h - .28, y, 3.78, 180)
-    q("Ekspres", "agd_kuchenne", -6.20, y + .94, Z1 - .30, 180, only=("coffee_machine",)); q("Pizza", "pizza", -4.35, y, 1.72, 0)
-    q("Hoker", "m_krzeslo_skladane", -5.0, y, 2.35, 200)
+    q("Ekspres", "agd_kuchenne", -6.20, y + .94, Z1 - .30, 180, only=("coffee_machine",)); q("Pizza", "pizza", -3.42, y, 1.74, 0)
+    q("Hoker", "m_krzeslo_skladane", -3.86, y, 3.70, 190)
     q("Serwer", "m_serwer", -7.0, y, zb + h + .40, 0)
     q("Gasnica", "gasnica", -8.35, y, 1.70)
     g.zones = [(X0, X1, y - .1, c, Z0, Z1)]

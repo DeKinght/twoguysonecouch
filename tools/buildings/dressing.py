@@ -168,6 +168,7 @@ def models(Walk, out):
     f.o = V(0, -1.12, 0); K.cell(g, f, .26, .26, "silownia", 4, .192); save(g)
     import cold
     from rek import _build
+    import stapl; g = _build().M("zab_zszywacz"); P = stapl.frame((0, 0, 0), -90, .74, 13); stapl.stapler_arm(g, P, "bl_czerwona", 24, False, 4); g.scale_uv(); g.write(f"{out}/zab_zszywacz.glb")          # jak tuńczyk: potem paint.py
     g = _build().M("zab_tunczyk"); cold.tuna(g, (0, 0, 0), 1.05); g.scale_uv(); g.write(f"{out}/zab_tunczyk.glb")          # potem: paint.py <plik>
     #                 # mrożony tuńczyk na haku, zawias w (0, 0, 0)
     g, f = new("kolo")                                           # koło fortuny, środek w (0, 0, 0), przód +Z
@@ -284,9 +285,9 @@ def galeria(d):
 
 def startup(d):
     n, s, e, w = (d.w(0, q) for q in "nsew")
-    any(toy_on(W, "kolo", wheel_stand, q, q, 1.35, None, .12, None, "zab_kolo", .05, must=False) for q in (.92, .8) for W in (s, w, e, n, d.w(2, "e"), d.w(2, "s")))
+    any(toy_on(W, "kolo", wheel_stand, q, q, 1.35, None, .12, None, "zab_kolo", .05, must=False) for q in (.92, .8) for W in (d.w(2, "w"), s, e, n))
     toy_on(n, "gong_sukcesu", nothing, .3, .6, 1.5, 1.0, .2, (.45, .7, .4), "zab_dzwon", .14, must=False, at=(0, .55))
-    w.put(K.neon, .9, 1.1, 1.8, -1.8, .10, shape="rakieta", back="@bl_czarna", must=False); n.put(K.poster, .8, .8, 1.5, 4.5, must=False, img=4); s.put(K.poster, .8, .8, 1.6, -1.0, must=False, img=5); w.put(K.corkboard, 1.2, .9, 1.25, None, must=False, notes=(2, 3, 8, 13, 15, 7))
+    d.w(5, "w").put(K.neon, .8, 1.0, 1.75, 1.95, .10, shape="rakieta", back="@bl_czarna", must=False); n.put(K.poster, .8, .8, 1.5, 4.5, must=False, img=4); s.put(K.poster, .8, .8, 1.6, -1.0, must=False, img=5); w.put(K.corkboard, 1.2, .9, 1.25, None, must=False, notes=(2, 3, 8, 13, 15, 7))
     K.bunting(d, (-2.7, 3.2, -2.3), (3.0, 3.25, 1.1), ("@tk_fiolet", "@zolty", "@bl_roz")); K.bunting(d, (8.5, 3.2, -2.3), (3.0, 3.25, 1.1), ("@tk_fiolet", "@zolty", "@bl_roz"))
     for x, z, y, sl in ((-2.5, .95, 2.75, "@tk_fiolet"), (-2.35, 1.05, 2.45, "@zolty"), (8.35, 1.0, 2.8, "@bl_roz"), (8.2, .85, 2.5, "@tk_fiolet")):
         K.balloon(d, x, y, z, sl, .9)
@@ -295,7 +296,7 @@ def startup(d):
     c = [d.w(2, q) for q in "nsew"]; c[1].put(K.neon, .9, .9, 1.9, 1.9, .10, shape="serce", back="@bl_czarna", must=False); c[1].put(K.shelf, 1.2, .35, 1.7, .5, .22, must=False, things=(K.plant, K.BUDDHA, K.books(4), K.CANDLE)); c[3].put(K.poster, .7, .7, 1.5, None, must=False, img=12); K.rug(d, 2, 1.7, 2.75, 1.6, 1.6, 2); [K.hanging_plant(d, x, 3.45, 3.9, 1.3, h) for x, h in ((-2.3, .4), (2.85, .55))]
     p = [d.w(3, q) for q in "nsew"]; toy_on(p[1], "niszczarka", nothing, .4, .3, .5, -7.6, .3, must=False) if False else None
     p[3].put(K.picture, 1.1, 1.1, 1.4, None, must=False, img=5, fr="@zloto", b=.09); p[1].put(K.shelf, 1.1, .35, 1.7, -4.2, .22, must=False, things=(K.CUP, K.photo(5), K.CUP, K.GLOBE), wood="@drewno_mahon"); toy_on(p[0], "tajny_guzik", alarm_box, .22, .22, 1.2, -5.9, .12, None, "zab_guzik", .05, must=False); K.papers(d, 3, -5.6, -.4, 12, 1.5, 12)
-    k = [d.w(4, q) for q in "nsew"]; k[3].put(K.shelves, 1.0, .8, 1.35, None, .22, must=False, things=(K.MUG, K.TIN, K.MUG, K.JAR)); k[1].put(K.poster, .5, .5, 1.5, None, must=False, img=12); K.rug(d, 4, -4.7, 2.6, 1.5, .9, 3)
+    k = [d.w(4, q) for q in "nsew"]; k[3].put(K.shelves, 1.0, .8, 1.35, None, .22, must=False, things=(K.MUG, K.TIN, K.MUG, K.JAR)); k[1].put(K.poster, .5, .5, 1.5, None, must=False, img=12); K.rug(d, 4, -5.62, 2.72, 1.15, .8, 3)
     d.w(5, "w").put(K.poster, .55, .55, 1.5, None, must=False, img=4)
 
 

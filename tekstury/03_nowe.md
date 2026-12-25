@@ -1,4 +1,4 @@
-# Tekstury: wszystko, czego brakowało na starych listach (180 sztuk)
+# Tekstury: wszystko, czego brakowało na starych listach (196 sztuk)
 
 Każdy prompt działa sam: skopiuj cały blok. Jeden prompt = jeden obraz w podanych proporcjach, najlepiej 2K.
 
@@ -1140,4 +1140,104 @@ A white paper chart with black axes, a red line going steeply up with an arrow, 
 
 ```text
 Dry beach sand seen from above: soft wind ripples, tiny speckles and a few crushed shell bits. Very light warm beige, almost white, so the game can tint it. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated look, no photo detail, no text. Seamless tileable in both directions, flat even light, seen straight from above.
+```
+
+## O. Startup STAPLR: nowe tabliczki i obrazki (`startup2`) (16)
+
+Po wgraniu: `python tools/textures/decals.py startup2`.
+
+### 181. `startup2_0.png` - ściana ze zszywaczami (1:1)
+
+```text
+A purple rounded sign, big yellow headline, cream second line, handwritten third line. Text in English, spelled exactly, top to bottom: "OUR FLEET", "20 staplers. 19 jammed.", "surge pricing on Mondays". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 182. `startup2_1.png` - budka do płakania (1:1)
+
+```text
+A teal rounded sign, big cream headline, yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "CRY POD", "10 min max", "tissues: $2 each". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 183. `startup2_2.png` - zjeżdżalnia (1:1)
+
+```text
+A yellow rounded sign, black headline, dark red second line, handwritten third line. Text in English, spelled exactly, top to bottom: "EXIT STRATEGY", "founders first", "(keep your arms and equity inside)". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 184. `startup2_3.png` - kartonowy inwestor (1:1)
+
+```text
+A life-size cardboard cutout of a businessman, full figure from head to shoes, navy suit, white shirt, red tie, one arm reaching out for a handshake, brown hair, a black hole with a yellow question mark instead of the face, thin cream border around the silhouette. No text. Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 185. `startup2_4.png` - plan pięcioletni (1:1)
+
+```text
+A cream paper note with a purple header strip and a yellow pin, handwritten list below. Text in English, spelled exactly, top to bottom: "5-YEAR PLAN", "1. raise money", "2. move to Bali", "3. ???", "4. sue everyone". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 186. `startup2_5.png` - prezes na wideorozmowie (1:1)
+
+```text
+A square video-call frame: a laughing blond man in sunglasses and a red hawaiian shirt with flowers, tropical beach, palm tree and big sun behind him, glitchy frozen stripes across the picture, small red badge in the top left corner, black subtitle bar at the bottom. Text in English, spelled exactly, top to bottom: "LIVE-ish", "you're on mute". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 187. `startup2_6.png` - tabliczka robota prezesa (1:1)
+
+```text
+A black rounded sign, big cream headline, yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "CEO-BOT", "speaks fluent synergy", "do not feed it ideas". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 188. `startup2_7.png` - bar z płatkami (1:1)
+
+```text
+A sand-coloured rounded sign, black headline, dark red second line, handwritten third line. Text in English, spelled exactly, top to bottom: "CEREAL BAR", "breakfast, lunch", "& severance package". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 189. `startup2_8.png` - basen z kulkami (1:1)
+
+```text
+A pink rounded sign, cream headline, yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "BRAINSTORM PIT", "lost inside: 3 interns", "if found, promote". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 190. `startup2_9.png` - obrys jogurtu na podłodze (1:1)
+
+```text
+Only a chalk outline of a yogurt cup with a lid and a spoon, a few pink splashes around it, like a crime scene drawing on a floor, handwritten chalk line below. Text in English, spelled exactly, top to bottom: "died: Tuesday". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 191. `startup2_10.png` - pierwszy dolar (1:1)
+
+```text
+A cream certificate with one green cartoon dollar bill in the middle, black headline and red handwritten line below. Text in English, spelled exactly, top to bottom: "OUR FIRST DOLLAR", "(we owe it back)". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 192. `startup2_11.png` - wycena firmy (1:1)
+
+```text
+A green rounded sign, cream headline, huge yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "VALUATION", "$1 BILLION", "source: vibes". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 193. `startup2_12.png` - logo na recepcji (1:1)
+
+```text
+A purple rounded sign, huge cream headline, yellow handwritten second line. Text in English, spelled exactly, top to bottom: "STAPLR", "please take a staple". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 194. `startup2_13.png` - tabliczka inwestora (1:1)
+
+```text
+A grey enamel plate with a cream inner border and two rivets, cream lettering. Text in English, spelled exactly, top to bottom: "INVESTOR", "life-size. the real one left". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 195. `startup2_14.png` - mapa podboju świata (1:1)
+
+```text
+A square cartoon world map, green continents on light blue, purple header strip, small purple, red and yellow flags pinned everywhere, two of them in the middle of the ocean, handwritten line at the bottom. Text in English, spelled exactly, top to bottom: "WORLD DOMINATION", "customers so far: my mom". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 196. `startup2_15.png` - tabliczka miejsca zbrodni (1:1)
+
+```text
+A red enamel plate with a cream inner border and two rivets, cream lettering. Text in English, spelled exactly, top to bottom: "CRIME SCENE", "yogurt, 1% equity". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
 ```
