@@ -112,11 +112,11 @@ def fish_crate(g, x, z, y, yaw=0.0, full=True, seed=1, slot="@bl_niebieska"):
         g.poly([F_(.90, .206), F_(1.08, .215) + V(.045, 0, 0), F_(1.0, .21), F_(1.08, .215) - V(.045, 0, 0)], "@" + sl, V(0, 1, 0)); g.ball(*(F_(.10, .222) + V(.012, 0, 0)), .006, .006, .006, "czarny", 7, 5)
 
 
-def box(g, x0, x1, y0, y1, z0, z1, cell, side, r, slot="@karton"):
+def box(g, x0, x1, y0, y1, z0, z1, cell, side, r, slot="@karton", atlas=A):
     """Karton z klapami, taśmą i nadrukiem na wskazanym boku (-x, +x, -z, +z)."""
     g.soft_hexa([[[V(a, b, c) for c in (z0, z1)] for b in (y0, y1)] for a in (x0, x1)], slot, b=.012); n = {"-x": V(-1, 0, 0), "+x": V(1, 0, 0), "-z": V(0, 0, -1), "+z": V(0, 0, 1)}[side]; o = V((x0 + x1) / 2, 0, (z0 + z1) / 2); along = abs(n[0]) > .5
     o = o + n * ((x1 - x0) if along else (z1 - z0)) / 2; f = Facade(g, V(o[0], y0, o[2]), n, 1, 0, 1, slot); w, h = (z1 - z0) if along else (x1 - x0), y1 - y0; k = min(w * .62, h * .74)
-    g.decal_on(f, r.uniform(-.02, .02), h * .10, k, k, cell, r.uniform(-.05, .05), .0025, A); F.rb(f, -.028, .028, h - .075, h + .001, 0, .003, "@tasma", .001); F.rb(f, w / 2 - .055, w / 2 - .025, h - .10, h - .05, 0, .002, "@bl_czerwona", .001)
+    g.decal_on(f, r.uniform(-.02, .02), h * .10, k, k, cell, r.uniform(-.05, .05), .0025, atlas); F.rb(f, -.028, .028, h - .075, h + .001, 0, .003, "@tasma", .001); F.rb(f, w / 2 - .055, w / 2 - .025, h - .10, h - .05, 0, .002, "@bl_czerwona", .001)
     c = (z0 + z1) / 2 if along else (x0 + x1) / 2; g.box(*((x0 + .01, x1 - .01) if along else (c - .028, c + .028)), y1, y1 + .003, *((c - .028, c + .028) if along else (z0 + .01, z1 - .01)), "@tasma", "d")
     for q in (-1, 1):                                                   # szpara między klapami
         g.box(*((x0 + .012, x1 - .012) if along else (c + q * .030 - .001, c + q * .030 + .001)), y1, y1 + .0015, *((c + q * .030 - .001, c + q * .030 + .001) if along else (z0 + .012, z1 - .012)), "@drewno_ciemne", "d")

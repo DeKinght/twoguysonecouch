@@ -630,6 +630,27 @@ PORT = [
     lambda: notice("SHIFTS", ["Night: Zenek", "Day: nobody", "Alibi: Zenek"], (52, 110, 62, 255), 64),
     lambda: banner([(200, "SOUP", 110, "hud", (52, 128, 40, 255)), (310, "barrel 4 of 3", 54, "handwriting", INKD)], YEL),
 ]
+_BOX = (214, 178, 124, 255)
+PORT2 = [
+    lambda: banner([(200, "NOT A TIGER", 84, "hud", (190, 84, 20, 255)), (310, "just a big orange hamster", 42, "handwriting", INKD)], _BOX),
+    lambda: banner([(170, "DAYS WITHOUT", 62, "hud", None), (240, "A LEAK:", 62, "hud", None), (350, "0", 130, "hud", YEL)], (52, 110, 62, 255)),
+    lambda: banner([(200, "BANANAS", 104, "hud", (150, 104, 10, 255)), (310, "contains no bananas", 48, "handwriting", INKD)], (250, 214, 92, 255)),
+    lambda: banner([(200, "DO NOT HONK", 80, "hud", None), (306, "we are hiding", 60, "handwriting", YEL)], (178, 40, 40, 255)),
+    lambda: banner([(200, "SHREDDER", 92, "hud", None), (306, "feed twice a day", 54, "handwriting", YEL)], (44, 70, 92, 255)),
+    lambda: banner([(200, "TAXES", 120, "hud", INKD), (314, "(fiction)", 62, "handwriting", (178, 40, 40, 255))], CREAM),
+    lambda: banner([(200, "100% LEGAL", 90, "hud", None), (306, "ask our lawyer in crate 4", 42, "handwriting", YEL)], (52, 110, 62, 255)),
+    lambda: banner([(200, "FORKLIFT", 100, "hud", INKD), (310, "license? what license?", 46, "handwriting", INKD)], YEL),
+    lambda: banner([(200, "RECEIPTS", 100, "hud", INKD), (310, "keep near open flame", 48, "handwriting", (178, 40, 40, 255))], CREAM),
+    lambda: banner([(200, "TEDDY BEARS", 82, "hud", None), (306, "440 lbs each", 62, "handwriting", YEL)], (150, 60, 90, 255)),
+    lambda: banner([(200, "HEAVY", 128, "hud", (178, 40, 40, 255)), (316, "like our conscience", 50, "handwriting", INKD)], _BOX),
+    lambda: banner([(200, "KEEP DRY", 104, "hud", (40, 84, 150, 255)), (312, "stored next to the sea", 48, "handwriting", INKD)], _BOX),
+    lambda: banner([(262, "13", 330, "hud", None)], (0, 0, 0, 0)),
+    lambda: notice("POKER NIGHT", ["Loser carries", "the crate", "that isn't", "barking."], (178, 40, 40, 255), 60),
+    lambda: banner([(200, "FRAGILE", 112, "hud", (178, 40, 40, 255)), (312, "unlike our alibi", 54, "handwriting", INKD)], _BOX),
+    lambda: banner([(200, "SOUVENIRS", 92, "hud", (40, 84, 150, 255)), (306, "formerly: evidence", 54, "handwriting", INKD)], CREAM),
+]
+
+
 def worker():
     """Przodownik miesiąca: w ramce jest sejf z wąsami."""
     im = notice("EMPLOYEE", ["", "", "", ("of the month (386th)", 46)], RED, 54); d = ImageDraw.Draw(im)
@@ -922,7 +943,7 @@ GEAR = [
     lambda: banner([(200, "BEFORE", 118, "hud", INKD), (318, "& AFTER", 100, "hud", RED), (388, "it was already scratched!", 40, "handwriting", INKD)], CREAM),
     lambda: banner([(174, "1 PERSON", 88, "hud", None), (268, "or", 54, "handwriting", None), (350, "1 COUCH", 88, "hud", YEL)], (38, 96, 150, 255)),
 ]
-SHEETS = {"sprzet": (GEAR, "sprzet"), "dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+SHEETS = {"sprzet": (GEAR, "sprzet"), "dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "port2": (PORT2, "port2"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def main():

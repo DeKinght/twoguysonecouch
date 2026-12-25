@@ -3,7 +3,7 @@
     python tools/textures/dressing_art.py [obrazy|dywany]     -> assets/textures/wnetrza/<arkusz>.png, 4 x 4 pola po 1024 px
 Portrety to postacie z gry, pejzaże - kadry z miasta; oil() przemalowuje je pociągnięciami pędzla, press() robi starą odbitkę.
 Plakaty: mission_posters.py.
-Własny obraz ma pierwszeństwo: nowe_assety/gemini/<arkusz>_<nr>.png (prompty w TEKSTURY_ZLECENIA.md).
+Własny obraz ma pierwszeństwo: nowe_assety/gemini/<arkusz>_<nr>.png (prompty w tekstury/03_nowe.md).
 """
 import math
 import random

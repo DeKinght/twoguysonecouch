@@ -8,6 +8,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+from own import own
 from loot_art import art, curved, put, text
 from posters import CREAM, INK, NAVY, RED, ROOT, TEAL, YEL
 
@@ -146,7 +147,7 @@ CELLS = [dial, plate, mat, badge, screen, keys, telco, scope, lambda: label((226
 def main():
     sheet = Image.new("RGBA", (C * 4, C * 4))
     for i, fn in enumerate(CELLS):
-        im = fn().convert("RGBA"); full = im.getchannel("A").getextrema()[0] == 255; k = C if full else C - 12
+        im = (own(f"wlamanie_{i}", (C, C)) or fn()).convert("RGBA"); full = im.getchannel("A").getextrema()[0] == 255; k = C if full else C - 12
         if not full:                                                    # kolor pod przezroczystością, żeby krawędź nie czerniała
             rgb = im.convert("RGB"); m = im.getchannel("A"); b = rgb
             for q in (24, 8, 3):

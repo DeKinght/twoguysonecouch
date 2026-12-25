@@ -466,7 +466,7 @@ w Pythonie, na wspólnym shaderze z budynkami.
 - Bryły z `WorldGenerator._merge_box` i estakada: `shaders/solid.gdshader`, alfa koloru = faktura (1 beton, 0.5 asfalt, 0.25 gładkie).
 - Daleki las: kartki przodem do kamery (`shaders/far_tree.gdshader`). Atlas po zmianie drzew: `tools/preview/tree_impostors.tscn -- <plik.png>`,
   potem `python tools/textures/far_trees.py <plik.png>`.
-- `TEKSTURY_GEMINI.md` - lista tekstur do wygenerowania z promptami; `tools/textures/gemini.bat` kopiuje kolejne prompty
+- `tekstury/` - listy wszystkich tekstur do wygenerowania z promptami; `tools/textures/gemini.bat` kopiuje kolejne prompty
   do schowka i przenosi obrazy z Pobranych do `nowe_assety/gemini/`.
 
 ### Dzielnice, horyzont, dom klienta

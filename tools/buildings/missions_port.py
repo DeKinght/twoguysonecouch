@@ -84,7 +84,7 @@ def press_jaw():
     g.write(f"{OUT}/zgniatarka_szczeka.glb")
 
 
-def ribs(g, ax, c, side, a0, a1, y0, y1, slot, holes=(), step=.30, d=.05):
+def ribs(g, ax, c, side, a0, a1, y0, y1, slot, holes=(), step=.30, d=.05, bands=()):
     """Wewnętrzna strona blachy trapezowej: pionowe garby; holes = (a0, a1, y0, y1) z pominiętymi żebrami."""
     a = a0 + step / 2
     while a < a1 - .05:
@@ -96,7 +96,9 @@ def ribs(g, ax, c, side, a0, a1, y0, y1, slot, holes=(), step=.30, d=.05):
                 lo = max(lo, v1 + .10)
         if lo < hi - .1:
             f = g.on_wall(ax, c, side, a)
-            f.box(-.055, .055, lo, hi, 0, d, slot)
+            for v0, v1, sl in bands or ((y0, y1, slot),):                    # pasy malowane w poprzek żeber
+                if min(hi, v1) - max(lo, v0) > .02:
+                    f.box(-.055, .055, max(lo, v0), min(hi, v1), 0, d, sl)
         a += step
 
 
@@ -140,8 +142,8 @@ def rack(g, x0, x1, z0, z1, y, levels, bays, name, slot="@bl_niebieska", beam="@
 
 def pallet(g, x, z, y, w=.60, d=.40, slot="@drewno_jasne"):
     for i in range(5):
-        a = x - w + 2 * w * (i + .5) / 5
-        g.box(a - .10, a + .10, y + .10, y + .125, z - d, z + d, slot)
+        a = x - w + 2 * w * (i + .5) / 5; q = min(.10, w / 5 * .80)
+        g.box(a - q, a + q, y + .10, y + .125, z - d, z + d, slot)
     for q in (-1, 0, 1):
         g.box(x - w, x + w, y, y + .02, z + q * (d - .06) - .05, z + q * (d - .06) + .05, slot)
         for p in (-1, 0, 1):
@@ -248,18 +250,21 @@ def magazyn():
 
 
 def port_inside(g, x0, x1, z0, z1, y, c):
+    import cold as C
+    import port as O
     X0, X1, Z0, Z1, h = x0 + T, x1 - T, z0 + T, z1 - T, .06
     xo, zo = -5.30, .30                                                   # biuro w rogu od ulicy
     BL, W_ = "@bl_czarna", "@tk_szary"
     g.inner_door("DrzwiBiuro", "x", xo, -.60, y, w=1.0, h=2.1, hinge=-1, swing=-1, leaf="drzwi_biuro_port", slot="@zolty")
-    g.room([(X0, Z1), (X0, zo + h), (xo + h, zo + h), (xo + h, Z0), (X1, Z0), (X1, Z1)], y, c, "@tk_szary", "@beton_garaz", ceil="@sciana_grafit", skirt=None)
+    g.room([(X0, Z1), (X0, zo + h), (xo + h, zo + h), (xo + h, Z0), (X1, Z0), (X1, Z1)], y, c, "@bl_biala", "@beton_garaz", ceil="@sciana_grafit", skirt=None)
     g.room(R4(X0, xo - h, Z0, zo - h), y, 2.75, "@sciana_krem", "@linoleum", skirt=BL)
     thresholds(g, "@stal")
     g.slab(x0 + .05, x1 - .05, y - .2, y, z0 + .05, z1 - .05, name="Podloga"); g.slab(x0 + .05, x1 - .05, c, c + .1, z0 + .05, z1 - .05, name="Sufit")
     D = lambda ax, cc, sd, a, v, w, cell, t=0.0: g.decal(ax, cc, sd, a, y + v, w, w, cell, t, .056, "port")
     r = random.Random(13)
     # blacha w fale od środka, słupy i kratownice
-    ribs(g, "z", Z0, 1, xo + h, X1, y, c, W_, ((-.75, 1.95, 0, 2.5), (-4.70, -3.50, 0, 2.35))); ribs(g, "z", Z1, -1, X0, X1, y, c, W_); ribs(g, "x", X1, -1, Z0, Z1, y, c, W_); ribs(g, "x", X0, 1, zo + h, Z1, y, c, W_)
+    B_ = ((y, y + 1.10, "@tk_granat"), (y + 1.10, y + 1.24, "@bl_czerwona"), (y + 1.24, c, "@bl_biala"))
+    ribs(g, "z", Z0, 1, xo + h, X1, y, c, W_, ((-.75, 1.95, 0, 2.5), (-4.70, -3.50, 0, 2.35)), bands=B_); ribs(g, "z", Z1, -1, X0, X1, y, c, W_, bands=B_); ribs(g, "x", X1, -1, Z0, Z1, y, c, W_, bands=B_); ribs(g, "x", X0, 1, zo + h, Z1, y, c, W_, bands=B_)
     for x in (-2.75, 2.75, 5.9):
         truss(g, x, Z0 + .02, Z1 - .02, c - .66)
         for z in (Z0 + .07, Z1 - .07):
@@ -278,6 +283,11 @@ def port_inside(g, x0, x1, z0, z1, y, c):
         g.box(a, a + .15, y, y + .003, -2.40, -2.22, "@zolty" if i % 2 else "@bl_czarna", "d")
     # kontener "OWOCE", regał paletowy z ładunkiem
     container(g, -8.50, -2.95, 1.72, 4.02, y, 2.62, "@bl_czerwona", 11)
+    O.closed_container(g, -8.50, -2.95, 1.72, 4.02, y + 2.66, 2.20, "@bl_mieta", 9); O.forklift(g, 3.68, -1.92, y); O.card_table(g, -4.02, .86, y); O.not_a_tiger(g, -1.98, -2.08, y)
+    O.gull(g, -3.10, y + 4.875, 2.35, 20, 1.25); O.gull(g, -1.75, y + .652, 3.52, 60, 1.1); O.gull(g, 7.86, y + 1.852, .25, 200, 1.1)
+    O.puddle(g, 5.55, .62, y, .55, 3); O.duck(g, 5.50, y + .006, .60, 150, 1.5); O.puddle(g, .25, -1.35, y, .42, 8)
+    for a, b, n, sd in ((-.55, 2.75, 26, 1), (5.2, 2.95, 30, 2), (-2.0, -1.25, 22, 3), (7.2, .9, 22, 4)):
+        O.worms(g, a, b, y, n, sd)
     rack(g, 7.62, 8.60, -2.40, 4.02, y, (1.85, 3.15), 3, "Regal")
     for v, z, k in ((1.85, -1.75, 0), (1.85, .80, 1), (1.85, 2.9, 2), (3.15, -1.1, 2), (3.15, 1.4, 0), (3.15, 3.2, 1)):
         pallet(g, 8.11, z, y + v, .44, .50)
@@ -285,8 +295,8 @@ def port_inside(g, x0, x1, z0, z1, y, c):
         if k == 0:
             for i in range(2):
                 for j in range(2):
-                    carton(g, 7.72 + i * .40, 8.08 + i * .40, b, b + .34, z - .44 + j * .44, z - .04 + j * .44)
-            carton(g, 7.86, 8.30, b + .34, b + .66, z - .28, z + .16)
+                    C.box(g, 7.72 + i * .40, 8.08 + i * .40, b, b + .34, z - .44 + j * .44, z - .04 + j * .44, (2, 14, 11, 15)[(i + j * 2 + int(v * 3)) % 4], "-x", r, atlas="port2")
+            C.box(g, 7.80, 8.24, b + .34, b + .66, z - .28, z + .16, 10, "-x", r, atlas="port2")
         elif k == 1:                                                     # worki
             for j in range(3):
                 for i in range(2):
@@ -297,7 +307,7 @@ def port_inside(g, x0, x1, z0, z1, y, c):
                 for j in range(2):
                     F.lathe(g, (7.90 + i * .42, b, z - .22 + j * .44), (0, 1, 0), [(0, 0), (.185, 0), (.19, .02), (.18, .03), (.18, .24), (.19, .25), (.18, .26), (.18, .46), (.19, .48), (.17, .50), (.16, .485), (0, .485)], ("@bl_niebieska", "@zolty", "@tk_zielen", "@bl_niebieska")[i * 2 + j], 22)
     # paleciak
-    px, pz = 5.75, -1.20
+    px, pz = 6.35, -1.30
     for q in (-.17, .17):
         g.soft_hexa([[[V(px + q + a * .075, y + b, pz + d) for d in (0, 1.10)] for b in (.045, .10)] for a in (-1, 1)], "@bl_czerwona", b=.012)
         F.lathe(g, (px + q - .05, y + .04, pz + .98), (1, 0, 0), [(0, 0), (.04, 0), (.04, .10), (0, .10)], "@guma", 14)
@@ -311,12 +321,17 @@ def port_inside(g, x0, x1, z0, z1, y, c):
     for i in range(5):
         pallet(g, -2.05, 3.62, y + i * .13)
     g.boxes.append(("Palety", -2.66, -1.44, y, y + .65, 3.21, 4.03))
-    for j, x in enumerate((3.10, 3.42)):                                   # zwoje liny na hakach
+    for j, x in enumerate((5.35, 5.68)):                                   # zwoje liny na hakach
         f = g.on_wall("z", Z0, 1, x)
         F.rb(f, -.03, .03, 1.78, 1.90, .05, .075, "@stal", .004); F.sweep(g, [f.P(0, 1.84, .07), f.P(0, 1.80, .15), f.P(0, 1.86, .17)], .010, "@stal", 8)
         for q in range(3):
             F.sweep(g, [f.P((.13 + q * .008) * math.sin(t), 1.52 - .30 * math.cos(t) * (1 + q * .03) * -1 - .0, .10 + q * .022) for t in (math.tau * i / 22 for i in range(23))], .013, ("@sznur", "@bl_niebieska")[j], 8)
-    D("z", Z0, 1, 2.45, 1.15, .60, 5, .02); D("x", xo + h, 1, -1.75, 1.45, .55, 6, -.03); D("x", xo + h, 1, -2.25, .95, .50, 14, .02); D("z", Z1, -1, 1.4, 1.55, 1.0, 1); D("z", Z1, -1, 4.35, 1.30, .85, 12)
+    D("z", Z0, 1, 2.29, 1.40, .56, 5, .02); D("x", xo + h, 1, -1.75, 1.45, .55, 6, -.03); D("x", xo + h, 1, -2.25, .95, .50, 14, .02); D("z", Z1, -1, 1.88, 1.55, .85, 1); D("z", Z1, -1, 5.15, 1.40, .85, 12); g.decal("z", Z0, 1, -2.0, y + 1.62, .95, .95, 13, .03, .056, "port2"); g.decal("x", xo + h, 1, -.0 - 2.05, y + 2.45, 1.15, 1.15, 1, 0, .056, "port2")
+    # biuro: niszczarka i pudła po kontroli
+    O.shredder(g, -8.20, -.02, y)
+    for a, v, cell in ((-7.32, 0, 5), (-6.78, 0, 8), (-7.10, .33, 15)):
+        C.box(g, a - .25, a + .25, y + v, y + v + .32, zo - h - .40, zo - h - .02, cell, "-z", r, atlas="port2")
+    g.boxes.append(("PudlaAkta", -7.58, -6.52, y, y + .66, zo - h - .42, zo - h))
     # biuro: tablica kluczy, kalendarz, czajnik na parapecie
     d2 = lambda ax, cc, sd, a, v, w, cell, t=0.0: g.decal(ax, cc, sd, a, y + v, w, w, cell, t, .006, "port")
     d2("z", zo - h, -1, -6.10, 1.25, .50, 8, .02); d2("x", X0, 1, -.35, 1.25, .45, 14, -.03); d2("x", xo - h, -1, -2.05, 1.35, .42, 6, .03)

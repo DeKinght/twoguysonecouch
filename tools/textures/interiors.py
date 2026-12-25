@@ -3,7 +3,7 @@
     python tools/textures/interiors.py      potem import w Godocie
 
 Wzory są rysowane kodem i łączą się na brzegach. Gdy w nowe_assety/gemini/ leży <nazwa>.png (prompty:
-TEKSTURY_ZLECENIA.md), obraz zastępuje rysowany wzór. Siatka z walkin.py ma UV w metrach, a materiał
+tekstury/02_zlecenia.md), obraz zastępuje rysowany wzór. Siatka z walkin.py ma UV w metrach, a materiał
 powtarza teksturę co `size` metrów.
 """
 import sys
@@ -602,7 +602,16 @@ def save_mats():
             f'[resource]\nresource_name = "{name}"\ntransparency = 2\nalpha_scissor_threshold = 0.5\nalbedo_texture = ExtResource("1")\nroughness = 0.8\n', encoding="utf8", newline="\n")
 
 
-ATLASES = ["naklejki", "klatka", "blok", "mikro", "startup", "galeria", "klub", "port", "fabryka", "chlodnia", "zlom", "pogrzeb", "silownia", "zoolog", "dwor", "sprzet", "sklep", "ekipa", "siedziba", "firma", "plakaty", "drobiazgi", "wlamanie"]
+# powierzchnie, które mają dziś sam kolor: gdy obraz pojawi się w SRC, podane materiały biorą go z zachowaniem koloru (tekstury/03_nowe.md, grupa A)
+OPTIONAL = {"lod_sciana": (2.4, .4, .5, ("panel_lod",)), "posadzka_farba": (3.0, .3, .5, ("epoksyd",)), "beton_sufit": (3.0, .4, .95, ("sufit_hala",)), "futro": (.5, 1.0, .95, ("mamut", "mamut_ciemny", "mamut_jasny")),
+            "luska": (.4, .4, .4, ("ryba_grzbiet", "ryba_bok", "ryba_brzuch")), "wedlina": (.35, .3, .5, ("mieso", "szynka", "szynka_dymiona")), "karton_fala": (.8, .4, .95, ("karton",)), "guma_opona": (.4, .6, .9, ("guma",))}
+for _n, (_s, _r, _k, _m) in OPTIONAL.items():
+    if (SRC / f"{_n}.png").exists():
+        TEX[_n] = (_s, None, _r, _k)
+        for _q in _m:
+            MATS[_q] = (_n,) + tuple(MATS[_q][1:])
+
+ATLASES = ["naklejki", "klatka", "blok", "mikro", "startup", "galeria", "klub", "port", "port2", "fabryka", "chlodnia", "zlom", "pogrzeb", "silownia", "zoolog", "dwor", "sprzet", "sklep", "ekipa", "siedziba", "firma", "plakaty", "drobiazgi", "wlamanie"]
 
 
 def main():

@@ -11,6 +11,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 from PIL import Image, ImageDraw
 
+from own import own
 from posters import CREAM, GREEN, H, INK, NAVY, ORANGE, PINK, RED, ROOT, TEAL, W, YEL, art, badge, base, dots, frame, lines, paper, put, rays, word
 
 CW, CH = 768, 1152
@@ -189,7 +190,7 @@ LIST = [masa, bestia, wanda, rock, ksiezyc, prognoza, zguba, szczeka, naprzod, p
 
 
 def one(i):
-    return LIST[i]().resize((CW, CH), Image.LANCZOS)
+    return (own(f"plansze_{i}", (CW, CH)) or LIST[i]().resize((CW, CH), Image.LANCZOS)).convert("RGB")
 
 
 def main():

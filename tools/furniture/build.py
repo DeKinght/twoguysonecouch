@@ -3854,7 +3854,7 @@ def skrzynia_na_sztuke(g):
     for x in (-.30, .30):                                               # zatrzaski
         F.rb(f, x - .035, x + .035, h1 - .08, h1 + .02, 0, .008, "@stal", .003); F.rb(f, x - .020, x + .020, h1 - .06, h1 - .01, .008, .018, "@chrom", .004)
     k = g.front(d)
-    g.decal_on(k, 0, .38, .62, .62, 15, .03, .003, "galeria")
+    g.decal_on(k, -.17, .40, .54, .54, 15, .03, .003, "galeria")
     for i, x in enumerate((-.38, .38)):                                   # strzałki i kieliszek
         for e in (0, .055):
             c = k.P(x + e - .028, .32, .002)
@@ -3862,6 +3862,18 @@ def skrzynia_na_sztuke(g):
             g.poly([k.P(x + e - .050, .325, .002), k.P(x + e - .006, .325, .002), k.P(x + e - .028, .365, .002)], "@bl_czerwona", k.n)
     for x in (-.40, .40):
         g.pad(x - .06, x + .06, 0, .105, -d, d, l, .008)
+    r = random.Random(8); hole = [k.P(.275 + (.135 + r.uniform(-.026, .020)) * math.cos(t), .72 + (.215 + r.uniform(-.040, .025)) * math.sin(t), .0035) for t in (math.tau * i / 17 for i in range(17))]; c = k.P(.275, .72, .0035)            # dziura po wózku widłowym
+    for p, q in zip(hole, hole[1:] + hole[:1]):
+        g.poly([c, p, q], "@czarny", k.n)
+        if r.random() < .75:
+            o = (p + q) / 2; dr = K.unit(o - c); g.loft([(o + dr * .020 + k.n * .002, (q - p) * .42, k.n * .004), (o - dr * r.uniform(.03, .06) + k.n * r.uniform(.006, .024), (q - p) * .04, k.n * .002)], "drewno_jasne", 8)
+    F.rb(k, .190, .205, .575, .875, .004, .016, "@zloto", .004); F.rb(k, .345, .360, .575, .875, .004, .016, "@zloto", .004); F.rb(k, .190, .360, .860, .875, .004, .016, "@zloto", .004); F.rb(k, .190, .360, .575, .590, .004, .016, "@zloto", .004); F.rb(k, .204, .346, .589, .861, .004, .008, "@tk_zielen", .001)     # portret patrzy
+    P_ = lambda u, v, d=.010: tuple(k.P(.275 + u, .725 + v, d)); g.ball(*P_(0, .010), .052, .070, .010, "tk_pudr", 22, 12); g.ball(*P_(0, .066), .058, .034, .011, "drewno_ciemne", 18, 10); g.ball(*P_(0, -.100), .066, .040, .008, "czarny", 18, 10)
+    for q in (-1, 1):
+        g.ball(*P_(q * .021, .020, .019), .014, .011, .005, "bl_biala", 14, 8); g.ball(*P_(q * .021 + .004, .019, .023), .006, .007, .003, "czarny", 10, 7); g.curve([P_(q * .008, .041, .021), P_(q * .022, .047, .021), P_(q * .036, .038, .020)], .0032, "drewno_ciemne", 6); K.tube(g, [P_(0, -.022, .022), P_(q * .020, -.028, .023), P_(q * .040, -.020, .020), P_(q * .046, -.004, .018)], [.006, .007, .005, .002], "drewno_ciemne", 8)
+    g.ball(*P_(0, -.004, .024), .008, .015, .009, "tk_pudr", 12, 8)
+    for i in range(16):                                                 # słoma
+        t = r.uniform(math.pi, math.tau); o = k.P(.275 + .125 * math.cos(t), .72 + .20 * math.sin(t), .004); K.tube(g, [o, o + k.u * r.uniform(-.03, .03) + V(0, -.02, 0) + k.n * .030, o + k.u * r.uniform(-.07, .07) + V(0, -r.uniform(.05, .10), 0) + k.n * .034], [.0040, .0036, .0020], "sznur", 5, 3)
 
 
 # --- klub nocny ---
@@ -4297,15 +4309,21 @@ def skrzynia_ciekaca(g):
     """Skrzynia, z której coś kapie. Zielone. Podobno wilgoć."""
     f = crate(g, .46, .78, .36, brace=False)
     r = random.Random(5)
-    for q, us in ((0, (-.30, -.12, .05, .16, .31)), (2, (-.18, .02, .20)), (3, (-.10, .14)), (1, (-.2, .22))):
+    for q, us in ((0, (-.31, -.255, .315)), (2, (-.18, .02, .20)), (3, (-.10, .14)), (1, (-.2, .22))):
         for u in us:                                                    # zacieki: nabrzmiała kropla u dołu
             y, L = r.choice((.36, .50, .64)), r.uniform(.12, .30)
             d = .026
-            g.loft([(f[q].P(u, y + .012, d - .004), f[q].u * .030, f[q].n * .006), (f[q].P(u, y - .02, d), f[q].u * .024, f[q].n * .010), (f[q].P(u + .004, y - L * .6, d), f[q].u * .012, f[q].n * .009), (f[q].P(u + .004, y - L, d + .003), f[q].u * .020, f[q].n * .016), (f[q].P(u + .004, y - L - .022, d + .002), f[q].u * .008, f[q].n * .007)], "bl_mieta" if u == .05 else "sluz", 14)
+            K.tube(g, [f[q].P(u, y + .012, d - .006), f[q].P(u, y - .012, d + .004), f[q].P(u + .003, y - L * .35, d + .002), f[q].P(u + .004, y - L * .8, d + .002), f[q].P(u + .004, y - L, d + .006), f[q].P(u + .004, y - L - .026, d + .002)], [.010, .034, .019, .013, .022, .004], "sluz", 12, 4)
+    k = f[0]; F.rb(k, -.21, .21, .640, .735, .020, .030, "@czarny", .010)               # szpara, przez którą coś patrzy
+    for u, r in ((-.085, .036), (.010, .030), (.098, .040)):
+        c = k.P(u, .688, .030); g.ball(*c, r, r, .016, "bl_biala", 18, 10); g.ball(*(c + k.u * .008 + V(0, -.004, 0) + k.n * .012), r * .48, r * .52, .008, "czarny", 14, 8); g.ball(*(c + k.u * .016 + V(0, .008, 0) + k.n * .019), .005, .005, .003, "bl_biala", 8, 6)
+    K.tube(g, [k.P(.17, .665, .02), k.P(.215, .640, .075), k.P(.260, .560, .085), k.P(.270, .450, .070), k.P(.300, .370, .075), k.P(.345, .375, .085), k.P(.340, .420, .085), k.P(.315, .412, .083)], [.030, .032, .029, .025, .021, .016, .011, .006], "sluz", 14, 6)     # macka
+    for i in range(7):
+        g.ball(*k.P(.248 + .004 * i, .600 - i * .034, .108 - .003 * i), .011 - .0006 * i, .013 - .0008 * i, .008, "pistacja", 9, 6)
     for x, z, a in ((-.10, .10, .11), (.16, -.12, .08)):                  # przecieka też przez wieko
         g.turn(x, .788, z, [(0, 0), (a, 0), (a * .95, .009), (a * .55, .015), (0, .017)], "sluz", 24)
         g.ball(x + .02, .806, z, .016, .010, .016, "bl_mieta", 12, 6)
-    g.tube([(-.485, .60, -.30), (-.485, .60, .30)], .012, "sznur", 10); g.decal_on(f[0], 0, .28, .44, .44, 2, .05, .045, "port")
+    g.tube([(-.485, .60, -.30), (-.485, .60, .30)], .012, "sznur", 10); F.rb(f[0], -.20, .20, .272, .548, .020, .044, "@drewno_jasne", .004); g.decal_on(f[0], 0, .195, .43, .43, 2, .04, .047, "port")
 
 
 @item
@@ -4337,6 +4355,10 @@ def skrzynia_tykajaca(g):
         g.curve([(c[0] + sx * .06, .612, -.05), (c[0] + sx * .12, .66, -.12), (c[0] + sx * .20, .618, -.16), (c[0] + sx * .30, .616, -.10)], .006, "bl_czerwona" if sx < 0 else "bl_niebieska", 8)
     g.tube([(c[0], c[1] + .08, c[2]), (c[0], c[1] + .125, c[2])], .005, "stal", 8); g.ball(c[0], c[1] + .128, c[2], .014, .010, .010, "stal", 12, 6)
     g.decal_on(f[0], 0, .15, .36, .36, 3, -.04, .045, "port")
+    for i, (y, z) in enumerate(((.640, -.13), (.640, -.186), (.686, -.158))):              # „świeczki urodzinowe”
+        g.turn(-.13, y, z, [(0, 0), (.027, 0), (.029, .004), (.029, .276), (.027, .280), (0, .280)], "bl_czerwona", 20, (1, 0, 0)); g.turn(-.128 + .278, y, z, [(.022, 0), (0, .001)], "tk_krem", 16, (1, 0, 0)); K.tube(g, [(.148, y, z), (.185, y + .012, z + .01), (.205, y + .05, z), (.185, y + .085 + .012 * i, z + .02)], .0042, "sznur", 7)
+    for x in (-.07, .08):
+        K.tube(g, [(x, .660 + .062 * math.sin(t), -.158 + .066 * math.cos(t)) for t in (math.tau * i / 14 for i in range(15))], .0085, "bl_czarna", 7, 1, None, False)
 
 
 @item
@@ -4346,11 +4368,21 @@ def skrzynia_szczekajaca(g):
     for q, pts in ((0, ((-.30, .60), (-.18, .60), (-.06, .60), (.06, .60), (.18, .60), (.30, .60))), (1, ((-.24, .60), (-.12, .60), (0, .60), (.12, .60), (.24, .60))), (3, ((-.14, .60), (0, .60), (.14, .60)))):
         for u, v in pts:                                                # otwory do oddychania
             F.lathe(g, f[q].P(u, v, .021), f[q].n, [(.030, 0), (.030, .004), (.022, .004), (.022, .001)], "@drewno_ciemne", 18); F.lathe(g, f[q].P(u, v, .022), f[q].n, [(.022, 0), (0, .0005)], "@czarny", 16)
+    k = f[0]; F.lathe(g, k.P(-.245, .355, .020), k.n, [(.118, 0), (.118, .012), (.096, .014), (.096, .002)], "@drewno_ciemne", 30); F.lathe(g, k.P(-.245, .355, .022), k.n, [(.096, 0), (0, .0005)], "@czarny", 26)        # na pewno nie pysk
+    M_ = lambda u, v, d: k.P(-.245 + u, .355 + v, d)
+    K.skin(g, K.rings([(M_(0, .010, -.02), k.u * .080, V(0, .074, 0)), (M_(0, .008, .040), k.u * .076, V(0, .068, 0)), (M_(0, .004, .085), k.u * .064, V(0, .052, 0)), (M_(0, .002, .110), k.u * .040, V(0, .034, 0)), (M_(0, 0, .118), k.u * .006, V(0, .006, 0))], 22, 4), "sk_braz")
+    for q in (-1, 1):
+        g.ball(*M_(q * .030, -.014, .092), .038, .034, .032, "tk_krem", 16, 10)
+        for i in range(3):
+            g.ball(*M_(q * (.030 + .010 * i), -.014 + .009 * (i - 1), .121 - .004 * i), .0032, .0032, .003, "drewno_ciemne", 6, 5)
+        g.ball(*k.P(-.245 + q * .061, .600, .022), .019, .019, .007, "bl_biala", 14, 8); g.ball(*k.P(-.240 + q * .059, .598, .028), .009, .011, .004, "czarny", 12, 7)                    # oczy w otworach wyżej
+    g.ball(*M_(0, .022, .120), .027, .019, .018, "czarny", 16, 10); g.ball(*M_(.008, .031, .132), .006, .004, .003, "bl_biala", 8, 6)
+    K.skin(g, K.rings([(M_(0, -.034, .070), k.u * .024, k.n * .006), (M_(.002, -.050, .108), k.u * .027, k.n * .007), (M_(.006, -.090, .112), k.u * .029, k.n * .008), (M_(.010, -.122, .106), k.u * .022, k.n * .007), (M_(.011, -.136, .103), k.u * .004, k.n * .002)], 14, 4), "bl_roz")
     k = f[2]
     F.lathe(g, k.P(0, .44, .020), k.n, [(.105, 0), (.105, .008), (.085, .010), (.085, .001)], "@drewno_ciemne", 28); F.lathe(g, k.P(0, .44, .022), k.n, [(.085, 0), (0, .0005)], "@czarny", 24)
     tail = [k.P(0, .43, -.02), k.P(.0, .45, .07), k.P(.02, .52, .14), k.P(.03, .61, .16), k.P(.02, .67, .13)]      # ogon
     g.snake([tuple(p) for p in tail], [.036, .040, .040, .034, .016], "sk_braz", 14, 6); g.ball(*k.P(.018, .685, .125), .024, .030, .024, "tk_krem", 14, 8)
-    for a in (-.24, -.18, -.12):                                         # ślady pazurów z przodu
+    for a in (-.10, -.05, 0):                                         # ślady pazurów z przodu
         g.curve([f[0].P(a, .33, .0265), f[0].P(a + .02, .26, .0265), f[0].P(a + .015, .19, .0265)], .0035, "drewno_ciemne", 6)
     for sg, q in ((1, 0),):                                             # nadgryziony róg
         for i in range(4):
@@ -4363,7 +4395,7 @@ def skrzynia_szczekajaca(g):
     for p, sg in ((a, -1), (b, 1)):
         for e in (-1, 1):
             g.ball(*(p + v * e * .021 + u * sg * .008), .026, .021, .026, "papier", 14, 8)
-    g.decal_on(f[0], .16, .13, .40, .40, 4, .04, .045, "port")
+    g.decal_on(f[0], .19, .13, .40, .40, 4, .04, .045, "port")
 
 
 @item
@@ -4382,6 +4414,11 @@ def skrzynia_cicha(g):
     g.decal_on(k, -.235, .15, .28, .28, 1, -.03, .024, "port"); g.decal_on(k, .235, .15, .28, .28, 13, 3.14, .024, "port")
     for q in (2, 3):
         F.rb(f[q], -.10, .10, .30, .36, .018, .032, "@stal", .006); g.curve([f[q].P(-.075, .33, .034), f[q].P(-.06, .27, .075), f[q].P(.06, .27, .075), f[q].P(.075, .33, .034)], .012, "stal", 10)
+    T_ = lambda v, w, d: (k.P(.605, v, d), k.u * w, k.n * .006)                    # krawat przytrzaśnięty wiekiem
+    K.skin(g, K.rings([T_(.505, .020, .030), T_(.480, .024, .050), T_(.40, .030, .050), T_(.27, .040, .048), T_(.215, .046, .048), T_(.170, .006, .048)], 14, 5), lambda i, j: "tk_krem" if i % 6 == 2 else "bl_niebieska")
+    o = V(.60, .532, -.02); K.skin(g, [[o + V(.150 * f_ * math.cos(t), .012 + .022 * (abs(math.sin(t)) ** 2) * (f_ > .8) + dy, .175 * f_ * math.sin(t)) for t in (math.tau * i / 30 for i in range(30))] for f_, dy in ((.55, -.004), (.97, -.004), (1.0, .002), (.97, .008), (.55, .008))], "tk_szary", True, o)            # kapelusz
+    H_ = lambda y, a, b, dent=0.0: [o + V(a * math.cos(t), y - dent * math.cos(t) ** 2 * 0 - dent * math.exp(-(math.sin(t) / .5) ** 2), b * math.sin(t)) for t in (math.tau * i / 30 for i in range(30))]
+    K.skin(g, [H_(.010, .092, .112), H_(.050, .090, .110), H_(.095, .084, .104), H_(.118, .072, .092, .006), H_(.122, .050, .066, .018), H_(.106, .022, .030, .012), H_(.098, .001, .001)], "tk_szary", True, o + V(0, .04, 0)); K.skin(g, [H_(.014, .0935, .1135), H_(.017, .0950, .1150), H_(.036, .0945, .1145), H_(.040, .0925, .1120)], "bl_czarna", True, o + V(0, .02, 0))
 
 
 @item
@@ -4428,7 +4465,7 @@ def chlodziarka_klodka(g):
 @item
 def dywan_rulon(g):
     """Zwinięty dywan. Tylko dywan. Bardzo ciężki dywan."""
-    R, L = .20, .96
+    R, L = .20, .88
     def ring(x, k=1.0):
         return [V(x, R * 1.0 + R * k * math.sin(t) * (.96 if math.sin(t) < 0 else 1.0), R * 1.06 * k * math.cos(t)) for t in (math.tau * i / 44 for i in range(44))]
     bands = [(-L, "tk_krem"), (-L + .07, "tk_bordo"), (-L + .20, "tk_musztarda"), (-L + .26, "tk_bordo"), (L - .26, "tk_musztarda"), (L - .20, "tk_bordo"), (L - .07, "tk_krem"), (L, None)]
@@ -4468,6 +4505,13 @@ def dywan_rulon(g):
     g.curve([(.52, 2 * R - .002, .02), (.40, 2 * R + .012, .06), (.30, 2 * R + .015, .02)], .004, "sznur", 6)
     f = Facade(g, V(.12, R + R * .90, R * .62), F.unit(V(0, .80, .60)), 1, 0, 1, "@papier")
     F.rb(f, -.13, .13, -.055, .115, .000, .010, "@tk_krem", .004); g.decal_on(f, 0, -.105, .27, .27, 9, .03, .012, "port")
+    for q, (dz, tl) in enumerate(((-.072, -.10), (.070, .16))):               # tylko dywan. W butach.
+        for i in range(4):
+            K.tube(g, [(L - .03 + i * .020, .175, dz), (L - .008 + i * .020, .175, dz)], .044, ("tk_krem", "bl_czerwona")[i % 2], 16, 1)
+        u_, w_ = V(0, math.cos(tl), math.sin(tl)), V(0, -math.sin(tl), math.cos(tl)); o = V(L + .048, .170, dz); S_ = lambda h, a, b, x=0.0: (o + u_ * h + V(x, 0, 0), V(a, 0, 0), w_ * b)
+        K.skin(g, K.rings([S_(-.066, .012, .012), S_(-.058, .046, .040), S_(-.010, .058, .044), S_(.050, .048, .046, .012), (S_(.110, .036, .050, .022)), S_(.150, .026, .038, .030), S_(.166, .006, .010, .032)], 20, 4), "drewno_mahon")
+        sole = [o + u_ * (.050 + .126 * math.cos(t)) + w_ * (.050 * math.sin(t) * (.86 + .14 * math.cos(t))) for t in (math.tau * j / 26 for j in range(26))]; K.skin(g, [[p + V(.052, 0, 0) for p in sole], [p + V(.054, 0, 0) for p in sole], [p + V(.074, 0, 0) for p in sole], [o + u_ * .050 + (p - o - u_ * .050) * .97 + V(.077, 0, 0) for p in sole], [o + u_ * .050 + (p - o - u_ * .050) * .02 + V(.077, 0, 0) for p in sole]], "bl_czarna", caps=True)
+        g.ball(*(o + u_ * .085 + V(.078, 0, 0)), .003, .015, .015, "szron", 12, 8)                                   # dziura w podeszwie
 
 
 @item
@@ -4475,14 +4519,19 @@ def beczka_zupa(g):
     """Beczka "zupy": żółta, wgnieciona, z pokrywą na obręczy i zieloną obwódką."""
     s = "zolty"
     g.turn(0, 0, 0, [(0, .012), (.255, .012), (.262, 0), (.276, .004), (.276, .022), (.266, .030), (.264, .26), (.276, .275), (.276, .295), (.264, .31), (.264, .55), (.276, .565), (.276, .585), (.264, .60), (.262, .80), (.0, .80)], s, 44)
-    g.turn(0, .795, 0, [(.262, 0), (.284, .004), (.288, .024), (.278, .040), (.262, .042), (.250, .028), (0, .024)], "bl_czarna", 44)
-    g.pad(-.030, .030, .795, .842, .270, .318, "chrom", .008); g.tube([(-.024, .818, .305), (-.10, .815, .292)], .008, "chrom", 8)
-    for x, z, r in ((-.10, -.06, .036), (.12, .05, .020)):
-        g.turn(x, .818, z, [(r + .010, 0), (r + .010, .006), (r, .010), (r, .022), (0, .024)], "chrom", 20)
-    for i, t in enumerate((.35, .8, 1.9, 2.6, 4.1, 5.2)):                   # wypływa spod pokrywy
-        d, q = V(math.cos(t), 0, math.sin(t)), V(-math.sin(t), 0, math.cos(t))
-        L = .10 + .07 * (i * 5 % 3)
-        g.loft([(d * .272 + V(0, .802, 0), q * .032, d * .008), (d * .272 + V(0, .775, 0), q * .024, d * .012), (d * .270 + V(0, .80 - L, 0), q * .012, d * .010), (d * .272 + V(0, .775 - L, 0), q * .019, d * .016), (d * .270 + V(0, .752 - L, 0), q * .007, d * .006)], "sluz", 14)
+    A_ = K.unit(V(.10, 1, -.24)); O_ = V(-.012, .838, -.02); g.turn(*O_, [(.262, 0), (.284, .004), (.288, .024), (.278, .040), (.262, .042), (.250, .028), (0, .024)], "bl_czarna", 44, tuple(A_)); g.turn(*O_, [(0, .002), (.262, 0)], "bl_czarna", 44, tuple(A_))       # pokrywa uniesiona od środka
+    e1 = K.unit(np.cross(A_, V(0, 0, 1))); e2 = np.cross(e1, A_)
+    for a, b, r in ((-.10, -.06, .036), (.12, .05, .020)):
+        g.turn(*(O_ + A_ * .024 + e1 * a + e2 * b), [(r + .010, 0), (r + .010, .006), (r, .010), (r, .022), (0, .024)], "chrom", 20, tuple(A_))
+    K.lathe(g, (0, .79, 0), [(.268, 0), (.272, .016), (.255, .034), (.16, .046), (0, .050)], "sluz", 36, 3)          # zupa stoi po brzeg
+    for q, r in ((-1, .046), (1, .038)):                                   # i patrzy
+        c = V(q * .070, .850, .235); g.ball(*c, r, r, r, "bl_biala", 20, 12); g.ball(*(c + V(-q * .006, -.002, r * .80)), r * .46, r * .52, r * .34, "czarny", 14, 9); g.ball(*(c + V(.010, .014, r * 1.06)), .006, .006, .004, "bl_biala", 8, 6); g.ball(c[0], c[1] + r * .42, c[2] - .004, r * 1.10, r * .72, r * 1.04, "sluz", 16, 9)
+    K.tube(g, [(.19, .80, .13), (.245, .835, .165), (.300, .800, .185), (.305, .715, .180), (.330, .655, .185), (.372, .660, .190), (.368, .705, .190), (.342, .702, .188)], [.030, .032, .030, .026, .021, .017, .012, .007], "sluz", 14, 6)          # macka sprawdza, czy ktoś patrzy
+    for i in range(4):
+        g.ball(*(V(.333, .775, .180) + V(.004 * i, -.036 * i, .010)), .010, .012, .012, "pistacja", 9, 6)
+    for i, t in enumerate((.95, 1.55, 2.2, 3.0, 3.9, 4.9, 5.7)):               # zacieki: szeroko u góry, kropla na dole
+        d = V(math.cos(t), 0, math.sin(t)); L = (.16, .09, .25, .12, .20, .10, .23)[i]; w = (.030, .022, .034, .026, .032, .024, .030)[i]; P_ = lambda v, o=.268: d * o + V(0, v, 0)
+        K.tube(g, [P_(.812, .262), P_(.795, .272), P_(.795 - L * .30, .270), P_(.795 - L * .75, .270), P_(.795 - L, .272), P_(.782 - L, .268)], [w * 1.3, w * 1.15, w * .62, w * .42, w * .66, w * .15], "sluz", 12, 4)
     n = 10                                                              # czarny pas i etykieta po łuku
     for i in range(44):
         a, b = math.tau * i / 44, math.tau * (i + 1) / 44
@@ -4490,10 +4539,12 @@ def beczka_zupa(g):
             m = V(math.cos((a + b) / 2), 0, math.sin((a + b) / 2))
             if not (.95 < (a + b) / 2 < 2.19):
                 g.poly([V(r * math.cos(t), y, r * math.sin(t)) for t, y in ((a, y0), (b, y0), (b, y1), (a, y1))], "@bl_czarna", m, normals=[V(math.cos(t), 0, math.sin(t)) for t in (a, b, b, a)])
-    k = g.front(.268)
-    F.rb(k, -.150, .150, .312, .548, -.035, .002, "@zolty", .006); g.decal_on(k, 0, .28, .29, .29, 15, 0, .004, "port")
+    lab = lambda a, v, r: V(r * math.sin(a), v, r * math.cos(a)); cx, cy, W_ = 3, 3, .62                                  # etykieta naklejona po łuku
+    for i in range(12):
+        a0, a1 = -W_ + 2 * W_ * i / 12, -W_ + 2 * W_ * (i + 1) / 12; nn = [V(math.sin(a), 0, math.cos(a)) for a in (a0, a1, a1, a0)]
+        for q, (r, sl) in enumerate(((.2662, "@zolty"), (.2685, "@port"))):
+            u0, u1 = (cx + i / 12) / 4, (cx + (i + 1) / 12) / 4; vv = ((cy + 1) / 4, cy / 4); lo, hi = (.312, .548) if q == 0 else (.262, .592); g.poly([lab(a0, lo, r), lab(a1, lo, r), lab(a1, hi, r), lab(a0, hi, r)], sl, sum(nn), normals=nn, **({"uv2": [(u0, vv[0]), (u1, vv[0]), (u1, vv[1]), (u0, vv[1])]} if q else {}))
     g.ball(.262, .43, -.02, .018, .06, .05, "bl_czarna", 12, 8)
-
 
 
 # --- stara fabryka ---

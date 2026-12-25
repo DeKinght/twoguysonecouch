@@ -11,6 +11,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from own import own
 from posters import CREAM, INK, NAVY, ORANGE, PINK, RED, ROOT, TEAL, YEL, font
 
 C = 1024
@@ -179,7 +180,7 @@ CELLS = [banknote, phone, dial, album, whisky, envelope, lambda: polaroid("obraz
 def main():
     sheet = Image.new("RGBA", (C * 4, C * 4))
     for i, fn in enumerate(CELLS):
-        im = fn().convert("RGBA"); full = im.getchannel("A").getextrema()[0] == 255
+        im = (own(f"drobiazgi_{i}", (C, C)) or fn()).convert("RGBA"); full = im.getchannel("A").getextrema()[0] == 255
         im = im.resize((C, C) if full else (C - 16, C - 16), Image.LANCZOS); sheet.paste(im, (i % 4 * C + (0 if full else 8), i // 4 * C + (0 if full else 8)))
     sheet.save(ROOT / "assets/textures/wnetrza/drobiazgi.png")
 

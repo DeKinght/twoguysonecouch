@@ -88,6 +88,7 @@ Domy ze zleceń powstają z generatora (`tools/buildings/missions*.py`), a ich *
 - `tools/buildings/dressing.py` - co jest w którym domu (obrazy, zasłony, neony, murale, rzeczy pod sufitem, zabawki),
 - `tools/furniture/skin.py` - gładkie bryły wspólne dla mebli i domów: przekroje (`rings`), toczenie (`lathe`), rury, sierść, pióra, bryły lodu.
 - `tools/buildings/cold.py` - rzeczy z chłodni (tuńczyk, człowiek w lodzie, sprężarki, szafki, kartony z nadrukiem, paleta w folii). Waga w podłodze: `scripts/houses/house_scale.gd`, sprawdzenie `tools/preview/scale_check.tscn`.
+- `tools/buildings/port.py` - rzeczy z magazynu (wózek widłowy, stolik karciany, nie-tygrys, zamknięty kontener, niszczarka, mewy, kaczka).
 - `tools/buildings/dresskit.py` - klocki i szukanie wolnego miejsca: element sam omija okna, drzwi, meble stałe i rzeczy klienta
   (wymiary w `item_sizes.json`; po dodaniu nowych rzeczy odśwież je z `ItemCatalog`),
 - `tools/textures/dressing_art.py` - arkusze `obrazy` i `dywany` (4 x 4 pola) oraz koronka firan; obrazy to postacie i widoki

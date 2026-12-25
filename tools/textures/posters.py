@@ -13,6 +13,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
+from own import own
+
 ROOT = Path(__file__).resolve().parents[2]
 ART = ROOT / "tools/textures/plakaty"
 FONT = {"plakat": "AlfaSlabOne-Regular", "pismo": "Lobster-Regular", "wysoki": "BebasNeue-Regular", "komiks": "Bangers-Regular", "wojsko": "BlackOpsOne-Regular", "pedzel": "CaveatBrush-Regular", "gruby": "TitanOne-Regular",
@@ -647,10 +649,16 @@ SIEDZIBA = {
 
 
 def _one(i):
+    im = own(f"plakaty_{i}", (800, 1200))
+    if im:
+        return np.asarray(im.convert("RGB"))
     return np.asarray(LIST[i]().resize((800, 1200), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.2, 60, 2)))
 
 
 def _sign(k):
+    im = own(f"{k[0]}_{k[1]}", (983, 655))
+    if im:
+        return k, np.asarray(im.convert("RGB"))
     return k, np.asarray({"sklep": SKLEP, "ekipa": EKIPA, "siedziba": SIEDZIBA}[k[0]][k[1]]().resize((983, 655), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.2, 50, 2)))
 
 
