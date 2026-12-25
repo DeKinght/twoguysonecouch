@@ -74,6 +74,22 @@ const KINDS: Dictionary = {
 		"Magnes z bananem. Banan prawdziwy. Był.", "Torba na pustkę. Wchodzi cała."]},
 	"wymiana": {"text": "Wymień dzieło na świeże", "hold": 1.8, "sound": ["sprzet/tasma", -2.0, 16.0], "say": ["Nowy banan, nowa taśma, ta sama cena: 120 tysięcy.", "Stare dzieło zjedzone. Konserwacja zakończona.", "Kustosz mówi: pod kątem 37 stopni. Inaczej to owoc.",
 		"Skórka idzie do kosza. Kosz też jest na sprzedaż.", "Czwartek. Sztuka znowu dojrzała."]},
+	"rodeo": {"text": "Ujeżdżaj kanapę", "hold": 5.0, "sound": ["items/wieko_skrzyp", 2.0, 24.0], "move": ["rodeo", 0.34, 4.6], "wait": 4.2, "say": ["Wynik: 3 sekundy. Rekord Zenka wisi. Zenek też.", "Kanapa wygrała. Jak zawsze.", "Nosicie je codziennie. Dziś ona niosła was.",
+		"Lejce zostały w ręku. Reszta poleciała.", "Kręgosłup zgłosił sprzeciw. Odrzucony."]},
+	"didzej": {"text": "Zamów kawałek", "hold": 4.0, "sound": ["emotes/disco", -4.0, 24.0], "fx": "drop", "say": ["Didżej pokazał kciuk. Nie słyszał ani słowa.", "„To dla ekipy od mebli!” - i puścił to samo.", "Jego największy hit: „Pralka na wirowaniu”.",
+		"Powiedzieliście mu, że zamykają. Podgłośnił.", "Konsoli już nie ma? On jeszcze nie wie."]},
+	"mark": {"text": "Powiedz mu, że zamknięte", "hold": 2.6, "sound": ["emotes/whistle", -4.0, 16.0], "say": ["Mark nie słyszy. Mark CZUJE.", "Tańczy od 1998. Wtedy też mówili, że zamykają.", "„Jeszcze jeden kawałek” - od 25 lat.",
+		"Zakręcił się i wskazał na was. To zaszczyt.", "Mark: „To jest mój dom. Dosłownie, eksmisja była w marcu.”"]},
+	"bramkarz": {"text": "Spytaj bramkarza", "hold": 2.4, "sound": ["emotes/exhale_nose", 0.0, 12.0], "say": ["„Masz na liście?” Nie masz. „Kanapa ma. Kanapa wchodzi.”", "„W tych butach?” Spojrzał na wasze buty. Długo.", "„Klub zamknięty.” A pan? „Ja otwarty.”",
+		"Odmówił wejścia inwestorowi, komornikowi i własnej mamie.", "„Nie wpuszczam. Wypuszczam też niechętnie.”"]},
+	"dymiarka": {"text": "Włącz dymiarkę", "hold": 6.0, "sound": ["sprzet/dmuchawa", -4.0, 22.0], "fx": "smoke", "say": ["To sztuka, nie pożar. Na razie.", "Pachnie truskawką i pozwem.", "Nic nie widać. Czyli jak co sobotę.", "Dym zasłonił mankamenty. Wszystkie. Was też."]},
+	"drink": {"text": "Ostatnia kolejka", "hold": 2.2, "sound": ["emotes/gulp", 0.0, 12.0], "say": ["„Sofa Sour”. Smakuje jak tapicerka. Drogą tapicerką.", "„Bloody Kyle”. Kyle prosi o oddanie.", "„Old Landlord”: gorzki i podnosi cenę co miesiąc.",
+		"Woda z kranu: 16 dolarów. Ale jaki kran!", "Sześć słomek, jeden koktajl. Trzy z nich to rurki od pralki."]},
+	"znalezione": {"text": "Pogrzeb w rzeczach znalezionych", "hold": 2.0, "sound": ["items/szust", 0.0, 12.0], "say": ["Sztuczna szczęka. Ugryzła.", "Lewy kalosz. Prawy przyjeżdża tylko w piątki.", "Peruka, puchar i pozew. Ktoś miał wieczór.",
+		"Czyjeś kluczyki. Do kosiarki. Ma alarm.", "Godność: wyprzedana. Dostawa niepewna."]},
+	"zal": {"text": "Kup coś w automacie", "hold": 2.6, "sound": ["domy/bandyta", -3.0, 16.0], "wait": 1.0, "say": ["Wypadł fałszywy numer telefonu. Numer do was.", "Odwaga (używana). Pół opakowania.", "Cofnięcie SMS-a: 50 dolarów. Ex już przeczytała.",
+		"Miętówki. Pierwsza dobra decyzja tej nocy.", "Automat zjadł monetę i westchnął."]},
+	"bimber": {"text": "Skosztuj z kranika", "hold": 2.4, "sound": ["emotes/gulp", 2.0, 14.0], "say": ["Widzicie dźwięki. Kolor E-dur jest fioletowy.", "98 procent mocy, dwa procent żalu.", "Kieliszek wyżarło. Dobry rocznik: wtorek.", "Czyści silniki, sumienia i przełyk.", "Zenek po tym mówił po duńsku. Przez tydzień."]},
 	"waga": {"text": "Stań na wadze", "hold": 2.0, "sound": ["ui/komp_bip", 0.0, 12.0], "say": ["Waga: „Jeden na raz, proszę.”", "82 kg. Z butami. Buty ważą 20.", "Waga pokazuje „OJ”.", "60 kg na oko. Drugie oko mówi 95."]},
 	"gong": {"text": "Uderz w gong", "hold": 2.0, "sound": ["items/gong", 2.0, 40.0], "move": ["swing", 0.7, 3.0], "say": ["RUNDA PIERWSZA! Ty kontra pianino.", "Runda druga. Pianino prowadzi.", "Koniec rundy. Wygrały schody."]},
 	"gong_sukcesu": {"text": "Uderz w gong sukcesu", "hold": 2.4, "sound": ["items/gong", 2.0, 40.0], "move": ["swing", 0.7, 3.0], "fx": "confetti", "say": ["Sprzedaż! (zszywacza, używanego)", "Runda finansowania zamknięta. Na klucz.", "Sukces! Kto teraz posprząta konfetti?"]},
@@ -150,6 +166,8 @@ func _ready() -> void:
 			cs.position.y = -0.75
 		elif kind == "worek":
 			cs.position.y = -0.95      # zawieszony wysoko, celuje się w korpus
+		elif kind == "rodeo":
+			cs.position.y = 0.32
 		elif kind == "kowadlo":
 			cs.position.y = -1.45
 		elif kind == "zszywacz":
@@ -283,6 +301,10 @@ func _move() -> bool:
 			_visual.position.z = amount * pow(absf(sin(PI * n * p)), 0.45) if p < 1.0 else 0.0
 		"press":
 			_visual.position.z = -amount * sin(PI * p)
+		"rodeo":                   # wierzgająca kanapa: rozpędza się i hamuje
+			var k: float = sin(PI * p) * (1.0 - p) * 1.6
+			_visual.rotation = Vector3(sin(_t * 11.0) * amount, sin(_t * 3.1) * 1.9, sin(_t * 7.3) * amount * 0.7) * k
+			_visual.position.y = absf(sin(_t * 11.0)) * 0.09 * k
 		"bite":                    # szczęka zszywacza: zamyka się i odskakuje
 			_visual.rotation.x = amount * pow(sin(PI * p), 0.5) if p < 1.0 else 0.0
 		"flip":
@@ -294,6 +316,10 @@ func _effect(fx: String, roll: int) -> void:
 	var at: Vector3 = global_position
 	var out: Vector3 = global_basis.z
 	match fx:
+		"drop":
+			get_tree().call_group("disco", "burst")
+		"smoke":
+			_smoke(at + out * 0.3)
 		"bid":
 			get_tree().call_group("price_ticker", "bid", roll)
 		"confetti":
@@ -323,6 +349,61 @@ func _effect(fx: String, roll: int) -> void:
 				_alarm.position = Vector3(0, 1.0, 0.6)
 		"dart":
 			_dart(roll)
+
+
+## Dymiarka: miękkie kłęby, które kładą się na parkiecie i powoli rzedną.
+func _smoke(at: Vector3) -> void:
+	var c := CPUParticles3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.1, 1.1)
+	var ramp := Gradient.new()
+	ramp.colors = PackedColorArray([Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.0)])
+	var puff := GradientTexture2D.new()
+	puff.gradient = ramp
+	puff.fill = GradientTexture2D.FILL_RADIAL
+	puff.fill_from = Vector2(0.5, 0.5)
+	puff.fill_to = Vector2(1.0, 0.5)
+	puff.width = 64
+	puff.height = 64
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = puff
+	mat.albedo_color = Color(0.86, 0.80, 0.95)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.vertex_color_use_as_albedo = true
+	mat.proximity_fade_enabled = true
+	mat.proximity_fade_distance = 0.4
+	quad.material = mat
+	c.mesh = quad
+	c.amount = 34
+	c.lifetime = 6.5
+	c.one_shot = true
+	c.explosiveness = 0.15
+	c.direction = global_basis.z + Vector3.UP * 0.05
+	c.spread = 26.0
+	c.initial_velocity_min = 0.8
+	c.initial_velocity_max = 2.0
+	c.damping_min = 0.35
+	c.damping_max = 0.6
+	c.gravity = Vector3(0, 0.02, 0)
+	c.angle_max = 360.0
+	c.angular_velocity_max = 14.0
+	c.scale_amount_min = 0.8
+	c.scale_amount_max = 1.7
+	var grow := Curve.new()
+	grow.add_point(Vector2(0.0, 0.25))
+	grow.add_point(Vector2(0.35, 0.9))
+	grow.add_point(Vector2(1.0, 1.0))
+	c.scale_amount_curve = grow
+	var thin := Gradient.new()
+	thin.offsets = PackedFloat32Array([0.0, 0.08, 0.6, 1.0])
+	thin.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.5), Color(1, 1, 1, 0)])
+	c.color_ramp = thin
+	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	get_tree().current_scene.add_child(c)
+	c.global_position = at
+	c.emitting = true
+	c.finished.connect(c.queue_free)
 
 
 var _darts: Array[Node3D] = []

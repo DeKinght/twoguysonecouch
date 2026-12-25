@@ -1,4 +1,4 @@
-# Tekstury: wszystko, czego brakowało na starych listach (213 sztuk)
+# Tekstury: wszystko, czego brakowało na starych listach (229 sztuk)
 
 Każdy prompt działa sam: skopiuj cały blok. Jeden prompt = jeden obraz w podanych proporcjach, najlepiej 2K.
 
@@ -1348,4 +1348,104 @@ A green cartoon hundred dollar bill, wide rectangle, a president in black sungla
 
 ```text
 Silver duct tape surface: fine woven cloth grid pressed under a shiny coating, a few soft diagonal creases. Very light neutral grey, almost white, so the game can tint it. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, no photo detail, no text. Seamless tileable in both directions, flat even light, seen straight from above.
+```
+
+## S. Klub: nowe tabliczki i kartki (`klub2`) (16)
+
+Po wgraniu: `python tools/textures/decals.py klub2`.
+
+### 214. `klub2_0.png` - rodeo (1:1)
+
+```text
+A red rounded tin sign with a thin border and worn edges, cream headline, yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "COUCH RODEO", "hold on to your deposit", "record: 4 seconds (Zenek)". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 215. `klub2_1.png` - ściana wstydu (1:1)
+
+```text
+A cork-coloured board with a red header strip and six pinned polaroids of banned cartoon guests (fat man in a tank top, angry granny, stylish lady, bald bodybuilder, nerd, mustached mover in a yellow helmet), five of them crossed out in red marker. Text in English, spelled exactly, top to bottom: "WALL OF SHAME", "ate the bar", "ran the bar", "bought the bar", "IS the bar", "sued the bar", "slept at the bar". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 216. `klub2_2.png` - napiwki (1:1)
+
+```text
+A black rounded tin sign with a thin border and worn edges, big yellow headline, cream second line, handwritten third line. Text in English, spelled exactly, top to bottom: "TIPS", "fuel for bad decisions". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 217. `klub2_3.png` - rzeczy znalezione (1:1)
+
+```text
+A sand-coloured rounded tin sign with a thin border and worn edges, black headline, dark red second line, handwritten third line. Text in English, spelled exactly, top to bottom: "LOST & FOUND", "teeth $5, shoe (left) $3", "dignity: sold out". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 218. `klub2_4.png` - bimber (1:1)
+
+```text
+A green rounded tin sign with a thin border and worn edges, cream headline, yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "HOUSE VODKA", "98% proof, 2% regret", "also cleans engines". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 219. `klub2_5.png` - front automatu z żalem (1:1)
+
+```text
+The square front of a pink vending machine with a dark header, four cream rows with a coloured icon, a price and a red round button. Text in English, spelled exactly, top to bottom: "REGRET-O-MAT", "BREATH MINTS $4", "FAKE NUMBER $6", "COURAGE (used) $9", "UN-SEND TEXT $50", "no refunds on feelings". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 220. `klub2_6.png` - zamówienia u didżeja (1:1)
+
+```text
+A cream paper note with a purple header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "REQUESTS", "1: no", "2: also no", "$100: maybe", "Wonderwall: ban". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 221. `klub2_7.png` - nośność parkietu (1:1)
+
+```text
+A yellow rounded tin sign with a thin border and worn edges, black headline, dark red second line, handwritten third line. Text in English, spelled exactly, top to bottom: "MAX LOAD", "1 drunk uncle", "per tile". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 222. `klub2_8.png` - lista gości (1:1)
+
+```text
+A cream paper note with a black header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "GUEST LIST", "You: no", "Your friend: no", "Your couch: VIP", "+1 armchair". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 223. `klub2_9.png` - happy hour (1:1)
+
+```text
+A magenta rounded tin sign with a thin border and worn edges, yellow headline, cream second line, handwritten third line. Text in English, spelled exactly, top to bottom: "HAPPY HOUR", "ended in 2009", "we're still not over it". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 224. `klub2_10.png` - toaleta (1:1)
+
+```text
+A dark red enamel plate with a cream inner border and two screws, cream lettering. Text in English, spelled exactly, top to bottom: "EVERYONE", "one toilet, many stories". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 225. `klub2_11.png` - mokra podłoga (1:1)
+
+```text
+A yellow rounded tin sign with a thin border and worn edges, black headline, dark red second line, handwritten third line. Text in English, spelled exactly, top to bottom: "WET FLOOR", "it's not water", "it was never water". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 226. `klub2_12.png` - gwiazda Marka (1:1)
+
+```text
+A pink five-pointed Hollywood star with a golden border, cream lettering in the middle. Text in English, spelled exactly, top to bottom: "MARK", "dancing since 1998". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 227. `klub2_13.png` - koktajle (1:1)
+
+```text
+A cream paper note with a dark red header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "COCKTAILS", "Sofa Sour $18", "Bloody Kyle $19", "Old Landlord $21", "tap water $16". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 228. `klub2_14.png` - brak wyjścia (1:1)
+
+```text
+A green rounded tin sign with a thin border and worn edges, big cream headline, yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "NO EXIT", "drink more, think less", "(door is behind you)". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 229. `klub2_15.png` - dymiarka (1:1)
+
+```text
+A grey rounded tin sign with a thin border and worn edges, big cream headline, yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "SMOKE", "it's art, not a fire", "usually". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
 ```

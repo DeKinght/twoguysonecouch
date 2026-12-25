@@ -168,8 +168,8 @@ def models(Walk, out):
     f.o = V(0, -1.12, 0); K.cell(g, f, .26, .26, "silownia", 4, .192); save(g)
     import cold
     from rek import _build
-    import nothing
-    for nm, fn in (("zab_oko", nothing.eyeball), ("zab_pralka", nothing.drum), ("zab_kowadlo", nothing.anvil)):
+    import club, nothing
+    for nm, fn in (("zab_oko", nothing.eyeball), ("zab_pralka", nothing.drum), ("zab_kowadlo", nothing.anvil), ("zab_rodeo", club.rodeo_couch), ("zab_sluchawki", club.headphones)):
         g = _build().M(nm); fn(g); g.scale_uv(); g.write(f"{out}/{nm}.glb")
     import stapl; g = _build().M("zab_zszywacz"); P = stapl.frame((0, 0, 0), -90, .74, 13); stapl.stapler_arm(g, P, "bl_czerwona", 24, False, 4); g.scale_uv(); g.write(f"{out}/zab_zszywacz.glb")          # jak tuńczyk: potem paint.py
     g = _build().M("zab_tunczyk"); cold.tuna(g, (0, 0, 0), 1.05); g.scale_uv(); g.write(f"{out}/zab_tunczyk.glb")          # potem: paint.py <plik>
@@ -491,6 +491,7 @@ def more_silownia(d):
 
 
 def more_klub(d):
+    z = [d.w(4, q) for q in "nsew"]; z[0].put(K.corkboard, .9, .7, 1.35, None, must=False, notes=(6, 10, 12, 4), atlas="klub"); z[3].put(K.poster, .7, .7, 1.45, None, must=False, img=8); z[2].put(K.shelf, .9, .35, 1.75, None, .22, must=False, things=(K.TIN, K.MUG, K.JAR)); d.w(1, "s").put(K.sign, .5, .5, 1.75, -5.75, must=False, img=10, atlas="klub")
     for q, k in (("n", 5), ("s", 6), ("w", 5), ("e", 5)):
         K.splats(d, d.w(1, q), k, seed=k)
     K.splats(d, d.w(2, "n"), 5, seed=3, y=(.5, 2.6)); K.splats(d, d.w(2, "s"), 5, seed=9, y=(.5, 2.6)); K.splats(d, d.w(0, "e"), 3, seed=4)
