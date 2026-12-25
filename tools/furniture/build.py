@@ -3629,13 +3629,8 @@ def banan_na_tasmie(g):
     g.ball(-.158, .985, .040, .011, .011, .011, "drewno_ciemne", 10, 6)
     for x, y, w in ((-.05, .905, .010), (.045, .925, .007), (-.085, .925, .006), (.09, .93, .008), (.01, .885, .006)):       # brązowe kropki
         g.ball(x, y, .088 if abs(x) < .06 else .082, w, w * .6, .004, "drewno_ciemne", 10, 5)
-    c, d = V(.01, .90, 0), F.unit(V(.62, .78, 0))                         # srebrna taśma na ukos, układa się na bananie
-    o = V(-d[1], d[0], 0)
-    L = [(-.21, .016), (-.075, .018), (-.052, .060), (-.02, .096), (.02, .096), (.052, .060), (.075, .018), (.21, .016)]
-    for (a, z0), (b, z1) in zip(L, L[1:]):
-        q = [c + d * a + o * .036 + V(0, 0, z0), c + d * b + o * .036 + V(0, 0, z1), c + d * b - o * .036 + V(0, 0, z1), c + d * a - o * .036 + V(0, 0, z0)]
-        n = F.unit(np.cross(d * (b - a) + V(0, 0, z1 - z0), o)); n = n if n[2] > 0 else -n
-        g.poly(q, "@stal", n); g.poly([v + n * .0015 for v in q], "@stal", n)
+    import skin                                                          # srebrna taśma opina banana i trzyma się panelu
+    skin.tape_over(g, lambda u, v, d_: V(u, v, d_), [(*q, r) for q, r in zip(p, (.013, .032, .040, .040, .030, .012))], (.012, .893), 1.02, .205, .074, "tasma_srebrna", .0016, .0152)
     g.decal_on(f, .20, .50, .24, .24, 2, 0, .001, "galeria")
     F.rb(f, -.30, -.06, .56, .60, 0, .002, "@papier", .001)
     b = g.front(-.030, 0, True)

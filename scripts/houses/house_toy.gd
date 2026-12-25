@@ -58,6 +58,22 @@ const KINDS: Dictionary = {
 	"placz": {"text": "Popłacz sobie", "hold": 4.0, "sound": ["hq/prysznic", -10.0, 12.0], "say": ["Dziesięć minut minęło. Proszę płakać dalej przy biurku.", "Chusteczka: dwa dolary. Łzy: bez VAT-u.", "Chmurka popłakała razem z wami. Zespołowo.",
 		"Ulżyło. Kanapa nadal waży 60 kilo.", "Zajęte! Kadry też mają uczucia. Kto by pomyślał."]},
 	"platki": {"text": "Nasyp sobie płatków", "hold": 2.0, "sound": ["emotes/clap", -14.0, 10.0], "say": ["Chrupie. To chyba były zszywki.", "Bogate w żelazo. Bardzo dosłownie.", "Mleka brak. Mleko ma inwestor.", "Płatki czekoladowe, rocznik 2019. Nuty kartonu.", "To jest wasza premia. Smacznego."]},
+	"krytycy": {"text": "Zapytaj krytyków o zdanie", "hold": 2.4, "sound": ["emotes/exhale_nose", 2.0, 16.0], "say": ["Pięć oczu przewróciło się naraz. Zero gwiazdek.", "„Ten chwyt od spodu? Wtórny.”", "„Doceniamy odwagę. Nie doceniamy reszty.”",
+		"Najmniejsze oko mrugnęło. To najlepsza recenzja w tym roku.", "„Kombinezon: ironiczny? Nie? Ojej.”"]},
+	"pralnia": {"text": "Wypierz pieniądze", "hold": 5.0, "sound": ["hq/suszarka", -3.0, 20.0], "move": ["spin", 0.0, 4.2], "wait": 3.6, "say": ["Wyprane. Pachną lawendą i paragrafem.", "Program: delikatne, 30 stopni, bez faktury.",
+		"Jedna stówka się zbiegła. Teraz to pięćdziesiątka.", "Skarbówka lubi to dzieło. Bardzo. Zadają pytania.", "Kolorowe z kolorowymi, lewe z lewymi."]},
+	"turysta": {"text": "Przyjrzyj się rzeźbie", "hold": 2.0, "sound": ["emotes/sniff", 0.0, 10.0], "say": ["Jak żywy. Nawet śmierdzi hot dogiem.", "Czy on przed chwilą nie stał inaczej?", "Tabliczka: „nie karmić”.",
+		"Puls: 74. Świetny detal.", "Mrugnął. NIE. Tak. Nie?"]},
+	"niewidzialny": {"text": "Dotknij rzeźby", "hold": 2.0, "sound": ["items/szust", 0.0, 12.0], "say": ["Mięśnie jak z marmuru. Chyba.", "Alarm milczy. On też jest niewidzialny.", "Zimny. I trochę obrażony.",
+		"To było ucho. Mamy nadzieję.", "Dwa miliony dolarów i nadal nikt nie wie, gdzie ma twarz."]},
+	"kowadlo": {"text": "Szturchnij kowadło", "hold": 3.0, "sound": ["items/wieko_skrzyp", 0.0, 26.0], "move": ["swing", 0.16, 3.0], "say": ["Trzyma jedna nitka. I ubezpieczenie.", "Tytuł: „Suspens”. Działa.", "Skrzypnęło. Krzyżyk na podłodze jest dla was.",
+		"Artysta mówi, że spadnie w czwartek. Nie powiedział, w który."]},
+	"aukcja": {"text": "Podbij cenę", "hold": 1.6, "sound": ["domy/odbij", 3.0, 26.0], "fx": "bid", "say": ["Kto da więcej? Wy. Zawsze wy.", "Podbiliście własną ofertę. Klasyka.", "Sprzedane! Nie wiadomo co, ale sprzedane!",
+		"Pan w kombinezonie licytuje cegłą. Akceptujemy cegły.", "Po raz pierwszy, po raz drugi, po raz czynsz...", "Ktoś się podrapał. Gratulujemy zakupu."]},
+	"sklepik": {"text": "Kup pamiątkę", "hold": 2.0, "sound": ["domy/dzwonek", -2.0, 14.0], "say": ["Puszka oddechu: 300 dolarów. Otwarta. Przepadło.", "Kula śnieżna z niczym w środku. Limitowana.", "Kubek „I paid $40”. Kosztował 45.",
+		"Magnes z bananem. Banan prawdziwy. Był.", "Torba na pustkę. Wchodzi cała."]},
+	"wymiana": {"text": "Wymień dzieło na świeże", "hold": 1.8, "sound": ["sprzet/tasma", -2.0, 16.0], "say": ["Nowy banan, nowa taśma, ta sama cena: 120 tysięcy.", "Stare dzieło zjedzone. Konserwacja zakończona.", "Kustosz mówi: pod kątem 37 stopni. Inaczej to owoc.",
+		"Skórka idzie do kosza. Kosz też jest na sprzedaż.", "Czwartek. Sztuka znowu dojrzała."]},
 	"waga": {"text": "Stań na wadze", "hold": 2.0, "sound": ["ui/komp_bip", 0.0, 12.0], "say": ["Waga: „Jeden na raz, proszę.”", "82 kg. Z butami. Buty ważą 20.", "Waga pokazuje „OJ”.", "60 kg na oko. Drugie oko mówi 95."]},
 	"gong": {"text": "Uderz w gong", "hold": 2.0, "sound": ["items/gong", 2.0, 40.0], "move": ["swing", 0.7, 3.0], "say": ["RUNDA PIERWSZA! Ty kontra pianino.", "Runda druga. Pianino prowadzi.", "Koniec rundy. Wygrały schody."]},
 	"gong_sukcesu": {"text": "Uderz w gong sukcesu", "hold": 2.4, "sound": ["items/gong", 2.0, 40.0], "move": ["swing", 0.7, 3.0], "fx": "confetti", "say": ["Sprzedaż! (zszywacza, używanego)", "Runda finansowania zamknięta. Na klucz.", "Sukces! Kto teraz posprząta konfetti?"]},
@@ -134,6 +150,8 @@ func _ready() -> void:
 			cs.position.y = -0.75
 		elif kind == "worek":
 			cs.position.y = -0.95      # zawieszony wysoko, celuje się w korpus
+		elif kind == "kowadlo":
+			cs.position.y = -1.45
 		elif kind == "zszywacz":
 			cs.position = Vector3(0, 0, 0.32)
 		elif kind == "mobil":
@@ -276,6 +294,8 @@ func _effect(fx: String, roll: int) -> void:
 	var at: Vector3 = global_position
 	var out: Vector3 = global_basis.z
 	match fx:
+		"bid":
+			get_tree().call_group("price_ticker", "bid", roll)
 		"confetti":
 			GearFx.confetti(get_tree(), at + out * 0.35 + Vector3.UP * 0.4, (out + Vector3.UP * 1.4).normalized())
 		"paper":

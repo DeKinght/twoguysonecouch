@@ -1,4 +1,4 @@
-# Tekstury: wszystko, czego brakowało na starych listach (196 sztuk)
+# Tekstury: wszystko, czego brakowało na starych listach (213 sztuk)
 
 Każdy prompt działa sam: skopiuj cały blok. Jeden prompt = jeden obraz w podanych proporcjach, najlepiej 2K.
 
@@ -1240,4 +1240,112 @@ A square cartoon world map, green continents on light blue, purple header strip,
 
 ```text
 A red enamel plate with a cream inner border and two rivets, cream lettering. Text in English, spelled exactly, top to bottom: "CRIME SCENE", "yogurt, 1% equity". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+## P. Galeria: nowe etykiety i tabliczki (`galeria2`) (16)
+
+Po wgraniu: `python tools/textures/decals.py galeria2`.
+
+### 197. `galeria2_0.png` - etykieta: krytycy (1:1)
+
+```text
+A white museum label card, black title, small grey second line, handwritten third line. Text in English, spelled exactly, top to bottom: "The Critics", "2024, pure judgement", "yes, they are looking at you". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 198. `galeria2_1.png` - etykieta: pralnia pieniędzy (1:1)
+
+```text
+A white museum label card, black title, small grey second line, handwritten third line. Text in English, spelled exactly, top to bottom: "Laundry Day", "2021, cash, delicate cycle", "fully tax deductible". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 199. `galeria2_2.png` - etykieta: niewidzialna rzeźba (1:1)
+
+```text
+A white museum label card, black title, small grey second line, handwritten third line. Text in English, spelled exactly, top to bottom: "Invisible Man No. 3", "2023, premium air", "please do not sit on him". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 200. `galeria2_3.png` - etykieta: turysta (1:1)
+
+```text
+A white museum label card, black title, small grey second line, handwritten third line. Text in English, spelled exactly, top to bottom: "Tourist, Lost", "2024, hyperrealism", "blinking is in your head". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 201. `galeria2_4.png` - sklepik (1:1)
+
+```text
+A yellow rounded sign, big black headline, red second line, handwritten third line. Text in English, spelled exactly, top to bottom: "GIFT SHOP", "exit through here", "no, really. it's the only way". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 202. `galeria2_5.png` - etykieta puszki z oddechem (1:1)
+
+```text
+A square tin can label: red top strip, cream middle, black bottom strip, big black word in the middle. Text in English, spelled exactly, top to bottom: "100% ARTIST", "BREATH", "canned Tuesday", "hints of garlic & ego", "$300 NET WT 0 OZ". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 203. `galeria2_6.png` - aukcja (1:1)
+
+```text
+A dark burgundy rounded sign, big yellow headline, cream second line, handwritten third line. Text in English, spelled exactly, top to bottom: "AUCTION", "scratch your nose = sold", "all sales final. so is art". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 204. `galeria2_7.png` - wymiana bananów (1:1)
+
+```text
+A green rounded sign, cream headline, yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "ART REFILLS", "fresh banana every Thursday", "old one: free lunch". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 205. `galeria2_8.png` - naklejka SOLD (1:1)
+
+```text
+A red rounded sticker, huge cream word, yellow handwritten second line. Text in English, spelled exactly, top to bottom: "SOLD", "to a guy named LLC". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 206. `galeria2_9.png` - etykieta: rolka papieru (1:1)
+
+```text
+A white museum label card, black title, small grey second line, handwritten third line. Text in English, spelled exactly, top to bottom: "Roll, Unfinished", "2022, two-ply on steel", "$9,000. take one sheet". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 207. `galeria2_10.png` - zakaz zdjęć (1:1)
+
+```text
+A cream paper note with a black header strip and a yellow pin, handwritten text below. Text in English, spelled exactly, top to bottom: "NO PHOTOS", "Flash scares the value. Crying is allowed ($5).". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 208. `galeria2_11.png` - cena lady (1:1)
+
+```text
+A black rounded sign, cream headline, yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "THIS DESK: $80,000", "chair sold separately", "receptionist: priceless". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 209. `galeria2_12.png` - plakat minimalistyczny (1:1)
+
+```text
+An almost completely empty off-white poster with one tiny red square a bit above the middle and one tiny line of black text at the very bottom. Text in English, spelled exactly, top to bottom: "MINIMALISM. this poster cost $12,000". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 210. `galeria2_13.png` - wielki koncept (1:1)
+
+```text
+A red rounded sign, cream headline, yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "DANGER", "HIGH CONCEPT", "mind your head". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 211. `galeria2_14.png` - nadruk na torbie (1:1)
+
+```text
+An off-white rounded print, two black lines and one red handwritten line. Text in English, spelled exactly, top to bottom: "I PAID $40", "AND ALL I GOT", "were these feelings". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 212. `galeria2_15.png` - banknot do prania (1:1)
+
+```text
+A green cartoon hundred dollar bill, wide rectangle, a president in black sunglasses in a pale oval in the middle, dollar signs on both sides. Text in English, spelled exactly, top to bottom: "100". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+## R. Powierzchnie do nowych modeli, ciąg dalszy (1)
+
+### 213. `tasma_srebrna.png` - taśma trzymająca banana, 0,3 x 0,3 m (1:1)
+
+```text
+Silver duct tape surface: fine woven cloth grid pressed under a shiny coating, a few soft diagonal creases. Very light neutral grey, almost white, so the game can tint it. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, no photo detail, no text. Seamless tileable in both directions, flat even light, seen straight from above.
 ```

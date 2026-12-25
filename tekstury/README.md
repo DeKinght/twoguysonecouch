@@ -6,7 +6,7 @@ Wszystkie obrazy, które warto wygenerować albo namalować, z gotowymi promptam
 |---|---|---|
 | `01_miasto.md` | Budynki, ulice, drzewa, witryny, billboardy, szyldy | 64 |
 | `02_zlecenia.md` | Podłogi, ściany, materiały mebli oraz tabliczki i kartki w domach klientów | 285 |
-| `03_nowe.md` | Futro mamuta, szynki, lód, kartony, opony, druki z magazynu, plakaty, tabliczki Siedziby, obrazy, dywany, łupy, sprzęt do włamań, mikroapartamenty, startup | 196 |
+| `03_nowe.md` | Futro mamuta, szynki, lód, kartony, opony, druki z magazynu, plakaty, tabliczki Siedziby, obrazy, dywany, łupy, sprzęt do włamań, mikroapartamenty, startup, galeria | 213 |
 
 **Od czego zacząć:** `03_nowe.md` grupa A (8 sztuk), potem `02_zlecenia.md` grupa A i `01_miasto.md` grupa B.
 

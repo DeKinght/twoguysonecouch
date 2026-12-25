@@ -729,6 +729,47 @@ ART = [
     lambda: abstract(0), lambda: abstract(1), lambda: abstract(2),
     lambda: banner([(176, "CAREFUL", 92, "hud", (176, 40, 40, 255)), (262, "ART", 92, "hud", (176, 40, 40, 255)), (358, "this side up. we think", 46, "handwriting", INKD)], (236, 214, 176, 255)),
 ]
+
+def bill():
+    """Banknot do prania: prezydent w okularach."""
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0)); d = ImageDraw.Draw(im); g_ = (126, 172, 116, 255); c = (226, 238, 214, 255); k = (62, 104, 62, 255)
+    R(d, 6, 134, 506, 378, g_, 10); R(d, 22, 150, 490, 362, None, 8, outline=c, width=6 * K); R(d, 34, 162, 478, 350, None, 6, outline=k, width=3 * K); E(d, 256, 256, 74, 88, c); E(d, 256, 262, 40, 50, (206, 222, 190, 255)); PG(d, [(212, 250), (218, 196), (256, 180), (294, 196), (300, 250), (284, 216), (228, 216)], k)
+    R(d, 222, 244, 252, 264, INKD, 5); R(d, 260, 244, 290, 264, INKD, 5); LN(d, [(250, 250), (262, 250)], INKD, 4); LN(d, [(240, 290), (258, 296), (276, 286)], k, 5)
+    for x, y in ((74, 190), (438, 190), (74, 322), (438, 322)):
+        text(d, (x, y), "100", font("hud", 44), c, w=80)
+    text(d, (124, 256), "$", font("hud", 86), c, w=80); text(d, (388, 256), "$", font("hud", 86), c, w=80); return im
+
+
+def breath():
+    """Etykieta puszki z oddechem artysty."""
+    im, d = sheet((244, 238, 222, 255), (0, 0, 512, 512)); R(d, 0, 0, 512, 104, RED); R(d, 0, 428, 512, 512, INKD)
+    text(d, (256, 56), "100% ARTIST", font("hud", 62), CREAM); text(d, (256, 186), "BREATH", font("hud", 124), INKD); text(d, (256, 280), "canned Tuesday", font("handwriting", 58), RED); text(d, (256, 360), "hints of garlic & ego", font("handwriting", 48), INKD); text(d, (256, 470), "$300  NET WT 0 OZ", font("hud", 42), YEL); return im
+
+
+def minimal():
+    im, d = sheet((250, 249, 245, 255), (40, 4, 472, 508)); text(d, (256, 470), "MINIMALISM. this poster cost $12,000", font("hud", 19), INKD, w=300); R(d, 300, 150, 312, 162, RED); return im
+
+
+ART2 = [
+    lambda: label("The Critics", "2024, pure judgement", "yes, they are looking at you"),
+    lambda: label("Laundry Day", "2021, cash, delicate cycle", "fully tax deductible"),
+    lambda: label("Invisible Man No. 3", "2023, premium air", "please do not sit on him"),
+    lambda: label("Tourist, Lost", "2024, hyperrealism", "blinking is in your head"),
+    lambda: banner([(172, "GIFT SHOP", 104, "hud", INKD), (276, "exit through here", 56, "hud", (176, 40, 40, 255)), (352, "no, really. it's the only way", 44, "handwriting", INKD)], YEL),
+    breath,
+    lambda: banner([(172, "AUCTION", 116, "hud", YEL), (276, "scratch your nose = sold", 46, "hud", None), (352, "all sales final. so is art", 46, "handwriting", None)], (92, 30, 48, 255)),
+    lambda: banner([(172, "ART REFILLS", 88, "hud", None), (270, "fresh banana every Thursday", 44, "hud", YEL), (350, "old one: free lunch", 52, "handwriting", None)], (52, 110, 62, 255)),
+    lambda: banner([(200, "SOLD", 170, "hud", None), (346, "to a guy named LLC", 54, "handwriting", YEL)], (196, 36, 40, 255)),
+    lambda: label("Roll, Unfinished", "2022, two-ply on steel", "$9,000. take one sheet"),
+    lambda: notice("NO PHOTOS", ["Flash scares", "the value.", "Crying is", ("allowed ($5).", 58)], INKD, 91, 58),
+    lambda: banner([(184, "THIS DESK: $80,000", 70, "hud", None), (290, "chair sold separately", 50, "hud", YEL), (358, "receptionist: priceless", 46, "handwriting", None)], INKD),
+    minimal,
+    lambda: banner([(184, "DANGER", 118, "hud", None), (298, "HIGH CONCEPT", 72, "hud", YEL), (364, "mind your head", 48, "handwriting", None)], (196, 36, 40, 255)),
+    lambda: banner([(166, "I PAID $40", 92, "hud", INKD), (262, "AND ALL I GOT", 62, "hud", INKD), (350, "were these feelings", 58, "handwriting", (176, 40, 40, 255))], (250, 249, 245, 255)),
+    bill,
+]
+
+
 def rave(k):
     """Plakat imprezy."""
     im, d = sheet(((34, 26, 60, 255), (232, 92, 60, 255))[k], (60, 14, 452, 498))
@@ -1101,7 +1142,7 @@ GEAR = [
     lambda: banner([(200, "BEFORE", 118, "hud", INKD), (318, "& AFTER", 100, "hud", RED), (388, "it was already scratched!", 40, "handwriting", INKD)], CREAM),
     lambda: banner([(174, "1 PERSON", 88, "hud", None), (268, "or", 54, "handwriting", None), (350, "1 COUCH", 88, "hud", YEL)], (38, 96, 150, 255)),
 ]
-SHEETS = {"startup2": (START2, "startup2"), "mikro2": (MICRO2, "mikro2"), "sprzet": (GEAR, "sprzet"), "dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "port2": (PORT2, "port2"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+SHEETS = {"galeria2": (ART2, "galeria2"), "startup2": (START2, "startup2"), "mikro2": (MICRO2, "mikro2"), "sprzet": (GEAR, "sprzet"), "dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "port2": (PORT2, "port2"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def main():

@@ -6,6 +6,7 @@ import numpy as np
 
 import fittings as F
 import micro as U
+import nothing as N0
 import stapl as ST_
 from geo import Facade, V
 from missions import OUT, RES, SCN, R4, door_ramp, hood, kitchen, leaf_base, lever, mirror, curtain_rod, panels, thresholds, toilet
@@ -1023,11 +1024,7 @@ def galeria():
     g.ball(*B(-1.87, 7.72, .46), .15, .15, .15, "drewno_ciemne", 12, 7)
     for u, v, r in ((-.9, 6.45, .10), (.35, 5.95, .13), (1.35, 6.10, .08), (1.9, 6.30, .10), (-.2, 6.20, .07)):
         g.ball(*B(u, v, .96), r, r * .6, .05, "drewno_ciemne", 12, 6)
-    c0, d = (.75, 6.05), (.60, .80)
-    L = [(-1.75, .02), (-.95, .04), (-.66, .72), (-.25, 1.06), (.25, 1.06), (.66, .72), (.95, .04), (1.75, .02)]
-    for (a, p0), (b, p1) in zip(L, L[1:]):
-        q = [B(c0[0] + d[0] * t + e * -d[1] * .42, c0[1] + d[1] * t + e * d[0] * .42, p) for t, p, e in ((a, p0, 1), (b, p1, 1), (b, p1, -1), (a, p0, -1))]
-        g.poly(q, "@stal", n.n + (V(0, 0, 0)))
+    N0.K.tape_over(g, B, [(u, v, .46, r) for (u, v), r in zip(pts, (.14, .42, .54, .54, .40, .16))], (1.02, 5.98), 1.12, 2.05, .95, "tasma_srebrna", .025, .02)
     g.decal_on(n, 6.45, 4.70, 2.9, 2.9, 0, 0, .03, "galeria"); g.decal_on(n, -6.6, 5.0, 3.2, 3.2, 11, 0, .03, "galeria")
     g.flat(x0, x1, z0, z1, H, .4, "white", "metal_light")
     for x in (-3.2, 1.4):                                                # świetliki piłokształtne
@@ -1041,7 +1038,65 @@ def galeria():
     g.write(f"{OUT}/galeria.glb")
     g.mission = {"mission_title": "Sztuka Nowoczesna", "mission_pay": .8, "mission_time": 1.25, "district": 1,
                  "mission_text": "Eksponaty kosztują tyle co mieszkanie i pękają od spojrzenia. Trzy identyczne kosze: dwa są z brązu i ważą swoje, jeden to zwykły śmietnik. Nie pomylcie ich w papierach."}
-    g.scene(f"{SCN}/galeria.tscn", RES + "galeria.glb", "galeria sztuki", (0, 3, 2, 9), H + 2.4, weight=1.0)
+    X1, Z1 = x1 - T, z1 - T; q = lambda nm, i, tf, sc, more="": f'[node name="{nm}" type="{"Label3D" if sc == "ticker" else "Node3D"}" parent="Shell" unique_id={71580000 + i}]\ntransform = Transform3D({tf})\nscript = ExtResource("{sc}")\n{more}'
+    extra = [q(f"Oko{i + 1}", 10 + i, f"-1, 0, 0, 0, 1, 0, 0, 0, -1, {6.35 - u:g}, {y + v:g}, {Z1 - r * .30:g}", "oko", f"radius = {r:g}\n") for i, (u, v, r) in enumerate(N0.EYES)]
+    extra += [q("Turysta", 30, f"1, 0, 0, 0, 1, 0, 0, 0, 1, 1.42, {y + .14:g}, {Z1 - .62:g}", "posag", "key = 5\n"), q("Cena", 31, f"0, 0, -1, 0, 1, 0, 1, 0, 0, {X1 - .070:g}, {y + 2.19:g}, 3.28", "ticker")]
+    g.scene(f"{SCN}/galeria.tscn", RES + "galeria.glb", "galeria sztuki", (0, 3, 2, 9), H + 2.4, weight=1.0, extra=extra,
+            scripts={"oko": "res://scripts/houses/critic_eye.gd", "posag": "res://scripts/houses/living_statue.gd", "ticker": "res://scripts/houses/price_ticker.gd"})
+
+
+def gallery_props(g, y, c, X0, X1, Z0, Z1, xa, xb, xw, zb, h):
+    """Eksponaty, które żyją: krytycy, pralnia pieniędzy, kowadło, aukcja, niewidzialny człowiek; sklepik i wymiana bananów."""
+    A = N0.A; W = lambda ax, cc, sd, a, v=0.0: Facade(g, V(cc, y + v, a) if ax == "x" else V(a, y + v, cc), V(sd, 0, 0) if ax == "x" else V(0, 0, sd), 1, 0, 3, "@bl_biala"); at = lambda q, f: Facade(q, f.o, f.n, 1, 0, 3, "@bl_biala")
+    S = lambda f, u, v, w, cell, t=0.0, d=.008: g.decal_on(f, u, v, w, w, cell, t, d, A)
+    # hol: lada za osiemdziesiąt tysięcy, sklepik
+    with rek(g, "galeria_lada") as q:
+        N0.desk(q, -8.10, -6.70, -.42, .10, y)
+    g.boxes.append(("Lada", -8.12, -6.68, y, y + 1.06, -.44, .12)); fl = Facade(g, V(-7.40, y, -.475), V(0, 0, -1), 1, 0, 3, "@bl_biala"); F.rb(fl, -.31, .31, .47, .87, -.05, .012, "@bl_czarna", .010, True); S(fl, 0, .36, .60, 11, 0, .016)
+    fs = W("x", X0, 1, -1.36, .84)
+    with rek(g, "galeria_sklepik") as q:
+        bags = N0.gift_shop(q, at(q, fs))
+    for i, (u, v) in enumerate(bags):
+        S(fs, u, v - .115, .235, 14, 0, .094)
+    S(fs, 0, 1.22, .80, 4); g.toy("sklepik", *fs.P(0, .72, .14), 90, (1.30, 1.25, .28)); S(W("z", Z0, 1, -4.55), 0, 1.45, .62, 10, .02)
+    # sala biała: pralnia pieniędzy pod oknem, turysta na podeście
+    with rek(g, "galeria_pralka") as q:
+        fw = N0.washer(q, -1.62, Z1 - .44, y)
+    F.lathe(g, fw.P(0, .62, .012), fw.n, [(.200, 0), (.185, .030), (.12, .052), (0, .060)], "@szyba", 32); g.toy("pralnia", *fw.P(0, .62, -.010), 180, (.56, .62, .16), "zab_pralka");
+    fd = Facade(g, fw.P(0, 0, .105), fw.n, 1, 0, 1, "@bl_biala"); S(fd, 0, -.045, .30, 1)
+    with rek(g, "galeria_banknoty") as q:
+        a, b = (-1.30, y + 2.02, Z1 - .30), (.30, y + 1.98, Z1 - .30); N0.money_line(q, a, b, 5, y, None); K_ = N0.K
+        for (px, py, pz) in (a, b):
+            K_.lathe(q, V(px, y, pz), [(0, 0), (.13, 0), (.135, .012), (.05, .035), (.018, .05), (.016, py - y), (.026, py - y + .01), (.022, py - y + .04), (0, py - y + .05)], "chrom", 20, 1)
+    with rek(g, "galeria_podest") as q:
+        N0.round_plinth(q, 1.42, Z1 - .62, y)
+    S(Facade(g, V(1.42, y, Z1 - 1.085), V(0, 0, -1), 1, 0, 1, "@bl_biala"), 0, -.06, .26, 3); g.toy("turysta", 1.42, y + .95, Z1 - .62, 180, (.75, 1.5, .75))
+    # sala ciemna: krytycy nad kanapą, kowadło na nitce, niewidzialny człowiek, aukcja
+    fk = W("z", Z1, -1, 6.35)
+    with rek(g, "galeria_krytycy") as q:
+        N0.critics(q, at(q, fk))
+    S(fk, 1.52, 1.34, .32, 0); S(fk, 1.60, 1.58, .28, 8, .08); g.toy("krytycy", *fk.P(0, 2.10, .30), 180, (1.9, 1.3, .5))
+    N0.target(g, 7.05, .95, y); g.toy("kowadlo", 7.05, c - .01, .95, 0, (.95, .60, .50), "zab_kowadlo")
+    for q_ in (1, -1):
+        S(Facade(g, V(xb + h + .62, y + 2.78, 1.60), V(q_, 0, 0), 1, 0, 3, "@bl_biala"), 0, 0, .95, 13, 0, .012)
+    F.rb(Facade(g, V(xb + h + .62, y + 2.78, 1.60), V(1, 0, 0), 1, 0, 3, "@bl_czerwona"), -.455, .455, .180, .775, -.011, .011, "@bl_czerwona", .008, True)
+    for a in (-.36, .36):
+        F.sweep(g, [V(xb + h + .62, y + 3.55, 1.60 + a), V(xb + h + .62, c, 1.60 + a)], .006, "@chrom", 6)
+    with rek(g, "galeria_niewidzialny") as q:
+        N0.cushion_plinth(q, 8.02, -1.98, y)
+    S(Facade(g, V(8.02, y, -1.98 + .27), V(0, 0, 1), 1, 0, 1, "@bl_biala"), 0, .50, .34, 2, 0, .006); g.toy("niewidzialny", 8.02, y + 1.28, -1.98, 0, (.55, .85, .55))
+    with rek(g, "galeria_mownica") as q:
+        fp = N0.podium(q, 8.00, 3.28, y); N0.paddles(q, at(q, W("x", X1, -1, 3.28, 1.18)))
+    S(fp, 0, .32, .40, 6, 0, .004); fx = W("x", X1, -1, 3.28, 2.02); F.rb(fx, -.60, .60, 0, .34, 0, .06, "@bl_czarna", .016); F.rb(fx, -.56, .56, .04, .30, .055, .064, "@czarny", .004); S(fx, 0, .30, .90, 6)
+    g.toy("aukcja", *fp.P(0, 1.16, -.20), -90, (.72, .55, .62))
+    # magazyn: wymiana bananów; toaleta: rolka w ramie
+    with rek(g, "galeria_banany") as q:
+        N0.refill(q, -5.02, xa - h - .02, Z1, y)
+    fb = W("z", Z1, -1, -4.50); S(fb, 0, 1.36, .84, 7, -.02); g.toy("wymiana", *fb.P(0, 1.02, .26), 180, (1.0, .42, .46))
+    fr = W("x", xw - h, -1, 3.62, .62)
+    with rek(g, "galeria_rolka") as q:
+        N0.roll_frame(q, at(q, fr))
+    S(fr, 0, .40, .28, 9)
 
 
 def gallery_inside(g, x0, x1, z0, z1, y, c):
@@ -1061,9 +1116,8 @@ def gallery_inside(g, x0, x1, z0, z1, y, c):
     g.slab(x0 + .05, x1 - .05, y - .2, y, z0 + .05, z1 - .05, name="Podloga"); g.slab(x0 + .05, x1 - .05, c, c + .1, z0 + .05, z1 - .05, name="Sufit")
     D = lambda ax, cc, sd, a, v, w, cell, t=0.0: g.decal(ax, cc, sd, a, y + v, w, w, cell, t, .006, "galeria")
     # hol: kasa, sklepik z pocztówkami, szatnia
-    counter(g, -8.10, -6.70, -.42, .10, y, 1.06, "@bl_biala", "@drewno_jasne")
-    f = Facade(g, V(-7.40, y, -.42), V(0, 0, -1), 1, 0, 3, "@bl_biala"); g.decal_on(f, 0, .06, .90, .90, 0, 0, .008, "galeria")
-    D("x", X0, 1, -1.70, 1.05, 1.30, 11); D("z", zb - h, -1, -7.00, 1.50, .42, 9)
+    gallery_props(g, y, c, X0, X1, Z0, Z1, xa, xb, xw, zb, h)
+    D("x", X0, 1, -1.40, 2.70, 1.15, 11); D("z", zb - h, -1, -7.00, 1.50, .42, 9)
     F.lathe(g, (-4.55, y, .42), (0, 1, 0), [(0, 0), (.20, 0), (.21, .02), (.03, .05), (.022, .10), (.022, 1.62), (.03, 1.64), (0, 1.66)], "@bl_czarna", 22)      # obrotowy stojak z pocztówkami
     r = random.Random(3)
     for i in range(6):

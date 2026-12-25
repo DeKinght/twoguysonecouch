@@ -168,6 +168,9 @@ def models(Walk, out):
     f.o = V(0, -1.12, 0); K.cell(g, f, .26, .26, "silownia", 4, .192); save(g)
     import cold
     from rek import _build
+    import nothing
+    for nm, fn in (("zab_oko", nothing.eyeball), ("zab_pralka", nothing.drum), ("zab_kowadlo", nothing.anvil)):
+        g = _build().M(nm); fn(g); g.scale_uv(); g.write(f"{out}/{nm}.glb")
     import stapl; g = _build().M("zab_zszywacz"); P = stapl.frame((0, 0, 0), -90, .74, 13); stapl.stapler_arm(g, P, "bl_czerwona", 24, False, 4); g.scale_uv(); g.write(f"{out}/zab_zszywacz.glb")          # jak tuńczyk: potem paint.py
     g = _build().M("zab_tunczyk"); cold.tuna(g, (0, 0, 0), 1.05); g.scale_uv(); g.write(f"{out}/zab_tunczyk.glb")          # potem: paint.py <plik>
     #                 # mrożony tuńczyk na haku, zawias w (0, 0, 0)
@@ -275,9 +278,11 @@ def galeria(d):
     if d.plan is None and q:
         e = next(u for u in d.walls(1) if u.key == d.reserved[d.turn - 1][0])
     if q:                                                       # banan przyklejony taśmą
-        f = e.f(q[0], q[1] - e.y0); F.sweep(d.g, [f.P(-.11, .10, .03), f.P(-.03, .17, .035), f.P(.08, .24, .03)], .024, "@zolty", 9, .08); f.quad(-.03, .03, .03, .31, .061, "@tasma")
+        f = e.f(q[0], q[1] - e.y0); import nothing as N0; T_ = N0.K; sp = [(-.125, .205, .022, .006), (-.100, .150, .026, .019), (-.045, .112, .028, .025), (.030, .108, .028, .025), (.092, .142, .026, .019), (.125, .190, .022, .008)]
+        T_.tube(d.g, [f.P(*q[:3]) for q in sp], [q[3] for q in sp], "zolty", 16, 6); T_.tube(d.g, [f.P(.125, .190, .022), f.P(.138, .222, .022)], [.008, .006], "tk_oliwka", 10, 3); T_.lathe(d.g, f.P(-.127, .210, .022), [(0, 0), (.007, .002), (.006, .010), (0, .012)], "drewno_ciemne", 9, 2)
+        T_.tape_over(d.g, f.P, sp, (-.004, .118), 1.22, .150, .052, "tasma_srebrna", .0012)
         e.put(K.sign, .22, .22, 1.02, q[0] + .32, must=False, img=2, atlas="galeria")
-    W = [d.w(2, q) for q in "nsew"]; W[1].put(K.neon, 1.2, 1.2, 1.9, 7.4, .10, shape="usta", must=False); W[2].put(K.neon, 1.3, 1.3, 2.0, 3.0, .10, shape="blyskawica", must=False); W[3].put(K.neon, 1.0, 1.0, 2.1, 1.6, .10, shape="serce", must=False); W[0].put(K.picture, 1.2, 1.2, 1.3, 6.3, must=False, img=12, fr="@neon"); K.rug(d, 2, 6.2, .7, 3.0, 2.4, 5, 8)
+    W = [d.w(2, q) for q in "nsew"]; W[0].put(K.neon, 1.0, 1.0, 2.1, 4.25 - .0, .10, shape="usta", must=False); W[2].put(K.neon, 1.3, 1.3, 2.0, 3.0, .10, shape="blyskawica", must=False); W[3].put(K.neon, 1.0, 1.0, 2.1, 1.6, .10, shape="serce", must=False); W[0].put(K.picture, 1.2, 1.2, 1.3, 6.3, must=False, img=12, fr="@neon"); K.rug(d, 2, 6.2, .7, 3.0, 2.4, 5, 8)
     r = [d.w(0, q) for q in "nsew"]; r[1].put(K.picture, 1.0, 1.0, 1.7, -7.0, must=False, img=4, fr="@bl_biala", mat="@papier"); r[0].put(K.shelves, 1.2, .9, 1.3, -7.8, .22, must=False, things=(K.BUDDHA, K.books(4), K.VASE2, K.cat_fig("@bl_czarna")), wood="@bl_biala"); r[3].put(K.hooks, 1.0, .95, .95, None, .12, must=False, hang=("tk_szary", "tk_bordo", None), wood="@bl_biala"); K.rug(d, 0, -6.2, -1.0, 2.2, 1.4, 14)
     d.g.toy("ksiega", -7.35, 1.30, .15, 0, (.5, .4, .4), None, (), None)
     m = d.w(3, "s"); m.put(K.pegboard, 1.2, .8, 1.2, None, must=False); d.w(3, "w").put(K.corkboard, .9, .7, 1.3, None, must=False, notes=(3, 8, 7, 15), atlas="galeria"); d.w(4, "w").put(K.picture, .5, .5, 1.6, None, must=False, img=9)

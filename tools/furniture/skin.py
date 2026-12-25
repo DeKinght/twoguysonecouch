@@ -92,3 +92,26 @@ def ice_block(g, x0, x1, y0, y1, z0, z1, slot, seed=1, k=.05):
             q = TAU * j / n; u, v = math.cos(q), math.sin(q); s = max(abs(u), abs(v)) ** .82 * 1.0; u, v = (np.sign(u) * abs(u) ** .28, np.sign(v) * abs(v) ** .28); w = e * (1 - k * (.5 + .5 * math.sin(3 * q + a + t * 4)) - k * .6 * (.5 + .5 * math.sin(5 * q + b - t * 7))); row.append(V(cx + hx * u * w, y, cz + hz * v * w))
         R.append(row)
     top = [[V(cx, y1 + .01, cz) + (p - V(cx, y1, cz)) * f + V(0, .010 * (1 - f), 0) for p in R[-1]] for f in (.85, .5, .02)]; skin(g, R + top, slot, True, V(cx, (y0 + y1) / 2, cz))
+
+
+def tape_over(g, P, spine, c, ang, half, w, slot, lift=.002, wall=0.0, n=56, m=8, seed=1):
+    """Taśma przyklejona do ściany i naciągnięta na rurę (banana): spine = [(u, v, d, r)], P(u, v, d) -> punkt w świecie, c = środek taśmy,
+    ang = jej kierunek [rad]. Od ściany idzie prosto do stycznej, dalej leży na krzywiźnie; końce urwane."""
+    S = cat(spine, 10); e, o = np.array([math.cos(ang), math.sin(ang)]), np.array([-math.sin(ang), math.cos(ang)]); r = random.Random(seed); c = np.asarray(c, float); jag = [(r.uniform(-1, 1) * w * .07, r.uniform(-1, 1) * w * .07) for _ in range(m + 1)]; G = []
+    for j in range(m + 1):
+        t = w * (j / m - .5); s = np.linspace(-half + jag[j][0], half + jag[j][1], n + 1); q = c + s[:, None] * e + t * o; h = np.full(n + 1, float(wall))
+        for u, v, d, k in S:
+            x = k * k - (q[:, 0] - u) ** 2 - (q[:, 1] - v) ** 2; ok = x > 0; h[ok] = np.maximum(h[ok], d + np.sqrt(x[ok]))
+        up = np.nonzero(h > wall + 1e-6)[0]
+        if len(up):
+            top = h.max() - wall; a, b = max(0, np.searchsorted(s, s[up[0]] - .45 * top) - 1), min(n, np.searchsorted(s, s[up[-1]] + .45 * top) + 1); hull = []
+            for i in range(a, b + 1):                                       # naciągnięta: górna otoczka wypukła
+                while len(hull) > 1 and (h[hull[-1]] - h[hull[-2]]) * (s[i] - s[hull[-2]]) <= (h[i] - h[hull[-2]]) * (s[hull[-1]] - s[hull[-2]]):
+                    hull.pop()
+                hull.append(i)
+            h[a:b + 1] = np.interp(s[a:b + 1], s[hull], h[hull])
+            h = np.convolve(np.pad(h, 1, "edge"), (.25, .5, .25), "valid")
+        G.append([(q[i], h[i]) for i in range(n + 1)])
+    mid = P(c[0], c[1], wall)
+    for z, s in ((lift, -1), (lift * .35, 1)):
+        far = P(c[0], c[1], wall + s * 40 * half); skin(g, [[P(a[0], a[1], h + z) for a, h in row] for row in G], slot, False, far)
