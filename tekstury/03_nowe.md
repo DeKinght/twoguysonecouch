@@ -1,4 +1,4 @@
-# Tekstury: wszystko, czego brakowało na starych listach (229 sztuk)
+# Tekstury: wszystko, czego brakowało na starych listach (245 sztuk)
 
 Każdy prompt działa sam: skopiuj cały blok. Jeden prompt = jeden obraz w podanych proporcjach, najlepiej 2K.
 
@@ -1448,4 +1448,104 @@ A green rounded tin sign with a thin border and worn edges, big cream headline, 
 
 ```text
 A grey rounded tin sign with a thin border and worn edges, big cream headline, yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "SMOKE", "it's art, not a fire", "usually". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+## T. Siłownia: nowe tabliczki i kartki (`silownia2`) (16)
+
+Po wgraniu: `python tools/textures/decals.py silownia2`.
+
+### 230. `silownia2_0.png` - skala siłomierza (rozciągana w grze 1:8 w pionie) (1:1)
+
+```text
+A strength tester scale filling the whole square, seven stacked horizontal bands from top to bottom: yellow, orange, red, purple, blue, teal, grey-green, a cream triangle marker on the left and ruler ticks on the right of every band, the lettering squashed vertically to about 1/5 of its height. Text in English, spelled exactly, top to bottom: "COUCH LIFTER", "FORKLIFT", "GYM BRO", "DAD STRENGTH", "OFFICE CHAIR", "KYLE", "WET NAPKIN". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 231. `silownia2_1.png` - szyld siłomierza (1:1)
+
+```text
+A red rounded tin sign with a thin border, worn edges and small screws, yellow headline, cream second line, handwritten third line. Text in English, spelled exactly, top to bottom: "MAX-O-METER", "hit it like it owes you money", "it does". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 232. `silownia2_2.png` - szyld nad bieżniami (1:1)
+
+```text
+A black rounded tin sign with a thin border, worn edges and small screws, cream headline, yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "ROAD TO NOWHERE", "11,000 miles. same wall.", "exit: backwards, fast". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 233. `silownia2_3.png` - panel automatu (1:1)
+
+```text
+The square front of a dark blue vending machine with a red header, four cream rows with a coloured icon, a price and a green round button. Text in English, spelled exactly, top to bottom: "GAINZ-O-MAT", "RAW EGG $3", "EGG, OLDER $2", "SWEAT (LITE) $7", "A NECK $400", "exact change. inexact results". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 234. `silownia2_4.png` - sauna (1:1)
+
+```text
+A brown rounded tin sign with a thin border, worn edges and small screws, cream headline, yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "SAUNA", "he's been in since Tuesday", "do not poke". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 235. `silownia2_5.png` - balia z lodem (1:1)
+
+```text
+A blue rounded tin sign with a thin border, worn edges and small screws, cream headline, yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "ICE BATH", "shrinkage non-refundable", "duck included". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 236. `silownia2_6.png` - mydło (1:1)
+
+```text
+A yellow rounded tin sign with a thin border, worn edges and small screws, black headline, dark red second line, handwritten third line. Text in English, spelled exactly, top to bottom: "THE SOAP", "undefeated since 1994", "wear shoes. or don't". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 237. `silownia2_7.png` - dzień nóg (1:1)
+
+```text
+A dark green rounded tin sign with a thin border, worn edges and small screws, yellow headline, cream second line, handwritten third line. Text in English, spelled exactly, top to bottom: "LEG DAY", "postponed since 1998", "stairs count". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 238. `silownia2_8.png` - członkowie miesiąca (1:1)
+
+```text
+A cream board with a green header strip and six pinned polaroids of cartoon gym members (fat man in a tank top, angry granny, stylish lady, bald bodybuilder, nerd, mustached mover in a yellow helmet). Text in English, spelled exactly, top to bottom: "MEMBERS OF THE MONTH", "did one push-up", "deadlifted a Buick", "left via the wall", "IS the wall", "came for the wifi", "asleep since March". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 239. `silownia2_9.png` - menu baru (1:1)
+
+```text
+A cream paper note with a dark red header strip and a pin or tape, handwritten text below. Text in English, spelled exactly, top to bottom: "GAINZ BAR", "chalk shake $9", "egg (raw) $3", "egg (older) $2", "water (wet) $7". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 240. `silownia2_10.png` - ring: dmuchany szef (1:1)
+
+```text
+A blue rounded tin sign with a thin border, worn edges and small screws, yellow headline, cream second line, handwritten third line. Text in English, spelled exactly, top to bottom: "HIT THE BOSS", "3 rounds, no HR", "he always gets up. sadly". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 241. `silownia2_11.png` - zaginiony hantel (1:1)
+
+```text
+A cream paper note with a black header strip and a pin or tape, handwritten text below. Text in English, spelled exactly, top to bottom: "MISSING", "one 60 lb dumbbell.", "Last seen", "on Kyle's foot.", "Kyle also missing.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 242. `silownia2_12.png` - trenerka (1:1)
+
+```text
+A gym flyer with a red header strip and a black footer, a stern granny with a grey bun and round glasses on a teal background, arms crossed. Text in English, spelled exactly, top to bottom: "COACH WANDA", "benches 315. knits 400.", "first cry is free". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 243. `silownia2_13.png` - ręczniki (1:1)
+
+```text
+A grey rounded tin sign with a thin border, worn edges and small screws, cream headline, yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "TOWELS", "used / also used", "you can't tell either". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 244. `silownia2_14.png` - lustra (1:1)
+
+```text
+A cream rounded tin sign with a thin border, worn edges and small screws, black headline, dark red second line, handwritten third line. Text in English, spelled exactly, top to bottom: "FLEX ZONE", "no crying near the glass", "it streaks". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 245. `silownia2_15.png` - przed i po (1:1)
+
+```text
+A yellow tin poster with two framed portraits side by side: a chubby mustached man in a tank top on the left, a bald muscular tattooed man on the right, red captions under them. Text in English, spelled exactly, top to bottom: "30 DAYS", "BEFORE", "AFTER", "(two different guys)". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
 ```

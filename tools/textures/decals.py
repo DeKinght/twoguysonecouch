@@ -895,15 +895,15 @@ def stamp():
     text(d, (256, 220), "WAS HERE", font("handwriting", 96), c, 8, im); text(ImageDraw.Draw(im), (256, 320), "I don't remember", font("handwriting", 62), c, 8, im)
     return im
 
-def shame():
-    """Ściana wstydu: sześciu gości z dożywotnim zakazem (portrety z plakaty/*.png)."""
+def shame(title="WALL OF SHAME", who=None, strip=(150, 26, 34, 255), free=(3,), cross=True):
+    """Sześć polaroidów z podpisami (portrety z plakaty/*.png): ściana wstydu w klubie, członkowie miesiąca na siłowni. `free` = bez skreślenia."""
     from posters import art
-    im, d = sheet((236, 222, 190, 255), (6, 6, 506, 506)); R(d, 6, 6, 506, 84, (150, 26, 34, 255)); shout(im, (256, 42), "WALL OF SHAME", "wysoki", 82, CREAM, (70, 8, 14, 255), 470, 4)
-    who = (("o_szef", "ate the bar", None), ("o_tesciowa", "ran the bar", None), ("o_gwiazda", "bought the bar", None), ("masa", "IS the bar", (.18, 0, .82, .42)), ("ceo", "sued the bar", (.0, 0, .62, .42)), ("chrapie", "slept at the bar", None))
+    im, d = sheet((236, 222, 190, 255), (6, 6, 506, 506)); R(d, 6, 6, 506, 84, strip); shout(im, (256, 42), title, "wysoki", 82, CREAM, (70, 8, 14, 255), 470, 4)
+    who = who or (("o_szef", "ate the bar", None), ("o_tesciowa", "ran the bar", None), ("o_gwiazda", "bought the bar", None), ("masa", "IS the bar", (.18, 0, .82, .42)), ("ceo", "sued the bar", (.0, 0, .62, .42)), ("chrapie", "slept at the bar", None))
     for i, (n, t, crop) in enumerate(who):
         x, y = 22 + i % 3 * 158, 96 + i // 3 * 204; r = random.Random(i); c = Image.new("RGBA", (152 * K, 196 * K), (0, 0, 0, 0)); q = ImageDraw.Draw(c); q.rectangle([6 * K, 6 * K, 146 * K, 190 * K], fill=(252, 250, 244, 255)); q.rectangle([14 * K, 14 * K, 138 * K, 150 * K], fill=((92, 150, 170, 255), (206, 150, 90, 255), (150, 110, 170, 255))[(i * 2 + i // 3) % 3])
-        a = art(n, height=136 * K, crop=crop, line=5); k = min(1, 124 * K / a.width); a = a.resize((int(a.width * k), int(a.height * k)), Image.LANCZOS); c.alpha_composite(a, (int(76 * K - a.width / 2), 150 * K - a.height)); q = ImageDraw.Draw(c); f = pfont("pedzel", 25); q.text((76 * K, 170 * K), t, font=f, fill=INK, anchor="mm")
-        if i != 3:
+        a = art(n, height=136 * K, crop=crop, line=5); k = min(1, 124 * K / a.width); a = a.resize((int(a.width * k), int(a.height * k)), Image.LANCZOS); c.alpha_composite(a, (int(76 * K - a.width / 2), 150 * K - a.height)); q = ImageDraw.Draw(c); f = pfont("pedzel", 25); f = f.font_variant(size=min(f.size, int(f.size * 126 * K / q.textlength(t, font=f)))); q.text((76 * K, 170 * K), t, font=f, fill=INK, anchor="mm")
+        if cross and i not in free:
             q.line([(20 * K, 24 * K), (132 * K, 142 * K)], fill=(206, 36, 40, 230), width=7 * K); q.line([(132 * K, 24 * K), (20 * K, 142 * K)], fill=(206, 36, 40, 230), width=7 * K)
         c = c.rotate(r.uniform(-4, 4), Image.BICUBIC); im.alpha_composite(c, (int(x * K), int(y * K))); E(ImageDraw.Draw(im), x + 76, y + 8, 7, 7, (214, 44, 44, 255))
     return aged(im, 5, "paper")
@@ -940,6 +940,66 @@ CLUB2 = [
     lambda: notice("COCKTAILS", ["Sofa Sour $18", "Bloody Kyle $19", "Old Landlord $21", ("tap water $16", 58)], (150, 38, 34, 255), 118, 62),
     lambda: banner([(184, "NO EXIT", 128, "hud", None), (300, "drink more, think less", 52, "hud", YEL), (364, "(door is behind you)", 46, "handwriting", None)], (40, 104, 60, 255)),
     lambda: banner([(176, "SMOKE", 128, "hud", None), (290, "it's art, not a fire", 56, "hud", YEL), (360, "usually", 56, "handwriting", None)], (74, 80, 92, 255)),
+]
+
+def ladder():
+    """Skala siłomierza 1:9 (ściśnięta do kwadratu, dom rozciąga ją z powrotem): od turysty do sześćdziesiątki pod gwiazdą."""
+    n = (("COUCH LIFTER", (250, 196, 60)), ("FORKLIFT", (236, 120, 50)), ("GYM BRO", (214, 58, 54)), ("DAD STRENGTH", (150, 70, 160)), ("OFFICE CHAIR", (70, 120, 196)), ("KYLE", (70, 160, 150)), ("WET NAPKIN", (150, 170, 150)))
+ 
+    w, h = 380 * K, 512 * K * 5; im = Image.new("RGBA", (w, h), (246, 232, 200, 255)); d = ImageDraw.Draw(im); q = h / len(n)
+    for i, (t, c) in enumerate(n):
+        y = int(q * i); d.rectangle([0, y, w, int(y + q)], fill=c + (255,)); d.rectangle([0, y, w, y + 9 * K], fill=(40, 26, 30, 255)); d.polygon([(0, y + q * .5 - 40 * K), (0, y + q * .5 + 40 * K), (46 * K, y + q * .5)], fill=(255, 250, 236, 255))
+        a, b_ = t.split(" ") if " " in t else (t, "")
+        for k, z in enumerate([a, b_] if b_ else [a]):
+            f = pfont("plakat", 74)
+            while d.textlength(z, font=f) > 300 * K:
+                f = f.font_variant(size=f.size - 4)
+            yy = y + q * .5 + ((k - .5) * 92 * K if b_ else 0); d.text((208 * K, yy + 7 * K), z, font=f, fill=(40, 26, 30, 255), anchor="mm"); d.text((208 * K, yy), z, font=f, fill=(255, 248, 232, 255), anchor="mm")
+        for k in range(1, 5):
+            d.line([(w - 40 * K, y + q * k / 5), (w, y + q * k / 5)], fill=(40, 26, 30, 255), width=7 * K)
+    return aged(im.resize((W, W), Image.LANCZOS), 21, "tin")
+
+
+def gainz():
+    """Automat GAINZ-O-MAT: panel z cenami."""
+    im, d = sheet((38, 46, 60, 255), (0, 0, 512, 512)); im = shade(im, .2); d = ImageDraw.Draw(im); R(d, 18, 14, 494, 116, (196, 40, 36, 255), 14); shout(im, (256, 64), "GAINZ-O-MAT", "komiks", 92, YEL, (90, 14, 20, 255), 440, 5); d = ImageDraw.Draw(im)
+    for i, (a, b) in enumerate((("RAW EGG", "$3"), ("EGG, OLDER", "$2"), ("SWEAT (LITE)", "$7"), ("A NECK", "$400"))):
+        y = 130 + i * 84; R(d, 24, y, 488, y + 74, (250, 236, 208, 255), 10); R(d, 34, y + 12, 84, y + 62, ((250, 240, 220, 255), (170, 190, 120, 255), (110, 180, 230, 255), (226, 160, 120, 255))[i], 8); E(d, 456, y + 38, 18, 18, (60, 20, 40, 255)); E(d, 456, y + 36, 15, 15, (70, 190, 90, 255)); say(im, (232, y + 37), a, "wysoki", 52, INK, 260); say(im, (396, y + 37), b, "plakat", 34, RED, 76); d = ImageDraw.Draw(im)
+    text(d, (256, 488), "exact change. inexact results", font("handwriting", 36), CREAM); return aged(im, 9, "tin")
+
+
+def month():
+    """30 DAYS: przed i po (to nie jest ten sam człowiek)."""
+    from posters import art
+    im = banner([(134, "30 DAYS", 74, "hud", INKD)], (246, 214, 110, 255)); d = ImageDraw.Draw(im)
+    for x, n, crop, t, c, h in ((146, "bestia", (.30, 0, .74, .60), "BEFORE", (92, 150, 170, 255), 170), (366, "masa", (.24, 0, .80, .62), "AFTER", (206, 96, 60, 255), 184)):
+        R(d, x - 96, 172, x + 96, 350, INKD, 8); R(d, x - 90, 178, x + 90, 344, c, 6); a = art(n, height=h * K, crop=crop, line=5); k = min(1, 178 * K / a.width); a = a.resize((int(a.width * k), int(a.height * k)), Image.LANCZOS); a = a.crop((0, 0, a.width, min(a.height, 164 * K))); im.alpha_composite(a, (int(x * K - a.width / 2), 344 * K - a.height)); d = ImageDraw.Draw(im); say(im, (x, 366), t, "plakat", 30, RED, 170); d = ImageDraw.Draw(im)
+    text(d, (256, 394), "(two different guys)", font("handwriting", 32), INKD); return im
+
+
+def coach():
+    """Ulotka trenerki: babcia z ringu."""
+    from posters import art
+    im, d = sheet((60, 130, 128, 255), (30, 6, 482, 506)); a = art("o_tesciowa", height=300 * K, line=6); im.alpha_composite(a, (int(256 * K - a.width / 2), 400 * K - a.height)); d = ImageDraw.Draw(im); R(d, 30, 392, 482, 506, (30, 26, 34, 255)); R(d, 30, 6, 482, 104, (196, 40, 36, 255)); shout(im, (256, 55), "COACH WANDA", "plakat", 72, YEL, (90, 14, 20, 255), 420, 5); say(im, (256, 424), "benches 315. knits 400.", "wysoki", 52, CREAM, 420); say(im, (256, 474), "first cry is free", "pedzel", 40, YEL, 400); return aged(im, 15, "paper")
+
+
+GYM2 = [
+    ladder,
+    lambda: banner([(172, "MAX-O-METER", 96, "hud", YEL), (268, "hit it like it owes you money", 50, "hud", None), (346, "it does", 56, "handwriting", None)], (176, 40, 36, 255)),
+    lambda: banner([(176, "ROAD TO NOWHERE", 80, "hud", None), (272, "11,000 miles. same wall.", 54, "hud", YEL), (352, "exit: backwards, fast", 52, "handwriting", None)], (42, 40, 44, 255)),
+    gainz,
+    lambda: banner([(172, "SAUNA", 128, "hud", None), (284, "he's been in since Tuesday", 54, "hud", YEL), (358, "do not poke", 54, "handwriting", None)], (134, 70, 34, 255)),
+    lambda: banner([(172, "ICE BATH", 110, "hud", None), (280, "shrinkage non-refundable", 54, "hud", YEL), (354, "duck included", 52, "handwriting", None)], (36, 104, 160, 255)),
+    lambda: banner([(172, "THE SOAP", 104, "hud", INKD), (280, "undefeated since 1994", 56, "hud", (150, 38, 34, 255)), (354, "wear shoes. or don't", 50, "handwriting", INKD)], YEL),
+    lambda: banner([(172, "LEG DAY", 118, "hud", YEL), (284, "postponed since 1998", 56, "hud", None), (356, "stairs count", 54, "handwriting", None)], (40, 84, 60, 255)),
+    lambda: shame("MEMBERS OF THE MONTH", (("o_szef", "did one push-up", None), ("o_tesciowa", "deadlifted a Buick", None), ("o_gwiazda", "left via the wall", None), ("masa", "IS the wall", (.18, 0, .82, .42)), ("ceo", "came for the wifi", (.0, 0, .62, .42)), ("chrapie", "asleep since March", None)), (40, 84, 60, 255), cross=False),
+    lambda: notice("GAINZ BAR", ["chalk shake $9", "egg (raw) $3", "egg (older) $2", ("water (wet) $7", 58)], (150, 38, 34, 255), 141, 62),
+    lambda: banner([(172, "HIT THE BOSS", 92, "hud", YEL), (274, "3 rounds, no HR", 62, "hud", None), (352, "he always gets up. sadly", 48, "handwriting", None)], (40, 84, 150, 255)),
+    lambda: notice("MISSING", ["one 60 lb dumbbell.", "Last seen", ("on Kyle's foot.", 58), "Kyle also missing."], INKD, 143, 56),
+    coach,
+    lambda: banner([(176, "TOWELS", 116, "hud", None), (284, "used / also used", 62, "hud", YEL), (354, "you can't tell either", 50, "handwriting", None)], (74, 80, 92, 255)),
+    lambda: banner([(176, "FLEX ZONE", 104, "hud", INKD), (284, "no crying near the glass", 54, "hud", (150, 38, 34, 255)), (356, "it streaks", 54, "handwriting", INKD)], (238, 226, 200, 255)),
+    month,
 ]
 
 
@@ -1191,6 +1251,7 @@ GYM = [
     lambda: banner([(190, "YOGA BALL", 110, "hud", None), (300, "do not sit", 58, "hud", None), (368, "in stilettos", 54, "handwriting", None)], (150, 60, 110, 255)),
     lambda: notice("TREADMILL", ["Since 2019", "nobody got anywhere.", "Keep trying."], INKD, 58),
 ]
+
 PLUM = (74, 44, 66, 255)
 FUNERAL = [
     lambda: banner([(168, "LAST STOP", 47, "hud", (236, 190, 60, 255)), (256, "funeral home", 48, "hud", None), (346, "zero complaints so far", 46, "handwriting", None)], PLUM),
@@ -1290,7 +1351,7 @@ GEAR = [
     lambda: banner([(200, "BEFORE", 118, "hud", INKD), (318, "& AFTER", 100, "hud", RED), (388, "it was already scratched!", 40, "handwriting", INKD)], CREAM),
     lambda: banner([(174, "1 PERSON", 88, "hud", None), (268, "or", 54, "handwriting", None), (350, "1 COUCH", 88, "hud", YEL)], (38, 96, 150, 255)),
 ]
-SHEETS = {"klub2": (CLUB2, "klub2"), "galeria2": (ART2, "galeria2"), "startup2": (START2, "startup2"), "mikro2": (MICRO2, "mikro2"), "sprzet": (GEAR, "sprzet"), "dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "port2": (PORT2, "port2"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+SHEETS = {"silownia2": (GYM2, "silownia2"), "klub2": (CLUB2, "klub2"), "galeria2": (ART2, "galeria2"), "startup2": (START2, "startup2"), "mikro2": (MICRO2, "mikro2"), "sprzet": (GEAR, "sprzet"), "dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "port2": (PORT2, "port2"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def _sheet(name):

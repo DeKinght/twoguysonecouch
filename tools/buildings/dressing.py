@@ -80,6 +80,7 @@ def medals(g, f, w, h):
 
 def mirror_big(g, f, w, h, fr="@bl_czarna"):
     F.rb(f, -w / 2, w / 2, 0, h, 0, .025, fr, .008); f.quad(-w / 2 + .03, w / 2 - .03, .03, h - .03, .027, "@lustro")
+    import gymkit; gymkit.glare(g, f, -w / 2 + .03, w / 2 - .03, .03, h - .03, .029)
 
 
 def slot_machine(g, f, w, h):
@@ -168,8 +169,8 @@ def models(Walk, out):
     f.o = V(0, -1.12, 0); K.cell(g, f, .26, .26, "silownia", 4, .192); save(g)
     import cold
     from rek import _build
-    import club, nothing
-    for nm, fn in (("zab_oko", nothing.eyeball), ("zab_pralka", nothing.drum), ("zab_kowadlo", nothing.anvil), ("zab_rodeo", club.rodeo_couch), ("zab_sluchawki", club.headphones)):
+    import club, gymkit, nothing
+    for nm, fn in (("zab_oko", nothing.eyeball), ("zab_pralka", nothing.drum), ("zab_kowadlo", nothing.anvil), ("zab_rodeo", club.rodeo_couch), ("zab_sluchawki", club.headphones), ("zab_szef", gymkit.boss_base), ("zab_gruszka", gymkit.speedball), ("zab_szafka", gymkit.rattle_door), ("zab_krazek", gymkit.puck), ("zab_mlot", gymkit.mallet)):
         g = _build().M(nm); fn(g); g.scale_uv(); g.write(f"{out}/{nm}.glb")
     import stapl; g = _build().M("zab_zszywacz"); P = stapl.frame((0, 0, 0), -90, .74, 13); stapl.stapler_arm(g, P, "bl_czerwona", 24, False, 4); g.scale_uv(); g.write(f"{out}/zab_zszywacz.glb")          # jak tuńczyk: potem paint.py
     g = _build().M("zab_tunczyk"); cold.tuna(g, (0, 0, 0), 1.05); g.scale_uv(); g.write(f"{out}/zab_tunczyk.glb")          # potem: paint.py <plik>
@@ -242,7 +243,7 @@ def silownia(d):
     e.put(K.hooks, 1.0, .9, 1.0, .35, .12, hang=("tk_biel", "tk_roz", "tk_zielen"), wood="@bl_czarna"); s.put(K.screen, 1.1, .65, 2.5, 4.2, .10, must=False, img=5)
     for x, z, y in ((2.9, 1.55, 12), (3.4, -1.95, -6)):
         K.rug(d, 0, x, z, .95, 1.75, 7, y)
-    lw = d.w(1, "w"); lw.put(K.hooks, 1.3, .95, .95, -1.6, .12, hang=("tk_biel", "tk_granat", None, "tk_oliwka")); d.w(1, "n").put(K.wall_clock, .4, .4, 1.9, -2.6, must=False, at=(5, 55)); d.w(1, "e").put(K.shelf, 1.0, .35, 1.55, 2.4, .22, things=(K.SPRAY, K.TIN, K.CUP, K.MUG)); K.rug(d, 1, -3.4, .45, 1.6, 1.6, 12)
+    lw = d.w(1, "w"); lw.put(K.hooks, 1.3, .95, .95, -1.6, .12, hang=("tk_biel", "tk_granat", None, "tk_oliwka")); d.w(1, "n").put(K.wall_clock, .4, .4, 1.9, -2.6, must=False, at=(5, 55)); d.w(1, "e").put(K.shelf, 1.0, .35, 1.55, 2.4, .22, things=(K.SPRAY, K.TIN, K.CUP, K.MUG))
     toy_on(d.w(1, "e"), "waga", K.sign, .4, .4, 1.4, 3.4, .03, (.5, 1.2, .5), must=False, img=6, atlas="silownia")
     for q in ("n", "s"):
         d.w(2, q).put(K.shelf, .8, .3, 1.35, None, .22, things=(K.SPRAY, K.BOTTLE), wood="@bl_biala", must=False)
@@ -484,10 +485,10 @@ def more_silownia(d):
     for W, b in ((e, .32), (s, .22), (n, -.22)):
         z = 2.9 if b > 0 else 4.6; up = lambda q, b=b, z=z: (lambda a: z + q + b * a)
         K.mural(d, W, [(up(0), up(.42), "@bl_czerwona"), (up(.50), up(.72), "@zolty"), (up(.80), up(.90), "@bl_czarna")])
-    K.rings(d, 2.2, 2.55, .55, 5.70); d.g.toy("prysznic", -8.30, 1.75, -1.6, 90, (.6, 1.2, .7)); d.g.toy("prysznic", -8.30, 1.75, 0, 90, (.6, 1.2, .7)); d.g.toy("prysznic", -8.30, 1.75, 1.6, 90, (.6, 1.2, .7))
+    K.rings(d, 1.9, 2.55, .45, 5.70); d.g.toy("prysznic", -8.30, 1.75, -1.6, 90, (.6, 1.2, .7)); d.g.toy("prysznic", -8.30, 1.75, 0, 90, (.6, 1.2, .7)); d.g.toy("prysznic", -8.30, 1.75, 1.6, 90, (.6, 1.2, .7))
     for r in (3,):
         W = d.w(r, "s"); K.mural(d, W, [(flat(1.20), flat(1.32), "@zolty"), (flat(1.36), flat(1.42), "@bl_czarna")])
-    b = d.w(2, "e"); b.put(K.hooks, 1.2, .95, .95, 3.0, .12, must=False, hang=("tk_biel", "tk_zielen", "tk_biel", "tk_roz"), wood="@bl_biala"); K.rug(d, 2, -7.0, .4, 1.1, 2.6, 12); K.mural(d, d.w(2, "w"), [(wave(2.22, .06, .35), wave(2.34, .06, .35), "@tk_zielen")])
+    b = d.w(2, "e"); b.put(K.hooks, 1.2, .95, .95, 3.0, .12, must=False, hang=("tk_biel", "tk_zielen", "tk_biel", "tk_roz"), wood="@bl_biala"); K.mural(d, d.w(2, "w"), [(wave(2.22, .06, .35), wave(2.34, .06, .35), "@tk_zielen")])
 
 
 def more_klub(d):

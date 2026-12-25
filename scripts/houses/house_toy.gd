@@ -90,6 +90,20 @@ const KINDS: Dictionary = {
 	"zal": {"text": "Kup coś w automacie", "hold": 2.6, "sound": ["domy/bandyta", -3.0, 16.0], "wait": 1.0, "say": ["Wypadł fałszywy numer telefonu. Numer do was.", "Odwaga (używana). Pół opakowania.", "Cofnięcie SMS-a: 50 dolarów. Ex już przeczytała.",
 		"Miętówki. Pierwsza dobra decyzja tej nocy.", "Automat zjadł monetę i westchnął."]},
 	"bimber": {"text": "Skosztuj z kranika", "hold": 2.4, "sound": ["emotes/gulp", 2.0, 14.0], "say": ["Widzicie dźwięki. Kolor E-dur jest fioletowy.", "98 procent mocy, dwa procent żalu.", "Kieliszek wyżarło. Dobry rocznik: wtorek.", "Czyści silniki, sumienia i przełyk.", "Zenek po tym mówił po duńsku. Przez tydzień."]},
+	"szef_boks": {"text": "Przywal szefowi", "hold": 1.1, "sound": ["domy/worek", 2.0, 26.0], "move": ["wobble", 0.62, 3.4], "say": ["Wstał. Zawsze wstaje. Jak w poniedziałek.", "„Porozmawiamy o tym na ocenie rocznej.”", "Krawat bez zmian. Ego też.", "Terapia: 120 za godzinę. To: za darmo.",
+		"Premia przepadła. Było warto.", "Wanda: „Biodrem! BIODREM!”"]},
+	"gruszka": {"text": "Bij w gruszkę", "hold": 0.28, "sound": ["domy/worek", -6.0, 18.0], "move": ["speed", 0.95, 1.4], "say": ["Tak-tak-tak-tak.", "Gruszka oddała.", "Rocky robił to szybciej. I pod muzykę.", "Rytm: pralka z butem w środku."]},
+	"szafka": {"text": "Zapukaj w szafkę", "hold": 2.6, "sound": ["domy/pukanie", 2.0, 18.0], "move": ["rattle", 0.014, 2.4], "wait": 1.1, "say": ["(ze środka) „Czy Wanda już poszła?”", "(ze środka) „Zajęte.”", "(ze środka) „Robię deskę. Pionowo.”", "(ze środka) „Macie może drugie skarpety?”",
+		"(ze środka) „To nie jest moja szafka. To długa historia.”"]},
+	"sauna": {"text": "Polej kamienie", "hold": 6.0, "sound": ["items/syk", 3.0, 20.0], "fx": "smoke", "wait": 1.2, "say": ["„Za zimno” - pan w środku, bordowy.", "Siedzi tu od wtorku. Nie pamięta którego.", "112 stopni. Klucz do szafki się stopił.", "„Zamknijcie drzwi, bo ucieka!” Drzwi są zamknięte.",
+		"Zapytał, kto jest prezydentem. Zmartwił się."]},
+	"balia": {"text": "Zanurz rękę w lodzie", "hold": 2.2, "sound": ["items/chlust", 0.0, 16.0], "say": ["Ręka wróciła. Czucie wróci w czwartek.", "Na dnie ktoś trzyma się za kostkę. Nieważne czyją.", "Kaczka patrzy bez współczucia. Kwa.", "Skurczyło się. Zegarek też.", "Regeneracja: 100%. Godność: pływa obok."]},
+	"gainz": {"text": "Kup coś na masę", "hold": 2.6, "sound": ["domy/bandyta", -3.0, 16.0], "wait": 1.0, "say": ["Surowe jajko. Automat życzy odwagi.", "Jajko starsze. Coś w nim zapukało.", "Pot (light). Gazowany.", "Szyja za 400: rozmiar niedostępny od 2003.", "Baton 40 g białka i 41 g klejnotów."]},
+	"szejk": {"text": "Wypij szejka", "hold": 2.4, "sound": ["emotes/gulp", 0.0, 12.0], "say": ["Smak: kreda z nutą ściany.", "Zielone. Nie pytajcie, co było zielone.", "Sześć jajek duszkiem. Siódme się broniło.", "Urósł biceps. Lewy. Tylko lewy."]},
+	"trenerka": {"text": "Zapytaj trenerkę o radę", "hold": 2.6, "sound": ["emotes/whistle_hey", -2.0, 18.0], "say": ["Wanda: „Ja w twoim wieku nosiłam pianino. Pod górę. W zębach.”", "Wanda: „To nie ból, to charakter wychodzi!”", "Wanda: „Kanapę nosi się z nóg, a nie z narzekania!”",
+		"Wanda: „Jeszcze jedno! …I jeszcze sweter byś ubrał.”", "Wanda: „Płaczesz? Dobrze. To kardio.”"]},
+	"biegacz": {"text": "Powiedz mu, że zamknięte", "hold": 2.4, "sound": ["emotes/exhale", 0.0, 14.0], "say": ["„Jeszcze… pięć… minut…” (od stycznia)", "Nie może przestać. Guzik STOP jest za daleko.", "„Którędy… na… Florydę?”", "Zegarek mówi, że minął Meksyk.", "Karnet skończył mu się w marcu. On nie."]},
+	"turbo": {"text": "Wciśnij TURBO", "hold": 0.8, "sound": ["sprzet/korba", 2.0, 20.0], "fx": "turbo", "say": ["Szybciej! Kto to projektował?", "Turbo. Naklejka „nie wciskać” odpadła.", "Bieżnia zawyła z radości.", "Kolega na pasie będzie wam wdzięczny."]},
 	"waga": {"text": "Stań na wadze", "hold": 2.0, "sound": ["ui/komp_bip", 0.0, 12.0], "say": ["Waga: „Jeden na raz, proszę.”", "82 kg. Z butami. Buty ważą 20.", "Waga pokazuje „OJ”.", "60 kg na oko. Drugie oko mówi 95."]},
 	"gong": {"text": "Uderz w gong", "hold": 2.0, "sound": ["items/gong", 2.0, 40.0], "move": ["swing", 0.7, 3.0], "say": ["RUNDA PIERWSZA! Ty kontra pianino.", "Runda druga. Pianino prowadzi.", "Koniec rundy. Wygrały schody."]},
 	"gong_sukcesu": {"text": "Uderz w gong sukcesu", "hold": 2.4, "sound": ["items/gong", 2.0, 40.0], "move": ["swing", 0.7, 3.0], "fx": "confetti", "say": ["Sprzedaż! (zszywacza, używanego)", "Runda finansowania zamknięta. Na klucz.", "Sukces! Kto teraz posprząta konfetti?"]},
@@ -162,10 +176,16 @@ func _ready() -> void:
 			mi.visibility_range_end = 30.0
 			if not kind in ["worek", "tunczyk"]:
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if kind == "szef_boks":     # podstawa z gymkit.py, na niej Ważniak z boss_dummy.py
+			_visual.add_child((load("res://assets/models/zlecenia/zab_szef_gora.glb") as PackedScene).instantiate())
 		if kind == "tunczyk":
 			cs.position.y = -0.75
 		elif kind == "worek":
 			cs.position.y = -0.95      # zawieszony wysoko, celuje się w korpus
+		elif kind == "szef_boks":
+			cs.position.y = 0.72
+		elif kind == "gruszka":
+			cs.position.y = -0.18
 		elif kind == "rodeo":
 			cs.position.y = 0.32
 		elif kind == "kowadlo":
@@ -224,6 +244,8 @@ func _rpc_play(peer: int, roll: int, now_off: bool) -> void:
 	_sound(String(s[0]), float(s[1]), float(s[2]))
 	if k.has("move") and String(k["move"][0]) == "spin":
 		_spin_to = TAU * (4.0 + float(roll % 8) / 8.0) + PI / 8.0
+	if k.has("move") and String(k["move"][0]) == "wobble":
+		_lean = -PI / 2.0 + PI * float(roll % 16) / 15.0 + PI
 	_effect(String(k.get("fx", "")), roll)
 	var lines: Array = Array(say) if not say.is_empty() else (k.get("say", []) as Array)
 	if not lines.is_empty():
@@ -231,6 +253,8 @@ func _rpc_play(peer: int, roll: int, now_off: bool) -> void:
 
 
 var _spin_to: float = 0.0
+const ROUND: float = 0.40                 ## promień kulistego spodu manekina
+var _lean: float = 0.0                   ## w którą stronę przewraca się dmuchany szef
 
 
 func _sound(file: String, db: float, far: float) -> void:
@@ -301,6 +325,19 @@ func _move() -> bool:
 			_visual.position.z = amount * pow(absf(sin(PI * n * p)), 0.45) if p < 1.0 else 0.0
 		"press":
 			_visual.position.z = -amount * sin(PI * p)
+		"wobble":                  # wańka-wstańka: leci w jedną stronę i wraca coraz mniej
+			var q: float = amount * sin(_t * 5.2) * exp(-_t * 1.15) * (1.0 - p)
+			var axis := Vector3(cos(_lean), 0.0, sin(_lean))
+			var centre := Vector3(0, ROUND, 0)      # toczy się po kulistym spodzie, nie wchodzi w podłogę
+			_visual.basis = Basis(axis, q)
+			_visual.position = centre + axis.cross(Vector3.UP) * q * ROUND - _visual.basis * centre
+		"speed":                   # gruszka bokserska
+			_visual.rotation.x = -amount * absf(sin(_t * 26.0)) * exp(-_t * 3.2) * (1.0 - p)
+			_visual.rotation.z = 0.2 * sin(_t * 19.0) * exp(-_t * 3.0) * (1.0 - p)
+		"rattle":                  # ktoś w środku: trzy szarpnięcia drzwiami
+			var r: float = maxf(sin(_t * 6.6), 0.0) * (1.0 - p)
+			_visual.position.z = amount * absf(sin(_t * 47.0)) * r
+			_visual.rotation.z = 0.012 * sin(_t * 39.0) * r
 		"rodeo":                   # wierzgająca kanapa: rozpędza się i hamuje
 			var k: float = sin(PI * p) * (1.0 - p) * 1.6
 			_visual.rotation = Vector3(sin(_t * 11.0) * amount, sin(_t * 3.1) * 1.9, sin(_t * 7.3) * amount * 0.7) * k
@@ -316,6 +353,8 @@ func _effect(fx: String, roll: int) -> void:
 	var at: Vector3 = global_position
 	var out: Vector3 = global_basis.z
 	match fx:
+		"turbo":
+			get_tree().call_group("treadmill", "turbo")
 		"drop":
 			get_tree().call_group("disco", "burst")
 		"smoke":

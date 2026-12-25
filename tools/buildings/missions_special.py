@@ -4,10 +4,14 @@ import random
 
 import numpy as np
 
+import club as KL
 import fittings as F
+import gymkit as KG
 from geo import Facade, V
 from missions import OUT, RES, SCN, R4, door_ramp, leaf_base, lever, thresholds
-from missions_city import rosette, sculptor
+from missions_city import puddle, rosette, sculptor, slip_node
+from rek import rek
+from stapl import frame
 from walkin import P, T, Walk
 
 
@@ -394,7 +398,7 @@ def silownia():
     ff = Facade(g, V(.04, 0, z0 + .28), V(0, 0, -1), 1, 0, 9, "metal_dark"); fb = Facade(g, V(.04, 0, z0 + .32), V(0, 0, 1), 1, 0, 9, "metal_dark")
     g.box(-1.46, 1.54, B + .55, B + 2.75, z0 + .28, z0 + .40, "metal_dark"); g.decal_on(ff, 0, B + .15, 2.86, 2.86, 0, 0, .012, "silownia")
     F.sweep(g, [ff.P(a, b, .03) for a, b in ((-1.46, B + .58), (1.46, B + .58), (1.46, B + 2.72), (-1.46, B + 2.72), (-1.46, B + .58))], .035, "@neon_zolty", 8)
-    g.decal_on(n, 5.0, .60, 1.30, 1.30, 1, 0, .012, "silownia"); n.box(4.30, 5.70, .55, 1.95, .0, .010, "metal_dark")          # PRZED / PO
+    g.decal_on(n, 5.0, .55, 1.40, 1.40, 15, 0, .012, "silownia2"); n.box(4.30, 5.70, .55, 1.95, .0, .010, "metal_dark")          # PRZED / PO
     g.decal_on(n, -1.02, 1.30, .52, .52, 2, .03, .10, "silownia"); g.decal_on(n, -3.62, 1.35, .30, .30, 11, 0, .10, "silownia")
     # stojak na rowery z jednym kołem - reszta odjechała
     for i in range(4):
@@ -417,42 +421,126 @@ def silownia():
     g.write(f"{OUT}/silownia.glb")
     g.mission = {"mission_title": "Dieta Cud", "mission_pay": 1.35, "mission_time": 1.2, "district": 1,
                  "mission_text": "Siłownia się przeprowadza, bo strop już nie prosi, tylko błaga. Rzeczy małe, waga nie. Wszystko, co okrągłe, zna drogę po schodach lepiej od was."}
-    g.scene(f"{SCN}/silownia.tscn", RES + "silownia.glb", "siłownia", (0, 4, 0, 3), B + .5, weight=.8, walk=(1.4, 3.3, -4.5, z0 - .9))
+    turn = lambda deg: (lambda t: f"{math.cos(t):.4g}, 0, {math.sin(t):.4g}, 0, 1, 0, {-math.sin(t):.4g}, 0, {math.cos(t):.4g}")(math.radians(deg)); extra = [slip_node("Mydlo", 71540040, -6.95, .85, y, 1.45, 1.1, .12, 3.0)]
+    for i, (nm, tp, key, deg, a, b, d, more) in enumerate((
+            ("Silomierz", "Area3D", "striker", -90, 8.05, y, .25, ""), ("BiezniaBieg", "Node3D", "treadmill", 90, -2.35, 2.88, -.74, "runner = true\n"), ("BiezniaTurbo", "Node3D", "treadmill", 90, -2.35, 2.88, .36, ""),
+            ("Biegacz", "Node3D", "guest", -90, -2.25, 2.88 + .13, -.74, 'role = "biegacz"\nkey = 4\n'), ("Wanda", "Node3D", "guest", -31, 5.72, y + .30, 2.70, 'role = "trenerka"\nkey = 5\n'), ("Sauna", "Node3D", "guest", 0, -7.70, y - .10, 3.62, 'role = "sauna"\nkey = 6\n'))):
+        extra.append(f'[node name="{nm}" type="{tp}" parent="Shell" unique_id={71540041 + i}]\ntransform = Transform3D({turn(deg)}, {a:g}, {b:g}, {d:g})\nscript = ExtResource("{key}")\n{more}')
+    g.scene(f"{SCN}/silownia.tscn", RES + "silownia.glb", "siłownia", (0, 4, 0, 3), B + .5, weight=.8, walk=(1.4, 3.3, -4.5, z0 - .9), extra=extra,
+            scripts={"slip": "res://scripts/houses/slip_zone.gd", "striker": "res://scripts/houses/strength_tester.gd", "treadmill": "res://scripts/houses/treadmill.gd", "guest": "res://scripts/houses/gym_guest.gd"})
 
 
 def ring(g, x0, x1, z0, z1, y, h=.30):
-    """Ring: podest z falbaną, narożniki w dwóch kolorach, trzy liny."""
-    g.soft_hexa([[[V(a, y + b, c) for c in (z0, z1)] for b in (0, h - .02)] for a in (x0, x1)], "@bl_niebieska", b=.02)
-    g.soft_hexa([[[V(a, y + b, c) for c in (z0 - .02, z1 + .02)] for b in (h - .04, h)] for a in (x0 - .02, x1 + .02)], "@tk_krem", b=.012)
-    g.slab(x0, x1, y, y + h, z0, z1, name="Ring")
-    cs = [(x0 + .16, z0 + .16, "@bl_czerwona"), (x1 - .16, z0 + .16, "@bl_biala"), (x1 - .16, z1 - .16, "@bl_niebieska"), (x0 + .16, z1 - .16, "@bl_biala")]
-    for x, z, sl in cs:
-        F.lathe(g, (x, y + h, z), (0, 1, 0), [(.075, 0), (.075, .03), (.045, .05), (.045, 1.22), (.055, 1.23), (.055, 1.27), (0, 1.29)], "@bl_czarna", 18)
-        ix, iz = (1 if x < (x0 + x1) / 2 else -1), (1 if z < (z0 + z1) / 2 else -1)
-        for v in (.32, .66, 1.0):
-            g.soft_hexa([[[V(x + ix * (.02 + a * .09), y + h + v + b, z + iz * (.02 + c * .09)) for c in (0, 1)] for b in (-.12, .12)] for a in (0, 1)], sl, b=.03)
-        g.boxes.append(("Naroznik", x - .07, x + .07, y + h, y + h + 1.25, z - .07, z + .07))
-    for i, v in enumerate((.32, .66, 1.0)):
-        for a, b in ((1, 2), (2, 3), (3, 0)):                            # od wejścia (przód) lin nie ma: ktoś je pożyczył na pranie
-            A, B = V(cs[a][0], y + h + v, cs[a][1]), V(cs[b][0], y + h + v, cs[b][1]); F.sweep(g, [A, (A + B) / 2 - V(0, .025, 0), B], .020, ("@bl_czerwona", "@bl_biala", "@bl_niebieska")[i], 9)
-    g.box(x0 + .25, x1 - .25, y, y + h / 2, z0 - .34, z0 - .02, "@bl_czarna"); g.slab(x0 + .25, x1 - .25, y, y + h / 2, z0 - .34, z0, name="RingStopien")
+    """Ring: model w gymkit.ring, tu tylko kolizje."""
+    with rek(g, "gym_ring") as q:
+        KG.ring(q, x0, x1, z0, z1, y, h)
+    g.slab(x0, x1, y, y + h, z0, z1, name="Ring"); g.slab(x0 + .25, x1 - .25, y, y + h / 2, z0 - .34, z0, name="RingStopien")
+    for x in (x0 + .16, x1 - .16):
+        for z in (z0 + .16, z1 - .16):
+            g.boxes.append(("Naroznik", x - .07, x + .07, y + h, y + h + 1.25, z - .07, z + .07))
 
 
-def climb_wall(g, c, side, a0, a1, y0, y1, seed=4):
-    """Ścianka: sklejkowe panele i kolorowe chwyty, które wyglądają jak przeżuta guma."""
-    f = g.on_wall("x", c, side, 0); su = f.u[2]; r = random.Random(seed)
-    nx, ny = 3, 4; w, h = (a1 - a0) / nx, (y1 - y0) / ny
+def climb_wall(g, c, side, a0, a1, y0, y1):
+    """Ścianka: sklejkowe panele z dziurkami; chwyty to rek_gym_chwyty."""
+    f = g.on_wall("x", c, side, 0); su = f.u[2]; nx, ny = 3, 4; w, h = (a1 - a0) / nx, (y1 - y0) / ny
     for i in range(nx):
         for j in range(ny):
-            u0, u1 = sorted(((a0 + i * w + .008) * su, (a0 + (i + 1) * w - .008) * su))
-            F.rb(f, u0, u1, y0 + j * h + .008, y0 + (j + 1) * h - .008, 0, .035, ("@drewno_jasne", "@drewno_jasne", "@tk_musztarda", "@bl_mieta")[(i * 3 + j * 2) % 4], .006)
+            u0, u1 = sorted(((a0 + i * w + .008) * su, (a0 + (i + 1) * w - .008) * su)); F.rb(f, u0, u1, y0 + j * h + .008, y0 + (j + 1) * h - .008, 0, .035, ("@drewno_jasne", "@drewno_jasne", "@tk_musztarda", "@bl_mieta")[(i * 3 + j * 2) % 4], .006)
             for a in range(4):
                 for b in range(5):
                     F.lathe(g, f.P(u0 + (a + .5) * (u1 - u0) / 4, y0 + j * h + (b + .5) * h / 5, .035), f.n, [(.010, 0), (.010, .001), (0, .001)], "@czarny", 8)
-    for i in range(46):
-        a, v = a0 + .15 + (a1 - a0 - .3) * ((i * .618) % 1), y0 + .15 + (y1 - y0 - .3) * (i + .5) / 46; p = f.P(a * su, v, .045); q = r.uniform(.045, .085); t = r.uniform(0, 6.28)
-        sl = ("bl_czerwona", "bl_niebieska", "zolty", "tk_zielen", "bl_roz", "tk_fiolet")[r.randrange(6)]
-        g.ball(*p, .055, q * .7, q, sl, 14, 9); g.ball(*(p + V(side * .02, q * .35 * math.sin(t), q * .7 * math.cos(t))), .045, q * .5, q * .55, sl, 12, 8); g.ball(*(p + V(side * .052, 0, 0)), .008, .011, .011, "stal", 8, 6)
+    with rek(g, "gym_chwyty") as q:
+        KG.holds(q, KG.at(q, f), su, a0, a1, y0, y1)
+
+
+def gym_props(g, y, y2, X0, X1, Z0, Z1, xw, h, c1):
+    """Wszystko, co na siłowni żyje: siłomierz, bieżnie, ring z szefem i Wandą, szafki, sauna, lód. Ludzie: scripts/houses/gym_guest.gd."""
+    W = lambda ax, cc, sd, a, v=0.0: Facade(g, V(cc, y + v, a) if ax == "x" else V(a, y + v, cc), V(sd, 0, 0) if ax == "x" else V(0, 0, sd), 1, 0, 3, "@bl_czarna")
+    S = lambda f, u, v, w, cell, t=0.0, d=.008, k=None: g.decal_on(f, u, v, w, k or w, cell, t, d, "silownia2"); BL = "@bl_czarna"
+    # hala: siłomierz
+    P = frame((8.05, y, .25), -90)
+    with rek(g, "gym_silomierz") as q:
+        KG.striker(q, frame((8.05, y, .25), -90))
+    ft = Facade(g, P(0, 0, -.25), P(0, 0, 1) - P(0, 0, 0), 1, 0, 1, BL); S(ft, -.035, .95, .34, 0, 0, .012, 2.75); S(W("x", X1, -1, -.64), 0, 1.66, .86, 1, .02)
+    g.boxes += [("Silomierz", 7.52, 8.50, y, y + .16, -.21, .71), ("Silomierz", 8.24, 8.44, y, y + 4.5, -.06, .56)]
+    # bar, hokery, menu
+    with rek(g, "gym_bar") as q:
+        KG.bar(q, 1.45, 3.45, 2.62, 3.12, y)
+    with rek(g, "gym_hokery") as q:
+        KG.stool(q, 1.95, 2.28, y); KG.stool(q, 2.95, 2.24, y)
+    fr = Facade(g, V(2.45, y, 2.67), V(0, 0, -1), 1, 0, 1, BL); F.rb(fr, -.40, .40, .30, .86, .034, .048, BL, .008); g.decal_on(fr, 0, .18, .78, .78, 0, 0, .055, "silownia"); S(W("z", Z1, -1, 1.50), 0, 2.13, .60, 9, .02); g.toy("szejk", 2.70, y + 1.22, 2.88, 180, (.62, .40, .44))
+    # gruszka i piłki lekarskie
+    fg = W("z", Z0, 1, .45, 1.45)
+    with rek(g, "gym_gruszka") as q:
+        KG.speed_stand(q, KG.at(q, fg))
+    g.toy("gruszka", *fg.P(0, .465, .36), 0, (.40, .55, .40), "zab_gruszka")
+    with rek(g, "gym_pilki") as q:
+        KG.med_balls(q, 3.42, 4.20, Z0 + .24, y)
+    g.boxes.append(("Pilki", 3.38, 4.24, y, y + .84, Z0 + .02, Z0 + .44))
+    with rek(g, "gym_opona") as q:
+        KG.tire(q, .98, Z0 + .38, y, 0)
+    g.boxes.append(("Opona", .54, 1.42, y, y + .92, Z0, Z0 + .50)); S(W("z", Z1, -1, 3.98), 0, 1.22, .70, 12, .015); S(Facade(g, V(1.0, y, 2.25), V(1, 0, 0), 1, 0, 1, BL), 0, .55, .80, 7, .03, .012)
+    # ring: dmuchany szef i Wanda
+    g.toy("szef_boks", 6.35, y + .30, 1.80, 205, (.72, 1.45, .72), "zab_szef"); g.toy("trenerka", 5.72, y + 1.15, 2.70, 180, (.60, 1.40, .60)); S(W("z", Z1, -1, 6.60), 0, 2.60, .92, 10, -.02)
+    # szatnia: ściana szafek, wyspa, ławka, wózek z ręcznikami, automat
+    Q = frame((-2.34, y, Z1 - .465), 180)
+    with rek(g, "gym_szafki") as q:
+        KG.lockers(q, Q, 6, 2, skip=(1, 10), bare=(9,))
+    g.boxes.append(("Szafki", -5.10, -2.34, y, y + 1.96, Z1 - .47, Z1)); g.toy("szafka", *Q(3.5 * .46, .08 + 1.5 * .93, 0), 180, (.46, .93, .20), "zab_szafka")
+    with rek(g, "gym_wyspa") as q:
+        KG.lockers(q, frame((-4.0, y, .15), 0), 3, 1, h=1.20, d=.30, seed=2); KG.lockers(q, frame((-2.62, y, -.45), 180), 3, 1, h=1.20, d=.30, seed=3, skip=(1,))
+    g.boxes.append(("Wyspa", -4.02, -2.60, y, y + 1.31, -.46, .16))
+    with rek(g, "gym_lawka") as q:
+        KG.bench(q, -4.70, -2.70, 1.725, y)
+    g.boxes.append(("LawkaSzatnia", -4.7, -2.7, y, y + .45, 1.55, 1.90)); ww = W("x", xw - h, -1, 2.30)
+    with rek(g, "gym_reczniki") as q:
+        KG.towel_cart(q, -1.55, 2.30, y)
+    S(ww, 0, 1.22, .62, 13, .02); S(W("x", xw - h, -1, .55), 0, 1.22, .95, 8, -.01)
+    A = frame((-4.55, y, Z0 + .38), 0)
+    with rek(g, "gym_automat") as q:
+        KG.vendo(q, A)
+    fa = Facade(g, A(0, 0, .30), V(0, 0, 1), 1, 0, 1, BL); S(fa, .335, 1.05, .27, 3, 0, .032, .60); g.boxes.append(("Automat", -5.03, -4.07, y, y + 1.90, Z0, Z0 + .68)); g.toy("gainz", -4.55, y + 1.10, Z0 + .66, 0, (.90, 1.50, .24))
+    # natryski: sauna z lokatorem, balia z lodem, umywalki, mydło
+    sx1, sz0 = X0 + 1.76, 2.62
+    with rek(g, "gym_sauna") as q:
+        dx, wx = KG.sauna(q, X0, sx1, sz0, Z1, y)
+        KL.boxer(q, frame((X0 + .90, y + 1.76, sz0 - .06), 180))(-.40, .40, 0, .52, -.02, .02, "drewno_mahon", .012)
+    fs = Facade(g, V(0, y, sz0), V(0, 0, -1), 1, 0, 1, BL)
+    for a, b, v0, v1 in ((dx[0] + .05, dx[1] - .05, .42, 1.62), (wx[0] + .02, wx[1] - .02, .65, 1.41)):
+        g.poly([V(a, y + v0, sz0), V(b, y + v0, sz0), V(b, y + v1, sz0), V(a, y + v1, sz0)], "@szyba", V(0, 0, -1))
+    S(Facade(g, V(X0 + .90, y + 1.76, sz0 - .06), V(0, 0, -1), 1, 0, 1, BL), 0, -.13, .76, 4, 0, .032); g.boxes.append(("Sauna", X0, sx1 + .04, y, y + 1.76, sz0 - .03, Z1)); g.lamps.append(("LampaSauna", X0 + 1.0, y + 1.45, sz0 + .75, 1.3, 2.4, (1, .55, .25))); g.toy("sauna", X0 + .90, y + 1.0, sz0 - .06, 180, (1.60, 1.50, .24))
+    with rek(g, "gym_balia") as q:
+        KG.ice_bath(q, -6.20, -1.98, y)
+    S(W("z", Z0, 1, -6.02), 0, 1.30, .66, 5, .02); g.toy("balia", -6.20, y + .72, -1.98, 0, (1.02, .44, 1.02))
+    fu = W("x", -5.55 - h, -1, 2.92)
+    with rek(g, "gym_umywalki") as q:
+        f = KG.at(q, fu); KG.sinks(q, f, 1.08); [KG.mirror(q, f, s * .52 - .42, s * .52 + .42, 1.08, 1.86, 4) for s in (-1, 1)]; KL.dryer(q, KG.at(q, W("x", -5.55 - h, -1, -1.12, 1.05)))
+    for s in (-1, 1):
+        F.rb(fu, s * .52 - .42, s * .52 + .42, 1.08, 1.86, 0, .016, "@lustro", .002)
+        KG.glare(g, fu, s * .52 - .42, s * .52 + .42, 1.08, 1.86, .018)
+    g.boxes.append(("Umywalki", -5.55 - h - .52, -5.55 - h, y, y + .92, 1.84, 4.00)); fd = W("x", -5.55 - h, -1, -1.12, 1.05); g.toy("suszarka", *fd.P(0, .15, .10), -90, (.34, .46, .24))
+    puddle(g, -6.95, .85, 1.35, 1.0, y, 6, "@lod")
+    with rek(g, "gym_mydlo") as q:
+        ws = KL.wet_sign(q, -6.35, 1.62, y, 25); b = frame((-6.80, y + .012, .95), 35); KL.body(q, lambda a, e, c: b(a, e, c), [(-.075, .022, .012, .028), (-.055, .024, .024, .042), (.055, .024, .024, .042), (.075, .022, .012, .028)], "bl_roz", 20, .7, 3)
+        for i in range(9):
+            q.ball(-6.80 + .10 * math.cos(i * 2.4), y + .014, .95 + .08 * math.sin(i * 1.7), .010 + .004 * (i % 3), .008, .010 + .004 * (i % 3), "bl_biala", 9, 6)
+    for w_ in ws:
+        S(w_, 0, .20, .30, 6, 0, .012)
+    # antresola: dwie bieżnie z widokiem na halę, szyld donikąd, lustra w ramie
+    for z, nm, sl in ((-.74, "gym_bieznia_a", "zolty"), (.36, "gym_bieznia_b", "bl_czerwona")):
+        with rek(g, nm) as q:
+            KG.treadmill(q, frame((-2.35, y2, z), 90), sl)
+        g.boxes += [("Bieznia", -3.25, -1.70, y2, y2 + .125, z - .40, z + .40), ("Konsola", -1.72, -1.52, y2, y2 + 1.30, z - .38, z + .38)]
+    N = lambda q: frame((-1.40, y2, -.19), -90)
+    with rek(g, "gym_donikad") as q:
+        KG.nowhere_sign(q, N(q))
+    S(Facade(g, N(g)(0, 0, .02), V(-1, 0, 0), 1, 0, 1, BL), 0, 1.44, 1.20, 2, 0, .010); g.toy("biegacz", -2.35, y2 + 1.10, -.74, -90, (.90, 1.70, .60)); g.toy("turbo", -1.72, y2 + 1.16, .36, -90, (.62, .34, .30))
+    fm = Facade(g, V(X0, y2, 1.84), V(1, 0, 0), 1, 0, 3, BL)
+    with rek(g, "gym_lustra") as q:
+        KG.mirror(q, KG.at(q, fm), -1.48, 1.48, .85, 2.42, 9); KG.dumbbell_rack(q, X0 + .03, X0 + .46, .36, 3.28, y2)
+    for i in range(3):
+        KG.glare(g, fm, -1.46 + i * .98, -.52 + i * .98, .87, 2.40, .023, .7 + .25 * i)
+    S(fm, 1.98 * fm.u[2] * -1, 1.30, .66, 14, .02); S(fm, 2.02 * fm.u[2], 1.30, .56, 11, -.03)
 
 
 def gym_inside(g, x0, x1, z0, z1, y, B):
@@ -478,11 +566,11 @@ def gym_inside(g, x0, x1, z0, z1, y, B):
     r = random.Random(8)
     for i in range(5):                                                   # wgniecenia po sztangach na ścianie schodów
         z = 2.3 - i * .62; yy = y + (z - sz0) / (sz1 - sz0) * (y2 - y) + r.uniform(.25, .5); f = g.on_wall("x", xw + h, 1, z)
-        F.lathe(g, f.P(0, yy, 0), f.n, [(.0, .002), (.09, .002), (.13, .006), (.15, .001)], "@gips", 14); [F.sweep(g, [f.P(0, yy, .004), f.P(.16 * math.cos(t), yy + .16 * math.sin(t), .004), f.P(.27 * math.cos(t + .3), yy + .27 * math.sin(t + .3), .003)], .005, "@tk_szary", 5) for t in (r.uniform(0, 6.28) for _ in range(5))]
+        KG.plaster_dent(g, f, yy, r.uniform(.12, .19), i + 3)
     # hala: ring, ścianka, lina, rury, lampy
     rx0, rx1, rz0, rz1 = 4.55, 7.95, .95, 3.98
     ring(g, rx0, rx1, rz0, rz1, y); climb_wall(g, X1, -1, .9, 3.9, y + .35, c2 - .15)
-    g.snake([V(3.9, c2, 3.2), V(3.9, 3.6, 3.2), V(3.93, 2.0, 3.22), V(3.88, .75, 3.18)], [.024] * 4, "sznur", 12); g.ball(3.88, .74, 3.18, .055, .075, .055, "sznur", 16, 10); F.lathe(g, (3.9, c2, 3.2), (0, -1, 0), [(.08, 0), (.08, .02), (.03, .05), (0, .05)], BL, 16)
+    g.snake([V(4.0, c2, 2.1), V(4.0, 3.6, 2.1), V(4.03, 2.0, 2.12), V(3.98, .75, 2.08)], [.024] * 4, "sznur", 12); g.ball(3.98, .74, 2.08, .055, .075, .055, "sznur", 16, 10); F.lathe(g, (4.0, c2, 2.1), (0, -1, 0), [(.08, 0), (.08, .02), (.03, .05), (0, .05)], BL, 16)
     for z, r_ in ((3.75, .20),):                                         # spiralny kanał
         F.lathe(g, (1.2, 5.10, z), (1, 0, 0), [(0, 0), (r_, 0), (r_, X1 - 1.25), (0, X1 - 1.25)], "@stal", 26)
         for i in range(16):
@@ -493,18 +581,7 @@ def gym_inside(g, x0, x1, z0, z1, y, B):
         g.light(f"LampaHala{i}", x, c2, z, 2.0, 8.0, (1, .90, .74), style="wisz")
     g.lamps.append(("Doswietlenie", 3.4, y + 2.6, .8, .8, 6.0, (1, .88, .72)))
     # recepcja z barem białkowym
-    a, b, zc = 1.45, 3.45, 2.62
-    g.soft_hexa([[[V(p, y + q, zc + o) for o in (0, .50)] for q in (0, 1.0)] for p in (a, b)], BL, b=.02); g.soft_hexa([[[V(p, y + q, zc + o) for o in (-.06, .56)] for q in (1.0, 1.05)] for p in (a - .05, b + .05)], "@drewno_jasne", b=.014); g.boxes.append(("Recepcja", a - .05, b + .05, y, y + 1.05, zc - .05, zc + .55))
-    fr = Facade(g, V((a + b) / 2, y, zc), V(0, 0, -1), 1, 0, 1, "white")
-    for i in range(14):
-        F.rb(fr, -.96 + i * .138, -.86 + i * .138, .06, .96, 0, .016, "@drewno_jasne", .008)
-    F.rb(fr, -.42, .42, .20, .88, .012, .030, BL, .008); g.decal_on(fr, 0, .14, .80, .80, 0, 0, .032, "silownia")
-    yt = y + 1.05
-    F.blender(g, V(b - .32, yt, zc + .26), V(0, 0, -1))
-    g.soft_hexa([[[V(p, yt + q, zc + .30 + o) for o in (0, .04)] for q in (.02, .30)] for p in (a + .55, a + 1.0)], BL, b=.01); g.soft_hexa([[[V(p, yt + q, zc + .22 + o) for o in (0, .14)] for q in (0, .025)] for p in (a + .68, a + .87)], BL, b=.006)
-    F.lathe(g, (a + .22, yt, zc + .18), (0, 1, 0), [(0, 0), (.13, 0), (.15, .02), (.16, .035), (0, .02)], "@bl_biala", 24)                                             # pączki "tylko dla personelu"
-    for i, sl in enumerate(("bl_roz", "czekolada", "bl_mieta")):
-        t = i * 2.1; o = V(a + .22 + .065 * math.cos(t), yt + .042, zc + .18 + .065 * math.sin(t)); F.sweep(g, [o + V(.034 * math.cos(u), 0, .034 * math.sin(u)) for u in (math.tau * j / 16 for j in range(17))], .020, "@drewno_jasne", 10); F.sweep(g, [o + V(.034 * math.cos(u), .007, .034 * math.sin(u)) for u in (math.tau * j / 16 for j in range(17))], .0175, "@" + sl, 10)
+    g.boxes.append(("Recepcja", 1.40, 3.50, y, y + 1.05, 2.57, 3.17))
     for v in (1.25, 1.75):                                                # półki z odżywkami
         g.soft_hexa([[[V(p, y + v + q, zz) for zz in (Z1 - .30, Z1 - .005)] for q in (-.035, 0)] for p in (1.45, 3.35)], "@drewno_jasne", b=.006)
         for i in range(6):
@@ -513,27 +590,14 @@ def gym_inside(g, x0, x1, z0, z1, y, B):
                 q = g.on_wall("z", o[2], -1, o[0]); g.decal_on(q, 0, o[1] + y0 - w * .12, w * 1.02, w * 1.02, (7, 7, 5, 7, 6)[j], 0, .0012, "silownia")
             F.tub(g, V(x, y + v, Z1 - .15), V(0, 0, -1), k, k * (2.55, 2.9, 2.5, 2.35, 2.8)[j], ("@bl_czarna", "@bl_czerwona", "@tk_granat", "@bl_czarna", "@tk_zielen")[j], ("@bl_niebieska", "@bl_czerwona", "@zolty", "@tk_fiolet", "@pomarancz")[j], ("@bl_niebieska", "@bl_czarna", "@bl_biala", "@bl_czerwona", "@bl_czarna")[j], art if j in (0, 1, 3) else None)
     g.lamps.append(("LampaBar", 2.45, y + 2.3, 3.1, .9, 3.6, (1, .82, .58)))
-    D("z", Z1, -1, 1.55, 2.15, .62, 5, .01); D("x", xw + h, 1, -2.20, 1.30, .50, 2, .02); D("x", xw + h, 1, .45, 3.45, 1.10, 4, -.02)
-    D("z", Z0, 1, 3.55, 1.35, .42, 10, .03); D("x", X1, -1, .35, 1.35, .60, 13, -.03); D("z", Z0, 1, 6.05, 1.55, .62, 11, .02); g.switch("z", Z0, 1, 1.25, y)
+    D("x", xw + h, 1, -2.20, 1.30, .50, 2, .02); D("x", xw + h, 1, .45, 3.45, 1.10, 4, -.02)
+    D("z", Z0, 1, 3.55, 1.35, .42, 10, .03); D("z", Z0, 1, 6.05, 1.55, .62, 11, .02); g.switch("z", Z0, 1, 1.25, y)
     # pas biegowy na posadzce
-    for i in range(12):
+    for i in range(10):
         g.box(1.35 + i * .58, 1.70 + i * .58, y, y + .004, .16, .24, "@zolty")
     # szatnia: szafki z karteczkami, ławka, zapomniana skarpeta
-    f = g.on_wall("z", Z1, -1, 0); su = f.u[0]
-    for i in range(6):
-        u0 = -5.10 + i * .46
-        for j in range(2):
-            u, v = sorted((u0 * su, (u0 + .44) * su)), y + .08 + j * .95
-            F.rb(f, u[0], u[1], v, v + .93, 0, .46, ("@bl_czerwona", "@tk_zielen", "@zolty")[(i + j) % 3], .010); F.rb(f, u[0] + .03, u[1] - .03, v + .03, v + .90, .455, .468, ("@bl_czerwona", "@tk_zielen", "@zolty")[(i + j) % 3], .006)
-            for q in range(4):
-                F.rb(f, u[0] + .12, u[1] - .12, v + .72 + q * .035, v + .735 + q * .035, .466, .471, "@czarny", .001)
-            g.ball(*f.P(u[1] - .08, v + .48, .475), .016, .022, .014, "zloto", 10, 7)
-    g.boxes.append(("Szafki", -5.10, -2.32, y, y + 2.0, Z1 - .47, Z1)); F.rb(f, *sorted((-5.12 * su, -2.30 * su)), y, y + .08, 0, .43, BL, .004)
-    g.soft_hexa([[[V(p, y + q, o) for o in (1.55, 1.90)] for q in (.40, .45)] for p in (-4.7, -2.7)], "@drewno_jasne", b=.012); g.boxes.append(("LawkaSzatnia", -4.7, -2.7, y, y + .45, 1.55, 1.90))
-    for x in (-4.5, -2.9):
-        F.sweep(g, [V(x, y, 1.62), V(x, y + .40, 1.62)], .018, "@bl_czarna", 9); F.sweep(g, [V(x, y, 1.83), V(x, y + .40, 1.83)], .018, "@bl_czarna", 9)
     g.snake([V(-3.2, y + .47, 1.70), V(-3.1, y + .475, 1.74), V(-3.02, y + .47, 1.68), V(-2.93, y + .465, 1.70)], [.030, .034, .032, .022], "tk_biel", 12)
-    g.light("LampaSzatnia", -3.3, c1, .4, 1.4, 5.0, (1, .90, .74)); g.switch("x", xw - h, -1, -1.05, y); D("x", xw - h, -1, .7, 1.30, .60, 9, .02); D("z", Z0, 1, -3.9, 1.35, .60, 10, -.02); g.radiator("z", Z0, 1, -2.65, y, 1.2)
+    g.light("LampaSzatnia", -3.3, c1, .4, 1.4, 5.0, (1, .90, .74)); g.switch("x", xw - h, -1, -1.05, y); D("x", -5.55 + h, 1, 2.6, 1.30, .56, 5, .02); g.radiator("z", Z0, 1, -2.65, y, 1.2)
     # prysznice
     fs = g.on_wall("x", X0, 1, 0)
     for z in (-1.6, .0, 1.6):
@@ -547,18 +611,14 @@ def gym_inside(g, x0, x1, z0, z1, y, B):
     # antresola: lustra, hantlowy stojak na stałe, pomosty do martwego ciągu, drabinki
     for i in range(3):
         F.rb(g.on_wall("x", X0, 1, 0), *sorted(((.36 + i * .98) * fs.u[2], (.36 + (i + 1) * .98 - .02) * fs.u[2])), y2 + .85, y2 + 2.45, 0, .02, "@lustro", .006)
-    g.soft_hexa([[[V(p, y2 + q, o) for o in (.36, 3.28)] for q in (.38, .44)] for p in (X0 + .03, X0 + .46)], BL, b=.012); g.boxes.append(("StojakHantle", X0, X0 + .46, y2, y2 + .44, .36, 3.28))
-    for z in (.50, 1.82, 3.14):
-        g.soft_hexa([[[V(p, y2 + q, z + o) for o in (-.04, .04)] for q in (0, .39)] for p in (X0 + .05, X0 + .42)], "@bl_czerwona", b=.012)
+    g.boxes.append(("StojakHantle", X0, X0 + .46, y2, y2 + .44, .36, 3.28))
     for z in (1.05, 2.75):
         g.box(-6.15, -3.85, y2, y2 + .025, z - .55, z + .55, "@drewno_jasne"); [g.box(q, q + .55, y2 + .025, y2 + .032, z - .55, z + .55, BL) for q in (-6.15, -4.40)]
     fz = g.on_wall("z", Z1, -1, 0); sz = fz.u[0]                                # drabinki gimnastyczne
-    for x in (-3.45, -2.45):
-        F.rb(fz, *sorted(((x - .035) * sz, (x + .035) * sz)), y2 + .05, y2 + 2.55, 0, .13, "@drewno_jasne", .008)
-    for i in range(13):
-        F.sweep(g, [fz.P(-3.45 * sz, y2 + .22 + i * .18, .10), fz.P(-2.45 * sz, y2 + .22 + i * .18, .10)], .018, "@drewno_mahon", 9)
+    with rek(g, "gym_drabinki") as q_:
+        KG.wall_bars(q_, KG.at(q_, Facade(g, V(-2.95, y2, Z1), V(0, 0, -1), 1, 0, 1, BL)), -.50, .50, .05, 2.55)
     g.boxes.append(("Drabinki", -3.5, -2.4, y2, y2 + 2.55, Z1 - .14, Z1))
-    D("z", Z0, 1, -6.18, 1.45, .62, 12, .02, y2); D("z", Z0, 1, -3.82, 1.45, .62, 9, -.03, y2); D("x", X0, 1, -1.0, 1.35, .95, 11, .02, y2); D("z", Z1, -1, -5.05, 1.45, .70, 7, .02, y2)
+    D("z", Z0, 1, -6.18, 1.45, .62, 12, .02, y2); D("z", Z0, 1, -3.82, 1.45, .62, 9, -.03, y2); D("x", X0, 1, -1.35, 1.35, .90, 11, .02, y2); D("z", Z1, -1, -5.05, 1.45, .70, 7, .02, y2)
     for i, x in enumerate((-6.6, -3.2)):
         g.light(f"LampaAntresola{i}", x, c2, .8, 1.7, 6.5, (1, .88, .70), style="wisz")
     q = g.slot
@@ -567,11 +627,12 @@ def gym_inside(g, x0, x1, z0, z1, y, B):
     q("SztangaA", "m_sztanga", -5.0, y2 + .032, 1.05, 0); q("SztangaB", "m_sztanga", -5.0, y2 + .032, 2.75, 0)
     q("LawkaA", "m_lawka_sztanga", -7.2, y2, -1.70, 0); q("LawkaB", "m_lawka_sztanga", -5.1, y2, -1.70, 0)
     q("KettlebellA", "m_kettlebell", -6.75, y2, .72, 120); q("KettlebellB", "m_kettlebell", -3.35, y2, -2.15, 10); q("Stojak", "m_hantle", -7.30, y2, 3.80, 180)
-    q("WorekGora", "m_worek", -2.25, y2, -1.85, 0); q("PilkaGora", "m_pilka", -1.75, y2, .35, 200)
+    q("WorekGora", "m_worek", -2.25, y2, -1.95, 0); q("PilkaGora", "m_pilka", -1.85, y2, 1.50, 200)
     q("Bieznia", "m_bieznia", 7.70, y, -1.95, 270); q("BiezniaB", "m_bieznia", 7.70, y, -.85, 270)
     q("RowerA", "m_rower_st", 5.75, y, -1.85, 180); q("RowerB", "m_rower_st", 4.70, y, -1.85, 180)
-    q("WorekRing", "m_worek", 6.25, y + .30, 2.9, 180); q("PilkaRing", "m_pilka", 5.3, y + .30, 1.8, 200)
-    q("Waga", "m_waga", -1.65, y, 3.75, 180); q("BialkoA", "m_odzywka", -4.2, y + .45, 1.72, 180); q("BialkoB", "m_odzywka", 1.85, y, Z1 - .25, 180); q("BialkoC", "m_odzywka", 2.35, y, Z1 - .25, 180); q("Kwietnik", "m_kwietnik", 8.25, y, .28, 270)
+    q("WorekRing", "m_worek", 7.0, y + .30, 3.0, 180); q("PilkaRing", "m_pilka", 5.3, y + .30, 1.8, 200)
+    q("Waga", "m_waga", -1.65, y, 3.75, 180); q("BialkoA", "m_odzywka", -4.2, y + .45, 1.72, 180); q("BialkoB", "m_odzywka", 1.85, y, Z1 - .25, 180); q("BialkoC", "m_odzywka", 2.35, y, Z1 - .25, 180); q("Kwietnik", "m_kwietnik", 1.42, y, 1.05, 90)
+    gym_props(g, y, y2, X0, X1, Z0, Z1, xw, h, c1)
     g.zones = [(X0, X1, y - .1, c2, Z0, Z1)]
 
 
