@@ -12,7 +12,12 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fittings as F
-from geo import V
+import club as KL
+import gymkit as KG
+import villa as VL
+from geo import Facade, V
+from rek import rek
+from stapl import frame
 from walkin import P, T, Walk
 
 OUT = "assets/models/zlecenia"
@@ -1053,7 +1058,8 @@ def tesciowa_inside(g, x0, x1, z0, z1, y, c):
 def willa():
     """Biała willa z dwóch brył na podeście: piętro wysunięte nad wejście, taras na dachu parteru nad samym basenem.
     Parter: otwarty salon z kuchnią, hol ze schodami, studio zdjęć, WC. Piętro: sypialnia, garderoba, łazienka."""
-    g = Walk("willa")
+    from missions_city import sculptor
+    g = sculptor(Walk("willa"))
     x0, x1, z0, z1 = -8.4, 2.4, -3.0, 4.2          # parter
     ux, uz = -.4, -3.9                             # piętro: prawa ściana i front
     y0, c0, y1, c1, top = .60, 3.10, 3.45, 5.95, 6.2
@@ -1103,11 +1109,14 @@ def willa():
     g.box(ux, bx, 3.25, y1 - .02, z0, z1, "white"); g.box(ux, bx - .05, y1 - .02, y1, z0 + .05, z1 - .05, "@taras")
     g.box(x1, bx - .04, 3.235, 3.25, z0 + .04, z1 - .04, "wood", "d")
     g.boxes.append(("TarasGora", ux, bx, 3.2, y1, z0, z1))
-    q = [(ux, z0 + .06), (bx - .06, z0 + .06), (bx - .06, z1 - .06), (ux, z1 - .06)]
-    for a, c in zip(q, q[1:]):
+    e = bx - .06                                    # przerwa we wschodniej balustradzie = trampolina
+    for a, c in (((ux, z0 + .06), (e, z0 + .06)), ((e, z0 + .06), (e, .66)), ((e, 1.54), (e, z1 - .06)), ((e, z1 - .06), (ux, z1 - .06))):
         glass_rail(g, a, c, y1)
     willa_deck(g, x0, x1, z0, z1, pz, dx, y0)
     willa_inside(g, x0, x1, z0, z1, ux, uz, y0, c0, y1, c1)
+    extra = willa_roof(g, ux, bx, z0, z1, y1) + willa_garden(g, x0, x1, z0, z1, pz, dx, y0) + willa_props(g, x0, x1, z0, z1, ux, uz, y0, y1)
+    with rek(g, "willa_litery") as q:
+        VL.letters(q, Facade(q, V((x0 + ux) / 2, top + .32, uz + .11), V(0, 0, -1), 1, 0, 3, "@bl_roz"), "#BLESSED")
     g.foot = [x0, dx, uz, z1]
     g.style = "sub"
     g.finish()
@@ -1117,8 +1126,141 @@ def willa():
     px0, px1, pz0, pz1 = POOL
     pool = (f'[node name="Basen" type="Area3D" parent="Shell" unique_id=71530021]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, {(px0 + px1) / 2:g}, 0.5, {(pz0 + pz1) / 2:g})\n'
             f'script = ExtResource("pool")\nsize = Vector3({px1 - px0:g}, 0.45, {pz1 - pz0:g})\n')
-    g.scene(f"{SCN}/willa.tscn", RES + "willa.glb", "willa influencerki", (0, 5, 0, 6), 7.4, weight=1.0, walk=(-3.6, -1.2, -5.7, pz - .95), extra=[pool],
-            scripts={"pool": "res://scripts/houses/pool.gd"})
+    g.scene(f"{SCN}/willa.tscn", RES + "willa.glb", "willa influencerki", (0, 5, 0, 6), 7.4, weight=1.0, walk=(-3.6, -1.2, -5.7, pz - .95), extra=[pool] + extra,
+            scripts={"pool": "res://scripts/houses/pool.gd", "guest": "res://scripts/houses/house_guest.gd", "live": "res://scripts/houses/live_stream.gd", "bush": "res://scripts/houses/fan_bush.gd",
+                     "robot": "res://scripts/houses/robo_vacuum.gd", "board": "res://scripts/houses/diving_board.gd", "drift": "res://scripts/houses/drift.gd", "cereal": RES + "zab_platki.glb"})
+
+
+def turn(deg):
+    t = math.radians(deg); return f"{math.cos(t):.4g}, 0, {math.sin(t):.4g}, 0, 1, 0, {-math.sin(t):.4g}, 0, {math.cos(t):.4g}"
+
+
+def node(name, kind, uid, key, x, y, z, deg=0.0, more=""):
+    return f'[node name="{name}" type="{kind}" parent="Shell" unique_id={uid}]\ntransform = Transform3D({turn(deg)}, {x:g}, {y:g}, {z:g})\nscript = ExtResource("{key}")\n{more}'
+
+
+def board_on(g, f, u, v, w, cell, t=0.0, d=.008):
+    g.decal_on(f, u, v, w, w, cell, t, d, "willa")
+
+
+def side(g, ax, c, sd, a, v=0.0):
+    return Facade(g, V(c, v, a) if ax == "x" else V(a, v, c), V(sd, 0, 0) if ax == "x" else V(0, 0, sd), 1, 0, 3, "@bl_biala")
+
+
+def willa_roof(g, ux, bx, z0, z1, y):
+    """Taras na dachu: ogród w donicach, pergola z bugenwillą, mleczne jacuzzi i trampolina prosto do basenu."""
+    r = bx - .10; jx, jz = 1.95, -1.55
+    with rek(g, "willa_jacuzzi") as q:
+        VL.jacuzzi(q, jx, jz, y); VL.cereal_box(q, .42, -2.62, y, 18)
+    P = frame((.42, y, -2.62), 18); f = Facade(g, P(0, 0, .12), P(0, 0, 1) - P(0, 0, 0), 1, 0, 1, "@bl_biala"); board_on(g, f, 0, .17, .62, 5, 0, .014); g.toy("mleko", jx, y + .78, jz, 0, (1.3, .55, 1.3))
+    with rek(g, "willa_pergola") as q:
+        VL.pergola(q, .78, 3.10, -2.62, -.48, y)
+    h = y + 2.30
+    with rek(g, "willa_bugenwilla", False) as q:
+        t = VL.pot(q, .84, -.20, y, .20, .36, "bl_mieta"); VL.bougainvillea(q, [V(.84, t, -.20), V(.70, y + 1.0, -.36), V(.74, y + 1.9, -.42), V(.80, h + .20, -.55), V(1.5, h + .26, -.62), V(2.4, h + .24, -.55), V(3.15, h + .22, -.66)], 9, 3)
+        VL.bougainvillea(q, [V(3.18, y + .42, -2.72), V(3.17, y + 1.2, -2.70), V(3.12, y + 2.1, -2.68), V(3.05, h + .22, -2.55), V(2.2, h + .27, -2.48), V(1.3, h + .24, -2.55)], 7, 5)
+    with rek(g, "willa_donice_a", False) as q:                                    # wzdłuż północnej i wschodniej balustrady
+        t = VL.trough(q, .92, 3.26, z0 + .12, z0 + .42, y); [VL.pampas(q, x, z0 + .27, t, k, i + 2, sl) for i, (x, k, sl) in enumerate(((1.12, 1.05, "tk_krem"), (1.86, .95, "tk_pudr"), (2.62, 1.05, "tk_krem")))]; VL.lavender(q, 1.35, 1.65, z0 + .27, t, 3); VL.lavender(q, 2.10, 2.42, z0 + .27, t, 4)
+        t = VL.trough(q, r - .28, r, -.36, .56, y); VL.agave(q, r - .14, -.14, t, .24, 2); VL.lavender(q, r - .24, r - .04, .16, t, 6); VL.agave(q, r - .14, .38, t, .21, 5, "tk_zielen")
+    with rek(g, "willa_donice_b", False) as q:                                    # za trampoliną i na południu
+        t = VL.trough(q, r - .30, r, 1.68, 3.02, y); VL.pampas(q, r - .15, 1.90, t, .95, 11, "tk_pudr"); VL.clump(q, V(r - .15, t + .14, 2.36), .17, .16, .19, 90, 7, bloom=("bl_biala", "bl_roz"), share=.30); VL.pampas(q, r - .15, 2.80, t, 1.0, 12, "tk_krem")
+        t = VL.trough(q, .62, 2.55, z1 - .42, z1 - .12, y); VL.lavender(q, .72, 2.46, z1 - .27, t, 8)
+        for x, k in ((.98, 7), (1.62, 8), (2.24, 9)):
+            VL.clump(q, V(x, t + .12, z1 - .27), .15, .14, .13, 60, k, bloom=("bl_biala", "zolty", "bl_roz"), share=.35)
+        t = VL.pot(q, 3.00, 3.66, y, .28, .42); VL.areca(q, 3.00, 3.66, t, 1.35, 4, 10)
+        t = VL.pot(q, .02, 2.12, y, .25, .40, "tk_pudr"); VL.areca(q, .02, 2.12, t, 1.05, 6, 8)
+    with rek(g, "willa_zielona_sciana", False) as q:
+        VL.green_wall(q, KG.at(q, side(g, "x", ux, 1, 2.02, y + .28)), .92, 1.85, 4)
+    # trampolina: stojak, deska (skrypt), znak
+    bz = 1.10
+    with rek(g, "willa_trampolina") as q:
+        VL.board_stand(q, frame((2.34, y, bz), 0)); VL.sign_post(q, frame((2.62, y, 1.66), -90))
+    S_ = frame((2.62, y, 1.66), -90); board_on(g, Facade(g, S_(0, 0, .016), V(-1, 0, 0), 1, 0, 1, "@bl_biala"), 0, .90, .60, 4, 0, .004)
+    g.slab(2.30, 4.78, y + .09, y + .16, bz - .24, bz + .24, name="Deska"); g.slab(2.24, 3.40, y, y + .10, bz - .30, bz + .30, name="Deska"); g.boxes.append(("Znak", 2.58, 2.66, y, y + 1.4, 1.62, 1.70))
+    for s in (-1, 1):
+        g.boxes.append(("Palak", 2.44, 3.30, y + .10, y + .74, bz + s * .33 - .02, bz + s * .33 + .02))
+    jury = [(8.30, z) for z in (-.75, .05, .85)]
+    with rek(g, "willa_jury") as q:
+        for i, (x, z) in enumerate(jury):
+            VL.judge(q, x, z, .60, -90, i)
+    pts = ", ".join(f"{x - .246:g}, {.60 + .525:g}, {z:g}" for x, z in jury)
+    return [node("Trampolina", "Node3D", 71530030, "board", 2.34, y, bz, 0, f"judges = PackedVector3Array({pts})\njudges_yaw = {-math.pi / 2:.5g}\n"),
+            node("Platki", "Node3D", 71530031, "drift", jx, y + .604, jz, 0, 'model = ExtResource("cereal")\n'),
+            node("GoscJacuzzi", "Node3D", 71530032, "guest", jx - .36, y - .12, jz + .30, -50, 'kinds = PackedInt32Array(0, 1, 3, 7)\nclips = PackedStringArray("Listening_Gesture", "Idle_3", "Talk_with_Hands_Open")\npace = 0.7\nkey = 5\n')]
+
+
+def willa_garden(g, x0, x1, z0, z1, pz, dx, y):
+    """Dookoła basenu i przed domem: palmy z lampkami, donice, żywopłot-flaming. Mąż trzyma blendę, fan udaje krzak."""
+    with rek(g, "willa_palmy", False) as q:
+        t = VL.pot(q, 8.16, pz + .42, y, .30, .46); VL.tall_palm(q, 8.16, pz + .42, t, 2.45, 3)
+        t = VL.pot(q, 7.76, pz - .92, 0, .32, .50, "tk_pudr"); VL.tall_palm(q, 7.76, pz - .92, t, 2.70, 8)
+    with rek(g, "willa_donice_basen", False) as q:
+        t = VL.trough(q, 3.10, 6.44, z1 - .42, z1 - .12, y); [VL.pampas(q, x, z1 - .27, t, k, i + 21, sl) for i, (x, k, sl) in enumerate(((3.40, 1.0, "tk_krem"), (4.78, 1.1, "tk_pudr"), (6.18, 1.0, "tk_krem")))]; VL.lavender(q, 3.68, 4.50, z1 - .27, t, 22); VL.lavender(q, 5.06, 5.90, z1 - .27, t, 23)
+        t = VL.pot(q, 2.80, 3.72, y, .24, .38, "bl_mieta"); VL.areca(q, 2.80, 3.72, t, 1.0, 25, 8); t = VL.pot(q, 2.72, pz + .36, y, .26, .40, "tk_pudr"); VL.agave(q, 2.72, pz + .36, t, .36, 26)
+    with rek(g, "willa_donice_front", False) as q:
+        t = VL.trough(q, -1.02, 4.02, pz - .44, pz - .10, 0, .44)
+        for i in range(6):
+            x = -.62 + i * .86; VL.agave(q, x, pz - .27, t, .26, 31 + i, "bl_mieta" if i % 2 else "tk_zielen") if i % 2 == 0 else VL.clump(q, V(x, t + .14, pz - .27), .22, .19, .16, 90, 41 + i, bloom=("bl_biala", "bl_roz"), share=.35); VL.lavender(q, x + .26, x + .60, pz - .27, t, 51 + i)
+        t = VL.trough(q, 6.98, 8.52, pz - .44, pz - .10, 0, .44); VL.pampas(q, 7.30, pz - .27, t, .95, 61, "tk_pudr"); VL.lavender(q, 7.55, 8.05, pz - .27, t, 62); VL.pampas(q, 8.28, pz - .27, t, .95, 63, "tk_krem")
+    with rek(g, "willa_flaming", False) as q:
+        VL.flamingo_bush(q, 1.55, pz - 1.05, 0, 172, .92)
+    g.boxes.append(("KrzakFlaming", 1.20, 1.85, 0, 1.3, pz - 1.25, pz - .85)); board_on(g, side(g, "z", z0, -1, -.92, y), 0, 1.28, .72, 9, .02, .02)
+    board_on(g, side(g, "x", x1, 1, 2.42, y), 0, 1.25, .56, 15, -.03, .02)
+    with rek(g, "willa_blenda") as q:
+        VL.reflector(q, frame((3.02, y + .74, -1.62), 0, 1, 8))
+    g.toy("maz", 3.02, y + .95, -1.76, 0, (.80, 1.4, .60))
+    spots = [(-5.6, 0, -6.1), (3.4, 0, -6.2), (9.5, 0, -1.4), (5.4, 0, 5.4), (-9.3, 0, 1.4), (-3.55, y, -3.45), (2.95, y, 1.05), (7.45, y, -3.62), (.30, 3.45, 3.62), (-2.92, y, 2.02), (-3.80, y, 3.52), (-7.72, 3.45, -3.24)]
+    return [node("Maz", "Node3D", 71530033, "guest", 3.02, y, -1.92, 180, 'kinds = PackedInt32Array(4)\nclips = PackedStringArray("Idle_3")\nkey = 6\n'),
+            node("Fan", "Area3D", 71530034, "bush", *spots[0], 0, "spots = PackedVector3Array(" + ", ".join(f"{a:g}, {b:g}, {c:g}" for a, b, c in spots) + ")\n")]
+
+
+def willa_props(g, x0, x1, z0, z1, ux, uz, y, y1):
+    """W środku: telefon z transmisją, robot, brunch z kleju, odrzutowiec z dykty, farma botów, garderoba ze zwrotami."""
+    X0, X1, Z0, Z1, U1, V0 = x0 + T, x1 - T, z0 + T, z1 - T, ux - T, uz + T; a, H0, b, B = -3.30 - P, -3.30, U1 + P, -3.20; q0 = B + P / 2; BW = "@bl_biala"
+    # salon i kuchnia
+    fp = side(g, "x", a, -1, 2.24, y + .62)
+    with rek(g, "willa_telefon") as q:
+        VL.big_phone(q, KG.at(q, fp))
+    g.decal_on(fp, 0, 0, .80, 1.52, 0, 0, .085, "willa")
+    with rek(g, "willa_brunch") as q:
+        VL.brunch(q, -7.10, 1.86, y + .94); VL.alexis(q, -5.92, 2.08, y + .94)
+    g.toy("brunch", -6.60, y + 1.02, 1.86, 180, (1.20, .26, .56)); g.toy("asystentka", -5.92, y + 1.01, 2.08, 180, (.20, .22, .20)); board_on(g, side(g, "z", 1.70, -1, -6.90, y), 0, .24, .56, 8, -.02, .02); board_on(g, side(g, "z", Z1, -1, -3.74, y), 0, 1.40, .52, 14, .03)
+    # hol: tabliczki za sto obserwujących, okładka, wifi
+    f = side(g, "x", -1.78, -1, 0, y)
+    for z, v in ((.62, .92), (1.24, 1.12), (1.86, 1.34)):
+        u = z * f.u[2]; F.rb(f, u - .27, u + .27, v - .02, v + .52, 0, .020, "@bl_czarna", .008); board_on(g, f, u, v, .50, 2, 0, .024)
+    board_on(g, side(g, "x", H0, 1, 3.28, y), 0, 1.30, .84, 11, -.015); board_on(g, side(g, "x", H0, 1, 2.34, y), 0, 1.42, .50, 10, .03)
+    # studio: odrzutowiec na godziny
+    fj = side(g, "x", b, 1, -.56, y)
+    with rek(g, "willa_odrzutowiec") as q:
+        VL.jet(q, KG.at(q, fj))
+    for s in (-1, 1):
+        g.decal_on(fj, s * .36, .865, .34, .51, 13, 0, .118, "willa")
+    g.boxes += [("Odrzutowiec", b, b + .14, y, y + 2.1, -1.39, .27), ("FotelJet", b + .14, b + .84, y, y + .90, -.60, .06), ("StolikJet", b + .18, b + .62, y, y + .72, -1.24, -.76)]; g.toy("jet", b + .52, y + .98, -.30, 90, (.80, .95, .75)); board_on(g, side(g, "x", b, 1, 1.02, y), 0, 1.28, .84, 3, .02); g.toy("influ", .82, y + .95, .92, 180, (.70, 1.4, .56))
+    # łazienki
+    for nm, fv, w in (("parter", side(g, "z", Z1, -1, .50, y), .46), ("pietro", side(g, "z", V0, 1, -2.60, y1), .46)):
+        with rek(g, "willa_umywalka_" + nm) as q:
+            VL.vanity(q, KG.at(q, fv), w); KG.mirror(q, KG.at(q, fv), -.38, .38, 1.16, 1.94, 4, .040, "zloto")
+        F.rb(fv, -.38, .38, 1.16, 1.94, 0, .016, "@lustro", .002); KG.glare(g, fv, -.38, .38, 1.16, 1.94, .018); c = fv.P(0, 0, .22); g.boxes.append(("Umywalka", c[0] - w, c[0] + w, c[1] + .44, c[1] + .84, c[2] - .22, c[2] + .22))
+    # piętro: ściana róż, farma botów, garderoba, stos zwrotów
+    fr = side(g, "x", B - P / 2, -1, -2.36, y1 + .10)
+    with rek(g, "willa_roze", False) as q:
+        VL.flower_wall(q, KG.at(q, fr))
+    g.toy("roza", *fr.P(0, 1.25, .10), -90, (1.1, .9, .24)); board_on(g, side(g, "z", V0, 1, -3.84, y1), 0, 1.35, .60, 6, .02)
+    fb = side(g, "x", q0, 1, .60, y1 + .92)
+    with rek(g, "willa_boty") as q:
+        scr = VL.bot_farm(q, KG.at(q, fb))
+    for i, (u, v) in enumerate(scr):
+        k = (i * 5 + i // 6) % 16; cx, cy = .25 + (k % 4 + .06) / 16, (k // 4 + .04) / 16; w_, h_ = .88 / 16, .92 / 16; g.poly([fb.P(u + s * .046, v + t * .081, .066) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))], "@willa", fb.n, uv2=[(cx, cy + h_), (cx + w_, cy + h_), (cx + w_, cy), (cx, cy)])
+    g.toy("boty", *fb.P(0, .70, .08), 90, (.90, 1.10, .20))
+    with rek(g, "willa_garderoba") as q:
+        VL.closet_island(q, -6.38, -4.92, 1.92, 2.50, y1)
+    g.poly([V(p, y1 + .912, z) for p, z in ((-6.35, 1.95), (-4.95, 1.95), (-4.95, 2.47), (-6.35, 2.47))], "@szyba", V(0, 1, 0))
+    with rek(g, "willa_zwroty") as q:
+        VL.return_pile(q, -2.72, 3.66, y1); t = VL.pot(q, -2.86, 2.76, y1, .20, .34, "tk_pudr"); VL.areca(q, -2.86, 2.76, t, .95, 71, 8)
+    board_on(g, side(g, "x", q0, 1, 3.52, y1), 0, .92, .60, 7, .02); board_on(g, side(g, "x", q0, 1, 2.78, y1), 0, 1.62, .52, 12, -.02)
+    return [node("Transmisja", "Node3D", 71530035, "live", *fp.P(0, 0, .088), -90), node("Robot", "Area3D", 71530036, "robot", -4.9, y + .002, .45, 70, "area = Vector2(1.6, 1.1)\n"),
+            node("Influencerka", "Node3D", 71530037, "guest", .82, y, 1.00, 0, 'kinds = PackedInt32Array(5)\nclips = PackedStringArray("Talk_with_Hands_Open", "Talk_Passionately", "Talk_with_Left_Hand_on_Hip", "Phone_Conversation")\nkey = 7\n')]
 
 
 POOL = (3.7, 7.9, -3.0, 2.6)
@@ -1269,16 +1411,16 @@ def willa_inside(g, x0, x1, z0, z1, ux, uz, y, c0, y1, c1):
     # łazienki
     sk = "res://nowe_assety/sink_pedestal.glb"
     toilet(g, "SedesParter", 1.55, y, Z1 - .37, 180)
-    g.prop("UmywalkaParter", sk, .55, y, Z1 - .27, 180, .95); mirror(g, "z", Z1, -1, .55, y + 1.32, .55, .65)
+    
     toilet(g, "SedesPietro", -1.75, y1, V0 + .37, 0)
-    g.prop("UmywalkaPietro", sk, -2.70, y1, V0 + .27, 0, .95); mirror(g, "z", V0, 1, -2.70, y1 + 1.32, .55, .65)
+    
     shower(g, U1 - .80, U1, -1.84 - .80, -1.84, y1)
     # lampy, włączniki, gniazda, kaloryfery, zasłony
     for n, lx, lz, e, r in (("Salon", -5.8, -1.3, 1.5, 5.6), ("Kuchnia", -6.2, 1.9, 1.3, 5.0), ("Hol", -2.5, -1.8, 1.0, 4.4), ("Hol2", -2.5, 2.9, .9, 4.0), ("Studio", .8, -.4, 1.5, 5.0), ("WC", .8, 3.0, .9, 3.0)):
         g.light("Lampa" + n, lx, c0, lz, e, r, (1, .92, .80), style="wisz" if n in ("Salon", "Kuchnia") else "klosz")
     for n, lx, lz, e, r in (("Sypialnia", -5.8, -1.6, 1.4, 5.4), ("Garderoba", -5.7, 2.2, 1.4, 5.2), ("Lazienka", -2.0, -2.7, 1.0, 3.2), ("Pietro", -2.4, 1.0, 1.1, 4.6)):
         g.light("Lampa" + n, lx, c1, lz, e, r, (1, .92, .80), style="wisz" if n == "Sypialnia" else "klosz")
-    for q_ in (("x", H0, 1, -1.35, y), ("x", H1, -1, -2.68, y) if False else ("x", b, 1, -1.45, y), ("x", B - P / 2, -1, .10, y1), ("x", B - P / 2, -1, 1.10, y1), ("x", B + P / 2, 1, .60, y1)):
+    for q_ in (("x", H0, 1, -1.35, y), ("x", H1, -1, -2.68, y) if False else ("x", b, 1, -1.52, y), ("x", B - P / 2, -1, .10, y1), ("x", B - P / 2, -1, 1.10, y1), ("x", B + P / 2, 1, -1.42, y1)):
         g.switch(*q_)
     for q_ in (("x", a, -1, -1.2, y), ("z", 2.08, -1, 1.6, y), ("x", b, 1, .9, y), ("z", .40, -1, -4.2, y1), ("x", X0, 1, .9, y)):
         g.socket(*q_)
@@ -1295,17 +1437,17 @@ def willa_inside(g, x0, x1, z0, z1, ux, uz, y, c0, y1, c1):
         s(f"Hoker{i + 1}", "m_hoker", e, y, 1.24, 0)
     s("Ekspres", "m_ekspres", -5.45, y + .94, 1.95, 180)
     s("Lodowka", "m_lodowka", X0 + 3.65, y, Z1 - .42, 180)
-    s("Popiersie", "m_popiersie", a - .36, y, 2.20, 270)
+    s("Popiersie", "m_popiersie", a - .36, y, 3.06, 270)
     s("Mikrofala", "m_mikrofalowka", X0 + .32, y + .90, Z1 - .24, 180)
     # hol
     s("Paczki1", "m_paczki", H0 + .36, y, 3.50, 90); s("Paczki2", "m_paczki", H0 + .34, y, 2.80, 90)
     s("LustroHol", "m_lustro", H0 + .30, y, -2.05, 90)
     # studio
     s("Tlo", "m_tlo", .82, y, 1.62, 180)
-    s("Ring1", "m_lampa_ring", .10, y, -.35, 15); s("Ring2", "m_lampa_ring", 1.30, y, -.75, -10)
+    s("Ring1", "m_lampa_ring", .66, y, .30, 10); s("Ring2", "m_lampa_ring", 1.38, y, .0, -12)
     s("Komoda", "m_komoda", b + .28, y, .55, 90) if False else s("Komoda", "m_komoda", 1.45, y, Z0 + .29, 0)
     s("Neon", "m_neon", 1.45, y, Z0 + .29, 0, "Komoda")
-    s("Paczki3", "m_paczki", 1.78, y, .58, 270)
+    s("Paczki3", "m_paczki", 1.84, y, .64, 270)
     # sypialnia
     s("Lozko", "m_lozko_glamour", -5.95, y1, .40 - 1.12, 180)
     s("NocnaL", "m_szafka_nocna", -7.20, y1, .15, 180); s("NocnaP", "m_szafka_nocna", -4.70, y1, .15, 180)
@@ -1319,13 +1461,13 @@ def willa_inside(g, x0, x1, z0, z1, ux, uz, y, c0, y1, c1):
     s("Szafa", "m_szafa", -4.00, y1, Z1 - .40, 180)
     s("Paczki4", "m_paczki", -6.90, y1, 3.55, 180); s("Paczki5", "m_paczki", -6.15, y1, 3.55, 180); s("Paczki6", "m_paczki", -5.40, y1, 3.55, 180)
     s("Walizka", "m_walizka", -4.35, y1, .72, 0)
-    s("Manekin", "m_manekin", -5.6, y1, 2.35, 150)
+    s("Manekin", "m_manekin", -7.58, y1, 3.46, 140)
     # taras na dachu i basen
-    s("LezakGora", "m_lezak", 1.10, y1, .60, 90); s("RoslinaTaras", "roslina_doniczkowa", 2.75, y1, -2.40); s("Jajo2", "m_fotel_jajo", .45, y1, -2.05, 40)
-    s("Lezak1", "m_lezak", 4.75, y, 3.45, 90); s("Lezak2", "m_lezak", 2.98, y, 2.55, 0)
+    s("LezakGora", "m_lezak", 1.38, y1, .42, 90); s("RoslinaTaras", "roslina_doniczkowa", 2.35, y1, 3.10); s("Jajo2", "m_fotel_jajo", .28, y1, -1.72, 60)
+    s("Lezak1", "m_lezak", 4.75, y, 3.32, 90); s("Lezak2", "m_lezak", 2.98, y, 2.55, 0)
     s("Parasol", "m_parasol", 7.52, y, 3.08)
     s("Flaming", "m_flaming", 6.10, .44, -.40, 210)
-    s("RoslinaBasen", "roslina_doniczkowa", 8.25, y, -3.72); s("RoslinaWejscie", "roslina_doniczkowa", -.85, y, -3.35)
+    s("RoslinaBasen", "roslina_doniczkowa", 7.30, y, -3.76); s("RoslinaWejscie", "roslina_doniczkowa", -.85, y, -3.35)
     g.zones = [(X0, X1, y - .1, c0, Z0, Z1), (X0, U1, y1 - .1, c1, V0, Z1)]
 
 

@@ -4,6 +4,14 @@ extends Node3D
 
 func _ready() -> void:
 	var bad: int = 0
+	var lawn := StaticBody3D.new()           # ziemia wokół domu: zabawki stoją też w ogrodzie
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(80, 0.4, 80)
+	cs.shape = box
+	cs.position.y = -0.201
+	lawn.add_child(cs)
+	add_child(lawn)
 	for which: String in OS.get_cmdline_user_args():
 		var house := (load("res://scenes/houses/%s.tscn" % which) as PackedScene).instantiate() as JobHouse
 		house.use_layout(0)

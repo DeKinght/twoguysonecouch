@@ -1309,8 +1309,8 @@ func _pick_line(key: String) -> String:
 
 
 ## Wg wyglądu (Pedestrian.VARIANTS): jak często mówi po swojemu i jak chętnie opowiada (turysta - bez przerwy).
-const VOICED: Array[float] = [0.4, 0.4, 0.7, 0.4, 0.4, 0.55, 0.7, 0.7, 0.75, 0.7]
-const STORY: Array[float] = [0.12, 0.22, 0.3, 0.25, 0.2, 0.25, 0.18, 0.28, 0.45, 0.32]
+const VOICED: Array[float] = [0.4, 0.4, 0.7, 0.4, 0.4, 0.55, 0.7, 0.7, 0.75, 0.75, 0.7]
+const STORY: Array[float] = [0.12, 0.22, 0.3, 0.25, 0.2, 0.25, 0.18, 0.28, 0.45, 0.3, 0.32]
 
 
 func _story_chance() -> float:

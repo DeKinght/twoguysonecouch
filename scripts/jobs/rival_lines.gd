@@ -137,6 +137,11 @@ const BY_VARIANT: Dictionary = {
 		"knocked": ["Ay, caramba! Licznik bije, a ty mnie bijesz?!"],
 		"beaten": ["Basta! Ten kurs się nie opłaca! Vámonos!"],
 	},
+	"wazniak": {
+		"take": ["{rzecz} przechodzi pod mój nadzór. Na mocy pisma. Pismo dojdzie."],
+		"knocked": ["Uderzył pan członka zarządu! Zarząd to ja!"],
+		"beaten": ["Wycofuję się strategicznie! Proszę to zaprotokołować!"],
+	},
 }
 
 

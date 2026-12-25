@@ -49,6 +49,12 @@ const NAMES_TURYSTA: Array[String] = ["Pan Li", "Pan Wang z wycieczki", "Pan Che
 		"Pan Huang", "Pan Zhao Dwa Obiektywy", "Pan Wu", "Pan Lin Pięć Gwiazdek", "Kierownik Sun", "Pan Zhou",
 		"Pan Xu od zdjęć", "Dyrektor Gao", "Pan Ma Jeszcze Jedno", "Pan Guo", "Wujek Deng", "Pan Feng",
 		"Pan Song z przewodnikiem", "Pan Tang", "Pan Hu z sandałami"]
+## Ważniak (garnitur, krawat, łysina, złoty zegarek) - zna wszystkich świętych, tylko nikt od niego nie odbiera.
+const NAMES_WAZNIAK: Array[String] = ["Pan Dyrektor", "Przewodniczący Rady Osiedla", "Prezes Bogusław", "Mecenas Wąs",
+		"Radny z drugiej listy", "Dyrektor Departamentu Spraw", "Pan Naczelnik", "Prezes Spółdzielni", "Kierownik Kierowników",
+		"Prawie Poseł Ryszard", "Dyrektor Złoty Zegarek", "Zastępca Zastępcy", "Pan Konsul (honorowy)", "Radca Bogumił",
+		"Prezes Samego Siebie", "Pan Protokół", "Wiceprezes od Krawatów", "Dyrektor Wiesław bez Trybu",
+		"Pan Czy-Wie-Pan-Kim-Ja-Jestem", "Kanclerz Klatki B"]
 ## Janusz (garnitur, wąs, gniazdo na czubku głowy, zegarek na mankiecie, teczka) - prezes firmy Januszex: najniższa krajowa,
 ## owocowe czwartki i wszystko w koszty.
 const NAMES_JANUSZ: Array[String] = ["Pan Prezes", "Wiesław Brutto", "Krzysztof Netto", "Zbychu Faktura",
@@ -87,7 +93,8 @@ const TRAIT_ORDER: Array[String] = ["nerwus", "wyluz", "pedant", "gadula", "skne
 
 static func names_for(variant: int) -> Array[String]:
 	return [NAMES_ZIOMEK, NAMES_KARK, NAMES_BABCIA, NAMES_GRUBAS, NAMES_NERD, NAMES_TONYA,
-			NAMES_SZEF, NAMES_TARYFIARZ, NAMES_TURYSTA, NAMES_JANUSZ][clampi(variant, 0, 9)]
+			NAMES_SZEF, NAMES_TARYFIARZ, NAMES_TURYSTA, NAMES_WAZNIAK,
+			NAMES_JANUSZ][clampi(variant, 0, 10)]
 
 
 ## Losuje klienta (rng zlecenia - u wszystkich graczy ten sam).

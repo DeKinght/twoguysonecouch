@@ -32,7 +32,7 @@ extends RigidBody3D
 		_refresh_preview()
 @export var size: Vector3 = Vector3(0.5, 0.5, 0.5)
 @export var color: Color = Color(0.72, 0.55, 0.35)
-## Napis na ściankach (np. "SZKŁO"). Puste = brak.
+## Napis na ściankach (np. "GLASS"). Puste = brak.
 @export var label_text: String = ""
 ## Pozycja węzła to środek PODSTAWY (a nie środek bryły) - w _ready przesuwamy się
 ## w górę o pół wysokości modelu. Wygodne przy stawianiu rzeczy na blatach i półkach.

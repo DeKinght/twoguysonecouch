@@ -2,7 +2,7 @@
 oraz tabliczki sklep.png, ekipa.png i siedziba.png (4 x 4 pola po 1024 px).
 
     python tools/textures/posters.py [początek nazwy podglądów]
-Scenki z modeli gry: tools/textures/plakaty/*.png (tools/preview/poster_art.gd); tu dostają kontur, raster, napisy i papier po przejściach.
+Pełne sceny na plakaty: tools/preview/poster_scene.gd (-> plakaty/s_*.png, nie ma ich w repozytorium) + ink.py; małe scenki na tabliczki: poster_art.gd (plakaty/*.png).
 Kroje: tools/textures/fonts (Google Fonts, licencje OFL / Apache) i assets/ui/fonts. Numery pól: LIST na dole.
 """
 import math
@@ -12,6 +12,9 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+
+import ink
+from own import own
 
 ROOT = Path(__file__).resolve().parents[2]
 ART = ROOT / "tools/textures/plakaty"
@@ -172,6 +175,42 @@ def word(im, xy, s, name, size, fill, width=None, rot=0, stroke=0, ink=INK, shad
     return size
 
 
+def title(im, xy, s, name, size, top, bottom=None, width=None, depth=16, side=None, ink=INK, stroke=8, rot=0, arc=0, skew=0.0, space=0, away=(.55, .85), wear=0, shine=.45):
+    """Duży napis z głębią: wypełnienie w gradiencie, jasna krawędź u góry, bok liter (side) i kontur dookoła całości. Zwraca pudełko napisu."""
+    f = font(name, size); D = ImageDraw.Draw(im); ln = lambda f: sum(D.textlength(c, font=f) + space for c in s) - space if space else D.textlength(s, font=f)
+    while width and ln(f) > width and size > 14:
+        size -= 2; f = font(name, size)
+    w, h = int(ln(f)), int(size * 1.7); p = 70 + abs(arc) + depth; m = Image.new("L", (w + 2 * p, h + 2 * p), 0); x = p
+    for c in (s if space else [s]):
+        ImageDraw.Draw(m).text((x, p + h / 2), c, font=f, fill=255, anchor="lm"); x += D.textlength(c, font=f) + space
+    b = m.getbbox(); t = np.clip((np.arange(m.height) - b[1]) / max(1, b[3] - b[1]), 0, 1)[:, None, None]; g = np.array(top) * (1 - t) + np.array(bottom or top) * t; a = np.asarray(m, float) / 255; e = max(2, int(size * .022))
+    lit = np.clip(a - np.roll(a, e, 0), 0, 1)[..., None] * shine; dim = np.clip(a - np.roll(a, -e, 0), 0, 1)[..., None] * shine * .5; g = (g * (1 - lit) + 255 * lit) * (1 - dim); face = Image.fromarray(np.broadcast_to(g, a.shape + (3,)).clip(0, 255).astype("u1"))
+    def warp(q):
+        if arc:
+            v = np.asarray(q); r = np.zeros_like(v)
+            for i in range(v.shape[1]):
+                k = 2 * i / v.shape[1] - 1; r[:, i] = np.roll(v[:, i], int(arc * k * k - arc / 2), 0)
+            q = Image.fromarray(r)
+        if skew:
+            q = q.transform(q.size, Image.AFFINE, (1, skew, -skew * q.height / 2, 0, 1, 0), Image.BICUBIC)
+        return q.rotate(rot, Image.BICUBIC, True) if rot else q
+    m, face = warp(m), warp(face)
+    if wear:
+        k = (noise(int(size) + len(s), 5, *m.size) + noise(3 + len(s), 60, *m.size) * .8) > 1.15 - wear; m = ImageChops.multiply(m, Image.fromarray(np.where(k, 0, 255).astype("u1")))
+    grow = lambda q, r: Image.fromarray((np.clip(distance(np.asarray(q)) - (-r) + .5, 0, 1) * 255).astype("u1")) if r else q
+    def distance(v):
+        from scipy.ndimage import distance_transform_edt
+        return -distance_transform_edt(v < 128)
+    body = Image.new("L", m.size, 0)
+    for k in range(depth + 1):
+        body = ImageChops.lighter(body, ImageChops.offset(m, int(k * away[0]), int(k * away[1])))
+    at = (int(xy[0] - m.width / 2), int(xy[1] - m.height / 2)); im.paste(ink, at, grow(body, stroke))
+    if depth:
+        im.paste(side or tuple(int(v * .45) for v in (bottom or top)), at, body)
+        im.paste(ink, at, grow(m, max(2, stroke // 3)))
+    im.paste(face, at, m); q = m.getbbox(); return at[0] + q[0], at[1] + q[1], at[0] + q[2], at[1] + q[3]
+
+
 def lines(im, x, y, rows, name, size, fill, gap=1.2, width=1000, anchor="m"):
     for s in rows:
         word(im, (x, y), s, name, size, fill, width); y += size * gap
@@ -197,8 +236,8 @@ def paper(im, seed, wear=1.0, creases=True, edge=CREAM, metal=False):
             q = (yy - H * fy + 5 * noise(seed + 4, 90)) if fy else (xx - W * fx + 5 * noise(seed + 5, 90))
             a = a * (1 + .10 * np.exp(-((q - 5) / 5) ** 2) - .13 * np.exp(-((q + 4) / 5) ** 2))[..., None]
             rub = (np.abs(q) < 3 + 5 * np.clip(noise(seed + 6, 24), 0, 1)) & (noise(seed + 7, 6) > .05)
-            a[rub] = a[rub] * .35 + np.array(edge) * .65
-    bite = dist + 13 * noise(seed + 2, 34) + 7 * noise(seed + 3, 8)
+            a[rub] = a[rub] * (1 - .65 * min(1, wear)) + np.array(edge) * .65 * min(1, wear)
+    bite = dist + (13 * noise(seed + 2, 34) + 7 * noise(seed + 3, 8)) * min(1, max(.2, wear * 1.1 - .1))
     if metal:
         rust = np.clip((22 * wear + 16 * noise(seed + 8, 70) - bite) / 14, 0, 1)[..., None]
         a = a * (1 - rust) + (np.array((126, 66, 34)) * (1 + .25 * noise(seed + 9, 7)[..., None])) * rust
@@ -251,92 +290,50 @@ def pracownik():
             for a in range(8):
                 d.ellipse([x + 20 * math.cos(a * .785) - 13, y + 20 * math.sin(a * .785) - 13, x + 20 * math.cos(a * .785) + 13, y + 20 * math.sin(a * .785) + 13], fill=(246, 212, 120), outline=(150, 104, 36), width=3)
             d.ellipse([x - 13, y - 13, x + 13, y + 13], fill=(190, 138, 48))
-    g = base((96, 136, 142), (44, 74, 86)).resize((x1 - x0, y1 - y0)); im.paste(g, (x0, y0)); rays(im, 600, 900, 20, (120, 160, 162), box=(x0, y0, x1, y1), alpha=110)
-    d.ellipse([400, 1192, 800, 1240], fill=(34, 56, 66)); put(im, art("woda", height=640), 600, 905)
+    g, _ = ink.scene("woda", (60, 14, 50), (255, 236, 190), sat=1.12); g = g.crop((90, 300, W - 90, 300 + (W - 180) * (y1 - y0) // (x1 - x0))).resize((x1 - x0, y1 - y0), Image.LANCZOS); im.paste(g, (x0, y0))
     word(im, (600, 1435), "Water Cooler", "pismo", 150, RED, 900)
     lines(im, 600, 1555, ("the only one who never took a break",), "maszyna", 40, INK); word(im, (780, 1665), "The Boss", "pismo", 84, NAVY, rot=6); d.line([(620, 1700), (940, 1700)], fill=INK, width=3); word(im, (400, 1665), "congrats!", "pedzel", 62, RED, rot=-4)
     return paper(im, 13)
 
 
 def film():
-    im = base((36, 12, 20), (8, 6, 12)); d = ImageDraw.Draw(im)
-    for i in range(13):                                                 # klatka schodowa z czerwoną łuną
-        t = i / 13; w = 170 + 470 * t ** 1.3; y = 560 + 640 * t ** 1.25; c = tuple(int(v) for v in np.array((196, 34, 24)) * (1 - t) ** 1.2 + np.array((36, 10, 14)) * t)
-        d.polygon([(600 - w, y), (600 + w, y), (600 + w * 1.10, y + 70 * (t + .3)), (600 - w * 1.10, y + 70 * (t + .3))], fill=c); d.line([(600 - w, y), (600 + w, y)], fill=tuple(min(255, v + 60) for v in c), width=4)
-    glow = np.asarray(im, float); yy, xx = np.mgrid[0:H, 0:W]; q = np.exp(-(((xx - 600) / 420) ** 2 + ((yy - 560) / 330) ** 2))[..., None]; im = Image.fromarray(np.clip(glow + np.array((250, 60, 24)) * q * .95, 0, 255).astype("u1")); d = ImageDraw.Draw(im)
-    for s in (-1, 1):
-        for i in range(9):
-            x = 600 + s * (220 + i * i * 7.6); d.line([(x, 430 - i * 28), (x + s * 14, 640 + i * 62)], fill=(14, 6, 10), width=6 + i * 2)
-        d.line([(600 + s * 205, 446), (600 + s * 740, 196)], fill=(14, 6, 10), width=26)
-    put(im, art("kanapa", width=1120, levels=6, ink=(16, 4, 14), sat=1.35), 600, 1010, halo=(214, 40, 26), w=5)
-    put(im, art("uciekaja", width=560, duo=((14, 6, 12), (232, 120, 50)), levels=4, ink=(14, 4, 10)), 600, 1415)
-    word(im, (600, 178), "COUCH 2", "plakat", 230, (232, 44, 28), 1080, shadow=(70, 8, 12), off=(9, 11), arc=-36, wear=.25); word(im, (600, 330), "This time it carries you.", "wysoki", 84, CREAM, 1000)
-    lines(im, 600, 1652, ("DIRECTED BY ZENEK \"BAD BACK\" NOSAL   MUSIC BY LOOSE SPRING", "STARRING A COUCH   STUNTS BY KAZIK AND THE KID   SHOT ON SECURITY CAMERA"), "wysoki", 38, (206, 160, 140), 1.1, 1060); word(im, (600, 1742), "IN THEATERS FRIDAY. STREAMING BY SATURDAY.", "wysoki", 56, YEL, 1000)
-    return paper(im, 21, .8, edge=(120, 100, 92))
+    im, m = ink.scene("film", (30, 4, 24), (255, 170, 90), sky=((70, 6, 14), (150, 20, 20)), sat=1.2, hatch=.7, gain=1.4); im = ink.glow(im, 600, 560, 420, 300, (255, 70, 30), .55); clean = ink.rim(im, m, (255, 110, 50), 0, 12, .8); im = clean.copy()
+    title(im, (600, 190), "COUCH 2", "plakat", 340, (255, 90, 50), (170, 14, 24), 1110, 26, (40, 2, 14), arc=-34, wear=.2); word(im, (600, 375), "This time it carries you.", "wysoki", 104, CREAM, 1000, stroke=6); im = ink.behind(im, clean, m); im = ink.fade(im, 1330, 1540, (10, 4, 12), .98)
+    lines(im, 600, 1560, ("DIRECTED BY ZENEK \"BAD BACK\" NOSAL   MUSIC BY LOOSE SPRING", "STARRING A COUCH   STUNTS BY KAZIK AND THE KID", "SHOT ON SECURITY CAMERA"), "wysoki", 50, (214, 160, 140), 1.12, 1080); word(im, (600, 1738), "IN THEATERS FRIDAY. STREAMING BY SATURDAY.", "wysoki", 74, YEL, 1080); return paper(im, 21, .5, edge=(120, 100, 92))
 
 
 def urlop():
-    im = base((58, 170, 188), (186, 226, 208)); d = ImageDraw.Draw(im)
-    rays(im, 910, 560, 26, (110, 200, 204), box=(0, 0, W, 940), alpha=150); d.ellipse([770, 420, 1050, 700], fill=(250, 208, 84)); d.ellipse([796, 446, 1024, 674], fill=(254, 228, 130))
-    for x, y, k in ((200, 640, 1.0), (520, 540, .7)):
+    bg = base((40, 150, 196), (200, 236, 222)); bg = ink.glow(bg, 900, 420, 520, 420, (255, 226, 130), .8); d = ImageDraw.Draw(bg); d.ellipse([740, 270, 1060, 590], fill=(255, 236, 150))
+    for x, y, k in ((230, 640, 1.3), (560, 520, .8), (1080, 760, .9)):
         for a, b, r in ((-90, 0, 50), (-30, -34, 66), (46, -14, 58), (104, 8, 40)):
-            d.ellipse([x + (a - r) * k, y + (b - r) * k, x + (a + r) * k, y + (b + r) * k], fill=(250, 246, 230))
-    d.rectangle([0, 900, W, 1180], fill=(24, 118, 146))
-    for j in range(9):
-        for i in range(-1, 9):
-            x = i * 160 + (j % 2) * 80; y = 924 + j * 28; d.arc([x, y - 12, x + 120, y + 18], 200, 340, fill=(94, 186, 198), width=5)
-    d.polygon([(0, 1150)] + [(x, 1140 + 16 * math.sin(x / 90)) for x in range(0, W + 1, 20)] + [(W, H), (0, H)], fill=(242, 206, 132)); dots(im, (0, 1180, W, H), (228, 180, 98), 26, "down", .5)
-    for x, k, fl in ((1080, 1.0, 1), (-10, .8, -1)):                    # palmy
-        pts = [(x - 6 * i * fl * k, 1240 - i * 78 * k) for i in range(9)]
-        for i, (a, b) in enumerate(zip(pts, pts[1:])):
-            d.line([a, b], fill=(132, 84, 48), width=int((46 - i * 2) * k)); d.line([(a[0] - 20 * k, a[1]), (a[0] + 20 * k, a[1] - 8)], fill=(92, 54, 32), width=5)
-        tx, ty = pts[-1]
-        for a in (-2.9, -2.45, -1.9, -1.2, -.65, -.2, .25, 2.9):
-            L = 300 * k; mid = (tx + L * .55 * math.cos(a), ty + L * .55 * math.sin(a) - 60 * k); end = (tx + L * math.cos(a), ty + L * math.sin(a) + 60 * k); n = (-math.sin(a) * 34 * k, math.cos(a) * 34 * k)
-            d.polygon([(tx, ty), (mid[0] - n[0], mid[1] - n[1]), end, (mid[0] + n[0], mid[1] + n[1])], fill=(40, 122, 78)); d.line([(tx, ty), mid, end], fill=(98, 176, 96), width=int(7 * k))
-    d.ellipse([90, 1400, 1130, 1480], fill=(214, 166, 88)); put(im, art("plaza", width=1000), 590, 1120)
-    word(im, (560, 215), "VACATION!", "pismo", 330, CREAM, 1000, rot=6, shadow=RED, off=(12, 14), stroke=5, ink=RED); word(im, (430, 405), "you've earned nothing", "pedzel", 78, NAVY, 700, rot=4)
-    d.polygon([(0, 1560), (W, 1520), (W, H), (0, H)], fill=RED); word(im, (600, 1630), "request pending until 2031", "gruby", 78, CREAM, 1040, rot=1.5); word(im, (600, 1730), "(the boss went. twice.)", "pedzel", 62, YEL, 900, rot=1.5)
-    return paper(im, 34)
+            d.ellipse([x + (a - r) * k, y + (b - r) * k, x + (a + r) * k, y + (b + r * .8) * k], fill=(255, 250, 238))
+    for j, c in enumerate(((30, 130, 168), (24, 116, 156), (40, 150, 176))):
+        P = [(x, 930 + j * 66 + 12 * math.sin(x / 70 + j * 2)) for x in range(0, W + 20, 20)]; d.polygon([(0, H)] + P + [(W, H)], fill=c); d.line(P, fill=(190, 236, 238), width=7, joint="curve")
+    im, m = ink.scene("plaza", (90, 50, 100), (255, 244, 200), bg=bg, sat=1.15); clean = im; im = clean.copy(); title(im, (590, 215), "VACATION!", "pismo", 340, CREAM, YEL, 1080, 20, RED, rot=5, stroke=10); im = ink.behind(im, clean, m); word(im, (730, 425), "you've earned nothing", "pedzel", 92, CREAM, 800, rot=4, stroke=7, ink=NAVY); d = ImageDraw.Draw(im)
+    d.polygon([(0, 1530), (W, 1470), (W, H), (0, H)], fill=RED); d.line([(0, 1530), (W, 1470)], fill=CREAM, width=14); word(im, (600, 1610), "request pending until 2031", "gruby", 90, CREAM, 1080, rot=2.4); word(im, (600, 1725), "(the boss went. twice.)", "pedzel", 76, YEL, 900, rot=2); return paper(im, 34, .5)
 
 
 def disco():
-    im = base((74, 22, 92), (190, 38, 116)); rays(im, 600, 660, 24, (232, 84, 60), alpha=200); rays(im, 600, 660, 24, YEL, a0=math.tau / 48, alpha=70); d = ImageDraw.Draw(im)
-    for i, c in enumerate(((250, 200, 70), (236, 96, 60), (120, 30, 110))):
-        r = 470 - i * 38; d.ellipse([600 - r, 830 - r, 600 + r, 830 + r], fill=c)
-    n = 9                                                               # parkiet w perspektywie
-    for j in range(6):
-        y0, y1 = 1240 + 330 * (j / 6) ** 1.3, 1240 + 330 * ((j + 1) / 6) ** 1.3
-        for i in range(-n, n):
-            k0, k1 = 95 + 130 * (j / 6) ** 1.2, 95 + 130 * ((j + 1) / 6) ** 1.2
-            d.polygon([(600 + i * k0, y0), (600 + (i + 1) * k0, y0), (600 + (i + 1) * k1, y1), (600 + i * k1, y1)], fill=(YEL, PINK, (70, 190, 200), (120, 40, 130))[(i * 3 + j * 2) % 4])
-    put(im, art("disco", width=1060), 600, 960, halo=CREAM, w=10)
-    r = random.Random(3)
-    for i in range(40):
-        x, y, s = r.uniform(60, W - 60), r.uniform(380, 1240), r.uniform(8, 26); d.polygon([(x, y - s), (x + s * .2, y - s * .2), (x + s, y), (x + s * .2, y + s * .2), (x, y + s), (x - s * .2, y + s * .2), (x - s, y), (x - s * .2, y - s * .2)], fill=CREAM)
-    word(im, (600, 175), "DISCO LIFT", "gruby", 190, YEL, 1080, stroke=9, ink=(74, 22, 92), shadow=PINK, off=(12, 14), arc=-40); word(im, (600, 335), "feat. Grandma Wanda on bass", "pismo", 86, CREAM, 900)
-    d.rectangle([0, 1570, W, H], fill=(44, 14, 58)); word(im, (600, 1640), "THE \"LIFT ME UP\" TOUR", "wysoki", 98, YEL, 1040); word(im, (600, 1732), "LOBBY  *  STAIRWELL  *  2ND FLOOR (IF WE MAKE IT)", "wysoki", 56, CREAM, 1060)
-    return paper(im, 42)
+    im, m = ink.scene("disco", (50, 16, 100), (255, 226, 250), sky=((50, 20, 90), (150, 30, 120)), sat=1.25, gain=.82); im = ink.beams(im, 600, 470, 12, (255, 200, 250), .1, 3.04, k=.55, width=.045); clean = im; d = ImageDraw.Draw(im); r = random.Random(3)
+    for i in range(46):
+        x, y, s = r.uniform(60, W - 60), r.uniform(430, 1240), r.uniform(8, 24); d.polygon([(x, y - s), (x + s * .2, y - s * .2), (x + s, y), (x + s * .2, y + s * .2), (x, y + s), (x - s * .2, y + s * .2), (x - s, y), (x - s * .2, y - s * .2)], fill=((255, 240, 180), (255, 150, 220), (150, 240, 255))[i % 3])
+    clean = im; im = clean.copy(); title(im, (600, 180), "DISCO LIFT", "gruby", 280, (255, 236, 130), (255, 110, 170), 1130, 22, (110, 20, 120), arc=-44); word(im, (600, 365), "feat. Grandma Wanda on bass", "pismo", 104, CREAM, 1000, stroke=8, ink=(60, 16, 90)); im = ink.behind(im, clean, m); im = ink.fade(im, 1400, 1560, (32, 10, 54), .97)
+    title(im, (600, 1580), "THE \"LIFT ME UP\" TOUR", "wysoki", 150, YEL, ORANGE, 1060, 8, (120, 20, 90), stroke=0, ink=(32, 10, 54)); word(im, (600, 1715), "LOBBY  *  STAIRWELL  *  2ND FLOOR (IF WE MAKE IT)", "wysoki", 66, CREAM, 1080); return paper(im, 42, .5)
 
 
 def chrapanie():
-    im = base((232, 238, 222)); d = ImageDraw.Draw(im)
-    for y in range(0, H, 48):
-        d.line([(0, y), (W, y)], fill=(204, 220, 214), width=3)
-    for x in range(0, W, 48):
-        d.line([(x, 0), (x, H)], fill=(204, 220, 214), width=3)
-    d.rectangle([0, 0, W, 330], fill=NAVY); word(im, (600, 120), "TOP 3 IN", "wojsko", 150, YEL, 900); word(im, (600, 255), "SNORING", "wojsko", 126, CREAM, 960)
-    d.rectangle([0, 330, W, 352], fill=RED)
-    for i, (n, h, c, dB, col) in enumerate((("Kazik", 380, YEL, "71 dB", None), ("Zenek", 640, RED, "104 dB", 1), ("The Kid", 200, (90, 160, 190), "12 dB", None))):
-        x = 250 + i * 350; y = 1500 - h
-        d.rectangle([x - 128, y + 14, x + 152, 1514], fill=(190, 196, 184)); d.rectangle([x - 140, y, x + 140, 1500], fill=c, outline=INK, width=8); dots(im, (x - 134, y + h * .4, x + 134, 1494), tuple(int(v * .82) for v in c), 24)
-        a = art("chrapie", width=230 if i != 1 else 270, line=6, flip=i == 2); put(im, a, x, y - a.height / 2 + 14)
-        word(im, (x, y + 92), dB, "wojsko", 70, CREAM if i == 1 else INK, 230); word(im, (x, 1560), n, "pedzel", 92, INK)
-        word(im, (x, 1450), str((2, 1, 3)[i]), "plakat", 100, CREAM if i == 1 else INK)
-    for x, y, s, r in ((800, 640, 90, 12), (890, 555, 130, 20), (1010, 440, 170, 8), (420, 860, 60, -10), (385, 800, 80, -14)):
-        word(im, (x, y), "Z", "komiks", s, CREAM, rot=r, stroke=7)
-    d.line([(80, 1504), (1120, 1504)], fill=INK, width=10); word(im, (600, 1668), "Zenek is classified as heavy machinery", "maszyna", 46, INK, 1000); word(im, (760, 1738), "appeal denied", "pedzel", 56, RED, rot=2)
-    return paper(im, 55)
+    bg = base((36, 60, 110), (120, 170, 200)); bg = ink.beams(bg, 600, -100, 9, (255, 240, 190), .6, 2.55, k=.6, width=.06); im, m = ink.scene("chrapie", (40, 40, 90), (255, 244, 200), bg=bg, sat=1.12); d = ImageDraw.Draw(im); r = random.Random(6)
+    for i in range(90):
+        x, y, a, s = r.uniform(0, W), r.uniform(380, 1500), r.uniform(0, 3.14), r.uniform(8, 18); d.polygon([(x + s * math.cos(a), y + s * math.sin(a)), (x - s * .5 * math.sin(a), y + s * .5 * math.cos(a)), (x - s * math.cos(a), y - s * math.sin(a)), (x + s * .5 * math.sin(a), y - s * .5 * math.cos(a))], fill=(YEL, RED, CREAM, (110, 210, 200))[i % 4])
+    im = ink.behind(im, ink.scene("chrapie", (40, 40, 90), (255, 244, 200), bg=bg, sat=1.12)[0], m); title(im, (600, 160), "TOP 3 IN", "wojsko", 190, CREAM, None, 900, 14, NAVY); title(im, (600, 345), "SNORING", "wojsko", 270, YEL, ORANGE, 1090, 20, (120, 40, 20))
+    for x, y, s, q in ((720, 520, 90, 12), (820, 440, 130, 20), (330, 660, 70, -10), (270, 590, 96, -16), (960, 740, 60, 10)):
+        title(im, (x, y), "Z", "komiks", s * 1.5, CREAM, (180, 220, 240), None, 8, NAVY, stroke=6, rot=q)
+    for x, y, n, db, c in ((600, 1180, "1", "104 dB", CREAM), (222, 1290, "2", "71 dB", INK), (978, 1370, "3", "12 dB", CREAM)):
+        word(im, (x, y), n, "wojsko", 210, c, stroke=0); word(im, (x, y + 128), db, "wojsko", 66, c, 300)
+    d = ImageDraw.Draw(im); d.rectangle([0, 1520, W, H], fill=INK); d.rectangle([0, 1520, W, 1536], fill=YEL);
+    for x, n in ((222, "Kazik"), (600, "Zenek"), (978, "The Kid")):
+        word(im, (x, 1600), n, "pismo", 104, YEL, 340)
+    word(im, (600, 1698), "Zenek is classified as heavy machinery", "maszyna", 46, CREAM, 1040); word(im, (900, 1758), "appeal denied", "pedzel", 56, (240, 100, 80), 400, rot=3); return paper(im, 55, .5, creases=False)
 
 
 def zmywanie():
@@ -361,13 +358,11 @@ def zmywanie():
             elif j < 2:
                 word(im, (cx, cy), ("bad back", "asleep")[j], "pedzel", 56, NAVY, rot=8)
     word(im, (780, y0 + 90 + 3.5 * rh), "excused, he owns the place", "pedzel", 88, RED, 640, rot=-3)
-    y = 1480                                                            # wieża z talerzy
-    for i in range(7):
-        x = 330 + (0, 14, -10, 18, -4, 22, 6)[i]; w = 190 - (i % 3) * 18; yy = y + 150 - i * 34
-        d.ellipse([x - w, yy - 24, x + w, yy + 34], fill=(250, 250, 244) if i % 2 else (150, 206, 200), outline=INK, width=6); d.ellipse([x - w * .6, yy - 12, x + w * .6, yy + 14], outline=INK, width=4)
-    d.ellipse([300, 1380, 356, 1404], fill=(120, 170, 80), outline=INK, width=4)
-    for x, y1 in ((560, 1440), (600, 1400), (150, 1420)):
-        d.line([(x, y1), (x + 18, y1 - 40), (x, y1 - 80)], fill=(130, 150, 90), width=7, joint="curve")
+    d.polygon([(330 + (300 if i % 2 else 236) * math.cos(math.pi * i / 16), 1560 + (212 if i % 2 else 170) * math.sin(math.pi * i / 16)) for i in range(32)], fill=YEL, outline=INK); a = art("chrapie", width=330); put(im, a, 330, 1690 - a.height / 2, halo=CREAM, w=8)
+    for i in range(4):                                                  # umyte talerze lśnią
+        x, y = 92 + i * 34, 1712 - i * 20; d.ellipse([x - 78, y - 20, x + 78, y + 26], fill=(236, 246, 244) if i % 2 else (150, 206, 200), outline=INK, width=6); d.ellipse([x - 46, y - 10, x + 46, y + 12], outline=INK, width=4)
+    for x, y, q in ((560, 1430, 26), (600, 1500, 16), (110, 1420, 22)):
+        d.polygon([(x, y - q), (x + q * .25, y - q * .25), (x + q, y), (x + q * .25, y + q * .25), (x, y + q), (x - q * .25, y + q * .25), (x - q, y), (x - q * .25, y - q * .25)], fill=TEAL)
     word(im, (830, 1500), "Kid,", "pedzel", 110, GREEN, rot=4); word(im, (830, 1610), "you're the best", "pedzel", 104, GREEN, 560, rot=4); word(im, (820, 1710), "(and only)", "pedzel", 64, INK, rot=3)
     return paper(im, 60)
 
@@ -375,16 +370,20 @@ def zmywanie():
 def pierogi():
     im = base((252, 226, 112), (246, 210, 84)); d = ImageDraw.Draw(im)
     word(im, (600, 180), "WHO ATE", "pedzel", 190, INK, 1000, rot=2); word(im, (600, 370), "MY DUMPLINGS?!", "pedzel", 210, RED, 1080, rot=2); d.line([(110, 480), (600, 462), (1090, 440)], fill=RED, width=12, joint="curve"); d.line([(180, 505), (1000, 474)], fill=RED, width=8)
-    d.ellipse([190, 560, 1010, 860], fill=(236, 240, 238), outline=INK, width=9); d.ellipse([310, 620, 890, 800], outline=(120, 150, 170), width=6)     # pusty talerz, jeden pieróg z wąsem
-    pts = [(480, 730)] + [(480 + 240 * i / 14, 730 - 105 * math.sin(math.pi * i / 14)) for i in range(15)] + [(720, 730)]
-    d.polygon(pts, fill=(246, 226, 176)); d.line(pts + [pts[0]], fill=INK, width=9, joint="curve")
-    for i in range(1, 14):
-        a = math.pi * i / 14; x, y = 480 + 240 * i / 14, 730 - 105 * math.sin(a); d.line([(x, y), (x + (600 - x) * .13, y + 26)], fill=INK, width=5)
-    for x in (570, 630):
-        d.ellipse([x - 9, 672, x + 9, 694], fill=INK)
-    d.line([(560, 712), (600, 700), (640, 712)], fill=(80, 46, 30), width=13, joint="curve")
-    for x, y in ((330, 700), (380, 760), (830, 690), (790, 770), (850, 740)):
-        d.ellipse([x, y, x + 14, y + 10], fill=(200, 160, 90))
+    d.ellipse([196, 596, 1036, 906], fill=(206, 168, 60))                                     # cień, talerz z rantem, samotny pieróg
+    for q, c in ((0, INK), (9, (250, 250, 246)), (40, (206, 222, 230)), (47, (244, 248, 248)), (112, (176, 200, 212)), (120, (228, 238, 240))):
+        d.ellipse([180 + q, 550 + q * .42, 1020 - q, 860 - q * .42], fill=c)
+    for i in range(18):                                                 # wzorek na rancie
+        t = math.tau * i / 18; x, y = 600 + 345 * math.cos(t), 705 + 124 * math.sin(t); d.ellipse([x - 13, y - 7, x + 13, y + 7], fill=(70, 120, 176) if i % 2 else RED)
+    d.ellipse([440, 716, 780, 790], fill=(172, 190, 196)); top = [(420 + 360 * i / 24, 752 - 168 * math.sin(math.pi * i / 24) ** .8) for i in range(25)]; low = [(780 - 360 * i / 24, 752 + 26 * math.sin(math.pi * i / 24)) for i in range(25)]
+    d.polygon(top + low, fill=(250, 232, 186)); d.polygon([(x, y + 34) if 0 < i < 24 else (x, y) for i, (x, y) in enumerate(top)][3:22] + [(x, y - 8) for x, y in low][3:22], fill=(240, 212, 158)); d.line(top + low + [top[0]], fill=INK, width=10, joint="curve")
+    for i in range(2, 23, 2):                                           # falbanka
+        x, y = top[i]; c = (x + (600 - x) * .12, y + 40); d.line([(x, y), c], fill=INK, width=6)
+    for x in (560, 640):
+        d.ellipse([x - 20, 640, x + 20, 684], fill=(255, 255, 250), outline=INK, width=5); d.ellipse([x - 6, 656, x + 10, 676], fill=INK)
+    d.line([(532, 628), (578, 640)], fill=INK, width=9); d.line([(668, 628), (622, 640)], fill=INK, width=9); d.line([(536, 716), (566, 696), (600, 704), (634, 696), (664, 716)], fill=(80, 46, 30), width=20, joint="curve")
+    for x, y, q in ((330, 740, 11), (352, 778, 7), (850, 700, 12), (880, 742, 8), (820, 772, 9)):
+        d.ellipse([x - q, y - q * .7, x + q, y + q * .7], fill=(214, 170, 96), outline=(150, 100, 50), width=3)
     for y, s, c, k, r in ((960, "Me. It was great.", (38, 96, 160), 130, -2), (1090, "SIGN IT, COWARD", RED, 120, 1), (1215, "no.", (38, 96, 160), 130, -4), (1340, "that was my food for the WEEK", RED, 96, 1), (1450, "can confirm, lasted 10 minutes", GREEN, 84, -1), (1560, "how much for my silence? ~ Grandma", (130, 50, 120), 80, 1)):
         word(im, (600, y), s, "pedzel", k, c, 1040, rot=r)
     word(im, (320, 1690), "+1", "pedzel", 120, INK, rot=8); word(im, (520, 1685), "+1", "pedzel", 90, GREEN, rot=-10); word(im, (880, 1690), "complaint no. 47", "maszyna", 58, INK, rot=-3)
@@ -392,56 +391,37 @@ def pierogi():
 
 
 def zdjecie():
-    im = base((250, 247, 238)); x0, y0, x1, y1 = 60, 60, W - 60, 1290
-    g = base((104, 178, 206), (222, 230, 206)).resize((x1 - x0, y1 - y0)); im.paste(g, (x0, y0)); d = ImageDraw.Draw(im)
-    for x, w, h, c in ((60, 240, 520, (188, 132, 104)), (290, 200, 400, (206, 176, 132)), (760, 210, 460, (166, 120, 108)), (960, 180, 580, (196, 150, 120))):
-        d.rectangle([x, 900 - h, x + w, 960], fill=c); d.rectangle([x, 900 - h, x + w, 924 - h], fill=tuple(int(v * .7) for v in c))
-        for i in range(int(w // 60)):
-            for j in range(int(h // 90)):
-                d.rectangle([x + 20 + i * 60, 950 - h + j * 90, x + 48 + i * 60, 996 - h + j * 90], fill=(244, 222, 150) if (i * 3 + j) % 4 else (90, 110, 126))
-    d.rectangle([x0, 940, x1, y1], fill=(150, 144, 140)); d.polygon([(x0, 1000), (x1, 1000), (x1, 1022), (x0, 1022)], fill=(206, 200, 190))
-    a = art("ekipa", width=1070, line=5, levels=7, sat=1.05, shade=False); d.ellipse([110, 1160, 1090, 1240], fill=(110, 104, 104)); put(im, a, 600, 1215 - a.height / 2)
-    d.rectangle([x0 - 4, y0 - 4, x1 + 4, y1 + 4], outline=(206, 200, 186), width=6)
-    word(im, (600, 1420), "Our first couch.", "pedzel", 140, INK, 1000, rot=2); word(im, (600, 1560), "Delivered!", "pedzel", 150, RED, 900, rot=2); word(im, (600, 1690), "(wrong address, but still)", "pedzel", 78, NAVY, 960, rot=1)
-    return paper(im, 80, .6, creases=False)
+    im = base((250, 247, 238)); s, m = ink.scene("ekipa", (60, 50, 100), (255, 240, 200), sky=((84, 164, 206), (226, 236, 214)), sat=1.1); x0, y0, x1, y1 = 56, 56, W - 56, 1330; im.paste(s.crop((90, 130, W - 90, 130 + int((W - 180) * (y1 - y0) / (x1 - x0)))).resize((x1 - x0, y1 - y0), Image.LANCZOS), (x0, y0)); d = ImageDraw.Draw(im); d.rectangle([x0 - 3, y0 - 3, x1 + 3, y1 + 3], outline=(196, 188, 172), width=6)
+    t = Image.new("RGBA", (330, 96), (250, 226, 150, 170)); t = t.rotate(-32, Image.BICUBIC, True); im.paste(t.convert("RGB"), (-70, -60), t.getchannel("A")); im.paste(t.convert("RGB").transpose(Image.FLIP_LEFT_RIGHT), (W - 240, -60), t.getchannel("A").transpose(Image.FLIP_LEFT_RIGHT))
+    word(im, (600, 1450), "Our first couch.", "pedzel", 160, INK, 1040, rot=2); word(im, (600, 1595), "Delivered!", "pedzel", 176, RED, 1000, rot=2); word(im, (600, 1725), "(wrong address, but still)", "pedzel", 84, NAVY, 1000, rot=1); return paper(im, 80, .4, creases=False)
 
 
 def kask():
-    im = base((247, 196, 60)); rays(im, 600, 900, 22, (238, 168, 40)); d = ImageDraw.Draw(im)
-    d.ellipse([130, 440, 1070, 1380], fill=NAVY); d.ellipse([168, 478, 1032, 1342], outline=CREAM, width=9); dots(im, (190, 900, 1010, 1300), (44, 74, 112), 28)
-    a = art("kask", width=880); m = Image.new("L", im.size, 0); ImageDraw.Draw(m).ellipse([130, 440, 1070, 1380], fill=255); ImageDraw.Draw(m).rectangle([0, 0, W, 900], fill=255)
-    lay = im.copy(); put(lay, a, 600, 1400 - a.height / 2, halo=CREAM, w=8); im.paste(lay, (0, 0), m)
-    word(im, (600, 160), "HELMETS GO", "plakat", 170, NAVY, 1080, shadow=CREAM, off=(6, 7)); word(im, (600, 320), "ON YOUR HEAD", "plakat", 190, RED, 1080, shadow=CREAM, off=(6, 7))
-    d = ImageDraw.Draw(im); d.polygon([(0, 1420), (W, 1360), (W, 1590), (0, 1650)], fill=RED); d.line([(0, 1440), (W, 1380)], fill=CREAM, width=7); d.line([(0, 1630), (W, 1570)], fill=CREAM, width=7)
-    word(im, (600, 1507), "Not your knee. Not the water heater.", "pismo", 90, CREAM, 1060, rot=2.8); word(im, (600, 1715), "SAFETY DEPT.  (ZENEK)", "wysoki", 76, NAVY, 900); frame(im, 30, 10, NAVY)
-    return paper(im, 91)
+    bg = base((250, 200, 60), (240, 140, 40)); bg = ink.beams(bg, 600, 1000, 26, (255, 240, 160), 0, math.tau, k=.7, width=.045); im, m = ink.scene("kask", (40, 30, 90), (255, 244, 200), bg=bg, sat=1.15); d = ImageDraw.Draw(im)
+    for x, y, a in ((330, 760, 2.6), (860, 700, .5), (600, 640, 1.5), (760, 660, 1.0), (440, 690, 2.1)):
+        for q in (-.25, 0, .25):
+            c, s = math.cos(a + q), -math.sin(a + q); d.line([(x + 30 * c, y + 30 * s), (x + 110 * c, y + 110 * s)], fill=RED, width=14)
+    clean = im; im = clean.copy(); title(im, (600, 480), "HELMETS GO", "plakat", 250, CREAM, YEL, 1120, 18, NAVY); im = ink.fade(im, 1280, 1420, NAVY, .96); title(im, (600, 1400), "ON YOUR HEAD", "plakat", 230, (255, 120, 70), RED, 1110, 16, (90, 14, 30)); d = ImageDraw.Draw(im)
+    word(im, (600, 1575), "Not your knee. Not the water heater.", "pismo", 104, YEL, 1080); word(im, (600, 1710), "SAFETY DEPT.  (ZENEK)", "wysoki", 90, CREAM, 900); return paper(im, 91, .5, creases=False)
 
 
 def nogi():
-    im = base((248, 232, 200)); d = ImageDraw.Draw(im)
-    d.polygon([(110, 640), (980, 560), (1080, 1330), (170, 1380)], fill=(238, 156, 96)); dots(im, (60, 1200, 1140, 1470), (222, 116, 62), 30, "down"); d.rectangle([0, 1450, W, H], fill=ORANGE)
-    for x, y, s in ((60, 1330, 120), (60, 1240, 90), (180, 1350, 100), (1010, 1310, 140), (1040, 1200, 100)):
-        d.rectangle([x, y, x + s, y + s], fill=(226, 134, 78), outline=(248, 232, 200), width=4); d.line([(x + s / 2, y), (x + s / 2, y + s)], fill=(248, 232, 200), width=6)
-    d.ellipse([220, 1420, 1010, 1510], fill=(176, 70, 34)); a = art("niesie", height=880); put(im, a, 610, 1475 - a.height / 2, halo=(248, 232, 200), w=10)
-    word(im, (600, 180), "LIFT WITH YOUR LEGS!", "komiks", 220, NAVY, 960, rot=5, skew=.12); word(im, (480, 352), "You have one spine.", "pismo", 104, NAVY, 900, rot=5); word(im, (720, 440), "There are many fridges.", "pismo", 96, RED, 780, rot=5)
-    for x, y, r in ((985, 820, 30), (1035, 880, 10), (1010, 760, 50), (960, 700, 66)):
-        t = Image.new("RGBA", (60, 60), (0, 0, 0, 0)); q = ImageDraw.Draw(t); q.polygon([(30, 4), (44, 38), (16, 38)], fill=NAVY + (255,)); q.ellipse([14, 26, 46, 56], fill=NAVY + (255,)); q.ellipse([22, 34, 38, 50], fill=(150, 206, 226, 255)); t = t.rotate(-r); im.paste(t.convert("RGB"), (x, y), t.getchannel("A"))
-    word(im, (500, 1610), "YOUR SPINE IS OUT OF WARRANTY", "wysoki", 88, CREAM, 850); word(im, (470, 1715), "tested on Kazik", "pedzel", 72, NAVY); badge(im, 1040, 1665, 92, NAVY, (("OSHA", "plakat", .5), ("above", "wysoki", .32), ("all", "wysoki", .32))); frame(im, 34, 8, ORANGE)
-    return paper(im, 100)
+    bg = base((248, 232, 200)); d = ImageDraw.Draw(bg); d.polygon([(90, 560), (1010, 470), (1120, 1380), (150, 1400)], fill=(238, 156, 96)); dots(bg, (60, 560, 1140, 1100), (248, 200, 150), 30, "up"); im, m = ink.scene("niesie", (110, 50, 70), (255, 240, 206), bg=bg, sat=1.1); d = ImageDraw.Draw(im)
+    for x, y, r in ((985, 640, 30), (1055, 720, 10), (1010, 560, 50), (930, 520, 66)):
+        t = Image.new("RGBA", (90, 90), (0, 0, 0, 0)); q = ImageDraw.Draw(t); q.polygon([(45, 6), (66, 56), (24, 56)], fill=NAVY + (255,)); q.ellipse([21, 38, 69, 84], fill=NAVY + (255,)); q.ellipse([32, 50, 56, 74], fill=(150, 206, 226, 255)); t = t.rotate(-r); im.paste(t.convert("RGB"), (x, y), t.getchannel("A"))
+    clean = im; im = clean.copy(); title(im, (600, 180), "LIFT WITH YOUR LEGS!", "komiks", 250, NAVY, (44, 84, 140), 1090, 12, ORANGE, rot=4, skew=.1, ink=CREAM); im = ink.behind(im, clean, m); word(im, (400, 335), "You have one spine.", "pismo", 104, NAVY, 900, rot=4, stroke=7, ink=CREAM); word(im, (790, 420), "There are many fridges.", "pismo", 92, RED, 800, rot=4, stroke=7, ink=CREAM)
+    d = ImageDraw.Draw(im); d.rectangle([0, 1530, W, H], fill=ORANGE); d.rectangle([0, 1530, W, 1546], fill=NAVY); word(im, (510, 1635), "YOUR SPINE IS OUT OF WARRANTY", "wysoki", 106, CREAM, 900); word(im, (500, 1735), "tested on Kazik", "pedzel", 76, NAVY); badge(im, 1060, 1665, 104, NAVY, (("OSHA", "plakat", .5), ("above", "wysoki", .32), ("all", "wysoki", .32))); return paper(im, 100, 1.0)
 
 
 def dostawa():
-    im = base((40, 124, 120), (24, 84, 92)); rays(im, 600, 1010, 26, (62, 150, 140)); d = ImageDraw.Draw(im)
-    d.polygon([(0, 1290), (W, 1210), (W, 1480), (0, 1480)], fill=(48, 50, 62))
-    for i in range(7):
-        d.polygon([(i * 190, 1392 - i * 5), (i * 190 + 110, 1389 - i * 5), (i * 190 + 100, 1407 - i * 5), (i * 190 - 10, 1410 - i * 5)], fill=YEL)
-    for i in range(9):
-        y = 830 + i * 52; d.line([(20 + (i * 37) % 60, y), (230 - (i * 53) % 90, y)], fill=CREAM, width=9)
-    a = art("dostawa", width=1040); put(im, a, 640, 1390 - a.height / 2, halo=CREAM, w=10); p = art("paczki", width=460, line=6); put(im, p, 290, 1470 - p.height / 2, halo=CREAM, w=6)
-    word(im, (600, 180), "NEW DELIVERY", "gruby", 170, CREAM, 1080, stroke=8, shadow=RED, off=(12, 13)); word(im, (600, 340), "after every job", "pismo", 112, YEL, 960)
-    badge(im, 960, 560, 150, RED, (("WHAT'S", "plakat", .40), ("INSIDE?", "plakat", .40)), spikes=18, rot=8)
-    d.rectangle([0, 1480, W, H], fill=CREAM); d.rectangle([0, 1480, W, 1496], fill=RED); word(im, (600, 1580), "The driver has no idea either.", "plakat", 96, NAVY, 1060); word(im, (600, 1700), "complaints: ask the previous driver", "maszyna", 48, INK, 1040)
-    return paper(im, 111)
+    bg = base((30, 120, 130), (250, 206, 130)); bg = ink.glow(bg, 700, 1100, 700, 380, (255, 220, 130), .7); d = ImageDraw.Draw(bg); r = random.Random(5)
+    for i in range(16):
+        a = math.tau * i / 16; d.polygon([(620, 1000), (620 + 2400 * math.cos(a), 1000 + 2400 * math.sin(a)), (620 + 2400 * math.cos(a + .07), 1000 + 2400 * math.sin(a + .07))], fill=(255, 240, 200) if i % 2 else (60, 156, 156))
+    im, m = ink.scene("dostawa", (40, 30, 90), (255, 240, 200), bg=bg, sat=1.15); d = ImageDraw.Draw(im)
+    for i in range(34):                                                 # kurz i pęd
+        x, y, s = r.uniform(0, 620), r.uniform(1230, 1400), r.uniform(26, 90); d.ellipse([x - s, y - s * .7, x + s, y + s * .7], fill=(236, 214, 178) if i % 3 else (214, 186, 150))
+    clean = im; im = clean.copy(); title(im, (600, 175), "NEW DELIVERY", "gruby", 250, CREAM, YEL, 1130, 22, RED, arc=-30, rot=2); im = ink.behind(im, clean, m); word(im, (840, 1370), "after every job", "pismo", 124, YEL, 700, stroke=9, rot=8); badge(im, 180, 560, 140, RED, (("WHAT'S", "plakat", .40), ("INSIDE?", "plakat", .40)), spikes=18, rot=8)
+    d = ImageDraw.Draw(im); d.polygon([(0, 1500), (W, 1450), (W, H), (0, H)], fill=INK); d.line([(0, 1500), (W, 1450)], fill=YEL, width=14); word(im, (600, 1600), "The driver has no idea either.", "plakat", 104, YEL, 1080, rot=1); word(im, (600, 1722), "complaints: ask the previous driver", "maszyna", 52, CREAM, 1060); return paper(im, 111, .5)
 
 
 def wypadek():
@@ -456,23 +436,18 @@ def wypadek():
         x = 330 + i * 270; d.rounded_rectangle([x - 122, 580, x + 122, 880], 16, fill=(70, 70, 74)); d.rounded_rectangle([x - 108, 594, x + 108, 866], 10, fill=(246, 243, 232)); word(im, (x, 734), c if i == 2 else "", "wojsko", 270, RED if i == 2 else INK); d.line([(x - 108, 730), (x + 108, 730)], fill=(120, 116, 110), width=5)
         for s in (-1, 1):
             d.rounded_rectangle([x + s * 110 - 12, 706, x + s * 110 + 12, 754], 4, fill=(150, 150, 150), outline=INK, width=3)
-    word(im, (600, 955), "RECORD: UNTIL LUNCH", "szablon", 88, INK, 960); a = art("wypadek", width=940, levels=5); d.polygon([(78, 1590), (W - 78, 1540), (W - 78, 1640), (78, 1640)], fill=(160, 152, 140)); d.ellipse([170, 1540, 1060, 1610], fill=(136, 128, 118)); put(im, a, 600, 1580 - a.height / 2)
-    word(im, (880, 1115), "THUD!", "komiks", 130, RED, rot=-12, stroke=8, ink=CREAM); d.rounded_rectangle([78, 1620, W - 78, H - 78], 26, fill=INK); word(im, (600, 1672), "Zenek, stop counting out loud.", "pedzel", 66, YEL, 960)
+    word(im, (600, 955), "RECORD: UNTIL LUNCH", "szablon", 88, INK, 960); q, _ = ink.scene("wypadek", (60, 44, 80), (255, 240, 206), sat=1.05); q = q.crop((60, 560, W - 60, 560 + 1080 * 620 // 1044)).resize((W - 156, 620), Image.LANCZOS); im.paste(q, (78, 1010)); d.line([(78, 1010), (W - 78, 1010)], fill=INK, width=8)
+    title(im, (300, 1130), "THUD!", "komiks", 170, (255, 110, 70), RED, None, 10, INK, rot=10, stroke=7, ink=CREAM); d.rounded_rectangle([78, 1620, W - 78, H - 78], 26, fill=INK); word(im, (600, 1672), "Zenek, stop counting out loud.", "pedzel", 66, YEL, 960)
     return paper(im, 121, 1.2, metal=True)
 
 
 def szef():
-    im = base((190, 44, 36), (130, 22, 26)); rays(im, 600, 900, 24, (216, 70, 48)); d = ImageDraw.Draw(im)
-    a = art("szef", width=1120, duo=((40, 14, 20), (250, 222, 176)), levels=5, line=9, ink=(34, 10, 16)); put(im, a, 600, 1420 - a.height / 2 + 30, halo=CREAM, w=10)
-    word(im, (600, 190), "BOSS IS WATCHING", "plakat", 210, CREAM, 1080, shadow=(70, 10, 16), off=(9, 10))
-    d.polygon([(0, 1360), (W, 1420), (W, H), (0, H)], fill=(34, 14, 20)); d.line([(0, 1374), (W, 1434)], fill=YEL, width=9)
-    word(im, (600, 1510), "Even from the yacht.", "pismo", 128, YEL, 1040, rot=-2.6); word(im, (600, 1660), "MOSTLY THE REGISTER", "wysoki", 130, CREAM, 1000); frame(im, 32, 9, CREAM)
-    return paper(im, 131, edge=(236, 214, 190))
+    bg = base((120, 14, 24), (214, 60, 40)); bg = ink.beams(bg, 600, 760, 22, (255, 130, 80), 0, math.tau, k=.6, width=.06); im, m = ink.scene("szef", bg=bg, duo=((44, 10, 22), (252, 226, 184)), levels=5, ink=(30, 8, 16), hatch=.7, gain=1.1); clean = im; im = clean.copy(); title(im, (600, 175), "BOSS IS", "plakat", 230, CREAM, (246, 206, 150), 1100, 18, (60, 6, 16)); im = ink.behind(im, clean, m)
+    im = ink.fade(im, 1240, 1400, (34, 10, 20), .95); title(im, (600, 1400), "WATCHING", "plakat", 290, YEL, ORANGE, 1110, 20, (120, 20, 20)); word(im, (600, 1590), "Even from the yacht.", "pismo", 134, CREAM, 1040); word(im, (600, 1715), "MOSTLY THE REGISTER", "wysoki", 110, YEL, 1000); frame(im, 30, 8, (246, 206, 150)); return paper(im, 131, .8, edge=(236, 214, 190))
 
 
 def kalendarz():
-    im = base((250, 244, 230)); d = ImageDraw.Draw(im); g = base((236, 150, 128), (250, 214, 168)).resize((W - 100, 860)); im.paste(g, (50, 120)); rays(im, 600, 640, 20, (246, 186, 150), box=(50, 120, W - 50, 980), alpha=150); d.rectangle([50, 860, W - 50, 980], fill=(176, 104, 84)); d.line([(50, 858), (W - 50, 858)], fill=CREAM, width=6)
-    d.ellipse([170, 880, 1030, 950], fill=(136, 74, 62)); a = art("miss", width=960); put(im, a, 600, 930 - a.height / 2, halo=CREAM, w=7)
+    im = base((250, 244, 230)); d = ImageDraw.Draw(im); g, _ = ink.scene("miss", (120, 40, 80), (255, 236, 210), sat=1.1); g = g.crop((0, 640, W, 640 + 1200 * 860 // 1100)).resize((W - 100, 860), Image.LANCZOS); im.paste(g, (50, 120)); d.rectangle([50, 120, W - 50, 980], outline=CREAM, width=6)
     d.polygon([(50, 160), (430, 160), (390, 214), (430, 268), (50, 268)], fill=RED); word(im, (222, 214), "Miss July", "pismo", 72, CREAM); word(im, (830, 210), "Pink Brenda", "pismo", 104, (120, 30, 44), 560); word(im, (850, 296), "3 seats, beech legs, likes ground floors", "maszyna", 34, (120, 30, 44), 540)
     d.rectangle([0, 0, W, 84], fill=(70, 74, 84))
     for i in range(17):
@@ -492,22 +467,33 @@ def kalendarz():
 
 
 def taniec():
-    im = base((250, 228, 196)); d = ImageDraw.Draw(im)
-    for i in range(12):
-        d.polygon([(i * 200 - 600, 0), (i * 200 - 500, 0), (i * 200 - 100, H), (i * 200 - 200, H)], fill=(246, 208, 176))
-    d.ellipse([150, 470, 1050, 1370], fill=(222, 84, 96)); d.ellipse([190, 510, 1010, 1330], outline=CREAM, width=7); dots(im, (230, 940, 970, 1260), (196, 56, 76), 28)
-    d.ellipse([260, 1330, 960, 1410], fill=(150, 40, 60)); a = art("taniec", height=860); put(im, a, 610, 1385 - a.height / 2, halo=CREAM, w=10)
-    for x, y, k, c in ((170, 620, 1.2, NAVY), (1040, 700, 1.0, NAVY), (130, 1120, .8, RED), (1090, 1080, 1.1, RED), (960, 520, .8, NAVY)):
-        d.ellipse([x - 34 * k, y - 22 * k, x + 22 * k, y + 22 * k], fill=c); d.rectangle([x + 12 * k, y - 130 * k, x + 22 * k, y], fill=c); d.polygon([(x + 12 * k, y - 130 * k), (x + 70 * k, y - 96 * k), (x + 70 * k, y - 60 * k), (x + 12 * k, y - 96 * k)], fill=c)
-    word(im, (600, 160), "DANCE LESSONS", "kino", 170, (150, 30, 56), 1060); word(im, (600, 340), "with a Fridge", "pismo", 200, NAVY, 960, shadow=(246, 180, 120), off=(7, 8), rot=2)
-    d.rectangle([0, 1440, W, H - 170], fill=NAVY); word(im, (600, 1535), "She leads. You don't argue.", "gruby", 72, CREAM, 1080)
+    bg = base((70, 16, 60), (190, 40, 80)); d = ImageDraw.Draw(bg)
+    for i in range(13):                                                 # kurtyna
+        x = i * 100; c = (130, 20, 50) if i % 2 else (168, 32, 62); d.rectangle([x, 0, x + 100, 1300], fill=c); d.rectangle([x + 70, 0, x + 100, 1300], fill=tuple(int(v * .7) for v in c))
+    bg = ink.glow(bg, 600, 820, 460, 460, (255, 220, 150), .75); d = ImageDraw.Draw(bg); d.ellipse([150, 380, 1050, 1280], outline=(255, 214, 130), width=12); d.ellipse([186, 416, 1014, 1244], fill=(250, 196, 120)); im, m = ink.scene("taniec", (90, 20, 80), (255, 240, 200), bg=bg, sat=1.12); d = ImageDraw.Draw(im)
+    for x, y, k, c in ((150, 620, 1.7, YEL), (1060, 700, 1.4, YEL), (110, 1050, 1.2, CREAM), (1110, 1060, 1.5, CREAM), (930, 500, 1.1, CREAM)):
+        for q, e in ((INK, 7), (c, 0)):
+            d.ellipse([x - 34 * k - e, y - 22 * k - e, x + 22 * k + e, y + 22 * k + e], fill=q); d.rectangle([x + 12 * k - e, y - 130 * k - e, x + 22 * k + e, y], fill=q); d.polygon([(x + 12 * k - e, y - 130 * k - e), (x + 70 * k + e, y - 96 * k - e), (x + 70 * k + e, y - 60 * k + e), (x + 12 * k - e, y - 96 * k + e)], fill=q)
+    clean = im; im = clean.copy(); title(im, (600, 160), "DANCE LESSONS", "kino", 210, (255, 236, 170), (230, 160, 80), 1110, 10, (80, 10, 50), stroke=7); title(im, (600, 345), "with a Fridge", "pismo", 230, CREAM, (255, 200, 190), 1040, 14, (130, 20, 60), rot=2, stroke=9); im = ink.behind(im, clean, m); d = ImageDraw.Draw(im)
+    d.rectangle([0, 1450, W, H - 170], fill=(48, 12, 44)); d.rectangle([0, 1450, W, 1464], fill=(255, 214, 130)); word(im, (600, 1545), "She leads. You don't argue.", "gruby", 86, YEL, 1080)
     for i in range(8):                                                  # paski do oderwania
         x = i * 150; d.rectangle([x, H - 170, x + 150, H], fill=(255, 250, 236)); d.line([(x, H - 170), (x, H)], fill=(130, 120, 110), width=5)
         if i in (2, 5):
             d.rectangle([x + 4, H - 164 + (i % 3) * 10, x + 150, H], fill=(120, 96, 76))
         else:
             word(im, (x + 75, H - 100), "Zenek", "pedzel", 52, INK); word(im, (x + 75, H - 50), "knock 2x", "maszyna", 28, RED)
-    return paper(im, 153, .8)
+    return paper(im, 153, .5)
+
+
+def klub(k):
+    """Dwa plakaty do klubu (pole 392 x 484 w atlasie klub) -> plakaty/klub_<k>.jpg."""
+    if k == 0:
+        im, m = ink.scene("techno", (40, 14, 100), (255, 226, 250), sat=1.25); im = ink.beams(im, 200, 300, 3, (255, 80, 200), .7, 1.5, k=.7, width=.07); im = ink.beams(im, 1000, 300, 3, (70, 220, 255), 1.65, 2.45, k=.7, width=.07, seed=3); clean = im; im = clean.copy()
+        title(im, (600, 480), "TECHNO", "wojsko", 340, (255, 240, 110), (255, 120, 170), 1060, 24, (110, 16, 120), stroke=12); im = ink.behind(im, clean, m); im = ink.fade(im, 1330, 1480, (26, 10, 48), .97); word(im, (600, 1500), "FOR DIVORCED DADS", "wysoki", 170, CREAM, 1080); word(im, (600, 1640), "ends at 10 pm sharp", "pismo", 120, YEL, 1040)
+    else:
+        im, m = ink.scene("ostatnia", (80, 20, 60), (255, 236, 180), sat=1.2); im = ink.beams(im, 600, 1050, 20, (255, 190, 90), 0, math.tau, k=.35, width=.05); clean = im; im = clean.copy()
+        title(im, (600, 430), "THE LAST", "plakat", 230, CREAM, (255, 214, 150), 1060, 16, (110, 20, 30)); title(im, (600, 650), "NIGHT", "plakat", 320, YEL, ORANGE, 1060, 22, (110, 20, 30)); im = ink.behind(im, clean, m); im = ink.fade(im, 1430, 1570, (60, 14, 30), .96); word(im, (600, 1610), "(again)", "pedzel", 190, CREAM)
+    im = im.crop((0, 250, W, 250 + W * 484 // 392)); return paper(im, 300 + k, .6)
 
 
 LIST = [pracownik, film, urlop, disco, chrapanie, zmywanie, pierogi, zdjecie, kask, nogi, dostawa, wypadek, szef, kalendarz, taniec]
@@ -647,15 +633,25 @@ SIEDZIBA = {
 
 
 def _one(i):
+    im = own(f"plakaty_{i}", (800, 1200))
+    if im:
+        return np.asarray(im.convert("RGB"))
     return np.asarray(LIST[i]().resize((800, 1200), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.2, 60, 2)))
 
 
 def _sign(k):
+    im = own(f"{k[0]}_{k[1]}", (983, 655))
+    if im:
+        return k, np.asarray(im.convert("RGB"))
     return k, np.asarray({"sklep": SKLEP, "ekipa": EKIPA, "siedziba": SIEDZIBA}[k[0]][k[1]]().resize((983, 655), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.2, 50, 2)))
 
 
 def main():
     from multiprocessing import Pool
+    if sys.argv[1:] == ["klub"]:
+        for k in (0, 1):
+            klub(k).resize((784, 968), Image.LANCZOS).save(ART / f"klub_{k}.jpg", quality=92)
+        return
     keys = [("sklep", i) for i in SKLEP] + [("ekipa", i) for i in EKIPA] + [("siedziba", i) for i in SIEDZIBA]
     with Pool(4) as p:
         cells = p.map(_one, range(len(LIST)), 1)

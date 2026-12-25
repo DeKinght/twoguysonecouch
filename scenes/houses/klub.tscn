@@ -5,14 +5,30 @@
 [ext_resource type="PackedScene" path="res://assets/models/zlecenia/klub.glb" id="3"]
 [ext_resource type="Script" path="res://scripts/interact/door.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/levels/static_prop.gd" id="5"]
-[ext_resource type="PackedScene" path="res://nowe_assety/toilet.glb" id="6"]
-[ext_resource type="PackedScene" path="res://nowe_assety/sink_pedestal.glb" id="7"]
-[ext_resource type="Script" path="res://scripts/houses/house_toy.gd" id="8"]
-[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_guzik.glb" id="9"]
-[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_dzwon.glb" id="10"]
-[ext_resource type="Script" path="res://scripts/houses/item_slot.gd" id="11"]
+[ext_resource type="PackedScene" path="res://assets/models/meble/rek_klub_szatnia.glb" id="6"]
+[ext_resource type="PackedScene" path="res://assets/models/meble/rek_klub_znalezione.glb" id="7"]
+[ext_resource type="PackedScene" path="res://assets/models/meble/rek_klub_rodeo.glb" id="8"]
+[ext_resource type="PackedScene" path="res://assets/models/meble/rek_klub_skrzynki.glb" id="9"]
+[ext_resource type="PackedScene" path="res://assets/models/meble/rek_klub_dymiarka.glb" id="10"]
+[ext_resource type="PackedScene" path="res://assets/models/meble/rek_klub_combo.glb" id="11"]
+[ext_resource type="PackedScene" path="res://assets/models/meble/rek_klub_bar.glb" id="12"]
+[ext_resource type="PackedScene" path="res://assets/models/meble/rek_klub_flaszki.glb" id="13"]
+[ext_resource type="PackedScene" path="res://assets/models/meble/rek_klub_zal.glb" id="14"]
+[ext_resource type="PackedScene" path="res://assets/models/meble/rek_klub_suszarka.glb" id="15"]
+[ext_resource type="PackedScene" path="res://assets/models/meble/rek_klub_bimber.glb" id="16"]
+[ext_resource type="PackedScene" path="res://nowe_assety/toilet.glb" id="17"]
+[ext_resource type="PackedScene" path="res://nowe_assety/sink_pedestal.glb" id="18"]
+[ext_resource type="PackedScene" path="res://assets/models/meble/rek_klub_zaplecze.glb" id="19"]
+[ext_resource type="PackedScene" path="res://assets/models/meble/rek_klub_stojak.glb" id="20"]
+[ext_resource type="Script" path="res://scripts/houses/house_toy.gd" id="21"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_rodeo.glb" id="22"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_guzik.glb" id="23"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_dzwon.glb" id="24"]
+[ext_resource type="Script" path="res://scripts/houses/item_slot.gd" id="25"]
 [ext_resource type="Script" path="res://scripts/houses/slip_zone.gd" id="slip"]
 [ext_resource type="Script" path="res://scripts/houses/disco_lights.gd" id="disco"]
+[ext_resource type="Script" path="res://scripts/houses/dance_floor.gd" id="floor"]
+[ext_resource type="Script" path="res://scripts/houses/club_guest.gd" id="guest"]
 
 [sub_resource type="BoxShape3D" id="b0"]
 size = Vector3(0.92, 3.68, 0.06)
@@ -135,63 +151,87 @@ size = Vector3(17.8, 0.2, 7.2)
 size = Vector3(17.8, 0.1, 7.2)
 
 [sub_resource type="BoxShape3D" id="b40"]
-size = Vector3(0.05, 2.08, 1.35)
+size = Vector3(0.41, 0.98, 0.96)
 
 [sub_resource type="BoxShape3D" id="b41"]
-size = Vector3(0.05, 2.08, 1.35)
+size = Vector3(0.72, 0.34, 0.44)
 
 [sub_resource type="BoxShape3D" id="b42"]
-size = Vector3(4.1, 0.16, 1.45)
+size = Vector3(1.04, 0.3, 1.04)
 
 [sub_resource type="BoxShape3D" id="b43"]
-size = Vector3(0.12, 0.95, 0.12)
+size = Vector3(0.72, 0.65, 0.52)
 
 [sub_resource type="BoxShape3D" id="b44"]
-size = Vector3(0.12, 0.95, 0.12)
+size = Vector3(0.6, 0.38, 0.4)
 
 [sub_resource type="BoxShape3D" id="b45"]
-size = Vector3(0.12, 0.95, 0.12)
+size = Vector3(0.36, 0.28, 0.46)
 
 [sub_resource type="BoxShape3D" id="b46"]
 size = Vector3(0.64, 1.08, 3.15)
 
 [sub_resource type="BoxShape3D" id="b47"]
-size = Vector3(0.34, 2.6, 3.17)
+size = Vector3(0.34, 2.7, 3.17)
 
 [sub_resource type="BoxShape3D" id="b48"]
-size = Vector3(2.11, 2, 0.46)
+size = Vector3(0.44, 0.92, 0.44)
 
 [sub_resource type="BoxShape3D" id="b49"]
-size = Vector3(0.26, 0.6, 0.36)
+size = Vector3(0.38, 0.72, 0.38)
 
 [sub_resource type="BoxShape3D" id="b50"]
-size = Vector3(0.62, 1.05, 0.32)
+size = Vector3(0.05, 2.08, 1.35)
 
 [sub_resource type="BoxShape3D" id="b51"]
-size = Vector3(1.2, 10.9, 0.28)
+size = Vector3(0.05, 2.08, 1.35)
 
 [sub_resource type="BoxShape3D" id="b52"]
-size = Vector3(1.6, 0.12, 0.28)
+size = Vector3(4.1, 0.16, 1.45)
 
 [sub_resource type="BoxShape3D" id="b53"]
-size = Vector3(1.6, 8.38, 0.28)
+size = Vector3(0.12, 0.95, 0.12)
 
 [sub_resource type="BoxShape3D" id="b54"]
-size = Vector3(15.1, 10.9, 0.28)
+size = Vector3(0.12, 0.95, 0.12)
 
 [sub_resource type="BoxShape3D" id="b55"]
-size = Vector3(17.9, 10.9, 0.28)
+size = Vector3(0.12, 0.95, 0.12)
 
 [sub_resource type="BoxShape3D" id="b56"]
-size = Vector3(0.28, 10.9, 7.3)
+size = Vector3(2.11, 2, 0.46)
 
 [sub_resource type="BoxShape3D" id="b57"]
-size = Vector3(0.28, 10.9, 7.3)
+size = Vector3(0.3, 0.64, 0.38)
 
 [sub_resource type="BoxShape3D" id="b58"]
-size = Vector3(1.8, 0.1, 0.5181)
+size = Vector3(0.62, 1.05, 0.32)
 
 [sub_resource type="BoxShape3D" id="b59"]
+size = Vector3(1.2, 10.9, 0.28)
+
+[sub_resource type="BoxShape3D" id="b60"]
+size = Vector3(1.6, 0.12, 0.28)
+
+[sub_resource type="BoxShape3D" id="b61"]
+size = Vector3(1.6, 8.38, 0.28)
+
+[sub_resource type="BoxShape3D" id="b62"]
+size = Vector3(15.1, 10.9, 0.28)
+
+[sub_resource type="BoxShape3D" id="b63"]
+size = Vector3(17.9, 10.9, 0.28)
+
+[sub_resource type="BoxShape3D" id="b64"]
+size = Vector3(0.28, 10.9, 7.3)
+
+[sub_resource type="BoxShape3D" id="b65"]
+size = Vector3(0.28, 10.9, 7.3)
+
+[sub_resource type="BoxShape3D" id="b66"]
+size = Vector3(1.8, 0.1, 0.5181)
+
+[sub_resource type="BoxShape3D" id="b67"]
 size = Vector3(17.34, 3.78, 6.74)
 
 [node name="Klub" type="Node3D" unique_id=797324383]
@@ -375,28 +415,28 @@ shape = SubResource("b38")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.85, 0.8)
 shape = SubResource("b39")
 
-[node name="Kabina1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1037962619]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.42, 1.16, 3.495)
+[node name="Szatnia1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=620582613]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.765, 0.61, -1.16)
 shape = SubResource("b40")
 
-[node name="Kabina2" type="CollisionShape3D" parent="Shell/Sciany" unique_id=618093761]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.28, 1.16, 3.495)
+[node name="Znalezione1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=910295418]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.02, 0.29, 0.22)
 shape = SubResource("b41")
 
-[node name="Podium1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1368084994]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0.2, 3.445)
+[node name="Rodeo1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1276835661]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.27, 0.27, 0.98)
 shape = SubResource("b42")
 
-[node name="Slupek1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1545246944]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.02, 0.595, 2.12)
+[node name="Rodeo2" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1427351287]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.27, 0.745, 0.98)
 shape = SubResource("b43")
 
-[node name="Slupek2" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1158924634]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.95, 0.595, 2.02)
+[node name="Skrzynki1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=428786573]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0.47, 3.9)
 shape = SubResource("b44")
 
-[node name="Slupek3" type="CollisionShape3D" parent="Shell/Sciany" unique_id=840235468]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.88, 0.595, 2.12)
+[node name="Dymiarka1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=2044983325]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.62, 0.42, 3.03)
 shape = SubResource("b45")
 
 [node name="Bar1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=602798192]
@@ -404,52 +444,84 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.75, 0.66, -0.995)
 shape = SubResource("b46")
 
 [node name="PolkiBar1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1971785303]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 1.42, -0.985)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 1.47, -0.985)
 shape = SubResource("b47")
+
+[node name="Bimber1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=2097050726]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.98, 0.58, 1.93)
+shape = SubResource("b48")
+
+[node name="Bimber2" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1710695900]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 0.48, 1.93)
+shape = SubResource("b49")
+
+[node name="Kabina1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1037962619]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.42, 1.16, 3.495)
+shape = SubResource("b50")
+
+[node name="Kabina2" type="CollisionShape3D" parent="Shell/Sciany" unique_id=618093761]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.28, 1.16, 3.495)
+shape = SubResource("b51")
+
+[node name="Podium1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1368084994]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0.2, 3.445)
+shape = SubResource("b52")
+
+[node name="Slupek1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1545246944]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.02, 0.595, 2.12)
+shape = SubResource("b53")
+
+[node name="Slupek2" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1158924634]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.95, 0.595, 2.02)
+shape = SubResource("b54")
+
+[node name="Slupek3" type="CollisionShape3D" parent="Shell/Sciany" unique_id=840235468]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.88, 0.595, 2.12)
+shape = SubResource("b55")
 
 [node name="RegalZaplecze1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1472079530]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.585, 1.12, 3.94)
-shape = SubResource("b48")
+shape = SubResource("b56")
 
 [node name="Stojak1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=560105490]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.98, 0.42, -1.05)
-shape = SubResource("b49")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.98, 0.44, -1.05)
+shape = SubResource("b57")
 
 [node name="Zabawka1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1584014317]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.72, 1.395, -2.41)
-shape = SubResource("b50")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.52, 1.895, -2.41)
+shape = SubResource("b58")
 
 [node name="Mur1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1621222282]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.35, 5.45, -2.71)
-shape = SubResource("b51")
+shape = SubResource("b59")
 
 [node name="Mur2" type="CollisionShape3D" parent="Shell/Sciany" unique_id=2041098800]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.95, 0.06, -2.71)
-shape = SubResource("b52")
+shape = SubResource("b60")
 
 [node name="Mur3" type="CollisionShape3D" parent="Shell/Sciany" unique_id=246383270]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.95, 6.71, -2.71)
-shape = SubResource("b53")
+shape = SubResource("b61")
 
 [node name="Mur4" type="CollisionShape3D" parent="Shell/Sciany" unique_id=281745157]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 5.45, -2.71)
-shape = SubResource("b54")
+shape = SubResource("b62")
 
 [node name="Mur5" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1741432723]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.45, 4.31)
-shape = SubResource("b55")
+shape = SubResource("b63")
 
 [node name="Mur6" type="CollisionShape3D" parent="Shell/Sciany" unique_id=2126870057]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.81, 5.45, 0.8)
-shape = SubResource("b56")
+shape = SubResource("b64")
 
 [node name="Mur7" type="CollisionShape3D" parent="Shell/Sciany" unique_id=163727039]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.81, 5.45, 0.8)
-shape = SubResource("b57")
+shape = SubResource("b65")
 
 [node name="PodjazdRampa1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=568743345]
 transform = Transform3D(1, 0, 0, 0, 0.97281, 0.23162, 0, -0.23162, 0.97281, -6.95, 0.01136, -3.09042)
-shape = SubResource("b58")
+shape = SubResource("b66")
 
 [node name="Wejscie" type="Node3D" parent="Shell" unique_id=1929353718]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -7.7, 0.135, -2.68)
@@ -474,6 +546,13 @@ open_rotation = Vector3(0, 1.7104, 0)
 panel_size = Vector3(0.14, 2.438, 1.594)
 panel_offset = Vector3(0, 1.219, 0.797)
 panel_model = "res://assets/models/zlecenia/drzwi_zaplecze.glb"
+
+[node name="LampaDidzej" type="OmniLight3D" parent="Shell" unique_id=48496915]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 2.47, 3.35)
+light_color = Color(0.6, 0.85, 1, 1)
+light_energy = 0.8
+omni_range = 2.2
+omni_attenuation = 1.1
 
 [node name="LampaParkiet" type="OmniLight3D" parent="Shell" unique_id=1997763252]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 3, 0.4)
@@ -531,80 +610,239 @@ light_energy = 1.2
 omni_range = 4.6
 omni_attenuation = 1.1
 
+[node name="RekKlubSzatnia" type="StaticBody3D" parent="Shell" unique_id=589594774]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("5")
+model = ExtResource("6")
+model_scale = 1
+collide = false
+
+[node name="RekKlubZnalezione" type="StaticBody3D" parent="Shell" unique_id=1430905322]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("5")
+model = ExtResource("7")
+model_scale = 1
+collide = false
+
+[node name="RekKlubRodeo" type="StaticBody3D" parent="Shell" unique_id=1335067188]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("5")
+model = ExtResource("8")
+model_scale = 1
+collide = false
+
+[node name="RekKlubSkrzynki" type="StaticBody3D" parent="Shell" unique_id=907472007]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("5")
+model = ExtResource("9")
+model_scale = 1
+collide = false
+
+[node name="RekKlubDymiarka" type="StaticBody3D" parent="Shell" unique_id=1805887768]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("5")
+model = ExtResource("10")
+model_scale = 1
+collide = false
+
+[node name="RekKlubCombo" type="StaticBody3D" parent="Shell" unique_id=1384354126]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("5")
+model = ExtResource("11")
+model_scale = 1
+collide = false
+
+[node name="RekKlubBar" type="StaticBody3D" parent="Shell" unique_id=182766468]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("5")
+model = ExtResource("12")
+model_scale = 1
+collide = false
+
+[node name="RekKlubFlaszki" type="StaticBody3D" parent="Shell" unique_id=2035813340]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("5")
+model = ExtResource("13")
+model_scale = 1
+collide = false
+
+[node name="RekKlubZal" type="StaticBody3D" parent="Shell" unique_id=1658717231]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("5")
+model = ExtResource("14")
+model_scale = 1
+collide = false
+
+[node name="RekKlubSuszarka" type="StaticBody3D" parent="Shell" unique_id=1155626471]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("5")
+model = ExtResource("15")
+model_scale = 1
+collide = false
+
+[node name="RekKlubBimber" type="StaticBody3D" parent="Shell" unique_id=1137499668]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("5")
+model = ExtResource("16")
+model_scale = 1
+collide = false
+
 [node name="Sedes1" type="StaticBody3D" parent="Shell" unique_id=990061301]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -8.02, 0.52446, 3.8)
 script = ExtResource("5")
-model = ExtResource("6")
+model = ExtResource("17")
 model_scale = 0.85
 
 [node name="Sedes2" type="StaticBody3D" parent="Shell" unique_id=571110223]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.85, 0.52446, 3.8)
 script = ExtResource("5")
-model = ExtResource("6")
+model = ExtResource("17")
 model_scale = 0.85
 
 [node name="UmywalkaKlub" type="StaticBody3D" parent="Shell" unique_id=1466675330]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -5.53, 0.57157, 1.75)
 script = ExtResource("5")
-model = ExtResource("7")
+model = ExtResource("18")
 model_scale = 0.95
 
+[node name="RekKlubZaplecze" type="StaticBody3D" parent="Shell" unique_id=1731821444]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("5")
+model = ExtResource("19")
+model_scale = 1
+collide = false
+
+[node name="RekKlubStojak" type="StaticBody3D" parent="Shell" unique_id=925608174]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("5")
+model = ExtResource("20")
+model_scale = 1
+collide = false
+
 [node name="Zabawka1" type="StaticBody3D" parent="Shell" unique_id=1994056168]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -8.02, 0.54, 3.8)
-script = ExtResource("8")
-kind = "spluczka"
-size = Vector3(0.42, 0.75, 0.62)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -7.74, 1.17, -1.46)
+script = ExtResource("21")
+kind = "dzwon"
+size = Vector3(0.16, 0.18, 0.16)
+say = PackedStringArray("Szatniarz wyszedł w 2009. Razem z happy hour.", "Ding. Płaszcz nie odpowiedział.", "Numerek 47. Płaszcza numer 47 nie ma. Nigdy nie było.", "Pięć dolarów za płaszcz, dziesięć za żal.")
 
 [node name="Zabawka2" type="StaticBody3D" parent="Shell" unique_id=1876144210]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.85, 0.54, 3.8)
-script = ExtResource("8")
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.02, 0.54, 0.19)
+script = ExtResource("21")
+kind = "znalezione"
+size = Vector3(0.74, 0.5, 0.46)
+
+[node name="Zabawka3" type="StaticBody3D" parent="Shell" unique_id=416579780]
+transform = Transform3D(0.5, 0, 0.86603, 0, 1, 0, -0.86603, 0, 0.5, -8.22, 1.07, -2.12)
+script = ExtResource("21")
+kind = "bramkarz"
+size = Vector3(0.8, 1.45, 0.7)
+
+[node name="Zabawka4" type="StaticBody3D" parent="Shell" unique_id=112203111]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.27, 0.5, 0.98)
+script = ExtResource("21")
+kind = "rodeo"
+size = Vector3(1.25, 0.72, 0.8)
+model = ExtResource("22")
+
+[node name="Zabawka5" type="StaticBody3D" parent="Shell" unique_id=1907828209]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.1, 1.48, 3.85)
+script = ExtResource("21")
+kind = "didzej"
+size = Vector3(0.7, 1, 0.5)
+
+[node name="Zabawka6" type="StaticBody3D" parent="Shell" unique_id=1757312075]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.62, 0.46, 2.98)
+script = ExtResource("21")
+kind = "dymiarka"
+size = Vector3(0.42, 0.42, 0.52)
+
+[node name="Zabawka7" type="StaticBody3D" parent="Shell" unique_id=532235485]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.75, 1.07, 1.65)
+script = ExtResource("21")
+kind = "mark"
+size = Vector3(0.8, 1.5, 0.8)
+
+[node name="Zabawka8" type="StaticBody3D" parent="Shell" unique_id=252074316]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 6.72, 1.4, -0.6)
+script = ExtResource("21")
+kind = "drink"
+size = Vector3(0.95, 0.42, 0.62)
+
+[node name="Zabawka9" type="StaticBody3D" parent="Shell" unique_id=2013358554]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -8.55, 1.56, 1.86)
+script = ExtResource("21")
+kind = "zal"
+size = Vector3(0.64, 0.9, 0.26)
+
+[node name="Zabawka10" type="StaticBody3D" parent="Shell" unique_id=1526493066]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -5.36, 1.29, 2.52)
+script = ExtResource("21")
+kind = "suszarka"
+size = Vector3(0.34, 0.46, 0.24)
+
+[node name="Zabawka11" type="StaticBody3D" parent="Shell" unique_id=771448604]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.62, 0.67, 2)
+script = ExtResource("21")
+kind = "bimber"
+size = Vector3(0.6, 0.8, 0.46)
+
+[node name="Zabawka12" type="StaticBody3D" parent="Shell" unique_id=888278694]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -8.02, 0.54, 3.8)
+script = ExtResource("21")
 kind = "spluczka"
 size = Vector3(0.42, 0.75, 0.62)
 
-[node name="Zabawka3" type="StaticBody3D" parent="Shell" unique_id=416579780]
+[node name="Zabawka13" type="StaticBody3D" parent="Shell" unique_id=1140145712]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.85, 0.54, 3.8)
+script = ExtResource("21")
+kind = "spluczka"
+size = Vector3(0.42, 0.75, 0.62)
+
+[node name="Zabawka14" type="StaticBody3D" parent="Shell" unique_id=1569827731]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -5.29, 1.22, 0.1)
-script = ExtResource("8")
+script = ExtResource("21")
 kind = "swiatlo"
 size = Vector3(0.22, 0.24, 0.1)
 lamps = PackedStringArray("LampaHol")
 
-[node name="Zabawka4" type="StaticBody3D" parent="Shell" unique_id=112203111]
+[node name="Zabawka15" type="StaticBody3D" parent="Shell" unique_id=714513157]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.05, 1.22, 0.64)
-script = ExtResource("8")
+script = ExtResource("21")
 kind = "swiatlo"
 size = Vector3(0.22, 0.24, 0.1)
 lamps = PackedStringArray("LampaToaleta")
 
-[node name="Zabawka5" type="StaticBody3D" parent="Shell" unique_id=1907828209]
+[node name="Zabawka16" type="StaticBody3D" parent="Shell" unique_id=866110143]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 4.99, 1.22, 3.75)
-script = ExtResource("8")
+script = ExtResource("21")
 kind = "swiatlo"
 size = Vector3(0.22, 0.24, 0.1)
 lamps = PackedStringArray("LampaZaplecze")
 
-[node name="Zabawka6" type="StaticBody3D" parent="Shell" unique_id=1757312075]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.72, 1.395, -2.27)
-script = ExtResource("8")
+[node name="Zabawka17" type="StaticBody3D" parent="Shell" unique_id=1150876201]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.52, 1.895, -2.27)
+script = ExtResource("21")
 kind = "bandyta"
 size = Vector3(0.62, 1.05, 0.2)
 
-[node name="Zabawka7" type="StaticBody3D" parent="Shell" unique_id=532235485]
+[node name="Zabawka18" type="StaticBody3D" parent="Shell" unique_id=1411901368]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.09, 1.55, -2.515)
-script = ExtResource("8")
+script = ExtResource("21")
 kind = "konfetti"
 size = Vector3(0.26, 0.26, 0.2)
-model = ExtResource("9")
+model = ExtResource("23")
 
-[node name="Zabawka8" type="StaticBody3D" parent="Shell" unique_id=252074316]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.38, 2.17, -2.43)
-script = ExtResource("8")
+[node name="Zabawka19" type="StaticBody3D" parent="Shell" unique_id=589354798]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.44, 2.17, -2.43)
+script = ExtResource("21")
 kind = "dzwon"
 size = Vector3(0.4, 0.7, 0.4)
-model = ExtResource("10")
+model = ExtResource("24")
 
-[node name="Zabawka9" type="StaticBody3D" parent="Shell" unique_id=2013358554]
+[node name="Zabawka20" type="StaticBody3D" parent="Shell" unique_id=1909537865]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -5.34, 1.44, 1.22)
-script = ExtResource("8")
+script = ExtResource("21")
 kind = "suszarka"
 size = Vector3(0.3, 0.24, 0.2)
 
@@ -640,11 +878,34 @@ fall_chance = 2.2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 3.48, 0.4)
 script = ExtResource("disco")
 
+[node name="Parkiet" type="Node3D" parent="Shell" unique_id=71540021]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 0.1262, 0.35)
+script = ExtResource("floor")
+screen = Vector3(-0.8, 3.21, -0.55)
+
+[node name="Bramkarz" type="Node3D" parent="Shell" unique_id=71540030]
+transform = Transform3D(-0.5, 0, -0.866, 0, 1, 0, 0.866, 0, -0.5, -8.22, 0.12, -2.12)
+script = ExtResource("guest")
+role = "bramkarz"
+key = 4
+
+[node name="Didzej" type="Node3D" parent="Shell" unique_id=71540031]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0.1, 0.66, 3.88)
+script = ExtResource("guest")
+role = "didzej"
+key = 5
+
+[node name="Mark" type="Node3D" parent="Shell" unique_id=71540032]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -2.75, 0.126, 1.65)
+script = ExtResource("guest")
+role = "mark"
+key = 6
+
 [node name="DeliveryZone" type="Area3D" parent="." unique_id=167755093]
 
 [node name="Ksztalt1" type="CollisionShape3D" parent="DeliveryZone" unique_id=617065376]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.91, 0.8)
-shape = SubResource("b59")
+shape = SubResource("b67")
 
 [node name="Layouts" type="Node3D" parent="." unique_id=1637127931]
 
@@ -654,111 +915,111 @@ shape = SubResource("b59")
 
 [node name="KonsolaDJ" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=541533061]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.1, 0.28, 3.3)
-script = ExtResource("11")
+script = ExtResource("25")
 kind = "m_konsola_dj"
 
 [node name="KolumnaL" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1108510309]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2.42, 0.12, 3.83)
-script = ExtResource("11")
+script = ExtResource("25")
 kind = "m_kolumna"
 
 [node name="KolumnaP" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1444141610]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.62, 0.12, 3.83)
-script = ExtResource("11")
+script = ExtResource("25")
 kind = "m_kolumna"
 
 [node name="Kula" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1916515247]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1.62, 0.28, 3.25)
-script = ExtResource("11")
+script = ExtResource("25")
 kind = "m_kula_disco"
 
 [node name="LozaVip" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1472682339]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -3.95, 0.12, 3.59)
-script = ExtResource("11")
+script = ExtResource("25")
 kind = "m_loza"
 
 [node name="Loza2" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1231130606]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.35, 0.12, -1.99)
-script = ExtResource("11")
+script = ExtResource("25")
 kind = "m_loza"
 
 [node name="SzafaGrajaca" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1163314341]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 0.12, -2.2)
-script = ExtResource("11")
+script = ExtResource("25")
 kind = "m_szafa_grajaca"
 
 [node name="Fliper" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1744564862]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 0.12, -1.81)
-script = ExtResource("11")
+script = ExtResource("25")
 kind = "m_fliper"
 
 [node name="Bilard" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1877424042]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3, 0.12, 0.75)
-script = ExtResource("11")
+script = ExtResource("25")
 kind = "m_bilard"
 
 [node name="Pilkarzyki" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=53488529]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.05, 0.12, -1.89)
-script = ExtResource("11")
+script = ExtResource("25")
 kind = "m_pilkarzyki"
 
 [node name="Stolek0" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=401473512]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 5.98, 0.12, -2.05)
-script = ExtResource("11")
+script = ExtResource("25")
 kind = "m_hoker_barowy"
 
 [node name="Stolek1" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1626001278]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 5.98, 0.12, -1.35)
-script = ExtResource("11")
+script = ExtResource("25")
 kind = "m_hoker_barowy"
 
 [node name="Stolek2" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=2044960452]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 5.98, 0.12, -0.65)
-script = ExtResource("11")
+script = ExtResource("25")
 kind = "m_hoker_barowy"
 
 [node name="Stolek3" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=249867858]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 5.98, 0.12, 0.1)
-script = ExtResource("11")
+script = ExtResource("25")
 kind = "m_hoker_barowy"
 
 [node name="NeonLajk" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1779097780]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 4.05, 0.12, 3.88)
-script = ExtResource("11")
+script = ExtResource("25")
 kind = "m_neon"
 
 [node name="Pufa" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=265063355]
 transform = Transform3D(0.86603, 0, -0.5, 0, 1, 0, 0.5, 0, 0.86603, -6.08, 0.12, -1.82)
-script = ExtResource("11")
+script = ExtResource("25")
 kind = "m_pufa"
 
 [node name="Beczka1" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=691710456]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.3, 0.12, 2.05)
-script = ExtResource("11")
+script = ExtResource("25")
 kind = "m_beczka"
 
 [node name="Beczka2" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=808712258]
-transform = Transform3D(0.76604, 0, 0.64279, 0, 1, 0, -0.64279, 0, 0.76604, 7.72, 0.12, 2.02)
-script = ExtResource("11")
+transform = Transform3D(0.76604, 0, 0.64279, 0, 1, 0, -0.64279, 0, 0.76604, 8.32, 0.12, 2.54)
+script = ExtResource("25")
 kind = "m_beczka"
 
 [node name="Beczka3" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1194641620]
 transform = Transform3D(0.17365, 0, 0.98481, 0, 1, 0, -0.98481, 0, 0.17365, 5.35, 0.12, 3.8)
-script = ExtResource("11")
+script = ExtResource("25")
 kind = "m_beczka"
 
 [node name="Beczka4" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1498439031]
 transform = Transform3D(0.98481, 0, 0.17365, 0, 1, 0, -0.17365, 0, 0.98481, 5.88, 0.12, 3.75)
-script = ExtResource("11")
+script = ExtResource("25")
 kind = "m_beczka"
 
 [node name="Karton" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1292560790]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.25, 0.12, 2.95)
-script = ExtResource("11")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.24, 0.12, 3.2)
+script = ExtResource("25")
 kind = "pudlo"
 only_models = PackedStringArray("box_taped")
 
 [node name="Gasnica" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=97612827]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.45, 0.12, 0.28)
-script = ExtResource("11")
+script = ExtResource("25")
 kind = "gasnica"

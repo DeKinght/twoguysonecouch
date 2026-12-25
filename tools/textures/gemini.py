@@ -1,4 +1,4 @@
-"""Półautomat do tekstur z darmowej aplikacji Gemini (lista: TEKSTURY_GEMINI.md).
+"""Półautomat do tekstur z darmowej aplikacji Gemini (listy: tekstury/*.md).
 
 Kopiuje kolejny prompt do schowka, czeka na obraz w folderze Pobrane, zapisuje go pod właściwą nazwą
 w nowe_assety/gemini/ i przechodzi dalej. Zrobione pliki pomija, więc można przerwać i wrócić później.
@@ -26,7 +26,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-LIST = ROOT / "TEKSTURY_GEMINI.md"
+LISTS = sorted((ROOT / "tekstury").glob("0*.md"))   # grupy z dalszych plików mają numer pliku z przodu: 2A, 3A
 OUT = ROOT / "nowe_assety" / "gemini"
 REJECTED = OUT / "odrzucone"
 ORDER = "ABECFGHDI"
@@ -36,15 +36,15 @@ HELP = "[P] pomiń   [C] cofnij poprzedni   [K] kopiuj prompt jeszcze raz   [Q] 
 
 def load():
     """[{group, nr, file, use, ratio, prompt}] z pliku listy."""
-    text = LIST.read_text(encoding="utf-8").replace("\r\n", "\n")
     out, group = [], ""
     pat = re.compile(r"^## ([A-Z])\. [^\n]*$|^### (\d+)\. `([^`]+)` - ([^\n]*) \((\d+:\d+)\)\n+```text\n(.*?)\n```", re.M | re.S)
-    for m in pat.finditer(text):
-        if m[1]:
-            group = m[1]
-        else:
+    for no, path in enumerate(LISTS, 1):
+        for m in pat.finditer(path.read_text(encoding="utf-8").replace("\r\n", "\n")):
+            if m[1]:
+                group = (str(no) if no > 1 else "") + m[1]
+                continue
             out.append({"group": group, "nr": int(m[2]), "file": m[3], "use": m[4], "ratio": m[5], "prompt": m[6]})
-    return sorted(out, key=lambda t: (ORDER.find(t["group"]) % 99, t["nr"]))
+    return sorted(out, key=lambda t: (len(t["group"]), ORDER.find(t["group"]) % 99, t["group"], t["nr"]))
 
 
 def downloads():
@@ -150,7 +150,7 @@ def wait(folder, seen, item):
 
 
 def status(items):
-    for g in ORDER:
+    for g in dict.fromkeys(t["group"] for t in items):
         rows = [t for t in items if t["group"] == g]
         if rows:
             done = [t for t in rows if (OUT / t["file"]).exists()]
@@ -168,7 +168,7 @@ def main():
     a = ap.parse_args()
     items = load()
     if not items:
-        sys.exit(f"Nie znalazłem promptów w {LIST}")
+        sys.exit(f"Nie znalazłem promptów w {ROOT / 'tekstury'}")
     bad = set(a.grupy) - {t["group"] for t in items}
     if bad:
         sys.exit("Nie ma takiej grupy: " + ", ".join(sorted(bad)))

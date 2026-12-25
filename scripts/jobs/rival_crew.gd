@@ -22,7 +22,7 @@ enum { OFF, WAIT, DRIVE, OPEN, WORK, BOARD, ESCAPE }
 const ID_BASE: int = 2_000_000
 const MATES: int = 2
 ## Kto pracuje u konkurencji: rodzaj postaci -> waga (bez babci i turysty).
-const STAFF: Dictionary = {"kark": 3.0, "ziomek": 3.0, "grubas": 2.0, "boss": 1.5, "nerd": 1.0, "taryfiarz": 1.5, "tonya": 1.0}
+const STAFF: Dictionary = {"kark": 3.0, "ziomek": 3.0, "grubas": 2.0, "boss": 1.5, "nerd": 1.0, "taryfiarz": 1.5, "tonya": 1.0, "wazniak": 0.8}
 
 ## Od wejścia graczy na miejsce do wyjazdu busa konkurencji [s].
 const DELAY := Vector2(45.0, 100.0)

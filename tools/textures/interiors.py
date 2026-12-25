@@ -3,7 +3,7 @@
     python tools/textures/interiors.py      potem import w Godocie
 
 Wzory są rysowane kodem i łączą się na brzegach. Gdy w nowe_assety/gemini/ leży <nazwa>.png (prompty:
-TEKSTURY_ZLECENIA.md), obraz zastępuje rysowany wzór. Siatka z walkin.py ma UV w metrach, a materiał
+tekstury/02_zlecenia.md), obraz zastępuje rysowany wzór. Siatka z walkin.py ma UV w metrach, a materiał
 powtarza teksturę co `size` metrów.
 """
 import sys
@@ -558,6 +558,10 @@ MATS |= {
     "sciana_grafit": ("tynk_gladki", (.34, .36, .38), None, 0), "sciana_miod": ("tynk_gladki", (.94, .74, .36), None, 0),
     "sciana_czarna": ("tynk_gladki", (.13, .12, .16), None, 0), "sciana_sliwka": ("tynk_gladki", (.34, .16, .36), None, 0), "tk_fiolet": ("tkanina", (.42, .20, .52), None, 0),
     "guma": ("farba", (.22, .2, .19), .95, 0),
+    "futro_tygrys": ("tkanina", (.96, .52, .16), .95, 0), "futro_pasy": ("tkanina", (.20, .15, .14), .95, 0), "mamut": ("tkanina", (.86, .54, .33), .95, 0), "mamut_ciemny": ("tkanina", (.64, .37, .24), .95, 0), "mamut_jasny": ("tkanina", (1.0, .72, .46), .95, 0), "mamut_roz": ("farba", (.93, .60, .52), .9, 0), "kosc": ("farba", (.97, .92, .78), .5, 0), "piasek": ("farba", (.95, .80, .52), .95, 0), "tasma_srebrna": ("farba", (.70, .73, .76), .42, 0),
+    "szynka": ("farba", (.80, .36, .27), .45, 0), "szynka_dymiona": ("farba", (.62, .27, .15), .45, 0), "salami": ("farba", (.80, .68, .60), .85, 0),
+    "panel_lod": ("farba", (.86, .95, 1.0), .55, 0), "epoksyd": ("farba", (.56, .66, .72), .35, 0), "sufit_hala": ("farba", (.84, .90, .94), .8, 0),
+    "ryba_grzbiet": ("farba", (.20, .32, .46), .35, 0), "ryba_bok": ("farba", (.52, .66, .74), .32, 0), "ryba_brzuch": ("farba", (.90, .93, .92), .35, 0),
 }
 
 
@@ -590,6 +594,7 @@ def save_mats():
           "abazur": "cull_mode = 2\nalbedo_color = Color(0.90, 0.80, 0.64, 1)\nroughness = 0.9\nemission_enabled = true\nemission = Color(0.85, 0.55, 0.28, 1)\nemission_energy_multiplier = 0.35\n",
           "lustro": "albedo_color = Color(0.62, 0.70, 0.74, 1)\nroughness = 0.08\nmetallic = 0.35\n",
           "slad_po_obrazie": "transparency = 1\nalbedo_color = Color(1, 0.99, 0.95, 0.30)\nroughness = 0.9\n"}
+    sp["bryla_lodu"] = "transparency = 1\nalbedo_color = Color(0.62, 0.86, 0.97, 0.20)\nroughness = 0.05\nmetallic_specular = 0.9\nrim_enabled = true\nrim = 0.6\n"; sp["folia_stretch"] = "transparency = 1\nalbedo_color = Color(0.86, 0.94, 1, 0.14)\nroughness = 0.12\nmetallic_specular = 0.9\n"
     for name, body in sp.items():
         (MAT / f"{name}.tres").write_text(head + f'[resource]\nresource_name = "{name}"\n' + body, encoding="utf8", newline="\n")
     for name in ATLASES:
@@ -597,7 +602,16 @@ def save_mats():
             f'[resource]\nresource_name = "{name}"\ntransparency = 2\nalpha_scissor_threshold = 0.5\nalbedo_texture = ExtResource("1")\nroughness = 0.8\n', encoding="utf8", newline="\n")
 
 
-ATLASES = ["naklejki", "klatka", "blok", "mikro", "startup", "galeria", "klub", "port", "fabryka", "chlodnia", "zlom", "pogrzeb", "silownia", "zoolog", "dwor", "sprzet", "sklep", "ekipa", "siedziba", "firma", "plakaty", "drobiazgi", "wlamanie"]
+# powierzchnie, które mają dziś sam kolor: gdy obraz pojawi się w SRC, podane materiały biorą go z zachowaniem koloru (tekstury/03_nowe.md, grupa A)
+OPTIONAL = {"tasma_srebrna": (.3, .4, .42, ("tasma_srebrna",)), "piasek": (.5, .5, .95, ("piasek",)), "lod_sciana": (2.4, .4, .5, ("panel_lod",)), "posadzka_farba": (3.0, .3, .5, ("epoksyd",)), "beton_sufit": (3.0, .4, .95, ("sufit_hala",)), "futro": (.5, 1.0, .95, ("mamut", "mamut_ciemny", "mamut_jasny")),
+            "luska": (.4, .4, .4, ("ryba_grzbiet", "ryba_bok", "ryba_brzuch")), "wedlina": (.35, .3, .5, ("mieso", "szynka", "szynka_dymiona")), "karton_fala": (.8, .4, .95, ("karton",)), "guma_opona": (.4, .6, .9, ("guma",))}
+for _n, (_s, _r, _k, _m) in OPTIONAL.items():
+    if (SRC / f"{_n}.png").exists():
+        TEX[_n] = (_s, None, _r, _k)
+        for _q in _m:
+            MATS[_q] = (_n,) + tuple(MATS[_q][1:])
+
+ATLASES = ["naklejki", "klatka", "blok", "mikro", "mikro2", "startup", "startup2", "galeria", "galeria2", "klub", "klub2", "silownia2", "willa", "pogrzeb2", "port", "port2", "fabryka", "chlodnia", "zlom", "pogrzeb", "silownia", "zoolog", "dwor", "sprzet", "sklep", "ekipa", "siedziba", "firma", "plakaty", "drobiazgi", "wlamanie"]
 
 
 def main():

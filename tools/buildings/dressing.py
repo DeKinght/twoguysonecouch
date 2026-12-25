@@ -11,6 +11,7 @@ import sys
 
 import dresskit as K
 import fittings as F
+from geo import Facade
 from geo import V
 
 WALLS = {("z", 1): "n", ("z", -1): "s", ("x", 1): "w", ("x", -1): "e"}
@@ -79,6 +80,7 @@ def medals(g, f, w, h):
 
 def mirror_big(g, f, w, h, fr="@bl_czarna"):
     F.rb(f, -w / 2, w / 2, 0, h, 0, .025, fr, .008); f.quad(-w / 2 + .03, w / 2 - .03, .03, h - .03, .027, "@lustro")
+    import gymkit; gymkit.glare(g, f, -w / 2 + .03, w / 2 - .03, .03, h - .03, .029)
 
 
 def slot_machine(g, f, w, h):
@@ -165,6 +167,14 @@ def models(Walk, out):
     for y in (-1.38, -.60):
         F.lathe(g, (0, y, 0), (0, 1, 0), [(.187, 0), (.190, .01), (.190, .05), (.187, .06)], "@bl_czarna", 24)
     f.o = V(0, -1.12, 0); K.cell(g, f, .26, .26, "silownia", 4, .192); save(g)
+    import cold
+    from rek import _build
+    import club, grave, gymkit, nothing, villa
+    for nm, fn in (("zab_oko", nothing.eyeball), ("zab_pralka", nothing.drum), ("zab_kowadlo", nothing.anvil), ("zab_rodeo", club.rodeo_couch), ("zab_sluchawki", club.headphones), ("zab_szef", gymkit.boss_base), ("zab_gruszka", gymkit.speedball), ("zab_szafka", gymkit.rattle_door), ("zab_krazek", gymkit.puck), ("zab_mlot", gymkit.mallet), ("zab_platki", villa.cereal), ("zab_deska", villa.board), ("zab_krzak", villa.fan_bush), ("zab_robot", villa.robot), ("zab_reka", grave.ghoul_hand), ("zab_wieko", grave.lid), ("zab_karawan", grave.hearse_kit), ("zab_piszczalka", lambda g: grave.pipe(g, "zloto")), ("zab_piszczalka_b", lambda g: grave.pipe(g, "stal"))):
+        g = _build().M(nm); fn(g); g.scale_uv(); g.write(f"{out}/{nm}.glb")
+    import stapl; g = _build().M("zab_zszywacz"); P = stapl.frame((0, 0, 0), -90, .74, 13); stapl.stapler_arm(g, P, "bl_czerwona", 24, False, 4); g.scale_uv(); g.write(f"{out}/zab_zszywacz.glb")          # jak tuńczyk: potem paint.py
+    g = _build().M("zab_tunczyk"); cold.tuna(g, (0, 0, 0), 1.05); g.scale_uv(); g.write(f"{out}/zab_tunczyk.glb")          # potem: paint.py <plik>
+    #                 # mrożony tuńczyk na haku, zawias w (0, 0, 0)
     g, f = new("kolo")                                           # koło fortuny, środek w (0, 0, 0), przód +Z
     P = ("@bl_czerwona", "@zolty", "@bl_niebieska", "@bl_biala", "@tk_fiolet", "@pomarancz", "@bl_mieta", "@bl_roz"); R = .42
     F.lathe(g, (0, 0, 0), (0, 0, 1), [(R, 0), (R + .025, .01), (R + .025, .03), (R, .035)], "@zloto", 32)
@@ -233,7 +243,7 @@ def silownia(d):
     e.put(K.hooks, 1.0, .9, 1.0, .35, .12, hang=("tk_biel", "tk_roz", "tk_zielen"), wood="@bl_czarna"); s.put(K.screen, 1.1, .65, 2.5, 4.2, .10, must=False, img=5)
     for x, z, y in ((2.9, 1.55, 12), (3.4, -1.95, -6)):
         K.rug(d, 0, x, z, .95, 1.75, 7, y)
-    lw = d.w(1, "w"); lw.put(K.hooks, 1.3, .95, .95, -1.6, .12, hang=("tk_biel", "tk_granat", None, "tk_oliwka")); d.w(1, "n").put(K.wall_clock, .4, .4, 1.9, -2.6, must=False, at=(5, 55)); d.w(1, "e").put(K.shelf, 1.0, .35, 1.55, 2.4, .22, things=(K.SPRAY, K.TIN, K.CUP, K.MUG)); K.rug(d, 1, -3.4, .45, 1.6, 1.6, 12)
+    lw = d.w(1, "w"); lw.put(K.hooks, 1.3, .95, .95, -1.6, .12, hang=("tk_biel", "tk_granat", None, "tk_oliwka")); d.w(1, "n").put(K.wall_clock, .4, .4, 1.9, -2.6, must=False, at=(5, 55)); d.w(1, "e").put(K.shelf, 1.0, .35, 1.55, 2.4, .22, things=(K.SPRAY, K.TIN, K.CUP, K.MUG))
     toy_on(d.w(1, "e"), "waga", K.sign, .4, .4, 1.4, 3.4, .03, (.5, 1.2, .5), must=False, img=6, atlas="silownia")
     for q in ("n", "s"):
         d.w(2, q).put(K.shelf, .8, .3, 1.35, None, .22, things=(K.SPRAY, K.BOTTLE), wood="@bl_biala", must=False)
@@ -269,9 +279,11 @@ def galeria(d):
     if d.plan is None and q:
         e = next(u for u in d.walls(1) if u.key == d.reserved[d.turn - 1][0])
     if q:                                                       # banan przyklejony taśmą
-        f = e.f(q[0], q[1] - e.y0); F.sweep(d.g, [f.P(-.11, .10, .03), f.P(-.03, .17, .035), f.P(.08, .24, .03)], .024, "@zolty", 9, .08); f.quad(-.03, .03, .03, .31, .061, "@tasma")
+        f = e.f(q[0], q[1] - e.y0); import nothing as N0; T_ = N0.K; sp = [(-.125, .205, .022, .006), (-.100, .150, .026, .019), (-.045, .112, .028, .025), (.030, .108, .028, .025), (.092, .142, .026, .019), (.125, .190, .022, .008)]
+        T_.tube(d.g, [f.P(*q[:3]) for q in sp], [q[3] for q in sp], "zolty", 16, 6); T_.tube(d.g, [f.P(.125, .190, .022), f.P(.138, .222, .022)], [.008, .006], "tk_oliwka", 10, 3); T_.lathe(d.g, f.P(-.127, .210, .022), [(0, 0), (.007, .002), (.006, .010), (0, .012)], "drewno_ciemne", 9, 2)
+        T_.tape_over(d.g, f.P, sp, (-.004, .118), 1.22, .150, .052, "tasma_srebrna", .0012)
         e.put(K.sign, .22, .22, 1.02, q[0] + .32, must=False, img=2, atlas="galeria")
-    W = [d.w(2, q) for q in "nsew"]; W[1].put(K.neon, 1.2, 1.2, 1.9, 7.4, .10, shape="usta", must=False); W[2].put(K.neon, 1.3, 1.3, 2.0, 3.0, .10, shape="blyskawica", must=False); W[3].put(K.neon, 1.0, 1.0, 2.1, 1.6, .10, shape="serce", must=False); W[0].put(K.picture, 1.2, 1.2, 1.3, 6.3, must=False, img=12, fr="@neon"); K.rug(d, 2, 6.2, .7, 3.0, 2.4, 5, 8)
+    W = [d.w(2, q) for q in "nsew"]; W[0].put(K.neon, 1.0, 1.0, 2.1, 4.25 - .0, .10, shape="usta", must=False); W[2].put(K.neon, 1.3, 1.3, 2.0, 3.0, .10, shape="blyskawica", must=False); W[3].put(K.neon, 1.0, 1.0, 2.1, 1.6, .10, shape="serce", must=False); W[0].put(K.picture, 1.2, 1.2, 1.3, 6.3, must=False, img=12, fr="@neon"); K.rug(d, 2, 6.2, .7, 3.0, 2.4, 5, 8)
     r = [d.w(0, q) for q in "nsew"]; r[1].put(K.picture, 1.0, 1.0, 1.7, -7.0, must=False, img=4, fr="@bl_biala", mat="@papier"); r[0].put(K.shelves, 1.2, .9, 1.3, -7.8, .22, must=False, things=(K.BUDDHA, K.books(4), K.VASE2, K.cat_fig("@bl_czarna")), wood="@bl_biala"); r[3].put(K.hooks, 1.0, .95, .95, None, .12, must=False, hang=("tk_szary", "tk_bordo", None), wood="@bl_biala"); K.rug(d, 0, -6.2, -1.0, 2.2, 1.4, 14)
     d.g.toy("ksiega", -7.35, 1.30, .15, 0, (.5, .4, .4), None, (), None)
     m = d.w(3, "s"); m.put(K.pegboard, 1.2, .8, 1.2, None, must=False); d.w(3, "w").put(K.corkboard, .9, .7, 1.3, None, must=False, notes=(3, 8, 7, 15), atlas="galeria"); d.w(4, "w").put(K.picture, .5, .5, 1.6, None, must=False, img=9)
@@ -279,9 +291,9 @@ def galeria(d):
 
 def startup(d):
     n, s, e, w = (d.w(0, q) for q in "nsew")
-    any(toy_on(W, "kolo", wheel_stand, q, q, 1.35, None, .12, None, "zab_kolo", .05, must=False) for q in (.92, .8) for W in (s, w, e, n, d.w(2, "e"), d.w(2, "s")))
+    any(toy_on(W, "kolo", wheel_stand, q, q, 1.35, None, .12, None, "zab_kolo", .05, must=False) for q in (.92, .8) for W in (d.w(2, "w"), s, e, n))
     toy_on(n, "gong_sukcesu", nothing, .3, .6, 1.5, 1.0, .2, (.45, .7, .4), "zab_dzwon", .14, must=False, at=(0, .55))
-    w.put(K.neon, .9, 1.1, 1.8, -1.8, .10, shape="rakieta", back="@bl_czarna", must=False); n.put(K.poster, .8, .8, 1.5, 4.5, must=False, img=4); s.put(K.poster, .8, .8, 1.6, -1.0, must=False, img=5); w.put(K.corkboard, 1.2, .9, 1.25, None, must=False, notes=(2, 3, 8, 13, 15, 7))
+    d.w(5, "w").put(K.neon, .8, 1.0, 1.75, 1.95, .10, shape="rakieta", back="@bl_czarna", must=False); n.put(K.poster, .8, .8, 1.5, 4.5, must=False, img=4); s.put(K.poster, .8, .8, 1.6, -1.0, must=False, img=5); w.put(K.corkboard, 1.2, .9, 1.25, None, must=False, notes=(2, 3, 8, 13, 15, 7))
     K.bunting(d, (-2.7, 3.2, -2.3), (3.0, 3.25, 1.1), ("@tk_fiolet", "@zolty", "@bl_roz")); K.bunting(d, (8.5, 3.2, -2.3), (3.0, 3.25, 1.1), ("@tk_fiolet", "@zolty", "@bl_roz"))
     for x, z, y, sl in ((-2.5, .95, 2.75, "@tk_fiolet"), (-2.35, 1.05, 2.45, "@zolty"), (8.35, 1.0, 2.8, "@bl_roz"), (8.2, .85, 2.5, "@tk_fiolet")):
         K.balloon(d, x, y, z, sl, .9)
@@ -290,18 +302,19 @@ def startup(d):
     c = [d.w(2, q) for q in "nsew"]; c[1].put(K.neon, .9, .9, 1.9, 1.9, .10, shape="serce", back="@bl_czarna", must=False); c[1].put(K.shelf, 1.2, .35, 1.7, .5, .22, must=False, things=(K.plant, K.BUDDHA, K.books(4), K.CANDLE)); c[3].put(K.poster, .7, .7, 1.5, None, must=False, img=12); K.rug(d, 2, 1.7, 2.75, 1.6, 1.6, 2); [K.hanging_plant(d, x, 3.45, 3.9, 1.3, h) for x, h in ((-2.3, .4), (2.85, .55))]
     p = [d.w(3, q) for q in "nsew"]; toy_on(p[1], "niszczarka", nothing, .4, .3, .5, -7.6, .3, must=False) if False else None
     p[3].put(K.picture, 1.1, 1.1, 1.4, None, must=False, img=5, fr="@zloto", b=.09); p[1].put(K.shelf, 1.1, .35, 1.7, -4.2, .22, must=False, things=(K.CUP, K.photo(5), K.CUP, K.GLOBE), wood="@drewno_mahon"); toy_on(p[0], "tajny_guzik", alarm_box, .22, .22, 1.2, -5.9, .12, None, "zab_guzik", .05, must=False); K.papers(d, 3, -5.6, -.4, 12, 1.5, 12)
-    k = [d.w(4, q) for q in "nsew"]; k[3].put(K.shelves, 1.0, .8, 1.35, None, .22, must=False, things=(K.MUG, K.TIN, K.MUG, K.JAR)); k[1].put(K.poster, .5, .5, 1.5, None, must=False, img=12); K.rug(d, 4, -4.7, 2.6, 1.5, .9, 3)
+    k = [d.w(4, q) for q in "nsew"]; k[3].put(K.shelves, 1.0, .8, 1.35, None, .22, must=False, things=(K.MUG, K.TIN, K.MUG, K.JAR)); k[1].put(K.poster, .5, .5, 1.5, None, must=False, img=12); K.rug(d, 4, -5.62, 2.72, 1.15, .8, 3)
     d.w(5, "w").put(K.poster, .55, .55, 1.5, None, must=False, img=4)
 
 
 def magazyn(d):
     n, s, e, w = (d.w(0, q) for q in "nsew")
     s.put(K.poster, 1.1, 1.1, 1.5, 1.0, must=False, img=6); s.put(K.poster, .9, .9, 1.5, 3.0, must=False, img=7); s.put(K.neon, 1.2, 1.2, 3.2, -1.0, .12, shape="kotwica", must=False); s.put(K.pegboard, 1.7, 1.0, 1.25, -2.2, .08, must=False); e.put(K.fusebox, .6, .7, 1.3, None, .1, must=False); n.put(K.hooks, 1.4, 1.0, .95, 2.0, .12, must=False, hang=("zolty", "tk_granat", "zolty", None), wood="@stal")
-    toy_on(n, "syrena", rope_pull, .16, 1.1, 1.25, 4.4, .14, (.3, 1.2, .35), None, .10, must=False)
+    toy_on(n, "syrena", rope_pull, .16, 1.1, 1.25, 6.7, .14, (.3, 1.2, .35), None, .10, must=False)
     toy_on(s, "dzwon", nothing, .3, .6, 1.6, 4.4, .2, (.45, .8, .4), "zab_dzwon", .16, must=False, at=(0, .55))
     toy_on(e, "wajcha", lever_box, .2, .36, 1.2, None, .12, (.3, .6, .3), "zab_dzwignia", .075, must=False)
-    K.pipe(d, s, 4.3, -5.0, 8.5, .07, "@bl_niebieska"); K.pipe(d, n, 4.45, -5.0, 8.5, .05, "@bl_czerwona", wheel=False); K.vent(d.g, e.f(3.2, 3.2), .9, .6)
-    for x in (-3.4, 1.2, 5.8):
+    d.g.toy("klakson_wozek", 4.05, 1.20, -1.90, 0, (.70, .42, .95)); d.g.toy("karty", -4.02, .86, .86, 0, (.95, .35, .95)); d.g.toy("nie_tygrys", -1.98, .80, -1.70, 0, (.95, .75, .22)); d.g.toy("niszczarka", -8.20, .52, -.02, 180, (.5, .5, .4)); d.g.toy("kaczka", 5.50, .14, .60, 0, (.36, .32, .36))
+    K.pipe(d, s, 4.3, -2.6, 8.5, .07, "@bl_niebieska"); K.pipe(d, n, 4.45, -5.0, 8.5, .05, "@bl_czerwona", wheel=False); K.vent(d.g, e.f(3.2, 3.2), .9, .6)
+    for x in (-1.6, 1.8, 5.2):
         K.bulbs(d, (x, 4.55, -2.5), (x, 4.55, 4.1), .35, .55)
     b = [d.w(1, q) for q in "nsew"]; b[2].put(K.corkboard, 1.2, .85, 1.3, None, must=False, notes=(("port", 1), ("port", 7), ("port", 14), ("plansze", 6), ("port", 5), ("port", 2)), string=True); b[3].put(K.shelf, 1.0, .35, 1.65, None, .22, must=False, things=(K.radio, K.MUG, K.BOTTLE)); b[1].put(K.poster, .6, .6, 1.45, -7.8, must=False, img=7); b[0].put(K.wall_clock, .36, .36, 1.9, -5.9, must=False, at=(3, 0)); K.rug(d, 1, -7.0, -1.1, 1.8, 1.4, 0, 4); K.windows(d, 1, "bl_biala", "zaluzja")
     toy_on(b[3], "telefon", phone_wall, .24, .34, 1.2, -.3, .16, must=False)
@@ -346,7 +359,7 @@ def sklep_zoologiczny(d):
 
 def dom_pogrzebowy(d):
     n, s, e, w = (d.w(0, q) for q in "nsew")
-    K.panels(d, 0, "@listwa_biala", 1.35, 3.1, 1.0, walls="nse"); toy_on(n, "organy", organ, 1.5, 2.3, .02, -1.0, .30, (1.4, .9, .5), None, .25, at=(0, .8), must=False) or toy_on(s, "organy", organ, 1.4, 2.2, .02, None, .30, (1.4, .9, .5), None, .25, at=(0, .8), must=False)
+    K.panels(d, 0, "@listwa_biala", 1.35, 3.1, 1.0, walls="nse")
     s.put(K.picture, .8, .8, 1.5, -.4, must=False, img=13, atlas="plansze", fr="@zloto"); [s.put(K.sconce, .2, .42, 1.75, x, .22, must=False) for x in (-5.6, -2.4)]; [n.put(K.sconce, .2, .42, 1.75, x, .22, must=False) for x in (-5.6, -2.4)]
     toy_on(e, "ksiega", book_table, .55, .12, 1.0, None, .34, (.6, .3, .4), None, .2, must=False)
     v = [d.w(1, q) for q in "nsew"]; K.panels(d, 1, "@zloto", .25, 1.05, .8); v[2].put(K.picture, .9, .9, 1.45, None, must=False, img=13, atlas="plansze", fr="@zloto"); v[1].put(K.sconce, .2, .42, 1.8, 3.4, .22, must=False); v[1].put(K.sconce, .2, .42, 1.8, 7.4, .22, must=False); K.windows(d, 1, "tk_fiolet", rod="@zloto"); K.rug(d, 1, 5.4, -.7, 3.6, 2.0, 13); toy_on(v[1], "dzwonek_trumna", nothing, .3, .6, 1.5, 6.4, .2, (.45, .8, .4), "zab_dzwon", .14, must=False, at=(0, .55))
@@ -472,13 +485,14 @@ def more_silownia(d):
     for W, b in ((e, .32), (s, .22), (n, -.22)):
         z = 2.9 if b > 0 else 4.6; up = lambda q, b=b, z=z: (lambda a: z + q + b * a)
         K.mural(d, W, [(up(0), up(.42), "@bl_czerwona"), (up(.50), up(.72), "@zolty"), (up(.80), up(.90), "@bl_czarna")])
-    K.rings(d, 2.2, 2.55, .55, 5.70); d.g.toy("prysznic", -8.30, 1.75, -1.6, 90, (.6, 1.2, .7)); d.g.toy("prysznic", -8.30, 1.75, 0, 90, (.6, 1.2, .7)); d.g.toy("prysznic", -8.30, 1.75, 1.6, 90, (.6, 1.2, .7))
+    K.rings(d, 1.9, 2.55, .45, 5.70); d.g.toy("prysznic", -8.30, 1.75, -1.6, 90, (.6, 1.2, .7)); d.g.toy("prysznic", -8.30, 1.75, 0, 90, (.6, 1.2, .7)); d.g.toy("prysznic", -8.30, 1.75, 1.6, 90, (.6, 1.2, .7))
     for r in (3,):
         W = d.w(r, "s"); K.mural(d, W, [(flat(1.20), flat(1.32), "@zolty"), (flat(1.36), flat(1.42), "@bl_czarna")])
-    b = d.w(2, "e"); b.put(K.hooks, 1.2, .95, .95, 3.0, .12, must=False, hang=("tk_biel", "tk_zielen", "tk_biel", "tk_roz"), wood="@bl_biala"); K.rug(d, 2, -7.0, .4, 1.1, 2.6, 12); K.mural(d, d.w(2, "w"), [(wave(2.22, .06, .35), wave(2.34, .06, .35), "@tk_zielen")])
+    b = d.w(2, "e"); b.put(K.hooks, 1.2, .95, .95, 3.0, .12, must=False, hang=("tk_biel", "tk_zielen", "tk_biel", "tk_roz"), wood="@bl_biala"); K.mural(d, d.w(2, "w"), [(wave(2.22, .06, .35), wave(2.34, .06, .35), "@tk_zielen")])
 
 
 def more_klub(d):
+    z = [d.w(4, q) for q in "nsew"]; z[0].put(K.corkboard, .9, .7, 1.35, None, must=False, notes=(6, 10, 12, 4), atlas="klub"); z[3].put(K.poster, .7, .7, 1.45, None, must=False, img=8); z[2].put(K.shelf, .9, .35, 1.75, None, .22, must=False, things=(K.TIN, K.MUG, K.JAR)); d.w(1, "s").put(K.sign, .5, .5, 1.75, -5.75, must=False, img=10, atlas="klub")
     for q, k in (("n", 5), ("s", 6), ("w", 5), ("e", 5)):
         K.splats(d, d.w(1, q), k, seed=k)
     K.splats(d, d.w(2, "n"), 5, seed=3, y=(.5, 2.6)); K.splats(d, d.w(2, "s"), 5, seed=9, y=(.5, 2.6)); K.splats(d, d.w(0, "e"), 3, seed=4)
@@ -500,10 +514,23 @@ def more_startup(d):
 
 
 def crate_net(g, x, y, z):
-    """Ładunek w siatce na haku."""
-    r = random.Random(int(x * 50)); g.soft_hexa([[[V(x + a, y - .75 + b, z + c) for c in (-.28, .28)] for b in (0, .5)] for a in (-.34, .34)], "@drewno_jasne", b=.02)
-    for a in (-.34, 0, .34):
-        F.sweep(g, [V(x, y, z), V(x + a, y - .24, z - .30), V(x + a, y - .77, z - .30), V(x + a, y - .77, z + .30), V(x + a, y - .24, z + .30), V(x, y, z)], .010, "@sznur", 5, .03)
+    """Zbita z desek skrzynia w pasach na haku; z boku wystaje macka albo słoma."""
+    r = random.Random(int(x * 50)); hx = lambda a, b, c, d_, e, f, sl, k=.008: g.soft_hexa([[[V(x + p, y - .78 + q, z + w) for w in (e, f)] for q in (c, d_)] for p in (a, b)], sl, b=k)
+    hx(-.33, .33, .03, .49, -.25, .25, "@czarny", .004)
+    for i in range(4):
+        c, e = .02 + i * .122, .02 + (i + 1) * .122 - .010
+        for q in (-1, 1):
+            hx(-.35, .35, c, e, *sorted((q * .250, q * (.272 + r.uniform(0, .005)))), "@drewno_jasne"); hx(*sorted((q * .330, q * (.352 + r.uniform(0, .005)))), c, e, -.25, .25, "@drewno_jasne")
+        for k in (0, 1):
+            hx(-.35, .35, (-.005, .495)[k], (.018, .520)[k], -.268 + i * .135, -.268 + (i + 1) * .135 - .010, "@drewno_jasne")
+    for p in (-1, 1):
+        for q in (-1, 1):
+            hx(*sorted((p * .27, p * .362)), .0, .51, *sorted((q * .270, q * .294)), "@drewno_ciemne")
+            for v in (.08, .20, .32, .44):
+                g.ball(x + p * .316, y - .78 + v, z + q * .295, .010, .010, .006, "stal", 8, 5)
+    for a in (-.17, .17):
+        F.sweep(g, [V(x, y, z), V(x + a, y - .235, z - .305), V(x + a, y - .795, z - .305), V(x + a, y - .795, z + .305), V(x + a, y - .235, z + .305), V(x, y, z)], .012, "@sznur", 6, .03)
+    f = Facade(g, V(x, y - .78, z + .280), V(0, 0, 1), 1, 0, 1, "@papier"); g.decal_on(f, 0, .11, .30, .30, (14, 11, 10)[int(abs(x) * 3) % 3], .04, .006, "port2")
 
 
 def big_fish(g, x, y, z):
@@ -528,13 +555,19 @@ def kettle(g, x, y, z):
 
 def more_magazyn(d):
     n, s, e, w = (d.w(0, q) for q in "nsew")
-    K.overhead(d, (-4.4, 1.5), (8.4, 1.5), 4.15, (crate_net, big_fish, barrel_can, big_fish), 2.1, .45)
+    for q in "nsew":
+        K.mural(d, d.w(0, q), [(flat(0), flat(1.10), "@tk_granat"), (flat(1.10), flat(1.24), "@bl_czerwona")])
+    if d.plan is None:
+        import copy
+        from rek import rek
+        with rek(d.g, "suwnica") as q:
+            q.rooms = d.g.rooms; e_ = copy.copy(d); e_.g = q; K.overhead(e_, (-2.3, 1.5), (8.4, 1.5), 4.15, (crate_net, big_fish, barrel_can, big_fish), 2.1, .45)
     K.net(d, s, 6.3, 2.6, 1.3, 2.75); K.net(d, n, -3.2, 2.2, 1.0, 3.0); K.net(d, n, 6.9, 2.4, 1.1, 2.9)
-    for W, xs in ((s, (-4.6, .1, 4.2)), (n, (-1.4, 3.4, 5.3))):
+    for W, xs in ((s, (.1, 4.2)), (n, (-3.0, 3.4, 5.3))):
         for x in xs:
             W.put(K.lifebuoy, .75, .75, 2.7, x, .2, .02, 1.2, must=False)
-    K.bunting(d, (-4.6, 4.35, -2.4), (8.5, 4.35, -1.7), ("@bl_czerwona", "@zolty", "@bl_niebieska", "@bl_biala", "@bl_czarna"), .55, .34); K.bunting(d, (-4.6, 4.35, 4.0), (8.5, 4.35, 3.2), ("@bl_niebieska", "@bl_biala", "@bl_czerwona", "@zolty"), .55, .34)
-    K.stencil(d, 0, 1.8, 1.0, 2.6, "port", 0, 0); K.hopscotch(d, 0, 7.2, .4); K.stencil(d, 0, -3.6, .3, 1.5, "port", 9, 90)
+    K.bunting(d, (-4.6, 4.35, -2.4), (8.5, 4.35, -1.7), ("@bl_czerwona", "@zolty", "@bl_niebieska", "@bl_biala", "@bl_czarna"), .55, .34); K.bunting(d, (-2.5, 4.35, 4.0), (8.5, 4.35, 3.2), ("@bl_niebieska", "@bl_biala", "@bl_czerwona", "@zolty"), .55, .34)
+    K.stencil(d, 0, 1.8, 1.0, 2.6, "port", 0, 0)
     d.g.lamps.append(("LampaPort", 1.5, 3.2, -.6, .9, 9.0, (.62, .82, 1.0)))
 
 
@@ -552,9 +585,9 @@ def more_chlodnia(d):
     n, s, e, w = (d.w(0, q) for q in "nsew")
     for W in (n, s, e, w):
         K.mural(d, W, [(flat(1.14), zig(1.35, 1.0, 2.1), "@bl_blekit"), (zig(1.75, .60, 2.1), zig(1.35, 1.0, 2.1), "@bl_biala"), (flat(1.14), zig(1.25, .55, 1.3, .5), "@bl_niebieska"), (zig(1.52, .28, 1.3, .5), zig(1.25, .55, 1.3, .5), "@bl_biala")], .065)
-    for i, x in enumerate((-4.6, -2.4)):
-        big_fish(d.g, x, 3.0, 1.2 + i * .5); F.sweep(d.g, [V(x, 3.1, 1.2 + i * .5), V(x, 3.75, 1.2 + i * .5)], .004, "@sznur", 4)
-    K.dots(d, 0, ((-4.4, -.6), (-3.3, .1), (-2.2, .8), (-1.2, 1.6)), "@bl_blekit", .24)
+    for i, x in enumerate((.95, 1.80, 2.65)):
+        d.g.toy("tunczyk", x, 2.70, 3.45, (0, 180, 8)[i], (.5, 1.3, .4), "zab_tunczyk")
+    d.g.toy("lodowy", 7.52, 1.25, -1.88, -90, (1.0, 1.5, .25)); d.g.toy("herbata", -.08, 1.15, 2.68, -90, (.5, .55, .4))
     for x in (2.2, 4.4, 6.6):                                    # lodowe girlandy w komorze
         K.icicle_row(d, (x, 3.30, -2.5), (x, 3.30, 4.1), x)
 
@@ -609,7 +642,7 @@ def more_willa(d):
 
 def more_mikro(d):
     c = d.w(1, "n"); K.mural(d, c, [(flat(1.20), flat(1.26), "@bl_czarna"), (flat(1.32), wave(1.40, .04, .3), "@bl_mieta")]); K.bulbs(d, (-8.5, 3.38, .5), (-2.4, 3.38, .5), .12, .4); K.bulbs(d, (-2.4, 3.38, .5), (3.5, 3.38, .5), .12, .4)
-    K.mural(d, d.w(0, "e"), [(flat(0), zig(.5, .9, 1.2), "@zolty")]); K.mural(d, d.w(2, "w"), [(flat(0), wave(.8, .15, .5), "@bl_mieta"), (wave(.8, .15, .5), wave(.86, .15, .5), "@bl_biala")])
+    K.mural(d, d.w(0, "e"), [(flat(0), zig(.5, .9, 1.2), "@zolty")]); K.mural(d, d.w(2, "w"), [(flat(0), wave(.8, .15, .5), "@tk_musztarda"), (wave(.8, .15, .5), wave(.86, .15, .5), "@bl_biala")])
 
 
 def more_stairs(d, ys, atlas):

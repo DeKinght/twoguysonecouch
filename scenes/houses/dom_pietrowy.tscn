@@ -1105,6 +1105,7 @@ script = ExtResource("21_unqwq")
 kind = "lampka"
 only_models = PackedStringArray()
 metadata/_custom_type_script = "uid://bp23bxhdg1waq"
+support = NodePath("../SzafkaNocna")
 
 [node name="Lampka3" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=376972864]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7866863, 4.0494437, -2.3631155)
@@ -1112,6 +1113,7 @@ script = ExtResource("21_unqwq")
 kind = "lampka"
 only_models = PackedStringArray()
 metadata/_custom_type_script = "uid://bp23bxhdg1waq"
+support = NodePath("../SzafkaNocna2")
 
 [node name="Radio" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1452768606]
 transform = Transform3D(0.9974013, 0, 0.0720464, 0, 1, 0, -0.0720464, 0, 0.9974013, -0.8680501, 5.173657, -2.3631155)
@@ -1539,6 +1541,7 @@ script = ExtResource("21_unqwq")
 kind = "lampka"
 only_models = PackedStringArray()
 metadata/_custom_type_script = "uid://bp23bxhdg1waq"
+support = NodePath("../SzafkaNocna")
 
 [node name="Lampka3" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=2130877127]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.4826674, 4.0494437, -2.3667152)
@@ -1546,6 +1549,7 @@ script = ExtResource("21_unqwq")
 kind = "lampka"
 only_models = PackedStringArray()
 metadata/_custom_type_script = "uid://bp23bxhdg1waq"
+support = NodePath("../SzafkaNocna2")
 
 [node name="Radio" type="Marker3D" parent="Layouts/Uklad2/Meble" unique_id=1365008984]
 transform = Transform3D(0.9974013, 0, 0.0720464, 0, 1, 0, -0.0720464, 0, 0.9974013, 0.952569, 4.3592544, -2.3631155)
@@ -1966,6 +1970,7 @@ script = ExtResource("21_unqwq")
 kind = "lampka"
 only_models = PackedStringArray()
 metadata/_custom_type_script = "uid://bp23bxhdg1waq"
+support = NodePath("../SzafkaNocna")
 
 [node name="Lampka3" type="Marker3D" parent="Layouts/Uklad3/Meble" unique_id=541783688]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.4826674, 4.0494437, -2.3667152)
@@ -1973,6 +1978,7 @@ script = ExtResource("21_unqwq")
 kind = "lampka"
 only_models = PackedStringArray()
 metadata/_custom_type_script = "uid://bp23bxhdg1waq"
+support = NodePath("../SzafkaNocna2")
 
 [node name="Radio" type="Marker3D" parent="Layouts/Uklad3/Meble" unique_id=36441997]
 transform = Transform3D(0.9974013, 0, 0.0720464, 0, 1, 0, -0.0720464, 0, 0.9974013, 0.952569, 4.3592544, -2.3631155)
@@ -2392,6 +2398,7 @@ script = ExtResource("21_unqwq")
 kind = "lampka"
 only_models = PackedStringArray()
 metadata/_custom_type_script = "uid://bp23bxhdg1waq"
+support = NodePath("../SzafkaNocna")
 
 [node name="Lampka3" type="Marker3D" parent="Layouts/Uklad4/Meble" unique_id=619465324]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2.7924223, 4.0494437, 0.20018876)
@@ -2399,6 +2406,7 @@ script = ExtResource("21_unqwq")
 kind = "lampka"
 only_models = PackedStringArray()
 metadata/_custom_type_script = "uid://bp23bxhdg1waq"
+support = NodePath("../SzafkaNocna2")
 
 [node name="Radio" type="Marker3D" parent="Layouts/Uklad4/Meble" unique_id=327551627]
 transform = Transform3D(0.9974013, 0, 0.0720464, 0, 1, 0, -0.0720464, 0, 0.9974013, 0.952569, 4.3592544, -2.3631155)

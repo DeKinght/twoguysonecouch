@@ -19,7 +19,7 @@ from geo import V
 SIZES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "item_sizes.json")))
 CELL = .04
 FLAT = .0135      # tyle od ściany to jeszcze ściana (tapeta, listwa), nie mebel
-FLOATERS = {"naklejki", "silownia", "klub", "galeria", "startup", "port", "fabryka", "pogrzeb", "zoolog", "dwor", "mikro", "klatka", "blok", "chlodnia", "zlom", "slad_po_obrazie"}      # płaskie obrazki, które już wiszą
+FLOATERS = {"naklejki", "silownia", "klub", "klub2", "silownia2", "willa", "pogrzeb2", "galeria", "galeria2", "startup", "startup2", "port", "port2", "fabryka", "pogrzeb", "zoolog", "dwor", "mikro", "mikro2", "klatka", "blok", "chlodnia", "zlom", "slad_po_obrazie"}      # płaskie obrazki, które już wiszą
 
 
 class _Dry:
@@ -152,8 +152,8 @@ class Dress:
         self.g, self.skipped, self.placed, self._w = g, 0, 0, {}
         self.plan, self.reserved, self.turn = None, [], 0      # przymiarka zabawek (dressing.apply)
         self.ribs = ribs or {}       # pokoje obite blachą: tyle przed ścianą zaczyna się wystrój
-        t = [np.array(v)[:, :3] for v in g.mat.values() if len(v)] + [np.array([p[:3] for p in v]) for k, v in g.tri.items() if v]
-        self.paper = np.concatenate([np.full(len(v) // 3, k in FLOATERS) for k, v in g.mat.items() if len(v)] + [np.zeros(len(v) // 3, bool) for v in g.tri.values() if v]) if t else np.zeros(0, bool)
+        t = [np.array(v)[:, :3] for v in g.mat.values() if len(v)] + [np.array([p[:3] for p in v]) for k, v in g.tri.items() if v] + [np.array(v) for v in getattr(g, "rek", [])]
+        self.paper = np.concatenate([np.full(len(v) // 3, k in FLOATERS) for k, v in g.mat.items() if len(v)] + [np.zeros(len(v) // 3, bool) for v in [*g.tri.values(), *getattr(g, "rek", [])] if len(v)]) if t else np.zeros(0, bool)
         self.tris = np.concatenate(t).reshape(-1, 3, 3) if t else np.zeros((0, 3, 3))
         self.blocks = [tuple(b[1:]) for b in g.boxes]
         for n, kind, x, y, z, yaw, sup, only in g.slots:

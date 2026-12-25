@@ -6,7 +6,7 @@ extends RefCounted
 ## nerd - komputery, gry, figurki, arkusze kalkulacyjne i mama, Tonya - z Los Angeles, salon paznokci,
 ## mąż Zbyszek, bluzga po polsku i po angielsku, szef - spokojny jak skała, wytwórnia płyt i trzy pralnie,
 ## taryfiarz - z Guadalajary, skróty, kuzyni i hiszpańskie wtręty, turysta - zdjęcia, targowanie i gadanie
-## bez końca; złamanej polszczyzny nikt tu nie udaje). Kobiety (is_female) mówią wspólne kwestie w formie
+## bez końca; złamanej polszczyzny nikt tu nie udaje, ważniak - radny od trzepaka: pisma, komisje i telefony, których nikt nie odbiera). Kobiety (is_female) mówią wspólne kwestie w formie
 ## żeńskiej (feminine).
 ## {item} = nazwa rzeczy (małymi literami). Kwestia w BY_VOICE może być tablicą albo słownikiem
 ## nastrojów {"nice" / "mid" / "angry": [...]} - zadowolony kark mówi "mordeczko", wkurzony
@@ -14,10 +14,10 @@ extends RefCounted
 ## STORIES: dłuższe opowieści (kilka dymków po kolei) - kark z pierdla, ziomek z osiedla, gaduła o
 ## wszystkim, babcia - PRL i świętej pamięci Zdzisiu, grubas - grill, szwagier i dieta od poniedziałku,
 ## nerd - maratony gier, figurki i program do szukania dziewczyny, Tonya - autobus w LA, Zbyszek i pierogi,
-## szef - Brooklyn i mama, taryfiarz - kursy, turysta - wycieczka i fabryka magnesów.
+## szef - Brooklyn i mama, taryfiarz - kursy, turysta - wycieczka i fabryka magnesów, ważniak - ronda, komisje i jedenaście głosów.
 ## Opowiada tylko w niezłym humorze.
 
-## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia, grubas, nerd, Tonya, szef, taryfiarz, turysta, Janusz.
+## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia, grubas, nerd, Tonya, szef, taryfiarz, turysta, ważniak, Janusz.
 const BABCIA: int = 2
 const GRUBAS: int = 3
 const NERD: int = 4
@@ -25,10 +25,11 @@ const TONYA: int = 5
 const SZEF: int = 6
 const TARYFIARZ: int = 7
 const TURYSTA: int = 8
-const JANUSZ: int = 9
-const VOICES: int = 10
+const WAZNIAK: int = 9
+const JANUSZ: int = 10
+const VOICES: int = 11
 ## Klucze STORIES wg wyglądu.
-const STORY_KEYS: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "tonya", "szef", "taryfiarz", "turysta", "janusz"]
+const STORY_KEYS: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "tonya", "szef", "taryfiarz", "turysta", "wazniak", "janusz"]
 
 
 ## Kobieta - wspólne kwestie i opinie w formie żeńskiej.
@@ -295,6 +296,11 @@ const VOCATIVE: Dictionary = {
 		"angry": ["proszę pana", "niezdaro", "kurwa", "panie", "szkodniku"],
 	},
 	9: {
+		"nice": ["drodzy obywatele", "panowie wykonawcy", "szanowny panie", "drogi wyborco"],
+		"mid": ["proszę pana", "panie wykonawco", "obywatelu"],
+		"angry": ["partaczu", "petencie", "obywatelu", "kurwa", "gamoniu", "dywersancie"],
+	},
+	10: {
 		"nice": ["panie kochany", "złota rączko", "fachowcu", "szanowny panie", "młody człowieku", "mistrzu"],
 		"mid": ["panie kolego", "młody", "mój drogi", "panie majster"],
 		"angry": ["nierobie", "leserze", "darmozjadzie", "obiboku", "kurwa", "patałachu", "partaczu", "pasożycie"],
@@ -1366,7 +1372,128 @@ const BY_VOICE: Dictionary = {
 		"emote_dance_ok": ["Taniec ludowy! Żona tańczy tak na placu, co wieczór, trzysta osób!",
 				"Jeszcze raz! Od początku! Nie zdążyłem nagrać!"],
 	},
-	9: {  # Janusz - prezes Januszexu: najniższa krajowa, wszystko w koszty, pan Mietek, szwagier, siostrzeniec i teczka z kanapką
+	9: {  # ważniak - przewodniczący rady osiedla, zna wszystkich świętych, tylko nikt od niego nie odbiera; pisma, protokoły i zegarek
+		"greet": {
+			"nice": ["Witam w imieniu swoim i zarządu. Zarząd to ja.", "O, wykonawcy! Proszę wchodzić. Prawą stroną, lewa jest dla delegacji.",
+					"Dzień dobry. Zwykle witam ministrów, ale dziś mają wolne.",
+					"Panowie, uroczyście otwieram tę przeprowadzkę. Nożyczki do wstęgi gdzieś spakowałem."],
+			"mid": ["Dzień dobry. Protokół powitania pomijamy, bo jesteśmy w plecy z harmonogramem.",
+					"Są panowie. Odnotowuję. Godzinę też odnotowuję."],
+			"angry": ["Czy panowie wiedzą, kim ja jestem?! Nie? To gorzej dla panów!"],
+		},
+		"idle": {
+			"nice": ["Ten zegarek jest złoty. Pytają, czy prawdziwy. Godzinę pokazuje prawdziwą.",
+					"Znam burmistrza. Osobiście. On mnie jeszcze nie, ale to kwestia czasu.",
+					"To biurko podpisało więcej decyzji niż niejeden minister. Głównie w sprawie trzepaka.",
+					"Jeden mój telefon i winda działa. Dzwoniłem w dwa tysiące osiemnastym.",
+					"Garnitur szyty na miarę. Nie na moją, ale na miarę.",
+					"Proszę nosić z godnością. To są meble osoby publicznej.",
+					"W tym pudle są moje przemówienia. Dlatego takie ciężkie. I takie długie.",
+					"Mógłbym panów polecić w ministerstwie. Mam tam kuzyna. W szatni.",
+					"Ja nie stoję bezczynnie. Ja nadzoruję.", "Ten krawat dostałem od ambasadora. No, od kierowcy ambasadora.",
+					"Proszę uważać na dyplomy. Jeden jest nawet mój."],
+			"mid": ["Zgodnie z harmonogramem powinniśmy być już przy szafie. Harmonogram jest w mojej głowie.",
+					"Proszę o raport cząstkowy. Ustny wystarczy.", "Powołam komisję. Trzyosobową. Ja, ja i protokolant. To też ja.",
+					"W moim urzędzie za takie tempo jest nagana. Albo awans, zależy, czyj to syn.",
+					"Czy pan ma upoważnienie do trzymania tego w ten sposób?", "Odnotowuję. Proszę się nie przejmować. Proszę się trochę przejmować."],
+			"angry": ["Napiszę pismo! Z nagłówkiem! Z PIECZĄTKĄ!", "Jeden telefon! JEDEN! Tylko niech, kurwa, ktoś odbierze!"],
+		},
+		"happy_idle": ["Wzorowo! Każę postawić panom tablicę pamiątkową! Małą!", "To się nadaje do sprawozdania! Do załącznika nawet!",
+				"Gratuluję, panowie. W imieniu osiedla, powiatu i swoim.", "Uścisnę panom dłoń. Fotografa nie ma, trudno, uścisnę bez.",
+				"Przyznaję panom order. Order jest spakowany, ale przyznaję!", "Tak się pracuje! Zapisuję sobie jako własny sukces!"],
+		"angry_idle": ["Czy pan wie, kto ja jestem?! Bo ja już wiem, kto pan jest! Partacz!",
+				"Skargę składam w trzech egzemplarzach! Jeden zjem ze złości!",
+				"Mój kuzyn zamknie wam tę firmę! Jak tylko, kurwa, wróci z urlopu!",
+				"Kontrola! Zrobię wam kontrolę! Skarbową, sanitarną i chuj wie jaką jeszcze!",
+				"Dzwonię do komendanta! ...Poczta głosowa. Nagrywam się!", "Cofam panom wstęgę! Cofam uścisk dłoni!",
+				"Trzydzieści lat w samorządzie i takiego burdelu nie widziałem! A byłem w komisji mieszkaniowej!"],
+		"late": {
+			"nice": ["Lekki poślizg. W urzędzie to by się nazywało: przed terminem.",
+					"Po terminie, ale wydaję zgodę na przedłużenie. Ustną. Jednorazową."],
+			"mid": ["Termin minął. Nalicza się. Co się nalicza, to ja jeszcze ustalę.",
+					"Złoty zegarek pokazuje, że po czasie. On się nie myli. Raz na dobę się myli."],
+			"angry": ["PO TERMINIE! Autostradę bym w tym czasie otworzył! Dwa razy!",
+					"Czeka na mnie delegacja! No dobrze, szwagier! Ale CZEKA!",
+					"Kary umowne! Odsetki! Odsetki od odsetek, kurwa mać!"],
+		},
+		"shoved": {
+			"nice": ["Proszę zachować odstęp urzędowy!", "Ostrożnie, garnitur! Pralnia chemiczna mnie zna!",
+					"Popchnął mnie pan! Rozumiem: entuzjazm."],
+			"mid": ["Proszę się nie pchać, ja mam immunitet! No, będę miał!", "Ręce przy sobie! Krawat prawie mi się przekręcił!",
+					"Zakłóca pan czynności nadzorcze!"],
+			"angry": ["Naruszenie nietykalności! OSOBY PUBLICZNEJ! Prawie publicznej!",
+					"Pan mnie, kurwa, popchnął?! MNIE?! Pan wie, co ja mogę?! Dużo mogę!",
+					"To jest zamach! Na radnego! Proszę wezwać telewizję!"],
+		},
+		"damage_small": {
+			"nice": ["Drobna usterka. Napiszemy: zużycie eksploatacyjne.", "Rysa? Jaka rysa? W protokole nie ma rysy."],
+			"mid": ["Usterka! Proszę o wyjaśnienia na piśmie!", "Do protokołu: porysowane. Podpis czytelny poproszę!",
+					"To był mebel reprezentacyjny! Teraz jest reprezentacyjny inaczej!"],
+			"angry": ["Znowu! Kończy mi się miejsce w protokole! Piszę już na mankiecie!",
+					"Kolejna szkoda! Kolejny załącznik! Kolejny, kurwa, zszywacz!"],
+		},
+		"damage_big": {
+			"mid": ["{item}! To było na stanie! Teraz jest na stracie!", "{item}! Będzie komisja! Będzie WIELKA komisja!",
+					"{item}! Przy tym siedział raz wicewojewoda! Albo ktoś podobny!"],
+			"angry": ["{item}! W drzazgi! Panowie są SKOŃCZENI! Ja znam ludzi, którzy znają ludzi!",
+					"{item}! Pisma, sądy, trybunały! Do Strasburga, kurwa, pojadę!",
+					"{item}! Nawet mój kuzyn z szatni by tego lepiej przypilnował!"],
+		},
+		"knocked": ["Leżę! Osoba publiczna LEŻY! Proszę zasłonić okna!", "Mój garnitur! Moja godność! W tej kolejności!",
+				"Zegarek cały? Zegarek cały. Można mnie podnosić.", "Proszę odnotować: upadek służbowy!",
+				"Nikt tego nie widział! Rozumiemy się?! NIKT!"],
+		"rivals": ["Druga ekipa?! Bez przetargu?! Kto im wydał zgodę?!"],
+		"rivals_took": ["Wynoszą: {item}! Bez pokwitowania! BEZ POKWITOWANIA!"],
+		"rivals_escaped": ["Odjechali z: {item}! Dzwonię do komendanta! ...Zajęte. Znowu zajęte!"],
+		"rivals_beaten": ["Brawo! Tak się broni mienia radnego! Medal się należy. Jeden na spółkę!"],
+		"stolen": ["Kradzież mienia znacznej osoby! Zniknęło: {item}!",
+				"Złodziej! Ukradł: {item}! Mnie! Człowiekowi, który ma w telefonie numer do wojewody!",
+				"{item}! Skradzione! Czy złodziej wiedział, kim ja jestem?! Nawet się nie zapytał!"],
+		"caught": ["Ręka w mojej szufladzie! Od brania rzeczy z szuflady to jest WYDZIAŁ!",
+				"Przyłapany! Łapówki się DAJE, a nie wyjmuje!", "Zawłaszczenie! W świetle dnia! W świetle MOJEJ lampy!"],
+		"saw_loot": ["Zaraz. {item} ma numer inwentarzowy. Proszę to odłożyć pod numer.",
+				"{item}? To nie wychodzi bez mojego podpisu. A ja nie podpisuję przed obiadem.",
+				"Przepraszam, {item} to dowód mojego sukcesu życiowego! Proszę oddać mój sukces!"],
+		"placed": {
+			"nice": ["Zatwierdzam! Pieczątkę przybiję, jak ją znajdę!", "Doskonale. Stąd będzie dobrze widać mnie.",
+					"Tak jest! Pod takim kątem mam najlepszy profil!"],
+			"mid": ["Przyjmuję warunkowo. Z uwagami. Uwagi wyślę.", "Może być. Komisja się zbierze i zobaczymy."],
+			"angry": ["No proszę! Da się! Jak się postraszy, to się da!"],
+		},
+		"arrive": ["Jestem! Gdzie komitet powitalny? Nie ma? Rozumiem, niespodzianka.",
+				"Oto nowa siedziba! Z okna widać urząd! Oni mnie też widzą. Dlatego mają zasłony.",
+				"Przybyłem! Proszę wpisać godzinę! Dziejową!"],
+		"taxi": ["Jadę limuzyną. No, taksówką. Ale siadam z tyłu.", "Spotkamy się na miejscu. Proszę jechać w kolumnie!",
+				"Zamówiłem transport służbowy! Przyjechała taryfa. Też dobrze."],
+		"nag": ["Panowie, ja mam o piętnastej ważne spotkanie! Ze sobą, ale ważne!",
+				"Proszę przyspieszyć! To jest polecenie służbowe! Ustne, ale służbowe!",
+				"Zegarek tyka! ZŁOTY zegarek tyka!", "Czekam na postępy. Postępy proszę składać do godziny czternastej."],
+		"cut": ["Kto wydał pozwolenie na rozbiórkę?! Ja? Nie przypominam sobie!", "Stop! Tu stał mur z decyzją konserwatora!",
+				"Samowola budowlana! W moim domu! Imponujące!"],
+		"help_take": ["Osobiście chwycę! Proszę zrobić miejsce dla kamer!", "Dam przykład załodze! Jeden!",
+				"Ja też wyszedłem z ludu! Proszę podać coś lekkiego!"],
+		"help_done": ["Zaniosłem! Własnoręcznie! Trafi do życiorysu!", "Wykonane! Proszę to nazwać moim imieniem!",
+				"Gotowe! Od dziś mówię: \"pracowałem fizycznie\"!"],
+		"help_oops": ["To... to było już uszkodzone. Mam na to świadka. Pana.", "Oj. Do protokołu wpiszemy: wiatr.",
+				"Upadło samo! Grawitacja nie podlega mojemu wydziałowi!"],
+		"emote_pee": ["Tu?! Pod moim oknem?! To będzie park mojego IMIENIA!", "Mandat! Panie, na to jest uchwała! Sam ją pisałem! Z doświadczenia!"],
+		"emote_fart": ["Kto zabrał głos bez udzielenia głosu?!", "Zarządzam przerwę! I wietrzenie! W tej, kurwa, sekundzie!"],
+		"emote_nap": ["Spać na służbie wolno dopiero od stanowiska kierownika!", "Pobudka! To nie jest sesja rady!"],
+		"emote_beer": ["Alkohol w godzinach pracy?! Bez okazji?! I bez toastu za mnie?!", "Proszę odstawić! To znaczy: proszę podać, do kontroli!"],
+		"emote_smoke": ["Zakaz! Osobiście wieszałem tabliczkę! Krzywo, ale osobiście!", "Proszę nie dymić! Garnitur chłonie!"],
+		"emote_boss": ["Tu jest jeden kierownik! I ma krawat!", "Pan mi tu rękami nie rządzi! Rękami to JA rządzę!"],
+		"emote_nose": ["Pan szuka tam kompetencji?", "Proszę wyjąć! I nie podawać mi dziś ręki!"],
+		"emote_cash_ok": ["Proszę, proszę! Nie pod stołem! No... trochę pod stołem.", "Czy to jest darowizna na rzecz osiedla? Osiedle to ja."],
+		"emote_beer_ok": ["Zdrowie! Za rozwój regionu! I za mnie!", "Piwko z ludem! Szkoda, że nikt nie robi zdjęcia!"],
+		"emote_smoke_ok": ["Dym jak na bankiecie w dziewięćdziesiątym czwartym. Piękne czasy."],
+		"emote_nap_ok": ["Niech śpi. Połowa mojej komisji tak pracuje i proszę, jakie osiedle!"],
+		"emote_fart_ok": ["Głos z sali! Odnotowano! Bez dyskusji!", "Ha! W radzie powiatu to by przeszło jednogłośnie!"],
+		"emote_wave_ok": ["Obywatel macha! Odmachuję! Proszę zapamiętać tę twarz, będzie na plakacie!", "Pozdrawiam wyborców!"],
+		"emote_dance": ["Bankiet jest PO przeprowadzce! Proszę czytać program!", "Panowie, to nie dożynki!"],
+		"emote_dance_ok": ["Brawo! Oprawa artystyczna! Nikt jej nie zamawiał, ale doceniam!",
+				"Na moim jubileuszu proszę zatańczyć to samo! Jubileusz mam co roku!"],
+	},
+	10: {  # Janusz - prezes Januszexu: najniższa krajowa, wszystko w koszty, pan Mietek, szwagier, siostrzeniec i teczka z kanapką
 		"greet": {
 			"nice": ["Witam w moich skromnych progach! Progi też jadą, są mosiężne.",
 					"O, jest zespół! Młody, dynamiczny! Kawy nie ma, ale jest atmosfera.",
@@ -1742,6 +1869,22 @@ const STORIES: Dictionary = {
 		["Targowałem się raz o dywan! Siedem godzin!", "Piliśmy herbatę, jedliśmy obiad, poznałem jego dzieci!",
 				"Na końcu zapłaciłem więcej, niż chciał na początku!",
 				"Ale pojechałem na wesele jego córki! Dywan dostali w prezencie! Ten sam dywan!"],
+	],
+	"wazniak": [
+		["Raz otwierałem rondo.", "Wstęga, orkiestra, kwiaty. Przecinam, brawa, wsiadam do auta.",
+				"I nie mogłem z niego wyjechać. Czterdzieści minut!", "Orkiestra grała cały czas. Myśleli, że to pokaz."],
+		["Mam zdjęcie z prezydentem. Wisiało tu, na honorowym miejscu.", "On jest z przodu, macha.", "Ja jestem z tyłu. Ten łokieć. To mój łokieć.",
+				"Eksperci potwierdzili. Żona potwierdziła. No, nie zaprzeczyła."],
+		["Założyłem kiedyś komisję do spraw dziury w chodniku.", "Obradowaliśmy trzy lata. Mieliśmy logo.",
+				"W końcu dziurę załatał sąsiad. W nocy. Z własnego worka cementu.", "Dostał pismo, że nielegalnie. Podpisałem ze łzą w oku."],
+		["Ten zegarek ma historię.", "Dostałem go za trzydzieści lat zasług. Sam sobie wręczyłem, bo nikt się nie zgłosił.",
+				"Była uroczystość! Przemówienie, ciasto! Tort zjadłem sam, ale klaskałem na stojąco."],
+		["Kandydowałem kiedyś do sejmu.", "Dwieście plakatów! Hasło: \"On wie\". Nikt nie pytał, co.",
+				"Dostałem jedenaście głosów. Rodzina ma czternaście osób.", "Do dziś na Wigilii patrzę im w oczy. Po kolei."],
+		["Dzwoni do mnie raz ktoś ważny. Bardzo ważny.", "Ja wstaję, zapinam marynarkę, mówię: słucham, panie ministrze!",
+				"A to była ankieta. O proszku do prania.", "Odpowiadałem pół godziny. Na stojąco."],
+		["Pani w okienku kazała mi wziąć numerek.", "MNIE. Numerek.", "Mówię: czy pani wie, kim ja jestem? A ona: tak, numer osiemdziesiąt cztery.",
+				"Czekałem trzy godziny. Honor nie pozwolił mi wyjść."],
 	],
 	"janusz": [
 		["Firmę zakładałem w dziewięćdziesiątym pierwszym. Dwie szczęki, skarpety i teść z żukiem.",

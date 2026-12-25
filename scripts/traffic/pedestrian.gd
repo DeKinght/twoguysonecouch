@@ -33,21 +33,21 @@ extends AnimatableBody3D
 ## Boss: 1,78 m, wielki brzuch, kaszkiet, ciemne okulary, złoty łańcuch - najgrubszy ragdoll, kołysze się
 ## powoli (nigdzie się nie spieszy). Taryfiarz: 1,65 m, kowbojski kapelusz, wąs, koszula w kratę, krótkie
 ## nogi (lie_lift [m] - leżąc i siedząc biodra wyżej, inaczej zapadałby się w chodnik). Turysta: 1,62 m,
-## kapelusik, okulary, kamizelka i aparat na brzuchu - drepcze żwawo. Janusz: 1,72 m, po pięćdziesiątce,
-## garnitur, wąs i "gniazdo" na czubku głowy, zegarek na mankiecie - brzuch jak u szefa działu, nosi teczkę
-## (briefcase - klasa Briefcase). alt_walk: drugi styl chodu
+## kapelusik, okulary, kamizelka i aparat na brzuchu - drepcze żwawo. Ważniak: 1,72 m, łysina, wąs, garnitur
+## z krawatem i złoty zegarek - kroczy, jakby otwierał autostradę. Janusz: ten sam
+## model (prezes Januszexu), ale nosi teczkę (briefcase - klasa Briefcase). alt_walk: drugi styl chodu
 ## [klip, walk_speed], losowany per pieszy z szansą alt_share. client_share - jak często to klient
 ## zlecenia (ClientPersona). getup - własne klipy wstawania zamiast GETUP: {rodzaj: [jak w GETUP]}.
 const VARIANTS: Array = [
 	{"name": "ziomek", "scene": "res://assets/characters/ziomek/ziomek.glb", "walk": "walking_2_inplace",
 		"walk_speed": 0.45, "run_speed": 1.5, "arm_out": 13.0, "leg_out": 9.0, "height": 1.7, "mass": 1.0,
-		"share": 0.23, "client_share": 0.45},
+		"share": 0.21, "client_share": 0.45},
 	{"name": "kark", "scene": "res://assets/characters/kark/kark.glb", "walk": "Walking",
 		"walk_speed": 0.77, "run_speed": 1.84, "arm_out": 0.0, "leg_out": 0.0, "height": 1.8, "mass": 1.15,
 		"share": 0.14, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
 	{"name": "babcia", "scene": "res://assets/characters/babcia/babcia.glb", "walk": "Walking",
 		"walk_speed": 0.36, "run_speed": 1.1, "arm_out": 6.0, "leg_out": 7.0, "height": 1.55, "mass": 0.8,
-		"share": 0.1, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": true},
+		"share": 0.09, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": true},
 	{"name": "grubas", "scene": "res://assets/characters/grubas/grubas.glb", "walk": "Walking",
 		"walk_speed": 0.73, "run_speed": 1.72, "arm_out": 18.0, "leg_out": 5.0, "height": 1.7, "mass": 1.35,
 		"share": 0.09, "client_share": 0.25, "pace": 0.8, "body_r": 1.15, "rag_friction": 0.21,
@@ -75,9 +75,14 @@ const VARIANTS: Array = [
 	{"name": "turysta", "scene": "res://assets/characters/chinczyk/chinczyk.glb", "walk": "Walking",
 		"walk_speed": 0.76, "run_speed": 1.87, "arm_out": 11.0, "leg_out": 3.0, "height": 1.62, "mass": 0.9,
 		"share": 0.07, "client_share": 0.25, "pace": 1.05, "rag_girth": {"torso": 1.15, "head": 1.15}},
+	{"name": "wazniak", "scene": "res://assets/characters/wazniak/wazniak.glb", "walk": "Walking",
+		"walk_speed": 0.65, "run_speed": 1.57, "arm_out": 8.0, "leg_out": 3.0, "height": 1.72, "mass": 1.2, "lie_lift": 0.03,
+		"share": 0.05, "client_share": 0.25, "pace": 0.9, "body_r": 1.1, "rag_friction": 0.23,
+		"rag_belly": 0.04, "rag_girth": {"torso": 1.55, "pelvis": 1.4, "head": 1.35, "upper_arm": 1.25,
+				"lower_arm": 1.15, "upper_leg": 1.3, "lower_leg": 1.2}},
 	{"name": "janusz", "scene": "res://assets/characters/wazniak/wazniak.glb", "walk": "Walking",
 		"walk_speed": 0.64, "run_speed": 1.58, "arm_out": 14.0, "leg_out": 4.0, "height": 1.72, "mass": 1.2, "lie_lift": 0.08,
-		"share": 0.07, "client_share": 0.25, "body_r": 1.12, "rag_friction": 0.23, "briefcase": true, "rag_belly": 0.03,
+		"share": 0.05, "client_share": 0.25, "body_r": 1.12, "rag_friction": 0.23, "briefcase": true, "rag_belly": 0.03,
 		"rag_girth": {"torso": 1.7, "pelvis": 1.6, "head": 1.35, "upper_arm": 1.35, "lower_arm": 1.25, "upper_leg": 1.4,
 				"lower_leg": 1.3}},
 ]
