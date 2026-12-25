@@ -60,24 +60,9 @@ def meat_rail(g, x0, x1, z, y, h, xs):
 
 
 def ice_man(g, x, z, y, yaw=-90.0):
-    """Bryła lodu z robotnikiem w środku. Kciuk w górę, zegarek stanął. Przód po obrocie yaw."""
+    """Bryła lodu na zamrożonego robotnika (sam robotnik to model postaci: scripts/houses/frozen_worker.gd). Przód po obrocie yaw."""
     a = math.radians(yaw); c, s_ = math.cos(a), math.sin(a); P = lambda u, v, w: V(x + u * c + w * s_, y + v, z - u * s_ + w * c); U, W = V(c, 0, -s_), V(s_, 0, c)
-    E = lambda u, v, w, a_, b_: (P(u, v, w), U * a_, W * b_)
-    for q in (-1, 1):
-        g.loft([E(q * .105, .13, .02, .075, .13), E(q * .105, .20, .01, .080, .125), E(q * .105, .27, -.01, .065, .070)], "sk_braz", 18)
-        g.loft([E(q * .100, .24, -.01, .085, .090), E(q * .105, .45, 0, .095, .100), E(q * .085, .66, 0, .115, .125)], "bl_niebieska", 20)
-    g.loft([E(0, .58, 0, .175, .150), E(0, .74, .02, .215, .195), E(0, .90, .02, .205, .185), E(0, 1.04, 0, .175, .150), E(0, 1.10, 0, .10, .09)], "bl_niebieska", 26)
-    g.loft([E(0, .93, 0, .212, .180), E(0, 1.05, 0, .200, .160), E(0, 1.13, 0, .120, .100)], "bl_czerwona", 26)
-    for q in (-1, 1):
-        F.sweep(g, [P(q * .10, 1.12, .07), P(q * .115, .98, .175), P(q * .10, .86, .205)], .020, "@bl_niebieska", 8); g.ball(*P(q * .10, .90, .208), .020, .020, .020, "zolty", 12, 8)
-    g.snake([P(-.19, 1.04, 0), P(-.30, .88, .02), P(-.28, .70, .06)], [.066, .060, .050], "bl_czerwona", 14); g.ball(*P(-.28, .64, .07), .052, .060, .050, "skora_twarz", 16, 10)
-    g.snake([P(.19, 1.04, 0), P(.32, .92, .08), P(.30, 1.02, .22)], [.066, .060, .050], "bl_czerwona", 14); g.ball(*P(.30, 1.07, .25), .055, .058, .048, "skora_twarz", 16, 10); g.snake([P(.29, 1.10, .25), P(.285, 1.19, .25)], [.022, .020], "skora_twarz", 10)      # kciuk
-    g.ball(*P(0, 1.30, .0), .168, .185, .165, "skora_twarz", 26, 16); g.ball(*P(0, 1.31, .185), .058, .048, .052, "bl_roz", 16, 10)
-    for q in (-1, 1):
-        g.snake([P(q * .015, 1.255, .185), P(q * .075, 1.245, .180), P(q * .135, 1.265, .135)], [.030, .030, .010], "tk_braz", 12); g.ball(*P(q * .062, 1.395, .145), .036, .040, .022, "bl_biala", 14, 9); g.ball(*P(q * .055, 1.392, .166), .014, .017, .007, "czarny", 10, 7)
-        g.ball(*P(q * .172, 1.31, -.01), .026, .040, .030, "skora_twarz", 10, 7)
-    F.lathe(g, P(0, 1.42, 0), (0, 1, 0), [(.19, 0), (.205, .004), (.20, .018), (.180, .022), (.172, .070), (.130, .125), (.060, .150), (0, .154)], "@zolty", 28)
-    r = random.Random(4); w, d, h = .56, .42, 1.92                       # lód: przejrzysta, krzywo ociosana bryła
+    r = random.Random(4); w, d, h = .68, .50, 2.02                       # lód: przejrzysta, krzywo ociosana bryła
     K.ice_block(g, x - (d if abs(s_) > .5 else w), x + (d if abs(s_) > .5 else w), y + .03, y + h, z - (w if abs(s_) > .5 else d), z + (w if abs(s_) > .5 else d), "bryla_lodu", 9, .05)
     for i in range(26):                                                 # pęcherzyki powietrza lecą od ust
         g.ball(*P(r.uniform(-.42, .42), r.uniform(.3, 1.8), r.uniform(.10, .32)), *(r.uniform(.006, .017),) * 3, "szron", 8, 6)

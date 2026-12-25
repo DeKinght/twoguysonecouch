@@ -87,8 +87,10 @@ Domy ze zleceń powstają z generatora (`tools/buildings/missions*.py`), a ich *
 
 - `tools/buildings/dressing.py` - co jest w którym domu (obrazy, zasłony, neony, murale, rzeczy pod sufitem, zabawki),
 - `tools/furniture/skin.py` - gładkie bryły wspólne dla mebli i domów: przekroje (`rings`), toczenie (`lathe`), rury, sierść, pióra, bryły lodu.
-- `tools/buildings/cold.py` - rzeczy z chłodni (tuńczyk, człowiek w lodzie, sprężarki, szafki, kartony z nadrukiem, paleta w folii). Waga w podłodze: `scripts/houses/house_scale.gd`, sprawdzenie `tools/preview/scale_check.tscn`.
+- `tools/buildings/cold.py` - rzeczy z chłodni (tuńczyk, człowiek w lodzie, sprężarki, szafki, kartony z nadrukiem, paleta w folii). Kto siedzi w bryle lodu: `scripts/houses/frozen_worker.gd` (postać i poza z numeru zlecenia, podgląd `tools/preview/frozen_view.tscn`). Waga w podłodze: `scripts/houses/house_scale.gd`, sprawdzenie `tools/preview/scale_check.tscn`.
 - `tools/buildings/port.py` - rzeczy z magazynu (wózek widłowy, stolik karciany, nie-tygrys, zamknięty kontener, niszczarka, mewy, kaczka).
+- `tools/buildings/rek.py` - rekwizyt domu jako osobny model `rek_*.glb` (`with rek(g, "nazwa") as q:`), żeby dało się go pomalować.
+- `tools/furniture/paint.py` - **malowanie modeli**: krzywizny, zaokrąglone krawędzie i jeden wypalony obraz (cienie w szczelinach, przetarcia, brud). Po zbudowaniu mebla lub domu: `python tools/furniture/paint.py --czekajace` (ok. 40 s na model). Zanim powstanie własny model, sprawdź `nowe_assety/` - gotowe rzeczy wstawia `g.prop()`.
 - `tools/buildings/dresskit.py` - klocki i szukanie wolnego miejsca: element sam omija okna, drzwi, meble stałe i rzeczy klienta
   (wymiary w `item_sizes.json`; po dodaniu nowych rzeczy odśwież je z `ItemCatalog`),
 - `tools/textures/dressing_art.py` - arkusze `obrazy` i `dywany` (4 x 4 pola) oraz koronka firan; obrazy to postacie i widoki

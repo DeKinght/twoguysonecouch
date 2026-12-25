@@ -1,0 +1,49 @@
+"""Rekwizyty domów jako osobne, malowane modele (tools/furniture/paint.py) zamiast gołych brył w siatce domu.
+
+    with rek(g, "stolik") as q:          # q rysuje jak g, w tych samych współrzędnych
+        O.card_table(q, -4.02, .86, y)
+
+Kolizje i lampy trafiają do domu. Plik: assets/models/meble/rek_<nazwa>.glb. Zmieniony kształt zapisuje się na surowo i czeka na
+`python tools/furniture/paint.py --czekajace`; niezmieniony zostaje pomalowany.
+"""
+import contextlib
+import json
+import os
+import struct
+import sys
+
+MEBLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "furniture")
+sys.path.append(MEBLE)
+DIR = "assets/models/meble/"
+
+
+def painted_from(path):
+    """Skrót surowego pliku, z którego powstał pomalowany model."""
+    if not os.path.exists(path):
+        return None
+    raw = open(path, "rb").read(); return json.loads(raw[20:20 + struct.unpack("<I", raw[12:16])[0]])["asset"].get("extras", {}).get("raw")
+
+
+_MOD = []
+
+
+def _build():
+    """tools/furniture/build.py (w tools/buildings też jest build.py, więc po ścieżce)."""
+    if not _MOD:
+        import importlib.util
+        sp = importlib.util.spec_from_file_location("meble_build", os.path.join(MEBLE, "build.py")); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); _MOD.append(m)
+    return _MOD[0]
+
+
+@contextlib.contextmanager
+def rek(g, name):
+    build = _build()
+    n = "rek_" + name; q = build.M(n); yield q
+    g.boxes += q.boxes; g.lamps += q.lamps; q.scale_uv(); tmp = DIR + "_" + n + ".glb"; q.write(tmp); path = DIR + n + ".glb"
+    from paint import stamp
+    if stamp(open(tmp, "rb").read()) == painted_from(path):
+        os.remove(tmp)
+    else:
+        os.replace(tmp, path); print("  do pomalowania:", path)
+    from walkin import glb_bottom
+    g.prop("Rek" + name.title().replace("_", ""), "res://" + path, 0, glb_bottom("res://" + path), 0, 0, 1, False)

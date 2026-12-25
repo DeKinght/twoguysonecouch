@@ -29,7 +29,7 @@ OUT = "assets/models/meble"
 TEXDIR = "../../textures/wnetrza/"
 GLOW = {"neon": ((1, .22, .40), (.62, .05, .18)), "swiatlo": ((1, .93, .80), (.55, .46, .32)),
         "neon_cyjan": ((.40, .85, 1), (.05, .38, .60)), "neon_fiolet": ((.62, .38, 1), (.26, .10, .60)), "neon_zolty": ((1, .80, .30), (.60, .36, .05))}      # świecące: kolor, emisja
-GLASS = {"bursztyn": (.62, .22, .03, .86), "bl_blekitna_woda": (.45, .78, .90, .35), "sloik": (.72, .88, .84, .09), "lod": (.60, .85, .97, .46), "bryla": (.60, .86, .98, .13), "szyba": (.72, .84, .90, .10), "woda": (.12, .50, .66, .10), "odblask": (1, 1, 1, .10)}
+GLASS = {"bursztyn": (.62, .22, .03, .86), "bl_blekitna_woda": (.45, .78, .90, .35), "sloik": (.72, .88, .84, .09), "lod": (.60, .85, .97, .46), "bryla": (.60, .86, .98, .13), "szyba": (.72, .84, .90, .10), "woda": (.12, .50, .66, .10), "odblask": (1, 1, 1, .10), "bryla_lodu": (.70, .92, 1, .11), "folia_stretch": (.86, .94, 1, .14)}
 
 
 class M(Walk):
@@ -279,6 +279,8 @@ class M(Walk):
             k = m["name"]
             if k in GLASS:
                 m.update(alphaMode="BLEND", doubleSided=True, pbrMetallicRoughness={"baseColorFactor": GLASS[k], "metallicFactor": 0, "roughnessFactor": .06})
+                if k in ("bryla", "bryla_lodu"):                        # lód lekko świeci od środka, w cieniu nie szarzeje
+                    m["emissiveFactor"] = [.10, .17, .22]
             elif k in I.ATLASES:
                 m.update(alphaMode="MASK", alphaCutoff=.5, pbrMetallicRoughness={"baseColorTexture": tex(k + ".png"), "metallicFactor": 0, "roughnessFactor": .8})
             elif k in GLOW:
@@ -4939,15 +4941,15 @@ def mamut_w_lodzie(g):
         L = lambda v, a, dx=0.0: (V(x + dx, y + v, z), V(a, 0, 0), V(0, 0, a * .96)); K.skin(g, K.rings([L(.004, .070), L(.02, .088), L(.07, .084), L(.16, .072, .005), L(.27, .080), L(.38, .090)], 20, 3), "mamut_ciemny", caps=True)
         for q in (-.55, 0, .55):
             g.ball(x + .078 * math.cos(q), y + .028, z + .078 * math.sin(q), .018, .022, .020, "kosc", 10, 7)
-        for k in range(9):                                              # kudłate nogawki
-            t = math.tau * k / 9 + i; K.strand(g, V(x + .070 * math.cos(t), y + .27, z + .070 * math.sin(t)), V(.25 * math.cos(t), -1, .25 * math.sin(t)), .15 + r.uniform(0, .05), .024, hair[k % 4], .1)
-    for row, (a, l, w) in enumerate(((72, .15, .030), (45, .17, .032), (18, .18, .032), (-8, .20, .030))):                  # futro w czterech rzędach, dolny jak frędzle dywanu
+        for k in range(17):                                             # kudłate nogawki
+            t = math.tau * k / 17 + i; K.strand(g, V(x + .070 * math.cos(t), y + .27, z + .070 * math.sin(t)), V(.25 * math.cos(t), -1, .25 * math.sin(t)), .14 + r.uniform(0, .06), .015, hair[(k * 3) % 4], .1)
+    for row, (a, l, w) in enumerate(((84, .13, .017), (66, .15, .018), (48, .16, .019), (30, .17, .019), (12, .18, .019), (-6, .20, .018), (-20, .19, .016))):                  # futro w czterech rzędach, dolny jak frędzle dywanu
         for q in (-1, 1):
-            for i in range(11):
-                x = -.29 + i * .049 + r.uniform(-.010, .010); t = math.radians(a + r.uniform(-5, 5)); j = int(np.argmin(np.abs(body[:, 0, 0] - x))); c = body[j].mean(0); ry, rz = abs(body[j][0][1] - c[1]), abs(body[j][7][2] - c[2]); p = c + V(0, ry * math.sin(t) * .97, q * rz * math.cos(t) * .97); K.strand(g, p, V(-.30 + r.uniform(-.1, .1), -.55 - .25 * row, q * (.75 - .20 * row)), l + r.uniform(-.02, .03), w, hair[(i * 3 + row) % 4], .55 - .08 * row)
+            for i in range(19):
+                x = -.295 + i * .0285 + (row % 2) * .014 + r.uniform(-.009, .009); t = math.radians(a + r.uniform(-5, 5)); j = int(np.argmin(np.abs(body[:, 0, 0] - x))); c = body[j].mean(0); ry, rz = abs(body[j][0][1] - c[1]), abs(body[j][7][2] - c[2]); p = c + V(0, ry * math.sin(t) * .97, q * rz * math.cos(t) * .97); K.strand(g, p, V(-.30 + r.uniform(-.1, .1), -.60 - .16 * row, q * (.70 - .12 * row)), l + r.uniform(-.03, .035), w * r.uniform(.8, 1.2), hair[(i * 3 + row * 2 + i // 5) % 4], .55 - .05 * row)
     H = lambda x, v, ry, rz: (V(x, y + v, 0), V(-.02, ry, 0), V(0, 0, rz)); K.skin(g, K.rings([H(.12, .62, .02, .02), H(.14, .63, .115, .10), H(.21, .645, .165, .142), H(.29, .64, .155, .138), H(.35, .61, .095, .100), H(.385, .59, .03, .04)], 26, 4), "mamut")        # głowa z garbem
-    for i in range(26):                                                 # czupryna
-        t = math.tau * i / 26 * 2; k = .02 + .075 * (i / 26); K.strand(g, V(.215 + k * .8 * math.cos(t), y + .80 - k * .35, k * math.sin(t)), V(.55 * math.cos(t) + .1, .75 - i * .018, .75 * math.sin(t)), .10 + .03 * (i % 3), .022, ("mamut_ciemny", "mamut_ciemny", "mamut")[i % 3], .75)
+    for i in range(54):                                                 # czupryna
+        t = math.tau * i / 54 * 3.4; k = .01 + .090 * (i / 54); K.strand(g, V(.215 + k * .8 * math.cos(t), y + .80 - k * .35, k * math.sin(t)), V(.55 * math.cos(t) + .1, .80 - i * .011, .75 * math.sin(t)), .10 + .022 * (i % 4), .013, ("mamut_ciemny", "mamut_ciemny", "mamut")[i % 3], .75)
     for q in (-1, 1):
         ear = [(V(.155, y + .70, q * .120), V(.030, .010, 0), V(0, .030, q * .005)), (V(.120, y + .695, q * .175), V(.062, .012, q * .02), V(0, .078, 0)), (V(.095, y + .670, q * .225), V(.066, .012, q * .02), V(0, .092, 0)), (V(.085, y + .640, q * .262), V(.030, 0, q * .01), V(0, .050, 0))]; K.skin(g, K.rings(ear, 18, 4), "mamut_ciemny", caps=True)
         g.ball(.135, y + .670, q * .222, .034, .058, .020, "mamut_roz", 14, 9)

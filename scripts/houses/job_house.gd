@@ -186,6 +186,9 @@ func zone_bounds() -> AABB:
 ## Stawia rzeczy ze zlecenia (job["items"], pole "slot") - wszystkie, także te, które zostają.
 ## Dom docelowy dostaje tu {"items": job["dest_items"]} - meble, które już w nim stoją.
 func spawn_items(job: Dictionary) -> void:
+	var frozen := get_node_or_null("Shell/Zamrozony") as FrozenWorker
+	if frozen != null:                   # kto siedzi w lodzie: z numeru zlecenia, u wszystkich to samo
+		frozen.pick(hash(String(job.get("id", ""))))
 	var root := Node3D.new()
 	root.name = "Items"
 	add_child(root)

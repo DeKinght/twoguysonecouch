@@ -15,63 +15,6 @@ def hx(g, a, b, c, d, e, f, slot, k=.012):
     g.soft_hexa([[[V(p, q, r) for r in (e, f)] for q in (c, d)] for p in (a, b)], slot, b=k)
 
 
-def forklift(g, x, z, y):
-    """Wózek widłowy przodem do +X; na widłach paleta z jednym bardzo małym kartonem."""
-    P = lambda a, b, c=0.0: V(x + a, y + b, z + c); H = lambda a, b, c, d, e, f, s, k=.012: hx(g, x + a, x + b, y + c, y + d, z + e, z + f, s, k)
-    body, blk = "@pomarancz", "@bl_czarna"
-    K.skin(g, K.rings([(P(q, .56), V(0, h, 0), V(0, 0, w)) for q, h, w in ((-1.10, .10, .20), (-1.08, .28, .36), (-.98, .36, .42), (-.72, .38, .44), (-.44, .37, .44), (-.40, .34, .42))], 36, 3, .45), "pomarancz", True, None, True)          # przeciwwaga
-    H(-.46, .30, .16, .50, -.43, .43, body, .030); H(-.44, -.02, .48, .84, -.34, .34, body, .040); H(.14, .30, .46, .92, -.40, .40, body, .030); H(-.02, .16, .46, .50, -.38, .38, "@stal", .004)       # podwozie, pokrywa silnika, kokpit, podłoga
-    for i in range(4):
-        H(-.02 + .035 * i, .0 + .035 * i, .50, .507, -.34, .34, blk, .002)
-    H(-.42, -.06, .84, .93, -.23, .23, "@bl_czerwona", .036); K.skin(g, K.rings([(P(-.40 - .06 * t, .93 + .44 * t), V(.045, 0, 0), V(0, 0, w)) for t, w in ((0, .20), (.3, .225), (.75, .215), (1, .15))], 20, 3, .6), "bl_czerwona", True, None, True)
-    K.tube(g, [P(-.10, 1.02, .10), P(-.07, .99, -.12), P(-.24, .955, -.05), P(-.32, .945, .16)], .012, "bl_czarna", 8)                                          # pas bezpieczeństwa, nieużywany
-    F.sweep(g, [P(.18, .88, .0), P(.02, 1.10, .0)], .022, blk, 10); c, n = P(.0, 1.12), K.unit(V(-.62, .70, 0)); u = V(0, 0, 1); v = K.unit(np_cross(n, u))
-    K.tube(g, [c + (u * math.cos(t) + v * math.sin(t)) * .165 for t in (TAU * i / 26 for i in range(27))], .017, "bl_czarna", 10, 1, None, False); F.lathe(g, c - n * .012, n, [(0, 0), (.040, 0), (.044, .02), (0, .03)], "@pomarancz", 18); g.ball(*(c + u * .165 + n * .035), .022, .026, .022, "bl_czerwona", 12, 8)
-    for i in range(3):
-        t = TAU * i / 3 + .5; F.sweep(g, [c, c + (u * math.cos(t) + v * math.sin(t)) * .16], .010, "@stal", 7)
-    for i, s in enumerate(("@bl_czerwona", "@zolty", "@bl_niebieska")):               # dźwignie
-        F.sweep(g, [P(.22, .91, .20 + i * .055), P(.17, 1.06, .20 + i * .055)], .007, "@chrom", 7); g.ball(*P(.165, 1.075, .20 + i * .055), .017, .020, .017, s[1:], 12, 8)
-    for a, r, w in ((.24, .27, .15), (-.70, .215, .13)):                                # koła: opona z bieżnikiem, felga ze śrubami
-        for q in (-1, 1):
-            o, ax = P(a, r, q * (.45 - w / 2 - .01)), V(0, 0, q); K.lathe(g, o - ax * w * .5, [(r * .62, 0), (r * .92, .006), (r, .030), (r, w - .030), (r * .92, w - .006), (r * .62, w)], "guma", 32, 2, ax)
-            K.lathe(g, o + ax * (w * .5 - .030), [(r * .64, .026), (r * .56, .004), (r * .30, .008), (r * .24, .030), (0, .034)], "zolty", 28, 2, ax)
-            for i in range(6):
-                t = TAU * i / 6; F.lathe(g, o + ax * (w * .5 - .022) + V(math.cos(t), math.sin(t), 0) * r * .42, ax, [(.013, 0), (.013, .012), (0, .013)], "@stal", 6)
-            for i in range(18):
-                t = TAU * i / 18; d, e = V(math.cos(t), math.sin(t), 0), V(-math.sin(t), math.cos(t), 0); g.soft_hexa([[[o + d * (r + h) + e * k * .016 + ax * (m * w * .40) for m in (-1, 1)] for k in (-1, 1)] for h in (-.012, .008)], "@guma", b=.003)
-    for q in (-1, 1):                                                                 # błotniki, słupki dachu
-        K.tube(g, [P(.24 + .31 * math.cos(t), .27 + .31 * math.sin(t), q * .355) for t in (math.pi * i / 10 for i in range(11))], .020, "bl_czarna", 8, 2)
-        F.sweep(g, [P(.22, .90, q * .37), P(.10, 1.60, q * .37), P(.04, 2.02, q * .37)], .026, blk, 10, .08); F.sweep(g, [P(-.60, .86, q * .37), P(-.64, 2.02, q * .37)], .026, blk, 10); F.sweep(g, [P(-.68, 2.03, q * .37), P(.08, 2.03, q * .37)], .028, blk, 10)
-        F.lathe(g, P(.115, 1.72, q * .43), V(1, 0, 0), [(0, -.09), (.05, -.07), (.075, -.01), (.078, .015), (.068, .015)], blk, 22); F.lathe(g, P(.128, 1.72, q * .43), V(1, 0, 0), [(.068, 0), (.03, .012), (0, .014)], "@klosz", 20); F.sweep(g, [P(.10, 1.72, q * .37), P(.10, 1.72, q * .42)], .014, blk, 7)
-        F.lathe(g, P(-1.085, .70, q * .26), V(-1, 0, 0), [(.050, -.02), (.050, .008), (.040, .016), (0, .020)], "@bl_czerwona", 18)
-    for i in range(8):
-        F.sweep(g, [P(-.62 + i * .098, 2.045, -.36), P(-.62 + i * .098, 2.045, .36)], .014, blk, 7)
-    K.lathe(g, P(-.56, 2.055, .22), [(.050, 0), (.055, .010), (.055, .022), (.042, .026)], "bl_czarna", 20, 2); K.lathe(g, P(-.56, 2.080, .22), [(.042, 0), (.043, .050), (.030, .070), (0, .078)], "pomarancz", 20, 3)      # kogut
-    F.sweep(g, [P(-.95, .90, -.30), P(-.95, 1.26, -.30), P(-1.01, 1.31, -.30)], .028, "@stal", 10); g.ball(*P(-.80, .955, .16), .13, .030, .13, "stal", 18, 8)       # komin
-    for q in (-1, 1):                                                                 # maszt
-        H(.40, .49, .06, 2.06, q * .27 - .035, q * .27 + .035, blk, .008); H(.42, .47, .10, 1.98, q * .20 - .022, q * .20 + .022, "@stal", .005)
-        for i in range(24):                                                           # łańcuch
-            g.box(*sorted((x + .452, x + .464)), y + .52 + i * .058, y + .52 + i * .058 + .040, *sorted((z + q * .09 - (.012 if i % 2 else .006), z + q * .09 + (.012 if i % 2 else .006))), "@bl_czarna", "d")
-        F.lathe(g, P(.445, 1.92, q * .09 - .020), V(0, 0, 1), [(0, 0), (.050, 0), (.050, .040), (0, .040)], "@stal", 20)
-    for v in (.10, 1.12, 1.98):
-        H(.39, .48, v, v + .08, -.30, .30, blk, .008)
-    F.lathe(g, P(.43, .14, 0), V(0, 1, 0), [(0, 0), (.040, 0), (.040, .95), (.030, .97), (.026, .97), (.026, 1.72), (0, 1.72)], "@chrom", 18)
-    for v in (.14, .52):
-        H(.50, .54, v, v + .09, -.40, .40, blk, .008)
-    for i in range(7):                                                                # krata oparcia ładunku
-        F.sweep(g, [P(.525, .58, -.38 + i * .1267), P(.525, 1.06, -.38 + i * .1267)], .011, blk, 7)
-    F.sweep(g, [P(.525, 1.06, -.39), P(.525, 1.06, .39)], .016, blk, 8)
-    for q in (-1, 1):                                                                 # widły
-        H(.545, .585, .10, .62, q * .22 - .055, q * .22 + .055, "@stal", .008); g.soft_hexa([[[P(a, b, q * .22 + d) for d in (-.055, .055)] for b in (.100, (.140, .112)[i])] for i, a in enumerate((.55, 1.52))], "@stal", b=.006)
-    import missions_port as M
-    M.pallet(g, x + 1.10, z, y + .125, .46, .40); r = random.Random(2); C.box(g, x + .96, x + 1.26, y + .25, y + .48, z - .16, z + .16, 10, "-z", r, atlas=A)
-    f = Facade(g, P(-.23, .5, -.342), V(0, 0, -1), 1, 0, 1, body); g.decal_on(f, 0, .02, .30, .30, 7, 0, .004, A); f = Facade(g, P(-.23, .5, .342), V(0, 0, 1), 1, 0, 1, body); g.decal_on(f, 0, .02, .30, .30, 7, 0, .004, A); f = Facade(g, P(-1.10, .5, 0), V(-1, 0, 0), 1, 0, 1, body); F.rb(f, -.16, .16, -.02, .18, -.06, .004, "@papier", .003); g.decal_on(f, 0, -.07, .31, .31, 3, 0, .006, A)
-    for i in range(5):                                                                # pasy ostrzegawcze na przeciwwadze
-        for q in (-1, 1):
-            f = Facade(g, P(-.72, .25, q * .432), V(0, 0, q), 1, 0, 1, body); a = -.24 + i * .10; g.poly([f.P(a, 0, .014), f.P(a + .05, 0, .014), f.P(a + .09, .08, .014), f.P(a + .04, .08, .014)], blk, f.n)
-    g.boxes += [("WozekWidlowy", x - 1.10, x + .56, y, y + 1.0, z - .45, z + .45), ("WozekMaszt", x + .38, x + .56, y + 1.0, y + 2.1, z - .32, z + .32), ("WozekDach", x - .68, x + .38, y + 1.98, y + 2.1, z - .40, z + .40), ("WozekOparcie", x - .55, x - .38, y + 1.0, y + 1.40, z - .24, z + .24), ("WozekWidly", x + .56, x + 1.56, y, y + .26, z - .41, z + .41), ("WozekKarton", x + .96, x + 1.26, y + .26, y + .48, z - .16, z + .16)]
-
-
 def np_cross(a, b):
     return V(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 
@@ -116,12 +59,8 @@ def card_table(g, x, z, y):
             for i in range(4):
                 t = TAU * i / 4 + .5; F.sweep(g, [o + V(.11 * math.cos(t), .41, .11 * math.sin(t)), o + V(.175 * math.cos(t), .015, .175 * math.sin(t))], .013, "@chrom", 9); g.ball(*(o + V(.175 * math.cos(t), .012, .175 * math.sin(t))), .019, .013, .019, "bl_czarna", 10, 6)
             K.tube(g, [o + V(.150 * math.cos(TAU * i / 24), .16, .150 * math.sin(TAU * i / 24)) for i in range(25)], .008, "chrom", 8, 1, None, False)
-        else:                                                              # opona, na niej poduszka
-            for j in range(2):
-                K.lathe(g, o + V(0, .195 * j, 0), [(.150, .010), (.215, .002), (.262, .022), (.272, .070), (.272, .125), (.262, .172), (.215, .192), (.150, .184), (.140, .10), (.150, .010)], "guma", 36, 2)
-                for i in range(20):
-                    t = TAU * i / 20; d, e = V(math.cos(t), 0, math.sin(t)), V(-math.sin(t), 0, math.cos(t)); g.soft_hexa([[[o + V(0, .195 * j + h, 0) + d * q + e * m for m in (-.018, .018)] for h in (.050, .145)] for q in (.262, .280)], "@guma", b=.004)
-            K.skin(g, K.rings([(o + V(0, h, 0), V(w, 0, 0), V(0, 0, w)) for h, w in ((.375, .05), (.385, .19), (.425, .225), (.465, .19), (.478, .06), (.476, .004))], 30, 3, .62), "tk_musztarda"); g.ball(*(o + V(0, .474, 0)), .020, .008, .020, "tk_bordo", 12, 6)
+        else:                                                              # poduszka na oponach (tires_stack w missions_port)
+            K.skin(g, K.rings([(o + V(0, h, 0), V(w, 0, 0), V(0, 0, w)) for h, w in ((.385, .05), (.395, .165), (.430, .190), (.465, .165), (.478, .06), (.476, .004))], 30, 3, .62), "tk_musztarda"); g.ball(*(o + V(0, .474, 0)), .020, .008, .020, "tk_bordo", 12, 6)
         g.boxes.append((f"Siedzisko{k}", o[0] - .20, o[0] + .20, y, y + .45, o[2] - .20, o[2] + .20))
     g.boxes.append(("StolikKarty", x - .42, x + .42, y, y + .76, z - .42, z + .42))
 
@@ -157,13 +96,13 @@ def not_a_tiger(g, x, z, y, w=.66, h=1.22, d=.42):
         hx(g, x - w - .02, x + w + .02, y + h + .024, y + h + .052, z + q * (d - .08) - .05, z + q * (d - .08) + .05, fr, .008)
     f = F_[0]; v = .12 + ph * 4.5
     for q in (-1, 1):                                                      # oczy z pionową źrenicą
-        c = f.P(q * .125, v, -.022); g.ball(*c, .072, .052, .020, "zolty", 24, 14); g.ball(*(c + f.n * .013), .015, .044, .010, "czarny", 14, 10); g.ball(*(c + f.n * .020 + V(.014, .018, 0)), .009, .009, .004, "bl_biala", 10, 6); K.tube(g, [f.P(q * .030, v + .016, -.004), f.P(q * .110, v + .050, -.002), f.P(q * .215, v + .062, -.006)], [.010, .020, .010], "pomarancz", 10)
+        c = f.P(q * .125, v, -.022); g.ball(*c, .072, .052, .020, "zolty", 24, 14); g.ball(*(c + f.n * .013), .015, .044, .010, "czarny", 14, 10); g.ball(*(c + f.n * .020 + V(.014, .018, 0)), .009, .009, .004, "bl_biala", 10, 6); K.tube(g, [f.P(q * .030, v + .016, -.004), f.P(q * .110, v + .050, -.002), f.P(q * .215, v + .062, -.006)], [.010, .020, .010], "futro_tygrys", 10)
     pw = lambda u, h_, o: f.P(.28 + u, h_, o)                              # łapa na podłodze
-    K.tube(g, [pw(0, .20, -.05), pw(0, .17, .06), pw(0, .10, .17), pw(0, .075, .25)], [.078, .086, .092, .088], lambda i, j: "bl_czarna" if i % 7 in (2, 3) and i < 16 else "pomarancz", 22, 7); g.ball(*pw(0, .070, .265), .112, .068, .100, "pomarancz", 26, 14)
+    K.tube(g, [pw(0, .20, -.05), pw(0, .17, .06), pw(0, .10, .17), pw(0, .075, .25)], [.078, .086, .092, .088], lambda i, j: "futro_pasy" if i % 7 in (2, 3) and i < 16 else "futro_tygrys", 22, 7); g.ball(*pw(0, .070, .265), .112, .068, .100, "futro_tygrys", 26, 14)
     for i in range(4):
-        u = -.078 + i * .052; g.ball(*pw(u, .052, .345 - .012 * abs(i - 1.5)), .034, .046, .048, "pomarancz", 16, 10); K.tube(g, [pw(u, .052, .380), pw(u, .046, .412), pw(u, .012, .430)], [.013, .010, .002], "kosc", 8, 3)
+        u = -.078 + i * .052; g.ball(*pw(u, .052, .345 - .012 * abs(i - 1.5)), .034, .046, .048, "futro_tygrys", 16, 10); K.tube(g, [pw(u, .052, .380), pw(u, .046, .412), pw(u, .012, .430)], [.013, .010, .002], "kosc", 8, 3)
     t = F_[2]; F.lathe(g, t.P(-.10, .62, -.002), t.n, [(.100, 0), (.100, .014), (.078, .016), (.078, .002)], fr, 28); F.lathe(g, t.P(-.10, .62, .001), t.n, [(.078, 0), (0, .0005)], "@czarny", 24)
-    K.tube(g, [t.P(-.10, .62, -.03), t.P(-.10, .60, .08), t.P(-.08, .48, .15), t.P(-.02, .40, .20), t.P(.05, .44, .24), t.P(.06, .54, .24)], [.038, .040, .040, .038, .036, .022], lambda i, j: "bl_czarna" if i % 6 in (2, 3) or i > 26 else "pomarancz", 16, 6)            # ogon
+    K.tube(g, [t.P(-.10, .62, -.03), t.P(-.10, .60, .08), t.P(-.08, .48, .15), t.P(-.02, .40, .20), t.P(.05, .44, .24), t.P(.06, .54, .24)], [.038, .040, .040, .038, .036, .022], lambda i, j: "futro_pasy" if i % 6 in (2, 3) or i > 26 else "futro_tygrys", 16, 6)            # ogon
     F.rb(f, -.40, .06, .20, .60, .001, .010, "@drewno_jasne", .004); g.decal_on(f, -.17, .155, .46, .46, 0, -.03, .013, A)
     for a in (.20, .26, .32, .38):
         F.sweep(g, [f.P(a, .60, .004), f.P(a + .016, .48, .005), f.P(a + .010, .36, .004)], .0065, "@drewno_ciemne", 6)

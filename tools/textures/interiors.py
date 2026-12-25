@@ -558,7 +558,7 @@ MATS |= {
     "sciana_grafit": ("tynk_gladki", (.34, .36, .38), None, 0), "sciana_miod": ("tynk_gladki", (.94, .74, .36), None, 0),
     "sciana_czarna": ("tynk_gladki", (.13, .12, .16), None, 0), "sciana_sliwka": ("tynk_gladki", (.34, .16, .36), None, 0), "tk_fiolet": ("tkanina", (.42, .20, .52), None, 0),
     "guma": ("farba", (.22, .2, .19), .95, 0),
-    "mamut": ("tkanina", (.86, .54, .33), .95, 0), "mamut_ciemny": ("tkanina", (.64, .37, .24), .95, 0), "mamut_jasny": ("tkanina", (1.0, .72, .46), .95, 0), "mamut_roz": ("farba", (.93, .60, .52), .9, 0), "kosc": ("farba", (.97, .92, .78), .5, 0),
+    "futro_tygrys": ("tkanina", (.96, .52, .16), .95, 0), "futro_pasy": ("tkanina", (.20, .15, .14), .95, 0), "mamut": ("tkanina", (.86, .54, .33), .95, 0), "mamut_ciemny": ("tkanina", (.64, .37, .24), .95, 0), "mamut_jasny": ("tkanina", (1.0, .72, .46), .95, 0), "mamut_roz": ("farba", (.93, .60, .52), .9, 0), "kosc": ("farba", (.97, .92, .78), .5, 0),
     "szynka": ("farba", (.80, .36, .27), .45, 0), "szynka_dymiona": ("farba", (.62, .27, .15), .45, 0), "salami": ("farba", (.80, .68, .60), .85, 0),
     "panel_lod": ("farba", (.86, .95, 1.0), .55, 0), "epoksyd": ("farba", (.56, .66, .72), .35, 0), "sufit_hala": ("farba", (.84, .90, .94), .8, 0),
     "ryba_grzbiet": ("farba", (.20, .32, .46), .35, 0), "ryba_bok": ("farba", (.52, .66, .74), .32, 0), "ryba_brzuch": ("farba", (.90, .93, .92), .35, 0),

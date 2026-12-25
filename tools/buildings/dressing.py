@@ -11,6 +11,7 @@ import sys
 
 import dresskit as K
 import fittings as F
+from geo import Facade
 from geo import V
 
 WALLS = {("z", 1): "n", ("z", -1): "s", ("x", 1): "w", ("x", -1): "e"}
@@ -166,7 +167,9 @@ def models(Walk, out):
         F.lathe(g, (0, y, 0), (0, 1, 0), [(.187, 0), (.190, .01), (.190, .05), (.187, .06)], "@bl_czarna", 24)
     f.o = V(0, -1.12, 0); K.cell(g, f, .26, .26, "silownia", 4, .192); save(g)
     import cold
-    g, f = new("tunczyk"); cold.tuna(g, (0, 0, 0), 1.05); save(g)                 # mrożony tuńczyk na haku, zawias w (0, 0, 0)
+    from rek import _build
+    g = _build().M("zab_tunczyk"); cold.tuna(g, (0, 0, 0), 1.05); g.scale_uv(); g.write(f"{out}/zab_tunczyk.glb")          # potem: paint.py <plik>
+    #                 # mrożony tuńczyk na haku, zawias w (0, 0, 0)
     g, f = new("kolo")                                           # koło fortuny, środek w (0, 0, 0), przód +Z
     P = ("@bl_czerwona", "@zolty", "@bl_niebieska", "@bl_biala", "@tk_fiolet", "@pomarancz", "@bl_mieta", "@bl_roz"); R = .42
     F.lathe(g, (0, 0, 0), (0, 0, 1), [(R, 0), (R + .025, .01), (R + .025, .03), (R, .035)], "@zloto", 32)
@@ -302,7 +305,7 @@ def magazyn(d):
     toy_on(n, "syrena", rope_pull, .16, 1.1, 1.25, 6.7, .14, (.3, 1.2, .35), None, .10, must=False)
     toy_on(s, "dzwon", nothing, .3, .6, 1.6, 4.4, .2, (.45, .8, .4), "zab_dzwon", .16, must=False, at=(0, .55))
     toy_on(e, "wajcha", lever_box, .2, .36, 1.2, None, .12, (.3, .6, .3), "zab_dzwignia", .075, must=False)
-    d.g.toy("klakson_wozek", 3.72, 1.24, -1.92, 0, (.52, .40, .80)); d.g.toy("karty", -4.02, .86, .86, 0, (.95, .35, .95)); d.g.toy("nie_tygrys", -1.98, .80, -1.70, 0, (.95, .75, .22)); d.g.toy("niszczarka", -8.20, .52, -.02, 180, (.5, .5, .4)); d.g.toy("kaczka", 5.50, .14, .60, 0, (.36, .32, .36))
+    d.g.toy("klakson_wozek", 4.05, 1.20, -1.90, 0, (.70, .42, .95)); d.g.toy("karty", -4.02, .86, .86, 0, (.95, .35, .95)); d.g.toy("nie_tygrys", -1.98, .80, -1.70, 0, (.95, .75, .22)); d.g.toy("niszczarka", -8.20, .52, -.02, 180, (.5, .5, .4)); d.g.toy("kaczka", 5.50, .14, .60, 0, (.36, .32, .36))
     K.pipe(d, s, 4.3, -2.6, 8.5, .07, "@bl_niebieska"); K.pipe(d, n, 4.45, -5.0, 8.5, .05, "@bl_czerwona", wheel=False); K.vent(d.g, e.f(3.2, 3.2), .9, .6)
     for x in (-1.6, 1.8, 5.2):
         K.bulbs(d, (x, 4.55, -2.5), (x, 4.55, 4.1), .35, .55)
@@ -503,10 +506,23 @@ def more_startup(d):
 
 
 def crate_net(g, x, y, z):
-    """Ładunek w siatce na haku."""
-    r = random.Random(int(x * 50)); g.soft_hexa([[[V(x + a, y - .75 + b, z + c) for c in (-.28, .28)] for b in (0, .5)] for a in (-.34, .34)], "@drewno_jasne", b=.02)
-    for a in (-.34, 0, .34):
-        F.sweep(g, [V(x, y, z), V(x + a, y - .24, z - .30), V(x + a, y - .77, z - .30), V(x + a, y - .77, z + .30), V(x + a, y - .24, z + .30), V(x, y, z)], .010, "@sznur", 5, .03)
+    """Zbita z desek skrzynia w pasach na haku; z boku wystaje macka albo słoma."""
+    r = random.Random(int(x * 50)); hx = lambda a, b, c, d_, e, f, sl, k=.008: g.soft_hexa([[[V(x + p, y - .78 + q, z + w) for w in (e, f)] for q in (c, d_)] for p in (a, b)], sl, b=k)
+    hx(-.33, .33, .03, .49, -.25, .25, "@czarny", .004)
+    for i in range(4):
+        c, e = .02 + i * .122, .02 + (i + 1) * .122 - .010
+        for q in (-1, 1):
+            hx(-.35, .35, c, e, *sorted((q * .250, q * (.272 + r.uniform(0, .005)))), "@drewno_jasne"); hx(*sorted((q * .330, q * (.352 + r.uniform(0, .005)))), c, e, -.25, .25, "@drewno_jasne")
+        for k in (0, 1):
+            hx(-.35, .35, (-.005, .495)[k], (.018, .520)[k], -.268 + i * .135, -.268 + (i + 1) * .135 - .010, "@drewno_jasne")
+    for p in (-1, 1):
+        for q in (-1, 1):
+            hx(*sorted((p * .27, p * .362)), .0, .51, *sorted((q * .270, q * .294)), "@drewno_ciemne")
+            for v in (.08, .20, .32, .44):
+                g.ball(x + p * .316, y - .78 + v, z + q * .295, .010, .010, .006, "stal", 8, 5)
+    for a in (-.17, .17):
+        F.sweep(g, [V(x, y, z), V(x + a, y - .235, z - .305), V(x + a, y - .795, z - .305), V(x + a, y - .795, z + .305), V(x + a, y - .235, z + .305), V(x, y, z)], .012, "@sznur", 6, .03)
+    f = Facade(g, V(x, y - .78, z + .280), V(0, 0, 1), 1, 0, 1, "@papier"); g.decal_on(f, 0, .11, .30, .30, (14, 11, 10)[int(abs(x) * 3) % 3], .04, .006, "port2")
 
 
 def big_fish(g, x, y, z):
@@ -533,7 +549,11 @@ def more_magazyn(d):
     n, s, e, w = (d.w(0, q) for q in "nsew")
     for q in "nsew":
         K.mural(d, d.w(0, q), [(flat(0), flat(1.10), "@tk_granat"), (flat(1.10), flat(1.24), "@bl_czerwona")])
-    K.overhead(d, (-2.3, 1.5), (8.4, 1.5), 4.15, (crate_net, big_fish, barrel_can, big_fish), 2.1, .45)
+    if d.plan is None:
+        import copy
+        from rek import rek
+        with rek(d.g, "suwnica") as q:
+            q.rooms = d.g.rooms; e_ = copy.copy(d); e_.g = q; K.overhead(e_, (-2.3, 1.5), (8.4, 1.5), 4.15, (crate_net, big_fish, barrel_can, big_fish), 2.1, .45)
     K.net(d, s, 6.3, 2.6, 1.3, 2.75); K.net(d, n, -3.2, 2.2, 1.0, 3.0); K.net(d, n, 6.9, 2.4, 1.1, 2.9)
     for W, xs in ((s, (.1, 4.2)), (n, (-3.0, 3.4, 5.3))):
         for x in xs:
