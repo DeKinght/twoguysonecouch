@@ -4,734 +4,1480 @@
 
 
 def sedan(paint="paint", mirror="paint", plate="N0 M0N3Y"):
-    k = Car((-.82, .84), .28, rims="multi")
-    k.body([(-1.38, .7), (-1.3, .77), (-.8, .8), (.5, .78), (1.2, .68), (1.38, .58)],
-           [(-1.38, .62), (-.9, .69), (.9, .69), (1.38, .6)], slot=paint)
-    k.cabin([(-1.02, .78), (-.62, 1.16), (.08, 1.19), (.66, .77)], .64, .78, slot=paint)
-    k.side_windows([(-.95, -.3), (-.25, .6)])
-    k.screens()
-    k.bumpers(.36, paint, .022)
-    k.sills("trim", .24)
-    k.front([(.3, .5), (.66, .53), (.66, .64), (.36, .61)], "head", .012, True)
-    k.grille(.26, .45, .59, 4)
-    k.front(rect(-.42, .2, .42, .3), "black", .026, False, .2, False)
-    k.rear([(.3, .55), (.72, .55), (.72, .68), (.34, .68)], "tail", .012, True)
-    k.rear(rect(-.3, .6, .3, .63), "chrome", .012, True, .2, False)
-    k.seams([-.78 + .3, -.27, .42])
-    k.hood(.62, 1.24)
-    k.mirrors(.45, slot=mirror)
-    k.plates(.3, .46, plate)
-    k.exhaust([-.4])
-    k.badge = (.52, .68)
-    k.sill_strip(-.98, .6)
+    """Trójbryłowy sedan klasy średniej - baza taksówki i radiowozu."""
+    k = Car((-.83, .87), .285, rims="multi")
+    k.body([(-1.40, .74), (-1.30, .80), (-.90, .825), (.50, .80), (1.12, .725), (1.32, .655), (1.40, .60)],
+           [(-1.40, .60), (-1.10, .665), (-.60, .685), (.60, .685), (1.10, .665), (1.40, .585)], slot=paint, y0=.165, waist=.50,
+           crease=.665, flare=.042, r=.075, end_r=.075, bow=(.075, .125),
+           nose=[(.17, .0), (.24, .030), (.34, .034), (.395, .030), (.425, .004), (.56, .0), (.60, .012)],
+           stern=[(.17, .0), (.25, .026), (.36, .030), (.405, .026), (.435, .004), (.66, .0), (.74, .016), (.78, .012)])
+    k.cabin([(-1.00, .805), (-.56, 1.150), (-.34, 1.195), (-.10, 1.205), (.12, 1.180), (.70, .785)], [(-1.0, .60), (-.5, .635), (.3, .635), (.70, .615)], .80,
+            slot=paint, tum=.30, r=.085, h=.05)
+    k.side_windows([(-.86, -.30), (-.235, .56)], lo=.030, m=.058)
+    k.screens(m=.070, lo=.028)
+    # przód: grill we wnęce, wlot w zderzaku z siatką, halogeny
+    k.recess(rounded([(-.27, .455), (.27, .455), (.30, .575), (-.30, .575)], .025), .05, "black", "chrome", .0095)
+    k.bars(-.275, .275, (.478, .503, .528, .553), "chrome", .010, .016)
+    k.front(circle(0, .516, .044, 20), "chrome", .010, True, .2, False)
+    k.front([(-.024, .502), (0, .542), (.024, .502), (0, .514)], "black", .014, False, .2, False)
+    k.headlamp(rounded([(.335, .470), (.68, .505), (.70, .605), (.40, .580)], [.02, .03, .03, .035]))
+    k.recess(rounded([(-.36, .205), (.36, .205), (.31, .300), (-.31, .300)], .03), .05, "black", None)
+    k.bars(-.335, .335, (.232, .272), "trim", .010, .014)
+    k.recess(rounded([(.425, .215), (.555, .225), (.555, .300), (.405, .300)], .025), .035, "black", None, mirror=True)
+    k.fog(.487, .258, .031, -.032)
+    k.front(rect(-1, .05, 1, .178), "trim", .010, True, .30, False)
+    k.b.patch(rect(-1, .398, 1, .404), "z", k.b.z1 - .30, 3, "seam", .0025)
+    # tył: lampy zachodzące na klapę, wnęka na tablicę, listwa
+    k.taillamp([(.355, .580), (.80, .580), (.80, .700), (.395, .700)])
+    k.recess(rounded([(-.20, .440), (.20, .440), (.20, .540), (-.20, .540)], .018), .022, "trim", None, sgn=-1)
+    k.rear(rounded(rect(-.215, .553, .215, .580), .010), "chrome", .012, True, .2, False)
+    k.b.patch(rect(-1, .412, 1, .418), "z", k.b.z0 + .30, -3, "seam", .0025)
+    k.rear(rect(-1, .05, 1, .195), "trim", .010, True, .30, False)
+    for s in (1, -1):
+        k.rear(rounded([(s * .42, .285), (s * .58, .285), (s * .58, .315), (s * .42, .315)][::s], .010), "tail", .006, True, .2, False)
+    k.boot_lid(.496, .425, (.573, .707), -1.05)
+    k.doors([(-.265, .505), (-.880, -.265)], y0=.262, lean=-.012)
+    k.hood_lines(.70, 1.27, .50, .44, y=.614)
+    k.sill_strip(-.90, .52)
+    k.sills("trim", .215, .010)
+    k.wing_mirrors(.475, slot=mirror)
+    k.plates(.352, .490, plate, rear_z=.012)
+    k.exhaust([-.40], .195, .034)
     if paint == "paint":
-        k.sunroof(-.42, -.08)
-    rbox((0, 1.2, -.5), (.03, .06, .13), paint, .012, (0, 0, 0), taper=(.5, .4))
-    k.fog(.52, .25)
+        k.sunroof(-.36, -.04)
+        k.fin(-.50)
+    k.boot, k.badge = False, None
     return k
 
 
 def kombi():
-    k = Car((-.84, .86), .28, rims="steel")
-    k.body([(-1.42, .74), (-1.3, .8), (.5, .78), (1.22, .69), (1.4, .58)],
-           [(-1.42, .63), (-.9, .69), (.9, .69), (1.4, .6)])
-    k.cabin([(-1.4, .79), (-1.2, 1.17), (.1, 1.2), (.66, .77)], .64, .78)
-    k.side_windows([(-1.32, -.82), (-.76, -.24), (-.18, .6)])
-    k.screens()
-    k.bumpers(.35, "trim", .028)
-    k.b.side(rect(-1.3, .42, 1.3, .47), "trim", .012, True, .4)
-    # drewniane boki - klasyk rodzinnych wakacji
-    k.b.side(rect(-1.25, .5, .5, .7), "wood", .008)
-    for y in (.5, .7):
-        k.b.side(rect(-1.26, y - .012, .51, y + .012), "cream", .012, True, .4)
-    k.front(rect(.36, .47, .64, .62), "head", .012, True)
-    k.blinker(rect(.655, .47, .75, .62))
-    k.grille(.33, .47, .62, 9, "chrome", vertical=True)
-    k.rear(rect(.52, .5, .75, .78), "tail", .012, True)
-    k.seams([-.8, -.21, .44], y0=.24)
-    k.hood(.64, 1.26)
-    k.mirrors(.46, slot="trim")
-    k.plates(.29, .58, "HELP ME")
-    k.exhaust([.42])
-    # bagażnik dachowy z walizkami
-    for x in (.42, -.42):
-        rbox((x, 1.24, -.5), (.025, .025, 1.2), "chrome", .008, seg=1)
-        for z in (-1.0, -.5, 0):
-            rbox((x, 1.21, z), (.025, .06, .03), "chrome", 0)
-    rbox((.14, 1.33, -.62), (.46, .17, .62), "interior", .035, (0, 4, 0))
-    rbox((-.25, 1.31, -.4), (.28, .13, .5), "red", .03, (0, -6, 0))
-    rbox((.12, 1.45, -.6), (.3, .1, .42), "blue", .03, (0, 14, 0))
-    for z in (-.78, -.44):
-        rbox((.14, 1.42, z), (.475, .012, .02), "black", 0)
-    k.badge = (None, .7)
+    """Kanciaste kombi z drewnianymi bokami, dorożka rodzinnych wakacji."""
+    k = Car((-.85, .89), .285, rims="steel")
+    k.body([(-1.45, .78), (-1.38, .82), (.50, .80), (1.18, .735), (1.34, .690), (1.42, .64)],
+           [(-1.45, .63), (-1.15, .675), (-.60, .69), (.60, .69), (1.12, .675), (1.42, .605)], y0=.17, waist=.50,
+           crease=.720, flare=.036, r=.060, end_r=.055, bow=(.050, .080), form=.9,
+           nose=[(.17, .0), (.43, .0), (.455, .004), (.62, .004), (.66, .014)],
+           stern=[(.17, .0), (.44, .0), (.80, .0)])
+    k.cabin([(-1.44, .80), (-1.40, .92), (-1.24, 1.165), (-1.12, 1.200), (-.10, 1.215), (.14, 1.190), (.70, .785)],
+            [(-1.44, .615), (-1.0, .64), (.3, .64), (.70, .62)], .80, tum=.24, r=.080, h=.045, bow=(.030, .085))
+    k.side_windows([(-1.285, -.86), (-.80, -.28), (-.22, .56)], lo=.030, m=.055)
+    k.screens(m=.068, lo=.028)
+    # drewniany pas z ramką z listew
+    zone = [(-1.235, .500), (.480, .500), (.480, .690), (-1.235, .690)]
+    k.b.side(zone, "wood", .0045)
+    k.b.side(grown(zone, .014), "cream", .011, True, .4, hole=grown(zone, -.010))
+    for z in (-.265, .10):
+        k.b.side(rect(z - .010, .50, z + .010, .69), "cream", .010, True, .4)
+    # chromowane zderzaki z gumą i kłami
+    for f, z in ((k.front, 1), (k.rear, -1)):
+        f(rounded(rect(-1, .285, 1, .405), .0), "chrome", .036, True, .22, False)
+        f(rect(-1, .325, 1, .365), "trim", .043, True, .22, False)
+        f(rect(-1, .05, 1, .235), "trim", .006, True, .28, False)
+        for s in (1, -1):
+            f(rounded(rect(min(s * .27, s * .32), .262, max(s * .27, s * .32), .428), .012), "trim", .060, True, .2, False)
+    # szeroki grill z dwiema parami kwadratowych lamp
+    k.recess(rounded([(-.36, .470), (.36, .470), (.36, .612), (-.36, .612)], .014), .045, "black", "chrome", .0095)
+    k.bars(-.345, .345, (.505, .541, .577), "chrome", .009, .014)
+    k.slats([-.24, -.12, .12, .24], .475, .607, "chrome", .010, .012)
+    k.front(rounded(rect(-.055, .512, .055, .570), .010), "chrome", .012, True, .2, False)
+    k.front(rounded(rect(-.044, .523, .044, .559), .006), "red", .016, True, .2, False)
+    k.headlamp(rounded(rect(.385, .470, .735, .612), .012))
+    # tył: pionowe lampy, klapa z klamką i wnęką na tablicę
+    k.taillamp([(.525, .470), (.82, .470), (.82, .770), (.525, .770)])
+    k.recess(rounded(rect(-.21, .500, .21, .605), .016), .020, "trim", None, sgn=-1)
+    k.rear(rounded(rect(-.12, .640, .12, .668), .010), "chrome", .014, True, .2, False)
+    k.boot_lid(.500, .440, None, None)
+    k.rear(rect(-.500, .437, .500, .445), "seam", .0028, mirror=False)
+    k.doors([(-.265, .500), (-.860, -.265)], y0=.262, r=.035, slot="chrome", cup="trim", hy=.062)
+    k.hood_lines(.70, 1.33, .52, .50, y=.62)
+    k.sill_strip(-1.33, .52)
+    k.sills("trim", .215, .010)
+    k.wing_mirrors(.475, slot="trim")
+    k.plates(.345, .553, "HELP ME", rear_z=.010)
+    k.exhaust([.42], .150, .032, notch=False)
+    # bagażnik dachowy: relingi, poprzeczki, walizki spięte pasami
+    for s in (1, -1):
+        pts = [(s * .47, 1.190, -1.10), (s * .47, 1.262, -1.04), (s * .47, 1.268, -.55), (s * .47, 1.262, -.06), (s * .47, 1.190, .0)]
+        sweep(pts, .013, "chrome", 8)
+        sweep([(s * .47, 1.20, -.55), (s * .47, 1.268, -.55)], .012, "chrome", 6)
+    for z in (-.92, -.55, -.18):
+        rbox((0, 1.272, z), (.98, .016, .040), "chrome", .006, seg=1)
+    def suitcase(c, size, slot, rot):
+        x, y, z = c
+        w, h, d = size
+        parts = [rbox((0, 0, 0), size, slot, .030, seg=3), rbox((0, 0, 0), (w + .006, .012, d + .006), "trim", .004, seg=1)]
+        for a in (-.28, .28):
+            parts.append(rbox((a * w, 0, 0), (.035, h + .010, d + .010), "wood", .008, seg=1))
+        for a in (-1, 1):
+            for b in (-1, 1):
+                parts.append(rbox((a * (w / 2 - .022), 0, b * (d / 2 - .022)), (.050, h + .006, .050), "trim", .014, seg=1))
+        parts.append(tube([(-.05, 0, d / 2), (-.05, 0, d / 2 + .030), (.05, 0, d / 2 + .030), (.05, 0, d / 2)], .007, "trim", 6))
+        for o in parts:
+            move(o, (x, y, z), rot)
+    suitcase((.16, 1.362, -.62), (.46, .155, .60), "interior", (0, 4, 0))
+    suitcase((-.27, 1.345, -.46), (.30, .125, .50), "red", (0, -5, 0))
+    suitcase((.13, 1.492, -.60), (.32, .095, .42), "blue", (0, 13, 0))
+    for z in (-.80, -.42):
+        sweep([(.47, 1.275, z), (.412, 1.446, z), (.330, 1.549, z), (-.070, 1.549, z), (-.110, 1.420, z), (-.436, 1.414, z), (-.47, 1.275, z)], .006, "yellow", 5)
+    k.boot, k.badge = False, None
     k.rear_wiper()
-    k.sill_strip(-1.34, .6)
     k.mudflaps()
     for i in range(3):                                      # dzieciaki przyklejone do szyby
         x = -.32 + i * .3
-        k.c.patch(circle(x, .93 + .03 * (i % 2), .055, 12), "z", 0, -3, "sausage", .0125)
+        k.c.patch(circle(x, .96 + .03 * (i % 2), .055, 14), "z", 0, -3, "bun", .001)
         for e in (-.02, .02):
-            k.c.patch(circle(x + e, .945 + .03 * (i % 2), .01, 6), "z", 0, -3, "black", .015)
-    text("MY OTHER RIDE IS A DIVORCE", (0, .33, -1.462), .8, "yellow", "-z")
+            k.c.patch(circle(x + e, .975 + .03 * (i % 2), .010, 8), "z", 0, -3, "black", .004)
+        k.c.patch(circle(x, .945 + .03 * (i % 2), .013, 8), "z", 0, -3, "red", .004)
+    k.end_text("MY OTHER RIDE IS A DIVORCE", 0, .466, .60, "cream", .05)
     return k
 
 
 def hatchback():
-    k = Car((-.7, .74), .27, rims="five")
-    k.body([(-1.12, .74), (-1.02, .8), (.45, .77), (1.02, .68), (1.18, .57)],
-           [(-1.12, .62), (-.7, .68), (.7, .68), (1.18, .57)])
-    k.cabin([(-1.1, .78), (-.86, 1.14), (-.7, 1.19), (.08, 1.2), (.64, .76)], .63, .77)
-    k.side_windows([(-.98, -.36), (-.3, .58)])
-    k.screens()
-    k.bumpers(.35, "paint", .024)
-    k.sills("trim", .25)
-    k.flares("trim", .035, .016)
-    k.front([(.34, .47), (.7, .52), (.7, .67), (.42, .6)], "head", .014, True)
-    k.front(rect(-.3, .5, .3, .57), "black", .01, False, .3, False)
-    k.front(rect(-.4, .2, .4, .32), "black", .028, False, .2, False)
-    k.round_lamp(.48, .26, .04, 1.185, ring="black")
-    k.rear(rect(.5, .5, .75, .8), "tail", .014, True)
-    k.badge = (.535, .66)
+    """Mały hot-hatch po tuningu za ostatnie pieniądze."""
+    k = Car((-.72, .77), .280, rims="five")
+    k.body([(-1.17, .78), (-1.10, .82), (.42, .795), (.98, .715), (1.16, .645), (1.23, .585)],
+           [(-1.17, .605), (-.95, .660), (-.55, .675), (.60, .675), (1.0, .650), (1.23, .565)], y0=.150, waist=.48,
+           crease=.655, flare=.052, r=.075, end_r=.075, bow=(.070, .125), dome=.020,
+           nose=[(.15, .012), (.20, .036), (.33, .036), (.385, .028), (.420, .004), (.54, .0), (.585, .012)],
+           stern=[(.15, .0), (.22, .030), (.35, .034), (.405, .028), (.440, .004), (.80, .0)])
+    k.cabin([(-1.13, .80), (-1.06, .98), (-.90, 1.155), (-.76, 1.200), (-.08, 1.215), (.12, 1.190), (.64, .78)],
+            [(-1.13, .595), (-.7, .625), (.25, .63), (.64, .605)], .795, tum=.28, r=.085, h=.05)
+    k.side_windows([(-.86, -.375), (-.305, .52)], lo=.032, m=.058)
+    k.screens(m=.068, lo=.028)
+    # ostry przód: wąski grill z czerwoną listwą, wielki wlot z siatką i boczne kieszenie z halogenami
+    k.recess(rounded([(-.30, .470), (.30, .470), (.325, .545), (-.325, .545)], .018), .045, "black", None)
+    k.bars(-.31, .31, (.496, .521), "trim", .009, .014)
+    k.bars(-.312, .312, (.4655,), "red", .012, -.004, .010)
+    k.front(rounded([(-.050, .486), (.050, .486), (.050, .532), (-.050, .532)], .008), "chrome", .012, True, .2, False)
+    k.headlamp(rounded([(.350, .470), (.70, .515), (.70, .635), (.415, .585)], [.016, .03, .03, .03]))
+    k.recess(rounded([(-.34, .185), (.34, .185), (.27, .345), (-.27, .345)], .03), .055, "black", None)
+    for y in (.215, .255, .295):
+        k.bars(-.31, .31, (y,), "trim", .008, .016)
+    k.slats([-.24, -.16, -.08, 0, .08, .16, .24], .195, .335, "trim", .008, .016)
+    k.recess(rounded([(.395, .190), (.545, .205), (.545, .300), (.360, .320)], .022), .040, "black", None, mirror=True)
+    k.fog(.468, .252, .034, -.034)
+    k.front(rect(-1, .05, 1, .166), "red", .016, True, .34, False)
+    k.b.patch(rect(-1, .392, 1, .398), "z", k.b.z1 - .32, 3, "seam", .0025)
+    # tył: pionowe lampy przy szybie, dyfuzor z dwiema rurami
+    k.taillamp([(.470, .515), (.80, .495), (.80, .735), (.540, .735)])
+    k.recess(rounded(rect(-.20, .470, .20, .570), .018), .022, "trim", None, sgn=-1)
+    k.rear(rounded(rect(-.050, .660, .050, .706), .010), "chrome", .012, True, .2, False)
+    k.rear(rect(.375, .05, 1, .168), "red", .012, True, .34)
+    k.recess(rounded([(-.36, .10), (.36, .10), (.31, .285), (-.31, .285)], .02), .045, "black", None, sgn=-1)
+    for x in (-.20, -.10, 0, .10, .20):
+        rbox((x, .205, k.b.z0 - .006), (.014, .130, .070), "trim", .004, seg=1)
+    k.b.patch(rect(-1, .414, 1, .420), "z", k.b.z0 + .30, -3, "seam", .0025)
+    k.boot_lid(.455, .425, None, None)
+    k.doors([(-.340, .480)], y0=.255, r=.055, lean=-.015)
+    k.hood_lines(.66, 1.12, .48, .42, y=.625)
+    for s in (1, -1):                                       # wloty na masce
+        c = [(s * .15, .84), (s * .29, .82), (s * .27, .95), (s * .17, .96)]
+        k.b.pocket(rounded(c[::s], .012), "y", .55, 2, .018, "black", "trim")
+    k.sills("red", .200, .020)
+    k.wing_mirrors(.445, slot="black")
+    k.plates(.380, .520, "2 SMOL", rear_z=.012)
+    k.exhaust([-.262, .262], .205, .040, out=.010, notch=False)
+    # wielki spojler dachowy na wspornikach
+    y = k.c.y1(-.86) + .012
+    slab([(-.60, y + .020, -.84), (.60, y + .020, -.84), (.56, y + .052, -1.12), (-.56, y + .052, -1.12)], (.030, .030, .016, .016), "paint")
+    for s in (1, -1):
+        rbox((s * .575, y + .030, -.99), (.018, .085, .290), "black", .007, (-6, 0, 0), seg=1)
+    rbox((0, y + .035, -1.124), (.26, .012, .010), "tail", .003, seg=1)
+    k.boot, k.badge = False, None
+    k.flap = -.98
     k.rear_wiper()
-    k.sunroof(-.5, -.06)
-    k.seams([-.33, .42])
-    k.hood(.6, 1.06)
-    k.mirrors(.44)
-    k.plates(.33, .5, "2 SMOL")
-    k.exhaust([.36, .44], r=.026)
-    rbox((0, 1.185, -.9), (1.0, .03, .2), "paint", .012, (10, 0, 0))
-    cyl((.0, 1.3, -.62), .006, .2, "y", "trim", 5)
-    rbox((.3, .2, -1.2), (.05, .12, .012), "red", 0)       # ucho holownicze
-    k.side_text("0-60 EVENTUALLY", .02, .36, .72, "white", .055)
+    k.fin(-.55, "black")
+    k.sunroof(-.46, -.10)
+    rbox((.36, .275, k.b.z0 - .038), (.045, .085, .010), "red", .004, seg=1)   # ucho holownicze
+    k.b.side([(-.32, .335), (.46, .335), (.44, .352), (-.32, .352)], "red", .004)
+    k.side_text("0-60 EVENTUALLY", .06, .400, .66, "white", .055)
     return k
 
 
 def garbus():
-    """Pękaty staruszek z osobnymi błotnikami."""
-    k = Car((-.74, .78), .29, rims="hubcap", x=.56)
-    k.body([(-1.22, .42), (-1.05, .62), (-.7, .76), (.5, .77), (.95, .68), (1.12, .52), (1.18, .42)],
-           [(-1.22, .36), (-.8, .52), (0, .56), (.7, .5), (1.18, .43)], waist=.55, h=.07, r=.14, crown=.03)
-    k.cabin([(-1.05, .62), (-.8, .94), (-.45, 1.17), (-.05, 1.25), (.3, 1.16), (.52, .78)], .55, .76, tum=.24, r=.14, h=.09, crown=.03)
-    k.side_windows([(-.72, -.3), (-.22, .44)], m=.075)
-    k.screens(m=.09, top=1.09)
-    for z in k.wz:                       # błotniki
-        for s in (1, -1):
-            f = Loft([(z - .46, .3), (z - .36, .5), (z - .15, .66), (z + .12, .67), (z + .34, .52), (z + .45, .3)], .2,
-                     .16, .4, r=.1, tum=.1, tuck=0, end_r=.08, h=.05, slot="paint_dark")
-            c = prism(circle(z, .3, .335, 22), "x", -.3 * s, .5 * s, "trim")
-            boolean(f.ob, c, "DIFFERENCE")
-            drop(c)
-            f.ob.data.transform(Matrix.Translation((s * .56, 0, 0)))
-    for s in (1, -1):                    # stopnie
-        rbox((s * .6, .22, .02), (.2, .05, .8), "trim", .02)
-    k.round_lamp(.5, .56, .1, 1.17)
+    """Pękaty staruszek z osobnymi błotnikami i kluczem do nakręcania."""
+    k = Car((-.76, .80), .295, rims="hubcap", x=.585)
+    k.lips, k.marker, k.flap, k.arch_depth = False, None, 0, .02
+    k.body([(-1.20, .42), (-1.13, .56), (-.99, .68), (-.74, .775), (.46, .785), (.78, .740), (1.00, .640), (1.13, .490), (1.18, .39)],
+           [(-1.20, .30), (-1.02, .42), (-.70, .525), (0, .565), (.50, .550), (.88, .430), (1.18, .29)], y0=.20, waist=.55, h=.07, r=.13,
+           crown=.045, form=0, flare=0, dome=0, bow=(.05, .07), barrel=.012, step=.10)
+    k.cabin([(-1.03, .66), (-.82, .93), (-.54, 1.13), (-.20, 1.225), (.08, 1.215), (.33, 1.12), (.55, .80)],
+            [(-1.03, .42), (-.55, .535), (.2, .545), (.55, .50)], .775, tum=.27, r=.15, h=.08, crown=.05, bow=(.05, .06), barrel=.030, step=.10)
+    k.side_windows([(-.70, -.285), (-.225, .425)], lo=.040, m=.080, r=.045)
+    k.screens(m=.085, lo=.045, top=1.120, r=.055)
+    # cztery pękate błotniki i progi-stopnie między nimi
     for s in (1, -1):
-        rbox((s * .54, .5, -1.17), (.1, .16, .06), "tail", .03)
-        cyl((s * .36, .27, 1.26), .025, .16, "y", "chrome", 8)
-        cyl((s * .36, .27, -1.26), .025, .16, "y", "chrome", 8)
-    rbox((0, .27, 1.24), (1.2, .055, .06), "chrome", .025)
-    rbox((0, .27, -1.24), (1.2, .055, .06), "chrome", .025)
-    k.b.patch(rect(-.012, .6, .012, 1.15), "y", .4, 2, "chrome", .012, True)
-    k.seams([-.25, .42], y0=.3)
-    k.mirrors(.36, slot="chrome")
-    rbox((0, .44, -1.235), (.28, .075, .02), "white", .004, seg=1)
-    text("BUG OFF", (0, .44, -1.247), .22, "black", "-z", max_h=.045)
-    # kwiatek na masce i klucz do nakręcania z tyłu
-    for i in range(5):
-        a = math.tau * i / 5
-        cyl((.24 + .05 * math.cos(a), .8, .72 + .05 * math.sin(a)), .03, .03, "y", "white", 8)
-    cyl((.24, .81, .72), .025, .035, "y", "yellow", 8)
-    cyl((0, .66, -1.2), .022, .3, "z", "chrome", 8)
+        pontoon(s, k.wz[1], .3, k.r + .030, lambda t: .475 - .10 * t + .035 * math.sin(math.pi * min(1, t * 1.25)), .19, .745, "paint", .86, taper=lambda t: .10 * max(0, .16 - t) / .16 + .05 * max(0, t - .8) / .2)
+        pontoon(s, k.wz[0], .3, k.r + .030, lambda t: .385 + .085 * t + .040 * math.sin(math.pi * t), .30, .745, "paint", .86, taper=lambda t: .05 * max(0, .2 - t) / .2 + .10 * max(0, t - .84) / .16)
+        rbox((s * .625, .225, .02), (.215, .050, .92), "trim", .020)
+        rbox((s * .728, .225, .02), (.014, .026, .92), "chrome", .006, seg=1)
+        for i in range(4):
+            rbox((s * (.570 + i * .036), .2515, .02), (.012, .006, .84), "black", 0)
+    # oczy: reflektory w błotnikach, łezki kierunkowskazów, tylne lampy
     for s in (1, -1):
-        o = lathe([(-.018, .05), (-.018, .1), (.018, .1), (.018, .05)], "chrome", 14, ring=True)
+        cyl((s * .545, .585, 1.135), .108, .17, "z", "paint", 22, .118)
+        o = lathe([(0, .098), (.030, .122), (.046, .116), (.040, .096), (.010, .080)], "chrome", 24, 45, True)
+        o.data.transform(Matrix.Rotation(-math.pi / 2, 4, "Z"))
+        move(o, (s * .545, .585, 1.205))
+        cyl((s * .545, .585, 1.214), .098, .004, "z", "head", 22)
+        dome((s * .545, .585, 1.216), .094, .036, 1, "lens", 22, 5)
+        rbox((s * .545, .722, 1.045), (.075, .045, .130), "chrome", .020, (12, 0, 0), seg=3)
+        dome((s * .545, .717, 1.105), .024, .020, 1, "amber", 12, 3)
+        for y, sl, h in ((.605, "amber", .046), (.545, "hot", .075)):
+            rbox((s * .560, y, -1.176), (.092, h, .050), sl, .022, (-14, 0, 0), seg=3)
+        rbox((s * .560, .572, -1.160), (.116, .152, .046), "chrome", .030, (-14, 0, 0), seg=3)
+    # zderzaki: chromowana listwa z łukiem i rurkami
+    for sg, z, back in ((1, 1.350, .100), (-1, -1.300, .110)):
+        path = [(x, .300, sg * (abs(z) - back * abs(x / .70) ** 3)) for x in [-.70 + 1.40 * i / 16 for i in range(17)]]
+        pts = [(x, y, zz, .9 * (x / .70) ** 3, sg * (1 - .6 * abs(x / .70) ** 3)) for x, y, zz in path]
+        strip(pts, .062, .026, "chrome", .4)
+        for x in (.24, -.24):
+            sweep([(x, .255, sg * (abs(z) + .010)), (x, .30, sg * (abs(z) + .046)), (x, .385, sg * (abs(z) + .040)), (x, .430, sg * (abs(z) - .010))], .019, "chrome", 8)
+        sweep([(-.24, .395, sg * (abs(z) + .036)), (.24, .395, sg * (abs(z) + .036))], .014, "chrome", 8)
+        for x in (.36, -.36):
+            rbox((x, .29, sg * (abs(z) - .16)), (.05, .04, .30), "trim", .01, seg=1)
+    # maska: listwa, znaczek, klamka; kreska pod szybami
+    k.b.patch(rect(-.011, .58, .011, 1.05), "y", .5, 2, "chrome", .012, True)
+    k.b.side(rect(-.62, .702, .52, .716), "chrome", .010, True, .2)
+    k.front(circle(0, .585, .050, 20), "chrome", .012, True, .4, False)
+    k.front([(-.028, .570), (0, .616), (.028, .570), (0, .583)], "black", .016, False, .4, False)
+    k.b.patch(rounded([(-.36, .575), (.36, .575), (.23, 1.6), (-.23, 1.6)], .10, 5), "y", .5, 2, "seam", .0028,
+              hole=rounded([(-.352, .583), (.352, .583), (.222, 1.7), (-.222, 1.7)], .095, 5))
+    k.doors([(-.245, .440)], y0=.285, r=.10, slot="chrome", cup="paint_dark", hy=.105)
+    # tył: klapa silnika z żaluzjami, daszek i światło tablicy
+    k.b.patch(rounded([(-.29, .30), (.29, .30), (.24, .735), (-.24, .735)], .08, 4), "z", -.8, -3, "seam", .0028,
+              hole=rounded([(-.282, .308), (.282, .308), (.232, .727), (-.232, .727)], .075, 4))
+    for i in range(2):
+        for x in range(-4, 5):
+            k.b.patch(rounded(rect(x * .042 - .013, .600 + i * .062, x * .042 + .013, .650 + i * .062), .010), "z", -.7, -3, "black", .004)
+    z = k.surf(0, .455, -1)[0]
+    rbox((0, .528, z - .030), (.16, .034, .075), "chrome", .014, (14, 0, 0))
+    k.plates(.300, .455, "BUG OFF", f=False)
+    k.wing_mirrors(.395, .865, "chrome")
+    k.exhaust([-.13, .13], .235, .026, notch=False, out=.10)
+    # klucz do nakręcania
+    zz = k.surf(0, .690, -1)[0]
+    cyl((0, .690, zz - .07), .020, .20, "z", "chrome", 12)
+    cyl((0, .690, zz + .004), .038, .022, "z", "chrome", 14)
+    for s in (1, -1):
+        o = lathe([(-.018, .052), (-.024, .075), (-.018, .098), (0, .106), (.018, .098), (.024, .075), (.018, .052), (0, .046)], "chrome", 18, 60, True)
         o.data.transform(Matrix.Rotation(math.pi / 2, 4, "Z"))
-        move(o, (s * .09, .66, -1.36))
-    k.b.z0 = -1.22
-    # bagażnik z deską surfingową
-    for z in (-.42, .06):
-        rbox((0, 1.315, z), (.86, .025, .03), "chrome", 0)
-        for s in (1, -1):
-            cyl((s * .4, 1.24, z), .012, .16, "y", "chrome", 6)
-    o = lathe([(-.9, .02), (-.8, .1), (-.45, .19), (0, .21), (.5, .17), (.82, .07), (.9, .015)], "cream", 14, 60)
+        move(o, (s * .090, .690, zz - .185))
+    # stokrotka na masce
+    for i in range(7):
+        a = math.tau * i / 7
+        x, zc = .24 + .052 * math.cos(a), .72 + .052 * math.sin(a)
+        dome((0, 0, 0), .028, .014, 1, "white", 10, 3).data.transform(Matrix.Translation(to_bl((x, k.b.y1(zc) + .030, zc))) @ Matrix.Rotation(math.radians(-90), 4, "X"))
+    dome((0, 0, 0), .030, .024, 1, "yellow", 12, 3).data.transform(Matrix.Translation(to_bl((.24, k.b.y1(.72) + .030, .72))) @ Matrix.Rotation(math.radians(-90), 4, "X"))
+    # deska surfingowa na bagażniku
+    for z in (-.46, .06):
+        sweep([(-.47, 1.150, z), (-.45, 1.290, z), (.45, 1.290, z), (.47, 1.150, z)], .013, "chrome", 8)
+    o = lathe([(-.92, .010), (-.88, .055), (-.72, .130), (-.40, .195), (0, .215), (.40, .185), (.72, .105), (.86, .050), (.92, .008)], "cream", 20, 60)
     o.data.transform(Matrix.Diagonal((1, 1, .13, 1)))
     o.data.transform(Matrix.Rotation(-math.pi / 2, 4, "Z"))
-    move(o, (.05, 1.36, -.18))
-    rbox((.05, 1.387, -.18), (.05, .006, 1.45), "red", 0)
-    rbox((.05, 1.33, .52), (.02, .12, .14), "red", .008, taper=(1, .5))
-    k.boot = False
-    for i in range(4):                                     # kratka silnika
-        k.b.patch(rect(-.2, -.98 + i * .05, .2, -.96 + i * .05), "y", .4, 2, "seam", .004)
+    for v in o.data.vertices:                              # nos i ogon podgięte
+        v.co.z += .10 * abs(v.co.y / .92) ** 3
+    move(o, (.04, 1.330, -.18))
+    for x, w, sl in ((0, .030, "red"), (.052, .014, "blue"), (-.052, .014, "blue")):
+        q = [(z, 1.330 + .13 * lerp_poly([(-.92, .01), (-.72, .130), (-.40, .195), (0, .215), (.40, .185), (.72, .105), (.92, .008)], z) + .10 * abs(z / .92) ** 3) for z in [-.62 + .155 * i for i in range(9)]]
+        for (za, ya), (zb, yb) in zip(q, q[1:]):
+            slab([(.04 + x - w / 2, ya + .004 - .3 * x * x, -.18 + za), (.04 + x + w / 2, ya + .004 - .3 * x * x, -.18 + za), (.04 + x + w / 2, yb + .004 - .3 * x * x, -.18 + zb), (.04 + x - w / 2, yb + .004 - .3 * x * x, -.18 + zb)], .010, sl, 0)
+    for z in (-.46, .06):
+        rbox((.04, 1.332, z), (.46, .068, .030), "trim", .012, seg=1)
+    for x in (-.10, .10):
+        slab([(.04 + x * .6 - .005, 1.368, -.79), (.04 + x * .6 + .005, 1.368, -.79), (.04 + x * .6 + .005, 1.380, -.90), (.04 + x * .6 - .005, 1.380, -.90)], (.02, .02, .13, .13), "red", .002)
+    k.boot, k.badge = False, None
     return k
 
 
 def suv():
-    k = Car((-.8, .82), .31, .22, rims="five")
-    k.body([(-1.36, .84), (-1.26, .92), (.5, .9), (1.12, .83), (1.34, .7)],
-           [(-1.36, .65), (-.9, .71), (.9, .71), (1.34, .63)], y0=.22, waist=.58)
-    k.cabin([(-1.34, .9), (-1.12, 1.3), (.06, 1.34), (.62, .89)], .66, .9, tum=.26)
-    k.side_windows([(-1.24, -.8), (-.74, -.24), (-.18, .56)])
-    k.screens()
-    k.bumpers(.42, "trim", .026)
-    k.flares("trim", .05, .018)
-    k.sills("trim", .33, .018)
-    k.front([(.36, .6), (.7, .64), (.7, .76), (.36, .72)], "head", .014, True)
-    k.grille(.31, .53, .73, 3)
-    k.front(rect(-.3, .26, .3, .34), "chrome", .034, False, .2, False)
-    k.rear(rect(.54, .56, .76, .88), "tail", .014, True)
-    k.seams([-.78, -.21, .42], y0=.35)
-    k.hood(.6, 1.18)
-    k.mirrors(.42)
-    k.plates(.46, .56, "SCH00L")
-    k.exhaust([-.44, .44])
-    for x in (.46, -.46):
-        rbox((x, 1.385, -.5), (.03, .03, 1.1), "chrome", .01, seg=1)
-        for z in (-.98, 0):
-            rbox((x, 1.355, z), (.03, .05, .06), "trim", 0)
-    text("BABY ON BOARD", (-.2, 1.0, -1.33), .3, "yellow", "-z")
-    k.badge = (.63, .74)
-    k.rear_wiper()
-    k.sunroof(-.75, -.05, .36)
-    k.sill_strip(-1.26, .56)
+    """Bulwarowy SUV: wielki grill, relingi, plastikowe nakładki, zero kilometrów w terenie."""
+    k = Car((-.83, .86), .315, .22, rims="five")
+    k.body([(-1.42, .90), (-1.34, .95), (.48, .93), (1.10, .880), (1.30, .825), (1.38, .765)],
+           [(-1.42, .635), (-1.12, .695), (-.60, .715), (.60, .715), (1.10, .700), (1.38, .620)], y0=.235, waist=.60, crease=.800, flare=.044,
+           r=.080, end_r=.075, bow=(.055, .105), dome=.022,
+           nose=[(.235, .0), (.30, .030), (.40, .034), (.455, .028), (.490, .004), (.72, .0), (.765, .016)],
+           stern=[(.235, .0), (.30, .030), (.44, .032), (.485, .026), (.515, .004), (.90, .0)])
+    k.cabin([(-1.41, .93), (-1.35, 1.10), (-1.19, 1.30), (-1.05, 1.340), (-.05, 1.350), (.16, 1.325), (.70, .92)],
+            [(-1.41, .625), (-1.0, .665), (.3, .665), (.70, .645)], .925, tum=.25, r=.090, h=.045, bow=(.045, .09))
+    k.side_windows([(-1.22, -.86), (-.80, -.27), (-.21, .565)], lo=.032, m=.058)
+    k.screens(m=.070, lo=.030)
+    # plastikowe nakładki nadkoli i progi, listwa w drzwiach
+    k.flares("trim", .052, .016)
+    k.sills("trim", .345, .016)
+    k.b.side(rounded([(-.40, .385), (.44, .385), (.44, .430), (-.40, .430)], .012), "trim", .018, True, .4)
+    # przód
+    k.recess(rounded([(-.24, .515), (.24, .515), (.315, .640), (.28, .760), (-.28, .760), (-.315, .640)], .020), .055, "black", "chrome", .015)
+    k.bars(-.29, .29, (.565, .615, .665, .712), "chrome", .015, .016)
+    k.front(circle(0, .640, .054, 22), "chrome", .012, True, .2, False)
+    k.front([(-.030, .622), (0, .672), (.030, .622), (0, .637)], "black", .016, False, .2, False)
+    k.headlamp(rounded([(.370, .650), (.71, .670), (.71, .765), (.360, .745)], [.014, .03, .03, .014]))
+    k.front(rect(-1, .05, 1, .300), "trim", .012, True, .36, False)
+    k.recess(rounded([(-.33, .330), (.33, .330), (.29, .420), (-.29, .420)], .02), .045, "black", None)
+    k.bars(-.31, .31, (.358, .392), "trim", .010, .012)
+    k.recess(rounded([(.430, .325), (.580, .335), (.580, .440), (.415, .425)], .025), .040, "black", None, mirror=True)
+    k.fog(.505, .382, .036, -.034)
+    k.front(rounded([(-.30, .225), (.30, .225), (.25, .300), (-.25, .300)], .015), "chrome", .026, True, .30, False)
+    k.b.patch(rect(-1, .462, 1, .468), "z", k.b.z1 - .32, 3, "seam", .0025)
+    # tył
+    k.taillamp([(.490, .640), (.82, .610), (.82, .870), (.560, .870)])
+    k.recess(rounded(rect(-.21, .590, .21, .695), .018), .022, "trim", None, sgn=-1)
+    k.rear(rounded(rect(-.23, .712, .23, .742), .012), "chrome", .013, True, .2, False)
+    k.rear(rect(-1, .05, 1, .325), "trim", .012, True, .36, False)
+    k.rear(rounded([(-.32, .235), (.32, .235), (.27, .315), (-.27, .315)], .015), "chrome", .024, True, .30, False)
     for s in (1, -1):
-        rbox((s * .73, .24, .02), (.1, .03, .86), "chrome", .012, seg=1)
-    k.fog(.5, .33)
-    for z in (-.9, -.1):
-        rbox((0, 1.4, z), (.95, .02, .04), "trim", .006, seg=1)
+        k.rear(rounded([(s * .46, .372), (s * .62, .372), (s * .62, .405), (s * .46, .405)][::s], .012), "tail", .006, True, .2, False)
+    k.b.patch(rect(-1, .496, 1, .502), "z", k.b.z0 + .30, -3, "seam", .0025)
+    k.boot_lid(.470, .508, None, None)
+    k.doors([(-.240, .515), (-.865, -.240)], y0=.350, r=.045, slot="chrome", cup="paint_dark")
+    k.hood_lines(.70, 1.28, .53, .48, y=.79)
+    k.sill_strip(-1.30, .55)
+    k.wing_mirrors(.465, slot="paint")
+    k.plates(.452, .642, "SCH00L", rear_z=.012)
+    k.exhaust([-.45, .45], .275, .032, wide=1.6, notch=False, out=.018)
+    # relingi, poprzeczki i box narciarski (na pokaz)
+    for s in (1, -1):
+        sweep([(s * .505, 1.315, -1.12), (s * .505, 1.378, -1.04), (s * .505, 1.386, -.52), (s * .505, 1.378, .0), (s * .505, 1.318, .08)], .016, "chrome", 8)
+        rbox((s * .775, .268, .015), (.085, .028, .88), "chrome", .012, seg=2)      # stopień
+        for i in range(5):
+            rbox((s * .775, .284, -.30 + i * .155), (.060, .006, .085), "black", .002, seg=1)
+        for z in (-.34, .36):
+            rbox((s * .70, .262, z), (.12, .022, .04), "trim", .005, seg=1)
+    for z in (-.86, -.16):
+        rbox((0, 1.396, z), (1.05, .018, .045), "trim", .007, seg=1)
+    # znak na tylnej szybie: żółty romb
+    d = [(-.27, .985), (-.15, 1.105), (-.27, 1.225), (-.39, 1.105)]
+    k.c.patch(rounded(d, .015), "z", 0, -3, "black", .001)
+    k.c.patch(rounded(grown(d, -.010), .012), "z", 0, -3, "yellow", .003)
+    for q, y in (("BABY", 1.128), ("ON BOARD", 1.090)):
+        text(q, (-.27, y, k.glass_z(-.27, y) - .008), .13 if q == "BABY" else .15, "black", "-z", max_h=.030)
+    k.boot, k.badge = False, None
+    k.rear_wiper()
+    k.fin(-.98)
+    k.sunroof(-.74, -.24, .33)
+    k.mudflaps()
     return k
 
 
 def terenowka():
     """Kanciasta terenówka z wyprawowym osprzętem."""
-    k = Car((-.72, .8), .34, .24, rims="dark")
-    k.body([(-1.18, .92), (.5, .93), (1.14, .9), (1.22, .86)], [(-1.18, .67), (1.22, .66)], y0=.28, waist=.6,
-           r=.035, end_r=.035, h=.015, tuck=.03, tum=.03)
-    k.cabin([(-1.17, .92), (-1.15, 1.4), (.28, 1.42), (.46, .92)], .65, .93, tum=.1, r=.045, h=.015, end_r=.03)
-    k.side_windows([(-1.06, -.62), (-.54, -.12), (-.06, .4)], m=.075)
-    k.screens(m=.08, split=True)
-    k.flares("trim", .07, .05)
-    k.sills("trim", .38, .03)
-    k.round_lamp(.48, .72, .095, 1.225, ring="trim")
-    k.grille(.33, .6, .84, 6, "trim", "black", vertical=True)
-    rbox((0, .42, 1.3), (1.36, .16, .16), "trim", .03)
-    rbox((0, .42, -1.22), (1.36, .15, .12), "trim", .03)
-    for s in (1, -1):                          # orurowanie, reflektory na dachu
-        cyl((s * .26, .68, 1.38), .022, .46, "y", "chrome", 8)
-        rbox((s * .56, .965, 1.07), (.085, .05, .13), "chrome", .015)
-        dome((s * .56, .972, 1.134), .030, .024, 1, "amber", 14, 3)
-        rbox((s * .59, .64, -1.19), (.1, .2, .04), "tail", .012)
-        for x in (.14, .4):
-            cyl((s * x, 1.52, .3), .07, .06, "z", "trim", 12)
-            cyl((s * x, 1.52, .335), .06, .012, "z", "yellow", 12)
-    cyl((0, .9, 1.38), .022, .56, "x", "chrome", 8)
-    cyl((0, .7, 1.38), .016, .52, "x", "chrome", 8)
-    rbox((0, 1.45, .3), (1.05, .03, .04), "trim", 0)
-    for x in (-.5, -.25, 0, .25, .5):
-        rbox((x, 1.46, -.45), (.025, .025, 1.25), "trim", 0)
-    for z in (-1.05, -.45, .16):
-        rbox((0, 1.47, z), (1.1, .025, .025), "trim", 0)
-    rbox((.24, 1.56, -.75), (.24, .17, .4), "green", .025)
-    rbox((-.22, 1.55, -.6), (.36, .16, .5), "interior", .06)
-    w = wheel("spare", (0, 0, 0), .29, .17, "dark", 1)
+    k = Car((-.76, .82), .350, .25, rims="dark")
+    k.lips, k.marker = False, None
+    k.body([(-1.20, .93), (.50, .94), (1.10, .915), (1.20, .895)], [(-1.20, .655), (.55, .655), (1.20, .640)], y0=.300, waist=.62,
+           crease=.840, r=.040, end_r=.040, h=.015, tuck=.02, tum=.02, form=.55, flare=0, dome=.024, bow=(.012, .025), crown=.010)
+    k.cabin([(-1.19, .93), (-1.165, 1.395), (.24, 1.415), (.30, 1.385), (.47, .93)], .645, .935, tum=.095, r=.050, h=.015, end_r=.030, bow=(.010, .025), barrel=.004, crown=.012)
+    k.side_windows([(-1.085, -.62), (-.54, -.12), (-.055, .385)], lo=.045, m=.070, r=.030)
+    k.screens(m=.070, lo=.045, split=True, r=.030)
+    # kanciaste poszerzenia nadkoli
+    for z in k.wz:
+        for s in (1, -1):
+            pontoon(s, z, .3, k.r + .040, lambda t: k.r + .108, .50, .790, "trim", .34, a0=8, a1=172, n=16, m=6)
+            for a in (35, 63, 90, 117, 145):
+                b = math.radians(a)
+                q = k.r + .076
+                cyl((s * .790, .3 + q * math.sin(b), z + q * math.cos(b)), .011, .010, "x", "chrome", 6)
+    k.sills("trim", .390, .022)
+    # przód: płaska maskownica z pionowymi szczelinami i okrągłymi lampami
+    face = rounded(rect(-.615, .560, .615, .860), .035)
+    k.front(face, "trim", .010, True, .15, False)
+    for i in range(7):
+        x = (i - 3) * .072
+        k.front(rounded(rect(x - .022, .610, x + .022, .820), .018), "black", .0125, False, .15, False)
+        for dx in (-1, 1):
+            k.front(rect(x + dx * .0245 - .0025, .618, x + dx * .0245 + .0025, .812), "chrome", .016, True, .15, False)
+    for s in (1, -1):
+        zf = k.surf(.445, .72)[0]
+        o = lathe([(0, .092), (.030, .112), (.042, .104), (.036, .090), (.012, .076)], "chrome", 24, 45, True)
+        o.data.transform(Matrix.Rotation(-math.pi / 2, 4, "Z"))
+        move(o, (s * .445, .72, zf))
+        cyl((s * .445, .72, zf + .012), .092, .006, "z", "head", 22)
+        dome((s * .445, .72, zf + .014), .086, .034, 1, "lens", 22, 5)
+        cyl((s * .445, .592, zf + .012), .026, .016, "z", "amber", 14)
+        # listwy na masce, zatrzaski, kierunkowskazy na błotnikach
+        rbox((s * .560, .940, 1.02), (.075, .045, .130), "trim", .016, seg=2)
+        dome((s * .560, .944, 1.083), .026, .020, 1, "amber", 14, 3)
+        rbox((s * .655, .885, .98), (.022, .085, .040), "trim", .008, seg=1)
+        rbox((s * .655, .925, .98), (.030, .020, .050), "chrome", .006, seg=1)
+        for zz in (.60, .70):                               # skrzela za maską
+            k.b.pocket(rounded(rect(zz - .030, .725, zz + .030, .795), .010), "x", s * .4, s * 1.2, .016, "black", "trim")
+    # stalowy zderzak z wyciągarką i orurowaniem
+    slab([(-.70, .500, 1.33), (.70, .500, 1.33), (.74, .500, 1.17), (-.74, .500, 1.17)], .150, "trim", .020)
+    slab([(-.36, .520, 1.385), (.36, .520, 1.385), (.40, .520, 1.25), (-.40, .520, 1.25)], .150, "trim", .016)
+    cyl((0, .445, 1.392), .040, .24, "x", "chrome", 16)
+    for x in (-.125, .125):
+        cyl((x, .445, 1.392), .054, .020, "x", "black", 16)
+    sweep([(0, .445, 1.430), (0, .400, 1.445), (0, .372, 1.440)], .007, "grey", 6)
+    o = lathe([(-.010, .016), (-.013, .028), (0, .034), (.013, .028), (.010, .016)], "red", 14, 60, True)
+    move(o, (0, .345, 1.440))
+    sweep([(-.36, .500, 1.350), (-.36, .800, 1.350), (-.33, .860, 1.345), (.33, .860, 1.345), (.36, .800, 1.350), (.36, .500, 1.350)], .021, "chrome", 10)
+    sweep([(-.36, .680, 1.350), (.36, .680, 1.350)], .015, "chrome", 8)
+    for s in (1, -1):
+        sweep([(s * .36, .640, 1.350), (s * .62, .640, 1.290), (s * .64, .510, 1.270)], .016, "chrome", 8)
+        cyl((s * .20, .775, 1.392), .062, .050, "z", "trim", 18)
+        cyl((s * .20, .775, 1.419), .055, .006, "z", "yellow", 18)
+        dome((s * .20, .775, 1.421), .050, .014, 1, "yellow", 18, 3)
+        for xx in (.52,):                                    # szekle
+            o = lathe([(-.009, .018), (-.012, .028), (0, .033), (.012, .028), (.009, .018)], "red", 14, 60, True)
+            o.data.transform(Matrix.Rotation(math.pi / 2, 4, "Z"))
+            move(o, (s * xx, .400, 1.345))
+    slab([(-.72, .500, -1.17), (.72, .500, -1.17), (.68, .500, -1.32), (-.68, .500, -1.32)], .140, "trim", .020)
+    # tył: lampy w obudowach, koło zapasowe w pokrowcu, kanister, saperka
+    for s in (1, -1):
+        rbox((s * .585, .700, -1.206), (.115, .270, .040), "trim", .014)
+        for y, sl, h in ((.775, "hot", .095), (.690, "amber", .060), (.622, "white", .058)):
+            rbox((s * .585, y, -1.226), (.088, h, .026), sl, .012, seg=2)
+    w = wheel("spare", (0, 0, 0), .315, .19, "dark", 1)
     w.data.transform(Matrix.Rotation(math.pi / 2, 4, "Z"))
     w.location = (0, 0, 0)
-    move(w, (-.08, .84, -1.27))
-    k.seams([-.58, -.09, .38], y0=.4, slot="trim")
-    k.mirrors(.42, slot="trim")
-    rbox((.45, .5, -1.29), (.26, .07, .014), "white", .004, seg=1)
-    text("MUDDY", (.45, .5, -1.3), .2, "black", "-z")
-    cyl((-.62, 1.2, .54), .022, .62, "y", "trim", 8)
-    rbox((-.62, 1.53, .55), (.07, .09, .08), "trim", .02)
-    k.boot = False
-    rbox((0, .43, 1.37), (.32, .1, .06), "grey", .015)     # wyciągarka z hakiem
-    cyl((0, .43, 1.4), .035, .2, "x", "chrome", 10)
-    rbox((.0, .36, 1.42), (.04, .08, .03), "red", .01)
+    move(w, (-.06, .845, -1.315))
+    rbox((-.06, .845, -1.215), (.16, .16, .08), "trim", .02)
+    k.b.side(rect(-1.165, .30, -1.155, .92), "seam", .003)
+    for y in (.60, .86, 1.24):
+        rbox((.600, y, -1.205), (.060, .034, .030), "trim", .010, seg=1)
+    cyl((-.555, 1.08, -1.21), .012, .14, "y", "chrome", 8)
+    # drzwi z zawiasami na wierzchu
+    k.doors([(-.085, .455), (-.565, -.085)], y0=.405, r=.030, slot="trim", cup="trim", hy=.075, w=.0055)
     for s in (1, -1):
-        for z in (.62, 1.02):
-            rbox((s * .6, .925, z), (.05, .03, .07), "trim", .008, seg=1)
-        k.b.side(rect(-.5, .72, .3, .735), "trim", .008, True, .4)
-    rbox((.66, 1.14, -.86), (.05, .32, .24), "red", .02)   # kanister
-    rbox((.69, 1.14, -.86), (.01, .2, .03), "yellow", 0, (45, 0, 0))
-    cyl((-.68, 1.12, -.84), .014, .5, "y", "wood", 6)      # łopata
-    rbox((-.685, 1.4, -.84), (.015, .16, .13), "grey", .006, seg=1)
+        for zz in (.470, -.075):
+            for y in (.590, .840):
+                x = k.b.x(zz, y)
+                rbox((s * (x + .012), y, zz), (.022, .034, .060), "trim", .007, seg=1)
+                cyl((s * (x + .020), y, zz + .022), .011, .050, "y", "chrome", 8)
+    k.hood_lines(.55, 1.12, .52, .50, y=.88)
+    k.wing_mirrors(.425, 1.035, "trim")
+    # wydech nad brodem (snorkel) i antena
+    sweep([(-.690, .840, .640), (-.715, .950, .600), (-.690, 1.120, .460), (-.640, 1.400, .345), (-.640, 1.500, .330)], [.030, .030, .028, .028, .030], "trim", 10)
+    rbox((-.640, 1.535, .345), (.085, .100, .095), "trim", .022, seg=2)
+    for i in range(3):
+        rbox((-.640, 1.510 + i * .024, .394), (.062, .009, .006), "chrome", .002, seg=1)
+    # bagażnik wyprawowy: kosz z burtami, namiot, skrzynia, lampy
+    for s in (1, -1):
+        sweep([(s * .555, 1.470, -1.10), (s * .555, 1.470, .22)], .014, "trim", 8)
+        sweep([(s * .575, 1.555, -1.12), (s * .575, 1.555, .24)], .014, "trim", 8)
+        for z in (-1.08, -.64, -.20, .22):
+            sweep([(s * .505, 1.360, z), (s * .555, 1.470, z), (s * .575, 1.555, z)], .012, "trim", 6)
+    for z in (-1.10, .22):
+        sweep([(-.575, 1.555, z), (.575, 1.555, z)], .014, "trim", 8)
+    for i in range(7):
+        rbox((0, 1.470, -1.02 + i * .195), (1.10, .016, .045), "trim", .006, seg=1)
+    for x in (-.42, -.14, .14, .42):
+        cyl((x, 1.590, .262), .066, .060, "z", "trim", 18)
+        cyl((x, 1.590, .294), .058, .006, "z", "head", 18)
+        dome((x, 1.590, .295), .054, .014, 1, "yellow", 18, 3)
+    o = lathe([(-.42, .040), (-.40, .095), (-.36, .108), (.36, .108), (.40, .095), (.42, .040)], "interior", 16, 50)       # zwinięty namiot
+    move(o, (-.04, 1.585, -.92))
+    for x in (-.26, .18):
+        o = lathe([(-.022, .112), (.022, .112), (.022, .104), (-.022, .104)], "trim", 16, 50, True)
+        move(o, (x, 1.585, -.92))
+    rbox((.24, 1.565, -.40), (.44, .170, .50), "green", .022, seg=2)                                                     # skrzynia
+    rbox((.24, 1.605, -.40), (.452, .012, .512), "trim", .004, seg=1)
+    for x in (.12, .36):
+        rbox((x, 1.590, -.144), (.040, .050, .012), "chrome", .004, seg=1)
+    rbox((-.26, 1.560, -.42), (.36, .150, .46), "orange", .050, (0, 5, 0), seg=3)                                       # torba
+    for z in (-.55, -.30):
+        rbox((-.26, 1.563, z), (.366, .152, .028), "trim", .010, (0, 5, 0), seg=1)
+    # kanister na boku, łopata po drugiej stronie
+    rbox((.690, 1.120, -.860), (.075, .310, .230), "red", .022, seg=2)
+    for a in (45, -45):
+        rbox((.7295, 1.110, -.860), (.008, .240, .022), "tail", .002, (a, 0, 0), seg=1)
+    rbox((.690, 1.290, -.860), (.030, .030, .120), "red", .010, seg=1)
+    cyl((.690, 1.290, -.770), .020, .030, "y", "trim", 10)
+    rbox((.700, 1.120, -.860), (.082, .024, .245), "trim", .006, seg=1)
+    sweep([(-.690, .985, -.86), (-.690, 1.330, -.86)], .013, "wood", 8)
+    slab([(-.683, 1.500, -.930), (-.683, 1.500, -.790), (-.697, 1.500, -.790), (-.697, 1.500, -.930)], .180, "grey", .003)
+    for y in (1.02, 1.26):
+        rbox((-.682, y, -.86), (.036, .026, .050), "trim", .008, seg=1)
+    rbox((.45, .425, -1.325), (.300, .088, .012), "trim", .005, seg=1)
+    rbox((.45, .425, -1.332), (.280, .072, .010), "white", .004, seg=1)
+    text("MUDDY", (.45, .425, -1.339), .2, "black", "-z", max_h=.045)
+    k.boot, k.badge, k.flap = False, None, 0
     k.mudflaps()
-    k.side_text("OFF ROAD, ON MEDS", .02, .5, .56, "white", .06)
+    k.side_text("OFF ROAD, ON MEDS", .190, .500, .47, "white", .055)
     return k
 
 
 def coupe():
-    k = Car((-.78, .82), .29, .23, rims="gold")
-    k.body([(-1.34, .7), (-1.26, .77), (-.7, .78), (.45, .72), (1.15, .6), (1.36, .48)],
-           [(-1.34, .62), (-.8, .71), (0, .66), (.85, .7), (1.36, .55)], y0=.13, waist=.46, h=.06)
-    k.cabin([(-1.12, .75), (-.5, 1.07), (-.08, 1.1), (.56, .72)], .6, .74, tum=.36, h=.05)
-    k.side_windows([(-.74, -.38), (-.32, .5)])
-    k.screens()
-    k.bumpers(.3, "paint", .02)
-    k.sills("trim", .21, .03)
-    k.front([(.34, .43), (.7, .47), (.7, .58), (.44, .53)], "head", .012, True)
-    k.front([(-.46, .18), (.46, .18), (.36, .37), (-.36, .37)], "black", .026, False, .3, False)
-    rbox((0, .14, 1.29), (1.12, .025, .2), "trim", .008)
-    k.rear(rect(-.7, .56, .7, .66), "black", .01, False, .3, False)
+    """Sportowe coupé kryzysu wieku średniego: pasy, skrzydło, numer startowy."""
+    k = Car((-.80, .85), .295, .24, rims="gold")
+    k.body([(-1.36, .735), (-1.27, .785), (-.75, .800), (.44, .745), (1.06, .660), (1.28, .580), (1.37, .515)],
+           [(-1.36, .595), (-1.10, .670), (-.70, .695), (0, .665), (.70, .690), (1.08, .665), (1.37, .560)], y0=.135, waist=.46, h=.06,
+           crease=.640, flare=.062, r=.075, end_r=.075, bow=(.075, .145), dome=.026,
+           nose=[(.135, .020), (.185, .046), (.30, .040), (.345, .030), (.380, .004), (.47, .0), (.510, .012)],
+           stern=[(.135, .0), (.20, .028), (.33, .032), (.385, .026), (.420, .004), (.68, .0), (.735, .020), (.780, .016)])
+    k.cabin([(-1.10, .770), (-.62, 1.035), (-.36, 1.095), (-.10, 1.105), (.08, 1.080), (.66, .730)],
+            [(-1.10, .53), (-.6, .60), (.25, .605), (.66, .580)], .765, tum=.36, h=.055, r=.085, bow=(.06, .10))
+    k.side_windows([(-.80, -.420), (-.350, .500)], lo=.028, m=.052, r=.026)
+    k.screens(m=.066, lo=.026)
+    # paszcza: wielki wlot z siatką, splitter, kanały hamulcowe
+    k.recess(rounded([(-.40, .190), (.40, .190), (.30, .420), (-.30, .420)], .035), .060, "black", "trim", .010)
+    for y in (.225, .265, .305, .345, .385):
+        k.bars(-.37 + (y - .19) * .43, .37 - (y - .19) * .43, (y,), "trim", .007, .020)
+    k.slats([i * .058 for i in range(-5, 6)], .205, .405, "trim", .007, .020)
+    k.front(circle(0, .478, .040, 20), "chrome", .010, True, .2, False)
+    k.front([(-.022, .465), (0, .502), (.022, .465), (0, .476)], "black", .014, False, .2, False)
+    k.recess(rounded([(.455, .185), (.575, .200), (.555, .335), (.430, .350)], .025), .045, "black", None, mirror=True)
+    k.bars(.44, .565, (.232, .268, .304), "trim", .008, .012)
+    k.bars(-.565, -.44, (.232, .268, .304), "trim", .008, .012)
+    k.headlamp(rounded([(.330, .425), (.68, .450), (.70, .560), (.420, .520)], [.014, .03, .03, .03]))
+    k.splitter(.128, .050, .645, .24)
+    # tył: okrągłe lampy w czarnym panelu, dyfuzor, cztery rury
+    k.recess(rounded(rect(-.600, .545, .600, .670), .035), .022, "black", None, sgn=-1)
     for s in (1, -1):
-        for x in (.42, .56):
-            cyl((s * x, .61, -1.35), .048, .03, "z", "tail", 14)
-        rbox((s * .46, .87, -1.18), (.03, .24, .12), "trim", 0, (-12, 0, 0))
-        rbox((s * .63, 1.0, -1.22), (.02, .11, .24), "paint", .008, seg=1)
-    rbox((0, .99, -1.22), (1.26, .025, .22), "paint", .01, (8, 0, 0))
-    # wlot na masce i pasy
-    for x in (.14, -.14):
-        k.b.patch(rect(x - .07, .2, x + .07, 1.5), "y", .4, 2, "white", .004)
-        k.b.patch(rect(x - .07, -1.5, x + .07, -.9), "y", .4, 2, "white", .004)
-        k.c.patch(rect(x - .07, -.52, x + .07, -.02), "y", .95, 2, "white", .004)
-    rbox((0, .74, .72), (.3, .07, .3), "black", .03, (8, 0, 0))
-    k.seams([-.36, .44], y0=.24)
-    k.mirrors(.38)
-    k.plates(.24, .42, "MIDL1FE", f=False)
-    k.boot = False
-    k.exhaust([-.42, -.32, .32, .42], .18, .035)
-    for i in range(3):                                      # siatka chłodnicy
-        k.front(rect(-.4, .215 + i * .05, .4, .222 + i * .05), "grey", .03, False, .3, False)
-    for z in (.25, .19, .13):
-        k.b.side([(z + .0, .33), (z + .03, .33), (z + .01, .4), (z - .02, .4)], "black", .007)
-    k.b.side(circle(-.04, .55, .115, 20), "white", .007)
-    k.side_text("69", -.04, .55, .14, "black", .12)
-    k.side_text("TORQUE DIRTY TO ME", .02, .27, .8, "white", .06)
-    for x in (-.34, -.2, -.06, .06, .2, .34):               # dyfuzor
-        rbox((x, .17, -1.34), (.015, .09, .16), "black", 0)
+        for x, sl in ((.500, "hot"), (.365, "hot")):
+            zz = k.surf(x, .608, -1)[0]
+            o = lathe([(0, .050), (.020, .060), (.028, .055), (.024, .047), (.006, .040)], "chrome", 20, 45, True)
+            o.data.transform(Matrix.Rotation(math.pi / 2, 4, "Z"))
+            move(o, (s * x, .608, zz + .024))
+            dome((s * x, .608, zz + .016), .047, .016, -1, sl, 18, 4)
+            dome((s * x, .608, zz + .002), .018, .008, -1, "amber" if x < .4 else "white", 12, 3)
+    text("MIDL1FE", (0, .608, k.surf(0, .608, -1)[0] + .010), .30, "chrome", "-z", max_h=.055)
+    k.recess(rounded([(-.40, .08), (.40, .08), (.35, .300), (-.35, .300)], .025), .060, "black", None, sgn=-1)
+    for x in (-.26, -.13, 0, .13, .26):
+        slab([(x - .008, .300, k.b.z0 + .02), (x + .008, .300, k.b.z0 + .02), (x + .008, .300, k.b.z0 - .040), (x - .008, .300, k.b.z0 - .040)], (.17, .17, .15, .15), "trim", .003)
+    k.exhaust([-.335, -.205, .205, .335], .215, .040, out=.012, notch=False)
+    k.b.patch(rect(-1, .398, 1, .404), "z", k.b.z0 + .28, -3, "seam", .0025)
+    k.b.patch(rect(-1, .360, 1, .366), "z", k.b.z1 - .34, 3, "seam", .0025)
+    # skrzydło: dwa wsporniki, profil, płyty boczne
+    slab([(-.62, 1.010, -1.10), (.62, 1.010, -1.10), (.62, 1.048, -1.34), (-.62, 1.048, -1.34)], (.030, .030, .012, .012), "paint", .007)
+    slab([(-.60, 1.066, -1.325), (.60, 1.066, -1.325), (.60, 1.088, -1.385), (-.60, 1.088, -1.385)], .010, "trim", .003)
+    for s in (1, -1):
+        slab([(s * .632 - .009, 1.110, -1.08), (s * .632 + .009, 1.110, -1.08), (s * .632 + .009, 1.120, -1.40), (s * .632 - .009, 1.120, -1.40)], (.11, .11, .19, .19), "trim", .004)
+        slab([(s * .42 - .012, 1.000, -1.12), (s * .42 + .012, 1.000, -1.12), (s * .42 + .012, 1.030, -1.27), (s * .42 - .012, 1.030, -1.27)], .25, "trim", .004)
+    # pasy przez całe auto, wlot na masce, skrzela
+    for x in (.135, -.135):
+        k.b.patch(rect(x - .062, .2, x + .062, 1.6), "y", .52, 2, "white", .0036)
+        k.b.patch(rect(x - .062, -1.6, x + .062, -.8), "y", .690, 2, "white", .0036)
+        k.c.patch(rect(x - .062, -.40, x + .062, .11), "y", .98, 2, "white", .0036)
+    y = k.b.y1(.74)
+    slab([(-.150, y + .078, .60), (.150, y + .078, .60), (.170, y + .050, .92), (-.170, y + .050, .92)], (.09, .09, .06, .06), "paint", .022)
+    slab([(-.125, y + .046, .925), (.125, y + .046, .925), (.125, y + .046, .905), (-.125, y + .046, .905)], .034, "black", .003)
+    for s in (1, -1):
+        for i in range(3):
+            zz = .425 - i * .048
+            k.b.pocket([(zz, .440), (zz + .026, .440), (zz + .012, .560), (zz - .014, .560)], "x", s * .4, s * 1.2, .016, "black", "trim")
+        k.b.pocket(rounded([(-.430, .420), (-.330, .400), (-.300, .560), (-.440, .600)], .015), "x", s * .4, s * 1.2, .030, "black", "trim")
+    k.doors([(-.300, .270)], y0=.235, r=.045, lean=-.02)
+    k.hood_lines(.64, 1.20, .47, .40, y=.545)
+    k.sills("trim", .195, .030)
+    k.wing_mirrors(.425, .840)
+    k.plates(.24, .485, "MIDL1FE", f=False, rear_z=0)
+    k.b.side(circle(-.02, .500, .108, 28), "white", .0040)
+    k.b.side(circle(-.02, .500, .098, 28), "black", .0046, hole=circle(-.02, .500, .092, 28))
+    k.side_text("69", -.02, .500, .13, "black", .115)
+    k.side_text("TORQUE DIRTY TO ME", .02, .305, .56, "white", .050)
+    for s in (1, -1):
+        rbox((s * .30, k.top(.30, 1.05) + .008, 1.05), (.012, .010, .050), "chrome", .003, seg=1)     # zatrzaski maski
+        cyl((s * .30, k.top(.30, 1.05) + .003, 1.05), .017, .010, "y", "chrome", 12)
+    k.boot, k.badge = False, None
+    k.flap = -.545
     return k
 
 
 def supersport():
-    """Klin z lat 80. - silnik z tyłu, skrzydło, wloty."""
-    k = Car((-.76, .82), .28, .25, rims="cross")
-    k.body([(-1.36, .72), (-1.3, .76), (-.5, .75), (.4, .71), (1.12, .63), (1.3, .45), (1.4, .34)],
-           [(-1.36, .69), (-.6, .72), (.3, .66), (1.0, .68), (1.4, .56)], y0=.12, waist=.42, r=.04, h=.03, end_r=.05)
-    k.cabin([(-1.1, .74), (-.42, .98), (-.12, 1.0), (.72, .66)], .57, .7, tum=.45, h=.03, r=.05)
-    k.side_windows([(-.52, -.2), (-.14, .5)], lo=.04, m=.05)
-    k.screens(rear=False, lo=.0, m=.05)
-    for i in range(5):                          # żaluzje nad silnikiem
-        z = -.52 - i * .115
-        rbox((0, k.c.y1(z) + .015, z), (.74, .014, .1), "black", .004, (-8, 0, 0), seg=1)
-    k.front(rect(-1, .05, 1, .2), "trim", .022, True, .26, False)
-    k.rear(rect(-1, .05, 1, .3), "trim", .022, True, .26, False)
-    k.sills("trim", .2, .025)
-    k.front(rect(.4, .235, .57, .3), "black", .008, True)                   # wlot chłodzenia hamulców, światła są w masce
-    k.front(rect(.4, .262, .57, .272), "chrome", .014, True)
-    k.blinker(rect(.585, .235, .72, .3))
-    for s in (1, -1):                           # otwierane lampy
-        rbox((s * .43, k.b.y1(1.02) + .035, 1.02), (.24, .1, .14), "paint", .015)
-        rbox((s * .43, k.b.y1(1.02) + .038, 1.088), (.21, .078, .02), "black", .008, seg=1)
-        for x in (.383, .477):
-            rbox((s * x, k.b.y1(1.02) + .038, 1.097), (.082, .060, .022), "lens", .009)
-        rbox((s * .55, .88, -1.16), (.03, .3, .16), "paint", .008, (-15, 0, 0), seg=1)
-    rbox((0, 1.03, -1.24), (1.38, .035, .26), "paint", .012, (7, 0, 0))
-    k.b.side([(-.42, .34), (-.02, .4), (-.02, .46), (-.42, .62)], "black", .01)
-    for i in range(3):
-        k.b.side([(-.42, .4 + i * .07), (-.06, .415 + i * .02), (-.06, .425 + i * .02), (-.42, .42 + i * .07)], "paint", .02, True, .4)
-    k.rear(rect(-.64, .46, .64, .64), "black", .01, False, .3, False)
-    k.rear(rect(.28, .49, .62, .61), "tail", .016, True)
-    k.seams([-.2 + .22, .56], y0=.24, y1=.6, handles=False)
-    k.mirrors(.42, .68)
-    k.plates(.2, .38, "SM0L PP", f=False)
-    k.exhaust([-.12, -.04, .04, .12], .2, .034)
-    k.boot = False
-    k.badge = (.4, None)
-    for x in (-.4, -.24, -.08, .08, .24, .4):
-        rbox((x, .16, -1.36), (.015, .12, .16), "black", 0)
-    for s in (1, -1):                                      # wloty na masce
-        k.b.patch([(s * .1, 1.02), (s * .3, 1.02), (s * .26, .84), (s * .13, .84)], "y", .3, 2, "black", .006)
-    text("V12", (.42, .69, -1.372), .13, "white", "-z")
-    text("TESTOSTERONA", (-.36, .69, -1.372), .4, "white", "-z")
+    """Klin z lat 80.: silnik za plecami, żaluzje, wloty, skrzydło jak stół."""
+    k = Car((-.79, .86), .275, .27, rims="cross")
+    k.body([(-1.38, .745), (-1.32, .775), (-.50, .775), (.36, .735), (.88, .690), (1.08, .620), (1.27, .490), (1.40, .375)],
+           [(-1.38, .650), (-1.10, .705), (-.65, .725), (-.10, .665), (.50, .665), (.95, .690), (1.40, .560)], y0=.125, waist=.42, r=.045, h=.035,
+           end_r=.045, crease=.560, flare=.050, form=1.15, dome=.010, bow=(.040, .150), crown=.008,
+           nose=[(.125, .024), (.19, .044), (.27, .030), (.31, .0)],
+           stern=[(.125, .0), (.21, .026), (.33, .028), (.40, .0), (.70, .0), (.75, .012)])
+    k.cabin([(-1.12, .765), (-.46, .985), (-.16, 1.020), (.00, 1.005), (.80, .665)], [(-1.12, .50), (-.5, .575), (.2, .585), (.80, .555)], .735,
+            tum=.46, h=.040, r=.060, bow=(.04, .13), crown=.018)
+    k.side_windows([(-.520, -.245), (-.190, .570)], lo=.030, m=.045, r=.018)
+    k.screens(rear=False, lo=-.010, m=.056, r=.028)
+    # żaluzje nad silnikiem
+    k.c.patch(rounded(rect(-.40, -1.04, .40, -.47), .03), "y", .6, 2, "black", .003)
+    for i in range(6):
+        z = -.505 - i * .092
+        w = .400 - i * .006
+        y = k.c.y1(z)
+        slab([(-w, y + .030, z + .030), (w, y + .030, z + .030), (w - .01, y + .022, z - .052), (-w + .01, y + .022, z - .052)], .012, "paint" if i % 2 == 0 else "paint_dark", .004)
+    for s in (1, -1):
+        slab([(s * .425 - .014, k.c.y1(-.47) + .036, -.45), (s * .425 + .014, k.c.y1(-.47) + .036, -.45), (s * .41 + .014, k.c.y1(-1.04) + .034, -1.05), (s * .41 - .014, k.c.y1(-1.04) + .034, -1.05)], .030, "paint", .006)
+    # przód: splitter, wloty, wysunięte lampy
+    k.recess(rounded([(-.30, .165), (.30, .165), (.27, .240), (-.27, .240)], .02), .05, "black", None)
+    k.bars(-.285, .285, (.190, .215), "trim", .007, .014)
+    k.recess(rounded([(.370, .165), (.560, .185), (.545, .270), (.350, .250)], .02), .045, "black", None, mirror=True)
+    for s in (1, -1):
+        k.bars(min(s * .375, s * .535), max(s * .375, s * .535), (.205, .232), "trim", .007, .012)
+        k.front(rounded([(s * .455, .290), (s * .600, .305), (s * .590, .345), (s * .450, .328)][::s], .010), "amber", .006, True, .35, False)
+    k.splitter(.112, .048, .640, .26)
+    for s in (1, -1):
+        z0, z1 = .93, 1.075
+        y0 = k.top(.43, z0)
+        slab([(s * .43 - .125, y0 + .078, z0), (s * .43 + .125, y0 + .078, z0), (s * .43 + .120, y0 + .066, z1), (s * .43 - .120, y0 + .066, z1)], (.10, .10, .17, .17), "paint", .014)
+        rbox((s * .43, y0 + .012, z1 + .002), (.216, .088, .016), "black", .014, seg=2)
+        for x in (-.052, .052):
+            rbox((s * .43 + x, y0 + .012, z1 + .008), (.092, .072, .018), "chrome", .012, seg=2)
+            rbox((s * .43 + x, y0 + .012, z1 + .014), (.080, .060, .016), "lens", .012, seg=2)
+        c = [(s * .13, 1.02), (s * .30, 1.00), (s * .27, .82), (s * .15, .83)]
+        k.b.pocket(rounded(c[::s], .014), "y", .40, 2, .024, "black", "trim")
+        # wlot boczny z lamelami jak u czerwonej gwiazdy lat 80.
+        k.b.pocket(rounded([(-.430, .330), (.300, .392), (.300, .420), (-.430, .620)], .012), "x", s * .3, s * 1.2, .040, "black", "trim")
+    for i in range(5):
+        y0, y1 = .352 + i * .056, .398 + i * .0052
+        k.b.side([(-.440, y0), (.290, y1), (.290, y1 + .0035), (-.440, y0 + .022)], "paint", .010, True, .35)
+    # tył: czarna krata z lampami, dyfuzor, cztery rury na środku
+    k.recess(rounded(rect(-.640, .435, .640, .655), .020), .030, "black", None, sgn=-1)
+    for s in (1, -1):
+        for x, sl in ((.535, "hot"), (.405, "hot"), (.285, "amber")):
+            zz = k.surf(x, .545, -1)[0]
+            rbox((s * x, .545, zz + .018), (.112, .130, .026), sl, .012, seg=2)
+    for i in range(6):
+        y = .458 + i * .035
+        k.bars(-.635, .635, (y,), "trim", .010, -.004, .012, sgn=-1)
+    k.recess(rounded([(-.52, .06), (.52, .06), (.46, .300), (-.46, .300)], .02), .060, "black", None, sgn=-1)
+    for x in (-.40, -.27, .27, .40):
+        slab([(x - .008, .300, k.b.z0 + .02), (x + .008, .300, k.b.z0 + .02), (x + .008, .300, k.b.z0 - .045), (x - .008, .300, k.b.z0 - .045)], (.18, .18, .16, .16), "trim", .003)
+    k.exhaust([-.150, -.050, .050, .150], .225, .040, out=.030, notch=False)
+    k.plates(.2, .372, "SM0L PP", f=False)
+    k.end_text("V12", .46, .700, .13, "white", .05)
+    k.end_text("TESTOSTERONA", -.36, .700, .40, "white", .06)
+    # skrzydło
+    slab([(-.70, 1.060, -1.08), (.70, 1.060, -1.08), (.70, 1.100, -1.38), (-.70, 1.100, -1.38)], (.036, .036, .014, .014), "paint", .008)
+    for s in (1, -1):
+        slab([(s * .712 - .010, 1.130, -1.06), (s * .712 + .010, 1.130, -1.06), (s * .712 + .010, 1.150, -1.40), (s * .712 - .010, 1.150, -1.40)], (.12, .12, .20, .20), "trim", .004)
+        slab([(s * .50 - .016, 1.045, -1.12), (s * .50 + .016, 1.045, -1.12), (s * .50 + .016, 1.070, -1.30), (s * .50 - .016, 1.070, -1.30)], .33, "paint", .006)
+    k.doors([(-.170, .520)], y0=.235, y1=.735, r=.040, lean=-.03, handles=False)
+    k.hood_lines(.84, 1.24, .46, .36, y=.44)
+    k.sills("trim", .185, .028)
+    k.wing_mirrors(.500, .800)
+    k.boot, k.badge, k.marker, k.flap = False, None, None, 0
+    k.front(circle(0, .455, .034, 18), "yellow", .006, True, .5, False)
+    k.front([(-.018, .444), (0, .476), (.018, .444), (0, .453)], "black", .010, False, .5, False)
     return k
 
 
 def muscle():
-    k = Car((-.84, .86), .3, .24, rims="five")
-    k.body([(-1.42, .72), (-1.34, .8), (-.55, .82), (.42, .78), (1.28, .74), (1.42, .66)],
-           [(-1.42, .64), (-.8, .71), (0, .67), (.9, .7), (1.42, .64)], y0=.17, waist=.52, r=.05)
-    k.cabin([(-1.14, .8), (-.52, 1.1), (-.06, 1.13), (.42, .77)], .6, .79, tum=.34)
-    k.side_windows([(-.72, -.36), (-.3, .36)])
-    k.screens()
-    k.front(rect(-.66, .47, .66, .66), "black", .008, False, .2, False)
-    k.round_lamp(.54, .565, .07, 1.42)
-    k.round_lamp(.36, .565, .055, 1.42)
-    for i in range(3):
-        rbox((0, .51 + i * .055, 1.425), (.5, .01, .02), "chrome", 0)
-    k.front(rect(-1, .27, 1, .4), "chrome", .032, True, .24, False)
-    k.rear(rect(-1, .27, 1, .4), "chrome", .032, True, .24, False)
-    k.rear(rect(-.62, .52, .62, .66), "black", .008, False, .2, False)
+    """Muscle car z dmuchawą wystającą z maski i rurami pod progami."""
+    k = Car((-.86, .90), .305, .25, rims="five")
+    k.body([(-1.44, .775), (-1.36, .825), (-.60, .840), (.40, .805), (1.26, .775), (1.40, .735), (1.46, .690)],
+           [(-1.44, .635), (-1.05, .695), (-.65, .710), (-.02, .660), (.60, .680), (1.20, .690), (1.46, .640)], y0=.175, waist=.52, crease=.690,
+           flare=.058, form=1.1, r=.060, end_r=.055, bow=(.035, .060), dome=.030, h=.05,
+           nose=[(.175, .0), (.25, .014), (.42, .014), (.46, .0), (.66, .0), (.705, .034), (.74, .026)],
+           stern=[(.175, .0), (.42, .010), (.47, .0), (.72, .0), (.775, .018)])
+    k.cabin([(-1.14, .815), (-.64, 1.080), (-.42, 1.135), (-.14, 1.145), (.04, 1.120), (.50, .780)],
+            [(-1.14, .56), (-.6, .60), (.2, .605), (.50, .59)], .805, tum=.33, h=.05, r=.080, bow=(.04, .07))
+    k.side_windows([(-.76, -.395), (-.325, .355)], lo=.028, m=.052, r=.022)
+    k.screens(m=.064, lo=.026)
+    # przód: grill na całą szerokość z podwójnymi okrągłymi oczami
+    k.recess(rounded(rect(-.625, .478, .625, .664), .030), .050, "black", "chrome", .011)
+    for y in (.510, .543, .576, .609, .640):
+        k.bars(-.235, .235, (y,), "chrome", .007, .018)
     for s in (1, -1):
-        for x in (.22, .36, .5):
-            k.rear(rect(min(s * x, s * (x + .11)), .54, max(s * x, s * (x + .11)), .64), "tail", .014, True, .2, False)
-    # sprężarka wystająca z maski
-    rbox((0, .83, .86), (.4, .06, .46), "black", .015)
-    rbox((0, .93, .84), (.26, .16, .34), "chrome", .02)
-    rbox((0, 1.05, .87), (.32, .12, .26), "chrome", .03, taper=(.85, .75))
-    for x in (-.09, 0, .09):
-        cyl((x, 1.05, 1.0), .034, .02, "z", "black", 10)
-    for x in (.42, -.42):
-        k.b.patch(rect(x - .05, .45, x + .05, 1.5), "y", .4, 2, "black", .004)
-        k.b.patch(rect(x - .05, -1.5, x + .05, -.95), "y", .4, 2, "black", .004)
-    k.b.side(rect(-1.4, .66, 1.36, .69), "black", .006)
-    k.seams([-.34, .36], y0=.24)
-    k.mirrors(.3, slot="chrome")
-    k.plates(.34, .47, "ALIM0NY")
+        k.slats([s * .238], .485, .657, "chrome", .014, .006)
+    k.eye(.520, .571, .068, -.014)
+    k.eye(.352, .571, .060, -.016)
+    k.front(rounded(rect(-.075, .548, .075, .604), .010), "trim", .004, True, .2, False)
+    text("V8", (0, .576, k.surf(0, .576)[0] + .010), .10, "red", "+z", max_h=.042)
+    # chromowane zderzaki z kłami
+    for f, m in ((k.front, 1), (k.rear, -1)):
+        f(rect(-1, .315, 1, .415), "chrome", .042, True, .22, False)
+        for s in (1, -1):
+            f(rounded(rect(min(s * .30, s * .35), .285, max(s * .30, s * .35), .440), .014), "chrome", .064, True, .2, False)
+        f(rect(-1, .05, 1, .235), "trim", .006, True, .30, False)
+    # tył: czarny panel z sześcioma lampami, żaluzje na szybie, kaczy kuper
+    k.recess(rounded(rect(-.600, .500, .600, .665), .022), .028, "black", "chrome", .009, sgn=-1)
     for s in (1, -1):
-        cyl((s * .64, .2, 0), .035, 1.0, "z", "chrome", 8)
-    k.exhaust([-.42, .42], .2, .04)
-    k.boot = False
-    k.side_text("BIG BLOCK, SMALL TALK", .02, .36, .84, "white", .06)
+        for x in (.205, .345, .485):
+            zz = k.surf(x, .582, -1)[0] + .016
+            rbox((s * x, .582, zz), (.122, .122, .030), "chrome", .012, seg=2)
+            rbox((s * x, .582, zz - .006), (.104, .104, .030), "hot", .012, seg=2)
+            rbox((s * x, .582, zz - .010), (.034, .034, .028), "amber" if x < .3 else "white", .008, seg=2)
+    for i in range(6):
+        z = -.675 - i * .078
+        y, w = k.top(0, z, k.c), .455 - i * .012
+        slab([(-w, y + .034, z + .030), (w, y + .034, z + .030), (w - .008, y + .014, z - .050), (-w + .008, y + .014, z - .050)], .010, "trim", .003)
     for s in (1, -1):
-        cyl((s * .5, .795, 1.22), .022, .02, "y", "chrome", 10)
-        rbox((s * .1, 1.0, .72), (.05, .1, .06), "red", .015)
-    rbox((0, 1.13, .85), (.12, .03, .16), "black", .012)
+        a, b = k.top(.30, -.64, k.c), k.top(.30, -1.10, k.c)
+        slab([(s * .46 - .010, a + .028, -.63), (s * .46 + .010, a + .028, -.63), (s * .40 + .010, b + .022, -1.115), (s * .40 - .010, b + .022, -1.115)], .030, "trim", .004)
+    y = k.top(0, -1.33)
+    slab([(-.60, y + .016, -1.24), (.60, y + .016, -1.24), (.575, y + .072, -1.455), (-.575, y + .072, -1.455)], (.03, .03, .045, .045), "paint", .012)
+    # dmuchawa: misa, sprężarka z żebrami, paski, gaźnik z trzema gardłami
+    y = k.top(0, .86)
+    slab([(-.225, y + .022, .600), (.225, y + .022, .600), (.225, y + .010, 1.120), (-.225, y + .010, 1.120)], .05, "black", .012)
+    rbox((0, y + .100, .845), (.270, .160, .400), "chrome", .030, seg=2)
+    for i in range(7):
+        rbox((0, y + .108, .690 + i * .052), (.284, .130, .014), "grey", .005, seg=1)
+    for s in (1, -1):
+        rbox((s * .100, y + .035, .840), (.115, .060, .440), "red", .016, seg=2)          # pokrywy zaworów
+        for i in range(4):
+            sweep([(s * .150, y + .045, .690 + i * .10), (s * .205, y + .085, .700 + i * .10), (s * .165, y + .135, .720 + i * .10)], .008, "hot", 5)
+    for yy, r in ((y + .165, .048), (y + .052, .040)):                                    # koła pasowe z paskiem
+        o = lathe([(-.018, .004), (-.018, r), (-.010, r * .90), (.010, r * .90), (.018, r), (.018, r * .62), (.008, r * .55), (.008, r * .28), (.022, r * .24), (.022, .004)], "chrome", 20, 35)
+        o.data.transform(Matrix.Rotation(-math.pi / 2, 4, "Z"))
+        move(o, (0, yy, 1.075))
+    tube([(.049 * math.cos(a), y + .165 + .049 * math.sin(a), 1.075) for a in [math.pi * i / 8 for i in range(9)]] +
+         [(.041 * math.cos(a), y + .052 + .041 * math.sin(a), 1.075) for a in [math.pi + math.pi * i / 8 for i in range(9)]], .008, "black", 6)
+    slab([(-.165, y + .305, .700), (.165, y + .305, .700), (.180, y + .285, 1.050), (-.180, y + .285, 1.050)], (.12, .12, .115, .115), "trim", .022)
+    for x in (-.105, 0, .105):
+        o = lathe([(-.016, .040), (.010, .048), (.016, .045), (.012, .038), (-.010, .032)], "chrome", 18, 45, True)
+        o.data.transform(Matrix.Rotation(-math.pi / 2, 4, "Z"))
+        move(o, (x, y + .228, 1.052))
+        cyl((x, y + .228, 1.050), .040, .006, "z", "black", 16)
+        rbox((x, y + .228, 1.056), (.076, .008, .006), "red", .002, (0, 0, 24), seg=1)
+    # rury pod progami z osłonami
+    for s in (1, -1):
+        x = s * .690
+        sweep([(s * .585, .235, .500), (x, .205, .400), (x, .200, -.330), (s * .735, .205, -.480)], [.030, .038, .038, .040], "chrome", 12)
+        rbox((x + s * .012, .222, .020), (.070, .046, .620), "chrome", .020, seg=2)
+        for i in range(9):
+            rbox((x + s * .046, .224, -.24 + i * .065), (.006, .018, .036), "black", 0)
+        cyl((s * .7405, .205, -.4835), .031, .004, "z", "black", 14)
+        cyl((s * .47, k.top(.47, 1.16) + .004, 1.16), .020, .012, "y", "chrome", 12)       # zatrzaski
+        sweep([(s * .47, k.top(.47, 1.16) + .012, 1.16), (s * .47, k.top(.47, 1.20) + .008, 1.215)], .005, "chrome", 5)
+        k.b.patch([(s * .400, .70), (s * .455, .60), (s * .425, 1.6), (s * .345, 1.6)][::s], "y", .705, 2, "black", .0034)
+    k.b.side([(-1.40, .640), (.10, .668), (.98, .672), (1.02, .690), (.10, .696), (-1.36, .722)], "black", .0036)
+    k.doors([(-.330, .340)], y0=.255, r=.035, slot="chrome", cup="trim", hy=.078)
+    k.hood_lines(.56, 1.34, .55, .54, y=.735)
+    k.wing_mirrors(.300, slot="chrome")
+    k.plates(.365, .452, "ALIM0NY", f=False, rear_z=-.020)
+    k.boot_lid(.545, .72, None, -1.18)
+    k.b.side(rounded([(-.480, .735), (-.375, .735), (-.375, .775), (-.440, .775)], .008), "black", .005)
+    k.side_text("BIG BLOCK, SMALL TALK", .02, .390, .62, "white", .055)
+    k.boot, k.badge, k.marker = False, None, .600
+    k.flap = -.500
     return k
 
 
 def pickup():
-    k = Car((-.86, .9), .33, .24, rims="steel")
-    k.body([(-1.52, .84), (.5, .86), (1.32, .82), (1.46, .72)], [(-1.52, .69), (1.0, .71), (1.46, .65)], y0=.25,
-           waist=.58, r=.05, end_r=.05, tuck=.08, tum=.05)
-    # paka
-    c = prism(rect(-.58, -1.44, .58, -.36), "y", .46, 1.5, "trim")
+    """Podniesiony pickup na kredyt: kominy, orurowanie i kanapa na pace."""
+    k = Car((-.90, .94), .350, .26, rims="dark")
+    k.body([(-1.55, .905), (.46, .920), (1.24, .895), (1.42, .845), (1.50, .785)], [(-1.55, .680), (-.9, .700), (.6, .705), (1.24, .700), (1.50, .635)],
+           y0=.300, waist=.62, crease=.820, flare=.046, r=.050, end_r=.050, bow=(.020, .080), tuck=.08, tum=.05, dome=.030, h=.035,
+           nose=[(.30, .0), (.36, .018), (.48, .018), (.52, .0), (.78, .0), (.82, .018)])
+    c = prism(rounded(rect(-.575, -1.475, .575, -.400), .03), "y", .520, 1.6, "trim")
     boolean(k.b.ob, c, "DIFFERENCE")
     drop(c)
-    k.cabin([(-.33, .84), (-.27, 1.3), (.22, 1.32), (.64, .85)], .64, .86, tum=.24, h=.02)
-    k.side_windows([(-.24, .58)])
-    k.screens(mid=.1)
-    k.front(rect(-1, .1, 1, .42), "chrome", .035, True, .24, False)
-    k.rear(rect(-1, .1, 1, .4), "chrome", .035, True, .24, False)
-    k.flares("trim", .05, .022)
-    k.sills("trim", .33, .025)
-    k.front(rect(.42, .5, .66, .74), "head", .014, True)
-    k.blinker(rect(.675, .5, .76, .74))
-    k.grille(.38, .48, .75, 3)
-    k.rear(rect(.55, .5, .76, .76), "tail", .014, True)
-    text("BIG DEBT", (0, .66, -1.53), .8, "white", "-z")
-    k.seams([-.28, .5], y0=.36)
-    k.hood(.66, 1.32)
-    k.mirrors(.46, slot="chrome", big=True)
-    k.plates(.35, .32, "COMP3NS8")
-    k.mudflaps()
-    k.boot = False
-    k.badge = (.615, None)
-    k.exhaust([.5], .25, .045)
-    # graty na pace: opona, deski, kanapa ;)
-    w = wheel("old", (0, 0, 0), .24, .16, "steel", 1)
+    k.cabin([(-.375, .91), (-.345, 1.28), (-.27, 1.365), (.18, 1.385), (.34, 1.355), (.74, .905)], [(-.375, .655), (.3, .655), (.74, .635)], .915,
+            tum=.23, h=.03, r=.080, end_r=.035, bow=(.015, .085))
+    k.side_windows([(-.245, -.075), (-.015, .615)], lo=.034, m=.060)
+    k.screens(mid=.1, m=.070, lo=.032)
+    # wnętrze paki: żebra podłogi, relingi na burtach, uchwyty
+    for i in range(9):
+        rbox((-.48 + i * .12, .528, -.94), (.045, .018, 1.04), "trim", .006, seg=1)
+    for s in (1, -1):
+        rbox((s * .625, .925, -.955), (.070, .028, 1.13), "trim", .012, seg=2)
+        for z in (-1.30, -.62):
+            sweep([(s * .560, .90, z), (s * .535, .86, z), (s * .560, .82, z)], .010, "chrome", 6)
+    # przód: potężny grill w chromowanej ramie z krzyżem
+    k.recess(rounded([(-.350, .545), (.350, .545), (.365, .790), (-.365, .790)], .030), .055, "black", "chrome", .020)
+    for y in (.585, .622, .710, .748):
+        k.bars(-.35, .35, (y,), "trim", .010, .022)
+    k.bars(-.355, .355, (.667,), "chrome", .052, .000, .020)
+    k.slats([0], .550, .785, "chrome", .050, .000, .022)
+    k.front(circle(0, .667, .058, 24), "chrome", .036, True, .2, False)
+    k.front([(-.032, .648), (0, .702), (.032, .648), (0, .664)], "black", .040, False, .2, False)
+    k.headlamp(rounded(rect(.415, .600, .745, .775), .018))
+    k.front(rounded(rect(.420, .548, .610, .585), .012), "amber", .007, True)
+    # zderzak z kłami, hakami i halogenami
+    k.front(rect(-1, .310, 1, .478), "chrome", .050, True, .26, False)
+    for s in (1, -1):
+        z = k.surf(.47, .395)[0] + .050
+        rbox((s * .47, .395, z - .004), (.150, .084, .020), "black", .020, seg=2)
+        cyl((s * .47, .395, z + .004), .034, .010, "z", "chrome", 16)
+        dome((s * .47, .395, z + .008), .030, .012, 1, "lens", 16, 3)
+        o = lathe([(-.010, .018), (-.014, .030), (0, .036), (.014, .030), (.010, .018)], "red", 14, 60, True)
+        move(o, (s * .27, .300, k.b.z1 + .040))
+    k.flares("trim", .058, .030)
+    for z in k.wz:                                         # śruby na poszerzeniach
+        for s in (1, -1):
+            for a in (30, 60, 90, 120, 150):
+                b, q = math.radians(a), k.r + k.gap + .032
+                zz, y = z + q * math.cos(b), .3 + q * math.sin(b)
+                x = k.flank(zz, y, s)
+                if x is not None:
+                    cyl((x + s * .032, y, zz), .010, .010, "x", "chrome", 6)
+    k.sills("trim", .400, .020)
+    for s in (1, -1):                                      # stopnie z rury
+        sweep([(s * .66, .335, .50), (s * .735, .285, .42), (s * .735, .285, -.38), (s * .66, .335, -.46)], .026, "chrome", 10)
+        for z in (.20, -.18):
+            rbox((s * .738, .305, z), (.056, .012, .17), "black", .004, seg=1)
+    # tył: tłoczona klapa, lampy na słupkach, zderzak-stopień
+    k.taillamp([(.575, .560), (.80, .560), (.80, .850), (.575, .850)])
+    k.b.pocket(rounded(rect(-.505, .555, .505, .845), .03), "z", k.b.z0 - .4, k.b.z0 + .10, .012, "paint", "paint_dark")
+    text("BIG DEBT", (0, .685, k.b.z0 + .002), .80, "white", "-z", max_h=.135)
+    k.rear(rect(-.540, .540, -.534, .905), "seam", .003, mirror=True)
+    k.rear(rect(-.540, .536, .540, .542), "seam", .003, mirror=False)
+    rbox((0, .820, k.b.z0 - .006), (.200, .040, .024), "chrome", .010, seg=2)
+    k.rear(rect(-1, .330, 1, .465), "chrome", .055, True, .24, False)
+    rbox((0, .468, k.b.z0 - .034), (.62, .010, .060), "black", .003, seg=1)
+    k.plates(.352, .395, "COMP3NS8", rear_z=-.055)
+    rbox((0, .300, k.b.z0 - .060), (.075, .055, .150), "trim", .010, seg=1)                  # hak holowniczy z...
+    for x in (-.032, .032):                                                                      # ...wiadomo czym
+        dome((0, 0, 0), .040, .040, 1, "chrome", 14, 5).data.transform(Matrix.Translation(to_bl((x, .185, k.b.z0 - .090))))
+        dome((0, 0, 0), .040, .040, -1, "chrome", 14, 5).data.transform(Matrix.Translation(to_bl((x, .185, k.b.z0 - .090))))
+    cyl((0, .245, k.b.z0 - .090), .012, .070, "y", "grey", 8)
+    # dwa kominy za kabiną, pałąk z lampami
+    for s in (1, -1):
+        sweep([(s * .47, .56, -.47), (s * .47, 1.45, -.47), (s * .47, 1.56, -.52)], [.042, .042, .046], "chrome", 14)
+        cyl((s * .47, 1.10, -.47), .052, .42, "y", "chrome", 14)
+        for i in range(6):
+            for a in (-.5, .5):
+                rbox((s * .47 + .050 * math.sin(a), .95 + i * .06, -.47 - .050 * math.cos(a)), (.016, .030, .006), "black", 0, (0, 0, 0))
+        o = cyl((0, 0, 0), .037, .004, "y", "black", 14)
+        move(o, (s * .47, 1.5605, -.5205), (-28, 0, 0))
+        sweep([(s * .545, .92, -.545), (s * .535, 1.36, -.500), (s * .47, 1.435, -.480), (0, 1.445, -.480)], .024, "trim", 10)
+        for x in (.13, .31):
+            cyl((s * x, 1.500, -.480), .055, .055, "z", "trim", 18)
+            cyl((s * x, 1.500, -.450), .049, .006, "z", "head", 18)
+            dome((s * x, 1.500, -.449), .046, .014, 1, "yellow", 18, 3)
+    # na pace: kanapa, opona, deski (nawiązanie do tytułu)
+    y0 = .545
+    rbox((-.10, y0 + .115, -1.140), (.90, .190, .420), "red", .050, seg=3)
+    rbox((-.10, y0 + .330, -1.335), (.90, .400, .150), "red", .060, (-8, 0, 0), seg=3)
+    for x in (-.31, .11):
+        rbox((x, y0 + .245, -1.105), (.405, .110, .360), "red", .045, seg=3)
+        rbox((x, y0 + .400, -1.255), (.400, .270, .100), "red", .045, (-8, 0, 0), seg=3)
+    for s in (-.535, .335):
+        rbox((s, y0 + .215, -1.135), (.130, .330, .440), "red", .055, seg=3)
+        for z in (-.95, -1.32):
+            cyl((s, y0 + .010, z), .022, .040, "y", "wood", 10)
+    rbox((-.42, y0 + .42, -1.16), (.20, .19, .08), "mustard", .035, (-22, 14, 12), seg=3)       # poduszka
+    w = wheel("old", (0, 0, 0), .250, .17, "steel", 1)
     w.data.transform(Matrix.Rotation(math.pi / 2, 4, "Y"))
     w.location = (0, 0, 0)
-    move(w, (.28, .56, -.62))
-    rbox((-.12, .6, -1.06), (.78, .2, .34), "red", .05)
-    rbox((-.12, .78, -1.23), (.78, .36, .13), "red", .05)
-    for s in (.32, -.56):
-        rbox((s, .7, -1.08), (.12, .3, .36), "red", .05)
-    for i in range(3):
-        rbox((-.45 + i * .1, .5 + i * .02, -.7), (.08, .03, .5), "wood", .004, (0, 4 * i, 0), seg=1)
-    # pałąk z lampami
-    for s in (1, -1):
-        cyl((s * .52, 1.08, -.4), .025, .5, "y", "trim", 8)
-        for x in (.12, .34):
-            cyl((s * x, 1.39, -.37), .055, .05, "z", "yellow", 12)
-    cyl((0, 1.33, -.4), .025, 1.08, "x", "trim", 8)
-    rbox((0, .28, 1.5), (.24, .06, .08), "red", .02)
-    k.side_text("LIFTED, NOT GIFTED", .02, .47, .86, "white", .07)
-    for y0 in (.5, .82):
-        k.rear(rect(-.5, y0 - .005, .5, y0 + .005), "seam", .0035, mirror=False)
-    rbox((0, .8, -1.525), (.2, .035, .02), "chrome", .008, seg=1)
+    move(w, (.300, y0 + .070, -.700), (0, 0, 4))
+    for i in range(4):
+        rbox((-.42 + i * .085, y0 + .015 + (i % 2) * .028, -.690), (.078, .026, .500), "wood", .005, (0, 5 * (i - 1.5), 0), seg=1)
+    k.doors([(-.220, .560)], y0=.420, r=.045, slot="chrome", cup="trim", w=.0048)
+    k.hood_lines(.74, 1.36, .56, .52, y=.86)
+    k.wing_mirrors(.500, 1.010, "chrome")
+    k.mudflaps()
+    k.markers(.235, (-.30, 0, .30))
+    k.boot, k.badge, k.marker, k.flap = False, None, .690, -.565
+    k.side_text("LIFTED, NOT GIFTED", .165, .565, .66, "white", .062)
     return k
 
 
 def minivan():
-    k = Car((-.86, .86), .28, rims="steel")
-    k.body([(-1.4, .74), (-1.32, .82), (.72, .8), (1.22, .68), (1.4, .56)],
-           [(-1.4, .66), (-.9, .71), (.9, .71), (1.4, .58)], h=.05)
-    k.cabin([(-1.39, .8), (-1.24, 1.3), (-1.1, 1.34), (.2, 1.35), (.98, .77)], .66, .8, tum=.22, h=.05)
-    k.side_windows([(-1.28, -.72), (-.66, .0), (.06, .74)])
-    k.screens()
-    k.bumpers(.36, "paint", .022)
-    k.sills("trim", .25)
-    k.front([(.32, .5), (.7, .55), (.7, .68), (.4, .62)], "head", .014, True)
-    k.grille(.28, .48, .58, 2)
-    k.rear(rect(.55, .6, .78, .82), "tail", .012, True)
-    k.b.side(rect(-1.3, .6, 0, .615), "seam", .004)   # szyna drzwi przesuwnych
-    k.seams([-.69, .03, .66])
-    k.mirrors(.62)
-    k.plates(.3, .5, "5 KIDS")
-    k.exhaust([-.44])
-    # naklejki "rodzinka" na tylnej szybie i narciarski box
+    """Rodzinny minivan po przejściach. UWAGA: karawan (scripts/houses/hearse.gd) zakłada na niego osprzęt z tools/buildings/grave.py."""
+    k = Car((-.89, .90), .285, rims="steel")
+    k.body([(-1.42, .790), (-1.34, .830), (.66, .815), (1.14, .725), (1.32, .650), (1.41, .585)],
+           [(-1.42, .625), (-1.12, .680), (-.60, .700), (.60, .700), (1.10, .675), (1.41, .585)], y0=.175, waist=.52, crease=.690, flare=.034,
+           r=.070, end_r=.070, bow=(.050, .130), dome=.014,
+           nose=[(.175, .0), (.25, .028), (.35, .032), (.40, .026), (.435, .004), (.55, .0), (.59, .012)],
+           stern=[(.175, .0), (.25, .026), (.37, .030), (.42, .024), (.45, .004), (.82, .0)])
+    k.cabin([(-1.41, .81), (-1.36, 1.02), (-1.23, 1.270), (-1.10, 1.325), (-.10, 1.355), (.16, 1.325), (1.00, .755)],
+            [(-1.41, .61), (-1.0, .650), (.45, .650), (1.00, .600)], .810, tum=.235, r=.095, h=.055, bow=(.040, .115))
+    k.side_windows([(-1.245, -.735), (-.675, -.045), (.015, .640)], lo=.034, m=.060, r=.028)
+    k.screens(m=.074, lo=.032, r=.045)
+    # łagodny przód
+    k.recess(rounded([(-.25, .485), (.25, .485), (.29, .580), (-.29, .580)], .030), .045, "black", "chrome", .009)
+    k.bars(-.27, .27, (.510, .534, .558), "chrome", .009, .014)
+    k.front(circle(0, .533, .042, 20), "chrome", .010, True, .2, False)
+    k.front([(-.023, .519), (0, .558), (.023, .519), (0, .531)], "black", .014, False, .2, False)
+    k.headlamp(rounded([(.330, .485), (.66, .520), (.70, .650), (.400, .600)], [.030, .04, .04, .04]))
+    k.recess(rounded([(-.36, .215), (.36, .215), (.31, .310), (-.31, .310)], .035), .045, "black", None)
+    k.bars(-.335, .335, (.243, .281), "trim", .009, .012)
+    k.recess(rounded([(.425, .225), (.545, .240), (.545, .310), (.410, .305)], .025), .035, "black", None, mirror=True)
+    k.fog(.480, .268, .029, -.032)
+    k.front(rect(-1, .05, 1, .188), "trim", .010, True, .30, False)
+    k.b.patch(rect(-1, .408, 1, .414), "z", k.b.z1 - .32, 3, "seam", .0025)
+    # tył
+    k.taillamp([(.535, .545), (.82, .545), (.82, .740), (.560, .740)])
+    k.recess(rounded(rect(-.205, .505, .205, .610), .018), .022, "trim", None, sgn=-1)
+    k.rear(rounded(rect(-.22, .628, .22, .656), .010), "chrome", .012, True, .2, False)
+    k.rear(rect(-1, .05, 1, .205), "trim", .010, True, .30, False)
+    k.rear(rect(-.40, .418, .40, .436), "trim", .012, True, .2, False)
+    for s in (1, -1):
+        k.rear(rounded([(s * .42, .295), (s * .57, .295), (s * .57, .325), (s * .42, .325)][::s], .010), "tail", .006, True, .2, False)
+    k.b.patch(rect(-1, .438, 1, .444), "z", k.b.z0 + .30, -3, "seam", .0025)
+    k.boot_lid(.515, .448, (.538, 2), None)
+    k.b.side(rect(-1.30, .722, -.705, .738), "seam", .0035)                             # szyna drzwi przesuwnych
+    k.b.side(rect(-1.30, .7265, -.705, .7335), "chrome", .0050)
+    k.doors([(-.035, .640), (-.690, -.035)], y0=.262, r=.050, slot="chrome", cup="paint_dark", hy=.105)
+    k.hood_lines(1.00, 1.28, .46, .42, y=.655)
+    k.sill_strip(-1.30, .640)
+    k.sills("trim", .222, .010)
+    k.wing_mirrors(.690, .885)
+    k.plates(.355, .556, "5 KIDS", rear_z=.012)
+    k.exhaust([-.44], .205, .030)
+    k.b.side(rounded(rect(-.655, .425, .600, .452), .010), "trim", .012, True, .4)
+    # naklejki "rodzinka" na tylnej szybie
     for i, h in enumerate((.15, .13, .1, .08, .07)):
         x = .3 - i * .13
-        for pts in (rect(x - .022, .85, x + .022, .85 + h * .7), circle(x, .85 + h * .7 + .024, .022, 8)):
-            k.c.patch(pts, "z", 0, -3, "white", .014)
-    rbox((.05, 1.47, -.45), (.6, .17, 1.3), "black", .07, seg=3)
-    for z in (-.9, 0):
-        rbox((0, 1.375, z), (1.0, .03, .05), "chrome", 0)
-    k.badge = (.53, .66)
-    k.sill_strip(-1.3, .8)
-    k.b.side(rect(.12, .4, .52, .406), "primer", .006)     # rysa z parkingu
-    k.b.side([(-.3, .4), (.0, .43), (.0, .44), (-.32, .41)], "primer", .006)
+        for pts in (rounded([(x - .026, .90), (x + .026, .90), (x + .016, .90 + h * .7), (x - .016, .90 + h * .7)], .008), circle(x, .90 + h * .7 + .026, .024, 12)):
+            k.c.patch(pts, "z", 0, -3, "white", .001)
+    # box dachowy na relingach (kształt łódki)
     for s in (1, -1):
-        k.c.side(rect(.1 - .02, .84, .1, 1.28), "trim", .012)
-    text("LIVE LAUGH LOAN", (0, .4, -1.43), .6, "white", "-z")
+        sweep([(s * .470, 1.305, -1.10), (s * .470, 1.372, -1.02), (s * .470, 1.392, -.45), (s * .470, 1.378, .06), (s * .470, 1.318, .14)], .014, "chrome", 8)
+    for z in (-.86, -.04):
+        rbox((0, 1.386, z), (.98, .018, .046), "trim", .007, seg=1)
+    box = Loft([(-1.12, 1.500), (-.95, 1.548), (-.10, 1.556), (.16, 1.500), (.22, 1.455)], [(-1.12, 1.400), (.22, 1.405)], [(-1.12, .235), (-.85, .295), (-.10, .295), (.22, .170)],
+               1.440, r=.050, tum=.25, tuck=.3, slot="black", end_r=.060, crown=.012, step=.25)
+    box.side(rect(-1.2, 1.4365, .3, 1.4425), "grey", .003, inner=.05)
+    box.finish()
+    k.boot, k.badge = False, None
+    k.rear_wiper()
+    k.fin(-1.02)
+    k.b.side(rounded(rect(.12, .492, .52, .498), .0), "primer", .0045)                  # rysa z parkingu
+    k.b.side([(.06, .515), (.36, .535), (.36, .541), (.04, .523)], "primer", .0045)
+    k.end_text("LIVE LAUGH LOAN", 0, .372, .50, "white", .045)
     return k
 
 
 def kabriolet():
-    k = Car((-.76, .8), .28, .22, rims="multi")
-    k.body([(-1.3, .68), (-1.2, .76), (-.6, .78), (.45, .76), (1.1, .67), (1.32, .54)],
-           [(-1.3, .6), (-.8, .69), (.8, .69), (1.32, .56)], h=.05, r=.09)
-    # wnętrze
-    c = prism([(-.5, -.56), (.5, -.56), (.52, .44), (-.52, .44)], "y", .4, 1.5, "interior")
+    """Wakacyjny kabriolet: kremowe fotele, kostki na lusterku i koło ratunkowe na wszelki wypadek."""
+    k = Car((-.80, .84), .285, .22, rims="turbine")
+    k.body([(-1.36, .715), (-1.26, .775), (-.62, .795), (.44, .780), (1.06, .715), (1.28, .640), (1.37, .570)],
+           [(-1.36, .575), (-1.08, .655), (-.60, .680), (.60, .680), (1.06, .655), (1.37, .550)], y0=.165, waist=.50, crease=.655, flare=.040, r=.085,
+           end_r=.080, bow=(.080, .130), dome=.020, h=.05, crown=.018,
+           nose=[(.165, .0), (.24, .030), (.34, .034), (.39, .026), (.420, .004), (.54, .0), (.585, .014)],
+           stern=[(.165, .0), (.25, .028), (.36, .032), (.41, .026), (.440, .004), (.67, .0), (.735, .014)])
+    plan = rounded([(-.530, -.690), (.530, -.690), (.555, .520), (-.555, .520)], .10, 4)
+    c = prism(plan, "y", .36, 1.5, "interior")
     boolean(k.b.ob, c, "DIFFERENCE")
     drop(c)
-    k.belt, k.roof = .77, 1.06
+    k.belt, k.roof, k.room, k.room_w, k.floor = .780, 1.08, (-.69, .425), .535, .36
+    rim = [(x, k.top(x * 1.02, z) + .004, z) for x, z in plan]                                  # chromowany rant wnętrza
+    tube(rim, .011, "chrome", 7)
+    k.interior(seat="cream", dash="interior", rows=[-.385], wheel="wood")
+    for s in (1, -1):                                                                             # boczki drzwi
+        rbox((s * .528, .690, .110), (.030, .060, .52), "cream", .014, seg=2)
+        sweep([(s * .505, .700, .02), (s * .488, .705, .06), (s * .488, .705, .16), (s * .505, .700, .20)], .008, "chrome", 6)
+        cyl((s * .512, .560, .30), .055, .012, "x", "trim", 16)
+    # przednia szyba w ramce, trójkątne szybki, lusterko z kostkami
+    n, top, bot = 8, [], []
+    for i in range(n + 1):
+        t = i / n * 2 - 1
+        bot.append((t * .590, .785 + .010 * (1 - t * t), .585 - .10 * t * t))
+        top.append((t * .515, 1.090 + .012 * (1 - t * t), .270 - .07 * t * t))
+    v = [p for q in zip(bot, top) for p in q]
+    f = [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n)]
+    g = mk("glass", v + [(x, y - .008, z - .010) for x, y, z in v], f + [tuple(q + 2 * n + 2 for q in p[::-1]) for p in f], "glass", 60)
+    sweep(bot, .012, "trim", 6)
+    sweep([bot[0], tuple((a + b) / 2 for a, b in zip(bot[0], top[0])), top[0]] + top[1:-1] + [top[-1], tuple((a + b) / 2 for a, b in zip(bot[-1], top[-1])), bot[-1]], .016, "chrome", 8)
     for s in (1, -1):
-        rbox((s * .25, .52, -.1), (.36, .14, .4), "cream", .04)
-        rbox((s * .25, .74, -.33), (.36, .42, .12), "cream", .05, (-12, 0, 0))
-        rbox((s * .25, .97, -.39), (.2, .12, .08), "cream", .03, (-12, 0, 0))
-        rbox((s * .56, .9, .4), (.03, .36, .04), "chrome", .008, (-32, 0, 0), seg=1)
-        rbox((s * .7 * .98, .83, .4), (.1, .07, .06), "paint", .02)
-    rbox((0, .74, .36), (1.0, .14, .16), "interior", .04)
-    rbox((0, .885, .4), (1.08, .33, .012), "glass", 0, (-32, 0, 0))
-    rbox((0, 1.05, .3), (1.14, .03, .04), "chrome", .01, seg=1)
-    o = lathe([(-.012, .09), (-.012, .115), (.012, .115), (.012, .09)], "black", 16, ring=True)
-    o.data.transform(Matrix.Rotation(math.pi / 2 , 4, "Z"))
-    move(o, (.25, .8, .2), (25, 0, 0))
-    rbox((0, .83, -.7), (1.06, .14, .3), "interior", .06)      # złożony dach
-    rbox((-.05, .83, .5), (.04, .02, .02), "chrome", 0)
-    k.bumpers(.34, "paint", .02)
-    k.round_lamp(.5, .53, .085, 1.27)
-    k.grille(.26, .43, .57, 4)
-    k.front(rect(-.4, .2, .4, .3), "black", .024, False, .2, False)
-    k.rear(rect(.36, .54, .74, .63), "tail", .014, True)
-    k.b.side(rect(-1.25, .57, 1.2, .585), "chrome", .01, True, .4)
-    k.seams([-.42, .46], y0=.24, y1=.72)
-    k.hood(.6, 1.18)
-    k.plates(.28, .44, "TAN LN5")
-    k.exhaust([-.38, .38])
-    # koło ratunkowe na złożonym dachu
-    o = lathe([(-.03, .1), (-.045, .14), (-.03, .18), (0, .19), (.03, .18), (.045, .14), (.03, .1), (0, .09)], "orange", 16, 60, True)
+        mk("quarter", [(s * .596, .790, .470), (s * .596, .790, .335), (s * .535, 1.020, .305), (s * .588, .790, .470), (s * .588, .790, .335), (s * .527, 1.020, .305)],
+           [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)], "glass")
+        sweep([(s * .592, .790, .335), (s * .531, 1.020, .305)], .008, "chrome", 6)
+    for x in (-.36, .03):
+        a, b = (x, .800, .590 - .10 * (x / .59) ** 2), (x + .30, .842, .545 - .10 * ((x + .30) / .59) ** 2)
+        sweep([a, tuple((p + q) / 2 + (.006 if i == 2 else .004) for i, (p, q) in enumerate(zip(a, b))), b], .0065, "trim", 5)
+    sweep([(0, 1.085, .275), (0, 1.045, .235)], .007, "chrome", 6)
+    rbox((0, 1.030, .225), (.155, .048, .022), "black", .012, (-8, 0, 0), seg=2)
+    for s in (1, -1):                                                                             # puchate kostki
+        sweep([(s * .010, 1.010, .222), (s * .034, .925 - .012 * s, .222)], .003, "white", 4)
+        o = rbox((0, 0, 0), (.054, .054, .054), "white", .010, seg=2)
+        parts = [o] + [cyl((a, b, .0275), .0062, .003, "z", "black", 8) for a, b in ((-.014, -.014), (0, 0), (.014, .014))] + [cyl((a, .0275, b), .0062, .003, "y", "black", 8) for a, b in ((-.012, .012), (.012, -.012))]
+        for q in parts:
+            move(q, (s * .036, .895 - .012 * s, .222), (8, 24 * s, 12 * s))
+    # złożony dach w harmonijkę, guma, koło ratunkowe
+    for i, (w, h, d) in enumerate(((1.04, .075, .100), (1.01, .085, .095), (.97, .080, .090))):
+        rbox((0, .820 + .016 * i, -.705 - .066 * i), (w, h, d), "interior", .034, (-14 + 10 * i, 0, 0), seg=3)
+    rbox((0, .800, -.790), (1.10, .040, .250), "trim", .018, seg=2)
+    sweep([(-.52, .840, -.655), (-.40, .872, -.665), (.40, .872, -.665), (.52, .840, -.655)], .010, "chrome", 6)
+    o = lathe([(.052 * math.sin(a), .150 + .052 * math.cos(a)) for a in [math.tau * i / 12 for i in range(12)]], "orange", 26, 60, True)
+    uv = o.data.uv_layers[0].data
+    for p in o.data.polygons:
+        a = math.degrees(math.atan2(p.center.z, p.center.y)) % 90
+        if 32 < a < 58:
+            for li in p.loop_indices:
+                uv[li].uv.x = (SLOTS.index("white") + .5) / N
     o.data.transform(Matrix.Rotation(math.pi / 2, 4, "Y"))
-    move(o, (-.05, .94, -.68), (6, 0, 0))
-    k.badge = (.62, .66)
-    for s in (1, -1):
-        rbox((s * .035, .9, .32), (.045, .045, .045), "white", .008, (10, 20 * s, 0), seg=1)     # kostki
-        cyl((s * .035, .97, .33), .004, .11, "y", "black", 4)
-        rbox((s * .53, .73, -.05), (.03, .1, .8), "interior", .012, seg=1)
-    rbox((0, .56, .05), (.12, .1, .5), "interior", .02)
-    cyl((0, .68, .12), .01, .16, "y", "chrome", 6)
-    cyl((0, .77, .12), .025, .04, "y", "black", 8)
-    rbox((-.25, .82, -.33), (.3, .02, .16), "red", .008, (-12, 0, 0), seg=1)                  # ręcznik
-    cyl((.5, .95, -.98), .006, .42, "y", "chrome", 5)
+    move(o, (-.12, .945, -.785), (8, 20, 0))
+    # przód: okrągłe oczy w kapslach, uśmiechnięty grill
+    k.eye(.485, .540, .080, .022)
+    k.recess(rounded([(-.23, .470), (.23, .470), (.31, .575), (-.31, .575)], .045, 4), .045, "black", "chrome", .010)
+    k.slats([i * .046 for i in range(-5, 6)], .478, .568, "chrome", .010, .014)
+    k.front(circle(0, .620, .034, 20), "chrome", .010, True, .3, False)
+    k.front([(-.018, .609), (0, .640), (.018, .609), (0, .618)], "black", .014, False, .3, False)
+    k.recess(rounded([(-.36, .205), (.36, .205), (.31, .295), (-.31, .295)], .035), .045, "black", None)
+    k.bars(-.335, .335, (.232, .268), "trim", .009, .012)
+    k.front(rounded(rect(.430, .225, .560, .265), .016), "amber", .007, True)
+    k.b.patch(rect(-1, .398, 1, .404), "z", k.b.z1 - .32, 3, "seam", .0025)
+    # tył: podłużne lampy w chromie, listwa, tablica
+    k.taillamp([(.330, .570), (.80, .570), (.80, .650), (.330, .650)], ring="chrome", r=.036)
+    k.recess(rounded(rect(-.200, .460, .200, .555), .018), .020, "trim", None, sgn=-1)
+    k.front(rect(-1, .05, 1, .178), "trim", .010, True, .30, False)
+    k.rear(rect(-1, .05, 1, .190), "trim", .010, True, .30, False)
+    k.b.patch(rect(-1, .426, 1, .432), "z", k.b.z0 + .30, -3, "seam", .0025)
+    k.boot_lid(.480, .436, (.560, 2), -.955)
+    k.b.side(rect(-1.20, .568, .545, .584), "chrome", .010, True, .4)
+    k.doors([(-.300, .470)], y0=.255, y1=.79, r=.05, slot="chrome", cup="paint_dark")
+    k.hood_lines(.66, 1.20, .48, .42, y=.625)
+    k.sills("chrome", .200, .012)
+    k.wing_mirrors(.405, .865, "paint")
+    k.plates(.350, .508, "TAN LN5", rear_z=.010)
+    k.exhaust([-.36, .36], .200, .034)
+    cyl((.46, k.top(.46, -1.02) + .006, -1.02), .014, .018, "y", "chrome", 10)                # antena
+    sweep([(.46, k.top(.46, -1.02), -1.02), (.47, 1.25, -1.12)], [.005, .003], "chrome", 5)
+    rbox((-.28, .800, -.215), (.300, .240, .016), "red", .007, (-13, 0, 0), seg=2)            # ręcznik na oparciu
+    for x in (-.36, -.28, -.20):
+        rbox((x, .801, -.206), (.034, .238, .006), "white", .002, (-13, 0, 0), seg=1)
+    k.boot, k.badge, k.marker = False, None, .520
     return k
 
 
 def gruz():
-    """Złom na kołach: drzwi z innego auta, rdza, zderzak na taśmie, worek zamiast szyby."""
-    k = Car((-.82, .82), .27, rims="steel")
-    k.body([(-1.34, .74), (-1.28, .79), (-.72, .8), (.5, .79), (1.24, .73), (1.34, .68)],
-           [(-1.34, .66), (.9, .69), (1.34, .65)], y0=.18, r=.035, end_r=.04, h=.015, tum=.06)
-    k.cabin([(-.95, .79), (-.76, 1.15), (.16, 1.17), (.56, .79)], .63, .79, tum=.22, r=.05, h=.015)
-    k.side_windows([(-.86, -.34), (-.27, .52)])
-    k.screens()
-    k.b.patch(rect(-.25, .22, .44, .84), "x", .2, 1, "primer", .004)                 # drzwi ze szrotu
-    k.b.patch([(.5, .5), (1.3, .5), (1.3, .72), (.95, .79), (.5, .82)], "x", -.2, -1, "orange", .004)
-    for poly in ([(-1.3, .24), (-1.05, .27), (-1.12, .44), (-1.25, .52), (-1.34, .4)], [(-.4, .2), (.1, .2), (0, .3), (-.2, .27), (-.3, .34)],
-                 [(1.1, .24), (1.3, .25), (1.28, .46), (1.18, .4)], [(-.62, .6), (-.5, .55), (-.42, .64), (-.52, .72)]):
-        k.b.side(poly, "rust", .007)
-    k.b.patch([(-.4, .7), (-.1, .66), (.05, .8), (-.15, .98), (-.38, .9)], "y", .5, 2, "rust", .005)
-    k.c.patch([(.1, -.6), (.34, -.55), (.28, -.3), (.12, -.36)], "y", 1.0, 2, "rust", .005)
-    k.c.side([(-.86, .81), (-.34, .81), (-.34, 1.1), (-.74, 1.1)], "trash", .02)      # worek na śmieci
-    k.c.side(rect(-.8, .93, -.34, .955), "tape", .024)
-    k.front(rect(-.66, .5, .66, .67), "trim", .006, False, .2, False)
-    rbox((.5, .585, 1.342), (.26, .15, .03), "chrome", .015)
-    rbox((.5, .585, 1.356), (.21, .10, .03), "lens", .014, seg=3)
-    cyl((-.5, .585, 1.33), .07, .03, "z", "black", 12)                                 # wybita lampa
-    rbox((-.5, .585, 1.352), (.26, .025, .01), "tape", 0, (0, 0, 28))
-    rbox((-.5, .585, 1.352), (.26, .025, .01), "tape", 0, (0, 0, -28))
-    for i in range(3):
-        rbox((0, .53 + i * .05, 1.345), (.62, .012, .02), "chrome", 0)
-    rbox((.02, .31, 1.38), (1.34, .12, .1), "chrome", .03, (0, 0, 5))                  # krzywy zderzak
-    rbox((0, .33, -1.38), (1.34, .12, .1), "trim", .03, (0, 0, -2))
-    for x in (.38, -.3):
-        rbox((x, .36, 1.4), (.06, .26, .1), "tape", .01, (0, 0, 5))
-    k.rear(rect(.46, .5, .7, .66), "tail", .01, True)
-    k.seams([-.6, -.3, .47], y0=.24)
-    k.hood(.62, 1.2)
-    k.mirrors(.42, slot="black")
-    k.plates(.47, .47, "RUNS OK", f=False)
-    k.exhaust([-.42], .15, .035, "rust")
-    text("FOR SALE", (0, .92, -.985), .42, "white", "-z")
-    # materac na dachu
-    rbox((0, 1.255, -.3), (1.05, .13, 1.3), "cream", .05)
-    for i in range(6):
-        rbox((0, 1.255, -.82 + i * .21), (1.056, .1, .018), "primer", 0)
-    for z in (-.7, .1):
-        rbox((0, 1.26, z), (1.09, .15, .03), "blue", .01, seg=1)
-    k.c.patch([(-.52, .93), (-.3, .9), (-.12, 1.0), (-.13, 1.006), (-.3, .908), (-.52, .938)], "z", 0, 3, "white", .013)
-    k.c.patch([(-.32, .9), (-.31, .9), (-.38, 1.08), (-.39, 1.08)], "z", 0, 3, "white", .013)     # pęknięta szyba
-    k.side_text("NO LOWBALLS", .1, .44, .5, "black", .07)
-    k.boot = False
-    rbox((.1, .705, -1.35), (.5, .02, .012), "tape", 0, (0, 0, 6))
+    """Złom na kołach: drzwi z innego auta, rdza, zderzak na taśmie, worek zamiast szyby i usiadnięte zawieszenie."""
+    k = Car((-.84, .86), .280, rims="steel")
+    k.sag = (1.2, -1.6)
+    k.body([(-1.38, .775), (-1.31, .805), (-.74, .815), (.50, .800), (1.22, .750), (1.33, .715), (1.38, .680)],
+           [(-1.38, .625), (-.95, .680), (.90, .685), (1.38, .635)], y0=.185, waist=.52, crease=.690, r=.042, end_r=.045, h=.020, tum=.06, form=.8, flare=.026,
+           bow=(.020, .040), dome=.018, nose=[(.185, .0), (.66, .0), (.70, .016)], stern=[(.185, .0), (.76, .0), (.785, .010)])
+    k.cabin([(-1.02, .80), (-.80, 1.110), (-.66, 1.165), (.10, 1.185), (.26, 1.155), (.62, .795)], [(-1.02, .60), (-.6, .635), (.3, .635), (.62, .615)], .800,
+            tum=.225, r=.055, h=.022, bow=(.020, .045), barrel=.008)
+    k.side_windows([(-.86, -.325), (-.265, .520)], lo=.030, m=.055, r=.016)
+    k.screens(m=.066, lo=.028, r=.022)
+    # drzwi i błotnik ze szrotu (każdy panel w innym kolorze)
+    k.b.patch(rounded(rect(-.255, .262, .455, .84), .025), "x", .2, 1, "primer", .0030)
+    k.b.patch([(.540, .05), (1.285, .05), (1.285, .90), (.540, .90)], "x", -.2, -1, "orange", .0030)
+    k.b.patch(rounded(rect(-.780, .262, -.255, .84), .025), "x", -.2, -1, "cream", .0030)
+    # rdza: placki z ciemniejszym środkiem
+    def rust(pts, side=None, d=.0045):
+        for q, sl, dd in ((rounded(pts, .03), "rust", d), (rounded(grown(pts, -.020), .025), "interior", d + .0012)):
+            if side is None:
+                k.b.side(q, sl, dd)
+            else:
+                k.b.patch(q, "x", side * .2, side * 1.2, sl, dd)
+    rust([(-1.36, .22), (-1.14, .24), (-1.16, .42), (-1.27, .50), (-1.37, .40)])
+    rust([(-.42, .19), (.12, .19), (.04, .29), (-.12, .25), (-.22, .33), (-.34, .30)])
+    rust([(1.20, .22), (1.38, .23), (1.36, .46), (1.25, .38)])
+    rust([(-.70, .62), (-.55, .575), (-.45, .66), (-.55, .735), (-.68, .72)], 1)
+    rust([(-1.20, .60), (-1.05, .585), (-.98, .68), (-1.12, .72)], -1)
+    for pts, l, y in (([(-.42, .74), (-.16, .70), (-.02, .82), (-.20, 1.00), (-.42, .94)], k.b, .5), ([(.10, -.58), (.34, -.53), (.30, -.28), (.12, -.34)], k.c, 1.0)):
+        l.patch(rounded(pts, .04), "y", y, 2, "rust", .0045)
+        l.patch(rounded(grown(pts, -.022), .035), "y", y, 2, "interior", .0055)
+    # worek na śmieci zamiast szyby, taśma na krzyż, pajęczyna na przedniej
+    c = k.c
+    bag = [(-.885, .815), (-.300, .815), (-.300, 1.120), (-.640, 1.130), (-.760, 1.085)]
+    c.side(rounded(bag, .03), "trash", .012, True, .3)
+    for i, (z0, y0, z1, y1) in enumerate(((-.80, .86, -.42, 1.08), (-.42, .85, -.74, 1.05), (-.86, .95, -.33, .97))):
+        dz, dy = z1 - z0, y1 - y0
+        L = math.hypot(dz, dy)
+        nz, ny = -dy / L * .014, dz / L * .014
+        q = [(z0 - nz, y0 - ny), (z1 - nz, y1 - ny), (z1 + nz, y1 + ny), (z0 + nz, y0 + ny)]
+        c.side(q, "tape", .017, True, .3)
+    for a in range(9):
+        b, L = math.tau * a / 9 + .2, (.17, .12, .21, .13)[a % 4]
+        x0, y0, x1, y1 = -.30, .955, -.30 + L * math.cos(b), .955 + L * math.sin(b) * .8
+        nx, ny = -math.sin(b) * .0028, math.cos(b) * .0028
+        c.patch([(x0 - nx, y0 - ny), (x1, y1), (x0 + nx, y0 + ny)], "z", 0, 3, "white", -.0115)
+    for r in (.045, .085):
+        ring = circle(-.30, .955, r, 9, .2)
+        c.patch(ring, "z", 0, 3, "white", -.0118, hole=grown(ring, -.0035))
+    # przód: czarny grill, jedna lampa, druga na taśmie
+    k.recess(rounded(rect(-.605, .500, .605, .655), .015), .035, "black", "chrome", .008)
+    k.bars(-.33, .33, (.530, .560, .592, .624), "chrome", .009, .010)
+    z = k.surf(.50, .578)[0]
+    for s in (1, -1):
+        rbox((s * .465, .578, z - .012), (.265, .136, .040), "chrome", .016, seg=2)
+    rbox((.465, .578, z + .004), (.225, .100, .030), "lens", .014, seg=3)
+    cyl((-.465, .578, z + .006), .044, .012, "z", "black", 14)
+    for x, y, r in ((-.530, .600, 25), (-.410, .560, -18), (-.510, .545, 60)):               # odłamki
+        rbox((x, y, z + .012), (.050, .020, .006), "head", .002, (0, 0, r), seg=1)
+    for r in (27, -27):
+        rbox((-.465, .578, z + .020), (.320, .028, .006), "tape", .002, (0, 0, r), seg=1)
+    # zderzaki: krzywy przód na taśmie i sznurku, tył z innego auta
+    o = slab([(-.70, .385, 1.445), (.70, .385, 1.445), (.72, .385, 1.350), (-.72, .385, 1.350)], .120, "chrome", .022)
+    o.data.transform(Matrix.Translation((0, 0, .33)) @ Matrix.Rotation(math.radians(5.5), 4, "Y") @ Matrix.Translation((0, 0, -.33)))
+    for x, dy in ((.40, -.036), (-.32, .030)):
+        rbox((x, .340 + dy, 1.405), (.075, .155, .115), "tape", .012, (0, 0, 6), seg=1)
+        rbox((x + .02, .345 + dy, 1.408), (.070, .160, .112), "tape", .012, (0, 0, -9), seg=1)
+    slab([(-.70, .400, -1.355), (.70, .400, -1.355), (.67, .400, -1.455), (-.67, .400, -1.455)], .115, "trim", .022)
+    rbox((-.36, .343, -1.458), (.30, .050, .010), "white", .004, (0, 0, 2), seg=1)
+    text("OUCH", (-.36, .343, -1.4645), .20, "red", "-z", max_h=.040)
+    k.taillamp([(.430, .545), (.74, .545), (.74, .665), (.430, .665)])
+    k.b.patch(rect(-.68, .572, -.46, .600), "z", k.b.z0 + .1, -3, "tape", .006, True)
+    k.boot_lid(.420, .430, (.538, .673), -1.10)
+    k.doors([(-.255, .455), (-.780, -.255)], y0=.262, r=.025, slot="black", cup="black", w=.006, d=.0042)
+    k.hood_lines(.66, 1.26, .55, .53, y=.70, slot="seam")
+    k.wing_mirrors(.420, slot="black")
+    rbox((-.735, .895, .440), (.075, .060, .090), "tape", .014, (0, 20, 8), seg=2)             # lusterko trzyma taśma
+    k.plates(.47, .480, "RUNS OK", f=False)
+    k.exhaust([-.42], .150, .034, "rust", notch=False, out=.05)
+    sweep([(-.42, .150, -1.30), (-.42, .260, -1.32)], .006, "grey", 5)
+    rbox((0, .935, k.glass_z(0, .935) - .004), (.44, .120, .006), "white", .003, (31, 0, 0), seg=1)
+    o = text("FOR SALE", (0, 0, 0), .38, "red", "-z", max_h=.085)
+    move(o, (0, .937, k.glass_z(0, .935) - .010), (31, 0, 0))
+    # materac na dachu przewiązany sznurkiem
+    m = Loft([(-1.02, 1.290), (-.90, 1.325), (.34, 1.325), (.44, 1.285)], [(-1.02, 1.215), (.44, 1.215)], .520, 1.265, r=.035, tum=0, tuck=0, slot="cream", end_r=.035, crown=.012, step=.2)
+    for i in range(8):
+        z = -.93 + i * .185
+        m.patch(rect(-1, z - .010, 1, z + .010), "y", 1.0, 2, "blue", .002)
+    for x in (-.36, -.12, .12, .36):
+        for i in range(7):
+            cyl((x, 1.337, -.84 + i * .185), .012, .010, "y", "primer", 8)
+    m.finish()
+    for z in (-.62, .06):
+        sweep([(-.640, .84, z), (-.555, 1.20, z), (-.528, 1.315, z), (-.500, 1.342, z), (.500, 1.342, z), (.528, 1.315, z), (.555, 1.20, z), (.640, .84, z)], .0085, "orange", 6)
+    k.side_text("NO LOWBALLS", .100, .440, .46, "black", .065)
+    k.boot, k.badge, k.marker, k.flap = False, None, .600, 0
     return k
 
 
 def dostawczak():
-    """Van hydraulika."""
-    k = Car((-.86, .92), .29, rims="steel")
-    k.body([(-1.5, .82), (.85, .82), (1.3, .72), (1.46, .56)], [(-1.5, .7), (1.0, .71), (1.46, .61)], y0=.18,
-           waist=.55, r=.04, h=.05, tuck=.06, tum=.02, end_r=.05)
-    k.cabin([(-1.49, .8), (-1.46, 1.5), (.3, 1.52), (.5, 1.46), (1.08, .8)], .69, .82, tum=.09, r=.07, h=.03, end_r=.04)
-    k.side_windows([(.1, .94)], m=.08)
-    k.screens(rear=False, mid=.2, top=1.36)
+    """Van hydraulika: przetłoczona paka, rury i drabina na dachu."""
+    k = Car((-.90, .95), .295, rims="steel")
+    k.body([(-1.52, .830), (.86, .840), (1.24, .770), (1.40, .690), (1.49, .610)], [(-1.52, .690), (-.9, .705), (.9, .705), (1.24, .685), (1.49, .595)], y0=.190,
+           waist=.56, crease=.735, flare=.030, form=.9, r=.055, h=.05, tuck=.06, tum=.02, end_r=.055, bow=(.020, .120), dome=.012,
+           nose=[(.19, .0), (.26, .026), (.38, .030), (.425, .022), (.455, .002), (.60, .0), (.64, .014)])
+    k.cabin([(-1.51, .81), (-1.48, 1.48), (-1.42, 1.525), (.24, 1.550), (.44, 1.520), (1.14, .790)], [(-1.51, .680), (.6, .680), (1.14, .635)], .830, tum=.085,
+            r=.080, h=.045, end_r=.045, bow=(.012, .110), barrel=.008)
+    k.side_windows([(.130, .800)], lo=.036, m=.070, r=.030)
+    k.screens(rear=False, mid=.2, top=1.40, m=.078, lo=.034, r=.045)
+    # tylne drzwi: dwie szyby, zawiasy, zamki
     for s in (1, -1):
-        k.c.patch(rect(min(s * .06, s * .54), 1.02, max(s * .06, s * .54), 1.38), "z", -1.2, -2, "glass", .008)
-    k.rear(rect(-.006, .3, .006, .8), "seam", .004, False, .2, False)
-    k.c.patch(rect(-.006, .8, .006, 1.48), "z", -1.2, -2, "seam", .004)
-    k.bumpers(.36, "trim", .028)
-    k.b.side(rect(-1.4, .44, 1.2, .5), "trim", .014, True, .4)
-    k.front([(.34, .5), (.7, .55), (.7, .7), (.44, .64)], "head", .014, True)
-    k.grille(.3, .46, .62, 3, "trim")
-    k.rear(rect(.58, .52, .78, .8), "tail", .014, True)
-    k.b.side(rect(-1.4, .72, .0, .73), "seam", .004)
-    k.seams([.04, .86], y0=.26)
-    k.mirrors(.84, big=True)
-    k.plates(.29, .42, "P1PE", True)
-    x = k.c.x(-.7, 1.2) + .012
-    k.boot = False
-    k.badge = (.66, None)
+        k._window(rounded([(s * .070, 1.02), (s * .555, 1.02), (s * .535, 1.38), (s * .070, 1.38)][::s], .035), "z", -1.2, -2)
+        for y, x in ((.52, .640), (.93, .632), (1.34, .598)):
+            rbox((s * x, y, -1.500), (.060, .052, .040), "trim", .014, seg=2)
+            cyl((s * (x + .020), y, -1.518), .011, .070, "y", "chrome", 8)
+        rbox((s * .060, .900, k.b.z0 - .008), (.034, .130, .026), "trim", .010, seg=2)
+    for l, y0, y1 in ((k.b, .30, .835), (k.c, .825, 1.55)):
+        l.patch(rect(-.0045, y0, .0045, y1), "z", -1.2, -2.2, "seam", .0030)
+    k.c.patch(rounded(rect(-.625, .70, .625, 1.470), .05), "z", -1.2, -2.2, "seam", .0028, hole=rounded(rect(-.616, .60, .616, 1.461), .045))
+    k.b.patch(rect(-.625, .452, .625, .458), "z", -1.2, -2.2, "seam", .0028)
+    # przód
+    k.recess(rounded([(-.29, .470), (.29, .470), (.33, .615), (-.33, .615)], .030), .050, "black", "trim", .012)
+    k.bars(-.31, .31, (.500, .530, .560, .590), "trim", .012, .014)
+    k.front(rounded([(-.055, .575), (.055, .575), (0, .515)], .010), "chrome", .010, True, .2, False)
+    k.headlamp(rounded([(.375, .485), (.68, .505), (.72, .710), (.455, .650)], [.02, .04, .04, .03]))
+    k.front(rect(-1, .05, 1, .405), "trim", .014, True, .30, False)
+    k.recess(rounded(rect(-.32, .235, .32, .320), .025), .040, "black", None)
+    k.bars(-.31, .31, (.262, .292), "trim", .009, .004)
+    k.fog(.480, .280, .034, .004)
+    k.rear(rect(-1, .05, 1, .400), "trim", .030, True, .26, False)
+    rbox((0, .403, k.b.z0 - .018), (.90, .012, .060), "black", .003, seg=1)
+    k.taillamp([(.600, .480), (.82, .480), (.82, .790), (.600, .790)])
+    # boki: listwa, szyna przesuwnych drzwi, przetłoczenia paki, wielka niebieska plansza
+    k.b.side(rounded(rect(-1.44, .405, 1.20, .475), .010), "trim", .014, True, .4)
+    k.b.side(rect(-1.40, .762, .02, .778), "seam", .0035)
+    k.b.side(rect(-1.40, .7665, .02, .7735), "chrome", .0050)
+    board = rounded(rect(-1.400, .880, .010, 1.440), .045, 4)
+    k.c.side(board, "blue", .0040)
+    k.c.side(grown(board, -.014), "white", .0052, hole=grown(board, -.022))
+    k.side_text("DEEP PIPE", -.695, 1.285, 1.22, "white", .20, k.c, .0068)
+    k.side_text("PLUMBING", -.695, 1.080, .86, "yellow", .115, k.c, .0068)
+    k.side_text("WE LAY IT RIGHT.", -.695, .945, 1.05, "white", .066, k.c, .0068)
+    k.doors([(.055, .860)], y0=.285, y1=.852, r=.045, slot="trim", cup="trim", hy=.105)
+    k.b.side(rect(-.640, .30, -.634, .835), "seam", .0030)
+    k.c.side(rect(-.640, .825, -.634, .88), "seam", .0030)
+    k.hood_lines(1.14, 1.36, .50, .45, y=.690)
+    for s in (1, -1):
+        x = k.c.x(.80, .95)
+        sweep([(s * (x - .02), .900, .850), (s * (x + .080), .905, .850), (s * (x + .085), 1.000, .845)], .012, "trim", 7)
+        rbox((s * (x + .095), 1.010, .840), (.095, .215, .070), "trim", .026, (0, -8 * s, 0), seg=3)
+        rbox((s * (x + .099), 1.045, .806), (.072, .115, .010), "chrome", .004, (0, -8 * s, 0), seg=1)
+        rbox((s * (x + .099), .945, .806), (.072, .055, .010), "chrome", .004, (0, -8 * s, 0), seg=1)
+    k.plates(.350, .520, "P1PE")
     k.mudflaps()
-    k.c.side([(-1.38, .87), (-1.34, .85), (-.02, .85), (.02, .87), (.02, 1.4), (-.02, 1.42), (-1.34, 1.42), (-1.38, 1.4)], "blue", .006)
-    both("DEEP PIPE", k.c.x(-.7, 1.26) + .012, 1.27, -.68, 1.3, "white", .2)
-    both("PLUMBING", k.c.x(-.7, 1.08) + .012, 1.08, -.68, .9, "yellow", .12)
-    both("WE LAY IT RIGHT.", k.c.x(-.7, .94) + .012, .94, -.68, 1.1, "white", .07)
-    # rury i drabina na dachu
-    for z in (-1.2, -.5, .2):
-        rbox((0, 1.57, z), (1.16, .03, .04), "trim", 0)
-    for i, xx in enumerate((.44, .34, .24)):
-        cyl((xx, 1.63, -.5), .045, 1.9, "z", ("chrome", "rust", "chrome")[i], 10)
-    for xx in (-.12, -.44):
-        rbox((xx, 1.61, -.5), (.035, .05, 1.8), "yellow", 0)
-    for i in range(7):
-        rbox((-.28, 1.61, -1.25 + i * .25), (.3, .025, .03), "yellow", 0)
-    for s in (1, -1):
-        rbox((s * .07, .92, -1.51), (.03, .12, .03), "trim", .008, seg=1)
-        for y in (.5, .95, 1.4):
-            rbox((s * .67, y, -1.49), (.04, .06, .05), "trim", .01, seg=1)
-    text("CALL US WHEN IT LEAKS", (0, .62, -1.53), .9, "white", "-z")
+    # dach: belki, rury miedziane i stalowe, kolanko, drabina
+    for z in (-1.22, -.50, .16):
+        rbox((0, 1.622, z), (1.18, .030, .046), "trim", .010, seg=1)
+        for s in (1, -1):
+            rbox((s * .560, 1.585, z), (.040, .070, .070), "trim", .012, seg=1)
+    for x, y, r, sl, a, b in ((.500, 1.682, .045, "chrome", -1.52, .52), (.400, 1.682, .045, "sausage", -1.40, .40), (.300, 1.682, .045, "chrome", -1.46, .46), (.450, 1.762, .042, "sausage", -1.44, .36), (.350, 1.762, .042, "chrome", -1.36, .50)):
+        o = lathe([(a, r * .8), (a, r), (b, r), (b, r * .8)], sl, 14, 40, True)
+        o.data.transform(Matrix.Rotation(-math.pi / 2, 4, "Z"))
+        move(o, (x, y, 0))
+        for e in (a, b):
+            cyl((x, y, e), r * .8, .01, "z", "black", 12)
+            rbox((x, y, e + (.05 if e < 0 else -.05)), (r * 2.25, r * 2.25, .035), sl, r * .6, seg=2)
+    for z in (-1.05, -.05):
+        sweep([(.250, 1.630, z), (.255, 1.725, z), (.310, 1.808, z), (.490, 1.808, z), (.548, 1.725, z), (.552, 1.630, z)], .008, "orange", 6)
+    for x in (-.120, -.460):
+        rbox((x, 1.668, -.50), (.034, .058, 1.96), "yellow", .008, seg=1)
+    for i in range(9):
+        cyl((-.290, 1.668, -1.36 + i * .215), .014, .33, "x", "yellow", 8)
+    for x in (-.120, -.460):
+        for z in (-1.485, .485):
+            rbox((x, 1.668, z), (.044, .068, .030), "black", .008, seg=1)
+    k.end_text("CALL US WHEN IT LEAKS", 0, .660, .96, "blue", .060)
+    k.boot, k.badge = False, None
+    k.exhaust([-.52], .175, .030, notch=False, out=.03)
     return k
 
 
-def _cab(k, paint, top=1.34, z0=.42, z1=1.5, w=.7):
-    """Kabina ciężarówki (nos nad kołem), wspólna dla ciężkich aut."""
-    k.cabin([(z0, .8), (z0 + .02, top), (z1 - .32, top + .02), (z1 - .06, .82)], w - .03, .82, tum=.1, r=.07, h=.03,
-            slot=paint, end_r=.04)
-    k.side_windows([(z0 + .12, z1 - .16)], m=.07)
-    k.screens(rear=False, mid=z0 + .3)
-    k.mirrors(z1 - .2, big=True)
+# --- Ciężkie auta: kabina to nadwozie `b`, reszta stoi na ramie --------------------------------------
+
+def _truck(paint, wheels=(-.95, 1.02), top=1.42, z0=.38, z1=1.64, r=.325, rims="steel", back=-1.70, **kw):
+    """Kabina ciężarówki nad przednią osią."""
+    k = Car(wheels, r, .24, rims=rims, x=.590)
+    k.tail, k.boot, k.badge, k.flap, k.marker = back, False, None, 0, None
+    k.body([(z0, .845), (z1 - .20, .850), (z1 - .06, .815), (z1, .740)], [(z0, .700), (z1 - .30, .705), (z1, .655)], y0=.275, waist=.56, crease=.775, slot=paint,
+           r=.050, end_r=.045, h=.030, tuck=.05, tum=.03, form=.75, flare=.036, bow=(0, .075), dome=0,
+           nose=[(.275, .0), (.32, .022), (.44, .026), (.485, .018), (.515, .0), (.80, .0)], **kw)
+    k.cabin([(z0, .835), (z0 + .015, top - .06), (z0 + .08, top), (z1 - .42, top + .02), (z1 - .26, top - .015), (z1 - .05, .835)], .670, .840, tum=.095, r=.080, h=.032,
+            slot=paint, end_r=.035, bow=(0, .070), barrel=.006)
+    k.side_windows([(z0 + .125, z1 - .235)], lo=.040, m=.080, r=.032)
+    k.screens(rear=False, mid=z0 + .3, m=.080, lo=.036, r=.042, top=top - .075)
+    k.doors([(z0 + .060, z1 - .180)], y0=.400, y1=.862, r=.030, slot="trim", cup="trim", hy=.095, w=.0048)
+    for s in (1, -1):
+        for zz in (z0 + .035, z1 - .145):                       # uchwyty przy drzwiach i lusterka na ramionach
+            x = k.c.x(zz, 1.05)
+            if zz < 1:
+                sweep([(s * (x - .01), .900, zz), (s * (x + .030), .925, zz), (s * (x + .022), 1.180, zz), (s * (x - .018), 1.205, zz)], .010, "chrome", 7)
+        zz = z1 - .165
+        x = k.c.x(zz, .98)
+        sweep([(s * (x - .03), .905, zz), (s * (x + .100), .920, zz + .02), (s * (x + .105), 1.235, zz + .02), (s * (x - .03), 1.250, zz)], .011, "trim", 7)
+        rbox((s * (x + .112), 1.090, zz + .015), (.105, .240, .062), "trim", .026, (0, -8 * s, 0), seg=3)
+        rbox((s * (x + .115), 1.130, zz - .018), (.080, .130, .010), "chrome", .004, (0, -8 * s, 0), seg=1)
+        rbox((s * (x + .115), 1.010, zz - .018), (.080, .058, .010), "chrome", .004, (0, -8 * s, 0), seg=1)
+        for y, w in ((.340, .20), (.440, .18)):                 # stopnie
+            rbox((s * .655, y, z0 + .165), (.105, .022, w), "chrome", .007, seg=1)
+    return k
+
+
+def _frame(k, z0, z1, y=.50, tank=True, guards=True):
+    """Rama: podłużnice, poprzeczki, zbiornik, nadkola tylnej osi, barierki boczne, chlapacze."""
+    L, zc, r = z1 - z0, (z0 + z1) / 2, k.r
+    for s in (1, -1):
+        rbox((s * .30, y - .05, zc), (.075, .110, L), "trim", .010, seg=1)
+        a, b = k.wz[0] + r + .10, z1 - .06
+        if tank:
+            if s > 0:
+                o = lathe([(-.5 * (b - a) * .62, .02), (-.5 * (b - a) * .62, .125), (-.5 * (b - a) * .58, .135), (.5 * (b - a) * .58, .135), (.5 * (b - a) * .62, .125), (.5 * (b - a) * .62, .02)], "chrome", 20, 40)
+                o.data.transform(Matrix.Rotation(-math.pi / 2, 4, "Z"))
+                move(o, (.545, .345, b - (b - a) * .34))
+                for q in (-.16, .16):
+                    o = lathe([(-.018, .141), (.018, .141), (.018, .132), (-.018, .132)], "trim", 20, 40, True)
+                    o.data.transform(Matrix.Rotation(-math.pi / 2, 4, "Z"))
+                    move(o, (.545, .345, b - (b - a) * .34 + q * (b - a)))
+                cyl((.600, .480, b - (b - a) * .30), .030, .030, "y", "black", 12)
+            else:
+                rbox((-.545, .350, b - .19), (.22, .230, .30), "trim", .022, seg=2)
+                for q in range(4):
+                    rbox((-.657, .285 + q * .042, b - .19), (.008, .014, .25), "black", 0)
+                rbox((-.545, .345, b - .50), (.20, .200, .22), "grey", .026, seg=2)
+        if guards:
+            pontoon(s, k.wz[0], .3, r + .035, lambda t: r + .052, .455, .720, "trim", .45, a0=12, a1=168, n=14, m=4)
+        rbox((s * .590, .235, k.wz[0] - r - .115), (.240, .240, .014), "black", .004, seg=1)
+        rbox((s * .590, .150, k.wz[0] - r - .124), (.110, .034, .006), "white", .002, seg=1)
+    n = max(3, round(L / .42))
+    for i in range(n):
+        rbox((0, y - .05, z0 + .05 + (L - .10) * i / (n - 1)), (.60, .070, .060), "trim", .008, seg=1)
+
+
+def _tail_bar(z, y=.385, w=1.36, plate="", stripes=("red", "white")):
+    """Tylna belka z zespolonymi lampami, tablicą i pasami ostrzegawczymi."""
+    rbox((0, y, z), (w, .110, .055), "trim", .014, seg=2)
+    for s in (1, -1):
+        rbox((s * (w / 2 - .150), y, z - .024), (.250, .088, .034), "black", .012, seg=2)
+        for dx, sl, q in ((-.082, "hot", .070), (-.006, "amber", .062), (.062, "white", .052)):
+            rbox((s * (w / 2 - .150 - dx), y, z - .038), (q, .064, .028), sl, .009, seg=2)
+        for i in range(4):
+            rbox((s * (.225 + i * .046), y, z - .029), (.026, .096, .006), stripes[i % 2], .001, (0, 0, 24 * s), seg=1)
+    if plate:
+        rbox((0, y + .002, z - .031), (.300, .088, .010), "black", .004, seg=1)
+        rbox((0, y + .002, z - .036), (.280, .072, .010), "white", .004, seg=1)
+        text(plate, (0, y + .002, z - .0425), .22, "black", "-z", max_h=.045)
+
+
+def _cargo(z0, z1, y0, y1, w, slot, rail="chrome", roof=True):
+    """Zabudowa kontenerowa: ściany, aluminiowe narożniki z okuciami, rząd nitów."""
+    zc, L, yc, H = (z0 + z1) / 2, z1 - z0, (y0 + y1) / 2, y1 - y0
+    rbox((0, yc, zc), (w, H, L), slot, .018, seg=2)
+    for s in (1, -1):
+        x = s * (w / 2 - .012)
+        for y in (y0 + .012, y1 - .012):
+            rbox((x, y, zc), (.044, .044, L + .012), rail, .010, seg=1)
+        for z in (z0 + .010, z1 - .010):
+            rbox((x, yc, z), (.044, H, .044), rail, .010, seg=1)
+        for y in (y0 + .012, y1 - .012):
+            for z in (z0 + .012, z1 - .012):
+                rbox((x + s * .003, y, z), (.052, .062, .062), "trim", .014, seg=2)
+        n = int(L / .17)
+        for i in range(1, n):
+            for y in (y0 + .046, y1 - .046):
+                cyl((s * (w / 2 + .001), y, z0 + L * i / n), .0065, .006, "x", rail, 6)
+    for z in (z0 + .010, z1 - .010):
+        for y in (y0 + .012, y1 - .012):
+            rbox((0, y, z), (w - .03, .044, .044), rail, .010, seg=1)
+    if roof:
+        for i in range(1, 6):
+            rbox((0, y1 + .002, z0 + L * i / 6), (w - .08, .010, .030), rail, .003, seg=1)
+
+
+def _bar_doors(z, y0, y1, w, slot="white"):
+    """Tylne drzwi kontenera: dwa skrzydła, cztery drążki z zamkami, zawiasy."""
+    yc, H = (y0 + y1) / 2, y1 - y0
+    for s in (1, -1):
+        rbox((s * w * .243, yc, z - .008), (w * .470, H - .10, .022), slot, .008, seg=1)
+        for x in (.10, .36):
+            cyl((s * w * x, yc, z - .036), .011, H - .07, "y", "chrome", 8)
+            for y in (y0 + .09, yc + .10, y1 - .09):
+                rbox((s * w * x, y, z - .026), (.052, .034, .028), "chrome", .008, seg=1)
+        for x in (.10, .36):
+            rbox((s * w * (x - .055), y0 + H * .30, z - .046), (.120, .024, .014), "chrome", .006, (0, 0, 8 * s), seg=1)
+        for i in range(4):
+            rbox((s * (w * .478), y0 + .12 + (H - .24) * i / 3, z - .018), (.050, .050, .026), "trim", .008, seg=1)
 
 
 def ciezarowka():
-    """Kontener: firma od karniszy."""
-    k = Car((-.95, 1.0), .32, .24, rims="steel")
-    k.body([(-1.68, .52), (.36, .52), (.42, .82), (1.44, .82), (1.62, .74)], [(-1.68, .6), (.36, .6), (.42, .71), (1.62, .67)],
-           y0=.24, waist=.5, r=.05, h=.02, end_r=.05, tuck=.05, tum=.03)
-    _cab(k, "paint", z1=1.6)
-    rbox((0, 1.08, -.68), (1.46, 1.12, 2.04), "white", .03)
-    for z in (-1.69, .33):
-        for s in (1, -1):
-            rbox((s * .72, 1.08, z), (.05, 1.14, .05), "chrome", .01, seg=1)
-    for i in range(8):
-        rbox((0, .62 + i * .13, -1.705), (1.3, .015, .015), "grey", 0)
-    rbox((0, .56, -1.71), (.24, .04, .03), "chrome", 0)
-    rbox((0, 1.42, .72), (1.1, .2, .5), "paint", .08, (0, 0, 0), taper=(.9, .5))
+    """Kontener firmy od karniszy."""
+    k = _truck("paint", top=1.42, z1=1.66)
+    _frame(k, -1.70, .40)
+    _cargo(-1.71, .315, .530, 1.660, 1.44, "white")
+    _bar_doors(-1.715, .560, 1.630, 1.40)
+    # owiewka na dachu i boczne deflektory
+    o = Loft([(.40, 1.655), (.55, 1.660), (.95, 1.560), (1.18, 1.430)], [(.40, 1.40), (1.18, 1.40)], [(.40, .620), (.70, .600), (1.18, .440)], 1.42, r=.055, tum=.10, tuck=0, slot="paint",
+             end_r=.030, h=.05, crown=.020, step=.14, bow=(0, .10))
+    o.patch(rounded([(-.36, .72), (.36, .72), (.30, 1.02), (-.30, 1.02)], .06), "y", 1.40, 2, "black", .003)
+    k.end_text("HUNG & SONS", 0, 1.522, .46, "white", .052, sgn=1, loft=o)
+    o.finish()
     for s in (1, -1):
-        rbox((s * .733, .6, -.68), (.006, .12, 1.96), "paint", 0)
-        rbox((s * .733, 1.58, -.68), (.006, .06, 1.96), "paint", 0)
-        rbox((s * .6, .4, -1.7), (.16, .09, .03), "tail", .01)
-        cyl((s * .58, .38, .05), .12, .55, "z", "chrome", 14)
-    both("HUNG & SONS", .74, 1.3, -.68, 1.75, "red", .28)
-    both("CURTAIN RAILS", .74, 1.03, -.68, 1.4, "black", .14)
-    both("WELL HUNG SINCE 1969", .74, .82, -.68, 1.6, "red", .1)
-    k.boot = False
-    k.mudflaps()
-    k.markers(1.12)
-    rbox((0, 1.25, -1.708), (1.24, .2, .012), "white", 0)
-    text("HOW'S MY HANGING?", (0, 1.25, -1.716), 1.15, "red", "-z")
-    k.bumpers(.42, "trim", .03, r=False)
-    k.front(rect(.42, .5, .64, .68), "head", .014, True)
-    k.blinker(rect(.655, .5, .78, .68))
-    k.grille(.36, .48, .74, 4)
-    k.seams([.5, 1.3], y0=.42)
-    k.plates(.34, .4, "BR4CKET")
-    rbox((0, .34, -1.72), (1.3, .05, .1), "trim", .012)
-    for s in (1, -1):
-        rbox((s * .5, .32, -1.74), (.26, .06, .02), "red", 0)
-        rbox((s * .42, .32, -1.742), (.06, .06, .02), "white", 0)
-        rbox((s * .62, .33, .62), (.16, .03, .3), "chrome", .008, seg=1)
-        for z in (-1.6, .24):
-            rbox((s * .7, 1.645, z), (.05, .03, .08), "amber", .01, seg=1)
+        slab([(s * .655 - .010, 1.360, .365), (s * .655 + .010, 1.360, .365), (s * .690 + .008, 1.360, .325), (s * .690 - .012, 1.360, .325)], .60, "paint", .004)
+        # listwy boczne, barierki antynajazdowe, światła obrysowe
+        for y in (.330, .425):
+            rbox((s * .700, y, .035), (.020, .042, .42), "chrome", .008, seg=1)
+        rbox((s * .7225, .615, -.70), (.006, .055, 1.86), "red", .002, seg=1)
+        rbox((s * .7225, 1.590, -.70), (.006, .035, 1.86), "red", .002, seg=1)
+        for z in (-1.55, -.68, .19):
+            rbox((s * .728, .560, z), (.016, .026, .060), "amber", .006, seg=1)
+            rbox((s * .55, 1.672, z), (.050, .016, .030), "amber", .006, seg=1) if z != -.68 else None
+    both("HUNG & SONS", .7235, 1.330, -.70, 1.72, "red", .26)
+    both("CURTAIN RAILS", .7235, 1.070, -.70, 1.36, "black", .135)
+    both("WELL HUNG SINCE 1969", .7235, .870, -.70, 1.56, "red", .095)
+    for s in (1, -1):                                       # karnisz z zasłonką jako ozdoba
+        sweep([(s * .735, .755, -1.45), (s * .735, .755, .05)], .012, "mustard", 8)
+        for z in (-1.46, .06):
+            dome((0, 0, 0), .026, .026, 1, "mustard", 12, 4).data.transform(Matrix.Translation(to_bl((s * .735, .755, z))))
+            dome((0, 0, 0), .026, .026, -1, "mustard", 12, 4).data.transform(Matrix.Translation(to_bl((s * .735, .755, z))))
+    rbox((0, 1.480, -1.772), (1.16, .150, .012), "white", .005, seg=1)
+    text("HOW'S MY HANGING?", (0, 1.480, -1.7795), 1.06, "red", "-z")
+    _tail_bar(-1.740, .395, 1.36, "BR4CKET")
+    # front
+    k.recess(rounded([(-.33, .545), (.33, .545), (.36, .745), (-.36, .745)], .030), .045, "black", "chrome", .012)
+    k.bars(-.34, .34, (.580, .620, .660, .705), "chrome", .015, .012)
+    k.headlamp(rounded([(.415, .555), (.70, .555), (.70, .730), (.440, .730)], [.02, .04, .04, .03]))
+    k.front(rect(-1, .05, 1, .490), "trim", .014, True, .30, False)
+    k.recess(rounded(rect(-.30, .315, .30, .385), .022), .03, "black", None)
+    k.fog(.480, .390, .042, .004)
+    zf = k.surf(0, .440)[0] + .012
+    rbox((0, .440, zf + .006), (.300, .088, .012), "black", .005, seg=1)
+    rbox((0, .440, zf + .011), (.280, .072, .010), "white", .004, seg=1)
+    text("BR4CKET", (0, .440, zf + .0175), .22, "black", "+z", max_h=.045)
+    k.front(circle(0, .795, .034, 18), "chrome", .010, True, .3, False)
+    k.front([(-.018, .784), (0, .815), (.018, .784), (0, .793)], "black", .014, False, .3, False)
+    for x in (-.40, -.20, 0, .20, .40):
+        rbox((x, k.top(x, 1.30, k.c) + .010, 1.30), (.062, .024, .036), "amber", .010, seg=2)
+    cyl((-.50, 1.58, .345), .045, .42, "y", "chrome", 14)     # komin za kabiną
     return k
 
 
 def foodtruck():
-    """Hot dogi: wielka parówka na dachu."""
-    k = Car((-.9, .98), .29, rims="hubcap")
-    k.body([(-1.55, .82), (1.2, .82), (1.42, .76), (1.52, .66)], [(-1.55, .71), (1.1, .71), (1.52, .66)], y0=.18,
-           waist=.55, r=.05, h=.04, tuck=.05, tum=0, end_r=.06)
-    k.cabin([(-1.54, .8), (-1.5, 1.5), (1.08, 1.52), (1.22, 1.46), (1.38, .8)], .7, .82, tum=.03, r=.09, h=.04, end_r=.05)
-    k.side_windows([(.72, 1.3)], m=.09)
-    k.screens(rear=False, mid=.6, top=1.3)
-    k.b.side(rect(-1.5, .5, 1.45, .62), "white", .008)
-    k.b.side(rect(-1.5, .62, 1.45, .645), "chrome", .012, True, .4)
-    k.bumpers(.36, "chrome", .028)
-    # okno sprzedaży + markiza w pasy (obie strony)
-    k.boot = False
-    k.c.side(rect(-1.15, .92, .35, 1.32), "interior", .006)
-    k.c.side(rect(-.1, 1.0, .28, 1.29), "black", .009)                      # tablica z menu
-    for i, w2 in enumerate((.3, .22, .27, .18)):
-        k.c.side(rect(.25 - w2, 1.05 + i * .055, .25, 1.065 + i * .055), "white", .011)
-    k.c.side([(-.72, .92), (-.38, .92), (-.4, 1.06), (-.5, 1.1), (-.6, 1.1), (-.7, 1.06)], "white", .009)   # kucharz
-    k.c.side(circle(-.55, 1.16, .07, 14), "sausage", .01)
-    k.c.side([(-.62, 1.2), (-.48, 1.2), (-.46, 1.3), (-.64, 1.3)], "white", .012)
-    for e in (-.575, -.53):
-        k.c.side(circle(e, 1.165, .009, 6), "black", .012)
-    k.c.side(rect(-.585, 1.13, -.52, 1.142), "black", .012)
+    """Hot dogi: prawdziwe okno z ladą, markiza i wielka parówka na dachu."""
+    k = Car((-.92, 1.00), .295, rims="hubcap")
+    k.body([(-1.58, .830), (1.16, .835), (1.40, .795), (1.52, .730), (1.57, .670)], [(-1.58, .700), (1.10, .705), (1.57, .625)], y0=.190, waist=.56, crease=.700, r=.045, h=.040,
+           tuck=.05, tum=.01, end_r=.055, form=.7, flare=.030, bow=(.012, .090), dome=0,
+           nose=[(.19, .0), (.40, .0), (.44, .012), (.66, .012), (.70, .0)])
+    k.cabin([(-1.57, .81), (-1.545, 1.46), (-1.47, 1.510), (1.04, 1.530), (1.20, 1.500), (1.46, .800)], [(-1.57, .690), (1.10, .690), (1.46, .640)], .830, tum=.030, r=.090, h=.045,
+            end_r=.045, bow=(.012, .080), barrel=.004)
+    k.side_windows([(.780, 1.240)], lo=.045, m=.100, r=.030)
+    k.screens(rear=False, mid=.6, top=1.370, m=.095, lo=.045, r=.050)
+    c = k.c
+    # pasy, listwa, chromowane zderzaki
+    k.b.side(rect(-1.380, .500, 1.385, .612), "white", .0040, inner=.4)
+    k.b.side(rect(-1.380, .610, 1.385, .628), "chrome", .011, True, .4)
+    k.b.side(rect(-1.380, .484, 1.385, .502), "chrome", .011, True, .4)
+    for f in (k.front, k.rear):
+        f(rect(-1, .245, 1, .385), "chrome", .034, True, .24, False)
+        f(rect(-1, .05, 1, .222), "trim", .008, True, .28, False)
+    # okno sprzedaży: wnęka z wnętrzem, kucharz, półka z kubkami, menu
+    win = rounded(rect(-1.170, .925, .370, 1.335), .025)
     for s in (1, -1):
-        rbox((s * .73, .9, -.4), (.12, .03, 1.56), "chrome", .008, seg=1)
-        for i in range(10):
-            rbox((s * .755, 1.375, -1.105 + i * .157), (.17, .02, .155), ("red", "white")[i % 2], 0, (0, 0, -24 * s))
-        for i, sl in enumerate(("red", "mustard", "green")):
-            cyl((s * .725, .97, -.95 + i * .09), .025, .11, "y", sl, 8, .012)
-    both("BIG FRANK'S", .725, .72, -.35, 1.6, "white", .15)
-    both("12 INCHES OF JOY", .73, .56, .03, .92, "red", .085)
-    text("HONK IF YOU'RE HUNGRY", (0, 1.2, -1.545), 1.1, "white", "-z")
-    text("SWALLOW RESPONSIBLY", (0, 1.05, -1.555), .95, "yellow", "-z")
-    k.round_lamp(.5, .58, .08, 1.52)
-    k.grille(.32, .46, .68, 5)
-    k.rear(rect(.55, .5, .8, .76), "tail", .014, True)
-    k.mirrors(1.12, big=True)
-    k.plates(.28, .42, "W1ENER")
-    # parówka
-    def tube(r, y, x0, slot, length, bend=.1, n=9):
+        c.pocket(win, "x", s * .2, s * 1.2, .070, "interior", "trim")
+        x = c.x(-.4, 1.12)
+        d = x - .068
+        tube([(s * (c.x(z, y) + .004), y, z) for z, y in win], .012, "chrome", 6)
+        rbox((s * (d + .004), 1.150, .150), (.012, .300, .330), "black", .006, seg=1)                       # tablica
+        for i, w in enumerate((.17, .24, .13, .21)):
+            rbox((s * (d + .012), 1.235 - i * .055, .285 - w / 2), (.004, .014, w), "white", 0)
+            rbox((s * (d + .012), 1.235 - i * .055, .030), (.004, .014, .040), "yellow", 0)
+        rbox((s * (d + .030), 1.200, -.985), (.050, .012, .30), "wood", .003, seg=1)                          # półka
+        for i, sl in enumerate(("red", "white", "red", "yellow")):
+            cyl((s * (d + .034), 1.234, -1.090 + i * .066), .020, .056, "y", sl, 10, .025)
+        rbox((s * (d + .026), 1.000, -.985), (.060, .130, .28), "chrome", .012, seg=2)                        # grill z parówkami
+        for i in range(5):
+            cyl((s * (d + .034), 1.075, -1.085 + i * .050), .015, .055, "x", "sausage", 8)
+        rbox((s * (x + .085), .915, -.400), (.200, .026, 1.560), "chrome", .010, seg=2)                       # lada
+        for z in (-1.06, -.40, .26):
+            sweep([(s * (x + .010), .800, z), (s * (x + .150), .900, z)], .010, "chrome", 6)
+        for i, sl in enumerate(("red", "mustard", "green")):                                                     # sosy
+            cyl((s * (x + .110), .972, -.930 + i * .085), .027, .088, "y", sl, 12)
+            cyl((s * (x + .110), 1.030, -.930 + i * .085), .026, .032, "y", sl, 12, .008)
+            cyl((s * (x + .110), 1.054, -.930 + i * .085), .008, .024, "y", "white", 8, .004)
+        rbox((s * (x + .100), .960, .180), (.075, .070, .110), "chrome", .010, seg=1)                          # serwetki
+        rbox((s * (x + .100), .992, .180), (.050, .030, .090), "white", .004, seg=1)
+        # markiza: listwa, pasy, falbanka, podpórki
+        n = 13
         for i in range(n):
-            a = -length / 2 + length * (i + .5) / n
-            v = cyl((0, 0, 0), r, length / n * 1.04, "z", slot, 12, smooth=60)
-            move(v, (x0, y + bend * (2 * a / length) ** 2, a - .15), (-math.degrees(math.atan(bend * 8 * a / length ** 2)), 0, 0))
-        for e in (1, -1):
-            o = lathe([(-r * .98, r * .1), (-r * .75, r * .66), (-r * .4, r * .92), (0, r)], slot, 12, 60)
-            o.data.transform(Matrix.Rotation(e * math.pi / 2, 4, "Z"))
-            move(o, (x0, y + bend, e * length / 2 - .15))
-    tube(.17, 1.68, .17, "bun", 1.6, .02, 3)
-    tube(.17, 1.68, -.17, "bun", 1.6, .02, 3)
-    tube(.125, 1.83, 0, "sausage", 1.95, .1)
-    for i in range(12):
-        z = -.95 + i * .145
-        rbox((0, 1.965 + .1 * ((z + .15) / .975) ** 2, z), (.03, .03, .19), "yellow", .01, (0, 50 if i % 2 else -50, 0), seg=1)
-    for z in (-1.0, .7):
-        rbox((0, 1.53, z), (.6, .04, .08), "trim", .01, seg=1)
-    cyl((-.45, 1.6, .75), .05, .2, "y", "chrome", 10)      # komin grilla
-    cyl((-.45, 1.72, .75), .08, .03, "y", "chrome", 10, .02)
-    k.markers(1.02, (-.3, 0, .3))
+            z0, z1 = -1.205 + i * 1.610 / n, -1.205 + (i + 1) * 1.610 / n
+            sl = ("red", "white")[i % 2]
+            q = [(s * (x + .010), 1.425, z0), (s * (x + .010), 1.425, z1), (s * (x + .265), 1.300, z1), (s * (x + .265), 1.300, z0)]
+            slab(q if s < 0 else q[::-1], .014, sl, 0)
+            o = cyl((s * (x + .264), 1.294, (z0 + z1) / 2), (z1 - z0) / 2, .010, "x", sl, 14)
+            for v in o.data.vertices:
+                v.co.z = min(v.co.z, 1.296)
+        cyl((s * (x + .014), 1.428, -.400), .020, 1.640, "z", "chrome", 10)
+        for z in (-1.20, .40):
+            sweep([(s * (x + .005), 1.120, z), (s * (x + .255), 1.300, z)], .008, "chrome", 6)
+    k.side_text("BIG FRANK'S", -.420, .735, .98, "white", .130)
+    k.side_text("12 INCHES OF JOY", .040, .556, .92, "red", .080)
+    # front: okrągłe oczy, grill w kształcie uśmiechu
+    k.eye(.500, .560, .088, .012)
+    k.recess(rounded([(-.315, .445), (.315, .445), (.350, .640), (-.350, .640)], .060, 4), .045, "black", "chrome", .013)
+    k.bars(-.33, .33, (.480, .520, .560, .600), "chrome", .013, .012)
+    for s in (1, -1):
+        k.front(rounded([(s * .440, .672), (s * .580, .664), (s * .580, .700), (s * .440, .706)][::s], .014), "amber", .008, True, .3, False)
+    k.front(circle(0, .735, .046, 20), "red", .008, True, .3, False)
+    k.front(circle(0, .735, .030, 20), "mustard", .013, True, .3, False)
+    zf = k.surf(0, .315)[0] + .034
+    for z, sg, way in ((zf, 1, "+z"), (k.b.z0 - .034, -1, "-z")):
+        rbox((0, .315, z + sg * .006), (.300, .088, .012), "trim", .005, seg=1)
+        rbox((0, .315, z + sg * .011), (.280, .072, .010), "white", .004, seg=1)
+        text("W1ENER", (0, .315, z + sg * .0175), .22, "black", way, max_h=.045)
+    # tył: drzwi, lampy, okrągłe okienko, drabinka
+    k.taillamp([(.590, .470), (.84, .470), (.84, .760), (.590, .760)])
+    for l, y0, y1 in ((k.b, .420, .835), (k.c, .825, 1.420)):
+        for x in (-.34, .16):
+            l.patch(rect(x - .003, y0, x + .003, y1), "z", -1.2, -2.2, "seam", .0030)
+    k.c.patch(rect(-.343, 1.414, .163, 1.420), "z", -1.2, -2.2, "seam", .0030)
+    k.b.patch(rect(-.343, .420, .163, .426), "z", -1.2, -2.2, "seam", .0030)
+    rbox((-.29, .880, c.z0 - .012), (.032, .120, .028), "chrome", .010, seg=2)
+    for y in (.52, .72, .95, 1.17, 1.39):
+        cyl((.38, y, c.z0 - .055), .010, .210, "x", "chrome", 8)
+    for x in (.275, .485):
+        sweep([(x, 1.545, -1.50), (x, 1.530, c.z0 - .050), (x, .460, c.z0 - .055), (x, .450, c.z0 - .010)], .012, "chrome", 8)
+    k.end_text("SWALLOW", -.090, 1.270, .42, "yellow", .075, loft=c)
+    k.end_text("RESPONSIBLY", -.090, 1.180, .42, "yellow", .065, loft=c)
+    k.end_text("HONK IF YOU'RE HUNGRY", -.09, .600, .46, "white", .05)
+    for s in (1, -1):
+        x = c.x(1.10, 1.0)
+        sweep([(s * (x - .02), .915, 1.250), (s * (x + .095), .930, 1.265), (s * (x + .100), 1.120, 1.265), (s * (x - .02), 1.150, 1.215)], .010, "chrome", 7)
+        rbox((s * (x + .105), 1.030, 1.262), (.095, .170, .050), "chrome", .022, (0, -8 * s, 0), seg=3)
+    # wielki hot dog na dachu: bułka, parówka, musztarda, stojak
+    def link(r, L, x, y, bend, slot, n=10, seg=18):
+        q = [L / 2 - r + r * math.sin(math.pi / 2 * i / 7) for i in range(8)]              # zaokrąglone końce
+        zs = [-z for z in q[::-1]] + [(-1 + 2 * i / n) * (L / 2 - r) for i in range(1, n)] + q
+        pts = [(x, y + bend * (2 * z / L) ** 2, z - .20) for z in zs]
+        rs = [max(.004, r * math.sqrt(max(0, 1 - (max(0, abs(z) - (L / 2 - r)) / r) ** 2))) for z in zs]
+        return sweep(pts, rs, slot, seg)
+    link(.170, 1.66, .165, 1.700, .020, "bun")
+    link(.170, 1.66, -.165, 1.700, .020, "bun")
+    link(.128, 2.02, 0, 1.850, .110, "sausage")
+    for e in (1, -1):                                       # supełki
+        dome((0, 0, 0), .022, .030, e, "interior", 10, 3).data.transform(Matrix.Translation(to_bl((0, 1.958, -.20 + e * 1.010))))
+    zz = [(.052 * math.sin(i * math.pi / 2), 1.850 + .110 * ((-.86 + i * .0716) / 1.01) ** 2 + .122, -.20 - .86 + i * .0716) for i in range(25)]
+    fine = []
+    for a, b in zip(zz, zz[1:]):
+        fine += [tuple(p + (q - p) * t for p, q in zip(a, b)) for t in (0, .5)]
+    sweep(fine + [zz[-1]], .021, "yellow", 8)
+    for z in (-.80, .40):
+        rbox((0, 1.545, z), (.62, .035, .080), "trim", .010, seg=1)
+        for s in (1, -1):
+            sweep([(s * .30, 1.550, z), (s * .335, 1.640, z), (s * .325, 1.720, z)], .012, "chrome", 6)
+    cyl((-.46, 1.600, .84), .050, .170, "y", "chrome", 14)                                                     # kominek grilla
+    cyl((-.46, 1.700, .84), .022, .040, "y", "chrome", 10)
+    o = lathe([(0, .085), (.012, .088), (.055, .010)], "chrome", 16, 45)
+    o.data.transform(Matrix.Rotation(-math.pi / 2, 4, "Y"))
+    move(o, (-.46, 1.712, .84))
+    for x in (-.30, 0, .30):
+        rbox((x, k.top(x, 1.08, c) + .010, 1.08), (.062, .024, .036), "amber", .010, seg=2)
+    k.mudflaps()
+    k.boot, k.badge, k.marker, k.flap = False, None, None, 0
     return k
 
 
@@ -739,189 +1485,397 @@ def foodtruck():
 
 def taxi():
     k = sedan("yellow", "yellow", "L05T")
-    for s in (1, -1):                                   # szachownica
-        for i in range(16):
-            for j in range(2):
-                if (i + j) % 2:
-                    z = -.5 + i * .06
-                    y = .6 + j * .05
-                    rbox((s * (k.b.x(z, y + .025) + .003), y, z), (.008, .05, .06), "black", 0)
-    rbox((0, 1.27, -.2), (.5, .14, .16), "white", .025, taper=(.85, .7))
-    rbox((0, 1.205, -.2), (.56, .03, .2), "black", 0)
-    text("TAXI", (0, 1.27, -.112), .3, "black", "+z")
-    text("TAXI", (0, 1.27, -.288), .3, "black", "-z")
-    both("SCENIC ROUTE CABS", .7, .5, -.02, .86, "black", .06)
-    text("LONELY? RIDE IN THE FRONT.", (0, .36, -1.412), .78, "black", "-z")
+    n = 15
+    for i in range(n):                                      # szachownica idąca za blachą
+        for j in range(2):
+            if (i + j) % 2:
+                z, y = -.42 + i * .060, .480 + j * .046
+                k.b.side(rect(z, y, z + .060, y + .046), "black", .0040)
+    for y in (.474, .574):
+        k.b.side(rect(-.42, y, -.42 + n * .060, y + .005), "black", .0040)
+    k.side_text("SCENIC ROUTE CABS", .080, .405, .74, "black", .062)
+    # kogut: podświetlana lampa z podstawą i magnesami
+    rbox((0, 1.243, -.240), (.60, .024, .200), "black", .010, seg=2)
+    rbox((0, 1.316, -.240), (.52, .130, .160), "white", .030, seg=3, taper=(.88, .62))
+    for s in (1, -1):
+        rbox((s * .285, 1.292, -.240), (.040, .080, .150), "amber", .016, seg=2, taper=(.8, .7))
+    for z, way in ((-.1675, "+z"), (-.3125, "-z")):
+        o = text("TAXI", (0, 0, 0), .30, "black", way, max_h=.085)
+        move(o, (0, 1.308, z), (-14 if way == "+z" else 14, 0, 0))
+    k.end_text("LONELY? RIDE IN THE FRONT.", 0, .345, .74, "black", .045)
     return k
 
 
 def policja():
-    k = Car((-.86, .88), .3, .23, rims="steel")
-    k.body([(-1.44, .74), (-1.34, .82), (-.8, .84), (.5, .82), (1.26, .73), (1.42, .62)],
-           [(-1.44, .64), (-.9, .71), (.9, .71), (1.42, .62)], slot="black", y0=.18)
-    k.cabin([(-1.06, .82), (-.66, 1.2), (.06, 1.23), (.64, .81)], .66, .82, slot="white")
-    k.side_windows([(-.98, -.33), (-.27, .58)])
-    k.screens()
-    k.b.side([(-.62, .2), (.5, .2), (.5, .9), (-.62, .9)], "white", .004)
-    k.bumpers(.37, "black", .022)
-    k.sills("trim", .25)
-    k.front([(.34, .53), (.7, .56), (.7, .68), (.38, .65)], "head", .012, True)
-    k.grille(.3, .48, .64, 3)
-    k.rear(rect(.36, .58, .76, .73), "tail", .012, True)
-    k.seams([-.6, -.3, .46])
-    k.mirrors(.46, slot="black")
-    for s in (1, -1):                                   # taran
-        rbox((s * .24, .44, 1.49), (.05, .46, .05), "trim", .012)
-        cyl((s * .62, .95, .5), .045, .1, "z", "chrome", 10)
-        cyl((s * .62, .95, .555), .04, .012, "z", "lens", 10)
-    for y in (.36, .62):
-        cyl((0, y, 1.52), .022, 1.0, "x", "trim", 8)
-    k.plates(.28, .47, "B4D C0P", f=False)
-    x = k.b.x(0, .66) + .012
-    k.side_text("POLICE", .0, .635, .6, "blue", .125)
-    k.side_text("TO PROTECT AND SELF-SERVE", -.03, .5, .88, "black", .06)
-    lightbar(1.235, -.25)
-    text("911", (0, .72, -1.462), .2, "white", "-z")
-    k.exhaust([-.42, .42])
-    # pączek na desce... to znaczy na dachu
-    o = lathe([(-.03, .035), (-.045, .06), (-.03, .09), (0, .1), (.03, .09), (.045, .06), (.03, .035)], "sausage", 14, 70, True)
+    """Radiowóz: szeroki sedan z taranem, halogenami i pączkiem na dachu."""
+    k = Car((-.88, .92), .300, .23, rims="dark")
+    k.body([(-1.46, .760), (-1.36, .815), (-.86, .840), (.50, .820), (1.16, .755), (1.38, .690), (1.47, .625)],
+           [(-1.46, .615), (-1.14, .685), (-.62, .705), (.62, .705), (1.14, .690), (1.47, .600)], slot="black", y0=.170, waist=.51, crease=.680, flare=.050, r=.070,
+           end_r=.070, bow=(.065, .100), dome=.026,
+           nose=[(.17, .0), (.25, .030), (.37, .032), (.415, .026), (.445, .004), (.58, .0), (.625, .014)],
+           stern=[(.17, .0), (.26, .026), (.39, .030), (.435, .024), (.465, .004), (.70, .0), (.775, .018)])
+    k.cabin([(-1.06, .825), (-.62, 1.170), (-.40, 1.220), (-.10, 1.232), (.12, 1.205), (.72, .800)], [(-1.06, .615), (-.5, .650), (.3, .650), (.72, .630)], .820, slot="white",
+            tum=.29, r=.085, h=.05)
+    k.side_windows([(-.900, -.315), (-.250, .580)], lo=.030, m=.058)
+    k.screens(m=.070, lo=.028)
+    # białe drzwi, grill, stalowy taran
+    k.b.side(rounded([(-.870, .185), (.520, .185), (.520, .95), (-.870, .95)], [.05, .05, 0, 0]), "white", .0030)
+    k.recess(rounded([(-.30, .470), (.30, .470), (.33, .590), (-.33, .590)], .022), .050, "black", "trim", .010)
+    for y in (.495, .525, .555):
+        k.bars(-.31, .31, (y,), "trim", .010, .014)
+    k.headlamp(rounded([(.365, .490), (.70, .520), (.72, .625), (.420, .598)], [.02, .03, .03, .03]))
+    k.recess(rounded([(-.38, .215), (.38, .215), (.33, .325), (-.33, .325)], .03), .05, "black", None)
+    k.bars(-.35, .35, (.245, .285), "trim", .010, .012)
+    k.front(rect(-1, .05, 1, .185), "trim", .010, True, .30, False)
+    z = k.b.z1
+    for s in (1, -1):
+        slab([(s * .235 - .018, .640, z + .085), (s * .235 + .018, .640, z + .085), (s * .235 + .018, .640, z + .005), (s * .235 - .018, .640, z + .005)], .430, "trim", .008)
+        sweep([(s * .250, .452, z + .060), (s * .530, .440, z + .015), (s * .615, .385, z - .040), (s * .565, .300, z - .012), (s * .250, .270, z + .060)], .019, "trim", 9)
+        # szperacz przy słupku
+        x = k.c.x(.44, .90)
+        sweep([(s * (x - .01), .890, .440), (s * (x + .055), .925, .455)], .012, "trim", 7)
+        o = lathe([(-.050, .010), (-.040, .036), (.020, .050), (.030, .048), (.026, .040)], "chrome", 18, 45)
+        o.data.transform(Matrix.Rotation(-math.pi / 2, 4, "Z"))
+        move(o, (s * (x + .075), .945, .470))
+        dome((s * (x + .075), .945, .492), .042, .012, 1, "lens", 16, 3)
+    for y in (.270, .452, .600):
+        rbox((0, y, z + .062), (.50, .040, .024), "trim", .010, seg=2)
+    rbox((0, .378, z + .080), (.300, .088, .012), "black", .005, seg=1)
+    rbox((0, .378, z + .085), (.280, .072, .010), "white", .004, seg=1)
+    text("B4D C0P", (0, .378, z + .0915), .22, "black", "+z", max_h=.045)
+    # tył
+    k.taillamp([(.370, .585), (.84, .585), (.84, .715), (.410, .715)])
+    k.recess(rounded(rect(-.20, .485, .20, .585), .018), .022, "trim", None, sgn=-1)
+    k.rear(rounded(rect(-.33, .612, .33, .645), .010), "chrome", .010, True, .2, False)
+    k.end_text("911", 0, .700, .20, "white", .070)
+    k.rear(rect(-1, .05, 1, .200), "trim", .010, True, .30, False)
+    k.b.patch(rect(-1, .442, 1, .448), "z", k.b.z0 + .30, -3, "seam", .0025)
+    k.boot_lid(.505, .455, (.575, 2), -1.10)
+    k.doors([(-.280, .520), (-.870, -.280)], y0=.265, lean=-.012, slot="black", cup="grey", d=.0042)
+    k.hood_lines(.72, 1.32, .52, .46, y=.635)
+    k.sills("trim", .222, .010)
+    k.wing_mirrors(.500, slot="black")
+    k.plates(.3, .534, "B4D C0P", f=False, rear_z=.012)
+    k.exhaust([-.40, .40], .200, .034)
+    k.side_text("POLICE", -.060, .612, .74, "blue", .130)
+    k.side_text("TO PROTECT AND SELF-SERVE", -.090, .470, .92, "black", .056)
+    k.b.side(rect(-.700, .528, .480, .536), "blue", .0045)
+    k.b.side(rect(-.700, .516, .480, .522), "mustard", .0045)
+    # belka świetlna z kloszami, syreną i strzałką
+    y = 1.262
+    rbox((0, y, -.250), (.90, .034, .185), "trim", .012, seg=2)
+    for s in (1, -1):
+        rbox((s * .285, y + .058, -.250), (.300, .088, .160), "beacon_blue" if s > 0 else "beacon_red", .032, seg=3)
+        rbox((s * .285, y + .058, -.250), (.012, .092, .166), "chrome", .004, seg=1)
+        rbox((s * .400, y - .014, -.250), (.070, .034, .230), "chrome", .010, seg=1)
+    rbox((0, y + .056, -.250), (.230, .080, .150), "chrome", .022, seg=2)
+    for i in range(4):
+        rbox((0, y + .032 + i * .016, -.172), (.170, .006, .010), "black", .002, seg=1)
+    # pączek z lukrem i posypką
+    o = lathe([(.042 * math.sin(a), .072 + .042 * math.cos(a)) for a in [math.tau * i / 12 for i in range(12)]], "bun", 22, 60, True)
     o.data.transform(Matrix.Rotation(math.pi / 2, 4, "Y"))
-    move(o, (.2, 1.29, -.52))
-    k.badge = (None, .8)
-    cyl((-.3, 1.35, -.75), .006, .3, "y", "trim", 5)
-    cyl((.42, .98, -1.1), .006, .4, "y", "trim", 5)
-    text("DONUT DISTURB", (0, .33, -1.468), .5, "white", "-z")
+    move(o, (.22, 1.272, -.545))
+    o = lathe([(.044 * math.sin(a), .072 + .045 * math.cos(a)) for a in [math.pi * i / 9 for i in range(10)]] + [(.004, .040), (.004, .104)], "sausage", 22, 60, True)
+    o.data.transform(Matrix.Rotation(-math.pi / 2, 4, "Y"))
+    move(o, (.22, 1.276, -.545))
+    for i in range(12):
+        a = i * 2.4
+        q = .055 + .032 * ((i * 7) % 5) / 5
+        rbox((.22 + q * math.cos(a), 1.3195, -.545 + q * math.sin(a)), (.020, .007, .007), ("yellow", "blue", "white", "green")[i % 4], .002, (0, 53 * i, 0), seg=1)
+    for x, z, h in ((-.30, -.70, .34), (.44, -1.12, .42)):                                   # anteny
+        l = k.c if z > -1 else k.b
+        y = k.top(x, z, l)
+        cyl((x, y + .008, z), .014, .018, "y", "black", 10)
+        sweep([(x, y, z), (x, y + h * .6, z - .02), (x, y + h, z - .07)], [.0055, .0045, .003], "trim", 5)
+    k.end_text("DONUT DISTURB", 0, .345, .50, "white", .050)
+    k.boot, k.badge, k.marker = False, None, .600
     return k
 
 
 def karetka():
-    k = Car((-.96, .98), .3, .22, rims="steel")
-    k.body([(-1.64, .62), (.3, .62), (.38, .82), (1.0, .8), (1.42, .7), (1.58, .56)], [(-1.64, .7), (1.1, .71), (1.58, .62)],
-           y0=.2, waist=.5, slot="white", r=.05, h=.03, tuck=.05, tum=.03)
-    k.cabin([(.18, .8), (.2, 1.3), (.62, 1.32), (1.14, .8)], .67, .82, tum=.14, slot="white", h=.03, end_r=.03)
-    k.side_windows([(.34, 1.02)])
-    k.screens(rear=False, mid=.45)
-    rbox((0, 1.08, -.72), (1.46, 1.08, 1.86), "white", .05)
-    k.bumpers(.38, "trim", .028)
+    """Karetka na podwoziu vana: kontener z zaokrąglonymi krawędziami, światła na każdym rogu."""
+    k = Car((-.98, 1.02), .305, .22, rims="steel", x=.590)
+    k.tail, k.boot, k.badge, k.flap = -1.70, False, None, 0
+    k.body([(.14, .840), (1.02, .830), (1.36, .755), (1.52, .680), (1.60, .605)], [(.14, .695), (1.05, .700), (1.36, .680), (1.60, .590)], y0=.195, waist=.56, crease=.730,
+           slot="white", flare=.034, form=.9, r=.055, h=.04, tuck=.06, tum=.02, end_r=.055, bow=(0, .115), dome=.012,
+           nose=[(.195, .0), (.27, .026), (.39, .030), (.435, .022), (.465, .002), (.60, .0), (.64, .014)])
+    k.cabin([(.14, .82), (.16, 1.32), (.23, 1.380), (.46, 1.390), (.62, 1.360), (1.26, .790)], [(.14, .670), (.7, .670), (1.26, .625)], .825, tum=.105, slot="white", r=.075, h=.040,
+            end_r=.035, bow=(0, .105), barrel=.008)
+    k.side_windows([(.250, .920)], lo=.036, m=.070, r=.030)
+    k.screens(rear=False, mid=.40, top=1.290, m=.078, lo=.034, r=.045)
+    _frame(k, -1.70, .16, tank=False)
+    # kontener
+    box = Loft([(-1.68, 1.600), (.060, 1.640), (.130, 1.560)], [(-1.68, .520), (.13, .520)], .725, 1.0, r=.070, tum=.015, tuck=0, slot="white", end_r=.030, h=.03, crown=.015, r_bot=.02, step=.3)
+    for y0, y1, sl in ((.700, .860, "red"), (.655, .685, "red"), (.875, .890, "red")):
+        box.side(rect(-2, y0, 1, y1), sl, .0035)
+        box.patch(rect(-1, y0, 1, y1), "z", -1.5, -3, sl, .0035)
+    box.side(rounded(rect(-.330, .985, .040, 1.360), .030), "seam", .0030, hole=rounded(rect(-.324, .991, .034, 1.354), .028))
     for s in (1, -1):
-        rbox((s * .732, .78, -.72), (.008, .16, 1.78), "red", 0)
-        rbox((s * .732, .66, -.72), (.008, .035, 1.78), "red", 0)
-        rbox((s * .732, 1.32, -.1), (.01, .26, .4), "glass", .003, seg=1)
-        for rot in (0, 60, 120):                        # gwiazda życia
-            rbox((s * .734, 1.3, -1.35), (.008, .3, .08), "blue", 0, (rot, 0, 0))
-        rbox((s * .36, 1.12, -1.652), (.44, .4, .01), "glass", .003, seg=1)
-        rbox((s * .36, .7, -1.655), (.66, .12, .01), "red", 0)
-        rbox((s * .62, .45, -1.66), (.16, .1, .03), "tail", .01)
-        for z in (-1.55, .1):
-            rbox((s * .6, 1.6, z), (.2, .07, .12), "beacon_red" if s > 0 else "beacon_blue", .02)
-    k.boot = False
-    k.mudflaps()
-    rbox((0, .94, -1.655), (.012, .86, .01), "seam", 0)
-    k.b.side(rect(.4, .56, 1.16, .68), "red", .006)
-    both("AMBULANCE", .738, 1.05, -.72, 1.1, "red", .16)
-    both("CASH OR ORGANS", .738, .78, -.72, 1.0, "white", .085)
-    text("DON'T DIE - WE'RE STILL BILLING", (0, 1.42, -1.66), 1.15, "red", "-z")
-    k.front([(.34, .5), (.7, .55), (.7, .69), (.4, .63)], "head", .014, True)
-    k.grille(.3, .46, .62, 3)
-    k.seams([.4, .96], y0=.3)
-    k.mirrors(.94, big=True)
-    lightbar(1.33, .5)
-    k.plates(.3, .34, "H34RSE")
-    rbox((0, .36, -1.7), (1.1, .035, .14), "chrome", .01, seg=1)
+        box.pocket(rounded(rect(-.290, 1.150, .000, 1.400), .030), "x", s * .3, s * 1.2, .014, "glass", "seam")
+        box.pocket(rounded([(s * .070, 1.080), (s * .560, 1.080), (s * .560, 1.420), (s * .070, 1.420)][::s], .035), "z", -1.4, -2.2, .014, "glass", "seam")
+        for rot in (0, 60, 120):                            # gwiazda życia z obwódką
+            c = (-1.330, 1.270)
+            a = math.radians(rot)
+            for hw, hh, sl, d in ((.048, .165, "white", .0042), (.040, .157, "blue", .0052)):
+                q = [(c[0] + u * math.cos(a) - v * math.sin(a), c[1] + u * math.sin(a) + v * math.cos(a)) for u, v in ((-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh))]
+                box.patch(q, "x", s * .3, s * 1.2, sl, d)
+        sweep([(s * (box.x(-1.33, 1.27) + .008), 1.165, -1.330), (s * (box.x(-1.33, 1.27) + .008), 1.375, -1.330)], .008, "white", 6)
+        q = [(s * (box.x(-1.33, 1.27) + .012), 1.190 + i * .016, -1.330 + .024 * math.sin(i * .9)) for i in range(11)]
+        sweep(q, .006, "white", 5)
+        for z in (-1.560, .000):                            # lampy na rogach w oprawach
+            rbox((s * .640, 1.560, z), (.190, .110, .150), "trim", .020, seg=2)
+            rbox((s * .665, 1.562, z), (.170, .084, .124), "beacon_red" if (s > 0) == (z < -1) else "beacon_blue", .022, seg=3)
+        rbox((s * .715, 1.525, -.780), (.040, .055, .120), "head", .012, seg=2)                   # światło robocze
+        rbox((s * .7375, 1.110, .075), (.022, .300, .024), "chrome", .008, seg=1)
+        rbox((s * .7330, 1.020, -.300), (.016, .034, .090), "trim", .006, seg=1)
+        rbox((s * .055, .955, -1.692), (.026, .150, .028), "chrome", .008, seg=2)
+        for y in (.62, 1.00, 1.42):
+            rbox((s * .680, y, -1.690), (.050, .050, .028), "trim", .010, seg=1)
+        rbox((s * .7300, .560, -.420), (.020, .036, .62), "trim", .008, seg=1)
+    box.patch(rect(-.003, .53, .003, 1.55), "z", -1.5, -3, "seam", .0040)
+    box.patch(rounded(rect(-.655, .545, .655, 1.500), .04), "z", -1.5, -3, "seam", .0040, hole=rounded(rect(-.648, .552, .648, 1.493), .036))
+    k.side_text("AMBULANCE", -.880, .985, .98, "red", .120, box)
+    k.side_text("CASH OR ORGANS", -.800, .780, 1.10, "white", .085, box)
+    k.end_text("DON'T DIE -", 0, 1.530, .50, "red", .050, loft=box)
+    k.end_text("WE'RE STILL BILLING", 0, 1.458, .90, "red", .042, loft=box)
+    k.end_text("NO REFUNDS", 0, .780, .70, "white", .085, loft=box)
+    box.finish()
+    rbox((0, 1.500, .120), (.90, .200, .060), "white", .024, seg=2)
+    k.b.side(rect(.12, .700, 1.10, .7345), "red", .0040)
+    k.b.side(rect(.12, .655, 1.10, .684), "red", .0040)
+    # przód
+    k.recess(rounded([(-.27, .480), (.27, .480), (.31, .610), (-.31, .610)], .030), .050, "black", "chrome", .010)
+    k.bars(-.29, .29, (.508, .536, .564, .590), "chrome", .009, .014)
+    k.headlamp(rounded([(.360, .490), (.67, .510), (.71, .690), (.430, .640)], [.02, .04, .04, .03]))
+    k.front(rect(-1, .05, 1, .412), "trim", .014, True, .30, False)
+    k.fog(.470, .295, .036, .004)
+    o = text("AMBULANCE", (0, 0, 0), .46, "red", "+z", max_h=.050)
+    o.data.transform(Matrix.Diagonal((-1, 1, 1, 1)))        # napis lustrzany, jak na prawdziwej karetce
+    o.data.flip_normals()
+    for v in o.data.vertices:
+        zz = k.surf(v.co.x, .700)[0] or 1.45
+        v.co.y = -(k.surf(v.co.x, v.co.z + .700)[0] or zz) - .004
+        v.co.z += .700
+    k.doors([(.205, .960)], y0=.300, y1=.845, r=.045, slot="trim", cup="trim", hy=.105)
+    k.hood_lines(1.26, 1.46, .47, .43, y=.685)
     for s in (1, -1):
-        rbox((s * .06, .92, -1.665), (.025, .16, .03), "chrome", .008, seg=1)
-        rbox((s * .735, 1.1, .12), (.02, .3, .025), "chrome", .006, seg=1)
-        k.b.side(rect(.5, .3, .84, .36), "red", .006)
-    for z in (-1.2, -.4):
-        rbox((0, 1.64, z), (.3, .05, .2), "grey", .02)
-    text("NO REFUNDS", (0, .56, -1.655), .6, "red", "-z")
+        x = k.c.x(.90, .95)
+        sweep([(s * (x - .02), .895, .955), (s * (x + .080), .900, .955), (s * (x + .085), .990, .950)], .012, "trim", 7)
+        rbox((s * (x + .095), 1.005, .945), (.092, .205, .068), "white", .026, (0, -8 * s, 0), seg=3)
+        rbox((s * (x + .099), 1.005, .912), (.070, .165, .010), "chrome", .004, (0, -8 * s, 0), seg=1)
+    zf = k.surf(0, .345)[0] + .014
+    rbox((0, .345, zf + .006), (.300, .088, .012), "black", .005, seg=1)
+    rbox((0, .345, zf + .011), (.280, .072, .010), "white", .004, seg=1)
+    text("H34RSE", (0, .345, zf + .0175), .22, "black", "+z", max_h=.045)
+    y = 1.418
+    rbox((0, y, .400), (.86, .030, .170), "trim", .012, seg=2)
+    for s in (1, -1):
+        rbox((s * .270, y + .056, .400), (.290, .086, .148), "beacon_blue" if s > 0 else "beacon_red", .032, seg=3)
+    rbox((0, y + .050, .400), (.210, .072, .138), "head", .020, seg=2)
+    _tail_bar(-1.725, .425, 1.34, "H34RSE")
+    rbox((0, .330, -1.770), (1.00, .034, .150), "chrome", .010, seg=2)                       # stopień
+    for i in range(7):
+        rbox((-.42 + i * .14, .350, -1.770), (.085, .008, .110), "black", .002, seg=1)
+    for s in (1, -1):
+        rbox((s * .36, .375, -1.735), (.030, .090, .050), "trim", .006, seg=1)
+    for z in (-1.10, -.45):                                   # klimatyzator i wywietrznik
+        rbox((0, 1.655, z), (.34, .060, .260), "grey", .024, seg=2)
+        for i in range(4):
+            rbox((0, 1.688, z - .08 + i * .053), (.26, .008, .018), "black", .002, seg=1)
     return k
 
 
 def straz():
-    k = Car((-.94, 1.02), .32, .24, rims="steel")
-    k.body([(-1.7, .8), (.4, .8), (.5, .84), (1.56, .84), (1.68, .78)], [(-1.7, .71), (1.68, .7)], y0=.24, waist=.5,
-           slot="red", r=.04, h=.02, end_r=.05, tuck=.04, tum=.02)
-    _cab(k, "red", 1.4, .5, 1.68, .72)
-    rbox((0, 1.1, -.64), (1.42, .66, 2.08), "red", .04)
-    k.b.side(rect(-1.66, .56, 1.6, .64), "white", .008)
-    for s in (1, -1):                                   # żaluzje schowków
-        for z in (-1.3, -.64, .02):
-            rbox((s * .705, 1.08, z), (.02, .5, .56), "chrome", .008, seg=1)
-            for i in range(5):
-                rbox((s * .718, .9 + i * .09, z), (.006, .012, .54), "grey", 0)
-        cyl((s * .52, 1.49, .25), .05, .3, "z", "chrome", 10)
-        rbox((s * .6, .62, -1.72), (.14, .2, .04), "tail", .012)
-        rbox((s * .6, 1.38, -1.68), (.16, .1, .06), "beacon_red", .02)
-    # drabina
-    for x in (.24, -.24):
-        rbox((x, 1.58, -.55), (.04, .07, 2.3), "chrome", 0)
-    for i in range(11):
-        rbox((0, 1.58, -1.6 + i * .21), (.46, .03, .035), "chrome", 0)
-    cyl((0, 1.48, -1.3), .16, .12, "y", "grey", 14)
-    for y in (1.0, 1.08, 1.16):                         # wąż
-        o = lathe([(-.03, .1), (-.03, .2), (.03, .2), (.03, .1)], "cream", 16, ring=True)
-        o.data.transform(Matrix.Rotation(math.pi / 2, 4, "Z"))
-        move(o, (0, 1.08, -1.7 - (y - 1.0) * .2))
-    k.boot = False
-    k.mudflaps()
-    lightbar(1.42, 1.0, ("beacon_red", "beacon_red"), .9)
-    both("FIRE DEPT", k.b.x(0, .72) + .012, .725, -.18, 1.0, "white", .11)
-    both("GRAB OUR POLE", k.b.x(1, .72) + .012, .735, 1.1, .7, "yellow", .07)
-    k.bumpers(.44, "chrome", .04)
-    k.front(rect(.42, .52, .66, .7), "head", .014, True)
-    k.grille(.36, .5, .76, 4)
-    k.seams([.6, 1.4], y0=.42)
-    k.plates(.34, .4, "H0T ST0F")
-    for i in range(6):                                      # roleta z tyłu i odblaski
-        rbox((0, .84 + i * .09, -1.685), (.9, .012, .012), "grey", 0)
-    for i in range(8):
-        rbox((-.42 + i * .12, .64, -1.712), (.07, .13, .012), ("yellow", "red")[i % 2], 0, (0, 0, 35))
-    text("KEEP BACK - WE'RE HOT", (0, .52, -1.722), .9, "white", "-z")
+    """Wóz strażacki: podwójna kabina, rolety, drabina, węże i dzwon."""
+    k = _truck("red", wheels=(-.96, 1.08), top=1.44, z0=.42, z1=1.74, back=-1.76)
+    _frame(k, -1.74, .44, tank=False)
+    # zabudowa ze skrytkami
+    z0, z1 = -1.72, .400
+    rbox((0, .985, (z0 + z1) / 2), (1.400, .870, z1 - z0), "red", .030, seg=2)
+    k.b.side(rect(0, .545, 1.500, .640), "white", .0040, inner=.4)
+    k.b.side(rect(0, .535, 1.500, .545), "mustard", .0045, inner=.4)
     for s in (1, -1):
-        rbox((s * .7, .97, .44), (.03, .3, .03), "chrome", .01, seg=1)
-        rbox((s * .55, .33, -1.78), (.3, .03, .16), "grey", .008, seg=1)
+        rbox((s * .702, .592, (z0 + z1) / 2), (.008, .095, z1 - z0 - .03), "white", .002, seg=1)
+        rbox((s * .703, .540, (z0 + z1) / 2), (.008, .010, z1 - z0 - .03), "mustard", .002, seg=1)
+        for z, w in ((-1.385, .560), (-.660, .680), (.070, .560)):
+            tube([(s * .706, y, zz) for zz, y in rounded(rect(z - w / 2, .680, z + w / 2, 1.330), .025)], .014, "chrome", 6)
+            rbox((s * .694, 1.005, z), (.020, .640, w - .02), "grey", .004, seg=1)
+            for i in range(12):
+                rbox((s * .7055, .712 + i * .0525, z), (.010, .036, w - .035), "chrome", .005, seg=1)
+            rbox((s * .714, .700, z), (.020, .022, .180), "trim", .008, seg=1)
+        # relingi, węże tłoczne, toporek, poręcz
+        sweep([(s * .650, 1.415, -1.64), (s * .650, 1.500, -1.60), (s * .650, 1.500, .30), (s * .650, 1.415, .35)], .013, "chrome", 8)
+        for z in (-1.10, -.60, -.10):
+            sweep([(s * .650, 1.415, z), (s * .650, 1.500, z)], .010, "chrome", 6)
+        rbox((s * .610, 1.360, z0 - .012), (.150, .110, .046), "trim", .016, seg=2)
+        rbox((s * .610, 1.360, z0 - .030), (.126, .086, .040), "beacon_red", .018, seg=3)
+        for y, sl in ((.880, "hot"), (.790, "amber"), (.710, "white")):
+            rbox((s * .610, y, z0 - .012), (.110, .076, .036), sl, .014, seg=2)
+        rbox((s * .610, .795, z0 - .004), (.140, .280, .028), "chrome", .014, seg=2)
+        sweep([(s * .470, .640, z0 - .010), (s * .470, .660, z0 - .055), (s * .470, 1.300, z0 - .055), (s * .470, 1.320, z0 - .010)], .012, "chrome", 8)
+    # drabina wysuwana na obrotnicy
+    for lvl, (w, z_a, z_b, y) in enumerate(((.250, -1.66, .72, 1.560), (.195, -1.50, .98, 1.612))):
+        for x in (w, -w):
+            rbox((x, y, (z_a + z_b) / 2), (.034, .060, z_b - z_a), "chrome", .008, seg=1)
+        n = int((z_b - z_a) / .19)
+        for i in range(n + 1):
+            cyl((0, y, z_a + .06 + (z_b - z_a - .12) * i / n), .012, w * 2, "x", "chrome", 8)
+    cyl((0, 1.460, -1.18), .200, .080, "y", "grey", 20)
+    cyl((0, 1.500, -1.18), .150, .060, "y", "trim", 20)
+    rbox((0, 1.480, .150), (.60, .060, .060), "trim", .012, seg=1)
+    rbox((0, 1.650, .900), (.30, .030, .160), "trim", .010, seg=1)                             # kosz na końcu
+    # pompa z tyłu: zwinięty wąż, zawory, manometry
+    rbox((0, .960, z0 - .008), (.840, .620, .020), "trim", .012, seg=1)
+    for i, r in enumerate((.195, .155, .115, .075)):
+        o = lathe([(.022 * math.sin(a), r + .021 * math.cos(a)) for a in [math.tau * i / 8 for i in range(8)]], "cream", 26, 60, True)
+        o.data.transform(Matrix.Rotation(math.pi / 2, 4, "Z"))
+        move(o, (-.170, 1.015, z0 - .040))
+    cyl((-.170, 1.015, z0 - .040), .052, .060, "z", "red", 18)
+    sweep([(-.170, .800, z0 - .045), (-.060, .770, z0 - .060), (.030, .745, z0 - .055)], .019, "cream", 8)
+    cyl((.060, .740, z0 - .055), .022, .080, "x", "mustard", 12, .012)
+    for x, y in ((.170, 1.160), (.300, 1.160)):
+        cyl((x, y, z0 - .026), .048, .020, "z", "chrome", 18)
+        cyl((x, y, z0 - .037), .041, .004, "z", "white", 18)
+        rbox((x + .008, y + .008, z0 - .041), (.006, .044, .004), "red", 0, (0, 0, -40), seg=1)
+    for x in (.150, .260, .370):
+        cyl((x, .950, z0 - .040), .036, .060, "z", "chrome", 14)
+        cyl((x, .950, z0 - .072), .045, .018, "z", "red", 14)
+        for a in range(4):
+            rbox((x, .950, z0 - .080), (.090, .014, .010), "mustard", .003, (0, 0, 45 * a), seg=1)
+    text("KEEP BACK - WE'RE HOT", (0, 1.305, z0 - .0205), .76, "white", "-z", max_h=.055)
+    for i in range(9):                                      # odblaskowe jodełki
+        for s in (1, -1):
+            if i < 5:
+                rbox((s * (.045 + i * .090), .600, z0 - .004), (.052, .120, .010), ("yellow", "red")[i % 2], .001, (0, 0, 35 * s), seg=1)
+    _tail_bar(-1.770, .395, 1.36, "H0T ST0F")
+    rbox((0, .465, -1.800), (1.30, .026, .130), "chrome", .010, seg=2)
+    # przód: chromowany zderzak-półka, wielki grill, dzwon, belka
+    k.recess(rounded([(-.34, .555), (.34, .555), (.37, .760), (-.37, .760)], .035), .045, "black", "chrome", .015)
+    k.bars(-.35, .35, (.590, .630, .670, .712), "chrome", .017, .010)
+    z = k.surf(0, .655)[0]
+    rbox((0, .655, z + .006), (.250, .082, .020), "red", .014, seg=2)
+    text("FIRE", (0, .655, z + .0175), .20, "mustard", "+z", max_h=.052)
+    k.headlamp(rounded([(.430, .560), (.70, .560), (.70, .740), (.450, .740)], [.02, .04, .04, .03]))
+    k.front(rect(-1, .290, 1, .505), "chrome", .060, True, .30, False)
+    k.front(rect(-1, .05, 1, .285), "trim", .010, True, .30, False)
+    zf = k.surf(0, .400)[0] + .062
+    rbox((0, .400, zf + .006), (.300, .088, .012), "black", .005, seg=1)
+    rbox((0, .400, zf + .011), (.280, .072, .010), "white", .004, seg=1)
+    text("H0T ST0F", (0, .400, zf + .0175), .22, "black", "+z", max_h=.045)
+    for s in (1, -1):
+        cyl((s * .400, .415, k.surf(.4, .4)[0] + .070), .045, .030, "z", "chrome", 16)
+        cyl((s * .400, .415, k.surf(.4, .4)[0] + .087), .034, .004, "z", "black", 16)
+        o = lathe([(-.090, .012), (-.060, .016), (.010, .026), (.060, .060), (.066, .058), (.020, .020)], "chrome", 18, 50)       # trąby
+        o.data.transform(Matrix.Rotation(-math.pi / 2, 4, "Z"))
+        move(o, (s * .510, k.top(.51, 1.12, k.c) + .055, 1.140))
+    yb = k.top(.40, .72, k.c)                               # dzwon na kabłąku
+    sweep([(.310, yb, .72), (.310, yb + .160, .72), (.330, yb + .185, .72), (.470, yb + .185, .72), (.490, yb + .160, .72), (.490, yb, .72)], .012, "chrome", 7)
+    o = lathe([(0, .078), (.010, .080), (.050, .056), (.090, .048), (.112, .020), (.120, .003)], "mustard", 20, 50)
+    o.data.transform(Matrix.Rotation(-math.pi / 2, 4, "Y"))
+    move(o, (.400, yb + .055, .72))
+    ry = k.top(0, 1.24, k.c) + .012
+    rbox((0, ry, 1.240), (1.06, .030, .170), "trim", .012, seg=2)
+    for s in (1, -1):
+        rbox((s * .355, ry + .058, 1.240), (.320, .090, .150), "beacon_red", .034, seg=3)
+        rbox((s * .355, ry + .058, 1.240), (.012, .094, .156), "chrome", .004, seg=1)
+    rbox((0, ry + .050, 1.240), (.330, .074, .130), "chrome", .022, seg=2)
+    k.side_text("GRAB OUR POLE", .985, .752, .58, "yellow", .056)
+    both("FIRE DEPT", .7075, .594, -.130, .72, "red", .066)
     return k
 
 
 def smieciarka():
-    k = Car((-.86, 1.02), .32, .24, rims="steel")
-    k.body([(-1.66, .56), (.36, .56), (.42, .82), (1.5, .82), (1.62, .76)], [(-1.66, .66), (.36, .66), (.42, .71), (1.62, .69)],
-           y0=.24, waist=.5, slot="orange", r=.05, h=.02, end_r=.05, tuck=.05, tum=.03)
-    _cab(k, "orange", 1.34, .46, 1.62)
-    hop = Loft([(-1.72, 1.0), (-1.5, 1.5), (-1.1, 1.6), (.28, 1.6), (.34, 1.52)], [(-1.72, .72), (-1.5, .55), (.34, .55)], .72, .9, r=.08, tum=.04,
-               tuck=.05, slot="green", end_r=.04)
-    for z in (-1.05, -.7, -.35, 0):                     # żebra
-        hop.side(rect(z - .025, .55, z + .025, 1.7), "green", .011, True, .4)
-    hop.patch([(-.6, .74), (.6, .74), (.56, 1.2), (-.56, 1.2)], "z", -1.4, -3, "black", .01)
+    """Śmieciarka: żebrowany kontener, zgniatacz z tyłu, worki, miś i muchy."""
+    k = _truck("orange", wheels=(-.88, 1.04), top=1.40, z1=1.66, back=-1.70)
+    _frame(k, -1.50, .40, tank=True)
+    hop = Loft([(-1.30, 1.560), (-1.18, 1.610), (.26, 1.610), (.34, 1.540)], [(-1.30, .520), (.34, .520)], .690, .95, r=.090, tum=.05, tuck=.06, slot="green", end_r=.045, h=.03, crown=.02, step=.3, bow=(0, .02))
+    for z in (-1.02, -.70, -.38, -.06, .22):               # żebra
+        hop.side(rounded(rect(z - .028, .50, z + .028, 1.70), .0), "green", .020, True, .2)
+        hop.patch(rect(-1, z - .028, 1, z + .028), "y", 1.2, 2, "green", .020, True)
+    for y in (.560, 1.480):
+        hop.side(rect(-2, y - .022, 1, y + .022), "green", .012, True, .3)
+    k.side_text("WASTED POTENTIAL", -.480, 1.270, 1.34, "white", .125, hop, .0225)
+    k.side_text("YOUR TRASH, OUR CAREER", -.480, 1.075, 1.30, "yellow", .078, hop, .0225)
     hop.finish()
-    for x, y, z, r in ((.3, .86, -1.66, .17), (-.05, .84, -1.7, .19), (-.38, .87, -1.64, .16), (.12, 1.04, -1.6, .15), (-.2, 1.05, -1.6, .15)):
-        o = rbox((x, y, z), (r * 2, r * 1.7, r * 1.8), "trash", r * .7, (10 * x, 60 * x, 20 * x), seg=3)
-        cyl((x, y + r * .9, z), .03, .07, "y", "trash", 6, .05)
-    rbox((-.36, 1.12, -1.66), (.14, .16, .1), "sausage", .05)            # porzucony miś
-    cyl((-.36, 1.24, -1.67), .06, .09, "z", "sausage", 10)
+    # zgniatacz: wielka paszcza z siłownikami i pasami ostrzegawczymi
+    maw = Loft([(-1.74, 1.120), (-1.62, 1.420), (-1.46, 1.600), (-1.27, 1.640)], [(-1.74, .600), (-1.50, .470), (-1.27, .470)], .715, .90, r=.060, tum=.04, tuck=.04, slot="orange", end_r=.025,
+               h=.03, crown=.0, step=.12)
+    c = prism(rounded(rect(-.590, .700, .590, 1.250), .05), "z", -1.42, -2.2, "black")
+    boolean(maw.ob, c, "DIFFERENCE")
+    drop(c)
     for s in (1, -1):
-        cyl((s * (-.36 + .36) - .36 + s * .05, 1.3, -1.67), .024, .04, "z", "sausage", 8)
-        rbox((s * .6, .46, -1.68), (.16, .1, .04), "tail", .01)
-        rbox((s * .55, 1.62, -1.3), (.1, .08, .1), "amber", .02)
-        cyl((s * .66, 1.05, -1.62), .02, .5, "y", "yellow", 8)
-        rbox((s * .55, .4, -1.72), (.3, .03, .14), "trim", 0)
-        for i in range(5):
-            rbox((s * .33 + (i - 2) * .11, .62, -1.735), (.07, .06, .01), ("yellow", "black")[i % 2], 0, (0, 0, 20))
-    both("WASTED POTENTIAL", .738, 1.27, -.52, 1.6, "white", .15)
-    both("YOUR TRASH, OUR CAREER", .738, 1.06, -.52, 1.5, "yellow", .085)
-    k.bumpers(.42, "trim", .03, r=False)
-    k.front(rect(.42, .52, .66, .68), "head", .014, True)
-    k.grille(.36, .5, .74, 4, "trim")
-    k.seams([.56, 1.36], y0=.42)
-    rbox((0, 1.42, .9), (.5, .08, .12), "amber", .02)
-    k.plates(.34, .5, "ST1NKY")
-    k.boot = False
-    k.mudflaps()
-    k.markers(1.1, (-.5, .5))
+        maw.patch([(-1.62, .56), (-1.36, .56), (-1.36, .66), (-1.62, .66)], "x", s * .2, s * 1.2, "black", .0035)
+        for i in range(4):
+            z = -1.60 + i * .062
+            maw.patch([(z, .56), (z + .030, .56), (z + .060, .66), (z + .030, .66)], "x", s * .2, s * 1.2, "yellow", .0050)
+        x = maw.x(-1.45, 1.2) + .030                          # siłowniki
+        sweep([(s * x, .800, -1.560), (s * x, 1.180, -1.450)], .034, "yellow", 12)
+        sweep([(s * x, 1.160, -1.456), (s * x, 1.440, -1.375)], .018, "chrome", 10)
+        for y, z in ((.800, -1.560), (1.440, -1.375)):
+            cyl((s * x, y, z), .040, .060, "x", "trim", 12)
+        sweep([(s * .735, .760, -1.700), (s * .775, .760, -1.720), (s * .775, 1.200, -1.640), (s * .735, 1.200, -1.620)], .013, "yellow", 8)
+        rbox((s * .560, .355, -1.790), (.250, .024, .180), "chrome", .008, seg=2)              # stopnie dla załogi
+        for i in range(4):
+            rbox((s * .560, .369, -1.850 + i * .040), (.21, .006, .016), "black", .001, seg=1)
+        sweep([(s * .640, .360, -1.720), (s * .640, .500, -1.660)], .014, "trim", 6)
+        rbox((s * .540, 1.655, -1.360), (.110, .024, .110), "trim", .008, seg=1)
+        cyl((s * .540, 1.700, -1.360), .044, .070, "y", "amber", 14, .036)
+        dome((0, 0, 0), .036, .020, 1, "amber", 14, 3).data.transform(Matrix.Translation(to_bl((s * .540, 1.735, -1.360))) @ Matrix.Rotation(math.radians(-90), 4, "X"))
+    k.end_text("SMELLS LIKE A PENSION", 0, 1.330, .92, "black", .060, loft=maw)
+    maw.finish()
+    for i in range(12):
+        rbox((-.55 + i * .10, .650, -1.722), (.055, .070, .010), ("yellow", "black")[i % 2], .001, (0, 0, 22), seg=1)
+    # worki ze supełkami
+    for x, y, z, r, a in ((.33, .845, -1.640, .165, 10), (-.02, .835, -1.690, .185, 60), (-.37, .850, -1.620, .160, 130), (.16, 1.040, -1.580, .150, 200), (-.19, 1.050, -1.590, .150, 280)):
+        v, f = [], []
+        n, m = 12, 8
+        for i in range(m + 1):
+            b = math.pi * i / m
+            for j in range(n):
+                t = math.tau * j / n
+                q = r * (1 + .07 * math.sin(3 * t + a) * math.sin(b) + .05 * math.sin(5 * t + 2 * a) * math.sin(b)) * (math.sin(b) ** .8)
+                v.append((x + q * math.cos(t), y + r * .92 * math.cos(b) * (1.0 if b > 1.5 else .95), z + q * math.sin(t)))
+        for i in range(m):
+            f += [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for j in range(n)]
+        mk("bag", v, f, "trash", 60)
+        cyl((x, y + r * .93, z), .034, .05, "y", "trash", 8, .016)
+        for s in (1, -1):
+            rbox((x + s * .030, y + r * .93 + .045, z), (.026, .060, .012), "yellow", .005, (0, a, -28 * s), seg=1)
+    # porzucony miś
+    bx, by, bz = -.40, 1.115, -1.640
+    def ball(c, r, sl, n=12, m=6):
+        for sg in (1, -1):
+            dome((0, 0, 0), r, r, sg, sl, n, m).data.transform(Matrix.Translation(to_bl(c)))
+    ball((bx, by, bz), .078, "wood")
+    ball((bx, by + .115, bz - .012), .062, "wood")
+    ball((bx, by + .100, bz - .062), .026, "bun", 10, 4)
+    ball((bx, by + .108, bz - .086), .010, "black", 8, 3)
     for s in (1, -1):
-            rbox((s * .68, .98, .4), (.04, .5, .04), "chrome", .012, seg=1)
-    text("SMELLS LIKE A PENSION", (0, 1.36, -1.655), .9, "yellow", "-z")
+        ball((bx + s * .046, by + .165, bz - .008), .024, "wood", 10, 4)
+        ball((bx + s * .024, by + .128, bz - .066), .009, "black", 8, 3)
+        ball((bx + s * .078, by + .025, bz - .020), .028, "wood", 10, 4)
+        ball((bx + s * .046, by - .055, bz - .055), .032, "wood", 10, 4)
+    rbox((.36, 1.010, -1.690), (.150, .012, .110), "cream", .004, (28, 20, 14), seg=1)          # pudełko po pizzy
+    _tail_bar(-1.700, .470, 1.10, "ST1NKY", ("yellow", "black"))
+    # przód
+    k.recess(rounded([(-.32, .550), (.32, .550), (.35, .740), (-.35, .740)], .030), .045, "black", "trim", .014)
+    k.bars(-.33, .33, (.585, .622, .660, .700), "trim", .015, .012)
+    k.headlamp(rounded([(.410, .555), (.70, .555), (.70, .725), (.435, .725)], [.02, .04, .04, .03]))
+    k.front(rect(-1, .05, 1, .490), "trim", .016, True, .30, False)
+    zf = k.surf(0, .425)[0] + .014
+    rbox((0, .425, zf + .006), (.300, .088, .012), "black", .005, seg=1)
+    rbox((0, .425, zf + .011), (.280, .072, .010), "white", .004, seg=1)
+    text("ST1NKY", (0, .425, zf + .0175), .22, "black", "+z", max_h=.045)
+    k.fog(.470, .420, .036, .004)
+    for i in range(6):
+        for s in (1, -1):
+            rbox((s * (.300 + i * .055), .325, k.surf(.30 + i * .055, .345)[0] + .017), (.028, .060, .006), ("yellow", "black")[i % 2], .001, (0, 8 * s * i, 24 * s), seg=1)
+    ry = k.top(0, 1.12, k.c) + .010
+    rbox((0, ry, 1.120), (.62, .026, .120), "trim", .010, seg=2)
+    rbox((0, ry + .046, 1.120), (.56, .070, .100), "amber", .028, seg=3)
+    for x in (-.52, .52):
+        rbox((x, k.top(x, 1.22, k.c) + .008, 1.22), (.056, .022, .034), "amber", .009, seg=2)
+    sweep([(-.540, .55, .345), (-.540, 1.480, .345), (-.540, 1.580, .300)], [.040, .040, .042], "chrome", 14)
     return k
 
 
