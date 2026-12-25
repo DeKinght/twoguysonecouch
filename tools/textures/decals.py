@@ -1002,6 +1002,72 @@ GYM2 = [
     month,
 ]
 
+def live_screen():
+    """Ekran wielkiego telefonu: ramka transmisji (licznik i czat dopisuje scripts/houses/live_stream.gd)."""
+    from posters import art
+    im = Image.new("RGBA", (W, W), (250, 176, 196, 255)); d = ImageDraw.Draw(im)
+    for i in range(12):
+        PG(d, [(256, 300), (256 + 420 * math.cos(math.tau * i / 12), 300 + 420 * math.sin(math.tau * i / 12)), (256 + 420 * math.cos(math.tau * (i + .5) / 12), 300 + 420 * math.sin(math.tau * (i + .5) / 12))], (246, 150, 180, 255))
+    a = art("o_gwiazda", height=330 * K, line=6); a = a.resize((int(a.width * 1.55), a.height), Image.LANCZOS); im.alpha_composite(a, (int(256 * K - a.width / 2), 92 * K)) if a.width <= W else im.alpha_composite(a.crop(((a.width - W) // 2, 0, (a.width + W) // 2, a.height)), (0, 92 * K))
+    v = Image.new("RGBA", (W, W), (0, 0, 0, 0)); q = ImageDraw.Draw(v)
+    for y in range(230, 512, 2):
+        q.rectangle([0, y * K, W, (y + 2) * K], fill=(24, 10, 26, min(225, int((y - 230) * 1.3))))
+    q.rectangle([0, 0, W, 62 * K], fill=(24, 10, 26, 190)); im.alpha_composite(v); d = ImageDraw.Draw(im); R(d, 20, 12, 150, 52, (226, 30, 60, 255), 10); say(im, (85, 32), "LIVE", "plakat", 34, CREAM, 100); return im
+
+
+def like_phones():
+    """Farma botów: 16 ekraników po jednej czwartej komórki (4 x 4), każdy lajkuje co innego."""
+    im = Image.new("RGBA", (W, W), (16, 14, 22, 255)); d = ImageDraw.Draw(im); c = ((90, 170, 220), (240, 130, 160), (120, 200, 140), (250, 190, 80), (160, 120, 210)); t = ("wow", "slay", "queen", "yass", "so real", "first", "iconic", "crying", "need", "link?", "same", "help me", "goals", "fire", "obsessed", "mom?")
+    for i in range(16):
+        x, y = i % 4 * 128, i // 4 * 128; k = c[(i * 7 + i // 4) % 5]; R(d, x + 8, y + 6, x + 120, y + 122, k + (255,), 10); R(d, x + 16, y + 14, x + 112, y + 70, (252, 246, 236, 255), 6); E(d, x + 64, y + 42, 22, 22, tuple(int(v * .8) for v in k) + (255,)); q = (x + 34, y + 95)
+        E(d, q[0] - 7, q[1] - 5, 8, 8, (226, 40, 70, 255)); E(d, q[0] + 7, q[1] - 5, 8, 8, (226, 40, 70, 255)); PG(d, [(q[0] - 15, q[1] - 2), (q[0] + 15, q[1] - 2), (q[0], q[1] + 15)], (226, 40, 70, 255)); say(im, (x + 82, y + 96), t[i], "wysoki", 27, CREAM, 56); d = ImageDraw.Draw(im)
+    return im
+
+
+def play_plaque():
+    """Złota tabliczka za sto obserwujących."""
+    im, d = sheet((236, 184, 70, 255), (30, 20, 482, 492)); R(d, 46, 36, 466, 476, (150, 96, 26, 255), 18); R(d, 52, 42, 460, 470, (250, 208, 104, 255), 14); im = shade(im, .25); d = ImageDraw.Draw(im); R(d, 130, 78, 382, 252, (150, 96, 26, 255), 40); R(d, 136, 80, 376, 244, (255, 232, 150, 255), 36); PG(d, [(222, 114), (222, 212), (306, 163)], (176, 116, 34, 255))
+    shout(im, (256, 306), "100 FOLLOWERS", "plakat", 60, CREAM, (120, 70, 20, 255), 380, 4); say(im, (256, 364), "98 are bots", "wysoki", 52, INK, 340); say(im, (256, 420), "2 are mom", "pedzel", 48, RED, 320); return aged(im, 23, "print")
+
+
+def sky_card():
+    """Tekturowe niebo za oknem odrzutowca: chmury, taśma i cena."""
+    im = Image.new("RGBA", (W, W), (112, 184, 232, 255)); d = ImageDraw.Draw(im); r = random.Random(4)
+    for y in range(0, 512, 4):
+        d.rectangle([0, y * K, W, (y + 4) * K], fill=(int(96 + y * .16), int(170 + y * .12), int(226 + y * .04), 255))
+    for i in range(9):
+        x, y, k = r.uniform(20, 490), 60 + i * 50, r.uniform(.7, 1.3)
+        for a, b, q in ((-46, 6, 26), (-16, -10, 36), (24, -2, 32), (52, 10, 22)):
+            E(d, x + a * k, y + b * k + 8, q * k, q * k * .8, (206, 224, 240, 255))
+        for a, b, q in ((-46, 6, 26), (-16, -10, 36), (24, -2, 32), (52, 10, 22)):
+            E(d, x + a * k, y + b * k, q * k, q * k * .8, (255, 255, 255, 255))
+    say(im, (400, 470), "sky: $4.99", "pedzel", 38, INK, 190); return aged(im, 6, "paper")
+
+
+def fame_cover():
+    """Okładka FAME-ISH."""
+    from posters import art
+    im, d = sheet((244, 150, 176, 255), (56, 6, 456, 506)); a = art("o_gwiazda", height=290 * K, line=6); a = a.crop((max(0, a.width // 2 - 198 * K), 0, min(a.width, a.width // 2 + 198 * K), a.height)); im.alpha_composite(a, (int(256 * K - a.width / 2), 176 * K)); shout(im, (256, 58), "FAME-ISH", "plakat", 92, CREAM, (150, 30, 80, 255), 380, 5)
+    say(im, (256, 118), "I CRIED 3 TEARS. ONE WAS REAL", "wysoki", 40, INK, 380); d = ImageDraw.Draw(im); R(d, 60, 408, 452, 502, (30, 22, 34, 235)); say(im, (256, 434), "10 WAYS TO BE HUMBLE (LOUDLY)", "wysoki", 38, YEL, 370); say(im, (256, 478), "plus: is your dog on brand?", "pedzel", 36, CREAM, 370); return aged(im, 14, "paper")
+
+
+VILLA = [
+    live_screen, like_phones, play_plaque,
+    lambda: banner([(172, "PRIVATE JET", 96, "hud", YEL), (276, "$40 an hour, no wings", 56, "hud", None), (354, "champagne = apple juice", 50, "handwriting", None)], (42, 46, 66, 255)),
+    lambda: banner([(172, "NO DIVING", 104, "hud", None), (284, "unless it's content", 60, "hud", YEL), (356, "judges are flamingos", 50, "handwriting", None)], (30, 110, 160, 255)),
+    lambda: banner([(168, "MILK JACUZZI", 88, "hud", (150, 38, 80, 255)), (272, "sponsored by a cereal", 56, "hud", INKD), (352, "bring your own spoon", 52, "handwriting", INKD)], (250, 226, 214, 255)),
+    lambda: notice("MY DAY", ["9:00 wake up (take 14)", "10:00 cry on camera", "11:00 nap (ad)", ("12:00 be humble", 58)], (196, 70, 120, 255), 151, 54),
+    lambda: banner([(176, "RETURN PILE", 92, "hud", INKD), (282, "tags on = never worn", 58, "hud", (150, 38, 34, 255)), (354, "it's legal. ish", 54, "handwriting", INKD)], (240, 214, 224, 255)),
+    lambda: notice("DO NOT EAT", ["toast: glue", "avocado: paint", "eggs: also paint", ("smile: rented", 60)], (74, 124, 60, 255), 153, 62),
+    lambda: banner([(176, "SHOES OFF", 104, "hud", None), (284, "phones ON", 72, "hud", YEL), (356, "tag us or leave", 54, "handwriting", None)], (196, 70, 120, 255)),
+    lambda: notice("WIFI", ["password:", "my real age.", ("(nobody knows it)", 56), "guest wifi: no"], INKD, 155, 62),
+    fame_cover,
+    lambda: banner([(172, "REAL PLASTIC", 92, "hud", None), (278, "please water it", 62, "hud", YEL), (354, "it has feelings (also fake)", 48, "handwriting", None)], (52, 116, 70, 255)),
+    sky_card,
+    lambda: notice("UNPAID", ["pool guy: exposure", "lawyer: exposure", "chef: exposure", ("power co: said no", 58)], (176, 40, 36, 255), 157, 60),
+    lambda: notice("NEW BUSH?", ["We didn't order", "a bush.", ("It waved.", 66), "Call someone."], (52, 116, 70, 255), 159, 62),
+]
+
 
 CLUB = [
     lambda: banner([(190, "BASEMENT", 112, "hud", (250, 80, 150, 255)), (296, "a club, somehow upstairs", 50, "hud", None), (366, "open till it collapses", 42, "handwriting", YEL)], (26, 22, 40, 255)),
@@ -1351,7 +1417,7 @@ GEAR = [
     lambda: banner([(200, "BEFORE", 118, "hud", INKD), (318, "& AFTER", 100, "hud", RED), (388, "it was already scratched!", 40, "handwriting", INKD)], CREAM),
     lambda: banner([(174, "1 PERSON", 88, "hud", None), (268, "or", 54, "handwriting", None), (350, "1 COUCH", 88, "hud", YEL)], (38, 96, 150, 255)),
 ]
-SHEETS = {"silownia2": (GYM2, "silownia2"), "klub2": (CLUB2, "klub2"), "galeria2": (ART2, "galeria2"), "startup2": (START2, "startup2"), "mikro2": (MICRO2, "mikro2"), "sprzet": (GEAR, "sprzet"), "dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "port2": (PORT2, "port2"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+SHEETS = {"willa": (VILLA, "willa"), "silownia2": (GYM2, "silownia2"), "klub2": (CLUB2, "klub2"), "galeria2": (ART2, "galeria2"), "startup2": (START2, "startup2"), "mikro2": (MICRO2, "mikro2"), "sprzet": (GEAR, "sprzet"), "dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "port2": (PORT2, "port2"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def _sheet(name):

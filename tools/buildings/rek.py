@@ -35,8 +35,15 @@ def _build():
     return _MOD[0]
 
 
+def keep_raw(path):
+    """Zostaje w zwykłych materiałach domu (liście: setki drobnych wysepek na jednym obrazie wyszłyby rozmyte)."""
+    from paint import DONE, stamp
+    raw = open(path, "rb").read(); n = struct.unpack("<I", raw[12:16])[0]; doc = json.loads(raw[20:20 + n]); doc["asset"].update(generator=DONE, extras={"raw": stamp(raw)}); js = json.dumps(doc, separators=(",", ":")).encode(); js += b" " * (-len(js) % 4); rest = raw[20 + n:]
+    open(path, "wb").write(struct.pack("<III", 0x46546C67, 2, 20 + len(js) + len(rest)) + struct.pack("<II", len(js), 0x4E4F534A) + js + rest)
+
+
 @contextlib.contextmanager
-def rek(g, name):
+def rek(g, name, paint=True):
     build = _build()
     n = "rek_" + name; q = build.M(n); yield q
     g.boxes += q.boxes; g.lamps += q.lamps
@@ -46,6 +53,10 @@ def rek(g, name):
     if stamp(open(tmp, "rb").read()) == painted_from(path):
         os.remove(tmp)
     else:
-        os.replace(tmp, path); print("  do pomalowania:", path)
+        os.replace(tmp, path)
+        if paint:
+            print("  do pomalowania:", path)
+        else:
+            keep_raw(path)
     from walkin import glb_bottom
     g.prop("Rek" + name.title().replace("_", ""), "res://" + path, 0, glb_bottom("res://" + path), 0, 0, 1, False)

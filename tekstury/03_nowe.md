@@ -1,4 +1,4 @@
-# Tekstury: wszystko, czego brakowało na starych listach (245 sztuk)
+# Tekstury: wszystko, czego brakowało na starych listach (261 sztuk)
 
 Każdy prompt działa sam: skopiuj cały blok. Jeden prompt = jeden obraz w podanych proporcjach, najlepiej 2K.
 
@@ -1548,4 +1548,104 @@ A cream rounded tin sign with a thin border, worn edges and small screws, black 
 
 ```text
 A yellow tin poster with two framed portraits side by side: a chubby mustached man in a tank top on the left, a bald muscular tattooed man on the right, red captions under them. Text in English, spelled exactly, top to bottom: "30 DAYS", "BEFORE", "AFTER", "(two different guys)". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+## U. Willa influencerki: ekrany, tabliczki i kartki (`willa`) (16)
+
+Po wgraniu: `python tools/textures/decals.py willa`.
+
+### 246. `willa_0.png` - ekran transmisji (wypełnia cały kwadrat, w grze rozciągany do 1:1,9) (1:1)
+
+```text
+A phone livestream screen filling the whole square: a stylish woman with a high bun and a yellow headband on a pink sunburst background, stretched horizontally to about 155% of her natural width, a dark transparent bar on top with a red badge on the left, the lower half fading to dark for chat text (no chat text). Text in English, spelled exactly, top to bottom: "LIVE". Clean cartoon print, flat bold colours, seen perfectly straight on, no perspective, no shadow, no margins.
+```
+
+### 247. `willa_1.png` - ekrany farmy botów (4 x 4, wypełniają kwadrat) (1:1)
+
+```text
+A 4 by 4 grid of sixteen small phone screens on a dark background, each in a different flat colour with a white picture area, a red heart and one short word. Text in English, spelled exactly, top to bottom: "wow", "slay", "queen", "yass", "so real", "first", "iconic", "crying", "need", "link?", "same", "help me", "goals", "fire", "obsessed", "mom?". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 248. `willa_2.png` - złota tabliczka (1:1)
+
+```text
+A framed gold award plaque with a big embossed play button. Text in English, spelled exactly, top to bottom: "100 FOLLOWERS", "98 are bots", "2 are mom". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 249. `willa_3.png` - odrzutowiec (1:1)
+
+```text
+A dark navy rounded tin sign with a thin border and worn edges, yellow headline, cream second line, handwritten third line. Text in English, spelled exactly, top to bottom: "PRIVATE JET", "$40 an hour, no wings", "champagne = apple juice". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 250. `willa_4.png` - trampolina (1:1)
+
+```text
+A blue rounded tin sign with a thin border and worn edges, cream headline, yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "NO DIVING", "unless it's content", "judges are flamingos". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 251. `willa_5.png` - jacuzzi (1:1)
+
+```text
+A cream-pink rounded tin sign with a thin border and worn edges, raspberry headline, black second line, handwritten third line. Text in English, spelled exactly, top to bottom: "MILK JACUZZI", "sponsored by a cereal", "bring your own spoon". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 252. `willa_6.png` - plan dnia (1:1)
+
+```text
+A cream paper note with a pink header strip and a pin or tape, handwritten text below. Text in English, spelled exactly, top to bottom: "MY DAY", "9:00 wake up (take 14)", "10:00 cry on camera", "11:00 nap (ad)", "12:00 be humble". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 253. `willa_7.png` - zwroty (1:1)
+
+```text
+A pale pink rounded tin sign with a thin border and worn edges, black headline, dark red second line, handwritten third line. Text in English, spelled exactly, top to bottom: "RETURN PILE", "tags on = never worn", "it's legal. ish". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 254. `willa_8.png` - brunch (1:1)
+
+```text
+A cream paper note with a green header strip and a pin or tape, handwritten text below. Text in English, spelled exactly, top to bottom: "DO NOT EAT", "toast: glue", "avocado: paint", "eggs: also paint", "smile: rented". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 255. `willa_9.png` - wejście (1:1)
+
+```text
+A pink rounded tin sign with a thin border and worn edges, cream headline, yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "SHOES OFF", "phones ON", "tag us or leave". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 256. `willa_10.png` - wifi (1:1)
+
+```text
+A cream paper note with a black header strip and a pin or tape, handwritten text below. Text in English, spelled exactly, top to bottom: "WIFI", "password:", "my real age.", "(nobody knows it)", "guest wifi: no". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 257. `willa_11.png` - okładka (1:1)
+
+```text
+A glossy magazine cover, pink background, a stylish woman with a high bun and a yellow headband looking unimpressed, black footer strip. Text in English, spelled exactly, top to bottom: "FAME-ISH", "I CRIED 3 TEARS. ONE WAS REAL", "10 WAYS TO BE HUMBLE (LOUDLY)", "plus: is your dog on brand?". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 258. `willa_12.png` - plastikowa roślina (1:1)
+
+```text
+A green rounded tin sign with a thin border and worn edges, cream headline, yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "REAL PLASTIC", "please water it", "it has feelings (also fake)". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 259. `willa_13.png` - niebo za oknem odrzutowca (wypełnia cały kwadrat) (1:1)
+
+```text
+A cheap cardboard sky filling the whole square: flat blue gradient with chunky white cartoon clouds, a small handwritten price in the bottom right corner. Text in English, spelled exactly, top to bottom: "sky: $4.99". Clean cartoon print, flat bold colours, seen perfectly straight on, no perspective, no shadow, no margins.
+```
+
+### 260. `willa_14.png` - niezapłacone (1:1)
+
+```text
+A cream paper note with a red header strip and a pin or tape, handwritten text below. Text in English, spelled exactly, top to bottom: "UNPAID", "pool guy: exposure", "lawyer: exposure", "chef: exposure", "power co: said no". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 261. `willa_15.png` - krzak (1:1)
+
+```text
+A cream paper note with a green header strip and a pin or tape, handwritten text below. Text in English, spelled exactly, top to bottom: "NEW BUSH?", "We didn't order", "a bush.", "It waved.", "Call someone.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
 ```

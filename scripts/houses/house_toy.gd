@@ -104,6 +104,14 @@ const KINDS: Dictionary = {
 		"Wanda: „Jeszcze jedno! …I jeszcze sweter byś ubrał.”", "Wanda: „Płaczesz? Dobrze. To kardio.”"]},
 	"biegacz": {"text": "Powiedz mu, że zamknięte", "hold": 2.4, "sound": ["emotes/exhale", 0.0, 14.0], "say": ["„Jeszcze… pięć… minut…” (od stycznia)", "Nie może przestać. Guzik STOP jest za daleko.", "„Którędy… na… Florydę?”", "Zegarek mówi, że minął Meksyk.", "Karnet skończył mu się w marcu. On nie."]},
 	"turbo": {"text": "Wciśnij TURBO", "hold": 0.8, "sound": ["sprzet/korba", 2.0, 20.0], "fx": "turbo", "say": ["Szybciej! Kto to projektował?", "Turbo. Naklejka „nie wciskać” odpadła.", "Bieżnia zawyła z radości.", "Kolega na pasie będzie wam wdzięczny."]},
+	"jet": {"text": "Leć prywatnie", "hold": 2.2, "sound": ["sprzet/migawka", 2.0, 18.0], "fx": "flash", "say": ["Lecicie! Do ściany. Klasą biznes.", "Turbulencje: ktoś kopnął dyktę.", "Chmury za 4,99. Wodolot byłby droższy.", "„Dziękujemy za wybranie płyty wiórowej.”"]},
+	"boty": {"text": "Kup lajki", "hold": 2.4, "sound": ["sprzet/banknoty", 0.0, 16.0], "say": ["+5000 lajków od pana Botka i jego 4999 braci.", "Telefon nr 17 napisał: „pomocy”.", "Boty pytają, czy wy też jesteście boty.", "Zasięgi wzrosły. Rachunek za prąd też."]},
+	"brunch": {"text": "Zjedz tosta", "hold": 2.4, "sound": ["emotes/burp", 0.0, 14.0], "wait": 0.9, "say": ["Awokado smakuje farbą. Bo to farba.", "Syrop klonowy skleił zęby. Klej kontaktowy, 5 sekund.", "Croissant z 2021. Rocznik wybitny.", "Tost okazał się gąbką. Nadal lepszy niż wasz obiad."]},
+	"mleko": {"text": "Zamieszaj płatki", "hold": 2.4, "sound": ["items/chlust", 0.0, 18.0], "say": ["Chrupie. Z jacuzzi nie powinno nic chrupać.", "Gość mówi, że siedzi tu od imprezy. Od której - nie mówi.", "Mleko 2%. Reszta to goście.", "Znaleźliście łyżkę. I czyjś kolczyk. I czyjś ząb.", "Sponsor kazał uśmiechać się przy żuciu."]},
+	"influ": {"text": "Wejdź w kadr", "hold": 3.0, "sound": ["emotes/whistle_hey", -2.0, 18.0], "say": ["„Hejka kochani! CIĘCIE. Kto to jest?!”", "„Podnieście to jeszcze raz, ale z uczuciem.”", "„Ta kanapa ma więcej obserwujących niż wy.”", "„To jest szczere wideo. Ujęcie czternaste.”", "„Oznaczę was. Jako »rekwizyty«.”"]},
+	"maz": {"text": "Zagadaj do męża", "hold": 2.6, "sound": ["emotes/exhale", 0.0, 14.0], "say": ["„Trzymam światło od rana. Ona poszła o dziesiątej.”", "„Kiedyś byłem prawnikiem.”", "„Czy mój cień jest w kadrze? Mój cień nigdy nie jest w kadrze.”", "„Zdjęcie nr 4012. To było prawie to.”", "„Kolacja? Tak, fotografowałem kiedyś kolację.”"]},
+	"asystentka": {"text": "„Alexis, zrób klimat”", "hold": 4.0, "sound": ["emotes/disco", -8.0, 16.0], "fx": "party", "say": ["Alexis: „Zamówiłam 40 kilo cukinii.”", "Alexis: „Nie znam słowa »proszę«. Wy najwyraźniej też.”", "Alexis: „Nastrój: rozwód. Włączam saksofon.”", "Alexis: „Słyszałam wszystko. Od 2019.”"]},
+	"roza": {"text": "Powąchaj różę", "hold": 1.6, "sound": ["emotes/sniff", 0.0, 10.0], "say": ["Pachnie folią i ambicją.", "100% poliester. Uczucia też.", "Pszczoła w środku jest prawdziwa. I rozczarowana."]},
 	"waga": {"text": "Stań na wadze", "hold": 2.0, "sound": ["ui/komp_bip", 0.0, 12.0], "say": ["Waga: „Jeden na raz, proszę.”", "82 kg. Z butami. Buty ważą 20.", "Waga pokazuje „OJ”.", "60 kg na oko. Drugie oko mówi 95."]},
 	"gong": {"text": "Uderz w gong", "hold": 2.0, "sound": ["items/gong", 2.0, 40.0], "move": ["swing", 0.7, 3.0], "say": ["RUNDA PIERWSZA! Ty kontra pianino.", "Runda druga. Pianino prowadzi.", "Koniec rundy. Wygrały schody."]},
 	"gong_sukcesu": {"text": "Uderz w gong sukcesu", "hold": 2.4, "sound": ["items/gong", 2.0, 40.0], "move": ["swing", 0.7, 3.0], "fx": "confetti", "say": ["Sprzedaż! (zszywacza, używanego)", "Runda finansowania zamknięta. Na klucz.", "Sukces! Kto teraz posprząta konfetti?"]},
@@ -247,6 +255,7 @@ func _rpc_play(peer: int, roll: int, now_off: bool) -> void:
 	if k.has("move") and String(k["move"][0]) == "wobble":
 		_lean = -PI / 2.0 + PI * float(roll % 16) / 15.0 + PI
 	_effect(String(k.get("fx", "")), roll)
+	get_tree().call_group("live", "react", "toy")
 	var lines: Array = Array(say) if not say.is_empty() else (k.get("say", []) as Array)
 	if not lines.is_empty():
 		_tell(peer, lines[roll % lines.size()], float(k.get("wait", 0.25)))
@@ -353,6 +362,8 @@ func _effect(fx: String, roll: int) -> void:
 	var at: Vector3 = global_position
 	var out: Vector3 = global_basis.z
 	match fx:
+		"party":
+			_party()
 		"turbo":
 			get_tree().call_group("treadmill", "turbo")
 		"drop":
@@ -388,6 +399,20 @@ func _effect(fx: String, roll: int) -> void:
 				_alarm.position = Vector3(0, 1.0, 0.6)
 		"dart":
 			_dart(roll)
+
+
+## Inteligentny dom: cztery sekundy kolorowych świateł.
+func _party() -> void:
+	var l := OmniLight3D.new()
+	l.omni_range = 7.0
+	l.light_energy = 3.5
+	add_child(l)
+	l.global_position = global_position + Vector3.UP * 0.9 + global_basis.z * 0.8
+	var tw := l.create_tween()
+	for i in 10:
+		tw.tween_property(l, "light_color", Color.from_hsv(fposmod(0.83 + i * 0.27, 1.0), 0.75, 1.0), 0.08)
+		tw.tween_interval(0.32)
+	tw.tween_callback(l.queue_free)
 
 
 ## Dymiarka: miękkie kłęby, które kładą się na parkiecie i powoli rzedną.

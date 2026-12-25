@@ -169,8 +169,8 @@ def models(Walk, out):
     f.o = V(0, -1.12, 0); K.cell(g, f, .26, .26, "silownia", 4, .192); save(g)
     import cold
     from rek import _build
-    import club, gymkit, nothing
-    for nm, fn in (("zab_oko", nothing.eyeball), ("zab_pralka", nothing.drum), ("zab_kowadlo", nothing.anvil), ("zab_rodeo", club.rodeo_couch), ("zab_sluchawki", club.headphones), ("zab_szef", gymkit.boss_base), ("zab_gruszka", gymkit.speedball), ("zab_szafka", gymkit.rattle_door), ("zab_krazek", gymkit.puck), ("zab_mlot", gymkit.mallet)):
+    import club, gymkit, nothing, villa
+    for nm, fn in (("zab_oko", nothing.eyeball), ("zab_pralka", nothing.drum), ("zab_kowadlo", nothing.anvil), ("zab_rodeo", club.rodeo_couch), ("zab_sluchawki", club.headphones), ("zab_szef", gymkit.boss_base), ("zab_gruszka", gymkit.speedball), ("zab_szafka", gymkit.rattle_door), ("zab_krazek", gymkit.puck), ("zab_mlot", gymkit.mallet), ("zab_platki", villa.cereal), ("zab_deska", villa.board), ("zab_krzak", villa.fan_bush), ("zab_robot", villa.robot)):
         g = _build().M(nm); fn(g); g.scale_uv(); g.write(f"{out}/{nm}.glb")
     import stapl; g = _build().M("zab_zszywacz"); P = stapl.frame((0, 0, 0), -90, .74, 13); stapl.stapler_arm(g, P, "bl_czerwona", 24, False, 4); g.scale_uv(); g.write(f"{out}/zab_zszywacz.glb")          # jak tuńczyk: potem paint.py
     g = _build().M("zab_tunczyk"); cold.tuna(g, (0, 0, 0), 1.05); g.scale_uv(); g.write(f"{out}/zab_tunczyk.glb")          # potem: paint.py <plik>
