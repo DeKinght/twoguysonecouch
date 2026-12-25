@@ -129,6 +129,7 @@ var axle_front: float = AXLE_F_U * S
 var axle_rear: float = AXLE_R_U * S
 var half_track: float = TRACK_U * S
 var nose: float = 1.62 * S
+var cam_scale: float = 1.0               ## jak daleko stoi kamera zza auta (1 = jak za busem)
 
 var _door: AnimatableBody3D
 ## Tylna ściana paki przy zamkniętej klapie: kształt samego auta, więc jedzie dokładnie z nim. Przy otwartej

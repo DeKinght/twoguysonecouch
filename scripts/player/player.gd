@@ -2251,8 +2251,9 @@ func _place_chase_cam(blend: float) -> void:
 	var forward: Vector3 = vt.basis.z
 	forward.y = 0.0
 	forward = forward.normalized().rotated(Vector3.UP, _seat_yaw)
-	var pivot: Vector3 = vt.origin + Vector3.UP * 2.4  # nad dachem kabiny
-	var target: Vector3 = vt.origin - forward * chase_distance + Vector3.UP * (chase_height - _pitch * 4.0)
+	var near: float = vehicle.cam_scale
+	var pivot: Vector3 = vt.origin + Vector3.UP * 2.4 * near  # nad dachem kabiny
+	var target: Vector3 = vt.origin - forward * chase_distance * near + Vector3.UP * (chase_height * near - _pitch * 4.0)
 	# Kamera nie wchodzi w ściany: kula leci od auta do celu, a kamera staje tuż przed przeszkodą.
 	# Przybliża się od razu, oddala płynnie (bez skakania przy mijaniu słupów).
 	var fraction: float = _chase_free_fraction(pivot, target)
@@ -2270,7 +2271,7 @@ func _place_chase_cam(blend: float) -> void:
 	_chase_cam.fov = lerpf(_chase_cam.fov, fov, blend * 0.6)
 	var slide: float = clampf(vehicle.fx.slide, -9.0, 9.0) if vehicle.fx != null and absf(_seat_yaw) < 0.3 else 0.0
 	_chase_slide = lerpf(_chase_slide, slide, blend * 0.5)
-	_chase_cam.look_at(vt.origin + Vector3.UP * 2.0 + forward * 2.0 + vt.basis.x * _chase_slide * 0.16)
+	_chase_cam.look_at(vt.origin + Vector3.UP * 2.0 * near + forward * 2.0 + vt.basis.x * _chase_slide * 0.16)
 	if vehicle.fx != null and vehicle.fx.shake > 0.001:
 		var power: float = vehicle.fx.shake * vehicle.fx.shake
 		var t: float = Time.get_ticks_msec() * 0.001

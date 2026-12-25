@@ -107,6 +107,7 @@ func _measure() -> void:
 		_center_z = a.get_center().z * s
 	obstacle_half = Vector2(_half.x, _half.z)
 	nose = _center_z + _half.z
+	cam_scale = clampf(0.34 + _half.z * 0.2, 0.62, 1.0)
 
 
 func _tune() -> void:

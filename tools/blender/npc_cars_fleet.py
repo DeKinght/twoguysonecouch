@@ -1854,7 +1854,7 @@ def rajdowka():
     k.b.side(rounded(rect(-.215, .292, .175, .362), .012), "red", .0060)
     k.side_text("NO-BRAKES OIL", -.020, .327, .34, "white", .042, d=.0075)
     k.c.patch(rect(-1, 1.070, 1, 1.30), "z", .02, 3, "red", .004)
-    k.end_text("LOST SINCE STAGE 1", 0, 1.092, .78, "white", .032, sgn=1, loft=k.c, d=.006)
+    k.end_text("LOST SINCE STAGE 1", 0, 1.096, .78, "white", .032, sgn=1, loft=k.c, d=.013)
     # wlot dachowy, anteny, skrzydło, tył
     y = k.top(0, .02, k.c)
     slab([(-.150, y + .070, .00), (.150, y + .070, .00), (.165, y + .050, .150), (-.165, y + .050, .150)], (.08, .08, .055, .055), "paint", .016)
