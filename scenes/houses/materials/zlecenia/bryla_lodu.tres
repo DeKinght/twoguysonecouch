@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "bryla_lodu"
+transparency = 1
+albedo_color = Color(0.62, 0.86, 0.97, 0.20)
+roughness = 0.05
+metallic_specular = 0.9
+rim_enabled = true
+rim = 0.6

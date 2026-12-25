@@ -558,6 +558,10 @@ MATS |= {
     "sciana_grafit": ("tynk_gladki", (.34, .36, .38), None, 0), "sciana_miod": ("tynk_gladki", (.94, .74, .36), None, 0),
     "sciana_czarna": ("tynk_gladki", (.13, .12, .16), None, 0), "sciana_sliwka": ("tynk_gladki", (.34, .16, .36), None, 0), "tk_fiolet": ("tkanina", (.42, .20, .52), None, 0),
     "guma": ("farba", (.22, .2, .19), .95, 0),
+    "mamut": ("tkanina", (.86, .54, .33), .95, 0), "mamut_ciemny": ("tkanina", (.64, .37, .24), .95, 0), "mamut_jasny": ("tkanina", (1.0, .72, .46), .95, 0), "mamut_roz": ("farba", (.93, .60, .52), .9, 0), "kosc": ("farba", (.97, .92, .78), .5, 0),
+    "szynka": ("farba", (.80, .36, .27), .45, 0), "szynka_dymiona": ("farba", (.62, .27, .15), .45, 0), "salami": ("farba", (.80, .68, .60), .85, 0),
+    "panel_lod": ("farba", (.86, .95, 1.0), .55, 0), "epoksyd": ("farba", (.56, .66, .72), .35, 0), "sufit_hala": ("farba", (.84, .90, .94), .8, 0),
+    "ryba_grzbiet": ("farba", (.20, .32, .46), .35, 0), "ryba_bok": ("farba", (.52, .66, .74), .32, 0), "ryba_brzuch": ("farba", (.90, .93, .92), .35, 0),
 }
 
 
@@ -590,6 +594,7 @@ def save_mats():
           "abazur": "cull_mode = 2\nalbedo_color = Color(0.90, 0.80, 0.64, 1)\nroughness = 0.9\nemission_enabled = true\nemission = Color(0.85, 0.55, 0.28, 1)\nemission_energy_multiplier = 0.35\n",
           "lustro": "albedo_color = Color(0.62, 0.70, 0.74, 1)\nroughness = 0.08\nmetallic = 0.35\n",
           "slad_po_obrazie": "transparency = 1\nalbedo_color = Color(1, 0.99, 0.95, 0.30)\nroughness = 0.9\n"}
+    sp["bryla_lodu"] = "transparency = 1\nalbedo_color = Color(0.62, 0.86, 0.97, 0.20)\nroughness = 0.05\nmetallic_specular = 0.9\nrim_enabled = true\nrim = 0.6\n"; sp["folia_stretch"] = "transparency = 1\nalbedo_color = Color(0.86, 0.94, 1, 0.14)\nroughness = 0.12\nmetallic_specular = 0.9\n"
     for name, body in sp.items():
         (MAT / f"{name}.tres").write_text(head + f'[resource]\nresource_name = "{name}"\n' + body, encoding="utf8", newline="\n")
     for name in ATLASES:

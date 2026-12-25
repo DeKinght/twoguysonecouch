@@ -165,6 +165,8 @@ def models(Walk, out):
     for y in (-1.38, -.60):
         F.lathe(g, (0, y, 0), (0, 1, 0), [(.187, 0), (.190, .01), (.190, .05), (.187, .06)], "@bl_czarna", 24)
     f.o = V(0, -1.12, 0); K.cell(g, f, .26, .26, "silownia", 4, .192); save(g)
+    import cold
+    g, f = new("tunczyk"); cold.tuna(g, (0, 0, 0), 1.05); save(g)                 # mrożony tuńczyk na haku, zawias w (0, 0, 0)
     g, f = new("kolo")                                           # koło fortuny, środek w (0, 0, 0), przód +Z
     P = ("@bl_czerwona", "@zolty", "@bl_niebieska", "@bl_biala", "@tk_fiolet", "@pomarancz", "@bl_mieta", "@bl_roz"); R = .42
     F.lathe(g, (0, 0, 0), (0, 0, 1), [(R, 0), (R + .025, .01), (R + .025, .03), (R, .035)], "@zloto", 32)
@@ -552,9 +554,9 @@ def more_chlodnia(d):
     n, s, e, w = (d.w(0, q) for q in "nsew")
     for W in (n, s, e, w):
         K.mural(d, W, [(flat(1.14), zig(1.35, 1.0, 2.1), "@bl_blekit"), (zig(1.75, .60, 2.1), zig(1.35, 1.0, 2.1), "@bl_biala"), (flat(1.14), zig(1.25, .55, 1.3, .5), "@bl_niebieska"), (zig(1.52, .28, 1.3, .5), zig(1.25, .55, 1.3, .5), "@bl_biala")], .065)
-    for i, x in enumerate((-4.6, -2.4)):
-        big_fish(d.g, x, 3.0, 1.2 + i * .5); F.sweep(d.g, [V(x, 3.1, 1.2 + i * .5), V(x, 3.75, 1.2 + i * .5)], .004, "@sznur", 4)
-    K.dots(d, 0, ((-4.4, -.6), (-3.3, .1), (-2.2, .8), (-1.2, 1.6)), "@bl_blekit", .24)
+    for i, x in enumerate((.95, 1.80, 2.65)):
+        d.g.toy("tunczyk", x, 2.70, 3.45, (0, 180, 8)[i], (.5, 1.3, .4), "zab_tunczyk")
+    d.g.toy("lodowy", 7.52, 1.25, -1.88, -90, (1.0, 1.5, .25)); d.g.toy("herbata", -.08, 1.15, 2.68, -90, (.5, .55, .4))
     for x in (2.2, 4.4, 6.6):                                    # lodowe girlandy w komorze
         K.icicle_row(d, (x, 3.30, -2.5), (x, 3.30, 4.1), x)
 

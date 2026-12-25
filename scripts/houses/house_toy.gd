@@ -61,6 +61,9 @@ const KINDS: Dictionary = {
 	"odbij": {"text": "Odbij kartę", "hold": 1.0, "sound": ["domy/odbij", 0.0, 14.0], "say": ["Spóźnienie: 35 lat.", "Karta odbita. Nadgodziny niepłatne, jak zawsze.", "Zegar dziękuje, Heniek."]},
 	"wajcha": {"text": "Przełóż wajchę", "hold": 1.4, "sound": ["van/handbrake_on", 2.0, 20.0], "move": ["flip", 1.7, 0.35], "say": ["Gdzieś daleko zgasło światło.", "Nic. Podejrzanie nic.", "Coś zabuczało i się obraziło.", "Wajcha była atrapą. Dobrą."]},
 	"zamiec": {"text": "Włącz zamieć", "hold": 6.0, "sound": ["domy/zamiec", 0.0, 34.0], "move": ["flip", 1.7, 0.35], "fx": "snow", "say": ["Zima zaskoczyła przeprowadzkowców.", "-18 i wiatr. Mamut się uśmiechnął.", "Prognoza: lód, a po południu lód."]},
+	"tunczyk": {"text": "Trzepnij tuńczyka", "hold": 0.8, "sound": ["wlamanie/kapec", 2.0, 24.0], "move": ["swing", 0.55, 2.8], "say": ["PLASK. Tuńczyk nie skomentował.", "Zmrożony na kość. Kości: twoje.", "38 kg. Sushi dla całej ulicy.", "Kołysze się jak szef po imieninach.", "Ryba patrzy. Ryba pamięta."]},
+	"lodowy": {"text": "Zapukaj w lód", "hold": 2.6, "sound": ["domy/krysztal", -2.0, 22.0], "wait": 0.7, "say": ["(ze środka, bardzo cicho) „Czy to już fajrant?”", "Robotnik mrugnął. Albo to pęcherzyk powietrza.", "Na identyfikatorze: „Zenek senior, zmiana nocna, 1987”.", "„Zamknijcie drzwi, bo ciągnie.”", "Lód ani drgnął. Kciuk nadal w górze."]},
+	"herbata": {"text": "Napij się herbaty", "hold": 2.4, "sound": ["emotes/gulp", 0.0, 12.0], "say": ["Ciepło wróciło do palców. Do ośmiu na pewno.", "Herbata z 1978. Mocna jak Roman.", "Trzy łyżki cukru i jedna gwoździ.", "W kubku pływał sopel. Teraz już nie."]},
 	"lody": {"text": "Nalej sobie lodów", "hold": 2.6, "sound": ["domy/lody", 0.0, 14.0], "say": ["Śmietankowe. Mróz w mózgu gratis.", "Smak: niebieski.", "Automat zrobił „pfff” i to był pistacjowy."]},
 	"chomik": {"text": "Zakręć kołowrotkiem", "hold": 1.2, "sound": ["domy/kolowrotek", -2.0, 14.0], "move": ["spin", 0.0, 3.2], "say": ["Chomik Mietek trenuje do maratonu. Zaocznie.", "Prąd w sklepie wrócił na 3 sekundy."]},
 	"rekin": {"text": "Zajrzyj do kratki", "hold": 1.6, "sound": ["sprzet/pisk_gumy", 2.0, 18.0], "move": ["slide", 0.30, 1.2], "say": ["REKIN! Gumowy. Ale serce już nie.", "Ryba, której nie ma w cenniku.", "Zębów: osiem. Strachu: dziewięć."]},
@@ -95,9 +98,11 @@ func _ready() -> void:
 		WalkinShell.dress(_visual)
 		for mi: MeshInstance3D in _visual.find_children("*", "MeshInstance3D", true, false):
 			mi.visibility_range_end = 30.0
-			if kind != "worek":
+			if not kind in ["worek", "tunczyk"]:
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if kind == "worek":
+		if kind == "tunczyk":
+			cs.position.y = -0.75
+		elif kind == "worek":
 			cs.position.y = -0.95      # zawieszony wysoko, celuje się w korpus
 		elif kind == "mobil":
 			cs.position.y = -1.6
