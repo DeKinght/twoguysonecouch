@@ -25,6 +25,8 @@ func _ready() -> void:
 	$DynamicResolution.free()
 	sun.rotation_degrees = Vector3(-42, 35, 0)
 	get_viewport().msaa_3d = Viewport.MSAA_4X
+	if OS.has_environment("BEZ_LOD"):
+		get_viewport().mesh_lod_threshold = 0.0
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(200, 200)

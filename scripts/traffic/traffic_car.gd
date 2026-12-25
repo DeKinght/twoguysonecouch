@@ -1361,6 +1361,11 @@ func set_engine_audible(on: bool) -> void:
 		_engine = null
 
 
+## Światła zaparkowanego auta (alarm).
+func flash(on: bool) -> void:
+	NpcCars.apply_paint(get_node("Model"), paint, on)
+
+
 func play_horn() -> void:
 	if _horn != null and not _horn.playing:
 		_horn.pitch_scale = 0.9 + (id % 5) * 0.05

@@ -89,7 +89,7 @@ func _current() -> Array:
 		return [6, "Gotowe! Wróćcie do Siedziby, zamknijcie bramę i drzwi, a potem zakończcie zlecenie na komputerze."]
 	var van: Van = null
 	for v: Node in get_tree().get_nodes_in_group("vehicles"):
-		if v is Van and not v is Forklift:
+		if v is Van and (v as Van).is_company_van():
 			van = v as Van
 	var loaded: int = 0
 	for it: Variant in w.target_items:

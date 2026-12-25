@@ -297,11 +297,17 @@ func _refresh_prompt() -> void:
 	var extra: String = ""
 	var to_move: bool = false
 	var player := get_parent() as Player
-	if HeistSession.live != null and HeistSession.live.work != null and HeistSession.live.work.active():
-		title = HeistSession.live.work.title()
-		extra = HeistSession.live.work.hint()
+	var work: HeistWork = HeistWork.busy(player)
+	if work != null:
+		title = work.title()
+		extra = work.hint()
 	elif player != null and player.vehicle != null:
 		pass  # w pojeździe wszystko pokazuje HudVehicle (prędkościomierz + klawisze)
+	elif player != null and player.car_pick != null and player.car_pick.aimed != null:  # zaparkowane auto na celowniku
+		title = player.car_pick.car_title()
+		extra = player.car_pick.car_note()
+		if player.car_pick.ready_to_pick():
+			key = Settings.event_text("interact")
 	elif player != null and not player.gear.prompt().is_empty():  # sprzęt z kieszeni w ręku
 		var tool: Array = player.gear.prompt()
 		key = tool[0]
@@ -447,8 +453,8 @@ func _refresh_crosshair() -> void:
 	_crosshair.progress = player.pocketing.progress() if player != null and player.pocketing != null else -1.0
 	_crosshair.zone = player.pocketing.zone() if _crosshair.progress >= 0.0 else Vector2.ZERO
 	_refresh_watch(player)
-	var work: HeistWork = HeistSession.live.work if HeistSession.live != null else null
-	if work != null and work.active():
+	var work: HeistWork = HeistWork.busy(player)
+	if work != null:
 		_crosshair.progress = work.progress
 		_crosshair.zone = work.zone
 		_crosshair.rotation = sin(work.shake * 40.0) * 0.35 * work.shake

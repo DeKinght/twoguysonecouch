@@ -103,6 +103,7 @@ func _ready() -> void:
 	if manager.is_host():
 		add_to_group("emote_watch")
 		add_to_group("horn_watch")
+		add_to_group("theft_watch")
 
 
 # --- Co wie i czuje przechodzień (host) ----------------------------------------------------------
@@ -988,6 +989,20 @@ func on_horn(van: Van) -> void:
 	m.at = van.global_position
 	m.wait = 0.4
 	_queue(ped, m, "honk", "angry", "fist" if _rng.randf() < 0.5 else "")
+	m.remark_t = 15.0
+
+
+## Ktoś dłubie przy zaparkowanym aucie albo nim odjeżdża (TrafficManager).
+func on_car_theft(at: Vector3, peer: int) -> void:
+	var ped: Pedestrian = _onlooker(at, 14.0, false)
+	if ped == null:
+		return
+	var m: Mind = mind(ped)
+	m.anger += 0.2
+	_begin(ped, m, SPEAK, peer)
+	m.at = at
+	m.wait = 0.5
+	_queue(ped, m, "car_theft", "angry" if _rng.randf() < 0.6 else "happy", "fist" if _rng.randf() < 0.4 else "")
 	m.remark_t = 15.0
 
 

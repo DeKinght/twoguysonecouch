@@ -1,6 +1,6 @@
 extends Node3D
 ## Rysuje ikony sprzętu do kieszeni (assets/ui/sprzet/<id>.png, 192 px, przezroczyste tło).
-## xvfb-run ... godot --path . res://tools/preview/gear_icons.tscn
+## xvfb-run ... godot --path . res://tools/preview/gear_icons.tscn [-- id ...]
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets/ui/sprzet"))
@@ -24,7 +24,10 @@ func _ready() -> void:
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	vp.add_child(cam)
+	var only: PackedStringArray = OS.get_cmdline_user_args()
 	for id: String in GearCatalog.ITEMS:
+		if not only.is_empty() and not id in only:
+			continue
 		var model: String = GearCatalog.info(id)["model"]
 		var m: Node3D = GearCatalog.scene(model).instantiate()
 		vp.add_child(m)

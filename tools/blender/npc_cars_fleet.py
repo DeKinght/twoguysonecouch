@@ -492,7 +492,7 @@ def terenowka():
     text("MUDDY", (.45, .425, -1.339), .2, "black", "-z", max_h=.045)
     k.boot, k.badge, k.flap = False, None, 0
     k.mudflaps()
-    k.side_text("OFF ROAD, ON MEDS", .190, .500, .47, "white", .055)
+    k.side_text("OFF ROAD, ON MEDS", .118, .500, .40, "white", .050)
     return k
 
 

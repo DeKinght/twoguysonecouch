@@ -60,11 +60,23 @@ const PALETTE: Array[Color] = [
 	Color("e77fa5"),  # róż
 ]
 
+## Jak auto nazywa się przy kradzieży (HUD).
+const LABELS: Dictionary = {
+	"sedan": "sedan „Bez grosza”", "kombi": "kombi z drewnem", "hatchback": "hot hatch z ambicjami", "garbus": "garbus na kluczyk", "suv": "SUV pod szkołę",
+	"terenowka": "terenówka po lekach", "coupe": "coupé kryzysu wieku średniego", "supersport": "Testosterona V12", "muscle": "muscle car po rozwodzie",
+	"pickup": "pickup na kredyt", "minivan": "minivan, pięcioro dzieci", "kabriolet": "kabriolet z kołem ratunkowym", "gruz": "gruz, chodzi", "dostawczak": "van hydraulika",
+	"taxi": "taksówka „Trasa widokowa”", "maluch": "pizzowóz", "kamper": "ogórek pokoju", "elektryk": "stalowy trójkąt", "hotrod": "hot rod dziadka", "rajdowka": "rajdówka bez pilota",
+}
+
 static var _material: ShaderMaterial
 
 
 static func names() -> Array:
 	return CARS.keys()
+
+
+static func label(index: int) -> String:
+	return String(LABELS.get(names()[index], names()[index])) if index >= 0 and index < CARS.size() else "auto"
 
 
 static func is_police(scene: PackedScene) -> bool:

@@ -11,7 +11,7 @@ const HOOKS_Y: Array[float] = [0.68, 1.33]
 ## Na wystawie mniejsze niż naprawdę, bo inaczej nie wchodzą między półki.
 const SHRINK: Dictionary = {"golf": 0.47, "magnetofon": 0.8, "suchy_lod": 0.9}
 ## Drobiazgi, które można powiesić na haku.
-const HANG: Array[String] = ["tasma", "rekawice", "pasy", "megafon", "kask", "pistolet", "aparat", "hak", "kaczka", "petarda", "poduszka"]
+const HANG: Array[String] = ["tasma", "rekawice", "pasy", "megafon", "kask", "pistolet", "aparat", "hak", "kaczka", "petarda", "poduszka", "wytrych"]
 ## Duże: na podłogę albo na ścianę (i jak je obrócić, żeby stały).
 const ON_FLOOR: Dictionary = {"kanapa": Vector3.ZERO, "winda": Vector3.ZERO, "wozek": Vector3.ZERO}
 const ON_WALL: Dictionary = {"trampolina": Vector3(PI / 2, 0, 0), "rampa": Vector3.ZERO, "deska": Vector3(PI / 2, 0, 0)}

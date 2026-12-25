@@ -255,6 +255,10 @@ func hides_occupants() -> bool:
 	return false
 
 
+func is_company_van() -> bool:
+	return false
+
+
 func _corner_steer(_speed: float) -> float:
 	return PI
 

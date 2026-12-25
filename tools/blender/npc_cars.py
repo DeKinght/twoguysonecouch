@@ -1043,9 +1043,9 @@ class Car:
         if b.slot != "paint" and slot == "paint":
             slot, cup = b.slot, "trim"
         y1 = y1 or self.belt + .02
-        t = max(.004, w * 2.2)
+        top_r = max(.004, w * 2.2)
         for za, zb in spans:
-            poly = rounded([(za, y0), (zb, y0), (zb + lean, y1), (za + lean, y1)], [r, r, t, t])
+            poly = rounded([(za, y0), (zb, y0), (zb + lean, y1), (za + lean, y1)], [r, r, top_r, top_r])
             b.side(grown(poly, w), "seam", d, hole=grown(poly, -w))
             if not handles:
                 continue

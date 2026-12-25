@@ -5,9 +5,14 @@ extends Node3D
 var bad: int = 0
 
 
+## Bez miasta: auta pytają go tylko o klakson i o hosta.
+class NoCity extends TrafficManager:
+	func _ready() -> void:
+		set_physics_process(false)
+
+
 func _ready() -> void:
-	var manager := TrafficManager.new()          # auta pytają go tylko o klakson i o hosta
-	manager.process_mode = Node.PROCESS_MODE_DISABLED
+	var manager := NoCity.new()
 	add_child(manager)
 	for n: String in NpcCars.names():
 		var scene: PackedScene = NpcCars.load_scene(n)
