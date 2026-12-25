@@ -499,6 +499,9 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 			it["required"] = true
 			it["floor_to"] = 0
 			count += 1
+	var holds: Dictionary = {}                 # sloty, na których coś ma stać: nie dla mebli z czymś na stałe na blacie
+	for s: Dictionary in d_slots:
+		holds[s["support"]] = true
 	for pass_i in (0 if dest["scrap"] else 2):  # drugi przebieg: rzeczy na innych rzeczach (ich podstawa już przydzielona)
 		for it: Dictionary in order:
 			if count >= target or it["required"]:
@@ -510,6 +513,8 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 				if ItemCatalog.family(s["kind"]) != ItemCatalog.family(it["kind"]) or taken.has(s["path"]):
 					continue
 				if s["support"] != "" and not taken.has(s["support"]):
+					continue
+				if holds.has(s["path"]) and ItemCatalog.flag(it["kind"], "no_top"):
 					continue
 				var only: PackedStringArray = s["only"]
 				if same and not only.is_empty() and not it["model"] in only:

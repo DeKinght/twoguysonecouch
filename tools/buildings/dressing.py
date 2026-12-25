@@ -634,7 +634,7 @@ def more_willa(d):
 
 def more_mikro(d):
     c = d.w(1, "n"); K.mural(d, c, [(flat(1.20), flat(1.26), "@bl_czarna"), (flat(1.32), wave(1.40, .04, .3), "@bl_mieta")]); K.bulbs(d, (-8.5, 3.38, .5), (-2.4, 3.38, .5), .12, .4); K.bulbs(d, (-2.4, 3.38, .5), (3.5, 3.38, .5), .12, .4)
-    K.mural(d, d.w(0, "e"), [(flat(0), zig(.5, .9, 1.2), "@zolty")]); K.mural(d, d.w(2, "w"), [(flat(0), wave(.8, .15, .5), "@bl_mieta"), (wave(.8, .15, .5), wave(.86, .15, .5), "@bl_biala")])
+    K.mural(d, d.w(0, "e"), [(flat(0), zig(.5, .9, 1.2), "@zolty")]); K.mural(d, d.w(2, "w"), [(flat(0), wave(.8, .15, .5), "@tk_musztarda"), (wave(.8, .15, .5), wave(.86, .15, .5), "@bl_biala")])
 
 
 def more_stairs(d, ys, atlas):

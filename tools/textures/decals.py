@@ -451,6 +451,75 @@ MICRO = [
     lambda: plate("FUSE BOX", "kettle OR lights", (150, 36, 34, 255)),
     lambda: banner([(200, "SALES OFFICE", 58, "hud", None), (310, "enter one at a time", 60, "handwriting", YEL)], INKD),
 ]
+
+def beach():
+    """Widok za dolara: plaża na rolecie, z zagiętym rogiem i plamą po kawie."""
+    im, d = sheet((126, 206, 226, 255), (4, 4, 508, 508))
+    for i in range(9):
+        R(d, 4, 4 + i * 26, 508, 32 + i * 26, (112 + i * 12, 200 + i * 4, 228, 255))
+    E(d, 392, 104, 50, 50, (255, 226, 120, 255)); E(d, 392, 104, 40, 40, (255, 240, 170, 255))
+    for x, y, k in ((110, 82, 1.0), (240, 132, .7)):
+        for a, b, r in ((-44, 8, 24), (-14, -8, 32), (24, 0, 28), (52, 10, 18)):
+            E(d, x + a * k, y + b * k, r * k, r * k * .8, (250, 252, 250, 255))
+    R(d, 4, 236, 508, 340, (38, 142, 178, 255))
+    for i in range(5):
+        LN(d, [(4 + j * 24, 256 + i * 17 + 5 * math.sin(j * 1.3 + i)) for j in range(22)], (104, 198, 214, 255), 3)
+    PG(d, [(4, 344), (120, 326), (260, 340), (400, 322), (508, 336), (508, 508), (4, 508)], (244, 212, 148, 255))
+    LN(d, [(4, 342), (120, 324), (260, 338), (400, 320), (508, 334)], (252, 250, 240, 255), 9)
+    LN(d, [(96, 470), (106, 390), (128, 310), (164, 236)], (140, 92, 52, 255), 17)
+    for a in range(7):
+        t = -2.9 + a * .52; q = [(164 + 104 * f * math.cos(t), 236 + 104 * f * math.sin(t) + 58 * f * f) for f in (0, .35, .7, 1)]
+        LN(d, q, (44, 124, 70, 255), 17); LN(d, q, (78, 164, 84, 255), 6)
+    PG(d, [(292, 356), (366, 314), (440, 356)], (222, 66, 56, 255)); PG(d, [(340, 356), (366, 314), (392, 356)], CREAM); LN(d, [(366, 314), (366, 440)], (240, 240, 236, 255), 6)
+    PG(d, [(300, 440), (420, 418), (446, 434), (326, 458)], (62, 128, 190, 255))
+    d.arc([330 * K, 392 * K, 470 * K, 500 * K], 20, 330, fill=(150, 96, 48, 90), width=7 * K)
+    PG(d, [(508, 4), (438, 4), (508, 74)], (232, 226, 210, 255)); LN(d, [(438, 4), (508, 74)], (150, 140, 120, 255), 4)
+    return im
+
+
+def tenant():
+    """Lokator miesiąca: złota rybka."""
+    im = notice("TENANT", ["", "", "", ("of the month: Gary", 48), ("pays on time. has gills.", 40)], (58, 92, 78, 255), 71); d = ImageDraw.Draw(im)
+    R(d, 156, 142, 356, 322, (150, 208, 220, 255), 14); E(d, 246, 234, 56, 38, (240, 136, 40, 255)); PG(d, [(292, 234), (338, 196), (330, 234), (338, 272)], (226, 104, 30, 255)); PG(d, [(236, 200), (276, 172), (270, 206)], (226, 104, 30, 255))
+    E(d, 216, 224, 13, 13, CREAM); E(d, 213, 225, 6, 6, INKD); LN(d, [(200, 246), (212, 252), (224, 248)], INKD, 4); R(d, 226, 266, 268, 280, (178, 40, 40, 255), 4)
+    return im
+
+
+def rent():
+    im, d = sheet((250, 250, 246, 255), (14, 30, 498, 482))
+    text(d, (256, 72), "RENT vs. SPACE", font("hud", 50), INKD); LN(d, [(60, 120), (60, 420), (460, 420)], INKD, 8)
+    LN(d, [(70, 398), (160, 372), (240, 316), (330, 214), (436, 130)], (200, 50, 46, 255), 16); PG(d, [(456, 108), (450, 158), (412, 130)], (200, 50, 46, 255))
+    LN(d, [(70, 150), (170, 190), (260, 292), (350, 372), (440, 408)], (58, 122, 176, 255), 16)
+    text(d, (290, 160), "rent", font("handwriting", 56), (200, 50, 46, 255)); text(d, (150, 262), "you", font("handwriting", 56), (58, 122, 176, 255)); text(d, (256, 452), "source: your wallet", font("handwriting", 38), INKD)
+    return im
+
+
+def tape(t, sub):
+    """Napis z szablonu na podłodze (samo tło jest przezroczyste)."""
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    text(d, (256, 210), t, font("hud", 120), CREAM, w=480); text(d, (256, 318), sub, font("hud", 62), CREAM, w=440)
+    return im
+
+
+MICRO2 = [
+    lambda: banner([(176, "GYM", 150, "hud", YEL), (290, "1 member at a time", 50, "hud", None), (360, "no breathing during sets", 42, "handwriting", None)], INKD),
+    lambda: banner([(176, "LIBRARY", 110, "hud", INKD), (280, "all our book", 56, "hud", (150, 38, 34, 255)), (356, "(yes, book)", 50, "handwriting", INKD)], (240, 214, 150, 255)),
+    lambda: banner([(176, "CO-WORKING", 88, "hud", None), (280, "desk for 1 elbow", 52, "hud", YEL), (356, "wi-fi: ask your parents", 42, "handwriting", None)], (44, 98, 118, 255)),
+    lambda: banner([(176, "LAUNDRY", 110, "hud", None), (280, "look up", 64, "hud", YEL), (356, "not our fault if it drips", 42, "handwriting", None)], (66, 106, 160, 255)),
+    lambda: banner([(176, "BIKE ROOM", 96, "hud", INKD), (280, "look up again", 56, "hud", (150, 38, 34, 255)), (356, "bring a ladder", 50, "handwriting", INKD)], YEL),
+    lambda: banner([(172, "CAPSULE DELUXE", 74, "hud", YEL), (262, "21 sq ft from $1,900", 48, "hud", None), (346, "like a coffin, but with bills", 44, "handwriting", None)], INKD),
+    lambda: banner([(190, "VIEW $1", 124, "hud", INKD), (310, "per minute. sky is extra", 46, "handwriting", (150, 38, 34, 255))], (130, 208, 226, 255)),
+    beach,
+    lambda: plate("PRIVATE BEACH", "2 sq ft. no running", (196, 116, 40, 255)),
+    lambda: banner([(178, "FOR RENT", 104, "hud", None), (282, "smells like Kevin", 52, "hud", YEL), (356, "Kevin not included", 48, "handwriting", None)], (176, 40, 40, 255)),
+    lambda: notice("SHHH!", ["I'm in a", "very important", "meeting.", ("(asleep)", 58)], (92, 66, 140, 255), 73),
+    lambda: notice("NO GUESTS", ["Also no pets,", "no cooking,", "no dreams", "over 5 ft long."], INKD, 74, 58),
+    lambda: tape("BALLROOM", "max. 1/2 couple"),
+    lambda: tape("BEDROOM", "see also: kitchen"),
+    tenant,
+    rent,
+]
+
 def growth():
     """Wykres wzrostu, tylko w drugą stronę."""
     im, d = sheet((250, 250, 246, 255), (14, 30, 498, 482))
@@ -943,7 +1012,7 @@ GEAR = [
     lambda: banner([(200, "BEFORE", 118, "hud", INKD), (318, "& AFTER", 100, "hud", RED), (388, "it was already scratched!", 40, "handwriting", INKD)], CREAM),
     lambda: banner([(174, "1 PERSON", 88, "hud", None), (268, "or", 54, "handwriting", None), (350, "1 COUCH", 88, "hud", YEL)], (38, 96, 150, 255)),
 ]
-SHEETS = {"sprzet": (GEAR, "sprzet"), "dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "port2": (PORT2, "port2"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+SHEETS = {"mikro2": (MICRO2, "mikro2"), "sprzet": (GEAR, "sprzet"), "dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "port2": (PORT2, "port2"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def main():

@@ -17,7 +17,9 @@ func _ready() -> void:
 				await _run(JobCatalog.for_crew(offer, 2), w)
 		if left <= 0:
 			break
-	if left > 0:
+	if left > 0 and bool(((load("res://scenes/houses" + want) as PackedScene).instantiate() as JobHouse).scrapyard):
+		print("OK   złomowisko: tylko cel wywozu, nic stąd nie odbieramy")
+	elif left > 0:
 		print("ŹLE  zabrakło ofert: ", left)
 		bad += 1
 	print("%s: %s" % [args[0], "OK" if bad == 0 else "BŁĘDY: %d" % bad])

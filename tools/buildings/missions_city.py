@@ -5,8 +5,10 @@ import random
 import numpy as np
 
 import fittings as F
+import micro as U
 from geo import Facade, V
 from missions import OUT, RES, SCN, R4, door_ramp, hood, kitchen, leaf_base, lever, mirror, curtain_rod, panels, thresholds, toilet
+from rek import rek
 from walkin import T, Walk
 
 
@@ -529,19 +531,107 @@ def mikro():
     g.write(f"{OUT}/mikro.glb")
     g.mission = {"mission_title": "Mikroapartament 9 m²", "mission_pay": 1.15, "mission_time": 1.0, "district": 1,
                  "mission_text": "Dziewięć metrów, w tym kuchnia, łazienka i salon. Wszystko musi wejść do środka. Korytarz się nie liczy, sąsiad już sprawdzał."}
-    g.scene(f"{SCN}/mikro.tscn", RES + "mikro.glb", "mikroapartamenty", (0, 3, 1, 9), 15.6, weight=1.0)
+    extra = [f'[node name="Lokator{i}" type="Node3D" parent="Shell" unique_id={71570001 + i}]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, {-1.10 - U.COLS[0]:g}, {.15 + v - U.HH + .115:g}, {1.04 + .24:g})\nscript = ExtResource("lokator")\nkey = {i * 7 + 3}\n' for i, v in enumerate(U.ROWS)]
+    g.scene(f"{SCN}/mikro.tscn", RES + "mikro.glb", "mikroapartamenty", (0, 3, 1, 9), 15.6, weight=1.0, extra=extra, scripts={"lokator": "res://scripts/houses/sleeping_tenant.gd"})
+
+
+def micro_corridor(g, y, c, X0, e, zn, zs):
+    """Udogodnienia: kapsuły, siłownia, biblioteka, co-working, pralnia i rowerownia pod sufitem, widok za dolara i prywatna plaża."""
+    M = "res://assets/models/meble/"; N_ = "res://nowe_assety/"; W = lambda x: Facade(g, V(x, y, zn), V(0, 0, 1), 1, 0, 3, "@bl_biala")
+    f = Facade(g, V(-1.10, y, zs), V(0, 0, -1), 1, 0, 3, "@bl_biala")
+    with rek(g, "kapsuly") as q:
+        U.capsules(q, Facade(q, f.o, f.n, 1, 0, 3, "@bl_biala"), (("@bl_niebieska", "@tk_musztarda", "@bl_mieta", "@bl_czerwona"), ("@bl_roz", "@bl_mieta", "@tk_fiolet", "@bl_blekit")))
+    lo, hi = U.ROWS; C = U.COLS; at = lambda u, v, d: f.P(u, v, d); bed = lambda v: v - U.HH + .115
+    for v in U.ROWS:                                           # listwa światła w każdej kapsule
+        for i, u in enumerate(C):
+            F.rb(f, u - .16, u + .16, v + U.HH - .020, v + U.HH - .006, -.62, -.56, ("@klosz", "@neon_zolty", "@klosz", "@klosz")[i] if v == lo else ("@klosz", "@neon", "@neon_fiolet", "@klosz")[i], .004)
+    # dół: 0 śpi lokator, 1 domowe biuro, 2 złota rybka, 3 zapchana kartonami; góra: 0 śpi, 1 dżungla pod lampą, 2 zasłonka, 3 do wynajęcia
+    pr = lambda n, sc, u, v, d, yaw, k: (lambda p: g.prop(n, sc, p[0], p[1], p[2], yaw, k, False))(at(u, v, d))
+    pr("KapsLaptop", N_ + "laptop_open.glb", C[1] + .02, bed(lo), -.34, 180, .42); pr("KapsLampka", N_ + "table_lamp.glb", C[1] - .29, bed(lo), -.52, 200, .42); pr("KapsGazety", M + "gazety.glb", C[1] + .26, bed(lo), -.72, 160, .8); pr("KapsKawa", N_ + "coffee_machine.glb", C[1] - .22, bed(lo), -.95, 180, .38)
+    pr("KapsRybka", M + "akwarium_kula.glb", C[2] - .02, bed(lo) + .02, -.42, 180, 1.05); pr("KapsTv", N_ + "tv_vintage.glb", C[2] + .16, bed(lo), -1.16, 190, .62); pr("KapsMis", M + "lup_teddy.glb", C[2] - .30, bed(lo), -.34, 200, 1.15)
+    for i, (u, v, d, yw, k, sc) in enumerate(((-.17, 0, -.36, 4, .46, "box_taped"), (.24, 0, -.34, -9, .38, "box_taped"), (-.16, .40, -.40, 13, .42, "box_open"), (.23, .33, -.38, -6, .44, "pizza_boxes"), (.02, 0, -.92, 20, .62, "box_taped"))):
+        pr(f"KapsKarton{i}", N_ + sc + ".glb", C[3] + u, bed(lo) + v, d, 180 + yw, k)
+    pr("KapsRadio", N_ + "radio_retro.glb", C[3] + .24, bed(lo) + .53, -.36, 172, .22)
+    for i, (u, d, yw, k, sc) in enumerate(((-.24, -.34, 0, .50, "plant_monstera"), (.02, -.30, 40, .34, "plant_succulent"), (.26, -.36, 90, .48, "plant_fern"), (-.10, -.80, 60, .62, "plant_cactus"), (.22, -.90, 10, .60, "plant_monstera"))):
+        pr(f"KapsRoslina{i}", N_ + sc + ".glb", C[1] + u, bed(hi), d, yw, k)
+    with rek(g, "kapsuly_zaslona") as q:
+        fq = Facade(q, f.o, f.n, 1, 0, 3, "@bl_biala"); K_ = U.K; K_.tube(q, [fq.P(C[2] - .41, hi + .385, -.040), fq.P(C[2] + .41, hi + .385, -.040)], .008, "chrom", 9, 2); U.curtain(q, fq, C[2] - .395, C[2] + .395, hi - .345, hi + .39, "tk_fiolet", -.034, .013, 9)
+        for i, u in enumerate((-.085, .085)):                  # zza zasłonki wystają kapcie
+            U.slipper(q, fq.P(C[2] + u, hi - .335, -.085), f.n * math.cos(u * 3) + f.u * math.sin(u * 3), "tk_pudr")
+    for i, (r_, k) in enumerate(((0, 0), (0, 1), (0, 2), (0, 3), (1, 0), (1, 1), (1, 3))):   # klapy z pleksi
+        u, v = C[k], U.ROWS[r_]; H = U.loop(U.HW - .004, U.HH - .004, U.R_); g.poly([f.P(u + a, v + b, -.035) for a, b in H], "@szyba", f.n)
+        F.rb(f, u + .27, u + .35, v - .018, v + .018, -.034, .012, "@chrom", .006)
+    g.decal_on(f, C[2] + .24, hi - .26, .30, .30, 10, -.04, -.004, "mikro2"); g.decal_on(f, C[3], hi - .20, .52, .52, 9, .03, .006, "mikro2");
+    fs = Facade(g, V(1.44, y, zs), V(0, 0, -1), 1, 0, 3, "@bl_czarna"); g.decal_on(fs, 0, 1.28, .62, .62, 5, .0, .008, "mikro2"); g.decal_on(fs, .02, .86, .34, .34, 14, .03, .008, "mikro2")
+    g.lamps.append(("LampaKapsuly", -.6, y + hi + .2, zs + .75, .55, 1.6, (1, .55, .75))); g.lamps.append(("LampaKapsuly2", -2.1, y + lo + .2, zs + .8, .45, 1.5, (1, .85, .6)))
+    g.toy("lokator", *f.P(C[0], hi, .03), 180, (.86, .92, .10)); g.toy("lokator", *f.P(C[0], lo, .03), 180, (.86, .92, .10)); g.toy("rybka", *f.P(C[2], lo, .03), 180, (.86, .92, .10)); g.toy("kapcie", *f.P(C[2], hi, .05), 180, (.86, .92, .12))
+    # siłownia na zachodnim końcu
+    fg = Facade(g, V(X0, y, (zn + zs) / 2), V(1, 0, 0), 1, 0, 3, "@bl_czarna")
+    with rek(g, "mikro_silownia") as q:
+        U.gym(q, Facade(q, fg.o, fg.n, 1, 0, 3, "@bl_czarna"))
+    g.decal_on(fg, 0, 1.42, .82, .82, 0, 0, .008, "mikro2"); F.rb(fg, -.36, .36, .56, 1.44, 0, .022, "@bl_czarna", .008); fg.quad(-.33, .33, .59, 1.41, .023, "@lustro")
+    p = fg.P(.14, .034, .24); g.prop("SilowniaKettle", M + "kettlebell.glb", *p, 90, .80, False); p = fg.P(-.24, .034, .22); g.prop("SilowniaHantel", M + "karma_dla_psa.glb", *p, 80, .48, False)
+    g.toy("silka", *fg.P(.12, .22, .24), 90, (.36, .42, .36))
+    # biblioteka i co-working
+    with rek(g, "mikro_biblioteka") as q:
+        U.library(q, Facade(q, V(-5.38, y + 1.12, zn), V(0, 0, 1), 1, 0, 3, "@bl_biala"))
+    g.decal_on(W(-5.38), 0, 1.50, .58, .58, 1, -.015, .008, "mikro2"); g.toy("ksiazka", -5.38, y + 1.25, zn + .10, 0, (.60, .34, .20))
+    with rek(g, "mikro_coworking") as q:
+        U.coworking(q, Facade(q, V(-7.62, y + 1.00, zn), V(0, 0, 1), 1, 0, 3, "@bl_biala"))
+    g.prop("CoworkLaptop", N_ + "laptop_open.glb", -7.58, y + 1.032, zn + .115, 0, .30, False); g.decal_on(W(-7.62), 0, 1.36, .58, .58, 2, .015, .008, "mikro2")
+    # pralnia i rowerownia: pod sufitem, bo gdzie
+    with rek(g, "mikro_pranie") as q:
+        U.laundry(q, -5.55, -3.62, (zn + zs) / 2, y + 2.92)
+    g.decal_on(W(-3.38), 0, 1.46, .62, .62, 3, .02, .008, "mikro2")
+    with rek(g, "mikro_rower") as q:
+        U.bike_rack(q, Facade(q, V(.10, y + 2.40, zn), V(0, 0, 1), 1, 0, 3, "@bl_czarna"), .92)
+    g.prop("RowerSufit", M + "rower_skladany.glb", .10, y + 2.415, zn + .36, 90, .86, False); g.decal_on(W(.30), 0, 1.36, .62, .62, 4, -.02, .008, "mikro2"); g.decal_on(W(-1.50), 0, 1.33, .50, .50, 11, .02, .008, "mikro2"); g.decal_on(W(-1.98), 0, 1.36, .42, .42, 15, -.03, .008, "mikro2")
+    # wschodni koniec: okno z widokiem i plaża
+    fe = Facade(g, V(e, y, (zn + zs) / 2 - .10), V(-1, 0, 0), 1, 0, 3, "@bl_biala"); g.decal_on(fe, 0, .985, .80, .97, 7, 0, .012, "mikro2")
+    with rek(g, "mikro_widok") as q:
+        U.toll_view(q, Facade(q, fe.o, fe.n, 1, 0, 3, "@bl_biala"))
+    g.decal_on(fe, 0, 2.02, .66, .66, 6, 0, .008, "mikro2"); g.toy("widok", *fe.P(.0, 1.45, .06), -90, (.95, 1.1, .16))
+    with rek(g, "mikro_plaza") as q:
+        U.beach_box(q, e - .42, e - .02, zn + .05, zs - .05, y)
+    g.decal_on(Facade(g, V(e - .42, y, fe.o[2]), V(-1, 0, 0), 1, 0, 3, "@drewno_jasne"), 0, -.050, .235, .235, 8, 0, .006, "mikro2")
+
+
+def micro_flat(g, y, X0, X1, Z1, zn):
+    """Klitka: zasłona prysznica, toster pod prysznicem, ociekacz, lustro, strefy z taśmy na podłodze."""
+    f = Facade(g, V(X1 - .84, y, Z1 - .42), V(-1, 0, 0), 1, 0, 3, "@bl_biala")
+    with rek(g, "mikro_zaslona") as q:
+        U.curtain(q, Facade(q, f.o, f.n, 1, 0, 3, "@bl_biala"), -.06, .41, .13, 2.03, "tk_musztarda", 0, .034, 6, .12)
+    with rek(g, "mikro_prysznic") as q:
+        U.shower_stuff(q, Facade(q, V(X1, y + 1.18, Z1 - .46), V(-1, 0, 0), 1, 0, 3, "@bl_biala"))
+    with rek(g, "mikro_ociekacz") as q:
+        U.dish_rack(q, Facade(q, V(X0 + .40, y + 1.52, Z1), V(0, 0, -1), 1, 0, 3, "@bl_biala"))
+    fm = Facade(g, V(X1, y + 1.30, 2.02), V(-1, 0, 0), 1, 0, 3, "@bl_biala")
+    with rek(g, "mikro_szafka") as q:
+        U.cabinet(q, Facade(q, fm.o, fm.n, 1, 0, 3, "@bl_biala"))
+    F.rb(fm, -.18, .165, .03, .47, .113, .118, "@lustro", .003)
+    S = lambda x, z, w, cell, t=0.0: g.poly([V(x + a * math.cos(t) - b * math.sin(t), y + .004, z + a * math.sin(t) + b * math.cos(t)) for a, b in ((-w / 2, w / 2), (w / 2, w / 2), (w / 2, -w / 2), (-w / 2, -w / 2))], "@mikro2", V(0, 1, 0),
+                                              uv2=[(cell % 4 / 4 + i / 4, (cell // 4 + j) / 4) for i, j in ((0, 1), (1, 1), (1, 0), (0, 0))])
+    for a, b, p, q in ((X0 + .98, X0 + 1.01, zn + .85, Z1 - .85), (X0 + 1.01, X1 - .05, Z1 - .98, Z1 - .95)):      # taśma: tu kończy się sypialnia, tu zaczyna SPA
+        n = max(1, round(max(b - a, q - p) / .22))
+        for i in range(n):
+            if b - a > q - p:
+                g.box(a + (b - a) * i / n, a + (b - a) * (i + .62) / n, y, y + .003, p, q, "@bl_biala", "d")
+            else:
+                g.box(a, b, y, y + .003, p + (q - p) * i / n, p + (q - p) * (i + .62) / n, "@bl_biala", "d")
+    S(X1 - .72, zn + .62, .62, 12, .04)
 
 
 def micro_inside(g, x0, z0, z1, y, c):
     X0, Z0, Z1 = x0 + T, z0 + T, z1 - T                     # -8.67, -2.57, 4.17
     h, ux, k0, k1 = .06, -5.67, -.10, 1.10                   # klitka do ux, korytarz k0..k1
     e = 3.70                                                 # koniec korytarza
-    # wejście do hallu, hall i korytarz
+    # wejście do hallu, hall i korytarz; w ścianie korytarza wnęka na kapsuły
+    g.arch("z", k1, -3.17, .97, y, y + 2.43, slot="@bl_czarna")
     g.arch("z", k0, 1.05, 2.75, y, y + 2.45, slot="@bl_czarna")
     g.inner_door("DrzwiKlitka", "z", k1, -6.42, y, w=1.10, h=2.1, hinge=1, swing=1, leaf="drzwi_nowoczesne", slot="@bl_czarna")
     g.room(R4(.30, 3.60, Z0, k0 - h), y, c, "@sciana_grafit", "@plytki_szare")
     g.room(R4(X0, e, k0 + h, k1 - h), y, c, "@sciana_biala", "@wykladzina", lower=(1.10, "@sciana_miod"))
-    g.room(R4(X0, ux, k1 + h, Z1), y, c, "@sciana_biala", "@podloga_panele")
+    g.room(R4(X0, ux, k1 + h, Z1), y, c, "@sciana_mieta", "@podloga_panele")
     thresholds(g)
     g.slab(x0 + .05, e + .1, y - .2, y, z0 + .05, z1 - .05, name="Podloga"); g.slab(x0 + .05, e + .1, c, c + .1, z0 + .05, z1 - .05, name="Sufit")
     # hall: skrzynki, plan, ławka z hulajnogą, kącik "co-working"
@@ -553,13 +643,14 @@ def micro_inside(g, x0, z0, z1, y, c):
     g.boxes.append(("Lawka", 3.18, 3.60, y, y + .46, -2.05, -.65))
     g.decal("z", k0 - h, -1, .68, y + 1.35, .50, .50, 9, .02, .006, "mikro"); g.decal("z", k0 - h, -1, 3.18, y + 1.40, .50, .50, 13, -.02, .006, "mikro")
     # korytarz: zamknięte klitki, liczniki, ogłoszenia, kinkiety
-    for i, x in enumerate((-4.35, -2.15, .05, 2.45)):
-        modern_door(g, Facade(g, V(x, y, k1 - h), V(0, 0, -1), 1, 0, 3, "@drewno_jasne"), 3 - i, i)
+    for x, cell_, i in ((-4.35, 3, 0), (2.45, 0, 3)):
+        modern_door(g, Facade(g, V(x, y, k1 - h), V(0, 0, -1), 1, 0, 3, "@drewno_jasne"), cell_, i)
     fz = Facade(g, V(-6.42, y, k1 - h), V(0, 0, -1), 1, 0, 3, "@drewno_jasne")
     g.decal_on(fz, fz.u[0] * .72, 1.42, .30, .30, 4, 0, .008, "mikro")
     D = lambda x, v, w, cell, t=0.0: g.decal("z", k0 + h, 1, x, y + v, w, w, cell, t, .006, "mikro")
-    D(-7.6, 1.35, .60, 6, .02); D(-5.4, 1.32, .46, 12, -.03); D(-3.1, 1.35, .60, 8, .04); D(-.9, 1.34, .46, 10, .02); D(-6.55, 1.48, .34, 14)
-    for x in (-4.2, -2.0, .4):                                # rząd liczników
+    D(-6.72, 1.30, .60, 6, .02); D(-2.55, 1.35, .60, 8, .04); D(-.42, 1.34, .46, 10, .02); D(-6.02, 1.42, .34, 14)
+    micro_corridor(g, y, c, X0, e, k0 + h, k1 - h)
+    for x in (-4.72, -4.38, -4.04):                           # liczniki, każdy na swój czajnik
         f = Facade(g, V(x, y, k0 + h), V(0, 0, 1), 1, 0, 3, "@bl_biala")
         F.rb(f, -.13, .13, 1.45, 1.80, 0, .06, "@bl_biala", .010); F.rb(f, -.09, .09, 1.62, 1.75, .056, .064, "@ekran", .004); F.rb(f, -.02, .02, 1.50, 1.56, .056, .066, "@bl_czerwona", .003)
         F.sweep(g, [f.P(0, 1.80, .02), f.P(0, c - y, .02)], .010, "@bl_czarna", 8)
@@ -574,16 +665,13 @@ def micro_inside(g, x0, z0, z1, y, c):
     F.lathe(g, (X1 - .10, y + 2.18, Z1 - .30), (0, -1, 0), [(.012, 0), (.020, .02), (.085, .05), (.085, .062), (0, .062)], "@chrom", 22)
     F.rb(Facade(g, V(X1 - .10, y, Z1), V(0, 0, -1), 1, 0, 3, "@chrom"), -.09, .09, 1.05, 1.11, 0, .06, "@chrom", .012)
     F.sweep(g, [V(X1 - .84, y + 2.05, Z1), V(X1 - .84, y + 2.05, Z1 - .84), V(X1, y + 2.05, Z1 - .84)], .012, "@chrom", 10)
-    pts = [(X1 - .84 + (.018 if i % 2 else -.018), Z1 - .02 - i * .032) for i in range(14)]                        # zebrana zasłonka
-    for (xa, za), (xb, zb) in zip(pts, pts[1:]):
-        for q in (1, -1):
-            g.poly([V(xa, y + .14, za), V(xb, y + .14, zb), V(xb, y + 2.03, zb), V(xa, y + 2.03, za)], "@tk_musztarda", V(q, 0, 0))
+    micro_flat(g, y, X0, X1, Z1, k1 + h)
     # półka pod sufitem, na wszystko, co się nie zmieściło
     g.soft_hexa([[[V(a, y + b, d) for d in (k1 + h, k1 + h + .42)] for b in (2.42, 2.46)] for a in (X0, ux)], "@drewno_jasne", b=.006)
     g.boxes.append(("Pawlacz", X0, ux, y + 2.42, y + 2.46, k1 + h, k1 + h + .42))
     for x in (X0 + .3, X0 + 1.5, ux - .3):
         g.box(x - .012, x + .012, y + 2.20, y + 2.42, k1 + h, k1 + h + .30, "@bl_czarna")
-    g.radiator("x", ux, -1, 2.45, y, .7)
+    g.radiator("x", ux, -1, 2.62, y, .7)
     for a in (("LampaHall", 1.95, -1.35, 1.3, 4.6, "wisz"), ("LampaKorytarz1", -6.6, .5, .8, 3.2, "klosz"), ("LampaKorytarz2", -3.4, .5, .8, 3.2, "klosz"), ("LampaKorytarz3", -.2, .5, .8, 3.2, "klosz"), ("LampaKorytarz4", 3.0, .5, .8, 3.2, "klosz"), ("LampaKlitka", -7.17, 2.55, 1.4, 4.4, "wisz")):
         g.light(a[0], a[1], c, a[2], a[3], a[4], (1, .92, .78), a[5])
     g.switch("x", ux, -1, 1.55, y); g.switch("x", .30, 1, -.42, y); g.switch("z", k0 + h, 1, .78, y)
@@ -600,7 +688,7 @@ def micro_inside(g, x0, z0, z1, y, c):
     q("Walizka", "m_walizka", -8.15, y + 2.46, k1 + h + .20, 0)
     q("Karton1", "pudlo", -7.35, y + 2.46, k1 + h + .21, 0, only=("box_taped",))
     q("Mikrofalowka", "m_mikrofalowka", X0 + .35, y + .94, Z1 - .30, 180)
-    q("Kartony2", "pudlo", 2.75, y, -.55, 0, only=("box_taped",)); q("Kartony3", "pudlo", 2.75, y, -.55, 0, "Kartony2", only=("box_taped",))
+    q("Kartony2", "pudlo", 2.95, y, -.62, 0, only=("box_taped",)); q("Kartony3", "pudlo", 2.95, y, -.62, 0, "Kartony2", only=("box_taped",))
     g.zones = [(X0, ux, y - .1, c, k1 + h, Z1)]
 
 

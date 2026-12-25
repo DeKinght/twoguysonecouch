@@ -1,4 +1,4 @@
-# Tekstury: wszystko, czego brakowało na starych listach (163 sztuk)
+# Tekstury: wszystko, czego brakowało na starych listach (180 sztuk)
 
 Każdy prompt działa sam: skopiuj cały blok. Jeden prompt = jeden obraz w podanych proporcjach, najlepiej 2K.
 
@@ -1032,4 +1032,112 @@ Only golden embroidered lettering, first line cursive, second line condensed cap
 
 ```text
 A round cream pressure gauge with a dark rim, green-yellow-red arc and a black needle in the red part. Text in English, spelled exactly, top to bottom: "OUCH". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+## M. Mikroapartamenty: tabliczki „udogodnień” (`mikro2`) (16)
+
+Po wgraniu: `python tools/textures/decals.py mikro2`.
+
+### 164. `mikro2_0.png` - tabliczka siłowni (1:1)
+
+```text
+A black rounded sign, huge yellow headline, cream second line, handwritten third line. Text in English, spelled exactly, top to bottom: "GYM", "1 member at a time", "no breathing during sets". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 165. `mikro2_1.png` - tabliczka biblioteki (1:1)
+
+```text
+A sand-coloured rounded sign, black headline, dark red second line, handwritten third line. Text in English, spelled exactly, top to bottom: "LIBRARY", "all our book", "(yes, book)". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 166. `mikro2_2.png` - tabliczka co-workingu (1:1)
+
+```text
+A teal rounded sign, cream headline, yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "CO-WORKING", "desk for 1 elbow", "wi-fi: ask your parents". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 167. `mikro2_3.png` - tabliczka pralni (1:1)
+
+```text
+A blue rounded sign, cream headline, yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "LAUNDRY", "look up", "not our fault if it drips". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 168. `mikro2_4.png` - tabliczka rowerowni (1:1)
+
+```text
+A yellow rounded sign, black headline, dark red second line, handwritten third line. Text in English, spelled exactly, top to bottom: "BIKE ROOM", "look up again", "bring a ladder". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 169. `mikro2_5.png` - reklama kapsuł (1:1)
+
+```text
+A black rounded sign, yellow headline, cream second line, handwritten third line. Text in English, spelled exactly, top to bottom: "CAPSULE DELUXE", "21 sq ft from $1,900", "like a coffin, but with bills". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 170. `mikro2_6.png` - automat z widokiem (1:1)
+
+```text
+A sky-blue rounded sign, big black headline, dark red handwritten second line. Text in English, spelled exactly, top to bottom: "VIEW $1", "per minute. sky is extra". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 171. `mikro2_7.png` - tapeta z widokiem na plażę (1:1)
+
+```text
+A square wallpaper print glued to a wall, one corner peeling off and a brown coffee-cup ring at the bottom: tropical beach, turquoise sea, one leaning palm tree, red and white parasol, blue towel, big yellow sun, two small clouds. No text. Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 172. `mikro2_8.png` - tabliczka plaży (1:1)
+
+```text
+An orange enamel plate with a cream inner border and two rivets, cream lettering. Text in English, spelled exactly, top to bottom: "PRIVATE BEACH", "2 sq ft. no running". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 173. `mikro2_9.png` - kapsuła do wynajęcia (1:1)
+
+```text
+A red rounded sign, cream headline, yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "FOR RENT", "smells like Kevin", "Kevin not included". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 174. `mikro2_10.png` - kartka na zasłonce (1:1)
+
+```text
+A cream paper note with a purple header strip and a yellow pin, handwritten text below. Text in English, spelled exactly, top to bottom: "SHHH!", "I'm in a very important meeting.", "(asleep)". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 175. `mikro2_11.png` - zakaz gości (1:1)
+
+```text
+A cream paper note with a black header strip and a yellow pin, handwritten text below. Text in English, spelled exactly, top to bottom: "NO GUESTS", "Also no pets, no cooking, no dreams over 5 ft long.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 176. `mikro2_12.png` - napis na podłodze: sala balowa (1:1)
+
+```text
+Only cream stencil lettering, as if painted on a floor, slightly worn. Text in English, spelled exactly, top to bottom: "BALLROOM", "max. 1/2 couple". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 177. `mikro2_13.png` - napis na podłodze: sypialnia (1:1)
+
+```text
+Only cream stencil lettering, as if painted on a floor, slightly worn. Text in English, spelled exactly, top to bottom: "BEDROOM", "see also: kitchen". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 178. `mikro2_14.png` - lokator miesiąca (1:1)
+
+```text
+A cream paper notice with a dark green header strip and a yellow pin, a portrait of a proud orange goldfish in a red bow tie on a light blue background, handwritten text below. Text in English, spelled exactly, top to bottom: "TENANT", "of the month: Gary", "pays on time. has gills.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 179. `mikro2_15.png` - wykres czynszu (1:1)
+
+```text
+A white paper chart with black axes, a red line going steeply up with an arrow, a blue line falling down, handwritten labels "rent" at the red line and "you" at the blue line. Text in English, spelled exactly, top to bottom: "RENT vs. SPACE", "source: your wallet". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+## N. Powierzchnie do nowych modeli, ciąg dalszy (1)
+
+### 180. `piasek.png` - prywatna plaża w mikroapartamentach, 0,5 x 0,5 m (1:1)
+
+```text
+Dry beach sand seen from above: soft wind ripples, tiny speckles and a few crushed shell bits. Very light warm beige, almost white, so the game can tint it. Stylized hand-painted cartoon game texture: soft matte paint, broad smooth brush strokes, low contrast, warm saturated look, no photo detail, no text. Seamless tileable in both directions, flat even light, seen straight from above.
 ```

@@ -461,7 +461,7 @@ const KINDS: Dictionary = {
 			"mass": [4, 6], "value": [300, 900], "durability": 25},
 	"m_tlo": {"name": "Tło do zdjęć", "models": ["tlo_foto"],
 			"mass": [9, 13], "value": [250, 700], "durability": 40},
-	"m_neon": {"name": "Neon LAJK", "models": ["neon_lajk"],
+	"m_neon": {"name": "Neon LIKE", "models": ["neon_lajk"],
 			"mass": [5, 8], "value": [600, 1600], "durability": 12},
 	"m_popiersie": {"name": "Popiersie w okularach", "models": ["popiersie"],
 			"mass": [45, 60], "value": [1500, 5000], "durability": 14},
@@ -508,7 +508,7 @@ const KINDS: Dictionary = {
 	"m_automat": {"name": "Automat z przekąskami", "models": ["automat"],
 			"mass": [150, 185], "value": [3500, 8500], "durability": 70},
 	"m_biurko_regulowane": {"name": "Biurko z silnikiem i monitorem", "models": ["biurko_regulowane"],
-			"mass": [38, 52], "value": [1400, 3800], "durability": 60},
+			"mass": [38, 52], "value": [1400, 3800], "durability": 60, "no_top": true},
 	"m_pilkarzyki": {"name": "Stół do piłkarzyków", "models": ["pilkarzyki"],
 			"mass": [48, 66], "value": [900, 2800], "durability": 90},
 	"m_pufa": {"name": "Worek do siedzenia", "models": ["pufa"],
@@ -868,5 +868,5 @@ static func roll_item(kind: String, rng: RandomNumberGenerator, only: PackedStri
 		item["name"] = "Karton (szkło)"
 		item["value"] = roundi(rng.randf_range(200.0, 400.0) / 10.0) * 10
 		item["durability"] = 15.0
-		item["label"] = "SZKŁO"
+		item["label"] = "GLASS"
 	return item
