@@ -55,6 +55,12 @@ const NAMES_WAZNIAK: Array[String] = ["Pan Dyrektor", "Przewodniczący Rady Osie
 		"Prawie Poseł Ryszard", "Dyrektor Złoty Zegarek", "Zastępca Zastępcy", "Pan Konsul (honorowy)", "Radca Bogumił",
 		"Prezes Samego Siebie", "Pan Protokół", "Wiceprezes od Krawatów", "Dyrektor Wiesław bez Trybu",
 		"Pan Czy-Wie-Pan-Kim-Ja-Jestem", "Kanclerz Klatki B"]
+## Janusz (garnitur, wąs, gniazdo na czubku głowy, zegarek na mankiecie, teczka) - prezes firmy Januszex: najniższa krajowa,
+## owocowe czwartki i wszystko w koszty.
+const NAMES_JANUSZ: Array[String] = ["Pan Prezes", "Wiesław Brutto", "Krzysztof Netto", "Zbychu Faktura",
+		"Bogdan Inwestycja", "Prezes Stasio", "Andrzej Paleta", "Mariusz Leasing", "Heniek Hurtownia", "Tadeusz Dotacja",
+		"Waldek Import-Eksport", "Mirosław VAT", "Jurek Przetarg", "Edward Koszty", "Dyrektor Zenon",
+		"Leszek Umowa-Zlecenie", "Kazimierz Nadgodzina", "Ryszard Zaliczka", "Pan Prezes Romek", "Roman Januszex"]
 
 ## Charaktery klientów:
 ##   name, short (opis na karcie), plus / minus (zaleta i wada na karcie), anger (jak szybko się
@@ -87,7 +93,8 @@ const TRAIT_ORDER: Array[String] = ["nerwus", "wyluz", "pedant", "gadula", "skne
 
 static func names_for(variant: int) -> Array[String]:
 	return [NAMES_ZIOMEK, NAMES_KARK, NAMES_BABCIA, NAMES_GRUBAS, NAMES_NERD, NAMES_TONYA,
-			NAMES_SZEF, NAMES_TARYFIARZ, NAMES_TURYSTA, NAMES_WAZNIAK][clampi(variant, 0, 9)]
+			NAMES_SZEF, NAMES_TARYFIARZ, NAMES_TURYSTA, NAMES_WAZNIAK,
+			NAMES_JANUSZ][clampi(variant, 0, 10)]
 
 
 ## Losuje klienta (rng zlecenia - u wszystkich graczy ten sam).

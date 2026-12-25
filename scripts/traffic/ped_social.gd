@@ -26,6 +26,7 @@ const TEMPER_SHARE: Array = [
 	[0.12, 0.32, 0.2, 0.06, 0.3],    # taryfiarz
 	[0.1, 0.15, 0.03, 0.17, 0.55],   # turysta (wszystko go cieszy)
 	[0.12, 0.42, 0.24, 0.14, 0.08],  # ważniak (obrażony z urzędu)
+	[0.1, 0.42, 0.2, 0.13, 0.15],    # Janusz (nerwy na pracowników, odwaga do pierwszego sprzeciwu)
 ]
 ## Kolor ksywki w dymku - po nim widać, z kim ma się do czynienia.
 const TEMPER_COLOR: Dictionary = {"spokojny": Color("3f9d5a"), "nerwus": Color("e07a1f"), "zadziorny": Color("d5382f"),
@@ -40,9 +41,9 @@ const CHASE_TIME: float = 11.0
 const CHASE_FAR: float = 20.0
 const CHASE_REST: float = 25.0
 ## Prędkość pogoni [m/s] wg rodzaju - gracz idzie 4,1, biegnie 6,3 (przed karkiem trzeba uciekać biegiem).
-const CHASE_SPEED: Array[float] = [4.3, 4.5, 2.6, 2.9, 3.6, 3.7, 2.7, 3.8, 3.5, 3.0]
+const CHASE_SPEED: Array[float] = [4.3, 4.5, 2.6, 2.9, 3.6, 3.7, 2.7, 3.8, 3.5, 3.0, 3.2]
 ## Szansa, że oddając, przewróci gracza (reszta - gracz się tylko zachwieje).
-const STRIKE_KNOCK: Array[float] = [0.6, 1.0, 0.35, 0.9, 0.3, 0.75, 1.0, 0.6, 0.35, 0.45]
+const STRIKE_KNOCK: Array[float] = [0.6, 1.0, 0.35, 0.9, 0.3, 0.75, 1.0, 0.6, 0.35, 0.45, 0.55]
 const STRIKE_REACH: float = 1.3
 const HEAR: float = 9.0              ## świadkowie, emotki, gleba gracza
 const BUBBLE_FAR: float = 16.0
@@ -504,7 +505,7 @@ func _tick_chase(ped: Pedestrian, m: Mind, dt: float) -> void:
 	elif d < STRIKE_REACH:
 		m.strike = 0.3
 		m.gest_t = 0.0
-		_gesture(ped, "swat" if ped.variant == ClientLines.BABCIA else "shove")
+		_gesture(ped, "swat" if ped.is_armed() else "shove")
 
 
 func _strike(ped: Pedestrian, pl: Player) -> void:
@@ -714,8 +715,8 @@ func _scare(ped: Pedestrian, m: Mind, peer: int) -> void:
 		_answer(ped, m, peer, "scare_laugh", "happy", "agree")
 		return
 	m.anger += 0.5
-	if ped.variant == ClientLines.BABCIA and _flat(ped.global_position, pl.global_position) < 2.2 and _rng.randf() < 0.65:
-		_begin(ped, m, SPEAK, peer)  # odruch: laską
+	if ped.is_armed() and _flat(ped.global_position, pl.global_position) < 2.2 and _rng.randf() < 0.65:
+		_begin(ped, m, SPEAK, peer)  # odruch: laską, teczką
 		_gesture(ped, "swat")
 		m.gest_t = 0.6
 		m.wait = 0.55
@@ -792,7 +793,7 @@ func _tick_meets(dt: float) -> void:
 		if i >= lines.size():
 			_end_meet(meet)
 			if String(meet["end"]) == "b_leci":
-				_gesture(a, "swat" if a.variant == ClientLines.BABCIA else "shove")
+				_gesture(a, "swat" if a.is_armed() else "shove")
 				mind(a).gest_t = 0.5
 				_send("_rpc_sfx", [a.id, "shove"])
 				var dir: Vector3 = (b.global_position - a.global_position) * Vector3(1, 0, 1)
