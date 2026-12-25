@@ -2,7 +2,7 @@ class_name PedLines
 extends RefCounted
 ## Co mówią przechodnie (PedSocial - dymki nad głowami) i co ekipa mówi do nich.
 ##
-## LINES[klucz] = {"all": wspólne, 0..8: kwestie rodzaju (Pedestrian.VARIANTS), "nerwus"...: charakteru
+## LINES[klucz] = {"all": wspólne, 0..9: kwestie rodzaju (Pedestrian.VARIANTS), "nerwus"...: charakteru
 ## (PedSocial.TEMPERS)}. {item} / {Item} - nazwa niesionej rzeczy (małą / wielką literą), {zl} - ile dał.
 ## Wspólne kwestie kobiety mówią w formie żeńskiej (ClientLines.feminine: "widziałem" -> "widziałam").
 ## TOPICS[rodzaj] - tematy rozmowy: [pytanie gracza, odpowiedź, ciąg dalszy...].
@@ -61,6 +61,8 @@ const LINES: Dictionary = {
 		8: ["Ni hao! Dzień dobry! Uśmiech! Pstryk!", "O! Tragarze! Mogę zdjęcie? Już zrobiłem!",
 				"Jaki piękny bus! Ile kosztował?", "Dzień dobry! Pan już jest na trzech moich zdjęciach!",
 				"O, znowu panowie! To już przyjaźń!", "Przepraszam, który to jest zabytek? Ten bus?"],
+		9: ["Dzień dobry, obywatele!", "Kłaniam się. Państwo mnie poznają? Nie? Z plakatu!", "Proszę pracować, proszę pracować. Ja tylko wizytuję.",
+				"Witam! Jestem tu służbowo. Wszędzie jestem służbowo.", "A pozwolenie na tego busa jest?", "Dzień dobry. Tak, to ja. Autograf może później."],
 	},
 	"carry": {
 		"all": ["Dokąd to z tym? {Item}?", "Ładna rzecz. {Item}, tak?", "Nie wejdzie wam to. Zobaczycie.",
@@ -98,6 +100,8 @@ const LINES: Dictionary = {
 				"To chyba z mojej fabryki! Proszę odwrócić, sprawdzę!", "{Item}! Czy to tradycyjne? Wygląda tradycyjnie!",
 				"Proszę się zatrzymać! I unieść wyżej! I uśmiech! Dziękuję!",
 				"U nas robimy takie w godzinę! A to niosą już dwie!"],
+		9: ["{Item}! A list przewozowy na to jest?", "Czy {item} ma zgodę na wyprowadzkę?", "Proszę nie nieść przede mną. Protokół mówi: za mną.",
+				"Piękny mebel! W moim gabinecie by stał. Jak dostanę gabinet.", "{Item} blokuje ciąg pieszy! Odnotowuję!"],
 	},
 	"run": {
 		"all": ["Wolniej, wariacie!", "Pali się gdzieś?", "Patrz, gdzie leziesz!", "Zdrowie na emeryturę zostaw!",
@@ -120,6 +124,8 @@ const LINES: Dictionary = {
 				"Pieszo tak szybko?! Psujesz mi interes!", "Ej, amigo, pas dla biegaczy jest za rogiem!"],
 		8: ["Maraton? To jest maraton? Pstryk!", "Stop, bo rozmazane wyjdzie!",
 				"Proszę jeszcze raz przebiec! Od tamtego drzewa!", "Jaki szybki! Smuga wyszła! Artystyczna!"],
+		9: ["Za takie bieganie jest uchwała!", "Nie biegać! Tu się KROCZY!", "Gdzie się pan spieszy? Urząd i tak zamknięty!",
+				"Proszę zwolnić, robi pan wiatr na moją fryzurę!"],
 	},
 	# --- popychanie ---
 	"bump1": {
@@ -143,6 +149,8 @@ const LINES: Dictionary = {
 		7: ["Ej, kapelusz, amigo!", "Hombre, kierunkowskaz!", "Pierwszeństwo z prawej, amigo!", "Hej, zderzak!"],
 		8: ["Oj! Przepraszam! Pan w kadrze czy ja?", "Aparat! Proszę uważać!",
 				"Ojej! U nas w metrze też tak! Jak w domu!", "Proszę uważać, statyw!"],
+		9: ["Uwaga! Osoba publiczna!", "Proszę zachować odstęp! Dwa metry od garnituru!", "Czy pan wie, w kogo pan właśnie wszedł?",
+				"Ależ proszę pana! Krawat!"],
 	},
 	"bump2": {
 		"all": ["Kurwa, przestań się pchać!", "Jeszcze raz mnie szturchniesz...", "Odpierdol się ode mnie!",
@@ -169,6 +177,8 @@ const LINES: Dictionary = {
 				"Cabrón! Stłuczka z twojej winy, kurwa!", "Hombre, zaraz cię zaparkuję w śmietniku!"],
 		8: ["Drugie zderzenie! Mam oba na zdjęciach!", "Aiya! Czy to jest, kurwa, atrakcja turystyczna?!",
 				"Pan robi to specjalnie! Mam serię zdjęć! Klatka po klatce!", "Kurwa! Tak się mówi, prawda? KURWA!"],
+		9: ["Drugi raz! To już jest, kurwa, zorganizowane!", "Proszę się przedstawić! Imię, nazwisko, numer buta!", "Zaraz wykonam JEDEN telefon!",
+				"To jest nękanie urzędnika! Prawie urzędnika!"],
 	},
 	"down": {
 		"all": ["Ała... moje plecy...", "O kurwa... co to było...", "Widzę gwiazdy...", "Niech mnie ktoś podniesie...",
@@ -191,6 +201,8 @@ const LINES: Dictionary = {
 				"Zapomniałem zapiąć pasy..."],
 		8: ["Aparat cały... dziękuję, że pan pyta...", "O, jakie ładne niebo stąd widać...",
 				"Perspektywa żabia... bardzo ciekawa...", "Żona będzie pytać, czemu tyle zdjęć nieba..."],
+		9: ["Garnitur... ratujcie garnitur...", "Leżę na własnym osiedlu... Sam zatwierdzałem ten chodnik...", "Niech nikt... nie robi... zdjęć...",
+				"Proszę odnotować godzinę upadku..."],
 	},
 	"dragged": {
 		"all": ["Puszczaj mnie, kurwa!", "Dokąd mnie ciągniesz?!", "Ludzie, porywają mnie!", "Ja umiem chodzić!",
@@ -215,6 +227,8 @@ const LINES: Dictionary = {
 				"Taksometr włączony, cabrón! Od teraz!", "W tę stronę jest pod prąd, hombre!"],
 		8: ["Zwiedzanie z poziomu chodnika! Tego nie miałem!", "Aiya! Dokąd jedziemy?! To jest w programie?!",
 				"Wolniej! Zdjęcia wychodzą poruszone!", "Czy to jest ta wycieczka z przewodnikiem?!"],
+		9: ["Dokąd pan ciągnie samorząd?!", "Proszę puścić! To jest porwanie osoby zasłużonej!", "Marynarka! Podszewka! Ratunku!",
+				"Tak się przenosi radnych?! Tak się, kurwa, przenosi radnych?!"],
 	},
 	# --- po wstaniu ---
 	"rant": {
@@ -251,6 +265,8 @@ const LINES: Dictionary = {
 		8: ["Panie! Ja mam gwarancję na aparat, ale nie na plecy!",
 				"Aiya! Trzy tysiące zdjęć, a na żadnym takiego chama!", "To będzie jedna gwiazdka dla całego miasta!",
 				"Piszę opinię! Długą! Z załącznikami!", "Jedenaście krajów i nikt mnie nie przewrócił! Dopiero tu!"],
+		9: ["Czy pan wie, kim ja jestem?! Ja jestem... proszę poczekać, mam wizytówkę!", "Znam komendanta! Znam prezesa! Znam faceta, co zna wojewodę!",
+				"Skończy pan w protokole! Na pierwszej stronie! Tłustym drukiem!", "Będzie pismo! A na pismo drugie pismo!"],
 	},
 	"rant2": {
 		"all": ["Znowu ty?! No ja pierdolę!", "Drugi raz?! Pogięło cię?!", "Ty to masz, kurwa, hobby!",
@@ -277,6 +293,8 @@ const LINES: Dictionary = {
 				"Hombre, ty masz na mnie jakiś abonament?!", "Druga stłuczka! Zabieram ci prawo jazdy na buty!"],
 		8: ["Znowu pan?! Mam już o panu cały album!", "Aiya, kurwa! Ja tu na urlopie jestem!",
 				"Znowu! To już nie przypadek, to tradycja!", "Mam rozdział o panu w albumie! Rozdział, kurwa!"],
+		9: ["Znowu pan?! Teczkę panu założę! Grubą!", "Recydywa! Na to mam osobny, kurwa, formularz!", "Jeszcze raz i zwołuję nadzwyczajną sesję!",
+				"Drugi raz! Zegarek mi się zatrzymał z oburzenia!"],
 	},
 	"rant_end": {
 		"all": ["Szkoda na ciebie słów.", "Idę, bo mnie nerw weźmie.", "Zapamiętam cię.", "Debil.", "Dobra. Nie warto.",
@@ -299,6 +317,8 @@ const LINES: Dictionary = {
 				"Idę do kapliczki świętego Krzysztofa. Za twoje kolana."],
 		8: ["Do widzenia! I to nie jest miłe do widzenia!", "Wyślę panu rachunek! Ze zdjęciem!",
 				"Koniec zwiedzania na dziś! Obrażam się!", "Idę do hotelu! Napisać o panu! Dużo!"],
+		9: ["Do widzenia! Pismo przyjdzie poleconym!", "Proszę czekać na kontakt z mojej kancelarii! Kancelarię dopiero założę!",
+				"Zapamiętałem twarz! Rysopis podyktuję!"],
 	},
 	"chase": {
 		"all": ["Chodź tu, kurwa!", "Zaraz ci oddam!", "No to teraz moja kolej!", "Stój, gnoju!",
@@ -320,6 +340,8 @@ const LINES: Dictionary = {
 		8: ["Stop! Jeszcze jedno zdjęcie! Twarzą do mnie!", "Aiya! Łapać go! Mam statyw i nie zawaham się go użyć!",
 				"Proszę się zatrzymać! Tylko raz panu oddam! Uczciwie!",
 				"Biegnę! Ktoś to nagrywa?! Niech ktoś to nagrywa!"],
+		9: ["Stać! W imieniu rady osiedla!", "Proszę natychmiast... uff... się zatrzymać!", "Mam prawo pościgu! Sam je sobie nadałem!",
+				"Łapać go! Kto złapie, dostanie dyplom!"],
 	},
 	"hit_back": {
 		"all": ["I co? Miło?", "Jeden do jednego!", "Teraz jesteśmy kwita.", "Następnym razem się zastanów.",
@@ -340,6 +362,7 @@ const LINES: Dictionary = {
 		7: ["Koniec trasy, amigo!", "Reszty nie trzeba!", "Wysiadka, cabrón!", "I bez skrótu! Prosto w ryj!"],
 		8: ["Przepraszam! Ale się panu należało! Pstryk!", "Haha! Zdjęcie PO!", "Trafiony! Żono, trafiłem!",
 				"Pamiątka z wakacji! Proszę bardzo!"],
+		9: ["To było w imieniu prawa!", "Decyzja natychmiast wykonalna!", "I proszę pokwitować!", "Tak kończą wrogowie porządku!"],
 	},
 	"giveup": {
 		"all": ["Uciekaj, uciekaj! Tchórzu!", "Jeszcze cię dorwę!", "Szkoda mi butów na ciebie!",
@@ -362,6 +385,7 @@ const LINES: Dictionary = {
 				"Paliwo mi się skończyło, hombre!", "Korek! Akurat, kurwa, korek!"],
 		8: ["Uff! Szybki! Ale mam go na filmie!", "Sandały nie do biegania... Skarpety mówiły...",
 				"Za szybki! Ale mam pana od tyłu! Na zdjęciu!", "Uff! W przewodniku nie pisali, że tu się biega!"],
+		9: ["Uff... Sprawę przekazuję niższej instancji...", "Garnitur nie jest... do biegania...", "Ucieka! Tchórz! Odnotowuję zwycięstwo!"],
 	},
 	"flee": {
 		"all": ["Ratunku! Biją!", "Policja! Ludzie!", "Nie bij, nie bij!", "Wariat! Uciekać!",
@@ -378,6 +402,8 @@ const LINES: Dictionary = {
 				"Kuzyni! Kuzyniii!"],
 		8: ["Aiya! Ratunku! Gdzie jest przewodnik?!", "Bierz pan statyw, zostaw aparat!",
 				"Proszę nie bić! Mam ubezpieczenie, ale tylko na bagaż!", "Odwrót! Autokar! Gdzie jest autokar?!"],
+		9: ["Ewakuacja! Osoby ważne pierwsze!", "Ratunku! Ochrona! Gdzie jest moja ochrona?! Nie mam ochrony!",
+				"Bierz pan zegarek! Nie, zegarka nie! Bierz pan krawat!"],
 		0: ["Nie w twarz, ziom! Twarz to okładka!", "Ewakuacja! Elo!"],
 		1: ["Nie uciekam, robię, kurwa, rozgrzewkę!"],
 		5: ["Help! ZBYSZEK! Rusz dupę, Zbyszek!", "Oh hell no, ja się zwijam!"],
@@ -397,6 +423,7 @@ const LINES: Dictionary = {
 				"Haha! Pierwszy raz to ja byłem bagażem!"],
 		8: ["Haha! Jeszcze raz! Nie zdążyłem włączyć nagrywania!", "Wspaniałe! Miejscowe poczucie humoru!",
 				"Haha! Lokalna atrakcja! Bezpłatna! Najlepsza!"],
+		9: ["Ha. Śmieszne. Mógłby pan pisać przemówienia.", "Zabawne. Wykorzystam to jako swoje.", "He, he. Ale proszę nikomu nie mówić, że się śmiałem."],
 		1: ["Haha, dobre. Nikt mnie nie położył od gimnazjum.", "Łobuz. Lubię łobuzów."],
 		2: ["Oj, wariacie! Mój Zdzisiu też był taki żartowniś!"],
 		4: ["Hehe. To było prawie jak kontakt towarzyski.", "Zaliczam to jako przygodę."],
@@ -415,6 +442,8 @@ const LINES: Dictionary = {
 				"Halo, Paco? Weź klucz do kół. Nie, koła są dobre."],
 		8: ["Halo, syn? Tato został zaatakowany! Tak! Tak, mam zdjęcia!",
 				"Halo, ambasada? Tak, znowu ja. Tak, znowu zdjęcia."],
+		9: ["Halo, komenda?! Mówi ja! No JA! Jak to: kto?", "Halo, dyżurny? Napad na radnego! Tak, z drugiej listy! To coś zmienia?!",
+				"Panie komendancie... a, to automat. Wciskam jeden."],
 		1: ["Halo, Tyson? A nie, to gołąb. Halo, Dawid? Zbieraj chłopaków z siłowni."],
 		3: ["Halo? Policja. I jedną dużą z szynką. A, to nie ten numer."],
 	},
@@ -433,6 +462,8 @@ const LINES: Dictionary = {
 				"Prawko! Pokaż prawko! Kto ci je sprzedał?! Mój kuzyn?!"],
 		8: ["Bus mnie potrącił! Nie było tego w programie wycieczki!",
 				"Aiya! Byłem na pasach! Mam zdjęcie pasów! I siebie na pasach!"],
+		9: ["Potrącony! Busem! Nawet nie limuzyną! BUSEM!", "Czy pan ma pojęcie, ile kosztuje ten garnitur?! Ja też nie, metka odpadła!",
+				"Zamach! W każdym zamachu jest jakiś bus!"],
 		0: ["Ziom, ja miałem zielone! W sercu!"],
 		3: ["Dobrze, że mam poduszkę powietrzną z przodu, kurwa!"],
 	},
@@ -446,6 +477,7 @@ const LINES: Dictionary = {
 		6: ["Zapamiętałem numery. I kolor. I horoskop kierowcy.", "Jedź, jedź. Każda droga ma koniec."],
 		7: ["Konkurencja! To na pewno konkurencja z drugiego postoju!", "Amator! Nawet nie zatrąbił, kurwa!"],
 		8: ["Aiya! U nas samochody same hamują!", "Szybko jechał! Zdjęcie wyszło jak kreska!"],
+		9: ["Proszę zatrzymać ten samochód! Mandat! Dożywotni!", "Na MOIM przejściu dla pieszych! Sam je malowałem! No, kazałem!"],
 		0: ["Stówą po osiedlu, no gratulacje!"],
 		1: ["Wysiądź. No wysiądź. A, pojechał. Mądry."],
 		3: ["Żeby cię na każdym czerwonym trzymało, pacanie!"],
@@ -462,6 +494,7 @@ const LINES: Dictionary = {
 		6: ["Deszcz mebli. Nietypowa prognoza."],
 		7: ["Ay, bagaż spada! Pasy na bagaż, hombre!", "Hombre, na dach się przypina! NA DACH!"],
 		8: ["Mebel! Z nieba! Pstryk! Ała! Pstryk!", "To dla mnie? Prezent? Ała. Dziękuję."],
+		9: ["Spadło na mnie! Z nieba! Bez zapowiedzi!", "Meblem w radnego! To się nadaje do gazety!"],
 		0: ["Ziom, wasz sprzęt mnie zaatakował!"],
 		1: ["Tym chcieliście mnie położyć? Przynieście coś cięższego."],
 		5: ["Watch it! To o centymetr minęło moją twarz! MOJĄ TWARZ!"],
@@ -475,6 +508,7 @@ const LINES: Dictionary = {
 		6: ["Ktoś tu się dziś nie wyśpi."],
 		7: ["Híjole! Karambol!"],
 		8: ["Co to było? Jeszcze raz, proszę, wolniej!", "Grupowe! Trzeba było powiedzieć, że grupowe!"],
+		9: ["Widziałem! Będę zeznawał! Lubię zeznawać!", "Proszę się nie rozchodzić! Prowadzę dochodzenie!"],
 		0: ["Ziom, stage diving to nie na chodniku!"],
 		1: ["Amortyzowałem. Nie ma za co."],
 		2: ["Zejdź ze mnie, zbóju, ja mam męża! W niebie!"],
@@ -498,6 +532,7 @@ const LINES: Dictionary = {
 		7: ["Hej, cabrón! Zostaw człowieka!", "Wszystko mam w lusterku, hombre!", "Faul! Czerwona kartka, cabrón!"],
 		8: ["Pstryk! Dowód numer jeden!", "Aiya! Tak się nie robi! Proszę pana, tak się nie robi!",
 				"Proszę powtórzyć! Nie, nie, żartuję! Proszę NIE powtarzać!"],
+		9: ["Skandal! Na oczach samorządu!", "Mam to w protokole! Godzina, minuta, sekunda!", "Proszę państwa! Bójka bez zezwolenia na zgromadzenie!"],
 	},
 	"laugh": {
 		"all": ["Haha! I leży!", "Wstawaj, bo zimno!", "Ale wyrżnął!", "Oklaski dla pana!", "Podłoga trzyma?",
@@ -515,6 +550,7 @@ const LINES: Dictionary = {
 		7: ["Haha! Amigo, próg zwalniający!", "Ole!", "Haha! Parkowanie równoległe!"],
 		8: ["Pstryk! Mam! Idealnie w locie!", "Haha! Jeszcze raz, proszę! Bez kapelusza na środku!",
 				"Haha! To będzie na magnesie! Obiecuję!"],
+		9: ["Ha! Tak się kończy brak nadzoru!", "Proszę wstać, bo chodnik jest reprezentacyjny!", "Upadek obyczajów! Dosłownie!"],
 	},
 	"near_van": {
 		"all": ["Wariat!!!", "Chcesz mnie zabić?!", "Zwolnij, kurwa!", "Tu ludzie chodzą!", "Ja pierdolę, o włos!",
@@ -524,6 +560,7 @@ const LINES: Dictionary = {
 		6: ["Omiń mnie, synku. Taniej wyjdzie.", "Czułem wiatr. Sweter czuł wiatr."],
 		7: ["Hamulec, hombre! HAMULEC!", "Tak to tylko ja mogę jeździć, hombre!"],
 		8: ["Aiya! Lusterko mi czapkę musnęło!", "Prawie! Jeszcze bliżej i byłoby ujęcie roku!"],
+		9: ["Tą ulicą jeżdżą kolumny rządowe! No, mogłyby jeździć!", "Prawie! PRAWIE! Za prawie też jest paragraf!"],
 		0: ["Whoa, ziom! Z drogi czy po drodze?!"],
 		1: ["Trąć mnie, no trąć. Szkoda busa."],
 		3: ["Nie skaczę! Ja nie umiem skakać!"],
@@ -539,6 +576,7 @@ const LINES: Dictionary = {
 		6: ["Zły rytm. Trąb na dwa."],
 		7: ["Mnie trąbisz?! JA tu trąbię!", "Ładny klakson! Ile za niego?"],
 		8: ["Trąbi! Na mnie! Jak miło! Dzień dobry!", "Jaki melodyjny! Proszę jeszcze raz, nagrywam!"],
+		9: ["Trąbi na mnie?! NA MNIE?!", "To pozdrowienie? Odkłaniam się. Jeśli nie, to cofam ukłon!"],
 		0: ["Fałsz, ziom. Klakson ci fałszuje."],
 		1: ["Trąbnij jeszcze raz, a wyjdę ci przed maskę i zostanę."],
 	},
@@ -552,6 +590,7 @@ const LINES: Dictionary = {
 		6: ["Synku. Trochę klasy. Chociaż odwróć się."],
 		7: ["Hombre, na oponę to pies robi!"],
 		8: ["Lokalny zwyczaj? Nie? Aha. Aha..."],
+		9: ["Pod pomnikiem?! Nie ma pomnika? Ale BĘDZIE! Mój!"],
 		0: ["Ziom, nie. Po prostu nie."],
 		3: ["Zazdroszczę ciśnienia."],
 		4: ["Nie patrzę. Nie patrzę. Czemu patrzę?!"],
@@ -564,6 +603,7 @@ const LINES: Dictionary = {
 		6: ["Bas dobry. Zapach do poprawki."],
 		7: ["Ay, szyby! Nie ma szyb! Uciekam!"],
 		8: ["Zapisuję: powietrze miejskie, bardzo charakterne."],
+		9: ["Kto to powiedział?!"],
 		0: ["Bas jest, treści brak."],
 		1: ["Białko, co? Znam to, mordeczko."],
 		2: ["Kminku trzeba było do kapusty dać!"],
@@ -577,6 +617,7 @@ const LINES: Dictionary = {
 		6: ["Śpij, synku. Miasto poczeka."],
 		7: ["Sjesta! Nareszcie cywilizacja!"],
 		8: ["Ciii. Naturalne środowisko. Pstryk."],
+		9: ["Leżący obywatel! Statystyki mi psuje!"],
 		0: ["Śpiący kolega, prawdziwy mood."],
 		1: ["Regeneracja. Ważna rzecz."],
 		4: ["Tryb uśpienia. Rozumiem."],
@@ -593,6 +634,7 @@ const LINES: Dictionary = {
 		6: ["Za rodzinę, brachu."],
 		7: ["Salud, amigo!"],
 		8: ["Ganbei! To jest wasza herbata, tak?"],
+		9: ["Spożywanie w miejscu publicznym! A dla mnie pan ma?"],
 		4: ["Ja poproszę kakao."],
 	},
 	"emote_smoke": {
@@ -604,6 +646,7 @@ const LINES: Dictionary = {
 		6: ["Nie dmuchaj w sweter, młody."],
 		7: ["Jednego na drogę, amigo?"],
 		8: ["Dym! Pod słońce! Piękne ujęcie!"],
+		9: ["Pięć metrów od przystanku! Mierzyłem! Krawatem!"],
 		0: ["Ziom, wokal sobie zniszczysz."],
 		3: ["Ja rzuciłem. Teraz jem."],
 		5: ["Second-hand smoke, kurwa! Mam nowe włosy!"],
@@ -616,6 +659,7 @@ const LINES: Dictionary = {
 		6: ["Nie rozumiem. Ale szanuję."],
 		7: ["Hombre, dobrze się czujesz?"],
 		8: ["Co to znaczy? Proszę powoli! Zapisuję!"],
+		9: ["Czy to jest zgłoszone jako wydarzenie kulturalne?"],
 		1: ["Mobilność bioder: pięć na dziesięć."],
 		2: ["Do lekarza z tym, dziecko."],
 		3: ["Od samego patrzenia mnie łamie."],
@@ -634,6 +678,7 @@ const LINES: Dictionary = {
 		6: ["Teraz milczę, synku. Doceń to.", "Audiencja skończona, synku."],
 		7: ["Kurs odwołany, hombre. Nie gadam z tobą.", "Zajęte! Kurs mam! Do świętego spokoju!"],
 		8: ["Nie rozmawiam! Wie pan, jakie to dla mnie trudne?!", "Milczę! Widzi pan?! MILCZĘ! Głośno milczę!"],
+		9: ["Rozmowa skończona! Proszę składać wnioski na piśmie!", "Nie rozmawiam z panem! Proszę to potwierdzić podpisem!"],
 		3: ["Jestem obrażony. I głodny. Nie podchodź."],
 	},
 	"talk_enough": {
@@ -655,6 +700,8 @@ const LINES: Dictionary = {
 		8: ["Och, to już wieczór?! Zagadałem się! O czym to ja... a, tak, autokar!",
 				"Muszę iść, karta pamięci pełna! Ale wrócę! Z drugą kartą!",
 				"Dobrze, dobrze, już idę! Tylko jeszcze jedno! ...Nie, naprawdę idę!"],
+		9: ["Muszę lecieć, mam delegację! No, autobus.", "Koniec audiencji! Następny termin: przyszły kwartał.",
+				"Czas to pieniądz, a mój czas to dużo pieniędzy. Teoretycznie."],
 	},
 	"bye": {
 		"all": ["No nic. To cześć.", "Halo? Dobra, idę.", "Miłego dnia."],
@@ -664,6 +711,7 @@ const LINES: Dictionary = {
 		6: ["Odchodzisz bez słowa. Tajemniczo. Lubię."],
 		7: ["Hej! A napiwek?!"],
 		8: ["Halo? A ja nie skończyłem! To był dopiero wstęp!"],
+		9: ["Nie udzieliłem panu zgody na odejście!", "Proszę iść. Audiencję uważam za udaną."],
 	},
 	"compliment": {
 		"all": ["O! Dziękuję, miło słyszeć.", "No proszę, kulturalny człowiek!", "Aż się zarumieniłem.",
@@ -689,6 +737,8 @@ const LINES: Dictionary = {
 				"Naprawdę? Proszę to powtórzyć do nagrania, dla żony!",
 				"Och! Cudownie! Pan jest najmilszy! Pan i ten pan od kebaba!",
 				"Proszę powiedzieć jeszcze raz! Z profilu!"],
+		9: ["Wiem. Ale proszę powtórzyć, głośniej. Tam stoi sąsiadka.", "Dziękuję, obywatelu! Trafi pan na listę. Dobrą listę!",
+				"Ma pan oko! Nominuję pana do czegoś!"],
 	},
 	"insult": {
 		"all": ["Sam jesteś, kurwa...", "Powtórz to!", "Lustro masz w domu?", "Odezwał się, tragarz.",
@@ -715,6 +765,8 @@ const LINES: Dictionary = {
 		8: ["Tego słowa nie znam! Proszę przeliterować! Zapisuję!", "Oho, język z ulicy! Od taksówkarza znam lepsze!",
 				"Nieładnie! Ale ciekawe słowo! Jak to się odmienia?",
 				"Pan mnie obraża, a ja pana na magnes chciałem dać!"],
+		9: ["Proszę to przeliterować do protokołu! P-A-J... Jak śmiesz!", "Pan obraża URZĄD! No dobrze, mnie! Ale to prawie to samo!",
+				"Tak do mnie mówiła tylko żona! I pani z okienka! I szwagier!"],
 	},
 	"insult_cry": {
 		"all": ["To było niemiłe...", "Dlaczego ludzie tacy są...", "Dobra. Idę płakać w domu.",
@@ -723,6 +775,7 @@ const LINES: Dictionary = {
 		6: ["To bolało, synku. W środku. Głęboko. Pod swetrem."],
 		7: ["Ay... prosto w serce, hombre..."],
 		8: ["W przewodniku pisali, że ludzie tu mili..."],
+		9: ["Jedenaście głosów... A teraz jeszcze to..."],
 		1: ["To bolało, byczku. Ja mam uczucia. Pod klatą."],
 		2: ["Zdzisiu by na to nie pozwolił..."],
 		3: ["Teraz będę musiał zjeść smutek..."],
@@ -743,6 +796,8 @@ const LINES: Dictionary = {
 		7: ["No problema, amigo! Zapomniane!", "Dobrze, amigo. Skasowane z taksometru."],
 		8: ["Nic się nie stało! Zdjęcie na zgodę! Bliżej, bliżej!",
 				"Zgoda! Ale to musi być uwiecznione! Podajmy sobie ręce! Wolniej!"],
+		9: ["Przeprosiny przyjęte. Potwierdzenie przyjdzie pocztą.", "Umarzam postępowanie! Łaskawie!",
+				"Dobrze. Ale proszę powiedzieć znajomym, jaki jestem wspaniałomyślny."],
 	},
 	"sorry_no": {
 		"all": ["W dupę sobie wsadź te przeprosiny!", "Za późno!", "Nie wierzę ci ani trochę."],
@@ -752,6 +807,7 @@ const LINES: Dictionary = {
 		6: ["Przeprosiny odnotowane. Odrzucone."],
 		7: ["Sorry nie wyklepie kapelusza, cabrón!"],
 		8: ["Nie, nie, nie! Najpierw rabat, potem przeprosiny!"],
+		9: ["Odrzucam z powodów formalnych! Brak znaczka skarbowego!"],
 	},
 	"sorry_what": {
 		"all": ["Ale za co?", "Przecież nic nie zrobiłeś. ...Jeszcze.", "Czekaj, a co zrobiłeś?!"],
@@ -760,6 +816,7 @@ const LINES: Dictionary = {
 		6: ["Za co przepraszasz, synku? Jest coś, o czym powinienem wiedzieć?"],
 		7: ["Za co, amigo? Coś mi zarysowałeś?!"],
 		8: ["Przeprasza! Bez powodu! Jaki uprzejmy naród!"],
+		9: ["Przeprosiny z wyprzedzeniem? Wzorowy obywatel!"],
 	},
 	"coins_ok": {
 		"all": ["Masz {zl} zł i nie mów nikomu.", "Trzymaj, {zl} zł. Kup coś do jedzenia.",
@@ -776,6 +833,7 @@ const LINES: Dictionary = {
 		7: ["Trzymaj {zl} zł, amigo. Z napiwków. Święte pieniądze."],
 		8: ["{zl} zł! Ale najpierw zdjęcie, jak pan bierze! I potem, jak pan dziękuje!",
 				"{zl} zł! Stargowałem sam siebie z dwudziestu!"],
+		9: ["Proszę, {zl} zł. To jest dotacja. Proszę się rozliczyć do końca miesiąca.", "{zl} zł na rozwój przedsiębiorczości! Gdzie jest fotograf?!"],
 	},
 	"coins_scared": {
 		"all": ["{zl} zł, bierz i nie bij!", "To wszystko, co mam! {zl} zł!"],
@@ -792,6 +850,7 @@ const LINES: Dictionary = {
 		6: ["Nie rozdaję. Inwestuję. W ciebie jeszcze nie.", "Pieniądze lubią ciszę, synku. A ty pytasz głośno."],
 		7: ["Hombre, ja nawet reszty nie mam! Nigdy nie mam reszty!", "Do trzeciego kursu na zero jeżdżę, hombre!"],
 		8: ["Pięć? Za drogo! Dam jeden! No, targuj się pan!"],
+		9: ["Proszę złożyć wniosek! Rozpatrzymy negatywnie!", "Budżet na ten rok zamknięty! Na przyszły też!"],
 	},
 	"coins_again": {
 		"all": ["Już dostałeś!", "Nie przeginaj.", "To nie jest abonament."],
@@ -799,6 +858,7 @@ const LINES: Dictionary = {
 		6: ["Już dostałeś, synku. Pamiętam każdą złotówkę."],
 		7: ["Drugi kurs za darmo? Nie u mnie, amigo."],
 		8: ["Znowu? To jakaś subskrypcja?"],
+		9: ["Dotacja jest jednorazowa! Proszę czytać regulamin!"],
 	},
 	"scare_no": {
 		"all": ["I co? Bardzo śmieszne.", "Ile ty masz lat?", "Kurwa! Zawału dostanę!", "Weź się lecz.",
@@ -810,6 +870,7 @@ const LINES: Dictionary = {
 		6: ["Bu? Synku. Mnie się tylko mama boi. Znaczy: ja mamy.", "Nawet brew mi nie drgnęła. Sprawdź."],
 		7: ["Hombre, ja jeżdżę nocą w weekendy. Ty mnie chcesz straszyć?", "Straszysz? Ja widziałem ceny paliwa, amigo."],
 		8: ["Och! Jeszcze raz, proszę! Miałem zamknięte oczy na zdjęciu!"],
+		9: ["Mnie się nie da przestraszyć. Ja byłem na kontroli skarbowej."],
 		0: ["Ziom, ja mieszkam w bloku z cienkimi ścianami. Mnie nic nie rusza."],
 		4: ["Horror? Grałem w nocy, na słuchawkach. Słabe."],
 	},
@@ -818,6 +879,7 @@ const LINES: Dictionary = {
 				"Haha! Dobra, dobra, punkt dla ciebie!", "Aaa! Haha! Ty wariacie!"],
 		5: ["AAA! Oh my God, haha, zabiję cię!"],
 		8: ["Haha! Jeszcze raz! Miałem zły kadr!"],
+		9: ["He, he. Dobre. Cofam wezwanie policji."],
 	},
 	"swat": {
 		2: ["A masz za straszenie!", "Laska! Zawsze działa!"],
@@ -829,6 +891,7 @@ const LINES: Dictionary = {
 		6: ["Chwilę, synku. Rozmawiają dorośli."],
 		7: ["Moment, amigo, tu się plotkuje!"],
 		8: ["Proszę się dołączyć! Im więcej, tym głośniej!"],
+		9: ["Trwają konsultacje społeczne! Proszę nie przeszkadzać!"],
 		0: ["Ziom, featuring później."],
 		5: ["Shh! Plotka w toku!"],
 	},
@@ -847,6 +910,7 @@ const LINES: Dictionary = {
 		6: ["Spokojnie, panowie. Bo ja też wstanę."],
 		7: ["Nie przy taryfie! Lakier, hombre!"],
 		8: ["Walka uliczna! Pstryk! Pstryk! Aiya! Pstryk!"],
+		9: ["Przerwać! Zarządzam głosowanie, kto ma rację!"],
 		0: ["Światowe! Ziom, nagrywam pionowo!"],
 		2: ["Wody na nich! Zimnej wody!"],
 		3: ["Ja bym pomógł, ale kolano."],
@@ -898,6 +962,10 @@ const LINES: Dictionary = {
 				"Halo, kochanie? Znalazłem przystanek! Tak, autobusowy! Piękny! Wysyłam osiemnaście zdjęć!",
 				"Hotel był po lewej. Albo to była apteka. Apteka też była ładna.",
 				"Magnes z kałużą. Magnes z gołębiem. Magnes z... panem w kasku. Tak!"],
+		9: ["Halo, burmistrz? Halo? Halo... Znowu tunel. Ma tunel w gabinecie.", "Tablica pamiątkowa by tu stanęła. Albo popiersie. Skromne, trzy metry.",
+				"\"Szanowni zebrani\"... nie. \"Drodzy moi wyborcy\"... Cała jedenastka.",
+				"Krzywy krawężnik. Odnotować. Krzywy słup. Odnotować. Krzywy pan. Odnotować.",
+				"Szesnasta trzydzieści na złotym. Na telefonie siedemnasta. Telefon się myli."],
 	},
 }
 
@@ -1092,6 +1160,19 @@ const TOPICS: Array = [
 				"Lekcja druga: odejść! Powoli! Obejrzeć się smutno!",
 				"Lekcja trzecia: wrócić i zapłacić, bo się spodobało. Tak kupiłem ten kapelusz."],
 	],
+	# ważniak
+	[
+		["Czym się pan zajmuje?", "Wszystkim, panie. WSZYSTKIM.", "Trzepak na podwórku? Moja decyzja. Zakaz trzepania? Też moja.",
+				"Teraz walczę o ławkę. Drugi rok. Ławka stoi, ale nieoficjalnie."],
+		["Zna pan kogoś ważnego?", "Kogoś? Ja znam wszystkich! Wojewoda mówi do mnie po imieniu.", "Mówi: Ryszard. Nie jestem Ryszard, ale nie wypada poprawiać."],
+		["Ładny zegarek.", "Złoty! Pięćdziesiąt gram! Proszę potrzymać. Nie, proszę oddać.", "Chodzi idealnie. Dwa razy na dobę."],
+		["Załatwi mi pan coś w urzędzie?", "Jednym telefonem! ...Nie odbierają. Drugim telefonem!", "No, mają przerwę. Trzeci rok mają przerwę.",
+				"Wie pan co, niech pan weźmie numerek. Ja też mam. Osiemdziesiąt cztery."],
+		["Startuje pan w wyborach?", "Jestem gotów! Hasło już mam: \"On nadal wie\".", "Program? Program jest taki, że będzie dobrze. Szczegóły po wygranej."],
+		["Skąd taki garnitur?", "Od krawca, co szył ambasadorom.", "Ambasador nie odebrał. Ambasador był niższy.", "Dlatego nie podnoszę rąk. Może pan zauważył."],
+		["Ma pan jakieś hobby?", "Pieczątki. Mam sto czterdzieści. \"Zatwierdzam\", \"Odrzucam\", \"Nie dzisiaj\".",
+				"Najładniejsza jest \"Do wiadomości\". Czasem przybijam sobie na kanapce."],
+	],
 ]
 
 const MEETS: Array = [
@@ -1101,6 +1182,17 @@ const MEETS: Array = [
 	{"a": -1, "b": -1, "lines": [[0, "Ma być deszcz."], [1, "Mówili, że słońce."], [0, "Mówili, że winda ruszy w marcu."], [1, "...Biorę parasol."]]},
 	{"a": -1, "b": -1, "lines": [[0, "Która godzina?"], [1, "Nie wiem, telefon mi padł."], [0, "Mój też."], [1, "To postoimy chwilę?"], [0, "Możemy."]]},
 	{"a": -1, "b": -1, "lines": [[0, "Ktoś mi wczoraj gwizdnął karton spod klatki."], [1, "A co w nim było?"], [0, "Inne kartony."], [1, "Bandyci."]]},
+	{"a": 9, "b": -1, "lines": [[0, "Dzień dobry! Pan mnie poznaje?"], [1, "Nie."], [0, "Z plakatu! Przy śmietniku!"], [1, "A! Miał pan dorysowane rogi."], [0, "...Miło, że ktoś patrzył."]]},
+	{"a": 9, "b": 9, "lines": [[0, "Czy pan wie, kim ja jestem?!"], [1, "A czy PAN wie, kim JA jestem?!"], [0, "Nie."], [1, "Ja też nie. Znaczy pana."], [0, "Wizytówki?"], [1, "Wizytówki."]]},
+	{"a": 9, "b": 2, "lines": [[1, "Panie radny, a kiedy ta ławka?"], [0, "Jesteśmy na etapie koncepcji, proszę pani."], [1, "Ja mam osiemdziesiąt lat!"], [0, "To proszę usiąść."], [1, "NA CZYM?!"]]},
+	{"a": 9, "b": 1, "lines": [[0, "Młody człowieku, potrzebuję ochroniarza. Prestiż, garnitur, kontakty."], [1, "A hajs?"], [0, "Prestiż."], [1, "Hajs?"], [0, "...Dużo prestiżu."]]},
+	{"a": 9, "b": 6, "lines": [[0, "My, ludzie wpływowi, powinniśmy trzymać się razem!"], [1, "Kto my?"], [0, "Pan i ja."], [1, "Synku. Ładny krawat. Idź do domu."]]},
+	{"a": 9, "b": 7, "lines": [[0, "Do ministerstwa! I proszę szybko!"], [1, "Tu nie ma ministerstwa, amigo."], [0, "To do urzędu gminy."], [1, "Stoi pan przed nim."], [0, "...To dookoła. Z klasą."]]},
+	{"a": 8, "b": 9, "lines": [[0, "Och! Garnitur! Pan jest prezydent?!"], [1, "Jeszcze nie."], [0, "Zdjęcie! Z przyszłym prezydentem!"], [1, "Proszę z lewej. Z lewej jestem bardziej wybrany."]]},
+	{"a": 4, "b": 9, "lines": [[1, "Młody człowieku, zrobi mi pan stronę internetową?"], [0, "Jaki budżet?"], [1, "Wdzięczność narodu."], [0, "To będzie jedna podstrona."]]},
+	{"a": 5, "b": 9, "lines": [[1, "Droga pani! Jestem osobą publiczną!"], [0, "Honey, przystanek też jest publiczny."], [1, "...Bardzo celne. Zapiszę to jako swoje."]]},
+	{"a": 3, "b": 9, "lines": [[1, "Obywatelu, proszę się wyprostować, idzie władza!"], [0, "Gdzie?"], [1, "No... JA."], [0, "A. To się nie opłaca."]]},
+	{"a": 0, "b": 9, "lines": [[0, "Szefie, ładny cyk. Złoty?"], [1, "Czternaście karatów!"], [0, "Zielona ręka panu po nim została."], [1, "To jest... patyna urzędowa."]]},
 	{"a": 0, "b": 0, "lines": [[0, "Siemano, ziom!"], [1, "Elo, elo! Jak płyta?"], [0, "Mam już okładkę."], [1, "A muzykę?"], [0, "Spokojnie. Okładkę mam."]]},
 	{"a": 0, "b": 1, "lines": [[0, "Siema, byku. Ile dzisiaj?"], [1, "Sto osiemdziesiąt na klatę."], [0, "Ja dziś wniosłem zgrzewkę na trzecie."], [1, "Bez windy? Szacun."]]},
 	{"a": 0, "b": 2, "lines": [[1, "Znowu ten bas do północy!"], [0, "Sąsiadko kochana, to jest sztuka."], [1, "Sztuka to jest mięsa! Ciszej ma być!"], [0, "Dobra, ściszę. O jeden."]]},

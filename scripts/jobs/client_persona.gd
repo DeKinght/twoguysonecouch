@@ -49,6 +49,12 @@ const NAMES_TURYSTA: Array[String] = ["Pan Li", "Pan Wang z wycieczki", "Pan Che
 		"Pan Huang", "Pan Zhao Dwa Obiektywy", "Pan Wu", "Pan Lin Pięć Gwiazdek", "Kierownik Sun", "Pan Zhou",
 		"Pan Xu od zdjęć", "Dyrektor Gao", "Pan Ma Jeszcze Jedno", "Pan Guo", "Wujek Deng", "Pan Feng",
 		"Pan Song z przewodnikiem", "Pan Tang", "Pan Hu z sandałami"]
+## Ważniak (garnitur, krawat, łysina, złoty zegarek) - zna wszystkich świętych, tylko nikt od niego nie odbiera.
+const NAMES_WAZNIAK: Array[String] = ["Pan Dyrektor", "Przewodniczący Rady Osiedla", "Prezes Bogusław", "Mecenas Wąs",
+		"Radny z drugiej listy", "Dyrektor Departamentu Spraw", "Pan Naczelnik", "Prezes Spółdzielni", "Kierownik Kierowników",
+		"Prawie Poseł Ryszard", "Dyrektor Złoty Zegarek", "Zastępca Zastępcy", "Pan Konsul (honorowy)", "Radca Bogumił",
+		"Prezes Samego Siebie", "Pan Protokół", "Wiceprezes od Krawatów", "Dyrektor Wiesław bez Trybu",
+		"Pan Czy-Wie-Pan-Kim-Ja-Jestem", "Kanclerz Klatki B"]
 
 ## Charaktery klientów:
 ##   name, short (opis na karcie), plus / minus (zaleta i wada na karcie), anger (jak szybko się
@@ -81,7 +87,7 @@ const TRAIT_ORDER: Array[String] = ["nerwus", "wyluz", "pedant", "gadula", "skne
 
 static func names_for(variant: int) -> Array[String]:
 	return [NAMES_ZIOMEK, NAMES_KARK, NAMES_BABCIA, NAMES_GRUBAS, NAMES_NERD, NAMES_TONYA,
-			NAMES_SZEF, NAMES_TARYFIARZ, NAMES_TURYSTA][clampi(variant, 0, 8)]
+			NAMES_SZEF, NAMES_TARYFIARZ, NAMES_TURYSTA, NAMES_WAZNIAK][clampi(variant, 0, 9)]
 
 
 ## Losuje klienta (rng zlecenia - u wszystkich graczy ten sam).
