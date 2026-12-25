@@ -7,8 +7,10 @@ import numpy as np
 import club as KL
 import fittings as F
 import gymkit as KG
+import grave as GR
+import villa as VL
 from geo import Facade, V
-from missions import OUT, RES, SCN, R4, door_ramp, leaf_base, lever, thresholds
+from missions import OUT, RES, SCN, R4, door_ramp, leaf_base, lever, node, thresholds
 from missions_city import puddle, rosette, sculptor, slip_node
 from rek import rek
 from stapl import frame
@@ -162,29 +164,100 @@ def pogrzebowy():
     F.lathe(g, top - V(0, .06, 0), (0, 1, 0), [(.05, 0), (.03, .06), (.07, .12), (.07, .16), (.02, .22), (.02, .42), (0, .44)], "@zloto", 18)
     crow(g, 3.35, B + 2.13, .80, 1.55); crow(g, px - .15, 4.80, pz - .1, 1.1)
     g.chimney(-5.6, 1.9, B + .9, B + 3.0)
-    funeral_inside(g, x0, x1, z0, z1, y, c)
+    extra = funeral_inside(g, x0, x1, z0, z1, y, c) + funeral_yard(g, z0)
     g.foot = [x0, x1, z0, z1]
     g.style = "com"
     g.finish()
     g.write(f"{OUT}/dom_pogrzebowy.glb")
     g.mission = {"mission_title": "Ostatnia Przeprowadzka", "mission_pay": 1.6, "mission_time": 1.15, "district": 1,
                  "mission_text": "Zakład pogrzebowy zmienia adres. Trumny są puste, prawie na pewno. Nieście je równo jak tacę z rosołem: przechylicie i wieko się otwiera, a klient to widzi."}
-    g.scene(f"{SCN}/dom_pogrzebowy.tscn", RES + "dom_pogrzebowy.glb", "dom pogrzebowy", (1, 4, 0, 9), B + 4.4, weight=.5, walk=(px - 1.0, px + 1.0, -4.5, pz - .28))
+    g.scene(f"{SCN}/dom_pogrzebowy.tscn", RES + "dom_pogrzebowy.glb", "dom pogrzebowy", (1, 4, 0, 9), B + 4.4, weight=.5, walk=(px - 1.0, px + 1.0, -4.5, pz - .28), extra=extra,
+            scripts={"guest": "res://scripts/houses/house_guest.gd", "cue": "res://scripts/houses/cue_sign.gd", "pipes": "res://scripts/houses/pipe_organ.gd", "peek": "res://scripts/houses/peek_coffin.gd", "hearse": "res://scripts/houses/hearse.gd", "hearse_kit": RES + "zab_karawan.glb"})
 
 
-def pew(g, x, z0, z1, y):
-    """Ława przodem do zachodu (−X): rzeźbione boki, siedzisko z poduchą, półka na chusteczki."""
-    for z in (z0, z1):
-        g.soft_hexa([[[V(x + a, y + (0 if q == 0 else (.62 if a < 0 else .96)), z + b * .030) for b in (-1, 1)] for q in (0, 1)] for a in (-.26, .24)], "@drewno_mahon", b=.012)
-        F.lathe(g, (x + .22, y + .93, z - .035), (0, 0, 1), [(0, 0), (.065, 0), (.075, .012), (.075, .058), (.065, .070), (0, .070)], "@drewno_mahon", 20)
-    L0, L1 = z0 + .03, z1 - .03
-    g.soft_hexa([[[V(x + a, y + b, z) for z in (L0, L1)] for b in (.41, .45)] for a in (-.22, .20)], "@drewno_mahon", b=.008)
-    g.soft_hexa([[[V(x + a, y + b, z) for z in (L0 + .03, L1 - .03)] for b in (.45, .50)] for a in (-.21, .13)], "@sk_bordo", b=.018)
-    g.soft_hexa([[[V(x + .155 + (.075 if q else 0) + a, y + (.90 if q else .46), z) for z in (L0, L1)] for q in (0, 1)] for a in (0, .035)], "@drewno_mahon", b=.008)
-    g.soft_hexa([[[V(x + a, y + b, z) for z in (L0, L1)] for b in (.66, .685)] for a in (.215, .34)], "@drewno_ciemne", b=.006)
-    zc = z0 + (z1 - z0) * .3
-    g.box(x + .235, x + .325, y + .686, y + .745, zc - .09, zc + .09, "@bl_blekit"); g.loft([(V(x + .28, y + .742, zc), V(.022, 0, 0), V(0, 0, .040)), (V(x + .285, y + .79, zc + .01), V(.012, 0, 0), V(0, 0, .055)), (V(x + .275, y + .83, zc - .005), V(.002, 0, 0), V(0, 0, .030))], "tk_biel", 12)      # chusteczki
-    g.boxes += [("Lawa", x - .26, x + .24, y, y + .50, z0 - .03, z1 + .03), ("LawaOparcie", x + .13, x + .26, y, y + .95, z0 - .03, z1 + .03)]
+def funeral_props(g, y, X0, X1, Z0, Z1, hx, sx, mz):
+    """Pogrzeb jako program na żywo: mównica z guzikiem, tablica dla publiczności, żałobnicy, organy, sklepik, bufet, stojąca trumna z lokatorem."""
+    BL = "@bl_czarna"; W = lambda ax, cc, sd, a, v=0.0: Facade(g, V(cc, y + v, a) if ax == "x" else V(a, y + v, cc), V(sd, 0, 0) if ax == "x" else V(0, 0, sd), 1, 0, 3, BL)
+    S = lambda f, u, v, w, cell, t=0.0, d=.008: g.decal_on(f, u, v, w, w, cell, t, d, "pogrzeb2"); za, py = .80, y + .14
+    with rek(g, "pog_lawy_a") as q:
+        [GR.pew(q, -4.70 + i * 1.02, Z0 + .30, za - .78, y, i) for i in range(4)]
+    with rek(g, "pog_lawy_b") as q:
+        [GR.pew(q, -4.70 + i * 1.02, za + .78, Z1 - .30, y, i + 6) for i in range(4)]
+    # podest: mównica, portret, kwiaty, organy, dym
+    lx, lz = -6.55, 2.28; P = frame((lx, py, lz), 90)
+    with rek(g, "pog_mownica") as q:
+        GR.lectern(q, frame((lx, py, lz), 90)); KL.boxer(q, frame((lx - .55, py, lz), 90))(-.30, .30, 0, .20, -.24, .24, "drewno_ciemne", .014)
+    g.boxes += [("Mownica", lx - .24, lx + .24, y, py + 1.12, lz - .30, lz + .30), ("Stopien", lx - .79, lx - .31, y, py + .20, lz - .30, lz + .30)]
+    g.toy("kwestia", *P(.22, 1.16, -.02), 90, (.24, .20, .24)); g.toy("mowa", *P(-.10, 1.36, .10), 90, (.38, .50, .30))
+    sy, sz_ = y + 2.72, 2.74
+    with rek(g, "pog_tablica") as q:
+        GR.cue_frame(q, -6.10, sy, sz_, c=3.75)
+    with rek(g, "pog_portret") as q:
+        E = GR.easel(q, frame((-8.00, py, -.52), 72))
+    E = frame((-8.00, py, -.52), 72); T = lambda u, v, d: E(u, .57 + v, .055 - v * .07 + .017 + d); g.poly([T(a, b, 0) for a, b in ((-.31, .055), (.31, .055), (.31, .735), (-.31, .735))], "@pogrzeb2", E(0, 0, 1) - E(0, 0, 0), uv2=[(.0225, .248), (.2275, .248), (.2275, .003), (.0225, .003)])
+    with rek(g, "pog_kwiaty", False) as q:
+        for i, (x, z, k) in enumerate(((-5.74, -.78, 1.15), (-5.74, 2.42, 1.15), (-8.30, 3.15, .95), (1.62, -.10, .90))):
+            GR.bouquet(q, x, z, y, k, i + 2); g.boxes.append(("Kwiaty", x - .15, x + .15, y, y + .60 * k, z - .15, z + .15))
+    ox, oz = -7.32, -1.86; O = frame((ox, y, oz), 90)
+    with rek(g, "pog_organy") as q:
+        GR.organ_console(q, frame((ox, y, oz), 90))
+    g.boxes += [("Organy", ox - .33, ox + .28, y, y + 1.30, oz - .66, oz + .66), ("LawaOrgany", ox + .47, ox + .77, y, y + .50, oz - .40, oz + .40)]; g.toy("organy", *O(0, .98, .22), 90, (1.10, .56, .46))
+    with rek(g, "pog_dym") as q:
+        KL.smoker(q, -6.26, 1.70, py, 90)
+    g.boxes.append(("Dymiarka", -6.48, -6.04, py, py + .28, 1.52, 1.88)); g.toy("dymiarka", -6.20, py + .20, 1.70, 90, (.42, .42, .52), None, (), ["Efekt nieba: 49 dolarów. Anioły dopłata.", "Harfista zachorował. Kevin gra na kazoo.", "Niebo pachnie truskawką.", "Klient unosi się. A nie, to dym."]); S(W("z", Z0, 1, -6.05), 0, 1.50, .62, 14, .02)
+    # tył sali: bufet i sklepik
+    bx0, bx1, bz0, bz1 = -.98, .72, 1.96, 2.60
+    with rek(g, "pog_bufet") as q:
+        GR.buffet(q, bx0, bx1, bz0, bz1, y)
+    S(W("z", bz0 - .035, -1, -.13), 0, .10, .66, 2, 0, .012); g.toy("bufet", -.13, y + .92, bz0 + .26, 180, (1.50, .40, .60)); fs = W("z", Z1, -1, -.36)
+    with rek(g, "pog_sklepik") as q:
+        GR.gift_shop(q, KG.at(q, fs))
+    S(fs, 0, 2.14, 1.0, 1, .01, .09); S(fs, -.18, 1.70, .21, 4, 0, .135); g.boxes.append(("Sklepik", -1.36, .64, y, y + 1.26, Z1 - .37, Z1)); g.toy("pamiatki", -.36, y + 1.05, Z1 - .30, 180, (1.80, 1.10, .40))
+    S(W("z", Z1, -1, -3.10), 0, 1.35, .66, 9, -.02); S(W("x", hx, -1, .22), 0, .62, 1.10, 10)
+    # salon: trumna na stojąco
+    cz = .56
+    with rek(g, "pog_stojaca") as q:
+        GR.standing_coffin(q, frame((sx + .34, y, cz), 90))
+    g.boxes.append(("Stojaca", sx, sx + .54, y, y + 1.86, cz - .50, cz + .50)); g.lamps.append(("LampaStojaca", sx + 1.25, y + 2.5, cz - .2, 1.2, 3.4, (1, .86, .66))); S(W("x", sx, 1, cz), 0, 1.98, .86, 3, .01)
+    # biuro: regał-trumna z kawą i Haroldem, pracownik miesiąca
+    fk = W("z", mz + .06, 1, 3.02)
+    with rek(g, "pog_regal") as q:
+        GR.coffin_shelf(q, KG.at(q, fk))
+    g.boxes.append(("RegalKawa", 2.62, 3.42, y, y + 2.05, mz + .06, mz + .37)); g.toy("kawa_urna", 3.02, y + .95, mz + .30, 0, (.80, .46, .30)); S(W("z", mz + .06, 1, 3.86), 0, 1.30, .56, 15, .03)
+    fb = W("z", mz + .06, 1, 5.35)
+    for i in range(3):
+        u = -.80 + i * .80; F.rb(fb, u - .28, u + .28, 1.34, 2.04, 0, .030, "@zloto", .012); g.decal_on(fb, u, 1.375, .63, .63, 12, (0, .02, -.05)[i], .036, "pogrzeb2")
+    hs = "1.45, 1.72, 1.95, 2.12, 2.20, 2.12, 1.95, 1.72, 1.45"; seat = y + .50
+    out = [node("Piszczalki", "Node3D", 71550010, "pipes", X0 + .13, y + 1.05, za, 90, f"heights = PackedFloat32Array({hs})\n"), node("Tablica", "Node3D", 71550011, "cue", -6.10, sy, sz_, 90),
+           node("Trumna500", "Area3D", 71550012, "peek", sx + .34, y, cz, 90), node("Lokator", "Node3D", 71550013, "guest", sx + .30, y + .06, cz, -90, 'kinds = PackedInt32Array(0, 4, 7, 8)\nclips = PackedStringArray("Idle_3", "Listening_Gesture")\nkey = 4\n'),
+           node("Dyrektor", "Node3D", 71550014, "guest", lx - .54, py + .20, lz, -90, 'kinds = PackedInt32Array(9)\nclips = PackedStringArray("Talk_with_Hands_Open", "Talk_Passionately", "Talk_with_Right_Hand_Open")\nkey = 5\n')]
+    crowd = (("Wdowa", 2, -4.72, -.62, "Listening_Gesture"), ("Kuzyn", 4, -3.70, 2.30, "Idle_3"), ("Turysta", 8, -2.68, -1.50, "Talk_with_Right_Hand_Open"), ("Szwagier", 6, -4.72, 1.98, "Idle_3"), ("Sasiadka", 5, -1.66, 2.95, "Phone_Conversation"), ("Taksowkarz", 7, -3.70, -.60, "Idle_3"))
+    for i, (nm, k, x, z, clip) in enumerate(crowd):
+        out.append(node(nm, "Node3D", 71550020 + i, "guest", x, seat, z, 90, f'kinds = PackedInt32Array({k})\nclips = PackedStringArray("Idle_3", "{clip}")\nsit = true\ncrowd = true\nkey = {i + 6}\n'))
+    out.append(node("Glodny", "Node3D", 71550030, "guest", 1.02, y, 2.28, 90, 'kinds = PackedInt32Array(3)\nclips = PackedStringArray("Idle_3", "Talk_with_Hands_Open")\ncrowd = true\nkey = 14\n'))
+    g.toy("zalobnik", -4.60, y + 1.02, -.62, -90, (.62, .80, .70)); g.toy("zalobnik", -2.56, y + 1.02, -1.50, -90, (.62, .80, .70), None, (), ["„Przepraszam, kiedy zaczyna się zwiedzanie?”", "„Świetny escape room. Gdzie wskazówki?”", "Zrobił zdjęcie. Z fleszem. Klientowi.", "„W przewodniku było pięć gwiazdek.”"]); g.toy("zalobnik", 1.05, y + .95, 2.28, 0, (.60, 1.30, .60), None, (), ["„Znałem go od… które to ciasto?”", "„Trzeci pogrzeb w tym tygodniu. Ten ma najlepsze krewetki.”", "„Nie płaczę. To chrzan.”", "Schował kanapkę do rękawa. Szacunek."])
+    return out
+
+
+def funeral_yard(g, z0):
+    """Przed domem: cmentarzyk pokazowy (z ręką) po lewej, karawan-lowrider po prawej."""
+    SGN = lambda f, u, v, w, cell, d=.004: g.decal_on(f, u, v, w, w, cell, 0, d, "pogrzeb2"); gz = z0 - 1.12; rows = ((-8.15, 0, 5, .34, .80), (-7.10, 2, 7, .28, .74), (-6.05, 1, 6, .33, .78), (-5.00, 3, 8, .36, .78), (-3.95, 4, 13, .33, .74))
+    with rek(g, "pog_nagrobki") as q:
+        for i, (x, kind, cell, w, h) in enumerate(rows):
+            GR.tombstone(q, frame((x, 0, gz), 180 + (0, 4, -7, 2, -3)[i]), kind, w, h); g.boxes.append(("Nagrobek", x - w, x + w, 0, h, gz - .12, gz + .12))
+        GR.fence(q, -8.78, -3.30, gz - 1.42); GR.spade(q, frame((-5.52, .02, gz - .75), 30, 1, 9))
+    with rek(g, "pog_groby", False) as q:
+        for i, (x, *_) in enumerate(rows):
+            GR.plot(q, x, gz - .17, 0, .38, .98, i + 3, i == 2)
+    g.boxes.append(("Plotek", -8.82, -3.26, 0, .66, gz - 1.45, gz - 1.39))
+    for i, (x, kind, cell, w, h) in enumerate(rows):
+        T = frame((x, 0, gz), 180 + (0, 4, -7, 2, -3)[i]); d = {0: .077, 1: .072, 2: .061, 3: .072, 4: .102}[kind]; f = Facade(g, T(0, .11, d), T(0, 0, 1) - T(0, 0, 0), 1, 0, 1, "white"); c = {0: .14, 1: .12, 2: .22, 3: -.04, 4: .10}[kind]; SGN(f, 0, c, {0: .56, 1: .56, 2: .46, 3: .56, 4: .48}[kind], cell)
+    g.toy("reka", -6.05, .17, gz - .66, 180, (.62, .60, .72), "zab_reka"); crow(g, -8.15, .92, gz, .95)
+    hx_, hz = 6.35, z0 - 1.55
+    with rek(g, "pog_parking") as q:
+        VL.sign_post(q, frame((8.28, 0, hz + .55), 180), .66, .46, .92)
+    P = frame((8.28, 0, hz + .55), 180); g.decal_on(Facade(g, P(0, 0, .016), V(0, 0, -1), 1, 0, 1, "white"), 0, .82, .66, .66, 11, 0, .004, "pogrzeb2"); g.boxes += [("Znak", 8.24, 8.32, 0, 1.4, hz + .51, hz + .59), ("Karawan", hx_ - 1.46, hx_ + 1.50, 0, 1.05, hz - .76, hz + .76), ("KarawanDach", hx_ - .55, hx_ + 1.40, 1.05, 1.86, hz - .60, hz + .60)]; g.toy("karawan", hx_, .85, hz - .72, 180, (2.60, 1.30, .44))
+    return [node("Karawan", "Node3D", 71550040, "hearse", hx_, 0, hz, -90, 'extra = ExtResource("hearse_kit")\n')]
 
 
 def drape(g, ax, c, side, a0, a1, y0, y1, slot="tk_bordo", tie=None, amp=.035, fold=.17, d0=.05):
@@ -257,23 +330,10 @@ def funeral_inside(g, x0, x1, z0, z1, y, c):
             p, q = f.P((a + .392 * t0) * su, y + 3.42, .15), f.P((a + .392 * t1) * su, y + 3.42, .15); g.poly([L(t0), L(t1), q, p], "@tk_bordo", f.n)
         F.sweep(g, [L(j / 8) for j in range(9)], .014, "@zloto", 7)
     g.box(X0, X0 + .19, y + 3.40, y + 3.50, -1.60, 3.20, "@drewno_mahon")
-    hs = [1.45, 1.72, 1.95, 2.12, 2.20, 2.12, 1.95, 1.72, 1.45]             # piszczałki nad katafalkiem
-    for i, h in enumerate(hs):
-        zz = za + (i - 4) * .155
-        F.lathe(g, (X0 + .13, y + 1.05, zz), (0, 1, 0), [(0, 0), (.018, 0), (.062, .16), (.062, h), (.055, h), (.054, h - .02), (0, h - .02)], "@zloto" if i % 2 == 0 else "@stal", 18); F.rb(Facade(g, V(X0 + .192, 0, zz), V(1, 0, 0), 1, 0, 1, "white"), -.020, .020, y + 1.24, y + 1.27, -.004, .002, "@czarny", .001)
     g.box(X0, X0 + .24, y + .92, y + 1.06, za - .78, za + .78, "@drewno_mahon"); g.boxes.append(("Piszczalki", X0, X0 + .24, y, y + 3.2, za - .78, za + .78)); g.box(X0, X0 + .18, y + .14, y + .92, za - .70, za + .70, "@boazeria")
-    for i in range(4):
-        px = -4.70 + i * 1.02
-        pew(g, px, Z0 + .30, za - .78, y); pew(g, px, za + .78, Z1 - .30, y)
-    # mównica z mikrofonem
-    lx, lz = -6.55, 2.30; ly = y + .14
-    g.soft_hexa([[[V(lx + a * (1 if q else .8), ly + q * 1.02 + (.10 if q and a < 0 else 0) * 0, lz + b * (1 if q else .8)) for b in (-.24, .24)] for q in (0, 1)] for a in (-.19, .19)], "@drewno_mahon", b=.015)
-    g.soft_hexa([[[V(lx + a, ly + 1.02 + (.13 if a > 0 else 0) + q * .03, lz + b) for b in (-.28, .28)] for q in (0, 1)] for a in (-.22, .22)], "@drewno_ciemne", b=.008); g.boxes.append(("Mownica", lx - .2, lx + .2, y, ly + 1.1, lz - .26, lz + .26))
-    F.sweep(g, [V(lx + .18, ly + 1.17, lz + .15), V(lx + .16, ly + 1.34, lz + .12), V(lx + .04, ly + 1.42, lz + .06)], .007, "@bl_czarna", 7); g.ball(lx + .02, ly + 1.43, lz + .05, .030, .026, .026, "bl_czarna", 14, 9)
-    fm = Facade(g, V(lx + .192, 0, lz), V(1, 0, 0), 1, 0, 1, "white"); F.lathe(g, fm.P(0, ly + .60, 0), fm.n, [(.11, 0), (.12, .010), (.09, .02), (0, .022)], "@zloto", 26)
     chandelier(g, "ZyrandolPrzod", -4.6, za, c, y, 2.0, 7.0); chandelier(g, "ZyrandolTyl", -.6, za, c, y, 1.7, 6.5)
     g.lamps.append(("SwiatloPodest", -7.3, y + 2.7, za, 1.1, 4.0, (1, .70, .45)))
-    D("z", Z0, 1, -.95, 1.35, .58, 8, .02); D("x", hx, -1, 1.20, 1.35, .60, 14, -.02); D("z", Z1, -1, .9, 1.40, .55, 15, .03); D("x", hx, -1, 2.35, 1.40, .55, 5, .02)
+    D("z", Z0, 1, -4.75, 1.40, .58, 8, .02); D("x", hx, -1, 1.30, 1.35, .60, 14, -.02); D("z", Z1, -1, 1.28, 1.40, .55, 15, .03); D("x", hx, -1, 2.35, 1.40, .55, 5, .02)
     g.switch("z", Z0, 1, 1.62, y)
     # salon: postumenty, regał z urnami, ceny
     for i, x in enumerate((3.85, 5.65)):
@@ -302,18 +362,11 @@ def funeral_inside(g, x0, x1, z0, z1, y, c):
     # biuro
     g.light("LampaBiuro", 5.4, c, 2.7, 1.5, 6.0, (1, .86, .62), style="wisz"); g.switch("x", sx, 1, 2.62, y); g.radiator("z", Z1, -1, 4.6, y, 1.2)
     D("x", X1, -1, 2.7, 1.45, .60, 5, .02)
-    fb = g.on_wall("z", mz + P / 2, 1, 5.2)                               # dyplomy: Pracownik Miesiąca, wciąż ten sam
-    for i in range(3):
-        u = (-.75 + i * .75) * fb.u[0]
-        F.rb(fb, u - .24, u + .24, y + 1.45, y + 2.03, 0, .025, "@zloto", .010); F.rb(fb, u - .20, u + .20, y + 1.49, y + 1.99, .02, .028, "@papier", .002); g.ball(*fb.P(u, y + 1.74, .03), .075, .095, .012, "skora_twarz", 18, 10); g.ball(*fb.P(u, y + 1.84, .034), .080, .030, .012, "czarny", 16, 8)
-        for q in (-1, 1):
-            F.sweep(g, [fb.P(u + q * .045, y + 1.752, .043), fb.P(u + q * .018, y + 1.748, .044)], .005, "@czarny", 6)
-        F.sweep(g, [fb.P(u - .03, y + 1.70 + (0 if i < 2 else .008), .042), fb.P(u, y + 1.695, .044), fb.P(u + .03, y + 1.70, .042)], .004, "@bl_czerwona", 6); F.rb(fb, u - .10, u + .10, y + 1.52, y + 1.57, .028, .031, "@zloto", .002)
     q = g.slot; py = y + .14
     q("Katafalk", "m_katafalk", -7.35, py, za, 90); q("TrumnaGlowna", "m_trumna", -7.35, py, za, 90, "Katafalk")
     q("KandelabrL", "m_kandelabr", -6.45, py, -.62, 90); q("KandelabrP", "m_kandelabr", -8.15, py, 2.25, 90)
-    q("WieniecA", "m_wieniec", -8.05, y, -1.75, 90); q("WieniecB", "m_wieniec", -6.55, y, -1.90, 40)
-    q("Fisharmonia", "m_fisharmonia", -7.65, y, Z1 - .36, 180); q("Zegar", "m_zegar", -.75, y, Z1 - .32, 180); q("Kwietnik", "m_kwietnik", .35, y, Z1 - .45, 180); q("Parasole", "m_parasole", 1.62, y, Z0 + .35)
+    q("WieniecA", "m_wieniec", -5.55, y, -1.98, 60); q("WieniecB", "m_wieniec", -5.60, y, 3.62, 120)
+    q("Fisharmonia", "m_fisharmonia", -7.65, y, Z1 - .36, 180); q("Zegar", "m_zegar", -1.02, y, Z0 + .32, 0); q("Kwietnik", "m_kwietnik", 8.28, y, 2.74, 270); q("Parasole", "m_parasole", 1.62, y, Z0 + .35)
     q("TrumnaDab", "m_trumna", 3.85, y + .48, -1.35, 90, only=("trumna_debowa",)); q("TrumnaTurbo", "m_trumna", 5.65, y + .48, -1.35, 90, only=("trumna_turbo",))
     for i, x in enumerate((4.55, 5.55, 6.55)):
         q(f"Urna{i + 1}", "m_urna", x, y + .95, zb - .20, 180)
@@ -321,6 +374,7 @@ def funeral_inside(g, x0, x1, z0, z1, y, c):
     q("Biurko", "biurko_drewniane", 6.6, y, 2.75, 180); q("Fotel", "fotel_biurowy", 6.6, y, 3.55, 180); q("Maszyna", "m_maszyna_pisania", 6.6, y, 2.75, 180, "Biurko"); q("Krzeslo", "m_krzeslo", 6.1, y, 1.90, 0)
     q("Kanapa", "m_chesterfield", 4.15, y, Z1 - .62, 180); q("Akta", "szafka_na_dokumenty", 8.10, y, 3.62, 180); q("Globus", "m_globus", 8.2, y, 1.90, 270)
     g.zones = [(X0, X1, y - .1, c, Z0, Z1)]
+    return funeral_props(g, y, X0, X1, Z0, Z1, hx, sx, mz)
 
 
 def gym_leaves():

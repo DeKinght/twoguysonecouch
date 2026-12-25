@@ -112,6 +112,16 @@ const KINDS: Dictionary = {
 	"maz": {"text": "Zagadaj do męża", "hold": 2.6, "sound": ["emotes/exhale", 0.0, 14.0], "say": ["„Trzymam światło od rana. Ona poszła o dziesiątej.”", "„Kiedyś byłem prawnikiem.”", "„Czy mój cień jest w kadrze? Mój cień nigdy nie jest w kadrze.”", "„Zdjęcie nr 4012. To było prawie to.”", "„Kolacja? Tak, fotografowałem kiedyś kolację.”"]},
 	"asystentka": {"text": "„Alexis, zrób klimat”", "hold": 4.0, "sound": ["emotes/disco", -8.0, 16.0], "fx": "party", "say": ["Alexis: „Zamówiłam 40 kilo cukinii.”", "Alexis: „Nie znam słowa »proszę«. Wy najwyraźniej też.”", "Alexis: „Nastrój: rozwód. Włączam saksofon.”", "Alexis: „Słyszałam wszystko. Od 2019.”"]},
 	"roza": {"text": "Powąchaj różę", "hold": 1.6, "sound": ["emotes/sniff", 0.0, 10.0], "say": ["Pachnie folią i ambicją.", "100% poliester. Uczucia też.", "Pszczoła w środku jest prawdziwa. I rozczarowana."]},
+	"kwestia": {"text": "Wciśnij guzik dla publiczności", "hold": 4.4, "sound": ["domy/pstryk", 4.0, 14.0], "fx": "cue", "say": ["Publiczność czuje to, co na tablicy.", "Reżyseria łez: 49,99.", "Emocje z puszki, ale świeżej.", "Wdowa prosi o bis."]},
+	"mowa": {"text": "Poproś o przemówienie", "hold": 3.4, "sound": ["sprzet/megafon", -4.0, 24.0], "say": ["„Gary był jak drukarka: nikt nie wiedział, czemu przestał.”", "„Zostawił po sobie żonę, psa i otwarty kran.”", "„Był dobrym człowiekiem. Czytam z kartki, nie znałem go.”",
+		"„Kochał życie. Bez wzajemności.”", "„Jego ostatnie słowa: »patrzcie, umiem na jednej nodze«.”", "„Pamiętajmy go takim, jakim był na zdjęciu z dowodu.”", "„A teraz minuta ciszy. Reklamy po przerwie.”"]},
+	"zalobnik": {"text": "Zagadaj do żałobników", "hold": 2.6, "sound": ["emotes/sniff", 0.0, 12.0], "say": ["„Znałam go dobrze. Kto to był?”", "„To nie jest zwiedzanie browaru?”", "„Płaczę zawodowo. Pięćdziesiąt za godzinę, łzy osobno.”", "„Ciii! On śpi.” Pokazuje na sąsiada. Chyba.",
+		"„Przyszłam na bufet.”", "„Piękna uroczystość. Lepsza niż jego wesele.”"]},
+	"bufet": {"text": "Poczęstuj się", "hold": 2.4, "sound": ["emotes/burp", 0.0, 14.0], "wait": 0.8, "say": ["Tort w kształcie trumny. Nadzienie: niespodzianka.", "Kanapka z żalem. I z tuńczykiem.", "Krewetki pamiętają poprzedniego klienta.", "Poncz mocny. Balsamista polecił.", "Zjadłeś nagrobek z marcepanu. Czyjś."]},
+	"pamiatki": {"text": "Obejrzyj pamiątki", "hold": 2.0, "sound": ["sprzet/banknoty", 0.0, 14.0], "say": ["Kubek „Najlepszy świętej pamięci tata”.", "Piankowy palec: „WDOWA NR 1”.", "Gary z kiwającą głową. Kiwa bardziej niż oryginał.", "Koszulka z trasy koncertowej: jedna data.", "Magnes na lodówkę. Lodówka też po kimś."]},
+	"kawa_urna": {"text": "Zrób sobie kawę", "hold": 2.6, "sound": ["emotes/gulp", 0.0, 12.0], "say": ["To nie była kawa. To był Harold.", "Kawa. Chyba. Ma nutę dębu.", "Cukier, śmietanka, wujek. Jedna łyżeczka.", "Instrukcja: „lewa kawa, prawa Harold”. Czyja lewa?"]},
+	"reka": {"text": "Uściśnij dłoń", "hold": 3.0, "sound": ["items/szust", 2.0, 18.0], "move": ["rise", 0.46, 2.8], "say": ["Zimna. Ale mocny uścisk.", "Pokazała kciuk. Obsługa klienta wzorowa.", "Prosi o jeszcze pięć minut.", "Wcisnęła wam wizytówkę. Sprzedaje ubezpieczenia."]},
+	"karawan": {"text": "Zatrąb karawanem", "hold": 4.8, "sound": ["workshop/horn_melody", 2.0, 45.0], "fx": "hearse", "say": ["Od zera do sześciu stóp w cztery sekundy.", "Hydraulika działa. Klient też podskoczył.", "Ostatnia jazda. Z basem.", "Sąsiad się przeżegnał. Drugi zaklaskał."]},
 	"waga": {"text": "Stań na wadze", "hold": 2.0, "sound": ["ui/komp_bip", 0.0, 12.0], "say": ["Waga: „Jeden na raz, proszę.”", "82 kg. Z butami. Buty ważą 20.", "Waga pokazuje „OJ”.", "60 kg na oko. Drugie oko mówi 95."]},
 	"gong": {"text": "Uderz w gong", "hold": 2.0, "sound": ["items/gong", 2.0, 40.0], "move": ["swing", 0.7, 3.0], "say": ["RUNDA PIERWSZA! Ty kontra pianino.", "Runda druga. Pianino prowadzi.", "Koniec rundy. Wygrały schody."]},
 	"gong_sukcesu": {"text": "Uderz w gong sukcesu", "hold": 2.4, "sound": ["items/gong", 2.0, 40.0], "move": ["swing", 0.7, 3.0], "fx": "confetti", "say": ["Sprzedaż! (zszywacza, używanego)", "Runda finansowania zamknięta. Na klucz.", "Sukces! Kto teraz posprząta konfetti?"]},
@@ -128,7 +138,7 @@ const KINDS: Dictionary = {
 	"mobil": {"text": "Rozkręć sztukę", "hold": 1.0, "sound": ["items/szust", -4.0, 14.0], "move": ["turn", 9.0, 6.5]},
 	"banan": {"text": "Podziwiaj banana", "hold": 1.5, "sound": ["emotes/sniff", 0.0, 10.0], "say": ["Wart 120 tysięcy. Wczoraj był drugi, ale Zenek był głodny.", "Pachnie sztuką. I trochę bananem.", "Autor wymienia go co wtorek. Taśma jest oryginalna."]},
 	"ksiega": {"text": "Zajrzyj do księgi", "hold": 1.5, "sound": ["ui/notebook_open", 0.0, 10.0], "say": ["„Piękna uroczystość. Dobre pierogi. 5/5.”", "„Wrócę na pewno.” Podpis: wszyscy.", "„Nic nie rozumiem, ale drogo.”", "„Szukałem toalety.” 14 takich wpisów."]},
-	"organy": {"text": "Zagraj na organach", "hold": 6.0, "sound": ["domy/organy", 2.0, 45.0], "say": ["Zagrałeś jedyny utwór, jaki znasz. Pasował.", "Wszystkie świece przygasły. Teatralnie.", "Ktoś z tylnej ławki klaszcze. Ławka jest pusta."]},
+	"organy": {"text": "Zagraj na organach", "hold": 6.0, "sound": ["domy/organy", 2.0, 45.0], "fx": "organ", "say": ["Zagrałeś jedyny utwór, jaki znasz. Pasował.", "Wszystkie świece przygasły. Teatralnie.", "Ktoś z tylnej ławki klaszcze. Ławka jest pusta."]},
 	"czaszka": {"text": "Zapal świeczkę i zapytaj", "hold": 4.0, "sound": ["domy/krysztal", -2.0, 24.0], "say": ["Duchy mówią: „Lewy bok wyżej”.", "Duchy mówią: „Nie przez okno”.", "Duchy mówią: „To nie my. To Hieronim”.", "Duchy milczą. Są obrażone o fotel."]},
 	"kukulka": {"text": "Popędź kukułkę", "hold": 3.4, "sound": ["domy/kukulka", 0.0, 26.0], "move": ["slide", 0.16, 3.0], "say": ["Kukułka wyszła, popatrzyła i wróciła.", "Kuku. Czyli piętnasta. Albo szósta.", "Czas mija szybciej, jak nosi się cudzy fortepian."]},
 	"spizarnia": {"text": "Podjedz ze słoika", "hold": 2.0, "sound": ["emotes/gulp", 0.0, 10.0], "say": ["Ogórek z 1994. Dobry rocznik.", "To nie był dżem.", "Babcia policzyła słoiki. Zawsze liczy."]},
@@ -334,6 +344,10 @@ func _move() -> bool:
 			_visual.position.z = amount * pow(absf(sin(PI * n * p)), 0.45) if p < 1.0 else 0.0
 		"press":
 			_visual.position.z = -amount * sin(PI * p)
+		"rise":                    # ręka z grobu: wystrzela, macha i chowa się
+			var up: float = smoothstep(0.0, 0.10, p) * (1.0 - smoothstep(0.86, 1.0, p))
+			_visual.position.y = amount * up
+			_visual.rotation.z = 0.32 * sin(_t * 9.0) * up
 		"wobble":                  # wańka-wstańka: leci w jedną stronę i wraca coraz mniej
 			var q: float = amount * sin(_t * 5.2) * exp(-_t * 1.15) * (1.0 - p)
 			var axis := Vector3(cos(_lean), 0.0, sin(_lean))
@@ -362,6 +376,12 @@ func _effect(fx: String, roll: int) -> void:
 	var at: Vector3 = global_position
 	var out: Vector3 = global_basis.z
 	match fx:
+		"cue":
+			get_tree().call_group("cue", "show_cue", roll)
+		"organ":
+			get_tree().call_group("organ", "play", roll)
+		"hearse":
+			get_tree().call_group("hearse", "bounce", roll)
 		"party":
 			_party()
 		"turbo":

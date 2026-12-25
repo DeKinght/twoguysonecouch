@@ -1,7 +1,7 @@
 extends Node3D
 ## Podgląd domu ze zlecenia z podanych miejsc kamery.
 ## godot --path . --windowed --resolution 960x720 res://tools/preview/house_preview.tscn -- <katalog> <scena> nazwa=x,y,z,tx,ty,tz[,fov] ... [open] [bake] [meble]
-## "open" - otwarte drzwi, "meble" - rzeczy we wszystkich slotach układu 1.
+## "open" - otwarte drzwi, "meble" - rzeczy we wszystkich slotach układu 1. Przed zdjęciem może stać uzyj=<rodzaj zabawki albo węzeł Shell>,<sekundy>.
 
 func _ready() -> void:
 	var args: Array = Array(OS.get_cmdline_user_args())
@@ -54,6 +54,13 @@ func _ready() -> void:
 				d.position += d.open_offset
 	for a: String in args:
 		if not "=" in a:
+			continue
+		if a.begins_with("uzyj="):
+			var p: PackedStringArray = a.get_slice("=", 1).split(",")
+			for n in house.get_node("Shell").get_children():
+				if n.has_method("interact") and ((n is HouseToy and n.kind == p[0]) or String(n.name) == p[0]):
+					n.interact()
+			await get_tree().create_timer(float(p[1])).timeout
 			continue
 		var v: PackedFloat64Array = a.get_slice("=", 1).split_floats(",")
 		cam.fov = v[6] if v.size() > 6 else 70.0

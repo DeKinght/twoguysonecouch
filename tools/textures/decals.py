@@ -1068,6 +1068,61 @@ VILLA = [
     lambda: notice("NEW BUSH?", ["We didn't order", "a bush.", ("It waved.", 66), "Call someone."], (52, 116, 70, 255), 159, 62),
 ]
 
+def memorial():
+    """Portret zmarłego z szarfą: GARY."""
+    from posters import art
+    im, d = sheet((74, 58, 96, 255), (46, 6, 466, 506)); d = ImageDraw.Draw(im)
+    for i in range(18):
+        a = math.tau * i / 18; PG(d, [(256, 236), (256 + 330 * math.cos(a), 236 + 330 * math.sin(a)), (256 + 330 * math.cos(a + .17), 236 + 330 * math.sin(a + .17))], (98, 78, 122, 255))
+    R(d, 0, 0, 46, 512, (0, 0, 0, 0)); R(d, 466, 0, 512, 512, (0, 0, 0, 0)); E(d, 256, 78, 74, 18, (250, 208, 90, 255)); E(d, 256, 78, 58, 9, (98, 78, 122, 255)); a = art("o_szef", height=300 * K, line=6); a = a.crop((max(0, a.width // 2 - 206 * K), 0, min(a.width, a.width // 2 + 206 * K), a.height)); im.alpha_composite(a, (int(256 * K - a.width / 2), 96 * K)); d = ImageDraw.Draw(im)
+    PG(d, [(46, 372), (466, 330), (466, 392), (46, 436)], (24, 20, 26, 255)); R(d, 46, 430, 466, 506, (240, 226, 196, 255)); say(im, (256, 452), "GARY", "plakat", 56, (120, 30, 60, 255), 220); say(im, (256, 488), "1961 - Tuesday", "pedzel", 32, INK, 300); return aged(im, 31, "print")
+
+
+def headstone(big, small, seed):
+    """Wykuty napis na nagrobku (przezroczyste tło)."""
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0)); n = len(big)
+    for i, t in enumerate(big):
+        y = 236 + (i - (n - 1) / 2) * 104; say(im, (256, y + 5), t, "plakat", 92, (236, 232, 222, 255), 460); say(im, (256, y), t, "plakat", 92, (52, 48, 56, 255), 460)
+    if small:
+        y = 236 + (n / 2) * 104 + 22; say(im, (256, y + 3), small, "pedzel", 50, (236, 232, 222, 255), 440); say(im, (256, y), small, "pedzel", 50, (70, 62, 72, 255), 440)
+    return im
+
+
+def tall_chart():
+    """Miarka: tak wysoki trzeba być na karawan."""
+    im, d = sheet((244, 226, 186, 255), (120, 4, 392, 508)); R(d, 120, 4, 392, 84, PLUM); shout(im, (256, 44), "THIS TALL", "wysoki", 66, YEL, (40, 20, 40, 255), 250, 4); d = ImageDraw.Draw(im)
+    for i in range(22):
+        y = 104 + i * 18; R(d, 120, y, 120 + (70 if i % 4 == 0 else 38), y + 5, INK)
+    for y, t, c in ((140, "ride the hearse", (40, 100, 60, 255)), (212, "drive the hearse", (40, 90, 150, 255)), (290, "standard box", INK), (364, "folded", (150, 90, 30, 255)), (440, "urn", RED)):
+        say(im, (296, y), t, "pedzel", 36, c, 176)
+    return aged(im, 33, "paper")
+
+
+def employee():
+    """Pracownik miesiąca - w ramce trzy razy ten sam."""
+    from posters import art
+    im, d = sheet((244, 236, 214, 255), (60, 6, 452, 506)); R(d, 60, 6, 452, 90, PLUM); shout(im, (256, 48), "EMPLOYEE", "wysoki", 74, YEL, (40, 20, 40, 255), 330, 4); say(im, (256, 118), "of the month (again)", "pedzel", 40, INK, 350); d = ImageDraw.Draw(im); R(d, 104, 146, 408, 424, (150, 170, 180, 255)); a = art("chrapie", height=250 * K, line=5); a = a.crop((max(0, a.width // 2 - 148 * K), 0, min(a.width, a.width // 2 + 148 * K), a.height)); im.alpha_composite(a, (int(256 * K - a.width / 2), 422 * K - a.height)); say(im, (256, 464), "he never leaves", "wysoki", 50, RED, 340); return aged(im, 34, "paper")
+
+
+FUNERAL2 = [
+    memorial,
+    lambda: banner([(172, "GIFT SHOP", 104, "hud", YEL), (280, "grief, but make it merch", 54, "hud", None), (354, "no refunds. he tried", 52, "handwriting", None)], (74, 44, 66, 255)),
+    lambda: banner([(172, "BUFFET", 118, "hud", INKD), (284, "he'd have wanted you to pay", 50, "hud", (150, 38, 34, 255)), (356, "$14 a plate. rest in cheese", 46, "handwriting", INKD)], (246, 226, 176, 255)),
+    lambda: banner([(172, "THE STANDING 500", 70, "hud", YEL), (268, "saves 40% floor", 60, "hud", None), (350, "occupied. knock first", 50, "handwriting", None)], (40, 84, 80, 255)),
+    lambda: headstone(["MY UNCLE", "DIED"], "all I got was this lousy t-shirt", 1),
+    lambda: headstone(["I TOLD", "YOU I WAS", "SICK"], "", 2),
+    lambda: headstone(["BE RIGHT", "BACK"], "Zenek, probably", 3),
+    lambda: headstone(["404"], "pulse not found", 4),
+    lambda: headstone(["HE LIKED.", "SUBSCRIBED.", "LEFT."], "", 5),
+    lambda: banner([(172, "CRYING ZONE", 92, "hud", None), (276, "tissues $2 each", 62, "hud", YEL), (352, "sleeves are free", 54, "handwriting", None)], (40, 90, 150, 255)),
+    tall_chart,
+    lambda: banner([(172, "HEARSES ONLY", 88, "hud", None), (276, "all others will be buried", 54, "hud", YEL), (352, "no, really. we have shovels", 46, "handwriting", None)], (150, 30, 34, 255)),
+    employee,
+    lambda: headstone(["YOUR NAME", "HERE"], "ask about our group rates", 6),
+    lambda: banner([(172, "HEAVEN EFFECT", 80, "hud", (40, 90, 150, 255)), (272, "fog $49, angels extra", 56, "hud", INKD), (350, "harp: Kevin on kazoo", 50, "handwriting", INKD)], (238, 240, 244, 255)),
+    lambda: notice("COFFEE", ["left: coffee", "right: Harold", ("do NOT mix up", 60), "(again)"], (110, 66, 34, 255), 161, 62),
+]
+
 
 CLUB = [
     lambda: banner([(190, "BASEMENT", 112, "hud", (250, 80, 150, 255)), (296, "a club, somehow upstairs", 50, "hud", None), (366, "open till it collapses", 42, "handwriting", YEL)], (26, 22, 40, 255)),
@@ -1417,7 +1472,7 @@ GEAR = [
     lambda: banner([(200, "BEFORE", 118, "hud", INKD), (318, "& AFTER", 100, "hud", RED), (388, "it was already scratched!", 40, "handwriting", INKD)], CREAM),
     lambda: banner([(174, "1 PERSON", 88, "hud", None), (268, "or", 54, "handwriting", None), (350, "1 COUCH", 88, "hud", YEL)], (38, 96, 150, 255)),
 ]
-SHEETS = {"willa": (VILLA, "willa"), "silownia2": (GYM2, "silownia2"), "klub2": (CLUB2, "klub2"), "galeria2": (ART2, "galeria2"), "startup2": (START2, "startup2"), "mikro2": (MICRO2, "mikro2"), "sprzet": (GEAR, "sprzet"), "dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "port2": (PORT2, "port2"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+SHEETS = {"pogrzeb2": (FUNERAL2, "pogrzeb2"), "willa": (VILLA, "willa"), "silownia2": (GYM2, "silownia2"), "klub2": (CLUB2, "klub2"), "galeria2": (ART2, "galeria2"), "startup2": (START2, "startup2"), "mikro2": (MICRO2, "mikro2"), "sprzet": (GEAR, "sprzet"), "dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "port2": (PORT2, "port2"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def _sheet(name):

@@ -1,4 +1,4 @@
-# Tekstury: wszystko, czego brakowało na starych listach (261 sztuk)
+# Tekstury: wszystko, czego brakowało na starych listach (277 sztuk)
 
 Każdy prompt działa sam: skopiuj cały blok. Jeden prompt = jeden obraz w podanych proporcjach, najlepiej 2K.
 
@@ -1648,4 +1648,104 @@ A cream paper note with a red header strip and a pin or tape, handwritten text b
 
 ```text
 A cream paper note with a green header strip and a pin or tape, handwritten text below. Text in English, spelled exactly, top to bottom: "NEW BUSH?", "We didn't order", "a bush.", "It waved.", "Call someone.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+## V. Dom pogrzebowy: nowe tabliczki, kartki i nagrobki (`pogrzeb2`) (16)
+
+Po wgraniu: `python tools/textures/decals.py pogrzeb2`.
+
+### 262. `pogrzeb2_0.png` - portret Gary'ego (1:1)
+
+```text
+A memorial portrait card: a chubby mustached man in a tank top with a golden halo on a purple sunburst background, a black mourning ribbon across the lower part, a cream strip at the bottom. Text in English, spelled exactly, top to bottom: "GARY", "1961 - Tuesday". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 263. `pogrzeb2_1.png` - sklepik (1:1)
+
+```text
+A dark purple rounded tin sign with a thin border and worn edges, yellow headline, cream second line, handwritten third line. Text in English, spelled exactly, top to bottom: "GIFT SHOP", "grief, but make it merch", "no refunds. he tried". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 264. `pogrzeb2_2.png` - bufet (1:1)
+
+```text
+A cream rounded tin sign with a thin border and worn edges, black headline, dark red second line, handwritten third line. Text in English, spelled exactly, top to bottom: "BUFFET", "he'd have wanted you to pay", "$14 a plate. rest in cheese". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 265. `pogrzeb2_3.png` - trumna na stojąco (1:1)
+
+```text
+A dark teal rounded tin sign with a thin border and worn edges, yellow headline, cream second line, handwritten third line. Text in English, spelled exactly, top to bottom: "THE STANDING 500", "saves 40% floor", "occupied. knock first". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 266. `pogrzeb2_4.png` - nadruk na koszulkę (1:1)
+
+```text
+Only chunky dark grey slab-serif lettering that looks carved into stone, with a thin light highlight along the bottom edge of every letter, centred, no frame and no background shape, small handwritten last line. Text in English, spelled exactly, top to bottom: "MY UNCLE DIED", "all I got was this lousy t-shirt". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 267. `pogrzeb2_5.png` - nagrobek 1 (1:1)
+
+```text
+Only chunky dark grey slab-serif lettering that looks carved into stone, with a thin light highlight along the bottom edge of every letter, centred, no frame and no background shape. Text in English, spelled exactly, top to bottom: "I TOLD YOU I WAS SICK". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 268. `pogrzeb2_6.png` - nagrobek 2 (1:1)
+
+```text
+Only chunky dark grey slab-serif lettering that looks carved into stone, with a thin light highlight along the bottom edge of every letter, centred, no frame and no background shape, small handwritten last line. Text in English, spelled exactly, top to bottom: "BE RIGHT BACK", "Zenek, probably". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 269. `pogrzeb2_7.png` - nagrobek 3 (1:1)
+
+```text
+Only chunky dark grey slab-serif lettering that looks carved into stone, with a thin light highlight along the bottom edge of every letter, centred, no frame and no background shape, small handwritten last line. Text in English, spelled exactly, top to bottom: "404", "pulse not found". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 270. `pogrzeb2_8.png` - nagrobek 4 (1:1)
+
+```text
+Only chunky dark grey slab-serif lettering that looks carved into stone, with a thin light highlight along the bottom edge of every letter, centred, no frame and no background shape, one word per line. Text in English, spelled exactly, top to bottom: "HE LIKED.", "SUBSCRIBED.", "LEFT.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 271. `pogrzeb2_9.png` - strefa płaczu (1:1)
+
+```text
+A blue rounded tin sign with a thin border and worn edges, cream headline, yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "CRYING ZONE", "tissues $2 each", "sleeves are free". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 272. `pogrzeb2_10.png` - miarka (1:1)
+
+```text
+A tall cream paper height chart with a purple header and ruler ticks along the left edge, five handwritten labels at different heights in different colours. Text in English, spelled exactly, top to bottom: "THIS TALL", "ride the hearse", "drive the hearse", "standard box", "folded", "urn". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 273. `pogrzeb2_11.png` - parking (1:1)
+
+```text
+A dark red rounded tin sign with a thin border and worn edges, cream headline, yellow second line, handwritten third line. Text in English, spelled exactly, top to bottom: "HEARSES ONLY", "all others will be buried", "no, really. we have shovels". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 274. `pogrzeb2_12.png` - pracownik miesiąca (1:1)
+
+```text
+A cream certificate with a purple header, a framed portrait of a mustached mover in a yellow helmet covering his eyes, dark red caption at the bottom. Text in English, spelled exactly, top to bottom: "EMPLOYEE", "of the month (again)", "he never leaves". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 275. `pogrzeb2_13.png` - nagrobek 5 (1:1)
+
+```text
+Only chunky dark grey slab-serif lettering that looks carved into stone, with a thin light highlight along the bottom edge of every letter, centred, no frame and no background shape, small handwritten last line. Text in English, spelled exactly, top to bottom: "YOUR NAME HERE", "ask about our group rates". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 276. `pogrzeb2_14.png` - efekt nieba (1:1)
+
+```text
+A white rounded tin sign with a thin border and worn edges, blue headline, black second line, handwritten third line. Text in English, spelled exactly, top to bottom: "HEAVEN EFFECT", "fog $49, angels extra", "harp: Kevin on kazoo". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 277. `pogrzeb2_15.png` - kawa (1:1)
+
+```text
+A cream paper note with a brown header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "COFFEE", "left: coffee", "right: Harold", "do NOT mix up", "(again)". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
 ```

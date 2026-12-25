@@ -169,8 +169,8 @@ def models(Walk, out):
     f.o = V(0, -1.12, 0); K.cell(g, f, .26, .26, "silownia", 4, .192); save(g)
     import cold
     from rek import _build
-    import club, gymkit, nothing, villa
-    for nm, fn in (("zab_oko", nothing.eyeball), ("zab_pralka", nothing.drum), ("zab_kowadlo", nothing.anvil), ("zab_rodeo", club.rodeo_couch), ("zab_sluchawki", club.headphones), ("zab_szef", gymkit.boss_base), ("zab_gruszka", gymkit.speedball), ("zab_szafka", gymkit.rattle_door), ("zab_krazek", gymkit.puck), ("zab_mlot", gymkit.mallet), ("zab_platki", villa.cereal), ("zab_deska", villa.board), ("zab_krzak", villa.fan_bush), ("zab_robot", villa.robot)):
+    import club, grave, gymkit, nothing, villa
+    for nm, fn in (("zab_oko", nothing.eyeball), ("zab_pralka", nothing.drum), ("zab_kowadlo", nothing.anvil), ("zab_rodeo", club.rodeo_couch), ("zab_sluchawki", club.headphones), ("zab_szef", gymkit.boss_base), ("zab_gruszka", gymkit.speedball), ("zab_szafka", gymkit.rattle_door), ("zab_krazek", gymkit.puck), ("zab_mlot", gymkit.mallet), ("zab_platki", villa.cereal), ("zab_deska", villa.board), ("zab_krzak", villa.fan_bush), ("zab_robot", villa.robot), ("zab_reka", grave.ghoul_hand), ("zab_wieko", grave.lid), ("zab_karawan", grave.hearse_kit), ("zab_piszczalka", lambda g: grave.pipe(g, "zloto")), ("zab_piszczalka_b", lambda g: grave.pipe(g, "stal"))):
         g = _build().M(nm); fn(g); g.scale_uv(); g.write(f"{out}/{nm}.glb")
     import stapl; g = _build().M("zab_zszywacz"); P = stapl.frame((0, 0, 0), -90, .74, 13); stapl.stapler_arm(g, P, "bl_czerwona", 24, False, 4); g.scale_uv(); g.write(f"{out}/zab_zszywacz.glb")          # jak tuńczyk: potem paint.py
     g = _build().M("zab_tunczyk"); cold.tuna(g, (0, 0, 0), 1.05); g.scale_uv(); g.write(f"{out}/zab_tunczyk.glb")          # potem: paint.py <plik>
@@ -359,7 +359,7 @@ def sklep_zoologiczny(d):
 
 def dom_pogrzebowy(d):
     n, s, e, w = (d.w(0, q) for q in "nsew")
-    K.panels(d, 0, "@listwa_biala", 1.35, 3.1, 1.0, walls="nse"); toy_on(n, "organy", organ, 1.5, 2.3, .02, -1.0, .30, (1.4, .9, .5), None, .25, at=(0, .8), must=False) or toy_on(s, "organy", organ, 1.4, 2.2, .02, None, .30, (1.4, .9, .5), None, .25, at=(0, .8), must=False)
+    K.panels(d, 0, "@listwa_biala", 1.35, 3.1, 1.0, walls="nse")
     s.put(K.picture, .8, .8, 1.5, -.4, must=False, img=13, atlas="plansze", fr="@zloto"); [s.put(K.sconce, .2, .42, 1.75, x, .22, must=False) for x in (-5.6, -2.4)]; [n.put(K.sconce, .2, .42, 1.75, x, .22, must=False) for x in (-5.6, -2.4)]
     toy_on(e, "ksiega", book_table, .55, .12, 1.0, None, .34, (.6, .3, .4), None, .2, must=False)
     v = [d.w(1, q) for q in "nsew"]; K.panels(d, 1, "@zloto", .25, 1.05, .8); v[2].put(K.picture, .9, .9, 1.45, None, must=False, img=13, atlas="plansze", fr="@zloto"); v[1].put(K.sconce, .2, .42, 1.8, 3.4, .22, must=False); v[1].put(K.sconce, .2, .42, 1.8, 7.4, .22, must=False); K.windows(d, 1, "tk_fiolet", rod="@zloto"); K.rug(d, 1, 5.4, -.7, 3.6, 2.0, 13); toy_on(v[1], "dzwonek_trumna", nothing, .3, .6, 1.5, 6.4, .2, (.45, .8, .4), "zab_dzwon", .14, must=False, at=(0, .55))
