@@ -621,6 +621,7 @@ const LINES: Dictionary = {
 		7: ["Hombre! To się robi SZYBCIEJ!", "Mój ostatni wóz też tak zniknął, hombre."],
 		8: ["Aiya! Czekaj, zrobię zdjęcie! Uśmiech!"],
 		9: ["Proszę się nie krępować, ja znam komendanta."],
+		10: ["Amatorka! Auto to się bierze w leasing i nie oddaje!", "Ile za niego dajecie? Od ręki, bez faktury."],
 	},
 	"honk": {
 		"all": ["Nie trąb, bo ci tak zatrąbię!", "Zatrąb se w domu!", "Słyszę, kurwa, słyszę!", "Komu trąbisz, burakiem?",

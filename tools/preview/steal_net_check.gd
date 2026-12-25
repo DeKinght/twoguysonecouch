@@ -26,7 +26,7 @@ func _run() -> void:
 		Net.level_scene = "res://scenes/levels/hq.tscn"
 		Net.start_game()
 	else:
-		await _sec(1.5)
+		await _sec(4.0)
 		Net.join_game("127.0.0.1", int(a[1]))
 	await _until(func() -> bool: return Net.players.size() == 2, 40.0)
 	if host:                                  # miasto stawia dopiero wyjazd z Siedziby: jazda bez zlecenia
@@ -39,6 +39,10 @@ func _run() -> void:
 	var traffic: TrafficManager = TrafficManager.of(get_tree())
 	_check("ruch uliczny u obu", traffic != null)
 	if traffic == null:
+		var scene: Node = get_tree().current_scene
+		var pcs: Array = scene.find_children("*", "JobComputer", true, false) if scene != null else []
+		print("   scena %s, komputer: %s, ziarno %s, świat %s, wczytuje %s" % [scene, pcs[0].accepted_job if not pcs.is_empty() else "-", pcs[0].world_seed if not pcs.is_empty() else 0,
+				scene.get("world") if scene != null else null, scene.get("_loading_job") if scene != null else null])
 		_end()
 		return
 	var them: Player = null
