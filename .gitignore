@@ -10,3 +10,6 @@
 
 # Python
 __pycache__/
+
+# kadry do plakatów: robi je tools/preview/poster_scene.tscn
+tools/textures/plakaty/s_*

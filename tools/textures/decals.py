@@ -7,10 +7,11 @@ Plakaty i tabliczki Siedziby (plakaty.png, sklep.png, ekipa.png): posters.py.
 import math
 import random
 import sys
+import zlib
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "nowe_assety" / "gemini"
@@ -263,18 +264,109 @@ def floor_no(n):
     text(d, (256, 238), str(n), font("hud", 270), CREAM); text(d, (256, 388), "FLOOR", font("hud", 52), CREAM)
     return im
 
+# --- druk: tabliczki z blachy, szyldy i kartki, które widziały już niejedno ----------------------------------------
+
+AGED = []             # ile razy postarzono (rysunki bez tego dostają papier w _sheet)
+POSTER = {"plakat": "AlfaSlabOne-Regular", "gruby": "TitanOne-Regular", "wysoki": "BebasNeue-Regular", "komiks": "Bangers-Regular", "wojsko": "BlackOpsOne-Regular", "szablon": "SairaStencilOne-Regular", "pismo": "Lobster-Regular", "pedzel": "CaveatBrush-Regular"}
+
+
+def pfont(name, size):
+    return ImageFont.truetype(str(ROOT / "tools/textures/fonts" / f"{POSTER[name]}.ttf"), int(size * K))
+
+
+def seed_of(*t):
+    return zlib.crc32("|".join(map(str, t)).encode())
+
+
+def mix(a, b, t):
+    return tuple(int(a[i] * (1 - t) + b[i] * t) for i in range(3)) + (255,)
+
+
+def bright(c):
+    return .3 * c[0] + .59 * c[1] + .11 * c[2]
+
+
+def blobs(seed, cell):
+    """Miękki szum -1..1."""
+    r = np.random.default_rng(seed); n = max(2, W // cell + 2); return np.asarray(Image.fromarray((r.random((n, n)) * 255).astype("u1")).resize((W, W), Image.BICUBIC), float) / 127.5 - 1
+
+
+def shout(im, xy, s, fam, size, fill, side, w=452, depth=7, line=None):
+    """Nagłówek z głębią: bok liter, ciemny kontur, jaśniejsza góra."""
+    d = ImageDraw.Draw(im); f = pfont(fam, size)
+    while d.textlength(s, font=f) > w * K and f.size > 20:
+        f = ImageFont.truetype(f.path, f.size - 3)
+    m = Image.new("L", (W, W), 0); ImageDraw.Draw(m).text((xy[0] * K, xy[1] * K), s, font=f, fill=255, anchor="mm"); a = np.asarray(m, float) / 255; b = m.getbbox()
+    if not b:
+        return
+    k = max(1, int(depth * K * min(1, f.size / (90 * K)))); body = m
+    for i in range(1, k + 1):
+        body = ImageChops.lighter(body, ImageChops.offset(m, int(i * .5), i))
+    rim = body.filter(ImageFilter.MaxFilter(2 * K + 1 | 1)); lay = Image.new("RGBA", (W, W), (0, 0, 0, 0)); lay.paste(line or mix(side, (0, 0, 0), .45), (0, 0), rim); lay.paste(side, (0, 0), body)
+    t = np.clip((np.arange(W) - b[1]) / max(1, b[3] - b[1]), 0, 1)[:, None, None]; g = np.array(fill[:3]) * (1.0 - .16 * t) + 255 * .10 * (1 - t); lit = np.clip(a - np.roll(a, 2 * K, 0), 0, 1)[..., None] * .5; g = g * (1 - lit) + 255 * lit
+    lay.paste(Image.fromarray(np.broadcast_to(g, (W, W, 3)).clip(0, 255).astype("u1")), (0, 0), m); im.alpha_composite(lay)
+
+
+def say(im, xy, s, fam, size, fill, w=440, angle=0, under=None):
+    """Druga linijka napisu (bez głębi), opcjonalnie z cieniem farby."""
+    d = ImageDraw.Draw(im); f = pfont(fam, size)
+    if under:
+        text(d, (xy[0] + 1.6, xy[1] + 2), s, f, under, 0, None, "mm", w)
+    text(d, xy, s, f, fill, angle, im, "mm", w)
+
+
+def shade(im, k=.16, dots=True):
+    """Farba jaśniejsza u góry, u dołu drobny raster."""
+    a = np.asarray(im, float).copy(); al = a[..., 3:] / 255; b = im.getchannel("A").getbbox(); yy, xx = np.mgrid[0:W, 0:W]; t = np.clip((yy - b[1]) / (b[3] - b[1]), 0, 1); c = a[..., :3] * (1 + k * (.5 - t))[..., None]
+    if dots:
+        z = 7.0 * K; u, v = (xx + yy) / z, (xx - yy) / z; r = np.hypot(u % 1 - .5, v % 1 - .5); c = np.where((r < np.clip((t - .55) * .9, 0, .40))[..., None], c * .84, c)
+    a[..., :3] = c; return Image.fromarray(a.clip(0, 255).astype("u1"))
+
+
+def aged(im, seed, kind):
+    """tin = blacha: obicia z rdzą na brzegach, rysy, odblask; print = szyld: wytarta farba; paper = kartka: ziarno, zgięcia, zagięte brzegi."""
+    from scipy.ndimage import distance_transform_edt
+    AGED.append(kind); a = np.asarray(im, float).copy(); al = a[..., 3]; c = a[..., :3]; q = np.random.default_rng(seed); n1, n2, n3 = blobs(seed, 5 * K), blobs(seed + 1, 22 * K), blobs(seed + 2, 90 * K); d = distance_transform_edt(np.pad(al > 128, 1))[1:-1, 1:-1] / K; yy, xx = np.mgrid[0:W, 0:W]
+    c = c * (1 + .035 * n1 + .05 * n3)[..., None]
+    if kind == "tin":
+        chip = d + 5 * n2 + 3 * n1; r = np.clip((5.5 - chip) / 1.6, 0, 1)[..., None]; rust = np.array((132, 70, 36)) * (1 + .3 * n1)[..., None]; e = np.clip((8.5 - chip) / 1.6, 0, 1)[..., None] * (1 - r); c = c * (1 - e * .55) + 255 * e * .30; c = c * (1 - r) + rust * r
+        spot = np.clip((n2 * .6 + blobs(seed + 5, 9 * K) * .7 - .92) * 9, 0, 1)[..., None]; c = c * (1 - spot) + rust * spot; g = np.exp(-(((xx * .8 + yy) / K - 250 - 60 * (seed % 5)) / 34) ** 2) + .6 * np.exp(-(((xx * .8 + yy) / K - 320 - 60 * (seed % 5)) / 12) ** 2); c = c + 255 * .07 * g[..., None]
+        for _ in range(7):
+            x, y, l, m = q.uniform(40, 470) * K, q.uniform(100, 410) * K, q.uniform(14, 60) * K, q.uniform(-.8, .8); t = (np.abs((yy - y) - m * (xx - x)) < .7 * K) & (np.abs(xx - x) < l / 2); c[t] = c[t] * .7 + 70
+    elif kind == "print":
+        w = np.clip((n1 * .8 + n2 * .7 - .98) * 7, 0, .55)[..., None]; c = c * (1 - w) + np.array((236, 226, 204)) * w; e = np.clip((4.5 - d - 3 * n2) / 2, 0, 1)[..., None]; c = c * (1 - e * .6) + np.array((240, 230, 208)) * e * .6
+    else:
+        for ax, at in ((yy, .36 + .3 * q.random()), (xx, .5)):
+            z = ax / W - at + .004 * n3; c = c * (1 + .07 * np.exp(-((z - .004) / .005) ** 2) - .10 * np.exp(-((z + .004) / .005) ** 2))[..., None]
+        v = np.clip(1 - d / 46, 0, 1)[..., None] ** 2 * .20; c = c * (1 - v) + np.array((176, 128, 70)) * v
+        if seed % 4 == 0:
+            x, y = q.uniform(150, 360) * K, q.uniform(330, 440) * K; g = np.exp(-((np.hypot(xx - x, yy - y) / K - 46 - 2 * n2) / 3.0) ** 2) * (.30 + .2 * n3); c = c * (1 - g[..., None]) + np.array((120, 72, 36)) * g[..., None]
+    a[..., :3] = c; return Image.fromarray(a.clip(0, 255).astype("u1"))
+
+
+def screw(im, x, y, seed, r=9):
+    d = ImageDraw.Draw(im); a = seed % 180 / 57.3; E(d, x + 1, y + 2, r + 2, r + 2, (20, 18, 22, 255)); E(d, x, y, r + 1, r + 1, (92, 90, 92, 255)); E(d, x - .6, y - 1, r - 1, r - 1, (196, 196, 192, 255)); LN(d, [(x - r * .7 * math.cos(a), y - r * .7 * math.sin(a)), (x + r * .7 * math.cos(a), y + r * .7 * math.sin(a))], (70, 66, 66, 255), 3)
+
+
+def pin(im, seed, x=256, y=30):
+    """Pinezka z cieniem albo kawałek taśmy."""
+    d = ImageDraw.Draw(im)
+    if seed % 3 == 0:
+        t = Image.new("RGBA", (W, W), (0, 0, 0, 0)); PG(ImageDraw.Draw(t), [(x - 52, y - 20), (x + 50, y - 26), (x + 54, y + 12), (x - 50, y + 18)], (240, 214, 130, 205)); im.alpha_composite(t); return
+    c = ((214, 44, 44, 255), (236, 190, 60, 255), (50, 120, 190, 255), (60, 150, 90, 255))[seed // 3 % 4]; t = Image.new("RGBA", (W, W), (0, 0, 0, 0)); E(ImageDraw.Draw(t), x + 7, y + 10, 15, 13, (30, 20, 20, 110)); im.alpha_composite(t.filter(ImageFilter.GaussianBlur(3 * K))); E(d, x, y, 15, 15, mix(c, (0, 0, 0), .45)); E(d, x - 1, y - 2, 13, 13, c); E(d, x - 5, y - 7, 4.5, 3.5, (255, 255, 255, 230))
+
 
 def notice(head, lines, col=RED, seed=1, size=62):
-    """Ogłoszenie administracji: pasek z nagłówkiem, pinezka, pismo ręczne."""
-    im, d = sheet(CREAM, (50, 20, 462, 492))
-    R(d, 50, 20, 462, 122, col)
-    text(d, (256, 74), head, fit(d, "hud", 66, head, 380), CREAM)
-    r = random.Random(seed)
+    """Ogłoszenie: kartka z kolorowym nagłówkiem, pismo flamastrem, pinezka albo taśma."""
+    z = seed_of(head, seed); r = random.Random(z); im = Image.new("RGBA", (W, W), (0, 0, 0, 0)); d = ImageDraw.Draw(im); edge = [(50 + r.uniform(0, 4), 20), (462 - r.uniform(0, 4), 20)] + [(462 - r.uniform(0, 3), 492 - (2 + r.uniform(0, 7)))] + [(462 - 412 * i / 22, 490 - r.uniform(0, 9)) for i in range(1, 22)] + [(50, 490 - r.uniform(0, 7))]; PG(d, edge, (250, 243, 226, 255))
+    n = len(lines); step = 300 / max(n - .2, 1); im = shade(im, .05, False); d = ImageDraw.Draw(im)
+    for k in range(n):                                                   # liniatura
+        LN(d, [(74, 200 + k * step), (438, 200 + k * step)], (198, 206, 214, 255), 2)
+    R(d, 50, 20, 462, 126, mix(col, (0, 0, 0), .32)); R(d, 50, 20, 462, 118, col); R(d, 60, 28, 452, 110, None, 6, outline=mix(col, CREAM, .55), width=3 * K); shout(im, (256, 68), head, ("wysoki", "plakat", "gruby", "szablon")[z // 5 % 4], 74, CREAM, mix(col, (0, 0, 0), .55), 366, 5)
+    pen = ((34, 40, 74, 255), INK, (40, 60, 120, 255))[z % 3]
     for k, t in enumerate(lines):
-        big = isinstance(t, tuple)
-        text(d, (256, 176 + k * 300 / max(len(lines) - .2, 1)), t[0] if big else t, font("handwriting", t[1] if big else size), INK, r.uniform(-2, 2), im, w=384)
-    E(ImageDraw.Draw(im), 256, 28, 13, 13, (236, 190, 60, 255))
-    return im
+        big = isinstance(t, tuple); say(im, (256, 172 + k * step), t[0] if big else t, "pedzel", (t[1] if big else size) * .92, (186, 38, 40, 255) if big else pen, 376, r.uniform(-1.6, 1.6))
+    im = aged(im, z, "paper"); pin(im, z); return im
 
 
 def lost_cat():
@@ -326,15 +418,15 @@ def graffiti():
 
 
 def plate(t, sub, col=(38, 66, 120, 255)):
-    """Emaliowana tabliczka."""
-    im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    R(d, 14, 116, 498, 396, col, 34); R(d, 30, 132, 482, 380, None, 24, outline=CREAM, width=7 * K)
-    text(d, (256, 226 if sub else 256), t, fit(d, "hud", 130 if len(t) < 5 else 74, t, 410), CREAM)
+    """Emaliowana tabliczka: wypukły rant, nity, odpryski z rdzą."""
+    z = seed_of(t, sub); im = Image.new("RGBA", (W, W), (0, 0, 0, 0)); d = ImageDraw.Draw(im); R(d, 14, 116, 498, 396, mix(col, (0, 0, 0), .45), 34); R(d, 18, 118, 494, 390, mix(col, (255, 255, 255), .16), 31); R(d, 22, 123, 490, 388, col, 28); im = shade(im, .20); d = ImageDraw.Draw(im)
+    R(d, 34, 136, 478, 376, None, 20, outline=CREAM, width=6 * K); R(d, 43, 145, 469, 367, None, 14, outline=mix(col, CREAM, .45), width=2 * K)
+    fam = ("plakat", "wysoki", "szablon", "gruby", "wojsko")[z % 5]; shout(im, (256, 224 if sub else 254), t, fam, 150 if len(t) < 5 else 104, CREAM, mix(col, (0, 0, 0), .55), 372)
     if sub:
-        text(d, (256, 334), sub, fit(d, "hud", 46, sub, 400), CREAM)
-    for x in (48, 464):
-        E(d, x, 256, 9, 9, (190, 190, 186, 255))
+        d = ImageDraw.Draw(im); LN(d, [(96, 292), (236, 292)], mix(col, CREAM, .6), 3); LN(d, [(276, 292), (416, 292)], mix(col, CREAM, .6), 3); PG(d, [(256, 284), (264, 292), (256, 300), (248, 292)], CREAM); say(im, (256, 330), sub, "wysoki", 56, CREAM, 384)
+    im = aged(im, z, "tin")
+    for i, x in enumerate((60, 452)):
+        screw(im, x, 256, z + i * 61, 8)
     return im
 
 
@@ -402,20 +494,41 @@ BLOCK = [
     lambda: big("THE HOOD", "RULES", (176, 48, 60, 255)), lambda: plate("FOOTBALL", "1 window = $50", (196, 130, 20, 255)),
 ]
 def door_no(n, area):
-    """Modna tabliczka na drzwiach klitki."""
-    im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    R(d, 86, 40, 426, 472, (36, 38, 42, 255), 30)
-    text(d, (256, 190), n, font("hud", 230), (242, 190, 60, 255)); text(d, (256, 372), area, font("hud", 84), CREAM)
-    return im
+    """Modna tabliczka na drzwiach klitki: szczotkowana blacha, cyfra większa niż mieszkanie."""
+    z = seed_of(n, area); im = Image.new("RGBA", (W, W), (0, 0, 0, 0)); d = ImageDraw.Draw(im); R(d, 86, 40, 426, 472, (18, 18, 22, 255), 30); R(d, 90, 42, 422, 466, (74, 76, 84, 255), 28); R(d, 94, 47, 418, 464, (40, 42, 48, 255), 25); im = shade(im, .30, False); R(ImageDraw.Draw(im), 108, 62, 404, 448, None, 16, outline=(206, 164, 72, 255), width=3 * K)
+    shout(im, (256, 196), n, "plakat", 250, (246, 196, 72, 255), (130, 74, 20, 255), 260, 10); LN(ImageDraw.Draw(im), [(140, 326), (372, 326)], (206, 164, 72, 255), 3); say(im, (256, 382), area, "wysoki", 98, CREAM, 270); return aged(im, z, "print")
 
 
 def banner(lines, bg, ink=CREAM):
-    im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    R(d, 10, 90, 502, 422, bg, 18)
+    """Szyld: blacha albo malowana płyta z ramką, nagłówek z głębią, reszta kapitalikami i pismem."""
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0)); d = ImageDraw.Draw(im); z = seed_of(*[q[1] for q in lines]); r = random.Random(z)
+    if len(bg) > 3 and bg[3] == 0:                                       # sam szablon, bez tła
+        for y, t, s, f, c in lines:
+            say(im, (256, y), t, "szablon", s * 1.05, c or ink)
+        return im
+    dark = bright(bg) < 128; low, high = mix(bg, (0, 0, 0), .40), mix(bg, (255, 255, 255), .22); R(d, 10, 90, 502, 422, low, 18); R(d, 13, 91, 499, 416, high, 16); R(d, 17, 96, 495, 414, bg, 13); im = shade(im, .18); d = ImageDraw.Draw(im); tint = next((q[4] for q in lines if q[4]), None) or ink; edge = mix(bg, tint if abs(bright(tint) - bright(bg)) > 50 else ink, .75)
+    if z % 3 == 0:                                                       # ramki: podwójna, z wciętymi rogami, pasy ostrzegawcze
+        R(d, 28, 107, 484, 403, None, 9, outline=edge, width=4 * K); R(d, 36, 115, 476, 395, None, 6, outline=mix(bg, edge, .5), width=2 * K)
+    elif z % 3 == 1:
+        q = 22; p = [(28 + q, 107), (484 - q, 107), (484 - q, 107 + q), (484, 107 + q), (484, 403 - q), (484 - q, 403 - q), (484 - q, 403), (28 + q, 403), (28 + q, 403 - q), (28, 403 - q), (28, 107 + q), (28 + q, 107 + q), (28 + q, 107)]; LN(d, p, edge, 5)
+        for x, y in ((38, 117), (474, 117), (38, 393), (474, 393)):
+            PG(d, [(x, y - 7), (x + 7, y), (x, y + 7), (x - 7, y)], edge)
+    else:
+        for y in (110, 402):
+            LN(d, [(30, y), (482, y)], edge, 6); LN(d, [(30, y + (8 if y < 200 else -8)), (482, y + (8 if y < 200 else -8))], mix(bg, edge, .5), 2)
+    fams = ("plakat", "gruby", "wysoki", "komiks", "wojsko", "szablon"); fam = fams[z // 3 % 6]; script = ("pismo", "pedzel")[z // 18 % 2]
     for y, t, s, f, c in lines:
-        text(d, (256, y), t, font(f, s), c or ink)
+        c = c or ink; y = 256 + (y - 256) * .94 + 2
+        if f == "hud" and s >= 66:
+            up = {"plakat": 1.04, "gruby": 1.08, "wysoki": 1.42, "komiks": 1.30, "wojsko": 1.12, "szablon": 1.16}[fam]; shout(im, (256, y - 2), t, fam, s * up, c, mix(bg, (0, 0, 0), .55) if bright(c) > 110 or dark else mix(bg, c, .45), 430, 7, None if dark or bright(c) > 110 else mix(bg, (255, 255, 255), .35))
+        elif f == "hud":
+            say(im, (256, y), t, "wysoki", s * 1.22, c, 420)
+        else:
+            say(im, (256, y), t, script, s * (.92 if script == "pismo" else 1.0), c, 424)
+    kind = "tin" if z % 5 < 3 else "print"; im = aged(im, z, kind)
+    if kind == "tin" and z % 3 != 1:
+        for i, (x, y) in enumerate(((30, 109), (482, 109), (30, 401), (482, 401))):
+            screw(im, x, y, z + i * 47, 7)
     return im
 
 
@@ -771,20 +884,8 @@ ART2 = [
 
 
 def rave(k):
-    """Plakat imprezy."""
-    im, d = sheet(((34, 26, 60, 255), (232, 92, 60, 255))[k], (60, 14, 452, 498))
-    if k == 0:
-        for i in range(10):
-            a = math.tau * i / 10
-            PG(d, [(256, 230), (256 + 420 * math.cos(a), 230 + 420 * math.sin(a)), (256 + 420 * math.cos(a + .31), 230 + 420 * math.sin(a + .31))], (70, 40, 130, 255))
-        R(d, 0, 0, 59, 512, (0, 0, 0, 0)); R(d, 453, 0, 512, 512, (0, 0, 0, 0)); R(d, 0, 0, 512, 13, (0, 0, 0, 0)); R(d, 0, 499, 512, 512, (0, 0, 0, 0))
-        E(d, 256, 230, 92, 92, (250, 80, 150, 255)); E(d, 226, 215, 12, 16, INKD); E(d, 286, 215, 12, 16, INKD); d.arc([206 * K, 200 * K, 306 * K, 290 * K], 20, 160, fill=INKD, width=9 * K)
-        text(d, (256, 82), "TECHNO", font("hud", 82), YEL); text(d, (256, 400), "for divorced dads", font("hud", 44), CREAM); text(d, (256, 456), "ends at 10 pm sharp", font("handwriting", 48), CREAM)
-    else:
-        text(d, (256, 92), "THE LAST", font("hud", 76), CREAM); text(d, (256, 170), "NIGHT", font("hud", 76), CREAM)
-        R(d, 196, 236, 300, 392, YEL, 12); R(d, 188, 214, 308, 254, CREAM, 20); d.arc([286 * K, 262 * K, 346 * K, 352 * K], -90, 90, fill=YEL, width=14 * K)
-        text(d, (256, 446), "(again)", font("handwriting", 60), INKD)
-    return im
+    """Plakat imprezy: gotowa ilustracja z tools/textures/posters.py klub."""
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0)); p = Image.open(ROOT / f"tools/textures/plakaty/klub_{k}.jpg").convert("RGBA").resize((392 * K, 484 * K), Image.LANCZOS); im.paste(p, (60 * K, 14 * K)); AGED.append("plakat"); return im
 
 
 def stamp():
@@ -1145,21 +1246,29 @@ GEAR = [
 SHEETS = {"galeria2": (ART2, "galeria2"), "startup2": (START2, "startup2"), "mikro2": (MICRO2, "mikro2"), "sprzet": (GEAR, "sprzet"), "dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "port2": (PORT2, "port2"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
+def _sheet(name):
+    cells, src = SHEETS[name]
+    out = Image.new("RGBA", (4 * C, 4 * C), (0, 0, 0, 0))
+    for i, f in enumerate(cells):
+        p = SRC / f"{src}_{i}.png"
+        if p.exists():
+            a = np.asarray(Image.open(p).convert("RGB").resize((C, C), Image.LANCZOS)).astype(int)
+            key = (a[..., 0] > 200) & (a[..., 1] < 90) & (a[..., 2] > 200)
+            im = Image.fromarray(np.dstack([a, np.where(key, 0, 255)]).astype("u1"))
+        else:
+            n = len(AGED); im = f(); share = np.asarray(im.getchannel("A")).mean() / 255
+            if len(AGED) == n and .30 < share < .985:                     # rysunek na kartce
+                im = aged(im, seed_of(name, i), "paper")
+            im = im.resize((C, C), Image.LANCZOS)
+        out.paste(im, (i % 4 * C, i // 4 * C))
+    out.save(ROOT / f"assets/textures/wnetrza/{name}.png", optimize=True)
+
+
 def main():
-    for name, (cells, src) in SHEETS.items():
-        if sys.argv[1:] and name not in sys.argv[1:]:
-            continue
-        out = Image.new("RGBA", (4 * C, 4 * C), (0, 0, 0, 0))
-        for i, f in enumerate(cells):
-            p = SRC / f"{src}_{i}.png"
-            if p.exists():
-                a = np.asarray(Image.open(p).convert("RGB").resize((C, C), Image.LANCZOS)).astype(int)
-                key = (a[..., 0] > 200) & (a[..., 1] < 90) & (a[..., 2] > 200)
-                im = Image.fromarray(np.dstack([a, np.where(key, 0, 255)]).astype("u1"))
-            else:
-                im = f().resize((C, C), Image.LANCZOS)
-            out.paste(im, (i % 4 * C, i // 4 * C))
-        out.save(ROOT / f"assets/textures/wnetrza/{name}.png", optimize=True)
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(4) as ex:
+        list(ex.map(_sheet, [n for n in SHEETS if not sys.argv[1:] or n in sys.argv[1:]]))
+
 
 
 if __name__ == "__main__":
