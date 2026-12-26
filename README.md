@@ -263,6 +263,17 @@ Wystrój pokoi jest w tabelach w kodzie (`RoomDecor`): `office_room.gd` (biuro),
   auta zasypiają (`Van._parked`). Cokolwiek rusza się bez przerwy przy lampie, kosztuje tysiące rysowań na klatkę.
 - Test całości (przejścia, wystające modele, interakcje, drzwi, kosz): `tools/preview/hq_check.tscn`.
 
+## Minigierki w Siedzibie (`scripts/minigames/`)
+E przy grze zajmuje miejsce, E znowu kończy. Przewrócenie też kończy. Rekordy są wspólne dla firmy (`Company.records`, w zapisie).
+- **Rzutki** (`darts_game.gd`, sypialnia, 1-3 osoby): 301, mysz celuje, przytrzymany LPM uspokaja rękę, puszczenie rzuca.
+- **Zespół** (`band_game.gd`, sypialnia): gitara i perkusja z wiader. Granie po swojemu (A-J akordy, 1-8 dźwięki, bębny A-H)
+  albo piosenki na klawiszach A S D F, samemu lub we dwóch. Muzyka i nuty: `tools/audio/minigame_music.py` -> `assets/audio/minigry`.
+- **Siłowanie na rękę** (`arm_game.gd`, szpula w szatni, zawsze dwóch), **Couch Tower** (`arcade_game.gd`, automat w garażu),
+  **siłomierz** (`strength_game.gd`, garaż), **konkurs 60 sekund** przy koszu (`hoop_contest.gd`, czerwony guzik).
+- Nowa gra: podklasa `MiniGame` (miejsca, kamera, poza postaci, sieć są w bazie), HUD z `ui/mini_hud.gd`, wpis w `GAMES` w
+  `staff_room.gd` albo `garage_room.gd`. Modele: `tools/furniture/minigry.py`, obrazki: `tools/textures/minigry.py`.
+- Sprawdzian: `godot --headless --path . res://tools/preview/minigames_check.tscn [-- host|join <port>]`.
+
 ## Komputer ze zleceniami (Siedziba)
 Lewy monitor na biurku (`scripts/interact/job_computer.gd`, ekran `ui/computer_screen.gd`). E = kamera podjeżdża
 do monitora i otwiera się giełda zleceń; Esc lub "Wyloguj" zamyka. Z komputera korzysta jedna osoba naraz
@@ -588,6 +599,18 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
   `client_lines.gd`, `review_writer.gd`, `client_persona.gd` i liczby w `ped_social.gd`, `loot_catalog.gd`, `job_client.gd`. `influ_check.tscn` sprawdza komplet, `influ_net_check.tscn` (dwa procesy) to samo zlecenie przez sieć.
 - **Influ** (nr 11) ma telefon w ręce (`SelfiePhone`) i nagrywa, gdy tylko stanie. W Willi Influencerki jest zawsze klientką (`JobHouse.mission_client`), a w nocy
   właścicielką (`HeistCatalog`). W studiu zastępuje ją karton: `tools/preview/standee_shot.tscn` + `tools/furniture/standee.py`.
+
+## Nocne włamania (`scripts/heists/`)
+Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog.gd`, przebieg liczy host w `heist_session.gd`.
+- **Świt** (`Night.dawn`): zegar rusza przy pierwszym wejściu do domu. Czas to `"night"` domu razy `CREW_TIME` (mniejsza ekipa ma
+  więcej). Pod koniec niebo jaśnieje i sen jest lżejszy, o świcie domownik wstaje, a po chwili sąsiedzi dzwonią na policję.
+- **Hałas**: domownika budzą uderzenia według masy (`Grabbable._integrate_forces`); gotówka prawie nie hałasuje.
+- **Ulica** (`heist_street.gd`): przechodzień, który widzi kominiarkę, dłubanie przy zamku albo wynoszone meble, najpierw zerka („?”),
+  potem przystaje, a na końcu dzwoni („!”, 8 s do policji). Pomaga zniknięcie z oczu, wymówka z koła [E], stówka na lody albo popchnięcie.
+- **HUD** (`ui/hud_heist.gd`): czujność domownika, zegar do świtu i świadek pod kompasem; dom ma ikonę włamywacza.
+- Nowy domownik: wariant w `heist_catalog.gd` i kołdra na miarę (`tools/preview/heist_measure.tscn`, potem
+  `python3 tools/furniture/heist.py koldra_<postać>` z katalogu projektu).
+- Sprawdziany: `heist_check.tscn` i `heist_night_check.tscn` (`-- tesciowa|babcia|rozwod|willa`), `heist_net_check.tscn` (`-- host|join <port>`).
 
 ## Wydajność
 - Ustawienia → **Limit klatek** (30/60/90/120/144/bez limitu, domyślnie 60). **F3** w grze: licznik FPS,

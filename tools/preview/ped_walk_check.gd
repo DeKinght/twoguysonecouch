@@ -63,8 +63,8 @@ func _ready() -> void:
 				(ped as Pedestrian).unseen = 0.0        # niech nie znika jako niewidziany
 				if (ped as Pedestrian).state == Pedestrian.WALK:
 					walking += 1
-					var wall := (ped as Pedestrian)._blocker as Node
-					at_wall += int(wall != null and wall.name == "CityCollision")
+					var wall: Variant = (ped as Pedestrian)._blocker        # auto albo przechodzień mógł już zniknąć
+					at_wall += int(is_instance_valid(wall) and (wall as Node).name == "CityCollision")
 				if (ped as Pedestrian).is_standing() and not from.has(ped):
 					from[ped] = (ped as Pedestrian).global_position
 				elif from.has(ped) and (ped as Pedestrian).global_position.distance_to(from[ped]) > FAR:

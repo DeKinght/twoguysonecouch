@@ -574,7 +574,7 @@ func _physics_process(delta: float) -> void:
 		return
 	progress = -1.0
 	_aimed = {}
-	var idle: bool = Settings.input_blocked() or player.is_down() or player.vehicle != null or world() == null
+	var idle: bool = Settings.input_blocked() or player.is_down() or player.vehicle != null or player.minigame != null or world() == null
 	if idle:
 		_stop_held()
 		return

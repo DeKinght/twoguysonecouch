@@ -130,8 +130,9 @@ func _physics_process(_delta: float) -> void:
 	if is_dragging():
 		_update_drag()
 		return
-	if player != null and ((player.gear != null and player.gear.in_hand()) or (player.builder != null and player.builder.active())):
-		release()  # w ręku jest sprzęt albo pod celownikiem mebel do postawienia
+	if player != null and (player.minigame != null or (player.gear != null and player.gear.in_hand())
+			or (player.builder != null and player.builder.active())):
+		release()  # w ręku jest sprzęt albo gra, albo pod celownikiem mebel do postawienia
 		looked_at = null
 		looked_player = null
 		looked_ped = null

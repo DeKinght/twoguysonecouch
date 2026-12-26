@@ -195,9 +195,15 @@ func _on_deed(id: String) -> void:
 		_show_cards()
 
 
+## Gracz ma coś otwartego albo gra w minigierkę - kartka od szefa poczeka.
+func _busy() -> bool:
+	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	return Settings.menu_open or (me != null and me.minigame != null) \
+			or ["summary", "loan_screen", "rank_screen"].any(func(g: String) -> bool: return get_tree().get_first_node_in_group(g) != null)
+
+
 func _show_cards() -> void:
-	while is_inside_tree() and (Settings.menu_open
-			or ["summary", "loan_screen", "rank_screen"].any(func(g: String) -> bool: return get_tree().get_first_node_in_group(g) != null)):
+	while is_inside_tree() and _busy():
 		await get_tree().create_timer(0.3).timeout
 	if not is_inside_tree() or (_promotion.is_empty() and _deeds.is_empty()):
 		return

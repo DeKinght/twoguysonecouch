@@ -77,6 +77,19 @@ func _ready() -> void:
 			o.ped().global_position = house.to_global(Vector3(-0.1, 0.2, -1.5))
 			o._walk.stop(o.ped())
 			o.set_physics_process(false)
+		elif shot == "swiadek":        # przechodzień, który się gapi (w kadrze: chodnik przed domem)
+			var pm := PedestrianManager.instance
+			var ped: Pedestrian = pm._spawn(pm.graph.nearest(house.global_transform * Vector3(0, 0, float(house.get_meta("street_z", -8.0)))))
+			heist.street._mark(ped.id, HeistStreet.STARE)
+			pm.social._hold(ped, house.global_position)
+			ped.rotation.y = atan2(-(house.global_position.x - ped.global_position.x), -(house.global_position.z - ped.global_position.z))
+			ped.busy = true
+			ped.pause_t = 99.0
+			for i in 20:
+				await get_tree().physics_frame
+			print("  świadek ", house.to_local(ped.global_position))
+		elif shot == "swit":
+			Night.dawn(1.0)
 		elif shot == "goni":
 			o._rpc_state(HomeOwner.CHASE, o.ped_id, 0.0, 0)
 		var v: PackedFloat64Array = a.get_slice("=", 1).split_floats(",")

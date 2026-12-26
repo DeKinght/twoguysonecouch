@@ -550,9 +550,14 @@ func rpc_talk(id: int, what: String) -> void:
 func _server_talk(peer: int, id: int, what: String) -> void:
 	var ped: Pedestrian = manager.peds.get(id)
 	var pl: Player = _player(peer)
-	if ped == null or pl == null or not (WHATS.has(what) or HeistCatalog.EXCUSES.has(what)) or pl.is_down() or not ped.is_standing() \
+	if ped == null or pl == null or not (WHATS.has(what) or HeistCatalog.EXCUSES.has(what) or what == HeistStreet.BRIBE_ID) or pl.is_down() or not ped.is_standing() \
 			or pl.global_position.distance_to(ped.global_position) > TALK_REACH:
 		return
+	if HeistSession.live != null and HeistSession.live.street.handles(ped.id):
+		HeistSession.live.street.on_talk(ped, pl, what)     # świadek włamania
+		return
+	if HeistCatalog.EXCUSES.has(what) and ped.id < HomeOwner.ID_BASE or what == HeistStreet.BRIBE_ID:
+		return          # wymówka spóźniona: już poszedł
 	if what == "wait":
 		if _free(ped):
 			_begin(ped, mind(ped), TALK, peer)

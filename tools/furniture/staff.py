@@ -831,20 +831,13 @@ def lampki(g):
 
 @item
 def lotki(g):
-    """Tarcza do lotek na kawałku kartonu; większość rzutów trafiła w ścianę."""
+    """Tarcza do lotek na kawałku kartonu; większość rzutów trafiła w ścianę. Pola i numery to obrazek (assets/textures/minigry/tarcza.png), który kładzie DartsGame."""
     g.pad(-.36, .36, -.38, .36, .002, .012, "karton", .003)
     for a, b, r in ((-.33, .33, 45), (.33, .33, -45), (-.33, -.35, -45), (.33, -.35, 45)):
         with g.at((a, b, .013), rz=r):
             g.bar(-.06, .06, -.018, .018, 0, .002, "tasma", .0005)
     g.turn(0, 0, .010, [(0, 0), (.225, 0), (.232, .006), (.232, .030), (.225, .036), (0, .036)], "czarny", 40, (0, 0, 1))
-    f = g.front(.0465)
-    for i in range(20):
-        a0, a1 = TAU * (i - .5) / 20, TAU * (i + .5) / 20
-        for r0, r1, c in ((.018, .100, ("bl_czarna", "tk_krem")[i % 2]), (.100, .114, ("bl_czerwona", "bl_zielona")[i % 2]), (.114, .172, ("bl_czarna", "tk_krem")[i % 2]), (.172, .186, ("bl_czerwona", "bl_zielona")[i % 2])):
-            g.poly([f.P(r * math.sin(a), r * math.cos(a), 0) for r, a in ((r0, a0), (r1, a0), (r1, a1), (r0, a1))], "@" + c, f.n)
-    for r, c in ((.018, "bl_zielona"), (.009, "bl_czerwona")):
-        g.turn(*f.P(0, 0, .0003 if r > .01 else .0008), [(r, 0), (0, .0005)], c, 18, (0, 0, 1))
-    for u, v, d, c in ((.05, .11, .046, "bl_czerwona"), (-.13, .04, .046, "bl_niebieska"), (.27, -.14, .012, "bl_czerwona"), (-.42, .20, 0, "zolty"), (.44, .28, 0, "zolty"), (.30, -.44, 0, "bl_niebieska")):
+    for u, v, d, c in ((.27, -.14, .012, "bl_czerwona"), (-.42, .20, 0, "zolty"), (.44, .28, 0, "zolty"), (.30, -.44, 0, "bl_niebieska")):
         with g.at((u, v, d), rx=-6 + 12 * (u > 0), ry=5):
             g.turn(0, 0, -.004, [(.0015, 0), (.0015, .03), (.006, .034), (.007, .075), (.003, .082), (.003, .125)], "zloto", 10, (0, 0, 1))
             for k in range(4):

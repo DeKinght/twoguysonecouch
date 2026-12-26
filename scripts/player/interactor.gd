@@ -33,7 +33,7 @@ func _physics_process(_delta: float) -> void:
 
 	if player != null and player.gear != null and player.gear.couch != null:
 		looked_at = null
-	if player != null and (player.cuffed or HeistWork.busy(player) != null):
+	if player != null and (player.cuffed or player.minigame != null or HeistWork.busy(player) != null):
 		looked_at = null
 	if looked_at != null and Input.is_action_just_pressed("interact"):
 		looked_at.interact()

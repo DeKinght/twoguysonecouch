@@ -32,6 +32,7 @@ extends Node
 ##   career   - false = tryb "Wszystko otwarte" (i kreatywny): bez rang, wszystko dostępne od początku
 ##   chronicle - kronika firmy: {houses: {budynek: {jobs, stars (najlepsza opinia), stamps: [pieczątki]}}, deeds: {wyczyn: licznik}}
 ##   board_rank - z jaką rangą powstała ostatnia tablica ofert (co doszło od tamtej pory, jest rano "nowością")
+##   records  - rekordy minigierek w Siedzibie {gra: {name, score}} (MiniGame)
 ##   creative - tryb kreatywny (osobny zapis CREATIVE): bez kredytu, konto bez dna, wszystkie części i cały sprzęt od ręki
 ##   furniture - meble z listy, które stoją w Siedzibie w trybie kreatywnym [{kind, model, xf}] (spis robi BuildWorld)
 ##   extras   - ustawienia auta bez ceny, np. {"plate_text": "2GUY 1C"} (tekst tablicy), "wallpaper" (tapeta komputera)
@@ -118,6 +119,7 @@ var heist_rep: int = 0
 var heat: int = 0
 var night_done: bool = false
 const HEAT_MAX: int = 4
+var records: Dictionary = {}
 var extras: Dictionary = {"plate_text": DEFAULT_PLATE}
 ## Opinie klientów, najnowsza pierwsza: {stars, text, name, variant, look, title, pay, t}.
 var reviews: Array = []
@@ -1402,7 +1404,21 @@ func _state() -> Dictionary:
 			"renoma": renoma, "career": career, "chronicle": chronicle, "last_gain": last_gain,
 			"heist_rep": heist_rep, "heat": heat, "night_done": night_done,
 			"stars_hist": stars_hist, "jobs_done": jobs_done, "rivals": rivals,
-			"hired_thief": hired_thief, "hired_crew": hired_crew, "war_log": war_log, "shop": shop, "shop_full": shop_full, "shop_seed": shop_seed}
+			"hired_thief": hired_thief, "hired_crew": hired_crew, "war_log": war_log, "shop": shop, "shop_full": shop_full, "shop_seed": shop_seed, "records": records}
+
+
+## Host: wynik minigierki. true = pobity rekord (lower = mniej znaczy lepiej).
+func server_record(id: String, who: String, score: int, lower: bool = false) -> bool:
+	var old: Dictionary = records.get(id, {})
+	if not old.is_empty() and (score >= int(old["score"]) if lower else score <= int(old["score"])):
+		return false
+	server_set_record(id, who, score)
+	return true
+
+
+func server_set_record(id: String, who: String, score: int) -> void:
+	records[id] = {"name": who, "score": score}
+	_server_commit()
 
 
 func _server_commit() -> void:
@@ -1452,6 +1468,7 @@ func _rpc_set_state(state: Dictionary) -> void:
 	heat = int(state.get("heat", heat))
 	night_done = bool(state.get("night_done", night_done))
 	extras = state.get("extras", extras)
+	records = state.get("records", records)
 	reviews = state.get("reviews", reviews)
 	stars_hist = state.get("stars_hist", stars_hist)
 	jobs_done = int(state.get("jobs_done", jobs_done))
@@ -1547,6 +1564,7 @@ func load_save() -> void:
 	heat = int(cfg.get_value("black", "heat", 0)) if ok else 0
 	night_done = bool(cfg.get_value("black", "night_done", false)) if ok else false
 	extras = cfg.get_value("van", "extras", {}) if ok else {}
+	records = cfg.get_value("company", "records", {}) if ok else {}
 	reviews = cfg.get_value("company", "reviews", []) if ok else []
 	stars_hist = cfg.get_value("company", "stars_hist", []) if ok else []
 	if not stars_hist is Array or stars_hist.size() != 5 or _sum(stars_hist) < reviews.size():
@@ -1615,6 +1633,7 @@ func _save() -> void:
 	cfg.set_value("black", "heat", heat)
 	cfg.set_value("black", "night_done", night_done)
 	cfg.set_value("van", "extras", extras)
+	cfg.set_value("company", "records", records)
 	cfg.set_value("company", "reviews", reviews)
 	cfg.set_value("company", "stars_hist", stars_hist)
 	cfg.set_value("company", "jobs_done", jobs_done)
