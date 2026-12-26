@@ -6,6 +6,7 @@ Wzory są rysowane kodem i łączą się na brzegach. Gdy w nowe_assety/gemini/ 
 tekstury/02_zlecenia.md), obraz zastępuje rysowany wzór. Siatka z walkin.py ma UV w metrach, a materiał
 powtarza teksturę co `size` metrów.
 """
+import math
 import sys
 from pathlib import Path
 
@@ -302,6 +303,41 @@ def tapeta_retro():
     return mix(c, rgb(np.ones((N, N)), (.62, .52, .36)), np.clip((fbm(130, 156) - .60) * 3, 0, .35)), h * .3 + .4
 
 
+def tapeta_adamaszek():
+    """Adamaszek ze starego dworu: palmety z listków, a w środku każdej uśmiecha się czaszka. Kolor daje materiał."""
+    from PIL import ImageDraw, ImageFilter
+    n = 2048; im = Image.new("L", (n, n), 0); d = ImageDraw.Draw(im)
+    def at(cx, cy, pts, v=255, s=1):
+        for ox in (-n, 0, n):
+            for oy in (-n, 0, n):
+                d.polygon([(cx + ox + s * x, cy + oy + y) for x, y in pts], fill=v)
+    def petal(a, l, w, r0=0.0, bend=.0, m=14):
+        P = []
+        for sg in (1, -1):
+            for i in range(m + 1):
+                t = i / m if sg > 0 else 1 - i / m; q = a + bend * t; P.append((math.sin(q) * (r0 + l * t) + math.cos(q) * sg * w * math.sin(math.pi * t ** .8), -math.cos(q) * (r0 + l * t) + math.sin(q) * sg * w * math.sin(math.pi * t ** .8)))
+        return P
+    for k, (cx, cy) in enumerate(((512, 512), (1536, 512), (1024, 1536), (0, 1536))):
+        for s_ in (-1, 1):
+            for a, l, w, r0, b in ((.42, 300, 40, 150, .5), (.95, 280, 38, 160, .5), (1.5, 240, 34, 165, .55), (2.05, 250, 34, 150, .45), (2.6, 330, 36, 130, .25)):
+                at(cx, cy, petal(a, l, w, r0, b), 255, s_)
+                at(cx, cy, petal(a + .06, l * .62, w * .34, r0 + 40, b), 0, s_)
+            at(cx, cy, petal(.16, 190, 26, 250, .9), 255, s_); at(cx, cy, petal(2.95, 210, 24, 330, -.5), 255, s_)
+        at(cx, cy, petal(0, 330, 52, 160)); at(cx, cy, petal(0, 190, 20, 210), 0)
+        E = lambda x, y, rx, ry, v: [d.ellipse([cx + ox + x - rx, cy + oy + y - ry, cx + ox + x + rx, cy + oy + y + ry], fill=v) for ox in (-n, 0, n) for oy in (-n, 0, n)]
+        E(0, -30, 118, 112, 255); E(0, 62, 74, 56, 255)
+        for s_ in (-1, 1):
+            E(s_ * 46, -22, 31, 34, 0); E(s_ * 30, 74, 5, 26, 0); E(s_ * 10, 80, 5, 28, 0)
+        at(cx, cy, [(0, 12), (-16, 42), (16, 42)], 0)
+    for cx, cy in ((0, 512), (1024, 512), (512, 1536), (1536, 1536)):
+        for i in range(4):
+            at(cx, cy + 90, petal(math.pi / 2 * i, 120 if i % 2 == 0 else 74, 22, 26)); at(cx, cy + 90, petal(math.pi / 2 * (i + .5), 60, 9, 34))
+        at(cx, cy + 90, petal(0, 12, 14, -6)); at(cx, cy + 90, petal(math.pi, 12, 14, -6))
+    a = np.asarray(im.filter(ImageFilter.GaussianBlur(1.6)).resize((N, N), Image.LANCZOS), float) / 255; w = fbm(40, 191); k = np.clip(a - .12 * (w > .62) * a, 0, 1)
+    v = .74 + .26 * k; c = np.stack([v, v, v], -1) * (.92 + .12 * noise(4, seed=192))[..., None] * (.94 + .10 * fbm(180, 193))[..., None]
+    return c, k * .8 + noise(3, seed=194) * .12
+
+
 def linoleum():
     """Stare linoleum w kuchni: beżowe romby, wytarte przejścia."""
     a, b = (X * 8 + Y * 8) % 1, (X * 8 - Y * 8) % 1
@@ -492,6 +528,7 @@ TEX = {
     "krata_niebieska": (.16, lambda: gingham((.20, .36, .62)), .25, .95),
     "tapeta_ona": (1.1, tapeta_ona, .35, .9),
     "tapeta_retro": (1.2, tapeta_retro, .35, .92),
+    "tapeta_adamaszek": (1.25, tapeta_adamaszek, .30, .88),
     "linoleum": (1.6, linoleum, .4, .7),
     "tapeta_on": (.9, tapeta_on, .35, .85),
     "tynk_gladki": (2.4, tynk, .30, .92),
@@ -556,7 +593,7 @@ MATS |= {
     "laminat": ("drewno_jasne", (.86, .80, .74), .55, 0), "polysk": ("drewno_ciemne", (1.30, .98, .74), .42, 0),
     "fortepian": ("farba", (.13, .12, .13), .32, 0), "tk_braz": ("tkanina", (.60, .38, .22), None, 0), "tk_pomarancz": ("tkanina", (.93, .52, .22), None, 0),
     "sciana_grafit": ("tynk_gladki", (.34, .36, .38), None, 0), "sciana_miod": ("tynk_gladki", (.94, .74, .36), None, 0),
-    "sciana_czarna": ("tynk_gladki", (.13, .12, .16), None, 0), "sciana_sliwka": ("tynk_gladki", (.34, .16, .36), None, 0), "tk_fiolet": ("tkanina", (.42, .20, .52), None, 0),
+    "sciana_czarna": ("tynk_gladki", (.13, .12, .16), None, 0), "sciana_sliwka": ("tynk_gladki", (.34, .16, .36), None, 0), "adamaszek_sliwka": ("tapeta_adamaszek", (.46, .21, .44), None, 0), "adamaszek_zielen": ("tapeta_adamaszek", (.42, .54, .38), None, 0), "adamaszek_granat": ("tapeta_adamaszek", (.25, .37, .50), None, 0), "adamaszek_bordo": ("tapeta_adamaszek", (.58, .22, .20), None, 0), "tk_fiolet": ("tkanina", (.42, .20, .52), None, 0),
     "guma": ("farba", (.22, .2, .19), .95, 0),
     "futro_tygrys": ("tkanina", (.96, .52, .16), .95, 0), "futro_pasy": ("tkanina", (.20, .15, .14), .95, 0), "mamut": ("tkanina", (.86, .54, .33), .95, 0), "mamut_ciemny": ("tkanina", (.64, .37, .24), .95, 0), "mamut_jasny": ("tkanina", (1.0, .72, .46), .95, 0), "mamut_roz": ("farba", (.93, .60, .52), .9, 0), "kosc": ("farba", (.97, .92, .78), .5, 0), "piasek": ("farba", (.95, .80, .52), .95, 0), "tasma_srebrna": ("farba", (.70, .73, .76), .42, 0),
     "szynka": ("farba", (.80, .36, .27), .45, 0), "szynka_dymiona": ("farba", (.62, .27, .15), .45, 0), "salami": ("farba", (.80, .68, .60), .85, 0),
@@ -594,6 +631,7 @@ def save_mats():
           "abazur": "cull_mode = 2\nalbedo_color = Color(0.90, 0.80, 0.64, 1)\nroughness = 0.9\nemission_enabled = true\nemission = Color(0.85, 0.55, 0.28, 1)\nemission_energy_multiplier = 0.35\n",
           "lustro": "albedo_color = Color(0.62, 0.70, 0.74, 1)\nroughness = 0.08\nmetallic = 0.35\n",
           "slad_po_obrazie": "transparency = 1\nalbedo_color = Color(1, 0.99, 0.95, 0.30)\nroughness = 0.9\n"}
+    sp["sluz_ogien"] = "albedo_color = Color(0.62, 1, 0.42, 1)\nemission_enabled = true\nemission = Color(0.22, 1, 0.10, 1)\nemission_energy_multiplier = 1.3\n"
     sp["bryla_lodu"] = "transparency = 1\nalbedo_color = Color(0.62, 0.86, 0.97, 0.20)\nroughness = 0.05\nmetallic_specular = 0.9\nrim_enabled = true\nrim = 0.6\n"; sp["folia_stretch"] = "transparency = 1\nalbedo_color = Color(0.86, 0.94, 1, 0.14)\nroughness = 0.12\nmetallic_specular = 0.9\n"
     for name, body in sp.items():
         (MAT / f"{name}.tres").write_text(head + f'[resource]\nresource_name = "{name}"\n' + body, encoding="utf8", newline="\n")
@@ -611,7 +649,7 @@ for _n, (_s, _r, _k, _m) in OPTIONAL.items():
         for _q in _m:
             MATS[_q] = (_n,) + tuple(MATS[_q][1:])
 
-ATLASES = ["naklejki", "klatka", "blok", "mikro", "mikro2", "startup", "startup2", "galeria", "galeria2", "klub", "klub2", "silownia2", "willa", "pogrzeb2", "port", "port2", "fabryka", "chlodnia", "zlom", "pogrzeb", "silownia", "zoolog", "dwor", "sprzet", "sklep", "ekipa", "siedziba", "firma", "plakaty", "drobiazgi", "wlamanie"]
+ATLASES = ["naklejki", "rozwod2", "klatka", "blok", "mikro", "mikro2", "startup", "startup2", "galeria", "galeria2", "klub", "klub2", "silownia2", "willa", "pogrzeb2", "port", "port2", "fabryka", "chlodnia", "zlom", "pogrzeb", "silownia", "zoolog", "zoolog2", "dwor", "dwor2", "sprzet", "sklep", "ekipa", "siedziba", "firma", "plakaty", "drobiazgi", "wlamanie"]
 
 
 def main():

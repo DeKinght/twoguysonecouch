@@ -218,6 +218,7 @@ class Walk(Geo):
         self.toys = []         # rzeczy na E (scripts/houses/house_toy.gd)
         self.parts = []        # ruchome części: (nazwa, siatka jak self.mat) - fittings.drawer / leaf
         self.spots = []        # (nazwa części, punkt) - gdzie w środku leży znalezisko
+        self.plain = set()     # nazwy rekwizytów, które nie rzucają cienia (rek(..., shadow=False))
         self.switches = []     # włączniki światła: (oś, c, strona, a, y)
 
     @contextlib.contextmanager
@@ -729,7 +730,7 @@ class Walk(Geo):
         for n, x, y, z, e, r, c in self.lamps:
             node(n, "OmniLight3D", "Shell", xf(x, y, z) + f"light_color = Color({c[0]}, {c[1]}, {c[2]}, 1)\nlight_energy = {e}\nomni_range = {r}\nomni_attenuation = 1.1\n")
         for n, sc, x, y, z, yaw, k, col in self.props:
-            node(n, "StaticBody3D", "Shell", xf(x, y, z, math.radians(yaw)) + f'script = {S("res://scripts/levels/static_prop.gd")}\nmodel = {res("PackedScene", sc)}\nmodel_scale = {k}\n' + ("" if col else "collide = false\n"))
+            node(n, "StaticBody3D", "Shell", xf(x, y, z, math.radians(yaw)) + f'script = {S("res://scripts/levels/static_prop.gd")}\nmodel = {res("PackedScene", sc)}\nmodel_scale = {k}\n' + ("" if col else "collide = false\n") + ("cast = false\n" if n in self.plain else ""))
         for i, (kind, x, y, z, yaw, size, model, lamps, say) in enumerate(self.toys):
             node(f"Zabawka{i + 1}", "StaticBody3D", "Shell", xf(x, y, z, math.radians(yaw)) + f'script = {S("res://scripts/houses/house_toy.gd")}\nkind = "{kind}"\nsize = Vector3({", ".join(f"{v:.3g}" for v in size)})\n'
                  + (f'model = {res("PackedScene", f"{DOOR_DIR}{model}.glb")}\n' if model else "") + (f'lamps = PackedStringArray({", ".join(json.dumps(q) for q in lamps)})\n' if lamps else "")

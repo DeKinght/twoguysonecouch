@@ -23,6 +23,10 @@ extends StaticBody3D
 		_rebuild()
 
 
+## Wyłącz dla rzeczy płaskich na ścianie i drobnych: każda lampa rysuje cienie sześć razy.
+@export var cast: bool = true
+
+
 func _ready() -> void:
 	collision_layer = 1  # world
 	collision_mask = 0
@@ -42,6 +46,9 @@ func _rebuild() -> void:
 	visual.name = "Model"
 	visual.scale = Vector3.ONE * model_scale
 	add_child(visual)
+	if not cast:
+		for mi: MeshInstance3D in _meshes(visual):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if collide and not _use_pieces(visual):
 		for mi: MeshInstance3D in _meshes(visual):
 			var shape := CollisionShape3D.new()

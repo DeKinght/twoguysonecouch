@@ -8,9 +8,11 @@ import club as KL
 import fittings as F
 import gymkit as KG
 import grave as GR
+import haunt as HT
+import zookit as ZK
 import villa as VL
 from geo import Facade, V
-from missions import OUT, RES, SCN, R4, door_ramp, leaf_base, lever, node, thresholds
+from missions import OUT, RES, SCN, R4, door_ramp, head_of, leaf_base, lever, node, thresholds
 from missions_city import puddle, rosette, sculptor, slip_node
 from rek import rek
 from stapl import frame
@@ -802,130 +804,105 @@ def zoologiczny():
     F.lathe(g, (1.55, 0, z0 - .35), (0, 1, 0), [(0, 0), (.17, 0), (.18, .01), (.14, .10), (.12, .10), (.11, .03), (0, .025)], "@bl_niebieska", 26); F.lathe(g, (1.55, .075, z0 - .35), (0, 1, 0), [(.118, 0), (0, .001)], "@woda", 22)
     g.flat(x0, x1, z0, z1, B, .45, "plaster", "trim"); g.hvac(5.4, 2.4, B, 1.6, 1.2, 1.0); g.vent(-4.6, 2.9, B); g.vent(1.6, 3.1, B); g.skylight(-1.8, 1.6, B, 1.5, 1.3); s.pipe(8.3, .1, B - .3)
     crow(g, -7.6, B + .45, z0 + .1, 1.2)
-    zoo_inside(g, x0, x1, z0, z1, y, c)
+    extra = zoo_inside(g, x0, x1, z0, z1, y, c)
     g.foot = [x0, x1, z0, z1]
     g.style = "com"
     g.finish()
     g.write(f"{OUT}/sklep_zoologiczny.glb")
     g.mission = {"mission_title": "Zwierzyniec", "mission_pay": 1.45, "mission_time": 1.2, "district": 1,
-                 "mission_text": "Sklep zoologiczny się przenosi, z lokatorami. Akwaria nieście równo, klatkami nie rzucajcie: rygle puszczają od jednego stuknięcia. Pusta klatka się nie liczy, więc uciekinierów łapiecie sami."}
-    g.scene(f"{SCN}/sklep_zoologiczny.tscn", RES + "sklep_zoologiczny.glb", "sklep zoologiczny", (4, 4, 1, 7), B + 1.6, weight=.8, walk=(-1.1, 1.1, -4.5, z0 - .85))
+                 "mission_text": "Sklep zoologiczny się przenosi, z lokatorami. Akwaria nieście równo, klatkami nie rzucajcie: rygle puszczają od jednego stuknięcia. Pusta klatka się nie liczy, więc uciekinierów łapiecie sami (słój ze smakołykami na ladzie bardzo pomaga)."}
+    g.scene(f"{SCN}/sklep_zoologiczny.tscn", RES + "sklep_zoologiczny.glb", "sklep zoologiczny", (4, 4, 1, 7), B + 1.6, weight=.8, walk=(-1.1, 1.1, -4.5, z0 - .85), extra=extra,
+            scripts={k: f"res://scripts/houses/{v}.gd" for k, v in (("tank", "fish_tank"), ("metro", "hamster_metro"), ("cats", "cat_meeting"), ("croc", "croc_tub"), ("race", "turtle_race"), ("head", "turning_head"), ("treats", "treat_jar"), ("guest", "house_guest"))}
+            | {k: f"{RES}zab_{v}.glb" for k, v in (("kurier", "chomik_kurier"), ("rex", "pies_glowa"), ("rex_zuchwa", "pies_zuchwa"), ("sloj", "smakolyki"), *((q, q) for q in "ryba_a ryba_b ryba_c ryba_d ryba_e zolw_a zolw_b krokodyl krok_szczeka kot_szef kot_rudy kot_czarny".split()))})
 
 
 def zoo_inside(g, x0, x1, z0, z1, y, c):
-    X0, X1, Z0, Z1 = x0 + T, x1 - T, z0 + T, z1 - T
-    xb = 4.60; r = random.Random(14); BL, W = "@bl_czarna", "@drewno_jasne"
+    """Wnętrze PAWS & CLAWS; klocki w zookit.py. Zwraca dodatkowe węzły sceny (ryby, chomiki, narada kotów, krokodyl, żółwie, Rex)."""
+    import json
+    X0, X1, Z0, Z1 = x0 + T, x1 - T, z0 + T, z1 - T; xb = 4.60; r = random.Random(14); W = "@drewno_jasne"; out = []
     g.inner_door("DrzwiZaplecze", "x", xb, -.75, y, .95, 2.10, leaf="drzwi_zaplecze_z", hinge=1, swing=1, slot="@tk_musztarda")
     g.room(R4(X0, xb - P / 2, Z0, Z1), y, c, "@sciana_krem", "@plytki_wzor", skirt=W, lower=(1.0, "@bl_mieta"), crown="@gips")
     g.room(R4(xb + P / 2, X1, Z0, Z1), y, c, "@sciana_mieta", "@linoleum", skirt=W, lower=(1.35, "@plytki_metro"))
     thresholds(g, W)
     g.slab(x0 + .05, x1 - .05, 0, y, z0 + .05, z1 - .05, name="Podloga"); g.slab(x0 + .05, x1 - .05, c, c + .2, z0 + .05, z1 - .05, name="Sufit")
-    D = lambda ax, cc, sd, a, v, w, cell, t=0.0: g.decal(ax, cc, sd, a, y + v, w, w, cell, t, .008, "zoolog")
-    def paw(x, z, a, k=1.0):                                             # ślady łap na posadzce
-        e, q = V(math.cos(a), 0, math.sin(a)), V(-math.sin(a), 0, math.cos(a)); o = V(x, y, z)
-        F.lathe(g, o, (0, 1, 0), [(.052 * k, .002), (0, .003)], "@tk_pomarancz", 16)
-        for i, (u, v) in enumerate(((.050, -.055), (.076, -.020), (.076, .020), (.050, .055))):
-            F.lathe(g, o + (e * u + q * v) * k, (0, 1, 0), [(.019 * k, .002), (0, .003)], "@tk_pomarancz", 10)
+    D = lambda ax, cc, sd, a, v, w, cell, t=0.0: g.decal(ax, cc, sd, a, y + v, w, w, cell, t, .008, "zoolog"); D2 = lambda ax, cc, sd, a, v, w, cell, t=0.0, d=.010: g.decal(ax, cc, sd, a, y + v, w, w, cell, t, d, "zoolog2"); L = lambda q: ", ".join(json.dumps(t, ensure_ascii=False) for t in q)
+    # ślady łap na posadzce: od drzwi do lady i dalej, gdzie pachnie
     px, pz, a = .0, -2.1, 1.6
     for i in range(26):
         a += .20 * math.sin(i * .55) - (.09 if i > 10 else 0); px += math.cos(a) * .27; pz += math.sin(a) * .27; s_ = 1 if i % 2 else -1
-        if X0 + .3 < px < xb - .3 and Z0 + .3 < pz < 3.3:
-            paw(px - math.sin(a) * .09 * s_, pz + math.cos(a) * .09 * s_, a)
-    # ściana akwariów: trzy zbiorniki w obudowie, podświetlone
-    a0, a1, zf = -3.35, 1.45, Z1 - .52
-    g.soft_hexa([[[V(p, y + q, z) for z in (zf, Z1)] for q in (0, .72)] for p in (a0, a1)], "@bl_niebieska", b=.02); g.soft_hexa([[[V(p, y + q, z) for z in (zf - .02, Z1)] for q in (1.90, 2.55)] for p in (a0 - .02, a1 + .02)], "@bl_niebieska", b=.02); g.boxes.append(("ScianaAkwariow", a0, a1, y, y + 2.55, zf, Z1))
-    g.box(a0, a1, y + .72, y + 1.90, Z1 - .04, Z1 - .02, "@tk_granat"); fz = Facade(g, V(0, 0, zf), V(0, 0, -1), 1, 0, 3, "white")
-    for i in range(4):
-        p = a0 + i * (a1 - a0 - .07) / 3; g.soft_hexa([[[V(p + e, y + q, z) for z in (zf, Z1)] for q in (.72, 1.90)] for e in (0, .07)], "@bl_niebieska", b=.008)
-    fish = lambda x, v, z, sl, fin, d, k: (g.loft([(V(x - d * .05 * k, v, z), V(0, .006 * k, 0), V(0, 0, .004 * k)), (V(x - d * .02 * k, v, z), V(0, .030 * k, 0), V(0, 0, .017 * k)), (V(x + d * .015 * k, v, z), V(0, .034 * k, 0), V(0, 0, .021 * k)), (V(x + d * .045 * k, v, z), V(0, .012 * k, 0), V(0, 0, .010 * k)), (V(x + d * .052 * k, v, z), V(0, .002, 0), V(0, 0, .002))], sl, 12), [g.loft([(V(x - d * .045 * k, v, z), V(.006 * k, 0, 0), V(0, 0, .003 * k)), (V(x - d * .085 * k, v + q * .034 * k, z), V(.010 * k, 0, 0), V(0, 0, .002 * k)), (V(x - d * .092 * k, v + q * .040 * k, z), V(.001, 0, 0), V(0, 0, .001))], fin, 7) for q in (-1, 1)], g.ball(x + d * .030 * k, v + .009 * k, z - .018 * k, .010 * k, .011 * k, .006 * k, "bl_biala", 9, 6), g.ball(x + d * .033 * k, v + .010 * k, z - .023 * k, .005 * k, .006 * k, .003 * k, "czarny", 7, 5))
-    sl = ("pomarancz", "zolty", "bl_roz", "bl_czerwona", "bl_mieta", "tk_fiolet", "bl_biala")
-    for i in range(3):
-        p0 = a0 + .07 + i * (a1 - a0 - .07) / 3; p1 = p0 + (a1 - a0 - .07) / 3 - .07; pm = (p0 + p1) / 2
-        g.box(p0, p1, y + .72, y + .80, zf + .02, Z1 - .04, ("@tk_krem", "@bl_blekit", "@tk_pudr")[i]); g.box(p0, p1, y + 1.875, y + 1.90, zf + .05, Z1 - .08, "@swiatlo")
-        for j in range(26):
-            k = r.uniform(.012, .028); g.ball(r.uniform(p0 + .04, p1 - .04), y + .80, r.uniform(zf + .06, Z1 - .08), k, k * .6, k, r.choice(("tk_szary", "tk_krem", "bl_mieta", "pomarancz")), 7, 5)
-        for j in range(5):
-            x, z, h = r.choice((r.uniform(p0 + .08, p0 + .35), r.uniform(p1 - .35, p1 - .08))), Z1 - r.uniform(.12, .22), r.uniform(.35, .85)
-            for q in range(3):
-                g.snake([V(x, y + .79, z), V(x + .05 * math.sin(q * 2 + j), y + .79 + h * .4, z), V(x - .06 * math.sin(q * 2 + j), y + .79 + h * .75, z - .03 * q), V(x + .04 * (q - 1), y + .79 + h, z - .04 * q)], [.012, .016, .013, .002], r.choice(("tk_zielen", "tk_oliwka", "bl_mieta")), 7)
-        if i == 0:                                                       # wrak kanapówki, żółta łódź i but
-            g.loft([(V(pm - .30, y + 1.02, Z1 - .24), V(0, .02, 0), V(0, 0, .02)), (V(pm - .22, y + 1.02, Z1 - .24), V(0, .11, 0), V(0, 0, .10)), (V(pm + .20, y + 1.02, Z1 - .24), V(0, .12, 0), V(0, 0, .11)), (V(pm + .32, y + 1.02, Z1 - .24), V(0, .03, 0), V(0, 0, .03))], "zolty", 22); F.lathe(g, (pm - .02, y + 1.12, Z1 - .24), (0, 1, 0), [(.075, 0), (.070, .12), (0, .13)], "@zolty", 18); F.sweep(g, [V(pm + .02, y + 1.24, Z1 - .24), V(pm + .02, y + 1.36, Z1 - .24), V(pm + .08, y + 1.37, Z1 - .24)], .010, "@bl_czarna", 7)
-            for q in (-.12, .04, .20):
-                F.lathe(g, (pm + q, y + 1.03, Z1 - .24 - .108), (0, 0, -1), [(.034, 0), (.036, .010), (.026, .012), (0, .008)], "@bl_blekit", 14)
-        elif i == 1:                                                     # kolumny Atlantydy
-            for q in (-.22, .22):
-                column(g, pm + q, Z1 - .22, y + .79, y + (1.55 if q < 0 else 1.28), .055)
-                g.boxes.pop()
-            g.box(pm - .34, pm - .06, y + 1.55, y + 1.62, Z1 - .32, Z1 - .12, "@gips")
-        else:                                                            # skrzynka na listy i znak ZAKAZ POSTOJU
-            F.sweep(g, [V(pm, y + .79, Z1 - .2), V(pm + .05, y + 1.38, Z1 - .2)], .012, "@stal", 8); F.lathe(g, (pm + .055, y + 1.44, Z1 - .215), (0, 0, -1), [(0, 0), (.115, 0), (.115, .008), (.085, .009), (.085, .006), (0, .006)], "@bl_czerwona", 26); F.lathe(g, (pm + .055, y + 1.44, Z1 - .2235), (0, 0, -1), [(.082, 0), (0, .001)], "@bl_niebieska", 24); F.sweep(g, [V(pm - .005, y + 1.50, Z1 - .226), V(pm + .115, y + 1.38, Z1 - .226)], .008, "@bl_czerwona", 6)
-        for j in range(8):
-            fish(p0 + .16 + (p1 - p0 - .32) * ((j * .618 + i * .3) % 1), y + 1.0 + .75 * ((j * .37 + i * .2) % 1), zf + r.uniform(.07, .16), sl[(j + i * 2) % 7], sl[(j + i * 2 + 3) % 7], 1 if j % 2 else -1, r.uniform(1.0, 1.7))
-        g.box(p0, p1, y + .72, y + 1.90, zf + .005, zf + .008, "@szyba")
-        g.lamps.append((f"SwiatloAkwarium{i}", pm, y + 1.5, zf - .25, .7, 2.6, (.55, .85, 1)))
-    g.decal_on(fz, -(a0 + a1) / 2, y + 1.96, .54, .54, 0, 0, .026, "zoolog"); g.decal_on(fz, -(a0 + .75), y + .10, .52, .52, 2, -.02, .006, "zoolog"); g.decal_on(fz, -(a1 - .8), y + .10, .52, .52, 12, .03, .006, "zoolog")
-    # tunele chomików pod sufitem
-    yt = y + 3.05
-    path = [V(X0 + .35, y + 1.35, 1.75), V(X0 + .35, yt - .3, 1.75), V(X0 + .35, yt, 2.0), V(X0 + .35, yt, Z1 - .65), V(X0 + .65, yt, Z1 - .35), V(1.7, yt, Z1 - .35), V(2.0, yt, Z1 - .65), V(2.0, yt, .4), V(1.7, yt, .1), V(-4.4, yt, .1), V(-4.7, yt, -.2), V(-4.7, yt, Z0 + .35)]
+        if X0 + .3 < px < xb - .3 and Z0 + .3 < pz < 3.0:
+            e, q = V(math.cos(a), 0, math.sin(a)), V(-math.sin(a), 0, math.cos(a)); o = V(px, y, pz) + q * .09 * s_; F.lathe(g, o, (0, 1, 0), [(.052, .002), (0, .003)], "@tk_pomarancz", 16); [F.lathe(g, o + e * u + q * v, (0, 1, 0), [(.019, .002), (0, .003)], "@tk_pomarancz", 10) for u, v in ((.050, -.055), (.076, -.020), (.076, .020), (.050, .055))]
+    # ściana żywych akwariów: zatopiony bus, Atlantyda z kanapą, biuro na dnie
+    a0, a1, zf = -3.35, 1.45, Z1 - .56; n = 3; w = (a1 - a0 - .07) / n; zm = (zf + Z1) / 2 - .01
+    with rek(g, "zoo_akwaria") as q:
+        ZK.tank_case(q, a0, a1, zf, Z1, y)
+    g.boxes.append(("ScianaAkwariow", a0, a1, y, y + 2.55, zf, Z1)); g.box(a0, a1, y + .72, y + 1.90, Z1 - .03, Z1 - .015, "@tk_granat"); fz = Facade(g, V(0, 0, zf), V(0, 0, -1), 1, 0, 3, "white")
+    with rek(g, "zoo_dno", shadow=False) as q:
+        for i in range(n):
+            p0, p1 = a0 + .07 + i * w, a0 + (i + 1) * w; ZK.bed(q, p0 + .004, p1 - .004, zf + .02, Z1 - .04, y + .72, ("tk_krem", "bl_blekit", "tk_pudr")[i], i + 1)
+        c0, c1, c2 = (a0 + .035 + w * (i + .5) for i in range(3)); yb = y + .775; ZK.sunken_van(q, frame((c0 - .05, yb + .01, zm - .01), 9, 1.55, 7)); ZK.atlantis(q, frame((c1 + .02, yb, zm - .02), 180, 1.45)); ZK.fish_office(q, frame((c2 - .02, yb + .03, zm + .01), 180, 1.60))
+        for i, (x, h, sl) in enumerate(((c0 - .58, .42, "bl_czerwona"), (c0 + .60, .34, "tk_fiolet"), (c1 - .62, .46, "pomarancz"), (c1 + .60, .30, "bl_roz"), (c2 + .66, .30, "zolty"))):
+            ZK.coral(q, (x, yb, Z1 - .15), h, sl, i + 2)
+    with rek(g, "zoo_wodorosty", False, False) as q:
+        for i, x in enumerate((c0 - .64, c0 - .48, c0 + .52, c0 + .66, c1 - .68, c1 - .52, c1 + .52, c1 + .68, c2 - .70, c2 - .62, c2 + .56, c2 + .68)):
+            for k in range(3):
+                ZK.kelp(q, (x + .035 * k, yb, Z1 - .10 - .05 * k), (.62, .84, .50)[(i + k) % 3], ("tk_zielen", "tk_oliwka", "bl_mieta")[(i + k) % 3], i * 3 + k)
+    crowd = (("ryba_a", "ryba_b", "ryba_c"), ("ryba_b", "ryba_e", "ryba_a"), ("ryba_d", "ryba_c", "ryba_d")); says = (["„LIFT WITH YOUR GILLS” - ławica pokazuje technikę.", "Ryby patrzą. Kapitan busa też patrzy. Ośmioma ramionami.", "Odpukały. Dwa razy. To znaczy: „zasłaniacie”.", "Ta pomarańczowa zapamiętała twoją twarz. Na trzy sekundy."],
+             ["Na tronie Atlantydy siedzi kanapa. Ryby jej służą.", "Żabnica mrugnęła żarówką. Alfabet Morse’a: „spadaj”.", "Cała Atlantyda gapi się na ciebie. Bez presji.", "Kolumna się przewróciła. Ryby mówią, że to ty."], ["Wszyscy w biurze przestali udawać, że pracują.", "Prezes w krawacie zapisał cię na rozmowę. Na dnie.", "„Czy ma pan umówione spotkanie?” - blub.", "Ktoś z HR podpłynął. HR = zadzwonią do ciebie."])
+    for i in range(n):
+        pm = a0 + .035 + w * (i + .5); g.box(pm - w / 2 + .04, pm + w / 2 - .04, y + .72, y + 1.90, zf + .004, zf + .007, "@szyba"); g.box(pm - w / 2 + .05, pm + w / 2 - .05, y + 1.875, y + 1.90, zf + .06, Z1 - .10, "@swiatlo"); g.lamps.append((f"SwiatloAkwarium{i}", pm, y + 1.5, zf - .25, .7, 2.6, (.55, .85, 1)))
+        out.append(node(f"Akwarium{i + 1}", "Area3D", 71670010 + i, "tank", pm, y + 1.36, zm, 180, f"kinds = Array[PackedScene]([{', '.join(f'ExtResource(' + chr(34) + k + chr(34) + ')' for k in crowd[i])}])\ncount = {(8, 7, 7)[i]}\nroom = Vector3({w - .30:.4g}, 0.80, 0.34)\nscale_of = 1.15\nsay = PackedStringArray({L(says[i])})\n"))
+    g.decal_on(fz, -(a0 + a1) / 2, y + 1.95, .58, .58, 0, 0, .042, "zoolog"); [g.decal_on(fz, -(a0 + .035 + w * (i + .5)) + dx, y + 1.965, .50, .50, cell, t, .042, "zoolog2") for i, dx, cell, t in ((0, .15, 13, .02), (2, -.15, 12, -.02))]; g.decal_on(fz, -(a0 + .035 + w * 1.5), y + .10, .54, .54, 7, -.02, .020, "zoolog2")
+    # chomikowe metro: tunele pod sufitem, kurierzy w kaskach biegają naprawdę
+    yt = y + 3.05; path = [V(X0 + .35, y + 1.42, 1.75), V(X0 + .35, yt - .3, 1.75), V(X0 + .35, yt, 2.0), V(X0 + .35, yt, Z1 - .65), V(X0 + .65, yt, Z1 - .35), V(1.7, yt, Z1 - .35), V(2.0, yt, Z1 - .65), V(2.0, yt, .4), V(1.7, yt, .1), V(-4.4, yt, .1), V(-4.7, yt, -.2), V(-4.7, yt, Z0 + .35)]
     g.snake(path, [.135] * len(path), "szyba", 18)
-    for a_, b_ in zip(path, path[1:]):
-        L = np.linalg.norm(b_ - a_); d = F.unit(b_ - a_)
-        for i in range(max(1, int(L / 1.15)) + 1):
-            o = a_ + d * min(L, i * 1.15); F.lathe(g, o - d * .025, tuple(d), [(.130, 0), (.152, .004), (.152, .046), (.130, .05)], ("@bl_czerwona", "@zolty", "@bl_niebieska", "@tk_zielen")[i % 4], 22)
-            if abs(d[1]) < .1 and 0 < i < int(L / 1.15) + 1 and L > 1.5:
-                F.sweep(g, [o + V(0, .15, 0), V(o[0], y + c - y - .0, o[2])], .008, "@chrom", 6)
-    for x, z, yaw in ((-6.1, Z1 - .35, 90), (-1.2, Z1 - .35, 90), (-.6, .1, -90), (-2.9, .1, -90), (2.0, 2.0, 180)):
-        pet(g, "chomik", x, yt - .115, z, .95, yaw)
-    F.lathe(g, (X0 + .35, y + 1.10, 1.75), (0, 1, 0), [(0, 0), (.24, 0), (.26, .02), (.26, .24), (.15, .27), (0, .27)], "@bl_mieta", 28)
-    # zachodnia lada na klatki
-    g.soft_hexa([[[V(p, y + q, z) for z in (-.55, 2.95)] for q in (.06, .60)] for p in (X0, X0 + .56)], "@tk_musztarda", b=.015); g.soft_hexa([[[V(p, y + q, z) for z in (-.60, 3.0)] for q in (.60, .64)] for p in (X0, X0 + .62)], W, b=.010); g.box(X0, X0 + .50, y, y + .06, -.50, 2.90, BL); g.boxes.append(("LadaKlatki", X0, X0 + .62, y, y + .64, -.60, 3.0))
-    fw = Facade(g, V(X0 + .56, 0, 1.2), V(1, 0, 0), 1, 0, 1, "white")
-    for i in range(5):
-        u = -1.40 + i * .70; F.rb(fw, u - .32, u + .32, y + .11, y + .55, 0, .016, W, .010); F.lathe(g, fw.P(u, y + .46, .016), fw.n, [(.018, 0), (.022, .014), (0, .022)], "@zloto", 14)
-        for q, w in enumerate(((0, -.03), (-.035, .012), (-.012, .034), (.012, .034), (.035, .012))):
-            F.lathe(g, fw.P(u + w[0] * 1.6, y + .30 + w[1] * 1.6, .016), fw.n, [(.038 if q == 0 else .016, 0), (.034 if q == 0 else .013, .006), (0, .007)], "@tk_pomarancz", 14)
-    D("x", X0, 1, .20, 1.45, .60, 5, .02); D("x", X0, 1, 2.72, 1.30, .46, 11, -.03)
-    # podest w witrynie
-    g.soft_hexa([[[V(p, y + q, z) for z in (Z0, Z0 + 1.05)] for q in (0, .22)] for p in (X0, -2.15)], W, b=.015); g.box(X0 + .02, -2.18, y + .22, y + .235, Z0 + .02, Z0 + 1.02, "@tk_zielen"); g.boxes.append(("PodestWitryna", X0, -2.15, y, y + .235, Z0, Z0 + 1.05))
-    for i in range(70):                                                  # sztuczna trawa
-        x, z = r.uniform(X0 + .05, -2.25), r.choice((Z0 + r.uniform(.03, .09), Z0 + r.uniform(.93, 1.0))); F.sweep(g, [V(x, y + .23, z), V(x + r.uniform(-.02, .02), y + .23 + r.uniform(.05, .10), z)], .005, "@tk_oliwka", 5)
-    # okrągły stół na kule
-    tx, tz = -2.75, 1.15
-    F.lathe(g, (tx, y, tz), (0, 1, 0), [(0, 0), (.36, 0), (.38, .02), (.34, .05), (.10, .10), (.075, .20), (.075, .55), (.14, .66), (.16, .69), (0, .69)], "@bl_niebieska", 28); F.lathe(g, (tx, y + .69, tz), (0, 1, 0), [(0, 0), (.64, 0), (.66, .015), (.66, .035), (.64, .05), (0, .05)], W, 40); g.boxes.append(("StolKule", tx - .52, tx + .52, y, y + .74, tz - .52, tz + .52))
-    # postument papugi
-    qx, qz = -5.55, 1.35
-    g.soft_hexa([[[V(qx + p, y + q, qz + z) for z in (-.34, .34)] for q in (0, .46)] for p in (-.34, .34)], "@tk_musztarda", b=.03); g.boxes.append(("Postument", qx - .34, qx + .34, y, y + .46, qz - .34, qz + .34)); g.decal_on(Facade(g, V(qx, 0, qz - .34), V(0, 0, -1), 1, 0, 1, "white"), 0, y + .03, .40, .40, 4, 0, .004, "zoolog")
-    # kasa z szafką i żółwiem, który uciekł w marcu
-    a, b, zc = 2.35, 3.95, 1.55
-    g.soft_hexa([[[V(p, y + q, zc + o) for o in (0, .55)] for q in (0, .92)] for p in (a, b)], "@bl_mieta", b=.03); g.soft_hexa([[[V(p, y + q, zc + o) for o in (-.05, .60)] for q in (.92, .97)] for p in (a - .05, b + .05)], W, b=.014); g.boxes.append(("Kasa", a - .05, b + .05, y, y + .97, zc - .04, zc + .60)); yk = y + .97
-    fk = Facade(g, V((a + b) / 2, 0, zc), V(0, 0, -1), 1, 0, 1, "white"); g.decal_on(fk, .36, y + .20, .62, .62, 7, .02, .006, "zoolog"); g.decal_on(fk, -.38, y + .20, .62, .62, 10, -.02, .006, "zoolog")
-    g.soft_hexa([[[V(3.45 + p, yk + q, zc + .28 + o) for o in (-.17, .17)] for q in (0, .13)] for p in (-.20, .20)], "@tk_krem", b=.02); g.soft_hexa([[[V(3.45 + p, yk + .13 + q, zc + .28 + o + q * .3) for o in (.0, .10)] for q in (0, .17)] for p in (-.18, .18)], "@tk_krem", b=.015)
-    for i in range(12):
-        F.lathe(g, (3.33 + (i % 4) * .06, yk + .13, zc + .15 + (i // 4) * .04), (0, 1, 0), [(.014, 0), (.014, .012), (0, .014)], ("@bl_czerwona", "@bl_biala", "@zolty")[i // 4], 9)
-    g.box(3.33, 3.57, yk + .20, yk + .28, zc + .335, zc + .345, "@ekran"); pet(g, "zolw", 2.72, yk, zc + .26, 1.0, 200)
-    F.lathe(g, (3.02, yk, zc + .16), (0, 1, 0), [(0, 0), (.055, 0), (.060, .01), (.060, .16), (.05, .17), (.05, .155), (0, .155)], "@bl_roz", 20); [F.sweep(g, [V(3.02 + .02 * math.cos(i * 1.3), yk + .10, zc + .16 + .02 * math.sin(i * 1.3)), V(3.02 + .05 * math.cos(i * 1.3), yk + .24 + .01 * (i % 2), zc + .16 + .05 * math.sin(i * 1.3))], .009, "@tk_pudr", 7) for i in range(5)]
-    # regał za kasą
-    for v in (.55, 1.05, 1.55, 2.05):
-        g.soft_hexa([[[V(p, y + v + q, z) for z in (Z1 - .34, Z1 - .005)] for q in (-.035, 0)] for p in (2.05, 4.45)], W, b=.006)
-    for x in (2.05, 3.25, 4.45):
-        g.soft_hexa([[[V(x + e, y + q, z) for z in (Z1 - .35, Z1 - .005)] for q in (0, 2.40)] for e in (-.020, .020)], W, b=.006)
-    g.boxes.append(("Regal", 2.03, 4.47, y, y + 2.4, Z1 - .35, Z1)); pal = ("@bl_czerwona", "@zolty", "@bl_niebieska", "@tk_zielen", "@bl_roz", "@pomarancz", "@bl_mieta")
-    for j, v in enumerate((.035, .55, 1.05, 1.55, 2.05)):
-        x = 2.13
-        while x < 4.32:
-            w, h = r.uniform(.10, .19), r.uniform(.16, .36)
-            if abs(x + w / 2 - 3.25) < w / 2 + .04:
-                x = 3.29; continue
-            sl_ = pal[r.randrange(7)]; t = (j + int(x * 7)) % 3
-            if t == 0:                                                   # puszki
-                for q in range(2):
-                    F.lathe(g, (x + w / 2, y + v + q * .105, Z1 - .17), (0, 1, 0), [(0, 0), (.055, 0), (.058, .006), (.055, .012), (.055, .088), (.058, .094), (.055, .100), (0, .100)], sl_, 18)
-                    F.lathe(g, (x + w / 2, y + v + q * .105 + .03, Z1 - .17), (0, 1, 0), [(.0555, 0), (.0562, .002), (.0562, .038), (.0555, .04)], "@tk_biel", 18)
-            elif t == 1:                                                 # pudełka
-                g.soft_hexa([[[V(p, y + v + q, z) for z in (Z1 - .28, Z1 - .08)] for q in (0, h)] for p in (x + .005, x + w - .005)], sl_, b=.006); F.rb(Facade(g, V(x + w / 2, 0, Z1 - .28), V(0, 0, -1), 1, 0, 1, "white"), -w * .32, w * .32, y + v + h * .30, y + v + h * .72, 0, .004, "@tk_biel", .001)
-            else:                                                        # torby
-                g.loft([(V(x + w / 2, y + v + .004, Z1 - .18), V(w * .44, 0, 0), V(0, 0, .055)), (V(x + w / 2, y + v + h * .5, Z1 - .18), V(w * .48, 0, 0), V(0, 0, .070)), (V(x + w / 2, y + v + h * .85, Z1 - .18), V(w * .45, 0, 0), V(0, 0, .020)), (V(x + w / 2, y + v + h, Z1 - .18), V(w * .45, 0, 0), V(0, 0, .006))], sl_[1:], 14)
-            x += w + .025
+    with rek(g, "zoo_metro", shadow=False) as q:
+        for a_, b_ in zip(path, path[1:]):
+            l_ = np.linalg.norm(b_ - a_); d = F.unit(b_ - a_)
+            for i in range(max(1, int(l_ / 1.15)) + 1):
+                o = a_ + d * min(l_, i * 1.15); HT.K.lathe(q, o - d * .030, [(.134, 0), (.150, .004), (.158, .018), (.158, .042), (.150, .056), (.134, .060)], ("bl_czerwona", "zolty", "bl_niebieska", "tk_zielen")[i % 4], 26, 2, tuple(d))
+                if abs(d[1]) < .1 and 0 < i < int(l_ / 1.15) + 1 and l_ > 1.5:
+                    HT.K.tube(q, [o + V(0, .15, 0), V(o[0], c - .002, o[2])], .008, "chrom", 7, 1); HT.K.lathe(q, V(o[0], c, o[2]), [(.035, 0), (.030, .010), (0, .012)], "chrom", 14, 2, (0, -1, 0))
+        o = V(X0 + .35, y + .98, 1.75); HT.K.lathe(q, o, [(0, 0), (.24, 0), (.275, .03), (.28, .20), (.25, .31), (.17, .36), (.15, .40), (.15, .45)], "bl_mieta", 36, 3); HT.K.lathe(q, o, [(.279, .08), (.284, .09), (.284, .13), (.279, .14)], "bl_czerwona", 36, 1); HT.K.lathe(q, o + V(.262, .19, 0), [(.085, 0), (.088, .012), (.070, .022), (.066, .010), (0, .012)], "zloto", 26, 2, (1, 0, 0)); HT.K.lathe(q, o + V(.27, .19, 0), [(.066, .002), (0, .003)], "czarny", 22, 1, (1, 0, 0)); [HT.K.tube(q, [o + V(.12 * math.cos(t), -.34, .12 * math.sin(t)), o + V(.17 * math.cos(t), .02, .17 * math.sin(t))], .018, "bl_mieta", 9, 1) for t in (.8, 2.4, 4.0, 5.5)]
+    pts = ", ".join(f"{v:.4g}" for p_ in path for v in p_); out.append(node("Metro", "Area3D", 71670014, "metro", X0 + .35, y + 1.18, 1.75, 0, f'model = ExtResource("kurier")\npath = PackedVector3Array({pts})\ncount = 6\n')); D2("x", X0, 1, 1.75, 1.52, .56, 6, -.02)
+    # lady: klatki pod zachodnią ścianą, kasa z Rexem, regał z karmą
+    with rek(g, "zoo_lada_klatki") as q:
+        ZK.counter(q, X0, X0 + .58, -.56, 2.96, y, .64, "tk_musztarda", ax="x", sd=1, panels=5, paws="tk_pomarancz")
+    g.boxes.append(("LadaKlatki", X0, X0 + .62, y, y + .64, -.60, 3.0)); D("x", X0, 1, .20, 1.45, .60, 5, .02); D2("x", X0, 1, 2.72, 1.30, .50, 9, -.03)
+    a, b, zc = 2.35, 3.95, 1.55; yk = y + .97
+    with rek(g, "zoo_kasa") as q:
+        ZK.counter(q, a, b, zc, zc + .55, y, .97, panels=3, paws="bl_czerwona"); ZK.register(q, frame((3.55, yk, zc + .30), 174))
+        HT.K.lathe(q, V(2.52, yk, zc + .14), [(0, 0), (.055, 0), (.062, .012), (.058, .15), (.052, .15), (.05, .02), (0, .02)], "bl_roz", 24, 2); [HT.K.tube(q, [V(2.52 + .02 * math.cos(i * 1.3), yk + .03, zc + .14 + .02 * math.sin(i * 1.3)), V(2.52 + .05 * math.cos(i * 1.3), yk + .23 + .015 * (i % 2), zc + .14 + .05 * math.sin(i * 1.3))], .010, ("kosc", "tk_braz")[i % 2], 9, 2) for i in range(6)]
+    g.boxes.append(("Kasa", a - .05, b + .05, y, y + .97, zc - .04, zc + .60)); fk = Facade(g, V((a + b) / 2, 0, zc), V(0, 0, -1), 1, 0, 1, "white"); g.decal_on(fk, .53, y + .24, .52, .52, 7, .02, .024, "zoolog"); g.decal_on(fk, 0, y + .24, .52, .52, 5, 0, .024, "zoolog2"); g.decal_on(fk, -.53, y + .24, .52, .52, 14, -.02, .024, "zoolog2")
+    R = frame((3.10, y + .66, 2.47), 180)
+    with rek(g, "zoo_rex") as q:
+        ZK.dog_body(q, R, .66)
+    g.boxes.append(("Rex", 2.88, 3.32, y, y + 1.2, 2.28, 2.66)); out.append(node("Rex", "Area3D", 71670015, "head", *R(0, .485, .075), 180, head_of("rex", "rex_zuchwa", "Zagadaj do kasjera", ["„Hau.” To była cena.", "Rex wydał resztę. W kościach.", "„Czy ma pani kartę stałego klienta?” - mówi ogonem.", "Obwąchał banknot. Fałszywy. Zjadł go.", "Paragon obśliniony. Reklamacji nie uwzględnia się.", "Kierownik zmiany. Najlepszy, jakiego mieliśmy."],
+        'sound = "ambient/dog_b"\npitch = 1.15\nbox = Vector3(0.46, 0.60, 0.40)\nbox_at = Vector3(0, 0.06, 0.08)\njaw_at = Vector3(0, 0.075, 0.07)\nchew = 0.42\n')))
+    out.append(node("Smakolyki", "Area3D", 71670016, "treats", 2.86, yk, zc + .22, 180, 'model = ExtResource("sloj")\n')); D2("x", xb - P / 2, -1, 2.45, 1.45, .56, 8, .02)
+    with rek(g, "zoo_regal") as q:
+        shop_shelf(q, 2.05, 4.45, Z1, y, r)
+    g.boxes.append(("Regal", 2.03, 4.47, y, y + 2.4, Z1 - .35, Z1))
+    # podest w witrynie z trawą
+    with rek(g, "zoo_podest") as q:
+        HT.hexa(q, X0, -2.15, y, y + .215, Z0, Z0 + 1.05, W, .018); HT.hexa(q, X0 + .03, -2.19, y + .205, y + .232, Z0 + .03, Z0 + 1.01, "@tk_zielen", .008)
+        for i in range(150):
+            x, z = r.uniform(X0 + .05, -2.25), r.choice((Z0 + r.uniform(.04, .10), Z0 + r.uniform(.90, .99), Z0 + r.uniform(.04, .99))); h = r.uniform(.04, .09) if .15 < z - Z0 < .85 else r.uniform(.06, .12); t = r.uniform(0, 6.28); HT.K.tube(q, [V(x, y + .225, z), V(x + .012 * math.cos(t), y + .225 + h * .6, z + .012 * math.sin(t)), V(x + .035 * math.cos(t), y + .225 + h, z + .035 * math.sin(t))], [.006, .005, .001], ("tk_oliwka", "tk_zielen")[i % 2], 5, 2)
+    g.boxes.append(("PodestWitryna", X0, -2.15, y, y + .235, Z0, Z0 + 1.05))
+    # okrągły stół na kule, postument papugi, automat z losowym zwierzakiem, tor żółwi
+    tx, tz = -2.75, 1.15; qx, qz = -5.55, 1.35
+    with rek(g, "zoo_stol") as q:
+        HT.K.lathe(q, V(tx, y, tz), [(0, 0), (.36, 0), (.40, .02), (.36, .055), (.12, .10), (.075, .18), (.060, .32), (.085, .50), (.16, .64), (.20, .69), (0, .69)], "bl_niebieska", 36, 3); HT.K.lathe(q, V(tx, y + .69, tz), [(0, 0), (.62, 0), (.665, .012), (.675, .028), (.66, .045), (.62, .05), (0, .05)], "drewno_jasne", 54, 2); [ZK.paw(q, V(tx + .30 * math.cos(t), y + .046, tz + .30 * math.sin(t)), V(0, 1, 0), .7, "zolty", t) for t in (.4, 1.6, 2.8, 4.0, 5.2)]
+        HT.hexa(q, qx - .34, qx + .34, y, y + .05, qz - .34, qz + .34, "@drewno_ciemne", .012); HT.hexa(q, qx - .31, qx + .31, y + .045, y + .42, qz - .31, qz + .31, "@tk_musztarda", .025); HT.hexa(q, qx - .35, qx + .35, y + .41, y + .46, qz - .35, qz + .35, "@drewno_jasne", .014)
+    g.boxes += [("StolKule", tx - .52, tx + .52, y, y + .74, tz - .52, tz + .52), ("Postument", qx - .34, qx + .34, y, y + .46, qz - .34, qz + .34)]; g.decal_on(Facade(g, V(qx, 0, qz - .31), V(0, 0, -1), 1, 0, 1, "white"), 0, y + .05, .38, .38, 4, 0, .010, "zoolog")
+    fg = g.on_wall("z", Z0, 1, -1.48)
+    with rek(g, "zoo_gacha") as q:
+        ZK.gacha(q, KG.at(q, fg))
+    g.boxes.append(("Gacha", -1.70, -1.26, y, y + 1.30, Z0, Z0 + .42)); g.toy("gacha", -1.48, y + .80, Z0 + .395, 0, (.40, .52, .20), "zab_galka"); D2("z", Z0, 1, -1.48, 1.62, .56, 4, .02)
+    zt = 3.30; TR = frame((-.95, y, zt), 0)
+    with rek(g, "zoo_tor", shadow=False) as q:
+        ZK.race_track(q, TR)
+    g.boxes += [("Tor", -1.95, .05, y, y + .04, zt - .24, zt + .24), ("Meta", -.13, -.09, y, y + .56, zt - .23, zt - .20), ("Meta", -.13, -.09, y, y + .56, zt + .20, zt + .23)]; out.append(node("Wyscig", "Area3D", 71670017, "race", -.95, y, zt, 0, 'models = Array[PackedScene]([ExtResource("zolw_a"), ExtResource("zolw_b")])\n')); g.decal_on(fz, .95, y + .12, .50, .50, 3, .02, .020, "zoolog2")
     # drabinka z kanarkami w oknie, paleta z karmą
     F.sweep(g, [V(1.75, y + 2.55, Z0 + .28), V(4.2, y + 2.55, Z0 + .28)], .016, W, 9)
     for i, x in enumerate((2.1, 2.45, 3.1, 3.62, 3.86)):
@@ -939,32 +916,32 @@ def zoo_inside(g, x0, x1, z0, z1, y, c):
     g.boxes.append(("Paleta", 1.55, 3.30, y, y + .122, Z0 + .12, Z0 + .88))
     for i, (x, z) in enumerate(((-6.4, .9), (-1.0, 1.0), (3.0, .2))):
         g.light(f"LampaSklep{i}", x, c, z - .35, 1.7, 6.5, (1, .88, .70), style="wisz")
-    g.switch("z", Z0, 1, 1.12, y); D("z", Z0, 1, -1.42, 1.30, .50, 14, .02); D("x", xb - P / 2, -1, .55, 1.40, .62, 13, .02); D("x", xb - P / 2, -1, -1.85, 1.45, .50, 11, -.03)
-    # zaplecze: salon fryzjerski dla psów, wanna w pianie, kartony
-    X = xb + P / 2
-    wx, wz = 7.75, 3.35                                                   # wanna
-    g.loft([(V(wx, y + .16, wz), V(.52, 0, 0), V(0, 0, .26)), (V(wx, y + .20, wz), V(.64, 0, 0), V(0, 0, .34)), (V(wx, y + .60, wz), V(.78, 0, 0), V(0, 0, .43)), (V(wx, y + .66, wz), V(.82, 0, 0), V(0, 0, .47)), (V(wx, y + .69, wz), V(.80, 0, 0), V(0, 0, .45)), (V(wx, y + .66, wz), V(.74, 0, 0), V(0, 0, .39)), (V(wx, y + .60, wz), V(.72, 0, 0), V(0, 0, .37))], "ceramika", 40)
-    for q in (-1, 1):
-        for w in (-1, 1):
-            g.snake([V(wx + q * .50, y + .24, wz + w * .22), V(wx + q * .60, y + .13, wz + w * .28), V(wx + q * .56, y + .03, wz + w * .30)], [.035, .032, .042], "zloto", 10)
-    for i in range(60):
-        t, q = r.uniform(0, 6.28), math.sqrt(r.random()); k = r.uniform(.05, .11); g.ball(wx + .62 * q * math.cos(t), y + .63 + r.uniform(0, .06) + (.10 if q < .4 else 0), wz + .30 * q * math.sin(t), k, k * .85, k, "tk_biel", 10, 7)
-    g.ball(wx + .28, y + .84, wz - .04, .075, .055, .065, "zolty", 16, 10); g.ball(wx + .22, y + .92, wz - .06, .045, .042, .042, "zolty", 14, 9); g.ball(wx + .175, y + .915, wz - .075, .022, .010, .018, "pomarancz", 10, 7); [g.ball(wx + .195, y + .935, wz - .06 + q * .026, .007, .008, .006, "czarny", 8, 6) for q in (-1, 1)]      # kaczka
-    g.boxes.append(("Wanna", wx - .80, wx + .80, y, y + .69, wz - .45, wz + .45)); F.sweep(g, [V(wx, y + .75, Z1 - .02), V(wx, y + 1.02, Z1 - .06), V(wx, y + 1.06, Z1 - .22), V(wx, y + .98, Z1 - .30)], .020, "@chrom", 10)
-    sx, sz = 5.75, 3.55                                                   # stół do strzyżenia i suszarka-hełm
-    F.lathe(g, (sx, y, sz), (0, 1, 0), [(0, 0), (.30, 0), (.31, .02), (.10, .06), (.045, .08), (.045, .72), (0, .72)], "@chrom", 26); g.soft_hexa([[[V(sx + p, y + q, sz + o) for o in (-.30, .30)] for q in (.72, .79)] for p in (-.50, .50)], "@bl_roz", b=.03); g.boxes.append(("StolFryzjer", sx - .5, sx + .5, y, y + .79, sz - .30, sz + .30))
-    F.sweep(g, [V(sx + .44, y + .78, sz + .20), V(sx + .44, y + 1.65, sz + .20), V(sx + .30, y + 1.74, sz + .14), V(sx + .15, y + 1.70, sz + .08)], .018, "@chrom", 9); g.loft([(V(sx + .12, y + 1.78, sz + .06), V(.03, 0, 0), V(0, 0, .03)), (V(sx + .12, y + 1.74, sz + .06), V(.13, 0, 0), V(0, 0, .13)), (V(sx + .12, y + 1.58, sz + .06), V(.18, 0, 0), V(0, 0, .18)), (V(sx + .12, y + 1.50, sz + .06), V(.18, 0, 0), V(0, 0, .18)), (V(sx + .12, y + 1.52, sz + .06), V(.15, 0, 0), V(0, 0, .15))], "bl_mieta", 26)
+    g.switch("z", Z0, 1, 1.12, y); D("x", xb - P / 2, -1, .55, 1.40, .62, 13, .02); D2("x", xb - P / 2, -1, -1.85, 1.45, .54, 11, -.03)
+    # zaplecze: krokodyl w wannie, klient pod suszarką, narada kotów
+    X = xb + P / 2; wx, wz = 7.72, 3.35
+    with rek(g, "zoo_wanna") as q:
+        ZK.tub(q, wx, wz, y)
+    out.append(node("Krokodyl", "Area3D", 71670018, "croc", wx + .10, y + .60, wz + .02, 215, 'head = ExtResource("krokodyl")\njaw = ExtResource("krok_szczeka")\n')); D2("z", Z1, -1, 6.95, 1.42, .58, 1, .03)
+    sx, sz = 5.72, 3.42; G_ = frame((sx, y, sz), 180)
+    with rek(g, "zoo_fryzjer") as q:
+        ZK.groom_table(q, G_)
+    g.boxes += [("StolFryzjer", sx - .52, sx + .52, y, y + .80, sz - .30, sz + .30), ("Wozek", *sorted((G_(-.96, 0, 0)[0], G_(-.60, 0, 0)[0])), y, y + .84, sz - .20, sz + .12)]; out.append(node("Klient", "Node3D", 71670019, "guest", sx, y + .80, sz + .02, 0, 'kinds = PackedInt32Array(1, 3, 6)\nclips = PackedStringArray("Idle_3", "Listening_Gesture")\nsit = true\nkey = 5\n')); g.toy("klient_fryzjer", sx, y + 1.20, sz - .16, 180, (.74, .74, .56))
     for i in range(16):                                                  # kłaki na podłodze
         x, z = sx + r.uniform(-.8, .8), sz + r.uniform(-.85, -.35); g.ball(x, y + .012, z, r.uniform(.03, .07), .012, r.uniform(.03, .06), r.choice(("pomarancz", "tk_krem", "drewno_ciemne")), 9, 5)
-    D("z", Z1, -1, 5.0, 1.45, .62, 15, .02); D("x", X, 1, 2.2, 1.40, .55, 14, -.02)
-    g.light("LampaZaplecze", 6.6, c, .7, 1.7, 6.0, (1, .92, .80)); g.switch("x", X, 1, -.05, y)
-    # wieszak na smycze
-    f = g.on_wall("x", X1, -1, 1.7); su = f.u[2]
-    F.rb(f, -.55, .55, y + 1.70, y + 1.80, 0, .03, W, .008)
-    for i in range(6):
-        u = -.45 + i * .18; o = f.P(u, y + 1.72, .05); F.sweep(g, [f.P(u, y + 1.75, .03), o], .008, "@chrom", 7); F.sweep(g, [o, o + V(-.01, -.30, -.03), o + V(-.01, -.52 - .05 * (i % 2), 0), o + V(-.01, -.30, .03), o], .010, pal[i], 7)
+    D2("z", Z1, -1, 5.05, 1.45, .58, 2, .02); D("x", X, 1, 2.2, 1.40, .55, 14, -.02)
+    mx, mz = 6.62, .92; seats = [(-.66, .02, 90), (.04, .58, 178), (.62, -.06, -88), (-.02, -.58, 4)]; fur = (("tk_szary", "bl_biala", "krawat"), ("tk_pomarancz", "bl_biala", "muszka"), ("bl_czarna", None, "dzwonek"), ("tk_krem", "bl_biala", "krawat")); fur = fur[:3]; seats = seats[:3]
+    with rek(g, "zoo_narada") as q:
+        ZK.war_table(q, frame((mx, y, mz), 6))
+        for (a, b, t), (sl, be, ex) in zip(seats, fur):
+            ZK.cat_body(q, frame((mx + a, y, mz + b), t), sl, be, ex); g.boxes.append(("Kot", mx + a - .11, mx + a + .11, y, y + .34, mz + b - .13, mz + b + .13))
+    neck = [frame((mx + a, y, mz + b), t)(0, .238, .058) for a, b, t in seats]; out.append(node("Narada", "Area3D", 71670020, "cats", 0, 0, 0, 0, 'heads = Array[PackedScene]([ExtResource("kot_szef"), ExtResource("kot_rudy"), ExtResource("kot_czarny")])\nseats = PackedVector3Array(' + ", ".join(f"{v:.4g}" for p_ in neck for v in p_) + ")\nyaws = PackedFloat32Array(" + ", ".join(str(t) for *_, t in seats) + ")\n"))
+    PB = frame((X1 - .16, y, 1.78), -90)
+    with rek(g, "zoo_tablica") as q:
+        ZK.plan_board(q, PB)
+    g.boxes.append(("Tablica", X1 - .20, X1 - .12, y, y + 1.42, 1.23, 2.33)); fb = Facade(g, PB(0, 0, .012), V(-1, 0, 0), 1, 0, 3, "white"); g.decal_on(fb, -.02, y + .66 - y, .70, .70, 0, .02, .004, "zoolog2")
+    g.light("LampaZaplecze", 6.6, c, .7, 1.7, 6.0, (1, .92, .80)); g.switch("x", X, 1, -.05, y); D2("x", X1, -1, -.55, 1.45, .52, 15, .03)
     q = g.slot; yk = y + .64; pw = y + .235
-    q("Zygmunt", "m_waz", X0 + .30, yk, .10, 90); q("ChomikA", "m_chomik", X0 + .30, yk, 1.10, 90); q("ChomikB", "m_chomik", X0 + .30, yk, 2.45, 90)
+    q("Zygmunt", "m_waz", X0 + .30, yk, .10, 90); q("ChomikA", "m_chomik", X0 + .30, yk, .95, 90); q("ChomikB", "m_chomik", X0 + .30, yk, 2.55, 90)
     q("AkwariumA", "m_akwarium_xl", -7.35, y, Z1 - .32, 180); q("AkwariumB", "m_akwarium_xl", -4.55, y, Z1 - .32, 180)
     for i in range(3):
         t = math.tau * i / 3 + .5; q(f"Kula{i + 1}", "m_kula", tx + .36 * math.cos(t), y + .74, tz + .36 * math.sin(t), 180 + i * 40)
@@ -974,6 +951,35 @@ def zoo_inside(g, x0, x1, z0, z1, y, c):
         q(f"Karma{i + 1}", "m_karma", 1.85 + i * .56, y + .122, Z0 + .50, 180)
     q("DrapakB", "m_drapak", 8.20, y, -2.15, 0); q("BudaB", "m_buda", 6.35, y, -1.95, 0); q("ChomikC", "m_chomik", 8.25, y, .55, 270); q("KarmaZ1", "m_karma", 5.0, y, 1.25, 90); q("KarmaZ2", "m_karma", 5.0, y, 1.85, 90); q("KwietnikZ", "m_kwietnik", 7.35, y, -2.25, 0)
     g.zones = [(X0, X1, y - .1, c, Z0, Z1)]
+    return out
+
+
+def shop_shelf(q, x0, x1, Z1, y, r):
+    """Regał z karmą: puszki z etykietą, pudełka, worki z łapą, każda półka inna."""
+    K = HT.K; hexa = HT.hexa; xm = (x0 + x1) / 2; pal = ("bl_czerwona", "zolty", "bl_niebieska", "tk_zielen", "bl_roz", "pomarancz", "bl_mieta"); hexa(q, x0, x1, y, y + 2.40, Z1 - .018, Z1 - .002, "@bl_mieta", .003)
+    for v in (.55, 1.05, 1.55, 2.05):
+        hexa(q, x0, x1, y + v - .035, y + v, Z1 - .34, Z1 - .01, "@drewno_jasne", .008); hexa(q, x0, x1, y + v - .045, y + v + .010, Z1 - .352, Z1 - .338, "@bl_biala", .003)
+        [hexa(q, x, x + .10, y + v - .038, y + v + .004, Z1 - .357, Z1 - .350, "@zolty", .001) for x in (x0 + .2, x0 + .8, x0 + 1.5, x0 + 2.0)]
+    hexa(q, x0, x1, y, y + .035, Z1 - .34, Z1 - .01, "@drewno_jasne", .008); hexa(q, x0 - .04, x1 + .04, y + 2.38, y + 2.44, Z1 - .37, Z1 - .01, "@drewno_jasne", .014)
+    for x in (x0, xm, x1):
+        hexa(q, x - .022, x + .022, y, y + 2.40, Z1 - .35, Z1 - .005, "@drewno_jasne", .008)
+    for j, v in enumerate((.035, .55, 1.05, 1.55, 2.05)):
+        x = x0 + .08
+        while x < x1 - .13:
+            w, h = r.uniform(.11, .19), r.uniform(.17, .36); w = max(w, .13)
+            if x < xm + .03 and x + w > xm - .03:
+                x = xm + .04; continue
+            if x + w > x1 - .03:
+                break
+            sl = pal[r.randrange(7)]; t = (j + int(x * 7)) % 3; m = x + w / 2
+            if t == 0:
+                for k in range(2 if j < 4 else 1):
+                    o = V(m, y + v + k * .108, Z1 - .17); K.lathe(q, o, [(0, 0), (.054, 0), (.058, .005), (.055, .012), (.055, .092), (.058, .099), (.054, .104), (0, .100)], "stal", 16, 1, (0, 1, 0), False); K.lathe(q, o, [(.0562, .016), (.0566, .018), (.0566, .086), (.0562, .088)], sl, 16, 1, (0, 1, 0), False); K.lathe(q, o + V(0, .052, -.0545), [(.024, 0), (.022, .003), (0, .004)], "bl_biala", 12, 1, (0, 0, -1))
+            elif t == 1:
+                hexa(q, x + .004, x + w - .004, y + v, y + v + h, Z1 - .28, Z1 - .08, "@" + sl, .008); hexa(q, x + .018, x + w - .018, y + v + h * .28, y + v + h * .74, Z1 - .285, Z1 - .275, "@bl_biala", .003); ZK.paw(q, V(m, y + v + h * .50, Z1 - .285), V(0, 0, -1), w * 3.6, sl)
+            else:
+                P = lambda a, b, c_: V(m + a, y + v + b, Z1 - .18 + c_); R = [[P(a * w * .48 * (abs(math.cos(t_)) ** .7) * math.copysign(1, math.cos(t_)), b, d * (abs(math.sin(t_)) ** .8) * math.copysign(1, math.sin(t_))) for t_ in (math.tau * k / 20 for k in range(20))] for b, a, d in ((0, .86, .045), (.015, .95, .062), (h * .45, 1.0, .074), (h * .80, .95, .040), (h * .88, .93, .012), (h, .96, .007))]; K.skin(q, R, lambda i, j_: sl if i < 4 else "bl_biala", True); ZK.paw(q, P(0, h * .42, -.073), V(0, 0, -1), w * 3.8, "bl_biala")
+            x += w + .025
 
 
 def manor_leaves():
@@ -1016,18 +1022,6 @@ def candle(g, x, y, z, h=.16, r=.020):
     g.ball(x, y + h + .030, z, r * .50, .026, r * .50, "swiatlo", 9, 7)
 
 
-def pumpkin(g, x, y, z, k=1.0, yaw=0.0):
-    """Dynia z buźką, która widziała już niejednego kupca."""
-    c, s = math.cos(yaw), math.sin(yaw); at = lambda a, b, d: V(x + (a * c + d * s) * k, y + b * k, z + (-a * s + d * c) * k)
-    for i in range(10):
-        t = math.tau * i / 10; g.ball(*at(.085 * math.sin(t), .15, .085 * math.cos(t)), .105 * k, .145 * k, .105 * k, "pomarancz", 14, 10)
-    g.snake([at(0, .27, 0), at(.01, .34, 0), at(.05, .38, .01)], [.030 * k, .022 * k, .026 * k], "tk_zielen", 9)
-    for q in (-1, 1):
-        g.ball(*at(q * .070, .185, -.170), .030 * k, .034 * k, .018 * k, "swiatlo", 9, 6); g.ball(*at(q * .070, .178, -.187), .010 * k, .013 * k, .006 * k, "czarny", 8, 5)
-    g.snake([at(-.095, .115, -.160), at(-.05, .085, -.184), at(0, .078, -.190), at(.05, .085, -.184), at(.095, .125, -.158)], [.006 * k, .017 * k, .020 * k, .017 * k, .006 * k], "swiatlo", 8)
-    g.boxes.append(("Dynia", x - .16 * k, x + .16 * k, y, y + .3 * k, z - .16 * k, z + .16 * k))
-
-
 def bat(g, o, n, k=1.0):
     """Nietoperz śpiący głową w dół; n = w stronę widza."""
     o, n = V(*o), V(*n); u = np.cross(V(0, 1, 0), n); at = lambda a, b, d: o + u * a * k + V(0, b * k, 0) + n * d * k; bl = lambda p, r, sl: g.ball(*p, r * k, r * k, r * k, sl, 12, 8)
@@ -1035,67 +1029,6 @@ def bat(g, o, n, k=1.0):
         F.sweep(g, [at(q * .02, 0, 0), at(q * .02, -.06, .01)], .006 * k, "@bl_czarna", 6); g.loft([(at(q * .03, -.05, .02), u * .010 * k, V(0, .02 * k, 0)), (at(q * .075, -.14, .035), u * .030 * k, V(0, .09 * k, 0) * .9), (at(q * .055, -.24, .055), u * .020 * k, V(0, .05 * k, 0))], "tk_fiolet", 12)
         bl(at(q * .022, -.278, .082), .013, "bl_biala"); bl(at(q * .022, -.280, .093), .006, "czarny"); g.loft([(at(q * .034, -.30, .04), u * .020 * k, n * .010 * k), (at(q * .052, -.365, .045), u * .004 * k, n * .003 * k)], "tk_fiolet", 9)
     g.ball(*at(0, -.15, .03), .050 * k, .085 * k, .042 * k, "bl_czarna", 14, 10); bl(at(0, -.27, .045), .048, "bl_czarna")
-
-
-def ancestor(g, ax, c, side, a, y, w, cell, tilt=0.0):
-    """Portret w złoconej ramie z narożnikami."""
-    f = g.on_wall(ax, c, side, a); cs, sn = math.cos(tilt), math.sin(tilt); at = lambda u, v, d: f.P(u * cs - v * sn, y + u * sn + v * cs, d); h = w / 2
-    g.decal_on(f, 0, y - h, w, w, cell, tilt, .020, "dwor"); q = [at(-h, -h, .03), at(h, -h, .03), at(h, h, .03), at(-h, h, .03)]
-    for i in range(4):
-        F.sweep(g, [q[i], q[(i + 1) % 4]], .034, "@zloto", 10); g.ball(*q[i], .055, .055, .055, "zloto", 14, 9)
-        m = (q[i] + q[(i + 1) % 4]) / 2; g.ball(*m, .042, .042, .042, "zloto", 12, 8)
-    g.snake([at(-.10, h + .03, .03), at(-.05, h + .09, .03), at(0, h + .11, .03), at(.05, h + .09, .03), at(.10, h + .03, .03)], [.012, .024, .030, .024, .012], "zloto", 10)
-
-
-def bookcase(g, x0, x1, zb, y, h, seed, side=-1):
-    """Regał przy ścianie z = zb (side = strona pokoju) pełen ksiąg; kilka patrzy."""
-    r = random.Random(seed); W = "@drewno_ciemne"; pal = ("@sk_bordo", "@tk_zielen", "@tk_granat", "@tk_fiolet", "@drewno_mahon", "@tk_musztarda", "@tk_braz"); Z = lambda d: zb + side * d; n = max(1, round((x1 - x0) / 1.0)); rows = int(h / .42)
-    bx = lambda a, b, v0, v1, d0, d1, sl, q=.006: g.soft_hexa([[[V(p, y + v, z) for z in sorted((Z(d0), Z(d1)))] for v in (v0, v1)] for p in (a, b)], sl, b=q)
-    bx(x0 - .05, x1 + .05, h, h + .10, 0, .42, W, .015); bx(x0, x1, 0, .10, 0, .37, W); g.box(x0, x1, y, y + h, *sorted((Z(.005), Z(.02))), "@drewno_mahon")
-    for i in range(n + 1):
-        a = x0 + (x1 - x0) * i / n; bx(a - .024, a + .024, 0, h, .0, .38, W)
-    for j in range(rows):
-        v = .10 + (h - .14) * j / rows; t = (h - .14) / rows; bx(x0, x1, v - .03, v, .0, .36, W)
-        for i in range(n):
-            a, e = x0 + (x1 - x0) * i / n + .035, x0 + (x1 - x0) * (i + 1) / n - .035; k = r.random()
-            if k < .14:                                                  # słój z oczami
-                m = (a + e) / 2; F.lathe(g, (m, y + v, Z(.19)), (0, 1, 0), [(0, 0), (.080, 0), (.085, .02), (.085, .19), (.06, .22), (.06, .24), (0, .24)], "@sluz", 20); F.lathe(g, (m, y + v + .24, Z(.19)), (0, 1, 0), [(.066, 0), (.066, .03), (0, .034)], W, 18)
-                for q in range(5):
-                    p = V(m + .045 * math.sin(q * 2.4), y + v + .05 + q * .030, Z(.27)); g.ball(*p, .024, .024, .024, "bl_biala", 11, 7); g.ball(*(p + V(0, 0, side * .021)), .009, .010, .006, "czarny", 8, 5)
-                continue
-            u = a
-            while u < e - .05:
-                w, hh, d = r.uniform(.026, .062), t * r.uniform(.58, .88), r.uniform(.20, .28)
-                if r.random() < .10:
-                    u += r.uniform(.04, .10); continue
-                sl = r.choice(pal); bx(u, u + w - .003, v, v + hh, .06, .06 + d, sl, .005)
-                for q in (.18, .80):
-                    g.box(u + .002, u + w - .005, y + v + hh * q, y + v + hh * q + .010, *sorted((Z(.06 + d), Z(.0625 + d))), "@zloto")
-                if w > .052 and r.random() < .35:
-                    o = V(u + w / 2, y + v + hh * .5, Z(.06 + d)); g.ball(*o, .020, .015, .012, "bl_biala", 10, 7); g.ball(*(o + V(0, 0, side * .010)), .007, .009, .005, "czarny", 8, 5)
-                u += w
-    g.boxes.append(("Regal", x0 - .03, x1 + .03, y, y + h + .1, *sorted((Z(0), Z(.40)))))
-
-
-def skeleton(g, x, y, z):
-    """Hrabia Hieronim (doczesna część) przy biurku, w szlafroku i z kubkiem. y = siedzisko, patrzy w -Z."""
-    b = "bl_biala"; r = "sk_bordo"; at = lambda a, v, d: V(x + a, y + v, z - d)
-    g.loft([(at(0, .02, 0), V(.17, 0, 0), V(0, 0, .13)), (at(0, .20, -.01), V(.155, 0, 0), V(0, 0, .115)), (at(0, .42, 0), V(.19, 0, 0), V(0, 0, .11)), (at(0, .53, .0), V(.10, 0, 0), V(0, 0, .07))], r, 22)
-    for i in range(4):
-        g.snake([at(-.07 + i * .006, .28 + i * .05, .115), at(0, .272 + i * .05, .132), at(.07 - i * .006, .28 + i * .05, .115)], [.007, .009, .007], b, 7)
-    for q in (-1, 1):
-        g.snake([at(q * .15, .02, .02), at(q * .13, .03, .28), at(q * .13, .0, .36)], [.080, .070, .060], r, 14); F.sweep(g, [at(q * .13, .0, .36), at(q * .13, -.38, .34)], .020, "@bl_biala", 9); g.ball(*at(q * .13, .0, .37), .036, .034, .036, b, 11, 7); g.ball(*at(q * .13, -.40, .40), .040, .030, .085, "tk_fiolet", 13, 8)
-        g.snake([at(q * .19, .46, 0), at(q * .25, .30, .05), at(q * .19, .25, .22)], [.062, .058, .062], r, 13); F.sweep(g, [at(q * .19, .25, .22), at(q * .15, .27, .36)], .014, "@bl_biala", 8)
-        for i in range(4):
-            F.sweep(g, [at(q * .15 + (i - 1.5) * .014, .27, .36), at(q * .14 + (i - 1.5) * .018, .275, .42)], .006, "@bl_biala", 6)
-        g.snake([at(q * .05, .54, .05), at(q * .055, .40, .125), at(q * .02, .22, .135)], [.020, .026, .016], "tk_krem", 9)
-    F.sweep(g, [at(0, .50, 0), at(0, .62, .01)], .022, "@bl_biala", 9); g.ball(*at(0, .72, .02), .098, .105, .105, b, 24, 15); g.ball(*at(0, .650, .07), .058, .038, .052, b, 16, 10)
-    for q in (-1, 1):
-        g.ball(*at(q * .038, .715, .108), .028, .030, .016, "czarny", 13, 8); g.ball(*at(q * .040, .715, .122), .009, .009, .005, "swiatlo", 8, 5)
-    g.ball(*at(0, .678, .122), .009, .014, .006, "czarny", 8, 6)
-    for i in range(6):
-        F.sweep(g, [at(-.030 + i * .012, .662, .121 - abs(i - 2.5) * .004), at(-.030 + i * .012, .640, .120 - abs(i - 2.5) * .004)], .0022, "@czarny", 4)
-    g.loft([(at(0, .765, 0), V(.105, 0, 0), V(0, 0, .108)), (at(0, .84, -.01), V(.080, 0, 0), V(0, 0, .082)), (at(.04, .92, -.05), V(.045, 0, 0), V(0, 0, .045)), (at(.12, .93, -.10), V(.018, 0, 0), V(0, 0, .018))], "tk_granat", 18); g.ball(*at(.145, .915, -.11), .035, .035, .035, b, 12, 8)
 
 
 def dwor():
@@ -1193,23 +1126,16 @@ def dwor():
     for i, x in enumerate((-1.25, -.95, .30)):
         bat(g, (x, 2.92, pz + .25 + .12 * i), (0, 0, -1), 1.0)
     lx = px + .95; F.sweep(g, [V(lx, 3.0, pz + .1), V(lx, 2.66, pz + .1)], .008, "@zeliwo", 6); F.lathe(g, (lx, 2.36, pz + .1), (0, 1, 0), [(0, 0), (.08, 0), (.09, .02), (.07, .03), (.09, .22), (.12, .24), (.05, .31), (0, .32)], "@klosz", 6); F.lathe(g, (lx, 2.58, pz + .1), (0, 1, 0), [(.12, 0), (.05, .09), (.02, .11), (0, .11)], "@zeliwo", 6); g.lamps.append(("Latarnia", lx, 2.35, pz + .1, 1.3, 4.2, (1, .62, .28)))
-    pumpkin(g, a1 - .30, y, pz + .02, 1.15, .25); pumpkin(g, a0 - .32, 0, pz - .05, 1.35, -.25); pumpkin(g, a0 - .72, 0, pz + .30, .85, -.6)
+    with rek(g, "dwor_dynie") as q:
+        HT.pumpkin(q, a1 - .30, y, pz + .02, 1.0, -16, 1); HT.pumpkin(q, a0 - .36, 0, pz - .05, 1.35, 14); HT.pumpkin(q, a0 - .86, 0, pz + .28, .85, 34, 1)
     g.decal_on(n, 1.70, 1.35, .55, .55, 5, .04, .012, "dwor")
     # tablica agenta, uschnięte drzewo, nagrobki, płotek
     sx, sz = 5.0, -4.05
     for q in (-.52, .52):
         F.sweep(g, [V(sx + q, 0, sz), V(sx + q * 1.02 + .04, 1.75, sz)], .035, "@drewno_jasne", 8)
     fs = Facade(g, V(sx, 0, sz - .04), V(0, 0, -1), 1, 0, 1, "white"); g.decal_on(fs, -.02, .62, 1.30, 1.30, 0, .05, .012, "dwor"); g.decal_on(Facade(g, V(sx, 0, sz + .04), V(0, 0, 1), 1, 0, 1, "white"), .02, .62, 1.30, 1.30, 0, -.05, .012, "dwor"); g.decal_on(fs, .12, .02, .80, .80, 4, -.07, .030, "dwor"); g.boxes.append(("Tablica", sx - .6, sx + .6, 0, 1.75, sz - .05, sz + .05)); crow(g, sx - .35, 1.66, sz, 1.0)
-    dx, dz = -8.45, -3.75; tr = [V(dx, -.05, dz), V(dx + .08, .7, dz + .02), V(dx - .06, 1.5, dz), V(dx + .10, 2.3, dz + .05), V(dx + .02, 3.0, dz)]
-    g.snake(tr, [.26, .19, .16, .12, .08], "drewno_ciemne", 18); g.boxes.append(("Drzewo", dx - .2, dx + .2, 0, 3, dz - .2, dz + .2))
-    for i in range(7):
-        t = i * 2.4 + .4; e = V(math.cos(t), 0, math.sin(t) * .55); o = tr[2] + (tr[4] - tr[2]) * (i / 6.0); L = .95 - i * .07; p1, p2 = o + e * L * .5 + V(0, .30, 0), o + e * L + V(0, .42 + .1 * (i % 2), 0)
-        g.snake([o, p1, p2, p2 + e * .22 + V(0, .30, 0)], [.060, .042, .028, .006], "drewno_ciemne", 9)
-        for q in (-1, 1):
-            z_ = V(-e[2], .55, e[0]) * q; g.snake([p1, p1 + z_ * .20 + e * .12, p1 + z_ * .34 + e * .30 + V(0, .10, 0)], [.026, .018, .004], "drewno_ciemne", 7)
-    for q in (-1, 1):                                                     # dziupla patrzy
-        g.ball(*(tr[2] + V(q * .075, -.06, -.145)), .062, .070, .035, "swiatlo", 14, 9); g.ball(*(tr[2] + V(q * .068, -.07, -.180)), .024, .032, .012, "czarny", 10, 7)
-    g.ball(*(tr[1] + V(-.05, .28, -.150)), .085, .11, .05, "czarny", 14, 9)
+    with rek(g, "dwor_drzewo") as q:
+        HT.dead_tree(q, -8.30, -3.75)
     for x, t, w in ((-6.55, .07, "@kamien"), (-5.35, -.10, "@tk_szary")):
         f = Facade(g, V(x, 0, -3.75), V(0, 0, -1), 1, 0, 1, "white"); at = lambda a, b, d: f.P(a * math.cos(t) - b * math.sin(t), b * math.cos(t) + a * math.sin(t), d); pts = [(-.27, -.05), (.27, -.05), (.27, .55)] + [(.27 * math.cos(q_ * math.pi / 8), .55 + .24 * math.sin(q_ * math.pi / 8)) for q_ in range(1, 8)] + [(-.27, .55)]
         g.poly([at(a, b, .07) for a, b in pts], w, f.n); g.poly([at(a, b, -.07) for a, b in pts], w, -f.n)
@@ -1221,137 +1147,197 @@ def dwor():
             F.sweep(g, [V(x - .35 + i * .1, 0, -3.62 - .28 * (i % 2)), V(x - .36 + i * .1 + .04 * (i % 3 - 1), .16 + .05 * (i % 3), -3.64 - .28 * (i % 2))], .008, "@tk_oliwka", 5)
     g.chimney(-4.8, 1.9, B + 1.0, B + 3.5, .8); g.chimney(3.6, 2.4, B + .9, B + 3.0, .6); crow(g, -4.8, B + 3.62, 1.9, 1.4); crow(g, -1.55, B + 1.25, z0 - .35, 1.1)
     s.pipe(8.5, .1, B - .4)
-    manor_inside(g, x0, x1, z0, z1, y, c, y1, c1)
+    extra = manor_inside(g, x0, x1, z0, z1, y, c, y1, c1)
     g.foot = [x0, x1, z0, z1]; g.style = "com"
     g.zones = [(x0 + T, x1 - T, y - .1, c1, z0 + T, z1 - T)]
     g.finish(); g.write(f"{OUT}/stary_dwor.glb")
     g.mission = {"mission_title": "Nawiedzona Okazja", "mission_pay": 1.7, "mission_time": 1.3, "district": 1,
-                 "mission_text": "Dwór tani, bo z lokatorem. Hieronim zatrzaskuje drzwi i odnosi meble na miejsce, gdy tylko spuścicie je z oka. Złapcie mebel, który niesie, to odpuści. Podobno."}
+                 "mission_text": "Dwór tani, bo z lokatorem. Hieronim zatrzaskuje drzwi i odnosi meble na miejsce, gdy tylko spuścicie je z oka. Złapcie mebel, który niesie, to odpuści. Lubi seanse i organy, nie lubi budzenia prababci."}
     ghost = ['[node name="Duch" type="Node3D" parent="Shell" unique_id=71660001]\nscript = ExtResource("ghost")\nroom = AABB(%g, 0, %g, %g, %g, %g)\n' % (x0, z0 - 1.6, x1 - x0, B, z1 - z0 + 1.6)]
-    g.scene(f"{SCN}/stary_dwor.tscn", RES + "stary_dwor.glb", "stary dwór", (11, 4, 4, 5), B + 5.3, weight=.5, walk=(-1.4, .6, -4.5, pz - .22), extra=ghost, scripts={"ghost": "res://scripts/houses/haunting.gd"})
+    g.scene(f"{SCN}/stary_dwor.tscn", RES + "stary_dwor.glb", "stary dwór", (11, 4, 4, 5), B + 5.3, weight=.5, walk=(-1.4, .6, -4.5, pz - .22), extra=ghost + extra,
+            scripts={k: f"res://scripts/houses/{v}.gd" for k, v in (("ghost", "haunting"), ("fire", "green_fire"), ("seance", "seance_table"), ("pivot", "pivot_case"), ("head", "turning_head"), ("sleepy", "sleepy_ghost"), ("slide", "slide_stairs"), ("guest", "house_guest"), ("eye", "critic_eye"), ("pipes", "pipe_organ"))}
+            | {"hrabia": RES + "zab_hrabia.glb", "zuchwa": RES + "zab_zuchwa.glb", "flame": RES + "zab_plomien.glb", "duch": "res://assets/models/meble/duch.glb"})
 
 
 def manor_inside(g, x0, x1, z0, z1, y, c, y1, c1):
-    X0, X1, Z0, Z1 = x0 + T, x1 - T, z0 + T, z1 - T; ha, hb = -2.40, 2.70; H = P / 2; W, G = "@drewno_ciemne", "@zloto"; r = random.Random(8)
+    """Wnętrze dworu; klocki w haunt.py. Zwraca dodatkowe węzły sceny (duchy, schody, stolik do seansu...)."""
+    X0, X1, Z0, Z1 = x0 + T, x1 - T, z0 + T, z1 - T; ha, hb = -2.40, 2.70; H = P / 2; W, G = "@drewno_ciemne", "@zloto"; r = random.Random(8); out = []
     sx0, sx1, sz0, sz1 = 1.52, hb - H, -1.35, 2.85; hole = (sx0, sx1, sz0, sz1)
     g.inner_door("DrzwiSalon", "x", ha, .05, y, .95, 2.05, leaf="drzwi_dwor", hinge=1, swing=-1, slot=W); g.inner_door("DrzwiBiblioteka", "x", hb, -1.96, y, .95, 2.05, leaf="drzwi_dwor_bib", hinge=1, swing=1, slot=W)
     g.inner_door("DrzwiGabinet", "x", ha, -.80, y1, .95, 2.05, leaf="drzwi_dwor_gab", hinge=1, swing=-1, slot=W); g.inner_door("DrzwiSypialnia", "x", hb, 3.48, y1, .95, 2.05, leaf="drzwi_dwor", hinge=1, swing=1, slot=W)
     hall = R4(ha + H, hb - H, Z0, Z1)
-    g.room(R4(X0, ha - H, Z0, Z1), y, c, "@sciana_zielen", "@jodelka", skirt=W, lower=(1.0, "@boazeria"), crown=W)
-    g.room(hall, y, c, "@sciana_sliwka", "@plytki_szachownica", skirt=W, lower=(1.0, "@boazeria"), holes=[hole + ("c",)])
-    g.room(R4(hb + H, X1, Z0, Z1), y, c, "@sciana_granat", "@podloga_stara", skirt=W, crown=W)
-    g.room(R4(X0, ha - H, Z0, Z1), y1, c1, "@sciana_granat", "@jodelka", skirt=W, lower=(1.0, "@boazeria"), crown=W)
-    g.room(hall, y1, c1, "@sciana_sliwka", "@podloga_stara", skirt=W, holes=[hole + ("f",)])
-    g.room(R4(hb + H, X1, Z0, Z1), y1, c1, "@tapeta_retro", "@podloga_stara", skirt=W, crown=W)
+    g.room(R4(X0, ha - H, Z0, Z1), y, c, "@adamaszek_zielen", "@jodelka", skirt=W, lower=(1.0, "@boazeria"), crown=W)
+    g.room(hall, y, c, "@adamaszek_sliwka", "@plytki_szachownica", skirt=W, lower=(1.0, "@boazeria"), holes=[hole + ("c",)])
+    g.room(R4(hb + H, X1, Z0, Z1), y, c, "@adamaszek_granat", "@podloga_stara", skirt=W, crown=W)
+    g.room(R4(X0, ha - H, Z0, Z1), y1, c1, "@adamaszek_granat", "@jodelka", skirt=W, lower=(1.0, "@boazeria"), crown=W)
+    g.room(hall, y1, c1, "@adamaszek_sliwka", "@podloga_stara", skirt=W, holes=[hole + ("f",)])
+    g.room(R4(hb + H, X1, Z0, Z1), y1, c1, "@adamaszek_bordo", "@podloga_stara", skirt=W, crown=W)
     thresholds(g, W)
     g.slab(x0 + .05, x1 - .05, 0, y, z0 + .05, z1 - .05, name="Podloga"); g.slab(x0 + .05, x1 - .05, c, y1, z0 + .05, z1 - .05, hole, "Strop"); g.slab(x0 + .05, x1 - .05, c1, c1 + .15, z0 + .05, z1 - .05, name="Sufit")
-    # schody z chodnikiem
-    n = 17; g.stairs(sx0, sx1, sz0, sz1, y, y1, n, tread=W, riser="@drewno_mahon", side="@boazeria", open_side="w"); rs, d = (y1 - y) / n, (sz1 - sz0) / n; xm = (sx0 + sx1) / 2 + .03
-    for i in range(n):
-        za, tp = sz0 + i * d, y + (i + 1) * rs; g.box(xm - .33, xm + .33, tp, tp + .008, za - .032, za + d, "@tk_fiolet"); g.box(xm - .33, xm + .33, tp - rs, tp + .008, za - .038, za - .030, "@tk_fiolet"); F.sweep(g, [V(xm - .37, tp + .012, za + d - .012), V(xm + .37, tp + .012, za + d - .012)], .009, G, 7)
+    S2 = lambda ax, cc, sd, a, v, w, cell, t=0.0, d=.010: g.decal(ax, cc, sd, a, v, w, w, cell, t, d, "dwor2"); D = lambda ax, cc, sd, a, v, w, cell, t=0.0: g.decal(ax, cc, sd, a, v, w, w, cell, t, .008, "dwor")
+    face = lambda ax, cc, sd, a, v: Facade(g, V(cc, v, a) if ax == "x" else V(a, v, cc), V(sd, 0, 0) if ax == "x" else V(0, 0, sd), 1, 0, 3, "white")
+    # schody: ścianka i poręcz stoją, stopnie są osobno (scripts/houses/slide_stairs.gd kładzie je w zjeżdżalnię)
+    n = 17; steps(g, sx0, sx1, sz0, sz1, y, y1, n); rs, d = (y1 - y) / n, (sz1 - sz0) / n
+    out.append(node("Schody", "Node3D", 71660010, "slide", (sx0 + sx1) / 2 + .03, y, sz0, 0, f"count = {n}\nrise = {rs:.5g}\nrun = {d:.5g}\nwidth = {sx1 - sx0:.4g}\nlever_at = Vector3({sx0 - .022 - (sx0 + sx1) / 2 - .03:.4g}, 1.22, 2.18)\nlever_yaw = -90.0\n"))
+    with rek(g, "dwor_wajcha", shadow=False) as q:
+        HT.lever_plate(q, frame((sx0 - .022, y + 1.22, sz0 + 2.18), -90))
+    S2("x", sx0 - .012, -1, sz0 + 2.80, y + 1.02, .56, 4, .03)
     g.banister([(sx0 - .05, sz1 - .02), (sx0 - .05, sz0 - .06), (sx1 - .03, sz0 - .06)], y1, tread=W, white="@drewno_mahon", ends=(True, False))
-    for i, (z, cell) in enumerate(((-.75, 2), (.55, 3), (1.85, 1))):
-        ancestor(g, "x", hb - H, -1, z, y + 1.95 + i * .80 if i else y + 2.0, .66, cell, (.05, -.04, .03)[i])
+    # portrety przodków: oczy wodzą wzrokiem
+    eyes = {1: ((-.105, -.113), (.098, -.113)), 2: ((-.142, .040), (.052, .031)), 3: ((-.052, -.104), (.142, -.104))}; k_ = 0
+    for ax, cc, sd, a, v, w, cell, t in (("x", hb - H, -1, -.70, y + 2.05, .72, 2, .04), ("x", hb - H, -1, .62, y + 2.72, .72, 3, -.03), ("x", hb - H, -1, 1.92, y1 + 1.08, .72, 1, .02), ("x", X0 + .345, 1, 1.75, y + 2.32, .84, 1, .02), ("x", X0, 1, 1.30, y1 + 1.80, .86, 2, -.03), ("x", X1, -1, 2.95, y1 + 1.72, .82, 3, .03), ("z", Z1, -1, -1.46, y + 1.86, .78, 1, -.02)):
+        k_ += 1
+        with rek(g, f"dwor_rama{k_}", shadow=False) as q:
+            gilt_frame(q, ax, cc, sd, a, v, w, t)
+        f = face(ax, cc, sd, a, v); g.decal_on(f, 0, -w / 2, w, w, cell, t, .026, "dwor2")
+        for e, (u, b) in enumerate(eyes[cell]):
+            rad = w * .031; p = f.P((u * math.cos(t) - b * math.sin(t)) * w, (b * math.cos(t) + u * math.sin(t)) * w, .026 - rad * .55); out.append(node(f"Oko{k_}{'ab'[e]}", "Node3D", 71660100 + k_ * 2 + e, "eye", *p, (90 if sd > 0 else -90) if ax == "x" else (0 if sd > 0 else 180), f"radius = {rad:.4g}\n"))
     # świece wiszące w powietrzu
-    for xa, xb, za, zb, cc, m in ((ha + .5, .9, Z0 + .6, Z1 - .5, c, 11), (3.4, X1 - .6, Z0 + .5, Z1 - .9, c, 13), (X0 + .9, ha - .6, Z0 + .5, Z1 - .5, c1, 9)):
-        for i in range(m):
-            candle(g, xa + (xb - xa) * ((i * .618 + .2) % 1), cc - .42 - .42 * ((i * .37) % 1), za + (zb - za) * ((i * .414 + .3) % 1), r.uniform(.12, .20), .021)
+    with rek(g, "dwor_swiece", shadow=False) as q:
+        i_ = 0
+        for xa, xb, za, zb, cc, m in ((ha + .5, .9, Z0 + .6, Z1 - .5, c, 11), (3.4, X1 - .6, Z0 + .5, Z1 - .9, c, 13), (X0 + .9, ha - .6, Z0 + .5, Z1 - .5, c1, 9)):
+            for i in range(m):
+                i_ += 1; HT.candle(q, V(xa + (xb - xa) * ((i * .618 + .2) % 1), cc - .42 - .42 * ((i * .37) % 1), za + (zb - za) * ((i * .414 + .3) % 1)), r.uniform(.12, .20), .021, i_)
     for nm, x, z, cc, e in (("SwiatloHol", -.6, .4, c, 1.5), ("SwiatloBiblioteka", 5.4, .6, c, 1.9), ("SwiatloGabinet", -5.6, .7, c1, 1.7)):
         g.lamps.append((nm, x, cc - .75, z, e, 6.5, (1, .74, .44)))
     chandelier(g, "ZyrandolSalon", -5.3, .9, c, y + .22, 1.8, 6.5); chandelier(g, "ZyrandolSypialnia", 6.0, .9, c1, y1 + .22, 1.6, 6.5); chandelier(g, "ZyrandolSchody", -.6, .6, c1, y1 + .22, 1.6, 6.5)
-    rug = lambda xa, xb, za, zb, yy, sl, br: (g.box(xa, xb, yy, yy + .012, za, zb, br), g.box(xa + .10, xb - .10, yy + .012, yy + .016, za + .10, zb - .10, sl), [F.sweep(g, [V(q, yy + .006, za + (zb - za) * (i + .5) / 26), V(q + (-.07 if q == xa else .07), yy + .004, za + (zb - za) * (i + .5) / 26)], .007, "@tk_krem", 5) for q in (xa, xb) for i in range(26)])
-    rug(-6.9, -3.9, .05, 2.35, y, "@tk_bordo", "@tk_musztarda"); rug(4.2, 7.2, -.55, 1.75, y, "@tk_zielen", "@tk_musztarda"); rug(-6.9, -4.2, -.9, 1.3, y1, "@tk_bordo", "@tk_granat")
-    g.box(-1.2, .4, y, y + .012, Z0 + .15, 2.6, "@tk_bordo"); [g.box(a, a + .05, y, y + .014, Z0 + .15, 2.6, G) for a in (-1.16, .31)]
-    # salon: kominek z zielonym ogniem, obok rozeta z porożem? nie: łeb wieszaka
-    zk = 1.75; xf = X0 + .46
-    fk = Facade(g, V(X0, 0, zk), V(1, 0, 0), 1, 0, 1, "white"); K = lambda u0, u1, v0, v1, d1, sl, b=.02, d0=0: F.rb(fk, u0, u1, y + v0, y + v1, d0, d1, sl, b)
-    K(-.95, -.52, 0, 1.12, .46, "@kamien"); K(.52, .95, 0, 1.12, .46, "@kamien"); K(-.56, .56, .84, 1.12, .455, "@kamien"); K(-1.08, 1.08, 1.12, 1.24, .58, W, .02); K(-.72, .72, 1.24, c - y, .34, "@tk_szary", .015); K(-.54, .54, 0, .06, .72, "@kamien", .01); g.box(X0 + .01, X0 + .03, y, y + .86, zk - .53, zk + .53, "@czarny"); g.boxes += [("Kominek", X0, xf, y, c, zk - .95, zk + .95), ("Polka", X0, X0 + .58, y + 1.1, y + 1.24, zk - 1.08, zk + 1.08)]
-    for q in (-1, 1):                                                     # maszkarony trzymające półkę
-        o = fk.P(q * .735, y + .92, .47); g.ball(*o, .075, .11, .11, "kamien", 18, 11); [g.ball(*(o + V(.062, .025, e * .042)), .016, .020, .022, "swiatlo", 9, 6) for e in (-1, 1)]; g.ball(*(o + V(.078, -.015, 0)), .026, .024, .024, "kamien", 11, 7); g.snake([o + V(.055, -.055, -.05), o + V(.070, -.068, 0), o + V(.055, -.055, .05)], [.007, .011, .007], "czarny", 7)
-    for i in range(3):
-        F.sweep(g, [V(X0 + .22 + .05 * i, y + .11 + .05 * (i == 2), zk - .30), V(X0 + .30 - .06 * i, y + .12 + .05 * (i == 2), zk + .30)], .050, W, 10)
-    for i in range(11):
-        a = zk - .27 + i * .054; h = .22 + .20 * math.sin(math.pi * i / 10) + .06 * (i % 2); g.loft([(V(X0 + .25, y + .14, a), V(.05, 0, 0), V(0, 0, .045)), (V(X0 + .26, y + .14 + h * .4, a + .01), V(.045, 0, 0), V(0, 0, .040)), (V(X0 + .24, y + .14 + h * .75, a - .012), V(.022, 0, 0), V(0, 0, .020)), (V(X0 + .25, y + .14 + h, a + .01), V(.002, 0, 0), V(0, 0, .002))], ("sluz", "neon_zolty", "tk_zielen")[i % 3], 9)
-    g.lamps.append(("OgienZielony", X0 + .75, y + .45, zk, 1.6, 4.2, (.45, 1, .35))); ancestor(g, "x", X0 + .34, 1, zk, y + 2.02, .92, 1, .03)
-    for q, h in ((-.92, .20), (-.80, .13), (.88, .17)):
-        candle(g, X0 + .30, y + 1.24, zk + q, h, .030)
-    g.ball(X0 + .34, y + 1.335, zk + .50, .080, .085, .078, "bl_biala", 20, 12); g.ball(X0 + .375, y + 1.275, zk + .50, .050, .036, .050, "bl_biala", 14, 9); [g.ball(X0 + .412, y + 1.345, zk + .50 + e * .030, .012, .023, .021, "czarny", 10, 7) for e in (-1, 1)]; candle(g, X0 + .33, y + 1.41, zk + .50, .08, .026)
-    drape(g, "z", Z0, 1, -6.90 - .95, -6.90 - .55, y + .02, y + 2.55, slot="tk_bordo"); drape(g, "z", Z0, 1, -6.90 + .55, -6.90 + .95, y + .02, y + 2.55, slot="tk_bordo"); F.sweep(g, [V(-7.95, y + 2.58, Z0 + .09), V(-5.85, y + 2.58, Z0 + .09)], .022, G, 9)
+    g.box(-1.2, .4, y, y + .012, Z0 + .15, 2.6, "@tk_bordo"); [g.box(a, a + .05, y, y + .014, Z0 + .15, 2.6, G) for a in (-1.16, .31)]; [g.box(a, a + .02, y, y + .0135, Z0 + .15, 2.6, "@tk_fiolet") for a in (-1.05, .23)]
+    # salon: kominek-paszcza z zielonym ogniem
+    zk = 1.75; B = frame((X0, y, zk), 90)
+    with rek(g, "dwor_kominek") as q:
+        HT.hearth(q, B, c - y)
+    with rek(g, "dwor_polana", shadow=False) as q:
+        HT.logs(q, B); [HT.candle(q, B(a, 1.24, .40), h, .028, i) for i, (a, h) in enumerate(((-.96, .20), (-.84, .12), (.92, .17)))]; K_ = frame(B(.60, 1.24, .40), 74); HT.skull(q, K_); HT.candle(q, K_(0, .222, -.014), .07, .022, 9)
+    g.box(X0 + .012, X0 + .03, y, y + .90, zk - .56, zk + .56, "@czarny"); g.boxes += [("Kominek", X0, X0 + .50, y, c, zk - .95, zk + .95), ("Polka", X0, X0 + .60, y + 1.1, y + 1.24, zk - 1.10, zk + 1.10), ("Jezyk", X0, X0 + .74, y, y + .055, zk - .62, zk + .62)]
+    g.lamps.append(("OgienZielony", X0 + .78, y + .48, zk, 1.6, 4.2, (.45, 1, .35))); out.append(node("Ogien", "Node3D", 71660011, "fire", *B(0, .15, .27), 90, 'model = ExtResource("flame")\nlamp = "OgienZielony"\n')); g.toy("paszcza", *B(0, .55, .42), 90, (1.00, .80, .36))
+    for s in (-1, 1):
+        out.append(node(f"OkoKominka{'LP'[s > 0]}", "Node3D", 71660012 + (s > 0), "eye", *B(s * .27, 1.55, .325), 90, "radius = 0.108\n"))
+    S2("x", X0, 1, 3.86, y + 1.55, .50, 12, -.04)
+    # organy: piszczałki skaczą, Hieronim tańczy
+    oz = -1.42; O = frame((X0 + .56, y, oz), 90); hs = "1.05, 1.24, 1.42, 1.56, 1.64, 1.56, 1.42, 1.24, 1.05"
+    with rek(g, "dwor_organy") as q:
+        GR.organ_console(q, O)
+    g.boxes += [("Organy", X0, X0 + .84, y, y + 1.32, oz - .66, oz + .66), ("LawaOrgany", X0 + 1.02, X0 + 1.33, y, y + .50, oz - .40, oz + .40)]; g.toy("organy", *O(0, .98, .22), 90, (1.10, .56, .46), None, (), ["Hieronim tańczy. Przez chwilę niczego nie ukradnie.", "Jedyna piosenka, jaką zna. Jego też.", "Duch na parkiecie. Drzwi mają przerwę.", "Zagraliście „Sto lat”. Obraził się i zatańczył."])
+    out.append(node("Piszczalki", "Node3D", 71660014, "pipes", X0 + .11, y + 1.10, oz, 90, f"heights = PackedFloat32Array({hs})\n")); S2("z", Z0, 1, -7.98, y + 1.30, .46, 10, .04)
     tx, tz = -3.15, 3.45; F.lathe(g, (tx, y, tz), (0, 1, 0), [(0, 0), (.22, 0), (.24, .02), (.05, .10), (.04, .50), (.10, .62), (0, .62)], W, 22); F.lathe(g, (tx, y + .62, tz), (0, 1, 0), [(0, 0), (.42, 0), (.44, .015), (.44, .03), (.42, .045), (0, .045)], "@drewno_mahon", 34); g.boxes.append(("StolikSalon", tx - .34, tx + .34, y, y + .665, tz - .34, tz + .34))
-    D = lambda ax, cc, sd, a, v, w, cell, t=0.0: g.decal(ax, cc, sd, a, v, w, w, cell, t, .008, "dwor")
-    D("x", ha - H, -1, 1.55, y + 1.30, .58, 7, .03); D("z", Z1, -1, -4.1, y + 1.30, .52, 11, -.03)
-    # hol: tabliczki, wieszak z rąk
-    D("x", ha + H, 1, 1.45, y + 1.28, .56, 6, -.03); D("z", Z0, 1, -1.72, y + 1.30, .50, 10, .03)
-    for i in range(4):                                                    # ręce zamiast haczyków
-        a = 2.25 + i * .34; o = V(ha + H, y + 1.62, a); F.lathe(g, o, (1, 0, 0), [(.07, 0), (.075, .012), (.04, .03), (0, .03)], G, 16); g.snake([o + V(.02, 0, 0), o + V(.10, -.02, 0), o + V(.15, .06, 0)], [.028, .024, .026], "tk_zielen", 11); g.ball(*(o + V(.155, .10, 0)), .026, .042, .036, "tk_zielen", 13, 8)
-        for q in range(4):
-            g.snake([o + V(.16, .125, -.027 + q * .018), o + V(.185, .165, -.030 + q * .020), o + V(.215 + .01 * (i % 2), .155, -.030 + q * .020)], [.010, .010, .008], "tk_zielen", 7)
-    F.sweep(g, [V(ha + H + .20, y + 1.80, 2.25), V(ha + H + .15, y + 1.55, 2.24), V(ha + H + .12, y + 1.05, 2.20)], .035, "@tk_bordo", 8)
-    g.switch("z", Z0, 1, .62, y)
-    # biblioteka: regały, drabina, stolik do seansu, coś w słojach
-    bookcase(g, hb + H + .12, 6.05, Z1, y, 2.55, 3); bookcase(g, 7.05 + .02, X1 - .10, Z1, y, 2.55, 5)
-    lz = Z1 - .52
-    for q in (-.20, .20):
-        F.sweep(g, [V(4.6 + q, y + .02, lz - .42), V(4.6 + q, y + 2.60, lz + .06)], .022, "@drewno_jasne", 9)
-    for i in range(8):
-        v = .22 + i * .30; e = lz - .42 + .48 * (v / 2.6); F.sweep(g, [V(4.40, y + v, e), V(4.80, y + v, e)], .016, "@drewno_jasne", 8)
-    g.boxes.append(("Drabina", 4.38, 4.82, y, y + 2.4, lz - .30, lz + .1))
-    ox, oz = 4.25, -.05; F.lathe(g, (ox, y, oz), (0, 1, 0), [(.62, .02), (.60, .35), (.56, .72), (0, .72)], "@tk_fiolet", 40); F.lathe(g, (ox, y + .72, oz), (0, 1, 0), [(.60, 0), (.61, .02), (.58, .03), (0, .03)], "@tk_fiolet", 40); g.boxes.append(("StolikSeans", ox - .48, ox + .48, y, y + .75, oz - .48, oz + .48))
-    for i in range(20):                                                   # frędzle i gwiazdki na obrusie
-        t = math.tau * i / 20; F.sweep(g, [V(ox + .60 * math.cos(t), y + .73, oz + .60 * math.sin(t)), V(ox + .625 * math.cos(t), y + .60 - .05 * (i % 2), oz + .625 * math.sin(t))], .010, G, 6)
-    F.lathe(g, (ox, y + .75, oz), (0, 1, 0), [(0, 0), (.11, 0), (.12, .02), (.07, .05), (.075, .07), (0, .07)], G, 22); g.ball(ox, y + .935, oz, .135, .135, .135, "bl_blekit", 28, 17); g.ball(ox + .02, y + .94, oz - .10, .055, .060, .045, "bl_biala", 16, 10); g.ball(ox + .02, y + .935, oz - .136, .020, .026, .012, "tk_fiolet", 11, 7)
-    for t in (.6, 2.6, 4.4):
-        candle(g, ox + .40 * math.cos(t), y + .75, oz + .40 * math.sin(t), .10 + .03 * t / 2, .026)
-    for i in range(5):                                                    # karty
-        t = 1.2 + i * .22; o = V(ox - .28 + i * .10, y + .752 + i * .001, oz - .30 - .03 * math.sin(i)); a, b = V(math.cos(t - 1.6), 0, math.sin(t - 1.6)) * .035, V(-math.sin(t - 1.6), 0, math.cos(t - 1.6)) * .055; g.poly([o - a - b, o + a - b, o + a + b, o - a + b], ("@bl_czerwona", "@tk_krem")[i % 2], V(0, 1, 0))
-    D("x", hb + H, 1, .95, y + 1.30, .60, 8, .03); D("x", X1, -1, .55, y + 1.42, .56, 9, -.03); D("z", Z0, 1, 6.6, y + 1.35, .56, 13, .02)
-    # gabinet: hrabia przy biurku
-    qx, qz = -5.55, .95; yy = y1
-    for q in (-1, 1):
-        g.soft_hexa([[[V(qx + a, yy + b, qz + e) for e in (-.36, .36)] for b in (0, .72)] for a in sorted((q * .82, q * .36))], "@drewno_mahon", b=.014)
-        for v in (.08, .29, .50):
-            for e, nn in ((-.36, -1), (.36, 1)):
-                f = Facade(g, V(qx + q * .59, 0, qz + e), V(0, 0, nn), 1, 0, 1, "white"); F.rb(f, -.19, .19, yy + v, yy + v + .18, 0, .014, W, .008); F.lathe(g, f.P(0, yy + v + .09, .014), f.n, [(.018, 0), (.020, .014), (0, .020)], G, 12)
-    g.soft_hexa([[[V(qx + a, yy + b, qz + e) for e in (-.42, .42)] for b in (.72, .78)] for a in (-.90, .90)], W, b=.014); g.box(qx - .72, qx + .72, yy + .78, yy + .784, qz - .30, qz + .30, "@tk_zielen"); g.boxes.append(("BiurkoHrabiego", qx - .9, qx + .9, yy, yy + .78, qz - .42, qz + .42))
-    g.soft_hexa([[[V(qx + a, yy + b, qz + e) for e in (.52, 1.00)] for b in (.38, .47)] for a in (-.27, .27)], "@sk_bordo", b=.03); g.soft_hexa([[[V(qx + a * (1 - .1 * (b > 1)), yy + b, qz + e + (b - .4) * .08) for e in (.94, 1.04)] for b in (.40, 1.42)] for a in (-.30, .30)], "@sk_bordo", b=.035); [F.sweep(g, [V(qx + a, yy, qz + e), V(qx + a, yy + .40, qz + e)], .028, W, 9) for a in (-.24, .24) for e in (.56, .98)]; g.boxes.append(("FotelHrabiego", qx - .3, qx + .3, yy, yy + 1.4, qz + .5, qz + 1.1))
-    skeleton(g, qx, yy + .47, qz + .78)
-    F.lathe(g, (qx + .36, yy + .784, qz + .10), (0, 1, 0), [(0, 0), (.040, 0), (.044, .01), (.044, .10), (.036, .10), (.036, .02), (0, .02)], "@bl_biala", 18); F.sweep(g, [V(qx + .40, yy + .865, qz + .10), V(qx + .44, yy + .85, qz + .10), V(qx + .44, yy + .82, qz + .10), V(qx + .40, yy + .805, qz + .10)], .008, "@bl_biala", 7)
-    g.soft_hexa([[[V(qx - .18 + a, yy + .784 + b, qz - .05 + e) for e in (-.13, .13)] for b in (0, .006)] for a in (-.10, .10)], "@papier", b=.001); F.sweep(g, [V(qx - .52, yy + .82, qz - .08), V(qx - .46, yy + 1.02, qz - .02)], .006, "@bl_biala", 6); F.lathe(g, (qx - .52, yy + .784, qz - .08), (0, 1, 0), [(0, 0), (.035, 0), (.035, .04), (.015, .05), (0, .05)], "@tk_granat", 14); candle(g, qx + .62, yy + .784, qz - .18, .16, .024)
-    bookcase(g, X0 + .15, X0 + 1.95 - .85, Z1, y1, 2.3, 9); ancestor(g, "x", X0, 1, 1.45, y1 + 1.75, .82, 2, -.05); D("z", Z0, 1, -5.55, y1 + 1.30, .60, 10, .02); D("x", ha - H, -1, 1.3, y1 + 1.35, .54, 5, .03)
-    # sypialnia: łoże z baldachimem, pod kołdrą ktoś chrapie
-    bx, bz = 6.3, -1.45; yy = y1; bw, bl = .86, 1.02                                      # wezgłowie przy froncie
-    g.soft_hexa([[[V(bx + a, yy + b, bz + e) for e in (-bl, bl)] for b in (.18, .38)] for a in (-bw, bw)], "@drewno_mahon", b=.02); g.soft_hexa([[[V(bx + a, yy + b, bz + e) for e in (-bl + .06, bl - .16)] for b in (.36, .56)] for a in (-bw + .13, bw - .13)], "@tk_krem", b=.06)
-    g.loft([(V(bx - .1, yy + .58, bz - .35), V(.70, 0, 0), V(0, .10, 0)), (V(bx - .05, yy + .60, bz - .15), V(.78, 0, 0), V(0, .20, 0)), (V(bx, yy + .60, bz + .35), V(.80, 0, 0), V(0, .17, 0)), (V(bx, yy + .58, bz + .85), V(.80, 0, 0), V(0, .12, 0)), (V(bx, yy + .50, bz + 1.0), V(.78, 0, 0), V(0, .08, 0))], "tk_fiolet", 26)
-    for i in range(12):
-        g.ball(bx - .55 + (i % 4) * .36, yy + .795 - .03 * (i // 4) - .02 * abs(i % 4 - 1.5), bz + .05 + (i // 4) * .30, .030, .010, .030, "tk_musztarda", 10, 6)
-    for q in (-.38, .38):
-        g.ball(bx + q, yy + .68, bz - .72, .32, .10, .20, "bl_biala", 20, 12)
-    g.ball(bx - .36, yy + .84, bz - .62, .17, .17, .16, "tk_biel", 22, 14); [g.ball(bx - .36 + e * .06, yy + .87, bz - .47, .040, .012, .012, "czarny", 10, 6) for e in (-1, 1)]; g.ball(bx - .36, yy + .79, bz - .462, .028, .034, .012, "czarny", 11, 7); g.loft([(V(bx - .36, yy + .93, bz - .62), V(.165, 0, 0), V(0, 0, .155)), (V(bx - .34, yy + 1.08, bz - .64), V(.09, 0, 0), V(0, 0, .085)), (V(bx - .20, yy + 1.14, bz - .62), V(.035, 0, 0), V(0, 0, .035)), (V(bx - .10, yy + 1.06, bz - .60), V(.012, 0, 0), V(0, 0, .012))], "bl_blekit", 16); g.ball(bx - .08, yy + 1.03, bz - .60, .042, .042, .042, "bl_biala", 12, 8)
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            F.lathe(g, (bx + sx * bw, yy, bz + sz * bl), (0, 1, 0), [(0, 0), (.055, 0), (.06, .06), (.035, .12), (.05, .20), (.05, .42), (.030, .52), (.045, .70), (.030, .95), (.030, 1.75), (.05, 1.85), (.05, 2.15), (0, 2.15)], W, 14)
-        drape(g, "x", bx + sx * bw + (-.05 if sx > 0 else .05), sx, bz - bl + .04, bz - bl + .46, yy + .12, yy + 2.12, slot="tk_bordo", d0=.0)
-    g.soft_hexa([[[V(bx + a, yy + b, bz + e) for e in (-bl - .06, bl + .06)] for b in (2.13, 2.24)] for a in (-bw - .06, bw + .06)], "@drewno_mahon", b=.02); g.soft_hexa([[[V(bx + a, yy + b, bz + e) for e in (-bl - .03, -bl + .04)] for b in (.38, 1.35)] for a in (-bw, bw)], "@drewno_mahon", b=.02); g.boxes.append(("Loze", bx - bw - .05, bx + bw + .05, yy, yy + .8, bz - bl - .05, bz + bl + .05))
-    for i in range(12):
-        F.lathe(g, V(bx - bw + (i + .5) * 2 * bw / 12, yy + 2.13, bz + bl + .03), (0, 0, 1), [(0, 0), (.075, 0), (.075, .02), (0, .024)], "@tk_bordo", 14)
-    ancestor(g, "x", X1, -1, 2.95, y1 + 1.65, .78, 3, .04); D("z", Z1, -1, 5.0, y1 + 1.35, .54, 12, -.04)
+    D("x", ha - H, -1, 2.42, y + 1.30, .58, 7, .03); S2("z", Z1, -1, -4.1, y + 1.30, .52, 5, -.03)
+    # hol: agentka z ulotkami, ręce zamiast wieszaka
+    R = frame((ha + H + .25, y, -1.68), 90)
+    with rek(g, "dwor_agentka") as q:
+        HT.realtor_table(q, R)
+    g.boxes.append(("StolikAgentki", ha + H, ha + H + .50, y, y + .76, -2.16, -1.20)); S2("x", ha + H, 1, -1.68, y + 1.62, .80, 0, -.02, .012); S2("x", ha + H + .502, 1, -1.68, y + .20, .60, 6, 0, .012)
+    out.append(node("Agentka", "Node3D", 71660015, "guest", ha + H + .30, y, -.86, -90, 'kinds = PackedInt32Array(5)\nclips = PackedStringArray("Talk_with_Hands_Open", "Talk_Passionately", "Talk_with_Right_Hand_Open", "Phone_Conversation")\nkey = 3\n')); g.toy("agentka", ha + H + .30, y + .95, -.86, 90, (.60, 1.50, .56))
+    A = frame((ha + H, y + 1.55, 3.30), 90)
+    with rek(g, "dwor_rece", shadow=False) as q:
+        HT.hands(q, A)
+    g.toy("piatka", *A(.51, .06, .16), 90, (1.35, .50, .34)); D("x", ha + H, 1, 1.45, y + 1.28, .56, 6, -.03); g.switch("z", Z0, 1, .62, y); S2("z", Z0, 1, 1.95, y + 1.35, .56, 13, -.05); S2("z", Z1, -1, 1.60, y + 1.30, .50, 14, .03)
+    # biblioteka: księgi po sufit, obrotowy regał, seans
+    with rek(g, "dwor_regal_a") as q:
+        HT.shelves(q, frame((3.58, y, Z1), 180), 1.52, 2.60, 3)
+    with rek(g, "dwor_regal_b") as q:
+        HT.shelves(q, frame((5.12, y, Z1), 180), 1.46, 2.60, 7)
+    g.boxes += [("Regal", 2.80, 5.87, y, y + 2.68, Z1 - .40, Z1), ("RegalObrotowy", 6.94, 8.46, y, y + 2.42, Z1 - .40, Z1)]; ladder(g, 4.30, y, Z1 - .46)
+    out.append(node("RegalObrotowy", "Area3D", 71660016, "pivot", 7.70, y, Z1 - .215, 180, 'streamer = ExtResource("duch")\n'))
+    ox, oz2 = 4.30, .10; g.boxes.append(("StolikSeans", ox - .46, ox + .46, y, y + .72, oz2 - .46, oz2 + .46)); out.append(node("Seans", "Area3D", 71660017, "seance", ox, y, oz2, 0))
+    with rek(g, "dwor_kot", shadow=False) as q:
+        HT.cat(q, frame((ox + .02, y, oz2 - .02), 145))
+    with rek(g, "dwor_krag", shadow=False) as q:
+        chalk(q, ox, y, oz2)
+    S2("x", hb + H, 1, .95, y + 1.30, .60, 8, .03); D("x", X1, -1, .55, y + 1.42, .56, 9, -.03); D("z", Z0, 1, 6.6, y + 1.35, .56, 13, .02); D("x", hb + H, 1, 2.55, y + 1.35, .52, 8, -.02)
+    # gabinet: hrabia przy biurku (głowa i żuchwa ruszają się osobno)
+    qx, qz = -5.55, .95; Q = frame((qx, y1, qz), 0)
+    with rek(g, "dwor_biurko") as q:
+        HT.desk(q, Q)
+    with rek(g, "dwor_tron") as q:
+        HT.throne(q, frame((qx, y1, qz + .80), 0))
+    with rek(g, "dwor_hrabia") as q:
+        HT.count_body(q, frame((qx, y1 + .50, qz + .74), 0))
+    g.boxes += [("BiurkoHrabiego", qx - .95, qx + .95, y1, y1 + .79, qz - .43, qz + .43), ("FotelHrabiego", qx - .40, qx + .40, y1, y1 + 1.45, qz + .52, qz + 1.16)]; out.append(node("Hrabia", "Area3D", 71660018, "head", qx, y1 + 1.075, qz + .775, 180, head_of("hrabia", "zuchwa", "Zagadaj do hrabiego", ["„Nie wstaję. Kolano. I drugie kolano. I reszta.”", "„Podpiszę, jak znajdę palec wskazujący.”", "„Schudłem. Widać?”", "„Kanapę niech pan weźmie. Mnie i tak uwiera.”",
+        "„W moich czasach meble nosiło się WE CZTERNASTU.”", "„Kawa przelatuje. Dosłownie.”", "„Dom sprzedaję z żalem. I z teściową.”"])))
+    with rek(g, "dwor_regal_c") as q:
+        HT.shelves(q, frame((X0 + .82, y1, Z1), 180), 1.30, 2.34, 9)
+    g.boxes.append(("Regal", X0 + .14, X0 + 1.50, y1, y1 + 2.42, Z1 - .40, Z1)); D("z", Z0, 1, -5.55, y1 + 1.30, .60, 10, .02); D("x", ha - H, -1, 1.3, y1 + 1.35, .54, 5, .03)
+    # piętro: garderoba donikąd
+    wz = 2.62; WB = frame((ha + H, y1, wz), 90)
+    with rek(g, "dwor_mur") as q:
+        HT.blind_wall(q, WB)
+    g.boxes.append(("Mur", ha + H, ha + H + .075, y1, y1 + 2.1, wz - .55, wz + .55)); g.toy("donikad", *WB(-.45, 0, .078), 90, (.80, 1.70, .20), "zab_donikad"); S2("x", ha + H, 1, wz, y1 + 2.02, .62, 7, .02, .115)
+    # sypialnia: prababcia chrapie, lepiej nie budzić
+    bx, bz = 6.3, -1.45; BD = frame((bx, y1, bz), 0)
+    with rek(g, "dwor_loze") as q:
+        HT.bed(q, BD)
+    g.boxes += [("Loze", bx - .91, bx + .91, y1, y1 + .56, bz - 1.07, bz + 1.07)] + [("Slup", bx + s * .86 - .05, bx + s * .86 + .05, y1, y1 + 2.13, bz + t * 1.02 - .05, bz + t * 1.02 + .05) for s in (-1, 1) for t in (-1, 1)]
+    out.append(node("Prababcia", "Area3D", 71660019, "sleepy", bx - .38, y1 + .74, bz - .66, 0, "quilt_at = Vector3(0.38, -0.2, 0.60)\n")); S2("z", Z1, -1, 5.0, y1 + 1.35, .54, 11, -.04); D("x", hb + H, 1, 2.4, y1 + 1.35, .50, 6, .03)
     # pajęczyny i nietoperze w kątach
-    for xc, sx in ((X0, 1), (ha - H, -1), (ha + H, 1), (hb + H, 1), (X1, -1)):
-        for zc, sz in ((Z0, 1), (Z1, -1)):
-            for cc in (c, c1):
-                if r.random() < .55:
-                    web(g, (xc + sx * .02, cc - .10, zc + sz * .02), (sx * .62, 0, 0), (0, -.55, 0), 1.4)
-    for x, zz, cc in ((X0 + .5, -1.2, c), (X0 + .7, -1.0, c), (hb + .8, 3.2, c1), (hb + 1.05, 3.35, c1), (-1.9, 3.6, c1)):
+    with rek(g, "dwor_pajeczyny", False, False) as q:
+        for xc, sx in ((X0, 1), (ha - H, -1), (ha + H, 1), (hb + H, 1), (X1, -1)):
+            for zc, sz in ((Z0, 1), (Z1, -1)):
+                for cc in (c, c1):
+                    if r.random() < .55:
+                        web(q, (xc + sx * .02, cc - .10, zc + sz * .02), (sx * .62, 0, 0), (0, -.55, 0), 1.4)
+    for x, zz, cc in ((X0 + .7, -.2, c), (X0 + .9, 0.0, c), (hb + .8, 3.2, c1), (hb + 1.05, 3.35, c1), (-1.9, 3.6, c1)):
         bat(g, (x, cc, zz), (0, 0, -1) if zz > 0 else (0, 0, 1), 1.0)
     # rzeczy do wyniesienia
     S = lambda nm, kd, x, yy_, z, yaw=0.0: g.slot(nm, kd, x, yy_, z, yaw)
-    S("Kanapa", "m_kanapa_duch", -5.6, y, Z1 - .55, 180); S("Fotel", "m_fotel", -7.7, y, -.55, 60); S("Zbroja", "m_zbroja", -5.55, y, Z0 + .40, 0); S("Zegar", "m_zegar", -3.15, y, Z0 + .28, 0); S("Gramofon", "m_gramofon", tx, y + .665, tz, 200); S("LustroDuch", "m_lustro_duch", -3.05, y, 1.55, 270)
-    S("Zbroja2", "m_zbroja", ha + .62, y, 3.55, 180); S("Kandelabr", "m_kandelabr", .75, y, 3.75, 180); S("Gargulec", "m_gargulec", 1.05, y, Z0 + .42, 0)
-    S("Kufer", "m_mimik", X1 - .48, y, 1.55, 270); S("Ksiega", "m_ksiega", 5.95, y, .45, 200); S("Kociolek", "m_kociolek", 7.9, y, -1.85, 330); S("Globus", "m_globus", 6.55, y, 3.55, 180); S("Lalka", "m_lalka", 5.6, y, -2.0, 20)
-    S("Skrzynia", "m_skrzynia", ha + .75, y1, Z1 - .40, 180); S("Manekin", "m_manekin", 2.15, y1, -2.05, 0); S("Lustro", "m_lustro", -.4 + 1.35, y1, Z0 + .42, 0); S("Lalka2", "m_lalka", -1.65, y1, 1.5, 90)
+    S("Kanapa", "m_kanapa_duch", -5.6, y, Z1 - .55, 180); S("Fotel", "m_fotel", -6.45, y, .30, -55); S("Zbroja", "m_zbroja", -5.55, y, Z0 + .40, 0); S("Zegar", "m_zegar", -3.15, y, Z0 + .28, 0); S("Gramofon", "m_gramofon", tx, y + .665, tz, 200); S("LustroDuch", "m_lustro_duch", -3.05, y, 1.55, 270)
+    S("Zbroja2", "m_zbroja", ha + .62, y, 2.35, 90); S("Kandelabr", "m_kandelabr", .75, y, 3.75, 180); S("Gargulec", "m_gargulec", 1.05, y, Z0 + .42, 0)
+    S("Kufer", "m_mimik", X1 - .48, y, 1.55, 270); S("Ksiega", "m_ksiega", 6.05, y, .75, 200); S("Kociolek", "m_kociolek", 7.9, y, -1.85, 330); S("Globus", "m_globus", 6.36, y, 3.68, 180); S("Lalka", "m_lalka", 5.6, y, -2.0, 20)
+    S("Skrzynia", "m_skrzynia", ha + .75, y1, Z1 - .40, 180); S("Manekin", "m_manekin", 2.15, y1, -2.05, 0); S("Lustro", "m_lustro", -.4 + 1.35, y1, Z0 + .42, 0); S("Lalka2", "m_lalka", -1.65, y1, 1.0, 90)
     S("Fisharmonia", "m_fisharmonia", -4.6, y1, Z1 - .50, 180);
     S("Gargulec2", "m_gargulec", X0 + .55, y1, .2, 90); S("Kandelabr2", "m_kandelabr", -3.0, y1, .85, 270); S("Kufer2", "m_mimik", -7.0, y1, Z0 + .45, 0)
     S("Szafa", "m_szafa", 4.0, y1, Z0 + .42, 0); S("Toaletka", "m_toaletka", 6.6, y1, Z1 - .42, 180); S("LustroDuch2", "m_lustro_duch", 8.15, y1, 1.2, 270); S("Manekin2", "m_manekin", 3.3, y1, 1.0, 90)
+    return out
+
+
+def steps(g, x0, x1, z0, z1, y0, y1, n):
+    """Bieg schodów bez stopni (te są ruchome): pochylnia, boazeria pod biegiem, listwa i poręcz z tralkami."""
+    r, d = (y1 - y0) / n, (z1 - z0) / n; ang = math.atan2(y1 - y0, z1 - z0); W, M = "@drewno_ciemne", "@drewno_mahon"
+    for i in range(n):
+        za, tp = z0 + i * d, y0 + (i + 1) * r; g.poly([V(x0, y0, za), V(x0, y0, za + d), V(x0, tp - .036, za + d), V(x0, tp - .036, za)], "@boazeria", V(-1, 0, 0)); g.box(x0 - .012, x0 + .012, tp - r - .10, tp - .036, za - .002, za + d + .002, M)
+    g.poly([V(x0, y0, z1), V(x1, y0, z1), V(x1, y1 - .25, z1), V(x0, y1 - .25, z1)], "@boazeria", V(0, 0, 1)); g.poly([V(x0, y0 - .02, z0 + d), V(x1, y0 - .02, z0 + d), V(x1, y1 - r - .05, z1 + d * .0), V(x0, y1 - r - .05, z1)], W, V(0, 1, -.8))      # deska pod stopniami, widać ją tylko w zjeżdżalni
+    a, b = V((x0 + x1) / 2, y0, z0 - d / 2), V((x0 + x1) / 2, y1, z1 - d / 2); ln = float(np.linalg.norm(b - a)); g.ramps.append(("Schody", (a + b) / 2 - V(0, math.cos(ang), -math.sin(ang)) * .15, (x1 - x0, .3, ln), ang, 0.0)); g.boxes.append(("SchodyGora", x0, x1, y1 - .2, y1, z1 - d / 2, z1 + .02)); k = (y1 - y0) / (z1 - z0)
+    for i in range(5):
+        za = z0 + (z1 - z0) * i / 5; h = k * (za - z0) - .25
+        if h > .1:
+            g.boxes.append(("PodSchodami", x0, x1, y0, y0 + h, za, z0 + (z1 - z0) * (i + 1) / 5))
+    x = x0 + .05; hand = lambda z: y0 + r + k * (z - z0) + .88; F.sweep(g, [V(x, hand(z0 + .02), z0 + .02), V(x, hand(z1 - .02), z1 - .02)], .026, W, 10); [g.baluster(x, z0 + (i + q) * d, y0 + (i + 1) * r - .03, hand(z0 + (i + q) * d), M) for i in range(n) for q in (.25, .75)]; g.newel(x, z0 + .04, y0, y0 + r + .95, W)
+
+
+def gilt_frame(q, ax, cc, sd, a, v, w, t):
+    """Złocona rama w liście, z koroną u góry i czaszką u dołu; obraz ma bok w."""
+    f = Facade(q, V(cc, v, a) if ax == "x" else V(a, v, cc), V(sd, 0, 0) if ax == "x" else V(0, 0, sd), 1, 0, 3, "white"); cs, sn = math.cos(t), math.sin(t); P_ = lambda u, b, d: f.P(u * cs - b * sn, u * sn + b * cs, d); h = w / 2 * .985
+    HT.hexa_(q, P_, -h, h, -h, h, .004, .022, "drewno_ciemne", .004)
+    for e in range(4):
+        E = (lambda s, o, d, e=e: P_(*((s, h + o) if e == 0 else (h + o, -s) if e == 1 else (-s, -h - o) if e == 2 else (-h - o, s)), d)); L = h + .062
+        HT.K.skin(q, [[E(s, o, d) for s in np.linspace(-L, L, 25)] for o, d in ((-.012, .024), (-.010, .040), (.012, .046), (.022, .060), (.048, .062), (.062, .040), (.064, .004))], "zloto", False, E(0, 0, -1))
+        for i in range(13):
+            s = -h + 2 * h * i / 12; q.ball(*E(s, .035, .060), .020, .020, .014, "zloto", 10, 7)
+        for s in (-1, 1):
+            HT.K.tube(q, [E(s * h * .62, .050, .055), E(s * h * .74, .085, .055), E(s * h * .88, .070, .058), E(s * h * .84, .045, .062)], [.008, .016, .014, .006], "zloto", 9, 4)
+        HT.K.lathe(q, E(L, .0 + .030, .05), [(.050, 0), (.054, .010), (.030, .022), (.022, .016), (0, .026)], "zloto", 18, 2, f.n)
+    for s in (-1, 1):
+        HT.K.tube(q, [P_(s * .02, h + .10, .05), P_(s * .10, h + .125, .05), P_(s * .17, h + .085, .05), P_(s * .13, h + .068, .055)], [.020, .024, .016, .008], "zloto", 11, 5)
+    q.ball(*P_(0, h + .115, .055), .034, .042, .026, "zloto", 16, 11); q.ball(*P_(0, -h - .045, .070), .036, .034, .022, "zloto", 16, 11); [q.ball(*P_(s * .013, -h - .040, .088), .009, .010, .006, "czarny", 9, 7) for s in (-1, 1)]
+
+
+def ladder(g, x, y, z):
+    """Drabina biblioteczna na szynie."""
+    with rek(g, "dwor_drabina") as q:
+        for s in (-.20, .20):
+            HT.K.tube(q, [V(x + s, y + .05, z - .46), V(x + s, y + 2.62, z + .06)], .021, "drewno_jasne", 11, 6); HT.K.lathe(q, V(x + s - .014, y + .05, z - .46), [(.045, 0), (.050, .006), (.050, .022), (.045, .028)], "zeliwo", 18, 2, V(1, 0, 0)); HT.K.tube(q, [V(x + s, y + 2.52, z + .03), V(x + s, y + 2.66, z + .02), V(x + s, y + 2.66, z + .10)], .010, "zloto", 8, 4)
+        for i in range(8):
+            v = .30 + i * .30; e = z - .46 + .52 * (v - .05) / 2.57; HT.K.tube(q, [V(x - .23, y + v, e), V(x, y + v - .004, e), V(x + .23, y + v, e)], .015, "drewno_jasne", 10, 3)
+    g.boxes.append(("Drabina", x - .22, x + .22, y, y + 2.4, z - .34, z + .06))
+
+
+def chalk(g, x, y, z):
+    """Krąg kredą na podłodze pod stolikiem: dwa okręgi, gwiazda, bazgroły."""
+    ln = lambda a, b, w=.011: g.poly([a + V(0, 0, 0) + q for q in (lambda s: (s, (b - a) + s, (b - a) - s, -s))(np.cross(V(0, 1, 0), HT.K.unit(b - a)) * w)], "@bl_biala", V(0, 1, 0)); at = lambda t, r_: V(x + r_ * math.cos(t), y + .004, z + r_ * math.sin(t))
+    for r_ in (.98, .84):
+        [ln(at(math.tau * i / 48, r_), at(math.tau * (i + .86) / 48, r_)) for i in range(48)]
+    [ln(at(math.tau * i / 5 + .3, .84), at(math.tau * (i + 2) / 5 + .3, .84)) for i in range(5)]
+    for i in range(14):
+        t = math.tau * (i + .3) / 14; ln(at(t, .87), at(t + .03 * (i % 3 - 1), .95), .008); ln(at(t - .03, .91), at(t + .04, .90 + .02 * (i % 2)), .008)
 
 
 BUILD = {"stary_dwor": dwor, "sklep_zoologiczny": zoologiczny, "dom_pogrzebowy": pogrzebowy, "silownia": silownia}

@@ -65,6 +65,9 @@ const CLOTHES_MAX := 7       ## tyle ubrań może wypaść z jednej szafy
 const CLOTHES_COST := 0.012
 const CLOTHES_LIFE := 40.0
 
+static var _treats: Vector3 = Vector3.INF   ## słój smakołyków (TreatJar): tu się zbiegają...
+static var _treats_until: float = 0.0       ## ...do tej chwili [s od startu gry]
+
 var kind: String = ""        ## "leak", "tick", "bark" "thaw", "coffin", "spill", "cage" albo rodzaj z ItemCatalog.LIVELY
 
 var _item: Grabbable
@@ -392,6 +395,12 @@ func _cage(delta: float) -> void:
 	_show_runner(delta)
 
 
+## Host: wszyscy uciekinierzy biegną do `at` i siedzą tam przez `time` sekund.
+static func call_pets(at: Vector3, time: float) -> void:
+	_treats = at
+	_treats_until = Time.get_ticks_msec() / 1000.0 + time
+
+
 func _runner_at() -> Vector3:
 	return Vector3(_item.odd_state.y, _item.odd_state.z, _item.odd_state.w)
 
@@ -469,6 +478,8 @@ func _server_cage(delta: float) -> void:
 		_calm = 3.0
 		return
 	var duck: Vector3 = GearWorld.duck_near(get_tree(), _run_pos)
+	if not duck.is_finite() and Time.get_ticks_msec() / 1000.0 < _treats_until and _treats.distance_to(_run_pos) < 30.0:
+		duck = _treats
 	if duck.is_finite():  # wabik: biegnie do kaczki i siada przy niej
 		var to: Vector3 = (duck - _run_pos) * Vector3(1, 0, 1)
 		if to.length() < 0.7:

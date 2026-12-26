@@ -122,6 +122,15 @@ const KINDS: Dictionary = {
 	"kawa_urna": {"text": "Zrób sobie kawę", "hold": 2.6, "sound": ["emotes/gulp", 0.0, 12.0], "say": ["To nie była kawa. To był Harold.", "Kawa. Chyba. Ma nutę dębu.", "Cukier, śmietanka, wujek. Jedna łyżeczka.", "Instrukcja: „lewa kawa, prawa Harold”. Czyja lewa?"]},
 	"reka": {"text": "Uściśnij dłoń", "hold": 3.0, "sound": ["items/szust", 2.0, 18.0], "move": ["rise", 0.46, 2.8], "say": ["Zimna. Ale mocny uścisk.", "Pokazała kciuk. Obsługa klienta wzorowa.", "Prosi o jeszcze pięć minut.", "Wcisnęła wam wizytówkę. Sprzedaje ubezpieczenia."]},
 	"karawan": {"text": "Zatrąb karawanem", "hold": 4.8, "sound": ["workshop/horn_melody", 2.0, 45.0], "fx": "hearse", "say": ["Od zera do sześciu stóp w cztery sekundy.", "Hydraulika działa. Klient też podskoczył.", "Ostatnia jazda. Z basem.", "Sąsiad się przeżegnał. Drugi zaklaskał."]},
+	"tort": {"text": "Zjedz kawałek (z której strony?)", "hold": 2.4, "sound": ["emotes/burp", 0.0, 14.0], "wait": 0.8, "say": ["Jej połówka: malina i triumf.", "Jego połówka: sucha. Jak rozmowy.", "Trafiliście w pana młodego. Marcepan. Z goryczką.", "Piła do metalu w biszkopcie. Klasyczna technika.", "Tort z 2017. Tak samo świeży jak uczucia."]},
+	"motor": {"text": "Odpal maszynę", "hold": 3.2, "sound": ["workshop/horn_melody", 3.0, 40.0], "fx": "confetti", "say": ["Silnik gra melodyjkę z lodziarni. To jej strona.", "Brokat w gaźniku. Dużo brokatu.", "Od połowy do przodu: bunt. Od połowy do tyłu: stokrotki.", "Kokardki trzymają się lepiej niż małżeństwo.", "Osiemset centymetrów i jedna łezka. Jego."]},
+	"gacha": {"text": "Wylosuj zwierzaka", "hold": 3.2, "sound": ["domy/bandyta", -2.0, 18.0], "move": ["spin", 0.0, 2.2], "wait": 2.2, "say": ["W kapsułce: karteczka „wyszedł na chwilę”.", "Gratulacje! Kamień. Ma na imię Darek.", "Chomik. A nie, to był kłaczek. A nie, to był chomik.", "Jajko. Instrukcja: „czekać i żałować”.", "Kapsułka zasyczała. Oddajcie ją. Szybko.", "Złota rybka w wersji „do samodzielnego montażu”."]},
+	"klient_fryzjer": {"text": "Zagadaj do klienta", "hold": 2.6, "sound": ["emotes/exhale", 0.0, 14.0], "say": ["„Co? Dziewięć dolarów. U ludzi biorą czterdzieści.”", "„Poproszę na pudla. Króciutko po bokach.”", "„Pani od psów rozumie mnie jak nikt.”", "„Dostałem na koniec smakołyk. I naklejkę.”", "„Nie, nie gryzę. No chyba że maszynka szarpie.”"]},
+	"agentka": {"text": "Zapytaj o cenę", "hold": 2.8, "sound": ["ui/tel_gada_halinka", -2.0, 16.0], "say": ["„Dwór ma duszę! Dokładnie jedną, siedzi na strychu.”", "„Zimno? To klimatyzacja. Proszę nie pytać, gdzie wtyczka.”", "„Poprzedni właściciele nie wyszli… z długów! Z długów.”",
+		"„Duch jest w cenie. Zwrotu ducha nie przyjmujemy.”", "„Ciasteczko? Jedno. Te w kształcie palca są… w kształcie palca.”", "„Sprzedany! A nie, to był krzyk.”"]},
+	"paszcza": {"text": "Dorzuć rachunek do ognia", "hold": 2.2, "sound": ["emotes/burp", 5.0, 26.0], "wait": 0.7, "fx": "fire", "say": ["Kominek zjadł rachunek za prąd. Beknął ulgą.", "Smakowało. Prosi o fakturę, najlepiej z VAT-em.", "Zielony ogień: ekologiczny. Chyba. Raczej nie.", "Policzcie palce. Nadal dziesięć? To dopłata.", "Ząb trzonowy zgrzytnął. Trafił się podatek od deszczu."]},
+	"donikad": {"text": "Zajrzyj do garderoby", "hold": 4.6, "sound": ["items/wieko_skrzyp", 3.0, 22.0], "move": ["hinge", 1.9, 4.4], "wait": 1.0, "say": ["Mur. Za murem ktoś mrugnął.", "Garderoba na jedną koszulę. Zamurowaną.", "Zza cegły: „Zajęte od 1911!”", "Architekt mówił, że to „przestrzeń do interpretacji”.", "„Czy moglibyście podać mi kanapkę? Płaską?”"]},
+	"piatka": {"text": "Przybij piątkę ścianie", "hold": 1.2, "sound": ["wlamanie/kapec", 0.0, 16.0], "say": ["PLASK. Ściana ma lepszy chwyt niż wy.", "Trzecia ręka pokazała rogi. Szanuje metal.", "Ręka trzyma szalik od 1902. Nikt nie wrócił.", "Uścisk dłoni bez reszty ciała. Jak na rozmowie o pracę."]},
 	"waga": {"text": "Stań na wadze", "hold": 2.0, "sound": ["ui/komp_bip", 0.0, 12.0], "say": ["Waga: „Jeden na raz, proszę.”", "82 kg. Z butami. Buty ważą 20.", "Waga pokazuje „OJ”.", "60 kg na oko. Drugie oko mówi 95."]},
 	"gong": {"text": "Uderz w gong", "hold": 2.0, "sound": ["items/gong", 2.0, 40.0], "move": ["swing", 0.7, 3.0], "say": ["RUNDA PIERWSZA! Ty kontra pianino.", "Runda druga. Pianino prowadzi.", "Koniec rundy. Wygrały schody."]},
 	"gong_sukcesu": {"text": "Uderz w gong sukcesu", "hold": 2.4, "sound": ["items/gong", 2.0, 40.0], "move": ["swing", 0.7, 3.0], "fx": "confetti", "say": ["Sprzedaż! (zszywacza, używanego)", "Runda finansowania zamknięta. Na klucz.", "Sukces! Kto teraz posprząta konfetti?"]},
@@ -357,6 +366,8 @@ func _move() -> bool:
 		"speed":                   # gruszka bokserska
 			_visual.rotation.x = -amount * absf(sin(_t * 26.0)) * exp(-_t * 3.2) * (1.0 - p)
 			_visual.rotation.z = 0.2 * sin(_t * 19.0) * exp(-_t * 3.0) * (1.0 - p)
+		"hinge":                   # drzwi: uchylają się ze skrzypem, chwilę stoją, zatrzaskują
+			_visual.rotation.y = -amount * smoothstep(0.0, 0.22, p) * (1.0 - smoothstep(0.86, 0.92, p))
 		"rattle":                  # ktoś w środku: trzy szarpnięcia drzwiami
 			var r: float = maxf(sin(_t * 6.6), 0.0) * (1.0 - p)
 			_visual.position.z = amount * absf(sin(_t * 47.0)) * r
@@ -380,6 +391,9 @@ func _effect(fx: String, roll: int) -> void:
 			get_tree().call_group("cue", "show_cue", roll)
 		"organ":
 			get_tree().call_group("organ", "play", roll)
+		"fire":
+			get_tree().call_group("fire", "burst")
+			_cloud(Color(0.55, 1.0, 0.35), 60, at + out * 0.1, out + Vector3.UP * 1.2, 1.3, Vector2(0.018, 0.018), 3.6, 0.6)
 		"hearse":
 			get_tree().call_group("hearse", "bounce", roll)
 		"party":

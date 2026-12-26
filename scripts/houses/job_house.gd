@@ -206,6 +206,7 @@ func spawn_items(job: Dictionary) -> void:
 		item.model_scale = ItemCatalog.model_scale(it["model"])
 		item.item_name = it["name"]
 		item.set_meta("kind", it.get("kind", ""))
+		item.set_meta("side", int(it.get("side", -1)))       # rozwód: 0 jej, 1 jego
 		item.mass = it["mass"]
 		item.value = it["value"]
 		item.durability = it["durability"]
