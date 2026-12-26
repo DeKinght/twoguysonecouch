@@ -45,6 +45,12 @@ func _main(screen: Vector2i, port: int) -> void:
 		menu._show(menu.Page[page])
 		await _frames(40)
 		var sheet: Control = menu._pages[menu.Page[page]]
+		if page == "SLOTS":                          # najwyższe karty: wszystkie zapisy pełne, także tryb kreatywny
+			for card: Node in menu._cards.get_children():
+				if card is SaveCard:
+					card.info = {"plate": "WWWW-WWW", "day": 128, "money": 128400, "debt": 40000, "bankrupt": false, "rating": 4.5, "jobs": 384, "time": 0}
+					card._fill()
+			await _frames(5)
 		_ok(sheet.get_global_rect().end.y <= menu._footer.global_position.y + 6.0 and sheet.get_global_rect().end.x < screen.x * 0.5,
 				"%s: %s kończy się na %d" % [screen, page, sheet.get_global_rect().end.y])
 	Net.leave()

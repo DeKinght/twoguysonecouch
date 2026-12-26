@@ -25,6 +25,8 @@ func _ready() -> void:
 	_bind_key("pocket_1", KEY_1)  # kieszenie na sprzęt (GearHands)
 	_bind_key("pocket_2", KEY_2)
 	_bind_key("torch", KEY_L)  # latarka (Torch)
+	_bind_key("build", KEY_B)  # tryb kreatywny (Builder)
+	_bind_key("build_remove", KEY_Z)
 	_bind_key("horn", KEY_Q)  # klakson w aucie (VanStyle)
 	_bind_key("fork_up", KEY_UP)  # widły wózka widłowego
 	_bind_key("fork_down", KEY_DOWN)

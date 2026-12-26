@@ -1,6 +1,6 @@
 extends Control
 ## Menu główne "Two Guys One Couch": kartony z pozycjami (MenuCarton), a strony na podkładce z klipsem (Clipboard):
-## wybór zapisu (3 sloty) i hostowanie, dołączanie, lobby, ustawienia. Tło rusza się w MenuBackdrop.
+## wybór zapisu (3 sloty i tryb kreatywny) i hostowanie, dołączanie, lobby, ustawienia. Tło rusza się w MenuBackdrop.
 ##
 ## Gra łączy się przez Steam (lobby + SteamMultiplayerPeer w Net). W buildach
 ## debugowych jest dodatkowo ukryty "test lokalny" po IP - do testów kilku okien
@@ -288,6 +288,9 @@ func _refresh_play() -> void:
 		_play.tooltip_text = Net.steam_status
 		return
 	var last: Dictionary = Company.slot_info(Settings.save_slot)
+	if Settings.save_slot == Company.CREATIVE and not last.is_empty():
+		_play.note = "Ostatnio: tryb kreatywny"
+		return
 	_play.note = "Załóż firmę przeprowadzkową" if last.is_empty() else "Ostatnio: %s, dzień %d" % [last["plate"], last["day"]]
 
 
@@ -328,7 +331,9 @@ func _refresh_slots() -> void:
 	for c: Node in _cards.get_children():
 		_cards.remove_child(c)
 		c.queue_free()
-	for i in Company.SLOTS.size():
+	for i: int in range(Company.SLOTS.size()) + [Company.CREATIVE]:
+		if i == Company.CREATIVE:          # osobno, bo to nie jest czwarta firma
+			_cards.add_child(HSeparator.new())
 		var card := SaveCard.new()
 		card.index = i
 		card.chosen.connect(_on_slot_chosen.bind(i))

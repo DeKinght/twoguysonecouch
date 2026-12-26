@@ -28,6 +28,8 @@ extends Node
 ##   shop     - co leży na regale w Siedzibie {id z GearCatalog: ile sztuk zostało}, shop_full = ile przyjechało;
 ##              nowa losowa dostawa po każdym zleceniu
 ##   kit      - kupiony sprzęt ekipy [{id, uses, tape?, xf?}] (spis robi GearWorld, xf = gdzie leży w Siedzibie)
+##   creative - tryb kreatywny (osobny zapis CREATIVE): bez kredytu, konto bez dna, wszystkie części i cały sprzęt od ręki
+##   furniture - meble z listy, które stoją w Siedzibie w trybie kreatywnym [{kind, model, xf}] (spis robi BuildWorld)
 ##   extras   - ustawienia auta bez ceny, np. {"plate_text": "2GUY 1C"} (tekst tablicy), "wallpaper" (tapeta komputera)
 ## Kupno/montaż zgłasza stół warsztatowy (Workbench), który pilnuje, kto przy nim stoi.
 ## Spłatę kredytu i zakupy na darkwebie zgłasza komputer (request_* -> host); zakupy na darkwebie są
@@ -43,6 +45,10 @@ signal loan_paid_off
 
 ## Sloty zapisu (menu: Graj). Pierwszy to dawny jedyny zapis.
 const SLOTS: Array[String] = ["user://company.cfg", "user://company_2.cfg", "user://company_3.cfg"]
+## Tryb kreatywny ma własny zapis obok slotów, więc nie rusza żadnej firmy. Numer w use_slot, slot_info i delete_slot.
+const CREATIVE: int = 100
+const CREATIVE_PATH: String = "user://company_creative.cfg"
+const CREATIVE_MONEY: int = 999999      ## tyle jest na koncie i w gotówce po każdej operacji
 var slot: int = 0
 var save_path: String = SLOTS[0]        ## testy zapisują gdzie indziej, żeby nie ruszyć konta gracza
 const START_MONEY: int = 2000
@@ -77,6 +83,7 @@ const REVIEWS_MAX: int = 40
 const DEFAULT_PLATE: String = "2GUY 1C"
 const PLATE_MAX: int = 8
 
+var creative: bool = false
 var money: int = START_MONEY
 var owned: Dictionary = {}
 var equipped: Dictionary = {}
@@ -118,6 +125,7 @@ var shop: Dictionary = {}
 var shop_full: Dictionary = {}
 var shop_seed: int = 0                  ## gdzie co stoi w sklepie (GearRack losuje z tego miejsca, u wszystkich tak samo)
 var kit: Array = []
+var furniture: Array = []
 const WAR_LOG_MAX: int = 12
 
 
@@ -126,7 +134,7 @@ func _ready() -> void:
 
 
 func owns(cat_id: String, lvl: int) -> bool:
-	return lvl == 0 or lvl in (owned.get(cat_id, []) as Array)
+	return creative or lvl == 0 or lvl in (owned.get(cat_id, []) as Array)
 
 
 func equipped_level(cat_id: String) -> int:
@@ -237,7 +245,8 @@ func gear_blocker(id: String) -> String:
 func server_buy_gear(id: String) -> bool:
 	if not multiplayer.is_server() or gear_blocker(id) != "":
 		return false
-	shop[id] = int(shop[id]) - 1
+	if not creative:                    # w trybie kreatywnym towar się nie kończy
+		shop[id] = int(shop[id]) - 1
 	money -= GearCatalog.price(id)
 	_log("Sprzęt: %s" % GearCatalog.label(id), -GearCatalog.price(id))
 	_server_commit()
@@ -253,6 +262,14 @@ func server_restock() -> void:
 
 
 func _roll_shop() -> void:
+	if creative:                        # cały asortyment naraz, zawsze na tych samych miejscach
+		shop_full = {}
+		for id: String in GearCatalog.ITEMS:
+			if not GearCatalog.ITEMS[id].get("black", false):
+				shop_full[id] = 1
+		shop = shop_full.duplicate()
+		shop_seed = 1
+		return
 	shop_full = GearCatalog.roll_stock(shop_full)
 	shop = shop_full.duplicate()
 	shop_seed = randi()
@@ -262,6 +279,13 @@ func _roll_shop() -> void:
 func server_set_kit(list: Array) -> void:
 	if multiplayer.is_server() and list != kit and not _closing_down:
 		kit = list
+		_save()
+
+
+## Meble trybu kreatywnego: sam zapis, bez rozsyłania (jak server_set_kit).
+func server_set_furniture(list: Array) -> void:
+	if multiplayer.is_server() and creative and not _closing_down:
+		furniture = list
 		_save()
 
 
@@ -995,6 +1019,8 @@ func _rpc_alert(text: String, style: String) -> void:
 # --- Synchronizacja ---------------------------------------------------------------------------
 
 func _log(label: String, amount: int) -> void:
+	if creative:                        # konto i tak zaraz wraca do pełna
+		return
 	history.push_front({"t": int(Time.get_unix_time_from_system()), "label": label, "amount": amount, "day": day})
 	if history.size() > HISTORY_MAX:
 		history.resize(HISTORY_MAX)
@@ -1045,6 +1071,11 @@ static func _sum(a: Array) -> int:
 ## Ocena do porównań z konkurencją (przetargi, ranking): bez opinii - jak nowa firma.
 func rating() -> float:
 	return reputation() if not reviews.is_empty() else RivalCatalog.NEW_COMPANY_REP
+
+
+## Czy klient, który wymaga takiej oceny (VIP), weźmie naszą firmę.
+func good_enough(min_rep: float) -> bool:
+	return creative or rating() >= min_rep
 
 
 ## Stan konkurencyjnej firmy {rep, jobs, taken} (domyślny z RivalCatalog, jeśli brak w zapisie).
@@ -1116,7 +1147,7 @@ func server_send_to(peer_id: int) -> void:
 
 
 func _state() -> Dictionary:
-	return {"money": money, "owned": owned, "equipped": equipped, "debt": debt,
+	return {"creative": creative, "money": money, "owned": owned, "equipped": equipped, "debt": debt,
 			"day": day, "day_jobs": day_jobs, "rate_no": rate_no, "rate_day": rate_day, "delay_used": delay_used,
 			"deposit": deposit, "policy": policy, "bankrupt": bankrupt, "history": history, "cash": cash, "stash": stash, "loot": loot, "extras": extras, "reviews": reviews,
 			"heist_rep": heist_rep, "heat": heat, "night_done": night_done,
@@ -1125,6 +1156,7 @@ func _state() -> Dictionary:
 
 
 func _server_commit() -> void:
+	_top_up()
 	_save()
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		changed.emit()
@@ -1133,8 +1165,17 @@ func _server_commit() -> void:
 		changed.emit()
 
 
+## Tryb kreatywny: pieniądze się nie kończą, kredytu nie ma.
+func _top_up() -> void:
+	if creative:
+		money = CREATIVE_MONEY
+		cash = CREATIVE_MONEY
+		debt = 0
+
+
 @rpc("authority", "call_remote", "reliable")
 func _rpc_set_state(state: Dictionary) -> void:
+	creative = bool(state.get("creative", false))
 	money = int(state.get("money", money))
 	owned = state.get("owned", owned)
 	equipped = state.get("equipped", equipped)
@@ -1170,10 +1211,14 @@ func _rpc_set_state(state: Dictionary) -> void:
 
 # --- Zapis ---------------------------------------------------------------------------------
 
-## Przełącza na zapis nr `index`. Nowa firma powstaje na dysku dopiero przy starcie gry (ensure_saved).
+static func slot_path(index: int) -> String:
+	return CREATIVE_PATH if index == CREATIVE else SLOTS[index]
+
+
+## Przełącza na zapis nr `index` (albo CREATIVE). Nowa firma powstaje na dysku dopiero przy starcie gry (ensure_saved).
 func use_slot(index: int) -> void:
-	slot = clampi(index, 0, SLOTS.size() - 1)
-	save_path = SLOTS[slot]
+	slot = index if index == CREATIVE else clampi(index, 0, SLOTS.size() - 1)
+	save_path = slot_path(slot)
 	Settings.set_save_slot(slot)
 	load_save()
 
@@ -1184,7 +1229,7 @@ func ensure_saved() -> void:
 
 
 func delete_slot(index: int) -> void:
-	DirAccess.remove_absolute(SLOTS[index])
+	DirAccess.remove_absolute(slot_path(index))
 	if index == slot:
 		load_save()
 
@@ -1192,7 +1237,7 @@ func delete_slot(index: int) -> void:
 ## Skrót zapisu do menu; {} = pusty slot.
 static func slot_info(index: int) -> Dictionary:
 	var cfg := ConfigFile.new()
-	if cfg.load(SLOTS[index]) != OK:
+	if cfg.load(slot_path(index)) != OK:
 		return {}
 	var stars: Variant = cfg.get_value("company", "stars_hist", [])
 	var reviews_list: Variant = cfg.get_value("company", "reviews", [])
@@ -1207,12 +1252,13 @@ static func slot_info(index: int) -> Dictionary:
 		"bankrupt": bool(cfg.get_value("loan", "bankrupt", false)), "rating": float(sum) / rated if rated > 0 else 0.0,
 		"jobs": maxi(int(cfg.get_value("company", "jobs_done", 0)), reviews_list.size() if reviews_list is Array else 0),
 		"plate": String((cfg.get_value("van", "extras", {}) as Dictionary).get("plate_text", DEFAULT_PLATE)),
-		"time": FileAccess.get_modified_time(SLOTS[index])}
+		"time": FileAccess.get_modified_time(slot_path(index))}
 
 
 func load_save() -> void:
 	var cfg := ConfigFile.new()
 	var ok: bool = cfg.load(save_path) == OK
+	creative = save_path == CREATIVE_PATH
 	money = int(cfg.get_value("company", "money", START_MONEY)) if ok else START_MONEY
 	owned = cfg.get_value("van", "owned", {}) if ok else {}
 	equipped = cfg.get_value("van", "equipped", {}) if ok else {}
@@ -1249,7 +1295,9 @@ func load_save() -> void:
 	shop_full = _known_gear(cfg.get_value("gear", "shop_full", {}) if ok else {})
 	shop_seed = int(cfg.get_value("gear", "shop_seed", 0)) if ok else 0
 	kit = (cfg.get_value("gear", "kit", []) if ok else []).filter(func(d: Dictionary) -> bool: return GearCatalog.ITEMS.has(d.get("id", "")))
-	if shop_full.is_empty():
+	furniture = (cfg.get_value("creative", "furniture", []) if ok and creative else []).filter(func(d: Variant) -> bool:
+		return d is Dictionary and d.get("xf") is Transform3D and FurnitureCatalog.has(d.get("kind"), d.get("model")))
+	if creative or shop_full.is_empty():
 		_roll_shop()
 	for id: String in GearCatalog.ALWAYS:      # zapis sprzed tej rzeczy
 		if not shop_full.has(id):
@@ -1261,6 +1309,7 @@ func load_save() -> void:
 	for cat_id: String in equipped.keys():
 		if UpgradeCatalog.level(cat_id, int(equipped[cat_id])).is_empty() or not owns(cat_id, int(equipped[cat_id])):
 			equipped.erase(cat_id)
+	_top_up()
 	changed.emit()
 
 
@@ -1307,4 +1356,6 @@ func _save() -> void:
 	cfg.set_value("gear", "shop_full", shop_full)
 	cfg.set_value("gear", "shop_seed", shop_seed)
 	cfg.set_value("gear", "kit", kit)
+	if creative:
+		cfg.set_value("creative", "furniture", furniture)
 	cfg.save(save_path)

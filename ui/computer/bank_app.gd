@@ -311,11 +311,11 @@ func _refresh_home() -> void:
 	_next_pay.visible = due > 0
 	_next_bar.visible = due > 0
 	if Company.debt <= 0:
-		_next_title.text = "Kredyt spłacony"
+		_next_title.text = "Tryb kreatywny" if Company.creative else "Kredyt spłacony"
 		_next_when.text = ""
 		_next_sum.text = "0 zł długu"
 		_next_sum.add_theme_color_override("font_color", GREEN)
-		_next_note.text = "Siedziba i dostawczak są wasze. Bank nic już od was nie chce."
+		_next_note.text = "Bez kredytu i rat. Konto samo wraca do pełna." if Company.creative else "Siedziba i dostawczak są wasze. Bank nic już od was nie chce."
 		return
 	_next_title.text = "Rata %d z %d" % [Company.rate_no + 1, Company.LOAN_RATES.size()]
 	_next_when.text = "termin: dziś w nocy" if days == 0 else ("termin: jutro w nocy" if days == 1 else "termin: za %d dni" % days)
@@ -456,9 +456,9 @@ func _refresh_loan() -> void:
 	var paid: int = Company.LOAN_TOTAL - Company.debt
 	if Company.debt <= 0:
 		_counters.erase(_debt)
-		_debt.text = "Kredyt spłacony"
+		_debt.text = "Bez kredytu" if Company.creative else "Kredyt spłacony"
 		_debt.add_theme_color_override("font_color", GREEN)
-		_debt_sub.text = "Oddaliście bankowi całe %s." % _money(Company.LOAN_TOTAL)
+		_debt_sub.text = "W trybie kreatywnym nie ma czego spłacać." if Company.creative else "Oddaliście bankowi całe %s." % _money(Company.LOAN_TOTAL)
 	else:
 		_count_to(_debt, Company.debt, "Zostało %s")
 		_debt_sub.text = "Spłacone %s z %s" % [_money(paid), _money(Company.LOAN_TOTAL)]
@@ -648,7 +648,7 @@ func _fill_history(list: VBoxContainer, limit: int, filter: int) -> void:
 		list.add_child(_history_row(h, amount, balance, full))
 		list.add_child(_rule())
 	if shown == 0:
-		list.add_child(ComputerScreen.padded(_wrap(_text("Jeszcze nic tu nie ma. Pierwsza wypłata pojawi się po zleceniu.", 19, GREY)), 0, 14))
+		list.add_child(ComputerScreen.padded(_wrap(_text("W trybie kreatywnym bank nie zapisuje operacji." if Company.creative else "Jeszcze nic tu nie ma. Pierwsza wypłata pojawi się po zleceniu.", 19, GREY)), 0, 14))
 
 
 func _history_row(h: Dictionary, amount: int, balance: int, full: bool) -> Control:

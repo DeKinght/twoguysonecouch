@@ -89,7 +89,7 @@ func refresh() -> void:
 		_pay.text = ComputerScreen._money(s.projected_pay())
 	_day.text = str(Company.day)
 	_money.text = ComputerScreen._money(Company.money)
-	_rate.text = "wszystko spłacone" if Company.debt <= 0 else "%s %s" % [ComputerScreen._money(Company.rate_due()), Company.when_text(Company.days_to_rate())]
+	_rate.text = "tryb kreatywny" if Company.creative else "wszystko spłacone" if Company.debt <= 0 else "%s %s" % [ComputerScreen._money(Company.rate_due()), Company.when_text(Company.days_to_rate())]
 	var key: String = str(Net.names)
 	if key != _crew_key or _crew.get_child_count() == 0:
 		_crew_key = key
