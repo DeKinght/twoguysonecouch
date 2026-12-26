@@ -2126,7 +2126,7 @@ func _seated_process(delta: float) -> void:
 
 	if AwardTracker.active:
 		AwardTracker.local_add("driver_time" if seat == Van.SEAT_DRIVER else "passenger_time", delta)
-	if Input.is_action_just_pressed("rotate") and not Settings.input_blocked() and vehicle.radio != null and not vehicle is Forklift:
+	if Input.is_action_just_pressed("radio") and not Settings.input_blocked() and vehicle.radio != null and not vehicle is Forklift:
 		vehicle.radio.request_next()
 	var keys: String = "[%s] Wysiądź" % Settings.event_text("interact")
 	if seat == Van.SEAT_DRIVER:

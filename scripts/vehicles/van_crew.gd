@@ -64,7 +64,7 @@ func window_transform() -> Transform3D:
 
 func passenger_input(player: Player) -> void:
 	var free: bool = not Settings.input_blocked()
-	var lean: bool = free and Input.is_action_pressed("throw")
+	var lean: bool = free and Input.is_action_pressed("lean")
 	if lean != leaning(player.seat):
 		_ask(&"_rpc_lean", [lean])
 	if not free:
