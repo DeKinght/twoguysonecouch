@@ -587,11 +587,14 @@ zbiorczych siatek - jedna na kwadrat 72 m (`WorldGenerator._merge_box`).
 - **Las** (`_forest_density`, `_build_forest`): gęstość 0..1 z szumu (`_stands`), więc rośnie skupiskami z polanami, gęściej za ogrodami
   i pasem za estakadą. Trzy pasy (`FOREST_BELTS`): do 52 m prawdziwe drzewa z podszytem i krzewami na skraju, dalej kartki, coraz rzadsze
   i większe. Iglaste wyżej, liściaste w dolinach (`_conifer`). Ta sama gęstość barwi ściółkę.
+- **Punkty orientacyjne** (`_plan_landmarks`): na każdej stronie świata co innego - latarnia morska na cyplu nad portem, turbiny za estakadą,
+  na wzgórzach wiatrak, góralska wioska albo gospodarstwo z polem. Stoją na przedłużeniu ulic, na wyrównanym wzniesieniu, z polaną od strony miasta.
+  Śmigła obraca `_Rotor`; piasty w `HUBS` muszą zgadzać się z `tools/decor/rim.py`.
 - **Granica mapy** (`build_rim`, na samym końcu budowy): obchód obwodu co 25 cm, na wolnych kawałkach staje zapora pasująca do miejsca:
   płotek z furtką przy domach, siatka i betonowe bariery pod estakadą, żerdzie z krzewami i głazami na łące, próg z głazów w rzece.
   Niewidzialna ściana (`WorldGenerator._build_bounds`) jest 30 cm za nią. Trawa 3D rośnie jeszcze dwa moduły dalej (`CityGrass.RIM`).
   Losowanie jest osobne, więc zmiany na krawędzi nie przestawiają miasta z tego samego ziarna.
-- Test: `edge_check.tscn -- 1-25` (estakady, drogi, zapory na granicy; bez okna), zdjęcia: `edge_view.tscn -- <katalog> <ziarno>`.
+- Test: `edge_check.tscn -- 1-25` (estakady, drogi, zapory na granicy, punkty orientacyjne; bez okna), zdjęcia: `edge_view.tscn -- <katalog> <ziarno>`.
   Las, filary i dodatki za miastem omijają się nawzajem (siatka zajętości 3 m).
 - Domy jednorodzinne: ścieżka z płyt do drzwi i podjazd do bramy garażowej - położenie drzwi i bramy
   z `BuildingCatalog` (`open`), czasem auto na podjeździe. Port: kontenerowiec (`tools/decor/ships.py`) przy nabrzeżu,

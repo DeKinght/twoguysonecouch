@@ -67,6 +67,7 @@ var _gh := PackedFloat32Array()
 var _gc := PackedColorArray()
 var _ground_mat: ShaderMaterial
 var tunnels: Dictionary = {}      ## moduł wylotu -> kierunek na zewnątrz: ulica kończy się zamkniętym tunelem
+var landmarks: Array = []         ## punkty orientacyjne: {kind, at, y, r (wolne miejsce), face (kierunek do miasta), side, tilt}
 var rim: Array = []               ## [początek, koniec, rodzaj] widocznych zapór na granicy (testy)
 var _parkings: Dictionary = {}    ## moduły z parkingiem pod estakadą
 
@@ -101,6 +102,7 @@ func prepare() -> void:
 	_plan_hills()
 	_plan_tunnels()
 	_mark_tracks()
+	_plan_landmarks()
 	_plan_ground()
 
 
@@ -111,6 +113,7 @@ func build() -> void:
 	_build_highways()
 	_build_ships()
 	_build_stubs()
+	_build_landmarks()
 	_build_forest()
 
 
@@ -1253,6 +1256,210 @@ class _Extruder:
 		gen.add_child(mi)
 
 
+# --- Punkty orientacyjne -----------------------------------------------------------------------------------
+
+## Na każdej stronie świata co innego: po tym, co widać na końcu ulicy, wiadomo, dokąd się jedzie. Nad portem latarnia morska,
+## za estakadą turbiny, na wzgórzach wiatrak, góralska wioska albo gospodarstwo z polem.
+const HUBS: Dictionary = {"wiatrak": Vector3(0, 11.3, 3.5), "turbina": Vector3(0, 38.6, 3.3)}   ## piasty śmigieł (tools/decor/rim.py)
+
+
+func _plan_landmarks() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = gen.seed_value * 23 + 5
+	var rural: Array = []
+	var pool: Array = ["wiatrak", "wioska", "gospodarstwo"]
+	while not pool.is_empty():
+		rural.append(pool.pop_at(r.randi_range(0, pool.size() - 1)))
+	rural.append("wiatrak")   # czwarta strona wzgórz
+	for d: int in [WorldGenerator.N, WorldGenerator.E, WorldGenerator.S, WorldGenerator.W]:
+		var count: Array[int] = [0, 0, 0]
+		for m in ring:
+			if d in _outward_dirs(m):
+				count[types[m]] += 1
+		var lit: bool = landmarks.any(func(l: Dictionary) -> bool: return l["kind"] == "latarnia")   # latarnia jest jedna
+		if count[PORT] >= MIN_RUN and not lit and _try_landmark("latarnia", d, 11.0, r):
+			continue
+		if count[HIGHWAY] > count[HILLS]:
+			_try_landmark("turbiny", d, 7.0, r)
+			continue
+		var kind: String = rural[0]
+		if _try_landmark(kind, d, 15.0 if kind == "wiatrak" else 27.0, r):
+			rural.pop_front()
+		elif not _try_landmark("wiatrak", d, 13.0, r):
+			_try_landmark("turbiny", d, 7.0, r)
+
+
+func _try_landmark(kind: String, d: int, room: float, r: RandomNumberGenerator) -> bool:
+	var out := Vector2(_step_of(_dir3(d)))
+	var best := Vector2.INF
+	var score: float = -INF
+	for q: Array in (_shore_spots(d) if kind == "latarnia" else _street_spots(d, Vector2(130, 250) if kind == "turbiny" else (Vector2(50, 140) if room < 20.0 else Vector2(48, 96)))):
+		var p: Vector2 = q[0]
+		var h: float = _height(p)
+		if h < 4.0 or h > 44.0 or not _occ_free(p, room, OCC_DECK | OCC_TRACK | OCC_YARD) or absf(h - _height(p, true)) > 2.0:   # nie na górze z tunelem
+			continue
+		if _deck_dist(p) < room + 10.0 or (gen.river != null and absf(gen.river.local(p).x) < room + 22.0):   # także nad podziemnym końcem trasy
+			continue
+		if landmarks.any(func(l: Dictionary) -> bool: return p.distance_to(l["at"]) < 170.0):
+			continue
+		var steep: float = 0.0
+		for o: Vector2 in [Vector2(room, 0), Vector2(-room, 0), Vector2(0, room), Vector2(0, -room)]:
+			steep = maxf(steep, absf(_height(p + o * 0.8) - h))
+		if kind != "latarnia" and (steep > room * 0.5 or _weights(p).x > 0.12):
+			continue
+		var s: float = h * 0.8 - steep * 0.7 + float(q[1]) + r.randf() * 4.0
+		if s > score:
+			score = s
+			best = p
+	if best == Vector2.INF:
+		return false
+	var spots: Array = [best]
+	if kind == "turbiny":   # farma: obok niej jeszcze dwie, na przemian bliżej i dalej
+		for o: Vector2 in [out.orthogonal() * 62.0 + out * 26.0, out.orthogonal() * -58.0 + out * 34.0]:
+			if _height(best + o) > 1.0 and _occ_free(best + o, room, OCC_DECK | OCC_TRACK | OCC_YARD):
+				spots.append(best + o)
+	for at: Vector2 in spots:
+		var y: float = _height(at) + (0.8 if kind == "latarnia" else 0.0)
+		if kind in ["wiatrak", "wioska", "gospodarstwo"]:   # na wzniesieniu, które z ulicy wystaje ponad dachy
+			y = maxf(y, minf(0.17 * (_out_dist(at) + 45.0), y + 13.0))
+		landmarks.append({"kind": "turbina" if kind == "turbiny" else kind, "at": at, "y": y, "r": room, "face": -out, "side": d,
+				"tilt": 0.24 if room > 20.0 else 0.0})   # osada na zboczu pochylonym do miasta: grzbiet jej nie zasłania
+		_occ_mark(at, room, OCC_YARD)
+	# Polana przed obiektem, żeby drzewa go nie zasłaniały.
+	var inner: float = maxf(0.0, _out_dist(best) - 24.0)
+	var t: float = 0.0
+	while t < inner and kind != "turbiny":
+		_occ_mark(best - out * t, lerpf(room * 0.75, 5.0, t / maxf(inner, 1.0)), OCC_YARD)
+		t += 6.0
+	return true
+
+
+## Miejsca na przedłużeniu ulic: [punkt, premia]. Widać je z daleka, patrząc wzdłuż ulicy.
+func _street_spots(d: int, reach: Vector2) -> Array:
+	var out: Array = []
+	var along_x: bool = d in [WorldGenerator.N, WorldGenerator.S]
+	var line: Array = gen._xl if along_x else gen._zl
+	for k in range(1, line.size() - 1):
+		var m: Vector2i = {WorldGenerator.N: Vector2i(line[k], gen._bmin), WorldGenerator.S: Vector2i(line[k], gen._bmax),
+				WorldGenerator.W: Vector2i(gen._amin, line[k]), WorldGenerator.E: Vector2i(gen._amax, line[k])}[d]
+		var edge: Vector3 = _edge_mid(m, d)
+		var dist: float = reach.x
+		while dist <= reach.y:
+			var p: Vector3 = edge + _dir3(d) * dist
+			out.append([Vector2(p.x, p.z), -0.04 * absf(dist - lerpf(reach.x, reach.y, 0.4))])
+			dist += 9.0
+	return out
+
+
+## Cypel nad portem: ląd, z którego w stronę morza jest zaraz woda.
+func _shore_spots(d: int) -> Array:
+	var out: Array = []
+	var o := Vector2(_step_of(_dir3(d)))
+	var c: Vector2 = rect.get_center()
+	var half: float = (rect.size.x if o.x == 0.0 else rect.size.y) * 0.5
+	var edge: float = (rect.size.y if o.x == 0.0 else rect.size.x) * 0.5
+	var t: float = -half - 60.0
+	while t <= half + 60.0:
+		var dist: float = 34.0
+		while dist < 170.0:
+			var p: Vector2 = c + o * (edge + dist) + o.orthogonal() * t
+			if _height(p) > 4.0:
+				var wet: float = INF
+				for k in 8:
+					var a := Vector2.from_angle(TAU * k / 8.0)
+					for far: float in [14.0, 24.0, 36.0]:
+						if _height(p + a * far) < WATER_Y - 0.5:
+							wet = minf(wet, far)
+				if wet < INF:
+					out.append([p, 14.0 - wet * 0.4 - dist * 0.05])
+			dist += 12.0
+		t += 12.0
+	return out
+
+
+func _build_landmarks() -> void:
+	for l: Dictionary in landmarks:
+		var at: Vector2 = l["at"]
+		var face: Vector2 = l["face"]
+		var yaw: float = atan2(face.x, face.y)
+		match l["kind"]:
+			"latarnia":
+				gen._add(CityDecorCatalog.path("latarnia_morska"), Transform3D(Basis(Vector3.UP, yaw), _ground(at, -0.1)))
+			"wiatrak":
+				_mill("wiatrak", at, yaw + 0.35, 1.25, 0.5)
+			"turbina":
+				_mill("turbina", at, yaw + 0.5, 1.0, 0.85 + 0.12 * sin(at.x))
+			"wioska":
+				for h: Array in [[-22.0, 6.0, "goralski"], [-7.0, -5.0, "goralski_duzy"], [9.0, -2.0, "weranda"], [23.0, 7.0, "goralski"], [1.0, -20.0, "stodola"], [-21.0, -13.0, "domek_deska"]]:
+					_cottage(h[2], at + face.orthogonal() * float(h[0]) + face * float(h[1]), face.rotated(float(h[0]) * 0.012))
+			"gospodarstwo":
+				for h: Array in [[-17.0, 0.0, "stodola"], [0.0, -7.0, "weranda"], [14.0, -8.0, "silosy"], [25.0, 0.0, "stodola_garaz"]]:
+					_cottage(h[2], at + face.orthogonal() * float(h[0]) + face * float(h[1]), face)
+				gen._add(CityDecorCatalog.path("wieza_cisnien"), Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * 1.5), _ground(at - face * 19.0 + face.orthogonal() * 4.0, -0.2)))
+				for k in 7:   # zaorane pole od strony miasta
+					var row := PackedVector2Array()
+					for x in 46:
+						row.append(at + face * (12.0 + k * 3.6) + face.orthogonal() * (x - 23.0))
+					_ribbon(row, [[-1.5, 0.0], [-1.15, 1.0], [0.0, 0.8], [1.15, 1.0], [1.5, 0.0]], _ground_mat, func(q: Vector2, bare: float, i: int) -> Color:
+						return _ground_color(q).lerp(C_DIRT.darkened(0.12), bare * smoothstep(0.0, 3.0, minf(i, 45 - i))))
+	_flush_ribbons()
+
+
+func _ground(p: Vector2, lift: float = 0.0) -> Vector3:
+	return Vector3(p.x, _surface(p) + lift, p.y)
+
+
+## Wiatrak albo turbina: nieruchoma bryła i osobny wirnik.
+func _mill(model: String, at: Vector2, yaw: float, size: float, speed: float) -> void:
+	var t := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), _ground(at, -0.25))
+	gen._add(CityDecorCatalog.path(model), t)
+	var rotor := _Rotor.new()
+	rotor.name = "Smigla"
+	gen.add_child(rotor)
+	rotor.setup(model + "_smigla", t * Transform3D(Basis.IDENTITY, HUBS[model]), speed, at.x * 0.37)
+
+
+## Śmigła kręcące się powoli wokół własnego +Z (dekoracja, liczona lokalnie).
+class _Rotor:
+	extends Node3D
+	var _speed: float
+	var _angle: float
+	var _base: Transform3D
+
+	func setup(model: String, at: Transform3D, speed: float, phase: float) -> void:
+		_speed = speed
+		_angle = phase
+		_base = at
+		var node: Node3D = (load(CityDecorCatalog.path(model)) as PackedScene).instantiate()
+		add_child(node)
+		for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+			mi.material_override = CityDecorCatalog.MATERIAL
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_process(0.0)
+
+	func _process(delta: float) -> void:
+		_angle = fposmod(_angle - _speed * delta, TAU)
+		transform = _base * Transform3D(Basis(Vector3.BACK, _angle), Vector3.ZERO)
+
+
+## Budynek na podmurówce wyrównującej zbocze, frontem w stronę `face`.
+func _cottage(name: String, at: Vector2, face: Vector2) -> void:
+	var path: String = WorldGenerator.building_path(name)
+	var size: Vector3 = gen._model_aabb(path).size
+	var rot: float = atan2(-face.x, -face.y)
+	var lo: float = INF
+	var hi: float = -INF
+	for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2.ZERO]:
+		var h: float = _surface(at + (face.orthogonal() * c.x * size.x + face * c.y * size.z) * 0.5)
+		lo = minf(lo, h)
+		hi = maxf(hi, h)
+	var y: float = lerpf(lo, hi, 0.75) + 0.1
+	gen._merge_box(Transform3D(Basis(Vector3.UP, rot), Vector3(at.x, (lo - 0.4 + y) * 0.5, at.y)), Vector3(size.x + 0.3, y - lo + 0.4, size.z + 0.3), Color(0.47, 0.44, 0.4))
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(Vector2i(at)) + gen.seed_value
+	gen._put_building(path, Vector3(at.x, y, at.y), rot, WorldGenerator.building_look(name, r), false)
+
+
 # --- Granica: zapora, którą widać ------------------------------------------------------------------------
 
 const RIM_IN: float = 0.3          ## linia płotów tyle przed krawędzią miasta (jak płot ogródków działkowych)
@@ -1676,6 +1883,11 @@ func _height(p: Vector2, natural: bool = false) -> float:
 		return DECK_H - 1.5  # wykop pod estakadą aż do portalu tunelu
 	if not natural:
 		h = _mountain(p, h, w.x)
+		for l: Dictionary in landmarks:   # wyrównane miejsce pod nogami
+			var near: float = p.distance_to(l["at"])
+			if near < float(l["r"]) + 24.0:
+				var floor_y: float = float(l["y"]) - (p - Vector2(l["at"])).dot(l["face"]) * float(l["tilt"])
+				h = lerpf(floor_y, h, smoothstep(float(l["r"]) * 0.7, float(l["r"]) + 24.0, near))
 	return h if gen.river == null else gen.river.outside(p, h)
 
 
@@ -1756,7 +1968,7 @@ func _plan_ground() -> void:
 			var p := Vector2(_gx[i], _gz[j])
 			var w: Vector3 = _weights(p)
 			var slope: float = 1.0 - n.y + absf(n.x / n.y) * 0.5
-			_gf[j * nx + i] = _forest_density(p, h, w) * (1.0 - smoothstep(0.75, 1.15, slope))
+			_gf[j * nx + i] = _forest_density(p, h, w) * (1.0 - smoothstep(0.75, 1.15, slope)) * (0.1 if _occ_at(p) & OCC_YARD else 1.0)
 			_gc[j * nx + i] = _terrain_color(h, slope, _gf[j * nx + i], w.x)
 	_ground_mat = ShaderMaterial.new()
 	_ground_mat.shader = load("res://shaders/edge_ground.gdshader")

@@ -20,11 +20,12 @@ func _ready() -> void:
 		var wrong: PackedStringArray = []
 		_decks(gen._edge, wrong)
 		_tracks(gen._edge, wrong)
+		_landmarks(gen._edge, wrong)
 		await get_tree().physics_frame
 		await get_tree().physics_frame
 		_rim(gen, wrong)
 		tunnels += gen._edge.tunnels.size()
-		print("%s ziarno %d: estakad %d, wylotów %d, tuneli %d%s" % ["OK  " if wrong.is_empty() else "ŹLE ", k, gen._edge._hw_paths.size(), gen._edge.stubs.size(), gen._edge.tunnels.size(),
+		print("%s ziarno %d: estakad %d, wylotów %d, tuneli %d, widoki: %s%s" % ["OK  " if wrong.is_empty() else "ŹLE ", k, gen._edge._hw_paths.size(), gen._edge.stubs.size(), gen._edge.tunnels.size(), _kinds(gen._edge),
 				"" if wrong.is_empty() else " - " + ", ".join(wrong)])
 		bad += wrong.size()
 		gen.free()
@@ -44,6 +45,33 @@ func _decks(e: CityEdge, wrong: PackedStringArray) -> void:
 					near = minf(near, (e._hw_paths[i][u] as Vector3).distance_to(e._hw_paths[j][v]))
 			if near < 14.0:
 				wrong.append("estakady %d i %d co %.0f m" % [i, j, near])
+
+
+func _kinds(e: CityEdge) -> String:
+	var out: Array = []
+	for l: Dictionary in e.landmarks:
+		var text: String = {1: "N", 2: "E", 4: "S", 8: "W"}[l["side"]] + " " + l["kind"]
+		if not text in out:
+			out.append(text)
+	return ", ".join(out)
+
+
+## Punkty orientacyjne: co najmniej dwa, każdy na suchym i równym miejscu, z dala od estakady.
+func _landmarks(e: CityEdge, wrong: PackedStringArray) -> void:
+	var sides: Dictionary = {}
+	for l: Dictionary in e.landmarks:
+		sides[l["side"]] = true
+		var at: Vector2 = l["at"]
+		var lo: float = INF
+		var hi: float = -INF
+		for k in 8:
+			var h: float = e._surface(at + Vector2.from_angle(TAU * k / 8.0) * 3.0)
+			lo = minf(lo, h)
+			hi = maxf(hi, h)
+		if lo < CityEdge.WATER_Y + 1.0 or hi - lo > 2.6 or e._deck_dist(at) < 14.0:
+			wrong.append("%s stoi źle: ziemia %.1f do %.1f, do estakady %.0f m" % [l["kind"], lo, hi, e._deck_dist(at)])
+	if sides.size() < 2:
+		wrong.append("tylko %d stron z punktem orientacyjnym" % sides.size())
 
 
 ## Między wierzchołkami wstęgi teren nie może wyjść ponad drogę.
