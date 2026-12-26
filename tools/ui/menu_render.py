@@ -1730,16 +1730,6 @@ def axle():
     rod((0, -0.10, 0), (0, -0.75, 0.10), 0.05, mat("wal", "#c3c8cf", 0.3, 0.9))
 
 
-def finishes():
-    """Trzy kule: chrom, metalik i mat."""
-    for x, y, z, r_, m in ((-0.62, 0, 0.62, 0.62, mat("chrom", "#eef0f4", 0.04, 1.0)), (0.58, -0.10, 0.56, 0.56, mat("metalik", "#e8791c", 0.28, 0.55, coat=1.0)), (0.02, 0.35, 1.45, 0.52, mat("mat", "#3f7fd0", 0.95, spec=0.1))):
-        ball(r_, m).location = (x, y, z)
-
-
-def ball(radius, material):
-    return lathe("kula", [(radius * math.sin(i * math.pi / 40), -radius * math.cos(i * math.pi / 40)) for i in range(41)], material, 80)
-
-
 def spray(color_only):
     """Puszka sprayu. Druga wersja ma tylko barwione części (nasadka, etykieta), reszta je zasłania: gra nakłada ją w kolorze lakieru."""
     def build():
@@ -1802,13 +1792,59 @@ def sticker():
             o.matrix_world = Matrix.Rotation(math.radians(84), 4, "X") @ o.matrix_world
 
 
-def sill():
-    """Próg: pomarańczowa listwa na czarnej gumie, z trzema śrubami."""
-    puff("listwa", (2.4, 0.14, 0.72), (0, 0, 0.62), mat("listwa", "#f08a1c", 0.32, coat=0.6), 0.25)
-    puff("guma", (2.5, 0.24, 0.24), (0, 0, 0.16), mat("guma", "#26242a", 0.75), 0.35)
-    for x in (-0.8, 0, 0.8):
-        n = lathe("sruba", [(0, 0.05), (0.06, 0.045), (0.09, 0.0)], steel(), 24)
-        n.location, n.rotation_euler = (x, -0.07, 0.72), (math.radians(90), 0, 0)
+def grille():
+    """Chromowana atrapa chłodnicy: gruba rama, pionowe żebra i pomarańczowy znaczek."""
+    chrome, dark, slat = mat("chrom", "#eef1f6", 0.10, 1.0), mat("tyl", "#17161a", 0.9), mat("zebra", "#dfe4ec", 0.14, 1.0)
+
+    def shape(k):
+        pts = []
+        for cx, cy, r, a in ((0.92, 0.42, 0.26, 0), (-0.92, 0.42, 0.26, 90), (-0.66, -0.46, 0.26, 180), (0.66, -0.46, 0.26, 270)):
+            pts += [(cx + (r - k) * math.cos(math.radians(a + 90 * i / 10)), cy + (r - k) * math.sin(math.radians(a + 90 * i / 10))) for i in range(11)]
+        return pts
+    parts = [slab("rama", shape(0.0), 0.34, chrome, 0.075, holes=[shape(0.17)], segments=8), slab("tyl", shape(0.10), 0.05, dark, 0.01, z=-0.22)]
+    for i in range(-5, 6):
+        x = i * 0.165
+        parts.append(slab("zebro", [(x + a * 0.05, y) for a, y in ((-1, -0.62), (1, -0.62), (1, 0.60), (-1, 0.60))], 0.16, slat, 0.02, z=-0.05))
+    parts.append(slab("belka", [(-1.05, -0.05), (1.05, -0.05), (1.05, 0.07), (-1.05, 0.07)], 0.12, chrome, 0.03, z=0.0))
+    ring = lathe("obwodka", [(0, 0), (0.30, 0), (0.33, 0.03), (0.33, 0.09), (0.29, 0.12), (0.26, 0.10), (0, 0.10)], chrome, 64)
+    face = lathe("znaczek", [(0, 0.125), (0.24, 0.115), (0.265, 0.10)], mat("znaczek", "#f08a1c", 0.25, coat=0.9), 64)
+    parts += [ring, face]
+    bpy.context.view_layer.update()
+    for q in parts:
+        q.matrix_world = Matrix.Rotation(math.radians(82), 4, "X") @ q.matrix_world
+
+
+def side_sill():
+    """Dół boku auta: dwa koła w nadkolach, a między nimi wystający pomarańczowy próg z wlotami."""
+    van(["tire_0", "rim_4"], at={k: [((0, y, 0.30), math.pi) for y in (-0.88, 0.88)] for k in ("tire_0", "rim_4")})
+    side, paint, dark = mat("bok", "#5f7f95", 0.30, coat=0.7), mat("prog", "#f5861a", 0.26, coat=0.8), mat("czarne", "#1f1d22", 0.6)
+
+    def arch(cy, r, a0, a1):
+        return [(cy + r * math.cos(math.radians(a0 + (a1 - a0) * i / 24)), 0.30 + r * math.sin(math.radians(a0 + (a1 - a0) * i / 24))) for i in range(25)]
+    lift = 6
+    body = slab("bok", arch(-0.88, 0.40, 180 - lift, lift) + arch(0.88, 0.40, 180 - lift, lift) + [(1.36, 0.34), (1.36, 1.10), (1.32, 1.20), (1.22, 1.24), (-1.22, 1.24), (-1.32, 1.20), (-1.36, 1.10), (-1.36, 0.34)], 0.26, side, 0.05, segments=6)
+    back = slab("nadkole", [(-1.28, 0.34), (1.28, 0.34), (1.28, 0.90), (-1.28, 0.90)], 0.05, dark, 0.01, z=-0.24)
+    line = slab("listwa", [(-1.30, 0.92), (1.30, 0.92), (1.30, 0.98), (-1.30, 0.98)], 0.04, dark, 0.012, z=0.012)
+    sill_ = slab("prog", arch(-0.88, 0.41, -34, 34) + arch(0.88, 0.41, 146, 214), 0.36, paint, 0.07, z=0.16, segments=8)
+    lip = slab("lotka", [(-0.58, -0.02), (0.58, -0.02), (0.56, 0.09), (-0.56, 0.09)], 0.44, dark, 0.035, z=0.26)
+    vents = [slab("wlot", [(y - 0.04, 0.18), (y + 0.05, 0.18), (y + 0.11, 0.42), (y + 0.02, 0.42)], 0.05, dark, 0.012, z=0.175) for y in (-0.24, -0.03, 0.18)]
+    bpy.context.view_layer.update()
+    turn = Matrix.Translation((-0.02, 0, 0)) @ Matrix(((0, 0, -1, 0), (-1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+    for o in [body, back, line, sill_, lip, *vents]:
+        o.matrix_world = turn @ o.matrix_world
+
+
+def polisher():
+    """Polerka: pomarańczowy korpus, czarne uchwyty i żółta gąbka, która błyszczy."""
+    body, dark, foam, grey = mat("korpus", "#f0861e", 0.30, coat=0.6), mat("uchwyt", "#232127", 0.6), mat("gabka", "#ffd23c", 0.85, spec=0.2), mat("stal2", "#c9ced6", 0.25, 1.0)
+    lathe("gabka", [(0, 0), (0.70, 0), (0.80, 0.05), (0.82, 0.16), (0.76, 0.28), (0.60, 0.32), (0, 0.32)], foam, 80)
+    lathe("talerz", [(0, 0.32), (0.58, 0.32), (0.58, 0.40), (0.30, 0.46), (0, 0.46)], dark, 72)
+    lathe("szyjka", [(0.20, 0.44), (0.20, 0.60), (0.34, 0.62), (0.38, 0.70), (0.38, 1.02), (0.30, 1.14), (0, 1.18)], body, 64)
+    lathe("pier", [(0.385, 0.74), (0.40, 0.76), (0.40, 0.84), (0.385, 0.86)], grey, 64)
+    rod((0.10, 0, 0.88), (1.15, 0, 0.98), 0.29, body, 48)
+    rod((1.08, 0, 0.97), (2.05, 0, 1.06), 0.24, dark, 48)
+    puff("spust", (0.46, 0.14, 0.12), (1.42, 0, 0.77), mat("spust", "#d8402c", 0.4), 0.4)
+    rod((0, -0.30, 0.88), (0, -1.02, 0.98), 0.13, dark, 40)
 
 
 def muffler():
@@ -1933,7 +1969,7 @@ def _part(names, view, **more):
 
 PARTS = {
     "silnik": (engine, {"view": (-0.6, -1, 0.42), "size": 130}), "hamulec": (brake, {"view": (-0.35, -1, 0.16), "size": 130}), "zawieszenie": (shock, {"view": (-0.2, -1, 0.2), "size": 130}),
-    "naped": (axle, {"view": (-0.55, -1, 0.42), "size": 130}), "wykonczenie": (finishes, {"view": (-0.1, -1, 0.25), "size": 130}), "reflektor": (headlight, {"view": (-0.45, -1, 0.16), "size": 130}),
+    "naped": (axle, {"view": (-0.55, -1, 0.42), "size": 130}), "wykonczenie": (polisher, {"view": (-0.55, -1, 0.30), "size": 130}), "reflektor": (headlight, {"view": (-0.45, -1, 0.16), "size": 130}),
     "neon": (neons, {"view": (-0.35, -1, 0.3), "size": 130}), "klakson": (bulb_horn, {"view": (-0.35, -1, 0.25), "size": 130}), "szyba": (glass, {"view": (-0.3, -1, 0.2), "size": 130}),
     "farba": (paint_can, {"view": (-0.2, -1, 0.42), "size": 130}), "klodka": (padlock, {"view": (-0.35, -1, 0.2), "size": 90}),
     "bus": _part([*BODY, "tire_0", "rim_0"], (-0.85, -1, 0.42), at={"tire_0": WHEELS, "rim_0": WHEELS}),
@@ -1943,8 +1979,9 @@ PARTS = {
 }
 # Kategorie części: jedno zdjęcie na kategorię, z najbardziej charakterystycznej sztuki.
 PARTS |= {
-    "czesc_bumper": _part(["bumper_2"], FRONT), "czesc_grille": _part(["grille_1"], FRONT), "czesc_roof": _part(["roof_5"], FRONT), "czesc_bling": _part(["bling_3"], FRONT),
-    "czesc_exhaust": (muffler, {"view": (0.62, -1, 0.42), "size": 130}), "czesc_spoiler": _part(["spoiler_1"], BACK), "czesc_skirt": (sill, {"view": (-0.35, -1, 0.30), "size": 130}),
+    "czesc_bumper": _part(["bumper_2"], FRONT), "czesc_grille": (grille, {"view": (-0.42, -1, 0.20), "size": 130}),
+    "czesc_roof": _part(["cab", "grille_0", "bumper_0", "tire_0", "rim_0", "roof_2"], (-0.60, -1, 0.52), at={"tire_0": WHEELS[:2], "rim_0": WHEELS[:2]}), "czesc_bling": _part(["bling_3"], FRONT),
+    "czesc_exhaust": (muffler, {"view": (0.62, -1, 0.42), "size": 130}), "czesc_spoiler": _part(["spoiler_1"], BACK), "czesc_skirt": (side_sill, {"view": (-1, -0.30, 0.16), "size": 130}),
     "czesc_nitro": _part(["nitro_1"], LEFT), "czesc_cargo": (cargo_hold, {"view": (0.42, 1, 0.30), "size": 130}), "czesc_rims": _part(["rim_4"], FACE), "czesc_tires": _part(["tire_2"], FACE),
     "naklejka": (sticker, {"view": (-0.1, -1, 0.12), "size": 130}),
     "spray": (spray(False), {"view": (-0.15, -1, 0.22), "size": 130}), "spray_kolor": (spray(True), {"view": (-0.15, -1, 0.22), "size": 130, "cast": False}),
