@@ -1,22 +1,22 @@
 # Plan kasyna „Złota Kanapa”
 
-Stan: **sam plan, nic jeszcze nie ma w grze.** Szanse i wypłaty gier losowych są policzone, a przebieg dnia w kasynie i wpływ na raty to symulacja na
-założonych stylach gry: punkt wyjścia do sprawdzenia z ludźmi. Inspiracja: „Gamble With Your Friends” (wspólna kasa ekipy, dużo gier).
+Stan: **sam plan, nic jeszcze nie ma w grze.** Szanse i wypłaty gier losowych są policzone, a przebieg wieczoru w kasynie i wpływ na raty to symulacja na
+założonych stylach gry: punkt wyjścia do sprawdzenia z ludźmi. Inspiracja: „Gamble With Your Friends” (wspólna kasa ekipy, krótki czas, dużo gier).
 
-## Zasada: codziennie, wspólna kasa, uczciwe stoły
+## Zasada: codziennie na krótko, wspólna kasa, uczciwe stoły
 1. **Kasyno ucieka przed skarbówką**, więc stoi w mieście codziennie, ale co wyjazd w innym miejscu.
 2. **Cała ekipa gra na jednej puli żetonów.** Kumpel przy ruletce przegrywa też twoje pieniądze i właśnie o to chodzi.
 3. **Szanse są wypisane na każdym stole** i gra nigdy ich po cichu nie zmienia.
-4. **Najgorszy dzień kosztuje 5% raty, najlepszy spłaca całą** (chyba że zastawicie mebel klienta).
+4. **Najgorszy wieczór kosztuje 5% raty, najlepszy spłaca całą** (chyba że zastawicie mebel klienta).
 
 ## Gdzie i kiedy stoi
 - **Codziennie od rangi 2**, w każdym mieście: na zleceniu i w wolnej jeździe. Tylko w czasie nocnej roboty jest zamknięte.
 - Miasto powstaje od nowa przy każdym wyjeździe, więc kasyno za każdym razem trzeba znaleźć.
 - **Jak je znaleźć:** snop reflektora nad dachami, różowa łuna i muzyka z daleka, a reklama w radiu busa zdradza dzielnicę. Na kompas wchodzi, gdy ktoś je zobaczy.
-- **Na zleceniu bez limitu czasu.** Czas klienta leci dalej (spóźnienie to 25% zapłaty mniej, raz), a bus z ładunkiem przed wejściem kusi złodziei.
-- **W wolnej jeździe 15 minut na dzień**, wspólne dla ekipy. Zegar idzie tylko, gdy ktoś jest w środku, a ponowny wyjazd go nie odnawia.
-  Po czasie ochroniarz wynosi za drzwi każdego, kto nie wyszedł.
-- Żetony same wracają na konto po wyjściu całej ekipy, po czasie i na koniec zlecenia.
+- **Zegar: 6 minut na cały dzień**, wspólny dla ekipy, na zleceniu i w wolnej jeździe. Stoi, gdy nikogo nie ma w środku, więc można wpaść na chwilę
+  między meblami. Odnawia się po spaniu.
+- W trakcie zlecenia czas klienta leci dalej, a bus z ładunkiem przed wejściem kusi złodziei.
+- Po czasie ochroniarz wynosi za drzwi każdego, kto nie wyszedł. Żetony same wracają na konto.
 
 ## Pieniądze
 | Co | Ile |
@@ -66,39 +66,37 @@ przyspiesza aż do końca dnia, więc nie da się na nich zarabiać bez końca.
 
 ## Szanse: dlaczego nie wystarczy „uczciwe 97%”
 Pierwsza wersja miała same dobre szanse i większe stawki. W symulacji tylko 18% zwykłych wizyt kończyło się na plusie, a 35% z pustymi kieszeniami.
-Pomogły cztery rzeczy: małe stawki liczone od limitu, WSZYSTKO tylko raz, trzy wyzwania i gra dnia.
+Pomogły cztery rzeczy: małe stawki liczone od limitu, WSZYSTKO tylko raz, trzy wyzwania i gra wieczoru.
 
 - **Trzy wyzwania dziennie**, każde za 5% limitu: „wygrajcie w trzy różne gry”, „wysiądźcie z windy powyżej x3”, „niech wygra szafa”.
-- **Gra dnia**: jedna wylosowana gra płaci **pierwsze 10 wygranych** o 10% wyżej, świeci się i ma kolejkę gości. Bez tego „pierwsze 10” dałoby się w niej
-  zarabiać bez końca, bo na zleceniu nie ma zegara.
+- **Gra wieczoru**: jedna wylosowana gra płaci wygrane o 10% wyższe, świeci się i ma kolejkę gości. Zarabiać na niej bez końca nie pozwala zegar.
 
-| Jak gracie | Dzień na plusie | Co najmniej x2 | Prawie zero | Rozbity bank | Średnio wraca ze 100 zł |
+| Jak gracie | Wieczór na plusie | Co najmniej x2 | Prawie zero | Rozbity bank | Średnio wraca ze 100 zł |
 |---|---|---|---|---|---|
-| Ostrożnie | 53% | 3% | 0% | prawie nigdy | 107 zł |
-| Zwyczajnie | 36% | 22% | 36% | poniżej 1 na 1000 | 107 zł |
-| Na wariata | 13% | 12% | 83% | ok. 1 na 120 | 98 zł |
+| Ostrożnie | 58% | 1% | 0% | prawie nigdy | 108 zł |
+| Zwyczajnie | 39% | 17% | 20% | poniżej 1 na 1000 | 108 zł |
+| Na wariata | 19% | 15% | 73% | ok. 1 na 270 | 107 zł |
 
-Założenia: 60 zakładów dziennie, wyzwanie udaje się w 60%, co czwarty zakład idzie na grę dnia. Zwyczajna ekipa używa WSZYSTKO co czwarty dzień, wariaci zawsze.
-Bez zegara kusi, żeby zostać: przy 100 zakładach zwyczajna ekipa wychodzi z niczym już w 51% dni. **Dobrze jest umieć wyjść** i o to ma się kłócić ekipa.
+Założenia: 30 zakładów na wieczór, wyzwanie udaje się w 60%, co czwarty zakład idzie na grę wieczoru. Zwyczajna ekipa używa WSZYSTKO co czwarty wieczór, wariaci zawsze.
 
 **Czy kasyno rozwala raty?** Symulacja pięciu rat, kasyno każdego dnia:
 
 | Ekipa | Bankructwo bez kasyna | Gra zwyczajnie | Gra na wariata |
 |---|---|---|---|
-| Słaba | 75% | 64% | 68% |
-| Na granicy | 5% | 9% | 26% |
+| Słaba | 75% | 63% | 65% |
+| Na granicy | 5% | 6% | 21% |
 | Typowa | 0% | 0% | 0% |
 
-Przy limicie 10% raty dziennie ekipa na granicy bankrutowała w 19,5% przypadków (na wariata w 49%), dlatego jest 5%. Typowa kończy z ok. 60 tys. zł, tak samo jak bez kasyna.
+Przy limicie 10% raty dziennie ekipa na granicy bankrutowała w 14% przypadków (na wariata w 42%), dlatego jest 5%. Typowa kończy z ok. 60 tys. zł, tak samo jak bez kasyna.
 
 ## Co ma robić frajdę
 1. **Odciągnij kumpla.** Przy stawce 10% i przy WSZYSTKO każdy widzi na ekranie „Pati stawia 100 zł!” i ma 3 sekundy, żeby złapać go i odciągnąć od stołu. Zakład przepada, pieniądze zostają.
-2. **Zastaw mebel klienta.** Raz na zlecenie można wnieść coś z busa na wagę i dostać żetony ponad limit. Trzeba wykupić przed końcem zlecenia,
+2. **Zastaw mebel klienta.** Raz dziennie można wnieść coś z busa na wagę i dostać żetony ponad limit. Trzeba wykupić przed zamknięciem,
    inaczej mebel zostaje w kasynie, a kara od klienta jest zawsze większa niż to, co daliście radę dostać.
 3. **Szwindle sprzętem ze sklepu**, każdy raz dziennie: dmuchawa przesuwa kulkę ruletki, klej zatrzymuje koło, smar przyspiesza mebel w gonitwie, suchy lód zasłania kamerę,
    banknoty i petarda odciągają ochroniarza. On naprawdę patrzy: przyłapany traci stawkę i ląduje na ulicy na minutę, za drugim razem wylatuje cała ekipa.
 4. **Goście.** Janusz gra „w koszty”, babcia okupuje bandytę i nie puszcza, influencerka nagrywa waszą wtopę. Kibicują, buczą i podpowiadają źle.
-5. **Podsumowanie przy wyjściu**: Rekin, Wtopa dnia, Najdłużej w windzie. Do tego nowa okleina busa za rozbicie banku.
+5. **Podsumowanie przy wyjściu**: Rekin, Wtopa wieczoru, Najdłużej w windzie. Do tego nowa okleina busa za rozbicie banku.
 
 ## Skąd które gry
 | U nich | U nas |
@@ -114,8 +112,8 @@ nie udało się potwierdzić, więc nasze wersje są wymyślone od zera.
 
 ## Kolejność budowy
 Po każdym etapie da się grać.
-1. **Kasyno stoi i działa**: budynek na mapie, kasa, wspólna pula, dzienny limit, 15 minut w wolnej jeździe. Gry: Bandyta, Ruletka, Winda Zenona, Gonitwa mebli.
-2. **Emocje**: Koło, Zsyp, odciąganie kumpla, WSZYSTKO, wyzwania, gra dnia, rozbity bank, finał, podsumowanie.
+1. **Kasyno stoi i działa**: budynek na mapie, kasa, wspólna pula, zegar, dzienny limit. Gry: Bandyta, Ruletka, Winda Zenona, Gonitwa mebli.
+2. **Emocje**: Koło, Zsyp, odciąganie kumpla, WSZYSTKO, wyzwania, gra wieczoru, rozbity bank, finał, podsumowanie.
 3. **Piwnica**: sześć gier i zastaw mebla.
 4. **Salon kart**: cztery gry, szwindle i ochroniarz, który patrzy.
 
@@ -123,11 +121,11 @@ Po każdym etapie da się grać.
 | Miejsce | Co robi |
 |---|---|
 | `scripts/casino/casino_catalog.gd` | **Jedna tabela**: gry, wypłaty, stawki, limity, wyzwania, od której rangi |
-| `scripts/casino/casino_session.gd` | Host: pula, limit, zegar wolnej jazdy, losowanie, sejf, wyrzucanie. Po każdym zakładzie zapis, żeby wyjście z gry nie cofało przegranej |
+| `scripts/casino/casino_session.gd` | Host: pula, zegar, limit, losowanie, sejf, wyrzucanie. Po każdym zakładzie zapis, żeby wyjście z gry nie cofało przegranej |
 | `scripts/casino/games/*.gd` | Gry na bazie `MiniGame` (miejsca, kamera, pozy i sieć już tam są) |
 | `scenes/casino/kasyno.tscn`, `tools/buildings/casino.py` | Budynek na działce 18 x 9 m jak domy ze zleceń: piwnica, parter, salon na piętrze |
 | `scripts/levels/world_generator.gd` | Działka dla kasyna przez `_pick_site`, po domach ze zlecenia. Osobny generator losowy, żeby reszta miasta zmieniła się jak najmniej |
-| `scripts/core/company.gd` | Ile zostało na dziś: limit, minuty wolnej jazdy, WSZYSTKO, wyzwania, wygrane gry dnia. Odnawia je `server_sleep` |
+| `scripts/core/company.gd` | Ile zostało na dziś: limit, czas, WSZYSTKO, wyzwania. Odnawia je `server_sleep` |
 | `scripts/core/progress_catalog.gd` | Klucze `rule:casino`, `rule:casino_cellar`, `rule:casino_salon` |
 | `ui/hud_compass.gd`, `scripts/vehicles/van_radio.gd` | Ikonka na kompasie, reklama w radiu |
 
@@ -135,5 +133,5 @@ Po każdym etapie da się grać.
 1. **Wynik losuje host, zanim cokolwiek się zakręci.** Kulka, koło i kanapa w zsypie tylko go odgrywają, więc wszyscy widzą to samo, a szanse są co do joty z tabeli.
    Wyjątki to dwie gry zręcznościowe.
 2. Miasto buduje każdy gracz sam z ziarna, więc to, czy kasyno jest już otwarte (ranga 2), musi dojść do wszystkich przed `generate()`.
-3. **Test `casino_check`**: każda gra 100 tys. razy i zwrot zgodny z tabelą, limit i jego odnowienie po spaniu, 15 minut wolnej jazdy, pula u hosta i gościa.
+3. **Test `casino_check`**: każda gra 100 tys. razy i zwrot zgodny z tabelą, limit i zegar razem z odnowieniem po spaniu, pula u hosta i gościa.
 4. Żetony tylko za pieniądze z gry, nigdy za prawdziwe. Przed premierą trzeba sprawdzić oznaczenia wiekowe: symulowany hazard zwykle podnosi kategorię (w PEGI nawet do 18).
