@@ -130,7 +130,7 @@ var renoma: int = 0
 var career: bool = true
 var chronicle: Dictionary = {}
 var board_rank: int = 1
-## Renoma z ostatniego zlecenia (u wszystkich, do podsumowania): {lines: [[za co, ile]], sum, from, to}. Nie jest w zapisie.
+## Renoma z ostatniego zlecenia (do podsumowania): {lines: [[za co, ile]], sum, from, to}. Idzie do graczy razem z opinią w stanie firmy, nie ma jej w zapisie.
 var last_gain: Dictionary = {}
 const WAR_LOG_MAX: int = 12
 
@@ -1335,7 +1335,7 @@ func server_add_review(review: Dictionary, ctx: Dictionary = {}) -> void:
 	if not multiplayer.is_server():
 		return
 	var was: int = rank()
-	var gained: Dictionary = _server_gain(ctx, clampi(int(review.get("stars", 1)), 1, 5))
+	last_gain = _server_gain(ctx, clampi(int(review.get("stars", 1)), 1, 5))
 	_server_job_deeds(ctx, clampi(int(review.get("stars", 1)), 1, 5))
 	_roll_shop(was)
 	jobs_done += 1
@@ -1346,16 +1346,15 @@ func server_add_review(review: Dictionary, ctx: Dictionary = {}) -> void:
 		reviews.resize(REVIEWS_MAX)
 	_server_commit()
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_review(review, gained)
+		_rpc_review(review)
 	else:
-		_rpc_review.rpc(review, gained)
+		_rpc_review.rpc(review)
 	# Wojna firm: wkurzona konkurencja oddaje chwilę po rozliczeniu (osobny komunikat).
 	get_tree().create_timer(SabotageCatalog.RETALIATE_DELAY).timeout.connect(_server_retaliations)
 
 
 @rpc("authority", "call_local", "reliable")
-func _rpc_review(review: Dictionary, gained: Dictionary) -> void:
-	last_gain = gained
+func _rpc_review(review: Dictionary) -> void:
 	review_added.emit(review)
 
 
@@ -1369,7 +1368,7 @@ func _state() -> Dictionary:
 	return {"money": money, "owned": owned, "equipped": equipped, "debt": debt,
 			"day": day, "day_jobs": day_jobs, "rate_no": rate_no, "rate_day": rate_day, "delay_used": delay_used,
 			"deposit": deposit, "policy": policy, "bankrupt": bankrupt, "history": history, "cash": cash, "stash": stash, "loot": loot, "extras": extras, "reviews": reviews,
-			"renoma": renoma, "career": career, "chronicle": chronicle,
+			"renoma": renoma, "career": career, "chronicle": chronicle, "last_gain": last_gain,
 			"heist_rep": heist_rep, "heat": heat, "night_done": night_done,
 			"stars_hist": stars_hist, "jobs_done": jobs_done, "rivals": rivals,
 			"hired_thief": hired_thief, "hired_crew": hired_crew, "war_log": war_log, "shop": shop, "shop_full": shop_full, "shop_seed": shop_seed}
@@ -1407,6 +1406,7 @@ func _rpc_set_state(state: Dictionary) -> void:
 	renoma = int(state.get("renoma", renoma))
 	career = bool(state.get("career", career))
 	chronicle = state.get("chronicle", chronicle)
+	last_gain = state.get("last_gain", last_gain)
 	heist_rep = int(state.get("heist_rep", heist_rep))
 	heat = int(state.get("heat", heat))
 	night_done = bool(state.get("night_done", night_done))

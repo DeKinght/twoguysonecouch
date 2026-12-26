@@ -96,12 +96,15 @@ func _show(row: HBoxContainer) -> void:
 	day.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(day)
 	head.add_child(_label(_when(info["time"]), 19, 600, FADED))
-	var facts: PackedStringArray = [ComputerScreen._money(info["money"]), "%d %s" % [info["jobs"], _jobs_word(info["jobs"])]]
+	var stamps: int = int(info.get("stamps", 0))      # po ostatniej randze ciekawsze niż liczba zleceń, a obie się nie mieszczą
+	var facts: PackedStringArray = [ComputerScreen._money(info["money"]),
+			"%d/%d pieczątek" % [stamps, ProgressCatalog.HOUSES.size() * 3] if stamps > 0 else "%d %s" % [info["jobs"], _jobs_word(info["jobs"])]]
 	if info["rating"] > 0.0:
 		facts.append("%s ★" % RivalCatalog.fmt(info["rating"]))
-	if int(info.get("stamps", 0)) > 0:
-		facts.append("%d/%d pieczątek" % [info["stamps"], ProgressCatalog.HOUSES.size() * 3])
-	col.add_child(_label("   ".join(facts), 22, 700, INK))
+	var line := _label("   ".join(facts), 22, 700, INK)
+	line.clip_text = true
+	line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	col.add_child(line)
 	if info["career"] and not info["bankrupt"]:
 		day.text += ", ranga %d" % ProgressCatalog.rank_of(info["renoma"])
 		day.tooltip_text = ProgressCatalog.title(info["renoma"])
