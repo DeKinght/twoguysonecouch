@@ -8,6 +8,7 @@ const BEAT: float = 0.23
 
 @export var heights: PackedFloat32Array
 @export var gap: float = 0.155
+@export var pipes: Array[PackedScene]     ## inne piszczałki na zmianę (klaksony na złomowisku); puste = organy
 
 var playing: float = 0.0
 
@@ -21,7 +22,8 @@ func _ready() -> void:
 	add_to_group("organ")
 	_jump.resize(heights.size())
 	for i in heights.size():
-		var p := (load("res://assets/models/zlecenia/zab_piszczalka%s.glb" % ("" if i % 2 == 0 else "_b")) as PackedScene).instantiate() as Node3D
+		var look: PackedScene = pipes[i % pipes.size()] if not pipes.is_empty() else load("res://assets/models/zlecenia/zab_piszczalka%s.glb" % ("" if i % 2 == 0 else "_b"))
+		var p := look.instantiate() as Node3D
 		add_child(p)
 		WalkinShell.dress(p)
 		p.position.x = (i - (heights.size() - 1) * 0.5) * gap

@@ -37,6 +37,7 @@ const SND_KICK: AudioStream = preload("res://assets/audio/van/body_bump_a.wav")
 var phase: Phase = Phase.IDLE
 var at: int = 0                    ## przystanek, na którym stoi (albo z którego ruszyła)
 var car: AnimatableBody3D
+var lodger_mass: float = 0.0       ## kto mieszka w kabinie, ten też waży (LiftLodger)
 
 var _doors: Array = []             # na przystanek: [skrzydło lewe, prawe]
 var _open: PackedFloat32Array = PackedFloat32Array()
@@ -378,10 +379,14 @@ func _bodies() -> Array:
 
 ## Ile waży to, co stoi w kabinie [kg].
 func load_mass() -> float:
-	var sum: float = 0.0
+	var sum: float = lodger_mass
 	for b in _bodies():
 		sum += (b as Grabbable).mass if b is Grabbable else PLAYER_MASS
 	return sum
+
+
+func is_open() -> bool:
+	return _open[at] > 0.5
 
 
 func _doorway_blocked() -> bool:

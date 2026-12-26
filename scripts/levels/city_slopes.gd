@@ -4,6 +4,9 @@ extends RefCounted
 
 const M: float = WorldGenerator.M
 const FRONT: float = 2.7           ## front domu na tarasie tyle od krawędzi ulicy
+const FRONT_MIN: float = 2.2       ## najmniej na podest i schodki
+const BACK_GAP: float = 0.16       ## za domem na tarasie do granicy modułu (gzyms cokołu wystaje 0,15): z tyłu stoi drugi dom
+const CURVE_CLEAR: float = 5.5     ## dom tyle od osi ulicy na łuku (jezdnia i chodnik)
 const FOUNDATION: Color = Color(0.64, 0.6, 0.54, 0.9)   ## a = 0.9: układany kamień (shaders/solid.gdshader)
 const CAP: Color = Color(0.74, 0.71, 0.65)
 const PATH: Color = Color(0.7, 0.67, 0.6, 0.9)
@@ -20,9 +23,8 @@ func _init(generator: WorldGenerator) -> void:
 
 func build_module(m: Vector2i) -> void:
 	var c: Vector3 = gen._center(m)
-	if gen.terrain.terrace.has(m) and _terrace_house(m):
-		return
-	if gen._type[m] == WorldGenerator.CORNER and _curve_house(m):
+	var lot: int = _terrace_house(m) if gen.terrain.terrace.has(m) else NO_MODEL
+	if lot == BUILT or (lot == NO_MODEL and gen._type[m] == WorldGenerator.CORNER and _curve_house(m)):
 		return
 	for k in 5:
 		var p: Vector3 = c + Vector3(rng.randf_range(-3.6, 3.6), 0, rng.randf_range(-3.6, 3.6))
@@ -34,8 +36,12 @@ func build_module(m: Vector2i) -> void:
 				gen.decor.bush(p)
 
 
-## Dom na tarasie przy podjeździe: betonowy fundament i schodki do drzwi.
-func _terrace_house(m: Vector2i) -> bool:
+enum { BUILT, NO_MODEL, NO_ROOM }
+
+
+## Dom na tarasie przy podjeździe: betonowy fundament i schodki do drzwi. NO_ROOM = za blisko łuku albo ulicy z tyłu, zostaje zieleń (bez kolejnego
+## losowania domu - reszta miasta się nie przestawia).
+func _terrace_house(m: Vector2i) -> int:
 	var d: int = gen.terrain.terrace_front[m]
 	var to_road := Vector3(WorldGenerator.DIRS[d].x, 0, WorldGenerator.DIRS[d].y)
 	var along := Vector3(-to_road.z, 0, to_road.x)
@@ -50,10 +56,19 @@ func _terrace_house(m: Vector2i) -> bool:
 			shift -= side * (FRONT - 0.5) * 0.5
 	var pick: Array = gen._pick_model(district, Vector2(wide, M - FRONT), gen._recent.get(street, []))
 	if pick.is_empty():
-		return false
+		return NO_MODEL
 	gen._remember(street, pick[0], pick[1])
 	var size: Vector3 = gen._model_aabb(pick[0]).size
-	var place: Vector3 = gen._center(m) + to_road * (M * 0.5 - FRONT - size.z * 0.5) + along * shift
+	# Najgłębsze domy (6,3 - 6,45 m z okapem) nie mieszczą się za FRONT: podchodzą kawałek do ulicy, zamiast wchodzić w dom za nimi.
+	var behind: bool = gen._road_mask.has(m - WorldGenerator.DIRS[d])   # ulica także z tyłu
+	var front: float = minf(FRONT, M - (WorldGenerator.SHOP_WALK if behind else BACK_GAP) - size.z)
+	if front < FRONT_MIN:
+		return NO_ROOM
+	var place: Vector3 = gen._center(m) + to_road * (M * 0.5 - front - size.z * 0.5) + along * shift
+	var aside: float = _off_curve(place, along, to_road, size, (wide - size.x) * 0.5)
+	if is_nan(aside):
+		return NO_ROOM
+	place += along * aside
 	var rot: float = atan2(-to_road.x, -to_road.z)
 	var floor_y: float = gen.terrain.terrace[m]
 	# Próg nigdy niżej niż chodnik przed drzwiami - na stromej ulicy ziemia wchodziłaby do środka.
@@ -77,7 +92,22 @@ func _terrace_house(m: Vector2i) -> bool:
 		var door: Vector3 = pos + house * Vector3(o[0], 0.0, o[3])
 		door.y = 0.0
 		_steps(door, to_road, minf(float(o[1]) + 0.5, 3.0), floor_y)
-	return true
+	return BUILT
+
+
+## O ile przesunąć dom w bok (najwyżej o `slack`), żeby żaden róg nie stał na chodniku pobliskiego łuku; NAN = nie ma gdzie.
+func _off_curve(place: Vector3, along: Vector3, to_road: Vector3, size: Vector3, slack: float) -> float:
+	var step: float = 0.0
+	while step <= maxf(slack, 0.0) + 0.001:
+		for x: float in [step, -step]:
+			var clear: bool = true
+			for q: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5), Vector2(0.0, 0.5)]:
+				var p: Vector3 = place + along * (x + size.x * q.x) + to_road * size.z * q.y
+				clear = clear and gen.curves.distance(Vector2(p.x, p.z)) >= CURVE_CLEAR
+			if clear:
+				return x
+		step += 0.1
+	return NAN
 
 
 ## Dom w zieleńcu przy łuku: tylko taki, którego rogi są za chodnikiem łuku.

@@ -6,6 +6,8 @@ extends Node3D
 ## Taśma jedzie wzdłuż +X węzła, od `belt_start` do `belt_end`. Fizykę i zaliczanie rzeczy robi host,
 ## animację każdy u siebie (RPC). Gracza maszyna wypluwa z powrotem na taśmę.
 
+signal pressed                             ## u każdego: szczęki właśnie ruszyły (CubeJudge liczy combo)
+
 const JAW: PackedScene = preload("res://assets/models/zlecenia/zgniatarka_szczeka.glb")
 const PRESS: AudioStream = preload("res://assets/audio/items/zgniatarka.wav")
 const RUBBER: Material = preload("res://scenes/houses/materials/zlecenia/guma.tres")
@@ -135,11 +137,23 @@ func _swallow(entry: Variant) -> void:  # bez typu - rzecz mogła zniknąć, zan
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_press(path: NodePath) -> void:
-	_player.pitch_scale = randf_range(0.94, 1.06)
-	_player.play()
 	var item := get_node_or_null(path) as Grabbable
 	if item != null:
 		_make_cube(item.model, item.model_scale)
+	_chomp()
+
+
+## Wrak z żurawia (MagnetCrane): szczęki i kostka bez rzeczy ze zlecenia. Wołane u każdego.
+func press_model(model: PackedScene) -> void:
+	_busy = CLOSE_TIME + HOLD_TIME + OPEN_TIME
+	_make_cube(model, 1.0)
+	_chomp()
+
+
+func _chomp() -> void:
+	_player.pitch_scale = randf_range(0.94, 1.06)
+	_player.play()
+	pressed.emit()
 	for i in _jaws.size():
 		var side: float = -1.0 if i == 0 else 1.0
 		var tw := create_tween()

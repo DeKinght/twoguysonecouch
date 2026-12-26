@@ -50,6 +50,11 @@ func _ready() -> void:
 	_pose(0.0, 0.0)
 
 
+## Nocne włamanie: nikogo tu nie ma.
+func night() -> void:
+	queue_free()
+
+
 func interact_text() -> String:
 	return "" if show_ > 0.0 else "Zapytaj mediatora, czyje to"
 
