@@ -16,6 +16,7 @@ func _ready() -> void:
 func _run() -> void:
 	reparent(get_tree().root)
 	get_tree().current_scene = null
+	get_window().size = Vector2i(1920, 1080)
 	await _phone()
 	_dares()
 	await _guide()
@@ -102,8 +103,8 @@ func _dares() -> void:
 	var font: Font = UITheme.app_font(700, -4)
 	for d: Dictionary in DareCatalog.DARES:
 		var note: float = font.get_string_size("na koniec" if d.has("check") else ("3 z 3" if int(d["goal"]) > 1 else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-		var w: float = font.get_string_size(d["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 42.0 + note + (12.0 if note > 0.0 else 0.0)
-		if w > 426.0:
+		var w: float = font.get_string_size(d["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 44.0 + note + (12.0 if note > 0.0 else 0.0)
+		if w > 430.0:
 			_ok(false, "zakład nie mieści się w wierszu (%d px): %s" % [roundi(w), d["text"]])
 	_ok(true, "zakłady: %d w katalogu" % DareCatalog.DARES.size())
 
@@ -139,7 +140,8 @@ func _guide() -> void:
 	await _expect(guide, 3, "w drodze do klienta")
 	me.global_position = world.pickup_house.global_position + Vector3(0, 1.0, -9.0)
 	await _expect(guide, 4, "pod domem klienta")
-	_ok(guide._load_row.visible and guide._load.of == session.total_count, "licznik rzeczy: 0 z %d" % guide._load.of)
+	_ok(guide._load_row.visible and guide._load._of == session.total_count, "licznik rzeczy: 0 z %d" % guide._load._of)
+	await _cards(guide)
 	session.delivered_count = session.total_count
 	session.set_physics_process(false)
 	await _expect(guide, 7, "wszystko dowiezione: powrót")
@@ -168,9 +170,36 @@ func _guide() -> void:
 	_ok(not guide.visible, "po pierwszym rozliczeniu kartki nie ma")
 
 
+## Samouczek, zakłady i notes naraz: nic na siebie nie zachodzi i wszystko mieści się na ekranie 16:9, w obu wyglądach notesu.
+func _cards(guide: HudGuide) -> void:
+	var stunts: HudStunts = get_tree().root.find_children("*", "HudStunts", true, false)[0]
+	var notes: Notebook = guide.notebook
+	var skin: int = Settings.notebook_skin
+	for open: bool in [false, true]:
+		notes._open = open
+		stunts._card_left = 60.0
+		await _frames(120)
+		var screen := Rect2(Vector2.ZERO, guide.get_viewport_rect().size)
+		var a := Rect2(guide.position, guide.size)
+		var b := Rect2(stunts._card.position, stunts._card.size)
+		_ok(stunts._card.visible and screen.encloses(a) and screen.encloses(b) and not a.intersects(b), "%s: samouczek %s, zakłady %s, ekran %s" % ["z notesem" if open else "bez notesu", a, b, screen.size])
+		if open:
+			var n := Rect2(notes.position, notes.size)
+			_ok(notes.visible and not n.intersects(a) and not n.intersects(b), "notes %s osobno" % n)
+			_ok(notes._rows.size() > 0, "w notesie rzeczy ze zlecenia: %d" % notes._rows.size())
+			for i in Notebook.SKINS.size():
+				Settings.notebook_skin = i
+				notes._dress()
+				await _frames(3)
+				_ok(notes._tex != null, "wygląd notesu: %s" % Settings.NOTEBOOK_NAMES[i])
+	Settings.notebook_skin = skin
+	notes._dress()
+	notes._open = false
+
+
 func _expect(guide: HudGuide, no: int, what: String) -> void:
 	await _until(func() -> bool: return guide.visible and guide._at == no and guide._praise <= 0.0 and not guide._check.visible, 6.0)
-	_ok(guide.visible and guide._at == no and guide.size.y < 400.0, "krok %d (%s): „%s”, kartka %s" % [guide._at, what, guide._step.text, guide.size])
+	_ok(guide.visible and guide._at == no and guide.size.y < 460.0, "krok %d (%s): „%s”, kartka %s" % [guide._at, what, guide._step.text, guide.size])
 
 
 func _until(what: Callable, limit: float) -> void:

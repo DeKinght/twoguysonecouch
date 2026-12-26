@@ -8,6 +8,7 @@ var text: String = "":
 			text = v
 			_build()
 var font_size: int = 19
+var paper: bool = false              ## klawisze z renderów, na kartki
 var color: Color = Color("5d5570")
 
 
@@ -27,7 +28,9 @@ func _build() -> void:
 			_words(rest)
 			return
 		_words(rest.substr(0, a))
-		add_child(KeyCap.make(rest.substr(a + 1, b - a - 1)))
+		var cap := KeyCap.make(rest.substr(a + 1, b - a - 1))
+		cap.paper = paper
+		add_child(cap)
 		rest = rest.substr(b + 1).trim_prefix(":")
 
 

@@ -8,25 +8,24 @@ extends Control
 ## Takie same rzeczy są w jednej linijce ("Krzesło ×3", obok licznik postawionych).
 ## Gdy coś zostanie przekreślone przy schowanym notesie, notes sam wysuwa się na chwilę.
 ##
-## Grafika: assets/ui/notebook.png (wycięta z notebook_raw.jpg). Pozycje linii na kartce są
-## w pikselach tego obrazka (stałe niżej). Opcjonalne dźwięki w assets/audio/ui/:
+## Są dwa wyglądy (SKINS, wybór w ustawieniach): papierowy kołonotatnik (render z tools/ui/menu_render.py notes) i plastelinowy
+## (assets/ui/notebook.png, wycięty z notebook_raw.jpg). Opcjonalne dźwięki w assets/audio/ui/:
 ## notebook_open, notebook_close, pen_strike (.ogg / .wav).
 
-const TEXTURE_PATH: String = "res://assets/ui/notebook.png"
 const FONT_PATH: String = "res://assets/ui/fonts/handwriting.ttf"
 const SOUND_DIR: String = "res://assets/audio/ui/"
 
-# --- Kartka (piksele obrazka 638 x 880) ---
+# --- Kartka (współrzędne 638 x 880) ---
 const IMG_SIZE := Vector2(638, 880)
-const HEADER_BASELINE: float = 214.0
-const FIRST_LINE: float = 289.0     ## pierwsza linia na kartce (pod nią nagłówek)
-const LINE_STEP: float = 90.2       ## odstęp linii na kartce
-const LAST_BASELINE: float = 805.0  ## niżej już brzeg kartki
-const TEXT_LEFT: float = 142.0      ## za czerwonym marginesem
-const TEXT_RIGHT: float = 596.0
-const ROWS_PER_STEP: Array[int] = [1, 2, 3]   ## 6, 12 albo 18 linijek
-const FONT_SIZES: Array[int] = [54, 42, 31]
-const HEADER_SIZE: int = 58
+const ROWS_PER_STEP: Array[int] = [1, 2, 3]   ## tyle linijek mieści się w jednym odstępie, gdy rzeczy jest dużo
+## texture, pad = ile obrazek wystaje poza kartkę (cień); header = linia bazowa nagłówka; first = pierwsza linia pod nim, step = odstęp linii,
+## last = niżej już brzeg; left, right = pole tekstu; ruled = linie i margines rysuje kod (na plastelinie są na obrazku).
+const SKINS: Array[Dictionary] = [
+	{"texture": "res://assets/ui/menu/render/notes.webp", "pad": 30.0, "ruled": true, "header": 202.0, "first": 298.0, "step": 84.0, "last": 806.0,
+		"left": 104.0, "right": 588.0, "fonts": [56, 43, 32], "header_size": 62},
+	{"texture": "res://assets/ui/notebook.png", "pad": 0.0, "ruled": false, "header": 214.0, "first": 289.0, "step": 90.2, "last": 805.0,
+		"left": 142.0, "right": 596.0, "fonts": [54, 42, 31], "header_size": 58},
+]
 
 # --- Ekran ---
 const HEIGHT_RATIO: float = 0.46    ## wysokość notesu względem wysokości ekranu
@@ -39,6 +38,7 @@ const REFRESH: float = 0.2
 const INK := Color(0.12, 0.19, 0.46)
 const INK_RED := Color(0.78, 0.16, 0.12)
 
+var _skin: Dictionary = SKINS[0]
 var _tex: Texture2D
 var _font: Font
 var _open: bool = false
@@ -56,13 +56,20 @@ var _sound: AudioStreamPlayer
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tex = UITheme.load_texture(TEXTURE_PATH)
+	Settings.changed.connect(_dress)
+	_dress()
 	_font = _make_font()
 	_sound = AudioStreamPlayer.new()
 	_sound.volume_db = -6.0
 	add_child(_sound)
 	visible = false
 	_layout()
+
+
+func _dress() -> void:
+	_skin = SKINS[Settings.notebook_skin]
+	_tex = UITheme.load_texture(_skin["texture"])
+	queue_redraw()
 
 
 func _make_font() -> Font:
@@ -220,32 +227,46 @@ func _hidden_x() -> float:
 
 func _draw() -> void:
 	var s: float = _scale
-	if _tex != null:
+	var pad: float = _skin["pad"] * s
+	if pad == 0.0:                                       # plastelinowy nie ma własnego cienia
 		draw_texture_rect(_tex, Rect2(Vector2(7, 11) * s, size), false, Color(0, 0, 0, 0.35))
-		draw_texture_rect(_tex, Rect2(Vector2.ZERO, size), false)
+	draw_texture_rect(_tex, Rect2(Vector2.ZERO, size).grow(pad), false)
 
-	# Nagłówek, podkreślony.
-	var header: String = "Do przewiezienia:"
-	var hs: int = roundi(HEADER_SIZE * s)
-	var hw: float = _font.get_string_size(header, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
-	var hpos := Vector2(TEXT_LEFT * s, HEADER_BASELINE * s)
-	draw_string(_font, hpos, header, HORIZONTAL_ALIGNMENT_LEFT, -1, hs, INK)
-	_draw_pen_line(hpos + Vector2(-4 * s, 9 * s), hw + 10 * s, 1.0, INK, 2.6 * s, 7)
-
-	if _rows.is_empty():
-		return
 	var k: int = 0
 	while k < ROWS_PER_STEP.size() - 1 and _rows.size() > _capacity(ROWS_PER_STEP[k]):
 		k += 1
-	var step: float = LINE_STEP / ROWS_PER_STEP[k]
-	var count: int = mini(_rows.size(), _capacity(ROWS_PER_STEP[k]))
-	for i in count:
-		_draw_row(_rows[i], i, FIRST_LINE + step * i - 6.0, FONT_SIZES[k])
+	var step: float = _skin["step"] / ROWS_PER_STEP[k]
+	if _skin["ruled"]:
+		_draw_ruling(step, _capacity(ROWS_PER_STEP[k]))
+
+	# Nagłówek, podkreślony.
+	var header: String = "Do przewiezienia:"
+	var hs: int = roundi(_skin["header_size"] * s)
+	var hw: float = _font.get_string_size(header, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
+	var hpos := Vector2(_skin["left"] * s, _skin["header"] * s)
+	draw_string(_font, hpos, header, HORIZONTAL_ALIGNMENT_LEFT, -1, hs, INK)
+	_draw_pen_line(hpos + Vector2(-4 * s, 9 * s), hw + 10 * s, 1.0, INK, 2.6 * s, 7)
+
+	for i in mini(_rows.size(), _capacity(ROWS_PER_STEP[k])):
+		_draw_row(_rows[i], i, _skin["first"] + step * i - 6.0, _skin["fonts"][k])
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
+## Druk na papierze: niebieskie linie zgodne z wierszami, czerwony margines i stopka. Przy odwiniętym rogu linie są krótsze.
+func _draw_ruling(step: float, count: int) -> void:
+	var s: float = _scale
+	for i in count:
+		var y: float = _skin["first"] + step * i
+		var to: float = 610.0 - maxf(0.0, y - 744.0) * 1.05
+		draw_line(Vector2(26.0, y) * s, Vector2(to, y) * s, Color(0.32, 0.50, 0.74, 0.34), maxf(1.0, 1.7 * s), true)
+	var x: float = _skin["left"] - 18.0
+	for dx: float in [0.0, 5.0]:
+		draw_line(Vector2(x - dx, 142.0) * s, Vector2(x - dx, 852.0) * s, Color(0.84, 0.30, 0.26, 0.38), maxf(1.0, 1.5 * s), true)
+	draw_string(UITheme.print_font(), Vector2(_skin["left"], 842.0) * s, "WE COUNT EVERYTHING. TWICE.", HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(21.0 * s), Color(0.45, 0.35, 0.24, 0.62))
+
+
 func _capacity(per_step: int) -> int:
-	return floori((LAST_BASELINE - FIRST_LINE) / (LINE_STEP / per_step)) + 1
+	return floori((_skin["last"] - _skin["first"]) / (_skin["step"] / per_step)) + 1
 
 
 func _draw_row(row: Dictionary, index: int, baseline: float, base_size: int) -> void:
@@ -263,14 +284,14 @@ func _draw_row(row: Dictionary, index: int, baseline: float, base_size: int) -> 
 		right_note = "%d/%d" % [row["placed"], row["total"]]
 
 	# Za długa nazwa - mniejsza czcionka (zostaw miejsce na ptaszka / licznik).
-	var avail: float = (TEXT_RIGHT - TEXT_LEFT - 60.0) * s
+	var avail: float = (_skin["right"] - _skin["left"] - 60.0) * s
 	var fs: int = roundi(base_size * s)
 	var tw: float = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	if tw > avail:
 		fs = maxi(8, floori(fs * avail / tw))
 		tw = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 
-	var origin := Vector2(TEXT_LEFT + jitter.x, baseline + jitter.y) * s
+	var origin := Vector2(_skin["left"] + jitter.x, baseline + jitter.y) * s
 	draw_set_transform(origin, tilt)
 	var color: Color = INK
 	if row["red"]:
@@ -283,7 +304,7 @@ func _draw_row(row: Dictionary, index: int, baseline: float, base_size: int) -> 
 				INK_RED if row["red"] else INK, maxf(1.5, 3.2 * s), rng.randi())
 
 	# Prawa strona: ptaszek (wszystko dowiezione, nie na miejscu) albo licznik postawionych.
-	draw_set_transform(Vector2(TEXT_RIGHT * s, origin.y), tilt * 0.5)
+	draw_set_transform(Vector2(_skin["right"] * s, origin.y), tilt * 0.5)
 	if not row["struck"]:
 		var left: int = row["total"] - row["destroyed"]
 		if right_note != "":

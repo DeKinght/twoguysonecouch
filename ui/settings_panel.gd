@@ -21,6 +21,7 @@ var _group_sliders: Dictionary = {}  ## grupa dźwięków -> [HSlider, Label]
 var _fps: Picker
 var _quality: Picker
 var _traffic: Picker
+var _notes: Picker
 var _bind_buttons: Dictionary = {}   ## akcja -> Button
 var _listening: String = ""
 
@@ -91,6 +92,7 @@ func _game_page() -> Control:
 		var n: int = Settings.TRAFFIC_OPTIONS[i]
 		cars.append(Settings.TRAFFIC_NAMES[i] + ("" if n == 0 else " (%d aut)" % n))
 	_traffic = _picker_row(page, "Ruch uliczny", "Auta i piesi w mieście. Liczy się ustawienie hosta.", cars, func(i: int) -> void: Settings.set_traffic_level(i))
+	_notes = _picker_row(page, "Notes ze zleceniem", "Wygląd listy rzeczy do przewiezienia.", Settings.NOTEBOOK_NAMES, func(i: int) -> void: Settings.set_notebook_skin(i))
 	return page
 
 
@@ -276,6 +278,7 @@ func _refresh() -> void:
 	(_sens[1] as Label).text = "%.2f×" % Settings.sensitivity_mult
 	_traffic.show_option(Settings.traffic_level)
 	_quality.show_option(Settings.quality)
+	_notes.show_option(Settings.notebook_skin)
 	_fps.show_option(maxi(0, Settings.FPS_OPTIONS.find(Settings.max_fps)))
 	_percent(_volume[1], Settings.master_volume)
 	for group: String in _group_sliders:
@@ -289,7 +292,7 @@ func _percent(label: Label, v: float) -> void:
 	label.text = "cisza" if v <= 0.001 else "%d%%" % roundi(v * 100.0)
 
 
-## Suwak: kanapa wyciąga miarkę z rowka.
+## Suwak rysowany jak TapeBar: kanapa wyciąga miarkę z rowka.
 class CouchSlider extends HSlider:
 	const GRIP := Vector2(56, 44)
 	const COUCH: float = 68.0
@@ -304,16 +307,8 @@ class CouchSlider extends HSlider:
 		mouse_exited.connect(queue_redraw)
 
 	func _draw() -> void:
-		var mid: float = size.y * 0.5
-		var x: float = GRIP.x * 0.5 + (size.x - GRIP.x) * ratio
-		draw_style_box(RenderBox.make("rowek", Color("dfcba2")), Rect2(8.0, mid - 11.0, size.x - 16.0, 22.0))
-		var tape: Texture2D = RenderBox.texture("miarka")
-		var long: float = maxf(x - 13.0, 0.0)
-		draw_rect(Rect2(13.0, mid + 6.0, long, 3.0), Color(0.2, 0.1, 0.02, 0.28))
-		draw_texture_rect_region(tape, Rect2(13.0, mid - 7.0, long, 14.0), Rect2(0, 0, long * 2.0, 28))
 		var lit: bool = is_visible_in_tree() and Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position())
-		var side: float = COUCH * (1.06 if lit else 1.0)
-		draw_texture_rect(RenderBox.texture("suwak"), Rect2(x - side * 0.5, mid - side * 0.5 - 3.0, side, side), false, Color(1.08, 1.06, 1.03) if lit else Color.WHITE)
+		TapeBar.paint(self, size, GRIP.x * 0.5 + (size.x - GRIP.x) * ratio, COUCH, lit)
 
 
 ## Wybór jednej z kilku opcji: strzałki po bokach i kropki pod nazwą.

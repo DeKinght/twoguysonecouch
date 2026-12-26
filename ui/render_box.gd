@@ -7,7 +7,7 @@ extends StyleBox
 const DIR: String = "res://assets/ui/menu/render/"
 const SCALE: float = 0.5
 ## Obrazek -> [margines na cień, szerokość narożnika liczona od krawędzi], w pikselach interfejsu.
-const SHAPES: Dictionary = {"podkladka": [30.0, 100.0], "etykieta": [16.0, 25.0], "karta": [16.0, 27.0], "klawisz": [16.0, 22.0], "rowek": [4.0, 14.0]}
+const SHAPES: Dictionary = {"podkladka": [30.0, 100.0], "etykieta": [16.0, 25.0], "karta": [16.0, 27.0], "klawisz": [16.0, 22.0], "rowek": [4.0, 14.0], "notatka": [30.0, 78.0]}
 
 var picture: String = "etykieta"
 var tint: Color = Color.WHITE

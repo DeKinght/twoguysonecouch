@@ -8,7 +8,7 @@ const NEAR: float = 26.0             ## tyle metrów od domu liczy się jako „
 const HOME: float = 34.0             ## a tyle od komputera - jeszcze w Siedzibie
 const STEPS: int = 7
 const PRAISE: float = 1.3            ## tyle wisi ptaszek przy zrobionym kroku [s]
-const WIDTH: float = 360.0
+const WIDTH: float = 384.0
 
 var player: Player
 var notebook: Notebook               ## otwarty notes spycha kartkę niżej
@@ -17,9 +17,9 @@ var _why: Label
 var _icon: TextureRect
 var _keys: VBoxContainer
 var _check: Check
-var _bar: Steps                      ## który krok z ilu
+var _bar: TapeBar                    ## który krok z ilu
 var _count: Label
-var _load: Steps                     ## rzeczy: ile z ilu
+var _load: ParcelRow                 ## rzeczy: ile z ilu
 var _load_row: HBoxContainer
 var _at: int = 0
 var _shown: String = ""
@@ -35,17 +35,17 @@ func _init() -> void:
 func _ready() -> void:
 	width = WIDTH
 	super()
-	position.x = 28.0
+	position.x = 40.0
 	_count = text("", 19, SOFT, side)
 	_count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_bar = Steps.new(0, STEPS, true)
+	_bar = TapeBar.new()
 	body.add_child(_bar)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	body.add_child(row)
 	_check = Check.new(true)
 	row.add_child(_check)
-	_step = text("", 26, UITheme.INK, row, 800)
+	_step = text("", 26, INK, row, 800)
 	_step.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_step.clip_text = true
 	var why := HBoxContainer.new()
@@ -63,11 +63,10 @@ func _ready() -> void:
 	_load_row = HBoxContainer.new()
 	_load_row.add_theme_constant_override("separation", 10)
 	body.add_child(_load_row)
-	_load = Steps.new(0, 1)
+	_load = ParcelRow.new()
 	_load.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_load.custom_minimum_size.y = 16.0
 	_load_row.add_child(_load)
-	text("", 20, UITheme.INK, _load_row, 800)
+	text("", 20, INK, _load_row, 800)
 	_keys = VBoxContainer.new()
 	_keys.add_theme_constant_override("separation", 6)
 	body.add_child(_keys)
@@ -82,8 +81,8 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	if is_instance_valid(_arrow):
 		_arrow.get_child(0).position.y = sin(Time.get_ticks_msec() * 0.005) * 0.06
-	var low: float = notebook.bottom() + 22.0 if notebook != null else 0.0
-	position.y = lerpf(position.y, maxf(get_viewport_rect().size.y * 0.29, low), 1.0 - exp(-delta * 10.0))
+	var low: float = notebook.bottom() + 40.0 if notebook != null else 0.0
+	position.y = lerpf(position.y, maxf(get_viewport_rect().size.y * 0.12, low), 1.0 - exp(-delta * 10.0))
 	_praise = maxf(_praise - delta, 0.0)
 	_wait -= delta
 	if _wait > 0.0 or _praise > 0.0:
@@ -106,14 +105,13 @@ func show_step(step: Dictionary) -> void:
 		_praise = PRAISE
 		_check.visible = true
 		_step.add_theme_color_override("font_color", DONE)
-		_bar.put(no - 1, STEPS)
 		_fold(false)
 		return
 	_at = no
 	_check.visible = false
-	_step.add_theme_color_override("font_color", UITheme.INK)
+	_step.add_theme_color_override("font_color", INK)
 	_count.text = "%d z %d" % [no, STEPS]
-	_bar.put(no - 1, STEPS, true)
+	_bar.part = float(no - 1) / (STEPS - 1)
 	_step.text = step["head"]
 	_why.text = glue(step["why"])
 	_icon.visible = step.has("icon")
@@ -132,7 +130,8 @@ func show_step(step: Dictionary) -> void:
 			c.free()
 		for k: String in keys:
 			var line := KeyText.new()
-			line.color = UITheme.INK
+			line.paper = true
+			line.color = INK
 			line.font_size = 19
 			line.text = k
 			_keys.add_child(line)

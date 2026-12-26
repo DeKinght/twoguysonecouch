@@ -1,4 +1,4 @@
-"""Rendery do menu głównego i menu pod Esc (assets/ui/menu/render/*.webp): kartony, podkładka z klipsem, przyciski, przedmioty.
+"""Rendery interfejsu (assets/ui/menu/render/*.webp): kartony, podkładka z klipsem, przyciski, przedmioty, notes i kartki szefa.
 Blender jako moduł (pip install bpy numpy pillow), Cycles na procesorze:
     python tools/ui/menu_render.py [nazwa ...]          (bez nazw: wszystko)
 Wszystko powstaje w podwójnej rozdzielczości (S), a 1 jednostka Blendera = 100 pikseli w interfejsie.
@@ -1097,6 +1097,287 @@ def gloves():
     glb("assets/models/sprzet/rekawice.glb")
 
 
+# --- Notes i kartki szefa -------------------------------------------------------------------------
+
+def curl(x, y, z, right, bottom, reach, r=0.26, top=1.75):
+    """Prawy dolny róg kartki odwija się do góry; reach = jak daleko od rogu zaczyna się zgięcie."""
+    d = ((x - (right - reach)) + ((bottom + reach) - y)) / math.sqrt(2) - reach * 0.45
+    if d > 0:
+        ang = min(d / r, top)
+        back = (d - r * math.sin(ang)) / math.sqrt(2)
+        x, y, z = x - back, y + back, z + r * (1 - math.cos(ang))
+    return x, y, z
+
+
+def notepad():
+    """Kołonotatnik 638 × 880 (tyle samo co plastelinowy): kartki, tekturowe plecki, druciana spirala i ołówek w środku."""
+    fresh(120)
+    rng = np.random.default_rng(12)
+    skin, bump = carton_skin(612, 800, rng, None, "", None, 0, [])
+    back = slab("plecki", rounded(6.10, 7.96, 0.16), 0.07, mat("plecki", rough=0.9, spec=0.15, image=skin), 0.012, z=-0.09, uv_size=(6.10, 7.96))
+    back.location.x, back.location.y = 0.03, -0.36
+    top, bottom, half = 3.55, -4.18, 2.98
+    for k in range(5):
+        last = k == 4
+        img, b = paper_skin(half * 200, (top - bottom) * 100, rng, (250, 243, 226) if last else (240, 231, 208))
+        m = mat("kartka%d" % k, rough=0.92, spec=0.15, image=img, bump=(b, 0.006))
+        dx, dy = (0.0, 0.0) if last else (rng.uniform(-0.02, 0.05), rng.uniform(-0.07, -0.01))
+        turn = 0.0 if last else rng.uniform(-0.006, 0.006)
+
+        def place(u, v, x, y, k=k, last=last, dx=dx, dy=dy, turn=turn):
+            y += (top + bottom) / 2
+            z = -0.07 + k * 0.018
+            if last:
+                z += 0.05 * (1 - v) ** 3 + 0.010 * math.sin(u * 6 + 1) * (1 - v)
+                x, y, z = curl(x, y, z, half, bottom, 0.95, 0.34)
+            return x * math.cos(turn) - y * math.sin(turn) + dx, x * math.sin(turn) + y * math.cos(turn) + dy, z
+        grid("kartka%d" % k, half * 2, top - bottom, 150, 190, place, m)
+    dark, wire = mat("dziura", "#2b2019", 0.9), mat("drut", "#4a4d55", 0.28, 1.0)
+    turns, pitch, R, cy = 14, 0.405, 0.35, 3.50
+    x0 = -turns * pitch / 2
+    for i in range(turns):
+        o = slab("otwor", rounded(0.15, 0.15, 0.07), 0.004, dark, 0.001, z=0.012)
+        o.location.x, o.location.y = x0 + (i + 0.5) * pitch - 0.04, cy - 0.335
+    n, k, verts = turns * 40, 12, []
+    for i in range(n + 1):
+        a = i / 40 * math.tau - math.pi / 2                # zaczyna z tyłu na dole
+        c = Vector((x0 + i / 40 * pitch, cy + R * math.cos(a + math.pi), 0.02 + R * math.sin(a)))
+        t = Vector((pitch / math.tau, -R * math.sin(a + math.pi), R * math.cos(a))).normalized()
+        n1 = t.cross(Vector((1, 0, 0))).normalized()
+        n2 = t.cross(n1)
+        verts += [c + (n1 * math.cos(b) + n2 * math.sin(b)) * 0.036 for b in (j * math.tau / k for j in range(k))]
+    mesh("spirala", verts, [(i * k + j, i * k + (j + 1) % k, (i + 1) * k + (j + 1) % k, (i + 1) * k + j) for i in range(n) for j in range(k)], wire, True)
+    # Ołówek przetknięty przez spiralę.
+    paint, bare, lead = mat("lakier", "#f0a92c", 0.35, coat=0.6), mat("drewno", "#dcb27c", 0.8), mat("grafit", "#2c2b30", 0.4)
+    tin, gum = mat("skuwka", "#c9ccd2", 0.3, 1.0), mat("gumka", "#d9766c", 0.8)
+    parts = [lathe("trzon", [(0.13, 0.0), (0.13, 4.35)], paint, 6), lathe("stozek", [(0.128, 4.35), (0.045, 4.78)], bare, 24), lathe("rysik", [(0.045, 4.78), (0.012, 4.95), (0, 4.95)], lead, 16),
+             lathe("skuwka", [(0.135, -0.30), (0.142, -0.27), (0.132, -0.22), (0.142, -0.16), (0.132, -0.10), (0.138, 0.0)], tin, 40), lathe("gumka", [(0, -0.56), (0.09, -0.555), (0.122, -0.52), (0.128, -0.45), (0.128, -0.29)], gum, 40)]
+    for p in parts:
+        p.matrix_world = Matrix.Translation((-2.15, cy + 0.03, 0.05)) @ Matrix.Rotation(math.radians(-0.8), 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "Y") @ Matrix.Rotation(math.radians(12), 4, "Z")
+    studio(6.4 * 0.7, 8.8 * 0.6, 1.0, far=2.0)
+    im = balance(shoot(638 + 60, 880 + 60, (0, 0)), (250, 243, 226))
+    im = shadow(im, drop=(3, 9), blur=11, power=0.55)
+    store("notes", im.resize((round(im.width * 0.6), round(im.height * 0.6)), Image.LANCZOS))
+
+
+NOTE = (440, 330)
+
+
+def note():
+    """Kartka szefa do rozciągania: lekko pofalowany papier z odwiniętym rogiem."""
+    fresh(110)
+    w, h = NOTE
+    rng = np.random.default_rng(31)
+    img, b = paper_skin(w, h, rng, (252, 244, 224))
+    m = mat("papier", rough=0.92, spec=0.15, image=img, bump=(b, 0.006))
+    W, H = w / 100, h / 100
+
+    def place(u, v, x, y):
+        z = 0.05 + 0.018 * math.sin(u * 3.2 + 0.4) * (0.4 + v) + 0.06 * max(0, 0.18 - u) + 0.05 * (1 - v) ** 4
+        return curl(x, y, z, W / 2, -H / 2, 0.62, 0.24)
+    grid("papier", W, H, 200, 150, place, m)
+    studio(W * 0.7, H * 0.9, 1.0, far=2.0)
+    store("notatka", shadow(balance(shoot(w + PAD * 2, h + PAD * 2), (252, 244, 224)), drop=(3, 8), blur=9, power=0.5, touch=0.4))
+
+
+def tape_bit():
+    """Kawałek taśmy: zębate końce, smugi i odblask."""
+    rng = np.random.default_rng(9)
+    w, h, k = 112, 34, 4
+    im = Image.new("L", (w * S * k, h * S * k), 0)
+    u = S * k
+    teeth = 9
+    pts = []
+    for i in range(teeth * 2 + 1):
+        pts.append(((3.2 if i % 2 else 0.4) * u, (2 + (h - 4) * i / (teeth * 2)) * u))
+    pts += [(w * u - x, y) for x, y in reversed(pts)]
+    ImageDraw.Draw(im).polygon(pts, fill=255)
+    m = np.asarray(im.resize((w * S, h * S), Image.LANCZOS), np.float32) / 255
+    W, H = w * S, h * S
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32) / S
+    a = 0.64 + 0.03 * noise(rng, W, H, 60, 5)
+    a += 0.14 * np.exp(-((np.minimum(yy - 2, h - 2 - yy)) / 1.2) ** 2)
+    g = 1 + 0.022 * noise(rng, W, H, 90, 2.2)
+    rgb = np.array([238, 211, 142], np.float32) * g[..., None]
+    shine = np.exp(-((yy - 9 - 0.05 * xx) / 2.6) ** 2) * (0.6 + 0.4 * np.sin(xx * 0.09))
+    rgb += 46 * shine[..., None]
+    out = Image.fromarray(np.dstack([rgb, (a.clip(0, 1) * m * 255)]).clip(0, 255).astype(np.uint8), "RGBA")
+    big = Image.new("RGBA", (W + 16 * S, H + 16 * S))
+    big.paste(out, (8 * S, 8 * S))
+    solid = Image.new("RGBA", big.size)
+    solid.paste(Image.merge("RGBA", (*[Image.new("L", (W, H), 0)] * 3, Image.fromarray((m * 255).astype(np.uint8)))), (8 * S, 8 * S))
+    cast = Image.new("RGBA", big.size, (60, 34, 14, 255))
+    cast.putalpha(ImageChops.offset(solid.getchannel("A"), S, 2 * S).filter(ImageFilter.GaussianBlur(2 * S)).point(lambda v: int(v * 0.30)))
+    store("tasma", Image.alpha_composite(cast, big))
+
+
+def felt(points, width, color, size, seed, dry=0.35):
+    """Pociągnięcie flamastrem po łamanej: nierówny brzeg, smugi wzdłuż ruchu, mocniejszy tusz na końcach."""
+    rng = np.random.default_rng(seed)
+    w, h = size[0] * S, size[1] * S
+    k = 3
+    im = Image.new("L", (w * k, h * k), 0)
+    d = ImageDraw.Draw(im)
+    pts = []
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        n = max(2, int(math.hypot(x1 - x0, y1 - y0)))
+        pts += [(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n) for i in range(n + 1)]
+    for i, (x, y) in enumerate(pts):
+        r = width / 2 * (1 + 0.05 * math.sin(i * 0.11 + seed) + 0.03 * rng.standard_normal()) * S * k
+        d.ellipse((x * S * k - r, y * S * k - r, x * S * k + r, y * S * k + r), fill=255)
+    m = np.asarray(im.resize((w, h), Image.LANCZOS), np.float32) / 255
+    grain = 1 - dry * np.clip(0.35 + 0.5 * noise(rng, w, h, 9 * S, 0.7 * S), 0, 1) * 0.6 - 0.08 * noise(rng, w, h, 0.8 * S, 0.8 * S)
+    a = (m * grain.clip(0, 1) * 255).clip(0, 255)
+    rgb = np.ones((h, w, 3), np.float32) * np.array(color, np.float32)
+    return Image.fromarray(np.dstack([rgb, a]).astype(np.uint8), "RGBA")
+
+
+def marks():
+    """Zakreślacz pod tytułem, kratka narysowana długopisem i zielony ptaszek flamastrem."""
+    store("zakreslacz", felt([(12, 15), (100, 13), (190, 16), (288, 12)], 15, (255, 190, 66), (300, 30), 4, 0.8))
+    box = Image.new("RGBA", (34 * S, 34 * S))
+    for i, line in enumerate(([(6, 7), (28, 5.5)], [(27.5, 4.5), (28.5, 28)], [(29, 27.5), (6.5, 28.5)], [(7, 29), (5.8, 6)])):
+        box = Image.alpha_composite(box, felt(line, 2.3, (52, 40, 58), (34, 34), i + 3, 0.2))
+    store("kratka", box)
+    store("ptaszek", felt([(8, 24), (17, 35), (24, 27), (42, 7)], 6.4, (38, 140, 62), (50, 44), 6, 0.5))
+
+
+def boss():
+    """Szef na zdjęciu: model ważniaka, tylko łysy, w czerwonym krawacie i z cygarem, jak na portrecie w telefonie."""
+    fresh(160)
+    new = glb("assets/characters/wazniak/wazniak.glb")
+    skin, red = mat("lysina", "#eba27f", 0.5, coat=0.15), mat("krawat", "#b3271e", 0.6)
+    for o in list(new):
+        if o.type == "ARMATURE":
+            o.data.pose_position = "REST"
+        elif o.type == "MESH" and not o.data.materials:
+            bpy.data.objects.remove(o)
+            new.remove(o)
+    bpy.context.view_layer.update()
+    for o in new:
+        if o.type != "MESH":
+            continue
+        me = o.data
+        tex = next(n.image for n in me.materials[0].node_tree.nodes if n.type == "TEX_IMAGE" and n.image and n.image.colorspace_settings.name == "sRGB")
+        px = np.empty(len(tex.pixels), np.float32)
+        tex.pixels.foreach_get(px)
+        px = px.reshape(tex.size[1], tex.size[0], 4)
+        uv = me.uv_layers.active.data
+        me.materials.append(skin)
+        me.materials.append(red)
+        real = o.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        at = [real.matrix_world @ v.co for v in real.data.vertices]
+        for p in me.polygons:
+            c = sum((at[v] for v in p.vertices), Vector()) / len(p.vertices)
+            u = sum((uv[l].uv for l in p.loop_indices), Vector((0, 0))) / len(p.loop_indices)
+            q = px[int(u.y % 1 * tex.size[1]) % tex.size[1], int(u.x % 1 * tex.size[0]) % tex.size[0], :3]
+            hair = max(q) < 0.62 and (max(q) - min(q)) < 0.20
+            if hair and (c.z > 1.535 or (c.z > 1.36 and (abs(c.x) > 0.225 or c.y > -0.05))):
+                p.material_index = 1
+            elif abs(c.x) < 0.07 and 0.80 < c.z < 1.12 and c.y < -0.1 and q[1] > q[0] * 1.15:
+                p.material_index = 2
+        for m in me.materials:
+            for n in m.node_tree.nodes:
+                if n.type == "BSDF_PRINCIPLED" and m not in (skin, red):
+                    n.inputs["Roughness"].default_value = 0.55
+                    for l in list(n.inputs["Roughness"].links) + list(n.inputs["Normal"].links):
+                        m.node_tree.links.remove(l)
+        w = o.modifiers.new("zszyj", "WELD")
+        w.merge_threshold = 0.0008
+        d = o.modifiers.new("gesciej", "SUBSURF")
+        d.levels = d.render_levels = 2
+    leaf, ash, ember = mat("cygaro", "#7a4a26", 0.7), mat("popiol", "#b9b3ac", 0.95), mat("zar", "#ff6a1e", 0.6)
+    a, b = Vector((0.055, -0.30, 1.262)), Vector((0.22, -0.47, 1.235))
+    rod(a, b, 0.026, leaf)
+    rod(b - (b - a) * 0.02, b + (b - a) * 0.05, 0.0265, ember)
+    rod(b + (b - a) * 0.04, b + (b - a) * 0.17, 0.025, ash)
+    mid = Vector((0.0, 0.0, 1.385))
+    nt = bpy.context.scene.world.node_tree
+    nt.links.new(next(n for n in nt.nodes if n.type == "SEPXYZ").outputs["Z"], next(n for n in nt.nodes if n.type == "MATH").inputs[0])
+    light(mid + Vector((-1.1, -2.2, 1.0)), 1.1, 50, to=mid)
+    light(mid + Vector((1.6, -1.2, 0.2)), 1.2, 16, "#ffcf9c", to=mid)
+    light(mid + Vector((1.2, 1.3, 0.7)), 0.7, 50, "#cfe0ff", to=mid)
+    man = shoot(260, 260, mid, (0, -1, 0.02), 0.84)
+    n = man.width
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n
+    glow = np.clip(1 - np.hypot(xx - 0.5, yy - 0.42) / 0.75, 0, 1)[..., None]
+    wall = np.array([196, 120, 44], np.float32) * (1 - glow) + np.array([255, 205, 120], np.float32) * glow
+    face = Image.fromarray(np.dstack([wall, np.full((n, n), 255.0)]).astype(np.uint8), "RGBA")
+    return Image.alpha_composite(face, man).convert("RGB")
+
+
+def boss_photo():
+    """Odbitka zdjęcia szefa przypięta spinaczem."""
+    face = boss()
+    fresh(140)
+    w, h = 92, 104
+    paper = mat("odbitka", "#fbf8f0", 0.45, coat=0.3)
+    slab("odbitka", rounded(w / 100, h / 100, 0.02), 0.02, paper, 0.005)
+    grid("zdjecie", 0.78, 0.78, 1, 1, lambda u, v, x, y: (x, y + 0.055, 0.003), mat("zdjecie", rough=0.35, coat=0.4, image=face))
+    wire = steel("#b9c2cf", 0.22)
+    path = []
+
+    def arc(cx, cy, r, a0, a1):
+        path.extend((cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a))) for a in np.linspace(a0, a1, 14))
+    # spinacz: trzy zawinięte pętle
+    path.append((0.075, 0.30))
+    arc(0.0, 0.60, 0.075, 0, 180)
+    arc(-0.005, 0.24, 0.07, 180, 360)
+    arc(0.01, 0.53, 0.055, 0, 180)
+    path.append((-0.045, 0.32))
+    k, verts = 10, []
+    pts = [Matrix.Rotation(math.radians(8), 4, "Z") @ Vector((x - 0.20, y * 0.8 + 0.10, 0.022)) for x, y in path]
+    for i, c in enumerate(pts):
+        t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        n1 = Vector((-t.y, t.x, 0))
+        verts += [c + (n1 * math.cos(b) + Vector((0, 0, 1)) * math.sin(b)) * 0.013 for b in (j * math.tau / k for j in range(k))]
+    mesh("spinacz", verts, [(i * k + j, i * k + (j + 1) % k, (i + 1) * k + (j + 1) % k, (i + 1) * k + j) for i in range(len(pts) - 1) for j in range(k)], wire, True)
+    light((-1.2, 1.6, 2.6), 1.4, 62)
+    light((1.4, -0.6, 2.0), 1.4, 12, "#ffdcb0")
+    store("szef", shadow(shoot(w + 28, h + 38, (0, 0.05)), drop=(1.5, 4), blur=5, power=0.5))
+
+
+def mouse(lit):
+    """Myszka z podświetlonym przyciskiem do podpowiedzi sterowania."""
+    shell, hot, dark = mat("obudowa", "#f4ecdc", 0.4, coat=0.4), mat("przycisk", "#ff9d1f", 0.35, coat=0.5), mat("szczelina", "#3a2f33", 0.7)
+
+    def cap(name, keep, material, lift=0.0):
+        n, k = 360, 90
+        verts, faces = [], []
+        for j in range(k + 1):
+            for i in range(n):
+                a, b = i * math.tau / n, j / k * math.pi / 2
+                verts.append((0.62 * math.cos(b) ** 0.75 * math.cos(a), 0.92 * math.cos(b) ** 0.75 * math.sin(a), 0.44 * math.sin(b) + lift))
+        for j in range(k):
+            for i in range(n):
+                q = (j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i)
+                c = sum((Vector(verts[v]) for v in q), Vector()) / 4
+                if keep(c.x, c.y):
+                    faces.append(q)
+        return mesh(name, verts, faces, material, True)
+    cap("spod", lambda x, y: True, dark, -0.03)
+    cap("tyl", lambda x, y: y < 0.12, shell)
+    cap("lewy", lambda x, y: y > 0.16 and x < -0.025, hot if lit == "lpm" else shell)
+    cap("prawy", lambda x, y: y > 0.16 and x > 0.025, hot if lit == "ppm" else shell)
+    wheel = lathe("kolko", [(0, -0.07), (0.12, -0.07), (0.15, -0.045), (0.15, 0.045), (0.12, 0.07), (0, 0.07)], hot if lit in ("spm", "kolko") else mat("guma", "#5a4c50", 0.6), 40)
+    wheel.rotation_euler = (0, math.pi / 2, 0)
+    wheel.location = (0, 0.50, 0.33)
+    if lit == "ruch":
+        for s in (-1, 1):
+            o = slab("strzalka", [(s * 1.12, 0), (s * 0.84, 0.20 * s), (s * 0.84, -0.20 * s)], 0.10, hot, 0.02, z=0.12)
+
+
+def mice():
+    for key, lit in (("lpm", "lpm"), ("ppm", "ppm"), ("spm", "spm"), ("ruch", "ruch")):
+        fresh(90)
+        mouse(lit)
+        light((-1.6, 2.0, 3.0), 1.6, 120)
+        light((1.8, -1.0, 2.4), 1.6, 26, "#ffdcb0")
+        wide = 2.5 if key == "ruch" else 1.5
+        im = shoot(60 if key == "ruch" else 38, 50, (0, 0), scale=2.3 * (60 / 50 if key == "ruch" else 1))
+        store("mysz_" + key, shadow(im, drop=(0.6, 1.8), blur=2.0, power=0.5, touch=0.3))
+
+
 ITEMS = {
     "kanapa": (couch, {}),
     "rekawice": (gloves, {"key": 1.15}),
@@ -1115,7 +1396,8 @@ ITEMS = {
 
 if __name__ == "__main__":
     jobs = {"karton_" + k: (carton, k) for k in CARTONS}
-    jobs |= {"podkladka": (clipboard,), "klips": (clip,), "etykieta": (button,), "karta": (card,), "klawisz": (key,), "identyfikator": (badge,), "tablica": (plate,), "ikona": (icon,), "rowek": (groove,), "miarka": (tape_measure,), "slad_kubka": (coffee_ring,)}
+    jobs |= {"podkladka": (clipboard,), "klips": (clip,), "etykieta": (button,), "karta": (card,), "klawisz": (key,), "identyfikator": (badge,), "tablica": (plate,), "ikona": (icon,), "rowek": (groove,), "miarka": (tape_measure,), "slad_kubka": (coffee_ring,),
+             "notes": (notepad,), "notatka": (note,), "tasma": (tape_bit,), "flamaster": (marks,), "szef": (boss_photo,), "myszki": (mice,)}
     for name in sys.argv[1:] or [*jobs, *ITEMS]:
         if name in ITEMS:
             item(name, ITEMS[name][0], **ITEMS[name][1])

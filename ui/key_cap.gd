@@ -15,6 +15,7 @@ var text: String = "":
 			text = v
 			_fit()
 var action: String = ""
+var paper: bool = false              ## na kartkach: klawisz i myszka z renderów (RenderBox)
 var _down: float = 0.0
 
 
@@ -53,6 +54,9 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if paper:
+		_draw_render()
+		return
 	if text in MOUSE:
 		_draw_mouse()
 		return
@@ -67,6 +71,18 @@ func _draw() -> void:
 	var fs: int = _font_size()
 	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	draw_string(font, Vector2((size.x - w) * 0.5, face.get_center().y + fs * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+
+
+func _draw_render() -> void:
+	if text in MOUSE:
+		var picture: Texture2D = RenderBox.texture("mysz_" + {"LPM": "lpm", "PPM": "ppm", "mysz": "ruch"}.get(text, "spm"))
+		var full: Vector2 = picture.get_size() * RenderBox.SCALE
+		draw_texture_rect(picture, Rect2((size - full) * 0.5, full), false)
+		return
+	draw_style_box(RenderBox.make("klawisz", Color("fff4dc")), Rect2(0, 2, size.x, size.y - 4.0))
+	var font: Font = UITheme.hud_font(800)
+	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size()).x
+	draw_string(font, Vector2((size.x - w) * 0.5, size.y * 0.5 - 3.0 + _font_size() * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size(), UITheme.MENU_INK)
 
 
 func _draw_mouse() -> void:
