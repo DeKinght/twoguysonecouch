@@ -1194,7 +1194,7 @@ func _on_hat(peer: int, dir: Vector3) -> void:
 		p.gear.lose_hat(dir)
 
 
-## R z pistoletem: tarcza; z kijem: piłeczka, a gdy już leży - dołek.
+## PPM z pistoletem: tarcza; z kijem: piłeczka, a gdy już leży - dołek.
 func _do_alt(who: Player, a: Dictionary) -> void:
 	if who.gear.active_id() == "magnetofon":
 		who.gear.server_next_tape()

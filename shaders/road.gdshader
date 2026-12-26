@@ -56,17 +56,23 @@ void fragment() {
 		c = mix(c, vec3(0.70, 0.42, 0.09) * (0.88 + 0.12 * grain), m.g * worn);
 		c = mix(c, vec3(0.022, 0.023, 0.026), tar * 0.8);
 		rough = mix(0.92, 0.55, max(tar * 0.8, oil * 0.35));
-	} else if (v_slot == 7 || v_slot == 6) {
+	} else if (v_slot == 6) {
+		// Pas chodnika przy krawężniku: ten sam beton i te same fugi co reszta chodnika (SuburbBuilder.C_SIDEWALK
+		// i C_SIDEWALK_JOINT w solid.gdshader), żeby oba pasy były jednym chodnikiem.
+		c = vec3(0.355, 0.355, 0.330) * (0.45 + 1.1 * texture(surfaces, vec3(p / 3.7, 4.0)).r) * (0.86 + 0.28 * noise(p * 0.45));
+		vec2 m = mod(p + vec2(19.0, 5.8), 9.0);                   // miejsce w module (WorldGenerator.ORIGIN, M)
+		vec2 k = floor(m / 1.5 + 0.5);                            // najbliższa fuga (co 1,5 m, bez krawędzi modułu)
+		vec2 far = 4.5 - abs(m - 4.5);                            // od krawędzi modułu: fuga biegnie w poprzek chodnika
+		vec2 on = (1.0 - smoothstep(0.025, 0.025 + max(px, 0.002), abs(m - k * 1.5))) * step(0.5, k) * step(k, vec2(5.5)) * step(far.yx, vec2(1.1));
+		c *= 1.0 - 0.285 * max(on.x, on.y);
+	} else if (v_slot == 7) {
 		vec3 t = texture(surfaces, vec3(p / 2.6, 4.0)).rgb;
-		c = (v_slot == 7 ? vec3(0.34, 0.34, 0.33) : vec3(0.27, 0.27, 0.265)) * (0.35 + 1.3 * t.r) * (0.84 + 0.3 * noise(p * 0.7));
-		float u = v_slot == 7 ? UV2.x : (p.x + p.y);
-		float len = v_slot == 7 ? 1.0 : 0.75;
-		float j = abs(fract(u / len + 0.5) - 0.5) * len;
+		c = vec3(0.34, 0.34, 0.33) * (0.35 + 1.3 * t.r) * (0.84 + 0.3 * noise(p * 0.7));
+		float u = UV2.x;
+		float j = abs(fract(u + 0.5) - 0.5);
 		float w = max(fwidth(u), 0.003);
-		if (v_slot == 7) {
-			c *= 0.90 + 0.2 * hash(vec2(floor(u), 3.0));
-			c *= 1.0 - 0.55 * (1.0 - smoothstep(0.006, 0.006 + w, j)) * (1.0 - smoothstep(0.02, 0.09, w));
-		}
+		c *= 0.90 + 0.2 * hash(vec2(floor(u), 3.0));
+		c *= 1.0 - 0.55 * (1.0 - smoothstep(0.006, 0.006 + w, j)) * (1.0 - smoothstep(0.02, 0.09, w));
 	} else {
 		c = v_slot == 52 ? vec3(0.012) : vec3(0.085, 0.088, 0.092) * (0.75 + 0.5 * noise(p * 14.0));
 		rough = 0.45;

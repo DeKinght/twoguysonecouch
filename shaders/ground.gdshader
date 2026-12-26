@@ -34,7 +34,7 @@ void fragment() {
 		c = mix(shore, c, smoothstep(0.34, 0.39, h));
 		c *= 1.0 - 0.35 * smoothstep(0.39, 0.34, h) * smoothstep(0.29, 0.34, h);   // ciemny rant darni
 	}
-	vec3 stone = vec3(0.34, 0.335, 0.32) * (0.45 + 1.1 * texture(surfaces, vec3(p / 3.7, 4.0)).r) * (0.86 + 0.28 * n);
+	vec3 stone = vec3(0.355, 0.355, 0.330) * (0.45 + 1.1 * texture(surfaces, vec3(p / 3.7, 4.0)).r) * (0.86 + 0.28 * texture(noise_map, p * 0.45 / 128.0).r);   // jak chodnik
 	ALBEDO = mix(c, stone, COLOR.r);
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.25;

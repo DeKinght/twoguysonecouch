@@ -109,6 +109,15 @@ func _ready() -> void:
 		var o: Vector3 = e._dir3(e._outward_dirs(gen._module_at(mid))[0])
 		await _shot(cam, dir, "%d_rzeka_%d" % [world_seed, n], mid - o * 13.0 + Vector3(2, 3.0, 0), mid + o * 6.0)
 		n += 1
+	n = 0
+	for l: Dictionary in e.landmarks:   # z ulicy 45 m w głębi miasta i z bliska
+		var o := Vector2(l["face"])
+		var at := Vector3(l["at"].x, l["y"], l["at"].y)
+		var tall: float = 20.0 if l["kind"] == "turbina" else 8.0
+		var road: Vector3 = at + Vector3(o.x, 0, o.y) * (e._out_dist(l["at"]) + 45.0)
+		await _shot(cam, dir, "%d_widok_%d_%s_ulica" % [world_seed, n, l["kind"]], Vector3(road.x, gen.ground_y(road) + 1.8, road.z), at + Vector3(0, tall, 0))
+		await _shot(cam, dir, "%d_widok_%d_%s_blisko" % [world_seed, n, l["kind"]], at + Vector3(o.x, 0, o.y) * (tall * 4.0 + 8.0) + Vector3(o.y, 0, -o.x) * 12.0 + Vector3(0, tall * 1.2, 0), at + Vector3(0, tall * 0.8, 0))
+		n += 1
 	# Narożnik i całość z góry.
 	var r: Rect2 = gen._city_rect()
 	var cc := Vector3(r.get_center().x, 0, r.get_center().y)

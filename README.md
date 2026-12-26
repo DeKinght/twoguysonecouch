@@ -29,7 +29,7 @@ ui/hud_compass.gd         Kompas u góry: ikonki Siedziby, odbioru, dostawy i bu
 ```
 
 ## Sterowanie
-WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, R (trzymaj) + mysz obracanie trzymanej rzeczy (kółko: przechył), PPM (przytrzymaj i puść, trzymając mebel) rzut, kółko myszy odległość, 1/2 sprzęt z kieszeni, G wyrzuć sprzęt, F popchnij kumpla, X padnij, H (trzymaj) koło emotek, T odbierz telefon, Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran.
+WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, PPM (trzymaj) + mysz obracanie trzymanej rzeczy (kółko: przechył), R (przytrzymaj i puść, trzymając mebel) rzut, kółko myszy odległość, 1/2 sprzęt z kieszeni, G wyrzuć sprzęt, F popchnij kumpla, X padnij, H (trzymaj) koło emotek, T odbierz telefon, Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran.
 
 Auto: E patrząc na drzwi kabiny = wsiądź (kierowca po lewej, pasażer po prawej), E patrząc na tył paki = otwórz/zamknij
 (otwarte drzwi robią za rampę). W aucie: W gaz, S hamulec / wsteczny,
@@ -166,6 +166,8 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
 - Czy przy wejściach do domów nie ma stopni do przeskakiwania: `tools/preview/house_step_check.tscn`. Podjazd dodaje `door_ramp` w `tools/buildings/missions.py`.
 - Czy ładunek przeżywa jazdę: `godot --headless --path . --fixed-fps 60 res://tools/preview/cargo_check.tscn` (uruchom po zmianach w kolizjach auta albo rzeczy).
 - Czy przez każde drzwi w domach ze zleceń da się wejść: `tools/preview/house_door_check.tscn` (uruchom po zmianie mebli, okien albo drzwi).
+- Czy wczytywanie nie rozłącza kolegi (połączenie po IP): `tools/preview/net_silence_check.tscn -- host|join <port>`, dwa procesy naraz
+  (uruchom po zmianach w `net.gd`; czas ciszy, po którym gracz wypada, to `SILENCE_MIN` / `SILENCE_MAX`).
 - Dojście do towaru w sklepie sprawdza `tools/preview/shop_reach_check.tscn` (uruchom po przestawieniu mebli).
 
 - Pierwsze zlecenie nowej firmy prowadzi karteczka `ui/hud_guide.gd` (krok wynika ze stanu gry, po rozliczeniu znika).
@@ -299,11 +301,11 @@ o każdej porze, byle nie w trakcie zlecenia. Po 3 zleceniach (`JOBS_PER_DAY`) n
 - Test dwóch graczy: `tools/preview/loan_check.tscn -- host|join <port>`.
 
 ## Rzut, numery, combo i zakłady szefa
-- **Obracanie** (`grabber.gd`, `turn_torque`): przytrzymaj R i ruszaj myszą, kółko przechyla na bok. Rzecz trzyma potem ustawienie
-  i obraca się razem z graczem; do pierwszego R wisi luźno na chwycie. Siła jest ograniczona, we dwóch idzie szybciej.
-- **Celowanie**: w zamachu widać tor (`throw_arc.gd`), zielony = trafi na pakę. Puszczenie PPM (albo obu
-  przycisków naraz) rzuca, puszczenie na chwilę samego LPM odwołuje zamach. Gdy kumpel bierze zamach, drugi trzymający widzi podpowiedź. Rzut męczy zależnie od masy.
-- **Rzut** (`grabber.gd` -> `grabbable.gd`): trzymając mebel przytrzymaj PPM (0,8 s do pełnego zamachu) i puść.
+- **Obracanie** (`grabber.gd`, `turn_torque`): przytrzymaj PPM i ruszaj myszą, kółko przechyla na bok. Rzecz trzyma potem ustawienie
+  i obraca się razem z graczem; do pierwszego obrotu wisi luźno na chwycie. Siła jest ograniczona, we dwóch idzie szybciej.
+- **Celowanie**: w zamachu widać tor (`throw_arc.gd`), zielony = trafi na pakę. Puszczenie R (albo R i LPM
+  naraz) rzuca, puszczenie na chwilę samego LPM odwołuje zamach. Gdy kumpel bierze zamach, drugi trzymający widzi podpowiedź. Rzut męczy zależnie od masy.
+- **Rzut** (`grabber.gd` -> `grabbable.gd`): trzymając mebel przytrzymaj R (0,8 s do pełnego zamachu) i puść.
   12 kg leci ok. 10 m, 60 kg samemu ok. 2 m; gdy obaj puszczą w odstępie 0,5 s (1,2 s, jeśli drugi już się zamachuje), siły się sumują (60 kg: ok. 7 m).
   Celowy rzut niszczy meble słabiej niż wypadek (próg ×2, szkoda ×0,35 przez 4 s).
 - **Numery** (`scripts/jobs/stunt_watch.gd`, tylko host liczy): kosz na pakę, daleki rzut, podanie kumplowi, zrzut z góry,
@@ -464,6 +466,7 @@ w Pythonie, na wspólnym shaderze z budynkami.
 - Pliki: `street.py` ulica, `garden.py` / `yard.py` ogrody i place, `plants.py` rośliny, `port.py` suwnica i nabrzeże, `ships.py` statki,
   `roads.py` kafle ulic, estakada, tunel, zapory, płoty i bramy zakładów; `rim.py` furtka, żerdzie, zamknięty tunel i punkty orientacyjne; `kit.py` / `details.py` wspólne klocki.
 - Kafle ulic (9 x 9 m): lico krawężnika `K` = 3,3 m od osi, żółta linia 2,7 m, rzeczy na chodniku w pasie `CityDecor.BAND`, piesi 5,3 m.
+  Pas chodnika na kaflu (do 4,5 m) i pas obok (`SuburbBuilder.build_sidewalks`) mają ten sam beton i fugi: kolor zmienia się w obu miejscach naraz.
   Materiał `shaders/road.gdshader`: pasy z `road_marks.png`, szum i pęknięcia z `road_noise.png` (obie tekstury robi `build.py`).
 - Bryły z `WorldGenerator._merge_box` i estakada: `shaders/solid.gdshader`, alfa koloru = faktura (1 beton, 0.5 asfalt, 0.25 gładkie).
 - Daleki las: kartki przodem do kamery (`shaders/far_tree.gdshader`). Atlas po zmianie drzew: `tools/preview/tree_impostors.tscn -- <plik.png>`,
@@ -587,11 +590,14 @@ zbiorczych siatek - jedna na kwadrat 72 m (`WorldGenerator._merge_box`).
 - **Las** (`_forest_density`, `_build_forest`): gęstość 0..1 z szumu (`_stands`), więc rośnie skupiskami z polanami, gęściej za ogrodami
   i pasem za estakadą. Trzy pasy (`FOREST_BELTS`): do 52 m prawdziwe drzewa z podszytem i krzewami na skraju, dalej kartki, coraz rzadsze
   i większe. Iglaste wyżej, liściaste w dolinach (`_conifer`). Ta sama gęstość barwi ściółkę.
+- **Punkty orientacyjne** (`_plan_landmarks`): na każdej stronie świata co innego - latarnia morska na cyplu nad portem, turbiny za estakadą,
+  na wzgórzach wiatrak, góralska wioska albo gospodarstwo z polem. Stoją na przedłużeniu ulic, na wyrównanym wzniesieniu, z polaną od strony miasta.
+  Śmigła obraca `_Rotor`; piasty w `HUBS` muszą zgadzać się z `tools/decor/rim.py`.
 - **Granica mapy** (`build_rim`, na samym końcu budowy): obchód obwodu co 25 cm, na wolnych kawałkach staje zapora pasująca do miejsca:
   płotek z furtką przy domach, siatka i betonowe bariery pod estakadą, żerdzie z krzewami i głazami na łące, próg z głazów w rzece.
   Niewidzialna ściana (`WorldGenerator._build_bounds`) jest 30 cm za nią. Trawa 3D rośnie jeszcze dwa moduły dalej (`CityGrass.RIM`).
   Losowanie jest osobne, więc zmiany na krawędzi nie przestawiają miasta z tego samego ziarna.
-- Test: `edge_check.tscn -- 1-25` (estakady, drogi, zapory na granicy; bez okna), zdjęcia: `edge_view.tscn -- <katalog> <ziarno>`.
+- Test: `edge_check.tscn -- 1-25` (estakady, drogi, zapory na granicy, punkty orientacyjne; bez okna), zdjęcia: `edge_view.tscn -- <katalog> <ziarno>`.
   Las, filary i dodatki za miastem omijają się nawzajem (siatka zajętości 3 m).
 - Domy jednorodzinne: ścieżka z płyt do drzwi i podjazd do bramy garażowej - położenie drzwi i bramy
   z `BuildingCatalog` (`open`), czasem auto na podjeździe. Port: kontenerowiec (`tools/decor/ships.py`) przy nabrzeżu,

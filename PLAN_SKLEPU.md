@@ -19,7 +19,7 @@ Stan: wszystkie rzeczy i dwie kieszenie działają, **sklepem jest cały pokój 
 - Zabawki: tanie i bez wpływu na zarobek.
 
 ## Zasady wspólne
-1. Każdy gracz ma **2 kieszenie na sprzęt** (klawisze 1 i 2), jedna rzecz na slot. Klawisz wyjmuje rzecz do ręki, drugie wciśnięcie chowa. Inni widzą ją dopiero po wyjęciu. LPM używa, PPM rzuca, R robi drugą czynność. Duże rzeczy (wózek, trampolina, dmuchawa) nosi się w rękach jak meble (E rozkłada) i jadą na pace.
+1. Każdy gracz ma **2 kieszenie na sprzęt** (klawisze 1 i 2), jedna rzecz na slot. Klawisz wyjmuje rzecz do ręki, drugie wciśnięcie chowa. Inni widzą ją dopiero po wyjęciu. LPM używa, R rzuca, PPM robi drugą czynność. Duże rzeczy (wózek, trampolina, dmuchawa) nosi się w rękach jak meble (E rozkłada) i jadą na pace.
 2. Kupuje się z konta firmy w sklepie w Siedzibie.
 3. Sprzęt można upuścić, podać i rzucić kumplowi. Zostawiony u klienta przepada (jednorazowy) albo wraca za 20% ceny (stały).
 4. **Każde ułatwienie ma cenę inną niż pieniądze**: czas, hałas, miejsce na pace albo ryzyko. Nic nie jest wyłącznie lepsze.

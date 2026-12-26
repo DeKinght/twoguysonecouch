@@ -7,9 +7,9 @@ signal changed
 
 const PATH: String = "user://settings.cfg"
 
-## Zmiana domyślnych klawiszy: zapis ze starszą wersją nie przywraca starych (akcja -> dawny klawisz).
-const KEYS_VERSION: int = 2
-const MOVED_KEYS: Dictionary = {"shove": "key:66", "flop": "key:71"}
+## Zmiana domyślnych klawiszy: zapis ze starszą wersją nie przywraca starych (akcja -> [dawny klawisz, wersja ze zmianą]).
+const KEYS_VERSION: int = 3
+const MOVED_KEYS: Dictionary = {"shove": ["key:66", 2], "flop": ["key:71", 2], "throw": ["mouse:2", 3], "rotate": ["key:82", 3]}
 
 ## Akcje do przypisania w ustawieniach: [nazwa akcji, opis].
 const ACTIONS: Array = [
@@ -31,11 +31,17 @@ const ACTIONS: Array = [
 	["flop", "Padnij (ragdoll)"],
 	["fork_up", "Widły w górę (wózek widłowy)"],
 	["fork_down", "Widły w dół (wózek widłowy)"],
+	["radio", "Radio w aucie: następna stacja"],
+	["lean", "Wychyl się z okna auta (pasażer)"],
 	["notes", "Notes ze zleceniem"],
 	["emote", "Emotki (trzymaj - koło)"],
 	["phone", "Odbierz telefon służbowy"],
 	["torch", "Latarka"],
 ]
+
+## W aucie nie ma czym rzucać ani czego obracać, więc te akcje mogą mieć te same klawisze.
+const CAR_ACTIONS: Array[String] = ["radio", "lean"]
+const HAND_ACTIONS: Array[String] = ["throw", "rotate"]
 
 const KEY_NAMES: Dictionary = {
 	"Space": "Spacja",
@@ -389,7 +395,8 @@ func rebind(action: String, event: InputEvent) -> void:
 		return
 	for entry: Array in ACTIONS:
 		var other: String = entry[0]
-		if other != action and InputMap.action_has_event(other, clean):
+		var apart: bool = (action in CAR_ACTIONS and other in HAND_ACTIONS) or (action in HAND_ACTIONS and other in CAR_ACTIONS)
+		if other != action and not apart and InputMap.action_has_event(other, clean):
 			InputMap.action_erase_event(other, clean)
 	InputMap.action_erase_events(action)
 	InputMap.action_add_event(action, clean)
@@ -503,7 +510,8 @@ func _load() -> void:
 		var action: String = entry[0]
 		if not cfg.has_section_key("input", action):
 			continue
-		if int(cfg.get_value("input", "version", 1)) < KEYS_VERSION and str(cfg.get_value("input", action)) == MOVED_KEYS.get(action, ""):
+		var moved: Array = MOVED_KEYS.get(action, ["", 0])
+		if int(cfg.get_value("input", "version", 1)) < int(moved[1]) and str(cfg.get_value("input", action)) == moved[0]:
 			continue
 		var events: Array[InputEvent] = []
 		for s: String in str(cfg.get_value("input", action)).split(",", false):

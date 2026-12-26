@@ -82,7 +82,7 @@ func _refresh_hints(van: Van, driver: bool) -> void:
 		if van.has_method("send_fork_input"):
 			entries.append(["%s %s" % [Settings.event_text("fork_up"), Settings.event_text("fork_down")], "widły"])
 	else:
-		entries.append([Settings.event_text("throw"), "wychyl się"])
+		entries.append([Settings.event_text("lean"), "wychyl się"])
 		entries.append([Settings.event_text("grab"), "rzuć ulotką"])
 		entries.append([Settings.event_text("jump"), "na pakę"])
 	entries.append([Settings.event_text("interact"), "łap" if van.crew != null and van.crew.leaning(player.seat) else "wysiądź"])
