@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://mssc8lgl7g2f"
-path="res://.godot/imported/influ_b.png-62f4c39b886ca105f8fff612f7331be8.ctex"
+path.bptc="res://.godot/imported/influ_b.png-62f4c39b886ca105f8fff612f7331be8.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/looks/influ_b.png"
-dest_files=["res://.godot/imported/influ_b.png-62f4c39b886ca105f8fff612f7331be8.ctex"]
+dest_files=["res://.godot/imported/influ_b.png-62f4c39b886ca105f8fff612f7331be8.bptc.ctex"]
 
 [params]
 
