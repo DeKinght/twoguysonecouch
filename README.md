@@ -572,6 +572,11 @@ zbiorczych siatek - jedna na kwadrat 72 m (`WorldGenerator._merge_box`).
 - Estakada to jedna ciągła bryła wyciągnięta wzdłuż trasy (bez szczelin), jedna na każdy odcinek obwodnicy (min. 8 modułów):
   narożnik miasta objeżdża łukiem okręgu R 52 m (filary tylko poza ulicami), na końcach odbija o 28° łukiem
   R ~185 m; teren przed portalem tunelu jest podcięty (wykop), więc jezdnia dochodzi równo do portalu.
+  Gdy trasy dwóch odcinków zeszłyby się bliżej niż 20 m, łączą się w jedną (`_join_decks`), a trasa dookoła całego miasta
+  zamyka się w pętlę. Ekran akustyczny na końcach opada do bariery (`SCREEN_TAPER`).
+- Wysokość za miastem: `_height` to wzór, z którego raz powstaje siatka terenu, a `_surface` to wysokość narysowanej siatki.
+  Wszystko, co stoi na terenie, bierze `_surface` - inaczej tonie albo wisi. Drogi za zaporą to wstęgi na siatce (`_ribbon`).
+- Test: `edge_check.tscn -- 1-25` (estakady, drogi; bez okna), zdjęcia: `edge_view.tscn -- <katalog> <ziarno>`.
   Las, filary i dodatki za miastem omijają się nawzajem (siatka zajętości 3 m).
 - Domy jednorodzinne: ścieżka z płyt do drzwi i podjazd do bramy garażowej - położenie drzwi i bramy
   z `BuildingCatalog` (`open`), czasem auto na podjeździe. Port: kontenerowiec (`tools/decor/ships.py`) przy nabrzeżu,
