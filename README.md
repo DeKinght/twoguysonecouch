@@ -302,7 +302,9 @@ W trakcie zlecenia do 3 razy dzwoni ktoś z fuchą. **T** odbiera (dowolny gracz
   `call_check -- <port> host|join` (dwa procesy), zdjęcia: `call_view -- <katalog> <port>`.
 - **Telefon ma zawsze ten sam kształt i wielkość** (`HudPhone.SIZE`). Zmienia się tylko ekran, a za długi tekst dostaje mniejszą
   czcionkę (`_fit`). W trakcie fuchy pieszo wystaje do połowy, w aucie stoi nad prędkościomierzem. Drga krótko co 2,6 s.
-- **Kartki szefa** (`ui/boss_note.gd`): wspólny papier zakładów i przewodnika. Test wszystkich ekranów, kartek i kroków:
+- **Notes ze zleceniem** (`ui/notebook.gd`) ma dwa wyglądy do wyboru w ustawieniach (`SKINS`): papierowy (render) i plastelinowy
+  (`assets/ui/notebook.png`, nie usuwać). Kolejny wygląd = wiersz w `SKINS` i nazwa w `Settings.NOTEBOOK_NAMES`.
+- **Kartki szefa** (`ui/boss_note.gd`): wspólny papier zakładów i przewodnika, z renderów (`menu_render.py notatka szef tasma flamaster`). Test wszystkich ekranów, kartek i kroków:
   `hud_check -- <port>`, szybkie zdjęcia bez 3D: `hud_view -- <katalog> <tlo.png> [kartki|telefon]` z `--fixed-fps 60`.
 
 ## Dni, kredyt i bank (`scripts/core/company.gd`, `ui/computer/bank_app.gd`, `ui/loan_screen.gd`)

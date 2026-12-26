@@ -28,7 +28,7 @@ func _ready() -> void:
 	_combo = ComboBar.new()
 	add_child(_combo)
 	_card = BossNote.new("Zakłady szefa")
-	_card.width = 426.0
+	_card.width = 430.0
 	add_child(_card)
 	_rows = _card.body
 	_card.visible = false
@@ -62,12 +62,12 @@ func _process(delta: float) -> void:
 		if _refresh <= 0.0:
 			_refresh = 0.25
 			_fill_card()
-		var spot := Vector2(28.0, size.y * 0.5)
+		var spot := Vector2(40.0, size.y * 0.5)
 		if guide != null and guide.visible:          # pierwsze zlecenie: pod przewodnikiem, a przy otwartym notesie obok notesu
-			spot.y = guide.position.y + guide.size.y + 34.0
+			spot.y = guide.position.y + guide.size.y + 48.0
 			if notebook != null and notebook.is_open():
-				spot = Vector2(notebook.right() + 34.0, 60.0)
-		_card.position = Vector2(lerpf(-_card.size.x - 40.0, spot.x, ease(_slide, 0.35)), minf(spot.y, size.y - _card.size.y - 20.0))
+				spot = Vector2(notebook.right() + 56.0, 74.0)
+		_card.position = Vector2(lerpf(-_card.size.x - 60.0, spot.x, ease(_slide, 0.35)), minf(spot.y, size.y - _card.size.y - 20.0))
 
 
 func _fill_card() -> void:
@@ -98,11 +98,11 @@ func _fill_card() -> void:
 	foot.add_theme_constant_override("separation", 8)
 	_rows.add_child(foot)
 	_card.text("Każdy", 19, BossNote.SOFT, foot)
-	foot.add_child(BossNote.chip("+%d zł" % pay, UITheme.HUD_YELLOW, 19))
+	foot.add_child(BossNote.tag("+%d zł" % pay, Color("ffc552"), 19))
 	var l: Label = _card.text("Komplet", 19, BossNote.DONE if all else BossNote.SOFT, foot)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	foot.add_child(BossNote.chip("+%d zł" % (roundi(pay * DareCatalog.ALL_PAY / DareCatalog.PAY / 10.0) * 10), UITheme.HUD_GREEN if all else UITheme.HUD_YELLOW, 19))
+	foot.add_child(BossNote.tag("+%d zł" % (roundi(pay * DareCatalog.ALL_PAY / DareCatalog.PAY / 10.0) * 10), Color("93d27e") if all else Color("ffc552"), 19))
 	UITheme.ignore_mouse(_card)
 	_card.reset_size()
 
@@ -115,7 +115,7 @@ func _row(id: String, ok: bool) -> void:
 	_rows.add_child(row)
 	row.add_child(BossNote.Check.new(ok))
 	var d: Dictionary = DareCatalog.info(id)
-	var l: Label = _card.text(d["text"], 21, BossNote.DONE if ok else UITheme.INK, row)
+	var l: Label = _card.text(d["text"], 21, BossNote.DONE if ok else BossNote.INK, row)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

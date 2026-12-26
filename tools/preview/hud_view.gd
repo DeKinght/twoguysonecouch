@@ -28,9 +28,9 @@ func _ready() -> void:
 	if a.size() > 1:
 		back.texture = ImageTexture.create_from_image(Image.load_from_file(a[1]))
 	root.add_child(back)
-	var session := JobSession.new()
+	var session := FakeJob.new()
 	session.name = "Job"
-	session.setup(JobBoard.generate(3)[0], null, [])
+	session.job = {}                                 # prawdziwe JobBoard.generate wczytuje wszystkie domy (ponad minutę)
 	var watch := StuntWatch.new()
 	watch.name = "Stunts"
 	watch.setup(session.job, 1)
@@ -45,7 +45,7 @@ func _ready() -> void:
 	guide = HudGuide.new()
 	root.add_child(guide)
 	guide.set_process(false)
-	guide.position.y = 313.0
+	guide.position.y = 130.0
 	stunts = HudStunts.new()
 	stunts.guide = guide
 	root.add_child(stunts)
@@ -100,6 +100,14 @@ func _together(watch: StuntWatch) -> void:
 	watch.dares.assign(["far", "one_trip", "tidy"])
 	watch.done = {"far": true}
 	notes._open = true
+	notes.set_process(false)
+	notes._slide = 1.0
+	notes.position.x = Notebook.MARGIN.x
+	notes.visible = true
+	for n: Array in [["Kanapa pomarańczowa", 1, 1, 0], ["Krzesło", 4, 2, 0], ["Lodówka z magnesami", 1, 0, 1], ["Paproć Zdzisława", 1, 0, 0], ["Telewizor kineskopowy", 1, 0, 0]]:
+		var struck: bool = n[2] == n[1]
+		notes._rows.append({"name": n[0], "total": n[1], "delivered": n[3], "placed": n[2], "destroyed": 0, "struck": struck, "red": false, "progress": 1.0 if struck else 0.0})
+	notes.queue_redraw()
 	guide.show_step({"no": 5, "head": "Jedźcie pod nowy adres", "why": "Najpierw zamknijcie pakę. Drogę pokazuje zielona ikona na pasku u góry.", "icon": "compass_delivery"})
 	guide._wait = 999.0
 	guide.set_process(true)
@@ -110,6 +118,16 @@ func _together(watch: StuntWatch) -> void:
 	calls.progressed.emit()
 	await _frames(90)
 	await _shot("razem")
+	Settings.notebook_skin = 1                         # plastelinowy, bez zapisywania
+	notes._dress()
+	for i in 9:
+		notes._rows.append({"name": "Karton nr %d" % (i + 1), "total": 1, "delivered": 0, "placed": 0, "destroyed": 0, "struck": false, "red": false, "progress": 0.0})
+	await _frames(5)
+	await _shot("razem_plastelina")
+	Settings.notebook_skin = 0
+	notes._dress()
+	await _frames(5)
+	await _shot("razem_dluga")
 
 
 func _calls() -> void:
@@ -145,7 +163,16 @@ func _frames(n: int) -> void:
 
 
 func _shot(shot_name: String) -> void:
+	var sums: Array[String] = ["+60 zł", "+120 zł"]     # udawane zlecenie nic nie płaci
+	for l: Node in stunts.find_children("*", "Label", true, false):
+		if (l as Label).text == "+0 zł":
+			(l as Label).text = sums.pop_front()
 	print("%6.1f s  %s" % [Time.get_ticks_msec() / 1000.0, shot_name])
 	for i in 2:
 		await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(dir.path_join(shot_name + ".png"))
+
+
+class FakeJob extends JobSession:
+	func _ready() -> void:
+		add_to_group("job")
