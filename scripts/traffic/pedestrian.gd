@@ -188,6 +188,7 @@ var _v: Dictionary = VARIANTS[0]
 var side: float = 0.3
 var vel: Vector3 = Vector3.ZERO
 var unseen: float = 0.0
+var awaited: bool = false      ## idzie w konkretne miejsce (świadek włamania): nie znika po drodze, choć nikt go nie widzi
 
 # Trasa (host): idziemy z node_a do node_b, potem do node_c (wybrany zawczasu - płynny skręt).
 var node_a: int = -1
@@ -917,14 +918,7 @@ func _follow_path(g: SidewalkGraph, speed: float) -> Vector3:
 		var s: float = clampf((p - a).dot(dir), 0.0, length)
 		var remain: float = length - s
 		if remain < 0.4:
-			if state == WALK and g.curb.has(node_b) and node_c >= 0 and g.is_crossing(node_b, node_c):
-				_wait_at_zebra(g)
-				return Vector3.ZERO
-			if state == CROSS and g.curb.has(node_b):
-				manager.zebra_leave(self)
-				_set_state(WALK)
-			_advance()
-			return vel
+			return _reached(g)
 		var look: float = 0.9
 		if absf(_detour) > 0.01 and absf(_cur_lat - side - _pass - _detour) > 0.35:
 			look = 0.4  # schodzimy w bok przed przeszkodą - ostrzej, żeby nie ściąć jej rogu
@@ -944,7 +938,22 @@ func _follow_path(g: SidewalkGraph, speed: float) -> Vector3:
 	carrot += cdir.cross(Vector3.UP) * lat
 	var to: Vector3 = carrot - p
 	to.y = 0.0
-	return to.normalized() * speed if to.length() > 0.05 else Vector3.ZERO
+	if to.length() > 0.05:
+		return to.normalized() * speed
+	# Ciasny róg: stoi dokładnie w punkcie, do którego idzie, więc bez tego nie ruszyłby się już nigdy.
+	return _reached(g) if node_a >= 0 and node_c >= 0 else Vector3.ZERO
+
+
+## Doszedł do node_b: czeka przy pasach albo bierze następny odcinek.
+func _reached(g: SidewalkGraph) -> Vector3:
+	if state == WALK and g.curb.has(node_b) and node_c >= 0 and g.is_crossing(node_b, node_c):
+		_wait_at_zebra(g)
+		return Vector3.ZERO
+	if state == CROSS and g.curb.has(node_b):
+		manager.zebra_leave(self)
+		_set_state(WALK)
+	_advance()
+	return vel
 
 
 func _advance() -> void:
@@ -1576,6 +1585,8 @@ func knock(base: Vector3, impulse: Vector3, hit_height: float) -> void:
 	_drop_cane(base)
 	if _case != null:
 		_case.drop(base)
+	if _phone != null:
+		_phone.drop(base)
 	ragdoll.start(base.limit_length(12.0), impulse.limit_length(8.0), facing(), hit_height)
 
 
@@ -1735,6 +1746,8 @@ func _finish_getup() -> void:
 	_return_cane()
 	if _case != null:
 		_case.take_back()
+	if _phone != null:
+		_phone.take_back()
 	_clip = ""
 	_play(CLIP_IDLE, 0.15)
 	anim.speed_scale = 1.0

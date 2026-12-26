@@ -341,13 +341,15 @@ func _build_rivals_page() -> Control:
 func _refresh_rivals() -> void:
 	if _rivals_list == null:
 		return
-	var key: String = str([Company.rivals, Company.money, Company.jobs_done, Company.war_log, Company.hired_thief, Company.hired_crew])
+	var key: String = str([Company.rivals, Company.money, Company.jobs_done, Company.rank(), Company.war_log, Company.hired_thief, Company.hired_crew])
 	if key == _rivals_key:
 		return
 	_rivals_key = key
 	for c in _rivals_list.get_children():
 		c.queue_free()
 	_rivals_list.add_child(mlabel("konto firmy: %s" % ComputerScreen._money(Company.money), 18, AMBER))
+	if not Company.is_open("rule:sabotage"):
+		_rivals_list.add_child(mlabel("// robimy tylko dla znanych firm: %s" % Company.lock_text("rule:sabotage").to_lower(), 18, RED))
 	for info: Dictionary in RivalCatalog.RIVALS:
 		_rivals_list.add_child(_build_rival(info))
 	_rivals_list.add_child(mlabel("// CO SIĘ DZIAŁO", 19, GREEN))
@@ -488,8 +490,8 @@ func _build_contract(job: Dictionary) -> Control:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(note)
 	info.add_child(mlabel("zamówienie: %s    śpi: %s" % [job["prize"]["text"], ", ".join((HeistCatalog.target(job)["owners"] as Array).map(func(o: Dictionary) -> String: return o["name"]))], 17, GREEN_DIM))
-	info.add_child(mlabel("szacowany łup: ~%s    prowizja zleceniodawcy: %s" % [
-			ComputerScreen._money(job["value"]), ComputerScreen._money(job["fee"])], 17, GREEN_DIM))
+	info.add_child(mlabel("szacowany łup: ~%s    prowizja zleceniodawcy: %s    do świtu: %d min" % [
+			ComputerScreen._money(job["value"]), ComputerScreen._money(job["fee"]), roundi(HeistCatalog.night_time(job) / 60.0)], 17, GREEN_DIM))
 	var tools := HBoxContainer.new()
 	tools.add_theme_constant_override("separation", 8)
 	info.add_child(tools)

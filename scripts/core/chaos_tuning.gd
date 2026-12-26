@@ -335,6 +335,12 @@ func _build_panel() -> void:
 		DisplayServer.clipboard_set(copy_text())
 		_status.text = "Skopiowano %d zmian" % values.size())
 	buttons.add_child(copy)
+	var up := Button.new()                       # tylko host: do sprawdzania progresji bez grania 40 zleceń
+	up.text = "+1 ranga"
+	up.pressed.connect(func() -> void:
+		Company.server_next_rank()
+		_status.text = "Ranga %d (nowe budynki rano)" % Company.rank() if multiplayer.is_server() else "Rangę zmienia host")
+	buttons.add_child(up)
 	_status = Label.new()
 	_status.add_theme_color_override("font_color", UITheme.MUTED)
 	_status.add_theme_font_size_override("font_size", 14)

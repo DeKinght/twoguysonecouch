@@ -3,7 +3,8 @@ extends Node3D
 ## Telefon influ (Pedestrian, "phone" w VARIANTS). Kosmetyczny, u każdego gracza liczony z jego kopii pieszego.
 ##
 ## Zawsze w prawej dłoni (przy rozmowie - w tej, która jest bliżej ucha). Gest "film": ręka wyciągnięta przed siebie,
-## ekran do twarzy, obiektyw na ekipę. Bez gestu zaczyna nagrywać sama, gdy tylko na chwilę stanie (wants_to_film).
+## ekran do twarzy, obiektyw na ekipę. Bez gestu zaczyna nagrywać sama, gdy tylko na chwilę stanie (wants_to_film), i wtedy
+## co jakiś czas błyska lampą (selfie). Przewróconej telefon wypada z ręki (drop), po wstaniu wraca (take_back).
 ##
 ## Początek układu = środek telefonu, góra +Y, ekran +Z.
 
@@ -12,6 +13,8 @@ const CASES: Array[Color] = [Color("f06a9b"), Color("f4efe8"), Color("1c1a1e"), 
 const STILL: float = 0.9             ## po tylu sekundach stania wyciąga telefon [s]
 const FADE_END: float = 45.0
 const CURL: float = 0.72             ## jak mocno palce obejmują telefon
+const SHOT: float = 2.6              ## co ile robi zdjęcie [s]
+const SHOT_TIME: float = 0.13
 
 static var _meshes: Dictionary = {}
 
@@ -20,6 +23,9 @@ var _arms: Array = []
 var _still: float = 0.0
 var _was := Vector3.INF
 var _side: int = 0
+var _shot_t: float = 0.0
+var _flash: MeshInstance3D
+var _dropped: RigidBody3D
 
 
 static func attach(to: Pedestrian) -> SelfiePhone:
@@ -32,6 +38,11 @@ static func attach(to: Pedestrian) -> SelfiePhone:
 	mi.scale = Vector3.ONE * to.size
 	mi.visibility_range_end = FADE_END
 	p.add_child(mi)
+	p._flash = MeshInstance3D.new()
+	p._flash.mesh = _flash_mesh()
+	p._flash.visible = false
+	p._flash.visibility_range_end = FADE_END
+	p.add_child(p._flash)
 	for side: String in ["Right", "Left"]:
 		p._arms.append(Briefcase._arm(to.skeleton, side))
 	to.add_child(p)
@@ -71,6 +82,49 @@ func pose(dt: float) -> void:
 		var x: Vector3 = Vector3.UP.cross(z).normalized()
 		held = held.interpolate_with(Transform3D(Basis(x, z.cross(x), z), at), smoothstep(0.0, 1.0, k))
 	global_transform = held
+	_shot_t = _shot_t + dt if k > 0.95 and ped.gesture == "" else 0.0
+	var lit: float = fmod(_shot_t, SHOT) - (SHOT - SHOT_TIME)
+	_flash.visible = lit > 0.0
+	if lit > 0.0:
+		_flash.position = Vector3(SIZE.x * 0.24, SIZE.y * 0.45, -SIZE.z) * ped.size
+		_flash.scale = Vector3.ONE * ped.size * sin(lit / SHOT_TIME * PI)
+
+
+# --- Wypadanie z ręki ---------------------------------------------------------------------------------------------
+
+func _exit_tree() -> void:
+	take_back()
+
+
+## Przewrócona (Pedestrian): telefon leci swoją drogą. Tylko na pokaz, u każdego gracza osobno.
+func drop(push: Vector3) -> void:
+	if not visible:
+		return
+	take_back()
+	visible = false
+	var body := RigidBody3D.new()
+	body.name = "PhoneDrop"
+	body.collision_layer = 0
+	body.collision_mask = 1
+	body.mass = 0.3
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = SIZE * ped.size
+	cs.shape = box
+	body.add_child(cs)
+	body.add_child(get_child(0).duplicate())
+	ped.get_parent().add_child(body)
+	body.global_transform = global_transform.orthonormalized()
+	body.linear_velocity = push.limit_length(5.0) * 0.7 + Vector3.UP * 2.2
+	body.angular_velocity = Vector3(randf_range(-9, 9), randf_range(-6, 6), randf_range(-9, 9))
+	_dropped = body
+
+
+func take_back() -> void:
+	if is_instance_valid(_dropped):
+		_dropped.queue_free()
+	_dropped = null
+
 
 
 ## Etui, obiektyw i świecący ekran w jednej siatce (kolory w wierzchołkach), wspólnej dla etui w tym kolorze.
@@ -111,3 +165,29 @@ static func _mesh_for(shell: Color) -> ArrayMesh:
 	mesh = lit.commit(mesh)
 	_meshes[id] = mesh
 	return mesh
+
+
+static func _flash_mesh() -> Mesh:
+	if not _meshes.has("flash"):
+		var q := QuadMesh.new()
+		q.size = Vector2(0.55, 0.55)
+		var g := Gradient.new()
+		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.35), Color(1, 1, 1, 0)])
+		g.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
+		var tex := GradientTexture2D.new()
+		tex.gradient = g
+		tex.width = 64
+		tex.height = 64
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(1.0, 0.5)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.billboard_keep_scale = true
+		m.albedo_texture = tex
+		q.material = m
+		_meshes["flash"] = q
+	return _meshes["flash"]

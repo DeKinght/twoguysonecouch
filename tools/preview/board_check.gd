@@ -10,6 +10,8 @@ func _ready() -> void:
 	Company.save_path = "user://test_board.cfg"
 	DirAccess.remove_absolute(Company.save_path)
 	Company.load_save()  # w pamięci jest jeszcze slot gracza
+	Company.career = false  # bez rang: sprawdzamy zasady, nie progresję (ta ma progress_check)
+	Company._roll_shop()
 	_days()
 	await _market()
 	print("KONIEC, błędów: ", bad)

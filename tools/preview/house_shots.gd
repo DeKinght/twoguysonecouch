@@ -4,6 +4,7 @@ extends Node3D
 ## Argumenty wykonują się po kolei: uzyj= przed zdjęciem uruchamia mechanikę i czeka podany czas gry (bez rysowania).
 
 func _ready() -> void:
+	TestCompany.open()
 	var args: Array = Array(OS.get_cmdline_user_args())
 	var out: String = args.pop_front()
 	var which: String = args.pop_front()

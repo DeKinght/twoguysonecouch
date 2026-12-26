@@ -103,7 +103,7 @@ func _input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	_wait -= delta
-	var can: bool = Company.creative and player.vehicle == null and not player.is_down() and not player.cuffed and player.gear.couch == null
+	var can: bool = Company.creative and player.vehicle == null and player.minigame == null and not player.is_down() and not player.cuffed and player.gear.couch == null
 	if not can:
 		if active():
 			stop()

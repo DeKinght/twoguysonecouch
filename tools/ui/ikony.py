@@ -163,6 +163,13 @@ save("free_roam", "#5cb8e0", "#2f7ca3", "#a2e0fa",
      f("M10 91 h108 v4 c0 7-5 11-11 11 h-86 c-6 0-11-4-11-11 Z", "#4a4f5c") + line("M24 101 h12 M50 101 h12 M76 101 h12 M100 101 h6", "#ffe9a8", 3) + VAN,
      spark(100, 26, 6) + spark(113, 40, 3.5))
 
+# Kronika: księga firmy z gwiazdą i zakładką.
+save("chronicle", "#a36bbd", "#5c3370", "#d3a2ea",
+     p("M34 26 h54 a8 8 0 0 1 8 8 v64 h-56 a9 9 0 0 1-9-9 v-60 Z", "#8a5429") + f("M36 28.500 h7 v59 h-9.500 v-56 Z", "#6b3d1b")
+     + p("M40 98 a7.500 7.500 0 0 1 0-15 h56 v15 Z", CREAM, 4) + line("M44 88.500 h50 M44 93 h50", SHADE, 2)
+     + p(star(69, 54, 20, 0.52), GOLD, 4.5) + p("M78 80 h11 v25 l-5.500-5 l-5.500 5 Z", "#db4240", 3.6) + shine("M50 34 h32", 3.2, 0.7),
+     spark(106, 30, 6) + spark(22, 34, 4.5) + spark(107, 82, 4.5))
+
 # --- Garderoba (ui/outfit_screen.gd): zakładki z częściami postaci ---
 OUT = os.path.join(os.path.dirname(__file__), "../../assets/ui/garderoba")
 PEACH, BLUSH, HAIR, HAIR2 = "#ffc39c", "#f28f74", "#5a3324", "#7d4a33"

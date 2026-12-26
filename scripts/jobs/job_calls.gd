@@ -101,6 +101,8 @@ func _physics_process(delta: float) -> void:
 # --- Dzwonienie (host) --------------------------------------------------------------------------
 
 func _ring_any() -> void:
+	if Company.is_learning():
+		return      # pierwsze zlecenie kariery: spokój, prowadzi przewodnik
 	var s: JobSession = _session()
 	if _count >= MOST or s.time_left < LAST_MINUTES or s.delivered_count >= s.total_count or s.notice() != "":
 		return

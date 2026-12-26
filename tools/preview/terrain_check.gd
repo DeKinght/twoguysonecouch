@@ -7,6 +7,7 @@ var bad: int = 0
 
 
 func _ready() -> void:
+	TestCompany.open()
 	var args: Array = Array(OS.get_cmdline_user_args())
 	if not args.is_empty() and args[0] == "foto":
 		await _photos(args[1], int(args[2]), args.slice(3))

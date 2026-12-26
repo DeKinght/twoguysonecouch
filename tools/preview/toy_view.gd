@@ -3,6 +3,7 @@ extends Node3D
 ## xvfb-run godot --path . --windowed --resolution 480x360 res://tools/preview/toy_view.tscn -- <katalog> <dom>:<rodzaj>[,<rodzaj>] ...
 
 func _ready() -> void:
+	TestCompany.open()
 	var args: Array = Array(OS.get_cmdline_user_args())
 	var out: String = args.pop_front()
 	DirAccess.make_dir_recursive_absolute(out)

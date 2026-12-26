@@ -155,6 +155,8 @@ func _ready() -> void:
 	Company.changed.connect(_check_bankrupt)  # też stan z zapisu i od hosta
 	Company.day_started.connect(func(paid: int) -> void: _loan_screen("night", paid))
 	Company.loan_paid_off.connect(func() -> void: _loan_screen("won"))
+	Company.ranked_up.connect(_on_ranked_up)
+	Company.deed_done.connect(_on_deed)
 	super()
 	_check_bankrupt.call_deferred()
 	var gear: GearWorld = GearWorld.of(get_tree())
@@ -170,6 +172,51 @@ func _ready() -> void:
 func _check_bankrupt() -> void:
 	if Company.bankrupt and is_inside_tree() and get_tree().get_first_node_in_group("loan_screen") == null:
 		_loan_screen("bankrupt")
+
+
+## Awans: kartka od szefa, ale dopiero gdy gracz zamknie podsumowanie i pisma. Kolejny awans w tym czasie dokłada się do niej.
+var _promotion: Array = []
+
+
+func _on_ranked_up(from: int, to: int, bonus: int) -> void:
+	var waiting: bool = not _promotion.is_empty()
+	_promotion = [mini(from, _promotion[0]), to, bonus + int(_promotion[2])] if waiting else [from, to, bonus]
+	if not waiting:
+		_show_cards()
+
+
+## Wyczyn: osobna kartka, po awansie.
+var _deeds: Array[String] = []
+
+
+func _on_deed(id: String) -> void:
+	_deeds.append(id)
+	if _deeds.size() == 1:
+		_show_cards()
+
+
+## Gracz ma coś otwartego albo gra w minigierkę - kartka od szefa poczeka.
+func _busy() -> bool:
+	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	return Settings.menu_open or (me != null and me.minigame != null) \
+			or ["summary", "loan_screen", "rank_screen"].any(func(g: String) -> bool: return get_tree().get_first_node_in_group(g) != null)
+
+
+func _show_cards() -> void:
+	while is_inside_tree() and _busy():
+		await get_tree().create_timer(0.3).timeout
+	if not is_inside_tree() or (_promotion.is_empty() and _deeds.is_empty()):
+		return
+	var screen := RankScreen.new()
+	if _promotion.is_empty():
+		screen.deeds = _deeds.duplicate()
+		_deeds.clear()
+	else:
+		screen.from = _promotion[0]
+		screen.to = _promotion[1]
+		screen.bonus = _promotion[2]
+		_promotion = []
+	add_child(screen)
 
 
 func _loan_screen(kind: String, paid: int = 0) -> void:
@@ -786,7 +833,8 @@ func _start_session(pc: JobComputer, job: Dictionary) -> void:
 	# Numery i zakłady szefa ("World/Job/Stunts").
 	var stunts := StuntWatch.new()
 	stunts.name = "Stunts"
-	stunts.setup(job, pc.crew_size)
+	if not Company.is_learning():        # na pierwszym zleceniu wystarczy przewodnik
+		stunts.setup(job, pc.crew_size)
 	session.add_child(stunts)
 	# Ekipa konkurencji, która może podjechać podbierać meble ("World/Job/Rivals").
 	if not job.get("scrap", false):

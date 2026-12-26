@@ -21,6 +21,8 @@ func _run() -> void:
 	Company.save_path = "user://test_staff_%s.cfg" % a[0]
 	DirAccess.remove_absolute(Company.save_path)
 	Company.load_save()  # w pamięci jest jeszcze slot gracza
+	Company.career = false  # bez rang: sprawdzamy zasady, nie progresję (ta ma progress_check)
+	Company._roll_shop()
 	if host:
 		Net.host_game(int(a[1]))
 		await _until(func() -> bool: return multiplayer.get_peers().size() > 0, 30.0)
@@ -53,7 +55,8 @@ func _run() -> void:
 	await _sec(1.0)
 	_check("drzwi otwarte u obu, obrót %.0f st." % rad_to_deg(door.rotation.y), door.is_open)
 	_walk(me)
-	_check("otwarte: razem %d pól, da się dojść do obu piętrówek, palet i szafki" % _floor.size(), _near(Vector3(8.0, Y, 5.8)) and _near(Vector3(8.0, Y, 7.2)) and _near(Vector3(6.6, Y, 6.8)) and _near(Vector3(6.2, Y, 5.6)))
+	# przed pierwszą piętrówką stoi perkusja z wiader (minigierka), do łóżka podchodzi się obok niej
+	_check("otwarte: razem %d pól, da się dojść do obu piętrówek, palet i szafki" % _floor.size(), _near(Vector3(8.0, Y, 6.6)) and _near(Vector3(8.0, Y, 7.2)) and _near(Vector3(6.6, Y, 6.8)) and _near(Vector3(6.2, Y, 5.6)))
 	if not host:  # przejście pieszo
 		Input.action_press("move_forward")
 		await _sec(1.6)

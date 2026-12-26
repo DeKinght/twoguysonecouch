@@ -8,6 +8,7 @@ var level: Node
 
 
 func _ready() -> void:
+	TestCompany.open()
 	_run.call_deferred()
 
 

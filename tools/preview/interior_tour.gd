@@ -4,6 +4,7 @@ extends Node3D
 ## Wynik: <dom>_<nr>.png, a na wyjściu wymiary, lampy i liczba miejsc na rzeczy.
 
 func _ready() -> void:
+	TestCompany.open()
 	var args: Array = Array(OS.get_cmdline_user_args())
 	var out: String = args.pop_front()
 	DirAccess.make_dir_recursive_absolute(out)

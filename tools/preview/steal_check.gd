@@ -23,6 +23,8 @@ func _ready() -> void:
 	Company.save_path = "user://test_steal.cfg"
 	DirAccess.remove_absolute(Company.save_path)
 	Company.load_save()
+	Company.career = false  # bez rang: sprawdzamy zasady, nie progresję (ta ma progress_check)
+	Company._roll_shop()
 	gen = WorldGenerator.new()
 	gen.name = "World"
 	gen.free_roam = true

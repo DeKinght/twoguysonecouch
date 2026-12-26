@@ -62,10 +62,13 @@ const NAMES_JANUSZ: Array[String] = ["Pan Prezes", "Wiesław Brutto", "Krzysztof
 		"Waldek Import-Eksport", "Mirosław VAT", "Jurek Przetarg", "Edward Koszty", "Dyrektor Zenon",
 		"Leszek Umowa-Zlecenie", "Kazimierz Nadgodzina", "Ryszard Zaliczka", "Pan Prezes Romek", "Roman Januszex"]
 ## Influ (różowe futerko, szpilki, okulary na włosach) - żyje ze współprac i kodów rabatowych, mąż trzyma lampę.
-const NAMES_INFLU: Array[String] = ["Klaudia Glow", "Nikola Zasięg", "Sandra od Unboxingu", "Wiki Hashtag", "Oliwia Współpraca",
-		"Pati Rolka", "Amelka Storki", "Roksana Kod Rabatowy", "Dżesika Filtr", "Angelika Live", "Vanessa Barter",
-		"Weronika Przed i Po", "Julka z Relacji", "Karina Link w Bio", "Natalia Reklama", "Ola Obserwuj", "Marcela Algorytm",
-		"Lena Dzwoneczek", "Sara Złota Godzina", "Blanka Unfollow"]
+const NAMES_INFLU: Array[String] = ["Klaudia Glow", "Nikola Zasięg", "Sandra od Unboxingu", "Wiki Hashtag",
+		"Oliwia Współpraca", "Pati Rolka", "Amelka Storki", "Roksana Kod Rabatowy", "Dżesika Filtr", "Angelika Live",
+		"Vanessa Barter", "Weronika Przed i Po", "Julka z Relacji", "Karina Link w Bio", "Natalia Reklama", "Ola Obserwuj",
+		"Marcela Algorytm", "Lena Dzwoneczek", "Sara Złota Godzina", "Blanka Unfollow", "Dżasta", "Andżela", "Dżesika",
+		"Pati", "Sandra", "Nikola", "Dżasta Official", "Andżela Glow", "Dżesika Bez Filtra", "Pati Kod Rabatowy",
+		"Sandra Lajfstajl", "Nikola od Rolek", "Andżelika Szept Luksusu", "Roksana Rozdanie", "Wanessa Paznokieć",
+		"Oliwka Relacja", "Klaudia Złota Godzina", "Dżesika Współpraca", "Majka z Malediwów", "Dżasta Prawie Milion"]
 
 ## Charaktery klientów:
 ##   name, short (opis na karcie), plus / minus (zaleta i wada na karcie), anger (jak szybko się

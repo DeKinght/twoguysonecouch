@@ -5,6 +5,7 @@ extends Control
 ## nowych zleceń).
 
 signal activated
+signal refused                       ## kliknięcie w zamkniętą aplikację (kłódka)
 
 const W: float = 136.0
 const TILE: float = 86.0
@@ -12,6 +13,8 @@ const TILE: float = 86.0
 var info: Dictionary
 var badge: String = ""
 var badge_color: Color = UITheme.DANGER
+var lock: String = ""                ## np. "Od rangi 4": aplikacja jeszcze zamknięta
+var _padlock: TextureRect
 var _hover: float = 0.0
 var _tile: Control
 
@@ -36,7 +39,7 @@ func _gui_input(event: InputEvent) -> void:
 		else:
 			_tile.create_tween().tween_property(_tile, "scale", Vector2.ONE * (1.0 + 0.06 * _hover), 0.1)
 			if Rect2(Vector2.ZERO, size).has_point(event.position):
-				activated.emit()
+				(activated if lock == "" else refused).emit()
 		accept_event()
 
 
@@ -61,6 +64,33 @@ func _draw() -> void:
 	draw_string_outline(font, pos + Vector2(0, 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.55))
 	draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, UITheme.INK)
 	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+	if lock != "":
+		var at := Vector2(0.0, TILE + 55.0)
+		draw_string_outline(font, at, lock, HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, 5, UITheme.INK)
+		draw_string(font, at, lock, HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, UITheme.TAPE)
+
+
+## Zamknięta aplikacja: przygaszony kafelek z kłódką i od kiedy będzie ("" = otwarta).
+func set_lock(text: String) -> void:
+	if lock == text and (text == "") == (_padlock == null):
+		return
+	lock = text
+	tooltip_text = "Otwórz: %s" % info.get("title", "") if text == "" else text
+	_tile.modulate = Color.WHITE if text == "" else Color(0.42, 0.4, 0.48)
+	if text != "" and _padlock == null:
+		_padlock = TextureRect.new()
+		_padlock.texture = load("res://assets/ui/workshop/icon_lock.png")
+		_padlock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_padlock.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_padlock.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_padlock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_padlock.size = Vector2(52, 52)
+		_padlock.position = Vector2((W - 52.0) * 0.5, 8.0 + (TILE - 52.0) * 0.5)
+		add_child(_padlock)
+	elif text == "" and _padlock != null:
+		_padlock.queue_free()
+		_padlock = null
+	queue_redraw()
 
 
 ## Odznaka w prawym górnym rogu kafelka ("" = brak).

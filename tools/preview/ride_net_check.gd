@@ -8,6 +8,7 @@ var host: bool
 
 
 func _ready() -> void:
+	TestCompany.open()
 	_run.call_deferred()
 
 

@@ -1289,7 +1289,7 @@ func _pick_line(key: String) -> String:
 	var pool: Array = own.get(key, [])
 	var voiced: Array = ClientLines.voice_lines(variant, key, mood)
 	var common: Array = ClientLines.COMMON.get(key, [])
-	# Kto ma dużo swoich kwestii (babcia, szef, taryfiarz, turysta, Janusz), mówi nimi częściej niż wspólnymi.
+	# Kto ma dużo swoich kwestii (babcia, szef, taryfiarz, turysta, Janusz, influencerka), mówi nimi częściej niż wspólnymi.
 	var voiced_chance: float = VOICED[clampi(variant, 0, VOICED.size() - 1)]
 	if not voiced.is_empty() and (pool.is_empty() or _rng.randf() < voiced_chance):
 		pool = voiced

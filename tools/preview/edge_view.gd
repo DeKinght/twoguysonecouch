@@ -8,6 +8,7 @@ const NAMES: Array = ["port", "obwodnica", "wzgorza"]
 
 
 func _ready() -> void:
+	TestCompany.open()
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var dir: String = args[0]
 	var world_seed: int = int(args[1])

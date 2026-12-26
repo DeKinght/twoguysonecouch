@@ -30,9 +30,9 @@ const DECOR: Array = [
 	[MEBLE, "lodowka_retro", Vector3(8.72, 0, 13.66), N, 1.0, true],
 	[MEBLE, "mikrofala_retro", Vector3(8.72, 1.72, 13.72), N, 0.95, false],
 	[NEW, "trash_bin", Vector3(9.22, 0, 13.84), N, 0.42, true],
-	[DIR, "stol_szpula", Vector3(8.72, 0, 12.66), 0.5, 1.0, SPOOL],
-	[DIR, "siedzisko", Vector3(8.02, 0, 12.4), 0.3, 1.0, true],
-	[DIR, "siedzisko", Vector3(8.05, 0, 13.0), -0.5, 0.96, true],
+	[DIR, "stol_szpula", Vector3(8.3, 0, 12.72), 0.5, 1.0, SPOOL],
+	[DIR, "siedzisko", Vector3(5.4, 0, 12.26), 0.1, 1.0, true],
+	[DIR, "siedzisko", Vector3(5.34, 0, 9.9), -0.1, 0.96, true],
 	[DIR, "kanapa_weteran", Vector3(5.54, 0, 11.02), W, 1.0, SOFA],
 	[NEW, "water_cooler", Vector3(8.1, 0, 9.9), S, 1.25, true],
 	[NEW, "plant_fern", Vector3(5.95, 0, 13.82), N, 0.42, true],
@@ -56,11 +56,10 @@ const DECOR: Array = [
 	[DIR, "nocna_skrzynka", Vector3(5.32, 0, 5.54), W, 1.0, true],
 	[MEBLE, "szafka_bhp", Vector3(5.56, 0, 4.98), S, 1.0, true],
 	[DIR, "polka_na_buty", Vector3(6.72, 0, 4.87), S, 1.0, true],
-	[DIR, "kosz_prania", Vector3(7.85, 0, 5.05), 0.3, 1.0, true],
+	[DIR, "kosz_prania", Vector3(8.17, 0, 5.0), 0.3, 1.0, true],
 	[DIR, "dywan", Vector3(7.2, 0, 6.75), W, 1.0, false],
 	[DIR, "wiadro_przeciek", Vector3(6.02, 0, 8.72), 0.4, 1.0, true],
-	[MEBLE, "gitara", Vector3(5.38, 0, 8.95), 2.4, 1.0, true],
-	[DIR, "lotki", Vector3(5.8, 1.72, 9.27), N, 1.0, false],
+	[DIR, "lotki", Vector3(5.85, 1.72, 9.27), N, 1.1, false],   # tarcza do gry: DartsGame
 	[DIR, "tab_drzemka", Vector3(9.05, 2.0, 9.27), N, 0.9, false],
 	[DIR, "plakat_urlop", Vector3(9.39, 1.82, 5.2), E, 1.0, false],
 	[DIR, "plakat_chrapanie", Vector3(9.39, 1.82, 6.1), E, 1.0, false],
@@ -81,6 +80,8 @@ const POSTERS: Array = [
 	[1, Vector3(8.35, 2.2, 9.275), N, 0.8, 1.5],
 	[4, Vector3(8.98, 2.35, 14.075), N, 0.74, -1.0],
 ]
+## Minigierki: [nazwa węzła, miejsce, obrót].
+const GAMES: Array = [["Rzutki", Vector3(5.85, 0, 9.27), N], ["Zespol", Vector3(7.5, 0, 6.6), S], ["Reka", Vector3(8.3, 0, 12.72), S]]
 ## Ciepłe światło lampek: [miejsce, zasięg, moc].
 const GLOW: Array = [[Vector3(7.2, 2.7, 12.0), 4.5, 0.7], [Vector3(7.2, 2.6, 7.0), 4.5, 0.8]]
 
@@ -90,6 +91,9 @@ func _ready() -> void:
 	furnish(DECOR)
 	hang(POSTERS)
 	_door()
+	var games: Dictionary = {"Rzutki": DartsGame, "Zespol": BandGame, "Reka": ArmGame}
+	for g: Array in GAMES:
+		add_game(games[g[0]].new(), g)
 	for b: Array in BEDS:
 		var bed := Bed.new()
 		bed.position = b[0]

@@ -29,6 +29,7 @@ const MISSING_MAX: int = 3
 const MAX_BLUFFS: int = 2
 
 const LINES: Dictionary = {
+	"morning": ["Budzik... Już szósta?", "Wstajemy! Kawa, gimnastyka i... co tu tak pusto?", "Zbyszek, wyłącz to! Zbyszek?"],
 	"stir": ["mmm... Zbyszek, przestań...", "...jeszcze pięć minut...", "...kto przestawił szafę...", "...nie, ja nie zamawiałam kanapy...", "...mrrr... kotleciki..."],
 	"wake": ["Kto tam?!", "Co to było?!", "Halo?! Jest tam kto?", "Znowu ten kot?", "Zbyszek, to ty?!"],
 	"look": ["Pokaż się, i tak cię słyszę!", "Mam kapeć i nie zawaham się go użyć!", "Tylko nie po świeżo mytej podłodze!", "Jak to mysz, to bardzo duża..."],
@@ -63,6 +64,7 @@ var bluffs: int = 0
 var used: Dictionary = {}
 var missing: Dictionary = {}
 var called: bool = false
+var up: bool = false                  ## świt: już nie wraca do łóżka
 var _walk := NavWalker.new()
 var _think: float = 0.0
 var _seen: Dictionary = {}
@@ -234,7 +236,7 @@ func hear(at: Vector3, loud: float, why: String) -> float:
 		if not pd.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
 			k *= 0.62
 	if sleeping():
-		k *= 0.8
+		k *= lerpf(0.8, 1.1, session.late())      # nad ranem śpi lżej
 	var got: float = loud * k * GAIN
 	if got <= 0.004:
 		return 0.0
@@ -352,6 +354,18 @@ func _wake(pd: Pedestrian) -> void:
 	_walk.go_to(pd, _where, 1.35)
 
 
+## Świt: budzik postawił go na nogi i już się nie położy. Kto śpi w waszym busie, śpi dalej.
+func server_morning() -> void:
+	var pd: Pedestrian = ped()
+	if pd == null or state == WAIT or bed != null and is_instance_valid(bed) and session._is_ours(bed.global_position):
+		return
+	up = true
+	if sleeping():
+		_where = session.nav.random_point(true)
+		_wake(pd)
+		say("morning")
+
+
 ## Idzie do hałasu, rozgląda się, zagląda w jeszcze jedno miejsce i wraca.
 func _do_look(pd: Pedestrian) -> void:
 	_walk.open_doors(pd)
@@ -374,7 +388,7 @@ func _do_look(pd: Pedestrian) -> void:
 		_look_step = 8
 		say("nothing")
 		alert = 0.18
-		_go(BACK if bed != null else PATROL)
+		_go(BACK if bed != null and not up else PATROL)
 
 
 ## Stróż: chodzi od punktu do punktu.
@@ -521,8 +535,8 @@ func on_talk(who: Pedestrian, pl: Player, what: String) -> void:
 		who.gesture = ""
 		alert = 0.05
 		_seen.clear()
-		_go(BACK if bed != null else PATROL)
-		session.alert_all("%s łyka wymówkę i wraca do łóżka!" % info["name"], "CartoonGreen")
+		_go(BACK if bed != null and not up else PATROL)
+		session.alert_all("%s łyka wymówkę!" % info["name"], "CartoonGreen")
 	else:
 		say("doubt")
 		_scream(who)
@@ -635,6 +649,9 @@ func _do_call(pd: Pedestrian) -> void:
 
 func _do_back(pd: Pedestrian) -> void:
 	_walk.open_doors(pd)
+	if up:
+		_go(PATROL)
+		return
 	if _miss_something(pd):
 		return
 	if bed == null or not is_instance_valid(bed) or bed._destroyed or (_homes.has(bed) and bed.global_position.distance_to(_homes[bed]) > 1.5):

@@ -756,6 +756,11 @@ func _fill_row(row: PartRow, item: Dictionary, selected: bool) -> void:
 			row.right = "seryjne"
 		elif Company.owns(cat_id, lvl):
 			row.right = "kupione"
+		elif not Company.is_open(ProgressCatalog.part(cat_id, lvl)) or Company.deed_text(cat_id, lvl) != "":
+			var lock: String = Company.lock_text(ProgressCatalog.part(cat_id, lvl)).to_lower()       # ranga albo wyczyn, szczegóły w opisie
+			row.right = lock if lock != "" else "za wyczyn"
+			row.locked = true
+			row.tag = Color("d9cbb2")
 		else:
 			row.right = ComputerScreen._money(int(info["price"]))
 			row.locked = UpgradeCatalog.category(cat_id)["tiered"] and not Company.owns(cat_id, lvl - 1)

@@ -17,7 +17,7 @@ func _run() -> void:
 	reparent(get_tree().root)
 	get_tree().current_scene = null
 	get_viewport().disable_3d = true                    # wczytywanie czeka na narysowane klatki, a hala rysuje się programowo kilka sekund
-	Company.save_path = "user://tuning_view.cfg"
+	TestCompany.open()
 	Net.host_game(int(a[1]))
 	Net.level_scene = "res://scenes/levels/hq.tscn"
 	Net.start_game()

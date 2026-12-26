@@ -25,6 +25,7 @@ var hq: Node3D
 
 
 func _ready() -> void:
+	TestCompany.open()
 	hq = (load("res://scenes/levels/hq.tscn") as PackedScene).instantiate()
 	add_child(hq)
 	for i in 300:

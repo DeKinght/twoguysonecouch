@@ -15,7 +15,7 @@ func _run() -> void:
 	reparent(get_tree().root)
 	get_tree().current_scene = null
 	get_window().size = Vector2i(1920, 1080)
-	Company.save_path = "user://tuning_check.cfg"
+	TestCompany.open()
 	Net.host_game(int(OS.get_cmdline_user_args()[0]))
 	Net.level_scene = "res://scenes/levels/hq.tscn"
 	Net.start_game()

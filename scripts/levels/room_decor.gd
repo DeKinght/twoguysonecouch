@@ -172,6 +172,14 @@ func gadgets(list: Array) -> void:
 		add_child(g)
 
 
+## Minigierka z tabeli [nazwa węzła, miejsce, obrót]; stała nazwa = ta sama ścieżka RPC u wszystkich.
+func add_game(game: MiniGame, row: Array) -> void:
+	game.name = row[0]
+	game.position = row[1]
+	game.rotation.y = row[2]
+	add_child(game)
+
+
 func tell(method: StringName, args: Array) -> void:
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		callv(method, args)

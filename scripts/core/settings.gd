@@ -95,6 +95,8 @@ var look: Dictionary = WorkerLook.DEFAULT.duplicate()
 
 ## Ostatnio grany slot zapisu (Company.SLOTS albo Company.CREATIVE).
 var save_slot: int = 0
+## Najwyższa ranga, jaką miała którakolwiek firma tego gracza - następna dochodzi do niej szybciej (Company, "stare znajomości").
+var best_rank: int = 1
 
 ## Otwarte menu pauzy - gracz nie steruje postacią.
 var menu_open: bool = false
@@ -388,6 +390,12 @@ func set_save_slot(value: int) -> void:
 		_save()
 
 
+func set_best_rank(value: int) -> void:
+	if value > best_rank:
+		best_rank = value
+		_save()
+
+
 func set_look(value: Dictionary) -> void:
 	look = WorkerLook.clean(value)
 	_save()
@@ -491,6 +499,7 @@ func _save() -> void:
 	cfg.set_value("game", "notebook_skin", notebook_skin)
 	cfg.set_value("player", "look", look)
 	cfg.set_value("player", "save_slot", save_slot)
+	cfg.set_value("player", "best_rank", best_rank)
 	cfg.set_value("input", "version", KEYS_VERSION)
 	for entry: Array in ACTIONS:
 		var action: String = entry[0]
@@ -518,6 +527,7 @@ func _load() -> void:
 	traffic_level = clampi(int(cfg.get_value("game", "traffic_level", 2)), 0, TRAFFIC_OPTIONS.size() - 1)
 	notebook_skin = clampi(int(cfg.get_value("game", "notebook_skin", 0)), 0, NOTEBOOK_NAMES.size() - 1)
 	save_slot = int(cfg.get_value("player", "save_slot", 0))
+	best_rank = clampi(int(cfg.get_value("player", "best_rank", 1)), 1, ProgressCatalog.MAX_RANK)
 	look = WorkerLook.clean(cfg.get_value("player", "look", {}))
 	for entry: Array in ACTIONS:
 		var action: String = entry[0]
