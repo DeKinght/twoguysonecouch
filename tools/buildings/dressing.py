@@ -325,7 +325,7 @@ def fabryka(d):
     s.put(K.poster, 1.4, 1.4, 2.4, 6.8, must=False, img=8); e.put(K.poster, 1.2, 1.2, 2.2, 3.4, must=False, img=9); s.put(K.poster, 1.0, 1.0, 2.6, 2.4, must=False, img=8); s.put(K.wall_clock, .8, .8, 3.9, 4.5, must=False, rim="@bl_czarna", at=(2, 58))
     toy_on(n, "syrena_fab", rope_pull, .16, 1.2, 1.2, 3.1, .14, (.3, 1.3, .35), None, .10, must=False); toy_on(n, "odbij", clockin, .34, .52, 1.15, .4, .18, must=False)
     toy_on(e, "wajcha", lever_box, .2, .36, 1.2, -1.9, .12, (.3, .6, .3), "zab_dzwignia", .075, must=False)
-    K.pipe(d, s, 5.15, -.6, 8.5, .09, "@tk_zielen"); K.pipe(d, s, 4.85, -.6, 8.5, .05, "@bl_czerwona", wheel=False); K.pipe(d, e, 4.9, r=.07, slot="@zolty"); s.put(K.pegboard, 1.6, .9, 1.25, 1.9, .08, must=False); K.bunting(d, (-.8, 4.9, -2.3), (8.5, 4.9, 3.6), ("@bl_czerwona", "@bl_biala"), .5, .26); e.put(K.fusebox, .7, .8, 1.2, .6, .1, must=False)
+    K.pipe(d, s, 5.15, -.6, 8.5, .09, "@tk_zielen"); K.pipe(d, s, 4.85, -.6, 8.5, .05, "@bl_czerwona", wheel=False); K.pipe(d, e, 4.9, r=.07, slot="@zolty"); s.put(K.pegboard, 1.6, .9, 1.25, 5.05, .08, must=False); K.bunting(d, (-.8, 4.9, -2.3), (8.5, 4.9, 3.6), ("@bl_czerwona", "@bl_biala"), .5, .26); e.put(K.fusebox, .7, .8, 1.2, .6, .1, must=False)
     c = [d.w(1, q) for q in "nsew"]; c[1].put(K.shelf, 1.3, .35, 1.6, None, .22, must=False, things=(K.TIN, K.MUG, K.PICKLES, K.MUG)); c[2].put(K.poster, .7, .7, 1.35, 2.8, must=False, img=8); c[3].put(K.wall_clock, .4, .4, 1.85, 2.9, must=False, at=(11, 59)); c[0].put(K.poster, .55, .55, 1.4, None, must=False, img=9); K.windows(d, 1, "tk_bordo", "firanka"); K.bunting(d, (-4.7, 2.45, 3.9), (-1.25, 2.45, 3.9), ("@bl_czerwona", "@bl_biala"), .16, .16); K.rug(d, 1, -3.0, 1.9, 2.0, 1.5, 3)
     x = [d.w(2, q) for q in "nsew"]; x[1].put(K.hooks, 1.4, 1.0, .9, None, .12, must=False, hang=("tk_granat", "tk_granat", None, "tk_szary"), wood="@stal"); x[3].put(K.poster, .6, .6, 1.5, -1.6, must=False, img=9); x[0].put(K.shelf, .8, .3, 1.35, None, .22, must=False, things=(K.SPRAY, K.TIN), wood="@bl_biala")
     k = [d.w(3, q) for q in "nsew"]; k[3].put(K.shelves, 1.3, .9, 1.3, 2.9, .22, must=False, things=(K.books(7), K.plant, K.books(5), K.photo(6))); k[1].put(K.picture, .7, .7, 1.5, None, must=False, img=0, fr="@zloto"); k[2].put(K.corkboard, 1.0, .75, 1.3, 3.0, must=False, notes=(1, 5, 9, 11), atlas="fabryka"); K.windows(d, 3, "tk_oliwka"); K.rug(d, 3, -2.9, -.6, 1.9, 1.5, 9); toy_on(k[2], "telefon", phone_wall, .24, .34, 1.2, .8, .16, must=False)
@@ -342,7 +342,7 @@ def chlodnia(d):
 
 
 def zlomowisko(d):
-    d.g.toy("pies", -4.25, .35, -1.22, 0, (.95, .6, .3)); d.g.toy("klakson", 5.0, .75, -1.10, 0, (1.2, .5, .3)); d.g.toy("klakson", -7.4, .75, -.95, 0, (1.2, .5, .3))
+    d.g.toy("klakson", -7.35, .85, -1.0, 0, (1.6, .8, .3)); d.g.toy("grzybek", 1.32, 1.12, 3.44, 180, (.46, .30, .34))
     b = [d.w(0, q) for q in "nsew"]
     b[1].put(K.poster, .7, .7, 1.4, None, must=False, img=15); b[3].put(K.shelf, 1.0, .35, 1.65, None, .22, must=False, things=(K.CUP, K.radio, K.MUG)); b[2].put(K.corkboard, .9, .65, 1.4, None, must=False, notes=(1, 3, 7, 12), atlas="zlom"); b[0].put(K.wall_clock, .34, .34, 1.9, None, must=False); K.windows(d, 0, "bl_biala", "zaluzja"); K.rug(d, 0, -6.95, 2.7, 1.7, 1.3, 10, 12)
     toy_on(b[2], "telefon", phone_wall, .24, .34, 1.25, None, .16, must=False); toy_on(b[3], "radio", K.shelf, .5, .3, 1.35, 1.7, .22, must=False, things=(K.radio,)); K.bunting(d, (-8.6, 2.48, 4.05), (-5.3, 2.48, 4.05), ("@bl_czerwona", "@zolty"), .15, .16)
@@ -573,7 +573,6 @@ def more_magazyn(d):
 def more_fabryka(d):
     n, s, e, w = (d.w(0, q) for q in "nsew")
     K.overhead(d, (-.7, .3), (8.4, .3), 4.45, (big_gear, kettle, big_gear, kettle, barrel_can), 1.0, .42, "@tk_zielen")
-    K.stencil(d, 0, 4.4, 1.3, 1.9, "fabryka", 12, 0); K.stencil(d, 0, 7.0, 1.3, 1.5, "fabryka", 5, 0)
     for W in (n, s, e):                                          # mural: dymiące kominy
         K.mural(d, W, [(flat(1.14), zig(1.35, .55, 1.6), "@bl_czerwona"), (flat(1.14), lambda a: 2.5 if (a % 2.3) < .26 else 0, "@tk_bordo"), (lambda a: 2.52 + .05 * math.sin(a * 9) if .0 < (a % 2.3) < .85 else 9, lambda a: 2.62 + .22 * math.sin(((a % 2.3)) / .85 * math.pi) + .04 * math.sin(a * 13) if (a % 2.3) < .85 else 0, "@papier")], .06)
     K.mural(d, w, [(flat(3.4), wave(3.6, .0, 1), "@bl_czerwona"), (flat(3.68), flat(3.76), "@zolty")])

@@ -1,0 +1,289 @@
+class_name FreightHoist
+extends Node3D
+## Podnośnik towarowy w fabryce: platforma między halą a podestem przed biurem. Z parą (SteamWorks) jedzie sam i gładko, bez pary trzeba kręcić korbą;
+## ciężar ponad HEAVY kg bez pary zrywa hamulec i platforma spada z hukiem. Środek platformy na dole w (0, 0, 0), otwarta na +Z (hala) i +X (podest).
+## Położenie liczy host, reszta za nim nadąża. Pod platformą nikogo nie zgniecie: czeka.
+
+const HEAVY: float = 130.0
+const DRIVE: float = 0.62                 ## z parą [m/s]
+const CRANK: float = 0.34                 ## jedno pokręcenie [m]
+const CRANK_SPEED: float = 0.75
+const FALL: float = 3.2
+const PERSON: float = 80.0
+const HURT: float = 5.0                   ## z taką prędkością ponad miarę [m/s] uderza to, co spadło razem z platformą
+
+@export var platform: PackedScene
+@export var crank: PackedScene
+@export var gate: PackedScene
+@export var works: NodePath = ^"../Helena"
+@export var top: float = 2.70
+@export var size: Vector3 = Vector3(1.56, 0.06, 1.14)
+@export var roof: float = 4.95            ## krążki lin
+@export var posts: PackedVector3Array     ## osie korb: na dole, na podeście
+@export var post_yaw: PackedFloat32Array = [0.0, 0.0]
+@export var gate_at: Vector3 = Vector3(0.86, 3.70, -0.55)
+@export var gate_yaw: float = -90.0
+
+var y: float = 0.0
+var goal: float = 0.0                     ## dokąd jedzie
+var falling: bool = false
+var _rise: bool = true                    ## kierunek: zmienia się dopiero na końcu drogi
+var crashes: int = 0
+var _body: AnimatableBody3D
+var _ropes: Array[MeshInstance3D] = []
+var _cranks: Array[Node3D] = []
+var _gate: Node3D
+var _wall: CollisionShape3D
+var _turn: float = 0.0
+var _speed: float = 0.0
+var _sent: float = 0.0
+var _said: float = 0.0
+var _hum: AudioStreamPlayer3D
+
+
+func _ready() -> void:
+	_body = AnimatableBody3D.new()
+	_body.name = "Platforma"
+	_body.sync_to_physics = false
+	_body.collision_layer = 1
+	_body.collision_mask = 0
+	add_child(_body)
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	cs.shape = box
+	cs.position.y = -size.y * 0.5
+	_body.add_child(cs)
+	var look: Node3D = platform.instantiate()
+	_body.add_child(look)
+	WalkinShell.dress(look)
+	for x: float in [-0.30, 0.30]:
+		var rope := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 0.012
+		c.bottom_radius = 0.012
+		c.height = 1.0
+		c.radial_segments = 6
+		c.rings = 0
+		c.material = load("res://scenes/houses/materials/zlecenia/stal.tres")
+		rope.mesh = c
+		rope.position = Vector3(x, 0.0, -size.z * 0.5 + 0.05)
+		add_child(rope)
+		_ropes.append(rope)
+	for i in posts.size():
+		var h := Node3D.new()
+		add_child(h)
+		h.position = posts[i]
+		h.rotation_degrees.y = post_yaw[i]
+		var k: Node3D = crank.instantiate()
+		h.add_child(k)
+		WalkinShell.dress(k)
+		_cranks.append(k)
+		var p := Post.new()
+		p.hoist = self
+		h.add_child(p)
+	var g := Node3D.new()
+	add_child(g)
+	g.position = gate_at
+	g.rotation_degrees.y = gate_yaw
+	_gate = gate.instantiate()
+	g.add_child(_gate)
+	WalkinShell.dress(_gate)
+	var stop := StaticBody3D.new()
+	stop.collision_layer = 1
+	stop.collision_mask = 0
+	add_child(stop)
+	_wall = CollisionShape3D.new()
+	var wall := BoxShape3D.new()
+	wall.size = Vector3(0.06, 1.0, size.z)
+	_wall.shape = wall
+	stop.add_child(_wall)
+	stop.position = Vector3(gate_at.x, top + 0.5, 0.0)
+	_hum = AudioStreamPlayer3D.new()
+	_hum.stream = load("res://assets/audio/domy/kolowrotek.wav")
+	_hum.volume_db = -3.0
+	_hum.max_distance = 22.0
+	_hum.bus = &"Effects"
+	add_child(_hum)
+	_pose()
+
+
+func powered() -> bool:
+	var w := get_node_or_null(works) as SteamWorks
+	return w != null and w.running()
+
+
+## Co stoi na platformie: [masa, rzeczy].
+func load_on() -> Array:
+	var kg: float = 0.0
+	var items: Array[Grabbable] = []
+	for node: Node in get_tree().get_nodes_in_group("grabbables"):
+		var it := node as Grabbable
+		if it == null or it._destroyed:
+			continue
+		var p: Vector3 = to_local(it.global_position)
+		if absf(p.x) < size.x * 0.5 and absf(p.z) < size.z * 0.5 and p.y > y - 0.1 and p.y < y + 1.8:
+			kg += it.mass
+			items.append(it)
+	for node: Node in get_tree().get_nodes_in_group("players"):
+		var p: Vector3 = to_local((node as Node3D).global_position)
+		if absf(p.x) < size.x * 0.5 and absf(p.z) < size.z * 0.5 and p.y > y - 0.15 and p.y < y + 1.0:
+			kg += PERSON
+	return [kg, items]
+
+
+func _someone_below() -> bool:
+	for node: Node in get_tree().get_nodes_in_group("players"):
+		var p: Vector3 = to_local((node as Node3D).global_position)
+		if absf(p.x) < size.x * 0.5 + 0.25 and absf(p.z) < size.z * 0.5 + 0.25 and p.y < y - 0.3 and y < 2.2 + p.y:
+			return true
+	return false
+
+
+func text() -> String:
+	if falling or (absf(goal - y) > 0.01 and powered()):
+		return ""
+	return ("Podnośnik: %s (para)" if powered() else "Podnośnik: kręć korbą %s") % ("w górę" if _rise else "w dół")
+
+
+func ask() -> void:
+	if multiplayer.is_server():
+		_server_ask()
+	else:
+		_rpc_ask.rpc_id(1)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_ask() -> void:
+	if multiplayer.is_server():
+		_server_ask()
+
+
+func _server_ask() -> void:
+	if falling:
+		return
+	if powered():
+		goal = top if _rise else 0.0
+		return
+	var kg: float = load_on()[0]
+	if kg > HEAVY:
+		if _rise:
+			_send(&"_rpc_say", ["%d kg! Korba ani drgnie. Rozpalcie pod Heleną." % roundi(kg)])
+		else:
+			falling = true
+			goal = 0.0
+			_send(&"_rpc_say", ["HAMULEC PUŚCIŁ! %d kg jedzie samo!" % roundi(kg)])
+		return
+	goal = clampf(goal + (CRANK if _rise else -CRANK), 0.0, top)
+
+
+func _send(method: StringName, args: Array) -> void:
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		callv(method, args)
+	else:
+		callv(&"rpc", [method] + args)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_say(line: String) -> void:
+	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	if me == null or me.global_position.distance_to(global_position) < 9.0:
+		get_tree().call_group("hud", "show_alert", line, "CartoonPanel")
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _rpc_at(now: float, to: float, drop: bool) -> void:
+	goal = to
+	falling = drop
+	if absf(now - y) > 0.25:
+		y = now
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_crash() -> void:
+	crashes += 1
+	var at: Vector3 = to_global(Vector3.ZERO)
+	GearFx.sound(get_tree(), "res://assets/audio/items/wieko_trzask.wav", at, 8.0, 0.5, 45.0)
+	GearFx.word(get_tree(), "ŁUBUDU!", at + Vector3.UP * 1.6, Color(1.0, 0.72, 0.25))
+	GearFx.puff(get_tree(), at, Color(0.80, 0.76, 0.70), 34, 3.0, 0.2, 1.2, 0.2)
+	HeistSession.noise(at, 1.0, "podnośnik")
+
+
+func _physics_process(delta: float) -> void:
+	_said = maxf(_said - delta, 0.0)
+	var before: float = y
+	if falling:
+		_speed = minf(_speed + delta * 6.0, FALL)
+	else:
+		_speed = DRIVE if powered() else CRANK_SPEED
+	if multiplayer.is_server() and goal < y - 0.001 and _someone_below():
+		if _said <= 0.0:
+			_said = 4.0
+			_send(&"_rpc_say", ["Ktoś stoi pod platformą! Podnośnik ma więcej rozumu niż on."])
+		_speed = 0.0
+	y = move_toward(y, goal, _speed * delta)
+	if y <= 0.01:
+		_rise = true
+	elif y >= top - 0.01:
+		_rise = false
+	if falling and y <= 0.001:
+		falling = false
+		_speed = 0.0
+		if multiplayer.is_server():
+			for it: Grabbable in load_on()[1]:
+				it._apply_damage(HURT, Time.get_ticks_msec() / 1000.0)
+			_send(&"_rpc_crash", [])
+	var moving: bool = absf(y - before) > 0.0001
+	_turn += (y - before) * 9.0
+	if moving != _hum.playing:
+		_hum.playing = moving
+	if moving:
+		_body.constant_linear_velocity = Vector3.ZERO
+		_wake()
+	_pose()
+	if multiplayer.is_server() and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
+		_sent -= delta
+		if _sent <= 0.0 and (moving or absf(goal - y) > 0.001):
+			_sent = 0.1
+			_rpc_at.rpc(y, goal, falling)
+
+
+## Uśpione rzeczy nie pojechałyby z platformą.
+func _wake() -> void:
+	if not multiplayer.is_server():
+		return
+	for it: Grabbable in load_on()[1]:
+		if it.sleeping:
+			it.sleeping = false
+
+
+func _pose() -> void:
+	_body.position.y = y + size.y
+	for rope in _ropes:
+		var low: float = y + size.y + 0.08
+		rope.position.y = (roof + low) * 0.5
+		rope.scale.y = maxf(roof - low, 0.01)
+	for c in _cranks:
+		c.rotation.z = _turn
+	var shut: bool = y < top - 0.12
+	_wall.disabled = not shut
+	_gate.rotation.z = move_toward(_gate.rotation.z, 0.0 if shut else 1.45, 0.05)
+
+
+class Post extends Area3D:
+	var hoist: FreightHoist
+
+	func _init() -> void:
+		collision_layer = Door.INTERACT_LAYER
+		collision_mask = 0
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(0.44, 0.62, 0.40)
+		cs.shape = box
+		add_child(cs)
+
+	func interact_text() -> String:
+		return hoist.text()
+
+	func interact() -> void:
+		hoist.ask()

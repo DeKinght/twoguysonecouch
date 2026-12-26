@@ -148,10 +148,12 @@ def drum(g, P):
     S = boxer(g, P); S(-.29, .29, .02, .80, -.27, .27, "bl_biala", .024); S(-.285, .285, .66, .785, .262, .280, "tk_szary", .008); Z = dirz(P); K.lathe(g, P(0, .36, .268), [(.205, 0), (.21, .014), (.165, .022), (.155, .0), (.15, -.14), (0, -.15)], "chrom", 34, 2, Z); [K.lathe(g, P(-.20 + i * .10, .725, .280), [(.028, 0), (.026, .02), (0, .022)], ("bl_czarna", "chrom", "bl_czerwona")[i], 14, 1, Z) for i in range(3)]; K.tube(g, [P(.05, .30, .20), P(.06, .24, .32), P(.02, .06, .36), P(.10, .01, .42)], [.05, .06, .05, .02], "tk_roz", 10, 4)
 
 
-def heap(g, x0, x1, z0, z1, y, h=1.0, seed=1, n=26):
+def heap(g, x0, x1, z0, z1, y, h=1.0, seed=1, n=34):
     """Góra złomu przy ścianie z1: usypisko, z którego sterczą koła zębate, wydechy, sprężyny, sprzęty."""
     r = random.Random(seed); cx, hw, d = (x0 + x1) / 2, (x1 - x0) / 2, z1 - z0; top = lambda x, z: y + h * max(0, 1 - ((x - cx) / hw) ** 2) ** .7 * (.18 + .82 * min(1, max(0, (z - z0) / (d * .8)))) * (1 + .12 * math.sin(x * 7 + z * 5)) * (1 if z > z0 + .02 else 0)
-    m, k = 26, 12; K.skin(g, [[V(x, top(x, z) - .05, z) for x in np.linspace(x0, x1, m)] for z in np.linspace(z0, z1, k)], lambda i, j: ("rdza", "tk_szary", "rdza", "zeliwo", "bl_czarna")[(i * 7 + j * 3 + (i * j) % 5) % 5], False, V(cx, y - 9, z1))
+    m, k = 30, 14; K.skin(g, [[V(x, max(y, top(x, z) - .04 + .05 * math.sin(x * 19 + z * 7) * math.sin(z * 23 - x * 5)), z) for x in np.linspace(x0, x1, m)] for z in np.linspace(z0, z1, k)], lambda i, j: "rdza" if math.sin(i * .9 + j * .5) + math.sin(j * .8 - i * .3) > -.3 else "tk_szary", False, V(cx, y - 9, z1))
+    for i in range(16):                                                    # blachy i drzwi od aut między gratami
+        x, z = cx + hw * r.uniform(-.8, .8), z0 + d * r.uniform(.1, .8); a, b, c = r.uniform(0, TAU), r.uniform(-.8, .8), r.uniform(-.6, .6); X = V(math.cos(a), b * .5, -math.sin(a)); X = K.unit(X); Y = K.unit(np.cross(V(math.sin(a), c, math.cos(a)), X)); Z = np.cross(X, Y); o = V(x, top(x, z) + .01, z); w, l = r.uniform(.12, .30), r.uniform(.10, .22); hexa_(g, lambda p, q, t, o=o, X=X, Y=Y, Z=Z: o + X * p + Y * (q + .03 * math.sin(p * 14)) + Z * t, -w, w, -.008, .008, -l, l, r.choice(("bl_czerwona", "bl_mieta", "zolty", "stal", "bl_niebieska", "rdza", "bl_biala")), .005)
     kinds = [cog, hubcap, pipe, spring, tyre, toaster, rad, wheel_rim, barrel, cog, hubcap, pipe]
     for i in range(n):
         x, z = cx + hw * r.uniform(-.86, .86), z0 + d * r.uniform(.12, .85); o = V(x, top(x, z), z); fn = kinds[i % len(kinds)]; a, b, c = r.uniform(0, TAU), r.uniform(-.7, .7), r.uniform(-.7, .7)
@@ -168,10 +170,10 @@ def heap(g, x0, x1, z0, z1, y, h=1.0, seed=1, n=26):
             fn(g, Q)
 
 
-def weeds(g, x, z, y, seed=1, n=9, h=.22):
+def weeds(g, x, z, y, seed=1, n=17, h=.20):
     r = random.Random(seed)
     for i in range(n):
-        a = r.uniform(0, TAU); K.strand(g, V(x + r.uniform(-.10, .10), y, z + r.uniform(-.10, .10)), V(.45 * math.cos(a), 1, .45 * math.sin(a)), h * r.uniform(.6, 1.2), .022, "tk_zielen" if i % 3 else "tk_oliwka", .5)
+        a = r.uniform(0, TAU); K.strand(g, V(x + .05 * math.cos(a), y, z + .05 * math.sin(a)), V(.6 * math.cos(a), 1, .6 * math.sin(a)), h * r.uniform(.6, 1.3), .0085, "tk_zielen" if i % 3 else "tk_oliwka", .5)
     if seed % 2:                                                           # mlecz: jedyna ozdoba placu
         K.tube(g, [V(x, y, z), V(x + .02, y + h, z), V(x + .01, y + h * 1.35, z + .02)], .006, "tk_zielen", 6, 3); [K.feather(g, V(x + .01, y + h * 1.36, z + .02), V(math.cos(a), .35, math.sin(a)), V(0, 1, 0), .045, .014, "zolty", .1) for a in (TAU * i / 9 for i in range(9))]
 
@@ -204,7 +206,7 @@ def tracks(g, P):
     S(-.38, .38, .24, .44, -.42, .42, "tk_szary", .03); K.lathe(g, P(0, .42, 0), [(.40, 0), (.42, .02), (.42, .10), (.36, .12), (.36, .20), (0, .20)], "zeliwo", 40, 1); [K.lathe(g, P(.39 * math.cos(t), .54, .39 * math.sin(t)), [(.018, 0), (.018, .014), (0, .016)], "stal", 8, 1) for t in (TAU * i / 14 for i in range(14))]
 
 
-def rig(g, L=7.2, H=4.15):
+def rig(g, L=7.6, H=4.15):
     """Obracana część żurawia: (0, 0, 0) = wieniec, wysięgnik w stronę +Z na wysokości H; kabina operatora, maszt, przeciwwaga z lodówki zalanej betonem."""
     P = lambda a, b, c: V(a, b, c); S = boxer(g, P); Y = "zolty"; S(-.56, .56, .0, .10, -.72, .56, "tk_szary", .02); S(-.20, .56, .10, .72, -.70, -.02, Y, .05); [S(.53, .575, .22 + i * .085, .25 + i * .085, -.62, -.12, "bl_czarna", .006) for i in range(5)]
     K.tube(g, [P(.42, .70, -.52), P(.42, 1.02, -.52), P(.44, 1.10, -.58)], [.045, .042, .046], "rdza", 14, 3)
