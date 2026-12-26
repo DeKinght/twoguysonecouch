@@ -116,6 +116,18 @@ ZONES = {
         (KEEP, (10, 9, 9), .3, 1), (KEEP, (120, 120, 120), .74, 1), (KEEP, (95, 92, 90), .74, 1), (KEEP, (240, 215, 140), .3, .48),
         (HAT, (246, 234, 162), .48, .66), (HAT, (225, 210, 140), .48, .66), (HAT, (240, 215, 140), .48, .66), (KEEP, (240, 215, 140), .66, .7),
         (KEEP, (248, 245, 240), .72, 1), (KEEP, (70, 84, 104), .7, .9)],
+    # Influ: futerko, spódnica i szpilki. "Nakrycie" (HAT) to gumka do włosów, dodatek 1 - rajstopy, dodatek 2 - oprawki okularów na głowie.
+    "influ": [
+        (SKIN, (204, 141, 100), .20, 1), (SKIN, (190, 125, 86), .20, 1), (SKIN, (222, 165, 125), .20, 1), (SKIN, (172, 108, 74), .20, 1),
+        (HAIR, (226, 201, 161), .66, 1), (HAIR, (205, 178, 136), .66, 1), (HAIR, (238, 216, 180), .66, 1),
+        (TOP, (218, 96, 136), .325, .715), (TOP, (200, 80, 118), .325, .715), (TOP, (230, 118, 155), .325, .715),
+        (BOTTOM, (247, 236, 225), .22, .46), (BOTTOM, (222, 210, 198), .22, .46),
+        (SHOES, (187, 76, 109), 0, .14), (SHOES, (160, 60, 88), 0, .14),
+        (HAT, (209, 97, 130), .82, 1), (HAT, (185, 78, 110), .82, 1),
+        (EXTRA1, (50, 37, 30), .04, .34), (EXTRA1, (64, 48, 40), .04, .34),
+        (EXTRA2, (250, 243, 235), .80, 1), (EXTRA2, (228, 220, 210), .80, 1),
+        (KEEP, (198, 91, 113), .20, .325), (KEEP, (200, 88, 119), .66, .82), (KEEP, (170, 70, 95), .66, .82), (KEEP, (55, 38, 30), .34, 1), (KEEP, (30, 20, 15), .34, 1),
+        (KEEP, (97, 129, 145), .66, .88), (KEEP, (120, 160, 185), .66, .88), (KEEP, (246, 239, 226), .66, .80), (KEEP, (248, 208, 150), .22, .74)],
 }
 
 # Twarz: źrenice, oprawki okularów i brwi pod czapką mają kolor włosów albo czapki, ale zostają bez zmian.
@@ -128,6 +140,7 @@ FACE = {
     "meksykanin": [(.74, .780, .12, .16)],
     "chinczyk": [(.78, .833, .12, .13)],
     "wazniak": [(.785, .832, .16, .10)],
+    "influ": [(.685, .862, .165, .06), (.645, .72, .085, .10)],
 }
 
 # Tkaniny z kilku kolorów, które przechodzą jeden w drugi.
@@ -171,7 +184,7 @@ def zones(name):
     zone = np.where(used, votes.argmax(0), KEEP).astype(np.uint8)
     for lo, hi, side, front in FACE.get(name, []):
         eyes = (height > lo) & (height < hi) & (np.abs(pos[..., 0]) < side) & (pos[..., 2] > front)
-        zone[eyes & np.isin(zone, (HAIR, HAT))] = KEEP
+        zone[eyes & np.isin(zone, (HAIR, HAT, TOP, EXTRA2) if name == "influ" else (HAIR, HAT))] = KEEP
     near = distance_transform_edt(~used, return_distances=False, return_indices=True)
     zone = zone[near[0], near[1]]
     if name == "wazniak":

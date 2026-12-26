@@ -30,6 +30,7 @@ for _k, _t, _c, _r in (("dz_czerwona", "dzianina", (.86, .20, .17), None), ("dz_
                        ("bialko", None, (.96, .95, .91), .35), ("teczowka", None, (.36, .21, .12), .3), ("rzesy", None, (.20, .11, .09), .8), ("skora_gracza", None, (.996, .71, .565), .75), ("brwi_gracza", None, (.24, .13, .12), .9),
                        ("mata", "kokos", (.78, .54, .28), None), ("granat", "tkanina", (.13, .19, .34), .85), ("granat_ciemny", "tkanina", (.08, .11, .21), .85), ("lakier", None, (.05, .05, .07), .16), ("guma_sucha", "farba", (.15, .15, .17), .9),
                        ("sejf_lakier", "farba", (.19, .33, .40), .45), ("sejf_front", "farba", (.13, .22, .28), .5), ("stal_jasna", None, (.80, .81, .84), .28), ("stal_ciemna", "farba", (.36, .38, .42), .45), ("mosiadz", None, (.90, .68, .26), .3), ("terakota", "farba", (.84, .42, .24), .85), ("ziemia", "kokos", (.30, .19, .13), None),
+                       ("satyna_roz", "tkanina", (.95, .47, .66), .38), ("satyna_ciemna", "tkanina", (.72, .26, .44), .5), ("nitka", None, (1.0, .97, .93), .6),
                        ("lom_czerwony", "farba", (.80, .16, .13), .45), ("narz_zolty", "farba", (.98, .74, .12), .5)):
     I.MATS[_k] = (_t, _c, _r, 0)
 ALL = {}
@@ -216,6 +217,30 @@ def szlafmyca(g, fit, f, b, cols, tail, top):
 
 
 @item(HOME)
+def szlafmyca_influ(g):
+    """Influ nie śpi w szlafmycy (kucyk by ją rozsadził), tylko w satynowej opasce: poduszeczka na oczy z haftowanymi rzęsami i gumka dookoła włosów."""
+    fit = Fit("influ_glowa"); y0 = .170; c = V(0, y0, -.02); up = V(0, 1, 0); m, n = 15, 49; a = np.linspace(-1.16, 1.16, n); v = np.linspace(-1, 1, m)
+    half = .047 * np.clip(1 - np.abs(a / 1.16) ** 3.2, 0, 1) ** .5 + .006; dip = .020 * np.exp(-(a / .16) ** 2)                 # wysokość poduszki, wcięcie na nos
+    E = np.array([[math.atan2(q * h + (d if q < 0 else 0) * -q, .175) for h, d in zip(half, dip)] for q in v]); R = ease(fit.ray(c, dirs(up, a[None], E)), 2, 6, False)
+    puff = .009 + .013 * np.clip(1 - np.abs(v[:, None]) ** 2.4, 0, 1) * np.clip(1 - np.abs(a[None] / 1.16) ** 6, 0, 1) ** .5; P = c + dirs(up, a[None], E) * (R + puff)[..., None]; U = (.5, .12)
+    surf(g, P, "satyna_roz", U, False, out=c); surf(g, c + dirs(up, a[None], E) * (R + .004)[..., None], "satyna_ciemna", U, False, out=lambda Z: c - Z)
+    rim = np.concatenate([P[0], P[1:-1, -1], P[-1][::-1], P[1:-1, 0][::-1]]); g.curve([p - unit(p - c) * .004 for p in rim], .0052, "satyna_ciemna", 8, 1, True)
+    at = lambda s, dy, lift=.0015: _on(P, c, s, dy, y0, lift)
+    for s in (-1, 1):                                                     # haft: zamknięte powieki i rzęsy
+        arc = [(s * (.46 + .235 * q), -.004 - .017 * math.cos(q * 1.45)) for q in np.linspace(-1, 1, 15)]; g.curve([at(*p) for p in arc], .0030, "nitka", 6, 2)
+        for q in (-.95, -.55, -.1, .35, .78):
+            x, y = s * (.46 + .235 * q), -.004 - .017 * math.cos(q * 1.45); g.curve([at(x, y), at(x + s * (.030 + .045 * q), y - .0085), at(x + s * (.050 + .085 * q), y - .0135)], .0024, "nitka", 5, 2)
+    b = np.linspace(1.08, TAU - 1.08, 45); w = np.linspace(-1, 1, 4); H = y0 + .012 * np.sin((b - 1.08) / (TAU - 2.16) * math.pi); E2 = np.radians([[q * 2.6] for q in w]); c2 = V(0, y0 + .004, -.06)
+    Q = ease(fit.ray(c2, dirs(up, b[None], E2)), 2, 6, False) + .005; B2 = c2 + dirs(up, b[None], E2) * Q[..., None] + (H - y0)[None, :, None] * up; surf(g, B2, "satyna_ciemna", (.9, .02), False, out=c2); surf(g, B2 - unit(B2 - c2) * .003, "satyna_ciemna", (.9, .02), False, out=lambda Z: c2 - Z)
+
+
+def _on(P, c, az, dy, y0, lift):
+    """Punkt na opasce: kąt od przodu i wysokość nad jej środkiem."""
+    q = P.reshape(-1, 3); d = q - c; k = np.argsort((np.arctan2(d[:, 0], d[:, 2]) - az) ** 2 * .03 + (q[:, 1] - y0 - dy) ** 2)[:4]; w = 1 / (np.sqrt((np.arctan2(d[k, 0], d[k, 2]) - az) ** 2 * .03 + (q[k, 1] - y0 - dy) ** 2) + 1e-4)
+    p = (q[k] * w[:, None]).sum(0) / w.sum(); return p + unit(p - c) * (lift + .0015)
+
+
+@item(HOME)
 def czapka_policji(g):
     """Policyjna czapka skrojona na głowę karka: otok w szachownicę, sztywne denko, lakierowany daszek, złoty sznur i odznaka z gołębiem."""
     fit = Fit("kark_glowa"); f, b = V(0, .252, .200), V(0, .190, -.150); c = (f + b) / 2; A = unit(np.cross(f - b, (1, 0, 0))); A = A if A[1] > 0 else -A; n = 48; az = np.linspace(0, TAU, n, endpoint=False); fr = unit(f - b); sd = V(1, 0, 0)
@@ -249,7 +274,7 @@ def czapka_policji(g):
     g.turn(*(o - nb * .004), [(.0295, 0), (.0305, .007), (.027, .0105), (0, .0105)], "mosiadz", 30, tuple(nb)); decal(g, o + nb * .0082, nb, A, .068, .068, BADGE)
 
 
-@many(HOME, "koldra", {"kark": ("kark_poza", 1.06, .50, "bl_niebieska"), "babcia": ("babcia_poza", .86, .43, "bl_fiolet"), "tonya": ("tonya_poza", .92, .48, "bl_mieta")})
+@many(HOME, "koldra", {"kark": ("kark_poza", 1.06, .50, "bl_niebieska"), "babcia": ("babcia_poza", .86, .43, "bl_fiolet"), "tonya": ("tonya_poza", .92, .48, "bl_mieta"), "influ": ("influ_poza", .90, .44, "bl_roz")})
 def koldra(g, fit, chin, w, edge):
     """Patchworkowa kołdra udrapowana na śpiącej postaci (układ postaci: przód -Z, stopy na y = 0), z wywiniętym białym brzegiem."""
     fit = Fit(fit); nx, ny = 34, 44; xs = np.linspace(-w, w, nx + 1); ys = np.linspace(-.10, chin, ny + 1); top = float(fit.T[..., 2].min()) - .5; T = fit.T; H = np.full((ny + 1, nx + 1), .05)

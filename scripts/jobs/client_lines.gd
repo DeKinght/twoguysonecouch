@@ -6,7 +6,8 @@ extends RefCounted
 ## nerd - komputery, gry, figurki, arkusze kalkulacyjne i mama, Tonya - z Los Angeles, salon paznokci,
 ## mąż Zbyszek, bluzga po polsku i po angielsku, szef - spokojny jak skała, wytwórnia płyt i trzy pralnie,
 ## taryfiarz - z Guadalajary, skróty, kuzyni i hiszpańskie wtręty, turysta - zdjęcia, targowanie i gadanie
-## bez końca; złamanej polszczyzny nikt tu nie udaje, ważniak - radny od trzepaka: pisma, komisje i telefony, których nikt nie odbiera). Kobiety (is_female) mówią wspólne kwestie w formie
+## bez końca; złamanej polszczyzny nikt tu nie udaje, ważniak - radny od trzepaka: pisma, komisje i telefony, których nikt nie odbiera,
+## influ - lajwy, współprace i mąż od lampy). Kobiety (is_female) mówią wspólne kwestie w formie
 ## żeńskiej (feminine).
 ## {item} = nazwa rzeczy (małymi literami). Kwestia w BY_VOICE może być tablicą albo słownikiem
 ## nastrojów {"nice" / "mid" / "angry": [...]} - zadowolony kark mówi "mordeczko", wkurzony
@@ -17,7 +18,7 @@ extends RefCounted
 ## szef - Brooklyn i mama, taryfiarz - kursy, turysta - wycieczka i fabryka magnesów, ważniak - ronda, komisje i jedenaście głosów.
 ## Opowiada tylko w niezłym humorze.
 
-## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia, grubas, nerd, Tonya, szef, taryfiarz, turysta, ważniak, Janusz.
+## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia, grubas, nerd, Tonya, szef, taryfiarz, turysta, ważniak, Janusz, influ.
 const BABCIA: int = 2
 const GRUBAS: int = 3
 const NERD: int = 4
@@ -27,14 +28,15 @@ const TARYFIARZ: int = 7
 const TURYSTA: int = 8
 const WAZNIAK: int = 9
 const JANUSZ: int = 10
-const VOICES: int = 11
+const INFLU: int = 11
+const VOICES: int = 12
 ## Klucze STORIES wg wyglądu.
-const STORY_KEYS: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "tonya", "szef", "taryfiarz", "turysta", "wazniak", "janusz"]
+const STORY_KEYS: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "tonya", "szef", "taryfiarz", "turysta", "wazniak", "janusz", "influ"]
 
 
 ## Kobieta - wspólne kwestie i opinie w formie żeńskiej.
 static func is_female(variant: int) -> bool:
-	return variant == BABCIA or variant == TONYA
+	return variant == BABCIA or variant == TONYA or variant == INFLU
 
 ## Progi nastroju dla zwrotów i kwestii BY_VOICE.
 const NICE_FROM: float = 55.0
@@ -304,6 +306,11 @@ const VOCATIVE: Dictionary = {
 		"nice": ["panie kochany", "złota rączko", "fachowcu", "szanowny panie", "młody człowieku", "mistrzu"],
 		"mid": ["panie kolego", "młody", "mój drogi", "panie majster"],
 		"angry": ["nierobie", "leserze", "darmozjadzie", "obiboku", "kurwa", "patałachu", "partaczu", "pasożycie"],
+	},
+	11: {
+		"nice": ["kochani", "misiu", "skarbie", "słoneczko", "perełko", "kochany"],
+		"mid": ["halo", "misiu", "kochany", "gwiazdo"],
+		"angry": ["hejterze", "trollu", "bocie", "kurwa", "noł nejmie", "zasięgowe zero"],
 	},
 }
 
@@ -1634,6 +1641,133 @@ const BY_VOICE: Dictionary = {
 		"emote_dance_ok": ["Haha! Krawat na głowę i jedziemy!",
 				"O, to ja rozumiem! Zapraszam na wigilię firmową! Składka po stówie!"],
 	},
+	11: {  # influ - influencerka: lajwy, kody rabatowe, wszystko z barteru, a mąż Kamil (kiedyś prawnik) trzyma lampę
+		"greet": {
+			"nice": ["Hejka, kochani! Wchodźcie, tylko bez butów. Albo w butach, ale bez śladów!",
+					"O, jesteście! Kamil, kręcisz? KAMIL. Dobra, wejdźcie jeszcze raz.",
+					"Witam was w moim azylu! Azyl jest w połowie wynajęty, więc szybciutko.",
+					"Super, że jesteście! To jest współpraca, tak? Nie? No dobra, to zapłacę."],
+			"mid": ["No, w końcu. Złota godzina już mi ucieka.",
+					"Wchodźcie. Białe kanapy, białe ściany, białe rękawiczki. Macie białe rękawiczki?",
+					"Okej, zaczynajcie. Ja będę obok, w dobrym świetle."],
+			"angry": ["Serio? Tak wyglądacie? I ja mam was mieć w RELACJI?!"],
+		},
+		"idle": {
+			"nice": ["Ta lampa pierścieniowa jedzie na kolanach. Czyichś. Ustalcie między sobą.",
+					"Uwaga na lustro! W nim wyglądam najlepiej, drugiego takiego nie ma!",
+					"Kamil miał pomóc, ale trzyma blendę. Od rana. Jest w tym dobry.",
+					"To nie są śmieci, to są paczki PR! Śmieci są w paczkach PR.",
+					"Tu kręciłam poranną rutynę. O czternastej, bo wtedy jest ładne światło.",
+					"Tę roślinę zostawcie, ona jest tylko do zdjęć. Ma na imię Kasia.",
+					"Wszystko było z barteru. Kanapa z barteru, lampa z barteru, Kamil... no, Kamil nie.",
+					"Możecie nieść wolniej? Montuję do tego muzykę.", "Sto par butów, a chodzę w kapciach. Tego nie nagrywamy.",
+					"Miliony obserwujących, a kartony musiałam pakować sama. No, Kamil. Ale ja patrzyłam."],
+			"mid": ["Kochani, więcej energii! Wyglądacie jak film dokumentalny!",
+					"Stop, stop! Kto stoi w kadrze?! A, to wasza praca. Dobra.",
+					"Szybciej, o siedemnastej mam być na lajwie zrelaksowana!",
+					"Nie drapcie ściany! Ta ściana ma więcej polubień niż wy!",
+					"A nie możecie nosić od drugiej strony? Z tej macie gorszy profil.",
+					"Ten karton to »drobiazgi«. Nie pytajcie. Są płaskie, bo są z kartonu."],
+			"angry": ["Robię sobie z was mema. W głowie. Już ma milion.",
+					"Oddycham przeponą. Uczyłam się na webinarze. NIE DZIAŁA, kurwa."],
+		},
+		"happy_idle": ["Kochani, wy jesteście content! Prawdziwy, organiczny content!", "Oznaczam was! Oboje! Bez cennika!",
+				"To jest ta słynna »dobra energia«! Myślałam, że to ściema na sprzedaż świec!",
+				"Boże, jak wy nosicie! Kamil, ucz się! Nie, nie odkładaj lampy!",
+				"Sto na sto! Dam wam kod rabatowy! Nie wiem na co, ale DAM!",
+				"Jak zrobię o was rolkę, to się nie pozbieracie z zamówień!"],
+		"angry_idle": ["Kurwa, to jest najgorsza współpraca, od kiedy reklamowałam pastę dla psów! Na sobie!",
+				"Odlajkowałabym was, gdybym was kiedyś polubiła!",
+				"Halo?! Ja to wszystko mam w chmurze! Każdą rysę! W czterech ka!",
+				"Ja pierdolę, kochani! Mówię »kochani«, ale to z przyzwyczajenia!",
+				"Zrobię o was serię! Dziesięć odcinków! Bez happy endu!",
+				"Nawet moja teściowa ma lepszą energię, a to jest wampir, kurwa, energetyczny!"],
+		"late": {
+			"nice": ["Opóźnienie? Spoko, ja zawsze zaczynam lajwa pół godziny później.",
+					"Nic nie szkodzi, w montażu się to przyspieszy."],
+			"mid": ["Kochani, słońce zaszło. SŁOŃCE. Wiecie, co to znaczy? Dogrywki.",
+					"Po czasie! Algorytm karze za nieregularność i ja też będę!"],
+			"angry": ["Przez was przepadła mi publikacja o osiemnastej! O OSIEMNASTEJ! Kurwa, to jest PRIME TIME!",
+					"Czterysta osób czekało na lajwie! Zostały trzy! Jedna to mama!", "Spóźnieni bardziej niż przelew od agencji!"],
+		},
+		"shoved": {
+			"nice": ["Ojej! Uwaga, rzęsy na magnes!", "Hej, hej, przestrzeń osobista! Albo selfie, skoro już tak blisko!",
+					"Uważaj, misiu, ja stoję na dziesięciu centymetrach!"],
+			"mid": ["Ej! Futerko! To jest do ODDANIA!", "Nie pchaj się w kadr!", "Halo?! Popychasz twarz marki!"],
+			"angry": ["Jeszcze raz mnie popchniesz, a obudzisz się jako przestroga na moim kanale!",
+					"Zabierz te łapy, kurwa, bo będzie zbliżenie na szpilkę!", "Pchasz mnie?! NA ŻYWO?!"],
+		},
+		"damage_small": {
+			"nice": ["Spokojnie, na to jest filtr.", "Ryska? Odwróci się lewym profilem.",
+					"Luzik, to i tak miało wyglądać na vintage."],
+			"mid": ["Słyszałam! Mikrofon też słyszał!", "Ej, ostrożnie! Tego jeszcze nie rozpakowałam na kamerze!",
+					"Zapisuję! W relacji! Zniknie po dobie, ale ja NIE ZAPOMNĘ!"],
+			"angry": ["Znowu?! To już jest format! »Niszczą mi dom, odcinek siódmy«!", "Kurwa, to było z EDYCJI LIMITOWANEJ!",
+					"Czy wy macie ręce z promocji?!"],
+		},
+		"damage_big": {
+			"mid": ["{item}! Miałam na tym jeszcze trzy posty!", "{item}... Kamil. Powiedz, że to nagrałeś.",
+					"{item}! To było na umowie! Muszę to ODDAĆ!"],
+			"angry": ["{item}! Rozjebane! I to nawet nie w pionie, tylko w poziomie!",
+					"{item}! Wiecie, ile kosztuje taka rzecz ZA DARMO?!",
+					"{item}! Kochani, minuta ciszy! A potem, kurwa, minuta krzyku!"],
+		},
+		"knocked": ["Moja twarz! Sprawdźcie twarz! Czy jest na swoim miejscu?!",
+				"Rzęsa! Nikt się nie rusza! NIKT! Rzęsa mi odpadła!",
+				"Leżę! Kamil, od góry! Z góry mnie bierz, skoro już leżę!", "Złamałam obcas! I karierę! I obcas!",
+				"Ała, kurwa! To nie jest treść sponsorowana!"],
+		"rivals": ["Druga ekipa?! Kochani, plot twist! Kto mi to napisał?!",
+				"O, konkurencja! Panowie, bijcie się przy oknie, tam jest światło!"],
+		"rivals_took": ["Zabrali: {item}! Bez oznaczenia! BEZ OZNACZENIA!", "{item} jedzie do innego profilu! Róbcie coś!"],
+		"rivals_escaped": ["Uciekli z: {item}! Mam ich tablice, twarze i lepszy profil!"],
+		"rivals_beaten": ["TAK! Finał sezonu! Kamil, powiedz, że kręciłeś! KAMIL?!", "Wygraliśmy! To znaczy wy! Ale na MOIM kanale!"],
+		"stolen": ["Złodziej! Zabrał: {item}! I nawet nie spojrzał w kamerę!", "{item}! Kradną! Kochani, udostępniajcie!",
+				"Ukradł: {item}! To był barter! BARTER! Ja za to jeszcze nie zapłaciłam zasięgami!"],
+		"caught": ["Ej! Do kieszeni?! Na MOIM lajwie?!", "Mam to nagrane, skarbie. Z trzech kamer. Oddawaj.",
+				"Tu jest więcej kamer niż w banku! Kieszenie na wierzch, kurwa!"],
+		"saw_loot": ["A {item} dokąd? Tego jeszcze nie zrecenzowałam!", "{item} zostaje, misiu. To jest rekwizyt.",
+				"{item} odkładamy. Ładnie, etykietą do przodu."],
+		"placed": {
+			"nice": ["Boskie! Nie ruszajcie się! Jeszcze jedno ujęcie!", "O, i to jest VIBE! Tak to się ustawia!",
+					"Idealnie! Wygląda, jakby zawsze było moje. Jeszcze dwie raty."],
+			"mid": ["Może być. Dwa centymetry w lewo, cztery w prawo i zostawcie, jak było.",
+					"Stoi. Bez szału, ale z filtrem ujdzie."],
+			"angry": ["Alleluja! Jedna rzecz na swoim miejscu! Robię z tego premierę!"],
+		},
+		"arrive": ["Jestem! Kierowca mnie obserwuje! Mówił, że w lusterku.",
+				"Hejka, nowy dom, nowa ja! Stara ja została w kartonie z kablami.",
+				"Dojechałam! Jakie tu jest ŚWIATŁO! Kamil, czujesz?! Kamil jeszcze jedzie. Autobusem."],
+		"taxi": ["Lecę taksówką! Kamil pojedzie z wami, tylko niech nie puszcza lampy!",
+				"Widzimy się na miejscu! Dajcie mi dziesięć minut na wejście, wejścia robię cztery razy!",
+				"Biorę taxi, bo w busie nie ma lusterka z podświetleniem!"],
+		"nag": ["Kochani, tempo! Uwaga widza trwa trzy sekundy!", "Halo, tu się nic nie dzieje! Widzowie wychodzą!",
+				"Szybciej! Nosicie, jakby wam buforowało!", "Ruchy, kochani, ruchy! Ja się starzeję, a filtr ma granice!"],
+		"cut": ["W lewo! Drugie w lewo! W LUSTRZE to jest odwrotnie!", "Bokiem! Profilem! Mebel też ma lepszy profil!",
+				"Uwaga na ścianę! Ona wystąpi w piątek!"],
+		"help_take": ["Dajcie, ja to wezmę! Kamil, kręć! Influencerka, która POMAGA!",
+				"Dobra, wezmę coś lekkiego. Dla autentyczności."],
+		"help_done": ["Zaniosłam! Własnymi rękami! Paznokcie całe! Kto to widział?! NIKT?! No kurwa!",
+				"Gotowe! Jestem taka przyziemna, że aż sama jestem w szoku!"],
+		"help_oops": ["Ups. To wytniemy.", "Upadło. W wersji na profil upadło WAM, okej?"],
+		"emote_pee": ["Jezus Maria! CIĘCIE! Kamil, wytnij! Wytnij to z ŻYCIA!", "Człowieku, tu miał być kącik mindfulness!"],
+		"emote_fart": ["O nie. Kto zabił moją świecę zapachową?!",
+				"Kurwa! Czterdzieści olejków eterycznych i żaden tego nie przebije!"],
+		"emote_nap": ["Śpi! W pracy! Bez maseczki! Skandal i brak rutyny!", "Pobudka! To nie jest odcinek o regeneracji!"],
+		"emote_beer": ["Piwo?! Etykieta zasłonięta, a współpracy nie mamy! Schować!", "Najpierw kanapa, potem nawodnienie!"],
+		"emote_smoke": ["Nie przy białych ścianach! Zżółkną i będę musiała mówić, że to kość słoniowa!",
+				"Dym?! Kamil! A, nie. Myślałam, że odpaliłeś maszynę do dymu."],
+		"emote_boss": ["Reżyserem jestem JA! Ty jesteś w obsadzie!", "Paluszek w dół, misiu. Tu się pokazuje tylko »kup teraz«."],
+		"emote_nose": ["Fuj! To było na ŻYWO! Widziało to... dwanaście osób!",
+				"Tą ręką nie dotykaj białej kanapy! ŻADNĄ nie dotykaj!"],
+		"emote_cash_ok": ["Gotówka! Retro! Kocham!", "Pokaż wachlarzem! O tak! Udajemy, że to moje!"],
+		"emote_beer_ok": ["No dobra, na zdrowie! Ja mam matchę! Nie, to wino! Cii!", "Bezglutenowe? Nieważne! Zdrówko, kochani!"],
+		"emote_smoke_ok": ["Przerwa? Super, zrobię wam portrety. Zmęczeni mężczyźni się klikają."],
+		"emote_nap_ok": ["Haha! Śpiący królewicz! Dodam mu gwiazdki!"],
+		"emote_fart_ok": ["Haha! Tego nie wytniemy! To jest AUTENTYCZNOŚĆ!", "Haha, o Boże! Dźwięk zostaje! Będzie viral!"],
+		"emote_dance": ["Kochanie, ten taniec był modny w marcu.", "Tańce potem! Teraz KANAPA!"],
+		"emote_dance_ok": ["TAK! Jeszcze raz, od refrenu! Kamil, w pionie!", "Umiecie układ?! Czemu nikt nie mówił, że umiecie układ?!"],
+		"emote_wave_ok": ["Hejka! Machaj, machaj! Pomachaj obserwującym!", "Papatki! To znaczy hejka! Pomyliłam outro z intro!"],
+	},
 }
 
 ## Opowieści: kilka kwestii po kolei (kark: z pierdla, ziomek: z osiedla, gaduła: o wszystkim).
@@ -1916,6 +2050,42 @@ const STORIES: Dictionary = {
 		["Teczkę mam po ojcu. Mówił: synu, kto ma teczkę, tego nikt nie pyta, po co przyszedł.",
 				"Miał rację. Wszedłem raz z teczką do urzędu, usiadłem i zaczęli mi nosić podania.",
 				"Tydzień podpisywałem, panowie. Kolejki zniknęły. Chcieli mi dać awans."],
+	],
+	"influ": [
+		["Zaczynałam w pokoju u rodziców. Pierścień z żarówek i karton po telewizorze.",
+				"Pierwszy filmik: jak się maluję. Cztery wyświetlenia.", "Mama, tata, ja i jakiś pan z Radomia.",
+				"Panu z Radomia wysłałam potem kartkę na święta. On mnie zbudował."],
+		["Kamil był prawnikiem, wiecie? Garnitur, kancelaria, wszystko.",
+				"Poprosiłam go raz, żeby potrzymał mi światło. Na chwilę.", "To było cztery lata temu.",
+				"Czasem w nocy przez sen mówi »sprzeciw«. Słodki jest."],
+		["Dostałam raz wyjazd z barteru. Pięć gwiazdek, Malediwy, wszystko opłacone.",
+				"Na miejscu się okazało, że to Mielno, a hotel się tak NAZYWA.",
+				"I wiecie co? Trzy dni kręciłam tak, żeby nie było widać smażalni.",
+				"Najlepsze zasięgi w życiu. Do dziś pytają o ten lazur. To była plandeka."],
+		["Zrobiłam raz detoks od telefonu. Trzy dni, las, cisza, ja sama ze sobą.",
+				"Pierwszego dnia rozmawiałam z drzewem. Drugiego drzewo miało dość.",
+				"Trzeciego dnia odkryłam, że Kamil ma brodę. Od roku!", "Wróciłam po dwóch dniach. Mówię, że trzy."],
+		["Miałam własny krem. Własna linia, moja twarz na słoiczku!",
+				"Pierwsza partia pachniała jak kebab. Druga smakowała jak kebab.",
+				"Zmieniliśmy etykietę na »sos do pieczywa« i wszystko zeszło w tydzień.", "To się nazywa pivot, kochani."],
+		["Kupiłam sobie obserwujących. Każdy tak robi! No, każdy, kto się przyznaje!",
+				"Zamówiłam dziesięć tysięcy, przyszło sto. Pomyłka w systemie.",
+				"I teraz mam sto tysięcy panów z Bangladeszu, którzy na serio kochają moje przepisy.",
+				"W Dhace jest knajpa z moim żurkiem. Podobno nawet dobrym."],
+		["Raz mnie pomylili z kimś sławnym. Na lotnisku! Tłum, krzyki, kwiaty!",
+				"Podpisałam ze czterdzieści autografów, zanim ktoś przeczytał, co jest napisane.",
+				"Czekali na jakąś biathlonistkę.", "Zdjęcia zostawiłam. W opisie dałam »kocham was, wariaci«."],
+		["Zrobiłam publiczne przeprosiny. Szare tło, bluza, bez makijażu, łzy.",
+				"Dwa miliony wyświetleń! Płakali ze mną wszyscy!", "Potem ktoś zapytał, za co właściwie przepraszam.",
+				"I wiecie... do dziś się zastanawiam. Ale coś na pewno było."],
+		["Mój pies miał więcej obserwujących niż ja. Mops. Bogdan.",
+				"Na eventach pytali: »A Bogdan będzie?«. Mnie wpuszczali jako osobę towarzyszącą.",
+				"Przeszedł na emeryturę, mieszka u teściowej i nie odbiera.",
+				"Ma w umowie, że na spacer chodzi trzech wolontariuszy. MÓJ PIES."],
+		["Kręciliśmy raz romantyczną kolację. Świece, wino, zachód słońca.",
+				"Sto osiemdziesiąt ujęć. Jedzenie było z gipsu, wino z soku, a słońce... to był Kamil z lampą.",
+				"O pierwszej w nocy zjedliśmy na schodach zapiekankę. Bez zdjęć.",
+				"To była nasza najlepsza randka. Nikomu nie mówcie, psuje mi markę."],
 	],
 	"gadula": [
 		["Wiecie, że moja sąsiadka hoduje ślimaki?", "Nie do jedzenia. Do towarzystwa.",

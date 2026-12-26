@@ -14,7 +14,7 @@ func _ready() -> void:
 		for part: Array in [["glowa", "Head"], ["prawa", "RightHand"], ["lewa", "LeftHand"]]:
 			_save("%s_%s" % [Pedestrian.VARIANTS[i]["name"], part[0]], _tris(sk, "mixamorig_" + part[1], sk.get_bone_global_rest(sk.find_bone("mixamorig_" + part[1])).origin))
 		m.free()
-	for i: int in [1, 2, 5]:                    # śpiący domownik to postać z pozy stania, położona na plecach (układ Pedestrian: przód -Z)
+	for i: int in [1, 2, 5, 11]:                    # śpiący domownik to postać z pozy stania, położona na plecach (układ Pedestrian: przód -Z)
 		var m: Node3D = Pedestrian.make_visual(i, true)
 		add_child(m)
 		var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer

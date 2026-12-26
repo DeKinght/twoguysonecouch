@@ -1213,14 +1213,14 @@ def willa():
     g.style = "sub"
     g.finish()
     g.write(f"{OUT}/willa.glb")
-    g.mission = {"mission_title": "Willa Influencerki", "mission_pay": 1.0,
+    g.mission = {"mission_title": "Willa Influencerki", "mission_pay": 1.0, "mission_client": "influ", "mission_client_name": "Klaudia Glow",
                  "mission_text": "Wszystko białe, wszystko kruche i wszystko już było na zdjęciach. Uważajcie na basen, w regulaminie nie ma nic o suszeniu."}
     px0, px1, pz0, pz1 = POOL
     pool = (f'[node name="Basen" type="Area3D" parent="Shell" unique_id=71530021]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, {(px0 + px1) / 2:g}, 0.5, {(pz0 + pz1) / 2:g})\n'
             f'script = ExtResource("pool")\nsize = Vector3({px1 - px0:g}, 0.45, {pz1 - pz0:g})\n')
     g.scene(f"{SCN}/willa.tscn", RES + "willa.glb", "willa influencerki", (0, 5, 0, 6), 7.4, weight=1.0, walk=(-3.6, -1.2, -5.7, pz - .95), extra=[pool] + extra,
             scripts={"pool": "res://scripts/houses/pool.gd", "guest": "res://scripts/houses/house_guest.gd", "live": "res://scripts/houses/live_stream.gd", "bush": "res://scripts/houses/fan_bush.gd",
-                     "robot": "res://scripts/houses/robo_vacuum.gd", "board": "res://scripts/houses/diving_board.gd", "drift": "res://scripts/houses/drift.gd", "cereal": RES + "zab_platki.glb"})
+                     "robot": "res://scripts/houses/robo_vacuum.gd", "board": "res://scripts/houses/diving_board.gd", "drift": "res://scripts/houses/drift.gd", "cereal": RES + "zab_platki.glb", "karton": RES + "zab_karton_influ.glb"})
 
 
 def turn(deg):
@@ -1334,7 +1334,7 @@ def willa_props(g, x0, x1, z0, z1, ux, uz, y, y1):
         VL.jet(q, KG.at(q, fj))
     for s in (-1, 1):
         g.decal_on(fj, s * .36, .865, .34, .51, 13, 0, .118, "willa")
-    g.boxes += [("Odrzutowiec", b, b + .14, y, y + 2.1, -1.39, .27), ("FotelJet", b + .14, b + .84, y, y + .90, -.60, .06), ("StolikJet", b + .18, b + .62, y, y + .72, -1.24, -.76)]; g.toy("jet", b + .52, y + .98, -.30, 90, (.80, .95, .75)); board_on(g, side(g, "x", b, 1, 1.02, y), 0, 1.28, .84, 3, .02); g.toy("influ", .82, y + .95, .92, 180, (.70, 1.4, .56))
+    g.boxes += [("Odrzutowiec", b, b + .14, y, y + 2.1, -1.39, .27), ("FotelJet", b + .14, b + .84, y, y + .90, -.60, .06), ("StolikJet", b + .18, b + .62, y, y + .72, -1.24, -.76)]; g.toy("jet", b + .52, y + .98, -.30, 90, (.80, .95, .75)); board_on(g, side(g, "x", b, 1, 1.02, y), 0, 1.28, .84, 3, .02); g.toy("karton", .82, y + .72, .97, 180, (.66, 1.4, .22))
     # łazienki
     for nm, fv, w in (("parter", side(g, "z", Z1, -1, .50, y), .46), ("pietro", side(g, "z", V0, 1, -2.60, y1), .46)):
         with rek(g, "willa_umywalka_" + nm) as q:
@@ -1358,7 +1358,9 @@ def willa_props(g, x0, x1, z0, z1, ux, uz, y, y1):
         VL.return_pile(q, -2.72, 3.66, y1); t = VL.pot(q, -2.86, 2.76, y1, .20, .34, "tk_pudr"); VL.areca(q, -2.86, 2.76, t, .95, 71, 8)
     board_on(g, side(g, "x", q0, 1, 3.52, y1), 0, .92, .60, 7, .02); board_on(g, side(g, "x", q0, 1, 2.78, y1), 0, 1.62, .52, 12, -.02)
     return [node("Transmisja", "Node3D", 71530035, "live", *fp.P(0, 0, .088), -90), node("Robot", "Area3D", 71530036, "robot", -4.9, y + .002, .45, 70, "area = Vector2(1.6, 1.1)\n"),
-            node("Influencerka", "Node3D", 71530037, "guest", .82, y, 1.00, 0, 'kinds = PackedInt32Array(5)\nclips = PackedStringArray("Talk_with_Hands_Open", "Talk_Passionately", "Talk_with_Left_Hand_on_Hip", "Phone_Conversation")\nkey = 7\n')]
+            # Influencerka jest klientką zlecenia i chodzi po domu; w studiu zastępuje ją karton (tools/furniture/standee.py).
+            f'[node name="Karton" parent="Shell" unique_id=71530037 instance=ExtResource("karton")]\ntransform = Transform3D({turn(-7)}, 0.82, {y:g}, 1.02)\n',
+            f'[node name="MiejsceKlienta" type="Marker3D" parent="Shell" unique_id=71530038]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.70, {y:g}, 2.20)\n']
 
 
 POOL = (3.7, 7.9, -3.0, 2.6)

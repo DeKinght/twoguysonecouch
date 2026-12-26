@@ -669,6 +669,8 @@ func _process(delta: float) -> void:
 	elif pd.rest_on != null:
 		pd.rest(null)
 	_blanket.visible = asleep
+	if _cap != null and pd.variant == ClientLines.INFLU:
+		_cap.visible = asleep         # to opaska na oczy, nie czapka
 	_zzz.visible = asleep and state == SLEEP
 	_torch.visible = not asleep and pd.is_standing()
 	_torch_node.visible = _torch.visible
@@ -734,7 +736,7 @@ func _dress(pd: Pedestrian) -> void:
 
 
 ## Czapki są uszyte na konkretną głowę (tools/furniture/heist.py), w układzie kości głowy z pozy spoczynkowej.
-## "szlafmyca" -> szlafmyca_<postać>.glb; kto nie ma swojej (szef chodzi w kaszkiecie), śpi z gołą głową.
+## "szlafmyca" -> szlafmyca_<postać>.glb (u influ: opaska na oczy); kto nie ma swojej (szef chodzi w kaszkiecie), śpi z gołą głową.
 
 
 static func wear_hat(pd: Pedestrian, model_name: String) -> Node3D:
