@@ -54,6 +54,7 @@ func _player(id: String, at: Vector3) -> Player:
 
 
 func _ready() -> void:
+	TestCompany.open()
 	var which: String = OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() > 0 else "tesciowa"
 	var gear := GearWorld.new()
 	gear.name = "Gear"

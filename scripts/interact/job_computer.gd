@@ -143,6 +143,8 @@ func is_heist() -> bool:
 func heist_blocker(job: Dictionary) -> String:
 	if accepted_job != "":
 		return "Jedna robota naraz"
+	if Company.app_lock("darkweb") != "":
+		return Company.app_lock("darkweb")
 	if Company.night_done:
 		return "Dziś już było głośno. Prześpijcie się"
 	if Company.heist_rep < int(job.get("rep", 0)):

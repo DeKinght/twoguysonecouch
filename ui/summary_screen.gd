@@ -442,6 +442,41 @@ func _show_review(review: Dictionary) -> void:
 	rep.text = "Ocena firmy: %s ★  (%d %s)" % [("%.1f" % Company.reputation()).replace(".", ","),
 			Company.review_total(), ReviewCard.opinions_word(Company.review_total())]
 	_review_box.add_child(rep)
+	_build_renown()
+
+
+## Renoma za to zlecenie: ile, za co i jak daleko do następnej rangi (kanapa jedzie po miarce od starego miejsca do nowego).
+func _build_renown() -> void:
+	var gained: Dictionary = Company.last_gain
+	if gained.is_empty():
+		return
+	var card := PanelContainer.new()
+	var style := CartoonBox.make(PAPER, 18, 5, 5.0, 20.0, 12.0)
+	style.ink = INK
+	card.add_theme_stylebox_override("panel", style)
+	_review_box.add_child(card)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	card.add_child(col)
+	var up: bool = ProgressCatalog.title(gained["to"]) != ProgressCatalog.title(gained["from"])
+	var head := HBoxContainer.new()
+	col.add_child(head)
+	var what := _label(head, "Renoma +%d" % gained["sum"], 30, INK)
+	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var span: Vector2i = ProgressCatalog.stretch(gained["from"])
+	var left := _label(head, "AWANS!" if up else "%d z %d" % [gained["to"], span.y], 26 if up else 21, GREEN if up else FADED)
+	left.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var bar := TapeBar.new()
+	bar.part = clampf(float(int(gained["from"]) - span.x) / float(span.y - span.x), 0.0, 1.0)
+	bar._now = bar.part
+	col.add_child(bar)
+	bar.create_tween().tween_property(bar, "part", clampf(float(int(gained["to"]) - span.x) / float(span.y - span.x), 0.0, 1.0), 0.05).set_delay(1.2)
+	var parts: PackedStringArray = []
+	for l: Array in gained["lines"]:
+		parts.append("%s +%d" % l)
+	var why := _label(col, ",  ".join(parts) if not parts.is_empty() else "Nic nie dojechało, nikt o was nie mówi.", 17, FADED)
+	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label(col, "Ranga %d: %s" % [ProgressCatalog.rank_of(gained["to"]), ProgressCatalog.title(gained["to"])], 19, INK)
 
 
 ## Karta: gracz (jego kolor) i wartość, nazwa nagrody (duża, kolorowa), żart.

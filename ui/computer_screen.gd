@@ -177,7 +177,8 @@ static func app_info(app_id: String) -> Dictionary:
 
 func open_app(app_id: String, animate: bool = true) -> void:
 	var info: Dictionary = app_info(app_id)
-	if info.is_empty():
+	if info.is_empty() or (Company.app_lock(app_id) != "" and not computer.is_heist()):
+		_refresh_taskbar()
 		return
 	if _open_id != "" and _open_id != app_id:
 		_hide_window(_open_id, false)
@@ -340,6 +341,7 @@ func _build_ui() -> void:
 		var icon := DesktopIcon.new()
 		icon.info = info
 		icon.activated.connect(open_app.bind(info["id"]))
+		icon.refused.connect(play.bind("zamkniecie"))
 		icons.add_child(icon)
 		_icons[info["id"]] = icon
 
@@ -533,6 +535,9 @@ func _refresh() -> void:
 	if is_instance_valid(_picker):
 		_picker.refresh()
 	_refresh_free_roam()
+	for app_id: String in _icons:
+		(_icons[app_id] as DesktopIcon).set_lock(Company.app_lock(app_id))
+		(_task_buttons[app_id] as Button).visible = Company.app_lock(app_id) == ""
 	if _icons.has("jobs"):
 		var icon: DesktopIcon = _icons["jobs"]
 		if computer.accepted_job != "":

@@ -11,6 +11,7 @@ var log_: Array = []
 
 
 func _ready() -> void:
+	TestCompany.open()
 	_run.call_deferred()
 
 
@@ -31,13 +32,17 @@ func _run() -> void:
 		Net.start_game()
 	await _until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.has_method("_start_session"), 60.0)
 	level = get_tree().current_scene
-	await _until(func() -> bool: return Net.players.size() == (1 if mode == "" else 2), 30.0)
+	await _until(func() -> bool: return Net.players.size() == (1 if mode == "" or mode.begins_with("b") else 2), 30.0)
 	if mode != "join":
 		var pc: JobComputer = level.find_children("*", "JobComputer", true, false)[0]
 		var pick: Dictionary = {}
 		for o: Dictionary in pc.offers():
 			if pick.is_empty() and not o["scrap"] and not o["contraband"] and JobCatalog.required_items(o).size() >= 4:
 				pick = o
+		if mode.begins_with("b"):          # konkretne zlecenie zamiast losowego: call_check -- <port> b<ziarno>_<nr>
+			pick = JobBoard.get_offer(mode)
+			mode = ""
+		print("zlecenie: %s, %s" % [pick["id"], pick["title"]])
 		pc._broadcast(0, pick["id"], 1, 7)
 	await _until(func() -> bool: return JobCalls.of(get_tree()) != null, 60.0)
 	calls = JobCalls.of(get_tree())

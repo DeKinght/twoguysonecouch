@@ -10,6 +10,7 @@ var tight: int = 99
 
 
 func _ready() -> void:
+	TestCompany.open()
 	_run.call_deferred()
 
 

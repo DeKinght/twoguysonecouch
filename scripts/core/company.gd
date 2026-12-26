@@ -166,6 +166,18 @@ func lock_text(key: String) -> String:
 	return "" if is_open(key) else "Od rangi %d" % ProgressCatalog.rank_for(key)
 
 
+## Pierwsze zlecenie w karierze: szef prowadzi za rękę (HudGuide), więc bez telefonów i zakładów.
+func is_learning() -> bool:
+	return career and jobs_done == 0
+
+
+## Darkweb otwiera ranga albo pierwsza kradzież - paser sam się odzywa, bo inaczej nie byłoby czym ratować raty.
+func app_lock(app_id: String) -> String:
+	if app_id == "darkweb" and (chronicle.get("fence", false) or not loot.is_empty() or cash > 0):
+		return ""
+	return lock_text("app:" + app_id)
+
+
 ## Pusty tekst = klient chce z wami rozmawiać; inaczej czego brakuje (VIP: ranga i ocena).
 func offer_blocker(offer: Dictionary) -> String:
 	if rank() < int(offer.get("min_rank", 1)):
@@ -552,6 +564,8 @@ func delay_fee() -> int:
 func service_blocker(id: String, amount: int = 0) -> String:
 	if bankrupt:
 		return "Konto zajęte"
+	if not is_open("bank:" + id):
+		return lock_text("bank:" + id)
 	match id:
 		"deposit":
 			if debt <= 0:
@@ -715,6 +729,10 @@ func server_add_loot(outcome: Dictionary) -> void:
 		if loot.size() < LOOT_MAX:
 			loot.append(it.duplicate())
 			any = true
+	if any and app_lock("darkweb") == "" and not is_open("app:darkweb") and not chronicle.get("fence", false):
+		chronicle["fence"] = true
+		get_tree().create_timer(SabotageCatalog.RETALIATE_DELAY).timeout.connect(_server_alert.bind(
+				"Nieznany numer: „Coś wam się przykleiło? Odezwijcie się przez komputer”. Na pulpicie jest darkweb", "CartoonGreen"))
 	if any:
 		_server_commit()
 
@@ -823,6 +841,8 @@ func sabotage_blocker(rival_id: String, service_id: String) -> String:
 	var sv: Dictionary = SabotageCatalog.service(service_id)
 	if sv.is_empty() or RivalCatalog.find(rival_id).is_empty():
 		return "Nie ma takiej usługi"
+	if not is_open("rule:sabotage"):
+		return lock_text("rule:sabotage")
 	if rival_value(rival_id, "last") == jobs_done:
 		return "Już im dziś napsuliście krwi - poczekajcie do następnego zlecenia"
 	if service_id == "tires" and rival_value(rival_id, "slow") > 0:
@@ -1019,7 +1039,7 @@ func server_take_hired_thief() -> String:
 ## Host, na starcie zlecenia: numer firmy (RivalCatalog.RIVALS), której ekipa podjedzie podbierać meble
 ## (RivalCrew), albo -1. Im dawniej ktoś był i im bardziej wkurzona konkurencja, tym pewniej.
 func server_rival_crew(job: Dictionary) -> int:
-	if not multiplayer.is_server() or job.get("scrap", false) or jobs_done < SabotageCatalog.CREW_FROM_JOB:
+	if not multiplayer.is_server() or job.get("scrap", false) or jobs_done < SabotageCatalog.CREW_FROM_JOB or not is_open("rule:crew"):
 		return -1
 	crew_gap += 1
 	var weights: Array[float] = []
@@ -1294,6 +1314,12 @@ func use_slot(index: int) -> void:
 	save_path = SLOTS[slot]
 	Settings.set_save_slot(slot)
 	load_save()
+
+
+## Tryb nowej firmy (menu), zanim powstanie jej zapis: kariera albo wszystko otwarte od początku.
+func set_mode(with_ranks: bool) -> void:
+	career = with_ranks
+	_roll_shop()
 
 
 func ensure_saved() -> void:

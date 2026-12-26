@@ -9,6 +9,7 @@ var result: Dictionary = {}
 
 
 func _ready() -> void:
+	TestCompany.open()
 	_run.call_deferred()
 
 

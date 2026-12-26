@@ -58,12 +58,27 @@ func _night() -> void:
 	_text(col, "Kredyt spłacony, bank was nie goni" if Company.debt <= 0 else "Najbliższa rata z głowy" if due <= 0 else "Rata %s %s" % [ComputerScreen._money(due),
 			Company.when_text(Company.days_to_rate())], 28,
 			UITheme.DANGER_HOVER if due > Company.funds() and Company.days_to_rate() == 0 else UITheme.TEXT)
+	var fresh: PackedStringArray = _fresh_jobs()
+	if not fresh.is_empty():
+		_text(col, "Od dziś na giełdzie: %s" % " i ".join(fresh), 30, UITheme.HUD_GREEN, UITheme.hud_font(800))
 	UITheme.ignore_mouse(root)
 	var tw := create_tween()
 	tw.tween_property(root, "modulate:a", 1.0, 0.4)
-	tw.tween_interval(2.4)
+	tw.tween_interval(2.4 if fresh.is_empty() else 3.6)
 	tw.tween_property(root, "modulate:a", 0.0, 0.8)
 	tw.tween_callback(queue_free)
+
+
+## Zlecenia z budynków, które otworzył ostatni awans (dzisiejsza tablica jest już wylosowana i rozesłana).
+func _fresh_jobs() -> PackedStringArray:
+	var out: PackedStringArray = []
+	var pc := get_tree().get_first_node_in_group("job_computer") as JobComputer
+	if pc != null and Company.career:
+		for e: Dictionary in pc.market:
+			var job: Dictionary = JobBoard.get_offer(e["id"])
+			if job.get("fresh", false):
+				out.append("„%s”" % job["title"])
+	return out
 
 
 # --- Pisma ---------------------------------------------------------------------------------
@@ -115,6 +130,8 @@ func _letter() -> void:
 	var facts: Array = [["Przepracowane dni", str(Company.day - (1 if won and Company.day_jobs == 0 else 0))],
 			["Zrobione zlecenia", str(Company.jobs_done)],
 			["Spłacony kredyt", "%s z %s" % [ComputerScreen._money(Company.LOAN_TOTAL - Company.debt), ComputerScreen._money(Company.LOAN_TOTAL)]]]
+	if Company.career:
+		facts.append(["Ranga", "%d, %s" % [Company.rank(), ProgressCatalog.title(Company.renoma)]])
 	if not Company.reviews.is_empty():
 		facts.append(["Ocena klientów", "%s ★" % RivalCatalog.fmt(Company.reputation())])
 	for f: Array in facts:

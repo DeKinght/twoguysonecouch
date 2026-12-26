@@ -15,6 +15,7 @@ func _ready() -> void:
 	if args.is_empty() or args[0] == "firma":
 		_catalog()
 		await _company()
+		_rules()
 		await _computer()
 		_saves()
 	if args.is_empty() or args[0] == "dni":
@@ -128,6 +129,31 @@ func _company() -> void:
 	_check("przeskok na ostatnią rangę i dalej: %s, %s" % [got, ProgressCatalog.title(Company.renoma)], got.size() == 1 and got[0][1] == 10 and int(got[0][2]) == 10 * 200 + 2 * 2000)
 
 
+## Zasady gry, które dochodzą z rangami (blokady u hosta).
+func _rules() -> void:
+	Company.save_path = "user://test_progress_rules_%d.cfg" % OS.get_process_id()
+	DirAccess.remove_absolute(Company.save_path)
+	Company.load_save()
+	Company.money = 50000
+	_check("pierwsze zlecenie bez telefonów i zakładów", Company.is_learning())
+	_check("bank w randze 1: polisa „%s”, lokata „%s”, odroczenie działa" % [Company.service_blocker("policy"), Company.service_blocker("deposit", 1000)],
+			not Company.server_service("policy") and not Company.server_service("deposit", 1000) and Company.service_blocker("delay") == "")
+	_check("darkweb zamknięty: %s" % Company.app_lock("darkweb"), Company.app_lock("darkweb") == "Od rangi 4" and Company.app_lock("bank") == "")
+	Company.jobs_done = 20
+	_check("ekipa konkurencji nie przyjedzie przed rangą 4", range(200).all(func(_i: int) -> bool: return Company.server_rival_crew({"scrap": false}) == -1))
+	Company.server_add_loot({"hideout": [{"name": "Złoty zegarek", "kind": "watch", "value": 900, "price": 400}]})
+	_check("pierwsza kradzież otwiera darkweb", Company.app_lock("darkweb") == "")
+	Company.server_fence()
+	Company.server_launder()
+	_check("i zostaje otwarty, gdy kryjówka jest pusta", Company.loot.is_empty() and Company.cash == 0 and Company.app_lock("darkweb") == "")
+	_check("sabotaż dalej zamknięty: %s" % Company.sabotage_blocker("meblotrans", "tires"), Company.sabotage_blocker("meblotrans", "tires") == "Od rangi 5" and not Company.server_sabotage("meblotrans", "tires"))
+	Company.renoma = ProgressCatalog.need(3)
+	_check("ranga 3: polisa i lokata", Company.service_blocker("policy") == "" and Company.server_service("deposit", 1000))
+	Company.renoma = ProgressCatalog.need(5)
+	_check("ranga 5: sabotaż i ekipa konkurencji", Company.sabotage_blocker("meblotrans", "tires") == "" and range(200).any(func(_i: int) -> bool: return Company.server_rival_crew({"scrap": false}) >= 0))
+	DirAccess.remove_absolute(Company.save_path)
+
+
 func _computer() -> void:
 	Company.save_path = "user://test_progress_pc_%d.cfg" % OS.get_process_id()
 	Company.load_save()
@@ -140,8 +166,21 @@ func _computer() -> void:
 	pc._server_after_job(ids[0], 100)
 	pc._server_after_job(ids[1], 100)
 	_check("w randze 1 nikt nie zabiera ofert", pc.market.all(func(e: Dictionary) -> bool: return e["taken"] == ""))
+	# kartka awansu czeka, aż gracz zamknie podsumowanie
+	var summary := Node.new()
+	summary.add_to_group("summary")
+	add_child(summary)
 	Company.server_next_rank()
+	await get_tree().create_timer(0.8).timeout
+	_check("przy otwartym podsumowaniu kartki awansu nie ma", get_tree().get_first_node_in_group("rank_screen") == null)
+	summary.free()
+	await get_tree().create_timer(0.8).timeout
+	var card := get_tree().get_first_node_in_group("rank_screen") as RankScreen
+	_check("potem jest jedna, z rangą 2 i premią", card != null and card.from == 1 and card.to == 2 and card.bonus == 400 and Net.input_locked)
+	if card != null:
+		card.close()
 	await get_tree().process_frame
+	_check("po zamknięciu gracz znowu się rusza", not Net.input_locked and get_tree().get_nodes_in_group("rank_screen").is_empty())
 	_check("awans w ciągu dnia nie podmienia tablicy", pc.market.map(func(e: Dictionary) -> String: return e["id"]) == ids)
 	Company.server_sleep()
 	await get_tree().process_frame

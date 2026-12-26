@@ -8,6 +8,7 @@ var dir: String
 
 
 func _ready() -> void:
+	TestCompany.open()
 	_run.call_deferred()
 
 

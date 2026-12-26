@@ -3,6 +3,7 @@ extends Node
 ## godot --path . --windowed res://tools/preview/flow_check.tscn -- <katalog> <hq|street> <ziarno> <port>
 
 func _ready() -> void:
+	TestCompany.open()
 	_run.call_deferred()
 
 

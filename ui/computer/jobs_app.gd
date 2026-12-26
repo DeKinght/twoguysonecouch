@@ -24,6 +24,7 @@ const FRAGILE: float = 30.0
 
 var _day: Label
 var _track: DayTrack
+var _rank: RankBar
 var _rate: Label
 var _rep: Label
 var _board: HBoxContainer
@@ -95,6 +96,9 @@ func _build_header() -> Control:
 	row.add_child(_day)
 	_track = DayTrack.new()
 	row.add_child(_track)
+	row.add_child(_gap(26))
+	_rank = RankBar.new()
+	row.add_child(_rank)
 	var space := Control.new()
 	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(space)
@@ -125,6 +129,7 @@ func refresh() -> void:
 	_track.visible = debt
 	_track.done = Company.day_jobs
 	_track.queue_redraw()
+	_rank.refresh()
 	var due: int = Company.rate_due()
 	var lack: int = maxi(due - Company.funds(), 0)
 	_rate.text = "" if not debt or due <= 0 else "Rata %s %s%s" % [ComputerScreen._money(due), Company.when_text(Company.days_to_rate()),
@@ -156,6 +161,7 @@ func _rebuild_cards(key: String) -> void:
 	for c in _grid.get_children():
 		_grid.remove_child(c)
 		c.queue_free()
+	_grid.columns = 3 if computer.market.size() > 4 else 2      # młoda firma ma mniej ofert
 	for e: Dictionary in computer.market:
 		var job: Dictionary = JobBoard.get_offer(e["id"])
 		if job.is_empty():
@@ -384,6 +390,8 @@ func _note(job: Dictionary) -> Array:
 		return ["Startuje też %s (%s★). Szansa, że klient wybierze was: %d%%. Przegrany przetarg przepada." % [rival, RivalCatalog.fmt(theirs),
 				100 if sure else roundi(RivalCatalog.tender_chance(Company.rating(), theirs) * 100.0)], ORANGE]
 	var left: int = e["left"]
+	if job["fresh"] and Company.career:
+		return ["Nowy adres na waszej liście i czeka do wieczora. Za pierwszy raz jest %d renomy więcej." % ProgressCatalog.FIRST_GAIN, GREEN]
 	if Company.debt > 0 and left >= Company.jobs_left():
 		return ["Czeka na was do końca dnia.", GREY]
 	if left == 1:
@@ -804,6 +812,8 @@ class OfferCard extends PanelContainer:
 		tags.add_child(JobsApp.level_pill(job["level"], 17))
 		if job["tender"]:
 			tags.add_child(JobsApp.pill("Przetarg", HEAD, 17))
+		if job["fresh"]:
+			tags.add_child(JobsApp.pill("Nowość", Color("d1307e"), 17))
 		var tag_pad := ComputerScreen.padded(tags, 12, 12)
 		tag_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_photo_frame.add_child(tag_pad)

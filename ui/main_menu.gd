@@ -331,12 +331,14 @@ func _refresh_slots() -> void:
 	for i in Company.SLOTS.size():
 		var card := SaveCard.new()
 		card.index = i
-		card.chosen.connect(_on_slot_chosen.bind(i))
+		card.chosen.connect(_on_slot_chosen.bind(i, card))
 		_cards.add_child(card)
 
 
-func _on_slot_chosen(index: int) -> void:
+func _on_slot_chosen(index: int, card: SaveCard) -> void:
 	Company.use_slot(index)
+	if card.info.is_empty():
+		Company.set_mode(card.career)
 	if _in_lobby():  # zmiana firmy w gotowym lobby
 		_show(Page.LOBBY)
 	elif _over_ip:

@@ -1,7 +1,7 @@
 class_name SaveCard
 extends PanelContainer
 ## Jeden slot zapisu w menu: tablica rejestracyjna firmy, dzień, konto, ocena i spłata kredytu. Pusty slot = nowa firma.
-## Kosz pyta o zgodę na tej samej karcie.
+## Kosz pyta o zgodę na tej samej karcie. Pusty slot po kliknięciu pyta, jak gramy: kariera (rangi) czy wszystko otwarte.
 
 signal chosen
 signal deleted
@@ -19,6 +19,9 @@ var info: Dictionary = {}
 var passive: bool = false
 var _box: RenderBox
 var _asking: bool = false
+var _choosing: bool = false
+## Tryb wybrany dla nowej firmy (czyta go menu po sygnale chosen).
+var career: bool = true
 
 
 func _ready() -> void:
@@ -39,10 +42,13 @@ func _paint(color: Color) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if not passive and not _asking and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed \
+	if not passive and not _asking and not _choosing and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed \
 			and Rect2(Vector2.ZERO, size).has_point(event.position):
 		accept_event()
-		chosen.emit()
+		if info.is_empty():
+			_set_choosing(true)
+		elif not _choosing:
+			chosen.emit()
 
 
 func _fill() -> void:
@@ -54,6 +60,8 @@ func _fill() -> void:
 	add_child(row)
 	if _asking:
 		_ask(row)
+	elif _choosing:
+		_choose(row)
 	else:
 		_show(row)
 	_pass_mouse(row)
@@ -79,7 +87,8 @@ func _show(row: HBoxContainer) -> void:
 	row.add_child(col)
 	if info.is_empty():
 		col.add_child(_label("Nowa firma", 32, 800, INK))
-		col.add_child(_label("Pusty slot. Zaczynacie od długu i starego dostawczaka.", 20, 600, FADED))
+		var mode: String = "Kariera: budynki i sprzęt otwierają się z rangami." if Company.career else "Wszystko otwarte od początku."
+		col.add_child(_label(mode if passive else "Pusty slot. Zaczynacie od długu i starego dostawczaka.", 20, 600, FADED))
 		return
 	var head := HBoxContainer.new()
 	col.add_child(head)
@@ -91,6 +100,9 @@ func _show(row: HBoxContainer) -> void:
 	if info["rating"] > 0.0:
 		facts.append("%s ★" % RivalCatalog.fmt(info["rating"]))
 	col.add_child(_label("   ".join(facts), 22, 700, INK))
+	if info["career"] and not info["bankrupt"]:
+		day.text += ", ranga %d" % ProgressCatalog.rank_of(info["renoma"])
+		day.tooltip_text = ProgressCatalog.title(info["renoma"])
 	var loan := LoanBar.new()
 	loan.part = 1.0 - float(info["debt"]) / Company.LOAN_TOTAL
 	col.add_child(loan)
@@ -122,6 +134,34 @@ func _ask(row: HBoxContainer) -> void:
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		button.pressed.connect(b[2])
 		row.add_child(button)
+
+
+## Nowa firma: dwa tryby.
+func _choose(row: HBoxContainer) -> void:
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	col.add_theme_constant_override("separation", 2)
+	row.add_child(col)
+	col.add_child(_label("Jak gramy?", 27, 800, INK))
+	var hint := _label("W karierze gra otwiera się z rangami firmy.", 18, 600, FADED)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(hint)
+	for b: Array in [["KARIERA", "PrimaryButton", true], ["WSZYSTKO\nOTWARTE", "SmallButton", false]]:
+		var button := Button.new()
+		button.text = b[0]
+		button.theme_type_variation = b[1]
+		button.custom_minimum_size.y = 64.0
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		button.pressed.connect(func() -> void:
+			career = b[2]
+			chosen.emit())
+		row.add_child(button)
+
+
+func _set_choosing(on: bool) -> void:
+	_choosing = on
+	_fill.call_deferred()
 
 
 func _set_asking(on: bool) -> void:

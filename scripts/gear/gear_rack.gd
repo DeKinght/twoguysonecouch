@@ -15,6 +15,8 @@ const HANG: Array[String] = ["tasma", "rekawice", "pasy", "megafon", "kask", "pi
 ## Duże: na podłogę albo na ścianę (i jak je obrócić, żeby stały).
 const ON_FLOOR: Dictionary = {"kanapa": Vector3.ZERO, "winda": Vector3.ZERO, "wozek": Vector3.ZERO}
 const ON_WALL: Dictionary = {"trampolina": Vector3(PI / 2, 0, 0), "rampa": Vector3.ZERO, "deska": Vector3(PI / 2, 0, 0)}
+## Półki, na których może stanąć karton „Wkrótce” (na wysokości oczu najpierw).
+const SOON_AT: Array[int] = [5, 4, 3, 2, 6, 7, 1, 10, 11]
 const TAG: float = 0.3               ## szerokość metki
 const INK := Color("2a2320")
 ## Zwykłe graty na puste półki: [ścieżka, model, wysokość].
@@ -203,9 +205,12 @@ func _lay_out() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(_shown[1]) + 7
 	var shelf: Array[Dictionary] = shelves()
+	var soon: Array = SOON_AT.filter(func(i: int) -> bool: return not where["shelf"].has(i)) if not next_goods().is_empty() else []
 	for i in shelf.size():
 		if where["shelf"].has(i):
 			_fill(shelf[i], where["shelf"][i], rng)
+		elif not soon.is_empty() and i == soon[0]:
+			_soon(shelf[i])
 		elif i > 0 and rng.randf() < 0.85:
 			_junk(shelf[i], rng)
 	var hook: Array[Dictionary] = hooks()
@@ -289,6 +294,46 @@ func _fill(s: Dictionary, list: Array, rng: RandomNumberGenerator) -> void:
 			_place(on, id, Vector3(mid + off, 0, maxf(0.0, (b.size.z - float(s["depth"])) * 0.5 + 0.01)))
 		_tag(on, id, Vector3(mid, (s["tag"] as Vector2).x, (s["tag"] as Vector2).y))
 		x += float(e[2])
+
+
+## Co dojdzie do sklepu z najbliższą rangą, która coś do niego wnosi: [ranga, id, id...] albo [].
+static func next_goods() -> Array:
+	for r in range(Company.rank() + 1, ProgressCatalog.MAX_RANK + 1):
+		var out: Array = (ProgressCatalog.RANKS[r - 1]["opens"] as Array).filter(func(k: String) -> bool: return k.begins_with("gear:")).map(
+				func(k: String) -> String: return k.trim_prefix("gear:"))
+		if not out.is_empty():
+			return [r] + out
+	return []
+
+
+## Zaklejony karton „Wkrótce” z obrazkami tego, co przyjedzie z następną rangą.
+func _soon(s: Dictionary) -> void:
+	var on: Node3D = _at(s["xf"])
+	var goods: Array = next_goods()
+	var model: Node3D = (load(ShopRoom.NEW % "box_taped") as PackedScene).instantiate()
+	var b: AABB = GearFx.mesh_bounds(model)
+	var k: float = minf(0.3 / b.size.y, 0.42 / maxf(b.size.x, b.size.z))
+	on.add_child(model)
+	model.scale = Vector3.ONE * k
+	model.position = Vector3(-0.26, -b.position.y * k, -0.02)
+	var at := Vector3(0.2, 0.15, 0.1)
+	_box(on, at, Vector3(0.62, 0.26, 0.012), INK)
+	_box(on, at + Vector3(0, 0, 0.004), Vector3(0.6, 0.24, 0.012), Color("fff3d6"))
+	var head := _text(on, at + Vector3(0, 0.082, 0.012), 60, 900)
+	head.text = "WKRÓTCE, OD RANGI %d" % goods[0]
+	head.pixel_size = 0.00072
+	var many: int = mini(goods.size() - 1, 4)
+	for i in many:
+		var pic := Sprite3D.new()
+		pic.texture = GearCatalog.icon(goods[i + 1])
+		if pic.texture == null:
+			continue
+		pic.pixel_size = 0.13 / pic.texture.get_height()
+		pic.position = at + Vector3((i - (many - 1) * 0.5) * 0.145, -0.03, 0.013)
+		on.add_child(pic)
+	var note := Soon.new()
+	note.text = "Wkrótce: %s (od rangi %d)" % [", ".join(goods.slice(1).map(func(id: String) -> String: return GearCatalog.label(id))), goods[0]]
+	on.add_child(note)
 
 
 ## Pusta półka też nie stoi pusta: kartony, skrzynki i inne graty nie na sprzedaż.
@@ -386,6 +431,27 @@ func _box(on: Node3D, at: Vector3, size: Vector3, color: Color) -> void:
 	mi.mesh = mesh
 	mi.position = at
 	on.add_child(mi)
+
+
+## Podpis kartonu „Wkrótce”: tylko mówi, co w nim jest.
+class Soon extends StaticBody3D:
+	var text: String = ""
+
+	func _init() -> void:
+		collision_layer = Door.INTERACT_LAYER
+		collision_mask = 0
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(1.05, 0.32, 0.3)
+		cs.shape = box
+		cs.position.y = 0.16
+		add_child(cs)
+
+	func interact_text() -> String:
+		return text
+
+	func interact() -> void:
+		pass
 
 
 class Slot extends StaticBody3D:

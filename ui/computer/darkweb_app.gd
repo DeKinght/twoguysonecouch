@@ -341,13 +341,15 @@ func _build_rivals_page() -> Control:
 func _refresh_rivals() -> void:
 	if _rivals_list == null:
 		return
-	var key: String = str([Company.rivals, Company.money, Company.jobs_done, Company.war_log, Company.hired_thief, Company.hired_crew])
+	var key: String = str([Company.rivals, Company.money, Company.jobs_done, Company.rank(), Company.war_log, Company.hired_thief, Company.hired_crew])
 	if key == _rivals_key:
 		return
 	_rivals_key = key
 	for c in _rivals_list.get_children():
 		c.queue_free()
 	_rivals_list.add_child(mlabel("konto firmy: %s" % ComputerScreen._money(Company.money), 18, AMBER))
+	if not Company.is_open("rule:sabotage"):
+		_rivals_list.add_child(mlabel("// robimy tylko dla znanych firm: %s" % Company.lock_text("rule:sabotage").to_lower(), 18, RED))
 	for info: Dictionary in RivalCatalog.RIVALS:
 		_rivals_list.add_child(_build_rival(info))
 	_rivals_list.add_child(mlabel("// CO SIĘ DZIAŁO", 19, GREEN))
