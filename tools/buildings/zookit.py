@@ -129,15 +129,15 @@ def fish_office(g, P):
     S(-.44, -.34, 0, .13, -.02, .08, "bl_biala", .010); S(-.445, -.335, .13, .15, -.025, .085, "bl_czarna", .006); S(-.42, -.36, .05, .056, -.05, -.02, "papier", .001)
 
 
-def tank_case(g, a0, a1, zf, Z1, y):
+def tank_case(g, a0, a1, zf, Z1, y, bare=()):
     """Obudowa ściany akwariów: niebieska szafa z zaokrąglonymi oknami, mosiężnymi śrubami i listwą z bąbelkami; szyby w świecie."""
     B = "bl_niebieska"; hexa(g, a0, a1, y, y + .72, zf, Z1, "@" + B, .025); hexa(g, a0 - .03, a1 + .03, y + 1.90, y + 2.55, zf - .03, Z1, "@" + B, .03); hexa(g, a0 - .02, a1 + .02, y, y + .10, zf - .02, Z1, "@tk_granat", .012); hexa(g, a0 - .04, a1 + .04, y + 1.86, y + 1.93, zf - .05, Z1, "@bl_mieta", .014); hexa(g, a0 - .04, a1 + .04, y + .69, y + .75, zf - .05, Z1, "@bl_mieta", .014)
     n = 3; w = (a1 - a0 - .07) / n
     for i in range(n + 1):
         p = a0 + i * w; hexa(g, p, p + .07, y + .72, y + 1.90, zf - .012, Z1, "@" + B, .012); [K.lathe(g, V(p + .035, y + v, zf - .012), [(.015, 0), (.012, .007), (0, .009)], "zloto", 12, 2, (0, 0, -1)) for v in (.86, 1.31, 1.76)]
-    for i in range(n):                                                     # drzwiczki z łapą
+    for i in range(n):                                                     # drzwiczki z łapą (bare = numery bez łapy, tam wisi tabliczka)
         for k in (0, 1):
-            u0 = a0 + .07 + i * w + k * (w - .07) / 2; u1 = u0 + (w - .07) / 2; hexa(g, u0 + .02, u1 - .02, y + .14, y + .64, zf - .016, zf + .01, "@bl_mieta", .012); c = V(u1 - .07 if k == 0 else u0 + .07, y + .40, zf - .016); K.lathe(g, c, [(.012, 0), (.010, .012), (.020, .020), (.016, .032), (0, .036)], "zloto", 14, 2, (0, 0, -1)); paw(g, V((u0 + u1) / 2, y + .39, zf - .0165), V(0, 0, -1), 1.5, "bl_niebieska")
+            u0 = a0 + .07 + i * w + k * (w - .07) / 2; u1 = u0 + (w - .07) / 2; hexa(g, u0 + .02, u1 - .02, y + .14, y + .64, zf - .016, zf + .01, "@bl_mieta", .012); c = V(u1 - .07 if k == 0 else u0 + .07, y + .40, zf - .016); K.lathe(g, c, [(.012, 0), (.010, .012), (.020, .020), (.016, .032), (0, .036)], "zloto", 14, 2, (0, 0, -1)); paw(g, V((u0 + u1) / 2, y + .39, zf - .0165), V(0, 0, -1), 1.5, "bl_niebieska") if i * 2 + k not in bare else None
     r = random.Random(4)
     for i in range(22):
         k = r.uniform(.015, .055); K.lathe(g, V(r.choice((r.uniform(a0 + .08, a0 + 1.6), r.uniform(a1 - 1.6, a1 - .08))), y + r.uniform(2.00, 2.48), zf - .031), [(k, 0), (k * .92, .012), (k * .5, .018), (0, .020)], r.choice(("bl_blekit", "bl_mieta")), 18, 2, (0, 0, -1))
