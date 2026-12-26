@@ -464,6 +464,7 @@ w Pythonie, na wspólnym shaderze z budynkami.
 - Pliki: `street.py` ulica, `garden.py` / `yard.py` ogrody i place, `plants.py` rośliny, `port.py` suwnica i nabrzeże, `ships.py` statki,
   `roads.py` kafle ulic, estakada, tunel, zapory, płoty i bramy zakładów; `rim.py` furtka, żerdzie, zamknięty tunel i punkty orientacyjne; `kit.py` / `details.py` wspólne klocki.
 - Kafle ulic (9 x 9 m): lico krawężnika `K` = 3,3 m od osi, żółta linia 2,7 m, rzeczy na chodniku w pasie `CityDecor.BAND`, piesi 5,3 m.
+  Pas chodnika na kaflu (do 4,5 m) i pas obok (`SuburbBuilder.build_sidewalks`) mają ten sam beton i fugi: kolor zmienia się w obu miejscach naraz.
   Materiał `shaders/road.gdshader`: pasy z `road_marks.png`, szum i pęknięcia z `road_noise.png` (obie tekstury robi `build.py`).
 - Bryły z `WorldGenerator._merge_box` i estakada: `shaders/solid.gdshader`, alfa koloru = faktura (1 beton, 0.5 asfalt, 0.25 gładkie).
 - Daleki las: kartki przodem do kamery (`shaders/far_tree.gdshader`). Atlas po zmianie drzew: `tools/preview/tree_impostors.tscn -- <plik.png>`,
