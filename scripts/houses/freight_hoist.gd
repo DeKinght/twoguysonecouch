@@ -24,6 +24,9 @@ const PERSON: float = 80.0
 @export var sides: float = 0.0            ## wysokość burt z boków i klapy od +Z [m]; 0 = goła platforma
 @export var flap: PackedScene
 @export var gate_front: bool = false      ## szlaban od strony -Z (okno) zamiast +X (podest)
+@export var ropes: PackedFloat32Array = [-0.30, 0.30]        ## liny: x
+@export var rope_z: float = -0.52
+@export var rope_low: float = 0.08        ## od podłogi do zaczepu liny
 @export var posts: PackedVector3Array     ## osie korb: na dole, na podeście
 @export var post_yaw: PackedFloat32Array = [0.0, 0.0]
 @export var gate_at: Vector3 = Vector3(0.86, 3.70, -0.55)
@@ -73,7 +76,7 @@ func _ready() -> void:
 		_body.add_child(_flap)
 		WalkinShell.dress(_flap)
 		_flap.position = Vector3(0.0, 0.0, size.z * 0.5 - 0.02)
-	for x: float in [-0.30, 0.30]:
+	for x: float in ropes:
 		var rope := MeshInstance3D.new()
 		var c := CylinderMesh.new()
 		c.top_radius = 0.012
@@ -83,7 +86,7 @@ func _ready() -> void:
 		c.rings = 0
 		c.material = load("res://scenes/houses/materials/zlecenia/stal.tres")
 		rope.mesh = c
-		rope.position = Vector3(x, 0.0, -size.z * 0.5 + 0.05)
+		rope.position = Vector3(x, 0.0, rope_z)
 		add_child(rope)
 		_ropes.append(rope)
 	for i in posts.size():
@@ -123,6 +126,15 @@ func _ready() -> void:
 	_hum.bus = &"Effects"
 	add_child(_hum)
 	_pose()
+	if not multiplayer.is_server():
+		_rpc_hello.rpc_id(1)
+
+
+## Kto dołączył w trakcie, pyta o położenie.
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_hello() -> void:
+	if multiplayer.is_server():
+		_rpc_at.rpc_id(multiplayer.get_remote_sender_id(), y, goal, falling)
 
 
 func _box(to: Node3D, box: Vector3, at: Vector3) -> CollisionShape3D:
@@ -291,7 +303,7 @@ func _wake() -> void:
 func _pose() -> void:
 	_body.position.y = y + size.y
 	for rope in _ropes:
-		var low: float = y + size.y + 0.08
+		var low: float = y + size.y + rope_low
 		rope.position.y = (roof + low) * 0.5
 		rope.scale.y = maxf(roof - low, 0.01)
 	for c in _cranks:

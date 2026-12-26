@@ -1610,6 +1610,7 @@ func _build_house(center: Vector3, d: int, furnished: bool, mods: Array = [], wh
 	house.spawn_items(job if furnished else {"items": job.get("dest_items" + which, [])})
 	if job.get("heist", false):
 		HeistSafe.place(house, job)
+		house.night()
 	if furnished:
 		house.spawn_loot(job)  # lepkie ręce: drobne cenne rzeczy na meblach
 	_limit_house_range(house)

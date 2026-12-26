@@ -1749,3 +1749,787 @@ A white rounded tin sign with a thin border and worn edges, blue headline, black
 ```text
 A cream paper note with a brown header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "COFFEE", "left: coffee", "right: Harold", "do NOT mix up", "(again)". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
 ```
+
+## W. Stary dwór i sklep zoologiczny: nowe portrety, tabliczki i kartki (`dwor2`, `zoolog2`) (32)
+
+Po wgraniu: `python tools/textures/decals.py dwor2 zoolog2`.
+
+### 278. `dwor2_0.png` - tabliczka „OPEN HOUSE” (1:1)
+
+```text
+A dark red rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "OPEN HOUSE", "we can't close it", "HELL ESTATES since 1666". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 279. `dwor2_1.png` - portret hrabiego Hieronima (1:1)
+
+```text
+A bald stocky cartoon mover as a pompous count: white ruff collar, small golden crown sitting crooked, purple velvet coat. A small brass plate at the bottom with the text "Count Jerome". Oil painting on old canvas, visible brush strokes, dark warm background, yellowed varnish with fine cracks, cartoon proportions with an oversized head. Square canvas filling the whole image edge to edge, no frame, perfectly straight on.
+```
+
+### 280. `dwor2_2.png` - portret księżnej „Nie” (1:1)
+
+```text
+A stern cartoon grandmother with a grey bun and round black glasses, wide white ruff collar, dark green dress, lips pressed together. A small brass plate at the bottom with the text "Duchess No". Oil painting on old canvas, visible brush strokes, dark warm background, yellowed varnish with fine cracks, cartoon proportions with an oversized head. Square canvas filling the whole image edge to edge, no frame, perfectly straight on.
+```
+
+### 281. `dwor2_3.png` - portret lady T. (1:1)
+
+```text
+A glamorous large cartoon lady with big earrings, chin up, looking away offended, amber light. A small brass plate at the bottom with the text "Lady T. (left angry)". Oil painting on old canvas, visible brush strokes, dark warm background, yellowed varnish with fine cracks, cartoon proportions with an oversized head. Square canvas filling the whole image edge to edge, no frame, perfectly straight on.
+```
+
+### 282. `dwor2_4.png` - tabliczka „DO NOT PULL” (1:1)
+
+```text
+A red rounded tin sign with a thin border and worn edges, cream headline, yellow second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "DO NOT PULL", "seriously, Kevin", "stairs get slippery". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 283. `dwor2_5.png` - kartka „ROOMMATE DEAL” (1:1)
+
+```text
+A cream paper note with a dark purple header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "ROOMMATE DEAL", "Attic: Jerome", "Fridge: Jerome", "Rent: you", "Signed: X (forced)". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 284. `dwor2_6.png` - tabliczka „9 ROOMS, 1 SOUL” (1:1)
+
+```text
+A cream rounded tin sign with a thin border and worn edges, black headline, dark red second line, black handwritten third line. Text in English, spelled exactly, top to bottom: "9 ROOMS, 1 SOUL", "cold spots = free A/C", "screams well in the evening". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 285. `dwor2_7.png` - tabliczka „WALK-IN CLOSET” (1:1)
+
+```text
+A green rounded tin sign with a thin border and worn edges, cream headline, yellow second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "WALK-IN CLOSET", "walk-out not included", "nobody complained yet". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 286. `dwor2_8.png` - kartka „SEANCE TODAY” (1:1)
+
+```text
+A cream paper note with a purple header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "SEANCE TODAY", "We have", "a medium.", "Also L and XL.", "Bring a snack.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 287. `dwor2_9.png` - tabliczka „LIVE” (1:1)
+
+```text
+A red rounded tin sign with a thin border and worn edges, cream headline, yellow second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "LIVE", "3 watching. 2 breathing", "smash that boo button". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 288. `dwor2_10.png` - kartka „REQUESTS” (1:1)
+
+```text
+A cream paper note with a brown header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "REQUESTS", "The organ plays", "one song.", "He dances", "every. single. time.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 289. `dwor2_11.png` - kartka „SHHH” (1:1)
+
+```text
+A cream paper note with a navy blue header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "SHHH", "Great-grandma", "is dead tired.", "Wake her =", "your problem.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 290. `dwor2_12.png` - tabliczka „NOW EATING” (1:1)
+
+```text
+A dark green rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "NOW EATING", "junk mail & taxes", "fingers by appointment". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 291. `dwor2_13.png` - tabliczka „SOLD!” (1:1)
+
+```text
+A red rounded tin sign with a thin border and worn edges, cream headline, yellow second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "SOLD!", "returned. sold! returned.", "record: 4 nights". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 292. `dwor2_14.png` - kartka „GHOST WANTED” (1:1)
+
+```text
+A cream paper note with a teal header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "GHOST WANTED", "(as in: caught)", "Bring own pants,", "spare pants,", "and a mop.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 293. `dwor2_15.png` - tabliczka „KNIGHT RENTAL” (1:1)
+
+```text
+A pale grey rounded tin sign with a thin border and worn edges, black headline, dark red second line, black handwritten third line. Text in English, spelled exactly, top to bottom: "KNIGHT RENTAL", "$9/h, squeaks free", "may contain an uncle". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 294. `zoolog2_0.png` - kartka „THE PLAN” (1:1)
+
+```text
+A cream paper note with a black header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "THE PLAN", "1. Nap", "2. ???", "3. WORLD", "4. Nap (big one)". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 295. `zoolog2_1.png` - tabliczka „SMALL GECKO” (1:1)
+
+```text
+A green rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "SMALL GECKO", "grows a little", "sorry. so sorry.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 296. `zoolog2_2.png` - kartka „GROOMER” (1:1)
+
+```text
+A cream paper note with a plum header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "GROOMER", "wash: $10", "cut: $15", "humans: $9", "(we don't ask)". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 297. `zoolog2_3.png` - tabliczka „SPEEDY 500” (1:1)
+
+```text
+A red rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "SPEEDY 500", "live since March", "place your bets & a chair". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 298. `zoolog2_4.png` - tabliczka „MYSTERY PET” (1:1)
+
+```text
+A purple rounded tin sign with a thin border and worn edges, cream headline, yellow second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "MYSTERY PET", "$5, alive (probably)", "shake = we'll know". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 299. `zoolog2_5.png` - tabliczka „CASHIER: REX” (1:1)
+
+```text
+A cream rounded tin sign with a thin border and worn edges, black headline, red second line, black handwritten third line. Text in English, spelled exactly, top to bottom: "CASHIER: REX", "pays in ham", "he's a very good boss". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 300. `zoolog2_6.png` - tabliczka „HAMSTER METRO” (1:1)
+
+```text
+A blue rounded tin sign with a thin border and worn edges, cream headline, yellow second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "HAMSTER METRO", "mind the gap", "delays: none. ever.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 301. `zoolog2_7.png` - tabliczka „DO NOT TAP” (1:1)
+
+```text
+A blue rounded tin sign with a thin border and worn edges, cream headline, yellow second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "DO NOT TAP", "they tap back", "and they remember". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 302. `zoolog2_8.png` - tabliczka „TREATS” (1:1)
+
+```text
+A cream rounded tin sign with a thin border and worn edges, dark red headline, black second line, black handwritten third line. Text in English, spelled exactly, top to bottom: "TREATS", "shake = crowd", "yes, also for the snake". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 303. `zoolog2_9.png` - kartka „LOST & FOUND” (1:1)
+
+```text
+A cream paper note with a olive green header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "LOST & FOUND", "Lost: snake.", "Found: snake.", "Lost: snake.", "Found: carpet?". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 304. `zoolog2_10.png` - tabliczka „PET A PET” (1:1)
+
+```text
+A teal rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "PET A PET", "$2 / minute", "the cat charges double". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 305. `zoolog2_11.png` - kartka „STAFF ONLY” (1:1)
+
+```text
+A cream paper note with a red header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "STAFF ONLY", "Knock first.", "If it meows,", "knock again.", "Bring tuna.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 306. `zoolog2_12.png` - tabliczka „FISH OFFICE” (1:1)
+
+```text
+A navy blue rounded tin sign with a thin border and worn edges, cream headline, yellow second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "FISH OFFICE", "open space. very wet", "HR = human repellent". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 307. `zoolog2_13.png` - tabliczka „SUNKEN MOVERS” (1:1)
+
+```text
+A yellow rounded tin sign with a thin border and worn edges, black headline, red second line, black handwritten third line. Text in English, spelled exactly, top to bottom: "SUNKEN MOVERS", "lift with your gills", "est. 1987, sank 1987". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 308. `zoolog2_14.png` - kartka „OF THE MONTH” (1:1)
+
+```text
+A cream paper note with a orange header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "OF THE MONTH", "Rex.", "Before: Rex.", "Before that:", "also Rex.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 309. `zoolog2_15.png` - tabliczka „ADOPT A ROCK” (1:1)
+
+```text
+A pale grey rounded tin sign with a thin border and worn edges, black headline, red second line, black handwritten third line. Text in English, spelled exactly, top to bottom: "ADOPT A ROCK", "never dies, never sheds", "Sold out. Somehow.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+## X. Rozwód i dom babci: nowe tabliczki i kartki (`rozwod2`, `babcia2`) (32)
+
+Po wgraniu: `python tools/textures/decals.py rozwod2 babcia2`.
+
+### 310. `rozwod2_0.png` - tabliczka „HERS” (1:1)
+
+```text
+A plum rounded tin sign with a thin border and worn edges, cream headline, cream second line. Text in English, spelled exactly, top to bottom: "HERS", "you may look". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 311. `rozwod2_1.png` - tabliczka „HIS” (1:1)
+
+```text
+A navy blue rounded tin sign with a thin border and worn edges, cream headline, yellow second line. Text in English, spelled exactly, top to bottom: "HIS", "whatever's left". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 312. `rozwod2_2.png` - tabliczka „MEDIATOR” (1:1)
+
+```text
+A dark grey rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "MEDIATOR", "$300 an hour", "sighs billed separately". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 313. `rozwod2_3.png` - kartka „DOG CUSTODY” (1:1)
+
+```text
+A cream paper note with a orange header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "DOG CUSTODY", "Mon-Wed: hers", "Thu-Sat: his", "Sunday: dog's", "Walks: nobody". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 314. `rozwod2_4.png` - kartka „PIN GUIDE” (1:1)
+
+```text
+A cream paper note with a crimson header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "PIN GUIDE", "knee: ouch", "back: OUCH", "heart: empty", "(tried twice)". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 315. `rozwod2_5.png` - tabliczka „MY LITTLE HARLEY” (1:1)
+
+```text
+A cream rounded tin sign with a thin border and worn edges, plum headline, black second line, plum handwritten third line. Text in English, spelled exactly, top to bottom: "MY LITTLE HARLEY", "she had it for 1 weekend", "it had glitter. it still does". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 316. `rozwod2_6.png` - tabliczka „WEDDING CAKE” (1:1)
+
+```text
+A cream rounded tin sign with a thin border and worn edges, black headline, dark red second line, black handwritten third line. Text in English, spelled exactly, top to bottom: "WEDDING CAKE", "50 / 50", "the groom fell first". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 317. `rozwod2_7.png` - kartka „BATHROOM” (1:1)
+
+```text
+A cream paper note with a blue header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "BATHROOM", "hers: 6 to 9", "his: 9 to 9:04", "seat: DOWN", "(court order)". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 318. `rozwod2_8.png` - tabliczka „BORDER” (1:1)
+
+```text
+A red rounded tin sign with a thin border and worn edges, cream headline, yellow second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "BORDER", "passports, please", "no snacks across the tape". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 319. `rozwod2_9.png` - kartka „WHO GETS WHAT” (1:1)
+
+```text
+A cream paper note with a black header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "WHO GETS WHAT", "house: lawyer", "car: lawyer", "cat: left us both", "debts: shared!". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 320. `rozwod2_10.png` - tabliczka „FREE HUSBAND” (1:1)
+
+```text
+A plum rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "FREE HUSBAND", "slightly used", "will deliver. today.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 321. `rozwod2_11.png` - tabliczka „DAYS SINCE” (1:1)
+
+```text
+A cream rounded tin sign with a thin border and worn edges, black headline, black second line, red handwritten third line. Text in English, spelled exactly, top to bottom: "DAYS SINCE", "LAST PLATE:", "0". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 322. `rozwod2_12.png` - kartka „NEW WI-FI” (1:1)
+
+```text
+A cream paper note with a purple header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "NEW WI-FI", "password:", "YourMotherWasRight", "(no spaces)", "(she was)". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 323. `rozwod2_13.png` - kartka „RETURN SLIP” (1:1)
+
+```text
+A cream paper note with a teal header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "RETURN SLIP", "item: vows", "used: 9 years", "reason: snoring", "refund: none". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 324. `rozwod2_14.png` - tabliczka „MAN CAVE” (1:1)
+
+```text
+A navy blue rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "MAN CAVE", "population: 1", "mostly crying". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 325. `rozwod2_15.png` - tabliczka „YOGA & RAGE” (1:1)
+
+```text
+A plum rounded tin sign with a thin border and worn edges, cream headline, yellow second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "YOGA & RAGE", "inhale. exhale. invoice", "namaste out of my house". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 326. `babcia2_0.png` - tabliczka „7 CATS” (1:1)
+
+```text
+A plum rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "7 CATS", "find them all", "pet = attendance". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 327. `babcia2_1.png` - tabliczka „DO NOT OPEN” (1:1)
+
+```text
+A red rounded tin sign with a thin border and worn edges, cream headline, yellow second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "DO NOT OPEN", "it's holding", "since 1983". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 328. `babcia2_2.png` - kartka „TO THROW OUT” (1:1)
+
+```text
+A cream paper note with a blue header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "TO THROW OUT", "1. nothing", "2. nothing", "3. the list?", "No. Keep the list.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 329. `babcia2_3.png` - tabliczka „NEWSPAPERS” (1:1)
+
+```text
+A cream rounded tin sign with a thin border and worn edges, black headline, red second line, black handwritten third line. Text in English, spelled exactly, top to bottom: "NEWSPAPERS", "1971 - tomorrow", "in order. DON'T". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 330. `babcia2_4.png` - tabliczka „BAG OF BAGS” (1:1)
+
+```text
+A blue rounded tin sign with a thin border and worn edges, cream headline, yellow second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "BAG OF BAGS", "take one, leave two", "it breathes". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 331. `babcia2_5.png` - kartka „PIEROGI” (1:1)
+
+```text
+A cream paper note with a orange header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "PIEROGI", "today: 214", "guests: 2", "so 107 each", "No, you're not full.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 332. `babcia2_6.png` - tabliczka „THE SCARF” (1:1)
+
+```text
+A cream rounded tin sign with a thin border and worn edges, dark red headline, black second line, black handwritten third line. Text in English, spelled exactly, top to bottom: "THE SCARF", "98 feet and counting", "for whom? for winter". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 333. `babcia2_7.png` - kartka „THIS WAY” (1:1)
+
+```text
+A cream paper note with a black header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "THIS WAY", "left: 1974", "right: 1986", "ahead: jars", "exit: ask a cat". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 334. `babcia2_8.png` - tabliczka „MIGHT BE USEFUL” (1:1)
+
+```text
+An olive green rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "MIGHT BE USEFUL", "SOMEDAY", "(day not found)". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 335. `babcia2_9.png` - kartka „CAT ROLL CALL” (1:1)
+
+```text
+A cream paper note with a purple header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "CAT ROLL CALL", "Mruczek x2", "The President", "Cutlet, Halina", "That New One". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 336. `babcia2_10.png` - tabliczka „LIDS” (1:1)
+
+```text
+A pale grey rounded tin sign with a thin border and worn edges, black headline, red second line, black handwritten third line. Text in English, spelled exactly, top to bottom: "LIDS", "no pots. just lids", "the pots are upstairs". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 337. `babcia2_11.png` - tabliczka „UPSTAIRS?” (1:1)
+
+```text
+A brown rounded tin sign with a thin border and worn edges, cream headline, yellow second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "UPSTAIRS?", "there is no upstairs", "only more boxes". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 338. `babcia2_12.png` - kartka „HEATING” (1:1)
+
+```text
+A cream paper note with a orange header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "HEATING", "Stove: 1 log", "Cat: 3 cats", "Scarf: 5 ft", "Love: free". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 339. `babcia2_13.png` - tabliczka „SAVE STRING” (1:1)
+
+```text
+A cream rounded tin sign with a thin border and worn edges, black headline, red second line, black handwritten third line. Text in English, spelled exactly, top to bottom: "SAVE STRING", "too short to use", "4 boxes full". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 340. `babcia2_14.png` - kartka „GRANDSON!” (1:1)
+
+```text
+A cream paper note with a crimson header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "GRANDSON!", "Eat.", "Hat on.", "Eat again.", "Call me.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 341. `babcia2_15.png` - tabliczka „EST. 1962” (1:1)
+
+```text
+A dark purple rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "EST. 1962", "nothing left since", "(grandpa tried)". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+## Y. Teściowa i złomowisko: tarcza zegara, portrety, tabliczki i kartki (`tesciowa2`, `zlom2`) (32)
+
+Po wgraniu: `python tools/textures/decals.py tesciowa2 zlom2`.
+
+### 342. `tesciowa2_0.png` - tarcza zegara teściowej (1:1)
+
+```text
+A round vintage cream clock face with bold black numerals 1-12 and minute marks, no hands, the wedge between 5 and 6 filled red, a much bigger red number 6 with small red lips printed above it, red text "SHE'S BACK" and handwritten "at six" in the upper half. Clean cartoon print, slightly worn ink. Single object centred, filling about 98% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 343. `tesciowa2_1.png` - portret teściowej 1: daleko w ogrodzie (1:1)
+
+```text
+A stern cartoon grandmother in a dark red cardigan with a grey bun and round black glasses, very small, standing far away in a hazy green garden, slightly right of the centre and low. Oil painting on old canvas, visible brush strokes, dark warm background, yellowed varnish with fine cracks, cartoon proportions with an oversized head. Square canvas filling the whole image edge to edge, no frame, perfectly straight on.
+```
+
+### 344. `tesciowa2_2.png` - portret teściowej 2: w progu (1:1)
+
+```text
+The same stern cartoon grandmother in a dark red cardigan with a grey bun and round black glasses, head and shoulders filling most of the canvas, dim brown hallway behind her, frowning. Oil painting on old canvas, visible brush strokes, dark warm background, yellowed varnish with fine cracks, cartoon proportions with an oversized head. Square canvas filling the whole image edge to edge, no frame, perfectly straight on.
+```
+
+### 345. `tesciowa2_3.png` - portret teściowej 3: twarz na całą ramę (1:1)
+
+```text
+The same stern cartoon grandmother, extreme close-up: furious eyes behind round black glasses fill the canvas, steam puffs at both temples, red background. Oil painting on old canvas, visible brush strokes, dark warm background, yellowed varnish with fine cracks, cartoon proportions with an oversized head. Square canvas filling the whole image edge to edge, no frame, perfectly straight on.
+```
+
+### 346. `tesciowa2_4.png` - tabliczka „WIPE YOUR FEET” (1:1)
+
+```text
+A dark red rounded tin sign with a thin border and worn edges, cream headline, yellow second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "WIPE YOUR FEET", "or carry yourself", "I count the prints". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 347. `tesciowa2_5.png` - tabliczka „FELT SLIPPERS” (1:1)
+
+```text
+A cream rounded tin sign with a thin border and worn edges, black headline, dark red second line, black handwritten third line. Text in English, spelled exactly, top to bottom: "FELT SLIPPERS", "like in a museum", "you break it, you marry it". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 348. `tesciowa2_6.png` - tabliczka „SMILE!” (1:1)
+
+```text
+A navy blue rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "SMILE!", "the cats are recording", "24 / 7 / forever". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 349. `tesciowa2_7.png` - kartka „HOUSE RULES” (1:1)
+
+```text
+A cream paper note with a crimson header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "HOUSE RULES", "Sit on plastic.", "Breathe quietly.", "Don't touch: all", "Smile at 6.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 350. `tesciowa2_8.png` - kartka „SON-IN-LAW” (1:1)
+
+```text
+A cream paper note with a black header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "SON-IN-LAW", "may use:", "- the chair", "- that's it", "- not that chair". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 351. `tesciowa2_9.png` - tabliczka „PRINTS TODAY” (1:1)
+
+```text
+A cream rounded tin sign with a thin border and worn edges, black headline, red handwritten third line. Text in English, spelled exactly, top to bottom: "PRINTS TODAY", "acceptable: 0". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 352. `tesciowa2_10.png` - kartka „PHONE” (1:1)
+
+```text
+A cream paper note with a red header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "PHONE", "1st ring: run", "2nd: run faster", "3rd: too late", "Never say couch.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 353. `tesciowa2_11.png` - tabliczka „FOR SUNDAY” (1:1)
+
+```text
+A brown rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "FOR SUNDAY", "43 cutlets. counted", "I know there were 43". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 354. `tesciowa2_12.png` - kartka „GUEST ROOM” (1:1)
+
+```text
+A cream paper note with a olive green header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "GUEST ROOM", "Not for guests.", "The sofa is new.", "(1987)", "Look only.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 355. `tesciowa2_13.png` - tabliczka „THE RUG” (1:1)
+
+```text
+A dark green rounded tin sign with a thin border and worn edges, cream headline, yellow second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "THE RUG", "is flat. always was", "don't look under". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 356. `tesciowa2_14.png` - kartka „6 PM CHECK” (1:1)
+
+```text
+A cream paper note with a purple header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "6 PM CHECK", "Dust: finger", "Fridge: sniff", "Couch: WHERE", "Marriage: hmm". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 357. `tesciowa2_15.png` - tabliczka „DO NOT MOVE” (1:1)
+
+```text
+A dark grey rounded tin sign with a thin border and worn edges, cream headline, yellow second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "DO NOT MOVE", "since 1991", "the dust outlines match". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 358. `zlom2_0.png` - tabliczka „THE MAGNET” (1:1)
+
+```text
+A dark red rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "THE MAGNET", "couch in circle, pull lever", "or stand there yourself". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 359. `zlom2_1.png` - tabliczka „THE BOSS” (1:1)
+
+```text
+A dark purple rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "THE BOSS", "of all things flat", "kneel. mind the oil". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 360. `zlom2_2.png` - kartka „GOOD CUBE” (1:1)
+
+```text
+A cream paper note with a blue header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "GOOD CUBE", "6 sides (min.)", "No springs", "No passengers", "Smells of regret". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 361. `zlom2_3.png` - tabliczka „HORN QUARTET” (1:1)
+
+```text
+A cream rounded tin sign with a thin border and worn edges, black headline, red second line, black handwritten third line. Text in English, spelled exactly, top to bottom: "HORN QUARTET", "honk if you're scrap", "(there are six of us)". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 362. `zlom2_4.png` - tabliczka „HIRE ME!” (1:1)
+
+```text
+A teal rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "HIRE ME!", "will crush for oil", "no couches. bad back". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 363. `zlom2_5.png` - kartka „DOG OF THE” (1:1)
+
+```text
+A cream paper note with a black header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "DOG OF THE", "MONTH: Rusty", "(only dog)", "Bit: 1 tire", "Regrets: 0". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 364. `zlom2_6.png` - kartka „CAR MENU” (1:1)
+
+```text
+A cream paper note with a crimson header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "CAR MENU", "Hatchback: light", "Wagon: filling", "Limo: to share", "EV: tingly". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 365. `zlom2_7.png` - kartka „COMBO” (1:1)
+
+```text
+A cream paper note with a orange header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "COMBO", "3 in a row: confetti", "6: respect", "9: I cry", "0: go home". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 366. `zlom2_8.png` - tabliczka „RUNS GREAT” (1:1)
+
+```text
+A cream rounded tin sign with a thin border and worn edges, black headline, red second line, black handwritten third line. Text in English, spelled exactly, top to bottom: "RUNS GREAT", "downhill", "wheels sold separately". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 367. `zlom2_9.png` - tabliczka „DAYS WITHOUT” (1:1)
+
+```text
+A cream rounded tin sign with a thin border and worn edges, black headline, red second line, black handwritten third line. Text in English, spelled exactly, top to bottom: "DAYS WITHOUT", "an accident: 0", "record: also 0". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 368. `zlom2_10.png` - tabliczka „NO NOSTALGIA” (1:1)
+
+```text
+A dark green rounded tin sign with a thin border and worn edges, cream headline, yellow second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "NO NOSTALGIA", "past the yellow line", "it was just a chair, Dave". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 369. `zlom2_11.png` - kartka „DIPLOMA” (1:1)
+
+```text
+A cream paper note with a brown header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "DIPLOMA", "Best Corner", "Flattest Volvo", "Rust: honors", "- Me, to me". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 370. `zlom2_12.png` - tabliczka „FREE HUGS” (1:1)
+
+```text
+A plum rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "FREE HUGS", "from the crusher", "one per customer. ever". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 371. `zlom2_13.png` - tabliczka „BUY 2 WRECKS” (1:1)
+
+```text
+A blue rounded tin sign with a thin border and worn edges, cream headline, yellow second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "BUY 2 WRECKS", "get 3rd stuck to you", "(magnet sale)". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 372. `zlom2_14.png` - kartka „MISSING” (1:1)
+
+```text
+A cream paper note with a red header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "MISSING", "1 forklift", "last seen:", "on the magnet", "Reward: a cube". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 373. `zlom2_15.png` - tabliczka „KEEP OUT” (1:1)
+
+```text
+A dark grey rounded tin sign with a thin border and worn edges, cream headline, yellow second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "KEEP OUT", "of the good pile", "the bad pile is fine". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+## Z. Fabryka i klatki schodowe: nowe tabliczki i kartki (`fabryka2`, `klatka2`) (32)
+
+Po wgraniu: `python tools/textures/decals.py fabryka2 klatka2`.
+
+### 374. `fabryka2_0.png` - tabliczka „HELEN” (1:1)
+
+```text
+A green rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "HELEN", "feeds on coal & overtime", "est. 1904, hot since". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 375. `fabryka2_1.png` - tabliczka „FREIGHT HOIST” (1:1)
+
+```text
+A yellow rounded tin sign with a thin border and worn edges, black headline, red second line, black handwritten third line. Text in English, spelled exactly, top to bottom: "FREIGHT HOIST", "max 1 honest boss", "or 285 lb of anything else". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 376. `fabryka2_2.png` - kartka „HOIST” (1:1)
+
+```text
+A cream paper note with a red header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "HOIST", "1. Feed Helen", "2. Turn crank", "No steam? PRAY.", "Never stand below". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 377. `fabryka2_3.png` - tabliczka „ON STRIKE” (1:1)
+
+```text
+A red rounded tin sign with a thin border and worn edges, cream headline, yellow second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "ON STRIKE", "since 1989", "back after lunch". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 378. `fabryka2_4.png` - tabliczka „SOUP OF THE DAY” (1:1)
+
+```text
+A brown rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "SOUP OF THE DAY", "yesterday's", "day: 1974". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 379. `fabryka2_5.png` - kartka „MENU” (1:1)
+
+```text
+A cream paper note with a crimson header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "MENU", "Soup, red", "Soup, green", "Soup, brave", "Bun (paperweight)". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 380. `fabryka2_6.png` - tabliczka „THE PRESS” (1:1)
+
+```text
+A dark grey rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "THE PRESS", "hands off. or hands flat", "she can't tell". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 381. `fabryka2_7.png` - kartka „NAP ROOM” (1:1)
+
+```text
+A cream paper note with a blue header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "NAP ROOM", "Union nap: 8 h", "Private nap: 2 h", "Work: ask Ed", "Ed is napping.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 382. `fabryka2_8.png` - tabliczka „SMILING COGS” (1:1)
+
+```text
+A cream rounded tin sign with a thin border and worn edges, black headline, red second line, black handwritten third line. Text in English, spelled exactly, top to bottom: "SMILING COGS", "we press the smile in", "nobody asked why". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 383. `fabryka2_9.png` - kartka „QUALITY” (1:1)
+
+```text
+A cream paper note with a olive green header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "QUALITY", "Round? Good.", "Square? Export.", "Smiling? Cog.", "Crying? HR.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 384. `fabryka2_10.png` - kartka „PRESSURE” (1:1)
+
+```text
+A cream paper note with a black header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "PRESSURE", "Green: work", "Yellow: hurry", "Red: run", "Black: too late". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 385. `fabryka2_11.png` - tabliczka „OUR FOUNDER” (1:1)
+
+```text
+A dark red rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "OUR FOUNDER", "found it, kept it", "sold it on Tuesday". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 386. `fabryka2_12.png` - kartka „DEMANDS” (1:1)
+
+```text
+A cream paper note with a orange header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "DEMANDS", "1. Chairs (soft)", "2. Longer Friday", "3. Cake", "4. More cake". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 387. `fabryka2_13.png` - tabliczka „NO SMOKING” (1:1)
+
+```text
+A dark red rounded tin sign with a thin border and worn edges, cream headline, yellow second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "NO SMOKING", "except Helen", "you ask her". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 388. `fabryka2_14.png` - kartka „WORKER OF THE” (1:1)
+
+```text
+A cream paper note with a purple header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "WORKER OF THE", "MONTH: the safe", "never late", "never moved", "(until today)". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 389. `fabryka2_15.png` - tabliczka „PLEASE KNOCK” (1:1)
+
+```text
+A cream rounded tin sign with a thin border and worn edges, black headline, brown second line, black handwritten third line. Text in English, spelled exactly, top to bottom: "PLEASE KNOCK", "the boss is golden", "literally". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 390. `klatka2_0.png` - tabliczka „SOFA EXPRESS” (1:1)
+
+```text
+A blue rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "SOFA EXPRESS", "up to 154 lb by rope", "over: by gravity". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 391. `klatka2_1.png` - kartka „THE BASKET” (1:1)
+
+```text
+A cream paper note with a red header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "THE BASKET", "Under 154: flies", "Over 154: flies", "(just faster)", "Look up! Always.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 392. `klatka2_2.png` - tabliczka „QUIET HOURS” (1:1)
+
+```text
+A cream rounded tin sign with a thin border and worn edges, black headline, red second line, black handwritten third line. Text in English, spelled exactly, top to bottom: "QUIET HOURS", "6 AM - 6 AM", "slippers are loaded". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 393. `klatka2_3.png` - kartka „MR. ZENON” (1:1)
+
+```text
+A cream paper note with a blue header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "MR. ZENON", "lives here (2011)", "Likes tea.", "Weighs 176 lb", "Ask nicely.". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 394. `klatka2_4.png` - tabliczka „THIS LIFT TALKS” (1:1)
+
+```text
+A dark purple rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "THIS LIFT TALKS", "don't answer", "she remembers". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 395. `klatka2_5.png` - kartka „THE STAIRS” (1:1)
+
+```text
+A cream paper note with a black header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "THE STAIRS", "1st: warm-up", "2nd: regret", "3rd: prayer", "4th: why". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 396. `klatka2_6.png` - tabliczka „FREE TO TAKE” (1:1)
+
+```text
+An olive green rounded tin sign with a thin border and worn edges, cream headline, yellow second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "FREE TO TAKE", "pram, barrel, uncle", "uncle: not free". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 397. `klatka2_7.png` - kartka „PICKLES” (1:1)
+
+```text
+A cream paper note with a olive green header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "PICKLES", "belong to no. 3", "He counts them.", "He KNOWS.", "- no. 3". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 398. `klatka2_8.png` - kartka „THE PARROT” (1:1)
+
+```text
+A cream paper note with a orange header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "THE PARROT", "repeats all", "Aunt's secrets:", "cover her up", "before guests". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 399. `klatka2_9.png` - kartka „FOUND” (1:1)
+
+```text
+A cream paper note with a crimson header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "FOUND", "1 slipper, size 9", "left, plaid,", "still warm", "Thrower: known". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 400. `klatka2_10.png` - tabliczka „BIKES HANG” (1:1)
+
+```text
+A dark green rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "BIKES HANG", "neighbors don't", "house rule no. 4". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 401. `klatka2_11.png` - kartka „HOUSE MEETING” (1:1)
+
+```text
+A cream paper note with a purple header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "HOUSE MEETING", "Topic: stairs", "For: 0", "Against: legs", "Cake: eaten". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 402. `klatka2_12.png` - tabliczka „880 - ZENON” (1:1)
+
+```text
+A pale grey rounded tin sign with a thin border and worn edges, black headline, red second line, black handwritten third line. Text in English, spelled exactly, top to bottom: "880 - ZENON", "= 704 lb. do the math", "or do the stairs". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 403. `klatka2_13.png` - tabliczka „NO SOFAS” (1:1)
+
+```text
+A brown rounded tin sign with a thin border and worn edges, cream headline, yellow second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "NO SOFAS", "after 1938", "we don't know how". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 404. `klatka2_14.png` - kartka „KNOCK CODE” (1:1)
+
+```text
+A cream paper note with a teal header strip and a pin, handwritten text below. Text in English, spelled exactly, top to bottom: "KNOCK CODE", "1x: friend", "2x: landlord", "3x: compote", "BANG: slipper". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```
+
+### 405. `klatka2_15.png` - tabliczka „SMILE” (1:1)
+
+```text
+A plum rounded tin sign with a thin border and worn edges, yellow headline, cream second line, cream handwritten third line. Text in English, spelled exactly, top to bottom: "SMILE", "3rd floor is watching", "through the peephole". Clean cartoon print, flat bold colours, chunky slab-serif lettering, slightly worn ink. Single object centred, filling about 90% of the image, seen perfectly straight on, no perspective, no drop shadow, on a completely flat solid magenta background (#FF00FF).
+```

@@ -188,6 +188,11 @@ func zone_bounds() -> AABB:
 	return box
 
 
+## Nocne włamanie: dzienni goście wnętrza (HouseGuest, kłótnia, mediator...) idą do domu albo spać - domownik śpi w łóżku. Kto ma night(), ten sam wie jak.
+func night() -> void:
+	get_node("Shell").propagate_call("night")
+
+
 # --- Dom klienta: meble ----------------------------------------------------------------------
 
 ## Stawia rzeczy ze zlecenia (job["items"], pole "slot") - wszystkie, także te, które zostają.
