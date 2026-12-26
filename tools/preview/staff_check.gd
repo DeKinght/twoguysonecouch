@@ -53,7 +53,8 @@ func _run() -> void:
 	await _sec(1.0)
 	_check("drzwi otwarte u obu, obrót %.0f st." % rad_to_deg(door.rotation.y), door.is_open)
 	_walk(me)
-	_check("otwarte: razem %d pól, da się dojść do obu piętrówek, palet i szafki" % _floor.size(), _near(Vector3(8.0, Y, 5.8)) and _near(Vector3(8.0, Y, 7.2)) and _near(Vector3(6.6, Y, 6.8)) and _near(Vector3(6.2, Y, 5.6)))
+	# przed pierwszą piętrówką stoi perkusja z wiader (minigierka), do łóżka podchodzi się obok niej
+	_check("otwarte: razem %d pól, da się dojść do obu piętrówek, palet i szafki" % _floor.size(), _near(Vector3(8.0, Y, 6.6)) and _near(Vector3(8.0, Y, 7.2)) and _near(Vector3(6.6, Y, 6.8)) and _near(Vector3(6.2, Y, 5.6)))
 	if not host:  # przejście pieszo
 		Input.action_press("move_forward")
 		await _sec(1.6)

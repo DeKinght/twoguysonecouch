@@ -358,7 +358,7 @@ func _follow_drawer() -> void:
 
 
 ## Host: ktoś bierze rzecz z szuflady albo wypada ona z przechylonego mebla. Staje przed frontem, żeby nie utknęła w kolizji.
-func server_unstow() -> void:
+func server_unstow(toward: Vector3 = Vector3.INF) -> void:
 	if stowed == null:
 		return
 	if is_instance_valid(stowed):
@@ -366,13 +366,33 @@ func server_unstow() -> void:
 		var at: Transform3D = stowed.spot(stow_part, maxf(size.x, size.z) * 0.5 + (0.10 if part.drawer else 0.28))
 		at.origin += Vector3.UP * (size.y * 0.5 + 0.05)
 		at.basis = at.basis * Basis(Vector3.UP, _stow_yaw)
-		global_transform = at
+		global_transform = _beside_wall(at, (part.node.global_basis * part.out).normalized(), toward)
 	touched = true
 	_leave_drawer()
 	freeze = false
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	_no_hit_until = Time.get_ticks_msec() / 1000.0 + 0.5
+
+
+## Szafka w kącie: wyjęta rzecz nie może pojawić się w ścianie ani w sąsiedniej szafce, więc przesuwa się wzdłuż frontu
+## na wolne miejsce, najpierw w stronę tego, kto ją bierze.
+func _beside_wall(at: Transform3D, out: Vector3, toward: Vector3) -> Transform3D:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	q.shape = box
+	q.collision_mask = 1
+	q.exclude = [get_rid()]
+	var side: Vector3 = out.cross(Vector3.UP).normalized()
+	if toward.is_finite() and side.dot(toward - at.origin) < 0.0:
+		side = -side
+	for along: float in [0.0, 0.06, -0.06, 0.12, -0.12, 0.2, -0.2, 0.3, 0.4, 0.5]:
+		for away: float in [0.0, 0.12]:
+			q.transform = at.translated(side * along + out * away)
+			if get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+				return q.transform
+	return at
 
 
 ## Do kieszeni gracza `peer` albo z niej (0): znika ze świata, ale nadal istnieje - może wypaść.
@@ -600,7 +620,8 @@ func rpc_push(impulse: Vector3) -> void:
 func _server_begin_hold(peer_id: int, local_point: Vector3, target: Vector3) -> void:
 	if _destroyed or (gear != null and gear.drying()):
 		return
-	server_unstow()
+	var taker := Net.get_player(peer_id)
+	server_unstow(taker.global_position if taker != null else Vector3.INF)
 	if freeze:
 		freeze = false  # zerwany ze ściany / sufitu
 	touched = true
@@ -842,9 +863,12 @@ func _server_apply_holds() -> void:
 			support = Vector3.ZERO  # nie do udźwignięcia: cała siła idzie w pchanie po podłodze
 		# Ciężkie rzeczy bez bujania na sprężynie: tłumienie rośnie z masą (ok. połowa krytycznego).
 		var damping: float = maxf(grip.damping, 0.9 * sqrt(grip.stiffness * (carry_mass() / float(holders.size()) if gear != null else share)))
-		var force: Vector3 = support + error * grip.stiffness - point_velocity * damping
-		shoved(force.limit_length(force_max) / mass * get_physics_process_delta_time())
 		var rot: Quaternion = h.get("rot", LOOSE)
+		# Lekka rzecz: sprężyna pod meble przestrzeliwałaby cel w każdej klatce (piłka i banknoty szalały w rękach).
+		var feel: float = (mass if rot != LOOSE else _mass_at(r)) / float(holders.size())
+		damping = minf(damping, 2.0 * LIGHT_RATE * feel)
+		var force: Vector3 = support + error * minf(grip.stiffness, LIGHT_RATE * LIGHT_RATE * feel) - point_velocity * damping
+		shoved(force.limit_length(force_max) / mass * get_physics_process_delta_time())
 		if rot == LOOSE:
 			apply_force(force.limit_length(force_max), r)
 			if holders.size() > 1 and player.gear.buddy != 0 and holders.has(player.gear.buddy):
@@ -853,6 +877,24 @@ func _server_apply_holds() -> void:
 			# Ustawiona rękami: ciężar bierzemy pod środek (nie zwisa z chwytu), a obrót goni cel.
 			apply_central_force(force.limit_length(force_max))
 			apply_torque(_turn_torque(rot).limit_length(grip.turn_torque * player.gear.turn_mult()))
+
+
+## Najszybsza sprężyna rąk [rad/s]: przy 60 krokach fizyki na sekundę jeszcze spokojnie trafia w cel.
+const LIGHT_RATE: float = 18.0
+
+
+## Ile rzecz "waży", gdy pociągnąć ją za punkt odległy o r od środka: za brzeg mniej, bo zamiast jechać, obraca się.
+func _mass_at(r: Vector3) -> float:
+	var d: float = r.length()
+	if d < 0.001:
+		return mass
+	var u: Vector3 = (r / d).cross(Vector3.UP if absf(r.y) < 0.9 * d else Vector3.RIGHT).normalized()
+	var v: Vector3 = (r / d).cross(u)
+	var inv: Basis = get_inverse_inertia_tensor()
+	var a: float = u.dot(inv * u)
+	var b: float = v.dot(inv * v)
+	var c: float = u.dot(inv * v)
+	return 1.0 / (1.0 / mass + d * d * ((a + b) * 0.5 + sqrt((a - b) * (a - b) * 0.25 + c * c)))
 
 
 ## Niesiona na pasach: podpierana z obu stron, więc trzyma się prosto.
@@ -902,7 +944,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			solid = true
 	var max_dv: float = _measure_impact(state, solid)
 	if max_dv > 1.3 and HeistSession.live != null and now >= _no_hit_until:
-		HeistSession.noise(global_position, clampf((max_dv - 0.9) * (0.05 + 0.0035 * minf(mass, 60.0)), 0.0, 0.6), item_name.to_lower())
+		var loud: float = (max_dv - 0.9) * (0.05 + 0.0035 * minf(mass, 60.0)) * (0.06 if LootCatalog.is_cash(loot) else clampf(mass / 2.0, 0.4, 1.0))
+		HeistSession.noise(global_position, clampf(loud, 0.0, 0.6), item_name.to_lower())   # plik banknotów ledwo pacnie
 	var threshold_mult: float = 1.0
 	var damage_mult: float = 1.0
 	if _in_cargo:
