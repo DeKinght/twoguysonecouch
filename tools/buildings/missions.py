@@ -592,7 +592,7 @@ def rozwod_inside(g, x0, xm, x1, z0, z1, gz0, gz1, y0, y1, c0, c1):
     px, D_ = -3.12, frame((-3.12, y0, zt), 90)
     with rek(g, "roz_pies") as q:
         SP.dog_bed(q, D_, 1); SP.pup_body(q, frame(D_(0, .075, 0), 90), 1)
-    g.boxes.append(("Pies", px - .34, px + .30, y0, y0 + .42, zt - .30, zt + .30)); out.append(node("Ugoda", "Area3D", 71680012, "head", *D_(0, .395, .06), 90, head_of("psiak", None, "Pogłaszcz Ugodę", ["Ugoda liznęła rękę. Neutralnie.", "Pies ma na imię Ugoda. Jedyna, jaką zawarli.", "Od poniedziałku do środy szczeka po jej myśli.", "Obie smycze napięte. Ogon też głosuje.", "Pies prosi o azyl na waszej pace."], 'sound = "ambient/dog_a"\npitch = 1.5\nbox = Vector3(0.44, 0.52, 0.44)\nbox_at = Vector3(0, -0.02, 0.02)\nidle = Vector2(0.5, 0.05)\n')))
+    g.boxes.append(("Pies", px - .32, px + .30, y0, y0 + .42, zt - .22, zt + .30)); out.append(node("Ugoda", "Area3D", 71680012, "head", *D_(0, .395, .06), 90, head_of("psiak", None, "Pogłaszcz Ugodę", ["Ugoda liznęła rękę. Neutralnie.", "Pies ma na imię Ugoda. Jedyna, jaką zawarli.", "Od poniedziałku do środy szczeka po jej myśli.", "Obie smycze napięte. Ogon też głosuje.", "Pies prosi o azyl na waszej pace."], 'sound = "ambient/dog_a"\npitch = 1.5\nbox = Vector3(0.44, 0.52, 0.44)\nbox_at = Vector3(0, -0.02, 0.02)\nidle = Vector2(0.5, 0.05)\n')))
     with rek(g, "roz_tort") as q:
         SP.cake(q, -2.42, 1.54, y0)
     g.toy("tort", -2.42, y0 + .95, 1.54, 0, (.62, .62, .62)); B("z", 1.12, 1, -2.02, y0 + 1.42, .52, 6, -.03)
@@ -606,7 +606,7 @@ def rozwod_inside(g, x0, xm, x1, z0, z1, gz0, gz1, y0, y1, c0, c1):
     g.toy("motor", 5.0, gy + .85, .35, 90, (1.50, .62, .60)); B("x", x1 - T, -1, .30, gy + 1.55, .80, 5, .02)
     B("z", Z0, 1, -5.72, y0 + 1.42, .58, 0, -.03); B("x", X0, 1, .72, y0 + 1.62, .50, 1, .04); B("x", H0, 1, -2.72, y0 + 1.72, .56, 8, .02)
     B("x", H0, 1, 1.78, y0 + 1.36, .50, 9, -.03); B("x", H1, -1, 2.72, y1 + 1.30, .54, 14, .03); B("z", 1.0, -1, -5.45, y1 + 1.36, .54, 15, -.03); B("x", H0, 1, .10, y1 + 1.32, .50, 12, .03); B("z", 2.48, 1, .30, y0 + 1.42, .46, 7, -.02)
-    ya = z0 - 1.55; hx, mx_ = -2.95, 2.55                                    # ona i on przed domem, talerze latają nad chodnikiem
+    ya = z0 - .72; hx, mx_ = -2.95, 2.55                                    # ona i on przed domem, talerze latają przez ganek (dalej od domu stoi już płot działki)
     out += [node("Ona", "Node3D", 71680014, "guest", hx, 0, ya, -90, 'kinds = PackedInt32Array(5)\nclips = PackedStringArray("Talk_Passionately", "Angry_Stomp", "Stand_Talking_Angry", "Talk_with_Left_Hand_on_Hip")\nhold = 2.6\nkey = 1\n'),
             node("On", "Node3D", 71680015, "guest", mx_, 0, ya, 90, 'kinds = PackedInt32Array(3)\nclips = PackedStringArray("Stand_Talking_Angry", "Talk_Passionately", "Angry_Stomp")\nhold = 2.8\nkey = 4\n'),
             node("Klotnia", "Node3D", 71680016, "fight", 0, 0, 0, 0, f'plate = ExtResource("talerz")\nthrower = PackedVector3Array({hx}, 0, {ya:g}, {mx_}, 0, {ya:g})\n')]

@@ -835,12 +835,12 @@ def zoo_inside(g, x0, x1, z0, z1, y, c):
     # ściana żywych akwariów: zatopiony bus, Atlantyda z kanapą, biuro na dnie
     a0, a1, zf = -3.35, 1.45, Z1 - .56; n = 3; w = (a1 - a0 - .07) / n; zm = (zf + Z1) / 2 - .01
     with rek(g, "zoo_akwaria") as q:
-        ZK.tank_case(q, a0, a1, zf, Z1, y)
+        ZK.tank_case(q, a0, a1, zf, Z1, y, (2, 3))
     g.boxes.append(("ScianaAkwariow", a0, a1, y, y + 2.55, zf, Z1)); g.box(a0, a1, y + .72, y + 1.90, Z1 - .03, Z1 - .015, "@tk_granat"); fz = Facade(g, V(0, 0, zf), V(0, 0, -1), 1, 0, 3, "white")
     with rek(g, "zoo_dno", shadow=False) as q:
         for i in range(n):
             p0, p1 = a0 + .07 + i * w, a0 + (i + 1) * w; ZK.bed(q, p0 + .004, p1 - .004, zf + .02, Z1 - .04, y + .72, ("tk_krem", "bl_blekit", "tk_pudr")[i], i + 1)
-        c0, c1, c2 = (a0 + .035 + w * (i + .5) for i in range(3)); yb = y + .775; ZK.sunken_van(q, frame((c0 - .05, yb + .01, zm - .01), 9, 1.55, 7)); ZK.atlantis(q, frame((c1 + .02, yb, zm - .02), 180, 1.45)); ZK.fish_office(q, frame((c2 - .02, yb + .03, zm + .01), 180, 1.60))
+        c0, c1, c2 = (a0 + .035 + w * (i + .5) for i in range(3)); yb = y + .775; ZK.sunken_van(q, frame((c0 - .05, yb + .01, zm - .01), 9, 1.55, 7)); ZK.atlantis(q, frame((c1 + .02, yb, zm - .02), 180, 1.45)); ZK.fish_office(q, frame((c2 - .02, yb + .03, zm + .01), 0, 1.60))
         for i, (x, h, sl) in enumerate(((c0 - .58, .42, "bl_czerwona"), (c0 + .60, .34, "tk_fiolet"), (c1 - .62, .46, "pomarancz"), (c1 + .60, .30, "bl_roz"), (c2 + .66, .30, "zolty"))):
             ZK.coral(q, (x, yb, Z1 - .15), h, sl, i + 2)
     with rek(g, "zoo_wodorosty", False, False) as q:
@@ -850,9 +850,9 @@ def zoo_inside(g, x0, x1, z0, z1, y, c):
     crowd = (("ryba_a", "ryba_b", "ryba_c"), ("ryba_b", "ryba_e", "ryba_a"), ("ryba_d", "ryba_c", "ryba_d")); says = (["„LIFT WITH YOUR GILLS” - ławica pokazuje technikę.", "Ryby patrzą. Kapitan busa też patrzy. Ośmioma ramionami.", "Odpukały. Dwa razy. To znaczy: „zasłaniacie”.", "Ta pomarańczowa zapamiętała twoją twarz. Na trzy sekundy."],
              ["Na tronie Atlantydy siedzi kanapa. Ryby jej służą.", "Żabnica mrugnęła żarówką. Alfabet Morse’a: „spadaj”.", "Cała Atlantyda gapi się na ciebie. Bez presji.", "Kolumna się przewróciła. Ryby mówią, że to ty."], ["Wszyscy w biurze przestali udawać, że pracują.", "Prezes w krawacie zapisał cię na rozmowę. Na dnie.", "„Czy ma pan umówione spotkanie?” - blub.", "Ktoś z HR podpłynął. HR = zadzwonią do ciebie."])
     for i in range(n):
-        pm = a0 + .035 + w * (i + .5); g.box(pm - w / 2 + .04, pm + w / 2 - .04, y + .72, y + 1.90, zf + .004, zf + .007, "@szyba"); g.box(pm - w / 2 + .05, pm + w / 2 - .05, y + 1.875, y + 1.90, zf + .06, Z1 - .10, "@swiatlo"); g.lamps.append((f"SwiatloAkwarium{i}", pm, y + 1.5, zf - .25, .7, 2.6, (.55, .85, 1)))
+        pm = a0 + .035 + w * (i + .5); g.box(pm - w / 2 + .04, pm + w / 2 - .04, y + .72, y + 1.90, zf + .004, zf + .007, "@szyba"); g.box(pm - w / 2 + .05, pm + w / 2 - .05, y + 1.875, y + 1.90, zf + .06, Z1 - .10, "@swiatlo"); g.lamps.append((f"SwiatloAkwarium{i}", pm, y + 1.78, zm - .06, .28, 1.9, (.62, .88, 1)))
         out.append(node(f"Akwarium{i + 1}", "Area3D", 71670010 + i, "tank", pm, y + 1.36, zm, 180, f"kinds = Array[PackedScene]([{', '.join(f'ExtResource(' + chr(34) + k + chr(34) + ')' for k in crowd[i])}])\ncount = {(8, 7, 7)[i]}\nroom = Vector3({w - .30:.4g}, 0.80, 0.34)\nscale_of = 1.15\nsay = PackedStringArray({L(says[i])})\n"))
-    g.decal_on(fz, -(a0 + a1) / 2, y + 1.95, .58, .58, 0, 0, .042, "zoolog"); [g.decal_on(fz, -(a0 + .035 + w * (i + .5)) + dx, y + 1.965, .50, .50, cell, t, .042, "zoolog2") for i, dx, cell, t in ((0, .15, 13, .02), (2, -.15, 12, -.02))]; g.decal_on(fz, -(a0 + .035 + w * 1.5), y + .10, .54, .54, 7, -.02, .020, "zoolog2")
+    g.decal_on(fz, -(a0 + a1) / 2, y + 1.95, .58, .58, 0, 0, .042, "zoolog"); [g.decal_on(fz, -(a0 + .035 + w * (i + .5)) + dx, y + 1.965, .50, .50, cell, t, .042, "zoolog2") for i, dx, cell, t in ((0, .15, 13, .02), (2, -.15, 12, -.02))]; dx = (w - .07) / 2; g.decal_on(fz, -(a0 + .07 + w + dx * .5), y + .13, .52, .52, 7, -.02, .034, "zoolog2")
     # chomikowe metro: tunele pod sufitem, kurierzy w kaskach biegają naprawdę
     yt = y + 3.05; path = [V(X0 + .35, y + 1.42, 1.75), V(X0 + .35, yt - .3, 1.75), V(X0 + .35, yt, 2.0), V(X0 + .35, yt, Z1 - .65), V(X0 + .65, yt, Z1 - .35), V(1.7, yt, Z1 - .35), V(2.0, yt, Z1 - .65), V(2.0, yt, .4), V(1.7, yt, .1), V(-4.4, yt, .1), V(-4.7, yt, -.2), V(-4.7, yt, Z0 + .35)]
     g.snake(path, [.135] * len(path), "szyba", 18)
@@ -871,9 +871,9 @@ def zoo_inside(g, x0, x1, z0, z1, y, c):
     g.boxes.append(("LadaKlatki", X0, X0 + .62, y, y + .64, -.60, 3.0)); D("x", X0, 1, .20, 1.45, .60, 5, .02); D2("x", X0, 1, 2.72, 1.30, .50, 9, -.03)
     a, b, zc = 2.35, 3.95, 1.55; yk = y + .97
     with rek(g, "zoo_kasa") as q:
-        ZK.counter(q, a, b, zc, zc + .55, y, .97, panels=3, paws="bl_czerwona"); ZK.register(q, frame((3.55, yk, zc + .30), 174))
+        ZK.counter(q, a, b, zc, zc + .55, y, .97, panels=3, paws=None); ZK.register(q, frame((3.55, yk, zc + .30), 174))
         HT.K.lathe(q, V(2.52, yk, zc + .14), [(0, 0), (.055, 0), (.062, .012), (.058, .15), (.052, .15), (.05, .02), (0, .02)], "bl_roz", 24, 2); [HT.K.tube(q, [V(2.52 + .02 * math.cos(i * 1.3), yk + .03, zc + .14 + .02 * math.sin(i * 1.3)), V(2.52 + .05 * math.cos(i * 1.3), yk + .23 + .015 * (i % 2), zc + .14 + .05 * math.sin(i * 1.3))], .010, ("kosc", "tk_braz")[i % 2], 9, 2) for i in range(6)]
-    g.boxes.append(("Kasa", a - .05, b + .05, y, y + .97, zc - .04, zc + .60)); fk = Facade(g, V((a + b) / 2, 0, zc), V(0, 0, -1), 1, 0, 1, "white"); g.decal_on(fk, .53, y + .24, .52, .52, 7, .02, .024, "zoolog"); g.decal_on(fk, 0, y + .24, .52, .52, 5, 0, .024, "zoolog2"); g.decal_on(fk, -.53, y + .24, .52, .52, 14, -.02, .024, "zoolog2")
+    g.boxes.append(("Kasa", a - .05, b + .05, y, y + .97, zc - .04, zc + .60)); fk = Facade(g, V((a + b) / 2, 0, zc), V(0, 0, -1), 1, 0, 1, "white"); g.decal_on(fk, .53, y + .24, .52, .52, 7, .02, .036, "zoolog"); g.decal_on(fk, 0, y + .24, .52, .52, 5, 0, .036, "zoolog2"); g.decal_on(fk, -.53, y + .24, .52, .52, 14, -.02, .036, "zoolog2")
     R = frame((3.10, y + .66, 2.47), 180)
     with rek(g, "zoo_rex") as q:
         ZK.dog_body(q, R, .66)
@@ -902,7 +902,7 @@ def zoo_inside(g, x0, x1, z0, z1, y, c):
     zt = 3.30; TR = frame((-.95, y, zt), 0)
     with rek(g, "zoo_tor", shadow=False) as q:
         ZK.race_track(q, TR)
-    g.boxes += [("Tor", -1.95, .05, y, y + .04, zt - .24, zt + .24), ("Meta", -.13, -.09, y, y + .56, zt - .23, zt - .20), ("Meta", -.13, -.09, y, y + .56, zt + .20, zt + .23)]; out.append(node("Wyscig", "Area3D", 71670017, "race", -.95, y, zt, 0, 'models = Array[PackedScene]([ExtResource("zolw_a"), ExtResource("zolw_b")])\n')); g.decal_on(fz, .95, y + .12, .50, .50, 3, .02, .020, "zoolog2")
+    g.boxes += [("Tor", -1.95, .05, y, y + .04, zt - .24, zt + .24), ("Meta", -.13, -.09, y, y + .56, zt - .23, zt - .20), ("Meta", -.13, -.09, y, y + .56, zt + .20, zt + .23)]; out.append(node("Wyscig", "Area3D", 71670017, "race", -.95, y, zt, 0, 'models = Array[PackedScene]([ExtResource("zolw_a"), ExtResource("zolw_b")])\n')); g.decal_on(fz, -(a0 + .07 + w + dx * 1.5), y + .13, .52, .52, 3, .02, .034, "zoolog2")
     # drabinka z kanarkami w oknie, paleta z karmą
     F.sweep(g, [V(1.75, y + 2.55, Z0 + .28), V(4.2, y + 2.55, Z0 + .28)], .016, W, 9)
     for i, x in enumerate((2.1, 2.45, 3.1, 3.62, 3.86)):
