@@ -45,7 +45,8 @@ func _run() -> void:
 
 	# awans i wyczyn od hosta
 	if host:
-		var ctx: Dictionary = {"job": JobBoard.get_offer(pc.market[0]["id"]), "result": {"delivered": 4, "total": 4}}
+		var plain: Array = pc.market.map(func(e: Dictionary) -> Dictionary: return JobBoard.get_offer(e["id"])).filter(func(o: Dictionary) -> bool: return not o["scrap"])
+		var ctx: Dictionary = {"job": plain[0], "result": {"delivered": 4, "total": 4}}
 		for i in 3:
 			Company.server_add_review({"stars": 5 if i < 2 else 1, "title": "x", "pay": 1, "name": "Test", "text": "x", "variant": 0, "look": 0, "t": 0}, ctx)
 		Company.server_add_money(20000)

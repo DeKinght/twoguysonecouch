@@ -2,6 +2,7 @@ class_name SaveCard
 extends PanelContainer
 ## Jeden slot zapisu w menu: tablica rejestracyjna firmy, dzień, konto, ocena i spłata kredytu. Pusty slot = nowa firma.
 ## Kosz pyta o zgodę na tej samej karcie. Pusty slot po kliknięciu pyta, jak gramy: kariera (rangi) czy wszystko otwarte.
+## Tryb kreatywny (Company.CREATIVE) ma własną kartę: inny kolor i pudło zamiast tablicy.
 
 signal chosen
 signal deleted
@@ -11,6 +12,8 @@ const CREAM := Color("fff7e8")
 const HOVER := Color("ffe9b8")
 const ORANGE := Color("f5a83a")
 const FADED := Color("806a55")
+const CREATIVE_TINT := Color("dcebc4")
+const CREATIVE_HOVER := Color("c8e29d")
 const HEIGHT: float = 126.0
 
 var index: int = 0
@@ -27,12 +30,13 @@ var career: bool = true
 func _ready() -> void:
 	info = Company.slot_info(index)
 	custom_minimum_size.y = HEIGHT
-	_box = RenderBox.make("karta", CREAM, 18.0, 9.0)
+	var creative: bool = index == Company.CREATIVE
+	_box = RenderBox.make("karta", CREATIVE_TINT if creative else CREAM, 18.0, 9.0)
 	add_theme_stylebox_override("panel", _box)
 	if not passive:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		mouse_entered.connect(_paint.bind(HOVER))
-		mouse_exited.connect(_paint.bind(CREAM))
+		mouse_entered.connect(_paint.bind(CREATIVE_HOVER if creative else HOVER))
+		mouse_exited.connect(_paint.bind(_box.tint))
 	_fill()
 
 
@@ -45,7 +49,7 @@ func _gui_input(event: InputEvent) -> void:
 	if not passive and not _asking and not _choosing and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed \
 			and Rect2(Vector2.ZERO, size).has_point(event.position):
 		accept_event()
-		if info.is_empty():
+		if info.is_empty() and index != Company.CREATIVE:
 			_set_choosing(true)
 		elif not _choosing:
 			chosen.emit()
@@ -76,6 +80,9 @@ func _pass_mouse(node: Node) -> void:
 
 
 func _show(row: HBoxContainer) -> void:
+	if index == Company.CREATIVE:
+		_show_creative(row)
+		return
 	var plate := Plate.new()
 	plate.text = info.get("plate", "")
 	plate.number = index + 1
@@ -105,29 +112,60 @@ func _show(row: HBoxContainer) -> void:
 	line.clip_text = true
 	line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	col.add_child(line)
-	if info["career"] and not info["bankrupt"]:
+	if info.get("career", false) and not info["bankrupt"]:
 		day.text += ", ranga %d" % ProgressCatalog.rank_of(info["renoma"])
 		day.tooltip_text = ProgressCatalog.title(info["renoma"])
 	var loan := LoanBar.new()
 	loan.part = 1.0 - float(info["debt"]) / Company.LOAN_TOTAL
 	col.add_child(loan)
-	if not passive:
-		var bin := TextureButton.new()
-		bin.texture_normal = RenderBox.texture("kosz")
-		bin.ignore_texture_size = true
-		bin.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-		bin.custom_minimum_size = Vector2(76, 76)
-		bin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		bin.focus_mode = Control.FOCUS_NONE
-		bin.tooltip_text = "Skasuj zapis"
-		bin.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		bin.pressed.connect(_set_asking.bind(true))
-		UITheme.juice(bin)
-		row.add_child(bin)
+	_add_bin(row)
+
+
+func _show_creative(row: HBoxContainer) -> void:
+	var box := TextureRect.new()
+	box.texture = RenderBox.texture("pudelko")
+	box.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	box.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	box.custom_minimum_size = Vector2(176, 100)
+	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(box)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	col.add_theme_constant_override("separation", 2)
+	row.add_child(col)
+	var head := HBoxContainer.new()
+	col.add_child(head)
+	var title := _label("Tryb kreatywny", 32, 800, INK)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	if not info.is_empty():
+		head.add_child(_label(_when(info["time"]), 19, 600, FADED))
+		col.add_child(_label("Dzień %d   %d %s" % [info["day"], info["jobs"], _jobs_word(info["jobs"])], 22, 700, INK))
+	col.add_child(_label("Latanie, meble z listy i kasa bez dna.", 20, 600, FADED))
+	if not info.is_empty():
+		_add_bin(row)
+
+
+func _add_bin(row: HBoxContainer) -> void:
+	if passive:
+		return
+	var bin := TextureButton.new()
+	bin.texture_normal = RenderBox.texture("kosz")
+	bin.ignore_texture_size = true
+	bin.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	bin.custom_minimum_size = Vector2(76, 76)
+	bin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bin.focus_mode = Control.FOCUS_NONE
+	bin.tooltip_text = "Skasuj zapis"
+	bin.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	bin.pressed.connect(_set_asking.bind(true))
+	UITheme.juice(bin)
+	row.add_child(bin)
 
 
 func _ask(row: HBoxContainer) -> void:
-	var text := _label("Skasować tę firmę na zawsze?", 27, 800, INK)
+	var text := _label("Skasować zapis trybu kreatywnego?" if index == Company.CREATIVE else "Skasować tę firmę na zawsze?", 27, 800, INK)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER

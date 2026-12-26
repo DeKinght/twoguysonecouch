@@ -8,6 +8,7 @@ import os
 import sys
 
 import bpy
+import bmesh  # dopiero po bpy
 import numpy as np
 from mathutils import Matrix, Vector
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
@@ -138,6 +139,15 @@ def balance(im, target):
     full = a[a[..., 3] > 250][:, :3]
     top = full[full.sum(1) > np.percentile(full.sum(1), 55)]
     a[..., :3] = (a[..., :3] * np.array(target, np.float32) / np.median(top, axis=0)).clip(0, 255)
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
+
+
+def neutral_tint(im):
+    """Sama warstwa do barwienia: odcienie szarości, najjaśniejsze miejsca zostają białe."""
+    a = np.asarray(im).astype(np.float32)
+    g = a[..., :3].mean(-1)
+    g *= 235 / np.percentile(g[a[..., 3] > 200], 80)
+    a[..., :3] = g.clip(0, 255)[..., None]
     return Image.fromarray(a.astype(np.uint8), "RGBA")
 
 
@@ -654,7 +664,7 @@ def plate():
 VIEW = (-0.42, -1.0, 0.34)
 
 
-def item(name, build, size=150, view=VIEW, zoom=1.12, key=1.0, glow=0.0):
+def item(name, build, size=150, view=VIEW, zoom=1.12, key=1.0, cast=True):
     """Przedmiot w lekkim skosie, wykadrowany do kwadratu."""
     sc = fresh(140)
     nt = sc.world.node_tree
@@ -675,7 +685,7 @@ def item(name, build, size=150, view=VIEW, zoom=1.12, key=1.0, glow=0.0):
     light(mid + Vector((2.2, -1.2, 0.6)) * r, 1.6 * r, 34 * r * r * key, "#ffd6a6", to=mid)
     light(mid + Vector((0.6, 2.0, 1.8)) * r, 1.0 * r, 90 * r * r * key, "#cfe0ff", to=mid)
     im = shoot(size, size, mid, view, span)
-    store(name, shadow(im, drop=(2, 5), blur=5, power=0.5, touch=0.35) if size > 60 else im)
+    store(name, shadow(im, drop=(2, 5), blur=5, power=0.5, touch=0.35) if cast else neutral_tint(im))
 
 
 def puff(name, size, at, material, bevel=0.3, bulge=0.0, turn=(0, 0, 0)):
@@ -1242,61 +1252,53 @@ def marks():
     store("ptaszek", felt([(8, 24), (17, 35), (24, 27), (42, 7)], 6.4, (38, 140, 62), (50, 44), 6, 0.5))
 
 
-def boss():
-    """Szef na zdjęciu: model ważniaka, tylko łysy, w czerwonym krawacie i z cygarem, jak na portrecie w telefonie."""
-    fresh(160)
-    new = glb("assets/characters/wazniak/wazniak.glb")
-    skin, red = mat("lysina", "#eba27f", 0.5, coat=0.15), mat("krawat", "#b3271e", 0.6)
-    for o in list(new):
-        if o.type == "ARMATURE":
-            o.data.pose_position = "REST"
-        elif o.type == "MESH" and not o.data.materials:
-            bpy.data.objects.remove(o)
-            new.remove(o)
-    bpy.context.view_layer.update()
-    for o in new:
-        if o.type != "MESH":
-            continue
-        me = o.data
-        tex = next(n.image for n in me.materials[0].node_tree.nodes if n.type == "TEX_IMAGE" and n.image and n.image.colorspace_settings.name == "sRGB")
-        px = np.empty(len(tex.pixels), np.float32)
-        tex.pixels.foreach_get(px)
-        px = px.reshape(tex.size[1], tex.size[0], 4)
-        uv = me.uv_layers.active.data
-        me.materials.append(skin)
-        me.materials.append(red)
-        real = o.evaluated_get(bpy.context.evaluated_depsgraph_get())
-        at = [real.matrix_world @ v.co for v in real.data.vertices]
-        for p in me.polygons:
-            c = sum((at[v] for v in p.vertices), Vector()) / len(p.vertices)
-            u = sum((uv[l].uv for l in p.loop_indices), Vector((0, 0))) / len(p.loop_indices)
-            q = px[int(u.y % 1 * tex.size[1]) % tex.size[1], int(u.x % 1 * tex.size[0]) % tex.size[0], :3]
-            hair = max(q) < 0.62 and (max(q) - min(q)) < 0.20
-            if hair and (c.z > 1.535 or (c.z > 1.36 and (abs(c.x) > 0.225 or c.y > -0.05))):
-                p.material_index = 1
-            elif abs(c.x) < 0.07 and 0.80 < c.z < 1.12 and c.y < -0.1 and q[1] > q[0] * 1.15:
-                p.material_index = 2
-        for m in me.materials:
-            for n in m.node_tree.nodes:
-                if n.type == "BSDF_PRINCIPLED" and m not in (skin, red):
-                    n.inputs["Roughness"].default_value = 0.55
-                    for l in list(n.inputs["Roughness"].links) + list(n.inputs["Normal"].links):
-                        m.node_tree.links.remove(l)
-        w = o.modifiers.new("zszyj", "WELD")
-        w.merge_threshold = 0.0008
-        d = o.modifiers.new("gesciej", "SUBSURF")
-        d.levels = d.render_levels = 2
-    leaf, ash, ember = mat("cygaro", "#7a4a26", 0.7), mat("popiol", "#b9b3ac", 0.95), mat("zar", "#ff6a1e", 0.6)
-    a, b = Vector((0.055, -0.30, 1.262)), Vector((0.22, -0.47, 1.235))
-    rod(a, b, 0.026, leaf)
-    rod(b - (b - a) * 0.02, b + (b - a) * 0.05, 0.0265, ember)
-    rod(b + (b - a) * 0.04, b + (b - a) * 0.17, 0.025, ash)
-    mid = Vector((0.0, 0.0, 1.385))
+def soften():
+    """Model do gry jest oszczędny: do portretu dostaje gęstszą siatkę, bez mapy normalnych, i matową powierzchnię."""
+    for m in bpy.data.materials:
+        for n in m.node_tree.nodes if m.node_tree else []:
+            if n.type == "BSDF_PRINCIPLED" and any(l.from_node.type == "TEX_IMAGE" for l in n.inputs["Base Color"].links):
+                n.inputs["Roughness"].default_value = 0.55
+                for l in list(n.inputs["Roughness"].links) + list(n.inputs["Normal"].links) + list(n.inputs["Metallic"].links):
+                    m.node_tree.links.remove(l)
+                n.inputs["Metallic"].default_value = 0.0
+    for o in bpy.context.scene.objects:
+        if o.type == "MESH" and any(x.type == "ARMATURE" for x in o.modifiers):
+            w = o.modifiers.new("zszyj", "WELD")
+            w.merge_threshold = 0.0008
+            d = o.modifiers.new("gesciej", "SUBSURF")
+            d.levels = d.render_levels = 2
+
+
+def portrait_light(mid):
     nt = bpy.context.scene.world.node_tree
     nt.links.new(next(n for n in nt.nodes if n.type == "SEPXYZ").outputs["Z"], next(n for n in nt.nodes if n.type == "MATH").inputs[0])
     light(mid + Vector((-1.1, -2.2, 1.0)), 1.1, 50, to=mid)
     light(mid + Vector((1.6, -1.2, 0.2)), 1.2, 16, "#ffcf9c", to=mid)
     light(mid + Vector((1.2, 1.3, 0.7)), 0.7, 50, "#cfe0ff", to=mid)
+
+
+def person(path, recolor=None):
+    """Sama postać z modelu gry, w pozie spoczynkowej; zwraca wysokość czubka głowy."""
+    fresh(150)
+    for o in glb(path, recolor=recolor):
+        if o.type == "ARMATURE":
+            o.data.pose_position = "REST"
+        elif o.type == "MESH" and not o.data.materials:   # pomocnicza kula z pliku
+            bpy.data.objects.remove(o)
+    soften()
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    return max((o.matrix_world @ v.co).z for o in bpy.context.scene.objects if o.type == "MESH" for v in o.evaluated_get(dg).data.vertices)
+
+
+# Szef jest jeden: Ważniak, ten sam co na plakacie "BOSS IS WATCHING" i manekinie "HIT THE BOSS". Bez przeróbek wyglądu.
+BOSS = "assets/characters/wazniak/wazniak.glb"
+
+
+def boss():
+    """Szef na odbitkę przypiętą do kartek."""
+    mid = Vector((0.0, 0.0, person(BOSS) - 0.345))
+    portrait_light(mid)
     man = shoot(260, 260, mid, (0, -1, 0.02), 0.84)
     n = man.width
     yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n
@@ -1378,6 +1380,614 @@ def mice():
         store("mysz_" + key, shadow(im, drop=(0.6, 1.8), blur=2.0, power=0.5, touch=0.3))
 
 
+# --- Telefon służbowy -----------------------------------------------------------------------------
+
+PHONE = (300, 548)                      # obudowa; ekran 256 × 400 zaczyna się w (22, 40)
+SCREEN = (256, 400)
+
+
+def handset(size, material, z, turn):
+    """Wypukły znak słuchawki na klawiszu: łuk i dwie muszle."""
+    arc = [(math.cos(math.radians(a)) * 0.92, math.sin(math.radians(a)) * 0.80 + 0.45) for a in np.linspace(200, 340, 26)]
+    arc += [(math.cos(math.radians(a)) * 0.58, math.sin(math.radians(a)) * 0.44 + 0.45) for a in np.linspace(340, 200, 26)]
+    out = [slab("luk", [(x * size, y * size) for x, y in arc], 0.03, material, 0.008, z=z)]
+    for s in (-1, 1):
+        c = slab("muszla", rounded(0.62 * size, 0.46 * size, 0.15 * size), 0.034, material, 0.008, z=z + 0.002)
+        c.rotation_euler.z = math.radians(16 * s)
+        c.location.x, c.location.y = s * 0.80 * size, 0.40 * size
+        out.append(c)
+    return out
+
+
+def dymo(text, w, h):
+    """Metka z etykieciarki: czarny pasek z wytłoczonymi białymi literami."""
+    k = 4
+    im = Image.new("RGB", (round(w * k), round(h * k)), (30, 78, 158))
+    d = ImageDraw.Draw(im)
+    font = ImageFont.truetype(os.path.join(ROOT, "assets/ui/fonts/hud.ttf"), round(h * 0.60 * k))
+    font.set_variation_by_axes([700])
+    total = sum(d.textlength(c, font=font) + 1.3 * k for c in text)
+    x = (im.width - total) / 2
+    for i, c in enumerate(text):
+        d.text((x, im.height * 0.5 + (0.4 if i % 3 else -0.3) * k), c, font=font, fill=(236, 234, 228), anchor="lm")
+        x += d.textlength(c, font=font) + 1.3 * k
+    return im
+
+
+def phone_body(ringing):
+    fresh(150)
+    W, H = PHONE[0] / 100, PHONE[1] / 100
+    rng = np.random.default_rng(44)
+    w, h = PHONE[0] * S, PHONE[1] * S
+    # Pomarańczowy pancerz: rysy, otarcia i brud przy krawędziach.
+    base = np.array([232, 134, 30], np.float32) * (1 + 0.025 * noise(rng, w, h, 30, 30) + 0.012 * noise(rng, w, h, 0.6, 0.6))[..., None]
+    chips = np.clip((noise(rng, w, h, 7, 7) + 0.7 * noise(rng, w, h, 1.6, 1.6) - 2.7) * 1.5, 0, 1)[..., None]
+    base = base * (1 - chips) + np.array([92, 84, 82], np.float32) * chips
+    sc = Image.new("L", (w, h), 0)
+    d = ImageDraw.Draw(sc)
+    for _ in range(90):
+        x, y, a, l = rng.uniform(0, w), rng.uniform(0, h), rng.uniform(0, math.tau), rng.uniform(10, 90)
+        d.line((x, y, x + math.cos(a) * l, y + math.sin(a) * l), fill=int(rng.uniform(40, 150)), width=1)
+    k = (np.asarray(sc, np.float32) / 255 * 0.5)[..., None]
+    base = base * (1 - k) + np.array([255, 205, 140], np.float32) * k
+    armor = mat("pancerz", rough=0.42, coat=0.25, image=Image.fromarray(base.clip(0, 255).astype(np.uint8), "RGB"))
+    rubber, plate, glass = mat("guma", "#2c2a2f", 0.72, spec=0.35), mat("front", "#211f24", 0.45, coat=0.15), mat("szklo", "#0b0a0d", 0.12, coat=0.4)
+    slab("guma", rounded(W, H, 0.44), 0.50, rubber, 0.15, z=0.0)
+    slab("pancerz", rounded(W - 0.10, H - 0.10, 0.39), 0.16, armor, 0.045, z=0.07, uv_size=(W, H), holes=[rounded(W - 0.36, H - 0.42, 0.24)[::-1]])
+    slab("front", rounded(W - 0.34, H - 0.40, 0.25), 0.05, plate, 0.015, z=0.035)
+    for sx in (-1, 1):                                    # gumowe narożniki ze śrubami
+        for sy in (-1, 1):
+            pts = [(1.06 + 0.44 * math.cos(a), 2.30 + 0.44 * math.sin(a)) for a in np.linspace(0, math.pi / 2, 12)]
+            pts += [(0.80, 2.74), (0.74, 2.66), (0.95, 2.61), (1.22, 2.53), (1.36, 2.40), (1.40, 2.10), (1.43, 1.96), (1.50, 1.90)]
+            corner = [(x * sx, y * sy) for x, y in pts]
+            slab("naroznik", corner if sx * sy > 0 else corner[::-1], 0.14, rubber, 0.04, z=0.115)
+            s = lathe("sruba", [(0, 0.022), (0.04, 0.022), (0.055, 0.008), (0.058, 0)], steel("#c8ccd4", 0.3), 32)
+            s.location = (sx * 1.352, sy * 2.565, 0.112)
+            slot = slab("rowek", rounded(0.075, 0.014, 0.006), 0.004, mat("rowek", "#25232a", 0.8), 0.001, z=0.137, segments=1)
+            slot.location.x, slot.location.y = sx * 1.352, sy * 2.565
+            slot.rotation_euler.z = 0.6 * sx + sy
+    for y, l in ((1.35, 0.50), (0.65, 0.34)):              # klawisze z boku
+        o = slab("bok", rounded(0.12, l, 0.05), 0.2, armor, 0.03, z=-0.10)
+        o.location.x, o.location.y = -W / 2 - 0.02, y
+    sx0, sy0 = SCREEN[0] / 100, SCREEN[1] / 100
+    cy = H / 2 - 0.40 - sy0 / 2
+    ring = slab("ramka", rounded(sx0 + 0.12, sy0 + 0.12, 0.19), 0.03, mat("ramka", "#3a373f", 0.35, coat=0.4), 0.012, z=0.052, holes=[rounded(sx0 + 0.02, sy0 + 0.02, 0.15)[::-1]])
+    ring.location.y = cy
+    g = slab("szklo", rounded(sx0 + 0.04, sy0 + 0.04, 0.15), 0.02, glass, 0.004, z=0.036)
+    g.location.y = cy
+    top = H / 2 - 0.235
+    sl = slab("glosnik", rounded(0.62, 0.075, 0.035), 0.02, mat("siatka", "#0e0d10", 0.9), 0.004, z=0.040)
+    sl.location.y = top
+    for i in range(11):
+        c = lathe("oczko", [(0, 0.006), (0.012, 0.004), (0.015, 0)], steel("#7d7a82", 0.4), 12)
+        c.location = (-0.25 + i * 0.05, top, 0.040)
+    led = lathe("dioda", [(0, 0.03), (0.03, 0.026), (0.045, 0.01), (0.048, 0)], glow("#7dff6a", 5.0) if ringing else mat("dioda", "#3d5a38", 0.25, coat=0.6), 24)
+    led.location = (0.62, top, 0.036)
+    # Klawisze: odbierz, okrągły środek, rozłącz.
+    ky = -H / 2 + 0.72
+    green = glow("#43e04f", 0.95, "#2fae43") if ringing else mat("zielony", "#2c9a40", 0.38, coat=0.4)
+    white = glow("#ffffff", 1.6) if ringing else mat("bialy", "#f4f1ea", 0.5)
+    for x, m, icon, turn in ((-0.83, green, white, -45), (0.83, mat("czerwony", "#c22f25", 0.38, coat=0.4), mat("bialy2", "#f4f1ea", 0.5), 180)):
+        well = slab("wneka", rounded(0.86, 0.52, 0.20), 0.02, mat("wneka", "#141216", 0.8), 0.004, z=0.040)
+        well.location.x, well.location.y = x, ky
+        b = slab("klawisz", rounded(0.78, 0.44, 0.17), 0.14, m, 0.05, z=0.125)
+        b.location.x, b.location.y = x, ky
+        bpy.context.view_layer.update()
+        for i in handset(0.17, icon, 0.137, turn):
+            bpy.context.view_layer.update()
+            i.matrix_world = Matrix.Translation((x, ky, 0)) @ Matrix.Rotation(math.radians(turn), 4, "Z") @ i.matrix_world
+    disc = lathe("srodek", [(0, 0.075), (0.12, 0.075), (0.135, 0.055), (0.16, 0.055), (0.175, 0.085), (0.245, 0.085), (0.27, 0.06), (0.275, 0)], steel("#a9adb6", 0.32), 64)
+    disc.location = (0, ky, 0.040)
+    tag_ = grid("metka", 1.86, 0.17, 1, 1, lambda u, v, x, y: (x, y, 0), mat("metka", rough=0.35, coat=0.4, image=dymo("COMPANY PROPERTY. MOSTLY.", 186, 17)))
+    tag_.location = (0.02, -H / 2 + 0.31, 0.046)
+    tag_.rotation_euler.z = math.radians(-1.2)
+    light((-2.6, 3.4, 4.6), 2.2, 330)
+    light((3.0, -1.0, 3.6), 2.6, 70, "#ffd9a8")
+    light((0.4, 4.6, 1.2), 2.2, 60, "#dfe8ff")
+    return shoot(PHONE[0] + PAD * 2, PHONE[1] + PAD * 2)
+
+
+def glow(color, power, base=None):
+    m = mat("swieci" + color, base or color, 0.35, coat=0.3)
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Emission Color"].default_value = lin(color)
+    b.inputs["Emission Strength"].default_value = power
+    return m
+
+
+def phone_case():
+    for name, lit in (("komorka", False), ("komorka_dzwoni", True)):
+        im = phone_body(lit)
+        if lit:                                           # poświata wokół zielonego klawisza
+            n = np.asarray(im).astype(np.float32)
+            yy, xx = np.mgrid[0:im.height, 0:im.width].astype(np.float32) / S
+            d = np.hypot((xx - PAD - 67) / 62, (yy - PAD - 476) / 42)
+            k = (np.exp(-d ** 2 * 1.5) * 0.30)[..., None]
+            n[..., :3] = n[..., :3] * (1 - k) + np.array([110, 255, 120], np.float32) * k
+            im = Image.fromarray(n.clip(0, 255).astype(np.uint8), "RGBA")
+        store(name, shadow(im, drop=(4, 10), blur=11, power=0.6))
+
+
+def phone_glass():
+    """Odblask, smugi po palcach i pęknięty prawy górny róg; kładzie się na treść ekranu."""
+    rng = np.random.default_rng(17)
+    w, h = SCREEN[0] * S, SCREEN[1] * S
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32) / S
+    t = xx + yy * 0.52
+    a = 0.085 * np.clip(1 - np.abs(t - 118) / 44, 0, 1) ** 0.6 + 0.05 * np.clip(1 - np.abs(t - 186) / 12, 0, 1) ** 0.6
+    a *= np.clip(1 - yy / 330, 0, 1)
+    a += 0.012 * np.clip(noise(rng, w, h, 26, 12), 0, 2)
+    k = 3
+    cr = Image.new("L", (w * k, h * k), 0)
+    d = ImageDraw.Draw(cr)
+    c = (SCREEN[0] - 26, 30)
+    ends = []
+    for i in range(10):
+        ang = math.radians(rng.uniform(0, 360) if i > 8 else i * 40 + rng.uniform(-12, 12))
+        x, y, pts = c[0], c[1], [c]
+        for _ in range(int(rng.integers(3, 6))):
+            ang += rng.uniform(-0.28, 0.28)
+            l = rng.uniform(7, 17)
+            x, y = x + math.cos(ang) * l, y + math.sin(ang) * l
+            pts.append((x, y))
+        ends.append(pts)
+        d.line([(px * S * k, py * S * k) for px, py in pts], fill=230, width=round(0.8 * S * k), joint="curve")
+    for ring in (1, 2):
+        for i in range(len(ends) - 1):
+            if ring < len(ends[i]) and ring < len(ends[i + 1]) and rng.random() < 0.8:
+                p, q = ends[i][ring], ends[i + 1][ring]
+                d.line([(p[0] * S * k, p[1] * S * k), (q[0] * S * k, q[1] * S * k)], fill=170, width=round(0.6 * S * k))
+    crack = np.asarray(cr.resize((w, h), Image.LANCZOS), np.float32) / 255
+    a = np.maximum(a.clip(0, 1), crack * 0.62)
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, w - 1, h - 1), 14 * S, fill=255)
+    dark = np.asarray(ImageChops.offset(cr, 2 * k, 3 * k).resize((w, h), Image.LANCZOS), np.float32) / 255 * 0.35
+    alpha = np.maximum(a, dark) * np.asarray(mask, np.float32) / 255
+    tone = np.where(dark > a, 0.0, 255.0)
+    store("komorka_szklo", Image.fromarray(np.dstack([tone, tone, tone, alpha * 255]).clip(0, 255).astype(np.uint8), "RGBA"))
+
+
+def bluer(a):
+    """Fioletowa koszula na firmowy błękit."""
+    m = (a[:, 2] > a[:, 1] * 1.35) & (a[:, 2] > 0.10) & (a[:, 0] > a[:, 1] * 1.05)
+    v = a[m, 2]
+    a[m, 0], a[m, 1], a[m, 2] = v * 0.10, v * 0.42, v * 1.05
+    return a.clip(0, 1)
+
+
+CALLERS = {                             # model, kolor ściany za plecami
+    "szef": (BOSS, "#f2a640"),
+    "szwagier": ("assets/characters/grubas/grubas.glb", "#7dbb58"),
+    "halinka": ("assets/characters/babcia/babcia.glb", "#ee92b6"),
+    "zenek": ("assets/characters/nerd/nerd.glb", "#f0c23c"),
+    "gwiazda": ("assets/characters/influ/influ.glb", "#a47ae6"),
+    "rywal": ("assets/characters/ziomek/ziomek.glb", "#5a9fe8"),
+}
+
+
+def caller(name):
+    """Zdjęcie rozmówcy na górną część ekranu: 256 × 200."""
+    path, wall = CALLERS[name]
+    top = person(path, bluer if name == "rywal" else None)
+    mid = Vector((0, 0, top - 0.345))
+    portrait_light(mid)
+    man = shoot(256, 200, mid, (0, -1, 0.02), 1.08)
+    w, h = man.size
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    g = np.clip(1 - np.hypot((xx / w - 0.5) * 1.28, yy / h - 0.42) / 0.85, 0, 1)[..., None]
+    c = np.array([int(wall[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
+    back = Image.fromarray(np.dstack([(c * 0.74 * (1 - g) + np.minimum(c * 1.14 + 16, 255) * g), np.full((h, w), 255.0)]).clip(0, 255).astype(np.uint8), "RGBA")
+    cast = Image.new("RGBA", man.size, (30, 14, 6, 255))
+    moved = Image.new("L", man.size, 0)
+    moved.paste(man.getchannel("A"), (10, 14))
+    cast.putalpha(moved.filter(ImageFilter.GaussianBlur(16)).point(lambda v: int(v * 0.35)))
+    im = Image.alpha_composite(Image.alpha_composite(back, cast), man)
+    mask = Image.new("L", im.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, w - 1, h + 60), 14 * S, fill=255)
+    im.putalpha(mask)
+    store("dzwoni_" + name, im)
+
+
+# --- Warsztat: zdjęcia części -----------------------------------------------------------------------
+
+# Kolory slotów jak w shaders/player_van.gdshader (sRGB, szorstkość); UV.x siatki wskazuje slot.
+SLOTS = [(1, 1, 1, .3), (1, 1, 1, .35), (.21, .29, .34, .06), (.13, .13, .14, .75), (.80, .81, .83, .22), (.09, .09, .095, .95), (.70, .74, .78, .12), (.62, .05, .05, .2),
+         (1, .55, .08, .25), (.93, .93, .91, .4), (.08, .08, .09, .3), (.48, .33, .22, .85), (.15, .35, 1, .2), (1, .12, .1, .2), (1, .76, .08, .35), (.80, .13, .11, .4),
+         (.45, .24, .13, .95), (.55, .36, .20, .7), (.96, .50, .12, .4), (.76, .36, .24, .35), (.66, .67, .70, .35), (.16, .45, .27, .5), (.13, .30, .68, .45), (.92, .86, .72, .7),
+         (.05, .05, .06, .8), (.55, .55, .55, .9), (1, .98, .92, .1), (.92, .70, .18, .5), (.45, .46, .48, .6), (.13, .14, .15, .4), (.70, .71, .73, .5), (.95, .10, .08, .2), (.10, .13, .155, .12),
+         (.42, .42, .44, .4), (.87, .60, .30, .75), (1, 0, 1, 1)]
+
+
+def van(names, paint="#f0a02c", rims=None, at=None, half=0):
+    """Wybrane części modelu busa w kolorach z gry. at = {nazwa: [przesunięcia]} (np. cztery koła); half = tylko strona o tym znaku X."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets/models/van/van.glb"))
+    mats = {}
+    for i, (r_, g, b, rough) in enumerate(SLOTS):
+        color = [r_ * 255, g * 255, b * 255]
+        if i in (0, 1):
+            color = [int(paint[k:k + 2], 16) * (1 if i == 0 else 0.7) for k in (1, 3, 5)]
+        if i == 20 and rims:
+            color = [int(rims[k:k + 2], 16) for k in (1, 3, 5)]
+        m = mat("slot%d" % i, rough=max(rough, 0.18), metal=0.85 if i in (4, 20) else 0.0, coat=0.4 if i in (0, 2, 14, 18) else 0.0)
+        m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = lin(color)
+        if i in (26, 31):
+            e = m.node_tree.nodes["Principled BSDF"]
+            e.inputs["Emission Color"].default_value = lin(color)
+            e.inputs["Emission Strength"].default_value = 0.8
+        mats[i] = m
+    bpy.context.view_layer.update()
+    for o in [o for o in bpy.data.objects if o not in before]:
+        if o.type != "MESH" or o.name.split(".")[0] not in names:
+            if o.type == "MESH":
+                bpy.data.objects.remove(o)
+            continue
+        me = o.data
+        uv = me.uv_layers[0].data
+        slots = [min(int(uv[p.loop_start].uv.x * 36), 35) for p in me.polygons]
+        me.materials.clear()
+        used = sorted(set(slots))
+        for i in used:
+            me.materials.append(mats[i])
+        me.polygons.foreach_set("material_index", [used.index(i) for i in slots])
+        me.transform(o.matrix_world)
+        o.parent = None
+        o.matrix_world = Matrix()
+        if half:
+            b = bmesh.new()
+            b.from_mesh(me)
+            bmesh.ops.delete(b, geom=[f for f in b.faces if f.calc_center_median().x * half < 0], context="FACES")
+            b.to_mesh(me)
+            b.free()
+        for k, move in enumerate((at or {}).get(o.name.split(".")[0], [])):
+            c = o if k == 0 else o.copy()
+            if k:
+                bpy.context.scene.collection.objects.link(c)
+            c.matrix_world = Matrix.Translation(move[0]) @ Matrix.Rotation(move[1] if len(move) > 1 else 0, 4, "Z")
+
+
+FRONT, BACK, LEFT, FACE = (-0.45, -1, 0.30), (0.50, 1, 0.34), (-1, -0.42, 0.24), (1, -0.42, 0.20)
+WHEELS = [((-0.70, -0.97, 0.30), math.pi), ((0.70, -0.97, 0.30),), ((-0.70, 0.95, 0.30), math.pi), ((0.70, 0.95, 0.30),)]
+BODY = ["cab", "box", "box_trim", "chassis", "door", "bumper_0", "grille_0", "exhaust_0"]
+
+
+def engine():
+    """Widlasta ósemka ze sprężarką na górze."""
+    iron, alu, red, black, belt = mat("zeliwo", "#5d626b", 0.5, 0.6), mat("alu", "#c3c8cf", 0.3, 0.9), mat("glowica", "#c8321f", 0.35, coat=0.5), mat("czarny", "#242327", 0.6), mat("pasek", "#1a191c", 0.85)
+    puff("blok", (1.3, 1.7, 0.75), (0, 0, 0.55), iron, 0.10)
+    puff("miska", (0.9, 1.5, 0.34), (0, 0, 0.12), black, 0.2)
+    for s in (-1, 1):
+        puff("glowica", (0.52, 1.66, 0.34), (s * 0.55, 0, 1.06), alu, 0.12, turn=(0, math.radians(38 * s), 0))
+        puff("pokrywa", (0.40, 1.60, 0.20), (s * 0.70, 0, 1.25), red, 0.35, turn=(0, math.radians(38 * s), 0))
+        for i in range(4):
+            y = -0.60 + i * 0.40
+            rod((s * 0.80, y, 0.88), (s * 1.16, y - 0.05, 0.55), 0.085, mat("rura", "#b98f5e", 0.3, 0.9))
+        rod((s * 1.16, -0.80, 0.52), (s * 1.16, 0.86, 0.46), 0.12, mat("kolektor", "#b98f5e", 0.3, 0.9))
+    puff("sprezarka", (0.62, 1.2, 0.40), (0, 0.05, 1.46), alu, 0.18)
+    for i in range(6):
+        puff("zebro", (0.66, 0.05, 0.42), (0, -0.42 + i * 0.19, 1.47), iron, 0.2)
+    puff("wlot", (0.60, 0.72, 0.30), (0, 0.0, 1.82), red, 0.25)
+    for x in (-0.16, 0.16):
+        c = lathe("gardziel", [(0.13, 0.0), (0.15, 0.03), (0.15, 0.10), (0.11, 0.10), (0.10, 0.0)], alu, 32)
+        c.location = (x, -0.36, 1.82)
+        c.rotation_euler.x = math.radians(90)
+    for x, z, r_ in ((0, 0.42, 0.30), (0.42, 0.95, 0.17), (-0.42, 0.95, 0.17), (0, 1.44, 0.21)):
+        w = lathe("kolo", [(0, 0.10), (r_ * 0.4, 0.10), (r_ * 0.5, 0.04), (r_ * 0.86, 0.04), (r_, 0.10), (r_, -0.02), (0, -0.02)], alu, 48)
+        w.location = (x, -0.90, z)
+        w.rotation_euler.x = math.radians(90)
+        t = lathe("pas", [(r_ * 1.0, 0.075), (r_ * 1.06, 0.075), (r_ * 1.06, 0.0), (r_ * 1.0, 0.0)], belt, 48)
+        t.location = (x, -0.90, z)
+        t.rotation_euler.x = math.radians(90)
+
+
+def brake():
+    disc, cal, hub = mat("tarcza", "#b4b9c1", 0.28, 0.95), mat("zacisk", "#cc2a1f", 0.32, coat=0.7), mat("piasta", "#4b4e56", 0.45, 0.8)
+    holes = [[(R * math.cos(a) + 0.045 * math.cos(-k * math.tau / 12), R * math.sin(a) + 0.045 * math.sin(-k * math.tau / 12)) for k in range(12)]
+             for n, R, off in ((18, 0.82, 0), (18, 0.68, 0.17)) for a in (i * math.tau / n + off for i in range(n))]
+    d = slab("tarcza", [(math.cos(i * math.tau / 96), math.sin(i * math.tau / 96)) for i in range(96)], 0.10, disc, 0.012, holes=holes)
+    h = lathe("piasta", [(0, 0.24), (0.14, 0.24), (0.16, 0.20), (0.34, 0.18), (0.40, 0.12), (0.42, 0.0)], hub, 64)
+    parts = [d, h]
+    for i in range(5):
+        n = lathe("sruba", [(0, 0.10), (0.035, 0.10), (0.045, 0.08), (0.045, 0)], disc, 12)
+        n.location = (0.27 * math.cos(i * math.tau / 5), 0.27 * math.sin(i * math.tau / 5), 0.17)
+        parts.append(n)
+    arc = [(R * math.cos(math.radians(a)), R * math.sin(math.radians(a))) for R, aa in ((1.12, range(20, 86, 5)), (0.56, range(85, 19, -5))) for a in aa]
+    parts.append(slab("zacisk", arc, 0.42, cal, 0.06, z=0.21))
+    bpy.context.view_layer.update()
+    for q in parts:
+        q.matrix_world = Matrix.Rotation(math.radians(90), 4, "X") @ q.matrix_world
+
+
+def shock():
+    spring, tube, rubber = mat("sprezyna", "#d8321f", 0.35, coat=0.6), mat("tuleja", "#c6cad1", 0.22, 1.0), mat("guma", "#26242a", 0.75)
+    parts = [lathe("trzon", [(0, -1.5), (0.10, -1.5), (0.10, 0.2), (0, 0.2)], tube, 40), lathe("cylinder", [(0, 0.0), (0.21, 0.0), (0.23, 0.04), (0.23, 1.15), (0.20, 1.2), (0, 1.2)], mat("cyl", "#e8a12a", 0.35, coat=0.5), 48),
+             lathe("talerz1", [(0, -1.32), (0.44, -1.32), (0.46, -1.27), (0.40, -1.22), (0, -1.22)], tube, 48), lathe("talerz2", [(0, 0.72), (0.40, 0.72), (0.46, 0.77), (0.44, 0.82), (0, 0.82)], tube, 48)]
+    n, k, verts = 260, 14, []
+    for i in range(n + 1):
+        t = i / n
+        a = t * math.tau * 6.0
+        c = Vector((0.36 * math.cos(a), 0.36 * math.sin(a), -1.18 + 1.86 * t))
+        tang = Vector((-0.36 * math.sin(a) * 6 * math.tau, 0.36 * math.cos(a) * 6 * math.tau, 1.86)).normalized()
+        n1 = tang.cross(Vector((0, 0, 1))).normalized()
+        n2 = tang.cross(n1)
+        verts += [c + (n1 * math.cos(b) + n2 * math.sin(b)) * 0.07 for b in (j * math.tau / k for j in range(k))]
+    parts.append(mesh("sprezyna", verts, [(i * k + j, i * k + (j + 1) % k, (i + 1) * k + (j + 1) % k, (i + 1) * k + j) for i in range(n) for j in range(k)], spring, True))
+    for z in (-1.62, 1.32):
+        o = lathe("oczko", [(0.09, -0.13), (0.09, 0.13), (0.20, 0.13), (0.20, -0.13), (0.09, -0.13)], rubber, 40)
+        o.matrix_world = Matrix.Translation((0, 0, z)) @ Matrix.Rotation(math.radians(90), 4, "X")
+        parts.append(o)
+    bpy.context.view_layer.update()
+    for q in parts:
+        q.matrix_world = Matrix.Rotation(math.radians(32), 4, "Y") @ q.matrix_world
+
+
+def axle():
+    """Napęd: most z dyferencjałem i dwoma kołami."""
+    van(["tire_0", "rim_0"], at={"tire_0": [((-0.75, 0, 0), math.pi), ((0.75, 0, 0),)], "rim_0": [((-0.75, 0, 0), math.pi), ((0.75, 0, 0),)]})
+    iron = mat("most", "#6a6f78", 0.45, 0.7)
+    rod((-0.72, 0, 0), (0.72, 0, 0), 0.055, iron)
+    puff("dyfer", (0.34, 0.36, 0.34), (0, 0, 0), mat("dyfer", "#c8321f", 0.35, coat=0.5), 0.45)
+    rod((0, -0.10, 0), (0, -0.75, 0.10), 0.05, mat("wal", "#c3c8cf", 0.3, 0.9))
+
+
+def spray(color_only):
+    """Puszka sprayu. Druga wersja ma tylko barwione części (nasadka, etykieta), reszta je zasłania: gra nakłada ją w kolorze lakieru."""
+    def build():
+        tin, dark, white = mat("blacha", "#cdd2d9", 0.24, 1.0), mat("dysza", "#f3efe6", 0.45), mat("pasek", "#f6f1e4", 0.4, coat=0.3)
+        paint = mat("kolor", "#f4f4f4", 0.30, coat=0.7)
+        plain = [lathe("dno", [(0, 0), (0.44, 0), (0.48, 0.03), (0.48, 0.09), (0.45, 0.12)], tin, 80), lathe("gora", [(0.45, 1.50), (0.48, 1.53), (0.48, 1.58), (0.42, 1.66), (0.28, 1.76), (0.22, 1.78), (0.22, 1.83), (0, 1.83)], tin, 80),
+                 lathe("pas", [(0.4535, 0.98), (0.4535, 1.10)], white, 80), lathe("pas2", [(0.4535, 0.30), (0.4535, 0.35)], white, 80),
+                 lathe("dysza", [(0, 1.83), (0.11, 1.83), (0.11, 2.02), (0.135, 2.04), (0.135, 2.17), (0.10, 2.22), (0, 2.22)], dark, 40)]
+        hole = lathe("otwor", [(0, 0.012), (0.03, 0.012), (0.035, 0)], mat("otwor", "#2b2622", 0.8), 20)
+        hole.location, hole.rotation_euler = (0, -0.130, 2.11), (math.radians(90), 0, 0)
+        plain.append(hole)
+        tinted = [lathe("puszka", [(0.45, 0.12), (0.45, 1.50)], paint, 80), lathe("kolnierz", [(0.22, 1.80), (0.26, 1.80), (0.27, 1.90), (0.24, 1.93), (0.12, 1.93)], paint, 60)]
+        if color_only:
+            for o in plain:
+                o.is_holdout = True
+        bpy.context.view_layer.update()
+        for o in plain + tinted:
+            o.matrix_world = Matrix.Rotation(math.radians(9), 4, "Y") @ o.matrix_world
+    return build
+
+
+def sticker():
+    """Okrągła naklejka z gwiazdą, której brzeg odkleja się od podkładu."""
+    n, k = 96, 40
+    face, star_, back = mat("folia", "#22424f", 0.30, coat=0.8), mat("gwiazda", "#f3ead2", 0.35, coat=0.6), mat("spod", "#e9e4d8", 0.7)
+
+    def lay(x, y, z):
+        """Prawy dolny brzeg zawija się i kładzie spodem do góry."""
+        d, R, top = (x - y) / math.sqrt(2) - 0.42, 0.13, 2.75
+        if d <= 0:
+            return x, y, z
+        ang = min(d / R, top)
+        rest = max(d - R * top, 0.0)
+        along, up = (R - z) * math.sin(ang) + rest * math.cos(ang), R - (R - z) * math.cos(ang) + rest * math.sin(ang)
+        k = (d - along) / math.sqrt(2)
+        return x - k, y + k, up
+    for m, z in ((back, 0.0), (face, 0.012)):
+        verts, faces = [], []
+        for j in range(k + 1):
+            for i in range(n):
+                a = i * math.tau / n
+                verts.append(lay(j / k * math.cos(a), j / k * math.sin(a), z))
+        faces = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(k) for i in range(n)]
+        mesh("folia", verts, faces, m, True)
+    pts = [(0.62 * (1 if i % 2 == 0 else 0.45) * math.sin(i * math.pi / 5), 0.62 * (1 if i % 2 == 0 else 0.45) * math.cos(i * math.pi / 5)) for i in range(10)]
+    verts, faces = [], []
+    m_ = 14
+    for i in range(10):                                   # gwiazda z drobnych trójkątów, żeby gięła się z folią
+        a, b = Vector(pts[i]), Vector(pts[(i + 1) % 10])
+        base = len(verts)
+        for r_ in range(m_ + 1):
+            for c in range(m_ + 1):
+                q = (a * (1 - c / m_) + b * (c / m_)) * (r_ / m_)
+                verts.append(lay(q.x, q.y, 0.022))
+        faces += [(base + r_ * (m_ + 1) + c, base + r_ * (m_ + 1) + c + 1, base + (r_ + 1) * (m_ + 1) + c + 1, base + (r_ + 1) * (m_ + 1) + c) for r_ in range(m_) for c in range(m_)]
+    mesh("gwiazda", verts, faces, star_, True)
+    bpy.context.view_layer.update()
+    for o in bpy.context.scene.objects:
+        if o.type == "MESH":
+            o.matrix_world = Matrix.Rotation(math.radians(84), 4, "X") @ o.matrix_world
+
+
+def grille():
+    """Chromowana atrapa chłodnicy: gruba rama, pionowe żebra i pomarańczowy znaczek."""
+    chrome, dark, slat = mat("chrom", "#eef1f6", 0.10, 1.0), mat("tyl", "#17161a", 0.9), mat("zebra", "#dfe4ec", 0.14, 1.0)
+
+    def shape(k):
+        pts = []
+        for cx, cy, r, a in ((0.92, 0.42, 0.26, 0), (-0.92, 0.42, 0.26, 90), (-0.66, -0.46, 0.26, 180), (0.66, -0.46, 0.26, 270)):
+            pts += [(cx + (r - k) * math.cos(math.radians(a + 90 * i / 10)), cy + (r - k) * math.sin(math.radians(a + 90 * i / 10))) for i in range(11)]
+        return pts
+    parts = [slab("rama", shape(0.0), 0.34, chrome, 0.075, holes=[shape(0.17)], segments=8), slab("tyl", shape(0.10), 0.05, dark, 0.01, z=-0.22)]
+    for i in range(-5, 6):
+        x = i * 0.165
+        parts.append(slab("zebro", [(x + a * 0.05, y) for a, y in ((-1, -0.62), (1, -0.62), (1, 0.60), (-1, 0.60))], 0.16, slat, 0.02, z=-0.05))
+    parts.append(slab("belka", [(-1.05, -0.05), (1.05, -0.05), (1.05, 0.07), (-1.05, 0.07)], 0.12, chrome, 0.03, z=0.0))
+    ring = lathe("obwodka", [(0, 0), (0.30, 0), (0.33, 0.03), (0.33, 0.09), (0.29, 0.12), (0.26, 0.10), (0, 0.10)], chrome, 64)
+    face = lathe("znaczek", [(0, 0.125), (0.24, 0.115), (0.265, 0.10)], mat("znaczek", "#f08a1c", 0.25, coat=0.9), 64)
+    parts += [ring, face]
+    bpy.context.view_layer.update()
+    for q in parts:
+        q.matrix_world = Matrix.Rotation(math.radians(82), 4, "X") @ q.matrix_world
+
+
+def side_sill():
+    """Dół boku auta: dwa koła w nadkolach, a między nimi wystający pomarańczowy próg z wlotami."""
+    van(["tire_0", "rim_4"], at={k: [((0, y, 0.30), math.pi) for y in (-0.88, 0.88)] for k in ("tire_0", "rim_4")})
+    side, paint, dark = mat("bok", "#5f7f95", 0.30, coat=0.7), mat("prog", "#f5861a", 0.26, coat=0.8), mat("czarne", "#1f1d22", 0.6)
+
+    def arch(cy, r, a0, a1):
+        return [(cy + r * math.cos(math.radians(a0 + (a1 - a0) * i / 24)), 0.30 + r * math.sin(math.radians(a0 + (a1 - a0) * i / 24))) for i in range(25)]
+    lift = 6
+    body = slab("bok", arch(-0.88, 0.40, 180 - lift, lift) + arch(0.88, 0.40, 180 - lift, lift) + [(1.36, 0.34), (1.36, 1.10), (1.32, 1.20), (1.22, 1.24), (-1.22, 1.24), (-1.32, 1.20), (-1.36, 1.10), (-1.36, 0.34)], 0.26, side, 0.05, segments=6)
+    back = slab("nadkole", [(-1.28, 0.34), (1.28, 0.34), (1.28, 0.90), (-1.28, 0.90)], 0.05, dark, 0.01, z=-0.24)
+    line = slab("listwa", [(-1.30, 0.92), (1.30, 0.92), (1.30, 0.98), (-1.30, 0.98)], 0.04, dark, 0.012, z=0.012)
+    sill_ = slab("prog", arch(-0.88, 0.41, -34, 34) + arch(0.88, 0.41, 146, 214), 0.36, paint, 0.07, z=0.16, segments=8)
+    lip = slab("lotka", [(-0.58, -0.02), (0.58, -0.02), (0.56, 0.09), (-0.56, 0.09)], 0.44, dark, 0.035, z=0.26)
+    vents = [slab("wlot", [(y - 0.04, 0.18), (y + 0.05, 0.18), (y + 0.11, 0.42), (y + 0.02, 0.42)], 0.05, dark, 0.012, z=0.175) for y in (-0.24, -0.03, 0.18)]
+    bpy.context.view_layer.update()
+    turn = Matrix.Translation((-0.02, 0, 0)) @ Matrix(((0, 0, -1, 0), (-1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+    for o in [body, back, line, sill_, lip, *vents]:
+        o.matrix_world = turn @ o.matrix_world
+
+
+def polisher():
+    """Polerka: pomarańczowy korpus, czarne uchwyty i żółta gąbka, która błyszczy."""
+    body, dark, foam, grey = mat("korpus", "#f0861e", 0.30, coat=0.6), mat("uchwyt", "#232127", 0.6), mat("gabka", "#ffd23c", 0.85, spec=0.2), mat("stal2", "#c9ced6", 0.25, 1.0)
+    lathe("gabka", [(0, 0), (0.70, 0), (0.80, 0.05), (0.82, 0.16), (0.76, 0.28), (0.60, 0.32), (0, 0.32)], foam, 80)
+    lathe("talerz", [(0, 0.32), (0.58, 0.32), (0.58, 0.40), (0.30, 0.46), (0, 0.46)], dark, 72)
+    lathe("szyjka", [(0.20, 0.44), (0.20, 0.60), (0.34, 0.62), (0.38, 0.70), (0.38, 1.02), (0.30, 1.14), (0, 1.18)], body, 64)
+    lathe("pier", [(0.385, 0.74), (0.40, 0.76), (0.40, 0.84), (0.385, 0.86)], grey, 64)
+    rod((0.10, 0, 0.88), (1.15, 0, 0.98), 0.29, body, 48)
+    rod((1.08, 0, 0.97), (2.05, 0, 1.06), 0.24, dark, 48)
+    puff("spust", (0.46, 0.14, 0.12), (1.42, 0, 0.77), mat("spust", "#d8402c", 0.4), 0.4)
+    rod((0, -0.30, 0.88), (0, -1.02, 0.98), 0.13, dark, 40)
+
+
+def muffler():
+    """Tłumik: puszka na opaskach, wygięta rura i dwie chromowane końcówki."""
+    can, pipe, chrome, dark, band = mat("puszka", "#aeb4bd", 0.30, 0.9), mat("rura", "#8f7a68", 0.38, 0.8), mat("chrom", "#eef0f4", 0.08, 1.0), mat("sadza", "#171518", 0.95), mat("opaska", "#d8402c", 0.35, coat=0.5)
+
+    def lying(o, at=(0, 0, 0)):
+        o.matrix_world = Matrix.Translation(at) @ Matrix.Rotation(math.radians(90), 4, "Y")
+        return o
+    body = lathe("puszka", [(0, -0.92), (0.26, -0.92), (0.40, -0.86), (0.44, -0.78), (0.44, 0.78), (0.40, 0.86), (0.26, 0.92), (0, 0.92)], can, 72)
+    body.scale.y = 1.25
+    bpy.context.view_layer.update()
+    body.data.transform(Matrix.Scale(1.25, 4, (0, 1, 0)))
+    body.scale.y = 1.0
+    lying(body)
+    for x in (-0.46, 0.46):
+        b_ = lathe("opaska", [(0.445, -0.06), (0.475, -0.05), (0.475, 0.05), (0.445, 0.06)], band, 72)
+        b_.data.transform(Matrix.Scale(1.25, 4, (0, 1, 0)))
+        lying(b_, (x, 0, 0))
+    n, k, verts = 60, 24, []
+    path = [Vector((-0.85, 0, 0)), Vector((-1.25, 0, 0.0)), Vector((-1.55, 0, 0.12)), Vector((-1.75, 0, 0.42)), Vector((-1.95, 0, 0.66)), Vector((-2.35, 0, 0.74))]
+    pts = []
+    for i in range(n + 1):                                # gładka krzywa przez punkty (Catmull-Rom)
+        t = i / n * (len(path) - 1)
+        q = min(int(t), len(path) - 2)
+        f = t - q
+        p0, p1, p2, p3 = path[max(q - 1, 0)], path[q], path[q + 1], path[min(q + 2, len(path) - 1)]
+        pts.append(0.5 * ((2 * p1) + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f ** 3))
+    for i, c in enumerate(pts):
+        t = (pts[min(i + 1, n)] - pts[max(i - 1, 0)]).normalized()
+        n1 = Vector((0, 1, 0))
+        n2 = t.cross(n1)
+        verts += [c + (n1 * math.cos(b) + n2 * math.sin(b)) * 0.14 for b in (j * math.tau / k for j in range(k))]
+    mesh("rura", verts, [(i * k + j, i * k + (j + 1) % k, (i + 1) * k + (j + 1) % k, (i + 1) * k + j) for i in range(n) for j in range(k)], pipe, True)
+    for y in (-0.27, 0.27):
+        lying(lathe("koncowka", [(0.15, 0.0), (0.155, 0.25), (0.19, 0.55), (0.225, 0.78), (0.235, 0.81), (0.215, 0.82), (0.19, 0.72), (0.14, 0.40)], chrome, 56), (0.86, y, 0))
+        lying(lathe("srodek", [(0, 0.45), (0.17, 0.45)], dark, 40), (0.86, y, 0))
+
+
+def cargo_hold():
+    """Paka busa od tyłu, bez klapy: mata na podłodze i zaklejone kartony."""
+    van(["box", "box_trim", "cargo_1"], paint="#3f9f4c")
+    kraft, tape = mat("karton", "#c98f55", 0.85, spec=0.2), mat("tasma2", "#ecd9ae", 0.4, coat=0.4)
+    for x, y, z, w, d, h in ((-0.27, 1.22, 0.53, 0.46, 0.44, 0.38), (0.27, 1.18, 0.53, 0.48, 0.50, 0.46), (-0.24, 1.20, 0.91, 0.40, 0.40, 0.34)):
+        puff("karton", (w, d, h), (x, y, z + h / 2), kraft, 0.03)
+        puff("tasma", (w * 0.18, d * 1.012, h * 1.012), (x, y, z + h / 2), tape, 0.01)
+
+
+def headlight():
+    ring, bowl = mat("ramka", "#d9dde4", 0.12, 1.0), mat("odblask", "#f4f2ea", 0.10, 1.0)
+    parts = [lathe("ramka", [(0.98, -0.05), (1.10, -0.02), (1.14, 0.06), (1.08, 0.16), (0.98, 0.14), (0.94, 0.04)], ring, 96), lathe("misa", [(0.0, -0.42), (0.30, -0.40), (0.62, -0.26), (0.85, -0.08), (0.96, 0.08)], bowl, 96),
+             lathe("tyl", [(0, -0.75), (0.45, -0.72), (0.80, -0.45), (1.02, 0.0)], mat("tyl", "#2b2a30", 0.5), 64), lathe("zarowka", [(0, 0.10), (0.12, 0.08), (0.19, -0.02), (0.18, -0.16), (0.10, -0.40)], glow("#ffe9a6", 9.0), 48)]
+    bpy.context.view_layer.update()
+    for q in parts:
+        q.matrix_world = Matrix.Rotation(math.radians(90), 4, "X") @ q.matrix_world
+
+
+def neons():
+    for i, (c, z) in enumerate((("#2f6bff", 0.0), ("#ff2fb0", 0.42), ("#35ff5a", 0.84))):
+        rod((-1.25 + i * 0.12, 0, z), (1.05 + i * 0.12, 0, z), 0.10, glow(c, 3.2))
+        for x in (-1.30, 1.10):
+            rod((x + i * 0.12 - 0.08, 0, z), (x + i * 0.12 + 0.13, 0, z), 0.135, mat("koncowka", "#c9cdd4", 0.25, 1.0))
+
+
+def bulb_horn():
+    """Mosiężna trąbka z gumową gruszką."""
+    brass, rubber = mat("mosiadz", "#e3a93b", 0.18, 1.0), mat("gruszka", "#c22a20", 0.45, coat=0.3)
+    parts = [lathe("dzwon", [(0.085, 0.0), (0.09, 0.7), (0.13, 1.15), (0.24, 1.45), (0.48, 1.70), (0.62, 1.78), (0.65, 1.82), (0.61, 1.82), (0.45, 1.72), (0.20, 1.45), (0.08, 1.1)], brass, 72),
+             lathe("gruszka", [(0, -1.02), (0.22, -0.99), (0.40, -0.84), (0.46, -0.60), (0.40, -0.34), (0.20, -0.10), (0.11, 0.0), (0.11, 0.06)], rubber, 56), lathe("opaska", [(0.12, 0.02), (0.15, 0.03), (0.15, 0.13), (0.12, 0.14)], brass, 40)]
+    bpy.context.view_layer.update()
+    for q in parts:
+        q.matrix_world = Matrix.Rotation(math.radians(66), 4, "Y") @ q.matrix_world
+
+
+def glass():
+    """Przyciemniona szyba w uszczelce."""
+    pane = [(-1.15, -0.62), (1.05, -0.62), (1.22, 0.62), (-0.86, 0.62)]
+    def soft(k):
+        cx, cy = 0.06, 0.0
+        return [(cx + (x - cx) * k, cy + (y - cy) * k) for x, y in pane]
+    parts = [slab("uszczelka", soft(1.08), 0.14, mat("uszczelka", "#1c1b20", 0.7), 0.05), slab("szyba", soft(0.96), 0.06, mat("szyba", "#22303a", 0.06, coat=1.0, metal=0.35), 0.015, z=0.02)]
+    bpy.context.view_layer.update()
+    for q in parts:
+        q.matrix_world = Matrix.Rotation(math.radians(78), 4, "X") @ q.matrix_world
+
+
+def paint_can():
+    """Puszka farby z zaciekiem i wałek."""
+    tin, paint = mat("puszka", "#c6ccd4", 0.28, 0.95), mat("farba", "#f07c1a", 0.42, spec=0.3)
+    lathe("puszka", [(0, 0), (0.74, 0), (0.78, 0.03), (0.76, 0.07), (0.76, 1.32), (0.80, 1.36), (0.80, 1.42), (0.70, 1.42), (0.70, 1.30)], tin, 96)
+    slab("farba", [(0.71 * math.cos(i * math.tau / 64), 0.71 * math.sin(i * math.tau / 64)) for i in range(64)], 0.05, paint, 0.01, z=1.35)
+    for a, l, w in ((-1.9, 0.72, 0.13), (-1.45, 1.02, 0.16), (-1.08, 0.50, 0.12), (-2.3, 0.38, 0.11)):
+        puff("zaciek", (w * 2, 0.10, l), (0.79 * math.cos(a), 0.79 * math.sin(a), 1.43 - l / 2), paint, 0.49, turn=(0, 0, a + math.pi / 2))
+    lathe("brzeg", [(0.68, 1.41), (0.74, 1.455), (0.81, 1.43), (0.82, 1.38), (0.80, 1.36)], paint, 96)
+    rod((-0.55, 0.15, 1.75), (0.62, -0.10, 2.02), 0.20, paint, 48)
+    grey = mat("drut", "#aab0b8", 0.3, 1.0)
+    rod((0.62, -0.10, 2.02), (0.86, -0.15, 2.07), 0.035, grey)
+    rod((0.86, -0.15, 2.07), (0.95, 0.02, 1.68), 0.035, grey)
+    rod((0.95, 0.02, 1.68), (0.42, 0.02, 1.52), 0.035, grey)
+
+
+def padlock():
+    body, ring = mat("mosiadz", "#eab040", 0.32, 0.45, coat=0.4), mat("palak", "#c9ced6", 0.2, 1.0)
+    puff("korpus", (1.25, 0.46, 1.0), (0, 0, 0.5), body, 0.30)
+    n, k, verts = 40, 16, []
+    pts = [Vector((-0.40, 0, 0.9)), Vector((-0.40, 0, 1.25))] + [Vector((-0.40 * math.cos(i / 20 * math.pi), 0, 1.25 + 0.42 * math.sin(i / 20 * math.pi))) for i in range(1, 20)] + [Vector((0.40, 0, 1.25)), Vector((0.40, 0, 0.9))]
+    for i, c in enumerate(pts):
+        t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        n1 = Vector((0, 1, 0))
+        n2 = t.cross(n1)
+        verts += [c + (n1 * math.cos(b) + n2 * math.sin(b)) * 0.10 for b in (j * math.tau / k for j in range(k))]
+    mesh("palak", verts, [(i * k + j, i * k + (j + 1) % k, (i + 1) * k + (j + 1) % k, (i + 1) * k + j) for i in range(len(pts) - 1) for j in range(k)], ring, True)
+    dark = mat("dziurka", "#2a1b0e", 0.9)
+    h = lathe("dziurka", [(0, 0.02), (0.11, 0.02), (0.12, 0)], dark, 32)
+    h.location, h.rotation_euler = (0, -0.225, 0.58), (math.radians(90), 0, 0)
+    puff("rowek", (0.10, 0.03, 0.26), (0, -0.225, 0.42), dark, 0.2)
+
+
+def _part(names, view, **more):
+    return (lambda: van(names, **more), {"view": view, "size": 130, "zoom": 1.10})
+
+
+PARTS = {
+    "silnik": (engine, {"view": (-0.6, -1, 0.42), "size": 130}), "hamulec": (brake, {"view": (-0.35, -1, 0.16), "size": 130}), "zawieszenie": (shock, {"view": (-0.2, -1, 0.2), "size": 130}),
+    "naped": (axle, {"view": (-0.55, -1, 0.42), "size": 130}), "wykonczenie": (polisher, {"view": (-0.55, -1, 0.30), "size": 130}), "reflektor": (headlight, {"view": (-0.45, -1, 0.16), "size": 130}),
+    "neon": (neons, {"view": (-0.35, -1, 0.3), "size": 130}), "klakson": (bulb_horn, {"view": (-0.35, -1, 0.25), "size": 130}), "szyba": (glass, {"view": (-0.3, -1, 0.2), "size": 130}),
+    "farba": (paint_can, {"view": (-0.2, -1, 0.42), "size": 130}), "klodka": (padlock, {"view": (-0.35, -1, 0.2), "size": 90}),
+    "bus": _part([*BODY, "tire_0", "rim_0"], (-0.85, -1, 0.42), at={"tire_0": WHEELS, "rim_0": WHEELS}),
+    "bus_lift": _part([*BODY, "tire_1", "rim_4"], (-1, -0.75, 0.10), at={"tire_1": [((x[0][0], x[0][1], 0.12), *x[1:]) for x in WHEELS], "rim_4": [((x[0][0], x[0][1], 0.12), *x[1:]) for x in WHEELS]}),
+    "klapa": _part(["door"], BACK, paint="#3f9f4c"),
+    "kolo_felga": _part(["tire_0", "rim_4"], FACE), "felga_kolor": _part(["rim_2"], FACE, rims="#eab32e"),
+}
+# Kategorie części: jedno zdjęcie na kategorię, z najbardziej charakterystycznej sztuki.
+PARTS |= {
+    "czesc_bumper": _part(["bumper_2"], FRONT), "czesc_grille": (grille, {"view": (-0.42, -1, 0.20), "size": 130}),
+    "czesc_roof": _part(["cab", "grille_0", "bumper_0", "tire_0", "rim_0", "roof_2"], (-0.60, -1, 0.52), at={"tire_0": WHEELS[:2], "rim_0": WHEELS[:2]}), "czesc_bling": _part(["bling_3"], FRONT),
+    "czesc_exhaust": (muffler, {"view": (0.62, -1, 0.42), "size": 130}), "czesc_spoiler": _part(["spoiler_1"], BACK), "czesc_skirt": (side_sill, {"view": (-1, -0.30, 0.16), "size": 130}),
+    "czesc_nitro": _part(["nitro_1"], LEFT), "czesc_cargo": (cargo_hold, {"view": (0.42, 1, 0.30), "size": 130}), "czesc_rims": _part(["rim_4"], FACE), "czesc_tires": _part(["tire_2"], FACE),
+    "naklejka": (sticker, {"view": (-0.1, -1, 0.12), "size": 130}),
+    "spray": (spray(False), {"view": (-0.15, -1, 0.22), "size": 130}), "spray_kolor": (spray(True), {"view": (-0.15, -1, 0.22), "size": 130, "cast": False}),
+}
+
+
 ITEMS = {
     "kanapa": (couch, {}),
     "rekawice": (gloves, {"key": 1.15}),
@@ -1397,7 +2007,9 @@ ITEMS = {
 if __name__ == "__main__":
     jobs = {"karton_" + k: (carton, k) for k in CARTONS}
     jobs |= {"podkladka": (clipboard,), "klips": (clip,), "etykieta": (button,), "karta": (card,), "klawisz": (key,), "identyfikator": (badge,), "tablica": (plate,), "ikona": (icon,), "rowek": (groove,), "miarka": (tape_measure,), "slad_kubka": (coffee_ring,),
-             "notes": (notepad,), "notatka": (note,), "tasma": (tape_bit,), "flamaster": (marks,), "szef": (boss_photo,), "myszki": (mice,)}
+             "notes": (notepad,), "notatka": (note,), "tasma": (tape_bit,), "flamaster": (marks,), "szef": (boss_photo,), "myszki": (mice,), "komorka": (phone_case,), "komorka_szklo": (phone_glass,)}
+    jobs |= {"dzwoni_" + k: (caller, k) for k in CALLERS}
+    ITEMS |= PARTS
     for name in sys.argv[1:] or [*jobs, *ITEMS]:
         if name in ITEMS:
             item(name, ITEMS[name][0], **ITEMS[name][1])

@@ -29,7 +29,7 @@ ui/hud_compass.gd         Kompas u góry: ikonki Siedziby, odbioru, dostawy i bu
 ```
 
 ## Sterowanie
-WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, PPM (trzymaj) + mysz obracanie trzymanej rzeczy (kółko: przechył), R (przytrzymaj i puść, trzymając mebel) rzut, kółko myszy odległość, 1/2 sprzęt z kieszeni, G wyrzuć sprzęt, F popchnij kumpla, X padnij, H (trzymaj) koło emotek, T odbierz telefon, Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran.
+WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, PPM (trzymaj) + mysz obracanie trzymanej rzeczy (kółko: przechył), R (przytrzymaj i puść, trzymając mebel) rzut, kółko myszy odległość, 1/2 sprzęt z kieszeni, G wyrzuć sprzęt, F popchnij kumpla, X padnij, H (trzymaj) koło emotek, T odbierz telefon, Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran. Tryb kreatywny: 2× Spacja latanie, B lista mebli, Z usuń mebel.
 
 Auto: E patrząc na drzwi kabiny = wsiądź (kierowca po lewej, pasażer po prawej), E patrząc na tył paki = otwórz/zamknij
 (otwarte drzwi robią za rampę). W aucie: W gaz, S hamulec / wsteczny,
@@ -140,7 +140,8 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
   co auta NPC. To zestaw węzłów: kabina, podwozie, paka, klapa i wymienne części `<kategoria>_<numer>`
   (`bumper_2`, `roof_5`...), felgi `rim_<n>` i opony `tire_<n>`. Kolory nakłada `shaders/player_van.gdshader`.
 - **Nowa część do tuningu**: węzeł `<kategoria>_<n>` w generatorze + wpis w `UpgradeCatalog.CATEGORIES`
-  (`"mods": {"=<kategoria>": n, ...}`). Nowa kategoria - także w `VanStyle.PARTS` i `BASE`. Ikony: `tools/blender/van_icons.py`.
+  (`"mods": {"=<kategoria>": n, ...}`). Nowa kategoria - także w `VanStyle.PARTS` i `BASE`. Ikona nowej kategorii: wiersz w `PARTS` (`tools/ui/menu_render.py`)
+  i w `ModShopMenu.PICTURES`. Ikony mają tylko grupy i kategorie, same części nie. Test menu tuningu: `tuning_check -- <port>`, zdjęcia: `tuning_view -- <katalog> <port>`.
 - **Kabina**: szyby są nieprzezroczyste, a kto wsiądzie, znika (`hides_occupants`), więc proporcje kabiny nie zależą od
   postaci. Lewe drzwi = kierowca, prawe = pasażerowie. Kamera zza auta, V = znad maski. Na pace nie ma miejsc siedzących.
 - **Jazda** (`VehicleBody3D`, liczy host): opory liczymy sami (domyślne tłumienie Godota wyłączone), a `drive_force` je dodaje,
@@ -167,6 +168,17 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
 ## Zapisy, menu i wczytywanie
 - Są 3 sloty zapisu (`Company.SLOTS`, pierwszy to dawny `company.cfg`). W menu **Graj** pokazuje karty firm (`ui/save_card.gd`),
   a w lobby host może jeszcze zmienić firmę. Skrót zapisu do karty: `Company.slot_info`.
+- **Tryb kreatywny**: zielona karta pod firmami (`Company.CREATIVE`, własny zapis `company_creative.cfg`, żadnej firmy nie rusza). Odpala się jak firma,
+  także z kumplami. Konto i gotówka wracają do 999 999 zł po każdej operacji (`Company._top_up`), nie ma kredytu, rat ani limitu zleceń, części do busa są
+  odblokowane (`owns`), na regale leży cały sprzęt, a VIP-y, przetargi i włamania nie patrzą na ocenę ani zaufanie. Reguły: `Company.creative`, u gościa ze stanu hosta.
+  Test (dwa procesy naraz): `tools/preview/creative_check.tscn -- host|join`.
+- **Latanie** (tylko tryb kreatywny, `Player.flying`): dwa razy skok włącza i wyłącza, skok w górę, kucanie w dół (do podłogi = ląduje), sprint szybciej.
+  Ściany zatrzymują, sufit lotu to `FLY_CEILING`, w locie nikt się nie potyka, a po wyłączeniu ląduje się miękko. Noclip pod F12 został bez zmian.
+- **Meble z listy** (`scripts/creative`): B otwiera listę (`ui/furniture_screen.gd`), wybrany mebel stoi pod celownikiem (`Builder`): LPM stawia, kółko obraca,
+  PPM chowa, Z usuwa mebel z listy. Stawia i usuwa host (`BuildWorld`, najwyżej `MAX` naraz). To zwykłe `Grabbable` bez wartości, więc da się je nosić i wozić, ale się nie
+  niszczą. Co stoi w Siedzibie, jest w zapisie (`Company.furniture`), reszta znika z miastem.
+  Lista to cały `ItemCatalog`; nowy rodzaj dopisz do działu w `FurnitureCatalog.GROUPS`, inaczej trafi do „Różne”. Zdjęcia robi gra (`FurniturePhotos`).
+  Test (dwa procesy naraz): `tools/preview/build_check.tscn -- host|join <port>`.
 - Ekran wczytywania: `ui/loading_screen.gd` (start gry w `Net._load_level`, zlecenie w `hq_level.gd`). Póki stoi, gracze nie
   sterują postacią. Naklejki: `tools/preview/loading_art.tscn`, potem `tools/ui/wczytywanie.py`.
 - Wygląd obu menu to rendery z Blendera (`tools/ui/menu_render.py [nazwa ...]` -> `assets/ui/menu/render`): kartony (`ui/menu_carton.gd`),
@@ -307,7 +319,7 @@ W trakcie zlecenia do 3 razy dzwoni ktoś z fuchą. **T** odbiera (dowolny gracz
   z konkurencją (przegrany kosztuje), jazda bez dzwona. Host dzwoni tylko z tym, co da się w tej chwili zrobić (`JobCalls._prepare`).
 - **Nowa kwestia** = wiersz w `CallCatalog.OFFERS`. Nowy rodzaj: wpis w `KINDS`, warunek w `_prepare` i liczenie w `_track`.
 - Zarobek trafia do rozliczenia (`compute_result`, "calls"). Cel w mieście: `CallMarker` i różowa ikona na kompasie.
-- Portrety: `tools/ui/telefon.py`, dźwięki: `tools/audio/phone_sounds.py`. Testy: `call_check -- <port>` (sam),
+- Obudowa, szkło i portrety to rendery (`menu_render.py komorka komorka_szklo dzwoni_<kto>`, obsada w `CALLERS`), dźwięki: `tools/audio/phone_sounds.py`. Testy: `call_check -- <port>` (sam),
   `call_check -- <port> host|join` (dwa procesy), zdjęcia: `call_view -- <katalog> <port>`.
 - **Telefon ma zawsze ten sam kształt i wielkość** (`HudPhone.SIZE`). Zmienia się tylko ekran, a za długi tekst dostaje mniejszą
   czcionkę (`_fit`). W trakcie fuchy pieszo wystaje do połowy, w aucie stoi nad prędkościomierzem. Drga krótko co 2,6 s.

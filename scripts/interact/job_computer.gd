@@ -143,6 +143,8 @@ func is_heist() -> bool:
 func heist_blocker(job: Dictionary) -> String:
 	if accepted_job != "":
 		return "Jedna robota naraz"
+	if Company.creative:
+		return ""
 	if Company.app_lock("darkweb") != "":
 		return Company.app_lock("darkweb")
 	if Company.night_done:
@@ -387,7 +389,7 @@ func _rpc_notice(text: String, style: String) -> void:
 	market_notice.emit(text, style)
 
 
-## Host: przetarg - klient wybiera między nami a konkurencją (szansa z różnicy ocen).
+## Host: przetarg - klient wybiera między nami a konkurencją (szansa z różnicy ocen, w trybie kreatywnym zawsze nas).
 func _server_tender(peer_id: int, job_id: String) -> void:
 	if user_id != peer_id or accepted_job != "":
 		return
@@ -401,7 +403,7 @@ func _server_tender(peer_id: int, job_id: String) -> void:
 	var rival: String = String(job.get("rival", ""))
 	var theirs: float = float(Company.rival_state(rival)["rep"])
 	var ours: float = Company.rating()
-	var won: bool = randf() < RivalCatalog.tender_chance(ours, theirs)
+	var won: bool = Company.creative or randf() < RivalCatalog.tender_chance(ours, theirs)
 	var score: String = "wasze %s★ vs %s★" % [RivalCatalog.fmt(ours), RivalCatalog.fmt(theirs)]
 	if Company.rival_value(rival, "fix") > 0:
 		won = true  # telefon do skarbówki: konkurencja nie złożyła oferty

@@ -50,14 +50,20 @@ func _ready() -> void:
 	stunts.guide = guide
 	root.add_child(stunts)
 	phone = HudPhone.new()
-	phone.make_keycap = KeyCap.make
 	root.add_child(phone)
 	print("%6.1f s  gotowe" % (Time.get_ticks_msec() / 1000.0))
 	await _frames(4)
-	if not "telefon" in a:
+	if not "telefon" in a and not "film" in a:
 		await _notes(watch)
-	if not "kartki" in a:
+	if "film" in a:
+		guide.visible = false
+		stunts.visible = false
+	elif not "kartki" in a:
 		await _calls()
+	if "film" in a:
+		await _film()
+		get_tree().quit()
+		return
 	await _together(watch)
 	get_tree().quit()
 
@@ -89,6 +95,46 @@ func _notes(watch: StuntWatch) -> void:
 			guide._praise = 0.0
 	guide.show_step({})
 	stunts.visible = true
+
+
+## Telefon klatka po klatce (co 4. klatka = 15 na sekundę): każdy rozmówca, a z Vanessą cała rozmowa od dzwonka do wypłaty.
+func _film() -> void:
+	for who: Array in [["szwagier", "klakson"], ["zenek", "klakson"], ["szef", "gladko"], ["gwiazda", "taniec"]]:
+		_ring(who[0], who[1])
+		calls.left = 14.0
+		await _frames(70)
+		await _shot("kto_" + who[0])
+		calls._rpc_end("missed", "", 0)
+		await _frames(60)
+	_ring("gwiazda", "taniec")
+	calls.left = JobCalls.RING_TIME
+	for i in 112:
+		if i == 48:
+			calls._rpc_start(1, 60.0, Vector3.INF)
+		elif i in [62, 68, 74, 80, 86]:
+			calls.have += 1
+			calls.progressed.emit()
+		elif i == 88:
+			calls._rpc_end("win", CallCatalog.OFFERS["taniec"][0][2], 90)
+		await _frames(4)
+		calls.left -= 4.0 / 60.0
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().get_region(Rect2i(1530, 430, 390, 650)).save_png(dir.path_join("film_%03d.png" % i))
+
+
+func _ring(who: String, id: String) -> void:
+	var o: Array = CallCatalog.OFFERS[id][0]
+	for kind: String in CallCatalog.OFFERS:           # pierwsza kwestia tej osoby, najchętniej z podanego rodzaju
+		for x: Array in CallCatalog.OFFERS[kind]:
+			if x[0] == who and (o[0] != who or kind == id):
+				o = x
+	for kind: String in CallCatalog.OFFERS:
+		if o in CallCatalog.OFFERS[kind]:
+			id = kind
+	var fill: Dictionary = {"n": CallCatalog.KINDS[id]["goal"], "m": 300, "item": "Fotel", "rival": "Szybki Karton"}
+	calls._rpc_ring({"id": id, "who": who, "name": String(CallCatalog.PEOPLE[who]["name"]).format(fill), "offer": String(o[1]).format(fill), "win": o[2], "lose": o[3],
+			"task": String(CallCatalog.KINDS[id]["task"]).format(fill), "goal": fill["n"], "time": 60.0, "reward": 90, "fine": 0, "node": ""})
+	calls.have = 0
 
 
 ## Wszystko naraz: otwarty notes, przewodnik pod nim, zakłady obok, telefon w trakcie fuchy i nad prędkościomierzem.

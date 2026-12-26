@@ -35,7 +35,7 @@ const NAMES_TONYA: Array[String] = ["Tonya", "Pani Tonya z ósmego", "Tasha", "M
 		"Brenda", "Kim", "Shante", "Tonya Nails", "Pani Monique spod Żabki"]
 
 ## Szef (kaszkiet, ciemne okulary, złoty łańcuch, sweter w fale) - nigdy nie podnosi głosu, a i tak wszyscy słuchają.
-const NAMES_SZEF: Array[String] = ["Big Moe", "Szef Wszystkich Szefów", "Wielki Lou", "Duży Format", "Papa Curtis",
+const NAMES_SZEF: Array[String] = ["Big Moe", "Ojciec Chrzestny Pralni", "Wielki Lou", "Duży Format", "Papa Curtis",
 		"Big Otis", "Pan Prezes Leroy", "Don Marcellus", "Gruby Bas", "Fat Reggie", "Wujek Cedric", "Big Earl",
 		"Złoty Vernon", "Pan Spokojny", "King Clarence", "DJ Sernik", "Sweter Joe", "Prezes z Brooklynu",
 		"Tony Trzy Pralnie", "Big Wendell"]

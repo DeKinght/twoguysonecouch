@@ -227,12 +227,9 @@ func _warsztat() -> void:
 		await get_tree().process_frame
 	var menu: ModShopMenu = bench._screen_ui
 	menu._accept()
-	await _shot("warsztat_1", 60)
 	menu._accept()
 	menu._move(1)
-	await _shot("warsztat_2", 60)
-	menu._move(1)
-	await _shot("warsztat_3", 30)
+	await _shot("warsztat", 60)
 	hq.queue_free()
 	await get_tree().process_frame
 
