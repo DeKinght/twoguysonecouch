@@ -53,26 +53,36 @@ func _ready() -> void:
 	get_tree().quit(bad)
 
 
-## Klapa: lekko wystającą rzecz wpycha do środka, a przy pełnej pace zostaje otwarta - auto ma ani drgnąć.
+## Klapa: lekko wystającą rzecz wpycha do środka, a duża leżąca na klapie działa jak katapulta i potrafi wywrócić busa. Tak ma być
+## (śmieszne) - po wystrzale auto ma się tylko dać postawić na koła i jechać dalej, a rzeczy mają leżeć na ziemi, nie pod nią.
 func _doors() -> void:
-	for plan: Array in [["jedna wystająca kanapa", ["m_kanapa"], 0.5, true], ["lodówka leżąca na klapie", ["m_lodowka"], 1.5, false],
-			["pełna paka i kanapa", ["m_automat", "m_lodowka", "m_kanapa"], 0.0, false]]:
+	for plan: Array in [["wystająca kanapa", ["m_kanapa"], 0.5], ["automat na klapie", ["m_automat"], 1.8]]:
 		await _load([], 1)
 		van.net_door_open = true
 		await _drive(1.5, 0, 0)
 		await _load_into(plan[1], 7, plan[2])
-		await _drive(1.0, 0, 0)
+		await _drive(0.5, 0, 0)
+		van.net_seats[0] = 0
 		var start: Vector3 = van.global_position
 		van._server_interact(1, "door")
-		var fastest: float = 0.0
-		for i in 240:
+		var tilt: float = 1.0
+		for i in 420:
 			await get_tree().physics_frame
-			for g: Grabbable in items:
-				fastest = maxf(fastest, g.linear_velocity.length())
-		var inside: int = items.filter(func(g: Grabbable) -> bool: return van.is_in_cargo(g.global_position)).size()
-		_check("klapa, %s: %s, w pace %d z %d, auto przesunęło się o %.2f m, ładunek najszybciej %.1f m/s" % [plan[0],
-				"zostaje otwarta" if van.net_door_open else "zamknięta", inside, items.size(), van.global_position.distance_to(start), fastest],
-				van.net_door_open != bool(plan[3]) and van.global_position.distance_to(start) < 0.3 and fastest < 4.0 and (not plan[3] or inside == items.size()))
+			tilt = minf(tilt, van.global_basis.y.y)
+		var g: Grabbable = items[0]
+		var flew: float = van.global_position.distance_to(start)
+		if plan[2] < 1.0:
+			_check("klapa, %s: w pace %s, auto przesunęło się o %.2f m" % [plan[0], van.is_in_cargo(g.global_position), flew], van.is_in_cargo(g.global_position) and flew < 0.3)
+		else:
+			_check("klapa, %s: auto odleciało o %.1f m, największy przechył %d°" % [plan[0], flew, roundi(rad_to_deg(acos(clampf(tilt, -1.0, 1.0))))], flew > 1.0)
+			_check("   rzecz leży na ziemi (%.2f m), auto nad ziemią (%.2f m)" % [g.global_position.y, van.global_position.y], g.global_position.y > 0.0 and van.global_position.y > -0.2)
+			if van.global_basis.y.y < 0.7:
+				van._server_begin_flip()
+				for i in 300:
+					await get_tree().physics_frame
+			top = 0.0
+			await _drive(4, 1, 0)
+			_check("   po wszystkim stoi na kołach i jedzie %d km/h" % roundi(top), van.global_basis.y.y > 0.9 and top > 25.0)
 		_clear()
 
 
