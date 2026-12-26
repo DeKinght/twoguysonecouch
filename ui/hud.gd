@@ -137,7 +137,6 @@ func _ready() -> void:
 	window.player = get_parent() as Player
 	_root.add_child(window)
 	var phone := HudPhone.new()
-	phone.make_keycap = _keycap
 	phone.player = get_parent() as Player
 	_root.add_child(phone)
 	add_to_group("hud")

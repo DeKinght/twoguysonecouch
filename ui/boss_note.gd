@@ -142,21 +142,6 @@ static func tag(line: String, color: Color, font_size: int = 18) -> PanelContain
 	return p
 
 
-## Naklejka z kwotą w stylu HUD-a (telefon).
-static func chip(line: String, color: Color, font_size: int = 18) -> PanelContainer:
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", CartoonBox.make(color, 10, 3, 3.0, 9.0, 0.0))
-	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := Label.new()
-	l.text = line
-	l.add_theme_font_override("font", UITheme.app_font(800, -2))
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", UITheme.INK)
-	p.add_child(l)
-	return p
-
-
 ## Kratka narysowana długopisem, a w niej ptaszek flamastrem, który wychodzi poza ramkę.
 class Check extends Control:
 	var on: bool = false
@@ -171,41 +156,3 @@ class Check extends Control:
 		draw_texture_rect(RenderBox.texture("kratka"), Rect2(-2, -1, 34, 34), false)
 		if on:
 			draw_texture_rect(RenderBox.texture("ptaszek"), Rect2(-1, -10, 48, 42), false)
-
-
-## Pasek z równych odcinków (telefon): ile z ilu; `live` = odcinek, nad którym właśnie trwa praca.
-class Steps extends Control:
-	const PARTS: int = 16
-	var now: int = 0
-	var of: int = 3
-	var live: bool = false
-	var color: Color = UITheme.HUD_GREEN
-
-	func _init(done: int, all: int, busy: bool = false, tint: Color = UITheme.HUD_GREEN) -> void:
-		custom_minimum_size = Vector2(all * 16.0 if all <= PARTS else 60.0, 12.0)
-		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		color = tint
-		put(done, all, busy)
-
-	func put(done: int, all: int, busy: bool = false) -> void:
-		now = done
-		of = maxi(all, 1)
-		live = busy
-		queue_redraw()
-
-	func _draw() -> void:
-		var empty := Color("e4d8c0")
-		var box := StyleBoxFlat.new()
-		box.set_corner_radius_all(4)
-		if of > PARTS:                                   # za dużo na odcinki: jeden ciągły pasek
-			box.bg_color = empty
-			draw_style_box(box, Rect2(0.0, 2.0, size.x, size.y - 4.0))
-			if now > 0:
-				box.bg_color = color
-				draw_style_box(box, Rect2(0.0, 2.0, maxf(size.x * minf(float(now) / of, 1.0), 8.0), size.y - 4.0))
-			return
-		var w: float = (size.x - 5.0 * (of - 1)) / of
-		for i in of:
-			box.bg_color = color if i < now else (UITheme.HUD_YELLOW if live and i == now else empty)
-			draw_style_box(box, Rect2(i * (w + 5.0), 2.0, w, size.y - 4.0))

@@ -1242,7 +1242,32 @@ def marks():
     store("ptaszek", felt([(8, 24), (17, 35), (24, 27), (42, 7)], 6.4, (38, 140, 62), (50, 44), 6, 0.5))
 
 
-def boss():
+def soften():
+    """Model do gry jest oszczędny: do portretu dostaje gęstszą siatkę, bez mapy normalnych, i matową powierzchnię."""
+    for m in bpy.data.materials:
+        for n in m.node_tree.nodes if m.node_tree else []:
+            if n.type == "BSDF_PRINCIPLED" and any(l.from_node.type == "TEX_IMAGE" for l in n.inputs["Base Color"].links):
+                n.inputs["Roughness"].default_value = 0.55
+                for l in list(n.inputs["Roughness"].links) + list(n.inputs["Normal"].links) + list(n.inputs["Metallic"].links):
+                    m.node_tree.links.remove(l)
+                n.inputs["Metallic"].default_value = 0.0
+    for o in bpy.context.scene.objects:
+        if o.type == "MESH" and any(x.type == "ARMATURE" for x in o.modifiers):
+            w = o.modifiers.new("zszyj", "WELD")
+            w.merge_threshold = 0.0008
+            d = o.modifiers.new("gesciej", "SUBSURF")
+            d.levels = d.render_levels = 2
+
+
+def portrait_light(mid):
+    nt = bpy.context.scene.world.node_tree
+    nt.links.new(next(n for n in nt.nodes if n.type == "SEPXYZ").outputs["Z"], next(n for n in nt.nodes if n.type == "MATH").inputs[0])
+    light(mid + Vector((-1.1, -2.2, 1.0)), 1.1, 50, to=mid)
+    light(mid + Vector((1.6, -1.2, 0.2)), 1.2, 16, "#ffcf9c", to=mid)
+    light(mid + Vector((1.2, 1.3, 0.7)), 0.7, 50, "#cfe0ff", to=mid)
+
+
+def boss_scene():
     """Szef na zdjęciu: model ważniaka, tylko łysy, w czerwonym krawacie i z cygarem, jak na portrecie w telefonie."""
     fresh(160)
     new = glb("assets/characters/wazniak/wazniak.glb")
@@ -1265,6 +1290,7 @@ def boss():
         uv = me.uv_layers.active.data
         me.materials.append(skin)
         me.materials.append(red)
+        bald = set()
         real = o.evaluated_get(bpy.context.evaluated_depsgraph_get())
         at = [real.matrix_world @ v.co for v in real.data.vertices]
         for p in me.polygons:
@@ -1272,8 +1298,9 @@ def boss():
             u = sum((uv[l].uv for l in p.loop_indices), Vector((0, 0))) / len(p.loop_indices)
             q = px[int(u.y % 1 * tex.size[1]) % tex.size[1], int(u.x % 1 * tex.size[0]) % tex.size[0], :3]
             hair = max(q) < 0.62 and (max(q) - min(q)) < 0.20
-            if hair and (c.z > 1.535 or (c.z > 1.36 and (abs(c.x) > 0.225 or c.y > -0.05))):
+            if hair and (c.z > 1.60 or (c.z > 1.53 and abs(c.x) < 0.20)):      # łysina na czubku, boki zostają
                 p.material_index = 1
+                bald.update(p.vertices)
             elif abs(c.x) < 0.07 and 0.80 < c.z < 1.12 and c.y < -0.1 and q[1] > q[0] * 1.15:
                 p.material_index = 2
         for m in me.materials:
@@ -1284,6 +1311,9 @@ def boss():
                         m.node_tree.links.remove(l)
         w = o.modifiers.new("zszyj", "WELD")
         w.merge_threshold = 0.0008
+        o.vertex_groups.new(name="lysina").add(list(bald), 1.0, "REPLACE")
+        f = o.modifiers.new("bez fal", "SMOOTH")          # fryzura wygładza się w gładką głowę
+        f.vertex_group, f.factor, f.iterations = "lysina", 0.5, 70
         d = o.modifiers.new("gesciej", "SUBSURF")
         d.levels = d.render_levels = 2
     leaf, ash, ember = mat("cygaro", "#7a4a26", 0.7), mat("popiol", "#b9b3ac", 0.95), mat("zar", "#ff6a1e", 0.6)
@@ -1291,12 +1321,12 @@ def boss():
     rod(a, b, 0.026, leaf)
     rod(b - (b - a) * 0.02, b + (b - a) * 0.05, 0.0265, ember)
     rod(b + (b - a) * 0.04, b + (b - a) * 0.17, 0.025, ash)
+
+
+def boss():
+    boss_scene()
     mid = Vector((0.0, 0.0, 1.385))
-    nt = bpy.context.scene.world.node_tree
-    nt.links.new(next(n for n in nt.nodes if n.type == "SEPXYZ").outputs["Z"], next(n for n in nt.nodes if n.type == "MATH").inputs[0])
-    light(mid + Vector((-1.1, -2.2, 1.0)), 1.1, 50, to=mid)
-    light(mid + Vector((1.6, -1.2, 0.2)), 1.2, 16, "#ffcf9c", to=mid)
-    light(mid + Vector((1.2, 1.3, 0.7)), 0.7, 50, "#cfe0ff", to=mid)
+    portrait_light(mid)
     man = shoot(260, 260, mid, (0, -1, 0.02), 0.84)
     n = man.width
     yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n
@@ -1378,6 +1408,227 @@ def mice():
         store("mysz_" + key, shadow(im, drop=(0.6, 1.8), blur=2.0, power=0.5, touch=0.3))
 
 
+# --- Telefon służbowy -----------------------------------------------------------------------------
+
+PHONE = (300, 548)                      # obudowa; ekran 256 × 400 zaczyna się w (22, 40)
+SCREEN = (256, 400)
+
+
+def handset(size, material, z, turn):
+    """Wypukły znak słuchawki na klawiszu: łuk i dwie muszle."""
+    arc = [(math.cos(math.radians(a)) * 0.92, math.sin(math.radians(a)) * 0.80 + 0.45) for a in np.linspace(200, 340, 26)]
+    arc += [(math.cos(math.radians(a)) * 0.58, math.sin(math.radians(a)) * 0.44 + 0.45) for a in np.linspace(340, 200, 26)]
+    out = [slab("luk", [(x * size, y * size) for x, y in arc], 0.03, material, 0.008, z=z)]
+    for s in (-1, 1):
+        c = slab("muszla", rounded(0.62 * size, 0.46 * size, 0.15 * size), 0.034, material, 0.008, z=z + 0.002)
+        c.rotation_euler.z = math.radians(16 * s)
+        c.location.x, c.location.y = s * 0.80 * size, 0.40 * size
+        out.append(c)
+    return out
+
+
+def dymo(text, w, h):
+    """Metka z etykieciarki: czarny pasek z wytłoczonymi białymi literami."""
+    k = 4
+    im = Image.new("RGB", (round(w * k), round(h * k)), (30, 78, 158))
+    d = ImageDraw.Draw(im)
+    font = ImageFont.truetype(os.path.join(ROOT, "assets/ui/fonts/hud.ttf"), round(h * 0.60 * k))
+    font.set_variation_by_axes([700])
+    total = sum(d.textlength(c, font=font) + 1.3 * k for c in text)
+    x = (im.width - total) / 2
+    for i, c in enumerate(text):
+        d.text((x, im.height * 0.5 + (0.4 if i % 3 else -0.3) * k), c, font=font, fill=(236, 234, 228), anchor="lm")
+        x += d.textlength(c, font=font) + 1.3 * k
+    return im
+
+
+def phone_body(ringing):
+    fresh(150)
+    W, H = PHONE[0] / 100, PHONE[1] / 100
+    rng = np.random.default_rng(44)
+    w, h = PHONE[0] * S, PHONE[1] * S
+    # Pomarańczowy pancerz: rysy, otarcia i brud przy krawędziach.
+    base = np.array([232, 134, 30], np.float32) * (1 + 0.025 * noise(rng, w, h, 30, 30) + 0.012 * noise(rng, w, h, 0.6, 0.6))[..., None]
+    chips = np.clip((noise(rng, w, h, 7, 7) + 0.7 * noise(rng, w, h, 1.6, 1.6) - 2.7) * 1.5, 0, 1)[..., None]
+    base = base * (1 - chips) + np.array([92, 84, 82], np.float32) * chips
+    sc = Image.new("L", (w, h), 0)
+    d = ImageDraw.Draw(sc)
+    for _ in range(90):
+        x, y, a, l = rng.uniform(0, w), rng.uniform(0, h), rng.uniform(0, math.tau), rng.uniform(10, 90)
+        d.line((x, y, x + math.cos(a) * l, y + math.sin(a) * l), fill=int(rng.uniform(40, 150)), width=1)
+    k = (np.asarray(sc, np.float32) / 255 * 0.5)[..., None]
+    base = base * (1 - k) + np.array([255, 205, 140], np.float32) * k
+    armor = mat("pancerz", rough=0.42, coat=0.25, image=Image.fromarray(base.clip(0, 255).astype(np.uint8), "RGB"))
+    rubber, plate, glass = mat("guma", "#2c2a2f", 0.72, spec=0.35), mat("front", "#211f24", 0.45, coat=0.15), mat("szklo", "#0b0a0d", 0.12, coat=0.4)
+    slab("guma", rounded(W, H, 0.44), 0.50, rubber, 0.15, z=0.0)
+    slab("pancerz", rounded(W - 0.10, H - 0.10, 0.39), 0.16, armor, 0.045, z=0.07, uv_size=(W, H), holes=[rounded(W - 0.36, H - 0.42, 0.24)[::-1]])
+    slab("front", rounded(W - 0.34, H - 0.40, 0.25), 0.05, plate, 0.015, z=0.035)
+    for sx in (-1, 1):                                    # gumowe narożniki ze śrubami
+        for sy in (-1, 1):
+            pts = [(1.06 + 0.44 * math.cos(a), 2.30 + 0.44 * math.sin(a)) for a in np.linspace(0, math.pi / 2, 12)]
+            pts += [(0.80, 2.74), (0.74, 2.66), (0.95, 2.61), (1.22, 2.53), (1.36, 2.40), (1.40, 2.10), (1.43, 1.96), (1.50, 1.90)]
+            corner = [(x * sx, y * sy) for x, y in pts]
+            slab("naroznik", corner if sx * sy > 0 else corner[::-1], 0.14, rubber, 0.04, z=0.115)
+            s = lathe("sruba", [(0, 0.022), (0.04, 0.022), (0.055, 0.008), (0.058, 0)], steel("#c8ccd4", 0.3), 32)
+            s.location = (sx * 1.352, sy * 2.565, 0.112)
+            slot = slab("rowek", rounded(0.075, 0.014, 0.006), 0.004, mat("rowek", "#25232a", 0.8), 0.001, z=0.137, segments=1)
+            slot.location.x, slot.location.y = sx * 1.352, sy * 2.565
+            slot.rotation_euler.z = 0.6 * sx + sy
+    for y, l in ((1.35, 0.50), (0.65, 0.34)):              # klawisze z boku
+        o = slab("bok", rounded(0.12, l, 0.05), 0.2, armor, 0.03, z=-0.10)
+        o.location.x, o.location.y = -W / 2 - 0.02, y
+    sx0, sy0 = SCREEN[0] / 100, SCREEN[1] / 100
+    cy = H / 2 - 0.40 - sy0 / 2
+    ring = slab("ramka", rounded(sx0 + 0.12, sy0 + 0.12, 0.19), 0.03, mat("ramka", "#3a373f", 0.35, coat=0.4), 0.012, z=0.052, holes=[rounded(sx0 + 0.02, sy0 + 0.02, 0.15)[::-1]])
+    ring.location.y = cy
+    g = slab("szklo", rounded(sx0 + 0.04, sy0 + 0.04, 0.15), 0.02, glass, 0.004, z=0.036)
+    g.location.y = cy
+    top = H / 2 - 0.235
+    sl = slab("glosnik", rounded(0.62, 0.075, 0.035), 0.02, mat("siatka", "#0e0d10", 0.9), 0.004, z=0.040)
+    sl.location.y = top
+    for i in range(11):
+        c = lathe("oczko", [(0, 0.006), (0.012, 0.004), (0.015, 0)], steel("#7d7a82", 0.4), 12)
+        c.location = (-0.25 + i * 0.05, top, 0.040)
+    led = lathe("dioda", [(0, 0.03), (0.03, 0.026), (0.045, 0.01), (0.048, 0)], glow("#7dff6a", 5.0) if ringing else mat("dioda", "#3d5a38", 0.25, coat=0.6), 24)
+    led.location = (0.62, top, 0.036)
+    # Klawisze: odbierz, okrągły środek, rozłącz.
+    ky = -H / 2 + 0.72
+    green = glow("#43e04f", 0.95, "#2fae43") if ringing else mat("zielony", "#2c9a40", 0.38, coat=0.4)
+    white = glow("#ffffff", 1.6) if ringing else mat("bialy", "#f4f1ea", 0.5)
+    for x, m, icon, turn in ((-0.83, green, white, -45), (0.83, mat("czerwony", "#c22f25", 0.38, coat=0.4), mat("bialy2", "#f4f1ea", 0.5), 180)):
+        well = slab("wneka", rounded(0.86, 0.52, 0.20), 0.02, mat("wneka", "#141216", 0.8), 0.004, z=0.040)
+        well.location.x, well.location.y = x, ky
+        b = slab("klawisz", rounded(0.78, 0.44, 0.17), 0.14, m, 0.05, z=0.125)
+        b.location.x, b.location.y = x, ky
+        bpy.context.view_layer.update()
+        for i in handset(0.17, icon, 0.137, turn):
+            bpy.context.view_layer.update()
+            i.matrix_world = Matrix.Translation((x, ky, 0)) @ Matrix.Rotation(math.radians(turn), 4, "Z") @ i.matrix_world
+    disc = lathe("srodek", [(0, 0.075), (0.12, 0.075), (0.135, 0.055), (0.16, 0.055), (0.175, 0.085), (0.245, 0.085), (0.27, 0.06), (0.275, 0)], steel("#a9adb6", 0.32), 64)
+    disc.location = (0, ky, 0.040)
+    tag_ = grid("metka", 1.86, 0.17, 1, 1, lambda u, v, x, y: (x, y, 0), mat("metka", rough=0.35, coat=0.4, image=dymo("COMPANY PROPERTY. MOSTLY.", 186, 17)))
+    tag_.location = (0.02, -H / 2 + 0.31, 0.046)
+    tag_.rotation_euler.z = math.radians(-1.2)
+    light((-2.6, 3.4, 4.6), 2.2, 330)
+    light((3.0, -1.0, 3.6), 2.6, 70, "#ffd9a8")
+    light((0.4, 4.6, 1.2), 2.2, 60, "#dfe8ff")
+    return shoot(PHONE[0] + PAD * 2, PHONE[1] + PAD * 2)
+
+
+def glow(color, power, base=None):
+    m = mat("swieci" + color, base or color, 0.35, coat=0.3)
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Emission Color"].default_value = lin(color)
+    b.inputs["Emission Strength"].default_value = power
+    return m
+
+
+def phone_case():
+    for name, lit in (("komorka", False), ("komorka_dzwoni", True)):
+        im = phone_body(lit)
+        if lit:                                           # poświata wokół zielonego klawisza
+            n = np.asarray(im).astype(np.float32)
+            yy, xx = np.mgrid[0:im.height, 0:im.width].astype(np.float32) / S
+            d = np.hypot((xx - PAD - 67) / 62, (yy - PAD - 476) / 42)
+            k = (np.exp(-d ** 2 * 1.5) * 0.30)[..., None]
+            n[..., :3] = n[..., :3] * (1 - k) + np.array([110, 255, 120], np.float32) * k
+            im = Image.fromarray(n.clip(0, 255).astype(np.uint8), "RGBA")
+        store(name, shadow(im, drop=(4, 10), blur=11, power=0.6))
+
+
+def phone_glass():
+    """Odblask, smugi po palcach i pęknięty prawy górny róg; kładzie się na treść ekranu."""
+    rng = np.random.default_rng(17)
+    w, h = SCREEN[0] * S, SCREEN[1] * S
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32) / S
+    t = xx + yy * 0.52
+    a = 0.085 * np.clip(1 - np.abs(t - 118) / 44, 0, 1) ** 0.6 + 0.05 * np.clip(1 - np.abs(t - 186) / 12, 0, 1) ** 0.6
+    a *= np.clip(1 - yy / 330, 0, 1)
+    a += 0.012 * np.clip(noise(rng, w, h, 26, 12), 0, 2)
+    k = 3
+    cr = Image.new("L", (w * k, h * k), 0)
+    d = ImageDraw.Draw(cr)
+    c = (SCREEN[0] - 26, 30)
+    ends = []
+    for i in range(10):
+        ang = math.radians(rng.uniform(0, 360) if i > 8 else i * 40 + rng.uniform(-12, 12))
+        x, y, pts = c[0], c[1], [c]
+        for _ in range(int(rng.integers(3, 6))):
+            ang += rng.uniform(-0.28, 0.28)
+            l = rng.uniform(7, 17)
+            x, y = x + math.cos(ang) * l, y + math.sin(ang) * l
+            pts.append((x, y))
+        ends.append(pts)
+        d.line([(px * S * k, py * S * k) for px, py in pts], fill=230, width=round(0.8 * S * k), joint="curve")
+    for ring in (1, 2):
+        for i in range(len(ends) - 1):
+            if ring < len(ends[i]) and ring < len(ends[i + 1]) and rng.random() < 0.8:
+                p, q = ends[i][ring], ends[i + 1][ring]
+                d.line([(p[0] * S * k, p[1] * S * k), (q[0] * S * k, q[1] * S * k)], fill=170, width=round(0.6 * S * k))
+    crack = np.asarray(cr.resize((w, h), Image.LANCZOS), np.float32) / 255
+    a = np.maximum(a.clip(0, 1), crack * 0.62)
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, w - 1, h - 1), 14 * S, fill=255)
+    dark = np.asarray(ImageChops.offset(cr, 2 * k, 3 * k).resize((w, h), Image.LANCZOS), np.float32) / 255 * 0.35
+    alpha = np.maximum(a, dark) * np.asarray(mask, np.float32) / 255
+    tone = np.where(dark > a, 0.0, 255.0)
+    store("komorka_szklo", Image.fromarray(np.dstack([tone, tone, tone, alpha * 255]).clip(0, 255).astype(np.uint8), "RGBA"))
+
+
+def bluer(a):
+    """Fioletowa koszula na firmowy błękit."""
+    m = (a[:, 2] > a[:, 1] * 1.35) & (a[:, 2] > 0.10) & (a[:, 0] > a[:, 1] * 1.05)
+    v = a[m, 2]
+    a[m, 0], a[m, 1], a[m, 2] = v * 0.10, v * 0.42, v * 1.05
+    return a.clip(0, 1)
+
+
+CALLERS = {                             # model, kolor ściany, czubek głowy, kolor telefonu w tle
+    "szef": (None, "#f2a640"),
+    "szwagier": ("assets/characters/grubas/grubas.glb", "#7dbb58"),
+    "halinka": ("assets/characters/babcia/babcia.glb", "#ee92b6"),
+    "zenek": ("assets/characters/nerd/nerd.glb", "#f0c23c"),
+    "gwiazda": ("assets/characters/influ/influ.glb", "#a47ae6"),
+    "rywal": ("assets/characters/ziomek/ziomek.glb", "#5a9fe8"),
+}
+
+
+def caller(name):
+    """Zdjęcie rozmówcy na górną część ekranu: 256 × 200."""
+    path, wall = CALLERS[name]
+    if path is None:
+        boss_scene()
+        top = 1.72
+    else:
+        fresh(150)
+        for o in glb(path, recolor=bluer if name == "rywal" else None):
+            if o.type == "ARMATURE":
+                o.data.pose_position = "REST"
+            elif o.type == "MESH" and not o.data.materials:
+                bpy.data.objects.remove(o)
+        soften()
+        bpy.context.view_layer.update()
+        dg = bpy.context.evaluated_depsgraph_get()
+        top = max((o.matrix_world @ v.co).z for o in bpy.context.scene.objects if o.type == "MESH" for v in o.evaluated_get(dg).data.vertices)
+    mid = Vector((0, 0, top - 0.345))
+    portrait_light(mid)
+    man = shoot(256, 200, mid, (0, -1, 0.02), 1.08)
+    w, h = man.size
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    g = np.clip(1 - np.hypot((xx / w - 0.5) * 1.28, yy / h - 0.42) / 0.85, 0, 1)[..., None]
+    c = np.array([int(wall[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
+    back = Image.fromarray(np.dstack([(c * 0.74 * (1 - g) + np.minimum(c * 1.14 + 16, 255) * g), np.full((h, w), 255.0)]).clip(0, 255).astype(np.uint8), "RGBA")
+    cast = Image.new("RGBA", man.size, (30, 14, 6, 255))
+    moved = Image.new("L", man.size, 0)
+    moved.paste(man.getchannel("A"), (10, 14))
+    cast.putalpha(moved.filter(ImageFilter.GaussianBlur(16)).point(lambda v: int(v * 0.35)))
+    im = Image.alpha_composite(Image.alpha_composite(back, cast), man)
+    mask = Image.new("L", im.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, w - 1, h + 60), 14 * S, fill=255)
+    im.putalpha(mask)
+    store("dzwoni_" + name, im)
+
+
 ITEMS = {
     "kanapa": (couch, {}),
     "rekawice": (gloves, {"key": 1.15}),
@@ -1397,7 +1648,8 @@ ITEMS = {
 if __name__ == "__main__":
     jobs = {"karton_" + k: (carton, k) for k in CARTONS}
     jobs |= {"podkladka": (clipboard,), "klips": (clip,), "etykieta": (button,), "karta": (card,), "klawisz": (key,), "identyfikator": (badge,), "tablica": (plate,), "ikona": (icon,), "rowek": (groove,), "miarka": (tape_measure,), "slad_kubka": (coffee_ring,),
-             "notes": (notepad,), "notatka": (note,), "tasma": (tape_bit,), "flamaster": (marks,), "szef": (boss_photo,), "myszki": (mice,)}
+             "notes": (notepad,), "notatka": (note,), "tasma": (tape_bit,), "flamaster": (marks,), "szef": (boss_photo,), "myszki": (mice,), "komorka": (phone_case,), "komorka_szklo": (phone_glass,)}
+    jobs |= {"dzwoni_" + k: (caller, k) for k in CALLERS}
     for name in sys.argv[1:] or [*jobs, *ITEMS]:
         if name in ITEMS:
             item(name, ITEMS[name][0], **ITEMS[name][1])

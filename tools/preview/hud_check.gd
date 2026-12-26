@@ -38,7 +38,6 @@ func _phone() -> void:
 		n.set_physics_process(false)
 		n.set_process(false)
 	var ui := HudPhone.new()
-	ui.make_keycap = KeyCap.make
 	root.add_child(ui)
 	await _frames(3)
 	var most: float = 0.0
@@ -83,12 +82,10 @@ func _phone() -> void:
 
 
 func _fits(ui: HudPhone, id: String) -> void:
-	var glass := Rect2(Vector2.ZERO, HudPhone.GLASS).grow(1.0)
+	var glass := Rect2(Vector2.ZERO, HudPhone.GLASS.size).grow(1.0)
 	var back: Transform2D = ui._screen.get_global_transform().affine_inverse()
 	for n: Node in ui._screen.find_children("*", "Control", true, false):
 		var c := n as Control
-		if c is HudPhone.Rings:
-			continue
 		var at := Rect2(back * c.global_position, c.size)
 		if not glass.encloses(at):
 			_ok(false, "%s: %s wychodzi poza ekran %s" % [id, c.get_class(), at])
