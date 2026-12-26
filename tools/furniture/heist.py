@@ -249,7 +249,7 @@ def czapka_policji(g):
     g.turn(*(o - nb * .004), [(.0295, 0), (.0305, .007), (.027, .0105), (0, .0105)], "mosiadz", 30, tuple(nb)); decal(g, o + nb * .0082, nb, A, .068, .068, BADGE)
 
 
-@many(HOME, "koldra", {"kark": ("kark_poza", 1.06, .50, "bl_niebieska"), "babcia": ("babcia_poza", .86, .43, "bl_fiolet"), "tonya": ("tonya_poza", .92, .48, "bl_mieta")})
+@many(HOME, "koldra", {"kark": ("kark_poza", 1.06, .50, "bl_niebieska"), "babcia": ("babcia_poza", .86, .43, "bl_fiolet"), "tonya": ("tonya_poza", .92, .48, "bl_mieta"), "influ": ("influ_poza", .97, .42, "bl_roz")})
 def koldra(g, fit, chin, w, edge):
     """Patchworkowa kołdra udrapowana na śpiącej postaci (układ postaci: przód -Z, stopy na y = 0), z wywiniętym białym brzegiem."""
     fit = Fit(fit); nx, ny = 34, 44; xs = np.linspace(-w, w, nx + 1); ys = np.linspace(-.10, chin, ny + 1); top = float(fit.T[..., 2].min()) - .5; T = fit.T; H = np.full((ny + 1, nx + 1), .05)

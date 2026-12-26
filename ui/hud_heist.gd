@@ -1,13 +1,15 @@
 class_name HudHeist
 extends Control
-## Pasek włamania u góry ekranu (HeistSession): czujność domowników, co właśnie hałasowało, łup, a po telefonie odliczanie policji.
+## Pasek włamania u góry ekranu, pod kompasem (HeistSession): czujność domowników, co właśnie hałasowało, ile zostało do świtu
+## i łup, a pod nim świadkowie z ulicy i po telefonie odliczanie policji. Wysokość ustawia HUD.
 
 const CREAM := Color("fff6e2")
 const NIGHT := Color(0.13, 0.13, 0.24, 0.94)
 const GREEN := Color(0.42, 0.86, 0.46)
 const YELLOW := Color(1.0, 0.80, 0.26)
 const RED := Color(1.0, 0.34, 0.27)
-const W: float = 720.0
+const W: float = 850.0
+const PILL: float = 40.0
 const H: float = 92.0
 
 var player: Player
@@ -16,14 +18,15 @@ var _level: float = 0.0
 var _t: float = 0.0
 var _beat: AudioStreamPlayer
 var _beat_t: float = 0.0
+var _pills: int = 0
+var _notice: bool = false
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_CENTER_TOP)
 	offset_left = -W * 0.5
 	offset_right = W * 0.5
-	offset_top = 16
-	offset_bottom = 16 + H
+	place(80.0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 	_font = UITheme.app_font(800, 0)
@@ -32,6 +35,17 @@ func _ready() -> void:
 		_beat.stream = load("res://assets/audio/wlamanie/serce.wav")
 	_beat.volume_db = -10.0
 	add_child(_beat)
+
+
+## HUD: pasek zaczyna się na tej wysokości.
+func place(top: float) -> void:
+	offset_top = top
+	offset_bottom = top + H
+
+
+## Dokąd sięga z tabliczkami (powiadomienia lecą niżej).
+func bottom() -> float:
+	return offset_top + H + _pills * (PILL + 8.0) + (24.0 if _notice else 0.0)
 
 
 func _process(delta: float) -> void:
@@ -63,7 +77,7 @@ func _mood(h: HeistSession) -> Array:
 		HomeOwner.LOOK:
 			return ["oko", "%s sprawdza, co to było!" % n, YELLOW]
 		HomeOwner.PATROL:
-			return ["oko", "%s robi obchód" % n, YELLOW]
+			return ["oko", ("%s już wstał%s" % [n, "" if n == "On" else "a"]) if h.morning >= 0.0 else "%s robi obchód" % n, YELLOW]
 		HomeOwner.BACK:
 			return ["zzz", "%s wraca do łóżka" % n, GREEN]
 		HomeOwner.ASK:
@@ -131,23 +145,67 @@ func _draw() -> void:
 		_text("telefon odcięty", Vector2(92, 80), 16, GREEN)
 	else:
 		_text("[%s] latarka   [%s] po cichu" % [Settings.event_text("torch"), Settings.event_text("crouch")], Vector2(92, 80), 15, Color(CREAM, 0.6))
-	# łup
+	# świt
 	draw_line(Vector2(534, 14), Vector2(534, H - 14), Color(CREAM, 0.22), 2.0)
-	_text("ŁUP", Vector2(550, 27), 14, Color(CREAM, 0.65))
-	_text("%d zł" % h.haul_value, Vector2(550, 54), 25, YELLOW)
+	_draw_dawn(h)
+	# łup
+	draw_line(Vector2(664, 14), Vector2(664, H - 14), Color(CREAM, 0.22), 2.0)
+	_text("ŁUP", Vector2(680, 27), 14, Color(CREAM, 0.65))
+	_text("%d zł" % h.haul_value, Vector2(680, 54), 25, YELLOW)
 	var prize: String = String((h.job["prize"] as Dictionary)["name"]) if (h.job["prize"] as Dictionary).has("name") else ""
-	_text(("✓ " if h.prize_in else "• ") + prize, Vector2(550, 78), _fit("• " + prize, 15, 156.0), GREEN if h.prize_in else CREAM)
+	_text(("✓ " if h.prize_in else "• ") + prize, Vector2(680, 78), _fit("• " + prize, 15, 156.0), GREEN if h.prize_in else CREAM)
+	_pills = 0
+	_notice = false
 	if h.police != null and h.police.called:
-		var r := Rect2(W * 0.5 - 150, H + 8, 300, 40)
-		var blink: bool = fmod(_t, 0.6) < 0.3
-		box.bg_color = Color(0.75, 0.12, 0.12) if blink else Color(0.12, 0.2, 0.7)
-		box.border_color = UITheme.INK
-		draw_style_box(box, r)
-		var text: String = "POLICJA ZA %d s" % ceili(h.police.left) if not h.police.arrived else "POLICJA NA MIEJSCU"
-		_text(text, r.position + Vector2((r.size.x - _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x) * 0.5, 28), 22, Color.WHITE)
+		_pill("POLICJA ZA %d s" % ceili(h.police.left) if not h.police.arrived else "POLICJA NA MIEJSCU",
+				Color(0.75, 0.12, 0.12) if fmod(_t, 0.6) < 0.3 else Color(0.12, 0.2, 0.7), Color.WHITE)
 		var watch: String = h.police.watch.notice() if h.police.watch != null else ""
 		if watch != "":
-			_text(watch, Vector2(W * 0.5 - _font.get_string_size(watch, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x * 0.5, H + 72), 18, YELLOW)
+			_notice = true
+			_text(watch, Vector2(W * 0.5 - _font.get_string_size(watch, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x * 0.5, H + PILL + 32), 18, YELLOW)
+	elif h.street != null:
+		var eye: Array = h.street.worst()
+		if int(eye[0]) == HeistStreet.CALL:
+			_pill("ŚWIADEK DZWONI: %d s" % ceili(eye[1]), Color(0.75, 0.12, 0.12), Color.WHITE)
+		elif int(eye[0]) == HeistStreet.STARE:
+			_pill("Przechodzień się gapi", NIGHT, YELLOW)
+
+
+## Tabliczka pod paskiem.
+func _pill(text: String, back: Color, color: Color) -> void:
+	var w: float = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	var r := Rect2(W * 0.5 - w * 0.5 - 24, H + 8 + _pills * (PILL + 8.0), w + 48, PILL)
+	var box := StyleBoxFlat.new()
+	box.bg_color = back
+	box.set_corner_radius_all(18)
+	box.set_border_width_all(4)
+	box.border_color = UITheme.INK
+	draw_style_box(box, r)
+	_text(text, r.position + Vector2(24, 28), 22, color)
+	_pills += 1
+
+
+## Zegar: księżyc schodzi, słońce wstaje, pod spodem ile zostało.
+func _draw_dawn(h: HeistSession) -> void:
+	var at := Vector2(566, 36)
+	var k: float = 1.0 if h.morning >= 0.0 else (1.0 - h.left / h.night if h.night > 0.0 else 0.0)
+	var c: Color = CREAM
+	if h.night > 0.0 and h.left < 120.0:
+		c = YELLOW if h.left >= 30.0 else RED.lerp(YELLOW, 0.5 + 0.5 * sin(_t * 9.0))
+	draw_circle(at, 18.0, UITheme.INK)
+	draw_circle(at, 15.0, Color(0.20, 0.22, 0.42).lerp(Color(1.0, 0.62, 0.36), k * k))
+	if h.morning >= 0.0:
+		for i in 8:
+			var way := Vector2.RIGHT.rotated(i * TAU / 8.0 + _t * 0.4)
+			draw_line(at + way * 9.0, at + way * 13.0, YELLOW, 3.0, true)
+		draw_circle(at, 7.0, YELLOW)
+	else:
+		draw_circle(at, 10.0, CREAM)
+		draw_circle(at + Vector2(5, -3), 8.5, Color(0.20, 0.22, 0.42).lerp(Color(1.0, 0.62, 0.36), k * k))
+	draw_arc(at, 20.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - k), 32, c, 3.5, true)
+	_text("ŚWIT", Vector2(594, 42), 17, Color(CREAM, 0.65))
+	var text: String = "JUŻ!" if h.morning >= 0.0 else HeistSession.clock(h.left if h.night > 0.0 else HeistCatalog.night_time(h.job) * HeistSession.CREW_TIME[clampi(Net.players.size(), 0, 3)])
+	_text(text, Vector2(599 - _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x * 0.5, 80), 24, c if h.night > 0.0 else Color(c, 0.6))
 
 
 func _text(s: String, at: Vector2, px: int, color: Color, outline: int = 6, width: float = -1.0) -> void:

@@ -27,6 +27,7 @@ const TEMPER_SHARE: Array = [
 	[0.1, 0.15, 0.03, 0.17, 0.55],   # turysta (wszystko go cieszy)
 	[0.12, 0.42, 0.24, 0.14, 0.08],  # ważniak (obrażony z urzędu)
 	[0.1, 0.42, 0.2, 0.13, 0.15],    # Janusz (nerwy na pracowników, odwaga do pierwszego sprzeciwu)
+	[0.08, 0.27, 0.1, 0.2, 0.35],    # influencerka (drama albo zachwyt)
 ]
 ## Kolor ksywki w dymku - po nim widać, z kim ma się do czynienia.
 const TEMPER_COLOR: Dictionary = {"spokojny": Color("3f9d5a"), "nerwus": Color("e07a1f"), "zadziorny": Color("d5382f"),
@@ -41,9 +42,9 @@ const CHASE_TIME: float = 11.0
 const CHASE_FAR: float = 20.0
 const CHASE_REST: float = 25.0
 ## Prędkość pogoni [m/s] wg rodzaju - gracz idzie 4,1, biegnie 6,3 (przed karkiem trzeba uciekać biegiem).
-const CHASE_SPEED: Array[float] = [4.3, 4.5, 2.6, 2.9, 3.6, 3.7, 2.7, 3.8, 3.5, 3.0, 3.2]
+const CHASE_SPEED: Array[float] = [4.3, 4.5, 2.6, 2.9, 3.6, 3.7, 2.7, 3.8, 3.5, 3.0, 3.2, 3.3]
 ## Szansa, że oddając, przewróci gracza (reszta - gracz się tylko zachwieje).
-const STRIKE_KNOCK: Array[float] = [0.6, 1.0, 0.35, 0.9, 0.3, 0.75, 1.0, 0.6, 0.35, 0.45, 0.55]
+const STRIKE_KNOCK: Array[float] = [0.6, 1.0, 0.35, 0.9, 0.3, 0.75, 1.0, 0.6, 0.35, 0.45, 0.55, 0.35]
 const STRIKE_REACH: float = 1.3
 const HEAR: float = 9.0              ## świadkowie, emotki, gleba gracza
 const BUBBLE_FAR: float = 16.0
@@ -549,9 +550,14 @@ func rpc_talk(id: int, what: String) -> void:
 func _server_talk(peer: int, id: int, what: String) -> void:
 	var ped: Pedestrian = manager.peds.get(id)
 	var pl: Player = _player(peer)
-	if ped == null or pl == null or not (WHATS.has(what) or HeistCatalog.EXCUSES.has(what)) or pl.is_down() or not ped.is_standing() \
+	if ped == null or pl == null or not (WHATS.has(what) or HeistCatalog.EXCUSES.has(what) or what == HeistStreet.BRIBE_ID) or pl.is_down() or not ped.is_standing() \
 			or pl.global_position.distance_to(ped.global_position) > TALK_REACH:
 		return
+	if HeistSession.live != null and HeistSession.live.street.handles(ped.id):
+		HeistSession.live.street.on_talk(ped, pl, what)     # świadek włamania
+		return
+	if HeistCatalog.EXCUSES.has(what) and ped.id < HomeOwner.ID_BASE or what == HeistStreet.BRIBE_ID:
+		return          # wymówka spóźniona: już poszedł
 	if what == "wait":
 		if _free(ped):
 			_begin(ped, mind(ped), TALK, peer)

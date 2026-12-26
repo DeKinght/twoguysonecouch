@@ -12,7 +12,12 @@ const MOON := Color(0.62, 0.74, 1.0)
 const SKY_TOP := Color(0.032, 0.046, 0.100)
 const SKY_LOW := Color(0.105, 0.130, 0.215)
 
+const DAWN_TOP := Color(0.30, 0.40, 0.66)
+const DAWN_LOW := Color(1.0, 0.60, 0.42)
+const DAWN_SUN := Color(1.0, 0.76, 0.55)
+
 static var active: bool = false
+static var _level: Node
 
 var gen: WorldGenerator
 var _pool: Array[SpotLight3D] = []
@@ -23,6 +28,7 @@ var _cars: Dictionary = {}
 
 static func begin(level: Node, world: WorldGenerator) -> void:
 	active = true
+	_level = level
 	for child: Node in level.get_children():
 		if child is WorldEnvironment and (child as WorldEnvironment).environment != null:
 			_tune_env((child as WorldEnvironment).environment)
@@ -45,6 +51,33 @@ static func end(level: Node) -> void:
 	active = false
 	RenderTuning.apply_mood(level)
 	_tune_clouds(level, false)
+
+
+## Świta: 0 = środek nocy, 1 = słońce tuż nad dachami. Porządek po nocy robi end().
+static func dawn(k: float) -> void:
+	if not active or not is_instance_valid(_level):
+		return
+	k = smoothstep(0.0, 1.0, clampf(k, 0.0, 1.0))
+	for child: Node in _level.get_children():
+		if child is WorldEnvironment and (child as WorldEnvironment).environment != null:
+			var env: Environment = (child as WorldEnvironment).environment
+			if env.sky != null and env.sky.sky_material is ProceduralSkyMaterial:
+				var sky := env.sky.sky_material as ProceduralSkyMaterial
+				sky.sky_top_color = SKY_TOP.lerp(DAWN_TOP, k)
+				sky.sky_horizon_color = SKY_LOW.lerp(DAWN_LOW, k)
+				sky.ground_horizon_color = sky.sky_horizon_color
+			env.ambient_light_energy = lerpf(1.35, 0.85, k)
+			env.fog_light_color = Color(0.07, 0.09, 0.17).lerp(Color(0.80, 0.55, 0.48), k)
+			env.tonemap_exposure = lerpf(1.55, 1.15, k)
+		elif child is DirectionalLight3D:
+			(child as DirectionalLight3D).light_color = MOON.lerp(DAWN_SUN, k)
+			(child as DirectionalLight3D).light_energy = lerpf(0.62, 1.1, k)
+	var dome := _level.get_node_or_null("Clouds") as MeshInstance3D
+	if dome != null:
+		var mat := (dome.mesh as SphereMesh).material as ShaderMaterial
+		mat.set_shader_parameter("lit", Color(0.17, 0.21, 0.36).lerp(Color(1.0, 0.72, 0.60), k))
+		mat.set_shader_parameter("shade", Color(0.035, 0.045, 0.095).lerp(Color(0.42, 0.36, 0.52), k))
+		mat.set_shader_parameter("horizon", SKY_LOW.lerp(DAWN_LOW, k))
 
 
 static func _tune_env(env: Environment) -> void:

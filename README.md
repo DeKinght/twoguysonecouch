@@ -554,6 +554,19 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
 - **Teksty**: `scripts/traffic/ped_lines.gd` - `LINES[klucz]` ma kwestie wspólne (`"all"`), dla rodzaju (0-5) i dla charakteru;
   `{item}` to nazwa niesionej rzeczy, `{zl}` kwota. Nowa kwestia = dopisany wiersz.
 - Sieć: decyduje host (`host_tick`), reszta dostaje dymki, gesty i dźwięki przez RPC.
+- **Influencerka** (wariant `influ`) chodzi z telefonem i co jakiś czas przystaje na selfie (`selfie_phone.gd`).
+
+## Nocne włamania (`scripts/heists/`)
+Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog.gd`, przebieg liczy host w `heist_session.gd`.
+- **Świt** (`Night.dawn`): zegar rusza przy pierwszym wejściu do domu. Czas to `"night"` domu razy `CREW_TIME` (mniejsza ekipa ma
+  więcej). Pod koniec niebo jaśnieje i sen jest lżejszy, o świcie domownik wstaje, a po chwili sąsiedzi dzwonią na policję.
+- **Hałas**: domownika budzą uderzenia według masy (`Grabbable._integrate_forces`); gotówka prawie nie hałasuje.
+- **Ulica** (`heist_street.gd`): przechodzień, który widzi kominiarkę, dłubanie przy zamku albo wynoszone meble, najpierw zerka („?”),
+  potem przystaje, a na końcu dzwoni („!”, 8 s do policji). Pomaga zniknięcie z oczu, wymówka z koła [E], stówka na lody albo popchnięcie.
+- **HUD** (`ui/hud_heist.gd`): czujność domownika, zegar do świtu i świadek pod kompasem; dom ma ikonę włamywacza.
+- Nowy domownik: wariant w `heist_catalog.gd` i kołdra na miarę (`tools/preview/heist_measure.tscn`, potem
+  `python3 tools/furniture/heist.py koldra_<postać>` z katalogu projektu).
+- Sprawdziany: `heist_check.tscn` i `heist_night_check.tscn` (`-- tesciowa|babcia|rozwod|willa`), `heist_net_check.tscn` (`-- host|join <port>`).
 
 ## Wydajność
 - Ustawienia → **Limit klatek** (30/60/90/120/144/bez limitu, domyślnie 60). **F3** w grze: licznik FPS,

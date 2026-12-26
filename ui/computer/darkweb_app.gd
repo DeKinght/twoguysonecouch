@@ -488,8 +488,8 @@ func _build_contract(job: Dictionary) -> Control:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(note)
 	info.add_child(mlabel("zamówienie: %s    śpi: %s" % [job["prize"]["text"], ", ".join((HeistCatalog.target(job)["owners"] as Array).map(func(o: Dictionary) -> String: return o["name"]))], 17, GREEN_DIM))
-	info.add_child(mlabel("szacowany łup: ~%s    prowizja zleceniodawcy: %s" % [
-			ComputerScreen._money(job["value"]), ComputerScreen._money(job["fee"])], 17, GREEN_DIM))
+	info.add_child(mlabel("szacowany łup: ~%s    prowizja zleceniodawcy: %s    do świtu: %d min" % [
+			ComputerScreen._money(job["value"]), ComputerScreen._money(job["fee"]), roundi(HeistCatalog.night_time(job) / 60.0)], 17, GREEN_DIM))
 	var tools := HBoxContainer.new()
 	tools.add_theme_constant_override("separation", 8)
 	info.add_child(tools)

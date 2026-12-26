@@ -9,6 +9,7 @@ extends RefCounted
 ##             ears (jak dobrze słyszy), pace (jak szybko goni)
 ##   doors   - drzwi na dwór (zamknięte na klucz), padlock - te z nich, które mają kłódkę        keys  - gdzie mógł zostać klucz [rodzaj, x, y, z]
 ##   safe    - sejf [x, y, z, obrót]                     phone - skrzynka telefoniczna na ścianie [x, y, z, obrót]
+##   night   - ile sekund od wejścia do świtu (dla dwóch osób)
 ##   alarm   - panel alarmu [x, y, z, obrót] albo brak   prize - rzecz, o którą chodzi zleceniodawcy {slot, text, pay}
 ## Współrzędne w układzie domu (front do -Z).
 
@@ -26,30 +27,30 @@ const EXCUSES: Dictionary = {
 }
 
 const TARGETS: Array[Dictionary] = [
-	{"id": "tesciowa", "title": "Domek teściowej", "risk": 1, "rep": 0,
+	{"id": "tesciowa", "title": "Domek teściowej", "risk": 1, "rep": 0, "night": 480.0,
 		"note": "Zleca zięć. Teściowa pożyczyła jego maszynę do szycia w 2009 i twierdzi, że to prezent. Śpi mocno, chrapie głośno.",
 		"hint": "Wierzy w każde słowo rodziny. Gazowników kiedyś pogoniła miotłą.",
 		"owners": [{"variant": 2, "name": "Teściowa Halina", "bed": "Lozko", "good": ["rodzina", "sen"], "bad": ["gaz", "remont"], "ears": 0.8, "pace": 1.0}],
 		"doors": ["DrzwiWejsciowe", "DrzwiTaras"], "keys": [["wycieraczka", 0.12, 0.185, -3.95], ["doniczka", 1.0, 0.16, -3.8], ["krasnal", -4.0, 0.12, 4.75]],
 		"safe": [5.55, 0.17, 0.05, 180.0], "phone": [1.75, 1.25, 4.2, 0.0],
 		"prize": {"slot": "Maszyna", "text": "maszyna do szycia zięcia", "pay": 1500}},
-	{"id": "babcia", "title": "Dom babci zbieraczki", "risk": 2, "rep": 0,
+	{"id": "babcia", "title": "Dom babci zbieraczki", "risk": 2, "rep": 0, "night": 450.0,
 		"note": "Babcia nie wyrzuciła niczego od 1961. W tym wieku nawet sterta gazet jest antykiem. Podłoga skrzypi, sztuczna szczęka śpi osobno.",
 		"hint": "Ogląda telewizję dzień i noc. O remoncie nawet nie wspominajcie.",
 		"owners": [{"variant": 2, "name": "Babcia Genia", "bed": "Lozko", "good": ["telewizja", "sen"], "bad": ["remont", "przeprowadzka"], "ears": 1.1, "pace": 0.95}],
 		"doors": ["DrzwiWejsciowe", "DrzwiTylne"], "keys": [["wycieraczka", 0.0, 0.345, -3.95], ["doniczka", 1.05, 0.33, -3.85], ["krasnal", 1.6, 0.0, 4.7]], "safe": [4.98, 0.32, -0.50, 180.0], "phone": [1.05, 1.35, 4.5, 0.0],
 		"prize": {"slot": "", "kind": "m_gramofon", "text": "gramofon z oryginalną igłą", "pay": 2200}},
-	{"id": "rozwod", "title": "Dom w trakcie rozwodu", "risk": 3, "rep": 3,
+	{"id": "rozwod", "title": "Dom w trakcie rozwodu", "risk": 3, "rep": 3, "night": 540.0,
 		"note": "Ona śpi na górze, on na dole. Każde pomyśli, że to drugie wynosi meble. Z tego da się żyć.",
 		"hint": "Oboje czekają, aż ktoś wreszcie zabierze rzeczy tego drugiego: przeprowadzka brzmi jak spełnienie marzeń.",
 		"owners": [{"variant": 5, "name": "Ona", "bed": "Lozko", "good": ["przeprowadzka"], "bad": ["rodzina", "telewizja"], "ears": 1.0, "pace": 1.1},
 				{"variant": 1, "name": "On", "bed": "", "sofa": "m_kanapa", "good": ["przeprowadzka", "remont"], "bad": ["sen", "rodzina"], "ears": 0.7, "pace": 1.15}],
 		"doors": ["DrzwiWejsciowe", "DrzwiTaras", "DrzwiGaraz"], "padlock": "DrzwiGaraz", "keys": [["wycieraczka", 0.0, 0.150, -3.95], ["doniczka", 0.85, 0.145, -3.85]], "safe": [-1.9, 2.95, 1.40, 0.0], "phone": [-0.2, 1.25, 4.8, 0.0],
 		"prize": {"slot": "", "kind": "m_puchar", "text": "puchar mistrza osiedla", "pay": 3200}},
-	{"id": "willa", "title": "Willa influencerki", "risk": 4, "rep": 8,
-		"note": "Alarm, basen i ani jednej zasłony. Właścicielka śpi w opasce, ale telefon ładuje przy uchu. Tylko nie wejdźcie jej w kadr.",
+	{"id": "willa", "title": "Willa influencerki", "risk": 4, "rep": 8, "night": 540.0,
+		"note": "Alarm, basen i ani jednej zasłony. Właścicielka śpi dla urody, ale telefon ładuje przy uchu. Tylko nie wejdźcie jej w kadr.",
 		"hint": "Za występ w telewizji odda wszystko. Rodzina zawsze czegoś od niej chce.",
-		"owners": [{"variant": 5, "name": "Klaudia, 2 mln obserwujących", "bed": "Lozko", "good": ["telewizja"], "bad": ["rodzina", "gaz"], "ears": 1.2, "pace": 1.2}],
+		"owners": [{"variant": 11, "name": "Klaudia, 2 mln obserwujących", "bed": "Lozko", "good": ["telewizja"], "bad": ["rodzina", "gaz"], "ears": 1.2, "pace": 1.2}],
 		"doors": ["DrzwiWejsciowe", "DrzwiBasen", "DrzwiTarasGora"], "keys": [["wycieraczka", -2.35, 0.615, -3.50], ["doniczka", -1.40, 0.61, -3.35]], "safe": [-3.48, 3.45, 2.4, 270.0], "phone": [-0.6, 1.9, 4.6, 0.0], "alarm": [-2.6, 2.05, -2.15, 90.0],
 		"prize": {"slot": "", "kind": "m_popiersie", "text": "popiersie w okularach", "pay": 5200}},
 ]
@@ -62,6 +63,11 @@ const ANTIQUES: Array[String] = ["obraz", "zegar", "witryna", "kredens", "sekret
 const SPORTS: Array[String] = ["rower", "hantle", "bieznia", "grill"]
 
 static var _jobs: Dictionary = {}
+
+
+## Czas od wejścia do świtu [s] dla dwóch osób (HeistSession wydłuża go samotnikom).
+static func night_time(job: Dictionary) -> float:
+	return float(target(job).get("night", 480.0))
 
 
 static func is_heist(job_id: String) -> bool:

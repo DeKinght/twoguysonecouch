@@ -77,6 +77,8 @@ func hint() -> String:
 	var key: String = Settings.event_text("interact")
 	if target.id >= HomeOwner.ID_BASE:
 		return "przytrzymaj [%s]: wymówka (%d s)" % [key, ceili(_asking(target).timer)] if _asking(target) != null else ""
+	if _witness(target):
+		return "przytrzymaj [%s]: zbajeruj świadka" % key
 	if target.crew:
 		return "[%s]  Zagadaj konkurencję" % key
 	if _is_client(target):
@@ -96,6 +98,12 @@ func press() -> void:
 			_wheel.title = "Wymówka"
 			_wheel.open()
 		return
+	if _witness(_press):
+		if _wheel != null:
+			_wheel.items = HeistStreet.options()
+			_wheel.title = "Świadek"
+			_wheel.open()
+		return
 	if _wheel != null and _wheel.title != "Rozmowa":
 		_wheel.items = OPTIONS
 		_wheel.title = "Rozmowa"
@@ -110,6 +118,11 @@ static func _asking(ped: Pedestrian) -> HomeOwner:
 			if o.ped_id == ped.id and o.state == HomeOwner.ASK:
 				return o
 	return null
+
+
+## Przechodzień, który właśnie podejrzewa włamanie (HeistStreet).
+static func _witness(ped: Pedestrian) -> bool:
+	return HeistSession.live != null and HeistSession.live.street.handles(ped.id)
 
 
 ## Klient zlecenia albo konkurencja (persistent zna tylko host - u reszty poznajemy ich po id).

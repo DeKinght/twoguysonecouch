@@ -7,6 +7,9 @@ extends Node
 ##   tym gorzej, im dalej stoją i im więcej ścian po drodze. Pasek w HUD-ie to czujność tego, kto słyszy najlepiej.
 ##   PRZYKRYWKA: ekipa w kaskach wygląda jak tragarze. Zaskoczony domownik najpierw pyta - dobra wymówka odsyła go do łóżka.
 ##   POLICJA: po telefonie (HomeOwner) albo alarmie jedzie HeistPolice.
+##   ŚWIT: od wejścia do środka leci czas. O świcie dzwoni budzik, domownicy wstają na dobre, a jeśli dalej stoicie pod domem,
+##   dzwonią też sąsiedzi. Pod koniec nocy sen robi się lżejszy.
+##   ULICA: przechodnie widzą, co wynosicie (HeistStreet).
 ##   ŁUP: liczy się wszystko, co na koniec stoi w Siedzibie, leży w busie albo w kieszeniach.
 
 signal changed
@@ -16,6 +19,10 @@ const RUN_SPEED: float = 4.9          ## szybciej [m/s] = tupanie
 const PLAYER_TICK: float = 0.25
 const NEAR: float = 26.0              ## dalej od domu nikt nic nie słyszy
 const BAIL: int = 600                 ## kaucja za każdego skutego
+const CREW_TIME: Array[float] = [1.25, 1.25, 1.0, 0.9]   ## ile dłużej trwa noc dla 1, 2 i 3 osób
+const DAWN_FADE: float = 75.0         ## tyle przed świtem zaczyna się przejaśniać [s]
+const NEIGHBOURS_AFTER: float = 40.0  ## tyle po świcie wstają sąsiedzi [s]
+const NEIGHBOURS_SEE: float = 45.0
 
 static var live: HeistSession
 
@@ -27,6 +34,7 @@ var owners: Array[HomeOwner] = []
 var spots: Array[HeistSpot] = []
 var police: HeistPolice
 var work: HeistWork
+var street: HeistStreet
 
 ## Stan u wszystkich (rozsyła host).
 var alert: float = 0.0                 ## czujność najlepiej słyszącego 0..1
@@ -42,6 +50,9 @@ var haul_value: int = 0
 var haul_count: int = 0
 var prize_in: bool = false
 var time: float = 0.0
+var night: float = 0.0                 ## ile trwa ta noc [s]; 0 = jeszcze nikt nie wszedł
+var left: float = 0.0                  ## ile zostało do świtu
+var morning: float = -1.0              ## sekundy po świcie; -1 = jeszcze noc
 ## Host: co się działo (nagłówek w gazecie): nazwa -> liczba.
 var events: Dictionary = {}
 
@@ -88,6 +99,10 @@ func _ready() -> void:
 	police.name = "Cops"
 	police.session = self
 	add_child(police)
+	street = HeistStreet.new()
+	street.name = "Street"
+	street.session = self
+	add_child(street)
 	for i in (target["owners"] as Array).size():
 		var o := HomeOwner.new()
 		o.name = "Owner%d" % i
@@ -247,19 +262,79 @@ func _listen_to_players() -> void:
 		_was_down[peer] = down
 		if inside and not _entered:
 			_entered = true
-			_send("_rpc_entered", [])
+			_send("_rpc_entered", [HeistCatalog.night_time(job) * CREW_TIME[clampi(Net.players.size(), 0, 3)]])
 
 
 @rpc("authority", "call_local", "reliable")
-func _rpc_entered() -> void:
+func _rpc_entered(seconds: float) -> void:
 	_entered = true
-	get_tree().call_group("hud", "show_alert", "Jesteście w środku. Kucajcie, nie biegajcie i nic nie upuśćcie.", "CartoonYellow")
+	night = seconds
+	left = seconds
+	get_tree().call_group("hud", "show_alert", "Jesteście w środku. Kucajcie, nie biegajcie i nic nie upuśćcie. Do świtu zostało %s." % clock(seconds), "CartoonYellow")
+
+
+static func clock(seconds: float) -> String:
+	var s: int = ceili(maxf(seconds, 0.0))
+	return "%d:%02d" % [s / 60, s % 60]
+
+
+# --- Świt -------------------------------------------------------------------------------------------
+
+## Jak późno: 0 przez większość nocy, 1 o świcie (sen domowników robi się lżejszy).
+func late() -> float:
+	return clampf(1.0 - left / (night * 0.35), 0.0, 1.0) if night > 0.0 else 0.0
+
+
+func _tick_night(delta: float) -> void:
+	if night <= 0.0:
+		return
+	if morning >= 0.0:
+		var before: float = morning
+		morning += delta
+		if multiplayer.is_server() and floori(before) != floori(morning) and morning >= NEIGHBOURS_AFTER and not police.called and _at_house():
+			alert_all("Sąsiedzi wstali i widzą, co wynosicie. Ktoś już dzwoni!", "CartoonRed")
+			police.server_call()
+		return
+	var was: float = left
+	left = maxf(0.0, left - delta)
+	for mark: float in [120.0, 30.0]:
+		if was > mark and left <= mark:
+			get_tree().call_group("hud", "show_alert", "Do świtu %s! Potem wstaje cały dom." % clock(mark), "CartoonYellow" if mark > 60.0 else "CartoonRed")
+	if left < DAWN_FADE and (floori(was) != floori(left) or left <= 0.0):
+		Night.dawn(1.0 - left / DAWN_FADE)
+	if left <= 0.0 and multiplayer.is_server():
+		_send("_rpc_morning", [])
+		note("dawn")
+		for o: HomeOwner in owners:
+			o.server_morning()
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_morning() -> void:
+	left = 0.0
+	morning = 0.0
+	Night.dawn(1.0)
+	GearFx.sound(get_tree(), "res://assets/audio/items/budzik.wav", house.global_position + Vector3.UP, 6.0)
+	get_tree().call_group("hud", "show_alert", "ŚWIT! Dzwoni budzik, dom wstaje. Do busa i w nogi!", "CartoonRed")
+
+
+## Ktoś z ekipy albo bus z łupem dalej stoi pod domem.
+func _at_house() -> bool:
+	for peer: int in Net.players:
+		var pl := Net.get_player(peer)
+		if pl != null and pl.global_position.distance_to(house.global_position) < NEIGHBOURS_SEE:
+			return true
+	for node: Node in get_tree().get_nodes_in_group("vehicles"):
+		if node is Van and (node as Van).is_company_van() and (node as Van).global_position.distance_to(house.global_position) < NEIGHBOURS_SEE:
+			return true
+	return false
 
 
 # --- Co klatkę --------------------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
 	time += delta
+	_tick_night(delta)
 	noise_flash = maxf(0.0, noise_flash - delta * 0.8)
 	_name_t -= delta
 	_count_t -= delta
@@ -373,10 +448,15 @@ func _rpc_alert_text(text: String, style: String) -> void:
 
 
 func _send(method: String, args: Array) -> void:
+	send_all(self, method, args)
+
+
+## Host: metoda RPC węzła `node` u wszystkich (i u siebie).
+func send_all(node: Node, method: String, args: Array) -> void:
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		callv(method, args)
+		node.callv(method, args)
 	else:
-		callv("rpc", [method] + args)
+		node.callv("rpc", [method] + args)
 
 
 # --- Prośby graczy (HeistWork) -> host -----------------------------------------------------------------
@@ -523,10 +603,13 @@ func server_settle(busted: bool) -> Dictionary:
 	var fined: int = police.fined
 	if fined > 0:
 		lines.append(["Łapówka dla drogówki", -fined])
+	if street.bribes > 0:
+		lines.append(["Lody dla świadków", -street.bribes])
 	if lines.is_empty():
 		lines.append(["Puste ręce", 0])
 	if prints:
 		lines.append(["Odciski palców na wszystkim (policja będzie węszyć)", 0])
+	fined += street.bribes
 	var total: int = cash + pay - bail - fined
 	for h: Dictionary in hideout:
 		total += int(h["price"])
@@ -566,6 +649,8 @@ func _headline(busted: bool, got_prize: bool, taken: Array[Grabbable]) -> String
 		return "%s: „MÓWILI, ŻE TO PRZEPROWADZKA. BARDZO MILI”" % who.to_upper()
 	if int(events.get("cuffed", 0)) > 0:
 		return "ZŁODZIEJE UCIEKLI POLICJI. JEDEN MIAŁ KAJDANKI GRATIS"
+	if events.has("dawn") and not taken.is_empty():
+		return "SPAKOWALI SIĘ PRZED ŚNIADANIEM. Sąsiedzi: „Myśleliśmy, że to mleczarz”"
 	if police.called:
 		return "POŚCIG ZA BUSEM Z MEBLAMI. Lodówka nadal poszukiwana"
 	if taken.size() >= 12:

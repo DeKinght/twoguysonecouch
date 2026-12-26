@@ -72,6 +72,15 @@ func _run() -> void:
 	await _until(func() -> bool: return o.state == HomeOwner.LOOK, 10.0)
 	await _sec(0.7)
 	_check("domownik wstał u obu (stan %d)" % o.state, not o.sleeping() and o.ped().rest_on == null)
+	if host:
+		h._send("_rpc_entered", [400.0])
+		var walk: Pedestrian = PedestrianManager.instance._spawn(PedestrianManager.instance.graph.nearest(h.house.global_position))
+		walk.busy = true
+		walk.pause_t = 60.0
+		h.street._susp[walk.id] = 0.9
+		h.street._mark(walk.id, HeistStreet.STARE)
+	await _until(func() -> bool: return int(h.street.worst()[0]) == HeistStreet.STARE and h.night > 0.0, 10.0)
+	_check("świadek i czas do świtu u obu (%s)" % HeistSession.clock(h.left), int(h.street.worst()[0]) == HeistStreet.STARE and h.left > 300.0 and h.left <= 400.0)
 	await _sec(1.0)
 	if host:
 		h._send("_rpc_cuff", [guest, true])
@@ -82,6 +91,11 @@ func _run() -> void:
 		h._send("_rpc_cuff", [guest, false])
 	await _until(func() -> bool: return not Net.get_player(guest).cuffed, 8.0)
 	_check("uwolniony u obu", not Net.get_player(guest).cuffed)
+	if host:
+		h.left = 1.0
+		h._send("_rpc_morning", [])
+	await _until(func() -> bool: return h.morning >= 0.0, 10.0)
+	_check("świt u obu", h.morning >= 0.0 and h.left <= 0.0)
 	pc.job_finished.connect(func(r: Dictionary) -> void: result = r) if pc.has_signal("job_finished") else null
 	await _sec(1.0)
 	if host:

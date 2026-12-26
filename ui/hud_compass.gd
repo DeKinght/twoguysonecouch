@@ -6,6 +6,8 @@ extends Control
 ## Cel w zasięgu (+/- RANGE_DEG od kierunku patrzenia) leży na kreszce proporcjonalnie do kąta.
 ## Cel dalej leży na końcu kreski po swojej stronie, pomniejszony (EDGE_SCALE). Bez liczb i napisów.
 ##
+## W nocy (włamanie) dom do obrobienia ma ikonkę złodzieja zamiast paczki.
+##
 ## Ikony: assets/ui/hud/icon_compass_<hq|pickup|delivery|van>.png (z Gemini). Jeśli pliku nie ma,
 ## rysujemy prosty zastępczy znaczek.
 
@@ -50,6 +52,7 @@ func _ready() -> void:
 	for kind: String in KINDS:
 		_icons[kind] = load("res://assets/ui/telefon/cel.svg") if kind == "call" else UITheme.hud_icon("compass_" + kind.trim_suffix("2"))
 		_state[kind] = {"x": 0.0, "scale": 1.0, "alpha": 0.0}
+	_icons["heist"] = load("res://assets/ui/hud/icon_compass_heist.svg")
 	get_viewport().size_changed.connect(_fit_width)
 	_fit_width()
 
@@ -177,7 +180,7 @@ func _draw() -> void:
 			continue
 		var side: float = ICON * float(st["scale"])
 		var center := Vector2(w * 0.5 + float(st["x"]) * half, y)
-		var tex: Texture2D = _icons[kind]
+		var tex: Texture2D = _icons["heist" if kind == "pickup" and HeistSession.live != null else kind]
 		if tex != null:
 			var k: float = side / maxf(tex.get_width(), tex.get_height())
 			var sz := Vector2(tex.get_width(), tex.get_height()) * k

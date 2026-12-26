@@ -22,6 +22,7 @@ var _root: Control
 var _crosshair: Crosshair
 var _stamina: StaminaArc
 var _compass: HudCompass
+var _heist: HudHeist
 
 var _prompt_panel: PanelContainer
 var _prompt_key: KeyCap
@@ -126,9 +127,9 @@ func _ready() -> void:
 	stunts.guide = guide
 	_root.add_child(stunts)
 	_root.add_child(HudDrive.new())
-	var heist := HudHeist.new()
-	heist.player = get_parent() as Player
-	_root.add_child(heist)
+	_heist = HudHeist.new()
+	_heist.player = get_parent() as Player
+	_root.add_child(_heist)
 	var radio := HudRadio.new()
 	radio.player = get_parent() as Player
 	_root.add_child(radio)
@@ -166,6 +167,8 @@ func _process(delta: float) -> void:
 	_job_bar.offset_top = move_toward(_job_bar.offset_top, job_top, delta * 200.0)
 	_refresh_day()
 	_day_bar.offset_top = _job_bar.offset_top
+	_heist.place(_job_bar.offset_top)
+	_alert_box.offset_top = _heist.bottom() + 12.0 if _heist.visible else 150.0
 	_help_idle += delta
 	var me := get_parent() as Player
 	_help_panel.visible = me == null or me.vehicle == null and me.minigame == null  # w aucie i w minigierce jest inny pasek

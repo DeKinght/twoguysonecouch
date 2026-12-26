@@ -54,7 +54,47 @@ func _player(id: String, at: Vector3) -> Player:
 
 
 func _ready() -> void:
-	var which: String = OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() > 0 else "tesciowa"
+	var which: String = _which()
+	var o: HomeOwner = await _setup(which)
+	if o == null:
+		get_tree().quit(1)
+		return
+	await _sec(1.0)
+	var pd: Pedestrian = o.ped()
+	_check("leży na łóżku (%.2f m)" % pd.global_position.distance_to(o.bed.global_position), pd.rest_on == o.bed and pd.global_position.distance_to(o.bed.global_position) < 1.6)
+	_places()
+	for ow: HomeOwner in heist.owners:
+		var side: Vector3 = ow._side_of_bed()
+		var row: Array = []
+		for n: String in heist.target["doors"]:
+			row.append(heist.nav.path_length(side, heist.nav.closest((heist.house.find_child(n, true, false) as Node3D).global_position)))
+		var ring: Array = []
+		for k in 8:
+			var q: Vector3 = heist.nav.closest(ow.bed.global_position + Vector3(1.6, -0.3, 0).rotated(Vector3.UP, TAU * k / 8.0))
+			ring.append("%s %.1f" % [heist.house.to_local(q).snappedf(0.01), heist.nav.path_length(side, q)])
+		print("  start: wstaje %s, łóżko %s wymiar %s, trasy do drzwi %s, wokół %s" % [heist.house.to_local(side), heist.house.to_local(ow.bed.global_position), ow.bed.size, row, ring])
+	for s: HeistSpot in heist.spots:
+		if s.kind == "alarm":
+			await _alarm(s)
+	await _doors()
+	if heist.safe() != null:
+		await _safe()
+	await _noise(o)
+	await _excuse(o)
+	await _chase(o)
+	await _police()
+	_settle()
+	_done = true
+	print("KONIEC %s, błędów: %d" % [which, bad])
+	get_tree().quit(mini(bad, 100))
+
+
+static func _which() -> String:
+	return OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() > 0 else "tesciowa"
+
+
+## Miasto z tym domem, dwóch graczy wysoko nad nim i śpiący domownik.
+func _setup(which: String) -> HomeOwner:
 	var gear := GearWorld.new()
 	gear.name = "Gear"
 	add_child(gear)
@@ -86,37 +126,7 @@ func _ready() -> void:
 	var o: HomeOwner = heist.owners[0]
 	var up: bool = await _until(func() -> bool: return o.ped() != null and o.state != HomeOwner.WAIT, 60.0)
 	_check("domownik jest i śpi", up and o.sleeping())
-	if not up:
-		get_tree().quit(1)
-		return
-	await _sec(1.0)
-	var pd: Pedestrian = o.ped()
-	_check("leży na łóżku (%.2f m)" % pd.global_position.distance_to(o.bed.global_position), pd.rest_on == o.bed and pd.global_position.distance_to(o.bed.global_position) < 1.6)
-	_places()
-	for ow: HomeOwner in heist.owners:
-		var side: Vector3 = ow._side_of_bed()
-		var row: Array = []
-		for n: String in heist.target["doors"]:
-			row.append(heist.nav.path_length(side, heist.nav.closest((heist.house.find_child(n, true, false) as Node3D).global_position)))
-		var ring: Array = []
-		for k in 8:
-			var q: Vector3 = heist.nav.closest(ow.bed.global_position + Vector3(1.6, -0.3, 0).rotated(Vector3.UP, TAU * k / 8.0))
-			ring.append("%s %.1f" % [heist.house.to_local(q).snappedf(0.01), heist.nav.path_length(side, q)])
-		print("  start: wstaje %s, łóżko %s wymiar %s, trasy do drzwi %s, wokół %s" % [heist.house.to_local(side), heist.house.to_local(ow.bed.global_position), ow.bed.size, row, ring])
-	for s: HeistSpot in heist.spots:
-		if s.kind == "alarm":
-			await _alarm(s)
-	await _doors()
-	if heist.safe() != null:
-		await _safe()
-	await _noise(o)
-	await _excuse(o)
-	await _chase(o)
-	await _police()
-	_settle()
-	_done = true
-	print("KONIEC %s, błędów: %d" % [which, bad])
-	get_tree().quit(mini(bad, 100))
+	return o if up else null
 
 
 ## Sejf nie stoi w meblu, skrzynka i panel wiszą na ścianie, klucze leżą na podłodze.
@@ -225,8 +235,35 @@ func _safe() -> void:
 	await _sec(1.0)
 	_check("gotówka na wierzchu", hidden[0].visible)
 	me.global_position = heist.house.global_position + Vector3(0, 60, 0)
+	await _take_out(s, hidden)
 	for o: HomeOwner in heist.owners:
 		print("  po wierceniu czujność %.2f, stan %d" % [o.alert, o.state])
+
+
+## Wyjmowanie z sejfu w rękach: banknoty i zegarek wiszą spokojnie, a samo wyjęcie nikogo nie budzi.
+func _take_out(s: HeistSafe, hidden: Array) -> void:
+	var top: float = 0.0
+	var far: float = 0.0
+	var before: float = 0.0
+	for o: HomeOwner in heist.owners:
+		o.alert = 0.0
+		o.nerves = 0.0
+	for it: Grabbable in hidden:
+		var hand: Vector3 = s.to_global(Vector3(0, 0.9, 1.1))
+		it._server_begin_hold(1, Vector3(it.size.x * 0.4, 0.0, it.size.z * 0.4), hand)
+		for i in 150:
+			if i > 90:
+				hand += s.global_basis.x * 0.02
+			it._server_update_hold(1, hand)
+			await get_tree().physics_frame
+			top = maxf(top, it.linear_velocity.length())
+			far = maxf(far, it.global_position.distance_to(hand) if i > 60 else 0.0)
+			for o: HomeOwner in heist.owners:
+				before = maxf(before, o.alert)
+		it.server_end_hold(1)
+		await _sec(0.7)       # spada na podłogę
+	_check("rzeczy z sejfu wiszą spokojnie: najwyżej %.1f m/s, %.2f m od ręki" % [top, far], top < 9.5 and far < 0.6)
+	_check("wyjmowanie nikogo nie budzi: czujność %.2f" % before, before < HomeOwner.STIR_AT)
 
 
 func _noise(o: HomeOwner) -> void:
