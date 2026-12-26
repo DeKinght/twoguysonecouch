@@ -53,6 +53,10 @@ A/D skręt, Spacja ręczny, V kamera (zza auta / znad maski), Shift nitro, E wys
   Impuls przewrócenia mocniej dostaje góra ciała, więc postać się przewraca, a nie sunie.
 - Kapsuła gracza idzie za miednicą. Kamera własnego gracza jest w głowie ragdolla (świat się kręci).
 - Wstawanie: bryły zamarzają, kości wracają do animacji w `getup_blend` (0,6 s), potem `getup_no_sprint` (0,8 s) bez sprintu.
+- **Gwiazdki i skowronki** (`scripts/player/dizzy_stars.gd`): 0,4 s po przewróceniu wokół głowy zaczyna krążyć pięć gwiazdek i słychać
+  ćwierkanie; znikają przy wstawaniu. Dokłada je `Ragdoll.start()`, więc mają je gracze, przechodnie, klient i konkurencja. Własna postać widzi je
+  przed oczami. Nic nie leci po sieci. Dźwięk: `assets/audio/player/dizzy_birds.wav` (generator `tools/audio/dizzy_birds.py`, suwak „Postacie”).
+  Sprawdzian: `godot --headless --path . --fixed-fps 60 res://tools/preview/dizzy_check.tscn` (klatki: z oknem i katalogiem po `--`).
 - Potknięcie (`Player.stumble()`): 0,55 s zachwiania - 30% sterowania, kopnięcie, przechył kamery, przedmiot
   zostaje w rękach. Samo nigdy nie przewraca. Dźwięk: `assets/audio/player/stumble*.wav`
   (bez pliku - stęknięcie z popchnięcia). Wszystkie progi w grupie „Chaos” (`player.gd`).
@@ -154,6 +158,9 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
 - Klaksony i nitro: `assets/audio/workshop/`. Miejsca (`net_seats`), klapę i nitro zmienia host. Paka (`cargo_zone`) to strefa
   załadunku zlecenia; szkody przedmiotów w pace, których nikt nie trzyma, idą na konto kierowcy.
   Potrącenie przy > 3 m/s przewraca gracza.
+- **Zamek klapy** (`Van.LATCH_*`, ulepszenie "Klapa"): sznurek puszcza od uderzenia powyżej 40 km/h i sam co 50-190 s jazdy (najpierw 2,2 s
+  grzechocze - kto zwolni poniżej 30 km/h, uratuje klapę), siłowniki tylko od uderzenia powyżej 40 km/h, hydraulika nigdy.
+  Test: `cargo_check.tscn` (`-- zamek0`, `zamek1`, `zamek2`).
 - Domykana klapa wpycha wystającą rzecz do środka, a duża rzecz leżąca na rampie działa jak katapulta i potrafi wywrócić busa.
   To celowe (śmieszne), nie naprawiać. Test: `tools/preview/cargo_check.tscn` (`-- jazda` albo `-- klapa`).
 

@@ -4,7 +4,7 @@ extends Control
 ##
 ##  - prawy dolny róg: okrągły prędkościomierz w stylu HUD-u gry (gruby obrys, żółta wskazówka,
 ##    czerwone pole przy końcu skali), duża cyfrowa prędkość (skrzynia jest automatyczna, więc
-##    bez biegów), kontrolki: wsteczny (R), ręczny (P), nitro (z paskiem butli wokół tarczy);
+##    bez biegów), kontrolki: otwarta klapa, wsteczny (R), ręczny (P), nitro (z paskiem butli wokół tarczy);
 ##  - na dole po środku: klawisze sterowania jako nakładki klawiszy (jak reszta HUD-u),
 ##    u pasażera tylko "wysiądź".
 ## Pojawia się i znika z animacją (rozjaśnienie i powiększenie tarczy).
@@ -203,9 +203,12 @@ class Dial extends Control:
 				_lamp(c + Vector2(x0 + 100.0, r + 34.0), "N₂O", Color("4fc3ff"), van.net_boost)
 		else:
 			_lamp(c + Vector2(0, r + 34.0), "R", UITheme.HUD_YELLOW, reverse)
+		# Klapa puściła w trasie (albo ktoś jej nie zamknął): widać tylko wtedy, nad tarczą.
+		if van.net_door_open and van.is_company_van():
+			_lamp(c + Vector2(0, -r - 40.0), "KLAPA OTWARTA", UITheme.HUD_RED if fmod(_t, 0.9) < 0.6 else UITheme.HUD_YELLOW, true, 142.0)
 
-	func _lamp(at: Vector2, txt: String, col: Color, on: bool) -> void:
-		var box := Rect2(at - Vector2(22, 13), Vector2(44, 26))
+	func _lamp(at: Vector2, txt: String, col: Color, on: bool, width: float = 44.0) -> void:
+		var box := Rect2(at - Vector2(width * 0.5, 13), Vector2(width, 26))
 		var s := StyleBoxFlat.new()
 		s.set_corner_radius_all(7)
 		s.set_border_width_all(2)
