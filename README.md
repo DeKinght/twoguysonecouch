@@ -170,7 +170,7 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
   (uruchom po zmianach w `net.gd`; czas ciszy, po którym gracz wypada, to `SILENCE_MIN` / `SILENCE_MAX`).
 - Dojście do towaru w sklepie sprawdza `tools/preview/shop_reach_check.tscn` (uruchom po przestawieniu mebli).
 
-- Pierwsze zlecenie nowej firmy prowadzi karteczka `ui/hud_guide.gd` (krok wynika ze stanu gry, po rozliczeniu znika).
+- Pierwsze zlecenie nowej firmy prowadzi kartka `ui/hud_guide.gd` w 7 krokach (krok wynika ze stanu gry, po rozliczeniu znika).
 - Modele z naszego generatora rysują się z obu stron (`scripts/core/two_sided.gd`), bo miejscami są wywrócone na lewą stronę.
   Dziury w modelach wykrywa `tools/preview/face_check.tscn` (potrzebuje okna).
 
@@ -287,6 +287,10 @@ W trakcie zlecenia do 3 razy dzwoni ktoś z fuchą. **T** odbiera (dowolny gracz
 - Zarobek trafia do rozliczenia (`compute_result`, "calls"). Cel w mieście: `CallMarker` i różowa ikona na kompasie.
 - Portrety: `tools/ui/telefon.py`, dźwięki: `tools/audio/phone_sounds.py`. Testy: `call_check -- <port>` (sam),
   `call_check -- <port> host|join` (dwa procesy), zdjęcia: `call_view -- <katalog> <port>`.
+- **Telefon ma zawsze ten sam kształt i wielkość** (`HudPhone.SIZE`). Zmienia się tylko ekran, a za długi tekst dostaje mniejszą
+  czcionkę (`_fit`). W trakcie fuchy pieszo wystaje do połowy, w aucie stoi nad prędkościomierzem. Drga krótko co 2,6 s.
+- **Kartki szefa** (`ui/boss_note.gd`): wspólny papier zakładów i przewodnika. Test wszystkich ekranów, kartek i kroków:
+  `hud_check -- <port>`, szybkie zdjęcia bez 3D: `hud_view -- <katalog> <tlo.png> [kartki|telefon]` z `--fixed-fps 60`.
 
 ## Dni, kredyt i bank (`scripts/core/company.gd`, `ui/computer/bank_app.gd`, `ui/loan_screen.gd`)
 Cel gry: spłacić 100 000 zł kredytu. Dzień kończy tylko sen: E przy łóżku w pokoju pracowniczym (`Bed`),

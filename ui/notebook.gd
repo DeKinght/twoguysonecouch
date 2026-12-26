@@ -115,6 +115,16 @@ func is_open() -> bool:
 	return _open
 
 
+## Dolna krawędź kartki na ekranie; schowany notes nie zajmuje nic.
+func bottom() -> float:
+	return (position.y + size.y) * _slide if visible else 0.0
+
+
+## Prawa krawędź wysuniętej kartki.
+func right() -> float:
+	return MARGIN.x + size.x
+
+
 func _session() -> JobSession:
 	return get_tree().get_first_node_in_group("job") as JobSession
 
