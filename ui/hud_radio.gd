@@ -52,7 +52,7 @@ func _draw() -> void:
 		var h: float = 6.0 + (16.0 * absf(sin(_t * (5.1 + k * 1.7) + k)) if not s.is_empty() and radio.line == "" else 0.0)
 		draw_rect(Rect2(box.position + Vector2(24 + k * 9, 40 - h), Vector2(6, h)), color)
 	draw_string(font, box.position + Vector2(78, 29), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color.WHITE)
-	var under: String = s.get("tag", "Silence is also a genre") if _fresh > 0.0 else "[%s] change station" % Settings.event_text("rotate")
+	var under: String = s.get("tag", "Silence is also a genre") if _fresh > 0.0 else "[%s] change station" % Settings.event_text("radio")
 	draw_string(UITheme.hud_font(600), box.position + Vector2(78, 48), under, HORIZONTAL_ALIGNMENT_LEFT, w - 88.0, 15, Color("c9c4d4"))
 	if radio.line == "":
 		return

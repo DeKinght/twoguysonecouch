@@ -278,7 +278,7 @@ func partner_winding() -> bool:
 	return held != null and is_instance_valid(held) and held.winding > (1 if charge >= 0.0 else 0)
 
 
-# --- Obracanie trzymanej rzeczy (R + mysz) ----------------------------------------------------
+# --- Obracanie trzymanej rzeczy (PPM + mysz) ----------------------------------------------------
 
 func is_turning() -> bool:
 	return held != null and is_instance_valid(held) and charge < 0.0 and Input.is_action_pressed("rotate")

@@ -29,7 +29,7 @@ ui/hud_compass.gd         Kompas u góry: ikonki Siedziby, odbioru, dostawy i bu
 ```
 
 ## Sterowanie
-WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, R (trzymaj) + mysz obracanie trzymanej rzeczy (kółko: przechył), PPM (przytrzymaj i puść, trzymając mebel) rzut, kółko myszy odległość, 1/2 sprzęt z kieszeni, G wyrzuć sprzęt, F popchnij kumpla, X padnij, H (trzymaj) koło emotek, T odbierz telefon, Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran.
+WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, PPM (trzymaj) + mysz obracanie trzymanej rzeczy (kółko: przechył), R (przytrzymaj i puść, trzymając mebel) rzut, kółko myszy odległość, 1/2 sprzęt z kieszeni, G wyrzuć sprzęt, F popchnij kumpla, X padnij, H (trzymaj) koło emotek, T odbierz telefon, Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran.
 
 Auto: E patrząc na drzwi kabiny = wsiądź (kierowca po lewej, pasażer po prawej), E patrząc na tył paki = otwórz/zamknij
 (otwarte drzwi robią za rampę). W aucie: W gaz, S hamulec / wsteczny,
@@ -299,11 +299,11 @@ o każdej porze, byle nie w trakcie zlecenia. Po 3 zleceniach (`JOBS_PER_DAY`) n
 - Test dwóch graczy: `tools/preview/loan_check.tscn -- host|join <port>`.
 
 ## Rzut, numery, combo i zakłady szefa
-- **Obracanie** (`grabber.gd`, `turn_torque`): przytrzymaj R i ruszaj myszą, kółko przechyla na bok. Rzecz trzyma potem ustawienie
-  i obraca się razem z graczem; do pierwszego R wisi luźno na chwycie. Siła jest ograniczona, we dwóch idzie szybciej.
-- **Celowanie**: w zamachu widać tor (`throw_arc.gd`), zielony = trafi na pakę. Puszczenie PPM (albo obu
-  przycisków naraz) rzuca, puszczenie na chwilę samego LPM odwołuje zamach. Gdy kumpel bierze zamach, drugi trzymający widzi podpowiedź. Rzut męczy zależnie od masy.
-- **Rzut** (`grabber.gd` -> `grabbable.gd`): trzymając mebel przytrzymaj PPM (0,8 s do pełnego zamachu) i puść.
+- **Obracanie** (`grabber.gd`, `turn_torque`): przytrzymaj PPM i ruszaj myszą, kółko przechyla na bok. Rzecz trzyma potem ustawienie
+  i obraca się razem z graczem; do pierwszego obrotu wisi luźno na chwycie. Siła jest ograniczona, we dwóch idzie szybciej.
+- **Celowanie**: w zamachu widać tor (`throw_arc.gd`), zielony = trafi na pakę. Puszczenie R (albo R i LPM
+  naraz) rzuca, puszczenie na chwilę samego LPM odwołuje zamach. Gdy kumpel bierze zamach, drugi trzymający widzi podpowiedź. Rzut męczy zależnie od masy.
+- **Rzut** (`grabber.gd` -> `grabbable.gd`): trzymając mebel przytrzymaj R (0,8 s do pełnego zamachu) i puść.
   12 kg leci ok. 10 m, 60 kg samemu ok. 2 m; gdy obaj puszczą w odstępie 0,5 s (1,2 s, jeśli drugi już się zamachuje), siły się sumują (60 kg: ok. 7 m).
   Celowy rzut niszczy meble słabiej niż wypadek (próg ×2, szkoda ×0,35 przez 4 s).
 - **Numery** (`scripts/jobs/stunt_watch.gd`, tylko host liczy): kosz na pakę, daleki rzut, podanie kumplowi, zrzut z góry,
