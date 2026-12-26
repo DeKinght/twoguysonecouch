@@ -7,7 +7,9 @@ extends RefCounted
 ##  - PRZEDMIEŚCIE -> WZGÓRZA: domy z ogrodami, ogródki działkowe i łąki, potem pas lasu
 ##    i zalesione wzgórza; przy drogach leśnych za zaporą kilka domków.
 ## Wyloty niektórych ulic są zamknięte (szlaban + tablica) i prowadzą dalej jako droga
-## leśna / asfalt pod estakadą / brama portu.
+## leśna / asfalt pod estakadą / brama portu, a jeden albo dwa kończą się zakratowanym tunelem.
+## Na samej granicy zawsze stoi coś, co widać (build_rim): płotek z furtką, siatka, żerdzie, głazy -
+## niewidzialna ściana jest dopiero za nimi.
 ##
 ## Oszczędność zasobów: cała geometria z prostych brył idzie do zbiorczych siatek
 ## (WorldGenerator._merge_box - jedna siatka na kwadrat 72 m), teren to jedna siatka,
@@ -62,6 +64,9 @@ var _gz := PackedFloat32Array()
 var _gh := PackedFloat32Array()
 var _gc := PackedColorArray()
 var _ground_mat: ShaderMaterial
+var tunnels: Dictionary = {}      ## moduł wylotu -> kierunek na zewnątrz: ulica kończy się zamkniętym tunelem
+var rim: Array = []               ## [początek, koniec, rodzaj] widocznych zapór na granicy (testy)
+var _parkings: Dictionary = {}    ## moduły z parkingiem pod estakadą
 
 
 func _init(generator: WorldGenerator) -> void:
@@ -87,9 +92,10 @@ func prepare() -> void:
 		types[ring[i]] = smooth[i]
 	_build_sea_arcs(smooth)
 	_choose_stubs()
-	_mark_tracks()
 	_plan_highways()
 	_plan_hills()
+	_plan_tunnels()
+	_mark_tracks()
 	_plan_ground()
 
 
@@ -273,9 +279,113 @@ func _choose_stubs() -> void:
 			made += 1
 
 
+const TUNNEL_X: float = 6.3        ## portal (tools/decor/rim.py): pół szerokości, wysokość i głębokość bryły
+const TUNNEL_H: float = 7.4
+const TUNNEL_D: float = 6.0
+const TUNNEL_AT: float = 0.25      ## lico portalu tyle za krawędzią miasta
+
+
+## Jeden albo dwa wyloty kończą się tunelem w górze. Wybieramy te, za którymi teren i tak rośnie najwyżej, i podnosimy go
+## w prawdziwą górę (_mountain) - z dala od estakady, rzeki i morza.
+func _plan_tunnels() -> void:
+	var found: Array = []   # [wysokość wzgórz za wylotem, moduł]
+	for m: Vector2i in stubs:
+		if types[m] != HILLS:
+			continue
+		var out := Vector2(_step_of(_dir3(stubs[m])))
+		var edge: Vector2 = gen._center2(m) + out * WorldGenerator.M * 0.5
+		var step := Vector2i(roundi(out.orthogonal().x), roundi(out.orthogonal().y))
+		var calm: bool = gen.river == null or absf(gen.river.local(edge + out * 40.0).x) > 120.0
+		for k in range(-2, 3):   # z obu stron same wzgórza
+			calm = calm and types.get(m + step * k, PORT) == HILLS and _outward_dirs(m + step * k).size() == 1
+		var tall: float = 0.0
+		for q: Vector2 in [Vector2(25, 0), Vector2(70, 0), Vector2(130, 0), Vector2(60, 60), Vector2(60, -60), Vector2(130, 90), Vector2(130, -90)]:
+			var at: Vector2 = edge + out * q.x + out.orthogonal() * q.y
+			calm = calm and _deck_dist(at) > 42.0 and _weights(at).x < 0.2
+			tall += _height(at)
+		if calm:
+			found.append([tall, m])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] if a[0] != b[0] else a[1] < b[1])
+	for f: Array in found:
+		if tunnels.size() < 2 and not tunnels.values().has(stubs[f[1]]):   # drugi po innej stronie miasta
+			tunnels[f[1]] = stubs[f[1]]
+
+
+func _step_of(v: Vector3) -> Vector2i:
+	return Vector2i(roundi(v.x), roundi(v.z))
+
+
+## Góra z tunelem: od wierzchu portalu wspina się stromo na jakieś 75 m i szeroko łączy ze wzgórzami. Na głębokości
+## ogrodów (10 m) mieści się między sąsiednimi modułami.
+func _mountain(p: Vector2, h: float, sea: float) -> float:
+	for m: Vector2i in tunnels:
+		var out := Vector2(_step_of(_dir3(tunnels[m])))
+		var rel: Vector2 = p - gen._center2(m) - out * WorldGenerator.M * 0.5
+		var u: float = rel.dot(out)
+		var v: float = absf(rel.dot(out.orthogonal()))
+		if u <= 0.0 or u > 430.0 or v > 190.0:
+			continue
+		var wide: float = 13.4 + 145.0 * smoothstep(9.0, 120.0, u)
+		var top: float = TUNNEL_H * minf(u / 5.0, 1.0) + 68.0 * smoothstep(2.0, 128.0, u) + 15.0 * _noise.get_noise_2d(p.x * 1.6, p.y * 1.6) * smoothstep(12.0, 60.0, u)
+		var hill: float = top * (1.0 - smoothstep(4.5 + wide * 0.12 * smoothstep(9.0, 40.0, u), wide, v)) * (1.0 - smoothstep(210.0, 420.0, u)) * (1.0 - smoothstep(0.05, 0.3, sea))
+		var soft: float = 8.0 * smoothstep(10.0, 40.0, u)   # łagodne przejście w sąsiednie wzgórza zamiast załamania
+		h = maxf(h, hill) + (pow(maxf(soft - absf(h - hill), 0.0), 2.0) / (4.0 * soft) if soft > 0.01 else 0.0)
+	return h
+
+
+## Portal na końcu ulicy, przed kratą betonowe zapory i tablica.
+func _tunnel(m: Vector2i, d: int) -> void:
+	var out: Vector3 = _dir3(d)
+	var side: Vector3 = out.cross(Vector3.UP)
+	var edge: Vector3 = _edge_mid(m, d)
+	var face: float = atan2(-out.x, -out.z)
+	var at: Vector3 = edge + out * TUNNEL_AT
+	gen._add(CityDecorCatalog.path("tunel_zamkniety"), Transform3D(Basis(Vector3.UP, face), at))
+	gen._box_collider(at + out * 1.1 + Vector3(0, 3.0, 0), Vector3(0.6, 6.0, TUNNEL_X * 2.0), atan2(side.x, side.z))
+	for s_: float in [-1.0, 1.0]:
+		gen._box_collider(at + out * 0.4 + side * s_ * 5.4 + Vector3(0, 3.0, 0), Vector3(1.2, 6.0, 1.8), atan2(side.x, side.z))
+	gen.grass.cover_box(at + out * TUNNEL_D * 0.5 + Vector3.UP, Basis(Vector3.UP, face), Vector3(TUNNEL_X * 2.0 + 0.4, 2.5, TUNNEL_D + 0.4), C_CONCRETE)
+	for x: float in [-3.3, -1.1, 1.1, 3.3]:
+		gen._add(CityDecorCatalog.path("bariera_betonowa"), Transform3D(Basis(Vector3.UP, face + 0.05 * sin(x * 3.0)), edge - out * 1.3 + side * x))
+	gen._box_collider(edge - out * 1.3 + Vector3(0, 0.45, 0), Vector3(0.6, 0.9, 8.8), atan2(side.x, side.z))
+	var sign_pos: Vector3 = edge - out * 2.6 + side * 3.75
+	gen._add(CityDecorCatalog.path("tablica_a"), Transform3D(Basis(Vector3.UP, face), sign_pos))
+	_sign_text("TUNEL ZAMKNIĘTY\nŚWIATEŁKA BRAK", sign_pos, out)
+	for x: float in [-3.6, -1.1, 1.1]:
+		gen.decor.put("pacholek_drogowy", edge - out * 2.5 + side * x, 0.0)
+	_occ_mark(Vector2(at.x, at.z) + Vector2(out.x, out.z) * 3.0, 6.5, OCC_YARD)
+	# Skały po bokach i nad portalem: wykuty w górze, a nie postawiony na trawniku.
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(m) + gen.seed_value
+	for k in 26:
+		var s_: float = -1.0 if k % 2 == 0 else 1.0
+		var above: bool = k >= 18
+		var p: Vector3 = edge + (side * r.randf_range(-6.0, 6.0) + out * r.randf_range(7.4, 11.0) if above else side * s_ * r.randf_range(7.6, 12.6) + out * r.randf_range(2.6, 12.0))
+		var big: float = r.randf_range(1.5, 2.6) if above else r.randf_range(2.0, 4.2)
+		var y: float = _surface(Vector2(p.x, p.z)) - big * 0.35
+		gen._add(CityDecorCatalog.path(CityDecor.ROCKS[r.randi_range(0, 3)]), Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * big), Vector3(p.x, y, p.z)))
+		_occ_mark(Vector2(p.x, p.z), 1.0, OCC_YARD)
+
+
+func _sign_text(text: String, at: Vector3, out: Vector3) -> void:
+	var label := Label3D.new()
+	label.text = text
+	label.font_size = 56
+	label.pixel_size = 0.0055
+	for row: String in text.split("\n"):   # tablica ma 2,2 m
+		label.pixel_size = minf(label.pixel_size, 0.064 / row.length())
+	label.outline_size = 0
+	label.modulate = Color(0.1, 0.1, 0.1)
+	label.position = at + Vector3(0, 2.2, 0) - out * 0.05
+	label.rotation.y = atan2(-out.x, -out.z)
+	gen.add_child(label)
+
+
 ## Pas drogi za zaporą - las i filary estakady go omijają.
 func _mark_tracks() -> void:
 	for m: Vector2i in stubs:
+		if tunnels.has(m):
+			continue
 		var typ: int = types.get(m, HILLS)
 		if typ == PORT:
 			continue
@@ -293,6 +403,8 @@ func _track_path(m: Vector2i) -> PackedVector2Array:
 	for d in range(0, TRACK_LENGTH + 1):
 		var q: Vector3 = edge + out * d + side * 0.0042 * pow(maxf(d - 44.0, 0.0), 2.0)
 		path.append(Vector2(q.x, q.z))
+		if d > 24 and absf(_height(path[d]) - _height(path[d - 5])) > 5.0 * 0.36:   # dalej za stromo na drogę
+			break
 	return path
 
 
@@ -324,6 +436,9 @@ func _build_stubs() -> void:
 	keys.sort()
 	for m: Vector2i in keys:
 		var d: int = stubs[m]
+		if tunnels.has(m):
+			_tunnel(m, d)
+			continue
 		var out: Vector3 = _dir3(d)
 		var side: Vector3 = out.cross(Vector3.UP)
 		var edge: Vector3 = _edge_mid(m, d)
@@ -338,15 +453,7 @@ func _build_stubs() -> void:
 		var text: String = {PORT: "PORT\nWSTĘP WZBRONIONY", HIGHWAY: "ROBOTY DROGOWE\nOBJAZD", HILLS: "DROGA LEŚNA\nZAKAZ WJAZDU"}[typ]
 		var sign_pos: Vector3 = bar_pos - out * 0.6 + side * 3.0
 		gen._add(CityDecorCatalog.path("tablica_a" if typ != PORT else "tablica_b"), Transform3D(Basis(Vector3.UP, face), sign_pos))
-		var label := Label3D.new()
-		label.text = text
-		label.font_size = 56
-		label.pixel_size = 0.0055
-		label.outline_size = 0
-		label.modulate = Color(0.1, 0.1, 0.1)
-		label.position = sign_pos + Vector3(0, 2.2, 0) - out * 0.05
-		label.rotation.y = atan2(-out.x, -out.z)
-		gen.add_child(label)
+		_sign_text(text, sign_pos, out)
 		_add_cones(bar_pos - out * 1.4, side)
 		match typ:
 			PORT:
@@ -405,6 +512,8 @@ func _ribbon(path: PackedVector2Array, profile: Array, mat: Material, color: Cal
 				var a: int = base - profile.size() + k - 1
 				r.idx.append_array([a, base + k, a + 1, a, base + k - 1, base + k])   # przodem do góry
 		row += 1
+		gen.grass.cover_box(Vector3(path[i].x, 0.02, path[i].y), Basis(Vector3(-t.y, 0, t.x), Vector3.UP, Vector3(t.x, 0, t.y)),
+				Vector3(absf(float(profile[0][0])) * 1.7, 0.04, 1.1), C_DIRT)
 
 
 ## Wysokość wstęgi: tuż nad terenem, a na jego garbach wyżej, żeby nie wyszedł między wierzchołkami (co 1 m wzdłuż `t`).
@@ -608,6 +717,7 @@ func _highway_module(m: Vector2i, outs: Array[int]) -> void:
 	var inward: Vector3 = -_dir3(outs[0])
 	if outs.size() == 1 and _rng.randf() < 0.45:
 		# Parking pod estakadą.
+		_parkings[m] = true
 		gen._flat_box(c, Vector2(WorldGenerator.M, WorldGenerator.M), Color(0.3, 0.3, 0.32), 0.012)
 		var side: Vector3 = inward.cross(Vector3.UP)
 		for k in 4:
@@ -1044,6 +1154,8 @@ func _extrude_deck(pts: PackedVector3Array, visible: Vector2i) -> void:
 			if travelled >= next_pillar and float(f0[4]) < DECK_H - 2.0 and under == WorldGenerator.BOUNDARY \
 					and not (_occ_at(Vector2(f0[0].x, f0[0].z)) & OCC_TRACK) and not _in_river(f0[0]):
 				next_pillar = travelled + 15.0
+				# Na narożniku filar stoi jeszcze w mieście: tam musi zatrzymywać (za granicą kolizja tylko zasłania trawę).
+				gen._box_collider(Vector3(f0[0].x, 2.5, f0[0].z), Vector3(2.3, 5.0, 2.3), atan2(seg.x, seg.z))
 				gen._add(CityDecorCatalog.path("filar"), Transform3D(Basis.looking_at(seg.normalized(), Vector3.UP), Vector3(f0[0].x, DECK_H - 1.5, f0[0].z)))
 		travelled += (f0[0] as Vector3).distance_to(f1[0])
 		if chunk.quads > 3500 or i == n - 2:
@@ -1121,6 +1233,150 @@ class _Extruder:
 		if not shadow:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		gen.add_child(mi)
+
+
+# --- Granica: zapora, którą widać ------------------------------------------------------------------------
+
+const RIM_IN: float = 0.3          ## linia płotów tyle przed krawędzią miasta (jak płot ogródków działkowych)
+const RIM_STEP: float = 0.25
+
+
+## Na końcu budowy (domy, drzewa i zieleń już stoją): obchód granicy. Każdy wolny kawałek dostaje zaporę pasującą do miejsca,
+## a do domów, altan i pni dochodzi na styk. Osobne losowanie - miasto z tego samego ziarna się nie zmienia.
+func build_rim() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = gen.seed_value * 37 + 11
+	for d: int in [WorldGenerator.N, WorldGenerator.E, WorldGenerator.S, WorldGenerator.W]:
+		var out: Vector3 = _dir3(d)
+		var side: Vector3 = out.cross(Vector3.UP)
+		var half: float = (rect.size.x if side.x != 0.0 else rect.size.y) * 0.5
+		var c: Vector2 = rect.get_center()
+		var line: Vector3 = Vector3(c.x, 0, c.y) + out * ((rect.size.y if side.x != 0.0 else rect.size.x) * 0.5 - RIM_IN)
+		var kind: String = ""
+		var from: float = -half
+		var t: float = -half + RIM_IN
+		while t <= half - RIM_IN + 0.01:
+			var now: String = _rim_kind(line + side * t, d)
+			if now != kind:
+				_rim_run(line, side, out, from, t, kind, r)
+				kind = now
+				from = t
+			t += RIM_STEP
+		_rim_run(line, side, out, from, half - RIM_IN, kind, r)
+
+
+## Co stawiamy w punkcie granicy; "" = nic (stoi tu dom, woda portu, wylot ulicy).
+func _rim_kind(p: Vector3, d: int) -> String:
+	var m: Vector2i = _module_at(p)
+	var typ: int = types.get(m, PORT)
+	if stubs.has(m) or typ == PORT:
+		return ""
+	if gen.ground_y(p) < -0.35:
+		return "glazy"
+	if gen.grass.taller(Vector2(p.x, p.z), 0.6) or gen.grass.taller(Vector2(p.x, p.z) - Vector2(_step_of(_dir3(d))) * 0.2, 0.6):
+		return ""
+	if typ == HIGHWAY:
+		return "siatka"
+	match _hills_plan.get(m, H_MEADOW):
+		H_HOUSE:
+			return "plotek"
+		H_ALLOT:   # ogródki mają własny płot, zostają szpary między nimi
+			return "plotek" if absf((p - gen._center(m)).dot(_dir3(d).cross(Vector3.UP))) > 4.2 else "dzialki"
+	return "zerdzie"
+
+
+func _rim_run(line: Vector3, side: Vector3, out: Vector3, t0: float, t1: float, kind: String, r: RandomNumberGenerator) -> void:
+	if kind == "":
+		return
+	var a: Vector3 = line + side * t0
+	var b: Vector3 = line + side * t1
+	rim.append([a, b, kind])
+	var length: float = t1 - t0
+	if length < 0.3:
+		return
+	var yaw: float = atan2(side.x, side.z)
+	if kind == "dzialki":   # płot już stoi (_hills_module), brakuje mu tylko kolizji
+		gen._box_collider((a + b) * 0.5 + Vector3(0, 0.55, 0), Vector3(0.12, 1.1, length), yaw)
+		return
+	match kind:
+		"glazy":     # rzeka: próg z głazów w poprzek nurtu
+			var x: float = 0.4
+			while x < length + 0.6:
+				var s: float = r.randf_range(1.25, 1.9)
+				var p: Vector3 = a + side * x - out * r.randf_range(0.2, 0.9)
+				gen._add(CityDecorCatalog.path(CityDecor.ROCKS[r.randi_range(0, 3)]), Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * s), p + Vector3(0, -0.15, 0)))
+				gen._box_collider(p + Vector3(0, 0.7, 0), Vector3(1.2, 1.6, 1.2) * s * 0.75, 0.0)
+				x += s * 0.8
+			return
+		"siatka":
+			gen._fence(a, b, false)
+			_rim_parking(a, side, out, length)
+		"plotek":
+			_rim_pickets(a, side, length, r)
+			gen._box_collider((a + b) * 0.5 + Vector3(0, 0.55, 0), Vector3(0.12, 1.1, length), yaw)
+		"zerdzie":
+			var n: int = maxi(1, roundi(length / 2.25))
+			var fit := Basis(Vector3.UP.cross(side), Vector3.UP, side * (length / n / 2.25))
+			for k in n:
+				gen._add(CityDecorCatalog.path("plot_zerdzie"), Transform3D(fit, a + side * (length * k / n)))
+			gen._add(CityDecorCatalog.path("plot_zerdzie_slup"), Transform3D(Basis(Vector3.UP, yaw), b))
+			gen._box_collider((a + b) * 0.5 + Vector3(0, 0.55, 0), Vector3(0.14, 1.1, length), yaw)
+	_rim_green(a, side, out, length, kind, r)
+
+
+## Płotek sztachetami do miasta. Wąskie przejście między domami zamyka sama furtka, dłuższy odcinek ma ją co kilka metrów.
+func _rim_pickets(a: Vector3, side: Vector3, length: float, r: RandomNumberGenerator) -> void:
+	const GATE: float = 1.1
+	var x: float = 0.0
+	while x < length - 0.05:
+		var left: float = length - x
+		var gate: float = GATE if left > 0.8 else 0.0
+		if left < 1.6 and gate > 0.0:
+			gate = left
+		var before: float = 0.0 if left < 1.6 else minf(r.randf_range(0.6, 5.0), left - gate)
+		var after: float = 0.0 if left < 1.6 else minf(r.randf_range(2.0, 5.0), left - gate - before)
+		if left - before - gate - after < 2.0:
+			after = left - before - gate
+		_fence_line(a + side * (x + before), a + side * x)
+		x += before
+		if gate > 0.0:
+			gen._add(CityDecorCatalog.path("furtka"), Transform3D(Basis(Vector3.UP.cross(-side), Vector3.UP, -side * (gate / GATE)), a + side * (x + gate)))
+			x += gate
+		elif before <= 0.0:   # szpara węższa niż furtka
+			_fence_line(a + side * length, a + side * x)
+			return
+		_fence_line(a + side * (x + after), a + side * x)
+		x += after
+
+
+## Betonowe bariery na końcu miejsc parkingowych pod estakadą.
+func _rim_parking(a: Vector3, side: Vector3, out: Vector3, length: float) -> void:
+	var x: float = 1.1
+	while x < length - 1.0:
+		var p: Vector3 = a + side * x - out * 0.62
+		var by_road: bool = stubs.has(_module_at(p + side * 2.6)) or stubs.has(_module_at(p - side * 2.6))   # tam idzie chodnik wylotu
+		if _parkings.has(_module_at(p)) and not by_road:
+			gen.decor.put("bariera_betonowa", p, atan2(out.x, out.z))
+		x += 2.25
+
+
+## Krzewy i głazy przy zaporze, po obu jej stronach, żeby nie wyglądała jak od linijki.
+func _rim_green(a: Vector3, side: Vector3, out: Vector3, length: float, kind: String, r: RandomNumberGenerator) -> void:
+	var wild: bool = kind != "plotek"
+	var x: float = r.randf_range(0.8, 3.0)
+	while x < length - 0.6:
+		var outer: bool = r.randf() < (0.7 if wild else 0.35)
+		var p: Vector3 = a + side * x + out * (r.randf_range(0.9, 2.6) if outer else -r.randf_range(0.6, 1.1))
+		var q := Vector2(p.x, p.z)
+		p.y = _surface(q) - 0.05 if outer else 0.0
+		if _occ_at(q) & (OCC_TRACK | OCC_YARD) == 0 and (outer or (gen.grass.grows(q) and gen.decor.is_clear(p, 0.4))):
+			var name: String = CityDecor.BUSHES[r.randi_range(0, CityDecor.BUSHES.size() - 1)]
+			if wild and r.randf() < 0.22:
+				name = CityDecor.ROCKS[r.randi_range(0, 3)]
+			elif not wild or r.randf() < 0.25:
+				name = "laka" if r.randf() < 0.6 else "trawa_b"
+			gen._add(CityDecorCatalog.path(name), Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.7, 1.15)), p))
+		x += r.randf_range(1.2, 3.4) if wild else r.randf_range(2.0, 5.0)
 
 
 # --- Wzgórza: ogródki działkowe ---------------------------------------------------------------
@@ -1235,7 +1491,7 @@ func _yard_ok(m: Vector2i, o: int) -> bool:
 		if stubs.has(nb):
 			return false  # obok wylotu drogi leśnej - tam stoją domki przy drodze
 	for c: Vector3 in [mid, edge + side * 4.4 + out * 10.0, edge - side * 4.4 + out * 10.0]:
-		if _height(Vector2(c.x, c.z)) < WATER_Y + 0.4:
+		if _height(Vector2(c.x, c.z), true) < WATER_Y + 0.4:
 			return false
 	return true
 
@@ -1377,7 +1633,8 @@ func _with_sea(w: Vector3, sea: float) -> Vector3:
 	return w
 
 
-func _height(p: Vector2) -> float:
+## `natural` = bez góry z tunelem (o ogrodach za domami decyduje to, jak teren leży sam z siebie).
+func _height(p: Vector2, natural: bool = false) -> float:
 	var d: float = _out_dist(p)
 	if d <= 0.0:
 		return RIM_Y if gen.river == null else gen.river.outside(p, RIM_Y)
@@ -1399,6 +1656,8 @@ func _height(p: Vector2) -> float:
 		h = WATER_Y + over * lerpf(0.30, 1.0, smoothstep(0.0, 1.0, absf(over) / 3.4))
 	if _carve and h > DECK_H - 1.5 and (_occ_at(p) & OCC_DECK):
 		return DECK_H - 1.5  # wykop pod estakadą aż do portalu tunelu
+	if not natural:
+		h = _mountain(p, h, w.x)
 	return h if gen.river == null else gen.river.outside(p, h)
 
 
@@ -1411,8 +1670,8 @@ func _terrain_color(h: float, slope: float, p: Vector2, port_w: float) -> Color:
 	var forest := Color(0.2, 0.34, 0.2)
 	var f: float = clampf(_forest_density(p, h) * 1.4, 0.0, 1.0)
 	var col: Color = grass.lerp(forest, f)
-	if slope > 0.75:
-		col = col.lerp(Color(0.5, 0.48, 0.44), clampf((slope - 0.75) * 2.5, 0.0, 0.7))
+	if slope > 0.55:   # strome zbocza (góra z tunelem) - goła skała
+		col = col.lerp(Color(0.5, 0.48, 0.44), clampf((slope - 0.55) * 3.0, 0.0, 0.75))
 	return col
 
 
@@ -1468,6 +1727,16 @@ func _plan_ground() -> void:
 	_ground_mat = ShaderMaterial.new()
 	_ground_mat.shader = load("res://shaders/edge_ground.gdshader")
 	_ground_mat.set_shader_parameter("noise_map", CityGrass.NOISE)
+
+
+## Oczko siatki, w którym siedzi wlot tunelu (tam wnętrze ma własną podłogę i ściany).
+func _under_portal(mid: Vector2) -> bool:
+	for m: Vector2i in tunnels:
+		var out := Vector2(_step_of(_dir3(tunnels[m])))
+		var rel: Vector2 = mid - gen._center2(m) - out * WorldGenerator.M * 0.5
+		if rel.dot(out) > 0.0 and rel.dot(out) < 5.0 and absf(rel.dot(out.orthogonal())) < 1.0:
+			return true
+	return false
 
 
 func _grid_normal(i: int, j: int) -> Vector3:
@@ -1530,7 +1799,7 @@ func _build_terrain() -> void:
 		for i in nx - 1:
 			var inside: bool = xs[i] >= rect.position.x - 0.01 and xs[i + 1] <= rect.end.x + 0.01 \
 					and zs[j] >= rect.position.y - 0.01 and zs[j + 1] <= rect.end.y + 0.01
-			if inside:
+			if inside or _under_portal(Vector2(xs[i] + xs[i + 1], zs[j] + zs[j + 1]) * 0.5):
 				continue
 			var a: int = j * nx + i
 			var b: int = a + 1

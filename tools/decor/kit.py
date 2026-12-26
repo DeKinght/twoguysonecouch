@@ -9,7 +9,7 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "buildings"))
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "buildings"))   # na końcu: port.py jest w obu katalogach
 from geo import Geo, V  # noqa: E402
 
 

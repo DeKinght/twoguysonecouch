@@ -238,6 +238,7 @@ func generate(world_seed: int) -> void:
 		add_child(water)
 	_cover_modules()
 	CityGreens.new(self).build()
+	_edge.build_rim()
 	_flush_batches()
 	add_child(grass)
 	lamps.build()
@@ -1737,6 +1738,16 @@ func _flush_buildings() -> void:
 ## Prostokąt miasta (XZ, w układzie generatora) - np. dla rozgrzewki shaderów.
 func city_rect() -> Rect2:
 	return _city_rect()
+
+
+## Wysokość terenu za granicą miasta.
+func edge_y(p: Vector2) -> float:
+	return _edge._surface(p)
+
+
+## Czy za granicą jest w tym miejscu trawa (a nie piasek plaży albo skała).
+func edge_green(p: Vector2) -> bool:
+	return CityGrass.is_grass(_edge._ground_color(p))
 
 
 func _city_rect() -> Rect2:

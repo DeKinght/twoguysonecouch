@@ -14,6 +14,7 @@ import details  # noqa: E402
 import garden  # noqa: E402
 import plants  # noqa: E402
 import port  # noqa: E402
+import rim  # noqa: E402
 import river  # noqa: E402
 import roads  # noqa: E402
 import ships  # noqa: E402
@@ -74,7 +75,7 @@ static func look(at: Vector3) -> Color:
 '''
 
 
-MODS = (plants, street, garden, yard, port, ships, roads, river)
+MODS = (plants, street, garden, yard, port, ships, roads, river, rim)
 
 
 def one(job):
