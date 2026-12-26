@@ -1267,65 +1267,27 @@ def portrait_light(mid):
     light(mid + Vector((1.2, 1.3, 0.7)), 0.7, 50, "#cfe0ff", to=mid)
 
 
-def boss_scene():
-    """Szef na zdjęciu: model ważniaka, tylko łysy, w czerwonym krawacie i z cygarem, jak na portrecie w telefonie."""
-    fresh(160)
-    new = glb("assets/characters/wazniak/wazniak.glb")
-    skin, red = mat("lysina", "#eba27f", 0.5, coat=0.15), mat("krawat", "#b3271e", 0.6)
-    for o in list(new):
+def person(path, recolor=None):
+    """Sama postać z modelu gry, w pozie spoczynkowej; zwraca wysokość czubka głowy."""
+    fresh(150)
+    for o in glb(path, recolor=recolor):
         if o.type == "ARMATURE":
             o.data.pose_position = "REST"
-        elif o.type == "MESH" and not o.data.materials:
+        elif o.type == "MESH" and not o.data.materials:   # pomocnicza kula z pliku
             bpy.data.objects.remove(o)
-            new.remove(o)
+    soften()
     bpy.context.view_layer.update()
-    for o in new:
-        if o.type != "MESH":
-            continue
-        me = o.data
-        tex = next(n.image for n in me.materials[0].node_tree.nodes if n.type == "TEX_IMAGE" and n.image and n.image.colorspace_settings.name == "sRGB")
-        px = np.empty(len(tex.pixels), np.float32)
-        tex.pixels.foreach_get(px)
-        px = px.reshape(tex.size[1], tex.size[0], 4)
-        uv = me.uv_layers.active.data
-        me.materials.append(skin)
-        me.materials.append(red)
-        bald = set()
-        real = o.evaluated_get(bpy.context.evaluated_depsgraph_get())
-        at = [real.matrix_world @ v.co for v in real.data.vertices]
-        for p in me.polygons:
-            c = sum((at[v] for v in p.vertices), Vector()) / len(p.vertices)
-            u = sum((uv[l].uv for l in p.loop_indices), Vector((0, 0))) / len(p.loop_indices)
-            q = px[int(u.y % 1 * tex.size[1]) % tex.size[1], int(u.x % 1 * tex.size[0]) % tex.size[0], :3]
-            hair = max(q) < 0.62 and (max(q) - min(q)) < 0.20
-            if hair and (c.z > 1.60 or (c.z > 1.53 and abs(c.x) < 0.20)):      # łysina na czubku, boki zostają
-                p.material_index = 1
-                bald.update(p.vertices)
-            elif abs(c.x) < 0.07 and 0.80 < c.z < 1.12 and c.y < -0.1 and q[1] > q[0] * 1.15:
-                p.material_index = 2
-        for m in me.materials:
-            for n in m.node_tree.nodes:
-                if n.type == "BSDF_PRINCIPLED" and m not in (skin, red):
-                    n.inputs["Roughness"].default_value = 0.55
-                    for l in list(n.inputs["Roughness"].links) + list(n.inputs["Normal"].links):
-                        m.node_tree.links.remove(l)
-        w = o.modifiers.new("zszyj", "WELD")
-        w.merge_threshold = 0.0008
-        o.vertex_groups.new(name="lysina").add(list(bald), 1.0, "REPLACE")
-        f = o.modifiers.new("bez fal", "SMOOTH")          # fryzura wygładza się w gładką głowę
-        f.vertex_group, f.factor, f.iterations = "lysina", 0.5, 70
-        d = o.modifiers.new("gesciej", "SUBSURF")
-        d.levels = d.render_levels = 2
-    leaf, ash, ember = mat("cygaro", "#7a4a26", 0.7), mat("popiol", "#b9b3ac", 0.95), mat("zar", "#ff6a1e", 0.6)
-    a, b = Vector((0.055, -0.30, 1.262)), Vector((0.22, -0.47, 1.235))
-    rod(a, b, 0.026, leaf)
-    rod(b - (b - a) * 0.02, b + (b - a) * 0.05, 0.0265, ember)
-    rod(b + (b - a) * 0.04, b + (b - a) * 0.17, 0.025, ash)
+    dg = bpy.context.evaluated_depsgraph_get()
+    return max((o.matrix_world @ v.co).z for o in bpy.context.scene.objects if o.type == "MESH" for v in o.evaluated_get(dg).data.vertices)
+
+
+# Szef jest jeden: Ważniak, ten sam co na plakacie "BOSS IS WATCHING" i manekinie "HIT THE BOSS". Bez przeróbek wyglądu.
+BOSS = "assets/characters/wazniak/wazniak.glb"
 
 
 def boss():
-    boss_scene()
-    mid = Vector((0.0, 0.0, 1.385))
+    """Szef na odbitkę przypiętą do kartek."""
+    mid = Vector((0.0, 0.0, person(BOSS) - 0.345))
     portrait_light(mid)
     man = shoot(260, 260, mid, (0, -1, 0.02), 0.84)
     n = man.width
@@ -1583,8 +1545,8 @@ def bluer(a):
     return a.clip(0, 1)
 
 
-CALLERS = {                             # model, kolor ściany, czubek głowy, kolor telefonu w tle
-    "szef": (None, "#f2a640"),
+CALLERS = {                             # model, kolor ściany za plecami
+    "szef": (BOSS, "#f2a640"),
     "szwagier": ("assets/characters/grubas/grubas.glb", "#7dbb58"),
     "halinka": ("assets/characters/babcia/babcia.glb", "#ee92b6"),
     "zenek": ("assets/characters/nerd/nerd.glb", "#f0c23c"),
@@ -1596,20 +1558,7 @@ CALLERS = {                             # model, kolor ściany, czubek głowy, k
 def caller(name):
     """Zdjęcie rozmówcy na górną część ekranu: 256 × 200."""
     path, wall = CALLERS[name]
-    if path is None:
-        boss_scene()
-        top = 1.72
-    else:
-        fresh(150)
-        for o in glb(path, recolor=bluer if name == "rywal" else None):
-            if o.type == "ARMATURE":
-                o.data.pose_position = "REST"
-            elif o.type == "MESH" and not o.data.materials:
-                bpy.data.objects.remove(o)
-        soften()
-        bpy.context.view_layer.update()
-        dg = bpy.context.evaluated_depsgraph_get()
-        top = max((o.matrix_world @ v.co).z for o in bpy.context.scene.objects if o.type == "MESH" for v in o.evaluated_get(dg).data.vertices)
+    top = person(path, bluer if name == "rywal" else None)
     mid = Vector((0, 0, top - 0.345))
     portrait_light(mid)
     man = shoot(256, 200, mid, (0, -1, 0.02), 1.08)
