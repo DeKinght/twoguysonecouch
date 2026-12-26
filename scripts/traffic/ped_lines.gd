@@ -612,6 +612,17 @@ const LINES: Dictionary = {
 		3: ["Nie skaczę! Ja nie umiem skakać!"],
 		4: ["Trzydzieści centymetrów! Zmierzyłem wzrokiem!"],
 	},
+	"car_theft": {
+		"all": ["Ej! To auto sąsiada!", "Kluczyki to się ma w kieszeni, a nie na druciku!", "Dzwonię po policję! Zaraz. Jak tylko znajdę telefon.", "O, znowu ktoś „zapomniał kluczyków”.",
+				"Ja nic nie widziałem. Ale mam zdjęcie.", "Bierzcie, on i tak źle parkuje.", "Panie, a moje też byś pan otworzył? Bo zatrzasnąłem."],
+		2: ["Za moich czasów to się krótko spinało, a nie dłubało!", "To wnuczek? A nie, wnuczek jest wyższy."],
+		5: ["Not even locked properly, amateurs!"],
+		6: ["Dobry nadgarstek. Zły samochód."],
+		7: ["Hombre! To się robi SZYBCIEJ!", "Mój ostatni wóz też tak zniknął, hombre."],
+		8: ["Aiya! Czekaj, zrobię zdjęcie! Uśmiech!"],
+		9: ["Proszę się nie krępować, ja znam komendanta."],
+		10: ["Amatorka! Auto to się bierze w leasing i nie oddaje!", "Ile za niego dajecie? Od ręki, bez faktury."],
+	},
 	"honk": {
 		"all": ["Nie trąb, bo ci tak zatrąbię!", "Zatrąb se w domu!", "Słyszę, kurwa, słyszę!", "Komu trąbisz, burakiem?",
 				"Tak, bo od trąbienia to się rozsunę!", "Idę! Idę, kurwa, no!", "Trąbka, a mózg gdzie?"],

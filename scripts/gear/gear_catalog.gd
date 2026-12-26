@@ -37,6 +37,7 @@ const ITEMS: Dictionary = {
 	"poduszka": {"name": "Poduszka pierdziuszka", "price": 30, "model": "poduszka_pierdziuszka", "mass": 0.2, "uses": 1, "hold": 0.6, "use": "podłóż"},
 	"petarda": {"name": "Petarda konfetti", "price": 40, "model": "petarda_konfetti", "mass": 0.3, "uses": 1, "hold": 0.0, "use": "odpal"},
 	"kanapa": {"name": "Przebranie kanapy", "price": 500, "model": "przebranie_kanapy", "mass": 6.0, "uses": 0, "hold": 0.0, "worn": true, "use": "zostań kanapą"},
+	"wytrych": {"name": "Wytrych do aut", "price": 380, "model": "wytrych_auto", "mass": 0.5, "uses": 0, "hold": 0.0, "use": "podejdź do zaparkowanego auta i wciśnij E"},
 	"golf": {"name": "Kij do minigolfa", "price": 200, "model": "minigolf", "mass": 1.0, "uses": 0, "hold": 1.2, "use": "zamach", "alt": "piłeczka / dołek"},
 	# Z darkwebu ("Cicha Noc", DarkwebCatalog.ITEMS - te same id): black = nie leży na regale w Siedzibie, body = po założeniu nie zajmuje kieszeni.
 	"lockpick": {"name": "Zestaw wytrychów", "price": 450, "model": "wytrychy", "mass": 0.3, "uses": 0, "hold": 0.0, "use": "podejdź do zamka i wciśnij E", "black": true},
@@ -83,6 +84,8 @@ static func price(id: String) -> int:
 const STOCK: Array = [[8, 1, 3], [4, 1, 1], [8, 1, 1]]
 ## Drogie rzeczy trafiają się rzadziej (1 = zwykle).
 const RARE: Dictionary = {"winda": 0.4, "hak": 0.6, "dmuchawa": 0.7}
+## To zawsze jest na regale.
+const ALWAYS: Array[String] = ["wytrych"]
 
 
 ## Losowa dostawa {id: sztuk}. Tego, co leżało ostatnio (before), jest o połowę mniejsza szansa.
@@ -91,7 +94,7 @@ static func roll_stock(before: Dictionary = {}) -> Dictionary:
 	for group in 3:
 		var pool: Dictionary = {}
 		for id: String in ITEMS:
-			if ITEMS[id].get("black", false):
+			if ITEMS[id].get("black", false) or id in ALWAYS:
 				continue
 			var uses: int = int(ITEMS[id]["uses"])
 			if (0 if uses == 1 else (1 if uses > 1 else 2)) == group:
@@ -109,6 +112,8 @@ static func roll_stock(before: Dictionary = {}) -> Dictionary:
 					break
 			pool.erase(pick)
 			out[pick] = randi_range(STOCK[group][1], STOCK[group][2])
+	for id: String in ALWAYS:
+		out[id] = 1
 	return out
 
 

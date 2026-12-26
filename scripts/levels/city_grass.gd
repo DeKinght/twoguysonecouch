@@ -46,8 +46,9 @@ func cover_box(c: Vector3, b: Basis, size: Vector3, color: Color) -> void:
 	var lawn: bool = is_grass(color) and size.y < 0.3
 	var ax: Vector3 = b.x.normalized()
 	var straight: bool = absf(ax.x) > 0.995 or absf(ax.z) > 0.995
-	var hx: float = size.x * 0.5
-	var hz: float = size.z * 0.5
+	var edge: float = CELL * 0.5 if not lawn and top < 0.35 else 0.0      # nawierzchnia zakrywa też pola, na które wchodzi tylko brzegiem
+	var hx: float = size.x * 0.5 + edge
+	var hz: float = size.z * 0.5 + edge
 	var ex: float = absf(ax.x) * hx + absf(ax.z) * hz
 	var ez: float = absf(ax.z) * hx + absf(ax.x) * hz
 	var x0: int = maxi(ceili((c.x - ex - _lo.x) / CELL - 0.5), 0)
@@ -131,7 +132,7 @@ func fill_now() -> void:
 func _sow(m: Vector2i) -> Node3D:
 	var c: Vector2 = gen._center2(m)
 	var type: int = gen._type.get(m, WorldGenerator.EMPTY)
-	if type == WorldGenerator.ROAD and not gen.curves.at.has(m):
+	if type == WorldGenerator.ROAD:
 		return null
 	var wild: bool = type in [WorldGenerator.SLOPE, WorldGenerator.CORNER, WorldGenerator.RIVER, WorldGenerator.PASSAGE, WorldGenerator.BOUNDARY]
 	var rng := RandomNumberGenerator.new()

@@ -8,6 +8,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+import lekki_png
 from own import own
 from loot_art import art, curved, put, text
 from posters import CREAM, INK, NAVY, RED, ROOT, TEAL, YEL
@@ -154,7 +155,7 @@ def main():
                 a = Image.composite(rgb, Image.new("RGB", im.size), m).filter(ImageFilter.GaussianBlur(q)); w_ = np.asarray(m.filter(ImageFilter.GaussianBlur(q)), float)[..., None] / 255; f = Image.fromarray(np.clip(np.asarray(a, float) / np.maximum(w_, .02), 0, 255).astype("u1")); b = Image.composite(rgb, f, m)
             b.putalpha(m); im = b
         sheet.paste(im.resize((k, k), Image.LANCZOS), (i % 4 * C + (C - k) // 2, i // 4 * C + (C - k) // 2))
-    sheet.save(ROOT / "assets/textures/wnetrza/wlamanie.png")
+    lekki_png.save(sheet, ROOT / "assets/textures/wnetrza/wlamanie.png")
     if len(sys.argv) > 1:
         bg = Image.new("RGB", sheet.size, (120, 140, 150)); bg.paste(sheet, (0, 0), sheet); bg.resize((1400, 1400), Image.LANCZOS).save(sys.argv[1])
 

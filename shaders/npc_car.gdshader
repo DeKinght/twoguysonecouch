@@ -12,6 +12,8 @@ varying flat float v_blink;
 varying flat vec3 v_glow;   // światła: przód ciepła biel, tył ledwo żarząca się czerwień
 varying flat float v_paint; // 1 = lakier (połysk, kurz przy progach)
 varying float v_height;     // wysokość w siatce nadwozia
+varying flat float v_glass; // 1 = szyba (nieprzezroczysta: malowany gradient i ukośne błyski)
+varying vec3 v_pos;
 
 const vec3 LIGHT_FRONT = vec3(1.5, 1.36, 1.05);
 const vec3 LIGHT_REAR = vec3(0.22, 0.003, 0.002);
@@ -39,6 +41,8 @@ void vertex() {
 	v_color = to_linear(s.rgb);
 	v_paint = slot <= 1 ? 1.0 : 0.0;
 	v_height = VERTEX.y;
+	v_pos = VERTEX;
+	v_glass = slot == 2 ? (abs(NORMAL.x) > 0.6 ? 1.0 : 2.0) : 0.0;   // boczna / czołowa (błyski biegną wzdłuż szyby)
 	v_surf = vec3(s.a, 0.0, 0.0);
 	v_glow = vec3(0.0);
 	v_blink = 0.0;
@@ -70,6 +74,15 @@ void fragment() {
 	// kurz: dół karoserii lekko przybrudzony
 	float dust = v_paint * (1.0 - smoothstep(0.15, 0.5, v_height)) * 0.35;
 	ALBEDO = mix(v_color, vec3(0.17, 0.13, 0.10), dust);
+	if (v_glass > 0.5) {
+		float sky = smoothstep(0.80, 1.30, v_pos.y);
+		float d = v_pos.y * 0.75 + (v_glass > 1.5 ? v_pos.x * 0.55 : v_pos.z * 0.62);
+		float w = fwidth(d) + 0.004;
+		float k = fract(d * 1.35 + 0.18);
+		float streak = smoothstep(0.30, 0.30 + w * 1.35, k) * (1.0 - smoothstep(0.42, 0.42 + w * 1.35, k));
+		streak += 0.6 * smoothstep(0.47, 0.47 + w * 1.35, k) * (1.0 - smoothstep(0.50, 0.50 + w * 1.35, k));
+		ALBEDO = mix(v_color * 0.55, v_color * 1.9, sky) + vec3(0.10, 0.15, 0.17) * streak;
+	}
 	ROUGHNESS = mix(v_surf.x, 0.8, dust);
 	METALLIC = v_surf.y;
 	float siren = v_surf.z;

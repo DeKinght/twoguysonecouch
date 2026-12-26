@@ -200,6 +200,8 @@ var _cuffs: Node3D
 var talk: PedTalk = null  ## zagadywanie przechodniów (E)
 ## Sprzęt w kieszeniach 1 i 2 (u każdego gracza, stan od hosta).
 var gear: GearHands
+## Wytrych do zaparkowanych aut (tylko własna postać).
+var car_pick: CarPick = null
 
 var is_local: bool = true
 ## "Użyj" (E) - tylko u lokalnego gracza.
@@ -334,6 +336,11 @@ func _ready() -> void:
 	talk.name = "PedTalk"
 	talk.player = self
 	add_child(talk)
+	if is_local:
+		car_pick = CarPick.new()
+		car_pick.name = "CarPick"
+		car_pick.player = self
+		add_child(car_pick)
 	gear = GearHands.new()
 	gear.name = "GearHands"
 	gear.player = self
@@ -1761,7 +1768,7 @@ func _nearest_van() -> Van:
 	var best: Van = null
 	for node: Node in get_tree().get_nodes_in_group("vehicles"):
 		var van := node as Van
-		if van != null and not van is Forklift and (best == null or van.global_position.distance_to(global_position) < best.global_position.distance_to(global_position)):
+		if van != null and van.is_company_van() and (best == null or van.global_position.distance_to(global_position) < best.global_position.distance_to(global_position)):
 			best = van
 	return best
 
@@ -1857,8 +1864,8 @@ func _build_model() -> void:
 	_model.setup(skin if skin >= 0 else fallback)
 	_wear_look()
 	Net.looks_changed.connect(_wear_look)
-	if is_local:
-		_model.set_render_layers(OWN_BODY_LAYER)
+	_model.set_render_layers(OWN_BODY_LAYER if is_local else LampGate.LAYER)
+	add_to_group(LampGate.BODIES)
 
 
 ## Kolory i wzory z garderoby (WorkerLook).
@@ -1984,6 +1991,10 @@ func _on_interact() -> void:
 		return
 	elif talk.target != null and is_instance_valid(talk.target):
 		talk.press()
+	elif car_pick != null and car_pick.active():
+		return  # E zaczepia zapadki (CarPick)
+	elif car_pick != null and car_pick.aimed != null:
+		car_pick.begin()
 	elif _interact_van != null and is_instance_valid(_interact_van):
 		_interact_van.request_interact(_interact_action)
 
@@ -2163,6 +2174,10 @@ func _update_interaction() -> void:
 	interact_hint = ""
 	_interact_van = null
 	talk.target = null
+	if car_pick != null:
+		car_pick.look()
+		if car_pick.aimed != null or car_pick.active():
+			return
 	if grabber.dragged_ped != null:
 		interact_hint = "Ciągniesz przechodnia"
 		return
@@ -2236,8 +2251,9 @@ func _place_chase_cam(blend: float) -> void:
 	var forward: Vector3 = vt.basis.z
 	forward.y = 0.0
 	forward = forward.normalized().rotated(Vector3.UP, _seat_yaw)
-	var pivot: Vector3 = vt.origin + Vector3.UP * 2.4  # nad dachem kabiny
-	var target: Vector3 = vt.origin - forward * chase_distance + Vector3.UP * (chase_height - _pitch * 4.0)
+	var near: float = vehicle.cam_scale
+	var pivot: Vector3 = vt.origin + Vector3.UP * 2.4 * near  # nad dachem kabiny
+	var target: Vector3 = vt.origin - forward * chase_distance * near + Vector3.UP * (chase_height * near - _pitch * 4.0)
 	# Kamera nie wchodzi w ściany: kula leci od auta do celu, a kamera staje tuż przed przeszkodą.
 	# Przybliża się od razu, oddala płynnie (bez skakania przy mijaniu słupów).
 	var fraction: float = _chase_free_fraction(pivot, target)
@@ -2255,7 +2271,7 @@ func _place_chase_cam(blend: float) -> void:
 	_chase_cam.fov = lerpf(_chase_cam.fov, fov, blend * 0.6)
 	var slide: float = clampf(vehicle.fx.slide, -9.0, 9.0) if vehicle.fx != null and absf(_seat_yaw) < 0.3 else 0.0
 	_chase_slide = lerpf(_chase_slide, slide, blend * 0.5)
-	_chase_cam.look_at(vt.origin + Vector3.UP * 2.0 + forward * 2.0 + vt.basis.x * _chase_slide * 0.16)
+	_chase_cam.look_at(vt.origin + Vector3.UP * 2.0 * near + forward * 2.0 + vt.basis.x * _chase_slide * 0.16)
 	if vehicle.fx != null and vehicle.fx.shake > 0.001:
 		var power: float = vehicle.fx.shake * vehicle.fx.shake
 		var t: float = Time.get_ticks_msec() * 0.001

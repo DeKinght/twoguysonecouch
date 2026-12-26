@@ -81,6 +81,13 @@ func _ready() -> void:
 		_inside = zone_bounds()
 		RenderTuning.mark_interior(self, _inside)
 		RenderTuning.add_room_light(self, room_bounds())
+	var props: Dictionary = {}   # zabudowa i dekoracje: do cieni wystarczą proste bryły
+	for prop: Node in find_children("*", "StaticBody3D", true, false):
+		if prop is StaticProp:
+			var meshes: Array[MeshInstance3D] = []
+			meshes.assign(prop.find_children("*", "MeshInstance3D", true, false))
+			props[prop] = meshes
+	RenderTuning.merge_shadows(props, 0.1)
 
 
 ## Lampy na kablu (daleko od sufitu) dostają poświatę przez abażur.

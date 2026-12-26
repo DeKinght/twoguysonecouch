@@ -62,6 +62,8 @@ static func tune_lamp(light: Light3D) -> void:
 	light.distance_fade_begin = 45.0
 	light.distance_fade_shadow = 25.0
 	light.distance_fade_length = 10.0
+	if light.shadow_enabled:
+		light.add_to_group(LampGate.LAMPS)
 
 
 ## Lampa w domu ze zlecenia: prawdziwe cienie mebli i brak światła przeciekającego przez ściany i stropy. Cień nie jest
@@ -76,6 +78,7 @@ static func tune_house_lamp(light: OmniLight3D) -> void:
 	light.light_energy *= LAMP_BOOST
 	light.position.y -= 0.12       # dalej od krawędzi abażuru: krąg na suficie jest mniejszy i łagodniejszy
 	light.shadow_enabled = true
+	light.add_to_group(LampGate.LAMPS)
 	light.shadow_opacity = LAMP_SHADOW
 	light.shadow_blur = 1.8
 	light.shadow_bias = 0.04
@@ -128,40 +131,162 @@ static func add_room_light(house: Node3D, inside: AABB) -> void:
 	house.add_child(probe)
 
 
-## Nieruchome rzeczy pod `root` rzucają cień jedną wspólną, uproszczoną bryłą zamiast setek osobnych siatek: każda lampa
-## rysuje sześć stron, a mebel ma 5-12 materiałów. Rzeczy mniejsze niż SHADE_FROM w ogóle nie rzucają cienia.
+## Nieruchome rzeczy pod `root` rzucają cień wspólną, uproszczoną bryłą zamiast setek osobnych siatek: każda lampa rysuje
+## sześć stron, a mebel ma 5-12 materiałów. Rzeczy mniejsze niż `from` w ogóle nie rzucają cienia.
+## Bryła musi być naprawdę prosta: z pełnych modeli miała w Siedzibie 1,5 mln trójkątów i szła do cieni kilkunastu lamp,
+## czyli ponad 40 mln na klatkę. Duży teren dzielimy na kawałki po SHADE_CELL, żeby lampa rysowała tylko swoje okolice.
 const SHADE_FROM: float = 0.3
-const SHADE_LOD: float = 0.02      ## dopuszczalne uproszczenie kształtu [m]
+const SHADE_LOD: float = 0.02      ## z której wersji siatki z importu wychodzimy [m]
+const SHADE_ERROR: float = 0.006   ## o tyle najwyżej bryła cienia odbiega od modelu [m]; przy 1 cm znikały cienkie rzeczy
+const SHADE_CELL: float = 4.0
+const SHADE_WHOLE := Vector3i(9999, 0, 0)   ## długie ściany i płyty: osobna bryła, żeby nie rozdymały małych
+const SHADE_TASK: int = 60000      ## wierzchołków trójkątów na jedno zadanie w wątku
 static var _shade: Dictionary = {}   ## siatka -> wierzchołki trójkątów uproszczonej wersji
 
 
-static func merge_shadow(root: Node3D, parts: Array[MeshInstance3D]) -> void:
+static func merge_shadow(root: Node3D, parts: Array[MeshInstance3D], from: float = SHADE_FROM) -> Array[MeshInstance3D]:
+	return merge_shadows({root: parts}, from)
+
+
+## To samo dla wielu rzeczy naraz: {węzeł: [siatki]}. Każda dostaje własną bryłę cienia, która chodzi i znika razem z nią.
+static func merge_shadows(things: Dictionary, from: float = SHADE_FROM) -> Array[MeshInstance3D]:
+	var made: Array[MeshInstance3D] = []
 	if DisplayServer.get_name() == "headless":
-		return
-	var points := PackedVector3Array()
-	var to_root: Transform3D = root.global_transform.affine_inverse()
-	for mi: MeshInstance3D in parts:
-		if mi.mesh == null or mi.cast_shadow in [GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY]:
+		return made
+	var solids: Array = []
+	var owners: Array = []   ## [węzeł, warstwy]
+	for root: Node3D in things:
+		var cells: Dictionary = {}   ## Vector4i(kawałek terenu x, y, z, warstwy) -> wierzchołki trójkątów
+		var to_root: Transform3D = root.global_transform.affine_inverse()
+		for mi: MeshInstance3D in things[root]:
+			if mi.mesh == null or mi.cast_shadow in [GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY]:
+				continue
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var xf: Transform3D = to_root * mi.global_transform
+			var box: AABB = xf * mi.get_aabb()
+			if box.get_longest_axis_size() >= from:
+				var at := Vector3i((box.get_center() / SHADE_CELL).floor()) if box.get_longest_axis_size() < SHADE_CELL * 2.0 else SHADE_WHOLE
+				var cell := Vector4i(at.x, at.y, at.z, mi.layers)
+				if not cells.has(cell):
+					cells[cell] = PackedVector3Array()
+				cells[cell].append_array(xf * _shade_points(mi.mesh))
+		for cell: Vector4i in cells:
+			solids.append(cells[cell])
+			owners.append([root, cell.w])
+	var simple: Array[PackedVector3Array] = simplify(solids)
+	for i in simple.size():
+		if simple[i].is_empty():
 			continue
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var xf: Transform3D = to_root * mi.global_transform
-		if (xf * mi.get_aabb()).get_longest_axis_size() >= SHADE_FROM:
-			points.append_array(xf * _shade_points(mi.mesh))
-	if points.is_empty():
-		return
+		var one := MeshInstance3D.new()
+		one.name = "Cien"
+		one.mesh = shade_mesh(simple[i])
+		one.layers = owners[i][1]
+		one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		(owners[i][0] as Node3D).add_child(one, true)
+		made.append(one)
+	return made
+
+
+## Siatka do samych cieni, bez materiałów i z obu stron.
+static func shade_mesh(points: PackedVector3Array) -> ArrayMesh:
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = points
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var st := SurfaceTool.new()
+	st.create_from_arrays(arrays)
+	st.index()
 	var solid := StandardMaterial3D.new()
 	solid.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mesh.surface_set_material(0, solid)
-	var one := MeshInstance3D.new()
-	one.name = "Cien"
-	one.mesh = mesh
-	one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	root.add_child(one)
+	st.set_material(solid)
+	return st.commit()
+
+
+## Jedna duża bryła pocięta na siatki po `cell_size` metrów (trójkąty dłuższe niż dwa kawałki idą razem).
+static func shade_cells(points: PackedVector3Array, cell_size: float = 6.0) -> Array[ArrayMesh]:
+	var cells: Dictionary = {}
+	for i in range(0, points.size(), 3):
+		var a: Vector3 = points[i]
+		var b: Vector3 = points[i + 1]
+		var c: Vector3 = points[i + 2]
+		var size: Vector3 = a.max(b).max(c) - a.min(b).min(c)
+		var cell: Vector3i = SHADE_WHOLE if size[size.max_axis_index()] > cell_size * 2.0 else Vector3i(((a + b + c) / (3.0 * cell_size)).floor())
+		if not cells.has(cell):
+			cells[cell] = PackedInt32Array()
+		cells[cell].append(i)
+	var out: Array[ArrayMesh] = []
+	for cell: Vector3i in cells:
+		var part := PackedVector3Array()
+		for i: int in cells[cell]:
+			part.append(points[i])
+			part.append(points[i + 1])
+			part.append(points[i + 2])
+		out.append(shade_mesh(part))
+	return out
+
+
+## Uproszczone bryły (wierzchołki trójkątów) w tej samej kolejności co `solids`; liczą wszystkie rdzenie naraz.
+static func simplify(solids: Array) -> Array[PackedVector3Array]:
+	var jobs: Array = []   ## [numer bryły, wierzchołki, wynik]
+	for i in solids.size():
+		var points: PackedVector3Array = solids[i]
+		for from in range(0, points.size(), SHADE_TASK):
+			jobs.append([i, points.slice(from, from + SHADE_TASK), PackedVector3Array()])
+	var out: Array[PackedVector3Array] = []
+	out.resize(solids.size())
+	if jobs.is_empty():
+		return out
+	var work: Callable = func(k: int) -> void: jobs[k][2] = _simplified(jobs[k][1])
+	# generate_lod() jest oznaczone jako przestarzałe i ostrzega w konsoli przy każdym starcie, a następca (ImporterMesh)
+	# umie tylko połowić siatkę, bez podania dokładności.
+	var loud: bool = Engine.print_error_messages
+	Engine.print_error_messages = false
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(work, jobs.size(), -1, true, "Cienie"))
+	Engine.print_error_messages = loud
+	for job: Array in jobs:
+		out[job[0]].append_array(job[2])
+	return out
+
+
+static func _simplified(points: PackedVector3Array) -> PackedVector3Array:
+	if points.size() < 900:
+		return points
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	var st := SurfaceTool.new()
+	st.create_from_arrays(arrays)
+	st.index()   # wierzchołki bez normalnych i UV sklejają się po samym położeniu - dopiero wtedy jest co upraszczać
+	var size: float = maxf(st.get_aabb().get_longest_axis_size(), 0.01)
+	arrays = st.commit_to_arrays()
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	# Kartka z dwóch stron (chorągiewka, firanka, liść) to pary takich samych trójkątów. Zostaje jeden z pary: wtedy kartka
+	# ma prawdziwy brzeg, którego upraszczanie pilnuje. Z parą brzegu nie ma i cała kartka znikała.
+	var seen: Dictionary = {}
+	var single := PackedInt32Array()
+	for i in range(0, index.size(), 3):
+		var a: int = index[i]
+		var b: int = index[i + 1]
+		var c: int = index[i + 2]
+		var low: int = mini(a, mini(b, c))
+		var high: int = maxi(a, maxi(b, c))
+		var key: int = low | (a + b + c - low - high) << 21 | high << 42
+		if not seen.has(key):
+			seen[key] = true
+			single.append(a)
+			single.append(b)
+			single.append(c)
+	arrays[Mesh.ARRAY_INDEX] = single
+	st.clear()
+	st.create_from_arrays(arrays)
+	var lod: PackedInt32Array = st.generate_lod(SHADE_ERROR / size, 3)
+	if lod.is_empty():   # same druciki: uprościły się do zera
+		return points
+	var out := PackedVector3Array()
+	out.resize(lod.size())
+	for i in lod.size():
+		out[i] = verts[lod[i]]
+	return out
 
 
 ## Trójkąty najprostszej wersji siatki (LOD z importu), która jeszcze trzyma kształt.
@@ -172,6 +297,9 @@ static func _shade_points(mesh: Mesh) -> PackedVector3Array:
 	for s in mesh.get_surface_count():
 		if mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
 			continue
+		var mat := mesh.surface_get_material(s) as BaseMaterial3D
+		if mat != null and mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA:
+			continue   # szkło i woda nie rzucają cienia
 		var verts: PackedVector3Array = mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
 		var index := PackedInt32Array()
 		var best := PackedByteArray()

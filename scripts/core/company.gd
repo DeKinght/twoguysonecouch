@@ -1251,6 +1251,10 @@ func load_save() -> void:
 	kit = (cfg.get_value("gear", "kit", []) if ok else []).filter(func(d: Dictionary) -> bool: return GearCatalog.ITEMS.has(d.get("id", "")))
 	if shop_full.is_empty():
 		_roll_shop()
+	for id: String in GearCatalog.ALWAYS:      # zapis sprzed tej rzeczy
+		if not shop_full.has(id):
+			shop_full[id] = 1
+			shop[id] = 1
 	if not extras.has("plate_text"):
 		extras["plate_text"] = DEFAULT_PLATE
 	# Zapis z innej wersji gry: wyrzucamy części, których już nie ma w katalogu.

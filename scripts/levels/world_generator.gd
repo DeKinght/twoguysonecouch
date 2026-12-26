@@ -2065,7 +2065,7 @@ func _local_box(parent: Node3D, center: Vector3, size: Vector3, material: Materi
 ## Moduły, na których na pewno nie rośnie trawa z CityGrass.
 func _cover_modules() -> void:
 	for m: Vector2i in _type:
-		if (_type[m] == ROAD and not curves.at.has(m)) or _type[m] in [HQ, TARGET]:
+		if _type[m] in [ROAD, HQ, TARGET]:   # moduły łuków też: obok jezdni leżą tam płyty (CityTerrain._module_mesh)
 			grass.cover_module(m)
 	for m: Vector2i in city_targets:
 		grass.cover_module(m)

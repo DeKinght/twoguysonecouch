@@ -62,6 +62,7 @@ Stan: wszystkie rzeczy i dwie kieszenie działają, **sklepem jest cały pokój 
 ## Do zabawy
 | Rzecz | Cena | Użycia | Co robi |
 |---|---|---|---|
+| **Wytrych do aut** | 380 zł | bez końca | Zawsze na regale. Otwiera zaparkowane auto (zapadki jak przy zamkach) i siadasz za kierownicą. Pudło potrafi włączyć alarm, a radiowóz, który zobaczy cię w cudzym aucie, wlepia 200 zł mandatu |
 | **Pistolet na piłeczki** | 150 zł | bez końca | Celny strzał zdejmuje kumplowi kask. Zero szkód. Czerwone kółko z wynikiem trafień |
 | **Trampolina** | 800 zł | bez końca | Skacze gracz, pies, kanapa. Lot z niej liczy się do numerów |
 | **Kask z kamerką** | 300 zł | bez końca | Po zleceniu pokazuje powtórkę największej wpadki |
@@ -109,6 +110,7 @@ Stan: wszystkie rzeczy i dwie kieszenie działają, **sklepem jest cały pokój 
 | Dmuchawa do liści | `dmuchawa` | |
 | Hak z liną | `hak_z_lina` | `hak_grot` (hak w locie) |
 | Mała winda okienna | `winda_okienna` | `winda_rama`, `winda_platforma` (jeździ po ramie) |
+| Wytrych do aut | `wytrych_auto` | |
 | Pistolet na piłeczki | `pistolet_na_pileczki` | `pileczka`, `tarcza` |
 | Trampolina | `trampolina` | |
 | Kask z kamerką | `kask_z_kamerka` | |

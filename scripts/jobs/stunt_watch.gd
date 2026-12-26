@@ -151,7 +151,7 @@ func _watch_items() -> void:
 func _watch_van(delta: float) -> void:
 	for node: Node in get_tree().get_nodes_in_group("vehicles"):
 		var van := node as Van
-		if van == null or van is Forklift or van.driver_id() == 0:
+		if van == null or not van.is_company_van() or van.driver_id() == 0:
 			continue
 		var flat := Vector3(van.linear_velocity.x, 0.0, van.linear_velocity.z)
 		var side: float = absf(flat.dot(van.global_basis.x))

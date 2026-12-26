@@ -25,6 +25,8 @@ const DECK_W: float = 13.0
 const DECK_OFF: float = 5.5      ## oś estakady od krawędzi miasta (na zewnątrz)
 const WATER_Y: float = -0.7
 const SEABED: float = -5.0
+const RIM_Y: float = -0.06         ## teren tuż za krawędzią: odrobinę pod ziemią miasta (bez migotania i bez uskoku)
+const TRACK_LENGTH: int = 120     ## droga za zaporą [m]
 const MIN_RUN: int = 4           ## najkrótszy odcinek jednego typu krawędzi (w modułach)
 
 const C_CONCRETE := Color(0.62, 0.61, 0.58)
@@ -51,8 +53,15 @@ var _sea_arcs: Array = []
 var _occ: Dictionary = {}         ## komórka 3 m -> flagi OCC_* (las i dodatki omijają zajęte)
 var _hw_paths: Array = []         ## trasy estakad (PackedVector3Array), liczone w prepare()
 var _hw_visible: Array[Vector2i] = []  ## zakres widocznych punktów każdej trasy (między portalami)
+var _hw_portals: Array = []       ## portale tuneli każdej trasy: [[punkt, kierunek w głąb wzgórza], ...]
 var _carve: bool = false          ## po zaplanowaniu estakad teren wzdłuż nich jest podcięty (wykop przed tunelem)
 var _hills_plan: Dictionary = {}  ## moduł wzgórz -> H_HOUSE / H_ALLOT / H_MEADOW
+var _ridge := FastNoiseLite.new() ## szerokie fale na dalekie góry (węższe od oczka siatki robiły z grzbietów piłę)
+var _gx := PackedFloat32Array()   ## siatka terenu: podział w X i Z, wysokości i kolory wierzchołków
+var _gz := PackedFloat32Array()
+var _gh := PackedFloat32Array()
+var _gc := PackedColorArray()
+var _ground_mat: ShaderMaterial
 
 
 func _init(generator: WorldGenerator) -> void:
@@ -65,6 +74,9 @@ func prepare() -> void:
 	rect = gen._city_rect()
 	_noise.seed = _rng.randi()
 	_noise.frequency = 0.006
+	_ridge.seed = _noise.seed + 1
+	_ridge.frequency = 0.0028
+	_ridge.fractal_octaves = 2
 	_build_ring_order()
 	var raw: Array[int] = []
 	for m in ring:
@@ -78,6 +90,7 @@ func prepare() -> void:
 	_mark_tracks()
 	_plan_highways()
 	_plan_hills()
+	_plan_ground()
 
 
 ## Po budowie miasta: teren, woda, las, estakady, statki, zamknięte wyloty.
@@ -266,14 +279,21 @@ func _mark_tracks() -> void:
 		var typ: int = types.get(m, HILLS)
 		if typ == PORT:
 			continue
-		var out: Vector3 = _dir3(stubs[m])
-		var edge: Vector3 = _edge_mid(m, stubs[m])
-		var length: float = 60.0 if typ == HIGHWAY else 45.0
-		var d: float = 0.0
-		while d <= length:
-			var p: Vector3 = edge + out * d
-			_occ_mark(Vector2(p.x, p.z), 5.0 if typ == HIGHWAY else 3.2, OCC_TRACK)
-			d += 2.5
+		var path: PackedVector2Array = _track_path(m)
+		for k in range(0, path.size(), 2):
+			_occ_mark(path[k], 5.0 if typ == HIGHWAY else 3.2, OCC_TRACK)
+
+
+## Oś drogi za zaporą co 1 m: najpierw prosto (domki przy drodze), dalej skręca i ginie między drzewami.
+func _track_path(m: Vector2i) -> PackedVector2Array:
+	var out: Vector3 = _dir3(stubs[m])
+	var side: Vector3 = out.cross(Vector3.UP) * (1.0 if absi(hash(m) + gen.seed_value) % 2 == 0 else -1.0)
+	var edge: Vector3 = _edge_mid(m, stubs[m])
+	var path := PackedVector2Array()
+	for d in range(0, TRACK_LENGTH + 1):
+		var q: Vector3 = edge + out * d + side * 0.0042 * pow(maxf(d - 44.0, 0.0), 2.0)
+		path.append(Vector2(q.x, q.z))
+	return path
 
 
 ## Skraj przedmieścia: na przemian krótkie ciągi domów jednorodzinnych (z ogrodem za domem),
@@ -332,10 +352,11 @@ func _build_stubs() -> void:
 			PORT:
 				_quay_wall(m, d)
 			HIGHWAY:
-				_track(edge, out, C_ASPHALT, 7.0, 60.0)
+				_asphalt_track(_track_path(m))
 			_:
-				_track(edge, out, Color(0.45, 0.36, 0.25, 0.5), 3.6, 45.0)
+				_dirt_track(_track_path(m))
 				_track_houses(edge, out, side)
+	_flush_ribbons()
 
 
 func _add_cones(at: Vector3, side: Vector3) -> void:
@@ -346,22 +367,81 @@ func _add_cones(at: Vector3, side: Vector3) -> void:
 		gen.decor.put("pacholek_drogowy", at + side * x, 0.0)
 
 
-## Droga za zaporą: pasy jezdni po terenie (asfalt albo szuter), coraz bardziej we mgle.
-func _track(start: Vector3, out: Vector3, color: Color, width: float, length: float) -> void:
-	var step: float = 4.0
-	var prev: Vector3 = start + Vector3(0, _height(Vector2(start.x, start.z)), 0)
-	var d: float = step
-	while d <= length:
-		var p: Vector3 = start + out * d
-		p.y = _height(Vector2(p.x, p.z))
-		if p.y < WATER_Y + 0.2:
+const C_DIRT := Color(0.43, 0.34, 0.235)
+## Przekrój drogi leśnej: [metry od osi, ile w tym miejscu gołej ziemi] - dwie koleiny i trawa między nimi.
+const DIRT_PROFILE: Array = [[-2.1, 0.0], [-1.5, 0.7], [-0.95, 1.0], [-0.45, 0.85], [0.0, 0.35], [0.45, 0.85], [0.95, 1.0], [1.5, 0.7], [2.1, 0.0]]
+var _ribbons: Dictionary = {}     ## materiał -> _Ribbon
+
+
+## Droga leśna: ten sam materiał co teren, więc pobocza i koniec drogi przechodzą w trawę bez krawędzi.
+func _dirt_track(path: PackedVector2Array) -> void:
+	var n: int = path.size()
+	_ribbon(path, DIRT_PROFILE, _ground_mat, func(q: Vector2, bare: float, i: int) -> Color:
+		return _ground_color(q).lerp(C_DIRT.darkened(0.18 * maxf(bare - 0.8, 0.0) * 5.0), bare * (1.0 - smoothstep(n - 26.0, n - 4.0, i))))
+
+
+func _asphalt_track(path: PackedVector2Array) -> void:
+	_ribbon(path, [[-3.5, -1.0], [-3.4, 1.0], [-1.7, 1.0], [0.0, 1.0], [1.7, 1.0], [3.4, 1.0], [3.5, -1.0]], WorldGenerator.SOLID_MATERIAL,
+			func(_q: Vector2, _bare: float, _i: int) -> Color: return C_ASPHALT)
+
+
+## Wstęga ułożona na siatce terenu (co 1 m): `profile` = [metry od osi, waga]; waga <= 0 to brzeg schowany w ziemi.
+func _ribbon(path: PackedVector2Array, profile: Array, mat: Material, color: Callable) -> void:
+	if not _ribbons.has(mat):
+		_ribbons[mat] = _Ribbon.new()
+	var r: _Ribbon = _ribbons[mat]
+	var row: int = 0
+	for i in path.size():
+		var t: Vector2 = (path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]).normalized()
+		if _surface(path[i]) < WATER_Y + 0.35:
 			break
-		var mid: Vector3 = (prev + p) * 0.5 + Vector3(0, 0.05, 0)
-		var seg: Vector3 = p - prev
-		var t := Transform3D(Basis.looking_at(seg.normalized(), Vector3.UP), mid)
-		gen._merge_box(t, Vector3(width, 0.1, seg.length() + 0.3), color, false)
-		prev = p
-		d += step
+		var base: int = r.verts.size()
+		for k in profile.size():
+			var q: Vector2 = path[i] + Vector2(-t.y, t.x) * float(profile[k][0])
+			r.verts.append(Vector3(q.x, _ribbon_y(q, t) if float(profile[k][1]) > 0.0 else _surface(q) - 0.05, q.y))
+			r.norms.append(_surface_normal(q))
+			r.cols.append(color.call(q, float(profile[k][1]), i))
+			if row > 0 and k > 0:
+				var a: int = base - profile.size() + k - 1
+				r.idx.append_array([a, base + k, a + 1, a, base + k - 1, base + k])   # przodem do góry
+		row += 1
+
+
+## Wysokość wstęgi: tuż nad terenem, a na jego garbach wyżej, żeby nie wyszedł między wierzchołkami (co 1 m wzdłuż `t`).
+func _ribbon_y(q: Vector2, t: Vector2) -> float:
+	var y: float = _surface(q)
+	return y + 0.06 + maxf(0.0, maxf(_surface(q + t * 0.5) - (y + _surface(q + t)) * 0.5, _surface(q - t * 0.5) - (y + _surface(q - t)) * 0.5))
+
+
+func _flush_ribbons() -> void:
+	for mat: Material in _ribbons:
+		var mi := MeshInstance3D.new()
+		mi.mesh = (_ribbons[mat] as _Ribbon).commit(mat)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if mi.mesh != null:
+			gen.add_child(mi)
+	_ribbons.clear()
+
+
+class _Ribbon:
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+
+	func commit(mat: Material) -> ArrayMesh:
+		if idx.is_empty():
+			return null
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		arrays[Mesh.ARRAY_NORMAL] = norms
+		arrays[Mesh.ARRAY_COLOR] = cols
+		arrays[Mesh.ARRAY_INDEX] = idx
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		mesh.surface_set_material(0, mat)
+		return mesh
 
 
 # --- Port -----------------------------------------------------------------------------------
@@ -560,6 +640,7 @@ const CORNER_TANGENT: float = 52.0  ## łuk na narożniku miasta (promień 52 m,
 const END_TANGENT: float = 46.0     ## odbicie na końcu: 28° z promieniem ~185 m
 const END_ANGLE: float = 28.0
 const LEG_LENGTH: float = 430.0
+const DECK_CLEAR: float = 20.0      ## tyle [m] między osiami dwóch estakad
 const MIN_DECK_RUN: int = 8      ## krótsze odcinki obwodnicy - tylko zieleń / parking, bez estakady
 
 
@@ -568,25 +649,19 @@ func _plan_highways() -> void:
 	for m in ring:
 		t.append(types[m])
 	var runs: Array = _runs(t)
+	var decks: Array = []   # [pierwszy moduł na obwodzie, liczba modułów]
 	for run: Array in runs:
-		if run[2] != HIGHWAY:
-			continue
-		var mods: Array = []
-		for k in run[1]:
-			mods.append(ring[(run[0] + k) % ring.size()])
-		if runs.size() == 1:
-			mods.remove_at(0)  # cała obwodnica - rozcięta na narożniku
-		var straight: int = 0
-		for m: Vector2i in mods:
-			if _outward_dirs(m).size() == 1:
-				straight += 1
-		if straight < MIN_DECK_RUN:
-			continue
-		var pts: PackedVector3Array = _highway_path(mods)
-		if pts.size() > 2:
-			_hw_paths.append(pts)
-		else:
-			_hw_visible.remove_at(_hw_visible.size() - 1)
+		if run[2] == HIGHWAY:
+			decks.append([run[0], run[1]] if runs.size() > 1 else [run[0] + 1, run[1] - 1])  # cała obwodnica - rozcięta na narożniku
+	decks = decks.filter(func(d: Array) -> bool:
+		return _deck_mods(d).filter(func(m: Vector2i) -> bool: return _outward_dirs(m).size() == 1).size() >= MIN_DECK_RUN)
+	# Trasy sąsiednich odcinków potrafią się przeciąć (wszystkie jadą na tej samej wysokości): łączymy je wtedy w jedną.
+	for guard in 24:
+		_lay_decks(decks)
+		var pair: Vector2i = _clash()
+		if pair.x < 0:
+			break
+		_join_decks(decks, pair)
 	for k in _hw_paths.size():
 		var pts: PackedVector3Array = _hw_paths[k]
 		for i in range(_hw_visible[k].x, _hw_visible[k].y + 1):
@@ -594,7 +669,76 @@ func _plan_highways() -> void:
 	_carve = true
 
 
+func _deck_mods(deck: Array) -> Array:
+	var mods: Array = []
+	for k in int(deck[1]):
+		mods.append(ring[(int(deck[0]) + k) % ring.size()])
+	return mods
+
+
+func _lay_decks(decks: Array) -> void:
+	_hw_paths.clear()
+	_hw_visible.clear()
+	_hw_portals.clear()
+	for d: Array in decks.duplicate():
+		var pts: PackedVector3Array = _highway_path(_deck_mods(d))
+		if pts.size() > 2:
+			_hw_paths.append(pts)
+		else:
+			_hw_visible.remove_at(_hw_visible.size() - 1)
+			_hw_portals.remove_at(_hw_portals.size() - 1)
+			decks.erase(d)
+
+
+## Dwie trasy, które na widocznym odcinku podchodzą do siebie bliżej niż na szerokość jezdni (albo (-1, -1)).
+## (i, i) = trasa dookoła prawie całego miasta, której końce się krzyżują.
+func _clash() -> Vector2i:
+	for i in _hw_paths.size():
+		for j in range(i, _hw_paths.size()):
+			if i == j and _hw_paths[i][0] == _hw_paths[i][-1]:
+				continue   # pętla
+			for u in range(_hw_visible[i].x, _hw_visible[i].y + 1, 2):
+				var p: Vector3 = _hw_paths[i][u]
+				for v in range(_hw_visible[j].x if i != j else u + 40, _hw_visible[j].y + 1, 2):
+					if p.distance_squared_to(_hw_paths[j][v]) < DECK_CLEAR * DECK_CLEAR:
+						return Vector2i(i, j)
+	return Vector2i(-1, -1)
+
+
+## Dwa odcinki stają się jednym: estakada przechodzi też nad krótszą przerwą między nimi (za ogrodami, nad rzeką).
+## Przez port się nie da (suwnice, statki) - wtedy znika krótszy odcinek.
+func _join_decks(decks: Array, pair: Vector2i) -> void:
+	var a: Array = decks[pair.x]
+	var b: Array = decks[pair.y]
+	var n: int = ring.size()
+	if pair.x == pair.y:   # końce tej samej trasy: pętla wokół miasta, a przy porcie krótsza trasa
+		var rest: Array = range(int(a[1]), n)
+		if rest.all(func(k: int) -> bool: return types[ring[(int(a[0]) + k) % n]] != PORT):
+			a[1] = n
+		elif int(a[1]) > MIN_DECK_RUN + 8:
+			a[0] = int(a[0]) + 4
+			a[1] = int(a[1]) - 8
+		else:
+			decks.erase(a)
+		return
+	var best: Array = []
+	for order: Array in [[a, b], [b, a]]:
+		var from: int = int(order[0][0]) + int(order[0][1])
+		var gap: int = posmod(int(order[1][0]) - from, n)
+		var free: bool = range(gap).all(func(k: int) -> bool: return types[ring[(from + k) % n]] != PORT)
+		if free and (best.is_empty() or gap < best[2]):
+			best = [order[0], order[1], gap]
+	if best.is_empty():
+		decks.erase(a if int(a[1]) < int(b[1]) else b)
+		return
+	decks.erase(a)
+	decks.erase(b)
+	decks.append([best[0][0], int(best[0][1]) + int(best[2]) + int(best[1][1])])
+
+
 func _highway_path(mods: Array) -> PackedVector3Array:
+	if mods.size() == ring.size():
+		return _highway_loop()
 	# Końce na narożniku - pomijamy (estakada jedzie dalej prosto wzdłuż boku).
 	while mods.size() > 2 and _outward_dirs(mods[0]).size() != 1:
 		mods.remove_at(0)
@@ -621,22 +765,43 @@ func _highway_path(mods: Array) -> PackedVector3Array:
 	var pts: PackedVector3Array = _smooth_path(poly, tangents, 3.0)
 	# Obcięcie obu wylotów za portalem tunelu (dalej trasa i tak jest pod ziemią).
 	# Jezdnia jest widoczna od portalu do portalu, za portalem jeszcze 30 m pod ziemią (auta znikają w tunelu).
+	var portals: Array = []
 	var lo: int = 0
 	var hi: int = pts.size() - 1
 	var mid: int = floori(pts.size() / 2.0)
 	for i in range(mid, -1, -1):
 		if _height(Vector2(pts[i].x, pts[i].z)) > DECK_H + 2.0:
-			_portal(pts[i], (pts[maxi(i - 1, 0)] - pts[i]).normalized())
+			portals.append([pts[i], (pts[maxi(i - 1, 0)] - pts[i]).normalized()])
 			lo = maxi(i - 10, 0)
 			break
 	for i in range(mid, pts.size()):
 		if _height(Vector2(pts[i].x, pts[i].z)) > DECK_H + 2.0:
-			_portal(pts[i], (pts[mini(i + 1, pts.size() - 1)] - pts[i]).normalized())
+			portals.append([pts[i], (pts[mini(i + 1, pts.size() - 1)] - pts[i]).normalized()])
 			hi = mini(i + 10, pts.size() - 1)
 			break
 	var out: PackedVector3Array = pts.slice(lo, hi + 1)
 	_hw_visible.append(Vector2i(10 if lo > 0 else 0, out.size() - (11 if hi < pts.size() - 1 else 1)))
+	_hw_portals.append(portals)
 	return out
+
+
+## Obwodnica dookoła całego miasta: zamknięta pętla bez tuneli (pierwszy punkt = ostatni).
+func _highway_loop() -> PackedVector3Array:
+	var start: Vector3 = _ring_point(ring[10])
+	var poly := PackedVector3Array([start])
+	var tangents: PackedFloat32Array = [0.0]
+	for k in range(11, ring.size() + 10):
+		var m: Vector2i = ring[k % ring.size()]
+		if _outward_dirs(m).size() == 2:
+			poly.append(_ring_point(m))
+			tangents.append(CORNER_TANGENT)
+	poly.append(start)
+	tangents.append(0.0)
+	var pts: PackedVector3Array = _smooth_path(poly, tangents, 3.0)
+	pts[-1] = start
+	_hw_visible.append(Vector2i(0, pts.size() - 1))
+	_hw_portals.append([])
+	return pts
 
 
 ## Kierunek wylotu z końca odcinka [kierunek, długość stycznej]: dalej wzdłuż boku,
@@ -657,7 +822,9 @@ func _build_highways() -> void:
 	var paths: Array = []
 	for k in _hw_paths.size():
 		_extrude_deck(_hw_paths[k], _hw_visible[k])
-		paths.append([_hw_paths[k], false])
+		for portal: Array in _hw_portals[k]:
+			_portal(portal[0], portal[1])
+		paths.append([_hw_paths[k], _hw_paths[k][0] == _hw_paths[k][-1]])
 	if not paths.is_empty():
 		var traffic := HighwayTraffic.new()
 		traffic.name = "HighwayTraffic"
@@ -805,6 +972,21 @@ func _screen_outline() -> Array:
 	return out
 
 
+## Ekran nie urywa się pionową ścianą: na ostatnich SCREEN_TAPER metrach opada aż do bariery (klatka[5] = ułamek wysokości).
+const SCREEN_TAPER: float = 24.0
+
+
+func _taper_screens(frames: Array) -> void:
+	for way: int in [1, -1]:
+		var far: float = SCREEN_TAPER
+		for k in frames.size():
+			var i: int = k if way == 1 else frames.size() - 1 - k
+			var was: int = i - way
+			if was >= 0 and was < frames.size():
+				far = 0.0 if frames[was][3] != frames[i][3] else far + (frames[was][0] as Vector3).distance_to(frames[i][0])
+			frames[i][5] = minf(frames[i][5], smoothstep(0.0, SCREEN_TAPER, far))
+
+
 func _extrude_deck(pts: PackedVector3Array, visible: Vector2i) -> void:
 	var n: int = pts.size()
 	var frames: Array = []  # [punkt, wektor w prawo, widoczny, ekran po stronie (-1/0/1)]
@@ -819,7 +1001,8 @@ func _extrude_deck(pts: PackedVector3Array, visible: Vector2i) -> void:
 			var r: Vector3 = p + right * 6.25
 			var cc: Vector2 = rect.get_center()
 			wall = -1 if Vector2(l.x, l.z).distance_to(cc) < Vector2(r.x, r.z).distance_to(cc) else 1
-		frames.append([p, right, i >= visible.x and i <= visible.y and ground <= DECK_H + 2.5, wall, ground])
+		frames.append([p, right, i >= visible.x and i <= visible.y and ground <= DECK_H + 2.5, wall, ground, 1.0])
+	_taper_screens(frames)
 	var colors: Array[Color] = [C_CONCRETE, C_ASPHALT, C_PANEL, C_PANEL_TOP, C_STEEL, C_WHITE, C_YELLOW]
 	var screen: Array = _screen_outline()
 	var next_lamp: float = 12.0
@@ -836,18 +1019,19 @@ func _extrude_deck(pts: PackedVector3Array, visible: Vector2i) -> void:
 			for x: float in [-0.7, 0.58]:
 				chunk.outline(f0, f1, [[x + 0.12, 0.056, 6], [x, 0.056, 6]], 0.0, DECK_H, colors)
 			if f0[3] != 0 and f1[3] == f0[3]:
-				chunk.outline(f0, f1, screen, f0[3] * 6.38, DECK_H, colors)
+				chunk.outline(f0, f1, screen, f0[3] * 6.38, DECK_H, colors, f0[5], f1[5])
 			for s: int in [-1, 1]:             # poręcz na barierze (tam, gdzie nie ma ekranu)
-				if f0[3] != s and f1[3] != s:
+				if f0[3] != s or f1[3] != s:
 					chunk.prism(f0, f1, s * 6.38 - 0.03, s * 6.38 + 0.03, DECK_H + 1.26, DECK_H + 1.32, C_STEEL)
 			var seg: Vector3 = (f1[0] as Vector3) - (f0[0] as Vector3)
 			if i % 4 == 0:
 				for lane: float in [-3.1, 3.1]:
 					var mid: Vector3 = (f0[0] as Vector3).lerp(f1[0], 0.5) + (f0[1] as Vector3) * lane + Vector3(0, DECK_H + 0.07, 0)
 					gen._merge_box(Transform3D(Basis.looking_at(seg.normalized(), Vector3.UP), mid), Vector3(0.15, 0.02, 2.2), C_WHITE, false)
-			if f0[3] != 0 and i % 5 == 0:
-				var post: Vector3 = (f0[0] as Vector3) + (f0[1] as Vector3) * (f0[3] * 6.38) + Vector3(0, DECK_H + 2.6, 0)
-				gen._merge_box(Transform3D(Basis.looking_at(seg.normalized(), Vector3.UP), post), Vector3(0.28, 3.5, 0.2), C_STEEL)
+			if f0[3] != 0 and i % 5 == 0 and f0[5] > 0.15:
+				var tall: float = 0.25 + 3.25 * float(f0[5])
+				var post: Vector3 = (f0[0] as Vector3) + (f0[1] as Vector3) * (f0[3] * 6.38) + Vector3(0, DECK_H + 0.85 + tall * 0.5, 0)
+				gen._merge_box(Transform3D(Basis.looking_at(seg.normalized(), Vector3.UP), post), Vector3(0.28, tall, 0.2), C_STEEL)
 			if i % 2 == 0:
 				for s: int in [-1, 1]:
 					if f0[3] != s:
@@ -858,7 +1042,7 @@ func _extrude_deck(pts: PackedVector3Array, visible: Vector2i) -> void:
 				gen._add(CityDecorCatalog.path("lampa_estakada"), Transform3D(Basis.looking_at(seg.normalized(), Vector3.UP), (f0[0] as Vector3) + Vector3(0, DECK_H + 0.9, 0)))
 			var under: int = gen._type.get(_module_at(f0[0]), WorldGenerator.BOUNDARY)
 			if travelled >= next_pillar and float(f0[4]) < DECK_H - 2.0 and under == WorldGenerator.BOUNDARY \
-					and not (_occ_at(Vector2(f0[0].x, f0[0].z)) & OCC_TRACK):
+					and not (_occ_at(Vector2(f0[0].x, f0[0].z)) & OCC_TRACK) and not _in_river(f0[0]):
 				next_pillar = travelled + 15.0
 				gen._add(CityDecorCatalog.path("filar"), Transform3D(Basis.looking_at(seg.normalized(), Vector3.UP), Vector3(f0[0].x, DECK_H - 1.5, f0[0].z)))
 		travelled += (f0[0] as Vector3).distance_to(f1[0])
@@ -866,6 +1050,10 @@ func _extrude_deck(pts: PackedVector3Array, visible: Vector2i) -> void:
 			var near: bool = rect.grow(40.0).has_point(Vector2(f1[0].x, f1[0].z))
 			chunk.flush(gen, near)
 			chunk = _Extruder.new()
+
+
+func _in_river(p: Vector3) -> bool:
+	return gen.river != null and absf(gen.river.local(Vector2(p.x, p.z)).x) < CityRiver.BED_HALF + 5.0
 
 
 ## Zbiera prostopadłościany wyciągnięte między kolejnymi przekrojami trasy w jedną siatkę.
@@ -889,8 +1077,8 @@ class _Extruder:
 		_quad(c.call(p0, r0, x1, y0), c.call(p0, r0, x1, y1), c.call(p1, r1, x1, y1), c.call(p1, r1, x1, y0), r0, r1, col)
 		_quad(c.call(p0, r0, x0, y0), c.call(p0, r0, x0, y1), c.call(p1, r1, x0, y1), c.call(p1, r1, x0, y0), -r0, -r1, col)
 
-	## Obrys [x, y, kolor] wyciągnięty od przekroju f0 do f1 (bez denek), przesunięty o `dx`.
-	func outline(f0: Array, f1: Array, pts: Array, dx: float, y0: float, colors: Array[Color]) -> void:
+	## Obrys [x, y, kolor] wyciągnięty od przekroju f0 do f1 (bez denek), przesunięty o `dx`; k0 i k1 obniżają to, co wystaje nad 1 m.
+	func outline(f0: Array, f1: Array, pts: Array, dx: float, y0: float, colors: Array[Color], k0: float = 1.0, k1: float = 1.0) -> void:
 		var p0 := Vector3(f0[0].x, y0, f0[0].z)
 		var p1 := Vector3(f1[0].x, y0, f1[0].z)
 		var r0: Vector3 = f0[1]
@@ -899,7 +1087,8 @@ class _Extruder:
 			var a := Vector2(float(pts[k][0]) + dx, pts[k][1])
 			var b := Vector2(float(pts[k + 1][0]) + dx, pts[k + 1][1])
 			var n := Vector2(b.y - a.y, a.x - b.x).normalized()
-			_quad(p0 + r0 * a.x + Vector3.UP * a.y, p0 + r0 * b.x + Vector3.UP * b.y, p1 + r1 * b.x + Vector3.UP * b.y, p1 + r1 * a.x + Vector3.UP * a.y,
+			var h := func(y: float, k: float) -> Vector3: return Vector3.UP * (y if k >= 1.0 or y <= 1.0 else 1.0 + (y - 1.0) * k)
+			_quad(p0 + r0 * a.x + h.call(a.y, k0), p0 + r0 * b.x + h.call(b.y, k0), p1 + r1 * b.x + h.call(b.y, k1), p1 + r1 * a.x + h.call(a.y, k1),
 					r0 * n.x + Vector3.UP * n.y, r1 * n.x + Vector3.UP * n.y, colors[pts[k][2]])
 
 	func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n0: Vector3, n1: Vector3, col: Color) -> void:
@@ -1007,7 +1196,7 @@ func _backyard(m: Vector2i, o: int) -> void:
 		return
 	var at := func(x: float, z: float) -> Vector3:
 		var p: Vector3 = edge + side * x + out * z
-		return Vector3(p.x, maxf(_height(Vector2(p.x, p.z)), 0.0), p.z)
+		return Vector3(p.x, _surface(Vector2(p.x, p.z)), p.z)
 	_occ_mark(Vector2(mid.x, mid.z), depth * 0.5 + 1.0, OCC_YARD)
 	_fence_line(at.call(half, 0.2), at.call(half, depth))
 	var prev: Vector2i = m - Vector2i(roundi(side.x), roundi(side.z))
@@ -1077,7 +1266,7 @@ func _track_houses(edge: Vector3, out: Vector3, side: Vector3) -> void:
 		var hs: Array[float] = []
 		for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2.ZERO]:
 			var q: Vector3 = place + side * c.x * (size.z * 0.5 + 1.0) + out * c.y * (size.x * 0.5 + 1.0)
-			hs.append(_height(Vector2(q.x, q.z)))
+			hs.append(_surface(Vector2(q.x, q.z)))
 		var lo: float = hs.min()
 		var hi: float = hs.max()
 		if hi - lo < 2.8 and lo > WATER_Y + 1.0 and _occ_free(spot, r, OCC_DECK | OCC_YARD):
@@ -1095,7 +1284,7 @@ func _track_houses(edge: Vector3, out: Vector3, side: Vector3) -> void:
 			var door_z: float = openings[0][3] if not openings.is_empty() else box.position.z
 			var door: Vector3 = pos + basis * Vector3(door_x, 0, door_z)
 			var road: Vector3 = place + facing * (size.z * 0.5 + 2.4) + out * (door - place).dot(out)
-			road.y = _height(Vector2(road.x, road.z))
+			road.y = _surface(Vector2(road.x, road.z))
 			door.y = y
 			var seg: Vector3 = door - road
 			if seg.length() > 0.5:
@@ -1103,7 +1292,7 @@ func _track_houses(edge: Vector3, out: Vector3, side: Vector3) -> void:
 						Vector3(1.3, 0.08, seg.length() + 0.4), Color(0.58, 0.52, 0.44), false)
 			if _rng.randf() < 0.6:
 				var tp: Vector3 = place + out * (size.x * 0.5 + 1.8) * (1 if _rng.randf() < 0.5 else -1) + side * side_sign * _rng.randf_range(-1.0, 2.0)
-				tp.y = _height(Vector2(tp.x, tp.z)) - 0.15
+				tp.y = _surface(Vector2(tp.x, tp.z)) - 0.15
 				gen._add(CityDecorCatalog.path(CityDecor.TREES[_rng.randi_range(0, CityDecor.TREES.size() - 1)]),
 						Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.75, 1.1)), tp))
 		else:
@@ -1191,16 +1380,19 @@ func _with_sea(w: Vector3, sea: float) -> Vector3:
 func _height(p: Vector2) -> float:
 	var d: float = _out_dist(p)
 	if d <= 0.0:
-		return -0.3 if gen.river == null else gen.river.outside(p, -0.3)
+		return RIM_Y if gen.river == null else gen.river.outside(p, RIM_Y)
 	var w: Vector3 = _weights(p)
 	var n1: float = _noise.get_noise_2dv(p)
 	var n2: float = _noise.get_noise_2d(p.x * 2.7 + 311.0, p.y * 2.7 - 97.0)
-	var hills: float = smoothstep(3.0, 140.0, d) * (26.0 + 20.0 * n1) + smoothstep(140.0, 620.0, d) * (34.0 + 22.0 * n2) \
+	var hills: float = smoothstep(3.0, 140.0, d) * (26.0 + 20.0 * n1) + smoothstep(140.0, 620.0, d) * (34.0 + 26.0 * _ridge.get_noise_2dv(p)) \
 			+ n2 * 2.0 * smoothstep(3.0, 40.0, d)
 	var port: float = SEABED - smoothstep(20.0, 400.0, d) * 6.0  # otwarte morze, coraz głębiej
 	var hwy: float = smoothstep(70.0, 460.0, d) * (26.0 + 16.0 * n1)
-	# Pasmo gór na horyzoncie zamyka widok (kraniec terenu ginie za grzbietem we mgle).
-	var ridge: float = smoothstep(750.0, 1350.0, d) * (95.0 + 45.0 * n2)
+	# Dwa pasma gór zamykają widok, dalsze wyższe i bledsze we mgle (kraniec terenu ginie za nim).
+	var ridge: float = 0.0
+	if d > 560.0:
+		ridge = smoothstep(560.0, 830.0, d) * (1.0 - smoothstep(830.0, 1060.0, d)) * maxf(0.0, 62.0 + 95.0 * _ridge.get_noise_2d(p.x * 1.2 + 700.0, p.y * 1.2)) \
+				+ smoothstep(960.0, 1360.0, d) * (165.0 + 150.0 * _ridge.get_noise_2d(p.x - 900.0, p.y + 400.0))
 	var h: float = w.x * port + w.y * hwy + w.z * hills + ridge * (1.0 - w.x)
 	if w.x > 0.03:   # przy morzu stok łagodnieje w plażę
 		var over: float = h - WATER_Y
@@ -1255,38 +1447,84 @@ func _axis(lo: float, hi: float) -> PackedFloat32Array:
 	return out
 
 
+## Wysokości i kolory siatki terenu - liczone raz, przed budową. Wszystko, co stoi za miastem, bierze wysokość stąd
+## (_surface), a nie z wzoru: siatka jest rzadsza, więc rzeczy tonęły w niej albo wisiały.
+func _plan_ground() -> void:
+	_gx = _axis(rect.position.x, rect.end.x)
+	_gz = _axis(rect.position.y, rect.end.y)
+	var nx: int = _gx.size()
+	var nz: int = _gz.size()
+	_gh.resize(nx * nz)
+	_gc.resize(nx * nz)
+	for j in nz:
+		for i in nx:
+			_gh[j * nx + i] = _height(Vector2(_gx[i], _gz[j]))
+	for j in nz:
+		for i in nx:
+			var h: float = _gh[j * nx + i]
+			var n: Vector3 = _grid_normal(i, j)
+			var p := Vector2(_gx[i], _gz[j])
+			_gc[j * nx + i] = _terrain_color(h, 1.0 - n.y + absf(n.x / n.y) * 0.5, p, _weights(p).x if h < WATER_Y + 1.15 else 0.0)
+	_ground_mat = ShaderMaterial.new()
+	_ground_mat.shader = load("res://shaders/edge_ground.gdshader")
+	_ground_mat.set_shader_parameter("noise_map", CityGrass.NOISE)
+
+
+func _grid_normal(i: int, j: int) -> Vector3:
+	var nx: int = _gx.size()
+	var i0: int = maxi(i - 1, 0)
+	var i1: int = mini(i + 1, nx - 1)
+	var j0: int = maxi(j - 1, 0)
+	var j1: int = mini(j + 1, _gz.size() - 1)
+	return Vector3(-(_gh[j * nx + i1] - _gh[j * nx + i0]) / maxf(_gx[i1] - _gx[i0], 0.01), 1.0,
+			-(_gh[j1 * nx + i] - _gh[j0 * nx + i]) / maxf(_gz[j1] - _gz[j0], 0.01)).normalized()
+
+
+## Oczko siatki z punktem: [indeks lewego górnego wierzchołka, ułamek w X, ułamek w Z].
+func _cell(p: Vector2) -> Array:
+	var i: int = clampi(_gx.bsearch(p.x, false) - 1, 0, _gx.size() - 2)
+	var j: int = clampi(_gz.bsearch(p.y, false) - 1, 0, _gz.size() - 2)
+	return [j * _gx.size() + i, clampf((p.x - _gx[i]) / (_gx[i + 1] - _gx[i]), 0.0, 1.0), clampf((p.y - _gz[j]) / (_gz[j + 1] - _gz[j]), 0.0, 1.0)]
+
+
+## Wysokość narysowanego terenu (ten sam podział oczka na trójkąty co w siatce); w mieście 0.
+func _surface(p: Vector2) -> float:
+	if rect.has_point(p):
+		return 0.0
+	var c: Array = _cell(p)
+	var a: float = _gh[c[0]]
+	var e: float = _gh[int(c[0]) + _gx.size() + 1]
+	if c[1] >= c[2]:
+		var b: float = _gh[int(c[0]) + 1]
+		return a + float(c[1]) * (b - a) + float(c[2]) * (e - b)
+	var d: float = _gh[int(c[0]) + _gx.size()]
+	return a + float(c[2]) * (d - a) + float(c[1]) * (e - d)
+
+
+func _surface_normal(p: Vector2) -> Vector3:
+	return Vector3(_surface(p - Vector2(0.6, 0)) - _surface(p + Vector2(0.6, 0)), 1.2, _surface(p - Vector2(0, 0.6)) - _surface(p + Vector2(0, 0.6))).normalized()
+
+
+func _ground_color(p: Vector2) -> Color:
+	var c: Array = _cell(p)
+	var k: int = c[0]
+	return _gc[k].lerp(_gc[k + 1], c[1]).lerp(_gc[k + _gx.size()].lerp(_gc[k + _gx.size() + 1], c[1]), c[2])
+
+
 ## Jedna siatka terenu dookoła miasta (bez środka), wierzchołki z kolorami, bez kolizji.
 func _build_terrain() -> void:
-	var xs: PackedFloat32Array = _axis(rect.position.x, rect.end.x)
-	var zs: PackedFloat32Array = _axis(rect.position.y, rect.end.y)
+	var xs: PackedFloat32Array = _gx
+	var zs: PackedFloat32Array = _gz
 	var nx: int = xs.size()
 	var nz: int = zs.size()
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
-	var cols := PackedColorArray()
 	verts.resize(nx * nz)
 	norms.resize(nx * nz)
-	cols.resize(nx * nz)
-	var heights := PackedFloat32Array()
-	heights.resize(nx * nz)
 	for j in nz:
 		for i in nx:
-			heights[j * nx + i] = _height(Vector2(xs[i], zs[j]))
-	for j in nz:
-		for i in nx:
-			var k: int = j * nx + i
-			var h: float = heights[k]
-			var hx0: float = heights[j * nx + maxi(i - 1, 0)]
-			var hx1: float = heights[j * nx + mini(i + 1, nx - 1)]
-			var hz0: float = heights[maxi(j - 1, 0) * nx + i]
-			var hz1: float = heights[mini(j + 1, nz - 1) * nx + i]
-			var dx: float = maxf(xs[mini(i + 1, nx - 1)] - xs[maxi(i - 1, 0)], 0.01)
-			var dz: float = maxf(zs[mini(j + 1, nz - 1)] - zs[maxi(j - 1, 0)], 0.01)
-			var n := Vector3(-(hx1 - hx0) / dx, 1.0, -(hz1 - hz0) / dz).normalized()
-			verts[k] = Vector3(xs[i], h, zs[j])
-			norms[k] = n
-			var p2 := Vector2(xs[i], zs[j])
-			cols[k] = _terrain_color(h, 1.0 - n.y + absf((hx1 - hx0) / dx) * 0.5, p2, _weights(p2).x if h < WATER_Y + 1.15 else 0.0)
+			verts[j * nx + i] = Vector3(xs[i], _gh[j * nx + i], zs[j])
+			norms[j * nx + i] = _grid_normal(i, j)
 	var idx := PackedInt32Array()
 	for j in nz - 1:
 		for i in nx - 1:
@@ -1303,14 +1541,11 @@ func _build_terrain() -> void:
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = norms
-	arrays[Mesh.ARRAY_COLOR] = cols
+	arrays[Mesh.ARRAY_COLOR] = _gc
 	arrays[Mesh.ARRAY_INDEX] = idx
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/edge_ground.gdshader")
-	mat.set_shader_parameter("noise_map", CityGrass.NOISE)
-	mesh.surface_set_material(0, mat)
+	mesh.surface_set_material(0, _ground_mat)
 	var mi := MeshInstance3D.new()
 	mi.name = "Terrain"
 	mi.mesh = mesh
@@ -1370,7 +1605,7 @@ func _build_forest() -> void:
 			var d: float = _out_dist(p)
 			var in_near: bool = near.has_point(p)
 			if d > 5.0 and (in_near or (int(x / step) % 2 == 0 and int(z / step) % 2 == 0)) and _occ_at(p) == 0:
-				var h: float = _height(p)
+				var h: float = _surface(p)
 				var dens: float = _forest_density(p, h)
 				if in_near:
 					if h > WATER_Y + 0.15 and h < WATER_Y + 2.0 and _weights(p).x > 0.05:
@@ -1386,7 +1621,7 @@ func _build_forest() -> void:
 						var q: Vector2 = p + Vector2(_rng.randf_range(-3.6, 3.6), _rng.randf_range(-3.6, 3.6))
 						if _out_dist(q) > 4.0 and _occ_at(q) == 0:
 							gen._add(CityDecorCatalog.path(CityDecor.BUSHES[_rng.randi_range(0, 4)] if k == 0 and _rng.randf() < 0.5 else (["laka", "trawa_b", "trawa_a"][k] as String)),
-									Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.8, 1.5)), Vector3(q.x, _height(q) - 0.06, q.y)))
+									Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.8, 1.5)), Vector3(q.x, _surface(q) - 0.06, q.y)))
 				if not in_near and _rng.randf() < dens:
 					var key := Vector2i(floori(p.x / 150.0), floori(p.y / 150.0))
 					var kind: int = 0 if _rng.randf() < 0.6 else 1
@@ -1427,7 +1662,7 @@ func _beach_thing(p: Vector2, h: float) -> void:
 	var turn: float = _rng.randf() * TAU
 	var put := func(name: String, o: Vector3, yaw: float, s: float) -> void:
 		var q: Vector3 = at + o
-		q.y = _height(Vector2(q.x, q.z)) - 0.04
+		q.y = _surface(Vector2(q.x, q.z)) - 0.04
 		gen._add(CityDecorCatalog.path(name), Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s), q))
 	if h < WATER_Y + 0.7:
 		if roll < 0.22:

@@ -217,6 +217,8 @@ func _apply_fps() -> void:
 const QUALITY_NAMES: Array[String] = ["Automatyczna", "Niska", "Średnia", "Wysoka"]
 var quality: int = 0
 var _auto_quality: int = 3
+## Raz obniżona jakość automatyczna zostaje na stałe. Po dużym przyspieszeniu gry ten numer rośnie i każdy zaczyna znów od wysokiej.
+const AUTO_QUALITY_REV: int = 1
 
 
 func quality_level() -> int:
@@ -466,6 +468,7 @@ func _save() -> void:
 	cfg.set_value("video", "max_fps", max_fps)
 	cfg.set_value("video", "quality", quality)
 	cfg.set_value("video", "auto_quality", _auto_quality)
+	cfg.set_value("video", "auto_quality_rev", AUTO_QUALITY_REV)
 	cfg.set_value("game", "traffic_level", traffic_level)
 	cfg.set_value("player", "look", look)
 	cfg.set_value("player", "save_slot", save_slot)
@@ -490,7 +493,7 @@ func _load() -> void:
 	for entry: Array in SOUND_GROUPS:
 		group_volume[entry[0]] = clampf(float(cfg.get_value("audio", "volume_" + entry[0], 1.0)), 0.0, 1.0)
 	quality = clampi(int(cfg.get_value("video", "quality", 0)), 0, QUALITY_NAMES.size() - 1)
-	_auto_quality = clampi(int(cfg.get_value("video", "auto_quality", 3)), 1, 3)
+	_auto_quality = clampi(int(cfg.get_value("video", "auto_quality", 3)), 1, 3) if int(cfg.get_value("video", "auto_quality_rev", 0)) >= AUTO_QUALITY_REV else 3
 	var fps: int = int(cfg.get_value("video", "max_fps", 60))
 	max_fps = fps if fps in FPS_OPTIONS else 60
 	traffic_level = clampi(int(cfg.get_value("game", "traffic_level", 2)), 0, TRAFFIC_OPTIONS.size() - 1)

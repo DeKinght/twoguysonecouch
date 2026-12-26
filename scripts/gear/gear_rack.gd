@@ -11,7 +11,7 @@ const HOOKS_Y: Array[float] = [0.68, 1.33]
 ## Na wystawie mniejsze niż naprawdę, bo inaczej nie wchodzą między półki.
 const SHRINK: Dictionary = {"golf": 0.47, "magnetofon": 0.8, "suchy_lod": 0.9}
 ## Drobiazgi, które można powiesić na haku.
-const HANG: Array[String] = ["tasma", "rekawice", "pasy", "megafon", "kask", "pistolet", "aparat", "hak", "kaczka", "petarda", "poduszka"]
+const HANG: Array[String] = ["tasma", "rekawice", "pasy", "megafon", "kask", "pistolet", "aparat", "hak", "kaczka", "petarda", "poduszka", "wytrych"]
 ## Duże: na podłogę albo na ścianę (i jak je obrócić, żeby stały).
 const ON_FLOOR: Dictionary = {"kanapa": Vector3.ZERO, "winda": Vector3.ZERO, "wozek": Vector3.ZERO}
 const ON_WALL: Dictionary = {"trampolina": Vector3(PI / 2, 0, 0), "rampa": Vector3.ZERO, "deska": Vector3(PI / 2, 0, 0)}
@@ -242,6 +242,21 @@ func _lay_out() -> void:
 		peg.position.y = b.size.y - (0.16 if id == "trampolina" else 0.02)
 		_place(on, id, Vector3(0, 0, b.size.z * 0.5 + 0.05))
 		_tag(on, id, Vector3(0, -0.1, 0.03), 1.4)
+	_merge_shadows()
+
+
+## Setki drobnych powierzchni na półkach rzucają cień prostymi bryłami: jedna na sztukę towaru (znika razem z nią, gdy ktoś
+## ją kupi), a kartony i metki wspólnie.
+func _merge_shadows() -> void:
+	var by_root: Dictionary = {_goods: [] as Array[MeshInstance3D]}
+	for node: Node in _goods.find_children("*", "MeshInstance3D", true, false):
+		var up: Node = node
+		while up != _goods and not up is Slot:
+			up = up.get_parent()
+		if not by_root.has(up):
+			by_root[up] = [] as Array[MeshInstance3D]
+		by_root[up].append(node as MeshInstance3D)
+	RenderTuning.merge_shadows(by_root, 0.1)
 
 
 ## Gdzie stoi towar (host sprawdza, czy kupujący jest przy nim).

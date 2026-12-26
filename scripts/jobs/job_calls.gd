@@ -383,7 +383,7 @@ func _doing(id: String) -> bool:
 
 func _van() -> Van:
 	for node: Node in get_tree().get_nodes_in_group("vehicles"):
-		if node is Van and not node is Forklift:
+		if node is Van and (node as Van).is_company_van():
 			return node as Van
 	return null
 

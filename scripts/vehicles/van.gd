@@ -123,6 +123,13 @@ var net_sync: MultiplayerSynchronizer
 var cargo_zone: Area3D
 ## Połowa szerokości i długości (do omijania przez ruch uliczny).
 var obstacle_half: Vector2 = Vector2(1.3, 2.75)
+## Gdzie są koła i dokąd sięga nos [m, układ auta]. Skradzione auta (StolenCar) mają swoje.
+var wheel_radius: float = WHEEL_RADIUS_U * S
+var axle_front: float = AXLE_F_U * S
+var axle_rear: float = AXLE_R_U * S
+var half_track: float = TRACK_U * S
+var nose: float = 1.62 * S
+var cam_scale: float = 1.0               ## jak daleko stoi kamera zza auta (1 = jak za busem)
 
 var _door: AnimatableBody3D
 ## Tylna ściana paki przy zamkniętej klapie: kształt samego auta, więc jedzie dokładnie z nim. Przy otwartej
@@ -339,12 +346,27 @@ func _settle_wheels(delta: float) -> void:
 		var w: VehicleWheel3D = _wheels[i]
 		var lift: float = 0.0
 		if w.is_in_contact():
-			lift = clampf(WHEEL_RADIUS_U * S - (w.global_position - w.get_contact_point()).dot(up), 0.0, WHEEL_SINK_MAX)
+			lift = clampf(_radius_of(i) - (w.global_position - w.get_contact_point()).dot(up), 0.0, WHEEL_SINK_MAX)
 		_wheel_lift[i] = lerpf(_wheel_lift[i], lift, 1.0 - exp(-20.0 * delta))
 		_wheel_meshes[i].global_position = w.global_position + up * _wheel_lift[i]
 
 
+func _radius_of(_wheel: int) -> float:
+	return wheel_radius
+
+
 # --- API dla graczy ---------------------------------------------------------------
+
+## Firmowy bus (jedyny z paką, zleceniami i warsztatem). Wózek widłowy i skradzione auta - nie.
+func is_company_van() -> bool:
+	return true
+
+
+## Kolor odłamków przy dzwonie.
+func paint_color() -> Color:
+	var paint: Color = Company.van_params().get("cab_color", Color(0, 0, 0, 0))
+	return paint if paint.a > 0.5 else Color(0.8, 0.78, 0.74)
+
 
 ## Miejsce danego gracza albo -1.
 func seat_of(peer_id: int) -> int:
@@ -660,7 +682,7 @@ func _server_drive(delta: float) -> void:
 ## i prowadzenie z warsztatu) - wysoki van przy pełnej prędkości inaczej się kładzie.
 func _corner_steer(speed: float) -> float:
 	var accel: float = CORNER_ACCEL * high_speed_steer / 0.14 * tire_grip / 2.6
-	return atan((AXLE_F_U - AXLE_R_U) * S * accel / maxf(speed * speed, 1.0))
+	return atan((axle_front - axle_rear) * accel / maxf(speed * speed, 1.0))
 
 
 ## Jazda bokiem: ręczny blokuje tylne koła i zabiera im przyczepność boczną, więc ze skrętem tył
@@ -931,7 +953,7 @@ func _server_track_awards(delta: float) -> void:
 # --- Wygląd u klientów -------------------------------------------------------------
 
 func _client_wheel_visuals(delta: float) -> void:
-	_wheel_spin += net_speed / (WHEEL_RADIUS_U * S) * delta
+	_wheel_spin += net_speed / wheel_radius * delta
 	for i in _wheel_meshes.size():
 		var steer: float = net_steer if _wheel_front[i] else 0.0
 		_wheel_meshes[i].rotation = Vector3(_wheel_spin, steer, 0.0)
@@ -1126,11 +1148,13 @@ func _server_skid(delta: float) -> void:
 	_surface_wait -= delta
 	if _surface_wait <= 0.0:
 		_surface_wait = 0.2
-		var exclude: Array[RID] = [get_rid(), _door.get_rid()]
+		var exclude: Array[RID] = [get_rid()]
+		if _door != null:
+			exclude.append(_door.get_rid())
 		_on_loose = Surfaces.under(get_world_3d().direct_space_state, global_position + Vector3.UP * 0.1, exclude) == Surfaces.GRASS
 	var forward: float = absf(linear_velocity.dot(global_basis.z))
 	# Boczna prędkość osi względem kierunku, w którym toczą się jej koła.
-	var rear: Vector3 = linear_velocity + angular_velocity.cross(global_basis.z * AXLE_R_U * S)
+	var rear: Vector3 = linear_velocity + angular_velocity.cross(global_basis.z * axle_rear)
 	var slide: float = absf(rear.dot(global_basis.x))
 	# Zakręt na granicy: przeciążenie boczne względem tego, na ile pozwalają opony.
 	var limit: float = CORNER_ACCEL * high_speed_steer / 0.14 * tire_grip / 2.6
@@ -1187,10 +1211,14 @@ func _send_impact(crash: bool, strength: float) -> void:
 
 @rpc("authority", "call_local", "unreliable")
 func _rpc_impact(crash: bool, strength: float) -> void:
-	if sound != null:
-		sound.impact(crash, strength)
+	_impact_sound(crash, strength)
 	if fx != null:
 		fx.impact(crash, strength)
+
+
+func _impact_sound(crash: bool, strength: float) -> void:
+	if sound != null:
+		sound.impact(crash, strength)
 
 
 func _build_zones() -> void:

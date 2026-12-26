@@ -272,7 +272,7 @@ def paint(path, res=1024, wob=None):
         bpy.ops.object.bake(type=kind, margin=5, use_clear=True)
     os.makedirs(OUT, exist_ok=True)
     for im, f in ((col, f"{name}.jpg"), (nrm, f"{name}_n.jpg")):
-        a = np.empty(res * res * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(res, res, 4)[::-1, :, :3]; a = a if f.endswith("_n.jpg") else np.clip(a.mean(2, keepdims=True) + (a - a.mean(2, keepdims=True)) * 1.12, 0, 1); Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype("u1")).save(os.path.join(OUT, f), quality=90, subsampling=1 if not f.endswith("_n.jpg") else 0); imports(os.path.join(OUT, f), f.endswith("_n.jpg"))
+        a = np.empty(res * res * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(res, res, 4)[::-1, :, :3]; a = a if f.endswith("_n.jpg") else np.clip(a.mean(2, keepdims=True) + (a - a.mean(2, keepdims=True)) * 1.12, 0, 1); Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype("u1")).save(os.path.join(OUT, f), quality=90, subsampling=1 if not f.endswith("_n.jpg") else 0, optimize=True, progressive=True); imports(os.path.join(OUT, f), f.endswith("_n.jpg"))
     rough = np.array([m["pbrMetallicRoughness"].get("roughnessFactor", .8) for m in mats]); out = []
     for ni, ob, off in obs:
         me = ob.data; me.calc_loop_triangles(); nl = len(me.loops); nt = len(me.loop_triangles); lt = np.empty(nt * 3, int); me.loop_triangles.foreach_get("loops", lt); mi = np.empty(nt, int); me.loop_triangles.foreach_get("material_index", mi); vi = np.empty(nl, int); me.loops.foreach_get("vertex_index", vi); co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", co); cn = np.empty(nl * 3); me.corner_normals.foreach_get("vector", cn); uu = np.empty(nl * 2); me.uv_layers["nowe"].uv.foreach_get("vector", uu)
