@@ -207,7 +207,7 @@ def cat_face(g, slot="bl_czarna", iris="zolty", muzzle="bl_biala", extra=""):
     K.skin(g, K.rings([(V(0, -.012, -.01), V(.035, 0, 0), V(0, 0, .035)), (V(0, .025, .008), V(.070, 0, 0), V(0, 0, .058)), (V(0, .062, .010), V(.080, 0, 0), V(0, 0, .064)), (V(0, .100, .004), V(.062, 0, 0), V(0, 0, .052)), (V(0, .122, 0), V(.028, 0, 0), V(0, 0, .025)), (V(0, .126, 0), V(.003, 0, 0), V(0, 0, .003))], 28, 4), slot, True)
     for s in (-1, 1):
         K.skin(g, [[V(s * (.048 + .026 * k * math.cos(t) + .012 * (1 - k)), .085 + h, .0 + .014 * k * math.sin(t)) for t in (TAU * j / 12 for j in range(12))] for h, k in ((0, 1), (.030, .72), (.058, .30), (.070, .03))], slot, True); K.skin(g, [[V(s * (.049 + .016 * k * u + .010 * (1 - k)), .098 + h, .015 - .012 * (1 - k)) for u in (-1, 0, 1)] for h, k in ((0, 1), (.022, .6), (.040, .05))], "bl_roz", False, V(s * .05, .1, -1))
-        eye(g, (s * .032, .068, .056), (s * .10, 0, 1), .0195, None or iris, "bl_biala"); g.ball(s * .016, .036, .070, .021, .016, .016, muzzle, 14, 9)
+        eye(g, (s * .032, .068, .056), (s * .10, 0, 1), .0195, None or iris, "bl_biala") if extra != "spi" else K.tube(g, [V(s * .014, .070, .068), V(s * .034, .061, .070), V(s * .054, .070, .056)], [.003, .005, .003], "czarny", 7, 4); g.ball(s * .016, .036, .070, .021, .016, .016, muzzle, 14, 9)
         for k in (-1, 0, 1):
             K.tube(g, [V(s * .024, .037 + k * .004, .080), V(s * .070, .040 + k * .012, .078), V(s * .112, .034 + k * .022, .058)], [.0013, .0011, .0004], "bl_biala", 4, 2)
         K.tube(g, [V(s * .014, .094, .062), V(s * .034, .099, .060), V(s * .054, .090, .048)], [.003, .0065, .002], slot if extra != "zly" else "czarny", 8, 3)
@@ -242,23 +242,25 @@ def plan_board(g, P):
 
 # --- krokodyl w wannie ---------------------------------------------------------------------------------------
 
-def tub(g, x, z, y):
-    """Wanna na lwich łapach pełna piany (środek zostaje wolny dla krokodyla), kran, szczotka, wiadro."""
-    n = 44; ring = lambda a, b, h: [V(x + a * math.copysign(abs(math.cos(t)) ** .82, math.cos(t)), y + h + (.035 * abs(math.cos(t)) ** 6 if h > .6 else 0), z + b * math.copysign(abs(math.sin(t)) ** .82, math.sin(t))) for t in (TAU * j / n for j in range(n))]; K.skin(g, [ring(*q) for q in ((.42, .20, .17), (.60, .32, .20), (.72, .40, .42), (.78, .44, .62), (.84, .49, .655), (.85, .50, .675), (.82, .475, .69), (.75, .41, .665), (.70, .37, .55))], "ceramika", True, V(x, y + .42, z)); K.lathe(g, V(x, y, z), [(0, .54), (.30, .54)], "woda", 30, 1); hexa(g, x - .66, x + .66, y + .53, y + .555, z - .33, z + .33, "@bl_blekit", .02)
+def tub(g, x, z, y, fill=""):
+    """Wanna na lwich łapach pełna piany (środek zostaje wolny dla krokodyla), kran, szczotka, wiadro. fill="welna": zamiast wody i piany kłębki, bez wiadra."""
+    n = 44; ring = lambda a, b, h: [V(x + a * math.copysign(abs(math.cos(t)) ** .82, math.cos(t)), y + h + (.035 * abs(math.cos(t)) ** 6 if h > .6 else 0), z + b * math.copysign(abs(math.sin(t)) ** .82, math.sin(t))) for t in (TAU * j / n for j in range(n))]; K.skin(g, [ring(*q) for q in ((.42, .20, .17), (.60, .32, .20), (.72, .40, .42), (.78, .44, .62), (.84, .49, .655), (.85, .50, .675), (.82, .475, .69), (.75, .41, .665), (.70, .37, .55))], "ceramika", True, V(x, y + .42, z)); wet = not fill; wet and K.lathe(g, V(x, y, z), [(0, .54), (.30, .54)], "woda", 30, 1); hexa(g, x - .66, x + .66, y + .53, y + .555, z - .33, z + .33, "@bl_blekit" if wet else "@tk_krem", .02)
     for a in (-1, 1):
         for b in (-1, 1):
             K.tube(g, [V(x + a * .50, y + .26, z + b * .24), V(x + a * .62, y + .16, z + b * .31), V(x + a * .56, y + .05, z + b * .32)], [.050, .042, .030], "zloto", 13, 5); [g.ball(x + a * .575 + a * .012 * k, y + .022, z + b * (.335 + .010 * abs(k)) + b * .012, .017, .022, .022, "zloto", 10, 7) for k in (-1.6, 0, 1.6)]
     r = random.Random(9)
-    for i in range(95):                                                    # piana: gęsta przy brzegach, rzadsza w środku
+    for i in range(95 if wet else 0):                                                    # piana: gęsta przy brzegach, rzadsza w środku
         t = r.uniform(0, TAU); q = r.uniform(.55, 1) if i > 22 else r.uniform(.75, 1); k = r.uniform(.035, .095); g.ball(x + .66 * q * math.cos(t), y + .60 + r.uniform(0, .05) + (.05 if q > .8 else 0), z + .34 * q * math.sin(t), k, k * .86, k, "bl_biala", 12, 8)
-    for i in range(9):
+    for i in range(9 if wet else 0):
         t = r.uniform(0, TAU); k = r.uniform(.03, .06); K.tube(g, [V(x + .84 * math.cos(t), y + .69, z + .49 * math.sin(t)), V(x + .87 * math.cos(t), y + .60, z + .52 * math.sin(t)), V(x + .86 * math.cos(t), y + .48 - k, z + .51 * math.sin(t))], [k * .7, k * .8, k * .4], "bl_biala", 10, 4)
     K.tube(g, [V(x - .10, y + .02, z + .60), V(x - .10, y + .82, z + .60), V(x - .10, y + .96, z + .52), V(x - .10, y + .90, z + .40)], .020, "zloto", 12, 5); [K.lathe(g, V(x - .10 + s * .10, y + .80, z + .58), [(.012, -.05), (.012, .0), (.034, .008), (.030, .030), (0, .036)], "zloto", 16, 2) for s in (-1, 1)]; K.tube(g, [V(x - .20, y + .80, z + .58), V(x, y + .80, z + .58)], .012, "zloto", 9, 1)
+    g.boxes += [("Wanna", x - .82, x + .82, y, y + .69, z - .47, z + .47), ("Kran", x - .16, x - .04, y, y + .9, z + .47, z + .64)]
+    if fill:
+        return
     bx = x - 1.02; K.lathe(g, V(bx, y, z + .22), [(0, 0), (.115, 0), (.145, .24), (.150, .25), (.142, .25), (.112, .02), (0, .02)], "bl_niebieska", 28, 1); K.lathe(g, V(bx, y, z + .22), [(0, .19), (.134, .19)], "woda", 24, 1); K.tube(g, [V(bx - .145, y + .23, z + .22), V(bx - .10, y + .36, z + .20), V(bx + .10, y + .36, z + .20), V(bx + .145, y + .23, z + .22)], .006, "stal", 7, 6)
     K.tube(g, [V(bx + .03, y + .08, z + .22), V(bx + .10, y + .46, z + .30)], .014, "drewno_jasne", 9, 1); hexa(g, bx + .06, bx + .15, y + .44, y + .60, z + .27, z + .33, "@drewno_jasne", .012)
     for i in range(24):
         a, b = i % 4, i // 4; K.tube(g, [V(bx + .078 + a * .020, y + .455 + b * .024, z + .27), V(bx + .076 + a * .021, y + .455 + b * .025, z + .235)], .006, "bl_biala", 5, 1)
-    g.boxes += [("Wanna", x - .82, x + .82, y, y + .69, z - .47, z + .47), ("Kran", x - .16, x - .04, y, y + .9, z + .47, z + .64)]
 
 
 def croc_head(g):
