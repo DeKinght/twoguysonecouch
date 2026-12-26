@@ -64,6 +64,8 @@ var _day_rate: Label
 var _help_panel: PanelContainer
 var _help_box: HBoxContainer
 var _help_idle: float = 0.0
+var _help_mode: String = ""          ## który zestaw skrótów widać (_mode)
+var _creative_told: bool = false
 
 var _damage_panel: PanelContainer
 var _total: Label
@@ -166,6 +168,11 @@ func _process(delta: float) -> void:
 	_refresh_day()
 	_day_bar.offset_top = _job_bar.offset_top
 	_help_idle += delta
+	if _mode() != _help_mode:
+		_refresh_help()
+	if Company.creative and not _creative_told and not Settings.input_blocked():
+		_creative_told = true
+		show_alert("Tryb kreatywny.   %s: lista mebli   2× %s: latanie" % [Settings.event_text("build"), Settings.event_text("jump")], "CartoonGreen")
 	_help_panel.visible = (get_parent() as Player) == null or (get_parent() as Player).vehicle == null  # w aucie ma swój pasek
 	var help_alpha: float = 1.0 if _help_idle < HELP_IDLE else HELP_DIM
 	var p := get_parent() as Player
@@ -303,6 +310,10 @@ func _refresh_prompt() -> void:
 	if work != null:
 		title = work.title()
 		extra = work.hint()
+	elif player != null and player.builder != null and player.builder.active():  # mebel z listy pod celownikiem
+		key = Settings.event_text("grab") if player.builder.fits else ""
+		title = player.builder.choice["name"]
+		extra = "postaw" if player.builder.fits else "tu się nie zmieści"
 	elif player != null and player.vehicle != null:
 		pass  # w pojeździe wszystko pokazuje HudVehicle (prędkościomierz + klawisze)
 	elif player != null and player.car_pick != null and player.car_pick.aimed != null:  # zaparkowane auto na celowniku
@@ -352,6 +363,8 @@ func _refresh_prompt() -> void:
 		var on_it: Node = _usable()
 		if on_it is GearItem or on_it is GearState or on_it is Storage:
 			extra = "[%s] %s" % [Settings.event_text("interact"), String(on_it.interact_text()).to_lower()]
+		if Company.creative and l.has_meta("furniture"):
+			extra = (extra + "   " if extra != "" else "") + "[%s]: usuń" % Settings.event_text("build_remove")
 	elif _usable() != null:
 		key = Settings.event_text("interact")
 		title = _usable().interact_text()
@@ -816,21 +829,42 @@ func _build_help() -> void:
 	_help_panel.add_child(_help_box)
 
 
+## Zestaw skrótów na pasku: "" = zwykły, w trybie kreatywnym "creative", w locie "fly", ze stawianym meblem "build".
+func _mode() -> String:
+	var p := get_parent() as Player
+	if p == null or not Company.creative:
+		return ""
+	if p.builder != null and p.builder.active():
+		return "build"
+	return "fly" if p.flying else "creative"
+
+
 func _refresh_help() -> void:
 	_help_idle = 0.0
+	_help_mode = _mode()
 	for c in _help_box.get_children():
 		c.queue_free()
 	var entries: Array = [
 		[["grab"], "złap"], [["rotate"], "obróć"], [["throw"], "rzuć"], [["interact"], "użyj"], [["pocket_1", "pocket_2"], "sprzęt"],
 		[["drop_gear"], "wyrzuć"], [["shove"], "popchnij"], [["flop"], "padnij"], [["emote"], "emotki"], [["notes"], "notes"], [[], "menu"],
 	]
+	match _help_mode:
+		"creative":
+			entries = [[["build"], "meble"], [["build_remove"], "usuń mebel"], [["jump", "jump"], "lataj"], [["grab"], "złap"], [["rotate"], "obróć"], [["throw"], "rzuć"],
+				[["interact"], "użyj"], [["pocket_1", "pocket_2"], "sprzęt"], [["emote"], "emotki"], [[], "menu"]]
+		"fly":
+			entries = [[["jump"], "w górę"], [["crouch"], "w dół"], [["sprint"], "szybciej"], [["jump", "jump"], "koniec lotu"], [["build"], "meble"], [["build_remove"], "usuń mebel"],
+				[["grab"], "złap"], [["interact"], "użyj"], [[], "menu"]]
+		"build":
+			entries = [[["grab"], "postaw"], [["kółko"], "obróć"], [["rotate"], "schowaj"], [["build"], "lista mebli"], [["build_remove"], "usuń mebel"]]
 	for i in entries.size():
 		if i > 0:
 			var gap := Control.new()
 			gap.custom_minimum_size.x = 7
 			_help_box.add_child(gap)
 		for action: String in entries[i][0]:
-			_help_box.add_child(_keycap(Settings.event_text(action), action))
+			var known: bool = InputMap.has_action(action)
+			_help_box.add_child(_keycap(Settings.event_text(action) if known else action, action if known else ""))
 		if (entries[i][0] as Array).is_empty():
 			_help_box.add_child(_keycap("Esc"))
 		var label := Label.new()

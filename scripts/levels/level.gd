@@ -18,6 +18,9 @@ func _ready() -> void:
 	var gear := GearWorld.new()  # sprzęt ekipy; stała nazwa = ta sama ścieżka RPC u wszystkich
 	gear.name = "Gear"
 	add_child(gear)
+	var build := BuildWorld.new()  # meble z listy w trybie kreatywnym
+	build.name = "Build"
+	add_child(build)
 
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		Ledger.reset()

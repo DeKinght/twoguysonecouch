@@ -125,7 +125,7 @@ func _show_creative(row: HBoxContainer) -> void:
 	if not info.is_empty():
 		head.add_child(_label(_when(info["time"]), 19, 600, FADED))
 		col.add_child(_label("Dzień %d   %d %s" % [info["day"], info["jobs"], _jobs_word(info["jobs"])], 22, 700, INK))
-	col.add_child(_label("Kasa bez dna, wszystko odblokowane.", 20, 600, FADED))
+	col.add_child(_label("Latanie, meble z listy i kasa bez dna.", 20, 600, FADED))
 	if not info.is_empty():
 		_add_bin(row)
 

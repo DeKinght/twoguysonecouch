@@ -37,6 +37,8 @@ const ACTIONS: Array = [
 	["emote", "Emotki (trzymaj - koło)"],
 	["phone", "Odbierz telefon służbowy"],
 	["torch", "Latarka"],
+	["build", "Lista mebli"],
+	["build_remove", "Usuń mebel (z listy, na który patrzysz)"],
 ]
 
 ## W aucie nie ma czym rzucać ani czego obracać, więc te akcje mogą mieć te same klawisze.

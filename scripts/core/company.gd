@@ -29,6 +29,7 @@ extends Node
 ##              nowa losowa dostawa po każdym zleceniu
 ##   kit      - kupiony sprzęt ekipy [{id, uses, tape?, xf?}] (spis robi GearWorld, xf = gdzie leży w Siedzibie)
 ##   creative - tryb kreatywny (osobny zapis CREATIVE): bez kredytu, konto bez dna, wszystkie części i cały sprzęt od ręki
+##   furniture - meble z listy, które stoją w Siedzibie w trybie kreatywnym [{kind, model, xf}] (spis robi BuildWorld)
 ##   extras   - ustawienia auta bez ceny, np. {"plate_text": "2GUY 1C"} (tekst tablicy), "wallpaper" (tapeta komputera)
 ## Kupno/montaż zgłasza stół warsztatowy (Workbench), który pilnuje, kto przy nim stoi.
 ## Spłatę kredytu i zakupy na darkwebie zgłasza komputer (request_* -> host); zakupy na darkwebie są
@@ -124,6 +125,7 @@ var shop: Dictionary = {}
 var shop_full: Dictionary = {}
 var shop_seed: int = 0                  ## gdzie co stoi w sklepie (GearRack losuje z tego miejsca, u wszystkich tak samo)
 var kit: Array = []
+var furniture: Array = []
 const WAR_LOG_MAX: int = 12
 
 
@@ -277,6 +279,13 @@ func _roll_shop() -> void:
 func server_set_kit(list: Array) -> void:
 	if multiplayer.is_server() and list != kit and not _closing_down:
 		kit = list
+		_save()
+
+
+## Meble trybu kreatywnego: sam zapis, bez rozsyłania (jak server_set_kit).
+func server_set_furniture(list: Array) -> void:
+	if multiplayer.is_server() and creative and not _closing_down:
+		furniture = list
 		_save()
 
 
@@ -1286,6 +1295,8 @@ func load_save() -> void:
 	shop_full = _known_gear(cfg.get_value("gear", "shop_full", {}) if ok else {})
 	shop_seed = int(cfg.get_value("gear", "shop_seed", 0)) if ok else 0
 	kit = (cfg.get_value("gear", "kit", []) if ok else []).filter(func(d: Dictionary) -> bool: return GearCatalog.ITEMS.has(d.get("id", "")))
+	furniture = (cfg.get_value("creative", "furniture", []) if ok and creative else []).filter(func(d: Variant) -> bool:
+		return d is Dictionary and d.get("xf") is Transform3D and FurnitureCatalog.has(d.get("kind"), d.get("model")))
 	if creative or shop_full.is_empty():
 		_roll_shop()
 	for id: String in GearCatalog.ALWAYS:      # zapis sprzed tej rzeczy
@@ -1345,4 +1356,6 @@ func _save() -> void:
 	cfg.set_value("gear", "shop_full", shop_full)
 	cfg.set_value("gear", "shop_seed", shop_seed)
 	cfg.set_value("gear", "kit", kit)
+	if creative:
+		cfg.set_value("creative", "furniture", furniture)
 	cfg.save(save_path)
