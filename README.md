@@ -53,6 +53,10 @@ A/D skręt, Spacja ręczny, V kamera (zza auta / znad maski), Shift nitro, E wys
   Impuls przewrócenia mocniej dostaje góra ciała, więc postać się przewraca, a nie sunie.
 - Kapsuła gracza idzie za miednicą. Kamera własnego gracza jest w głowie ragdolla (świat się kręci).
 - Wstawanie: bryły zamarzają, kości wracają do animacji w `getup_blend` (0,6 s), potem `getup_no_sprint` (0,8 s) bez sprintu.
+- **Gwiazdki i skowronki** (`scripts/player/dizzy_stars.gd`): 0,4 s po przewróceniu wokół głowy zaczyna krążyć pięć gwiazdek i słychać
+  ćwierkanie; znikają przy wstawaniu. Dokłada je `Ragdoll.start()`, więc mają je gracze, przechodnie, klient i konkurencja. Własna postać widzi je
+  przed oczami. Nic nie leci po sieci. Dźwięk: `assets/audio/player/dizzy_birds.wav` (generator `tools/audio/dizzy_birds.py`, suwak „Postacie”).
+  Sprawdzian: `godot --headless --path . --fixed-fps 60 res://tools/preview/dizzy_check.tscn` (klatki: z oknem i katalogiem po `--`).
 - Potknięcie (`Player.stumble()`): 0,55 s zachwiania - 30% sterowania, kopnięcie, przechył kamery, przedmiot
   zostaje w rękach. Samo nigdy nie przewraca. Dźwięk: `assets/audio/player/stumble*.wav`
   (bez pliku - stęknięcie z popchnięcia). Wszystkie progi w grupie „Chaos” (`player.gd`).
@@ -154,6 +158,9 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
 - Klaksony i nitro: `assets/audio/workshop/`. Miejsca (`net_seats`), klapę i nitro zmienia host. Paka (`cargo_zone`) to strefa
   załadunku zlecenia; szkody przedmiotów w pace, których nikt nie trzyma, idą na konto kierowcy.
   Potrącenie przy > 3 m/s przewraca gracza.
+- **Zamek klapy** (`Van.LATCH_*`, ulepszenie "Klapa"): sznurek puszcza od uderzenia powyżej 40 km/h i sam co 50-190 s jazdy (najpierw 2,2 s
+  grzechocze - kto zwolni poniżej 30 km/h, uratuje klapę), siłowniki tylko od uderzenia powyżej 40 km/h, hydraulika nigdy.
+  Test: `cargo_check.tscn` (`-- zamek0`, `zamek1`, `zamek2`).
 - Domykana klapa wpycha wystającą rzecz do środka, a duża rzecz leżąca na rampie działa jak katapulta i potrafi wywrócić busa.
   To celowe (śmieszne), nie naprawiać. Test: `tools/preview/cargo_check.tscn` (`-- jazda` albo `-- klapa`).
 
@@ -162,7 +169,13 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
   a w lobby host może jeszcze zmienić firmę. Skrót zapisu do karty: `Company.slot_info`.
 - Ekran wczytywania: `ui/loading_screen.gd` (start gry w `Net._load_level`, zlecenie w `hq_level.gd`). Póki stoi, gracze nie
   sterują postacią. Naklejki: `tools/preview/loading_art.tscn`, potem `tools/ui/wczytywanie.py`.
-- Ikona gry: `assets/ui/ikona.svg` (`tools/ui/ikony.py`), z niej `tools/ui/ikona_gry.py` robi `icon.png`, `icon.ico` i `assets/ui/start.png`.
+- Wygląd obu menu to rendery z Blendera (`tools/ui/menu_render.py [nazwa ...]` -> `assets/ui/menu/render`): kartony (`ui/menu_carton.gd`),
+  podkładka z klipsem (`ui/clipboard.gd`), przyciski i pola do barwienia (`ui/render_box.gd`, motyw `UITheme.paper_theme`) i przedmioty 3D.
+  Nowa pozycja w menu: wiersz w `CARTONS`, potem `python tools/ui/menu_render.py karton_<nazwa>`. Po nowym obrazku włącz mu mipmapy w imporcie.
+- Menu pod Esc: `ui/pause_menu.gd`, a stan zlecenia i ekipę obok przycisków pokazuje `ui/job_report.gd`. Ustawienia (zakładki) są wspólne: `ui/settings_panel.gd`.
+- Test obu menu: `menu_check -- <port>`, zdjęcia wszystkich stron: `menu_view -- <katalog> <tlo.png> [glowne|pauza]` z `--fixed-fps 60`.
+- Ikona gry (`icon.png`, `icon.ico`) to robotnik z modelu postaci: `menu_render.py ikona`. Ekran startowy: `tools/ui/ekran_startowy.py`
+  (jego kolor musi się zgadzać z `boot_splash/bg_color`, bo logo zjeżdża z niego prosto do menu).
 - Czy przy wejściach do domów nie ma stopni do przeskakiwania: `tools/preview/house_step_check.tscn`. Podjazd dodaje `door_ramp` w `tools/buildings/missions.py`.
 - Czy ładunek przeżywa jazdę: `godot --headless --path . --fixed-fps 60 res://tools/preview/cargo_check.tscn` (uruchom po zmianach w kolizjach auta albo rzeczy).
 - Czy przez każde drzwi w domach ze zleceń da się wejść: `tools/preview/house_door_check.tscn` (uruchom po zmianie mebli, okien albo drzwi).
@@ -170,7 +183,7 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
   (uruchom po zmianach w `net.gd`; czas ciszy, po którym gracz wypada, to `SILENCE_MIN` / `SILENCE_MAX`).
 - Dojście do towaru w sklepie sprawdza `tools/preview/shop_reach_check.tscn` (uruchom po przestawieniu mebli).
 
-- Pierwsze zlecenie nowej firmy prowadzi karteczka `ui/hud_guide.gd` (krok wynika ze stanu gry, po rozliczeniu znika).
+- Pierwsze zlecenie nowej firmy prowadzi kartka `ui/hud_guide.gd` w 7 krokach (krok wynika ze stanu gry, po rozliczeniu znika).
 - Modele z naszego generatora rysują się z obu stron (`scripts/core/two_sided.gd`), bo miejscami są wywrócone na lewą stronę.
   Dziury w modelach wykrywa `tools/preview/face_check.tscn` (potrzebuje okna).
 
@@ -296,8 +309,14 @@ W trakcie zlecenia do 3 razy dzwoni ktoś z fuchą. **T** odbiera (dowolny gracz
   z konkurencją (przegrany kosztuje), jazda bez dzwona. Host dzwoni tylko z tym, co da się w tej chwili zrobić (`JobCalls._prepare`).
 - **Nowa kwestia** = wiersz w `CallCatalog.OFFERS`. Nowy rodzaj: wpis w `KINDS`, warunek w `_prepare` i liczenie w `_track`.
 - Zarobek trafia do rozliczenia (`compute_result`, "calls"). Cel w mieście: `CallMarker` i różowa ikona na kompasie.
-- Portrety: `tools/ui/telefon.py`, dźwięki: `tools/audio/phone_sounds.py`. Testy: `call_check -- <port>` (sam),
+- Obudowa, szkło i portrety to rendery (`menu_render.py komorka komorka_szklo dzwoni_<kto>`, obsada w `CALLERS`), dźwięki: `tools/audio/phone_sounds.py`. Testy: `call_check -- <port>` (sam),
   `call_check -- <port> host|join` (dwa procesy), zdjęcia: `call_view -- <katalog> <port>`.
+- **Telefon ma zawsze ten sam kształt i wielkość** (`HudPhone.SIZE`). Zmienia się tylko ekran, a za długi tekst dostaje mniejszą
+  czcionkę (`_fit`). W trakcie fuchy pieszo wystaje do połowy, w aucie stoi nad prędkościomierzem. Drga krótko co 2,6 s.
+- **Notes ze zleceniem** (`ui/notebook.gd`) ma dwa wyglądy do wyboru w ustawieniach (`SKINS`): papierowy (render) i plastelinowy
+  (`assets/ui/notebook.png`, nie usuwać). Kolejny wygląd = wiersz w `SKINS` i nazwa w `Settings.NOTEBOOK_NAMES`.
+- **Kartki szefa** (`ui/boss_note.gd`): wspólny papier zakładów i przewodnika, z renderów (`menu_render.py notatka szef tasma flamaster`). Test wszystkich ekranów, kartek i kroków:
+  `hud_check -- <port>`, szybkie zdjęcia bez 3D: `hud_view -- <katalog> <tlo.png> [kartki|telefon]` z `--fixed-fps 60`.
 
 ## Dni, kredyt i bank (`scripts/core/company.gd`, `ui/computer/bank_app.gd`, `ui/loan_screen.gd`)
 Cel gry: spłacić 100 000 zł kredytu. Dzień kończy tylko sen: E przy łóżku w pokoju pracowniczym (`Bed`),
@@ -554,7 +573,11 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
 - **Teksty**: `scripts/traffic/ped_lines.gd` - `LINES[klucz]` ma kwestie wspólne (`"all"`), dla rodzaju (0-5) i dla charakteru;
   `{item}` to nazwa niesionej rzeczy, `{zl}` kwota. Nowa kwestia = dopisany wiersz.
 - Sieć: decyduje host (`host_tick`), reszta dostaje dymki, gesty i dźwięki przez RPC.
-- **Influencerka** (wariant `influ`) chodzi z telefonem i co jakiś czas przystaje na selfie (`selfie_phone.gd`).
+- `ped_walk_check.tscn`: przewróceni na różnych wysokościach terenu po wstaniu idą dalej (trasę liczymy w rzucie z góry).
+- **Nowa postać**: wpis w `Pedestrian.VARIANTS` (udziały `share` razem 1), maski kolorów (`tools/characters/ped_zones.py`, `PedLook`), teksty w `ped_lines.gd`,
+  `client_lines.gd`, `review_writer.gd`, `client_persona.gd` i liczby w `ped_social.gd`, `loot_catalog.gd`, `job_client.gd`. `influ_check.tscn` sprawdza komplet, `influ_net_check.tscn` (dwa procesy) to samo zlecenie przez sieć.
+- **Influ** (nr 11) ma telefon w ręce (`SelfiePhone`) i nagrywa, gdy tylko stanie. W Willi Influencerki jest zawsze klientką (`JobHouse.mission_client`), a w nocy
+  właścicielką (`HeistCatalog`). W studiu zastępuje ją karton: `tools/preview/standee_shot.tscn` + `tools/furniture/standee.py`.
 
 ## Nocne włamania (`scripts/heists/`)
 Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog.gd`, przebieg liczy host w `heist_session.gd`.

@@ -61,6 +61,9 @@ var max_fps: int = 60
 const FPS_OPTIONS: Array[int] = [30, 60, 90, 120, 144, 0]
 ## Ruch uliczny: indeks w TRAFFIC_OPTIONS (liczy się ustawienie hosta).
 var traffic_level: int = 2
+## Wygląd notesu ze zleceniem (kolejność jak w Notebook.SKINS).
+const NOTEBOOK_NAMES: Array[String] = ["Papierowy", "Plastelinowy"]
+var notebook_skin: int = 0
 const TRAFFIC_OPTIONS: Array[int] = [0, 8, 14, 22]
 ## Ilu pieszych chodzi po chodnikach przy danym poziomie ruchu ulicznego.
 const PEDESTRIAN_OPTIONS: Array[int] = [0, 16, 28, 40]  ## w śródmieściu (gdzie indziej mniej - PedestrianManager._limit)
@@ -264,6 +267,12 @@ func apply_quality(level: Node) -> void:
 		if env != null:
 			env.ssao_enabled = q >= 2
 			env.glow_enabled = q >= 2
+
+
+func set_notebook_skin(value: int) -> void:
+	notebook_skin = clampi(value, 0, NOTEBOOK_NAMES.size() - 1)
+	_save()
+	changed.emit()
 
 
 func set_traffic_level(value: int) -> void:
@@ -477,6 +486,7 @@ func _save() -> void:
 	cfg.set_value("video", "auto_quality", _auto_quality)
 	cfg.set_value("video", "auto_quality_rev", AUTO_QUALITY_REV)
 	cfg.set_value("game", "traffic_level", traffic_level)
+	cfg.set_value("game", "notebook_skin", notebook_skin)
 	cfg.set_value("player", "look", look)
 	cfg.set_value("player", "save_slot", save_slot)
 	cfg.set_value("input", "version", KEYS_VERSION)
@@ -504,6 +514,7 @@ func _load() -> void:
 	var fps: int = int(cfg.get_value("video", "max_fps", 60))
 	max_fps = fps if fps in FPS_OPTIONS else 60
 	traffic_level = clampi(int(cfg.get_value("game", "traffic_level", 2)), 0, TRAFFIC_OPTIONS.size() - 1)
+	notebook_skin = clampi(int(cfg.get_value("game", "notebook_skin", 0)), 0, NOTEBOOK_NAMES.size() - 1)
 	save_slot = int(cfg.get_value("player", "save_slot", 0))
 	look = WorkerLook.clean(cfg.get_value("player", "look", {}))
 	for entry: Array in ACTIONS:

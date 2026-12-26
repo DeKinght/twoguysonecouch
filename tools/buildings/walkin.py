@@ -745,7 +745,7 @@ class Walk(Geo):
         for n, kind, x, y, z, yaw, sup, only in self.slots:
             node(n, "Marker3D", "Layouts/Uklad1/Meble", xf(x, y, z, math.radians(yaw)) + f'script = {S("res://scripts/houses/item_slot.gd")}\nkind = "{kind}"\n'
                  + (f'support = NodePath("../{sup}")\n' if sup else "") + (f'only_models = PackedStringArray({", ".join(chr(34) + o + chr(34) for o in only)})\n' if only else ""))
-        ext.update({("Script", v): k for k, v in (scripts or {}).items()})
+        ext.update({("PackedScene" if v.endswith(".glb") else "Script", v): k for k, v in (scripts or {}).items()})
         head = "[gd_scene format=3]\n\n" + "".join(f'[ext_resource type="{k}" path="{p}" id="{i}"]\n' for (k, p), i in ext.items())
         with open(path, "w", encoding="utf8", newline="\n") as f:
             f.write(head + "\n" + "\n".join(sub) + "\n" + "\n".join(nodes))

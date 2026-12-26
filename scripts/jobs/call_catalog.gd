@@ -7,14 +7,14 @@ extends RefCounted
 ## Kwestie są w OFFERS; {item} = rzecz ze zlecenia, {n} = ile, {m} = metry, {rival} = firma konkurencji.
 
 const KINDS: Dictionary = {
-	"pilne": {"part": 0.07, "time": 75.0, "goal": 1, "task": "Dowieźcie na już: {item}"},
+	"pilne": {"part": 0.07, "time": 75.0, "goal": 1, "task": "Dowieźcie jako pierwsze: {item}"},
 	"paczka": {"part": 0.07, "time": 100.0, "goal": 1, "task": "Zawieźcie paczkę pod wskazany adres"},
 	"podwozka": {"part": 0.08, "time": 90.0, "goal": 1, "task": "Podrzućcie panią Halinkę"},
 	"klakson": {"part": 0.05, "time": 60.0, "goal": 3, "task": "Zatrąbcie {n} razy pod oknem"},
-	"taniec": {"part": 0.04, "time": 60.0, "goal": 5, "task": "Tańczcie razem przez {n} s"},
-	"numery": {"part": 0.06, "time": 80.0, "goal": 3, "task": "{n} numery: rzut, kosz, podanie"},
-	"zaklad": {"part": 0.08, "fine": 0.04, "time": 50.0, "goal": 3, "task": "Załadujcie na pakę: {n} szt."},
-	"gladko": {"part": 0.06, "time": 70.0, "goal": 300, "task": "{m} m z ładunkiem bez dzwona"},
+	"taniec": {"part": 0.04, "time": 60.0, "goal": 5, "task": "Tańczcie razem przez {n} sekund"},
+	"numery": {"part": 0.06, "time": 80.0, "goal": 3, "task": "Zróbcie {n} numery: rzut, kosz albo podanie"},
+	"zaklad": {"part": 0.08, "fine": 0.04, "time": 50.0, "goal": 3, "task": "Załadujcie {n} rzeczy na pakę"},
+	"gladko": {"part": 0.06, "time": 70.0, "goal": 300, "task": "{m} m z ładunkiem, bez dzwona"},
 }
 
 ## Dzwoniący: podpis na ekranie, portret (assets/ui/telefon) i głos (tel_gada_*).

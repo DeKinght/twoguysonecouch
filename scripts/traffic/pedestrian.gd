@@ -20,7 +20,7 @@ extends AnimatableBody3D
 ##   scene - model; walk - klip chodu; walk_speed / run_speed - prędkość [m/s], przy której klip
 ##   w tempie 1 nie ślizga stopami (dla SCALE); arm_out / leg_out - odchylenie rąk / nóg [°]
 ##   przeciw przenikaniu; height - wzrost modelu [m]; mass - mnożnik masy ragdolla;
-##   share - jaka część pieszych to ten rodzaj.
+##   share - jaka część pieszych to ten rodzaj (razem 1).
 ## Ziomek: 1,70 m, czapka i fioletowa koszula. Kark: 1,80 m, łysy, w podkoszulku - wyższy
 ## i szerszy od reszty, cięższy. Babcia: 1,55 m, kok, okulary, bordowy sweter - przygarbiona
 ## (hunch [°]: plecy w przód, głowa z powrotem w górę), drobi powoli (pace - mnożnik tempa marszu),
@@ -35,33 +35,33 @@ extends AnimatableBody3D
 ## nogi (lie_lift [m] - leżąc i siedząc biodra wyżej, inaczej zapadałby się w chodnik). Turysta: 1,62 m,
 ## kapelusik, okulary, kamizelka i aparat na brzuchu - drepcze żwawo. Ważniak: 1,72 m, łysina, wąs, garnitur
 ## z krawatem i złoty zegarek - kroczy, jakby otwierał autostradę. Janusz: ten sam
-## model (prezes Januszexu), ale nosi teczkę (briefcase - klasa Briefcase). Influencerka: 1,71 m, różowe futro,
-## okulary na włosach, szpilki i telefon (phone - klasa SelfiePhone): przewija, nagrywa się i robi selfie. alt_walk: drugi styl chodu
+## model (prezes Januszexu), ale nosi teczkę (briefcase - klasa Briefcase).
+## Influ: 1,71 m, różowe futerko, szpilki, kucyk i okulary na włosach, z telefonem w ręce (phone - klasa SelfiePhone). alt_walk: drugi styl chodu
 ## [klip, walk_speed], losowany per pieszy z szansą alt_share. client_share - jak często to klient
 ## zlecenia (ClientPersona). getup - własne klipy wstawania zamiast GETUP: {rodzaj: [jak w GETUP]}.
 const VARIANTS: Array = [
 	{"name": "ziomek", "scene": "res://assets/characters/ziomek/ziomek.glb", "walk": "walking_2_inplace",
 		"walk_speed": 0.45, "run_speed": 1.5, "arm_out": 13.0, "leg_out": 9.0, "height": 1.7, "mass": 1.0,
-		"share": 0.17, "client_share": 0.45},
+		"share": 0.19, "client_share": 0.45},
 	{"name": "kark", "scene": "res://assets/characters/kark/kark.glb", "walk": "Walking",
 		"walk_speed": 0.77, "run_speed": 1.84, "arm_out": 0.0, "leg_out": 0.0, "height": 1.8, "mass": 1.15,
-		"share": 0.12, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
+		"share": 0.13, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
 	{"name": "babcia", "scene": "res://assets/characters/babcia/babcia.glb", "walk": "Walking",
 		"walk_speed": 0.36, "run_speed": 1.1, "arm_out": 6.0, "leg_out": 7.0, "height": 1.55, "mass": 0.8,
 		"share": 0.09, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": true},
 	{"name": "grubas", "scene": "res://assets/characters/grubas/grubas.glb", "walk": "Walking",
 		"walk_speed": 0.73, "run_speed": 1.72, "arm_out": 18.0, "leg_out": 5.0, "height": 1.7, "mass": 1.35,
-		"share": 0.08, "client_share": 0.25, "pace": 0.8, "body_r": 1.15, "rag_friction": 0.21,
+		"share": 0.09, "client_share": 0.25, "pace": 0.8, "body_r": 1.15, "rag_friction": 0.21,
 		"rag_belly": 0.05, "rag_girth": {"torso": 1.9, "pelvis": 1.7, "head": 1.6, "upper_arm": 1.5,
 				"lower_arm": 1.35, "upper_leg": 1.7, "lower_leg": 1.5}},
 	{"name": "nerd", "scene": "res://assets/characters/nerd/nerd.glb", "walk": "Walking",
 		"walk_speed": 0.64, "run_speed": 1.5, "arm_out": 8.0, "leg_out": 4.0, "height": 1.64, "mass": 0.85,
-		"share": 0.08, "client_share": 0.25, "pace": 1.1, "body_r": 0.9, "rag_girth": {"torso": 0.85,
+		"share": 0.09, "client_share": 0.25, "pace": 1.1, "body_r": 0.9, "rag_girth": {"torso": 0.85,
 				"pelvis": 0.9, "upper_arm": 0.85, "lower_arm": 0.85, "upper_leg": 0.85, "lower_leg": 0.85},
 		"getup": {1: ["Stand_Up6", 1.1, 4.0, 1.3]}},
 	{"name": "tonya", "scene": "res://assets/characters/czarnababa/czarnababa.glb", "walk": "Walking_Woman",
 		"walk_speed": 0.62, "run_speed": 1.59, "arm_out": 16.0, "leg_out": 6.0, "height": 1.62, "mass": 1.3,
-		"share": 0.08, "client_share": 0.25, "pace": 0.85, "body_r": 1.12, "rag_friction": 0.22,
+		"share": 0.07, "client_share": 0.25, "pace": 0.85, "body_r": 1.12, "rag_friction": 0.22,
 		"alt_walk": ["Walking", 0.67], "alt_share": 0.3, "rag_belly": 0.03, "rag_girth": {"torso": 1.6,
 				"pelvis": 1.85, "head": 1.3, "upper_arm": 1.4, "lower_arm": 1.25, "upper_leg": 1.65, "lower_leg": 1.35}},
 	{"name": "boss", "scene": "res://assets/characters/czarnygruby/czarnygruby.glb", "walk": "walking_2_inplace",
@@ -75,7 +75,7 @@ const VARIANTS: Array = [
 				"head": 1.3}},
 	{"name": "turysta", "scene": "res://assets/characters/chinczyk/chinczyk.glb", "walk": "Walking",
 		"walk_speed": 0.76, "run_speed": 1.87, "arm_out": 11.0, "leg_out": 3.0, "height": 1.62, "mass": 0.9,
-		"share": 0.07, "client_share": 0.25, "pace": 1.05, "rag_girth": {"torso": 1.15, "head": 1.15}},
+		"share": 0.06, "client_share": 0.25, "pace": 1.05, "rag_girth": {"torso": 1.15, "head": 1.15}},
 	{"name": "wazniak", "scene": "res://assets/characters/wazniak/wazniak.glb", "walk": "Walking",
 		"walk_speed": 0.65, "run_speed": 1.57, "arm_out": 8.0, "leg_out": 3.0, "height": 1.72, "mass": 1.2, "lie_lift": 0.03,
 		"share": 0.05, "client_share": 0.25, "pace": 0.9, "body_r": 1.1, "rag_friction": 0.23,
@@ -87,9 +87,8 @@ const VARIANTS: Array = [
 		"rag_girth": {"torso": 1.7, "pelvis": 1.6, "head": 1.35, "upper_arm": 1.35, "lower_arm": 1.25, "upper_leg": 1.4,
 				"lower_leg": 1.3}},
 	{"name": "influ", "scene": "res://assets/characters/influ/influ.glb", "walk": "Walking_Woman",
-		"walk_speed": 0.71, "run_speed": 1.82, "arm_out": 4.0, "leg_out": 0.0, "height": 1.71, "mass": 0.8,
-		"share": 0.08, "client_share": 0.25, "pace": 0.95, "body_r": 0.9, "phone": true, "rag_girth": {"torso": 1.0,
-				"pelvis": 1.1, "head": 1.35, "upper_arm": 1.1, "upper_leg": 0.95, "lower_leg": 0.9}},
+		"walk_speed": 0.71, "run_speed": 1.67, "arm_out": 8.0, "leg_out": 0.0, "height": 1.71, "mass": 0.9,
+		"share": 0.05, "client_share": 0.25, "phone": true, "rag_girth": {"torso": 0.95, "head": 1.2}},
 ]
 ## Skala modeli jak robotnik (CharacterModel.IMPORTED_SCALE): ziomek 1,70 m -> ok. 1,36 m,
 ## kark 1,80 m -> ok. 1,44 m (proporcje wzrostu zostają).
@@ -113,6 +112,8 @@ const PROBE_MASK: int = 1 | (1 << 12)  ## świat (też auta i vany) + rzeczy w o
 const DETOURS: Array[float] = [0.6, -0.6, 1.0, -1.0, 1.5, -1.5, 2.1, -2.1, 2.8, -2.8]
 const ROAD_WAIT: Vector2 = Vector2(1.5, 3.0)
 const BLOCK_GIVE_UP: float = 12.0
+const REJOIN_WAIT: float = 3.0       ## wracając na trasę (po wstaniu) nie czeka przed murem tak długo [s]
+const REJOIN: float = 12.0           ## z tak daleka [m] wraca na trasę, gdy utknął poza nią
 ## Gracz: tyle [m] (środek-środek) pieszy nigdy nie podchodzi - nie przepycha stojącego.
 const PLAYER_KEEP: float = 0.85
 ## Warstwa fizyki 14: piesi (zderzają się z nimi tylko stojący gracze).
@@ -208,6 +209,7 @@ var _pass_t: float = 0.0
 var _detour: float = 0.0
 var _detour_hold: float = 0.0
 var _probe_t: float = 0.0
+var _gave_up_at := Vector3.INF        ## gdzie ostatnio zrezygnował przed przeszkodą
 var _block_t: float = 0.0
 var _road_wait: float = 0.0
 var _on_road: bool = false
@@ -287,7 +289,7 @@ var _cane_drop: RigidBody3D
 var _cane_hand: int = -1
 ## Teczka (Janusz) - układa się sama, tu tylko dostaje znać, co się dzieje.
 var _case: Briefcase
-## Telefon influencerki - tak samo.
+## Telefon influ - też układa się sam.
 var _phone: SelfiePhone
 var _getup_left: float = 0.0
 var _up_host_t: float = -INF   ## (klient) czas hosta, od którego wstaje - starsze migawki "leży" się nie liczą
@@ -339,7 +341,7 @@ func _ready() -> void:
 		_make_cane()
 	if _v.get("briefcase", false):
 		_case = Briefcase.attach(self)
-	if _v.get("phone", false) and id < HomeOwner.ID_BASE:   # śpiąca domowniczka (włamanie) trzyma latarkę
+	if _v.get("phone", false):
 		_phone = SelfiePhone.attach(self)
 	LampGate.mark(self)
 	ragdoll = Ragdoll.new()
@@ -806,13 +808,14 @@ func head_height() -> float:
 ## Gest rąk (klient zlecenia) - IK jak przy noszeniu, płynnie (_gest_w), po animacji.
 func _gesture_arms() -> void:
 	var dt: float = get_process_delta_time()
-	var want: bool = gesture != "" and not GESTURE_CLIPS.has(gesture) and state != DOWN and state != UP \
+	var now: String = "film" if gesture == "" and _phone != null and _phone.wants_to_film() else gesture
+	var want: bool = now != "" and not GESTURE_CLIPS.has(now) and state != DOWN and state != UP \
 			and not is_carrying()
-	if want and gesture != _gest_last:
+	if want and now != _gest_last:
 		if _gest_w > 0.05:
 			want = false  # najpierw opuszcza ręce ze starego gestu
 		else:
-			_gest_last = gesture
+			_gest_last = now
 			_gest_t = 0.0
 	_gest_w = move_toward(_gest_w, 1.0 if want else 0.0, dt * (9.0 if _gest_last in STRIKES or gesture in STRIKES else 3.5))
 	if _gest_w <= 0.001 or _gest_last == "":
@@ -864,6 +867,10 @@ func _gesture_arms() -> void:
 				if sgn > 0.0:
 					hand = shoulder + fwd * 0.42 * h + Vector3.UP * (0.03 + 0.015 * sin(t * 9.0)) * h + side * 0.04 * h
 					pole = Vector3.DOWN + side * 0.5
+			"film":  # telefon w wyciągniętej ręce, lekko się buja, druga ręka zostaje na dole
+				if sgn > 0.0:
+					hand = shoulder + fwd * 0.31 * h + Vector3.UP * (0.13 + 0.008 * sin(t * 1.7)) * h - side * (0.05 + 0.03 * sin(t * 0.8)) * h
+					pole = Vector3.DOWN + side * 0.8
 		if hand == Vector3.INF:
 			continue
 		_two_bone(arm[0], arm[1], arm[2], to_sk * hand, (to_sk.basis * pole).normalized(), _gest_w)
@@ -887,12 +894,13 @@ func _set_state(s: int) -> void:
 	_check_t = 0.0
 
 
-## Kierunek marszu: punkt 0,9 m przed nami na trasie (płynnie za zakręt), przesunięty w prawo.
+## Kierunek marszu: punkt 0,9 m przed nami na trasie (płynnie za zakręt), przesunięty w prawo. Wszystko w rzucie z góry (y = 0): z wysokością
+## terenu pieszy na górce nigdy nie "dochodził" do punktu (stał po wstaniu, złodziej z łupem), a na pochyłości mijał zakręty.
 func _follow_path(g: SidewalkGraph, speed: float) -> Vector3:
 	var p := Vector3(global_position.x, 0.0, global_position.z)
 	if node_b < 0:
 		return Vector3.ZERO
-	var b: Vector3 = g.pos[node_b]
+	var b: Vector3 = g.pos[node_b] * Vector3(1, 0, 1)
 	var carrot: Vector3
 	var cdir: Vector3
 	if node_a < 0:
@@ -903,7 +911,7 @@ func _follow_path(g: SidewalkGraph, speed: float) -> Vector3:
 			return vel
 		carrot = b
 	else:
-		var a: Vector3 = g.pos[node_a]
+		var a: Vector3 = g.pos[node_a] * Vector3(1, 0, 1)
 		var ab: Vector3 = b - a
 		var length: float = maxf(ab.length(), 0.01)
 		var dir: Vector3 = ab / length
@@ -918,7 +926,7 @@ func _follow_path(g: SidewalkGraph, speed: float) -> Vector3:
 		if remain >= look or node_c < 0:
 			carrot = a + dir * minf(s + look, length)
 		else:
-			var c: Vector3 = g.pos[node_c]
+			var c: Vector3 = g.pos[node_c] * Vector3(1, 0, 1)
 			cdir = (c - b).normalized() if c.distance_to(b) > 0.01 else dir
 			carrot = b + cdir * (look - remain)
 	if node_a >= 0:
@@ -966,6 +974,11 @@ func _advance() -> void:
 
 func _turn_back() -> void:
 	if node_a < 0:
+		# Wraca na trasę, a do najbliższego punktu nie da się dojść (ściana, płot): próbuje do któregoś z sąsiednich.
+		var other: int = pick_next(-1, node_b)
+		if other >= 0:
+			node_b = other
+			node_c = pick_next(-1, other)
 		return
 	var t: int = node_a
 	node_a = node_b
@@ -1168,7 +1181,7 @@ func _obstacles(desired: Vector3, speed: float, dt: float) -> Vector3:
 		# Daleko sięgamy wzrokiem tylko po auta - schodzimy im z drogi zawczasu, zanim przy nich
 		# utkniemy (między autem a ścianą nie ma już jak wyminąć).
 		var ahead: float = _clear_dist(global_position, fwd, PROBE_FAR)
-		if ahead < PROBE_DIST or (ahead < PROBE_FAR and _is_vehicle(_last_hit)):
+		if ahead < minf(PROBE_DIST, _straight_left()) or (ahead < PROBE_FAR and _is_vehicle(_last_hit)):
 			_find_detour(fwd, right, _last_hit)
 		elif _blocker != null:
 			_blocker = null  # przeszkoda odjechała (auto z pasów) - idziemy dalej
@@ -1188,15 +1201,53 @@ func _obstacles(desired: Vector3, speed: float, dt: float) -> Vector3:
 	if _blocker != null:
 		# Stoimy przed przeszkodą (bez obejścia albo czekamy na wolną jezdnię).
 		_block_t += dt
-		if _block_t > BLOCK_GIVE_UP:
+		if _block_t > (BLOCK_GIVE_UP if node_a >= 0 else REJOIN_WAIT):
 			_blocker = null
 			_block_t = 0.0
 			_detour = 0.0
-			_turn_back()
+			# Drugi raz w tym samym miejscu (odepchnięty za róg, wstał przy murze): samo zawracanie nic nie da.
+			var again: bool = global_position.distance_to(_gave_up_at) < 2.5
+			_gave_up_at = global_position
+			if not (again or node_a < 0) or not _rejoin():
+				_turn_back()
 		return Vector3.ZERO
 	if _on_road and absf(_detour) > 0.01:
 		return desired.normalized() * maxf(speed, speed_base * 1.3)  # po jezdni żwawiej
 	return desired
+
+
+## Ile metrów trasa biegnie jeszcze prosto (INF, gdy nie skręca). Dom stojący za rogiem nie jest przeszkodą, skoro na rogu skręcamy.
+func _straight_left() -> float:
+	if node_a < 0 or node_b < 0 or node_c < 0:
+		return INF
+	var g: SidewalkGraph = manager.graph
+	var flat := Vector3(1, 0, 1)
+	var b: Vector3 = g.pos[node_b] * flat
+	var dir: Vector3 = (b - g.pos[node_a] * flat).normalized()
+	if dir.dot((g.pos[node_c] * flat - b).normalized()) > 0.9:
+		return INF
+	return maxf((b - global_position * flat).dot(dir), 0.0) + RADIUS + 0.1
+
+
+## Wraca na chodnik najbliższym punktem trasy, do którego ma wolną drogę. false = żadnego nie widać.
+func _rejoin() -> bool:
+	var g: SidewalkGraph = manager.graph
+	var near: Array = []
+	for i in g.pos.size():
+		var d: float = g.pos[i].distance_to(global_position)
+		if d > 0.6 and d < REJOIN and absf(g.pos[i].y - global_position.y) < 1.5 and not (g.adj[i] as Array).is_empty() and not g.curb.has(i):
+			near.append([d, i])
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for e: Array in near.slice(0, 10):
+		var to: Vector3 = (g.pos[e[1]] - global_position) * Vector3(1, 0, 1)
+		if _clear_dist(global_position, to.normalized(), to.length()) < to.length() - 0.05:
+			continue
+		route.clear()
+		node_a = -1
+		node_b = e[1]
+		node_c = pick_next(-1, node_b)
+		return true
+	return false
 
 
 ## Szukamy przesunięcia w bok, które omija przeszkodę (od najmniejszego). Po jezdni - tylko po
@@ -1293,7 +1344,8 @@ var _last_hit: Object = null
 
 
 ## Jak daleko [m] da się przejść od `from` w kierunku `dir` (poziomym, długości 1) - promienie
-## na wysokości kolan i bioder, środkiem i po bokach (szerokość pieszego). `dist`, gdy wolne.
+## na wysokości kolan i bioder, środkiem i po bokach (szerokość pieszego). `dist`, gdy wolne. Chodnik pod górę to nie przeszkoda:
+## promień z wysokości kolan trafiał w niego po 1,6 m, więc na podejściach piesi stawali co krok i nie znajdowali obejścia.
 func _clear_dist(from: Vector3, dir: Vector3, dist: float, skip: Array[RID] = []) -> float:
 	var space := get_world_3d().direct_space_state
 	var side_v: Vector3 = dir.cross(Vector3.UP) * (RADIUS * 0.8)
@@ -1303,7 +1355,7 @@ func _clear_dist(from: Vector3, dir: Vector3, dist: float, skip: Array[RID] = []
 			var a: Vector3 = from + Vector3.UP * h + side_v * k
 			var q := PhysicsRayQueryParameters3D.create(a, a + dir * dist, PROBE_MASK, skip)
 			var hit: Dictionary = space.intersect_ray(q)
-			if not hit.is_empty():
+			if not hit.is_empty() and (hit["normal"] as Vector3).y < 0.7:
 				var d: float = a.distance_to(hit["position"])
 				if d < best:
 					best = d

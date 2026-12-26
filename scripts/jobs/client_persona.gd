@@ -35,7 +35,7 @@ const NAMES_TONYA: Array[String] = ["Tonya", "Pani Tonya z ósmego", "Tasha", "M
 		"Brenda", "Kim", "Shante", "Tonya Nails", "Pani Monique spod Żabki"]
 
 ## Szef (kaszkiet, ciemne okulary, złoty łańcuch, sweter w fale) - nigdy nie podnosi głosu, a i tak wszyscy słuchają.
-const NAMES_SZEF: Array[String] = ["Big Moe", "Szef Wszystkich Szefów", "Wielki Lou", "Duży Format", "Papa Curtis",
+const NAMES_SZEF: Array[String] = ["Big Moe", "Ojciec Chrzestny Pralni", "Wielki Lou", "Duży Format", "Papa Curtis",
 		"Big Otis", "Pan Prezes Leroy", "Don Marcellus", "Gruby Bas", "Fat Reggie", "Wujek Cedric", "Big Earl",
 		"Złoty Vernon", "Pan Spokojny", "King Clarence", "DJ Sernik", "Sweter Joe", "Prezes z Brooklynu",
 		"Tony Trzy Pralnie", "Big Wendell"]
@@ -61,9 +61,13 @@ const NAMES_JANUSZ: Array[String] = ["Pan Prezes", "Wiesław Brutto", "Krzysztof
 		"Bogdan Inwestycja", "Prezes Stasio", "Andrzej Paleta", "Mariusz Leasing", "Heniek Hurtownia", "Tadeusz Dotacja",
 		"Waldek Import-Eksport", "Mirosław VAT", "Jurek Przetarg", "Edward Koszty", "Dyrektor Zenon",
 		"Leszek Umowa-Zlecenie", "Kazimierz Nadgodzina", "Ryszard Zaliczka", "Pan Prezes Romek", "Roman Januszex"]
-## Influencerka (różowe futro, białe okulary na włosach, szpilki, telefon) - czterystu obserwujących, w tym mama.
-const NAMES_INFLU: Array[String] = ["Dżasta", "Andżela", "Dżesika", "Pati", "Sandra", "Nikola", "Dżasta Official", "Andżela Glow",
-		"Dżesika Bez Filtra", "Pati Kod Rabatowy", "Sandra Lajfstajl", "Nikola od Rolek", "Andżelika Szept Luksusu", "Roksana Rozdanie", "Wanessa Paznokieć",
+## Influ (różowe futerko, szpilki, okulary na włosach) - żyje ze współprac i kodów rabatowych, mąż trzyma lampę.
+const NAMES_INFLU: Array[String] = ["Klaudia Glow", "Nikola Zasięg", "Sandra od Unboxingu", "Wiki Hashtag",
+		"Oliwia Współpraca", "Pati Rolka", "Amelka Storki", "Roksana Kod Rabatowy", "Dżesika Filtr", "Angelika Live",
+		"Vanessa Barter", "Weronika Przed i Po", "Julka z Relacji", "Karina Link w Bio", "Natalia Reklama", "Ola Obserwuj",
+		"Marcela Algorytm", "Lena Dzwoneczek", "Sara Złota Godzina", "Blanka Unfollow", "Dżasta", "Andżela", "Dżesika",
+		"Pati", "Sandra", "Nikola", "Dżasta Official", "Andżela Glow", "Dżesika Bez Filtra", "Pati Kod Rabatowy",
+		"Sandra Lajfstajl", "Nikola od Rolek", "Andżelika Szept Luksusu", "Roksana Rozdanie", "Wanessa Paznokieć",
 		"Oliwka Relacja", "Klaudia Złota Godzina", "Dżesika Współpraca", "Majka z Malediwów", "Dżasta Prawie Milion"]
 
 ## Charaktery klientów:
@@ -117,6 +121,16 @@ static func roll(rng: RandomNumberGenerator) -> Dictionary:
 	var look: int = rng.randi_range(1, 999999)
 	return {"variant": variant, "name": pool[rng.randi_range(0, pool.size() - 1)],
 			"look": look, "trait": trait_for(look)}
+
+
+## Dom z własnym klientem (JobHouse.mission_client): zawsze ta sama osoba w swoich kolorach, charakter zostaje wylosowany.
+static func cast(client: Dictionary, kind: String, who: String) -> Dictionary:
+	for i in Pedestrian.VARIANTS.size():
+		if kind != "" and Pedestrian.VARIANTS[i]["name"] == kind:
+			client["variant"] = i
+			client["look"] = PedLook.plain_look(i)
+			client["name"] = who if who != "" else names_for(i)[0]
+	return client
 
 
 ## Charakter z ziarna klienta (bez dodatkowego losowania - starsze zlecenia też go mają).

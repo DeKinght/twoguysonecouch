@@ -112,6 +112,7 @@ static func _read_house(path: String) -> Dictionary:
 	var info: Dictionary = {"path": path, "name": house.display_name, "weight": house.weight, "district": house.district,
 			"pickup": house.can_be_pickup, "dest": house.can_be_destination, "layouts": [], "mission": house.mission_title,
 			"mission_text": house.mission_text, "mission_time": house.mission_time, "mission_pay": house.mission_pay,
+			"client": house.mission_client, "client_name": house.mission_client_name,
 			"kitchen": _kitchen_parts(house), "scrap": house.scrapyard, "contraband": house.contraband, "his": house.his_slots.split(",", false)}
 	for layout: Node3D in house.layout_nodes():
 		var slots: Array = []
@@ -573,7 +574,7 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 	if mission["mission"] != "":
 		title = mission["mission"]
 	var time_limit: float = ceilf(time * float(mission["mission_time"]) / 30.0) * 30.0
-	var client: Dictionary = ClientPersona.roll(rng)
+	var client: Dictionary = ClientPersona.cast(ClientPersona.roll(rng), pickup["client"], pickup["client_name"])
 	if client["trait"] == "wyluz":
 		time_limit = ceilf(time_limit * ClientPersona.CALM_TIME / 30.0) * 30.0  # wyluzowany: nigdzie się nie spieszy
 	var job: Dictionary = {

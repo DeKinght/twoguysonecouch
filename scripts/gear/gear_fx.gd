@@ -127,8 +127,8 @@ static func bills(tree: SceneTree, at: Vector3) -> void:
 	tree.create_timer(10.0).timeout.connect(c.queue_free)
 
 
-## Napis, który wyskakuje w świecie i znika (np. "+10", "BEEEK").
-static func word(tree: SceneTree, text: String, at: Vector3, color: Color = Color.WHITE) -> void:
+## Napis, który wyskakuje w świecie i znika (np. "+10", "BEEEK"). `on` = jedzie razem z tym węzłem (np. z busem).
+static func word(tree: SceneTree, text: String, at: Vector3, color: Color = Color.WHITE, on: Node3D = null) -> void:
 	var l := Label3D.new()
 	l.text = text
 	l.font = UITheme.hud_font(900)
@@ -139,10 +139,10 @@ static func word(tree: SceneTree, text: String, at: Vector3, color: Color = Colo
 	l.outline_modulate = UITheme.INK
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
-	tree.current_scene.add_child(l)
+	(tree.current_scene if on == null else on).add_child(l)
 	l.global_position = at
 	var tw := l.create_tween()
-	tw.tween_property(l, "global_position", at + Vector3.UP * 0.7, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "position", l.position + Vector3.UP * 0.7, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.3).set_delay(0.7)
 	tw.tween_callback(l.queue_free)
 

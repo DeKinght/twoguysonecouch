@@ -40,7 +40,7 @@ const MIX: Dictionary = {
 	"air_stop": -9.0,
 	"brake_squeak": -15.0, "handbrake_on": -11.0, "handbrake_off": -14.0, "tire_chirp": -11.0,
 	"body_bump": -8.0, "crash_light": -4.0, "crash_hard": -2.0,
-	"cab": -4.0, "tailgate": -3.0,
+	"cab": -4.0, "tailgate": -3.0, "latch": -5.0,
 }
 const CALM_DB: float = -3.0          ## o tyle cichnie silnik przy jeździe stałym tempem
 const SQUEAL_TIRED_DB: float = -6.0  ## o tyle cichnie pisk, który trwa dłużej niż ~1,5 s
@@ -107,6 +107,7 @@ func setup(owner_van: Van) -> void:
 	for part: String in ["cab_enter", "cab_exit"]:
 		_add_ogg(part, "cab", Vector3(0.7, 0.8, 0.9) * s)
 	_add_ogg("door_slam", "tailgate", Vector3(0, 0.6, -1.6) * s)
+	_add_hit("latch", ["body_bump_a", "body_bump_b"], Vector3(0, 0.9, -1.6) * s)
 
 
 func _player(at: Vector3, db: float) -> AudioStreamPlayer3D:
@@ -171,6 +172,15 @@ func _hit(key: String, extra_db: float = 0.0, pitch: float = 1.0) -> void:
 		_set_db(p, float(MIX[key]) + extra_db)
 	p.pitch_scale = pitch * randf_range(0.95, 1.05)
 	p.play()
+
+
+## Zamek klapy: grzechot (coraz mocniejsze stuki) albo trzask, gdy puścił - samo otwieranie słychać z _doors.
+func latch(popped: bool) -> void:
+	if popped:
+		_hit("latch", 3.0, 1.5)
+		return
+	for i in 7:
+		get_tree().create_timer(i * 0.3).timeout.connect(_hit.bind("latch", -5.0 + i, 1.6 + 0.06 * i))
 
 
 ## Uderzenie albo wybój (od hosta): siła = skok prędkości [m/s].

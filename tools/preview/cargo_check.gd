@@ -1,7 +1,7 @@
 extends Node3D
 ## Czy ładunek przeżywa jazdę: pełna paka, rozpędzanie, zakręty, krawężniki, poślizg, hamowanie i cofanie. Rzeczy mają
 ## zostać w środku prawie całe, auto ma się rozpędzić, a uderzenie w mur ma szkodzić. Uruchomienie:
-##   godot --headless --path . --fixed-fps 60 res://tools/preview/cargo_check.tscn [-- jazda|klapa]
+##   godot --headless --path . --fixed-fps 60 res://tools/preview/cargo_check.tscn [-- jazda|klapa|zamek0|zamek1|zamek2]
 
 const LOADS: Array = [
 	["m_automat", "m_jednorozec", "pudlo", "m_drukarka", "m_wazon"],
@@ -21,8 +21,11 @@ func _ready() -> void:
 	for i in 60:
 		_block(Vector3(0, 0.03, 60 + i * 41.0), Vector3(600, 0.12, 1.2))
 	var part: String = "" if OS.get_cmdline_user_args().is_empty() else OS.get_cmdline_user_args()[0]   # żeby puścić części naraz
-	if part == "klapa":
-		await _doors()
+	if part == "klapa" or part.begins_with("zamek"):
+		if part == "klapa":
+			await _doors()
+		else:
+			await _latch(int(part.substr(5)))
 		print("WYNIK: ", "OK" if bad == 0 else "%d ŹLE" % bad)
 		get_tree().quit(bad)
 		return
@@ -86,6 +89,49 @@ func _doors() -> void:
 		_clear()
 
 
+## Zamek klapy: 0 sznurek (dzwon > 40 km/h i sam w trasie), 1 siłowniki (tylko dzwon > 40 km/h), 2 hydraulika (nigdy).
+func _latch(level: int) -> void:
+	var name_: String = UpgradeCatalog.level("tailgate", level)["name"]
+	_check("%s: poziom %d ma zamek %d" % [name_, level, UpgradeCatalog.params({"tailgate": level})["door_latch"]], int(UpgradeCatalog.params({"tailgate": level})["door_latch"]) == level)
+	for kmh: float in [30.0, 50.0]:
+		await _load([], 1)
+		van.door_latch = level
+		_block(Vector3(0, 2, 90), Vector3(40, 6, 2))
+		var wall: Node = get_child(-1)
+		await _until(kmh, 90.0 / (kmh / 3.6) + 3.0)
+		var want: bool = level < Van.LATCH_HYDRO and kmh > Van.LATCH_KMH
+		_check("%s, mur przy %d km/h: klapa %s" % [name_, kmh, "otwarta" if van.net_door_open else "trzyma"], van.net_door_open == want)
+		_clear()
+		wall.free()
+	await _load([], 1)
+	van.door_latch = level
+	await _until(60.0, 8.0)
+	van._rope_left = 3.0   # bez czekania dwóch minut
+	await _until(60.0, 1.2)
+	var early: bool = van.net_door_open
+	await _until(60.0, 4.0)
+	_check("%s, sama jazda 60 km/h po krawężnikach: klapa %s" % [name_, "otworzyła się sama" if van.net_door_open else "trzyma"], van.net_door_open == (level == Van.LATCH_ROPE) and not early)
+	if level == Van.LATCH_ROPE:
+		van.net_door_open = false
+		await _until(60.0, 3.0)
+		_check("po zamknięciu sznurek wiąże się na nowo (%.0f s jazdy)" % van._rope_left, van._rope_left > Van.ROPE_HOLDS.x - 10.0)
+		van._rope_left = Van.ROPE_RATTLE + 0.1
+		await _until(60.0, 0.4)
+		var rattles: bool = van._rattle_t > 0.0
+		await _until(5.0, 6.0)
+		_check("grzechocze, a zwolnienie ratuje klapę (jeszcze %.0f s)" % van._rope_left, rattles and not van.net_door_open and van._rope_left > 5.0)
+	_clear()
+
+
+## Jazda prosto ze stałą prędkością; hamuje, gdy jest szybciej o ponad 10 km/h.
+func _until(kmh: float, seconds: float) -> void:
+	for i in int(seconds * Engine.physics_ticks_per_second):
+		van.net_seats[0] = 1
+		var now: float = van.speed_kmh()
+		van._server_set_input(1, 1.0 if now < kmh else (-1.0 if now > kmh + 10.0 else 0.0), 0.0, false)
+		await get_tree().physics_frame
+
+
 func _check(text: String, ok: bool) -> void:
 	bad += int(not ok)
 	print("OK   " if ok else "ŹLE  ", text)
@@ -119,6 +165,7 @@ func _load(kinds: Array, from_seed: int) -> void:
 	top = 0.0
 	for i in 60:
 		await get_tree().physics_frame
+	van.door_latch = Van.LATCH_HYDRO   # te testy są o ładunku; zamki sprawdza _latch
 	await _load_into(kinds, from_seed)
 	await _drive(1.5, 0, 0)
 

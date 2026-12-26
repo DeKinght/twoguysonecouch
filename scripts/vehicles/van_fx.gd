@@ -24,6 +24,7 @@ var _clock: float = 0.0
 var _last: Array = [null, null]      ## ostatni punkt śladu lewego i prawego koła
 var _sparks: CPUParticles3D
 var _bits: CPUParticles3D
+var _drag: CPUParticles3D            ## iskry spod końca otwartej klapy ciągniętej po ulicy
 
 
 func setup(owner_van: Van) -> void:
@@ -61,6 +62,13 @@ func setup(owner_van: Van) -> void:
 	spark.material = hot
 	_sparks.mesh = spark
 	_sparks.particle_flag_align_y = true
+	_drag = _burst(22, 0.35, Vector2(1.5, 4.5), 9.0)
+	_drag.one_shot = false
+	_drag.explosiveness = 0.0
+	_drag.spread = 38.0
+	_drag.emission_box_extents = Vector3(0.5, 0.01, 0.02) * Van.S
+	_drag.mesh = spark
+	_drag.particle_flag_align_y = true
 	_bits = _burst(16, 1.5, Vector2(2.0, 5.5), 14.0)
 	var bit := BoxMesh.new()
 	bit.size = Vector3(0.07, 0.03, 0.05)
@@ -115,6 +123,12 @@ func _process(delta: float) -> void:
 		return
 	shake = move_toward(shake, 0.0, delta * (0.6 + shake * 2.2))
 	_clock += delta
+	var drags: bool = van.net_door_open and van._door_angle > 0.95 and van.net_speed > 5.0 and van.is_company_van()
+	if _drag.emitting != drags:
+		_drag.emitting = drags
+	if drags:
+		_drag.global_position = van._door.to_global(Vector3(0.0, 0.98 * Van.S, 0.0))
+		_drag.direction = Vector3(0.0, 0.5, -1.0)
 	var at: Vector3 = van.global_position
 	if _was_at.is_finite() and delta > 0.0001 and at.distance_to(_was_at) < 3.0:
 		slide = lerpf(slide, ((at - _was_at) / delta).dot(van.global_basis.x), 1.0 - exp(-8.0 * delta))

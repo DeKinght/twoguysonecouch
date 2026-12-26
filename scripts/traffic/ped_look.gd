@@ -30,7 +30,7 @@ const BASE: Array[Array] = [
 	["d7a07b", "38342c", "b34331", "b59f7e", "c4ae8e", "", "998562", "353c2a"],
 	["e7ae91", "382c24", "452f1b", "452f1a", "f8e59f", "0a0a0a", "05371b", "f7f0e8"],
 	["e7ae91", "382c24", "452f1b", "452f1a", "f8e59f", "0a0a0a", "05371b", "f7f0e8"],
-	["cd9264", "e2caa1", "db6289", "f7ede1", "fbf5ed", "bc4d6d", "d25d82", "33261e"],
+	["cc8e64", "e2caa1", "d96087", "f6ece1", "d15e82", "bb4c6d", "31251e", "faf5ee"],
 ]
 
 ## Strefa bez cieniowania po jasności: krata taryfiarza (maska mówi, ile w pikselu ciemnego koloru).
@@ -132,15 +132,30 @@ const PALETTES: Array[Array] = [
 		[[EXTRA2], [[""], [""], [""], ["c9d6e4"], ["e6d9b8"], ["dcc3c4"]]],
 		[[SHOES], [[""], [""], ["3a2114"], ["5a3820"]]],
 	],
-	# Influencerka: futro z gumką do włosów i szpilkami pod kolor (EXTRA1 to gumka, HAT - okulary, EXTRA2 - rajstopy), opalenizna z puszki.
+	# Influ: futerko, szpilki i gumka do włosów zawsze w jednym kolorze (tak każe marka), spódnica i rajstopy do pary.
 	[
-		[[SKIN], [[""], [""], ["dba179"], ["c07f4c"], ["b9723f"]]],
-		[[HAIR], [[""], [""], [""], ["efe6d2"], ["c99a5c"], ["e3a6b4"], ["8a4a26"], ["3a281e"], ["b5512c"]]],
-		[[TOP, EXTRA1, SHOES], [["", "", ""], ["", "", ""], ["efe9df", "db6289", "bc4d6d"], ["5fb8ae", "5fb8ae", "2f8580"], ["a583c9", "a583c9", "7a55a4"], ["2a272b", "bf2c3a", "a01f2c"],
-				["c0303c", "c0303c", "1e1b1d"], ["c79a68", "8a5a34", "6e4526"], ["8fb6dc", "f3efe8", "5d8cba"], ["e8c65a", "e8c65a", "26232a"], ["8a5b3c", "e2cfae", "4a2c1c"]]],
-		[[BOTTOM, HAT], [["", ""], ["", ""], ["26242a", "26242a"], ["b9bcc4", ""], ["7f95b0", ""], ["cfae7c", "3a2a20"], ["26242a", ""], ["", "26242a"]]],
+		[[SKIN], [[""], [""], ["e0aa84"], ["b87a50"], ["d9824e"]]],
+		[[HAIR], [[""], [""], [""], ["f0e4cc"], ["6b4429"], ["2c211c"], ["b4552e"], ["e6a3b8"], ["a9b4c8"]]],
+		[[TOP, SHOES, HAT, BOTTOM, EXTRA1], [["", "", "", "", ""], ["", "", "", "2b2529", ""], ["8f5fc0", "6f45a0", "8f5fc0", "", ""], ["58b7b2", "3a918d", "58b7b2", "", ""],
+				["e8dccb", "c9a27a", "c9a27a", "c9a27a", "8a6448"], ["d23a3a", "a82626", "d23a3a", "", ""], ["2f2c31", "2a2529", "d96087", "d96087", ""],
+				["7fa8dc", "5a82b8", "7fa8dc", "", "d8b49a"], ["c8e04a", "2a2529", "c8e04a", "2b2529", ""], ["c08a4e", "7a4c28", "c08a4e", "e8dccb", "5a3b28"],
+				["f3b8cc", "e58aa8", "f3b8cc", "", "c99a78"], ["e08a3a", "b8641e", "e08a3a", "3a2c28", ""]]],
+		[[EXTRA2], [[""], [""], ["1d1b1e"], ["d96087"], ["c9a24a"]]],
 	],
 ]
+
+## Gospodyni Willi Influencerki zawsze wygląda jak na plakatach: ziarno, które daje same namalowane kolory.
+static var _plain: Dictionary = {}
+
+
+## Pierwsze ziarno, w którym postać ma wszystkie kolory oryginalne.
+static func plain_look(variant: int) -> int:
+	if not _plain.has(variant):
+		var look: int = 1
+		while look < 20000 and "".join(roll(variant, look)) != "":
+			look += 1
+		_plain[variant] = look
+	return _plain[variant]
 
 const LUMA: Vector3 = Vector3(0.299, 0.587, 0.114)
 ## Ciemne strefy (czarna czapka, włosy) mają drobne różnice jasności - od tej jasności w dół liczymy cienie łagodniej.

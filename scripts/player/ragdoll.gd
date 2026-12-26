@@ -140,6 +140,7 @@ var _grace_t: float = 0.0
 var _calm: float = 0.0       ## 1 = leży spokojnie (patrz _settle)
 var _held_t: float = 0.0     ## ktoś trzyma (apply_hold) - jeszcze przez tyle sekund
 var _ground: Variant = null   ## Plane podłoża pod leżącym (świat)
+var _dizzy: DizzyStars = null  ## gwiazdki nad głową (sprzątają się razem z _root)
 
 
 func _ready() -> void:
@@ -328,6 +329,9 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3, hit_height: fl
 	_age = 0.0
 	influence = 1.0
 	active = true
+	_dizzy = DizzyStars.new()
+	_dizzy.ragdoll = self
+	_root.add_child(_dizzy)
 
 
 const TOUCH: Dictionary = {"lower_arm": ["torso", "pelvis", "head", "lower_arm"], "lower_leg": ["lower_leg"]}
@@ -604,6 +608,8 @@ func stop(blend_time: float) -> void:
 		var rb: RigidBody3D = _parts[part]["body"]
 		rb.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 		rb.freeze = true
+	if is_instance_valid(_dizzy):
+		_dizzy.finish(blend_time)
 	if _blend_tween != null:
 		_blend_tween.kill()
 	_blend_tween = create_tween()
@@ -622,6 +628,7 @@ func clear() -> void:
 	if _root != null:
 		_root.queue_free()
 		_root = null
+	_dizzy = null
 	_parts.clear()
 	_order.clear()
 	_visual.clear()

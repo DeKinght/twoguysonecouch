@@ -16,7 +16,7 @@ func _ready() -> void:
 	add_child(house)
 	house.spawn_items({"id": "test", "items": []})
 	await _wait(0.5)
-	for who: String in ["Influencerka", "Maz", "GoscJacuzzi"]:
+	for who: String in ["Maz", "GoscJacuzzi"]:   # influencerka jest klientką (influ_check)
 		var g := house.get_node("Shell/" + who) as HouseGuest
 		_ok(g != null and g._anim != null and g._anim.is_playing(), "%s jest (%s)" % [who, g.who])
 

@@ -121,6 +121,7 @@ func _ready() -> void:
 	guide.player = get_parent() as Player
 	_root.add_child(guide)
 	var notebook := Notebook.new()
+	guide.notebook = notebook
 	_root.add_child(notebook)
 	var stunts := HudStunts.new()
 	stunts.notebook = notebook
@@ -140,7 +141,7 @@ func _ready() -> void:
 	play.player = get_parent() as Player
 	_root.add_child(play)
 	var phone := HudPhone.new()
-	phone.make_keycap = _keycap
+	phone.player = get_parent() as Player
 	_root.add_child(phone)
 	add_to_group("hud")
 	UITheme.ignore_mouse(_root)

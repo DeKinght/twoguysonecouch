@@ -64,6 +64,7 @@ const FLIP_LIFT: float = 1.6
 ## auto go tylko odpycha (piesi nie są dla aut przeszkodą - bez tego auto by przez nich przenikało).
 @export var ped_knock_speed: float = 1.2
 @export var door_open_time: float = 0.9
+var door_latch: int = LATCH_ROPE
 ## Po ilu sekundach bez wejścia od kierowcy host uznaje, że puścił pedały.
 @export var input_timeout: float = 0.4
 
@@ -137,6 +138,10 @@ var _door: AnimatableBody3D
 var _rear_wall: CollisionShape3D
 var _door_shape: CollisionShape3D
 var _door_angle: float = 0.0  ## 0 = zamknięte, 1 = otwarte
+var _door_mesh: Node3D
+var _rattle_t: float = 0.0    ## klapa grzechocze jeszcze tyle sekund
+var _rope_left: float = -1.0  ## host: ile jeszcze jazdy wytrzyma sznurek [s] (< 0 = dopiero związany)
+var _rope_warned: bool = false
 var _wheels: Array[VehicleWheel3D] = []
 var _wheel_front: Array[bool] = []  ## czy koło (siatka) jest skrętne - też u klientów
 var _wheel_meshes: Array[Node3D] = []
@@ -183,6 +188,23 @@ const CARGO_HALF_W_U: float = 0.55
 const CARGO_BACK_U: float = -1.6
 const CARGO_FRONT_U: float = 0.36
 const HINGE_U: Vector3 = Vector3(0.0, 0.5, -1.55)
+
+## Zamek klapy (ulepszenie "Klapa").
+const LATCH_ROPE: int = 0
+const LATCH_GAS: int = 1
+const LATCH_HYDRO: int = 2
+const LATCH_KMH: float = 40.0                     ## sznurek i siłowniki puszczają, gdy bus uderza w coś szybciej niż tyle
+const LATCH_JOLT: float = 3.0                     ## i naprawdę nim szarpnie [m/s]: krawężnik i poślizg dają do 0,3, małe auto przy 40 km/h 3,6
+const ROPE_HOLDS: Vector2 = Vector2(50.0, 190.0)  ## po tylu sekundach jazdy sznurek puszcza sam (ostre zakręty luzują go szybciej)
+const ROPE_SAVED: Vector2 = Vector2(8.0, 25.0)    ## tyle jeszcze potrzyma, gdy kierowca zwolni, słysząc grzechot
+const ROPE_RATTLE: float = 2.2                    ## tyle wcześniej klapa zaczyna grzechotać [s]
+const ROPE_CALM_KMH: float = 30.0                 ## kto w tym czasie zwolni poniżej, uratuje klapę
+const ROPE_MIN_KMH: float = 15.0                  ## wolniej sznurek się nie luzuje
+const LATCH_LINES: Dictionary = {
+	"sam": ["Klapa otworzyła się sama. Sznurek miał dość", "Sznurek się rozwiązał. Nikt nie przyznaje się do węzła", "Klapa poszła się przewietrzyć"],
+	"dzwon": ["Dzwon i po sznurku. Klapa leży", "Sznurek strzelił, klapa otwarta"],
+	"gaz": ["Siłowniki nie wytrzymały dzwonu. Klapa otwarta", "Klapa wyskoczyła z zamka"],
+}
 ## Poniżej tej wysokości auto uznajemy za spadnięte z mapy i stawiamy z powrotem na starcie.
 const FALL_Y: float = -15.0
 ## Zakręty: przeciążenie boczne [m/s²], do którego pozwala skręt, i stabilizator przechyłu.
@@ -271,6 +293,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			_server_drive(delta)
 		_server_impacts(delta)
+		_server_rope(delta)
 		_server_skid(delta)
 		_server_knock_players(delta)
 		if AwardTracker.active:
@@ -423,6 +446,7 @@ func apply_upgrades() -> void:
 	susp_stiffness = p["susp_stiffness"]
 	drag_coefficient = p["drag_coefficient"]
 	door_open_time = p["door_time"]
+	door_latch = int(p["door_latch"])
 	engine_volume_db = p["engine_volume_db"]
 	tire_grip = p["tire_grip"]
 	drive_type = int(p["drive"])
@@ -785,6 +809,7 @@ func server_park(xf: Transform3D) -> void:
 	collision_mask = 1 | 4
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
+	_impact_vel = Vector3.ZERO   # przestawienie to nie zderzenie
 	global_transform = xf
 	net_position = global_position
 	net_rotation = global_basis.get_rotation_quaternion()
@@ -795,6 +820,7 @@ func server_park(xf: Transform3D) -> void:
 func _server_reset_position() -> void:
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
+	_impact_vel = Vector3.ZERO
 	global_transform = _start_transform
 	net_position = global_position
 	net_rotation = global_basis.get_rotation_quaternion()
@@ -968,6 +994,9 @@ func _animate_door(delta: float) -> void:
 	var open_angle: float = PI * 0.5 + down
 	var eased: float = _door_angle * _door_angle * (3.0 - 2.0 * _door_angle)
 	_door.rotation = Vector3(-open_angle * eased, 0.0, 0.0)
+	if _rattle_t > 0.0:
+		_rattle_t = maxf(0.0, _rattle_t - delta)
+		_door_mesh.rotation.x = -0.07 * absf(sin(_rattle_t * 31.0)) * minf(1.0, _rattle_t * 5.0) * remap(_rattle_t, ROPE_RATTLE, 0.0, 0.5, 1.4)
 	var barrier_off: bool = _door_angle > 0.02  # otwarta (albo się otwiera) - wnosimy przez nią
 	if _rear_wall != null and _rear_wall.disabled != barrier_off:
 		_rear_wall.disabled = barrier_off
@@ -1072,6 +1101,7 @@ func _build_door(visual: Node3D) -> void:
 	add_collision_exception_with(_door)
 	var mesh := visual.get_node("door") as Node3D
 	mesh.reparent(_door, true)
+	_door_mesh = mesh
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(1.1, 1.0, 0.09) * S
@@ -1187,6 +1217,7 @@ func _build_audio() -> void:
 ## Host: uderzenia (nagła zmiana prędkości w poziomie) i wyboje (w pionie) - słyszą wszyscy.
 func _server_impacts(delta: float) -> void:
 	var dv: Vector3 = linear_velocity - _impact_vel
+	_server_latch_hit(_impact_vel, dv)
 	_impact_vel = linear_velocity
 	_impact_wait -= delta
 	if _flip_t >= 0.0 or _impact_wait > 0.0:
@@ -1198,6 +1229,64 @@ func _server_impacts(delta: float) -> void:
 	elif absf(dv.y) > 1.1:
 		_impact_wait = 0.25
 		_send_impact(false, absf(dv.y))
+
+
+## Host: uderzenie powyżej LATCH_KMH wyrywa klapę z zamka. Tylko domkniętą - klapa w ruchu sama szarpie autem.
+func _server_latch_hit(before: Vector3, dv: Vector3) -> void:
+	if door_latch >= LATCH_HYDRO or net_door_open or _door_angle > 0.0 or _flip_t >= 0.0 or not is_company_van():
+		return
+	if before.length() * 3.6 > LATCH_KMH and dv.length() > LATCH_JOLT:
+		_server_pop_door("dzwon" if door_latch == LATCH_ROPE else "gaz")
+
+
+## Host: sznurek luzuje się w czasie jazdy. Przed samym końcem klapa grzechocze - kto wtedy zwolni, zyska kilkanaście sekund.
+func _server_rope(delta: float) -> void:
+	if door_latch != LATCH_ROPE or not is_company_van():
+		return
+	if net_door_open or _door_angle > 0.0 or _rope_left < 0.0:
+		_rope_left = randf_range(ROPE_HOLDS.x, ROPE_HOLDS.y)
+		_rope_warned = false
+		return
+	if driver_id() == 0 or absf(speed_kmh()) < (ROPE_CALM_KMH if _rope_warned else ROPE_MIN_KMH):
+		if _rope_warned:
+			_rope_warned = false
+			_rope_left = randf_range(ROPE_SAVED.x, ROPE_SAVED.y)
+		return
+	var side_g: float = absf(angular_velocity.y) * linear_velocity.length() / 9.8
+	_rope_left -= delta * (1.0 + clampf(side_g * 3.0, 0.0, 1.5) if not _rope_warned else 1.0)
+	if not _rope_warned and _rope_left <= ROPE_RATTLE:
+		_rope_left = ROPE_RATTLE          # wolno jedzie: jeszcze trzyma, zacznie grzechotać, gdy przyspieszy
+		if absf(speed_kmh()) > ROPE_CALM_KMH:
+			_rope_warned = true
+			_send_latch(false)
+	elif _rope_left <= 0.0:
+		_server_pop_door("sam")
+
+
+func _server_pop_door(why: String) -> void:
+	net_door_open = true
+	_send_latch(true)
+	var gear: GearWorld = GearWorld.of(get_tree())
+	if gear != null:
+		gear.tell("alert", [0, (LATCH_LINES[why] as Array).pick_random(), "CartoonRed"])
+
+
+func _send_latch(popped: bool) -> void:
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		_rpc_latch(popped)
+	else:
+		_rpc_latch.rpc(popped)
+
+
+## U wszystkich: klapa grzechocze (ostrzeżenie) albo właśnie puściła.
+@rpc("authority", "call_local", "reliable")
+func _rpc_latch(popped: bool) -> void:
+	_rattle_t = 0.0 if popped else ROPE_RATTLE
+	_door_mesh.rotation.x = 0.0
+	if sound != null:
+		sound.latch(popped)
+	if popped:
+		GearFx.word(get_tree(), "BRZDĘK!", global_transform * Vector3(0.0, 1.7 * S, CARGO_BACK_U * S - 0.6), Color(1.0, 0.82, 0.25), self)
 
 
 func _send_impact(crash: bool, strength: float) -> void:

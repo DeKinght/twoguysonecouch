@@ -1,27 +1,40 @@
 class_name HudPhone
 extends Control
-## Komórka służbowa po prawej: wyjeżdża, gdy ktoś dzwoni (JobCalls), i zostaje mniejsza, dopóki trwa fucha.
-## Dzwoni i gada tylko lokalnie - stan przychodzi z JobCalls u każdego.
+## Komórka służbowa w prawym dolnym rogu. Zawsze ma ten sam kształt i wielkość: zmienia się tylko ekran, a telefon wyjeżdża z dołu.
+## Dzwoni i po fusze - widać go całego; w trakcie fuchy siedzi do połowy schowany, z zegarem i zadaniem na wierzchu
+## (w aucie stoi nad prędkościomierzem, więc cały). Dzwoni i gada tylko lokalnie - stan przychodzi z JobCalls u każdego.
 
-const DIR: String = "res://assets/ui/telefon/"
-const SCREEN_WIDTH: float = 268.0
 const RESULT_SECONDS: float = 6.5
-const LCD := Color("fff6e2")
+const SIZE := Vector2(300.0, 548.0)      ## obudowa
+const PAD: float = 30.0                  ## margines renderu obudowy na cień
+const GLASS := Rect2(22.0, 40.0, 256.0, 400.0)      ## ekran w obudowie; pod nim klawisze
+const FACE_H: float = 200.0              ## zdjęcie dzwoniącego na górze ekranu
+const EDGE := Vector2(40.0, 34.0)        ## od brzegu ekranu gry
+const ABOVE_DIAL: float = 340.0          ## w aucie dolna krawędź stoi tyle od dołu, nad prędkościomierzem (HudVehicle)
+const PEEK: float = 352.0                ## tyle telefonu wystaje w trakcie fuchy
+const BUZZ_EVERY: float = 2.6            ## krótkie „brr-brr” co tyle sekund
+const BUZZ_TURN: float = 0.55            ## [stopnie]
+const RING_LOUD: float = -13.0
+const RING_SOFT: float = -21.0           ## po chwili dzwonek cichnie
+const COLORS: Dictionary = {"szef": Color("7a4a14"), "szwagier": Color("2f5c26"), "halinka": Color("7a3553"), "zenek": Color("6e5812"), "gwiazda": Color("4b3380"), "rywal": Color("1f4a7c")}     ## tło ekranu pod zdjęciem
 
-var make_keycap: Callable        ## klawisz w stylu HUD-a (Hud._keycap)
+var player: Player
 
 var _calls: JobCalls
 var _phone: Phone
-var _screen: VBoxContainer
-var _bar: Bar
+var _screen: Control
+var _bar: Tape
 var _have: Label
+var _steps: Marks
 var _clock: Label
-var _slide: float = 0.0
+var _slide: float = 0.0          ## 0 = schowany, 1 = na miejscu
+var _y: float = 0.0              ## gdzie stoi górna krawędź [px]
 var _show_left: float = 0.0
 var _t: float = 0.0
+var _rung: float = 0.0
 var _last: Dictionary = {}
 var _second: int = -1
-var _buzzing: bool = false
+var _buzz_no: int = -1
 var _music: AudioStreamPlayer
 var _voice: AudioStreamPlayer
 var _photo: ClientPhoto
@@ -34,7 +47,7 @@ func _ready() -> void:
 	_phone.visible = false
 	add_child(_phone)
 	_screen = _phone.screen
-	_music = _player(-9.0)
+	_music = _player(RING_LOUD)
 	_voice = _player(-7.0)
 
 
@@ -65,7 +78,7 @@ func _process(delta: float) -> void:
 	var ringing: bool = live and _calls.state == JobCalls.State.RINGING
 	_show_left = maxf(_show_left - delta, 0.0)
 	var want: bool = live and (_calls.state != JobCalls.State.IDLE or _show_left > 0.0)
-	_slide = move_toward(_slide, 1.0 if want else 0.0, delta * 3.2)
+	_slide = move_toward(_slide, 1.0 if want else 0.0, delta * 2.6)
 	_phone.visible = _slide > 0.001
 	if not _phone.visible:
 		return
@@ -73,17 +86,42 @@ func _process(delta: float) -> void:
 		_calls.request_answer()
 	if live and _calls.state != JobCalls.State.IDLE:
 		_tick_clock(ringing)
-	_phone.reset_size()
-	# Dzwoni seriami: pół sekundy drgań, pół ciszy.
-	var buzz: float = 1.0 if ringing and fposmod(_t, 1.1) < 0.6 else 0.0
-	if buzz > 0.0 and not _buzzing:
-		_play(_voice, "wibracja")
-	_buzzing = buzz > 0.0
-	_phone.pivot_offset = Vector2(_phone.size.x * 0.5, _phone.size.y)
-	_phone.rotation_degrees = 2.0 + buzz * sin(_t * 62.0) * 2.6
+	_place(delta, live and _calls.state == JobCalls.State.ACTIVE)
+	_buzz(delta, ringing)
+
+
+## Z dołu ekranu na swoje miejsce; między stanami przesuwa się płynnie, a wielkości nie zmienia nigdy.
+func _place(delta: float, working: bool) -> void:
+	var driving: bool = player != null and player.vehicle != null
+	var rest: float = size.y - SIZE.y - EDGE.y
+	if driving:
+		rest = size.y - ABOVE_DIAL - SIZE.y
+	elif working:
+		rest = size.y - PEEK
+	if _slide <= delta * 3.0:
+		_y = rest
+	_y = lerpf(_y, rest, 1.0 - exp(-delta * 9.0))
 	var shown: float = 1.0 - pow(1.0 - _slide, 3.0)
-	_phone.position = Vector2(size.x - (_phone.size.x + 34.0) * shown + (1.0 - shown) * 60.0 + buzz * sin(_t * 71.0) * 2.0,
-			clampf(size.y * 0.52 - _phone.size.y * 0.5, 120.0, maxf(size.y - _phone.size.y - 300.0, 120.0)))
+	_phone.position = Vector2(size.x - SIZE.x - EDGE.x, lerpf(size.y + 20.0, _y, shown))
+
+
+## Dwa krótkie, słabnące mruknięcia i przerwa. Drga tylko odrobinę, za to zielony klawisz spokojnie pulsuje.
+func _buzz(delta: float, ringing: bool) -> void:
+	var push: float = 0.0
+	if ringing:
+		_rung += delta
+		var turn: int = int(_rung / BUZZ_EVERY)
+		var at: float = fposmod(_rung, BUZZ_EVERY)
+		if turn != _buzz_no:
+			_buzz_no = turn
+			_voice.volume_db = -17.0
+			_play(_voice, "wibracja")
+		if at < 0.62:
+			push = absf(sin(at / 0.62 * TAU)) * (1.0 - at * 0.8)
+		_music.volume_db = lerpf(RING_LOUD, RING_SOFT, smoothstep(3.0, 9.0, _rung))
+	_phone.lit = move_toward(_phone.lit, (0.62 + 0.38 * sin(_rung * 5.0)) if ringing else 0.0, delta * 6.0)
+	_phone.pivot_offset = SIZE * 0.5
+	_phone.rotation_degrees = push * sin(_rung * 58.0) * BUZZ_TURN
 
 
 ## Zdjęcie klienta renderuje się chwilę - lepiej na początku zlecenia niż w środku rozmowy.
@@ -107,38 +145,34 @@ func _client_photo(session: JobSession) -> ClientPhoto:
 
 
 # --- Stany --------------------------------------------------------------------------------------
+# Każdy ekran ma stałe miejsca: nazwisko, dymek i przycisk leżą zawsze tam samo, a długi tekst dostaje mniejszą czcionkę.
 
 func _on_ringing() -> void:
 	_last = _calls.call_data
+	_rung = 0.0
+	_buzz_no = -1
 	_clear()
-	_status("DZWONI...")
-	var face: Control = _face(132.0)
-	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_screen.add_child(face)
-	_label(_last["name"], 25, UITheme.INK, true)
-	_label(_last["offer"], 19, Color("4a4356"), true, 700)
-	var chips := HBoxContainer.new()
-	chips.alignment = BoxContainer.ALIGNMENT_CENTER
-	chips.add_theme_constant_override("separation", 8)
-	_chip(chips, "+%d zł" % _last["reward"], UITheme.HUD_GREEN)
+	_caller("dzwoni...")
+	_bubble(_last["offer"], Rect2(8, 206, GLASS.size.x - 16, 112))
+	var pay := HBoxContainer.new()
+	pay.alignment = BoxContainer.ALIGNMENT_CENTER
+	pay.add_theme_constant_override("separation", 8)
+	pay.add_child(BossNote.tag("+%d zł" % _last["reward"], Color("8fd67c"), 18))
 	if int(_last["fine"]) > 0:
-		_chip(chips, "albo −%d zł" % _last["fine"], Color("ff8a7d"))
-	_screen.add_child(chips)
-	_add_bar(Color("5fd068"))
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 8)
-	row.add_child(make_keycap.call(Settings.event_text("phone")))
-	var go := Label.new()
-	go.text = "Bierzemy!"
-	go.add_theme_font_size_override("font_size", 23)
-	go.add_theme_color_override("font_color", Color.WHITE)
-	row.add_child(go)
-	_phone.set_foot(row, Color("2fae4a"))
+		pay.add_child(BossNote.tag("albo −%d zł" % _last["fine"], Color("f08a78"), 18))
+	_put(pay, Rect2(8, 321, GLASS.size.x - 16, 32))
+	# Podpis nad zielonym klawiszem i ile jeszcze będzie dzwonił.
+	var key: KeyCap = KeyCap.make(Settings.event_text("phone"))
+	key.paper = true
+	_put(key, Rect2(12, 357, key.custom_minimum_size.x, 40))
+	_put(_fit("Odbierz", 21, 90.0, 40.0, Color.WHITE), Rect2(18 + key.custom_minimum_size.x, 356, 90, 38))
+	_bar = Tape.new()
+	_put(_bar, Rect2(142, 362, 108, 28))
+	_music.volume_db = RING_LOUD
 	_play(_music, "dzwonek")
 	if not _music.finished.is_connected(_ring_again):
 		_music.finished.connect(_ring_again)
-	_pop()
+	_fresh()
 
 
 func _ring_again() -> void:
@@ -146,42 +180,64 @@ func _ring_again() -> void:
 		_music.play()
 
 
+## Fucha w toku: wszystko, co ważne, leży w górnej części ekranu, bo dół chowa się za krawędzią.
 func _on_started() -> void:
 	_last = _calls.call_data
 	_music.stop()
 	_clear()
 	var by: int = int(_last.get("by", 0))
-	_status("FUCHA" if by == multiplayer.get_unique_id() or Net.players.size() < 2 else "ODEBRANE: %s" % Ledger.display_name(by))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	row.add_child(_face(74.0))
-	var side := VBoxContainer.new()
-	side.add_theme_constant_override("separation", -4)
-	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	side.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(side)
-	_clock = _label("", 34, UITheme.INK, false, 800, side)
-	_have = _label("", 21, Color("b8408a"), false, 800, side)
-	_screen.add_child(row)
-	_label(_last["task"], 21, UITheme.INK, false, 800)
-	_add_bar(Color("ff7ac8"))
-	_foot_text("+%d zł" % _last["reward"], Color("3a3550"))
+	var mine: bool = by == multiplayer.get_unique_id() or Net.players.size() < 2
+	var frame := Panel.new()                                 # odbitka w białej ramce
+	frame.add_theme_stylebox_override("panel", RenderBox.make("karta", Color("fffaf0")))
+	_put(frame, Rect2(10, 26, 66, 64))
+	_put(_face(Vector2(56, 53)), Rect2(15, 31, 56, 53))
+	_put(_fit(_last["name"], 20, 164.0, 26.0, Color.WHITE), Rect2(84, 30, 164, 26))
+	_put(_fit("fucha w toku" if mine else "wziął: %s" % Ledger.display_name(by), 16, 164.0, 22.0, Color(1, 1, 1, 0.78), 600), Rect2(84, 57, 164, 22))
+	var card := _card(Rect2(8, 98, GLASS.size.x - 16, 200))
+	_clock = _words("", 48, UITheme.MENU_INK)
+	_clock.position = Vector2(16, 6)
+	_clock.size = Vector2(130, 52)
+	card.add_child(_clock)
+	var pay := BossNote.tag("+%d zł" % _last["reward"], Color("8fd67c"), 19)
+	card.add_child(pay)
+	pay.reset_size()
+	pay.position = Vector2(card.size.x - 14.0 - pay.get_combined_minimum_size().x, 15)
+	_bar = Tape.new()
+	_bar.position = Vector2(8, 56)
+	_bar.size = Vector2(card.size.x - 16.0, 36)
+	card.add_child(_bar)
+	var goal: int = _last["goal"]
+	var room: float = 56.0 if goal > 1 else 92.0      # bez licznika zadanie ma więcej miejsca
+	var task: Label = _fit(_last["task"], 20, card.size.x - 32.0, room, UITheme.MENU_INK, 800, true)
+	task.position = Vector2(16, 98)
+	task.size = Vector2(card.size.x - 32.0, room)
+	task.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	card.add_child(task)
+	if goal > 1:
+		_have = _words("", 18, Color("b3541e"))
+		_have.position = Vector2(card.size.x - 134.0, 163)
+		_have.size = Vector2(118, 26)
+		_have.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		card.add_child(_have)
+		_steps = Marks.new()
+		_steps.position = Vector2(14, 160)
+		_steps.size = Vector2(card.size.x - 120.0, 32)
+		card.add_child(_steps)
+	_bubble(_last["offer"], Rect2(8, 304, GLASS.size.x - 16, 91), 0.85)
 	_on_progress()
 	_second = -1
 	_play(_music, "odbierz")
 	_play(_voice, _talk(), 1.0)
-	_pop()
+	_fresh()
 
 
 func _on_progress() -> void:
 	if not is_instance_valid(_have) or _last.is_empty():
 		return
 	var goal: int = _last["goal"]
-	var text: String = "" if goal <= 1 else "%d / %d%s" % [_calls.have, goal, {"gladko": " m", "taniec": " s"}.get(_last["id"], "")]
-	if text != _have.text and _have.text != "" and not _last["id"] in ["gladko"]:
-		_bump(_have)
-	_have.text = text
-	_have.visible = text != ""
+	var have: int = mini(_calls.have, goal)
+	_have.text = "%d z %d%s" % [have, goal, {"gladko": " m", "taniec": " s"}.get(_last["id"], "")]
+	_steps.put(have, goal)
 
 
 func _on_ended(result: String, text: String, pay: int) -> void:
@@ -193,20 +249,27 @@ func _on_ended(result: String, text: String, pay: int) -> void:
 	_last = _calls.call_data
 	_show_left = RESULT_SECONDS
 	_clear()
-	_status("ZAŁATWIONE" if result == "win" else "NIE WYSZŁO")
-	var face: Control = _face(104.0)
-	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_screen.add_child(face)
-	_label(text, 20, UITheme.INK, true, 700)
-	_foot_text("%s%d zł" % ["+" if pay >= 0 else "−", absi(pay)] if pay != 0 else "Bez kary",
-			Color("2fae4a") if result == "win" else Color("d93a2b"))
-	_play(_music, "sukces" if result == "win" else "porazka")
-	_play(_voice, _talk(), 1.12 if result == "win" else 0.86, 0.35)
-	_pop()
+	var win: bool = result == "win"
+	_caller("")
+	_bubble(text, Rect2(8, 206, GLASS.size.x - 16, 112))
+	var sum := BossNote.tag("%s%d zł" % ["+" if pay >= 0 else "−", absi(pay)] if pay != 0 else "bez kary", Color("8fd67c") if pay > 0 else (Color("ef7a68") if pay < 0 else Color("d9cbb2")), 25)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 6)
+	row.add_child(sum)
+	var stamp := Stamp.new()
+	stamp.good = win
+	row.add_child(stamp)
+	_put(row, Rect2(4, 330, GLASS.size.x - 8, 56))
+	_play(_music, "sukces" if win else "porazka")
+	_music.volume_db = -11.0
+	_play(_voice, _talk(), 1.12 if win else 0.86, 0.35)
+	_fresh()
 
 
 ## Głos w słuchawce; klient pożycza go od kogoś podobnego.
 func _talk() -> String:
+	_voice.volume_db = -7.0
 	var who: String = _last["who"]
 	if who == "klient":
 		var session := _calls.get_parent() as JobSession
@@ -228,8 +291,7 @@ func _tick_clock(ringing: bool) -> void:
 	_clock.text = JobSession.format_time(_calls.left)
 	if s <= 10:
 		_clock.add_theme_color_override("font_color", Color("d93a2b"))
-		_bar.color = Color("ff4d3d")
-		_bump(_clock)
+		_bar.hurry = true
 
 
 # --- Klocki -------------------------------------------------------------------------------------
@@ -240,94 +302,129 @@ func _clear() -> void:
 	_bar = null
 	_clock = null
 	_have = null
-	_phone.set_foot(null, Color.WHITE)
+	_steps = null
+	var who: String = _last.get("who", "szef")
+	var tint: Color = COLORS.get(who, Color("5c4630"))
+	var session: JobSession = _calls.get_parent() as JobSession if is_instance_valid(_calls) else null
+	if who == "klient" and session != null:
+		tint = (ClientPersona.trait_info(ClientPersona.trait_of(session.job))["color"] as Color).darkened(0.62)
+	_phone.paint(tint)
 
 
-func _status(text: String) -> void:
-	var row := HBoxContainer.new()
-	var bars := Signal_.new()
-	row.add_child(bars)
-	var l: Label = _label(text, 15, Color("8a8296"), false, 800, row)
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	l.autowrap_mode = TextServer.AUTOWRAP_OFF
-	l.clip_text = true
-	_screen.add_child(row)
+## Nowa treść pojawia się miękko, a telefon stoi w miejscu.
+func _fresh() -> void:
+	UITheme.ignore_mouse(_phone)
+	_screen.modulate.a = 0.0
+	_screen.create_tween().tween_property(_screen, "modulate:a", 1.0, 0.18)
 
 
-func _label(text: String, font_size: int, color: Color, center: bool, weight: int = 800, into: Node = null) -> Label:
+func _put(c: Control, at: Rect2) -> void:
+	_screen.add_child(c)
+	c.position = at.position
+	c.size = at.size
+
+
+func _words(text: String, font_size: int, color: Color, weight: int = 800) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_override("font", UITheme.app_font(weight, -4))
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
-	if into == null:
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = SCREEN_WIDTH
-	if center:
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	(into if into != null else _screen).add_child(l)
 	return l
 
 
-## Portret dzwoniącego; klient ma swoje zdjęcie z karty zlecenia.
-func _face(side: float) -> Control:
+## Napis, który zawsze mieści się w swoim polu: gdy jest za długi, maleje czcionka, a nie rośnie telefon.
+func _fit(line: String, font_size: int, w: float, h: float, color: Color, weight: int = 800, wrap: bool = false) -> Label:
+	var text: String = BossNote.glue(line) if wrap else line
+	var font: Font = UITheme.app_font(weight, -4)
+	var fs: int = font_size
+	while fs > 11:
+		var box: Vector2 = font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, w, fs) if wrap else font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+		if box.x <= w + 0.5 and box.y <= h:
+			break
+		fs -= 1
+	var l: Label = _words(text, fs, color, weight)
+	if wrap:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_theme_constant_override("line_spacing", 0)       # tak liczy get_multiline_string_size
+	else:
+		l.clip_text = true
+	return l
+
+
+## Zdjęcie na całą szerokość ekranu, które na dole przechodzi w tło, a na nim nazwisko i podpis stanu.
+func _caller(note: String) -> void:
+	_put(_face(Vector2(GLASS.size.x, FACE_H)), Rect2(0, 0, GLASS.size.x, FACE_H))
+	var fade := Fade.new()
+	fade.color = _phone.tint
+	_put(fade, Rect2(0, FACE_H - 86.0, GLASS.size.x, 87.0))
+	var name_: Label = _fit(_last["name"], 27, GLASS.size.x - 24.0, 32.0, Color.WHITE)
+	name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_shade(name_)
+	_put(name_, Rect2(12, 152 if note != "" else 164, GLASS.size.x - 24, 32))
+	if note != "":
+		var under: Label = _words(note, 17, Color(1, 1, 1, 0.85), 600)
+		under.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_shade(under)
+		_put(under, Rect2(12, 179, GLASS.size.x - 24, 22))
+
+
+func _shade(l: Label) -> void:
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45))
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", 2)
+	l.add_theme_constant_override("shadow_outline_size", 5)
+
+
+## Karteczka z tym, co mówi dzwoniący.
+func _bubble(text: String, at: Rect2, alpha: float = 1.0) -> void:
+	var card := _card(at)
+	card.modulate.a = alpha
+	var l: Label = _fit(text, 19, at.size.x - 22.0, at.size.y - 14.0, Color("3a2a1c"), 600, true)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.position = Vector2(11, 6)
+	l.size = Vector2(at.size.x - 22.0, at.size.y - 14.0)
+	card.add_child(l)
+
+
+func _card(at: Rect2) -> Control:
+	var c := Panel.new()
+	c.add_theme_stylebox_override("panel", RenderBox.make("karta", Color("fff7e6")))
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_put(c, at)
+	return c
+
+
+## Portret dzwoniącego (render dzwoni_<kto>); klient ma swoje zdjęcie z karty zlecenia.
+func _face(area: Vector2) -> Control:
 	var who: String = _last["who"]
 	var session: JobSession = _calls.get_parent() as JobSession if is_instance_valid(_calls) else null
 	if who == "klient" and session != null and session.client() != null and DisplayServer.get_name() != "headless":
-		var frame := PanelContainer.new()
-		frame.add_theme_stylebox_override("panel", CartoonBox.make(UITheme.TAPE, int(side * 0.18), 4, 0.0, 0.0, 0.0))
-		frame.custom_minimum_size = Vector2(side, side)
-		frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var pad := MarginContainer.new()
-		for m: String in ["left", "right", "top", "bottom"]:
-			pad.add_theme_constant_override("margin_" + m, 4)
-		pad.add_child(_client_photo(session))
-		frame.add_child(pad)
-		return frame
+		return _client_face(_client_photo(session), area)
 	var pic := TextureRect.new()
-	pic.texture = load(DIR + ("szef" if who == "klient" else who) + ".svg")
+	pic.texture = RenderBox.texture("dzwoni_" + ("szef" if who == "klient" else who))
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.custom_minimum_size = Vector2(side, side)
-	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	pic.custom_minimum_size = area
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return pic
 
 
-func _chip(into: Node, text: String, color: Color) -> void:
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", CartoonBox.make(color, 11, 3, 3.0, 10.0, 0.0))
-	_label(text, 20, UITheme.INK, false, 800, p)
-	into.add_child(p)
-
-
-func _add_bar(color: Color) -> void:
-	_bar = Bar.new()
-	_bar.color = color
-	_bar.custom_minimum_size = Vector2(SCREEN_WIDTH, 16)
-	_screen.add_child(_bar)
-
-
-func _foot_text(text: String, color: Color) -> void:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", 25)
-	l.add_theme_color_override("font_color", Color.WHITE)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_phone.set_foot(l, color)
-
-
-func _pop() -> void:
-	UITheme.ignore_mouse(_phone)
-	_phone.scale = Vector2(1.12, 1.12)
-	_phone.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(_phone, "scale", Vector2.ONE, 0.35)
-
-
-func _bump(c: Control) -> void:
-	c.pivot_offset = c.size * 0.5
-	c.scale = Vector2(1.25, 1.25)
-	c.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(c, "scale", Vector2.ONE, 0.25)
+## Zdjęcie klienta jest kwadratowe: kadr trzyma się góry (czapki, kapelusze), a rogi zaokrąglają się jak ekran.
+func _client_face(photo: ClientPhoto, area: Vector2) -> Control:
+	var frame := Panel.new()
+	var shape := StyleBoxFlat.new()
+	shape.corner_radius_top_left = 14 if area.x > 100.0 else 3
+	shape.corner_radius_top_right = shape.corner_radius_top_left
+	frame.add_theme_stylebox_override("panel", shape)
+	frame.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(photo)
+	photo.position = Vector2(0.0, -16.0 if area.x > 100.0 else 0.0)      # broda ma zostać nad nazwiskiem
+	photo.size = Vector2(area.x, area.x)
+	return frame
 
 
 func _play(p: AudioStreamPlayer, sound: String, pitch: float = 1.0, delay: float = 0.0) -> void:
@@ -339,75 +436,139 @@ func _play(p: AudioStreamPlayer, sound: String, pitch: float = 1.0, delay: float
 	p.play()
 
 
-## Obudowa: gruby obrys, antenka, głośnik; w środku ekran, a pod nim zielony albo czerwony klawisz.
-class Phone extends PanelContainer:
-	var screen: VBoxContainer
-	var _foot: PanelContainer
+## Obudowa: render (tools/ui/menu_render.py komorka) z podświetlanym zielonym klawiszem, na nim ekran w kolorze dzwoniącego,
+## a na wierzchu szkło z odblaskiem i pęknięciem.
+class Phone extends Control:
+	var screen: Control
+	var tint: Color = Color("7a4a14")
+	var lit: float = 0.0:                        ## jak mocno świeci zielony klawisz
+		set(v):
+			if v != lit:
+				lit = v
+				queue_redraw()
 
 	func _init() -> void:
-		add_theme_stylebox_override("panel", CartoonBox.make(UITheme.HUD_CASE, 34, 5, 8.0, 16.0, 16.0))
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 11)
-		add_child(col)
-		var slit := Control.new()
-		slit.custom_minimum_size.y = 9
-		slit.draw.connect(func() -> void:
-			var c: Vector2 = slit.size * 0.5
-			slit.draw_line(c - Vector2(26, 0), c + Vector2(26, 0), UITheme.INK, 8.0, true)
-			for e: float in [-26.0, 26.0]:
-				slit.draw_circle(c + Vector2(e, 0), 4.0, UITheme.INK))
-		col.add_child(slit)
-		var glass := PanelContainer.new()
-		glass.add_theme_stylebox_override("panel", CartoonBox.make(HudPhone.LCD, 18, 4, 0.0, 14.0, 9.0))
-		col.add_child(glass)
-		screen = VBoxContainer.new()
-		screen.add_theme_constant_override("separation", 7)
-		glass.add_child(screen)
-		_foot = PanelContainer.new()
-		col.add_child(_foot)
+		size = HudPhone.SIZE
+		custom_minimum_size = HudPhone.SIZE
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		screen = Control.new()
+		screen.position = HudPhone.GLASS.position
+		screen.size = HudPhone.GLASS.size
+		screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(screen)
+		var top := Control.new()                 # pasek stanu i szkło nad treścią
+		top.position = HudPhone.GLASS.position
+		top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		top.draw.connect(_glass.bind(top))
+		add_child(top)
 
-	func set_foot(content: Control, color: Color) -> void:
-		for c: Node in _foot.get_children():
-			c.free()
-		_foot.visible = content != null
-		if content != null:
-			_foot.add_theme_stylebox_override("panel", CartoonBox.make(color, 16, 4, 5.0, 12.0, 2.0))
-			_foot.add_child(content)
+	func paint(color: Color) -> void:
+		tint = color
+		queue_redraw()
 
 	func _draw() -> void:
-		# Antenka wystaje zza obudowy.
-		var x: float = size.x - 54.0
-		draw_line(Vector2(x, 4.0), Vector2(x, -30.0), UITheme.INK, 20.0)
-		draw_circle(Vector2(x, -31.0), 13.0, UITheme.INK)
-		draw_circle(Vector2(x, -31.0), 8.0, Color("ff7ac8"))
-		draw_line(Vector2(x, 1.0), Vector2(x, -20.0), Color("6b6490"), 10.0)
+		var all: Rect2 = Rect2(Vector2.ZERO, HudPhone.SIZE).grow(HudPhone.PAD)
+		draw_texture_rect(RenderBox.texture("komorka"), all, false)
+		if lit > 0.0:
+			draw_texture_rect(RenderBox.texture("komorka_dzwoni"), all, false, Color(1, 1, 1, lit))
+		# Tło ekranu: kolor dzwoniącego, ciemniejszy ku dołowi.
+		var g: Rect2 = HudPhone.GLASS
+		var pts: PackedVector2Array = WorkerPortrait._rounded(g, 14.0)
+		var colors := PackedColorArray()
+		for p: Vector2 in pts:
+			colors.append(tint.lerp(Color("120d10"), 0.55 * (p.y - g.position.y) / g.size.y))
+		draw_polygon(pts, colors)
+
+	func _glass(on: Control) -> void:
+		var w: float = HudPhone.GLASS.size.x
+		var font: Font = UITheme.hud_font(700)
+		var white := Color(1, 1, 1, 0.92)
+		on.draw_string_outline(font, Vector2(12, 18), "KARTON", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.25))
+		on.draw_string(font, Vector2(12, 18), "KARTON", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, white)
+		for i in 4:
+			var h: float = 4.0 + i * 2.6
+			on.draw_rect(Rect2(w - 62 + i * 5.0, 18 - h, 3.5, h), white if i < 3 else Color(1, 1, 1, 0.4))
+		var b := Rect2(w - 37, 8, 21, 10)
+		on.draw_rect(b, white, false, 1.6)
+		on.draw_rect(Rect2(b.position + Vector2(2.5, 2.5), Vector2(10, 5)), white)
+		on.draw_rect(Rect2(b.end.x + 1.2, b.position.y + 3.0, 2.0, 4), white)
+		on.draw_texture_rect(RenderBox.texture("komorka_szklo"), Rect2(Vector2.ZERO, HudPhone.GLASS.size), false)
 
 
-## Pasek czasu z obrysem.
-class Bar extends Control:
+## Zdjęcie przechodzi w tło.
+class Fade extends Control:
+	var color: Color = Color.BLACK
+
+	func _draw() -> void:
+		var low: Color = color.lerp(Color("120d10"), 0.27)
+		draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]), PackedColorArray([Color(low, 0.0), Color(low, 0.0), low, low]))
+
+
+## Czas: miarka, którą zwija kanapa. `hurry` = końcówka, miarka czerwienieje.
+class Tape extends Control:
 	var part: float = 1.0:
 		set(v):
 			part = clampf(v, 0.0, 1.0)
 			queue_redraw()
-	var color: Color = Color.WHITE
+	var hurry: bool = false
 
-	func _draw() -> void:
-		var box := StyleBoxFlat.new()
-		box.set_corner_radius_all(8)
-		box.bg_color = UITheme.INK
-		draw_style_box(box, Rect2(Vector2.ZERO, size))
-		if part > 0.02:
-			box.bg_color = color
-			box.set_corner_radius_all(5)
-			draw_style_box(box, Rect2(Vector2(3, 3), Vector2((size.x - 6.0) * part, size.y - 6.0)))
-
-
-## Kreski zasięgu.
-class Signal_ extends Control:
 	func _init() -> void:
-		custom_minimum_size = Vector2(26, 16)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
-		for i in 4:
-			var h: float = 5.0 + i * 3.5
-			draw_rect(Rect2(i * 6.5, 16.0 - h, 4.5, h), Color("8a8296") if i < 3 else Color("d9cfb8"))
+		var couch: float = minf(size.y * 1.35, 50.0)
+		TapeBar.paint(self, size, couch * 0.42 + 6.0 + (size.x - couch * 0.84 - 12.0) * part, couch, false)
+		if hurry:
+			draw_rect(Rect2(13.0, size.y * 0.5 - 7.0, maxf((size.x - couch) * part, 0.0), 14.0), Color(0.9, 0.12, 0.05, 0.42))
+
+
+## Postęp fuchy: kratki z ptaszkami, a przy dużych liczbach (metry) pasek w rowku.
+class Marks extends Control:
+	var have: int = 0
+	var of: int = 1
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func put(done: int, all: int) -> void:
+		have = done
+		of = maxi(all, 1)
+		queue_redraw()
+
+	func _draw() -> void:
+		if of <= 5:
+			for i in of:
+				draw_texture_rect(RenderBox.texture("kratka"), Rect2(i * 25.0 - 1.0, 5, 27, 27), false)
+				if i < have:
+					draw_texture_rect(RenderBox.texture("ptaszek"), Rect2(i * 25.0, -3, 37, 33), false)
+			return
+		draw_style_box(TapeBar._groove(), Rect2(2, 7, size.x - 14.0, 18))
+		if have <= 0:
+			return
+		var box := StyleBoxFlat.new()
+		box.set_corner_radius_all(6)
+		box.bg_color = Color("4b9c46")
+		draw_style_box(box, Rect2(5, 10, maxf((size.x - 20.0) * have / of, 10.0), 12))
+
+
+## Pieczątka obok kwoty: DONE albo FAILED.
+class Stamp extends Control:
+	const FONT: int = 27
+	var good: bool = true
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(120, 50)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var font: Font = UITheme.print_font()
+		var word: String = "DONE" if good else "FAILED"
+		var color := Color("23913a") if good else Color("cf2f1e")
+		var w: float = font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT).x
+		draw_set_transform(size * 0.5, deg_to_rad(-7.0))
+		var r := Rect2(-w * 0.5 - 9.0, -18, w + 18.0, 36)
+		draw_rect(r, Color(1.0, 0.97, 0.9, 0.82))
+		draw_rect(r, color, false, 3.0)
+		draw_rect(r.grow(-4.0), Color(color, 0.8), false, 1.2)
+		draw_string(font, Vector2(-w * 0.5, 9.5), word, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT, color)
+		draw_set_transform(Vector2.ZERO)

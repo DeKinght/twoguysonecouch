@@ -1010,7 +1010,7 @@ def live_screen():
     im = Image.new("RGBA", (W, W), (250, 176, 196, 255)); d = ImageDraw.Draw(im)
     for i in range(12):
         PG(d, [(256, 300), (256 + 420 * math.cos(math.tau * i / 12), 300 + 420 * math.sin(math.tau * i / 12)), (256 + 420 * math.cos(math.tau * (i + .5) / 12), 300 + 420 * math.sin(math.tau * (i + .5) / 12))], (246, 150, 180, 255))
-    a = art("o_gwiazda", height=330 * K, line=6); a = a.resize((int(a.width * 1.55), a.height), Image.LANCZOS); im.alpha_composite(a, (int(256 * K - a.width / 2), 92 * K)) if a.width <= W else im.alpha_composite(a.crop(((a.width - W) // 2, 0, (a.width + W) // 2, a.height)), (0, 92 * K))
+    a = art("o_influ", height=330 * K, line=6); a = a.resize((int(a.width * 1.55), a.height), Image.LANCZOS); im.alpha_composite(a, (int(256 * K - a.width / 2), 92 * K)) if a.width <= W else im.alpha_composite(a.crop(((a.width - W) // 2, 0, (a.width + W) // 2, a.height)), (0, 92 * K))
     v = Image.new("RGBA", (W, W), (0, 0, 0, 0)); q = ImageDraw.Draw(v)
     for y in range(230, 512, 2):
         q.rectangle([0, y * K, W, (y + 2) * K], fill=(24, 10, 26, min(225, int((y - 230) * 1.3))))
@@ -1049,7 +1049,7 @@ def sky_card():
 def fame_cover():
     """Okładka FAME-ISH."""
     from posters import art
-    im, d = sheet((244, 150, 176, 255), (56, 6, 456, 506)); a = art("o_gwiazda", height=290 * K, line=6); a = a.crop((max(0, a.width // 2 - 198 * K), 0, min(a.width, a.width // 2 + 198 * K), a.height)); im.alpha_composite(a, (int(256 * K - a.width / 2), 176 * K)); shout(im, (256, 58), "FAME-ISH", "plakat", 92, CREAM, (150, 30, 80, 255), 380, 5)
+    im, d = sheet((244, 150, 176, 255), (56, 6, 456, 506)); a = art("o_influ", height=290 * K, line=6); a = a.crop((max(0, a.width // 2 - 198 * K), 0, min(a.width, a.width // 2 + 198 * K), a.height)); im.alpha_composite(a, (int(256 * K - a.width / 2), 176 * K)); shout(im, (256, 58), "FAME-ISH", "plakat", 92, CREAM, (150, 30, 80, 255), 380, 5)
     say(im, (256, 118), "I CRIED 3 TEARS. ONE WAS REAL", "wysoki", 40, INK, 380); d = ImageDraw.Draw(im); R(d, 60, 408, 452, 502, (30, 22, 34, 235)); say(im, (256, 434), "10 WAYS TO BE HUMBLE (LOUDLY)", "wysoki", 38, YEL, 370); say(im, (256, 478), "plus: is your dog on brand?", "pedzel", 36, CREAM, 370); return aged(im, 14, "paper")
 
 

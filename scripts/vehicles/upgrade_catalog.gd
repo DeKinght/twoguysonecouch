@@ -31,6 +31,7 @@ const BASE: Dictionary = {
 	"drive": 0,                  ## napęd: 0 tył, 1 tył ze szperą, 2 na cztery koła (Van.DRIVE_*)
 	"ride_height": 0.0,          ## zawieszenie wyżej / niżej [m]
 	"door_time": 0.9,            ## ile trwa otwarcie klapy [s]
+	"door_latch": 0,             ## zamek klapy: 0 puszcza od uderzeń i sam w trasie, 1 tylko od uderzeń, 2 nigdy (Van.LATCH_*)
 	"nitro_force": 0.0,          ## dodatkowa siła na nitro (0 = brak butli)
 	"nitro_time": 2.5,           ## na ile starcza pełna butla [s]
 	"engine_volume_db": -4.0,
@@ -265,9 +266,9 @@ static var CATEGORIES: Array[Dictionary] = [  # zmienna, bo lakiery dopisuje _st
 	{
 		"id": "tailgate", "group": "mech", "name": "Klapa", "tiered": true, "focus": 3.93,
 		"levels": [
-			{"name": "Na sznurek", "price": 0, "desc": "Otwiera się, kiedy chce. Zwykle po chwili.", "mods": {}},
-			{"name": "Siłowniki gazowe", "price": 700, "desc": "Dwa razy szybciej. Palce trzymaj przy sobie.", "mods": {"=door_time": 0.5}},
-			{"name": "Hydraulika", "price": 1900, "desc": "Opada jak gilotyna. BHP odwraca wzrok.", "mods": {"=door_time": 0.25}},
+			{"name": "Na sznurek", "price": 0, "desc": "Puszcza po dzwonie powyżej 40 km/h, a czasem w trasie, bo tak.", "mods": {}},
+			{"name": "Siłowniki gazowe", "price": 700, "desc": "Dwa razy szybciej. Puści dopiero po dzwonie powyżej 40 km/h.", "mods": {"=door_time": 0.5, "=door_latch": 1}},
+			{"name": "Hydraulika", "price": 1900, "desc": "Opada jak gilotyna i trzyma zawsze. Nawet na dachu.", "mods": {"=door_time": 0.25, "=door_latch": 2}},
 		],
 	},
 	{

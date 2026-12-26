@@ -246,8 +246,7 @@ func _steal(van: Van) -> void:
 	if best == null:
 		return
 	loot = best
-	loot.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
-	loot.freeze = true
+	loot.freeze_here()
 	loot.add_collision_exception_with(car)
 	loot.add_collision_exception_with(van)
 	_send(&"_rpc_alert", ["Podwędzili wam z paki: %s! Trafcie ich, to zgubią." % best.item_name, "CartoonRed"])

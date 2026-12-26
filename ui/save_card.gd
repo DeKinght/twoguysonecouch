@@ -7,26 +7,24 @@ signal chosen
 signal deleted
 
 const INK := Color("2b1a10")
-const CREAM := Color("fff6e2")
+const CREAM := Color("fff7e8")
 const HOVER := Color("ffe9b8")
 const ORANGE := Color("f5a83a")
 const FADED := Color("806a55")
-const TRASH: Texture2D = preload("res://assets/ui/menu/kosz.svg")
-const HEIGHT: float = 122.0
+const HEIGHT: float = 126.0
 
 var index: int = 0
 var info: Dictionary = {}
 ## W lobby karta tylko pokazuje wybraną firmę i nie da się jej skasować.
 var passive: bool = false
-var _box: CartoonBox
+var _box: RenderBox
 var _asking: bool = false
 
 
 func _ready() -> void:
 	info = Company.slot_info(index)
 	custom_minimum_size.y = HEIGHT
-	_box = CartoonBox.make(CREAM, 22, 5, 7.0, 18.0, 10.0)
-	_box.ink = INK
+	_box = RenderBox.make("karta", CREAM, 18.0, 9.0)
 	add_theme_stylebox_override("panel", _box)
 	if not passive:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -36,7 +34,7 @@ func _ready() -> void:
 
 
 func _paint(color: Color) -> void:
-	_box.fill = color
+	_box.tint = color
 	queue_redraw()
 
 
@@ -98,10 +96,10 @@ func _show(row: HBoxContainer) -> void:
 	col.add_child(loan)
 	if not passive:
 		var bin := TextureButton.new()
-		bin.texture_normal = TRASH
+		bin.texture_normal = RenderBox.texture("kosz")
 		bin.ignore_texture_size = true
 		bin.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-		bin.custom_minimum_size = Vector2(52, 52)
+		bin.custom_minimum_size = Vector2(76, 76)
 		bin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bin.focus_mode = Control.FOCUS_NONE
 		bin.tooltip_text = "Skasuj zapis"
@@ -174,36 +172,21 @@ class Plate extends Control:
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 	func _draw() -> void:
-		var r := Rect2(0, size.y * 0.5 - 29.0, 176, 58)
-		var box := StyleBoxFlat.new()
-		box.set_corner_radius_all(11)
-		box.border_color = INK
-		box.set_border_width_all(4)
-		if text == "":
-			box.bg_color = Color("f0dcb4")
-			draw_style_box(box, r)
+		var r := Rect2(0, size.y * 0.5 - 28.0, 176, 56)
+		if text == "":                       # wolne miejsce na tablicę
+			draw_style_box(RenderBox.make("rowek", Color("eedbb4")), r)
 			var c: Vector2 = r.get_center()
-			for v: Vector2 in [Vector2(15, 0), Vector2(0, 15)]:
-				draw_line(c - v * 1.25, c + v * 1.25, INK, 15.0, true)
-			for v: Vector2 in [Vector2(15, 0), Vector2(0, 15)]:
-				draw_line(c - v, c + v, ORANGE, 7.0, true)
+			for v: Vector2 in [Vector2(13, 0), Vector2(0, 13)]:
+				draw_line(c - v, c + v, Color("b98a4e"), 7.0, true)
 			return
-		box.bg_color = Color.WHITE
-		draw_style_box(box, r)
-		box.bg_color = Color("2b5fc0")
-		box.set_border_width_all(0)
-		box.set_corner_radius_all(0)
-		box.corner_radius_top_left = 7
-		box.corner_radius_bottom_left = 7
-		draw_style_box(box, Rect2(r.position + Vector2(4, 4), Vector2(26, 50)))
+		draw_texture_rect(RenderBox.texture("tablica"), r.grow(12.0), false)
 		var font: Font = UITheme.app_font(800, 0)
-		draw_string(font, r.position + Vector2(4, 48), str(number), HORIZONTAL_ALIGNMENT_CENTER, 26, 19, Color.WHITE)
-		for i in 8:
-			draw_circle(r.position + Vector2(17, 19) + Vector2.from_angle(i * TAU / 8.0) * 7.0, 1.6, Color("ffcb45"), true, -1.0, true)
-		var px: int = 31
-		while px > 14 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > 132.0:
+		draw_string(font, r.position + Vector2(6, 48), str(number), HORIZONTAL_ALIGNMENT_CENTER, 30, 17, Color.WHITE)
+		var px: int = 30
+		while px > 14 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > 126.0:
 			px -= 1
-		draw_string(font, r.position + Vector2(32, 29 + px * 0.34), text, HORIZONTAL_ALIGNMENT_CENTER, 140, px, INK)
+		for shift: Array in [[Vector2(0, 1.5), Color(1, 1, 1, 0.9)], [Vector2(0, -1.0), Color(0, 0, 0, 0.35)], [Vector2.ZERO, Color("2a2422")]]:      # tłoczenie
+			draw_string(font, r.position + Vector2(37, 28 + px * 0.34) + shift[0], text, HORIZONTAL_ALIGNMENT_CENTER, 132, px, shift[1])
 
 
 ## Ile kredytu już spłacone.
@@ -211,18 +194,17 @@ class LoanBar extends Control:
 	var part: float = 0.0
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(0, 24)
+		custom_minimum_size = Vector2(0, 27)
 
 	func _draw() -> void:
 		var text: String = "Kredyt spłacony" if part >= 1.0 else "spłacone %d%%" % floori(part * 100.0)
 		var w: float = size.x - 160.0
-		var box := StyleBoxFlat.new()
-		box.set_corner_radius_all(9)
-		box.bg_color = Color("e2cda2")
-		box.border_color = INK
-		box.set_border_width_all(3)
-		draw_style_box(box, Rect2(0, 4, w, 18))
+		draw_style_box(RenderBox.make("rowek", Color("ecdcb9")), Rect2(0, 4, w, 18))
 		if part > 0.0:
-			box.bg_color = Color("4fae4a")
-			draw_style_box(box, Rect2(0, 4, maxf(w * part, 18.0), 18))
+			var long: float = maxf((w - 6.0) * part, 12.0)
+			for k: Array in [[Rect2(3, 7, long, 12), Color("4b9c46")], [Rect2(5, 8.5, long - 4.0, 4), Color("8fd07f")]]:
+				var box := StyleBoxFlat.new()
+				box.bg_color = k[1]
+				box.set_corner_radius_all(6)
+				draw_style_box(box, k[0])
 		draw_string(UITheme.app_font(700, 0), Vector2(w + 12.0, 19), text, HORIZONTAL_ALIGNMENT_LEFT, 150, 18, FADED)

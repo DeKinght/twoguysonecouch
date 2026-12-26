@@ -281,6 +281,11 @@ func random_point(inside: bool = false) -> Vector3:
 			return p
 		if zone.grow(-0.2).has_point(house.to_local(p) + Vector3(0, 0.3, 0)):
 			return p
+	# Wnętrze to mały kawałek działki (mikroapartament, budka na złomowisku): losujemy w nim samym, zamiast wyjść na podwórko.
+	for attempt in 30:
+		var p: Vector3 = closest(house.to_global(zone.position + zone.size * Vector3(randf(), randf(), randf())))
+		if zone.grow(-0.2).has_point(house.to_local(p) + Vector3(0, 0.3, 0)):
+			return p
 	return NavigationServer3D.region_get_random_point(region, 1, false)
 
 
