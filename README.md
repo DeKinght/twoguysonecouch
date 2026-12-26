@@ -140,7 +140,8 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
   co auta NPC. To zestaw węzłów: kabina, podwozie, paka, klapa i wymienne części `<kategoria>_<numer>`
   (`bumper_2`, `roof_5`...), felgi `rim_<n>` i opony `tire_<n>`. Kolory nakłada `shaders/player_van.gdshader`.
 - **Nowa część do tuningu**: węzeł `<kategoria>_<n>` w generatorze + wpis w `UpgradeCatalog.CATEGORIES`
-  (`"mods": {"=<kategoria>": n, ...}`). Nowa kategoria - także w `VanStyle.PARTS` i `BASE`. Ikony: `tools/blender/van_icons.py`.
+  (`"mods": {"=<kategoria>": n, ...}`). Nowa kategoria - także w `VanStyle.PARTS` i `BASE`. Ikona nowej kategorii: wiersz w `PARTS` (`tools/ui/menu_render.py`)
+  i w `ModShopMenu.PICTURES`. Ikony mają tylko grupy i kategorie, same części nie. Test menu tuningu: `tuning_check -- <port>`, zdjęcia: `tuning_view -- <katalog> <port>`.
 - **Kabina**: szyby są nieprzezroczyste, a kto wsiądzie, znika (`hides_occupants`), więc proporcje kabiny nie zależą od
   postaci. Lewe drzwi = kierowca, prawe = pasażerowie. Kamera zza auta, V = znad maski. Na pace nie ma miejsc siedzących.
 - **Jazda** (`VehicleBody3D`, liczy host): opory liczymy sami (domyślne tłumienie Godota wyłączone), a `drive_force` je dodaje,
