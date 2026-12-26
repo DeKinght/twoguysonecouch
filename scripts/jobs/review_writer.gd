@@ -178,6 +178,20 @@ const OPEN: Dictionary = {
 				"Jedna gwiazdka, bo zera system nie przyjmuje. Dzwoniłem. Pytałem też o minus.",
 				"Takich partaczy nie wziąłbym nawet na bezpłatny staż, a na bezpłatny staż biorę WSZYSTKICH."],
 	},
+	11: {  # influencerka - polecajka albo drama w ośmiu częściach
+		5: ["Kochani, NAJLEPSZA ekipa! To nie jest współpraca, naprawdę płaciłam! Szok!",
+				"Pięć gwiazdek, dziesięć serduszek i jedna łza! Prawdziwa! Tusz przeżył!",
+				"Hejka! Dzisiaj polecajka od serca! Ta ekipa zmieniła moje życie i mój adres!",
+				"O MATKO. O MATKO. O MATKO. Tak, to jest cała opinia. Ale rozwinę."],
+		4: ["Cztery gwiazdki, kochani! Piątą zostawiam sobie, bo ładnie wygląda na profilu!", "Super ekipa, ale żaden nie umie trzymać telefonu poziomo.",
+				"Było prawie idealnie! Jak ja przed południem!"],
+		3: ["Ani hit, ani drama. Najgorsze, co może być dla zasięgów.", "Trzy gwiazdki. Czyli no... no hej.",
+				"Średnio, kochani. Jak moje relacje w poniedziałek."],
+		2: ["Dwie gwiazdki. Za futro, bo nie zostało naruszone. Reszta: no nie.", "Kochani, nie polecam. A ja polecam WSZYSTKO, nawet herbatę na włosy.",
+				"Smutna minka. I druga smutna minka."],
+		1: ["DRAMA. Kochani, usiądźcie. Weźcie herbatę. Będzie długo.", "Jedna gwiazdka i jest to gwiazdka HEJTU!",
+				"Kurwa mać, kochani! Przepraszam reklamodawców! Reklamodawcę! No dobra, nie mam!", "Nagrałam o nich film. Osiem części. Płaczę w siedmiu."],
+	},
 }
 
 const CLOSE: Dictionary = {
@@ -290,6 +304,13 @@ const CLOSE: Dictionary = {
 		2: ["Zapłacę. W ratach. W bólach.", "Sprawę przekazałem szwagrowi. Szwagier zna się na prawie, bo siedział."],
 		1: ["Spotkamy się w sądzie. Albo na parkingu, jak wolicie.", "Nie pozdrawiam. Pozdrowienia są płatne.",
 				"Odszkodowanie proszę przelać na konto żony. Ja nie mam konta. Ja nic nie mam."],
+	},
+	11: {
+		5: ["Buziaczki! Kod: SZAFA10!", "Lecicie z serduszkiem!", "Całuski, wasza ulubiona (mama tak mówi)!"],
+		4: ["Całuski, kochani!", "Piąta gwiazdka za oznaczenie mnie!"],
+		3: ["No hej.", "Dajcie znać w komentarzu. Ktokolwiek."],
+		2: ["Bez buziaczków.", "Odobserwowane. Nie obserwowałam, ale odobserwowane."],
+		1: ["BLOKUJĘ!", "Część druga jutro, bo mi rzęsy odpłynęły!", "Żadnych, kurwa, buziaczków!"],
 	},
 }
 
@@ -654,6 +675,40 @@ const VOICE_EVENTS: Dictionary = {
 		"client_happy": ["Słuchali moich rad biznesowych przez całą przeprowadzkę i nikt nie uciekł. To się nie zdarza."],
 		"client_helped": ["Pomagałem im nosić. Osobiście. Fakturę za nadzór wysłałem osobno."],
 	},
+	11: {
+		"stolen": ["Złodziej wziął sprzed domu: {items}! Mam nagranie! Jest na nim głównie moja twarz, ale za uchem coś ucieka!"],
+		"theft_caught": ["Przyłapałam jednego, jak chował moje rzeczy do kieszeni! NA ŻYWO! Ludzie pisali: za tobą, {name}, za tobą!"],
+		"theft_found": ["Oglądam nagranie z dziewiątej: jest. Z dziesiątej: nie ma! Zniknęło: {loot}! Kochani, zostałam DETEKTYWEM!"],
+		"rivals_took": ["Przyjechała {firma} i wyniosła mi: {ritems}! Myślałam, że to wasi! Machałam im!"],
+		"rivals_beaten": ["Obca ekipa chciała mnie okraść, a moi ich pogonili! Filmik ma więcej wyświetleń niż mój ślub! Nie miałam ślubu, ale i tak!"],
+		"thief_scared": ["Pogonili złodzieja! Biegł idealnie pod słońce! Piękne ujęcie!"],
+		"destroyed": ["{Items}: nie żyje. Puściłam smutną muzyczkę. Pan na dole prosił, żeby ciszej."],
+		"damage_heavy": ["Straty: {zl} zł! To jest osiem współprac! Albo osiemset, zależy, czy liczyć szampon!",
+				"Najbardziej poobijane: {worst}. Kochani, żaden filtr tego nie złapie. Sprawdziłam wszystkie."],
+		"damage_some": ["Lekko obite: {worst}. Fotografuję z drugiej strony i nie ma tematu."],
+		"no_damage": ["Ani ryski! Sprawdzałam z lampą pierścieniową! Nawet na mnie nic nie znaleźli!"],
+		"missing": ["Nie dojechały rzeczy, sztuk: {n}! W tym chyba moja ulubiona ściana! No, tło!"],
+		"late": ["Tak długo, że bateria mi padła DWA razy. Widziałam życie bez telefonu. Nie polecam."],
+		"fast": ["Zrobili to w {min} minut! Ja w tyle robię jedną brew!"],
+		"peds_hit": ["Potrąceni przechodnie: {n}! Jeden mnie obserwował! OBSERWOWAŁ, kochani!"],
+		"van_crashes": ["Kolizji busem: {n}. Myślałam, że to basy."],
+		"police_fines": ["Kontroli policji: {n}! Mundur super, światło niebieskie, wyszłam bosko!"],
+		"run_over": ["Przejechali WŁASNEGO kolegę! Kochani, a ja myślałam, że to u mnie na profilu jest toksycznie!"],
+		"beer": ["Pili piwo i nawet nie obrócili etykiety do kamery! Zero wyczucia!"],
+		"smoke": ["Futro śmierdzi fajkami! Piorę je w płynie do naczyń i łzach!"],
+		"pee": ["Jeden nasikał mi w mieszkaniu! Musiałam to ZAMAZAĆ! Dwie godziny montażu!"],
+		"fart": ["Ktoś puścił bąka w trakcie transmisji. Czat zwariował. Mój najlepszy dzień w tym roku."],
+		"nap": ["Jeden zasnął w robocie. Dorysowałam mu wąsy. On nadal nie wie."],
+		"knockdowns": ["Przewracali się tak często, że zrobiłam z tego składankę. Trzy minuty! Z muzyczką!"],
+		"throw": ["Rzucali meblami na {n} metrów! W zwolnionym tempie wygląda pięknie. Na żywo KRZYCZAŁAM!"],
+		"partner_drops": ["Jeden puścił, drugi został sam. Kochani, znam to. Miał na imię Sebastian."],
+		"drift": ["Driftowali busem z moją toaletką! Lusterko widziało rzeczy, których nie zapomni!"],
+		"shoves": ["Popychali ludzi na ulicy! Myślałam, że to wyzwanie z internetu, i też jednego popchnęłam! Przepraszam pana!"],
+		"client_knocked": ["Przewrócili MNIE! Obcas złamany, rzęsa w zlewie, godność nie wiem gdzie!"],
+		"client_angry": ["Byłam tak zła, że wyszła mi zmarszczka! JEDNA! Ale TRWAŁA!"],
+		"client_happy": ["Słuchali mnie! Bez telefonów w rękach! Aż nie wiedziałam, co mówić!"],
+		"client_helped": ["Nosiłam SAMA! Mam dowód! Osiemdziesiąt cztery zdjęcia dowodu!"],
+	},
 }
 
 ## Wydarzenia: [klucz, waga (kolejność), teksty]. {ekipa} {item} {items} {worst} {n} {zl} {min} {name},
@@ -888,7 +943,7 @@ static func _vars(ctx: Dictionary, client: Dictionary, voice: int) -> Dictionary
 	var used_min: int = maxi(1, roundi((limit - float(ctx.get("time_left", 0.0))) / 60.0))
 	var n: int = int(result.get("total", 0)) - int(result.get("delivered", 0))
 	return {
-		"ekipa": ["ziomki", "chłopaki", "chłopcy", "panowie", "tragarze", "chłopaki", "młodzi", "muchachos", "tragarze", "panowie wykonawcy", "pracownicy"][clampi(voice, 0, 10)],
+		"ekipa": ["ziomki", "chłopaki", "chłopcy", "panowie", "tragarze", "chłopaki", "młodzi", "muchachos", "tragarze", "panowie wykonawcy", "pracownicy", "kochani"][clampi(voice, 0, 11)],
 		"name": client.get("name", ""),
 		"items": _list(stolen if not stolen.is_empty() else destroyed),
 		"ritems": _list(ctx.get("rivals_took", [])),

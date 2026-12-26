@@ -14,7 +14,7 @@ enum {SKIN, HAIR, TOP, BOTTOM, HAT, SHOES, EXTRA1, EXTRA2}
 
 const SHADER: Shader = preload("res://shaders/pedestrian.gdshader")
 const DIR: String = "res://assets/characters/looks/"
-const NAMES: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "czarnababa", "czarnygruby", "meksykanin", "chinczyk", "wazniak", "wazniak"]
+const NAMES: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "czarnababa", "czarnygruby", "meksykanin", "chinczyk", "wazniak", "wazniak", "influ"]
 
 ## Namalowany kolor stref (wypisuje go ped_zones.py; buty ziomka - czerwień cholewki, bez podeszwy).
 ## Kolejność jak w enum. U bossa HAIR to najniższy pas swetra.
@@ -30,6 +30,7 @@ const BASE: Array[Array] = [
 	["d7a07b", "38342c", "b34331", "b59f7e", "c4ae8e", "", "998562", "353c2a"],
 	["e7ae91", "382c24", "452f1b", "452f1a", "f8e59f", "0a0a0a", "05371b", "f7f0e8"],
 	["e7ae91", "382c24", "452f1b", "452f1a", "f8e59f", "0a0a0a", "05371b", "f7f0e8"],
+	["cd9264", "e2caa1", "db6289", "f7ede1", "fbf5ed", "bc4d6d", "d25d82", "33261e"],
 ]
 
 ## Strefa bez cieniowania po jasności: krata taryfiarza (maska mówi, ile w pikselu ciemnego koloru).
@@ -130,6 +131,14 @@ const PALETTES: Array[Array] = [
 				["4a1f26", "4a1f26", "a8925c"], ["1b1b1d", "1b1b1d", "8c1d22"], ["6b4a2c", "6b4a2c", "1f5a5c"], ["4c5a70", "4c5a70", "7a3a1c"]]],
 		[[EXTRA2], [[""], [""], [""], ["c9d6e4"], ["e6d9b8"], ["dcc3c4"]]],
 		[[SHOES], [[""], [""], ["3a2114"], ["5a3820"]]],
+	],
+	# Influencerka: futro z gumką do włosów i szpilkami pod kolor (EXTRA1 to gumka, HAT - okulary, EXTRA2 - rajstopy), opalenizna z puszki.
+	[
+		[[SKIN], [[""], [""], ["dba179"], ["c07f4c"], ["b9723f"]]],
+		[[HAIR], [[""], [""], [""], ["efe6d2"], ["c99a5c"], ["e3a6b4"], ["8a4a26"], ["3a281e"], ["b5512c"]]],
+		[[TOP, EXTRA1, SHOES], [["", "", ""], ["", "", ""], ["efe9df", "db6289", "bc4d6d"], ["5fb8ae", "5fb8ae", "2f8580"], ["a583c9", "a583c9", "7a55a4"], ["2a272b", "bf2c3a", "a01f2c"],
+				["c0303c", "c0303c", "1e1b1d"], ["c79a68", "8a5a34", "6e4526"], ["8fb6dc", "f3efe8", "5d8cba"], ["e8c65a", "e8c65a", "26232a"], ["8a5b3c", "e2cfae", "4a2c1c"]]],
+		[[BOTTOM, HAT], [["", ""], ["", ""], ["26242a", "26242a"], ["b9bcc4", ""], ["7f95b0", ""], ["cfae7c", "3a2a20"], ["26242a", ""], ["", "26242a"]]],
 	],
 ]
 

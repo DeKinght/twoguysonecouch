@@ -348,7 +348,7 @@ func _update_visibility(dt: float) -> void:
 		if ped == thief.ped and thief.phase != PedThief.FLEE:
 			ped.unseen = 0.0  # złodziej znika sam (PedThief - z łupem albo bez)
 			continue
-		if near < KEEP_NEAR or traffic.seen_by_anyone(_points(p)):
+		if near < KEEP_NEAR or ped.awaited or traffic.seen_by_anyone(_points(p)):
 			ped.unseen = 0.0
 			continue
 		ped.unseen += dt

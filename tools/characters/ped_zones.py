@@ -116,6 +116,18 @@ ZONES = {
         (KEEP, (10, 9, 9), .3, 1), (KEEP, (120, 120, 120), .74, 1), (KEEP, (95, 92, 90), .74, 1), (KEEP, (240, 215, 140), .3, .48),
         (HAT, (246, 234, 162), .48, .66), (HAT, (225, 210, 140), .48, .66), (HAT, (240, 215, 140), .48, .66), (KEEP, (240, 215, 140), .66, .7),
         (KEEP, (248, 245, 240), .72, 1), (KEEP, (70, 84, 104), .7, .9)],
+    # Influencerka: dodatek 1 to gumka do włosów, dodatek 2 - rajstopy, "nakrycie" - oprawki okularów. Usta, paznokcie i złoto bez zmian.
+    "influ": [
+        (SKIN, (205, 146, 100), .24, 1), (SKIN, (201, 138, 95), .24, 1), (SKIN, (184, 138, 113), .6, 1), (SKIN, (208, 145, 102), .24, 1),
+        (HAIR, (226, 202, 161), .64, 1), (HAIR, (205, 180, 140), .64, 1), (HAIR, (228, 207, 173), .64, 1),
+        (TOP, (219, 98, 137), .355, .70), (TOP, (214, 91, 131), .355, .70), (TOP, (224, 104, 144), .355, .70), (TOP, (200, 80, 115), .39, .70),
+        (BOTTOM, (247, 237, 225), .24, .45), (BOTTOM, (225, 212, 200), .24, .45),
+        (EXTRA1, (209, 94, 130), .84, 1), (EXTRA1, (190, 78, 112), .84, 1),
+        (HAT, (251, 245, 237), .74, 1), (HAT, (232, 225, 217), .80, 1), (KEEP, (34, 21, 17), .6, 1),
+        (SHOES, (188, 77, 109), 0, .16), (SHOES, (163, 77, 99), 0, .14), (SHOES, (135, 61, 77), 0, .14),
+        (EXTRA2, (51, 38, 30), .03, .33), (EXTRA2, (45, 35, 29), .03, .33),
+        (KEEP, (250, 209, 158), .2, .75), (KEEP, (248, 211, 152), .2, .75), (KEEP, (201, 95, 112), .24, .36),
+        (KEEP, (215, 95, 130), .68, .80), (KEEP, (91, 140, 164), .7, .84), (KEEP, (245, 243, 244), .7, .80)],
 }
 
 # Twarz: źrenice, oprawki okularów i brwi pod czapką mają kolor włosów albo czapki, ale zostają bez zmian.
@@ -128,6 +140,7 @@ FACE = {
     "meksykanin": [(.74, .780, .12, .16)],
     "chinczyk": [(.78, .833, .12, .13)],
     "wazniak": [(.785, .832, .16, .10)],
+    "influ": [(.70, .815, .17, .12)],
 }
 
 # Tkaniny z kilku kolorów, które przechodzą jeden w drugi.
@@ -172,6 +185,8 @@ def zones(name):
     for lo, hi, side, front in FACE.get(name, []):
         eyes = (height > lo) & (height < hi) & (np.abs(pos[..., 0]) < side) & (pos[..., 2] > front)
         zone[eyes & np.isin(zone, (HAIR, HAT))] = KEEP
+    if name == "influ":  # usta mają barwę futra
+        zone[(zone == TOP) & (height > .635) & (height < .70) & (np.abs(pos[..., 0]) < .1) & (pos[..., 2] > .2)] = KEEP
     near = distance_transform_edt(~used, return_distances=False, return_indices=True)
     zone = zone[near[0], near[1]]
     if name == "wazniak":

@@ -61,6 +61,10 @@ const NAMES_JANUSZ: Array[String] = ["Pan Prezes", "Wiesław Brutto", "Krzysztof
 		"Bogdan Inwestycja", "Prezes Stasio", "Andrzej Paleta", "Mariusz Leasing", "Heniek Hurtownia", "Tadeusz Dotacja",
 		"Waldek Import-Eksport", "Mirosław VAT", "Jurek Przetarg", "Edward Koszty", "Dyrektor Zenon",
 		"Leszek Umowa-Zlecenie", "Kazimierz Nadgodzina", "Ryszard Zaliczka", "Pan Prezes Romek", "Roman Januszex"]
+## Influencerka (różowe futro, białe okulary na włosach, szpilki, telefon) - czterystu obserwujących, w tym mama.
+const NAMES_INFLU: Array[String] = ["Dżasta", "Andżela", "Dżesika", "Pati", "Sandra", "Nikola", "Dżasta Official", "Andżela Glow",
+		"Dżesika Bez Filtra", "Pati Kod Rabatowy", "Sandra Lajfstajl", "Nikola od Rolek", "Andżelika Szept Luksusu", "Roksana Rozdanie", "Wanessa Paznokieć",
+		"Oliwka Relacja", "Klaudia Złota Godzina", "Dżesika Współpraca", "Majka z Malediwów", "Dżasta Prawie Milion"]
 
 ## Charaktery klientów:
 ##   name, short (opis na karcie), plus / minus (zaleta i wada na karcie), anger (jak szybko się
@@ -94,7 +98,7 @@ const TRAIT_ORDER: Array[String] = ["nerwus", "wyluz", "pedant", "gadula", "skne
 static func names_for(variant: int) -> Array[String]:
 	return [NAMES_ZIOMEK, NAMES_KARK, NAMES_BABCIA, NAMES_GRUBAS, NAMES_NERD, NAMES_TONYA,
 			NAMES_SZEF, NAMES_TARYFIARZ, NAMES_TURYSTA, NAMES_WAZNIAK,
-			NAMES_JANUSZ][clampi(variant, 0, 10)]
+			NAMES_JANUSZ, NAMES_INFLU][clampi(variant, 0, 11)]
 
 
 ## Losuje klienta (rng zlecenia - u wszystkich graczy ten sam).

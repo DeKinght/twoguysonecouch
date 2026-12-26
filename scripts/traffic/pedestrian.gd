@@ -35,27 +35,28 @@ extends AnimatableBody3D
 ## nogi (lie_lift [m] - leżąc i siedząc biodra wyżej, inaczej zapadałby się w chodnik). Turysta: 1,62 m,
 ## kapelusik, okulary, kamizelka i aparat na brzuchu - drepcze żwawo. Ważniak: 1,72 m, łysina, wąs, garnitur
 ## z krawatem i złoty zegarek - kroczy, jakby otwierał autostradę. Janusz: ten sam
-## model (prezes Januszexu), ale nosi teczkę (briefcase - klasa Briefcase). alt_walk: drugi styl chodu
+## model (prezes Januszexu), ale nosi teczkę (briefcase - klasa Briefcase). Influencerka: 1,71 m, różowe futro,
+## okulary na włosach, szpilki i telefon (phone - klasa SelfiePhone): przewija, nagrywa się i robi selfie. alt_walk: drugi styl chodu
 ## [klip, walk_speed], losowany per pieszy z szansą alt_share. client_share - jak często to klient
 ## zlecenia (ClientPersona). getup - własne klipy wstawania zamiast GETUP: {rodzaj: [jak w GETUP]}.
 const VARIANTS: Array = [
 	{"name": "ziomek", "scene": "res://assets/characters/ziomek/ziomek.glb", "walk": "walking_2_inplace",
 		"walk_speed": 0.45, "run_speed": 1.5, "arm_out": 13.0, "leg_out": 9.0, "height": 1.7, "mass": 1.0,
-		"share": 0.21, "client_share": 0.45},
+		"share": 0.17, "client_share": 0.45},
 	{"name": "kark", "scene": "res://assets/characters/kark/kark.glb", "walk": "Walking",
 		"walk_speed": 0.77, "run_speed": 1.84, "arm_out": 0.0, "leg_out": 0.0, "height": 1.8, "mass": 1.15,
-		"share": 0.14, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
+		"share": 0.12, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
 	{"name": "babcia", "scene": "res://assets/characters/babcia/babcia.glb", "walk": "Walking",
 		"walk_speed": 0.36, "run_speed": 1.1, "arm_out": 6.0, "leg_out": 7.0, "height": 1.55, "mass": 0.8,
 		"share": 0.09, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": true},
 	{"name": "grubas", "scene": "res://assets/characters/grubas/grubas.glb", "walk": "Walking",
 		"walk_speed": 0.73, "run_speed": 1.72, "arm_out": 18.0, "leg_out": 5.0, "height": 1.7, "mass": 1.35,
-		"share": 0.09, "client_share": 0.25, "pace": 0.8, "body_r": 1.15, "rag_friction": 0.21,
+		"share": 0.08, "client_share": 0.25, "pace": 0.8, "body_r": 1.15, "rag_friction": 0.21,
 		"rag_belly": 0.05, "rag_girth": {"torso": 1.9, "pelvis": 1.7, "head": 1.6, "upper_arm": 1.5,
 				"lower_arm": 1.35, "upper_leg": 1.7, "lower_leg": 1.5}},
 	{"name": "nerd", "scene": "res://assets/characters/nerd/nerd.glb", "walk": "Walking",
 		"walk_speed": 0.64, "run_speed": 1.5, "arm_out": 8.0, "leg_out": 4.0, "height": 1.64, "mass": 0.85,
-		"share": 0.09, "client_share": 0.25, "pace": 1.1, "body_r": 0.9, "rag_girth": {"torso": 0.85,
+		"share": 0.08, "client_share": 0.25, "pace": 1.1, "body_r": 0.9, "rag_girth": {"torso": 0.85,
 				"pelvis": 0.9, "upper_arm": 0.85, "lower_arm": 0.85, "upper_leg": 0.85, "lower_leg": 0.85},
 		"getup": {1: ["Stand_Up6", 1.1, 4.0, 1.3]}},
 	{"name": "tonya", "scene": "res://assets/characters/czarnababa/czarnababa.glb", "walk": "Walking_Woman",
@@ -85,6 +86,10 @@ const VARIANTS: Array = [
 		"share": 0.05, "client_share": 0.25, "body_r": 1.12, "rag_friction": 0.23, "briefcase": true, "rag_belly": 0.03,
 		"rag_girth": {"torso": 1.7, "pelvis": 1.6, "head": 1.35, "upper_arm": 1.35, "lower_arm": 1.25, "upper_leg": 1.4,
 				"lower_leg": 1.3}},
+	{"name": "influ", "scene": "res://assets/characters/influ/influ.glb", "walk": "Walking_Woman",
+		"walk_speed": 0.71, "run_speed": 1.82, "arm_out": 4.0, "leg_out": 0.0, "height": 1.71, "mass": 0.8,
+		"share": 0.08, "client_share": 0.25, "pace": 0.95, "body_r": 0.9, "phone": true, "rag_girth": {"torso": 1.0,
+				"pelvis": 1.1, "head": 1.35, "upper_arm": 1.1, "upper_leg": 0.95, "lower_leg": 0.9}},
 ]
 ## Skala modeli jak robotnik (CharacterModel.IMPORTED_SCALE): ziomek 1,70 m -> ok. 1,36 m,
 ## kark 1,80 m -> ok. 1,44 m (proporcje wzrostu zostają).
@@ -182,6 +187,7 @@ var _v: Dictionary = VARIANTS[0]
 var side: float = 0.3
 var vel: Vector3 = Vector3.ZERO
 var unseen: float = 0.0
+var awaited: bool = false      ## idzie w konkretne miejsce (świadek włamania): nie znika po drodze, choć nikt go nie widzi
 
 # Trasa (host): idziemy z node_a do node_b, potem do node_c (wybrany zawczasu - płynny skręt).
 var node_a: int = -1
@@ -281,6 +287,8 @@ var _cane_drop: RigidBody3D
 var _cane_hand: int = -1
 ## Teczka (Janusz) - układa się sama, tu tylko dostaje znać, co się dzieje.
 var _case: Briefcase
+## Telefon influencerki - tak samo.
+var _phone: SelfiePhone
 var _getup_left: float = 0.0
 var _up_host_t: float = -INF   ## (klient) czas hosta, od którego wstaje - starsze migawki "leży" się nie liczą
 
@@ -324,11 +332,15 @@ func _ready() -> void:
 		_tool_arms()
 		_place_cane()
 		if _case != null:
-			_case.pose(get_process_delta_time()))
+			_case.pose(get_process_delta_time())
+		if _phone != null:
+			_phone.pose(get_process_delta_time()))
 	if _v.get("cane", false):
 		_make_cane()
 	if _v.get("briefcase", false):
 		_case = Briefcase.attach(self)
+	if _v.get("phone", false) and id < HomeOwner.ID_BASE:   # śpiąca domowniczka (włamanie) trzyma latarkę
+		_phone = SelfiePhone.attach(self)
 	LampGate.mark(self)
 	ragdoll = Ragdoll.new()
 	ragdoll.name = "Ragdoll"
@@ -898,14 +910,7 @@ func _follow_path(g: SidewalkGraph, speed: float) -> Vector3:
 		var s: float = clampf((p - a).dot(dir), 0.0, length)
 		var remain: float = length - s
 		if remain < 0.4:
-			if state == WALK and g.curb.has(node_b) and node_c >= 0 and g.is_crossing(node_b, node_c):
-				_wait_at_zebra(g)
-				return Vector3.ZERO
-			if state == CROSS and g.curb.has(node_b):
-				manager.zebra_leave(self)
-				_set_state(WALK)
-			_advance()
-			return vel
+			return _reached(g)
 		var look: float = 0.9
 		if absf(_detour) > 0.01 and absf(_cur_lat - side - _pass - _detour) > 0.35:
 			look = 0.4  # schodzimy w bok przed przeszkodą - ostrzej, żeby nie ściąć jej rogu
@@ -925,7 +930,22 @@ func _follow_path(g: SidewalkGraph, speed: float) -> Vector3:
 	carrot += cdir.cross(Vector3.UP) * lat
 	var to: Vector3 = carrot - p
 	to.y = 0.0
-	return to.normalized() * speed if to.length() > 0.05 else Vector3.ZERO
+	if to.length() > 0.05:
+		return to.normalized() * speed
+	# Ciasny róg: stoi dokładnie w punkcie, do którego idzie, więc bez tego nie ruszyłby się już nigdy.
+	return _reached(g) if node_a >= 0 and node_c >= 0 else Vector3.ZERO
+
+
+## Doszedł do node_b: czeka przy pasach albo bierze następny odcinek.
+func _reached(g: SidewalkGraph) -> Vector3:
+	if state == WALK and g.curb.has(node_b) and node_c >= 0 and g.is_crossing(node_b, node_c):
+		_wait_at_zebra(g)
+		return Vector3.ZERO
+	if state == CROSS and g.curb.has(node_b):
+		manager.zebra_leave(self)
+		_set_state(WALK)
+	_advance()
+	return vel
 
 
 func _advance() -> void:
@@ -1513,6 +1533,8 @@ func knock(base: Vector3, impulse: Vector3, hit_height: float) -> void:
 	_drop_cane(base)
 	if _case != null:
 		_case.drop(base)
+	if _phone != null:
+		_phone.drop(base)
 	ragdoll.start(base.limit_length(12.0), impulse.limit_length(8.0), facing(), hit_height)
 
 
@@ -1672,6 +1694,8 @@ func _finish_getup() -> void:
 	_return_cane()
 	if _case != null:
 		_case.take_back()
+	if _phone != null:
+		_phone.take_back()
 	_clip = ""
 	_play(CLIP_IDLE, 0.15)
 	anim.speed_scale = 1.0
