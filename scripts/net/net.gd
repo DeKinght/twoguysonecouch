@@ -18,6 +18,11 @@ signal peer_ready(peer_id: int)   ## tylko host: peer wczytał poziom
 signal all_ready                  ## tylko host: wszyscy wczytali poziom
 
 const DEFAULT_PORT: int = 7777
+## Po takiej ciszy gracz wypada (połączenie po IP). Wczytywanie Siedziby i miasta zatrzymuje grę na kilka, na słabym
+## komputerze kilkanaście sekund i nic wtedy nie odpowiada, a domyślne 5 s wyrzucało kolegę do menu. Zwykłe wyjście
+## z gry widać od razu. [ms]
+const SILENCE_MIN: int = 30000
+const SILENCE_MAX: int = 60000
 const MAX_PLAYERS: int = 3
 const MENU_SCENE: String = "res://ui/main_menu.tscn"
 ## Mapy (nazwa -> scena). Gra toczy się w pierwszej, resztę można wybrać tylko w teście lokalnym.
@@ -444,6 +449,10 @@ func _rpc_set_names(new_names: Dictionary) -> void:
 func _on_peer_connected(id: int) -> void:
 	if multiplayer.is_server() and game_started:
 		multiplayer.multiplayer_peer.disconnect_peer(id)  # brak dołączania w trakcie gry (MVP)
+		return
+	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if enet != null and (multiplayer.is_server() or id == 1):   # klient ma bezpośrednie połączenie tylko z hostem
+		enet.get_peer(id).set_timeout(0, SILENCE_MIN, SILENCE_MAX)
 
 
 func _on_peer_disconnected(id: int) -> void:

@@ -166,6 +166,8 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
 - Czy przy wejściach do domów nie ma stopni do przeskakiwania: `tools/preview/house_step_check.tscn`. Podjazd dodaje `door_ramp` w `tools/buildings/missions.py`.
 - Czy ładunek przeżywa jazdę: `godot --headless --path . --fixed-fps 60 res://tools/preview/cargo_check.tscn` (uruchom po zmianach w kolizjach auta albo rzeczy).
 - Czy przez każde drzwi w domach ze zleceń da się wejść: `tools/preview/house_door_check.tscn` (uruchom po zmianie mebli, okien albo drzwi).
+- Czy wczytywanie nie rozłącza kolegi (połączenie po IP): `tools/preview/net_silence_check.tscn -- host|join <port>`, dwa procesy naraz
+  (uruchom po zmianach w `net.gd`; czas ciszy, po którym gracz wypada, to `SILENCE_MIN` / `SILENCE_MAX`).
 - Dojście do towaru w sklepie sprawdza `tools/preview/shop_reach_check.tscn` (uruchom po przestawieniu mebli).
 
 - Pierwsze zlecenie nowej firmy prowadzi karteczka `ui/hud_guide.gd` (krok wynika ze stanu gry, po rozliczeniu znika).
