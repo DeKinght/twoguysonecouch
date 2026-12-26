@@ -8,9 +8,12 @@ const CELL: float = 0.5
 const SHADER: Shader = preload("res://shaders/grass_blades.gdshader")
 const NOISE: Texture2D = preload("res://assets/models/decor/road_noise.png")
 const PER_FRAME: int = 3
+const OUTLINE: int = 225                   ## obrys domu z okapem i całe moduły (cover_module, WorldGenerator._put_building)
+const RIM: int = 2                         ## tyle modułów trawy rośnie jeszcze za granicą mapy (CityEdge)
 const FLOWERS: Array[Color] = [Color("fdfaf0"), Color("ffd84a"), Color("f58fb0"), Color("b79af2"), Color("ff8a5c")]
 
 var gen: WorldGenerator
+var _city := Rect2()
 var _lo := Vector2.ZERO
 var _w: int = 0
 var _d: int = 0
@@ -27,7 +30,8 @@ var _dense: float = 1.0
 
 func setup(generator: WorldGenerator) -> void:
 	gen = generator
-	var r: Rect2 = gen._city_rect()
+	_city = gen._city_rect()
+	var r: Rect2 = _city.grow(RIM * WorldGenerator.M)
 	_lo = r.position
 	_w = ceili(r.size.x / CELL)
 	_d = ceili(r.size.y / CELL)
@@ -75,10 +79,20 @@ func cover_module(m: Vector2i) -> void:
 	cover_box(gen._center(m) + Vector3(0, 1.0, 0), Basis.IDENTITY, Vector3(WorldGenerator.M, 2.5, WorldGenerator.M), Color.WHITE)
 
 
+## Goła trawa w mieście (za granicą zawsze nie: tam zieleń sadzi CityEdge).
 func grows(p: Vector2) -> bool:
+	return _city.has_point(p) and _at_point(p) == 0
+
+
+## Czy w tym miejscu stoi coś wyższego niż `h` metrów. Sam obrys domu się nie liczy: pod okapem jest wolne miejsce.
+func taller(p: Vector2, h: float) -> bool:
+	return _at_point(p) > int(h * 100.0) and _at_point(p) != OUTLINE
+
+
+func _at_point(p: Vector2) -> int:
 	var x: int = floori((p.x - _lo.x) / CELL)
 	var z: int = floori((p.y - _lo.y) / CELL)
-	return x >= 0 and z >= 0 and x < _w and z < _d and _cover[z * _w + x] == 0
+	return _cover[z * _w + x] if x >= 0 and z >= 0 and x < _w and z < _d else 255
 
 
 # --- Kępki -------------------------------------------------------------------------------------------------
@@ -132,9 +146,10 @@ func fill_now() -> void:
 func _sow(m: Vector2i) -> Node3D:
 	var c: Vector2 = gen._center2(m)
 	var type: int = gen._type.get(m, WorldGenerator.EMPTY)
-	if type == WorldGenerator.ROAD:
+	if type == WorldGenerator.ROAD:   # także łuki: pod nimi cały moduł jest wybrukowany (ground.gdshader)
 		return null
-	var wild: bool = type in [WorldGenerator.SLOPE, WorldGenerator.CORNER, WorldGenerator.RIVER, WorldGenerator.PASSAGE, WorldGenerator.BOUNDARY]
+	var outside: bool = not _city.has_point(c)
+	var wild: bool = outside or type in [WorldGenerator.SLOPE, WorldGenerator.CORNER, WorldGenerator.RIVER, WorldGenerator.PASSAGE, WorldGenerator.BOUNDARY]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(m) + gen.seed_value
 	var blades: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
@@ -146,10 +161,10 @@ func _sow(m: Vector2i) -> Node3D:
 			var p := c + Vector2((i + rng.randf()) * step, (j + rng.randf()) * step) - Vector2.ONE * WorldGenerator.M * 0.5
 			var roll: float = rng.randf()
 			var turn: float = rng.randf() * TAU
-			if not grows(p):
+			if _at_point(p) != 0:
 				continue
-			var y: float = gen.terrain.height(p) - CityTerrain.SINK
-			if y < CityRiver.WATER + 0.34:
+			var y: float = gen.edge_y(p) if outside else gen.terrain.height(p) - CityTerrain.SINK
+			if y < CityRiver.WATER + 0.34 or (outside and not gen.edge_green(p)):
 				continue
 			var patch: float = sin(p.x * 0.41 + 1.3) * cos(p.y * 0.37) + 0.5 * sin(p.x * 0.13 - p.y * 0.17)   # łany i łysinki
 			var s: float = (rng.randf_range(0.75, 1.35) + 0.25 * patch) * (1.25 if wild else 0.72)

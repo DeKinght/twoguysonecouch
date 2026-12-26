@@ -453,7 +453,7 @@ dodają wysokość ziemi (`ground_y`). Współrzędne w planowaniu mają więc y
   `flow_check.tscn` (host -> mapa -> zlecenie). Argumenty opisane na początku skryptów.
 
 ### Dekoracje miasta (`tools/decor/`)
-158 modeli (drzewa, krzewy, latarnie, ławki, place zabaw, kontenery, billboardy, port, statki, ulice, ogrodzenia...) z generatora
+181 modeli (drzewa, krzewy, latarnie, ławki, place zabaw, kontenery, billboardy, port, statki, ulice, ogrodzenia...) z generatora
 w Pythonie, na wspólnym shaderze z budynkami.
 - `python tools/decor/build.py [nazwy]` zapisuje `assets/models/decor/*.glb`, atlas `decor_signs.png` i
   `scripts/levels/city_decor_catalog.gd` (`CityDecorCatalog`: rodzaj, obrys, kolizja, masa, nazwa); potem import w Godocie.
@@ -462,7 +462,7 @@ w Pythonie, na wspólnym shaderze z budynkami.
   tak samo). Rodzaj "knock" auto wybija i da się go podnieść (`GardenProps`).
 - `city_check.tscn` sprawdza też dekoracje i latarnie: jezdnia (za krawężnikiem), linia pieszych, bramy, budynki, latarnie, nakładanie się.
 - Pliki: `street.py` ulica, `garden.py` / `yard.py` ogrody i place, `plants.py` rośliny, `port.py` suwnica i nabrzeże, `ships.py` statki,
-  `roads.py` kafle ulic, estakada, tunel, zapory, płoty i bramy zakładów; `kit.py` / `details.py` wspólne klocki.
+  `roads.py` kafle ulic, estakada, tunel, zapory, płoty i bramy zakładów; `rim.py` furtka, żerdzie, zamknięty tunel i punkty orientacyjne; `kit.py` / `details.py` wspólne klocki.
 - Kafle ulic (9 x 9 m): lico krawężnika `K` = 3,3 m od osi, żółta linia 2,7 m, rzeczy na chodniku w pasie `CityDecor.BAND`, piesi 5,3 m.
   Materiał `shaders/road.gdshader`: pasy z `road_marks.png`, szum i pęknięcia z `road_noise.png` (obie tekstury robi `build.py`).
 - Bryły z `WorldGenerator._merge_box` i estakada: `shaders/solid.gdshader`, alfa koloru = faktura (1 beton, 0.5 asfalt, 0.25 gładkie).
@@ -574,7 +574,7 @@ Każdy odcinek obwodu zależy od dzielnicy, która do niego dochodzi (odcinki mi
   Dom stoi tylko przy ulicy (nigdy w szczerym polu); przy drogach leśnych za zaporą 1-3 domki na podmurówce
   z dojściem od drogi (tylko na łagodnym zboczu).
 Część wylotów ulic jest zamknięta (zapora, pachołki, tablica) i prowadzi dalej jako droga leśna / asfalt pod
-estakadą / brama portu. Teren to jedna siatka z kolorami wierzchołków (dolina zamknięta pasmem gór),
+estakadą / brama portu, a jeden albo dwa przy wzgórzach kończą się zakratowanym tunelem w górze (`_plan_tunnels`, `_mountain`). Teren to jedna siatka z kolorami wierzchołków (dolina zamknięta pasmem gór),
 las daleko to MultiMesh zdjęć drzew bez cieni. Statyczne bryły (krawędź, płoty, place) trafiają do
 zbiorczych siatek - jedna na kwadrat 72 m (`WorldGenerator._merge_box`).
 - Estakada to jedna ciągła bryła wyciągnięta wzdłuż trasy (bez szczelin), jedna na każdy odcinek obwodnicy (min. 8 modułów):
@@ -584,7 +584,14 @@ zbiorczych siatek - jedna na kwadrat 72 m (`WorldGenerator._merge_box`).
   zamyka się w pętlę. Ekran akustyczny na końcach opada do bariery (`SCREEN_TAPER`).
 - Wysokość za miastem: `_height` to wzór, z którego raz powstaje siatka terenu, a `_surface` to wysokość narysowanej siatki.
   Wszystko, co stoi na terenie, bierze `_surface` - inaczej tonie albo wisi. Drogi za zaporą to wstęgi na siatce (`_ribbon`).
-- Test: `edge_check.tscn -- 1-25` (estakady, drogi; bez okna), zdjęcia: `edge_view.tscn -- <katalog> <ziarno>`.
+- **Las** (`_forest_density`, `_build_forest`): gęstość 0..1 z szumu (`_stands`), więc rośnie skupiskami z polanami, gęściej za ogrodami
+  i pasem za estakadą. Trzy pasy (`FOREST_BELTS`): do 52 m prawdziwe drzewa z podszytem i krzewami na skraju, dalej kartki, coraz rzadsze
+  i większe. Iglaste wyżej, liściaste w dolinach (`_conifer`). Ta sama gęstość barwi ściółkę.
+- **Granica mapy** (`build_rim`, na samym końcu budowy): obchód obwodu co 25 cm, na wolnych kawałkach staje zapora pasująca do miejsca:
+  płotek z furtką przy domach, siatka i betonowe bariery pod estakadą, żerdzie z krzewami i głazami na łące, próg z głazów w rzece.
+  Niewidzialna ściana (`WorldGenerator._build_bounds`) jest 30 cm za nią. Trawa 3D rośnie jeszcze dwa moduły dalej (`CityGrass.RIM`).
+  Losowanie jest osobne, więc zmiany na krawędzi nie przestawiają miasta z tego samego ziarna.
+- Test: `edge_check.tscn -- 1-25` (estakady, drogi, zapory na granicy; bez okna), zdjęcia: `edge_view.tscn -- <katalog> <ziarno>`.
   Las, filary i dodatki za miastem omijają się nawzajem (siatka zajętości 3 m).
 - Domy jednorodzinne: ścieżka z płyt do drzwi i podjazd do bramy garażowej - położenie drzwi i bramy
   z `BuildingCatalog` (`open`), czasem auto na podjeździe. Port: kontenerowiec (`tools/decor/ships.py`) przy nabrzeżu,

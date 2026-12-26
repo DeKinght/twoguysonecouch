@@ -28,6 +28,7 @@ func _ready() -> void:
 		$DynamicResolution.free()
 	var t: int = Time.get_ticks_msec()
 	var gen := WorldGenerator.new()
+	gen.name = "City"
 	gen.free_roam = true
 	add_child(gen)
 	gen.generate(world_seed)
@@ -91,6 +92,23 @@ func _ready() -> void:
 		var out: Vector3 = e._dir3(e.stubs[m])
 		await _shot(cam, dir, "%d_wylot_%s_%d" % [world_seed, NAMES[e.types[m]], n], e._edge_mid(m, e.stubs[m]) - out * 16.0 + Vector3(0, 1.9, 0) + out.cross(Vector3.UP) * 1.5, e._edge_mid(m, e.stubs[m]) + out * 20.0 + Vector3(0, 2, 0))
 		n += 1
+	n = 0
+	for m: Vector2i in e.tunnels:
+		var o: Vector3 = e._dir3(e.tunnels[m])
+		var at: Vector3 = e._edge_mid(m, e.tunnels[m])
+		var sd: Vector3 = o.cross(Vector3.UP)
+		await _shot(cam, dir, "%d_tunel_%d_ulica" % [world_seed, n], at - o * 26.0 + sd * 1.6 + Vector3(0, 1.8, 0), at + o * 10.0 + Vector3(0, 4.0, 0))
+		await _shot(cam, dir, "%d_tunel_%d_blisko" % [world_seed, n], at - o * 7.5 + sd * 2.6 + Vector3(0, 1.7, 0), at + Vector3(0, 2.9, 0))
+		await _shot(cam, dir, "%d_tunel_%d_skos" % [world_seed, n], at - o * 22.0 + sd * 20.0 + Vector3(0, 17, 0), at + o * 10.0 + Vector3(0, 3.0, 0))
+		n += 1
+	n = 0
+	for q: Array in e.rim:   # głazy w poprzek rzeki
+		if q[2] != "glazy" or n >= 1:
+			continue
+		var mid: Vector3 = ((q[0] as Vector3) + (q[1] as Vector3)) * 0.5
+		var o: Vector3 = e._dir3(e._outward_dirs(gen._module_at(mid))[0])
+		await _shot(cam, dir, "%d_rzeka_%d" % [world_seed, n], mid - o * 13.0 + Vector3(2, 3.0, 0), mid + o * 6.0)
+		n += 1
 	# Narożnik i całość z góry.
 	var r: Rect2 = gen._city_rect()
 	var cc := Vector3(r.get_center().x, 0, r.get_center().y)
@@ -108,6 +126,7 @@ func _shot(cam: Camera3D, dir: String, label: String, from: Vector3, to: Vector3
 	cam.fov = 75.0
 	cam.global_position = from
 	cam.look_at(to)
+	(get_node("City") as WorldGenerator).grass.fill_now()   # trawa rośnie po kawałku na klatkę
 	for i in 2:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
