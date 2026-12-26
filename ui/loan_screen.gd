@@ -55,7 +55,7 @@ func _night() -> void:
 		_text(col, "Rata zapłacona: %s" % ComputerScreen._money(paid), 32, UITheme.SUCCESS)
 		_sound("res://assets/audio/sprzet/banknoty.wav")
 	var due: int = Company.rate_due()
-	_text(col, "Kredyt spłacony, bank was nie goni" if Company.debt <= 0 else "Najbliższa rata z głowy" if due <= 0 else "Rata %s %s" % [ComputerScreen._money(due),
+	_text(col, "Tryb kreatywny, bez kredytu i rat" if Company.creative else "Kredyt spłacony, bank was nie goni" if Company.debt <= 0 else "Najbliższa rata z głowy" if due <= 0 else "Rata %s %s" % [ComputerScreen._money(due),
 			Company.when_text(Company.days_to_rate())], 28,
 			UITheme.DANGER_HOVER if due > Company.funds() and Company.days_to_rate() == 0 else UITheme.TEXT)
 	UITheme.ignore_mouse(root)

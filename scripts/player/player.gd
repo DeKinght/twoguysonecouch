@@ -202,6 +202,8 @@ var talk: PedTalk = null  ## zagadywanie przechodniów (E)
 var gear: GearHands
 ## Wytrych do zaparkowanych aut (tylko własna postać).
 var car_pick: CarPick = null
+## Stawianie mebli z listy w trybie kreatywnym (tylko własna postać).
+var builder: Builder = null
 
 var is_local: bool = true
 ## "Użyj" (E) - tylko u lokalnego gracza.
@@ -341,6 +343,10 @@ func _ready() -> void:
 		car_pick.name = "CarPick"
 		car_pick.player = self
 		add_child(car_pick)
+		builder = Builder.new()
+		builder.name = "Builder"
+		builder.player = self
+		add_child(builder)
 	gear = GearHands.new()
 	gear.name = "GearHands"
 	gear.player = self
@@ -385,6 +391,7 @@ func toggle_noclip() -> void:
 	if not is_local or vehicle != null:
 		return
 	noclip = not noclip
+	flying = false
 	if noclip:
 		grabber.release()
 		_down_timer = 0.0
@@ -419,6 +426,45 @@ func _noclip_process(delta: float) -> void:
 	interact_hint = "NOCLIP  •  [F12] wyłącz  •  [%s]/[%s] góra/dół  •  [%s] szybciej" % [
 		Settings.event_text("jump"), Settings.event_text("crouch"), Settings.event_text("sprint")]
 	_update_model(false)
+
+
+## Lot w trybie kreatywnym: dwa razy skok, żeby wzbić się i żeby skończyć. Skok w górę, kucanie w dół (do podłogi = ląduje),
+## sprint szybciej. Ściany zatrzymują jak zwykle, a chwytanie, drzwi i stawianie mebli działają w locie.
+const FLY_SPEED: float = 7.5
+const FLY_FAST: float = 18.0
+const FLY_LIFT: float = 0.75          ## w pionie taką częścią prędkości poziomej
+const FLY_ACCEL: float = 45.0
+const FLY_CEILING: float = 50.0       ## niewidzialne ściany miasta kończą się na 55 m
+const FLY_TAP: float = 0.32           ## tyle najwyżej dzieli dwa wciśnięcia skoku [s]
+var flying: bool = false
+var _fly_way: float = 0.0
+var _fly_tap: float = -1.0
+var _soft_fall: bool = false          ## po wyłączeniu lotu spada się bez gleby
+
+
+func _update_fly(delta: float) -> void:
+	_fly_tap -= delta
+	if _jump_pressed:
+		if Company.creative and _fly_tap > 0.0 and gear.couch == null and not cuffed:
+			_fly_tap = -1.0
+			flying = not flying
+			_soft_fall = not flying
+			if flying:
+				velocity.y = maxf(velocity.y, 1.5)
+				if emotes.is_playing():
+					request_emote("")
+		else:
+			_fly_tap = FLY_TAP
+	if flying and (not Company.creative or _down_timer > 0.0 or (is_on_floor() and _fly_way < 0.0)):
+		flying = false
+
+
+func _fly_motion(dir: Vector3, delta: float) -> void:
+	var speed: float = (FLY_FAST if _sprint_held and not grabber.is_holding() else FLY_SPEED) * grabber.get_speed_factor()
+	var want := Vector3(dir.x * speed, _fly_way * speed * FLY_LIFT, dir.z * speed)
+	if global_position.y > FLY_CEILING:
+		want.y = minf(want.y, 0.0)
+	velocity = velocity.move_toward(want, FLY_ACCEL * delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -490,9 +536,12 @@ func _physics_process(delta: float) -> void:
 		knock_down(-global_basis.z * 1.5 + Vector3.UP * 0.5, down_duration, -1.0, true)
 
 	_update_crouch(delta)
+	_update_fly(delta)
 
 	var was_on_floor: bool = is_on_floor()
-	if not was_on_floor:
+	if flying:
+		pass  # w pionie steruje _fly_motion
+	elif not was_on_floor:
 		velocity.y = maxf(velocity.y - _gravity * delta, -30.0)  # prędkość graniczna
 	elif _jump_pressed and not _crouching:
 		velocity.y = jump_velocity
@@ -500,11 +549,11 @@ func _physics_process(delta: float) -> void:
 	var speed: float = walk_speed
 	if _crouching:
 		speed = crouch_speed
-	elif _sprint_held and not grabber.is_holding() and _getup_timer <= 0.0 and _stumble_timer <= 0.0 \
+	elif _sprint_held and not flying and not grabber.is_holding() and _getup_timer <= 0.0 and _stumble_timer <= 0.0 \
 			and not exhausted:
 		speed = sprint_speed
 	var sprinting: bool = speed == sprint_speed and _move_input != Vector2.ZERO
-	_update_stamina(delta, sprinting, was_on_floor and _jump_pressed and not _crouching)
+	_update_stamina(delta, sprinting, was_on_floor and _jump_pressed and not _crouching and not flying)
 	speed *= grabber.get_speed_factor() * wade_factor
 	if CityRiver.current != null and CityRiver.current.depth(global_position) > 0.3:
 		speed *= 0.55   # brodzi w rzece
@@ -529,6 +578,8 @@ func _physics_process(delta: float) -> void:
 		var follow: Vector3 = (to_hips / delta).limit_length(14.0)
 		velocity.x = follow.x
 		velocity.z = follow.z
+	elif flying:
+		_fly_motion(dir, delta)
 	else:
 		if _down_timer > 0.0:
 			speed = 0.0  # leżymy (bez ragdolla): sunąc hamujemy do zera
@@ -552,19 +603,23 @@ func _physics_process(delta: float) -> void:
 	var vel_before: Vector3 = velocity
 	var pos_before: Vector3 = global_position
 	move_and_slide()
-	_unstick_from_wall(vel_before, pos_before, delta)
+	if not flying:
+		_unstick_from_wall(vel_before, pos_before, delta)
 	if global_position.y < fall_respawn_y or not global_position.is_finite():
 		_respawn()
 		return
 	var cushioned: bool = _down_timer <= 0.0 and is_on_floor() and _land_on_gear(vy_before)
 	if not cushioned and not was_on_floor and is_on_floor() and vy_before < -fall_knockdown_speed and _knock_immune <= 0.0 \
-			and _down_timer <= 0.0:
+			and _down_timer <= 0.0 and not flying and not _soft_fall:
 		knock_down(Vector3.ZERO, down_duration)
-	_check_collisions_chaos(hvel_before)
-	_check_players_chaos(hvel_before)
-	_check_peds_chaos(hvel_before)
-	_check_head_bounce(vy_before)
-	_check_slope_chaos(delta)
+	if is_on_floor():
+		_soft_fall = false
+	if not flying:  # w locie nikt się nie potyka i nie wpada na ściany
+		_check_collisions_chaos(hvel_before)
+		_check_players_chaos(hvel_before)
+		_check_peds_chaos(hvel_before)
+		_check_head_bounce(vy_before)
+		_check_slope_chaos(delta)
 	_push_bodies()
 	_kick_lying(hvel_before)
 	if AwardTracker.active:
@@ -668,11 +723,15 @@ func _read_input() -> void:
 		_jump_pressed = false
 		_sprint_held = false
 		_crouch_held = false
+		_fly_way = 0.0
 		return
 	_move_input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	_jump_pressed = Input.is_action_just_pressed("jump")
 	_sprint_held = Input.is_action_pressed("sprint")
 	_crouch_held = Input.is_action_pressed("crouch")
+	_fly_way = Input.get_axis("crouch", "jump")
+	if flying:
+		_crouch_held = false  # w locie kucanie to zniżanie
 	if cuffed:
 		_move_input = Vector2.ZERO
 		_jump_pressed = false
@@ -891,6 +950,7 @@ func knock_down(impulse: Vector3, duration: float, hit_height: float = -1.0, vol
 	if not voluntary:
 		AwardTracker.local_add("knockdowns")
 	_down_timer = duration
+	flying = false
 	net_down = true
 	_knock_impulse = impulse.limit_length(6.5)  # (ciężka postać - nie lata po całej mapie)
 	_knock_base = Vector3(velocity.x, maxf(velocity.y, -6.0), velocity.z).limit_length(10.0)
@@ -2002,6 +2062,7 @@ func _on_interact() -> void:
 func _enter_seat(van: Van, seat_index: int) -> void:
 	vehicle = van
 	seat = seat_index
+	flying = false
 	collision.disabled = true
 	velocity = Vector3.ZERO
 	grabber.release()
@@ -2066,7 +2127,7 @@ func view_direction() -> Vector3:
 ## nim rzucają. Po wypadnięciu leci dalej z prędkością busa.
 func _ride_along(delta: float) -> void:
 	var van: Van = null
-	if vehicle == null and not noclip:
+	if vehicle == null and not noclip and not flying:
 		for node: Node in get_tree().get_nodes_in_group("vehicles"):
 			var v := node as Van
 			if v != null and v.carries(global_position) and global_position.y - v.global_position.y < 3.6:
@@ -2074,7 +2135,7 @@ func _ride_along(delta: float) -> void:
 	if van != ride_van:
 		if ride_van != null and van == null and vehicle == null and is_instance_valid(ride_van):
 			velocity += _ride_vel
-			if _ride_vel.length() > 5.0 and _down_timer <= 0.0:
+			if _ride_vel.length() > 5.0 and _down_timer <= 0.0 and not flying:
 				knock_down(_ride_vel.limit_length(3.0), down_duration)
 		ride_van = van
 		platform_floor_layers = 0 if van != null else 0xFFFFFFFF
