@@ -453,7 +453,7 @@ dodają wysokość ziemi (`ground_y`). Współrzędne w planowaniu mają więc y
   `flow_check.tscn` (host -> mapa -> zlecenie). Argumenty opisane na początku skryptów.
 
 ### Dekoracje miasta (`tools/decor/`)
-167 modeli (drzewa, krzewy, latarnie, ławki, place zabaw, kontenery, billboardy, port, statki, ulice, ogrodzenia...) z generatora
+181 modeli (drzewa, krzewy, latarnie, ławki, place zabaw, kontenery, billboardy, port, statki, ulice, ogrodzenia...) z generatora
 w Pythonie, na wspólnym shaderze z budynkami.
 - `python tools/decor/build.py [nazwy]` zapisuje `assets/models/decor/*.glb`, atlas `decor_signs.png` i
   `scripts/levels/city_decor_catalog.gd` (`CityDecorCatalog`: rodzaj, obrys, kolizja, masa, nazwa); potem import w Godocie.
