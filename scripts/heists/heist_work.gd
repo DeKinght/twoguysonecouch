@@ -7,8 +7,8 @@ extends Node
 
 const HOLD: Dictionary = {"pry": 1.8, "snip": 2.6, "cut": 2.6, "free": 3.0}
 ## rodzaj -> [ile zapadek, obrót wskazówki [s], szerokość pola]
-const PINS: Dictionary = {"pick": [3, 1.7, 0.17], "safe": [5, 1.55, 0.13], "code": [4, 1.35, 0.17]}
-const TITLES: Dictionary = {"pick": "Wytrych", "safe": "Sejf na słuch", "code": "Panel alarmu", "pry": "Łom", "snip": "Nożyce", "cut": "Nożyce", "free": "Kajdanki"}
+const PINS: Dictionary = {"pick": [3, 1.7, 0.17], "safe": [5, 1.55, 0.13], "code": [4, 1.35, 0.17], "car": [3, 1.6, 0.17]}
+const TITLES: Dictionary = {"pick": "Wytrych", "safe": "Sejf na słuch", "code": "Panel alarmu", "pry": "Łom", "snip": "Nożyce", "cut": "Nożyce", "free": "Kajdanki", "car": "Wytrych do aut"}
 
 var session: HeistSession
 var kind: String = ""
@@ -99,7 +99,18 @@ func tap() -> void:
 		pins = maxi(0, pins - 1)
 		shake = 1.0
 		GearFx.sound(get_tree(), "res://assets/audio/wlamanie/pudlo.wav", target.global_position, -4.0)
-		session.request("fumble", target.get_path())
+		_missed()
+
+
+func _missed() -> void:
+	session.request("fumble", target.get_path())
+
+
+## To, co własny gracz właśnie dłubie (włamanie albo auto), albo null - do HUD-u i blokady klawisza E.
+static func busy(player: Player) -> HeistWork:
+	if HeistSession.live != null and HeistSession.live.work != null and HeistSession.live.work.active():
+		return HeistSession.live.work
+	return player.car_pick if player != null and player.car_pick != null and player.car_pick.active() else null
 
 
 func cancel() -> void:

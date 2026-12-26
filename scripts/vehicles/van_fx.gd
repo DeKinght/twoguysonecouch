@@ -100,14 +100,13 @@ func impact(crash: bool, strength: float) -> void:
 	if not crash or strength < 2.2:
 		return
 	var ahead: float = 1.0 if van.net_speed >= -0.3 else -1.0
-	var at := Vector3(0, 0.35, 1.62 * ahead) * Van.S
+	var at := Vector3(0, 0.6, van.nose * ahead)
 	for p: CPUParticles3D in [_sparks, _bits]:
 		p.position = at
 		p.direction = Vector3(0, 0.8, -ahead)
 	_sparks.restart()
 	if strength > 4.0:
-		var paint: Color = Company.van_params().get("cab_color", Color(0, 0, 0, 0))
-		_bits.color = paint if paint.a > 0.5 else Color(0.8, 0.78, 0.74)
+		_bits.color = van.paint_color()
 		_bits.restart()
 
 
@@ -128,7 +127,7 @@ func _process(delta: float) -> void:
 
 func _mark(i: int, strength: float) -> void:
 	var side: float = 1.0 if i == 0 else -1.0
-	var hub: Vector3 = van.global_transform * (Vector3(Van.TRACK_U * side, 0.25, Van.AXLE_R_U) * Van.S)
+	var hub: Vector3 = van.global_transform * Vector3(van.half_track * side, 0.42, van.axle_rear)
 	var from: Variant = _last[i]
 	if strength <= 0.02 or (from != null and hub.distance_to(from[1]) > 3.0):
 		_last[i] = null

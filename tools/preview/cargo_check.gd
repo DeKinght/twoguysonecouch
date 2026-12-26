@@ -1,7 +1,7 @@
 extends Node3D
 ## Czy ładunek przeżywa jazdę: pełna paka, rozpędzanie, zakręty, krawężniki, poślizg, hamowanie i cofanie. Rzeczy mają
 ## zostać w środku prawie całe, auto ma się rozpędzić, a uderzenie w mur ma szkodzić. Uruchomienie:
-##   godot --headless --path . --fixed-fps 60 res://tools/preview/cargo_check.tscn
+##   godot --headless --path . --fixed-fps 60 res://tools/preview/cargo_check.tscn [-- jazda|klapa]
 
 const LOADS: Array = [
 	["m_automat", "m_jednorozec", "pudlo", "m_drukarka", "m_wazon"],
@@ -20,6 +20,12 @@ func _ready() -> void:
 	_block(Vector3(0, -0.5, 0), Vector3(3000, 1, 3000))
 	for i in 60:
 		_block(Vector3(0, 0.03, 60 + i * 41.0), Vector3(600, 0.12, 1.2))
+	var part: String = "" if OS.get_cmdline_user_args().is_empty() else OS.get_cmdline_user_args()[0]   # żeby puścić części naraz
+	if part == "klapa":
+		await _doors()
+		print("WYNIK: ", "OK" if bad == 0 else "%d ŹLE" % bad)
+		get_tree().quit(bad)
+		return
 	for i in LOADS.size():
 		await _load(LOADS[i], i + 1)
 		for leg: Array in [[8, 1, 0], [3, 1, 0.6], [3, 1, -0.6], [2.5, -1, 0], [6, 1, 0], [3, 1, 1, true], [3, -1, 0], [4, -1, 0.5]]:
@@ -40,8 +46,44 @@ func _ready() -> void:
 	await _drive(0.5, 0, 0)
 	var hurt: int = items.filter(func(g: Variant) -> bool: return not is_instance_valid(g) or g.value < g._max_value * 0.98).size()
 	_check("po uderzeniu w mur ucierpiało %d z %d rzeczy" % [hurt, items.size()], hurt >= 2 and out < 0.0)
+	_clear()
+	if part != "jazda":
+		await _doors()
 	print("WYNIK: ", "OK" if bad == 0 else "%d ŹLE" % bad)
 	get_tree().quit(bad)
+
+
+## Klapa: lekko wystającą rzecz wpycha do środka, a duża leżąca na klapie działa jak katapulta i potrafi wywrócić busa. Tak ma być
+## (śmieszne) - po wystrzale auto ma się tylko dać postawić na koła i jechać dalej, a rzeczy mają leżeć na ziemi, nie pod nią.
+func _doors() -> void:
+	for plan: Array in [["wystająca kanapa", ["m_kanapa"], 0.5], ["automat na klapie", ["m_automat"], 1.8]]:
+		await _load([], 1)
+		van.net_door_open = true
+		await _drive(1.5, 0, 0)
+		await _load_into(plan[1], 7, plan[2])
+		await _drive(0.5, 0, 0)
+		van.net_seats[0] = 0
+		var start: Vector3 = van.global_position
+		van._server_interact(1, "door")
+		var tilt: float = 1.0
+		for i in 420:
+			await get_tree().physics_frame
+			tilt = minf(tilt, van.global_basis.y.y)
+		var g: Grabbable = items[0]
+		var flew: float = van.global_position.distance_to(start)
+		if plan[2] < 1.0:
+			_check("klapa, %s: w pace %s, auto przesunęło się o %.2f m" % [plan[0], van.is_in_cargo(g.global_position), flew], van.is_in_cargo(g.global_position) and flew < 0.3)
+		else:
+			_check("klapa, %s: auto odleciało o %.1f m, największy przechył %d°" % [plan[0], flew, roundi(rad_to_deg(acos(clampf(tilt, -1.0, 1.0))))], flew > 1.0)
+			_check("   rzecz leży na ziemi (%.2f m), auto nad ziemią (%.2f m)" % [g.global_position.y, van.global_position.y], g.global_position.y > 0.0 and van.global_position.y > -0.2)
+			if van.global_basis.y.y < 0.7:
+				van._server_begin_flip()
+				for i in 300:
+					await get_tree().physics_frame
+			top = 0.0
+			await _drive(4, 1, 0)
+			_check("   po wszystkim stoi na kołach i jedzie %d km/h" % roundi(top), van.global_basis.y.y > 0.9 and top > 25.0)
+		_clear()
 
 
 func _check(text: String, ok: bool) -> void:
@@ -77,6 +119,12 @@ func _load(kinds: Array, from_seed: int) -> void:
 	top = 0.0
 	for i in 60:
 		await get_tree().physics_frame
+	await _load_into(kinds, from_seed)
+	await _drive(1.5, 0, 0)
+
+
+## `back` > 0: rzecz stoi na środku i wystaje o tyle metrów za krawędź paki.
+func _load_into(kinds: Array, from_seed: int, back: float = 0.0) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = from_seed
 	var x: float = -0.9
@@ -97,6 +145,12 @@ func _load(kinds: Array, from_seed: int) -> void:
 		if s.x > 1.7:
 			turn = Basis(Vector3.UP, PI / 2)
 			s = Vector3(s.z, s.y, s.x)
+		elif s.y > (Van.CARGO_CEIL_U - Van.CARGO_FLOOR_U) * Van.S - 0.05:
+			turn = Basis(Vector3.RIGHT, PI / 2)   # wyższe niż paka jedzie na leżąco
+			s = Vector3(s.x, s.z, s.y)
+		if back > 0.0:
+			z = Van.HINGE_U.z * Van.S + s.z - back
+			x = s.x * -0.5
 		if x + s.x > 0.87:
 			x = -0.9
 			z -= row + 0.03
@@ -105,7 +159,6 @@ func _load(kinds: Array, from_seed: int) -> void:
 		x += s.x + 0.03
 		row = maxf(row, s.z)
 		items.append(g)
-	await _drive(1.5, 0, 0)
 
 
 func _drive(seconds: float, throttle: float, steer: float, handbrake: bool = false) -> void:

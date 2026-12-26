@@ -12,6 +12,11 @@ var _floor: Dictionary = {}       ## pola sklepu, na które da się wejść
 var _stand: Dictionary = {}       ## id -> skąd widać towar
 
 
+## To, co bywa na regale w Siedzibie (bez narzędzi z darkwebu).
+func _legal() -> Array:
+	return GearCatalog.ITEMS.keys().filter(func(id: String) -> bool: return not GearCatalog.ITEMS[id].get("black", false))
+
+
 func _ready() -> void:
 	Company.save_path = SAVE
 	DirAccess.remove_absolute(SAVE)
@@ -20,17 +25,17 @@ func _ready() -> void:
 	var before: Dictionary = {}
 	for i in 2000:
 		before = GearCatalog.roll_stock(before)
-		if before.size() != 20:
-			_check("20 rodzajów w dostawie", false)
+		if before.size() != 21 or not before.has("wytrych"):
+			_check("21 rodzajów w dostawie, wytrych zawsze", false)
 			break
 		for id: String in before:
 			seen[id] = int(seen.get(id, 0)) + 1
 	print("   ile razy na 2000 dostaw: ", seen)
-	_check("każda rzecz się trafia", seen.size() == GearCatalog.ITEMS.size())
+	_check("każda rzecz się trafia", seen.size() == _legal().size())
 
 	await _open()
 	var rack := get_tree().get_first_node_in_group("gear_rack") as GearRack
-	_check("nowa firma ma towar w sklepie", Company.shop_full.size() == 20 and rack._slots.size() == 20)
+	_check("nowa firma ma towar w sklepie", Company.shop_full.size() == 21 and rack._slots.size() == 21)
 	# Wszystkie rodzaje naraz mieszczą się na półkach.
 	_stock(GearCatalog.ITEMS.keys(), 1)
 	for id: String in GearCatalog.ITEMS:
@@ -95,7 +100,7 @@ func _ready() -> void:
 	await _sec(0.3)
 	await _open()
 	await _sec(1.0)
-	_check("po powrocie ten sam towar", Company.shop == stock)
+	_check("po powrocie ten sam towar", Company.shop == stock.merged({"wytrych": 1}))
 	_check("rampa leży tam, gdzie leżała", _find("rampa") != null and _find("rampa").global_position.distance_to(at) < 0.3)
 	_check("klej z kieszeni czeka na ziemi, 5 użyć", _find("klej") != null and int(_find("klej").data["uses"]) == 5)
 	_check("i dalej tylko dwie rzeczy", gear.kit(gear.at_home).size() == 2)
@@ -148,7 +153,7 @@ func _ready() -> void:
 		if n is GearItem:
 			gear.server_remove(n as GearItem)
 	await _sec(0.2)
-	gear.server_restore(GearCatalog.ITEMS.keys().map(func(id: String) -> Dictionary: return {"id": id, "uses": 1}))
+	gear.server_restore(_legal().map(func(id: String) -> Dictionary: return {"id": id, "uses": 1}))
 	await _sec(2.0)
 	var out: Array[String] = []
 	for n: Node in gear.get_children():
@@ -156,7 +161,7 @@ func _ready() -> void:
 			var p: Vector3 = (n as GearItem).global_position
 			if p.x < 9.6 or p.x > 13.8 or p.z < 5.2 or p.z > 12.2 or p.y < -0.1 or p.y > 3.0:
 				out.append("%s %v" % [(n as GearItem).id(), p])
-	_check("29 rzeczy pod ścianą, poza pokojem: %s" % str(out), out.is_empty() and gear.kit(gear.at_home).size() == 29)
+	_check("%d rzeczy pod ścianą, poza pokojem: %s" % [_legal().size(), str(out)], out.is_empty() and gear.kit(gear.at_home).size() == _legal().size())
 	await _shot("wszystko")
 	# Piłeczki i przebrania kanapy nie ma w katalogu, a kurier szuka miejsca obok nich (kiedyś wywalało to koniec zlecenia).
 	var world_: GearWorld = GearWorld.of(get_tree())

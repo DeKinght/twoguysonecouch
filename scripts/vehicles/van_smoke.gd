@@ -50,7 +50,7 @@ func setup(owner_van: Van) -> void:
 		p.amount = 150               # gęsto, żeby przy 60 km/h była smuga, a nie kulki
 		p.lifetime = 1.7
 		p.local_coords = false          # zostaje za autem
-		p.position = Vector3(Van.TRACK_U * side, 0.05, Van.AXLE_R_U - 0.12) * Van.S
+		p.position = Vector3(van.half_track * side, 0.08, van.axle_rear - 0.2)
 		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 		p.emission_sphere_radius = 0.24
 		p.direction = Vector3.UP

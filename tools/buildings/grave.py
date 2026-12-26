@@ -309,17 +309,17 @@ def hearse_kit(g):
     """Osprzęt karawanu na minivana (przód +Z, dach na 1.47): trumna na bagażniku, dwa megafony, złote esy na bokach, fioletowy neon pod progami, czaszka na masce, tablica."""
     y = 1.50
     for z in (-.95, .02):                                                  # belki
-        K.tube(g, [V(-.56, y - .06, z), V(-.54, y + .05, z), V(.54, y + .05, z), V(.56, y - .06, z)], .020, "chrom", 10, 4)
+        K.tube(g, [V(-.475, y - .115, z), V(-.505, y + .05, z), V(.505, y + .05, z), V(.475, y - .115, z)], .020, "chrom", 10, 4)
     C = [(-1.02, -.20), (-1.02, .20), (-.05, .34), (.52, .20), (.52, -.20), (-.05, -.34)]; Q = lambda a, b, t: V(b, y + .06 + t, a - .22); slab(Q, g, [(a, b * .92) for a, b in C], 0, .24, "drewno_mahon", 1, .014); slab(Q, g, C, .235, .275, "drewno_mahon", 1, .012); slab(Q, g, [(a * .90 - .02, b * .82) for a, b in C], .27, .335, "drewno_mahon", 1, .022); K.tube(g, [Q(a * .97, b * .97, .255) for a, b in C + C[:1]], .010, "zloto", 7, 1, None, False)
     for s in (-1, 1):
         for a in (-.80, -.30, .22):
             hw = np.interp(a, [-1.02, -.05, .52], [.19, .32, .19]); K.tube(g, [Q(a - .08, s * hw, .13), Q(a - .08, s * (hw + .045), .13), Q(a + .08, s * (hw + .045), .13), Q(a + .08, s * hw, .13)], .010, "zloto", 8, 3)
-        K.tube(g, [V(s * .60, y - .02, -.76), V(s * .36, y + .30, -.76), V(0, y + .405, -.76)], .014, "bl_czerwona", 7, 3); K.tube(g, [V(s * .60, y - .02, .06), V(s * .34, y + .30, .06), V(0, y + .405, .06)], .014, "bl_czerwona", 7, 3)            # pasy
+        K.tube(g, [V(s * .475, y - .110, -.76), V(s * .36, y + .30, -.76), V(0, y + .405, -.76)], .014, "bl_czerwona", 7, 3); K.tube(g, [V(s * .475, y - .115, .06), V(s * .34, y + .30, .06), V(0, y + .405, .06)], .014, "bl_czerwona", 7, 3)            # pasy
         o = V(s * .30, y + .06, .50); K.lathe(g, o, [(0, 0), (.035, 0), (.040, .05), (.060, .10), (.115, .17), (.120, .175), (.100, .165), (.045, .09), (0, .06)], "bl_biala", 22, 2, (s * .15, .06, 1))           # megafony
         W = lambda z, v: V(s * .765, v, z); curl = lambda z, v, d: [W(z + d * (.105 - .0105 * k) * math.sin(k * .62), v + .062 - (.062 - .0045 * k) * math.cos(k * .62)) for k in range(12)]
         K.tube(g, [W(-1.12, .735), W(-.40, .755), W(.30, .755)] + curl(.62, .735, 1), .010, "zloto", 7, 3); K.tube(g, [W(.42, .700), W(-.30, .700), W(-.72, .695)] + curl(-.95, .680, -1), .007, "zloto", 6, 3)
         K.tube(g, [V(s * .60, .16, -.52), V(s * .60, .16, .52)], .022, "neon_fiolet", 9, 1); K.lathe(g, V(s * .42, .27, -1.38), [(0, 0), (.040, 0), (.046, .17), (.038, .17), (0, .03)], "chrom", 14, 1, (0, 0, -1))
-    c = V(0, .98, 1.12); g.ball(*c, .060, .066, .075, "chrom", 18, 12); g.soft_hexa([[[c + V(a, b, d) for d in (.02, .075)] for b in (-.085, -.035)] for a in (-.036, .036)], "@chrom", b=.012); [g.ball(*(c + V(s * .024, .004, .066)), .016, .018, .012, "czarny", 10, 7) for s in (-1, 1)]; [K.tube(g, [c + V(s * .05, .02, -.02), c + V(s * .15, .07, -.06), c + V(s * .22, .05, -.12)], [.022, .016, .004], "chrom", 9, 4) for s in (-1, 1)]
+    c = V(0, .825, 1.16); g.ball(*c, .060, .066, .075, "chrom", 18, 12); g.soft_hexa([[[c + V(a, b, d) for d in (.02, .075)] for b in (-.085, -.035)] for a in (-.036, .036)], "@chrom", b=.012); [g.ball(*(c + V(s * .024, .004, .066)), .016, .018, .012, "czarny", 10, 7) for s in (-1, 1)]; [K.tube(g, [c + V(s * .05, .02, -.02), c + V(s * .15, .07, -.06), c + V(s * .22, .05, -.12)], [.022, .016, .004], "chrom", 9, 4) for s in (-1, 1)]
     hexa(g, -.44, .44, y + .42, y + .94, -.30, -.24, "@bl_czarna", .010)
     for s in (-1, 1):                                                      # szyld THE LAST RIDE z obu stron
         z = -.27 + s * .034; g.poly([V(s * a * .42, b, z) for a, b in ((-1, y + .44), (1, y + .44), (1, y + .92), (-1, y + .92))], "@pogrzeb", V(0, 0, s), uv2=[(.26, .955), (.49, .955), (.49, .785), (.26, .785)])

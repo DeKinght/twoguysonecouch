@@ -111,7 +111,7 @@ func _physics_process(delta: float) -> void:
 func driven_van() -> Van:
 	for node: Node in get_tree().get_nodes_in_group("vehicles"):
 		var van := node as Van
-		if van != null and not van is Forklift and van.driver_id() != 0:
+		if van != null and van.is_company_van() and van.driver_id() != 0:
 			return van
 	return null
 
