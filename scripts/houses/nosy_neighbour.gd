@@ -1,6 +1,6 @@
 class_name NosyNeighbour
 extends Node3D
-## Sąsiad z klatki: zapukany uchyla drzwi na łańcuchu i mówi swoje. Babcia (`mood` 0) poi kompotem (siła jak po napoju), nerwus (1) nie znosi hałasu
+## Sąsiad z klatki: zapukany zdejmuje łańcuch, uchyla drzwi i mówi swoje. Babcia (`mood` 0) poi kompotem (siła jak po napoju), nerwus (1) nie znosi hałasu
 ## - gdy na jego piętrze coś się obija albo leci po schodach, otwiera i rzuca kapciem, plotkarz (2) tylko gada.
 ## Środek progu w (0, 0, 0), na klatkę patrzy +Z, zawias po stronie -X, skrzydło uchyla się do środka.
 
@@ -54,7 +54,7 @@ func _ready() -> void:
 	_part(leaf, _door)
 	_part(inside, self)
 	_chain = _part(chain, self)
-	_chain.position = Vector3(0.49, 1.22, -0.05)
+	_chain.position = Vector3(0.50, 1.30, -0.09)
 	_chain.visible = false
 	_shoe = _part(slipper, self)
 	_shoe.visible = false
@@ -63,13 +63,13 @@ func _ready() -> void:
 	_guest.kinds = kinds
 	_guest.clips = PackedStringArray([["Idle_3", "Talk_with_Hands_Open"], ["Stand_Talking_Angry", "Angry_Stomp"], ["Talk_Passionately", "Listening_Gesture"]][mood])
 	_guest.key = key
-	_guest.position = Vector3(0.20, 0.012, -0.52)
+	_guest.position = Vector3(0.24, 0.012, -0.44)
 	_guest.rotation.y = PI
 	add_child(_guest)
 	_light = OmniLight3D.new()
 	_light.light_color = Color(1.0, 0.82, 0.56)
 	_light.omni_range = 2.2
-	_light.position = Vector3(0.35, 1.7, -0.5)
+	_light.position = Vector3(0.10, 1.9, -0.75)
 	add_child(_light)
 	var area := Knock.new()
 	area.door = self
@@ -84,6 +84,11 @@ func _part(scene: PackedScene, to: Node3D) -> Node3D:
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		mi.visibility_range_end = 18.0
 	return n
+
+
+## Zdjęcia (tools/preview/house_shots).
+func interact() -> void:
+	knock()
 
 
 func text() -> String:
@@ -214,9 +219,9 @@ func complain() -> void:
 
 func _pose() -> void:
 	var k: float = smoothstep(0.0, 1.0, _k)
-	_door.rotation.y = 0.46 * k                # do środka, tyle ile puści łańcuch
+	_door.rotation.y = 1.0 * k                 # do środka
 	_chain.visible = _k > 0.02
-	_chain.rotation = Vector3(0.0, PI + 0.42 * k, 0.0)
+	_chain.rotation = Vector3(0.0, 0.0, -PI * 0.5 + 0.35 * sin(open * 7.0) * maxf(open - OPEN + 1.6, 0.0))      # zdjęty dynda przy framudze
 	_light.light_energy = 1.1 * k
 	_guest.visible = _k > 0.01
 	_guest.process_mode = Node.PROCESS_MODE_INHERIT if _k > 0.01 else Node.PROCESS_MODE_DISABLED

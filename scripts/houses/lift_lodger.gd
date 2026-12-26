@@ -39,7 +39,7 @@ func _ready() -> void:
 	_lift.car.add_child(c)
 	WalkinShell.dress(c)
 	c.position = corner_at
-	c.rotation.y = -PI * 0.5
+	c.rotation.y = PI * 0.5
 	for mi: MeshInstance3D in c.find_children("*", "MeshInstance3D", true, false):
 		mi.visibility_range_end = 14.0
 	_guest = HouseGuest.new()
@@ -55,6 +55,11 @@ func _ready() -> void:
 	_guest.add_child(_talk)
 	_lift.lodger_mass = MASS
 	_at = _lift.at
+
+
+## Zdjęcia (tools/preview/house_shots).
+func interact() -> void:
+	ask()
 
 
 func text() -> String:

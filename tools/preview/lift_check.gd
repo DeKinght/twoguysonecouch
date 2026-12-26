@@ -31,6 +31,10 @@ func _ready() -> void:
 	lift.press(0)
 	await _wait(1.5)
 	_check("drzwi na parterze otwarte", lift._open[0] == 1.0 and lift.phase == Lift.Phase.IDLE)
+	var zenon := house.get_node("Shell/Zenon") as LiftLodger
+	zenon.ask()                              # z prezesem w kabinie fortepian i człowiek to już ponad limit
+	zenon.away = 999.0
+	_check("prezes Zenon wysiadł, limit cały", lift.load_mass() < 1.0)
 	var piano: Grabbable = _put("Fortepian", floor0 + Vector3(0.49, 0.75, 0.0), Vector3(0, 0, 90))
 	player.global_position = floor0 + Vector3(-0.55, 0.1, -0.5)
 	await _wait(1.5)

@@ -1431,6 +1431,26 @@ def closer(stage):
     return oil("o_tesciowa", 900, 26, 372, ((90, 14, 16), (224, 60, 40)), fury, seed=23)
 
 
+STAIRS2 = [
+    lambda: banner([(166, "SOFA EXPRESS", 90, "hud", YEL), (268, "up to 154 lb by rope", 52, "hud", None), (350, "over: by gravity", 58, "handwriting", None)], (30, 100, 150, 255)),
+    lambda: notice("THE BASKET", ["Under 154: flies", "Over 154: flies", ("(just faster)", 66), "Look up! Always."], RED, 901, 58),
+    lambda: banner([(166, "QUIET HOURS", 96, "hud", INKD), (268, "6 AM - 6 AM", 74, "hud", RED), (350, "slippers are loaded", 50, "handwriting", INKD)], (240, 226, 180, 255)),
+    lambda: notice("MR. ZENON", ["lives here (2011)", "Likes tea.", ("Weighs 176 lb", 58), "Ask nicely."], (40, 84, 150, 255), 903, 60),
+    lambda: banner([(166, "THIS LIFT TALKS", 76, "hud", YEL), (268, "don't answer", 70, "hud", None), (350, "she remembers", 56, "handwriting", None)], (60, 44, 84, 255)),
+    lambda: notice("THE STAIRS", ["1st: warm-up", "2nd: regret", ("3rd: prayer", 68), "4th: why"], INKD, 905, 66),
+    lambda: banner([(166, "FREE TO TAKE", 92, "hud", None), (268, "pram, barrel, uncle", 56, "hud", YEL), (350, "uncle: not free", 54, "handwriting", None)], (74, 104, 40, 255)),
+    lambda: notice("PICKLES", ["belong to no. 3", "He counts them.", ("He KNOWS.", 74), "- no. 3"], (74, 104, 40, 255), 907, 60),
+    lambda: notice("THE PARROT", ["repeats all", "Aunt's secrets:", ("cover her up", 60), "before guests"], (190, 84, 30, 255), 909, 60),
+    lambda: notice("FOUND", ["1 slipper, size 9", "left, plaid,", ("still warm", 68), "Thrower: known"], (150, 40, 80, 255), 911, 58),
+    lambda: banner([(166, "BIKES HANG", 98, "hud", YEL), (268, "neighbors don't", 62, "hud", None), (350, "house rule no. 4", 52, "handwriting", None)], (52, 84, 60, 255)),
+    lambda: notice("HOUSE MEETING", ["Topic: stairs", "For: 0", ("Against: legs", 60), "Cake: eaten"], (104, 52, 140, 255), 913, 62),
+    lambda: banner([(166, "880 - ZENON", 98, "hud", INKD), (268, "= 704 lb. do the math", 50, "hud", RED), (350, "or do the stairs", 56, "handwriting", INKD)], (206, 214, 214, 255)),
+    lambda: banner([(166, "NO SOFAS", 118, "hud", None), (272, "after 1938", 74, "hud", YEL), (352, "we don't know how", 50, "handwriting", None)], (120, 66, 34, 255)),
+    lambda: notice("KNOCK CODE", ["1x: friend", "2x: landlord", ("3x: compote", 66), "BANG: slipper"], (40, 104, 96, 255), 915, 64),
+    lambda: banner([(166, "SMILE", 130, "hud", YEL), (278, "3rd floor is watching", 52, "hud", None), (350, "through the peephole", 50, "handwriting", None)], (150, 60, 110, 255)),
+]
+
+
 MILL2 = [
     lambda: banner([(166, "HELEN", 134, "hud", YEL), (280, "feeds on coal & overtime", 50, "hud", None), (352, "est. 1904, hot since", 52, "handwriting", None)], (40, 92, 62, 255)),
     lambda: banner([(166, "FREIGHT HOIST", 82, "hud", INKD), (268, "max 1 honest boss", 60, "hud", RED), (350, "or 285 lb of anything else", 46, "handwriting", INKD)], (240, 206, 70, 255)),
@@ -1663,7 +1683,7 @@ GEAR = [
     lambda: banner([(200, "BEFORE", 118, "hud", INKD), (318, "& AFTER", 100, "hud", RED), (388, "it was already scratched!", 40, "handwriting", INKD)], CREAM),
     lambda: banner([(174, "1 PERSON", 88, "hud", None), (268, "or", 54, "handwriting", None), (350, "1 COUCH", 88, "hud", YEL)], (38, 96, 150, 255)),
 ]
-SHEETS = {"fabryka2": (MILL2, "fabryka2"), "zlom2": (SCRAP2, "zlom2"), "tesciowa2": (MIL, "tesciowa2"), "babcia2": (HOARD, "babcia2"), "rozwod2": (SPLIT, "rozwod2"), "zoolog2": (ZOO2, "zoolog2"), "dwor2": (HAUNTED2, "dwor2"), "pogrzeb2": (FUNERAL2, "pogrzeb2"), "willa": (VILLA, "willa"), "silownia2": (GYM2, "silownia2"), "klub2": (CLUB2, "klub2"), "galeria2": (ART2, "galeria2"), "startup2": (START2, "startup2"), "mikro2": (MICRO2, "mikro2"), "sprzet": (GEAR, "sprzet"), "dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "port2": (PORT2, "port2"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
+SHEETS = {"klatka2": (STAIRS2, "klatka2"), "fabryka2": (MILL2, "fabryka2"), "zlom2": (SCRAP2, "zlom2"), "tesciowa2": (MIL, "tesciowa2"), "babcia2": (HOARD, "babcia2"), "rozwod2": (SPLIT, "rozwod2"), "zoolog2": (ZOO2, "zoolog2"), "dwor2": (HAUNTED2, "dwor2"), "pogrzeb2": (FUNERAL2, "pogrzeb2"), "willa": (VILLA, "willa"), "silownia2": (GYM2, "silownia2"), "klub2": (CLUB2, "klub2"), "galeria2": (ART2, "galeria2"), "startup2": (START2, "startup2"), "mikro2": (MICRO2, "mikro2"), "sprzet": (GEAR, "sprzet"), "dwor": (HAUNTED, "dwor"), "zoolog": (ZOO, "zoolog"), "silownia": (GYM, "silownia"), "pogrzeb": (FUNERAL, "pogrzeb"), "zlom": (SCRAP, "zlom"), "chlodnia": (FREEZER, "chlodnia"), "fabryka": (FACTORY, "fabryka"), "port": (PORT, "port"), "port2": (PORT2, "port2"), "klub": (CLUB, "klub"), "galeria": (ART, "galeria"), "startup": (START, "startup"), "mikro": (MICRO, "mikro"), "blok": (BLOCK, "blok"), "naklejki": (CELLS, "naklejka"), "klatka": (STAIRS, "klatka")}
 
 
 def _sheet(name):

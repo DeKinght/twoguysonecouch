@@ -87,8 +87,8 @@ def slipper(g):
 
 
 def vestibule(g):
-    """Przedpokój za drzwiami sąsiada (środek progu w (0, 0, 0), w głąb -Z, do -0,86): wieszak z płaszczami, lustro, szafka z telefonem, kapcie, lampka z abażurem."""
-    P = lambda a, b, c: V(a, b, c); S = boxer(g, P); z = -.86; S(-.70, .70, 1.62, 1.72, z, z + .025, "drewno_mahon", .006)
+    """Przedpokój za drzwiami sąsiada (środek progu w (0, 0, 0), w głąb -Z, do -1,14): wieszak z płaszczami, lustro, szafka z telefonem, kapcie, lampka z abażurem."""
+    P = lambda a, b, c: V(a, b, c); S = boxer(g, P); z = -1.14; S(-.70, .70, 1.62, 1.72, z, z + .025, "drewno_mahon", .006)
     for i, (a, sl) in enumerate(((-.52, "tk_granat"), (-.22, "tk_oliwka"), (.10, "tk_bordo"))):
         K.tube(g, [P(a, 1.66, z + .02), P(a, 1.64, z + .08), P(a, 1.69, z + .10)], .009, "zloto", 8, 3); body(g, lambda u, v, c, a=a: P(a + c, 1.62 - u, z + .10 + v), [(0, 0, .03, .05), (.06, 0, .06, .15), (.40, .0, .07, .15), (.78, .0, .08, .17), (.84, 0, .05, .16)], sl, 22, .7, 4); K.tube(g, [P(a + .13, 1.52, z + .12), P(a + .175, 1.25, z + .14), P(a + .165, .98, z + .15)], [.045, .042, .036], sl, 11, 4)
     S(.34, .70, .0, .78, z + .01, z + .34, "drewno_mahon", .012); S(.37, .67, .42, .70, z + .335, z + .352, "drewno_ciemne", .008); K.lathe(g, P(.52, .56, z + .352), [(.014, 0), (.014, .014), (0, .02)], "zloto", 12, 1, V(0, 0, 1)); K.lathe(g, P(.52, .78, z + .18), [(0, 0), (.055, 0), (.055, .012), (.012, .02), (.012, .20), (0, .2)], "zloto", 20, 2); K.lathe(g, P(.52, .94, z + .18), [(.105, 0), (.060, .13), (.055, .13), (.10, 0)], "abazur", 24, 1); K.lathe(g, P(.52, 1.30, z + .012), [(.17, 0), (.18, .012), (.16, .022), (.15, .014)], "zloto", 30, 2, V(0, 0, 1)); K.lathe(g, P(.52, 1.30, z + .012), [(.152, .012), (0, .012)], "lustro", 26, 1, V(0, 0, 1))
@@ -168,6 +168,7 @@ def pram(g, P):
 
 def sledge(g, P):
     """Sanki, wiszą na ścianie: płaszczyzna XY, płozy w +Z."""
+    P0 = P; P = lambda a, b, c: P0(a, b, c + .05)                          # malowanie lekko wygina bryłę: od ściany musi być zapas
     for s in (-1, 1):
         K.tube(g, [P(-.42, s * .15, .10), P(.30, s * .15, .10), P(.45, s * .15, .07), P(.50, s * .15, .0)], .013, "stal", 9, 5); [K.tube(g, [P(a, s * .15, .10), P(a, s * .13, .0)], .013, "drewno_jasne", 8, 1) for a in (-.32, .0, .30)]
     for i in range(4):

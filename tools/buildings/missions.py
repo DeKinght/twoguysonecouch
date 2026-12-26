@@ -1116,7 +1116,7 @@ def tesciowa_inside(g, x0, x1, z0, z1, y, c):
     q("Zegar", "m_zegar", -1.57, y, Z0 + .20, 0)
     q("KomodaHol", "m_komoda", H0 + .26, y, .30, 90)
     q("Akwarium", "m_akwarium", H0 + .26, y, .30, 90, "KomodaHol")
-    q("Lustro", "m_lustro", X1 - .30, y, -.42, 270)
+    q("Lustro", "m_lustro", H1 + P + .30, y, -.52, 90)
     q("Parasole", "m_parasole", H1 - .22, y, Z0 + .22)
     q("Stol", "m_stol", -3.55, y, 2.15, 0)
     q("Wazon", "m_wazon", -3.55, y, 2.15, 0, "Stol")

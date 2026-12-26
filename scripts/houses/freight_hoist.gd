@@ -189,6 +189,11 @@ func text() -> String:
 	return ("Podnośnik: %s (para)" if powered() else "Podnośnik: kręć korbą %s") % ("w górę" if _rise else "w dół")
 
 
+## Zdjęcia (tools/preview/house_shots).
+func interact() -> void:
+	ask()
+
+
 func ask() -> void:
 	if multiplayer.is_server():
 		_server_ask()
