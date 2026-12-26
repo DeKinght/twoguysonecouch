@@ -14,6 +14,7 @@ import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 import ink
+import lekki_png
 from own import own
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -661,7 +662,7 @@ def main():
         x, y = i % 5 * 816, i // 5 * 1216
         out[y:y + 1216, x:x + 816] = np.pad(c, ((0, 16), (0, 16), (0, 0)), constant_values=226)
     where = ROOT / "assets/textures/wnetrza"
-    Image.fromarray(out).save(where / "plakaty.png")
+    lekki_png.save(out, where / "plakaty.png")
     view = [Image.fromarray(out[:3648, :4080]).resize((2040, 1824), Image.LANCZOS)]
     for name in ("sklep", "ekipa", "siedziba"):
         o = np.zeros((4096, 4096, 3), "u1") + 200
@@ -669,7 +670,7 @@ def main():
             if n == name:
                 x, y = i % 4 * 1024, i // 4 * 1024
                 o[y:y + 1024, x:x + 1024] = np.pad(c, ((184, 185), (20, 21), (0, 0)), "edge")
-        Image.fromarray(o).save(where / f"{name}.png"); view.append(Image.fromarray(o).resize((2048, 2048), Image.LANCZOS))
+        lekki_png.save(o, where / f"{name}.png"); view.append(Image.fromarray(o).resize((2048, 2048), Image.LANCZOS))
     for i, v in enumerate(view if sys.argv[1:] else []):
         v.save(f"{sys.argv[1]}_{i}.png")
 

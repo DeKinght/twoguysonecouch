@@ -1,6 +1,6 @@
 extends Node3D
 ## Wycieczka po wnętrzach domów ze zleceń: z miejsc pod lampami widok w dwie strony, z meblami klienta.
-## xvfb-run godot --path . --windowed --resolution 640x400 res://tools/preview/interior_tour.tscn -- <katalog> <dom> [dom...]
+## xvfb-run godot --path . --fixed-fps 60 --windowed --resolution 640x400 res://tools/preview/interior_tour.tscn -- <katalog> <dom> [dom...]
 ## Wynik: <dom>_<nr>.png, a na wyjściu wymiary, lampy i liczba miejsc na rzeczy.
 
 func _ready() -> void:
@@ -38,8 +38,10 @@ func _ready() -> void:
 			items.append(it)
 		house.spawn_items({"items": items})
 		var lights: Array = house.find_children("*", "OmniLight3D", true, false).filter(func(l: OmniLight3D) -> bool: return l.name != "Glow" and l.global_position.length() < 20.0)
+		RenderingServer.render_loop_enabled = false      # rzeczy osiadają bez rysowania; wymaga --fixed-fps 60
 		for i in 20:
 			await get_tree().physics_frame
+		RenderingServer.render_loop_enabled = true
 		var spots: Array = []
 		for l: OmniLight3D in lights:
 			var down := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(l.global_position - Vector3.UP * 0.3, l.global_position - Vector3.UP * 6.0, 1))
@@ -66,8 +68,7 @@ func _ready() -> void:
 				var back: float = minf(_free(p, -dir) - 0.35, 3.0)
 				cam.global_position = p - dir * maxf(back, 0.0)
 				cam.look_at(cam.global_position + dir + Vector3(0, -0.13, 0))
-				for i in 3:
-					await get_tree().process_frame
+				await get_tree().process_frame
 				await RenderingServer.frame_post_draw
 				draws.append(int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
 				get_viewport().get_texture().get_image().save_png("%s/%s_%02d.png" % [out, which, n])

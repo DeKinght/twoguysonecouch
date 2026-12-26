@@ -333,6 +333,19 @@ func _mountain(p: Vector2, h: float, sea: float) -> float:
 	return h
 
 
+## Tablice przed tunelem (po angielsku, jak reklamy w mieście). Wiersz do ok. 20 znaków.
+const TUNNEL_SIGNS: Array[String] = [
+	"YOUR TAXES\nSTOPPED HERE",
+	"LIGHT AT THE END\nSOLD SEPARATELY",
+	"TUNNEL CLOSED\nTHE MOUNTAIN SUED",
+	"97% FINISHED\nSINCE 1987",
+	"SHORTCUT CLOSED\nTRY THERAPY",
+	"TUNNEL CLOSED\nMAYOR'S WINE CELLAR",
+	"BUDGET WENT IN\nNEVER CAME OUT",
+	"DIG SITE OF THE YEAR\n(ONLY ENTRANT)",
+]
+
+
 ## Portal na końcu ulicy, przed kratą betonowe zapory i tablica.
 func _tunnel(m: Vector2i, d: int) -> void:
 	var out: Vector3 = _dir3(d)
@@ -350,7 +363,7 @@ func _tunnel(m: Vector2i, d: int) -> void:
 	gen._box_collider(edge - out * 1.3 + Vector3(0, 0.45, 0), Vector3(0.6, 0.9, 8.8), atan2(side.x, side.z))
 	var sign_pos: Vector3 = edge - out * 2.6 + side * 3.75
 	gen._add(CityDecorCatalog.path("tablica_a"), Transform3D(Basis(Vector3.UP, face), sign_pos))
-	_sign_text("TUNEL ZAMKNIĘTY\nŚWIATEŁKA BRAK", sign_pos, out)
+	_sign_text(TUNNEL_SIGNS[(gen.seed_value + tunnels.keys().find(m)) % TUNNEL_SIGNS.size()], sign_pos, out)
 	for x: float in [-3.6, -1.1, 1.1]:
 		gen.decor.put("pacholek_drogowy", edge - out * 2.5 + side * x, 0.0)
 	_occ_mark(Vector2(at.x, at.z) + Vector2(out.x, out.z) * 3.0, 6.5, OCC_YARD)

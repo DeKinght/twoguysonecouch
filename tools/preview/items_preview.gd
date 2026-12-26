@@ -1,11 +1,16 @@
 extends Node3D
-## Zdjęcia mebli do przeprowadzek. godot --path . --resolution 480x360 res://tools/preview/items_preview.tscn -- <katalog> [back] <nazwa z assets/models/meble albo res://...glb> ...
+## Zdjęcia mebli do przeprowadzek. godot --path . --resolution 480x360 res://tools/preview/items_preview.tscn -- <katalog> [back] [kat=90] <nazwa z assets/models/meble albo res://...glb> ...
 
 func _ready() -> void:
 	var args: Array = Array(OS.get_cmdline_user_args())
 	var out: String = args.pop_front()
 	var back: bool = "back" in args
 	args.erase("back")
+	var turn: float = 0.0        # kat=<stopnie>: z której strony patrzy kamera (rekwizyty domów stoją przodem do pokoju, nie do +Z)
+	for a: String in args.duplicate():
+		if a.begins_with("kat="):
+			turn = deg_to_rad(float(a.trim_prefix("kat=")))
+			args.erase(a)
 	DirAccess.make_dir_recursive_absolute(out)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
@@ -21,7 +26,7 @@ func _ready() -> void:
 	sun.shadow_enabled = true
 	sun.light_energy = 1.1
 	sun.light_color = Color(1, 0.95, 0.87)
-	sun.rotation_degrees = Vector3(-42, 35 if not back else 200, 0)
+	sun.rotation_degrees = Vector3(-42, (35 if not back else 200) + rad_to_deg(turn), 0)
 	add_child(sun)
 	var floor_mesh := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
@@ -44,10 +49,11 @@ func _ready() -> void:
 		n = n.get_file().get_basename()
 		var b: AABB = ItemCatalog.mesh_bounds(node, node)
 		var c: Vector3 = b.get_center() + node.position
-		cam.position = c + Vector3(0.55, 0.42, 1.0 if not back else -1.0).normalized() * b.size.length() * 1.9
+		cam.position = c + Vector3(0.45, 0.34, 1.0 if not back else -1.0).normalized().rotated(Vector3.UP, turn) * b.size.length() * 1.75
 		cam.look_at(c)
-		for k in 4:
+		for k in 2:
 			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(out.path_join(n + ".png"))
 		node.free()
 	get_tree().quit()

@@ -353,8 +353,7 @@ def sklep_zoologiczny(d):
     n.put(K.neon, 1.0, 1.0, 2.45, -1.2, .10, shape="lapa", back="@bl_czarna", must=False); e.put(K.poster, .9, .9, 1.5, 2.9, must=False, img=12); w.put(K.poster, .9, .9, 1.5, 3.2, must=False, img=11); s.put(K.poster, .8, .8, 1.5, 3.4, must=False, img=11); w.put(K.shelf, 1.2, .35, 1.75, None, .22, must=False, things=(K.TIN, K.JAR, K.cat_fig("@pomarancz"), K.TIN, K.cat_fig("@bl_czarna")), wood="@zolty")
     toy_on(e, "chomik", K.sign, .42, .42, 1.25, -1.6, .14, (.5, .5, .3), "zab_chomik", .09, must=False, img=1, atlas="zoolog"); toy_on(n, "rekin", K.vent, .4, .34, 1.25, 3.4, .1, None, "zab_rekin", .04, must=False, slot="@bl_niebieska")
     K.bunting(d, (-8.5, 3.4, -.6), (-2.2, 3.4, -2.4), ("@bl_mieta", "@pomarancz", "@bl_biala")); K.rug(d, 0, -2.0, .4, 1.9, 1.9, 2); K.windows(d, 0, "tk_zielen", "roleta", rod="@drewno_jasne")
-    z = [d.w(1, q) for q in "nsew"]; z[1].put(K.shelves, 1.5, .9, 1.35, None, .22, must=False, things=(K.TIN, K.JAR, K.SPRAY, K.TIN), wood="@bl_biala"); z[2].put(K.poster, .8, .8, 1.45, 2.6, must=False, img=12); z[3].put(K.pegboard, 1.1, .8, 1.2, 3.0, must=False); z[2].put(K.hooks, 1.0, .95, .95, .2, .12, must=False, hang=("tk_biel", "tk_zielen", "tk_roz")); K.rug(d, 1, 6.6, 1.2, 1.7, 1.7, 12); K.bulbs(d, (4.8, 3.4, 3.9), (8.5, 3.4, 3.9))
-    toy_on(z[1], "kaczka", K.shelf, .5, .3, 1.15, 8.0, .22, must=False, things=(K.cat_fig("@zolty"),))
+    z = [d.w(1, q) for q in "nsew"]; z[1].put(K.shelves, 1.5, .9, 1.35, None, .22, must=False, things=(K.TIN, K.JAR, K.SPRAY, K.TIN), wood="@bl_biala"); z[2].put(K.poster, .8, .8, 1.45, 2.6, must=False, img=12); z[2].put(K.hooks, 1.0, .95, .95, .2, .12, must=False, hang=("tk_biel", "tk_zielen", "tk_roz")); K.rug(d, 1, 6.62, .92, 2.1, 2.0, 13); K.bulbs(d, (4.8, 3.4, 3.9), (8.5, 3.4, 3.9))
 
 
 def dom_pogrzebowy(d):

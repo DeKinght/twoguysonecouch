@@ -20,6 +20,9 @@ func _ready() -> void:
 	add_child(_ball)
 	_ball.scale = Vector3.ONE * radius * 2.0
 	WalkinShell.dress(_ball)
+	for mi: MeshInstance3D in _ball.find_children("*", "MeshInstance3D", true, false):
+		mi.visibility_range_end = 60.0 * maxf(radius, 0.25)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_t = randf()
 
 

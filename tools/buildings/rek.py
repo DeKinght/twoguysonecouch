@@ -43,7 +43,7 @@ def keep_raw(path):
 
 
 @contextlib.contextmanager
-def rek(g, name, paint=True):
+def rek(g, name, paint=True, shadow=True):
     build = _build()
     n = "rek_" + name; q = build.M(n); yield q
     g.boxes += q.boxes; g.lamps += q.lamps
@@ -59,4 +59,24 @@ def rek(g, name, paint=True):
         else:
             keep_raw(path)
     from walkin import glb_bottom
+    if not shadow:
+        g.plain.add("Rek" + name.title().replace("_", ""))
     g.prop("Rek" + name.title().replace("_", ""), "res://" + path, 0, glb_bottom("res://" + path), 0, 0, 1, False)
+
+
+def zab(name, fn):
+    """Ruchoma część (assets/models/zlecenia/zab_<nazwa>.glb) rysowana przez fn(g). Zwraca ścieżkę, jeśli kształt się zmienił i trzeba ją pomalować."""
+    from paint import stamp
+    path = f"assets/models/zlecenia/zab_{name}.glb"; q = _build().M("zab_" + name); fn(q); q.scale_uv(); tmp = path + ".tmp"; q.write(tmp)
+    if stamp(open(tmp, "rb").read()) == painted_from(path):
+        os.remove(tmp); return None
+    os.replace(tmp, path); return path
+
+
+def zab_all(parts, only=()):
+    """Buduje ruchome części z listy {nazwa: funkcja} i od razu maluje te, które się zmieniły (python tools/buildings/<klocki>.py [nazwa ...])."""
+    from multiprocessing import Pool
+    import paint
+    todo = [p for n, fn in parts.items() if not only or n in only for p in [zab(n, fn)] if p]; print(len(todo), "do pomalowania:", *todo, flush=True)
+    with Pool(3, maxtasksperchild=1) as pool:
+        pool.starmap(paint.paint, [(p, paint.res_of(p)) for p in todo], 1)

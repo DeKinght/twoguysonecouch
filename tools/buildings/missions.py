@@ -15,6 +15,7 @@ import fittings as F
 import club as KL
 import gymkit as KG
 import villa as VL
+import splitkit as SP
 from geo import Facade, V
 from rek import rek
 from stapl import frame
@@ -392,18 +393,20 @@ def rozwod():
         f.box(-.11, .11, 1.47, 1.49, .11, .114, "black", "d")
         g.decal_on(f, 0, 1.27, .17, .17, cell, 0, .113)
     rozwod_yard(g, z0)
-    rozwod_inside(g, x0, xm, x1, z0, z1, gz0, gz1, y0, y1, c0, c1)
+    extra = rozwod_inside(g, x0, xm, x1, z0, z1, gz0, gz1, y0, y1, c0, c1)
     g.foot = [x0, x1, z0 - .45, z1]
     g.style = "sub"
     g.finish()
     g.write(f"{OUT}/rozwod.glb")
     g.mission = {"mission_title": "Rozwód Ekspresowy", "mission_pay": 1.15,
-                 "mission_text": "Rozwód. Co jest po której stronie taśmy, to jej albo jego, i jedzie pod inny adres.",
+                 "mission_text": "Rozwód. Co jest po której stronie taśmy, to jej albo jego, i jedzie pod inny adres. Mediator podpowie, czyje. Przed domem latają talerze: poproście o rozejm albo biegnijcie między rzutami.",
                  # reszta rzeczy jest jej
                  "his_slots": "Rtv,Telewizor,FotelJego,Regal,KomodaHol,Akwarium,Lodowka,Mikrofala,Krzeslo3,Krzeslo4,NocnaJego,"
                               "KanapaJego,NocnaPuchar,Puchar,Gitara,Biurko,Komputer,FotelBiurowy,KomodaJego,Gramofon,Hantle,"
                               "KartonJego1,KartonJego2,ZdjecieJego,Skrzynia,Rower,Grill,Wozek,Drabina"}
-    g.scene(f"{SCN}/rozwod.tscn", RES + "rozwod.glb", "dom w trakcie rozwodu", (0, 4, 0, 3), 7.9, weight=1.0, dest=False, walk=(-1.0, 1.0, -5.6, pz))
+    g.scene(f"{SCN}/rozwod.tscn", RES + "rozwod.glb", "dom w trakcie rozwodu", (0, 4, 0, 3), 7.9, weight=1.0, dest=False, walk=(-1.0, 1.0, -5.6, pz), extra=extra,
+            scripts={k: f"res://scripts/houses/{v}.gd" for k, v in (("guest", "house_guest"), ("mediator", "mediator"), ("head", "turning_head"), ("voodoo", "voodoo_doll"), ("fight", "plate_fight"))}
+            | {k: f"{RES}zab_{v}.glb" for k, v in (("tabl_jej", "tabl_jej"), ("tabl_jego", "tabl_jego"), ("mlotek", "mlotek_sad"), ("talerz", "talerz"), ("laleczka", "laleczka"), ("psiak", "psiak_glowa"))})
 
 
 def rozwod_yard(g, z0):
@@ -572,7 +575,6 @@ def rozwod_inside(g, x0, xm, x1, z0, z1, gz0, gz1, y0, y1, c0, c1):
     d("z", 1.12, 1, -2.2, y0 + 1.35, .34, .34, 14, -.05)
     d("x", H1, -1, 3.2, y0 + 1.30, .30, .30, 15, .04)
     d("x", X1, -1, 2.72, y0 + .55, .85, .85, 12)
-    d("x", H1, -1, -2.2, y1 + 1.05, .85, .85, 9)
     d("z", 1.0, -1, -5.3, y1 + 1.3, .30, .30, 2, .06)
     g.ghost("z", 1.0, -1, -3.8, y1 + 1.15, 1.1, .7)
     d("x", X0, 1, 3.65, y1 + 1.05, .85, .85, 8)
@@ -580,6 +582,34 @@ def rozwod_inside(g, x0, xm, x1, z0, z1, gz0, gz1, y0, y1, c0, c1):
     d("x", H0, 1, 3.3, y1 + 1.1, .55, .55, 10, .03)
     d("x", x1 - T, -1, -1.3, gy + 1.3, .8, .8, 8)
     d("x", H0, 1, -.95, y1 + 1.4, .24, .24, 2, .05); d("x", H0, 1, 2.75, y1 + 1.4, .24, .24, 3, -.05)
+    # mediator na taśmie, pies po środku, tort na pół, ołtarzyk voodoo, motocykl w połowie różowy (splitkit.py)
+    B = lambda ax, c, sd, a, v, w, cell, t=0.0, dd=.010: g.decal(ax, c, sd, a, v, w, w, cell, t, dd, "rozwod2"); out = []; ux = -2.45; U = frame((ux, y0, zt), 90)
+    with rek(g, "roz_mediator") as q:
+        SP.umpire(q, U, 1)
+    g.boxes.append(("Mediator", ux - .42, ux + .42, y0, y0 + 1.15, zt - .36, zt + .36)); out += [node("MediatorPostac", "Node3D", 71680010, "guest", ux + .02, y0 + 1.19, zt, -90, 'kinds = PackedInt32Array(9)\nclips = PackedStringArray("Idle_3", "Listening_Gesture", "Talk_with_Hands_Open")\nsit = true\nkey = 2\n'),
+            node("Mediator", "Area3D", 71680011, "mediator", ux + .02, y0 + 1.19, zt, -90, 'her = ExtResource("tabl_jej")\nhis = ExtResource("tabl_jego")\ngavel = ExtResource("mlotek")\n')]
+    fu = Facade(g, U(0, 0, .335), V(1, 0, 0), 1, 0, 1, "white"); g.decal_on(fu, 0, .30, .46, .46, 2, 0, .0, "rozwod2")
+    px, D_ = -3.12, frame((-3.12, y0, zt), 90)
+    with rek(g, "roz_pies") as q:
+        SP.dog_bed(q, D_, 1); SP.pup_body(q, frame(D_(0, .075, 0), 90), 1)
+    g.boxes.append(("Pies", px - .34, px + .30, y0, y0 + .42, zt - .30, zt + .30)); out.append(node("Ugoda", "Area3D", 71680012, "head", *D_(0, .395, .06), 90, head_of("psiak", None, "Pogłaszcz Ugodę", ["Ugoda liznęła rękę. Neutralnie.", "Pies ma na imię Ugoda. Jedyna, jaką zawarli.", "Od poniedziałku do środy szczeka po jej myśli.", "Obie smycze napięte. Ogon też głosuje.", "Pies prosi o azyl na waszej pace."], 'sound = "ambient/dog_a"\npitch = 1.5\nbox = Vector3(0.44, 0.52, 0.44)\nbox_at = Vector3(0, -0.02, 0.02)\nidle = Vector2(0.5, 0.05)\n')))
+    with rek(g, "roz_tort") as q:
+        SP.cake(q, -2.42, 1.54, y0)
+    g.toy("tort", -2.42, y0 + .95, 1.54, 0, (.62, .62, .62)); B("z", 1.12, 1, -2.02, y0 + 1.42, .52, 6, -.03)
+    vz = -2.58
+    with rek(g, "roz_voodoo", shadow=False) as q:
+        SP.voodoo(q, Facade(q, V(H1, y1, vz), V(-1, 0, 0), 1, 0, 3, "white"))
+    out.append(node("Laleczka", "Area3D", 71680013, "voodoo", H1 - .125, y1 + 1.135, vz, -90, 'doll = ExtResource("laleczka")\n')); B("x", H1, -1, vz + .56, y1 + 1.30, .44, 4, .04)
+    M_ = frame((5.0, gy, .30), 180)
+    with rek(g, "roz_motor") as q:
+        SP.moto(q, M_)
+    g.toy("motor", 5.0, gy + .85, .35, 90, (1.50, .62, .60)); B("x", x1 - T, -1, .30, gy + 1.55, .80, 5, .02)
+    B("z", Z0, 1, -5.72, y0 + 1.42, .58, 0, -.03); B("x", X0, 1, .72, y0 + 1.62, .50, 1, .04); B("x", H0, 1, -2.72, y0 + 1.72, .56, 8, .02)
+    B("x", H0, 1, 1.78, y0 + 1.36, .50, 9, -.03); B("x", H1, -1, 2.72, y1 + 1.30, .54, 14, .03); B("z", 1.0, -1, -5.45, y1 + 1.36, .54, 15, -.03); B("x", H0, 1, .10, y1 + 1.32, .50, 12, .03); B("z", 2.48, 1, .30, y0 + 1.42, .46, 7, -.02)
+    ya = z0 - 1.55; hx, mx_ = -2.95, 2.55                                    # ona i on przed domem, talerze latają nad chodnikiem
+    out += [node("Ona", "Node3D", 71680014, "guest", hx, 0, ya, -90, 'kinds = PackedInt32Array(5)\nclips = PackedStringArray("Talk_Passionately", "Angry_Stomp", "Stand_Talking_Angry", "Talk_with_Left_Hand_on_Hip")\nhold = 2.6\nkey = 1\n'),
+            node("On", "Node3D", 71680015, "guest", mx_, 0, ya, 90, 'kinds = PackedInt32Array(3)\nclips = PackedStringArray("Stand_Talking_Angry", "Talk_Passionately", "Angry_Stomp")\nhold = 2.8\nkey = 4\n'),
+            node("Klotnia", "Node3D", 71680016, "fight", 0, 0, 0, 0, f'plate = ExtResource("talerz")\nthrower = PackedVector3Array({hx}, 0, {ya:g}, {mx_}, 0, {ya:g})\n')]
     # włączniki i gniazdka
     for a in (("x", H0, 1, -2.2 + .0, y0, 2), ("x", H1, -1, zt - 1.15, y0), ("x", H1, -1, zt + 1.15, y0), ("x", H1, -1, 2.45, y0), ("x", H0, 1, -.85, y1), ("x", H1, -1, .55, y1), ("x", H1, -1, 1.4, y1), ("x", .92, -1, -1.85, y1)):
         g.switch(*a[:4], a[4], *(a[5:] or (1,)))
@@ -654,6 +684,7 @@ def rozwod_inside(g, x0, xm, x1, z0, z1, gz0, gz1, y0, y1, c0, c1):
     q("Drabina", "drabina", 3.80, gy, 2.00, 90)
     # strefa dostawy
     g.zones = [(X0, X1, .1, 5.4, Z0, Z1), (xm, x1 - T, 0, 2.5, gz0 + T, gz1 - T)]
+    return out
 
 
 # --- wspólne dla domów parterowych ---------------------------------------------------------------
@@ -1137,6 +1168,12 @@ def turn(deg):
 
 def node(name, kind, uid, key, x, y, z, deg=0.0, more=""):
     return f'[node name="{name}" type="{kind}" parent="Shell" unique_id={uid}]\ntransform = Transform3D({turn(deg)}, {x:g}, {y:g}, {z:g})\nscript = ExtResource("{key}")\n{more}'
+
+
+def head_of(model, jaw, text, say, more=""):
+    """Pola węzła TurningHead: głowa, żuchwa (albo None), podpis i kwestie; `more` = dalsze linie."""
+    import json
+    return f'head = ExtResource("{model}")\n' + (f'jaw = ExtResource("{jaw}")\n' if jaw else "") + f'text = "{text}"\nsay = PackedStringArray({", ".join(json.dumps(q, ensure_ascii=False) for q in say)})\n' + more
 
 
 def board_on(g, f, u, v, w, cell, t=0.0, d=.008):

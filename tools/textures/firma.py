@@ -9,6 +9,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
+import lekki_png
 import posters as P
 
 ROOT = P.ROOT
@@ -181,7 +182,7 @@ def main():
     out = Image.new("RGB", (4096, 4096), NAVY)
     for n, (x, y, w, h) in BOX.items():
         out.paste(globals()[n](), (x, y))
-    out.save(ROOT / "assets/textures/wnetrza/firma.png")
+    lekki_png.save(out, ROOT / "assets/textures/wnetrza/firma.png")
     if sys.argv[1:]:
         out.resize((1600, 1600), Image.LANCZOS).save(sys.argv[1])
 

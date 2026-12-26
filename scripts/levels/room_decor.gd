@@ -104,6 +104,7 @@ func hang(list: Array) -> void:
 ## Rzeczy do noszenia i rzucania: [ścieżka, model, nazwa, miejsce spodu, obrót, skala, kg]. Nic nie kosztują, a po zleceniu
 ## wracają na swoje miejsca (bring_home).
 func scatter(list: Array) -> void:
+	var things: Dictionary = {}
 	for i in list.size():
 		var d: Array = list[i]
 		var it := (load("res://scenes/items/grabbable.tscn") as PackedScene).instantiate() as Grabbable
@@ -120,6 +121,10 @@ func scatter(list: Array) -> void:
 		it.add_to_group("home_things")
 		it.set_meta("home", it.global_transform)
 		it.sleeping = true
+		var meshes: Array[MeshInstance3D] = []
+		meshes.assign(it.find_children("*", "MeshInstance3D", true, false))
+		things[it] = meshes
+	RenderTuning.merge_shadows(things, 0.1)
 
 
 ## Host: wszystko, co wyjechało z Siedziby (`keep` mówi, co jeszcze w niej jest) albo gdzieś wypadło, wraca do domu.

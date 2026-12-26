@@ -11,6 +11,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lekki_png
 from own import own
 from posters import CREAM, INK, NAVY, ORANGE, PINK, RED, ROOT, TEAL, YEL, font
 
@@ -182,7 +183,7 @@ def main():
     for i, fn in enumerate(CELLS):
         im = (own(f"drobiazgi_{i}", (C, C)) or fn()).convert("RGBA"); full = im.getchannel("A").getextrema()[0] == 255
         im = im.resize((C, C) if full else (C - 16, C - 16), Image.LANCZOS); sheet.paste(im, (i % 4 * C + (0 if full else 8), i // 4 * C + (0 if full else 8)))
-    sheet.save(ROOT / "assets/textures/wnetrza/drobiazgi.png")
+    lekki_png.save(sheet, ROOT / "assets/textures/wnetrza/drobiazgi.png")
 
 
 if __name__ == "__main__":

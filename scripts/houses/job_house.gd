@@ -81,6 +81,13 @@ func _ready() -> void:
 		_inside = zone_bounds()
 		RenderTuning.mark_interior(self, _inside)
 		RenderTuning.add_room_light(self, room_bounds())
+	var props: Dictionary = {}   # zabudowa i dekoracje: do cieni wystarczą proste bryły
+	for prop: Node in find_children("*", "StaticBody3D", true, false):
+		if prop is StaticProp:
+			var meshes: Array[MeshInstance3D] = []
+			meshes.assign(prop.find_children("*", "MeshInstance3D", true, false))
+			props[prop] = meshes
+	RenderTuning.merge_shadows(props, 0.1)
 
 
 ## Lampy na kablu (daleko od sufitu) dostają poświatę przez abażur.
@@ -206,6 +213,7 @@ func spawn_items(job: Dictionary) -> void:
 		item.model_scale = ItemCatalog.model_scale(it["model"])
 		item.item_name = it["name"]
 		item.set_meta("kind", it.get("kind", ""))
+		item.set_meta("side", int(it.get("side", -1)))       # rozwód: 0 jej, 1 jego
 		item.mass = it["mass"]
 		item.value = it["value"]
 		item.durability = it["durability"]
