@@ -156,6 +156,13 @@ func _guide() -> void:
 	var under: float = panel.get_viewport_rect().size.y - dial.global_position.y
 	_ok(panel.position.y + panel.size.y <= top and under + 8.0 <= HudPhone.ABOVE_DIAL,
 			"telefon w aucie od %d px (straty kończą się na %d), %d px od dołu (zegar ma %d)" % [top, panel.position.y + panel.size.y, HudPhone.ABOVE_DIAL, under])
+	var pause: PauseMenu = get_tree().root.find_children("*", "PauseMenu", true, false)[0]
+	pause.open()                                   # menu pod Esc w prawdziwym zleceniu
+	await _frames(30)
+	var report: JobReport = pause._report
+	_ok(report._job.visible and report._count.text == "%d z %d" % [session.delivered_count, session.total_count] and report._crew.get_child_count() == Net.names.size(),
+			"stan roboty: „%s”, %s, wypłata %s" % [report._name.text, report._count.text, report._pay.text])
+	pause.close()
 	Company.jobs_done = 1
 	await _frames(60)
 	_ok(not guide.visible, "po pierwszym rozliczeniu kartki nie ma")

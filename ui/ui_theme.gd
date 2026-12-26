@@ -110,6 +110,93 @@ static func menu_theme() -> Theme:
 	return t
 
 
+## Motyw formularzy na podkładce (Clipboard): menu główne i menu pod Esc. Ciemny druk na papierze, przyciski z renderów (RenderBox).
+## Dodatkowo TabButton (zakładki), KeyButton (klawisze) i DarkLabel (jasny dopisek na ciemnym tle).
+static var _paper_theme: Theme = null
+
+
+static func paper_theme() -> Theme:
+	if _paper_theme != null:
+		return _paper_theme
+	var t: Theme = menu_theme().duplicate()
+	var bold: Font = app_font(800, -3)
+	t.set_color("font_color", "Label", MENU_INK)
+	t.set_font_size("font_size", "TitleLabel", 38)
+	t.set_color("font_color", "TitleLabel", MENU_INK)
+	t.set_constant("outline_size", "TitleLabel", 0)
+	t.set_font_size("font_size", "HeadingLabel", 24)
+	t.set_color("font_color", "HeadingLabel", Color("b3541e"))
+	t.set_font_size("font_size", "MutedLabel", 19)
+	t.set_color("font_color", "MutedLabel", Color("7d6753"))
+	t.set_type_variation("DarkLabel", "Label")
+	t.set_font_size("font_size", "DarkLabel", 19)
+	t.set_color("font_color", "DarkLabel", Color("d9cbb6"))
+	t.set_color("font_color", "LinkButton", Color("d9cbb6"))
+	t.set_type_variation("TabButton", "Button")
+	t.set_type_variation("KeyButton", "Button")
+	# Przyciski to barwione rendery: obrazek, kolor, tekst, wielkość pisma, marginesy.
+	var looks: Dictionary = {"Button": ["etykieta", Color("eec38a"), MENU_INK, 24, 22.0, 6.0], "PrimaryButton": ["etykieta", Color("ffae33"), MENU_INK, 28, 24.0, 8.0],
+		"DangerButton": ["etykieta", Color("dd5444"), Color("fff6ea"), 24, 22.0, 6.0], "SmallButton": ["etykieta", Color("eec38a"), MENU_INK, 19, 14.0, 3.0],
+		"OptionButton": ["etykieta", Color("fff8ea"), MENU_INK, 21, 18.0, 5.0], "TabButton": ["etykieta", Color("dcc9a4"), Color("6f5a45"), 22, 20.0, 5.0],
+		"KeyButton": ["klawisz", Color("fff4dc"), MENU_INK, 18, 12.0, 3.0]}
+	for type: String in looks:
+		var l: Array = looks[type]
+		t.set_font("font", type, bold)
+		t.set_font_size("font_size", type, l[3])
+		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			var fill: Color = l[1]
+			var down: bool = state.ends_with("pressed")
+			if state == "hover":
+				fill = fill * Color(1.09, 1.08, 1.05)
+			elif state == "disabled":
+				fill = Color("cfc6b6")
+			elif down:
+				fill = Color("ffae33") if type == "TabButton" else fill * Color(0.90, 0.88, 0.86)
+			t.set_stylebox(state, type, RenderBox.make(l[0], fill, l[4], l[5], 2.0 if down and type != "TabButton" else 0.0))
+		var ring := StyleBoxFlat.new()                 # zaznaczenie z klawiatury
+		ring.draw_center = false
+		ring.border_color = Color("e8791a")
+		ring.set_border_width_all(3)
+		ring.set_corner_radius_all(12)
+		ring.set_expand_margin_all(3.0)
+		t.set_stylebox("focus", type, ring)
+		for c: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+			t.set_color(c, type, l[2] if type != "TabButton" or c == "font_color" else MENU_INK)
+		t.set_color("font_disabled_color", type, Color(MENU_INK, 0.45))
+	t.set_type_variation("CardPanel", "PanelContainer")
+	t.set_stylebox("panel", "CardPanel", RenderBox.make("karta", Color("fffaf0"), 18.0, 10.0))
+	t.set_stylebox("panel", "PillPanel", RenderBox.make("karta", Color("fff6e2"), 24.0, 12.0))
+	for state: String in ["normal", "read_only"]:
+		t.set_stylebox(state, "LineEdit", RenderBox.make("rowek", Color("fffaf0"), 16.0, 9.0))
+	t.set_stylebox("focus", "LineEdit", RenderBox.make("rowek", Color("fff0c9"), 16.0, 9.0))
+	t.set_font("font", "LineEdit", app_font(700, -2))
+	t.set_font_size("font_size", "LineEdit", 22)
+	t.set_color("font_color", "LineEdit", MENU_INK)
+	t.set_color("font_placeholder_color", "LineEdit", Color("a08d76"))
+	t.set_color("caret_color", "LineEdit", MENU_INK)
+	t.set_stylebox("panel", "ItemList", RenderBox.make("rowek", Color("fffaf0"), 12.0, 12.0))
+	for state: String in ["selected", "selected_focus", "hovered_selected", "hovered_selected_focus"]:
+		t.set_stylebox(state, "ItemList", _flat(Color("ffb84d"), 7))
+	t.set_stylebox("hovered", "ItemList", _flat(Color("ffe9b8"), 7))
+	t.set_font("font", "ItemList", app_font(700, -2))
+	t.set_font_size("font_size", "ItemList", 22)
+	for c: String in ["font_color", "font_hovered_color", "font_selected_color", "font_hovered_selected_color"]:
+		t.set_color(c, "ItemList", MENU_INK)
+	t.set_stylebox("panel", "PopupMenu", RenderBox.make("karta", Color("fffaf0"), 10.0, 10.0))
+	t.set_stylebox("hover", "PopupMenu", _flat(Color("ffb84d"), 7))
+	t.set_color("font_color", "PopupMenu", MENU_INK)
+	t.set_color("font_hover_color", "PopupMenu", MENU_INK)
+	t.set_stylebox("scroll", "VScrollBar", _flat(Color("e4d4b2"), 6))
+	for part: Array in [["grabber", Color("b98f5c")], ["grabber_highlight", Color("d99a3a")], ["grabber_pressed", Color("8a5d2f")]]:
+		t.set_stylebox(part[0], "VScrollBar", _flat(part[1], 6))
+	var line := StyleBoxLine.new()
+	line.color = Color("dcc9a0")
+	line.thickness = 2
+	t.set_stylebox("separator", "HSeparator", line)
+	_paper_theme = t
+	return t
+
+
 ## Motyw HUD-a w grze: wspólny motyw + okrągła gruba czcionka i "naklejki" (CartoonBox).
 ## Warianty paneli: CartoonPanel (kremowy), CartoonYellow, CartoonGreen, CartoonRed, HelpPanel
 ## (ciemny, pasek skrótów); HudSmallLabel (dopiski), HudLightLabel
@@ -157,6 +244,17 @@ static func app_font(weight: int, tight: int) -> Font:
 			(f as FontVariation).spacing_bottom = tight
 		_app_fonts[key] = f
 	return _app_fonts[key]
+
+
+## Szablonowy druk z pudeł i formularzy (bez polskich liter, tylko angielskie nadruki). Automatyczny hinting zalewał małe litery.
+static var _print_font: FontFile = null
+
+
+static func print_font() -> Font:
+	if _print_font == null:
+		_print_font = (load("res://assets/ui/fonts/label.ttf") as FontFile).duplicate()
+		_print_font.hinting = TextServer.HINTING_NONE
+	return _print_font
 
 
 static func hud_font(weight: int) -> Font:

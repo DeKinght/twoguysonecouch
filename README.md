@@ -169,7 +169,13 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
   a w lobby host może jeszcze zmienić firmę. Skrót zapisu do karty: `Company.slot_info`.
 - Ekran wczytywania: `ui/loading_screen.gd` (start gry w `Net._load_level`, zlecenie w `hq_level.gd`). Póki stoi, gracze nie
   sterują postacią. Naklejki: `tools/preview/loading_art.tscn`, potem `tools/ui/wczytywanie.py`.
-- Ikona gry: `assets/ui/ikona.svg` (`tools/ui/ikony.py`), z niej `tools/ui/ikona_gry.py` robi `icon.png`, `icon.ico` i `assets/ui/start.png`.
+- Wygląd obu menu to rendery z Blendera (`tools/ui/menu_render.py [nazwa ...]` -> `assets/ui/menu/render`): kartony (`ui/menu_carton.gd`),
+  podkładka z klipsem (`ui/clipboard.gd`), przyciski i pola do barwienia (`ui/render_box.gd`, motyw `UITheme.paper_theme`) i przedmioty 3D.
+  Nowa pozycja w menu: wiersz w `CARTONS`, potem `python tools/ui/menu_render.py karton_<nazwa>`. Po nowym obrazku włącz mu mipmapy w imporcie.
+- Menu pod Esc: `ui/pause_menu.gd`, a stan zlecenia i ekipę obok przycisków pokazuje `ui/job_report.gd`. Ustawienia (zakładki) są wspólne: `ui/settings_panel.gd`.
+- Test obu menu: `menu_check -- <port>`, zdjęcia wszystkich stron: `menu_view -- <katalog> <tlo.png> [glowne|pauza]` z `--fixed-fps 60`.
+- Ikona gry (`icon.png`, `icon.ico`) to robotnik z modelu postaci: `menu_render.py ikona`. Ekran startowy: `tools/ui/ekran_startowy.py`
+  (jego kolor musi się zgadzać z `boot_splash/bg_color`, bo logo zjeżdża z niego prosto do menu).
 - Czy przy wejściach do domów nie ma stopni do przeskakiwania: `tools/preview/house_step_check.tscn`. Podjazd dodaje `door_ramp` w `tools/buildings/missions.py`.
 - Czy ładunek przeżywa jazdę: `godot --headless --path . --fixed-fps 60 res://tools/preview/cargo_check.tscn` (uruchom po zmianach w kolizjach auta albo rzeczy).
 - Czy przez każde drzwi w domach ze zleceń da się wejść: `tools/preview/house_door_check.tscn` (uruchom po zmianie mebli, okien albo drzwi).

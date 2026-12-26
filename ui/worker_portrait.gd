@@ -2,8 +2,6 @@ class_name WorkerPortrait
 extends Control
 ## Głowa robotnika w stroju gracza (lista ekipy w lobby). Rysuje się raz, po każdej zmianie wyglądu od nowa.
 
-const INK := Color("2b1a10")
-
 var peer_id: int = 1
 var _model: CharacterModel
 var _view: SubViewport
@@ -16,7 +14,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	_view = SubViewport.new()
-	_view.size = Vector2i(176, 176)
+	_view.size = Vector2i.ONE * int(maxf(custom_minimum_size.x, 88.0) * 2.0)
 	_view.own_world_3d = true
 	_view.transparent_bg = true
 	_view.msaa_3d = Viewport.MSAA_8X
@@ -54,28 +52,29 @@ func _wear() -> void:
 		_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 
-## Tło w kolorze gracza z promieniami, jak na ikonach. Ramka idzie na wierzch, więc postać z niej nie wystaje.
+## Odbitka w białej ramce, w tle ściana w kolorze gracza z miękkim światłem za głową.
 func _draw() -> void:
-	var color: Color = UITheme.player_color(peer_id).lerp(Color("6a52c4"), 0.25)
-	var r := Rect2(Vector2(3, 3), size - Vector2(6, 6))
-	var inside: PackedVector2Array = _rounded(r, 17.0)
-	draw_colored_polygon(inside, color)
-	var c := Vector2(size.x * 0.5, size.y * 0.55)
-	for i in 10:
-		var a: float = 0.1 + i * TAU / 10.0
-		var ray := PackedVector2Array([c, c + Vector2.from_angle(a) * size.x, c + Vector2.from_angle(a + 0.31) * size.x])
-		for part: PackedVector2Array in Geometry2D.intersect_polygons(ray, inside):
-			draw_colored_polygon(part, color.lightened(0.28))
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = Color("fffdf8")
+	frame.set_corner_radius_all(7)
+	frame.shadow_color = Color(0.12, 0.07, 0.03, 0.38)
+	frame.shadow_size = 5
+	frame.shadow_offset = Vector2(1, 3)
+	draw_style_box(frame, Rect2(Vector2.ZERO, size))
+	var color: Color = UITheme.player_color(peer_id).lerp(Color("6a5a78"), 0.32)
+	var r := Rect2(Vector2(6, 6), size - Vector2(12, 12))
+	var inside: PackedVector2Array = _rounded(r, 4.0)
+	draw_colored_polygon(inside, color.darkened(0.12))
+	for i in 9:
+		var glow: PackedVector2Array = PackedVector2Array()
+		for k in 40:
+			glow.append(Vector2(size.x * 0.5, size.y * 0.46) + Vector2.from_angle(k * TAU / 40.0) * size.x * (0.62 - i * 0.06))
+		for part: PackedVector2Array in Geometry2D.intersect_polygons(glow, inside):
+			draw_colored_polygon(part, Color(color.lightened(0.45), 0.10))
 	var uvs := PackedVector2Array()
 	for p: Vector2 in inside:
 		uvs.append((p - r.position) / r.size)
 	draw_colored_polygon(inside, Color.WHITE, uvs, _view.get_texture())
-	var frame := StyleBoxFlat.new()
-	frame.draw_center = false
-	frame.border_color = INK
-	frame.set_border_width_all(5)
-	frame.set_corner_radius_all(20)
-	draw_style_box(frame, Rect2(Vector2.ZERO, size))
 
 
 static func _rounded(r: Rect2, radius: float) -> PackedVector2Array:
