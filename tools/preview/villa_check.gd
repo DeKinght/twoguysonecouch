@@ -38,9 +38,9 @@ func _ready() -> void:
 
 	# robot
 	var robot := house.get_node("Shell/Robot") as RoboVacuum
-	var home: Vector3 = robot.position
+	var home: Vector3 = robot._home          # środek prostokąta; robot jeździ już od startu
 	var path: float = 0.0
-	var last: Vector3 = home
+	var last: Vector3 = robot.position
 	var far: float = 0.0
 	for i in 60 * 14:
 		await get_tree().physics_frame
