@@ -162,8 +162,7 @@ func _build_header() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	bar.add_child(ComputerScreen.padded(row, 28, 0))
-	var logo := BankLogo.new()
-	logo.custom_minimum_size = Vector2(46, 46)
+	var logo := _picture("logo", Vector2(56, 56))
 	logo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(logo)
 	row.add_child(_text("KartonBank", 34, Color.WHITE, true))
@@ -657,7 +656,7 @@ func _history_row(h: Dictionary, amount: int, balance: int, full: bool) -> Contr
 	var icon := EntryIcon.new()
 	icon.label = String(h.get("label", ""))
 	icon.income = amount > 0
-	icon.custom_minimum_size = Vector2(44, 44)
+	icon.custom_minimum_size = Vector2(48, 48)
 	row.add_child(icon)
 	var names := VBoxContainer.new()
 	names.add_theme_constant_override("separation", -2)
@@ -907,28 +906,66 @@ class RateCard extends Control:
 			draw_style_box(ComputerScreen.box(TEAL, 7, 0), Rect2(bar.position, Vector2(maxf(bar.size.x * part, 14), 14)))
 
 
-## Kółko z ikoną operacji: zlecenie, warsztat, sprzęt, kredyt, reszta.
+## Kółko z obrazkiem operacji: karton za zlecenie, kupiony sprzęt, kogut przy mandatach...
 class EntryIcon extends Control:
-	const KINDS: Array = [["Zlecenie", "box", Color(1.0, 0.89, 0.7)], ["Warsztat", "compass_van", Color(0.82, 0.88, 0.98)],
-			["Sprzęt", "weight", Color(0.9, 0.86, 0.97)], ["Rata", "clock", Color(0.98, 0.84, 0.82)], ["Odroczenie", "clock", Color(0.98, 0.84, 0.82)],
-			["Wpłata na kredyt", "check", Color(0.82, 0.94, 0.85)], ["Polisa", "vase", Color(0.82, 0.94, 0.93)]]
+	const RENDER: String = "res://assets/ui/menu/render/%s.webp"
+	const GEAR: String = "res://assets/ui/sprzet/%s.png"
+	const WARM := Color(1.0, 0.89, 0.7)
+	const ROSE := Color(0.98, 0.84, 0.82)
+	const MINTY := Color(0.8, 0.94, 0.9)
+	const LILAC := Color(0.9, 0.86, 0.97)
+	## [początek opisu, obrazek, kolor kółka]
+	const KINDS: Array = [["Zlecenie", RENDER % "pudelko", WARM], ["Warsztat", RENDER % "narzedzia", Color(0.82, 0.88, 0.98)],
+			["Sprzęt", RENDER % "rekawice", LILAC], ["Kurier", RENDER % "pudelko", ROSE],
+			["Rata", ART % "bank", ROSE], ["Wpłata na kredyt", ART % "bank", MINTY], ["Odroczenie", ART % "odroczenie", ROSE],
+			["Polisa", ART % "polisa", MINTY], ["Wpłata na lokatę", ART % "lokata", MINTY], ["Lokata", ART % "lokata", MINTY], ["Zerwana lokata", ART % "lokata", ROSE],
+			["Mandat", ART % "kogut", ROSE], ["Kaucja", ART % "kogut", ROSE], ["Grzywna", ART % "kogut", ROSE],
+			["Włamanie", GEAR % "balaclava", ROSE], ["Reprezentacja", GEAR % "napoj", LILAC], ["Faktura", GEAR % "banknoty", MINTY],
+			["Usługi marketingowe", RENDER % "telefon", LILAC], ["Doradztwo", RENDER % "telefon", LILAC], ["Serwis ogumienia", RENDER % "kolo", LILAC]]
+	static var _small: Dictionary = {}     ## ścieżka -> zmniejszony obrazek (trzymany, bo rysowanie samo go nie zatrzyma)
 	var label: String = ""
 	var income: bool = false
 
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+	## Obrazek zmniejszony raz a dobrze: rendery mają po kilkaset pikseli i ściśnięte do kółka by się strzępiły.
+	static func small(path: String) -> Texture2D:
+		if not _small.has(path):
+			var t := load(path) as Texture2D
+			var img: Image = t.get_image() if t != null else null
+			if img != null and not img.is_empty():
+				if img.is_compressed():
+					img.decompress()
+				img.clear_mipmaps()
+				img.convert(Image.FORMAT_RGBA8)
+				img = img.get_region(img.get_used_rect())
+				var k: float = 88.0 / maxi(img.get_width(), img.get_height())
+				img.resize(maxi(1, roundi(img.get_width() * k)), maxi(1, roundi(img.get_height() * k)), Image.INTERPOLATE_LANCZOS)
+				img.generate_mipmaps()
+				t = ImageTexture.create_from_image(img)
+			_small[path] = t
+		return _small[path]
+
 	func _draw() -> void:
-		var icon: String = "coins"
+		var art: String = ART % "monety"
 		var color: Color = Color(0.86, 0.94, 0.88) if income else Color(0.9, 0.915, 0.93)
 		for k: Array in KINDS:
 			if label.begins_with(k[0]):
-				icon = k[1]
+				art = k[1]
 				color = k[2]
 				break
+		if label.begins_with("Sprzęt: "):
+			for id: String in GearCatalog.ITEMS:
+				if label.ends_with(": " + GearCatalog.label(id)) and GearCatalog.icon(id) != null:
+					art = GEAR % id
 		var s: float = minf(size.x, size.y)
 		var mid: Vector2 = size * 0.5
 		draw_circle(mid, s * 0.5, color, true, -1.0, true)
-		var t: Texture2D = UITheme.hud_icon(icon)
+		var t: Texture2D = small(art)
 		if t != null:
-			draw_texture_rect(t, Rect2(mid - Vector2(s, s) * 0.32, Vector2(s, s) * 0.64), false)
+			var fit: Vector2 = t.get_size() * s * 0.84 / maxf(t.get_width(), t.get_height())
+			draw_texture_rect(t, Rect2(mid - fit * 0.5, fit), false)
 
 
 ## Obrazek 3D, który lekko się buja, a przy zmianie (mina świnki) podskakuje.
@@ -977,16 +1014,3 @@ class Glow extends Control:
 		for p in pts:
 			colors.append(Color(0.06, 0.5, 0.47, clampf(0.95 - p.y / size.y * 0.8 - (1.0 - p.x / size.x) * 0.45, 0.0, 1.0)))
 		draw_polygon(pts, colors)
-
-
-## Logo banku: turkusowy kwadrat z kartonem.
-class BankLogo extends Control:
-	func _draw() -> void:
-		var s: float = minf(size.x, size.y)
-		draw_style_box(ComputerScreen.box(TEAL, int(s * 0.25), 0), Rect2(Vector2.ZERO, Vector2(s, s)))
-		var crate := Rect2(Vector2(s * 0.22, s * 0.34), Vector2(s * 0.56, s * 0.42))
-		draw_rect(crate, Color.WHITE)
-		draw_colored_polygon(PackedVector2Array([crate.position, crate.position + Vector2(crate.size.x, 0),
-				crate.position + Vector2(crate.size.x * 0.8, -s * 0.12), crate.position + Vector2(crate.size.x * 0.2, -s * 0.12)]),
-				Color(1, 1, 1, 0.75))
-		draw_rect(Rect2(crate.position + Vector2(crate.size.x * 0.42, 0), Vector2(crate.size.x * 0.16, crate.size.y)), Color(TEAL, 0.6))

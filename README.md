@@ -328,7 +328,8 @@ o każdej porze, byle nie w trakcie zlecenia. Po 3 zleceniach (`JOBS_PER_DAY`) n
 - **Spłacony kredyt = wygrana**, gra toczy się dalej bez rat i bez limitu zleceń (nowa firma od zera: menu pod Esc, host).
 - **Usługi banku:** lokata (2 noce, 8%), polisa na jedno zlecenie (oddaje połowę szkód, które zostały po zwykłym
   ubezpieczeniu), odroczenie raty o dzień za 10% (raz na firmę).
-- Obrazki 3D banku (`assets/ui/bank`): `python tools/ui/bank_art.py [nazwa]` (Python z modułem bpy). Mina świnki zależy od tego, czy jest na ratę.
+- Obrazki 3D banku (`assets/ui/bank`): `python tools/ui/bank_art.py [nazwa]` (Python z bpy, scipy i scikit-image). Mina świnki zależy od tego, czy jest na ratę;
+  jej bryła, uszy i rysy są w `tools/ui/bank_pig.py`. Podgląd zakładek i min: `tools/preview/bank_view.tscn -- <katalog>`.
 - Test dwóch graczy: `tools/preview/loan_check.tscn -- host|join <port>`.
 
 ## Rzut, numery, combo i zakłady szefa
