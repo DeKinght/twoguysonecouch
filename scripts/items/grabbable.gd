@@ -388,8 +388,7 @@ func set_pocket(peer: int) -> void:
 		collision_layer = 0
 		collision_mask = 0
 		if multiplayer.is_server():
-			freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
-			freeze = true
+			freeze_here()
 	else:
 		var visual := get_node_or_null("Model") as Node3D
 		if visual != null:
@@ -426,10 +425,18 @@ func set_carrier(ped: Node3D) -> void:
 		collision_layer = CARRIED_LAYER
 		collision_mask = 0
 		if multiplayer.is_server():
-			freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
-			freeze = true
+			freeze_here()
 	else:
 		_end_carry()
+
+
+## Host: zamraża rzecz tam, gdzie jest, żeby ktoś mógł ją nieść. Samo freeze w trakcie kroku fizyki na jedną klatkę cofa ciało tam,
+## gdzie ustawiono je ostatnio (mebel na stare miejsce w domu, sprzęt na środek mapy) - razem z graczem przebranym za kanapę.
+func freeze_here() -> void:
+	var here: Transform3D = global_transform
+	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	freeze = true
+	global_transform = here
 
 
 ## Duch bierze przedmiot (true) albo puszcza (false). Wołane u wszystkich; przesuwa go host.
@@ -445,10 +452,7 @@ func set_haunted(on: bool) -> void:
 	collision_layer = CARRIED_LAYER
 	collision_mask = 0
 	if multiplayer.is_server():
-		var here: Transform3D = global_transform
-		freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
-		freeze = true
-		global_transform = here  # bez tego silnik cofa ciało tam, gdzie ustawiono je ostatnio
+		freeze_here()
 
 
 func is_in_cargo() -> bool:

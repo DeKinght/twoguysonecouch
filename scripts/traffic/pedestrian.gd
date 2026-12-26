@@ -112,6 +112,8 @@ const PROBE_MASK: int = 1 | (1 << 12)  ## świat (też auta i vany) + rzeczy w o
 const DETOURS: Array[float] = [0.6, -0.6, 1.0, -1.0, 1.5, -1.5, 2.1, -2.1, 2.8, -2.8]
 const ROAD_WAIT: Vector2 = Vector2(1.5, 3.0)
 const BLOCK_GIVE_UP: float = 12.0
+const REJOIN_WAIT: float = 3.0       ## wracając na trasę (po wstaniu) nie czeka przed murem tak długo [s]
+const REJOIN: float = 12.0           ## z tak daleka [m] wraca na trasę, gdy utknął poza nią
 ## Gracz: tyle [m] (środek-środek) pieszy nigdy nie podchodzi - nie przepycha stojącego.
 const PLAYER_KEEP: float = 0.85
 ## Warstwa fizyki 14: piesi (zderzają się z nimi tylko stojący gracze).
@@ -206,6 +208,7 @@ var _pass_t: float = 0.0
 var _detour: float = 0.0
 var _detour_hold: float = 0.0
 var _probe_t: float = 0.0
+var _gave_up_at := Vector3.INF        ## gdzie ostatnio zrezygnował przed przeszkodą
 var _block_t: float = 0.0
 var _road_wait: float = 0.0
 var _on_road: bool = false
@@ -890,12 +893,13 @@ func _set_state(s: int) -> void:
 	_check_t = 0.0
 
 
-## Kierunek marszu: punkt 0,9 m przed nami na trasie (płynnie za zakręt), przesunięty w prawo.
+## Kierunek marszu: punkt 0,9 m przed nami na trasie (płynnie za zakręt), przesunięty w prawo. Wszystko w rzucie z góry (y = 0): z wysokością
+## terenu pieszy na górce nigdy nie "dochodził" do punktu (stał po wstaniu, złodziej z łupem), a na pochyłości mijał zakręty.
 func _follow_path(g: SidewalkGraph, speed: float) -> Vector3:
 	var p := Vector3(global_position.x, 0.0, global_position.z)
 	if node_b < 0:
 		return Vector3.ZERO
-	var b: Vector3 = g.pos[node_b]
+	var b: Vector3 = g.pos[node_b] * Vector3(1, 0, 1)
 	var carrot: Vector3
 	var cdir: Vector3
 	if node_a < 0:
@@ -906,7 +910,7 @@ func _follow_path(g: SidewalkGraph, speed: float) -> Vector3:
 			return vel
 		carrot = b
 	else:
-		var a: Vector3 = g.pos[node_a]
+		var a: Vector3 = g.pos[node_a] * Vector3(1, 0, 1)
 		var ab: Vector3 = b - a
 		var length: float = maxf(ab.length(), 0.01)
 		var dir: Vector3 = ab / length
@@ -928,7 +932,7 @@ func _follow_path(g: SidewalkGraph, speed: float) -> Vector3:
 		if remain >= look or node_c < 0:
 			carrot = a + dir * minf(s + look, length)
 		else:
-			var c: Vector3 = g.pos[node_c]
+			var c: Vector3 = g.pos[node_c] * Vector3(1, 0, 1)
 			cdir = (c - b).normalized() if c.distance_to(b) > 0.01 else dir
 			carrot = b + cdir * (look - remain)
 	if node_a >= 0:
@@ -961,6 +965,11 @@ func _advance() -> void:
 
 func _turn_back() -> void:
 	if node_a < 0:
+		# Wraca na trasę, a do najbliższego punktu nie da się dojść (ściana, płot): próbuje do któregoś z sąsiednich.
+		var other: int = pick_next(-1, node_b)
+		if other >= 0:
+			node_b = other
+			node_c = pick_next(-1, other)
 		return
 	var t: int = node_a
 	node_a = node_b
@@ -1163,7 +1172,7 @@ func _obstacles(desired: Vector3, speed: float, dt: float) -> Vector3:
 		# Daleko sięgamy wzrokiem tylko po auta - schodzimy im z drogi zawczasu, zanim przy nich
 		# utkniemy (między autem a ścianą nie ma już jak wyminąć).
 		var ahead: float = _clear_dist(global_position, fwd, PROBE_FAR)
-		if ahead < PROBE_DIST or (ahead < PROBE_FAR and _is_vehicle(_last_hit)):
+		if ahead < minf(PROBE_DIST, _straight_left()) or (ahead < PROBE_FAR and _is_vehicle(_last_hit)):
 			_find_detour(fwd, right, _last_hit)
 		elif _blocker != null:
 			_blocker = null  # przeszkoda odjechała (auto z pasów) - idziemy dalej
@@ -1183,15 +1192,53 @@ func _obstacles(desired: Vector3, speed: float, dt: float) -> Vector3:
 	if _blocker != null:
 		# Stoimy przed przeszkodą (bez obejścia albo czekamy na wolną jezdnię).
 		_block_t += dt
-		if _block_t > BLOCK_GIVE_UP:
+		if _block_t > (BLOCK_GIVE_UP if node_a >= 0 else REJOIN_WAIT):
 			_blocker = null
 			_block_t = 0.0
 			_detour = 0.0
-			_turn_back()
+			# Drugi raz w tym samym miejscu (odepchnięty za róg, wstał przy murze): samo zawracanie nic nie da.
+			var again: bool = global_position.distance_to(_gave_up_at) < 2.5
+			_gave_up_at = global_position
+			if not (again or node_a < 0) or not _rejoin():
+				_turn_back()
 		return Vector3.ZERO
 	if _on_road and absf(_detour) > 0.01:
 		return desired.normalized() * maxf(speed, speed_base * 1.3)  # po jezdni żwawiej
 	return desired
+
+
+## Ile metrów trasa biegnie jeszcze prosto (INF, gdy nie skręca). Dom stojący za rogiem nie jest przeszkodą, skoro na rogu skręcamy.
+func _straight_left() -> float:
+	if node_a < 0 or node_b < 0 or node_c < 0:
+		return INF
+	var g: SidewalkGraph = manager.graph
+	var flat := Vector3(1, 0, 1)
+	var b: Vector3 = g.pos[node_b] * flat
+	var dir: Vector3 = (b - g.pos[node_a] * flat).normalized()
+	if dir.dot((g.pos[node_c] * flat - b).normalized()) > 0.9:
+		return INF
+	return maxf((b - global_position * flat).dot(dir), 0.0) + RADIUS + 0.1
+
+
+## Wraca na chodnik najbliższym punktem trasy, do którego ma wolną drogę. false = żadnego nie widać.
+func _rejoin() -> bool:
+	var g: SidewalkGraph = manager.graph
+	var near: Array = []
+	for i in g.pos.size():
+		var d: float = g.pos[i].distance_to(global_position)
+		if d > 0.6 and d < REJOIN and absf(g.pos[i].y - global_position.y) < 1.5 and not (g.adj[i] as Array).is_empty() and not g.curb.has(i):
+			near.append([d, i])
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for e: Array in near.slice(0, 10):
+		var to: Vector3 = (g.pos[e[1]] - global_position) * Vector3(1, 0, 1)
+		if _clear_dist(global_position, to.normalized(), to.length()) < to.length() - 0.05:
+			continue
+		route.clear()
+		node_a = -1
+		node_b = e[1]
+		node_c = pick_next(-1, node_b)
+		return true
+	return false
 
 
 ## Szukamy przesunięcia w bok, które omija przeszkodę (od najmniejszego). Po jezdni - tylko po
@@ -1288,7 +1335,8 @@ var _last_hit: Object = null
 
 
 ## Jak daleko [m] da się przejść od `from` w kierunku `dir` (poziomym, długości 1) - promienie
-## na wysokości kolan i bioder, środkiem i po bokach (szerokość pieszego). `dist`, gdy wolne.
+## na wysokości kolan i bioder, środkiem i po bokach (szerokość pieszego). `dist`, gdy wolne. Chodnik pod górę to nie przeszkoda:
+## promień z wysokości kolan trafiał w niego po 1,6 m, więc na podejściach piesi stawali co krok i nie znajdowali obejścia.
 func _clear_dist(from: Vector3, dir: Vector3, dist: float, skip: Array[RID] = []) -> float:
 	var space := get_world_3d().direct_space_state
 	var side_v: Vector3 = dir.cross(Vector3.UP) * (RADIUS * 0.8)
@@ -1298,7 +1346,7 @@ func _clear_dist(from: Vector3, dir: Vector3, dist: float, skip: Array[RID] = []
 			var a: Vector3 = from + Vector3.UP * h + side_v * k
 			var q := PhysicsRayQueryParameters3D.create(a, a + dir * dist, PROBE_MASK, skip)
 			var hit: Dictionary = space.intersect_ray(q)
-			if not hit.is_empty():
+			if not hit.is_empty() and (hit["normal"] as Vector3).y < 0.7:
 				var d: float = a.distance_to(hit["position"])
 				if d < best:
 					best = d
