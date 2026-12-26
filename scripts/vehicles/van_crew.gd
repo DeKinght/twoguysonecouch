@@ -140,8 +140,7 @@ func _rpc_snatch() -> void:
 	held = props.item_of(i)
 	if held == null:
 		return
-	held.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
-	held.freeze = true
+	held.freeze_here()
 	held.add_collision_exception_with(van)
 	_all(&"_rpc_snatched", [])
 	if van.linear_velocity.length() > 4.0:

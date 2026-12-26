@@ -285,7 +285,10 @@ func _events() -> void:
 	if road.active == "rywal":
 		for k in 3:
 			road.on_car_hit(road.car)
-		await _drive_for(0.4, 0.0)
+		for k in 20:                  # kierowca w szoku po dzwonie odpuszcza dopiero, gdy się ocknie
+			await _drive_for(0.4, 0.0)
+			if road.active == "":
+				break
 	_ok("po trafieniach odpuszcza, łup oddany", road.active == "" and road.loot == null and "rival" in seen)
 	# Radio: muzyka, potem spiker; dzwon trafia do wiadomości drogowych.
 	van.net_seats = PackedInt32Array([2, 1, 0, 0])
