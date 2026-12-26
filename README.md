@@ -486,7 +486,7 @@ w Pythonie, na wspólnym shaderze z budynkami.
 
 
 ## Ruch uliczny (`scripts/traffic/`)
-21 modeli aut (sedan, garbus, pickup, food truck, policja, śmieciarka...) ze skrętnymi kołami jeżdżą
+29 modeli aut (sedan, garbus, kamper, hot rod, food truck, policja, autobus szkolny...) ze skrętnymi kołami jeżdżą
 prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach -> **Ruch uliczny**
 (Wyłączony / Mały 8 / Średni 14 / Duży 22; liczy się ustawienie hosta).
 - **Modele i lakiery** (`npc_cars.gd`): lista aut, ich częstość i paleta 16 kolorów. Auta cywilne losują kolor
@@ -520,6 +520,10 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
   stan wszystkich aut, który interpolują (~0,12 s opóźnienia). Dźwięk silnika tylko dla aut blisko kamery,
   klakson generowany w pamięci.
 - Zaparkowane auta stoją na poboczu (nie na pasie) i nie tuż przy skrzyżowaniach.
+- **Kradzież** (`car_pick.gd`, `stolen_car.gd`): z wytrychem do aut (albo zestawem z darkwebu) w kieszeni E przy zaparkowanym aucie
+  odpala zapadki. Po otwarciu host zamienia `TrafficCar` na `StolenCar` - pojazd dziedziczący po vanie, z miejscami, jazdą bokiem,
+  radiem i silnikiem swojego modelu (osiągi: `StolenCar.PERF`). Porzucone dalej niż 170 m od graczy znika. Testy:
+  `steal_check.tscn` (cała droga i jazda każdym modelem), `steal_net_check.tscn` (dwa procesy).
 
 ## Przechodnie: rozmowy i złość (`scripts/traffic/ped_social.gd`)
 - **E przy stojącym przechodniu** (`scripts/player/ped_talk.gd`): stuknięcie = zagadaj, przytrzymanie = koło (zagadaj,

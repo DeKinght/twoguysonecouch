@@ -87,9 +87,17 @@ var _synced: bool = false
 var _request_timer: float = 0.5
 var _audio_timer: float = 0.0
 var horn_stream: AudioStreamWAV
+## Skradzione auta (wytrych, CarPick): id -> StolenCar. Stoją pod tym węzłem jako "Stolen<id>" - u wszystkich tak samo.
+var stolen: Dictionary = {}
+var _alarms: Dictionary = {}       ## id zaparkowanego auta -> ile jeszcze wyje alarm [s]
+const ALARM_TIME: float = 7.0
+const ALARM_BEAT: float = 0.55
+const STEAL_REACH: float = 5.5
+const STOLEN_FAR: float = 170.0    ## porzucone i tak daleko od wszystkich - znika
 
 
 func _ready() -> void:
+	add_to_group("traffic")
 	_rng.randomize()
 	for car_name: String in NpcCars.names():
 		_scenes.append(NpcCars.load_scene(car_name))
@@ -106,6 +114,8 @@ func is_host() -> bool:
 
 func _physics_process(delta: float) -> void:
 	time += delta
+	if not _alarms.is_empty():
+		_tick_alarms(delta)
 	if not is_host():
 		_client_tick(delta)
 		return
@@ -126,6 +136,7 @@ func _physics_process(delta: float) -> void:
 	if _park_timer <= 0.0:
 		_park_timer = 0.5
 		_update_parked()
+		_update_stolen()
 	_snap_timer -= delta
 	if _snap_timer <= 0.0:
 		_snap_timer = SNAP_INTERVAL
@@ -737,6 +748,158 @@ func honk(car: TrafficCar) -> void:
 		_rpc_honk.rpc_id(peer, car.id)
 
 
+# --- Kradzież zaparkowanych aut ------------------------------------------------------------------
+
+static func of(tree: SceneTree) -> TrafficManager:
+	return tree.get_first_node_in_group("traffic") as TrafficManager
+
+
+## Zaparkowane auto, na które ktoś patrzy z bliska (promień z oczu), albo null.
+func parked_ahead(from: Vector3, dir: Vector3, reach: float, skip: Array[RID]) -> TrafficCar:
+	var query := PhysicsRayQueryParameters3D.create(from, from + dir * reach, 1, skip)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+	var car: TrafficCar = hit.get("collider") as TrafficCar if not hit.is_empty() else null
+	return car if car != null and car.parked and not car is RivalVan else null
+
+
+## Zamek otwarty (CarPick): prośba do hosta o zamianę zaparkowanego auta na takie, którym da się jeździć.
+func request_steal(id: int) -> void:
+	if is_host():
+		_server_steal(multiplayer.get_unique_id(), id)
+	else:
+		_rpc_ask_steal.rpc_id(1, id)
+
+
+## Wytrych się omsknął.
+func request_fumble(id: int) -> void:
+	if is_host():
+		_server_fumble(multiplayer.get_unique_id(), id)
+	else:
+		_rpc_ask_fumble.rpc_id(1, id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_ask_steal(id: int) -> void:
+	if is_host():
+		_server_steal(multiplayer.get_remote_sender_id(), id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_ask_fumble(id: int) -> void:
+	if is_host():
+		_server_fumble(multiplayer.get_remote_sender_id(), id)
+
+
+func _thief_at(peer: int, id: int) -> TrafficCar:
+	var car: TrafficCar = cars.get(id)
+	var who: Player = Net.get_player(peer)
+	if car == null or who == null or not car.parked or car is RivalVan or who.global_position.distance_to(car.global_position) > STEAL_REACH:
+		return null
+	return car if CarPick.has_tool(who) else null
+
+
+func _server_steal(peer: int, id: int) -> void:
+	var car: TrafficCar = _thief_at(peer, id)
+	if car == null:
+		return
+	var model: int = car.model_index
+	var paint: int = car.paint
+	var t: Transform3D = car.global_transform
+	_despawn(id)
+	var mine: StolenCar = _add_stolen(id, model, paint, t)
+	mine._server_interact(peer, "seat%d" % Van.SEAT_DRIVER)
+	for p in _peers:
+		_rpc_stolen.rpc_id(p, id, model, paint, t)
+	get_tree().call_group("theft_watch", "on_car_theft", t.origin, peer)
+
+
+func _server_fumble(peer: int, id: int) -> void:
+	var car: TrafficCar = _thief_at(peer, id)
+	if car == null or _alarms.has(id) or _rng.randf() < 0.4:   # czasem zamek wybacza
+		return
+	start_alarm(id)
+	for p in _peers:
+		_rpc_alarm.rpc_id(p, id)
+	get_tree().call_group("theft_watch", "on_car_theft", car.global_position, peer)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_alarm(id: int) -> void:
+	start_alarm(id)
+
+
+func start_alarm(id: int) -> void:
+	_alarms[id] = ALARM_TIME
+
+
+## Alarm: klakson i światła na zmianę.
+func _tick_alarms(delta: float) -> void:
+	for id: int in _alarms.keys():
+		var left: float = float(_alarms[id]) - delta
+		var car: TrafficCar = cars.get(id)
+		if car == null or left <= 0.0:
+			_alarms.erase(id)
+			if car != null:
+				car.flash(false)
+			continue
+		var on: bool = fmod(left, ALARM_BEAT) > ALARM_BEAT * 0.5
+		if on != (fmod(float(_alarms[id]), ALARM_BEAT) > ALARM_BEAT * 0.5):
+			car.flash(on)
+			if on:
+				car.play_horn()
+		_alarms[id] = left
+
+
+func _add_stolen(id: int, model: int, paint: int, t: Transform3D) -> StolenCar:
+	var car := StolenCar.new()
+	car.name = "Stolen%d" % id
+	car.car_id = id
+	car.model_name = NpcCars.names()[model]
+	car.paint = paint
+	car.traffic = self
+	car.transform = t
+	add_child(car)
+	stolen[id] = car
+	return car
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_stolen(id: int, model: int, paint: int, t: Transform3D) -> void:
+	if not stolen.has(id) and model >= 0 and model < _scenes.size():
+		_add_stolen(id, model, paint, t)
+	_rpc_stolen_ready.rpc_id(1, id)
+
+
+## Klient ma już ten węzeł - dopiero teraz host zaczyna mu wysyłać jego stan.
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_stolen_ready(id: int) -> void:
+	if is_host() and stolen.has(id):
+		(stolen[id] as StolenCar).net_sync.set_visibility_for(multiplayer.get_remote_sender_id(), true)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_stolen_gone(id: int) -> void:
+	_drop_stolen(id)
+
+
+func _drop_stolen(id: int) -> void:
+	if stolen.has(id):
+		(stolen[id] as Node).queue_free()
+		stolen.erase(id)
+
+
+## Porzucone daleko od wszystkich znika; dopóki ktoś jeździ kradzionym, po mieście kręcą się radiowozy.
+func _update_stolen() -> void:
+	for id: int in stolen.keys():
+		var car: StolenCar = stolen[id]
+		if not car.is_empty():
+			patrols = maxi(patrols, 2)
+		elif _nearest_player_dist(car.global_position) > STOLEN_FAR:
+			_drop_stolen(id)
+			for peer in _peers:
+				_rpc_stolen_gone.rpc_id(peer, id)
+
+
 # --- Synchronizacja -----------------------------------------------------------------------------
 
 func _send_snapshot() -> void:
@@ -793,6 +956,9 @@ func _rpc_request_full() -> void:
 	for id: int in cars:
 		var car: TrafficCar = cars[id]
 		_rpc_spawn.rpc_id(peer, id, car.model_index, car.paint, car.parked, car.global_transform, time)
+	for id: int in stolen:
+		var mine: StolenCar = stolen[id]
+		_rpc_stolen.rpc_id(peer, id, NpcCars.names().find(mine.model_name), mine.paint, mine.global_transform)
 
 
 @rpc("authority", "call_remote", "reliable")

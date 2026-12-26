@@ -88,7 +88,7 @@ func _stare(traffic: TrafficManager) -> float:
 			if car.parked or not NpcCars.is_police(car.model_scene):
 				continue
 			var far: float = car.global_position.distance_to(van.global_position)
-			if far > SIGHT or not _sees(car, van):
+			if far > SIGHT or not sees(car, van):
 				continue
 			var s: float = lerpf(1.0, 0.35, far / SIGHT) * (2.0 if speed > FAST else 1.0)
 			most = maxf(most, s)
@@ -103,7 +103,7 @@ func _carries_goods(van: Van) -> bool:
 
 
 ## Budynki zasłaniają, auta i przedmioty nie.
-func _sees(car: TrafficCar, van: Van) -> bool:
+static func sees(car: TrafficCar, van: Van) -> bool:
 	var query := PhysicsRayQueryParameters3D.create(car.global_position + Vector3.UP * 1.3, van.global_position + Vector3.UP * 1.3, 1)
 	var skip: Array[RID] = [car.get_rid(), van.get_rid()]
 	for i in 6:

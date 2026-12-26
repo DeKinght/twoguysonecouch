@@ -126,7 +126,7 @@ func _find_targets() -> Dictionary:
 	var in_van: Van = player.get("vehicle") as Van if player != null and "vehicle" in player else null
 	var van: Van = null
 	for v: Node in get_tree().get_nodes_in_group("vehicles"):
-		if v is Van:
+		if v is Van and (v as Van).is_company_van():
 			van = v
 			break
 	if van != null and van != in_van:

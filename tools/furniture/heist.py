@@ -470,6 +470,38 @@ def wytrychy(g):
 
 
 @item(TOOLS)
+def wytrych_auto(g):
+    """Wytrych do aut: płaska blacha z haczykiem i ząbkami, czerwona rączka owinięta taśmą, do tego śrubokręt i breloczek-kostki. Leży, końcówka w -Z."""
+    y = .012; n = 14                                                     # sprężysta blacha: lekko wygięta, z wyciętymi hakami
+    L = np.linspace(-.300, .090, n); bow = lambda z: y + .010 * math.sin((z + .300) / .390 * math.pi)
+    for z0, z1 in zip(L, L[1:]):
+        g.soft_hexa([[[V(x, bow(z) + h, z) for z in (z0, z1)] for h in (-.0011, .0011)] for x in (-.0130, .0130)], "@stal_jasna", b=.0004)
+    for s, z, d in ((1, -.262, 1), (-1, -.214, 1), (1, -.166, 1)):       # ząbki po bokach
+        g.soft_hexa([[[V(s * (.0125 + q * .0105), bow(z) + h, z + (k - .5) * .013 + q * .009 * d) for k in (0, 1)] for h in (-.0011, .0011)] for q in (0, 1)], "@stal_jasna", b=.0004)
+    g.curve([V(0, bow(-.300), -.298), V(.004, y - .002, -.322), V(.016, y - .001, -.334), V(.026, y + .002, -.322), V(.022, y + .004, -.306)], .0024, "stal_jasna", 8, 5)
+    g.pad(-.0210, .0210, y - .0085, y + .0105, .070, .196, "lom_czerwony", .0070)                          # rączka
+    for i in range(6):
+        g.pad(-.0218, .0218, y - .0090, y + .0112, .088 + i * .0165, .0945 + i * .0165, "guma_sucha", .0030)
+    g.pad(-.0224, .0224, y - .0096, y + .0118, .060, .080, "stal_ciemna", .0040); g.pad(-.0226, .0226, y - .0098, y + .0120, .186, .199, "stal_ciemna", .0040)
+    o = V(-.052, .0135, .020)                                            # śrubokręt: „kluczyk uniwersalny”
+    g.turn(*(o + V(0, 0, .058)), [(0, 0), (.0100, .002), (.0125, .010), (.0118, .030), (.0135, .050), (.0128, .078), (.0090, .088), (0, .090)], "narz_zolty", 18, (0, 0, 1))
+    for i in range(6):
+        t = TAU * i / 6; e = V(math.cos(t), math.sin(t), 0); g.curve([o + V(0, 0, .072) + e * .0122, o + V(0, 0, .128) + e * .0128], .0019, "guma_sucha", 6, 1)
+    g.snake([o + V(0, 0, .060), o + V(0, 0, -.040), o + V(0, 0, -.120)], [.0046, .0044, .0044], "stal_jasna", 12)
+    g.soft_hexa([[[o + V(x * (.0062 if q else .0044), h * (.0010 if q else .0040), -.120 - q * .022) for q in (0, 1)] for h in (-1, 1)] for x in (-1, 1)], "@stal_jasna", b=.0006)
+    g.ring((0, y + .001, .204), (0, 1, 0), .0110, .0017, "mosiadz", 18, 7)                                 # kółko z puchatymi kostkami
+    for i, (dx, dz, a) in enumerate(((.026, .238, 24), (-.014, .250, -31))):
+        c = V(dx, .0165, dz); g.curve([V(0, y + .001, .214), V(dx * .5, y + .006, .222), c + V(0, .004, -.010)], .0011, "sznurek_zloty", 6, 4)
+        r = .0165; q = math.radians(a); U, W = V(math.cos(q), 0, math.sin(q)), V(-math.sin(q), 0, math.cos(q)); Y = V(0, 1, 0)
+        g.soft_hexa([[[c + U * u * r + Y * v * r + W * w * r for w in (-1, 1)] for v in (-1, 1)] for u in (-1, 1)], "@bl_biala" if i else "@lom_czerwony", b=.0014)
+        dot = "lakier" if i else "bl_biala"
+        for u, w in (((-.5, -.5), (.5, .5), (0, 0)) if i else ((-.5, -.5), (.5, .5), (-.5, .5), (.5, -.5))):
+            g.turn(*(c + U * u * r + W * w * r + Y * (r - .0006)), [(.0030, 0), (.0030, .0009), (0, .0011)], dot, 10)
+        for u in (-.45, .45):
+            g.turn(*(c + W * (r - .0006) + U * u * r + Y * u * r), [(.0030, 0), (.0030, .0009), (0, .0011)], dot, 10, tuple(W))
+
+
+@item(TOOLS)
 def lom(g):
     """Czerwony łom: sześciokątny pręt, wytarty pazur i dłuto, gumowa owijka, etykieta „KNOCK KNOCK”."""
     path = cat([V(-.300, .016, 0), V(-.10, .016, 0), V(.12, .016, 0), V(.215, .017, 0), V(.262, .024, 0), V(.292, .048, 0), V(.302, .080, 0), V(.292, .112, 0)], 6); R0 = .0140; T = unit(np.gradient(path, axis=0)); P = []
