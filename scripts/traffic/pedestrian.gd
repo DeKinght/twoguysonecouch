@@ -20,7 +20,7 @@ extends AnimatableBody3D
 ##   scene - model; walk - klip chodu; walk_speed / run_speed - prędkość [m/s], przy której klip
 ##   w tempie 1 nie ślizga stopami (dla SCALE); arm_out / leg_out - odchylenie rąk / nóg [°]
 ##   przeciw przenikaniu; height - wzrost modelu [m]; mass - mnożnik masy ragdolla;
-##   share - jaka część pieszych to ten rodzaj.
+##   share - jaka część pieszych to ten rodzaj (razem 1).
 ## Ziomek: 1,70 m, czapka i fioletowa koszula. Kark: 1,80 m, łysy, w podkoszulku - wyższy
 ## i szerszy od reszty, cięższy. Babcia: 1,55 m, kok, okulary, bordowy sweter - przygarbiona
 ## (hunch [°]: plecy w przód, głowa z powrotem w górę), drobi powoli (pace - mnożnik tempa marszu),
@@ -35,16 +35,17 @@ extends AnimatableBody3D
 ## nogi (lie_lift [m] - leżąc i siedząc biodra wyżej, inaczej zapadałby się w chodnik). Turysta: 1,62 m,
 ## kapelusik, okulary, kamizelka i aparat na brzuchu - drepcze żwawo. Ważniak: 1,72 m, łysina, wąs, garnitur
 ## z krawatem i złoty zegarek - kroczy, jakby otwierał autostradę. Janusz: ten sam
-## model (prezes Januszexu), ale nosi teczkę (briefcase - klasa Briefcase). alt_walk: drugi styl chodu
+## model (prezes Januszexu), ale nosi teczkę (briefcase - klasa Briefcase).
+## Influ: 1,71 m, różowe futerko, szpilki, kucyk i okulary na włosach, z telefonem w ręce (phone - klasa SelfiePhone). alt_walk: drugi styl chodu
 ## [klip, walk_speed], losowany per pieszy z szansą alt_share. client_share - jak często to klient
 ## zlecenia (ClientPersona). getup - własne klipy wstawania zamiast GETUP: {rodzaj: [jak w GETUP]}.
 const VARIANTS: Array = [
 	{"name": "ziomek", "scene": "res://assets/characters/ziomek/ziomek.glb", "walk": "walking_2_inplace",
 		"walk_speed": 0.45, "run_speed": 1.5, "arm_out": 13.0, "leg_out": 9.0, "height": 1.7, "mass": 1.0,
-		"share": 0.21, "client_share": 0.45},
+		"share": 0.19, "client_share": 0.45},
 	{"name": "kark", "scene": "res://assets/characters/kark/kark.glb", "walk": "Walking",
 		"walk_speed": 0.77, "run_speed": 1.84, "arm_out": 0.0, "leg_out": 0.0, "height": 1.8, "mass": 1.15,
-		"share": 0.14, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
+		"share": 0.13, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
 	{"name": "babcia", "scene": "res://assets/characters/babcia/babcia.glb", "walk": "Walking",
 		"walk_speed": 0.36, "run_speed": 1.1, "arm_out": 6.0, "leg_out": 7.0, "height": 1.55, "mass": 0.8,
 		"share": 0.09, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": true},
@@ -60,7 +61,7 @@ const VARIANTS: Array = [
 		"getup": {1: ["Stand_Up6", 1.1, 4.0, 1.3]}},
 	{"name": "tonya", "scene": "res://assets/characters/czarnababa/czarnababa.glb", "walk": "Walking_Woman",
 		"walk_speed": 0.62, "run_speed": 1.59, "arm_out": 16.0, "leg_out": 6.0, "height": 1.62, "mass": 1.3,
-		"share": 0.08, "client_share": 0.25, "pace": 0.85, "body_r": 1.12, "rag_friction": 0.22,
+		"share": 0.07, "client_share": 0.25, "pace": 0.85, "body_r": 1.12, "rag_friction": 0.22,
 		"alt_walk": ["Walking", 0.67], "alt_share": 0.3, "rag_belly": 0.03, "rag_girth": {"torso": 1.6,
 				"pelvis": 1.85, "head": 1.3, "upper_arm": 1.4, "lower_arm": 1.25, "upper_leg": 1.65, "lower_leg": 1.35}},
 	{"name": "boss", "scene": "res://assets/characters/czarnygruby/czarnygruby.glb", "walk": "walking_2_inplace",
@@ -74,7 +75,7 @@ const VARIANTS: Array = [
 				"head": 1.3}},
 	{"name": "turysta", "scene": "res://assets/characters/chinczyk/chinczyk.glb", "walk": "Walking",
 		"walk_speed": 0.76, "run_speed": 1.87, "arm_out": 11.0, "leg_out": 3.0, "height": 1.62, "mass": 0.9,
-		"share": 0.07, "client_share": 0.25, "pace": 1.05, "rag_girth": {"torso": 1.15, "head": 1.15}},
+		"share": 0.06, "client_share": 0.25, "pace": 1.05, "rag_girth": {"torso": 1.15, "head": 1.15}},
 	{"name": "wazniak", "scene": "res://assets/characters/wazniak/wazniak.glb", "walk": "Walking",
 		"walk_speed": 0.65, "run_speed": 1.57, "arm_out": 8.0, "leg_out": 3.0, "height": 1.72, "mass": 1.2, "lie_lift": 0.03,
 		"share": 0.05, "client_share": 0.25, "pace": 0.9, "body_r": 1.1, "rag_friction": 0.23,
@@ -85,6 +86,9 @@ const VARIANTS: Array = [
 		"share": 0.05, "client_share": 0.25, "body_r": 1.12, "rag_friction": 0.23, "briefcase": true, "rag_belly": 0.03,
 		"rag_girth": {"torso": 1.7, "pelvis": 1.6, "head": 1.35, "upper_arm": 1.35, "lower_arm": 1.25, "upper_leg": 1.4,
 				"lower_leg": 1.3}},
+	{"name": "influ", "scene": "res://assets/characters/influ/influ.glb", "walk": "Walking_Woman",
+		"walk_speed": 0.71, "run_speed": 1.67, "arm_out": 8.0, "leg_out": 0.0, "height": 1.71, "mass": 0.9,
+		"share": 0.05, "client_share": 0.25, "phone": true, "rag_girth": {"torso": 0.95, "head": 1.2}},
 ]
 ## Skala modeli jak robotnik (CharacterModel.IMPORTED_SCALE): ziomek 1,70 m -> ok. 1,36 m,
 ## kark 1,80 m -> ok. 1,44 m (proporcje wzrostu zostają).
@@ -281,6 +285,8 @@ var _cane_drop: RigidBody3D
 var _cane_hand: int = -1
 ## Teczka (Janusz) - układa się sama, tu tylko dostaje znać, co się dzieje.
 var _case: Briefcase
+## Telefon influ - też układa się sam.
+var _phone: SelfiePhone
 var _getup_left: float = 0.0
 var _up_host_t: float = -INF   ## (klient) czas hosta, od którego wstaje - starsze migawki "leży" się nie liczą
 
@@ -324,11 +330,15 @@ func _ready() -> void:
 		_tool_arms()
 		_place_cane()
 		if _case != null:
-			_case.pose(get_process_delta_time()))
+			_case.pose(get_process_delta_time())
+		if _phone != null:
+			_phone.pose(get_process_delta_time()))
 	if _v.get("cane", false):
 		_make_cane()
 	if _v.get("briefcase", false):
 		_case = Briefcase.attach(self)
+	if _v.get("phone", false):
+		_phone = SelfiePhone.attach(self)
 	LampGate.mark(self)
 	ragdoll = Ragdoll.new()
 	ragdoll.name = "Ragdoll"
@@ -794,13 +804,14 @@ func head_height() -> float:
 ## Gest rąk (klient zlecenia) - IK jak przy noszeniu, płynnie (_gest_w), po animacji.
 func _gesture_arms() -> void:
 	var dt: float = get_process_delta_time()
-	var want: bool = gesture != "" and not GESTURE_CLIPS.has(gesture) and state != DOWN and state != UP \
+	var now: String = "film" if gesture == "" and _phone != null and _phone.wants_to_film() else gesture
+	var want: bool = now != "" and not GESTURE_CLIPS.has(now) and state != DOWN and state != UP \
 			and not is_carrying()
-	if want and gesture != _gest_last:
+	if want and now != _gest_last:
 		if _gest_w > 0.05:
 			want = false  # najpierw opuszcza ręce ze starego gestu
 		else:
-			_gest_last = gesture
+			_gest_last = now
 			_gest_t = 0.0
 	_gest_w = move_toward(_gest_w, 1.0 if want else 0.0, dt * (9.0 if _gest_last in STRIKES or gesture in STRIKES else 3.5))
 	if _gest_w <= 0.001 or _gest_last == "":
@@ -852,6 +863,10 @@ func _gesture_arms() -> void:
 				if sgn > 0.0:
 					hand = shoulder + fwd * 0.42 * h + Vector3.UP * (0.03 + 0.015 * sin(t * 9.0)) * h + side * 0.04 * h
 					pole = Vector3.DOWN + side * 0.5
+			"film":  # telefon w wyciągniętej ręce, lekko się buja, druga ręka zostaje na dole
+				if sgn > 0.0:
+					hand = shoulder + fwd * 0.31 * h + Vector3.UP * (0.13 + 0.008 * sin(t * 1.7)) * h - side * (0.05 + 0.03 * sin(t * 0.8)) * h
+					pole = Vector3.DOWN + side * 0.8
 		if hand == Vector3.INF:
 			continue
 		_two_bone(arm[0], arm[1], arm[2], to_sk * hand, (to_sk.basis * pole).normalized(), _gest_w)

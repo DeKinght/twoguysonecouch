@@ -61,6 +61,11 @@ const NAMES_JANUSZ: Array[String] = ["Pan Prezes", "Wiesław Brutto", "Krzysztof
 		"Bogdan Inwestycja", "Prezes Stasio", "Andrzej Paleta", "Mariusz Leasing", "Heniek Hurtownia", "Tadeusz Dotacja",
 		"Waldek Import-Eksport", "Mirosław VAT", "Jurek Przetarg", "Edward Koszty", "Dyrektor Zenon",
 		"Leszek Umowa-Zlecenie", "Kazimierz Nadgodzina", "Ryszard Zaliczka", "Pan Prezes Romek", "Roman Januszex"]
+## Influ (różowe futerko, szpilki, okulary na włosach) - żyje ze współprac i kodów rabatowych, mąż trzyma lampę.
+const NAMES_INFLU: Array[String] = ["Klaudia Glow", "Nikola Zasięg", "Sandra od Unboxingu", "Wiki Hashtag", "Oliwia Współpraca",
+		"Pati Rolka", "Amelka Storki", "Roksana Kod Rabatowy", "Dżesika Filtr", "Angelika Live", "Vanessa Barter",
+		"Weronika Przed i Po", "Julka z Relacji", "Karina Link w Bio", "Natalia Reklama", "Ola Obserwuj", "Marcela Algorytm",
+		"Lena Dzwoneczek", "Sara Złota Godzina", "Blanka Unfollow"]
 
 ## Charaktery klientów:
 ##   name, short (opis na karcie), plus / minus (zaleta i wada na karcie), anger (jak szybko się
@@ -94,7 +99,7 @@ const TRAIT_ORDER: Array[String] = ["nerwus", "wyluz", "pedant", "gadula", "skne
 static func names_for(variant: int) -> Array[String]:
 	return [NAMES_ZIOMEK, NAMES_KARK, NAMES_BABCIA, NAMES_GRUBAS, NAMES_NERD, NAMES_TONYA,
 			NAMES_SZEF, NAMES_TARYFIARZ, NAMES_TURYSTA, NAMES_WAZNIAK,
-			NAMES_JANUSZ][clampi(variant, 0, 10)]
+			NAMES_JANUSZ, NAMES_INFLU][clampi(variant, 0, 11)]
 
 
 ## Losuje klienta (rng zlecenia - u wszystkich graczy ten sam).
@@ -113,6 +118,16 @@ static func roll(rng: RandomNumberGenerator) -> Dictionary:
 	var look: int = rng.randi_range(1, 999999)
 	return {"variant": variant, "name": pool[rng.randi_range(0, pool.size() - 1)],
 			"look": look, "trait": trait_for(look)}
+
+
+## Dom z własnym klientem (JobHouse.mission_client): zawsze ta sama osoba w swoich kolorach, charakter zostaje wylosowany.
+static func cast(client: Dictionary, kind: String, who: String) -> Dictionary:
+	for i in Pedestrian.VARIANTS.size():
+		if kind != "" and Pedestrian.VARIANTS[i]["name"] == kind:
+			client["variant"] = i
+			client["look"] = PedLook.plain_look(i)
+			client["name"] = who if who != "" else names_for(i)[0]
+	return client
 
 
 ## Charakter z ziarna klienta (bez dodatkowego losowania - starsze zlecenia też go mają).

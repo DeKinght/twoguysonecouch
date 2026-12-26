@@ -14,7 +14,7 @@ enum {SKIN, HAIR, TOP, BOTTOM, HAT, SHOES, EXTRA1, EXTRA2}
 
 const SHADER: Shader = preload("res://shaders/pedestrian.gdshader")
 const DIR: String = "res://assets/characters/looks/"
-const NAMES: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "czarnababa", "czarnygruby", "meksykanin", "chinczyk", "wazniak", "wazniak"]
+const NAMES: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "czarnababa", "czarnygruby", "meksykanin", "chinczyk", "wazniak", "wazniak", "influ"]
 
 ## Namalowany kolor stref (wypisuje go ped_zones.py; buty ziomka - czerwień cholewki, bez podeszwy).
 ## Kolejność jak w enum. U bossa HAIR to najniższy pas swetra.
@@ -30,6 +30,7 @@ const BASE: Array[Array] = [
 	["d7a07b", "38342c", "b34331", "b59f7e", "c4ae8e", "", "998562", "353c2a"],
 	["e7ae91", "382c24", "452f1b", "452f1a", "f8e59f", "0a0a0a", "05371b", "f7f0e8"],
 	["e7ae91", "382c24", "452f1b", "452f1a", "f8e59f", "0a0a0a", "05371b", "f7f0e8"],
+	["cc8e64", "e2caa1", "d96087", "f6ece1", "d15e82", "bb4c6d", "31251e", "faf5ee"],
 ]
 
 ## Strefa bez cieniowania po jasności: krata taryfiarza (maska mówi, ile w pikselu ciemnego koloru).
@@ -131,7 +132,30 @@ const PALETTES: Array[Array] = [
 		[[EXTRA2], [[""], [""], [""], ["c9d6e4"], ["e6d9b8"], ["dcc3c4"]]],
 		[[SHOES], [[""], [""], ["3a2114"], ["5a3820"]]],
 	],
+	# Influ: futerko, szpilki i gumka do włosów zawsze w jednym kolorze (tak każe marka), spódnica i rajstopy do pary.
+	[
+		[[SKIN], [[""], [""], ["e0aa84"], ["b87a50"], ["d9824e"]]],
+		[[HAIR], [[""], [""], [""], ["f0e4cc"], ["6b4429"], ["2c211c"], ["b4552e"], ["e6a3b8"], ["a9b4c8"]]],
+		[[TOP, SHOES, HAT, BOTTOM, EXTRA1], [["", "", "", "", ""], ["", "", "", "2b2529", ""], ["8f5fc0", "6f45a0", "8f5fc0", "", ""], ["58b7b2", "3a918d", "58b7b2", "", ""],
+				["e8dccb", "c9a27a", "c9a27a", "c9a27a", "8a6448"], ["d23a3a", "a82626", "d23a3a", "", ""], ["2f2c31", "2a2529", "d96087", "d96087", ""],
+				["7fa8dc", "5a82b8", "7fa8dc", "", "d8b49a"], ["c8e04a", "2a2529", "c8e04a", "2b2529", ""], ["c08a4e", "7a4c28", "c08a4e", "e8dccb", "5a3b28"],
+				["f3b8cc", "e58aa8", "f3b8cc", "", "c99a78"], ["e08a3a", "b8641e", "e08a3a", "3a2c28", ""]]],
+		[[EXTRA2], [[""], [""], ["1d1b1e"], ["d96087"], ["c9a24a"]]],
+	],
 ]
+
+## Gospodyni Willi Influencerki zawsze wygląda jak na plakatach: ziarno, które daje same namalowane kolory.
+static var _plain: Dictionary = {}
+
+
+## Pierwsze ziarno, w którym postać ma wszystkie kolory oryginalne.
+static func plain_look(variant: int) -> int:
+	if not _plain.has(variant):
+		var look: int = 1
+		while look < 20000 and "".join(roll(variant, look)) != "":
+			look += 1
+		_plain[variant] = look
+	return _plain[variant]
 
 const LUMA: Vector3 = Vector3(0.299, 0.587, 0.114)
 ## Ciemne strefy (czarna czapka, włosy) mają drobne różnice jasności - od tej jasności w dół liczymy cienie łagodniej.

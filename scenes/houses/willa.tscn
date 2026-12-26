@@ -40,7 +40,8 @@
 [ext_resource type="Script" path="res://scripts/houses/robo_vacuum.gd" id="robot"]
 [ext_resource type="Script" path="res://scripts/houses/diving_board.gd" id="board"]
 [ext_resource type="Script" path="res://scripts/houses/drift.gd" id="drift"]
-[ext_resource type="Script" path="res://assets/models/zlecenia/zab_platki.glb" id="cereal"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_platki.glb" id="cereal"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_karton_influ.glb" id="karton"]
 
 [sub_resource type="BoxShape3D" id="b0"]
 size = Vector3(3.8, 0.25, 7.2)
@@ -539,6 +540,8 @@ roof_height = 7.4
 items_asleep = true
 mission_title = "Willa Influencerki"
 mission_pay = 1.0
+mission_client = "influ"
+mission_client_name = "Klaudia Glow"
 mission_text = "Wszystko białe, wszystko kruche i wszystko już było na zdjęciach. Uważajcie na basen, w regulaminie nie ma nic o suszeniu."
 
 [node name="Shell" type="Node3D" parent="." unique_id=744157213]
@@ -1552,10 +1555,10 @@ kind = "jet"
 size = Vector3(0.8, 0.95, 0.75)
 
 [node name="Zabawka8" type="StaticBody3D" parent="Shell" unique_id=1606834598]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.82, 1.55, 0.92)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.82, 1.32, 0.97)
 script = ExtResource("31")
-kind = "influ"
-size = Vector3(0.7, 1.4, 0.56)
+kind = "karton"
+size = Vector3(0.66, 1.4, 0.22)
 
 [node name="Zabawka9" type="StaticBody3D" parent="Shell" unique_id=683764016]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -3.36, 4.8, -2.36)
@@ -1656,12 +1659,11 @@ transform = Transform3D(0.342, 0, 0.9397, 0, 1, 0, -0.9397, 0, 0.342, -4.9, 0.60
 script = ExtResource("robot")
 area = Vector2(1.6, 1.1)
 
-[node name="Influencerka" type="Node3D" parent="Shell" unique_id=71530037]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0.82, 0.6, 1)
-script = ExtResource("guest")
-kinds = PackedInt32Array(5)
-clips = PackedStringArray("Talk_with_Hands_Open", "Talk_Passionately", "Talk_with_Left_Hand_on_Hip", "Phone_Conversation")
-key = 7
+[node name="Karton" parent="Shell" unique_id=71530037 instance=ExtResource("karton")]
+transform = Transform3D(0.9925, 0, -0.1219, 0, 1, 0, 0.1219, 0, 0.9925, 0.82, 0.6, 1.02)
+
+[node name="MiejsceKlienta" type="Marker3D" parent="Shell" unique_id=71530038]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.70, 0.6, 2.20)
 
 [node name="DeliveryZone" type="Area3D" parent="." unique_id=1497349567]
 

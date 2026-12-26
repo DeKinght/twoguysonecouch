@@ -230,6 +230,9 @@ func _nav_for(i: int) -> HouseNav:
 
 ## Gdzie stoi na początku: w domu, na parterze (osiągalne z ulicy).
 func _start_spot(nav: HouseNav) -> Vector3:
+	var mark := nav.house.get_node_or_null("Shell/MiejsceKlienta") as Node3D
+	if mark != null:
+		return nav.closest(mark.global_position)
 	var front: Vector3 = nav.closest(nav.house.global_transform * Vector3(0, 0.2, -JobHouse.LOT_SIZE.y * 0.5 - 1.5))
 	for attempt in 30:
 		var p: Vector3 = nav.random_point(true)
@@ -491,6 +494,8 @@ func _face(pd: Pedestrian, p: Vector3) -> void:
 
 
 func _set_gesture(g: String) -> void:
+	if g in ["cross", "listen"] and int(client.get("variant", 0)) == ClientLines.INFLU:
+		g = "film"   # kto by zakładał ręce, skoro można nagrywać
 	_gest_base = g
 	var pd: Pedestrian = ped()
 	if _talk_t > 0.0 and not _moving and pd != null and pd.is_standing() and not pd.is_carrying():
@@ -1309,8 +1314,8 @@ func _pick_line(key: String) -> String:
 
 
 ## Wg wyglądu (Pedestrian.VARIANTS): jak często mówi po swojemu i jak chętnie opowiada (turysta - bez przerwy).
-const VOICED: Array[float] = [0.4, 0.4, 0.7, 0.4, 0.4, 0.55, 0.7, 0.7, 0.75, 0.75, 0.7]
-const STORY: Array[float] = [0.12, 0.22, 0.3, 0.25, 0.2, 0.25, 0.18, 0.28, 0.45, 0.3, 0.32]
+const VOICED: Array[float] = [0.4, 0.4, 0.7, 0.4, 0.4, 0.55, 0.7, 0.7, 0.75, 0.75, 0.7, 0.8]
+const STORY: Array[float] = [0.12, 0.22, 0.3, 0.25, 0.2, 0.25, 0.18, 0.28, 0.45, 0.3, 0.32, 0.36]
 
 
 func _story_chance() -> float:
@@ -1321,7 +1326,8 @@ func _story_chance() -> float:
 
 ## Zaczyna opowieść (kark - z pierdla, ziomek - z osiedla, babcia - z PRL-u, grubas - grill i dieta,
 ## nerd - gry, figurki i mama, Tonya - LA i Zbyszek, szef - Brooklyn i mama, taryfiarz - kursy,
-## turysta - o wszystkim, Janusz - firma, Mietek i siostrzeniec, gaduła - jeszcze swoje). Bez powtórek.
+## turysta - o wszystkim, Janusz - firma, Mietek i siostrzeniec,
+## influ - Kamil, współprace i mops Bogdan, gaduła - jeszcze swoje). Bez powtórek.
 func _start_story() -> bool:
 	var variant: int = clampi(int(client.get("variant", 0)), 0, ClientLines.STORY_KEYS.size() - 1)
 	var keys: Array[String] = [ClientLines.STORY_KEYS[variant]]
@@ -1404,6 +1410,8 @@ func _rpc_mood(m: float) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_say(text: String, tone: String) -> void:
+	if int(client.get("variant", 0)) == ClientLines.INFLU and where == 0:
+		get_tree().call_group("live", "react", "star")   # u siebie w willi jest na żywo
 	if _bubble != null:
 		_bubble.ped = ped()
 		_bubble.say(text, tone)

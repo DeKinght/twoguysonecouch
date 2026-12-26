@@ -110,6 +110,8 @@ var ART: Dictionary = {
 			Vector3(0, 1.12, 1.55), Vector3(0, 1.05, 0), 30.0, Vector3(-28, 58, 0), Color(1, 0.88, 0.7), 0.36, Vector2i(1000, 1000)],
 	"o_szef": [[["grubas", Vector3.ZERO, Vector3(0, 16, 0), 1.6]],
 			Vector3(0, 1.42, 1.7), Vector3(0, 1.24, 0), 32.0, Vector3(-28, 58, 0), Color(1, 0.88, 0.7), 0.36, Vector2i(1000, 1000)],
+	"o_influ": [[["influ", Vector3.ZERO, Vector3(0, 14, 0), 1.6]],
+			Vector3(0, 1.40, 1.95), Vector3(0, 1.27, 0), 30.0, Vector3(-28, 40, 0), Color(1, 0.94, 0.92), 0.62, Vector2i(1000, 1000)],
 	"o_gwiazda": [[["czarnababa", Vector3.ZERO, Vector3(0, 12, 0), 1.6]],
 			Vector3(0, 1.40, 1.75), Vector3(0, 1.28, 0), 30.0, Vector3(-28, 40, 0), Color(1, 0.92, 0.9), 0.62, Vector2i(1000, 1000)],
 }

@@ -32,7 +32,7 @@ Stan: `-` nie zaczęte, `bryła` budynek z wnętrzem bez mebli, `gra` losuje si�
 | **Rozwód Ekspresowy** | Dom z połową rzeczy "jego" i "jej" | Mediator mówi, czyja jest rzecz w rękach, a eks rzucają nad ganek talerzami. Dwa adresy dostawy (jej i jego, na kompasie osobno). Rzecz zostawiona u niewłaściwego eks to kara 25% jej wartości | gra |
 | **Babcia Nie Wyrzuca** | Dom zbieracza zawalony gratami | Najpierw trzeba wykopać przejście, stosy się walą, szafa w korytarzu wysypuje się na głowę. Babcia karmi pierogami na siłę, a za znalezienie siedmiu kotów jest premia | gra |
 | **Teściowa Wraca o 18** | Zwykły domek | Krótki czas: zegar w holu pokazuje, ile zostało, o 18 ona staje w progu. Brudne buty zostawiają ślady (wycieraczka, filcowe kapcie, mop), odebrany telefon dodaje 25 s, przegapiony zabiera 15 s | gra |
-| **Willa Influencerki** | Nowoczesna willa z basenem | Wszystko białe i kruche, meble wpadają do basenu | gra |
+| **Willa Influencerki** | Nowoczesna willa z basenem | Wszystko białe i kruche, meble wpadają do basenu. Klientką jest zawsze influencerka Klaudia Glow (postać `influ`): nagrywa ekipę i komentuje na transmisji | gra |
 
 ## Śródmieście
 | Zlecenie | Budynek | Co je wyróżnia | Stan |
