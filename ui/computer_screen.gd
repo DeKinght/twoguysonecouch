@@ -32,6 +32,8 @@ const APPS: Array[Dictionary] = [
 	{"id": "ranking", "title": "Ranking firm", "script": "res://ui/computer/ranking_app.gd",
 		"tile": Color(0.27, 0.42, 0.78),
 		"tile_dark": Color(0.12, 0.18, 0.36)},
+	{"id": "chronicle", "title": "Kronika", "script": "res://ui/computer/chronicle_app.gd",
+		"tile": Color(0.62, 0.36, 0.7), "tile_dark": Color(0.36, 0.2, 0.42)},
 ]
 
 var computer: JobComputer

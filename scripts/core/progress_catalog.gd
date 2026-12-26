@@ -48,6 +48,9 @@ const STAR_GAIN: Array[int] = [0, 0, 0, 1, 3, 5]
 const DARE_GAIN: int = 1
 const DARES_ALL: int = 2
 const FIRST_GAIN: int = 5
+## Złota pieczątka (od ostatniej rangi, trzy na budynek) i dodatek dla firmy po bankructwie: tyle renomy więcej, aż dojdzie do rangi, którą host już miał.
+const STAMP_GAIN: int = 5
+const OLD_FRIENDS: float = 0.5
 
 ## Tytuły zleceń z budynków (JobHouse.mission_title) - żeby kartka awansu nie musiała wczytywać scen.
 const HOUSES: Dictionary = {

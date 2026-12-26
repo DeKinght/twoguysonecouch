@@ -16,6 +16,8 @@ func _ready() -> void:
 		_catalog()
 		await _company()
 		_rules()
+		await _deeds()
+		_legend()
 		await _computer()
 		_saves()
 	if args.is_empty() or args[0] == "dni":
@@ -119,7 +121,7 @@ func _company() -> void:
 	await get_tree().process_frame
 	_check("awans na rangę 2 z premią 400 zł: %s" % [got], got == [[1, 2, 400]] and Company.money == cash + 400 and Company.rank() == 2)
 	_check("nowy sprzęt jest w sklepie zaraz po awansie", ["smar", "megafon", "wozek", "kask"].all(func(id: String) -> bool: return Company.shop.has(id)))
-	Company.server_restock()
+	Company._roll_shop()
 	_check("silnik otwarty, turbo nie: %s" % Company.buy_blocker("engine", 2), Company.server_buy("engine", 1) and Company.buy_blocker("engine", 2) == "Od rangi 6")
 	_check("VIP: %s" % Company.offer_blocker({"min_rank": 3, "min_rep": 4.0}), Company.offer_blocker({"min_rank": 3, "min_rep": 4.0}) == "Od rangi 3")
 	got.clear()
@@ -152,6 +154,102 @@ func _rules() -> void:
 	Company.renoma = ProgressCatalog.need(5)
 	_check("ranga 5: sabotaż i ekipa konkurencji", Company.sabotage_blocker("meblotrans", "tires") == "" and range(200).any(func(_i: int) -> bool: return Company.server_rival_crew({"scrap": false}) >= 0))
 	DirAccess.remove_absolute(Company.save_path)
+
+
+## Wyczyny: okleiny za głupoty, liczniki i półka pamiątek.
+func _deeds() -> void:
+	_fresh("wyczyny")
+	var wrong: Array = DeedCatalog.DEEDS.filter(func(d: Dictionary) -> bool: return UpgradeCatalog.level("livery", d["livery"]).is_empty() or ProgressCatalog.rank_for(ProgressCatalog.part("livery", d["livery"])) != 1)
+	var liveries: Array = range(1, UpgradeCatalog.level_count("livery"))
+	var free: int = liveries.filter(func(l: int) -> bool: return DeedCatalog.for_part("livery", l).is_empty() and ProgressCatalog.rank_for(ProgressCatalog.part("livery", l)) == 1).size()
+	_check("12 oklein za wyczyn, %d od początku, %d z rangami" % [free, liveries.size() - 12 - free], wrong.is_empty() and DeedCatalog.DEEDS.size() == 12 and free == 10 and liveries.size() == 34)
+	Company.money = 100000
+	_check("okleiny za wyczyn się nie kupi: %s" % Company.buy_blocker("livery", 18), Company.buy_blocker("livery", 18).begins_with("Za wyczyn") and not Company.server_buy("livery", 18))
+	_check("zwykłą się kupi", Company.server_buy("livery", 22))
+	var got: Array = []
+	Company.deed_done.connect(func(id: String) -> void: got.append(id))
+	var scrap: Dictionary = {"pickup": {"scene": "res://scenes/houses/babcia.tscn"}, "dropoff": {"scene": "res://scenes/houses/zlomowisko.tscn"}, "scrap": true, "level": 0}
+	for i in 3:
+		_job(scrap, 1 if i == 0 else 3, {"stats": {"drift_time": 25.0}, "events": {"rival_beaten": 1}, "fast": true})
+	await get_tree().process_frame
+	_check("trzy złomy z driftem, zakładem i pogonioną ekipą: %s" % [got], ["one_star", "scrap", "drift", "fast", "rivals"].all(func(id: String) -> bool: return id in got) and got.size() == 5)
+	_check("okleina jest wasza i da się ją założyć", Company.owns("livery", 18) and Company.server_equip("livery", 18) and Company.buy_blocker("livery", 18) == "Już kupione")
+	_check("licznik punktualności: %d" % Company.deed_count("punctual"), Company.deed_count("punctual") == 3)
+	_job(scrap, 3, {}, true)
+	_check("spóźnienie go zeruje", Company.deed_count("punctual") == 0)
+	got.clear()
+	Company.server_add_cash(6000)
+	Company.server_launder()
+	_check("6000 zł to jeszcze nie majątek", got.is_empty() and Company.deed_count("stash") == 6000 and Company.deed_count("laundry") == 6000)
+	Company.server_add_cash(10500)
+	Company.server_launder()
+	await get_tree().process_frame
+	_check("10 000 zł naraz i 10 000 zł wyprane: %s" % [got], "stash" in got and "laundry" in got)
+	got.clear()
+	_job(_at("sklep_zoologiczny"), 5, {})
+	_job(_at("magazyn", {"contraband": true}), 4, {"events": {"police_fines": 1}})
+	await get_tree().process_frame
+	_check("chomik za 5★, port z mandatem się nie liczy: %s" % [got], got == ["hamster"])
+	_job(_at("magazyn", {"contraband": true}), 4, {})
+	for id: String in ProgressCatalog.HOUSES:
+		_job(_at(id), 5, {})
+	await get_tree().process_frame
+	_check("czysty port, dziesięć punktualnych z rzędu i wszystkie adresy: %s" % [got], got == ["hamster", "clean_port", "punctual", "everywhere"])
+	# półka pamiątek
+	var shelf := TrophyShelf.new()
+	add_child(shelf)
+	_check("półka ma miejsce na każdy budynek i modele istnieją", TrophyShelf.TROPHIES.size() == 18 and TrophyShelf.TROPHIES.all(func(t: Array) -> bool:
+		return ProgressCatalog.HOUSES.has(t[0]) and ResourceLoader.exists(String(t[1]) % t[2])))
+	var models: int = shelf.find_children("*", "StaticBody3D", true, false).size()
+	Company.renoma = 0
+	Company.changed.emit()
+	await get_tree().process_frame
+	_check("figurek %d, a przed rangą 6 półki nie ma" % TrophyShelf.count(), TrophyShelf.count() == 18 and models == 18 and shelf.find_children("*", "StaticBody3D", true, false).is_empty())
+	shelf.queue_free()
+	Company.career = false
+	_check("w trybie „Wszystko otwarte” te okleiny są w sprzedaży", Company.deed_text("livery", 1) == "" and Company.buy_blocker("livery", 1) == "")
+	DirAccess.remove_absolute(Company.save_path)
+
+
+## Złote pieczątki, kolejne Legendy i stare znajomości po bankructwie.
+func _legend() -> void:
+	_fresh("legenda")
+	var job: Dictionary = _at("babcia")
+	_job(job, 5, {"dares": 3, "dares_of": 3})
+	_check("przed rangą 10 pieczątek nie ma", Company.stamp_count() == 0 and Company.house_log("babcia")["stars"] == 5)
+	Company.renoma = ProgressCatalog.need(10)
+	_job(job, 5, {"dares": 1, "dares_of": 3, "damage": 999999})
+	_check("sama opinia 5★ to jedna pieczątka: %s" % [Company.last_gain["lines"]], Company.house_log("babcia")["stamps"] == ["stars"] and ["Złota pieczątka", 5] in Company.last_gain["lines"])
+	_job(job, 5, {"dares": 3, "dares_of": 3})
+	_job(job, 5, {"dares": 3, "dares_of": 3})
+	_check("trzy na budynek i ani jednej więcej (%d)" % Company.stamp_count(), Company.stamp_count() == 3)
+	var best: int = Settings.best_rank
+	_fresh("znajomosci")
+	Settings.best_rank = 3        # tylko w pamięci
+	_job(_at("mikro"), 5, {})
+	_check("po bankructwie renoma rośnie o połowę szybciej: %s" % [Company.last_gain["lines"]], Company.renoma == 30 and ["Stare znajomości", 10] in Company.last_gain["lines"])
+	Company.renoma = ProgressCatalog.need(3)
+	_job(_at("mikro"), 5, {})
+	_check("ale tylko do dawnej rangi", Company.renoma == ProgressCatalog.need(3) + 15)
+	Settings.best_rank = best
+	DirAccess.remove_absolute(Company.save_path)
+
+
+func _fresh(name_: String) -> void:
+	Company.save_path = "user://test_progress_%s_%d.cfg" % [name_, OS.get_process_id()]
+	DirAccess.remove_absolute(Company.save_path)
+	Company.load_save()
+
+
+func _at(house: String, more: Dictionary = {}) -> Dictionary:
+	var scene: String = "res://scenes/houses/%s.tscn" % house
+	var scrap: bool = house == "zlomowisko"
+	return ({"pickup": {"scene": "res://scenes/houses/babcia.tscn" if scrap else scene}, "dropoff": {"scene": scene if scrap else "res://scenes/houses/willa.tscn"}, "scrap": scrap,
+			"level": 0, "items": [{"node": "a", "required": true, "value": 1000.0}]} as Dictionary).merged(more, true)
+
+
+func _job(job: Dictionary, stars: int, more: Dictionary, late: bool = false) -> void:
+	Company.server_add_review({"stars": stars, "title": "x", "pay": 1}, ({"job": job, "result": {"delivered": 4, "total": 4, "late": late}} as Dictionary).merged(more, true))
 
 
 func _computer() -> void:

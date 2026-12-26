@@ -77,6 +77,8 @@ const POSTERS: Array = [
 	[3, Vector3(2.955, 1.85, 16.32), W, 0.72, 2.0],
 	[6, Vector3(8.845, 1.75, 16.62), E, 0.62, -2.0],
 ]
+## Półka pamiątek (TrophyShelf): środek długiej deski nad oknami, od lampy do rur.
+const SHELF := Vector3(5.05, 2.5, 20.07)
 const FAN_SPEED: float = 2.4   ## [rad/s]
 var _fan: Node3D
 
@@ -90,6 +92,10 @@ func _ready() -> void:
 	scatter(LOOSE)
 	gadgets(GADGETS)
 	hang(POSTERS)
+	var shelf := TrophyShelf.new()
+	add_child(shelf)
+	shelf.position = SHELF
+	shelf.rotation.y = N
 	_fan = _put(HQ % "wentylator", Vector3(4.45, 3.63, 17.5), 0.0, 1.0)
 	for mi: Node in _fan.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # kręci się - jego cień kosztowałby co klatkę

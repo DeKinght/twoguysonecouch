@@ -126,6 +126,11 @@ func _letter() -> void:
 	var text := _text(box, body, 23, INK, null, HORIZONTAL_ALIGNMENT_LEFT)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size.x = SHEET.x - 108
+	if not won and Company.career:
+		var hope := _text(box, "Nie wszystko stracone: ludzie was pamiętają. W nowej firmie renoma rośnie o połowę szybciej, aż do rangi %d." % maxi(Settings.best_rank, Company.rank()) if maxi(Settings.best_rank, Company.rank()) > 1 \
+				else "Następna firma zaczyna z czystą kartą i tym samym busem.", 21, GREEN, null, HORIZONTAL_ALIGNMENT_LEFT)
+		hope.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hope.custom_minimum_size.x = SHEET.x - 108
 	_line(box)
 	var facts: Array = [["Przepracowane dni", str(Company.day - (1 if won and Company.day_jobs == 0 else 0))],
 			["Zrobione zlecenia", str(Company.jobs_done)],

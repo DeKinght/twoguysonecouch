@@ -99,6 +99,8 @@ func _show(row: HBoxContainer) -> void:
 	var facts: PackedStringArray = [ComputerScreen._money(info["money"]), "%d %s" % [info["jobs"], _jobs_word(info["jobs"])]]
 	if info["rating"] > 0.0:
 		facts.append("%s ★" % RivalCatalog.fmt(info["rating"]))
+	if int(info.get("stamps", 0)) > 0:
+		facts.append("%d/%d pieczątek" % [info["stamps"], ProgressCatalog.HOUSES.size() * 3])
 	col.add_child(_label("   ".join(facts), 22, 700, INK))
 	if info["career"] and not info["bankrupt"]:
 		day.text += ", ranga %d" % ProgressCatalog.rank_of(info["renoma"])

@@ -623,6 +623,7 @@ func _review_context(result: Dictionary) -> Dictionary:
 	var dares: Dictionary = session.stunts().stats() if live and session.stunts() != null else {}
 	ctx["dares"] = int(dares.get("dares", 0))
 	ctx["dares_of"] = int(dares.get("of", 0))
+	ctx["fast"] = live and session.stunts() != null and "fast" in session.stunts().dares and session.stunts().is_done("fast")
 	return ctx
 
 

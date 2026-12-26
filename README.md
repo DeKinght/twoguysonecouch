@@ -259,11 +259,20 @@ Komputer działa na systemie **Kanapa 98**: po podejściu uruchamia się 3 sekun
 klawisz pomija). Tapetę zmienia ikona obrazka w rogu pulpitu albo prawy przycisk myszy; jest wspólna dla ekipy i zapisuje się
 z firmą. Nowa tapeta to plik w `assets/ui/tapety/` i wiersz w `DesktopWallpaper.LIST`. Ikony rysuje `tools/ui/ikony.py`.
 
+## Progresja: rangi, wyczyny, kronika ([PLAN_PROGRESJI.md](PLAN_PROGRESJI.md))
+Firma ma 10 rang i awansuje za renomę ze zleceń, opinii i zakładów. Ranga otwiera budynki, sprzęt, części do busa i zasady gry, a kupuje się dalej za pieniądze.
+- **Wszystko w jednej tabeli:** `scripts/core/progress_catalog.gd` (`RANKS`). Czego tam nie ma, jest otwarte od początku, więc nowy budynek albo sprzęt działa od razu.
+  Pytanie o blokadę: `Company.is_open("gear:hak")`, tekst na kłódkę: `Company.lock_text(...)`.
+- **Tryb** wybiera się przy nowej firmie (`SaveCard`): kariera albo wszystko otwarte (`Company.career`).
+- **Wyczyny** (`scripts/core/deed_catalog.gd`): 12 oklein busa za głupoty. **Kronika** (`ui/computer/chronicle_app.gd`): rangi, adresy, pieczątki i wyczyny.
+- **Półka pamiątek** w biurze (`scripts/levels/trophy_shelf.gd`): figurka za pierwsze 5★ w budynku. Nowy budynek = wiersz w `TROPHIES`.
+- Do testów: F4, przycisk „+1 ranga”. Testy: `progress_check`, `progress_net_check -- host|join <port>`, zdjęcia: `progress_view -- <katalog>`.
+
 ## Giełda zleceń (`scripts/jobs/job_board.gd`, `ui/computer/jobs_app.gd`)
-Zasady opisuje [PLAN_ZLECEN.md](PLAN_ZLECEN.md). Rano host losuje 6 ofert na cały dzień (2 łatwe, 2 średnie, trudna, VIP), zrobić można 3.
+Zasady opisuje [PLAN_ZLECEN.md](PLAN_ZLECEN.md). Rano host losuje 6 ofert na cały dzień (2 łatwe, 2 średnie, trudna, VIP; w rangach 1 i 2 mniej), zrobić można 3.
 Nowe pojawiają się po spaniu. Tablica jest w zapisie firmy (`Company.board`).
 - **Poziom i stawka** wynikają z trudu (`JobBoard.effort_of`: liczba i waga rzeczy, schody, wartość, uciążliwość budynku). Stałe `PAY_*`, `EFFORT_*` na górze pliku.
-- **Konkurencja** zabiera oferty po naszym pierwszym albo drugim zleceniu dnia (`wait`), pierwsza łatwa czeka do wieczora. **VIP** wymaga oceny `VIP_REP`.
+- **Konkurencja** zabiera oferty po naszym pierwszym albo drugim zleceniu dnia (`wait`), pierwsza łatwa czeka do wieczora. **VIP** wymaga oceny `VIP_REP` i rangi 3.
 - **Budynki** bierze z `scenes/houses/*.tscn`. Odznaczone `in_jobs` na korzeniu sceny = dom testowy, nie pojawia się w zleceniach.
 - **Obrazki** budynków i rzeczy (`assets/ui/zlecenia`): `tools/preview/job_art.tscn -- domy|rzeczy`. Nowy budynek albo mebel = trzeba je zrobić od nowa.
 - Test: `tools/preview/board_check.tscn`.

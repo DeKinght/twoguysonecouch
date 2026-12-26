@@ -3,6 +3,7 @@
 Stan: wszystkie rzeczy i dwie kieszenie działają, **sklepem jest cały pokój z bojlerem w Siedzibie**. Ceny i liczby to punkt wyjścia do testów.
 
 ## Jak działa sklep
+- Rzeczy wchodzą do sklepu z rangami firmy ([PLAN_PROGRESJI.md](PLAN_PROGRESJI.md)), a to, co doszło z awansem, jest w najbliższej dostawie na pewno. Dalej opis pełnego sklepu.
 - W sklepie jest tylko ostatnia dostawa: 20 z 29 rodzajów (8 jednorazowych po 1-3 sztuki, 4 na kilka użyć, 8 na stałe).
 - Miejsce też się losuje: 8 półek regału, 4 półki za ladą, stół „OKAZJE”, 16 haków (tablica i stojak), podest, miejsce pod oknem i 3 miejsca na ścianach na duże rzeczy. Puste półki zajmują zwykłe kartony i graty. Po każdym rozliczonym zleceniu cały towar losuje się od nowa; jazda bez zlecenia go nie zmienia.
 - Co było w poprzedniej dostawie, ma o połowę mniejszą szansę. Winda, hak i dmuchawa trafiają się rzadziej.

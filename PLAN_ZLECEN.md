@@ -5,7 +5,7 @@ piętro bez windy grosze), liczniki leciały, gdy czytało się opis, wszystko w
 półtorej karty ściany tekstu.
 
 **Zasada: poranek to plan dnia.** Rano host losuje 6 ofert na cały dzień, a zrobić można 3. Czas stoi, kiedy wybieracie.
-1. **Skład dnia:** 2 łatwe, 2 średnie, 1 trudne i 1 VIP. Zawsze jest coś spokojnego i coś, co spłaca ratę. Budynki się nie powtarzają.
+1. **Skład dnia** (młoda firma ma mniej, patrz [PLAN_PROGRESJI.md](PLAN_PROGRESJI.md)): 2 łatwe, 2 średnie, 1 trudne i 1 VIP. Zawsze jest coś spokojnego i coś, co spłaca ratę. Budynki się nie powtarzają.
    W obiegu jest 18 budynków. Trzy domki testowe z zielonym dachem (`domek`, `domek2`, `dom_pietrowy`) mają odznaczone `in_jobs`.
 2. **Trud** (`JobBoard.effort_of`) liczy się z konkretnych rzeczy: ile ich jest, ile ważą, ile kilogramów idzie po schodach, ile są warte
    i jak uciążliwy jest budynek (`mission_pay`, krótki `mission_time`). Z trudu wynika poziom i **stawka**: zwykle łatwe ok. 2 tys.,
@@ -13,7 +13,7 @@ półtorej karty ściany tekstu.
 3. **Konkurencja gra w turach.** Każda oferta mówi, kto na nią czyha i po którym waszym zleceniu ją zabierze. Pierwsza łatwa czeka
    zawsze do wieczora, a ostatniej dostępnej oferty nikt nie zabiera, więc trzy zlecenia da się zrobić zawsze.
 4. **Przetarg** (najwyżej jeden dziennie): płaci więcej, ale klient wybiera firmę według oceny. Przegrany przepada.
-5. **VIP** wymaga oceny 4,0. Widać go od pierwszego dnia, żeby było po co dbać o opinie.
+5. **VIP** wymaga oceny 4,0 i rangi 3. Widać go od pierwszego dnia, żeby było po co dbać o opinie.
 6. **Zrobione** oferty zostają na tablicy z zarobioną kwotą, zabrane z nazwą firmy. Nowe są dopiero po spaniu. Tablica jest w zapisie gry.
 
 **Ekran:** po lewej 6 kart z makietą budynku na tle w kolorze dzielnicy, stawką i poziomem, po prawej szczegóły wybranej: skąd i dokąd, klient, zasada

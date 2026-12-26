@@ -2,6 +2,7 @@ class_name RankScreen
 extends CanvasLayer
 ## Awans firmy (Company.ranked_up): kartka od szefa z nazwą rangi, premią i najwyżej czterema obrazkami tego, co doszło.
 ## Pokazuje ją u każdego gracza hq_level, dopiero po zamknięciu podsumowania zlecenia. Kilka awansów naraz to jedna kartka.
+## Ta sama kartka ogłasza wyczyny (deeds): jaka okleina i za co.
 
 const MOST: int = 4                       ## tyle obrazków, reszta jednym zdaniem
 const TILE := Vector2(196.0, 150.0)
@@ -19,6 +20,7 @@ const PICTURES: Dictionary = {
 var from: int = 1
 var to: int = 2
 var bonus: int = 0
+var deeds: Array[String] = []             ## niepuste = kartka o wyczynach zamiast awansu
 
 
 func _ready() -> void:
@@ -38,10 +40,13 @@ func _ready() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.theme = UITheme.paper_theme()
 	add_child(center)
-	var note := BossNote.new("Awans!" if to > from else "Dalej tak!")
+	var note := BossNote.new("Wyczyn!" if not deeds.is_empty() else "Awans!" if to > from else "Dalej tak!")
 	note.width = WIDTH
 	center.add_child(note)
-	_fill(note)
+	if deeds.is_empty():
+		_fill(note)
+	else:
+		_fill_deeds(note)
 	note.scale = Vector2(0.8, 0.8)
 	note.modulate.a = 0.0
 	note.resized.connect(func() -> void: note.pivot_offset = note.size * 0.5)
@@ -85,7 +90,11 @@ func _fill(note: BossNote) -> void:
 	note.body.add_child(_rule())
 	var foot := HBoxContainer.new()
 	note.body.add_child(foot)
-	var prize := note.text("Premia od szefa: +%s" % ComputerScreen._money(bonus), 28, BossNote.DONE, foot, 800)
+	_foot(note, foot, "Premia od szefa: +%s" % ComputerScreen._money(bonus))
+
+
+func _foot(note: BossNote, foot: HBoxContainer, text: String) -> void:
+	var prize := note.text(text, 28, BossNote.DONE, foot, 800)
 	prize.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	prize.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var ok := Button.new()
@@ -95,6 +104,29 @@ func _fill(note: BossNote) -> void:
 	ok.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	ok.pressed.connect(close)
 	foot.add_child(ok)
+
+
+## Jeden wyczyn: duży bus w okleinie i co na to szef. Kilka naraz: obrazki obok siebie.
+func _fill_deeds(note: BossNote) -> void:
+	var first: Dictionary = DeedCatalog.find(deeds[0])
+	if deeds.size() == 1:
+		note.text("Okleina „%s”" % DeedCatalog.livery_name(first), 46, BossNote.INK, null, 800)
+		var line := note.text("„%s”" % first["done"], 27, BossNote.SOFT)
+		line.add_theme_font_override("font", BossNote.hand_font())
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.custom_minimum_size.x = WIDTH
+	note.body.add_child(_rule())
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 24)
+	note.body.add_child(row)
+	for id: String in deeds.slice(0, MOST):
+		var d: Dictionary = DeedCatalog.find(id)
+		row.add_child(_tile(note, ProgressCatalog.part("livery", d["livery"]), [DeedCatalog.livery_name(d), "%s: zrobione." % d["text"]]))
+	note.body.add_child(_rule())
+	var foot := HBoxContainer.new()
+	note.body.add_child(foot)
+	_foot(note, foot, "Czeka w warsztacie, za darmo")
 
 
 func close() -> void:
@@ -151,7 +183,7 @@ static func _rest(keys: Array) -> String:
 	return " ".join(out)
 
 
-func _tile(note: BossNote, key: String) -> Control:
+func _tile(note: BossNote, key: String, what: Array = _caption(key)) -> Control:
 	var col := VBoxContainer.new()
 	col.custom_minimum_size.x = TILE.x
 	col.add_theme_constant_override("separation", 4)
@@ -162,7 +194,6 @@ func _tile(note: BossNote, key: String) -> Control:
 	frame.add_theme_stylebox_override("panel", style)
 	frame.add_child(picture(key))
 	col.add_child(frame)
-	var what: Array = _caption(key)
 	for l: Label in [note.text(what[0], 21, BossNote.INK, col, 800), note.text(what[1], 16, BossNote.SOFT, col, 600)]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

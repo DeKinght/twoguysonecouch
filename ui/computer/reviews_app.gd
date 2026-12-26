@@ -142,7 +142,7 @@ func _build_side() -> Control:
 func refresh() -> void:
 	if _columns.is_empty():
 		return
-	var key: String = "%d:%d" % [Company.review_total(),
+	var key: String = "%d:%d:%d" % [Company.rank(), Company.review_total(),
 			int((Company.reviews[0] as Dictionary).get("t", 0)) if not Company.reviews.is_empty() else 0]
 	if key == _key:
 		return
@@ -157,7 +157,8 @@ func refresh() -> void:
 	for row: StarLine in _rows:
 		row.show_state(int(Company.stars_hist[row.stars - 1]), n, _only == row.stars)
 	_vip_bar.value = rep
-	_vip.text = "Klienci VIP już do was dzwonią." if rep >= JobBoard.VIP_REP \
+	_vip.text = "Ocena swoje, ale VIP chce też firmy od rangi %d. Wy macie %d." % [ProgressCatalog.rank_for("rule:vip"), Company.rank()] if not Company.is_open("rule:vip") \
+			else "Klienci VIP już do was dzwonią." if rep >= JobBoard.VIP_REP \
 			else fives_text(Company.fives_to(JobBoard.VIP_REP))
 	_recent.text = _trend(rep)
 	_recent.visible = _recent.text != ""

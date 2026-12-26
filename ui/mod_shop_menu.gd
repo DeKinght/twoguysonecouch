@@ -752,6 +752,10 @@ func _fill_row(row: Control, item: Dictionary, selected: bool) -> void:
 			badge.texture = load(ICON_DIR + "icon_lock.png")
 			right.text = Company.lock_text(ProgressCatalog.part(cat_id, lvl))
 			dim = true
+		elif Company.deed_text(cat_id, lvl) != "":
+			badge.texture = load(ICON_DIR + "icon_lock.png")
+			right.text = "Za wyczyn"
+			dim = true
 		elif UpgradeCatalog.category(cat_id)["tiered"] and not Company.owns(cat_id, lvl - 1):
 			badge.texture = load(ICON_DIR + "icon_lock.png")
 			right.text = ComputerScreen._money(int(info["price"]))

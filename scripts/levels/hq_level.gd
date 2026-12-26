@@ -156,6 +156,7 @@ func _ready() -> void:
 	Company.day_started.connect(func(paid: int) -> void: _loan_screen("night", paid))
 	Company.loan_paid_off.connect(func() -> void: _loan_screen("won"))
 	Company.ranked_up.connect(_on_ranked_up)
+	Company.deed_done.connect(_on_deed)
 	super()
 	_check_bankrupt.call_deferred()
 	var gear: GearWorld = GearWorld.of(get_tree())
@@ -179,17 +180,35 @@ var _promotion: Array = []
 func _on_ranked_up(from: int, to: int, bonus: int) -> void:
 	var waiting: bool = not _promotion.is_empty()
 	_promotion = [mini(from, _promotion[0]), to, bonus + int(_promotion[2])] if waiting else [from, to, bonus]
-	if waiting:
-		return
-	while is_inside_tree() and ["summary", "loan_screen", "rank_screen"].any(func(g: String) -> bool: return get_tree().get_first_node_in_group(g) != null) or Settings.menu_open:
+	if not waiting:
+		_show_cards()
+
+
+## Wyczyn: osobna kartka, po awansie.
+var _deeds: Array[String] = []
+
+
+func _on_deed(id: String) -> void:
+	_deeds.append(id)
+	if _deeds.size() == 1:
+		_show_cards()
+
+
+func _show_cards() -> void:
+	while is_inside_tree() and (Settings.menu_open
+			or ["summary", "loan_screen", "rank_screen"].any(func(g: String) -> bool: return get_tree().get_first_node_in_group(g) != null)):
 		await get_tree().create_timer(0.3).timeout
-	if not is_inside_tree():
+	if not is_inside_tree() or (_promotion.is_empty() and _deeds.is_empty()):
 		return
 	var screen := RankScreen.new()
-	screen.from = _promotion[0]
-	screen.to = _promotion[1]
-	screen.bonus = _promotion[2]
-	_promotion = []
+	if _promotion.is_empty():
+		screen.deeds = _deeds.duplicate()
+		_deeds.clear()
+	else:
+		screen.from = _promotion[0]
+		screen.to = _promotion[1]
+		screen.bonus = _promotion[2]
+		_promotion = []
 	add_child(screen)
 
 

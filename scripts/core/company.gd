@@ -44,6 +44,8 @@ signal review_added(review: Dictionary)
 signal day_started(paid: int)
 ## Awans (u wszystkich): z której rangi na którą i ile premii. Po ostatniej randze from == to, a dochodzi kolejna Legenda.
 signal ranked_up(from: int, to: int, bonus: int)
+## Wyczyn zaliczony (u wszystkich): id z DeedCatalog, okleina jest już w warsztacie.
+signal deed_done(id: String)
 ## Kredyt spłacony do zera (u wszystkich, raz na firmę).
 signal loan_paid_off
 
@@ -196,14 +198,58 @@ func _server_gain(ctx: Dictionary, stars: int) -> Dictionary:
 	if house != "" and share > 0.0:
 		seen["jobs"] = int(seen["jobs"]) + 1
 		seen["stars"] = maxi(int(seen["stars"]), stars)
+		var fresh: Array = _new_stamps(seen["stamps"], ctx, stars) if is_open("rule:stamps") else []
+		if not fresh.is_empty():
+			seen["stamps"] = (seen["stamps"] as Array) + fresh
+			lines.append(["Złote pieczątki" if fresh.size() > 1 else "Złota pieczątka", fresh.size() * ProgressCatalog.STAMP_GAIN])
 		(chronicle.get_or_add("houses", {}) as Dictionary)[house] = seen
 	var sum: int = 0
 	for l: Array in lines:
 		sum += int(l[1])
+	if sum > 0 and has_old_friends():
+		var more: int = ceili(sum * ProgressCatalog.OLD_FRIENDS)
+		lines.append(["Stare znajomości", more])
+		sum += more
 	var from: int = renoma
 	if career:
 		_server_raise(sum)
 	return {"lines": lines, "sum": sum, "from": from, "to": renoma} if career else {}
+
+
+## Pieczątki zdobyte tym zleceniem, których budynek jeszcze nie ma: opinia 5★, komplet zakładów, wszystko całe (na złomie: w czasie).
+func _new_stamps(had: Array, ctx: Dictionary, stars: int) -> Array:
+	var job: Dictionary = ctx.get("job", {})
+	var result: Dictionary = ctx.get("result", {})
+	var all: bool = int(result.get("delivered", 0)) >= int(result.get("total", 1))
+	var clean: bool = not result.get("late", false) if job.get("scrap", false) else int(ctx.get("damage", 0)) <= JobCatalog.cargo_value(job) * 0.05
+	var out: Array = []
+	for s: Array in [["stars", stars == 5], ["dares", int(ctx.get("dares_of", 0)) > 0 and int(ctx.get("dares", 0)) >= int(ctx["dares_of"])], ["clean", all and clean]]:
+		if s[1] and not s[0] in had:
+			out.append(s[0])
+	return out
+
+
+## Ile złotych pieczątek ma firma.
+func stamp_count() -> int:
+	return stamps_in(chronicle)
+
+
+static func stamps_in(log: Dictionary) -> int:
+	var n: int = 0
+	for e: Dictionary in (log.get("houses", {}) as Dictionary).values():
+		n += (e.get("stamps", []) as Array).size()
+	return n
+
+
+## Po bankructwie (albo w drugiej firmie) renoma rośnie szybciej, aż do rangi, którą ten gracz już kiedyś miał.
+func has_old_friends() -> bool:
+	return career and rank() < Settings.best_rank
+
+
+## Najwyższa ranga gracza - tylko z prawdziwych zapisów, testy grają gdzie indziej.
+func _note_best() -> void:
+	if career and save_path in SLOTS:
+		Settings.set_best_rank(rank())
 
 
 ## Wpis kroniki o budynku (kopia).
@@ -220,6 +266,7 @@ func _server_raise(points: int) -> void:
 	var bonus: int = 0
 	for r in range(was + 1, rank() + 1):
 		bonus += r * ProgressCatalog.PROMOTION
+	_note_best()
 	var more: int = ProgressCatalog.legend(renoma) - maxi(legend, 1)
 	if more > 0:
 		bonus += more * ProgressCatalog.LEGEND_PAY
@@ -242,6 +289,77 @@ func _rpc_ranked(from: int, to: int, bonus: int) -> void:
 	ranked_up.emit(from, to, bonus)
 
 
+# Wyczyny (DeedCatalog) - okleiny za głupoty.
+
+func deed_count(id: String) -> float:
+	return float((chronicle.get("deeds", {}) as Dictionary).get(id, 0))
+
+
+## Pusty tekst = nie jest za wyczyn (albo już kupiona); inaczej za co się ją dostaje i ile już jest.
+func deed_text(cat_id: String, lvl: int) -> String:
+	var d: Dictionary = DeedCatalog.for_part(cat_id, lvl)
+	if not career or d.is_empty() or owns(cat_id, lvl):
+		return ""
+	var have: String = DeedCatalog.progress(d, deed_count(d["id"]))
+	return "Za wyczyn: %s%s" % [d["text"], " (%s)" % have if have != "" else ""]
+
+
+## Host: licznik wyczynu na `value` (add = dolicza). Po dojściu do celu okleina jest wasza. Rozsyłka stanu należy do wołającego.
+func _server_deed(id: String, value: float, add: bool = true) -> void:
+	var d: Dictionary = DeedCatalog.find(id)
+	var have: float = deed_count(id)
+	if not career or have >= float(d["goal"]):
+		return
+	var now: float = have + value if add else value
+	(chronicle.get_or_add("deeds", {}) as Dictionary)[id] = snappedf(now, 0.1)
+	if now < float(d["goal"]):
+		return
+	var list: Array = (owned.get("livery", []) as Array).duplicate()
+	if not int(d["livery"]) in list:
+		list.append(int(d["livery"]))
+		owned["livery"] = list
+	_server_deed_done.call_deferred(id)  # po rozesłaniu stanu
+
+
+func _server_deed_done(id: String) -> void:
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		_rpc_deed(id)
+	else:
+		_rpc_deed.rpc(id)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_deed(id: String) -> void:
+	deed_done.emit(id)
+
+
+## Host: wyczyny ze zlecenia (ctx jak w _server_gain, do tego stats, events i fast z JobComputer).
+func _server_job_deeds(ctx: Dictionary, stars: int) -> void:
+	var job: Dictionary = ctx.get("job", {})
+	var result: Dictionary = ctx.get("result", {})
+	var events: Dictionary = ctx.get("events", {})
+	var some: bool = int(result.get("delivered", 0)) > 0
+	var all: bool = some and int(result.get("delivered", 0)) >= int(result.get("total", 1))
+	if stars == 1:
+		_server_deed("one_star", 1)
+	if job.get("scrap", false) and some:
+		_server_deed("scrap", 1)
+	_server_deed("drift", float((ctx.get("stats", {}) as Dictionary).get("drift_time", 0.0)))
+	if some and not result.get("late", false):
+		_server_deed("punctual", 1)
+	else:
+		_server_deed("punctual", 0, false)
+	if ctx.get("fast", false):
+		_server_deed("fast", 1)
+	if int(events.get("rival_beaten", 0)) > 0:
+		_server_deed("rivals", 1)
+	if job.get("contraband", false) and all and int(events.get("police_fines", 0)) == 0:
+		_server_deed("clean_port", 1)
+	if stars == 5 and job.has("pickup") and JobBoard.house_id(JobBoard._place(job)) == "sklep_zoologiczny":
+		_server_deed("hamster", 1)
+	_server_deed("everywhere", (chronicle.get("houses", {}) as Dictionary).size(), false)
+
+
 ## Host (F4, do testów): od razu następna ranga.
 func server_next_rank() -> void:
 	if multiplayer.is_server() and career:
@@ -258,6 +376,8 @@ func buy_blocker(cat_id: String, lvl: int) -> String:
 		return "Już kupione"
 	if not is_open(ProgressCatalog.part(cat_id, lvl)):
 		return lock_text(ProgressCatalog.part(cat_id, lvl))
+	if deed_text(cat_id, lvl) != "":
+		return deed_text(cat_id, lvl)
 	if UpgradeCatalog.category(cat_id)["tiered"] and not owns(cat_id, lvl - 1):
 		return "Najpierw kup: %s" % UpgradeCatalog.level(cat_id, lvl - 1)["name"]
 	if money < int(info["price"]):
@@ -359,14 +479,7 @@ func server_buy_gear(id: String) -> bool:
 	return true
 
 
-## Nowa dostawa na regał (po każdym zleceniu, już z nową rangą - od `from` wzwyż to nowości, które muszą się pojawić).
-func server_restock(from: int = ProgressCatalog.MAX_RANK) -> void:
-	if not multiplayer.is_server():
-		return
-	_roll_shop(from)
-	_server_commit()
-
-
+## Nowa dostawa na regał (po każdym zleceniu, server_add_review): losuje z tego, co otwarte. from = ranga sprzed zlecenia: co doszło od niej, na pewno przyjedzie.
 func _roll_shop(from: int = ProgressCatalog.MAX_RANK) -> void:
 	var fresh: Array = []
 	for r in range(from + 1, rank() + 1):
@@ -788,6 +901,7 @@ func server_heist_result(r: Dictionary) -> void:
 		if loot.size() < LOOT_MAX:
 			loot.append(it)
 	if r["ok"]:
+		_server_deed("burglar", 1)
 		heist_rep += 2 if r["prize"] else 1
 	heat = mini(HEAT_MAX, heat + int(r["heat"]))
 	_server_commit()
@@ -827,6 +941,7 @@ func server_launder() -> bool:
 	if not multiplayer.is_server() or launder_blocker() != "":
 		return false
 	var clean: int = launder_amount()
+	_server_deed("laundry", cash)
 	cash = 0
 	money += clean
 	_log("Faktura: usługi doradcze (Konsulting Złoty Strzał)", clean)
@@ -1221,6 +1336,7 @@ func server_add_review(review: Dictionary, ctx: Dictionary = {}) -> void:
 		return
 	var was: int = rank()
 	var gained: Dictionary = _server_gain(ctx, clampi(int(review.get("stars", 1)), 1, 5))
+	_server_job_deeds(ctx, clampi(int(review.get("stars", 1)), 1, 5))
 	_roll_shop(was)
 	jobs_done += 1
 	_server_rivals_work()
@@ -1260,6 +1376,8 @@ func _state() -> Dictionary:
 
 
 func _server_commit() -> void:
+	if cash > deed_count("stash"):
+		_server_deed("stash", cash, false)
 	_save()
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		changed.emit()
@@ -1314,6 +1432,7 @@ func use_slot(index: int) -> void:
 	save_path = SLOTS[slot]
 	Settings.set_save_slot(slot)
 	load_save()
+	_note_best()  # też firma sprzed progresji
 
 
 ## Tryb nowej firmy (menu), zanim powstanie jej zapis: kariera albo wszystko otwarte od początku.
@@ -1352,6 +1471,7 @@ static func slot_info(index: int) -> Dictionary:
 		"jobs": maxi(int(cfg.get_value("company", "jobs_done", 0)), reviews_list.size() if reviews_list is Array else 0),
 		"plate": String((cfg.get_value("van", "extras", {}) as Dictionary).get("plate_text", DEFAULT_PLATE)),
 		"career": bool(cfg.get_value("progress", "career", true)),
+		"stamps": stamps_in(cfg.get_value("progress", "chronicle", {})),
 		"renoma": int(cfg.get_value("progress", "renoma", int(cfg.get_value("company", "jobs_done", 0)) * ProgressCatalog.OLD_JOB)),
 		"time": FileAccess.get_modified_time(SLOTS[index])}
 

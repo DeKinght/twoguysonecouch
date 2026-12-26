@@ -1,7 +1,7 @@
 extends Node
 ## Zdjęcia ekranów progresji na nieruchomym tle: kartka awansu, podsumowanie z renomą, giełda, karty zapisu, noc,
-## a na życzenie prawdziwa Siedziba: sklep i warsztat (dużo wolniej).
-## godot --path . --fixed-fps 60 --windowed --resolution 1920x1080 res://tools/preview/progress_view.tscn -- <katalog> [awans|podsumowanie|gielda|karty|noc|sklep|warsztat]
+## a na życzenie prawdziwa Siedziba: sklep, warsztat, biuro z półką i pulpit komputera (dużo wolniej).
+## godot --path . --fixed-fps 60 --windowed --resolution 1920x1080 res://tools/preview/progress_view.tscn -- <katalog> [awans|wyczyny|podsumowanie|gielda|kronika|karty|noc|komornik|sklep|warsztat|biuro|pulpit]
 
 var dir: String
 
@@ -33,6 +33,16 @@ func _awans() -> void:
 		s.bonus = 200 * int(r[1])
 		add_child(s)
 		await _shot("awans_%d_%d" % r, 40)
+		s.queue_free()
+		await get_tree().process_frame
+
+
+func _wyczyny() -> void:
+	for list: Array in [["drift"], ["one_star", "scrap", "hamster"]]:
+		var s := RankScreen.new()
+		s.deeds.assign(list)
+		add_child(s)
+		await _shot("wyczyny_%d" % list.size(), 40)
 		s.queue_free()
 		await get_tree().process_frame
 
@@ -78,6 +88,28 @@ func _gielda() -> void:
 		await get_tree().process_frame
 
 
+func _kronika() -> void:
+	for v: Array in [[60, true], [760, true], [0, false]]:
+		Company.renoma = v[0]
+		Company.career = v[1]
+		Company.chronicle = {"houses": {}, "deeds": {"scrap": 2, "drift": 41.3, "stash": 3400}}
+		Company.owned = {"livery": [14, 20] if v[0] > 100 else [14]}
+		for i in (16 if v[0] > 100 else 5):
+			Company.chronicle["houses"][TrophyShelf.TROPHIES[i][0]] = {"jobs": 1 + i % 3, "stars": 3 + i % 3, "stamps": ["stars", "dares", "clean"].slice(0, i % 4) if v[0] > 100 else []}
+		var app: ComputerApp = (load("res://ui/computer/chronicle_app.gd") as GDScript).new()
+		var root := Control.new()
+		root.size = Vector2(1872, 950)
+		root.theme = UITheme.get_theme()
+		add_child(root)
+		root.add_child(app)
+		app.size = root.size
+		app.build()
+		await _shot("kronika_%d" % v[0], 20)
+		root.queue_free()
+		await get_tree().process_frame
+	Company.career = true
+
+
 func _karty() -> void:
 	var back := ColorRect.new()
 	back.color = Color("f4ead6")
@@ -93,7 +125,7 @@ func _karty() -> void:
 		var card := SaveCard.new()
 		box.add_child(card)
 		if i in [1, 2]:
-			card.info = {"day": 9, "money": 18400, "debt": 55000, "bankrupt": i == 2, "rating": 4.2, "jobs": 25, "career": true, "renoma": 430, "plate": "2GUY 1C", "time": 1766700000}
+			card.info = {"day": 9, "money": 18400, "debt": 55000, "bankrupt": i == 2, "rating": 4.2, "jobs": 25, "career": true, "renoma": 430 if i == 2 else 1100, "stamps": 12 * int(i == 1), "plate": "2GUY 1C", "time": 1766700000}
 			card._fill()
 		if i == 3:
 			card._set_choosing(true)
@@ -115,6 +147,26 @@ func _noc() -> void:
 	await _shot("noc", 60)
 	s.queue_free()
 	pc.queue_free()
+
+
+func _komornik() -> void:
+	Company.renoma = 340
+	Company.jobs_done = 21
+	Company.day = 9
+	var s := LoanScreen.new()
+	s.kind = "bankrupt"
+	add_child(s)
+	await _shot("komornik", 60)
+	s.queue_free()
+	await get_tree().process_frame
+
+
+func _pulpit() -> void:
+	var hq: Node3D = await _hq(60)
+	(get_tree().get_first_node_in_group("job_computer") as JobComputer).interact()
+	await _shot("pulpit", 400)
+	hq.queue_free()
+	await get_tree().process_frame
 
 
 func _hq(renoma: int) -> Node3D:
@@ -144,6 +196,25 @@ func _sklep() -> void:
 		cam.look_at(soon.global_transform * Vector3(0, 0.15, 0))
 	cam.make_current()
 	await _shot("sklep", 30)
+	hq.queue_free()
+	await get_tree().process_frame
+
+
+func _biuro() -> void:
+	Company.chronicle = {"houses": {}}
+	for i in TrophyShelf.TROPHIES.size():
+		if not i in [4, 12, 16, 17]:
+			Company.chronicle["houses"][TrophyShelf.TROPHIES[i][0]] = {"jobs": 1, "stars": 5}
+	var hq: Node3D = await _hq(530)
+	var cam := Camera3D.new()
+	hq.add_child(cam)
+	cam.fov = 60.0
+	var shelf: Node3D = hq.find_children("*", "TrophyShelf", true, false)[0]
+	for v: Array in [["biuro_blisko", Vector3(0.0, -0.75, 2.6), Vector3(0, 0.0, 0)], ["biuro_pokoj", Vector3(0.6, -0.8, 5.0), Vector3(0, -0.5, 0)]]:
+		cam.global_position = shelf.global_transform * (v[1] as Vector3)
+		cam.look_at(shelf.global_transform * (v[2] as Vector3))
+		cam.make_current()
+		await _shot(v[0], 20)
 	hq.queue_free()
 	await get_tree().process_frame
 
