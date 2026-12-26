@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/wnetrza/tapeta_adamaszek.jpg" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/wnetrza/tapeta_adamaszek_n.png" id="2"]
+
+[resource]
+resource_name = "adamaszek_zielen"
+albedo_color = Color(0.42, 0.54, 0.38, 1)
+roughness = 0.88
+metallic = 0
+albedo_texture = ExtResource("1")
+normal_enabled = true
+normal_texture = ExtResource("2")
+uv1_scale = Vector3(0.8, 0.8, 1)
+texture_filter = 5

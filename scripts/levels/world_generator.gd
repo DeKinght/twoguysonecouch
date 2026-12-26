@@ -238,6 +238,7 @@ func generate(world_seed: int) -> void:
 		add_child(water)
 	_cover_modules()
 	CityGreens.new(self).build()
+	_edge.build_rim()
 	_flush_batches()
 	add_child(grass)
 	lamps.build()
@@ -1609,6 +1610,7 @@ func _build_house(center: Vector3, d: int, furnished: bool, mods: Array = [], wh
 	house.spawn_items(job if furnished else {"items": job.get("dest_items" + which, [])})
 	if job.get("heist", false):
 		HeistSafe.place(house, job)
+		house.night()
 	if furnished:
 		house.spawn_loot(job)  # lepkie ręce: drobne cenne rzeczy na meblach
 	_limit_house_range(house)
@@ -1737,6 +1739,16 @@ func _flush_buildings() -> void:
 ## Prostokąt miasta (XZ, w układzie generatora) - np. dla rozgrzewki shaderów.
 func city_rect() -> Rect2:
 	return _city_rect()
+
+
+## Wysokość terenu za granicą miasta.
+func edge_y(p: Vector2) -> float:
+	return _edge._surface(p)
+
+
+## Czy za granicą jest w tym miejscu trawa (a nie piasek plaży albo skała).
+func edge_green(p: Vector2) -> bool:
+	return CityGrass.is_grass(_edge._ground_color(p))
 
 
 func _city_rect() -> Rect2:
@@ -2065,7 +2077,7 @@ func _local_box(parent: Node3D, center: Vector3, size: Vector3, material: Materi
 ## Moduły, na których na pewno nie rośnie trawa z CityGrass.
 func _cover_modules() -> void:
 	for m: Vector2i in _type:
-		if (_type[m] == ROAD and not curves.at.has(m)) or _type[m] in [HQ, TARGET]:
+		if _type[m] in [ROAD, HQ, TARGET]:   # moduły łuków też: obok jezdni leżą tam płyty (CityTerrain._module_mesh)
 			grass.cover_module(m)
 	for m: Vector2i in city_targets:
 		grass.cover_module(m)

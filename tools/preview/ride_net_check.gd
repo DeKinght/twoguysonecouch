@@ -52,7 +52,7 @@ func _run() -> void:
 	await _until(func() -> bool: return van.net_seats[0] == 1 and van.net_seats[1] > 1, 5.0)
 	_ok("host za kierownicą, gość obok", van.net_seats[0] == 1 and van.net_seats[1] > 1)
 	if not host:
-		Input.action_press("throw")
+		Input.action_press("lean")
 	await _until(func() -> bool: return van.crew.leaning(1), 3.0)
 	await _sec(0.3)
 	_ok("gość wychylony widoczny u obu", van.crew.leaning(1) and (not host or pal.visible))
@@ -64,7 +64,7 @@ func _run() -> void:
 		_drive(van)
 	await _until(func() -> bool: return absf(van.net_speed) > 9.0, 10.0)
 	if not host:
-		Input.action_release("throw")
+		Input.action_release("lean")
 		me.leave_to_bed = true
 		van.request_exit()
 	await _until(func() -> bool: return van.net_seats[1] == 0, 4.0)

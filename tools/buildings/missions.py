@@ -15,6 +15,9 @@ import fittings as F
 import club as KL
 import gymkit as KG
 import villa as VL
+import splitkit as SP
+import hoard as HO
+import mil as MI
 from geo import Facade, V
 from rek import rek
 from stapl import frame
@@ -392,18 +395,20 @@ def rozwod():
         f.box(-.11, .11, 1.47, 1.49, .11, .114, "black", "d")
         g.decal_on(f, 0, 1.27, .17, .17, cell, 0, .113)
     rozwod_yard(g, z0)
-    rozwod_inside(g, x0, xm, x1, z0, z1, gz0, gz1, y0, y1, c0, c1)
+    extra = rozwod_inside(g, x0, xm, x1, z0, z1, gz0, gz1, y0, y1, c0, c1)
     g.foot = [x0, x1, z0 - .45, z1]
     g.style = "sub"
     g.finish()
     g.write(f"{OUT}/rozwod.glb")
     g.mission = {"mission_title": "Rozwód Ekspresowy", "mission_pay": 1.15,
-                 "mission_text": "Rozwód. Co jest po której stronie taśmy, to jej albo jego, i jedzie pod inny adres.",
+                 "mission_text": "Rozwód. Co jest po której stronie taśmy, to jej albo jego, i jedzie pod inny adres. Mediator podpowie, czyje. Przed domem latają talerze: poproście o rozejm albo biegnijcie między rzutami.",
                  # reszta rzeczy jest jej
                  "his_slots": "Rtv,Telewizor,FotelJego,Regal,KomodaHol,Akwarium,Lodowka,Mikrofala,Krzeslo3,Krzeslo4,NocnaJego,"
                               "KanapaJego,NocnaPuchar,Puchar,Gitara,Biurko,Komputer,FotelBiurowy,KomodaJego,Gramofon,Hantle,"
                               "KartonJego1,KartonJego2,ZdjecieJego,Skrzynia,Rower,Grill,Wozek,Drabina"}
-    g.scene(f"{SCN}/rozwod.tscn", RES + "rozwod.glb", "dom w trakcie rozwodu", (0, 4, 0, 3), 7.9, weight=1.0, dest=False, walk=(-1.0, 1.0, -5.6, pz))
+    g.scene(f"{SCN}/rozwod.tscn", RES + "rozwod.glb", "dom w trakcie rozwodu", (0, 4, 0, 3), 7.9, weight=1.0, dest=False, walk=(-1.0, 1.0, -5.6, pz), extra=extra,
+            scripts={k: f"res://scripts/houses/{v}.gd" for k, v in (("guest", "house_guest"), ("mediator", "mediator"), ("head", "turning_head"), ("voodoo", "voodoo_doll"), ("fight", "plate_fight"))}
+            | {k: f"{RES}zab_{v}.glb" for k, v in (("tabl_jej", "tabl_jej"), ("tabl_jego", "tabl_jego"), ("mlotek", "mlotek_sad"), ("talerz", "talerz"), ("laleczka", "laleczka"), ("psiak", "psiak_glowa"))})
 
 
 def rozwod_yard(g, z0):
@@ -572,7 +577,6 @@ def rozwod_inside(g, x0, xm, x1, z0, z1, gz0, gz1, y0, y1, c0, c1):
     d("z", 1.12, 1, -2.2, y0 + 1.35, .34, .34, 14, -.05)
     d("x", H1, -1, 3.2, y0 + 1.30, .30, .30, 15, .04)
     d("x", X1, -1, 2.72, y0 + .55, .85, .85, 12)
-    d("x", H1, -1, -2.2, y1 + 1.05, .85, .85, 9)
     d("z", 1.0, -1, -5.3, y1 + 1.3, .30, .30, 2, .06)
     g.ghost("z", 1.0, -1, -3.8, y1 + 1.15, 1.1, .7)
     d("x", X0, 1, 3.65, y1 + 1.05, .85, .85, 8)
@@ -580,6 +584,34 @@ def rozwod_inside(g, x0, xm, x1, z0, z1, gz0, gz1, y0, y1, c0, c1):
     d("x", H0, 1, 3.3, y1 + 1.1, .55, .55, 10, .03)
     d("x", x1 - T, -1, -1.3, gy + 1.3, .8, .8, 8)
     d("x", H0, 1, -.95, y1 + 1.4, .24, .24, 2, .05); d("x", H0, 1, 2.75, y1 + 1.4, .24, .24, 3, -.05)
+    # mediator na taśmie, pies po środku, tort na pół, ołtarzyk voodoo, motocykl w połowie różowy (splitkit.py)
+    B = lambda ax, c, sd, a, v, w, cell, t=0.0, dd=.010: g.decal(ax, c, sd, a, v, w, w, cell, t, dd, "rozwod2"); out = []; ux = -2.45; U = frame((ux, y0, zt), 90)
+    with rek(g, "roz_mediator") as q:
+        SP.umpire(q, U, 1)
+    g.boxes.append(("Mediator", ux - .42, ux + .42, y0, y0 + 1.15, zt - .36, zt + .36)); out += [node("MediatorPostac", "Node3D", 71680010, "guest", ux + .02, y0 + 1.19, zt, -90, 'kinds = PackedInt32Array(9)\nclips = PackedStringArray("Idle_3", "Listening_Gesture", "Talk_with_Hands_Open")\nsit = true\nkey = 2\n'),
+            node("Mediator", "Area3D", 71680011, "mediator", ux + .02, y0 + 1.19, zt, -90, 'her = ExtResource("tabl_jej")\nhis = ExtResource("tabl_jego")\ngavel = ExtResource("mlotek")\n')]
+    fu = Facade(g, U(0, 0, .335), V(1, 0, 0), 1, 0, 1, "white"); g.decal_on(fu, 0, .30, .46, .46, 2, 0, .0, "rozwod2")
+    px, D_ = -3.12, frame((-3.12, y0, zt), 90)
+    with rek(g, "roz_pies") as q:
+        SP.dog_bed(q, D_, 1); SP.pup_body(q, frame(D_(0, .075, 0), 90), 1)
+    g.boxes.append(("Pies", px - .32, px + .30, y0, y0 + .42, zt - .22, zt + .30)); out.append(node("Ugoda", "Area3D", 71680012, "head", *D_(0, .395, .06), 90, head_of("psiak", None, "Pogłaszcz Ugodę", ["Ugoda liznęła rękę. Neutralnie.", "Pies ma na imię Ugoda. Jedyna, jaką zawarli.", "Od poniedziałku do środy szczeka po jej myśli.", "Obie smycze napięte. Ogon też głosuje.", "Pies prosi o azyl na waszej pace."], 'sound = "ambient/dog_a"\npitch = 1.5\nbox = Vector3(0.44, 0.52, 0.44)\nbox_at = Vector3(0, -0.02, 0.02)\nidle = Vector2(0.5, 0.05)\n')))
+    with rek(g, "roz_tort") as q:
+        SP.cake(q, -2.42, 1.54, y0)
+    g.toy("tort", -2.42, y0 + .95, 1.54, 0, (.62, .62, .62)); B("z", 1.12, 1, -2.02, y0 + 1.42, .52, 6, -.03)
+    vz = -2.58
+    with rek(g, "roz_voodoo", shadow=False) as q:
+        SP.voodoo(q, Facade(q, V(H1, y1, vz), V(-1, 0, 0), 1, 0, 3, "white"))
+    out.append(node("Laleczka", "Area3D", 71680013, "voodoo", H1 - .125, y1 + 1.135, vz, -90, 'doll = ExtResource("laleczka")\n')); B("x", H1, -1, vz + .56, y1 + 1.30, .44, 4, .04)
+    M_ = frame((5.0, gy, .30), 180)
+    with rek(g, "roz_motor") as q:
+        SP.moto(q, M_)
+    g.toy("motor", 5.0, gy + .85, .35, 90, (1.50, .62, .60)); B("x", x1 - T, -1, .30, gy + 1.55, .80, 5, .02)
+    B("z", Z0, 1, -5.72, y0 + 1.42, .58, 0, -.03); B("x", X0, 1, .72, y0 + 1.62, .50, 1, .04); B("x", H0, 1, -2.72, y0 + 1.72, .56, 8, .02)
+    B("x", H0, 1, 1.78, y0 + 1.36, .50, 9, -.03); B("x", H1, -1, 2.72, y1 + 1.30, .54, 14, .03); B("z", 1.0, -1, -5.45, y1 + 1.36, .54, 15, -.03); B("x", H0, 1, .10, y1 + 1.32, .50, 12, .03); B("z", 2.48, 1, .30, y0 + 1.42, .46, 7, -.02)
+    ya = z0 - .72; hx, mx_ = -2.95, 2.55                                    # ona i on przed domem, talerze latają przez ganek (dalej od domu stoi już płot działki)
+    out += [node("Ona", "Node3D", 71680014, "guest", hx, 0, ya, -90, 'kinds = PackedInt32Array(5)\nclips = PackedStringArray("Talk_Passionately", "Angry_Stomp", "Stand_Talking_Angry", "Talk_with_Left_Hand_on_Hip")\nhold = 2.6\nkey = 1\n'),
+            node("On", "Node3D", 71680015, "guest", mx_, 0, ya, 90, 'kinds = PackedInt32Array(3)\nclips = PackedStringArray("Stand_Talking_Angry", "Talk_Passionately", "Angry_Stomp")\nhold = 2.8\nkey = 4\n'),
+            node("Klotnia", "Node3D", 71680016, "fight", 0, 0, 0, 0, f'plate = ExtResource("talerz")\nthrower = PackedVector3Array({hx}, 0, {ya:g}, {mx_}, 0, {ya:g})\n')]
     # włączniki i gniazdka
     for a in (("x", H0, 1, -2.2 + .0, y0, 2), ("x", H1, -1, zt - 1.15, y0), ("x", H1, -1, zt + 1.15, y0), ("x", H1, -1, 2.45, y0), ("x", H0, 1, -.85, y1), ("x", H1, -1, .55, y1), ("x", H1, -1, 1.4, y1), ("x", .92, -1, -1.85, y1)):
         g.switch(*a[:4], a[4], *(a[5:] or (1,)))
@@ -654,6 +686,7 @@ def rozwod_inside(g, x0, xm, x1, z0, z1, gz0, gz1, y0, y1, c0, c1):
     q("Drabina", "drabina", 3.80, gy, 2.00, 90)
     # strefa dostawy
     g.zones = [(X0, X1, .1, 5.4, Z0, Z1), (xm, x1 - T, 0, 2.5, gz0 + T, gz1 - T)]
+    return out
 
 
 # --- wspólne dla domów parterowych ---------------------------------------------------------------
@@ -714,6 +747,9 @@ def stack(g, name, items, x, z, y, yaw=0.0, r=None):
         prev = k
 
 
+JUNK = ("but", "mis", "gar", "rolka", "klebek")
+
+
 # --- Babcia Nie Wyrzuca ------------------------------------------------------------------------
 def babcia():
     """Niski dom z desek po dziadku: przez środek korytarz od drzwi do drzwi, po bokach pokoje, wszystko zastawione.
@@ -771,14 +807,16 @@ def babcia():
     g.dish((-2.0, 3.9, z0 + .1), (.2, .5, -.9))
     # graty już się nie mieszczą w domu
     junk(g, z0, y, pz)
-    babcia_inside(g, x0, x1, z0, z1, y, c)
+    extra = babcia_inside(g, x0, x1, z0, z1, y, c)
     g.foot = [x0, x1, z0 - .5, z1]
     g.style = "sub"
     g.finish()
     g.write(f"{OUT}/babcia.glb")
     g.mission = {"mission_title": "Babcia Nie Wyrzuca", "mission_time": 1.35, "mission_pay": 1.25,
-                 "mission_text": "Czterdzieści lat zbierania w jednym domu. Najpierw trzeba się przekopać do mebli, a stosy lubią się przewracać."}
-    g.scene(f"{SCN}/babcia.tscn", RES + "babcia.glb", "dom babci zbieraczki", (6, 3, 3, 9), 6.4, weight=1.0, walk=(-.7, .7, -5.6, pz - .3))
+                 "mission_text": "Czterdzieści lat zbierania w jednym domu. Stosy się walą, szafa w korytarzu czeka na ofiarę, a babcia karmi pierogami na siłę (dosłownie: +siła). Policzcie jej siedem kotów, to dorzuci premię."}
+    g.scene(f"{SCN}/babcia.tscn", RES + "babcia.glb", "dom babci zbieraczki", (6, 3, 3, 9), 6.4, weight=1.0, walk=(-.7, .7, -5.6, pz - .3), extra=extra,
+            scripts={k: f"res://scripts/houses/{v}.gd" for k, v in (("granny", "granny_chair"), ("avalanche", "avalanche_closet"), ("cats", "cat_hunt"))}
+            | {k: f"res://assets/models/zlecenia/zab_{v}.glb" for k, v in [("bujak", "bujak"), ("skrzydlo", "szafa_drzwi")] + [(f"k_{q}", f"klamot_{q}") for q in JUNK] + [(f"kot_{q}", f"kot_{q}") for q in "abcd"]})
 
 
 def junk(g, z0, y, pz):
@@ -833,27 +871,40 @@ def babcia_inside(g, x0, x1, z0, z1, y, c):
     # kuchnia
     kitchen(g, X0, Z1, y, [("szafka", .6), ("zlew", .8), ("szuflady", .5), ("plyta", .6), ("luka", .7)], front="@front_kremowy", splash="@plytki_wzor", win=(-4.95, -3.65, 1.42 - .04))
     upper(g, X0, X0 + 1.1, Z1, y + 1.45, "@front_kremowy")
-    # piec kaflowy w salonie, w rogu przy kuchni
-    f = Fac(g, V(-1.55, 0, -.32), V(0, 0, -1))
-    F.rb(f, -.44, .44, y, y + .12, -.60, .03, "@drewno_mahon", .01)
-    F.rb(f, -.42, .42, y + .12, y + 1.95, -.60, 0, "@bl_mieta", .012)
-    F.rb(f, -.47, .47, y + 1.95, y + 2.05, -.60, .05, "@bl_mieta", .02)
-    F.rb(f, -.40, .40, y + 2.05, y + 2.14, -.55, .0, "@bl_mieta", .02)
-    for i in range(3):
-        for j in range(6):
-            if not (i == 1 and j < 2):
-                u, v = -.27 + i * .27, y + .28 + j * .30
-                F.rb(f, u - .125, u + .125, v - .135, v + .135, 0, .010, "@bl_mieta", .009)
-    F.rb(f, -.12, .12, y + .20, y + .62, 0, .03, "@czarny", .006)
-    for v in (.27, .47):
-        F.rb(f, -.095, .095, y + v - .045, y + v + .10, .03, .045, "@stal", .006)
-        F.lathe(g, f.P(.065, y + v + .03, .045), f.n, [(.012, 0), (.012, .02), (0, .022)], "@zloto", 10)
+    # klamoty babci (hoard.py): piec kaflowy, bujany fotel z koszem, szalik przez pół domu, szafa-lawina, gar pierogów, wanna wełny
+    with rek(g, "bab_piec") as q:
+        HO.tile_stove(q, frame((-1.55, y, .29), 180))
     g.boxes.append(("Piec", -1.99, -1.11, y, y + 2.1, -.35, .30))
+    gx, gz = -1.68, -2.66
+    with rek(g, "bab_kosz") as q:
+        HO.basket(q, frame((-1.24, y, -2.94), 20))
+    g.boxes += [("Kosz", -1.44, -1.05, y, y + .30, -3.14, -2.75), ("Bujak", gx - .34, gx + .34, y, y + 1.0, gz - .36, gz + .36)]
+    with rek(g, "bab_szalik", shadow=False) as q:
+        HO.scarf(q, [(gx - .26, y + .50, gz + .30), (gx - .30, y + .30, gz + .44), (gx - .34, y + .012, gz + .62), (-1.75, y + .012, -1.72), (-1.25, y + .014, -1.42), (-.80, y + .014, -1.70), (-.18, y + .014, -1.78), (.10, y + .014, -2.20), (.02, y + .020, -2.80), (.10, y + .020, -3.30), (.06, y + .020, z0 - .10), (-.10, y + .012, z0 - .60), (.14, y + .012, z0 - 1.10), (.10, y + .006, z0 - 1.42)])
+    cz = -.50
+    with rek(g, "bab_szafa") as q:
+        HO.closet(q, frame((a, y, cz), -90))
+    g.boxes.append(("SzafaLawina", a - .46, a, y, y + 2.05, cz - .50, cz + .50))
+    with rek(g, "bab_kuchnia") as q:
+        HO.stove_top(q, frame((-3.92, y + .90, Z1 - .32), 180))
+    with rek(g, "bab_reklamowki") as q:
+        HO.bag_of_bags(q, Facade(q, V(-b, y, 3.08), V(-1, 0, 0), 1, 0, 3, "white"))
+    with rek(g, "bab_wanna") as q:
+        HO.wool_tub(q, 1.97, .37, y)
+    g.toy("garnek", -3.92, y + 1.08, Z1 - .36, 180, (.62, .44, .50)); g.toy("reklamowki", -b - .17, y + 1.30, 3.08, -90, (.52, .72, .40))
+    B = lambda ax, c_, sd, a_, v, w, cell, t=0.0: g.decal(ax, c_, sd, a_, y + v - w / 2, w, w, cell, t, .010, "babcia2")
+    B("x", -a, 1, -2.86, 1.62, .54, 0, -.02); B("x", a, -1, .30, 1.52, .46, 1, .03); B("z", -.30, -1, 1.60, 1.55, .54, 2, -.03); B("x", a, -1, 1.45, 1.58, .52, 3, .02); B("x", -b, -1, 3.08, 2.06, .46, 4, -.02); B("x", X0, 1, 1.02, 1.55, .54, 5, .03)
+    B("z", Z0, 1, -1.46, 1.95, .54, 6, -.03); B("x", -a, 1, -.42, 1.52, .54, 7, .02); B("z", -.18, 1, 5.66, 1.66, .56, 8, -.03); B("z", .42, 1, -2.95, 1.52, .56, 9, .03); B("z", .42, 1, -4.50, 1.62, .54, 10, -.02); B("x", -a, 1, 3.10, 1.60, .54, 11, .03)
+    B("z", .30, -1, -3.05, 1.50, .52, 12, -.03); B("x", 3.02, 1, 1.25, 1.55, .52, 13, .02); B("x", -b, -1, 1.02, 1.62, .50, 14, -.03); g.decal("z", z0, -1, 1.16, y + 1.32, .60, .60, 15, .02, .012, "babcia2")
+    cats = [(-1.55, y + 2.10, -.12, 180), (1.70, y + .66, .37, 20), (X0 + .62, y + 2.07, Z1 - .18, 180), (-3.72, y, 1.78, 200), (-3.62, .565, z0 - .60, 180), (5.62, y, 3.10, 230), (2.98, y, -3.02, -30)]
+    P3 = lambda rows: "PackedVector3Array(" + ", ".join(f"{q:g}" for r_ in rows for q in r_[:3]) + ")"
+    out = [node("BabciaFotel", "Area3D", 71690010, "granny", gx, y, gz, -38, 'chair = ExtResource("bujak")\n'),
+           node("SzafaLawina", "Area3D", 71690011, "avalanche", a, y, cz, -90, 'door = ExtResource("skrzydlo")\njunk = Array[PackedScene]([' + ", ".join(f'ExtResource("k_{q}")' for q in JUNK) + "])\n"),
+           node("Koty", "Node3D", 71690012, "cats", 0, 0, 0, 0, 'models = Array[PackedScene]([' + ", ".join(f'ExtResource("kot_{q}")' for q in "cdcabad") + f"])\nspots = {P3(cats)}\nyaws = PackedFloat32Array({', '.join(f'{r_[3]:g}' for r_ in cats)})\n")]
     # łazienka
     toilet(g, "Sedes", 1.45, y, Z1 - .37, 180)
     g.prop("Umywalka", "res://nowe_assety/sink_pedestal.glb", 2.90 - .27, y, 2.55, 270, .95)
     mirror(g, "x", 2.90, -1, 2.55, y + 1.62, .42, .55)
-    tub(g, 1.14, 2.84, -.12, .62, y)
     for q in (("z", Z0, 1, -4.6, y, 1.0), ("z", Z0, 1, 2.55, y, .9), ("x", X1, -1, -1.42, y, .9), ("z", Z1, -1, 4.6, y, 1.0), ("x", X0, 1, 2.15, y, .9)):
         g.radiator(*q)
     g.light("LampaKorytarz", 0, c, -1.2, 1.1, 5.0, style="zarowka")
@@ -864,8 +915,8 @@ def babcia_inside(g, x0, x1, z0, z1, y, c):
     g.light("LampaGraciarnia", 4.6, c, 1.8, 1.0, 5.0, style="zarowka")
     g.light("LampaLazienka", 1.95, c, 1.8, 1.0, 3.6)
     d = g.decal
-    d("x", -a, 1, .2, y + 1.35, .5, .5, 10, .03); d("x", a, -1, .55, y + 1.25, .5, .5, 6)
-    d("x", -a, 1, .85, y + 1.45, .34, .34, 13); d("x", a, -1, -.75, y + 1.40, .30, .30, 7, -.05)
+    d("x", -a, 1, .2, y + 1.35, .5, .5, 10, .03); d("x", a, -1, .92, y + 1.45, .42, .42, 6)
+    d("x", -a, 1, .85, y + 1.45, .34, .34, 13)
     g.ghost("z", .30, -1, -4.4, y + 1.35, .7, .5); g.ghost("z", -.30, -1, 2.6, y + 1.3, .5, .65)
     for q in (("x", -a, 1, -2.75, y), ("x", -b, -1, -2.75, y), ("x", b, 1, -1.05, y), ("x", b, 1, 1.75, y), ("x", -b, -1, 1.45, y), ("z", -.18, 1, 4.0, y)):
         g.switch(*q)
@@ -903,15 +954,16 @@ def babcia_inside(g, x0, x1, z0, z1, y, c):
     # stosy: korytarz jest zawalony, w pokojach zostały ścieżki
     gz, sl, bx, bo, wa = ("m_gazety", "gazety"), ("m_sloiki", "sloiki"), ("pudlo", "box_taped"), ("pudlo", "tote_yellow"), ("m_walizka", "walizka")
     kr, mp = ("m_krasnal", "krasnal"), ("m_maszyna_pisania", "maszyna_do_pisania")
-    S = [(-.62, -.30, 90, [bx, bx, gz, bo]), (.60, -.45, 90, [gz, gz, gz, gz]), (.12, .15, 0, [bx, gz, bx, gz]), (-.55, .75, 90, [gz, gz, bx, gz]),
+    S = [(-.62, -.30, 90, [bx, bx, gz, bo]), (5.72, -1.22, 0, [gz, gz, gz, gz]), (.12, .15, 0, [bx, gz, bx, gz]), (-.55, .75, 90, [gz, gz, bx, gz]),
          (.62, .95, 90, [bx, bx, bx]), (.05, 1.15, 0, [gz, gz, gz]), (.62, 1.60, 90, [sl, sl, bx]), (-.62, 3.35, 90, [gz, gz, gz, mp]),
-         (-5.85, -.55 + .0, 90, [gz, gz, gz, kr]), (-2.70, -2.98, 0, [bx, gz, bx]), (-2.05, -2.98, 0, [gz, gz, gz, gz]), (-2.75, -1.10, 20, [bx, gz]),
+         (-5.85, -.55 + .0, 90, [gz, gz, gz, kr]), (-2.70, -2.98, 0, [bx, gz, bx]), (-2.72, -2.52, 0, [gz, gz, gz, gz]), (-2.75, -1.10, 20, [bx, gz]),
          (-5.75, .82, 0, [sl, sl, sl]), (-5.15, .82, 0, [gz, gz, bx, gz]), (-1.40, .80, 0, [bx, bx, gz]), (-1.38, 3.45, 90, [sl, sl]), (-1.95, .78, 0, [gz, gz, gz]),
          (5.75, -.62, 0, [bx, gz, bx, gz]), (5.0, -3.0, 0, [gz, gz, gz]), (4.0, -3.02, 0, [bx, bx]), (5.25, 2.55, 0, [bx, bx, gz]), (4.55, 2.72, 0, [gz, gz, gz, kr]), (5.70, 2.05, 0, [sl, sl]), (5.72, .22, 0, [bx, gz])]
     for i, (x, z, w, it) in enumerate(S):
         stack(g, f"Stos{chr(65 + i)}", it, x, z, y, w)
-    q("Dywan", "dywan", 1.9, y, 1.35, 90)
+    q("Dywan", "dywan", 2.0, y, 1.86, 90)
     g.zones = [(X0, X1, y - .1, c, Z0, Z1)]
+    return out
 
 
 def tub(g, x0, x1, z0, z1, y):
@@ -965,14 +1017,17 @@ def tesciowa():
     g.boxes.append(("Taras", -4.3, .2, 0, .12, z1, z1 + .85)); door_ramp(g, -2.05, z1 + .85, 4.5, .12, 1, mat=False)
     n.pipe(-n.w / 2 + .15, .1, h - .1, neck=.5); n.pipe(n.w / 2 - .15, .1, h - .1, neck=.5)
     g.chimney(-2.0, 1.2, h + 1.2, h + 3.0, .8)
-    tesciowa_inside(g, x0, x1, z0, z1, y, c)
+    extra = tesciowa_inside(g, x0, x1, z0, z1, y, c)
     g.foot = [x0, x1, z0 - .5, z1]
     g.style = "sub"
     g.finish()
     g.write(f"{OUT}/tesciowa.glb")
     g.mission = {"mission_title": "Teściowa Wraca o 18", "mission_time": .6, "mission_pay": 1.3,
-                 "mission_text": "Teściowa wraca o 18 i ma nie zauważyć, że cokolwiek stąd wyjechało. Mało czasu i żadnych śladów na podłodze."}
-    g.scene(f"{SCN}/tesciowa.tscn", RES + "tesciowa.glb", "domek teściowej", (2, 0, 1, 4), 5.4, weight=1.0, walk=(-1.1, .9, -5.6, pz - .3))
+                 "mission_text": "Zegar w holu nie kłamie: o 18 wraca teściowa. Wycierajcie buty (albo filcowe kapcie), odbierajcie jej telefony, zanim nabierze podejrzeń, i nie patrzcie na portret. Zbliża się."}
+    g.scene(f"{SCN}/tesciowa.tscn", RES + "tesciowa.glb", "domek teściowej", (2, 0, 1, 4), 5.4, weight=1.0, walk=(-1.1, .9, -5.6, pz - .3), extra=extra,
+            scripts={k: f"res://scripts/houses/{v}.gd" for k, v in (("doom", "doom_clock"), ("phone", "phone_panic"), ("mud", "muddy_floor"), ("portrait", "mood_portrait"), ("head", "turning_head"), ("lump", "rug_lump"), ("guest", "house_guest"))}
+            | {k: f"res://assets/models/zlecenia/zab_{v}.glb" for k, v in (("wsk_min", "wsk_min"), ("wsk_godz", "wsk_godz"), ("aparat", "telefon"), ("sluchawka", "sluchawka"), ("slad", "slad"), ("mop", "mop"), ("kotek", "kot_porcelana"), ("dywanik", "dywanik"))}
+            | {"atlas": "res://assets/textures/wnetrza/tesciowa2.png"})
 
 
 def tesciowa_inside(g, x0, x1, z0, z1, y, c):
@@ -1007,14 +1062,50 @@ def tesciowa_inside(g, x0, x1, z0, z1, y, c):
     g.light("LampaHol", .05, c, -1.3, 1.2, 4.5); g.light("LampaHol2", .05, c, 1.2, 1.0, 4.0)
     g.light("LampaLazienka", 0, c, 3.2, 1.0, 3.2); g.light("LampaSypialnia", 3.6, c, -1.5, 1.4, 5.5, style="wisz")
     g.light("LampaGoscinny", 3.6, c, 2.2, 1.4, 5.5)
-    g.decal("x", H0, 1, .35, y + 1.40, .34, .34, 13); g.decal("x", H1, -1, .10, y + 1.40, .30, .30, 7, .04)
-    g.decal("x", a, -1, 2.75, y + 1.30, .32, .32, 6)
+    g.decal("x", H0, 1, .35, y + 1.40, .34, .34, 13)
     for q in (("x", H0, 1, -2.95, y), ("x", a, -1, -.70, y), ("x", a, -1, 1.15, y), ("x", b, 1, -.90, y), ("x", b, 1, .72, y), ("z", 2.36, -1, .75, y)):
         g.switch(*q)
     for q in (("x", X0, 1, .3, y), ("z", M - .06, -1, -5.2, y), ("z", .30, -1, 4.8, y), ("z", .42, 1, 4.8, y), ("x", H1, -1, .4, y)):
         g.socket(*q)
     for q in (("z", Z0, 1, -3.5, y + 2.30, 3.0), ("z", Z0, 1, 3.6, y + 2.30, 2.4), ("x", X1, -1, -1.65, y + 2.24, 2.0), ("x", X1, -1, 2.55, y + 2.24, 2.0), ("x", X0, 1, -1.15, y + 2.24, 2.1)):
         curtain_rod(g, *q)
+    # nadzór (mil.py): zegar do 18:00 z telefonem pod spodem, portrety, porcelanowe koty, kapcie i mop przy drzwiach, dywanik, kotlety na kredensie
+    B = lambda ax, c_, sd, a_, v, w, cell, t=0.0: g.decal(ax, c_, sd, a_, y + v - w / 2, w, w, cell, t, .010, "tesciowa2"); out = []; res = lambda k: f'ExtResource("{k}")'
+    zc, cy = -.02, y + 1.68
+    with rek(g, "tes_zegar") as q:
+        MI.doom_frame(q, frame((H1, cy, zc), -90))
+    g.decal("x", H1, -1, zc, cy - .45, .90, .90, 0, 0, .036, "tesciowa2")
+    out.append(node("ZegarZaglady", "Node3D", 71700010, "doom", H1 - .050, cy, zc, -90, f'minute = {res("wsk_min")}\nhour = {res("wsk_godz")}\nboss_at = Vector3(0.1, {y:g}, -2.35)\n'))
+    with rek(g, "tes_telefon") as q:
+        MI.phone_table(q, frame((H1 - .245, y, zc), -90))
+    g.boxes.append(("StolikTelefon", H1 - .47, H1, y, y + .72, zc - .28, zc + .28)); out.append(node("Telefon", "Area3D", 71700011, "phone", H1 - .245, y + .724, zc + .02, -90, f'base = {res("aparat")}\nhandset = {res("sluchawka")}\n'))
+    with rek(g, "tes_kapcie") as q:
+        MI.slippers_box(q, frame((H1 - .20, y, -2.50), -90)); MI.bucket(q, frame((H0 + .20, y, -2.90), 90))
+    g.boxes += [("KoszKapci", H1 - .39, H1 - .01, y, y + .34, -2.81, -2.19), ("Wiadro", H0 + .04, H0 + .37, y, y + .30, -3.06, -2.74)]
+    out.append(node("Slady", "Node3D", 71700012, "mud", 0, 0, 0, 0, f'ground = {y:g}\nmats = PackedVector3Array(0.05, {y:g}, -2.75, -1.9, {y:g}, 3.4)\nprint_mesh = {res("slad")}\nmop = {res("mop")}\nbasket_at = Vector3({H1 - .20:g}, {y:g}, -2.5)\nbucket_at = Vector3({H0 + .20:g}, {y:g}, -2.9)\nsign_at = Vector3({H0 + .024:g}, {y + 1.56:g}, -0.6)\nsign_yaw = 90.0\n'))
+    B("x", H0, 1, -.60, 1.56, .60, 9)
+    for nm, uid, (px_, py_, pz_), yaw, size in (("PortretHol", 71700013, (-.74, y + 1.66, 2.36), 180, .54), ("PortretSalon", 71700014, (a, y + 1.66, -.20), -90, .86)):
+        Q = frame((px_, py_, pz_), yaw); k = size / 2
+        with rek(g, "tes_" + nm.lower()) as q:
+            MI.gilt(q, Q, k)
+        out.append(node(nm, "Node3D", uid, "portrait", *Q(0, 0, .034), yaw, f'atlas = {res("atlas")}\nsize = {size:g}\n'))
+    fs = Facade(g, V(3.55, y + 1.55, .42), V(0, 0, 1), 1, 0, 3, "white"); n_ = 5; w_ = 2.05
+    with rek(g, "tes_polka") as q:
+        f_ = Facade(q, V(3.55, y + 1.55, .42), V(0, 0, 1), 1, 0, 3, "white"); MI.shelf_cats(q, f_, n_, w_)
+        for i in range(n_):
+            MI.china_cat(q, frame(f_.P(-w_ / 2 + w_ * (i + .5) / n_, .004, .135), 0, .80))
+    cats = (("Lukrecja", ["Porcelana skręciła szyję. Cicho. Za cicho.", "Mrugnęła. Dioda, nie kot. Chyba."]), ("Pani Major", ["Nagrywa od 1987. Nie skończyła się taśma.", "„Miau” - powiedział głośnik. Głosem teściowej."]), ("Cukiernica", ["Pod spodem naklejka: „nie dotykać, zięć”.", "Kot zanotował numer waszej rejestracji."]), ("Lord Filiżanka", ["Patrzy na kanapę. Wie, ile na niej siedziała.", "Wydał z siebie dźwięk zoomu."]), ("Ta z Pęknięciem", ["Pęknięcie: 1994, zięć, piłka. Nie zapomniano.", "Uśmiecha się. Gorzej, niż gdyby nie."]))
+    for i, (nm, say) in enumerate(cats):
+        o = fs.P(-w_ / 2 + w_ * (i + .5) / n_, .004 + .238 * .80, .135 + .058 * .80); out.append(node("Kot" + str(i + 1), "Area3D", 71700020 + i, "head", *o, 0, head_of("kotek", None, f"Popatrz w oczy: {nm}", say, 'sound = "ui/komp_bip"\npitch = 1.3\nbox = Vector3(0.32, 0.46, 0.30)\nbox_at = Vector3(0, -0.06, 0)\nnear = 5.5\nidle = Vector2(0.02, 0.0)\n')))
+    g.boxes.append(("PolkaKotow", 3.55 - w_ / 2, 3.55 + w_ / 2, y + 1.49, y + 1.90, .42, .69))
+    lx, lz = -1.93, -.30; out.append(node("Dywanik", "Area3D", 71700015, "lump", lx, y + .004, lz, 0, f'rug = {res("dywanik")}\n'))
+    kz = 2.60; K_ = frame((X0, y, kz), 90)
+    with rek(g, "tes_kotlety") as q:
+        MI.sideboard(q, K_); MI.cutlets(q, frame(K_(-.20, .866, .22), 90))
+    g.boxes.append(("Kredens", X0, X0 + .46, y, y + .86, kz - .70, kz + .70)); g.toy("kotlet", X0 + .24, y + 1.02, kz, 90, (1.2, .34, .44))
+    out.append(node("Ziec", "Node3D", 71700016, "guest", -2.02, y, -2.72, 12, 'kinds = PackedInt32Array(4)\nclips = PackedStringArray("Idle_3", "Phone_Conversation", "Listening_Gesture", "Talk_with_Hands_Open")\nkey = 3\n')); g.toy("ziec", -2.02, y + 1.0, -2.72, 180, (.55, 1.7, .5))
+    B("x", H0, 1, -2.86, 1.62, .52, 4, -.03); B("x", H1, -1, -2.50, 1.55, .56, 5, .02); B("z", .42, 1, 3.55, 2.24, .54, 6, -.02); B("x", H0, 1, 1.03, 1.60, .46, 7, .03); B("x", b, 1, 2.20, 1.55, .54, 8, -.03); B("x", H1, -1, -.76, 1.50, .44, 10, .03)
+    B("x", X0, 1, 3.16, 1.62, .50, 11, .02); B("z", 2.36, -1, .87, 1.72, .46, 12, -.02); B("x", a, -1, -.20, .86, .50, 13, .02); B("x", a, -1, 2.78, 1.52, .54, 14, -.03); B("x", b, 1, -2.72, 1.72, .54, 15, .02)
     q = g.slot
     q("Kanapa", "m_kanapa", -3.5, y, Z0 + .60, 0)
     q("Stolik", "m_stolik_kawowy", -3.5, y, -1.45, 0)
@@ -1025,7 +1116,7 @@ def tesciowa_inside(g, x0, x1, z0, z1, y, c):
     q("Zegar", "m_zegar", -1.57, y, Z0 + .20, 0)
     q("KomodaHol", "m_komoda", H0 + .26, y, .30, 90)
     q("Akwarium", "m_akwarium", H0 + .26, y, .30, 90, "KomodaHol")
-    q("Lustro", "m_lustro", H1 - .30, y, .05, 270)
+    q("Lustro", "m_lustro", H1 + P + .30, y, -.52, 90)
     q("Parasole", "m_parasole", H1 - .22, y, Z0 + .22)
     q("Stol", "m_stol", -3.55, y, 2.15, 0)
     q("Wazon", "m_wazon", -3.55, y, 2.15, 0, "Stol")
@@ -1053,6 +1144,7 @@ def tesciowa_inside(g, x0, x1, z0, z1, y, c):
     q("Grill", "m_grill", -3.6, .12, z1 + .42, 180)
     q("Krasnal", "m_krasnal", -.25, .12, z1 + .45, 180)
     g.zones = [(X0, X1, y - .1, c, Z0, Z1), (-4.3, .2, .05, 2.2, z1, z1 + .85)]
+    return out
 
 
 def willa():
@@ -1137,6 +1229,12 @@ def turn(deg):
 
 def node(name, kind, uid, key, x, y, z, deg=0.0, more=""):
     return f'[node name="{name}" type="{kind}" parent="Shell" unique_id={uid}]\ntransform = Transform3D({turn(deg)}, {x:g}, {y:g}, {z:g})\nscript = ExtResource("{key}")\n{more}'
+
+
+def head_of(model, jaw, text, say, more=""):
+    """Pola węzła TurningHead: głowa, żuchwa (albo None), podpis i kwestie; `more` = dalsze linie."""
+    import json
+    return f'head = ExtResource("{model}")\n' + (f'jaw = ExtResource("{jaw}")\n' if jaw else "") + f'text = "{text}"\nsay = PackedStringArray({", ".join(json.dumps(q, ensure_ascii=False) for q in say)})\n' + more
 
 
 def board_on(g, f, u, v, w, cell, t=0.0, d=.008):

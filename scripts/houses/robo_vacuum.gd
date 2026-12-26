@@ -69,14 +69,21 @@ func _physics_process(delta: float) -> void:
 	if _check <= 0.0:
 		_check = 0.08
 		if _blocked():
+			_check = 0.0                         # po obrocie sprawdza drogę, zanim ruszy
 			_turn = randf_range(1.2, 2.9) * (1.0 if randf() < 0.5 else -1.0)
+			if _outside(position + transform.basis.z * FEEL):
+				var back: Vector3 = _home - position
+				_turn = wrapf(atan2(back.x, back.z) + randf_range(-1.0, 1.0) - rotation.y, -PI, PI)
 			return
 	position += transform.basis.z * SPEED * delta
 
 
+func _outside(at: Vector3) -> bool:
+	return absf(at.x - _home.x) > area.x or absf(at.z - _home.z) > area.y
+
+
 func _blocked() -> bool:
-	var ahead: Vector3 = position + transform.basis.z * FEEL
-	if absf(ahead.x - _home.x) > area.x or absf(ahead.z - _home.z) > area.y:
+	if _outside(position + transform.basis.z * FEEL):
 		return true
 	var up := Vector3.UP * 0.07
 	for side: float in [-0.14, 0.0, 0.14]:

@@ -52,11 +52,11 @@ func _rebuild() -> void:
 		_merge_shadow(visual)
 
 
-static var _shadow_meshes: Dictionary = {}   ## plik modelu -> sklejona siatka do cieni
+static var _shadow_meshes: Dictionary = {}   ## plik modelu -> siatki samych cieni (kawałki domu)
 
 
-## Skorupa domu to kilkadziesiąt powierzchni, a lampa rysuje swoją mapę cieni na 6 stron. Do cieni wystarczy jedna sklejona
-## bryła bez materiałów; siatki, które widać, cieni już nie rzucają.
+## Skorupa domu to kilkadziesiąt powierzchni, a lampa rysuje swoją mapę cieni na 6 stron. Do cieni wystarczy sklejona
+## i uproszczona bryła bez materiałów; siatki, które widać, cieni już nie rzucają.
 func _merge_shadow(visual: Node3D) -> void:
 	var key: String = model.resource_path
 	var parts: Array[MeshInstance3D] = []
@@ -86,17 +86,21 @@ func _add_shadow(visual: Node3D, parts: Array, key: String, inside: bool) -> voi
 					continue   # abażur i żarówka: bez tego nad każdą lampą był na suficie czarny krąg
 				if mat == null or mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
 					st.append_from(mi.mesh, i, to_visual * mi.global_transform)
-		var plain := StandardMaterial3D.new()
-		plain.cull_mode = BaseMaterial3D.CULL_DISABLED
-		st.set_material(plain)
-		_shadow_meshes[key] = st.commit()
-	var solid := MeshInstance3D.new()
-	solid.name = "CienWnetrza" if inside else "Cien"
-	if inside:
-		solid.layers = RenderTuning.INTERIOR_LAYER
-	solid.mesh = _shadow_meshes[key]
-	solid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	visual.add_child(solid)
+		st.deindex()
+		var points: Variant = st.commit_to_arrays()[Mesh.ARRAY_VERTEX]
+		_shadow_meshes[key] = RenderTuning.shade_cells(RenderTuning.simplify([points])[0]) if points else []
+	var made: Array[MeshInstance3D] = []
+	for mesh: ArrayMesh in _shadow_meshes[key]:
+		var solid := MeshInstance3D.new()
+		solid.name = "CienWnetrza" if inside else "Cien"
+		if inside:
+			solid.layers = RenderTuning.INTERIOR_LAYER
+		solid.mesh = mesh
+		solid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		visual.add_child(solid, true)
+		made.append(solid)
+	if not inside and DisplayServer.get_name() != "headless":
+		LampGate.add_walls(visual, made)
 
 
 func _dress_doors() -> void:

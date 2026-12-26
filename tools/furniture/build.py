@@ -28,7 +28,7 @@ from walkin import Walk
 OUT = "assets/models/meble"
 TEXDIR = "../../textures/wnetrza/"
 GLOW = {"neon": ((1, .22, .40), (.62, .05, .18)), "swiatlo": ((1, .93, .80), (.55, .46, .32)),
-        "neon_cyjan": ((.40, .85, 1), (.05, .38, .60)), "neon_fiolet": ((.62, .38, 1), (.26, .10, .60)), "neon_zolty": ((1, .80, .30), (.60, .36, .05))}      # świecące: kolor, emisja
+        "neon_cyjan": ((.40, .85, 1), (.05, .38, .60)), "neon_fiolet": ((.62, .38, 1), (.26, .10, .60)), "neon_zolty": ((1, .80, .30), (.60, .36, .05)), "sluz_ogien": ((.62, 1, .42), (.16, .70, .08))}      # świecące: kolor, emisja
 GLASS = {"bursztyn": (.62, .22, .03, .86), "bl_blekitna_woda": (.45, .78, .90, .35), "sloik": (.72, .88, .84, .09), "lod": (.60, .85, .97, .46), "bryla": (.60, .86, .98, .13), "szyba": (.72, .84, .90, .10), "woda": (.12, .50, .66, .10), "odblask": (1, 1, 1, .10), "bryla_lodu": (.70, .92, 1, .11), "folia_stretch": (.86, .94, 1, .14)}
 
 

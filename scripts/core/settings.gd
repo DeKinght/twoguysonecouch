@@ -7,9 +7,9 @@ signal changed
 
 const PATH: String = "user://settings.cfg"
 
-## Zmiana domyślnych klawiszy: zapis ze starszą wersją nie przywraca starych (akcja -> dawny klawisz).
-const KEYS_VERSION: int = 2
-const MOVED_KEYS: Dictionary = {"shove": "key:66", "flop": "key:71"}
+## Zmiana domyślnych klawiszy: zapis ze starszą wersją nie przywraca starych (akcja -> [dawny klawisz, wersja ze zmianą]).
+const KEYS_VERSION: int = 3
+const MOVED_KEYS: Dictionary = {"shove": ["key:66", 2], "flop": ["key:71", 2], "throw": ["mouse:2", 3], "rotate": ["key:82", 3]}
 
 ## Akcje do przypisania w ustawieniach: [nazwa akcji, opis].
 const ACTIONS: Array = [
@@ -31,11 +31,17 @@ const ACTIONS: Array = [
 	["flop", "Padnij (ragdoll)"],
 	["fork_up", "Widły w górę (wózek widłowy)"],
 	["fork_down", "Widły w dół (wózek widłowy)"],
+	["radio", "Radio w aucie: następna stacja"],
+	["lean", "Wychyl się z okna auta (pasażer)"],
 	["notes", "Notes ze zleceniem"],
 	["emote", "Emotki (trzymaj - koło)"],
 	["phone", "Odbierz telefon służbowy"],
 	["torch", "Latarka"],
 ]
+
+## W aucie nie ma czym rzucać ani czego obracać, więc te akcje mogą mieć te same klawisze.
+const CAR_ACTIONS: Array[String] = ["radio", "lean"]
+const HAND_ACTIONS: Array[String] = ["throw", "rotate"]
 
 const KEY_NAMES: Dictionary = {
 	"Space": "Spacja",
@@ -217,6 +223,8 @@ func _apply_fps() -> void:
 const QUALITY_NAMES: Array[String] = ["Automatyczna", "Niska", "Średnia", "Wysoka"]
 var quality: int = 0
 var _auto_quality: int = 3
+## Raz obniżona jakość automatyczna zostaje na stałe. Po dużym przyspieszeniu gry ten numer rośnie i każdy zaczyna znów od wysokiej.
+const AUTO_QUALITY_REV: int = 1
 
 
 func quality_level() -> int:
@@ -387,7 +395,8 @@ func rebind(action: String, event: InputEvent) -> void:
 		return
 	for entry: Array in ACTIONS:
 		var other: String = entry[0]
-		if other != action and InputMap.action_has_event(other, clean):
+		var apart: bool = (action in CAR_ACTIONS and other in HAND_ACTIONS) or (action in HAND_ACTIONS and other in CAR_ACTIONS)
+		if other != action and not apart and InputMap.action_has_event(other, clean):
 			InputMap.action_erase_event(other, clean)
 	InputMap.action_erase_events(action)
 	InputMap.action_add_event(action, clean)
@@ -466,6 +475,7 @@ func _save() -> void:
 	cfg.set_value("video", "max_fps", max_fps)
 	cfg.set_value("video", "quality", quality)
 	cfg.set_value("video", "auto_quality", _auto_quality)
+	cfg.set_value("video", "auto_quality_rev", AUTO_QUALITY_REV)
 	cfg.set_value("game", "traffic_level", traffic_level)
 	cfg.set_value("player", "look", look)
 	cfg.set_value("player", "save_slot", save_slot)
@@ -490,7 +500,7 @@ func _load() -> void:
 	for entry: Array in SOUND_GROUPS:
 		group_volume[entry[0]] = clampf(float(cfg.get_value("audio", "volume_" + entry[0], 1.0)), 0.0, 1.0)
 	quality = clampi(int(cfg.get_value("video", "quality", 0)), 0, QUALITY_NAMES.size() - 1)
-	_auto_quality = clampi(int(cfg.get_value("video", "auto_quality", 3)), 1, 3)
+	_auto_quality = clampi(int(cfg.get_value("video", "auto_quality", 3)), 1, 3) if int(cfg.get_value("video", "auto_quality_rev", 0)) >= AUTO_QUALITY_REV else 3
 	var fps: int = int(cfg.get_value("video", "max_fps", 60))
 	max_fps = fps if fps in FPS_OPTIONS else 60
 	traffic_level = clampi(int(cfg.get_value("game", "traffic_level", 2)), 0, TRAFFIC_OPTIONS.size() - 1)
@@ -500,7 +510,8 @@ func _load() -> void:
 		var action: String = entry[0]
 		if not cfg.has_section_key("input", action):
 			continue
-		if int(cfg.get_value("input", "version", 1)) < KEYS_VERSION and str(cfg.get_value("input", action)) == MOVED_KEYS.get(action, ""):
+		var moved: Array = MOVED_KEYS.get(action, ["", 0])
+		if int(cfg.get_value("input", "version", 1)) < int(moved[1]) and str(cfg.get_value("input", action)) == moved[0]:
 			continue
 		var events: Array[InputEvent] = []
 		for s: String in str(cfg.get_value("input", action)).split(",", false):

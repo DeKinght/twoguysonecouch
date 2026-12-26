@@ -352,6 +352,10 @@ func sweep(axis: Callable, length: float) -> void:
 			for k in mi.mesh.get_surface_count():
 				_strip.append([mi.mesh.surface_get_arrays(k), gen._relative(mi, model)])
 		model.free()
+	for k in ceili(length / 0.4) + 1:   # nic nie wyrasta przez jezdnię i chodnik łuku (mapa zakrycia CityGrass)
+		var q: Array = axis.call(minf(k * 0.4, length))
+		var dir: Vector2 = q[1]
+		gen.grass.cover_box(Vector3(q[0].x, 1.0, q[0].y), Basis(Vector3.UP, atan2(dir.x, dir.y)), Vector3(M + CityGrass.CELL, 2.5, 0.9), Color.WHITE)
 	var pieces: int = maxi(1, roundi(length / M))
 	var mesh := ArrayMesh.new()
 	for src: Array in _strip:

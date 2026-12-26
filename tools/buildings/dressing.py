@@ -325,7 +325,7 @@ def fabryka(d):
     s.put(K.poster, 1.4, 1.4, 2.4, 6.8, must=False, img=8); e.put(K.poster, 1.2, 1.2, 2.2, 3.4, must=False, img=9); s.put(K.poster, 1.0, 1.0, 2.6, 2.4, must=False, img=8); s.put(K.wall_clock, .8, .8, 3.9, 4.5, must=False, rim="@bl_czarna", at=(2, 58))
     toy_on(n, "syrena_fab", rope_pull, .16, 1.2, 1.2, 3.1, .14, (.3, 1.3, .35), None, .10, must=False); toy_on(n, "odbij", clockin, .34, .52, 1.15, .4, .18, must=False)
     toy_on(e, "wajcha", lever_box, .2, .36, 1.2, -1.9, .12, (.3, .6, .3), "zab_dzwignia", .075, must=False)
-    K.pipe(d, s, 5.15, -.6, 8.5, .09, "@tk_zielen"); K.pipe(d, s, 4.85, -.6, 8.5, .05, "@bl_czerwona", wheel=False); K.pipe(d, e, 4.9, r=.07, slot="@zolty"); s.put(K.pegboard, 1.6, .9, 1.25, 1.9, .08, must=False); K.bunting(d, (-.8, 4.9, -2.3), (8.5, 4.9, 3.6), ("@bl_czerwona", "@bl_biala"), .5, .26); e.put(K.fusebox, .7, .8, 1.2, .6, .1, must=False)
+    K.pipe(d, s, 5.15, -.6, 8.5, .09, "@tk_zielen"); K.pipe(d, s, 4.85, -.6, 8.5, .05, "@bl_czerwona", wheel=False); K.pipe(d, e, 4.9, r=.07, slot="@zolty"); s.put(K.pegboard, 1.6, .9, 1.25, 5.05, .08, must=False); K.bunting(d, (-.8, 4.9, -2.3), (8.5, 4.9, 3.6), ("@bl_czerwona", "@bl_biala"), .5, .26); e.put(K.fusebox, .7, .8, 1.2, .6, .1, must=False)
     c = [d.w(1, q) for q in "nsew"]; c[1].put(K.shelf, 1.3, .35, 1.6, None, .22, must=False, things=(K.TIN, K.MUG, K.PICKLES, K.MUG)); c[2].put(K.poster, .7, .7, 1.35, 2.8, must=False, img=8); c[3].put(K.wall_clock, .4, .4, 1.85, 2.9, must=False, at=(11, 59)); c[0].put(K.poster, .55, .55, 1.4, None, must=False, img=9); K.windows(d, 1, "tk_bordo", "firanka"); K.bunting(d, (-4.7, 2.45, 3.9), (-1.25, 2.45, 3.9), ("@bl_czerwona", "@bl_biala"), .16, .16); K.rug(d, 1, -3.0, 1.9, 2.0, 1.5, 3)
     x = [d.w(2, q) for q in "nsew"]; x[1].put(K.hooks, 1.4, 1.0, .9, None, .12, must=False, hang=("tk_granat", "tk_granat", None, "tk_szary"), wood="@stal"); x[3].put(K.poster, .6, .6, 1.5, -1.6, must=False, img=9); x[0].put(K.shelf, .8, .3, 1.35, None, .22, must=False, things=(K.SPRAY, K.TIN), wood="@bl_biala")
     k = [d.w(3, q) for q in "nsew"]; k[3].put(K.shelves, 1.3, .9, 1.3, 2.9, .22, must=False, things=(K.books(7), K.plant, K.books(5), K.photo(6))); k[1].put(K.picture, .7, .7, 1.5, None, must=False, img=0, fr="@zloto"); k[2].put(K.corkboard, 1.0, .75, 1.3, 3.0, must=False, notes=(1, 5, 9, 11), atlas="fabryka"); K.windows(d, 3, "tk_oliwka"); K.rug(d, 3, -2.9, -.6, 1.9, 1.5, 9); toy_on(k[2], "telefon", phone_wall, .24, .34, 1.2, .8, .16, must=False)
@@ -342,7 +342,7 @@ def chlodnia(d):
 
 
 def zlomowisko(d):
-    d.g.toy("pies", -4.25, .35, -1.22, 0, (.95, .6, .3)); d.g.toy("klakson", 5.0, .75, -1.10, 0, (1.2, .5, .3)); d.g.toy("klakson", -7.4, .75, -.95, 0, (1.2, .5, .3))
+    d.g.toy("klakson", -7.35, .85, -1.0, 0, (1.6, .8, .3)); d.g.toy("grzybek", 1.32, 1.12, 3.44, 180, (.46, .30, .34))
     b = [d.w(0, q) for q in "nsew"]
     b[1].put(K.poster, .7, .7, 1.4, None, must=False, img=15); b[3].put(K.shelf, 1.0, .35, 1.65, None, .22, must=False, things=(K.CUP, K.radio, K.MUG)); b[2].put(K.corkboard, .9, .65, 1.4, None, must=False, notes=(1, 3, 7, 12), atlas="zlom"); b[0].put(K.wall_clock, .34, .34, 1.9, None, must=False); K.windows(d, 0, "bl_biala", "zaluzja"); K.rug(d, 0, -6.95, 2.7, 1.7, 1.3, 10, 12)
     toy_on(b[2], "telefon", phone_wall, .24, .34, 1.25, None, .16, must=False); toy_on(b[3], "radio", K.shelf, .5, .3, 1.35, 1.7, .22, must=False, things=(K.radio,)); K.bunting(d, (-8.6, 2.48, 4.05), (-5.3, 2.48, 4.05), ("@bl_czerwona", "@zolty"), .15, .16)
@@ -353,8 +353,7 @@ def sklep_zoologiczny(d):
     n.put(K.neon, 1.0, 1.0, 2.45, -1.2, .10, shape="lapa", back="@bl_czarna", must=False); e.put(K.poster, .9, .9, 1.5, 2.9, must=False, img=12); w.put(K.poster, .9, .9, 1.5, 3.2, must=False, img=11); s.put(K.poster, .8, .8, 1.5, 3.4, must=False, img=11); w.put(K.shelf, 1.2, .35, 1.75, None, .22, must=False, things=(K.TIN, K.JAR, K.cat_fig("@pomarancz"), K.TIN, K.cat_fig("@bl_czarna")), wood="@zolty")
     toy_on(e, "chomik", K.sign, .42, .42, 1.25, -1.6, .14, (.5, .5, .3), "zab_chomik", .09, must=False, img=1, atlas="zoolog"); toy_on(n, "rekin", K.vent, .4, .34, 1.25, 3.4, .1, None, "zab_rekin", .04, must=False, slot="@bl_niebieska")
     K.bunting(d, (-8.5, 3.4, -.6), (-2.2, 3.4, -2.4), ("@bl_mieta", "@pomarancz", "@bl_biala")); K.rug(d, 0, -2.0, .4, 1.9, 1.9, 2); K.windows(d, 0, "tk_zielen", "roleta", rod="@drewno_jasne")
-    z = [d.w(1, q) for q in "nsew"]; z[1].put(K.shelves, 1.5, .9, 1.35, None, .22, must=False, things=(K.TIN, K.JAR, K.SPRAY, K.TIN), wood="@bl_biala"); z[2].put(K.poster, .8, .8, 1.45, 2.6, must=False, img=12); z[3].put(K.pegboard, 1.1, .8, 1.2, 3.0, must=False); z[2].put(K.hooks, 1.0, .95, .95, .2, .12, must=False, hang=("tk_biel", "tk_zielen", "tk_roz")); K.rug(d, 1, 6.6, 1.2, 1.7, 1.7, 12); K.bulbs(d, (4.8, 3.4, 3.9), (8.5, 3.4, 3.9))
-    toy_on(z[1], "kaczka", K.shelf, .5, .3, 1.15, 8.0, .22, must=False, things=(K.cat_fig("@zolty"),))
+    z = [d.w(1, q) for q in "nsew"]; z[1].put(K.shelves, 1.5, .9, 1.35, None, .22, must=False, things=(K.TIN, K.JAR, K.SPRAY, K.TIN), wood="@bl_biala"); z[2].put(K.poster, .8, .8, 1.45, 2.6, must=False, img=12); z[2].put(K.hooks, 1.0, .95, .95, .2, .12, must=False, hang=("tk_biel", "tk_zielen", "tk_roz")); K.rug(d, 1, 6.62, .92, 2.1, 2.0, 13); K.bulbs(d, (4.8, 3.4, 3.9), (8.5, 3.4, 3.9))
 
 
 def dom_pogrzebowy(d):
@@ -388,13 +387,13 @@ def babcia(d):
 
 
 def tesciowa(d):
-    s = [d.w(0, q) for q in "nsew"]; K.windows(d, 0, "tk_bordo", rod="@zloto"); s[1].put(K.picture, .95, .95, 1.4, -2.0, must=False, img=9, fr="@zloto", b=.08); s[2].put(K.picture, .8, .6, 1.5, None, must=False, img=1, fr="@zloto", b=.06); s[3].put(K.plates, .9, .5, 1.6, None, must=False); K.rug(d, 0, -3.8, -1.2, 2.6, 2.0, 0, 90); K.panels(d, 0, "@listwa_biala", .18, .85, .8, must=False)
+    s = [d.w(0, q) for q in "nsew"]; K.windows(d, 0, "tk_bordo", rod="@zloto"); s[1].put(K.picture, .95, .95, 1.4, -2.0, must=False, img=9, fr="@zloto", b=.08); s[2].put(K.picture, .8, .6, 1.5, None, must=False, img=1, fr="@zloto", b=.06); s[3].put(K.plates, .9, .5, 1.6, None, must=False); K.rug(d, 0, -3.6, -1.42, 2.0, 1.7, 0, 90); K.panels(d, 0, "@listwa_biala", .18, .85, .8, must=False)
     toy_on(s[1], "kukulka", K.cuckoo, .42, .74, 1.3, -4.9, .2, (.5, .7, .3), "zab_kukulka", .06, must=False, at=(0, .56)) or toy_on(s[3], "kukulka", K.cuckoo, .42, .74, 1.3, None, .2, (.5, .7, .3), "zab_kukulka", .06, must=False, at=(0, .56))
-    k = [d.w(1, q) for q in "nsew"]; K.windows(d, 1, "tk_bordo", "firanka"); k[3].put(K.shelf, 1.0, .35, 1.6, None, .22, must=False, things=(K.JAR, K.TIN, K.PICKLES, K.JAR)); k[2].put(K.plates, 1.3, .5, 1.6, None, must=False, n=6); toy_on(k[0], "skarbonka", K.shelf, .5, .3, 1.35, -1.9, .22, must=False, things=(K.cat_fig("@bl_roz"),)); K.rug(d, 1, -3.6, 2.4, 1.9, 1.4, 3)
-    h = [d.w(2, q) for q in "nsew"]; pics(h[3], ((9, .5, .5), (6, .45, .45)), 1.5, "@zloto"); h[2].put(K.picture, .6, .6, 1.45, 1.9, must=False, img=9, fr="@zloto"); h[1].put(K.hooks, .9, .95, .95, None, .12, must=False, hang=("tk_bordo", "tk_szary", None)); K.rug(d, 2, .05, -.4, 1.0, 2.8, 3); K.rug(d, 2, .05, -2.75, .95, .95, 8); toy_on(h[0], "domofon", phone_wall, .24, .34, 1.3, None, .16, must=False)
+    k = [d.w(1, q) for q in "nsew"]; K.windows(d, 1, "tk_bordo", "firanka"); k[3].put(K.shelf, 1.0, .35, 1.6, None, .22, must=False, things=(K.JAR, K.TIN, K.PICKLES, K.JAR)); k[2].put(K.plates, 1.3, .5, 1.6, None, must=False, n=6); toy_on(k[0], "skarbonka", K.shelf, .5, .3, 1.35, -1.9, .22, must=False, things=(K.cat_fig("@bl_roz"),)); K.rug(d, 1, -3.6, 2.4, 1.9, 1.4, 3); K.rug(d, 1, -1.9, 3.42, .95, .80, 8)
+    h = [d.w(2, q) for q in "nsew"]; h[1].put(K.hooks, .9, .95, .95, None, .12, must=False, hang=("tk_bordo", "tk_szary", None)); K.rug(d, 2, .05, -.4, 1.0, 2.8, 3); K.rug(d, 2, .05, -2.75, .95, .95, 8); toy_on(h[0], "domofon", phone_wall, .24, .34, 1.3, None, .16, must=False)
     d.w(3, "w").put(K.shelf, .7, .3, 1.5, None, .22, must=False, things=(K.SPRAY, K.TIN), wood="@bl_biala"); d.w(3, "s").put(K.picture, .4, .4, 1.6, None, must=False, img=9); K.rug(d, 3, .1, 3.1, .9, .7, 12)
     b = [d.w(4, q) for q in "nsew"]; K.windows(d, 4, "tk_pudr"); b[1].put(K.picture, .8, .8, 1.45, 3.6, must=False, img=15, fr="@zloto", b=.06); b[3].put(K.picture, .6, .6, 1.5, None, must=False, img=4, fr="@zloto"); b[0].put(K.picture, .5, .5, 1.5, None, must=False, img=8); K.rug(d, 4, 3.6, -1.2, 2.4, 1.9, 4)
-    g = [d.w(5, q) for q in "nsew"]; K.windows(d, 5, "tk_musztarda"); g[1].put(K.picture, .8, .8, 1.4, None, must=False, img=0, fr="@drewno_mahon"); g[3].put(K.dartless_trophies, 1.2, .35, 1.65, None, .20, must=False); g[0].put(K.shelves, 1.2, .8, 1.35, 3.4, .22, must=False, things=HOME); K.rug(d, 5, 3.6, 2.2, 2.4, 1.8, 9)
+    g = [d.w(5, q) for q in "nsew"]; K.windows(d, 5, "tk_musztarda"); g[1].put(K.picture, .8, .8, 1.4, None, must=False, img=0, fr="@drewno_mahon"); g[3].put(K.dartless_trophies, 1.2, .35, 1.65, None, .20, must=False); g[0].put(K.shelves, 1.1, .8, 1.35, 5.25, .22, must=False, things=HOME); K.rug(d, 5, 3.6, 2.2, 2.4, 1.8, 9)
 
 
 def rozwod(d):
@@ -574,7 +573,6 @@ def more_magazyn(d):
 def more_fabryka(d):
     n, s, e, w = (d.w(0, q) for q in "nsew")
     K.overhead(d, (-.7, .3), (8.4, .3), 4.45, (big_gear, kettle, big_gear, kettle, barrel_can), 1.0, .42, "@tk_zielen")
-    K.stencil(d, 0, 4.4, 1.3, 1.9, "fabryka", 12, 0); K.stencil(d, 0, 7.0, 1.3, 1.5, "fabryka", 5, 0)
     for W in (n, s, e):                                          # mural: dymiące kominy
         K.mural(d, W, [(flat(1.14), zig(1.35, .55, 1.6), "@bl_czerwona"), (flat(1.14), lambda a: 2.5 if (a % 2.3) < .26 else 0, "@tk_bordo"), (lambda a: 2.52 + .05 * math.sin(a * 9) if .0 < (a % 2.3) < .85 else 9, lambda a: 2.62 + .22 * math.sin(((a % 2.3)) / .85 * math.pi) + .04 * math.sin(a * 13) if (a % 2.3) < .85 else 0, "@papier")], .06)
     K.mural(d, w, [(flat(3.4), wave(3.6, .0, 1), "@bl_czerwona"), (flat(3.68), flat(3.76), "@zolty")])

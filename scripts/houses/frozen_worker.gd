@@ -40,6 +40,7 @@ func _worker(emote: String, moment: float) -> void:
 	var man := CharacterModel.new()
 	add_child(man)
 	man.setup(0)
+	LampGate.mark(self)
 	man.update_state(0.0, 0.0, true, false, false, false)
 	man.play_emote(emote)
 	for i in int(moment / 0.05):
@@ -59,6 +60,7 @@ func _passerby(kind: int, look: int, clip: String, moment: float) -> void:
 	add_child(model)
 	model.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * Pedestrian.SCALE), Vector3.ZERO)
 	PedLook.apply(model, kind, look)
+	LampGate.mark(self)
 	var player: AnimationPlayer = model.find_children("*", "AnimationPlayer", true, false)[0]
 	if not player.has_animation(clip):
 		clip = "Idle_3"

@@ -3,7 +3,7 @@ extends Node
 ## Dwie kieszenie na sprzęt jednego gracza (klawisze 1 i 2) i rzecz wyjęta do ręki. Stan zmienia tylko host
 ## (server_*), a _rpc_state rozsyła go wszystkim - host potrzebuje go do siły chwytu, reszta do wyglądu.
 ##
-## Sterowanie (u właściciela postaci): 1 / 2 wyjmuje albo chowa, LPM używa, PPM rzuca, R = drugie działanie.
+## Sterowanie (u właściciela postaci): 1 / 2 wyjmuje albo chowa, LPM używa, R rzuca, PPM = drugie działanie.
 ## Duże rzeczy nosi się zwykłym chwytem i rozkłada klawiszem E.
 
 const DRINK_TIME: float = 45.0
@@ -847,7 +847,7 @@ func deploy_spot(it: GearItem) -> Dictionary:
 	return {"at": floor_hit["position"], "target": null, "why": ""}
 
 
-## Winda okienna: trzymane E kręci w górę, R w dół.
+## Winda okienna: trzymane E kręci w górę, PPM w dół.
 func _crank() -> void:
 	var p := player.interactor.looked_at as GearProp if player.interactor != null and is_instance_valid(player.interactor.looked_at) else null
 	if p == null or p.kind != "winda":

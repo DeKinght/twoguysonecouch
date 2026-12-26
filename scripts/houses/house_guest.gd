@@ -45,6 +45,15 @@ func pick(value: int) -> void:
 	_floor = _model.position.y
 
 
+## Nocne włamanie (JobHouse.night): postać znika razem z zabawką do pogadania.
+func night() -> void:
+	for toy: HouseToy in get_parent().find_children("*", "HouseToy", false, false):
+		var d: Vector3 = toy.global_position - global_position
+		if Vector2(d.x, d.z).length() < 0.7 and absf(d.y) < 1.6:
+			toy.queue_free()
+	queue_free()
+
+
 func _process(delta: float) -> void:
 	if _anim == null:
 		return

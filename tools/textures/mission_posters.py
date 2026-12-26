@@ -13,6 +13,7 @@ from concurrent.futures import ProcessPoolExecutor
 from PIL import Image, ImageDraw, ImageFilter
 
 import ink
+import lekki_png
 from own import own
 from posters import CREAM, GREEN, H, INK, NAVY, ORANGE, PINK, RED, ROOT, TEAL, W, YEL, badge, base, frame, lines, paper, title, word
 
@@ -188,7 +189,7 @@ def main():
     out = Image.new("RGB", (4 * CW, 4 * CH))
     for i, im in zip(nr, done):
         out.paste(im, (i % 4 * CW, i // 4 * CH))
-    out.save(ROOT / "assets/textures/wnetrza/plansze.png", optimize=True)
+    lekki_png.save(out, ROOT / "assets/textures/wnetrza/plansze.png")
 
 
 if __name__ == "__main__":

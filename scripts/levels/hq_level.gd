@@ -590,7 +590,7 @@ func _tune_rendering() -> void:
 			up = up.get_parent()
 		if up == self:
 			solid.append(node as MeshInstance3D)
-	RenderTuning.merge_shadow(self, solid)
+	LampGate.add_walls(self, RenderTuning.merge_shadow(self, solid))
 	var inside: AABB = ROOMS[0]
 	for room: AABB in ROOMS:
 		inside = inside.merge(room)
@@ -602,6 +602,8 @@ func _tune_rendering() -> void:
 		elif part.begins_with("Instalacja_") or not casts_shadow(part):
 			RenderTuning.set_range(node as MeshInstance3D, 60.0)    # jedna siatka na cały budynek, ale same drobiazgi
 	RenderTuning.limit_range(self, inside)
+	if DisplayServer.get_name() != "headless":
+		add_child(LampGate.new())
 
 
 ## Szyldy firmy "2 Guys 1 Couch" (tools/furniture/hq.py, grafika: tools/textures/firma.py): nad bramą, na dachu i przy bramie.

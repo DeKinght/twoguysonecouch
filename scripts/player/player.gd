@@ -1864,8 +1864,8 @@ func _build_model() -> void:
 	_model.setup(skin if skin >= 0 else fallback)
 	_wear_look()
 	Net.looks_changed.connect(_wear_look)
-	if is_local:
-		_model.set_render_layers(OWN_BODY_LAYER)
+	_model.set_render_layers(OWN_BODY_LAYER if is_local else LampGate.LAYER)
+	add_to_group(LampGate.BODIES)
 
 
 ## Kolory i wzory z garderoby (WorkerLook).
@@ -2126,7 +2126,7 @@ func _seated_process(delta: float) -> void:
 
 	if AwardTracker.active:
 		AwardTracker.local_add("driver_time" if seat == Van.SEAT_DRIVER else "passenger_time", delta)
-	if Input.is_action_just_pressed("rotate") and not Settings.input_blocked() and vehicle.radio != null and not vehicle is Forklift:
+	if Input.is_action_just_pressed("radio") and not Settings.input_blocked() and vehicle.radio != null and not vehicle is Forklift:
 		vehicle.radio.request_next()
 	var keys: String = "[%s] Wysiądź" % Settings.event_text("interact")
 	if seat == Van.SEAT_DRIVER:

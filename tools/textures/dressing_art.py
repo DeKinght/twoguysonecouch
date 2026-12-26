@@ -13,6 +13,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 import decals
+import lekki_png
 
 decals.K, decals.W = 4, 2048      # rysujemy w 2048 px, zapisujemy pole w 1024
 from decals import K, ROOT, W, E, LN, PG, R, fit, font, text
@@ -433,7 +434,7 @@ def lace():
                     d.arc([X - k * 1.7, Y - k * .4 + s_ * k * .5, X + k * 1.7, Y + k * 1.9 + s_ * k * .5], 200 if s_ > 0 else 20, 330 if s_ > 0 else 150, fill=190, width=max(4, int(k * .10)))
     for i, (cx, cy) in enumerate(((128, 160), (640, 160), (384, 416), (896, 416), (128, 672), (640, 672), (384, 928), (896, 928))):
         flower(cx, cy, 64, i * .5)
-    al = np.maximum(a, np.asarray(im, float)); out = np.dstack([np.full((n, n, 3), 255.0), al]).astype("u1"); Image.fromarray(out, "RGBA").save(ROOT / "assets/textures/wnetrza/firana.png", optimize=True)
+    al = np.maximum(a, np.asarray(im, float)); out = np.dstack([np.full((n, n, 3), 255.0), al]).astype("u1"); lekki_png.save(out, ROOT / "assets/textures/wnetrza/firana.png")
 
 
 def finish(name, i):
@@ -461,7 +462,7 @@ def main():
         with ProcessPoolExecutor(4) as ex:
             for i, im in enumerate(ex.map(finish, [name] * len(cells), range(len(cells)))):
                 out.paste(im, (i % 4 * C, i // 4 * C))
-        out.save(ROOT / f"assets/textures/wnetrza/{name}.png", optimize=True)
+        lekki_png.save(out, ROOT / f"assets/textures/wnetrza/{name}.png")
 
 
 if __name__ == "__main__":

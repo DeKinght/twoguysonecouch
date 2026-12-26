@@ -20,7 +20,8 @@ func _ready() -> void:
 	_bind_key("notes", KEY_TAB)
 	_bind_key("emote", KEY_H)
 	_bind_key("phone", KEY_T)  # telefon służbowy (HudPhone)
-	_bind_key("rotate", KEY_R)  # przytrzymaj: mysz obraca trzymaną rzecz (Grabber)
+	_bind_key("throw", KEY_R)   # przytrzymaj i puść: rzut (Grabber), sprzęt leci od razu (GearHands)
+	_bind_key("radio", KEY_R)   # w aucie: następna stacja
 	_bind_key("pocket_1", KEY_1)  # kieszenie na sprzęt (GearHands)
 	_bind_key("pocket_2", KEY_2)
 	_bind_key("torch", KEY_L)  # latarka (Torch)
@@ -33,7 +34,8 @@ func _ready() -> void:
 	_bind_event("grab", click)
 	var right := InputEventMouseButton.new()
 	right.button_index = MOUSE_BUTTON_RIGHT
-	_bind_event("throw", right)
+	_bind_event("rotate", right)  # przytrzymaj: mysz obraca trzymaną rzecz (Grabber)
+	_bind_event("lean", right)    # pasażer: wychyla się z okna (VanCrew)
 
 
 ## F11 przełącza pełny ekran / okno (przydatne przy testach dwóch instancji na jednym PC).

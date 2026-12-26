@@ -329,6 +329,7 @@ func _ready() -> void:
 		_make_cane()
 	if _v.get("briefcase", false):
 		_case = Briefcase.attach(self)
+	LampGate.mark(self)
 	ragdoll = Ragdoll.new()
 	ragdoll.name = "Ragdoll"
 	ragdoll.character = self
