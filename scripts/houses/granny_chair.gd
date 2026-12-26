@@ -43,6 +43,11 @@ func _ready() -> void:
 	_rock.add_child(granny)
 
 
+## Nocne włamanie: babcia śpi w łóżku, fotel jest pusty.
+func night() -> void:
+	collision_layer = 0
+
+
 func interact_text() -> String:
 	return "Daj się nakarmić" if _now() >= float(fed.get(multiplayer.get_unique_id(), 0.0)) else "Zagadaj do babci"
 

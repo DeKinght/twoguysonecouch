@@ -213,6 +213,11 @@ def canteen(g, a0, a1, z0, z1, y):
     [K.tube(g, [V(x_, y + .94, z0 + .02), V(x_, y + 1.30, z0 + .02)], .012, "stal", 8, 1) for x_ in (a0 + .06, a0 + 1.36)]; S(a0 + .06, a0 + 1.36, 1.29, 1.32, z0 - .02, z0 + .26, "stal", .006)
 
 
+def crate_step(g, x, z, y, h=.38):
+    """Skrzynka po mleku, na której stoi kucharka."""
+    S = boxer(g, lambda a, b, c: V(x + a, y + b, z + c)); [S(-.30, .30, v, v + .10, s * .22 - .012, s * .22 + .012, "bl_niebieska", .006) for v in (.02, .14, .26) for s in (-1, 1)]; [S(s * .30 - .012, s * .30 + .012, v, v + .10, -.22, .22, "bl_niebieska", .006) for v in (.02, .14, .26) for s in (-1, 1)]; S(-.31, .31, h - .025, h, -.235, .235, "bl_niebieska", .006)
+
+
 def strike(g, x, z, y):
     """Obóz strajkowy: koksownik z beczki, kiełbaski na patykach, transparent oparty o ścianę, bębenek, termos."""
     r = random.Random(8); K.lathe(g, V(x, y, z), [(0, 0), (.24, 0), (.25, .02), (.24, .04), (.24, .26), (.255, .27), (.24, .28), (.24, .56), (.255, .58), (.23, .57), (.22, .46), (0, .46)], "rdza", 34, 1, (0, 1, 0), False)

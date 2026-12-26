@@ -19,7 +19,7 @@ from geo import V
 SIZES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "item_sizes.json")))
 CELL = .04
 FLAT = .0135      # tyle od ściany to jeszcze ściana (tapeta, listwa), nie mebel
-FLOATERS = {"naklejki", "fabryka2", "zlom2", "rozwod2", "babcia2", "tesciowa2", "silownia", "klub", "klub2", "silownia2", "willa", "pogrzeb2", "galeria", "galeria2", "startup", "startup2", "port", "port2", "fabryka", "pogrzeb", "zoolog", "zoolog2", "dwor", "dwor2", "mikro", "mikro2", "klatka", "blok", "chlodnia", "zlom", "slad_po_obrazie"}      # płaskie obrazki, które już wiszą
+FLOATERS = {"naklejki", "klatka2", "fabryka2", "zlom2", "rozwod2", "babcia2", "tesciowa2", "silownia", "klub", "klub2", "silownia2", "willa", "pogrzeb2", "galeria", "galeria2", "startup", "startup2", "port", "port2", "fabryka", "pogrzeb", "zoolog", "zoolog2", "dwor", "dwor2", "mikro", "mikro2", "klatka", "blok", "chlodnia", "zlom", "slad_po_obrazie"}      # płaskie obrazki, które już wiszą
 
 
 class _Dry:

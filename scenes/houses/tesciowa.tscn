@@ -1065,7 +1065,7 @@ kind = "m_akwarium"
 support = NodePath("../KomodaHol")
 
 [node name="Lustro" type="Marker3D" parent="Layouts/Uklad1/Meble" unique_id=1224148729]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 5.62, 0.17, -0.42)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1.62, 0.17, -0.52)
 script = ExtResource("18")
 kind = "m_lustro"
 

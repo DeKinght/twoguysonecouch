@@ -41,6 +41,9 @@ func _house(path: String, index: int) -> int:
 		it["node"] = String(s.name)
 		items.append(it)
 	house.spawn_items({"items": items})
+	for h: FreightHoist in house.find_children("*", "FreightHoist", true, false):
+		h.y = h.top                          # przejście na kosz jest otwarte, gdy kosz stoi na górze (inaczej szlaban)
+		h.goal = h.top
 	for i in 4:
 		await get_tree().physics_frame
 	var bad: int = 0

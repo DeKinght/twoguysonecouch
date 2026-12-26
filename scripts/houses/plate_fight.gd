@@ -62,6 +62,11 @@ func _rpc_ask(who: int) -> void:
 		_server_truce(clampi(who, 0, 1))
 
 
+## Nocne włamanie: nikogo tu nie ma.
+func night() -> void:
+	queue_free()
+
+
 func _server_truce(who: int) -> void:
 	if truce > 0.0:
 		return
