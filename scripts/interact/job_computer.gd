@@ -228,10 +228,10 @@ static func _is_free(entry: Dictionary) -> bool:
 	return entry["taken"] == "" and not entry["done"]
 
 
-## Czy poza tą ofertą nie ma już nic, co ekipa mogłaby dziś wziąć (VIP przy za niskiej ocenie się nie liczy).
+## Czy poza tą ofertą nie ma już nic, co ekipa mogłaby dziś wziąć (VIP przy za niskiej ocenie albo randze się nie liczy).
 func _is_last(index: int) -> bool:
 	for i in market.size():
-		if i != index and _is_free(market[i]) and Company.rating() >= float(JobBoard.get_offer(market[i]["id"]).get("min_rep", 0.0)):
+		if i != index and _is_free(market[i]) and Company.offer_blocker(JobBoard.get_offer(market[i]["id"])) == "":
 			return false
 	return true
 
@@ -249,9 +249,7 @@ func offer_blocker(job_id: String) -> String:
 		return "Trwa wolna jazda" if is_free_roam() else "Trwa zlecenie"
 	if Company.day_over():
 		return "Na dziś koniec"
-	if Company.rating() < float(JobBoard.get_offer(job_id).get("min_rep", 0.0)):
-		return "Za niska ocena"
-	return ""
+	return Company.offer_blocker(JobBoard.get_offer(job_id))
 
 
 ## Wpis rynku dla oferty (left, taken, done, pay) albo {}.
@@ -315,8 +313,11 @@ func _server_sync_board() -> void:
 	if Company.board.is_empty():
 		board_seed = randi_range(1, 2147483646)
 		market.clear()
-		for job: Dictionary in JobBoard.generate(board_seed):
+		# Ranga jest zamrożona w id ofert na cały dzień, więc awans w południe nie podmienia tablicy.
+		var rank: int = Company.rank()
+		for job: Dictionary in JobBoard.generate(board_seed, rank, mini(Company.board_rank, rank) if Company.career else rank):
 			market.append(_entry(job["id"]))
+		Company.board_rank = rank
 	elif int(Company.board["seed"]) != board_seed:
 		board_seed = int(Company.board["seed"])
 		market = (Company.board["market"] as Array).duplicate(true)
@@ -541,7 +542,6 @@ func _server_finish(peer_id: int) -> void:
 	Company.server_add_money(int(result.get("total_pay", 0)),  # wypłata na konto firmy
 			"Zlecenie: %s" % result.get("title", "przeprowadzka"))
 	Company.server_count_job()
-	Company.server_restock()  # nowy towar na regale ze sprzętem
 	# Nagrody "po imprezie": host zbiera statystyki i rozsyła przydział (dochodzi po podsumowaniu).
 	var credit: Dictionary = session.credit_by_peer() if session != null and is_instance_valid(session) else {}
 	# Opinia klienta: fakty ze zlecenia teraz (miasto zaraz zniknie), tekst - gdy host ma już
@@ -618,6 +618,9 @@ func _review_context(result: Dictionary) -> Dictionary:
 	ctx["rival_firm"] = session.rivals().firm_name() if live and session.rivals() != null else ""
 	ctx["destroyed"] = destroyed
 	ctx["theft"] = result.get("theft", {})  # lepkie ręce (LootTracker.outcome)
+	var dares: Dictionary = session.stunts().stats() if live and session.stunts() != null else {}
+	ctx["dares"] = int(dares.get("dares", 0))
+	ctx["dares_of"] = int(dares.get("of", 0))
 	return ctx
 
 
@@ -631,7 +634,7 @@ func _server_review(ctx: Dictionary) -> void:
 	ctx["stats"] = sum
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	Company.server_add_review(ReviewWriter.write(ctx, rng))
+	Company.server_add_review(ReviewWriter.write(ctx, rng), ctx)
 
 
 @rpc("authority", "call_local", "reliable")

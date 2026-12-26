@@ -21,6 +21,8 @@ func _run() -> void:
 	Company.save_path = "user://test_staff_%s.cfg" % a[0]
 	DirAccess.remove_absolute(Company.save_path)
 	Company.load_save()  # w pamięci jest jeszcze slot gracza
+	Company.career = false  # bez rang: sprawdzamy zasady, nie progresję (ta ma progress_check)
+	Company._roll_shop()
 	if host:
 		Net.host_game(int(a[1]))
 		await _until(func() -> bool: return multiplayer.get_peers().size() > 0, 30.0)

@@ -2,7 +2,8 @@ class_name JobBoard
 extends RefCounted
 ## Losowe zlecenia na komputerze. Tablica (kilka ofert) powstaje z jednego ziarna `board_seed`
 ## - deterministycznie, więc każdy gracz liczy u siebie to samo, a przez sieć idzie tylko liczba.
-## Id oferty to "b<ziarno>_<nr>" - z samego id da się odtworzyć całe zlecenie.
+## Id oferty to "b<ziarno>_<nr>_<ranga>_<poprzednia ranga>" - z samego id da się odtworzyć całe zlecenie. Bez rang ("b<ziarno>_<nr>",
+## zapisy sprzed progresji i testy) w grze są wszystkie budynki.
 ##
 ## Oferta = dom klienta (scena z scenes/houses + wylosowany układ) -> dom docelowy (inna scena
 ## lub inny układ). W domu klienta sloty losują rzeczy (ItemCatalog), część z nich jest "do
@@ -17,6 +18,12 @@ const HOUSES_DIR: String = "res://scenes/houses/"
 enum Level { EASY, MEDIUM, HARD, VIP }
 const LEVEL_NAMES: Array[String] = ["Łatwe", "Średnie", "Trudne", "VIP"]
 const DAY_LEVELS: Array[int] = [Level.EASY, Level.EASY, Level.MEDIUM, Level.MEDIUM, Level.HARD, Level.VIP]
+## Skład dnia młodej firmy (ProgressCatalog): ranga 1 i 2, od trzeciej DAY_LEVELS. VIP-a widać od pierwszego dnia, żeby było po co się starać.
+const YOUNG_LEVELS: Array = [[Level.EASY, Level.EASY, Level.MEDIUM, Level.VIP], [Level.EASY, Level.EASY, Level.MEDIUM, Level.MEDIUM, Level.VIP]]
+## Ile razy losuje się zlecenie z nowo otwartego budynku, żeby na pewno był na tablicy pierwszego ranka.
+const FRESH_ROLLS: int = 6
+## Wszystkie budynki i zasady (zapisy sprzed progresji, testy, tryb "Wszystko otwarte").
+const ALL: int = ProgressCatalog.MAX_RANK
 ## Z tylu wylosowanych zleceń układa się dzień; trud, od którego zlecenie jest średnie i trudne.
 const ROLLS: int = 16
 const EFFORT_MEDIUM: float = 12.0
@@ -154,10 +161,28 @@ static func _local_to(node: Node, ancestor: Node) -> Transform3D:
 
 # --- Tablica ofert -----------------------------------------------------------------------------
 
-static func generate(board_seed: int) -> Array[Dictionary]:
-	if _boards.has(board_seed):
-		return _boards[board_seed]
-	var offers: Array[Dictionary] = _pick_day(board_seed)
+## Skład dnia firmy o tej randze.
+static func day_levels(rank: int) -> Array:
+	return DAY_LEVELS if rank > YOUNG_LEVELS.size() else YOUNG_LEVELS[maxi(rank, 1) - 1]
+
+
+## Czy budynek jest otwarty dla firmy o tej randze.
+static func is_open(house: Dictionary, rank: int) -> bool:
+	return ProgressCatalog.rank_for("house:" + house_id(house["path"])) <= rank
+
+
+static func house_id(path: String) -> String:
+	return path.get_file().get_basename()
+
+
+## Tablica na dzień. rank = ranga firmy rano, from = ranga, z którą powstała poprzednia tablica: budynki otwarte od tamtej pory
+## są "nowością" i na pewno się pojawiają. Obie liczby siedzą w id oferty, więc każdy gracz wylicza to samo.
+static func generate(board_seed: int, rank: int = ALL, from: int = ALL) -> Array[Dictionary]:
+	var tail: String = "" if rank >= ALL and from >= ALL else "_%d_%d" % [rank, from]
+	var key: String = str(board_seed) + tail
+	if _boards.has(key):
+		return _boards[key]
+	var offers: Array[Dictionary] = _pick_day(board_seed, rank, from)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([board_seed, "dzien"])
 	var waits: Array[int] = PATIENCE.duplicate()
@@ -167,37 +192,51 @@ static func generate(board_seed: int) -> Array[Dictionary]:
 		waits[i] = waits[j]
 		waits[j] = tmp
 	var tender: int = rng.randi_range(2, 4) if rng.randf() < TENDER_CHANCE else -1  # średnie albo trudne
+	var rivals: bool = rank >= ProgressCatalog.rank_for("rule:rivals")
 	for i in offers.size():
 		var offer: Dictionary = offers[i]
 		var level: int = offer["level"]
 		offer["rival"] = String(RivalCatalog.roll(rng)["id"])
-		offer["wait"] = ALL_DAY if i == 0 or level == Level.VIP or waits.is_empty() else waits.pop_back()
-		offer["tender"] = i == tender and level != Level.VIP
+		# Nowość czeka do wieczora i nie przepada w przetargu.
+		offer["wait"] = ALL_DAY if i == 0 or level == Level.VIP or waits.is_empty() or not rivals or offer["fresh"] else waits.pop_back()
+		offer["tender"] = i == tender and level != Level.VIP and not offer["fresh"] and rank >= ProgressCatalog.rank_for("rule:tender")
 		offer["min_rep"] = VIP_REP if level == Level.VIP else 0.0
+		offer["min_rank"] = ProgressCatalog.rank_for("rule:vip") if level == Level.VIP else 1
 		_set_pay(offer, rng)
-		offer["id"] = "b%d_%d" % [board_seed, i]
+		offer["id"] = "b%d_%d%s" % [board_seed, i, tail]
 		# Łupy (lepkie ręce) z osobnego ziarna - nie zmieniają reszty oferty.
 		var loot_rng := RandomNumberGenerator.new()
 		loot_rng.seed = hash([board_seed, i, "lupy"])
 		offer["loot"] = _roll_loot(offer, loot_rng)
-	_boards[board_seed] = offers
+	_boards[key] = offers
 	return offers
 
 
-## Sześć ofert na dzień: z ROLLS wylosowanych zleceń takie, które pasują trudem do DAY_LEVELS (w razie braku najbliższe).
-## Ten sam budynek trafia się raz dziennie.
-static func _pick_day(board_seed: int) -> Array[Dictionary]:
+## Oferty na dzień: z ROLLS wylosowanych zleceń takie, które pasują trudem do składu dnia (w razie braku najbliższe).
+## Ten sam budynek trafia się raz dziennie, a nowo otwarty na pewno.
+static func _pick_day(board_seed: int, rank: int = ALL, from: int = ALL) -> Array[Dictionary]:
+	var levels: Array = day_levels(rank)
 	var pool: Array[Dictionary] = []
 	for i in ROLLS:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([board_seed, i, "oferta"])
-		var offer: Dictionary = _make_offer(rng)
+		var offer: Dictionary = _make_offer(rng, rank)
 		if not offer.is_empty():
 			pool.append(offer)
 	var picked: Dictionary = {}   # miejsce na tablicy -> oferta
 	var seen: Dictionary = {}     # budynki, które już są
-	for i: int in [5, 4, 0, 1, 2, 3]:  # najpierw skrajne - środek najłatwiej dobrać
-		var level: int = DAY_LEVELS[i]
+	for h: Dictionary in houses():
+		if not is_open(h, from) and is_open(h, rank) and h["weight"] > 0.0:
+			_place_fresh(h, board_seed, rank, levels, picked, seen)
+	var order: Array = range(levels.size())  # najpierw skrajne - środek najłatwiej dobrać
+	order.sort_custom(func(a: int, b: int) -> bool:
+		var ka: int = -levels[a] if levels[a] >= Level.HARD else 0
+		var kb: int = -levels[b] if levels[b] >= Level.HARD else 0
+		return a < b if ka == kb else ka < kb)
+	for i: int in order:
+		if picked.has(i):
+			continue
+		var level: int = levels[i]
 		var best: Dictionary = {}
 		var best_off: float = INF
 		for offer: Dictionary in pool:
@@ -210,12 +249,38 @@ static func _pick_day(board_seed: int) -> Array[Dictionary]:
 		pool.erase(best)
 		seen[_place(best)] = true
 		best["level"] = level
+		best["fresh"] = false
 		picked[i] = best
 	var out: Array[Dictionary] = []
-	for i in DAY_LEVELS.size():
+	for i in levels.size():
 		if picked.has(i):
 			out.append(picked[i])
 	return out
+
+
+## Nowo otwarty budynek: kilka losowań i miejsce na tablicy (poza VIP-em), do którego najlepiej pasuje trudem.
+static func _place_fresh(house: Dictionary, board_seed: int, rank: int, levels: Array, picked: Dictionary, seen: Dictionary) -> void:
+	var best: Dictionary = {}
+	var best_at: int = -1
+	var best_off: float = INF
+	for k in FRESH_ROLLS:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([board_seed, house_id(house["path"]), k, "nowosc"])
+		var offer: Dictionary = _make_offer(rng, rank, house)
+		if offer.is_empty() or _place(offer) != house["path"]:
+			continue
+		for i in levels.size():
+			var off: float = _level_miss(offer["effort"], levels[i])
+			if levels[i] != Level.VIP and not picked.has(i) and off < best_off:
+				best_off = off
+				best_at = i
+				best = offer
+	if best_at < 0:
+		return
+	best["level"] = levels[best_at]
+	best["fresh"] = true
+	picked[best_at] = best
+	seen[house["path"]] = true
 
 
 ## O ile trud mija się z poziomem (0 = pasuje).
@@ -261,9 +326,10 @@ static func get_offer(offer_id: String) -> Dictionary:
 	if not offer_id.begins_with("b") or not "_" in offer_id:
 		return {}
 	var parts: PackedStringArray = offer_id.substr(1).split("_")
-	if parts.size() != 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
+	if not parts.size() in [2, 4] or not Array(parts).all(func(p: String) -> bool: return p.is_valid_int()):
 		return {}
-	for offer: Dictionary in generate(parts[0].to_int()):
+	var day: Array[Dictionary] = generate(parts[0].to_int()) if parts.size() == 2 else generate(parts[0].to_int(), parts[2].to_int(), parts[3].to_int())
+	for offer: Dictionary in day:
 		if offer["id"] == offer_id:
 			return offer
 	return {}
@@ -383,9 +449,10 @@ static func _scrappable(house: Dictionary) -> bool:
 
 
 ## `match_house` - dom klienta: cel musi mieć miejsca na jego rzeczy (domy ze zleceń mają inne meble niż domki Kenney).
-static func _pick_house(rng: RandomNumberGenerator, role: String, avoid: String = "", match_house: Dictionary = {}, scrap: bool = true) -> Dictionary:
+static func _pick_house(rng: RandomNumberGenerator, role: String, avoid: String = "", match_house: Dictionary = {}, scrap: bool = true,
+		rank: int = ALL) -> Dictionary:
 	var pool: Array = houses().filter(func(h: Dictionary) -> bool:
-		return h[role] and (scrap or not h["scrap"]) and h["weight"] > 0.0 and (match_house.is_empty()
+		return h[role] and is_open(h, rank) and (scrap or not h["scrap"]) and h["weight"] > 0.0 and (match_house.is_empty()
 				or (_scrappable(match_house) if h["scrap"] else shared_slots(match_house, h) >= MIN_ITEMS)))
 	if pool.size() > 1 and avoid != "":
 		var others: Array = pool.filter(func(h: Dictionary) -> bool: return h["path"] != avoid)
@@ -404,11 +471,12 @@ static func _pick_house(rng: RandomNumberGenerator, role: String, avoid: String 
 	return pool.back()
 
 
-static func _make_offer(rng: RandomNumberGenerator) -> Dictionary:
+## rank = tylko budynki otwarte od tej rangi, only = konkretny dom klienta (nowość na tablicy).
+static func _make_offer(rng: RandomNumberGenerator, rank: int = ALL, only: Dictionary = {}) -> Dictionary:
 	var best: Dictionary = {}
 	for attempt in 8:
-		var pickup: Dictionary = _pick_house(rng, "pickup")
-		var dest: Dictionary = _pick_house(rng, "dest", pickup.get("path", ""), pickup)
+		var pickup: Dictionary = only if not only.is_empty() and only["pickup"] else _pick_house(rng, "pickup", "", {}, true, rank)
+		var dest: Dictionary = _pick_house(rng, "dest", pickup.get("path", ""), pickup, only.is_empty() or only["scrap"], rank)
 		if pickup.is_empty():
 			return {}
 		if dest.is_empty():
@@ -421,7 +489,7 @@ static func _make_offer(rng: RandomNumberGenerator) -> Dictionary:
 		var second: Dictionary = {}
 		var l2: int = 0
 		if not (pickup["his"] as PackedStringArray).is_empty() and not dest["scrap"]:
-			second = _pick_house(rng, "dest", dest["path"], pickup, false)
+			second = _pick_house(rng, "dest", dest["path"], pickup, false, rank)
 			if second.is_empty():
 				continue
 			l2 = rng.randi_range(0, (second["layouts"] as Array).size() - 1)

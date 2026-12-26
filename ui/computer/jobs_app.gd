@@ -374,6 +374,8 @@ func _note(job: Dictionary) -> Array:
 		return ["Robota zrobiona i rozliczona.", GREEN]
 	if e["taken"] != "":
 		return ["To zlecenie robi już %s." % RivalCatalog.display_name(e["taken"]), GREY]
+	if Company.rank() < int(job["min_rank"]):
+		return ["Klient VIP bierze tylko firmy od rangi %d: „%s”. Wy macie rangę %d." % [job["min_rank"], ProgressCatalog.rank_name(job["min_rank"]), Company.rank()], LEVELS[JobBoard.Level.VIP]]
 	if Company.rating() < float(job["min_rep"]):
 		return ["Klient VIP bierze tylko firmy z oceną od %s★. Wasza to %s★." % [RivalCatalog.fmt(job["min_rep"]), RivalCatalog.fmt(Company.rating())], LEVELS[JobBoard.Level.VIP]]
 	if job["tender"]:
@@ -847,6 +849,9 @@ class OfferCard extends PanelContainer:
 			_foot.text = "Rozliczone"
 		elif entry["taken"] != "":
 			_foot.text = "Robi to %s" % RivalCatalog.display_name(entry["taken"])
+		elif Company.rank() < int(job["min_rank"]):
+			_foot.text = "Od rangi %d" % job["min_rank"]
+			color = LEVELS[JobBoard.Level.VIP]
 		elif Company.rating() < float(job["min_rep"]):
 			_foot.text = "Od oceny %s★" % RivalCatalog.fmt(job["min_rep"])
 			color = LEVELS[JobBoard.Level.VIP]

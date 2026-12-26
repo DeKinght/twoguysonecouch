@@ -13,6 +13,8 @@ func _ready() -> void:
 	Company.save_path = "user://test_reach.cfg"
 	DirAccess.remove_absolute(Company.save_path)
 	Company.load_save()  # w pamięci jest jeszcze slot gracza
+	Company.career = false  # bez rang: sprawdzamy zasady, nie progresję (ta ma progress_check)
+	Company._roll_shop()
 	add_child((load("res://scenes/levels/hq.tscn") as PackedScene).instantiate())
 	for i in 30:
 		await get_tree().physics_frame

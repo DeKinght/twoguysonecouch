@@ -24,6 +24,8 @@ func _run() -> void:
 	Company.save_path = "user://test_loan_%s.cfg" % a[0]
 	DirAccess.remove_absolute(Company.save_path)
 	Company.load_save()  # w pamięci jest jeszcze slot gracza
+	Company.career = false  # bez rang: sprawdzamy zasady, nie progresję (ta ma progress_check)
+	Company._roll_shop()
 	Company.day_started.connect(func(paid: int) -> void: nights.append(paid))
 	Company.loan_paid_off.connect(func() -> void: won += 1)
 	if host:

@@ -88,18 +88,24 @@ const RARE: Dictionary = {"winda": 0.4, "hak": 0.6, "dmuchawa": 0.7}
 const ALWAYS: Array[String] = ["wytrych"]
 
 
-## Losowa dostawa {id: sztuk}. Tego, co leżało ostatnio (before), jest o połowę mniejsza szansa.
-static func roll_stock(before: Dictionary = {}) -> Dictionary:
+## Czy firma o tej randze może to kupić w sklepie (ProgressCatalog).
+static func is_open(id: String, rank: int) -> bool:
+	return ProgressCatalog.rank_for("gear:" + id) <= rank
+
+
+## Losowa dostawa {id: sztuk} z tego, co otwarte dla rangi. Tego, co leżało ostatnio (before), jest o połowę mniejsza szansa,
+## a to, co doszło z ostatnim awansem (fresh = klucze), jest na pewno.
+static func roll_stock(before: Dictionary = {}, rank: int = ProgressCatalog.MAX_RANK, fresh: Array = []) -> Dictionary:
 	var out: Dictionary = {}
 	for group in 3:
 		var pool: Dictionary = {}
 		for id: String in ITEMS:
-			if ITEMS[id].get("black", false) or id in ALWAYS:
+			if ITEMS[id].get("black", false) or id in ALWAYS or not is_open(id, rank):
 				continue
 			var uses: int = int(ITEMS[id]["uses"])
 			if (0 if uses == 1 else (1 if uses > 1 else 2)) == group:
-				pool[id] = float(RARE.get(id, 1.0)) * (0.5 if before.has(id) else 1.0)
-		for k in int(STOCK[group][0]):
+				pool[id] = float(RARE.get(id, 1.0)) * (0.5 if before.has(id) else 1.0) * (1000.0 if ("gear:" + id) in fresh else 1.0)
+		for k in mini(int(STOCK[group][0]), pool.size()):
 			var total: float = 0.0
 			for w: float in pool.values():
 				total += w

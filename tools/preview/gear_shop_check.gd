@@ -21,6 +21,8 @@ func _ready() -> void:
 	Company.save_path = SAVE
 	DirAccess.remove_absolute(SAVE)
 	Company.load_save()  # w pamięci jest jeszcze slot gracza
+	Company.career = false  # bez rang: sprawdzamy zasady, nie progresję (ta ma progress_check)
+	Company._roll_shop()
 	var seen: Dictionary = {}
 	var before: Dictionary = {}
 	for i in 2000:
