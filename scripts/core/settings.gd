@@ -91,7 +91,7 @@ var group_volume: Dictionary = {}
 ## Wygląd własnej postaci (WorkerLook). Zmienia go Net.set_look, żeby zobaczyli to wszyscy.
 var look: Dictionary = WorkerLook.DEFAULT.duplicate()
 
-## Ostatnio grany slot zapisu (Company.SLOTS).
+## Ostatnio grany slot zapisu (Company.SLOTS albo Company.CREATIVE).
 var save_slot: int = 0
 
 ## Otwarte menu pauzy - gracz nie steruje postacią.

@@ -167,6 +167,10 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
 ## Zapisy, menu i wczytywanie
 - Są 3 sloty zapisu (`Company.SLOTS`, pierwszy to dawny `company.cfg`). W menu **Graj** pokazuje karty firm (`ui/save_card.gd`),
   a w lobby host może jeszcze zmienić firmę. Skrót zapisu do karty: `Company.slot_info`.
+- **Tryb kreatywny**: zielona karta pod firmami (`Company.CREATIVE`, własny zapis `company_creative.cfg`, żadnej firmy nie rusza). Odpala się jak firma,
+  także z kumplami. Konto i gotówka wracają do 999 999 zł po każdej operacji (`Company._top_up`), nie ma kredytu, rat ani limitu zleceń, części do busa są
+  odblokowane (`owns`), na regale leży cały sprzęt, a VIP-y, przetargi i włamania nie patrzą na ocenę ani zaufanie. Reguły: `Company.creative`, u gościa ze stanu hosta.
+  Test (dwa procesy naraz): `tools/preview/creative_check.tscn -- host|join`.
 - Ekran wczytywania: `ui/loading_screen.gd` (start gry w `Net._load_level`, zlecenie w `hq_level.gd`). Póki stoi, gracze nie
   sterują postacią. Naklejki: `tools/preview/loading_art.tscn`, potem `tools/ui/wczytywanie.py`.
 - Wygląd obu menu to rendery z Blendera (`tools/ui/menu_render.py [nazwa ...]` -> `assets/ui/menu/render`): kartony (`ui/menu_carton.gd`),
