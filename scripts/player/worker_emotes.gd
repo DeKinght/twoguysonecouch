@@ -13,7 +13,8 @@ const L: int = 0
 
 ## Długości [s].
 const LENGTHS: Dictionary = {"smoke": 9.7, "beer": 9.8, "pee": 7.0, "nap": 11.0, "boss": 6.4, "fart": 4.8, "cash": 6.6, "nose": 5.8,
-		"dance": 9.0, "wave": 2.8, "mycie": 5.6, "suszenie": 5.0, "kubek": 5.4, "kawa": 7.4, "siad": 900.0, "tron": 14.0, "prysznic": 9.0, "lustro": 6.0, "logo_l": 600.0, "logo_p": 600.0}
+		"dance": 9.0, "wave": 2.8, "mycie": 5.6, "suszenie": 5.0, "kubek": 5.4, "kawa": 7.4, "siad": 900.0, "tron": 14.0, "prysznic": 9.0, "lustro": 6.0, "logo_l": 600.0, "logo_p": 600.0,
+		"gra": 1.0e9}
 
 
 static func has(id: String) -> bool:
@@ -40,6 +41,7 @@ static func pose(m: WorkerMotion, id: String, t: float) -> void:
 		"tron": _throne(m, t)
 		"prysznic": _shower(m, t)
 		"lustro": _mirror(m, t)
+		"gra": if m.live_pose.is_valid(): m.live_pose.call(m, t)
 		"logo_l": _logo(m, 1.0)
 		"logo_p": _logo(m, -1.0)
 

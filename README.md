@@ -238,6 +238,17 @@ Wystrój pokoi jest w tabelach w kodzie (`RoomDecor`): `office_room.gd` (biuro),
   auta zasypiają (`Van._parked`). Cokolwiek rusza się bez przerwy przy lampie, kosztuje tysiące rysowań na klatkę.
 - Test całości (przejścia, wystające modele, interakcje, drzwi, kosz): `tools/preview/hq_check.tscn`.
 
+## Minigierki w Siedzibie (`scripts/minigames/`)
+E przy grze zajmuje miejsce, E znowu kończy. Przewrócenie też kończy. Rekordy są wspólne dla firmy (`Company.records`, w zapisie).
+- **Rzutki** (`darts_game.gd`, sypialnia, 1-3 osoby): 301, mysz celuje, przytrzymany LPM uspokaja rękę, puszczenie rzuca.
+- **Zespół** (`band_game.gd`, sypialnia): gitara i perkusja z wiader. Granie po swojemu (A-J akordy, 1-8 dźwięki, bębny A-H)
+  albo piosenki na klawiszach A S D F, samemu lub we dwóch. Muzyka i nuty: `tools/audio/minigame_music.py` -> `assets/audio/minigry`.
+- **Siłowanie na rękę** (`arm_game.gd`, szpula w szatni, zawsze dwóch), **Couch Tower** (`arcade_game.gd`, automat w garażu),
+  **siłomierz** (`strength_game.gd`, garaż), **konkurs 60 sekund** przy koszu (`hoop_contest.gd`, czerwony guzik).
+- Nowa gra: podklasa `MiniGame` (miejsca, kamera, poza postaci, sieć są w bazie), HUD z `ui/mini_hud.gd`, wpis w `GAMES` w
+  `staff_room.gd` albo `garage_room.gd`. Modele: `tools/furniture/minigry.py`, obrazki: `tools/textures/minigry.py`.
+- Sprawdzian: `godot --headless --path . res://tools/preview/minigames_check.tscn [-- host|join <port>]`.
+
 ## Komputer ze zleceniami (Siedziba)
 Lewy monitor na biurku (`scripts/interact/job_computer.gd`, ekran `ui/computer_screen.gd`). E = kamera podjeżdża
 do monitora i otwiera się giełda zleceń; Esc lub "Wyloguj" zamyka. Z komputera korzysta jedna osoba naraz

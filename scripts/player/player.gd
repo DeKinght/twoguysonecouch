@@ -198,6 +198,8 @@ var torch: Torch
 var cuffed: bool = false
 var _cuffs: Node3D
 var talk: PedTalk = null  ## zagadywanie przechodniów (E)
+## Minigierka w Siedzibie, w którą właśnie gra (u każdego gracza) - rządzi wtedy postacią, myszą i klawiszami.
+var minigame: MiniGame = null
 ## Sprzęt w kieszeniach 1 i 2 (u każdego gracza, stan od hosta).
 var gear: GearHands
 ## Wytrych do zaparkowanych aut (tylko własna postać).
@@ -226,6 +228,7 @@ var _interact_van: Van = null
 var _interact_action: String = ""
 var _seat_yaw: float = 0.0
 var _third_person: bool = false
+var _eye_fov: float = 75.0
 var _chase_slide: float = 0.0
 var _chase_cam: Camera3D
 var _chase_fraction: float = 1.0
@@ -346,6 +349,7 @@ func _ready() -> void:
 	gear.player = self
 	add_child(gear)
 	_cam_local = camera.transform
+	_eye_fov = camera.fov
 	_remote_prev_pos = global_position
 	ChaosTuning.apply_to(self)  # wartości ze strojenia na żywo (F4)
 
@@ -384,6 +388,8 @@ var noclip: bool = false
 func toggle_noclip() -> void:
 	if not is_local or vehicle != null:
 		return
+	if minigame != null:
+		minigame.leave()
 	noclip = not noclip
 	if noclip:
 		grabber.release()
@@ -433,6 +439,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _down_timer > 0.0:
 			return
 		var sens: float = mouse_sensitivity * Settings.sensitivity_mult
+		if minigame != null:
+			minigame.mouse(event.relative, sens)
+			return
 		if talk != null and talk.handle_mouse(event.relative):
 			return  # koło rozmowy z przechodniem
 		if emotes != null and emotes.handle_mouse(event.relative, sens):
@@ -450,6 +459,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed \
 			and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif minigame != null and (event is InputEventKey or event is InputEventMouseButton) and minigame.key(event):
+		get_viewport().set_input_as_handled()
 
 
 func _process(_delta: float) -> void:
@@ -467,6 +478,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if gear.couch != null:
 		_couch_process(delta)
+		return
+	if minigame != null:
+		_minigame_process(delta)
 		return
 	_ride_along(delta)
 	if Input.is_action_just_pressed("interact") and not Settings.input_blocked() and _down_timer <= 0.0:
@@ -600,6 +614,11 @@ func _couch_process(delta: float) -> void:
 	gear.couch_process(delta)
 	_update_stamina(delta, false, false)
 	_apply_height(crouch_height)
+	_stand_still()
+
+
+## Stan dla innych graczy, gdy postacią rządzi coś innego niż klawisze ruchu.
+func _stand_still() -> void:
 	net_position = global_position
 	net_ride = false
 	net_yaw = rotation.y
@@ -609,6 +628,31 @@ func _couch_process(delta: float) -> void:
 	net_on_floor = true
 	net_holding = false
 	interact_hint = ""
+
+
+## Gra w minigierkę: stoi tam i patrzy tak, jak każe gra (MiniGame.drive).
+func _minigame_process(delta: float) -> void:
+	velocity = Vector3.ZERO
+	_crouching = false
+	_down_blend = 0.0
+	_stumble_timer = 0.0
+	minigame.drive(self, delta)
+	_apply_height(move_toward(_capsule.height, stand_height, 6.0 * delta))
+	_update_stamina(delta, false, false)
+	_stand_still()
+	_update_footsteps(delta, true)
+	_update_model(false)
+
+
+## Spojrzenie (góra-dół) i kąt widzenia oczu podczas minigierki; bez podania wraca do zwykłych.
+func look_at_game(pitch: float, fov: float) -> void:
+	_pitch = clampf(pitch, -1.5, 1.5)
+	head.rotation.x = _pitch
+	camera.fov = fov
+
+
+func reset_view() -> void:
+	look_at_game(clampf(_pitch, -0.5, 0.5), _eye_fov)
 
 
 ## Dźwięk czynności ze sprzętem (np. owijanie folią) - słyszą go wszyscy.
@@ -888,6 +932,8 @@ func _update_down(delta: float) -> void:
 func knock_down(impulse: Vector3, duration: float, hit_height: float = -1.0, voluntary: bool = false) -> void:
 	if not is_local or _down_timer > 0.0 or vehicle != null:
 		return
+	if minigame != null:
+		minigame.leave()
 	if not voluntary:
 		AwardTracker.local_add("knockdowns")
 	_down_timer = duration

@@ -33,9 +33,9 @@ const LOOSE: Array = [
 	[NEW, "traffic_cone", "Pachołek", Vector3(2.4, 0, 10.15), 0.0, 0.75, 2.5],
 	[NEW, "traffic_cone", "Pachołek", Vector3(4.35, 0, 10.05), 0.4, 0.75, 2.5],
 	[NEW, "traffic_cone", "Pachołek", Vector3(5.2, 0, 5.2), 0.8, 0.75, 2.5],
-	[NEW, "box_taped", "Karton", Vector3(9.05, 0, 7.45), 0.15, 0.58, 7.0],
-	[NEW, "box_taped", "Karton", Vector3(9.05, 0.5, 7.45), -0.2, 0.5, 5.0],
-	[NEW, "tote_yellow", "Skrzynka", Vector3(9.05, 0, 6.9), 0.05, 0.6, 3.5],
+	[NEW, "box_taped", "Karton", Vector3(9.05, 0, 7.72), 0.15, 0.58, 7.0],
+	[NEW, "box_taped", "Karton", Vector3(9.05, 0.5, 7.72), -0.2, 0.5, 5.0],
+	[NEW, "tote_yellow", "Skrzynka", Vector3(9.08, 0, 8.38), 0.05, 0.6, 3.5],
 	[NEW, "hand_truck", "Wózek ręczny", Vector3(4.55, 0, 5.12), 0.1, 1.1, 8.0],
 	[NEW, "step_ladder", "Drabinka", Vector3(7.25, 0, 13.7), 0.3, 1.1, 6.0],
 	[PROPS, "hard_hat", "Kask", Vector3(9.0, 1.005, 13.35), 0.8, 1.0, 0.8],
@@ -49,9 +49,12 @@ const GADGETS: Array = [
 	[Vector3(2.6, 0.5, 12.15), Vector3(1.1, 0.95, 0.6), "kompresor", S],
 ]
 
+## Minigierki: [nazwa węzła, miejsce, obrót].
+const GAMES: Array = [["Automat", Vector3(9.03, 0, 6.95), E], ["Silomierz", Vector3(9.0, 0, 5.95), E]]
+
+var contest: HoopContest
 var _score: Label3D
 var _hits: int = 0
-var _best: int = 0
 var _last_hit: Dictionary = {}   ## rzecz -> czas ostatniego trafienia
 
 
@@ -59,6 +62,8 @@ func _ready() -> void:
 	furnish(DECOR)
 	scatter(LOOSE)
 	gadgets(GADGETS)
+	add_game(ArcadeGame.new(), GAMES[0])
+	add_game(StrengthGame.new(), GAMES[1])
 	_score = Label3D.new()
 	_score.font = UITheme.hud_font(900)
 	_score.font_size = 80
@@ -70,6 +75,12 @@ func _ready() -> void:
 	_score.rotation.y = N
 	_score.text = "0"
 	add_child(_score)
+	contest = HoopContest.new()
+	contest.name = "Konkurs"
+	contest.screen = _score
+	contest.position = Vector3(8.0, 1.32, 14.07)
+	contest.rotation.y = N
+	add_child(contest)
 
 
 ## Host: co przeleciało przez obręcz z góry na dół, to punkt (3 z daleka).
@@ -89,14 +100,17 @@ func _physics_process(_delta: float) -> void:
 		_last_hit[it.name] = now
 		var who: Player = Net.get_player(it.last_holder_id)
 		var far: float = Vector2(to_local(who.global_position).x - HOOP.x, to_local(who.global_position).z - HOOP.z).length() if who != null else 0.0
-		tell(&"_rpc_basket", [3 if far > 3.4 else 2])
+		var points: int = 3 if far > 3.4 else 2
+		contest.server_basket(it.last_holder_id, points)
+		tell(&"_rpc_basket", [points])
 
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_basket(points: int) -> void:
 	_hits += points
-	_best = maxi(_best, _hits)
-	_score.text = str(_hits)
+	contest.add(points)
+	if contest.left < 0.0:
+		_score.text = str(_hits)
 	_score.scale = Vector3.ONE * 1.6
 	create_tween().set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT).tween_property(_score, "scale", Vector3.ONE, 0.6)
 	var at: Vector3 = to_global(HOOP)

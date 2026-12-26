@@ -28,7 +28,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if player == null or player.gear == null:
 		return
-	visible = player.vehicle == null
+	visible = player.vehicle == null and player.minigame == null
 	for i in 2:
 		_slots[i].show_state(player.gear.slots[i], player.gear.active == i, delta)
 

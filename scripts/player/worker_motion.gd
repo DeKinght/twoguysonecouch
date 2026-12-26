@@ -90,6 +90,7 @@ var _fidget_wait: float = 4.0
 var _stretched: bool = false
 
 var emote: String = ""                ## trwająca emotka (WorkerEmotes) - ustawia CharacterModel
+var live_pose: Callable               ## poza minigierki (MiniGame.pose), grana jako emotka "gra"
 var _emote_id: String = ""
 var _emote_t: float = 0.0
 var _emote_w: float = 0.0
