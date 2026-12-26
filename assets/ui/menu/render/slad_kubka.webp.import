@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bxa4un0brcqtd"
-path="res://.godot/imported/ustawienia.svg-62b78c047f4fa3ea079fc9e33c523cca.ctex"
+uid="uid://cyr2ec4ygybko"
+path="res://.godot/imported/slad_kubka.webp-efc797c6e8a6c83886eeef699af7d65a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/menu/ustawienia.svg"
-dest_files=["res://.godot/imported/ustawienia.svg-62b78c047f4fa3ea079fc9e33c523cca.ctex"]
+source_file="res://assets/ui/menu/render/slad_kubka.webp"
+dest_files=["res://.godot/imported/slad_kubka.webp-efc797c6e8a6c83886eeef699af7d65a.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

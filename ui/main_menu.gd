@@ -1,5 +1,6 @@
 extends Control
-## Menu główne "Two Guys One Couch": logo, wybór zapisu (3 sloty) i hostowanie, dołączanie, lobby, ustawienia.
+## Menu główne "Two Guys One Couch": kartony z pozycjami (MenuCarton), a strony na podkładce z klipsem (Clipboard):
+## wybór zapisu (3 sloty) i hostowanie, dołączanie, lobby, ustawienia. Tło rusza się w MenuBackdrop.
 ##
 ## Gra łączy się przez Steam (lobby + SteamMultiplayerPeer w Net). W buildach
 ## debugowych jest dodatkowo ukryty "test lokalny" po IP - do testów kilku okien
@@ -8,15 +9,26 @@ extends Control
 enum Page { MAIN, SLOTS, JOIN, LOBBY, SETTINGS, LAN }
 
 const VERSION_TEXT: String = "prototyp v0.1"
+const LEFT: float = 96.0                             ## lewy margines wszystkiego
+const LOGO := Vector2(620, 336)                      ## proporcje logo ~1.84 : 1
+const LOGO_SMALL := Vector2(286, 155)
+const SPLASH_LOGO := Vector2(900, 488)               ## tak stoi logo na ekranie startowym (assets/ui/start.png)
+
+static var _greeted: bool = false                    ## wjazd logo tylko raz, przy starcie gry
 
 var _pages: Dictionary = {}  ## Page -> Control
 var _current: int = -1
-var _logo: Control
+var _logo: TextureRect
+var _logo_tween: Tween
 var _tagline: Label
-var _column: VBoxContainer
+var _footer: Control
 var _toast_panel: PanelContainer
 var _toast_label: Label
 var _toast_tween: Tween
+
+# Strona główna
+var _cartons: Array[MenuCarton] = []
+var _play: MenuCarton
 
 # Dołączanie
 var _lobby_list: ItemList
@@ -25,11 +37,12 @@ var _lobby_empty: Label
 var _code_edit: LineEdit
 
 # Lobby
-var _player_slots: VBoxContainer
+var _player_slots: HBoxContainer
 var _firm_row: VBoxContainer
 var _code_row: HBoxContainer
 var _start_button: Button
 var _change_button: Button
+var _leave_button: Button
 var _wait_label: Label
 var _wait_time: float = 0.0
 
@@ -45,13 +58,14 @@ var _ip_edit: LineEdit
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	theme = UITheme.menu_theme()
+	theme = UITheme.paper_theme()
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	Net.input_locked = false
 	Settings.menu_open = false
 	if not Net.steam_ready and Net.local_name == "Gracz":
 		Net.local_name = "Gracz%d" % randi_range(1, 99)
 
-	_build_background()
+	add_child(MenuBackdrop.new())
 	_build_layout()
 	_build_toast()
 
@@ -66,10 +80,13 @@ func _ready() -> void:
 	Net.lobby_list_received.connect(_fill_lobby_list)
 
 	# Powrót z gry: połączenie trwa, więc od razu lobby.
-	if not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
+	if _in_lobby():
 		_show(Page.LOBBY)
 	else:
 		_show(Page.MAIN)
+		if not _greeted:
+			_intro()
+	_greeted = true
 	if Net.status_message != "":
 		_toast(Net.status_message, true)
 		Net.status_message = ""
@@ -82,159 +99,117 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	if _current == Page.LOBBY and _wait_label.visible:
 		_wait_time += delta
-		_wait_label.text = "Czekamy, aż host odpali robotę" + ".".repeat(int(_wait_time * 2.0) % 4)
+		_wait_label.text = "Czekamy, aż szef ekipy zacznie robotę" + ".".repeat(int(_wait_time * 2.0) % 4)
 
 
-# --- Tło i układ --------------------------------------------------------------------
-
-func _build_background() -> void:
-	var image: Texture2D = UITheme.load_texture(UITheme.MENU_BG_PATH)
-	if image != null:
-		var bg := TextureRect.new()
-		bg.texture = image
-		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-		add_child(bg)
-		# Przyciemnienie od lewej, żeby menu było czytelne na obrazku.
-		add_child(_gradient_rect(Color(UITheme.BG_DARK, 0.85), Color(UITheme.BG_DARK, 0.0), true))
-	else:
-		add_child(_gradient_rect(UITheme.BG_LIGHT, UITheme.BG_DARK, false))
-		_spawn_floating_boxes()
+## Esc cofa z podstrony, a strzałki zaznaczają pierwszą pozycję, gdy nic nie jest zaznaczone.
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and _current in [Page.SLOTS, Page.JOIN, Page.SETTINGS, Page.LAN]:
+		_go_back()
+		get_viewport().set_input_as_handled()
+	elif (event.is_action_pressed("ui_down") or event.is_action_pressed("ui_up")) and get_viewport().gui_get_focus_owner() == null and _current == Page.MAIN:
+		for c: MenuCarton in _cartons:
+			if not c.disabled:
+				c.grab_focus()
+				break
+		get_viewport().set_input_as_handled()
 
 
-func _gradient_rect(from: Color, to: Color, horizontal: bool) -> TextureRect:
-	var gradient := Gradient.new()
-	gradient.set_color(0, from)
-	gradient.set_color(1, to)
-	var texture := GradientTexture2D.new()
-	texture.gradient = gradient
-	texture.fill_from = Vector2.ZERO
-	texture.fill_to = Vector2(0.75, 0.0) if horizontal else Vector2(0.0, 1.0)
-	var rect := TextureRect.new()
-	rect.texture = texture
-	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	rect.stretch_mode = TextureRect.STRETCH_SCALE
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return rect
-
-
-## Bez obrazka tła: dryfujące kartony w tle.
-func _spawn_floating_boxes() -> void:
-	var area: Vector2 = get_viewport_rect().size
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	for i in 14:
-		var box := Panel.new()
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color(UITheme.PRIMARY, rng.randf_range(0.06, 0.16))
-		style.set_corner_radius_all(8)
-		box.add_theme_stylebox_override("panel", style)
-		var side: float = rng.randf_range(50.0, 170.0)
-		box.size = Vector2(side, side * rng.randf_range(0.7, 1.1))
-		box.pivot_offset = box.size * 0.5
-		box.position = Vector2(rng.randf_range(area.x * 0.35, area.x), rng.randf_range(-50.0, area.y))
-		box.rotation = rng.randf_range(-0.5, 0.5)
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(box)
-
-		# Pasek "taśmy" na kartonie.
-		var tape := ColorRect.new()
-		tape.color = Color(UITheme.TAPE, style.bg_color.a * 0.9)
-		tape.size = Vector2(box.size.x, box.size.y * 0.16)
-		tape.position = Vector2(0, box.size.y * 0.42)
-		tape.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_child(tape)
-
-		var tween := box.create_tween().set_loops()
-		tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		var drift: float = rng.randf_range(20.0, 60.0)
-		var spin: float = rng.randf_range(-0.25, 0.25)
-		var duration: float = rng.randf_range(3.0, 6.0)
-		tween.tween_property(box, "position:y", box.position.y - drift, duration)
-		tween.parallel().tween_property(box, "rotation", box.rotation + spin, duration)
-		tween.tween_property(box, "position:y", box.position.y, duration)
-		tween.parallel().tween_property(box, "rotation", box.rotation, duration)
-
+# --- Układ ----------------------------------------------------------------------------
 
 func _build_layout() -> void:
-	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 110)
-	margin.add_theme_constant_override("margin_right", 110)
-	margin.add_theme_constant_override("margin_top", 48)
-	margin.add_theme_constant_override("margin_bottom", 34)
-	add_child(margin)
-
-	var column := VBoxContainer.new()
-	column.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	column.custom_minimum_size = Vector2(640, 0)
-	column.add_theme_constant_override("separation", 18)
-	margin.add_child(column)
-	_column = column
-
-	_logo = _build_logo()
-	column.add_child(_logo)
-
-	_tagline = Label.new()
-	_tagline.text = "Wnosimy. Upuszczamy. Płacimy za szkody."
-	_tagline.theme_type_variation = "MutedLabel"
-	_tagline.add_theme_font_size_override("font_size", 24)
-	column.add_child(_tagline)
-
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0, 2)
-	column.add_child(spacer)
-
-	# Strony zajmują miejsce między logo a stopką; ustawienia rozciągają się do dołu i się przewijają.
-	var page_host := VBoxContainer.new()
-	page_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(page_host)
 	_pages[Page.MAIN] = _build_main_page()
 	_pages[Page.SLOTS] = _build_slots_page()
 	_pages[Page.JOIN] = _build_join_page()
 	_pages[Page.LOBBY] = _build_lobby_page()
 	_pages[Page.SETTINGS] = _build_settings_page()
 	_pages[Page.LAN] = _build_lan_page()
-	for page: Control in _pages.values():
+	for key: int in _pages:
+		var page: Control = _pages[key]
 		page.visible = false
-		page_host.add_child(page)
+		page.position = Vector2(LEFT, 470.0 if key == Page.MAIN else 226.0)
+		add_child(page)
 
-	var footer := Label.new()
-	footer.theme_type_variation = "MutedLabel"
-	footer.text = "Grasz jako: %s   •   %s" % [Net.local_name, VERSION_TEXT]
-	column.add_child(footer)
-
-
-func _build_logo() -> Control:
-	var texture: Texture2D = UITheme.load_texture(UITheme.LOGO_PATH)
-	var logo: Control
-	if texture != null:
-		var rect := TextureRect.new()
-		rect.texture = texture
-		rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
-		rect.custom_minimum_size = Vector2(620, 336)  # proporcje logo ~1.84 : 1
-		logo = rect
-	else:
-		var box := VBoxContainer.new()
-		box.add_theme_constant_override("separation", -28)
-		for line: String in ["TWO GUYS", "ONE COUCH"]:
-			var label := Label.new()
-			label.text = line
-			label.theme_type_variation = "LogoLabel"
-			box.add_child(label)
-		logo = box
-
+	_logo = TextureRect.new()
+	_logo.texture = UITheme.load_texture(UITheme.LOGO_PATH)
+	_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_logo)
 	# Lekkie bujanie logo - jak kanapa niesiona po schodach.
-	logo.resized.connect(func() -> void: logo.pivot_offset = Vector2(logo.size.x * 0.35, logo.size.y * 0.5))
-	logo.rotation = deg_to_rad(-2.5)
-	var tween := logo.create_tween().set_loops()
-	tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tween.tween_property(logo, "rotation", deg_to_rad(-1.0), 1.8)
-	tween.tween_property(logo, "rotation", deg_to_rad(-2.5), 1.8)
-	return logo
+	var sway := create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	sway.tween_property(_logo, "rotation", deg_to_rad(0.8), 1.8).from(deg_to_rad(-0.8))
+	sway.tween_property(_logo, "rotation", deg_to_rad(-0.8), 1.8)
+
+	_tagline = Label.new()
+	_tagline.text = "Wnosimy. Upuszczamy. Płacimy za szkody."
+	_tagline.add_theme_font_override("font", BossNote.hand_font())
+	_tagline.add_theme_font_size_override("font_size", 38)
+	_tagline.add_theme_color_override("font_color", Color("f3dfb8"))
+	_tagline.position = Vector2(LEFT + 24.0, 392.0)
+	add_child(_tagline)
+
+	var footer := HBoxContainer.new()
+	_footer = footer
+	footer.add_theme_constant_override("separation", 26)
+	footer.anchor_top = 1.0
+	footer.anchor_bottom = 1.0
+	footer.offset_left = LEFT
+	footer.offset_top = -46.0
+	footer.offset_bottom = -20.0
+	add_child(footer)
+	for text: String in ["Grasz jako: %s" % Net.local_name, VERSION_TEXT]:
+		var l := Label.new()
+		l.theme_type_variation = "DarkLabel"
+		l.text = text
+		footer.add_child(l)
+	if OS.is_debug_build():
+		var lan := LinkButton.new()
+		lan.text = "Test lokalny (IP)"
+		lan.tooltip_text = "Tylko w wersji deweloperskiej"
+		lan.add_theme_font_size_override("font_size", 19)
+		lan.pressed.connect(func() -> void: if not _in_lobby(): _show(Page.LAN))
+		footer.add_child(lan)
+
+
+## Start gry: logo zjeżdża z ekranu startowego na swoje miejsce, tło się rozjaśnia, a kartony wjeżdżają po kolei.
+func _intro() -> void:
+	var cover := ColorRect.new()
+	cover.color = ProjectSettings.get_setting("application/boot_splash/bg_color")
+	cover.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(cover)
+	move_child(cover, _logo.get_index())
+	var tw := create_tween()
+	tw.tween_interval(0.15)
+	tw.tween_property(cover, "color:a", 0.0, 0.7)
+	tw.tween_callback(cover.queue_free)
+	var screen: Vector2 = get_viewport_rect().size
+	var big: Vector2 = SPLASH_LOGO * minf(screen.x / 1920.0, screen.y / 1080.0)
+	_move_logo(Rect2((screen - big) * 0.5, big), 0.0)
+	_move_logo(_logo_place(Page.MAIN), 0.75, 0.25)
+	for late: Control in [_tagline, _footer]:
+		late.modulate.a = 0.0
+		create_tween().tween_property(late, "modulate:a", 1.0, 0.4).set_delay(0.95)
+	for i in _cartons.size():
+		_cartons[i].enter(0.6 + i * 0.09, 0.5)
+
+
+func _logo_place(page: int) -> Rect2:
+	return Rect2(LEFT - 10.0, 46.0, LOGO.x, LOGO.y) if page == Page.MAIN else Rect2(LEFT - 6.0, 26.0, LOGO_SMALL.x, LOGO_SMALL.y)
+
+
+func _move_logo(to: Rect2, time: float, delay: float = 0.0) -> void:
+	if _logo_tween != null:
+		_logo_tween.kill()
+	if time <= 0.0:
+		_logo.position = to.position
+		_logo.size = to.size
+		_logo.pivot_offset = to.size * 0.5
+		return
+	_logo_tween = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT if delay > 0.0 else Tween.EASE_OUT)
+	for part: Array in [["position", to.position], ["size", to.size], ["pivot_offset", to.size * 0.5]]:
+		_logo_tween.tween_property(_logo, part[0], part[1], time).set_delay(delay)
 
 
 func _build_toast() -> void:
@@ -258,17 +233,8 @@ func _build_toast() -> void:
 
 # --- Strony -----------------------------------------------------------------------
 
-func _page(title: String) -> Array:
-	var panel := PanelContainer.new()
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 14)
-	panel.add_child(box)
-	if title != "":
-		var heading := Label.new()
-		heading.text = title
-		heading.theme_type_variation = "TitleLabel"
-		box.add_child(heading)
-	return [panel, box]
+func _page(caption: String, width: float, form: String) -> Clipboard:
+	return Clipboard.new(caption, width, form)
 
 
 func _button(text: String, variation: String, on_pressed: Callable) -> Button:
@@ -301,57 +267,50 @@ func _muted(text: String) -> Label:
 
 func _build_main_page() -> Control:
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
-	box.custom_minimum_size = Vector2(500, 0)
-	box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-
-	var host := _big_button("GRAJ", "PrimaryButton", "ikony/free_roam", func() -> void: _choose_slot(false))
-	var join := _big_button("DOŁĄCZ DO EKIPY", "", "menu/dolacz", func() -> void: _show(Page.JOIN))
-	box.add_child(host)
-	box.add_child(join)
-
+	box.add_theme_constant_override("separation", 16)
+	_play = MenuCarton.make("GRAJ", "graj", "kanapa", func() -> void: _choose_slot(false))
+	var join := MenuCarton.make("Dołącz do ekipy", "dolacz", "telefon", func() -> void: _show(Page.JOIN))
+	_cartons = [_play, join,
+		MenuCarton.make("Ustawienia", "ustawienia", "narzedzia", func() -> void: _show(Page.SETTINGS)),
+		MenuCarton.make("Wyjdź", "wyjdz", "drzwi", func() -> void: get_tree().quit())]
+	for c: MenuCarton in _cartons:
+		box.add_child(c)
 	if not Net.steam_ready:
-		host.disabled = true
+		_play.disabled = true
 		join.disabled = true
-		var panel := PanelContainer.new()
-		panel.theme_type_variation = "CardPanel"
-		panel.add_child(_muted("Nie udało się połączyć ze Steamem. %s Włącz Steam i uruchom grę ponownie." % Net.steam_status))
-		box.add_child(panel)
-
-	box.add_child(_big_button("USTAWIENIA", "", "menu/ustawienia", func() -> void: _show(Page.SETTINGS)))
-	box.add_child(_big_button("WYJDŹ", "", "menu/wyjdz", func() -> void: get_tree().quit()))
-
-	if OS.is_debug_build():
-		var lan := LinkButton.new()
-		lan.text = "Test lokalny (IP) - tylko w wersji deweloperskiej"
-		lan.pressed.connect(func() -> void: _show(Page.LAN))
-		box.add_child(lan)
 	return box
 
 
-## Duży przycisk z ikoną po lewej (assets/ui/<icon>.svg).
-func _big_button(text: String, variation: String, icon: String, on_pressed: Callable) -> Button:
-	var button := _button(text, variation, on_pressed)
-	button.icon = load("res://assets/ui/%s.svg" % icon)
-	button.expand_icon = true
-	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.custom_minimum_size.y = 82 if variation == "" else 102
-	button.add_theme_font_size_override("font_size", 30 if variation == "" else 44)
-	button.add_theme_constant_override("h_separation", 18)
-	button.add_theme_constant_override("icon_max_width", 58 if variation == "" else 76)
-	return button
+## Co kryje się pod „Graj”: ostatnio prowadzona firma albo zaproszenie do założenia pierwszej.
+func _refresh_play() -> void:
+	if not Net.steam_ready:
+		_play.note = "Włącz Steama i uruchom grę ponownie"
+		_play.tooltip_text = Net.steam_status
+		return
+	var last: Dictionary = Company.slot_info(Settings.save_slot)
+	_play.note = "Załóż firmę przeprowadzkową" if last.is_empty() else "Ostatnio: %s, dzień %d" % [last["plate"], last["day"]]
 
 
 # --- Wybór zapisu ----------------------------------------------------------------------
 
 func _build_slots_page() -> Control:
-	var parts: Array = _page("WYBIERZ FIRMĘ")
-	var box: VBoxContainer = parts[1]
+	var page := _page("Wybierz firmę", 690.0, "FORM 2G-1C   WE BREAK IT, YOU SIGN IT")
 	_cards = VBoxContainer.new()
 	_cards.add_theme_constant_override("separation", 12)
-	box.add_child(_cards)
-	box.add_child(_button("WRÓĆ", "", func() -> void: _show(Page.LOBBY if _in_lobby() else Page.MAIN)))
-	return parts[0]
+	page.body.add_child(_cards)
+	page.side.add_child(_back_button())
+	return page
+
+
+## Mały powrót w nagłówku kartki, na każdej stronie w tym samym miejscu (to samo robi Esc).
+func _back_button() -> Button:
+	var b := _button("‹ Wróć", "SmallButton", _go_back)
+	b.focus_mode = Control.FOCUS_NONE
+	return b
+
+
+func _go_back() -> void:
+	_show(Page.LOBBY if _in_lobby() else Page.MAIN)
 
 
 func _choose_slot(over_ip: bool) -> void:
@@ -387,130 +346,112 @@ func _on_slot_chosen(index: int) -> void:
 
 
 func _build_join_page() -> Control:
-	var parts: Array = _page("DOŁĄCZ DO EKIPY")
-	var box: VBoxContainer = parts[1]
-	box.add_child(_muted("Wybierz lobby z listy albo wpisz kod od kumpla."))
-
+	var page := _page("Dołącz do ekipy", 640.0, "FORM 3-B   NEW GUY CARRIES THE FRIDGE")
+	page.side.add_child(_button("Odśwież", "SmallButton", func() -> void: Net.request_lobby_list()))
+	page.side.add_child(_back_button())
 	_lobby_list = ItemList.new()
-	_lobby_list.custom_minimum_size = Vector2(0, 190)
+	_lobby_list.custom_minimum_size = Vector2(0, 250)
 	_lobby_list.item_activated.connect(func(_i: int) -> void: _on_join_selected())
-	box.add_child(_lobby_list)
+	page.body.add_child(_lobby_list)
+	_lobby_empty = _muted("Nikt teraz nie szuka rąk do pracy.\nPoproś kumpla o kod ekipy.")
+	_lobby_empty.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_lobby_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lobby_empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_lobby_empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lobby_list.add_child(_lobby_empty)
+	page.body.add_child(_button("Dołącz do zaznaczonej", "PrimaryButton", _on_join_selected))
 
-	_lobby_empty = _muted("Nikt teraz nie hostuje… Poproś kumpla o kod lobby.")
-	box.add_child(_lobby_empty)
-
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	box.add_child(row)
-	row.add_child(_button("ODŚWIEŻ", "SmallButton", func() -> void: Net.request_lobby_list()))
-	var join := _button("DOŁĄCZ", "PrimaryButton", _on_join_selected)
-	join.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(join)
-
-	box.add_child(HSeparator.new())
-
+	page.body.add_child(HSeparator.new())
 	var code_row := HBoxContainer.new()
 	code_row.add_theme_constant_override("separation", 12)
-	box.add_child(code_row)
+	page.body.add_child(code_row)
 	_code_edit = LineEdit.new()
-	_code_edit.placeholder_text = "Kod lobby"
+	_code_edit.placeholder_text = "Kod od kumpla (same cyfry)"
 	_code_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_code_edit.text_submitted.connect(func(_t: String) -> void: _on_join_by_code())
 	code_row.add_child(_code_edit)
-	code_row.add_child(_button("DOŁĄCZ PO KODZIE", "SmallButton", _on_join_by_code))
-
-	box.add_child(_button("WRÓĆ", "", func() -> void: _show(Page.MAIN)))
-	return parts[0]
+	code_row.add_child(_button("Dołącz z kodem", "", _on_join_by_code))
+	return page
 
 
 func _build_lobby_page() -> Control:
-	var parts: Array = _page("TWOJA EKIPA")
-	var box: VBoxContainer = parts[1]
-
-	_player_slots = VBoxContainer.new()
-	_player_slots.add_theme_constant_override("separation", 8)
-	box.add_child(_player_slots)
-
-	_firm_row = VBoxContainer.new()
-	_firm_row.add_theme_constant_override("separation", 8)
-	box.add_child(_firm_row)
-
-	# Kod lobby obok tytułu: pełna ekipa zajmuje całą wysokość ekranu.
-	var title: Label = box.get_child(0)
-	box.remove_child(title)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var head := HBoxContainer.new()
-	box.add_child(head)
-	box.move_child(head, 0)
-	head.add_child(title)
+	var page := _page("Twoja ekipa", 678.0, "FORM 1-A   CREW MANIFEST, MIND YOUR BACK")
 	_code_row = HBoxContainer.new()
 	_code_row.add_theme_constant_override("separation", 10)
-	_code_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(_code_row)
-	_code_row.add_child(_button("KOPIUJ KOD", "SmallButton", func() -> void:
+	page.side.add_child(_code_row)
+	_code_row.add_child(_button("Kopiuj kod", "SmallButton", func() -> void:
 		DisplayServer.clipboard_set(str(Net.lobby_id))
-		_toast("Kod lobby skopiowany - wyślij go kumplom!")))
-	_code_row.add_child(_button("ZAPROŚ", "SmallButton", func() -> void: Net.invite_friends()))
+		_toast("Kod ekipy skopiowany. Wyślij go kumplom!")))
+	_code_row.add_child(_button("Zaproś", "SmallButton", func() -> void: Net.invite_friends()))
 
-	_start_button = _button("START ROBOTY", "PrimaryButton", func() -> void:
+	_player_slots = HBoxContainer.new()
+	_player_slots.add_theme_constant_override("separation", 18)
+	page.body.add_child(_player_slots)
+	_firm_row = VBoxContainer.new()
+	page.body.add_child(_firm_row)
+	_start_button = _button("Zaczynamy robotę", "PrimaryButton", func() -> void:
 		Company.ensure_saved()
 		Net.start_game())
-	box.add_child(_start_button)
-
-	_change_button = _button("ZMIEŃ FIRMĘ", "", func() -> void: _show(Page.SLOTS))
+	_start_button.custom_minimum_size.y = 70.0
+	_start_button.add_theme_font_size_override("font_size", 34)
+	page.body.add_child(_start_button)
 	_wait_label = Label.new()
 	_wait_label.theme_type_variation = "HeadingLabel"
-	box.add_child(_wait_label)
-
-	box.add_child(_pair(_change_button, _button("OPUŚĆ LOBBY", "", _on_leave_lobby)))
-	return parts[0]
+	page.body.add_child(_wait_label)
+	_leave_button = _button("Rozwiąż ekipę", "", _on_leave_lobby)
+	_change_button = _button("Zmień firmę", "", func() -> void: _show(Page.SLOTS))
+	page.body.add_child(_pair(_change_button, _leave_button))
+	return page
 
 
 func _build_settings_page() -> Control:
-	var parts: Array = _page("USTAWIENIA")
-	var panel: PanelContainer = parts[0]
-	var box: VBoxContainer = parts[1]
-	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL  # do dołu ekranu (nad stopką)
-	box.add_child(SettingsPanel.wrap_in_scroll())
-	box.add_child(_button("WRÓĆ", "", func() -> void: _show(Page.MAIN)))
-	return panel
+	var page := _page("Ustawienia", SettingsPanel.SIZE.x, "FORM 9-C   DO NOT TOUCH THAT. OR THAT.")
+	page.side.add_child(_back_button())
+	page.body.add_child(SettingsPanel.new())
+	return page
 
 
 func _build_lan_page() -> Control:
-	var parts: Array = _page("TEST LOKALNY")
-	var box: VBoxContainer = parts[1]
-	box.add_child(_muted("Tylko do testów kilku okien gry na jednym komputerze. W wydanej grze tego nie ma."))
+	var page := _page("Test lokalny", 560.0, "FORM 0-X   STAFF ONLY")
+	page.side.add_child(_back_button())
+	page.body.add_child(_muted("Do testów kilku okien gry na jednym komputerze. W wydanej grze tego nie ma."))
 	_map_select = OptionButton.new()
 	for level_name: String in Net.LEVELS:
 		_map_select.add_item(level_name)
 	_map_select.selected = maxi(0, Net.LEVELS.values().find(Net.level_scene))
 	_map_select.item_selected.connect(func(index: int) -> void: Net.level_scene = Net.LEVELS.values()[index])
-	box.add_child(_map_select)
-	box.add_child(_button("HOSTUJ (IP)", "PrimaryButton", _choose_slot.bind(true)))
+	page.body.add_child(_map_select)
+	page.body.add_child(_button("Hostuj (IP)", "PrimaryButton", _choose_slot.bind(true)))
+	page.body.add_child(HSeparator.new())
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	page.body.add_child(row)
 	_ip_edit = LineEdit.new()
 	_ip_edit.text = "127.0.0.1"
 	_ip_edit.placeholder_text = "IP hosta"
-	box.add_child(_ip_edit)
-	box.add_child(_button("DOŁĄCZ (IP)", "", _on_lan_join))
-	box.add_child(_button("WRÓĆ", "", func() -> void: _show(Page.MAIN)))
-	return parts[0]
+	_ip_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(_ip_edit)
+	row.add_child(_button("Dołącz (IP)", "", _on_lan_join))
+	return page
 
 
 # --- Nawigacja ------------------------------------------------------------------------
 
 func _show(page: int) -> void:
+	var from: int = _current
 	_current = page
 	for key: int in _pages:
 		(_pages[key] as Control).visible = key == page
-	var target: Control = _pages[page]
-	target.modulate.a = 0.0
-	var tween := create_tween()
-	tween.tween_property(target, "modulate:a", 1.0, 0.18)
-
-	# Długie strony dostają mniejsze logo, żeby zmieścić się na ekranie.
-	_logo.custom_minimum_size = {Page.MAIN: Vector2(620, 336), Page.LOBBY: Vector2(320, 174)}.get(page, Vector2(400, 217))
-	_tagline.visible = page != Page.LOBBY
+	if get_viewport().gui_get_focus_owner() != null:
+		get_viewport().gui_release_focus()
+	_move_logo(_logo_place(page), 0.0 if from < 0 else 0.3)
+	_tagline.visible = page == Page.MAIN
 	match page:
+		Page.MAIN:
+			_refresh_play()
+			if from >= 0:
+				for i in _cartons.size():
+					_cartons[i].enter(i * 0.04, 0.32)
 		Page.SLOTS:
 			_refresh_slots()
 		Page.JOIN:
@@ -519,6 +460,14 @@ func _show(page: int) -> void:
 		Page.LOBBY:
 			_wait_time = 0.0
 			_refresh_lobby()
+	if page != Page.MAIN:                                   # podkładka wjeżdża od dołu
+		var sheet: Control = _pages[page]
+		sheet.reset_size()
+		sheet.modulate.a = 0.0
+		sheet.position.y = 256.0
+		var tw := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(sheet, "modulate:a", 1.0, 0.16)
+		tw.tween_property(sheet, "position:y", 226.0, 0.28)
 
 
 func _toast(message: String, is_error: bool = false) -> void:
@@ -541,15 +490,15 @@ func _toast(message: String, is_error: bool = false) -> void:
 
 func _on_host_pressed() -> void:
 	if Net.host_game_steam():
-		_toast("Rozkładamy kartony… tworzę lobby.")
+		_toast("Rozkładamy kartony… zbieram ekipę.")
 	else:
-		_toast("Nie udało się utworzyć lobby.", true)
+		_toast("Nie udało się zebrać ekipy. Sprawdź Steama.", true)
 
 
 func _on_join_selected() -> void:
 	var selected: PackedInt32Array = _lobby_list.get_selected_items()
 	if selected.is_empty() or selected[0] >= _lobby_ids.size():
-		_toast("Najpierw wybierz lobby z listy.", true)
+		_toast("Najpierw zaznacz ekipę na liście.", true)
 		return
 	_join(_lobby_ids[selected[0]])
 
@@ -557,7 +506,7 @@ func _on_join_selected() -> void:
 func _on_join_by_code() -> void:
 	var text: String = _code_edit.text.strip_edges()
 	if not text.is_valid_int():
-		_toast("Kod lobby to same cyfry.", true)
+		_toast("Kod ekipy to same cyfry.", true)
 		return
 	_join(text.to_int())
 
@@ -566,7 +515,7 @@ func _join(lobby: int) -> void:
 	if Net.join_lobby(lobby):
 		_toast("Dołączam do ekipy…")
 	else:
-		_toast("Nie można dołączyć do tego lobby.", true)
+		_toast("Nie można dołączyć do tej ekipy.", true)
 
 
 func _on_leave_lobby() -> void:
@@ -602,22 +551,24 @@ func _fill_lobby_list(lobbies: Array) -> void:
 
 
 func _refresh_lobby() -> void:
-	for child in _player_slots.get_children():
+	for child: Node in _player_slots.get_children():
+		_player_slots.remove_child(child)
 		child.queue_free()
-
 	var ids: Array = Net.names.keys()
 	ids.sort()
 	for i in Net.MAX_PLAYERS:
-		if i < ids.size():
-			_player_slots.add_child(_player_card(ids[i]))
-		else:
-			_player_slots.add_child(_empty_card())
+		var badge := CrewBadge.new()
+		badge.peer_id = ids[i] if i < ids.size() else 0
+		badge.can_invite = Net.lobby_id != 0
+		_player_slots.add_child(badge)
 
 	var is_host: bool = multiplayer.is_server()
 	_start_button.visible = is_host
 	_wait_label.visible = not is_host
 	_change_button.visible = is_host
+	_leave_button.text = "Rozwiąż ekipę" if is_host else "Odejdź z ekipy"
 	for child: Node in _firm_row.get_children():
+		_firm_row.remove_child(child)
 		child.queue_free()
 	if is_host:
 		var card := SaveCard.new()
@@ -625,43 +576,4 @@ func _refresh_lobby() -> void:
 		card.passive = true
 		_firm_row.add_child(card)
 	_code_row.visible = Net.lobby_id != 0
-
-
-func _player_card(peer_id: int) -> Control:
-	var card := PanelContainer.new()
-	card.theme_type_variation = "CardPanel"
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	card.add_child(row)
-
-	var face := WorkerPortrait.new()
-	face.peer_id = peer_id
-	row.add_child(face)
-
-	var name_label := Label.new()
-	name_label.text = Net.get_player_name(peer_id)
-	name_label.add_theme_font_override("font", UITheme.app_font(800, -3))
-	name_label.add_theme_font_size_override("font_size", 28)
-	name_label.clip_text = true
-	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(name_label)
-
-	if peer_id == 1:
-		var badge := PanelContainer.new()
-		badge.theme_type_variation = "BadgePanel"
-		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var badge_label := Label.new()
-		badge_label.text = "HOST"
-		badge_label.theme_type_variation = "BadgeLabel"
-		badge.add_child(badge_label)
-		row.add_child(badge)
-	return card
-
-
-func _empty_card() -> Control:
-	var card := PanelContainer.new()
-	card.theme_type_variation = "CardPanel"
-	card.modulate.a = 0.45
-	var label := _muted("Wolne miejsce na kumpla…")
-	card.add_child(label)
-	return card
+	(_pages[Page.LOBBY] as Control).reset_size.call_deferred()
