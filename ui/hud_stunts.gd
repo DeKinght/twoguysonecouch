@@ -28,7 +28,7 @@ func _ready() -> void:
 	_combo = ComboBar.new()
 	add_child(_combo)
 	_card = BossNote.new("Zakłady szefa")
-	_card.rotation_degrees = -1.5
+	_card.width = 426.0
 	add_child(_card)
 	_rows = _card.body
 	_card.visible = false
@@ -62,9 +62,12 @@ func _process(delta: float) -> void:
 		if _refresh <= 0.0:
 			_refresh = 0.25
 			_fill_card()
-		_card.position = Vector2(lerpf(-_card.size.x - 40.0, 26.0, ease(_slide, 0.35)), size.y * 0.5)
-		if guide != null and guide.visible:
-			_card.position.y = maxf(_card.position.y, guide.position.y + guide.size.y + 56.0)
+		var spot := Vector2(28.0, size.y * 0.5)
+		if guide != null and guide.visible:          # pierwsze zlecenie: pod przewodnikiem, a przy otwartym notesie obok notesu
+			spot.y = guide.position.y + guide.size.y + 34.0
+			if notebook != null and notebook.is_open():
+				spot = Vector2(notebook.right() + 34.0, 60.0)
+		_card.position = Vector2(lerpf(-_card.size.x - 40.0, spot.x, ease(_slide, 0.35)), minf(spot.y, size.y - _card.size.y - 20.0))
 
 
 func _fill_card() -> void:
@@ -84,41 +87,48 @@ func _fill_card() -> void:
 	for id: String in _watch.dares:
 		var ok: bool = _watch.is_done(id)
 		won += 1 if ok else 0
-		_row(id, ok, pay)
+		_row(id, ok)
 	for c: Node in _card.side.get_children():
 		c.free()
-	_card.side.add_child(BossNote.Pips.new(won, _watch.dares.size()))
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 10)
-	_rows.add_child(foot)
+	var score: Label = _card.text("%d z %d" % [won, _watch.dares.size()], 19, BossNote.SOFT, _card.side)
+	score.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# Kwoty raz, na dole - każdy zakład płaci tyle samo.
 	var all: bool = won == _watch.dares.size()
-	var l: Label = _card.text("Komplet!" if all else "Za komplet jeszcze", 19, Color("1d7a2e") if all else Color("8a7a5c"), foot)
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 8)
+	_rows.add_child(foot)
+	_card.text("Każdy", 19, BossNote.SOFT, foot)
+	foot.add_child(BossNote.chip("+%d zł" % pay, UITheme.HUD_YELLOW, 19))
+	var l: Label = _card.text("Komplet", 19, BossNote.DONE if all else BossNote.SOFT, foot)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	foot.add_child(BossNote.chip("+%d zł" % (roundi(pay * DareCatalog.ALL_PAY / DareCatalog.PAY / 10.0) * 10), UITheme.HUD_GREEN if all else UITheme.HUD_YELLOW, 20))
+	foot.add_child(BossNote.chip("+%d zł" % (roundi(pay * DareCatalog.ALL_PAY / DareCatalog.PAY / 10.0) * 10), UITheme.HUD_GREEN if all else UITheme.HUD_YELLOW, 19))
 	UITheme.ignore_mouse(_card)
 	_card.reset_size()
 
 
-## Jeden zakład: kratka, treść z kropkami postępu i premia.
-func _row(id: String, ok: bool, pay: int) -> void:
+## Jeden zakład: kratka, treść i ile już jest. To, co sprawdza się dopiero przy rozliczeniu, ma dopisek.
+func _row(id: String, ok: bool) -> void:
 	var row := HBoxContainer.new()
+	row.custom_minimum_size.y = 36.0
 	row.add_theme_constant_override("separation", 12)
 	_rows.add_child(row)
 	row.add_child(BossNote.Check.new(ok))
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 1)
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(col)
 	var d: Dictionary = DareCatalog.info(id)
-	var l: Label = _card.text(d["text"], 21, Color("1d7a2e") if ok else UITheme.INK, col)
+	var l: Label = _card.text(d["text"], 21, BossNote.DONE if ok else UITheme.INK, row)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = 262.0
 	var goal: int = int(d.get("goal", 1))
-	if goal > 1 and not ok:
-		col.add_child(BossNote.Pips.new(mini(int(_watch.counts.get(d["stat"], 0)), goal), goal, UITheme.HUD_YELLOW))
-	row.add_child(BossNote.chip("+%d zł" % pay, UITheme.HUD_GREEN if ok else Color.WHITE))
+	var note: String = ""
+	if d.has("check") and not ok:
+		note = "na koniec"
+	elif goal > 1 and not ok:
+		note = "%d z %d" % [mini(int(_watch.counts.get(d["stat"], 0)), goal), goal]
+	if note != "":
+		var n: Label = _card.text(note, 18, BossNote.SOFT, row, 600)
+		n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_card.rule()
 
 
 func _on_stunt(e: Dictionary) -> void:

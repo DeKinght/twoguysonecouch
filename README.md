@@ -53,6 +53,10 @@ A/D skręt, Spacja ręczny, V kamera (zza auta / znad maski), Shift nitro, E wys
   Impuls przewrócenia mocniej dostaje góra ciała, więc postać się przewraca, a nie sunie.
 - Kapsuła gracza idzie za miednicą. Kamera własnego gracza jest w głowie ragdolla (świat się kręci).
 - Wstawanie: bryły zamarzają, kości wracają do animacji w `getup_blend` (0,6 s), potem `getup_no_sprint` (0,8 s) bez sprintu.
+- **Gwiazdki i skowronki** (`scripts/player/dizzy_stars.gd`): 0,4 s po przewróceniu wokół głowy zaczyna krążyć pięć gwiazdek i słychać
+  ćwierkanie; znikają przy wstawaniu. Dokłada je `Ragdoll.start()`, więc mają je gracze, przechodnie, klient i konkurencja. Własna postać widzi je
+  przed oczami. Nic nie leci po sieci. Dźwięk: `assets/audio/player/dizzy_birds.wav` (generator `tools/audio/dizzy_birds.py`, suwak „Postacie”).
+  Sprawdzian: `godot --headless --path . --fixed-fps 60 res://tools/preview/dizzy_check.tscn` (klatki: z oknem i katalogiem po `--`).
 - Potknięcie (`Player.stumble()`): 0,55 s zachwiania - 30% sterowania, kopnięcie, przechył kamery, przedmiot
   zostaje w rękach. Samo nigdy nie przewraca. Dźwięk: `assets/audio/player/stumble*.wav`
   (bez pliku - stęknięcie z popchnięcia). Wszystkie progi w grupie „Chaos” (`player.gd`).
@@ -173,7 +177,7 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
   (uruchom po zmianach w `net.gd`; czas ciszy, po którym gracz wypada, to `SILENCE_MIN` / `SILENCE_MAX`).
 - Dojście do towaru w sklepie sprawdza `tools/preview/shop_reach_check.tscn` (uruchom po przestawieniu mebli).
 
-- Pierwsze zlecenie nowej firmy prowadzi karteczka `ui/hud_guide.gd` (krok wynika ze stanu gry, po rozliczeniu znika).
+- Pierwsze zlecenie nowej firmy prowadzi kartka `ui/hud_guide.gd` w 7 krokach (krok wynika ze stanu gry, po rozliczeniu znika).
 - Modele z naszego generatora rysują się z obu stron (`scripts/core/two_sided.gd`), bo miejscami są wywrócone na lewą stronę.
   Dziury w modelach wykrywa `tools/preview/face_check.tscn` (potrzebuje okna).
 
@@ -290,6 +294,10 @@ W trakcie zlecenia do 3 razy dzwoni ktoś z fuchą. **T** odbiera (dowolny gracz
 - Zarobek trafia do rozliczenia (`compute_result`, "calls"). Cel w mieście: `CallMarker` i różowa ikona na kompasie.
 - Portrety: `tools/ui/telefon.py`, dźwięki: `tools/audio/phone_sounds.py`. Testy: `call_check -- <port>` (sam),
   `call_check -- <port> host|join` (dwa procesy), zdjęcia: `call_view -- <katalog> <port>`.
+- **Telefon ma zawsze ten sam kształt i wielkość** (`HudPhone.SIZE`). Zmienia się tylko ekran, a za długi tekst dostaje mniejszą
+  czcionkę (`_fit`). W trakcie fuchy pieszo wystaje do połowy, w aucie stoi nad prędkościomierzem. Drga krótko co 2,6 s.
+- **Kartki szefa** (`ui/boss_note.gd`): wspólny papier zakładów i przewodnika. Test wszystkich ekranów, kartek i kroków:
+  `hud_check -- <port>`, szybkie zdjęcia bez 3D: `hud_view -- <katalog> <tlo.png> [kartki|telefon]` z `--fixed-fps 60`.
 
 ## Dni, kredyt i bank (`scripts/core/company.gd`, `ui/computer/bank_app.gd`, `ui/loan_screen.gd`)
 Cel gry: spłacić 100 000 zł kredytu. Dzień kończy tylko sen: E przy łóżku w pokoju pracowniczym (`Bed`),

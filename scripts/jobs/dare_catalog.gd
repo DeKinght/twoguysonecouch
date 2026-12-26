@@ -11,16 +11,16 @@ const PAY: float = 0.04         ## premia za jeden zakład (część pełnej zap
 const ALL_PAY: float = 0.08     ## dopłata za komplet
 
 const DARES: Array[Dictionary] = [
-	{"id": "far", "text": "Rzuć czymś na 7 m, żeby przeżyło", "stat": "far", "goal": 1},
-	{"id": "baskets", "text": "Wrzuć 3 rzeczy na pakę", "stat": "basket", "goal": 3},
-	{"id": "combo", "text": "Zrób combo x3", "stat": "combo_max", "goal": 1},
-	{"id": "drift", "text": "3 drifty z ładunkiem na pace", "stat": "drift", "goal": 3},
-	{"id": "one_trip", "text": "Wszystko na pace naraz", "stat": "one_trip", "goal": 1, "need": {"fits": true}},
-	{"id": "drop", "text": "Zrzuć coś z piętra bez większych szkód", "stat": "drop", "goal": 1, "need": {"floors": true}},
+	{"id": "far", "text": "Rzuć czymś na 7 m i nie zepsuj", "stat": "far", "goal": 1},
+	{"id": "baskets", "text": "Wrzuć na pakę 3 rzeczy z daleka", "stat": "basket", "goal": 3},
+	{"id": "combo", "text": "Combo x3: 5 numerów pod rząd", "stat": "combo_max", "goal": 1},
+	{"id": "drift", "text": "Zrób 3 drifty z ładunkiem", "stat": "drift", "goal": 3},
+	{"id": "one_trip", "text": "Zabierz wszystko jednym kursem", "stat": "one_trip", "goal": 1, "need": {"fits": true}},
+	{"id": "drop", "text": "Zrzuć coś z piętra i nie zepsuj", "stat": "drop", "goal": 1, "need": {"floors": true}},
 	{"id": "pass", "text": "Złap 3 podania od kumpla", "stat": "pass", "goal": 3, "need": {"crew": 2}},
-	{"id": "duo", "text": "Rzućcie czymś razem 2 razy", "stat": "duo", "goal": 2, "need": {"crew": 2}},
-	{"id": "tidy", "text": "Wszystko na swoim miejscu", "check": "tidy", "need": {"guides": true}},
-	{"id": "gentle", "text": "Szkody poniżej 5% wartości mienia", "check": "gentle", "need": {"guides": true}},
+	{"id": "duo", "text": "Rzućcie czymś we dwóch 2 razy", "stat": "duo", "goal": 2, "need": {"crew": 2}},
+	{"id": "tidy", "text": "Postaw wszystko na konturach", "check": "tidy", "need": {"guides": true}},
+	{"id": "gentle", "text": "Zepsuj najwyżej 5% wartości", "check": "gentle", "need": {"guides": true}},
 	{"id": "fast", "text": "Skończ w połowie czasu", "check": "fast"},
 ]
 

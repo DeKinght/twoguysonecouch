@@ -1,0 +1,183 @@
+extends Node
+## Telefon i kartki szefa. Najpierw wszystkie kwestie z CallCatalog w każdym stanie: telefon nie zmienia wielkości, nic nie wychodzi poza ekran,
+## czcionka nie robi się mikroskopijna, a drgania są małe i rzadkie. Potem prawdziwe pierwsze zlecenie: przewodnik idzie krok po kroku.
+## godot --headless --path . --fixed-fps 60 res://tools/preview/hud_check.tscn -- <port>
+
+const SMALL: int = 14
+
+var bad: int = 0
+var tight: int = 99
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	reparent(get_tree().root)
+	get_tree().current_scene = null
+	await _phone()
+	_dares()
+	await _guide()
+	print("KONIEC, błędów: %d" % bad)
+	get_tree().quit(bad)
+
+
+func _phone() -> void:
+	var root := Control.new()
+	root.theme = UITheme.hud_theme()
+	root.size = Vector2(1920, 1080)
+	add_child(root)
+	var session := JobSession.new()
+	session.setup(JobBoard.generate(3)[0], null, [])
+	var calls := JobCalls.new()
+	session.add_child(calls)
+	add_child(session)
+	for n: Node in [session, calls]:
+		n.set_physics_process(false)
+		n.set_process(false)
+	var ui := HudPhone.new()
+	ui.make_keycap = KeyCap.make
+	root.add_child(ui)
+	await _frames(3)
+	var most: float = 0.0
+	var moving: int = 0
+	var shapes: Dictionary = {}
+	var screens: int = 0
+	for id: String in CallCatalog.OFFERS:
+		for o: Array in CallCatalog.OFFERS[id]:
+			var fill: Dictionary = {"n": CallCatalog.KINDS[id]["goal"], "m": 350, "item": "Fotel rozkładany z podnóżkiem", "rival": "Przeprowadzki u Zbyszka"}
+			calls._rpc_ring({"id": id, "who": o[0], "name": "Pani Monique spod Żabki" if o[0] == "klient" else String(CallCatalog.PEOPLE[o[0]]["name"]).format(fill),
+					"offer": String(o[1]).format(fill), "win": o[2], "lose": o[3], "task": String(CallCatalog.KINDS[id]["task"]).format(fill),
+					"goal": fill["n"], "time": 95.0, "reward": 1240, "fine": 1120, "node": ""})
+			for k in 40:
+				await get_tree().process_frame
+				shapes[[ui._phone.size.snappedf(0.1), ui._phone.scale]] = true
+				var turn: float = absf(ui._phone.rotation_degrees)
+				most = maxf(most, turn)
+			_fits(ui, id)
+			calls._rpc_start(1, 95.0, Vector3.INF)
+			await _frames(4)
+			shapes[[ui._phone.size.snappedf(0.1), ui._phone.scale]] = true
+			_fits(ui, id)
+			for win: bool in [true, false]:
+				calls._rpc_end("win" if win else "lose", o[2] if win else o[3], 1240 if win else -1120)
+				await _frames(3)
+				shapes[[ui._phone.size.snappedf(0.1), ui._phone.scale]] = true
+				_fits(ui, id)
+			screens += 4
+	_ok(shapes.size() == 1, "%d ekranów, a telefon ma jeden kształt: %s" % [screens, shapes.keys()])
+	_ok(tight >= SMALL, "najmniejsza czcionka: %d" % tight)
+	_ok(most < 1.0, "drgania najwyżej %.2f stopnia" % most)
+	# w spokoju: ile czasu drga przy długim dzwonieniu
+	calls._rpc_ring(calls.call_data)
+	moving = 0
+	for k in 600:
+		await get_tree().process_frame
+		moving += int(absf(ui._phone.rotation_degrees) > 0.05)
+	_ok(moving < 150, "w 10 s dzwonienia drga %.1f s" % (moving / 60.0))
+	session.queue_free()
+	root.queue_free()
+	await _frames(3)
+
+
+func _fits(ui: HudPhone, id: String) -> void:
+	var glass := Rect2(Vector2.ZERO, HudPhone.GLASS).grow(1.0)
+	var back: Transform2D = ui._screen.get_global_transform().affine_inverse()
+	for n: Node in ui._screen.find_children("*", "Control", true, false):
+		var c := n as Control
+		if c is HudPhone.Rings:
+			continue
+		var at := Rect2(back * c.global_position, c.size)
+		if not glass.encloses(at):
+			_ok(false, "%s: %s wychodzi poza ekran %s" % [id, c.get_class(), at])
+		if c is Label and (c as Label).text != "":
+			var l := c as Label
+			tight = mini(tight, l.get_theme_font_size("font_size"))
+			if l.autowrap_mode != TextServer.AUTOWRAP_OFF and l.get_line_count() * l.get_line_height() > l.size.y + 2.0:
+				_ok(false, "%s: za długie „%s”" % [id, l.text])
+
+
+func _dares() -> void:
+	var font: Font = UITheme.app_font(700, -4)
+	for d: Dictionary in DareCatalog.DARES:
+		var note: float = font.get_string_size("na koniec" if d.has("check") else ("3 z 3" if int(d["goal"]) > 1 else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		var w: float = font.get_string_size(d["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 42.0 + note + (12.0 if note > 0.0 else 0.0)
+		if w > 426.0:
+			_ok(false, "zakład nie mieści się w wierszu (%d px): %s" % [roundi(w), d["text"]])
+	_ok(true, "zakłady: %d w katalogu" % DareCatalog.DARES.size())
+
+
+func _guide() -> void:
+	var a: PackedStringArray = OS.get_cmdline_user_args()
+	Net.host_game(int(a[0]) if a.size() > 0 else 7841)
+	Net.level_scene = "res://scenes/levels/hq.tscn"
+	Net.start_game()
+	await _until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.has_method("_start_session") and Net.get_player(1) != null, 60.0)
+	await _frames(30)
+	var guide: HudGuide = get_tree().root.find_children("*", "HudGuide", true, false)[0]
+	if Company.debt <= 0:
+		Company.debt = 1000
+	Company.jobs_done = 0
+	var me: Player = Net.get_player(1)
+	await _expect(guide, 1, "przed zleceniem: komputer")
+	var pc: JobComputer = get_tree().current_scene.find_children("*", "JobComputer", true, false)[0]
+	var pick: Dictionary = {}
+	for o: Dictionary in pc.offers():
+		if pick.is_empty() and not o["scrap"] and not o["contraband"] and JobCatalog.required_items(o).size() >= 4 and not String(o["title"]).contains("Rozwód"):
+			pick = o
+	pc._broadcast(0, pick["id"], 1, 7)
+	await _until(func() -> bool: return get_tree().get_first_node_in_group("job") is JobSession, 60.0)
+	await _expect(guide, 2, "zlecenie przyjęte: bus")
+	var session := get_tree().get_first_node_in_group("job") as JobSession
+	var world := session.get_parent() as WorldGenerator
+	var van: Van = null
+	for v: Node in get_tree().get_nodes_in_group("vehicles"):
+		if v is Van and (v as Van).is_company_van():
+			van = v as Van
+	me.global_position = world.pickup_house.global_position.lerp(pc.global_position, 0.5) + Vector3.UP * 3.0
+	await _expect(guide, 3, "w drodze do klienta")
+	me.global_position = world.pickup_house.global_position + Vector3(0, 1.0, -9.0)
+	await _expect(guide, 4, "pod domem klienta")
+	_ok(guide._load_row.visible and guide._load.of == session.total_count, "licznik rzeczy: 0 z %d" % guide._load.of)
+	session.delivered_count = session.total_count
+	session.set_physics_process(false)
+	await _expect(guide, 7, "wszystko dowiezione: powrót")
+	var speed: HudVehicle = get_tree().root.find_children("*", "HudVehicle", true, false)[0]
+	var hud: Node = speed.get_parent()
+	while not "_damage_panel" in hud:
+		hud = hud.get_parent()
+	for i in 4:                                    # telefon w aucie: między panelem strat a prędkościomierzem
+		hud._on_damage(1, "Fotel rozkładany", 120)
+	await _frames(40)
+	var panel: PanelContainer = hud._damage_panel
+	var dial: Control = speed._dial
+	var top: float = 1080.0 - HudPhone.ABOVE_DIAL - HudPhone.SIZE.y
+	var under: float = panel.get_viewport_rect().size.y - dial.global_position.y
+	_ok(panel.position.y + panel.size.y <= top and under + 8.0 <= HudPhone.ABOVE_DIAL,
+			"telefon w aucie od %d px (straty kończą się na %d), %d px od dołu (zegar ma %d)" % [top, panel.position.y + panel.size.y, HudPhone.ABOVE_DIAL, under])
+	Company.jobs_done = 1
+	await _frames(60)
+	_ok(not guide.visible, "po pierwszym rozliczeniu kartki nie ma")
+
+
+func _expect(guide: HudGuide, no: int, what: String) -> void:
+	await _until(func() -> bool: return guide.visible and guide._at == no and guide._praise <= 0.0 and not guide._check.visible, 6.0)
+	_ok(guide.visible and guide._at == no and guide.size.y < 400.0, "krok %d (%s): „%s”, kartka %s" % [guide._at, what, guide._step.text, guide.size])
+
+
+func _until(what: Callable, limit: float) -> void:
+	var t: float = 0.0
+	while t < limit and not what.call():
+		await get_tree().process_frame
+		t += 1.0 / 60.0
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func _ok(good: bool, text: String) -> void:
+	bad += int(not good)
+	print(("  OK   " if good else "  ŹLE  ") + text)
