@@ -128,6 +128,18 @@ ZONES = {
         (EXTRA2, (250, 243, 235), .80, 1), (EXTRA2, (228, 220, 210), .80, 1),
         (KEEP, (198, 91, 113), .20, .325), (KEEP, (200, 88, 119), .66, .82), (KEEP, (170, 70, 95), .66, .82), (KEEP, (55, 38, 30), .34, 1), (KEEP, (30, 20, 15), .34, 1),
         (KEEP, (97, 129, 145), .66, .88), (KEEP, (120, 160, 185), .66, .88), (KEEP, (246, 239, 226), .66, .80), (KEEP, (248, 208, 150), .22, .74)],
+    # Mafiozo: dodatek 1 to krawat i szelki, dodatek 2 - jasne wstawki dwukolorowych butów. Kapelusz jest osobną siatką
+    # (scripts/traffic/fedora.gd): filc bierze kolor strefy HAT, wstążka - dodatku 1, na teksturze ich nie ma.
+    "mafiozo": [
+        (SKIN, (224, 163, 133), .22, 1), (SKIN, (205, 145, 116), .22, 1), (SKIN, (234, 184, 152), .22, 1), (SKIN, (185, 125, 98), .62, 1),
+        (HAIR, (15, 15, 14), .693, 1), (HAIR, (40, 34, 30), .693, 1),
+        (TOP, (15, 15, 15), .345, .693), (TOP, (30, 30, 29), .345, .693),
+        (BOTTOM, (57, 57, 57), .045, .39), (BOTTOM, (80, 80, 81), .045, .39), (BOTTOM, (44, 44, 44), .045, .39), (BOTTOM, (105, 105, 106), .045, .34),
+        (SHOES, (16, 16, 15), 0, .085), (SHOES, (28, 28, 27), 0, .085),
+        (EXTRA1, (243, 231, 211), .345, .69), (EXTRA1, (205, 198, 184), .345, .69),
+        (EXTRA2, (243, 231, 211), 0, .085), (EXTRA2, (200, 194, 180), 0, .085),
+        (KEEP, (184, 183, 182), .30, .69), (KEEP, (120, 119, 118), .30, .69), (KEEP, (232, 186, 84), .2, .3), (KEEP, (92, 58, 20), .2, .3),
+        (KEEP, (243, 240, 236), .74, .9), (KEEP, (128, 72, 42), .7, .8)],
 }
 
 # Twarz: źrenice, oprawki okularów i brwi pod czapką mają kolor włosów albo czapki, ale zostają bez zmian.
@@ -141,6 +153,7 @@ FACE = {
     "chinczyk": [(.78, .833, .12, .13)],
     "wazniak": [(.785, .832, .16, .10)],
     "influ": [(.685, .862, .165, .06), (.645, .72, .085, .10)],
+    "mafiozo": [(.775, .846, .19, .10)],
 }
 
 # Tkaniny z kilku kolorów, które przechodzą jeden w drugi.

@@ -28,6 +28,9 @@ func _sleeper(kind: int, look: int) -> void:
 	_model = (load(info["scene"]) as PackedScene).instantiate()
 	add_child(_model)
 	PedLook.apply(_model, kind, look)
+	var hat: Fedora = Fedora.of(_model)
+	if hat != null:
+		hat.over_face()   # drzemka jak w filmie
 	var player: AnimationPlayer = _model.find_children("*", "AnimationPlayer", true, false)[0]
 	player.play("Idle_3" if player.has_animation("Idle_3") else String(info["walk"]))
 	player.seek(0.4, true)

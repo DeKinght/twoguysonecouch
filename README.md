@@ -600,6 +600,9 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
   `client_lines.gd`, `review_writer.gd`, `client_persona.gd` i liczby w `ped_social.gd`, `loot_catalog.gd`, `job_client.gd`. `influ_check.tscn` sprawdza komplet, `influ_net_check.tscn` (dwa procesy) to samo zlecenie przez sieć.
 - **Influ** (nr 11) ma telefon w ręce (`SelfiePhone`) i nagrywa, gdy tylko stanie. W Willi Influencerki jest zawsze klientką (`JobHouse.mission_client`), a w nocy
   właścicielką (`HeistCatalog`). W studiu zastępuje ją karton: `tools/preview/standee_shot.tscn` + `tools/furniture/standee.py`.
+- **Mafiozo** (nr 12) nosi fedorę (`Fedora`): osobna siatka, zakłada i farbuje ją `PedLook.dress` (`PedLook.HATS`), spada przy upadku i wraca po wstaniu.
+  Naprawa modelu z Meshy (szelki, sygnet): `tools/characters/mafiozo_fix.py`. Maski kolorów importujemy z `fix_alpha_border=false`, inaczej na szwach robią się kreski.
+  Sprawdzian: `mafiozo_check.tscn`.
 
 ## Nocne włamania (`scripts/heists/`)
 Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog.gd`, przebieg liczy host w `heist_session.gd`.

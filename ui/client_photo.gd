@@ -69,8 +69,10 @@ func _render(key: String, back: Color, yaw: float) -> void:
 	vp.add_child(we)
 	# Główne światło z góry z boku, z tyłu kontra w kolorze tła. Postać patrzy w -Z.
 	# Ziomek ma czapkę po nos (model nie ma oczu): niższe światło i lekko zadarta głowa, żeby daszek nie zacieniał twarzy.
+	# Mafiozo w fedorze: też niżej, bo rondo robi cień na oczy.
 	var cap: bool = variant == 0
-	_light(vp, Vector3(-14.0 if cap else -38.0, 180.0 - signf(yaw) * 38.0, 0.0), Color(1.0, 0.95, 0.87), 0.95, true)
+	var brim: bool = PedLook.NAMES[variant] in PedLook.HATS
+	_light(vp, Vector3(-14.0 if cap else (-16.0 if brim else -38.0), 180.0 - signf(yaw) * 38.0, 0.0), Color(1.0, 0.95, 0.87), 0.95, true)
 	_light(vp, Vector3(-20.0, signf(yaw) * 35.0, 0.0), back.lerp(Color.WHITE, 0.5), 0.9, false)
 
 	var model: Node3D = Pedestrian.make_visual(variant)

@@ -36,22 +36,24 @@ extends AnimatableBody3D
 ## kapelusik, okulary, kamizelka i aparat na brzuchu - drepcze żwawo. Ważniak: 1,72 m, łysina, wąs, garnitur
 ## z krawatem i złoty zegarek - kroczy, jakby otwierał autostradę. Janusz: ten sam
 ## model (prezes Januszexu), ale nosi teczkę (briefcase - klasa Briefcase).
-## Influ: 1,71 m, różowe futerko, szpilki, kucyk i okulary na włosach, z telefonem w ręce (phone - klasa SelfiePhone). alt_walk: drugi styl chodu
+## Influ: 1,71 m, różowe futerko, szpilki, kucyk i okulary na włosach, z telefonem w ręce (phone - klasa SelfiePhone).
+## Mafiozo: 1,66 m, szelki, krawat, sygnet i fedora (klasa Fedora, zakłada ją PedLook) - spada, gdy ktoś go przewróci.
+## alt_walk: drugi styl chodu
 ## [klip, walk_speed], losowany per pieszy z szansą alt_share. client_share - jak często to klient
 ## zlecenia (ClientPersona). getup - własne klipy wstawania zamiast GETUP: {rodzaj: [jak w GETUP]}.
 const VARIANTS: Array = [
 	{"name": "ziomek", "scene": "res://assets/characters/ziomek/ziomek.glb", "walk": "walking_2_inplace",
 		"walk_speed": 0.45, "run_speed": 1.5, "arm_out": 13.0, "leg_out": 9.0, "height": 1.7, "mass": 1.0,
-		"share": 0.19, "client_share": 0.45},
+		"share": 0.17, "client_share": 0.45},
 	{"name": "kark", "scene": "res://assets/characters/kark/kark.glb", "walk": "Walking",
 		"walk_speed": 0.77, "run_speed": 1.84, "arm_out": 0.0, "leg_out": 0.0, "height": 1.8, "mass": 1.15,
-		"share": 0.13, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
+		"share": 0.12, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
 	{"name": "babcia", "scene": "res://assets/characters/babcia/babcia.glb", "walk": "Walking",
 		"walk_speed": 0.36, "run_speed": 1.1, "arm_out": 6.0, "leg_out": 7.0, "height": 1.55, "mass": 0.8,
-		"share": 0.09, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": true},
+		"share": 0.08, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": true},
 	{"name": "grubas", "scene": "res://assets/characters/grubas/grubas.glb", "walk": "Walking",
 		"walk_speed": 0.73, "run_speed": 1.72, "arm_out": 18.0, "leg_out": 5.0, "height": 1.7, "mass": 1.35,
-		"share": 0.09, "client_share": 0.25, "pace": 0.8, "body_r": 1.15, "rag_friction": 0.21,
+		"share": 0.08, "client_share": 0.25, "pace": 0.8, "body_r": 1.15, "rag_friction": 0.21,
 		"rag_belly": 0.05, "rag_girth": {"torso": 1.9, "pelvis": 1.7, "head": 1.6, "upper_arm": 1.5,
 				"lower_arm": 1.35, "upper_leg": 1.7, "lower_leg": 1.5}},
 	{"name": "nerd", "scene": "res://assets/characters/nerd/nerd.glb", "walk": "Walking",
@@ -89,6 +91,11 @@ const VARIANTS: Array = [
 	{"name": "influ", "scene": "res://assets/characters/influ/influ.glb", "walk": "Walking_Woman",
 		"walk_speed": 0.71, "run_speed": 1.67, "arm_out": 8.0, "leg_out": 0.0, "height": 1.71, "mass": 0.9,
 		"share": 0.05, "client_share": 0.25, "phone": true, "rag_girth": {"torso": 0.95, "head": 1.2}},
+	{"name": "mafiozo", "scene": "res://assets/characters/mafiozo/mafiozo.glb", "walk": "Walking",
+		"walk_speed": 0.66, "run_speed": 1.56, "arm_out": 8.0, "leg_out": 3.0, "height": 1.66, "mass": 1.15, "lie_lift": 0.05,
+		"share": 0.05, "client_share": 0.25, "pace": 0.85, "body_r": 1.08, "rag_friction": 0.23, "rag_belly": 0.03,
+		"rag_girth": {"torso": 1.55, "pelvis": 1.4, "head": 1.4, "upper_arm": 1.3, "lower_arm": 1.2, "upper_leg": 1.3,
+				"lower_leg": 1.2}},
 ]
 ## Skala modeli jak robotnik (CharacterModel.IMPORTED_SCALE): ziomek 1,70 m -> ok. 1,36 m,
 ## kark 1,80 m -> ok. 1,44 m (proporcje wzrostu zostają).
@@ -291,6 +298,8 @@ var _cane_hand: int = -1
 var _case: Briefcase
 ## Telefon influ - też układa się sam.
 var _phone: SelfiePhone
+## Fedora mafioza (jest na modelu od PedLook.apply).
+var _hat: Fedora
 var _getup_left: float = 0.0
 var _up_host_t: float = -INF   ## (klient) czas hosta, od którego wstaje - starsze migawki "leży" się nie liczą
 
@@ -325,6 +334,7 @@ func _ready() -> void:
 	add_child(model)
 	look = id
 	PedLook.apply(model, variant, look)
+	_hat = Fedora.of(model)
 	skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	anim.mixer_applied.connect(func() -> void:
@@ -1587,6 +1597,8 @@ func knock(base: Vector3, impulse: Vector3, hit_height: float) -> void:
 		_case.drop(base)
 	if _phone != null:
 		_phone.drop(base)
+	if _hat != null:
+		_hat.drop(base, get_parent())
 	ragdoll.start(base.limit_length(12.0), impulse.limit_length(8.0), facing(), hit_height)
 
 
@@ -1748,6 +1760,8 @@ func _finish_getup() -> void:
 		_case.take_back()
 	if _phone != null:
 		_phone.take_back()
+	if _hat != null:
+		_hat.take_back()
 	_clip = ""
 	_play(CLIP_IDLE, 0.15)
 	anim.speed_scale = 1.0

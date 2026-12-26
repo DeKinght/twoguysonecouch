@@ -69,6 +69,11 @@ const NAMES_INFLU: Array[String] = ["Klaudia Glow", "Nikola Zasięg", "Sandra od
 		"Pati", "Sandra", "Nikola", "Dżasta Official", "Andżela Glow", "Dżesika Bez Filtra", "Pati Kod Rabatowy",
 		"Sandra Lajfstajl", "Nikola od Rolek", "Andżelika Szept Luksusu", "Roksana Rozdanie", "Wanessa Paznokieć",
 		"Oliwka Relacja", "Klaudia Złota Godzina", "Dżesika Współpraca", "Majka z Malediwów", "Dżasta Prawie Milion"]
+const NAMES_MAFIOZO: Array[String] = ["Don Zbigniew", "Don Karton", "Sal Szelka", "Rocco Cichosza", "Gino Bagażnik", "Marcello Alibi",
+		"Carmine Kapelusz", "Angelo Bez Adresu", "Dino od Dywanów", "Bruno Beton", "Silvio Sygnet", "Enzo Nie Było Mnie", "Nino Prążek",
+		"Tommy Dwa Notesy", "Frankie Futerał", "Don Przysługa", "Lorenzo Zaplecze", "Aldo Oliwa", "Rico Z Prawego Okna", "Wujek Carmine",
+		"Don Pomidor", "Luciano Mankiet", "Zbigniew Kowalski (serio)", "Pan Zbyszek z Radomia", "Guido Świadek", "Paolo Trzy Paszporty", "Don Kapuś",
+		"Mario Milczenie", "Vinnie Krawat", "Nikt Ważny"]
 
 ## Charaktery klientów:
 ##   name, short (opis na karcie), plus / minus (zaleta i wada na karcie), anger (jak szybko się
@@ -102,7 +107,7 @@ const TRAIT_ORDER: Array[String] = ["nerwus", "wyluz", "pedant", "gadula", "skne
 static func names_for(variant: int) -> Array[String]:
 	return [NAMES_ZIOMEK, NAMES_KARK, NAMES_BABCIA, NAMES_GRUBAS, NAMES_NERD, NAMES_TONYA,
 			NAMES_SZEF, NAMES_TARYFIARZ, NAMES_TURYSTA, NAMES_WAZNIAK,
-			NAMES_JANUSZ, NAMES_INFLU][clampi(variant, 0, 11)]
+			NAMES_JANUSZ, NAMES_INFLU, NAMES_MAFIOZO][clampi(variant, 0, 12)]
 
 
 ## Losuje klienta (rng zlecenia - u wszystkich graczy ten sam).
