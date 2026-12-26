@@ -524,8 +524,8 @@ def factory_inside(g, x0, x1, z0, z1, y, B):
     out += [NODE("StrajkA", "Node3D", 71580013, "guest", -4.42, y, -.62, 340, 'kinds = PackedInt32Array(1)\nclips = PackedStringArray("Idle_3", "Talk_Passionately", "Talk_with_Hands_Open")\nkey = 2\n'), NODE("StrajkB", "Node3D", 71580014, "guest", -3.05, y, -1.35, 95, 'kinds = PackedInt32Array(3)\nclips = PackedStringArray("Talk_with_Hands_Open", "Listening_Gesture", "Angry_Stomp")\nkey = 7\n')]
     g.toy("strajk", -4.10, y + .85, -1.40, 0, (1.0, .8, 1.0)); f_ = Facade(g, frame((-3.10, y, -2.47), 6)(0, 0, .030), V(math.sin(math.radians(6)), 0, math.cos(math.radians(6))), 1, 0, 3, "white"); g.decal_on(f_, 0, 1.55 - .31, .62, .62, 3, 0, .034, "fabryka2")
     with rek(g, "fab_bar") as q:
-        MK.canteen(q, -4.80, -2.60, 2.92, 3.42, y)
-    g.boxes += [("Bar", -4.82, -2.58, y, y + .95, 2.90, 3.44)]; out.append(NODE("Kucharka", "Node3D", 71580015, "guest", -3.75, y, 3.84, 0, 'kinds = PackedInt32Array(2)\nclips = PackedStringArray("Idle_3", "Talk_with_Left_Hand_on_Hip", "Listening_Gesture")\nkey = 4\n')); g.toy("zupa", -3.75, y + 1.15, 3.20, 180, (2.0, .7, .7))
+        MK.canteen(q, -4.80, -2.60, 2.92, 3.42, y); MK.crate_step(q, -3.75, 3.82, y)
+    g.boxes += [("Bar", -4.82, -2.58, y, y + .95, 2.90, 3.44)]; out.append(NODE("Kucharka", "Node3D", 71580015, "guest", -3.75, y + .38, 3.82, 0, 'kinds = PackedInt32Array(2)\nclips = PackedStringArray("Idle_3", "Talk_with_Left_Hand_on_Hip", "Listening_Gesture")\nkey = 4\n')); g.toy("zupa", -3.75, y + 1.15, 3.20, 180, (2.0, .7, .7))
     with rek(g, "fab_spioch") as q:
         MK.napper(q, frame((-6.78, y + .42, 1.0), 180))
     g.boxes.append(("Spioch", -7.6, -5.9, y + .42, y + .68, .80, 1.20)); g.toy("spioch", -6.75, y + .62, 1.0, 0, (1.7, .5, .6))
@@ -576,7 +576,7 @@ def factory_inside(g, x0, x1, z0, z1, y, B):
     q("StolStolowka", "m_stol", -3.00, y, 1.05, 0)
     q("KrzesloS1", "m_krzeslo", -3.35, y, .25, 0); q("KrzesloS2", "m_krzeslo", -2.65, y, 1.85, 180)
     q("Tokarka1", "m_tokarka", 3.60, y, Z0 + .42, 0); q("Tokarka2", "m_tokarka", 6.10, y, Z0 + .42, 0)
-    q("Wozek", "wozek_narzedziowy", 7.75, y, -2.20, 0); q("StolWarsztat", "stol_warsztatowy", 5.05, y, Z1 - .42, 180); q("Beczka", "m_beczka_zupy", 3.62, y, 3.76, 180); q("Paleta", "paleta", 4.70, y, .30, 0); q("Gasnica", "gasnica", 1.22, y, 2.0)
+    q("Wozek", "wozek_narzedziowy", 7.75, y, -2.20, 0); q("StolWarsztat", "stol_warsztatowy", 5.05, y, Z1 - .58, 180); q("Beczka", "m_beczka_zupy", 3.62, y, 3.76, 180); q("Paleta", "paleta", 4.70, y, .30, 0); q("Gasnica", "gasnica", 1.22, y, 2.0)
     g.zones = [(X0, X1, y - .1, c2, Z0, Z1)]
     return out
 

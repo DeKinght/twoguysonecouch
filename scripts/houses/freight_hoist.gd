@@ -1,16 +1,13 @@
 class_name FreightHoist
 extends Node3D
 ## Podnośnik towarowy w fabryce: platforma między halą a podestem przed biurem. Z parą (SteamWorks) jedzie sam i gładko, bez pary trzeba kręcić korbą;
-## ciężar ponad HEAVY kg bez pary zrywa hamulec i platforma spada z hukiem. Środek platformy na dole w (0, 0, 0), otwarta na +Z (hala) i +X (podest).
+## ciężar ponad heavy kg bez pary zrywa hamulec i platforma spada z hukiem. Środek platformy na dole w (0, 0, 0), otwarta na +Z (hala) i +X (podest).
+## Z `motor` to kosz na linie za oknem czwartego piętra (kamienica): lekkie rzeczy omijają schody, za ciężkie spadają na chodnik.
 ## Położenie liczy host, reszta za nim nadąża. Pod platformą nikogo nie zgniecie: czeka.
 
-const HEAVY: float = 130.0
-const DRIVE: float = 0.62                 ## z parą [m/s]
 const CRANK: float = 0.34                 ## jedno pokręcenie [m]
 const CRANK_SPEED: float = 0.75
-const FALL: float = 3.2
 const PERSON: float = 80.0
-const HURT: float = 5.0                   ## z taką prędkością ponad miarę [m/s] uderza to, co spadło razem z platformą
 
 @export var platform: PackedScene
 @export var crank: PackedScene
@@ -19,6 +16,14 @@ const HURT: float = 5.0                   ## z taką prędkością ponad miarę 
 @export var top: float = 2.70
 @export var size: Vector3 = Vector3(1.56, 0.06, 1.14)
 @export var roof: float = 4.95            ## krążki lin
+@export var heavy: float = 130.0          ## udźwig bez pary (albo silnika) [kg]
+@export var drive: float = 0.62           ## z parą [m/s]
+@export var fall: float = 3.2
+@export var hurt: float = 5.0             ## z taką prędkością ponad miarę [m/s] uderza to, co spadło razem z platformą
+@export var motor: bool = false           ## własny silnik zamiast pary i korby (kosz za oknem kamienicy): do `heavy` kg jedzie, powyżej zrywa
+@export var sides: float = 0.0            ## wysokość burt z boków i klapy od +Z [m]; 0 = goła platforma
+@export var flap: PackedScene
+@export var gate_front: bool = false      ## szlaban od strony -Z (okno) zamiast +X (podest)
 @export var posts: PackedVector3Array     ## osie korb: na dole, na podeście
 @export var post_yaw: PackedFloat32Array = [0.0, 0.0]
 @export var gate_at: Vector3 = Vector3(0.86, 3.70, -0.55)
@@ -33,6 +38,8 @@ var _body: AnimatableBody3D
 var _ropes: Array[MeshInstance3D] = []
 var _cranks: Array[Node3D] = []
 var _gate: Node3D
+var _flap: Node3D
+var _front: CollisionShape3D
 var _wall: CollisionShape3D
 var _turn: float = 0.0
 var _speed: float = 0.0
@@ -57,6 +64,15 @@ func _ready() -> void:
 	var look: Node3D = platform.instantiate()
 	_body.add_child(look)
 	WalkinShell.dress(look)
+	if sides > 0.0:
+		for s: float in [-1.0, 1.0]:
+			_box(_body, Vector3(0.05, sides, size.z), Vector3(s * (size.x * 0.5 - 0.025), sides * 0.5, 0.0))
+		_front = _box(_body, Vector3(size.x, sides, 0.05), Vector3(0.0, sides * 0.5, size.z * 0.5 - 0.025))
+	if flap != null:
+		_flap = flap.instantiate()
+		_body.add_child(_flap)
+		WalkinShell.dress(_flap)
+		_flap.position = Vector3(0.0, 0.0, size.z * 0.5 - 0.02)
 	for x: float in [-0.30, 0.30]:
 		var rope := MeshInstance3D.new()
 		var c := CylinderMesh.new()
@@ -75,10 +91,11 @@ func _ready() -> void:
 		add_child(h)
 		h.position = posts[i]
 		h.rotation_degrees.y = post_yaw[i]
-		var k: Node3D = crank.instantiate()
-		h.add_child(k)
-		WalkinShell.dress(k)
-		_cranks.append(k)
+		if crank != null:
+			var k: Node3D = crank.instantiate()
+			h.add_child(k)
+			WalkinShell.dress(k)
+			_cranks.append(k)
 		var p := Post.new()
 		p.hoist = self
 		h.add_child(p)
@@ -95,10 +112,10 @@ func _ready() -> void:
 	add_child(stop)
 	_wall = CollisionShape3D.new()
 	var wall := BoxShape3D.new()
-	wall.size = Vector3(0.06, 1.0, size.z)
+	wall.size = Vector3(size.x, 1.0, 0.06) if gate_front else Vector3(0.06, 1.0, size.z)
 	_wall.shape = wall
 	stop.add_child(_wall)
-	stop.position = Vector3(gate_at.x, top + 0.5, 0.0)
+	stop.position = Vector3(0.0, top + 0.5, gate_at.z) if gate_front else Vector3(gate_at.x, top + 0.5, 0.0)
 	_hum = AudioStreamPlayer3D.new()
 	_hum.stream = load("res://assets/audio/domy/kolowrotek.wav")
 	_hum.volume_db = -3.0
@@ -108,7 +125,19 @@ func _ready() -> void:
 	_pose()
 
 
+func _box(to: Node3D, box: Vector3, at: Vector3) -> CollisionShape3D:
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = box
+	cs.shape = shape
+	cs.position = at
+	to.add_child(cs)
+	return cs
+
+
 func powered() -> bool:
+	if motor:
+		return true
 	var w := get_node_or_null(works) as SteamWorks
 	return w != null and w.running()
 
@@ -143,6 +172,8 @@ func _someone_below() -> bool:
 func text() -> String:
 	if falling or (absf(goal - y) > 0.01 and powered()):
 		return ""
+	if motor:
+		return "Kosz: %s (%d z %d kg)" % ["w górę" if _rise else "w dół", roundi(load_on()[0]), roundi(heavy)]
 	return ("Podnośnik: %s (para)" if powered() else "Podnośnik: kręć korbą %s") % ("w górę" if _rise else "w dół")
 
 
@@ -162,17 +193,17 @@ func _rpc_ask() -> void:
 func _server_ask() -> void:
 	if falling:
 		return
-	if powered():
-		goal = top if _rise else 0.0
-		return
 	var kg: float = load_on()[0]
-	if kg > HEAVY:
+	if (motor or not powered()) and kg > heavy:
 		if _rise:
-			_send(&"_rpc_say", ["%d kg! Korba ani drgnie. Rozpalcie pod Heleną." % roundi(kg)])
+			_send(&"_rpc_say", [("%d kg! Silnik zabuczał i się obraził." if motor else "%d kg! Korba ani drgnie. Rozpalcie pod Heleną.") % roundi(kg)])
 		else:
 			falling = true
 			goal = 0.0
-			_send(&"_rpc_say", ["HAMULEC PUŚCIŁ! %d kg jedzie samo!" % roundi(kg)])
+			_send(&"_rpc_say", [("LINA PUŚCIŁA! %d kg leci na chodnik!" if motor else "HAMULEC PUŚCIŁ! %d kg jedzie samo!") % roundi(kg)])
+		return
+	if powered():
+		goal = top if _rise else 0.0
 		return
 	goal = clampf(goal + (CRANK if _rise else -CRANK), 0.0, top)
 
@@ -213,9 +244,9 @@ func _physics_process(delta: float) -> void:
 	_said = maxf(_said - delta, 0.0)
 	var before: float = y
 	if falling:
-		_speed = minf(_speed + delta * 6.0, FALL)
+		_speed = minf(_speed + delta * 6.0, fall)
 	else:
-		_speed = DRIVE if powered() else CRANK_SPEED
+		_speed = drive if powered() else CRANK_SPEED
 	if multiplayer.is_server() and goal < y - 0.001 and _someone_below():
 		if _said <= 0.0:
 			_said = 4.0
@@ -231,7 +262,7 @@ func _physics_process(delta: float) -> void:
 		_speed = 0.0
 		if multiplayer.is_server():
 			for it: Grabbable in load_on()[1]:
-				it._apply_damage(HURT, Time.get_ticks_msec() / 1000.0)
+				it._apply_damage(hurt, Time.get_ticks_msec() / 1000.0)
 			_send(&"_rpc_crash", [])
 	var moving: bool = absf(y - before) > 0.0001
 	_turn += (y - before) * 9.0
@@ -268,6 +299,11 @@ func _pose() -> void:
 	var shut: bool = y < top - 0.12
 	_wall.disabled = not shut
 	_gate.rotation.z = move_toward(_gate.rotation.z, 0.0 if shut else 1.45, 0.05)
+	var landed: bool = y < 0.15
+	if _front != null:
+		_front.disabled = landed
+	if _flap != null:
+		_flap.rotation.x = move_toward(_flap.rotation.x, 1.5 if landed else 0.0, 0.06)
 
 
 class Post extends Area3D:
