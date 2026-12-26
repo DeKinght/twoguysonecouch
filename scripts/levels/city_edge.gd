@@ -59,6 +59,8 @@ var _hw_portals: Array = []       ## portale tuneli każdej trasy: [[punkt, kier
 var _carve: bool = false          ## po zaplanowaniu estakad teren wzdłuż nich jest podcięty (wykop przed tunelem)
 var _hills_plan: Dictionary = {}  ## moduł wzgórz -> H_HOUSE / H_ALLOT / H_MEADOW
 var _ridge := FastNoiseLite.new() ## szerokie fale na dalekie góry (węższe od oczka siatki robiły z grzbietów piłę)
+var _stands := FastNoiseLite.new() ## skupiska lasu i polany między nimi
+var _gf := PackedFloat32Array()   ## gęstość lasu 0..1 w wierzchołkach siatki terenu
 var _gx := PackedFloat32Array()   ## siatka terenu: podział w X i Z, wysokości i kolory wierzchołków
 var _gz := PackedFloat32Array()
 var _gh := PackedFloat32Array()
@@ -82,6 +84,9 @@ func prepare() -> void:
 	_ridge.seed = _noise.seed + 1
 	_ridge.frequency = 0.0028
 	_ridge.fractal_octaves = 2
+	_stands.seed = _noise.seed + 2
+	_stands.frequency = 0.011
+	_stands.fractal_octaves = 2
 	_build_ring_order()
 	var raw: Array[int] = []
 	for m in ring:
@@ -1674,31 +1679,43 @@ func _height(p: Vector2, natural: bool = false) -> float:
 	return h if gen.river == null else gen.river.outside(p, h)
 
 
-func _terrain_color(h: float, slope: float, p: Vector2, port_w: float) -> Color:
+func _terrain_color(h: float, slope: float, forest: float, port_w: float) -> Color:
 	if h < WATER_Y - 0.4:
 		return Color(0.4, 0.4, 0.33).lerp(Color(0.24, 0.27, 0.25), clampf((WATER_Y - h) / 4.0, 0.0, 1.0))
 	if h < WATER_Y + 1.15 and port_w > 0.05:  # plaża tylko nad wodą
 		return Color(0.78, 0.72, 0.54)
-	var grass := Color(0.36, 0.52, 0.29)
-	var forest := Color(0.2, 0.34, 0.2)
-	var f: float = clampf(_forest_density(p, h) * 1.4, 0.0, 1.0)
-	var col: Color = grass.lerp(forest, f)
+	var col: Color = Color(0.36, 0.52, 0.29).lerp(Color(0.2, 0.34, 0.2), forest * 0.9)   # łąka -> ściółka w cieniu drzew
 	if slope > 0.55:   # strome zbocza (góra z tunelem) - goła skała
 		col = col.lerp(Color(0.5, 0.48, 0.44), clampf((slope - 0.55) * 3.0, 0.0, 0.75))
 	return col
 
 
-func _forest_density(p: Vector2, h: float, w: Vector3 = Vector3(-1, 0, 0)) -> float:
-	if h < WATER_Y + 0.4:
+## Gęstość lasu 0..1. Zwarte skupiska z wyraźnym skrajem i polany między nimi - a nie równo rozsiane drzewa.
+func _forest_density(p: Vector2, h: float, w: Vector3) -> float:
+	if h < WATER_Y + 0.4 or (h < WATER_Y + 1.2 and w.x > 0.05):   # woda, plaża
 		return 0.0
-	if w.x < 0.0:
-		w = _weights(p)
-	if h < WATER_Y + 1.2 and w.x > 0.05:  # brzeg morza bez drzew
-		return 0.0
-	var base: float = w.z * 0.85 + w.y * 0.3 + w.x * 0.55
-	# Tuż za przedmieściem gęstszy pas drzew - miasto przechodzi w las, a nie w gołą łąkę.
-	base += w.z * 0.4 * (1.0 - smoothstep(12.0, 45.0, _out_dist(p)))
-	return clampf(base * (0.55 + 0.6 * _noise.get_noise_2d(p.x * 1.7 - 40.0, p.y * 1.7 + 70.0)), 0.0, 1.0)
+	var d: float = _out_dist(p)
+	var more: float = 0.12 * w.z - 0.06 * w.y
+	# Ściana lasu zaraz za ogrodami przedmieścia, a za estakadą pas drzew zasłaniający płaską równinę.
+	more += w.z * 0.26 * smoothstep(13.0, 20.0, d) * (1.0 - smoothstep(40.0, 80.0, d))
+	more += w.y * 0.62 * smoothstep(24.0, 32.0, d) * (1.0 - smoothstep(60.0, 92.0, d))
+	more -= 0.7 * (1.0 - smoothstep(9.0, 15.0 + 9.0 * w.y, d))
+	more -= 0.5 * smoothstep(105.0, 170.0, h)                       # szczyty gór ponad granicą lasu
+	for m: Vector2i in tunnels:                                     # góra z tunelem cała w lesie
+		var out := Vector2(_step_of(_dir3(tunnels[m])))
+		more += 0.3 * (1.0 - smoothstep(70.0, 150.0, p.distance_to(gen._center2(m) + out * 75.0)))
+	return smoothstep(-0.05, 0.10, _stands.get_noise_2dv(p) + more)
+
+
+func _forest_at(p: Vector2) -> float:
+	var c: Array = _cell(p)
+	var k: int = c[0]
+	return lerpf(lerpf(_gf[k], _gf[k + 1], c[1]), lerpf(_gf[k + _gx.size()], _gf[k + _gx.size() + 1], c[1]), c[2])
+
+
+## Iglaste wyżej i całymi połaciami, w dolinach liściaste.
+func _conifer(p: Vector2, h: float) -> float:
+	return clampf(0.16 + 0.7 * smoothstep(10.0, 50.0, h) + 1.1 * _noise.get_noise_2d(p.x * 0.9 + 60.0, p.y * 0.9), 0.04, 0.96)
 
 
 func _axis(lo: float, hi: float) -> PackedFloat32Array:
@@ -1728,6 +1745,7 @@ func _plan_ground() -> void:
 	var nz: int = _gz.size()
 	_gh.resize(nx * nz)
 	_gc.resize(nx * nz)
+	_gf.resize(nx * nz)
 	for j in nz:
 		for i in nx:
 			_gh[j * nx + i] = _height(Vector2(_gx[i], _gz[j]))
@@ -1736,7 +1754,10 @@ func _plan_ground() -> void:
 			var h: float = _gh[j * nx + i]
 			var n: Vector3 = _grid_normal(i, j)
 			var p := Vector2(_gx[i], _gz[j])
-			_gc[j * nx + i] = _terrain_color(h, 1.0 - n.y + absf(n.x / n.y) * 0.5, p, _weights(p).x if h < WATER_Y + 1.15 else 0.0)
+			var w: Vector3 = _weights(p)
+			var slope: float = 1.0 - n.y + absf(n.x / n.y) * 0.5
+			_gf[j * nx + i] = _forest_density(p, h, w) * (1.0 - smoothstep(0.75, 1.15, slope))
+			_gc[j * nx + i] = _terrain_color(h, slope, _gf[j * nx + i], w.x)
 	_ground_mat = ShaderMaterial.new()
 	_ground_mat.shader = load("res://shaders/edge_ground.gdshader")
 	_ground_mat.set_shader_parameter("noise_map", CityGrass.NOISE)
@@ -1873,51 +1894,36 @@ static func water_material(shader: String) -> ShaderMaterial:
 	return mat
 
 
-## Las: tuż przy mieście prawdziwe drzewa, dalej ich zdjęcia przodem do kamery (MultiMesh, bez cieni),
-## na brzegu wody kamienie.
+const CONIFERS: Array[String] = ["drzewo_swierk", "drzewo_swierk", "drzewo_sosna"]
+const LEAFY: Array[String] = ["drzewo_dab", "drzewo_klon", "drzewo_lipa", "drzewo_brzoza", "drzewo_brzoza", "drzewo_topola"]
+## Pasy lasu [od, do (metry za miastem), odstęp drzew, powiększenie]: dalej rzadsze i większe, z tej odległości tego nie widać.
+const FOREST_BELTS: Array = [[5.0, 52.0, 6.4, 1.0], [52.0, 260.0, 9.0, 1.0], [260.0, 820.0, 14.5, 1.3]]
+
+
+## Las: w pierwszym pasie prawdziwe drzewa z podszytem, dalej ich zdjęcia przodem do kamery (MultiMesh, bez cieni).
 func _build_forest() -> void:
-	var near := Rect2(rect.position - Vector2(50, 50), rect.size + Vector2(100, 100))
-	var far_batches: Dictionary = {}
-	var step: float = 7.5
-	var x: float = rect.position.x - 820.0
-	while x < rect.end.x + 820.0:
-		var z: float = rect.position.y - 820.0
-		while z < rect.end.y + 820.0:
-			var p := Vector2(x + _rng.randf_range(-3.0, 3.0), z + _rng.randf_range(-3.0, 3.0))
-			var d: float = _out_dist(p)
-			var in_near: bool = near.has_point(p)
-			if d > 5.0 and (in_near or (int(x / step) % 2 == 0 and int(z / step) % 2 == 0)) and _occ_at(p) == 0:
-				var h: float = _surface(p)
-				var dens: float = _forest_density(p, h)
-				if in_near:
-					if h > WATER_Y + 0.15 and h < WATER_Y + 2.0 and _weights(p).x > 0.05:
-						_beach_thing(p, h)
-					elif h > WATER_Y - 0.6 and h < WATER_Y + 0.7 and _rng.randf() < 0.18:
-						gen._add(CityDecorCatalog.path(CityDecor.ROCKS[_rng.randi_range(0, 3)]),
-								Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(1.6, 3.2)), Vector3(p.x, h - 0.3, p.y)))
-					elif _rng.randf() < dens * 0.8:
-						gen._add(CityDecorCatalog.path(CityDecor.TREES[_rng.randi_range(0, CityDecor.TREES.size() - 1)]),
-								Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.9, 1.5)), Vector3(p.x, h - 0.2, p.y)))
-				if in_near and _undergrowth(p, h) and _occ_at(p) == 0:   # podszyt: krzewy i łąka między drzewami
-					for k in 3:
-						var q: Vector2 = p + Vector2(_rng.randf_range(-3.6, 3.6), _rng.randf_range(-3.6, 3.6))
-						if _out_dist(q) > 4.0 and _occ_at(q) == 0:
-							gen._add(CityDecorCatalog.path(CityDecor.BUSHES[_rng.randi_range(0, 4)] if k == 0 and _rng.randf() < 0.5 else (["laka", "trawa_b", "trawa_a"][k] as String)),
-									Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.8, 1.5)), Vector3(q.x, _surface(q) - 0.06, q.y)))
-				if not in_near and _rng.randf() < dens:
-					var key := Vector2i(floori(p.x / 150.0), floori(p.y / 150.0))
-					var kind: int = 0 if _rng.randf() < 0.6 else 1
-					if not far_batches.has(key):
-						far_batches[key] = []
-					var s: float = _rng.randf_range(7.0, 12.0)
-					var tile: int = _rng.randi_range(0, 2) if kind == 0 else _rng.randi_range(3, 7)
-					far_batches[key].append([Transform3D(Basis.from_scale(Vector3.ONE * s * _rng.randf_range(1.05, 1.4)), Vector3(p.x, h - 0.3, p.y)),
-							Color(tile, _rng.randf(), _rng.randi_range(0, 1), 0)])
-			z += step
-		x += step
+	var r := RandomNumberGenerator.new()
+	r.seed = gen.seed_value * 41 + 7
+	var cards: Dictionary = {}
+	for belt: Array in FOREST_BELTS:
+		var step: float = belt[2]
+		var area: Rect2 = rect.grow(belt[1])
+		var core: Rect2 = rect.grow(float(belt[0]) * 0.7 - step)   # w środku na pewno nic nie rośnie
+		for i in int(area.size.x / step):
+			for j in int(area.size.y / step):
+				var p: Vector2 = area.position + Vector2(i + r.randf_range(0.05, 0.95), j + r.randf_range(0.05, 0.95)) * step
+				if core.has_point(p):
+					continue
+				var d: float = _out_dist(p)
+				if d < belt[0] or d >= belt[1] or _occ_at(p) != 0:
+					continue
+				if belt == FOREST_BELTS[0]:
+					_plant_near(p, r)
+				else:
+					_plant_card(p, belt[3], r, cards)
 	var card: ArrayMesh = _tree_card()
-	for key: Vector2i in far_batches:
-		var list: Array = far_batches[key]
+	for key: Vector2i in cards:
+		var list: Array = cards[key]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true
@@ -1933,8 +1939,56 @@ func _build_forest() -> void:
 		gen.add_child(mmi)
 
 
-func _undergrowth(p: Vector2, h: float) -> bool:
-	return h > WATER_Y + 1.6 and _weights(p).y < 0.6
+func _plant_card(p: Vector2, big: float, r: RandomNumberGenerator, cards: Dictionary) -> void:
+	var full: float = _forest_at(p)
+	if r.randf() > maxf(full * 0.94, 0.02):   # na polanach pojedyncze drzewa
+		return
+	var h: float = _surface(p)
+	if h < WATER_Y + 0.4:
+		return
+	var tile: int = [0, 1, 2][r.randi_range(0, 2)] if r.randf() < _conifer(p, h) else r.randi_range(3, 7)
+	if tile == 7 and r.randf() < 0.6:   # topola to drzewo przy drodze, w lesie rzadka
+		tile = 3
+	var size: float = r.randf_range(8.0, 14.5) * big * lerpf(0.72, 1.0, full)
+	var tone: float = clampf(0.5 + 0.9 * _noise.get_noise_2d(p.x * 1.3 - 200.0, p.y * 1.3) + r.randf_range(-0.22, 0.22), 0.0, 1.0)   # odcień połaciami
+	var key := Vector2i(floori(p.x / 150.0), floori(p.y / 150.0))
+	if not cards.has(key):
+		cards[key] = []
+	(cards[key] as Array).append([Transform3D(Basis.from_scale(Vector3.ONE * size), Vector3(p.x, h - 0.3, p.y)), Color(tile, tone, r.randi_range(0, 1), 0)])
+
+
+## Pierwsze 50 m: drzewa, na skraju skupiska krzewy i młode drzewka, na polanach łąka, nad wodą plaża i głazy.
+func _plant_near(p: Vector2, r: RandomNumberGenerator) -> void:
+	var h: float = _surface(p)
+	if h < WATER_Y + 2.0:
+		var sea: bool = _weights(p).x > 0.05
+		if sea and h > WATER_Y + 0.15:
+			if r.randf() < 0.75:
+				_beach_thing(p, h)
+			return
+		if h < WATER_Y + 0.4:
+			if h > WATER_Y - 0.6 and r.randf() < 0.14:
+				_plant(CityDecor.ROCKS[r.randi_range(0, 3)], p, 0.3, r.randf_range(1.6, 3.2), r)
+			return
+	var full: float = _forest_at(p)
+	if r.randf() < maxf(full * 0.86, 0.03):
+		var kind: Array[String] = CONIFERS if r.randf() < _conifer(p, h) else LEAFY
+		if gen.river != null and h < 1.5 and absf(gen.river.local(p).x) < 34.0 and r.randf() < 0.5:
+			kind = ["drzewo_wierzba"]
+		_plant(kind[r.randi_range(0, kind.size() - 1)], p, 0.2, r.randf_range(1.0, 1.5) * lerpf(0.72, 1.0, full), r)
+	var edge: bool = full > 0.05 and full < 0.75
+	for k in 3:
+		var q: Vector2 = p + Vector2(r.randf_range(-3.2, 3.2), r.randf_range(-3.2, 3.2))
+		if _out_dist(q) < 4.0 or _occ_at(q) != 0 or r.randf() > (0.85 if edge or full < 0.05 else 0.4):
+			continue
+		var name: String = ["laka", "trawa_b", "trawa_a"][k]
+		if k == 0 and r.randf() < (0.75 if edge else 0.25):
+			name = CityDecor.YOUNG[[0, 4][r.randi_range(0, 1)]] if edge and r.randf() < 0.3 else CityDecor.BUSHES[r.randi_range(0, 4)]
+		_plant(name, q, 0.06, r.randf_range(0.8, 1.5), r)
+
+
+func _plant(name: String, p: Vector2, sink: float, size: float, r: RandomNumberGenerator) -> void:
+	gen._add(CityDecorCatalog.path(name), Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * size), Vector3(p.x, _surface(p) - sink, p.y)))
 
 
 ## Plaża: na mokrym piasku głazy i kłody, wyżej parasole z leżakami, łódka wyciągnięta na brzeg i trawy na wydmach.

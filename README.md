@@ -584,6 +584,9 @@ zbiorczych siatek - jedna na kwadrat 72 m (`WorldGenerator._merge_box`).
   zamyka się w pętlę. Ekran akustyczny na końcach opada do bariery (`SCREEN_TAPER`).
 - Wysokość za miastem: `_height` to wzór, z którego raz powstaje siatka terenu, a `_surface` to wysokość narysowanej siatki.
   Wszystko, co stoi na terenie, bierze `_surface` - inaczej tonie albo wisi. Drogi za zaporą to wstęgi na siatce (`_ribbon`).
+- **Las** (`_forest_density`, `_build_forest`): gęstość 0..1 z szumu (`_stands`), więc rośnie skupiskami z polanami, gęściej za ogrodami
+  i pasem za estakadą. Trzy pasy (`FOREST_BELTS`): do 52 m prawdziwe drzewa z podszytem i krzewami na skraju, dalej kartki, coraz rzadsze
+  i większe. Iglaste wyżej, liściaste w dolinach (`_conifer`). Ta sama gęstość barwi ściółkę.
 - **Granica mapy** (`build_rim`, na samym końcu budowy): obchód obwodu co 25 cm, na wolnych kawałkach staje zapora pasująca do miejsca:
   płotek z furtką przy domach, siatka i betonowe bariery pod estakadą, żerdzie z krzewami i głazami na łące, próg z głazów w rzece.
   Niewidzialna ściana (`WorldGenerator._build_bounds`) jest 30 cm za nią. Trawa 3D rośnie jeszcze dwa moduły dalej (`CityGrass.RIM`).
