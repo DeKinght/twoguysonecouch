@@ -143,6 +143,8 @@ func is_heist() -> bool:
 func heist_blocker(job: Dictionary) -> String:
 	if accepted_job != "":
 		return "Jedna robota naraz"
+	if Company.creative:
+		return ""
 	if Company.night_done:
 		return "Dziś już było głośno. Prześpijcie się"
 	if Company.heist_rep < int(job.get("rep", 0)):
@@ -231,7 +233,7 @@ static func _is_free(entry: Dictionary) -> bool:
 ## Czy poza tą ofertą nie ma już nic, co ekipa mogłaby dziś wziąć (VIP przy za niskiej ocenie się nie liczy).
 func _is_last(index: int) -> bool:
 	for i in market.size():
-		if i != index and _is_free(market[i]) and Company.rating() >= float(JobBoard.get_offer(market[i]["id"]).get("min_rep", 0.0)):
+		if i != index and _is_free(market[i]) and Company.good_enough(float(JobBoard.get_offer(market[i]["id"]).get("min_rep", 0.0))):
 			return false
 	return true
 
@@ -249,7 +251,7 @@ func offer_blocker(job_id: String) -> String:
 		return "Trwa wolna jazda" if is_free_roam() else "Trwa zlecenie"
 	if Company.day_over():
 		return "Na dziś koniec"
-	if Company.rating() < float(JobBoard.get_offer(job_id).get("min_rep", 0.0)):
+	if not Company.good_enough(float(JobBoard.get_offer(job_id).get("min_rep", 0.0))):
 		return "Za niska ocena"
 	return ""
 
@@ -384,7 +386,7 @@ func _rpc_notice(text: String, style: String) -> void:
 	market_notice.emit(text, style)
 
 
-## Host: przetarg - klient wybiera między nami a konkurencją (szansa z różnicy ocen).
+## Host: przetarg - klient wybiera między nami a konkurencją (szansa z różnicy ocen, w trybie kreatywnym zawsze nas).
 func _server_tender(peer_id: int, job_id: String) -> void:
 	if user_id != peer_id or accepted_job != "":
 		return
@@ -398,7 +400,7 @@ func _server_tender(peer_id: int, job_id: String) -> void:
 	var rival: String = String(job.get("rival", ""))
 	var theirs: float = float(Company.rival_state(rival)["rep"])
 	var ours: float = Company.rating()
-	var won: bool = randf() < RivalCatalog.tender_chance(ours, theirs)
+	var won: bool = Company.creative or randf() < RivalCatalog.tender_chance(ours, theirs)
 	var score: String = "wasze %s★ vs %s★" % [RivalCatalog.fmt(ours), RivalCatalog.fmt(theirs)]
 	if Company.rival_value(rival, "fix") > 0:
 		won = true  # telefon do skarbówki: konkurencja nie złożyła oferty

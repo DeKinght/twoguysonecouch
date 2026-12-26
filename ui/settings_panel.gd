@@ -10,6 +10,7 @@ const KEY_GROUPS: Array = [
 	["Ruch", ["move_forward", "move_back", "move_left", "move_right", "jump", "sprint", "crouch"]],
 	["Ręce i sprzęt", ["grab", "throw", "rotate", "interact", "pocket_1", "pocket_2", "drop_gear", "torch"]],
 	["Pojazdy", ["radio", "lean", "fork_up", "fork_down"]],
+	["Tryb kreatywny", ["build", "build_remove"]],
 	["Ekipa i reszta", []],
 ]
 

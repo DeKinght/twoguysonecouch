@@ -169,6 +169,8 @@ static func paper_theme() -> Theme:
 	for state: String in ["normal", "read_only"]:
 		t.set_stylebox(state, "LineEdit", RenderBox.make("rowek", Color("fffaf0"), 16.0, 9.0))
 	t.set_stylebox("focus", "LineEdit", RenderBox.make("rowek", Color("fff0c9"), 16.0, 9.0))
+	t.set_color("selection_color", "LineEdit", Color("ffc661"))
+	t.set_color("font_selected_color", "LineEdit", MENU_INK)
 	t.set_font("font", "LineEdit", app_font(700, -2))
 	t.set_font_size("font_size", "LineEdit", 22)
 	t.set_color("font_color", "LineEdit", MENU_INK)

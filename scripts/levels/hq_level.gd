@@ -160,6 +160,7 @@ func _ready() -> void:
 	var gear: GearWorld = GearWorld.of(get_tree())
 	gear.home = ShopRoom.OURS
 	gear.at_home = _at_hq
+	BuildWorld.of(get_tree()).at_home = _at_hq
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		_restore_kit.call_deferred()
 	if multiplayer.is_server():
@@ -181,9 +182,10 @@ func _loan_screen(kind: String, paid: int = 0) -> void:
 	add_child(screen)
 
 
-## Host: kupiony sprzęt z zapisu firmy wraca do Siedziby.
+## Host: kupiony sprzęt z zapisu firmy i meble z trybu kreatywnego wracają do Siedziby.
 func _restore_kit() -> void:
 	if multiplayer.is_server():
+		BuildWorld.of(get_tree()).server_restore(Company.furniture)
 		GearWorld.of(get_tree()).server_restore(Company.kit)
 
 
@@ -311,12 +313,12 @@ func _park_vehicles() -> void:
 	if van != null and not _at_hq(van.global_position):
 		var spot := get_node_or_null("VanDriveway") as Node3D
 		var gear: GearWorld = GearWorld.of(get_tree())
-		var aboard: Dictionary = {}  # sprzęt na pace wraca razem z autem
-		for n: Node in gear.get_children():
-			if n is GearItem and (n as GearItem)._cargo_van == van and (n as GearItem).holder_count == 0:
-				aboard[n] = van.global_transform.affine_inverse() * (n as GearItem).global_transform
+		var aboard: Dictionary = {}  # sprzęt i meble z listy na pace wracają razem z autem
+		for n: Node in gear.get_children() + BuildWorld.of(get_tree()).get_children():
+			if n is Grabbable and (n as Grabbable)._cargo_van == van and (n as Grabbable).holder_count == 0:
+				aboard[n] = van.global_transform.affine_inverse() * (n as Grabbable).global_transform
 		van.server_park(spot.global_transform if spot != null else global_transform * VAN_DRIVEWAY)
-		for it: GearItem in aboard:
+		for it: Grabbable in aboard:
 			it.global_transform = van.global_transform * (aboard[it] as Transform3D)
 			it.linear_velocity = Vector3.ZERO
 			it.angular_velocity = Vector3.ZERO
@@ -673,6 +675,7 @@ func _on_job_state(pc: JobComputer) -> void:
 			var gear: GearWorld = GearWorld.of(get_tree())
 			if gear != null and multiplayer.is_server():
 				gear.server_cleanup(_at_hq)
+				BuildWorld.of(get_tree()).server_cleanup(_at_hq)
 			if multiplayer.is_server():
 				RoomDecor.bring_home(get_tree(), _at_hq)
 			_retire_world(world)

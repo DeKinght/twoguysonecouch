@@ -109,8 +109,11 @@ func _run() -> void:
 	get_tree().quit(mini(bad, 100))
 
 
+## Czas prawdziwy, nie gry: na obciążonym komputerze gra jednego z graczy zwalnia i host uciekałby gościowi.
 func _sec(s: float) -> void:
-	await get_tree().create_timer(s).timeout
+	var end: int = Time.get_ticks_msec() + int(s * 1000.0)
+	while Time.get_ticks_msec() < end:
+		await get_tree().process_frame
 
 
 func _until(what: Callable, limit: float) -> void:

@@ -581,7 +581,7 @@ func _physics_process(delta: float) -> void:
 	for i in 2:
 		if Input.is_action_just_pressed("pocket_%d" % (i + 1)):
 			_key(i)
-	if couch != null:
+	if couch != null or (player.builder != null and player.builder.active()):   # LPM stawia mebel (Builder)
 		_stop_held()
 		return
 	if Input.is_action_just_pressed("drop_gear") and _drop():

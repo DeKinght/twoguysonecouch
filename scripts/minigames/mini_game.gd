@@ -235,6 +235,7 @@ func _seat_players() -> void:
 			continue
 		p.minigame = self
 		p.velocity = Vector3.ZERO
+		p.flying = false
 		if p.emotes.is_playing():
 			p.emotes.stop(true)
 		var model: CharacterModel = p.get_model()

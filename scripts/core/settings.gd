@@ -37,6 +37,8 @@ const ACTIONS: Array = [
 	["emote", "Emotki (trzymaj - koło)"],
 	["phone", "Odbierz telefon służbowy"],
 	["torch", "Latarka"],
+	["build", "Lista mebli"],
+	["build_remove", "Usuń mebel (z listy, na który patrzysz)"],
 ]
 
 ## W aucie nie ma czym rzucać ani czego obracać, więc te akcje mogą mieć te same klawisze.
@@ -91,7 +93,7 @@ var group_volume: Dictionary = {}
 ## Wygląd własnej postaci (WorkerLook). Zmienia go Net.set_look, żeby zobaczyli to wszyscy.
 var look: Dictionary = WorkerLook.DEFAULT.duplicate()
 
-## Ostatnio grany slot zapisu (Company.SLOTS).
+## Ostatnio grany slot zapisu (Company.SLOTS albo Company.CREATIVE).
 var save_slot: int = 0
 
 ## Otwarte menu pauzy - gracz nie steruje postacią.

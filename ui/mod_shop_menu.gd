@@ -1,7 +1,7 @@
 class_name ModShopMenu
 extends CanvasLayer
-## Warsztat: menu tuningu w stylu "lista po lewej, auto w kadrze". Tworzy go Workbench
-## u gracza, który podszedł do stołu (E).
+## Warsztat: karta zlecenia na podkładce po lewej (Clipboard), auto w kadrze po prawej. Tworzy go Workbench
+## u gracza, który podszedł do stołu (E). Zdjęcia części to rendery z modelu busa (tools/ui/menu_render.py, PARTS).
 ##
 ## Kamera odlatuje od gracza i pokazuje vana w hali; po wybraniu kategorii przelatuje
 ## do tej części auta i lekko się buja. Po lewej jedna pionowa lista:
@@ -16,11 +16,14 @@ signal closed
 const ICON_DIR: String = "res://assets/ui/workshop/"
 const SOUND_DIR: String = "res://assets/audio/workshop/"
 const ZOOM_TIME: float = 0.6
-const PANEL_W: float = 560.0
-const PANEL_X: float = 48.0
-const PANEL_Y: float = 36.0
-const ROW_H: float = 46.0
-const VISIBLE_ROWS: int = 11
+const PANEL_W: float = 520.0         ## szerokość treści na kartce
+const PANEL_X: float = 44.0
+const PANEL_Y: float = 54.0          ## nad deską wystaje klips
+const PANEL_HIDE: float = -760.0
+const LIST_H: float = 460.0          ## stała wysokość listy, wiersze dzielą ją między siebie
+const VISIBLE_ROWS: int = 10
+## Ile wierszy najwyżej -> ich wysokość.
+const ROW_SIZES: Array = [[5, 92.0], [8, 57.0], [VISIBLE_ROWS, 46.0]]
 ## Od tej ceny kupno trzeba potwierdzić.
 const CONFIRM_PRICE: int = 2000
 ## Kamera: odległość od auta (min/max), wysokość, punkt patrzenia, przesunięcie kadru w prawo.
@@ -28,7 +31,7 @@ const ORBIT_MIN: float = 4.2
 const ORBIT_MAX: float = 9.0
 const ORBIT_HEIGHT: float = 1.9
 const LOOK_HEIGHT: float = 0.9
-const FRAME_SHIFT_DEG: float = 11.0
+const FRAME_SHIFT_DEG: float = 13.0
 
 var bench: Workbench
 var player: Player
@@ -51,23 +54,26 @@ var _sway: float = 0.0
 var _dragging: bool = false
 
 var _root: Control
-var _panel: Control
-var _title: Label
+var _panel: Clipboard
 var _counter: Label
 var _rows_box: VBoxContainer
-var _rows: Array[Control] = []
+var _rows: Array[PartRow] = []
+var _scroll_bar: Control
 var _desc: Label
+var _refusal: Label
 var _stat_bars: Array[StatBar] = []
 var _money: Label
 var _message: Label
-var _hints_row: HBoxContainer
-var _confirm_box: PanelContainer
-var _confirm_label: Label
-var _hint_labels: Array[Label] = []
+var _hints: KeyText
+var _slip: BossNote                  ## paragon: pytanie przed drogim zakupem
+var _slip_text: Label
+var _slip_price: Label
+var _plate_box: Control
 var _plate_edit: LineEdit
 var _editing: bool = false
 var _last_horn: String = ""
 var _sounds: Dictionary = {}
+var _hung: Array[Node3D] = []        ## rower pod sufitem hali, schowany na czas menu, bo wisi przed samą kamerą
 
 
 func _ready() -> void:
@@ -75,6 +81,10 @@ func _ready() -> void:
 	Settings.menu_open = true  # blokuje ruch, E i chwytanie
 	player.grabber.release()
 	_set_hud(false)  # kompas i klawisze gracza nie nakładają się na menu
+	for node: Node in bench.get_parent().find_children("*", "Node3D", true, false):
+		if node.scene_file_path.ends_with("/rower.glb"):
+			(node as Node3D).visible = false
+			_hung.append(node as Node3D)
 	_build_tree()
 	_build_audio()
 
@@ -90,7 +100,7 @@ func _ready() -> void:
 
 	_build_ui()
 	_panel.modulate.a = 0.0
-	_panel.position.x = -PANEL_W
+	_panel.position.x = PANEL_HIDE
 	Company.changed.connect(_refresh)
 	bench.state_changed.connect(_refresh)
 	_stack = [{"title": "Ulepszenia", "items": _root_items, "index": 0}]
@@ -101,6 +111,9 @@ func _exit_tree() -> void:
 	Settings.menu_open = false
 	ComputerScreen.set_cursor(false)
 	_set_hud(true)
+	for node: Node3D in _hung:
+		if is_instance_valid(node):
+			node.visible = true
 	if is_instance_valid(bench) and is_instance_valid(bench.van):
 		bench.van.apply_upgrades()  # zdejmij podgląd
 		var style := bench.van.get_node_or_null("Style") as VanStyle
@@ -119,7 +132,7 @@ func close() -> void:
 	ComputerScreen.set_cursor(false)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var tween := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	tween.tween_property(_panel, "position:x", -PANEL_W, 0.18)
+	tween.tween_property(_panel, "position:x", PANEL_HIDE, 0.22)
 	if is_instance_valid(player):
 		tween.tween_property(_camera, "global_transform", player.camera.global_transform, ZOOM_TIME * 0.8)
 	tween.tween_callback(func() -> void:
@@ -157,10 +170,16 @@ func _build_tree() -> void:
 				"children": entries, "desc": g[2], "focus": float(g[3])})
 
 
+## Zdjęcie kategorii albo grupy.
+const PICTURES: Dictionary = {"group_mech": "narzedzia", "group_body": "bus", "group_wheels": "kolo_felga", "group_paint": "farba", "group_lights": "reflektor",
+	"engine": "silnik", "brakes": "hamulec", "suspension": "zawieszenie", "cargo": "czesc_cargo", "paint_cab": "spray", "paint_box": "spray", "wheels": "felga_kolor", "tint": "szyba",
+	"lights": "reflektor", "plate": "tablica_nowa", "horn": "klakson", "tires": "czesc_tires", "drive": "naped", "nitro": "czesc_nitro", "height": "bus_lift", "tailgate": "klapa",
+	"exhaust": "czesc_exhaust", "livery": "naklejka", "bumper": "czesc_bumper", "grille": "czesc_grille", "roof": "czesc_roof", "skirt": "czesc_skirt", "spoiler": "czesc_spoiler", "bling": "czesc_bling",
+	"rims": "czesc_rims", "finish": "wykonczenie", "neon": "neon"}
+
+
 func _icon(cat_id: String) -> Texture2D:
-	cat_id = {"group_mech": "repair", "group_paint": "paint_box", "group_lights": "lights"}.get(cat_id, cat_id)
-	var path: String = ICON_DIR + "icon_%s.png" % cat_id
-	return load(path) as Texture2D if ResourceLoader.exists(path) else null
+	return RenderBox.texture(PICTURES[cat_id]) if PICTURES.has(cat_id) else null
 
 
 func _items() -> Array:
@@ -271,7 +290,7 @@ func _start_plate_edit() -> void:
 		return
 	_editing = true
 	_plate_edit.text = str(Company.extras.get("plate_text", Company.DEFAULT_PLATE))
-	_plate_edit.visible = true
+	_plate_box.visible = true
 	_plate_edit.grab_focus()
 	_plate_edit.select_all()
 	_play("select")
@@ -282,7 +301,7 @@ func _end_plate_edit(save: bool) -> void:
 	if not _editing:
 		return
 	_editing = false
-	_plate_edit.visible = false
+	_plate_box.visible = false
 	_plate_edit.release_focus()
 	var text: String = Company.clean_plate(_plate_edit.text)
 	if save and text != "":
@@ -296,6 +315,7 @@ func _end_plate_edit(save: bool) -> void:
 func _flash(text: String) -> void:
 	_message.text = text
 	_message_time = 2.5
+	_hints.visible = false
 
 
 # --- Wejście --------------------------------------------------------------------------
@@ -382,6 +402,7 @@ func _process(delta: float) -> void:
 		_message_time -= delta
 		if _message_time <= 0.0:
 			_message.text = ""
+			_hints.visible = true
 	if not _shown or _closing or not is_instance_valid(bench.van):
 		return
 	_sway += delta
@@ -440,7 +461,8 @@ func _blocked(space: PhysicsDirectSpaceState3D, exclude: Array[RID], from: Vecto
 func _build_ui() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_root.theme = UITheme.get_theme()
+	_root.theme = UITheme.paper_theme()
+	_root.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(_root)
 
 	# Reszta ekranu (widok auta): przeciąganie obraca kamerę, kółko przybliża, PPM = wstecz.
@@ -450,147 +472,166 @@ func _build_ui() -> void:
 	view.gui_input.connect(_on_view_input)
 	_root.add_child(view)
 
-	_panel = VBoxContainer.new()
-	_panel.position = Vector2(PANEL_X, PANEL_Y)
-	_panel.custom_minimum_size = Vector2(PANEL_W, 0)
-	_panel.size = Vector2(PANEL_W, 0)
-	(_panel as VBoxContainer).add_theme_constant_override("separation", 0)
-	_root.add_child(_panel)
-
-	var banner := TextureRect.new()
+	var banner := TextureRect.new()                    # szyld nad autem
 	banner.texture = load(ICON_DIR + "banner.png")
-	banner.custom_minimum_size = Vector2(PANEL_W, 122)
 	banner.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	banner.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel.add_child(banner)
+	banner.anchor_left = 1.0
+	banner.anchor_right = 1.0
+	banner.offset_left = -486.0
+	banner.offset_right = -36.0
+	banner.offset_top = 26.0
+	banner.offset_bottom = 124.0
+	banner.pivot_offset = Vector2(225, 49)
+	banner.rotation_degrees = 1.5
+	_root.add_child(banner)
 
-	# Pasek z nazwą listy i licznikiem "3/9".
-	var head := PanelContainer.new()
-	head.add_theme_stylebox_override("panel", _style(Color(0.05, 0.04, 0.08, 0.95), 0, 14))
-	var head_row := HBoxContainer.new()
-	head.add_child(head_row)
-	_title = Label.new()
-	_title.add_theme_font_override("font", UITheme.title_font())
-	_title.add_theme_font_size_override("font_size", 26)
-	_title.add_theme_color_override("font_color", UITheme.TAPE)
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head_row.add_child(_title)
+	_panel = Clipboard.new("", PANEL_W, "WORK ORDER 21-C   FASTER, LOUDER, STILL A VAN")
+	_panel.position = Vector2(PANEL_X, PANEL_Y)
+	_panel.body.add_theme_constant_override("separation", 5)
+	_root.add_child(_panel)
 	_counter = Label.new()
-	_counter.add_theme_font_size_override("font_size", 22)
-	_counter.add_theme_color_override("font_color", UITheme.MUTED)
-	_counter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	head_row.add_child(_counter)
-	_panel.add_child(head)
+	_counter.theme_type_variation = "MutedLabel"
+	_panel.side.add_child(_counter)
 
+	var list := Control.new()
+	list.custom_minimum_size = Vector2(PANEL_W, LIST_H)
+	list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.body.add_child(list)
 	_rows_box = VBoxContainer.new()
 	_rows_box.add_theme_constant_override("separation", 0)
-	_panel.add_child(_rows_box)
+	_rows_box.size = Vector2(PANEL_W, 0)
+	list.add_child(_rows_box)
 	for i in VISIBLE_ROWS:
-		var row := _build_row(i)
+		var row := PartRow.new()
+		row.mouse_entered.connect(_on_row_hover.bind(i))
+		row.gui_input.connect(_on_row_input.bind(i))
 		_rows_box.add_child(row)
 		_rows.append(row)
+	_scroll_bar = Control.new()                        # ile listy widać, gdy jest dłuższa niż kartka
+	_scroll_bar.position = Vector2(PANEL_W + 12.0, 0)
+	_scroll_bar.size = Vector2(8, LIST_H)
+	_scroll_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_scroll_bar.draw.connect(_draw_scroll)
+	list.add_child(_scroll_bar)
 
-	# Opis zaznaczonej pozycji.
-	var desc_box := PanelContainer.new()
-	desc_box.add_theme_stylebox_override("panel", _style(Color(0.05, 0.04, 0.08, 0.88), 0, 14))
-	_desc = Label.new()
-	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_desc.custom_minimum_size = Vector2(PANEL_W - 28, 52)
-	_desc.add_theme_font_size_override("font_size", 18)
-	_desc.add_theme_color_override("font_color", UITheme.TEXT)
-	desc_box.add_child(_desc)
-	_panel.add_child(desc_box)
+	# Opis zaznaczonej pozycji, a pod nim powód, dla którego nie da się jej kupić.
+	var about := VBoxContainer.new()
+	about.custom_minimum_size = Vector2(PANEL_W, 70.0)
+	about.add_theme_constant_override("separation", -2)
+	_panel.body.add_child(about)
+	_desc = _text(about, 19, Color("4a3826"), 600)
+	_refusal = _text(about, 18, PartRow.RED, 800)
 
-	# Osiągi: obecne + zysk/strata zaznaczonej części.
-	var stats_box := PanelContainer.new()
-	stats_box.add_theme_stylebox_override("panel", _style(Color(0.08, 0.07, 0.12, 0.92), 0, 14))
+	# Osiągi: miarka pokazuje obecne auto, a kolorowy kawałek zysk albo stratę zaznaczonej części.
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 6)
-	stats_box.add_child(grid)
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 1)
+	_panel.body.add_child(grid)
 	for stat: Array in UpgradeCatalog.STATS:
 		var name_label := Label.new()
 		name_label.text = stat[0]
-		name_label.custom_minimum_size = Vector2(160, 0)
-		name_label.add_theme_font_size_override("font_size", 17)
+		name_label.custom_minimum_size = Vector2(168, 0)
+		name_label.add_theme_font_override("font", UITheme.app_font(700, -4))
+		name_label.add_theme_font_size_override("font_size", 18)
 		grid.add_child(name_label)
 		var bar := StatBar.new()
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		grid.add_child(bar)
 		_stat_bars.append(bar)
-	_panel.add_child(stats_box)
 
-	# Stopka: konto, komunikat, klawisze.
-	var foot := PanelContainer.new()
-	foot.add_theme_stylebox_override("panel", _style(Color(0.05, 0.04, 0.08, 0.95), 0, 14))
-	var foot_col := VBoxContainer.new()
-	foot.add_child(foot_col)
-	var money_row := HBoxContainer.new()
-	foot_col.add_child(money_row)
-	var coins := TextureRect.new()
-	coins.texture = load("res://assets/ui/hud/icon_coins.png")
-	coins.custom_minimum_size = Vector2(34, 34)
-	coins.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	coins.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	money_row.add_child(coins)
-	_money = Label.new()
-	_money.add_theme_font_override("font", UITheme.title_font())
+	_panel.body.add_child(HSeparator.new())
+	_money = _panel.field("Konto firmy")
 	_money.add_theme_font_size_override("font_size", 28)
-	_money.add_theme_color_override("font_color", UITheme.TAPE)
-	_money.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	money_row.add_child(_money)
+	var foot := Control.new()                          # podpowiedzi klawiszy albo komunikat w tym samym miejscu
+	foot.custom_minimum_size = Vector2(PANEL_W, 38.0)
+	_panel.body.add_child(foot)
+	_hints = KeyText.new()
+	_hints.paper = true
+	_hints.color = Color("5a4632")
+	_hints.font_size = 18
+	foot.add_child(_hints)
 	_message = Label.new()
-	_message.add_theme_font_size_override("font_size", 17)
-	_message.add_theme_color_override("font_color", UITheme.DANGER_HOVER)
-	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_message.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_message.custom_minimum_size = Vector2(300, 0)
-	money_row.add_child(_message)
-	var hints := HBoxContainer.new()
-	hints.add_theme_constant_override("separation", 8)
-	foot_col.add_child(hints)
-	_hints_row = hints
-	for icon_name: String in ["", "buy", "back"]:
-		if icon_name != "":
-			var icon := TextureRect.new()
-			icon.texture = load(ICON_DIR + "icon_%s.png" % icon_name)
-			icon.custom_minimum_size = Vector2(26, 26)
-			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			hints.add_child(icon)
-		var hint := Label.new()
-		hint.add_theme_font_size_override("font_size", 16)
-		hint.add_theme_color_override("font_color", UITheme.MUTED)
-		hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		hints.add_child(hint)
-		_hint_labels.append(hint)
-	_panel.add_child(foot)
+	_message.clip_text = true
+	_message.add_theme_font_override("font", UITheme.app_font(800, -2))
+	_message.add_theme_font_size_override("font_size", 21)
+	_message.add_theme_color_override("font_color", PartRow.RED)
+	foot.add_child(_message)
+	_build_slip()
+	_build_plate()
 
-	# Potwierdzenie drogiego zakupu (zamiast listy klawiszy, nad stopką).
-	_confirm_box = PanelContainer.new()
-	_confirm_box.add_theme_stylebox_override("panel", _style(UITheme.PRIMARY, 0, 14))
-	_confirm_label = Label.new()
-	_confirm_label.add_theme_font_size_override("font_size", 20)
-	_confirm_label.add_theme_color_override("font_color", UITheme.TEXT_DARK)
-	_confirm_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_confirm_label.custom_minimum_size = Vector2(PANEL_W - 28, 0)
-	_confirm_box.add_child(_confirm_label)
-	_confirm_box.visible = false
-	_panel.add_child(_confirm_box)
 
-	# Tekst tablicy: pole w ramce potwierdzenia (Enter = zapisz, Esc = anuluj).
+func _text(into: Control, font_size: int, color: Color, weight: int) -> Label:
+	var l := Label.new()
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = PANEL_W
+	l.add_theme_font_override("font", UITheme.app_font(weight, -4))
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	into.add_child(l)
+	return l
+
+
+## Paragon obok podkładki: pytanie przed drogim zakupem. Działa klawiszami i myszą.
+func _build_slip() -> void:
+	_slip = BossNote.new("Na pewno?")
+	_slip.width = 330.0
+	_slip.mouse_filter = Control.MOUSE_FILTER_STOP
+	_slip.visible = false
+	_root.add_child(_slip)
+	_slip_text = _slip.text("", 23, BossNote.INK, null, 800)
+	_slip_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_slip_text.custom_minimum_size.x = 330.0
+	var sum: PanelContainer = BossNote.tag("", Color("ffc552"), 30)
+	sum.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_slip.body.add_child(sum)
+	_slip_price = sum.get_child(0) as Label
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	_slip.body.add_child(row)
+	for b: Array in [["Kupuję", "PrimaryButton", func() -> void: _try_buy(_confirm)], ["Jednak nie", "", _back]]:
+		var button := Button.new()
+		button.text = b[0]
+		button.theme_type_variation = b[1]
+		button.focus_mode = Control.FOCUS_NONE
+		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		button.pressed.connect(b[2])
+		row.add_child(button)
+	var keys := KeyText.new()
+	keys.paper = true
+	keys.color = Color("5a4632")
+	keys.text = "[Enter] tak   [Backspace] nie"
+	_slip.body.add_child(keys)
+
+
+## Własny napis: pisze się wprost po tablicy rejestracyjnej (Enter = zapisz, Esc = anuluj).
+func _build_plate() -> void:
+	_plate_box = Control.new()
+	_plate_box.size = Vector2(400, 160)
+	_plate_box.visible = false
+	_root.add_child(_plate_box)
+	var picture := TextureRect.new()
+	picture.texture = RenderBox.texture("tablica")
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.set_anchors_preset(Control.PRESET_FULL_RECT)
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_plate_box.add_child(picture)
 	_plate_edit = LineEdit.new()
 	_plate_edit.max_length = Company.PLATE_MAX
 	_plate_edit.placeholder_text = Company.DEFAULT_PLATE
 	_plate_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_plate_edit.add_theme_font_override("font", UITheme.title_font())
-	_plate_edit.add_theme_font_size_override("font_size", 34)
-	_plate_edit.custom_minimum_size = Vector2(PANEL_W, 60)
-	_plate_edit.visible = false
+	_plate_edit.position = Vector2(96, 34)
+	_plate_edit.size = Vector2(268, 90)
+	for box: String in ["normal", "focus", "read_only"]:
+		_plate_edit.add_theme_stylebox_override(box, StyleBoxEmpty.new())
+	_plate_edit.add_theme_font_override("font", UITheme.app_font(800, 0))
+	_plate_edit.add_theme_font_size_override("font_size", 50)
+	_plate_edit.add_theme_color_override("font_color", Color("2a2422"))
 	_plate_edit.text_changed.connect(func(t: String) -> void:
 		var caret: int = _plate_edit.caret_column
 		var up: String = t.to_upper()
@@ -599,58 +640,19 @@ func _build_ui() -> void:
 			_plate_edit.caret_column = caret
 		_refresh_preview(_current()))  # tablica na aucie zmienia się przy pisaniu
 	_plate_edit.text_submitted.connect(func(_t: String) -> void: _end_plate_edit(true))
-	_panel.add_child(_plate_edit)
-	_panel.move_child(_confirm_box, foot.get_index())
-	_panel.move_child(_plate_edit, foot.get_index())
+	_plate_box.add_child(_plate_edit)
 
 
-func _build_row(i: int) -> Control:
-	var row := PanelContainer.new()
-	row.custom_minimum_size = Vector2(PANEL_W, ROW_H)
-	row.mouse_filter = Control.MOUSE_FILTER_STOP
-	row.mouse_entered.connect(func() -> void: _on_row_hover(i))
-	row.gui_input.connect(func(event: InputEvent) -> void: _on_row_input(event, i))
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 12)
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(line)
-	var icon := TextureRect.new()
-	icon.name = "Icon"
-	icon.custom_minimum_size = Vector2(38, 38)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line.add_child(icon)
-	var swatch := ColorRect.new()
-	swatch.name = "Swatch"
-	swatch.custom_minimum_size = Vector2(38, 30)
-	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line.add_child(swatch)
-	var label := Label.new()
-	label.name = "Label"
-	label.add_theme_font_size_override("font_size", 22)
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.clip_text = true
-	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	line.add_child(label)
-	var right := Label.new()
-	right.name = "Right"
-	right.add_theme_font_size_override("font_size", 20)
-	right.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	line.add_child(right)
-	var badge := TextureRect.new()
-	badge.name = "Badge"
-	badge.custom_minimum_size = Vector2(28, 28)
-	badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line.add_child(badge)
-	return row
+func _draw_scroll() -> void:
+	var count: int = _items().size()
+	if count <= VISIBLE_ROWS:
+		return
+	var slot := StyleBoxFlat.new()
+	slot.set_corner_radius_all(4)
+	slot.bg_color = Color("e4d4b2")
+	_scroll_bar.draw_style_box(slot, Rect2(0, 0, 7, LIST_H - 4.0))
+	slot.bg_color = Color("b98f5c")
+	_scroll_bar.draw_style_box(slot, Rect2(0, (LIST_H - 4.0) * _scroll / count, 7, (LIST_H - 4.0) * VISIBLE_ROWS / count))
 
 
 ## Odświeża listę, opis, paski, kamerę i podgląd na aucie.
@@ -665,31 +667,40 @@ func _refresh() -> void:
 	elif index >= _scroll + VISIBLE_ROWS:
 		_scroll = index - VISIBLE_ROWS + 1
 	_scroll = clampi(_scroll, 0, maxi(items.size() - VISIBLE_ROWS, 0))
-	_title.text = String(_stack.back()["title"]).to_upper()
-	_counter.text = "%d/%d" % [index + 1, items.size()]
+	_panel.title.text = String(_stack.back()["title"])
+	_counter.text = "%d z %d" % [index + 1, items.size()]
+	var row_h: float = 46.0
+	for step: Array in ROW_SIZES:
+		if items.size() <= int(step[0]):
+			row_h = step[1]
+			break
 	for i in VISIBLE_ROWS:
-		var row: Control = _rows[i]
+		var row: PartRow = _rows[i]
 		var n: int = _scroll + i
 		row.visible = n < items.size()
 		if row.visible:
+			row.custom_minimum_size = Vector2(PANEL_W, row_h)
 			_fill_row(row, items[n], n == index)
+	_rows_box.reset_size()
+	_scroll_bar.queue_redraw()
 
 	var item: Dictionary = _current()
-	_desc.text = _describe(item)
+	_desc.text = "" if item.has("desc") else BossNote.glue(_describe(item))      # opis grupy stoi już w jej wierszu
+	_refusal.text = _why_not(item)
 	_money.text = ComputerScreen._money(Company.money)
-	_confirm_box.visible = not _confirm.is_empty()
-	if not _confirm.is_empty():
+	_slip.visible = not _confirm.is_empty()
+	if _slip.visible:
 		var info: Dictionary = UpgradeCatalog.level(_confirm["cat"], _confirm["lvl"])
-		_confirm_label.text = "Kupić „%s” za %s?\n[Enter] Tak     [Backspace] Nie" % [info["name"], ComputerScreen._money(int(info["price"]))]
-	var accept_text: String = "Otwórz" if item.has("children") else ("Zmień tekst" if item.has("plate_text") else "Kup / zamontuj")
-	_hint_labels[0].text = "[W/S] Wybór"
-	_hint_labels[1].text = "[Enter] " + accept_text
-	_hint_labels[2].text = "[Backspace] " + ("Wyjdź" if _stack.size() <= 1 else "Wstecz")
+		_slip_text.text = "%s: %s" % [UpgradeCatalog.category(_confirm["cat"])["name"], info["name"]]
+		_slip_price.text = ComputerScreen._money(int(info["price"]))
+	var spot: float = _panel.position.y + 150.0 + (index - _scroll) * row_h        # przy zaznaczonym wierszu
+	_slip.position = Vector2(PANEL_X + _panel.size.x + 62.0, clampf(spot - 60.0, 90.0, _root.size.y - 420.0))
+	_plate_box.position = Vector2(PANEL_X + _panel.size.x + 40.0, clampf(spot - 60.0, 90.0, _root.size.y - 260.0))
+	var accept_text: String = "otwórz" if item.has("children") else ("zmień napis" if item.has("plate_text") else "kup, załóż")
+	_hints.text = "[W] [S] wybór   [Enter] %s   [Backspace] %s" % [accept_text, "wyjdź" if _stack.size() <= 1 else "wstecz"]
 	if _editing:
-		_hint_labels[0].text = "Wpisz tekst tablicy (max %d znaków)" % Company.PLATE_MAX
-		_hint_labels[1].text = "[Enter] Zapisz"
-		_hint_labels[2].text = "[Esc] Anuluj"
-	_hints_row.visible = _confirm.is_empty()
+		_hints.text = "[Enter] zapisz   [Esc] anuluj   (do %d znaków)" % Company.PLATE_MAX
+	_hints.visible = _message.text == ""
 
 	# Kamera: na otwartą kategorię albo na zaznaczoną na pierwszej liście.
 	if _stack.size() > 1 and not item.has("children"):
@@ -701,65 +712,55 @@ func _refresh() -> void:
 	_refresh_preview(item)
 
 
-func _fill_row(row: Control, item: Dictionary, selected: bool) -> void:
-	var icon := row.find_child("Icon", true, false) as TextureRect
-	var swatch := row.find_child("Swatch", true, false) as ColorRect
-	var label := row.find_child("Label", true, false) as Label
-	var right := row.find_child("Right", true, false) as Label
-	var badge := row.find_child("Badge", true, false) as TextureRect
-	var text_color: Color = UITheme.TEXT_DARK if selected else UITheme.TEXT
-	row.add_theme_stylebox_override("panel", _style(UITheme.PRIMARY if selected else Color(0.1, 0.085, 0.15, 0.9), 0, 14))
-	label.text = item["label"]
-	icon.texture = item.get("icon")
-	icon.custom_minimum_size.x = 38.0
-	icon.visible = icon.texture != null
-	swatch.visible = false
-	badge.texture = null
-	right.text = ""
-	var dim: bool = false
-
+func _fill_row(row: PartRow, item: Dictionary, selected: bool) -> void:
+	row.selected = selected
+	row.label = item["label"]
+	row.note = item.get("desc", "")
+	row.picture = item.get("icon")
+	row.tint = Color.WHITE
+	row.wide = false
+	row.overlay = null
+	row.swatch = Color.TRANSPARENT
+	row.right = ""
+	row.tag = Color.TRANSPARENT
+	row.locked = false
+	row.installed = false
+	row.arrow = item.has("children")
 	if item.has("plate_text"):
-		right.text = str(Company.extras.get("plate_text", Company.DEFAULT_PLATE))
-		label.add_theme_color_override("font_color", text_color)
-		right.add_theme_color_override("font_color", text_color)
-		return
-	if item.has("children"):
+		row.right = str(Company.extras.get("plate_text", Company.DEFAULT_PLATE))
+	elif item.has("children"):
 		if item["cat"] != "":
-			right.text = UpgradeCatalog.level(item["cat"], Company.equipped_level(item["cat"]))["name"] + "  ›"
-		else:
-			right.text = "›"
+			row.right = UpgradeCatalog.level(item["cat"], Company.equipped_level(item["cat"]))["name"]
+			if item["cat"] in ["paint_cab", "paint_box"]:                                     # spray w kolorze, który jest na aucie
+				row.overlay = RenderBox.texture("spray_kolor")
+				row.tint = _paint_color(item["cat"], Company.equipped_level(item["cat"]))
 	else:
 		var cat_id: String = item["cat"]
 		var lvl: int = item["lvl"]
 		var info: Dictionary = UpgradeCatalog.level(cat_id, lvl)
+		row.picture = null                            # ikony mają kategorie, tu tylko próbki kolorów i miniatury oklein
 		var color: Variant = _paint_color(cat_id, lvl)
 		if color != null:
-			swatch.visible = true
-			swatch.color = color
+			row.swatch = color
+		elif cat_id == "plate":
+			row.swatch = VanStyle.PLATE_STYLES[lvl][0]
 		var livery: String = (info["mods"] as Dictionary).get("=livery", "")
 		if livery != "":
 			# Mały bus w okleinie: sama okleina to 16 MB, nie wczytujemy wszystkich naraz.
-			icon.texture = load(livery.get_base_dir() + "/icons/" + livery.get_file().trim_prefix("livery_"))
-			icon.custom_minimum_size.x = 66.0
-			icon.visible = true
+			row.picture = load(livery.get_base_dir() + "/icons/" + livery.get_file().trim_prefix("livery_"))
+			row.wide = true
 		if Company.equipped_level(cat_id) == lvl:
-			badge.texture = load("res://assets/ui/hud/icon_check.png")
+			row.right = "założone"
+			row.installed = true
 		elif lvl == 0:
-			right.text = "Seryjne"
+			row.right = "seryjne"
 		elif Company.owns(cat_id, lvl):
-			right.text = "Kupione"
-		elif UpgradeCatalog.category(cat_id)["tiered"] and not Company.owns(cat_id, lvl - 1):
-			badge.texture = load(ICON_DIR + "icon_lock.png")
-			right.text = ComputerScreen._money(int(info["price"]))
-			dim = true
+			row.right = "kupione"
 		else:
-			right.text = ComputerScreen._money(int(info["price"]))
-			if Company.money < int(info["price"]):
-				right.add_theme_color_override("font_color", UITheme.DANGER if selected else UITheme.DANGER_HOVER)
-				label.add_theme_color_override("font_color", text_color)
-				return
-	label.add_theme_color_override("font_color", Color(text_color, 0.55) if dim else text_color)
-	right.add_theme_color_override("font_color", Color(text_color, 0.55) if dim else text_color)
+			row.right = ComputerScreen._money(int(info["price"]))
+			row.locked = UpgradeCatalog.category(cat_id)["tiered"] and not Company.owns(cat_id, lvl - 1)
+			row.tag = Color("d9cbb2") if row.locked else (Color("ffd36b") if Company.money >= int(info["price"]) else Color("ef8d7a"))
+	row.queue_redraw()
 
 
 ## Kolor próbki lakieru albo null (nie lakier). Fabryczny: kolory z modelu.
@@ -784,9 +785,14 @@ func _describe(item: Dictionary) -> String:
 		if item["cat"] == "":
 			return str(item.get("desc", ""))
 		return UpgradeCatalog.level(item["cat"], Company.equipped_level(item["cat"]))["desc"]
-	var text: String = UpgradeCatalog.level(item["cat"], item["lvl"])["desc"]
-	var blocker: String = _blocker(item) if Company.equipped_level(item["cat"]) != item["lvl"] else ""
-	return text + ("\n" + blocker if blocker != "" else "")
+	return UpgradeCatalog.level(item["cat"], item["lvl"])["desc"]
+
+
+## Czemu zaznaczonej części nie da się teraz kupić ani założyć (pusty = można).
+func _why_not(item: Dictionary) -> String:
+	if item.is_empty() or item.has("children") or item.has("plate_text") or Company.equipped_level(item["cat"]) == item["lvl"]:
+		return ""
+	return _blocker(item)
 
 
 ## Paski: obecne auto vs. auto z zaznaczoną częścią. Lakier od razu widać na aucie.
@@ -839,17 +845,6 @@ func _play(sound: String, delay: float = 0.0) -> void:
 		p.play()
 
 
-func _style(bg: Color, radius: int, pad: int) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = bg
-	s.set_corner_radius_all(radius)
-	s.content_margin_left = pad
-	s.content_margin_right = pad
-	s.content_margin_top = pad * 0.55
-	s.content_margin_bottom = pad * 0.55
-	return s
-
-
 func _set_hud(shown: bool) -> void:
 	if not is_instance_valid(player):
 		return
@@ -858,34 +853,34 @@ func _set_hud(shown: bool) -> void:
 		hud.visible = shown
 
 
-## Pasek osiągu bez liczb: obecna wartość, a po zmianie części zielony (zysk) albo czerwony
-## (strata) kawałek. Podzielony na równe klocki.
+## Pasek osiągu bez liczb: miarka do obecnej wartości, a po zmianie części zielony (zysk) albo czerwony (strata) kawałek.
 class StatBar extends Control:
-	const BLOCKS: int = 5
-	const GAP: float = 4.0
 	var current: float = 0.0
 	var preview: float = 0.0
+	var _a: float = 0.0
+	var _b: float = 0.0
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(0, 13)
+		custom_minimum_size = Vector2(0, 24)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func set_values(now: float, after: float) -> void:
 		current = clampf(now, 0.04, 1.0)
 		preview = clampf(after, 0.04, 1.0)
-		queue_redraw()
+
+	func _process(delta: float) -> void:
+		if not is_equal_approx(_a, current) or not is_equal_approx(_b, preview):
+			_a = move_toward(_a, current, delta * 2.5)
+			_b = move_toward(_b, preview, delta * 2.5)
+			queue_redraw()
 
 	func _draw() -> void:
-		var low: float = minf(current, preview)
-		var high: float = maxf(current, preview)
-		var change: Color = UITheme.SUCCESS if preview > current else UITheme.DANGER
-		var w: float = (size.x - GAP * (BLOCKS - 1)) / BLOCKS
-		for i in BLOCKS:
-			var x: float = i * (w + GAP)
-			draw_rect(Rect2(x, 0, w, size.y), Color(1, 1, 1, 0.13))
-			var a: float = clampf(low * BLOCKS - i, 0.0, 1.0)
-			var b: float = clampf(high * BLOCKS - i, 0.0, 1.0)
-			if b > a:
-				draw_rect(Rect2(x + w * a, 0, w * (b - a), size.y), change)
-			if a > 0.0:
-				draw_rect(Rect2(x, 0, w * a, size.y), UITheme.TAPE)
+		draw_style_box(TapeBar._groove(), Rect2(0, 2, size.x, 20))
+		var tape: Texture2D = RenderBox.texture("miarka")
+		var full: float = size.x - 10.0
+		var low: float = full * minf(_a, _b)
+		var high: float = full * maxf(_a, _b)
+		draw_texture_rect_region(tape, Rect2(5, 5, low, 14), Rect2(0, 0, low * 2.0, 28))
+		if high - low > 1.0:
+			var change: Color = Color(0.45, 1.05, 0.50) if _b > _a else Color(1.05, 0.38, 0.32)
+			draw_texture_rect_region(tape, Rect2(5.0 + low, 5, high - low, 14), Rect2(low * 2.0, 0, (high - low) * 2.0, 28), change)

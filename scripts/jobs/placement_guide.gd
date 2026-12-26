@@ -54,6 +54,12 @@ func setup(p_model_name: String, p_model_path: String, p_size: Vector3,
 	_build()
 
 
+## Inny kolor konturu i podłogi (podgląd mebla w trybie kreatywnym).
+func paint(color: Color) -> void:
+	_mat.albedo_color = color
+	_fill_mat.albedo_color = Color(color, 0.16)
+
+
 func _build() -> void:
 	_mat = StandardMaterial3D.new()
 	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
