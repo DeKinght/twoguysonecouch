@@ -1,6 +1,6 @@
 extends Node3D
 ## Przechodnie w prawdziwym mieście: kto się przewrócił (także na wzniesieniu i pochyłości), po wstaniu idzie dalej, a nie stoi
-## w miejscu do końca zlecenia.
+## w miejscu do końca zlecenia. Przy okazji: chodnik pod górę nie jest dla nich ścianą.
 ## godot --headless --path . --fixed-fps 60 res://tools/preview/ped_walk_check.tscn
 
 const WALKERS: int = 26
@@ -37,6 +37,8 @@ func _ready() -> void:
 		if not near.is_empty():
 			spots.append(near[rng.randi_range(0, near.size() - 1)])
 	var ups: Dictionary = {}
+	var walking: int = 0
+	var at_wall: int = 0
 	for s: int in spots:
 		me.global_position = g.pos[s] + Vector3.UP * 25.0
 		await _wait(0.2)
@@ -59,6 +61,10 @@ func _ready() -> void:
 				if not is_instance_valid(ped):
 					continue
 				(ped as Pedestrian).unseen = 0.0        # niech nie znika jako niewidziany
+				if (ped as Pedestrian).state == Pedestrian.WALK:
+					walking += 1
+					var wall := (ped as Pedestrian)._blocker as Node
+					at_wall += int(wall != null and wall.name == "CityCollision")
 				if (ped as Pedestrian).is_standing() and not from.has(ped):
 					from[ped] = (ped as Pedestrian).global_position
 				elif from.has(ped) and (ped as Pedestrian).global_position.distance_to(from[ped]) > FAR:
@@ -73,6 +79,7 @@ func _ready() -> void:
 				m._despawn((ped as Pedestrian).id)
 	for y: float in ups:
 		_check("wysokość %.1f m: wstało %d, poszło dalej %d" % [y, ups[y][0], ups[y][1]], ups[y][0] > 0 and ups[y][1] >= ups[y][0] - 1)   # jeden może czekać na pasach albo za autem
+	_check("po wstaniu przed ścianą stoją %.1f%% czasu marszu" % (100.0 * at_wall / maxi(walking, 1)), at_wall < walking * 0.15)
 	print("KONIEC, błędów: ", bad)
 	get_tree().quit(mini(bad, 100))
 
