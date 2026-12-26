@@ -890,12 +890,13 @@ func _set_state(s: int) -> void:
 	_check_t = 0.0
 
 
-## Kierunek marszu: punkt 0,9 m przed nami na trasie (płynnie za zakręt), przesunięty w prawo.
+## Kierunek marszu: punkt 0,9 m przed nami na trasie (płynnie za zakręt), przesunięty w prawo. Wszystko w rzucie z góry (y = 0): z wysokością
+## terenu pieszy na górce nigdy nie "dochodził" do punktu (stał po wstaniu, złodziej z łupem), a na pochyłości mijał zakręty.
 func _follow_path(g: SidewalkGraph, speed: float) -> Vector3:
 	var p := Vector3(global_position.x, 0.0, global_position.z)
 	if node_b < 0:
 		return Vector3.ZERO
-	var b: Vector3 = g.pos[node_b]
+	var b: Vector3 = g.pos[node_b] * Vector3(1, 0, 1)
 	var carrot: Vector3
 	var cdir: Vector3
 	if node_a < 0:
@@ -906,7 +907,7 @@ func _follow_path(g: SidewalkGraph, speed: float) -> Vector3:
 			return vel
 		carrot = b
 	else:
-		var a: Vector3 = g.pos[node_a]
+		var a: Vector3 = g.pos[node_a] * Vector3(1, 0, 1)
 		var ab: Vector3 = b - a
 		var length: float = maxf(ab.length(), 0.01)
 		var dir: Vector3 = ab / length
@@ -928,7 +929,7 @@ func _follow_path(g: SidewalkGraph, speed: float) -> Vector3:
 		if remain >= look or node_c < 0:
 			carrot = a + dir * minf(s + look, length)
 		else:
-			var c: Vector3 = g.pos[node_c]
+			var c: Vector3 = g.pos[node_c] * Vector3(1, 0, 1)
 			cdir = (c - b).normalized() if c.distance_to(b) > 0.01 else dir
 			carrot = b + cdir * (look - remain)
 	if node_a >= 0:
@@ -961,6 +962,11 @@ func _advance() -> void:
 
 func _turn_back() -> void:
 	if node_a < 0:
+		# Wraca na trasę, a do najbliższego punktu nie da się dojść (ściana, płot): próbuje do któregoś z sąsiednich.
+		var other: int = pick_next(-1, node_b)
+		if other >= 0:
+			node_b = other
+			node_c = pick_next(-1, other)
 		return
 	var t: int = node_a
 	node_a = node_b

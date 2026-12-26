@@ -78,7 +78,7 @@ func _ready() -> void:
 	_check("klient idzie do kaczki", client._lure_t > 0.0)
 	gear.server_remove(duck)
 	# Suchy lód: alarm po kilku sekundach.
-	var ice: GearItem = gear.server_spawn({"id": "suchy_lod", "active": true}, Transform3D(Basis(), me.global_position + Vector3.UP * 0.4))
+	var ice: GearItem = gear.server_spawn({"id": "suchy_lod", "active": true}, Transform3D(Basis(), _indoors() + Vector3.UP * 0.3))
 	client.mood = 50.0
 	await _wait(4.2)
 	_check("mgła włącza czujnik dymu: humor %.0f" % client.mood, gear._alarm_cd > 0.0 and client.mood < 50.0)
@@ -123,7 +123,8 @@ func _ready() -> void:
 		await _wait(1.5)
 		_check("i stoi przy nich", not is_instance_valid(walker) or walker.state == Pedestrian.CROSS or walker.global_position.distance_to(from) < 1.2)
 	# Przebranie kanapy na chodniku: złodziej bierze gracza.
-	var graph_spot: Vector3 = walker.global_position if is_instance_valid(walker) else me.global_position
+	# Obok przechodnia, nie na nim: kanapa postawiona na człowieku więzi go w środku.
+	var graph_spot: Vector3 = walker.global_position + Vector3(1.6, 0, 0) if is_instance_valid(walker) else me.global_position
 	me.global_position = graph_spot + Vector3.UP * 0.2
 	await _use("kanapa", {})
 	await _wait(3.0)
@@ -142,14 +143,22 @@ func _ready() -> void:
 				break
 			await _wait(0.5)
 		_check("złodziej się skusił", began)
-		var carried: bool = false
 		var from: Vector3 = couch.global_position
-		for k in 200:
-			await _wait(0.3)
+		var last: Vector3 = from
+		var jump: float = 0.0
+		var carried: bool = false
+		for k in 60 * 100:
+			await get_tree().physics_frame
+			jump = maxf(jump, last.distance_to(couch.global_position))
+			last = couch.global_position
 			carried = carried or couch.carrier != null
-			if carried and from.distance_to(couch.global_position) > 4.0:
+			if couch.carrier != null and from.distance_to(last) > 4.0:
 				break
-		_check("niesie gracza: %.1f m" % from.distance_to(couch.global_position), carried and me.global_position.distance_to(couch.global_position) < 1.0)
+			if k % 60 == 0 and m.thief.phase == PedThief.NONE:   # ktoś się rozmyślił (nie dał rady dojść, tłok) - próbuje następny
+				m.thief._rest = {couch: [last, 1000.0]}
+				m.thief.try_start()
+		_check("niesie gracza: %.1f m" % from.distance_to(last), carried and from.distance_to(last) > 4.0 and me.global_position.distance_to(last) < 1.0)
+		_check("kanapa z graczem nie przeskakuje (największy krok klatki %.2f m)" % jump, jump < 0.5)
 		gear.server_uncouch(me)
 		await _wait(0.3)
 		_check("wyskoczył z kanapy", me.gear.couch == null and me.visible)
@@ -165,6 +174,22 @@ func _ready() -> void:
 	_check("po zleceniu sprzęt z miasta znika", gear.get_children().filter(func(n: Node) -> bool: return n is GearItem and not (n as GearItem)._destroyed).is_empty())
 	print("WYNIK: ", "OK" if bad == 0 else "BŁĘDY: %d" % bad)
 	get_tree().quit(bad)
+
+
+## Miejsce w głębi domu klienta: na metr dookoła nadal wnętrze.
+func _indoors() -> Vector3:
+	var nav: HouseNav = client._nav()
+	var best: Vector3 = me.global_position
+	for k in 60:
+		var p: Vector3 = nav.random_point(true)
+		var ok: bool = p.distance_to(me.global_position) > 1.2
+		for a in 8:
+			ok = ok and client.is_home(p + Vector3.FORWARD.rotated(Vector3.UP, a * PI / 4.0))
+		if ok:
+			return p
+		if client.is_home(p) and p.distance_to(me.global_position) > 1.2:
+			best = p
+	return best
 
 
 func _use(id: String, extra: Dictionary) -> void:
