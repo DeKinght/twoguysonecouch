@@ -154,6 +154,8 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
 - Klaksony i nitro: `assets/audio/workshop/`. Miejsca (`net_seats`), klapę i nitro zmienia host. Paka (`cargo_zone`) to strefa
   załadunku zlecenia; szkody przedmiotów w pace, których nikt nie trzyma, idą na konto kierowcy.
   Potrącenie przy > 3 m/s przewraca gracza.
+- Domykana klapa wpycha wystającą rzecz do środka, a duża rzecz leżąca na rampie działa jak katapulta i potrafi wywrócić busa.
+  To celowe (śmieszne), nie naprawiać. Test: `tools/preview/cargo_check.tscn` (`-- jazda` albo `-- klapa`).
 
 ## Zapisy, menu i wczytywanie
 - Są 3 sloty zapisu (`Company.SLOTS`, pierwszy to dawny `company.cfg`). W menu **Graj** pokazuje karty firm (`ui/save_card.gd`),
