@@ -27,6 +27,8 @@ func _run() -> void:
 		var id: String = a.get_slice(":", 0)
 		var g: CasinoGame = hall.games[id]
 		await _side(g, id)
+		if a.ends_with(":bok"):
+			continue
 		await _play(g, id, (a.get_slice(":", 1) if ":" in a else "1").split(","))
 	get_tree().quit()
 

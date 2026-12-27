@@ -21,6 +21,7 @@ var evening: String = ""               ## gra wieczoru (id z CasinoCatalog)
 var totals: Dictionary = {}            ## peer -> [postawił, wygrał]
 var best: Dictionary = {}              ## największa wygrana wieczoru: {peer, amount, game}
 var is_broken: bool = false
+var day: int = 0                       ## które to otwarcie: gry zręcznościowe zaczynają wtedy znowu powoli
 
 
 static func of(tree: SceneTree) -> CasinoBank:
@@ -44,6 +45,7 @@ func server_open(chips: int, p_limit: int, p_evening: String = "") -> void:
 	evening = p_evening
 	all_in_used = false
 	is_broken = false
+	day += 1
 	totals = {}
 	best = {}
 	_send(0, 0, "")
@@ -123,7 +125,7 @@ func _book(peer: int, bet: int, won: int) -> void:
 
 
 func _state() -> Dictionary:
-	return {"pool": pool, "limit": limit, "all_in": all_in_used, "evening": evening, "totals": totals, "best": best, "broken": is_broken}
+	return {"pool": pool, "limit": limit, "all_in": all_in_used, "evening": evening, "totals": totals, "best": best, "broken": is_broken, "day": day}
 
 
 func _send(peer: int, amount: int, game: String) -> void:
@@ -153,6 +155,7 @@ func _rpc_state(s: Dictionary) -> void:
 	totals = s["totals"]
 	best = s["best"]
 	is_broken = s["broken"]
+	day = s["day"]
 	changed.emit()
 
 

@@ -300,3 +300,85 @@ func _play_winda(g: LiftGame, half: bool) -> bool:
 	if g.phase == LiftGame.RIDE:
 		g.click("out")
 	return await _until(func() -> bool: return g.phase == LiftGame.BET, 60.0)
+
+
+func _play_kosci(g: DiceGame, half: bool) -> bool:
+	if not await _until(func() -> bool: return g.phase == CasinoTable.BET, 60.0):
+		return false
+	g.ask(&"bet", ["win", 1])
+	if half:
+		return true
+	g.click("go")
+	return await _until(func() -> bool: return g.phase == CasinoTable.SHOW, 200.0)
+
+
+func _play_kubki(g: CupsGame, half: bool) -> bool:
+	if not await _until(func() -> bool: return g.phase == CupsGame.READY, 60.0):
+		return false
+	g.click("start")
+	if half:
+		return true
+	await _until(func() -> bool: return g.t >= g.mix_end(), 60.0)
+	g.click(g._order().find(g.ball))
+	return await _until(func() -> bool: return g.phase == CupsGame.READY, 60.0)
+
+
+func _play_kartony(g: BoxesGame, half: bool) -> bool:
+	if not await _until(func() -> bool: return g.phase == BoxesGame.READY, 60.0):
+		return false
+	g.click("start")
+	g.click(rng.randi() % 12)
+	if half:
+		return true
+	g.click(12 + rng.randi() % 12)
+	g.click("cash")
+	return await _until(func() -> bool: return g.phase == BoxesGame.READY, 60.0)
+
+
+func _play_czwarte(g: TowerGame, half: bool) -> bool:
+	if not await _until(func() -> bool: return g.phase == TowerGame.READY, 60.0):
+		return false
+	g.click("start")
+	await _sec(0.7)
+	g.click(0)
+	if half:
+		return true
+	await _sec(0.7)
+	g.click(1)
+	g.click("cash")
+	return await _until(func() -> bool: return g.phase == TowerGame.READY, 60.0)
+
+
+## Skacze, gdy na następnym pasie jest pusto; bez kasy po drugim pasie nie schodzi.
+func _play_babcia(g: CrossGame, half: bool) -> bool:
+	if not await _until(func() -> bool: return g.phase == CrossGame.READY, 60.0):
+		return false
+	if g.me < 0:                                # po potrąceniu trzeba wstać i podejść jeszcze raz
+		var p: Player = Net.get_player(1)
+		await _until(func() -> bool: return not p.is_down(), 30.0)
+		await _sec(1.5)
+		p.global_position = g.to_global(Vector3(0, 0.15, 0.42))
+		await _sec(0.5)
+		g._asked = 0.0
+		g.join(0)
+		await _until(func() -> bool: return g.me == 0, 5.0)
+		await _sec(0.5)
+	g.click("start")
+	for i in 2:
+		await _until(func() -> bool: return absf(g._car_x(g.lane, 0)) > 1.0 and absf(g._car_x(g.lane, 1)) > 1.0, 20.0)
+		g.click("hop")
+		if half:
+			return true
+		await _sec(0.3)
+	g.click("cash")
+	return await _until(func() -> bool: return g.phase == CrossGame.READY, 60.0)
+
+
+func _play_lotto(g: LottoGame, half: bool) -> bool:
+	if not await _until(func() -> bool: return g.phase == CasinoTable.BET, 60.0):
+		return false
+	if g.mine().is_empty():
+		for n in [3, 8, 14]:
+			g.click(str(n))
+	g.click("go")
+	return half or await _until(func() -> bool: return g.phase == CasinoTable.SHOW, 60.0)

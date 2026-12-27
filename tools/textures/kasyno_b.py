@@ -4,7 +4,7 @@ import math
 import numpy as np
 from PIL import Image, ImageDraw
 
-from kasyno import BLACK, FELT, karton, kaczka, pip, suknem
+from kasyno_styl import arr, board, drop, fig, gold_frame, gold_line, halo, img, mix, neon, shade, sparks, velvet
 from minigry import COL, sofa
 from posters import CREAM, GREEN, INK, NAVY, ORANGE, PINK, RED, TEAL, YEL, dots, font, noise, rays, title, word
 
@@ -22,10 +22,6 @@ def many(name, keys):
             ALL[f"{name}_{k}"] = (lambda k=k: fn(k))
         return fn
     return wrap
-
-
-def shade(c, k):
-    return tuple(int(max(0, min(255, v * k))) for v in c)
 
 
 def frame(im, w=14, ink=INK):
@@ -63,20 +59,17 @@ RACE = ((0, "KANAPA", "x2.4", (206, 74, 62)), (1, "FOTEL", "x4", (232, 160, 60))
 
 @many("gonitwa_pole", range(5))
 def gonitwa_pole(i):
-    k, name, pay, c = RACE[i]; name = ("COUCH", "ARMCHAIR", "FRIDGE", "PIANO", "WARDROBE")[i]
-    W, H = 640, 520; im = Image.new("RGB", (W, H), c); rays(im, W * .32, H * .55, 18, shade(c, 1.14), 800); d = ImageDraw.Draw(im)
-    mebel(d, k, W * .27, H * .80, 250 if k else 270, 8); d.ellipse([W * .56, H * .40, W * .56 + 250, H * .40 + 250], outline=CREAM, width=9); d.ellipse([W * .56 + 22, H * .40 + 22, W * .56 + 228, H * .40 + 228], outline=CREAM, width=4)
-    word(im, (W / 2, 62), name, "gruby", 84, CREAM, W - 60, stroke=8, shadow=INK, off=(3, 6)); word(im, (W * .56 + 125, H * .40 + 125), pay, "gruby", 92, YEL, 190, stroke=8)
-    return frame(im)
+    name, pay, c, f = (("COUCH", "x2.4", (190, 34, 46), "kanapa"), ("ARMCHAIR", "x4", (226, 138, 36), "fotel"), ("FRIDGE", "x6", (34, 128, 150), "lodowka"), ("PIANO", "x8", (112, 62, 156), "pianino"), ("WARDROBE", "x12", (58, 132, 70), "szafa"))[i]
+    W, H = 640, 520; im = velvet(W, H, c, mix(c, (255, 240, 200), .55), (.32, .6), 18, 90, .12, .45); a = fig(f, w=290) if i in (0, 3) else fig(f, h=310); im = drop(im, a, W * .29, H * .60, glow=(255, 200, 120))
+    title(im, (W / 2, 82), name, "gruby", 84, (255, 250, 214), (247, 178, 52), 520, 9, shade(c, .36), stroke=7); x, y = W * .75, H * .62
+    for q, w in ((116, 11), (92, 4)):
+        im = gold_line(im, lambda d: d.ellipse([x - q, y - q, x + q, y + q], outline=255, width=w), 3, 4)
+    title(im, (x, y), pay, "gruby", 100, (255, 255, 244), (255, 214, 120), 158, 9, shade(c, .36), stroke=7); return gold_frame(im, 20)
 
 
 @pic
 def gonitwa_szyld():
-    W, H = 1800, 360; im = Image.new("RGB", (W, H), (34, 92, 84)); rays(im, W / 2, H * 1.2, 30, (44, 112, 100)); dots(im, (0, 0, W, H), (240, 190, 70), 26, "down", .35)
-    title(im, (W / 2, H * .47), "THE GRAND COUCHIONAL", "gruby", 190, (255, 246, 190), (246, 176, 50), 1560, 14, (20, 50, 50)); d = ImageDraw.Draw(im)
-    for s in (-1, 1):
-        sofa(d, W / 2 + s * 800, H - 60, 160, COL[0 if s < 0 else 1], 7)
-    return frame(im, 16)
+    return board(1800, 360, (20, 92, 80), "THE GRAND COUCHIONAL", None, .50, 120, 30, (("kanapa", .10, .56, .44, False), ("lodowka", .91, .50, .66, False)), .66, .48, 62, 22)
 
 
 @pic
@@ -131,8 +124,7 @@ def zsyp_tlo():
 
 @pic
 def zsyp_szyld():
-    W, H = 1240, 280; im = Image.new("RGB", (W, H), (52, 78, 128)); rays(im, W / 2, H * 1.3, 26, (64, 96, 152)); title(im, (W / 2, H * .42), "THE CHUTE", "gruby", 190, (255, 246, 190), (246, 176, 50), 1000, 14, (24, 36, 70)); word(im, (W / 2, H * .84), "PLEASE THROW FURNITURE RESPONSIBLY", "wysoki", 46, CREAM, 1050)
-    return frame(im)
+    return board(1240, 280, (30, 62, 132), "THE CHUTE", "PLEASE THROW FURNITURE RESPONSIBLY", .54, 90, 26, (("fotel", .12, .52, .62, False), ("pianino", .88, .54, .56, True)), .56, .38, 0, 16)
 
 
 # --- winda -------------------------------------------------------------------------------------------------
@@ -156,8 +148,7 @@ def winda_szyb():
 
 @pic
 def winda_szyld():
-    W, H = 1500, 260; im = Image.new("RGB", (W, H), (120, 30, 42)); rays(im, W / 2, H * 1.3, 28, (150, 42, 48)); title(im, (W / 2, H * .50), "GOING UP. PROBABLY.", "gruby", 150, (255, 246, 190), (246, 176, 50), 1330, 13, (70, 14, 26))
-    return frame(im)
+    return board(1500, 260, (138, 18, 34), "GOING UP. PROBABLY.", None, .52, 90, 28, (("zenon", .08, .56, .84, False),), .74, .48, 54, 16)
 
 
 # --- piwnica: kości ----------------------------------------------------------------------------------------
@@ -169,7 +160,7 @@ def kosci_mur():
     for j in range(H // bh):
         for i in range(-1, W // bw + 1):
             c = shade((158, 84, 66), rng.uniform(.80, 1.12)); x = i * bw + (bw // 2 if j % 2 else 0); d.rounded_rectangle([x + 3, j * bh + 3, x + bw - 3, (j + 1) * bh - 3], 6, fill=c)
-    word(im, (W * .50, 250), "LUCKY SEVEN", "komiks", 230, (250, 214, 70), 1120, rot=4, stroke=14, ink=(64, 30, 90), shadow=(210, 60, 120), off=(12, 14)); word(im, (W * .22, 560), "NO COPS", "pedzel", 110, (120, 220, 210), 420, rot=-7); word(im, (W * .78, 590), "mom said no", "pedzel", 90, (250, 240, 220), 430, rot=6)
+    word(im, (W * .50, 250), "LUCKY SEVEN", "komiks", 230, (250, 214, 70), 1120, rot=4, stroke=14, ink=(64, 30, 90), shadow=(210, 60, 120), off=(12, 14)); im = neon(im, (W * .20, 570), "NO COPS", "pedzel", 120, (60, 220, 230), 420, rot=-7); im = neon(im, (W * .80, 590), "mom said no", "pedzel", 100, (255, 90, 160), 430, rot=6)
     d = ImageDraw.Draw(im)
     for x, y, r, a in ((640, 640, 74, 12), (830, 660, 74, -18)):          # dwie kostki od szablonu
         q = Image.new("RGBA", (260, 260), (0, 0, 0, 0)); e = ImageDraw.Draw(q); e.rounded_rectangle([56, 56, 204, 204], 26, fill=(250, 244, 230, 255), outline=INK + (255,), width=9)
@@ -244,25 +235,13 @@ def czwarte_tlo():
 
 @pic
 def czwarte_szyld():
-    W, H = 1200, 270; im = Image.new("RGB", (W, H), (70, 52, 100)); rays(im, W / 2, H * 1.3, 26, (88, 66, 124)); title(im, (W / 2, H * .42), "NO ELEVATOR", "gruby", 170, (255, 246, 190), (246, 176, 50), 1040, 13, (34, 24, 56)); word(im, (W / 2, H * .84), "MOTHER-IN-LAW BEHIND ONE OF THE DOORS", "wysoki", 46, CREAM, 1060)
-    return frame(im)
+    return board(1200, 270, (76, 44, 122), "NO ELEVATOR", "MOTHER-IN-LAW BEHIND ONE OF THE DOORS", .52, 84, 26, (("tesciowa", .11, .56, .80, False),), .66, .38, 0, 16)
 
 
 @pic
 def tesciowa():
     """Teściowa do pasa, wycięta: wyskakuje zza złych drzwi."""
-    S = 768; im = Image.new("RGBA", (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(im); c = S / 2; L = 11
-    d.rounded_rectangle([c - 210, 480, c + 210, S + 60], 110, fill=(150, 56, 92), outline=INK, width=L)
-    for x, y in ((-120, 590), (-30, 660), (60, 580), (130, 680), (-150, 700), (20, 740)):
-        d.ellipse([c + x - 18, y - 18, c + x + 18, y + 18], fill=(240, 196, 90))
-    d.ellipse([c - 74, 26, c + 74, 160], fill=(158, 152, 164), outline=INK, width=L); d.ellipse([c - 186, 96, c + 186, 440], fill=(158, 152, 164), outline=INK, width=L); d.ellipse([c - 150, 150, c + 150, 496], fill=(242, 196, 166), outline=INK, width=L)
-    for s in (-1, 1):
-        d.line([(c + s * 128, 222), (c + s * 32, 268)], fill=INK, width=22); d.ellipse([c + s * 72 - 56, 262, c + s * 72 + 56, 366], fill=(255, 255, 255), outline=(196, 40, 60), width=13); d.ellipse([c + s * 62 - 15, 302, c + s * 62 + 15, 334], fill=INK); d.ellipse([c + s * 158 - 14, 330, c + s * 158 + 14, 372], fill=(240, 200, 90), outline=INK, width=6)
-        d.ellipse([c + s * 104 - 26, 384, c + s * 104 + 26, 420], fill=(232, 150, 140))
-    d.line([(c - 18, 310), (c + 18, 310)], fill=(196, 40, 60), width=13); d.ellipse([c - 26, 344, c + 26, 398], fill=(232, 170, 146), outline=INK, width=8); d.chord([c - 72, 404, c + 72, 486], 180, 360, fill=(120, 24, 44), outline=INK, width=9)
-    d.rounded_rectangle([c + 150, 400, c + 222, 600], 34, fill=(242, 196, 166), outline=INK, width=L); d.rounded_rectangle([c + 176, 250, c + 214, 430], 19, fill=(242, 196, 166), outline=INK, width=L)      # palec w górę
-    word(im.convert("RGB"), (0, 0), " ", "gruby", 10, INK)
-    return im.resize((512, 512), Image.LANCZOS)
+    S = 512; a = fig("tesciowa", h=500); a = a.resize((int(a.width * min(1, 500 / a.width)), int(a.height * min(1, 500 / a.width))), Image.LANCZOS); im = Image.new("RGBA", (S, S), (0, 0, 0, 0)); im.paste(a, ((S - a.width) // 2, S - a.height), a); return im
 
 
 # --- babcia ------------------------------------------------------------------------------------------------
@@ -307,5 +286,8 @@ def lotto_kupon():
 
 @pic
 def lotto_szyld():
-    W, H = 1300, 280; im = Image.new("RGB", (W, H), (44, 128, 124)); rays(im, W / 2, H * 1.3, 26, (58, 150, 142)); title(im, (W / 2, H * .44), "MIX & MATCH LOTTO", "gruby", 150, (255, 246, 190), (246, 176, 50), 1140, 13, (16, 60, 60)); word(im, (W / 2, H * .85), "100% CONCRETE ODDS", "wysoki", 48, CREAM, 1000)
-    return frame(im)
+    return board(1300, 280, (20, 112, 112), "MIX & MATCH LOTTO", "100% CONCRETE ODDS", .50, 90, 26, (), .86, .38, 0, 16)
+
+@pic
+def babcia_szyld():
+    return board(1660, 200, (26, 44, 104), "GRANNY CROSSING", None, .60, 80, 26, (("babcia", .08, .52, .78, False), ("babcia", .92, .52, .78, True)), .74, .47, 0, 13)

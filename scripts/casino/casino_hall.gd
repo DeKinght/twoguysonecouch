@@ -12,6 +12,12 @@ const PLACES: Dictionary = {
 	"gonitwa": [preload("res://scripts/casino/games/race_game.gd"), Vector3(-7.4, 0, -7.6), 0.0],
 	"zsyp": [preload("res://scripts/casino/games/chute_game.gd"), Vector3(-4.0, 0, -8.2), 0.0],
 	"winda": [preload("res://scripts/casino/games/lift_game.gd"), Vector3(-1.6, 0, -6.6), 0.0],
+	"kosci": [preload("res://scripts/casino/games/dice_game.gd"), Vector3(3.0, 0, -7.2), 0.0],
+	"kubki": [preload("res://scripts/casino/games/cups_game.gd"), Vector3(5.9, 0, -6.6), 0.0],
+	"kartony": [preload("res://scripts/casino/games/boxes_game.gd"), Vector3(8.2, 0, -7.7), 0.0],
+	"czwarte": [preload("res://scripts/casino/games/tower_game.gd"), Vector3(10.2, 0, -8.2), 0.0],
+	"lotto": [preload("res://scripts/casino/games/lotto_game.gd"), Vector3(12.9, 0, -7.6), 0.0],
+	"babcia": [preload("res://scripts/casino/games/cross_game.gd"), Vector3(12.6, 0, 5.2), 0.0],
 }
 
 var games: Dictionary = {}

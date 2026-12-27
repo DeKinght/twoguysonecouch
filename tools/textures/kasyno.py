@@ -1,7 +1,7 @@
 """Obrazki gier kasyna -> assets/textures/kasyno/*.png: bębny bandyty, tarcza koła, stół do ruletki, talia kart, szyldy.
 
     python tools/textures/kasyno.py [nazwa ...]
-Kroje i napisy jak na plakatach (posters.py), kanapa z minigry.py. Kolejność pól na bębnie, kole i ruletce musi się zgadzać
+Styl (welur, złote ramy, neony) i ilustracje z modeli gry: kasyno_styl.py. Kroje i napisy jak na plakatach (posters.py). Kolejność pól na bębnie, kole i ruletce musi się zgadzać
 z scripts/casino/casino_catalog.gd (REEL, WHEEL, ROULETTE) - pilnuje tego casino_check.gd.
 """
 import math
@@ -10,8 +10,8 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from minigry import COL, sofa
-from posters import CREAM, GREEN, INK, NAVY, ORANGE, PINK, RED, ROOT, TEAL, YEL, dots, font, rays, title, word
+from kasyno_styl import arr, board, drop, fig, gild, gold_frame, gold_line, halo, img, mix, ornament, shade, sparks, velvet
+from posters import CREAM, INK, RED, ROOT, YEL, font, noise, title, word
 
 OUT = ROOT / "assets/textures/kasyno"
 REEL = (0, 4, 3, 2, 4, 1, 3, 4, 2, 3, 0, 4, 1, 2, 3, 4, 1, 4, 3, 2)
@@ -20,137 +20,94 @@ WHEEL = (2, 3, 2, 3, 2, 8, 2, 3, 2, 3, 2, 24, 2, 3, 2, 3, 2, 8, 2, 3, 2, 3, 2, 8
 ROULETTE = (0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18,
             29, 7, 28, 12, 35, 3, 26)
 REDS = (1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36)
-FELT, FELT2 = (34, 96, 74), (28, 82, 64)
-BLACK = (40, 37, 48)
-WHEEL_COL = {2: (86, 158, 92), 3: (76, 134, 206), 8: (232, 118, 52), 24: (196, 62, 110), 48: (246, 196, 60), 0: (44, 38, 52)}
-
-
-# --- rysunki gratów ----------------------------------------------------------------------------------------
-
-def kaczka(d, x, y, w, c=(246, 190, 48), line=7):
-    e = lambda a, b, p, q, f: d.ellipse([x + a * w, y + b * w, x + p * w, y + q * w], fill=f, outline=INK, width=line)
-    dk = tuple(int(v * .8) for v in c)
-    d.polygon([(x - .50 * w, y - .26 * w), (x - .30 * w, y - .10 * w), (x - .26 * w, y - .30 * w)], fill=c, outline=INK, width=line)
-    e(-.42, -.34, .34, .20, c); e(.02, -.62, .42, -.18, c)
-    d.polygon([(x + .38 * w, y - .46 * w), (x + .60 * w, y - .39 * w), (x + .38 * w, y - .32 * w)], fill=(232, 104, 44), outline=INK, width=line)
-    d.chord([x - .26 * w, y - .24 * w, x + .10 * w, y + .06 * w], 0, 180, fill=dk, outline=INK, width=line)
-    e(.22, -.50, .30, -.41, INK); d.ellipse([x + .25 * w, y - .49 * w, x + .28 * w, y - .46 * w], fill=(255, 255, 255))
-
-
-def karton(d, x, y, w, line=7):
-    c, dk, lt = (208, 150, 88), (168, 114, 62), (228, 176, 112)
-    d.polygon([(x - .42 * w, y - .30 * w), (x + .10 * w, y - .20 * w), (x + .10 * w, y + .34 * w), (x - .42 * w, y + .20 * w)], fill=c, outline=INK, width=line)
-    d.polygon([(x + .10 * w, y - .20 * w), (x + .44 * w, y - .34 * w), (x + .44 * w, y + .16 * w), (x + .10 * w, y + .34 * w)], fill=dk, outline=INK, width=line)
-    d.polygon([(x - .42 * w, y - .30 * w), (x - .06 * w, y - .43 * w), (x + .44 * w, y - .34 * w), (x + .10 * w, y - .20 * w)], fill=lt, outline=INK, width=line)
-    d.polygon([(x - .20 * w, y - .258 * w), (x + .17 * w, y - .388 * w), (x + .25 * w, y - .375 * w), (x - .11 * w, y - .24 * w)], fill=(244, 226, 170))
-    d.polygon([(x - .20 * w, y - .258 * w), (x - .11 * w, y - .24 * w), (x - .11 * w, y - .10 * w), (x - .20 * w, y - .12 * w)], fill=(244, 226, 170))
-    for k in (0, .10):
-        d.line([(x + (.20 + k) * w, y + (.16 - k * .4) * w), (x + (.20 + k) * w, y + (-.02 - k * .4) * w)], fill=INK, width=line - 2)
-        d.polygon([(x + (.165 + k) * w, y + (.02 - k * .4) * w), (x + (.20 + k) * w, y + (-.06 - k * .4) * w), (x + (.235 + k) * w, y + (-.01 - k * .4) * w)], fill=INK)
-
-
-def paczek(d, x, y, w, line=7):
-    d.ellipse([x - .44 * w, y - .36 * w, x + .44 * w, y + .40 * w], fill=(214, 140, 70), outline=INK, width=line)
-    p = [(x + (.40 + .035 * math.sin(6 * a)) * w * math.cos(a), y - .03 * w + (.32 + .035 * math.sin(6 * a)) * w * math.sin(a)) for a in np.linspace(0, math.tau, 72, False)]
-    d.polygon(p, fill=(238, 122, 158), outline=INK, width=line - 1)
-    d.ellipse([x - .13 * w, y - .13 * w, x + .13 * w, y + .09 * w], fill=(246, 232, 208), outline=INK, width=line)
-    r = np.random.default_rng(3)
-    for i in range(13):
-        a, k = i * 2.4, r.uniform(.20, .29); q = r.uniform(0, 3.1)
-        cx, cy = x + k * w * math.cos(a) * 1.1, y - .03 * w + k * w * math.sin(a) * .85
-        d.line([(cx - .03 * w * math.cos(q), cy - .03 * w * math.sin(q)), (cx + .03 * w * math.cos(q), cy + .03 * w * math.sin(q))], fill=((255, 240, 160), (120, 200, 220), (255, 255, 255))[i % 3], width=max(4, int(w * .028)))
-
-
-def kask(d, x, y, w, c=(250, 196, 44), line=7):
-    d.pieslice([x - .40 * w, y - .42 * w, x + .40 * w, y + .46 * w], 180, 360, fill=c, outline=INK, width=line)
-    d.rounded_rectangle([x - .09 * w, y - .47 * w, x + .09 * w, y + .02 * w], .07 * w, fill=tuple(min(255, int(v * 1.12)) for v in c), outline=INK, width=line)
-    d.rounded_rectangle([x - .52 * w, y - .02 * w, x + .52 * w, y + .13 * w], .07 * w, fill=tuple(int(v * .86) for v in c), outline=INK, width=line)
-    d.arc([x - .32 * w, y - .34 * w, x + .10 * w, y + .20 * w], 195, 250, fill=(255, 244, 190), width=line + 2)
-
-
-def symbol(d, k, x, y, w, line=7):
-    if k == 0:
-        sofa(d, x, y + w * .23, w * .96, (206, 58, 52), line)
-    elif k == 1:
-        kaczka(d, x - w * .04, y + w * .20, w * .92, line=line)
-    else:
-        (karton, paczek, kask)[k - 2](d, x, y + (.04 if k == 2 else 0) * w, w * .86, line=line)
+FELT = (26, 98, 74)
+BLACK, ROUGE, ZERO = (38, 34, 46), (186, 34, 46), (34, 140, 84)
+WHEEL_COL = {2: (58, 148, 84), 3: (52, 112, 204), 8: (236, 112, 40), 24: (204, 46, 112), 48: (248, 194, 48), 0: (46, 34, 58)}
+SYMBOL = ("kanapa", "kaczka", "karton", "paczek", "kask")
 
 
 # --- bandyta -----------------------------------------------------------------------------------------------
 
 def beben():
     """Pas bębna: 20 pól jedno pod drugim, pole 0 na górze."""
-    S = 256
-    im = Image.new("RGB", (S + 32, S * 20), (252, 244, 226)); d = ImageDraw.Draw(im)
+    S, W = 256, 288
+    yy, xx = np.mgrid[0:S * 20, 0:W]; e = np.abs(xx / (W - 1) - .5) * 2; a = np.array((255, 249, 234), float) * (1 - .20 * e ** 3)[..., None]; im = img(a)      # papier ciemnieje ku brzegom
     for i, k in enumerate(REEL):
-        y = i * S
+        cx, cy = W / 2, (i + .5) * S
         if k == 0:
-            d.rectangle([0, y, S + 32, y + S], fill=(255, 226, 138)); rays(im, (S + 32) / 2, y + S / 2, 14, (255, 240, 184), 260, 0, (0, y, S + 32, y + S - 1)); d = ImageDraw.Draw(im)
-        symbol(d, k, (S + 32) / 2, y + S / 2, S * .80, 8)
-        d.line([(0, y), (S + 32, y)], fill=(214, 196, 168), width=5)
-    d.rectangle([0, 0, 7, S * 20], fill=(196, 178, 150)); d.rectangle([S + 24, 0, S + 32, S * 20], fill=(196, 178, 150))
+            q = velvet(W, S, (250, 196, 66), (255, 244, 180), n=16, ray=.75); im.paste(q, (0, i * S)); im = halo(im, cx, cy, 120, 100, (255, 255, 220), .55)
+        f = fig(SYMBOL[k], w=236) if k == 0 else fig(SYMBOL[k], h=(0, 196, 188, 196, 0)[k]) if k != 4 else fig("kask", w=214)
+        im = drop(im, f, cx, cy + 4, (5, 9), 7, .42)
+    d = ImageDraw.Draw(im)
+    for i in range(20):
+        y = i * S; d.rectangle([0, y - 2, W, y + 2], fill=(206, 176, 122)); d.rectangle([0, y + 2, W, y + 4], fill=(255, 255, 250))
+    for x0, x1 in ((0, 7), (W - 8, W)):
+        d.rectangle([x0, 0, x1, S * 20], fill=(188, 142, 66))
     return im
 
 
 def bandyta_szyld():
-    W, H = 1280, 440
-    im = Image.new("RGB", (W, H), (150, 32, 40)); rays(im, W / 2, H * 1.15, 28, (190, 48, 50)); dots(im, (0, 0, W, H), (244, 176, 60), 26, "down", .45); d = ImageDraw.Draw(im)
-    title(im, (W / 2, H * .36), "COUCH COUCH COUCH", "gruby", 170, (255, 240, 150), (246, 150, 40), 1130, 14, (120, 20, 34), rot=0)
-    d = ImageDraw.Draw(im)
-    for i in range(3):
-        sofa(d, W / 2 + (i - 1) * 330, H - 34, 230, COL[(0, 2, 1)[i]], 8)
-    d.rectangle([0, 0, W - 1, H - 1], outline=INK, width=16)
-    return im
+    return board(1280, 660, (148, 18, 34), "COUCH COUCH COUCH", None, .30, 120, 30, ((("kanapa"), .5, .66, .46, False), ("kaczka", .13, .68, .40, False), ("paczek", .87, .68, .38, False)), .86, .27, 74, 26)
 
 
 def bandyta_tabela():
     """Tabliczka wypłat pod oknem."""
-    W, H = 1024, 460
-    im = Image.new("RGB", (W, H), (252, 240, 212)); d = ImageDraw.Draw(im)
-    rows = ((0, 100, "5"), (1, 30, "2"), (2, 12, "1.5"), (3, 6, "0.5"), (4, 4, "-"))
-    for i, (k, three, two) in enumerate(rows):
-        x = 92 + i * 210
-        d.rounded_rectangle([x - 92, 14, x + 92, H - 14], 26, fill=((255, 220, 120) if i == 0 else (246, 226, 188)), outline=INK, width=7)
-        symbol(d, k, x, 108, 132, 6)
-        word(im, (x, 250), "x%d" % three, "gruby", 78, RED, 170, stroke=5, ink=CREAM); word(im, (x, 322), "3 same", "wysoki", 40, INK)
-        word(im, (x, 385), ("2 same x" + two) if two != "-" else "2 same: nope", "wysoki", 38, (110, 84, 60), 170)
-    return im
+    W, H = 1024, 460; im = velvet(W, H, (96, 14, 30), (170, 34, 52), orn=70, k=.18); rows = ((100, "5"), (30, "2"), (12, "1.5"), (6, "0.5"), (4, "-"))
+    for i, (three, two) in enumerate(rows):
+        x = 108 + i * 202; box = (x - 92, 34, x + 92, H - 34); m = Image.new("L", im.size, 0); ImageDraw.Draw(m).rounded_rectangle(box, 24, fill=255)
+        im.paste(velvet(W, H, (255, 214, 96) if i == 0 else (255, 244, 216), (255, 250, 220), (x / W, .3), 14 if i == 0 else 0, ray=.6, vig=.25), (0, 0), m); im = gold_line(im, lambda d: d.rounded_rectangle(box, 24, outline=255, width=9), 3, 4)
+        f = fig(SYMBOL[i], w=150) if i in (0, 4) else fig(SYMBOL[i], h=122); im = drop(im, f, x, 114, (4, 7), 5, .4)
+        title(im, (x, 240), "x%d" % three, "gruby", 84, (255, 120, 84), (176, 20, 40), 156, 6, (96, 10, 26), stroke=5); word(im, (x, 316), "3 THE SAME", "wysoki", 38, INK)
+        word(im, (x, 372), ("2 the same x" + two) if two != "-" else "2 the same: nope", "wysoki", 32, (120, 84, 56), 164)
+    return gold_frame(im, 16)
 
 
 # --- koło --------------------------------------------------------------------------------------------------
 
+def tesciowa_glowa(px):
+    """Sama głowa Teściowej (na pole koła)."""
+    a = fig("tesciowa", h=900); return a.crop((int(a.width * .22), 0, int(a.width * .82), int(a.height * .47))).resize((px, int(px * a.height * .47 / (a.width * .60))), Image.LANCZOS)
+
+
 def kolo():
-    S = 2048; c = S / 2; R = c - 6; n = len(WHEEL)
-    im = Image.new("RGBA", (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    d.ellipse([c - R, c - R, c + R, c + R], fill=INK)
+    S = 2048; c = S / 2; R = c - 6; n = len(WHEEL); yy, xx = np.mgrid[0:S, 0:S]; r = np.hypot(xx - c, yy - c) / R; ang = np.arctan2(xx - c, c - yy) / math.tau * n; idx = np.floor(ang + .5).astype(int) % n; off = ang - np.floor(ang + .5)
+    col = np.array([WHEEL_COL[m] for m in WHEEL], float)[idx]
+    k = (.74 + .46 * np.clip((r - .76) / .20, 0, 1)) * (1 - .22 * np.abs(off * 2) ** 3) + .16 * np.exp(-((r - .945) / .018) ** 2); a = col * k[..., None]; im = img(a)      # pola ciemnieją do środka, przy obręczy połysk
+    d = ImageDraw.Draw(im)
+    for i in range(n):                                                  # złote szprychy między polami
+        t = math.tau * (i + .5) / n - math.pi / 2; p = lambda q: (c + math.cos(t) * q * R, c + math.sin(t) * q * R); d.line([p(.765), p(.975)], fill=(110, 58, 24), width=11); d.line([p(.765), p(.975)], fill=(250, 206, 104), width=5)
+    im = im.convert("RGBA"); face = tesciowa_glowa(118)
     for i, m in enumerate(WHEEL):                                       # pole 0 na górze, dalej zgodnie z zegarem
-        a = 360 * (i - .5) / n - 90
-        d.pieslice([c - .975 * R, c - .975 * R, c + .975 * R, c + .975 * R], a, a + 360 / n, fill=WHEEL_COL[m], outline=INK, width=5)
-    for i, m in enumerate(WHEEL):
-        q = 360 * i / n; f = font("gruby", 88 if m < 10 else 74 if m < 40 else 80)
-        g = Image.new("RGBA", (300, 300), (0, 0, 0, 0)); e = ImageDraw.Draw(g)
+        q = 360 * i / n; g = Image.new("RGBA", (320, 320), (0, 0, 0, 0)); e = ImageDraw.Draw(g)
         if m:
-            e.text((150, 150), "x%d" % m if m < 10 else str(m), font=f if m > 9 else font("gruby", 68), fill=(255, 246, 224), anchor="mm", stroke_width=6, stroke_fill=INK)
-        else:                                                           # Teściowa: kok, okulary, mina
-            e.ellipse([128, 60, 172, 104], fill=(150, 146, 156), outline=INK, width=5); e.ellipse([98, 84, 202, 196], fill=(150, 146, 156), outline=INK, width=5); e.ellipse([108, 106, 192, 200], fill=(240, 194, 164), outline=INK, width=5)
-            for s in (-1, 1):
-                e.ellipse([150 + s * 21 - 17, 128, 150 + s * 21 + 17, 160], fill=(255, 255, 255), outline=(180, 40, 60), width=5); e.line([(150 + s * 36, 116), (150 + s * 8, 126)], fill=INK, width=7); e.ellipse([150 + s * 19 - 4, 140, 150 + s * 19 + 4, 150], fill=INK)
-            e.arc([132, 170, 168, 196], 200, 340, fill=INK, width=6)
-        g = g.rotate(-q, Image.BICUBIC); t = math.radians(q - 90)
-        im.alpha_composite(g, (int(c + math.cos(t) * .875 * R - 150), int(c + math.sin(t) * .875 * R - 150)))
-    d = ImageDraw.Draw(im); d.ellipse([c - .77 * R, c - .77 * R, c + .77 * R, c + .77 * R], fill=(122, 30, 42), outline=INK, width=14)
-    g = Image.new("RGB", (S, S), (122, 30, 42)); rays(g, c, c, 25, (160, 44, 50), .77 * R); k = Image.new("L", (S, S), 0); ImageDraw.Draw(k).ellipse([c - .755 * R, c - .755 * R, c + .755 * R, c + .755 * R], fill=255); im.paste(g, (0, 0), k)
-    title(im, (c, c - .47 * R), "WHEEL OF", "gruby", 190, (255, 240, 150), (246, 150, 40), 900, 14, (90, 14, 30)); title(im, (c, c + .47 * R), "MISFORTUNE", "gruby", 190, (255, 240, 150), (246, 150, 40), 1080, 14, (90, 14, 30))
-    return im.resize((1536, 1536), Image.LANCZOS)
+            f = font("gruby", 70 if m < 10 else 78 if m < 40 else 88); s = "x%d" % m if m < 10 else str(m); e.text((163, 165), s, font=f, fill=(20, 10, 24, 150), anchor="mm", stroke_width=7, stroke_fill=(20, 10, 24, 150)); e.text((160, 160), s, font=f, fill=(255, 250, 232), anchor="mm", stroke_width=6, stroke_fill=INK)
+        else:
+            g.alpha_composite(face, (160 - face.width // 2, 160 - face.height // 2))
+        g = g.rotate(-q, Image.BICUBIC); t = math.radians(q - 90); im.alpha_composite(g, (int(c + math.cos(t) * .872 * R - 160), int(c + math.sin(t) * .872 * R - 160)))
+    hub = velvet(S, S, (140, 18, 34), (226, 58, 58), n=25, orn=150, k=.10, ray=.34); hub = halo(hub, c, c, 560, 560, (255, 170, 90), .45); m = Image.new("L", (S, S), 0); ImageDraw.Draw(m).ellipse([c - .765 * R, c - .765 * R, c + .765 * R, c + .765 * R], fill=255); im = im.convert("RGB"); im.paste(hub, (0, 0), m)
+    im = drop(im, fig("zenon", h=560), c - .40 * R, c + .02 * R, glow=(255, 190, 100)); im = drop(im, fig("tesciowa", h=560), c + .42 * R, c + .02 * R, glow=(255, 190, 100))
+    title(im, (c, c - .50 * R), "WHEEL OF", "gruby", 200, (255, 248, 206), (247, 172, 44), 860, 18, (84, 8, 24), stroke=11, arc=-60, shine=.7); title(im, (c, c + .50 * R), "MISFORTUNE", "gruby", 200, (255, 248, 206), (247, 172, 44), 1060, 18, (84, 8, 24), stroke=11, arc=70, shine=.7)
+    im = sparks(im, [(c - 420, c - .60 * R, 60), (c + 440, c - .52 * R, 46), (c + 470, c + .44 * R, 60), (c - 500, c + .56 * R, 40)])
+    ring = lambda q, w: (lambda d: d.ellipse([c - q * R, c - q * R, c + q * R, c + q * R], outline=255, width=w)); im = gold_line(im, ring(.785, 34), 5, 12); im = gold_line(im, ring(.995, 26), 5, 10)
+    al = Image.new("L", (S, S), 0); ImageDraw.Draw(al).ellipse([c - R, c - R, c + R, c + R], fill=255); im.putalpha(al); return im.resize((1536, 1536), Image.LANCZOS)
+
+
+def pole(m):
+    """Pole na ladzie koła: kolor i mnożnik."""
+    def draw():
+        W, H = 540, 680; c = WHEEL_COL[m]; im = velvet(W, H, c, mix(c, (255, 255, 230), .55), (.5, .32), 18, 92, .12, .5); im = halo(im, W / 2, H * .30, 200, 150, (255, 246, 200), .4)
+        title(im, (W / 2, H * .29), "x%d" % m, "gruby", 230, (255, 255, 244), (255, 214, 120), 420, 18, shade(c, .36), stroke=10, shine=.7); im = sparks(im, [(120, 96, 34), (430, 270, 26)])
+        circle = lambda q, w: (lambda d: d.ellipse([W / 2 - q, 520 - q, W / 2 + q, 520 + q], outline=255, width=w)); im = gold_line(im, circle(122, 12), 4, 5); im = gold_line(im, circle(94, 5), 2, 2)
+        return gold_frame(im, 24)
+    return draw
 
 
 # --- ruletka -----------------------------------------------------------------------------------------------
 
 def suknem(W, H, seed=2):
-    n = np.random.default_rng(seed).normal(0, 1, (H // 2, W // 2)); n = np.asarray(Image.fromarray(np.clip(128 + 30 * n, 0, 255).astype("u1")).resize((W, H), Image.BICUBIC), float) / 128 - 1
-    a = np.array(FELT, float) * (1 + .12 * n[..., None])
-    return Image.fromarray(a.clip(0, 255).astype("u1"))
+    """Sukno: miękki splot, światło lampy nad środkiem i ledwo widoczny ornament."""
+    yy, xx = np.mgrid[0:H, 0:W]; r = np.hypot((xx / W - .5) / .66, (yy / H - .5) / .80); a = np.array(FELT, float) * (1.10 - .22 * np.clip(r, 0, 1.3) ** 2)[..., None]
+    a = a + (np.array((92, 190, 140)) - a) * ornament(W, H, 150)[..., None] * .07; n = noise(seed, 2, W, H) * .6 + noise(seed + 1, 4, W, H) * .4; return img(a * (1 + .10 * n[..., None]))
 
 
 # Pola stołu [m]: lewy dolny róg numeru 1 i boki kratki - te same liczby ma scripts/casino/games/roulette_game.gd (GRID, CELL).
@@ -159,49 +116,47 @@ RT_W, RT_H, RT_GRID, RT_CELL = 1.36, .62, (.10, .20), (.092, .118)
 
 def ruletka_stol():
     k = 1500                                                            # px na metr
-    W, H = int(RT_W * k), int(RT_H * k); im = suknem(W, H); d = ImageDraw.Draw(im); L = 6; ink = (244, 232, 200)
-    gx, gy = RT_GRID; cx, cy = RT_CELL
-    P = lambda u, v: (u * k, H - v * k)
-    def cell(u0, v0, u1, v1, fill=None):
-        a, b = P(u0, v1), P(u1, v0); d.rectangle([*a, *b], fill=fill, outline=ink, width=L)
-    def text(u, v, s, size, rot=0, name="gruby"):
-        x, y = P(u, v); word(im, (x, y), s, name, size, (255, 248, 226), rot=rot)
-    cell(gx - .075, gy, gx, gy + 3 * cy, (52, 140, 84)); text(gx - .0375, gy + 1.5 * cy, "0", 110, 90)
+    W, H = int(RT_W * k), int(RT_H * k); im = suknem(W, H); gx, gy = RT_GRID; cx, cy = RT_CELL; P = lambda u, v: (u * k, H - v * k); lines = []
+    def cell(u0, v0, u1, v1, fill=None, r=0):
+        a, b = P(u0, v1), P(u1, v0); box = [a[0], a[1], b[0], b[1]]; lines.append((box, r))
+        if fill:
+            m = Image.new("L", im.size, 0); ImageDraw.Draw(m).rectangle(box, fill=255); sub = velvet(int(b[0] - a[0]) + 2, int(b[1] - a[1]) + 2, fill, shade(fill, 1.35), (.5, .4)); im.paste(sub, (int(a[0]), int(a[1])))
+    text = []
+    cell(gx - .075, gy, gx, gy + 3 * cy, ZERO); text.append((gx - .0375, gy + 1.5 * cy, "0", 110, 90))
     for n in range(1, 37):
-        c, r = (n - 1) // 3, (n - 1) % 3; u, v = gx + c * cx, gy + r * cy
-        cell(u, v, u + cx, v + cy, (190, 48, 48) if n in REDS else BLACK); text(u + cx / 2, v + cy / 2, str(n), 92, 90)
+        c, r = (n - 1) // 3, (n - 1) % 3; u, v = gx + c * cx, gy + r * cy; cell(u, v, u + cx, v + cy, ROUGE if n in REDS else BLACK); text.append((u + cx / 2, v + cy / 2, str(n), 94, 90))
     for r in range(3):
-        cell(gx + 12 * cx, gy + r * cy, gx + 12 * cx + .085, gy + (r + 1) * cy); text(gx + 12 * cx + .0425, gy + (r + .5) * cy, "x3", 64, 90)
+        cell(gx + 12 * cx, gy + r * cy, gx + 12 * cx + .085, gy + (r + 1) * cy); text.append((gx + 12 * cx + .0425, gy + (r + .5) * cy, "x3", 64, 90))
     for t, s in enumerate(("1-12", "13-24", "25-36")):
-        cell(gx + 4 * t * cx, gy - .075, gx + 4 * (t + 1) * cx, gy); text(gx + (4 * t + 2) * cx, gy - .0375, s, 70)
+        cell(gx + 4 * t * cx, gy - .075, gx + 4 * (t + 1) * cx, gy); text.append((gx + (4 * t + 2) * cx, gy - .0375, s, 72, 0))
     for t, s in enumerate(("1-18", "EVEN", "", "", "ODD", "19-36")):
         u = gx + 2 * t * cx; cell(u, gy - .155, u + 2 * cx, gy - .075)
         if s:
-            text(u + cx, gy - .115, s, 62)
+            text.append((u + cx, gy - .115, s, 62, 0))
         else:
-            x, y = P(u + cx, gy - .115); q = (.062 * k, .030 * k); d.polygon([(x - q[0], y), (x, y - q[1]), (x + q[0], y), (x, y + q[1])], fill=(200, 48, 48) if t == 2 else BLACK, outline=ink, width=5)
-    word(im, P(gx + 6 * cx, gy + 3 * cy + .034), "THE HOUSE ALWAYS WINS  *  THE COUCH SOMETIMES", "kino", 46, (150, 196, 160), 1500)
-    d.rounded_rectangle([10, 10, W - 11, H - 11], 40, outline=ink, width=7)
+            x, y = P(u + cx, gy - .115); q = (.066 * k, .031 * k); dia = lambda f, d: d.polygon([(x - q[0] * f, y), (x, y - q[1] * f), (x + q[0] * f, y), (x, y + q[1] * f)], fill=255); m = Image.new("L", im.size, 0); dia(1, ImageDraw.Draw(m)); im = gold_line(im, lambda d: dia(1.13, d), 2, 3); im.paste(velvet(W, H, ROUGE if t == 2 else BLACK, (236, 84, 84) if t == 2 else (110, 104, 128), (x / W, y / H)), (0, 0), m)
+    def grid(d):
+        for box, _ in lines:
+            d.rectangle(box, outline=255, width=8)
+        d.rounded_rectangle([16, 16, W - 17, H - 17], 46, outline=255, width=9); d.rounded_rectangle([34, 34, W - 35, H - 35], 34, outline=255, width=3)
+    im = gold_line(im, grid, 2, 4)
+    for u, v, s, size, rot in text:
+        word(im, P(u, v), s, "gruby", size, (255, 250, 234), rot=rot, stroke=4, ink=(30, 20, 30), shadow=(16, 40, 34), off=(3, 5))
+    word(im, P(gx + 6 * cx, gy + 3 * cy + .036), "THE HOUSE ALWAYS WINS  *  THE COUCH SOMETIMES", "kino", 50, (240, 206, 124), 1560, shadow=(12, 50, 38), off=(2, 4))
     return im
 
 
 def ruletka_kolo():
     """Pierścień z numerami: pole 0 na górze, zgodnie z zegarem."""
-    S = 1536; c = S / 2; R = c - 4; n = 37
-    im = Image.new("RGBA", (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.ellipse([c - R, c - R, c + R, c + R], fill=(196, 150, 70))
-    for i, v in enumerate(ROULETTE):
-        a = 360 * (i - .5) / n - 90; col = (52, 140, 84) if v == 0 else (190, 48, 48) if v in REDS else BLACK
-        d.pieslice([c - .985 * R, c - .985 * R, c + .985 * R, c + .985 * R], a, a + 360 / n, fill=col, outline=(232, 196, 116), width=5)
-    for i, v in enumerate(ROULETTE):
-        q = 360 * i / n; t = math.radians(q - 90)
-        g = Image.new("RGBA", (160, 160), (0, 0, 0, 0)); ImageDraw.Draw(g).text((80, 80), str(v), font=font("gruby", 66), fill=(255, 248, 226), anchor="mm"); g = g.rotate(-q, Image.BICUBIC)
-        im.alpha_composite(g, (int(c + math.cos(t) * .90 * R - 80), int(c + math.sin(t) * .90 * R - 80)))
-    d.ellipse([c - .80 * R, c - .80 * R, c + .80 * R, c + .80 * R], outline=(232, 196, 116), width=8)
-    for i, v in enumerate(ROULETTE):                                    # kieszenie ciemniejsze
-        a = 360 * (i - .5) / n - 90; col = (34, 96, 60) if v == 0 else (138, 34, 38) if v in REDS else (26, 24, 32)
-        d.pieslice([c - .79 * R, c - .79 * R, c + .79 * R, c + .79 * R], a, a + 360 / n, fill=col, outline=(232, 196, 116), width=5)
-    d.ellipse([c - .56 * R, c - .56 * R, c + .56 * R, c + .56 * R], fill=(120, 70, 40), outline=(232, 196, 116), width=10)
-    return im
+    S = 1536; c = S / 2; R = c - 4; n = 37; yy, xx = np.mgrid[0:S, 0:S]; r = np.hypot(xx - c, yy - c) / R; ang = np.arctan2(xx - c, c - yy) / math.tau * n; i = np.floor(ang + .5).astype(int) % n; off = np.abs(ang - np.floor(ang + .5)) * 2
+    col = np.array([ZERO if v == 0 else ROUGE if v in REDS else BLACK for v in ROULETTE], float)[i]; k = np.where(r > .80, (.86 + .30 * np.clip((r - .80) / .18, 0, 1)) * (1 - .10 * off ** 2), .34 + .52 * np.clip((r - .56) / .24, 0, 1) ** 1.4 * (1 - .30 * off ** 2)); im = img(col * k[..., None]); d = ImageDraw.Draw(im)
+    for j in range(n):
+        t = math.tau * (j + .5) / n - math.pi / 2; p = lambda q: (c + math.cos(t) * q * R, c + math.sin(t) * q * R); d.line([p(.56), p(.985)], fill=(96, 52, 20), width=11); d.line([p(.56), p(.985)], fill=(246, 204, 108), width=5)
+    im = im.convert("RGBA")
+    for j, v in enumerate(ROULETTE):
+        q = 360 * j / n; t = math.radians(q - 90); g = Image.new("RGBA", (160, 160), (0, 0, 0, 0)); ImageDraw.Draw(g).text((80, 80), str(v), font=font("gruby", 72), fill=(255, 250, 234), anchor="mm", stroke_width=3, stroke_fill=(24, 14, 26)); g = g.rotate(-q, Image.BICUBIC); im.alpha_composite(g, (int(c + math.cos(t) * .895 * R - 80), int(c + math.sin(t) * .895 * R - 80)))
+    im = im.convert("RGB"); ring = lambda q, w: (lambda d: d.ellipse([c - q * R, c - q * R, c + q * R, c + q * R], outline=255, width=w)); im = gold_line(im, ring(.995, 18), 3, 7); im = gold_line(im, ring(.81, 16), 3, 7); im = gold_line(im, ring(.565, 20), 3, 8)
+    al = Image.new("L", (S, S), 0); ImageDraw.Draw(al).ellipse([c - R, c - R, c + R, c + R], fill=255); im.putalpha(al); return im
 
 
 # --- karty -------------------------------------------------------------------------------------------------
@@ -209,9 +164,9 @@ def ruletka_kolo():
 CW, CH = 200, 280
 
 
-def pip(d, s, x, y, r):
+def pip(d, s, x, y, r, c=None):
     """Kolor karty: 0 pik, 1 kier, 2 trefl, 3 karo."""
-    c = (200, 44, 50) if s % 2 else (40, 38, 50)
+    c = c or ((194, 30, 46) if s % 2 else (36, 34, 50))
     if s == 3:
         d.polygon([(x, y - r), (x + r * .74, y), (x, y + r), (x - r * .74, y)], fill=c)
     elif s == 1:
@@ -225,65 +180,45 @@ def pip(d, s, x, y, r):
         d.polygon([(x, y - .1 * r), (x + r * .34, y + r), (x - r * .34, y + r)], fill=c)
 
 
+def figura(r, s):
+    """Obrazek walet / dama / król: popiersie z modelu gry w złotej ramce, w kolorze karty."""
+    W, H = 168, 268; c = (176, 30, 44) if s % 2 else (44, 48, 92); im = velvet(W, H, c, mix(c, (255, 230, 200), .55), (.5, .4), 16, 58, .16, .4)
+    f = fig(("twarz", "dama", "krol")[r - 9], h=236, line=5); im = drop(im, f, W / 2, H - 236 / 2 + 6, (3, 6), 6, .5, (255, 200, 120), 14)
+    if r == 11:                                                         # korona
+        x, y = W / 2 + 2, 62; im = gold_line(im, lambda d: d.polygon([(x - 50, y + 20), (x - 58, y - 32), (x - 28, y - 8), (x, y - 44), (x + 28, y - 8), (x + 58, y - 32), (x + 50, y + 20)], fill=255), 3, 6); d = ImageDraw.Draw(im)
+        for u in (-28, 0, 28):
+            d.ellipse([x + u - 7, y + 2, x + u + 7, y + 16], fill=(196, 30, 60), outline=INK, width=2)
+    return gold_line(im, lambda d: d.rounded_rectangle([3, 3, W - 4, H - 4], 12, outline=255, width=8), 2, 4)
+
+
+def rewers(W, H):
+    im = velvet(W, H, (138, 14, 32), (214, 52, 58), n=20, orn=56, k=.30, ray=.25); im = halo(im, W / 2, H / 2, 90, 90, (255, 190, 100), .5); im = drop(im, fig("kanapa", w=176), W / 2, H / 2 + 4, (3, 6), 6, .5, (255, 200, 110), 14)
+    im = gold_line(im, lambda d: d.ellipse([W / 2 - 108, H / 2 - 108, W / 2 + 108, H / 2 + 108], outline=255, width=8), 3, 4); im = gold_line(im, lambda d: d.rounded_rectangle([16, 16, W - 17, H - 17], 16, outline=255, width=8), 3, 4); d = ImageDraw.Draw(im); d.rectangle([0, 0, W - 1, H - 1], outline=CREAM, width=9); return im
+
+
 def karty():
     """Atlas talii 13 x 5: wiersz = kolor (pik, kier, trefl, karo), kolumna = 2..A; w piątym wierszu rewers."""
-    z = 3
-    im = Image.new("RGB", (CW * 13 * z // 2, CH * 5 * z // 2), (30, 28, 36)); q = z / 2; names = ("2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A")
-    d = ImageDraw.Draw(im)
+    q = 1.5; w, h = int(CW * q), int(CH * q); names = ("2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"); im = Image.new("RGB", (w * 13, h * 5), (30, 28, 36)); paper = velvet(w, h, (255, 249, 236), (255, 255, 250), k=0, vig=.10); back = rewers(w, h)
     for s in range(5):
         for r in range(13):
-            x0, y0 = r * CW * q, s * CH * q; box = [x0, y0, x0 + CW * q - 1, y0 + CH * q - 1]
+            x0, y0 = r * w, s * h
             if s == 4:
-                d.rectangle(box, fill=(150, 36, 46)); d.rectangle([box[0] + 14, box[1] + 14, box[2] - 14, box[3] - 14], fill=(176, 50, 54), outline=CREAM, width=7)
-                for a in range(5):
-                    for b in range(8):
-                        cx, cy = box[0] + 44 + a * 53, box[1] + 45 + b * 47
-                        d.polygon([(cx, cy - 15), (cx + 15, cy), (cx, cy + 15), (cx - 15, cy)], fill=(214, 92, 78))
-                d.ellipse([x0 + 75, y0 + 135, x0 + 225, y0 + 285], fill=CREAM, outline=INK, width=6); sofa(d, x0 + 150, y0 + 240, 116, (206, 58, 52), 5)
-                continue
-            d.rectangle(box, fill=(252, 246, 232)); d.rectangle([box[0] + 5, box[1] + 5, box[2] - 5, box[3] - 5], outline=(214, 200, 172), width=4)
-            c = (200, 44, 50) if s % 2 else (40, 38, 50); f = font("gruby", 74 if r != 8 else 62)
-            g = Image.new("RGBA", (int(CW * q), int(CH * q)), (0, 0, 0, 0)); e = ImageDraw.Draw(g)
-            e.text((44, 52), names[r], font=f, fill=c, anchor="mm"); pip(e, s, 44, 116, 25)
-            g.alpha_composite(g.rotate(180)); im.paste(g, (int(x0), int(y0)), g)
-            mx, my = x0 + CW * q / 2, y0 + CH * q / 2
+                im.paste(back, (x0, y0)); continue
+            card = paper.copy(); d = ImageDraw.Draw(card); d.rectangle([4, 4, w - 5, h - 5], outline=(222, 206, 176), width=3); c = (194, 30, 46) if s % 2 else (36, 34, 50); g = Image.new("RGBA", (w, h), (0, 0, 0, 0)); e = ImageDraw.Draw(g)
+            e.text((44, 52), names[r], font=font("gruby", 76 if r != 8 else 62), fill=c, anchor="mm"); pip(e, s, 44, 118, 26); g.alpha_composite(g.rotate(180)); card.paste(g, (0, 0), g); mx, my = w / 2, h / 2
             if r < 9:                                                   # oczka w dwóch rzędach i na środku
                 n = r + 2; side = n // 2 if n not in (2, 3) else 0; mid = n - 2 * side
-                cols = [(-.0, i) for i in range(mid)] + [(k, i) for k in (-1, 1) for i in range(side)]
-                for k, i in cols:
-                    m = mid if k == 0 else side; span = 118 if m > 1 else 0; h = (-span + 2 * span * i / (m - 1)) if m > 1 else (0 if n % 2 or side == 0 else 0)
+                for k, i in [(0, i) for i in range(mid)] + [(k, i) for k in (-1, 1) for i in range(side)]:
+                    m = mid if k == 0 else side; v = (-118 + 236 * i / (m - 1)) if m > 1 else 0
                     if k == 0 and side and m == 2:
-                        h = (-60, 60)[i]
-                    pip(d, s, mx + k * 42, my + h, 24)
+                        v = (-60, 60)[i]
+                    x, y = mx + k * 42, my + v; pip(d, s, x + 2, y + 3, 25, (226, 212, 186)); pip(d, s, x, y, 25)
             elif r == 12:
-                pip(d, s, mx, my, 88)
-            else:                                                       # figury: walet w kasku, dama w lokówkach, król w koronie z młotków
-                skin = (244, 190, 150); d.rounded_rectangle([mx - 66, my - 118, mx + 66, my + 118], 18, fill=((198, 214, 226), (244, 206, 214), (248, 222, 150))[r - 9], outline=c, width=5)
-                d.rounded_rectangle([mx - 50, my + 40, mx + 50, my + 116], 22, fill=c, outline=INK, width=5); d.ellipse([mx - 38, my - 44, mx + 38, my + 50], fill=skin, outline=INK, width=5)
-                for k in (-1, 1):
-                    d.ellipse([mx + k * 14 - 5, my - 8, mx + k * 14 + 5, my + 4], fill=INK)
-                if r == 9:
-                    kask(d, mx, my - 36, 104, (250, 196, 44), 5); d.rounded_rectangle([mx - 24, my + 14, mx + 24, my + 26], 6, fill=(62, 34, 30))
-                elif r == 10:
-                    for k in range(5):
-                        a = math.radians(200 + k * 35); d.ellipse([mx + 44 * math.cos(a) - 17, my - 6 + 44 * math.sin(a) - 17, mx + 44 * math.cos(a) + 17, my - 6 + 44 * math.sin(a) + 17], fill=(226, 120, 160), outline=INK, width=4)
-                    d.arc([mx - 14, my + 8, mx + 14, my + 28], 20, 160, fill=(190, 40, 60), width=6)
-                else:
-                    d.polygon([(mx - 44, my - 32), (mx - 50, my - 84), (mx - 22, my - 58), (mx, my - 96), (mx + 22, my - 58), (mx + 50, my - 84), (mx + 44, my - 32)], fill=(250, 200, 60), outline=INK, width=5)
-                    d.chord([mx - 34, my - 4, mx + 34, my + 56], 10, 170, fill=(150, 146, 156), outline=INK, width=4); d.arc([mx - 14, my + 10, mx + 14, my + 26], 10, 170, fill=INK, width=4)
-                pip(d, s, mx + 44, my - 94 if r != 11 else my + 94, 15)
+                pip(d, s, mx + 4, my + 7, 92, (226, 212, 186)); pip(d, s, mx, my, 92); a = fig("kanapa", w=92, line=4); card.paste(a.convert("RGB"), (int(mx - a.width / 2), int(my - a.height / 2 + 6)), a.getchannel("A"))
+            else:
+                f = figura(r, s); card.paste(f, (int(mx - f.width / 2), int(my - f.height / 2)))
+            im.paste(card, (x0, y0))
     return im
-
-
-def pole(m):
-    """Pole na ladzie koła: kolor i mnożnik."""
-    def draw():
-        W, H = 540, 680; c = WHEEL_COL[m]; im = Image.new("RGB", (W, H), c); rays(im, W / 2, H * .38, 18, tuple(min(255, int(v * 1.14 + 6)) for v in c), 700); d = ImageDraw.Draw(im)
-        title(im, (W / 2, H * .30), "x%d" % m, "gruby", 230, (255, 255, 244), (255, 226, 150), 470, 14, tuple(int(v * .5) for v in c)); d = ImageDraw.Draw(im)
-        d.ellipse([W / 2 - 120, H * .56, W / 2 + 120, H * .56 + 240], outline=CREAM, width=9); d.ellipse([W / 2 - 98, H * .56 + 22, W / 2 + 98, H * .56 + 218], outline=CREAM, width=4)
-        d.rectangle([0, 0, W - 1, H - 1], outline=INK, width=16); d.rectangle([22, 22, W - 23, H - 23], outline=CREAM, width=6)
-        return im
-    return draw
 
 
 ALL = {f"kolo_pole_{m}": pole(m) for m in (2, 3, 8, 24, 48)} | {f.__name__: f for f in (beben, bandyta_szyld, bandyta_tabela, kolo, ruletka_stol, ruletka_kolo, karty)}
