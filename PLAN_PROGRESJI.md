@@ -124,6 +124,16 @@ Mediany stanu konta z 500 symulacji, bez wydatków na części i sprzęt. Zało�
 
 Łatwiejszy początek płaci gorzej, dlatego jest premia: typowa ekipa kończy z tym samym co bez rang, a słaba ma trochę lżej. Raty zostały bez zmian.
 
+**Ile zostaje na zakupy** (`tools/balans/ekonomia.py` na prawdziwych ofertach, dane z `economy_dump`; nowszy model niż tabela wyżej: trudne zlecenia wychodzą gorzej, jest jedno odroczenie raty):
+
+| Ekipa (część pełnej stawki) | Spłaca kredyt, gdy oszczędza | Na zakupy do końca kredytu |
+|---|---|---|
+| Słaba (60%) | 67% | ok. 4 500 zł |
+| Przeciętna (75%) | prawie zawsze | ok. 29 000 zł |
+| Dobra (90%) | zawsze | ok. 92 000 zł |
+
+Dla porównania: części ze stopniami kosztują razem 40 900 zł, sprzęt na stałe 11 930 zł, wygląd busa i reszta 106 550 zł.
+
 ## Gdzie co jest w kodzie
 | Plik | Co robi |
 |---|---|
