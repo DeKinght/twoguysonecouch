@@ -234,6 +234,10 @@ func _on_join_requested(requested_lobby_id: int, _friend_steam_id: int) -> void:
 
 func leave() -> void:
 	_cancel_loading()
+	# Host wychodzi w środku zlecenia: znikający ludzie i auta nie wołają już do gości, których nie ma.
+	var link: MultiplayerPeer = multiplayer.multiplayer_peer
+	if is_inside_tree() and link != null and link.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+		get_tree().call_group("world_generator", "go_silent")
 	if multiplayer.multiplayer_peer != null:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()

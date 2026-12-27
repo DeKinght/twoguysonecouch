@@ -205,7 +205,7 @@ func glue() -> void:
 	was_glued = true
 	dry_until = now() + GLUE_TIME
 	item._shown_value = -1.0
-	if multiplayer.is_server():
+	if multiplayer.is_server() and _on_ground():
 		item.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
 		item.freeze = true
 	_badge = Label3D.new()
@@ -217,6 +217,14 @@ func glue() -> void:
 	_badge.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_badge.top_level = true
 	add_child(_badge)
+
+
+## Czy pod rzeczą jest nieruchoma podłoga. W pace busa, na windzie albo na innej rzeczy schnie luzem: zamrożona trzymałaby auto w miejscu.
+func _on_ground() -> bool:
+	var q := PhysicsRayQueryParameters3D.create(item.global_position, item.global_position + Vector3.DOWN * (item.size.length() * 0.5 + 0.15), 1 | 4)
+	q.exclude = [item.get_rid()]
+	var under: Object = item.get_world_3d().direct_space_state.intersect_ray(q).get("collider")
+	return under is StaticBody3D and not under is AnimatableBody3D and not item.is_in_cargo()
 
 
 # --- Rakieta -----------------------------------------------------------------------------------------

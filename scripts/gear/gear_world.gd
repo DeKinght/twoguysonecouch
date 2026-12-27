@@ -437,8 +437,10 @@ func _do_hand(who: Player, slot: int) -> void:
 
 func _do_toss(who: Player, from: Vector3, vel: Vector3) -> void:
 	var d: Dictionary = who.gear.server_take_active()
-	if d.is_empty() or not _near(who, from):
+	if d.is_empty():
 		return
+	if not _near(who, from):       # opóźnienie sieci: rzecz leci od gracza tam, gdzie widzi go host, zamiast przepaść
+		from = who.global_position + Vector3.UP * 1.2
 	server_spawn(d, Transform3D(Basis(Vector3.UP, who.rotation.y), from), vel.limit_length(9.0), Vector3(randf_range(-2, 2), 0, randf_range(-2, 2)))
 
 
