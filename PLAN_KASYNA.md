@@ -1,6 +1,6 @@
 # Plan kasyna „Złota Kanapa”
 
-Stan: **kasyno stoi w mieście: 17 gier, budynek, kasa, dzienny limit, zegar i rangi pięter działają.** Z etapu 4 zostały szwindle sprzętem. Szanse i wypłaty gier losowych są policzone i sprawdza je test,
+Stan: **kasyno stoi w mieście: 17 gier, budynek, kasa, dzienny limit, zegar i rangi pięter działają.** Wszystkie cztery etapy gotowe. Szanse i wypłaty gier losowych są policzone i sprawdza je test,
 a przebieg wieczoru i wpływ na raty to symulacja na założonych stylach gry: punkt wyjścia do sprawdzenia z ludźmi. Inspiracja: „Gamble With Your Friends”
 (wspólna kasa ekipy, krótki czas, dużo gier).
 
@@ -100,11 +100,9 @@ Przy limicie 10% raty dziennie ekipa na granicy bankrutowała w 14% przypadków 
    Czeka się tylko wtedy, gdy ktoś wolny stoi do 6 m od grającego; samemu gra się bez przerw. Zwykłe 10% zatrzymuje się najwyżej co 30 s, a odciągnięty ma 25 s spokoju.
 2. **Postaw mebel klienta.** Rzecz z busa kładzie się na wadze przy kasie i staje się żetonem MEBEL (klawisz 5) do każdej gry. Wygrana: mebel zostaje, a do puli
    wpada zysk jak od zwykłej stawki. Przegrana (także x0,5): mebel przepada, a klient potrąci za brak. Wart jest dokładnie tyle, ile klient potrąci, więc nie
-   da się na tym zarabiać bez ryzyka. Nie liczy się do dziennego limitu, na wadze leży jeden naraz. (Żeton działa, wnoszenie z busa dojdzie z budynkiem.)
-3. **Szwindle sprzętem ze sklepu**, każdy raz dziennie: dmuchawa przesuwa kulkę ruletki, klej zatrzymuje koło, smar przyspiesza mebel w gonitwie, suchy lód zasłania kamerę,
-   banknoty i petarda odciągają ochroniarza. On naprawdę patrzy: przyłapany traci stawkę i ląduje na ulicy na minutę, za drugim razem wylatuje cała ekipa.
-4. **Goście.** Janusz gra „w koszty”, babcia okupuje bandytę i nie puszcza, influencerka nagrywa waszą wtopę. Kibicują, buczą i podpowiadają źle.
-5. **Podsumowanie przy wyjściu**: Rekin, Wtopa wieczoru, Najdłużej w windzie. Do tego okleina „High Roller” za rozbicie banku. ✔
+   da się na tym zarabiać bez ryzyka. Nie liczy się do dziennego limitu, na wadze leży jeden naraz. Najwyżej 2 dzienne limity. ✔
+3. **Goście.** Janusz gra „w koszty”, babcia okupuje bandytę i nie puszcza, influencerka nagrywa waszą wtopę. Kibicują, buczą i podpowiadają źle.
+4. **Podsumowanie przy wyjściu**: Rekin, Wtopa wieczoru, Najwyżej w windzie, Głos rozsądku. Do tego okleina „High Roller” za rozbicie banku. ✔
 
 ## Skąd które gry
 | U nich | U nas |
@@ -113,7 +111,7 @@ Przy limicie 10% raty dziennie ekipa na granicy bankrutowała w 14% przypadków 
 | Street Craps, Minesweeper, Dragon Tower, Penguin Cross, Keno | Kości, Kartony, Czwarte bez windy, Babcia na pasach, Lotto |
 | Blackjack, 1P Poker, Baccarat, HiLo | Oczko, Poker, Bakarat, Cięższe czy lżejsze |
 | Rzut monetą na koniec | Podwójnie albo nic |
-| (nasze własne) | Trzy kubki, stawianie mebla, szwindle sprzętem, odciąganie kumpla |
+| (nasze własne) | Trzy kubki, stawianie mebla, odciąganie kumpla |
 
 Bierzemy rodzaje gier, a nie ich nazwy, grafikę ani liczby. Lista pochodzi ze streszczeń poradników, które w szczegółach się różnią. Zasad Penguin Cross i HiLo
 nie udało się potwierdzić, więc nasze wersje są wymyślone od zera.
@@ -122,7 +120,7 @@ nie udało się potwierdzić, więc nasze wersje są wymyślone od zera.
 1. **Gry** (gotowe): 17 gier, wspólna pula, stawki, WSZYSTKO raz dziennie, gra wieczoru, test szans i test na dwóch graczy.
 2. **Budynek** zaprojektowany pod gry (tabela niżej, obrazki w `referencje_kasyna`): parter, piwnica, salon. ✔ bryła, gry, wystrój i goście
 3. **Wejście z miasta**: działka na mapie, kasjerka, zegar 6 minut, dzienny limit z konta firmy, rangi pięter. ✔
-4. **Emocje**: odciąganie kumpla ✔, wyzwania ✔, rozbity bank ✔, stawianie mebla ✔, goście i ochroniarz ✔, podsumowanie ✔, szwindle sprzętem (do zrobienia).
+4. **Emocje**: odciąganie kumpla ✔, wyzwania ✔, rozbity bank ✔, stawianie mebla ✔, goście i ochroniarz ✔, podsumowanie ✔. Szwindle sprzętem odpadły (decyzja: nie robimy).
 
 ## Ile miejsca zajmuje gra
 Szerokość x głębokość razem z miejscem dla graczy. Przód gry to +Z, plecy stoją przy ścianie, chyba że w uwagach jest inaczej.
