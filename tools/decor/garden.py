@@ -312,7 +312,8 @@ def drewutnia(n):
             y = .12 + r + k * .152
             z = .3 + g.rng.uniform(-.03, .03)
             g.cyl(x, y, -.28, z, r, "bark", 7, axis="z", cap=False)
-            g.poly([V(x + math.cos(a) * r, y + math.sin(a) * r, z) for a in [q * math.tau / 7 for q in range(7)]], "wood", V(0, 0, 1))
+            for end, s in ((z, 1), (-.28, -1)):
+                g.poly([V(x + math.cos(a) * r, y + math.sin(a) * r, end) for a in [q * math.tau / 7 for q in range(7)]], "wood", V(0, 0, s))
     g.bx(1.15, 0, .1, .3, .3, .3, "bark")
     g.bar((1.15, .3, .1), (1.4, .75, .2), .03, "wood")
     g.bx(1.17, .28, .1, .06, .12, .2, "metal_light")

@@ -83,9 +83,12 @@ def one(job):
     """Jeden model (w osobnym procesie): plik GLB, opis, wiersz katalogu i liczba trójkątów."""
     m = MODS[job[0]].MODELS[job[1]]
     name, build, kind = m[:3]
+    kit.Decor.whole = kind == "knock"      # bierze się to do ręki, więc widać też spód
     g = build(name)
     details.add(name, g)
     g.finish()
+    if kind in ("knock", "hard", "flat") and not g.leafy and not getattr(g, "road", False):
+        g.patch(kind == "knock")
     g.write(f"{OUT}/{name}.glb")
     t = len(g.tri["b"]) // 3
     b, h = ([round(float(v), 3) for v in q] for q in (g.aabb, g.hit))

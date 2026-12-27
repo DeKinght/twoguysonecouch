@@ -46,6 +46,8 @@ def unit(v):
 
 
 class Decor(Geo):
+    whole = False          # True = rzecz do podniesienia: walce mają też spód (ustawia build.py)
+
     def __init__(self, name):
         super().__init__(name)
         self.leafy = False # ma liście z atlasu -> materiał z wycinaniem
@@ -62,6 +64,11 @@ class Decor(Geo):
         self.soft_hexa(c, slot, l, skip, rnd, b)
 
     def cyl(self, x, z, y0, y1, r, slot, n=12, l="b", r1=None, cap=True, axis="y"):
+        if self.whole and cap and r > 1e-4 and y1 > y0:
+            m = max(n, 26 if r > .45 else 20 if r > .2 else 14 if r > .07 else 10 if r > .03 else 7) if n > 5 else n
+            P = {"y": lambda c, s: V(x + c, y0, z + s), "x": lambda c, s: V(y0, x + c, z + s), "z": lambda c, s: V(x + c, z + s, y0)}[axis]
+            down = {"y": V(0, 1, 0), "x": V(1, 0, 0), "z": V(0, 0, 1)}[axis] * (-1 if y1 >= y0 else 1)
+            self.poly([P(math.cos(math.tau * i / m) * r, math.sin(math.tau * i / m) * r) for i in range(m)], slot, down, l)
         R = max(r, r if r1 is None else r1)
         n = max(n, 26 if R > .45 else 20 if R > .2 else 14 if R > .07 else 10 if R > .03 else 7) if n > 5 else n
         b = min(.022, R * .22, abs(y1 - y0) * .3)
@@ -80,6 +87,70 @@ class Decor(Geo):
             self.poly([Q(math.tau * i / n, r - b, y1) for i in range(n)], slot, up, l)
         else:
             super().cyl(x, z, y0, y1, r, slot, n, l, r1, cap, axis)
+
+    # --- domykanie dziur ---
+    def patch(self, below=True, least=2, most=9000):
+        """Ścianki, których tył widać z zewnątrz (gra tyłów nie rysuje, więc świeci tam dziura), dostają drugą stronę.
+        Z tyłu każdej ścianki patrzymy w 48 stron: jeśli wzrok ucieka co najmniej `least` razy, ktoś ją stamtąd zobaczy.
+        below = liczą się też widoki od spodu (rzecz do podniesienia); bez tego tylko to, co wisi wyżej niż oczy gracza
+        (klosz latarni), a ziemia pod rzeczą zasłania. Zwraca liczbę dodanych trójkątów."""
+        rows = self.tri["b"]
+        if not rows or len(rows) // 3 > most:
+            return 0
+        tri = np.array([r[:3] for r in rows], float).reshape(-1, 3, 3)
+        cross = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+        area = np.linalg.norm(cross, axis=1)
+        n = cross / np.maximum(area, 1e-12)[:, None]
+        big = area > 6e-5
+        # punkty na ściance: środek, przy rogach i przy krawędziach (duża ścianka bywa zasłonięta tylko w środku)
+        spots = [(1 / 3, 1 / 3), (.06, .06), (.88, .06), (.06, .88), (.47, .06), (.06, .47), (.47, .47)]
+        own = np.concatenate([np.nonzero(big & (area > (0 if j == 0 else 1.5e-3)))[0] for j in range(len(spots))])
+        at = np.concatenate([np.full(int((big & (area > (0 if j == 0 else 1.5e-3))).sum()), j) for j in range(len(spots))])
+        sp = np.array(spots)[at]
+        mid = tri[own, 0] * (1 - sp.sum(1))[:, None] + tri[own, 1] * sp[:, :1] + tri[own, 2] * sp[:, 1:] + n[own] * 1e-4
+        gone = np.zeros(len(tri), int)
+        high = below | (mid[:, 1] > 1.2)
+        low = tri.reshape(-1, 3)
+        low = low[low[:, 1] < .1]
+        if not below and len(low):
+            (x0, _, z0), (x1, _, z1), h = low.min(0), low.max(0), low[:, 1].min() - .001
+            a, b, c, d = V(x0, h, z0), V(x1, h, z0), V(x1, h, z1), V(x0, h, z1)
+            tri = np.concatenate([tri, np.array([[a, b, c], [a, c, d]])])
+        k = np.arange(48) + .5
+        y, a = 1 - 2 * k / 48, k * math.pi * (3 - 5 ** .5) + .37
+        for d in np.stack([np.cos(a) * np.sqrt(1 - y * y), y, np.sin(a) * np.sqrt(1 - y * y)], 1):
+            ask = np.nonzero((n[own] @ d < -.12) & (gone[own] < least) & (high if d[1] < -.12 else True))[0]
+            if not len(ask):
+                continue
+            u = unit(np.cross(d, V(0, 1, 0) if abs(d[1]) < .9 else V(1, 0, 0)))
+            w = np.cross(d, u)
+            q, z = np.stack([tri @ u, tri @ w], -1), tri @ d
+            pu, pw, pz = mid[ask] @ u, mid[ask] @ w, mid[ask] @ d
+            e = q[:, [1, 2, 0]] - q
+            den = e[:, 0, 0] * (q[:, 2, 1] - q[:, 0, 1]) - e[:, 0, 1] * (q[:, 2, 0] - q[:, 0, 0])
+            ok = np.nonzero(np.abs(den) > 1e-12)[0]
+            lo, hi, far = q[ok].min(1), q[ok].max(1), z[ok].max(1)
+            for i0 in range(0, len(ask), 400):
+                part = slice(i0, i0 + 400)
+                U, W, Z = pu[part, None], pw[part, None], pz[part, None]
+                r, c = np.nonzero((U >= lo[:, 0]) & (U <= hi[:, 0]) & (W >= lo[:, 1]) & (W <= hi[:, 1]) & (far > Z - 1e-3))
+                t = ok[c]
+                keep = t != own[ask[part][r]]
+                r, t = r[keep], t[keep]
+                s1 = ((pu[part][r] - q[t, 0, 0]) * (q[t, 2, 1] - q[t, 0, 1]) - (pw[part][r] - q[t, 0, 1]) * (q[t, 2, 0] - q[t, 0, 0])) / den[t]
+                s2 = (e[t, 0, 0] * (pw[part][r] - q[t, 0, 1]) - e[t, 0, 1] * (pu[part][r] - q[t, 0, 0])) / den[t]
+                h = z[t, 0] + s1 * (z[t, 1] - z[t, 0]) + s2 * (z[t, 2] - z[t, 0])
+                hit = (s1 >= -1e-6) & (s2 >= -1e-6) & (s1 + s2 <= 1 + 1e-6) & (h > pz[part][r] - 2e-6)
+                free = np.ones(len(pu[part]), bool)
+                free[r[hit]] = False
+                np.add.at(gone, own[ask[part][free]], 1)
+        add = np.nonzero(gone >= least)[0]
+        for i in add:
+            for v in (rows[3 * i], rows[3 * i + 2], rows[3 * i + 1]):
+                v = list(v)
+                v[3:6] = [-x for x in v[3:6]]
+                self.tri["b"].append(type(rows[0])(v))
+        return len(add)
 
     # --- kształty ---
     def bx(self, x, y, z, w, h, d, slot, rnd=0.0):
