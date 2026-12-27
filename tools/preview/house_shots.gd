@@ -1,6 +1,6 @@
 extends Node3D
 ## Zdjęcia miejsc w domu ze zlecenia w świetle z gry (jak interior_tour), także w trakcie działania mechanik.
-## xvfb-run godot --path . --fixed-fps 60 --windowed --resolution 960x600 res://tools/preview/house_shots.tscn -- <katalog> <dom> [meble] nazwa=x,y,z,tx,ty,tz[,fov] ... [uzyj=<węzeł Shell albo rodzaj zabawki>,<sekundy>] ...
+## xvfb-run godot --path . --fixed-fps 60 --windowed --resolution 960x600 res://tools/preview/house_shots.tscn -- <katalog> <dom> [meble] [postacie] nazwa=x,y,z,tx,ty,tz[,fov] ... [uzyj=<węzeł Shell albo rodzaj zabawki>,<sekundy>] ...
 ## Argumenty wykonują się po kolei: uzyj= przed zdjęciem uruchamia mechanikę i czeka podany czas gry (bez rysowania).
 
 func _ready() -> void:
@@ -47,6 +47,8 @@ func _ready() -> void:
 	add_child(cam)
 	cam.make_current()
 	await _skip(0.5)
+	if "postacie" in args:
+		await _people(house, cam, out.path_join(which))
 	for a: String in args:
 		if not "=" in a:
 			continue
@@ -70,6 +72,28 @@ func _ready() -> void:
 		get_viewport().get_texture().get_image().save_png(out.path_join("%s_%s.png" % [which, key]))
 		await get_tree().process_frame       # dopiero poza rysowaniem wolno wyłączyć pętlę
 	get_tree().quit()
+
+
+## Każda postać, która mieszka w domu (FrozenWorker), z bliska od przodu - tam, skąd nic jej nie zasłania.
+func _people(house: Node3D, cam: Camera3D, prefix: String) -> void:
+	cam.fov = 52.0
+	for who: Node in house.find_children("*", "FrozenWorker", true, false):
+		var p := who as Node3D
+		var eye: Vector3 = p.global_position + Vector3.UP * 0.9
+		var best := Vector3.ZERO
+		for turn: float in [0.35, -0.35, 0.9, -0.9, 1.5, -1.5, 2.6, -2.6]:
+			var dir: Vector3 = (-p.global_basis.z.normalized()).rotated(Vector3.UP, turn)
+			var q := PhysicsRayQueryParameters3D.create(eye, eye + dir * 2.0 + Vector3.UP * 0.35, 1)
+			var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+			var to: Vector3 = q.to if hit.is_empty() else eye.lerp(hit["position"], 0.9)
+			if to.distance_to(eye) > best.distance_to(Vector3.ZERO) + 0.25:
+				best = to - eye
+		cam.position = eye + best
+		cam.look_at(eye - Vector3.UP * 0.12)
+		await _skip(0.4)
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s_%s.png" % [prefix, who.name])
+		await get_tree().process_frame
 
 
 ## Czas gry bez rysowania świata (sama pętla renderowania musi chodzić: bez niej każda klatka z animacją czekała sekundę na kartę).

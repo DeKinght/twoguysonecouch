@@ -1306,10 +1306,10 @@ def willa_garden(g, x0, x1, z0, z1, pz, dx, y):
     g.boxes.append(("KrzakFlaming", 1.20, 1.85, 0, 1.3, pz - 1.25, pz - .85)); board_on(g, side(g, "z", z0, -1, -.92, y), 0, 1.28, .72, 9, .02, .02)
     board_on(g, side(g, "x", x1, 1, 2.42, y), 0, 1.25, .56, 15, -.03, .02)
     with rek(g, "willa_blenda") as q:
-        VL.reflector(q, frame((3.02, y + .74, -1.62), 0, 1, 8))
+        VL.reflector(q, frame((3.02, y + .74, -1.69), 0, 1, 8), .42)
     g.toy("maz", 3.02, y + .95, -1.76, 0, (.80, 1.4, .60))
     spots = [(-5.6, 0, -6.1), (3.4, 0, -6.2), (9.5, 0, -1.4), (5.4, 0, 5.4), (-9.3, 0, 1.4), (-3.55, y, -3.45), (2.95, y, 1.05), (7.45, y, -3.62), (.30, 3.45, 3.62), (-2.92, y, 2.02), (-3.80, y, 3.52), (-7.72, 3.45, -3.24)]
-    return [node("Maz", "Node3D", 71530033, "guest", 3.02, y, -1.92, 180, 'kinds = PackedInt32Array(4)\nclips = PackedStringArray("Idle_3")\nkey = 6\n'),
+    return [node("Maz", "Node3D", 71530033, "guest", 3.02, y, -1.92, 180, 'kinds = PackedInt32Array(4)\nclips = PackedStringArray("Idle_3")\nholds = PackedVector3Array(-0.415, 0.67, -0.23, 0.415, 0.67, -0.23)\nkey = 6\n'),
             node("Fan", "Area3D", 71530034, "bush", *spots[0], 0, "spots = PackedVector3Array(" + ", ".join(f"{a:g}, {b:g}, {c:g}" for a, b, c in spots) + ")\n")]
 
 

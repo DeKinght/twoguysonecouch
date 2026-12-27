@@ -221,10 +221,10 @@ static func _papers() -> CPUParticles3D:
 static func _arm(sk: Skeleton3D, side: String) -> Array:
 	var prefix: String = "mixamorig_%s" % side
 	var fingers: Array = []
-	var i1: int = sk.find_bone(prefix + "HandIndex1")
-	var p1: int = sk.find_bone(prefix + "HandPinky1")
-	if i1 >= 0 and p1 >= 0:
-		var axis: Vector3 = (sk.get_bone_global_rest(i1).origin - sk.get_bone_global_rest(p1).origin).normalized()
+	var row: Array = CharacterModel.GRIP_FINGERS.map(func(f: String) -> int: return sk.find_bone("%sHand%s1" % [prefix, f])) \
+			.filter(func(b: int) -> bool: return b >= 0)      # część postaci nie ma wskazującego albo małego palca
+	if row.size() >= 2:
+		var axis: Vector3 = (sk.get_bone_global_rest(row[0]).origin - sk.get_bone_global_rest(row[-1]).origin).normalized()
 		if side == "Left":
 			axis = -axis
 		for finger: String in CharacterModel.GRIP_FINGERS + (["Thumb"] as Array[String]):

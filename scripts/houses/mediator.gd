@@ -64,10 +64,7 @@ func _ready() -> void:
 func _arms() -> void:
 	for guest: Node in get_parent().find_children("*", "HouseGuest", false, false):
 		if (guest as Node3D).global_position.distance_to(global_position) < 0.3:
-			for sk: Node in guest.find_children("*", "Skeleton3D", true, false):
-				var arms := MediatorArms.new()
-				arms.desk = self
-				sk.add_child(arms)
+			(guest as HouseGuest).give(self)
 
 
 ## Gdzie jest trzonek tabliczki `i` (układ mediatora; Y = wzdłuż trzonka, w stronę tarczy).

@@ -42,6 +42,11 @@ func _ready() -> void:
 	med.interact()
 	await _wait(0.5)
 	_ok(med.side == -1 and med._boards[0].rotation.x > -0.2 and med._boards[1].rotation.x > -0.2, "z pustymi rękami liczy: obie tabliczki w górze")
+	var hands: Skeleton3D = shell.get_node("MediatorPostac").find_children("*", "Skeleton3D", true, false)[-1]
+	await hands.skeleton_updated
+	for i in 2:
+		var gap: float = Pedestrian.grip_of(hands, 1 - i, 1.0).origin.distance_to(med.to_global(med.grip(i).origin))
+		_ok(gap < 0.03, "tabliczka %s w dłoni, a nie obok (%.0f cm)" % [["jej", "jego"][i], gap * 100.0])
 	await _wait(3.5)
 	for it: Grabbable in house.items:
 		me.grabber.held = it

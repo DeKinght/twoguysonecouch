@@ -826,11 +826,15 @@ const GRIP_AT := Vector3(-0.012, -0.105, -0.015)
 
 ## Obraca samą dłoń tak, żeby osie jej uchwytu (grip) były `axes` w świecie, z wagą `w`.
 func turn_hand(i: int, axes: Basis, w: float) -> void:
-	var hand: int = skeleton.find_bone("mixamorig_%sHand" % ["Right", "Left"][i])
-	var now: Basis = skeleton.get_bone_global_pose(hand).basis.orthonormalized()
-	var want: Basis = skeleton.global_transform.basis.orthonormalized().inverse() * axes * Basis(Vector3.UP, PI) \
-			* skeleton.get_bone_global_rest(hand).basis.orthonormalized()
-	_rotate_global(skeleton, hand, Basis(Quaternion.IDENTITY.slerp((want * now.inverse()).get_rotation_quaternion(), w)))
+	hand_turn(skeleton, i, axes, w)
+
+
+static func hand_turn(sk: Skeleton3D, i: int, axes: Basis, w: float) -> void:
+	var hand: int = sk.find_bone("mixamorig_%sHand" % ["Right", "Left"][i])
+	var now: Basis = sk.get_bone_global_pose(hand).basis.orthonormalized()
+	var want: Basis = sk.global_transform.basis.orthonormalized().inverse() * axes * Basis(Vector3.UP, PI) \
+			* sk.get_bone_global_rest(hand).basis.orthonormalized()
+	_rotate_global(sk, hand, Basis(Quaternion.IDENTITY.slerp((want * now.inverse()).get_rotation_quaternion(), w)))
 
 
 ## Osie uchwytu dłoni `i`, której wnętrze patrzy w `palm`, a palce w `fingers`.
@@ -843,16 +847,24 @@ static func palm_axes(i: int, palm: Vector3, fingers: Vector3) -> Basis:
 
 ## Kość głowy w świecie, osie: przód -Z, góra Y (bez pochylenia, jakie kość ma w spoczynku).
 func head_axes() -> Transform3D:
-	var b: int = skeleton.find_bone("mixamorig_Head")
-	var t: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(b)
-	return Transform3D((t.basis.orthonormalized() * skeleton.get_bone_global_rest(b).basis.orthonormalized().inverse() * Basis(Vector3.UP, PI)).orthonormalized(), t.origin)
+	return head_of(skeleton)
+
+
+static func head_of(sk: Skeleton3D) -> Transform3D:
+	var b: int = sk.find_bone("mixamorig_Head")
+	var t: Transform3D = sk.global_transform * sk.get_bone_global_pose(b)
+	return Transform3D((t.basis.orthonormalized() * sk.get_bone_global_rest(b).basis.orthonormalized().inverse() * Basis(Vector3.UP, PI)).orthonormalized(), t.origin)
 
 
 ## Uchwyt w dłoni (0 prawa, 1 lewa) w świecie: środek zamkniętej pięści; osie: -Z wzdłuż uchwytu (od strony kciuka), -Y w stronę palców.
 func grip(i: int) -> Transform3D:
-	var hand: int = skeleton.find_bone("mixamorig_%sHand" % ["Right", "Left"][i])
-	var t: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(hand)
-	var axes: Basis = (t.basis.orthonormalized() * skeleton.get_bone_global_rest(hand).basis.orthonormalized().inverse() * Basis(Vector3.UP, PI)).orthonormalized()
+	return grip_of(skeleton, i, size)
+
+
+static func grip_of(sk: Skeleton3D, i: int, size: float) -> Transform3D:
+	var hand: int = sk.find_bone("mixamorig_%sHand" % ["Right", "Left"][i])
+	var t: Transform3D = sk.global_transform * sk.get_bone_global_pose(hand)
+	var axes: Basis = (t.basis.orthonormalized() * sk.get_bone_global_rest(hand).basis.orthonormalized().inverse() * Basis(Vector3.UP, PI)).orthonormalized()
 	return Transform3D(axes, t.origin + axes * (GRIP_AT * Vector3(-1.0 if i == 1 else 1.0, 1.0, 1.0) * size))
 
 

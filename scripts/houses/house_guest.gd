@@ -12,6 +12,7 @@ const FAR: float = 26.0
 @export var pace: float = 1.0
 @export var sit: bool = false
 @export var crowd: bool = false
+@export var holds: PackedVector3Array = []           ## gdzie lewa i prawa dłoń trzymają nieruchomą rzecz obok (jego układ), np. blendę
 
 var _anim: AnimationPlayer
 var _model: Node3D
@@ -20,6 +21,9 @@ var _act: String = ""                     ## na co właśnie reaguje
 var _t: float = 0.0
 var _left: float = 0.0
 var _step: int = 0
+var _kind: int = 0
+var _hands: GuestHands
+var _holder: Node3D                       ## ruchoma rzecz w dłoniach (GuestHands.holder), np. tabliczki mediatora
 
 
 func pick(value: int) -> void:
@@ -30,7 +34,8 @@ func pick(value: int) -> void:
 		child.queue_free()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([key, String(name)])
-	_passerby(kinds[rng.randi() % kinds.size()], rng.randi() % 1000, "Idle_3", 1.0)
+	_kind = kinds[rng.randi() % kinds.size()]
+	_passerby(_kind, rng.randi() % 1000, "Idle_3", 1.0)
 	_model = get_child(get_child_count() - 1)
 	_anim = _model.find_children("*", "AnimationPlayer", true, false)[0]
 	_left = 0.0
@@ -43,6 +48,24 @@ func pick(value: int) -> void:
 			if sk.get_bone_name(b).ends_with("Hips"):
 				_model.position.y = 0.09 - sk.get_bone_global_rest(b).origin.y * Pedestrian.SCALE
 	_floor = _model.position.y
+	if holds.size() == 2:
+		_holder = self
+	if _holder != null or SelfiePhone.CALL in clips:
+		_hands = GuestHands.attach(_model, _kind, _holder)
+
+
+## Od teraz trzyma w dłoniach `what` (ma grip(i) jak GuestHands.holder).
+func give(what: Node3D) -> void:
+	_holder = what
+	if is_instance_valid(_hands):
+		_hands.holder = what
+	elif _model != null:
+		_hands = GuestHands.attach(_model, _kind, what)
+
+
+## Miejsca z `holds` (GuestHands.holder).
+func grip(i: int) -> Transform3D:
+	return Transform3D(Basis.IDENTITY, holds[i])
 
 
 ## Nocne włamanie (JobHouse.night): postać znika razem z zabawką do pogadania.
