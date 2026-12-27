@@ -2554,6 +2554,32 @@ func unstuck() -> void:
 	_respawn()
 
 
+## Punkt startowy, a gdy ktoś na nim zaparkował albo postawił kanapę: następny wolny albo miejsce tuż obok (inaczej gracz utknie w środku).
+func _free_spot(first: Vector3, points: Node) -> Vector3:
+	var tries: Array[Vector3] = [first]
+	for n: Node in points.get_children() if points != null else []:
+		tries.append((n as Node3D).global_position)
+	for r: float in [1.2, 2.2, 3.4]:
+		for i in 8:
+			tries.append(first + Vector3(r, 0, 0).rotated(Vector3.UP, TAU * i / 8.0))
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = collision.shape
+	q.collision_mask = 1 | 4
+	q.exclude = [get_rid()]
+	for at: Vector3 in tries:
+		q.transform = Transform3D(Basis(), at + Vector3.UP * 0.12) * collision.transform
+		if not space.intersect_shape(q, 1).is_empty():
+			continue
+		# Obok punktu, ale nie za ścianą i nie nad dziurą.
+		var up := Vector3.UP * 1.0
+		var wall := PhysicsRayQueryParameters3D.create(first + Vector3.UP * 2.2, at + Vector3.UP * 2.2, 1)
+		var floor_ray := PhysicsRayQueryParameters3D.create(at + up, at - up, 1)
+		if at == first or (space.intersect_ray(wall).is_empty() and not space.intersect_ray(floor_ray).is_empty()):
+			return at
+	return first
+
+
 func _respawn() -> void:
 	velocity = Vector3.ZERO
 	_down_timer = 0.0
@@ -2568,7 +2594,7 @@ func _respawn() -> void:
 	if points != null and points.get_child_count() > 0:
 		var index: int = maxi(0, Net.ready_peers.find(get_multiplayer_authority()))
 		target = (points.get_child(index % points.get_child_count()) as Node3D).global_position
-	global_position = target + Vector3.UP * 0.1
+	global_position = _free_spot(target, points) + Vector3.UP * 0.1
 	_last_step_pos = global_position
 	net_position = global_position
 	net_ride = false
