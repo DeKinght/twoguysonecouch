@@ -121,7 +121,7 @@ var _region: RID
 func _ready() -> void:
 	house = get_parent()
 	_bubbles = CanvasLayer.new()
-	_bubbles.layer = 3
+	_bubbles.layer = 0               # pod HUD-em: dymek nie zasłania puli ani przycisków
 	add_child(_bubbles)
 	_couch = _model("rek_kas_kanapa", COUCH)
 	_spot(Vector3(COUCH.x, 3.3, COUCH.z - 1.9), COUCH + Vector3(0, 0.3, 0), Color("ffd9a0"), 5.0)
@@ -511,12 +511,7 @@ func _cull() -> void:
 	if cam == null:
 		return
 	var at: Vector3 = house.to_local(cam.global_position)
-	var see: Array[bool] = [false, true, true]
-	if absf(at.x) < 9.0 and at.z > -4.4 and at.z < 4.6 and at.y < 7.4:
-		match _level(at.y):
-			0: see = [true, at.x > 4.6, false]
-			1: see = [at.x > 4.0, true, at.z < 1.2 or at.x > 4.0]
-			2: see = [false, at.x > 4.6 or (absf(at.x) < 5.0 and at.z < 1.6), true]
+	var see: Array[bool] = seen_from(at)
 	for f in 3:
 		if see[f] != _seen[f]:
 			_seen[f] = see[f]
@@ -524,6 +519,17 @@ func _cull() -> void:
 				n.visible = see[f]
 	for g: CasinoGuest in guests:
 		g.shown = _seen[_level(g.position.y)] and at.distance_to(g.position) < 30.0
+
+
+## Które piętra widać z tego miejsca (układ kasyna). Kamera gry może cofnąć się za ścianę: pod ziemią to dalej piwnica.
+static func seen_from(at: Vector3) -> Array[bool]:
+	var see: Array[bool] = [false, true, true]
+	if (absf(at.x) < 9.0 and at.z > -4.4 and at.z < 4.6 and at.y < 7.4) or _level(at.y) == 0:
+		match _level(at.y):
+			0: see = [true, at.x > 4.6, false]
+			1: see = [at.x > 4.0, true, at.z < 1.2 or at.x > 4.0]
+			2: see = [false, at.x > 4.6 or (absf(at.x) < 5.0 and at.z < 1.6), true]
+	return see
 
 
 # --- Tablice --------------------------------------------------------------------------------------------------------

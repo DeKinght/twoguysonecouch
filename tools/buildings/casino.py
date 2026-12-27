@@ -206,6 +206,8 @@ def loose_bricks(g):
         for _ in range(n):
             y1 = YB + (r.random() * 1.9 + .25); row = math.floor(-y1 / H - BRICK_V); y1 = -(row + BRICK_V) * H; u = r.uniform(a0 + .3, a1 - .3)
             k = math.floor(s * u / W - BRICK_U - (BRICK_ODD if row % 2 else 0)); u0 = s * (k + BRICK_U + (BRICK_ODD if row % 2 else 0)) * W; p, q = sorted((u0, u0 + s * W)); d = r.uniform(.012, .030); m = .012
+            if ax == "z" and c == ZB and -7.6 < (p + q) / 2 < -5.6 and y1 > YB + 1.5:      # tu zagląda kamera Babci na pasach, zza tej ściany
+                continue
             b = (*sorted((c, c + side * d)), y1 - H + m * .8, y1 - m * .8, p + m, q - m) if ax == "x" else (p + m, q - m, y1 - H + m * .8, y1 - m * .8, *sorted((c, c + side * d)))
             g.soft_hexa([[[V(b[i], b[2 + j], b[4 + l]) for l in (0, 1)] for j in (0, 1)] for i in (0, 1)], "@cegla_luzna", b=.010); done += 1
 

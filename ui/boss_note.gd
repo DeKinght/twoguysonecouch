@@ -19,7 +19,8 @@ var width: float = 392.0         ## szerokość treści
 var _paper: RenderBox = RenderBox.make("notatka")
 
 
-func _init(caption: String = "") -> void:
+## picture = co leży w rogu: zdjęcie szefa na spinaczu albo render przedmiotu.
+func _init(caption: String = "", picture: String = "szef") -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pad := StyleBoxEmpty.new()       # papier rysuje _draw
 	pad.content_margin_left = 28.0
@@ -53,11 +54,11 @@ func _init(caption: String = "") -> void:
 	body.add_theme_constant_override("separation", 10)
 	col.add_child(body)
 	var pic := TextureRect.new()
-	pic.texture = RenderBox.texture("szef")
+	pic.texture = RenderBox.texture(picture)
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.size = PHOTO * 0.92
-	pic.position = Vector2(-40, -56)
-	pic.rotation_degrees = -5.0
+	pic.size = PHOTO * 0.92 if picture == "szef" else Vector2(118, 118)
+	pic.position = Vector2(-40, -56) if picture == "szef" else Vector2(-46, -46)
+	pic.rotation_degrees = -5.0 if picture == "szef" else 0.0
 	pic.pivot_offset = pic.size * 0.5
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spot.add_child(pic)

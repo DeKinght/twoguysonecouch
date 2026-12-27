@@ -168,7 +168,7 @@ salon 3,2 m. Schody w górę i w dół leżą jedne nad drugimi przy lewej ścia
 | `scripts/casino/casino_game.gd` | Podstawa każdej gry (na bazie `MiniGame`): kursor, stawki, przyciski, `ask` do hosta i `push` do wszystkich |
 | `scripts/casino/casino_table.gd` | Stół z rundami: obstawianie, odliczanie, jedno losowanie, wypłata |
 | `scripts/casino/games/*.gd` | Gry, po jednym pliku |
-| `scripts/casino/casino_hud.gd`, `casino_cards.gd`, `casino_dealer.gd` | HUD, latające karty, krupierzy |
+| `scripts/casino/casino_hud.gd`, `casino_cards.gd`, `casino_dealer.gd` | HUD, latające karty, krupierzy. HUD jest z renderów jak menu i kartki szefa (`RenderBox`, `BossNote`); żetony, stosik i stoper robi `tools/ui/menu_render.py zeton_1 ... zetony stoper` |
 | `scripts/casino/casino_hall.gd`, `scenes/levels/kasyno_test.tscn` | Sala testowa |
 | `scenes/casino/kasyno.tscn`, `scripts/casino/casino_house.gd` | Budynek i rozstawienie gier (`PLACES`) |
 | `scripts/casino/casino_decor.gd`, `casino_guest.gd` | Wszystko, co się rusza: goście, neony, muzyka, tablice, szczur, klatka z przegranymi meblami |

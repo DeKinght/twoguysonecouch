@@ -1963,6 +1963,87 @@ def padlock():
     puff("rowek", (0.10, 0.03, 0.26), (0, -0.225, 0.42), dark, 0.2)
 
 
+# --- Kasyno: żetony, stosik i stoper --------------------------------------------------------------------------------
+
+CHIPS = {"zeton_1": ("#3f7fd0", "#f7ecd2", "#fff6e0"), "zeton_2": ("#2f9a57", "#f7ecd2", "#fff6e0"), "zeton_3": ("#d8402f", "#f7ecd2", "#fff6e0"),
+         "zeton_wszystko": ("#2b2633", "#f0b63a", "#ffd876"), "zeton_mebel": ("#a5642c", "#f7ecd2", "#fff6e0")}
+
+
+def _sector(r0, r1, a, half, n=8):
+    arc = [math.radians(a - half + 2 * half * k / n) for k in range(n + 1)]
+    return [(r1 * math.cos(t), r1 * math.sin(t)) for t in arc] + [(r0 * math.cos(t), r0 * math.sin(t)) for t in reversed(arc)]
+
+
+def _disc(r, n=96):
+    return [(r * math.cos(i * math.tau / n), r * math.sin(i * math.tau / n)) for i in range(n)]
+
+
+def chip(name):
+    """Żeton na wprost, z widoczną dolną krawędzią jak przy klawiszach. Środek jest pusty: kwotę pisze gra."""
+    color, edge, face = CHIPS[name]
+    fresh(150)
+    body, light_, paper = mat("zeton", color, 0.36, coat=0.35), mat("wstawki", edge, 0.40, coat=0.3), mat("srodek", face, 0.62, spec=0.3)
+    d, r = 0.13, 0.50
+    parts = [slab("krazek", _disc(r), d, body, 0.022)]
+    for i in range(8):
+        parts.append(slab("wstawka", _sector(r * 0.735, r + 0.002, 22.5 + i * 45, 8.5), d + 0.004, light_, 0.004, z=0.002))
+    parts.append(slab("rant", _disc(r * 0.70), 0.05, light_, 0.008, z=0.008))
+    parts.append(slab("pole", _disc(r * 0.645), 0.05, paper, 0.006, z=0.012))
+    for i in range(24):                                # nacięcia na jasnym rancie
+        a = math.radians(i * 15)
+        n = slab("kreska", _sector(r * 0.655, r * 0.69, i * 15, 2.2, 3), 0.01, body, 0.001, z=0.0125, segments=1)
+        parts.append(n)
+    bpy.context.view_layer.update()
+    oblique(parts, d, 8)
+    studio(1.5, 1.4, 1.15)
+    store(name, shadow(balance(shoot(100 + 32, 100 + 8 + 32, (0, -0.04)), [int(face[i:i + 2], 16) for i in (1, 3, 5)]), drop=(1, 4), blur=4, power=0.45, touch=0.5))
+
+
+def _flat_chip(at, color, edge="#f7ecd2", r=0.5, h=0.13, turn=0.0):
+    body, ins = mat("z", color, 0.36, coat=0.35), mat("w", edge, 0.42, coat=0.3)
+    o = lathe("krazek", [(0, 0), (r * 0.94, 0), (r, h * 0.2), (r, h * 0.8), (r * 0.94, h), (r * 0.72, h), (r * 0.70, h * 0.93), (0, h * 0.93)], body, 96)
+    o.location = at
+    for i in range(8):
+        w = slab("wst", _sector(r * 0.74, r + 0.004, i * 45 + turn, 9), h * 0.9, ins, 0.006, z=h + 0.003)
+        w.location.x, w.location.y, w.location.z = at[0], at[1], w.location.z + at[2]
+    m = slab("pole", _disc(r * 0.62), 0.02, mat("p", "#e2cfa6", 0.8, spec=0.15), 0.005, z=h * 0.93 + 0.012)
+    m.location.x, m.location.y, m.location.z = at[0], at[1], m.location.z + at[2]
+
+
+def chip_stack():
+    """Pula ekipy: trzy stosiki i jeden żeton oparty z przodu."""
+    rng = np.random.default_rng(4)
+    for x, y, n, color, edge in ((-0.52, 0.22, 4, "#3f7fd0", "#f7ecd2"), (0.50, 0.30, 6, "#d8402f", "#f7ecd2"), (0.02, -0.52, 3, "#2f9a57", "#f7ecd2")):
+        for k in range(n):
+            _flat_chip((x + rng.uniform(-0.03, 0.03), y + rng.uniform(-0.03, 0.03), k * 0.135), color, edge, turn=rng.uniform(0, 45))
+    _flat_chip((0.02, -0.52, 3 * 0.135), "#2b2633", "#f0b63a", turn=12)
+
+
+def stopwatch():
+    """Zegar wieczoru: mosiężny stoper z kremową tarczą i czerwoną wskazówką."""
+    brass, cream, ink, red = mat("mosiadz", "#e3a63a", 0.24, 1.0), mat("tarcza", "#fff4da", 0.55, coat=0.3), mat("kreski", "#2b1a10", 0.6), mat("wskazowka", "#d8402f", 0.4, coat=0.3)
+    parts = []
+    o = lathe("koperta", [(0, -0.16), (0.78, -0.16), (0.94, -0.08), (0.98, 0.02), (0.94, 0.12), (0.86, 0.16), (0.82, 0.13), (0.82, 0.06), (0, 0.06)], brass, 96)
+    parts.append(o)
+    parts.append(slab("tarcza", _disc(0.815), 0.02, cream, 0.002, z=0.075))
+    for i in range(12):
+        parts.append(slab("kreska", _sector(0.58 if i % 3 == 0 else 0.66, 0.75, i * 30, 3.4 if i % 3 == 0 else 1.8, 2), 0.012, ink, 0.001, z=0.084, segments=1))
+    parts.append(slab("pole", _sector(0.0001, 0.55, 45, 45, 24), 0.008, mat("ile", "#ffb84a", 0.5), 0.001, z=0.083, segments=1))
+    for a, long, w in ((90, 0.60, 0.035), (0, 0.44, 0.035)):
+        h = slab("wsk", [(-0.10, -w), (long, -w * 0.35), (long, w * 0.35), (-0.10, w)], 0.02, red, 0.004, z=0.115)
+        h.rotation_euler.z = math.radians(a)
+        parts.append(h)
+    parts.append(slab("os", _disc(0.075, 40), 0.03, brass, 0.010, z=0.135))
+    turn = Matrix.Rotation(math.radians(90), 4, "X")
+    bpy.context.view_layer.update()
+    for q in parts:                                     # tarczą do przodu (-Y), góra to Z
+        q.matrix_world = turn @ q.matrix_world
+    rod((0, 0, 0.94), (0, 0, 1.12), 0.10, brass)
+    rod((0, 0, 1.10), (0, 0, 1.30), 0.19, brass)
+    for x in (-1, 1):
+        rod((x * 0.62, 0, 0.72), (x * 0.76, 0, 0.88), 0.09, brass)
+
+
 def _part(names, view, **more):
     return (lambda: van(names, **more), {"view": view, "size": 130, "zoom": 1.10})
 
@@ -2002,6 +2083,8 @@ ITEMS = {
     "kask": (helmet, {"view": (-0.45, -1, 0.26)}),
     "pudelko": (parcel, {"view": (-0.50, -1, 0.55)}),
     "suwak": (couch, {"view": (0.0, -1, 0.22), "zoom": 1.02}),
+    "zetony": (chip_stack, {"view": (-0.25, -1, 0.62), "size": 130, "key": 0.72}),
+    "stoper": (stopwatch, {"view": (-0.22, -1, 0.14), "size": 130}),
 }
 
 if __name__ == "__main__":
@@ -2009,6 +2092,7 @@ if __name__ == "__main__":
     jobs |= {"podkladka": (clipboard,), "klips": (clip,), "etykieta": (button,), "karta": (card,), "klawisz": (key,), "identyfikator": (badge,), "tablica": (plate,), "ikona": (icon,), "rowek": (groove,), "miarka": (tape_measure,), "slad_kubka": (coffee_ring,),
              "notes": (notepad,), "notatka": (note,), "tasma": (tape_bit,), "flamaster": (marks,), "szef": (boss_photo,), "myszki": (mice,), "komorka": (phone_case,), "komorka_szklo": (phone_glass,)}
     jobs |= {"dzwoni_" + k: (caller, k) for k in CALLERS}
+    jobs |= {k: (chip, k) for k in CHIPS}
     ITEMS |= PARTS
     for name in sys.argv[1:] or [*jobs, *ITEMS]:
         if name in ITEMS:

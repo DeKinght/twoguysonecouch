@@ -268,6 +268,9 @@ func _game(id: String) -> void:
 		CasinoEvening.of(get_tree()).today = []      # nagrody za wyzwania mąciłyby rachunek (sprawdza je casino_evening_check)
 	var p: Player = Net.get_player(1)
 	bank.server_open(5000, 1000, "")
+	if hall.get("house") != null:
+		var from: Vector3 = hall.house.to_local(g.to_global(g.view(0).origin))
+		_check("%s: z kamery przy grze widać jej piętro" % id, CasinoDecor.seen_from(from)[CasinoDecor._level(g.position.y)])
 	p.global_position = g.to_global(g.spot(0).origin + Vector3(0, 0.05, 0))
 	await _sec(0.3)
 	g._asked = 0.0

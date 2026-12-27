@@ -159,7 +159,7 @@ func _alone() -> void:
 	Company.casino["out"] = 0
 	ev.server_summary(house.desk.profit())
 	await _sec(0.2)
-	var words: String = _text(ev._hud._card_box)
+	var words: String = _text(ev._hud._card)
 	_check("kartka: %s" % words, ev._hud._card.visible and "Rekin" in words and "+160 zł" in words and "Wtopa" in words and "x4,20" in words)
 
 	# rozbity bank: światła, okleina, zamknięcie

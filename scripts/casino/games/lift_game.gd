@@ -361,9 +361,9 @@ func rows() -> Array:
 func paint(h: CasinoHud) -> void:
 	if phase == RIDE:
 		var m: float = mult()
-		h.write("x%s" % ("%.2f" % m).replace(".", ","), Vector2(h.size.x * 0.5, 120), 96 + roundi(6.0 * sin(t * 9.0) * minf(m / 8.0, 1.0)), UITheme.HUD_YELLOW.lerp(UITheme.HUD_RED, clampf((m - 2.0) / 8.0, 0.0, 1.0)), 0, 18, 900)
+		h.sticker("x%s" % ("%.2f" % m).replace(".", ","), Vector2(h.size.x * 0.5, 120), 84, CasinoHud.GOLD.lerp(UITheme.HUD_RED, clampf((m - 2.0) / 8.0, 0.0, 1.0)), 0.0, 1.0 + 0.05 * sin(t * 9.0) * minf(m / 8.0, 1.0))
 	elif phase == BET and left_t > 0.95:
-		h.write("Drzwi zamykają się za %d" % ceili(left_t), Vector2(h.size.x * 0.5, 120), 40, Color.WHITE, 0, 12)
+		h.sticker("Drzwi zamykają się za %d" % ceili(left_t), Vector2(h.size.x * 0.5, 120), 36, Color.WHITE)
 
 
 # --- Postać -------------------------------------------------------------------------------------------------------
