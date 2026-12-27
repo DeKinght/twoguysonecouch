@@ -62,8 +62,34 @@ func _run() -> void:
 		_end()
 		return
 	counting = true
+	var world: WorldGenerator = hq.world
+	var props: GardenProps = world.props
+	var loose: Array = []                # co host zdąży potłuc, zanim gość wczyta miasto: dwa płoty, dwie lampy, trzy rzeczy z ogródków
+	for i in props._type.size():
+		if int(props.types[props._type[i]]["kind"]) == GardenProps.Kind.KNOCK and loose.size() < 3:
+			loose.append(i)
+	if host:
+		for i in 2:
+			WorldGenerator.tell_crew(world.fences, &"_rpc_break", [i, Vector3.FORWARD, 9.0])
+			WorldGenerator.tell_crew(world.lamps, &"_rpc_break", [i, Vector3.FORWARD, 9.0])
+		for i: int in loose:
+			props._server_take(i)
+		await _sec(0.5)
+		props.item_of(loose[1]).global_position += Vector3(0, 6, 0)
+		props.item_of(loose[1]).freeze = true
+		props.item_of(loose[2])._server_destroy(false)
+		_a_door(world)._server_toggle()
+		_a_cupboard(world).server_set(1)
+		_check("gość jeszcze wczytuje", world.crew().is_empty())
 	await _together(1)
-	await _sec(1.0)
+	await _until(func() -> bool: return world.fences._broken.has(1) and _a_cupboard(world).mask == 1, 25.0)
+	await _sec(1.5)
+	_check("potłuczone bez gościa jest potłuczone i u niego: płoty %s, lampy %s" % [world.fences._broken.keys(), world.lamps._broken.keys()],
+			world.fences._broken.has(0) and world.fences._broken.has(1) and world.lamps._broken.has(0) and world.lamps._broken.has(1))
+	var up: Grabbable = props.item_of(loose[1])
+	_check("rzeczy z ogródków też (jedna podniesiona o %.1f m, zniszczonej nie ma)" % (up.global_position.y - props._xf[loose[1]].origin.y if up != null else -1.0),
+			props.item_of(loose[0]) != null and up != null and up.global_position.y - props._xf[loose[1]].origin.y > 5.0 and props._knocked.has(loose[2]) and props.item_of(loose[2]) == null)
+	_check("otwarte drzwi i szafka są otwarte u obu", _a_door(world).is_open and _a_cupboard(world).mask == 1)
 	var client := hq.world.get_node_or_null("Job/Client") as JobClient
 	if host and client != null:
 		await _until(func() -> bool: return client.ped() != null, 20.0)
@@ -96,6 +122,14 @@ func _run() -> void:
 	_check("meble nie zlatują się na jedną kupę (najwięcej par kolizji: %d)" % pairs, pairs < 15000)
 	await _together(2)
 	_end()
+
+
+func _a_door(world: WorldGenerator) -> Door:
+	return world.destination_house.find_children("*", "Door", true, false)[0]
+
+
+func _a_cupboard(world: WorldGenerator) -> Storage:
+	return world.pickup_house.find_children("*", "Storage", true, false)[0]
 
 
 ## Obaj czekają na siebie przed następnym krokiem.

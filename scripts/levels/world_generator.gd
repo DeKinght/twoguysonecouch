@@ -257,7 +257,10 @@ func generate(world_seed: int) -> void:
 	add_child(pedestrians)
 	generated.emit()
 	if multiplayer.is_server():
+		for part: Node in [lamps, fences, props]:   # najpierw przedmioty z wybitych rzeczy, potem ich położenie
+			Net.world_built.connect(Callable(part, &"_catch_up"))
 		Net.world_built.connect(_show_items_to)
+		Net.world_built.connect(_show_doors_to)
 		for id: int in crew():
 			_show_items_to(id)
 	else:
@@ -276,13 +279,13 @@ func crew() -> Array[int]:
 ## Host: RPC węzła z miasta u siebie (`here`) i u gości, którzy to miasto już mają. Reszta jeszcze je buduje: pakiet przepadłby u nich
 ## z błędem, więc to, co ważne, dostają potem (Net.world_built).
 static func tell_crew(node: Node, method: StringName, args: Array, here: bool = true) -> void:
+	var world: WorldGenerator = of(node)
+	if not node.multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		var peers: Array = world.crew() if world != null else Net.ready_peers.filter(func(id: int) -> bool: return id != 1)   # Siedzibę mają wszyscy
+		for peer: int in peers:
+			node.callv(&"rpc_id", [peer, method] + args)
 	if here:
 		node.callv(method, args)
-	var world: WorldGenerator = of(node)
-	if node.multiplayer.multiplayer_peer is OfflineMultiplayerPeer or world == null:
-		return
-	for peer: int in world.crew():
-		node.callv(&"rpc_id", [peer, method] + args)
 
 
 ## Miasto, w którym stoi node (albo null - Siedziba).
@@ -297,6 +300,16 @@ func _show_items_to(id: int) -> void:
 		return
 	for node: Node in find_children("*", "Grabbable", true, false):
 		(node as Grabbable).net_sync.set_visibility_for(id, true)
+
+
+## Host: drzwi i szafki, które ktoś (najczęściej klient) otworzył, zanim gość miał to miasto u siebie.
+func _show_doors_to(id: int) -> void:
+	if not id in crew():
+		return
+	for node: Node in find_children("*", "Door", true, false):
+		(node as Door).catch_up(id)
+	for node: Node in find_children("*", "Storage", true, false):
+		(node as Storage).catch_up(id)
 
 
 # --- 1. Linie ulic -------------------------------------------------------------------

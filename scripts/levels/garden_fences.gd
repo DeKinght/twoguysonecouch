@@ -267,10 +267,7 @@ func _check_vehicle(v: RigidBody3D) -> void:
 					continue
 				var dir := Vector3(vel.x, 0.0, vel.z) / speed
 				v.linear_velocity = vel * float(spec["slow"])
-				if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-					_rpc_break(i, dir, speed)
-				else:
-					_rpc_break.rpc(i, dir, speed)
+				WorldGenerator.tell_crew(self, &"_rpc_break", [i, dir, speed])
 
 
 func _vehicle_extents(v: RigidBody3D) -> Vector2:
@@ -312,10 +309,7 @@ func _try_respawn(traffic: Node) -> void:
 				pts.append(lying.global_position + Vector3(0, 0.3, 0))
 			if traffic.call("seen_by_anyone", pts):
 				continue
-		if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-			_rpc_restore(i)
-		else:
-			_rpc_restore.rpc(i)
+		WorldGenerator.tell_crew(self, &"_rpc_restore", [i])
 
 
 ## Czy w miejscu przęsła nic nie stoi (auto, van, mebel, gracz) - statyczny świat się nie liczy.
@@ -344,7 +338,13 @@ func _rpc_break(i: int, dir: Vector3, speed: float) -> void:
 	_shapes[i].set_deferred("disabled", true)
 	for mm: MultiMesh in _mms[_slot[i][0]]:
 		mm.set_instance_transform(_slot[i][1], Transform3D(Basis().scaled(Vector3.ZERO), panels[i][1]))
-	_broken[i] = {"t": _time, "node": _fall(i, dir, speed)}
+	_broken[i] = {"t": _time, "node": _fall(i, dir, speed), "dir": dir}
+
+
+## Host: gość dopiero teraz ma u siebie miasto - płoty, które padły bez niego, padają i u niego.
+func _catch_up(peer: int) -> void:
+	for i: int in _broken:
+		_rpc_break.rpc_id(peer, i, _broken[i]["dir"], 3.0)
 
 
 @rpc("authority", "call_local", "reliable")
