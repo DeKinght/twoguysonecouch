@@ -38,16 +38,17 @@ extends AnimatableBody3D
 ## model (prezes Januszexu), ale nosi teczkę (briefcase - klasa Briefcase).
 ## Influ: 1,71 m, różowe futerko, szpilki, kucyk i okulary na włosach, z telefonem w ręce (phone - klasa SelfiePhone).
 ## Mafiozo: 1,66 m, szelki, krawat, sygnet i fedora (klasa Fedora, zakłada ją PedLook) - spada, gdy ktoś go przewróci.
+## Dziadek: 1,68 m, lekko przygarbiony, siwa broda i jarmułka, a do tego okulary na końcu nosa (Specs), pejsy i frędzle (Dangle).
 ## alt_walk: drugi styl chodu
 ## [klip, walk_speed], losowany per pieszy z szansą alt_share. client_share - jak często to klient
 ## zlecenia (ClientPersona). getup - własne klipy wstawania zamiast GETUP: {rodzaj: [jak w GETUP]}.
 const VARIANTS: Array = [
 	{"name": "ziomek", "scene": "res://assets/characters/ziomek/ziomek.glb", "walk": "walking_2_inplace",
 		"walk_speed": 0.45, "run_speed": 1.5, "arm_out": 13.0, "leg_out": 9.0, "height": 1.7, "mass": 1.0,
-		"share": 0.17, "client_share": 0.45},
+		"share": 0.16, "client_share": 0.45},
 	{"name": "kark", "scene": "res://assets/characters/kark/kark.glb", "walk": "Walking",
 		"walk_speed": 0.77, "run_speed": 1.84, "arm_out": 0.0, "leg_out": 0.0, "height": 1.8, "mass": 1.15,
-		"share": 0.12, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
+		"share": 0.11, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
 	{"name": "babcia", "scene": "res://assets/characters/babcia/babcia.glb", "walk": "Walking",
 		"walk_speed": 0.36, "run_speed": 1.1, "arm_out": 6.0, "leg_out": 7.0, "height": 1.55, "mass": 0.8,
 		"share": 0.08, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": true},
@@ -58,12 +59,12 @@ const VARIANTS: Array = [
 				"lower_arm": 1.35, "upper_leg": 1.7, "lower_leg": 1.5}},
 	{"name": "nerd", "scene": "res://assets/characters/nerd/nerd.glb", "walk": "Walking",
 		"walk_speed": 0.64, "run_speed": 1.5, "arm_out": 8.0, "leg_out": 4.0, "height": 1.64, "mass": 0.85,
-		"share": 0.09, "client_share": 0.25, "pace": 1.1, "body_r": 0.9, "rag_girth": {"torso": 0.85,
+		"share": 0.08, "client_share": 0.25, "pace": 1.1, "body_r": 0.9, "rag_girth": {"torso": 0.85,
 				"pelvis": 0.9, "upper_arm": 0.85, "lower_arm": 0.85, "upper_leg": 0.85, "lower_leg": 0.85},
 		"getup": {1: ["Stand_Up6", 1.1, 4.0, 1.3]}},
 	{"name": "tonya", "scene": "res://assets/characters/czarnababa/czarnababa.glb", "walk": "Walking_Woman",
 		"walk_speed": 0.62, "run_speed": 1.59, "arm_out": 16.0, "leg_out": 6.0, "height": 1.62, "mass": 1.3,
-		"share": 0.07, "client_share": 0.25, "pace": 0.85, "body_r": 1.12, "rag_friction": 0.22,
+		"share": 0.06, "client_share": 0.25, "pace": 0.85, "body_r": 1.12, "rag_friction": 0.22,
 		"alt_walk": ["Walking", 0.67], "alt_share": 0.3, "rag_belly": 0.03, "rag_girth": {"torso": 1.6,
 				"pelvis": 1.85, "head": 1.3, "upper_arm": 1.4, "lower_arm": 1.25, "upper_leg": 1.65, "lower_leg": 1.35}},
 	{"name": "boss", "scene": "res://assets/characters/czarnygruby/czarnygruby.glb", "walk": "walking_2_inplace",
@@ -73,7 +74,7 @@ const VARIANTS: Array = [
 				"pelvis": 1.9, "head": 1.5, "upper_arm": 1.6, "lower_arm": 1.4, "upper_leg": 1.7, "lower_leg": 1.5}},
 	{"name": "taryfiarz", "scene": "res://assets/characters/meksykanin/meksykanin.glb", "walk": "Walking",
 		"walk_speed": 0.7, "run_speed": 1.75, "arm_out": 13.0, "leg_out": 3.0, "height": 1.65, "mass": 1.0, "lie_lift": 0.14,
-		"share": 0.07, "client_share": 0.25, "rag_belly": 0.03, "rag_girth": {"torso": 1.3, "pelvis": 1.25,
+		"share": 0.06, "client_share": 0.25, "rag_belly": 0.03, "rag_girth": {"torso": 1.3, "pelvis": 1.25,
 				"head": 1.3}},
 	{"name": "turysta", "scene": "res://assets/characters/chinczyk/chinczyk.glb", "walk": "Walking",
 		"walk_speed": 0.76, "run_speed": 1.87, "arm_out": 11.0, "leg_out": 3.0, "height": 1.62, "mass": 0.9,
@@ -96,6 +97,10 @@ const VARIANTS: Array = [
 		"share": 0.05, "client_share": 0.25, "pace": 0.85, "body_r": 1.08, "rag_friction": 0.23, "rag_belly": 0.03,
 		"rag_girth": {"torso": 1.55, "pelvis": 1.4, "head": 1.4, "upper_arm": 1.3, "lower_arm": 1.2, "upper_leg": 1.3,
 				"lower_leg": 1.2}},
+	{"name": "dziadek", "scene": "res://assets/characters/dziadek/dziadek.glb", "walk": "Walking",
+		"walk_speed": 0.59, "run_speed": 1.4, "arm_out": 8.0, "leg_out": 3.0, "height": 1.68, "mass": 1.0, "lie_lift": 0.05,
+		"share": 0.05, "client_share": 0.25, "pace": 0.7, "hunch": 9.0, "body_r": 1.05, "rag_girth": {"torso": 1.35, "pelvis": 1.3,
+				"head": 1.45, "upper_arm": 1.25, "lower_arm": 1.2, "upper_leg": 1.2, "lower_leg": 1.15}},
 ]
 ## Skala modeli jak robotnik (CharacterModel.IMPORTED_SCALE): ziomek 1,70 m -> ok. 1,36 m,
 ## kark 1,80 m -> ok. 1,44 m (proporcje wzrostu zostają).
@@ -298,8 +303,8 @@ var _cane: WalkingCane               ## laska babci
 var _case: Briefcase
 ## Telefon influ - też układa się sam.
 var _phone: SelfiePhone
-## Fedora mafioza (jest na modelu od PedLook.apply).
-var _hat: Fedora
+## Fedora mafioza albo okulary dziadka (są na modelu od PedLook.apply).
+var _hat: HeadWear
 var _getup_left: float = 0.0
 var _up_host_t: float = -INF   ## (klient) czas hosta, od którego wstaje - starsze migawki "leży" się nie liczą
 
@@ -334,7 +339,7 @@ func _ready() -> void:
 	add_child(model)
 	look = id
 	PedLook.apply(model, variant, look)
-	_hat = Fedora.of(model)
+	_hat = HeadWear.of(model)
 	skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	anim.mixer_applied.connect(func() -> void:
@@ -862,7 +867,8 @@ func _two_bone(ia: int, ib: int, ic: int, target: Vector3, pole: Vector3, w: flo
 
 ## Sylwetka przy size = 1 [m], wg rodzaju: brzuch przed osią ciała, ucho w bok od kości głowy, czubek nad kością głowy.
 const FIGURE: Array = [[0.135, 0.205, 0.41], [0.21, 0.175, 0.34], [0.21, 0.181, 0.41], [0.20, 0.205, 0.40], [0.13, 0.19, 0.43], [0.255, 0.167, 0.48],
-		[0.25, 0.189, 0.345], [0.16, 0.182, 0.485], [0.205, 0.172, 0.40], [0.225, 0.218, 0.445], [0.225, 0.222, 0.44], [0.21, 0.185, 0.45], [0.19, 0.205, 0.44]]
+		[0.25, 0.189, 0.345], [0.16, 0.182, 0.485], [0.205, 0.172, 0.40], [0.225, 0.218, 0.445], [0.225, 0.222, 0.44], [0.21, 0.185, 0.45], [0.19, 0.205, 0.44],
+		[0.16, 0.25, 0.488]]
 
 
 ## Czubek głowy nad stopami [m] (dymek klienta).

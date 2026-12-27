@@ -627,6 +627,9 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
 - **Mafiozo** (nr 12) nosi fedorę (`Fedora`): osobna siatka, zakłada i farbuje ją `PedLook.dress` (`PedLook.HATS`), spada przy upadku i wraca po wstaniu.
   Naprawa modelu z Meshy (szelki, sygnet): `tools/characters/mafiozo_fix.py`. Po przebudowie modelu trzeba zrobić import, puścić `tools/characters/ped_zones.py mafiozo` i zaimportować jeszcze raz (maski biorą się z wyciągniętej tekstury). Maski kolorów importujemy z `fix_alpha_border=false`, inaczej na szwach robią się kreski.
   Sprawdzian: `mafiozo_check.tscn`.
+- **Dziadek** (nr 13), stary mistrz z warsztatu „Zawias i Syn”: jarmułka jest w modelu, a okulary na końcu nosa (`Specs`), pejsy i frędzle (`Dangle`) to osobne siatki, które zakłada `PedLook.dress` (`PedLook.SPECS`). Okulary spadają przy upadku i wracają na nos, śpiący ma je na czole. Pejsy i frędzle bujają się przy ruchu.
+  Wszystko, co postać nosi na głowie, dziedziczy po `HeadWear` (`Fedora`, `Specs`): siatka na kości głowy, zgubienie i drzemka są tam, a klasa pochodna tylko buduje kształt.
+  Naprawa modelu z Meshy (błyszczące czernie, różowe i białe plamy na marynarce): `tools/characters/dziadek_fix.py`, potem import, `ped_zones.py dziadek` i jeszcze raz import. Sprawdzian: `dziadek_check.tscn`.
 
 ## Nocne włamania (`scripts/heists/`)
 Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog.gd`, przebieg liczy host w `heist_session.gd`.

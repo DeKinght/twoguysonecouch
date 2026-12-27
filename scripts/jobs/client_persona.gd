@@ -74,6 +74,10 @@ const NAMES_MAFIOZO: Array[String] = ["Don Zbigniew", "Don Karton", "Sal Szelka"
 		"Tommy Dwa Notesy", "Frankie Futerał", "Don Przysługa", "Lorenzo Zaplecze", "Aldo Oliwa", "Rico Z Prawego Okna", "Wujek Carmine",
 		"Don Pomidor", "Luciano Mankiet", "Zbigniew Kowalski (serio)", "Pan Zbyszek z Radomia", "Guido Świadek", "Paolo Trzy Paszporty", "Don Kapuś",
 		"Mario Milczenie", "Vinnie Krawat", "Nikt Ważny"]
+const NAMES_DZIADEK: Array[String] = ["Pan Natan", "Natan Zawias", "Szymon od Szaf", "Dziadek Szymon", "Izaak Klamka", "Józef Politura",
+		"Samuel Dębowy", "Pan Samuel z Warsztatu", "Dawid Hebel", "Jakub Czopik", "Mistrz Jakub", "Beniamin Fornir", "Eliasz Szuflada", "Pan Eliasz", "Abram Kredens", "Majster Abram",
+		"Henryk Lakier", "Aron od Krzeseł", "Dziadek Aron", "Leon Miarka", "Pan Leon Poziomica", "Mojżesz Bejca", "Salomon Taboret", "Rubin Zapiecek",
+		"Pan Maurycy", "Maurycy Jeszcze Się Przyda", "Dziadek Od Sznurków", "Zawias i Syn", "Pan Beniamin (naprawię)", "Natan Bez Pośpiechu"]
 
 ## Charaktery klientów:
 ##   name, short (opis na karcie), plus / minus (zaleta i wada na karcie), anger (jak szybko się
@@ -107,7 +111,7 @@ const TRAIT_ORDER: Array[String] = ["nerwus", "wyluz", "pedant", "gadula", "skne
 static func names_for(variant: int) -> Array[String]:
 	return [NAMES_ZIOMEK, NAMES_KARK, NAMES_BABCIA, NAMES_GRUBAS, NAMES_NERD, NAMES_TONYA,
 			NAMES_SZEF, NAMES_TARYFIARZ, NAMES_TURYSTA, NAMES_WAZNIAK,
-			NAMES_JANUSZ, NAMES_INFLU, NAMES_MAFIOZO][clampi(variant, 0, 12)]
+			NAMES_JANUSZ, NAMES_INFLU, NAMES_MAFIOZO, NAMES_DZIADEK][clampi(variant, 0, 13)]
 
 
 ## Losuje klienta (rng zlecenia - u wszystkich graczy ten sam).
@@ -124,6 +128,8 @@ static func roll(rng: RandomNumberGenerator) -> Dictionary:
 			break
 	var pool: Array[String] = names_for(variant)
 	var look: int = rng.randi_range(1, 999999)
+	while variant == ClientLines.DZIADEK and trait_for(look) == "sknera":  # on nie skąpi, on naprawia
+		look = rng.randi_range(1, 999999)
 	return {"variant": variant, "name": pool[rng.randi_range(0, pool.size() - 1)],
 			"look": look, "trait": trait_for(look)}
 

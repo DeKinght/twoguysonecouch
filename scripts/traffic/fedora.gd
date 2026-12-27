@@ -1,11 +1,10 @@
 class_name Fedora
-extends BoneAttachment3D
+extends HeadWear
 ## Fedora mafioza (Pedestrian, "hat" w VARIANTS): filcowy kapelusz z wstążką, osobna siatka na kości głowy.
 ##
 ## Zakłada i farbuje ją PedLook.dress - razem z ubraniem, więc mają ją też zdjęcia klientów, posągi i śpiący w kapsułach.
 ## Kolory: strefa HAT to filc (do pary ze spodniami), EXTRA1 to wstążka (do pary z krawatem i szelkami).
-## Przewróconemu spada z głowy (drop) i zostaje na ziemi, a po wstaniu wskakuje z powrotem (take_back). Tylko na pokaz,
-## u każdego gracza liczona z jego kopii pieszego.
+## Spada przewróconemu i wraca po wstaniu - patrz HeadWear.
 ##
 ## Siatka: środek układu = środek otworu na głowę, góra +Y, przód +Z (jak model).
 
@@ -14,133 +13,39 @@ const AT := Vector3(0.0, 1.447, -0.035)
 const TILT: float = 9.0
 ## Śpiący ma ją na twarzy.
 const FACE_AT := Vector3(0.0, 1.35, 0.15)
-const HEAD: String = "mixamorig_Head"
 const HEAD_REST: float = 1.102        ## wysokość kości głowy w modelu [m] (przelicznik jednostek szkieletu)
 const CROWN := Vector3(0.236, 0.256, 0.246)   ## główka: pół szerokości, wysokość, pół długości
 const BRIM: float = 0.105             ## szerokość ronda
 const THICK: float = 0.012
 const SIDES: int = 48
-const BACK_TIME: float = 0.45         ## tyle leci z ziemi na głowę [s]
-const NEAR: float = 2.5               ## leży dalej - po prostu znów ją ma [m]
 
 static var _meshes: Dictionary = {}
 
-var _mesh: MeshInstance3D
-var _worn := Transform3D.IDENTITY     ## miejsce siatki względem kości
-var _dropped: RigidBody3D
-var _from := Transform3D.IDENTITY
-var _back: float = -1.0
-
-
 ## Zakłada kapelusz na model (albo przefarbowuje ten, który już ma).
 static func wear(model: Node3D, felt: Color, band: Color) -> Fedora:
-	var f: Fedora = of(model)
+	var f: Fedora = of(model) as Fedora
 	if f == null:
-		var sk := model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 		f = Fedora.new()
 		f.name = "Fedora"
-		f.bone_name = HEAD
-		f._mesh = MeshInstance3D.new()
-		f._mesh.visibility_range_end = 150.0
-		f.add_child(f._mesh)
-		sk.add_child(f)
-		f._place(sk, AT, -TILT)
-		f.set_process(false)
+		f._put_on(model, HEAD_REST, AT, -TILT, 150.0)
 	f._mesh.mesh = _mesh_for(felt, band)
 	return f
 
 
-static func of(model: Node3D) -> Fedora:
-	var all: Array[Node] = model.find_children("Fedora", "BoneAttachment3D", true, false)
-	return all[0] as Fedora if not all.is_empty() else null
-
-
 ## Zsunięta na twarz (śpi na plecach).
-func over_face() -> void:
-	_place(get_parent() as Skeleton3D, FACE_AT, 78.0)
+func nap() -> void:
+	_place(FACE_AT, 78.0)
 
 
-func _place(sk: Skeleton3D, at: Vector3, pitch: float) -> void:
-	var rest: Transform3D = sk.get_bone_global_rest(sk.find_bone(HEAD))
-	var unit: float = rest.origin.y / HEAD_REST
-	_worn = rest.affine_inverse() * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(pitch)).scaled(Vector3.ONE * unit), at * unit)
-	_mesh.transform = _worn
-
-
-func _exit_tree() -> void:
-	if is_instance_valid(_dropped):
-		_dropped.queue_free()
-	_dropped = null
-
-
-# --- Spadanie z głowy ---------------------------------------------------------------------------------------------
-
-## Przewrócony (Pedestrian): kapelusz leci osobno, wirując jak talerz. `to` - gdzie go wrzucić w drzewie.
-func drop(push: Vector3, to: Node) -> void:
-	if not _mesh.visible:
-		return
-	set_process(false)
-	_back = -1.0
-	_mesh.transform = _worn
-	var t: Transform3D = _mesh.global_transform
-	var k: float = t.basis.get_scale().x
-	_mesh.visible = false
-	var body := RigidBody3D.new()
-	body.name = "FedoraDrop"
-	body.collision_layer = 0
-	body.collision_mask = 1
-	body.mass = 0.3
-	body.linear_damp = 0.5
-	body.angular_damp = 0.9
-	# Płaskie rondo i niższa od niego główka: leży równo, na rondzie albo do góry dnem.
+## Płaskie rondo i niższa od niego główka: leży równo, na rondzie albo do góry dnem.
+func _shapes() -> Array:
+	var out: Array = []
 	for part: Array in [[CROWN.x + BRIM - 0.01, 0.03, 0.0], [CROWN.x * 0.8, CROWN.y, CROWN.y * 0.5]]:
-		var cs := CollisionShape3D.new()
 		var shape := CylinderShape3D.new()
-		shape.radius = float(part[0]) * k
-		shape.height = float(part[1]) * k
-		cs.shape = shape
-		cs.position.y = float(part[2]) * k
-		body.add_child(cs)
-	var copy := MeshInstance3D.new()
-	copy.mesh = _mesh.mesh
-	copy.scale = Vector3.ONE * k
-	copy.visibility_range_end = 80.0
-	body.add_child(copy)
-	to.add_child(body)
-	body.global_transform = t.orthonormalized()
-	body.linear_velocity = push.limit_length(5.0) * 0.55 + Vector3.UP * 2.4
-	body.angular_velocity = Vector3(randf_range(-2.5, 2.5), randf_range(5.0, 9.0) * (1.0 if randf() < 0.5 else -1.0), randf_range(-2.5, 2.5))
-	_dropped = body
-
-
-## Wstał: kapelusz wraca łukiem z ziemi na głowę (leży daleko - po prostu znów go ma).
-func take_back() -> void:
-	if is_instance_valid(_dropped):
-		if not _mesh.visible and _dropped.global_position.distance_to(global_position) < NEAR:
-			_from = _dropped.global_transform.orthonormalized()
-			_back = 0.0
-			set_process(true)
-		_dropped.queue_free()
-	_dropped = null
-	_mesh.visible = true
-	if _back >= 0.0:
-		_process(0.0)
-	else:
-		_mesh.transform = _worn
-
-
-func _process(dt: float) -> void:
-	_back += dt / BACK_TIME
-	if _back >= 1.0:
-		_back = -1.0
-		_mesh.transform = _worn
-		set_process(false)
-		return
-	var target: Transform3D = global_transform * _worn
-	var k: float = smoothstep(0.0, 1.0, _back)
-	var b := Basis(_from.basis.get_rotation_quaternion().slerp(target.basis.get_rotation_quaternion(), k))
-	_mesh.global_transform = Transform3D(b.scaled(Vector3.ONE * target.basis.get_scale().x),
-			_from.origin.lerp(target.origin, k) + Vector3.UP * sin(PI * k) * 0.22)
+		shape.radius = float(part[0])
+		shape.height = float(part[1])
+		out.append([shape, Vector3.UP * float(part[2])])
+	return out
 
 
 # --- Budowa -------------------------------------------------------------------------------------------------------
