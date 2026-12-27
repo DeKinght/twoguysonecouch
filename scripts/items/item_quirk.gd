@@ -597,7 +597,7 @@ func _drip() -> void:
 	_spots.append(zone)
 	if _spots.size() > MAX_SPOTS:
 		_dry(_spots.pop_front())
-	get_tree().create_timer(SPOT_LIFE).timeout.connect(_dry.bind(zone))
+	get_tree().create_timer(SPOT_LIFE).timeout.connect(zone.queue_free)   # sama, bo skrzynia może zniknąć wcześniej
 	_sound(DRIP, -10.0, _rng.randf_range(0.9, 1.2))
 
 

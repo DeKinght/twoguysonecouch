@@ -273,7 +273,7 @@ func _look_around(step: float) -> void:
 
 
 func _may_fetch(item: Grabbable) -> bool:
-	return item.holder_count == 0 and item.carrier == null and not item.is_in_cargo() and item.has_value() \
+	return item.holder_count == 0 and item.carrier == null and item.pocket_of == 0 and not item.is_in_cargo() and item.has_value() \
 		and int(_count.get(item, 0)) < MAX_TRIPS and _inside(item.global_position) \
 		and item.global_position.distance_to((_homes[item] as Transform3D).origin) > HOME_RADIUS \
 		and not _guarded(item.global_position, GUARD_RADIUS)
@@ -281,7 +281,7 @@ func _may_fetch(item: Grabbable) -> bool:
 
 ## Do wyniesienia: ruszony, odłożony w domu, nikt go nie trzyma. Gracz obok nie przeszkadza - przecież pomaga.
 func _may_help(item: Grabbable) -> bool:
-	return item.touched and item.holder_count == 0 and item.carrier == null and not item.is_in_cargo() and item.has_value() and not item.haunted \
+	return item.touched and item.holder_count == 0 and item.carrier == null and item.pocket_of == 0 and not item.is_in_cargo() and item.has_value() and not item.haunted \
 		and _inside(item.global_position) and get_parent_node_3d().to_local(item.global_position).z > front and item.linear_velocity.length() < 0.3
 
 

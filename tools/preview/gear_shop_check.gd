@@ -169,6 +169,22 @@ func _ready() -> void:
 	var world_: GearWorld = GearWorld.of(get_tree())
 	world_.server_spawn({"id": GearItem.BALL, "by": 1}, Transform3D(Basis(), world_.home + Vector3.UP * 0.2))
 	_check("kurier znajduje miejsce obok piłeczki", world_._home_spot("wozek").origin.is_finite())
+	# Dostawa, gdy ktoś stoi pod regałem: rzecz nie może pojawić się w nim (wylatywała przez ścianę).
+	for n: Node in gear.get_children():
+		if n is GearItem:
+			gear.server_remove(n as GearItem)
+	await _sec(0.7)
+	for id: String in ["rampa", "klej", "wozek"]:
+		me.global_position = world_.home + Vector3(-0.1, 0.01, -0.1)
+		me.velocity = Vector3.ZERO
+		await _sec(0.1)
+		world_.server_restore([{"id": id, "uses": 1}])
+		await _sec(1.5)
+		var lies: Vector3 = _find(id).global_position if _find(id) != null else Vector3.INF
+		_check("%s nie wylatuje, gdy ktoś stoi w miejscu dostawy: %v" % [id, lies], lies.distance_to(world_.home) < 3.5 and lies.y > -0.1)
+		if _find(id) != null:
+			gear.server_remove(_find(id))
+		await _sec(0.7)
 	print("WYNIK: ", "OK" if bad == 0 else "BŁĘDY: %d" % bad)
 	DirAccess.remove_absolute(SAVE)
 	get_tree().quit(bad)

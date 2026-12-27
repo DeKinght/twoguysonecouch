@@ -152,6 +152,10 @@ const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 
 @export_group("Sieć")
 @export var remote_smoothing: float = 20.0
+## Z jaką prędkością [m/s] kopia cudzej postaci napiera na meble.
+const COPY_PUSH: float = 1.5
+## Najdłuższy krok nadrabiającej kopii [m na klatkę]. Od ok. 1 m silnik uznaje ruch za przeskok i liczy go inaczej.
+const COPY_STEP: float = 0.6
 
 @export_group("Spadnięcie z mapy")
 ## Poniżej tej wysokości gracz wraca na punkt startowy mapy (w Siedzibie: do budynku).
@@ -1873,6 +1877,7 @@ func _remote_update(delta: float) -> void:
 		return  # uszkodzony stan z sieci - zostajemy w ostatnim dobrym miejscu
 	var t: float = 1.0 - exp(-remote_smoothing * delta)
 	var yaw_now: float = net_yaw
+	var step: Vector3                 # krok w tej klatce (na pace: względem busa)
 	if net_ride:   # jedzie na pace: gładko względem naszej kopii busa, nie ulicy
 		var bus: Van = _nearest_van()
 		if bus == null:
@@ -1881,13 +1886,25 @@ func _remote_update(delta: float) -> void:
 		if bus == _ride_seen:
 			here = _ride_from.origin
 		_ride_seen = bus
-		_ride_from.origin = here.lerp(net_position, t)
+		_ride_from.origin = here + ((net_position - here) * t).limit_length(COPY_STEP * 0.5)
+		step = bus.global_basis * (_ride_from.origin - here)
 		global_position = bus.global_transform * _ride_from.origin
 		yaw_now += atan2(bus.global_basis.z.x, bus.global_basis.z.z)
 	else:
 		_ride_seen = null
-		# Daleki skok (Unstuck, wysiadanie) od razu na miejsce - inaczej kopia taranowałaby wszystko po drodze.
-		global_position = net_position if global_position.distance_to(net_position) > 7.0 else global_position.lerp(net_position, t)
+		# Daleki skok (Unstuck, wysiadanie) od razu na miejsce - inaczej kopia przejechałaby przez wszystko po drodze.
+		step = net_position - global_position
+		if step.length() > 7.0:
+			global_position = net_position
+			step = Vector3.ZERO
+		else:
+			step = (step * t).limit_length(COPY_STEP)
+			global_position += step
+	if multiplayer.is_server():
+		# Po przycięciu sieci kopia nadrabia zaległe metry z prędkością kilkunastu m/s i obijałaby meble, które jej właściciel
+		# dawno obszedł: dla silnika fizyki napiera najwyżej tak, jak przy zwykłym opieraniu się o mebel.
+		var speed: Vector3 = step / maxf(delta, 0.001)
+		PhysicsServer3D.body_set_state(get_rid(), PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY, speed.limit_length(COPY_PUSH) - speed)
 	_remote_vel = _remote_vel.lerp((global_position - _remote_prev_pos) / maxf(delta, 0.001), 0.3)
 	_remote_prev_pos = global_position
 	# Zawsze pionowo: po wyjściu z auta zostawał przechył fotela (pochylone auto na zboczu).

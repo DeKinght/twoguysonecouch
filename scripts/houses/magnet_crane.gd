@@ -110,7 +110,7 @@ func load_in_zone() -> Array[Grabbable]:
 	var house: Node3D = get_parent()
 	for node: Node in get_tree().get_nodes_in_group("grabbables"):
 		var it := node as Grabbable
-		if it == null or it._destroyed or it.holder_count > 0 or it.carrier != null or it.is_queued_for_deletion():
+		if it == null or it._destroyed or it.holder_count > 0 or it.carrier != null or it.pocket_of != 0 or it.is_queued_for_deletion():
 			continue
 		var p: Vector3 = house.to_local(it.global_position) - zone
 		if Vector2(p.x, p.z).length() < radius + 0.15 and p.y > -0.2 and p.y < 1.6:
@@ -311,9 +311,8 @@ func _carry() -> void:
 func _let_go(i: int) -> void:
 	GearFx.sound(get_tree(), "res://assets/audio/domy/pstryk.wav", _magnet.global_position, 4.0, 0.7, 24.0)
 	if i < _hooks.size():
-		var it: Grabbable = _hooks[i].item
-		if it != null and is_instance_valid(it) and it.carrier == _hooks[i]:
-			it.set_carrier(null)
+		if is_instance_valid(_hooks[i].item) and _hooks[i].item.carrier == _hooks[i]:
+			_hooks[i].item.set_carrier(null)
 		_hooks[i].queue_free()
 	if _car != null:
 		_ride(_car)

@@ -330,13 +330,15 @@ func _spare(pd: Pedestrian, at: Vector3) -> void:
 			pd.add_collision_exception_with(it)
 			(it as Grabbable).add_collision_exception_with(pd)
 			near.append(it)
+	var ref: WeakRef = weakref(pd)
 	get_tree().create_timer(4.0).timeout.connect(func() -> void:
-		if not is_instance_valid(pd):
+		var who := ref.get_ref() as Pedestrian
+		if who == null:
 			return
 		for it: Variant in near:
 			if is_instance_valid(it):
-				pd.remove_collision_exception_with(it)
-				(it as Grabbable).remove_collision_exception_with(pd))
+				who.remove_collision_exception_with(it)
+				(it as Grabbable).remove_collision_exception_with(who))
 
 
 func _wake(pd: Pedestrian) -> void:

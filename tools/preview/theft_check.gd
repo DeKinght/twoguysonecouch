@@ -172,6 +172,13 @@ func _ready() -> void:
 	var wish: Array = (got["hideout"] as Array).filter(func(h: Dictionary) -> bool: return h["kind"] == "watch")
 	_check("paser płaci za zamówienie więcej", wish.size() == 1 and int(wish[0]["price"]) == roundi(LootCatalog.fence_price("watch", int(wish[0]["value"])) * LootCatalog.WISH_MULT))
 	_check("łup kumpla też się liczy", (got["hideout"] as Array).size() == 2)
+	# --- rzecz znika w trakcie chowania
+	if is_instance_valid(items[4]):
+		me.pocketing._begin(items[4])
+		var behind: bool = me.emotes._cam_hold
+		items[4].free()
+		me.pocketing.local_update(0.016, true)
+		_check("rzecz zniknęła w trakcie: kamera wraca do oczu", behind and not me.emotes._cam_hold and not me.pocketing.is_active())
 	print("KONIEC, błędów: ", bad)
 	get_tree().quit(mini(bad, 100))
 

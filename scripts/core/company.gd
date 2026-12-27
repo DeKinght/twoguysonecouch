@@ -1099,8 +1099,9 @@ func server_truce(rival_id: String) -> bool:
 
 
 ## Host: po zleceniu każda wkurzona firma (bez rozejmu) może oddać.
-func _server_retaliations() -> void:
-	if not multiplayer.is_server():
+## `from` = firma, która wtedy grała: host mógł w międzyczasie wyjść do menu i wczytać inny zapis.
+func _server_retaliations(from: int = slot) -> void:
+	if not multiplayer.is_server() or from != slot:
 		return
 	var any: bool = false
 	for info: Dictionary in RivalCatalog.RIVALS:
@@ -1383,7 +1384,7 @@ func server_add_review(review: Dictionary, ctx: Dictionary = {}) -> void:
 	else:
 		_rpc_review.rpc(review)
 	# Wojna firm: wkurzona konkurencja oddaje chwilę po rozliczeniu (osobny komunikat).
-	get_tree().create_timer(SabotageCatalog.RETALIATE_DELAY).timeout.connect(_server_retaliations)
+	get_tree().create_timer(SabotageCatalog.RETALIATE_DELAY).timeout.connect(_server_retaliations.bind(slot))
 
 
 @rpc("authority", "call_local", "reliable")

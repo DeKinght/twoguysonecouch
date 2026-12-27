@@ -161,7 +161,7 @@ func load_on() -> Array:
 	var items: Array[Grabbable] = []
 	for node: Node in get_tree().get_nodes_in_group("grabbables"):
 		var it := node as Grabbable
-		if it == null or it._destroyed:
+		if it == null or it._destroyed or it.pocket_of != 0:
 			continue
 		var p: Vector3 = to_local(it.global_position)
 		if absf(p.x) < size.x * 0.5 and absf(p.z) < size.z * 0.5 and p.y > y - 0.1 and p.y < y + 1.8:

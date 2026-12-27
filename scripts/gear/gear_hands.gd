@@ -380,9 +380,10 @@ func lose_hat(dir: Vector3) -> void:
 	body.global_position = player.global_position + Vector3.UP * 1.5
 	body.linear_velocity = dir.limit_length(1.0) * 2.2 + Vector3.UP * 3.6
 	body.angular_velocity = Vector3(randf_range(-8, 8), 4, randf_range(-8, 8))
+	var ref: WeakRef = weakref(body)       # wyjście z gry zabiera czapkę wcześniej
 	get_tree().create_timer(GearWorld.HAT_TIME).timeout.connect(func() -> void:
-		if is_instance_valid(body):
-			body.queue_free()
+		if ref.get_ref() != null:
+			(ref.get_ref() as Node).queue_free()
 		if is_inside_tree():
 			if _hat != null:
 				_hat.visible = true

@@ -32,6 +32,7 @@ var _hidden: bool = false
 
 # Tylko własna postać.
 var _target: Grabbable = null
+var _busy: bool = false       ## trwa chowanie (rzecz mogła zniknąć z gry: zniszczona, koniec zlecenia)
 var _t: float = 0.0
 var _start: Vector3
 var _sent_finish: bool = false
@@ -66,6 +67,8 @@ func in_reach(item: Grabbable, slack: float = 0.0) -> bool:
 
 func local_update(delta: float, steady: bool) -> void:
 	_cooldown = maxf(0.0, _cooldown - delta)
+	if _busy and not is_instance_valid(_target):
+		_end(true)      # inaczej kamera zostałaby za plecami
 	var holding: bool = Input.is_action_pressed("interact") and not Settings.input_blocked()
 	if _target == null:
 		if not holding or _cooldown > 0.0 or not steady or not Input.is_action_just_pressed("interact"):
@@ -144,6 +147,7 @@ func _begin(item: Grabbable) -> void:
 	if not tracker.pocket_done.is_connected(_on_done):
 		tracker.pocket_done.connect(_on_done)
 	_target = item
+	_busy = true
 	_t = 0.0
 	_start = player.global_position
 	_sent_finish = false
@@ -164,6 +168,7 @@ func cancel() -> void:
 
 func _end(cancelled: bool) -> void:
 	_target = null
+	_busy = false
 	_t = 0.0
 	_cooldown = 0.4
 	player.request_pocket_anim(NodePath() if cancelled else NodePath("."))

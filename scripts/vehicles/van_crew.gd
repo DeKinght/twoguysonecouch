@@ -159,9 +159,11 @@ func _let_go(vel: Vector3) -> void:
 	item.freeze = false
 	item.linear_velocity = vel
 	item.angular_velocity = Vector3(3.0, 1.0, 4.0)
+	var ref: WeakRef = weakref(item)       # chybiony rzut może ją rozbić, zanim minie czas
 	get_tree().create_timer(0.6).timeout.connect(func() -> void:
-		if is_instance_valid(item):
-			item.remove_collision_exception_with(van))
+		var thrown := ref.get_ref() as Grabbable
+		if thrown != null and is_instance_valid(van):
+			thrown.remove_collision_exception_with(van))
 	_all(&"_rpc_snatched", [])
 
 
