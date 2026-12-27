@@ -221,6 +221,7 @@ var interactor: Interactor = null
 ## Auto, w którym siedzimy (null = idziemy pieszo), i numer miejsca (Van.SEAT_*).
 ## Miejsca przydziela host (Van.net_seats) - tu tylko za tym nadążamy.
 var vehicle: Van = null
+var _ejected: int = 0                 ## [klatki fizyki] odklejony z auta: jeszcze tyle nie wraca na fotel
 var seat: int = -1
 const RIDE_FIRM: float = 4.0          ## [m/s2] do takiego przyspieszenia busa stoi się na pace pewnie...
 const RIDE_PUSH: float = 3.0         ## ...a nadwyżka rzuca z taką siłą (tarcie nóg i tak ją hamuje)
@@ -1088,6 +1089,7 @@ func knock_down(impulse: Vector3, duration: float, hit_height: float = -1.0, vol
 		return
 	if minigame != null:
 		minigame.leave()
+	gear.shed_couch()
 	if not voluntary:
 		AwardTracker.local_add("knockdowns")
 	_down_timer = duration
@@ -2185,8 +2187,11 @@ func _find_my_seat() -> Array:
 
 func _sync_vehicle_state() -> void:
 	var found: Array = _find_my_seat()
+	if _ejected > 0:   # "Odklej postać" z fotela: czekamy, aż host zwolni miejsce, zamiast wskoczyć z powrotem
+		_ejected = 0 if found.is_empty() else _ejected - 1
+		found = []
 	if found.is_empty():
-		if vehicle != null:
+		if seat >= 0:   # nie `vehicle != null`: usunięte auto porównuje się już jak null, a gracz zostałby bez kolizji
 			_leave_seat()
 	elif found[0] != vehicle or found[1] != seat:
 		_enter_seat(found[0], found[1])
@@ -2220,6 +2225,8 @@ func _enter_seat(van: Van, seat_index: int) -> void:
 	collision.disabled = true
 	velocity = Vector3.ZERO
 	grabber.release()
+	gear.shed_couch()
+	collision.disabled = true
 	_crouching = false
 	_seat_yaw = 0.0
 	# W pojeździe zawsze kamera zza pojazdu (bez widoku z pierwszej osoby). Van chowa postać w kabinie.
@@ -2535,9 +2542,13 @@ func unstuck() -> void:
 	if not is_local:
 		return
 	if vehicle != null:
-		_leave_seat()
+		vehicle.request_exit()
+		_ejected = 180
+		if vehicle != null:
+			_leave_seat()
 	if minigame != null:
 		minigame.leave()  # inaczej gra od razu cofa na swoje miejsce
+	gear.shed_couch()
 	grabber.release()
 	_down_timer = 0.0
 	_respawn()

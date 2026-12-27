@@ -485,6 +485,16 @@ func leave_couch() -> void:
 	_show_helmet()
 
 
+## Właściciel postaci: wypada z przebrania (przewrócony, odklejony, wsadzony do auta), zanim host schowa kanapę.
+func shed_couch() -> void:
+	if not _hidden:
+		return
+	if is_instance_valid(couch):
+		player.add_collision_exception_with(couch)
+	_ask_off()       # u hosta działa od razu, u gościa kanapa znika chwilę po nim
+	leave_couch()
+
+
 ## Kanapa, w której siedział, została zniszczona.
 func couch_lost() -> bool:
 	return _hidden and (not is_instance_valid(couch) or couch._destroyed)
