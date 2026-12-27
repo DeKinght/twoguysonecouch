@@ -385,6 +385,8 @@ func _cage(delta: float) -> void:
 		_sound(LATCH, -3.0, _rng.randf_range(0.95, 1.1) if loose else 0.8)
 		if loose:
 			(_parts["zwierz"] as Node3D).global_position = _runner_at()
+		else:
+			_player.position = Vector3.ZERO   # znowu piszczy z klatki, a nie stamtąd, gdzie go złapano
 		_wait = 0.5
 	if not loose:
 		if _wait <= 0.0:

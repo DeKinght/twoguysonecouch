@@ -82,6 +82,11 @@ func _run() -> void:
 		h.street._mark(walk.id, HeistStreet.STARE)
 	await _until(func() -> bool: return int(h.street.worst()[0]) == HeistStreet.STARE and h.night > 0.0, 10.0)
 	_check("świadek i czas do świtu u obu (%s)" % HeistSession.clock(h.left), int(h.street.worst()[0]) == HeistStreet.STARE and h.left > 300.0 and h.left <= 400.0)
+	if host:
+		h.left -= 90.0   # tak rozjeżdżał się zegar na wolniejszym komputerze
+		await _sec(HeistSession.CLOCK_EVERY + 1.0)
+	await _until(func() -> bool: return h.left < 310.0, HeistSession.CLOCK_EVERY + 1.0)
+	_check("zegar gościa idzie za hostem (%s)" % HeistSession.clock(h.left), h.left < 310.0 and h.left > 280.0)
 	await _sec(1.0)
 	if host:
 		h._send("_rpc_cuff", [guest, true])

@@ -186,10 +186,13 @@ func _go(s: int, seconds: float = 0.0, who: int = 0) -> void:
 
 
 func session_send(method: String, args: Array) -> void:
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		callv(method, args)
-	else:
-		callv("rpc", [method] + args)
+	WorldGenerator.tell_crew(self, method, args)
+
+
+## Host: gość dopiero teraz ma u siebie ten dom.
+func catch_up(peer: int) -> void:
+	if ped_id >= 0:
+		_rpc_state.rpc_id(peer, state, ped_id, timer, asked)
 
 
 @rpc("authority", "call_local", "reliable")

@@ -273,6 +273,18 @@ func crew() -> Array[int]:
 	return out
 
 
+## Host: RPC węzła z miasta u siebie (`here`) i u gości, którzy to miasto już mają. Reszta jeszcze je buduje: pakiet przepadłby u nich
+## z błędem, więc to, co ważne, dostają potem (Net.world_built).
+static func tell_crew(node: Node, method: StringName, args: Array, here: bool = true) -> void:
+	if here:
+		node.callv(method, args)
+	var world: WorldGenerator = of(node)
+	if node.multiplayer.multiplayer_peer is OfflineMultiplayerPeer or world == null:
+		return
+	for peer: int in world.crew():
+		node.callv(&"rpc_id", [peer, method] + args)
+
+
 ## Miasto, w którym stoi node (albo null - Siedziba).
 static func of(node: Node) -> WorldGenerator:
 	while node != null and not node is WorldGenerator:

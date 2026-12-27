@@ -269,10 +269,7 @@ func _catch_up(peer: int) -> void:
 
 
 func _send(method: String, args: Array) -> void:
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		callv(method, args)
-	else:
-		callv("rpc", [method] + args)
+	WorldGenerator.tell_crew(self, method, args)
 
 
 # --- Host: co klatkę ----------------------------------------------------------------------------
