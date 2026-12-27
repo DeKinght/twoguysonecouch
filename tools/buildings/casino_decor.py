@@ -104,9 +104,9 @@ def apply(g, m, C):
     put("kinkiet", X1, Y1 + 2.0, 1.45, -90)
 
     # --- piwnica ---
-    paper("z", ZB, 1, 5.55, YB + .62, 3.30, 1.65, "graffiti", 0, .030)
-    put("neon_kosci", 1.32, YB + 2.35, Z1, 180, .95); put("neon_podkowa", 4.02, YB + 2.25, Z1, 180, 1.0); put("neon_plomien", .92, YB + 2.22, ZB, 0, 1.0)
-    put("tablica_kredowa", -.92, YB + 1.62, ZB + .03, 0); put("szafa_grajaca", .16, YB, ZB + .36, 0, 1.0, (.8, .6, 1.4)); paper("z", ZB, 1, -3.55, YB + 1.75, .30, .45, "szczesciarz", .05, .03)
+    paper("z", ZB, 1, 5.55, YB + .62, 3.30, 1.65, "graffiti", 0, .042)
+    put("neon_kosci", .72, YB + 2.35, Z1, 180, .95); put("neon_podkowa", 4.02, YB + 2.25, Z1, 180, 1.0); put("neon_plomien", .92, YB + 2.22, ZB, 0, 1.0)
+    put("tablica_kredowa", -.92, YB + 1.62, ZB + .04, 0); put("szafa_grajaca", .16, YB, ZB + .36, 0, 1.0, (.8, .6, 1.4)); paper("z", ZB, 1, -3.55, YB + 1.75, .30, .45, "szczesciarz", .05, .045)
     put("piec", 7.98, YB, 3.62, 200, 1.0, (.7, .7, 2.0)); put("skrzynki", 7.95, YB, ZB + .30, 185, 1.0, (.9, .4, .5)); put("skrzynki", -3.30, YB, ZB + .34, 10, .95, (.9, .4, .5)); put("materac", 3.95, YB, ZB + .55, 15, .95, (.9, .7, .5))
     put("klatka_fantow", -3.32, YB, Z1 - .60, 180, .96); g.solid(-4.47, -2.17, Z1 - 1.18, Z1, YB + 2.0, YB, "Klatka")
     put("automat", 6.66, YB, Z1 - .42, 180, 1.0, (.85, .75, 1.9)); put("beczka_piwa", 6.75, YB, -3.88, 30, 1.0, (.42, .42, .8))

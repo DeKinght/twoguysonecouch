@@ -14,6 +14,8 @@ import os
 import random
 import sys
 
+import numpy as np
+
 import fittings as F
 from geo import Facade, V
 from missions import OUT, RES, door_ramp, leaf_base
@@ -157,10 +159,58 @@ def plaster(g, ax, c, side, a, y, w, h, seed, slot="@tynk_stary", d=.022):
         g.poly([P(a + u0 * q, y + v0 * q, d), P(a + u0, y + v0, 0), P(a + u1, y + v1, 0), P(a + u1 * q, y + v1 * q, d)], slot, N_ + (P(u0, v0, 0) - P(0, 0, 0)) * .5)
 
 
-# płaty tynku: (oś, gdzie ściana, strona, środek wzdłuż, wysokość nad podłogą, szerokość, wysokość)
-PLASTER = (("z", Z1, -1, 5.5, 2.35, 3.4, 1.9), ("z", Z1, -1, 1.6, .75, 2.6, 1.7), ("z", Z1, -1, -2.6, 2.2, 3.0, 2.2), ("z", Z1, -1, -7.0, 1.1, 2.8, 2.6),
-           ("z", ZB, 1, 7.0, 1.5, 2.6, 3.6), ("z", ZB, 1, 3.0, 2.6, 2.7, 1.4), ("z", ZB, 1, -1.2, 1.0, 2.9, 2.4), ("z", ZB, 1, -5.6, 2.4, 3.5, 1.7),
-           ("x", X0, 1, -2.0, 2.2, 2.8, 2.2), ("x", X0, 1, 2.2, .9, 2.4, 2.2), ("x", X1, -1, -3.0, 1.7, 1.6, 3.6), ("x", SX, -1, 1.9, .6, 1.7, 1.0))
+CHIPS = (("z", Z1, -1, 1.35, 1.05, .42, .30), ("z", Z1, -1, 4.0, .72, .55, .38), ("z", ZB, 1, 3.55, 1.02, .50, .34), ("z", ZB, 1, -3.1, .80, .60, .36), ("x", X0, 1, .6, 1.10, .60, .40), ("x", SX, -1, 1.9, .55, .70, .42), ("z", ZB, 1, -.1, .62, .34, .26))
+PILLARS = ((-4.30, ZB), (1.50, ZB), (1.50, Z1))       # słupy pod podciągami (przy tylnej ścianie w -4,30 stoi klatka z fantami)
+
+
+def ragged(L, seed, full=()):
+    """Jak nisko schodzi tynk od sufitu [m] co 4 cm: fale, poszarpany brzeg, więcej w rogach. full = [(od, do, ile)] - tu tynk ma zostać."""
+    r = np.random.default_rng(seed); n = int(L / .04) + 1; u = np.linspace(0, L, n); w = lambda f, k: k * np.sin(u * f + r.uniform(0, 6.3))
+    d = .62 + w(.9, .42) + w(1.9, .30) + w(3.7, .15) + w(8.3, .06) + w(17, .030) + w(41, .012)
+    for c in (0, L):
+        d += 1.9 * np.exp(-(np.abs(u - c) / .42) ** 1.6)
+    for a, b, k in full:
+        t = np.clip(np.minimum(u - a, b - u) / .45, 0, 1); d = np.maximum(d, (k + w(2.3, .10) + w(9, .035)) * t * t * (3 - 2 * t))
+    return u, np.clip(d, .05, CB - YB - .30)
+
+
+def old_plaster(g):
+    """Ściany piwnicy: tynk odpada od sufitu dwiema warstwami (gładka i szara obrzutka), pod nim cegła, na dole betonowy cokół."""
+    for i, (ax, c, a0, a1, side, full) in enumerate((("z", Z1, X0, X1, -1, ()), ("z", ZB, X0, X1, 1, ((X1 + 3.55, X1 + 7.45, 2.60),)), ("x", X0, ZB, Z1, 1, ()), ("x", X1, ZB, SZ0, -1, ()), ("x", SX, SZ0 + 2.6, SZ1, -1, ()))):
+        P = (lambda u, y, e: V(c + side * e, y, u)) if ax == "x" else (lambda u, y, e: V(u, y, c + side * e)); n = V(side, 0, 0) if ax == "x" else V(0, 0, side)
+        u, d = ragged(a1 - a0, 70 + i, full); extra = .055 + .040 * np.abs(np.sin(u * 5.1 + i)) + .020 * np.sin(u * 23 + i)
+        for depth, off, slot in ((d + extra, .012, "@tynk_spod"), (d, .034, "@tynk_stary")):
+            y = CB - depth
+            for k in range(len(u) - 1):
+                p, q = a0 + u[k], a0 + u[k + 1]
+                g.poly([P(p, y[k], off), P(q, y[k + 1], off), P(q, CB, off), P(p, CB, off)], slot, n)
+                g.poly([P(p, y[k], off), P(q, y[k + 1], off), P(q, y[k + 1] - .012, 0), P(p, y[k] - .012, 0)], slot, n * .6 + V(0, -.6, 0))
+    for i, (ax, c, side, a, v, w, h) in enumerate(CHIPS):
+        plaster(g, ax, c, side, a, YB + v, w, h, i + 3, d=.018)
+    con = "@beton_gladki"
+    B = lambda x0, x1, y0, y1, z0, z1, b: g.soft_hexa([[[V(x, y, z) for z in (z0, z1)] for y in (y0, y1)] for x in (x0, x1)], con, b=b)
+    for z0, z1 in ((ZB, ZB + .055), (Z1 - .055, Z1)):
+        B(X0, X1, YB, YB + .22, z0, z1, .016)
+    B(X0, X0 + .055, YB, YB + .22, ZB, Z1, .016); B(SX - .055, SX, YB, YB + .22, SZ0 + .4, Z1 - 1.2, .016)
+    for x, z in PILLARS:
+        z0, z1 = (z, z + .20) if z < 0 else (z - .20, z); B(x - .20, x + .20, YB, CB - .10, z0, z1, .030); e = .045
+        B(x - .20 - e, x + .20 + e, YB, YB + .30, *((z0, z1 + e) if z < 0 else (z0 - e, z1)), .020); B(x - .20 - e, x + .20 + e, CB - .24, CB - .02, *((z0, z1 + e) if z < 0 else (z0 - e, z1)), .024)
+        g.solid(x - .22, x + .22, z0, z1, CB, YB, "SlupPiwnicy")
+
+
+def loose_bricks(g):
+    """Kilkadziesiąt cegieł wystających z muru: dokładnie tam, gdzie są cegły na teksturze (8 w rzędzie, 20 rzędów na 2,1 m)."""
+    r = random.Random(17); W, H = 2.1 / 8, 2.1 / 20; done = 0
+    for ax, c, a0, a1, side, n in (("z", Z1, X0, X1, -1, 26), ("z", ZB, X0, X1, 1, 24), ("x", X0, ZB, Z1, 1, 12), ("x", SX, SZ0 + 2.8, SZ1, -1, 4)):
+        s = side if ax == "z" else -side              # w którą stronę rośnie u tekstury (Walk.poly)
+        for _ in range(n):
+            y1 = YB + (r.random() * 1.9 + .25); row = math.floor(-y1 / H - BRICK_V); y1 = -(row + BRICK_V) * H; u = r.uniform(a0 + .3, a1 - .3)
+            k = math.floor(s * u / W - BRICK_U - (BRICK_ODD if row % 2 else 0)); u0 = s * (k + BRICK_U + (BRICK_ODD if row % 2 else 0)) * W; p, q = sorted((u0, u0 + s * W)); d = r.uniform(.012, .030); m = .012
+            b = (*sorted((c, c + side * d)), y1 - H + m * .8, y1 - m * .8, p + m, q - m) if ax == "x" else (p + m, q - m, y1 - H + m * .8, y1 - m * .8, *sorted((c, c + side * d)))
+            g.soft_hexa([[[V(b[i], b[2 + j], b[4 + l]) for l in (0, 1)] for j in (0, 1)] for i in (0, 1)], "@cegla_luzna", b=.010); done += 1
+
+
+BRICK_U, BRICK_V, BRICK_ODD = 0.0, 0.0, .5            # gdzie na teksturze zaczyna się pierwsza cegła (w cegłach)
 
 
 def interior(g):
@@ -168,8 +218,7 @@ def interior(g):
     mah = M
     # piwnica
     g.room([(X0, ZB), (X1, ZB), (X1, Z1), (X0, Z1)], YB, CB, "@cegla", "@beton_gladki", "@beton_gladki", None, holes=[SHAFT + ("c",)])
-    for i, (ax, c, side, a, v, w, h) in enumerate(PLASTER):
-        plaster(g, ax, c, side, a, YB + v, w, h, i + 3)
+    old_plaster(g); loose_bricks(g)
     g.solid(X0 - .4, X1 + .4, ZB - .4, Z1 + .4, YB, YB - .4, "Fundament")
     for x0, x1, z0, z1 in ((X0 - .4, X0, ZB - .4, Z1 + .4), (X1, X1 + .4, ZB - .4, Z1 + .4), (X0, X1, ZB - .4, ZB), (X0, X1, Z1, Z1 + .4)):
         g.solid(x0, x1, z0, z1, 0, YB - .4, "MurPiwnicy")
@@ -327,7 +376,7 @@ def bones(g):
         for x in (-5.45, -AX - .12, AX + .12, 5.85) if y == Y0 else (-4.20, 3.85):
             g.box(x - .16, x + .16, y, c - .12, Z1 - .07, Z1, mah); g.box(x - .20, x + .20, c - .42, c - .30, Z1 - .11, Z1, gold)
     # piwnica: betonowe podciągi, wysoko (Czwarte bez windy ma 3 m)
-    for x in (-4.30, 1.20):
+    for x in (-4.30, 1.50):
         g.soft_hexa([[[V(a, b, e) for e in (ZB, Z1)] for b in (CB - .12, CB)] for a in (x - .17, x + .17)], "@beton_gladki", b=.03)
 
 

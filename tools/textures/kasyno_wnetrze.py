@@ -85,11 +85,13 @@ def _malowane(name):
 
 
 def cegla():
-    L = _malowane("sciana_cegla"); L = L / np.percentile(L, 90)
-    brick = np.clip((I.smooth(L, 1.2) - .80) / .07, 0, 1); tone = I.noise(52, 20, seed=631)
-    c = I.mix(I.rgb(np.ones((N, N)), (.50, .27, .21)), I.rgb(np.ones((N, N)), (.66, .38, .28)), np.clip((tone - .3) * 2.2, 0, 1))
-    c = I.mix(I.rgb(np.ones((N, N)), (.56, .50, .45)), c, brick)
-    return np.clip(c * L[..., None] ** 1.1, 0, 1), L * .5
+    """Stara cegła w piwnicy: przygaszona, każda cegła odrobinę inna, miękkie jasne spoiny i ślady wilgoci."""
+    L = _malowane("sciana_cegla"); L = L / np.percentile(L, 90); soft = 1 - (1 - np.clip(L, 0, 1.05)) * .72
+    brick = np.clip((I.smooth(L, 1.2) - .80) / .07, 0, 1); tone = I.noise(46, 13, seed=631); warm = I.noise(60, 16, seed=632)
+    c = I.mix(I.rgb(np.ones((N, N)), (.405, .265, .225)), I.rgb(np.ones((N, N)), (.545, .375, .310)), np.clip((tone - .28) * 2.2, 0, 1))
+    c = I.mix(c, I.rgb(np.ones((N, N)), (.475, .390, .345)), np.clip((warm - .62) * 5, 0, 1) * .7)
+    c = I.mix(I.rgb(np.ones((N, N)), (.535, .490, .445)), c, brick)
+    return np.clip(c * soft[..., None] * (.95 + .10 * I.fbm(200, 633))[..., None], 0, 1), L * .5
 
 
 def drewno_gladkie():

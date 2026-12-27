@@ -569,6 +569,7 @@ MATS |= {
     "sciana_zielen": ("tynk_gladki", (.60, .68, .56), None, 0), "sufit": ("tynk_gladki", (.97, .96, .94), None, 0),
     "elewacja_roz": ("tynk_zewn", (.95, .72, .70), None, 0), "elewacja_granat": ("tynk_zewn", (.36, .48, .62), None, 0),
     "mahon_kasyno": ("drewno_gladkie", (.42, .235, .150), .68, 0), "mahon_belka": ("drewno_poziom", (.42, .235, .150), .68, 0), "mahon_plycina": ("drewno_gladkie", (.52, .305, .195), .68, 0), "zloto_kasyno": ("farba", (.86, .62, .29), .5, 0), "sufit_kasyno": ("tynk_gladki", (.90, .80, .63), None, 0),
+    "tynk_spod": ("tynk_stary", (.66, .62, .58), None, 0), "cegla_luzna": ("tynk_gladki", (.50, .335, .275), .95, 0),
     "kas_rura": ("farba", (.52, .30, .20), .6, 0), "kas_cynk": ("farba", (.58, .60, .60), .55, 0),
     "elewacja_bordo": ("tynk_zewn", (.62, .23, .23), None, 0), "elewacja_zloto": ("tynk_zewn", (.95, .70, .34), None, 0),
     "elewacja_biala": ("tynk_zewn", (.97, .96, .93), None, 0), "elewacja_krem": ("tynk_zewn", (.90, .82, .66), None, 0),
