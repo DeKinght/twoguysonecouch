@@ -220,7 +220,7 @@ func _hands() -> void:
 	var far: float = 0.0
 	for i in 240:
 		await get_tree().process_frame
-		if i > 60 and ped._cane._step >= 1.0:
+		if i > 60 and ped._cane._step >= 1.0 and ped._cane._w >= 1.0:   # przy geście laska na chwilę opiera się o biodro
 			var tip: Vector3 = ped._cane.global_transform * Vector3(0, -ped._cane.length, -0.062)
 			low = minf(low, absf(tip.y - ped.global_position.y))
 			far = maxf(far, ped._cane.global_position.distance_to(ped.grip(0).origin))

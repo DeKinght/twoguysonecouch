@@ -472,7 +472,11 @@ func _server_cage(delta: float) -> void:
 			return
 		if gap < 5.0:
 			away.y = 0.0
-			_run_dir = _run_dir.slerp(away.normalized(), minf(delta * 5.0, 1.0)) if _run_dir.dot(away) > -0.98 * gap else away.normalized().rotated(Vector3.UP, 0.3)
+			var off: float = _run_dir.dot(away) / maxf(gap, 0.01)
+			if off < -0.98:
+				_run_dir = away.normalized().rotated(Vector3.UP, 0.3)
+			elif off < 0.99999:
+				_run_dir = _run_dir.slerp(away.normalized(), minf(delta * 5.0, 1.0))
 	if _run_time > RUN_HOME:
 		_set_runner(false)
 		_calm = 3.0

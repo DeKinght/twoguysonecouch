@@ -155,7 +155,11 @@ func advance(delta: float) -> void:
 	_acc = _acc.lerp((_vel - before) / delta, 1.0 - exp(-7.0 * delta))
 	var speed: float = _vel.length()
 	if speed > 0.25:
-		_dir = _dir.slerp(_vel / speed, minf(1.0, delta * 14.0)).normalized() if _dir.dot(_vel) > -0.9 * speed else _vel / speed
+		var along: float = _dir.dot(_vel) / speed
+		if along > -0.9 and along < 0.99999:
+			_dir = _dir.slerp(_vel / speed, minf(1.0, delta * 14.0)).normalized()
+		else:
+			_dir = _vel / speed   # (prawie) ten sam kierunek: slerp gubi oś obrotu i sypie błędami silnika
 	_run = smoothstep(2.1, 4.0, speed) * (1.0 - 0.8 * crouch) * (0.35 if holding else 1.0)
 	_turn(delta, speed)
 	_flight(delta)
