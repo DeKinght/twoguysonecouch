@@ -79,7 +79,7 @@ func set_lock(text: String) -> void:
 	_tile.modulate = Color.WHITE if text == "" else Color(0.42, 0.4, 0.48)
 	if text != "" and _padlock == null:
 		_padlock = TextureRect.new()
-		_padlock.texture = load("res://assets/ui/workshop/icon_lock.png")
+		_padlock.texture = RenderBox.texture("klodka")
 		_padlock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_padlock.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		_padlock.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
