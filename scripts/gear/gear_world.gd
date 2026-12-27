@@ -990,7 +990,7 @@ func _use_hak(who: Player, a: Dictionary) -> bool:
 		return false
 	var from: Vector3 = a["from"]
 	var to: Vector3 = from + (a["dir"] as Vector3).normalized() * GearCatalog.HOOK_REACH
-	var q := PhysicsRayQueryParameters3D.create(from, to, 1 | 4 | Player.PLAYERS_LAYER | Ragdoll.RAGDOLL_LAYER)
+	var q := PhysicsRayQueryParameters3D.create(from, to, 1 | 4 | Door.OPEN_LAYER | Player.PLAYERS_LAYER | Ragdoll.RAGDOLL_LAYER)
 	q.exclude = [who.get_rid()]
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
 	var it: Grabbable = hit.get("collider") as Grabbable
@@ -1179,7 +1179,7 @@ func _fly_balls(delta: float) -> void:
 		var vel: Vector3 = b["vel"]
 		vel.y -= 6.5 * delta
 		var from: Vector3 = node.global_position
-		var q := PhysicsRayQueryParameters3D.create(from, from + vel * delta, 1 | 4 | Player.PLAYERS_LAYER | Pedestrian.LAYER | Pedestrian.CLIENT_LAYER)
+		var q := PhysicsRayQueryParameters3D.create(from, from + vel * delta, 1 | 4 | Door.OPEN_LAYER | Player.PLAYERS_LAYER | Pedestrian.LAYER | Pedestrian.CLIENT_LAYER)
 		var shooter: Player = Net.get_player(b["by"])
 		if shooter != null:
 			q.exclude = [shooter.get_rid()]
@@ -1362,7 +1362,7 @@ func _nod() -> void:
 					_nodding.append(ped.model)
 		for peer: int in Net.players:
 			var p := Net.players[peer] as Player
-			if not p.is_down() and p.vehicle == null and p.get_model() != null and p.global_position.distance_to(s[0]) < 7.0:
+			if not p.is_down() and p.vehicle == null and p.minigame == null and p.get_model() != null and p.global_position.distance_to(s[0]) < 7.0:
 				p.get_model().rotation.z = beat
 				_nodding.append(p.get_model())
 		if multiplayer.is_server() and not _tape_liked:
