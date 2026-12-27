@@ -576,7 +576,7 @@ func _pick_spot(from: float = -INF) -> Array:
 		var s: float = i * 2.0 + 3.0
 		if s < from:
 			continue
-		var p: Vector3 = _traffic.gen.on_ground(_gate + _along * s)
+		var p: Vector3 = _traffic.gen.on_ground((_gate + _along * s) * Vector3(1, 0, 1))  # bez tego wzgórze liczyło się dwa razy
 		var m: Vector2i = _module_at(p)
 		if not _straight(m) or not _clear(p):
 			continue

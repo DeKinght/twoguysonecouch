@@ -45,6 +45,8 @@ func _ready() -> void:
 
 
 func _wear() -> void:
+	if not is_inside_tree():
+		return  # kolega dołącza, a host właśnie wychodzi z menu
 	_model.set_outfit(WorkerLook.outfit(Net.look_of(peer_id)))
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	await get_tree().create_timer(0.3).timeout  # aż animacja i materiały będą gotowe
