@@ -304,6 +304,7 @@ Firma ma 10 rang i awansuje za renomę ze zleceń, opinii i zakładów. Ranga ot
 - **Wyczyny** (`scripts/core/deed_catalog.gd`): 12 oklein busa za głupoty. **Kronika** (`ui/computer/chronicle_app.gd`): rangi, adresy, pieczątki i wyczyny.
 - **Półka pamiątek** w biurze (`scripts/levels/trophy_shelf.gd`): figurka za pierwsze 5★ w budynku. Nowy budynek = wiersz w `TROPHIES`.
 - Do testów: F4, przycisk „+1 ranga”. Testy: `progress_check`, `progress_net_check -- host|join <port>`, zdjęcia: `progress_view -- <katalog>`.
+- Zapis firmy i ustawień (`SafeConfig`): najpierw obok (`.tmp`), potem podmiana, poprzedni zostaje jako `.bak` - urwany zapis nie kasuje firmy. Test: `save_check`.
 
 ## Giełda zleceń (`scripts/jobs/job_board.gd`, `ui/computer/jobs_app.gd`)
 Zasady opisuje [PLAN_ZLECEN.md](PLAN_ZLECEN.md). Rano host losuje 6 ofert na cały dzień (2 łatwe, 2 średnie, trudna, VIP; w rangach 1 i 2 mniej), zrobić można 3.
