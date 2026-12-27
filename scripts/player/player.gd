@@ -2541,6 +2541,19 @@ func _chase_free_fraction(from: Vector3, to: Vector3) -> float:
 func unstuck() -> void:
 	if not is_local:
 		return
+	_drop_everything()
+	_respawn()
+
+
+## Prosto na wolne miejsce `at` (np. z komisariatu do Siedziby), cokolwiek gracz teraz robi - także leżąc.
+func send_to(at: Vector3) -> void:
+	if not is_local:
+		return
+	_drop_everything()
+	_respawn(at)
+
+
+func _drop_everything() -> void:
 	if vehicle != null:
 		vehicle.request_exit()
 		_ejected = 180
@@ -2551,7 +2564,6 @@ func unstuck() -> void:
 	gear.shed_couch()
 	grabber.release()
 	_down_timer = 0.0
-	_respawn()
 
 
 ## Punkt startowy, a gdy ktoś na nim zaparkował albo postawił kanapę: następny wolny albo miejsce tuż obok (inaczej gracz utknie w środku).
@@ -2580,7 +2592,7 @@ func _free_spot(first: Vector3, points: Node) -> Vector3:
 	return first
 
 
-func _respawn() -> void:
+func _respawn(at: Vector3 = Vector3.INF) -> void:
 	velocity = Vector3.ZERO
 	_down_timer = 0.0
 	if _ragdoll() != null:
@@ -2594,6 +2606,8 @@ func _respawn() -> void:
 	if points != null and points.get_child_count() > 0:
 		var index: int = maxi(0, Net.ready_peers.find(get_multiplayer_authority()))
 		target = (points.get_child(index % points.get_child_count()) as Node3D).global_position
+	if at != Vector3.INF:
+		target = at
 	global_position = _free_spot(target, points) + Vector3.UP * 0.1
 	_last_step_pos = global_position
 	net_position = global_position
