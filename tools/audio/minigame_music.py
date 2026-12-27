@@ -457,10 +457,44 @@ def pitch():
     save("gwizdek", room(seq(blow(.16), blow(.62), gap=.07), .18, .3), .45)
 
 
+def playground():
+    """Plac zabaw: kaczka, sprężyna, skrzypiąca huśtawka, tyłek na zjeżdżalni."""
+    r = np.random.default_rng(77)
+    n = lambda d: r.normal(size=int(d * SR))
+
+    def quack(d, f0, f1, rasp=34):
+        f = np.interp(t(d), [0, d * .2, d], [f0 * .8, f0, f1])
+        saw = sum(np.sin(2 * np.pi * k * np.cumsum(f) / SR) / k ** .55 for k in range(1, 16))
+        saw = saw * (1 + .7 * np.sign(np.sin(2 * np.pi * rasp * t(d))))
+        y = hp(lp(saw, 2100), 800) + hp(lp(saw, 1250), 950) * 1.6 + hp(lp(n(d), 3000), 1200) * .12      # nos i dziób
+        return y * env(d, (0, 0), (.012, 1), (d * .55, .85), (d, 0))
+    save("kwak_1", room(quack(.17, 300, 225), .1, .15), .6)
+    save("kwak_2", room(quack(.14, 345, 270), .1, .15), .6)
+    save("kwak_3", room(seq(quack(.12, 310, 260), quack(.2, 290, 205), gap=.04), .1, .15), .6)
+    save("kwak_dlugi", room(quack(.95, 420, 130, 21), .14, .25), .75)
+    d = .5
+    save("sprezyna", tone(190 + 90 * np.sin(2 * np.pi * 17 * t(d)) * np.exp(-t(d) * 5) + 60 * t(d), d, 6, "tri") + tone(760, d, 15) * .15, .45)
+    for i, (a, b) in enumerate(((610, 840), (800, 560))):                                                # zawias: w przód i w tył
+        d = .42
+        f = np.interp(t(d), [0, d * .6, d], [a, b, b * .93])
+        y = sum(np.sin(2 * np.pi * k * np.cumsum(f) / SR) / k for k in (1, 2.02, 3.1)) * (.55 + .45 * np.sin(2 * np.pi * 47 * t(d)))
+        save(f"skrzyp_{i + 1}", y * env(d, (0, 0), (.07, 1), (.26, .7), (d, 0)), .16)
+    d = .34
+    f = np.interp(t(d), [0, d], [170, 300])
+    rub = sum(np.sin(2 * np.pi * k * np.cumsum(f) / SR) / k ** .8 for k in range(1, 9)) * (.5 + .5 * np.sign(np.sin(2 * np.pi * 61 * t(d))))
+    save("tylek", (lp(rub, 1900) + hp(lp(n(d), 2600), 500) * .4) * env(d, (0, 0), (.03, 1), (d - .08, .8), (d, 0)), .4)
+    d = .8
+    save("ziuu", tone(np.interp(t(d), [0, d * .3, d], [420, 980, 260]), d, .8, "tri") * env(d, (0, 0), (.05, 1), (d, 0)) + hp(lp(n(d), 4200), 700) * env(d, (0, 0), (.25, .5), (d, 0)) * .5, .35)
+    d = .3
+    save("odepchniecie", hp(lp(n(d), 2300), 300) * env(d, (0, 0), (.03, 1), (d, 0)) * .8 + tone(120, d, 20) * .5, .35)
+
+
 if __name__ == "__main__":
-    what = sys.argv[1:] or ["efekty", "piosenki", "boisko"]
+    what = sys.argv[1:] or ["efekty", "piosenki", "boisko", "plac"]
     if "boisko" in what:
         pitch()
+    if "plac" in what:
+        playground()
     if "efekty" in what:
         effects()
     if "piosenki" in what:

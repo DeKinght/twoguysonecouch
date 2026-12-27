@@ -271,6 +271,10 @@ E przy grze zajmuje miejsce, E znowu kończy. Przewrócenie też kończy. Rekord
 - **Siłowanie na rękę** (`arm_game.gd`, szpula w szatni, zawsze dwóch), **Couch Tower** (`arcade_game.gd`, automat w garażu),
   **siłomierz** (`strength_game.gd`, garaż), **konkurs 60 sekund** przy koszu (`hoop_contest.gd`, czerwony guzik).
   Punkty daje tylko piłka (`Grabbable.roller`), obręcz ma swoją bryłę (`GarageRoom._rim`). Gitara grajka i pasek: `BandGame._held`, `_strap`.
+- **Plac zabaw** (`scripts/minigames/plac/`, w parkach i na skwerach; stawia go `CityDecor.put`): huśtawka (W w przód, S w tył, SPACJA = skok na
+  odległość, druga SPACJA tuż przed ziemią = telemark, za mocno = obrót przez drążek), karuzela (A i D na zmianę, SPACJA trzyma chwyt, potem kręci się
+  w głowie: `Player.woozy`), rodeo na kaczce (WSAD, strony jak na ekranie), zjeżdżalnia (A i D, gdy postać się zaklinuje). E przy zajętej = popchnij kumpla.
+  Wspólne w `PlayToy`: siedzenie dokładnie na zabawce u wszystkich, lot i lądowanie. Sprawdzian: `playground_check.tscn [-- host|join <port>]`.
 - Nowa gra: podklasa `MiniGame` (miejsca, kamera, poza postaci, sieć są w bazie), HUD z `ui/mini_hud.gd`, wpis w `GAMES` w
   `staff_room.gd` albo `garage_room.gd`. Modele: `tools/furniture/minigry.py`, obrazki: `tools/textures/minigry.py`.
 - Sprawdzian: `godot --headless --path . res://tools/preview/minigames_check.tscn [-- host|join <port>]`.

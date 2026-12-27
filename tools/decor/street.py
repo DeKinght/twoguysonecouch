@@ -580,10 +580,15 @@ def hustawka(n):
             g.rod((x, 0, z), (x, 2.25, 0), .045, "red", 7)
         g.bar((x, .8, -.48), (x, .8, .48), .05, "red")
     g.rod((-1.7, 2.25, 0), (1.7, 2.25, 0), .05, "yellow", 7)
-    for x, a in ((-.75, .12), (.75, -.35)):
-        for s in (-.22, .22):
-            g.bar((x + s, 2.22, 0), (x + s, .5, a), .015, "metal_light")
-        g.bx(x, .46, a, .5, .04, .2, "rubber")
+    return g
+
+
+def hustawka_lawka(n):
+    """Ławka na łańcuchach: zero w osi drążka, wisi w dół (rusza nią SwingToy)."""
+    g = Decor(n)
+    for s in (-.22, .22):
+        g.bar((s, -.03, 0), (s, -1.75, 0), .015, "metal_light")
+    g.bx(0, -1.79, 0, .5, .04, .2, "rubber")
     return g
 
 
@@ -735,7 +740,7 @@ MODELS = [
     ("automat", automat, S, 120, "Automat z napojami"), ("wozek_hotdog", hotdog, S, 80, "Wózek z hot dogami"),
     ("kontener_smieci", kontener_smieci, S, 130, "Śmietnik"), ("recykling", recykling, H),
     ("pacholek_drogowy", pacholek_drogowy, S, 4, "Pachołek"), ("barierka", barierka, S, 15, "Zapora drogowa"), ("bariera_betonowa", betonowa, H),
-    ("pomnik", pomnik, H), ("fontanna", fontanna, H), ("hustawka", hustawka, H), ("zjezdzalnia", zjezdzalnia, H), ("bujak", bujak, S, 25, "Bujak"),
+    ("pomnik", pomnik, H), ("fontanna", fontanna, H), ("hustawka", hustawka, "flat"), ("hustawka_lawka", hustawka_lawka, "flat"), ("zjezdzalnia", zjezdzalnia, "flat"), ("bujak", bujak, S, 25, "Bujak"),
     ("karuzela", karuzela, S, 90, "Karuzela"), ("stol_piknikowy", piknik, S, 50, "Stół piknikowy"), ("rabata", rabata, "flat"), ("oczko_wodne", oczko, "flat"),
     ("piaskownica", piaskownica, S, 60, "Piaskownica"),
 ]

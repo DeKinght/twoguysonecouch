@@ -374,6 +374,12 @@ func _anim_transform(i: int, st: Dictionary) -> Transform3D:
 	return Transform3D(Basis(axis, cur) * base.basis, base.origin)
 
 
+## Stojąca rzecz ustawiona inaczej niż zwykle (zabawki z placu zabaw); t - w jej własnym układzie.
+func pose(i: int, t: Transform3D) -> void:
+	if i >= 0 and i < _slot.size() and not _knocked.has(i):
+		_set_instance(i, _xf[i] * t)
+
+
 func _set_instance(i: int, t: Transform3D) -> void:
 	var list: Array = _mms[_slot[i][0]]
 	var parts: Array = types[_type[i]]["parts"]

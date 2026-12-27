@@ -762,6 +762,7 @@ func _apply_horizontal_motion(desired: Vector3, delta: float) -> void:
 
 
 func _read_input() -> void:
+	woozy = maxf(woozy - get_physics_process_delta_time(), 0.0)
 	if _down_timer > 0.0 or Settings.input_blocked():
 		_move_input = Vector2.ZERO
 		_jump_pressed = false
@@ -770,6 +771,8 @@ func _read_input() -> void:
 		_fly_way = 0.0
 		return
 	_move_input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if woozy > 0.0:
+		_move_input = _move_input.rotated(_woozy_sway(0.95))
 	_jump_pressed = Input.is_action_just_pressed("jump")
 	_sprint_held = Input.is_action_pressed("sprint")
 	_crouch_held = Input.is_action_pressed("crouch")
@@ -781,6 +784,15 @@ func _read_input() -> void:
 		_jump_pressed = false
 		_sprint_held = false
 		_crouch_held = true
+
+
+## Zawroty głowy (karuzela): kamera się kołysze, a nogi idą nie tam, gdzie trzeba. Mija po `woozy` sekundach.
+var woozy: float = 0.0
+
+
+func _woozy_sway(amount: float) -> float:
+	var t: float = Time.get_ticks_msec() / 1000.0
+	return amount * smoothstep(0.0, 3.0, woozy) * (sin(t * 2.3) * 0.7 + sin(t * 3.7) * 0.3) if woozy > 0.0 else 0.0
 
 
 func set_cuffed(on: bool) -> void:
@@ -838,7 +850,7 @@ func _apply_height(height: float) -> void:
 	# Udawane przewrócenie (przechył kamery i modelu) tylko gdy nie ma ragdolla.
 	var fake: float = 0.0 if _ragdoll() != null else _down_blend
 	head.position.y = lerpf(height - eye_offset, 0.35, fake)
-	head.rotation.z = fake * 1.2 + _stumble_roll()
+	head.rotation.z = fake * 1.2 + _stumble_roll() + _woozy_sway(0.17)
 	if _model != null:
 		_model.rotation.z = fake * PI * 0.5
 		_model.position.y = fake * 0.3
