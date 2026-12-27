@@ -58,13 +58,14 @@ const COINS_REST: float = 40.0
 const WHATS: Array[String] = ["wait", "talk", "compliment", "insult", "sorry", "coins", "scare"]
 ## Kwestie rzucane graczowi w twarz - czasem ze zwrotem (ClientLines.voice: "mordeczko", "złociutki"...).
 const TO_FACE: Array[String] = ["hello", "bump1", "bump2", "rant", "rant2", "run", "honk", "near_van", "hit_van",
-		"talk_angry", "insult", "sorry_no", "coins_no"]
+		"talk_angry", "hit_light", "insult", "sorry_no", "coins_no"]
 
 class Mind:
 	var temper: String = "spokojny"
 	var anger: float = 0.0
 	var peer: int = 0            ## z kim gada / na kogo jest zły (0 - nikt konkretny)
 	var cause: String = ""       ## co go przewróciło (do reakcji po wstaniu)
+	var item: String = ""        ## czym dostał
 	var mode: int = NONE
 	var t: float = 0.0           ## jak długo w tym trybie
 	var queue: Array = []        ## następne kwestie: [tekst, ton, gest]
@@ -358,7 +359,7 @@ func on_bump(ped: Pedestrian, peer: int) -> bool:
 
 ## Przechodzień właśnie pada (PedestrianManager.knock). `cause`: gracz / van / auto / rzecz / inne / bójka,
 ## `peer` - kto to zrobił (0 - nikt z ekipy).
-func on_knock(ped: Pedestrian, cause: String, peer: int) -> void:
+func on_knock(ped: Pedestrian, cause: String, peer: int, item: String = "") -> void:
 	if ped.persistent or not ped.is_standing():
 		return
 	var m: Mind = mind(ped)
@@ -366,13 +367,40 @@ func on_knock(ped: Pedestrian, cause: String, peer: int) -> void:
 		_begin(ped, m, NONE, 0)
 	ped.busy = false
 	m.cause = cause
+	m.item = item
 	m.peer = peer
 	m.groan_t = 0.0
-	m.anger = minf(m.anger + {"gracz": 1.5, "van": 1.6, "auto": 0.5, "rzecz": 1.0, "inne": 0.6}.get(cause, 0.4), 5.0)
+	m.anger = minf(m.anger + {"gracz": 1.5, "rzut": 1.7, "van": 1.6, "auto": 0.5, "rzecz": 1.0, "inne": 0.6}.get(cause, 0.4), 5.0)
 	_gesture(ped, "")
 	m.gest_t = 0.0
-	if cause in ["gracz", "van"] and peer != 0:
+	if cause in ["gracz", "van", "rzut"] and peer != 0:
 		_witnesses(ped, peer)
+
+
+## Dostał czymś i stoi dalej (PedestrianManager.flinch). Po kilku razach rusza oddać.
+func on_hit(ped: Pedestrian, cause: String, peer: int, head: bool, item: String) -> void:
+	_send("_rpc_sfx", [ped.id, "hurt"])
+	if ped.persistent or _is_thief(ped):
+		return      # klient zlecenia: JobClient widzi pchnięcie; złodziej nie ma czasu na gadki
+	var m: Mind = mind(ped)
+	m.anger = minf(m.anger + 0.9, 5.0)
+	if m.mode == CHASE or m.mode == FLEE:
+		return
+	if m.temper == "tchorz" and peer != 0:
+		var pl: Player = _player(peer)
+		m.peer = peer
+		_flee(ped, m, pl.global_position if pl != null else ped.global_position - ped.facing())
+		return
+	if peer != 0 and m.anger >= 2.5 and m.temper != "spokojny" and m.temper != "wesoly":
+		_react(ped, m, peer)
+		return
+	_begin(ped, m, SPEAK, peer)
+	if peer == 0:
+		m.at = ped.global_position + ped.facing()
+	_say(ped, m, "hit_light" if cause == "rzut" else "hit_item", "happy" if m.temper == "wesoly" and m.anger < 2.0 else "angry",
+			"ouch_head" if head else "ouch", item)
+	if peer != 0 and m.temper == "nerwus":
+		_queue(ped, m, "rant", "angry", "fist")
 
 
 ## Dwóch najbliższych widzi, co się stało: krzyczą, dzwonią na policję, śmieją się albo uciekają.
@@ -418,6 +446,10 @@ func on_getup(ped: Pedestrian) -> void:
 			if pl != null:
 				_react(ped, m, m.peer)
 				return
+		"rzut":
+			if pl != null:
+				_react(ped, m, m.peer, "hit_light")
+				return
 		"van":
 			if pl != null and pl.vehicle == null and m.anger > 2.5:
 				_react(ped, m, m.peer)
@@ -425,7 +457,7 @@ func on_getup(ped: Pedestrian) -> void:
 			if m.temper == "tchorz":
 				_flee(ped, m, ped.global_position - ped.facing())
 				return
-	var key: String = {"gracz": "rant", "van": "hit_van", "auto": "hit_car", "rzecz": "hit_item", "bójka": "fight"}.get(cause, "hit_other")
+	var key: String = {"gracz": "rant", "van": "hit_van", "auto": "hit_car", "rzecz": "hit_item", "rzut": "hit_item", "bójka": "fight"}.get(cause, "hit_other")
 	var peer: int = m.peer if pl != null else 0
 	_begin(ped, m, SPEAK, peer)
 	m.at = ped.global_position + ped.facing()
@@ -433,7 +465,8 @@ func on_getup(ped: Pedestrian) -> void:
 
 
 ## Ma dość: co robi, zależy od charakteru i od tego, ile już zebrał.
-func _react(ped: Pedestrian, m: Mind, peer: int) -> void:
+## `open` - od jakiej kwestii zaczyna, zamiast zwykłego nawrzucania.
+func _react(ped: Pedestrian, m: Mind, peer: int, open: String = "") -> void:
 	var pl: Player = _player(peer)
 	var how: String = "krzyk"
 	match m.temper:
@@ -459,14 +492,15 @@ func _react(ped: Pedestrian, m: Mind, peer: int) -> void:
 			_say(ped, m, "chase", "angry", "fist")
 		"telefon":
 			_begin(ped, m, SPEAK, peer)
-			_queue(ped, m, "rant2", "angry")
+			_queue(ped, m, "rant2" if open == "" else open, "angry", "", m.item)
 			_queue(ped, m, "phone", "normal", "phone")
 		"żart":
 			_begin(ped, m, SPEAK, peer)
 			_queue(ped, m, "joke", "happy", "agree")
 		_:
 			_begin(ped, m, SPEAK, peer)
-			_queue(ped, m, "rant" if m.anger < 2.4 else "rant2", "angry", ["stomp", "angry", "fist"][_rng.randi_range(0, 2)])
+			_queue(ped, m, open if open != "" else ("rant" if m.anger < 2.4 else "rant2"), "angry",
+					["stomp", "angry", "fist"][_rng.randi_range(0, 2)], m.item)
 			_queue(ped, m, "rant_end", "angry", "hip")
 
 

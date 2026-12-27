@@ -148,7 +148,7 @@ const GESTURE_CLIPS: Dictionary = {
 	"listen": "Listening_Gesture",
 }
 ## Gesty-ciosy (PedSocial): szybkie, odgrywane od początku.
-const STRIKES: Array[String] = ["shove", "swat"]
+const STRIKES: Array[String] = ["shove", "swat", "ouch", "ouch_head"]
 static var _gesture_clips: Dictionary = {}  ## klip -> true (wartości GESTURE_CLIPS)
 const RUN_SPEED: float = 2.5
 ## Wstawanie: [klip, od której sekundy (jeszcze leży), do której (już stoi), tempo].
@@ -259,6 +259,8 @@ var load_rids: Array[RID] = []
 var boards: Array[RID] = []
 ## Kto go ostatnio przewrócił (id gracza, 0 = nikt z ekipy).
 var hit_by: int = 0
+var _tilt := Vector2.ZERO            ## przechył po oberwaniu (x: przód-tył, y: na bok) [rad]
+var _sway_v := Vector2.ZERO
 ## Stojąc, obraca się przodem do tego punktu (face_on) - klient patrzy na graczy.
 var face_target: Vector3 = Vector3.ZERO
 var face_on: bool = false
@@ -291,9 +293,7 @@ var _walk_clip: String = ""
 var _walk_speed: float = 1.0
 ## Laska (babcia): w prawej dłoni, przy chodzie i staniu pionowo w dół; po przewróceniu wypada
 ## (osobne ciało, kosmetyczne u każdego) i wraca do ręki po wstaniu.
-var _cane: Node3D
-var _cane_drop: RigidBody3D
-var _cane_hand: int = -1
+var _cane: WalkingCane               ## laska babci
 ## Teczka (Janusz) - układa się sama, tu tylko dostaje znać, co się dzieje.
 var _case: Briefcase
 ## Telefon influ - też układa się sam.
@@ -342,13 +342,16 @@ func _ready() -> void:
 		_carry_arms()
 		_gesture_arms()
 		_tool_arms()
-		_place_cane()
+		if _cane != null:
+			_cane.pose(get_process_delta_time())
 		if _case != null:
 			_case.pose(get_process_delta_time())
+		if _phone == null and _clip == SelfiePhone.CALL:
+			_phone = SelfiePhone.attach(self)      # dzwoni, więc ma z czego
 		if _phone != null:
 			_phone.pose(get_process_delta_time()))
 	if _v.get("cane", false):
-		_make_cane()
+		_cane = WalkingCane.attach(self)
 	if _v.get("briefcase", false):
 		_case = Briefcase.attach(self)
 	if _v.get("phone", false):
@@ -518,6 +521,24 @@ func _play(clip: String, blend: float = 0.25) -> void:
 	anim.play(clip, blend)
 
 
+## Dostał czymś (u wszystkich): całe ciało odchyla się od uderzenia i chwilę się buja.
+func flinch(dir: Vector3, power: float) -> void:
+	var local: Vector3 = global_basis.orthonormalized().inverse() * dir
+	_sway_v += Vector2(local.z, -local.x) * lerpf(2.6, 5.2, power)
+
+
+func _sway(st: int, delta: float) -> void:
+	if _tilt == Vector2.ZERO and _sway_v == Vector2.ZERO:
+		return
+	var dt: float = minf(delta, 0.05)
+	_sway_v += (_tilt * -95.0 - _sway_v * 6.5) * dt
+	_tilt = (_tilt + _sway_v * dt).limit_length(0.5)
+	if st == DOWN or st == UP or (_tilt.length() < 0.003 and _sway_v.length() < 0.03):
+		_tilt = Vector2.ZERO
+		_sway_v = Vector2.ZERO
+	model.rotation = Vector3(_tilt.x, model.rotation.y, _tilt.y)
+
+
 ## Animacja chodu / biegu / stania z prędkości.
 ## Klient zlecenia zatrzymuje przedmioty tylko wtedy, gdy stoi (stoi na drodze) - idąc, nie
 ## zderza się z nimi (inaczej kopałby kartony po pokojach i je obijał). Nie twardnieje, stojąc
@@ -534,6 +555,7 @@ func _update_client_solid() -> void:
 
 
 func _update_anim(speed: float, st: int, delta: float) -> void:
+	_sway(st, delta)
 	# Odchylanie rąk na zewnątrz (fix_pose) jest pod chód - gesty z animacji mają ręce
 	# już ułożone pod tę sylwetkę (telefon przy uchu, ręka na biodrze).
 	if _gesture_clips.is_empty():
@@ -778,12 +800,40 @@ func _tool_arms() -> void:
 		_rotate_global(skeleton, hand, Basis(turn))
 
 
+## Środek zamkniętej pięści względem nadgarstka, w osiach uchwytu (prawa; lewa ma odbite X).
+const GRIP_AT := Vector3(-0.012, -0.105, -0.015)
+
+
+## Obraca samą dłoń tak, żeby osie jej uchwytu (grip) były `axes` w świecie, z wagą `w`.
+func turn_hand(i: int, axes: Basis, w: float) -> void:
+	var hand: int = skeleton.find_bone("mixamorig_%sHand" % ["Right", "Left"][i])
+	var now: Basis = skeleton.get_bone_global_pose(hand).basis.orthonormalized()
+	var want: Basis = skeleton.global_transform.basis.orthonormalized().inverse() * axes * Basis(Vector3.UP, PI) \
+			* skeleton.get_bone_global_rest(hand).basis.orthonormalized()
+	_rotate_global(skeleton, hand, Basis(Quaternion.IDENTITY.slerp((want * now.inverse()).get_rotation_quaternion(), w)))
+
+
+## Osie uchwytu dłoni `i`, której wnętrze patrzy w `palm`, a palce w `fingers`.
+static func palm_axes(i: int, palm: Vector3, fingers: Vector3) -> Basis:
+	var y: Vector3 = -fingers.normalized()
+	var x: Vector3 = -palm if i == 0 else palm
+	x = (x - y * x.dot(y)).normalized()
+	return Basis(x, y, x.cross(y))
+
+
+## Kość głowy w świecie, osie: przód -Z, góra Y (bez pochylenia, jakie kość ma w spoczynku).
+func head_axes() -> Transform3D:
+	var b: int = skeleton.find_bone("mixamorig_Head")
+	var t: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(b)
+	return Transform3D((t.basis.orthonormalized() * skeleton.get_bone_global_rest(b).basis.orthonormalized().inverse() * Basis(Vector3.UP, PI)).orthonormalized(), t.origin)
+
+
 ## Uchwyt w dłoni (0 prawa, 1 lewa) w świecie: środek zamkniętej pięści; osie: -Z wzdłuż uchwytu (od strony kciuka), -Y w stronę palców.
 func grip(i: int) -> Transform3D:
 	var hand: int = skeleton.find_bone("mixamorig_%sHand" % ["Right", "Left"][i])
 	var t: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(hand)
 	var axes: Basis = (t.basis.orthonormalized() * skeleton.get_bone_global_rest(hand).basis.orthonormalized().inverse() * Basis(Vector3.UP, PI)).orthonormalized()
-	return Transform3D(axes, t.origin + axes * (Vector3(0.012 if i == 1 else -0.012, -0.105, -0.015) * size))
+	return Transform3D(axes, t.origin + axes * (GRIP_AT * Vector3(-1.0 if i == 1 else 1.0, 1.0, 1.0) * size))
 
 
 func _two_bone(ia: int, ib: int, ic: int, target: Vector3, pole: Vector3, w: float) -> void:
@@ -808,6 +858,11 @@ func _two_bone(ia: int, ib: int, ic: int, target: Vector3, pole: Vector3, w: flo
 	c = sk.get_bone_global_pose(ic).origin
 	var q2 := Quaternion((c - b).normalized(), (a + dir * d - b).normalized())
 	_rotate_global(sk, ib, Basis(Quaternion.IDENTITY.slerp(q2, w)))
+
+
+## Sylwetka przy size = 1 [m], wg rodzaju: brzuch przed osią ciała, ucho w bok od kości głowy, czubek nad kością głowy.
+const FIGURE: Array = [[0.135, 0.205, 0.41], [0.21, 0.175, 0.34], [0.21, 0.181, 0.41], [0.20, 0.205, 0.40], [0.13, 0.19, 0.43], [0.255, 0.167, 0.48],
+		[0.25, 0.189, 0.345], [0.16, 0.182, 0.485], [0.205, 0.172, 0.40], [0.225, 0.218, 0.445], [0.225, 0.222, 0.44], [0.21, 0.185, 0.45], [0.19, 0.205, 0.44]]
 
 
 ## Czubek głowy nad stopami [m] (dymek klienta).
@@ -851,6 +906,7 @@ func _gesture_arms() -> void:
 		var side: Vector3 = yaw.x * sgn
 		var shoulder: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(arm[0]).origin
 		var hand := Vector3.INF
+		var lay := Basis()          # osie uchwytu dłoni, gdy dłoń ma na czymś leżeć
 		var pole: Vector3 = Vector3.DOWN + side * 0.6 - fwd * 0.4
 		match _gest_last:
 			"cross":
@@ -873,6 +929,19 @@ func _gesture_arms() -> void:
 					var k: float = smoothstep(0.16, 0.34, t)
 					hand = shoulder + Vector3.UP * lerpf(0.3, 0.02, k) * h + fwd * lerpf(-0.04, 0.38, k) * h + side * 0.05 * h
 					pole = side * 1.0 + Vector3.DOWN * 0.3
+			"ouch_head":  # prawa dłoń na głowie
+				if sgn > 0.0:
+					var f: Array = FIGURE[variant]
+					var hd: Transform3D = head_axes()
+					var at: Vector3 = hd * (Vector3(float(f[1]) * 0.5, float(f[2]) - 0.045 + 0.006 * sin(t * 11.0), -0.01) * size)
+					lay = palm_axes(0, hd.basis * Vector3(-0.6, -0.8, 0.0), hd.basis * Vector3(-0.8, 0.6, -0.15))
+					hand = at - lay * GRIP_AT * size
+					pole = side * 1.0 + Vector3.DOWN * 0.2
+			"ouch":  # obie dłonie na brzuchu
+				lay = palm_axes(0 if sgn > 0.0 else 1, -fwd, -side + Vector3.DOWN * 0.25)
+				hand = base + fwd * (float(FIGURE[variant][0]) + 0.01) * size + side * 0.055 * h \
+						+ Vector3.UP * (0.43 + 0.015 * sgn + 0.008 * sin(t * 9.0)) * h - lay * (GRIP_AT * Vector3(sgn, 1.0, 1.0)) * size
+				pole = side * 1.0 + Vector3.DOWN * 0.4 - fwd * 0.5
 			"point":
 				if sgn > 0.0:
 					hand = shoulder + fwd * 0.42 * h + Vector3.UP * (0.03 + 0.015 * sin(t * 9.0)) * h + side * 0.04 * h
@@ -884,6 +953,8 @@ func _gesture_arms() -> void:
 		if hand == Vector3.INF:
 			continue
 		_two_bone(arm[0], arm[1], arm[2], to_sk * hand, (to_sk.basis * pole).normalized(), _gest_w)
+		if lay != Basis():
+			turn_hand(0 if sgn > 0.0 else 1, lay, _gest_w)
 
 
 ## Prosto do punktu `goal` (poza siecią chodników - po przedmiot w ogrodzie), zwalnia na końcu.
@@ -1592,7 +1663,8 @@ func knock(base: Vector3, impulse: Vector3, hit_height: float) -> void:
 	_fix_w = 0.0
 	_hunch_w = 0.0
 	_drags.clear()
-	_drop_cane(base)
+	if _cane != null:
+		_cane.drop(base)
 	if _case != null:
 		_case.drop(base)
 	if _phone != null:
@@ -1755,7 +1827,8 @@ func _finish_getup() -> void:
 		var off: Vector3 = Basis(Vector3.UP, yaw) * Vector3(ref_hips.x, 0.0, ref_hips.z)
 		global_transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(hips.origin.x - off.x, global_position.y, hips.origin.z - off.z))
 	_shape.disabled = false
-	_return_cane()
+	if _cane != null:
+		_cane.take_back()
 	if _case != null:
 		_case.take_back()
 	if _phone != null:
@@ -1827,129 +1900,3 @@ func client_update(render_t: float, delta: float) -> void:
 func mark_getup_time(host_t: float) -> void:
 	_up_host_t = host_t
 
-
-# --- Laska (babcia) -----------------------------------------------------------------------------
-
-const CANE_WOOD: Color = Color(0.45, 0.28, 0.14)
-## Waga "laska w ręce" (1) / "oparta o biodro" (0 - przy gestach z animacji i przy noszeniu).
-var _cane_w: float = 1.0
-var _cane_len: float = 0.6
-
-
-func _exit_tree() -> void:
-	if is_instance_valid(_cane_drop):
-		_cane_drop.queue_free()
-
-
-## Laska z prostych brył: trzonek, rączka w przód, gumowa stopka. Początek układu = chwyt,
-## trzonek w dół (-Y), rączka w przód (-Z). Długość: od dłoni do ziemi przy staniu.
-func _make_cane() -> void:
-	_cane_hand = skeleton.find_bone("mixamorig_RightHand")
-	if _cane_hand < 0:
-		return
-	var grip_rest: Vector3 = skeleton.get_bone_global_rest(_cane_hand).origin
-	_cane_len = maxf(0.3, (grip_rest.y - 0.05) * SCALE * size)
-	_cane = _cane_visual(_cane_len)
-	_cane.top_level = true
-	add_child(_cane)
-
-
-static func _cane_visual(length: float) -> Node3D:
-	var root := Node3D.new()
-	root.name = "Cane"
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = CANE_WOOD
-	wood.roughness = 0.55
-	var rubber := StandardMaterial3D.new()
-	rubber.albedo_color = Color(0.06, 0.06, 0.06)
-	var parts: Array = [
-		[0.015, length, Vector3(0, -length * 0.5, 0), Vector3.ZERO, wood],
-		[0.017, 0.12, Vector3(0, 0.01, -0.04), Vector3(PI * 0.5, 0, 0), wood],
-		[0.019, 0.035, Vector3(0, -length + 0.0175, 0), Vector3.ZERO, rubber],
-	]
-	for p: Array in parts:
-		var mi := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = p[0]
-		cm.bottom_radius = p[0]
-		cm.height = p[1]
-		cm.radial_segments = 8
-		cm.rings = 1
-		mi.mesh = cm
-		mi.position = p[2]
-		mi.rotation = p[3]
-		mi.material_override = p[4]
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(mi)
-	return root
-
-
-## Co klatkę (po animacji i IK): laska w prawej dłoni pionowo w dół (lekko w przód), a przy
-## gestach / noszeniu przesuwa się na oparcie przy prawym biodrze.
-func _place_cane() -> void:
-	if _cane == null or not _cane.visible:
-		return
-	if hold_at[1] != null:      # latarka zamiast laski
-		_cane.global_position = Vector3(0, -50, 0)
-		return
-	var hold: bool = hold_at[0] == null and rest_on == null and not is_carrying() and not _gesture_clips.has(_clip) and _gest_w < 0.3
-	_cane_w = move_toward(_cane_w, 1.0 if hold else 0.0, get_process_delta_time() * 3.0)
-	var yaw := Basis(Vector3.UP, global_rotation.y)
-	var fwd: Vector3 = yaw * Vector3.FORWARD
-	var right: Vector3 = yaw * Vector3.RIGHT
-	var sk_t: Transform3D = skeleton.global_transform
-	var hand: Vector3 = sk_t * skeleton.get_bone_global_pose(_cane_hand).origin
-	var grip: Vector3 = hand - Vector3.UP * 0.04 * SCALE * size
-	var in_hand := Transform3D(yaw * Basis(Vector3.RIGHT, deg_to_rad(6.0)), grip)
-	var t: Transform3D = in_hand
-	if _cane_w < 0.999:
-		var leg: int = skeleton.find_bone("mixamorig_RightUpLeg")
-		var hip: Vector3 = sk_t * skeleton.get_bone_global_pose(leg).origin if leg >= 0 else global_position
-		var tip: Vector3 = Vector3(hip.x, global_position.y, hip.z) + right * 0.22 * size + fwd * 0.05
-		var top: Vector3 = hip + right * 0.1 * size + fwd * 0.04
-		var up: Vector3 = (top - tip).normalized()
-		var z: Vector3 = (-fwd - up * up.dot(-fwd)).normalized()
-		var lean := Transform3D(Basis(up.cross(z), up, z), tip + up * _cane_len)
-		t = lean.interpolate_with(in_hand, _cane_w)
-	if _gest_last == "swat" and _gest_w > 0.05:  # laska przedłuża rękę: znad głowy w dół przed siebie
-		var k: float = smoothstep(0.16, 0.34, _gest_t)
-		var out: Vector3 = (Vector3.UP * lerpf(1.0, -0.25, k) + fwd * lerpf(-0.35, 1.0, k)).normalized()
-		var z: Vector3 = right.cross(-out).normalized()
-		t = in_hand.interpolate_with(Transform3D(Basis(right, -out, z), hand), minf(1.0, _gest_w * 1.5))
-	_cane.global_transform = t
-
-
-## Przewrócona babcia gubi laskę: leci osobno (kosmetycznie, u każdego).
-func _drop_cane(push: Vector3) -> void:
-	if _cane == null or not _cane.visible:
-		return
-	_cane.visible = false
-	if is_instance_valid(_cane_drop):
-		_cane_drop.queue_free()
-	var body := RigidBody3D.new()
-	body.collision_layer = 0
-	body.collision_mask = 1
-	body.mass = 0.4
-	var cs := CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = 0.02
-	cap.height = _cane_len
-	cs.shape = cap
-	cs.position.y = -_cane_len * 0.5
-	body.add_child(cs)
-	body.add_child(_cane_visual(_cane_len))
-	get_parent().add_child(body)
-	body.global_transform = _cane.global_transform
-	body.linear_velocity = push.limit_length(5.0) * 0.6 + Vector3.UP * 1.2
-	body.angular_velocity = Vector3(randf_range(-6, 6), randf_range(-2, 2), randf_range(-6, 6))
-	_cane_drop = body
-
-
-func _return_cane() -> void:
-	if _cane == null:
-		return
-	if is_instance_valid(_cane_drop):
-		_cane_drop.queue_free()
-	_cane_drop = null
-	_cane.visible = true
-	_cane_w = 1.0

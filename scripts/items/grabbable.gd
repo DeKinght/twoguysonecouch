@@ -265,6 +265,8 @@ func _physics_process(delta: float) -> void:
 			_set_down(delta)
 		if _throw_by != 0:
 			_track_throw(delta)
+		if not sleeping:
+			_watch_people()
 		var at: Transform3D = global_transform
 		net_ride = 0
 		if is_instance_valid(_cargo_van):
@@ -504,7 +506,7 @@ func _free_spot(pos: Vector3) -> Vector3:
 	box.size = size * 0.92
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = box
-	q.collision_mask = collision_mask & ~(Pedestrian.CLIENT_LAYER | 2)  # bez ludzi - ci się odsuną
+	q.collision_mask = collision_mask & ~(Pedestrian.CLIENT_LAYER | Pedestrian.LAYER | 2)  # bez ludzi - ci się odsuną
 	q.exclude = [get_rid()]
 	var rot: Basis = global_basis.orthonormalized()
 	for r: float in [0.0, 0.35, 0.7, 1.1]:
@@ -942,6 +944,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			_try_knock_player(other as Player)
 		elif other is Pedestrian and (other as Pedestrian).persistent:
 			_hit_client(other as Pedestrian, state.get_contact_collider_position(i))  # klient zlecenia: popchnięty albo przewrócony
+		elif other is Pedestrian:
+			_hit_passerby(other as Pedestrian, state.get_contact_collider_position(i))
 		elif other is GearProp and (other as GearProp).softens(self, _prev_velocity):
 			_soft_tick = Engine.get_physics_frames()  # materac, trampolina
 		else:
@@ -1199,7 +1203,125 @@ func _hit_client(ped: Pedestrian, at: Vector3) -> void:
 		return
 	if holders.is_empty() and closing < 0.3:
 		return
+	if holders.is_empty() and closing >= HIT_FROM:   # za lekkie, żeby przewrócić: oberwał, ale stoi
+		if PedestrianManager.instance != null and _can_hit(ped, HIT_GAP):
+			var high: float = at.y - ped.global_position.y
+			PedestrianManager.instance.flinch.call_deferred(ped, dir, clampf(closing * mass / knock_momentum, 0.3, 1.0),
+					high > ped.head_height() * 0.78, "rzut" if thrower() != 0 else "rzecz", last_holder_id, item_name)
+		return
 	ped.shove_aside(dir * 0.22 * clampf(mass / 8.0, 0.3, 1.0))  # lampką go nie przesuniesz
+
+
+# --- Rzeczy i przechodnie (host) -------------------------------------------------------------------
+
+## Szybciej lecąca rzecz [m/s] trafia w przechodniów (wolniejsza przez nich przechodzi: nikt nie kopie gratów na chodniku).
+const HIT_FROM: float = 2.2
+## Pęd [kg m/s], który przewraca człowieka o masie 1 (w głowę wystarczy HEAD_EASY tego); mniejszy tylko zachwieje.
+const HIT_DOWN: float = 20.0
+const HEAD_EASY: float = 0.6
+const HIT_GAP: float = 0.7
+var _hit_when: Dictionary = {}       ## id przechodnia -> kiedy dostał [s]
+var _reach_shape: BoxShape3D
+
+
+## Kto to rzucił (0 - nikt: spadło z auta, zjechało ze schodów).
+func thrower() -> int:
+	return last_holder_id if holders.is_empty() and Time.get_ticks_msec() / 1000.0 < _thrown_until else 0
+
+
+func _watch_people() -> void:
+	if not holders.is_empty():
+		if Engine.get_physics_frames() % 3 == 0 and not _in_cargo:
+			_press_people()
+	if collision_mask == 0:
+		return      # w kieszeni, w rękach pieszego, zniszczona
+	var on: bool = collision_mask & Pedestrian.LAYER != 0
+	var want: bool = holders.is_empty() and not _in_cargo and not freeze \
+			and linear_velocity.length_squared() > (HIT_FROM * HIT_FROM if not on else 1.4 * 1.4)
+	if want != on:
+		collision_mask = collision_mask | Pedestrian.LAYER if want else collision_mask & ~Pedestrian.LAYER
+
+
+func _can_hit(ped: Pedestrian, gap: float) -> bool:
+	var now: float = Time.get_ticks_msec() / 1000.0
+	if PedestrianManager.instance == null or not ped.is_standing() or now - float(_hit_when.get(ped.id, -10.0)) < gap:
+		return false
+	_hit_when[ped.id] = now
+	return true
+
+
+## Lecąca rzecz trafiła w przechodnia: ciężka go przewraca i leci dalej, lekka się odbija, a on się zatacza.
+func _hit_passerby(ped: Pedestrian, at: Vector3) -> void:
+	if not holders.is_empty():
+		return
+	var v: Vector3 = _prev_velocity
+	var axis: Vector3 = ped.global_position
+	axis.y = clampf(at.y, axis.y + 0.2, axis.y + ped.head_height())
+	var dir: Vector3 = (axis - at).normalized() if axis.distance_to(at) > 0.01 else v.normalized()
+	var closing: float = (v - ped.vel).dot(dir)
+	if closing < 1.5 or not _can_hit(ped, HIT_GAP):
+		return
+	var tall: float = ped.head_height()
+	var high: float = at.y - ped.global_position.y
+	var head: bool = high > tall * 0.78
+	var bulk: float = float(Pedestrian.VARIANTS[ped.variant]["mass"])
+	var need: float = HIT_DOWN * bulk * (HEAD_EASY if head else 1.0)
+	var power: float = closing * mass / need
+	var along: Vector3 = dir * v.dot(dir)
+	var after: Vector3
+	if power >= 1.0:
+		after = (v - along) * 0.8 + along * clampf(mass / (mass + 30.0 * bulk), 0.08, 0.6)
+	else:
+		after = (v - along) * 0.7 - along * (0.5 if roller else 0.24) + Vector3.UP * 0.7
+	var flat := Vector3(dir.x, 0.0, dir.z)
+	flat = flat.normalized() if flat.length() > 0.05 else Vector3(v.x, 0.0, v.z).normalized()
+	_strike.call_deferred(ped, flat, power, high, head, after, thrower())
+
+
+## Po kroku fizyki: człowiek dostaje, a rzecz leci tak, jak się od niego odbiła (to nie uderzenie - nie psuje się).
+func _strike(ped: Pedestrian, dir: Vector3, power: float, high: float, head: bool, after: Vector3, who: int) -> void:
+	var m: PedestrianManager = PedestrianManager.instance
+	if m == null or not is_instance_valid(ped):
+		return
+	_soft_tick = Engine.get_physics_frames()
+	linear_velocity = after
+	angular_velocity += Vector3.UP.cross(dir) * minf(power, 1.0) * -2.0
+	var cause: String = "rzut" if who != 0 else "rzecz"
+	if power >= 1.0:
+		m.knock(ped, dir * clampf(1.0 + power * 0.8, 1.6, 4.2) + Vector3.UP * 0.4, high, false, cause, who, item_name)
+	else:
+		m.flinch(ped, dir, clampf(power * 1.4, 0.3, 1.0), head, cause, who, item_name)
+
+
+## Niesiona rzecz wchodzi w przechodniów: odsuwa ich, a z rozpędu (biegiem) przewraca.
+func _press_people() -> void:
+	if _reach_shape == null:
+		_reach_shape = BoxShape3D.new()
+	_reach_shape.size = size
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _reach_shape
+	q.transform = global_transform.orthonormalized()
+	q.collision_mask = Pedestrian.LAYER
+	for hit: Dictionary in get_world_3d().direct_space_state.intersect_shape(q, 4):
+		var ped := hit["collider"] as Pedestrian
+		if ped == null or ped.persistent or not ped.is_standing():
+			continue
+		var mid: Vector3 = ped.global_position + Vector3.UP * ped.head_height() * 0.5
+		var near: Vector3 = global_transform.orthonormalized() * (global_transform.orthonormalized().affine_inverse() * mid).clamp(size * -0.5, size * 0.5)
+		var dir: Vector3 = mid - near
+		dir.y = 0.0
+		if dir.length() < 0.02:
+			dir = mid - global_position
+			dir.y = 0.0
+		dir = dir.normalized() if dir.length() > 0.01 else Vector3.RIGHT
+		var closing: float = (linear_velocity + angular_velocity.cross(near - global_position) - ped.vel).dot(dir)
+		if closing < 0.2:
+			continue
+		var m: PedestrianManager = PedestrianManager.instance
+		if closing > 4.6 and closing * mass > HIT_DOWN * 1.4 * float(Pedestrian.VARIANTS[ped.variant]["mass"]) and _can_hit(ped, HIT_GAP):
+			m.knock(ped, dir * minf(closing * 0.4, 2.6) + Vector3.UP * 0.4, near.y - ped.global_position.y, false, "gracz", last_holder_id)
+		elif m != null and m.social.on_bump(ped, last_holder_id):
+			ped.shove_aside(dir * clampf(closing * 0.45, 0.25, Pedestrian.PUSH_MAX))
 
 
 # --- Podgląd w edytorze ------------------------------------------------------------

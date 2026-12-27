@@ -130,6 +130,7 @@ func _server_kick(peer: int, vel: Vector3) -> void:
 	sleeping = false
 	vel = vel.limit_length(KICK_MAX)
 	linear_velocity = vel
+	_thrown_until = Time.get_ticks_msec() / 1000.0 + THROW_SAFE      # w kogo trafi, ten wie, kto kopnął
 	angular_velocity = Vector3.UP.cross(vel) / radius * 0.6
 	_tell(&"_rpc_kicked", [global_position, vel.length()])
 

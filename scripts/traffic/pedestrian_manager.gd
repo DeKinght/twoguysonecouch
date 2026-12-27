@@ -598,16 +598,29 @@ func _chain_player(h: Array, pl: Player, c: Dictionary) -> void:
 ## Przewraca pieszego u wszystkich. `flee`: po wstaniu ucieka biegiem (klient zlecenia; o reszcie decyduje
 ## PedSocial - z charakteru, `cause`: co go przewróciło, i `who`: który gracz).
 func knock(ped: Pedestrian, impulse: Vector3, hit_height: float = -1.0, flee: bool = true,
-		cause: String = "inne", who: int = 0) -> void:
+		cause: String = "inne", who: int = 0, item: String = "") -> void:
 	if not is_instance_valid(ped) or (ped.is_standing() and ped._immune_t > 0.0):
 		return
-	social.on_knock(ped, cause, who)
+	social.on_knock(ped, cause, who, item)
 	ped.hit_by = who
 	var base: Vector3 = ped.vel
 	ped._flee = flee
 	ped.knock(base, impulse, hit_height)
 	for peer in _peers:
 		_rpc_knock.rpc_id(peer, ped.id, base, impulse, hit_height)
+
+
+## Dostał czymś lekkim (rzucona rzecz, piłka): zatacza się i łapie za głowę albo za brzuch, ale stoi.
+func flinch(ped: Pedestrian, dir: Vector3, power: float, head: bool, cause: String, who: int, item: String) -> void:
+	if not is_instance_valid(ped) or not ped.is_standing():
+		return
+	ped.hit_by = who
+	ped.shove_aside(dir)
+	ped._push = dir * lerpf(1.1, 2.4, power)      # krok w tył, mocniej niż od zwykłego napierania
+	ped.flinch(dir, power)
+	for peer in _peers:
+		_rpc_flinch.rpc_id(peer, ped.id, dir, power)
+	social.on_hit(ped, cause, who, head, item)
 
 
 func start_getup(ped: Pedestrian) -> void:
@@ -855,6 +868,13 @@ func _rpc_knock(id: int, base: Vector3, impulse: Vector3, hit_height: float) -> 
 	var ped: Pedestrian = peds.get(id)
 	if ped != null and base.is_finite() and impulse.is_finite():
 		ped.knock(base, impulse, hit_height)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_flinch(id: int, dir: Vector3, power: float) -> void:
+	var ped: Pedestrian = peds.get(id)
+	if ped != null and dir.is_finite():
+		ped.flinch(dir, clampf(power, 0.0, 1.0))
 
 
 @rpc("authority", "call_remote", "reliable")

@@ -2,7 +2,8 @@ class_name SelfiePhone
 extends Node3D
 ## Telefon influ (Pedestrian, "phone" w VARIANTS). Kosmetyczny, u każdego gracza liczony z jego kopii pieszego.
 ##
-## Zawsze w prawej dłoni (przy rozmowie - w tej, która jest bliżej ucha). Gest "film": ręka wyciągnięta przed siebie,
+## Influ ma go zawsze w prawej dłoni; reszta przechodniów wyciąga telefon tylko na czas rozmowy (CALL): wtedy jest w tej ręce, którą animacja
+## trzyma bliżej ucha, i leży przy uchu, ekranem do policzka. Gest "film": ręka wyciągnięta przed siebie,
 ## ekran do twarzy, obiektyw na ekipę. Bez gestu zaczyna nagrywać sama, gdy tylko na chwilę stanie (wants_to_film), i wtedy
 ## co jakiś czas błyska lampą (selfie). Przewróconej telefon wypada z ręki (drop), po wstaniu wraca (take_back).
 ##
@@ -12,7 +13,13 @@ const SIZE := Vector3(0.076, 0.152, 0.012)
 const CASES: Array[Color] = [Color("f06a9b"), Color("f4efe8"), Color("1c1a1e"), Color("d0a64a"), Color("8f6fd0")]
 const STILL: float = 0.9             ## po tylu sekundach stania wyciąga telefon [s]
 const FADE_END: float = 45.0
-const CURL: float = 0.72             ## jak mocno palce obejmują telefon
+const CURL: Array[float] = [0.12, 0.62, 0.5]     ## jak mocno zginają się kolejne stawy palców na pleckach telefonu
+const THUMB: float = 0.4
+const LIE := Vector3(0.0175, -0.009, -0.033)     ## środek telefonu względem uchwytu (Pedestrian.grip) prawej dłoni
+const CALL: String = "Phone_Conversation"
+const PLAIN: Array[Color] = [Color("1c1a1e"), Color("2b3442"), Color("5a1f22"), Color("3a3a3c")]
+const CALL_TILT: float = 1.0                     ## przy uchu palce idą prawie wzdłuż telefonu
+const TILT: float = 0.3                          ## palce idą po pleckach na ukos [rad]
 const SHOT: float = 2.6              ## co ile robi zdjęcie [s]
 const SHOT_TIME: float = 0.13
 
@@ -20,6 +27,9 @@ static var _meshes: Dictionary = {}
 
 var ped: Pedestrian
 var _arms: Array = []
+var _curl: Dictionary = {}           ## kość palca -> jak mocno zgięta
+var _own: bool = true                ## influ: telefon w ręce na stałe
+var _call_w: float = 0.0             ## 1 = telefon przy uchu
 var _still: float = 0.0
 var _was := Vector3.INF
 var _side: int = 0
@@ -34,7 +44,9 @@ static func attach(to: Pedestrian) -> SelfiePhone:
 	p.ped = to
 	p.top_level = true
 	var mi := MeshInstance3D.new()
-	mi.mesh = _mesh_for(CASES[hash(to.id * 17 + 3) % CASES.size()])
+	p._own = to._v.get("phone", false)
+	var cases: Array[Color] = CASES if p._own else PLAIN
+	mi.mesh = _mesh_for(cases[hash(to.id * 17 + 3) % cases.size()])
 	mi.scale = Vector3.ONE * to.size
 	mi.visibility_range_end = FADE_END
 	p.add_child(mi)
@@ -45,13 +57,16 @@ static func attach(to: Pedestrian) -> SelfiePhone:
 	p.add_child(p._flash)
 	for side: String in ["Right", "Left"]:
 		p._arms.append(Briefcase._arm(to.skeleton, side))
+		for f: Array in p._arms[-1][3]:
+			var bone: String = to.skeleton.get_bone_name(f[0])
+			p._curl[f[0]] = THUMB if "Thumb" in bone else CURL[clampi(int(bone.right(1)) - 1, 0, 2)]
 	to.add_child(p)
 	return p
 
 
 ## Stoi spokojnie i nikt nie każe jej robić nic innego.
 func wants_to_film() -> bool:
-	return _still >= STILL
+	return _own and _still >= STILL
 
 
 ## Po animacji i IK gestów (Pedestrian): palce na telefonie i telefon w dłoni.
@@ -64,23 +79,32 @@ func pose(dt: float) -> void:
 	if not visible:
 		return
 	var sk: Skeleton3D = ped.skeleton
-	if ped._clip == "Phone_Conversation":
-		var ear: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("mixamorig_Head")).origin
+	var calls: bool = ped._clip == CALL
+	if calls and _call_w <= 0.0:
+		var ear: Vector3 = ped.head_axes().origin
 		_side = 0 if ped.grip(0).origin.distance_squared_to(ear) <= ped.grip(1).origin.distance_squared_to(ear) else 1
-	else:
+	_call_w = move_toward(_call_w, 1.0 if calls else 0.0, dt * 3.0)
+	if _call_w <= 0.0:
 		_side = 0
+		if not _own:
+			visible = false      # schował do kieszeni
+			return
+	var c: float = smoothstep(0.0, 1.0, _call_w)
+	var sg: float = 1.0 if _side == 0 else -1.0
+	var tilt: float = lerpf(TILT, CALL_TILT, c) * sg
+	# W dłoni: ekran od wnętrza dłoni, góra od strony kciuka, plecki na palcach - i już się w niej nie rusza.
+	var lie := Transform3D(Basis(Vector3(0, sg, 0), Vector3(0, 0, -1), Vector3(-sg, 0, 0)) * Basis(Vector3.BACK, tilt), Vector3(LIE.x * sg, LIE.y, LIE.z) * ped.size)
 	for f: Array in _arms[_side][3]:
-		sk.set_bone_pose_rotation(f[0], sk.get_bone_pose_rotation(f[0]).slerp(f[1], CURL))
-	var g: Transform3D = ped.grip(_side)
-	var out: Vector3 = g.basis.x * (1.0 if _side == 0 else -1.0)      # od wnętrza dłoni
-	var held := Transform3D(Basis(g.basis.y.cross(out).normalized(), g.basis.y, out), g.origin)
-	var k: float = ped._gest_w if ped._gest_last == "film" else 0.0
-	if k > 0.0:
+		sk.set_bone_pose_rotation(f[0], sk.get_bone_pose_rotation(f[0]).slerp(f[1], _curl[f[0]]))
+	if c > 0.0:
+		_to_ear(lie, sg, c)
+	var k: float = smoothstep(0.0, 1.0, ped._gest_w) if ped._gest_last == "film" else 0.0
+	if k > 0.0:             # to dłoń ustawia się tak, żeby ekran patrzył w oczy
 		var eyes: Vector3 = ped.global_position + Vector3.UP * ped.head_height() * 0.9
-		var at: Vector3 = g.origin + Vector3.UP * SIZE.y * 0.36 * ped.size
-		var z: Vector3 = (eyes - at).normalized()
+		var z: Vector3 = (eyes - ped.grip(_side).origin).normalized()
 		var x: Vector3 = Vector3.UP.cross(z).normalized()
-		held = held.interpolate_with(Transform3D(Basis(x, z.cross(x), z), at), smoothstep(0.0, 1.0, k))
+		ped.turn_hand(_side, Basis(x, z.cross(x), z) * lie.basis.inverse(), k)
+	var held: Transform3D = ped.grip(_side) * lie
 	global_transform = held
 	_shot_t = _shot_t + dt if k > 0.95 and ped.gesture == "" else 0.0
 	var lit: float = fmod(_shot_t, SHOT) - (SHOT - SHOT_TIME)
@@ -88,6 +112,24 @@ func pose(dt: float) -> void:
 	if lit > 0.0:
 		_flash.position = Vector3(SIZE.x * 0.24, SIZE.y * 0.45, -SIZE.z) * ped.size
 		_flash.scale = Vector3.ONE * ped.size * sin(lit / SHOT_TIME * PI)
+
+
+## Ręka przykłada telefon do ucha: góra przy uchu, dół w stronę ust.
+func _to_ear(lie: Transform3D, sg: float, w: float) -> void:
+	var sk: Skeleton3D = ped.skeleton
+	var arm: Array = _arms[_side]
+	var hd: Transform3D = ped.head_axes()
+	var x: float = (float(Pedestrian.FIGURE[ped.variant][1]) + SIZE.z * 0.5 + 0.002) * sg
+	var at: Vector3 = hd * (Vector3(x, 0.085, -0.012) * ped.size)
+	var screen: Vector3 = hd.basis * Vector3(-sg, -0.06, 0.10).normalized()
+	var up: Vector3 = hd.basis * Vector3(0, cos(0.4), sin(0.4))
+	up = (up - screen * up.dot(screen)).normalized()
+	var axes: Basis = Basis(up.cross(screen), up, screen) * lie.basis.inverse()
+	var wrist: Vector3 = at - axes * lie.origin - axes * (Pedestrian.GRIP_AT * Vector3(sg, 1, 1)) * ped.size
+	var to_sk: Transform3D = sk.global_transform.affine_inverse()
+	var pole: Vector3 = Vector3.DOWN + hd.basis.x * sg * 0.5 - hd.basis.z * 0.3
+	ped._two_bone(arm[0], arm[1], arm[2], to_sk * wrist, (to_sk.basis * pole).normalized(), w)
+	ped.turn_hand(_side, axes, w)
 
 
 # --- Wypadanie z ręki ---------------------------------------------------------------------------------------------
