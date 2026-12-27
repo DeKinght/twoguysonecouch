@@ -36,8 +36,8 @@ const BASE: Array[Array] = [
 ## Kto nosi fedorę (osobna siatka, klasa Fedora): filc to kolor strefy HAT, wstążka - EXTRA1.
 const HATS: Array[String] = ["mafiozo"]
 
-## Strefa bez cieniowania po jasności: krata taryfiarza (maska mówi, ile w pikselu ciemnego koloru).
-const FLAT: Dictionary = {7: [TOP]}
+## Strefa bez cieniowania po jasności: krata i wąs taryfiarza (maska mówi, ile w pikselu ciemnego koloru).
+const FLAT: Dictionary = {7: [TOP, HAIR]}
 
 ## Palety: na wariant lista [strefy, zestawy kolorów]. Z każdej listy losuje się jeden zestaw.
 const PALETTES: Array[Array] = [

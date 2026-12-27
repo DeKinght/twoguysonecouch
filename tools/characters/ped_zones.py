@@ -255,10 +255,12 @@ def main():
         tex, zone, used, height = zones(name)
         masks = np.stack([(zone == i).astype(np.float32) for i in range(8)], -1)
         if name == "meksykanin":
+            # Siwy wąs i bokobrody: piksel na brzegu to pół włosa, pół skóry - bez tego robiła się biała obwódka.
+            soften(tex, np.where(zone == KEEP, 9, zone), masks, used, [HAIR, SKIN])
             # Krata to wszystko na tułowiu, co nie jest skórą, paskiem, zegarkiem ani podkoszulkiem pod szyją.
             shirt = shirt_area(tex, zone, height)
             masks[..., TOP] = shirt * check(tex, zone)
-            masks[..., [SKIN, HAIR]] *= 1 - shirt[..., None]
+            masks[..., [i for i in range(8) if i != TOP]] *= 1 - shirt[..., None]
         if name in SOFT:
             soften(tex, zone, masks, used, SOFT[name])
         full = masks.reshape(SIZE, WORK // SIZE, SIZE, WORK // SIZE, 8).mean((1, 3))
@@ -282,7 +284,9 @@ def shirt_area(tex, zone, height):
     c = tex.astype(np.float32)
     teal = c[..., 1] - c[..., 0]
     cream = (c.min(-1) > 125) & (c[..., 0] - c[..., 2] < 62) & (height < 0.70)
-    area = (height > 0.33) & (height < 0.72) & ((teal > 6) | cream) & (zone != BOTTOM)
+    # Ciemne pola kraty tuż nad paskiem mają odcień podobny do spodni, ale dużo więcej zieleni.
+    plaid = (zone != BOTTOM) | (teal > 32) & (height > 0.335)
+    area = (height > 0.33) & (height < 0.72) & ((teal > 6) | cream) & plaid
     return (uniform_filter(area.astype(np.float32), 7) > 0.5).astype(np.float32)
 
 
