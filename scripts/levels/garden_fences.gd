@@ -387,7 +387,7 @@ func _fall(i: int, dir: Vector3, speed: float) -> Node3D:
 		visual.add_child(mi)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = i * 7919 + int(_time * 10.0)
-	var tw := create_tween()
+	var tw := pivot.create_tween()      # tweeny rozbitego przęsła znikają razem z nim
 	tw.set_parallel(true)
 	if int(spec["style"]) == Style.SQUASH:
 		tw.tween_property(visual, "scale", visual.scale * Vector3(1.15, 0.3, 1.0), 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)

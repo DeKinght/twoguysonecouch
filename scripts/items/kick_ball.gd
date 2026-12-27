@@ -221,7 +221,4 @@ func _physics_process(delta: float) -> void:
 
 
 func _tell(method: StringName, args: Array) -> void:
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		callv(method, args)
-	else:
-		callv(&"rpc", [method] + args)
+	WorldGenerator.tell_crew(self, method, args)

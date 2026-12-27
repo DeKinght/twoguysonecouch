@@ -300,6 +300,19 @@ func _show_items_to(id: int) -> void:
 		return
 	for node: Node in find_children("*", "Grabbable", true, false):
 		(node as Grabbable).net_sync.set_visibility_for(id, true)
+	for house: JobHouse in [pickup_house, destination_house, second_house]:
+		if house != null and house.has_node("Items"):
+			_rpc_items_left.rpc_id(id, get_path_to(house), PackedStringArray(house.get_node("Items").get_children().map(func(n: Node) -> String:
+				return "" if n is Grabbable and (n as Grabbable)._destroyed else String(n.name))))
+
+
+## Gość: czego z mebli nie ma na liście hosta, to zniszczyło się (albo zniknęło), zanim skończył wczytywać miasto.
+@rpc("authority", "call_remote", "reliable")
+func _rpc_items_left(house: NodePath, names: PackedStringArray) -> void:
+	var items: Node = get_node_or_null(String(house) + "/Items")
+	for node: Node in items.get_children() if items != null else []:
+		if node is Grabbable and not String(node.name) in names:
+			(node as Grabbable)._rpc_destroy(false)
 
 
 ## Host: drzwi i szafki, które ktoś (najczęściej klient) otworzył, zanim gość miał to miasto u siebie.

@@ -63,6 +63,7 @@ func _run() -> void:
 		return
 	counting = true
 	var world: WorldGenerator = hq.world
+	var broken: String = (world.pickup_house as JobHouse).get_node("Items").get_child(3).name
 	var props: GardenProps = world.props
 	var loose: Array = []                # co host zdąży potłuc, zanim gość wczyta miasto: dwa płoty, dwie lampy, trzy rzeczy z ogródków
 	for i in props._type.size():
@@ -72,6 +73,8 @@ func _run() -> void:
 		for i in 2:
 			WorldGenerator.tell_crew(world.fences, &"_rpc_break", [i, Vector3.FORWARD, 9.0])
 			WorldGenerator.tell_crew(world.lamps, &"_rpc_break", [i, Vector3.FORWARD, 9.0])
+			world.fences._broken[i]["t"] = INF        # daleko od graczy odbudowałyby się w połowie testu
+			world.lamps._broken[i]["t"] = INF
 		for i: int in loose:
 			props._server_take(i)
 		await _sec(0.5)
@@ -80,6 +83,8 @@ func _run() -> void:
 		props.item_of(loose[2])._server_destroy(false)
 		_a_door(world)._server_toggle()
 		_a_cupboard(world).server_set(1)
+		(world.pickup_house.get_node("Items").get_child(3) as Grabbable)._server_destroy(false)
+		await _sec(1.0)
 		_check("gość jeszcze wczytuje", world.crew().is_empty())
 	await _together(1)
 	await _until(func() -> bool: return world.fences._broken.has(1) and _a_cupboard(world).mask == 1, 25.0)
@@ -90,6 +95,7 @@ func _run() -> void:
 	_check("rzeczy z ogródków też (jedna podniesiona o %.1f m, zniszczonej nie ma)" % (up.global_position.y - props._xf[loose[1]].origin.y if up != null else -1.0),
 			props.item_of(loose[0]) != null and up != null and up.global_position.y - props._xf[loose[1]].origin.y > 5.0 and props._knocked.has(loose[2]) and props.item_of(loose[2]) == null)
 	_check("otwarte drzwi i szafka są otwarte u obu", _a_door(world).is_open and _a_cupboard(world).mask == 1)
+	_check("mebla, który przepadł bez gościa (%s), nie ma u obu" % broken, not world.pickup_house.get_node("Items").has_node(broken))
 	var client := hq.world.get_node_or_null("Job/Client") as JobClient
 	if host and client != null:
 		await _until(func() -> bool: return client.ped() != null, 20.0)
@@ -97,7 +103,9 @@ func _run() -> void:
 	await _until(func() -> bool: return told.has("klient"), 25.0)
 	await _until(func() -> bool: return client != null and client.ped() != null, 5.0)
 	_check("klient: %s, nastrój %.0f" % [client.ped(), client.mood], client.ped() != null and client.ped_id == told["klient"][0] and absf(client.mood - float(told["klient"][1])) < 5.0)
-	var items: Array[Grabbable] = (hq.world.pickup_house as JobHouse).items.duplicate()
+	var items: Array[Grabbable] = []
+	for node: Node in hq.world.pickup_house.get_node("Items").get_children():
+		items.append(node as Grabbable)
 	var balls: Array[Node] = hq.world.find_children("*", "KickBall", true, false)
 	var all: Array[Grabbable] = items.duplicate()
 	for b: Node in balls:

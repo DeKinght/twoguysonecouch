@@ -277,7 +277,7 @@ func _fall(i: int, dir: Vector3, speed: float) -> Node3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = i * 7919 + int(_time * 10.0)
 	var twist: float = rng.randf_range(-0.35, 0.35)
-	var t := create_tween()
+	var t := pivot.create_tween()      # tweeny leżącej latarni znikają razem z nią
 	t.set_parallel(true)
 	var fall: Callable = _set_fall.bind(pivot, axis, twist)
 	# Pękanie: chwila przechyłu, potem coraz szybciej w dół (88° - leży na ramieniu lampy),
@@ -291,7 +291,7 @@ func _fall(i: int, dir: Vector3, speed: float) -> Node3D:
 	t.chain().tween_method(fall, deg_to_rad(80.0), deg_to_rad(88.5), 0.14) \
 			.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	_sparks(base + Vector3(0, 0.4, 0), dir, 24)
-	get_tree().create_timer(0.75).timeout.connect(_head_sparks.bind(pivot, dir))
+	pivot.create_tween().tween_callback(_head_sparks.bind(pivot, dir)).set_delay(0.75)
 	return pivot
 
 
