@@ -74,6 +74,8 @@ func interact() -> void:
 			else:
 				get_tree().call_group("hud", "show_alert", "Kabel jest gruby. Przydałyby się nożyce.", "CartoonYellow")
 		"alarm":
+			if left < 0.0:            # rozbrojony albo już wyje
+				return
 			if me.gear.has("alarm_jammer"):
 				session.request("spot", get_path(), ["jammer"])
 			else:

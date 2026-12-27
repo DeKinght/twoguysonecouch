@@ -837,6 +837,7 @@ class Facade:
         h = w / 8
         self.box(u - w / 2 - .05, u + w / 2 + .05, v - .05, v + h + .05, 0, .1, "metal_dark")
         self.quad(u - w / 2, u + w / 2, v, v + h, .105, slot, rnd=self.g.rng.random() if rnd is None else rnd)
+        self.used.append((u - w / 2 - .05, u + w / 2 + .05, v - .05, v + h + .22, .5))      # żadna lampa ani skrzynka nie zasłoni napisu
         for s in (-.3, .3):
             self.g.beam(self.P(u + w * s, v + h + .05, .05), self.P(u + w * s, v + h + .22, .4), .03, "metal_dark")
             self.box(u + w * s - .14, u + w * s + .14, v + h + .14, v + h + .2, .33, .47, "lamp", "d", back=True)
