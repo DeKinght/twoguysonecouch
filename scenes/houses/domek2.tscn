@@ -72,7 +72,7 @@ size = Vector3(0.02, 0.08, 6.4)
 size = Vector3(0.02, 0.08, 6.4)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_c05se"]
-size = Vector3(9.9, 2.3545, 6.585)
+size = Vector3(9.9, 2.3545, 6.4)
 
 [sub_resource type="BoxMesh" id="BoxMesh_helso"]
 size = Vector3(0.13999999, 0.08, 4.982969)
@@ -244,7 +244,7 @@ mesh = SubResource("BoxMesh_l_domek2_Prawa")
 [node name="DeliveryZone" type="Area3D" parent="." unique_id=704686374]
 
 [node name="Ksztalt" type="CollisionShape3D" parent="DeliveryZone" unique_id=7865398]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.17725, 0.04250002)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.17725, 0.48)
 shape = SubResource("BoxShape3D_c05se")
 
 [node name="Layouts" type="Node3D" parent="." unique_id=949416401]

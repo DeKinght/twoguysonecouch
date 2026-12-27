@@ -321,18 +321,19 @@ func _do_sleep(pd: Pedestrian) -> void:
 
 ## Wstając i kładąc się nie rozbija własnych mebli: rzeczy przy łóżku na chwilę go nie czują.
 func _spare(pd: Pedestrian, at: Vector3) -> void:
+	var near: Array = []        # własna lista: silnik pytany o wyjątki zgłasza błąd za każdą rzecz, która w międzyczasie się rozbiła
 	for it: Variant in session.house.items:
 		if is_instance_valid(it) and (it as Grabbable).global_position.distance_to(at) < 3.0:
 			pd.add_collision_exception_with(it)
 			(it as Grabbable).add_collision_exception_with(pd)
+			near.append(it)
 	get_tree().create_timer(4.0).timeout.connect(func() -> void:
 		if not is_instance_valid(pd):
 			return
-		for it: PhysicsBody3D in pd.get_collision_exceptions():
-			if it == null:
-				continue
-			pd.remove_collision_exception_with(it)
-			it.remove_collision_exception_with(pd))
+		for it: Variant in near:
+			if is_instance_valid(it):
+				pd.remove_collision_exception_with(it)
+				(it as Grabbable).remove_collision_exception_with(pd))
 
 
 func _wake(pd: Pedestrian) -> void:

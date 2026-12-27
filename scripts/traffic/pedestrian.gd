@@ -668,8 +668,13 @@ func host_tick(dt: float) -> void:
 	_pass = move_toward(_pass, -PASS_OFFSET if _pass_t > 0.0 else 0.0, 0.9 * dt)
 	vel = vel.move_toward(desired, (ACCEL if _hurry_t <= 0.0 else ACCEL * 2.5) * dt)
 	var step: Vector3 = (vel + _push) * dt
-	step = _slide_on_obstacles(step)  # nie wchodzi w ściany, płoty ani auta (także popychany)
-	step = _keep_off_players(step)
+	# Najpierw odsunięcie od gracza, potem ściany: odwrotnie gracz stojący skosem wpychał go w mur.
+	step = _slide_on_obstacles(_keep_off_players(step))  # nie wchodzi w ściany, płoty ani auta (także popychany)
+	if not _keep_off_players(step).is_equal_approx(step):
+		step = Vector3(0, step.y, 0)  # między graczem a murem nie ma przejścia
+	# Zatrzymany (mur, gracz) naprawdę staje: z niezmienioną prędkością maszerował w miejscu twarzą do ściany i nigdy nie zawracał.
+	if not persistent and Vector2(step.x, step.z).length() < Vector2(vel.x, vel.z).length() * dt * 0.25:
+		vel = Vector3(step.x, 0, step.z) / maxf(dt, 0.001)
 	var p: Vector3 = global_position + step
 	_push = _push.move_toward(Vector3.ZERO, PUSH_DECEL * dt)
 	p.y = _ground(p, dt)
@@ -1506,9 +1511,9 @@ func _slide_on_obstacles(step: Vector3) -> Vector3:
 	# (obejście, popchnięty) też z boków: przy ruchu prawie wzdłuż muru sam środek podchodził do niego na kilka centymetrów.
 	var offsets: Array = [Vector3.ZERO]
 	var heights: Array = [0.35, 0.95]
-	if persistent or absf(_detour) > 0.3 or _push.length_squared() > 0.01:
-		var side: Vector3 = (flat / dist).cross(Vector3.UP) * RADIUS * 0.85 * size * float(_v["height"]) / 1.7
-		offsets = [Vector3.ZERO, side, -side]
+	if persistent or absf(_cur_lat - side) > 0.3 or absf(_detour) > 0.3 or _push.length_squared() > 0.01:
+		var arm: Vector3 = (flat / dist).cross(Vector3.UP) * RADIUS * 0.85 * size * float(_v["height"]) / 1.7
+		offsets = [Vector3.ZERO, arm, -arm]
 	if persistent:
 		heights = [0.35]
 		flat = _slide_body(space, flat, mask)
