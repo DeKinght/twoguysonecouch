@@ -244,10 +244,10 @@ def tesciowa():
     S = 512; a = fig("tesciowa", h=500); a = a.resize((int(a.width * min(1, 500 / a.width)), int(a.height * min(1, 500 / a.width))), Image.LANCZOS); im = Image.new("RGBA", (S, S), (0, 0, 0, 0)); im.paste(a, ((S - a.width) // 2, S - a.height), a); return im
 
 
-# --- babcia ------------------------------------------------------------------------------------------------
+# --- ulica -------------------------------------------------------------------------------------------------
 
 @pic
-def babcia_jezdnia():
+def ulica_jezdnia():
     """Dziesięć pasów z góry: 3,2 x 5,6 m; dół obrazka = start."""
     W, H = 1024, 1792; im = Image.new("RGB", (W, H), (84, 84, 94)); a = np.asarray(im, float) * (1 + .06 * noise(33, 3, W, H)[..., None] + .05 * noise(34, 90, W, H)[..., None]); im = Image.fromarray(a.clip(0, 255).astype("u1")); d = ImageDraw.Draw(im); lh = H / 10
     for i in range(1, 10):
@@ -265,10 +265,13 @@ def babcia_jezdnia():
 
 
 @pic
-def babcia_znak():
+def ulica_znak():
     S = 512; im = Image.new("RGBA", (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(im); c = S / 2
     d.polygon([(c, 14), (S - 10, S - 50), (10, S - 50)], fill=(206, 44, 44), outline=INK); d.polygon([(c, 74), (S - 66, S - 82), (66, S - 82)], fill=(252, 214, 70)); k = INK
-    d.ellipse([c - 24, 176, c + 22, 222], fill=k); d.ellipse([c - 42, 170, c - 12, 200], fill=k); d.polygon([(c - 22, 216), (c + 20, 216), (c + 40, 330), (c - 46, 330)], fill=k); d.line([(c - 20, 326), (c - 34, 396)], fill=k, width=16); d.line([(c + 16, 326), (c + 34, 396)], fill=k, width=16); d.line([(c + 8, 240), (c + 62, 288)], fill=k, width=13); d.line([(c + 62, 280), (c + 72, 398)], fill=k, width=9); d.rectangle([c - 78, 268, c - 42, 304], fill=k); d.line([(c - 18, 236), (c - 58, 272)], fill=k, width=12)
+    limb = lambda pts, w: (d.line(pts, fill=k, width=w, joint="curve"), [d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=k) for x, y in pts])
+    d.ellipse([c - 14, 168, c + 34, 216], fill=k); d.pieslice([c - 22, 150, c + 42, 214], 180, 360, fill=k); d.rounded_rectangle([c - 32, 178, c + 54, 188], 5, fill=k)      # pieszy w kasku, w biegu
+    limb([(c + 4, 238), (c - 12, 306)], 46); limb([(c - 10, 312), (c + 36, 342), (c + 24, 396)], 22); limb([(c - 14, 312), (c - 34, 356), (c - 80, 382)], 22)
+    limb([(c + 6, 238), (c + 46, 274), (c + 80, 256)], 16); limb([(c - 2, 238), (c - 46, 256), (c - 54, 300)], 16)
     return im
 
 
@@ -289,8 +292,8 @@ def lotto_szyld():
     return board(1300, 280, (20, 112, 112), "MIX & MATCH LOTTO", "100% CONCRETE ODDS", .50, 90, 26, (), .86, .38, 0, 16)
 
 @pic
-def babcia_szyld():
-    return board(1660, 200, (26, 44, 104), "GRANNY CROSSING", None, .60, 80, 26, (("babcia", .08, .52, .78, False), ("babcia", .92, .52, .78, True)), .74, .47, 0, 13)
+def ulica_szyld():
+    return board(1660, 200, (26, 44, 104), "CROSS THE ROAD", None, .60, 80, 26, (("kask", .085, .52, .56, False), ("kask", .915, .52, .56, True)), .70, .47, 0, 13)
 
 
 # --- salon kart --------------------------------------------------------------------------------------------

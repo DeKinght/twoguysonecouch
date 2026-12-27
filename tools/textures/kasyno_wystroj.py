@@ -64,7 +64,7 @@ def sheet():
     im = im.filter(ImageFilter.GaussianBlur(9)); d = ImageDraw.Draw(im); d.rectangle([0, H * .74, W, H], fill=(84, 52, 36)); im = im.filter(ImageFilter.GaussianBlur(5))
     im = S.halo(im, W / 2, H * .50, W * .36, H * .40, (255, 206, 130), .50); im = S.drop(im, S.fig("kanapa", w=int(W * .74)), W / 2, H * .56, (0, 26), 22, .7); im = S.halo(im, W * .5, H * .16, W * .22, H * .16, (255, 236, 190), .25); put("kanapa", im)
     put("zalozyciel", portrait("zalozyciel", "zenon", (70, 92, 84), "THE FOUNDER")); put("ochrona", portrait("ochrona", "tesciowa", (104, 62, 70), "HEAD OF SECURITY"))
-    put("legenda", portrait("legenda", "babcia", (92, 82, 118), "CROSSED IT ONCE")); put("krol", portrait("krol", "krol", (118, 84, 50), "BIGGEST LOSER")); put("kaczka", portrait("kaczka", "kaczka", (66, 98, 116), "LUCKY DUCK", h=.55, y=.46))
+    put("legenda", portrait("legenda", "kask", (92, 82, 118), "CROSSED IT ONCE", h=.40, y=.46)); put("krol", portrait("krol", "krol", (118, 84, 50), "BIGGEST LOSER")); put("kaczka", portrait("kaczka", "kaczka", (66, 98, 116), "LUCKY DUCK", h=.55, y=.46))
     wine, green, night = (122, 30, 42), (30, 84, 62), (44, 40, 70)
     put("kasa", sign("kasa", wine, "CASHIER")); put("wieczor", sign("wieczor", wine, "TONIGHT'S GAME", .50)); put("jackpot", sign("jackpot", night, "JACKPOT")); put("wlasnosc", sign("wlasnosc", (92, 62, 40), "PROPERTY OF THE HOUSE", .44)); put("bar", sign("bar", green, "THE LAST DROP", .50))
     # strzałki

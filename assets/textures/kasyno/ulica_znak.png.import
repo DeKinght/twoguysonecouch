@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cjo4gjqp6oj4s"
-path.bptc="res://.godot/imported/babcia_znak.png-0754ddd2d3256a22b067c64858eab3a2.bptc.ctex"
+path.bptc="res://.godot/imported/ulica_znak.png-e94bc30649baae5a2c548f2d2a7eb4da.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/textures/kasyno/babcia_znak.png"
-dest_files=["res://.godot/imported/babcia_znak.png-0754ddd2d3256a22b067c64858eab3a2.bptc.ctex"]
+source_file="res://assets/textures/kasyno/ulica_znak.png"
+dest_files=["res://.godot/imported/ulica_znak.png-e94bc30649baae5a2c548f2d2a7eb4da.bptc.ctex"]
 
 [params]
 

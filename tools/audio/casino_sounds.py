@@ -240,7 +240,7 @@ def przejazd():
 
 @snd(.8)
 def stuk():
-    """Zderzenie z babcią."""
+    """Potrącenie na ulicy."""
     d = .5; return tone(70 + 120 * np.exp(-t(d) * 35), d, 10) * 1.5 + lp(noise(d), 2400) * np.exp(-t(d) * 24) + tone(620, d, 20) * .2
 
 

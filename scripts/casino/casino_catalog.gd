@@ -18,7 +18,7 @@ const GAMES: Dictionary = {
 	"kubki": {"name": "Trzy kubki", "floor": 1, "seats": 3, "back": 0.0},
 	"kartony": {"name": "Kartony", "floor": 1, "seats": 1, "back": 97.0},
 	"czwarte": {"name": "Czwarte bez windy", "floor": 1, "seats": 1, "back": 97.0},
-	"babcia": {"name": "Babcia na pasach", "floor": 1, "seats": 1, "back": 0.0},
+	"ulica": {"name": "Przejdź przez ulicę", "floor": 1, "seats": 1, "back": 0.0},
 	"lotto": {"name": "Lotto z betoniarki", "floor": 1, "seats": 3, "back": 95.5},
 	"oczko": {"name": "Oczko", "floor": 2, "seats": 3, "back": 98.9},
 	"poker": {"name": "Poker na kanapie", "floor": 2, "seats": 1, "back": 98.0},
@@ -187,7 +187,7 @@ static func tower_pay(hard: int, floors: int) -> float:
 	return EDGE * pow(n / (n - 1.0), floors) if floors > 0 else 1.0
 
 
-# --- 11. Babcia na pasach -----------------------------------------------------------------------------------------
+# --- 11. Przejdź przez ulicę -----------------------------------------------------------------------------------------
 
 const LANES: int = 10
 const LANE_CHANCE: float = 0.85        ## z taką szansą na pas policzone są wypłaty; tempo aut dobiera się tak, żeby przeciętny gracz tyle miał

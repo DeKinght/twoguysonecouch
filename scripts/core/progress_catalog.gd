@@ -64,7 +64,7 @@ const HOUSES: Dictionary = {
 const TEXTS: Dictionary = {
 	"rule:rivals": ["Konkurencja", "Inne firmy zabierają oferty z giełdy. Patrzcie, co zniknie po następnym zleceniu."],
 	"rule:casino": ["Kasyno Złota Kanapa", "Codziennie stoi gdzie indziej w mieście. Szukajcie reflektorów nad dachami. Meble też przyjmują."],
-	"rule:casino_basement": ["Piwnica kasyna", "Ochroniarz odpina sznur na dół: kości, kubki, babcia na pasach i lotto z betoniarki."],
+	"rule:casino_basement": ["Piwnica kasyna", "Ochroniarz odpina sznur na dół: kości, kubki, ruchliwa ulica i lotto z betoniarki."],
 	"rule:casino_salon": ["Salon kart", "Najlepsze stoły w kasynie są na piętrze. Schody na lewo od wejścia."],
 	"bank:policy": ["Polisa", "Bank zwraca połowę szkód z jednego zlecenia. Kupuje się ją przed robotą."],
 	"rule:vip": ["Trudne i VIP", "Na giełdę wchodzą zlecenia trudne. VIP płaci najlepiej, ale chce firmy z oceną 4,0★."],

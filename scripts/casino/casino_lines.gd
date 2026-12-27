@@ -30,7 +30,7 @@ const PEOPLE: Dictionary = {
 	"Sam przy beczce": ["Heniek", "7a6a58", [
 		"Kelner! A, prawda. To piwnica.", "Czekam, aż klatka się otworzy. Tam jest mój fotel.", "Moja lodówka świeci tam światełkiem. Wie, że patrzę.", "Lotto z betoniarki to jedyna betoniarka, która coś mi dała. Raz."]],
 	"Turysta": ["Turysta Tomek", "2f9aa8", [
-		"Przewodnik mówił: muzeum mebli. Trochę się zgadza!", "Zrobiłem kanapie sto zdjęć. Na każdym się obraca!", "Czy ta babcia na pasach jest zabytkowa?", "U nas też jest kasyno, ale tam nikt nie krzyczy na szafę.", "Kupiłem magnes na lodówkę. Potem przegrałem lodówkę."]],
+		"Przewodnik mówił: muzeum mebli. Trochę się zgadza!", "Zrobiłem kanapie sto zdjęć. Na każdym się obraca!", "Tu w piwnicy jest ulica. Czy ona jest na mapie?", "U nas też jest kasyno, ale tam nikt nie krzyczy na szafę.", "Kupiłem magnes na lodówkę. Potem przegrałem lodówkę."]],
 	"Brzuchaty": ["Stefan", "c79a12", [
 		"Ta kanapa mnie rozumie.", "Wygląda na miękką. Pytałem, czy można usiąść. Nie można.", "Przyszedłem w butach, wyjdę w kapciach. Jak dobrze pójdzie.", "Gram na czuja. Czuj mówi, żeby iść na kebab."]],
 	"Wazniak": ["Prezes Nowak", "8a5fc0", [
@@ -50,7 +50,7 @@ const PEOPLE: Dictionary = {
 	"Janusz": ["Janusz", "e07a1f", [
 		"Panie, za komuny to się grało na kapsle i też było co przegrać.", "Kartony? Ja kartony znam. Ja w kartonie trzymam karton.", "Dwadzieścia złotych?! Za tyle to ja mam obiad i jeszcze słoik na jutro.", "Szwagier mówi, że kostka jest krzywa. Szwagier też jest krzywy."]],
 	"Babcia": ["Babcia Jadzia", "8a5fc0", [
-		"Przez te pasy to ja przechodzę z zamkniętymi oczami. Dlatego trąbią.", "Synku, zjadłeś coś? Bo na pusty żołądek to się tylko przegrywa.", "Tę wnuczkę z obrazu znam. To ja, trzy pasy temu.", "Emerytura jest pierwszego. Do pierwszego jest dużo zabawy."]],
+		"Ulicę mają w piwnicy, a przejścia dla pieszych ani jednego porządnego.", "Synku, zjadłeś coś? Bo na pusty żołądek to się tylko przegrywa.", "Ten z obrazu przeszedł raz. Potem chciał drugi.", "Emerytura jest pierwszego. Do pierwszego jest dużo zabawy."]],
 	"Kark": ["Łysy", "d5382f", [
 		"Podniosę każdą stawkę. I każdą szafę.", "Pytali, czy umiem blefować. Powiedziałem, że tak. Skłamałem.", "Ta wajcha jest za lekka. Oderwałem dwie.", "Gram ostrożnie. Raz wygrałem automat, bo się urwał."]],
 }

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bdhsp6r7poe13"
-path="res://.godot/imported/torebka.glb-319bcf167bf816dc1e0b93e28c4877a0.scn"
+uid="uid://bypgn1l6ggqfw"
+path="res://.godot/imported/ulica.glb-3fb1d153a720e579a6ede3b39590140a.scn"
 
 [deps]
 
-source_file="res://assets/models/kasyno/torebka.glb"
-dest_files=["res://.godot/imported/torebka.glb-319bcf167bf816dc1e0b93e28c4877a0.scn"]
+source_file="res://assets/models/kasyno/ulica.glb"
+dest_files=["res://.godot/imported/ulica.glb-3fb1d153a720e579a6ede3b39590140a.scn"]
 
 [params]
 

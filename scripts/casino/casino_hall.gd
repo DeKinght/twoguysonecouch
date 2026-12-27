@@ -22,7 +22,7 @@ const PLACES: Dictionary = {
 	"poker": [preload("res://scripts/casino/games/poker_game.gd"), Vector3(-5.0, 0, 3.0), 0.0],
 	"ciezsze": [preload("res://scripts/casino/games/weigh_game.gd"), Vector3(-2.4, 0, 3.4), 0.0],
 	"moneta": [preload("res://scripts/casino/games/coin_game.gd"), Vector3(4.8, 0, 3.0), 0.0],
-	"babcia": [preload("res://scripts/casino/games/cross_game.gd"), Vector3(12.6, 0, 5.2), 0.0],
+	"ulica": [preload("res://scripts/casino/games/cross_game.gd"), Vector3(12.6, 0, 5.2), 0.0],
 }
 
 var games: Dictionary = {}

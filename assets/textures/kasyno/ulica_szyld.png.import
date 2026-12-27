@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c3bdv1o881lhw"
-path.bptc="res://.godot/imported/babcia_jezdnia.png-ea34fc79f09a47a6dd65c466d169c8c2.bptc.ctex"
+uid="uid://cxjx7av6l12os"
+path.bptc="res://.godot/imported/ulica_szyld.png-89e8e052edc78235bade46389caea0fc.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/textures/kasyno/babcia_jezdnia.png"
-dest_files=["res://.godot/imported/babcia_jezdnia.png-ea34fc79f09a47a6dd65c466d169c8c2.bptc.ctex"]
+source_file="res://assets/textures/kasyno/ulica_szyld.png"
+dest_files=["res://.godot/imported/ulica_szyld.png-89e8e052edc78235bade46389caea0fc.bptc.ctex"]
 
 [params]
 

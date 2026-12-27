@@ -30,7 +30,7 @@ const NEONS: Dictionary = {
 ## Rzeczy z żarówkami w dwóch kolorach: zapalają się na zmianę.
 const BULBS: Array[String] = ["Markiza1", "SzyldNazwa1", "Podest1", "Klatka1", "TablicaJackpot1", "TablicaWieczoru1", "ObrazKanapa1"]
 const EVENING_ART: Dictionary = {"bandyta": "bandyta_szyld", "kolo": "kolo", "ruletka": "ruletka_kolo", "gonitwa": "gonitwa_szyld", "zsyp": "zsyp_szyld", "winda": "winda_szyld", "kosci": "kosci_mur", "kubki": "kubki_szyld", "kartony": "kartony_szyld",
-	"czwarte": "czwarte_szyld", "babcia": "babcia_szyld", "lotto": "lotto_szyld", "oczko": "oczko_sukno", "bakarat": "bakarat_sukno", "moneta": "moneta_szyld"}
+	"czwarte": "czwarte_szyld", "ulica": "ulica_szyld", "lotto": "lotto_szyld", "oczko": "oczko_sukno", "bakarat": "bakarat_sukno", "moneta": "moneta_szyld"}
 const CHAT: Array = ["Stand_and_Chat", "Talk_with_Hands_Open", "Listening_Gesture", "Talk_with_Left_Hand_on_Hip", "Agree_Gesture"]
 const WATCH: Array = ["Idle_3", "Listening_Gesture", "Agree_Gesture", "Idle_3"]
 ## [nazwa, miejsce, obrót °, kto (Pedestrian.VARIANTS), gesty, siedzi?]
@@ -82,7 +82,7 @@ const FLOORS: Array = [
 ## Te lampy rzucają cień, reszta tylko doświetla. Każda lampa z cieniem rysuje całą okolicę sześć razy, gdy ktoś się w niej rusza.
 const SHADOWS: Array[String] = ["LampaHol", "LampaParter1", "LampaParter3", "LampaSalon1", "LampaSalon3", "LampaPiwnica2", "LampaPiwnica4", "LampaPiwnica6"]
 ## Nieruchome modele gier: do cienia idą jako jedna uproszczona bryła. Żetony, karty i ruchome części cienia nie rzucają.
-const STILL: Array[String] = ["bandyta", "kolo_stojak", "kolo_lada", "ruletka", "gonitwa", "zsyp", "winda", "babcia_ulica", "czwarte", "lotto_lada", "betoniarka", "kartony_stol", "kubki_stol", "stol_karciany", "scena", "kanapa_popekana", "tv_stary", "waga_stojak", "zaulek"]
+const STILL: Array[String] = ["bandyta", "kolo_stojak", "kolo_lada", "ruletka", "gonitwa", "zsyp", "winda", "ulica", "czwarte", "lotto_lada", "betoniarka", "kartony_stol", "kubki_stol", "stol_karciany", "scena", "kanapa_popekana", "tv_stary", "waga_stojak", "zaulek"]
 
 var house: CasinoHouse
 var guests: Array[CasinoGuest] = []

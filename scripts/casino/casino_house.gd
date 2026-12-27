@@ -19,7 +19,7 @@ const PLACES: Dictionary = {
 	"zsyp": [preload("res://scripts/casino/games/chute_game.gd"), "parter", -3.9, 3.98, 180.0],
 	"winda": [preload("res://scripts/casino/games/lift_game.gd"), "parter", -6.8, 2.15, 90.0],
 	# piwnica
-	"babcia": [preload("res://scripts/casino/games/cross_game.gd"), "piwnica", -6.6, -2.22, 180.0],
+	"ulica": [preload("res://scripts/casino/games/cross_game.gd"), "piwnica", -6.6, -2.22, 180.0],
 	"kosci": [preload("res://scripts/casino/games/dice_game.gd"), "piwnica", -0.7, 2.98, 180.0],
 	"czwarte": [preload("res://scripts/casino/games/tower_game.gd"), "piwnica", 2.7, 3.9, 180.0],
 	"lotto": [preload("res://scripts/casino/games/lotto_game.gd"), "piwnica", 5.4, 3.48, 180.0],

@@ -52,7 +52,7 @@ Zwrot = ile średnio wraca z postawionych 100 zł.
 | **8. Trzy kubki** | Cwaniak miesza kubki na twoich oczach, po każdej wygranej szybciej. Czasem oszukuje: kumpel, który patrzy mu na ręce, może go złapać | x2, za złapanie x3 | zręczność |
 | **9. Kartony** | 25 kartonów, w 3, 5 albo 10 siedzi petarda. Otwierasz po jednym i w każdej chwili możesz wziąć kasę | Przy 5 petardach: trzy kartony x1,96, sześć x4,43 | 97% |
 | **10. Czwarte bez windy** | Na każdym piętrze wybierasz drzwi. Za złymi stoi Teściowa i zrzuca cię na parter | Szczyt x9,7, x24,9 albo x62, zależnie od trudności | 97% |
-| **11. Babcia na pasach** | W przebraniu babci przechodzisz przez dziesięć pasów pędzących aut. Potrącenie = ragdoll i po stawce | Każdy pas x1,18, cała jezdnia x4,9. Po wygranej auta jadą szybciej | zręczność |
+| **11. Przejdź przez ulicę** | Twoja postać przechodzi przez dziesięć pasów pędzących aut. Potrącenie = ragdoll i po stawce | Każdy pas x1,18, cała jezdnia x4,9. Po wygranej auta jadą szybciej | zręczność |
 | **12. Lotto z betoniarki** | Typujesz 1, 2, 3 albo 5 z 20 kul, betoniarka wypluwa pięć | Jedna x3,8, dwie x14, trzy x40, pięć x600; za część trafień mniej | 95-97% |
 
 ### Salon kart (od rangi 6): spokojniej i z najlepszymi szansami
@@ -108,7 +108,7 @@ Przy limicie 10% raty dziennie ekipa na granicy bankrutowała w 14% przypadków 
 | U nich | U nas |
 |---|---|
 | Slots, Money Wheel, Roulette, Duck Race, Plinko, Crash | Bandyta, Koło, Ruletka, Gonitwa mebli, Zsyp, Winda Zenona |
-| Street Craps, Minesweeper, Dragon Tower, Penguin Cross, Keno | Kości, Kartony, Czwarte bez windy, Babcia na pasach, Lotto |
+| Street Craps, Minesweeper, Dragon Tower, Penguin Cross, Keno | Kości, Kartony, Czwarte bez windy, Przejdź przez ulicę, Lotto |
 | Blackjack, 1P Poker, Baccarat, HiLo | Oczko, Poker, Bakarat, Cięższe czy lżejsze |
 | Rzut monetą na koniec | Podwójnie albo nic |
 | (nasze własne) | Trzy kubki, stawianie mebla, odciąganie kumpla |
@@ -137,7 +137,7 @@ Szerokość x głębokość razem z miejscem dla graczy. Przód gry to +Z, plecy
 | Trzy kubki | 2,3 x 2,0 | 1,5 | cwaniak stoi z tyłu |
 | Kartony | 1,3 x 1,9 | 1,5 | |
 | Czwarte bez windy | 1,6 x 1,6 | 3,0 | |
-| Babcia na pasach | 4,2 x 7,2 | 2,0 | wejście od krótszego boku, największa ze wszystkich |
+| Przejdź przez ulicę | 4,2 x 7,2 | 2,0 | wejście od krótszego boku, największa ze wszystkich |
 | Lotto | 2,0 x 2,6 | 2,3 | |
 | Oczko | 2,4 x 2,7 | 0,9 | wolnostojące, za stołem krupier |
 | Bakarat | 2,4 x 2,7 | 0,9 | wolnostojący, za stołem krupier |
@@ -145,7 +145,7 @@ Szerokość x głębokość razem z miejscem dla graczy. Przód gry to +Z, plecy
 | Cięższe czy lżejsze | 1,6 x 1,6 | 2,0 | |
 | Podwójnie albo nic | 3,6 x 2,5 | 2,9 | scena |
 
-Piwnica 18 x 9 m: Babcia bierze jeden krótki bok, reszta mieści się pod ścianami.
+Piwnica 18 x 9 m: ulica bierze jeden krótki bok, reszta mieści się pod ścianami.
 
 ## Budynek i wystrój
 **Bryła** (`tools/buildings/casino.py`): działka 18 x 9 m, trzy poziomy. Parter ma 3,45 m, piwnica 3,2 m (podłoga 3,35 m pod chodnikiem, więc miasto musi wyciąć pod nią grunt),

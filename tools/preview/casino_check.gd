@@ -380,7 +380,7 @@ func _play_czwarte(g: TowerGame, half: bool) -> bool:
 
 
 ## Skacze, gdy na następnym pasie jest pusto; bez kasy po drugim pasie nie schodzi.
-func _play_babcia(g: CrossGame, half: bool) -> bool:
+func _play_ulica(g: CrossGame, half: bool) -> bool:
 	if not await _until(func() -> bool: return g.phase == CrossGame.READY, 60.0):
 		return false
 	if g.me < 0:                                # po potrąceniu trzeba wstać i podejść jeszcze raz

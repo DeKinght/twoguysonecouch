@@ -27,7 +27,7 @@ const DARES: Dictionary = {
 	"wieczor": {"text": "Wygrajcie dwa razy w grę wieczoru", "floor": 0, "goal": 2},
 	"gruba": {"text": "Wygrajcie najwyższym żetonem (10%)", "floor": 0, "goal": 1},
 	"trojka": {"text": "Trzy takie same na automacie", "floor": 0, "goal": 1},
-	"babcia": {"text": "Wygrajcie na pasach z babcią", "floor": 1, "goal": 1},
+	"ulica": {"text": "Przejdźcie przez ulicę i wróćcie z kasą", "floor": 1, "goal": 1},
 	"kubki": {"text": "Znajdźcie kulkę pod kubkiem dwa razy", "floor": 1, "goal": 2},
 	"czwarte": {"text": "Zejdźcie z czwartego piętra z co najmniej x2", "floor": 1, "goal": 1},
 	"oczko": {"text": "Wygrajcie dwa rozdania w oczko", "floor": 2, "goal": 2},
@@ -257,7 +257,7 @@ func _counts(id: String, game: String, chips: Array, up: bool, top: float) -> in
 			return int(chips.any(func(c: Array) -> bool: return float(c[1]) > 1.0 and int(c[0]) >= CasinoCatalog.stake(bank.limit, 2)))
 		"trojka":
 			return int(game == "bandyta" and chips.any(func(c: Array) -> bool: return float(c[1]) in CasinoCatalog.SLOT_THREE))
-		"babcia", "kubki":
+		"ulica", "kubki":
 			return int(up and game == id)
 		"czwarte":
 			return int(game == "czwarte" and top >= 2.0)

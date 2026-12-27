@@ -1,6 +1,6 @@
 class_name CrossGame
 extends CasinoGame
-## Babcia na pasach: grający w chustce i z torebką naprawdę skacze przez dziesięć pasów pędzących aut. Każdy pas podnosi mnożnik, kasę można wziąć
+## Przejdź przez ulicę: postać gracza naprawdę przebiega przez dziesięć pasów pędzących aut. Każdy pas podnosi mnożnik, kasę można wziąć
 ## na każdym. Potrącenie = ragdoll i po stawce. Po każdej wygranej auta jadą szybciej, aż do końca dnia.
 ##
 ## Gra zręcznościowa: auta wynikają z ziarna i czasu, a o potrąceniu decyduje komputer grającego (on widzi, czy zdążył).
@@ -9,7 +9,7 @@ const LANE: float = 0.56
 const CURB: float = 0.10
 const HOP: float = 0.24
 const HALF: float = 0.31                       ## pół długości auta
-const BODY: float = 0.17                       ## pół szerokości babci
+const BODY: float = 0.17                       ## pół szerokości postaci
 const EDGE_X: float = 1.85
 const CARS: Array[String] = ["taxi", "police", "hatchback-sports", "delivery", "race", "ambulance", "sedan-sports", "garbage-truck", "kart-oobi", "firetruck"]
 enum { READY, RUN, OVER }
@@ -24,19 +24,18 @@ var peer_in: int = 0
 var _day: int = -1
 var _rules: Array = []                         ## [prędkość, odstęp s, przesunięcie s, kierunek]
 var _cars: Array = []
-var _worn: Array = []                          ## [węzeł, przyczepienie]
 
 
 func _init() -> void:
-	super("babcia")
+	super("ulica")
 
 
 func _ready() -> void:
 	super()
-	thing("babcia_ulica")
-	art("babcia_jezdnia", Vector2(3.24, LANE * 10.0), Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0.038, -LANE * 5.0)))
-	art("babcia_znak", Vector2(0.52, 0.52), Transform3D(Basis.IDENTITY, Vector3(-1.55, 1.62, 0.61)), 0.2, true)
-	art("babcia_szyld", Vector2(3.16, 0.38), Transform3D(Basis.IDENTITY, Vector3(0, 1.75, -LANE * 10.0 - 0.475)), 0.5)
+	thing("ulica")
+	art("ulica_jezdnia", Vector2(3.24, LANE * 10.0), Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0.038, -LANE * 5.0)))
+	art("ulica_znak", Vector2(0.52, 0.52), Transform3D(Basis.IDENTITY, Vector3(-1.55, 1.62, 0.61)), 0.2, true)
+	art("ulica_szyld", Vector2(3.16, 0.38), Transform3D(Basis.IDENTITY, Vector3(0, 1.75, -LANE * 10.0 - 0.475)), 0.5)
 	solid([[Vector3(0, 0.05, 0.4), Vector3(4.1, 0.1, 0.8)], [Vector3(0, 0.05, -6.0), Vector3(4.1, 0.1, 0.8)], [Vector3(0, 0.018, -2.8), Vector3(3.4, 0.036, 5.6)],
 			[Vector3(-1.83, 0.48, -2.8), Vector3(0.42, 0.96, 5.6)], [Vector3(1.83, 0.48, -2.8), Vector3(0.42, 0.96, 5.6)]])
 	MiniSeat.make(self, Vector3(-1.55, 1.0, 0.58), Vector3(0.6, 1.9, 0.3))
@@ -66,11 +65,11 @@ func spot(_seat: int) -> Transform3D:
 
 func view(_seat: int) -> Transform3D:
 	var z: float = spot(0).origin.z
-	return Transform3D(Basis.IDENTITY, Vector3(0.0, 2.15, z + 2.05)).looking_at(Vector3(0, 0.35, z - 0.85), Vector3.UP)
+	return Transform3D(Basis.IDENTITY, Vector3(0.0, 2.55, z + 1.95)).looking_at(Vector3(0, 0.22, z - 1.45), Vector3.UP)
 
 
 func view_fov(_seat: int) -> float:
-	return 58.0
+	return 64.0
 
 
 func mult() -> float:
@@ -203,27 +202,12 @@ func frame(delta: float) -> void:
 	_drive()
 	if randf() < delta * 1.2:
 		play("przejazd", Vector3(randf_range(-1, 1), 0.3, -LANE * randf_range(0.5, 9.5)), -16.0, randf_range(0.9, 1.3))
-	for w: Array in _worn:
-		if hands[0] != null and is_instance_valid(w[0]):
-			w[0].global_transform = hands[0].place(w[1])
 	if me >= 0 and phase == RUN and _hit():
 		var away: float = float(_rules[lane - 1][3])
 		var p: Player = Net.get_player(multiplayer.get_unique_id())
 		ask(&"hit")
 		phase = OVER
 		p.knock_down(Vector3(away * 4.5, 3.2, 1.6), 2.6)
-
-
-func joined(seat: int, p: Player) -> void:
-	super(seat, p)
-	var fx: EmoteFx = hands[seat]
-	for q: Array in [["chustka", fx.model.bone_name("Head"), Vector3(0, 1.19, 0)], ["torebka", fx.hand_rest("L")["bone"], fx.hand_rest("L")["knuckle"] + Vector3(0, -0.06, 0)]]:
-		var n: Node3D = thing(q[0], fx)
-		_worn.append([n, fx.attach(q[1], Transform3D(Basis.IDENTITY, q[2]))])
-
-
-func left(_seat: int) -> void:
-	_worn.clear()
 
 
 # --- Grający ------------------------------------------------------------------------------------------------------
@@ -234,9 +218,9 @@ func can_stake() -> bool:
 
 func buttons() -> Array:
 	if phase == READY:
-		return [{"id": "start", "text": "Na pasy!", "key": "Spacja", "color": UITheme.HUD_GREEN}]
+		return [{"id": "start", "text": "Start", "key": "Spacja", "color": UITheme.HUD_GREEN}]
 	if phase == RUN:
-		return [{"id": "hop", "text": "Skok", "key": "W"}, {"id": "cash", "text": "Biorę %s zł" % CasinoCatalog.money(worth(amount, mult())), "key": "Spacja", "color": UITheme.HUD_GREEN, "off": lane == 0}]
+		return [{"id": "hop", "text": "Naprzód", "key": "W"}, {"id": "cash", "text": "Biorę %s zł" % CasinoCatalog.money(worth(amount, mult())), "key": "Spacja", "color": UITheme.HUD_GREEN, "off": lane == 0}]
 	return []
 
 
@@ -261,7 +245,7 @@ func key(event: InputEvent) -> bool:
 
 
 func hint() -> String:
-	return "[W]: skok na następny pas   [Spacja]: start / bierz kasę   [E]: odejdź"
+	return "[W]: naprzód o jeden pas   [Spacja]: start / bierz kasę   [E]: odejdź"
 
 
 func rows() -> Array:
@@ -271,14 +255,17 @@ func rows() -> Array:
 	return out
 
 
+## Na każdy pas jeden długi krok, raz jedną, raz drugą nogą; na krawężniku rozgląda się na boki.
 func pose(m: WorkerMotion, time: float, _seat: int) -> void:
 	var k: float = clampf(hop_t / HOP, 0.0, 1.0)
 	var up: float = sin(k * PI)
-	m.hips(Vector3(0, 0.20 * up - 0.05, 0))
+	var lead: int = lane % 2
+	m.hips(Vector3(0, 0.10 * up - 0.02, 0))
 	for i in 2:
-		m.foot(i, Vector3(0, 0.22 * up, 0.10 * up * (1.0 if i == 0 else -1.0)), 12.0 * up, 0.0, up)
-	m.hand(0, Vector3(-0.34, 0.66 + 0.25 * up, -0.14), 1.0, 0.0, 0.0)
-	m.curl(0, 0.9)
-	m.hand(1, Vector3(0.24, 0.95 + 0.3 * up, -0.30), 1.0, 0.0, 0.0)
-	m.chest(Vector3(-14.0, 0, 3.0 * sin(time * 2.0)))
-	m.head(Vector3(4.0, 34.0 * sin(time * 2.6) * float(phase == RUN), 0))
+		var ahead: float = 1.0 if i == lead else -1.0
+		m.foot(i, Vector3(0, (0.20 if i == lead else 0.09) * up, -0.24 * ahead * up), 16.0 * up * ahead, 0.0, up)
+		var side: float = -1.0 if i == 0 else 1.0
+		m.hand(i, Vector3(side * 0.33, 0.62 + 0.20 * up, 0.02 + 0.30 * ahead * up), 1.0, 0.0, 0.0)
+		m.curl(i, 0.55 + 0.35 * up)
+	m.chest(Vector3(-5.0 - 9.0 * up, 0, 0))
+	m.head(Vector3(6.0, 38.0 * sin(time * 2.2) * float(phase == RUN) * (1.0 - up), 0))
