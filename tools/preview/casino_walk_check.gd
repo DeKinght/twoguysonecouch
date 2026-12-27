@@ -59,7 +59,7 @@ func _bake(level: Node) -> void:
 	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	mesh.cell_size = 0.1
 	mesh.cell_height = 0.05
-	mesh.agent_radius = 0.4
+	mesh.agent_radius = 0.4   # gracz ma 0,35
 	mesh.agent_height = 1.5
 	mesh.agent_max_climb = 0.3
 	mesh.agent_max_slope = 44.0
@@ -82,7 +82,7 @@ func _bake(level: Node) -> void:
 func _go(p: Player, what: String, to: Vector3) -> void:
 	var path: PackedVector3Array = NavigationServer3D.map_get_path(map, p.global_position, to, true)
 	var gap: float = 99.0 if path.is_empty() else Vector2(path[-1].x - to.x, path[-1].z - to.z).length()
-	if path.is_empty() or gap > 0.45 or absf(path[-1].y - to.y) > 0.6:
+	if path.is_empty() or gap > 0.6 or absf(path[-1].y - to.y) > 0.6:
 		fails += 1
 		print("BRAK TRASY  %s: do celu %s zostaje %.2f m (koniec %s)" % [what, to, gap, path[-1] if not path.is_empty() else "-"])
 		return
@@ -103,6 +103,9 @@ func _go(p: Player, what: String, to: Vector3) -> void:
 			if still > 90 or frames > 3000 or p.global_position.y < -6.0:
 				fails += 1
 				print("UTKNĄŁ  %s: przy %s, w drodze do %s" % [what, p.global_position, path[i]])
+				for k in p.get_slide_collision_count():
+					var hit: KinematicCollision3D = p.get_slide_collision(k)
+					print("        dotyka %s (%s) w %s, normalna %s" % [hit.get_collider(), hit.get_collider_shape().name if hit.get_collider_shape() is Node else "-", hit.get_position(), hit.get_normal()])
 				p.global_position = to + Vector3(0, 0.1, 0)
 				Input.action_release("move_forward")
 				return

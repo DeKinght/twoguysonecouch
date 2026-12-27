@@ -21,9 +21,11 @@ func _run() -> void:
 	rng.seed = 20261226
 	if what in ["", "szanse"]:
 		_odds()
+	var level: String = "kasyno" if "budynek" in a else "kasyno_test"
+	a.erase("budynek")
 	if what in ["", "gry"]:
 		TestCompany.open()
-		get_tree().change_scene_to_file("res://scenes/levels/kasyno_test.tscn")
+		get_tree().change_scene_to_file("res://scenes/levels/%s.tscn" % level)
 		await _until(func() -> bool: return get_tree().current_scene != null and not Net.players.is_empty(), 20.0)
 		hall = get_tree().current_scene
 		await _sec(0.5)

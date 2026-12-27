@@ -22,7 +22,7 @@ OUT = "assets/models/kasyno"
 ALL = {}
 
 for _k, _t, _c, _r in (("ks_wino", "farba", (.50, .11, .16), .55), ("ks_wino_c", "farba", (.33, .07, .12), .6), ("ks_sukno", "tkanina", (.13, .38, .29), .95), ("ks_mosiadz", "farba", (.95, .72, .30), .35),
-                       ("ks_mahon", "drewno_ciemne", (1.0, .62, .48), .5), ("ks_noc", "farba", (.16, .13, .24), .7), ("ks_krem", "farba", (.98, .92, .78), .6), ("ks_roz", "farba", (.94, .42, .56), .5),
+                       ("ks_mahon", "drewno_gladkie", (.47, .19, .125), .55), ("drewno_ciemne", "drewno_gladkie", (.42, .255, .165), .68), ("drewno_jasne", "drewno_gladkie", (.82, .58, .35), .72), ("ks_noc", "farba", (.16, .13, .24), .7), ("ks_krem", "farba", (.98, .92, .78), .6), ("ks_roz", "farba", (.94, .42, .56), .5),
                        ("ks_welur", "tkanina", (.72, .10, .16), .8), ("ks_cegla", "tynk_zewn", (.62, .32, .25), .95), ("ks_beton", "tynk_gladki", (.55, .55, .58), .95)):
     I.MATS[_k] = (_t, _c, _r, 0)
 

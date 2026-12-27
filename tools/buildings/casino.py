@@ -24,7 +24,7 @@ SCN = "scenes/casino"
 # --- wymiary, z których korzystają też wystrój i rozstawienie gier ---
 OX, OZ0, OZ1 = 8.95, -3.88, 4.48              # obrys z zewnątrz
 X0, X1, Z0, Z1 = -OX + T, OX - T, OZ0 + T, OZ1 - T      # wnętrze
-YB, CB = -3.35, -.15                          # piwnica: podłoga, sufit
+YB, CB, ZB = -3.35, -.15, -4.22               # piwnica: podłoga, sufit, przednia ściana (wychodzi pod chodnik, bo Babcia ma 7,2 m)
 Y0, C0 = .15, 3.60                            # parter
 Y1, C1 = 3.90, 7.10                           # salon kart
 ROOF, TOP = 7.40, 8.25                        # dach, góra attyki
@@ -156,7 +156,7 @@ def plaster(g, ax, c, side, a, y, w, h, seed, slot="@tynk_stary", d=.022):
 
 # płaty tynku: (oś, gdzie ściana, strona, środek wzdłuż, wysokość nad podłogą, szerokość, wysokość)
 PLASTER = (("z", Z1, -1, 5.5, 2.35, 3.4, 1.9), ("z", Z1, -1, 1.6, .75, 2.6, 1.7), ("z", Z1, -1, -2.6, 2.2, 3.0, 2.2), ("z", Z1, -1, -7.0, 1.1, 2.8, 2.6),
-           ("z", Z0, 1, 7.0, 1.5, 2.6, 3.6), ("z", Z0, 1, 3.0, 2.6, 2.7, 1.4), ("z", Z0, 1, -1.2, 1.0, 2.9, 2.4), ("z", Z0, 1, -5.6, 2.4, 3.5, 1.7),
+           ("z", ZB, 1, 7.0, 1.5, 2.6, 3.6), ("z", ZB, 1, 3.0, 2.6, 2.7, 1.4), ("z", ZB, 1, -1.2, 1.0, 2.9, 2.4), ("z", ZB, 1, -5.6, 2.4, 3.5, 1.7),
            ("x", X0, 1, -2.0, 2.2, 2.8, 2.2), ("x", X0, 1, 2.2, .9, 2.4, 2.2), ("x", X1, -1, -3.0, 1.7, 1.6, 3.6), ("x", SX, -1, 1.9, .6, 1.7, 1.0))
 
 
@@ -164,11 +164,11 @@ def interior(g):
     R = [(X0, Z0), (X1, Z0), (X1, Z1), (X0, Z1)]           # ściany: 0 front, 1 schody (+X), 2 tył, 3 (-X)
     mah = M
     # piwnica
-    g.room(R, YB, CB, "@cegla", "@beton_gladki", "@beton_gladki", None, holes=[SHAFT + ("c",)])
+    g.room([(X0, ZB), (X1, ZB), (X1, Z1), (X0, Z1)], YB, CB, "@cegla", "@beton_gladki", "@beton_gladki", None, holes=[SHAFT + ("c",)])
     for i, (ax, c, side, a, v, w, h) in enumerate(PLASTER):
         plaster(g, ax, c, side, a, YB + v, w, h, i + 3)
-    deck(g, YB - .40, YB, [], "Fundament")
-    for x0, x1, z0, z1 in ((X0 - .4, X0, Z0 - .4, Z1 + .4), (X1, X1 + .4, Z0 - .4, Z1 + .4), (X0, X1, Z0 - .4, Z0), (X0, X1, Z1, Z1 + .4)):
+    g.solid(X0 - .4, X1 + .4, ZB - .4, Z1 + .4, YB, YB - .4, "Fundament")
+    for x0, x1, z0, z1 in ((X0 - .4, X0, ZB - .4, Z1 + .4), (X1, X1 + .4, ZB - .4, Z1 + .4), (X0, X1, ZB - .4, ZB), (X0, X1, Z1, Z1 + .4)):
         g.solid(x0, x1, z0, z1, 0, YB - .4, "MurPiwnicy")
     # parter
     g.room(R, Y0, C0, "@tapeta_kasyno", "@dywan_kasyno", "@sufit_kasyno", holes=[SHAFT + ("fc",), ATRIUM + ("c",)], lower=(WAINS, M), crown=GOLD)
@@ -228,6 +228,7 @@ def newel(g, x, z, y, h=1.06, slot=M, ball=GOLD):
     g.soft_hexa([[[V(a, b, c) for c in (z - e, z + e)] for b in (y, y + h)] for a in (x - e, x + e)], slot, b=.018)
     g.soft_hexa([[[V(a, b, c) for c in (z - e - .02, z + e + .02)] for b in (y, y + .14)] for a in (x - e - .02, x + e + .02)], slot, b=.014)
     g.soft_hexa([[[V(a, b, c) for c in (z - e - .018, z + e + .018)] for b in (y + h - .03, y + h + .02)] for a in (x - e - .018, x + e + .018)], slot, b=.014)
+    g.boxes.append(("Slupek", x - e, x + e, y, y + h, z - e, z + e))
     F.lathe(g, (x, y + h + .02, z), (0, 1, 0), [(.030, 0), (.030, .015), (.056, .040), (.068, .080), (.056, .120), (.028, .143), (0, .148)], ball, 20)
 
 
@@ -253,7 +254,7 @@ def rail(g, a, b, y, y1=None, h=.94, slot=M, bal=PANEL, ring=GOLD, pipe=False, s
         g.boxes.append(("Balustrada", min(a[0], b[0]) - .04, max(a[0], b[0]) + .04, y, y + h, min(a[1], b[1]) - .04, max(a[1], b[1]) + .04))
     else:                       # wzdłuż Z po schodach
         dz, dy = b[1] - a[1], y1 - y; ang = math.atan2(dy, dz)
-        g.ramps.append(("Porecz", V(a[0], (y + y1) / 2 + h / 2, (a[1] + b[1]) / 2), (.06, h * math.cos(ang), math.hypot(dz, dy)), ang, 0.0))
+        g.ramps.append(("Porecz", V(a[0], (y + y1) / 2 + h / 2 + .10 * math.sin(ang), (a[1] + b[1]) / 2 + .10 * math.cos(ang)), (.06, h * math.cos(ang), math.hypot(dz, dy) - .50), ang, 0.0))
 
 
 def stairs(g):
@@ -309,7 +310,7 @@ def bones(g):
     # parter: kratownica sufitu omija windę Zenona w rogu (-X, tył)
     for z in (AZ + .12, 1.75):
         beam(-5.55, SX, z - .12, z + .12, C0)
-    for x in (-5.45, -AX - .12, AX + .12, 4.75):
+    for x in (-5.45, -AX - .12, AX + .12, 5.85):
         beam(x - .11, x + .11, Z0, Z1, C0, .15)
     for x in (-AX - .12, AX + .12):
         column(x, AZ + .12, Y0, C0 - .15)
@@ -320,11 +321,11 @@ def bones(g):
         beam(X0, X1, z - .10, z + .10, C1, .15)
     # pilastry na ścianach
     for y, c in ((Y0, C0), (Y1, C1)):
-        for x in (-5.45, -AX - .12, AX + .12, 4.75) if y == Y0 else (-4.20, 0, 3.85):
+        for x in (-5.45, -AX - .12, AX + .12, 5.85) if y == Y0 else (-4.20, 0, 3.85):
             g.box(x - .16, x + .16, y, c - .12, Z1 - .07, Z1, mah); g.box(x - .20, x + .20, c - .42, c - .30, Z1 - .11, Z1, gold)
     # piwnica: betonowe podciągi, wysoko (Czwarte bez windy ma 3 m)
     for x in (-4.30, 1.20):
-        g.soft_hexa([[[V(a, b, e) for e in (Z0, Z1)] for b in (CB - .12, CB)] for a in (x - .17, x + .17)], "@beton_gladki", b=.03)
+        g.soft_hexa([[[V(a, b, e) for e in (ZB, Z1)] for b in (CB - .12, CB)] for a in (x - .17, x + .17)], "@beton_gladki", b=.03)
 
 
 def lamps(g):
@@ -355,7 +356,7 @@ def bryla(decor=True):
     if decor and os.path.exists(os.path.join(os.path.dirname(__file__), "casino_decor.py")):
         import casino_decor
         extra, scripts = casino_decor.apply(g, m)
-    g.zones = [(X0, X1, YB, CB, Z0, Z1), (X0, X1, Y0, C0, Z0, Z1), (X0, X1, Y1, C1, Z0, Z1)]
+    g.zones = [(X0, X1, YB, CB, ZB, Z1), (X0, X1, Y0, C0, Z0, Z1), (X0, X1, Y1, C1, Z0, Z1)]
     g.foot = [-OX, OX, OZ0, OZ1]
     g.style = "com"
     g.finish()

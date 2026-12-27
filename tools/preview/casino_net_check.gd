@@ -25,7 +25,7 @@ func _run() -> void:
 		Net.host_game(int(a[1]))
 		await _until(func() -> bool: return multiplayer.get_peers().size() > 0, 40.0)
 		await _sec(0.5)
-		Net.level_scene = "res://scenes/levels/kasyno_test.tscn"
+		Net.level_scene = "res://scenes/levels/%s.tscn" % ("kasyno" if "budynek" in a else "kasyno_test")
 		Net.start_game()
 	else:
 		await _sec(3.0)

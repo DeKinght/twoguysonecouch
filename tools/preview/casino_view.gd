@@ -1,6 +1,7 @@
 extends Node
 ## Zdjęcia gier kasyna razem z HUD-em, z sali testowej.
 ## xvfb-run godot --path . --resolution 1280x720 --fixed-fps 30 --audio-driver Dummy res://tools/preview/casino_view.tscn -- <katalog> <gra>[:chwila,chwila...] ...
+## „budynek” jako pierwsza gra: to samo w prawdziwym budynku (kasyno.tscn), bez zdjęć z boku.
 ## Chwile to sekundy od naciśnięcia głównego przycisku; "bok" = zdjęcie z boku sali, bez HUD-u.
 
 var out: String
@@ -18,7 +19,9 @@ func _run() -> void:
 	out = args.pop_front()
 	DirAccess.make_dir_recursive_absolute(out)
 	TestCompany.open()
-	get_tree().change_scene_to_file("res://scenes/levels/kasyno_test.tscn")
+	var inside: bool = "budynek" in args
+	args.erase("budynek")
+	get_tree().change_scene_to_file("res://scenes/levels/%s.tscn" % ("kasyno" if inside else "kasyno_test"))
 	while get_tree().current_scene == null or Net.players.is_empty():
 		await get_tree().process_frame
 	hall = get_tree().current_scene
@@ -26,7 +29,8 @@ func _run() -> void:
 	for a: String in args:
 		var id: String = a.get_slice(":", 0)
 		var g: CasinoGame = hall.games[id]
-		await _side(g, id)
+		if not inside:
+			await _side(g, id)
 		if a.ends_with(":bok"):
 			continue
 		await _play(g, id, (a.get_slice(":", 1) if ":" in a else "1").split(","))
