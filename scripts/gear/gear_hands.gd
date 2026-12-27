@@ -705,7 +705,7 @@ func blocker() -> String:
 		"smar", "materac":
 			return "" if ground else "patrz na podłogę"
 		"paczki":
-			return "" if _aimed.get("ped") != null and (_aimed["ped"] as Pedestrian).persistent else "zanieś je klientowi"
+			return "" if _aimed.get("ped") != null and (_aimed["ped"] as Pedestrian).is_client() else "zanieś je klientowi"
 		"poduszka":
 			return "" if ground or it != null or _aimed.get("van") != null else "patrz na podłogę, mebel albo busa"
 		"aparat":
@@ -785,7 +785,7 @@ func _packed(power: float) -> Dictionary:
 	var van: Van = _aimed.get("van") as Van
 	var who: Player = _aimed.get("player") as Player
 	return {"item": it.get_path() if it != null else NodePath(), "van": van.get_path() if van != null else NodePath(),
-			"ped": _aimed.get("ped") != null and (_aimed["ped"] as Pedestrian).persistent, "player": who.get_multiplayer_authority() if who != null else 0,
+			"ped": _aimed.get("ped") != null and (_aimed["ped"] as Pedestrian).is_client(), "player": who.get_multiplayer_authority() if who != null else 0,
 			"ground": _aimed["ground"], "pos": _aimed["pos"], "from": _aimed["from"], "dir": _aimed["dir"], "power": power}
 
 

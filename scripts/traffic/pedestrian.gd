@@ -503,6 +503,11 @@ func is_standing() -> bool:
 	return state != DOWN and state != UP
 
 
+## Klient zlecenia - także u gościa (`persistent` zna tylko host).
+func is_client() -> bool:
+	return id >= JobClient.ID_BASE and id < RivalCrew.ID_BASE
+
+
 ## Ma czym przyłożyć (laska, teczka) - bije "swat" zamiast popychać.
 func is_armed() -> bool:
 	return _cane != null or _case != null

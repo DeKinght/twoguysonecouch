@@ -278,11 +278,17 @@ func server_restore(list: Array) -> void:
 	_restored = true
 
 
-## Gracz wyszedł z gry: jego kieszenie zostają na ziemi.
+## Gracz wyszedł z gry: jego kieszenie i to, co miał na sobie, zostają na ziemi, a przebranie kanapy znika razem z nim.
 func server_leave(who: Player) -> void:
-	for d: Dictionary in who.gear.slots:
+	var left: Array = who.gear.slots.duplicate()
+	left.append_array(who.gear.body.map(func(id: String) -> Dictionary: return {"id": id, "uses": 0}))
+	for d: Dictionary in left:
 		if not _bare(d).is_empty():
 			server_spawn(_bare(d), Transform3D(Basis(), who.global_position + Vector3(randf_range(-0.3, 0.3), 0.8, randf_range(-0.3, 0.3))))
+	if is_instance_valid(who.gear.couch):
+		server_remove(who.gear.couch)
+	server_unbelt(who.get_multiplayer_authority())
+	_unhook(who.get_multiplayer_authority())
 
 
 ## Czy w tym miejscu nic nie stoi (w Siedzibie mogły się przestawić meble od ostatniego zapisu).
@@ -897,13 +903,13 @@ func server_unbelt(peer: int) -> void:
 
 
 func _on_belt(peer: int, buddy: int) -> void:
-	var p: Player = Net.get_player(peer)
-	if p == null:
-		return
 	for id: int in Net.players:
 		var o := Net.players[id] as Player
-		if o != p and o.gear != null and o.gear.buddy == peer:
+		if id != peer and o != null and o.gear != null and o.gear.buddy == peer:
 			o.gear.buddy = 0
+	var p: Player = Net.get_player(peer)
+	if p == null:             # właśnie wyszedł z gry
+		return
 	p.gear.buddy = buddy
 	var b: Player = Net.get_player(buddy)
 	if b != null:
