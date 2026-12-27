@@ -552,14 +552,24 @@ TEX = {
     "drewno_ciemne": (1.0, lambda: drewno((.52, .32, .19), (.40, .23, .13), 105), .3, .8),
 }
 # materiał: (tekstura albo None, kolor, szorstkość albo None, metaliczność)
+def _kasyno(name):
+    return lambda: getattr(__import__("kasyno_wnetrze"), name)()
+
+
+TEX |= {"dywan_kasyno": (2.4, _kasyno("dywan_kasyno"), .4, 1.0), "dywan_salon": (1.7, _kasyno("dywan_salon"), .4, 1.0),
+        "tapeta_kasyno": (1.5, _kasyno("tapeta_kasyno"), .35, .85), "tapeta_salon": (1.5, _kasyno("tapeta_salon"), .35, .85),
+        "drewno_gladkie": (1.3, _kasyno("drewno_gladkie"), .25, .72), "drewno_poziom": (1.3, _kasyno("drewno_poziom"), .25, .72),
+        "cegla": (2.1, _kasyno("cegla"), 1.0, .95), "tynk_stary": (2.6, _kasyno("tynk_stary"), .7, .95), "beton_gladki": (3.2, _kasyno("beton_gladki"), .6, .92)}
 TEX |= HEIST
-MATS = {k: (k, (1, 1, 1), None, 0) for k in TEX if not k.startswith("tynk")}
+MATS = {k: (k, (1, 1, 1), None, 0) for k in TEX if not k.startswith("tynk") or k == "tynk_stary"}
 MATS |= {
     "sciana_krem": ("tynk_gladki", (.95, .90, .80), None, 0), "sciana_biala": ("tynk_gladki", (.96, .95, .92), None, 0),
     "sciana_roz": ("tynk_gladki", (.93, .76, .74), None, 0), "sciana_granat": ("tynk_gladki", (.30, .42, .55), None, 0),
     "sciana_mieta": ("tynk_gladki", (.72, .85, .78), None, 0), "sciana_morela": ("tynk_gladki", (.96, .80, .64), None, 0),
     "sciana_zielen": ("tynk_gladki", (.60, .68, .56), None, 0), "sufit": ("tynk_gladki", (.97, .96, .94), None, 0),
     "elewacja_roz": ("tynk_zewn", (.95, .72, .70), None, 0), "elewacja_granat": ("tynk_zewn", (.36, .48, .62), None, 0),
+    "mahon_kasyno": ("drewno_gladkie", (.42, .235, .150), .68, 0), "mahon_belka": ("drewno_poziom", (.42, .235, .150), .68, 0), "mahon_plycina": ("drewno_gladkie", (.52, .305, .195), .68, 0), "zloto_kasyno": ("farba", (.86, .62, .29), .5, 0), "sufit_kasyno": ("tynk_gladki", (.90, .80, .63), None, 0),
+    "elewacja_bordo": ("tynk_zewn", (.52, .15, .17), None, 0), "elewacja_zloto": ("tynk_zewn", (.95, .70, .34), None, 0),
     "elewacja_biala": ("tynk_zewn", (.97, .96, .93), None, 0), "elewacja_krem": ("tynk_zewn", (.90, .82, .66), None, 0),
     "stolarka_biala": ("farba", (.93, .9, .84), .75, 0), "listwa_biala": ("farba", (.95, .92, .86), .75, 0),
     "front_kremowy": ("farba", (.93, .85, .68), .75, 0), "front_granat": ("farba", (.27, .38, .47), .75, 0),
@@ -678,4 +688,5 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.modules["interiors"] = sys.modules["__main__"]      # kasyno_wnetrze bierze stąd szumy
     main()
