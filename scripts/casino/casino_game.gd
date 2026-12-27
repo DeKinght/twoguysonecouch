@@ -25,6 +25,7 @@ var hover: Variant = null              ## nad czym stoi kursor: id z targets() a
 var hud: CasinoHud
 var rng := RandomNumberGenerator.new() ## tylko host
 
+var asking: Array = []                 ## host: prośba, którą gra właśnie rozpatruje [co, dane]
 var _queue: Array = []                 ## [za ile sekund, co]
 
 
@@ -133,7 +134,7 @@ func joined(seat: int, _p: Player) -> void:
 
 func ask(what: StringName, args: Array = []) -> void:
 	if multiplayer.is_server():
-		server_ask(me, what, args)
+		serve(me, what, args)
 	else:
 		_rpc_ask.rpc_id(1, what, args)
 
@@ -142,7 +143,14 @@ func ask(what: StringName, args: Array = []) -> void:
 func _rpc_ask(what: StringName, args: Array) -> void:
 	var seat: int = sender_seat()
 	if multiplayer.is_server() and seat >= 0:
-		server_ask(seat, what, args)
+		serve(seat, what, args)
+
+
+## Host: prośba gracza do gry. Duża stawka może poczekać na kumpla (CasinoEvening.server_hold) i wtedy ta sama prośba przychodzi drugi raz.
+func serve(seat: int, what: StringName, args: Array) -> void:
+	asking = [what, args]
+	server_ask(seat, what, args)
+	asking = []
 
 
 func push(what: StringName, args: Array = []) -> void:
@@ -186,7 +194,14 @@ func _process(delta: float) -> void:
 
 ## Stawka gracza z puli (host); 0 = nie ma z czego.
 func server_stake(seat: int, p_level: int) -> int:
-	return bank().server_take(seats[seat], clampi(p_level, 0, CasinoCatalog.ITEM), id)
+	var ev: CasinoEvening = CasinoEvening.of(get_tree())
+	p_level = clampi(p_level, 0, CasinoCatalog.ITEM)
+	if ev != null and ev.server_hold(self, seat, p_level):
+		return 0
+	var amount: int = bank().server_take(seats[seat], p_level, id)
+	if amount > 0 and ev != null:
+		ev.server_took()
+	return amount
 
 
 ## Ile dostanę ze stawki `amount` przy mnożniku, razem z premią gry wieczoru.

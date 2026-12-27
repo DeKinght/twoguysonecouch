@@ -22,12 +22,15 @@ func _sec(s: float) -> void:
 	await get_tree().create_timer(s).timeout
 
 
+## Czeka na zmianę do 30 s i wypisuje, gdy trwało to dłużej niż `s`: na zajętym komputerze gość po zadyszce odbiera zaległe pakiety z opóźnieniem.
 func _until(what: Callable, s: float) -> bool:
-	var end: int = Time.get_ticks_msec() + int(s * 1000.0)
+	var from: int = Time.get_ticks_msec()
 	while not what.call():
-		if Time.get_ticks_msec() > end:
+		if Time.get_ticks_msec() - from > maxi(int(s * 1000.0), 30000):
 			return false
 		await get_tree().process_frame
+	if Time.get_ticks_msec() - from > s * 1000.0:
+		print("     (trwało %.1f s)" % ((Time.get_ticks_msec() - from) / 1000.0))
 	return true
 
 
@@ -123,6 +126,7 @@ func _run() -> void:
 			return false
 		_check("w zleceniu liczy się jako zniszczony", await _until(gone, 6.0))
 		await _meet("mebel przepadł")
+		print("     po spotkaniu: szkoda %d, zniszczony %s, rzecz %s, na wadze %s" % [Ledger.total_lost() - lost, gone.call(), id, c.bank.item])
 
 	if host:
 		pc._broadcast(1, "", 0, 0)

@@ -714,6 +714,13 @@ func server_casino(change: Dictionary, move: int = 0, label: String = "") -> voi
 	_server_commit()
 
 
+## Host: ekipa opróżniła sejf kasyna (stan rozsyła zaraz potem server_casino albo wypłata).
+func server_bank_broken() -> void:
+	if multiplayer.is_server():
+		_server_deed("casino", 1)
+		_server_commit()
+
+
 ## Host: żetony w puli i czas, tylko do zapisu (gdyby ktoś zamknął grę w środku partii).
 func server_casino_note(pool: int, left: float) -> void:
 	if multiplayer.is_server():

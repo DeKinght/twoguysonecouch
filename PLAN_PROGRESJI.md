@@ -70,8 +70,8 @@ VIP wisi na tablicy od pierwszego dnia, ale wziąć go można od rangi 3 **i** o
 awansie, czeka do wieczora i nie wpada do przetargu.
 
 ## Wyczyny: okleiny za głupoty
-Żarty na okleinach proszą się o historię. Z 34 w sprzedaży od początku jest 10
-(osiem subtelnych, Free Candy, It Came Like That), 12 wchodzi do sprzedaży z rangami, a 12 dostaje się **za darmo za wyczyn**:
+Żarty na okleinach proszą się o historię. Z 35 w sprzedaży od początku jest 10
+(osiem subtelnych, Free Candy, It Came Like That), 12 wchodzi do sprzedaży z rangami, a 13 dostaje się **za darmo za wyczyn**:
 
 | Okleina | Wyczyn |
 |---|---|
@@ -86,6 +86,7 @@ awansie, czeka do wieczora i nie wpada do przetargu.
 | Grand Theft Couch | Pierwsza udana nocna robota |
 | Dirty Money | 10 000 zł brudnej gotówki naraz |
 | Laundered Money | 10 000 zł wyprane w pralni |
+| High Roller | Rozbity bank w kasynie |
 | Sticker Bomb | Zlecenie w każdym z 18 budynków |
 
 Z rangami: 2 Taxi, Regret Cola; 3 Probably Lamb, M.I.L.F.; 4 Mamma Mafia Pizza, Classified Couch; 5 Hot Rod; 6 Couch City; 7 Leopard;

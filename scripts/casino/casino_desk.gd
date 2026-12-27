@@ -22,6 +22,7 @@ var _second: float = 0.0
 var _note: float = 0.0
 var _pay: float = 0.0
 var _gone: bool = false
+var _sum_t: float = 0.0                 ## host: za tyle sekund po zamknięciu kartka z podsumowaniem
 var _hud: HudCasino
 
 
@@ -52,12 +53,14 @@ func _open(evening: String) -> void:
 
 ## Host: u tego gracza kasyno już stoi (HqLevel._casino_here).
 func server_welcome(peer: int) -> void:
-	if peer in _peers or not peer in multiplayer.get_peers():
+	if not peer in multiplayer.get_peers():
 		return
-	_peers.append(peer)
+	if not peer in _peers:
+		_peers.append(peer)
 	bank.server_state_to(peer)
 	for g: CasinoGame in house.games.values():
 		g._on_peer_ready(peer)
+	house.evening.server_welcome(peer)
 	_tick.rpc_id(peer, left, ticking)
 	if found:
 		_spotted.rpc_id(peer)
@@ -140,12 +143,18 @@ func _ask_out() -> void:
 	if _close_by() and bank.pool > 0:
 		var sum: int = _cash_out()
 		house.decor.cashier(CasinoLines.DESK_OUT, {"kwota": CasinoCatalog.money(sum)}, maxi(multiplayer.get_remote_sender_id(), 1))
+		house.evening.server_summary(profit())
+
+
+## O ile ekipa jest dziś na plusie: wypłacone i to, co jeszcze w puli, minus kupione żetony.
+func profit() -> int:
+	return int(Company.casino.get("out", 0)) + bank.pool - int(Company.casino.get("in", 0))
 
 
 func _cash_out() -> int:
 	var sum: int = bank.server_cash_out()
 	if sum > 0:
-		Company.server_casino({"pool": 0, "left": left, "all_in": bank.all_in_used}, sum, "Kasyno: wypłata")
+		Company.server_casino({"pool": 0, "left": left, "all_in": bank.all_in_used, "out": int(Company.casino.get("out", 0)) + sum}, sum, "Kasyno: wypłata")
 		_ring.rpc("fanfara" if sum >= Company.casino_limit() * 2 else "zetony")
 	return sum
 
@@ -166,6 +175,9 @@ func _over(why: String) -> void:
 	Company.server_casino({"left": left, "over": true, "all_in": bank.all_in_used})
 	house.decor.cashier(CasinoLines.DESK_BROKEN if why == "bank" else CasinoLines.DESK_OVER, {})
 	_pay = 2.5
+	_sum_t = 7.0
+	if why == "bank":
+		Company.server_bank_broken()
 	_tell_over.rpc(why)
 
 
@@ -214,6 +226,10 @@ func _process(delta: float) -> void:
 		if _pay <= 0.0:
 			_pay = 3.0
 			_cash_out()
+	if _sum_t > 0.0:
+		_sum_t -= delta
+		if _sum_t <= 0.0:
+			house.evening.server_summary(profit())
 	_second -= delta
 	if _second <= 0.0:
 		_second = 0.5

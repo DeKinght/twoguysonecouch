@@ -264,6 +264,8 @@ func _furniture() -> void:
 func _game(id: String) -> void:
 	var g: CasinoGame = hall.games[id]
 	var bank: CasinoBank = hall.bank
+	if CasinoEvening.of(get_tree()) != null:
+		CasinoEvening.of(get_tree()).today = []      # nagrody za wyzwania mąciłyby rachunek (sprawdza je casino_evening_check)
 	var p: Player = Net.get_player(1)
 	bank.server_open(5000, 1000, "")
 	p.global_position = g.to_global(g.spot(0).origin + Vector3(0, 0.05, 0))

@@ -787,7 +787,10 @@ var _casino_peers: Array[int] = []
 
 func _casino_built() -> void:
 	if not multiplayer.is_server():
-		_casino_here.rpc_id(1)
+		var here: CasinoHouse = world.casino
+		while is_instance_valid(here) and is_inside_tree() and world != null and world.casino == here and here.bank.limit <= 0:
+			_casino_here.rpc_id(1)      # powtarzamy, aż przyjdzie stan kasy
+			await get_tree().create_timer(3.0).timeout
 		return
 	for peer: int in _casino_peers:
 		world.casino.desk.server_welcome.call_deferred(peer)
@@ -798,7 +801,8 @@ func _casino_here() -> void:
 	if not multiplayer.is_server():
 		return
 	var peer: int = multiplayer.get_remote_sender_id()
-	_casino_peers.append(peer)
+	if not peer in _casino_peers:
+		_casino_peers.append(peer)
 	if world != null and world.casino != null:
 		world.casino.desk.server_welcome.call_deferred(peer)
 

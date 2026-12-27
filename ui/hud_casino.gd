@@ -31,7 +31,6 @@ func _ready() -> void:
 	_big = _label(root, 64, UITheme.HUD_YELLOW)
 	_small = _label(root, 28, Color.WHITE)
 	for l: Label in [_big, _small]:
-		l.set_anchors_preset(Control.PRESET_TOP_WIDE)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_color_override("font_outline_color", UITheme.INK)
 		l.add_theme_constant_override("outline_size", 16)
@@ -72,5 +71,7 @@ func _process(delta: float) -> void:
 	var a: float = clampf(_shout_t, 0.0, 1.0)
 	_big.modulate.a = a
 	_small.modulate.a = a
-	_big.position.y = h * 0.24
-	_small.position.y = h * 0.24 + 78.0
+	var w: float = get_viewport().get_visible_rect().size.x
+	for l: Label in [_big, _small]:
+		l.reset_size()
+		l.position = Vector2((w - l.size.x) * 0.5, h * 0.26 + (78.0 if l == _small else 0.0))

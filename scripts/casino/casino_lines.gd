@@ -91,6 +91,7 @@ const DESK_SOON: Array = ["Została {czas}!", "Kochani, {czas} i zwijamy interes
 const DESK_OVER: Array = ["Na dziś koniec! Żetony wracają na konto.", "Zamykamy! Kanapa też musi spać."]
 const DESK_BROKEN: Array = ["Sejf pusty... SZEFIE!", "Rozbili bank! Ja tu tylko sprzątam!"]
 const SCALE_DEAR: Array = ["{mebel} za {kwota} zł? Za drogie, bierzemy do {max} zł.", "Ładny grat, ale taki drogi? Do {max} zł, kochany.", "{mebel}? Sejf by tego nie udźwignął. Limit to {max} zł."]
+const BOUNCER_OUT: Array = ["Zamknięte to zamknięte. Proszę bardzo, chodnik.", "Hop! I do jutra, {kto}.", "Kanapa śpi, {kto} też idzie spać."]
 const BOUNCER: Array = ["Dalej wchodzą tylko poważne firmy. Wróćcie z rangą.", "Sznur wisi nie bez powodu.", "Widzicie sznur? Sznur widzi was."]
 ## Ustępuje miejsca przy automacie; ktoś stoi mu na drodze.
 const YIELD: Array = ["Siadaj, siadaj, rozgrzałem ci go.", "Twoja kolej, i tak mnie nie lubi.", "Proszę bardzo. Zostawiam z żalem i długiem."]

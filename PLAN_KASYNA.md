@@ -1,6 +1,6 @@
 # Plan kasyna „Złota Kanapa”
 
-Stan: **kasyno stoi w mieście: 17 gier, budynek, kasa, dzienny limit, zegar i rangi pięter działają.** Został etap 4 (emocje). Szanse i wypłaty gier losowych są policzone i sprawdza je test,
+Stan: **kasyno stoi w mieście: 17 gier, budynek, kasa, dzienny limit, zegar i rangi pięter działają.** Z etapu 4 zostały szwindle sprzętem. Szanse i wypłaty gier losowych są policzone i sprawdza je test,
 a przebieg wieczoru i wpływ na raty to symulacja na założonych stylach gry: punkt wyjścia do sprawdzenia z ludźmi. Inspiracja: „Gamble With Your Friends”
 (wspólna kasa ekipy, krótki czas, dużo gier).
 
@@ -19,7 +19,7 @@ a przebieg wieczoru i wpływ na raty to symulacja na założonych stylach gry: p
 - **Zegar: 6 minut na cały dzień**, wspólny dla ekipy, na zleceniu i w wolnej jeździe. Idzie, gdy ktoś jest w środku i macie żetony albo mebel na wadze,
   więc samo zwiedzanie nic nie kosztuje. Odnawia się po spaniu.
 - W trakcie zlecenia czas klienta leci dalej, a bus z ładunkiem przed wejściem kusi złodziei.
-- Po czasie nowych stawek nie ma, zaczęte rundy się kończą, a żetony same wracają na konto. Ochroniarz, który wynosi spóźnialskich, jest w etapie 4.
+- Po czasie nowych stawek nie ma, zaczęte rundy się kończą, a żetony same wracają na konto. Kto zostanie w środku dłużej niż 20 s, tego ochroniarz wyrzuca na chodnik (można wrócić po swoje graty, znów na 20 s).
 - Schody do piwnicy i salonu są za sznurem, dopóki firma nie ma rangi 4 i 6.
 
 ## Pieniądze
@@ -73,7 +73,8 @@ przyspiesza aż do końca dnia, więc nie da się na nich zarabiać bez końca.
 Pierwsza wersja miała same dobre szanse i większe stawki. W symulacji tylko 18% zwykłych wizyt kończyło się na plusie, a 35% z pustymi kieszeniami.
 Pomogły cztery rzeczy: małe stawki liczone od limitu, WSZYSTKO tylko raz, trzy wyzwania i gra wieczoru.
 
-- **Trzy wyzwania dziennie**, każde za 5% limitu: „wygrajcie w trzy różne gry”, „wysiądźcie z windy powyżej x3”, „niech wygra szafa”.
+- **Trzy wyzwania dziennie**, każde za 5% limitu, z trzynastu w `CasinoEvening.DARES`: „wygrajcie w trzy różne gry”, „wysiądźcie z windy powyżej x3”, „niech wygra szafa”...
+  Losują się tylko te z otwartych pięter.
 - **Gra wieczoru**: jedna wylosowana gra płaci wygrane o 10% wyższe, świeci się i ma kolejkę gości. Zarabiać na niej bez końca nie pozwala zegar.
 
 | Jak gracie | Wieczór na plusie | Co najmniej x2 | Prawie zero | Rozbity bank | Średnio wraca ze 100 zł |
@@ -95,14 +96,15 @@ Założenia: 30 zakładów na wieczór, wyzwanie udaje się w 60%, co czwarty za
 Przy limicie 10% raty dziennie ekipa na granicy bankrutowała w 14% przypadków (na wariata w 42%), dlatego jest 5%. Typowa kończy z ok. 60 tys. zł, tak samo jak bez kasyna.
 
 ## Co ma robić frajdę
-1. **Odciągnij kumpla.** Przy stawce 10% i przy WSZYSTKO każdy widzi na ekranie „Pati stawia 100 zł!” i ma 3 sekundy, żeby złapać go i odciągnąć od stołu. Zakład przepada, pieniądze zostają.
+1. **Odciągnij kumpla.** Przy stawce 10% i przy WSZYSTKO każdy widzi na ekranie „Pati stawia 100 zł!” i ma 3 sekundy, żeby złapać go [E] i odciągnąć od stołu. Zakład przepada, pieniądze zostają. ✔
+   Czeka się tylko wtedy, gdy ktoś wolny stoi do 6 m od grającego; samemu gra się bez przerw. Zwykłe 10% zatrzymuje się najwyżej co 30 s, a odciągnięty ma 25 s spokoju.
 2. **Postaw mebel klienta.** Rzecz z busa kładzie się na wadze przy kasie i staje się żetonem MEBEL (klawisz 5) do każdej gry. Wygrana: mebel zostaje, a do puli
    wpada zysk jak od zwykłej stawki. Przegrana (także x0,5): mebel przepada, a klient potrąci za brak. Wart jest dokładnie tyle, ile klient potrąci, więc nie
    da się na tym zarabiać bez ryzyka. Nie liczy się do dziennego limitu, na wadze leży jeden naraz. (Żeton działa, wnoszenie z busa dojdzie z budynkiem.)
 3. **Szwindle sprzętem ze sklepu**, każdy raz dziennie: dmuchawa przesuwa kulkę ruletki, klej zatrzymuje koło, smar przyspiesza mebel w gonitwie, suchy lód zasłania kamerę,
    banknoty i petarda odciągają ochroniarza. On naprawdę patrzy: przyłapany traci stawkę i ląduje na ulicy na minutę, za drugim razem wylatuje cała ekipa.
 4. **Goście.** Janusz gra „w koszty”, babcia okupuje bandytę i nie puszcza, influencerka nagrywa waszą wtopę. Kibicują, buczą i podpowiadają źle.
-5. **Podsumowanie przy wyjściu**: Rekin, Wtopa wieczoru, Najdłużej w windzie. Do tego nowa okleina busa za rozbicie banku.
+5. **Podsumowanie przy wyjściu**: Rekin, Wtopa wieczoru, Najdłużej w windzie. Do tego okleina „High Roller” za rozbicie banku. ✔
 
 ## Skąd które gry
 | U nich | U nas |
@@ -120,7 +122,7 @@ nie udało się potwierdzić, więc nasze wersje są wymyślone od zera.
 1. **Gry** (gotowe): 17 gier, wspólna pula, stawki, WSZYSTKO raz dziennie, gra wieczoru, test szans i test na dwóch graczy.
 2. **Budynek** zaprojektowany pod gry (tabela niżej, obrazki w `referencje_kasyna`): parter, piwnica, salon. ✔ bryła, gry, wystrój i goście
 3. **Wejście z miasta**: działka na mapie, kasjerka, zegar 6 minut, dzienny limit z konta firmy, rangi pięter. ✔
-4. **Emocje**: odciąganie kumpla, wyzwania, rozbity bank, stawianie mebla, szwindle sprzętem, goście i ochroniarz, podsumowanie.
+4. **Emocje**: odciąganie kumpla ✔, wyzwania ✔, rozbity bank ✔, stawianie mebla ✔, goście i ochroniarz ✔, podsumowanie ✔, szwindle sprzętem (do zrobienia).
 
 ## Ile miejsca zajmuje gra
 Szerokość x głębokość razem z miejscem dla graczy. Przód gry to +Z, plecy stoją przy ścianie, chyba że w uwagach jest inaczej.
@@ -174,6 +176,7 @@ salon 3,2 m. Schody w górę i w dół leżą jedne nad drugimi przy lewej ścia
 | `scripts/casino/casino_decor.gd`, `casino_guest.gd` | Wszystko, co się rusza: goście, neony, muzyka, tablice, szczur, klatka z przegranymi meblami |
 | `scripts/casino/casino_scale.gd` | Waga na meble przy kasie: postawiony i puszczony mebel (`Grabbable`) staje się żetonem MEBEL, w trakcie rundy jest zastawiony, po przegranej spada przez zapadnię do klatki |
 | `scripts/casino/casino_desk.gd`, `casino_window.gd`, `ui/hud_casino.gd` | Kasa w mieście: żetony z konta firmy, limit, zegar, wypłata, zamknięcie. Stan dnia trzyma `Company.casino` (zapis gry, `server_sleep` czyści) |
+| `scripts/casino/casino_evening.gd`, `ui/hud_evening.gd` | Odciąganie kumpla, wyzwania, statystyki i podsumowanie, ochroniarz po zamknięciu. Duża stawka czeka w `CasinoGame.serve`, więc nowa gra nie musi nic o tym wiedzieć, byle brała stawkę przez `server_stake` |
 | `scripts/levels/world_generator.gd` (`_place_casino`), `city_terrain.gd` | Działka 2 x 2 moduły w śródmieściu, z osobnym generatorem losowym. `cellars` = moduły bez własnego gruntu, bo pod spodem jest piwnica |
 | `scripts/casino/casino_lines.gd`, `guest_talk.gd` | Co mówią goście: ksywki, kwestie na E, rozmowy, komentarze do wygranych. Nowa kwestia = wpis na liście |
 | `scripts/casino/casino_level.gd`, `scenes/levels/kasyno.tscn` | Mapa „Kasyno (budynek)” do chodzenia i grania |
@@ -185,6 +188,7 @@ miejsca, puścić po każdej zmianie wystroju), `casino_view -- <katalog> [budyn
 Po przestawieniu czegokolwiek w środku: `casino_walk_check -- siatka` (nowa siatka chodzenia gości), potem `casino_guest_check` (cztery minuty ich życia: chodzenie, granie, rozmowy). Waga na prawdziwych meblach: `casino_scale_check`.
 
 W mieście: `casino_city_check -- <ziarno> ...` (działka, dziura na piwnicę, powtarzalność), `casino_desk_check` (kasa, limit, zegar, zapis, limit mebla), `casino_trip_check -- <ziarno> [katalog na zdjęcia]` (z Siedziby do kasyna i z powrotem),
+`casino_evening_check [-- host|join <port>]` (odciąganie, wyzwania, podsumowanie, rozbity bank, ochroniarz), `casino_evening_view -- <katalog>` (zdjęcia HUD-u),
 `casino_trip_net_check -- host|join <port> <ziarno> [wolny]` (to samo we dwóch, z meblem ze zlecenia).
 
 **O czym pamiętać:**

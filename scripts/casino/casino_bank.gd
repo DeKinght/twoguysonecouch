@@ -11,6 +11,8 @@ signal changed
 signal moved(peer: int, amount: int, game: String)
 ## Pula doszła do sejfu: bank rozbity.
 signal broken
+## Host: runda gracza rozliczona; chips = [[stawka, mnożnik, poziom?], ...], won razem ze stawką.
+signal settled(peer: int, game: String, chips: Array, won: int)
 ## Los postawionego mebla u wszystkich: kept = wraca do ekipy, inaczej przepadł.
 signal item_done(item: Dictionary, kept: bool)
 
@@ -220,6 +222,7 @@ func server_pay_many(peer: int, chips: Array, game: String) -> int:
 	var won: int = roundi(sum)
 	if won <= 0:
 		_send(peer, 0, game)
+		settled.emit(peer, game, chips, 0)
 		return 0
 	_book(peer, 0, won - held)
 	pool += won - held
@@ -230,6 +233,7 @@ func server_pay_many(peer: int, chips: Array, game: String) -> int:
 		is_broken = true
 		pool = vault()                  # więcej w sejfie nie ma
 	_send(peer, won - held, game)
+	settled.emit(peer, game, chips, won)
 	if burst:
 		_tell(&"_rpc_broken", [])
 	return won
@@ -249,6 +253,8 @@ func _send(peer: int, amount: int, game: String) -> void:
 
 
 func _tell(method: StringName, args: Array) -> void:
+	if not is_inside_tree():               # poziom właśnie znika, a gra oddaje stawkę
+		return
 	if quiet or multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		callv(method, args)
 	else:

@@ -38,6 +38,7 @@ var bank: CasinoBank
 var decor: CasinoDecor
 var city: bool = false           ## stoi w mieście: ma kasę, zegar i rangi pięter (na mapie testowej wszystko otwarte)
 var desk: CasinoDesk
+var evening: CasinoEvening      ## odciąganie kumpla, wyzwania, podsumowanie, ochroniarz
 const INSIDE := AABB(Vector3(-8.7, -3.6, -4.3), Vector3(17.4, 10.9, 8.6))
 const FLOOR_KEYS: Array[String] = ["rule:casino", "rule:casino_basement", "rule:casino_salon"]      ## kolejność jak CasinoCatalog.FLOORS
 var scale_: CasinoScale          ## waga na meble przy kasie
@@ -68,6 +69,11 @@ func _ready() -> void:
 	scale_.position = SCALE_AT
 	add_child(scale_)
 	add_child(decor)
+	evening = CasinoEvening.new()
+	evening.name = "Wieczor"
+	evening.house = self
+	evening.bank = bank
+	add_child(evening)
 	if city:
 		desk = CasinoDesk.new()
 		desk.name = "Kasa"

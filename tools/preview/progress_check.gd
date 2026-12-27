@@ -162,7 +162,7 @@ func _deeds() -> void:
 	var wrong: Array = DeedCatalog.DEEDS.filter(func(d: Dictionary) -> bool: return UpgradeCatalog.level("livery", d["livery"]).is_empty() or ProgressCatalog.rank_for(ProgressCatalog.part("livery", d["livery"])) != 1)
 	var liveries: Array = range(1, UpgradeCatalog.level_count("livery"))
 	var free: int = liveries.filter(func(l: int) -> bool: return DeedCatalog.for_part("livery", l).is_empty() and ProgressCatalog.rank_for(ProgressCatalog.part("livery", l)) == 1).size()
-	_check("12 oklein za wyczyn, %d od początku, %d z rangami" % [free, liveries.size() - 12 - free], wrong.is_empty() and DeedCatalog.DEEDS.size() == 12 and free == 10 and liveries.size() == 34)
+	_check("13 oklein za wyczyn, %d od początku, %d z rangami" % [free, liveries.size() - 13 - free], wrong.is_empty() and DeedCatalog.DEEDS.size() == 13 and free == 10 and liveries.size() == 35)
 	Company.money = 100000
 	_check("okleiny za wyczyn się nie kupi: %s" % Company.buy_blocker("livery", 18), Company.buy_blocker("livery", 18).begins_with("Za wyczyn") and not Company.server_buy("livery", 18))
 	_check("zwykłą się kupi", Company.server_buy("livery", 22))

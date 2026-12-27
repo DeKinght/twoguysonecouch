@@ -161,7 +161,12 @@ func _ready() -> void:
 		(house.games[key] as CasinoGame).npc_done.connect(_npc_done)
 	house.bank.changed.connect(_evening)
 	house.bank.moved.connect(_on_moved)
-	house.bank.broken.connect(func() -> void: _all_cheer(9.0))
+	house.bank.broken.connect(func() -> void:
+		_all_cheer(9.0)
+		_blackout())
+	house.bank.changed.connect(func() -> void:
+		if not house.bank.is_broken:
+			_lights_back())
 	house.bank.item_done.connect(_on_item)
 	_evening()
 	if house.city:
@@ -357,6 +362,38 @@ func _flicker(delta: float) -> void:
 			_bad_energy = _bad_lamp.light_energy
 		var w: float = fposmod(_t, 13.0)
 		_bad_lamp.light_energy = _bad_energy * (0.25 if w < 1.1 and sin(w * 47.0) + sin(w * 29.0) < -0.2 else 1.0)
+
+
+# --- Rozbity bank -------------------------------------------------------------------------------------------------------
+
+var _dark: Array = []                    ## [lampa, jej siła] na czas ciemności
+
+
+## Sejf pusty: światła gasną, zostają neony, a z sufitu leci konfetti.
+func _blackout() -> void:
+	if not _dark.is_empty():
+		return
+	var neon: Array = _neons.map(func(n: Array) -> Variant: return n[2])
+	var tw: Tween = create_tween().set_parallel()
+	for l: Node in house.find_children("*", "Light3D", true, false):
+		if l in neon or l == _fire or l == _bad_lamp:
+			continue
+		_dark.append([l, (l as Light3D).light_energy])
+		tw.tween_property(l, "light_energy", (l as Light3D).light_energy * 0.10, randf_range(0.5, 1.8))
+	for i in 7:
+		get_tree().create_timer(0.4 + i * 0.75, false).timeout.connect(_party.bind(i))
+
+
+func _party(i: int) -> void:
+	if is_inside_tree():
+		GearFx.confetti(get_tree(), house.to_global(Vector3(-6.0 + (i * 5) % 13, 2.7, -1.6 + (i * 2) % 5)), Vector3.UP)
+
+
+func _lights_back() -> void:
+	for q: Array in _dark:
+		if is_instance_valid(q[0]):
+			(q[0] as Light3D).light_energy = q[1]
+	_dark.clear()
 
 
 ## Dwa reflektory na dachu: widać je nad domami z drugiego końca miasta.
@@ -752,6 +789,11 @@ func ask_bouncer(_floor: int) -> void:
 func _bouncer() -> void:
 	if multiplayer.is_server() and _by_name("Kasjerka").chat_rest < _t:
 		_say(_by_name("Kasjerka"), CasinoLines.BOUNCER.pick_random(), "normal", maxi(multiplayer.get_remote_sender_id(), 1))
+
+
+## Host: ochroniarz sprzed drzwi.
+func bouncer_says(lines: Array, to: int) -> void:
+	_say(_by_name("Ochroniarz"), lines.pick_random(), "happy", to)
 
 
 ## Host: kasjerka komentuje wagę (CasinoScale).
