@@ -145,6 +145,19 @@ Szerokość x głębokość razem z miejscem dla graczy. Przód gry to +Z, plecy
 
 Piwnica 18 x 9 m: Babcia bierze jeden krótki bok, reszta mieści się pod ścianami.
 
+## Budynek i wystrój
+**Bryła** (`tools/buildings/casino.py`): działka 18 x 9 m, trzy poziomy. Parter ma 3,45 m, piwnica 3,2 m (podłoga 3,35 m pod chodnikiem, więc miasto musi wyciąć pod nią grunt),
+salon 3,2 m. Schody w górę i w dół leżą jedne nad drugimi przy lewej ścianie. Nad wejściem strop ma otwór: z salonu widać hol.
+**Gry** stawia `scripts/casino/casino_house.gd` (`PLACES`). Styl wszędzie jak `nowe_assety`: miękkie, grube kształty i spokojne powierzchnie, wzory ton w tonie. Nowe rzeczy przechodzą przez `paint.py`.
+
+| Gdzie | Co stoi | Co się rusza |
+|---|---|---|
+| Elewacja | markiza z żarówkami, neon kanapy i napis nad wejściem, pionowy szyld, czerwony dywan, drzewka, gabloty z plakatami | żarówki biegną, neon mruga, ochroniarz przy drzwiach |
+| Parter | kasa w mosiężnej klatce, Złota Kanapa na podeście za sznurami, żyrandole, girlandy, neony, kinkiety, palmy, portrety założycieli, tablica z grą wieczoru, tablica jackpota | kanapa się obraca, licznik jackpota rośnie, goście kibicują i reagują na wygrane, kasjerka |
+| Salon kart | bar z barmanem i butelkami, fortepian z pianistą, zielone lampy nad stołami, zasłony, wielki obraz kanapy, stoliki, palmy, wieszak | pianista gra, barman poleruje szklankę, goście przy barze |
+| Piwnica | rury i kanały pod sufitem, lampiony i girlandy, neony, graffiti, piec, skrzynki, kałuże, tablica kredowa, klatka z przegranymi meblami | żarówka mruga, z rury kapie, w piecu się żarzy, szczur biega pod ścianą, przegrany mebel ląduje w klatce |
+| Wszędzie | | muzyka i gwar innego rodzaju na każdym piętrze |
+
 ## Gdzie co będzie w kodzie
 | Miejsce | Co robi |
 |---|---|
@@ -155,11 +168,16 @@ Piwnica 18 x 9 m: Babcia bierze jeden krótki bok, reszta mieści się pod ścia
 | `scripts/casino/games/*.gd` | Gry, po jednym pliku |
 | `scripts/casino/casino_hud.gd`, `casino_cards.gd`, `casino_dealer.gd` | HUD, latające karty, krupierzy |
 | `scripts/casino/casino_hall.gd`, `scenes/levels/kasyno_test.tscn` | Sala testowa |
-| `tools/furniture/kasyno*.py`, `tools/textures/kasyno*.py`, `tools/audio/casino_sounds.py` | Modele, obrazki i dźwięki |
+| `scenes/casino/kasyno.tscn`, `scripts/casino/casino_house.gd` | Budynek i rozstawienie gier (`PLACES`) |
+| `scripts/casino/casino_decor.gd`, `casino_guest.gd` | Wszystko, co się rusza: goście, neony, muzyka, tablice, szczur, klatka z przegranymi meblami |
+| `scripts/casino/casino_level.gd`, `scenes/levels/kasyno.tscn` | Mapa „Kasyno (budynek)” do chodzenia i grania |
+| `tools/buildings/casino.py`, `casino_decor.py` | Generator bryły i rozstawienie rzeczy nieruchomych |
+| `tools/furniture/kasyno*.py`, `tools/textures/kasyno*.py`, `tools/audio/casino_sounds.py`, `casino_ambient.py` | Modele, obrazki, dźwięki i muzyka. Wystrój: `kasyno_meble.py`, potem `paint.py --czekajace` |
 
-**Testy:** `casino_check` (`-- szanse`, `-- gry [nazwa ...]`), `casino_net_check -- host|join <port>` (dwa procesy), `casino_view -- <katalog> <gra>[:chwile]` (zdjęcia).
+**Testy:** `casino_check` (`-- szanse`, `-- gry [budynek] [nazwa ...]`), `casino_net_check -- host|join <port> [budynek]` (dwa procesy), `casino_walk_check [-- parter|piwnica|salon]` (gracz dochodzi pieszo do każdego
+miejsca, puścić po każdej zmianie wystroju), `casino_view -- <katalog> [budynek] <gra>[:chwile]` (zdjęcia gier), `casino_tour -- <katalog> [widok ...]` (zdjęcia budynku i koszt rysowania).
 
-Do zrobienia z budynkiem: `scenes/casino/kasyno.tscn`, działka w `world_generator.gd` (`_pick_site` po domach ze zlecenia, z osobnym generatorem losowym), dzienny limit
+Do zrobienia przy wejściu z miasta: dziura w gruncie pod piwnicę (`city_terrain.gd`: siatka i kolizja dwóch modułów), działka w `world_generator.gd` (`_pick_site` po domach ze zlecenia, z osobnym generatorem losowym), dzienny limit
 i czas w `company.gd` (odnawia je `server_sleep`), klucze `rule:casino*` w `progress_catalog.gd`, ikonka na kompasie i reklama w radiu.
 
 **O czym pamiętać:**

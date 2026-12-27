@@ -569,7 +569,8 @@ MATS |= {
     "sciana_zielen": ("tynk_gladki", (.60, .68, .56), None, 0), "sufit": ("tynk_gladki", (.97, .96, .94), None, 0),
     "elewacja_roz": ("tynk_zewn", (.95, .72, .70), None, 0), "elewacja_granat": ("tynk_zewn", (.36, .48, .62), None, 0),
     "mahon_kasyno": ("drewno_gladkie", (.42, .235, .150), .68, 0), "mahon_belka": ("drewno_poziom", (.42, .235, .150), .68, 0), "mahon_plycina": ("drewno_gladkie", (.52, .305, .195), .68, 0), "zloto_kasyno": ("farba", (.86, .62, .29), .5, 0), "sufit_kasyno": ("tynk_gladki", (.90, .80, .63), None, 0),
-    "elewacja_bordo": ("tynk_zewn", (.52, .15, .17), None, 0), "elewacja_zloto": ("tynk_zewn", (.95, .70, .34), None, 0),
+    "kas_rura": ("farba", (.52, .30, .20), .6, 0), "kas_cynk": ("farba", (.58, .60, .60), .55, 0),
+    "elewacja_bordo": ("tynk_zewn", (.62, .23, .23), None, 0), "elewacja_zloto": ("tynk_zewn", (.95, .70, .34), None, 0),
     "elewacja_biala": ("tynk_zewn", (.97, .96, .93), None, 0), "elewacja_krem": ("tynk_zewn", (.90, .82, .66), None, 0),
     "stolarka_biala": ("farba", (.93, .9, .84), .75, 0), "listwa_biala": ("farba", (.95, .92, .86), .75, 0),
     "front_kremowy": ("farba", (.93, .85, .68), .75, 0), "front_granat": ("farba", (.27, .38, .47), .75, 0),
@@ -636,6 +637,7 @@ def save_mats():
           "neon_zolty": "albedo_color = Color(1, 0.90, 0.55, 1)\nemission_enabled = true\nemission = Color(1, 0.62, 0.08, 1)\nemission_energy_multiplier = 1.2\n",
           "lod": "transparency = 1\nalbedo_color = Color(0.66, 0.88, 0.97, 0.45)\nroughness = 0.06\nmetallic_specular = 0.9\n",
           "piwo": "transparency = 1\ncull_mode = 2\nalbedo_color = Color(0.86, 0.58, 0.16, 0.42)\nroughness = 0.03\nmetallic_specular = 0.9\n",
+          "kaluza": "transparency = 1\nalbedo_color = Color(0.13, 0.12, 0.14, 0.62)\nroughness = 0.02\nmetallic_specular = 0.9\n",
           "swiatlo": "albedo_color = Color(1, 0.97, 0.90, 1)\nemission_enabled = true\nemission = Color(1, 0.90, 0.74, 1)\nemission_energy_multiplier = 1.8\n",
           "klosz": "albedo_color = Color(1, 0.93, 0.80, 1)\nemission_enabled = true\nemission = Color(1, 0.82, 0.58, 1)\nemission_energy_multiplier = 1.8\n",
           "abazur": "cull_mode = 2\nalbedo_color = Color(0.90, 0.80, 0.64, 1)\nroughness = 0.9\nemission_enabled = true\nemission = Color(0.85, 0.55, 0.28, 1)\nemission_energy_multiplier = 0.35\n",
@@ -659,7 +661,7 @@ for _n, (_s, _r, _k, _m) in OPTIONAL.items():
         for _q in _m:
             MATS[_q] = (_n,) + tuple(MATS[_q][1:])
 
-ATLASES = ["naklejki", "klatka2", "fabryka2", "zlom2", "rozwod2", "babcia2", "tesciowa2", "klatka", "blok", "mikro", "mikro2", "startup", "startup2", "galeria", "galeria2", "klub", "klub2", "silownia2", "willa", "pogrzeb2", "port", "port2", "fabryka", "chlodnia", "zlom", "pogrzeb", "silownia", "zoolog", "zoolog2", "dwor", "dwor2", "sprzet", "sklep", "ekipa", "siedziba", "firma", "plakaty", "drobiazgi", "wlamanie"]
+ATLASES = ["naklejki", "klatka2", "fabryka2", "zlom2", "rozwod2", "babcia2", "tesciowa2", "klatka", "blok", "mikro", "mikro2", "startup", "startup2", "galeria", "galeria2", "klub", "klub2", "silownia2", "willa", "pogrzeb2", "port", "port2", "fabryka", "chlodnia", "zlom", "pogrzeb", "silownia", "zoolog", "zoolog2", "dwor", "dwor2", "sprzet", "sklep", "ekipa", "siedziba", "firma", "plakaty", "drobiazgi", "wlamanie", "kasyno_wystroj"]
 
 
 def main():

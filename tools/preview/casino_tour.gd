@@ -43,7 +43,12 @@ func _run() -> void:
 		await _wait(0.3)
 		for i in 3:
 			await RenderingServer.frame_post_draw
+		var vp: RID = get_viewport().get_viewport_rid()
+		print("%-14s obiektów %5d, wywołań %5d, trójkątów %7d, cienie: wywołań %5d, trójkątów %7d" % [a.get_slice("=", 0), RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME),
+				RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME),
+				RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)])
 		get_viewport().get_texture().get_image().save_jpg(out.path_join(a.get_slice("=", 0) + ".jpg"), 0.9)
+	print("węzłów %d, lamp z cieniem %d" % [get_tree().get_node_count(), get_tree().get_nodes_in_group(LampGate.LAMPS).size()])
 	get_tree().quit()
 
 

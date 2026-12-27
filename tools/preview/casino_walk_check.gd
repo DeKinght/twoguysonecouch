@@ -2,6 +2,7 @@ extends Node
 ## Chodzenie po budynku kasyna: gracz idzie naprawdę (wejściem z klawiszy) z ulicy przez drzwi do każdego miejsca przy każdej grze, na wszystkich trzech poziomach.
 ## Trasę podaje siatka nawigacji z kolizji budynku; błąd = brak trasy, utknięcie albo wypadnięcie przez podłogę.
 ## godot --headless --fixed-fps 60 --path . res://tools/preview/casino_walk_check.tscn [-- parter|piwnica|salon ...]
+## „-- siatka” zapisuje siatkę chodzenia gości (CasinoDecor.NAV) i sprawdza, czy dojdą do każdego miejsca ze SPOTS. Robić po każdej zmianie wystroju.
 
 const POINTS: Dictionary = {      # gdy na piętrze nie ma jeszcze gier: jego rogi
 	"parter": [Vector3(-7.8, 0.15, -2.8), Vector3(-7.8, 0.15, 3.4), Vector3(6.4, 0.15, 3.4), Vector3(4.0, 0.15, -2.6)],
@@ -10,6 +11,7 @@ const POINTS: Dictionary = {      # gdy na piętrze nie ma jeszcze gier: jego ro
 }
 var fails: int = 0
 var map: RID
+var mesh: NavigationMesh
 
 
 func _ready() -> void:
@@ -31,8 +33,17 @@ func _run() -> void:
 			d.interact()
 	for i in 120:
 		await get_tree().physics_frame
+	var decor: CasinoDecor = house.get_node("Wystroj")
+	for g: CasinoGuest in decor.guests:            # ludzie chodzą, więc nie są częścią budynku
+		if g.walks:
+			g.free()
+	decor.guests = decor.guests.filter(func(g: Variant) -> bool: return is_instance_valid(g))
+	await get_tree().physics_frame
 	await _bake(level)
 	var want: Array = Array(OS.get_cmdline_user_args())
+	if want == ["siatka"]:
+		_save_nav()
+		return
 	for fl: String in ["parter", "salon", "piwnica"]:
 		if not want.is_empty() and not fl in want:
 			continue
@@ -54,8 +65,21 @@ func _run() -> void:
 	get_tree().quit(1 if fails > 0 else 0)
 
 
+func _save_nav() -> void:
+	ResourceSaver.save(mesh, CasinoDecor.NAV, ResourceSaver.FLAG_COMPRESS)
+	for k in CasinoDecor.SPOTS.size():
+		var to: Vector3 = CasinoDecor.SPOTS[k][0]
+		var path: PackedVector3Array = NavigationServer3D.map_get_path(map, CasinoDecor.SPOTS[0][0], to, true)
+		var gap: float = 99.0 if path.is_empty() else path[-1].distance_to(to)
+		if gap > 0.35:
+			fails += 1
+			print("GOŚĆ NIE DOJDZIE do %d %s: brakuje %.2f m" % [k, to, gap])
+	print("SIATKA zapisana, miejsc %d, błędów %d" % [CasinoDecor.SPOTS.size(), fails])
+	get_tree().quit(1 if fails > 0 else 0)
+
+
 func _bake(level: Node) -> void:
-	var mesh := NavigationMesh.new()
+	mesh = NavigationMesh.new()
 	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	mesh.cell_size = 0.1
 	mesh.cell_height = 0.05

@@ -35,7 +35,7 @@ M, PANEL, BEAM, GOLD = "@mahon_kasyno", "@mahon_plycina", "@mahon_belka", "@zlot
 WAINS = 1.15                                  # wysokość boazerii
 ATRIUM = (-AX, AX, Z0, AZ)
 SHAFT = (SX, X1, SZ0, SZ1)
-WIN_LOW = (-6.55, -3.95, 4.10, 6.60)          # wąskie okna parteru (środki x), wysoko, żeby nie zasłaniały ich gry
+WIN_LOW = (-7.12, 7.12)          # wąskie okna parteru (środki x), wysoko, żeby nie zasłaniały ich gry
 WIN_UP = (-7.20, -4.60, 4.60, 7.20)
 WIN_BACK = (-6.30, -2.10, 2.10, 5.60)
 
@@ -91,7 +91,10 @@ def shell_front(g, m):
     for x in WIN_LOW:
         n.win(-x, 2.28, 1.50, .92, fr=mah, nx=3, sill=gold, sur=gold, sw=.10, handle=False, rev=gold)
     for x in WIN_UP:
-        n.win(-x, Y1 + .70, 1.25, 2.00, fr=mah, nx=2, ny=[.70], sill=gold, sur=gold, sw=.13, rev=gold)
+        n.win(-x, Y1 + 1.24, 1.25, 1.66, fr=M, nx=2, ny=[.70], sill=gold, sur=gold, sw=.13, rev=gold)
+        if x == 4.60:                    # od środka stoi tu ściana butelek: z ulicy widać zaciągniętą zasłonę
+            for i in range(16):
+                a, b = (x - .64 + 1.28 * k / 16 for k in (i, i + 1)); d = lambda k: Z0 - .035 - .03 * (k % 2); g.poly([V(a, Y1 + 1.2, d(i)), V(b, Y1 + 1.2, d(i + 1)), V(b, Y1 + 2.95, d(i + 1)), V(a, Y1 + 2.95, d(i))], "@tk_bordo", V(0, 0, -1))
     # pilastry, cokół, gzymsy, portal
     n.plinth(.55, .06, "stone", gaps=((-1.25, 1.25),))
     n.pilasters((-8.70, -5.55, 5.55, 8.70), .55, C0 + .05, .42, .10, gold); n.pilasters((-2.35, 2.35), .55, C0 + .05, .50, .16, gold)
@@ -107,8 +110,8 @@ def shell_front(g, m):
         n.box(-a - .13, -a, Y0, Y0 + DOOR_H + .22 + i * .13, 0, .20 - i * .06, gold); n.box(a, a + .13, Y0, Y0 + DOOR_H + .22 + i * .13, 0, .20 - i * .06, gold)
         n.box(-a, a, Y0 + DOOR_H + .09 + i * .13, Y0 + DOOR_H + .22 + i * .13, 0, .20 - i * .06, gold)
     # szczyt attyki nad wejściem (tu stanie szyld)
-    n.box(-2.60, 2.60, TOP - .05, TOP + .55, -T, .10, "@elewacja_bordo", back=True); n.box(-1.70, 1.70, TOP + .55, TOP + 1.00, -T, .10, "@elewacja_bordo", back=True)
-    n.box(-2.68, 2.68, TOP + .50, TOP + .60, -T - .03, .16, gold, back=True); n.box(-1.78, 1.78, TOP + .98, TOP + 1.08, -T - .03, .16, gold, back=True)
+    n.box(-2.60, 2.60, TOP - .05, TOP + .62, -T, .10, "@elewacja_bordo", back=True)
+    n.box(-2.68, 2.68, TOP + .58, TOP + .67, -T - .03, .16, gold, back=True)
 
 
 def shell_back(g, m):
@@ -321,7 +324,7 @@ def bones(g):
         beam(X0, X1, z - .10, z + .10, C1, .15)
     # pilastry na ścianach
     for y, c in ((Y0, C0), (Y1, C1)):
-        for x in (-5.45, -AX - .12, AX + .12, 5.85) if y == Y0 else (-4.20, 0, 3.85):
+        for x in (-5.45, -AX - .12, AX + .12, 5.85) if y == Y0 else (-4.20, 3.85):
             g.box(x - .16, x + .16, y, c - .12, Z1 - .07, Z1, mah); g.box(x - .20, x + .20, c - .42, c - .30, Z1 - .11, Z1, gold)
     # piwnica: betonowe podciągi, wysoko (Czwarte bez windy ma 3 m)
     for x in (-4.30, 1.20):
@@ -344,7 +347,9 @@ def bryla(decor=True):
     g = MC.sculptor(Walk("kasyno"))
     m = g.mass(-OX, OX, OZ0, OZ1, 0, TOP, "@elewacja_bordo")
     shell_front(g, m); shell_back(g, m)
-    interior(g); wainscot(g, Y0); wainscot(g, Y1); stairs(g); bones(g); lamps(g)
+    interior(g); wainscot(g, Y0); wainscot(g, Y1); stairs(g); bones(g)
+    if not decor:
+        lamps(g)
     g.flat(-OX, OX, OZ0, OZ1, ROOF, TOP - ROOF, "concrete", "zinc")
     door_ramp(g, 0, OZ0, 2.70, Y0)
     # skrawek chodnika na działce: pod kasynem miasto nie ma swojego gruntu
@@ -353,9 +358,9 @@ def bryla(decor=True):
     for old in ("listwa_biala", "sciana_biala"):         # parapety, glify i listwy z klocków domów: tu z mahoniu
         g.mat.setdefault(M[1:], []).extend(g.mat.pop(old, []))
     extra, scripts = [], None
-    if decor and os.path.exists(os.path.join(os.path.dirname(__file__), "casino_decor.py")):
+    if decor:
         import casino_decor
-        extra, scripts = casino_decor.apply(g, m)
+        extra, scripts = casino_decor.apply(g, m, sys.modules[__name__])
     g.zones = [(X0, X1, YB, CB, ZB, Z1), (X0, X1, Y0, C0, Z0, Z1), (X0, X1, Y1, C1, Z0, Z1)]
     g.foot = [-OX, OX, OZ0, OZ1]
     g.style = "com"

@@ -5,7 +5,7 @@
 
 [resource]
 resource_name = "elewacja_bordo"
-albedo_color = Color(0.52, 0.15, 0.17, 1)
+albedo_color = Color(0.62, 0.23, 0.23, 1)
 roughness = 0.95
 metallic = 0
 albedo_texture = ExtResource("1")

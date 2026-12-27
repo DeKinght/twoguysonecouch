@@ -30,7 +30,7 @@ const PLACES: Dictionary = {
 	"oczko": [preload("res://scripts/casino/games/jack_game.gd"), "salon", 3.6, 2.85, 180.0],
 	"bakarat": [preload("res://scripts/casino/games/baccarat_game.gd"), "salon", -0.6, 2.85, 180.0],
 	"ciezsze": [preload("res://scripts/casino/games/weigh_game.gd"), "salon", -3.7, 3.82, 180.0],
-	"poker": [preload("res://scripts/casino/games/poker_game.gd"), "salon", -4.6, -3.26, 0.0],
+	"poker": [preload("res://scripts/casino/games/poker_game.gd"), "salon", -4.6, -3.1, 0.0],
 }
 
 var games: Dictionary = {}      ## nazwa węzła małymi literami -> gra
@@ -52,4 +52,7 @@ func _ready() -> void:
 		g.rotation_degrees.y = p[4]
 		add_child(g)
 		games[key] = g
+	var decor := CasinoDecor.new()
+	decor.name = "Wystroj"
+	add_child(decor)
 	RenderTuning.mark_interior(self, _inside)
