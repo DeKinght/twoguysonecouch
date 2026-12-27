@@ -21,7 +21,7 @@ RECTS = {
     "graffiti": (0, 640, 1024, 512), "kreda": (1024, 596, 512, 384), "zasady": (1536, 596, 256, 384), "szczesciarz": (1792, 596, 256, 384),
     "gora": (1024, 980, 256, 128), "dol": (1280, 980, 256, 128), "bez_zwrotow": (1536, 980, 256, 128), "otwarte": (1792, 980, 256, 128),
     "plakat_kolo": (0, 1152, 341, 512), "plakat_winda": (341, 1152, 341, 512), "plakat_ruletka": (682, 1152, 341, 512), "kaczka": (1023, 1152, 256, 340),
-    "wycieraczka": (1280, 1108, 512, 256), "list": (1792, 1108, 256, 340), "bar": (1280, 1364, 512, 128), "nazwa": (0, 1664, 1536, 320),
+    "wycieraczka": (1280, 1108, 512, 256), "list": (1792, 1108, 256, 340), "bar": (1280, 1364, 512, 128), "nazwa": (0, 1664, 1536, 320), "waga": (1536, 1500, 512, 128), "tarcza": (1540, 1640, 320, 320),
 }
 
 
@@ -117,6 +117,15 @@ def sheet():
         k = np.clip(band - dist, 0, 1)[..., None]; a = a * (1 - k) + np.array(col, float) * k
     k = np.clip(ins, 0, 1)[..., None]; a = a * (1 - k) + fill * k; k = (np.clip(ins - 9, 0, 1) * np.clip(17 - ins, 0, 1) * (np.mgrid[0:H, 0:W][0] < H * .46))[..., None]; a = a * (1 - k * .8) + 255 * k * .8
     im = S.img(a); al = np.maximum(np.asarray(blob, float), np.clip(31 - dist, 0, 1) * 255); g = im.convert("RGBA"); g.putalpha(Image.fromarray(al.astype("u1"))); x, y, w, h = RECTS["graffiti"]; out.paste(g.resize((w, h), Image.LANCZOS), (x, y))
+    put("waga", sign("waga", green, "BET YOUR FURNITURE", .46))
+    # tarcza wagi: od „grata” do „sejfu”, wskazówka z modelu
+    W, H = (v * 2 for v in canvas("tarcza")); im = paper(W, H, (240, 228, 200), 21); d = ImageDraw.Draw(im); c = W / 2; R = W * .47
+    for a0, a1, col in ((-130, -45, (198, 180, 150)), (-45, 45, (222, 176, 96)), (45, 130, (196, 84, 74))):
+        d.pieslice([c - R, c - R, c + R, c + R], a0 - 90, a1 - 90, fill=col)
+    d.ellipse([c - R * .70, c - R * .70, c + R * .70, c + R * .70], fill=(244, 234, 210))
+    for i in range(27):
+        a = math.radians(-130 + 260 * i / 26); r0 = R * (.72 if i % 5 else .66); d.line([(c + r0 * math.sin(a), c - r0 * math.cos(a)), (c + R * .84 * math.sin(a), c - R * .84 * math.cos(a))], fill=INK, width=9 if i % 5 == 0 else 5)
+    word(im, (c, c + R * .42), "HOW MUCH", "wysoki", int(R * .19), INK, int(R)); word(im, (c, c + R * .62), "IS IT WORTH?", "wysoki", int(R * .17), (150, 40, 44), int(R)); put("tarcza", im)
     # nazwa na elewację: złote litery na bordo (tło zostaje, podświetlają ją lampy)
     W, H = (v * 2 for v in canvas("nazwa")); im = S.velvet(W, H, (92, 22, 32), (128, 36, 46), (.5, .5), 0, 0); title(im, (W / 2, H * .50), "THE GOLDEN COUCH", "gruby", int(H * .66), (255, 240, 190), (236, 164, 58), int(W * .92), 22, (60, 22, 18), stroke=11, shine=.6); put("nazwa", S.gold_frame(im, 26, corner=False))
     out.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/textures/wnetrza/kasyno_wystroj.png")); print("kasyno_wystroj")

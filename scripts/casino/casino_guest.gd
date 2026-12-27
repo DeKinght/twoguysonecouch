@@ -24,6 +24,8 @@ var chat_rest: float = 0.0              ## host: do kiedy milczy [s]
 var _stop: float = 0.0                  ## przystanął pogadać [s]
 var _face: Node3D                       ## na kogo wtedy patrzy
 var _home: float = 0.0
+var _things: Array[Grabbable] = []
+var _things_t: float = 0.0
 var _path: PackedVector3Array = []
 var _step_no: int = 0
 var _look: Vector3 = Vector3.ZERO
@@ -143,6 +145,7 @@ func _process(delta: float) -> void:
 
 
 func _walk(delta: float) -> void:
+	_look_around(delta)
 	var left: float = _pace() * delta
 	var gap: Vector3 = _path[_step_no] - _base
 	var dir := Vector3(gap.x, 0, gap.z).normalized()
@@ -226,7 +229,24 @@ func _ahead_of(dir: Vector3) -> Vector3:
 	for g: CasinoGuest in (get_parent() as CasinoDecor).guests:
 		if g != self and _ahead(g.position, dir) and (not g.walking() or g.get_index() < get_index()):
 			return g.position
+	for it: Grabbable in _things:                # mebel zostawiony na środku
+		if is_instance_valid(it) and it.visible and it.size.y > 0.3:
+			var at: Vector3 = (get_parent() as Node3D).to_local(it.global_position) - Vector3.UP * it.size.y * 0.5
+			if _ahead(at, dir):
+				return at
 	return Vector3.INF
+
+
+## Meble w pobliżu; sprawdzane parę razy na sekundę, bo w mieście bywa ich dużo.
+func _look_around(delta: float) -> void:
+	_things_t -= delta
+	if _things_t > 0.0:
+		return
+	_things_t = randf_range(0.3, 0.5)
+	_things.clear()
+	for n: Node in get_tree().get_nodes_in_group("grabbables"):
+		if (n as Node3D).global_position.distance_squared_to(global_position) < 9.0:
+			_things.append(n as Grabbable)
 
 
 func _ahead(at: Vector3, dir: Vector3) -> bool:

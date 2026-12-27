@@ -243,7 +243,10 @@ func _mini(at: Vector3) -> Node3D:
 	var box := Node3D.new()
 	add_child(box)
 	box.position = at
-	var m: Node3D = (load("res://assets/models/%s.glb" % bank().item["model"]) as PackedScene).instantiate()
+	var scene: PackedScene = CasinoBank.item_model(bank().item)
+	var m: Node3D = scene.instantiate() if scene != null else thing("karton_maly")
+	if m.get_parent() != null:
+		m.get_parent().remove_child(m)
 	box.add_child(m)
 	var b: AABB = ItemCatalog.mesh_bounds(m, m)
 	var k: float = 0.10 / maxf(maxf(b.size.x, b.size.y), b.size.z)

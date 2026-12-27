@@ -235,6 +235,50 @@ def wentylator_lopaty(g):
                 g.pad(-.068, .068, -.008, .008, -.27, .27, WL, .008)
 
 
+# --- waga na meble (scripts/casino/casino_scale.gd) ------------------------------------------------------------------
+
+@item
+def waga(g):
+    """Rama wagi w podłodze: 1,70 x 1,30 m, mosiężny brzeg z żarówkami, pod klapami czarna dziura."""
+    X, Z = .85, .65
+    g.rbox(-X + .02, X - .02, 0, .004, -Z + .02, Z - .02, "czarny", .001)
+    for s in (-1, 1):
+        g.pad(s * (X + .035) - .055, s * (X + .035) + .055, 0, .058, -Z - .09, Z + .09, GOLD, .022); g.pad(-X - .09, X + .09, 0, .058, s * (Z + .035) - .055, s * (Z + .035) + .055, GOLD, .022)
+        for e in (-1, 1):
+            g.turn(s * (X + .035), .050, e * (Z + .035), [(0, 0), (.050, 0), (.050, .010), (.030, .020), (0, .022)], GOLD, 24)
+    bulbs(g, [(s * (X + .035), .060, z) for s in (-1, 1) for _, _, z in between((0, 0, -Z + .12), (0, 0, Z - .12), 6)] + [(x, .060, s * (Z + .035)) for s in (-1, 1) for x, _, _ in between((-X + .12, 0, 0), (X - .12, 0, 0), 8)], .020)
+
+
+@item
+def waga_klapa(g):
+    """Lewa połowa platformy: zawias w x = 0, klapa sięga do x = 0,85 (prawa to ta sama, obrócona)."""
+    for i in range(4):
+        x0 = .004 + i * .2115; g.pad(x0, x0 + .206, -.030, .012, -.645, .645, WL if i % 2 else W, .012)
+    for z in (-.48, .48):
+        g.rbox(.02, .82, .010, .020, z - .040, z + .040, GOLD, .006)
+        for i in range(4):
+            g.turn(.11 + i * .21, .020, z, [(.014, 0), (.012, .005), (0, .007)], GOLD, 12)
+
+
+@item
+def waga_tarcza(g):
+    """Tarcza na ścianę: plecy na z = 0, środek tarczy w zerze, szyld nad nią, pod nią czarne okienko 0,62 x 0,20 (środek y = -0,52)."""
+    R = .34; g.turn(0, 0, 0, [(0, 0), (R + .06, 0), (R + .085, .020), (R + .075, .055), (R + .035, .070), (R + .020, .055), (R + .010, .040), (0, .040)], GOLD, 60, (0, 0, 1)); f = Facade(g, V(0, 0, .0415), V(0, 0, 1), 1, 0, 1, "@stal"); n = 48; u = K.ART.uv("tarcza")
+    mu = [(u[0][0] + u[1][0]) / 2, (u[0][1] + u[2][1]) / 2]; su = (u[1][0] - u[0][0]) * .47, (u[0][1] - u[2][1]) * .47
+    for i in range(n):
+        a, b = (TAU * k / n for k in (i, i + 1)); g.poly([f.P(0, 0), f.P(R * math.cos(a), R * math.sin(a)), f.P(R * math.cos(b), R * math.sin(b))], K.A, f.n, uv2=[tuple(mu)] + [(mu[0] + su[0] * math.cos(q), mu[1] - su[1] * math.sin(q)) for q in (a, b)])
+    g.pad(-.40, .40, -.66, -.385, 0, .060, W, .026); g.rbox(-.335, .335, -.625, -.415, .045, .066, "czarny", .006); g.tube([(-.34, -.63, .064), (.34, -.63, .064), (.34, -.41, .064), (-.34, -.41, .064), (-.34, -.63, .064)], .008, GOLD, 10, .012)
+    g.pad(-.60, .60, .42, .72, 0, .070, W, .030); art(g, g.front(.071), 0, .435, 1.08, .27, "waga", .001)
+    for s in (-1, 1):
+        g.rbox(s * .30 - .020, s * .30 + .020, -.42, .46, .004, .022, GOLD, .006)
+
+
+@item
+def waga_wskazowka(g):
+    """Wskazówka tarczy: oś w zerze, czubek w +Y."""
+    g.poly([V(-.020, -.05, .006), V(.020, -.05, .006), V(.004, .255, .006), V(-.004, .255, .006)], "@bl_czerwona", V(0, 0, 1)); g.snake([(0, -.07, 0), (0, .0, 0), (0, .15, 0), (0, .255, 0)], [.016, .013, .009, .004], "bl_czerwona", 10, 5); g.turn(0, 0, -.004, [(0, 0), (.042, 0), (.040, .016), (.024, .026), (0, .028)], GOLD, 26, (0, 0, 1))
+
+
 # --- elewacja ------------------------------------------------------------------------------------------------------
 
 @item

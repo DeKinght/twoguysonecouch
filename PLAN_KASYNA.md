@@ -170,6 +170,7 @@ salon 3,2 m. Schody w górę i w dół leżą jedne nad drugimi przy lewej ścia
 | `scripts/casino/casino_hall.gd`, `scenes/levels/kasyno_test.tscn` | Sala testowa |
 | `scenes/casino/kasyno.tscn`, `scripts/casino/casino_house.gd` | Budynek i rozstawienie gier (`PLACES`) |
 | `scripts/casino/casino_decor.gd`, `casino_guest.gd` | Wszystko, co się rusza: goście, neony, muzyka, tablice, szczur, klatka z przegranymi meblami |
+| `scripts/casino/casino_scale.gd` | Waga na meble przy kasie: postawiony i puszczony mebel (`Grabbable`) staje się żetonem MEBEL, w trakcie rundy jest zastawiony, po przegranej spada przez zapadnię do klatki |
 | `scripts/casino/casino_lines.gd`, `guest_talk.gd` | Co mówią goście: ksywki, kwestie na E, rozmowy, komentarze do wygranych. Nowa kwestia = wpis na liście |
 | `scripts/casino/casino_level.gd`, `scenes/levels/kasyno.tscn` | Mapa „Kasyno (budynek)” do chodzenia i grania |
 | `tools/buildings/casino.py`, `casino_decor.py` | Generator bryły i rozstawienie rzeczy nieruchomych |
@@ -177,7 +178,7 @@ salon 3,2 m. Schody w górę i w dół leżą jedne nad drugimi przy lewej ścia
 
 **Testy:** `casino_check` (`-- szanse`, `-- gry [budynek] [nazwa ...]`), `casino_net_check -- host|join <port> [budynek]` (dwa procesy), `casino_walk_check [-- parter|piwnica|salon]` (gracz dochodzi pieszo do każdego
 miejsca, puścić po każdej zmianie wystroju), `casino_view -- <katalog> [budynek] <gra>[:chwile]` (zdjęcia gier), `casino_tour -- <katalog> [widok ...]` (zdjęcia budynku i koszt rysowania).
-Po przestawieniu czegokolwiek w środku: `casino_walk_check -- siatka` (nowa siatka chodzenia gości), potem `casino_guest_check` (cztery minuty ich życia: chodzenie, granie, rozmowy).
+Po przestawieniu czegokolwiek w środku: `casino_walk_check -- siatka` (nowa siatka chodzenia gości), potem `casino_guest_check` (cztery minuty ich życia: chodzenie, granie, rozmowy). Waga na prawdziwych meblach: `casino_scale_check`.
 
 Do zrobienia przy wejściu z miasta: dziura w gruncie pod piwnicę (`city_terrain.gd`: siatka i kolizja dwóch modułów), działka w `world_generator.gd` (`_pick_site` po domach ze zlecenia, z osobnym generatorem losowym), dzienny limit
 i czas w `company.gd` (odnawia je `server_sleep`), klucze `rule:casino*` w `progress_catalog.gd`, ikonka na kompasie i reklama w radiu.

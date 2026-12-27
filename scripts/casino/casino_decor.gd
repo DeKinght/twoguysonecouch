@@ -53,7 +53,7 @@ const WALKERS: Array = [
 const SPOTS: Array = [
 	[Vector3(-1.55, Y0, 1.10), COUCH], [Vector3(-4.75, Y0, 2.45), COUCH], [Vector3(-5.35, Y0, -0.55), COUCH], [Vector3(2.35, Y0, 0.75), Vector3(4.15, Y0, 0.35)], [Vector3(6.05, Y0, -0.35), Vector3(4.15, Y0, 0.35)],
 	[Vector3(-3.20, Y0, -1.60), Vector3(-5.6, Y0, -2.7)], [Vector3(1.75, Y0, 2.20), Vector3(0, Y0, 3.7)], [Vector3(3.35, Y0, 2.05), Vector3(4.0, Y0, 3.9)], [Vector3(5.45, Y0, 2.05), Vector3(5.0, Y0, 3.9)], [Vector3(-2.50, Y0, 2.70), Vector3(-3.9, Y0, 4.0)],
-	[Vector3(3.30, Y0, -1.95), Vector3(4.18, Y0, -2.98)], [Vector3(0.85, Y0, -0.10), Vector3(1.85, Y0, 0.70)], [Vector3(1.85, Y0, 0.70), Vector3(0.85, Y0, -0.10)], [Vector3(6.60, Y0, 1.10), Vector3(8.6, Y0, 0.6)],
+	[Vector3(3.50, Y0, -1.62), Vector3(4.18, Y0, -2.98)], [Vector3(0.85, Y0, -0.10), Vector3(1.85, Y0, 0.70)], [Vector3(1.85, Y0, 0.70), Vector3(0.85, Y0, -0.10)], [Vector3(6.60, Y0, 1.10), Vector3(8.6, Y0, 0.6)],
 	[Vector3(-5.35, Y1, 1.90), Vector3(-8.0, Y1, 0.3)], [Vector3(1.35, Y1, -0.42), Vector3(0.3, Y1, -3.0)], [Vector3(-1.30, Y1, -0.42), Vector3(-0.3, Y1, -3.0)], [Vector3(1.40, Y1, 2.45), Vector3(-0.6, Y1, 2.6)], [Vector3(5.35, Y1, 2.45), Vector3(3.6, Y1, 2.6)],
 	[Vector3(2.75, Y1, -1.05), Vector3(4.2, Y1, -2.9)], [Vector3(-2.45, Y1, 2.90), Vector3(-3.7, Y1, 3.9)], [Vector3(-2.75, Y1, -1.05), Vector3(-4.6, Y1, -2.4)],
 	[Vector3(1.05, YB, 2.35), Vector3(-0.7, YB, 3.0)], [Vector3(-4.05, YB, -1.00), Vector3(-6.6, YB, -1.2)], [Vector3(-3.30, YB, 1.95), Vector3(-3.3, YB, 3.6)], [Vector3(3.95, YB, 2.55), Vector3(2.7, YB, 3.9)], [Vector3(0.75, YB, -2.55), Vector3(2.4, YB, -3.1)],
@@ -679,6 +679,12 @@ func _chatter(delta: float) -> void:
 		_say(g, (CasinoLines.PEOPLE[String(g.name)][2] as Array).pick_random())
 
 
+## Host: kasjerka komentuje wagę (CasinoScale).
+func cashier(lines: Array, more: Dictionary, to: int = 0) -> void:
+	if multiplayer.is_server():
+		_say(_by_name("Kasjerka"), lines.pick_random(), "normal", to, more)
+
+
 func _by_name(id: String) -> CasinoGuest:
 	for g: CasinoGuest in guests:
 		if g.name == id:
@@ -764,9 +770,12 @@ func _on_item(what: Dictionary, kept: bool) -> void:
 		var near: Array = guests.filter(func(g: CasinoGuest) -> bool: return _heard(g) and not g.walking())
 		if not near.is_empty():
 			_say(near.pick_random(), (CasinoLines.FURNITURE_WON if kept else CasinoLines.FURNITURE_LOST).pick_random(), "happy" if kept else "normal")
-	if kept or not ResourceLoader.exists("res://assets/models/%s.glb" % what.get("model", "")):
+	if kept or CasinoBank.item_model(what) == null:
 		return
-	var n: Node3D = (load("res://assets/models/%s.glb" % what["model"]) as PackedScene).instantiate()
+	await get_tree().create_timer(1.6).timeout          # najpierw spada przez zapadnię
+	if not is_inside_tree():
+		return
+	var n: Node3D = CasinoBank.item_model(what).instantiate()
 	$Fanty.add_child(n)
 	var box: AABB = ItemCatalog.mesh_bounds(n, n)
 	var k: float = minf(0.95 / maxf(box.get_longest_axis_size(), 0.1), 0.8)

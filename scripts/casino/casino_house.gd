@@ -35,6 +35,8 @@ const PLACES: Dictionary = {
 
 var games: Dictionary = {}      ## nazwa węzła małymi literami -> gra
 var bank: CasinoBank
+var scale_: CasinoScale          ## waga na meble przy kasie
+const SCALE_AT := Vector3(2.16, 0.15, -2.72)
 
 
 func _ready() -> void:
@@ -54,5 +56,11 @@ func _ready() -> void:
 		games[key] = g
 	var decor := CasinoDecor.new()
 	decor.name = "Wystroj"
+	scale_ = CasinoScale.new()
+	scale_.name = "Waga"
+	scale_.bank = bank
+	scale_.decor = decor
+	scale_.position = SCALE_AT
+	add_child(scale_)
 	add_child(decor)
 	RenderTuning.mark_interior(self, _inside)

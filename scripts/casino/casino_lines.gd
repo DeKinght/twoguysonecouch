@@ -80,6 +80,10 @@ const CHEER: Array = ["Brawo, {kto}! Stawiasz!", "Ależ im to idzie!", "Patrzcie
 const PITY: Array = ["Uuu. Zabolało, aż tu poczułem.", "Nie martw się, {kto}, ja przegrałem więcej.", "Klatka w piwnicy ma jeszcze miejsce.", "Szkoda. Ładna była ta kwota.", "{kto}, oddychaj. Nosem."]
 const FURNITURE_WON: Array = ["Szafa wraca do domu! Wzruszyłem się!", "Obronili mebel! Szacunek!"]
 const FURNITURE_LOST: Array = ["Oho, kolejny grat do klatki.", "Klient się ucieszy. Nie."]
+## Kasjerka przy wadze: {mebel}, {kwota}.
+const SCALE_PUT: Array = ["{mebel}. {kwota} zł i ani złotówki więcej.", "{mebel}, {kwota} zł. Ładny. Szkoda by było.", "Przyjmuję: {mebel}, {kwota} zł. Kwitka nie ma.", "O, {mebel}. Warte {kwota} zł, wzdychania gratis."]
+const SCALE_BACK: Array = ["Zabieracie? Mądrze.", "I cały! Rzadki widok.", "Do widzenia, {mebel}. Było miło."]
+const SCALE_LOST: Array = ["{mebel} pojechał do piwnicy.", "Uwaga, zapadnia! No, już po.", "Klientowi powiedzcie, że się zgubił w transporcie."]
 ## Ustępuje miejsca przy automacie; ktoś stoi mu na drodze.
 const YIELD: Array = ["Siadaj, siadaj, rozgrzałem ci go.", "Twoja kolej, i tak mnie nie lubi.", "Proszę bardzo. Zostawiam z żalem i długiem."]
 const EXCUSE: Array = ["Przepraszam, przejście do szczęścia.", "Uwaga, idę z pełną kieszenią marzeń!", "Można? Dziękuję.", "Panie, nie stój pan na środku kasyna."]

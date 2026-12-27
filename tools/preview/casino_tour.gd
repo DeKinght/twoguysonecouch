@@ -35,10 +35,18 @@ func _run() -> void:
 	c.make_current()
 	await _wait(1.0)
 	var decor: CasinoDecor = get_tree().current_scene.house.get_node("Wystroj")
-	for a: String in args.duplicate():             # mowi=<węzeł gościa>:<która kwestia>  albo czekaj=<sekundy>
+	for a: String in args.duplicate():             # mowi=<węzeł gościa>:<która kwestia>  czekaj=<sekundy>, mebel, przegraj=<sekundy>
 		if a.begins_with("mowi="):
 			var id: String = a.get_slice("=", 1).get_slice(":", 0)
 			decor._rpc_say(decor.guests.find(decor._by_name(id)), CasinoLines.PEOPLE[id][2][int(a.get_slice(":", 1))], "normal", 0)
+			args.erase(a)
+		elif a == "mebel":                          # mebel z chodnika na wagę
+			get_tree().current_scene.put_furniture()
+			args.erase(a)
+		elif a.begins_with("przegraj="):            # i przegrany: zapadnia po tylu sekundach
+			var b: CasinoBank = get_tree().current_scene.bank
+			b.server_pay(1, b.server_take(1, CasinoCatalog.ITEM, "x"), 0.0, "x")
+			await _wait(float(a.get_slice("=", 1)))
 			args.erase(a)
 		elif a.begins_with("czekaj="):
 			await _wait(float(a.get_slice("=", 1)))

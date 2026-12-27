@@ -1,10 +1,12 @@
 extends "res://scripts/levels/level.gd"
-## Mapa „Kasyno (budynek)”: Złota Kanapa przy kawałku ulicy, do chodzenia i grania poza miastem. [F5] nalewa pulę od nowa, [F6] kładzie na wadze mebel klienta.
+## Mapa „Kasyno (budynek)”: Złota Kanapa przy kawałku ulicy, do chodzenia i grania poza miastem. [F5] nalewa pulę od nowa, [F6] kładzie na wadze pierwszy wolny mebel z chodnika.
 
 const HOUSE: PackedScene = preload("res://scenes/casino/kasyno.tscn")
 const LIMIT: int = 1000
 const LOT := Rect2(-9.0, -4.5, 18.0, 9.0)      ## tu grunt ma dziurę: resztę działki ma sam budynek
 const SIZE: float = 60.0
+## Meble na chodniku: [rodzaj z ItemCatalog, model].
+const STOCK: Array = [["m_fotel", "fotel_uszak"], ["m_szafka_nocna", "szafka_nocna"], ["m_lodowka", "lodowka_retro"], ["m_kanapa", "sofa_pastelowa"], ["m_mikrofalowka", "mikrofala_retro"], ["m_globus", "globus"]]
 
 var house: CasinoHouse
 var games: Dictionary:
@@ -21,6 +23,7 @@ func _ready() -> void:
 	house = HOUSE.instantiate()
 	house.name = "Kasyno"
 	add_child(house)
+	_build_furniture()
 	super()
 	if multiplayer.is_server():
 		refill()
@@ -28,8 +31,6 @@ func _ready() -> void:
 
 func refill() -> void:
 	bank.server_open(LIMIT, LIMIT, CasinoCatalog.GAMES.keys().pick_random())
-	if bank.item.is_empty():
-		put_furniture()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -42,10 +43,38 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		put_furniture()
 
 
-## Udaje mebel wniesiony z busa: losowy grat na wagę.
+## Skrót do sprawdzania: pierwszy wolny mebel z chodnika od razu ląduje na wadze.
 func put_furniture() -> void:
-	var q: Array = [["Fotel", "meble/fotel_uszak", 180], ["Lodówka", "meble/lodowka_retro", 320], ["Kanapa", "meble/sofa_pastelowa", 400], ["Pianino", "meble/pianino", 750]].pick_random()
-	bank.server_put_item(q[0], q[1], q[2])
+	for it: Node in get_node("Meble").get_children():
+		if it is Grabbable and not (it as Grabbable)._destroyed and it != house.scale_.on and bank.item.is_empty():
+			(it as Grabbable).global_transform = Transform3D(Basis.IDENTITY, house.scale_.to_global(Vector3(0, 0.08 + (it as Grabbable).size.y * 0.5, 0)))
+			(it as Grabbable).linear_velocity = Vector3.ZERO
+			return
+
+
+## Meble jak z busa, na chodniku po lewej od drzwi: do noszenia na wagę. Te same u wszystkich graczy.
+func _build_furniture() -> void:
+	var root := Node3D.new()
+	root.name = "Meble"
+	add_child(root)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var x: float = 2.6
+	for m: Array in STOCK:
+		var it: Dictionary = ItemCatalog.roll_item(m[0], rng, PackedStringArray([m[1]]))
+		var g: Grabbable = (load("res://scenes/items/grabbable.tscn") as PackedScene).instantiate()
+		g.name = "Mebel_" + m[1]
+		g.model = load(ItemCatalog.model_path(m[1]))
+		g.model_scale = ItemCatalog.model_scale(m[1])
+		g.item_name = it.get("name", m[1])
+		g.mass = it.get("mass", 10.0)
+		g.value = it.get("value", 100)
+		g.durability = it.get("durability", 100.0)
+		root.add_child(g)
+		var size: Vector3 = ItemCatalog.model_size(m[1])
+		x += size.x * 0.5
+		g.global_position = Vector3(x, size.y * 0.5 + 0.02, -5.9)
+		x += size.x * 0.5 + 0.5
 
 
 ## Płyta dookoła działki: chodnik, jezdnia i trawnik.

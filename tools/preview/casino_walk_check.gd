@@ -38,9 +38,18 @@ func _run() -> void:
 		if g.walks:
 			g.free()
 	decor.guests = decor.guests.filter(func(g: Variant) -> bool: return is_instance_valid(g))
+	var want: Array = Array(OS.get_cmdline_user_args())
+	if want == ["siatka"]:                         # na wadze stoją meble, więc goście ją omijają
+		var block := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(CasinoScale.PLATE.x + 0.1, 1.2, CasinoScale.PLATE.y + 0.1)
+		cs.shape = box
+		block.add_child(cs)
+		house.scale_.add_child(block)
+		block.position.y = 0.7
 	await get_tree().physics_frame
 	await _bake(level)
-	var want: Array = Array(OS.get_cmdline_user_args())
 	if want == ["siatka"]:
 		_save_nav()
 		return

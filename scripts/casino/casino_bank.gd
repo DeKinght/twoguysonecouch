@@ -33,6 +33,13 @@ static func of(tree: SceneTree) -> CasinoBank:
 	return tree.get_first_node_in_group(GROUP) as CasinoBank
 
 
+## Model mebla: pełna ścieżka (prawdziwa rzecz z busa) albo nazwa w assets/models (testy). null = nie ma czego pokazać.
+static func item_model(it: Dictionary) -> PackedScene:
+	var m: String = it.get("model", "")
+	var path: String = m if m.begins_with("res://") else "res://assets/models/%s.glb" % m
+	return load(path) as PackedScene if m != "" and ResourceLoader.exists(path) else null
+
+
 func _enter_tree() -> void:
 	add_to_group(GROUP)
 

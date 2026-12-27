@@ -40,6 +40,8 @@ func _run() -> void:
 	_check("pula 5000 u obu", await _until(func() -> bool: return hall.bank.pool == 5000, 10.0))
 	for id: String in TABLES:
 		await _table(id)
+	if hall.get_node_or_null("Kasyno/Waga") != null:
+		await _scale()
 	await _lift()
 	if not host:                                # gość gra sam, host tylko patrzy
 		for id: String in SOLO:
@@ -162,3 +164,26 @@ func _until(what: Callable, most: float) -> bool:
 		await get_tree().process_frame
 		t += get_process_delta_time()
 	return false
+
+
+## Waga na meble: host stawia fotel, klient widzi go na wadze jako żeton, gra nim i przegrywa; zapadnię widzą obaj.
+func _scale() -> void:
+	var w: CasinoScale = hall.get_node("Kasyno/Waga")
+	var chair: Grabbable = hall.get_node("Meble").get_child(0)
+	if host:
+		chair.global_transform = Transform3D(Basis.IDENTITY, w.to_global(Vector3(0, 0.1 + chair.size.y * 0.5, 0)))
+		chair.linear_velocity = Vector3.ZERO
+	_check("waga: fotel jest żetonem u obu", await _until(func() -> bool: return not hall.bank.item.is_empty() and w._sum.text.ends_with("zł"), 20.0))
+	_check("waga: fotel stoi na platformie", await _until(func() -> bool: return is_instance_valid(chair) and w.to_local(chair.global_position).length() < 1.2, 5.0))
+	if host:
+		await _sec(2.0)
+		var peer: int = multiplayer.get_peers()[0]
+		var bet: int = hall.bank.server_take(peer, CasinoCatalog.ITEM, "x")
+		await _sec(1.0)
+		hall.bank.server_pay(peer, bet, 0.0, "x")
+	else:
+		_check("waga: napis W GRZE", await _until(func() -> bool: return w._sum.text == "W GRZE", 10.0))
+	_check("waga: zapadnia otwarta, mebel przepadł", await _until(func() -> bool: return w._open >= 0.0 and hall.bank.item.is_empty(), 10.0))
+	_check("waga: fotela już nie ma", await _until(func() -> bool: return not is_instance_valid(chair) or not chair.visible, 5.0))
+	await _sec(2.5)
+	_check("waga: fotel w klatce", hall.get_node("Kasyno/Wystroj/Fanty").has_node("Fant0"))

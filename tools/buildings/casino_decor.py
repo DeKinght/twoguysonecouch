@@ -53,7 +53,7 @@ def apply(g, m, C):
         t = math.radians(a + 7.5); g.solid(-3.65 - 1.44 * math.cos(t), -3.65 + 1.44 * math.cos(t), .50 - 1.44 * math.sin(t), .50 + 1.44 * math.sin(t), Y0 + .15, Y0, "Podest")
     for a in (22, 45, 68):
         t = math.radians(a); g.solid(-3.65 - 1.2 * math.cos(t), -3.65 + 1.2 * math.cos(t), .50 - 1.2 * math.sin(t), .50 + 1.2 * math.sin(t), Y0 + 1.1, Y0, "Podest")
-    for s in (-1, 1):                                            # aleja ze sznurów od drzwi
+    for s in (-1,):                                              # sznur od drzwi tylko po prawej: z lewej wnosi się meble na wagę (casino_scale.gd)
         put("sznur", s * 1.42, Y0, Z0 + .55, -90); put("slupek", s * 1.42, Y0, Z0 + 1.85); g.solid(s * 1.42 - .05, s * 1.42 + .05, Z0 + .50, Z0 + 1.92, Y0 + .92, Y0, "Sznur")
     put("tablica_wieczoru", -2.02, Y0, Z0 + 2.02, 155, 1.0, (.6, .5, 1.6)); put("tablica_jackpot", 4.15, Y0 + 2.12, Z1, 180)
     put("neon_karty", -1.62, Y0 + 2.42, Z1, 180, .82); put("neon_siodemki", 1.62, Y0 + 2.42, Z1, 180, .80); put("neon_kanapa", X0, Y0 + 2.35, -1.30, 90, .95); put("neon_strzalka", 6.62, Y0 + 2.25, Z1, 180, 1.0)
@@ -63,11 +63,11 @@ def apply(g, m, C):
         put(n, X1, y, z, -90, .95)
     for x in (-5.45, -2.32, 2.32, 5.85):
         put("kinkiet", x, Y0 + 2.02, pil, 180)
-    put("kinkiet", 1.72, Y0 + 2.0, Z0, 0); put("kinkiet", -1.72, Y0 + 2.0, Z0, 0); put("kinkiet", X0, Y0 + 2.0, -.15, 90); put("kinkiet", X1, Y0 + 2.0, -3.05, -90)
+    put("kinkiet", 1.30, Y0 + 2.62, Z0, 0, .85); put("kinkiet", -1.72, Y0 + 2.0, Z0, 0); put("kinkiet", X0, Y0 + 2.0, -.15, 90); put("kinkiet", X1, Y0 + 2.0, -3.05, -90)
     put("palma", -1.66, Y0, 3.72, 40, .92, (.4, .4, .6)); put("palma", 5.90, Y0, Z0 + .30, 0, .82, (.34, .34, .6)); put("palma", X0 + .42, Y0, Z0 + .42, 75, 1.0, (.4, .4, .6))
     put("monety", -2.84, Y0, 3.86, 170, 1.0, (.5, .4, .6)); put("monety", -1.90, Y0, Z0 + .36, 30, .8, (.4, .4, .5)); put("popiersie", X0 + .36, Y0, .22, 90, 1.0, (.4, .4, 1.6)); put("fliper", X0 + .72, Y0, -1.30, 90, 1.0, (.62, 1.3, 1.2))
     put("gablota_ruletka", -2.98, Y0 + .62, Z0, 0, .88)
-    paper("z", Z0, 1, 2.42, Y0 + 1.28, .40, .60, "zasady", .02); paper("z", Z0, 1, 2.86, Y0 + 1.42, .24, .32, "list", -.06); paper("z", Z0, 1, 2.44, Y0 + 1.98, .50, .25, "bez_zwrotow")
+    paper("z", Z0, 1, -2.14, Y0 + 1.28, .40, .60, "zasady", .02); paper("z", Z0, 1, -1.58, Y0 + 1.32, .24, .32, "list", -.06); paper("z", Z0, 1, 6.05, Y0 + 1.75, .50, .25, "bez_zwrotow")
     put("tabliczka_gora", 6.55, C0 - .15, -2.55, 90); put("tabliczka_dol", 6.55, C0 - .15, 3.45, 90)
     put("zyrandol_hol", 0, C1, -2.25)
     for x in (-3.89, 0, 4.08):
