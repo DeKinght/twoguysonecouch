@@ -256,6 +256,35 @@ func generate(world_seed: int) -> void:
 	pedestrians.traffic = traffic
 	add_child(pedestrians)
 	generated.emit()
+	if multiplayer.is_server():
+		Net.world_built.connect(_show_items_to)
+		for id: int in crew():
+			_show_items_to(id)
+	else:
+		Net.notify_world_built(world_seed)
+
+
+## Host: gracze, którzy mają już to miasto u siebie (bez hosta). Tylko im wolno pokazywać rzeczy z miasta.
+func crew() -> Array[int]:
+	var out: Array[int] = []
+	for id: int in Net.ready_peers:
+		if id != 1 and Net.world_builders.get(id, -1) == seed_value:
+			out.append(id)
+	return out
+
+
+## Miasto, w którym stoi node (albo null - Siedziba).
+static func of(node: Node) -> WorldGenerator:
+	while node != null and not node is WorldGenerator:
+		node = node.get_parent()
+	return node as WorldGenerator
+
+
+func _show_items_to(id: int) -> void:
+	if not id in crew():
+		return
+	for node: Node in find_children("*", "Grabbable", true, false):
+		(node as Grabbable).net_sync.set_visibility_for(id, true)
 
 
 # --- 1. Linie ulic -------------------------------------------------------------------
@@ -1636,12 +1665,6 @@ func _build_house(center: Vector3, d: int, furnished: bool, mods: Array = [], wh
 	if furnished:
 		house.spawn_loot(job)  # lepkie ręce: drobne cenne rzeczy na meblach
 	_limit_house_range(house)
-	# Host: przedmioty dodane w trakcie gry trzeba "pokazać" graczom, którzy już są na poziomie.
-	if multiplayer.is_server():
-		for item in house.items:
-			for id: int in Net.ready_peers:
-				if id != 1:
-					item.net_sync.set_visibility_for(id, true)
 	return house
 
 

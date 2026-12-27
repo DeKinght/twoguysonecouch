@@ -104,6 +104,7 @@ const BLAME_WINDOW: float = 3.0
 
 ## Replikowane z hosta do klientów:
 var net_position: Vector3
+var _heard: bool = false       ## klient: host już powiedział, gdzie rzecz stoi
 ## Auto, w którego pace jedzie rzecz (skrót ścieżki, 0 = żadne): wtedy net_position / net_rotation są względem auta.
 ## Dzięki temu u klienta jedzie razem z nim, nawet gdy pakiet się zgubi albo spóźni.
 var net_ride: int = 0
@@ -308,6 +309,8 @@ static func _ride_key(van: Node) -> int:
 
 ## Klient: dogania pozycję z hosta - w świecie albo w układzie auta, w którym rzecz jedzie.
 func _client_follow(t: float) -> void:
+	if not _heard:
+		return   # bez pierwszego pakietu net_position to jeszcze środek działki, a nie miejsce mebla
 	var base := Transform3D.IDENTITY
 	if net_ride != 0:
 		if not is_instance_valid(_cargo_van) or _ride_key(_cargo_van) != net_ride:
@@ -1378,6 +1381,7 @@ func _setup_sync() -> void:
 	# Host włącza widoczność dla danego peera dopiero, gdy ten wczyta poziom.
 	# Klient MUSI mieć widoczność włączoną - od niej zależy, czy może wysyłać RPC do hosta.
 	net_sync.public_visibility = not multiplayer.is_server()
+	net_sync.synchronized.connect(func() -> void: _heard = true, CONNECT_ONE_SHOT)
 	add_child(net_sync)
 
 

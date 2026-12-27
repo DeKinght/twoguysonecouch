@@ -502,9 +502,9 @@ func _spawn_item(i: int, vel: Vector3, from: Vector3) -> Grabbable:
 	item.remove_from_group("grabbables")  # nie liczy się do zlecenia (ładunek w busie)
 	if not multiplayer.is_server():
 		return item
-	for id: int in Net.ready_peers:
-		if id != 1:
-			item.net_sync.set_visibility_for(id, true)
+	var world: WorldGenerator = WorldGenerator.of(self)
+	for id: int in world.crew() if world != null else [] as Array[int]:
+		item.net_sync.set_visibility_for(id, true)
 	var h := Vector3(vel.x, 0.0, vel.z)
 	var speed: float = h.length()
 	if speed > 0.05:

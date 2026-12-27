@@ -527,9 +527,8 @@ func _rpc_parcel(node: String, box: String, at: Vector3) -> void:
 	it.net_rotation = Quaternion.IDENTITY
 	parcel = it
 	if multiplayer.is_server():
-		for peer: int in Net.ready_peers:
-			if peer != 1:
-				it.net_sync.set_visibility_for(peer, true)
+		for peer: int in WorldGenerator.of(self).crew():
+			it.net_sync.set_visibility_for(peer, true)
 
 
 func stats() -> Dictionary:

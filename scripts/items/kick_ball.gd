@@ -59,7 +59,7 @@ func _ready() -> void:
 	home = global_position
 	_last = home
 	sleeping = true
-	if multiplayer.is_server():
+	if multiplayer.is_server() and WorldGenerator.of(self) == null:   # w mieście pokazuje ją WorldGenerator
 		Net.peer_ready.connect(func(id: int) -> void:
 			if id != 1:
 				net_sync.set_visibility_for(id, true))

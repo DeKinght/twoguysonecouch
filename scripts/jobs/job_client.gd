@@ -149,6 +149,7 @@ func _ready() -> void:
 		add_to_group("emote_watch")
 		add_to_group("client_talk")
 		Ledger.damage_recorded.connect(_on_damage)
+		Net.world_built.connect(_catch_up)
 		_host_init.call_deferred()
 
 
@@ -256,6 +257,15 @@ func _spawn_at(p: Vector3, yaw: float) -> void:
 	_idle_left = 0.0
 	_send("_rpc_setup", [ped_id, where])
 	_set_gesture("")
+
+
+## Host: gość dopiero teraz ma u siebie miasto (wolniejszy komputer) - dostaje to, co ominęło go na początku.
+func _catch_up(peer: int) -> void:
+	if ped_id < 0:
+		return
+	_rpc_setup.rpc_id(peer, ped_id, where)
+	_rpc_mood.rpc_id(peer, mood)
+	_rpc_gesture.rpc_id(peer, _gesture)
 
 
 func _send(method: String, args: Array) -> void:

@@ -16,6 +16,7 @@ signal lobby_list_received(lobbies: Array)  ## [{id, name, members}]
 signal peer_left(peer_id: int)    ## tylko host
 signal peer_ready(peer_id: int)   ## tylko host: peer wczytał poziom
 signal all_ready                  ## tylko host: wszyscy wczytali poziom
+signal world_built(peer_id: int)  ## tylko host: peer ma u siebie miasto (Net.world_builders)
 
 const DEFAULT_PORT: int = 7777
 ## Po takiej ciszy gracz wypada (połączenie po IP). Wczytywanie Siedziby i miasta zatrzymuje grę na kilka, na słabym
@@ -59,6 +60,8 @@ var looks: Dictionary = {}
 var players: Dictionary = {}
 var game_started: bool = false
 var ready_peers: Array[int] = []
+## peer_id -> ziarno miasta, które ma już u siebie (WorldGenerator); tylko host
+var world_builders: Dictionary = {}
 
 ## Steam
 var steam: Object = null          ## singleton GodotSteam albo null
@@ -242,6 +245,7 @@ func leave() -> void:
 	looks.clear()
 	players.clear()
 	ready_peers.clear()
+	world_builders.clear()
 	game_started = false
 	_all_ready_emitted = false
 
@@ -338,6 +342,7 @@ func _rpc_load_level(scene_path: String) -> void:
 	level_scene = scene_path
 	game_started = true
 	ready_peers.clear()
+	world_builders.clear()
 	_all_ready_emitted = false
 	input_locked = false
 	Ledger.reset()
@@ -420,6 +425,22 @@ func _rpc_level_ready() -> void:
 	_check_all_ready()
 
 
+## Gość woła to, gdy miasto ze zlecenia już u niego stoi. Dopiero wtedy host pokazuje mu rzeczy z tego miasta: pakiet do przedmiotu,
+## którego jeszcze nie ma, przepada na dobre i mebel stałby u gościa w miejscu do końca zlecenia.
+func notify_world_built(world_seed: int) -> void:
+	if not multiplayer.is_server():
+		_rpc_world_built.rpc_id(1, world_seed)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_world_built(world_seed: int) -> void:
+	if not multiplayer.is_server():
+		return
+	var id: int = multiplayer.get_remote_sender_id()
+	world_builders[id] = world_seed
+	world_built.emit(id)
+
+
 func _check_all_ready() -> void:
 	if _all_ready_emitted or not (1 in ready_peers):
 		return  # host musi mieć wczytany poziom, żeby ktokolwiek mógł się spawnować
@@ -461,6 +482,7 @@ func _on_peer_disconnected(id: int) -> void:
 	names.erase(id)
 	looks.erase(id)
 	ready_peers.erase(id)
+	world_builders.erase(id)
 	_rpc_set_names.rpc(names)
 	peer_left.emit(id)
 	if game_started:

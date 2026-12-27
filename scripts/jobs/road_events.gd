@@ -349,9 +349,8 @@ func _rpc_drop(node: String, id: int, from: Vector3, yaw: float, vel: Vector3) -
 		it.linear_velocity = vel
 		it.angular_velocity = Vector3(1.5, 2.0, 1.0)
 		_junk.append([it, 0.0, 99.0, false])
-		for peer: int in Net.ready_peers:
-			if peer != 1:
-				it.net_sync.set_visibility_for(peer, true)
+		for peer: int in WorldGenerator.of(self).crew():
+			it.net_sync.set_visibility_for(peer, true)
 
 
 @rpc("authority", "call_remote", "reliable")
