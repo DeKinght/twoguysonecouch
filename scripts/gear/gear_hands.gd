@@ -905,7 +905,7 @@ func prompt() -> Array:
 	if id == "hak" and world().is_hooked(_peer()):
 		return [Settings.event_text("grab"), "Trzymaj: przyciągaj", "[%s] popuszczaj   [%s] odczep" % [Settings.event_text("rotate"), Settings.event_text("throw")]]
 	var why: String = blocker()
-	var use: String = String(info["use"])
+	var use: String = GearCatalog.use_text(id)
 	if id == "magnetofon":
 		use = "%s  %s" % ["stop" if bool(slots[active].get("play", false)) else "graj", GearCatalog.TAPES[int(slots[active].get("tape", 0))]]
 	var extra: String = why if why != "" else ("trzymaj: " if float(info.get("hold", 0.0)) > 0.0 else "") + use

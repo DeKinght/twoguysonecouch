@@ -369,7 +369,8 @@ func _floor_of(item: Grabbable) -> Vector3:
 
 
 func _fetch(delta: float) -> void:
-	if not is_instance_valid(_item) or _item.is_queued_for_deletion() or _item.holder_count > 0 or _item.carrier != null:
+	if not is_instance_valid(_item) or _item.is_queued_for_deletion() or _item.holder_count > 0 or _item.carrier != null \
+			or _item.pocket_of != 0 or _item.is_in_cargo():
 		_set_mode(Mode.HIDDEN)
 		return
 	if not _out and _guarded(_item.global_position, GUARD_RADIUS * 0.6):

@@ -291,7 +291,7 @@ func _clang() -> void:
 	var me: Player = Net.get_player(multiplayer.get_unique_id())
 	if _car == null and me != null and me.is_local and me.vehicle == null and _in_zone(me):
 		_passenger = me
-		get_tree().call_group("hud", "show_alert", "Magnes złapał sprzączkę od paska! [Skok] - odepnij się.", "CartoonPanel")
+		get_tree().call_group("hud", "show_alert", "Magnes złapał sprzączkę od paska! [%s] - odepnij się." % Settings.event_text("jump"), "CartoonPanel")
 
 
 func _carry() -> void:
