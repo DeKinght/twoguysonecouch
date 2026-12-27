@@ -452,11 +452,11 @@ class Walk(Geo):
         self.ramps.append(("Schody", c, (x1 - x0, .3, ln), ang, 0.0))
         self.boxes.append(("SchodyGora", x0, x1, y1 - .2, y1, z1 - d / 2, z1 + .02))
         if closed:
-            m = 5
+            m = 10           # klocki sięgają w głąb pochylni: w ściance nie zostaje szpara, w którą wpadłaby rzucona rzecz
             for i in range(m):
                 za = z0 + (z1 - z0) * i / m
-                h = k * (za - z0) - .25
-                if h > .1:
+                h = k * (za - z0 + d / 2) - .04
+                if h > .04:
                     self.boxes.append(("PodSchodami", x0, x1, y0, y0 + h, za, z0 + (z1 - z0) * (i + 1) / m))
         if rail:
             x = xo + s * .05

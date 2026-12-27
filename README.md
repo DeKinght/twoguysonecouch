@@ -250,6 +250,8 @@ robi kod (`hq_level.gd`) przy starcie - w edytorze ich nie widać.
 - **Komputer ze zleceniami** działa w monitorze o nazwie `PCMonitor` (przesuń biurko z monitorem,
   a komputer pojedzie razem z nim). Kolizję budynku kod robi sam z siatki `HQBuilding`.
 - Nazwy przedmiotów (`Decor12`, `Karton3`) muszą być unikalne - sieć rozpoznaje je po ścieżce.
+- Gość z wolniejszym komputerem buduje miasto dłużej niż host: meble i klient trafiają do niego dopiero, gdy zgłosi gotowe miasto
+  (`Net.notify_world_built`). Test: `slow_guest_check.tscn -- host|join <port>` (dwa procesy).
 
 ### Okleiny busa
 Projekty mają drugą warstwę ozdób w `tools/liveries/polish.py`. Jeden obrazek (2560 x 4860) opisuje całe auto: boki, dach z maską, przód i tył; rzutuje go `shaders/player_van.gdshader`. Przezroczyste
@@ -619,6 +621,7 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
   ciężka albo szybka go kładzie (`HIT_DOWN`, w głowę łatwiej). Złość idzie na tego, kto rzucił. Niesiony mebel odsuwa ludzi z drogi. Sprawdzian: `throw_check.tscn [-- host|join <port>]`.
 - **Rzeczy w rękach**: `SelfiePhone` (influ zawsze, reszta tylko gdy dzwoni), `WalkingCane` (laska babci), `Briefcase` (teczka Janusza). Miejsce w dłoni liczy
   `Pedestrian.grip()`, a wymiary głowy i brzucha rodzaju są w `Pedestrian.FIGURE` - nowa postać potrzebuje tam wiersza.
+- `traffic_jam_check.tscn`: dwa auta zakleszczone pod kątem na skrzyżowaniu rozjeżdżają się same (jedno cofa).
 - `ped_walk_check.tscn`: przewróceni na różnych wysokościach terenu po wstaniu idą dalej (trasę liczymy w rzucie z góry).
 - **Nowa postać**: wpis w `Pedestrian.VARIANTS` (udziały `share` razem 1), maski kolorów (`tools/characters/ped_zones.py`, `PedLook`), teksty w `ped_lines.gd`,
   `client_lines.gd`, `review_writer.gd`, `client_persona.gd` i liczby w `ped_social.gd`, `loot_catalog.gd`, `job_client.gd`. `influ_check.tscn` sprawdza komplet, `influ_net_check.tscn` (dwa procesy) to samo zlecenie przez sieć.

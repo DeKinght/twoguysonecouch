@@ -27,6 +27,8 @@ const CURVE_G: float = 3.4        ## przyspieszenie boczne, z jakim auta biorą 
 const HALF: float = WorldGenerator.M * 0.5
 const SNAP_INTERVAL: float = 1.0 / 15.0
 const RENDER_DELAY: float = 0.12
+## Najwięcej aut w jednej paczce stanu: 30 × 40 B mieści się w ramce sieci.
+const SNAP_CARS: int = 30
 
 const SPAWN_MIN: float = 35.0
 const SPAWN_MAX: float = 85.0
@@ -924,8 +926,11 @@ func _send_snapshot() -> void:
 	data.resize(k)
 	if k == 0:
 		return
-	for peer in _peers:
-		_rpc_state.rpc_id(peer, time, data)
+	# Najwyżej tyle aut w paczce, żeby zmieściła się w jednej ramce sieci (większe giną o wiele częściej).
+	for at in range(0, k, SNAP_CARS * 10):
+		var part: PackedFloat32Array = data.slice(at, mini(at + SNAP_CARS * 10, k))
+		for peer in _peers:
+			_rpc_state.rpc_id(peer, time, part)
 
 
 func _client_tick(delta: float) -> void:

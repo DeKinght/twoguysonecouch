@@ -1335,7 +1335,7 @@ def willa_props(g, x0, x1, z0, z1, ux, uz, y, y1):
         VL.jet(q, KG.at(q, fj))
     for s in (-1, 1):
         g.decal_on(fj, s * .36, .865, .34, .51, 13, 0, .118, "willa")
-    g.boxes += [("Odrzutowiec", b, b + .14, y, y + 2.1, -1.39, .27), ("FotelJet", b + .14, b + .84, y, y + .90, -.60, .06), ("StolikJet", b + .18, b + .62, y, y + .72, -1.24, -.76)]; g.toy("jet", b + .52, y + .98, -.30, 90, (.80, .95, .75)); board_on(g, side(g, "x", b, 1, 1.02, y), 0, 1.28, .84, 3, .02); g.toy("karton", .82, y + .72, .97, 180, (.66, 1.4, .22))
+    g.boxes += [("Odrzutowiec", b, b + .14, y, y + 2.1, -1.39, .27), ("FotelJet", b + .14, b + .84, y, y + .90, -.60, .06), ("StolikJet", b + .18, b + .62, y, y + .72, -1.24, -.76)]; g.toy("jet", b + .52, y + .98, -.30, 90, (.80, .95, .75)); board_on(g, side(g, "x", b, 1, 1.02, y), 0, 1.28, .84, 3, .02); g.toy("karton", .82, y + .72, .97, 180, (.66, 1.4, .22)); g.boxes.append(("Karton", .56, 1.08, y, y + 1.42, .93, 1.01))
     # łazienki
     for nm, fv, w in (("parter", side(g, "z", Z1, -1, .50, y), .46), ("pietro", side(g, "z", V0, 1, -2.60, y1), .46)):
         with rek(g, "willa_umywalka_" + nm) as q:

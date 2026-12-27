@@ -1269,7 +1269,9 @@ func _obstacles(desired: Vector3, speed: float, dt: float) -> Vector3:
 		# utkniemy (między autem a ścianą nie ma już jak wyminąć).
 		var ahead: float = _clear_dist(global_position, fwd, PROBE_FAR)
 		if ahead < minf(PROBE_DIST, _straight_left()) or (ahead < PROBE_FAR and _is_vehicle(_last_hit)):
-			_find_detour(fwd, right, _last_hit)
+			var hit: Object = _last_hit
+			if not _keep_line(fwd):
+				_find_detour(fwd, right, hit)
 		elif _blocker != null:
 			_blocker = null  # przeszkoda odjechała (auto z pasów) - idziemy dalej
 			_block_t = 0.0
@@ -1301,6 +1303,20 @@ func _obstacles(desired: Vector3, speed: float, dt: float) -> Vector3:
 	if _on_road and absf(_detour) > 0.01:
 		return desired.normalized() * maxf(speed, speed_base * 1.3)  # po jezdni żwawiej
 	return desired
+
+
+## Schodzi skosem w bok i ma przed sobą ścianę, ale wzdłuż trasy jest już wolno: idzie dalej tym torem, na którym jest.
+## Szukanie obejścia od nowa odsuwało go coraz dalej w bok, aż szedł z ramieniem w murze.
+func _keep_line(fwd: Vector3) -> bool:
+	if absf(_detour) < 0.01 or node_a < 0:
+		return false
+	var along: Vector3 = (manager.graph.pos[node_b] - manager.graph.pos[node_a]) * Vector3(1, 0, 1)
+	if along.length() < 0.1 or along.normalized().dot(fwd) > 0.97 or _clear_dist(global_position, along.normalized(), PROBE_DIST) < PROBE_DIST:
+		return false
+	_detour = clampf(_cur_lat - side - _pass, -DETOUR_MAX, DETOUR_MAX)
+	_detour_hold = 1.0
+	_blocker = null
+	return true
 
 
 ## Ile metrów trasa biegnie jeszcze prosto (INF, gdy nie skręca). Dom stojący za rogiem nie jest przeszkodą, skoro na rogu skręcamy.
@@ -1486,12 +1502,14 @@ func _slide_on_obstacles(step: Vector3) -> Vector3:
 	var mask: int = 1 | (4 if persistent and (not is_carrying() or not load_rids.is_empty()) else 0)
 	# Klient: na wysokości piersi kula o promieniu ciała (sam promień ze środka mijał futrynę,
 	# a bok wchodził w ścianę przy przejściu skosem przez drzwi), nisko promienie ze środka
-	# i z boków (kula zahaczałaby o kolejne stopnie schodów). Piesi na chodniku - dwa promienie.
+	# i z boków (kula zahaczałaby o kolejne stopnie schodów). Piesi na chodniku - dwa promienie, a poza swoim torem
+	# (obejście, popchnięty) też z boków: przy ruchu prawie wzdłuż muru sam środek podchodził do niego na kilka centymetrów.
 	var offsets: Array = [Vector3.ZERO]
 	var heights: Array = [0.35, 0.95]
-	if persistent:
+	if persistent or absf(_detour) > 0.3 or _push.length_squared() > 0.01:
 		var side: Vector3 = (flat / dist).cross(Vector3.UP) * RADIUS * 0.85 * size * float(_v["height"]) / 1.7
 		offsets = [Vector3.ZERO, side, -side]
+	if persistent:
 		heights = [0.35]
 		flat = _slide_body(space, flat, mask)
 		dist = flat.length()

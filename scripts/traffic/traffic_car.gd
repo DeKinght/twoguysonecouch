@@ -62,6 +62,7 @@ const VAN_PARKED_TIME: float = 6.0
 ## Ile [s] auto czeka przed graczem stojącym na jezdni, zanim go objedzie (spokojny, narwany).
 const PED_PATIENCE := Vector2(7.0, 2.5)
 ## Zakleszczenie: po tylu sekundach stania - przeciskanie, zawracanie, zniknięcie (poza wzrokiem).
+const CLINCH_TIME: float = 3.0     ## tyle dwa auta czekają na siebie nawzajem, zanim jedno się cofnie
 const SQUEEZE_TIME: float = 5.0
 const TURN_TIME: float = 10.0
 const VANISH_TIME: float = 15.0
@@ -140,6 +141,7 @@ var _squeezing: bool = false      ## jedzie poboczem / chodnikiem (powoli)
 var _yielding: bool = false       ## zjechał do krawężnika, bo ktoś jedzie na nas naszym pasem
 var _jam_t: float = 0.0           ## jak długo stoi w zakleszczeniu
 var _jam_reason: bool = false
+var _waits_for: TrafficCar = null  ## stojące auto, za którym my stoimy (do wykrycia, że czekają na siebie nawzajem)
 var _junc_wait_t: float = 0.0      ## jak długo stoi przed skrzyżowaniem
 var _squeeze_tried: bool = false
 var _turned: bool = false
@@ -832,6 +834,7 @@ func _obstacle_speed(v: float, dt: float) -> float:
 					break
 			s += 1.0
 	_jam_reason = false
+	_waits_for = null
 	var vt: float = _merge_courtesy(INF)
 	var now: float = manager.time
 	if hit.is_empty():
@@ -901,8 +904,13 @@ func _obstacle_speed(v: float, dt: float) -> float:
 		_follow_slow_t = 0.0
 	if absf(v) < 0.5 and stationary:
 		_blocked_t += dt
+		_waits_for = other
+		var clinch: bool = not perm and not head_on and _in_clinch()
 		stuck_flag = perm or head_on
-		_jam_reason = perm or head_on or (other != null and other._jam_t > 1.0)
+		_jam_reason = perm or head_on or clinch or (other != null and other._jam_t > 1.0)
+		if clinch and _blocked_t > CLINCH_TIME and _backoff_t <= 0.0 and _free_behind(1.0):
+			_blocked_t = 0.0
+			_backoff_t = 1.5
 		if (perm or head_on) and _honk_cd <= 0.0 and _blocked_t > lerpf(4.0, 1.0, aggr) \
 				and (hit[3] != TrafficManager.OBS_CAR or aggr > 0.5):
 			_honk_cd = randf_range(3.0, 7.0) * lerpf(1.4, 0.5, aggr)
@@ -925,6 +933,22 @@ func _obstacle_speed(v: float, dt: float) -> float:
 		if absf(v) > 1.0:
 			stuck_flag = false
 	return vt
+
+
+## Auta zjechały się pod kątem i każde czeka na drugie (też w kółku kilku aut): cofa to z najniższym numerem, a gdy ma
+## kogoś za sobą - następne. Bez tego stały tak do końca, bo żadne nie jest dla drugiego trwałą przeszkodą.
+func _in_clinch() -> bool:
+	var ring: Array[TrafficCar] = [self]
+	var c: TrafficCar = _waits_for
+	while c != null and is_instance_valid(c) and not c in ring and ring.size() < 8:
+		ring.append(c)
+		c = c._waits_for
+	if c != self:
+		return false
+	for o: TrafficCar in ring:
+		if o.id < id and o._free_behind(1.0):
+			return false
+	return true
 
 
 ## Ktoś obok (z naszego kierunku, na lewym pasie) chce wrócić przed nas - spokojny kierowca
