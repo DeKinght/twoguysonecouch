@@ -247,6 +247,8 @@ var _body_mesh: MeshInstance3D
 var _down_timer: float = 0.0
 var _down_blend: float = 0.0
 var _shove_cd: float = 0.0
+const TOSS_UP: float = 5.0           ## tyle najwyżej podrzuca rzecz wyrwana spod nóg [m/s]
+const TOSS_SIDE: float = 22.0        ## w bok: z jadącego dachu zeskakuje się z jego pędem
 var _getup_timer: float = 0.0
 var _knock_impulse: Vector3 = Vector3.ZERO
 ## Prędkość postaci tuż przed przewróceniem (bez impulsu) i wysokość trafienia popchnięcia
@@ -639,6 +641,7 @@ func _physics_process(delta: float) -> void:
 	var vel_before: Vector3 = velocity
 	var pos_before: Vector3 = global_position
 	move_and_slide()
+	_calm_takeoff(vel_before)
 	if not flying:
 		_unstick_from_wall(vel_before, pos_before, delta)
 	if global_position.y < fall_respawn_y or not global_position.is_finite():
@@ -880,6 +883,18 @@ func _apply_height(height: float) -> void:
 		(_body_mesh.mesh as CapsuleMesh).height = height
 		_body_mesh.position.y = lerpf(height * 0.5, 0.4, _down_blend)
 		_body_mesh.rotation.z = _down_blend * PI * 0.5
+
+
+## Rzecz szarpnięta spod nóg oddaje graczowi swoją prędkość (silnik traktuje ją jak ruchomą platformę). Trochę podrzutu
+## zostaje, ale nie lot nad dachy.
+func _calm_takeoff(before: Vector3) -> void:
+	if is_on_floor():
+		return
+	velocity.y = minf(velocity.y, maxf(before.y, 0.0) + TOSS_UP)
+	var side := Vector3(velocity.x, 0.0, velocity.z)
+	var most: float = maxf(TOSS_SIDE, Vector2(before.x, before.z).length())
+	if side.length() > most:
+		velocity = side.normalized() * most + Vector3.UP * velocity.y
 
 
 func _push_bodies() -> void:

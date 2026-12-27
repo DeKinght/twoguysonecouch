@@ -11,6 +11,9 @@ func _run() -> void:
 			["mikrofala 12 kg", 12.0, Vector3(0.5, 0.3, 0.4)], ["obraz 3 kg", 3.0, Vector3(0.9, 0.05, 0.7)], ["szafka 40 kg", 40.0, Vector3(0.6, 0.6, 0.6)]]:
 		await _stand_on(row, false)
 		await _stand_on(row, true)
+	for row: Array in [["obraz 3 kg", 3.0, Vector3(0.9, 0.05, 0.7)], ["pudełko 4 kg", 4.0, Vector3(0.45, 0.3, 0.45)], ["mikrofala 12 kg", 12.0, Vector3(0.6, 0.35, 0.5)],
+			["dywan 15 kg", 15.0, Vector3(2.0, 0.05, 1.4)], ["szafka 40 kg", 40.0, Vector3(0.9, 0.6, 0.8)]]:
+		await _lift_self(row)
 	print("KONIEC, błędów: ", bad)
 	get_tree().quit(bad)
 
@@ -79,4 +82,36 @@ func _stand_on(row: Array, jump: bool) -> void:
 	_check("%s pod nogami%s: do %.1f m/s, środek na %.2f m, wart %.0f z 300" % [row[0], ", gracz skacze" if jump else "", top, it.global_position.y, it.value], top < 2.5 and it.value > 295.0 and it.global_position.y > 0.0)
 	it.free()
 	table.free()
+	await _frames(10)
+
+
+## Gracz łapie to, na czym stoi, ciągnie w górę i podskakuje: nie może na tym polecieć.
+func _lift_self(row: Array) -> void:
+	me.global_position = Vector3(20, 0.1, 20)
+	await _frames(5)
+	var it: Grabbable = _thing(row, Vector3.ZERO)
+	await _frames(10)
+	me.global_position = Vector3(0.0, 0.05 + (row[2] as Vector3).y, 0.05)
+	me.rotation.y = 0.0
+	me.velocity = Vector3.ZERO
+	me.grabber.camera.rotation.x = -1.45
+	await _frames(20)
+	var base: float = me.global_position.y
+	Input.action_press("grab")
+	await _frames(5)
+	var got: bool = me.grabber.held == it
+	var high: float = 0.0
+	for i in 300:
+		if i > 60:
+			me.grabber.camera.rotation.x = lerpf(-1.45, 0.6, clampf((i - 60) / 120.0, 0.0, 1.0))
+		if i > 100 and i % 40 == 20:
+			Input.action_press("jump")
+		elif i % 40 == 24:
+			Input.action_release("jump")
+		await get_tree().physics_frame
+		high = maxf(high, me.global_position.y - base)
+	Input.action_release("grab")
+	me.grabber.camera.rotation.x = 0.0
+	_check("%s trzymane pod własnymi nogami (złapane: %s): gracz w górę o %.1f m, wart %.0f z 300" % [row[0], got, high, it.value], got and high < 1.6 and it.value > 290.0)
+	it.free()
 	await _frames(10)
