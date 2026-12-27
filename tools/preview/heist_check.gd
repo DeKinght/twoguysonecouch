@@ -225,6 +225,8 @@ func _safe() -> void:
 	me.gear.slots[0] = {"id": "safe_drill", "uses": 0}
 	s.server_use(me, "drill")
 	_check("wiertarka założona", s.drill >= 0.0 and not me.gear.has("safe_drill"))
+	var gear := GearWorld.of(get_tree())
+	_check("spis sprzętu zna wiertarkę na sejfie", _drills(gear.kit(func(_p: Vector3) -> bool: return true)) == 1)
 	me.global_position = heist.house.global_position + Vector3(0, 60, 0)      # odchodzi, żeby domownik go nie zastał
 	var jams: Array = [0]
 	await _until(func() -> bool:
@@ -235,10 +237,25 @@ func _safe() -> void:
 	_check("sejf otwarty wiertarką, zacięć %d" % jams[0], not s.locked and jams[0] == 2)
 	await _sec(1.0)
 	_check("gotówka na wierzchu", hidden[0].visible)
+	# Kumpel otwiera na słuch, gdy wiertarka jeszcze wierci: odpada na podłogę, a nie przepada.
+	s.locked = true
+	s._rpc_drill(5.0, false)
+	s.server_use(mate, "ear")
+	s.server_use(mate, "ear")
+	await _sec(0.2)
+	_check("otwarty na słuch w trakcie wiercenia: wiertarek %d" % _drills(gear.kit(func(_p: Vector3) -> bool: return true)),
+			_drills(gear.kit(func(_p: Vector3) -> bool: return true)) == 2)
+	for n: Node in gear.get_children():
+		if n is GearItem:
+			gear.server_remove(n as GearItem)          # nie leżą na drodze przy wyjmowaniu
 	me.global_position = heist.house.global_position + Vector3(0, 60, 0)
 	await _take_out(s, hidden)
 	for o: HomeOwner in heist.owners:
 		print("  po wierceniu czujność %.2f, stan %d" % [o.alert, o.state])
+
+
+func _drills(kit: Array) -> int:
+	return kit.filter(func(d: Dictionary) -> bool: return d["id"] == "safe_drill").size()
 
 
 ## Wyjmowanie z sejfu w rękach: banknoty i zegarek wiszą spokojnie, a samo wyjęcie nikogo nie budzi.
@@ -354,9 +371,22 @@ func _chase(o: HomeOwner) -> void:
 
 
 func _police() -> void:
+	# Bus stoi tam, gdzie zwykle zatrzymuje się radiowóz.
+	var van := (load("res://scenes/vehicles/van.tscn") as PackedScene).instantiate() as Van
+	gen.add_child(van)
+	var spot: Vector3 = heist.police._street(6.5)
+	van.global_transform = Transform3D(Basis(Vector3.UP, heist.house.global_rotation.y + PI * 0.5), spot + Vector3.UP * 0.8)
+	await _sec(2.0)
+	var parked: Vector3 = van.global_position
 	heist.police.left = 4.0
 	var there: bool = await _until(func() -> bool: return heist.police.arrived, 8.0)
 	_check("radiowóz na miejscu, policjantów %d" % heist.police._ids.size(), there and heist.police._ids.size() == 2 and heist.police._car != null)
+	var shove: float = 0.0
+	for i in 240:
+		await get_tree().physics_frame
+		shove = maxf(shove, van.linear_velocity.length())
+	_check("bus pod domem nie wystrzelił spod radiowozu (%.1f m/s, przesunięty %.1f m, od radiowozu %.1f m)" % [shove, parked.distance_to(van.global_position),
+			van.global_position.distance_to(heist.police._car.global_position)], shove < 3.0 and parked.distance_to(van.global_position) < 1.5)
 	_check("zamki puściły", heist.target["doors"].all(func(n: String) -> bool: return not (heist.house.find_child(n, true, false) as Door).lock.locked))
 	var cop: Pedestrian = heist.police._cop(heist.police._ids[0])
 	_check("policjant stoi przy ulicy (%.1f m od domu)" % cop.global_position.distance_to(heist.house.global_position), cop != null and heist.nav.in_area(cop.global_position, 1.0))

@@ -46,6 +46,7 @@ func _ready() -> void:
 	cs.shape = shape
 	cs.position = Vector3(0, box.size.y * 0.5, 0)
 	add_child(cs)
+	add_to_group("gear_mounts")
 	store = Storage.attach(self, model)
 	store.remove_from_group("storages")
 	_bar = Label3D.new()
@@ -88,7 +89,8 @@ func interact() -> void:
 func server_use(who: Player, how: String) -> void:
 	match how:
 		"ear":
-			_share("_rpc_open", [])
+			if locked:
+				_server_unlock()
 		"drill":
 			if locked and drill < 0.0 and who.gear.server_remove_id("safe_drill"):
 				_jams = [randf_range(5.0, 11.0), randf_range(17.0, 25.0)]
@@ -119,10 +121,21 @@ func _physics_process(delta: float) -> void:
 		_share("_rpc_drill", [drill, true])
 		session.alert_all("Wiertarka się zacięła!", "CartoonYellow")
 	elif drill >= DRILL_TIME:
-		_share("_rpc_open", [])
-		var gear := GearWorld.of(get_tree())
-		if gear != null:
-			gear.server_spawn({"id": "safe_drill", "uses": 0}, Transform3D(global_basis, to_global(Vector3(0, 0.35, 0.65))))
+		_server_unlock()
+
+
+## Host: sejf otwarty. Założona wiertarka odpada na podłogę, także gdy ktoś był szybszy od niej i otworzył go na słuch.
+func _server_unlock() -> void:
+	var drilling: bool = drill >= 0.0
+	_share("_rpc_open", [])
+	var gear := GearWorld.of(get_tree())
+	if drilling and gear != null:
+		gear.server_spawn({"id": "safe_drill", "uses": 0}, Transform3D(global_basis, to_global(Vector3(0, 0.35, 0.65))))
+
+
+## Sprzęt ekipy przyczepiony do sejfu (GearWorld: spis i zwrot po robocie).
+func mounted_gear() -> Dictionary:
+	return {"id": "safe_drill", "uses": 0} if drill >= 0.0 else {}
 
 
 @rpc("authority", "call_local", "reliable")

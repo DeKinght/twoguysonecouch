@@ -262,6 +262,9 @@ func kit(keep: Callable) -> Array:
 	for s: Node in get_tree().get_nodes_in_group("gear_state"):
 		if (s as GearState).wheels != "":
 			out.append({"id": (s as GearState).wheels, "uses": 0})
+	for m: Node in get_tree().get_nodes_in_group("gear_mounts"):
+		if not (m.call("mounted_gear") as Dictionary).is_empty():
+			out.append(m.call("mounted_gear"))
 	for peer: int in Net.players:
 		var p := Net.players[peer] as Player
 		if p == null or not is_instance_valid(p) or p.gear == null:
@@ -368,6 +371,9 @@ func server_cleanup(keep: Callable) -> void:
 	for s: Node in get_tree().get_nodes_in_group("gear_state"):
 		if (s as GearState).wheels != "" and not keep.call((s as GearState).item.global_position):
 			lost.append({"id": (s as GearState).wheels, "uses": 0})
+	for m: Node in get_tree().get_nodes_in_group("gear_mounts"):
+		if not (m.call("mounted_gear") as Dictionary).is_empty():
+			lost.append(m.call("mounted_gear"))
 	_fetch(lost)
 	tell("job_over")
 

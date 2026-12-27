@@ -21,6 +21,9 @@ const LINES: Dictionary = {
 	"lost": ["Gdzie on pobiegł?", "Sprawdź pod łóżkiem!", "Widziałeś go? Bo ja mam zadyszkę."],
 }
 
+const STOP_X: float = 6.5             ## tyle w bok od drzwi zatrzymuje się radiowóz [m]
+const STOP_FAR: float = 34.0          ## najdalej tu, gdy ulica zastawiona
+
 var session: HeistSession
 var called: bool = false
 var arrived: bool = false
@@ -38,6 +41,8 @@ var _say_cd: float = 0.0
 var _car: Node3D
 var _road_z: float = INF               ## środek bliższego pasa w układzie domu
 var _car_t: float = -1.0
+var _stop_x: float = STOP_X
+var _taken: Array[Vector3] = []        ## gdzie już ktoś wysiadł
 var _lights: Array[OmniLight3D] = []
 var _siren: AudioStreamPlayer3D
 var _bubbles: Dictionary = {}
@@ -140,6 +145,43 @@ func _drive_in() -> void:
 	_car.add_child(_siren)
 	_siren.play()
 	_car_t = 0.0
+	_stop_x = _find_stop()
+
+
+## Radiowóz na jezdni, x metrów od drzwi (na wysokości nawierzchni).
+func _car_at(x: float) -> Transform3D:
+	var at: Vector3 = _street(x)
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 6.0, at + Vector3.DOWN * 8.0, 1)
+	var skip: Array[RID] = [(_car as StaticBody3D).get_rid()]
+	for node: Node in get_tree().get_nodes_in_group("vehicles"):      # jedzie po ulicy, a nie po dachu busa
+		skip.append((node as CollisionObject3D).get_rid())
+	q.exclude = skip
+	var hit: Dictionary = _car.get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty():
+		at.y = hit["position"].y
+	var way: Vector3 = _street(0.0) - _street(1.0)
+	return Transform3D(Basis(Vector3.UP, atan2(way.x, way.z)), at)
+
+
+## Gdzie stanie: naprzeciwko domu, a gdy stoi tam jakieś auto (najczęściej wasz bus) - za nim, zamiast je zepchnąć.
+func _find_stop() -> float:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.9, 1.2, 5.0)
+	q.shape = box
+	q.collision_mask = 1
+	q.exclude = [(_car as StaticBody3D).get_rid()]
+	var stop: float = STOP_FAR
+	var x: float = STOP_FAR
+	while x > STOP_X:
+		x = maxf(x - 1.0, STOP_X)
+		q.transform = _car_at(x).translated(Vector3.UP * 1.1)
+		for hit: Dictionary in _car.get_world_3d().direct_space_state.intersect_shape(q, 8):
+			var other := hit["collider"] as RigidBody3D
+			if other != null and other.linear_velocity.length() < 1.0:
+				return stop
+		stop = x
+	return stop
 
 
 func _process(delta: float) -> void:
@@ -150,16 +192,7 @@ func _process(delta: float) -> void:
 	_car_t += delta
 	var k: float = clampf(_car_t / BRAKE_TIME, 0.0, 1.0)
 	if k < 1.0 or _car_t < BRAKE_TIME + 0.2:
-		var x: float = lerpf(44.0, 6.5, 1.0 - pow(1.0 - k, 2.0))
-		var at: Vector3 = _street(x)
-		var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 6.0, at + Vector3.DOWN * 8.0, 1)
-		q.exclude = [(_car as StaticBody3D).get_rid()]
-		var hit: Dictionary = _car.get_world_3d().direct_space_state.intersect_ray(q)
-		if not hit.is_empty():
-			at.y = hit["position"].y
-		_car.global_position = at
-		var way: Vector3 = _street(0.0) - _street(1.0)
-		_car.rotation.y = atan2(way.x, way.z)
+		_car.global_transform = _car_at(lerpf(44.0, _stop_x, 1.0 - pow(1.0 - k, 2.0)))
 	var blink: float = fmod(_car_t * 3.2, 1.0)
 	_lights[0].light_energy = 5.0 if blink < 0.5 else 0.0
 	_lights[1].light_energy = 5.0 if blink >= 0.5 else 0.0
@@ -182,7 +215,7 @@ func _arrive() -> void:
 		while Pedestrian.variant_for(id) != 1 or (i > 0 and id == ids[0]):
 			id += 1
 		ids.append(id)
-		var at: Vector3 = session.nav.closest(_street(4.0 + i * 1.6) + Vector3.UP * 0.3)
+		var at: Vector3 = _step_out(i)
 		var pd: Pedestrian = PedestrianManager.instance.spawn_special(id, at, 0.0)
 		pd.speed_base = Pedestrian.WALK_SPEED
 		var w := NavWalker.new()
@@ -193,6 +226,28 @@ func _arrive() -> void:
 	_share("_rpc_arrived", [ids])
 	session.note("police")
 	_say(ids[0], "arrive")
+
+
+## Gdzie wysiada i-ty policjant: na wolnym miejscu przy radiowozie od strony domu, a nie w środku stojącego obok busa.
+func _step_out(i: int) -> Vector3:
+	var home: Vector3 = (_street(0.0) - session.house.global_position) * Vector3(-1, 0, -1)
+	home = home.normalized()
+	var q := PhysicsShapeQueryParameters3D.new()
+	var body := CapsuleShape3D.new()
+	body.radius = 0.35
+	body.height = 1.4
+	q.shape = body
+	q.collision_mask = 1
+	var x: float = _stop_x if _car != null else STOP_X
+	for away: float in [1.7, 3.2, 4.7]:
+		for dx: float in [-0.8, 0.8, -2.4, 2.4, -4.0, 4.0]:
+			var at: Vector3 = session.nav.closest(_street(x + dx) + home * away + Vector3.UP * 0.3)
+			q.transform.origin = at + Vector3.UP * 1.0
+			if _taken.any(func(p: Vector3) -> bool: return p.distance_to(at) < 0.9) or not session.house.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+				continue
+			_taken.append(at)
+			return at
+	return session.nav.closest(_street(4.0 + i * 1.6) + Vector3.UP * 0.3)
 
 
 @rpc("authority", "call_local", "reliable")
