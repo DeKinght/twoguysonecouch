@@ -16,12 +16,28 @@ func _alone() -> void:
 			lift = v as Van
 		elif van == null and not v is StolenCar:
 			van = v as Van
-	var want: PackedStringArray = OS.get_cmdline_user_args().slice(1)
+	var want: PackedStringArray = OS.get_cmdline_user_args().slice(1 if who == "sam" else 2)
 	for s: String in STATES:
 		if not want.is_empty() and not s in want:
 			continue
 		for e: String in EVENTS:
 			await _one(s, e)
+
+
+## Dwa procesy: gość przechodzi całą siatkę, host tylko podaje mu sprzęt.
+func _pair() -> void:
+	if who == "join":
+		await _sec(3.0)
+		await _alone()
+		return
+	while multiplayer.get_peers().size() > 0:
+		await _sec(0.1)
+		for peer: int in multiplayer.get_peers():
+			var p := Net.get_player(peer)
+			if p != null and p.gear != null:
+				for i in 2:
+					if p.gear.slots[i].is_empty():
+						p.gear.server_put({"id": ["kanapa", "folia"][i], "uses": 9}, i)
 
 
 func _gear() -> GearWorld:
@@ -53,11 +69,14 @@ func _one(state: String, event: String) -> void:
 			await _sec(0.8)
 			inside = me.emotes.is_playing()
 		"kanapa", "folia":
-			me.gear.server_clear(0)
-			me.gear.server_clear(1)
-			me.gear.server_put({"id": state, "uses": int(GearCatalog.info(state).get("uses", 0))})
-			me.gear.server_hand(0)
-			await _sec(0.3)
+			if who == "sam":
+				me.gear.server_clear(0)
+				me.gear.server_clear(1)
+				me.gear.server_put({"id": state, "uses": int(GearCatalog.info(state).get("uses", 0))})
+				me.gear.server_hand(0)
+			else:
+				_gear().request("hand", [0 if state == "kanapa" else 1])
+			await _sec(0.5)
 			if state == "kanapa":
 				await _tap_long("grab", 0.1)
 				await _sec(0.4)
@@ -126,9 +145,11 @@ func _one(state: String, event: String) -> void:
 	if me.vehicle != null:
 		me.vehicle.request_exit()
 	if me.gear.couch != null or me.gear.in_hand():
-		me.gear.server_hand(0)
-		await _sec(0.3)
-		me.gear.server_hand(me.gear.active) if me.gear.active >= 0 else null
+		if me.gear.couch != null:
+			_gear().request("hand", [0])
+			await _sec(0.4)
+		if me.gear.active >= 0:
+			_gear().request("hand", [me.gear.active])
 	if state in ["komputer", "warsztat", "szafa"]:
 		await _esc()
 	me.request_emote("")
