@@ -1625,6 +1625,10 @@ func _round_shape(shape: CollisionShape3D) -> void:
 
 
 ## Rzecz weszła pod dach domu `house` albo z niego wyszła: pod dachem słońce jej nie cieniuje.
+func is_indoors() -> bool:
+	return _roof != null
+
+
 func set_roofed(house: Node, on: bool) -> void:
 	if on == (_roof == house):
 		return

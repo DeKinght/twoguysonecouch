@@ -49,6 +49,7 @@ const BRAKE_PED: float = 7.0      ## hamowanie awaryjne przed pieszym (i tak ogr
 const BRAKE_MAX: float = 9.0
 const KNOCK_SPEED: float = 2.5
 const STOP_BEHIND_OBSTACLE: float = 5.0  ## odstęp za nieruchomą przeszkodą (miejsce na wyjazd w bok)
+const STOP_BEHIND_ITEM: float = 7.0   ## mebel stoi zwykle na środku pasa: trzeba zjechać dalej w bok niż przy vanie
 const PASS_MARGIN: float = 0.45   ## odstęp w bok od mijanej przeszkody [m]
 const MAX_RIGHT_NUDGE: float = 1.0  ## najwyżej tyle w prawo (w stronę krawężnika) przy omijaniu
 const QUICK_NUDGE: float = 1.8    ## do tylu metrów w bok omija w biegu, bez zatrzymania
@@ -132,6 +133,7 @@ var _blocked_t: float = 0.0
 var _shift: float = 0.0           ## przesunięcie toru w bok (ujemne = lewy pas, omijanie)
 var _shift_target: float = 0.0
 var _shift_until: float = 0.0
+var _backs: int = 0               ## ile razy cofał przy tym omijaniu
 var _backoff_t: float = 0.0       ## cofa kawałek, żeby zrobić miejsce na wyjazd w bok
 var _passing: TrafficCar = null   ## wyprzedzane jadące auto
 var _follow_slow_t: float = 0.0   ## jak długo wlecze się za wolnym autem
@@ -571,6 +573,10 @@ func _ai(dt: float) -> void:
 		_backoff_t -= dt
 		_speed_cmd = -2.0
 		_curv = 0.0
+		if _shift_target != 0.0:
+			# W trakcie omijania prostuje się przy cofaniu: po tej samej skośnej linii tam i z powrotem auto w kółko podjeżdżało
+			# i cofało przed tym samym meblem.
+			_curv = clampf(atan2(_trk_dir.cross(forward()).y, _trk_dir.dot(forward())) * 0.6, -0.3, 0.3)
 		if not _free_behind(0.6):
 			_backoff_t = 0.0
 		return
@@ -787,6 +793,11 @@ func _dist_to_junction() -> float:
 	return INF
 
 
+## Karton albo krzesło: narwany kierowca nawet nie zwolni.
+static func _is_trifle(o: Array) -> bool:
+	return o[3] == TrafficManager.OBS_ITEM and o[4] is Grabbable and (o[4] as Grabbable).mass < 10.0
+
+
 ## Czy stojąca przeszkoda jest "trwała": zaparkowany van (stoi dłużej), gracz stojący na jezdni
 ## (po chwili), rozbite / zablokowane auto - albo auto, które samo stoi za taką przeszkodą.
 ## Zwykła kolejka do skrzyżowania i auto gracza czekające w korku nie są.
@@ -796,6 +807,8 @@ func _is_permanent(o: Array) -> bool:
 			return float(o[7]) > lerpf(VAN_PARKED_TIME * 1.4, VAN_PARKED_TIME * 0.6, aggr)
 		TrafficManager.OBS_PED:
 			return float(o[7]) > lerpf(PED_PATIENCE.x, PED_PATIENCE.y, aggr)
+		TrafficManager.OBS_ITEM:
+			return float(o[7]) > 0.6  # mebel sam nie odjedzie
 	if not is_instance_valid(o[4]):
 		return true
 	var other: TrafficCar = o[4]
@@ -812,7 +825,7 @@ func _obstacle_speed(v: float, dt: float) -> float:
 	var f: Vector3 = forward()
 	var near: Array = []
 	for o: Array in manager.obstacles:
-		if o[4] == self or (_rude and o[3] == TrafficManager.OBS_PED):
+		if o[4] == self or (_rude and (o[3] == TrafficManager.OBS_PED or _is_trifle(o))):
 			continue
 		var rel: Vector3 = (o[0] as Vector3) - me
 		if rel.length_squared() > (sense + 8.0) * (sense + 8.0) or rel.dot(f) < -half_l - float(o[1]):
@@ -868,8 +881,8 @@ func _obstacle_speed(v: float, dt: float) -> float:
 		var keep: float = follow_gap
 		# Za stojącym vanem / rozbitym autem staje dalej od razu (zanim uzna je za zaparkowane) -
 		# zostaje miejsce na wyjazd w bok.
-		if perm or (stationary and (hit[3] == TrafficManager.OBS_VAN or (other != null and other.state != DRIVE))):
-			keep = maxf(follow_gap, STOP_BEHIND_OBSTACLE * lerpf(1.0, 0.75, aggr))
+		if perm or (stationary and (hit[3] == TrafficManager.OBS_VAN or hit[3] == TrafficManager.OBS_ITEM or (other != null and other.state != DRIVE))):
+			keep = maxf(follow_gap, (STOP_BEHIND_ITEM if hit[3] == TrafficManager.OBS_ITEM else STOP_BEHIND_OBSTACLE) * lerpf(1.0, 0.75, aggr))
 		if head_on:
 			keep = maxf(keep, 3.0)
 		vt = minf(vt, sqrt(lead * lead + 2.0 * brake_comfort * maxf(gap - keep, 0.0)) if gap > keep else lead * 0.5)
@@ -1023,6 +1036,7 @@ func _plan_avoid(squeeze: bool) -> bool:
 
 func _start_shift(target: float, info: Array) -> void:
 	_shift_target = target
+	_backs = 0
 	_shift_until = _odo + float(info[0]) + half_l + 4.0
 	_commit_odo = _odo + maxf(float(info[3]) - half_l, 0.0)
 
@@ -1084,7 +1098,8 @@ func _maneuver_speed(v: float) -> float:
 			if room < 0.9 and absf(v) < 0.4:
 				_jam_reason = true  # maska przy rogu przeszkody - jeśli nie da się cofnąć, to zakleszczenie
 				if _backoff_t <= 0.0 and _free_behind(2.0):
-					_backoff_t = 1.2
+					_backoff_t = minf(1.2 + 0.8 * _backs, 4.0)  # za każdym razem kawałek dalej
+					_backs += 1
 			vt = minf(vt, _stop_speed(room - 0.4, brake_comfort))
 	# Auta z naprzeciwka w naszym korytarzu (gdy jesteśmy na lewym pasie).
 	var left_amt: float = maxf(-_shift, -_shift_target)

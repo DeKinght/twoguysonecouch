@@ -50,13 +50,16 @@ const CAM_MARGIN: float = deg_to_rad(12.0)  ## zapas do pola widzenia kamery hos
 const PARK_NEAR: float = 85.0
 const PARK_FAR: float = 115.0
 const PARK_MAX: int = 32
+## Rzecz na jezdni od tej masy [kg] i wysokości [m] jest dla kierowców przeszkodą.
+const ITEM_MASS: float = 4.0
+const ITEM_TALL: float = 0.3
 
-enum { OBS_CAR, OBS_VAN, OBS_PED }
+enum { OBS_CAR, OBS_VAN, OBS_PED, OBS_ITEM }
 
 var gen: WorldGenerator
 var cars: Dictionary = {}          ## id -> TrafficCar
 ## Przeszkody dla SI (host, odświeżane 10x/s): [środek, promień obrysu, prędkość, rodzaj, węzeł,
-## połówki prostokąta (x w bok, y wzdłuż), kierunek "przód", ile sekund stoi (vany, piesi)]
+## połówki prostokąta (x w bok, y wzdłuż), kierunek "przód", ile sekund stoi (vany, piesi, meble)]
 var obstacles: Array = []
 var _by_node: Dictionary = {}      ## węzeł -> wpis w obstacles
 var _still: Dictionary = {}        ## van / gracz -> ile sekund stoi
@@ -444,6 +447,39 @@ func _update_obstacles(dt: float) -> void:
 		_add_obstacle([p.global_position, 0.45, pv, OBS_PED, p, Vector2(0.45, 0.45), Vector3.FORWARD, _still_time(p, pv, dt)])
 	if peds != null:
 		peds.add_obstacles(dt)
+	_add_furniture(dt)
+
+
+## Meble i rozstawiony sprzęt na dworze: kierowcy pchali kanapę przed maską przez pół ulicy, jakby jej nie widzieli.
+func _add_furniture(dt: float) -> void:
+	for node in get_tree().get_nodes_in_group("grabbables"):
+		var it := node as Grabbable
+		if it == null or it.mass < ITEM_MASS or it.is_indoors() or it.is_in_cargo() or it.carrier != null or it.pocket_of != 0 or it.is_queued_for_deletion():
+			continue
+		_add_box(it, it.global_position, it.size, it.linear_velocity if it.holder_count > 0 or not it.sleeping else Vector3.ZERO, dt)
+	for node in get_tree().get_nodes_in_group("gear_props"):
+		var prop := node as GearProp
+		if prop != null and prop.collision_layer & 1 and prop.kind != "dolek":
+			var box: AABB = GearCatalog.bounds(GearProp.MODELS[prop.kind])
+			_add_box(prop, prop.to_global(box.get_center()), box.size, Vector3.ZERO, dt)
+
+
+## Bryła leżąca dowolnym bokiem: najbardziej pionowa oś to wysokość, dwie pozostałe dają prostokąt.
+func _add_box(node: Node3D, at: Vector3, size: Vector3, vel: Vector3, dt: float) -> void:
+	var b: Basis = node.global_basis.orthonormalized()
+	var up: int = 1
+	for k in 3:
+		if absf(b[k].y) > absf(b[up].y) + 0.01:
+			up = k
+	if size[up] < ITEM_TALL:
+		return
+	var side: int = (up + 1) % 3
+	var ahead: int = (up + 2) % 3
+	var f := Vector3(b[ahead].x, 0.0, b[ahead].z)
+	if f.length_squared() < 0.01:
+		return
+	var e := Vector2(size[side], size[ahead]) * 0.5
+	_add_obstacle([at, e.length(), vel, OBS_ITEM, node, e, f.normalized(), _still_time(node, vel, dt)])
 
 
 func _add_obstacle(o: Array) -> void:
