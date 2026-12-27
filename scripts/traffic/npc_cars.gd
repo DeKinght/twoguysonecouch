@@ -96,7 +96,7 @@ static func apply_paint(visual: Node, paint: int, lights: bool = true) -> void:
 		mi.material_override = _material
 		if not String(mi.name).begins_with("wheel"):
 			mi.set_instance_shader_parameter("paint", PALETTE[posmod(paint, PALETTE.size())])
-			mi.set_instance_shader_parameter("lights", 1.0 if lights else 0.0)
+			mi.set_instance_shader_parameter("lights", (Night.CAR_LAMPS if Night.active else 1.0) if lights else 0.0)
 
 
 ## Losowanie z wagami z kolumny `column` CARS (0 = ulica, 1 = parking). Zwraca indeks w names().

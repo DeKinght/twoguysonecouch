@@ -105,6 +105,8 @@ func preview(p: Dictionary, plate_text: String = "") -> void:
 		(holder.get_node("Tire") as MeshInstance3D).mesh = _pick(_tire_meshes, int(p.get("tire", 0)))
 	var finish: Array = FINISHES[clampi(int(p.get("finish", 0)), 0, FINISHES.size() - 1)]
 	var lamp: Color = p.get("lights", Color(0, 0, 0, 0))
+	if Night.active and lamp.a < 0.5:
+		lamp = Night.VAN_LAMPS       # nocą fabryczne żarówki też się świecą
 	var tint: Color = p.get("tint", Color(0, 0, 0, 0))
 	if tint.a > 0.01:
 		tint.a = 1.0  # szyby są zawsze nieprzezroczyste
@@ -120,7 +122,7 @@ func preview(p: Dictionary, plate_text: String = "") -> void:
 		mat.set_shader_parameter("lamp_color", lamp)
 		mat.set_shader_parameter("neon_color", neon)
 	for beam in _lamps:
-		beam.visible = lamp.a > 0.5
+		beam.visible = lamp.a > 0.5 and not Night.active   # nocą jest mocniejszy snop z Night
 		beam.light_color = lamp
 	_neon_light.visible = int(p.get("neon", 0)) > 0
 	_neon_light.light_color = neon
