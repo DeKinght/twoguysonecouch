@@ -1257,6 +1257,9 @@ func _rpc_destroy(effect: bool = true) -> void:
 	if not multiplayer.is_server():
 		queue_free()
 		return
+	var tools: GearWorld = GearWorld.of(get_tree())
+	if tools != null:
+		tools.server_save_wheels(self)
 	# Host: od razu chowamy i wyłączamy ciało, ale usuwamy je chwilę później,
 	# żeby polecenie zniszczenia zdążyło dojść do klientów przed zniknięciem węzła.
 	holders.clear()

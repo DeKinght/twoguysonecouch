@@ -179,6 +179,15 @@ func server_remove(it: Grabbable) -> void:
 		it._server_destroy(false)
 
 
+## Host: rzecz na wózku albo desce właśnie znika (rozbita, zgnieciona, skradziona). Sprzęt pod nią kosztował, więc zostaje na ziemi.
+func server_save_wheels(it: Grabbable) -> void:
+	if it.gear == null or it.gear.wheels == "":
+		return
+	var kind: String = it.gear.wheels
+	it.gear.wheels = ""
+	server_spawn.call_deferred({"id": kind, "uses": 0}, Transform3D(Basis(Vector3.UP, it.global_rotation.y), it.global_position))
+
+
 func server_prop(kind: String, data: Dictionary, xf: Transform3D) -> GearProp:
 	var same: Array[GearProp] = []
 	for n: Node in get_children():

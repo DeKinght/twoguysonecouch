@@ -355,7 +355,15 @@ func _wheels() -> void:
 		gear.request("detach", [fridge.get_path()])
 		await _wait(0.4)
 		_check("%s zabrany spod spodu" % kind, fridge.gear.wheels == "" and _count(kind) == 1)
-		fridge.queue_free()
+		# Mebel na kółkach rozbity w drobny mak: sprzęt pod nim zostaje.
+		_clear()
+		gear.tell("wheels", [fridge.get_path(), kind])
+		await _wait(0.3)
+		fridge._server_destroy()
+		await _wait(1.0)
+		_check("%s zostaje po zniszczeniu lodówki (sztuk: %d)" % [kind, _count(kind)], _count(kind) == 1)
+		if is_instance_valid(fridge):
+			fridge.queue_free()
 		await _reset()
 		_clear()
 
