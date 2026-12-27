@@ -312,6 +312,18 @@ func _show_doors_to(id: int) -> void:
 		(node as Storage).catch_up(id)
 
 
+## Host, koniec zlecenia: gaśnięcie samo nie zatrzymuje synchronizatorów, a gość może skasować miasto wcześniej niż my.
+func go_silent() -> void:
+	if not multiplayer.is_server() or multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		return
+	for node: Node in find_children("*", "MultiplayerSynchronizer", true, false):
+		for id: int in multiplayer.get_peers():
+			(node as MultiplayerSynchronizer).set_visibility_for(id, false)
+	for part: String in ["Pedestrians", "Traffic"]:
+		if has_node(part):
+			(get_node(part).get("_peers") as Array).clear()
+
+
 # --- 1. Linie ulic -------------------------------------------------------------------
 
 ## Odstęp ulic w modułach (4 = trzy rzędy działek między ulicami): przeważnie ciasno, jak w mieście.

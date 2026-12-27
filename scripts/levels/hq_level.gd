@@ -788,7 +788,8 @@ func _retire_world(w: Node3D) -> void:
 	_old_world = w
 	Net.world_builders.clear()  # następne miasto może mieć to samo ziarno
 	w.visible = false
-	w.process_mode = Node.PROCESS_MODE_DISABLED  # fizyka zdjęta (disable_mode REMOVE), nic nie wysyła
+	w.process_mode = Node.PROCESS_MODE_DISABLED  # fizyka zdjęta (disable_mode REMOVE)
+	(w as WorldGenerator).go_silent()
 	get_tree().create_timer(WORLD_LINGER).timeout.connect(func() -> void:
 		if _old_world == w:
 			_drop_old_world())

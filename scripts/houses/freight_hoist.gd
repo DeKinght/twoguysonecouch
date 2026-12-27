@@ -46,6 +46,7 @@ var _front: CollisionShape3D
 var _wall: CollisionShape3D
 var _turn: float = 0.0
 var _speed: float = 0.0
+var _held: bool = false          ## ktoś stoi pod spodem: platforma czeka (gość wie to od hosta)
 var _sent: float = 0.0
 var _said: float = 0.0
 var _hum: AudioStreamPlayer3D
@@ -134,7 +135,7 @@ func _ready() -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _rpc_hello() -> void:
 	if multiplayer.is_server():
-		_rpc_at.rpc_id(multiplayer.get_remote_sender_id(), y, goal, falling)
+		_rpc_at.rpc_id(multiplayer.get_remote_sender_id(), y, goal, falling, _held)
 
 
 func _box(to: Node3D, box: Vector3, at: Vector3) -> CollisionShape3D:
@@ -240,8 +241,9 @@ func _rpc_say(line: String) -> void:
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
-func _rpc_at(now: float, to: float, drop: bool) -> void:
+func _rpc_at(now: float, to: float, drop: bool, held: bool) -> void:
 	goal = to
+	_held = held
 	falling = drop
 	if absf(now - y) > 0.25:
 		y = now
@@ -264,10 +266,12 @@ func _physics_process(delta: float) -> void:
 		_speed = minf(_speed + delta * 6.0, fall)
 	else:
 		_speed = drive if powered() else CRANK_SPEED
-	if multiplayer.is_server() and goal < y - 0.001 and _someone_below():
-		if _said <= 0.0:
+	if multiplayer.is_server():
+		_held = goal < y - 0.001 and _someone_below()
+		if _held and _said <= 0.0:
 			_said = 4.0
 			_send(&"_rpc_say", ["Ktoś stoi pod platformą! Podnośnik ma więcej rozumu niż on."])
+	if _held:
 		_speed = 0.0
 	y = move_toward(y, goal, _speed * delta)
 	if y <= 0.01:
@@ -293,7 +297,7 @@ func _physics_process(delta: float) -> void:
 		_sent -= delta
 		if _sent <= 0.0 and (moving or absf(goal - y) > 0.001):
 			_sent = 0.1
-			_rpc_at.rpc(y, goal, falling)
+			_rpc_at.rpc(y, goal, falling, _held)
 
 
 ## Uśpione rzeczy nie pojechałyby z platformą.
