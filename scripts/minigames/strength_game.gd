@@ -22,6 +22,7 @@ var _aim: float = 0.0
 var _kg: int = 0
 var _best: bool = false
 var _rung: bool = false
+var _asking: bool = false      ## gość: młot już leci, a host jeszcze nie odpisał, ile kilo
 var _puck: Node3D
 var _sign: Label3D
 var _record: String = ""
@@ -103,6 +104,7 @@ func joined(_seat: int, _p: Player) -> void:
 
 func left(_seat: int) -> void:
 	_hammer.visible = true
+	_asking = false
 	_go(READY)
 	_puck.position.y = RAIL.x
 
@@ -142,12 +144,13 @@ func key(event: InputEvent) -> bool:
 		AIM:
 			_aim = aim_now()
 			var kg: int = weigh(_power, _aim)
+			_rung = false
+			_go(SWING)
 			if multiplayer.is_server():
 				_server_hit(kg)
 			else:
+				_asking = true
 				_rpc_ask_hit.rpc_id(1, kg)
-			_rung = false
-			_go(SWING)
 			_t = -0.05
 	return true
 
@@ -177,7 +180,9 @@ func _server_hit(kg: int) -> void:
 func _rpc_hit(kg: int, best: bool) -> void:
 	_kg = kg
 	_best = best
-	_go(SWING)
+	if not _asking or phase != SWING:   # u bijącego młot już leci - bez drugiego zamachu
+		_go(SWING)
+	_asking = false
 
 
 func height() -> float:
@@ -186,6 +191,8 @@ func height() -> float:
 
 func frame(delta: float) -> void:
 	_t += delta
+	if _asking and phase == SWING:
+		_t = minf(_t, 0.19)
 	if phase == SWING and _t >= 0.20:
 		_go(SHOW)
 		sound("mlot", PAD, 0.0, lerpf(1.1, 0.9, _kg / 200.0))

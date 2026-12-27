@@ -10,7 +10,7 @@ var who: String = "sam"
 var games: Dictionary = {}
 var contest: HoopContest
 var garage: GarageRoom
-var step: int = 0          ## na którym kroku jest druga strona
+var step: float = 0          ## na którym kroku jest druga strona
 
 
 func _ready() -> void:
@@ -59,9 +59,9 @@ func _me() -> Player:
 
 
 ## Obok gry `n`, potem E.
-func _go(n: String, seat: int = -1) -> void:
+func _go(n: String, seat: int = -1, from: Vector3 = Vector3.INF) -> void:
 	var g: MiniGame = games[n]
-	_me().global_position = g.to_global(g.spot(maxi(seat, 0)).origin + Vector3(0, 0.05, 0))
+	_me().global_position = g.to_global((g.spot(maxi(seat, 0)).origin if from == Vector3.INF else from) + Vector3(0, 0.05, 0))
 	await _sec(0.5)
 	g._asked = 0.0
 	g.join(seat)
@@ -119,6 +119,17 @@ func _alone() -> void:
 	d.leave()
 	await _sec(0.3)
 	_check("koniec rzutek", p.minigame == null and d.me == -1)
+	# rzut i od razu wyjście: lotka w powietrzu nie przenosi starego wyniku do następnej partii
+	await _sec(0.5)
+	await _go("Rzutki")
+	d._server_throw(0, _dart("T20"))
+	d.leave()
+	await _sec(1.0)
+	await _go("Rzutki")
+	await _sec(0.6)
+	_check("nowa partia od 301 (jest %d, faza %d, lotek w powietrzu %d)" % [d.left_pts[0], d.phase, d._flying.size()], d.left_pts[0] == DartsGame.START and d.my_turn() and d._flying.is_empty())
+	d.leave()
+	await _sec(0.5)
 	# zespół: cała krótka piosenka zagrana idealnie
 	var b: BandGame = games["Zespol"]
 	await _go("Zespol", 0)
@@ -279,6 +290,29 @@ func _pair() -> void:
 	if host:
 		d.leave()
 	await _until(func() -> bool: return d.count() == 0, 5.0)
+	# klient rzuca i od razu odchodzi: kolejka przechodzi na hosta, a lotka w locie jej nie cofa
+	# (host po swojej grze stoi jeszcze na linii rzutu, klient podchodzi z boku)
+	await _both(3.1)
+	if not host:
+		await _go("Rzutki", -1, Vector3(0.5, 0, 1.2))
+	await _until(func() -> bool: return d.count() == 1, 8.0)
+	await _sec(1.0)
+	_check("kto stał na linii, nie obrywa (%s, %s)" % [Net.get_player(1).is_down(), p_down()], not p_down())
+	if host:
+		await _go("Rzutki", -1, Vector3(-0.2, 0, 1.0))
+	await _until(func() -> bool: return d.count() == 2, 8.0)
+	await _both(3.2)
+	if not host:
+		d._rpc_ask_throw.rpc_id(1, _dart("T20"))
+		d.leave()
+	await _until(func() -> bool: return d.count() == 1, 5.0)
+	await _sec(1.0)
+	_check("rzucił i odszedł: rzuca host (kolejka %d, faza %d)" % [d.turn, d.phase], d.turn == 1 and d.phase == DartsGame.PLAY)
+	await _both(3.3)
+	if host:
+		d.leave()
+	await _until(func() -> bool: return d.count() == 0, 5.0)
+	await _sec(0.5)
 	# zespół: gitara klient, bębny host; ta sama piosenka u obu
 	var b: BandGame = games["Zespol"]
 	await _go("Zespol", 1 if host else 0)
@@ -327,6 +361,17 @@ func _pair() -> void:
 	await _until(func() -> bool: return r.phase == ArmGame.DONE, 5.0)
 	_check("wygrał host, mistrz %s" % [Company.records.get("reka")], r.winner == 0 and Company.records.has("reka"))
 	await _both(11)
+	# rewanż: host wstaje w trakcie, więc wygrywa klient
+	await _sec(1.4)
+	if host:
+		r._server_push(0, true)
+	await _until(func() -> bool: return r.phase == ArmGame.FIGHT, 8.0)
+	await _both(12)
+	if host:
+		r.leave()
+	await _until(func() -> bool: return r.phase != ArmGame.FIGHT, 5.0)
+	_check("host wstał od stołu: wygrywa klient (faza %d, zwycięzca %d, mistrz %s)" % [r.phase, r.winner, Company.records.get("reka")], r.phase == ArmGame.DONE and r.winner == 1)
+	await _both(13)
 	r.leave()
 	await _sec(0.5)
 	# konkurs: guzik wciska klient, trafiają obaj
@@ -334,7 +379,7 @@ func _pair() -> void:
 		contest.interact()
 	await _until(func() -> bool: return contest.left > 0.0, 5.0)
 	_check("konkurs u obu", contest.left > 50.0)
-	await _both(12)
+	await _both(14)
 	if host:
 		for hit: Array in [[1, 2], [Net.players.keys().filter(func(k: int) -> bool: return k != 1)[0], 3]]:
 			contest.server_basket(hit[0], hit[1])
@@ -343,7 +388,7 @@ func _pair() -> void:
 		contest.left = 0.2
 	await _until(func() -> bool: return contest.left < 0.0, 5.0)
 	_check("konkurs: %d pkt, najlepszy %s" % [contest.points, Company.records.get("kosz")], contest.points == 5 and int(Company.records.get("kosz", {}).get("score", 0)) == 5)
-	await _both(13)
+	await _both(15)
 	# klient siada do automatu i znika bez pożegnania
 	if not host:
 		await _go("Automat")
@@ -358,17 +403,21 @@ func _pair() -> void:
 	g.leave()
 
 
+func p_down() -> bool:
+	return Net.players.values().any(func(q: Player) -> bool: return q.is_down())
+
+
 ## Obie strony dotarły do kroku n.
-func _both(n: int, limit: float = 20.0) -> void:
+func _both(n: float, limit: float = 20.0) -> void:
 	_rpc_step.rpc(n)
 	await _until(func() -> bool: return step >= n, limit)
 	if step < n:
-		_check("druga strona nie dotarła do kroku %d" % n, false)
+		_check("druga strona nie dotarła do kroku %.1f" % n, false)
 	await _sec(0.3)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_step(n: int) -> void:
+func _rpc_step(n: float) -> void:
 	step = n
 
 
