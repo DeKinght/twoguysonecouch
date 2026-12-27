@@ -115,6 +115,10 @@ func scatter(list: Array) -> void:
 		it.mass = d[6]
 		it.value = 0.0
 		it.roller = d[1] == "pilka"
+		if it.roller:
+			it.physics_material_override = PhysicsMaterial.new()
+			it.physics_material_override.bounce = 0.72
+			it.physics_material_override.friction = 0.7
 		it.spawn_from_bottom = true
 		it.transform = Transform3D(Basis(Vector3.UP, d[4]), d[3] + Vector3(0, 0.004, 0))
 		add_child(it)

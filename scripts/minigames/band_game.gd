@@ -23,9 +23,11 @@ const KIT := Vector3(0.05, 0, -0.65)           ## zestaw stoi przodem (+Z) do po
 const STAND := Vector3(-2.12, 0, 2.36)         ## stojak z gitarą
 const STAND_TURN: float = 2.4
 const SPOTS: Array[Vector3] = [Vector3(0.35, 0, 0.3), Vector3(0.05, 0, -1.21)]
-## Gitara przy brzuchu (układ postaci): środek pudła i kierunek gryfu.
-const HELD := Vector3(0.10, 0.56, -0.39)
-const NECK := Vector3(-0.90, 0.42, 0.04)
+## Gitara leży na brzuchu (układ postaci): środek pudła, kierunek gryfu i strun. W rękach jest ciut mniejsza niż na stojaku.
+const HELD := Vector3(0.11, 0.57, -0.272)
+const NECK := Vector3(-0.88, 0.40, -0.08)
+const STRINGS := Vector3(0.05, 0.22, -1.0)
+const HELD_SIZE: float = 0.88
 
 const OK_TIME: float = 0.135                   ## [s] tyle wolno się spóźnić albo pospieszyć
 const TOP_TIME: float = 0.055                  ## a tyle na „SUPER”
@@ -54,6 +56,8 @@ var _spoons: Array[Node3D] = []
 var _ring: AudioStreamPlayer3D
 var _yaw: Array[float] = [0.0, 0.0]
 var _pitch: float = 0.16
+var _guitar := _held(Vector3.ZERO)             ## gdzie jest gitara grajka (układ postaci)
+var _fret: float = 0.44
 var _hud: Stage
 var _keys: Dictionary = {}                     ## wciśnięte klawisze (HUD)
 var _judge_t: float = 9.0
@@ -144,7 +148,7 @@ func set_state(s: Array) -> void:
 func joined(seat: int, p: Player) -> void:
 	if seat == GUITAR:
 		_rest_guitar.visible = false
-		prop(seat, "gitara")
+		prop(seat, "gitara").add_child(_strap())
 	else:
 		for i in 2:
 			prop(seat, "lyzka")
@@ -447,8 +451,7 @@ func frame(delta: float) -> void:
 func _props() -> void:
 	if hands[GUITAR] != null and hands[GUITAR].get_child_count() > 0:
 		var fx: EmoteFx = hands[GUITAR]
-		var bone: String = fx.model.bone_name("Chest")
-		(fx.get_child(0) as Node3D).global_transform = fx.place(fx.attach(bone, _held()))
+		(fx.get_child(0) as Node3D).global_transform = fx.model.global_transform.orthonormalized() * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * Player.MODEL_SCALE), Vector3.ZERO) * _guitar.scaled_local(Vector3.ONE * HELD_SIZE)
 	if hands[DRUMS] != null and hands[DRUMS].get_child_count() > 1:
 		var fx: EmoteFx = hands[DRUMS]
 		for i in 2:
@@ -458,11 +461,51 @@ func _props() -> void:
 			(fx.get_child(i) as Node3D).global_transform = Transform3D(EmoteFx.basis_along(tip - grip), grip)
 
 
-## Gitara w układzie postaci.
-static func _held() -> Transform3D:
+## Gitara w układzie postaci; buja się razem z klatką piersiową (sway = to samo, co dostaje m.chest).
+static func _held(sway: Vector3) -> Transform3D:
 	var y: Vector3 = NECK.normalized()
-	var z: Vector3 = (Vector3(0.0, 0.16, -1.0) - y * y.dot(Vector3(0.0, 0.16, -1.0))).normalized()
-	return Transform3D(Basis(y.cross(z), y, z), HELD)
+	var z: Vector3 = (STRINGS - y * y.dot(STRINGS)).normalized()
+	var pivot := Vector3(0, 0.6, 0.04)
+	var turn := Basis.from_euler(sway * (PI / 180.0))
+	return Transform3D(turn, pivot - turn * pivot) * Transform3D(Basis(y.cross(z), y, z), HELD)
+
+
+## Pasek gitary: od spodu pudła przez plecy i lewe ramię do nasady gryfu. Punkty w układzie postaci, siatka w układzie gitary.
+const STRAP: Array[Vector3] = [Vector3(0.290, 0.500, -0.240), Vector3(0.285, 0.555, -0.080), Vector3(0.255, 0.620, 0.100), Vector3(0.160, 0.725, 0.248), Vector3(0.010, 0.815, 0.278),
+		Vector3(-0.110, 0.872, 0.218), Vector3(-0.160, 0.893, 0.120), Vector3(-0.163, 0.873, 0.010), Vector3(-0.143, 0.795, -0.085), Vector3(-0.110, 0.700, -0.205)]
+
+
+static func _strap() -> MeshInstance3D:
+	var to_guitar: Transform3D = _held(Vector3.ZERO).scaled_local(Vector3.ONE * HELD_SIZE).affine_inverse()
+	var curve := Curve3D.new()
+	for i in STRAP.size():
+		var side: Vector3 = (STRAP[mini(i + 1, STRAP.size() - 1)] - STRAP[maxi(i - 1, 0)]) / 6.0
+		curve.add_point(STRAP[i], -side, side)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n: int = 48
+	for i in n + 1:
+		var at: Vector3 = curve.sample_baked(curve.get_baked_length() * i / n)
+		var along: Vector3 = curve.sample_baked(curve.get_baked_length() * minf(i + 0.5, n) / n) - curve.sample_baked(curve.get_baked_length() * maxf(i - 0.5, 0.0) / n)
+		var skin: Vector3 = Vector3(at.x, 0, at.z - 0.03).lerp(Vector3.UP * 0.2, smoothstep(0.86, 0.93, at.y)).normalized()
+		var wide: Vector3 = along.cross(skin).normalized() * 0.021
+		for k: Array in [[-1, 0.004], [1, 0.004], [1, -0.002], [-1, -0.002]]:
+			st.set_normal((to_guitar.basis * (skin * signf(k[1]))).normalized())
+			st.add_vertex(to_guitar * (at + wide * k[0] + skin * k[1]))
+	for i in n:
+		for k in 4:
+			var a: int = i * 4 + k
+			var b: int = i * 4 + (k + 1) % 4
+			for v: int in [a, a + 4, b, b, a + 4, b + 4]:
+				st.add_index(v)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("a8322a")
+	mat.roughness = 0.85
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	st.set_material(mat)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	return mi
 
 
 ## Dokąd sięga koniec łyżki w ręce i (układ postaci): do bębna albo nad niego.
@@ -487,16 +530,31 @@ func pose(m: WorkerMotion, t: float, seat: int) -> void:
 	var s: float = _hit_t[seat]
 	var kick: float = exp(-s * 9.0)
 	if seat == GUITAR:
-		var g: Transform3D = _held()
+		var sway := Vector3(-3.0 + 3.0 * bob, 7.0 + 4.0 * sin(beat * PI * 0.5), 0)
+		_guitar = _held(sway)
+		var g: Transform3D = _guitar.scaled_local(Vector3.ONE * HELD_SIZE)
+		var down: Vector3 = _guitar.basis.x       # w poprzek strun, do ziemi
+		var neck: Vector3 = _guitar.basis.y
+		var out: Vector3 = _guitar.basis.z
 		var n: int = _hit_n[GUITAR]
 		var solo: bool = n >= 100
-		var fret: float = 0.45 - (0.03 * (n - 100) if solo else 0.022 * n)
-		m.hand(0, g * Vector3(0.0, fret, 0.035), 1.0, 0.0, 1.0)
-		m.curl(0, 0.62)
-		var sweep: float = lerpf(0.05, -0.07, smoothstep(0.0, 0.09, s)) if s < 0.09 else lerpf(-0.07, 0.05, smoothstep(0.12, 0.4, s))
-		m.hand(1, g * Vector3(sweep, -0.05, 0.095), 1.0, 0.0, 0.0)
-		m.curl(1, 0.55)
-		m.chest(Vector3(-3.0 + 3.0 * bob, 5.0 * sin(beat * PI * 0.5), 0))
+		# Lewa: gryf leży w dłoni, palce owijają go od spodu i dociskają struny.
+		var fret: float = 0.44 - (0.026 * (n - 100) if solo else 0.02 * n)
+		_fret = lerpf(_fret, fret, 0.25)
+		var fingers: Vector3 = (out * 0.80 - down * 0.60).normalized()
+		var palm: Vector3 = fingers.cross(neck).normalized()
+		m.hand(0, g * Vector3(0, _fret, 0.012) - fingers * 0.075 - palm * 0.045, 1.0, 0.0, 0.0)
+		m.aim_hand(0, fingers, 1.0, neck)
+		m.curl(0, 0.78 - 0.22 * kick)
+		# Prawa: przedramię na pudle, dłoń opada na struny i przez nie przejeżdża.
+		var wide: float = 0.35 if solo else 1.0
+		var sweep: float = lerpf(-1.0, 1.0, smoothstep(0.0, 0.09, s)) if s < 0.09 else lerpf(1.0, -1.0, smoothstep(0.12, 0.4, s))
+		var strum: Vector3 = (down * (0.75 + 0.30 * sweep * wide) + neck * 0.75).normalized()
+		m.hand(1, g * Vector3(-0.055 + 0.035 * sweep * wide, -0.035, 0.085) - strum * 0.085, 1.0, 0.0, 0.0)
+		m.aim_hand(1, strum, 1.0, neck - down * 0.1)
+		m.elbow_out(1, 0.8)
+		m.curl(1, 0.5)
+		m.chest(sway)
 		m.head(Vector3(-6.0 + 7.0 * bob - 6.0 * kick, 16.0 * float(solo) - 6.0, 4.0 * sin(beat * PI * 0.5)))
 		m.hips(Vector3(0.018 * sin(beat * PI * 0.5), -0.022 * bob, 0))
 		m.foot(1, Vector3(0.03, 0.0, -0.04), 16.0 * bob, 12.0, 1.0)

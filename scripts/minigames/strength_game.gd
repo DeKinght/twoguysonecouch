@@ -71,11 +71,12 @@ func spot(_seat: int) -> Transform3D:
 
 
 func view(_seat: int) -> Transform3D:
-	return Transform3D(Basis.IDENTITY, Vector3(-1.1, 2.05, 3.45)).looking_at(Vector3(0.1, 1.2, 0.25), Vector3.UP)
+	# Z boku, od strony automatu: widać zamach, grzybek i całą skalę aż po dzwon. Dalej i po drugiej stronie stoi bus.
+	return Transform3D(Basis.IDENTITY, Vector3(1.72, 1.55, 2.5)).looking_at(Vector3(-0.08, 1.20, 0.45), Vector3.UP)
 
 
 func view_fov(_seat: int) -> float:
-	return 52.0
+	return 66.0
 
 
 func hint() -> String:
@@ -278,7 +279,7 @@ func pose(m: WorkerMotion, t: float, _seat: int) -> void:
 class Meter extends MiniHud:
 	func paint() -> void:
 		var g := game as StrengthGame
-		var c := Vector2(size.x * 0.24, size.y * 0.5)
+		var c := Vector2(size.x * 0.84, size.y * 0.5)
 		var r := Rect2(c.x - 44, c.y - 260, 88, 520)
 		card(r)
 		var p: float = 0.0

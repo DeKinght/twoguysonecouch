@@ -1,7 +1,7 @@
 class_name HoopContest
 extends StaticBody3D
-## Konkurs przy koszu w garażu: E na czerwonym guziku i cała ekipa ma 60 sekund na rzuty czym popadnie (GarageRoom liczy
-## trafienia). Punkty idą do wspólnego worka, rekord zapisuje się na tego, kto trafił najwięcej. Czas i wynik liczy host.
+## Konkurs przy koszu w garażu: E na czerwonym guziku i cała ekipa ma 60 sekund na rzuty piłką (trafienia liczy
+## GarageRoom). Punkty idą do wspólnego worka, rekord zapisuje się na tego, kto trafił najwięcej. Czas i wynik liczy host.
 
 const TIME: float = 60.0
 
@@ -82,7 +82,7 @@ func _rpc_start() -> void:
 	_tick = ceili(TIME)
 	_sound("syrena", -8.0)
 	set_process(true)
-	_say("60 sekund! Rzucajcie, czym się da!", "CartoonYellow")
+	_say("60 sekund! Piłki w dłoń i do kosza!", "CartoonYellow")
 
 
 ## Host: ktoś trafił (GarageRoom).

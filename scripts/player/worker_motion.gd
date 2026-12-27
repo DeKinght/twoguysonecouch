@@ -302,6 +302,7 @@ var _arm_fix_frame: int = -100
 var _pole_out: Array[float] = [0.0, 0.0]
 var _wrist: Array[float] = [0.0, 0.0]
 var _hand_dir: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]  ## dokąd celują kostki dłoni (długość = waga)
+var _hand_up: Array[Vector3] = [Vector3.UP, Vector3.UP]       ## w którą stronę patrzy palec wskazujący (gdy dłoń celuje)
 var _spin: float = 0.0
 
 
@@ -329,6 +330,7 @@ func apply() -> void:
 		_pole_out[i] = 0.0
 		_wrist[i] = 0.0
 		_hand_dir[i] = Vector3.ZERO
+		_hand_up[i] = Vector3.UP
 		_foot_w[i] = 0.0
 	_spin = 0.0
 	_body()
@@ -573,9 +575,15 @@ func akimbo(i: int, w: float) -> void:
 	_curl[i] = lerpf(_curl[i], 0.45, w)
 
 
-## Kierunek dłoni (od nadgarstka do kostek).
-func aim_hand(i: int, dir: Vector3, w: float) -> void:
+## Kierunek dłoni (od nadgarstka do kostek); index = strona palca wskazującego.
+func aim_hand(i: int, dir: Vector3, w: float, index: Vector3 = Vector3.UP) -> void:
 	_hand_dir[i] = _hand_dir[i].lerp(dir.normalized(), clampf(w, 0.0, 1.0) * _emote_w)
+	_hand_up[i] = index
+
+
+## Łokieć na zewnątrz (ręka idzie nad czymś, a nie wzdłuż boku).
+func elbow_out(i: int, w: float) -> void:
+	_pole_out[i] = maxf(_pole_out[i], clampf(w, 0.0, 1.0) * _emote_w)
 
 
 ## Zgięcie nadgarstka [°]: + wierzchem do góry (dłoń prosto), - opada.
@@ -663,7 +671,7 @@ func _pose_arms() -> void:
 			# Obrót wzdłuż dłoni: palec wskazujący do góry, czyli wnętrze dłoni do ciała.
 			var axis_dir: Vector3 = _hand_dir[i].normalized()
 			var index: Vector3 = _to_char * _sk.get_bone_global_pose(_hand_bones[i][5]).origin - _to_char * _sk.get_bone_global_pose(_hand_bones[i][2]).origin
-			var up: Vector3 = (Vector3.UP - axis_dir * axis_dir.y).normalized()
+			var up: Vector3 = (_hand_up[i] - axis_dir * axis_dir.dot(_hand_up[i])).normalized()
 			index = (index - axis_dir * index.dot(axis_dir)).normalized()
 			_turn_bone("Hand." + side, Quaternion(axis_dir, index.signed_angle_to(up, axis_dir) * minf(turn, 1.0)))
 	for i in 2:

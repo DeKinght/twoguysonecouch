@@ -156,6 +156,9 @@ func _alone() -> void:
 	contest.interact()
 	await _sec(0.2)
 	_check("konkurs trwa", contest.left > 55.0)
+	await _basket()
+	contest.points = 0
+	contest._by.clear()
 	contest.server_basket(1, 3)
 	garage._rpc_basket(3)
 	contest.server_basket(1, 2)
@@ -174,6 +177,33 @@ func _alone() -> void:
 	games["Reka"].leave()
 	await _sec(1.0)
 	_check("wstał od stołu, stoi na nogach", p.minigame == null and p.is_on_floor())
+
+
+## Kosz: piłka przez środek się liczy, z boku odbija się od obręczy, a pachołek nie daje punktów.
+func _basket() -> void:
+	var ball: Grabbable
+	var cone: Grabbable
+	for node: Node in garage.find_children("Rzecz*", "", false, false):
+		ball = node if (node as Grabbable).roller else ball
+		cone = node if (node as Grabbable).item_name == "Pachołek" else cone
+	_check("piłka ma %.2f m" % ball.size.x, ball.size.x > 0.28 and ball.size.x < GarageRoom.HOOP_R * 1.2)
+	var hoop: Vector3 = garage.to_global(GarageRoom.HOOP)
+	for d: Array in [[ball, Vector3(0.05, 0.8, 0), "piłka przez środek", 2], [ball, Vector3(0.05, 0.8, -0.32), "piłka w obręcz", 0], [cone, Vector3(0, 0.8, 0), "pachołek", 0], [ball, Vector3(0, -0.8, -0.1), "piłka od dołu", 0]]:
+		var it: Grabbable = d[0]
+		contest.points = 0
+		it.sleeping = false
+		it.angular_velocity = Vector3.ZERO
+		it.global_position = hoop + garage.global_basis * (d[1] as Vector3)
+		it.linear_velocity = Vector3(0, 3.2 if d[1].y < 0.0 else 0.0, 0)
+		var top: float = 0.0
+		var under: bool = false
+		for i in 70:
+			await get_tree().physics_frame
+			under = under or it.global_position.y < hoop.y - 0.2
+			if under or it.linear_velocity.y > 0.0:
+				top = maxf(top, it.linear_velocity.y)
+		_check("%s: %d pkt, odbicie %.1f m/s" % [d[2], contest.points, top], contest.points == d[3] and (top > 0.6 or d[2] != "piłka w obręcz"))
+		await _sec(1.3)
 
 
 func _dart(what: String) -> Vector2:

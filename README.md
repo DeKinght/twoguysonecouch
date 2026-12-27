@@ -270,6 +270,7 @@ E przy grze zajmuje miejsce, E znowu kończy. Przewrócenie też kończy. Rekord
   albo piosenki na klawiszach A S D F, samemu lub we dwóch. Muzyka i nuty: `tools/audio/minigame_music.py` -> `assets/audio/minigry`.
 - **Siłowanie na rękę** (`arm_game.gd`, szpula w szatni, zawsze dwóch), **Couch Tower** (`arcade_game.gd`, automat w garażu),
   **siłomierz** (`strength_game.gd`, garaż), **konkurs 60 sekund** przy koszu (`hoop_contest.gd`, czerwony guzik).
+  Punkty daje tylko piłka (`Grabbable.roller`), obręcz ma swoją bryłę (`GarageRoom._rim`). Gitara grajka i pasek: `BandGame._held`, `_strap`.
 - Nowa gra: podklasa `MiniGame` (miejsca, kamera, poza postaci, sieć są w bazie), HUD z `ui/mini_hud.gd`, wpis w `GAMES` w
   `staff_room.gd` albo `garage_room.gd`. Modele: `tools/furniture/minigry.py`, obrazki: `tools/textures/minigry.py`.
 - Sprawdzian: `godot --headless --path . res://tools/preview/minigames_check.tscn [-- host|join <port>]`.
