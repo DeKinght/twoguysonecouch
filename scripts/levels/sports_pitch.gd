@@ -291,10 +291,7 @@ func _find_lost(b: KickBall, at: Vector3) -> void:
 
 
 func _tell(method: StringName, args: Array) -> void:
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		callv(method, args)
-	else:
-		callv(&"rpc", [method] + args)
+	WorldGenerator.tell_crew(self, method, args)      # tylko do tych, którzy mają już to miasto
 
 
 func _send_score(peer: int) -> void:

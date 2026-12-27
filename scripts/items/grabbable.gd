@@ -1055,6 +1055,11 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 ## styków z silnika fizyki się do tego nie nadają: przychodzą klatkę później i z przypadkową wartością.
 ## Szybki lot kończy się czasem na dwie raty (continuous_cd), więc sumujemy trzy ostatnie klatki.
 func _measure_impact(state: PhysicsDirectBodyState3D, solid: bool) -> float:
+	if freeze:
+		# Prowadzi ją skrypt (kieszeń, wózek, czyjeś ręce): przeskok w miejsce to nie uderzenie. Po puszczeniu liczy od zera.
+		_state_tick = -10
+		_solid_tick = -10
+		return 0.0
 	var tick: int = Engine.get_physics_frames()
 	if tick - _state_tick > 1:
 		_prev_velocity = Vector3.ZERO    # spała albo była zamrożona

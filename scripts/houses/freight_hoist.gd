@@ -297,7 +297,7 @@ func _physics_process(delta: float) -> void:
 		_sent -= delta
 		if _sent <= 0.0 and (moving or absf(goal - y) > 0.001):
 			_sent = 0.1
-			_rpc_at.rpc(y, goal, falling, _held)
+			WorldGenerator.tell_crew(self, &"_rpc_at", [y, goal, falling, _held], false)
 
 
 ## Uśpione rzeczy nie pojechałyby z platformą.

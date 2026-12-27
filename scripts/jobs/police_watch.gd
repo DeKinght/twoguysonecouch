@@ -63,8 +63,7 @@ func _physics_process(delta: float) -> void:
 	suspicion = clampf(suspicion + (stare * FILL if watched else -DRAIN) * TICK, 0.0, 1.0)
 	if suspicion >= 1.0:
 		_ticket()
-	if not multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_state.rpc(suspicion, watched)
+	WorldGenerator.tell_crew(self, &"_rpc_state", [suspicion, watched], false)
 
 
 func _traffic() -> TrafficManager:
@@ -127,10 +126,7 @@ func _ticket() -> void:
 		gear.tell("alert", [0, "Policja: pączki? No dobrze, tym razem pouczenie.", "CartoonGreen"])
 		return
 	_session().call("note", "police_fines")
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_ticket(fines + 1, fined + fine, fine)
-	else:
-		_rpc_ticket.rpc(fines + 1, fined + fine, fine)
+	WorldGenerator.tell_crew(self, &"_rpc_ticket", [fines + 1, fined + fine, fine])
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")

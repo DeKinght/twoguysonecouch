@@ -98,10 +98,7 @@ func _server_ask(peer: int, what: int) -> void:
 
 
 func _send(method: StringName, args: Array) -> void:
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		callv(method, args)
-	else:
-		callv(&"rpc", [method] + args)
+	WorldGenerator.tell_crew(self, method, args)      # tylko do tych, którzy mają już to miasto
 
 
 @rpc("authority", "call_local", "reliable")

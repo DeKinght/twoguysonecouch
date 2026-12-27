@@ -93,11 +93,22 @@ func _ready() -> void:
 	# --- chowanie
 	await _pocket(items[0], 0.12)
 	_check("puszczone za wcześnie: nic", tracker.count_of(1) == 0 and items[0].pocket_of == 0)
+	tracker._server_pocket(1, String(items[0].name), 1)
+	await _sec(1.5)
+	_check("i dalej nic, bo przerwał", tracker.count_of(1) == 0)
+	await _pocket(items[0], LootCatalog.quick_zone("loot_1").x - 0.3)
+	_check("host dostał początek z opóźnieniem: chwilę czeka", tracker.count_of(1) == 0)
+	await _sec(1.2)
+	_check("i rzecz ląduje w kieszeni", tracker.count_of(1) == 1 and items[0].pocket_of == 1)
+	tracker.server_take(1)
 	await _pocket(items[0], LootCatalog.quick_zone("loot_1").x + 0.03)
 	_check("zielone pole: od razu w kieszeni", tracker.count_of(1) == 1 and items[0].pocket_of == 1 and not items[0].visible)
 	await _pocket(items[1], 1.0)
 	await _pocket(items[2], 1.0)
 	_check("trzy rzeczy, warte %d zł" % tracker.worth_of(1), tracker.count_of(1) == 3 and tracker.worth_of(1) == 600)
+	await _sec(0.5)
+	_check("w kieszeni nic się nie obija: %s" % [items.slice(0, 3).map(func(it: Grabbable) -> float: return it.value)],
+			items.slice(0, 3).all(func(it: Grabbable) -> bool: return it.value == 200.0 and not it._destroyed))
 	await _pocket(items[3], 1.0)
 	_check("czwarta się nie mieści", tracker.count_of(1) == 3 and items[3].pocket_of == 0)
 	# --- upadek

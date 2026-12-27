@@ -187,8 +187,7 @@ func _physics_process(delta: float) -> void:
 		_send_in -= delta
 		if _send_in <= 0.0:
 			_send_in = SEND_EVERY
-			if not multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-				_rpc_move.rpc(_net_at, _net_yaw)
+			WorldGenerator.tell_crew(self, &"_rpc_move", [_net_at, _net_yaw], false)
 
 
 # --- host: jak go podejść --------------------------------------------------------
@@ -445,27 +444,18 @@ func _fly(target: Vector3, step: float) -> void:
 # --- wspólne --------------------------------------------------------------------
 
 func _call_item(on: bool) -> void:
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_item(_item.get_path(), on)
-	else:
-		_rpc_item.rpc(_item.get_path(), on)
+	WorldGenerator.tell_crew(self, &"_rpc_item", [_item.get_path(), on])
 
 
 func _set_mode(to: Mode, line: String = "") -> void:
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_mode(to, _net_at, _net_yaw)
-	else:
-		_rpc_mode.rpc(to, _net_at, _net_yaw)
+	WorldGenerator.tell_crew(self, &"_rpc_mode", [to, _net_at, _net_yaw])
 	if line != "":
 		_say(line)
 
 
 func _say(key: String) -> void:
 	var i: int = randi() % (LINES[key] as Array).size()
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_say(key, i)
-	else:
-		_rpc_say.rpc(key, i)
+	WorldGenerator.tell_crew(self, &"_rpc_say", [key, i])
 
 
 @rpc("authority", "call_local", "reliable")

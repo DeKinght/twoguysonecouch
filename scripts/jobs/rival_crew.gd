@@ -313,8 +313,7 @@ func _pack() -> Dictionary:
 ## Host: coś się zmieniło - ustawia u siebie i rozsyła.
 func _sync() -> void:
 	_reconcile()
-	if not multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_state.rpc(_pack())
+	WorldGenerator.tell_crew(self, &"_rpc_state", [_pack()], false)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -447,10 +446,7 @@ static func uniform(variant: int, look: int, color: Color) -> Array[String]:
 # --- Komunikaty -----------------------------------------------------------------------------------
 
 func _send(method: String, args: Array) -> void:
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		callv(method, args)
-	else:
-		callv("rpc", [method] + args)
+	WorldGenerator.tell_crew(self, method, args)      # tylko do tych, którzy mają już to miasto
 
 
 func _tell(text: String, style: String) -> void:
