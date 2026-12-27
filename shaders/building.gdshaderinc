@@ -477,6 +477,51 @@ void window_glass(vec2 f, vec2 size, vec3 ray, float rnd, float seed, float px, 
 	day = acc * (1.0 - mirror) + vec3(0.050, 0.046, 0.042) * gleam;
 	light = glow * warm * lit * (1.0 - mirror * 0.8) + seen * mirror * 0.62 + vec3(0.016, 0.014, 0.013) * gleam;
 }
+// Ściana kurtynowa biurowca: co dwie tafle (3 m) jeden umeblowany pokój, warstwy 16-23 zdjęć. f = miejsce w tafli 0..1,
+// cell = kolumna i piętro, side = która elewacja. Lampy palą się całymi piętrami albo w pojedynczych pokojach.
+void office_glass(vec2 f, vec2 cell, vec3 ray, float side, float seed, float px, out vec3 day, out vec3 light) {
+	vec3 r = ray;
+	r.z = max(r.z, 0.06 * length(r));
+	float col = floor(cell.x * 0.5);
+	float level = hash(vec2(cell.y + side * 0.37, seed + 21.0));
+	float one = hash(vec2(col + side * 17.0, cell.y + seed * 3.0));
+	float two = hash(vec2(one * 91.0, seed + 5.0));
+	vec2 at = vec2((cell.x - col * 2.0 + f.x) * 1.5, f.y * 3.3 - 0.3);   // metry w pokoju; dół tafli zasłania strop
+	vec2 step_ = r.xy / r.z;
+	vec3 acc = vec3(0.0);
+	vec3 glow = vec3(0.0);
+	float left = 1.0;
+	// Żaluzje: na jednym piętrze zwykle podobnie opuszczone.
+	float drop = two < 0.42 ? 0.0 : mix(0.25, 1.9, fract(two * 7.0)) * (0.5 + 0.5 * step(0.5, level));
+	vec2 b = at + step_ * 0.05 - vec2(0.0, 2.85 - drop);
+	if (b.y > 0.0 && drop > 0.0) {
+		vec3 ca = mix(vec3(0.72, 0.74, 0.74), vec3(0.62, 0.55, 0.44), step(0.6, hash(vec2(seed, 9.0))));
+		vec4 k = cloth_at(b, 9.0, ca, ca, ca, px);
+		lay(acc, glow, left, k.rgb, k.a, 0.52, 0.34);
+	}
+	if (left > 0.02) {
+		float layer = 16.0 + mod(floor(level * 7.999) + col * 3.0 + side, 8.0);   // sąsiednie pokoje zawsze różne
+		vec3 p = vec3(at * vec2(ROOM.x / 3.0, ROOM.y / 2.88), 0.0);
+		vec3 q = vec3(r.x * ROOM.x / 3.0, r.y * ROOM.y / 2.88, r.z) + vec3(1e-5);
+		p.xy = clamp(p.xy, vec2(0.02), ROOM.xy - 0.02);
+		p.z = 0.02;
+		if (one > 0.5 && layer != 21.0) { p.x = ROOM.x - p.x; q.x = -q.x; }
+		vec4 t = furnished(p, q, layer, px);
+		lay(acc, glow, left, t.rgb * mix(0.85, 1.15, two), 1.0, 0.36 * (1.0 - 0.55 * t.a), 0.60);
+	}
+	float lit = max(step(0.62, level) * step(0.12, one), step(0.72, one));
+	vec3 warm = mix(vec3(0.92, 0.96, 1.0), vec3(1.0, 0.86, 0.66), step(0.55, fract(level * 13.0)));
+	// Szyba: chłodniejsza i bardziej lustrzana niż w mieszkaniach.
+	vec3 d = normalize(ray) + vec3((vec2(hash(cell + seed), hash(cell.yx + seed)) - 0.5) * vec2(0.08, 0.05), 0.0);
+	float sky = smoothstep(-0.25, 0.55, d.y);
+	vec3 seen = mix(vec3(0.075, 0.080, 0.085), mix(vec3(0.30, 0.26, 0.24), vec3(0.12, 0.17, 0.27), smoothstep(0.15, 0.8, d.y)), sky);
+	float mirror = clamp(0.28 + 0.60 * pow(1.0 - clamp(d.z, 0.0, 1.0), 3.0), 0.0, 0.85);
+	float along = fract((f.x + cell.x) * 0.45 - (f.y + cell.y) * 0.9 + d.x * 1.6 + seed * 0.13);
+	float gleam = smoothstep(0.30, 0.36, along) * (1.0 - smoothstep(0.50, 0.56, along)) * (1.0 - smoothstep(0.03, 0.12, px));
+	vec3 tint = vec3(0.88, 0.97, 1.0);
+	day = acc * tint * (1.0 - mirror) + vec3(0.040) * gleam;
+	light = glow * tint * warm * lit * (1.0 - mirror * 0.8) + seen * mirror * 0.62 + vec3(0.014) * gleam;
+}
 #endif
 
 void fragment() {
@@ -703,27 +748,49 @@ void fragment() {
 		vec3 warm = mix(vec3(1.0, 0.72, 0.42), vec3(1.0, 0.88, 0.70), fract(rnd * 7.0));
 		c = r.rgb * r.a * 0.30;
 		emit = r.rgb * r.a * warm * lit * 1.3;
+#ifndef LEAVES
+		if (rnd > 0.695 && rnd < 0.705) {                              // hol biurowca (town.py: biurowiec): recepcje i poczekalnie
+			float bay = floor(UV2.x);
+			float k = mod(bay + floor(seed), 4.0);
+			vec3 at = vec3(fract(UV2.x) * ROOM.x, UV2.y * ROOM.y, 0.02);
+			vec3 to = vec3(v_ray.xy, max(v_ray.z, 0.06 * length(v_ray))) + vec3(1e-5);
+			if (mod(bay, 2.0) > 0.5) { at.x = ROOM.x - at.x; to.x = -to.x; }
+			vec4 t = furnished(at, to, k == 1.0 ? 17.0 : (k == 3.0 ? 22.0 : 23.0), px);
+			c = t.rgb * 0.30 * (1.0 - 0.55 * t.a);
+			emit = t.rgb * vec3(1.0, 0.92, 0.80) * 0.55;
+		}
+#endif
 		spec = 1.0;
 		metal = 0.12;
-	} else if (slot == 20) {                                           // ściana kurtynowa biurowca
+	} else if (slot == 20) {                                           // ściana kurtynowa biurowca, świetlik hali, panel słoneczny
 		vec2 cell = floor(UV2);
 		vec2 f = fract(UV2);
-		float one = hash(cell + rnd * 50.0 + seed);
-		float floor_lit = step(0.72, hash(vec2(cell.y, seed + rnd * 9.0)));
-		vec4 r = room(f * vec2(1.5, 3.0), vec3(1.5, 3.0, 4.5), vec3(v_ray.x * 0.3, v_ray.yz), 0.3, false);
-		float lit = max(floor_lit * step(0.25, one), step(0.90, one));
-		c = lin(mix(vec3(0.16, 0.24, 0.30), vec3(0.22, 0.30, 0.33), one)) + r.rgb * r.a * 0.05;
-		emit = r.rgb * r.a * vec3(1.0, 0.86, 0.66) * lit * 0.9;
 		vec2 e = min(f, 1.0 - f);
 		float line = max(1.0 - smoothstep(0.03, 0.03 + uv2w.x * 1.5, e.x), 1.0 - smoothstep(0.02, 0.02 + uv2w.y * 1.5, e.y));
 		line *= 1.0 - smoothstep(0.25, 0.6, max(uv2w.x, uv2w.y));
+		spec = 1.0;
+		if (rnd < 0.2) {                                               // panel: granatowe ogniwa
+			c = lin(mix(vec3(0.10, 0.15, 0.26), vec3(0.14, 0.20, 0.33), hash(cell + seed)));
+			line = max(line, 0.35 * (1.0 - smoothstep(0.02, 0.05, abs(fract(f.x * 3.0) - 0.5))) * (1.0 - smoothstep(0.1, 0.3, uv2w.x)));
+			metal = 0.45 * (1.0 - line);
+#ifndef LEAVES
+		} else if (rnd < 0.45) {                                       // zbrojone szkło nad halą: światło z dołu i zacieki
+			float one = hash(cell + rnd * 50.0 + seed);
+			c = lin(vec3(0.42, 0.47, 0.46)) * (0.55 + 0.5 * one) * (0.75 + 0.35 * noise(vec2(u * 1.7 + seed, v * 0.6)));
+			emit = vec3(0.16, 0.12, 0.07) * (0.4 + 0.6 * f.y) * step(0.3, hash(vec2(seed, 7.0)));
+			metal = 0.1;
+		} else {
+			office_glass(f, cell, v_ray, floor(dot(v_uax, vec3(3.0, 0.0, 7.0)) + 0.5), seed, px, c, emit);
+#endif
+		}
 		c = mix(c, vec3(0.03), line);
 		emit *= 1.0 - line;
-		spec = 1.0;
-		metal = 0.45 * (1.0 - line);
 		rough = mix(rough, 0.5, line);
 	}
 
+	if (rnd > 0.985 && (slot == 0 || slot == 6 || slot == 12 || slot == 22 || slot == 26 || (slot >= 37 && slot <= 41) || slot == 52)) {
+		emit = c * vec3(0.25, 0.22, 0.17);                             // środek parkingu (town.py: parking) rozjaśniają świetlówki
+	}
 	if (wall && abs(v_vax.y) > 0.5) {   // brud: ochlapany dół, zacieki
 		float low = 1.0 - smoothstep(0.0, 0.9, v_pos.y + 0.35 * noise(vec2(u * 2.0, 1.0)));
 		float streak = smoothstep(0.55, 0.95, noise(vec2(u * 2.6, v * 0.18 + seed))) * (1.0 - smoothstep(0.15, 0.6, px));

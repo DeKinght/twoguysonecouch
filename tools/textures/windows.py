@@ -3,8 +3,8 @@
   python3 tools/textures/windows.py <katalog ze zdjęciami z tools/preview/window_rooms.tscn>
 
 Zapisuje do assets/models/buildings:
-  okna_pokoje.webp  4 x 4 pokoje: ściany z tym, co przy nich stoi,
-  okna_meble.webp   4 x 4 te same pokoje: wycięte meble (A = kształt), górna połowa = środek pokoju, dolna = przy oknie;
+  okna_pokoje.webp  4 x 6 pokoi: ściany z tym, co przy nich stoi (0-15 mieszkania, 16-23 biura),
+  okna_meble.webp   4 x 6 te same pokoje: wycięte meble (A = kształt), górna połowa = środek pokoju, dolna = przy oknie;
                     każda połowa to dolne 0,7 zdjęcia (wyżej nic nie stoi),
   okna_parapet.png  4 x 4 rzeczy na parapet (0,8 x 0,8 m), A = kształt,
   okna_tkaniny.png  4 x 4 tkaniny (1 x 1 m): R = wzór, G = cień splotu (0,5 = średnia), B = drugi wzór, A = krycie.
@@ -40,7 +40,7 @@ def bleed(im):
 
 def rooms(src):
     base, things = [], []
-    for i in range(16):
+    for i in range(24):
         base.append(Image.open(src / f"pokoj_{i:02d}_0.png").convert("RGB").resize((ROOM, ROOM), Image.LANCZOS))
         t = np.zeros((ROOM, ROOM, 4), "uint8")
         for k in (1, 2):

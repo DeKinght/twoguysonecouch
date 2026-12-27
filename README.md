@@ -501,6 +501,11 @@ dodają wysokość ziemi (`ground_y`). Współrzędne w planowaniu mają więc y
   i ziarna budynku, więc u obu graczy jest takie samo. Tekstury `okna_*` w `assets/models/buildings`: pokoje i parapety
   renderuje `tools/preview/window_rooms.tscn` (tam lista mebli), składa je i rysuje tkaniny `tools/textures/windows.py`.
   Podgląd ściany okien: `tools/preview/window_wall.tscn`.
+- Szklane wieżowce (slot `glass_curtain`, `office_glass`): co dwie tafle jeden umeblowany pokój z 8 biur (warstwy 16-23 tych
+  samych tekstur: biuro, konferencyjna, prezes, socjalny, archiwum, startup, biuro z PRL-u, recepcja), sąsiednie zawsze różne;
+  żaluzje opuszczone podobnie na całym piętrze, światło pali się piętrami. Hol na parterze to recepcje i poczekalnie.
+- Parking piętrowy (`town.py: parking`) ma prawdziwy środek: stropy, świetlówki, linie i auta z kilkudziesięciu trójkątów.
+  Na parter wejdzie pieszy (przejścia obok szlabanów), samochód zatrzymuje szlaban, budka i belka 2,2 m.
 - Siatka `detail` (balustrady, klamki, lampy...) znika z daleka i nie rzuca cienia; `body` widać zawsze.
 - Na mapach składanych ręcznie: skrypt `building_prop.gd` (`BuildingProp` - nazwa modelu i `look`), jak na "Osiedlu".
 - Sprawdzanie: `tools/preview/building_preview.tscn` (zdjęcie każdego modelu), `city_preview.tscn` (ujęcia miasta
