@@ -72,6 +72,7 @@ func is_showing() -> bool:
 
 
 func _process(delta: float) -> void:
+	visible = player == null or player.minigame == null
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	var targets: Dictionary = _find_targets()
 	for kind: String in KINDS:

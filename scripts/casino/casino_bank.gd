@@ -1,0 +1,161 @@
+class_name CasinoBank
+extends Node
+## Wspólna pula żetonów ekipy. Stan trzyma host i rozsyła go po każdym ruchu; gry pytają o nią przez CasinoBank.of(tree).
+## Wejście do kasyna (kasa, zegar, dzienny limit z Company) dojdzie razem z budynkiem - tu wchodzi już gotowa kwota: server_open().
+##
+##   take - host bierze z puli stawkę gracza (poziom 0-2 albo ALL_IN), give - oddaje wygraną; oba zapamiętują, kto ile postawił i wygrał.
+##   Gra płaci dopiero wtedy, gdy wynik widać na stole, więc pula niczego nie zdradza wcześniej.
+
+signal changed
+## Ruch na puli u wszystkich: kto, ile (minus = postawił) i w jakiej grze.
+signal moved(peer: int, amount: int, game: String)
+## Pula doszła do sejfu: bank rozbity.
+signal broken
+
+const GROUP: String = "casino_bank"
+
+var pool: int = 0
+var limit: int = 0                     ## limit wejścia: od niego liczą się stawki
+var all_in_used: bool = false
+var evening: String = ""               ## gra wieczoru (id z CasinoCatalog)
+var totals: Dictionary = {}            ## peer -> [postawił, wygrał]
+var best: Dictionary = {}              ## największa wygrana wieczoru: {peer, amount, game}
+var is_broken: bool = false
+
+
+static func of(tree: SceneTree) -> CasinoBank:
+	return tree.get_first_node_in_group(GROUP) as CasinoBank
+
+
+func _enter_tree() -> void:
+	add_to_group(GROUP)
+
+
+func _ready() -> void:
+	Net.peer_ready.connect(func(peer: int) -> void:
+		if multiplayer.is_server() and peer != multiplayer.get_unique_id():
+			_rpc_state.rpc_id(peer, _state()))
+
+
+## Host: ekipa wchodzi z taką pulą; limit = dzienny limit wejścia.
+func server_open(chips: int, p_limit: int, p_evening: String = "") -> void:
+	pool = chips
+	limit = p_limit
+	evening = p_evening
+	all_in_used = false
+	is_broken = false
+	totals = {}
+	best = {}
+	_send(0, 0, "")
+
+
+func vault() -> int:
+	return limit * CasinoCatalog.VAULT
+
+
+## Ile wart jest ten poziom stawki (ALL_IN = cała pula).
+func stake(level: int) -> int:
+	return pool if level == CasinoCatalog.ALL_IN else CasinoCatalog.stake(limit, level)
+
+
+## "" = można tyle postawić, inaczej powód.
+func blocker(level: int) -> String:
+	if level == CasinoCatalog.ALL_IN and all_in_used:
+		return "WSZYSTKO było już dziś"
+	if pool <= 0:
+		return "Pula jest pusta"
+	return "W puli jest tylko %s zł" % CasinoCatalog.money(pool) if stake(level) > pool else ""
+
+
+## Host: bierze stawkę z puli. Zwraca kwotę (0 = nie wyszło).
+func server_take(peer: int, level: int, game: String) -> int:
+	if blocker(level) != "":
+		return 0
+	var amount: int = stake(level)
+	if level == CasinoCatalog.ALL_IN:
+		all_in_used = true
+	_book(peer, amount, 0)
+	pool -= amount
+	_send(peer, -amount, game)
+	return amount
+
+
+## Host: wycofana stawka wraca, jakby jej nie było.
+func server_refund(peer: int, amount: int, game: String, was_all_in: bool = false) -> void:
+	if amount <= 0:
+		return
+	if was_all_in:
+		all_in_used = false
+	_book(peer, -amount, 0)
+	pool += amount
+	_send(peer, amount, game)
+
+
+## Host: dokłada do puli wygraną ze stawki; zwraca kwotę. Gra wieczoru płaci wygrane wyżej.
+func server_pay(peer: int, amount: int, mult: float, game: String) -> int:
+	return server_pay_many(peer, [[amount, mult]], game)
+
+
+## Host: kilka żetonów naraz [[stawka, mnożnik]] - jedna wypłata.
+func server_pay_many(peer: int, chips: Array, game: String) -> int:
+	var sum: float = 0.0
+	var bet: int = 0
+	for c: Array in chips:
+		bet += int(c[0])
+		sum += float(c[0]) * float(c[1]) * (CasinoCatalog.EVENING_BONUS if game == evening and float(c[1]) > 1.0 else 1.0)
+	var won: int = roundi(sum)
+	if won <= 0:
+		return 0
+	_book(peer, 0, won)
+	pool += won
+	if won - bet > int(best.get("amount", 0)):
+		best = {"peer": peer, "amount": won - bet, "game": game}
+	_send(peer, won, game)
+	if pool >= vault() and vault() > 0 and not is_broken:
+		is_broken = true
+		_tell(&"_rpc_broken", [])
+	return won
+
+
+func _book(peer: int, bet: int, won: int) -> void:
+	var t: Array = totals.get(peer, [0, 0])
+	totals[peer] = [int(t[0]) + bet, int(t[1]) + won]
+
+
+func _state() -> Dictionary:
+	return {"pool": pool, "limit": limit, "all_in": all_in_used, "evening": evening, "totals": totals, "best": best, "broken": is_broken}
+
+
+func _send(peer: int, amount: int, game: String) -> void:
+	_tell(&"_rpc_moved", [_state(), peer, amount, game])
+
+
+func _tell(method: StringName, args: Array) -> void:
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		callv(method, args)
+	else:
+		callv(&"rpc", [method] + args)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_moved(s: Dictionary, peer: int, amount: int, game: String) -> void:
+	_rpc_state(s)
+	if amount != 0:
+		moved.emit(peer, amount, game)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_state(s: Dictionary) -> void:
+	pool = s["pool"]
+	limit = s["limit"]
+	all_in_used = s["all_in"]
+	evening = s["evening"]
+	totals = s["totals"]
+	best = s["best"]
+	is_broken = s["broken"]
+	changed.emit()
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_broken() -> void:
+	broken.emit()
