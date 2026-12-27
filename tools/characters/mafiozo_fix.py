@@ -108,6 +108,7 @@ def parts(m, face):
     shine = np.bincount(f, sur[used][:, 2], minlength=n_tri) / count
     ivory = lambda: out == IVORY  # noqa: E731
     out[ivory() & (y < 0.6) & (z < 0) & (light > .5)] = METAL
+    out[ivory() & (z < -.2) & (y < 0.646) & (np.abs(x) > 0.07)] = METAL
     out[ivory() & (y < 0.6)] = OTHER
     out[ivory() & (z > 0) & (z < 0.135) & (y > 0.684) & (y < 0.77) & (n[:, 0] * np.sign(x) > .55) & (n[:, 2] > .45)] = SHIRT
     out[ivory() & (np.abs(x) > 0.12) & ((shine > 40) & (n[:, 1] > -.6) & (y < 0.69) | (y < 0.6685))] = METAL
@@ -144,15 +145,16 @@ def fix_straps(m, pos, face, lab):
     # Pasek, spodnie i kołnierzyk są ciemne, więc jasny piksel na nich to zawsze farba z szelki albo z krawata.
     ink = (part == SHIRT) & (pos[..., 1] > WAIST)
     skin = (col[..., 0] - col[..., 2] > 40) & (col[..., 0] > 90)
-    a = repaint(m, pos, face, ink, (top > 74) & ~skin | metal & (light > 60), top < 62)
+    a = repaint(m, pos, face, ink, (top > 66) & ~skin | (sur[..., 2] > 40), top < 62)
     b = repaint(m, pos, face, part == IVORY, (light < 196) | metal, (light > 214) & ~metal)
     c = repaint(m, pos, face, part == METAL, ~metal, metal & (light > 90))
-    # Schodki na granicy części: miękkie przejście szerokości jednego piksela.
+    # Schodki na granicy części: miękkie przejście szerokości jednego piksela, tylko po stronie szelki i klamry - rozjaśniona
+    # koszula po przemalowaniu na jasny kolor dostawała białą obwódkę.
     border = np.zeros(part.shape, bool)
     for ax in (0, 1):
         step = (part != np.roll(part, 1, ax)) & (part >= 0) & (np.roll(part, 1, ax) >= 0) & (np.maximum(part, np.roll(part, 1, ax)) > SHIRT)
         border |= step | np.roll(step, -1, ax)
-    border = binary_dilation(border) & (part >= 0)
+    border = binary_dilation(border) & (part >= 0) & (part != SHIRT)
     mass = gaussian_filter((part >= 0).astype(np.float32), 0.9)
     for t in (col, sur):
         soft = np.stack([gaussian_filter(t[..., k] * (part >= 0), 0.9) for k in range(3)], -1) / np.maximum(mass, 1e-3)[..., None]
@@ -203,17 +205,39 @@ def swap_ring(m, pos, face):
     col = m.tex["color"]
     base = np.median(col[kept & (d > 0.045)], 0)
     halo = (np.abs(col - base).max(-1) > 13) & (d < 0.036) | (m.tex["surface"][..., 2] > 12) & (d < 0.05)
+    # Przy samym brzegu dziury przechodzi wszystko: resztki złota i cień pod starą nakrętką.
+    ring = np.stack([m.pos[first] * (1 - k) + np.roll(m.pos[first], -1, 0) * k for k in np.linspace(0, 1, 12)]).reshape(-1, 3)
+    py, px = np.nonzero(kept)
+    halo[py, px] |= cKDTree(ring).query(pos[py, px])[0] < 0.004
     print("sygnet: wycięte %d trójkątów, skóra %d px" % (gone.sum(), repaint(m, pos, face, kept, halo, d > 0.03)))
     m.tri = m.tri[~gone]
     dial = free_place(face, 34, [])
     gold = free_place(face, 11, [dial])
     p = Part()
     # Załatana dziura pod tarczą.
-    ok = kept & (d > 0.04) & (d < 0.05)
-    y, x = np.nonzero(ok)
-    skin = np.array([x[len(x) // 2] + .5, y[len(y) // 2] + .5]) / SIZE
+    y, x = np.nonzero(kept & (d > 0.03) & (d < 0.05))
+    flat_skin = np.abs(m.tex["normal"][y, x].astype(float) - (128, 128, 255)).max(-1) + np.abs(m.tex["color"][y, x] - base).max(-1)
+    i = flat_skin.argmin()
+    skin = np.array([x[i] + .5, y[i] + .5]) / SIZE
+    # Wspólne normalne łatki i skóry dookoła, żeby nie było widać brzegu.
+    hole = m.pos[first]
+    middle_at = hole.mean(0) + OUT * 0.001
+    soft = {v: np.zeros(3) for v in loop}
+    for t in m.tri:
+        if any(v in soft for v in w[t]):
+            n = np.cross(m.pos[t[1]] - m.pos[t[0]], m.pos[t[2]] - m.pos[t[0]])
+            for v in w[t]:
+                if v in soft:
+                    soft[v] += n
+    for i in range(len(loop)):
+        j = (i + 1) % len(loop)
+        n = np.cross(hole[j] - hole[i], middle_at - hole[i])
+        soft[loop[i]] += n
+        soft[loop[j]] += n
+    for v in loop:
+        m.nrm[np.flatnonzero(w == v)] = soft[v] / np.linalg.norm(soft[v])
     rim = [p.add(m.pos[i], m.nrm[i], skin) for i in first]
-    middle = p.add(m.pos[first].mean(0) + OUT * 0.001, OUT, skin)
+    middle = p.add(middle_at, OUT, skin)
     for i in range(len(rim)):
         p.face(rim[i], rim[(i + 1) % len(rim)], middle)
     # Obrączka: elipsa wokół palca, przekrój lekko wypukły.
@@ -221,8 +245,8 @@ def swap_ring(m, pos, face):
     rows = []
     for i in range(n):
         a = 2 * np.pi * i / n
-        r = np.array([np.sin(a) * 0.0275, np.cos(a) * 0.0355])
-        d2 = np.array([np.sin(a) / 0.0275, np.cos(a) / 0.0355])
+        r = np.array([np.sin(a) * 0.0292, np.cos(a) * 0.0355])
+        d2 = np.array([np.sin(a) / 0.0292, np.cos(a) / 0.0355])
         d2 /= np.linalg.norm(d2)
         half = 0.0062 + 0.0035 * max(np.cos(a), 0) ** 2     # szersza pod tarczą
         out = lambda k: r + d2 * k  # noqa: E731,B023
@@ -265,8 +289,10 @@ def swap_ring(m, pos, face):
     assert bone in best
     m.pos, m.nrm = np.concatenate([m.pos, p.pos]), np.concatenate([m.nrm, p.nrm])
     m.uv, m.tri = np.concatenate([m.uv, p.uv]), np.concatenate([m.tri, np.array(p.tri) + start])
-    m.joints = np.concatenate([m.joints, np.tile(best.astype(m.joints.dtype), (k, 1))])
-    m.weights = np.concatenate([m.weights, np.tile(share.astype(m.weights.dtype), (k, 1))])
+    joints, weights = np.tile(best.astype(m.joints.dtype), (k, 1)), np.tile(share.astype(m.weights.dtype), (k, 1))
+    # Brzeg łatki rusza się razem ze skórą, do której przylega - inaczej przy zgiętym palcu robi się szpara.
+    joints[rim], weights[rim] = m.joints[first], m.weights[first]
+    m.joints, m.weights = np.concatenate([m.joints, joints]), np.concatenate([m.weights, weights])
     return dial, gold
 
 

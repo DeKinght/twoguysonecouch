@@ -625,7 +625,7 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
 - **Influ** (nr 11) ma telefon w ręce (`SelfiePhone`) i nagrywa, gdy tylko stanie. W Willi Influencerki jest zawsze klientką (`JobHouse.mission_client`), a w nocy
   właścicielką (`HeistCatalog`). W studiu zastępuje ją karton: `tools/preview/standee_shot.tscn` + `tools/furniture/standee.py`.
 - **Mafiozo** (nr 12) nosi fedorę (`Fedora`): osobna siatka, zakłada i farbuje ją `PedLook.dress` (`PedLook.HATS`), spada przy upadku i wraca po wstaniu.
-  Naprawa modelu z Meshy (szelki, sygnet): `tools/characters/mafiozo_fix.py`. Maski kolorów importujemy z `fix_alpha_border=false`, inaczej na szwach robią się kreski.
+  Naprawa modelu z Meshy (szelki, sygnet): `tools/characters/mafiozo_fix.py`. Po przebudowie modelu trzeba zrobić import, puścić `tools/characters/ped_zones.py mafiozo` i zaimportować jeszcze raz (maski biorą się z wyciągniętej tekstury). Maski kolorów importujemy z `fix_alpha_border=false`, inaczej na szwach robią się kreski.
   Sprawdzian: `mafiozo_check.tscn`.
 
 ## Nocne włamania (`scripts/heists/`)

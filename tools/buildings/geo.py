@@ -724,8 +724,10 @@ class Facade:
             self.box(a, b, v, t, -dep, -dep + .04, slot, rnd=rnd)
             for q0, q1 in ((.08, .42), (.5, .92)):
                 self.box(a + w * .17, b - w * .17, v + h * q0, v + h * q1, -dep + .04, -dep + .055, slot, "d")
-            if self.g.rng.random() < .5:
+            pane = self.g.rng.random() < .5
+            if pane:
                 self.quad(a + w * .3, b - w * .3, v + h * .6, v + h * .86, -dep + .06, "glass", rnd=rnd)
+                self.frame(a + w * .3 - .03, b - w * .3 + .03, v + h * .6 - .03, v + h * .86 + .03, -dep + .055, .035, .02, slot)
         if side:
             self.box(b, b + .07, v, t, -dep, -dep + .06, fr)
         if light:
@@ -736,7 +738,8 @@ class Facade:
             self.box(a + .06, b - .06, v + .02, v + .2, -dep + .04, -dep + .05, "metal_light", "d")   # blacha dolna
             if slot != "metal_dark":
                 self.box(u - .16, u + .16, v + 1.0, v + 1.07, -dep + .055, -dep + .066, "metal_light", "d")   # wrzutka na listy
-                self.box(u - .02, u + .02, v + 1.52, v + 1.56, -dep + .055, -dep + .07, "metal_light", "d")
+                if not pane:     # wizjer; w szybce by wisiał w powietrzu
+                    self.box(u - .02, u + .02, v + 1.52, v + 1.56, -dep + .055, -dep + .07, "metal_light", "d")
         for q in (.2, .5, .85):      # zawiasy
             self.box(a - .015, a + .02, v + h * q, v + h * q + .1, -dep + .04, -dep + .06, "metal_light", "d")
         if v < .4:       # wycieraczka, numer, dzwonek

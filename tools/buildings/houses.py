@@ -61,7 +61,8 @@ def chata(name, w, d, h=2.9, rise=2.6, slot="plaster", roof="tile", porch=False,
             for i in range(4):
                 g.beam(a[i], a[(i + 1) % 4], .1, "metal_dark")
     if g.rng.random() < .6:
-        g.dish((x - .1, h + .9, -z + .9), (.8, .5, -.6))
+        q = -z + .95        # maszt stoi na połaci, talerz patrzy znad okapu
+        g.dish((x - .45, h + rise * (z + q + .1) / z + .60, q), (.5, .5, -.8))
     return g
 
 
@@ -270,7 +271,7 @@ def rodzinny(name, w, d, slot="plaster", roof="tile", bay=False):
     n.pipe(-W / 2 + .15, .1, 5.5, neck=.4)
     n.pipe(W / 2 - .15, .1, 5.5, neck=.4)
     g.chimney(-x * .45, z * .3, 6.6, 8.6, .8)
-    g.dish((gx + .05, 4.9, -z + 1.2), (.6, .5, -.8))
+    g.dish((gx + .32, 4.9, -z + 1.2), (.7, .5, -.6), wall=V(gx, 4.7, -z + 1.3))
     s.e.meter(-2.2)
     return g
 
@@ -439,7 +440,8 @@ def blizniak(name, w, d):
         f.plinth()
         f.meter(-2.5)
     g.chimney(0, z * .25, 7.0, 8.9, 1.3, .5)
-    g.dish((-x + .3, 5.3, -z - .1), (-.4, .5, -.9))
+    q = -z + .95
+    g.dish((-x + .6, 5.6 + 2.3 * (z + q + .1) / z + .60, q), (-.3, .5, -.9))
     A.n.pipe(-A.n.w / 2 + .15, .1, 5.4, neck=.4)
     B.n.pipe(B.n.w / 2 - .15, .1, 5.4, neck=.4)
     return g
