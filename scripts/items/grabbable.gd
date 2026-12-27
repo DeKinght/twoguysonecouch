@@ -136,6 +136,12 @@ var haunted: bool = false
 var _carry_k: float = 1.0
 
 var _base_angular_damp: float
+const CALM_TIME: float = 2.0     ## tyle rzecz stoi w miejscu, zanim zaśnie [s]
+const CALM_MOVE: float = 0.03
+const CALM_TURN: float = 0.15
+var _calm_t: float = 0.0
+var _calm_at: Vector3
+var _calm_turn := Quaternion.IDENTITY
 var _max_value: float
 var _shown_value: float = -1.0
 var _material: StandardMaterial3D
@@ -268,6 +274,7 @@ func _physics_process(delta: float) -> void:
 			_track_throw(delta)
 		if not sleeping:
 			_watch_people()
+			_settle(delta)
 		var at: Transform3D = global_transform
 		net_ride = 0
 		if is_instance_valid(_cargo_van):
@@ -292,6 +299,20 @@ func _physics_process(delta: float) -> void:
 				_overlay.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 		else:
 			_pulse_highlight()
+
+
+## Leży i już się nigdzie nie wybiera: usypiamy ją sami. Lampa, hoker czy krzesło po przewróceniu opierały się na wąskim
+## obwodzie i silnik nigdy nie uznawał ich za spokojne - drżały i pełzły w kółko do końca zlecenia.
+func _settle(delta: float) -> void:
+	_calm_t += delta
+	var q: Quaternion = global_basis.get_rotation_quaternion()
+	if holder_count > 0 or _in_cargo or freeze or global_position.distance_squared_to(_calm_at) > CALM_MOVE * CALM_MOVE or q.angle_to(_calm_turn) > CALM_TURN:
+		_calm_t = 0.0
+		_calm_at = global_position
+		_calm_turn = q
+	elif _calm_t > CALM_TIME:
+		_calm_t = 0.0
+		sleeping = true
 
 
 ## Bus o podanym kluczu (_ride_key) albo null.
