@@ -132,6 +132,7 @@ var gear: GearState = null
 ## konkurencji (RivalVan.Slot): pozycję co klatkę daje carry_transform() - u każdego gracza z jego własnej
 ## kopii niosącego. Na hoście ciało jest wtedy zamrożone (kinematyczne).
 var carrier: Node3D = null
+var _carried: bool = false            ## ktoś ją niesie (także gdy niosący właśnie zniknął)
 var _carry_from: Transform3D
 ## Niesie go duch (Haunting): zamrożony i bez zderzeń, ale gracz może go złapać i odebrać.
 var haunted: bool = false
@@ -171,6 +172,7 @@ var _carry_layers: Vector2i = Vector2i(-1, -1)  ## warstwa/maska sprzed niesieni
 var _last_release_time: float = -10.0
 ## Drobiazg w szufladzie (Storage): jedzie z nią, a bierze się go dopiero z otwartej.
 var stowed: Storage = null
+var _put_away: bool = false           ## leży w szufladzie (także gdy mebel właśnie zniknął)
 ## Czyjaś kieszeń (peer), w której siedzi łup; 0 = nie w kieszeni. Ustawia LootTracker u wszystkich.
 var pocket_of: int = 0
 ## Tej rzeczy szuka paser.
@@ -254,15 +256,17 @@ func _physics_process(delta: float) -> void:
 			global_position = thief.global_position + Vector3.UP
 		net_position = global_position
 		return
-	if stowed != null:
+	# Flagi zamiast `!= null`: usunięty obiekt porównuje się już jak null, a rzecz zostałaby niewidzialna albo zawieszona w powietrzu.
+	if _put_away:
 		if is_instance_valid(stowed) and (multiplayer.is_server() or not touched):
 			_follow_drawer()
 			return
 		_leave_drawer()
-	if carrier != null:
+	if _carried:
 		if is_instance_valid(carrier):
 			_follow_carrier(delta)
 			return
+		_carried = false
 		carrier = null
 		_end_carry()
 	if multiplayer.is_server():
@@ -440,6 +444,7 @@ func _client_follow(t: float) -> void:
 func stow(storage: Storage, part: int, yaw: float, shift := Vector3.ZERO) -> void:
 	_stow_shift = shift
 	stowed = storage
+	_put_away = true
 	stow_part = part
 	_stow_yaw = yaw
 	add_to_group("stowed")
@@ -531,6 +536,7 @@ func set_pocket(peer: int) -> void:
 
 func _leave_drawer() -> void:
 	stowed = null
+	_put_away = false
 	remove_from_group("stowed")
 	visible = true
 	collision_layer = 4
@@ -544,6 +550,7 @@ func set_carrier(ped: Node3D) -> void:
 	if carrier != null and is_instance_valid(carrier):
 		carrier.end_carry()
 	carrier = ped
+	_carried = ped != null
 	if ped != null:
 		ped.begin_carry(size, mass)
 		_carry_from = global_transform
@@ -1260,6 +1267,7 @@ func _rpc_destroy(effect: bool = true) -> void:
 	var tools: GearWorld = GearWorld.of(get_tree())
 	if tools != null:
 		tools.server_save_wheels(self)
+	_empty_drawers(effect)
 	# Host: od razu chowamy i wyłączamy ciało, ale usuwamy je chwilę później,
 	# żeby polecenie zniszczenia zdążyło dojść do klientów przed zniknięciem węzła.
 	holders.clear()
@@ -1272,6 +1280,18 @@ func _rpc_destroy(effect: bool = true) -> void:
 	remove_from_group("grabbables")
 	_stop_syncing.call_deferred()  # po wysłaniu RPC (niewidoczny węzeł blokuje też RPC)
 	get_tree().create_timer(0.5).timeout.connect(queue_free)
+
+
+## Host: rozbity mebel wysypuje to, co miał w szufladach; zgnieciony albo wywieziony zabiera zawartość ze sobą.
+func _empty_drawers(spill: bool) -> void:
+	for node: Node in get_tree().get_nodes_in_group("stowed"):
+		var it := node as Grabbable
+		if it == null or not is_instance_valid(it.stowed) or it.stowed.body != self:
+			continue
+		if spill:
+			it.server_unstow()
+		else:
+			it._server_destroy(false)
 
 
 func _stop_syncing() -> void:

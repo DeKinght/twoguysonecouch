@@ -72,6 +72,7 @@ var _rest_timer: float = 0.0
 var _interior: Dictionary = {}     ## JobHouse -> obrys wnętrza (AABB w układzie domu)
 var _approach_node: int = -1
 var _item_from: Vector3
+var _item_name: String = ""        ## co niesie (rzecz może zniknąć mu z rąk)
 var _progress_d: float = INF
 var _progress_t: float = 0.0
 var _look_t: float = 0.0
@@ -519,6 +520,7 @@ func _tick_take(dt: float) -> void:
 		ped.has_goal = true
 	else:
 		_walk_off()
+	_item_name = item.item_name
 	_send("_rpc_carry", [ped.id, item.get_path(), item.item_name, RivalCatalog.display_name(_hired) if _hired != "" else ""])
 	_hired = ""  # nasłany zrobił swoje - kolejni to już zwykli złodzieje
 
@@ -533,8 +535,9 @@ func _walk_off() -> void:
 
 func _tick_carry(dt: float) -> void:
 	if not is_instance_valid(item) or item._destroyed:
-		_release_ped()
-		phase = NONE
+		# Rzecz zniknęła mu z rąk (gracz wyskoczył z przebrania kanapy): "!" i znacznik na kompasie też znikają, a on w nogi.
+		_send("_rpc_drop", [ped.id, NodePath(), _item_name])
+		_run_off()
 		return
 	if _van != null and ped.has_goal and Vector2(ped.global_position.x - ped.goal.x,
 			ped.global_position.z - ped.goal.z).length() < 0.4:
@@ -603,11 +606,16 @@ func _drop(flee: bool) -> void:
 		item.set_carrier(null)
 		item.linear_velocity = Vector3(v.x, 0.5, v.z)
 		_send("_rpc_drop", [ped.id, item.get_path(), item.item_name])
-	ped.speed_mult = 1.0
 	if not flee:
 		_release_ped()
 		phase = NONE
 		return
+	_run_off()
+
+
+## Rzuca wszystko i ucieka biegiem od najbliższego gracza.
+func _run_off() -> void:
+	ped.speed_mult = 1.0
 	ped._flee = true
 	ped._hurry_t = FLEE_TIME
 	if ped.is_standing() and ped.node_a >= 0 and ped.node_b >= 0:
