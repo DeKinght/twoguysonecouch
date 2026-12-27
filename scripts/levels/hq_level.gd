@@ -718,6 +718,8 @@ func _on_job_state(pc: JobComputer) -> void:
 		_front_door.locked_reason = DOOR_LOCKED_TEXT if pc.accepted_job == "" else ""
 	if pc.accepted_job == "":
 		if world != null:
+			if world.casino != null and world.casino.desk != null:
+				world.casino.desk.server_leave_city()      # żetony wracają na konto
 			_park_vehicles()
 			var gear: GearWorld = GearWorld.of(get_tree())
 			if gear != null and multiplayer.is_server():
@@ -757,6 +759,7 @@ func _on_job_state(pc: JobComputer) -> void:
 	world.name = "World"
 	world.job = job
 	world.free_roam = free
+	world.casino_open = not job.get("heist", false) and Company.is_open("rule:casino")
 	add_child(world)
 	world.generate(pc.world_seed)
 	if job.get("heist", false):

@@ -84,6 +84,14 @@ const FURNITURE_LOST: Array = ["Oho, kolejny grat do klatki.", "Klient się ucie
 const SCALE_PUT: Array = ["{mebel}. {kwota} zł i ani złotówki więcej.", "{mebel}, {kwota} zł. Ładny. Szkoda by było.", "Przyjmuję: {mebel}, {kwota} zł. Kwitka nie ma.", "O, {mebel}. Warte {kwota} zł, wzdychania gratis."]
 const SCALE_BACK: Array = ["Zabieracie? Mądrze.", "I cały! Rzadki widok.", "Do widzenia, {mebel}. Było miło."]
 const SCALE_LOST: Array = ["{mebel} pojechał do piwnicy.", "Uwaga, zapadnia! No, już po.", "Klientowi powiedzcie, że się zgubił w transporcie."]
+## Kasjerka: {kwota}, {czas}.
+const DESK_IN: Array = ["Proszę, żetony za {kwota} zł. Nie jeść.", "{kwota} zł w żetonach. Niech wam służą, chociaż chwilę.", "Reszty nie wydaję, bo i tak wróci."]
+const DESK_OUT: Array = ["{kwota} zł na konto firmy. No, no.", "Wypłacam {kwota} zł i udaję, że mi nie żal.", "{kwota} zł. Idźcie, póki dobrze idzie."]
+const DESK_SOON: Array = ["Została {czas}!", "Kochani, {czas} i zwijamy interes!"]
+const DESK_OVER: Array = ["Na dziś koniec! Żetony wracają na konto.", "Zamykamy! Kanapa też musi spać."]
+const DESK_BROKEN: Array = ["Sejf pusty... SZEFIE!", "Rozbili bank! Ja tu tylko sprzątam!"]
+const SCALE_DEAR: Array = ["{mebel} za {kwota} zł? Za drogie, bierzemy do {max} zł.", "Ładny grat, ale taki drogi? Do {max} zł, kochany.", "{mebel}? Sejf by tego nie udźwignął. Limit to {max} zł."]
+const BOUNCER: Array = ["Dalej wchodzą tylko poważne firmy. Wróćcie z rangą.", "Sznur wisi nie bez powodu.", "Widzicie sznur? Sznur widzi was."]
 ## Ustępuje miejsca przy automacie; ktoś stoi mu na drodze.
 const YIELD: Array = ["Siadaj, siadaj, rozgrzałem ci go.", "Twoja kolej, i tak mnie nie lubi.", "Proszę bardzo. Zostawiam z żalem i długiem."]
 const EXCUSE: Array = ["Przepraszam, przejście do szczęścia.", "Uwaga, idę z pełną kieszenią marzeń!", "Można? Dziękuję.", "Panie, nie stój pan na środku kasyna."]

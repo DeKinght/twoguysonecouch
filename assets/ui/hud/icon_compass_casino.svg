@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<circle cx="64" cy="67" r="57" fill="#2a1c22"/>
+<circle cx="64" cy="62" r="57" fill="#2a1c22"/>
+<circle cx="64" cy="62" r="51" fill="#d8344a"/>
+<g fill="#fff4dc"><rect x="54" y="11" width="20" height="17" rx="3"/><rect x="54" y="96" width="20" height="17" rx="3"/><rect x="13" y="52" width="17" height="20" rx="3"/><rect x="98" y="52" width="17" height="20" rx="3"/>
+<rect x="54" y="11" width="20" height="17" rx="3" transform="rotate(45 64 62)"/><rect x="54" y="11" width="20" height="17" rx="3" transform="rotate(135 64 62)"/><rect x="54" y="11" width="20" height="17" rx="3" transform="rotate(225 64 62)"/><rect x="54" y="11" width="20" height="17" rx="3" transform="rotate(315 64 62)"/></g>
+<circle cx="64" cy="62" r="33" fill="#2a1c22"/><circle cx="64" cy="62" r="29" fill="#ffcf4a"/>
+<g fill="#2a1c22"><path d="M42 58c0-5 7-6 9-1v-7c0-6 4-9 13-9s13 3 13 9v7c2-5 9-4 9 1v16c0 3-2 5-5 5v4h-6v-4H53v4h-6v-4c-3 0-5-2-5-5z"/></g>
+<g fill="#d8344a"><path d="M55 60v-9c0-4 3-5 9-5s9 1 9 5v9z"/><rect x="53" y="63" width="22" height="8" rx="2"/></g>
+</svg>

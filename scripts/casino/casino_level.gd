@@ -8,6 +8,7 @@ const SIZE: float = 60.0
 ## Meble na chodniku: [rodzaj z ItemCatalog, model].
 const STOCK: Array = [["m_fotel", "fotel_uszak"], ["m_szafka_nocna", "szafka_nocna"], ["m_lodowka", "lodowka_retro"], ["m_kanapa", "sofa_pastelowa"], ["m_mikrofalowka", "mikrofala_retro"], ["m_globus", "globus"]]
 
+static var city: bool = false     ## testy: kasa, zegar i rangi jak w mieście
 var house: CasinoHouse
 var games: Dictionary:
 	get: return house.games
@@ -22,6 +23,7 @@ func _ready() -> void:
 	_build_ground()
 	house = HOUSE.instantiate()
 	house.name = "Kasyno"
+	house.city = city
 	add_child(house)
 	_build_furniture()
 	super()
@@ -30,6 +32,8 @@ func _ready() -> void:
 
 
 func refill() -> void:
+	if city:
+		return
 	bank.server_open(LIMIT, LIMIT, CasinoCatalog.GAMES.keys().pick_random())
 
 

@@ -105,6 +105,10 @@ var _bad_energy: float = 0.0
 var _players: Array = []                 ## [odtwarzacz, docelowe dB, od, do]
 var _cheer_cd: float = 0.0
 var _lost: int = 0
+const AWAKE: float = 75.0                ## dalej od kasyna nic w nim nie żyje [m]
+var _beams: Array[Node3D] = []
+var _asleep: bool = false
+var _watch_t: float = 0.0
 var guests_play: bool = true             ## czy goście obstawiają (testy gier to wyłączają)
 var _said: Dictionary = {}               ## host: która kwestia była ostatnio
 var _script: Array = []                  ## host: zaplanowane kwestie rozmowy [za ile, kto, co]
@@ -160,10 +164,20 @@ func _ready() -> void:
 	house.bank.broken.connect(func() -> void: _all_cheer(9.0))
 	house.bank.item_done.connect(_on_item)
 	_evening()
+	if house.city:
+		_searchlights()
 
 
 func _process(delta: float) -> void:
 	_t += delta
+	for i in _beams.size():
+		_beams[i].rotation = Vector3(0.42 + 0.16 * sin(_t * 0.31 + i * 2.0), _t * (0.22 if i == 0 else -0.27) + i * 2.1, 0.0)
+	_watch_t -= delta
+	if _watch_t <= 0.0:
+		_watch_t = 0.4
+		_far_away()
+	if _asleep:
+		return
 	_cull()
 	_stroll(delta)
 	_chatter(delta)
@@ -343,6 +357,57 @@ func _flicker(delta: float) -> void:
 			_bad_energy = _bad_lamp.light_energy
 		var w: float = fposmod(_t, 13.0)
 		_bad_lamp.light_energy = _bad_energy * (0.25 if w < 1.1 and sin(w * 47.0) + sin(w * 29.0) < -0.2 else 1.0)
+
+
+## Dwa reflektory na dachu: widać je nad domami z drugiego końca miasta.
+func _searchlights() -> void:
+	var cone := CylinderMesh.new()
+	cone.top_radius = 3.4
+	cone.bottom_radius = 0.22
+	cone.height = 46.0
+	cone.radial_segments = 28
+	cone.rings = 1
+	cone.cap_top = false
+	cone.cap_bottom = false
+	for i in 2:
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/casino_beam.gdshader")
+		mat.set_shader_parameter("tint", Color("ffd79a") if i == 0 else Color("ff8fb4"))
+		var pivot := Node3D.new()
+		pivot.rotation_order = EULER_ORDER_YXZ
+		pivot.position = Vector3(-6.5 if i == 0 else 6.5, 7.6, -4.2)       # przed frontem, więc _sort_floors uznaje je za elewację
+		add_child(pivot)
+		var mi := MeshInstance3D.new()
+		mi.mesh = cone
+		mi.material_override = mat
+		mi.position.y = 23.0
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pivot.add_child(mi)
+		pivot.position.z = 1.2
+		_beams.append(pivot)
+
+
+## Nikogo w okolicy: goście i ozdoby śpią. U każdego liczy się jego kamera, a host czuwa, dopóki jest tam ktokolwiek z ekipy.
+func _far_away() -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	var near: bool = cam == null or cam.global_position.distance_to(house.global_position) < AWAKE
+	if multiplayer.is_server():
+		for id: int in Net.players:
+			var p := Net.players[id] as Node3D
+			near = near or (p != null and p.global_position.distance_to(house.global_position) < AWAKE)
+	if near != _asleep:
+		return
+	_asleep = not near
+	for g: CasinoGuest in guests:
+		g.process_mode = Node.PROCESS_MODE_DISABLED if _asleep else Node.PROCESS_MODE_INHERIT
+		g.visible = not _asleep and g.shown
+	for q: Array in _players:
+		(q[0] as AudioStreamPlayer3D).stream_paused = _asleep
+	if _asleep:
+		for f in 3:
+			_seen[f] = false
+			for n: Node3D in _floors[f]:
+				n.visible = false
 
 
 # --- Oszczędzanie karty -----------------------------------------------------------------------------------------------
@@ -677,6 +742,17 @@ func _chatter(delta: float) -> void:
 		_say(g, CasinoLines.WATCHING.pick_random())
 	else:
 		_say(g, (CasinoLines.PEOPLE[String(g.name)][2] as Array).pick_random())
+
+
+## Ktoś z ekipy próbuje przejść przez sznur.
+func ask_bouncer(_floor: int) -> void:
+	_bouncer.rpc_id(1)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _bouncer() -> void:
+	if multiplayer.is_server() and _by_name("Kasjerka").chat_rest < _t:
+		_say(_by_name("Kasjerka"), CasinoLines.BOUNCER.pick_random(), "normal", maxi(multiplayer.get_remote_sender_id(), 1))
 
 
 ## Host: kasjerka komentuje wagę (CasinoScale).

@@ -98,6 +98,10 @@ var city_targets: Dictionary = {}
 var destination_house: JobHouse
 ## Rozwód: drugi adres dostawy (jego rzeczy), zwykle null.
 var second_house: JobHouse
+## Kasyno „Złota Kanapa” (null = zamknięte albo nie ma gdzie stanąć). `casino_open` ustawia hq_level przed generate(), u wszystkich tak samo.
+var casino_open: bool = false
+var casino: CasinoHouse = null
+var cellars: Dictionary = {}      ## moduły bez własnego gruntu: pod spodem jest piwnica kasyna (CityTerrain je omija)
 var destination_position: Vector3 = Vector3.ZERO
 
 var _rng := RandomNumberGenerator.new()
@@ -211,6 +215,7 @@ func generate(world_seed: int) -> void:
 	_edge = CityEdge.new(self)
 	_edge.prepare()  # typy krawędzi + zamknięte wyloty ulic (przed budową dróg)
 	_pick_target()
+	_place_casino()
 	_plan_plots()
 	suburb.plan()
 
@@ -601,6 +606,53 @@ func _pick_target() -> void:
 	second_house.build_guides(job, pickup_house.items, JobBoard.SECOND)
 
 
+# --- Kasyno ------------------------------------------------------------------------------------------------------
+
+const CASINO_BACK: float = 1.03          ## o tyle kasyno cofa się w podwórko, żeby został przed nim chodnik (SHOP_WALK)
+
+
+## Śródmieście, dwa moduły przy ulicy i dwa puste za nimi, wszystkie na jednym poziomie. Osobny generator losowy, żeby kasyno nie przestawiało reszty losowań.
+func _place_casino() -> void:
+	if not casino_open:
+		return
+	var spots: Array[Vector2i] = []
+	for m: Vector2i in _city_spots(COMMERCIAL):
+		var o: Vector2i = _pair_of(m)
+		var f: Vector2i = DIRS[_face[m]]
+		if _type.get(m - f, EMPTY) == PARK and _type.get(o - f, EMPTY) == PARK \
+				and terrain.same_level(m, o) and terrain.same_level(m, m - f) and terrain.same_level(o, o - f):
+			spots.append(m)
+	if spots.is_empty():
+		push_warning("WorldGenerator: nie ma gdzie postawić kasyna")
+		return
+	var luck := RandomNumberGenerator.new()
+	luck.seed = hash([seed_value, "kasyno"])
+	var m: Vector2i = spots[luck.randi_range(0, spots.size() - 1)]
+	var o: Vector2i = _pair_of(m)
+	var d: int = _face[m]
+	var dir := Vector3(DIRS[d].x, 0, DIRS[d].y)
+	for q: Vector2i in [m, o, m - DIRS[d], o - DIRS[d]]:
+		_type[q] = TARGET
+		cellars[q] = true
+	casino = (load("res://scenes/casino/kasyno.tscn") as PackedScene).instantiate()
+	casino.name = "Kasyno"
+	casino.city = true
+	casino.position = (_center(m) + _center(o)) * 0.5 - dir * CASINO_BACK
+	casino.position.y = ground_y(casino.position)
+	casino.rotation.y = atan2(-dir.x, -dir.z)
+	add_child(casino)
+	# Kasyno ma własny kawałek gruntu (18 x 9 m) z otworem na piwnicę; reszta działki to chodnik przed nim i podwórko z tyłu.
+	for z: Vector2 in [Vector2(-M * 0.5 - CASINO_BACK, -M * 0.5), Vector2(M * 0.5, M * 1.5 - CASINO_BACK)]:
+		_casino_yard(z.x, z.y)
+
+
+func _casino_yard(z0: float, z1: float) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = PAVING[COMMERCIAL]
+	mat.roughness = 0.95
+	_local_box(casino, Vector3(0, -0.5 + 0.006, (z0 + z1) * 0.5), Vector3(M * 2.0, 1.0, z1 - z0), mat, true)
+
+
 ## Losuje i zajmuje działkę na dom ze zlecenia. Zwraca [moduły, kierunek frontu, środek domu] albo [].
 ## `from` - dom klienta: cel ma być od niego daleko.
 func _pick_site(district: int, from: Vector3 = Vector3.INF) -> Array:
@@ -796,6 +848,9 @@ func _build_blocks() -> void:
 	keys.sort()
 	for m: Vector2i in keys:
 		if used.has(m):
+			continue
+		if cellars.has(m):       # kasyno: grunt i chodnik ma swój
+			used[m] = true
 			continue
 		if city_targets.has(m):  # dom ze zlecenia w pierzei: sama nawierzchnia
 			for tm: Vector2i in [m, city_targets[m]]:

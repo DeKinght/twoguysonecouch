@@ -21,9 +21,9 @@ const WIDTH_FRACTION: float = 1.0 / 3.0
 const MIN_WIDTH: float = 320.0
 const MAX_WIDTH: float = 760.0
 ## Bliżej niż tyle metrów (w poziomie) kierunek nic nie mówi - ikonka znika.
-const HIDE_NEAR: Dictionary = {"hq": 0.0, "pickup": 7.0, "delivery": 7.0, "delivery2": 7.0, "van": 3.0, "thief": 0.0, "rival": 9.0, "call": 4.0}
+const HIDE_NEAR: Dictionary = {"hq": 0.0, "pickup": 7.0, "delivery": 7.0, "delivery2": 7.0, "van": 3.0, "thief": 0.0, "rival": 9.0, "call": 4.0, "casino": 12.0}
 ## Kolejność rysowania (później = na wierzchu, gdy ikonki na siebie wchodzą).
-const KINDS: Array[String] = ["hq", "pickup", "delivery", "delivery2", "van", "rival", "thief", "call"]
+const KINDS: Array[String] = ["casino", "hq", "pickup", "delivery", "delivery2", "van", "rival", "thief", "call"]
 const COLORS: Dictionary = {
 	"hq": Color("f2a541"),        # karton / firma
 	"pickup": Color("5fa8ff"),    # dom klienta
@@ -32,6 +32,7 @@ const COLORS: Dictionary = {
 	"van": Color("ffd23f"),       # bus
 	"thief": Color("e8352b"),     # złodziej z łupem (PedThief)
 	"rival": Color("e8352b"),     # bus konkurencji (RivalCrew)
+	"casino": Color("d8344a"),    # Złota Kanapa, gdy ekipa już ją znalazła (CasinoDesk.found)
 	"call": Color("ff7ac8"),      # cel telefonu (JobCalls)
 }
 
@@ -113,6 +114,8 @@ func _find_targets() -> Dictionary:
 			out["hq"] = lvl.to_global(Vector3(c.x, 0.0, c.y))
 	var world := level.get("world") as WorldGenerator if "world" in level else null
 	if world != null and is_instance_valid(world):
+		if world.casino != null and world.casino.desk != null and world.casino.desk.found and HeistSession.live == null:
+			out["casino"] = world.casino.global_position
 		if world.pickup_house != null:
 			out["pickup"] = world.pickup_house.global_position
 		elif world.target_position != Vector3.ZERO:

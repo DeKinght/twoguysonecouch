@@ -8,7 +8,6 @@ extends Area3D
 const PLATE := Vector2(1.70, 1.30)
 const SETTLE: float = 0.7                ## tyle ma spokojnie postać, zanim kasa go przyjmie [s]
 const LEAST: int = 10                    ## tańszych rzeczy kasa nie bierze [zł]
-const FULL: float = 2500.0               ## tyle zł to koniec tarczy
 const DIAL := Vector3(0, 2.02, -0.86)    ## tarcza na ścianie, w układzie wagi
 const FALL: float = 1.3
 
@@ -16,6 +15,8 @@ var bank: CasinoBank
 var decor: CasinoDecor
 var on: Grabbable                        ## host: rzecz zastawiona u kasjerki
 var _still: float = 0.0
+var _dear: Grabbable                     ## host: ten jest za drogi, kasjerka już to powiedziała
+var _no: float = 0.0                     ## tyle jeszcze świeci „ZA DROGI” [s]
 var _next: float = 0.0
 var _seen: Grabbable                     ## co właśnie stoi (host)
 var _flaps: Array[Node3D] = []
@@ -103,12 +104,21 @@ func _physics_process(delta: float) -> void:
 		_watch()
 		return
 	var best: Grabbable = _candidate()
+	if best == null:
+		_dear = null
 	if best == null or best != _seen:
 		_seen = best
 		_still = 0.0
 		return
 	_still += step
 	if _still >= SETTLE and bank.item.is_empty():
+		if roundi(best.value) > bank.item_max():
+			if _dear != best:
+				_dear = best
+				_refuse.rpc()
+				if decor != null:
+					decor.cashier(CasinoLines.SCALE_DEAR, {"mebel": best.item_name, "kwota": CasinoCatalog.money(roundi(best.value)), "max": CasinoCatalog.money(bank.item_max())}, best.last_holder_id)
+			return
 		_take(best)
 
 
@@ -205,7 +215,20 @@ func _fall(model: String, at: Transform3D, k: float) -> void:
 	_drop_from = _drop.transform
 
 
+## Za drogi: tarcza dobija do końca i mówi, ile najwyżej.
+@rpc("authority", "call_local", "reliable")
+func _refuse() -> void:
+	_no = 6.0
+	GearFx.sound(get_tree(), CasinoDecor.SOUNDS % "przegrana", global_position + Vector3.UP, -8.0, 1.0, 14.0)
+	_refresh()
+
+
 func _refresh() -> void:
+	if _no > 0.0 and bank.item.is_empty():
+		_name.text = "ZA DROGI"
+		_sum.text = "do %s zł" % CasinoCatalog.money(bank.item_max())
+		_name.pixel_size = 0.0018
+		return
 	var it: Dictionary = bank.item
 	_name.text = "POSTAW MEBEL" if it.is_empty() else String(it["name"]).to_upper()
 	_sum.text = "i graj nim" if it.is_empty() else ("W GRZE" if int(it["peer"]) != 0 else "%s zł" % CasinoCatalog.money(int(it["value"])))
@@ -213,7 +236,11 @@ func _refresh() -> void:
 
 
 func _process(delta: float) -> void:
-	var want: float = clampf(float(bank.item.get("value", 0)) / FULL, 0.0, 1.0)
+	if _no > 0.0:
+		_no -= delta
+		if _no <= 0.0:
+			_refresh()
+	var want: float = clampf(float(bank.item.get("value", 0)) / maxf(bank.item_max(), 1.0), 0.0, 1.0) if _no <= 0.0 or not bank.item.is_empty() else 1.0
 	_shown = lerpf(_shown, want, 1.0 - exp(-5.0 * delta))
 	var shake: float = 0.02 * sin(Time.get_ticks_msec() * 0.031) if absf(_shown - want) > 0.01 else 0.0
 	_needle.rotation.z = deg_to_rad(130.0 - 260.0 * (_shown + shake))

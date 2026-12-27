@@ -35,6 +35,11 @@ const PLACES: Dictionary = {
 
 var games: Dictionary = {}      ## nazwa węzła małymi literami -> gra
 var bank: CasinoBank
+var decor: CasinoDecor
+var city: bool = false           ## stoi w mieście: ma kasę, zegar i rangi pięter (na mapie testowej wszystko otwarte)
+var desk: CasinoDesk
+const INSIDE := AABB(Vector3(-8.7, -3.6, -4.3), Vector3(17.4, 10.9, 8.6))
+const FLOOR_KEYS: Array[String] = ["rule:casino", "rule:casino_basement", "rule:casino_salon"]      ## kolejność jak CasinoCatalog.FLOORS
 var scale_: CasinoScale          ## waga na meble przy kasie
 const SCALE_AT := Vector3(2.16, 0.15, -2.72)
 
@@ -54,7 +59,7 @@ func _ready() -> void:
 		g.rotation_degrees.y = p[4]
 		add_child(g)
 		games[key] = g
-	var decor := CasinoDecor.new()
+	decor = CasinoDecor.new()
 	decor.name = "Wystroj"
 	scale_ = CasinoScale.new()
 	scale_.name = "Waga"
@@ -63,4 +68,52 @@ func _ready() -> void:
 	scale_.position = SCALE_AT
 	add_child(scale_)
 	add_child(decor)
+	if city:
+		desk = CasinoDesk.new()
+		desk.name = "Kasa"
+		desk.house = self
+		desk.bank = bank
+		add_child(desk)
+		_rope(1, Vector3(7.92, 0.15, 3.12))
+		_rope(2, Vector3(7.92, 0.15, -2.62))
+		RenderTuning.limit_range(self, _inside)
 	RenderTuning.mark_interior(self, _inside)
+
+
+func floor_open(n: int) -> bool:
+	return not city or n == 0 or Company.is_open(FLOOR_KEYS[n])
+
+
+## Sznur w poprzek schodów, dopóki firma nie ma rangi. Goście przechodzą, ekipa nie.
+func _rope(n: int, at: Vector3) -> void:
+	if floor_open(n):
+		return
+	var w := CasinoWindow.new()
+	w.name = "Sznur%d" % n
+	w.text = func() -> String: return "%s: tylko dla firm od rangi %d" % [CasinoCatalog.FLOORS[n][0], ProgressCatalog.rank_for(FLOOR_KEYS[n])]
+	w.act = func() -> void: decor.ask_bouncer(n)
+	w.collision_layer = 1 | Door.INTERACT_LAYER
+	w.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.5, 2.6, 0.12)
+	cs.shape = box
+	cs.position.y = 1.3
+	w.add_child(cs)
+	add_child(w)
+	w.position = at
+	for part: Array in [["rek_kas_sznur", -0.65], ["rek_kas_slupek", 0.65]]:
+		var m: Node3D = (load(CasinoDecor.MODELS % part[0]) as PackedScene).instantiate()
+		w.add_child(m)
+		m.position.x = part[1]
+	for back: float in [0.0, PI]:
+		var l := Label3D.new()
+		l.text = "OD RANGI %d" % ProgressCatalog.rank_for(FLOOR_KEYS[n])
+		l.font_size = 64
+		l.pixel_size = 0.002
+		l.modulate = Color("ffcf5a")
+		l.outline_modulate = Color("3a1a14")
+		l.outline_size = 18
+		w.add_child(l)
+		l.rotation.y = back
+		l.position = Vector3(0, 0.98, 0.05 if back == 0.0 else -0.05)

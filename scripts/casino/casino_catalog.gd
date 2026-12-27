@@ -33,6 +33,7 @@ const FLOORS: Array = [["Parter", 2], ["Piwnica", 4], ["Salon kart", 6]]
 
 const LIMIT_PART: float = 0.05         ## dzienny limit wejścia: część najbliższej raty
 const LIMIT_AFTER: int = 2500          ## po spłacie kredytu [zł]
+const ITEM_MOST: int = 2          ## mebel na wadze może być wart najwyżej tyle limitów
 const VAULT: int = 20                  ## sejf kasyna = tyle limitów
 const STAKES: Array[float] = [0.02, 0.05, 0.10]   ## stawki jako część limitu
 const ALL_IN: int = 3                  ## poziom stawki „WSZYSTKO”: cała pula, raz dziennie

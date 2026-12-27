@@ -14,6 +14,7 @@ const PICTURES: Dictionary = {
 	"rule:vip": "res://assets/ui/telefon/gwiazda.svg", "rule:tender": "res://assets/ui/ranking/logo_szybki_karton.svg",
 	"bank:deposit": "res://assets/ui/bank/lokata.png", "app:darkweb": "glyph:onion", "rule:crew": "res://assets/ui/ranking/auto_tragarze24.webp",
 	"rule:sabotage": "res://assets/ui/ranking/auto_dzwigacze.webp", "rule:shelf": "res://assets/ui/zlecenia/rzeczy/puchar.webp",
+	"rule:casino": "res://assets/ui/hud/icon_compass_casino.svg", "rule:casino_basement": "res://assets/ui/hud/icon_compass_casino.svg", "rule:casino_salon": "res://assets/ui/hud/icon_compass_casino.svg",
 	"rule:stamps": "res://assets/ui/ranking/logo_my.svg",
 }
 

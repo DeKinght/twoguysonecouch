@@ -26,6 +26,7 @@ var is_broken: bool = false
 ## Mebel klienta na wadze: {name, model, value, peer, game}; peer = 0, dopóki nikt nim nie gra. Wartość = ile klient potrąci za jego brak.
 ## Wygrana: mebel zostaje, a do puli wpada zysk. Przegrana (mnożnik poniżej 1): mebel przepada.
 var item: Dictionary = {}
+var closed: bool = false               ## na dziś koniec: nowych stawek nie ma
 var day: int = 0                       ## które to otwarcie: gry zręcznościowe zaczynają wtedy znowu powoli
 
 
@@ -57,10 +58,35 @@ func server_open(chips: int, p_limit: int, p_evening: String = "") -> void:
 	evening = p_evening
 	all_in_used = false
 	is_broken = false
+	closed = false
 	day += 1
 	totals = {}
 	best = {}
 	_send(0, 0, "")
+
+
+## Host: dokupione żetony.
+func server_add(chips: int) -> void:
+	pool += chips
+	_send(0, 0, "")
+
+
+## Host: wypłata całej puli; zwraca kwotę.
+func server_cash_out() -> int:
+	var out: int = pool
+	pool = 0
+	_send(0, 0, "")
+	return out
+
+
+func server_close(yes: bool = true) -> void:
+	closed = yes
+	_send(0, 0, "")
+
+
+## Najdroższy mebel, jaki kasa weźmie na wagę.
+func item_max() -> int:
+	return limit * CasinoCatalog.ITEM_MOST
 
 
 func vault() -> int:
@@ -76,12 +102,14 @@ func stake(level: int) -> int:
 
 ## "" = można tyle postawić, inaczej powód.
 func blocker(level: int) -> String:
+	if closed:
+		return "Na dziś koniec. Wróćcie jutro"
 	if level == CasinoCatalog.ITEM:
 		return "Nie macie mebla na wadze" if item.is_empty() else ("Mebel jest już w grze" if item["peer"] != 0 else "")
 	if level == CasinoCatalog.ALL_IN and all_in_used:
 		return "WSZYSTKO było już dziś"
 	if pool <= 0:
-		return "Pula jest pusta"
+		return "Najpierw żetony z kasy"
 	return "W puli jest tylko %s zł" % CasinoCatalog.money(pool) if stake(level) > pool else ""
 
 
@@ -101,7 +129,7 @@ func server_take(peer: int, level: int, game: String) -> int:
 
 ## Host: ekipa kładzie mebel na wadze (jeden naraz) albo zabiera go, póki nikt nim nie gra.
 func server_put_item(name_: String, model: String, value: int) -> bool:
-	if not item.is_empty() or value <= 0:
+	if not item.is_empty() or value <= 0 or value > item_max():
 		return false
 	item = {"name": name_, "model": model, "value": value, "peer": 0, "game": ""}
 	_send(0, 0, "")
@@ -196,9 +224,12 @@ func server_pay_many(peer: int, chips: Array, game: String) -> int:
 	pool += won - held
 	if won - bet > int(best.get("amount", 0)):
 		best = {"peer": peer, "amount": won - bet, "game": game}
-	_send(peer, won - held, game)
-	if pool >= vault() and vault() > 0 and not is_broken:
+	var burst: bool = pool >= vault() and vault() > 0 and not is_broken
+	if burst:
 		is_broken = true
+		pool = vault()                  # więcej w sejfie nie ma
+	_send(peer, won - held, game)
+	if burst:
 		_tell(&"_rpc_broken", [])
 	return won
 
@@ -209,7 +240,7 @@ func _book(peer: int, bet: int, won: int) -> void:
 
 
 func _state() -> Dictionary:
-	return {"pool": pool, "limit": limit, "all_in": all_in_used, "evening": evening, "totals": totals, "best": best, "broken": is_broken, "day": day, "item": item}
+	return {"pool": pool, "limit": limit, "all_in": all_in_used, "evening": evening, "totals": totals, "best": best, "broken": is_broken, "day": day, "item": item, "closed": closed}
 
 
 func _send(peer: int, amount: int, game: String) -> void:
@@ -240,6 +271,7 @@ func _rpc_state(s: Dictionary) -> void:
 	best = s["best"]
 	is_broken = s["broken"]
 	day = s["day"]
+	closed = s["closed"]
 	item = (s["item"] as Dictionary).duplicate()
 	changed.emit()
 
