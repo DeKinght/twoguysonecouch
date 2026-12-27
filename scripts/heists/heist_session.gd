@@ -558,8 +558,8 @@ func bust() -> void:
 	_busted = true
 	alert_all("WSZYSCY W KAJDANKACH! Noc na komisariacie.", "CartoonRed")
 	await get_tree().create_timer(3.0).timeout
-	var pc := get_tree().get_first_node_in_group("job_computer") as JobComputer
-	if is_inside_tree() and pc != null:
+	var pc := get_tree().get_first_node_in_group("job_computer") as JobComputer if is_inside_tree() else null
+	if pc != null:
 		pc.server_heist_over(true)
 
 
