@@ -55,7 +55,7 @@ def apply(g, m, C):
         t = math.radians(a); g.solid(-3.65 - 1.2 * math.cos(t), -3.65 + 1.2 * math.cos(t), .50 - 1.2 * math.sin(t), .50 + 1.2 * math.sin(t), Y0 + 1.1, Y0, "Podest")
     for s in (-1, 1):                                            # aleja ze sznurów od drzwi
         put("sznur", s * 1.42, Y0, Z0 + .55, -90); put("slupek", s * 1.42, Y0, Z0 + 1.85); g.solid(s * 1.42 - .05, s * 1.42 + .05, Z0 + .50, Z0 + 1.92, Y0 + .92, Y0, "Sznur")
-    put("tablica_wieczoru", 2.12, Y0, Z0 + 1.95, 215, 1.0, (.6, .5, 1.6)); put("tablica_jackpot", 4.15, Y0 + 2.12, Z1, 180)
+    put("tablica_wieczoru", -2.02, Y0, Z0 + 2.02, 155, 1.0, (.6, .5, 1.6)); put("tablica_jackpot", 4.15, Y0 + 2.12, Z1, 180)
     put("neon_karty", -1.62, Y0 + 2.42, Z1, 180, .82); put("neon_siodemki", 1.62, Y0 + 2.42, Z1, 180, .80); put("neon_kanapa", X0, Y0 + 2.35, -1.30, 90, .95); put("neon_strzalka", 6.62, Y0 + 2.25, Z1, 180, 1.0)
     for x, n in ((-4.96, "portret_kaczka"), (-2.86, "portret_krol")):
         put(n, x, Y0 + 1.92, Z1, 180, .80)
@@ -104,12 +104,20 @@ def apply(g, m, C):
     put("kinkiet", X1, Y1 + 2.0, 1.45, -90)
 
     # --- piwnica ---
-    paper("z", ZB, 1, 5.55, YB + .62, 3.30, 1.65, "graffiti", 0, .012)
+    paper("z", ZB, 1, 5.55, YB + .62, 3.30, 1.65, "graffiti", 0, .030)
     put("neon_kosci", 1.32, YB + 2.35, Z1, 180, .95); put("neon_podkowa", 4.02, YB + 2.25, Z1, 180, 1.0); put("neon_plomien", .92, YB + 2.22, ZB, 0, 1.0)
-    put("tablica_kredowa", -.42, YB + 1.62, ZB, 0); paper("z", ZB, 1, -3.55, YB + 1.75, .30, .45, "szczesciarz", .05, .03)
+    put("tablica_kredowa", -.92, YB + 1.62, ZB + .03, 0); put("szafa_grajaca", .16, YB, ZB + .36, 0, 1.0, (.8, .6, 1.4)); paper("z", ZB, 1, -3.55, YB + 1.75, .30, .45, "szczesciarz", .05, .03)
     put("piec", 7.98, YB, 3.62, 200, 1.0, (.7, .7, 2.0)); put("skrzynki", 7.95, YB, ZB + .30, 185, 1.0, (.9, .4, .5)); put("skrzynki", -3.30, YB, ZB + .34, 10, .95, (.9, .4, .5)); put("materac", 3.95, YB, ZB + .55, 15, .95, (.9, .7, .5))
     put("klatka_fantow", -3.32, YB, Z1 - .60, 180, .96); g.solid(-4.47, -2.17, Z1 - 1.18, Z1, YB + 2.0, YB, "Klatka")
     put("automat", 6.66, YB, Z1 - .42, 180, 1.0, (.85, .75, 1.9)); put("beczka_piwa", 6.75, YB, -3.88, 30, 1.0, (.42, .42, .8))
+    for x, z, a, slot in ((.55, -.55, 12, "@dywan_kasyno"), (4.35, .15, -9, "@dywan_salon")):       # wytarte dywany z góry
+        t = math.radians(a); u, v = V(math.cos(t), 0, math.sin(t)) * 1.25, V(-math.sin(t), 0, math.cos(t)) * .95; o = V(x, YB + .012, z)
+        g.poly([o - u - v, o + u - v, o + u + v, o - u + v], slot, V(0, 1, 0)); rim = [o - u - v, o + u - v, o + u + v, o - u + v, o - u - v]
+        for a_, b_ in zip(rim, rim[1:]):
+            F.sweep(g, [a_, b_], .012, "@sznur", 8)
+        for s in (-1, 1):                                        # frędzle na krótszych bokach
+            for i in range(24):
+                q = o + u * s + v * (-.96 + i * .0835); F.sweep(g, [q, q + u * s * .055 + V(0, -.006, 0)], .006, "@sznur", 5)
     for x, z, a in ((.55, -.55, 0), (4.35, .15, 50)):
         put("beczka", x, YB, z, a, 1.0, (.56, .56, .85))
         for e in (0, 1, 2):

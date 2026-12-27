@@ -637,7 +637,7 @@ def save_mats():
           "neon_zolty": "albedo_color = Color(1, 0.90, 0.55, 1)\nemission_enabled = true\nemission = Color(1, 0.62, 0.08, 1)\nemission_energy_multiplier = 1.2\n",
           "lod": "transparency = 1\nalbedo_color = Color(0.66, 0.88, 0.97, 0.45)\nroughness = 0.06\nmetallic_specular = 0.9\n",
           "piwo": "transparency = 1\ncull_mode = 2\nalbedo_color = Color(0.86, 0.58, 0.16, 0.42)\nroughness = 0.03\nmetallic_specular = 0.9\n",
-          "kaluza": "transparency = 1\nalbedo_color = Color(0.13, 0.12, 0.14, 0.62)\nroughness = 0.02\nmetallic_specular = 0.9\n",
+          "kaluza": "transparency = 1\nalbedo_color = Color(0.30, 0.36, 0.40, 0.40)\nroughness = 0.02\nmetallic_specular = 0.9\n",
           "swiatlo": "albedo_color = Color(1, 0.97, 0.90, 1)\nemission_enabled = true\nemission = Color(1, 0.90, 0.74, 1)\nemission_energy_multiplier = 1.8\n",
           "klosz": "albedo_color = Color(1, 0.93, 0.80, 1)\nemission_enabled = true\nemission = Color(1, 0.82, 0.58, 1)\nemission_energy_multiplier = 1.8\n",
           "abazur": "cull_mode = 2\nalbedo_color = Color(0.90, 0.80, 0.64, 1)\nroughness = 0.9\nemission_enabled = true\nemission = Color(0.85, 0.55, 0.28, 1)\nemission_energy_multiplier = 0.35\n",

@@ -36,7 +36,7 @@ const WATCH: Array = ["Idle_3", "Listening_Gesture", "Agree_Gesture", "Idle_3"]
 ## [nazwa, miejsce, obrót °, kto (Pedestrian.VARIANTS), gesty, siedzi?]
 const PEOPLE: Array = [
 	["Ochroniarz", Vector3(-1.62, 0.0, -4.32), 0.0, 1, ["Idle_3", "Idle_3", "Listening_Gesture"], false],
-	["Kasjerka", Vector3(4.18, Y0 + 0.24, -2.98), 144.0, 5, ["Idle_3", "Talk_with_Hands_Open", "Agree_Gesture"], false],
+	["Kasjerka", Vector3(4.18, Y0 + 0.36, -2.98), 144.0, 5, ["Idle_3", "Talk_with_Hands_Open", "Agree_Gesture"], false],
 	["Barman", Vector3(4.55, Y1 + 0.16, -2.86), 180.0, 9, ["Idle_3", "Agree_Gesture", "Talk_with_Hands_Open"], false],
 	["Przy barze A", Vector3(4.15, Y1 + 0.80, -1.48), 8.0, 3, ["Talk_with_Hands_Open", "Listening_Gesture"], true], ["Przy barze B", Vector3(5.05, Y1 + 0.80, -1.48), -12.0, 6, ["Listening_Gesture", "Talk_with_Right_Hand_Open"], true],
 	["Przy stoliku A", Vector3(-2.83, Y1 + 0.52, 0.75), 90.0, 4, CHAT, true], ["Przy stoliku B", Vector3(-4.27, Y1 + 0.52, 0.75), -90.0, 2, CHAT, true],
@@ -57,7 +57,7 @@ const SPOTS: Array = [
 	[Vector3(-5.35, Y1, 1.90), Vector3(-8.0, Y1, 0.3)], [Vector3(1.35, Y1, -0.42), Vector3(0.3, Y1, -3.0)], [Vector3(-1.30, Y1, -0.42), Vector3(-0.3, Y1, -3.0)], [Vector3(1.40, Y1, 2.45), Vector3(-0.6, Y1, 2.6)], [Vector3(5.35, Y1, 2.45), Vector3(3.6, Y1, 2.6)],
 	[Vector3(2.75, Y1, -1.05), Vector3(4.2, Y1, -2.9)], [Vector3(-2.45, Y1, 2.90), Vector3(-3.7, Y1, 3.9)], [Vector3(-2.75, Y1, -1.05), Vector3(-4.6, Y1, -2.4)],
 	[Vector3(1.05, YB, 2.35), Vector3(-0.7, YB, 3.0)], [Vector3(-4.05, YB, -1.00), Vector3(-6.6, YB, -1.2)], [Vector3(-3.30, YB, 1.95), Vector3(-3.3, YB, 3.6)], [Vector3(3.95, YB, 2.55), Vector3(2.7, YB, 3.9)], [Vector3(0.75, YB, -2.55), Vector3(2.4, YB, -3.1)],
-	[Vector3(-0.70, YB, -2.90), Vector3(-0.4, YB, -4.2)], [Vector3(5.40, YB, -2.75), Vector3(5.5, YB, -4.2)],
+	[Vector3(-0.55, YB, -2.75), Vector3(-0.9, YB, -4.2)], [Vector3(5.40, YB, -2.75), Vector3(5.5, YB, -4.2)],
 ]
 const STAIRS_CHANCE: float = 0.25        ## tak często spacerowicz wybiera inne piętro
 const NAV: String = "res://scenes/casino/kasyno_nav.res"      ## siatka chodzenia: tools/preview/casino_nav_bake.gd (po każdej zmianie wystroju)

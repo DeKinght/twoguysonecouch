@@ -116,7 +116,7 @@ nie udało się potwierdzić, więc nasze wersje są wymyślone od zera.
 
 ## Kolejność budowy
 1. **Gry** (gotowe): 17 gier, wspólna pula, stawki, WSZYSTKO raz dziennie, gra wieczoru, test szans i test na dwóch graczy.
-2. **Budynek** zaprojektowany pod gry (tabela niżej, obrazki w `referencje_kasyna`): parter, piwnica, salon.
+2. **Budynek** zaprojektowany pod gry (tabela niżej, obrazki w `referencje_kasyna`): parter, piwnica, salon. ✔ bryła, gry, wystrój i goście
 3. **Wejście z miasta**: działka na mapie, kasjerka, zegar 6 minut, dzienny limit z konta firmy, rangi pięter.
 4. **Emocje**: odciąganie kumpla, wyzwania, rozbity bank, stawianie mebla, szwindle sprzętem, goście i ochroniarz, podsumowanie.
 
@@ -156,7 +156,7 @@ salon 3,2 m. Schody w górę i w dół leżą jedne nad drugimi przy lewej ścia
 | Parter | kasa w mosiężnej klatce, Złota Kanapa na podeście za sznurami, żyrandole, girlandy, neony, kinkiety, palmy, portrety założycieli, tablica z grą wieczoru, tablica jackpota | kanapa się obraca, licznik jackpota rośnie, goście kibicują i reagują na wygrane, kasjerka |
 | Salon kart | bar z barmanem i butelkami, fortepian z pianistą, zielone lampy nad stołami, zasłony, wielki obraz kanapy, stoliki, palmy, wieszak | pianista gra, barman poleruje szklankę, goście przy barze |
 | Piwnica | rury i kanały pod sufitem, lampiony i girlandy, neony, graffiti, piec, skrzynki, kałuże, tablica kredowa, klatka z przegranymi meblami | żarówka mruga, z rury kapie, w piecu się żarzy, szczur biega pod ścianą, przegrany mebel ląduje w klatce |
-| Wszędzie | | muzyka i gwar innego rodzaju na każdym piętrze |
+| Wszędzie | | muzyka i gwar innego rodzaju na każdym piętrze; 12 gości chodzi między miejscami z `CasinoDecor.SPOTS`, także po schodach, i omija graczy |
 
 ## Gdzie co będzie w kodzie
 | Miejsce | Co robi |
@@ -176,6 +176,7 @@ salon 3,2 m. Schody w górę i w dół leżą jedne nad drugimi przy lewej ścia
 
 **Testy:** `casino_check` (`-- szanse`, `-- gry [budynek] [nazwa ...]`), `casino_net_check -- host|join <port> [budynek]` (dwa procesy), `casino_walk_check [-- parter|piwnica|salon]` (gracz dochodzi pieszo do każdego
 miejsca, puścić po każdej zmianie wystroju), `casino_view -- <katalog> [budynek] <gra>[:chwile]` (zdjęcia gier), `casino_tour -- <katalog> [widok ...]` (zdjęcia budynku i koszt rysowania).
+Po przestawieniu czegokolwiek w środku: `casino_walk_check -- siatka` (nowa siatka chodzenia gości), potem `casino_guest_check` (trzy minuty ich spaceru).
 
 Do zrobienia przy wejściu z miasta: dziura w gruncie pod piwnicę (`city_terrain.gd`: siatka i kolizja dwóch modułów), działka w `world_generator.gd` (`_pick_site` po domach ze zlecenia, z osobnym generatorem losowym), dzienny limit
 i czas w `company.gd` (odnawia je `server_sleep`), klucze `rule:casino*` w `progress_catalog.gd`, ikonka na kompasie i reklama w radiu.
