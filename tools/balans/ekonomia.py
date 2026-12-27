@@ -1,7 +1,7 @@
 """Symulacja pieniędzy firmy do spłaty kredytu: ile zostaje na zakupy i kto bankrutuje przy danych ratach.
 
     godot --headless --path . res://tools/preview/economy_dump.tscn -- oferty.json 7000 60 1 2 3 4 5 6 7 8 9 10     (kilka minut; można rozdzielić rangi na kilka plików)
-    python3 tools/balans/ekonomia.py oferty.json [oferty2.json ...] [--raty 10000,15000,20000,25000,30000] [--kariery 3000]
+    python3 tools/balans/ekonomia.py oferty.json [oferty2.json ...] [--raty 10000,15000,19000,23000,27000] [--dni 3] [--kariery 3000]
 Założenia (do sprawdzenia w grze): ekipa dostaje średnio `czesc` pełnej stawki (zakłady, numery i fuchy mogą dać ponad 1), każde zlecenie +-18%, trudne i VIP wychodzą gorzej (HARDER).
 Najlepiej płatne bierze w 40% przypadków, poza tym co popadnie. Zakupy (ZAPAS): na dzień przed ratą ekipa ma ją już na koncie, wcześniej
 liczy na tę część zwykłego zarobku; reszta idzie na części i sprzęt. Jest jedno odroczenie raty. Bez kasyna, nocnych robót, fantów i polisy.
@@ -21,6 +21,9 @@ def arg(name, default):
     return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
 
 
+DNI = int(arg("--dni", 3))            # co ile dni rata
+
+
 def load():
     files = [a for a in sys.argv[1:] if a.endswith(".json")]; data = json.load(open(files[0]))
     for f in files[1:]:
@@ -34,8 +37,8 @@ def career(d, team, rates, r, spend):
     money, ren, spent, seen, usual, late = float(d["start"]), 0.0, 0.0, set(), 2600 * part, False; out = [[], [], [], []]
     for k, rate in enumerate(rates):
         inc, day, due = 0.0, 0, rate
-        while day < 3 or (day == 3 and money < due and not late):
-            if day == 3:                                        # brakuje: odroczenie o dzień za 10%, raz na firmę
+        while day < DNI or (day == DNI and money < due and not late):
+            if day == DNI:                                      # brakuje: odroczenie o dzień za 10%, raz na firmę
                 late = True; due = rate * 1.1
             day += 1; rk = rank(ren); offers = list(r.choice(d["days"][str(rk)]))
             for j in range(3):
@@ -46,10 +49,10 @@ def career(d, team, rates, r, spend):
                 share = min(max(r.gauss(part + HARDER[min(o[1], 3)], .18), 0), 1.35); pay = o[0] * share; before = rank(ren)
                 ren += JOB[min(o[1], 3)] * min(share, 1) + STAR[min(max(round(r.gauss(stars, .7)), 0), 5)] + dares + (5 if o[3] not in seen else 0); seen.add(o[3])
                 pay += sum(200 * n for n in range(before + 1, rank(ren) + 1)); money += pay; inc += pay; usual += (pay - usual) * .15
-                if spend and day <= 3:
-                    left = 9 - (day - 1) * 3 - j - 1; keep = rate - max(left - 3, 0) * usual * ZAPAS
+                if spend and day <= DNI:
+                    left = DNI * 3 - (day - 1) * 3 - j - 1; keep = rate - max(left - 3, 0) * usual * ZAPAS
                     if k + 1 < len(rates):                      # i żeby następna rata też była w zasięgu
-                        keep = max(keep, rate + rates[k + 1] - (left + 6) * usual * .75)
+                        keep = max(keep, rate + rates[k + 1] - (left + DNI * 3 - 3) * usual * .75)
                     free = max(money - max(keep, 300), 0); money -= free; spent += free
         money -= due
         if money < 0:
