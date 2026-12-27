@@ -247,6 +247,10 @@ var _body_mesh: MeshInstance3D
 var _down_timer: float = 0.0
 var _down_blend: float = 0.0
 var _shove_cd: float = 0.0
+const ITEMS_LAYER: int = 4
+const SPIN_FLOOR: float = 3.5        ## rzecz wirująca szybciej nikogo nie wozi [rad/s]
+const FEET_ZONE: float = 0.45
+const TRINKET: float = 3.0           ## [kg]
 const TOSS_UP: float = 5.0           ## tyle najwyżej podrzuca rzecz wyrwana spod nóg [m/s]
 const TOSS_SIDE: float = 22.0        ## w bok: z jadącego dachu zeskakuje się z jego pędem
 var _getup_timer: float = 0.0
@@ -640,8 +644,7 @@ func _physics_process(delta: float) -> void:
 	var hvel_before := Vector3(velocity.x, 0.0, velocity.z)
 	var vel_before: Vector3 = velocity
 	var pos_before: Vector3 = global_position
-	move_and_slide()
-	_calm_takeoff(vel_before)
+	_slide_along()
 	if not flying:
 		_unstick_from_wall(vel_before, pos_before, delta)
 	if global_position.y < fall_respawn_y or not global_position.is_finite():
@@ -883,6 +886,28 @@ func _apply_height(height: float) -> void:
 		(_body_mesh.mesh as CapsuleMesh).height = height
 		_body_mesh.position.y = lerpf(height * 0.5, 0.4, _down_blend)
 		_body_mesh.rotation.z = _down_blend * PI * 0.5
+
+
+func _slide_along() -> void:
+	var before: Vector3 = velocity
+	if ride_van == null:
+		platform_floor_layers = 0xFFFFFFFF & ~ITEMS_LAYER if _odd_floor() else 0xFFFFFFFF
+	move_and_slide()
+	_calm_takeoff(before)
+
+
+## Drobiazg wirujący między brzuchem gracza a ścianą silnik potrafi uznać za podłogę i liczy go jak karuzelę o promieniu metra:
+## gracz odjeżdżał 20-40 m/s w bok. Podłogą nie jest to, co wiruje, co trzymamy w rękach i czego dotykamy wyżej niż stopami.
+func _odd_floor() -> bool:
+	if get_platform_angular_velocity().length() > SPIN_FLOOR:
+		return true
+	for i in get_slide_collision_count():
+		var col := get_slide_collision(i)
+		for k in col.get_collision_count():
+			var item := col.get_collider(k) as Grabbable
+			if item != null and (item == grabber.held or (item.mass < TRINKET and col.get_position(k).y > global_position.y + FEET_ZONE)):
+				return true
+	return false
 
 
 ## Rzecz szarpnięta spod nóg oddaje graczowi swoją prędkość (silnik traktuje ją jak ruchomą platformę). Trochę podrzutu
@@ -1260,7 +1285,7 @@ func _unstick_from_wall(vel_before: Vector3, pos_before: Vector3, delta: float) 
 	global_position = pos_before
 	velocity = vel_before
 	floor_block_on_wall = false
-	move_and_slide()
+	_slide_along()
 	floor_block_on_wall = true
 
 

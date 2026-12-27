@@ -147,6 +147,8 @@ const CALM_TURN: float = 0.15
 const FALL_Y: float = -15.0          ## niżej nic nie ma: rzecz wpadła pod ziemię
 var _calm_t: float = 0.0
 var _calm_at := Vector3.INF          ## na początku nieznane: świeżo postawiona rzecz nie leci od środka mapy
+const THIN: float = 0.2              ## cieńsza rzecz daje się przecisnąć przez mur [m]
+var _side_at := Vector3.INF          ## ostatnie miejsce trzymanej rzeczy po naszej stronie muru
 var _safe_at: Transform3D            ## gdzie ostatnio leżała spokojnie, była w rękach albo na pace
 var _calm_turn := Quaternion.IDENTITY
 var _max_value: float
@@ -322,6 +324,8 @@ func _settle(delta: float) -> void:
 	var q: Quaternion = global_basis.get_rotation_quaternion()
 	if holder_count == 0 and not _in_cargo and not freeze:
 		_stay_this_side()
+	elif holder_count > 0 and not _in_cargo and minf(size.x, minf(size.y, size.z)) < THIN:
+		_hold_this_side()
 	if holder_count > 0 or _in_cargo or freeze or global_position.distance_squared_to(_calm_at) > CALM_MOVE * CALM_MOVE or q.angle_to(_calm_turn) > CALM_TURN:
 		_calm_t = 0.0
 		_calm_at = global_position
@@ -341,6 +345,23 @@ func _back_from_below() -> void:
 	global_transform = _safe_at.translated(Vector3.UP * 0.05)
 	_calm_at = global_position
 	_calm_t = 0.0
+
+
+## Cienka rzecz w rękach, wciśnięta między gracza a mur, przesuwała się po trochu na drugą stronę. Pamiętamy ostatnie
+## miejsce po naszej stronie i tam wraca.
+func _hold_this_side() -> void:
+	var way: float = global_position.distance_to(_side_at)
+	if way < 0.01:
+		return
+	if way < STEP_MAX:
+		var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(_side_at, global_position, 1))
+		if not hit.is_empty() and hit["collider"] is StaticBody3D and not hit["collider"] is AnimatableBody3D:
+			global_position = _side_at
+			var into: float = linear_velocity.dot(hit["normal"])
+			if into < 0.0:
+				linear_velocity -= (hit["normal"] as Vector3) * into
+			return
+	_side_at = global_position
 
 
 ## Cienka płyta (obraz, tablica) leżąca na podłodze wpadała w rezonans: co klatkę przechylała się na inny róg i siedziała
@@ -971,15 +992,29 @@ func _server_apply_holds() -> void:
 		var feel: float = (mass if rot != LOOSE else _mass_at(r)) / float(holders.size())
 		damping = minf(damping, 2.0 * LIGHT_RATE * feel)
 		var force: Vector3 = support + error * minf(grip.stiffness, LIGHT_RATE * LIGHT_RATE * feel) - point_velocity * damping
-		shoved(force.limit_length(force_max) / mass * get_physics_process_delta_time())
+		force = _ease_off(force.limit_length(force_max))
+		shoved(force / mass * get_physics_process_delta_time())
 		if rot == LOOSE:
-			apply_force(force.limit_length(force_max), r)
+			apply_force(force, r)
 			if holders.size() > 1 and player.gear.buddy != 0 and holders.has(player.gear.buddy):
 				_level()
 		else:
 			# Ustawiona rękami: ciężar bierzemy pod środek (nie zwisa z chwytu), a obrót goni cel.
-			apply_central_force(force.limit_length(force_max))
+			apply_central_force(force)
 			apply_torque(_turn_torque(rot).limit_length(grip.turn_torque * player.gear.turn_mult()))
+
+
+## Rzecz oparta o ścianę albo sufit: ręce nie wciskają jej z całej siły - cienki obraz przechodził wtedy na drugą stronę.
+func _ease_off(force: Vector3) -> Vector3:
+	for n: Vector3 in _walls:
+		var into: float = -force.dot(n)
+		if into > mass * WALL_PRESS:
+			force += n * (into - mass * WALL_PRESS)
+	return force
+
+
+const WALL_PRESS: float = 20.0            ## najmocniejszy docisk do ściany [m/s²]
+var _walls: Array[Vector3] = []           ## kierunki od ścian, których dotyka trzymana rzecz
 
 
 ## Najszybsza sprężyna rąk [rad/s]: przy 60 krokach fizyki na sekundę jeszcze spokojnie trafia w cel.
@@ -1035,8 +1070,13 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		return
 	var now: float = Time.get_ticks_msec() / 1000.0
 	var solid: bool = false
+	_walls.clear()
 	for i in state.get_contact_count():
 		var other: Object = state.get_contact_collider_object(i)
+		if other is StaticBody3D and holder_count > 0:
+			var n: Vector3 = state.get_contact_local_normal(i)
+			if n.y < 0.7:
+				_walls.append(n)
 		if other is Player:
 			_try_knock_player(other as Player)
 		elif other is Pedestrian and (other as Pedestrian).persistent:
