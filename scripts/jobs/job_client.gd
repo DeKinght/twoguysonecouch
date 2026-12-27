@@ -410,7 +410,7 @@ func _think(pd: Pedestrian, session: JobSession) -> void:
 		return
 	if _leash(pd):
 		return
-	if _maybe_move_house(pd, session):
+	if _maybe_move_house(pd, session) or _step_out(pd):
 		return
 	var players: Array[Player] = _players_here()
 	if not _greeted and not players.is_empty() and _closest(pd, players)[1] < 7.0:
@@ -433,6 +433,38 @@ func _think(pd: Pedestrian, session: JobSession) -> void:
 		_:
 			_do_hang(pd, players)
 	_chatter(pd, players)
+
+
+var _inside_t: float = 0.0           ## tyle stoi już w przedmiocie
+var _aside_t: float = 0.0
+
+
+## Idąc, przechodzi przez drobiazgi na podłodze (nie kopie ich po pokojach), ale stanąć w środku pudła albo krzesła
+## nie może: robi krok na wolne miejsce obok.
+func _step_out(pd: Pedestrian) -> bool:
+	_aside_t -= THINK
+	if _moving:
+		return _aside_t > 0.0
+	if pd.collision_layer & Pedestrian.CLIENT_LAYER != 0 or pd.is_carrying() or _help_phase != 0:
+		_inside_t = 0.0
+		return false
+	_inside_t += THINK
+	var nav: HouseNav = _nav()
+	if _inside_t < 0.5 or nav == null:
+		return false
+	_inside_t = 0.0
+	var here: Vector3 = pd.global_position
+	var turn: float = _rng.randf() * TAU
+	for r: float in [0.7, 1.1, 1.7]:
+		for k in 8:
+			var p: Vector3 = nav.closest(here + Vector3(r, 0.0, 0.0).rotated(Vector3.UP, turn + k * TAU / 8.0))
+			if _flat(p, here) < 0.5 or absf(p.y - here.y) > 0.4 or not pd.clear_of_items(p) or nav.path_length(here, p) > r * 2.0:
+				continue
+			_walk.nav = nav
+			if _walk.follow(pd, _walk._nav_path.bind(p), 0.8, 0.15):
+				_aside_t = 4.0
+				return true
+	return false
 
 
 ## Wyszedł poza działkę (popchnięty, przewrócony) - wraca; daleko - "przenosi się" z powrotem.

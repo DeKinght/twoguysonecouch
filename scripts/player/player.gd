@@ -313,6 +313,24 @@ var _stamina_rest: float = 0.0
 @onready var _capsule: CapsuleShape3D = collision.shape as CapsuleShape3D
 
 
+## Dalej w jednej klatce nikt sam nie zajdzie (60 m/s): to wsiadanie, wysiadanie, "Odklej postać" albo powrót po upadku.
+const JUMP: float = 1.0
+var _body_at: Vector3
+
+
+## Silnik liczy prędkość postaci z przesunięcia, więc przestawiona o 9 m uderzała w dotykane rzeczy z 500 m/s
+## i pudło spod nóg leciało w niebo. Ponowne włączenie trybu kinematycznego stawia ją na miejscu bez ruchu.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_TRANSFORM_CHANGED or not is_inside_tree():
+		return
+	var at: Vector3 = global_position
+	if at.distance_squared_to(_body_at) > JUMP * JUMP:
+		PhysicsServer3D.body_set_mode(get_rid(), PhysicsServer3D.BODY_MODE_STATIC)
+		PhysicsServer3D.body_set_mode(get_rid(), PhysicsServer3D.BODY_MODE_KINEMATIC)
+		PhysicsServer3D.body_set_state(get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, global_transform)
+	_body_at = at
+
+
 func _ready() -> void:
 	add_to_group("players")
 	is_local = is_multiplayer_authority()

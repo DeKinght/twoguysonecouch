@@ -551,12 +551,17 @@ func _sway(st: int, delta: float) -> void:
 func _update_client_solid() -> void:
 	var solid: bool = vel.length() < 0.35 and is_standing()
 	if solid and collision_layer & CLIENT_LAYER == 0:
-		var q := PhysicsShapeQueryParameters3D.new()
-		q.shape = _shape.shape
-		q.transform = _shape.global_transform
-		q.collision_mask = 4
-		solid = get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+		solid = clear_of_items(global_position)
 	collision_layer = LAYER | (CLIENT_LAYER if solid else 0)
+
+
+## Czy stojąc w tym punkcie, nie wchodziłby w żaden przedmiot.
+func clear_of_items(at: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _shape.shape
+	q.transform = _shape.global_transform.translated(at - global_position)
+	q.collision_mask = 4
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
 func _update_anim(speed: float, st: int, delta: float) -> void:
@@ -1514,6 +1519,7 @@ func _slide_on_obstacles(step: Vector3) -> Vector3:
 	if persistent or absf(_cur_lat - side) > 0.3 or absf(_detour) > 0.3 or _push.length_squared() > 0.01:
 		var arm: Vector3 = (flat / dist).cross(Vector3.UP) * RADIUS * 0.85 * size * float(_v["height"]) / 1.7
 		offsets = [Vector3.ZERO, arm, -arm]
+	var dodged: bool = false
 	if persistent:
 		heights = [0.35]
 		flat = _slide_body(space, flat, mask)
@@ -1547,6 +1553,7 @@ func _slide_on_obstacles(step: Vector3) -> Vector3:
 			if off != Vector3.ZERO and n.dot(flat / dist) < -0.7:
 				flat -= off.normalized() * dist * 0.6
 				dist = flat.length()
+				dodged = true
 				continue
 			var into: float = flat.dot(n)
 			if into < 0.0:
@@ -1555,6 +1562,23 @@ func _slide_on_obstacles(step: Vector3) -> Vector3:
 			if push_into < 0.0:
 				_push -= n * push_into
 			dist = flat.length()
+	# Odsunął się od rogu - z tej drugiej strony też może być ściana (w wąskim przejściu wchodził tak w ladę albo szybę).
+	if dodged and dist > 0.0001:
+		if persistent:
+			flat = _slide_body(space, flat, mask)
+			dist = flat.length()
+		for h: float in heights:
+			if dist < 0.0001:
+				break
+			var from: Vector3 = global_position + Vector3.UP * h
+			var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + flat / dist * (RADIUS + dist), 1, load_rids))
+			if hit.is_empty():
+				continue
+			var n: Vector3 = hit["normal"]
+			n.y = 0.0
+			if n.length_squared() > 0.01:
+				flat -= n.normalized() * minf(flat.dot(n.normalized()), 0.0)
+				dist = flat.length()
 	step.x = flat.x
 	step.z = flat.z
 	return step
@@ -1576,6 +1600,19 @@ func _slide_body(space: PhysicsDirectSpaceState3D, flat: Vector3, mask: int) -> 
 	q.collision_mask = mask
 	q.exclude = load_rids
 	var base: Vector3 = global_position + Vector3.UP * 1.0 * tall
+	# Już dotyka ściany (wepchnięty, przestawiony przez drzwi): powoli z niej wychodzi, zamiast iść w środku.
+	_body_sphere.radius = r * 0.8
+	q.transform = Transform3D(Basis.IDENTITY, base)
+	q.collision_mask = 1
+	var stuck: Dictionary = space.get_rest_info(q)
+	if not stuck.is_empty():
+		var out: Vector3 = stuck["normal"]
+		out.y = 0.0
+		if out.length_squared() > 0.01:
+			out = out.normalized()
+			flat += out * (maxf(-flat.dot(out), 0.0) + 0.008)
+	_body_sphere.radius = r
+	q.collision_mask = mask
 	for attempt in 4:
 		q.transform = Transform3D(Basis.IDENTITY, base)
 		q.motion = flat

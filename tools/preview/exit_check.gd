@@ -43,6 +43,7 @@ func _run() -> void:
 				spot += 14.0
 				if spot > 120.0:
 					spot = -100.0
+	await _jump(level, me)
 	print("WYNIK: ", "OK" if _bad == 0 else "BŁĘDY: %d" % _bad)
 	get_tree().quit(_bad)
 
@@ -86,6 +87,38 @@ func _try(level: Node, me: Player, car: Van, place: String, how: String, seat: i
 	await _sec(1.0)
 	_check("%s, %s, fotel %d: %s" % [car.name, place, seat, (got - from).snapped(Vector3.ONE * 0.1)], me.vehicle == null and free and not through
 			and me.global_position.y > FLOOR_Y - 0.1, "" if free else "stoi w czymś", "za ścianą" if through else "")
+
+
+## Gracz przestawiony o kilka metrów (wsiada, "Odklej postać") nie wystrzeliwuje rzeczy, o które się opierał.
+func _jump(level: Node, me: Player) -> void:
+	var top: float = 0.0
+	for k in 12:
+		var at := Vector3(k * 8.0 - 60.0, FLOOR_Y + 0.02, 30.0)
+		me.global_position = at
+		me.velocity = Vector3.ZERO
+		var items: Array[Grabbable] = []
+		for i in 5:
+			var it := (load("res://scenes/items/grabbable.tscn") as PackedScene).instantiate() as Grabbable
+			var model: String = ItemCatalog.models_for("pudlo")[0]
+			it.model = load(ItemCatalog.model_path(model))
+			it.size = ItemCatalog.model_size(model)
+			it.mass = 6.0
+			it.position = at + Vector3(0.5, 0.0, 0.0).rotated(Vector3.UP, i * TAU / 5.0 + k)
+			level.add_child(it, true)
+			items.append(it)
+		await _sec(0.5)
+		var way: Vector3 = ((items[0].global_position - me.global_position) * Vector3(1, 0, 1)).normalized()
+		for i in 14:
+			me.global_position += way * 0.03
+			await get_tree().physics_frame
+		me.global_position += way.rotated(Vector3.UP, (k % 3 - 1) * 0.5) * 6.0 + Vector3.UP * 0.4
+		for i in 12:
+			await get_tree().physics_frame
+			for it: Grabbable in items:
+				top = maxf(top, it.linear_velocity.length())
+		for it: Grabbable in items:
+			it.free()
+	_check("rzeczy pod przestawionym graczem zostają na miejscu (najszybsza %.0f m/s)" % top, top < 9.0)
 
 
 ## Obrys kolizji pojazdu (w jego układzie, bez obrotu).
