@@ -49,10 +49,12 @@ const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 @export var mouse_sensitivity: float = 0.0025
 
 @export_group("Kucanie")
-## Dopasowane do robotnika (model ~1,38 m z kaskiem, oczy pod rondem na ~1,12 m).
 @export var stand_height: float = 1.45
 @export var crouch_height: float = 1.0
-@export var eye_offset: float = 0.13  ## odległość oczu (kamery) od czubka kapsuły
+## Kamera na wysokości oczu postaci (zmierzone na modelu w grze, pod rondem kasku): stojąc 1,24 m, w marszu 1,16-1,24 m.
+@export var stand_eyes: float = 1.22
+@export var crouch_eyes: float = 0.94  ## oczy są na ~1,07 m, ale kamera musi się zmieścić w kapsule
+@export var seat_eyes: float = 0.87    ## w pojeździe, od punktu fotela: widok znad maski, z okna i spod dachu wózka
 
 @export_group("Fizyka")
 ## Siła, z jaką gracz popycha luźne przedmioty, na które wpada.
@@ -849,7 +851,7 @@ func _apply_height(height: float) -> void:
 	collision.position.y = height * 0.5
 	# Udawane przewrócenie (przechył kamery i modelu) tylko gdy nie ma ragdolla.
 	var fake: float = 0.0 if _ragdoll() != null else _down_blend
-	head.position.y = lerpf(height - eye_offset, 0.35, fake)
+	head.position.y = lerpf(_eyes(height), 0.35, fake)
 	head.rotation.z = fake * 1.2 + _stumble_roll() + _woozy_sway(0.17)
 	if _model != null:
 		_model.rotation.z = fake * PI * 0.5
@@ -858,6 +860,11 @@ func _apply_height(height: float) -> void:
 		(_body_mesh.mesh as CapsuleMesh).height = height
 		_body_mesh.position.y = lerpf(height * 0.5, 0.4, _down_blend)
 		_body_mesh.rotation.z = _down_blend * PI * 0.5
+
+
+## Wysokość oczu dla bieżącej wysokości kapsuły (w fotelu kapsuła jest skulona jak w kucki).
+func _eyes(height: float) -> float:
+	return remap(height, crouch_height, stand_height, crouch_eyes if vehicle == null else seat_eyes, stand_eyes)
 
 
 func _push_bodies() -> void:

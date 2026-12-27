@@ -19,7 +19,7 @@ assets/models/nature/     KayKit Forest Nature Pack (CC0) - drzewa, krzaki, kami
 scripts/
   core/input_setup.gd     Autoload, rejestruje klawisze
   core/award_tracker.gd   Autoload, statystyki graczy do nagród na podsumowaniu
-  player/player.gd        Ruch, kamera, kucanie
+  player/player.gd        Ruch, kamera (na wysokości oczu postaci: `stand_eyes`, `crouch_eyes`), kucanie
   player/grabber.gd       Chwytanie sprężyną (serce gry)
   items/grabbable.gd      Dane przedmiotu + lista trzymających; `model` = .glb, kolizja liczy się sama
   levels/street_level.gd  Osiedle: tworzy zlecenie (JobManager) ze strefą $Truck/LoadZone
