@@ -208,7 +208,7 @@ def funeral_props(g, y, X0, X1, Z0, Z1, hx, sx, mz):
         KL.smoker(q, -6.26, 1.70, py, 90)
     g.boxes.append(("Dymiarka", -6.48, -6.04, py, py + .28, 1.52, 1.88)); g.toy("dymiarka", -6.20, py + .20, 1.70, 90, (.42, .42, .52), None, (), ["Efekt nieba: 49 dolarów. Anioły dopłata.", "Harfista zachorował. Kevin gra na kazoo.", "Niebo pachnie truskawką.", "Klient unosi się. A nie, to dym."]); S(W("z", Z0, 1, -6.05), 0, 1.50, .62, 14, .02)
     # tył sali: bufet i sklepik
-    bx0, bx1, bz0, bz1 = -.98, .72, 1.96, 2.60
+    bx0, bx1, bz0, bz1 = -.98, .72, 1.44, 2.08      # dalej od sklepiku, bo kanapa z biura (2,14 m) musi tu skręcić
     with rek(g, "pog_bufet") as q:
         GR.buffet(q, bx0, bx1, bz0, bz1, y)
     S(W("z", bz0 - .035, -1, -.13), 0, .10, .66, 2, 0, .012); g.toy("bufet", -.13, y + .92, bz0 + .26, 180, (1.50, .40, .60)); fs = W("z", Z1, -1, -.36)
@@ -236,7 +236,7 @@ def funeral_props(g, y, X0, X1, Z0, Z1, hx, sx, mz):
     crowd = (("Wdowa", 2, -4.72, -.62, "Listening_Gesture"), ("Kuzyn", 4, -3.70, 2.30, "Idle_3"), ("Turysta", 8, -2.68, -1.50, "Talk_with_Right_Hand_Open"), ("Szwagier", 6, -4.72, 1.98, "Idle_3"), ("Sasiadka", 5, -1.66, 2.95, "Phone_Conversation"), ("Taksowkarz", 7, -3.70, -.60, "Idle_3"))
     for i, (nm, k, x, z, clip) in enumerate(crowd):
         out.append(node(nm, "Node3D", 71550020 + i, "guest", x, seat, z, 90, f'kinds = PackedInt32Array({k})\nclips = PackedStringArray("Idle_3", "{clip}")\nsit = true\ncrowd = true\nkey = {i + 6}\n'))
-    out.append(node("Glodny", "Node3D", 71550030, "guest", 1.02, y, 2.28, 90, 'kinds = PackedInt32Array(3)\nclips = PackedStringArray("Idle_3", "Talk_with_Hands_Open")\ncrowd = true\nkey = 14\n'))
+    out.append(node("Glodny", "Node3D", 71550030, "guest", 1.02, y, 1.76, 90, 'kinds = PackedInt32Array(3)\nclips = PackedStringArray("Idle_3", "Talk_with_Hands_Open")\ncrowd = true\nkey = 14\n'))
     g.toy("zalobnik", -4.60, y + 1.02, -.62, -90, (.62, .80, .70)); g.toy("zalobnik", -2.56, y + 1.02, -1.50, -90, (.62, .80, .70), None, (), ["„Przepraszam, kiedy zaczyna się zwiedzanie?”", "„Świetny escape room. Gdzie wskazówki?”", "Zrobił zdjęcie. Z fleszem. Klientowi.", "„W przewodniku było pięć gwiazdek.”"]); g.toy("zalobnik", 1.05, y + .95, 2.28, 0, (.60, 1.30, .60), None, (), ["„Znałem go od… które to ciasto?”", "„Trzeci pogrzeb w tym tygodniu. Ten ma najlepsze krewetki.”", "„Nie płaczę. To chrzan.”", "Schował kanapkę do rękawa. Szacunek."])
     return out
 

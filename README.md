@@ -712,4 +712,7 @@ zbiorczych siatek - jedna na kwadrat 72 m (`WorldGenerator._merge_box`).
   `shapes_export.tscn` -> `tools/furniture/shapes.py` -> `routes_export.tscn` -> `tools/furniture/doors.py` -> `shapes_pack.tscn`.
   Model bez wpisu dostaje zwykłe pudło. Podgląd: `tools/preview/hitbox_view.tscn`.
 - `tools/preview/carry_check.tscn -- <dom>` szuka drogi dla każdego dużego mebla od jego miejsca na ulicę.
+- Lekkie rekwizyty (`PROPS` w `tools/buildings/walkin.py`: kartonowe postacie, sztalugi) trafiają do osobnego ciała `Rekwizyty`: zatrzymują ludzi, a nie niesione meble.
+- Wysiadanie z pojazdu (`Player._exit_spot`) wybiera miejsce, między którym a fotelem nie ma ściany, a gdy wszystko zastawione - dach. Test: `exit_check`.
+- Płaskie rzeczy (obrazy, laptopy) po locie wracają na swoją stronę ściany (`Grabbable._stay_this_side`) i mają większą bezwładność, żeby nie drżały w podłodze.
 - Drzwi pokojowe otwierają się od gracza (w obie strony), więc skrzydło zawsze da się odchylić z drogi.

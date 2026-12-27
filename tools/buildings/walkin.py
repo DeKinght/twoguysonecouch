@@ -29,6 +29,9 @@ OLD_HOMES = {"babcia", "tesciowa", "rozwod", "czwarte", "winda", "stary_dwor", "
 LEAF_D = {"drzwi_mieszkanie": .16, "drzwi_kamienica": .16, "drzwi_wejsciowe": .15, "drzwi_taras": .14, "drzwi_pokojowe": .14, "drzwi_lazienka": .14}   # grubość z klamkami
 
 
+PROPS = {"Karton", "Inwestor", "Sztaluga"}      # zatrzymują ludzi, ale nie noszone meble - inaczej tła fotograficznego nie da się wynieść z willi
+
+
 class Open:
     """Otwór w ścianie. axis = oś normalnej ściany ("x"/"z"), c = środek grubości, a0..a1 wzdłuż ściany."""
 
@@ -701,10 +704,12 @@ class Walk(Geo):
         node("Shell", "Node3D", ".")
         node("Budynek", "Node3D", "Shell", f'script = {S("res://scripts/houses/walkin_shell.gd")}\nmodel = {res("PackedScene", glb)}\nlook = Vector4({", ".join(map(str, look))})\n')
         node("Sciany", "StaticBody3D", "Shell")
+        if any(b[0] in PROPS for b in self.boxes):
+            node("Rekwizyty", "StaticBody3D", "Shell", "collision_layer = 4096\ncollision_mask = 0\n")      # GardenProps.PROP_LAYER
         count = {}
         for n, x0, x1, y0, y1, z0, z1 in self.boxes:
             count[n] = count.get(n, 0) + 1
-            node(f"{n}{count[n]}", "CollisionShape3D", "Shell/Sciany", xf((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2) + f"shape = {box((x1 - x0, y1 - y0, z1 - z0))}\n")
+            node(f"{n}{count[n]}", "CollisionShape3D", "Shell/Rekwizyty" if n in PROPS else "Shell/Sciany", xf((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2) + f"shape = {box((x1 - x0, y1 - y0, z1 - z0))}\n")
         for i, (n, c, size, pitch, yaw) in enumerate(self.ramps):
             node(f"{n}Rampa{i + 1}", "CollisionShape3D", "Shell/Sciany", xf(*c, yaw, -pitch) + f"shape = {box(size)}\n")
         if walk:

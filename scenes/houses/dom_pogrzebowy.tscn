@@ -320,6 +320,10 @@ look = Vector4(1, 4, 0, 9)
 
 [node name="Sciany" type="StaticBody3D" parent="Shell" unique_id=937478303]
 
+[node name="Rekwizyty" type="StaticBody3D" parent="Shell" unique_id=538714486]
+collision_layer = 4096
+collision_mask = 0
+
 [node name="Portyk1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1229596273]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.07, -3.65)
 shape = SubResource("b0")
@@ -552,7 +556,7 @@ shape = SubResource("b56")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.1, 0.33, 2.28)
 shape = SubResource("b57")
 
-[node name="Sztaluga1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1159889895]
+[node name="Sztaluga1" type="CollisionShape3D" parent="Shell/Rekwizyty" unique_id=318583209]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.97, 1.025, -0.58)
 shape = SubResource("b58")
 
@@ -585,7 +589,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.26, 0.44, 1.7)
 shape = SubResource("b65")
 
 [node name="Bufet1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=1370318079]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.13, 0.55, 2.28)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.13, 0.55, 1.76)
 shape = SubResource("b66")
 
 [node name="Sklepik1" type="CollisionShape3D" parent="Shell/Sciany" unique_id=72561704]
@@ -884,7 +888,7 @@ size = Vector3(0.42, 0.42, 0.52)
 say = PackedStringArray("Efekt nieba: 49 dolarów. Anioły dopłata.", "Harfista zachorował. Kevin gra na kazoo.", "Niebo pachnie truskawką.", "Klient unosi się. A nie, to dym.")
 
 [node name="Zabawka5" type="StaticBody3D" parent="Shell" unique_id=1481536071]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.13, 1.08, 2.22)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.13, 1.08, 1.7)
 script = ExtResource("22")
 kind = "bufet"
 size = Vector3(1.5, 0.4, 0.6)
@@ -1056,7 +1060,7 @@ crowd = true
 key = 11
 
 [node name="Glodny" type="Node3D" parent="Shell" unique_id=71550030]
-transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 1.02, 0.16, 2.28)
+transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 1.02, 0.16, 1.76)
 script = ExtResource("guest")
 kinds = PackedInt32Array(3)
 clips = PackedStringArray("Idle_3", "Talk_with_Hands_Open")

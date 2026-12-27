@@ -2151,18 +2151,34 @@ func _leave_seat() -> void:
 	net_head_yaw = 0.0
 	if is_instance_valid(van):
 		var points: Array[Vector3] = van.exit_points(old_seat)
+		var spot: Vector3 = _exit_spot(van, van.seat_transform(old_seat).origin, points)
 		if leave_to_bed:
-			points = van.bed_points() + points
+			for p in van.bed_points():
+				if _space_free(p):
+					spot = p
+					break
 		elif van.linear_velocity.length() > 6.0 or absf(van.net_speed) > 6.0:   # wyskok w biegu
 			velocity = van.global_basis.z * van.net_speed * 0.8
 		leave_to_bed = false
-		global_position = points[0]
-		for p in points:
-			if _space_free(p):
-				global_position = p
-				break
+		global_position = spot
 	_third_person = false
 	_update_camera()
+
+
+## Pierwszy wolny punkt, do którego z fotela nie prowadzi droga przez ścianę (auto dosunięte do domu nie wpuszcza do środka).
+## Zastawione drzwi z każdej strony: na dach pojazdu.
+func _exit_spot(van: Van, from: Vector3, points: Array[Vector3]) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var open: Array[Vector3] = points.filter(_space_free)
+	for p in open:
+		var way := PhysicsRayQueryParameters3D.create(from + Vector3.UP * 0.9, p + Vector3.UP * 0.9, 1, [get_rid(), van.get_rid()])
+		if space.intersect_ray(way).is_empty():
+			return p
+	var top: Vector3 = van.global_position + Vector3.UP * 5.0
+	var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(top, van.global_position, van.collision_layer))
+	if hit.get("collider") == van and _space_free(hit["position"] + Vector3.UP * 0.05):
+		return hit["position"] + Vector3.UP * 0.05
+	return points[0] if open.is_empty() else open[0]
 
 
 ## Pasażer wychylony z okna: widok z pierwszej osoby, po schowaniu się znowu zza busa.
@@ -2424,6 +2440,8 @@ func unstuck() -> void:
 		return
 	if vehicle != null:
 		_leave_seat()
+	if minigame != null:
+		minigame.leave()  # inaczej gra od razu cofa na swoje miejsce
 	grabber.release()
 	_down_timer = 0.0
 	_respawn()

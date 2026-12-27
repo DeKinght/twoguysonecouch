@@ -138,9 +138,14 @@ var _carry_k: float = 1.0
 var _base_angular_damp: float
 const CALM_TIME: float = 2.0     ## tyle rzecz stoi w miejscu, zanim zaśnie [s]
 const CALM_MOVE: float = 0.03
+const PLATE: float = 0.2             ## najcieńszy wymiar względem średniego - poniżej to płyta
+const PLATE_INERTIA: float = 2.5         ## przy 1.8 już nie drży, ale bywa wbita
+const STEP_MAX: float = 1.0          ## dalej w jednej klatce rzecz sama nie zaleci - to teleport
 const CALM_TURN: float = 0.15
+const FALL_Y: float = -15.0          ## niżej nic nie ma: rzecz wpadła pod ziemię
 var _calm_t: float = 0.0
 var _calm_at: Vector3
+var _safe_at: Transform3D            ## gdzie ostatnio leżała spokojnie, była w rękach albo na pace
 var _calm_turn := Quaternion.IDENTITY
 var _max_value: float
 var _shown_value: float = -1.0
@@ -220,6 +225,7 @@ func _ready() -> void:
 			_build_placeholder()
 	if spawn_from_bottom:
 		position.y += size.y * 0.5
+	_steady_plate()
 
 	net_position = global_position
 	net_rotation = global_basis.get_rotation_quaternion()
@@ -227,6 +233,7 @@ func _ready() -> void:
 
 	if multiplayer.is_server():
 		Net.peer_left.connect(server_end_hold)
+		sleeping_state_changed.connect(func() -> void: if sleeping and global_position.y > FALL_Y: _safe_at = global_transform)
 		if start_frozen:
 			freeze = true  # wisi/stoi przyczepiony, aż ktoś go złapie
 	else:
@@ -304,15 +311,62 @@ func _physics_process(delta: float) -> void:
 ## Leży i już się nigdzie nie wybiera: usypiamy ją sami. Lampa, hoker czy krzesło po przewróceniu opierały się na wąskim
 ## obwodzie i silnik nigdy nie uznawał ich za spokojne - drżały i pełzły w kółko do końca zlecenia.
 func _settle(delta: float) -> void:
+	if global_position.y < FALL_Y or not global_position.is_finite():
+		_back_from_below()
+		return
+	if holder_count > 0 or _in_cargo or _safe_at == Transform3D.IDENTITY:
+		_safe_at = global_transform
 	_calm_t += delta
 	var q: Quaternion = global_basis.get_rotation_quaternion()
+	if holder_count == 0 and not _in_cargo and not freeze:
+		_stay_this_side()
 	if holder_count > 0 or _in_cargo or freeze or global_position.distance_squared_to(_calm_at) > CALM_MOVE * CALM_MOVE or q.angle_to(_calm_turn) > CALM_TURN:
 		_calm_t = 0.0
 		_calm_at = global_position
 		_calm_turn = q
 	elif _calm_t > CALM_TIME:
 		_calm_t = 0.0
+		_safe_at = global_transform     # uśpienie z kodu nie wysyła sygnału
 		sleeping = true
+
+
+## Wciśnięta pod ziemię (np. przygnieciona autem) spadałaby bez końca i zlecenia nie dałoby się skończyć.
+func _back_from_below() -> void:
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	_prev_velocity = Vector3.ZERO        # nagłe zatrzymanie i spadek z wysokości rąk to nie uderzenie
+	_no_hit_until = Time.get_ticks_msec() / 1000.0 + 2.0
+	global_transform = _safe_at.translated(Vector3.UP * 0.05)
+	_calm_at = global_position
+	_calm_t = 0.0
+
+
+## Cienka płyta (obraz, tablica) leżąca na podłodze wpadała w rezonans: co klatkę przechylała się na inny róg i siedziała
+## 4 cm w podłodze. Trochę większy opór przed obracaniem to uspokaja.
+func _steady_plate() -> void:
+	var d: Array = [size.x, size.y, size.z]
+	d.sort()
+	if d[0] < d[1] * PLATE:
+		inertia = Vector3(size.y * size.y + size.z * size.z, size.x * size.x + size.z * size.z, size.x * size.x + size.y * size.y) * mass / 12.0 * PLATE_INERTIA
+
+
+## Rzucone zdjęcie, laptop czy taca, trafiając w mur prawie na płasko, potrafiły się obrócić i wyjść po drugiej stronie
+## (continuous_cd pilnuje tylko lotu na wprost). Środek rzeczy, który w tej klatce przeszedł przez ścianę lub podłogę, wraca.
+func _stay_this_side() -> void:
+	var moved: float = global_position.distance_to(_calm_at)
+	if moved < CALM_MOVE or moved > STEP_MAX:   # stoi albo przestawiona przez grę
+		return
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(_calm_at, global_position, 1))
+	if hit.is_empty() or not hit["collider"] is StaticBody3D or hit["collider"] is AnimatableBody3D:
+		return
+	var n: Vector3 = hit["normal"]
+	var b: Basis = global_basis.orthonormalized()
+	var half: float = 0.5 * (absf(b.x.dot(n)) * size.x + absf(b.y.dot(n)) * size.y + absf(b.z.dot(n)) * size.z)
+	global_position = (hit["position"] as Vector3) + n * minf(half, 0.3)
+	var into: float = linear_velocity.dot(n)
+	if into < 0.0:
+		linear_velocity -= n * into * 1.2
+	angular_velocity *= 0.5
 
 
 ## Bus o podanym kluczu (_ride_key) albo null.
