@@ -289,10 +289,14 @@ func key(event: InputEvent) -> bool:
 	return true
 
 
-## Trzymane klawisze: x = prawo, y = przód.
+## Trzymane klawisze: x = prawo, y = przód. Najpierw te z podpowiedzi (W, S, A, D i strzałki), a jak żaden, to klawisze chodzenia
+## z ustawień - gracz mógł je zmienić, a podpowiedź i tak pisze W i S.
 func held() -> Vector2:
 	if Settings.input_blocked():
 		return Vector2.ZERO
+	var out := Vector2(_down(KEY_D, KEY_RIGHT) - _down(KEY_A, KEY_LEFT), _down(KEY_W, KEY_UP) - _down(KEY_S, KEY_DOWN))
+	if out != Vector2.ZERO:
+		return out
 	return Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_back", "move_forward"))
 
 
@@ -327,6 +331,10 @@ func _rpc_ride(data: Array) -> void:
 	var seat: int = sender_seat()
 	if seat >= 0 and not riders[seat].fly:
 		unpack(seat, data)
+
+
+static func _down(a: Key, b: Key) -> float:
+	return 1.0 if Input.is_physical_key_pressed(a) or Input.is_physical_key_pressed(b) else 0.0
 
 
 ## Kamera za lecącym.

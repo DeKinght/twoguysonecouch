@@ -3,7 +3,9 @@ extends "res://tools/preview/minigames_check.gd"
 ## wsadzenie do auta). Po wszystkim gracz ma być widoczny, z kolizją, na własnej kamerze i dać się przejść.
 ## godot --headless --path . --audio-driver Dummy --fixed-fps 60 res://tools/preview/state_check.tscn [-- sam <stan>...]
 
-const STATES: Array[String] = ["nic", "Rzutki", "Zespol", "Reka", "Automat", "Silomierz", "smoke", "beer", "pee", "nap", "dance", "kanapa", "folia", "fotel", "wozek", "skrzynia", "zamach", "komputer", "szafa", "warsztat"]
+const STATES: Array[String] = ["nic", "Rzutki", "Zespol", "Reka", "Automat", "Silomierz", "smoke", "beer", "pee", "nap", "dance", "kanapa", "folia", "fotel", "wozek", "skrzynia", "zamach", "komputer", "szafa", "warsztat",
+		"hustawka", "karuzela", "bujak", "zjezdzalnia", "lot"]
+const TOYS: Array[String] = ["hustawka", "karuzela", "bujak", "zjezdzalnia"]
 const EVENTS: Array[String] = ["przewrócenie", "zachwianie", "odklejenie", "auto"]
 
 var van: Van
@@ -16,6 +18,7 @@ func _alone() -> void:
 			lift = v as Van
 		elif van == null and not v is StolenCar:
 			van = v as Van
+	_toys()
 	var want: PackedStringArray = OS.get_cmdline_user_args().slice(1 if who == "sam" else 2)
 	for s: String in STATES:
 		if not want.is_empty() and not s in want:
@@ -24,12 +27,52 @@ func _alone() -> void:
 			await _one(s, e)
 
 
+## Zabawki z placu zabaw stoją w mieście, tu po jednej na wolnym kawałku placu przed Siedzibą (u obu graczy tak samo).
+func _toys() -> void:
+	var at := Vector3(0, 0, 0)
+	for kind: String in TOYS:
+		var toy: PlayToy = PlayToy.make(kind)
+		toy.name = "Zabawka_" + kind
+		get_tree().current_scene.add_child(toy)
+		toy.global_position = _yard(at)
+		print(kind, " stoi na ", toy.global_position)
+		at.x += 6.0
+		games[kind] = toy
+
+
+## Pierwsze wolne i równe miejsce na ziemi pod gołym niebem, `skip` metrów w bok od gracza.
+func _yard(skip: Vector3) -> Vector3:
+	var space: PhysicsDirectSpaceState3D = _me().get_world_3d().direct_space_state
+	var room := SphereShape3D.new()
+	room.radius = 2.2
+	var mid: Vector3 = (get_tree().current_scene.get_node("SpawnPoints").get_child(0) as Node3D).global_position      # u obu to samo
+	for k in 900:                         # coraz dalej od drzwi, na wszystkie strony
+		var at: Vector3 = mid + skip + Vector3(cos(k * 2.4), 0, sin(k * 2.4)) * (4.0 + 0.05 * k)
+		at.y = 30.0
+		var flat: bool = true
+		for d: Vector3 in [Vector3.ZERO, Vector3(5, 0, 0), Vector3(-5, 0, 0), Vector3(0, 0, 5), Vector3(0, 0, -5)]:
+			var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(at + d, at + d + Vector3.DOWN * 40.0, 1))
+			flat = flat and not hit.is_empty() and absf(hit["position"].y - mid.y) < 0.25
+		at.y = mid.y
+		if not flat or games.values().any(func(g: Node3D) -> bool: return g.global_position.distance_to(at) < 5.0):
+			continue
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = room
+		q.transform.origin = at + Vector3.UP * 2.6
+		q.collision_mask = 5
+		if space.intersect_shape(q, 1).is_empty():
+			return at
+	push_error("nie ma gdzie postawić zabawki")
+	return Vector3.ZERO
+
+
 ## Dwa procesy: gość przechodzi całą siatkę, host tylko podaje mu sprzęt.
 func _pair() -> void:
 	if who == "join":
 		await _sec(3.0)
 		await _alone()
 		return
+	_toys()
 	while multiplayer.get_peers().size() > 0:
 		await _sec(0.1)
 		for peer: int in multiplayer.get_peers():
@@ -64,6 +107,18 @@ func _one(state: String, event: String) -> void:
 			g.join(0)
 			await _sec(0.6)
 			inside = me.minigame == g
+		"hustawka", "karuzela", "bujak", "zjezdzalnia", "lot":
+			var toy: PlayToy = games["hustawka" if state == "lot" else state]
+			me.global_position = toy.global_position + Vector3(1.6, 0.1, 1.6)
+			await _sec(0.4)
+			toy._asked = 0.0
+			toy.join(0)
+			await _sec(1.0)
+			inside = me.minigame == toy
+			if state == "lot":
+				toy.fling(Vector3(0.5, 6.0, 1.0))
+				await _sec(0.4)
+				inside = inside and toy.me >= 0 and toy.flying(toy.me)
 		"smoke", "beer", "pee", "nap", "dance":
 			me.request_emote(state)
 			await _sec(0.8)
@@ -174,7 +229,7 @@ func _one(state: String, event: String) -> void:
 	if me.grabber.charge >= 0.0 or me.grabber.is_holding():
 		why.append("dalej trzyma")
 	if me.global_position.y < home.y - 1.5 or not me.global_position.is_finite():
-		why.append("pod podłogą %.1f" % me.global_position.y)
+		why.append("pod podłogą %s, start %s, zabawka %s" % [me.global_position, home, (games[state] as Node3D).global_position if games.has(state) else Vector3.ZERO])
 	if box != null:
 		box.queue_free()
 	# Czy da się chodzić (na wolnym miejscu startowym).

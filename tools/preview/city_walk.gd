@@ -34,6 +34,8 @@ func _ready() -> void:
 	gen.free_roam = true
 	add_child(gen)
 	gen.generate(world_seed)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
 	var mods: Array = gen._type.keys()
 	mods.sort()
 	var rng := RandomNumberGenerator.new()
@@ -51,6 +53,9 @@ func _ready() -> void:
 		if high > 0.0:
 			at.y += high
 			dir = Vector3(sin(yaw), -2.2, cos(yaw))
+		if high <= 0.0 and _inside(at):
+			print("%d_%02d pominięte: punkt w środku budynku" % [world_seed, k])
+			continue
 		cam.look_at_from_position(at, at + dir)
 		await get_tree().process_frame
 		RenderingServer.render_loop_enabled = true
@@ -60,3 +65,11 @@ func _ready() -> void:
 		get_viewport().get_texture().get_image().save_png(out.path_join("%d_%02d.png" % [world_seed, k]))
 		print("%d_%02d moduł %s typ %d, punkt %s, kierunek %.2f" % [world_seed, k, m, gen._type[m], at, yaw])
 	get_tree().quit()
+
+
+## Czy punkt leży wewnątrz bryły (ściany oglądane od środka są niewidoczne i zdjęcie tylko myli).
+func _inside(at: Vector3) -> bool:
+	var q := PhysicsPointQueryParameters3D.new()
+	q.position = at
+	q.collision_mask = 1
+	return not get_world_3d().direct_space_state.intersect_point(q, 1).is_empty()
