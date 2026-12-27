@@ -98,6 +98,8 @@ const SETTLE_GRACE: float = 1.2
 const HOLD_TIMEOUT: float = 0.6
 const NET_SMOOTHING: float = 18.0
 const MAX_PUSH_IMPULSE: float = 5.0
+const NUDGE_SPEED: float = 3.0           ## szybciej rzecz nie ucieka spod nóg [m/s]
+const UNDERFOOT_SPEED: float = 0.8
 const HIT_COOLDOWN: float = 0.25
 ## Przez ile sekund po puszczeniu przedmiotu szkody nadal liczą się trzymającemu.
 const BLAME_WINDOW: float = 3.0
@@ -144,7 +146,7 @@ const STEP_MAX: float = 1.0          ## dalej w jednej klatce rzecz sama nie zal
 const CALM_TURN: float = 0.15
 const FALL_Y: float = -15.0          ## niżej nic nie ma: rzecz wpadła pod ziemię
 var _calm_t: float = 0.0
-var _calm_at: Vector3
+var _calm_at := Vector3.INF          ## na początku nieznane: świeżo postawiona rzecz nie leci od środka mapy
 var _safe_at: Transform3D            ## gdzie ostatnio leżała spokojnie, była w rękach albo na pace
 var _calm_turn := Quaternion.IDENTITY
 var _max_value: float
@@ -654,8 +656,7 @@ func request_throw(dir: Vector3, power: float) -> void:
 
 func request_push(impulse: Vector3) -> void:
 	if multiplayer.is_server():
-		apply_central_impulse(impulse.limit_length(MAX_PUSH_IMPULSE))
-		shoved(impulse.limit_length(MAX_PUSH_IMPULSE) / mass)
+		_server_push(impulse)
 	else:
 		rpc_push.rpc_id(1, impulse)
 
@@ -695,8 +696,26 @@ func rpc_throw(dir: Vector3, power: float) -> void:
 @rpc("any_peer", "call_remote", "unreliable")
 func rpc_push(impulse: Vector3) -> void:
 	if multiplayer.is_server():
-		apply_central_impulse(impulse.limit_length(MAX_PUSH_IMPULSE))
-		shoved(impulse.limit_length(MAX_PUSH_IMPULSE) / mass)
+		_server_push(impulse)
+
+
+## Ktoś wchodzi w rzecz (to samo pchnięcie co klatkę). Kto na niej stoi, przytrzymuje ją butem zamiast wbijać w podłogę,
+## a drobiazg nie nabiera prędkości ponad krok gracza - tablet pod nogami rozpędzał się do 20 m/s i tracił połowę wartości.
+func _server_push(impulse: Vector3) -> void:
+	var ride: Vector3 = _cargo_van.linear_velocity if is_instance_valid(_cargo_van) else Vector3.ZERO
+	var own: Vector3 = linear_velocity - ride
+	if impulse.y < -0.6 * impulse.length():
+		var slide := Vector3(own.x, 0.0, own.z)
+		var hold: Vector3 = slide.limit_length(UNDERFOOT_SPEED) - slide
+		linear_velocity += hold
+		shoved(hold)
+		return
+	impulse.y = maxf(impulse.y, 0.0)
+	impulse = impulse.limit_length(MAX_PUSH_IMPULSE)
+	var dir: Vector3 = impulse.normalized()
+	impulse = dir * minf(impulse.length(), maxf(NUDGE_SPEED - own.dot(dir), 0.0) * mass)
+	apply_central_impulse(impulse)
+	shoved(impulse / mass)
 
 
 # --- Logika hosta: chwyt ------------------------------------------------------------

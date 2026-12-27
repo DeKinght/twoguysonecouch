@@ -164,8 +164,8 @@ func _physics_process(delta: float) -> void:
 					_slam_in = 3.0
 					_begin_slam()
 			elif kind > 0.0:
-				if _look_in > 0.4 and _begin_help():
-					pass
+				if _look_in > 0.4:
+					_begin_help()
 			elif _fetch_in <= 0.0:
 				_fetch_in = randf_range(FETCH_EVERY.x, FETCH_EVERY.y) if _begin_fetch() else 2.0
 			elif _slam_in <= 0.0:
@@ -266,7 +266,7 @@ func _look_around(step: float) -> void:
 			continue
 		if not _homes.has(item):
 			continue
-		if _may_fetch(item):
+		if _may_help(item) if kind > 0.0 else _may_fetch(item):
 			_left[item] = float(_left.get(item, 0.0)) + step
 		else:
 			_left[item] = 0.0
@@ -285,20 +285,16 @@ func _may_help(item: Grabbable) -> bool:
 		and _inside(item.global_position) and get_parent_node_3d().to_local(item.global_position).z > front and item.linear_velocity.length() < 0.3
 
 
-func _begin_help() -> bool:
+func _begin_help() -> void:
 	var best: Grabbable = null
 	for node in get_tree().get_nodes_in_group("grabbables"):
 		var item := node as Grabbable
 		if item == null or item.is_queued_for_deletion() or not _homes.has(item):
 			continue
-		if not _may_help(item):
-			_left[item] = 0.0
-			continue
-		_left[item] = float(_left.get(item, 0.0)) + 0.5
-		if float(_left[item]) >= HELP_AFTER and (best == null or _left[item] > _left[best]):
+		if float(_left.get(item, 0.0)) >= HELP_AFTER and _may_help(item) and (best == null or _left[item] > _left[best]):
 			best = item
 	if best == null:
-		return false
+		return
 	_item = best
 	_out = true
 	var at: Vector3 = get_parent_node_3d().to_global(drops[_drop % drops.size()])
@@ -311,7 +307,6 @@ func _begin_help() -> bool:
 	_net_at = _floor_of(best) + side * 2.0
 	_net_yaw = atan2(-side.x, -side.z)
 	_set_mode(Mode.FETCH, "help")
-	return true
 
 
 func _begin_fetch() -> bool:
