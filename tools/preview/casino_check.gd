@@ -382,3 +382,61 @@ func _play_lotto(g: LottoGame, half: bool) -> bool:
 			g.click(str(n))
 	g.click("go")
 	return half or await _until(func() -> bool: return g.phase == CasinoTable.SHOW, 60.0)
+
+
+func _play_oczko(g: JackGame, half: bool) -> bool:
+	if not await _until(func() -> bool: return g.phase == CasinoTable.BET, 60.0):
+		return false
+	g.ask(&"bet", ["box", 1])
+	g.click("go")
+	if half:
+		return true
+	var t: float = 0.0
+	var doubled: bool = false
+	while g.phase != CasinoTable.SHOW and t < 60.0:
+		if g.phase == CasinoTable.PLAY and g.turn == 0:
+			var v: int = CasinoCatalog.jack_value(g.hands_[1])[0]
+			if not doubled and v < 12 and g.hands_[1].size() == 2:
+				doubled = true
+				g.click("double")
+			else:
+				g.click("hit" if v < 16 else "stand")
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	return g.phase == CasinoTable.SHOW
+
+
+func _play_poker(g: PokerGame, half: bool) -> bool:
+	if not await _until(func() -> bool: return g.phase == PokerGame.READY, 60.0):
+		return false
+	g.click("deal")
+	g.click("tip")
+	if half:
+		return true
+	g.click("draw")
+	return await _until(func() -> bool: return g.phase == PokerGame.READY, 60.0)
+
+
+func _play_ciezsze(g: WeighGame, half: bool) -> bool:
+	if not await _until(func() -> bool: return g.phase == WeighGame.READY, 60.0):
+		return false
+	g.click("start")
+	g.click("up" if g.chance(true) >= 0.5 else "down")
+	if half:
+		return true
+	await _until(func() -> bool: return g.phase in [WeighGame.PLAY, WeighGame.READY], 30.0)
+	while g.phase == WeighGame.PLAY and g.streak == 0:   # remis
+		g.click("up" if g.chance(true) >= 0.5 else "down")
+		await _until(func() -> bool: return g.phase in [WeighGame.PLAY, WeighGame.READY], 30.0)
+	g.click("cash")
+	return await _until(func() -> bool: return g.phase == WeighGame.READY, 60.0)
+
+
+## Całej puli drugi raz się nie postawi, jeśli przepadła, więc wystarczy jeden rzut na rundę, na którą są pieniądze.
+func _play_moneta(g: CoinGame, half: bool) -> bool:
+	if not await _until(func() -> bool: return g.phase == CoinGame.READY, 60.0):
+		return false
+	if hall.bank.pool <= 0 or half:
+		return true
+	g.click("yes")
+	return await _until(func() -> bool: return g.phase == CoinGame.READY and g._queue.is_empty(), 60.0)

@@ -11,7 +11,7 @@ const HOP: float = 0.24
 const HALF: float = 0.31                       ## pół długości auta
 const BODY: float = 0.17                       ## pół szerokości babci
 const EDGE_X: float = 1.85
-const CARS: Array[String] = ["taxi", "maluch", "garbus", "policja", "lodziarnia", "karetka", "sedan", "hotrod", "szkolny", "gruz"]
+const CARS: Array[String] = ["taxi", "police", "hatchback-sports", "delivery", "race", "ambulance", "sedan-sports", "garbage-truck", "kart-oobi", "firetruck"]
 enum { READY, RUN, OVER }
 
 var phase: int = READY
@@ -46,7 +46,7 @@ func _ready() -> void:
 		for k in 2:
 			var box := Node3D.new()
 			add_child(box)
-			var m: Node3D = (load("res://assets/models/npc_cars/%s.glb" % CARS[(i * 3 + k * 5) % CARS.size()]) as PackedScene).instantiate()
+			var m: Node3D = (load("res://assets/models/cars/%s.glb" % CARS[(i * 3 + k * 5) % CARS.size()]) as PackedScene).instantiate()
 			box.add_child(m)
 			var b: AABB = ItemCatalog.mesh_bounds(m, m)
 			var s: float = HALF * 2.0 / b.size.z
@@ -217,8 +217,7 @@ func frame(delta: float) -> void:
 func joined(seat: int, p: Player) -> void:
 	super(seat, p)
 	var fx: EmoteFx = hands[seat]
-	var head: Transform3D = fx.model.bone_transform(fx.model.bone_name("Head"), true)
-	for q: Array in [["chustka", fx.model.bone_name("Head"), Vector3(0, head.origin.y + 0.15, 0)], ["torebka", fx.hand_rest("L")["bone"], fx.hand_rest("L")["knuckle"] + Vector3(0, -0.06, 0)]]:
+	for q: Array in [["chustka", fx.model.bone_name("Head"), Vector3(0, 1.19, 0)], ["torebka", fx.hand_rest("L")["bone"], fx.hand_rest("L")["knuckle"] + Vector3(0, -0.06, 0)]]:
 		var n: Node3D = thing(q[0], fx)
 		_worn.append([n, fx.attach(q[1], Transform3D(Basis.IDENTITY, q[2]))])
 

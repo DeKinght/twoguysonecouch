@@ -358,6 +358,10 @@ def chustka(g):
     r = random.Random(2)
     for i in range(26):
         a, y = r.uniform(.3, math.pi - .3), r.uniform(-.04, .20); k = math.sqrt(max(0, 1 - max(0, (y - .02) / .28) ** 2)); g.ball(math.cos(a) * .236 * k, y, .03 + math.sin(a) * .24 * k, .016, .016, .010, "ks_krem", 8, 5)
+    for slot, v in g.mat.items():                                       # twarz odsłonięta
+        g.mat[slot] = [q for i in range(0, len(v), 3) for q in v[i:i + 3] if not (sum(p[2] for p in v[i:i + 3]) / 3 < -.07 and sum(p[1] for p in v[i:i + 3]) / 3 < .13)]
+    for slot, v in g.mat.items():                                       # na kask: o tyle większa
+        g.mat[slot] = [(p[0] * 1.32, p[1] * 1.12, p[2] * 1.32) + tuple(p[3:]) for p in v]
     for s in (-1, 1):
         g.pad(min(s * .02, s * .11), max(s * .02, s * .11), -.245, -.185, -.20, -.17, "tk_bordo", .014)
     g.ball(0, -.215, -.185, .026, .026, .020, "tk_bordo", 14, 9)

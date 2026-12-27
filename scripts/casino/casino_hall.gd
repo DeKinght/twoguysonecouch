@@ -17,6 +17,11 @@ const PLACES: Dictionary = {
 	"kartony": [preload("res://scripts/casino/games/boxes_game.gd"), Vector3(8.2, 0, -7.7), 0.0],
 	"czwarte": [preload("res://scripts/casino/games/tower_game.gd"), Vector3(10.2, 0, -8.2), 0.0],
 	"lotto": [preload("res://scripts/casino/games/lotto_game.gd"), Vector3(12.9, 0, -7.6), 0.0],
+	"oczko": [preload("res://scripts/casino/games/jack_game.gd"), Vector3(-12.0, 0, 4.6), 0.0],
+	"bakarat": [preload("res://scripts/casino/games/baccarat_game.gd"), Vector3(-8.2, 0, 4.6), 0.0],
+	"poker": [preload("res://scripts/casino/games/poker_game.gd"), Vector3(-5.0, 0, 3.0), 0.0],
+	"ciezsze": [preload("res://scripts/casino/games/weigh_game.gd"), Vector3(-2.4, 0, 3.4), 0.0],
+	"moneta": [preload("res://scripts/casino/games/coin_game.gd"), Vector3(4.8, 0, 3.0), 0.0],
 	"babcia": [preload("res://scripts/casino/games/cross_game.gd"), Vector3(12.6, 0, 5.2), 0.0],
 }
 

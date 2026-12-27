@@ -74,12 +74,24 @@ func server_take(peer: int, level: int, game: String) -> int:
 	if blocker(level) != "":
 		return 0
 	var amount: int = stake(level)
+	_take(peer, amount, level, game)
+	return amount
+
+
+## Host: dokładna kwota z puli (podwojenie w oczku, cała pula na monetę); false = nie ma tyle.
+func server_take_amount(peer: int, amount: int, game: String) -> bool:
+	if amount <= 0 or amount > pool:
+		return false
+	_take(peer, amount, -1, game)
+	return true
+
+
+func _take(peer: int, amount: int, level: int, game: String) -> void:
 	if level == CasinoCatalog.ALL_IN:
 		all_in_used = true
 	_book(peer, amount, 0)
 	pool -= amount
 	_send(peer, -amount, game)
-	return amount
 
 
 ## Host: wycofana stawka wraca, jakby jej nie było.

@@ -291,3 +291,57 @@ def lotto_szyld():
 @pic
 def babcia_szyld():
     return board(1660, 200, (26, 44, 104), "GRANNY CROSSING", None, .60, 80, 26, (("babcia", .08, .52, .78, False), ("babcia", .92, .52, .78, True)), .74, .47, 0, 13)
+
+
+# --- salon kart --------------------------------------------------------------------------------------------
+
+from kasyno import ROUGE, suknem  # noqa: E402
+
+
+def owal(im, a=.72, b=.82, w=10):
+    """Przycina sukno do owalu stołu i daje złotą lamówkę."""
+    W, H = im.size; P = lambda k: [(W / 2 + (W / 2 - 14) * k * abs(math.cos(t)) ** a * np.sign(math.cos(t)), H / 2 + (H / 2 - 14) * k * abs(math.sin(t)) ** b * np.sign(math.sin(t))) for t in np.linspace(0, math.tau, 160, False)]
+    im = gold_line(im, lambda d: d.line(P(.985) + P(.985)[:2], fill=255, width=w, joint="curve"), 2, 4); m = Image.new("L", (W, H), 0); ImageDraw.Draw(m).polygon(P(1), fill=255); im.putalpha(m); return im
+
+
+# Pola [m od środka sukna, y w stronę gracza]: te same liczby w jack_game.gd (BOX) i baccarat_game.gd (FIELDS).
+@pic
+def oczko_sukno():
+    k = 1000; W, H = 1800, 940; im = suknem(W, H, 5); title(im, (W / 2, H * .47), "BLACKJACK PAYS 3 TO 2", "gruby", 76, (255, 246, 200), (246, 180, 60), 1000, 8, (12, 54, 40), arc=-50, stroke=6); word(im, (W / 2, H * .57), "DEALER STANDS ON 17 AND SITS ON THE COUCH", "wysoki", 38, (226, 214, 160), 900, arc=-40)
+    for x, y in ((0, .33), (-.56, .25), (.56, .25)):
+        c = (W / 2 + x * k, H / 2 + y * k); im = gold_line(im, lambda d: d.ellipse([c[0] - 72, c[1] - 72, c[0] + 72, c[1] + 72], outline=255, width=9), 2, 4); im = gold_line(im, lambda d: d.ellipse([c[0] - 56, c[1] - 56, c[0] + 56, c[1] + 56], outline=255, width=3), 1, 2)
+    im = drop(im, fig("kanapa", w=190), W / 2, 120, k=.4); return owal(im)
+
+
+@pic
+def bakarat_sukno():
+    k = 1000; W, H = 1800, 940; im = suknem(W, H, 6)
+    for x, s, pay, c in ((-.47, "PLAYER", "x2", (40, 92, 176)), (0, "TIE", "x10", (30, 128, 78)), (.47, "BANKER", "x1.95", ROUGE)):
+        cx, cy = W / 2 + x * k, H / 2 + .19 * k; box = [cx - 215, cy - 105, cx + 215, cy + 105]; m = Image.new("L", im.size, 0); ImageDraw.Draw(m).rounded_rectangle(box, 34, fill=255); im.paste(velvet(W, H, c, mix(c, (255, 255, 230), .5), (cx / W, cy / H), 14, 70, .14, .4), (0, 0), m); im = gold_line(im, lambda d: d.rounded_rectangle(box, 34, outline=255, width=9), 2, 4)
+        title(im, (cx, cy - 40), s, "gruby", 84, (255, 250, 214), (247, 178, 52), 400, 8, shade(c, .36), stroke=6); word(im, (cx, cy + 56), pay, "gruby", 54, CREAM, stroke=4)
+    for x, s in ((-.40, "PLAYER"), (.40, "BANKER")):
+        cx, cy = W / 2 + x * k, H / 2 - .22 * k; im = gold_line(im, lambda d: d.rounded_rectangle([cx - 210, cy - 100, cx + 210, cy + 100], 20, outline=255, width=6), 2, 3); word(im, (cx, cy + 122), s, "kino", 38, (240, 206, 124))
+    return owal(im)
+
+
+def lico(name, c, text, sub):
+    S = 800; im = velvet(S, S, (206, 142, 46), (255, 230, 140), n=24, ray=.5); im = drop(im, fig(name, h=430) if name != "kanapa" else fig(name, w=520), S / 2, S * .50, glow=(255, 240, 170)); title(im, (S / 2, S * .17), text, "gruby", 96, (255, 250, 214), (247, 178, 52), 460, 10, (110, 56, 18), stroke=7, arc=-46); word(im, (S / 2, S * .85), sub, "gruby", 46, CREAM, 360, stroke=5, arc=40)
+    im = gold_line(im, lambda d: d.ellipse([26, 26, S - 27, S - 27], outline=255, width=26), 4, 9); d = ImageDraw.Draw(im)
+    for i in range(48):
+        a = math.tau * i / 48; x, y = S / 2 + math.cos(a) * 340, S / 2 + math.sin(a) * 340; d.ellipse([x - 6, y - 6, x + 6, y + 6], fill=(255, 236, 160), outline=(130, 74, 22), width=2)
+    m = Image.new("L", (S, S), 0); ImageDraw.Draw(m).ellipse([4, 4, S - 5, S - 5], fill=255); im.putalpha(m); return im
+
+
+@pic
+def moneta_kanapa():
+    return lico("kanapa", 0, "DOUBLE", "IN COUCH WE TRUST")
+
+
+@pic
+def moneta_tesciowa():
+    return lico("tesciowa", 0, "NOTHING", "TOLD YOU SO")
+
+
+@pic
+def moneta_szyld():
+    return board(1500, 170, (120, 16, 34), "DOUBLE OR NOTHING", None, .62, 80, 26, (), .74, .47, 0, 12)

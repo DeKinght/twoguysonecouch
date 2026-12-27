@@ -1,7 +1,10 @@
 # Plan kasyna „Złota Kanapa”
 
-Stan: **sam plan, nic jeszcze nie ma w grze.** Szanse i wypłaty gier losowych są policzone, a przebieg wieczoru w kasynie i wpływ na raty to symulacja na
-założonych stylach gry: punkt wyjścia do sprawdzenia z ludźmi. Inspiracja: „Gamble With Your Friends” (wspólna kasa ekipy, krótki czas, dużo gier).
+Stan: **wszystkie 17 gier działa w sali testowej, budynku i wejścia z miasta jeszcze nie ma.** Szanse i wypłaty gier losowych są policzone i sprawdza je test,
+a przebieg wieczoru i wpływ na raty to symulacja na założonych stylach gry: punkt wyjścia do sprawdzenia z ludźmi. Inspiracja: „Gamble With Your Friends”
+(wspólna kasa ekipy, krótki czas, dużo gier).
+
+**Jak zagrać:** menu, test lokalny, mapa „Kasyno (test gier)”. Pula na start to 1000 zł, F5 nalewa ją od nowa, konto firmy zostaje nietknięte.
 
 ## Zasada: codziennie na krótko, wspólna kasa, uczciwe stoły
 1. **Kasyno ucieka przed skarbówką**, więc stoi w mieście codziennie, ale co wyjazd w innym miejscu.
@@ -111,27 +114,56 @@ Bierzemy rodzaje gier, a nie ich nazwy, grafikę ani liczby. Lista pochodzi ze s
 nie udało się potwierdzić, więc nasze wersje są wymyślone od zera.
 
 ## Kolejność budowy
-Po każdym etapie da się grać.
-1. **Kasyno stoi i działa**: budynek na mapie, kasa, wspólna pula, zegar, dzienny limit. Gry: Bandyta, Ruletka, Winda Zenona, Gonitwa mebli.
-2. **Emocje**: Koło, Zsyp, odciąganie kumpla, WSZYSTKO, wyzwania, gra wieczoru, rozbity bank, finał, podsumowanie.
-3. **Piwnica**: sześć gier i zastaw mebla.
-4. **Salon kart**: cztery gry, szwindle i ochroniarz, który patrzy.
+1. **Gry** (gotowe): 17 gier, wspólna pula, stawki, WSZYSTKO raz dziennie, gra wieczoru, test szans i test na dwóch graczy.
+2. **Budynek** zaprojektowany pod gry (tabela niżej, obrazki w `referencje_kasyna`): parter, piwnica, salon.
+3. **Wejście z miasta**: działka na mapie, kasjerka, zegar 6 minut, dzienny limit z konta firmy, rangi pięter.
+4. **Emocje**: odciąganie kumpla, wyzwania, rozbity bank, zastaw mebla, szwindle sprzętem, goście i ochroniarz, podsumowanie.
+
+## Ile miejsca zajmuje gra
+Szerokość x głębokość razem z miejscem dla graczy. Przód gry to +Z, plecy stoją przy ścianie, chyba że w uwagach jest inaczej.
+
+| Gra | Miejsce [m] | Wysokość | Uwagi |
+|---|---|---|---|
+| Bandyta | 0,8 x 1,4 | 1,9 | można postawić kilka obok siebie |
+| Koło fortuny | 2,0 x 2,4 | 2,4 | lada przed kołem |
+| Ruletka | 2,8 x 2,5 | 0,9 | wolnostojąca, za stołem krupier |
+| Gonitwa mebli | 3,8 x 2,6 | 1,4 | |
+| Zsyp | 1,9 x 1,4 | 2,7 | |
+| Winda Zenona | 3,4 x 3,0 | 3,3 | najwyższa, sufit min. 3,3 m albo otwór na szyld |
+| Kości | 2,6 x 2,6 | 2,1 | |
+| Trzy kubki | 2,3 x 2,0 | 1,5 | cwaniak stoi z tyłu |
+| Kartony | 1,3 x 1,9 | 1,5 | |
+| Czwarte bez windy | 1,6 x 1,6 | 3,0 | |
+| Babcia na pasach | 4,2 x 7,2 | 2,0 | wejście od krótszego boku, największa ze wszystkich |
+| Lotto | 2,0 x 2,6 | 2,3 | |
+| Oczko | 2,4 x 2,7 | 0,9 | wolnostojące, za stołem krupier |
+| Bakarat | 2,4 x 2,7 | 0,9 | wolnostojący, za stołem krupier |
+| Poker | 2,2 x 3,2 | 2,0 | telewizor i kanapa naprzeciw siebie |
+| Cięższe czy lżejsze | 1,6 x 1,6 | 2,0 | |
+| Podwójnie albo nic | 3,6 x 2,5 | 2,9 | scena |
+
+Piwnica 18 x 9 m: Babcia bierze jeden krótki bok, reszta mieści się pod ścianami.
 
 ## Gdzie co będzie w kodzie
 | Miejsce | Co robi |
 |---|---|
-| `scripts/casino/casino_catalog.gd` | **Jedna tabela**: gry, wypłaty, stawki, limity, wyzwania, od której rangi |
-| `scripts/casino/casino_session.gd` | Host: pula, zegar, limit, losowanie, sejf, wyrzucanie. Po każdym zakładzie zapis, żeby wyjście z gry nie cofało przegranej |
-| `scripts/casino/games/*.gd` | Gry na bazie `MiniGame` (miejsca, kamera, pozy i sieć już tam są) |
-| `scenes/casino/kasyno.tscn`, `tools/buildings/casino.py` | Budynek na działce 18 x 9 m jak domy ze zleceń: piwnica, parter, salon na piętrze |
-| `scripts/levels/world_generator.gd` | Działka dla kasyna przez `_pick_site`, po domach ze zlecenia. Osobny generator losowy, żeby reszta miasta zmieniła się jak najmniej |
-| `scripts/core/company.gd` | Ile zostało na dziś: limit, czas, WSZYSTKO, wyzwania. Odnawia je `server_sleep` |
-| `scripts/core/progress_catalog.gd` | Klucze `rule:casino`, `rule:casino_cellar`, `rule:casino_salon` |
-| `ui/hud_compass.gd`, `scripts/vehicles/van_radio.gd` | Ikonka na kompasie, reklama w radiu |
+| `scripts/casino/casino_catalog.gd` | **Jedna tabela**: gry, wypłaty, losowanie, stawki, piętra i rangi |
+| `scripts/casino/casino_bank.gd` | Wspólna pula: branie stawek, wypłaty, WSZYSTKO, gra wieczoru, sejf, kto ile postawił i wygrał |
+| `scripts/casino/casino_game.gd` | Podstawa każdej gry (na bazie `MiniGame`): kursor, stawki, przyciski, `ask` do hosta i `push` do wszystkich |
+| `scripts/casino/casino_table.gd` | Stół z rundami: obstawianie, odliczanie, jedno losowanie, wypłata |
+| `scripts/casino/games/*.gd` | Gry, po jednym pliku |
+| `scripts/casino/casino_hud.gd`, `casino_cards.gd`, `casino_dealer.gd` | HUD, latające karty, krupierzy |
+| `scripts/casino/casino_hall.gd`, `scenes/levels/kasyno_test.tscn` | Sala testowa |
+| `tools/furniture/kasyno*.py`, `tools/textures/kasyno*.py`, `tools/audio/casino_sounds.py` | Modele, obrazki i dźwięki |
+
+**Testy:** `casino_check` (`-- szanse`, `-- gry [nazwa ...]`), `casino_net_check -- host|join <port>` (dwa procesy), `casino_view -- <katalog> <gra>[:chwile]` (zdjęcia).
+
+Do zrobienia z budynkiem: `scenes/casino/kasyno.tscn`, działka w `world_generator.gd` (`_pick_site` po domach ze zlecenia, z osobnym generatorem losowym), dzienny limit
+i czas w `company.gd` (odnawia je `server_sleep`), klucze `rule:casino*` w `progress_catalog.gd`, ikonka na kompasie i reklama w radiu.
 
 **O czym pamiętać:**
 1. **Wynik losuje host, zanim cokolwiek się zakręci.** Kulka, koło i kanapa w zsypie tylko go odgrywają, więc wszyscy widzą to samo, a szanse są co do joty z tabeli.
    Wyjątki to dwie gry zręcznościowe.
 2. Miasto buduje każdy gracz sam z ziarna, więc to, czy kasyno jest już otwarte (ranga 2), musi dojść do wszystkich przed `generate()`.
-3. **Test `casino_check`**: każda gra 100 tys. razy i zwrot zgodny z tabelą, limit i zegar razem z odnowieniem po spaniu, pula u hosta i gościa.
+3. Nowa gra dostaje wpis w `CasinoCatalog.GAMES` i w sali testowej, a jej zwrot sprawdza `casino_check`.
 4. Żetony tylko za pieniądze z gry, nigdy za prawdziwe. Przed premierą trzeba sprawdzić oznaczenia wiekowe: symulowany hazard zwykle podnosi kategorię (w PEGI nawet do 18).

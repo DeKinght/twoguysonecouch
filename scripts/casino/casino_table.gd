@@ -324,3 +324,13 @@ func table_pose(m: WorkerMotion, t: float, seat: int, y: float) -> void:
 	m.chest(Vector3(-8.0 - 5.0 * tense, 3.0 * sin(a * 0.8), 0))
 	m.head(Vector3(-2.0 + 4.0 * tense, 6.0 * sin(a * 0.6) * (1.0 - tense), 0))
 	m.hips(Vector3(0.012 * sin(a * 1.1), -0.01, 0))
+
+
+## Krupier przy stole z kartami: ręce na suknie, w trakcie rozdania prawa chodzi między sabotem a stołem.
+static func croupier(m: WorkerMotion, t: float, busy: bool) -> void:
+	var k: float = 0.5 + 0.5 * sin(t * 7.0) if busy else 0.0
+	m.hand(0, Vector3(-0.42, 0.88, -0.44).lerp(Vector3(-0.10, 0.90, -0.58), k), 1.0, 0.0, 0.0)
+	m.hand(1, Vector3(0.20, 0.87, -0.42), 1.0, 0.0, 0.0)
+	m.curl(0, 0.5)
+	m.chest(Vector3(-9.0, 5.0 * sin(t * 0.8), 0))
+	m.head(Vector3(-9.0, 12.0 * sin(t * 0.55), 0))

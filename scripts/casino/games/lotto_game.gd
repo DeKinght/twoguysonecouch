@@ -3,8 +3,8 @@ extends CasinoTable
 ## Lotto z betoniarki: każdy skreśla od 1 do 5 liczb z dwudziestu, betoniarka miesza i wypluwa pięć kul - jedno losowanie dla całego stołu.
 ## Skreślenia zostają na następny raz. Wypłaty zależą od liczby typów (CasinoCatalog.LOTTO).
 
-const TILT: float = 0.489                      ## pulpit: 28 stopni
-const DESK := Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0.8829, -0.4695), Vector3(0, 0.4695, 0.8829)), Vector3(0, 0.845, 1.06))
+## Pulpit z kuponem, pochylony o 28 stopni do gracza.
+const DESK := Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0.8829, 0.4695), Vector3(0, -0.4695, 0.8829)), Vector3(0, 0.845, 1.06))
 const DRUM := Vector3(-0.42, 1.02, -0.20)
 const MIX: float = 2.4
 const EACH: float = 0.9
@@ -85,7 +85,7 @@ func spot(seat: int) -> Transform3D:
 func view(_seat: int) -> Transform3D:
 	if phase == PLAY or phase == SHOW:
 		return Transform3D(Basis.IDENTITY, Vector3(0.20, 1.42, 2.15)).looking_at(Vector3(0.08, 0.98, 0.1), Vector3.UP)
-	return Transform3D(Basis.IDENTITY, Vector3(0.0, 1.86, 2.25)).looking_at(Vector3(0, 1.02, 0.72), Vector3.UP)
+	return Transform3D(Basis.IDENTITY, Vector3(0.0, 1.90, 2.20)).looking_at(Vector3(0, 0.78, 0.86), Vector3.UP)
 
 
 func view_fov(_seat: int) -> float:

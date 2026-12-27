@@ -36,7 +36,7 @@ func _ready() -> void:
 	_sofa = Node3D.new()
 	add_child(_sofa)
 	var m: Node3D = thing("zlota_kanapa", _sofa)
-	m.scale = Vector3.ONE * 0.075
+	m.scale = Vector3.ONE * 0.10
 	solid([[Vector3(0, 1.2, -0.04), Vector3(1.40, 2.4, 0.44)]])
 	MiniSeat.make(self, Vector3(0, 1.2, 0.02), Vector3(1.36, 2.4, 0.44))
 	_build()
