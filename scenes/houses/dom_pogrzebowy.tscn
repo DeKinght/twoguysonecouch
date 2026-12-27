@@ -30,7 +30,7 @@
 [ext_resource type="Script" path="res://scripts/houses/pipe_organ.gd" id="pipes"]
 [ext_resource type="Script" path="res://scripts/houses/peek_coffin.gd" id="peek"]
 [ext_resource type="Script" path="res://scripts/houses/hearse.gd" id="hearse"]
-[ext_resource type="Script" path="res://assets/models/zlecenia/zab_karawan.glb" id="hearse_kit"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_karawan.glb" id="hearse_kit"]
 
 [sub_resource type="BoxShape3D" id="b0"]
 size = Vector3(3.9, 0.14, 1.6)
@@ -291,7 +291,7 @@ size = Vector3(0.28, 4.15, 7.3)
 size = Vector3(2.7, 0.1, 0.6044)
 
 [sub_resource type="BoxMesh" id="m86"]
-size = Vector3(2, 0.03, 0.05)
+size = Vector3(1.994, 0.03, 0.042)
 
 [sub_resource type="BoxShape3D" id="b87"]
 size = Vector3(17.34, 3.69, 6.74)

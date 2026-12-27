@@ -543,6 +543,10 @@ class Facade:
         obok drzwi z tej strony, gdzie nic nie zasłania ściany, a jak nigdzie - na listwie przy drzwiach."""
         for u, v, w, h, trim, want, slot in self.shuts:
             wide = want
+            for q in self.shuts:                       # sąsiednie okna dzielą się miejscem po równo
+                gap = (abs(q[0] - u) - (q[2] + w) / 2 - q[4] - trim) / 2 - .04
+                if q[0] != u and q[1] < v + h and q[1] + q[3] > v and gap > want * .5:
+                    wide = min(wide, gap)
             for s in (-1, 1):
                 a = u + s * (w / 2 + trim + .075)      # za parapetem
                 while wide > want * .5 and not self.clear(*sorted((a, a + s * (wide + .02))), v + .005, v + h):

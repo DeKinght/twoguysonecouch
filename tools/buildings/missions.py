@@ -296,8 +296,9 @@ def strokes(g, f, u, v0, v1, slot, side, skip=()):
             a, b = sorted((u, u + side * k))
             f.quad(a, b, v, v + h, .004, slot, "d")
             if r.random() < .35:        # zaciek
-                q = b - .04 if side > 0 else a + .02
-                f.quad(q, q + .015, v - r.uniform(.1, .3), v, .004, slot, "d")
+                q, w = b - .04 if side > 0 else a + .02, v - r.uniform(.1, .3)
+                if not any(a_ < v and b_ > w for a_, b_ in skip):
+                    f.quad(q, q + .015, w, v, .004, slot, "d")
         v += h
 
 
@@ -361,7 +362,7 @@ def rozwod():
     m.s.plinth(gaps=[(-2.2 - cx - .75, -2.2 - cx + .75)])
     n.plinth(gaps=[(U(0) - .8, U(0) + .8)])
     strokes(g, n, U(0), .4, 5.65, roz, -1, [(0, 2.95), (2.98, 5.35)])
-    strokes(g, b, -cx, .4, 5.65, gra, -1)
+    strokes(g, b, -cx, .4, 5.65, gra, -1, [(1.36, 2.46)])      # bez okienka łazienki
     # ganek z balkonem, schodek
     pz = z0 - 1.3
     g.box(-1.4, 1.4, 0, .15, pz, z0, "concrete", skip=("y0",))
@@ -895,7 +896,7 @@ def babcia_inside(g, x0, x1, z0, z1, y, c):
     B = lambda ax, c_, sd, a_, v, w, cell, t=0.0: g.decal(ax, c_, sd, a_, y + v - w / 2, w, w, cell, t, .010, "babcia2")
     B("x", -a, 1, -2.86, 1.62, .54, 0, -.02); B("x", a, -1, .30, 1.52, .46, 1, .03); B("z", -.30, -1, 1.60, 1.55, .54, 2, -.03); B("x", a, -1, 1.45, 1.58, .52, 3, .02); B("x", -b, -1, 3.08, 2.06, .46, 4, -.02); B("x", X0, 1, 1.02, 1.55, .54, 5, .03)
     B("z", Z0, 1, -1.46, 1.95, .54, 6, -.03); B("x", -a, 1, -.42, 1.52, .54, 7, .02); B("z", -.18, 1, 5.66, 1.66, .56, 8, -.03); B("z", .42, 1, -2.95, 1.52, .56, 9, .03); B("z", .42, 1, -4.50, 1.62, .54, 10, -.02); B("x", -a, 1, 3.10, 1.60, .54, 11, .03)
-    B("z", .30, -1, -3.05, 1.50, .52, 12, -.03); B("x", 3.02, 1, 1.25, 1.55, .52, 13, .02); B("x", -b, -1, 1.02, 1.62, .50, 14, -.03); g.decal("z", z0, -1, 1.16, y + 1.32, .60, .60, 15, .02, .012, "babcia2")
+    B("z", .30, -1, -3.05, 1.50, .52, 12, -.03); B("x", 3.02, 1, 1.25, 1.55, .52, 13, .02); B("x", -b, -1, 1.02, 1.62, .50, 14, -.03); g.decal("z", z0, -1, 1.06, y + 1.32, .60, .60, 15, .02, .012, "babcia2")
     cats = [(-1.55, y + 2.10, -.12, 180), (1.70, y + .66, .37, 20), (X0 + .62, y + 2.07, Z1 - .18, 180), (-3.72, y, 1.78, 200), (-3.62, .565, z0 - .60, 180), (5.62, y, 3.10, 230), (2.98, y, -3.02, -30)]
     P3 = lambda rows: "PackedVector3Array(" + ", ".join(f"{q:g}" for r_ in rows for q in r_[:3]) + ")"
     out = [node("BabciaFotel", "Area3D", 71690010, "granny", gx, y, gz, -38, 'chair = ExtResource("bujak")\n'),

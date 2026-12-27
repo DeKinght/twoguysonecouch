@@ -21,17 +21,17 @@
 [ext_resource type="Script" path="res://scripts/houses/granny_chair.gd" id="granny"]
 [ext_resource type="Script" path="res://scripts/houses/avalanche_closet.gd" id="avalanche"]
 [ext_resource type="Script" path="res://scripts/houses/cat_hunt.gd" id="cats"]
-[ext_resource type="Script" path="res://assets/models/zlecenia/zab_bujak.glb" id="bujak"]
-[ext_resource type="Script" path="res://assets/models/zlecenia/zab_szafa_drzwi.glb" id="skrzydlo"]
-[ext_resource type="Script" path="res://assets/models/zlecenia/zab_klamot_but.glb" id="k_but"]
-[ext_resource type="Script" path="res://assets/models/zlecenia/zab_klamot_mis.glb" id="k_mis"]
-[ext_resource type="Script" path="res://assets/models/zlecenia/zab_klamot_gar.glb" id="k_gar"]
-[ext_resource type="Script" path="res://assets/models/zlecenia/zab_klamot_rolka.glb" id="k_rolka"]
-[ext_resource type="Script" path="res://assets/models/zlecenia/zab_klamot_klebek.glb" id="k_klebek"]
-[ext_resource type="Script" path="res://assets/models/zlecenia/zab_kot_a.glb" id="kot_a"]
-[ext_resource type="Script" path="res://assets/models/zlecenia/zab_kot_b.glb" id="kot_b"]
-[ext_resource type="Script" path="res://assets/models/zlecenia/zab_kot_c.glb" id="kot_c"]
-[ext_resource type="Script" path="res://assets/models/zlecenia/zab_kot_d.glb" id="kot_d"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_bujak.glb" id="bujak"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_szafa_drzwi.glb" id="skrzydlo"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_klamot_but.glb" id="k_but"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_klamot_mis.glb" id="k_mis"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_klamot_gar.glb" id="k_gar"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_klamot_rolka.glb" id="k_rolka"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_klamot_klebek.glb" id="k_klebek"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_kot_a.glb" id="kot_a"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_kot_b.glb" id="kot_b"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_kot_c.glb" id="kot_c"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_kot_d.glb" id="kot_d"]
 
 [sub_resource type="BoxShape3D" id="b0"]
 size = Vector3(3.4, 0.32, 1.45)
@@ -292,7 +292,7 @@ size = Vector3(1.4, 0.1, 0.6977)
 size = Vector3(1.4, 0.1, 0.528)
 
 [sub_resource type="BoxMesh" id="m86"]
-size = Vector3(1.4, 0.03, 0.25)
+size = Vector3(1.394, 0.03, 0.242)
 
 [sub_resource type="BoxShape3D" id="b87"]
 size = Vector3(12.24, 2.68, 7.14)

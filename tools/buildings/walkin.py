@@ -504,14 +504,14 @@ class Walk(Geo):
             d = .28
         elif style == "wisz":         # abażur na kablu
             F.sweep(self, [V(x, y, z), V(x, y - .55, z)], .006, "@czarny", 5)
-            F.lathe(self, (x, y - .03, z), up, [(.05, 0), (.05, .03)], "@chrom", 12)
+            F.lathe(self, (x, y - .04, z), up, [(0, 0), (.044, 0), (.05, .006), (.05, .04)], "@chrom", 12)
             F.lathe(self, (x, y - .82, z), up, [(.21, 0), (.215, .01), (.10, .25), (.03, .27)], "@abazur", 28)
             if self.name in OLD_HOMES:       # lamówka, frędzle i rozeta
                 for r_, v0 in ((.216, .0), (.104, .245)):
                     F.lathe(self, (x, y - .82 + v0, z), up, [(r_ - .002, -.006), (r_ + .004, 0), (r_ + .001, .012)], "@fredzle", 28)
                 for i in range(44):
                     t = math.tau * i / 44; F.sweep(self, [V(x + .213 * math.cos(t), y - .822, z + .213 * math.sin(t)), V(x + .214 * math.cos(t), y - .858, z + .214 * math.sin(t))], .0042, "@fredzle", 4)
-                F.lathe(self, (x, y - .034, z), up, [(.17, .034), (.165, .014), (.13, .010), (.115, .020), (.08, .004), (.05, 0)], "@gips", 32)
+                F.lathe(self, (x, y - .034, z), up, [(0, 0), (.05, 0), (.08, .004), (.115, .020), (.13, .010), (.165, .014), (.17, .034)], "@gips", 32)
             F.lathe(self, (x, y - .80, z), up, [(0, -.0), (.04, .02), (.05, .06), (.025, .12)], "@klosz", 12)
             d = .95
         elif style == "zarowka":      # goła żarówka na kablu
@@ -709,7 +709,7 @@ class Walk(Geo):
             node(f"{n}Rampa{i + 1}", "CollisionShape3D", "Shell/Sciany", xf(*c, yaw, -pitch) + f"shape = {box(size)}\n")
         if walk:
             i = f"m{len(sub)}"
-            sub.append(f'[sub_resource type="BoxMesh" id="{i}"]\nsize = Vector3({walk[1] - walk[0]:.4g}, 0.03, {walk[3] - walk[2]:.4g})\n')
+            sub.append(f'[sub_resource type="BoxMesh" id="{i}"]\nsize = Vector3({walk[1] - walk[0] - .006:.4g}, 0.03, {walk[3] - walk[2] - .008:.4g})\n')      # ciut węższa od schodka, bo boki w jednej płaszczyźnie mrugają
             node("Sciezka", "MeshInstance3D", "Shell", xf((walk[0] + walk[1]) / 2, .012, (walk[2] + walk[3]) / 2)
                  + f'material_override = {res("Material", "res://scenes/houses/materials/chodnik.tres")}\nmesh = SubResource("{i}")\n')
         for n, at, yaw, turn, w, h, leaf in self.doors:
