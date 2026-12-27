@@ -156,7 +156,7 @@ salon 3,2 m. Schody w górę i w dół leżą jedne nad drugimi przy lewej ścia
 | Parter | kasa w mosiężnej klatce, Złota Kanapa na podeście za sznurami, żyrandole, girlandy, neony, kinkiety, palmy, portrety założycieli, tablica z grą wieczoru, tablica jackpota | kanapa się obraca, licznik jackpota rośnie, goście kibicują i reagują na wygrane, kasjerka |
 | Salon kart | bar z barmanem i butelkami, fortepian z pianistą, zielone lampy nad stołami, zasłony, wielki obraz kanapy, stoliki, palmy, wieszak | pianista gra, barman poleruje szklankę, goście przy barze |
 | Piwnica | rury i kanały pod sufitem, lampiony i girlandy, neony, graffiti, piec, skrzynki, kałuże, tablica kredowa, klatka z przegranymi meblami | żarówka mruga, z rury kapie, w piecu się żarzy, szczur biega pod ścianą, przegrany mebel ląduje w klatce |
-| Wszędzie | | muzyka i gwar innego rodzaju na każdym piętrze; 12 gości chodzi między miejscami z `CasinoDecor.SPOTS`, także po schodach, i omija graczy |
+| Wszędzie | | muzyka i gwar innego rodzaju na każdym piętrze; 12 gości chodzi między miejscami z `CasinoDecor.SPOTS`, także po schodach, i omija graczy. Obstawiają za swoje (`CasinoGame.server_npc`, numer gracza ujemny): automaty, koło, ruletka, gonitwa, bakarat, kości. Pula ekipy ich nie widzi. Automat zwalniają, gdy siada gracz; przy stole czekają na jego rundę |
 
 ## Gdzie co będzie w kodzie
 | Miejsce | Co robi |
@@ -170,13 +170,14 @@ salon 3,2 m. Schody w górę i w dół leżą jedne nad drugimi przy lewej ścia
 | `scripts/casino/casino_hall.gd`, `scenes/levels/kasyno_test.tscn` | Sala testowa |
 | `scenes/casino/kasyno.tscn`, `scripts/casino/casino_house.gd` | Budynek i rozstawienie gier (`PLACES`) |
 | `scripts/casino/casino_decor.gd`, `casino_guest.gd` | Wszystko, co się rusza: goście, neony, muzyka, tablice, szczur, klatka z przegranymi meblami |
+| `scripts/casino/casino_lines.gd`, `guest_talk.gd` | Co mówią goście: ksywki, kwestie na E, rozmowy, komentarze do wygranych. Nowa kwestia = wpis na liście |
 | `scripts/casino/casino_level.gd`, `scenes/levels/kasyno.tscn` | Mapa „Kasyno (budynek)” do chodzenia i grania |
 | `tools/buildings/casino.py`, `casino_decor.py` | Generator bryły i rozstawienie rzeczy nieruchomych |
 | `tools/furniture/kasyno*.py`, `tools/textures/kasyno*.py`, `tools/audio/casino_sounds.py`, `casino_ambient.py` | Modele, obrazki, dźwięki i muzyka. Wystrój: `kasyno_meble.py`, potem `paint.py --czekajace` |
 
 **Testy:** `casino_check` (`-- szanse`, `-- gry [budynek] [nazwa ...]`), `casino_net_check -- host|join <port> [budynek]` (dwa procesy), `casino_walk_check [-- parter|piwnica|salon]` (gracz dochodzi pieszo do każdego
 miejsca, puścić po każdej zmianie wystroju), `casino_view -- <katalog> [budynek] <gra>[:chwile]` (zdjęcia gier), `casino_tour -- <katalog> [widok ...]` (zdjęcia budynku i koszt rysowania).
-Po przestawieniu czegokolwiek w środku: `casino_walk_check -- siatka` (nowa siatka chodzenia gości), potem `casino_guest_check` (trzy minuty ich spaceru).
+Po przestawieniu czegokolwiek w środku: `casino_walk_check -- siatka` (nowa siatka chodzenia gości), potem `casino_guest_check` (cztery minuty ich życia: chodzenie, granie, rozmowy).
 
 Do zrobienia przy wejściu z miasta: dziura w gruncie pod piwnicę (`city_terrain.gd`: siatka i kolizja dwóch modułów), działka w `world_generator.gd` (`_pick_site` po domach ze zlecenia, z osobnym generatorem losowym), dzienny limit
 i czas w `company.gd` (odnawia je `server_sleep`), klucze `rule:casino*` w `progress_catalog.gd`, ikonka na kompasie i reklama w radiu.

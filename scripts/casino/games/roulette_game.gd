@@ -71,6 +71,12 @@ func options() -> Dictionary:
 	return _tab
 
 
+## Goście grają bezpiecznie: częściej kolory i połowy niż numery.
+func npc_pick(all: Array) -> String:
+	var easy: Array = all.filter(func(o: String) -> bool: return float(options()[o]["mult"]) <= 3.0)
+	return (easy if randf() < 0.75 else all).pick_random()
+
+
 func rows() -> Array:
 	return [["Numer", "x36"], ["Tuzin, rząd", "x3"], ["Kolor, parzyste, połowa", "x2"]]
 

@@ -28,6 +28,8 @@ func _run() -> void:
 		get_tree().change_scene_to_file("res://scenes/levels/%s.tscn" % level)
 		await _until(func() -> bool: return get_tree().current_scene != null and not Net.players.is_empty(), 20.0)
 		hall = get_tree().current_scene
+		if hall.get_node_or_null("Kasyno/Wystroj") != null:
+			hall.get_node("Kasyno/Wystroj").guests_play = false      # tu gramy sami
 		await _sec(0.5)
 		_places()
 		_furniture()

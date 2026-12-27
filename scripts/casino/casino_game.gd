@@ -9,6 +9,9 @@ extends MiniGame
 ##   push(co, dane) - host ogłasza wszystkim; on_push odgrywa to na stole. Kibice widzą to samo co grający.
 ##   later(s, co)   - za tyle sekund (animacja, wypłata). Dopóki coś czeka, gra działa, nawet jak wszyscy odejdą od stołu.
 
+## Gość kasyna (numer ujemny) skończył rundę: ile postawił i ile wygrał. To jego pieniądze, pula ekipy o nich nie wie.
+signal npc_done(who: int, amount: int, won: int)
+
 const CASINO_SOUNDS: String = "res://assets/audio/kasyno/%s.ogg"
 const CASINO_MODELS: String = "res://assets/models/kasyno/%s.glb"
 const CASINO_ART: String = "res://assets/textures/kasyno/%s.png"
@@ -70,6 +73,11 @@ func server_ask(_seat: int, _what: StringName, _args: Array) -> void:
 ## U wszystkich: host coś ogłosił.
 func on_push(_what: StringName, _args: Array) -> void:
 	pass
+
+
+## Host: gość kasyna `who` (< 0) stawia `amount` zł z własnej kieszeni. false = teraz się nie da.
+func server_npc(_who: int, _amount: int) -> bool:
+	return false
 
 
 ## Host: ten gracz odszedł od gry (albo wyszedł z serwera).

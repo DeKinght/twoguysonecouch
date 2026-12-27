@@ -32,6 +32,8 @@ func _run() -> void:
 		Net.join_game("127.0.0.1", int(a[1]))
 	_check("dwóch graczy na sali", await _until(func() -> bool: return Net.players.size() == 2 and get_tree().current_scene != null, 60.0))
 	hall = get_tree().current_scene
+	if hall.get_node_or_null("Kasyno/Wystroj") != null:
+		hall.get_node("Kasyno/Wystroj").guests_play = false      # tu gramy sami
 	await _sec(1.5)
 	if host:
 		hall.bank.server_open(5000, 1000, "")

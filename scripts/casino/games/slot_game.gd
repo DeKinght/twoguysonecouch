@@ -122,6 +122,15 @@ func server_ask(seat: int, what: StringName, args: Array) -> void:
 		push(&"show", [peer, bank().server_pay(peer, bet, CasinoCatalog.slot_pay(result), id)]))
 
 
+func server_npc(who: int, bet: int) -> bool:
+	if playing() or running():
+		return false
+	var result: Array[int] = CasinoCatalog.slot_spin(rng)
+	push(&"spin", [result, bet])
+	later(_stop_time(2) + 0.25, func() -> void: push(&"show", [who, roundi(bet * CasinoCatalog.slot_pay(result))]))
+	return true
+
+
 func on_push(what: StringName, args: Array) -> void:
 	match what:
 		&"spin":
@@ -141,6 +150,8 @@ func on_push(what: StringName, args: Array) -> void:
 			phase = SHOW
 			won = args[1]
 			_glow = 1.0 if won > amount else 0.0
+			if args[0] < 0:
+				npc_done.emit(args[0], amount, won)
 			celebrate(args[0], amount, won, Vector3(0, 1.75, 0.4))
 			if won == 0:
 				play("przegrana", WINDOW, -14.0)

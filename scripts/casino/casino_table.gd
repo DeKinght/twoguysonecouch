@@ -7,6 +7,7 @@ extends CasinoGame
 
 const WAIT: float = 15.0
 const CHIPS_MOST: int = 10
+const NPC_WAIT: float = 4.0            ## przy pustym stole goście grają sami: tyle po pierwszym żetonie
 enum { BET, PLAY, SHOW }
 
 var phase: int = BET
@@ -95,6 +96,29 @@ func server_ask(seat: int, what: StringName, args: Array) -> void:
 	_share()
 
 
+## Gość dorzuca żeton. Gdy przy stole ktoś z ekipy siedzi, żeton czeka na jego rundę; inaczej stół rusza sam.
+func server_npc(who: int, amount: int) -> bool:
+	if phase != BET or (bets.has(who) and bets[who].size() >= 2):
+		return false
+	var all: Array = options().keys()
+	var mine: Array = bets.get(who, [])
+	mine.append([npc_pick(all), amount, -1])
+	bets[who] = mine
+	if left_t < 0.0 and count() == 0:
+		left_t = NPC_WAIT
+	_share()
+	return true
+
+
+## Na co stawia gość.
+func npc_pick(all: Array) -> String:
+	return all.pick_random()
+
+
+func _only_npc() -> bool:
+	return not bets.is_empty() and bets.keys().all(func(p: int) -> bool: return p < 0)
+
+
 func _share() -> void:
 	push(&"bets", [bets, go, left_t])
 
@@ -111,7 +135,7 @@ func _server_settle() -> void:
 		var list: Array = []
 		for c: Array in bets[peer]:
 			list.append([c[1], pays(c[0], outcome), c[2]])
-		out[peer] = bank().server_pay_many(peer, list, id)
+		out[peer] = bank().server_pay_many(peer, list, id) if peer > 0 else roundi(list.reduce(func(n: float, c: Array) -> float: return n + float(c[0]) * float(c[1]), 0.0))
 	push(&"show", [out])
 	later(show_time(), func() -> void:
 		bets = {}
@@ -178,7 +202,10 @@ func on_push(what: StringName, args: Array) -> void:
 			phase = SHOW
 			phase_t = 0.0
 			for peer: int in wins:
-				celebrate(peer, _staked(peer), wins[peer], Vector3(0, 1.2, 0))
+				if peer < 0:
+					npc_done.emit(peer, _staked(peer), wins[peer])
+				else:
+					celebrate(peer, _staked(peer), wins[peer], Vector3(0, 1.2, 0))
 			if me >= 0 and bets.has(seats[me]) and int(wins.get(seats[me], 0)) == 0:
 				play("przegrana", Vector3(0, 1.2, 0), -10.0)
 			on_show()
@@ -199,7 +226,7 @@ func _lay_chips() -> void:
 	_stacks.clear()
 	var all: Dictionary = options()
 	for peer: int in bets:
-		var seat: int = maxi(seat_of(peer), 0)
+		var seat: int = maxi(seat_of(peer), 0) if peer > 0 else absi(peer) % 3
 		var sums: Dictionary = {}
 		for c: Array in bets[peer]:
 			if c[2] == CasinoCatalog.ITEM and all.has(c[0]) and not bank().item.is_empty():
@@ -231,6 +258,9 @@ func chip_shift(seat: int) -> Vector3:
 
 func frame(delta: float) -> void:
 	phase_t += delta
+	if multiplayer.is_server() and phase == BET and _only_npc() and (left_t < 0.0) != (count() > 0):
+		left_t = -1.0 if count() > 0 else NPC_WAIT      # ktoś z ekipy usiadł (goście czekają na niego) albo właśnie wstał
+		_share()
 	if left_t >= 0.0:
 		left_t -= delta
 		if left_t < 0.0 and multiplayer.is_server() and phase == BET and not bets.is_empty():
@@ -238,7 +268,7 @@ func frame(delta: float) -> void:
 
 
 func running() -> bool:
-	return super() or phase != BET
+	return super() or phase != BET or not bets.is_empty()
 
 
 # --- Grający ------------------------------------------------------------------------------------------------------

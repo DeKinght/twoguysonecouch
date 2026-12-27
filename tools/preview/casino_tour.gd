@@ -34,6 +34,15 @@ func _run() -> void:
 	add_child(c)
 	c.make_current()
 	await _wait(1.0)
+	var decor: CasinoDecor = get_tree().current_scene.house.get_node("Wystroj")
+	for a: String in args.duplicate():             # mowi=<węzeł gościa>:<która kwestia>  albo czekaj=<sekundy>
+		if a.begins_with("mowi="):
+			var id: String = a.get_slice("=", 1).get_slice(":", 0)
+			decor._rpc_say(decor.guests.find(decor._by_name(id)), CasinoLines.PEOPLE[id][2][int(a.get_slice(":", 1))], "normal", 0)
+			args.erase(a)
+		elif a.begins_with("czekaj="):
+			await _wait(float(a.get_slice("=", 1)))
+			args.erase(a)
 	for a: String in (args if not args.is_empty() else VIEWS.keys()):
 		var v: Array = Array(a.get_slice("=", 1).split_floats(",")) if "=" in a else VIEWS[a]
 		c.fov = v[6] if v.size() > 6 else 75.0

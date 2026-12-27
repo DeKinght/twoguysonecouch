@@ -58,8 +58,15 @@ const SPOTS: Array = [
 	[Vector3(2.75, Y1, -1.05), Vector3(4.2, Y1, -2.9)], [Vector3(-2.45, Y1, 2.90), Vector3(-3.7, Y1, 3.9)], [Vector3(-2.75, Y1, -1.05), Vector3(-4.6, Y1, -2.4)],
 	[Vector3(1.05, YB, 2.35), Vector3(-0.7, YB, 3.0)], [Vector3(-4.05, YB, -1.00), Vector3(-6.6, YB, -1.2)], [Vector3(-3.30, YB, 1.95), Vector3(-3.3, YB, 3.6)], [Vector3(3.95, YB, 2.55), Vector3(2.7, YB, 3.9)], [Vector3(0.75, YB, -2.55), Vector3(2.4, YB, -3.1)],
 	[Vector3(-0.55, YB, -2.75), Vector3(-0.9, YB, -4.2)], [Vector3(5.40, YB, -2.75), Vector3(5.5, YB, -4.2)],
+	[Vector3(5.37, Y0, 3.02), Vector3(5.35, Y0, 3.9)], [Vector3(4.57, Y0, 3.02), Vector3(4.55, Y0, 3.9)], [Vector3(3.77, Y0, 3.02), Vector3(3.75, Y0, 3.9)], [Vector3(2.97, Y0, 3.02), Vector3(2.95, Y0, 3.9)],
 ]
-const STAIRS_CHANCE: float = 0.25        ## tak często spacerowicz wybiera inne piętro
+## Przy tych miejscach goście grają: numer w SPOTS -> gra (klucz z CasinoHouse.PLACES). Automaty zajmują, przy stołach stoją z boku i dorzucają żetony.
+const PLAY_AT: Dictionary = {3: "ruletka", 4: "ruletka", 5: "gonitwa", 6: "kolo", 17: "bakarat", 22: "kosci", 29: "bandyta", 30: "bandyta2", 31: "bandyta3", 32: "bandyta4"}
+const SLOTS_MOST: int = 2                ## tyle automatów naraz mogą zająć goście
+const PLAY_CHANCE: float = 0.6           ## tak często idą zagrać, a nie popatrzeć
+const HEAR: float = 7.5                  ## z tak daleka gracz słyszy, co mówią [m]
+const CHATTER := Vector2(5.0, 11.0)      ## co ile sekund ktoś się odzywa sam z siebie
+const STAIRS_CHANCE: float = 0.2        ## tak często spacerowicz wybiera inne piętro
 const NAV: String = "res://scenes/casino/kasyno_nav.res"      ## siatka chodzenia: tools/preview/casino_nav_bake.gd (po każdej zmianie wystroju)
 const PIANO := Vector3(-7.35, Y1, 3.12)
 const PIANO_YAW: float = 128.0
@@ -98,12 +105,20 @@ var _bad_energy: float = 0.0
 var _players: Array = []                 ## [odtwarzacz, docelowe dB, od, do]
 var _cheer_cd: float = 0.0
 var _lost: int = 0
+var guests_play: bool = true             ## czy goście obstawiają (testy gier to wyłączają)
+var _said: Dictionary = {}               ## host: która kwestia była ostatnio
+var _script: Array = []                  ## host: zaplanowane kwestie rozmowy [za ile, kto, co]
+var _chat_t: float = 6.0
+var _bubbles: CanvasLayer
 var _map: RID
 var _region: RID
 
 
 func _ready() -> void:
 	house = get_parent()
+	_bubbles = CanvasLayer.new()
+	_bubbles.layer = 3
+	add_child(_bubbles)
 	_couch = _model("rek_kas_kanapa", COUCH)
 	_spot(Vector3(COUCH.x, 3.3, COUCH.z - 1.9), COUCH + Vector3(0, 0.3, 0), Color("ffd9a0"), 5.0)
 	for at: Vector3 in FANS:
@@ -138,6 +153,8 @@ func _ready() -> void:
 	_music()
 	_thin_shadows()
 	_sort_floors()
+	for key: String in house.games:
+		(house.games[key] as CasinoGame).npc_done.connect(_npc_done)
 	house.bank.changed.connect(_evening)
 	house.bank.moved.connect(_on_moved)
 	house.bank.broken.connect(func() -> void: _all_cheer(9.0))
@@ -149,6 +166,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	_cull()
 	_stroll(delta)
+	_chatter(delta)
 	_couch.rotation.y = wrapf(_couch.rotation.y + delta * 0.22, 0.0, TAU)
 	for i in _blades.size():
 		_blades[i].rotation.y = wrapf(_blades[i].rotation.y + delta * (1.9 + 0.35 * i), 0.0, TAU)
@@ -493,7 +511,7 @@ func _exit_tree() -> void:
 		_map = RID()
 
 
-## Host wybiera spacerowiczom kolejne wolne miejsca; trasę każdy liczy u siebie.
+## Host prowadzi spacerowiczów: przy grze parę razy obstawiają, potem idą dalej. Trasę każdy liczy u siebie.
 func _stroll(delta: float) -> void:
 	if not multiplayer.is_server() or not _map.is_valid():
 		return
@@ -501,19 +519,56 @@ func _stroll(delta: float) -> void:
 		var g: CasinoGuest = guests[i]
 		if not g.walks or g.walking():
 			continue
+		var game: CasinoGame = house.games.get(PLAY_AT.get(g.spot, ""))
+		if game is SlotGame and game.playing():          # ktoś z ekipy chce ten automat
+			_say(g, CasinoLines.YIELD.pick_random())
+			_move_on(i)
+			continue
 		g.rest -= delta
 		if g.rest > 0.0:
 			continue
-		g.rest = randf_range(7.0, 22.0)
-		var level: int = _level(g.position.y)
-		if randf() < STAIRS_CHANCE:
-			level = clampi(level + (1 if randf() < 0.5 else -1), 0, 2)
-		var free: Array[int] = []
-		for k in SPOTS.size():
-			if _level(SPOTS[k][0].y) == level and not guests.any(func(o: CasinoGuest) -> bool: return o.spot == k):
-				free.append(k)
-		if not free.is_empty():
-			_send_guest.rpc(i, free.pick_random())
+		if game != null and g.rounds > 0 and guests_play:
+			g.rest = randf_range(1.0, 2.0)
+			if game.server_npc(-(i + 1), [20, 20, 50, 100].pick_random()):
+				g.rounds -= 1
+				g.rest = randf_range(7.0, 12.0)
+				if randf() < 0.45:
+					_say(g, (CasinoLines.BET[game.id] as Array).pick_random())
+			elif g.patience <= 0.0:
+				_move_on(i)
+			else:
+				g.patience -= 1.5
+			continue
+		_move_on(i)
+
+
+func _move_on(i: int) -> void:
+	var g: CasinoGuest = guests[i]
+	g.rest = randf_range(6.0, 16.0)
+	var level: int = _level(g.position.y)
+	if randf() < STAIRS_CHANCE:
+		level = clampi(level + (1 if randf() < 0.5 else -1), 0, 2)
+	var slots: int = 0
+	for o: CasinoGuest in guests:
+		slots += int(o != g and String(PLAY_AT.get(o.spot, "")).begins_with("bandyta"))
+	var free: Array[int] = []
+	var games: Array[int] = []
+	for k in SPOTS.size():
+		if _level(SPOTS[k][0].y) != level or guests.any(func(o: CasinoGuest) -> bool: return o.spot == k):
+			continue
+		var key: String = PLAY_AT.get(k, "")
+		if key.begins_with("bandyta") and (slots >= SLOTS_MOST or house.games[key].playing() or not guests_play):
+			continue
+		(games if key != "" else free).append(k)
+	var pool: Array[int] = games if free.is_empty() or (not games.is_empty() and guests_play and randf() < PLAY_CHANCE) else free
+	if pool.is_empty():
+		return
+	var to: int = pool.pick_random()
+	g.rounds = randi_range(2, 5) if PLAY_AT.has(to) else 0
+	g.patience = 24.0
+	if g.rounds > 0:
+		g.rest = randf_range(0.8, 2.0)
+	_send_guest.rpc(i, to)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -528,6 +583,125 @@ func _send_guest(i: int, k: int) -> void:
 		path[n] = _on_floor(path[n])
 	g.spot = k
 	g.go(path, SPOTS[k][1])
+
+
+# --- Rozmowy --------------------------------------------------------------------------------------------------------
+
+## Gracz wcisnął E przy gościu.
+func talk(g: CasinoGuest) -> void:
+	_ask_talk.rpc_id(1, guests.find(g))
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _ask_talk(i: int) -> void:
+	if not multiplayer.is_server() or i < 0 or i >= guests.size() or guests[i].chat_rest > _t:
+		return
+	var peer: int = maxi(multiplayer.get_remote_sender_id(), 1)
+	var p: Player = Net.get_player(peer)
+	if p == null or p.global_position.distance_to(guests[i].global_position) > 4.5:
+		return
+	var id: String = guests[i].name
+	var all: Array = CasinoLines.PEOPLE[id][2] if CasinoLines.PEOPLE.has(id) else CasinoLines.WATCHING
+	var n: int = int(_said.get(id, randi() % all.size()))        # po kolei, więc się nie powtarza
+	_said[id] = n + 1
+	_say(guests[i], all[n % all.size()], "normal", peer)
+	guests[i].chat_rest = _t + 1.2
+
+
+## Host: gość mówi u wszystkich. `to` = do którego gracza się odwraca.
+func _say(g: CasinoGuest, text: String, tone: String = "normal", to: int = 0, more: Dictionary = {}) -> void:
+	var who: String = Net.get_player_name(to) if to != 0 else "kolego"
+	more.merge({"kto": who, "wieczor": CasinoCatalog.GAMES.get(house.bank.evening, {}).get("name", "niespodzianka")})
+	g.chat_rest = _t + 5.0
+	_rpc_say.rpc(guests.find(g), text.format(more), tone, to)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_say(i: int, text: String, tone: String, to: int) -> void:
+	if i < 0 or i >= guests.size():
+		return
+	var g: CasinoGuest = guests[i]
+	if g.chat == null:
+		g.chat = ClientBubble.new()
+		g.chat.ped = g
+		g.chat.far = 11.0
+		g.chat.who = CasinoLines.who(String(g.name))
+		g.chat.tint = CasinoLines.tint(String(g.name))
+		_bubbles.add_child(g.chat)
+	g.chat.mood = {"happy": 96.0, "angry": 18.0}.get(tone, 66.0)
+	g.chat.say(text, tone)
+	if to != 0 and Net.get_player(to) != null:
+		g.listen_to(Net.get_player(to), 4.0)
+	if g.shown:
+		var woman: bool = g.kinds[0] in [2, 5, 11]
+		_sound("gadka_%s" % ("k" if woman else "m"), g.position + Vector3(0, 1.3, 0), -11.0, (0.86 if g.kinds[0] in [1, 3, 6] else 1.0) * randf_range(0.95, 1.08))
+
+
+## Czy jakiś gracz jest na tyle blisko, żeby to usłyszeć (host).
+func _heard(g: CasinoGuest) -> bool:
+	for id: int in Net.players:
+		var p := Net.players[id] as Node3D
+		if p != null and absf(p.global_position.y - g.global_position.y) < 1.8 and p.global_position.distance_to(g.global_position) < HEAR:
+			return true
+	return false
+
+
+## Host: co jakiś czas ktoś w pobliżu graczy rzuca uwagę albo dwoje zamienia parę słów.
+func _chatter(delta: float) -> void:
+	if not multiplayer.is_server():
+		return
+	for q: Array in _script.duplicate():
+		q[0] -= delta
+		if q[0] <= 0.0:
+			_script.erase(q)
+			_say(q[1], q[2])
+	_chat_t -= delta
+	if _chat_t > 0.0:
+		return
+	_chat_t = randf_range(CHATTER.x, CHATTER.y)
+	var near: Array = guests.filter(func(g: CasinoGuest) -> bool: return g.chat_rest < _t and _heard(g))
+	if near.is_empty() or not _script.is_empty():
+		return
+	var pairs: Array = CasinoLines.TALKS.filter(func(q: Array) -> bool: return near.any(func(g: CasinoGuest) -> bool: return g.name == q[0]) and near.any(func(g: CasinoGuest) -> bool: return g.name == q[1]))
+	if not pairs.is_empty() and randf() < 0.6:
+		var q: Array = pairs.pick_random()
+		for n in q[2].size():
+			_script.append([0.1 + 3.1 * n, _by_name(q[n % 2]), q[2][n]])
+		_chat_t += 3.1 * q[2].size()
+		return
+	var g: CasinoGuest = near.pick_random()
+	if g.walking():
+		if randf() < 0.4:
+			_say(g, CasinoLines.EXCUSE.pick_random())
+	elif g.walks and randf() < 0.35:
+		_say(g, CasinoLines.WATCHING.pick_random())
+	else:
+		_say(g, (CasinoLines.PEOPLE[String(g.name)][2] as Array).pick_random())
+
+
+func _by_name(id: String) -> CasinoGuest:
+	for g: CasinoGuest in guests:
+		if g.name == id:
+			return g
+	return null
+
+
+## Gość skończył rundę za swoje: cieszy się albo klnie pod nosem (u wszystkich), a host czasem dodaje kwestię.
+func _npc_done(who: int, amount: int, won: int) -> void:
+	var i: int = -who - 1
+	if i < 0 or i >= guests.size():
+		return
+	var g: CasinoGuest = guests[i]
+	if not g.walking():
+		g.cue(("laugh" if randf() < 0.5 else "clap") if won > amount else ("cry" if randf() < 0.3 else "gasp"))
+	if multiplayer.is_server() and _heard(g) and randf() < 0.65:
+		var sum := {"kwota": CasinoCatalog.money(won)}
+		if won >= amount * 8:
+			_say(g, CasinoLines.WIN_BIG.pick_random(), "happy", 0, sum)
+		elif won > amount:
+			_say(g, CasinoLines.WIN.pick_random(), "happy", 0, sum)
+		elif won == 0:
+			_say(g, CasinoLines.LOSE.pick_random(), "angry")
 
 
 func on_mesh(at: Vector3) -> Vector3:
@@ -555,6 +729,10 @@ func _on_moved(_peer: int, amount: int, game: String) -> void:
 			at = (house.games[key] as Node3D).global_position
 			break
 	_cheer_cd = 3.0
+	if multiplayer.is_server() and randf() < 0.75:
+		var near: Array = guests.filter(func(g: CasinoGuest) -> bool: return not g.walking() and absf(g.global_position.y - at.y) < 1.5 and g.global_position.distance_to(at) < 5.5)
+		if not near.is_empty():
+			_say(near.pick_random(), (CasinoLines.CHEER if size > 0.0 else CasinoLines.PITY).pick_random(), "happy" if size > 0.0 else "normal", _peer)
 	for g: CasinoGuest in guests:
 		g.watch(at, size)
 	if size >= 1.0:
@@ -582,6 +760,10 @@ func _cage() -> void:
 
 ## Przegrany mebel ląduje w klatce na stosie (najwyżej kilka ostatnich).
 func _on_item(what: Dictionary, kept: bool) -> void:
+	if multiplayer.is_server():
+		var near: Array = guests.filter(func(g: CasinoGuest) -> bool: return _heard(g) and not g.walking())
+		if not near.is_empty():
+			_say(near.pick_random(), (CasinoLines.FURNITURE_WON if kept else CasinoLines.FURNITURE_LOST).pick_random(), "happy" if kept else "normal")
 	if kept or not ResourceLoader.exists("res://assets/models/%s.glb" % what.get("model", "")):
 		return
 	var n: Node3D = (load("res://assets/models/%s.glb" % what["model"]) as PackedScene).instantiate()

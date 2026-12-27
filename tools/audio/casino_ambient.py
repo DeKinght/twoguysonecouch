@@ -174,6 +174,15 @@ def ojej():
     return lp(g, 2600)
 
 
+def gadka(f0, seed):
+    """Parę sylab bez słów: tak brzmi gość, gdy pojawia się dymek."""
+    r = np.random.default_rng(seed); out = np.zeros(int(1.0 * SR)); at = .02
+    for _ in range(5):
+        s = r.uniform(.08, .15); x = np.arange(int(s * SR)) / SR; f = f0 * r.uniform(.85, 1.25) * (1 + r.uniform(-.2, .2) * x / s); ph = 2 * np.pi * np.cumsum(f) / SR; f1, f2 = r.uniform(320, 760), r.uniform(950, 2000)
+        y = sum(np.sin(ph * k + k) * (np.exp(-((f0 * k - f1) / 140) ** 2) + .55 * np.exp(-((f0 * k - f2) / 240) ** 2) + .04) for k in range(1, 20) if f0 * k < 3600) * np.sin(np.pi * x / s) ** .6; C.put(out, y, at, r.uniform(.6, 1)); at += s * 1.12
+    return lp(out, 3400)
+
+
 def kap():
     x = t(.22); f = 900 + 900 * np.exp(-x * 40); return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-x * 34) * np.minimum(x * 400, 1)
 
@@ -185,7 +194,7 @@ def szczur():
     return out
 
 
-ALL = {"petla_parter": (parter, .75, 5), "petla_salon": (salon, .75, 5), "petla_piwnica": (piwnica, .75, 4), "gwar_parter": (gwar_parter, .6, 4), "gwar_salon": (gwar_salon, .6, 4), "brawo": (brawo, .7, 4), "ojej": (ojej, .6, 4), "kap": (kap, .5, 3), "szczur": (szczur, .4, 3)}
+ALL = {"petla_parter": (parter, .75, 5), "petla_salon": (salon, .75, 5), "petla_piwnica": (piwnica, .75, 4), "gwar_parter": (gwar_parter, .6, 4), "gwar_salon": (gwar_salon, .6, 4), "brawo": (brawo, .7, 4), "ojej": (ojej, .6, 4), "gadka_m": (lambda: gadka(125, 4), .5, 4), "gadka_k": (lambda: gadka(215, 7), .5, 4), "kap": (kap, .5, 3), "szczur": (szczur, .4, 3)}
 
 if __name__ == "__main__":
     for n in sys.argv[1:] or ALL:

@@ -16,6 +16,14 @@ var walks: bool = false
 var spot: int = -1                      ## miejsce, przy którym stoi albo do którego idzie
 var rest: float = 0.0                   ## host: ile jeszcze postoi [s]
 
+var rounds: int = 0                     ## host: ile jeszcze razy zagra w tym miejscu
+var patience: float = 0.0               ## host: ile jeszcze poczeka, aż da się obstawić [s]
+var chat: ClientBubble
+var chat_rest: float = 0.0              ## host: do kiedy milczy [s]
+
+var _stop: float = 0.0                  ## przystanął pogadać [s]
+var _face: Node3D                       ## na kogo wtedy patrzy
+var _home: float = 0.0
 var _path: PackedVector3Array = []
 var _step_no: int = 0
 var _look: Vector3 = Vector3.ZERO
@@ -57,7 +65,20 @@ func _solid() -> void:
 	_shape.shape = cap
 	_shape.position.y = 0.65 if not sit else 0.35
 	_body.add_child(_shape)
+	var talk := GuestTalk.new()
+	talk.guest = self
+	talk.collision_layer = Door.INTERACT_LAYER
+	talk.collision_mask = 0
+	var zone := CollisionShape3D.new()
+	var big := CapsuleShape3D.new()
+	big.radius = 0.34
+	big.height = 1.5 if not sit else 1.1
+	zone.shape = big
+	zone.position.y = 0.75 if not sit else 0.45
+	talk.add_child(zone)
+	_body.add_child(talk)
 	add_child(_body)
+	_home = rotation.y
 
 
 func pick(value: int) -> void:
@@ -67,6 +88,16 @@ func pick(value: int) -> void:
 	super(value)
 	if keep != null:
 		add_child(keep)
+
+
+func head_up() -> float:
+	return 1.45 if not sit else 0.98
+
+
+## Przystaje na chwilę i odwraca się do rozmówcy.
+func listen_to(who: Node3D, sec: float) -> void:
+	_face = who
+	_stop = sec
 
 
 func walking() -> bool:
@@ -87,10 +118,22 @@ func go(path: PackedVector3Array, look: Vector3) -> void:
 func _process(delta: float) -> void:
 	if visible != shown:
 		visible = shown
-	if walking():
+	if _stop > 0.0:
+		_stop -= delta
+		if is_instance_valid(_face) and (not sit or _anim == null):
+			var d: Vector3 = _face.global_position - global_position
+			rotation.y = lerp_angle(rotation.y, atan2(-d.x, -d.z) - (get_parent() as Node3D).global_rotation.y, clampf(delta * 6.0, 0.0, 1.0))
+		if walking():
+			if _anim != null and _anim.current_animation != "Talk_with_Hands_Open":
+				_anim.speed_scale = 1.0
+				_anim.play("Talk_with_Hands_Open", 0.25)
+			return
+	elif walking():
 		_walk(delta)
 		return
-	if walks and _look != Vector3.ZERO:
+	elif not walks and not sit:
+		rotation.y = lerp_angle(rotation.y, _home, clampf(delta * 3.0, 0.0, 1.0))
+	if walks and _stop <= 0.0 and _look != Vector3.ZERO:
 		var to: Vector3 = _look - position
 		rotation.y = lerp_angle(rotation.y, atan2(-to.x, -to.z), clampf(delta * 4.0, 0.0, 1.0))
 	if shown:

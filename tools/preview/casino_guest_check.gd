@@ -1,8 +1,9 @@
 extends Node
-## Goście kasyna: trzy minuty spaceru. Każdy ma się ruszyć, nikt nie może utknąć ani wejść w ścianę, a ktoś ma skorzystać ze schodów.
+## Goście kasyna: cztery minuty życia. Każdy ma się ruszyć, nikt nie może utknąć, ktoś ma skorzystać ze schodów. Grają za swoje (pula ekipy stoi),
+## w różne gry, komentują, odpowiadają na E i zwalniają automat, gdy siada przy nim gracz.
 ## godot --headless --fixed-fps 60 --path . res://tools/preview/casino_guest_check.tscn
 
-const TIME: float = 180.0
+const TIME: float = 240.0
 
 
 func _ready() -> void:
@@ -33,11 +34,45 @@ func _run() -> void:
 		floors[g] = {}
 		stuck[g] = 0.0
 		worst[g] = 0.0
+	var games: Dictionary = {}
+	var house: CasinoHouse = decor.house
+	var pool: int = house.bank.pool
+	var lines: Dictionary = {}
+	for key: String in house.games:
+		house.games[key].npc_done.connect(func(_who: int, amount: int, won: int) -> void:
+			var q: Array = games.get(house.games[key].id, [0, 0, 0])
+			games[house.games[key].id] = [q[0] + 1, q[1] + amount, q[2] + won])
+	for g: CasinoGuest in decor.guests:                    # wszyscy umieją odpowiedzieć
+		p.global_position = g.global_position + Vector3(0.6, 0.1, 0.6)
+		g.chat_rest = 0.0
+		decor.talk(g)
+		await get_tree().process_frame
+		if g.chat == null or g.chat._text.text == "" or g.chat.who == String(g.name) and not CasinoLines.PEOPLE.has(String(g.name)):
+			print("BŁĄD nic nie mówi: %s" % g.name)
+			lines["brak"] = 1
+	p.global_position = Vector3(0.2, 0.2, 0.9)
+	var yielded: int = 0                                   # 0 = jeszcze nie próbowałem, 1 = usiadłem, 2 = ustąpił
+	var asked: CasinoGuest = null
 	var t: float = 0.0
 	while t < TIME:
 		await get_tree().process_frame
 		var d: float = get_process_delta_time()
 		t += d
+		for g: CasinoGuest in decor.guests:
+			if g.chat != null and not g.chat.is_done():
+				lines[g.chat._text.text] = true
+		if yielded == 0 and t > 60.0:
+			for g: CasinoGuest in walk:
+				var key: String = CasinoDecor.PLAY_AT.get(g.spot, "")
+				if key.begins_with("bandyta") and not g.walking() and yielded == 0:
+					house.games[key]._asked = 0.0
+					house.games[key].join(0)
+					yielded = 1
+					asked = g
+		elif yielded == 1 and asked.walking():
+			yielded = 2
+			p.minigame.leave()
+			p.global_position = Vector3(0.2, 0.2, 0.9)
 		for g: CasinoGuest in walk:
 			var step: float = g.position.distance_to(last[g])
 			far[g] += step
@@ -57,5 +92,10 @@ func _run() -> void:
 	if near < 0.45:
 		bad += 1
 		print("BŁĄD ktoś przeszedł przez gracza")
+	for id: String in games:
+		print("     %-9s rund %3d, postawili %5d zł, wygrali %5d zł" % [id, games[id][0], games[id][1], games[id][2]])
+	for q: Array in [["grają w co najmniej 4 gry", games.size() >= 4], ["pula ekipy bez zmian", house.bank.pool == pool], ["usłyszane różne kwestie: %d" % lines.size(), lines.size() > 25 and not lines.has("brak")], ["ustąpił miejsca przy automacie", yielded == 2]]:
+		print(("ok   " if q[1] else "BŁĄD ") + q[0])
+		bad += int(not q[1])
 	print("GOŚCIE: %d błędów, %d osób na schodach, najbliżej gracza %.2f m" % [bad + int(climbed == 0), climbed, near])
 	get_tree().quit(1 if bad > 0 or climbed == 0 else 0)
