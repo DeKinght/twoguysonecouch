@@ -56,6 +56,7 @@ const TURN_WHEEL: float = PI / 12.0        ## kółko przy wciśniętym R: przec
 const TURN_LEAD: float = 1.0               ## cel wyprzedza rzecz najwyżej o tyle [rad] (gdy się zaklinuje)
 
 var held: Grabbable = null
+var _gripping: bool = false          ## coś trzyma (`held` usunięte z gry porównuje się już jak null)
 ## Zamach 0..1, -1 = nie zamachuje się.
 var charge: float = -1.0
 var looked_at: Grabbable = null
@@ -142,6 +143,8 @@ func _physics_process(_delta: float) -> void:
 		return
 
 	if held == null:
+		if _gripping:
+			release()  # trzymana rzecz przestała istnieć (u gości znika od razu): koniec zamachu i podglądu rzutu
 		if _take_prop >= 0:
 			_wait_take(_delta)
 			return
@@ -165,7 +168,7 @@ func _physics_process(_delta: float) -> void:
 				_look_props.request_take(_look_prop)
 		return
 
-	if not is_instance_valid(held) or not _still_gripping(_delta):
+	if not is_instance_valid(held) or held._destroyed or not _still_gripping(_delta):
 		release()
 		return
 
@@ -244,6 +247,7 @@ func _update_throw(delta: float) -> bool:
 	var power: float = maxf(charge, 0.15)
 	var item := held
 	held = null
+	_gripping = false
 	charge = -1.0
 	_hide_arc()
 	item.request_throw(_throw_dir(), power)
@@ -328,11 +332,12 @@ func release() -> void:
 	_hide_arc()
 	dragged = null
 	dragged_ped = null
-	if held == null:
+	if not _gripping:
 		return
+	_gripping = false
 	var item := held
 	held = null
-	if is_instance_valid(item):
+	if is_instance_valid(item) and not item._destroyed:
 		item.request_end_hold()
 	grab_ended.emit(item)
 
@@ -439,6 +444,8 @@ func _begin_grab(item: Grabbable, hit_position: Vector3) -> void:
 	if _too_tired(item.carry_mass() / float(item.holder_count + 1)):
 		return
 	held = item
+	_gripping = true
+	charge = -1.0
 	_loose_t = -1.0
 	_turned = false
 	_local_point = item.to_local(hit_position)

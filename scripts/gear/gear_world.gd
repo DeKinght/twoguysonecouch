@@ -972,7 +972,8 @@ func _do_hop(who: Player, dir: Vector3) -> void:
 
 ## Host (GearHands): koniec przebrania.
 func server_uncouch(who: Player) -> void:
-	server_remove(who.gear.couch)
+	if is_instance_valid(who.gear.couch):
+		server_remove(who.gear.couch)
 	tell("uncouch", [who.get_multiplayer_authority()])
 
 

@@ -553,7 +553,7 @@ func _physics_process(delta: float) -> void:
 	if noclip:
 		_noclip_process(delta)
 		return
-	if gear.couch != null:
+	if gear.couch != null or gear.couch_lost():
 		_couch_process(delta)
 		return
 	if minigame != null:

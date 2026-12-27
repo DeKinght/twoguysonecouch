@@ -28,6 +28,7 @@ var body: Array = []                  ## założone rzeczy z darkwebu (nie zajmu
 var _worn: Dictionary = {}            ## id -> model na postaci
 var buddy: int = 0                    ## z kim spięty pasem (peer), 0 = z nikim
 var couch: GearItem = null            ## przebranie, w którym siedzi
+var _hidden: bool = false             ## schowany w przebraniu (`couch` może już nie istnieć: u gości znika od razu po zniszczeniu)
 ## Postęp trzymanej czynności 0..1 (celownik), -1 = nic.
 var progress: float = -1.0
 var _drink_until: float = -100.0
@@ -464,6 +465,7 @@ func _show_strap() -> void:
 
 func become_couch(it: GearItem) -> void:
 	couch = it
+	_hidden = true
 	player.grabber.release()
 	player.collision.disabled = true
 	player.visible = false
@@ -471,28 +473,35 @@ func become_couch(it: GearItem) -> void:
 
 
 func leave_couch() -> void:
-	if couch == null:
+	if not _hidden:
 		return
 	if is_instance_valid(couch) and player.is_local:
 		player.global_position = couch.global_position + Vector3.UP * 0.1
 		player.velocity = Vector3.ZERO
 	couch = null
+	_hidden = false
 	player.collision.disabled = false
 	player.visible = true
 	_show_helmet()
 
 
+## Kanapa, w której siedział, została zniszczona.
+func couch_lost() -> bool:
+	return _hidden and (not is_instance_valid(couch) or couch._destroyed)
+
+
 ## Właściciel postaci: siedzi w kanapie, więc jest tam, gdzie ona (woła Player).
 func couch_process(delta: float) -> void:
-	if not is_instance_valid(couch) or couch._destroyed:
-		if couch != null:
-			couch = null
-			player.collision.disabled = false
-			player.visible = true
-			if not multiplayer.is_server():
-				_ask_off()
-			else:
-				_drop_disguise()
+	if couch_lost():
+		couch = null
+		_hidden = false
+		player.collision.disabled = false
+		player.visible = true
+		_show_helmet()
+		if not multiplayer.is_server():
+			_ask_off()
+		else:
+			_drop_disguise()
 		return
 	player.velocity = Vector3.ZERO
 	player.global_position = couch.global_position - Vector3.UP * (couch.size.y * 0.5 - 0.25)

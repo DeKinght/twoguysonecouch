@@ -18,6 +18,7 @@ const CART_FRICTION: float = 0.05
 var item: Grabbable
 var foil: int = 0
 var partner: Grabbable = null         ## druga rzecz sklejona taśmą
+var _paired: bool = false             ## sklejona z drugą (`partner` usunięty z gry porównuje się już jak null)
 var shut: bool = false                ## taśma trzyma klatkę / wieko
 var dry_until: float = -1.0
 var was_glued: bool = false
@@ -71,7 +72,7 @@ func _physics_process(delta: float) -> void:
 			_badge = null
 			if multiplayer.is_server() and not item.start_frozen:
 				item.freeze = false
-	if partner != null and not is_instance_valid(partner):
+	if _paired and not is_instance_valid(partner):   # druga rzecz zniszczona: pas taśmy nie zostaje w powietrzu
 		untape(false)
 	if multiplayer.is_server():
 		if wheels == "wozek":
@@ -158,6 +159,8 @@ func tape_to(other: Grabbable) -> void:
 	partner = other
 	var os: GearState = GearState.of(other, true)
 	os.partner = item
+	_paired = true
+	os._paired = true
 	var rel: Transform3D = item.global_transform.affine_inverse() * other.global_transform
 	var both: AABB = AABB(-item.size * 0.5, item.size).merge(rel * AABB(-other.size * 0.5, other.size))
 	var way: Vector3 = rel.origin.abs()
@@ -187,6 +190,7 @@ func tape_shut() -> void:
 func untape(loud: bool = true) -> void:
 	var other: Grabbable = partner
 	partner = null
+	_paired = false
 	shut = false
 	for n: Node in [_tape, _joint]:
 		if n != null and is_instance_valid(n):
