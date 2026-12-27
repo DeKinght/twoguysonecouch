@@ -31,6 +31,7 @@ func _city(world_seed: int) -> Array:
 	gen.job = JobCatalog.for_crew(jobs[world_seed % jobs.size()], 1)
 	add_child(gen)
 	var t: int = Time.get_ticks_msec()
+	gen.casino_open = true
 	gen.generate(world_seed)
 	t = Time.get_ticks_msec() - t
 	var out: Array = []

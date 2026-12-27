@@ -362,9 +362,9 @@ func _flicker(delta: float) -> void:
 ## Dwa reflektory na dachu: widać je nad domami z drugiego końca miasta.
 func _searchlights() -> void:
 	var cone := CylinderMesh.new()
-	cone.top_radius = 3.4
+	cone.top_radius = 5.6
 	cone.bottom_radius = 0.22
-	cone.height = 46.0
+	cone.height = 85.0
 	cone.radial_segments = 28
 	cone.rings = 1
 	cone.cap_top = false
@@ -375,15 +375,14 @@ func _searchlights() -> void:
 		mat.set_shader_parameter("tint", Color("ffd79a") if i == 0 else Color("ff8fb4"))
 		var pivot := Node3D.new()
 		pivot.rotation_order = EULER_ORDER_YXZ
-		pivot.position = Vector3(-6.5 if i == 0 else 6.5, 7.6, -4.2)       # przed frontem, więc _sort_floors uznaje je za elewację
+		pivot.position = Vector3(-6.5 if i == 0 else 6.5, 7.6, 1.2)
 		add_child(pivot)
 		var mi := MeshInstance3D.new()
 		mi.mesh = cone
 		mi.material_override = mat
-		mi.position.y = 23.0
+		mi.position.y = 42.5
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		pivot.add_child(mi)
-		pivot.position.z = 1.2
 		_beams.append(pivot)
 
 

@@ -6,8 +6,6 @@ extends Node3D
 ## Po czasie albo po rozbiciu banku nowych stawek nie ma, rozpoczęte rundy się kończą, a pula sama wraca na konto. To, co ekipa wymieniła
 ## i ile zostało czasu, pamięta Company.casino do następnego spania - także między kasynami z dwóch wyjazdów.
 
-signal ticked
-
 const CHUNKS: int = 4                   ## limit wymienia się po ćwiartce
 const NOTE_EVERY: float = 10.0
 const FIND: float = 60.0                ## z tak daleka ekipa „znajduje” kasyno i trafia ono na kompas [m]
@@ -19,6 +17,7 @@ var found: bool = false                 ## na kompasie
 var left: float = 0.0                   ## czas na dziś [s], u wszystkich
 var ticking: bool = false
 
+var _peers: Array[int] = []             ## host: u kogo kasyno już stoi
 var _second: float = 0.0
 var _note: float = 0.0
 var _pay: float = 0.0
@@ -38,11 +37,30 @@ func _ready() -> void:
 		var open: Array = CasinoCatalog.GAMES.keys().filter(func(id: String) -> bool: return house.floor_open(int(CasinoCatalog.GAMES[id]["floor"])))
 		var luck := RandomNumberGenerator.new()
 		luck.seed = hash([Company.day, "gra wieczoru"])
-		bank.server_open.call_deferred(0, Company.casino_limit(), open[luck.randi_range(0, open.size() - 1)])
-		(func() -> void:
-			bank.all_in_used = bool(Company.casino.get("all_in", false))
-			if Company.casino.get("over", false) or left <= 0.0:
-				bank.server_close()).call_deferred()
+		_open.call_deferred(open[luck.randi_range(0, open.size() - 1)])
+		multiplayer.peer_disconnected.connect(func(peer: int) -> void: _peers.erase(peer))
+
+
+func _open(evening: String) -> void:
+	bank.quiet = true
+	bank.server_open(0, Company.casino_limit(), evening)
+	bank.all_in_used = bool(Company.casino.get("all_in", false))
+	if Company.casino.get("over", false) or left <= 0.0:
+		bank.server_close()
+	bank.quiet = false
+
+
+## Host: u tego gracza kasyno już stoi (HqLevel._casino_here).
+func server_welcome(peer: int) -> void:
+	if peer in _peers or not peer in multiplayer.get_peers():
+		return
+	_peers.append(peer)
+	bank.server_state_to(peer)
+	for g: CasinoGame in house.games.values():
+		g._on_peer_ready(peer)
+	_tick.rpc_id(peer, left, ticking)
+	if found:
+		_spotted.rpc_id(peer)
 
 
 ## Okienko w klatce: pole na [E] i mosiężna tabliczka na ladzie. `angle` jak w modelu klatki: stopnie od przodu, w stronę +X.
@@ -199,7 +217,8 @@ func _process(delta: float) -> void:
 	_second -= delta
 	if _second <= 0.0:
 		_second = 0.5
-		_tick.rpc(left, ticking)
+		for peer: int in _peers:
+			_tick.rpc_id(peer, left, ticking)
 	_note -= delta
 	if _note <= 0.0:
 		_note = NOTE_EVERY
@@ -211,7 +230,6 @@ func _process(delta: float) -> void:
 func _tick(p_left: float, p_ticking: bool) -> void:
 	left = p_left
 	ticking = p_ticking
-	ticked.emit()
 
 
 @rpc("authority", "call_local", "reliable")

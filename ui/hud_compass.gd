@@ -53,6 +53,7 @@ func _ready() -> void:
 	for kind: String in KINDS:
 		_icons[kind] = load("res://assets/ui/telefon/cel.svg") if kind == "call" else UITheme.hud_icon("compass_" + kind.trim_suffix("2"))
 		_state[kind] = {"x": 0.0, "scale": 1.0, "alpha": 0.0}
+	_icons["casino"] = load("res://assets/ui/hud/icon_compass_casino.svg")
 	_icons["heist"] = load("res://assets/ui/hud/icon_compass_heist.svg")
 	get_viewport().size_changed.connect(_fit_width)
 	_fit_width()

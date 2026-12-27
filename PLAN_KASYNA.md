@@ -1,10 +1,10 @@
 # Plan kasyna „Złota Kanapa”
 
-Stan: **wszystkie 17 gier działa w sali testowej, budynku i wejścia z miasta jeszcze nie ma.** Szanse i wypłaty gier losowych są policzone i sprawdza je test,
+Stan: **kasyno stoi w mieście: 17 gier, budynek, kasa, dzienny limit, zegar i rangi pięter działają.** Został etap 4 (emocje). Szanse i wypłaty gier losowych są policzone i sprawdza je test,
 a przebieg wieczoru i wpływ na raty to symulacja na założonych stylach gry: punkt wyjścia do sprawdzenia z ludźmi. Inspiracja: „Gamble With Your Friends”
 (wspólna kasa ekipy, krótki czas, dużo gier).
 
-**Jak zagrać:** menu, test lokalny, mapa „Kasyno (test gier)”. Pula na start to 1000 zł, F5 nalewa ją od nowa, F6 kładzie na wadze mebel klienta, konto firmy zostaje nietknięte.
+**Jak zagrać:** od rangi 2 stoi w mieście na każdym zleceniu i w wolnej jeździe. Do prób: menu, test lokalny, mapa „Kasyno (budynek)” albo „Kasyno (test gier)”. Pula na start to 1000 zł, F5 nalewa ją od nowa, F6 kładzie na wadze mebel klienta, konto firmy zostaje nietknięte.
 
 ## Zasada: codziennie na krótko, wspólna kasa, uczciwe stoły
 1. **Kasyno ucieka przed skarbówką**, więc stoi w mieście codziennie, ale co wyjazd w innym miejscu.
@@ -15,16 +15,18 @@ a przebieg wieczoru i wpływ na raty to symulacja na założonych stylach gry: p
 ## Gdzie i kiedy stoi
 - **Codziennie od rangi 2**, w każdym mieście: na zleceniu i w wolnej jeździe. Tylko w czasie nocnej roboty jest zamknięte.
 - Miasto powstaje od nowa przy każdym wyjeździe, więc kasyno za każdym razem trzeba znaleźć.
-- **Jak je znaleźć:** snop reflektora nad dachami, różowa łuna i muzyka z daleka, a reklama w radiu busa zdradza dzielnicę. Na kompas wchodzi, gdy ktoś je zobaczy.
-- **Zegar: 6 minut na cały dzień**, wspólny dla ekipy, na zleceniu i w wolnej jeździe. Stoi, gdy nikogo nie ma w środku, więc można wpaść na chwilę
-  między meblami. Odnawia się po spaniu.
+- **Jak je znaleźć:** dwa snopy reflektorów nad dachami, a co trzecia reklama w radiu busa zdradza stronę miasta. Na kompas wchodzi u wszystkich, gdy ktoś podejdzie na 60 m.
+- **Zegar: 6 minut na cały dzień**, wspólny dla ekipy, na zleceniu i w wolnej jeździe. Idzie, gdy ktoś jest w środku i macie żetony albo mebel na wadze,
+  więc samo zwiedzanie nic nie kosztuje. Odnawia się po spaniu.
 - W trakcie zlecenia czas klienta leci dalej, a bus z ładunkiem przed wejściem kusi złodziei.
-- Po czasie ochroniarz wynosi za drzwi każdego, kto nie wyszedł. Żetony same wracają na konto.
+- Po czasie nowych stawek nie ma, zaczęte rundy się kończą, a żetony same wracają na konto. Ochroniarz, który wynosi spóźnialskich, jest w etapie 4.
+- Schody do piwnicy i salonu są za sznurem, dopóki firma nie ma rangi 4 i 6.
 
 ## Pieniądze
 | Co | Ile |
 |---|---|
 | Limit wejścia na dzień | 5% najbliższej raty: 500 / 750 / 1000 / 1250 / 1500 zł, po spłacie 2500 zł. Odnawia się po spaniu, wspólny dla zleceń i wolnej jazdy |
+| Mebel klienta | wart najwyżej 2 limity (1000 zł na początku, 5000 zł po spłacie). Droższego waga nie przyjmie |
 | Stawka | 2, 5 albo 10% limitu |
 | **WSZYSTKO** | cała pula naraz, raz dziennie na całą ekipę |
 | Sejf kasyna | 20 x limit, czyli cała rata. Kto go opróżni, ten **rozbija bank**: konfetti, gasną światła, kasyno zwija się do jutra |
@@ -117,7 +119,7 @@ nie udało się potwierdzić, więc nasze wersje są wymyślone od zera.
 ## Kolejność budowy
 1. **Gry** (gotowe): 17 gier, wspólna pula, stawki, WSZYSTKO raz dziennie, gra wieczoru, test szans i test na dwóch graczy.
 2. **Budynek** zaprojektowany pod gry (tabela niżej, obrazki w `referencje_kasyna`): parter, piwnica, salon. ✔ bryła, gry, wystrój i goście
-3. **Wejście z miasta**: działka na mapie, kasjerka, zegar 6 minut, dzienny limit z konta firmy, rangi pięter.
+3. **Wejście z miasta**: działka na mapie, kasjerka, zegar 6 minut, dzienny limit z konta firmy, rangi pięter. ✔
 4. **Emocje**: odciąganie kumpla, wyzwania, rozbity bank, stawianie mebla, szwindle sprzętem, goście i ochroniarz, podsumowanie.
 
 ## Ile miejsca zajmuje gra
@@ -171,6 +173,8 @@ salon 3,2 m. Schody w górę i w dół leżą jedne nad drugimi przy lewej ścia
 | `scenes/casino/kasyno.tscn`, `scripts/casino/casino_house.gd` | Budynek i rozstawienie gier (`PLACES`) |
 | `scripts/casino/casino_decor.gd`, `casino_guest.gd` | Wszystko, co się rusza: goście, neony, muzyka, tablice, szczur, klatka z przegranymi meblami |
 | `scripts/casino/casino_scale.gd` | Waga na meble przy kasie: postawiony i puszczony mebel (`Grabbable`) staje się żetonem MEBEL, w trakcie rundy jest zastawiony, po przegranej spada przez zapadnię do klatki |
+| `scripts/casino/casino_desk.gd`, `casino_window.gd`, `ui/hud_casino.gd` | Kasa w mieście: żetony z konta firmy, limit, zegar, wypłata, zamknięcie. Stan dnia trzyma `Company.casino` (zapis gry, `server_sleep` czyści) |
+| `scripts/levels/world_generator.gd` (`_place_casino`), `city_terrain.gd` | Działka 2 x 2 moduły w śródmieściu, z osobnym generatorem losowym. `cellars` = moduły bez własnego gruntu, bo pod spodem jest piwnica |
 | `scripts/casino/casino_lines.gd`, `guest_talk.gd` | Co mówią goście: ksywki, kwestie na E, rozmowy, komentarze do wygranych. Nowa kwestia = wpis na liście |
 | `scripts/casino/casino_level.gd`, `scenes/levels/kasyno.tscn` | Mapa „Kasyno (budynek)” do chodzenia i grania |
 | `tools/buildings/casino.py`, `casino_decor.py` | Generator bryły i rozstawienie rzeczy nieruchomych |
@@ -180,12 +184,12 @@ salon 3,2 m. Schody w górę i w dół leżą jedne nad drugimi przy lewej ścia
 miejsca, puścić po każdej zmianie wystroju), `casino_view -- <katalog> [budynek] <gra>[:chwile]` (zdjęcia gier), `casino_tour -- <katalog> [widok ...]` (zdjęcia budynku i koszt rysowania).
 Po przestawieniu czegokolwiek w środku: `casino_walk_check -- siatka` (nowa siatka chodzenia gości), potem `casino_guest_check` (cztery minuty ich życia: chodzenie, granie, rozmowy). Waga na prawdziwych meblach: `casino_scale_check`.
 
-Do zrobienia przy wejściu z miasta: dziura w gruncie pod piwnicę (`city_terrain.gd`: siatka i kolizja dwóch modułów), działka w `world_generator.gd` (`_pick_site` po domach ze zlecenia, z osobnym generatorem losowym), dzienny limit
-i czas w `company.gd` (odnawia je `server_sleep`), klucze `rule:casino*` w `progress_catalog.gd`, ikonka na kompasie i reklama w radiu.
+W mieście: `casino_city_check -- <ziarno> ...` (działka, dziura na piwnicę, powtarzalność), `casino_desk_check` (kasa, limit, zegar, zapis, limit mebla), `casino_trip_check -- <ziarno> [katalog na zdjęcia]` (z Siedziby do kasyna i z powrotem),
+`casino_trip_net_check -- host|join <port> <ziarno> [wolny]` (to samo we dwóch, z meblem ze zlecenia).
 
 **O czym pamiętać:**
 1. **Wynik losuje host, zanim cokolwiek się zakręci.** Kulka, koło i kanapa w zsypie tylko go odgrywają, więc wszyscy widzą to samo, a szanse są co do joty z tabeli.
    Wyjątki to dwie gry zręcznościowe.
-2. Miasto buduje każdy gracz sam z ziarna, więc to, czy kasyno jest już otwarte (ranga 2), musi dojść do wszystkich przed `generate()`.
+2. Miasto buduje każdy gracz sam z ziarna, więc to, czy kasyno jest już otwarte (ranga 2), musi dojść do wszystkich przed `generate()`. Każdy buduje je we własnym tempie, dlatego host wysyła stan kasy dopiero temu, kto się zgłosił (`HqLevel._casino_here`).
 3. Nowa gra dostaje wpis w `CasinoCatalog.GAMES` i w sali testowej, a jej zwrot sprawdza `casino_check`.
 4. Żetony tylko za pieniądze z gry, nigdy za prawdziwe. Przed premierą trzeba sprawdzić oznaczenia wiekowe: symulowany hazard zwykle podnosi kategorię (w PEGI nawet do 18).

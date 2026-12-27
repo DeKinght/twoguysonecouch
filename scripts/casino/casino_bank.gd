@@ -26,6 +26,7 @@ var is_broken: bool = false
 ## Mebel klienta na wadze: {name, model, value, peer, game}; peer = 0, dopóki nikt nim nie gra. Wartość = ile klient potrąci za jego brak.
 ## Wygrana: mebel zostaje, a do puli wpada zysk. Przegrana (mnożnik poniżej 1): mebel przepada.
 var item: Dictionary = {}
+var quiet: bool = false                ## host: otwarcie w mieście, zanim inni zbudowali swoje kasyno
 var closed: bool = false               ## na dziś koniec: nowych stawek nie ma
 var day: int = 0                       ## które to otwarcie: gry zręcznościowe zaczynają wtedy znowu powoli
 
@@ -248,10 +249,15 @@ func _send(peer: int, amount: int, game: String) -> void:
 
 
 func _tell(method: StringName, args: Array) -> void:
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+	if quiet or multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		callv(method, args)
 	else:
 		callv(&"rpc", [method] + args)
+
+
+## Host: cały stan do gracza, u którego kasyno właśnie stanęło.
+func server_state_to(peer: int) -> void:
+	_rpc_state.rpc_id(peer, _state())
 
 
 @rpc("authority", "call_local", "reliable")

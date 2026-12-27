@@ -729,6 +729,7 @@ func _on_job_state(pc: JobComputer) -> void:
 				RoomDecor.bring_home(get_tree(), _at_hq)
 			_retire_world(world)
 			world = null
+			_casino_peers.clear()
 			Night.end(self)
 			if ambience != null:
 				ambience.set_city(null)
@@ -762,6 +763,8 @@ func _on_job_state(pc: JobComputer) -> void:
 	world.casino_open = not job.get("heist", false) and Company.is_open("rule:casino")
 	add_child(world)
 	world.generate(pc.world_seed)
+	if world.casino != null:
+		_casino_built()
 	if job.get("heist", false):
 		_start_heist(pc, job)
 	elif not free:  # wolna jazda: bez przebiegu zlecenia (paska, czasu, mebli)
@@ -775,6 +778,29 @@ func _on_job_state(pc: JobComputer) -> void:
 		await ShaderWarmup.run(world, world.city_rect())
 	if is_instance_valid(bar):
 		bar.close()
+
+
+## Kasyno stoi u mnie. Każdy buduje miasto we własnym tempie, więc host wysyła stan kasy dopiero temu, kto się zgłosił,
+## a zgłoszenia przyjmuje ten węzeł, bo jest zawsze.
+var _casino_peers: Array[int] = []
+
+
+func _casino_built() -> void:
+	if not multiplayer.is_server():
+		_casino_here.rpc_id(1)
+		return
+	for peer: int in _casino_peers:
+		world.casino.desk.server_welcome.call_deferred(peer)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _casino_here() -> void:
+	if not multiplayer.is_server():
+		return
+	var peer: int = multiplayer.get_remote_sender_id()
+	_casino_peers.append(peer)
+	if world != null and world.casino != null:
+		world.casino.desk.server_welcome.call_deferred(peer)
 
 
 ## Stare miasto po zleceniu: najpierw tylko gaśnie (niewidoczne, bez fizyki i procesów), a znika

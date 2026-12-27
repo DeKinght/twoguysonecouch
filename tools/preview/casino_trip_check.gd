@@ -52,11 +52,14 @@ func _run() -> void:
 	await _sec(0.5)
 	var hq: Node = get_tree().current_scene
 	var pc: JobComputer = get_tree().get_first_node_in_group("job_computer")
-	pc._broadcast(1, JobComputer.FREE_ROAM, 1, int(args[0]) * 7919)
+	get_viewport().disable_3d = true
+	pc._broadcast(0, JobComputer.FREE_ROAM, 1, int(args[0]) * 7919)
 	var t: int = Time.get_ticks_msec()
 	while hq.world == null or hq.world.lamps == null or not hq.world.has_node("Traffic"):
 		await get_tree().process_frame
-	await _sec(1.0)
+	while hq.world == null or not get_tree().get_nodes_in_group("loading_screen").is_empty() or _loading():
+		await get_tree().process_frame
+	await _sec(2.5)
 	var world: WorldGenerator = hq.world
 	_check("ranga 2: w mieście stoi kasyno (%.1f s wczytywania)" % ((Time.get_ticks_msec() - t) / 1000.0), world.casino != null)
 	if world.casino == null:
@@ -71,9 +74,9 @@ func _run() -> void:
 		DirAccess.make_dir_recursive_absolute(args[1])
 		var f: Vector3 = -c.global_basis.z
 		var side: Vector3 = c.global_basis.x
-		await _shot(args[1], "z_daleka", c.global_position + f * 120.0 + Vector3.UP * 34.0, c.global_position + Vector3.UP * 12.0, 60.0)
+		await _shot(args[1], "z_daleka", c.global_position + f * 110.0 + side * 25.0 + Vector3.UP * 40.0, c.global_position + Vector3.UP * 18.0, 60.0)
 		p.global_position = c.to_global(Vector3(3.4, 0.4, -8.0))
-		await _shot(args[1], "ulica", c.global_position + f * 17.0 + side * 15.0 + Vector3.UP * 4.5, c.global_position + Vector3.UP * 4.2, 66.0)
+		await _shot(args[1], "ulica", c.global_position + f * 13.5 + side * 7.0 + Vector3.UP * 2.6, c.global_position + Vector3.UP * 4.0, 84.0)
 	p.global_position = c.to_global(Vector3(3.3, 0.4, -1.9))
 	p.velocity = Vector3.ZERO
 	await _sec(1.5)
@@ -113,3 +116,7 @@ func p_radio(world: WorldGenerator) -> String:
 			if r is VanRadio:
 				return (r as VanRadio).casino_side()
 	return ""
+
+
+func _loading() -> bool:
+	return get_tree().root.find_children("*", "LoadingScreen", true, false).size() > 0
