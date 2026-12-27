@@ -261,8 +261,8 @@ func _saw() -> void:
 
 func _paint_can() -> void:
 	var paint: Color = _main(Color(0.85, 0.2, 0.15))
-	_cyl(0.08, 0.08, 0.18, Vector3(0, 0.09, 0), _metal(), Vector3.ZERO, 20)
-	_cyl(0.081, 0.081, 0.1, Vector3(0, 0.085, 0), _mat(paint, 0, 0.5), Vector3.ZERO, 20)
+	_cyl(0.08, 0.08, 0.18, Vector3(0, 0.09, 0), _metal())        # tyle boków, ile ma obręcz - inaczej wychodzi ząbkowana
+	_cyl(0.081, 0.081, 0.1, Vector3(0, 0.085, 0), _mat(paint, 0, 0.5))
 	_torus(0.07, 0.082, Vector3(0, 0.18, 0), _metal())
 	_cyl(0.072, 0.072, 0.004, Vector3(0, 0.182, 0), _mat(paint, 0, 0.3))
 	for i in 4:  # zacieki farby
@@ -278,7 +278,7 @@ func _paint_can() -> void:
 func _pot(top: float, bottom: float, h: float, mat: Material) -> void:
 	_cyl(top, bottom, h, Vector3(0, h * 0.5, 0), mat)
 	_cyl(top * 1.08, top * 1.08, h * 0.15, Vector3(0, h - h * 0.075, 0), mat)
-	_cyl(top * 0.95, top * 0.95, 0.008, Vector3(0, h - 0.004, 0), _mat(Color(0.28, 0.18, 0.11)))
+	_cyl(top * 0.95, top * 0.95, 0.008, Vector3(0, h - 0.001, 0), _mat(Color(0.28, 0.18, 0.11)))   # nad brzegiem, równo z nim mrugałaby
 
 
 func _plant_small() -> void:
@@ -398,7 +398,7 @@ func _mug() -> void:
 	var palette: Array[Color] = [Color(0.95, 0.95, 0.93), Color(0.2, 0.4, 0.75), Color(0.85, 0.25, 0.2), Color(0.95, 0.7, 0.2)]
 	var c: Material = _mat(_main(palette[_rng.randi() % palette.size()]), 0, 0.3)
 	_cyl(0.04, 0.038, 0.095, Vector3(0, 0.0475, 0), c)
-	_cyl(0.036, 0.036, 0.004, Vector3(0, 0.088, 0), _mat(Color(0.3, 0.17, 0.08), 0, 0.2))
+	_cyl(0.036, 0.036, 0.004, Vector3(0, 0.094, 0), _mat(Color(0.3, 0.17, 0.08), 0, 0.2))   # kawa: kubek jest pełny w środku
 	_torus(0.02, 0.029, Vector3(0.046, 0.05, 0), c, Vector3(PI / 2.0, 0, 0))
 	# Płaski napis na zaokrąglonym kubku: wąski, żeby nie odstawał poza obrys.
 	_label("#1\nMOVER", Vector3(0, 0.05, 0.0405), Color(0.1, 0.1, 0.1), 0.042, 0.045)
@@ -515,10 +515,16 @@ func _traffic_cone() -> void:
 
 func _hard_hat() -> void:
 	var yellow: Material = _mat(_main(Color(1.0, 0.82, 0.1)), 0, 0.35)
-	_sphere(0.11, Vector3(0, 0.012, 0), yellow, Vector3(1, 0.9, 1.15))
-	_cyl(0.14, 0.15, 0.012, Vector3(0, 0.006, 0.01), yellow)
-	_box(Vector3(0.022, 0.02, 0.22), Vector3(0, 0.105, 0), yellow)
-	_cyl(0.115, 0.115, 0.012, Vector3(0, 0.0, 0), _dark())  # wnętrze (zasłania dół kopuły)
+	var dome := SphereMesh.new()        # sama górna połowa: cała kula wystawała pod rondem
+	dome.radius = 0.11
+	dome.height = 0.11
+	dome.is_hemisphere = true
+	dome.radial_segments = 16
+	dome.rings = 5
+	_add(dome, Vector3(0, 0.012, 0), yellow, Vector3.ZERO, Vector3(1, 0.9, 1.15))
+	_cyl(0.14, 0.15, 0.012, Vector3(0, 0.008, 0.01), yellow)
+	_add(dome, Vector3(0, 0.012, 0), yellow, Vector3.ZERO, Vector3(0.12, 0.98, 1.21))        # grzebień
+	_cyl(0.115, 0.115, 0.006, Vector3(0, 0.003, 0), _dark())  # wnętrze
 
 
 func _dumbbell() -> void:
