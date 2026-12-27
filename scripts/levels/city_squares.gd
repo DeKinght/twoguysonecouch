@@ -122,9 +122,9 @@ func _bench_ring(c: Vector3, turn: float, r: float, count: int, name: String = "
 func _market(c: Vector3, w: float, d: float, turn: float) -> void:
 	_flat(c, turn, 0, 0, w, d, C_SLAB, 0.028)
 	for k in int(w / 3.0):   # pasy ciemniejszej kostki
-		_flat(c, turn, -w * 0.5 + 1.5 + k * 3.0, 0, 0.34, d, C_SLAB_B, 0.031)
+		_flat(c, turn, -w * 0.5 + 1.5 + k * 3.0, 0, 0.34, d - 0.02, C_SLAB_B, 0.031)
 	for z: float in [-d * 0.5 + 0.3, d * 0.5 - 0.3]:
-		_flat(c, turn, 0, z, w, 0.5, C_SLAB_B, 0.032)
+		_flat(c, turn, 0, z, w - 0.02, 0.5, C_SLAB_B, 0.032)
 	_put(c, turn, "fontanna" if rng.randf() < 0.6 else "pomnik", 0, 0, 0.0, 1.35, 0.03)
 	_bench_ring(c, turn, 4.6, 6, "lawka_b")
 	for sx: float in [-1.0, 1.0]:
@@ -176,7 +176,7 @@ func _park(c: Vector3, w: float, d: float, turn: float) -> void:
 			var x: float = sx * maxf(qx, 7.4)
 			var z: float = sz * maxf(qz, 3.2)
 			if k == play and w * 0.5 - 1.5 > 9.0:   # plac zabaw w jednej ćwiartce
-				_flat(c, turn, x + sx * 0.6, z + sz * 0.5, 7.4, 5.4, Color(0.78, 0.66, 0.46), 0.03)
+				_flat(c, turn, x + sx * 0.6, z + sz * 0.5, 7.4, 5.4, Color(0.78, 0.66, 0.46), 0.0293)
 				_put(c, turn, "hustawka", x - sx * 1.4, z + sz * 1.4, 0.0)
 				_put(c, turn, "karuzela", x + sx * 2.6, z + sz * 0.2, 0.0)
 				_put(c, turn, "bujak", x + sx * 0.6, z - sz * 0.8, 0.5)

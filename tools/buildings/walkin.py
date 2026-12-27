@@ -129,12 +129,7 @@ class WalkFacade(Facade):
         if lint:
             self.box(u0 - .12, u1 + .12, v1, v1 + .22, 0, .03, lint)
         if shut:
-            for s in (-1, 1):
-                e = (sw if sur else 0) + .02
-                a, b = sorted((u + s * (w / 2 + e), u + s * (w / 2 + e + w * .42)))
-                self.box(a, b, v - .02, v1 + .02, 0, .05, shut)
-                for q in (.25, .5, .75):
-                    self.box(a + .05, b - .05, v + h * q - .03, v + h * q + .03, .05, .07, shut, "d")
+            self.shuts.append((u, v, w, h, sw if sur else 0, w * .42, shut))
         if extra == "box":
             self.box(u0, u1, v - .02, v + .2, .1, .32, "terracotta", "d", back=True)
             self.greens(u0 + .04, u1 - .04, v + .18, .21, .20, 1.0)
@@ -175,10 +170,7 @@ class WalkFacade(Facade):
         if canopy:
             self.box(u0 - .25, u1 + .25, v1 + .15, v1 + .27, 0, 1.0, canopy, back=True)
         if lamp:
-            c = u1 + .3
-            self.box(c - .07, c + .07, v + 1.75, v + 2.0, 0, .14, "metal_dark", "d")
-            self.box(c - .05, c + .05, v + 1.7, v + 1.9, .03, .15, "lamp", "d")
-            self.box(c - .09, c + .09, v + 2.0, v + 2.03, 0, .18, "metal_dark", "d")
+            self.byes.append(("lampa", u0, u1, v, bool(sur)))
         if reg and v < .8:
             self.reg(u, w, False, h)
 
@@ -674,7 +666,9 @@ class Walk(Geo):
             f.write(struct.pack("<II", len(js), 0x4E4F534A) + js + struct.pack("<II", len(bin_), 0x004E4942) + bin_)
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "furniture"))
         import fix_faces
+        import fix_flicker
         fix_faces.fix(path)      # bez ścianek, przez które widać na wylot
+        fix_flicker.fix(path)    # ścianki w jednej płaszczyźnie mrugają
         tr = sum(len(v) for v in self.tri.values()) // 3 + sum(len(v) for v in self.mat.values()) // 3
         print(f"{self.name}: {tr} trójkątów, {len(mats)} materiałów, {len(self.boxes)} kolizji")
 

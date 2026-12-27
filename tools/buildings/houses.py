@@ -21,8 +21,9 @@ def chata(name, w, d, h=2.9, rise=2.6, slot="plaster", roof="tile", porch=False,
     g.gable(-x, x, -z, z, h, rise, eave=.35, verge=.25, slot=roof)
     n = m.n
     n.door(-w * .02, 1.0, 2.15, .17 if porch else .02, light=.3, sur="trim" if not porch else None)
-    for s in (-1, 1):
-        n.win(s * w * .32, .95, w * .2, 1.35, ny=[.65], shut="door" if not porch else None, extra="box" if s < 0 else None)
+    for s in (-1, 1):       # z okiennicami: okno w połowie drogi między listwą drzwi a rurą
+        u = s * w * .32 if porch else (-w * .02 + s * .72 + s * (x - .30)) / 2
+        n.win(u, .95, w * (.2 if porch else .175), 1.35, ny=[.65], shut="door" if not porch else None, extra="box" if s < 0 else None)
     m.s.row(2, .95, 1.3, 1.3, .4)
     for f in (m.e, m.w):
         f.row(2, .95, 1.0, 1.3, .5, sur="trim")
@@ -255,7 +256,7 @@ def rodzinny(name, w, d, slot="plaster", roof="tile", bay=False):
         g.hip(bx - 1.2, bx + 1.2, -z - .7, -z + .8, 5.5, .8, .2, roof, gutter=False)
     else:
         for y in (.95, 3.75):
-            n.win(W * .28, y, 2.0, 1.45, nx=3, sur="trim", shut="door", extra="box" if y > 2 else None)
+            n.win(W * .25, y, 2.0, 1.45, nx=3, sur="trim", shut="door", extra="box" if y > 2 else None)
     n.win(-W * .4, 3.75, .9, 1.45, nx=1, sur="trim")
     n.win(-W * .4, .95, .9, 1.45, nx=1, sur="trim")
     for f in (m.w, m.s):
@@ -360,7 +361,7 @@ def krzyzowy(name, w, d, slot="siding", roof="shingle"):
     g.open.append([round(-ud, 3), 1.0, False, round(-z, 3), 2.15])
     for u in ([-w * .33, w * .16, w * .36] if w > 9 else [-w * .34, w * .27]):
         n.win(u, 1.0, 1.15, 1.5, ny=2, sur="trim", shut="door")
-    for u in ([w * .0 - .2, -w * .3] if w > 9 else [-w * .25]):
+    for u in ([-.7, -w * .3] if w > 9 else [-w * .25]):
         n.win(u, 3.8, 1.05, 1.4, ny=2, sur="trim", shut="door")
     for f in (m.e, m.w):
         for y in (1.0, 3.8):

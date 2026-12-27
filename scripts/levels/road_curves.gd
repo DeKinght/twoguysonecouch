@@ -378,7 +378,7 @@ func sweep(axis: Callable, length: float) -> void:
 				var p: Vector3 = (src[1] as Transform3D) * sv[v]
 				var q: Array = _frame(axis, length * (piece + (p.z + M * 0.5) / M) / pieces, length)
 				var b: Basis = q[1]
-				verts.append((q[0] as Vector3) + b.x * p.x + Vector3.UP * (p.y + 0.004))
+				verts.append((q[0] as Vector3) + b.x * p.x + Vector3.UP * (p.y + 0.0025))   # proste kafle leżą na 0,004 - na zakładce nie mrugają
 				norms.append((b * ((src[1] as Transform3D).basis * sn[v])).normalized())
 			for i: int in src[0][Mesh.ARRAY_INDEX]:
 				idx.append(base + i)

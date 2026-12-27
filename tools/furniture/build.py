@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "..", "buildings"), os.path.join(HERE, "..", "textures")]
 import fittings as F
 import fix_faces
+import fix_flicker
 import skin as K
 import interiors as I
 from geo import Facade, V
@@ -305,6 +306,7 @@ class M(Walk):
             f.write(struct.pack("<III", 0x46546C67, 2, 28 + len(js) + len(bin_)) + struct.pack("<II", len(js), 0x4E4F534A) + js + struct.pack("<II", len(bin_), 0x004E4942) + bin_)
         fix_faces.fix(path)      # bez ścianek, przez które widać na wylot
         fix_faces.double(path)
+        fix_flicker.fix(path)    # ścianki w jednej płaszczyźnie mrugają
 
     def scale_uv(self):
         """UV w metrach -> powtórzenia tekstury (w grze robi to materiał, tu musi siatka)."""

@@ -81,7 +81,7 @@ def kamienica(name, w, d, floors=4, slot="plaster", cols=3, shops=2, roof="flat"
                 k.update(sur=None, lint="trim", ny=3, nx=3)
             has = balc and ((balc == "mid" and i == mid) or (balc == "all" and f % 2 == 0) or (balc == "side" and i != mid)) and not top
             if has and not bay:
-                n.balcony(u, y + .15, min(w / cols - .3, 2.1), .85, "bars", "stone", brackets=True, junk=g.rng.random() < .35)
+                n.balcony(u, y + .15, min(w / cols - .3, 2.1), .85, "bars", "stone", brackets=f > 0 or not shops, junk=g.rng.random() < .35)
             else:
                 n.win(u, y + .85, 1.15 if win != "brick" else 1.7, h, extra=g.rng.choice([None, None, None, "box", "ac"]) if not top else None, **k)
         if f and win == "corn":

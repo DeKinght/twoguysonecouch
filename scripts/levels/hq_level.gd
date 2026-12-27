@@ -671,6 +671,8 @@ func _company_signs(building: Node3D) -> void:
 		node.name = String(sign_[0]).to_pascal_case()
 		node.position = sign_[1]
 		node.rotation.y = -PI / 2   # przodem do ulicy (-X)
+		if sign_[0] == "szyld_front":
+			node.scale.x = 1.002   # boki 5 mm za obróbkę daszka: równo z nią mrugały
 		add_child(node)
 
 

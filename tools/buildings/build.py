@@ -10,6 +10,7 @@ import sys
 from multiprocessing import Pool
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import backs
 import houses
 import industry
 import shed
@@ -42,6 +43,7 @@ def one(job):
     g = build(name)
     g.style = {"sub": "sub", "com": "com", "ind": "ind"}.get(meta["kind"])
     g.finish()
+    backs.close(g)
     g.write(f"{OUT}/{name}.glb")
     b, d = len(g.tri["b"]) // 3, len(g.tri["d"]) // 3
     f = [round(float(v), 3) for v in g.foot]

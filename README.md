@@ -191,6 +191,7 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
 - Czy przy wejściach do domów nie ma stopni do przeskakiwania: `tools/preview/house_step_check.tscn`. Podjazd dodaje `door_ramp` w `tools/buildings/missions.py`.
 - Czy ładunek przeżywa jazdę: `godot --headless --path . --fixed-fps 60 res://tools/preview/cargo_check.tscn` (uruchom po zmianach w kolizjach auta albo rzeczy).
 - Czy przez każde drzwi w domach ze zleceń da się wejść: `tools/preview/house_door_check.tscn` (uruchom po zmianie mebli, okien albo drzwi).
+- Czy miejska zieleń nie rośnie w środku domów ze zleceń: `tools/preview/house_green_check.tscn -- <pierwsze ziarno> <ile miast>` (uruchom po zmianie sadzenia albo wielkości domu).
 - Czy wczytywanie nie rozłącza kolegi (połączenie po IP): `tools/preview/net_silence_check.tscn -- host|join <port>`, dwa procesy naraz
   (uruchom po zmianach w `net.gd`; czas ciszy, po którym gracz wypada, to `SILENCE_MIN` / `SILENCE_MAX`).
 - Dojście do towaru w sklepie sprawdza `tools/preview/shop_reach_check.tscn` (uruchom po przestawieniu mebli).
@@ -198,6 +199,12 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
 - Pierwsze zlecenie nowej firmy prowadzi kartka `ui/hud_guide.gd` w 7 krokach (krok wynika ze stanu gry, po rozliczeniu znika).
 - Modele z naszego generatora rysują się z obu stron (`scripts/core/two_sided.gd`), bo miejscami są wywrócone na lewą stronę.
   Dziury w modelach wykrywa `tools/preview/face_check.tscn` (potrzebuje okna).
+- Dwie różne powierzchnie w jednej płaszczyźnie mrugają. W modelach rozsuwa je o 0,5-3 mm `tools/furniture/fix_flicker.py <plik|katalog>`
+  (generatory wołają go same, model z zewnątrz trzeba przepuścić ręcznie; z biblioteką `embreex` pomija miejsca niewidoczne).
+  Na mapie każda warstwa nawierzchni ma własną wysokość: grunt 0, jezdnia 4 mm, plac 12, dom 16,5, żwir 26-28, chodnik 30, przejście 33.
+  Okiennice, lampę i dzwonek ustawia na wolnym miejscu ściany `Facade.settle()` w `tools/buildings/geo.py`.
+- Cienkim ściankom budynków i rzeczy z ulicy (markiza, daszek, bok wiaty) drugą stronę dorabia `tools/buildings/backs.py` (wołają je
+  oba `build.py`, potrzebna biblioteka `embreex`). Bez tego spod markizy widać niebo.
 
 ## Mapa i modele
 Mapę (lista `Net.LEVELS`) wybiera się w menu na stronie testu lokalnego; zwykła gra zawsze zaczyna w Siedzibie. Mebel do noszenia: wstaw `grabbable.tscn`,

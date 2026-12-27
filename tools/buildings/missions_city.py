@@ -1319,7 +1319,7 @@ def klub():
                  "mission_text": "Klub zamykają dziś w nocy. Wynieście bar, bilard i kulę. Podłoga jest mokra i to nie jest woda: kto biegnie, ten leży. Didżej gra dalej, bo nikt mu nie powiedział."}
     extra = [slip_node(f"Kaluza{i + 1}", 71540010 + i, a, b, y, w, d) for i, (a, b, w, d) in enumerate(KALUZE)]
     extra.append(f'[node name="Swiatla" type="Node3D" parent="Shell" unique_id=71540020]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, {c - .32:g}, 0.4)\nscript = ExtResource("disco")\n')
-    extra.append(f'[node name="Parkiet" type="Node3D" parent="Shell" unique_id=71540021]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, {y + .0062:g}, 0.35)\nscript = ExtResource("floor")\nscreen = Vector3(-0.8, {c - .59:g}, -0.55)\n')
+    extra.append(f'[node name="Parkiet" type="Node3D" parent="Shell" unique_id=71540021]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, {y + .0085:g}, 0.35)\nscript = ExtResource("floor")\nscreen = Vector3(-0.8, {c - .59:g}, -0.55)\n')
     turn = lambda deg: (lambda t: f"{math.cos(t):.4g}, 0, {math.sin(t):.4g}, 0, 1, 0, {-math.sin(t):.4g}, 0, {math.cos(t):.4g}")(math.radians(deg))
     for i, (nm, role, deg, a, b, d) in enumerate((("Bramkarz", "bramkarz", -120, -8.22, y, -2.12), ("Didzej", "didzej", 0, .10, y + .54, 3.88), ("Mark", "mark", 0, -2.75, y + .006, 1.65))):
         extra.append(f'[node name="{nm}" type="Node3D" parent="Shell" unique_id={71540030 + i}]\ntransform = Transform3D({turn(deg)}, {a:g}, {b:g}, {d:g})\nscript = ExtResource("guest")\nrole = "{role}"\nkey = {i + 4}\n')
