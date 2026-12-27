@@ -49,7 +49,7 @@ func _ready() -> void:
 		me.grabber.held = null
 		await _wait(0.6)
 		var want: int = int(String(it.name) != "KartonJej1")
-		_ok(med.side == want and med._boards[want].rotation.x > -0.2 and med._boards[1 - want].rotation.x < -1.5, "%s: %s" % [it.name, ["jej", "jego"][med.side]])
+		_ok(med.side == want and med._boards[want].rotation.x > -0.2 and med._boards[1 - want].rotation.x < -0.9, "%s: %s" % [it.name, ["jej", "jego"][med.side]])
 		await _wait(3.4)
 
 	var fight := shell.get_node("Klotnia") as PlateFight

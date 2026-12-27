@@ -857,7 +857,11 @@ func grip(i: int) -> Transform3D:
 
 
 func _two_bone(ia: int, ib: int, ic: int, target: Vector3, pole: Vector3, w: float) -> void:
-	var sk: Skeleton3D = skeleton
+	two_bone(skeleton, ia, ib, ic, target, pole, w)
+
+
+## Ręka albo noga (kości ia-ib-ic) tak, żeby koniec trafił w target; zgięcie idzie w stronę pole. Układ szkieletu.
+static func two_bone(sk: Skeleton3D, ia: int, ib: int, ic: int, target: Vector3, pole: Vector3, w: float) -> void:
 	var a: Vector3 = sk.get_bone_global_pose(ia).origin
 	var b: Vector3 = sk.get_bone_global_pose(ib).origin
 	var c: Vector3 = sk.get_bone_global_pose(ic).origin
