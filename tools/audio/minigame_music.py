@@ -439,8 +439,28 @@ def effects():
     save("stol", lp(creak, 1400) * env(d, (0, 0), (.05, 1), (d, 0)) + bucket(130, d, .1, .3) * .3, .45)
 
 
+def pitch():
+    """Boisko: kopnięcie, odbicie o ziemię, siatka, gwizdek."""
+    r = np.random.default_rng(2024)
+    n = lambda d: r.normal(size=int(d * SR))
+    d = .28
+    save("kop", tone(70 + 130 * np.exp(-t(d) * 40), d, 15) * 1.5 + lp(n(d), 2400) * np.exp(-t(d) * 75) * 1.1 + tone(330, d, 45, "tri") * .3, .85)
+    d = .24
+    save("odbicie", tone(105 + 60 * np.exp(-t(d) * 50), d, 22) * 1.3 + tone(265, d, 34, "tri") * .45 + lp(n(d), 1300) * np.exp(-t(d) * 90) * .5, .7)
+    d = .55
+    save("siatka", hp(lp(n(d), 6500), 1300) * env(d, (0, 0), (.02, 1), (.09, .55), (.18, .75), (d, 0)) * (1 + .5 * np.sin(2 * np.pi * 42 * t(d))) + lp(n(d), 500) * np.exp(-t(d) * 18) * .5, .55)
+
+    def blow(q):
+        f = 2850 + 70 * np.sign(np.sin(2 * np.pi * 38 * t(q)))                      # kulka w gwizdku
+        air = hp(lp(n(q), 5200), 2000) * .22
+        return (tone(f, q, .1) + tone(f * 1.52, q, .1) * .25 + air) * env(q, (0, 0), (.015, 1), (q - .04, .9), (q, 0)) * (1 + .35 * np.sin(2 * np.pi * 38 * t(q)))
+    save("gwizdek", room(seq(blow(.16), blow(.62), gap=.07), .18, .3), .45)
+
+
 if __name__ == "__main__":
-    what = sys.argv[1:] or ["efekty", "piosenki"]
+    what = sys.argv[1:] or ["efekty", "piosenki", "boisko"]
+    if "boisko" in what:
+        pitch()
     if "efekty" in what:
         effects()
     if "piosenki" in what:

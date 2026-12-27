@@ -463,6 +463,9 @@ dodają wysokość ziemi (`ground_y`). Współrzędne w planowaniu mają więc y
   Wije się między mostami, zalane ulice znikają, a na części uciętych stoją rampy (ok. 60 km/h wystarcza na skok). Woda sięga pasa
   (`river_water.gd`): bus w niej grzęźnie, ładunek moknie, rzeczy spływają z nurtem; wyjeżdża się łagodnymi zjazdami.
 - **Place** (`city_squares.gd`): rynek, park, boisko - całe kwartały bez domów.
+- **Boisko** (`sports_pitch.gd`, modele `tools/decor/sport.py`, linie `shaders/court.gdshader`): bramki z siatką, kosze na słupach, trybuny, na które da się wejść, ławki rezerwowych
+  i tablica wyników. Leżą na nim dwie piłki (`scripts/items/kick_ball.gd`): E kopie tam, gdzie patrzysz (w górę = lob, z rozbiegu mocniej), wbiegnięcie prowadzi piłkę, a chwyt i rzut działają jak zwykle.
+  Gole i kosze liczy host, mecz jest do 10 goli, a piłka kopnięta w siną dal sama wraca. Sprawdzian: `pitch_check.tscn [-- host|join <port>]`.
 - Test: `terrain_check.tscn -- <ziarno>`; `-- bus <ziarno>` jeździ busem po podjazdach, schodach i skoczni;
   `-- plan <katalog> <ziarno>` rysuje mapkę bez karty graficznej; `-- foto <katalog> <ziarno> schody podjazd2 luk es plac ...` robi zdjęcia.
 

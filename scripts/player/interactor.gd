@@ -31,6 +31,9 @@ func _physics_process(_delta: float) -> void:
 		looked_at = Storage.aim(get_tree(), from, (to - from).normalized(), reach,
 				from.distance_to(hit["position"]) if not hit.is_empty() else reach)
 
+	if looked_at == null and player != null and not player.grabber.is_holding():      # piłka: na celowniku albo przy nogach
+		looked_at = on_item if on_item is KickBall else (KickBall.at_feet(player) if on_item == null else null)
+
 	if player != null and player.gear != null and player.gear.couch != null:
 		looked_at = null
 	if player != null and (player.cuffed or player.minigame != null or HeistWork.busy(player) != null):

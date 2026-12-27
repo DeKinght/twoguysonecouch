@@ -55,6 +55,7 @@ const GADGETS: Array = [
 const GAMES: Array = [["Automat", Vector3(9.03, 0, 6.95), E], ["Silomierz", Vector3(9.0, 0, 5.95), E]]
 
 var contest: HoopContest
+var hoop: HoopRim
 var _score: Label3D
 var _hits: int = 0
 var _last_hit: Dictionary = {}   ## rzecz -> czas ostatniego trafienia
@@ -86,31 +87,11 @@ func _ready() -> void:
 	_rim()
 
 
-## Obręcz, od której piłka się odbija: pierścień z krótkich prętów i łapa przy tablicy. Tablica ma swoją bryłę w DECOR.
 func _rim() -> void:
-	var body := StaticBody3D.new()
-	body.name = "Obrecz"
-	body.collision_mask = 0
-	body.position = HOOP
-	body.physics_material_override = PhysicsMaterial.new()
-	body.physics_material_override.bounce = 0.35
-	var n: int = 18
-	for i in n:
-		var a: float = TAU * i / n
-		var cs := CollisionShape3D.new()
-		var rod := CapsuleShape3D.new()
-		rod.radius = RIM
-		rod.height = TAU * HOOP_R / n + RIM * 2.0
-		cs.shape = rod
-		cs.transform = Transform3D(Basis(Vector3.UP, -a) * Basis(Vector3.RIGHT, PI * 0.5), Vector3(cos(a), 0, sin(a)) * HOOP_R)
-		body.add_child(cs)
-	var arm := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(0.26, 0.03, 0.10)
-	arm.shape = box
-	arm.position = Vector3(0, -0.005, HOOP_R + 0.03)
-	body.add_child(arm)
-	add_child(body)
+	hoop = HoopRim.new(HOOP_R, RIM)
+	hoop.name = "Obrecz"
+	hoop.position = HOOP
+	add_child(hoop)
 
 
 ## Host: piłka, która przeleciała przez obręcz z góry na dół, to punkt (3 z daleka). Reszta rzeczy się nie liczy.
@@ -119,10 +100,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	for node: Node in get_tree().get_nodes_in_group("home_things"):
 		var it := node as Grabbable
-		if it.holder_count > 0 or it.linear_velocity.y > -0.4:
-			continue
-		var d: Vector3 = to_local(it.global_position) - HOOP
-		if absf(d.y) > 0.16 or Vector2(d.x, d.z).length() > HOOP_R:
+		if it.holder_count > 0 or not hoop.through(it):
 			continue
 		var now: int = Time.get_ticks_msec()
 		if now - int(_last_hit.get(it.name, -9999)) < 1200:

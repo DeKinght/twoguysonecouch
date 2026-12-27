@@ -9,12 +9,10 @@ const C_SLAB: Color = Color(0.73, 0.7, 0.65, 0.9)      ## a = 0.9: układane pł
 const C_SLAB_B: Color = Color(0.56, 0.42, 0.34, 0.9)
 const C_GRAVEL: Color = Color(0.72, 0.65, 0.52)
 const C_CURB: Color = Color(0.6, 0.59, 0.57)
-const C_COURT: Color = Color(0.24, 0.45, 0.5)
-const C_COURT_B: Color = Color(0.72, 0.36, 0.25)
-const C_LINE: Color = Color(0.94, 0.94, 0.9)
 
 var gen: WorldGenerator
 var list: Array = []                 ## [{kind, c (środek), w, d (metry), mods}]
+var courts: Array[SportsPitch] = []
 var rng := RandomNumberGenerator.new()
 
 
@@ -202,31 +200,16 @@ func _park(c: Vector3, w: float, d: float, turn: float) -> void:
 # --- Boisko --------------------------------------------------------------------------------------------------------
 
 func _court(c: Vector3, w: float, d: float, turn: float) -> void:
-	var cw: float = minf(w - 4.0, 24.0)
-	var cd: float = minf(d - 5.0, 14.0)
-	_flat(c, turn, 0, 0, cw + 1.6, cd + 1.6, C_COURT_B, 0.026)
-	_flat(c, turn, 0, 0, cw, cd, C_COURT, 0.029)
-	for q: Array in [[0, cd * 0.5 - 0.05, cw, 0.1], [0, -cd * 0.5 + 0.05, cw, 0.1], [cw * 0.5 - 0.05, 0, 0.1, cd], [-cw * 0.5 + 0.05, 0, 0.1, cd], [0, 0, 0.1, cd]]:
-		_flat(c, turn, q[0], q[1], q[2], q[3], C_LINE, 0.032)
-	for k in 20:   # koło na środku
-		var a: float = TAU * k / 20.0
-		gen._merge_box(Transform3D(Basis(Vector3.UP, turn + PI * 0.5 - a), _p(c, turn, cos(a) * 1.8, sin(a) * 1.8) + Vector3(0, 0.013, 0)), Vector3(0.6, 0.04, 0.1), C_LINE, false)
-	for sx: float in [-1.0, 1.0]:
-		var gx: float = sx * (cw * 0.5 - 0.1)
-		_flat(c, turn, gx - sx * 1.6, 0, 0.1, 5.0, C_LINE, 0.032)
-		for sz: float in [-1.0, 1.0]:
-			_flat(c, turn, gx - sx * 0.8, sz * 2.5, 1.6, 0.1, C_LINE, 0.032)
-			_solid(c, turn, gx, sz * 1.5, Vector3(0.12, 2.0, 0.12), 0.0, Color(0.95, 0.95, 0.95))
-			_solid(c, turn, gx + sx * 0.9, sz * 1.5, Vector3(0.08, 1.2, 0.08), 0.0, Color(0.85, 0.85, 0.85))
-		_solid(c, turn, gx, 0, Vector3(0.12, 0.12, 3.12), 2.0, Color(0.95, 0.95, 0.95))
-		# Tablica do kosza nad bramką.
-		_solid(c, turn, gx + sx * 0.5, 0, Vector3(0.14, 3.6, 0.14), 0.0, Color(0.3, 0.32, 0.36))
-		_solid(c, turn, gx + sx * 0.1, 0, Vector3(0.06, 1.0, 1.6), 2.75, Color(0.96, 0.96, 0.94))
-		gen._merge_box(Transform3D(Basis(Vector3.UP, turn), _p(c, turn, gx + sx * 0.06, 0) + Vector3(0, 3.05, 0)), Vector3(0.07, 0.42, 0.56), Color(0.85, 0.2, 0.15))
-	for sz: float in [-1.0, 1.0]:   # trybunki i zieleń
-		for x: float in [-4.6, 0.0, 4.6]:
-			for row in 2:
-				_solid(c, turn, x, sz * (cd * 0.5 + 1.15 + row * 0.55), Vector3(4.0, 0.42 * (row + 1), 0.5), 0.0, [Color(0.8, 0.5, 0.26), Color(0.7, 0.42, 0.22)][row])
+	var pitch := SportsPitch.new()
+	pitch.name = "Boisko%d" % courts.size()          # ta sama nazwa u wszystkich graczy (piłki w sieci)
+	pitch.setup(gen, Vector2(w, d))
+	pitch.transform = Transform3D(Basis(Vector3.UP, turn), gen.on_ground(c))
+	courts.append(pitch)
+	gen.add_child(pitch)
+	var slab: Vector2 = pitch.field + Vector2(1.6, 1.6)
+	gen.grass.cover_box(c, Basis(Vector3.UP, turn), Vector3(slab.x, 0.06, slab.y), Color.WHITE)
+	for m: Array in pitch.models():
+		_put(c, turn, m[0], m[1], m[2], m[3])
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
 			_tree(c, turn, sx * (w * 0.5 - 1.3), sz * (d * 0.5 - 1.5), 0.75, 0.95)

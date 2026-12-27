@@ -26,7 +26,7 @@ const FOLD: float = 0.13
 const ARM_ROLL: float = 0.25               ## [rad]
 const SIDES: Array[String] = ["L", "R"]
 ## Gesty: nazwa -> czas [s].
-const ACTS: Dictionary = {"shove": 0.5, "throw": 0.55, "use": 0.5, "stumble": 0.7, "hurt": 0.45}
+const ACTS: Dictionary = {"shove": 0.5, "throw": 0.55, "use": 0.5, "stumble": 0.7, "hurt": 0.45, "kick": 0.5}
 ## Drobne odruchy przy staniu: nazwa -> czas [s].
 const FIDGETS: Dictionary = {"look": 3.4, "helmet": 2.2, "sweat": 2.2, "belly": 2.6, "stretch": 2.8, "tap": 2.6}
 
@@ -475,6 +475,19 @@ func _gestures() -> void:
 			_hand_to(1, Vector3(0.12, 0.86, -0.55), w)
 			_chest_rot += Vector3(-4.0, 9.0, 0.0) * w
 			_curl[1] = 0.2
+		"kick":  # prawa noga: krótki zamach, potem wymach przed siebie
+			var back: float = _env(_act_t, 0.07, 0.08, 0.17)
+			var go: float = _env(_act_t - 0.09, 0.08, 0.16, 0.40)
+			var w: float = _env(_act_t, 0.06, 0.32, 0.5)
+			_foot_at[1] = Vector3(-0.03, 0.10 + 0.06 * back + 0.24 * go, 0.24 * back - 0.44 * go)
+			_foot_rot[1] = Vector2(-34.0 * back - 6.0 * go, 0.0)
+			_foot_w[1] = w
+			_hip_rot.x += -4.0 * back + 9.0 * go
+			_hip_rot.y += -9.0 * back + 13.0 * go
+			_chest_rot += Vector3(-6.0 * back + 7.0 * go, 8.0 * back - 15.0 * go, 0.0)
+			_hip_at += Vector3(-0.02, -0.02, 0.02 * back - 0.03 * go) * w
+			_arm_rot[0] += Vector3(-42.0 * go + 18.0 * back, 0, -34.0 * w) * (1.0 - _hold_w)
+			_arm_rot[1] += Vector3(36.0 * go - 14.0 * back, 0, 30.0 * w) * (1.0 - _hold_w)
 		"stumble":
 			var w: float = _env(_act_t, 0.08, 0.35, 0.7)
 			_chest_rot.x -= 26.0 * w

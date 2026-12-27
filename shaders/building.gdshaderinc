@@ -614,6 +614,19 @@ void fragment() {
 		if (!FRONT_FACING) { NORMAL = -NORMAL; }   // normalne idą od środka korony, a nie od listka
 		BACKLIGHT = c * 0.35;
 		spec = 0.25;
+	} else if (slot == 36) {                                           // siatka bramki i piłkochwytu (tools/decor/sport.py), UV2 w oczkach
+		vec2 wide = max(fwidth(UV2), vec2(1e-5));
+		float step_ = exp2(max(0.0, ceil(log2(max(wide.x, wide.y) * 3.6))));   // z daleka rzadsze oczka zamiast mory
+		wide /= step_;
+		vec2 off = abs(fract(UV2 / step_ + 0.5) - 0.5);                // odległość od sznurka
+		vec2 line = off - max(vec2(0.055), wide * (rnd > 0.5 ? 0.55 : 0.72));
+		ALPHA = 1.0 - smoothstep(-0.5, 0.5, min(line.x / wide.x, line.y / wide.y));
+		ALPHA_SCISSOR_THRESHOLD = 0.5;
+		c = rnd > 0.5 ? vec3(0.055, 0.085, 0.065) : vec3(0.80, 0.80, 0.76);   // piłkochwyt ciemny, bramka biała
+		emit = vec3(0.0);
+		if (!FRONT_FACING) { NORMAL = -NORMAL; }
+		BACKLIGHT = c * 0.4;
+		spec = 0.2;
 #else
 	} else if (slot == 46 || slot == 47 || slot == 62) {               // liście, igły, kwitnąca korona (UV2.x = światło)
 		float near = 1.0 - smoothstep(0.02, 0.10, px);
