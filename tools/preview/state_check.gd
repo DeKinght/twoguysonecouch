@@ -69,7 +69,7 @@ func _one(state: String, event: String) -> void:
 			await _sec(0.8)
 			inside = me.emotes.is_playing()
 		"kanapa", "folia":
-			if who == "sam":
+			if who != "join":
 				me.gear.server_clear(0)
 				me.gear.server_clear(1)
 				me.gear.server_put({"id": state, "uses": int(GearCatalog.info(state).get("uses", 0))})
