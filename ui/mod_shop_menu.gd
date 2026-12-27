@@ -550,7 +550,6 @@ func _build_ui() -> void:
 	foot.custom_minimum_size = Vector2(PANEL_W, 38.0)
 	_panel.body.add_child(foot)
 	_hints = KeyText.new()
-	_hints.paper = true
 	_hints.color = Color("5a4632")
 	_hints.font_size = 18
 	foot.add_child(_hints)
@@ -603,7 +602,6 @@ func _build_slip() -> void:
 		button.pressed.connect(b[2])
 		row.add_child(button)
 	var keys := KeyText.new()
-	keys.paper = true
 	keys.color = Color("5a4632")
 	keys.text = "[Enter] tak   [Backspace] nie"
 	_slip.body.add_child(keys)

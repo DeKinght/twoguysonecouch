@@ -101,7 +101,6 @@ func _refresh_hints(van: Van, driver: bool) -> void:
 			for k: String in String(entries[i][0]).split(" "):
 				_hints.add_child(make_keycap.call(k))
 		var label := Label.new()
-		label.theme_type_variation = "HudLightLabel"
 		label.add_theme_font_size_override("font_size", 18)
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.text = entries[i][1]

@@ -1963,6 +1963,54 @@ def padlock():
     puff("rowek", (0.10, 0.03, 0.26), (0, -0.225, 0.42), dark, 0.2)
 
 
+# --- Kieszeń na sprzęt (HudPockets) -----------------------------------------------------------------------------------
+
+def _denim(w, h, rng, color=(66, 98, 146)):
+    """Dżins: skośny splot, przetarcia i bump z tego samego wzoru."""
+    W, H = round(w * S * 2), round(h * S * 2); y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+    twill = 0.5 + 0.5 * np.sin((x + y * 1.0) * math.tau / 5.0); worn = 0.5 * noise(rng, W, H, 26 * S, 20 * S) + 0.3 * noise(rng, W, H, 3, 1)
+    t = 0.90 + 0.13 * twill + 0.045 * worn + 0.03 * noise(rng, W, H, 0.6, 5)
+    return Image.fromarray((np.array(color, np.float32) * t[..., None]).clip(0, 255).astype(np.uint8), "RGB"), Image.fromarray((255 * (0.35 + 0.4 * twill)).clip(0, 255).astype(np.uint8), "L")
+
+
+def _pocket_shape(w, h, r=0.10):
+    """Kieszeń z ogrodniczek: prosta góra, boki lekko do środka, dół ścięty w szpic."""
+    pts = [(w / 2, h / 2), (-w / 2, h / 2), (-w * 0.47, -h * 0.26), (-w * 0.06, -h / 2), (w * 0.06, -h / 2), (w * 0.47, -h * 0.26)]
+    out = []
+    for i, p in enumerate(pts):                                  # zaokrąglone narożniki
+        a, b, c = Vector(pts[i - 1]), Vector(p), Vector(pts[(i + 1) % len(pts)]); d = min(r, (a - b).length * 0.4, (c - b).length * 0.4)
+        p0, p1 = b + (a - b).normalized() * d, b + (c - b).normalized() * d
+        out += [tuple((p0 * (1 - t) ** 2 + b * 2 * t * (1 - t) + p1 * t ** 2)) for t in (0, .25, .5, .75, 1)]
+    return out
+
+
+def pocket():
+    """Przód kieszeni (rzecz wystaje zza niego) i osobno ciemne wnętrze za rzeczą."""
+    rng = np.random.default_rng(12); w, h = 96, 74; W, H = w / 100, h / 100
+    fresh(150)
+    skin, bump = _denim(w, h, rng); d = ImageDraw.Draw(skin); k = S * 2; shape = _pocket_shape(W, H)
+    px = lambda p, q=1.0: ((p[0] * q / W + .5) * skin.width, (.5 - p[1] * q / H) * skin.height)
+    for q in (0.90, 0.80):                                       # podwójny pomarańczowy szew
+        loop = [Vector(px(p, q)) for p in [(-W * 0.49, H * 0.26), *shape[10:], (W * 0.49, H * 0.26)]]; step = 5.2 * k; at = 0.0
+        for a, b in zip(loop, loop[1:]):                         # ściegi równe na całej długości, także na zakrętach
+            long = (b - a).length; n = max(1, int(long / 1.5))
+            for i in range(n):
+                if (at + long * i / n) % step < step * 0.62:
+                    c = a.lerp(b, i / n); d.ellipse([c.x - 0.75 * k, c.y - 0.75 * k, c.x + 0.75 * k, c.y + 0.75 * k], fill=(240, 164, 58))
+            at += long
+    for y in (13.5, 17.5):
+        for x in np.arange(4, w - 4, 5.2):
+            d.line([(x * k, y * k), ((x + 3.2) * k, y * k)], fill=(240, 164, 58), width=round(1.5 * k))
+    cloth = mat("dzins", rough=0.92, spec=0.15, image=skin, bump=(bump, 0.010))
+    front = slab("przod", shape, 0.07, cloth, 0.022, uv_size=(W, H)); bpy.context.view_layer.update(); oblique([front], 0.07, 4)
+    hem = slab("rabek", rounded(W + 0.012, 0.115, 0.035), 0.05, mat("dzins2", rough=0.92, spec=0.15, image=_denim(w, 12, rng, (78, 112, 160))[0]), 0.020, z=0.020, uv_size=(W, 0.12)); hem.location.y = H / 2 - 0.055
+    copper = mat("miedz", "#d9924a", 0.26, 1.0)
+    for x in (-1, 1):
+        r = lathe("nit", [(0, .030), (.018, .029), (.030, .022), (.040, .008), (.042, 0)], copper, 32); r.location = (x * (W / 2 - 0.085), H / 2 - 0.058, 0.020)
+    studio(1.6, 1.3, 1.25)
+    store("kieszen", shadow(shoot(w + 32, h + 4 + 32, (0, -0.02)), drop=(1, 4), blur=4, power=0.45, touch=0.5))
+
+
 # --- Kasyno: żetony, stosik i stoper --------------------------------------------------------------------------------
 
 CHIPS = {"zeton_1": ("#3f7fd0", "#f7ecd2", "#fff6e0"), "zeton_2": ("#2f9a57", "#f7ecd2", "#fff6e0"), "zeton_3": ("#d8402f", "#f7ecd2", "#fff6e0"),
@@ -2090,7 +2138,7 @@ ITEMS = {
 if __name__ == "__main__":
     jobs = {"karton_" + k: (carton, k) for k in CARTONS}
     jobs |= {"podkladka": (clipboard,), "klips": (clip,), "etykieta": (button,), "karta": (card,), "klawisz": (key,), "identyfikator": (badge,), "tablica": (plate,), "ikona": (icon,), "rowek": (groove,), "miarka": (tape_measure,), "slad_kubka": (coffee_ring,),
-             "notes": (notepad,), "notatka": (note,), "tasma": (tape_bit,), "flamaster": (marks,), "szef": (boss_photo,), "myszki": (mice,), "komorka": (phone_case,), "komorka_szklo": (phone_glass,)}
+             "notes": (notepad,), "notatka": (note,), "tasma": (tape_bit,), "flamaster": (marks,), "kieszen": (pocket,), "szef": (boss_photo,), "myszki": (mice,), "komorka": (phone_case,), "komorka_szklo": (phone_glass,)}
     jobs |= {"dzwoni_" + k: (caller, k) for k in CALLERS}
     jobs |= {k: (chip, k) for k in CHIPS}
     ITEMS |= PARTS

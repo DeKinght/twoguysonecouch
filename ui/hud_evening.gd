@@ -42,7 +42,6 @@ func _ready() -> void:
 	_hold_who = who.get_child(0)
 	_hold_who.add_theme_color_override("font_color", Color("fff6ea"))
 	_hold_do = KeyText.new()
-	_hold_do.paper = true
 	_hold_do.color = UITheme.MENU_INK
 	_hold_do.font_size = 23
 	_hold_do.alignment = BoxContainer.ALIGNMENT_CENTER

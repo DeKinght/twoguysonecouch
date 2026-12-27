@@ -130,7 +130,6 @@ func show_step(step: Dictionary) -> void:
 			c.free()
 		for k: String in keys:
 			var line := KeyText.new()
-			line.paper = true
 			line.color = INK
 			line.font_size = 19
 			line.text = k

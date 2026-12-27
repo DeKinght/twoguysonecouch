@@ -163,7 +163,6 @@ func _on_ringing() -> void:
 	_put(pay, Rect2(8, 321, GLASS.size.x - 16, 32))
 	# Podpis nad zielonym klawiszem i ile jeszcze będzie dzwonił.
 	var key: KeyCap = KeyCap.make(Settings.event_text("phone"))
-	key.paper = true
 	_put(key, Rect2(12, 357, key.custom_minimum_size.x, 40))
 	_put(_fit("Odbierz", 21, 90.0, 40.0, Color.WHITE), Rect2(18 + key.custom_minimum_size.x, 356, 90, 38))
 	_bar = Tape.new()

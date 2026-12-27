@@ -34,6 +34,8 @@ var _prompt_price: Label
 var _prompt_extra: KeyText
 var _prompt_move: Label  ## plakietka "do przewiezienia"
 var _prompt_care: Label
+var _care_red: RenderBox = _pill(Color("dd4a38"))
+var _care_gray: RenderBox = _pill(Color("6d7a8c"))
 var _prompt_steal: Label  ## plakietka "można ukraść"
 var _prompt_shown: bool = false
 var _prompt_last: String = ""
@@ -243,16 +245,21 @@ func _set_number(label: Label, text: String) -> void:
 			_bump(label)
 
 
+## Metka przy nazwie rzeczy (render barwiony na kolor).
+static func _pill(tint: Color) -> RenderBox:
+	return RenderBox.make("etykieta", tint, 10.0, 1.0)
+
+
 # --- Podpowiedź (dół ekranu) -------------------------------------------------------------
 
 func _build_prompt() -> void:
-	_prompt_panel = _panel("CartoonPanel", 1.0)
+	_prompt_panel = _panel("HelpPanel")
 	_prompt_panel.anchor_left = 0.5
 	_prompt_panel.anchor_right = 0.5
 	_prompt_panel.anchor_top = 1.0
 	_prompt_panel.anchor_bottom = 1.0
-	_prompt_panel.offset_top = -196  # nad kieszeniami
-	_prompt_panel.offset_bottom = -196
+	_prompt_panel.offset_top = -218  # nad kieszeniami
+	_prompt_panel.offset_bottom = -218
 	_prompt_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_prompt_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_prompt_panel.visible = false
@@ -277,28 +284,17 @@ func _build_prompt() -> void:
 	_prompt_move.theme_type_variation = "HudSmallLabel"
 	_prompt_move.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_prompt_move.add_theme_color_override("font_color", Color(1, 1, 1))
-	var pill := StyleBoxFlat.new()
-	pill.bg_color = Color(0.22, 0.68, 0.3)
-	pill.set_corner_radius_all(10)
-	pill.set_border_width_all(3)
-	pill.border_color = UITheme.INK
-	pill.content_margin_left = 8
-	pill.content_margin_right = 8
-	pill.content_margin_top = 1
-	pill.content_margin_bottom = 1
-	_prompt_move.add_theme_stylebox_override("normal", pill)
+	_prompt_move.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_prompt_move.add_theme_stylebox_override("normal", _pill(Color("3f9f4c")))
 	_prompt_move.visible = false
 	row.add_child(_prompt_move)
 	row.move_child(_prompt_move, _prompt_name.get_index() + 1)
 	_prompt_care = _prompt_move.duplicate()
-	_prompt_care.add_theme_stylebox_override("normal", pill.duplicate())
 	row.add_child(_prompt_care)
 	row.move_child(_prompt_care, _prompt_move.get_index() + 1)
 	_prompt_steal = _prompt_move.duplicate()
 	_prompt_steal.text = "MOŻNA UKRAŚĆ"
-	var steal_pill := pill.duplicate() as StyleBoxFlat
-	steal_pill.bg_color = Color(0.50, 0.24, 0.72)
-	_prompt_steal.add_theme_stylebox_override("normal", steal_pill)
+	_prompt_steal.add_theme_stylebox_override("normal", _pill(Color("8748bd")))
 	row.add_child(_prompt_steal)
 	row.move_child(_prompt_steal, _prompt_move.get_index() + 1)
 
@@ -430,8 +426,7 @@ func _show_care() -> void:
 	_prompt_care.visible = item != null and (item.is_fragile() or item.is_sturdy())
 	if _prompt_care.visible:
 		_prompt_care.text = "KRUCHE" if item.is_fragile() else "WYTRZYMAŁE"
-		(_prompt_care.get_theme_stylebox("normal") as StyleBoxFlat).bg_color = \
-				Color(0.86, 0.2, 0.16) if item.is_fragile() else Color(0.36, 0.42, 0.5)
+		_prompt_care.add_theme_stylebox_override("normal", _care_red if item.is_fragile() else _care_gray)
 
 
 func _animate_prompt(shown: bool) -> void:
@@ -873,7 +868,6 @@ func _refresh_help() -> void:
 		if (entries[i][0] as Array).is_empty():
 			_help_box.add_child(_keycap("Esc"))
 		var label := Label.new()
-		label.theme_type_variation = "HudLightLabel"
 		label.add_theme_font_size_override("font_size", 18)
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.text = entries[i][1]

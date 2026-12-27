@@ -201,7 +201,7 @@ static func paper_theme() -> Theme:
 
 ## Motyw HUD-a w grze: wspólny motyw + okrągła gruba czcionka i "naklejki" (CartoonBox).
 ## Warianty paneli: CartoonPanel (kremowy), CartoonYellow, CartoonGreen, CartoonRed, HelpPanel
-## (ciemny, pasek skrótów); HudSmallLabel (dopiski), HudLightLabel
+## (papierowa karta z renderu, pasek skrótów); HudSmallLabel (dopiski), HudLightLabel
 ## (jasny tekst na ciemnym / czerwonym).
 static func hud_theme() -> Theme:
 	if _hud_theme != null:
@@ -228,7 +228,7 @@ static func hud_theme() -> Theme:
 		t.set_stylebox("panel", v[0], CartoonBox.make(v[1]))
 
 	t.set_type_variation("HelpPanel", "PanelContainer")
-	t.set_stylebox("panel", "HelpPanel", CartoonBox.make(HUD_CASE, 20, 4, 5.0, 16.0, 6.0))
+	t.set_stylebox("panel", "HelpPanel", RenderBox.make("karta", Color("fff6e2"), 18.0, 5.0))
 	_hud_theme = t
 	return t
 

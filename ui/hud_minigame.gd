@@ -25,28 +25,16 @@ func _ready() -> void:
 	_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint = KeyText.new()
-	_hint.color = Color.WHITE
+	_hint.color = UITheme.MENU_INK
 	_bar.add_child(_hint)
 	add_child(_bar)
 	visible = false
-
-
-## Pasek klawiszy: w kasynie papierowy, jak reszta jego HUD-u.
-func _dress(paper: bool) -> void:
-	if paper:
-		_bar.add_theme_stylebox_override("panel", RenderBox.make("karta", Color("fff6e2"), 18.0, 5.0))
-	else:
-		_bar.remove_theme_stylebox_override("panel")
-	_hint.text = ""
-	_hint.paper = paper
-	_hint.color = UITheme.MENU_INK if paper else Color.WHITE
 
 
 func _process(_delta: float) -> void:
 	var g: MiniGame = player.minigame if player != null and is_instance_valid(player.minigame) else null
 	if g != _game:
 		_game = g
-		_dress(g is CasinoGame)
 		if _face != null:
 			_face.queue_free()
 			_face = null
