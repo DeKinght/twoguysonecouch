@@ -153,7 +153,7 @@ func show_time() -> float:
 func _server_settle() -> void:
 	var out: Dictionary = {}
 	for peer: int in bets:
-		out[peer] = bank().server_pay(peer, bets[peer][0][1], CasinoCatalog.lotto_pay(picks.get(peer, []), outcome), id)
+		out[peer] = bank().server_pay_many(peer, [[bets[peer][0][1], CasinoCatalog.lotto_pay(picks.get(peer, []), outcome), bets[peer][0][2]]], id)
 	push(&"show", [out])
 	later(show_time(), func() -> void:
 		bets = {}

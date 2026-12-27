@@ -126,7 +126,7 @@ func server_ask(seat: int, what: StringName, args: Array) -> void:
 			_share()
 		&"undo":
 			if phase == BET and bets.has(peer):
-				bank().server_refund(peer, bets[peer][0], id, bets[peer][1] == CasinoCatalog.ALL_IN)
+				bank().server_refund(peer, bets[peer][0], id, bets[peer][1])
 				bets.erase(peer)
 				if bets.is_empty():
 					left_t = -1.0
@@ -163,7 +163,7 @@ func _server_ride() -> void:
 
 func server_gone(peer: int, _seat: int) -> void:
 	if phase == BET and bets.has(peer):
-		bank().server_refund(peer, bets[peer][0], id, bets[peer][1] == CasinoCatalog.ALL_IN)
+		bank().server_refund(peer, bets[peer][0], id, bets[peer][1])
 		bets.erase(peer)
 		if bets.is_empty():
 			left_t = -1.0
@@ -182,6 +182,9 @@ func _server_tick() -> void:
 					_server_out(p, CasinoCatalog.LIFT_MOST)
 		elif mult() >= _crash:
 			push(&"crash", [_crash])
+			for p: int in bets:
+				if not outs.has(p):
+					bank().server_pay(p, bets[p][0], 0.0, id)
 			later(CRASH_SHOW, _server_reset)
 
 
@@ -217,7 +220,7 @@ func on_push(what: StringName, args: Array) -> void:
 			phase = RIDE
 			t = 0.0
 			left_t = -1.0
-			if level == CasinoCatalog.ALL_IN:
+			if level >= CasinoCatalog.ALL_IN:
 				level = 1
 			play("ding", Vector3(0, 2.3, 0.1), -6.0)
 			_engine.play()

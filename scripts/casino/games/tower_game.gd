@@ -116,6 +116,7 @@ func server_ask(seat: int, what: StringName, args: Array) -> void:
 			var bad: int = rng.randi() % doors()
 			push(&"door", [int(args[0]), bad])
 			if bad == int(args[0]):
+				bank().server_pay(peer_in, amount, 0.0, id)
 				_server_reset(3.2)
 			elif path.size() >= floors():
 				_server_cash()
@@ -169,7 +170,7 @@ func on_push(what: StringName, args: Array) -> void:
 			path.clear()
 			phase = PLAY
 			_t = 1.0
-			if level == CasinoCatalog.ALL_IN:
+			if level >= CasinoCatalog.ALL_IN:
 				level = 1
 			play("ding", Vector3(0, 1.2, 0), -10.0, 1.2)
 		&"door":

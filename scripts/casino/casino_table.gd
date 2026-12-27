@@ -80,7 +80,7 @@ func server_ask(seat: int, what: StringName, args: Array) -> void:
 			if mine.is_empty():
 				return
 			var c: Array = mine.pop_back()
-			bank().server_refund(peer, c[1], id, c[2] == CasinoCatalog.ALL_IN)
+			bank().server_refund(peer, c[1], id, c[2])
 			if mine.is_empty():
 				bets.erase(peer)
 			go.erase(peer)
@@ -110,9 +110,7 @@ func _server_settle() -> void:
 	for peer: int in bets:
 		var list: Array = []
 		for c: Array in bets[peer]:
-			var m: float = pays(c[0], outcome)
-			if m > 0.0:
-				list.append([c[1], m])
+			list.append([c[1], pays(c[0], outcome), c[2]])
 		out[peer] = bank().server_pay_many(peer, list, id)
 	push(&"show", [out])
 	later(show_time(), func() -> void:
@@ -124,7 +122,7 @@ func _server_settle() -> void:
 func server_gone(peer: int, _seat: int) -> void:
 	if phase == BET and bets.has(peer):
 		for c: Array in bets[peer]:
-			bank().server_refund(peer, c[1], id, c[2] == CasinoCatalog.ALL_IN)
+			bank().server_refund(peer, c[1], id, c[2])
 		bets.erase(peer)
 	go.erase(peer)
 	if phase == BET:
@@ -171,8 +169,8 @@ func on_push(what: StringName, args: Array) -> void:
 			left_t = -1.0
 			var mine: Array = bets.get(multiplayer.get_unique_id(), [])
 			if not mine.is_empty():
-				_last = mine.filter(func(c: Array) -> bool: return c[2] != CasinoCatalog.ALL_IN).map(func(c: Array) -> Array: return [c[0], c[2]])
-			if level == CasinoCatalog.ALL_IN:
+				_last = mine.filter(func(c: Array) -> bool: return c[2] >= 0 and c[2] < CasinoCatalog.ALL_IN).map(func(c: Array) -> Array: return [c[0], c[2]])
+			if level >= CasinoCatalog.ALL_IN:
 				level = 1
 			on_play()
 		&"show":
@@ -204,10 +202,27 @@ func _lay_chips() -> void:
 		var seat: int = maxi(seat_of(peer), 0)
 		var sums: Dictionary = {}
 		for c: Array in bets[peer]:
+			if c[2] == CasinoCatalog.ITEM and all.has(c[0]) and not bank().item.is_empty():
+				_stacks.append(_mini((all[c[0]]["at"] as Vector3) + chip_shift(seat)))
+				continue
 			sums[c[0]] = int(sums.get(c[0], 0)) + int(c[1])
 		for o: String in sums:
 			if all.has(o):
 				_stacks.append(chips(seat, sums[o], (all[o]["at"] as Vector3) + chip_shift(seat)))
+
+
+## Postawiony mebel stoi na polu w miniaturze.
+func _mini(at: Vector3) -> Node3D:
+	var box := Node3D.new()
+	add_child(box)
+	box.position = at
+	var m: Node3D = (load("res://assets/models/%s.glb" % bank().item["model"]) as PackedScene).instantiate()
+	box.add_child(m)
+	var b: AABB = ItemCatalog.mesh_bounds(m, m)
+	var k: float = 0.10 / maxf(maxf(b.size.x, b.size.y), b.size.z)
+	m.scale = Vector3.ONE * k
+	m.position = -Vector3(b.get_center().x, b.position.y, b.get_center().z) * k
+	return box
 
 
 func chip_shift(seat: int) -> Vector3:

@@ -132,7 +132,7 @@ func server_ask(seat: int, what: StringName, args: Array) -> void:
 					_server_cash()
 		&"hit":
 			if phase == RUN:
-				_server_over(0)
+				_server_over(bank().server_pay(peer_in, amount, 0.0, id))
 		&"cash":
 			if phase == RUN and lane > 0:
 				_server_cash()
@@ -176,7 +176,7 @@ func on_push(what: StringName, args: Array) -> void:
 			_plan(args[2], fast)
 			lane = 0
 			phase = RUN
-			if level == CasinoCatalog.ALL_IN:
+			if level >= CasinoCatalog.ALL_IN:
 				level = 1
 			play("klakson", Vector3(0, 0.5, -1.5), -10.0)
 		&"hop":

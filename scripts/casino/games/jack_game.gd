@@ -114,7 +114,7 @@ func _server_settle() -> void:
 	var out: Dictionary = {}
 	for p: int in bets:
 		var m: float = CasinoCatalog.jack_pay(hands_[p], dealer)
-		out[p] = bank().server_pay_many(p, (bets[p] as Array).map(func(c: Array) -> Array: return [c[1], m]), id)
+		out[p] = bank().server_pay_many(p, (bets[p] as Array).map(func(c: Array) -> Array: return [c[1], m, c[2]]), id)
 	push(&"show", [out])
 	later(3.0, func() -> void:
 		bets = {}

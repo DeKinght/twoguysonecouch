@@ -1,6 +1,6 @@
 extends "res://scripts/levels/level.gd"
 ## Sala testowa kasyna: wszystkie gry z CasinoHall.PLACES w jednym pomieszczeniu, z gotową pulą żetonów. Do grania i sprawdzania gier, zanim
-## powstanie budynek (menu: test lokalny -> mapa „Kasyno (test gier)”). Pula nie rusza konta firmy, a [F5] nalewa ją od nowa.
+## powstanie budynek (menu: test lokalny -> mapa „Kasyno (test gier)”). Pula nie rusza konta firmy, a [F5] nalewa ją od nowa. [F6] kładzie na wadze mebel klienta.
 
 const ROOM := Vector3(30.0, 4.0, 17.0)
 const LIMIT: int = 1000
@@ -49,12 +49,24 @@ func _ready() -> void:
 
 func refill() -> void:
 	bank.server_open(LIMIT, LIMIT, CasinoCatalog.GAMES.keys().pick_random())
+	if bank.item.is_empty():
+		put_furniture()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var k := event as InputEventKey
-	if k != null and k.pressed and not k.echo and k.physical_keycode == KEY_F5 and multiplayer.is_server():
+	if k == null or not k.pressed or k.echo or not multiplayer.is_server():
+		return
+	if k.physical_keycode == KEY_F5:
 		refill()
+	elif k.physical_keycode == KEY_F6:
+		put_furniture()
+
+
+## Udaje mebel wniesiony z busa: losowy grat na wagę.
+func put_furniture() -> void:
+	var q: Array = [["Fotel", "meble/fotel_uszak", 180], ["Lodówka", "meble/lodowka_retro", 320], ["Kanapa", "meble/sofa_pastelowa", 400], ["Pianino", "meble/pianino", 750]].pick_random()
+	bank.server_put_item(q[0], q[1], q[2])
 
 
 func _build_room() -> void:

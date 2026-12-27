@@ -90,6 +90,7 @@ func server_ask(seat: int, what: StringName, args: Array) -> void:
 				return
 			if int(args[0]) in _where:
 				push(&"boom", [int(args[0]), _where])
+				bank().server_pay(peer_in, amount, 0.0, id)
 				_server_reset()
 				return
 			push(&"open", [int(args[0])])
@@ -144,7 +145,7 @@ func on_push(what: StringName, args: Array) -> void:
 			peer_in = args[1]
 			opened.clear()
 			phase = PLAY
-			if level == CasinoCatalog.ALL_IN:
+			if level >= CasinoCatalog.ALL_IN:
 				level = 1
 			play("tasowanie", Vector3(0, 0.8, 0), -6.0, 0.7)
 		&"open":

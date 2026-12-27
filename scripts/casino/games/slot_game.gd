@@ -133,7 +133,7 @@ func on_push(what: StringName, args: Array) -> void:
 			won = 0
 			_t = 0.0
 			_landed = 0
-			if level == CasinoCatalog.ALL_IN:
+			if level >= CasinoCatalog.ALL_IN:
 				level = 1
 			play("wajcha", _lever.position, -3.0)
 			later(0.25, play.bind("beben", WINDOW, -8.0))

@@ -4,7 +4,7 @@ extends MiniHud
 
 const HAND: Texture2D = preload("res://assets/ui/kursor/raczka.svg")
 const HAND_DOWN: Texture2D = preload("res://assets/ui/kursor/raczka_klik.svg")
-const CHIP_FACE: Array[Color] = [Color("5f9fe8"), Color("57b86a"), Color("e0503f"), Color("2f2a3a")]
+const CHIP_FACE: Array[Color] = [Color("5f9fe8"), Color("57b86a"), Color("e0503f"), Color("2f2a3a"), Color("b8762e")]
 
 var _g: CasinoGame
 var _rects: Dictionary = {}            ## id przycisku -> Rect2
@@ -21,6 +21,16 @@ func _ready() -> void:
 	var b: CasinoBank = _g.bank()
 	if b != null:
 		b.moved.connect(_on_moved)
+		b.item_done.connect(_on_item)
+
+
+## Ile żetonów na dole: piąty to mebel klienta, gdy leży na wadze.
+func _chips(b: CasinoBank) -> int:
+	return 4 if b.item.is_empty() else 5
+
+
+func _on_item(it: Dictionary, kept: bool) -> void:
+	_floats.append(["%s: %s" % [it["name"], "wraca do busa" if kept else "PRZEPADŁ"], UITheme.HUD_GREEN if kept else UITheme.HUD_RED, 0.0])
 
 
 func _on_moved(peer: int, amount: int, _where: String) -> void:
@@ -99,16 +109,18 @@ func _bottom(b: CasinoBank) -> void:
 		w += one + 16.0
 	var stakes: bool = _g.can_stake()
 	if stakes:
-		w += 4 * 104.0 + (28.0 if not list.is_empty() else 0.0)
+		w += _chips(b) * 104.0 + (28.0 if not list.is_empty() else 0.0)
 	var x: float = (size.x - w) * 0.5
 	var y: float = size.y - 156.0
 	if stakes:
-		for i in 4:
+		for i in _chips(b):
 			var c := Vector2(x + 52, y)
 			var on: bool = _g.level == i
 			var off: bool = i == CasinoCatalog.ALL_IN and b.all_in_used or b.blocker(i) != ""
 			var hot: bool = _g.hover == "stake%d" % i
 			chip(c - Vector2(0, 10 if on else 0), 42.0 + 4.0 * float(hot and not off), CHIP_FACE[i] if not off else Color("6a6470"), "WSZYSTKO" if i == 3 else str(b.stake(i)), on)
+			if i == CasinoCatalog.ITEM:
+				write(b.item["name"], c - Vector2(0, 66), 20, UITheme.HUD_YELLOW, 0, 9)
 			write(str(i + 1), c + Vector2(0, 58), 18, Color("d8d2e2"), 0, 8)
 			_rects["stake%d" % i] = Rect2(c - Vector2(48, 52), Vector2(96, 110))
 			x += 104.0

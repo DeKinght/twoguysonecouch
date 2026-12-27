@@ -143,7 +143,7 @@ func on_push(what: StringName, args: Array) -> void:
 			won = 0
 			phase = HOLD
 			_t = 0.0
-			if level == CasinoCatalog.ALL_IN:
+			if level >= CasinoCatalog.ALL_IN:
 				level = 1
 			play("tasowanie", AT, -10.0, 1.2)
 		&"draw":

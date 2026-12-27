@@ -36,6 +36,7 @@ const LIMIT_AFTER: int = 2500          ## po spłacie kredytu [zł]
 const VAULT: int = 20                  ## sejf kasyna = tyle limitów
 const STAKES: Array[float] = [0.02, 0.05, 0.10]   ## stawki jako część limitu
 const ALL_IN: int = 3                  ## poziom stawki „WSZYSTKO”: cała pula, raz dziennie
+const ITEM: int = 4                    ## poziom stawki „MEBEL”: rzecz klienta, którą ekipa postawiła na wagę
 const EVENING_BONUS: float = 1.10      ## gra wieczoru płaci wygrane o tyle wyżej
 const EDGE: float = 0.97               ## zwrot gier, w których mnożnik liczy się z szansy
 

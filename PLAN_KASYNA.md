@@ -4,13 +4,13 @@ Stan: **wszystkie 17 gier działa w sali testowej, budynku i wejścia z miasta j
 a przebieg wieczoru i wpływ na raty to symulacja na założonych stylach gry: punkt wyjścia do sprawdzenia z ludźmi. Inspiracja: „Gamble With Your Friends”
 (wspólna kasa ekipy, krótki czas, dużo gier).
 
-**Jak zagrać:** menu, test lokalny, mapa „Kasyno (test gier)”. Pula na start to 1000 zł, F5 nalewa ją od nowa, konto firmy zostaje nietknięte.
+**Jak zagrać:** menu, test lokalny, mapa „Kasyno (test gier)”. Pula na start to 1000 zł, F5 nalewa ją od nowa, F6 kładzie na wadze mebel klienta, konto firmy zostaje nietknięte.
 
 ## Zasada: codziennie na krótko, wspólna kasa, uczciwe stoły
 1. **Kasyno ucieka przed skarbówką**, więc stoi w mieście codziennie, ale co wyjazd w innym miejscu.
 2. **Cała ekipa gra na jednej puli żetonów.** Kumpel przy ruletce przegrywa też twoje pieniądze i właśnie o to chodzi.
 3. **Szanse są wypisane na każdym stole** i gra nigdy ich po cichu nie zmienia.
-4. **Najgorszy wieczór kosztuje 5% raty, najlepszy spłaca całą** (chyba że zastawicie mebel klienta).
+4. **Najgorszy wieczór kosztuje 5% raty, najlepszy spłaca całą** (chyba że postawicie mebel klienta).
 
 ## Gdzie i kiedy stoi
 - **Codziennie od rangi 2**, w każdym mieście: na zleceniu i w wolnej jeździe. Tylko w czasie nocnej roboty jest zamknięte.
@@ -94,8 +94,9 @@ Przy limicie 10% raty dziennie ekipa na granicy bankrutowała w 14% przypadków 
 
 ## Co ma robić frajdę
 1. **Odciągnij kumpla.** Przy stawce 10% i przy WSZYSTKO każdy widzi na ekranie „Pati stawia 100 zł!” i ma 3 sekundy, żeby złapać go i odciągnąć od stołu. Zakład przepada, pieniądze zostają.
-2. **Zastaw mebel klienta.** Raz dziennie można wnieść coś z busa na wagę i dostać żetony ponad limit. Trzeba wykupić przed zamknięciem,
-   inaczej mebel zostaje w kasynie, a kara od klienta jest zawsze większa niż to, co daliście radę dostać.
+2. **Postaw mebel klienta.** Rzecz z busa kładzie się na wadze przy kasie i staje się żetonem MEBEL (klawisz 5) do każdej gry. Wygrana: mebel zostaje, a do puli
+   wpada zysk jak od zwykłej stawki. Przegrana (także x0,5): mebel przepada, a klient potrąci za brak. Wart jest dokładnie tyle, ile klient potrąci, więc nie
+   da się na tym zarabiać bez ryzyka. Nie liczy się do dziennego limitu, na wadze leży jeden naraz. (Żeton działa, wnoszenie z busa dojdzie z budynkiem.)
 3. **Szwindle sprzętem ze sklepu**, każdy raz dziennie: dmuchawa przesuwa kulkę ruletki, klej zatrzymuje koło, smar przyspiesza mebel w gonitwie, suchy lód zasłania kamerę,
    banknoty i petarda odciągają ochroniarza. On naprawdę patrzy: przyłapany traci stawkę i ląduje na ulicy na minutę, za drugim razem wylatuje cała ekipa.
 4. **Goście.** Janusz gra „w koszty”, babcia okupuje bandytę i nie puszcza, influencerka nagrywa waszą wtopę. Kibicują, buczą i podpowiadają źle.
@@ -108,7 +109,7 @@ Przy limicie 10% raty dziennie ekipa na granicy bankrutowała w 14% przypadków 
 | Street Craps, Minesweeper, Dragon Tower, Penguin Cross, Keno | Kości, Kartony, Czwarte bez windy, Babcia na pasach, Lotto |
 | Blackjack, 1P Poker, Baccarat, HiLo | Oczko, Poker, Bakarat, Cięższe czy lżejsze |
 | Rzut monetą na koniec | Podwójnie albo nic |
-| (nasze własne) | Trzy kubki, zastaw mebla, szwindle sprzętem, odciąganie kumpla |
+| (nasze własne) | Trzy kubki, stawianie mebla, szwindle sprzętem, odciąganie kumpla |
 
 Bierzemy rodzaje gier, a nie ich nazwy, grafikę ani liczby. Lista pochodzi ze streszczeń poradników, które w szczegółach się różnią. Zasad Penguin Cross i HiLo
 nie udało się potwierdzić, więc nasze wersje są wymyślone od zera.
@@ -117,7 +118,7 @@ nie udało się potwierdzić, więc nasze wersje są wymyślone od zera.
 1. **Gry** (gotowe): 17 gier, wspólna pula, stawki, WSZYSTKO raz dziennie, gra wieczoru, test szans i test na dwóch graczy.
 2. **Budynek** zaprojektowany pod gry (tabela niżej, obrazki w `referencje_kasyna`): parter, piwnica, salon.
 3. **Wejście z miasta**: działka na mapie, kasjerka, zegar 6 minut, dzienny limit z konta firmy, rangi pięter.
-4. **Emocje**: odciąganie kumpla, wyzwania, rozbity bank, zastaw mebla, szwindle sprzętem, goście i ochroniarz, podsumowanie.
+4. **Emocje**: odciąganie kumpla, wyzwania, rozbity bank, stawianie mebla, szwindle sprzętem, goście i ochroniarz, podsumowanie.
 
 ## Ile miejsca zajmuje gra
 Szerokość x głębokość razem z miejscem dla graczy. Przód gry to +Z, plecy stoją przy ścianie, chyba że w uwagach jest inaczej.

@@ -28,6 +28,7 @@ func _run() -> void:
 		hall = get_tree().current_scene
 		await _sec(0.5)
 		_places()
+		_furniture()
 		for id: String in (a if not a.is_empty() else hall.games.keys()):
 			await _game(id)
 	print("KONIEC, błędów: %d" % bad)
@@ -234,6 +235,26 @@ func _places() -> void:
 			var hits: Array = p.get_world_3d().direct_space_state.intersect_shape(q, 4)
 			if not hits.is_empty() and not g.has_method("sits"):
 				_check("%s, miejsce %d zajęte przez %s" % [id, i, hits.map(func(h: Dictionary) -> String: return str(h["collider"].get_parent().name))], false)
+
+
+## Mebel jako stawka: wygrana daje zysk i mebel zostaje, przegrana zabiera tylko mebel, remis i cofnięcie nic nie zmieniają.
+func _furniture() -> void:
+	var b: CasinoBank = hall.bank
+	b.server_open(1000, 1000, "")
+	b.server_take_item_back()
+	_check("mebel: bez mebla nie da się postawić", b.blocker(4) != "" and b.server_take(1, 4, "x") == 0)
+	b.server_put_item("Fotel", "meble/fotel_uszak", 180)
+	_check("mebel: na wadze jeden naraz", not b.server_put_item("Kanapa", "meble/sofa_pastelowa", 400) and b.stake(4) == 180)
+	_check("mebel: stawka nie rusza puli", b.server_take(1, 4, "x") == 180 and b.pool == 1000 and b.blocker(4) != "" and b.server_take_item_back().is_empty())
+	_check("mebel: wygrana x2,4 = +252, mebel zostaje (%d)" % b.pool, b.server_pay(1, 180, 2.4, "x") == 432 and b.pool == 1252 and b.blocker(4) == "")
+	b.server_take(1, 4, "x")
+	b.server_refund(1, 180, "x")
+	b.server_take(1, 4, "x")
+	b.server_pay(1, 180, 1.0, "x")
+	_check("mebel: cofnięcie i remis nic nie zmieniają", b.pool == 1252 and b.blocker(4) == "")
+	b.server_take(1, 4, "x")
+	b.server_pay_many(1, [[180, 2.0, 1], [180, 0.0, 4]], "x")
+	_check("mebel: przegrał, a zwykły żeton obok wygrał (%d)" % b.pool, b.pool == 1612 and b.item.is_empty())
 
 
 func _game(id: String) -> void:

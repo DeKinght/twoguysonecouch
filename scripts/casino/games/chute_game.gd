@@ -110,7 +110,7 @@ func on_push(what: StringName, args: Array) -> void:
 			_air.append({"node": box, "path": args[1], "t": 0.0, "seat": seat, "row": -1})
 			_pull[seat] = 0.0
 			box.position = Vector3(0, 2.3, OUT)
-			if seat == me and int(args[2]) == CasinoCatalog.ALL_IN:
+			if seat == me and int(args[2]) >= CasinoCatalog.ALL_IN:
 				level = 1
 			play("klapy", Vector3(0, 2.2, 0.1), -10.0, 1.2)
 		&"land":

@@ -2,7 +2,7 @@ class_name CasinoGame
 extends MiniGame
 ## Wspólna podstawa gier kasyna (scripts/casino/games): kursor, stawki, przyciski na HUD-zie, losowanie u hosta i płacenie z puli (CasinoBank).
 ##
-## Sterowanie wszędzie takie samo: mysz rusza kursorem, LPM klika w rzecz albo przycisk, 1-3 to stawka, 4 to WSZYSTKO, spacja = główny przycisk.
+## Sterowanie wszędzie takie samo: mysz rusza kursorem, LPM klika w rzecz albo przycisk, 1-3 to stawka, 4 to WSZYSTKO, 5 to mebel klienta, spacja = główny przycisk.
 ## Rzeczy do klikania podaje targets(), przyciski buttons(). Kliknięcie idzie do click(id) u grającego, a stamtąd ask() do hosta.
 ##
 ##   ask(co, dane)  - prośba grającego; host sprawdza ją w server_ask i sam losuje wynik
@@ -178,7 +178,7 @@ func _process(delta: float) -> void:
 
 ## Stawka gracza z puli (host); 0 = nie ma z czego.
 func server_stake(seat: int, p_level: int) -> int:
-	return bank().server_take(seats[seat], clampi(p_level, 0, 3), id)
+	return bank().server_take(seats[seat], clampi(p_level, 0, CasinoCatalog.ITEM), id)
 
 
 ## Ile dostanę ze stawki `amount` przy mnożniku, razem z premią gry wieczoru.
@@ -243,7 +243,7 @@ func key(event: InputEvent) -> bool:
 				_clicked(q["id"])
 				break
 		return true
-	if k.physical_keycode >= KEY_1 and k.physical_keycode <= KEY_4:
+	if k.physical_keycode >= KEY_1 and k.physical_keycode <= KEY_5:
 		_level(k.physical_keycode - KEY_1)
 		return true
 	return false
@@ -263,6 +263,9 @@ func _level(to: int) -> void:
 		return
 	if to == CasinoCatalog.ALL_IN and bank().all_in_used:
 		say("WSZYSTKO było już dziś. Raz wystarczy.", "CartoonRed")
+		return
+	if to == CasinoCatalog.ITEM and bank().blocker(to) != "":
+		say(bank().blocker(to), "CartoonRed")
 		return
 	if to != level:
 		level = to

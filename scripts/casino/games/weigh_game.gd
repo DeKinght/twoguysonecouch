@@ -80,6 +80,7 @@ func server_ask(seat: int, what: StringName, args: Array) -> void:
 						return
 					if res < 0:
 						push(&"lost")
+						bank().server_pay(peer_in, amount, 0.0, id)
 						later(1.6, func() -> void: push(&"ready"))
 					else:
 						push(&"next", [res])
@@ -130,7 +131,7 @@ func on_push(what: StringName, args: Array) -> void:
 			mult = 1.0
 			streak = 0
 			phase = PLAY
-			if level == CasinoCatalog.ALL_IN:
+			if level >= CasinoCatalog.ALL_IN:
 				level = 1
 			_put(1, -1)
 			_put(0, thing_no)

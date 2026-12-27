@@ -98,6 +98,6 @@ func _demo(g: CasinoGame) -> void:
 	if g is CasinoTable:
 		var all: Array = (g as CasinoTable).options().keys()
 		for i in mini(3, all.size()):
-			g.ask(&"bet", [all[(i * 7 + 1) % all.size()], i])
+			g.ask(&"bet", [all[(i * 7 + 1) % all.size()], i if i < 2 else CasinoCatalog.ITEM])
 		var at: Vector3 = (g as CasinoTable).options()[all[1 % all.size()]]["at"]
 		g.cursor = get_viewport().get_camera_3d().unproject_position(g.to_global(at))

@@ -131,7 +131,7 @@ func on_push(what: StringName, args: Array) -> void:
 			t = 0.0
 			_done = 0
 			pick = -1
-			if level == CasinoCatalog.ALL_IN:
+			if level >= CasinoCatalog.ALL_IN:
 				level = 1
 		&"end":
 			phase = END
