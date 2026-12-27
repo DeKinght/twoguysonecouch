@@ -97,7 +97,7 @@ const SETTLE_GRACE: float = 1.2
 ## Ile sekund bez aktualizacji od klienta, zanim host uzna chwyt za zerwany.
 const HOLD_TIMEOUT: float = 0.6
 const NET_SMOOTHING: float = 18.0
-const MAX_PUSH_IMPULSE: float = 5.0
+const MAX_PUSH_IMPULSE: float = 15.0
 const NUDGE_SPEED: float = 3.0           ## szybciej rzecz nie ucieka spod nóg [m/s]
 const UNDERFOOT_SPEED: float = 0.8
 const HIT_COOLDOWN: float = 0.25

@@ -57,6 +57,9 @@ const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 @export_group("Fizyka")
 ## Siła, z jaką gracz popycha luźne przedmioty, na które wpada.
 @export var push_force: float = 1.5
+## Rozpęd ponad `bump_from` [m/s] dokłada się do pierwszego pchnięcia (x bump_gain): wbiegnięcie w wieżę pudeł ją przewraca.
+@export var bump_from: float = 2.0
+@export var bump_gain: float = 3.0
 ## Impuls [N·s] dla kawałka leżącego ciała, w który wchodzimy (co 0,1 s).
 @export var rag_push_impulse: float = 9.0
 
@@ -645,6 +648,9 @@ func _physics_process(delta: float) -> void:
 	var vel_before: Vector3 = velocity
 	var pos_before: Vector3 = global_position
 	_slide_along()
+	if velocity.y < -3.0 and not is_on_floor():
+		# zaklinowany między rzeczą a ścianą nie spada, więc nie nabiera prędkości: po puszczeniu przewracał się jak po skoku z piętra
+		velocity.y = maxf(velocity.y, (global_position.y - pos_before.y) / delta - 1.0)
 	if not flying:
 		_unstick_from_wall(vel_before, pos_before, delta)
 	if global_position.y < fall_respawn_y or not global_position.is_finite():
@@ -662,7 +668,7 @@ func _physics_process(delta: float) -> void:
 		_check_peds_chaos(hvel_before)
 		_check_head_bounce(vy_before)
 		_check_slope_chaos(delta)
-	_push_bodies()
+	_push_bodies(vel_before)
 	_kick_lying(hvel_before)
 	if AwardTracker.active:
 		_track_awards(delta, sprinting)
@@ -922,12 +928,27 @@ func _calm_takeoff(before: Vector3) -> void:
 		velocity = side.normalized() * most + Vector3.UP * velocity.y
 
 
-func _push_bodies() -> void:
+## Co leży komuś na głowie, ma z niej zjechać: silnik wypychał spod niej gracza i sunął on z tabletem na czubku przez cały pokój.
+func _push_way(item: Grabbable, way: Vector3) -> Vector3:
+	if way.y < 0.6 or item.holder_count > 0:
+		return way
+	var off: Vector3 = item.global_position - global_position
+	off.y = 0.0
+	return (off.normalized() if off.length() > 0.02 else global_basis.z) * minf(item.mass * 0.13, 1.0)
+
+
+func _push_bodies(before: Vector3) -> void:
 	for i in get_slide_collision_count():
 		var col := get_slide_collision(i)
-		var item := col.get_collider() as Grabbable
-		if item != null and item != grabber.held:
-			item.request_push(-col.get_normal() * push_force)
+		# Każda dotknięta rzecz dostaje swoje: z wieży pudeł pchane było tylko dolne, przyciśnięte resztą, i wieża stała jak mur.
+		var seen: Array[Grabbable] = []
+		for k in col.get_collision_count():
+			var item := col.get_collider(k) as Grabbable
+			if item != null and item != grabber.held and not item in seen:
+				seen.append(item)
+				var way: Vector3 = -col.get_normal(k)
+				var hit: float = maxf(before.dot(way) - bump_from, 0.0) if absf(way.y) < 0.6 else 0.0
+				item.request_push(_push_way(item, way) * (push_force + bump_gain * hit))
 		var part := col.get_collider() as RigidBody3D
 		if part != null and part.has_meta("ragdoll"):
 			# Wchodzimy w leżącego - przesuwamy go (u jego właściciela, od niego idzie pozycja).
