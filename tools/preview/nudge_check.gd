@@ -16,8 +16,22 @@ func _run() -> void:
 		await _lift_self(row)
 	var wall: StaticBody3D = _block(Vector3(40, 6, 0.12), Vector3(0, 3, -2.2))
 	for row: Array in [["portfel", 0.2, Vector3(0.14, 0.05, 0.10)], ["tablet", 0.5, Vector3(0.27, 0.03, 0.21)], ["obraz", 3.0, Vector3(0.9, 0.7, 0.04)], ["lustro", 9.0, Vector3(0.7, 1.4, 0.05)]]:
-		await _press(row, 14)
+		await _press(row, 14, "ściany")
 	wall.free()
+	var hinge := Door.new()       # zamknięte drzwi: bryła na zawiasie, jak w Door.build_panel
+	var wing := AnimatableBody3D.new()
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(40, 6, 0.05)
+	cs.shape = box
+	wing.add_child(cs)
+	wing.sync_to_physics = false
+	hinge.add_child(wing)
+	hinge.position = Vector3(0, 3, -2.2)
+	add_child(hinge)
+	for row: Array in [["portfel", 0.2, Vector3(0.14, 0.05, 0.10)], ["tablet", 0.5, Vector3(0.27, 0.03, 0.21)]]:
+		await _press(row, 30, "zamkniętych drzwi")
+	hinge.free()
 	print("KONIEC, błędów: ", bad)
 	get_tree().quit(bad)
 
@@ -122,7 +136,7 @@ func _lift_self(row: Array) -> void:
 
 
 ## Trzymana rzecz dociskana do ściany w ruchu: zostaje po naszej stronie, a gracz nie odlatuje od jej wirowania.
-func _press(row: Array, tries: int) -> void:
+func _press(row: Array, tries: int, what: String) -> void:
 	var through: int = 0
 	var flown: int = 0
 	for k in tries:
@@ -153,4 +167,4 @@ func _press(row: Array, tries: int) -> void:
 		it.free()
 		await _frames(4)
 	me.grabber.camera.rotation.x = 0.0
-	_check("%s dociskany do ściany %d razy: przeszedł na drugą stronę %d razy, gracz odleciał %d razy" % [row[0], tries, through, flown], through == 0 and flown == 0)
+	_check("%s dociskany do %s %d razy: przeszedł na drugą stronę %d razy, gracz odleciał %d razy" % [row[0], what, tries, through, flown], through == 0 and flown == 0)

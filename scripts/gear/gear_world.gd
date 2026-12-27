@@ -210,7 +210,13 @@ func server_unprop(p: GearProp, back: bool, who: Player = null) -> void:
 		var d: Dictionary = p.data.duplicate()
 		d.erase("text")
 		if who == null or not (p.kind == "materac" and who.gear.server_put(d)):
-			server_spawn(d, Transform3D(Basis(Vector3.UP, p.global_rotation.y), p.global_position + Vector3.UP * 0.7))
+			var xf := Transform3D(Basis(Vector3.UP, p.global_rotation.y), p.global_position + Vector3.UP * 0.7)
+			tell("unprop", [String(p.name)])
+			var size: Vector3 = GearCatalog.bounds(GearCatalog.info(d["id"])["model"]).size
+			if who != null and _in_wall(xf.origin, size, xf.basis):      # winda stała masztem przy murze i po złożeniu tkwiłaby w nim
+				xf = _spot_by(who, size)
+			server_spawn(d, xf)
+			return
 	tell("unprop", [String(p.name)])
 
 
@@ -303,14 +309,15 @@ func _is_free(at: Vector3) -> bool:
 
 
 ## Czy rzecz tej wielkości wchodziłaby tu w ścianę, sufit, mebel albo w stojącego gracza (fizyka wypchnęłaby ją poza pokój).
-func _in_wall(at: Vector3, size: Vector3) -> bool:
+func _in_wall(at: Vector3, size: Vector3, turn := Basis.IDENTITY, mask: int = 1 | Player.PLAYERS_LAYER) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = size
 	q.shape = shape
-	q.transform.origin = at
-	q.collision_mask = 1 | Player.PLAYERS_LAYER
-	return get_world_3d().direct_space_state.intersect_shape(q, 8).any(func(h: Dictionary) -> bool: return h["collider"] is StaticBody3D or h["collider"] is Player)
+	q.transform = Transform3D(turn, at)
+	q.collision_mask = mask
+	return get_world_3d().direct_space_state.intersect_shape(q, 8).any(func(h: Dictionary) -> bool:
+		return h["collider"] is StaticBody3D or h["collider"] is Player or mask & 4 != 0)
 
 
 ## Stosy obok siebie [od `home`]: jeden wysoki rozsypywał się po całym magazynie.
@@ -415,12 +422,33 @@ func _on_bought(at: Vector3) -> void:
 func server_give(who: Player, id: String) -> void:
 	var data: Dictionary = {"id": id, "uses": int(GearCatalog.info(id).get("uses", 0))}
 	if GearCatalog.is_big(id):
-		var fwd: Vector3 = -who.global_basis.z
-		var box: AABB = GearCatalog.bounds(GearCatalog.info(id)["model"])
-		server_spawn(data, Transform3D(Basis(Vector3.UP, who.rotation.y), who.global_position + fwd * (0.75 + box.size.z * 0.5) + Vector3.UP * (box.size.y * 0.5 + 0.35)))
+		server_spawn(data, _spot_by(who, GearCatalog.bounds(GearCatalog.info(id)["model"]).size))
 		return
 	if not who.gear.server_put(data):
 		_alert(who, "Obie kieszenie pełne")
+
+
+## Wolne miejsce tuż obok gracza na rzecz tej wielkości: najpierw przed nim, potem coraz bardziej z boku i za plecami, a gdy nigdzie
+## nie wchodzi - na sztorc. Przy regale stoi się nosem do ściany i kupiona trampolina lądowała po drugiej stronie muru.
+func _spot_by(who: Player, size: Vector3) -> Transform3D:
+	for mask: int in [1 | 4 | Player.PLAYERS_LAYER, 1 | Player.PLAYERS_LAYER]:      # gdy ciasno, może stanąć na czymś, co już tu leży
+		for tilt: float in [0.0, PI / 2]:
+			var tall: float = size.y if tilt == 0.0 else size.z
+			var deep: float = size.z if tilt == 0.0 else size.y
+			for far: float in [0.45, 0.75, 1.1, 1.5, 2.0, 2.5, 3.0]:
+				for turn: float in [0.0, 0.8, -0.8, PI / 2, -PI / 2, 2.4, -2.4, PI]:
+					for side: float in [0.0, PI / 2]:
+						var dir: Vector3 = -who.global_basis.z.rotated(Vector3.UP, turn)
+						var b: Basis = Basis(Vector3.UP, who.rotation.y + turn + side) * Basis(Vector3.RIGHT, tilt)
+						var at: Vector3 = who.global_position + dir * (far + (deep if side == 0.0 else size.x) * 0.5) + Vector3.UP * (tall * 0.5 + 0.35)
+						if not _in_wall(at, size, b, mask) and (_in_sight(who, 1.2, at) or _in_sight(who, 2.35, Vector3(at.x, who.global_position.y + 2.35, at.z))):
+							return Transform3D(b, at)
+	return Transform3D(Basis(Vector3.UP, who.rotation.y), who.global_position + Vector3.UP * (2.0 + size.y * 0.5))
+
+
+## Między graczem a tym miejscem nie ma ściany (z wysokości 2,35 m patrzy się nad regałami).
+func _in_sight(who: Player, high: float, at: Vector3) -> bool:
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(who.global_position + Vector3.UP * high, at, 1)).is_empty()
 
 
 func _do_take(who: Player, path: NodePath, slot: int) -> void:
@@ -568,11 +596,8 @@ func _do_detach(who: Player, path: NodePath) -> void:
 		server_tear(it)
 	elif it.gear.wheels != "":
 		var kind: String = it.gear.wheels
-		var side: Vector3 = (who.global_position - it.global_position) * Vector3(1, 0, 1)
-		side = side.normalized() if side.length() > 0.1 else Vector3.BACK
-		var at: Vector3 = who.global_position + side * 0.4 + who.global_basis.x * 0.6 + Vector3.UP * 0.7
 		tell("wheels", [it.get_path(), ""])
-		server_spawn({"id": kind, "uses": 0}, Transform3D(Basis(Vector3.UP, who.rotation.y), at))
+		server_spawn({"id": kind, "uses": 0}, _spot_by(who, GearCatalog.bounds(GearCatalog.info(kind)["model"]).size))
 
 
 func _use_napoj(who: Player, _a: Dictionary) -> bool:

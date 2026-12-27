@@ -92,6 +92,24 @@ func _ready() -> void:
 	_check("rampa przed graczem za 750 zł", ramp != null and Company.money == 4190)
 	await _shot("rampa")
 
+	# Duży zakup staje w wolnym miejscu pokoju, a nie za ścianą ani w regale (klient stoi do nich nosem).
+	var stuck: Array[String] = []
+	for s in 4:
+		Company.shop_seed = s
+		_stock(_legal().filter(func(id: String) -> bool: return GearCatalog.is_big(id) and id != "rampa"), 1)
+		await _sec(0.1)
+		for id: String in Company.shop_full:
+			Company.money = 9000
+			await _at(id)
+			gear.request("buy", [id])
+			var it: GearItem = _find(id)
+			if it == null or gear._in_wall(it.global_position, it.size * 0.94, it.global_basis.orthonormalized()) or not AABB(Vector3(9.6, 0, 5.3), Vector3(4.1, 2.8, 6.9)).has_point(it.global_position):
+				stuck.append("%s %s" % [id, "brak" if it == null else "%.1v" % it.global_position])
+			gear.server_remove(it)
+			await _sec(0.1)
+	_check("duże zakupy stają w pokoju, w wolnym miejscu, poza: %s" % str(stuck), stuck.is_empty())
+	_stock(["folia", "rampa", "hak", "klej"], 1)
+
 	# Zapis i powrót do Siedziby.
 	me.gear.server_clear(0)
 	await _sec(2.6)

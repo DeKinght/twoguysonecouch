@@ -347,6 +347,11 @@ func _back_from_below() -> void:
 	_calm_t = 0.0
 
 
+## Mur, podłoga albo zamknięte drzwi (warstwę świata mają tylko nieruchome). Winda i inne ruchome bryły - nie.
+static func _is_wall(body: Object) -> bool:
+	return body is StaticBody3D and (not body is AnimatableBody3D or (body as Node).get_parent() is Door)
+
+
 ## Cienka rzecz w rękach, wciśnięta między gracza a mur, przesuwała się po trochu na drugą stronę. Pamiętamy ostatnie
 ## miejsce po naszej stronie i tam wraca.
 func _hold_this_side() -> void:
@@ -355,7 +360,7 @@ func _hold_this_side() -> void:
 		return
 	if way < STEP_MAX:
 		var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(_side_at, global_position, 1))
-		if not hit.is_empty() and hit["collider"] is StaticBody3D and not hit["collider"] is AnimatableBody3D:
+		if not hit.is_empty() and _is_wall(hit["collider"]):
 			global_position = _side_at
 			var into: float = linear_velocity.dot(hit["normal"])
 			if into < 0.0:
@@ -377,10 +382,10 @@ func _steady_plate() -> void:
 ## (continuous_cd pilnuje tylko lotu na wprost). Środek rzeczy, który w tej klatce przeszedł przez ścianę lub podłogę, wraca.
 func _stay_this_side() -> void:
 	var moved: float = global_position.distance_to(_calm_at)
-	if moved < CALM_MOVE or moved > STEP_MAX:   # stoi albo przestawiona przez grę
+	if moved < 0.002 or moved > STEP_MAX:       # stoi albo przestawiona przez grę
 		return
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(_calm_at, global_position, 1))
-	if hit.is_empty() or not hit["collider"] is StaticBody3D or hit["collider"] is AnimatableBody3D:
+	if hit.is_empty() or not _is_wall(hit["collider"]):
 		return
 	var n: Vector3 = hit["normal"]
 	var b: Basis = global_basis.orthonormalized()
