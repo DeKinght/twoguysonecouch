@@ -63,20 +63,18 @@ var save_path: String = SLOTS[0]        ## testy zapisują gdzie indziej, żeby 
 const START_MONEY: int = 2000
 
 ## Kredyt, który wspólnicy wzięli na start (siedziba, auto, papiery). Spłacenie = cel gry.
-const LOAN_TOTAL: int = 94000
+const LOAN_TOTAL: int = 100000
 const LOAN_PARTS: Array = [
-	["Siedziba (hala do remontu)", 56000],
-	["Dostawczak z drugiej ręki", 24000],
-	["Papiery, sprzęt i ubezpieczenie", 14000],
+	["Siedziba (hala do remontu)", 60000],
+	["Dostawczak z drugiej ręki", 25000],
+	["Papiery, sprzęt i ubezpieczenie", 15000],
 ]
 ## Rytm gry: tyle zleceń dziennie, a co tyle dni bank ściąga ratę (w nocy, gdy ekipa idzie spać).
 const JOBS_PER_DAY: int = 3
 const DAYS_PER_RATE: int = 3
 ## Kolejne raty (razem LOAN_TOTAL). Typowe zlecenie płaci ok. 3500 zł, a na ratę jest 9 zleceń.
-## Wpłata przed terminem zalicza się na najbliższe raty, więc nic nie przepada. Dobrane symulacją (tools/balans/ekonomia.py): po drugiej racie zarobki
-## prawie stoją, więc raty rosną tylko tyle, żeby słabsza ekipa miała szansę dociągnąć do końca.
-const LOAN_RATES: Array[int] = [10000, 15000, 19000, 23000, 27000]
-const OLD_LOAN: int = 100000            ## kredyt w zapisach sprzed zmiany rat
+## Wpłata przed terminem zalicza się na najbliższe raty, więc nic nie przepada.
+const LOAN_RATES: Array[int] = [10000, 15000, 20000, 25000, 30000]
 ## Usługi banku: lokata (jedna naraz), polisa na jedno zlecenie, odroczenie raty o dzień (raz na firmę).
 const DEPOSIT_STEPS: Array[int] = [1000, 3000, 6000]
 const DEPOSIT_DAYS: int = 2
@@ -1581,7 +1579,7 @@ static func slot_info(index: int) -> Dictionary:
 			rated += int(stars[i])
 			sum += int(stars[i]) * (i + 1)
 	return {"day": maxi(int(cfg.get_value("loan", "day", 1)), 1), "money": int(cfg.get_value("company", "money", START_MONEY)),
-		"debt": _debt_in(cfg),
+		"debt": clampi(int(cfg.get_value("loan", "debt", LOAN_TOTAL)), 0, LOAN_TOTAL),
 		"bankrupt": bool(cfg.get_value("loan", "bankrupt", false)), "rating": float(sum) / rated if rated > 0 else 0.0,
 		"jobs": maxi(int(cfg.get_value("company", "jobs_done", 0)), reviews_list.size() if reviews_list is Array else 0),
 		"plate": String((cfg.get_value("van", "extras", {}) as Dictionary).get("plate_text", DEFAULT_PLATE)),
@@ -1591,12 +1589,6 @@ static func slot_info(index: int) -> Dictionary:
 		"time": FileAccess.get_modified_time(slot_path(index))}
 
 
-## Dług z zapisu. Gdy kredyt był wtedy inny, liczy się to, co ekipa już spłaciła.
-static func _debt_in(cfg: ConfigFile) -> int:
-	var total: int = int(cfg.get_value("loan", "total", OLD_LOAN if cfg.has_section_key("loan", "debt") else LOAN_TOTAL))
-	return clampi(int(cfg.get_value("loan", "debt", total)) - total + LOAN_TOTAL, 0, LOAN_TOTAL)
-
-
 func load_save() -> void:
 	var cfg := ConfigFile.new()
 	var ok: bool = cfg.load(save_path) == OK
@@ -1604,7 +1596,7 @@ func load_save() -> void:
 	money = int(cfg.get_value("company", "money", START_MONEY)) if ok else START_MONEY
 	owned = cfg.get_value("van", "owned", {}) if ok else {}
 	equipped = cfg.get_value("van", "equipped", {}) if ok else {}
-	debt = _debt_in(cfg) if ok else LOAN_TOTAL
+	debt = clampi(int(cfg.get_value("loan", "debt", LOAN_TOTAL)), 0, LOAN_TOTAL) if ok else LOAN_TOTAL
 	day = maxi(int(cfg.get_value("loan", "day", 1)), 1) if ok else 1
 	day_jobs = int(cfg.get_value("loan", "day_jobs", 0)) if ok else 0
 	rate_no = int(cfg.get_value("loan", "rate_no", 0)) if ok else 0
@@ -1679,7 +1671,6 @@ func _save() -> void:
 	cfg.set_value("van", "owned", owned)
 	cfg.set_value("van", "equipped", equipped)
 	cfg.set_value("loan", "debt", debt)
-	cfg.set_value("loan", "total", LOAN_TOTAL)
 	cfg.set_value("loan", "day", day)
 	cfg.set_value("jobs", "board", board)
 	cfg.set_value("loan", "day_jobs", day_jobs)

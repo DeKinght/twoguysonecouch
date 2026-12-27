@@ -340,9 +340,9 @@ W trakcie zlecenia do 3 razy dzwoni ktoś z fuchą. **T** odbiera (dowolny gracz
   `hud_check -- <port>`, szybkie zdjęcia bez 3D: `hud_view -- <katalog> <tlo.png> [kartki|telefon]` z `--fixed-fps 60`.
 
 ## Dni, kredyt i bank (`scripts/core/company.gd`, `ui/computer/bank_app.gd`, `ui/loan_screen.gd`)
-Cel gry: spłacić 94 000 zł kredytu. Dzień kończy tylko sen: E przy łóżku w pokoju pracowniczym (`Bed`),
+Cel gry: spłacić 100 000 zł kredytu. Dzień kończy tylko sen: E przy łóżku w pokoju pracowniczym (`Bed`),
 o każdej porze, byle nie w trakcie zlecenia. Po 3 zleceniach (`JOBS_PER_DAY`) nowe są zablokowane, dopóki ekipa się nie prześpi. Wolna jazda się nie liczy.
-- **Rata co 3 dni** (`LOAN_RATES`: 10, 15, 19, 23, 27 tys., dobrane symulacją `tools/balans/ekonomia.py`). Bank bierze ją sam w nocy po dniu terminu, w razie braku
+- **Rata co 3 dni** (`LOAN_RATES`: 10, 15, 20, 25, 30 tys.). Bank bierze ją sam w nocy po dniu terminu, w razie braku
   zrywa lokatę. Wpłata przed terminem zalicza się na najbliższe raty.
 - **Brak na ratę = koniec firmy.** Łóżko najpierw ostrzega. Host zakłada nową firmę: konto, auto, sprzęt i opinie od zera.
 - **Spłacony kredyt = wygrana**, gra toczy się dalej bez rat i bez limitu zleceń (nowa firma od zera: menu pod Esc, host).

@@ -124,14 +124,16 @@ Mediany stanu konta z 500 symulacji, bez wydatków na części i sprzęt. Zało�
 
 Łatwiejszy początek płaci gorzej, dlatego jest premia: typowa ekipa kończy z tym samym co bez rang, a słaba ma trochę lżej. Raty zostały bez zmian.
 
-**Ile zostaje na zakupy** (`tools/balans/ekonomia.py` na prawdziwych ofertach, dane z `economy_dump`; nowszy model niż tabela wyżej: trudne zlecenia wychodzą gorzej, jest jedno odroczenie raty).
-Raty zmienione z 10/15/20/25/30 na **10/15/19/23/27 tys.** (razem 94 tys.), bo po drugiej racie zarobki prawie nie rosną i słaba ekipa padała na ostatniej:
+**Stawki rosną z rangą:** łatwe i średnie zlecenia płacą +4% za każdą rangę powyżej pierwszej (`ProgressCatalog.PAY_STEP`), czyli do +36% na randze 10. Trudne i VIP bez zmian,
+bo płacą dużo od początku, a brałyby je głównie ekipy, które i tak mają nadmiar. W trybie „Wszystko otwarte” dodatku nie ma. Powód: po drugiej racie zarobki stały w miejscu, a raty rosły.
 
-| Ekipa (część pełnej stawki) | Spłaca kredyt, gdy oszczędza (dawniej) | Na zakupy do końca kredytu (dawniej) |
+**Ile zostaje na zakupy** (`tools/balans/ekonomia.py` na prawdziwych ofertach, dane z `economy_dump`; nowszy model niż tabela wyżej: trudne zlecenia wychodzą gorzej, jest jedno odroczenie raty):
+
+| Ekipa (część pełnej stawki) | Spłaca kredyt, gdy oszczędza (bez dodatku) | Na zakupy do końca kredytu (bez dodatku) |
 |---|---|---|
-| Słaba (60%) | 90% (67%) | ok. 7 400 zł (4 500) |
-| Przeciętna (75%) | zawsze | ok. 35 000 zł (29 000) |
-| Dobra (90%) | zawsze | ok. 98 000 zł (92 000) |
+| Słaba (60%) | 92% (66%) | ok. 8 700 zł (4 400) |
+| Przeciętna (75%) | zawsze | ok. 42 000 zł (29 000) |
+| Dobra (90%) | zawsze | ok. 106 000 zł (93 000) |
 
 Dla porównania: części ze stopniami kosztują razem 40 900 zł, sprzęt na stałe 11 930 zł, wygląd busa i reszta 106 550 zł.
 

@@ -36,6 +36,9 @@ const MAX_RANK: int = 10
 
 ## Premia za awans: tyle razy numer nowej rangi [zł]. Łatwiejszy początek płaci gorzej, to wyrównuje.
 const PROMOTION: int = 200
+## Znana firma bierze więcej: o tyle rosną z każdą rangą stawki za łatwe i średnie zlecenia (trudne i VIP płacą dobrze od początku).
+## Po drugiej racie zarobki inaczej stały w miejscu, a raty rosły; dobrane w tools/balans/ekonomia.py.
+const PAY_STEP: float = 0.04
 ## Po ostatniej randze: co tyle renomy kolejna "Legenda" i tyle zł.
 const LEGEND_STEP: int = 150
 const LEGEND_PAY: int = 2000
@@ -101,6 +104,11 @@ static func rank_for(key: String) -> int:
 
 static func part(cat_id: String, lvl: int) -> String:
 	return "part:%s:%d" % [cat_id, lvl]
+
+
+## Dodatek do stawki za renomę: 0 na pierwszej randze, 0,36 na ostatniej.
+static func pay_bonus(rank: int) -> float:
+	return PAY_STEP * (clampi(rank, 1, MAX_RANK) - 1)
 
 
 static func rank_name(rank: int) -> String:

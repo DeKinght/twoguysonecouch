@@ -25,7 +25,7 @@ a przebieg wieczoru i wpływ na raty to symulacja na założonych stylach gry: p
 ## Pieniądze
 | Co | Ile |
 |---|---|
-| Limit wejścia na dzień | 5% najbliższej raty: 500 / 750 / 950 / 1150 / 1350 zł, po spłacie 2500 zł. Odnawia się po spaniu, wspólny dla zleceń i wolnej jazdy |
+| Limit wejścia na dzień | 5% najbliższej raty: 500 / 750 / 1000 / 1250 / 1500 zł, po spłacie 2500 zł. Odnawia się po spaniu, wspólny dla zleceń i wolnej jazdy |
 | Mebel klienta | wart najwyżej 2 limity (1000 zł na początku, 5000 zł po spłacie). Droższego waga nie przyjmie |
 | Stawka | 2, 5 albo 10% limitu |
 | **WSZYSTKO** | cała pula naraz, raz dziennie na całą ekipę |

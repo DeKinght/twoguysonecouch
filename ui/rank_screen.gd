@@ -88,6 +88,9 @@ func _fill(note: BossNote) -> void:
 			var more := note.text(rest, 19, BossNote.INK, null, 600)
 			more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			more.custom_minimum_size.x = WIDTH
+	if to > from:
+		var pay := note.text("Od jutra łatwe i średnie zlecenia płacą +%d%%" % roundi(ProgressCatalog.pay_bonus(to) * 100.0), 23, BossNote.INK, null, 700)
+		pay.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.body.add_child(_rule())
 	var foot := HBoxContainer.new()
 	note.body.add_child(foot)

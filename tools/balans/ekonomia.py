@@ -1,7 +1,7 @@
 """Symulacja pieniędzy firmy do spłaty kredytu: ile zostaje na zakupy i kto bankrutuje przy danych ratach.
 
     godot --headless --path . res://tools/preview/economy_dump.tscn -- oferty.json 7000 60 1 2 3 4 5 6 7 8 9 10     (kilka minut; można rozdzielić rangi na kilka plików)
-    python3 tools/balans/ekonomia.py oferty.json [oferty2.json ...] [--raty 10000,15000,19000,23000,27000] [--dni 3] [--kariery 3000]
+    python3 tools/balans/ekonomia.py oferty.json [oferty2.json ...] [--raty 10000,15000,20000,25000,30000] [--dni 3] [--renoma 0.04] [--kariery 3000]
 Założenia (do sprawdzenia w grze): ekipa dostaje średnio `czesc` pełnej stawki (zakłady, numery i fuchy mogą dać ponad 1), każde zlecenie +-18%, trudne i VIP wychodzą gorzej (HARDER).
 Najlepiej płatne bierze w 40% przypadków, poza tym co popadnie. Zakupy (ZAPAS): na dzień przed ratą ekipa ma ją już na koncie, wcześniej
 liczy na tę część zwykłego zarobku; reszta idzie na części i sprzęt. Jest jedno odroczenie raty. Bez kasyna, nocnych robót, fantów i polisy.
@@ -31,6 +31,13 @@ def load():
     return data
 
 
+STEP = float(arg("--renoma", -1))       # o ile z każdą rangą rosną stawki za łatwe i średnie zlecenia (-1 = jak w grze)
+
+
+def bonus(rk, lvl):
+    return 1 + STEP * (rk - 1) if lvl < 2 else 1
+
+
 def career(d, team, rates, r, spend):
     """Jedna kariera: (rata, na której padła, albo 0; [wydane, stan konta, ranga, dochód] po kolejnych ratach; czy odraczała)."""
     _, part, stars, dares = team; need = d["need"]; rank = lambda x: sum(x >= n for n in need)
@@ -43,10 +50,10 @@ def career(d, team, rates, r, spend):
             day += 1; rk = rank(ren); offers = list(r.choice(d["days"][str(rk)]))
             for j in range(3):
                 ok = [o for o in offers if (o[1] < 3 or (rk >= 3 and stars >= 4)) and not (o[2] and r.random() < .4)] or offers
-                ok.sort(key=lambda o: -o[0]); o = ok[0] if len(ok) == 1 or r.random() < .4 else r.choice(ok); offers.remove(o)
+                ok.sort(key=lambda o: -o[0] * bonus(rk, o[1])); o = ok[0] if len(ok) == 1 or r.random() < .4 else r.choice(ok); offers.remove(o)
                 if len(offers) > 1 and rk >= 2 and r.random() < .5:
                     offers.remove(r.choice(offers))
-                share = min(max(r.gauss(part + HARDER[min(o[1], 3)], .18), 0), 1.35); pay = o[0] * share; before = rank(ren)
+                share = min(max(r.gauss(part + HARDER[min(o[1], 3)], .18), 0), 1.35); pay = o[0] * bonus(rk, o[1]) * share; before = rank(ren)
                 ren += JOB[min(o[1], 3)] * min(share, 1) + STAR[min(max(round(r.gauss(stars, .7)), 0), 5)] + dares + (5 if o[3] not in seen else 0); seen.add(o[3])
                 pay += sum(200 * n for n in range(before + 1, rank(ren) + 1)); money += pay; inc += pay; usual += (pay - usual) * .15
                 if spend and day <= DNI:
@@ -63,7 +70,8 @@ def career(d, team, rates, r, spend):
 
 
 def main():
-    d = load(); rates = [int(x) for x in arg("--raty", ",".join(map(str, d["rates"]))).split(",")]; n = int(arg("--kariery", 3000)); med = lambda v: round(st.median(v), -2) if v else 0
+    global STEP
+    d = load(); STEP = STEP if STEP >= 0 else d.get("step", 0.0); rates = [int(x) for x in arg("--raty", ",".join(map(str, d["rates"]))).split(",")]; n = int(arg("--kariery", 3000)); med = lambda v: round(st.median(v), -2) if v else 0
     gear = [g for g in d["gear"].values() if g[2] == 0]; parts = d["parts"].items()
     top = sum(l[0] for _, p in parts if p["tiered"] for l in p["levels"]); look = sum(l[0] for _, p in parts if not p["tiered"] for l in p["levels"] if not l[2])
     print("raty", rates, "razem", sum(rates)); print("części ze stopniami (wszystkie stopnie): %d, wygląd i reszta: %d, sprzęt na stałe: %d" % (top, look, sum(g[0] for g in gear)))

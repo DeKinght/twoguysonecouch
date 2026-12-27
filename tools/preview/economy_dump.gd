@@ -6,7 +6,7 @@ extends Node
 func _ready() -> void:
 	TestCompany.open()
 	var a: PackedStringArray = OS.get_cmdline_user_args()
-	var out: Dictionary = {"days": {}, "parts": {}, "gear": {}, "rates": Company.LOAN_RATES, "start": Company.START_MONEY, "need": ProgressCatalog.RANKS.map(func(r: Dictionary) -> int: return r["need"])}
+	var out: Dictionary = {"days": {}, "parts": {}, "gear": {}, "rates": Company.LOAN_RATES, "step": ProgressCatalog.PAY_STEP, "start": Company.START_MONEY, "need": ProgressCatalog.RANKS.map(func(r: Dictionary) -> int: return r["need"])}
 	for c: Dictionary in UpgradeCatalog.CATEGORIES:
 		out["parts"][c["id"]] = {"tiered": c.get("tiered", false), "levels": range(1, UpgradeCatalog.level_count(c["id"])).map(func(l: int) -> Array:
 			return [int(UpgradeCatalog.level(c["id"], l).get("price", 0)), ProgressCatalog.rank_for(ProgressCatalog.part(c["id"], l)), not DeedCatalog.for_part(c["id"], l).is_empty()])}
@@ -18,7 +18,7 @@ func _ready() -> void:
 		out["days"][r] = []
 		for k in int(a[2]):
 			out["days"][r].append(JobBoard.generate(int(a[1]) + k, int(r), int(r)).map(func(o: Dictionary) -> Array:
-				return [JobCatalog.perfect_pay(o), int(o["level"]), o["tender"], JobBoard.house_id(o["pickup"]["scene"])]))
+				return [roundi(JobCatalog.perfect_pay(o) / (1.0 + float(o["renown"]))), int(o["level"]), o["tender"], JobBoard.house_id(o["pickup"]["scene"])]))
 	var f := FileAccess.open(a[0], FileAccess.WRITE)
 	f.store_string(JSON.stringify(out))
 	f.close()

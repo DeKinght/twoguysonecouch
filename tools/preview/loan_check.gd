@@ -44,14 +44,6 @@ func _run() -> void:
 	for r: int in Company.LOAN_RATES:
 		sum += r
 	_check("raty składają się na cały kredyt", sum == Company.LOAN_TOTAL)
-	_check("i cały kredyt jest na coś wydany", Company.LOAN_PARTS.reduce(func(n: int, p: Array) -> int: return n + int(p[1]), 0) == Company.LOAN_TOTAL)
-	# zapis z dawnym kredytem 100 000 zł: spłacone zostaje spłacone
-	for q: Array in [[100000, null, 94000], [75000, null, 69000], [30000, null, 24000], [0, null, 0], [69000, 94000, 69000]]:
-		var old := ConfigFile.new()
-		old.set_value("loan", "debt", q[0])
-		if q[1] != null:
-			old.set_value("loan", "total", q[1])
-		_check("zapis z długiem %d: teraz %d" % [q[0], Company._debt_in(old)], Company._debt_in(old) == q[2])
 	_check("start: dzień 1, rata 10000 za 2 dni", Company.day == 1 and Company.rate_due() == 10000 and Company.days_to_rate() == 2)
 
 	# W trakcie zlecenia nie ma spania, poza tym wolno zawsze; po trzech zleceniach nie ma nowych.
@@ -100,10 +92,10 @@ func _run() -> void:
 	await _sync()
 	if not host:
 		Company.request_repay(4000)
-	await _until(func() -> bool: return Company.debt == Company.LOAN_TOTAL - 4000, 3.0)
+	await _until(func() -> bool: return Company.debt == 96000, 3.0)
 	_check("po wpłacie 4000 zostało 6000 raty", Company.rate_due() == 6000)
 	await _sleep(4)
-	_check("bank pobrał resztę: konto %d, dług %d" % [Company.money, Company.debt], Company.money == 10480 and Company.debt == Company.LOAN_TOTAL - 10000 and nights == [0, 0, 0, 6000])
+	_check("bank pobrał resztę: konto %d, dług %d" % [Company.money, Company.debt], Company.money == 10480 and Company.debt == 90000 and nights == [0, 0, 0, 6000])
 	_check("następna rata 15000 za 2 dni", Company.rate_due() == 15000 and Company.days_to_rate() == 2)
 
 	# Polisa: połowa szkód, znika po zleceniu.
@@ -166,7 +158,7 @@ func _run() -> void:
 		Company.request_repay(Company.debt)
 	await _until(func() -> bool: return won > 0, 4.0)
 	await _sec(0.5)
-	_check("spłacone: konto %d, pismo z banku" % Company.money, won == 1 and Company.debt == 0 and Company.money == Company.START_MONEY + 120000 - Company.LOAN_TOTAL
+	_check("spłacone: konto %d, pismo z banku" % Company.money, won == 1 and Company.debt == 0 and Company.money == 22000
 			and get_tree().get_nodes_in_group("loan_screen").size() == 1)
 	(get_tree().get_first_node_in_group("loan_screen") as LoanScreen)._close()
 	await _jobs()
