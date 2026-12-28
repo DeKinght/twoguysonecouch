@@ -3,7 +3,7 @@ extends CanvasLayer
 ## zlecenia, skróty klawiszy, notes (Tab). Dodaje też menu pauzy (Esc). Istnieje tylko dla
 ## lokalnego gracza.
 ##
-## Wygląd: UITheme.hud_theme() - "naklejki" z grubym obrysem i twardym cieniem (CartoonBox),
+## Wygląd: UITheme.hud_theme() - papierowe karty i kolorowe metki z renderów (RenderBox),
 ## ikony z assets/ui/hud. Ruch: elementy wskakują z odbiciem, zmienione liczby podskakują
 ## (_bump), szkoda = wybuch "BUM" z kwotą (Burst) i trzęsienie panelu strat.
 
@@ -551,11 +551,13 @@ class Watch extends Control:
 		if HeistSession.live != null:
 			text = ""
 		_label(font, text, at + Vector2(0, 38), 17, c)
+		var pocket: Texture2D = RenderBox.texture("kieszen")
 		for i in room:
-			var r := Rect2(at + Vector2(-13.5 * room + 1.5 + i * 27, 50), Vector2(24, 22))
-			draw_rect(r.grow(2.0), UITheme.INK)
-			draw_rect(r, UITheme.HUD_YELLOW if i < count else Color(0.30, 0.30, 0.46))
-			draw_line(r.position + Vector2(3, 6), r.position + Vector2(21, 6), UITheme.INK, 2.0)
+			var full: Vector2 = pocket.get_size() * RenderBox.SCALE * 0.34
+			var mid := at + Vector2(-13.5 * room + 13.5 + i * 27, 61)
+			if i < count:       # coś z niej wystaje
+				draw_circle(mid + Vector2(0, -9), 7.0, UITheme.HUD_YELLOW, true, -1.0, true)
+			draw_texture_rect(pocket, Rect2(mid - full * 0.5, full), false, Color.WHITE if i < count else Color(0.75, 0.75, 0.82, 0.85))
 		if count > 0:
 			_label(font, "w kieszeniach: %d zł" % worth, at + Vector2(0, 92), 16, UITheme.HUD_YELLOW)
 
@@ -972,21 +974,11 @@ func _refresh_feed() -> void:
 
 ## Komiksowy wybuch z kwotą: wyskakuje z obrotem, chwilę wisi, odpływa w górę i znika.
 class Burst extends Control:
-	const POINTS: int = 18
 	var text: String = ""
-	var _shape := PackedVector2Array()
-	var _font: Font
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_font = UITheme.hud_font(800)
-		var rng := RandomNumberGenerator.new()
-		rng.randomize()
-		for i in POINTS:
-			var ang: float = TAU * i / POINTS
-			var r: float = (68.0 if i % 2 == 0 else 44.0) * rng.randf_range(0.85, 1.12)
-			_shape.append(Vector2(cos(ang) * r * 1.25, sin(ang) * r))
-		rotation_degrees = rng.randf_range(-14.0, 14.0)
+		rotation_degrees = randf_range(-14.0, 14.0)
 		scale = Vector2(0.2, 0.2)
 		var tw := create_tween()
 		tw.tween_property(self, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
@@ -997,17 +989,9 @@ class Burst extends Control:
 		tw.chain().tween_callback(queue_free)
 
 	func _draw() -> void:
-		var ink: Color = UITheme.INK
-		var shadow := PackedVector2Array()
-		for p in _shape:
-			shadow.append(p + Vector2(0, 6))
-		draw_colored_polygon(shadow, ink)
-		draw_colored_polygon(_shape, UITheme.HUD_RED)
-		var outline := _shape.duplicate()
-		outline.append(_shape[0])
-		draw_polyline(outline, ink, 5.0, true)
-		var size: int = 30
-		var w: float = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-		var at := Vector2(-w * 0.5, size * 0.35)
-		draw_string_outline(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 10, ink)
-		draw_string(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color.WHITE)
+		var star: Texture2D = RenderBox.texture("wybuch")
+		var full: Vector2 = star.get_size() * RenderBox.SCALE
+		draw_texture_rect(star, Rect2(-full * 0.5, full), false, Color("ee5a48"))
+		var font: Font = UITheme.hud_font(800)
+		var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+		draw_string(font, Vector2(-w * 0.5, 10.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("fff6ea"))

@@ -5,6 +5,7 @@ Wszystko powstaje w podwójnej rozdzielczości (S), a 1 jednostka Blendera = 100
 """
 import math
 import os
+import random
 import sys
 
 import bpy
@@ -1963,6 +1964,93 @@ def padlock():
     puff("rowek", (0.10, 0.03, 0.26), (0, -0.225, 0.42), dark, 0.2)
 
 
+# --- HUD: znaczniki kompasu, ikony liczb, tarcza auta, wybuch --------------------------------------------------------
+
+def garage():
+    """Siedziba w miniaturze: hala z bramą i szyldem."""
+    wall, roof, door, dark, sign_ = mat("mur", "#f3e3c2", 0.7), mat("dach", "#c8502c", 0.5, coat=0.2), mat("brama", "#6d7f8f", 0.4, coat=0.3), mat("cien", "#2d2a30", 0.7), mat("szyld", "#ffb42e", 0.4, coat=0.3)
+    puff("hala", (2.1, 1.2, 1.15), (0, 0, 0.575), wall, 0.06); puff("dach", (2.32, 1.42, 0.20), (0, 0, 1.24), roof, 0.3); puff("wneka", (1.34, 0.10, 0.86), (0, -0.60, 0.43), dark, 0.1)
+    for i in range(5):
+        puff("listwa", (1.24, 0.10, 0.145), (0, -0.66, 0.09 + i * 0.165), door, 0.35)
+    puff("szyld", (0.96, 0.12, 0.26), (0, -0.70, 1.23), sign_, 0.3)
+
+
+MARKS = {  # nazwa: (kolor, co na nim stoi, powiększenie, przesunięcie w górę)
+    "cel_hq": ("#f0922c", "garaz", 1.02, 3), "cel_pickup": ("#3f8fe0", "pudelko", 0.92, 3), "cel_delivery": ("#46b05a", "dom", 1.0, 4), "cel_van": ("#ffd23f", "bus", 1.12, 1), "cel_rival": ("#dd4a38", "bus_rywal", 1.12, 1),
+    "cel_thief": ("#dd4a38", "@assets/ui/sprzet/loot_bag.png", 0.80, 3), "cel_heist": ("#a79ae6", "@assets/ui/sprzet/balaclava.png", 0.86, 2), "cel_casino": ("#c8283c", "kanapa", 1.04, 1), "cel_call": ("#f07ab8", "telefon", 0.92, 1),
+}
+
+
+def compass_mark(name):
+    """Okrągły znacznik: plastikowy krążek z kremowym rantem, a na nim przedmiot, który lekko wystaje."""
+    color, what, k, up = MARKS[name]; fresh(110)
+    parts = [slab("rant", _disc(0.30), 0.07, mat("rant", "#fff6e2", 0.42, coat=0.35), 0.020), slab("pole", _disc(0.250), 0.05, mat("pole", color, 0.45, coat=0.3), 0.010, z=0.006)]
+    bpy.context.view_layer.update(); oblique(parts, 0.07, 4); studio(1.0, 0.9, 1.2)
+    disc = np.asarray(shoot(60 + 20, 60 + 4 + 20, (0, -0.02))).astype(np.float32); disc[..., :3] *= 1.20
+    base = shadow(Image.fromarray(disc.clip(0, 255).astype(np.uint8), "RGBA"), drop=(1, 3), blur=3, power=0.45, touch=0.5)
+    path = os.path.join(ROOT, what[1:]) if what[0] == "@" else os.path.join(OUT, what + ".webp"); it = Image.open(path).convert("RGBA"); it = it.crop(it.getchannel("A").point(lambda v: 255 if v > 90 else 0).getbbox())
+    side = 46 * S * k; q = side / max(it.size); it = it.resize((round(it.width * q), round(it.height * q)), Image.LANCZOS)
+    layer = Image.new("RGBA", base.size); layer.paste(it, ((base.width - it.width) // 2, round(base.height / 2 - it.height / 2 - up * S)), it)
+    store(name, Image.alpha_composite(base, shadow(layer, drop=(0.5, 2), blur=1.6, power=0.45, touch=0.3)))
+
+
+def vase():
+    """Straty: pęknięty wazon."""
+    glaze, dark = mat("szkliwo", "#2fa79c", 0.22, coat=0.6), mat("pekniecie", "#17302f", 0.8)
+    lathe("wazon", [(0, 0), (0.34, 0), (0.40, 0.05), (0.44, 0.14), (0.68, 0.50), (0.74, 0.80), (0.66, 1.10), (0.40, 1.38), (0.33, 1.52), (0.44, 1.68), (0.47, 1.72), (0.43, 1.74), (0.30, 1.56), (0, 1.5)], glaze, 96)
+    lathe("pas", [(0.690, 0.94), (0.716, 0.96), (0.700, 1.02), (0.672, 1.03)], mat("pas", "#fff1d2", 0.4, coat=0.4), 96)
+    prof = lambda z: 0.44 + 0.30 * math.sin(max(0, min(1, (z - 0.14) / 1.3)) * math.pi) ** 0.8
+    zig = [(-0.10, 1.20), (0.10, 0.96), (-0.06, 0.80), (0.14, 0.52), (0.02, 0.34)]
+    for (a0, z0), (a1, z1) in zip(zig, zig[1:]):
+        for t in np.linspace(0, 1, 14):
+            a, z = a0 + (a1 - a0) * t - math.pi / 2 - 0.22, z0 + (z1 - z0) * t; r = prof(z) + 0.005
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.036, location=(r * math.cos(a), r * math.sin(a), z), segments=12, ring_count=8); bpy.context.object.data.materials.append(dark)
+
+
+def kettlebell():
+    iron = mat("zeliwo", "#5d5a6a", 0.38, 0.35, coat=0.3); lathe("kula", [(0, 0), (0.40, 0), (0.50, 0.03)] + [(0.72 * math.cos(math.radians(a)), 0.60 + 0.66 * math.sin(math.radians(a))) for a in range(-50, 86, 8)] + [(0, 1.27)], iron, 96)
+    pts = [Vector((0.36 * math.cos(math.radians(a)) * (1.15 if 40 < a < 140 else 1.0), 0, 1.12 + 0.46 * math.sin(math.radians(a)))) for a in range(-8, 189, 7)]
+    for a, b in zip(pts, pts[1:]):
+        rod(a, b, 0.105, iron, 24)
+    for p in pts:
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.105, location=p, segments=20, ring_count=12); bpy.context.object.data.materials.append(iron); bpy.context.object.data.polygons.foreach_set("use_smooth", [True] * len(bpy.context.object.data.polygons))
+
+
+DIAL = 112                              # promień białego pola, jak HudVehicle.DIAL_R
+
+
+def car_dial():
+    """Tarcza z deski rozdzielczej: chromowana obręcz i kremowe pole; podziałkę i liczby pisze gra."""
+    fresh(150); R = DIAL / 100; chrome = steel("#dfe3ea", 0.18); rng = np.random.default_rng(6); skin, _ = paper_skin(DIAL * 2, DIAL * 2, rng, (255, 246, 226), 0.8)
+    lathe("obrecz", [(R - 0.02, -0.05), (R - 0.02, 0.05), (R + 0.02, 0.10), (R + 0.07, 0.115), (R + 0.12, 0.08), (R + 0.145, 0.0), (R + 0.145, -0.08)], chrome, 128)
+    lathe("czarna", [(R - 0.045, 0.012), (R - 0.045, 0.04), (R - 0.015, 0.05), (R, 0.02)], mat("czern", "#2b2320", 0.5), 128)
+    f = slab("pole", _disc(R, 128), 0.04, mat("pole", rough=0.75, image=skin), 0.002, z=0.0, uv_size=(R * 2, R * 2))
+    studio(2.4, 2.4, 1.1, far=1.4); store("zegar", shadow(shoot(DIAL * 2 + 60, DIAL * 2 + 60), drop=(2, 6), blur=7, power=0.5, touch=0.5))
+
+
+def car_needle():
+    """Wskazówka w prawo, oś obrotu w środku obrazka."""
+    fresh(120); red = mat("czerwona", "#d8402f", 0.35, coat=0.4); L = (DIAL - 14) / 100
+    slab("wsk", [(-0.24, -0.045), (0, -0.055), (L, -0.012), (L, 0.012), (0, 0.055), (-0.24, 0.045)], 0.04, red, 0.012, z=0.05)
+    lathe("os", [(0, 0.10), (0.07, 0.097), (0.115, 0.07), (0.125, 0.03), (0.125, 0)], steel("#dfe3ea", 0.22), 64)
+    studio(2.0, 1.0, 1.1); store("wskazowka", shadow(shoot(DIAL * 2 + 20, 60), drop=(1, 4), blur=2.5, power=0.45, touch=0.35))
+
+
+def burst():
+    """Komiksowy wybuch z kartonu, do barwienia."""
+    fresh(120); r = random.Random(4); out = []
+    for i in range(22):
+        a = math.tau * i / 22; q = (0.84 if i % 2 == 0 else 0.56) * r.uniform(0.90, 1.10); out.append((q * 1.28 * math.cos(a), q * math.sin(a)))
+    o = slab("wybuch", out, 0.09, mat("karton", "#f4f2ee", 0.6, coat=0.15), 0.018); bpy.context.view_layer.update(); oblique([o], 0.09, 6); studio(2.2, 1.8, 1.25)
+    store("wybuch", shadow(neutral_tint(shoot(250, 196, (0, -0.03))), drop=(2, 5), blur=5, power=0.45, touch=0.5))
+
+
+def pointer():
+    """Dziób nad miarką kompasu."""
+    fresh(120); o = slab("dziob", [(-0.095, 0.075), (0.095, 0.075), (0.095, 0.02), (0, -0.095), (-0.095, 0.02)], 0.05, mat("plastik", "#d8402f", 0.35, coat=0.5), 0.016); bpy.context.view_layer.update(); oblique([o], 0.05, 3); studio(0.8, 0.6, 1.2)
+    store("dziob", shadow(shoot(36, 38, (0, -0.01)), drop=(0.5, 2), blur=1.8, power=0.45, touch=0.5))
+
+
 # --- Kieszeń na sprzęt (HudPockets) -----------------------------------------------------------------------------------
 
 def _denim(w, h, rng, color=(66, 98, 146)):
@@ -2131,6 +2219,8 @@ ITEMS = {
     "kask": (helmet, {"view": (-0.45, -1, 0.26)}),
     "pudelko": (parcel, {"view": (-0.50, -1, 0.55)}),
     "suwak": (couch, {"view": (0.0, -1, 0.22), "zoom": 1.02}),
+    "garaz": (garage, {"view": (-0.45, -1, 0.42), "size": 130}),
+    "wazon": (vase, {"view": (-0.15, -1, 0.20), "size": 100}), "odwaznik": (kettlebell, {"view": (-0.35, -1, 0.22), "size": 100}),
     "zetony": (chip_stack, {"view": (-0.25, -1, 0.62), "size": 130, "key": 0.72}),
     "stoper": (stopwatch, {"view": (-0.22, -1, 0.14), "size": 130}),
 }
@@ -2140,7 +2230,9 @@ if __name__ == "__main__":
     jobs |= {"podkladka": (clipboard,), "klips": (clip,), "etykieta": (button,), "karta": (card,), "klawisz": (key,), "identyfikator": (badge,), "tablica": (plate,), "ikona": (icon,), "rowek": (groove,), "miarka": (tape_measure,), "slad_kubka": (coffee_ring,),
              "notes": (notepad,), "notatka": (note,), "tasma": (tape_bit,), "flamaster": (marks,), "kieszen": (pocket,), "szef": (boss_photo,), "myszki": (mice,), "komorka": (phone_case,), "komorka_szklo": (phone_glass,)}
     jobs |= {"dzwoni_" + k: (caller, k) for k in CALLERS}
-    jobs |= {k: (chip, k) for k in CHIPS}
+    jobs |= {k: (chip, k) for k in CHIPS} | {k: (compass_mark, k) for k in MARKS}
+    jobs |= {"zegar": (car_dial,), "wskazowka": (car_needle,), "wybuch": (burst,), "dziob": (pointer,)}
+    PARTS["bus_rywal"] = _part([*BODY, "tire_0", "rim_0"], (-0.85, -1, 0.42), at={"tire_0": WHEELS, "rim_0": WHEELS}, paint="#c23a30")
     ITEMS |= PARTS
     for name in sys.argv[1:] or [*jobs, *ITEMS]:
         if name in ITEMS:

@@ -66,3 +66,41 @@ func _cuts(from: float, long: float, sheet: float, cut: float, edge: float, k: f
 	if mid > 0.5:
 		out.append([from + edge, mid, cut + (source - take) * 0.5, take])
 	return out
+
+
+## Napis na metce rysowany w _draw kontrolki `on`: środek w `at`, turn = przechył [°], k = skala. Białe i szare kolory robią się papierowe.
+static func sticker(on: CanvasItem, text: String, at: Vector2, px: int, color: Color, turn: float = 0.0, k: float = 1.0, alpha: float = 1.0) -> void:
+	var paper := Color("fff6e2")
+	var tint: Color = paper if color.s < 0.12 else color.lerp(paper, 0.22)
+	var font: Font = UITheme.hud_font(800)
+	var words: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var w: float = words + px * 0.95
+	var h: float = px * 1.36
+	on.draw_set_transform(at, deg_to_rad(turn), Vector2.ONE * k)
+	on.draw_style_box(make("etykieta", Color(tint, alpha)), Rect2(-w * 0.5, -h * 0.5, w, h))
+	on.draw_string(font, Vector2(-words * 0.5, -2.0 + (font.get_ascent(px) - font.get_descent(px)) * 0.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(UITheme.MENU_INK, alpha))
+	on.draw_set_transform(Vector2.ZERO)
+
+
+## Napis atramentem na środku, do kart i metek z węzłów.
+static func words(parent: Node, px: int) -> Label:
+	var l := Label.new()
+	l.add_theme_font_override("font", UITheme.app_font(800, -3))
+	l.add_theme_font_size_override("font_size", px)
+	l.add_theme_color_override("font_color", UITheme.MENU_INK)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
+
+
+## Metka z jednym napisem (pierwsze dziecko to Label), na początku ukryta.
+static func tag(parent: Node, px: int, tint: Color) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", make("etykieta", tint, px * 0.5, px * 0.08))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(p)
+	words(p, px)
+	p.visible = false
+	return p

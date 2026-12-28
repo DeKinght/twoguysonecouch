@@ -30,11 +30,11 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 10)
 	_panel.add_child(row)
 	_picture(row, "stoper")
-	_clock = _label(row, 36)
+	_clock = RenderBox.words(row, 36)
 	_picture(row, "zetony")
-	_pool = _label(row, 25)
-	_big = sticker(root, 66, CasinoHud.GOLD)
-	_small = sticker(root, 27, Color("fff6e2"))
+	_pool = RenderBox.words(row, 25)
+	_big = RenderBox.tag(root, 66, CasinoHud.GOLD)
+	_small = RenderBox.tag(root, 27, Color("fff6e2"))
 
 
 func _picture(parent: Control, id: String) -> void:
@@ -44,29 +44,6 @@ func _picture(parent: Control, id: String) -> void:
 	t.custom_minimum_size = Vector2(58, 58)
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(t)
-
-
-static func _label(parent: Node, px: int) -> Label:
-	var l := Label.new()
-	l.add_theme_font_override("font", UITheme.app_font(800, -3))
-	l.add_theme_font_size_override("font_size", px)
-	l.add_theme_color_override("font_color", UITheme.MENU_INK)
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(l)
-	return l
-
-
-## Metka z jednym napisem (pierwsze dziecko to Label).
-static func sticker(parent: Node, px: int, tint: Color) -> PanelContainer:
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", RenderBox.make("etykieta", tint, px * 0.5, px * 0.08))
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(p)
-	_label(p, px)
-	p.visible = false
-	return p
 
 
 func shout(big: String, small: String) -> void:

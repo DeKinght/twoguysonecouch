@@ -1,6 +1,6 @@
 class_name ClientBubble
 extends Control
-## Dymek nad głową klienta (JobClient), przechodnia i gracza (PedSocial): naklejka z HUD-a (CartoonBox) z ogonkiem w stronę
+## Dymek nad głową klienta (JobClient), przechodnia i gracza (PedSocial): papierowa karta (RenderBox) z ogonkiem w stronę
 ## głowy, buźka nastroju, ksywka i to, co klient właśnie mówi. Rysowany na ekranie (nie w 3D) -
 ## zawsze ostry i czytelny; pozycja z rzutu głowy na ekran co klatkę.
 ##
@@ -12,9 +12,9 @@ const MIN_SCALE: float = 0.7
 const TEXT_WIDTH: float = 330.0
 const ABOVE_HEAD: float = 0.32      ## [m] nad czubkiem głowy
 const FILLS: Dictionary = {
-	"normal": Color.WHITE,
-	"angry": Color("ffe1dc"),
-	"happy": Color("e4f7dc"),
+	"normal": Color("fff6e2"),
+	"angry": Color("ffcfc4"),
+	"happy": Color("d6f0c4"),
 }
 
 var ped: Node3D = null              ## kto mówi: Pedestrian albo Player
@@ -26,7 +26,7 @@ var tint: Color = Color.WHITE       ## kolor charakteru (ksywka)
 var mood: float = 70.0
 
 var _panel: PanelContainer
-var _box: CartoonBox
+var _box: RenderBox
 var _face: MoodFace
 var _name: Label
 var _text: Label
@@ -42,7 +42,7 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	theme = UITheme.hud_theme()
 	_panel = PanelContainer.new()
-	_box = CartoonBox.make(Color.WHITE, 16, 3, 4.0, 14.0, 7.0)
+	_box = RenderBox.make("karta", FILLS["normal"], 16.0, 9.0)
 	_panel.add_theme_stylebox_override("panel", _box)
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_panel)
@@ -63,7 +63,7 @@ func _ready() -> void:
 	_text = Label.new()
 	_text.add_theme_font_override("font", UITheme.hud_font(700))
 	_text.add_theme_font_size_override("font_size", 21)
-	_text.add_theme_color_override("font_color", UITheme.INK)
+	_text.add_theme_color_override("font_color", UITheme.MENU_INK)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_text)
 	_tail = Control.new()
@@ -80,7 +80,7 @@ func say(text: String, tone: String = "normal") -> void:
 	_face.visible = show_face
 	_name.text = who
 	_name.add_theme_color_override("font_color", tint.darkened(0.25))
-	_box.fill = FILLS.get(tone, Color.WHITE)
+	_box.tint = FILLS.get(tone, FILLS["normal"])
 	_box.emit_changed()
 	_left = clampf(2.6 + text.length() * 0.05, 3.0, 7.5)
 	_shake = 0.45 if tone == "angry" else 0.0
@@ -174,10 +174,8 @@ func _draw_tail() -> void:
 	var k: float = _tail.get_meta("k")
 	var half: float = 10.0 * k
 	var pts := PackedVector2Array([a + Vector2(-half, 0), a + Vector2(half, 0), tip])
-	var outline := PackedVector2Array([a + Vector2(-half - 3.0 * k, -1), a + Vector2(half + 3.0 * k, -1),
-			tip + Vector2(0, 4.0 * k)])
-	_tail.draw_colored_polygon(outline, UITheme.INK)
-	_tail.draw_colored_polygon(pts, _box.fill)
+	_tail.draw_colored_polygon(PackedVector2Array([pts[0] + Vector2(1, 3) * k, pts[1] + Vector2(1, 3) * k, tip + Vector2(1, 4) * k]), Color(0.10, 0.05, 0.03, 0.28))
+	_tail.draw_colored_polygon(pts, _box.tint.darkened(0.03))
 
 
 ## Ściana między kamerą a głową klienta (świat, warstwa 1 - bez graczy, pieszych i rzeczy).

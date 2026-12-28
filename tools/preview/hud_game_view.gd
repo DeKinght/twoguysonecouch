@@ -1,6 +1,6 @@
 extends Node
-## Zdjęcia dołu HUD-u w Siedzibie: kieszenie w każdym stanie, pasek klawiszy, podpowiedzi i pasek w aucie.
-## xvfb-run godot --path . --resolution 1280x720 --windowed --fixed-fps 60 --audio-driver Dummy res://tools/preview/hud_bottom_view.tscn -- <katalog>
+## Zdjęcia całego HUD-u na sztucznych danych: kieszenie, pasek klawiszy, podpowiedzi, pasek zlecenia, straty, komunikaty, kompas, numery i auto z radiem.
+## xvfb-run godot --path . --resolution 1280x720 --windowed --fixed-fps 60 --audio-driver Dummy res://tools/preview/hud_game_view.tscn -- <katalog>
 
 
 func _ready() -> void:
@@ -65,6 +65,47 @@ func _run() -> void:
 	hud._prompt_extra.text = ""
 	await _wait(5)
 	await _shot("podpowiedz")
+	hud._prompt_panel.visible = false
+	hud._day_bar.visible = false
+	hud._job_bar.visible = true
+	hud._job_time.text = "12:47"
+	hud._job_delivered.text = "3/8"
+	hud._job_placed.text = "1/8"
+	hud._job_pay.text = "2450 zł"
+	hud._client_chip.visible = true
+	hud._client_chip.theme_type_variation = "CartoonGreen"
+	hud._client_mood.text = "Pani Bożenka: zadowolony"
+	hud._job_text_chip.visible = false
+	hud._damage_panel.visible = true
+	hud._total.text = "Straty: 340 zł"
+	hud._compass.set_process(false)
+	var x: float = -0.9
+	for kind: String in HudCompass.KINDS:
+		hud._compass._state[kind] = {"x": x, "scale": 1.0 if absf(x) < 0.85 else 0.66, "alpha": 1.0}
+		x += 0.225
+	hud._compass.queue_redraw()
+	hud.show_alert("Konkurencja podjechała pod dom!", "CartoonRed")
+	hud.show_alert("Klapa puściła! Zabierajcie graty!", "CartoonGreen")
+	hud._on_damage(1, "Wazon", 120)
+	await _wait(25)
+	await _shot("zlecenie")
+	hud._compass.set_process(true)
+	hud._job_bar.visible = false
+	hud._damage_panel.visible = false
+	for c: Node in hud._alert_box.get_children():
+		c.queue_free()
+	var stunts: HudStunts = hud._root.find_children("*", "HudStunts", true, false)[0]
+	stunts._pop("RZUT 7 M!  +30 zł", Color("ffe066"), 34)
+	var ride: HudDrive = hud._root.find_children("*", "HudDrive", true, false)[0]
+	ride.set_process(false)
+	ride.visible = true
+	ride._alpha = 1.0
+	ride._shown = 420.0
+	ride._lines = [["Bokiem 3 s", 90, 0.1], ["O włos", 40, 0.3]]
+	ride.queue_redraw()
+	await _wait(30)
+	await _shot("numery")
+	ride.set_process(true)
 	hud.set_process(true)
 	hud._prompt_shown = true        # niech HUD sam ją schowa
 	var vans: Array = get_tree().root.find_children("*", "Van", true, false)
@@ -72,6 +113,9 @@ func _run() -> void:
 	if van != null:
 		me.global_position = van.global_position + Vector3(0, 0.5, 0)
 		van.request_interact("seat%d" % Van.SEAT_DRIVER)
+		van.nitro_force = 1.0
+		van.net_nitro = 0.7
+		van.net_radio = Vector3i(1, 1, -1)
 		await _wait(60)
 		await _shot("auto")
 	get_tree().quit()

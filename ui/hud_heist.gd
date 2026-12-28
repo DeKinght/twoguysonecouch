@@ -4,7 +4,7 @@ extends Control
 ## i łup, a pod nim świadkowie z ulicy i po telefonie odliczanie policji. Wysokość ustawia HUD.
 
 const CREAM := Color("fff6e2")
-const NIGHT := Color(0.13, 0.13, 0.24, 0.94)
+const NIGHT := Color("34365c")          ## nocny papier
 const GREEN := Color(0.42, 0.86, 0.46)
 const YELLOW := Color(1.0, 0.80, 0.26)
 const RED := Color(1.0, 0.34, 0.27)
@@ -99,12 +99,7 @@ func _draw() -> void:
 		return
 	var mood: Array = _mood(h)
 	var c: Color = mood[2]
-	var box := StyleBoxFlat.new()
-	box.bg_color = NIGHT
-	box.set_corner_radius_all(18)
-	box.set_border_width_all(4)
-	box.border_color = UITheme.INK.lerp(c, 0.35 + 0.35 * sin(_t * 9.0) if c == RED else 0.0)
-	draw_style_box(box, Rect2(0, 0, W, H))
+	draw_style_box(RenderBox.make("karta", NIGHT.lerp(c, 0.10 + 0.10 * sin(_t * 9.0) if c == RED else 0.0)), Rect2(0, 0, W, H))
 	# twarz: śpi / patrzy / krzyczy
 	var at := Vector2(46, 46)
 	draw_circle(at, 30.0, UITheme.INK)
@@ -131,8 +126,7 @@ func _draw() -> void:
 	_text(String(mood[1]), Vector2(92, 30), _fit(String(mood[1]), 21, 424.0), CREAM)
 	# pasek czujności z progami
 	var bar := Rect2(92, 40, 424, 18)
-	draw_rect(bar.grow(3.0), UITheme.INK)
-	draw_rect(bar, Color(0.27, 0.27, 0.42))
+	draw_style_box(RenderBox.make("rowek", Color("8a8cc0")), bar.grow(4.0))
 	var fill: Color = GREEN if _level < HomeOwner.STIR_AT else (YELLOW if _level < HomeOwner.WAKE_AT else RED)
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(_level, 0.0, 1.0), bar.size.y)), fill)
 	if h.noise_flash > 0.0:
@@ -175,13 +169,8 @@ func _draw() -> void:
 func _pill(text: String, back: Color, color: Color) -> void:
 	var w: float = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	var r := Rect2(W * 0.5 - w * 0.5 - 24, H + 8 + _pills * (PILL + 8.0), w + 48, PILL)
-	var box := StyleBoxFlat.new()
-	box.bg_color = back
-	box.set_corner_radius_all(18)
-	box.set_border_width_all(4)
-	box.border_color = UITheme.INK
-	draw_style_box(box, r)
-	_text(text, r.position + Vector2(24, 28), 22, color)
+	draw_style_box(RenderBox.make("etykieta", back), r)
+	_text(text, r.position + Vector2(24, 26), 22, color)
 	_pills += 1
 
 
@@ -208,8 +197,9 @@ func _draw_dawn(h: HeistSession) -> void:
 	_text(text, Vector2(599 - _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x * 0.5, 80), 24, c if h.night > 0.0 else Color(c, 0.6))
 
 
-func _text(s: String, at: Vector2, px: int, color: Color, outline: int = 6, width: float = -1.0) -> void:
-	draw_string_outline(_font, at, s, HORIZONTAL_ALIGNMENT_LEFT, width, px, outline, Color(UITheme.INK, color.a))
+func _text(s: String, at: Vector2, px: int, color: Color, outline: int = 0, width: float = -1.0) -> void:
+	if outline > 0:
+		draw_string_outline(_font, at, s, HORIZONTAL_ALIGNMENT_LEFT, width, px, outline, Color(UITheme.INK, color.a))
 	draw_string(_font, at, s, HORIZONTAL_ALIGNMENT_LEFT, width, px, color)
 
 

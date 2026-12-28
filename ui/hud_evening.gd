@@ -37,7 +37,7 @@ func _ready() -> void:
 
 	_hold = _paper(root)
 	var box: VBoxContainer = _column(_hold, 8)
-	var who: PanelContainer = HudCasino.sticker(box, 40, RED)
+	var who: PanelContainer = RenderBox.tag(box, 40, RED)
 	who.visible = true
 	_hold_who = who.get_child(0)
 	_hold_who.add_theme_color_override("font_color", Color("fff6ea"))
@@ -60,15 +60,15 @@ func _ready() -> void:
 
 	_note = _paper(root)
 	box = _column(_note, 6)
-	_note_big = HudCasino.sticker(box, 32, CasinoHud.GOLD)
+	_note_big = RenderBox.tag(box, 32, CasinoHud.GOLD)
 	_note_big.visible = true
 	_note_big.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_note_small = HudCasino._label(box, 22)
+	_note_small = RenderBox.words(box, 22)
 
 	_card = BossNote.new("Złota Kanapa", "zetony")
 	_card.width = 500.0
 	root.add_child(_card)
-	_late = HudCasino.sticker(root, 25, RED)
+	_late = RenderBox.tag(root, 25, RED)
 	(_late.get_child(0) as Label).add_theme_color_override("font_color", Color("fff6ea"))
 	_fill_dares()
 

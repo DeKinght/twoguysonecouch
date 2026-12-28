@@ -63,15 +63,9 @@ func box(kind: String, r: Rect2, tint: Color = PAPER, press: float = 0.0) -> voi
 	draw_style_box(RenderBox.make(kind, tint, 0.0, 0.0, press), r)
 
 
-## Napis na metce, ze środkiem w `at`. Białe i szare kolory robią się papierowe.
+## Napis na metce, ze środkiem w `at` (RenderBox.sticker).
 func sticker(text: String, at: Vector2, px: int, color: Color, turn: float = 0.0, k: float = 1.0, alpha: float = 1.0) -> void:
-	var tint: Color = PAPER if color.s < 0.12 else color.lerp(PAPER, 0.22)
-	var w: float = font_of(800).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + px * 0.95
-	var h: float = px * 1.36
-	draw_set_transform(at, deg_to_rad(turn), Vector2.ONE * k)
-	box("etykieta", Rect2(-w * 0.5, -h * 0.5, w, h), Color(tint, alpha))
-	write(text, Vector2(0, -2), px, Color(UITheme.MENU_INK, alpha), 0)
-	draw_set_transform(Vector2.ZERO)
+	RenderBox.sticker(self, text, at, px, color, turn, k, alpha)
 
 
 ## Klawisz pod żetonem albo przyciskiem.
