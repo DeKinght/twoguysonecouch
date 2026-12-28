@@ -174,10 +174,10 @@ def run(g, x0, x1, za, zb, ya, yb, n, inner, tread="@lastryko", rail=True, close
     g.ramps.append(("Schody", c - up * .1, (x1 - x0, .2, ln), a, 0.0))
     g.boxes.append(("SchodyGora", x0, x1, yb - .2, yb, *sorted((zb - d * .5, zb + s * .02))))
     if closed:
-        for i in range(6):
-            h = k * (dz * i / 6) - .22
-            if h > .1:
-                g.boxes.append(("PodSchodami", x0, x1, ya, ya + h, *sorted((za + dz * i / 6, za + dz * (i + 1) / 6))))
+        for i in range(12):      # sięgają w głąb pochylni, bez szpar w ściance (jak walkin.stairs)
+            h = k * (dz * i / 12) + r / 2 - .04
+            if h > .04:
+                g.boxes.append(("PodSchodami", x0, x1, ya, ya + h, *sorted((za + dz * i / 12, za + dz * (i + 1) / 12))))
     if rail:
         x = xi - side * .06
         hand = lambda z: ya + r + k * (z - za) + .90
@@ -833,7 +833,7 @@ def startup_props(g, y, c, X0, X1, Z0, Z1, xa, xb, xw, zb, h):
     with rek(g, "startup_inwestor") as q:
         ST_.standee(q, at(q, fi))
     S(fi, 0, .015, 1.62, 3, 0, .0); g.poly([fi.P(a, b, -.004) for a, b in ((.81, .015), (-.81, .015), (-.81, 1.635), (.81, 1.635))], "@" + A, -fi.n, uv2=[(1, .25), (.75, .25), (.75, 0), (1, 0)]); g.decal_on(fi, 0, -.015, .34, .34, 13, 0, .012, A)
-    g.toy("inwestor", *fi.P(0, .85, 0), 20, (.70, 1.5, .14))
+    g.toy("inwestor", *fi.P(0, .85, 0), 20, (.70, 1.5, .14)); g.boxes.append(("Inwestor", -2.34, -1.78, y, y + 1.60, Z0 + .45, Z0 + .59))
     # wycena wisi nad biurkami
     for s_ in (-1, 1):
         fv = Facade(g, V(5.25, y + 2.10, .10), V(0, 0, s_), 1, 0, 3, "@bl_biala"); S(fv, 0, 0, 1.15, 11, 0, .016)
@@ -1460,7 +1460,7 @@ def club_inside(g, x0, x1, z0, z1, y, c):
     g.lamps.append(("LampaParkiet", -.8, c - .8, .4, 1.9, 7.5, (.72, .46, 1))); g.lamps.append(("LampaScena", .1, 2.6, 3.0, 1.4, 4.6, (1, .36, .66)))
     g.lamps.append(("LampaBar", 7.6, y + 2.3, -1.0, 1.5, 4.4, (1, .66, .36))); g.lamps.append(("LampaBilard", 3.0, y + 2.3, .75, 1.3, 3.4, (1, .82, .55))); g.lamps.append(("LampaLoza", -4.0, y + 2.4, 3.0, 1.2, 4.2, (.85, .35, 1)))
     F.sweep(g, [V(3.0, c, .75), V(3.0, y + 2.42, .75)], .008, BL, 8)
-    F.lathe(g, (3.0, y + 2.18, .75), (0, 1, 0), [(.30, 0), (.27, .07), (.12, .20), (.04, .26), (0, .265)], "@tk_zielen", 26); F.lathe(g, (3.0, y + 2.19, .75), (0, 1, 0), [(.285, 0), (.10, .15), (0, .16)], "@klosz", 26)
+    F.lathe(g, (3.0, y + 2.18, .75), (0, 1, 0), [(.30, 0), (.27, .07), (.12, .20), (.04, .26), (0, .265)], "@tk_zielen", 26); F.lathe(g, (3.0, y + 2.19, .75), (0, 1, 0), [(0, .16), (.10, .15), (.285, 0)], "@klosz", 26)
     g.light("LampaHol", -6.9, c, -.95, 1.7, 5.2, (1, .62, .70), style="klosz"); g.light("LampaToaleta", -7.0, c, 2.2, 1.1, 4.4, (.86, .95, 1), style="rura"); g.light("LampaZaplecze", 6.8, c, 2.7, 1.2, 4.6, (.95, .98, 1), style="rura")
     for a in (("x", xa - h, -1, .10, y), ("z", za + h, 1, -7.05, y), ("x", xb + h, 1, 3.75, y)):
         g.switch(*a)

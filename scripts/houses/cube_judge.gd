@@ -125,6 +125,7 @@ func _process(delta: float) -> void:
 			combo = 0
 			_refresh()
 	_bar.scale.x = maxf(_left / CHAIN, 0.001)
+	_bar.visible = _left > 0.0
 	var k: float = smoothstep(0.0, 0.35, SHOW - _up) * smoothstep(0.0, 0.4, _up) if _up > 0.0 else 0.0
 	_stick.position = paddle_at + Vector3(0, 0.42 * k, 0.05 * k)
 	_stick.rotation = Vector3(-0.9 * (1.0 - k), 0.0, 0.10 * sin(_up * 7.0) * k)

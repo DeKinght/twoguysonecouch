@@ -616,11 +616,17 @@ func _rpc_flicker(index: int) -> void:
 	var on_material: Material = fixture.material_override if fixture != null else null
 	if fixture != null:
 		fixture.material_override = _off_material
-	get_tree().create_timer(FLICKER_OFF).timeout.connect(func() -> void:
-		if is_instance_valid(light):
-			light.visible = true
-		if is_instance_valid(fixture):
-			fixture.material_override = on_material)
+	get_tree().create_timer(FLICKER_OFF).timeout.connect(_lamp_back.bind(index, on_material))
+
+
+## Osobna metoda, nie lambda: po wyjściu z gry w trakcie mrugnięcia po prostu nie zostanie wywołana.
+func _lamp_back(index: int, on_material: Material) -> void:
+	if index >= _lamps.size():
+		return
+	(_lamps[index][0] as Light3D).visible = true
+	var fixture := _lamps[index][1] as MeshInstance3D
+	if fixture != null:
+		fixture.material_override = on_material
 
 
 # --- Gra -----------------------------------------------------------------------------------
@@ -786,11 +792,17 @@ var _old_world: Node3D = null
 func _retire_world(w: Node3D) -> void:
 	_drop_old_world()
 	_old_world = w
+	Net.world_builders.clear()  # następne miasto może mieć to samo ziarno
 	w.visible = false
-	w.process_mode = Node.PROCESS_MODE_DISABLED  # fizyka zdjęta (disable_mode REMOVE), nic nie wysyła
-	get_tree().create_timer(WORLD_LINGER).timeout.connect(func() -> void:
-		if _old_world == w:
-			_drop_old_world())
+	w.process_mode = Node.PROCESS_MODE_DISABLED  # fizyka zdjęta (disable_mode REMOVE)
+	(w as WorldGenerator).go_silent()
+	get_tree().create_timer(WORLD_LINGER).timeout.connect(_drop_if.bind(w.get_instance_id()))
+
+
+## Numer, nie sam węzeł: miasto mogło już zniknąć, gdy powstało następne.
+func _drop_if(id: int) -> void:
+	if is_instance_valid(_old_world) and _old_world.get_instance_id() == id:
+		_drop_old_world()
 
 
 func _drop_old_world() -> void:

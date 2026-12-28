@@ -69,6 +69,18 @@ func _solo() -> void:
 	var van: Van = calls._van()
 	var items: Array[Grabbable] = calls._waiting()
 
+	# Ekipa gdziekolwiek w mieście: skoro telefon dzwoni, to jest też dokąd iść.
+	var rare: int = 0
+	var lost: int = 0
+	for x in range(-700, 701, 20):
+		for z in range(-700, 701, 20):
+			var p := Vector3(x, 0, z)
+			if calls._spot_near(p, 30.0, 110.0) == Vector3.INF:
+				continue
+			rare += int(calls._spot_near(p, 12.0, 60.0) == Vector3.INF)
+			lost += int(calls._spot_near(p, 12.0, 60.0, true) == Vector3.INF or calls._spot_near(p, 45.0, 130.0, true) == Vector3.INF)
+	_check("cel jest zawsze (z ubocza bliskiego nie ma w %d miejscach)" % rare, lost == 0)
+
 	_ring("taniec")
 	await _sec(JobCalls.RING_TIME + 0.5)
 	_check("nieodebrany nic nie kosztuje", _last() == ["missed", 0] and calls.fines == 0 and calls.state == JobCalls.State.IDLE)

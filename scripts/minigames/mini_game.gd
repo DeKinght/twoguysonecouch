@@ -162,10 +162,11 @@ func leave() -> void:
 	if me < 0:
 		return
 	var id: int = multiplayer.get_unique_id()
+	var seat: int = me
 	_asked = Time.get_ticks_msec() / 1000.0   # to samo E nie może od razu zacząć od nowa
 	_empty(me)
 	if multiplayer.is_server():
-		_server_leave(id)
+		_server_leave(id, seat)
 	else:
 		_rpc_ask_leave.rpc_id(1)
 
@@ -196,16 +197,18 @@ func _server_join(peer: int, seat: int) -> void:
 	server_joined(seat)
 
 
-func _server_leave(peer: int) -> void:
+## seat: miejsce, które host już u siebie zwolnił (-1 = szukaj po graczu).
+func _server_leave(peer: int, seat: int = -1) -> void:
 	var now: Array[int] = seats.duplicate()
-	var seat: int = now.find(peer)
+	if seat < 0:
+		seat = now.find(peer)
 	if seat >= 0:
 		now[seat] = 0
 	tell(&"_rpc_seats", [now])
 	server_left(seat)
 
 
-## Host, po tym jak wszyscy dostali nową listę miejsc (seat = -1: sam już go zwolnił u siebie).
+## Host, po tym jak wszyscy dostali nową listę miejsc (seat = -1: ten gracz tu nie siedział).
 func server_joined(_seat: int) -> void:
 	pass
 

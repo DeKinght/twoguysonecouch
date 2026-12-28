@@ -117,6 +117,8 @@ func _pick_news() -> int:
 	var now: Dictionary = {"crash": int(drive.record["crashes"]), "shortcut": int(drive.record["shortcuts"]), "near": int(drive.record["near"]) / 4, "rival": int(drive.record.get("rivals", 0))}
 	var out: int = -1
 	for k: String in ["rival", "shortcut", "crash", "near"]:
+		if now[k] < int(_seen.get(k, 0)):   # nowe zlecenie liczy od zera
+			_seen[k] = 0
 		if now[k] > int(_seen.get(k, 0)) and out < 0:
 			out = NEWS.keys().find(k) * 10 + randi() % (NEWS[k] as Array).size()
 			_seen[k] = now[k]

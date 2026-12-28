@@ -587,5 +587,5 @@ func _cloud(color: Color, amount: int, at: Vector3, dir: Vector3, life: float, f
 		c.angle_max = 0.0
 		c.angular_velocity_max = 0.0
 		mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-		get_tree().create_timer(life * cycles).timeout.connect(func() -> void: c.emitting = false)
+		get_tree().create_timer(life * cycles).timeout.connect(c.set.bind("emitting", false))
 	get_tree().create_timer(life * (cycles + 1.0) + 0.5).timeout.connect(c.queue_free)

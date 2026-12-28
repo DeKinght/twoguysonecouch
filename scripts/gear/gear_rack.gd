@@ -475,7 +475,7 @@ class Slot extends StaticBody3D:
 		if why != "":
 			return why
 		var info: Dictionary = GearCatalog.info(id)
-		var text: String = "duże, [%s] %s" % [Settings.event_text("interact"), info["e"]] if GearCatalog.is_big(id) else String(info["use"])
+		var text: String = "duże, [%s] %s" % [Settings.event_text("interact"), info["e"]] if GearCatalog.is_big(id) else GearCatalog.use_text(id)
 		var uses: int = int(info.get("uses", 0))
 		return text + ("   (%d użyć)" % uses if uses > 1 else ("   (jednorazowe)" if uses == 1 else ""))
 

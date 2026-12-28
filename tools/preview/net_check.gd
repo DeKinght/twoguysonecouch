@@ -182,6 +182,9 @@ func _run() -> void:
 		# Do kieszeni i na podłogę: gość chowa, przewraca się, a rzecz wypada u obu.
 		var tracker := LootTracker.of(get_tree())
 		var guest_id: int = id if not host else mate
+		var owner_ := (get_tree().get_first_node_in_group("job") as JobSession).client()
+		if host and owner_ != null:
+			owner_.set_physics_process(false)      # klient ma nie przyłapać - tu chodzi o samą kieszeń
 		if not host:
 			small.request_end_hold()
 			await _sec(0.6)
@@ -191,6 +194,8 @@ func _run() -> void:
 		await _until(func() -> bool: return tracker.count_of(guest_id) == 1, 10.0)
 		await _sec(0.3)
 		_check("w kieszeni gościa u obu", small.pocket_of == guest_id and not small.visible)
+		if host and owner_ != null:
+			owner_.set_physics_process(true)
 		if not host:
 			await _sec(0.8)
 			me.request_knockdown(Vector3(0, 1, 0), 1.5)

@@ -105,15 +105,12 @@ func _process(delta: float) -> void:
 		return
 	for i in 2:
 		if run[i] >= 1.0:
-			if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-				_rpc_win(i, randi() & 0xFFFF)
-			else:
-				_rpc_win.rpc(i, randi() & 0xFFFF)
+			WorldGenerator.tell_crew(self, &"_rpc_win", [i, randi() & 0xFFFF])
 			return
 	_send -= delta
-	if _send <= 0.0 and not multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+	if _send <= 0.0:
 		_send = 1.0
-		_rpc_at.rpc(run[0], run[1])
+		WorldGenerator.tell_crew(self, &"_rpc_at", [run[0], run[1]], false)
 
 
 func _tell(line: String) -> void:

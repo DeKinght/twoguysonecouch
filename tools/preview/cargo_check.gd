@@ -1,7 +1,7 @@
 extends Node3D
 ## Czy ładunek przeżywa jazdę: pełna paka, rozpędzanie, zakręty, krawężniki, poślizg, hamowanie i cofanie. Rzeczy mają
 ## zostać w środku prawie całe, auto ma się rozpędzić, a uderzenie w mur ma szkodzić. Uruchomienie:
-##   godot --headless --path . --fixed-fps 60 res://tools/preview/cargo_check.tscn [-- jazda|klapa|zamek0|zamek1|zamek2]
+##   godot --headless --path . --fixed-fps 60 res://tools/preview/cargo_check.tscn [-- jazda|klapa|klej|zamek0|zamek1|zamek2]
 
 const LOADS: Array = [
 	["m_automat", "m_jednorozec", "pudlo", "m_drukarka", "m_wazon"],
@@ -21,9 +21,11 @@ func _ready() -> void:
 	for i in 60:
 		_block(Vector3(0, 0.03, 60 + i * 41.0), Vector3(600, 0.12, 1.2))
 	var part: String = "" if OS.get_cmdline_user_args().is_empty() else OS.get_cmdline_user_args()[0]   # żeby puścić części naraz
-	if part == "klapa" or part.begins_with("zamek"):
+	if part == "klapa" or part == "klej" or part.begins_with("zamek"):
 		if part == "klapa":
 			await _doors()
+		elif part == "klej":
+			await _glued()
 		else:
 			await _latch(int(part.substr(5)))
 		print("WYNIK: ", "OK" if bad == 0 else "%d ŹLE" % bad)
@@ -87,6 +89,19 @@ func _doors() -> void:
 			await _drive(4, 1, 0)
 			_check("   po wszystkim stoi na kołach i jedzie %d km/h" % roundi(top), van.global_basis.y.y > 0.9 and top > 25.0)
 		_clear()
+
+
+## Rzecz sklejona na pace schnie 20 s. Bus rusza od razu: rzecz ma jechać z nim, a nie zostać w powietrzu nad drogą.
+func _glued() -> void:
+	await _load(["telewizor_stary", "m_kanapa"], 3)
+	for g: Grabbable in items:
+		GearState.of(g, true).glue()
+	await _drive(5, 1, 0)
+	for g: Grabbable in items:
+		_check("sklejona %s jedzie w pace (%.1f m od busa), nadal schnie: %s" % [g.item_name, g.global_position.distance_to(van.global_position), g.gear.drying()],
+				van.is_in_cargo(g.global_position) and g.gear.drying())
+	_check("auto jedzie %d km/h" % roundi(top), top > 40.0)
+	_clear()
 
 
 ## Zamek klapy: 0 sznurek (dzwon > 40 km/h i sam w trasie), 1 siłowniki (tylko dzwon > 40 km/h), 2 hydraulika (nigdy).

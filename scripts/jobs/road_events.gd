@@ -16,6 +16,7 @@ const LOST: float = 62.0                 ## tak daleko rywal zostaje w tyle i si
 const HITS: int = 3
 const STEAL_TIME: float = 2.5
 const TRAIL_STEP: float = 2.0
+const SIGN_H: float = 0.67               ## szyld firmy na dachu rywala (razem ze szparą pod nim)
 
 var active: String = ""
 var car: TrafficCar = null               ## auto z materacami albo rywal
@@ -53,6 +54,11 @@ func _physics_process(delta: float) -> void:
 	if not multiplayer.is_server():
 		return
 	_junk_step(delta)
+	if is_instance_valid(loot) and is_instance_valid(car):   # leży na szyldzie i jedzie równo z autem
+		if loot._destroyed or loot.holder_count > 0 or loot.carrier != null:
+			_drop_loot()
+		else:
+			loot.global_transform = car.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, _roof + SIGN_H + loot.size.y * 0.5, -0.4))
 	var drive := (get_parent() as JobSession).drive()
 	var van: Van = drive.driven_van() if drive != null else null
 	if active != "":
@@ -206,8 +212,6 @@ func _hunt(c: TrafficCar, dt: float) -> void:
 	if _t > CHASE_TIME:
 		_give_up(false)
 		return
-	if is_instance_valid(loot):
-		loot.global_transform = c.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, _roof + loot.size.y * 0.5, -0.4))
 	var vs: float = van.linear_velocity.length()
 	var at: Vector3 = van.global_transform.affine_inverse() * c.global_position
 	if far > 13.0 or (at.z < -5.0 and vs < 3.0):
@@ -287,10 +291,7 @@ func _traffic() -> TrafficManager:
 # --- U wszystkich ----------------------------------------------------------------------------------------
 
 func _send(method: StringName, args: Array) -> void:
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		callv(method, args)
-	else:
-		callv(&"rpc", [method] + args)
+	WorldGenerator.tell_crew(self, method, args)      # tylko do tych, którzy mają już to miasto
 
 
 @rpc("authority", "call_local", "reliable")
@@ -349,9 +350,8 @@ func _rpc_drop(node: String, id: int, from: Vector3, yaw: float, vel: Vector3) -
 		it.linear_velocity = vel
 		it.angular_velocity = Vector3(1.5, 2.0, 1.0)
 		_junk.append([it, 0.0, 99.0, false])
-		for peer: int in Net.ready_peers:
-			if peer != 1:
-				it.net_sync.set_visibility_for(peer, true)
+		for peer: int in WorldGenerator.of(self).crew():
+			it.net_sync.set_visibility_for(peer, true)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -372,7 +372,7 @@ func _rpc_sign(id: int, firm_id: String) -> void:
 	var box: AABB = GearFx.mesh_bounds(c)
 	var board := MeshInstance3D.new()   # szyld na dachu w kolorze firmy
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.14, 0.62, 2.7)
+	mesh.size = Vector3(0.14, SIGN_H - 0.05, 2.7)
 	board.mesh = mesh
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = firm["color"]

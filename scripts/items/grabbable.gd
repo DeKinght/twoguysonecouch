@@ -97,13 +97,16 @@ const SETTLE_GRACE: float = 1.2
 ## Ile sekund bez aktualizacji od klienta, zanim host uzna chwyt za zerwany.
 const HOLD_TIMEOUT: float = 0.6
 const NET_SMOOTHING: float = 18.0
-const MAX_PUSH_IMPULSE: float = 5.0
+const MAX_PUSH_IMPULSE: float = 15.0
+const NUDGE_SPEED: float = 3.0           ## szybciej rzecz nie ucieka spod nóg [m/s]
+const UNDERFOOT_SPEED: float = 0.8
 const HIT_COOLDOWN: float = 0.25
 ## Przez ile sekund po puszczeniu przedmiotu szkody nadal liczą się trzymającemu.
 const BLAME_WINDOW: float = 3.0
 
 ## Replikowane z hosta do klientów:
 var net_position: Vector3
+var _heard: bool = false       ## klient: host już powiedział, gdzie rzecz stoi
 ## Auto, w którego pace jedzie rzecz (skrót ścieżki, 0 = żadne): wtedy net_position / net_rotation są względem auta.
 ## Dzięki temu u klienta jedzie razem z nim, nawet gdy pakiet się zgubi albo spóźni.
 var net_ride: int = 0
@@ -129,12 +132,26 @@ var gear: GearState = null
 ## konkurencji (RivalVan.Slot): pozycję co klatkę daje carry_transform() - u każdego gracza z jego własnej
 ## kopii niosącego. Na hoście ciało jest wtedy zamrożone (kinematyczne).
 var carrier: Node3D = null
+var _carried: bool = false            ## ktoś ją niesie (także gdy niosący właśnie zniknął)
 var _carry_from: Transform3D
 ## Niesie go duch (Haunting): zamrożony i bez zderzeń, ale gracz może go złapać i odebrać.
 var haunted: bool = false
 var _carry_k: float = 1.0
 
 var _base_angular_damp: float
+const CALM_TIME: float = 2.0     ## tyle rzecz stoi w miejscu, zanim zaśnie [s]
+const CALM_MOVE: float = 0.03
+const PLATE: float = 0.2             ## najcieńszy wymiar względem średniego - poniżej to płyta
+const PLATE_INERTIA: float = 2.5         ## przy 1.8 już nie drży, ale bywa wbita
+const STEP_MAX: float = 1.0          ## dalej w jednej klatce rzecz sama nie zaleci - to teleport
+const CALM_TURN: float = 0.15
+const FALL_Y: float = -15.0          ## niżej nic nie ma: rzecz wpadła pod ziemię
+var _calm_t: float = 0.0
+var _calm_at := Vector3.INF          ## na początku nieznane: świeżo postawiona rzecz nie leci od środka mapy
+const THIN: float = 0.2              ## cieńsza rzecz daje się przecisnąć przez mur [m]
+var _side_at := Vector3.INF          ## ostatnie miejsce trzymanej rzeczy po naszej stronie muru
+var _safe_at: Transform3D            ## gdzie ostatnio leżała spokojnie, była w rękach albo na pace
+var _calm_turn := Quaternion.IDENTITY
 var _max_value: float
 var _shown_value: float = -1.0
 var _material: StandardMaterial3D
@@ -155,6 +172,7 @@ var _carry_layers: Vector2i = Vector2i(-1, -1)  ## warstwa/maska sprzed niesieni
 var _last_release_time: float = -10.0
 ## Drobiazg w szufladzie (Storage): jedzie z nią, a bierze się go dopiero z otwartej.
 var stowed: Storage = null
+var _put_away: bool = false           ## leży w szufladzie (także gdy mebel właśnie zniknął)
 ## Czyjaś kieszeń (peer), w której siedzi łup; 0 = nie w kieszeni. Ustawia LootTracker u wszystkich.
 var pocket_of: int = 0
 ## Tej rzeczy szuka paser.
@@ -213,6 +231,7 @@ func _ready() -> void:
 			_build_placeholder()
 	if spawn_from_bottom:
 		position.y += size.y * 0.5
+	_steady_plate()
 
 	net_position = global_position
 	net_rotation = global_basis.get_rotation_quaternion()
@@ -220,6 +239,7 @@ func _ready() -> void:
 
 	if multiplayer.is_server():
 		Net.peer_left.connect(server_end_hold)
+		sleeping_state_changed.connect(func() -> void: if sleeping and global_position.y > FALL_Y: _safe_at = global_transform)
 		if start_frozen:
 			freeze = true  # wisi/stoi przyczepiony, aż ktoś go złapie
 	else:
@@ -236,15 +256,17 @@ func _physics_process(delta: float) -> void:
 			global_position = thief.global_position + Vector3.UP
 		net_position = global_position
 		return
-	if stowed != null:
+	# Flagi zamiast `!= null`: usunięty obiekt porównuje się już jak null, a rzecz zostałaby niewidzialna albo zawieszona w powietrzu.
+	if _put_away:
 		if is_instance_valid(stowed) and (multiplayer.is_server() or not touched):
 			_follow_drawer()
 			return
 		_leave_drawer()
-	if carrier != null:
+	if _carried:
 		if is_instance_valid(carrier):
 			_follow_carrier(delta)
 			return
+		_carried = false
 		carrier = null
 		_end_carry()
 	if multiplayer.is_server():
@@ -267,6 +289,7 @@ func _physics_process(delta: float) -> void:
 			_track_throw(delta)
 		if not sleeping:
 			_watch_people()
+			_settle(delta)
 		var at: Transform3D = global_transform
 		net_ride = 0
 		if is_instance_valid(_cargo_van):
@@ -293,6 +316,91 @@ func _physics_process(delta: float) -> void:
 			_pulse_highlight()
 
 
+## Leży i już się nigdzie nie wybiera: usypiamy ją sami. Lampa, hoker czy krzesło po przewróceniu opierały się na wąskim
+## obwodzie i silnik nigdy nie uznawał ich za spokojne - drżały i pełzły w kółko do końca zlecenia.
+func _settle(delta: float) -> void:
+	if global_position.y < FALL_Y or not global_position.is_finite():
+		_back_from_below()
+		return
+	if holder_count > 0 or _in_cargo or _safe_at == Transform3D.IDENTITY:
+		_safe_at = global_transform
+	_calm_t += delta
+	var q: Quaternion = global_basis.get_rotation_quaternion()
+	if holder_count == 0 and not _in_cargo and not freeze:
+		_stay_this_side()
+	elif holder_count > 0 and not _in_cargo and minf(size.x, minf(size.y, size.z)) < THIN:
+		_hold_this_side()
+	if holder_count > 0 or _in_cargo or freeze or global_position.distance_squared_to(_calm_at) > CALM_MOVE * CALM_MOVE or q.angle_to(_calm_turn) > CALM_TURN:
+		_calm_t = 0.0
+		_calm_at = global_position
+		_calm_turn = q
+	elif _calm_t > CALM_TIME:
+		_calm_t = 0.0
+		_safe_at = global_transform     # uśpienie z kodu nie wysyła sygnału
+		sleeping = true
+
+
+## Wciśnięta pod ziemię (np. przygnieciona autem) spadałaby bez końca i zlecenia nie dałoby się skończyć.
+func _back_from_below() -> void:
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	_prev_velocity = Vector3.ZERO        # nagłe zatrzymanie i spadek z wysokości rąk to nie uderzenie
+	_no_hit_until = Time.get_ticks_msec() / 1000.0 + 2.0
+	global_transform = _safe_at.translated(Vector3.UP * 0.05)
+	_calm_at = global_position
+	_calm_t = 0.0
+
+
+## Mur, podłoga albo zamknięte drzwi (warstwę świata mają tylko nieruchome). Winda i inne ruchome bryły - nie.
+static func _is_wall(body: Object) -> bool:
+	return body is StaticBody3D and (not body is AnimatableBody3D or (body as Node).get_parent() is Door)
+
+
+## Cienka rzecz w rękach, wciśnięta między gracza a mur, przesuwała się po trochu na drugą stronę. Pamiętamy ostatnie
+## miejsce po naszej stronie i tam wraca.
+func _hold_this_side() -> void:
+	var way: float = global_position.distance_to(_side_at)
+	if way < 0.01:
+		return
+	if way < STEP_MAX:
+		var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(_side_at, global_position, 1))
+		if not hit.is_empty() and _is_wall(hit["collider"]):
+			global_position = _side_at
+			var into: float = linear_velocity.dot(hit["normal"])
+			if into < 0.0:
+				linear_velocity -= (hit["normal"] as Vector3) * into
+			return
+	_side_at = global_position
+
+
+## Cienka płyta (obraz, tablica) leżąca na podłodze wpadała w rezonans: co klatkę przechylała się na inny róg i siedziała
+## 4 cm w podłodze. Trochę większy opór przed obracaniem to uspokaja.
+func _steady_plate() -> void:
+	var d: Array = [size.x, size.y, size.z]
+	d.sort()
+	if d[0] < d[1] * PLATE:
+		inertia = Vector3(size.y * size.y + size.z * size.z, size.x * size.x + size.z * size.z, size.x * size.x + size.y * size.y) * mass / 12.0 * PLATE_INERTIA
+
+
+## Rzucone zdjęcie, laptop czy taca, trafiając w mur prawie na płasko, potrafiły się obrócić i wyjść po drugiej stronie
+## (continuous_cd pilnuje tylko lotu na wprost). Środek rzeczy, który w tej klatce przeszedł przez ścianę lub podłogę, wraca.
+func _stay_this_side() -> void:
+	var moved: float = global_position.distance_to(_calm_at)
+	if moved < 0.002 or moved > STEP_MAX:       # stoi albo przestawiona przez grę
+		return
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(_calm_at, global_position, 1))
+	if hit.is_empty() or not _is_wall(hit["collider"]):
+		return
+	var n: Vector3 = hit["normal"]
+	var b: Basis = global_basis.orthonormalized()
+	var half: float = 0.5 * (absf(b.x.dot(n)) * size.x + absf(b.y.dot(n)) * size.y + absf(b.z.dot(n)) * size.z)
+	global_position = (hit["position"] as Vector3) + n * minf(half, 0.3)
+	var into: float = linear_velocity.dot(n)
+	if into < 0.0:
+		linear_velocity -= n * into * 1.2
+	angular_velocity *= 0.5
+
+
 ## Bus o podanym kluczu (_ride_key) albo null.
 func _van_of(ride: int) -> Van:
 	if ride != 0:
@@ -308,6 +416,8 @@ static func _ride_key(van: Node) -> int:
 
 ## Klient: dogania pozycję z hosta - w świecie albo w układzie auta, w którym rzecz jedzie.
 func _client_follow(t: float) -> void:
+	if not _heard:
+		return   # bez pierwszego pakietu net_position to jeszcze środek działki, a nie miejsce mebla
 	var base := Transform3D.IDENTITY
 	if net_ride != 0:
 		if not is_instance_valid(_cargo_van) or _ride_key(_cargo_van) != net_ride:
@@ -334,6 +444,7 @@ func _client_follow(t: float) -> void:
 func stow(storage: Storage, part: int, yaw: float, shift := Vector3.ZERO) -> void:
 	_stow_shift = shift
 	stowed = storage
+	_put_away = true
 	stow_part = part
 	_stow_yaw = yaw
 	add_to_group("stowed")
@@ -425,6 +536,7 @@ func set_pocket(peer: int) -> void:
 
 func _leave_drawer() -> void:
 	stowed = null
+	_put_away = false
 	remove_from_group("stowed")
 	visible = true
 	collision_layer = 4
@@ -438,6 +550,7 @@ func set_carrier(ped: Node3D) -> void:
 	if carrier != null and is_instance_valid(carrier):
 		carrier.end_carry()
 	carrier = ped
+	_carried = ped != null
 	if ped != null:
 		ped.begin_carry(size, mass)
 		_carry_from = global_transform
@@ -576,8 +689,7 @@ func request_throw(dir: Vector3, power: float) -> void:
 
 func request_push(impulse: Vector3) -> void:
 	if multiplayer.is_server():
-		apply_central_impulse(impulse.limit_length(MAX_PUSH_IMPULSE))
-		shoved(impulse.limit_length(MAX_PUSH_IMPULSE) / mass)
+		_server_push(impulse)
 	else:
 		rpc_push.rpc_id(1, impulse)
 
@@ -617,8 +729,26 @@ func rpc_throw(dir: Vector3, power: float) -> void:
 @rpc("any_peer", "call_remote", "unreliable")
 func rpc_push(impulse: Vector3) -> void:
 	if multiplayer.is_server():
-		apply_central_impulse(impulse.limit_length(MAX_PUSH_IMPULSE))
-		shoved(impulse.limit_length(MAX_PUSH_IMPULSE) / mass)
+		_server_push(impulse)
+
+
+## Ktoś wchodzi w rzecz (to samo pchnięcie co klatkę). Kto na niej stoi, przytrzymuje ją butem zamiast wbijać w podłogę,
+## a drobiazg nie nabiera prędkości ponad krok gracza - tablet pod nogami rozpędzał się do 20 m/s i tracił połowę wartości.
+func _server_push(impulse: Vector3) -> void:
+	var ride: Vector3 = _cargo_van.linear_velocity if is_instance_valid(_cargo_van) else Vector3.ZERO
+	var own: Vector3 = linear_velocity - ride
+	if impulse.y < -0.6 * impulse.length():
+		var slide := Vector3(own.x, 0.0, own.z)
+		var hold: Vector3 = slide.limit_length(UNDERFOOT_SPEED) - slide
+		linear_velocity += hold
+		shoved(hold)
+		return
+	impulse.y = maxf(impulse.y, 0.0)
+	impulse = impulse.limit_length(MAX_PUSH_IMPULSE)
+	var dir: Vector3 = impulse.normalized()
+	impulse = dir * minf(impulse.length(), maxf(NUDGE_SPEED - own.dot(dir), 0.0) * mass)
+	apply_central_impulse(impulse)
+	shoved(impulse / mass)
 
 
 # --- Logika hosta: chwyt ------------------------------------------------------------
@@ -874,15 +1004,29 @@ func _server_apply_holds() -> void:
 		var feel: float = (mass if rot != LOOSE else _mass_at(r)) / float(holders.size())
 		damping = minf(damping, 2.0 * LIGHT_RATE * feel)
 		var force: Vector3 = support + error * minf(grip.stiffness, LIGHT_RATE * LIGHT_RATE * feel) - point_velocity * damping
-		shoved(force.limit_length(force_max) / mass * get_physics_process_delta_time())
+		force = _ease_off(force.limit_length(force_max))
+		shoved(force / mass * get_physics_process_delta_time())
 		if rot == LOOSE:
-			apply_force(force.limit_length(force_max), r)
+			apply_force(force, r)
 			if holders.size() > 1 and player.gear.buddy != 0 and holders.has(player.gear.buddy):
 				_level()
 		else:
 			# Ustawiona rękami: ciężar bierzemy pod środek (nie zwisa z chwytu), a obrót goni cel.
-			apply_central_force(force.limit_length(force_max))
+			apply_central_force(force)
 			apply_torque(_turn_torque(rot).limit_length(grip.turn_torque * player.gear.turn_mult()))
+
+
+## Rzecz oparta o ścianę albo sufit: ręce nie wciskają jej z całej siły - cienki obraz przechodził wtedy na drugą stronę.
+func _ease_off(force: Vector3) -> Vector3:
+	for n: Vector3 in _walls:
+		var into: float = -force.dot(n)
+		if into > mass * WALL_PRESS:
+			force += n * (into - mass * WALL_PRESS)
+	return force
+
+
+const WALL_PRESS: float = 20.0            ## najmocniejszy docisk do ściany [m/s²]
+var _walls: Array[Vector3] = []           ## kierunki od ścian, których dotyka trzymana rzecz
 
 
 ## Najszybsza sprężyna rąk [rad/s]: przy 60 krokach fizyki na sekundę jeszcze spokojnie trafia w cel.
@@ -938,8 +1082,13 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		return
 	var now: float = Time.get_ticks_msec() / 1000.0
 	var solid: bool = false
+	_walls.clear()
 	for i in state.get_contact_count():
 		var other: Object = state.get_contact_collider_object(i)
+		if other is StaticBody3D and holder_count > 0:
+			var n: Vector3 = state.get_contact_local_normal(i)
+			if n.y < 0.7:
+				_walls.append(n)
 		if other is Player:
 			_try_knock_player(other as Player)
 		elif other is Pedestrian and (other as Pedestrian).persistent:
@@ -977,6 +1126,11 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 ## styków z silnika fizyki się do tego nie nadają: przychodzą klatkę później i z przypadkową wartością.
 ## Szybki lot kończy się czasem na dwie raty (continuous_cd), więc sumujemy trzy ostatnie klatki.
 func _measure_impact(state: PhysicsDirectBodyState3D, solid: bool) -> float:
+	if freeze:
+		# Prowadzi ją skrypt (kieszeń, wózek, czyjeś ręce): przeskok w miejsce to nie uderzenie. Po puszczeniu liczy od zera.
+		_state_tick = -10
+		_solid_tick = -10
+		return 0.0
 	var tick: int = Engine.get_physics_frames()
 	if tick - _state_tick > 1:
 		_prev_velocity = Vector3.ZERO    # spała albo była zamrożona
@@ -1110,6 +1264,10 @@ func _rpc_destroy(effect: bool = true) -> void:
 	if not multiplayer.is_server():
 		queue_free()
 		return
+	var tools: GearWorld = GearWorld.of(get_tree())
+	if tools != null:
+		tools.server_save_wheels(self)
+	_empty_drawers(effect)
 	# Host: od razu chowamy i wyłączamy ciało, ale usuwamy je chwilę później,
 	# żeby polecenie zniszczenia zdążyło dojść do klientów przed zniknięciem węzła.
 	holders.clear()
@@ -1122,6 +1280,18 @@ func _rpc_destroy(effect: bool = true) -> void:
 	remove_from_group("grabbables")
 	_stop_syncing.call_deferred()  # po wysłaniu RPC (niewidoczny węzeł blokuje też RPC)
 	get_tree().create_timer(0.5).timeout.connect(queue_free)
+
+
+## Host: rozbity mebel wysypuje to, co miał w szufladach; zgnieciony albo wywieziony zabiera zawartość ze sobą.
+func _empty_drawers(spill: bool) -> void:
+	for node: Node in get_tree().get_nodes_in_group("stowed"):
+		var it := node as Grabbable
+		if it == null or not is_instance_valid(it.stowed) or it.stowed.body != self:
+			continue
+		if spill:
+			it.server_unstow()
+		else:
+			it._server_destroy(false)
 
 
 func _stop_syncing() -> void:
@@ -1378,6 +1548,7 @@ func _setup_sync() -> void:
 	# Host włącza widoczność dla danego peera dopiero, gdy ten wczyta poziom.
 	# Klient MUSI mieć widoczność włączoną - od niej zależy, czy może wysyłać RPC do hosta.
 	net_sync.public_visibility = not multiplayer.is_server()
+	net_sync.synchronized.connect(func() -> void: _heard = true, CONNECT_ONE_SHOT)
 	add_child(net_sync)
 
 
@@ -1474,6 +1645,10 @@ func _round_shape(shape: CollisionShape3D) -> void:
 		shape.rotation.z = PI * 0.5
 	elif longest == size.z:
 		shape.rotation.x = PI * 0.5
+
+
+func is_indoors() -> bool:
+	return _roof != null
 
 
 ## Rzecz weszła pod dach domu `house` albo z niego wyszła: pod dachem słońce jej nie cieniuje.

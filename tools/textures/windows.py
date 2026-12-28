@@ -3,8 +3,8 @@
   python3 tools/textures/windows.py <katalog ze zdjęciami z tools/preview/window_rooms.tscn>
 
 Zapisuje do assets/models/buildings:
-  okna_pokoje.webp  4 x 6 pokoi: ściany z tym, co przy nich stoi (0-15 mieszkania, 16-23 biura),
-  okna_meble.webp   4 x 6 te same pokoje: wycięte meble (A = kształt), górna połowa = środek pokoju, dolna = przy oknie;
+  okna_pokoje.webp  4 x 4 pokoje mieszkań: ściany z tym, co przy nich stoi,
+  okna_meble.webp   4 x 6 te same pokoje (0-15) i biura (16-23): wycięte meble (A = kształt), górna połowa = środek pokoju, dolna = przy oknie;
                     każda połowa to dolne 0,7 zdjęcia (wyżej nic nie stoi),
   okna_parapet.png  4 x 4 rzeczy na parapet (0,8 x 0,8 m), A = kształt,
   okna_tkaniny.png  4 x 4 tkaniny (1 x 1 m): R = wzór, G = cień splotu (0,5 = średnia), B = drugi wzór, A = krycie.
@@ -41,7 +41,8 @@ def bleed(im):
 def rooms(src):
     base, things = [], []
     for i in range(24):
-        base.append(Image.open(src / f"pokoj_{i:02d}_0.png").convert("RGB").resize((ROOM, ROOM), Image.LANCZOS))
+        if i < 16:           # ściany i sufit biur rysuje shader
+            base.append(Image.open(src / f"pokoj_{i:02d}_0.png").convert("RGB").resize((ROOM, ROOM), Image.LANCZOS))
         t = np.zeros((ROOM, ROOM, 4), "uint8")
         for k in (1, 2):
             im = Image.open(src / f"pokoj_{i:02d}_{k}.png").convert("RGBA")
@@ -51,6 +52,10 @@ def rooms(src):
             if not np.asarray(im)[..., 3].max():
                 continue
             a = bleed(im)
+            if i >= 16:      # biura: spokojne kolory
+                c = a[..., :3].astype(float)
+                g = (c @ (.30, .59, .11))[..., None]
+                a[..., :3] = np.clip(g + (c - g) * .35, 0, 255)
             a[:3, :, 3] = a[-3:, :, 3] = a[:, :2, 3] = a[:, -2:, 3] = 0
             t[(k - 1) * ROOM // 2:k * ROOM // 2] = a
         things.append(Image.fromarray(t))

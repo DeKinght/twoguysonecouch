@@ -123,7 +123,7 @@ def hall_lamp(g, name, x, z, c, y, e=2.2, r=7.5, col=(1, .90, .74)):
     """Przemysłowy klosz na pręcie."""
     F.sweep(g, [V(x, c, z), V(x, y + .22, z)], .012, "@stal", 8)
     F.lathe(g, (x, y, z), (0, 1, 0), [(.26, 0), (.265, .012), (.17, .13), (.07, .19), (.06, .26), (0, .27)], "@emalia", 26)
-    F.lathe(g, (x, y + .012, z), (0, 1, 0), [(.245, 0), (.12, .06), (0, .065)], "@klosz", 26)
+    F.lathe(g, (x, y + .012, z), (0, 1, 0), [(0, .065), (.12, .06), (.245, 0)], "@klosz", 26)      # wnętrze klosza patrzy w dół
     F.lathe(g, (x, y - .02, z), (0, 1, 0), [(0, 0), (.055, .01), (.065, .06), (0, .08)], "@swiatlo", 16)
     g.lamps.append((name, x, y - .25, z, e, r, col))
 
@@ -193,6 +193,9 @@ def container(g, x0, x1, z0, z1, y, h, slot, cell):
         u, nn = V(-math.cos(math.radians(22)), 0, s * math.sin(math.radians(22))), V(s * -math.sin(math.radians(22)), 0, -math.cos(math.radians(22)))
         o = V(x1 + .02, y, z)
         g.hexa([[[o + u * a_ + V(0, b, 0) + nn * c for c in (-.03, .03)] for b in (.06, h - .08)] for a_ in (.02, w)], slot)
+        for i in range(3):          # skos skrzydła z trzech klocków, żeby nie dało się przez nie przejść
+            p, q = o + u * (.02 + (w - .02) * i / 3), o + u * (.02 + (w - .02) * (i + 1) / 3)
+            g.boxes.append(("KontenerDrzwi", min(p[0], q[0]), max(p[0], q[0]), y + .06, y + h - .08, min(p[2], q[2]) - .02, max(p[2], q[2]) + .02))
         for v in (.30, .62):
             for q in (-.05, .05):
                 F.sweep(g, [o + u * w * v + nn * q + V(0, .12, 0), o + u * w * v + nn * q + V(0, h - .14, 0)], .015, "@stal", 8)

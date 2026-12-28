@@ -100,10 +100,10 @@ func _rpc_wake(roll: int) -> void:
 
 
 func _process(delta: float) -> void:
+	awake = maxf(awake - delta, 0.0)         # także z daleka: host daje znać Hieronimowi za każdą pobudkę
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam == null or cam.global_position.distance_to(global_position) > FAR:
 		return
-	awake = maxf(awake - delta, 0.0)
 	_t += delta
 	var up: float = smoothstep(0.0, 0.16, AWAKE - awake) * smoothstep(0.0, 0.9, awake) if awake > 0.0 else 0.0
 	var phase: float = fposmod(_t, BREATH) / BREATH

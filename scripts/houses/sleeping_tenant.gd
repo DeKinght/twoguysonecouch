@@ -18,7 +18,7 @@ func pick(value: int) -> void:
 		child.queue_free()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([key, "kapsula"])
-	_sleeper(rng.randi() % Pedestrian.VARIANTS.size(), rng.randi() % 1000)
+	_sleeper(Pedestrian.housed(rng.randi()), rng.randi() % 1000)
 	_t = rng.randf() * TAU
 
 

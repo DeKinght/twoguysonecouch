@@ -57,11 +57,18 @@ static func attach(to: Pedestrian) -> SelfiePhone:
 	p.add_child(p._flash)
 	for side: String in ["Right", "Left"]:
 		p._arms.append(Briefcase._arm(to.skeleton, side))
-		for f: Array in p._arms[-1][3]:
-			var bone: String = to.skeleton.get_bone_name(f[0])
-			p._curl[f[0]] = THUMB if "Thumb" in bone else CURL[clampi(int(bone.right(1)) - 1, 0, 2)]
+		p._curl.merge(curls(to.skeleton, p._arms[-1]))
 	to.add_child(p)
 	return p
+
+
+## Jak mocno zgina się na telefonie każda kość palców ręki `arm` (Briefcase._arm).
+static func curls(sk: Skeleton3D, arm: Array) -> Dictionary:
+	var out: Dictionary = {}
+	for f: Array in arm[3]:
+		var bone: String = sk.get_bone_name(f[0])
+		out[f[0]] = THUMB if "Thumb" in bone else CURL[clampi(int(bone.right(1)) - 1, 0, 2)]
+	return out
 
 
 ## Stoi spokojnie i nikt nie każe jej robić nic innego.
@@ -90,14 +97,11 @@ func pose(dt: float) -> void:
 			visible = false      # schował do kieszeni
 			return
 	var c: float = smoothstep(0.0, 1.0, _call_w)
-	var sg: float = 1.0 if _side == 0 else -1.0
-	var tilt: float = lerpf(TILT, CALL_TILT, c) * sg
-	# W dłoni: ekran od wnętrza dłoni, góra od strony kciuka, plecki na palcach - i już się w niej nie rusza.
-	var lie := Transform3D(Basis(Vector3(0, sg, 0), Vector3(0, 0, -1), Vector3(-sg, 0, 0)) * Basis(Vector3.BACK, tilt), Vector3(LIE.x * sg, LIE.y, LIE.z) * ped.size)
+	var lie: Transform3D = lie_in(_side, c, ped.size)
 	for f: Array in _arms[_side][3]:
 		sk.set_bone_pose_rotation(f[0], sk.get_bone_pose_rotation(f[0]).slerp(f[1], _curl[f[0]]))
 	if c > 0.0:
-		_to_ear(lie, sg, c)
+		to_ear(sk, _arms[_side], _side, float(Pedestrian.FIGURE[ped.variant][1]), ped.size, c)
 	var k: float = smoothstep(0.0, 1.0, ped._gest_w) if ped._gest_last == "film" else 0.0
 	if k > 0.0:             # to dłoń ustawia się tak, żeby ekran patrzył w oczy
 		var eyes: Vector3 = ped.global_position + Vector3.UP * ped.head_height() * 0.9
@@ -114,22 +118,28 @@ func pose(dt: float) -> void:
 		_flash.scale = Vector3.ONE * ped.size * sin(lit / SHOT_TIME * PI)
 
 
-## Ręka przykłada telefon do ucha: góra przy uchu, dół w stronę ust.
-func _to_ear(lie: Transform3D, sg: float, w: float) -> void:
-	var sk: Skeleton3D = ped.skeleton
-	var arm: Array = _arms[_side]
-	var hd: Transform3D = ped.head_axes()
-	var x: float = (float(Pedestrian.FIGURE[ped.variant][1]) + SIZE.z * 0.5 + 0.002) * sg
-	var at: Vector3 = hd * (Vector3(x, 0.085, -0.012) * ped.size)
+## Telefon w dłoni `i` względem uchwytu (Pedestrian.grip): ekran od wnętrza dłoni, góra od strony kciuka, plecki na palcach. `c` = 1 przy uchu.
+static func lie_in(i: int, c: float, size: float) -> Transform3D:
+	var sg: float = 1.0 if i == 0 else -1.0
+	return Transform3D(Basis(Vector3(0, sg, 0), Vector3(0, 0, -1), Vector3(-sg, 0, 0)) * Basis(Vector3.BACK, lerpf(TILT, CALL_TILT, c) * sg),
+			Vector3(LIE.x * sg, LIE.y, LIE.z) * size)
+
+
+## Ręka `i` (kości `arm` z Briefcase._arm) przykłada telefon do ucha (`ear` w bok od kości głowy): góra przy uchu, dół w stronę ust.
+static func to_ear(sk: Skeleton3D, arm: Array, i: int, ear: float, size: float, w: float) -> void:
+	var sg: float = 1.0 if i == 0 else -1.0
+	var lie: Transform3D = lie_in(i, w, size)
+	var hd: Transform3D = Pedestrian.head_of(sk)
+	var at: Vector3 = hd * (Vector3((ear + SIZE.z * 0.5 + 0.002) * sg, 0.085, -0.012) * size)
 	var screen: Vector3 = hd.basis * Vector3(-sg, -0.06, 0.10).normalized()
 	var up: Vector3 = hd.basis * Vector3(0, cos(0.4), sin(0.4))
 	up = (up - screen * up.dot(screen)).normalized()
 	var axes: Basis = Basis(up.cross(screen), up, screen) * lie.basis.inverse()
-	var wrist: Vector3 = at - axes * lie.origin - axes * (Pedestrian.GRIP_AT * Vector3(sg, 1, 1)) * ped.size
+	var wrist: Vector3 = at - axes * lie.origin - axes * (Pedestrian.GRIP_AT * Vector3(sg, 1, 1)) * size
 	var to_sk: Transform3D = sk.global_transform.affine_inverse()
 	var pole: Vector3 = Vector3.DOWN + hd.basis.x * sg * 0.5 - hd.basis.z * 0.3
-	ped._two_bone(arm[0], arm[1], arm[2], to_sk * wrist, (to_sk.basis * pole).normalized(), w)
-	ped.turn_hand(_side, axes, w)
+	Pedestrian.two_bone(sk, arm[0], arm[1], arm[2], to_sk * wrist, (to_sk.basis * pole).normalized(), w)
+	Pedestrian.hand_turn(sk, i, axes, w)
 
 
 # --- Wypadanie z ręki ---------------------------------------------------------------------------------------------

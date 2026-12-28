@@ -225,7 +225,8 @@ def strike(g, x, z, y):
         a = TAU * i / 7; K.lathe(g, V(x + .243 * math.cos(a), y + .16, z + .243 * math.sin(a)), [(.034, 0), (.028, .004), (0, .002)], "swiatlo", 12, 1, V(math.cos(a), 0, math.sin(a)))
     [g.ball(x + r.uniform(-.15, .15), y + .47, z + r.uniform(-.15, .15), .05, .035, .05, "bl_czarna" if i % 3 else "pomarancz", 8, 6) for i in range(18)]; [flame(g, V(x + .10 * math.cos(a), y + .48, z + .10 * math.sin(a)), 1.7 + .5 * (i % 2)) for i, a in enumerate(TAU * k / 5 for k in range(5))]
     for a, sl in ((2.4, "tk_bordo"), (.8, "tk_bordo")):
-        d = V(math.cos(a), 0, math.sin(a)); K.tube(g, [V(x, y + .78, z) + d * .02, V(x, y + .70, z) + d * .30, V(x, y + .56, z) + d * .55], .007, "drewno_jasne", 7, 3); K.tube(g, [V(x, y + .79, z) - d * .07, V(x, y + .81, z), V(x, y + .775, z) + d * .08], [.018, .024, .018], sl, 12, 4)
+        d = V(math.cos(a), 0, math.sin(a)); stick = lambda r, up=0.0: V(x, y + .006 + (.76 - r) * 1.15 + up, z) + d * r      # koniec na podłodze, środek oparty o brzeg beczki
+        K.tube(g, [stick(.76), stick(.27), stick(-.06)], .007, "drewno_jasne", 7, 3); K.tube(g, [stick(-.04, -.008), stick(.03, .008), stick(.11, -.008)], [.018, .024, .018], sl, 12, 4)
     K.lathe(g, V(x + .62, y, z - .42), [(0, 0), (.15, 0), (.16, .01), (.16, .22), (.15, .23), (0, .23)], "bl_czerwona", 28, 1); [K.lathe(g, V(x + .62, y + h, z - .42), [(.158, 0), (.168, .008), (.158, .016)], "bl_biala", 28, 1) for h in (.004, .21)]; [K.tube(g, [V(x + .52, y + .25, z - .36 - .05 * s), V(x + .76, y + .25 + .02 * s, z - .46 - .05 * s)], .008, "drewno_jasne", 7, 1) for s in (0, 1)]
 
 

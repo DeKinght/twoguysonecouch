@@ -31,7 +31,8 @@ func _process(delta: float) -> void:
 	if _t <= 0.0:
 		_t = randf_range(0.15, 0.4)
 		_target = _aim()
-	_look = _look.slerp(_target, clampf(delta * SPEED, 0.0, 1.0)).normalized()
+	if _look.dot(_target) < 0.99999:   # prawie ten sam kierunek: slerp gubi oś obrotu i sypie błędami silnika
+		_look = _look.slerp(_target, clampf(delta * SPEED, 0.0, 1.0)).normalized()
 	_ball.basis = Basis.looking_at(-_look, Vector3.UP).scaled(Vector3.ONE * radius * 2.0)
 
 

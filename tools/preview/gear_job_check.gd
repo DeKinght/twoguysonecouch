@@ -177,6 +177,8 @@ func _ready() -> void:
 		gear.server_uncouch(me)
 		await _wait(0.3)
 		_check("wyskoczył z kanapy", me.gear.couch == null and me.visible)
+		await _wait(0.5)
+		_check("złodziej bez kanapy: bez „!” i bez znacznika na kompasie", m.thief.carrier_id == -1 and m.thief._mark == null and m.thief.target_position() == null)
 		me.gear.server_clear(0)
 	# Upadek rozsypuje pączki, sprzątanie po zleceniu.
 	me.gear.server_put({"id": "paczki", "uses": 1})

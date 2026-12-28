@@ -30,6 +30,8 @@ const TEMPER_SHARE: Array = [
 	[0.08, 0.36, 0.2, 0.12, 0.24],   # influ (wszystko jest albo dramą, albo contentem)
 	[0.5, 0.1, 0.22, 0.06, 0.12],    # mafiozo (uprzejmy aż do gęsiej skórki; miał się nie wychylać)
 	[0.3, 0.38, 0.12, 0.02, 0.18],   # dziadek (zrzędzi na wszystko, ale serce ma dobre)
+	[0.06, 0.38, 0.18, 0.2, 0.18],   # diler (nerwy po czterech nocach bez snu, odwaga do pierwszej syreny)
+	[0.26, 0.1, 0.12, 0.1, 0.42],    # żul (wszystko mu jedno, byle było do picia)
 ]
 ## Kolor ksywki w dymku - po nim widać, z kim ma się do czynienia.
 const TEMPER_COLOR: Dictionary = {"spokojny": Color("3f9d5a"), "nerwus": Color("e07a1f"), "zadziorny": Color("d5382f"),
@@ -44,9 +46,9 @@ const CHASE_TIME: float = 11.0
 const CHASE_FAR: float = 20.0
 const CHASE_REST: float = 25.0
 ## Prędkość pogoni [m/s] wg rodzaju - gracz idzie 4,1, biegnie 6,3 (przed karkiem trzeba uciekać biegiem).
-const CHASE_SPEED: Array[float] = [4.3, 4.5, 2.6, 2.9, 3.6, 3.7, 2.7, 3.8, 3.5, 3.0, 3.2, 3.3, 3.1, 2.7]
+const CHASE_SPEED: Array[float] = [4.3, 4.5, 2.6, 2.9, 3.6, 3.7, 2.7, 3.8, 3.5, 3.0, 3.2, 3.3, 3.1, 2.7, 4.0, 2.8]
 ## Szansa, że oddając, przewróci gracza (reszta - gracz się tylko zachwieje).
-const STRIKE_KNOCK: Array[float] = [0.6, 1.0, 0.35, 0.9, 0.3, 0.75, 1.0, 0.6, 0.35, 0.45, 0.55, 0.4, 0.8, 0.3]
+const STRIKE_KNOCK: Array[float] = [0.6, 1.0, 0.35, 0.9, 0.3, 0.75, 1.0, 0.6, 0.35, 0.45, 0.55, 0.4, 0.8, 0.3, 0.5, 0.4]
 const STRIKE_REACH: float = 1.3
 const HEAR: float = 9.0              ## świadkowie, emotki, gleba gracza
 const BUBBLE_FAR: float = 16.0
@@ -56,7 +58,9 @@ const MEET_MAX: int = 3
 const REMARK_GAP := Vector2(11.0, 22.0)
 const COINS_REST: float = 40.0
 ## "wait" - gracz podszedł i wcisnął E: przechodzień przystaje i czeka, co powie.
-const WHATS: Array[String] = ["wait", "talk", "compliment", "insult", "sorry", "coins", "scare"]
+const WHATS: Array[String] = ["wait", "talk", "compliment", "insult", "sorry", "coins", "scare", "give"]
+## Tyle dostaje żul, gdy gracz się zlituje [zł].
+const GIVE: int = 5
 ## Kwestie rzucane graczowi w twarz - czasem ze zwrotem (ClientLines.voice: "mordeczko", "złociutki"...).
 const TO_FACE: Array[String] = ["hello", "bump1", "bump2", "rant", "rant2", "run", "honk", "near_van", "hit_van",
 		"talk_angry", "hit_light", "insult", "sorry_no", "coins_no"]
@@ -146,7 +150,7 @@ func _mood(m: Mind) -> float:
 func _free(ped: Pedestrian) -> bool:
 	if ped.persistent or ped.busy or ped.pause_t > 0.0 or ped._hurry_t > 0.0 or ped._on_road:
 		return false
-	if ped.state != Pedestrian.WALK and ped.state != Pedestrian.IDLE:
+	if ped.state != Pedestrian.WALK and ped.state != Pedestrian.IDLE and ped.state != Pedestrian.SIT:
 		return false
 	return not _is_thief(ped) and (not _minds.has(ped.id) or (_minds[ped.id] as Mind).mode == NONE)
 
@@ -316,6 +320,8 @@ func _queue(ped: Pedestrian, m: Mind, key: String, tone: String = "normal", gest
 
 
 func _speak(ped: Pedestrian, m: Mind, line: String, tone: String, gest: String) -> void:
+	if ped.drunk != null:
+		line = ClientLines.slur(line, _rng)
 	m.wait = 1.5 + line.length() * 0.05
 	_send("_rpc_say", [ped.id, line, tone, _mood(m)])
 	if gest == "" and ped.is_standing() and m.mode != CHASE and m.mode != FLEE:
@@ -348,6 +354,11 @@ func on_bump(ped: Pedestrian, peer: int) -> bool:
 	if m.bump_t > 0.0 or m.mode == FLEE:
 		return true
 	m.bump_t = 1.3
+	if ped.drunk != null and _rng.randf() < PedDrunk.TOPPLE:
+		var by: Player = _player(peer)
+		var away: Vector3 = (ped.global_position - by.global_position) * Vector3(1, 0, 1) if by != null else ped.facing()
+		ped.drunk.topple(away.normalized(), "gracz", peer)      # ledwo stał
+		return false
 	m.anger += 0.5
 	if m.anger >= 2.2 and m.temper != "spokojny" and m.temper != "wesoly":
 		_react(ped, m, peer)
@@ -371,10 +382,10 @@ func on_knock(ped: Pedestrian, cause: String, peer: int, item: String = "") -> v
 	m.item = item
 	m.peer = peer
 	m.groan_t = 0.0
-	m.anger = minf(m.anger + {"gracz": 1.5, "rzut": 1.7, "van": 1.6, "auto": 0.5, "rzecz": 1.0, "inne": 0.6}.get(cause, 0.4), 5.0)
+	m.anger = minf(m.anger + {"gracz": 1.5, "rzut": 1.7, "van": 1.6, "auto": 0.5, "rzecz": 1.0, "inne": 0.6, "lawka": 1.4, "gleba": 0.0}.get(cause, 0.4), 5.0)
 	_gesture(ped, "")
 	m.gest_t = 0.0
-	if cause in ["gracz", "van", "rzut"] and peer != 0:
+	if cause in ["gracz", "van", "rzut", "lawka"] and peer != 0:
 		_witnesses(ped, peer)
 
 
@@ -451,6 +462,10 @@ func on_getup(ped: Pedestrian) -> void:
 			if pl != null:
 				_react(ped, m, m.peer, "hit_light")
 				return
+		"lawka":
+			if pl != null:
+				_react(ped, m, m.peer, "lawka")
+				return
 		"van":
 			if pl != null and pl.vehicle == null and m.anger > 2.5:
 				_react(ped, m, m.peer)
@@ -458,11 +473,11 @@ func on_getup(ped: Pedestrian) -> void:
 			if m.temper == "tchorz":
 				_flee(ped, m, ped.global_position - ped.facing())
 				return
-	var key: String = {"gracz": "rant", "van": "hit_van", "auto": "hit_car", "rzecz": "hit_item", "rzut": "hit_item", "bójka": "fight"}.get(cause, "hit_other")
+	var key: String = {"gracz": "rant", "van": "hit_van", "auto": "hit_car", "rzecz": "hit_item", "rzut": "hit_item", "bójka": "fight", "lawka": "lawka", "gleba": "gleba"}.get(cause, "hit_other")
 	var peer: int = m.peer if pl != null else 0
 	_begin(ped, m, SPEAK, peer)
 	m.at = ped.global_position + ped.facing()
-	_say(ped, m, key, "angry", "fist" if cause == "van" and _rng.randf() < 0.5 else "")
+	_say(ped, m, key, "normal" if cause == "gleba" else "angry", "fist" if cause == "van" and _rng.randf() < 0.5 else "")
 
 
 ## Ma dość: co robi, zależy od charakteru i od tego, ile już zebrał.
@@ -626,6 +641,8 @@ func _server_talk(peer: int, id: int, what: String) -> void:
 			_insult(ped, m, peer)
 		"scare":
 			_scare(ped, m, peer)
+		"give":
+			_give(ped, m, peer)
 		_:
 			if m.mode == CHASE or m.mode == FLEE:
 				return  # nie teraz
@@ -771,7 +788,25 @@ func _scare(ped: Pedestrian, m: Mind, peer: int) -> void:
 	_answer(ped, m, peer, "scare_no", "angry" if m.temper != "spokojny" else "normal")
 
 
+## Żul: pięć złotych od ekipy. Od razu wszystko wybacza.
+func _give(ped: Pedestrian, m: Mind, peer: int) -> void:
+	if ped.variant != ClientLines.ZUL or not multiplayer.is_server():
+		return
+	if Company.money < GIVE:
+		_answer(ped, m, peer, "beg_none")
+		return
+	Company.server_add_money(-GIVE, "Dla potrzebującego")
+	m.anger = 0.0
+	m.rest = 0.0
+	_answer(ped, m, peer, "beg_thanks", "happy", "agree")
+	_send("_rpc_coins", [name_for(ped.id, ped.variant), -GIVE])
+
+
 func _coins(ped: Pedestrian, m: Mind, peer: int) -> void:
+	if ped.variant == ClientLines.ZUL:      # sam żebrze - nic się od niego nie wyciągnie
+		_answer(ped, m, peer, "coins_again" if m.coins else "coins_no", "normal" if m.coins else "happy")
+		m.coins = true
+		return
 	if m.coins:
 		m.anger += 0.4
 		_answer(ped, m, peer, "coins_again")
@@ -975,6 +1010,9 @@ func _passing(pl: Player, peer: int) -> void:
 	if it != null:
 		_begin(ped, m, SPEAK, peer)
 		_say(ped, m, "carry", "normal", "point" if _rng.randf() < 0.35 else "", it.item_name)
+	elif v < 5.0 and ped.variant == ClientLines.ZUL and _rng.randf() < 0.8:      # przystaje i żebrze
+		_begin(ped, m, SPEAK, peer)
+		_say(ped, m, "beg", "normal", "talk_open")
 	elif v > 5.0 and _flat(ped.global_position, pl.global_position) < 2.6:
 		_say(ped, m, "run", "angry" if m.temper == "nerwus" else "normal", "listen")
 	elif v < 5.0 and _rng.randf() < (0.85 if ped.variant == ClientLines.TURYSTA else 0.3):  # turysta zagada każdego
@@ -1065,6 +1103,28 @@ func on_emote(player: Player, id: String) -> void:
 	_queue(ped, m, key, "angry" if id in ["pee", "fart"] else ("happy" if id == "beer" else "normal"))
 
 
+# --- Ławki (host, ParkBench / PedSit) -------------------------------------------------------------
+
+## Gracz siadł obok tego przechodnia.
+func on_neighbour(ped: Pedestrian, peer: int) -> void:
+	if not _free(ped) or _rng.randf() < 0.25:
+		return
+	var m: Mind = mind(ped)
+	_begin(ped, m, SPEAK, peer)
+	m.wait = _rng.randf_range(0.8, 1.6)
+	_queue(ped, m, "lawka_obok", "happy" if m.temper == "wesoly" else "normal")
+
+
+## Gracz zajął miejsce, do którego ten przechodzień właśnie szedł.
+func on_seat_taken(ped: Pedestrian, peer: int) -> void:
+	if not _free(ped):
+		return
+	var m: Mind = mind(ped)
+	m.anger = minf(m.anger + 0.3, 5.0)
+	_begin(ped, m, SPEAK, peer)
+	_say(ped, m, "lawka_zajeta", "angry" if m.temper in ["nerwus", "zadziorny"] else "normal")
+
+
 # --- U wszystkich --------------------------------------------------------------------------------
 
 func _process(_delta: float) -> void:
@@ -1126,7 +1186,7 @@ func _rpc_gesture(id: int, g: String) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _rpc_coins(who: String, amount: int) -> void:
-	get_tree().call_group("hud", "show_alert", "%s daje +%d zł" % [who, amount], "CartoonGreen")
+	get_tree().call_group("hud", "show_alert", ("%s daje +%d zł" if amount > 0 else "%s dostaje %d zł") % [who, absi(amount)], "CartoonGreen" if amount > 0 else "CartoonYellow")
 
 
 @rpc("authority", "call_remote", "unreliable")

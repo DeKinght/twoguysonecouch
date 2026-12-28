@@ -792,7 +792,7 @@ func server_new_company() -> void:
 	if not multiplayer.is_server():
 		return
 	var mode: bool = career
-	DirAccess.remove_absolute(save_path)
+	SafeConfig.wipe(save_path)
 	load_save()
 	career = mode
 	_roll_shop()
@@ -1099,8 +1099,9 @@ func server_truce(rival_id: String) -> bool:
 
 
 ## Host: po zleceniu każda wkurzona firma (bez rozejmu) może oddać.
-func _server_retaliations() -> void:
-	if not multiplayer.is_server():
+## `from` = firma, która wtedy grała: host mógł w międzyczasie wyjść do menu i wczytać inny zapis.
+func _server_retaliations(from: int = slot) -> void:
+	if not multiplayer.is_server() or from != slot:
 		return
 	var any: bool = false
 	for info: Dictionary in RivalCatalog.RIVALS:
@@ -1235,7 +1236,7 @@ func server_rival_crew_done(rival_id: String, count: int, loss: int) -> void:
 
 ## Opinia spoza zlecenia (troll konkurencji, świadek wpadki) - liczy się do oceny firmy.
 func _server_fake_review(text: String, author: String, title: String) -> void:
-	var review: Dictionary = {"stars": 1, "text": text, "name": author, "variant": randi_range(0, Pedestrian.VARIANTS.size() - 1),  # wygląd autora
+	var review: Dictionary = {"stars": 1, "text": text, "name": author, "variant": Pedestrian.housed(randi()),  # wygląd autora
 			"look": randi_range(0, 3), "title": title, "pay": 0, "day": day, "sub": title + "  •  bez zlecenia",
 			"t": int(Time.get_unix_time_from_system())}
 	reviews.push_front(review)
@@ -1383,7 +1384,7 @@ func server_add_review(review: Dictionary, ctx: Dictionary = {}) -> void:
 	else:
 		_rpc_review.rpc(review)
 	# Wojna firm: wkurzona konkurencja oddaje chwilę po rozliczeniu (osobny komunikat).
-	get_tree().create_timer(SabotageCatalog.RETALIATE_DELAY).timeout.connect(_server_retaliations)
+	get_tree().create_timer(SabotageCatalog.RETALIATE_DELAY).timeout.connect(_server_retaliations.bind(slot))
 
 
 @rpc("authority", "call_local", "reliable")
@@ -1504,20 +1505,20 @@ func set_mode(with_ranks: bool) -> void:
 
 
 func ensure_saved() -> void:
-	if not FileAccess.file_exists(save_path):
+	if not SafeConfig.exists(save_path):
 		_save()
 
 
 func delete_slot(index: int) -> void:
-	DirAccess.remove_absolute(slot_path(index))
+	SafeConfig.wipe(slot_path(index))
 	if index == slot:
 		load_save()
 
 
 ## Skrót zapisu do menu; {} = pusty slot.
 static func slot_info(index: int) -> Dictionary:
-	var cfg := ConfigFile.new()
-	if cfg.load(slot_path(index)) != OK:
+	var cfg := SafeConfig.read(slot_path(index))
+	if cfg == null:
 		return {}
 	var stars: Variant = cfg.get_value("company", "stars_hist", [])
 	var reviews_list: Variant = cfg.get_value("company", "reviews", [])
@@ -1539,8 +1540,8 @@ static func slot_info(index: int) -> Dictionary:
 
 
 func load_save() -> void:
-	var cfg := ConfigFile.new()
-	var ok: bool = cfg.load(save_path) == OK
+	var cfg := SafeConfig.read(save_path)
+	var ok: bool = cfg != null
 	creative = save_path == CREATIVE_PATH
 	money = int(cfg.get_value("company", "money", START_MONEY)) if ok else START_MONEY
 	owned = cfg.get_value("van", "owned", {}) if ok else {}
@@ -1652,4 +1653,4 @@ func _save() -> void:
 	cfg.set_value("gear", "kit", kit)
 	if creative:
 		cfg.set_value("creative", "furniture", furniture)
-	cfg.save(save_path)
+	SafeConfig.write(cfg, save_path)

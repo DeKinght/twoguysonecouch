@@ -28,6 +28,7 @@ var body: Array = []                  ## założone rzeczy z darkwebu (nie zajmu
 var _worn: Dictionary = {}            ## id -> model na postaci
 var buddy: int = 0                    ## z kim spięty pasem (peer), 0 = z nikim
 var couch: GearItem = null            ## przebranie, w którym siedzi
+var _hidden: bool = false             ## schowany w przebraniu (`couch` może już nie istnieć: u gości znika od razu po zniszczeniu)
 ## Postęp trzymanej czynności 0..1 (celownik), -1 = nic.
 var progress: float = -1.0
 var _drink_until: float = -100.0
@@ -380,9 +381,10 @@ func lose_hat(dir: Vector3) -> void:
 	body.global_position = player.global_position + Vector3.UP * 1.5
 	body.linear_velocity = dir.limit_length(1.0) * 2.2 + Vector3.UP * 3.6
 	body.angular_velocity = Vector3(randf_range(-8, 8), 4, randf_range(-8, 8))
+	var ref: WeakRef = weakref(body)       # wyjście z gry zabiera czapkę wcześniej
 	get_tree().create_timer(GearWorld.HAT_TIME).timeout.connect(func() -> void:
-		if is_instance_valid(body):
-			body.queue_free()
+		if ref.get_ref() != null:
+			(ref.get_ref() as Node).queue_free()
 		if is_inside_tree():
 			if _hat != null:
 				_hat.visible = true
@@ -463,6 +465,7 @@ func _show_strap() -> void:
 
 func become_couch(it: GearItem) -> void:
 	couch = it
+	_hidden = true
 	player.grabber.release()
 	player.collision.disabled = true
 	player.visible = false
@@ -470,28 +473,45 @@ func become_couch(it: GearItem) -> void:
 
 
 func leave_couch() -> void:
-	if couch == null:
+	if not _hidden:
 		return
 	if is_instance_valid(couch) and player.is_local:
 		player.global_position = couch.global_position + Vector3.UP * 0.1
 		player.velocity = Vector3.ZERO
 	couch = null
+	_hidden = false
 	player.collision.disabled = false
 	player.visible = true
 	_show_helmet()
 
 
+## Właściciel postaci: wypada z przebrania (przewrócony, odklejony, wsadzony do auta), zanim host schowa kanapę.
+func shed_couch() -> void:
+	if not _hidden:
+		return
+	if is_instance_valid(couch):
+		player.add_collision_exception_with(couch)
+	_ask_off()       # u hosta działa od razu, u gościa kanapa znika chwilę po nim
+	leave_couch()
+
+
+## Kanapa, w której siedział, została zniszczona.
+func couch_lost() -> bool:
+	return _hidden and (not is_instance_valid(couch) or couch._destroyed)
+
+
 ## Właściciel postaci: siedzi w kanapie, więc jest tam, gdzie ona (woła Player).
 func couch_process(delta: float) -> void:
-	if not is_instance_valid(couch) or couch._destroyed:
-		if couch != null:
-			couch = null
-			player.collision.disabled = false
-			player.visible = true
-			if not multiplayer.is_server():
-				_ask_off()
-			else:
-				_drop_disguise()
+	if couch_lost():
+		couch = null
+		_hidden = false
+		player.collision.disabled = false
+		player.visible = true
+		_show_helmet()
+		if not multiplayer.is_server():
+			_ask_off()
+		else:
+			_drop_disguise()
 		return
 	player.velocity = Vector3.ZERO
 	player.global_position = couch.global_position - Vector3.UP * (couch.size.y * 0.5 - 0.25)
@@ -705,7 +725,7 @@ func blocker() -> String:
 		"smar", "materac":
 			return "" if ground else "patrz na podłogę"
 		"paczki":
-			return "" if _aimed.get("ped") != null and (_aimed["ped"] as Pedestrian).persistent else "zanieś je klientowi"
+			return "" if _aimed.get("ped") != null and (_aimed["ped"] as Pedestrian).is_client() else "zanieś je klientowi"
 		"poduszka":
 			return "" if ground or it != null or _aimed.get("van") != null else "patrz na podłogę, mebel albo busa"
 		"aparat":
@@ -785,7 +805,7 @@ func _packed(power: float) -> Dictionary:
 	var van: Van = _aimed.get("van") as Van
 	var who: Player = _aimed.get("player") as Player
 	return {"item": it.get_path() if it != null else NodePath(), "van": van.get_path() if van != null else NodePath(),
-			"ped": _aimed.get("ped") != null and (_aimed["ped"] as Pedestrian).persistent, "player": who.get_multiplayer_authority() if who != null else 0,
+			"ped": _aimed.get("ped") != null and (_aimed["ped"] as Pedestrian).is_client(), "player": who.get_multiplayer_authority() if who != null else 0,
 			"ground": _aimed["ground"], "pos": _aimed["pos"], "from": _aimed["from"], "dir": _aimed["dir"], "power": power}
 
 
@@ -885,7 +905,7 @@ func prompt() -> Array:
 	if id == "hak" and world().is_hooked(_peer()):
 		return [Settings.event_text("grab"), "Trzymaj: przyciągaj", "[%s] popuszczaj   [%s] odczep" % [Settings.event_text("rotate"), Settings.event_text("throw")]]
 	var why: String = blocker()
-	var use: String = String(info["use"])
+	var use: String = GearCatalog.use_text(id)
 	if id == "magnetofon":
 		use = "%s  %s" % ["stop" if bool(slots[active].get("play", false)) else "graj", GearCatalog.TAPES[int(slots[active].get("tape", 0))]]
 	var extra: String = why if why != "" else ("trzymaj: " if float(info.get("hold", 0.0)) > 0.0 else "") + use

@@ -25,14 +25,14 @@
 [ext_resource type="Script" path="res://scripts/houses/turning_head.gd" id="head"]
 [ext_resource type="Script" path="res://scripts/houses/rug_lump.gd" id="lump"]
 [ext_resource type="Script" path="res://scripts/houses/house_guest.gd" id="guest"]
-[ext_resource type="Script" path="res://assets/models/zlecenia/zab_wsk_min.glb" id="wsk_min"]
-[ext_resource type="Script" path="res://assets/models/zlecenia/zab_wsk_godz.glb" id="wsk_godz"]
-[ext_resource type="Script" path="res://assets/models/zlecenia/zab_telefon.glb" id="aparat"]
-[ext_resource type="Script" path="res://assets/models/zlecenia/zab_sluchawka.glb" id="sluchawka"]
-[ext_resource type="Script" path="res://assets/models/zlecenia/zab_slad.glb" id="slad"]
-[ext_resource type="Script" path="res://assets/models/zlecenia/zab_mop.glb" id="mop"]
-[ext_resource type="Script" path="res://assets/models/zlecenia/zab_kot_porcelana.glb" id="kotek"]
-[ext_resource type="Script" path="res://assets/models/zlecenia/zab_dywanik.glb" id="dywanik"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_wsk_min.glb" id="wsk_min"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_wsk_godz.glb" id="wsk_godz"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_telefon.glb" id="aparat"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_sluchawka.glb" id="sluchawka"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_slad.glb" id="slad"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_mop.glb" id="mop"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_kot_porcelana.glb" id="kotek"]
+[ext_resource type="PackedScene" path="res://assets/models/zlecenia/zab_dywanik.glb" id="dywanik"]
 [ext_resource type="Script" path="res://assets/textures/wnetrza/tesciowa2.png" id="atlas"]
 
 [sub_resource type="BoxShape3D" id="b0"]
@@ -288,7 +288,7 @@ size = Vector3(2.6, 0.1, 0.46)
 size = Vector3(4.5, 0.1, 0.5181)
 
 [sub_resource type="BoxMesh" id="m84"]
-size = Vector3(2, 0.03, 0.6)
+size = Vector3(1.994, 0.03, 0.592)
 
 [sub_resource type="BoxShape3D" id="b85"]
 size = Vector3(11.84, 2.65, 7.14)

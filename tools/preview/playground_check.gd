@@ -117,9 +117,33 @@ func _landing(toy: PlayToy, save: bool) -> bool:
 	return not me.is_down()
 
 
+## Gracz przestawił "do przodu" na I, a podpowiedź dalej pisze W.
+func _hinted(toy: PlayToy) -> bool:
+	var before: Array[InputEvent] = InputMap.action_get_events("move_forward")
+	var other := InputEventKey.new()
+	other.physical_keycode = KEY_I
+	InputMap.action_erase_events("move_forward")
+	InputMap.action_add_event("move_forward", other)
+	var got: Array[float] = []
+	for key: Key in [KEY_W, KEY_I, KEY_UP]:
+		for down: bool in [true, false]:
+			var e := InputEventKey.new()
+			e.physical_keycode = key
+			e.keycode = key
+			e.pressed = down
+			Input.parse_input_event(e)
+			await _sec(0.1)
+			got.append(toy.held().y)
+	InputMap.action_erase_events("move_forward")
+	for e: InputEvent in before:
+		InputMap.action_add_event("move_forward", e)
+	return got == [1.0, 0.0, 1.0, 0.0, 1.0, 0.0]
+
+
 func _swing(me: Player) -> void:
 	var toy: SwingToy = toys["hustawka"]
 	await _go(me, toy, 0, Vector3(-0.75, 0.1, 1.2))
+	_ok("W z podpowiedzi działa przy zmienionych klawiszach chodzenia", await _hinted(toy))
 	var c: SwingToy.Seat = toy.chairs[0]
 	var t: float = await _pump(toy, func() -> bool: return absf(c.a) > 1.2, 40.0)
 	_ok("rozbujanie do 70 stopni", absf(c.a) > 1.2, "%.1f s" % t)

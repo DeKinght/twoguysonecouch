@@ -1,7 +1,7 @@
 extends Node3D
 ## Podgląd budynków tła: ustawia modele z BuildingCatalog w rzędzie i robi zdjęcie każdemu.
 ## godot --path . --windowed --resolution 960x720 res://tools/preview/building_preview.tscn -- <katalog> [back] [part=0/2] [nazwa ...]
-## "close" - zbliżenie parteru z wysokości gracza.
+## "cam=x,y,z,cx,cy,cz" - własna kamera, "close" - zbliżenie parteru z wysokości gracza.
 ## Z argumentem "decor" - to samo dla dekoracji z CityDecorCatalog.
 
 func _ready() -> void:
@@ -13,6 +13,11 @@ func _ready() -> void:
 	args.erase("close")
 	var decor: bool = "decor" in args
 	args.erase("decor")
+	var views: Array = []   # "cam=x,y,z,cx,cy,cz" - kamera i cel względem budynku (może być kilka)
+	for a: String in args.duplicate():
+		if a.begins_with("cam="):
+			views.append(Array(a.substr(4).split_floats(",")))
+			args.erase(a)
 	var part := Vector2i(0, 1)   # część / ile części (kilka okien naraz = szybciej)
 	for a: String in args.duplicate():
 		if a.begins_with("part="):
@@ -66,6 +71,8 @@ func _ready() -> void:
 		for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 			mi.material_override = CityDecorCatalog.material(CityDecorCatalog.path(n)) if decor else mat
 			mi.set_instance_shader_parameter("look", Vector4(b["walls"][i % b["walls"].size()], b["roofs"][i % b["roofs"].size()], i % 8, i))
+		if not decor and b.has("cars"):
+			GarageCars.add(self, b["cars"], [[node.transform, Color(b["walls"][i % b["walls"].size()], 0, 0, i)]])
 		var man := MeshInstance3D.new()   # człowiek 1,8 m dla skali
 		var cap := CapsuleMesh.new()
 		cap.radius = 0.25
@@ -85,8 +92,12 @@ func _ready() -> void:
 			var w: float = clampf(size.x, 5.0, 9.0)
 			cam.position = Vector3(i * 90.0 + w * 0.45, 2.0, z + (w * 0.85 + 1.0) * (1.0 if back else -1.0))
 			cam.look_at(Vector3(i * 90.0, 2.3, z))
-		for k in 6:
-			await get_tree().process_frame
-		get_viewport().get_texture().get_image().save_png(out.path_join("%02d_%s.png" % [i, n]))
+		for v in maxi(views.size(), 1):
+			if not views.is_empty():
+				cam.position = Vector3(i * 90.0 + views[v][0], views[v][1], views[v][2])
+				cam.look_at(Vector3(i * 90.0 + views[v][3], views[v][4], views[v][5]))
+			for k in 6:
+				await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png(out.path_join("%02d_%s%s.png" % [i, n, "_%d" % v if v > 0 else ""]))
 		i += 1
 	get_tree().quit()

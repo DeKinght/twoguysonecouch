@@ -78,6 +78,13 @@ const NAMES_DZIADEK: Array[String] = ["Pan Natan", "Natan Zawias", "Szymon od Sz
 		"Samuel Dębowy", "Pan Samuel z Warsztatu", "Dawid Hebel", "Jakub Czopik", "Mistrz Jakub", "Beniamin Fornir", "Eliasz Szuflada", "Pan Eliasz", "Abram Kredens", "Majster Abram",
 		"Henryk Lakier", "Aron od Krzeseł", "Dziadek Aron", "Leon Miarka", "Pan Leon Poziomica", "Mojżesz Bejca", "Salomon Taboret", "Rubin Zapiecek",
 		"Pan Maurycy", "Maurycy Jeszcze Się Przyda", "Dziadek Od Sznurków", "Zawias i Syn", "Pan Beniamin (naprawię)", "Natan Bez Pośpiechu"]
+const NAMES_DILER: Array[String] = ["Damian Nic Nie Mam", "Kaptur", "Cichy Mati", "Kolega Kolegi", "Szczurek", "Patryk Paczka", "Młody Ustawka", "Kuba Bez Paragonu", "Alan Oregano",
+		"Siwy Dym", "Rafał Nie Znam Typa", "Trzy Telefony", "Bartek Od Czwartku", "Marcin (nie Damian)", "Dominik Promka", "Kamil Nerka", "Pan Nikt",
+		"Łukasz Zaraz Będę", "Rejon Trzeci", "Przemek Pięć Minut", "Kris Okazja", "Czujny Olek", "Dawid Zza Winkla", "Wiktor Kabanos",
+		"Konrad Próbka", "Tajemniczy Tymek", "Igor Na Kreskę", "Majki Spod Klatki", "Świeży Numer", "Grzesiu Alergia"]
+const NAMES_ZUL: Array[String] = ["Zdzichu Reklamówka", "Pan Mietek", "Heniek Dworcowy", "Rysiek Procent", "Stasiek Ławka", "Waldek Puszka", "Kazik Promil", "Edek Kapsel",
+		"Lucjan Z Klatki B", "Czesiek Dwa Złote", "Marian Wczorajszy", "Jurek Jeszcze Jeden", "Bolek Korek", "Leszek Lekki Skos", "Profesor Nalewka",
+		"Gienek Bez Popity", "Tadek Czkawka", "Władek Na Zeszyt"]
 
 ## Charaktery klientów:
 ##   name, short (opis na karcie), plus / minus (zaleta i wada na karcie), anger (jak szybko się
@@ -111,7 +118,7 @@ const TRAIT_ORDER: Array[String] = ["nerwus", "wyluz", "pedant", "gadula", "skne
 static func names_for(variant: int) -> Array[String]:
 	return [NAMES_ZIOMEK, NAMES_KARK, NAMES_BABCIA, NAMES_GRUBAS, NAMES_NERD, NAMES_TONYA,
 			NAMES_SZEF, NAMES_TARYFIARZ, NAMES_TURYSTA, NAMES_WAZNIAK,
-			NAMES_JANUSZ, NAMES_INFLU, NAMES_MAFIOZO, NAMES_DZIADEK][clampi(variant, 0, 13)]
+			NAMES_JANUSZ, NAMES_INFLU, NAMES_MAFIOZO, NAMES_DZIADEK, NAMES_DILER, NAMES_ZUL][clampi(variant, 0, 15)]
 
 
 ## Losuje klienta (rng zlecenia - u wszystkich graczy ten sam).

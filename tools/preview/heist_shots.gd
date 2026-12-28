@@ -7,6 +7,8 @@ func _ready() -> void:
 	var out: String = args.pop_front()
 	var which: String = args.pop_front()
 	DirAccess.make_dir_recursive_absolute(out)
+	var day: bool = "dzien" in args                    # sama ulica w dzień: bez włamania
+	args.erase("dzien")
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_SKY
@@ -31,6 +33,9 @@ func _ready() -> void:
 	gen.job = job
 	add_child(gen)
 	gen.generate(7)
+	if day:
+		await _day(out, gen, args)
+		return
 	Night.begin(self, gen)
 	var heist := HeistSession.new()
 	heist.name = "Job"
@@ -101,4 +106,22 @@ func _ready() -> void:
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png(out.path_join(shot + ".png"))
 		print(shot, " ", Time.get_ticks_msec())
+	get_tree().quit()
+
+
+func _day(out: String, gen: WorldGenerator, args: Array) -> void:
+	var cam := Camera3D.new()
+	cam.far = 260.0
+	add_child(cam)
+	cam.make_current()
+	var house: Node3D = gen.pickup_house
+	for a: String in args:
+		var v: PackedFloat64Array = a.get_slice("=", 1).split_floats(",")
+		cam.fov = v[6]
+		cam.global_position = house.to_global(Vector3(v[0], v[1], v[2]))
+		cam.look_at(house.to_global(Vector3(v[3], v[4], v[5])))
+		for k in 5:
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(out.path_join(a.get_slice("=", 0) + ".png"))
+	print("dom ", house.global_transform)
 	get_tree().quit()

@@ -27,7 +27,7 @@ func _physics_process(_delta: float) -> void:
 	looked_at = null if hit.is_empty() else _find_interactable(hit["collider"])
 
 	var on_item: Grabbable = null
-	if player != null and player.grabber != null and is_instance_valid(player.grabber.looked_at):      # rzecz mogła właśnie zniknąć
+	if player != null and player.grabber != null and is_instance_valid(player.grabber.looked_at):   # mógł się właśnie rozbić
 		on_item = player.grabber.looked_at
 	if looked_at == null and not (on_item != null and on_item.loot != ""):      # E na drobiazgu = do kieszeni
 		looked_at = Storage.aim(get_tree(), from, (to - from).normalized(), reach,

@@ -256,6 +256,85 @@ func generate(world_seed: int) -> void:
 	pedestrians.traffic = traffic
 	add_child(pedestrians)
 	generated.emit()
+	if multiplayer.is_server():
+		for part: Node in [lamps, fences, props]:   # najpierw przedmioty z wybitych rzeczy, potem ich położenie
+			Net.world_built.connect(Callable(part, &"_catch_up"))
+		Net.world_built.connect(_show_items_to)
+		Net.world_built.connect(_show_doors_to)
+		for id: int in crew():
+			_show_items_to(id)
+	else:
+		Net.notify_world_built(world_seed)
+
+
+## Host: gracze, którzy mają już to miasto u siebie (bez hosta). Tylko im wolno pokazywać rzeczy z miasta.
+func crew() -> Array[int]:
+	var out: Array[int] = []
+	for id: int in Net.ready_peers:
+		if id != 1 and Net.world_builders.get(id, -1) == seed_value:
+			out.append(id)
+	return out
+
+
+## Host: RPC węzła z miasta u siebie (`here`) i u gości, którzy to miasto już mają. Reszta jeszcze je buduje: pakiet przepadłby u nich
+## z błędem, więc to, co ważne, dostają potem (Net.world_built).
+static func tell_crew(node: Node, method: StringName, args: Array, here: bool = true) -> void:
+	var world: WorldGenerator = of(node)
+	if not node.multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		var peers: Array = world.crew() if world != null else Net.ready_peers.filter(func(id: int) -> bool: return id != 1)   # Siedzibę mają wszyscy
+		for peer: int in peers:
+			node.callv(&"rpc_id", [peer, method] + args)
+	if here:
+		node.callv(method, args)
+
+
+## Miasto, w którym stoi node (albo null - Siedziba).
+static func of(node: Node) -> WorldGenerator:
+	while node != null and not node is WorldGenerator:
+		node = node.get_parent()
+	return node as WorldGenerator
+
+
+func _show_items_to(id: int) -> void:
+	if not id in crew():
+		return
+	for node: Node in find_children("*", "Grabbable", true, false):
+		(node as Grabbable).net_sync.set_visibility_for(id, true)
+	for house: JobHouse in [pickup_house, destination_house, second_house]:
+		if house != null and house.has_node("Items"):
+			_rpc_items_left.rpc_id(id, get_path_to(house), PackedStringArray(house.get_node("Items").get_children().map(func(n: Node) -> String:
+				return "" if n is Grabbable and (n as Grabbable)._destroyed else String(n.name))))
+
+
+## Gość: czego z mebli nie ma na liście hosta, to zniszczyło się (albo zniknęło), zanim skończył wczytywać miasto.
+@rpc("authority", "call_remote", "reliable")
+func _rpc_items_left(house: NodePath, names: PackedStringArray) -> void:
+	var items: Node = get_node_or_null(String(house) + "/Items")
+	for node: Node in items.get_children() if items != null else []:
+		if node is Grabbable and not String(node.name) in names:
+			(node as Grabbable)._rpc_destroy(false)
+
+
+## Host: drzwi i szafki, które ktoś (najczęściej klient) otworzył, zanim gość miał to miasto u siebie.
+func _show_doors_to(id: int) -> void:
+	if not id in crew():
+		return
+	for node: Node in find_children("*", "Door", true, false):
+		(node as Door).catch_up(id)
+	for node: Node in find_children("*", "Storage", true, false):
+		(node as Storage).catch_up(id)
+
+
+## Host, koniec zlecenia: gaśnięcie samo nie zatrzymuje synchronizatorów, a gość może skasować miasto wcześniej niż my.
+func go_silent() -> void:
+	if not multiplayer.is_server() or multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		return
+	for node: Node in find_children("*", "MultiplayerSynchronizer", true, false):
+		for id: int in multiplayer.get_peers():
+			(node as MultiplayerSynchronizer).set_visibility_for(id, false)
+	for part: String in ["Pedestrians", "Traffic"]:
+		if has_node(part):
+			(get_node(part).get("_peers") as Array).clear()
 
 
 # --- 1. Linie ulic -------------------------------------------------------------------
@@ -1636,12 +1715,6 @@ func _build_house(center: Vector3, d: int, furnished: bool, mods: Array = [], wh
 	if furnished:
 		house.spawn_loot(job)  # lepkie ręce: drobne cenne rzeczy na meblach
 	_limit_house_range(house)
-	# Host: przedmioty dodane w trakcie gry trzeba "pokazać" graczom, którzy już są na poziomie.
-	if multiplayer.is_server():
-		for item in house.items:
-			for id: int in Net.ready_peers:
-				if id != 1:
-					item.net_sync.set_visibility_for(id, true)
 	return house
 
 
@@ -1752,6 +1825,8 @@ func _flush_buildings() -> void:
 			if part[1] or key[1]:
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mmi)
+		if not key[1] and building_info(path).has("cars"):
+			GarageCars.add(self, building_info(path)["cars"], items)
 	_building_batches.clear()
 	Occluders.add_city(self, _occ_points, _occ_index)
 	_occ_points.clear()

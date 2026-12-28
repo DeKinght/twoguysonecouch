@@ -313,8 +313,7 @@ func _pack() -> Dictionary:
 ## Host: coś się zmieniło - ustawia u siebie i rozsyła.
 func _sync() -> void:
 	_reconcile()
-	if not multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_state.rpc(_pack())
+	WorldGenerator.tell_crew(self, &"_rpc_state", [_pack()], false)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -447,10 +446,7 @@ static func uniform(variant: int, look: int, color: Color) -> Array[String]:
 # --- Komunikaty -----------------------------------------------------------------------------------
 
 func _send(method: String, args: Array) -> void:
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		callv(method, args)
-	else:
-		callv("rpc", [method] + args)
+	WorldGenerator.tell_crew(self, method, args)      # tylko do tych, którzy mają już to miasto
 
 
 func _tell(text: String, style: String) -> void:
@@ -710,7 +706,7 @@ func _free_road(p: Vector3) -> bool:
 		if car.global_position.distance_to(p) < 12.0:
 			return false
 	for o: Array in _traffic.obstacles:
-		if (o[0] as Vector3).distance_to(p) < 12.0:
+		if o[3] != TrafficManager.OBS_ITEM and (o[0] as Vector3).distance_to(p) < 12.0:
 			return false
 	return true
 
@@ -875,7 +871,7 @@ func _blocks(v: RivalVan) -> Array:
 	out.append([t.translated_local(Vector3(0.0, 1.0, 0.0)), Vector3(v.half_w, 1.0, v.half_l)])
 	out.append([t.translated_local(Vector3(0.0, 0.5, RivalVan.BACK - 0.65)), Vector3(0.95, 0.5, 0.75)])
 	for o: Array in _traffic.obstacles:
-		if o[3] == TrafficManager.OBS_PED or o[4] == v or (o[2] as Vector3).length() > 0.3:
+		if o[3] == TrafficManager.OBS_PED or o[3] == TrafficManager.OBS_ITEM or o[4] == v or (o[2] as Vector3).length() > 0.3:
 			continue
 		if not _nav.in_area(o[0], 3.0):
 			continue

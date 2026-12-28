@@ -98,10 +98,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_poll = 0.5
 	_count()
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		status_changed.emit()
-		return
-	_rpc_status.rpc(time_left, delivered_count, total_count, delivered_value, placed_count, placed_value)
+	WorldGenerator.tell_crew(self, &"_rpc_status", [time_left, delivered_count, total_count, delivered_value, placed_count, placed_value], false)
 	status_changed.emit()
 
 

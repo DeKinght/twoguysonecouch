@@ -296,8 +296,9 @@ def strokes(g, f, u, v0, v1, slot, side, skip=()):
             a, b = sorted((u, u + side * k))
             f.quad(a, b, v, v + h, .004, slot, "d")
             if r.random() < .35:        # zaciek
-                q = b - .04 if side > 0 else a + .02
-                f.quad(q, q + .015, v - r.uniform(.1, .3), v, .004, slot, "d")
+                q, w = b - .04 if side > 0 else a + .02, v - r.uniform(.1, .3)
+                if not any(a_ < v and b_ > w for a_, b_ in skip):
+                    f.quad(q, q + .015, w, v, .004, slot, "d")
         v += h
 
 
@@ -361,7 +362,7 @@ def rozwod():
     m.s.plinth(gaps=[(-2.2 - cx - .75, -2.2 - cx + .75)])
     n.plinth(gaps=[(U(0) - .8, U(0) + .8)])
     strokes(g, n, U(0), .4, 5.65, roz, -1, [(0, 2.95), (2.98, 5.35)])
-    strokes(g, b, -cx, .4, 5.65, gra, -1)
+    strokes(g, b, -cx, .4, 5.65, gra, -1, [(1.36, 2.46)])      # bez okienka łazienki
     # ganek z balkonem, schodek
     pz = z0 - 1.3
     g.box(-1.4, 1.4, 0, .15, pz, z0, "concrete", skip=("y0",))
@@ -895,7 +896,7 @@ def babcia_inside(g, x0, x1, z0, z1, y, c):
     B = lambda ax, c_, sd, a_, v, w, cell, t=0.0: g.decal(ax, c_, sd, a_, y + v - w / 2, w, w, cell, t, .010, "babcia2")
     B("x", -a, 1, -2.86, 1.62, .54, 0, -.02); B("x", a, -1, .30, 1.52, .46, 1, .03); B("z", -.30, -1, 1.60, 1.55, .54, 2, -.03); B("x", a, -1, 1.45, 1.58, .52, 3, .02); B("x", -b, -1, 3.08, 2.06, .46, 4, -.02); B("x", X0, 1, 1.02, 1.55, .54, 5, .03)
     B("z", Z0, 1, -1.46, 1.95, .54, 6, -.03); B("x", -a, 1, -.42, 1.52, .54, 7, .02); B("z", -.18, 1, 5.66, 1.66, .56, 8, -.03); B("z", .42, 1, -2.95, 1.52, .56, 9, .03); B("z", .42, 1, -4.50, 1.62, .54, 10, -.02); B("x", -a, 1, 3.10, 1.60, .54, 11, .03)
-    B("z", .30, -1, -3.05, 1.50, .52, 12, -.03); B("x", 3.02, 1, 1.25, 1.55, .52, 13, .02); B("x", -b, -1, 1.02, 1.62, .50, 14, -.03); g.decal("z", z0, -1, 1.16, y + 1.32, .60, .60, 15, .02, .012, "babcia2")
+    B("z", .30, -1, -3.05, 1.50, .52, 12, -.03); B("x", 3.02, 1, 1.25, 1.55, .52, 13, .02); B("x", -b, -1, 1.02, 1.62, .50, 14, -.03); g.decal("z", z0, -1, 1.06, y + 1.32, .60, .60, 15, .02, .012, "babcia2")
     cats = [(-1.55, y + 2.10, -.12, 180), (1.70, y + .66, .37, 20), (X0 + .62, y + 2.07, Z1 - .18, 180), (-3.72, y, 1.78, 200), (-3.62, .565, z0 - .60, 180), (5.62, y, 3.10, 230), (2.98, y, -3.02, -30)]
     P3 = lambda rows: "PackedVector3Array(" + ", ".join(f"{q:g}" for r_ in rows for q in r_[:3]) + ")"
     out = [node("BabciaFotel", "Area3D", 71690010, "granny", gx, y, gz, -38, 'chair = ExtResource("bujak")\n'),
@@ -1305,10 +1306,10 @@ def willa_garden(g, x0, x1, z0, z1, pz, dx, y):
     g.boxes.append(("KrzakFlaming", 1.20, 1.85, 0, 1.3, pz - 1.25, pz - .85)); board_on(g, side(g, "z", z0, -1, -.92, y), 0, 1.28, .72, 9, .02, .02)
     board_on(g, side(g, "x", x1, 1, 2.42, y), 0, 1.25, .56, 15, -.03, .02)
     with rek(g, "willa_blenda") as q:
-        VL.reflector(q, frame((3.02, y + .74, -1.62), 0, 1, 8))
+        VL.reflector(q, frame((3.02, y + .74, -1.69), 0, 1, 8), .42)
     g.toy("maz", 3.02, y + .95, -1.76, 0, (.80, 1.4, .60))
     spots = [(-5.6, 0, -6.1), (3.4, 0, -6.2), (9.5, 0, -1.4), (5.4, 0, 5.4), (-9.3, 0, 1.4), (-3.55, y, -3.45), (2.95, y, 1.05), (7.45, y, -3.62), (.30, 3.45, 3.62), (-2.92, y, 2.02), (-3.80, y, 3.52), (-7.72, 3.45, -3.24)]
-    return [node("Maz", "Node3D", 71530033, "guest", 3.02, y, -1.92, 180, 'kinds = PackedInt32Array(4)\nclips = PackedStringArray("Idle_3")\nkey = 6\n'),
+    return [node("Maz", "Node3D", 71530033, "guest", 3.02, y, -1.92, 180, 'kinds = PackedInt32Array(4)\nclips = PackedStringArray("Idle_3")\nholds = PackedVector3Array(-0.415, 0.67, -0.23, 0.415, 0.67, -0.23)\nkey = 6\n'),
             node("Fan", "Area3D", 71530034, "bush", *spots[0], 0, "spots = PackedVector3Array(" + ", ".join(f"{a:g}, {b:g}, {c:g}" for a, b, c in spots) + ")\n")]
 
 
@@ -1334,7 +1335,7 @@ def willa_props(g, x0, x1, z0, z1, ux, uz, y, y1):
         VL.jet(q, KG.at(q, fj))
     for s in (-1, 1):
         g.decal_on(fj, s * .36, .865, .34, .51, 13, 0, .118, "willa")
-    g.boxes += [("Odrzutowiec", b, b + .14, y, y + 2.1, -1.39, .27), ("FotelJet", b + .14, b + .84, y, y + .90, -.60, .06), ("StolikJet", b + .18, b + .62, y, y + .72, -1.24, -.76)]; g.toy("jet", b + .52, y + .98, -.30, 90, (.80, .95, .75)); board_on(g, side(g, "x", b, 1, 1.02, y), 0, 1.28, .84, 3, .02); g.toy("karton", .82, y + .72, .97, 180, (.66, 1.4, .22))
+    g.boxes += [("Odrzutowiec", b, b + .14, y, y + 2.1, -1.39, .27), ("FotelJet", b + .14, b + .84, y, y + .90, -.60, .06), ("StolikJet", b + .18, b + .62, y, y + .72, -1.24, -.76)]; g.toy("jet", b + .52, y + .98, -.30, 90, (.80, .95, .75)); board_on(g, side(g, "x", b, 1, 1.02, y), 0, 1.28, .84, 3, .02); g.toy("karton", .82, y + .72, .97, 180, (.66, 1.4, .22)); g.boxes.append(("Karton", .56, 1.08, y, y + 1.42, .93, 1.01))
     # łazienki
     for nm, fv, w in (("parter", side(g, "z", Z1, -1, .50, y), .46), ("pietro", side(g, "z", V0, 1, -2.60, y1), .46)):
         with rek(g, "willa_umywalka_" + nm) as q:

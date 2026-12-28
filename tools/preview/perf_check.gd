@@ -50,16 +50,23 @@ func _run() -> void:
 	for c: Node in gen.get_children() + level.get_children():
 		if c.can_process() and not c is MeshInstance3D and not c is MultiMeshInstance3D and c != gen:
 			parts.append(c)
+	var toys: Array = parts.filter(func(c: Node) -> bool: return c is PlayToy)   # setki ławek i zabawek: razem
+	var rows: Array = [["PlayToy x%d" % toys.size(), toys]]
 	for c: Node in parts:
-		if not is_instance_valid(c) or c is Label3D or c.name.begins_with("@"):
-			continue
-		var was: int = c.process_mode
+		if not (c is PlayToy or c is Label3D or c.name.begins_with("@")):
+			rows.append([c.name, [c]])
+	for row: Array in rows:
+		var list: Array = (row[1] as Array).filter(is_instance_valid)
+		var was: Array = list.map(func(c: Node) -> int: return c.process_mode)
 		var on: float = await _measure(60)
-		c.process_mode = Node.PROCESS_MODE_DISABLED
+		for c: Node in list:
+			c.process_mode = Node.PROCESS_MODE_DISABLED
 		var off: float = await _measure(60)
-		c.process_mode = was as Node.ProcessMode
-		if on - off > 0.08:
-			print("  %-18s %.2f ms" % [c.name, on - off])
+		for k in list.size():
+			if is_instance_valid(list[k]):
+				(list[k] as Node).process_mode = was[k] as Node.ProcessMode
+		if on - off > 0.08 or list == toys:
+			print("  %-18s %.2f ms" % [row[0], on - off])
 	print("  razem: ", await _cost())
 	get_tree().quit()
 

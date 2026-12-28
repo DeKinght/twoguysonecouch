@@ -6,7 +6,8 @@ extends Node
 
 const DIRS: Array[String] = ["res://assets/models/meble/", "res://assets/models/furniture/", "res://assets/models/sprzet/", "res://assets/models/ekipa/", "res://assets/models/sklep/"]
 
-var _done: Dictionary = {}  ## siatka -> true
+## Znacznik na samej siatce. Słownik z siatkami trzymał w pamięci karty meble (z teksturami) ze wszystkich odwiedzonych domów.
+const DONE: StringName = &"two_sided"
 
 
 func _enter_tree() -> void:
@@ -15,12 +16,12 @@ func _enter_tree() -> void:
 
 func _on_node_added(node: Node) -> void:
 	var mi := node as MeshInstance3D
-	if mi == null or mi.mesh == null or _done.has(mi.mesh):
+	if mi == null or mi.mesh == null or mi.mesh.has_meta(DONE):
 		return
 	var path: String = mi.mesh.resource_path
 	if not DIRS.any(func(d: String) -> bool: return path.begins_with(d)):
 		return
-	_done[mi.mesh] = true
+	mi.mesh.set_meta(DONE, true)
 	for i in mi.mesh.get_surface_count():
 		var mat := mi.mesh.surface_get_material(i) as BaseMaterial3D
 		if mat != null:

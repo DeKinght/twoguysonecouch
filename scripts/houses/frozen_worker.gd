@@ -32,7 +32,10 @@ func pick(value: int) -> void:
 		_worker(pose[0], pose[1])
 	else:
 		var clip: Array = CLIPS[rng.randi() % CLIPS.size()]
-		_passerby(rng.randi() % Pedestrian.VARIANTS.size(), rng.randi() % 1000, clip[0], rng.randf_range(clip[1], clip[2]))
+		var kind: int = Pedestrian.housed(rng.randi())
+		_passerby(kind, rng.randi() % 1000, clip[0], rng.randf_range(clip[1], clip[2]))
+		if clip[0] == SelfiePhone.CALL:
+			GuestHands.attach(get_child(get_child_count() - 1), kind)
 
 
 func _worker(emote: String, moment: float) -> void:

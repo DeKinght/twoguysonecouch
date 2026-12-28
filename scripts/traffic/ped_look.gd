@@ -14,7 +14,7 @@ enum {SKIN, HAIR, TOP, BOTTOM, HAT, SHOES, EXTRA1, EXTRA2}
 
 const SHADER: Shader = preload("res://shaders/pedestrian.gdshader")
 const DIR: String = "res://assets/characters/looks/"
-const NAMES: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "czarnababa", "czarnygruby", "meksykanin", "chinczyk", "wazniak", "wazniak", "influ", "mafiozo", "dziadek"]
+const NAMES: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "czarnababa", "czarnygruby", "meksykanin", "chinczyk", "wazniak", "wazniak", "influ", "mafiozo", "dziadek", "diler", "zul"]
 
 ## Namalowany kolor stref (wypisuje go ped_zones.py; buty ziomka - czerwień cholewki, bez podeszwy).
 ## Kolejność jak w enum. U bossa HAIR to najniższy pas swetra, u mafioza HAT to kapelusz (nie ma go na teksturze).
@@ -33,6 +33,8 @@ const BASE: Array[Array] = [
 	["cc8e64", "e2caa1", "d96087", "f6ece1", "d15e82", "bb4c6d", "31251e", "faf5ee"],
 	["e0a385", "0f0f0e", "0f0f0f", "393939", "3b3c3e", "10100f", "f2e6d1", "f2e7d3"],
 	["fcb7a4", "bbbbbb", "222325", "363637", "1e1e21", "151616", "535354", "fefefe"],
+	["fabea7", "a98771", "30343f", "4a4b4d", "", "2e2e31", "2a2b2c", ""],
+	["f7ab9e", "70665f", "66645e", "322822", "76554a", "", "503927", "a99880"],
 ]
 ## Kto nosi fedorę (osobna siatka, klasa Fedora): filc to kolor strefy HAT, wstążka - EXTRA1.
 const HATS: Array[String] = ["mafiozo"]
@@ -168,6 +170,24 @@ const PALETTES: Array[Array] = [
 		[[HAT], [[""], [""], [""], ["1c2543"], ["4a1b24"], ["34373d"]]],
 		[[EXTRA2], [[""], [""], [""], ["ebe3cf"], ["d6e0ea"]]],
 		[[SHOES], [[""], [""], [""], ["35231a"]]],
+	],
+	# Diler: ciemne bluzy (ma go nie być widać), znoszone dresy, broda jak po czterech nocach bez snu.
+	[
+		[[SKIN], [[""], [""], ["f0c4b0"], ["e0a68c"], ["c98f70"]]],
+		[[HAIR], [[""], [""], ["6b4a34"], ["4a3527"], ["8a8078"], ["b08d62"]]],
+		[[TOP], [[""], [""], ["1f2022"], ["45474b"], ["2c3b30"], ["46232a"], ["3f3a30"], ["2f2b40"], ["233f49"]]],
+		[[BOTTOM], [[""], ["232427"], ["2b3346"], ["6a6c70"], ["4b4a3a"]]],
+		[[SHOES], [[""], [""], ["3d2f26"], ["55575b"]]],
+		[[EXTRA1], [[""], [""], ["3c4030"], ["4a3324"]]],
+	],
+	# Żul: płaszcze po kimś, wszystko wyblakłe i przybrudzone. Nos zawsze czerwony, buty zawsze nie do pary.
+	[
+		[[SKIN], [[""], [""], ["eda08c"], ["d99078"]]],
+		[[HAIR], [[""], [""], ["8f8983"], ["5a4636"], ["b0aaa2"], ["6e4a34"]]],
+		[[TOP], [[""], [""], ["6b5a45"], ["4d5540"], ["47505c"], ["5c4238"], ["7a6e58"], ["3f3d3c"]]],
+		[[BOTTOM], [[""], ["3a3d45"], ["4a4636"], ["2b2b2d"]]],
+		[[HAT, EXTRA1], [["", ""], ["4f5b3e", ""], ["7a3030", "3a3a3c"], ["3e4c63", "4a4038"], ["8a6a2e", ""], ["4a4a4c", "5a3b2a"]]],
+		[[EXTRA2], [[""], ["8d8f8a"], ["9a8f7c"]]],
 	],
 ]
 

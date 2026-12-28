@@ -245,7 +245,8 @@ func _add(mods: Array, pts: PackedVector2Array, r: float, din: int, dout: int) -
 	for k in range(1, pts.size()):
 		cum.append(cum[k - 1] + pts[k - 1].distance_to(pts[k]))
 	var idx: int = curves.size()
-	curves.append({"mods": mods, "pts": pts, "cum": cum, "r": r})
+	# Końce patrzą dokładnie wzdłuż ulicy: kierunek z samych punktów był przekręcony o stopień i na styku z prostym kaflem ziała szpara.
+	curves.append({"mods": mods, "pts": pts, "cum": cum, "r": r, "t0": Vector2(WorldGenerator.DIRS[din]), "t1": Vector2(WorldGenerator.DIRS[dout])})
 	# Granice modułów na osi: tam, gdzie najbliższy środek przeskakuje na następny moduł łuku.
 	var k: int = 0
 	var s0: float = 0.0
@@ -299,6 +300,10 @@ static func sample(c: Dictionary, s: float) -> Array:
 	var t: float = (s - cum[k - 1]) / maxf(cum[k] - cum[k - 1], 0.001)
 	var d0: Vector2 = pts[k] - pts[maxi(k - 2, 0)]
 	var d1: Vector2 = pts[mini(k + 1, pts.size() - 1)] - pts[k - 1]
+	if k == 1:
+		d0 = c.get("t0", d0)
+	if k == pts.size() - 1:
+		d1 = c.get("t1", d1)
 	return [pts[k - 1].lerp(pts[k], t), d0.normalized().lerp(d1.normalized(), clampf(t, 0.0, 1.0)).normalized()]
 
 

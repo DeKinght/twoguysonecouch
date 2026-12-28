@@ -23,6 +23,8 @@ var _ver: int = -1                  ## wersja siatki (HouseNav.version), z któr
 var _best: float = INF
 var _still: float = 0.0
 var _fails: int = 0
+var _side: float = 0.0              ## którą stroną obchodzi gracza (1 = prawą)
+var _side_t: float = 0.0
 
 
 static func flat(a: Vector3, b: Vector3) -> float:
@@ -116,6 +118,12 @@ func steer(ped: Pedestrian, dt: float) -> bool:
 	# Nie celuje za róg przez ścianę (ścinał zakręty w drzwiach) - wtedy najpierw do narożnika trasy.
 	if path.size() > 2 and wall_between(ped, p, carrot):
 		carrot = path[1]
+	_side_t = maxf(_side_t - dt, 0.0)
+	var aside: Vector3 = _around_player(ped, carrot, way)
+	if aside != Vector3.INF:
+		ped.goal = aside
+		ped.goal_slack = 0.0
+		return _count_stuck(ped, way, dt)
 	ped.goal = carrot
 	# Punkt na trasie (nie jej koniec) - idzie do niego, choćby był tuż obok (zakręt).
 	ped.goal_slack = 0.0 if carrot.distance_to(goal) > 0.05 else minf(0.55, arrive * 0.85)
@@ -125,7 +133,11 @@ func steer(ped: Pedestrian, dt: float) -> bool:
 		stop(ped)
 		_fails = 0
 		return false
-	# Utknął (gracz w przejściu, mebel) - po chwili nowa trasa, po kilku razach rezygnuje.
+	return _count_stuck(ped, way, dt)
+
+
+## Utknął (gracz w przejściu, mebel) - po chwili nowa trasa, po kilku razach rezygnuje.
+func _count_stuck(ped: Pedestrian, way: float, dt: float) -> bool:
 	if way < _best - 0.25:
 		_best = way
 		_still = 0.0
@@ -140,6 +152,40 @@ func steer(ped: Pedestrian, dt: float) -> bool:
 		_fails = 0
 		return true
 	return false
+
+
+## Gracz stoi na trasie, a cel jest dalej: obchodzi go tą stroną, po której jest miejsce (klient, domownik; wcześniej zatrzymywał
+## się na nim albo ześlizgiwał w ścianę). INF - nikt nie stoi na drodze albo nie ma którędy obejść.
+func _around_player(ped: Pedestrian, carrot: Vector3, way: float) -> Vector3:
+	var p: Vector3 = ped.global_position
+	var fwd := Vector3(carrot.x - p.x, 0.0, carrot.z - p.z)
+	if not ped.persistent or fwd.length() < 0.05:
+		return Vector3.INF
+	fwd = fwd.normalized()
+	var right: Vector3 = fwd.cross(Vector3.UP)
+	for pid: int in Net.players:
+		var pl := Net.players[pid] as Player
+		if pl == null or not is_instance_valid(pl) or pl.collision.disabled or pl.is_down() or pl == ped.chasing or pl.velocity.length() > 0.8:
+			continue
+		var d: Vector3 = pl.global_position - p
+		if absf(d.y) > 1.2:
+			continue
+		d.y = 0.0
+		if d.length() > 1.4 or d.dot(fwd) < 0.15 or absf(d.dot(right)) > Pedestrian.PLAYER_KEEP or way < d.length() + 0.9:
+			continue
+		var tries: Array[float] = [_side, -_side]
+		if _side_t <= 0.0 or _side == 0.0:
+			var near: float = 1.0 if d.dot(right) < 0.0 else -1.0
+			tries = [near, -near]
+		for s: float in tries:
+			var at: Vector3 = p + d + right * s * (Pedestrian.PLAYER_KEEP + 0.15)
+			if wall_between(ped, p, at) or (nav != null and flat(nav.closest(at), at) > 0.2):
+				continue
+			if _side_t <= 0.0 or s != _side:
+				_side_t = 1.5
+			_side = s
+			return at
+	return Vector3.INF
 
 
 ## Liczy trasę od nowa (zszedł z niej, żeby kogoś przepuścić).

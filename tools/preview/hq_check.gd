@@ -96,7 +96,9 @@ func _models() -> void:
 				if not box.encloses(b) and not file.ends_with("_podloga"):
 					out.append("%s %.2v..%.2v" % [file, b.position, b.end])
 				if not (file.ends_with("_sciany") or file.ends_with("_podloga") or file.ends_with("_sufit") or file == "rower" or file.begins_with("lampki") or file == "dywan" or file == "dywanik"):
-					parts.append([file, b.grow(-0.03)])
+					var core: AABB = b.grow(-0.03)
+					if core.size.x > 0.0 and core.size.y > 0.0 and core.size.z > 0.0:   # cieńsze niż 6 cm i tak w nic nie wejdą na 3 cm
+						parts.append([file, core])
 					name_of[file] = true
 		var clash: PackedStringArray = []
 		for i in parts.size():

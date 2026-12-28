@@ -471,7 +471,7 @@ func _build_stubs() -> void:
 		gen._add(CityDecorCatalog.path("zapora"), Transform3D(Basis(Vector3.UP, face), bar_pos))
 		gen._box_collider(bar_pos + Vector3(0, 1.0, 0), Vector3(0.4, 2.0, 8.0), yaw)
 		# Tablica przy zaporze.
-		var text: String = {PORT: "PORT\nWSTĘP WZBRONIONY", HIGHWAY: "ROBOTY DROGOWE\nOBJAZD", HILLS: "DROGA LEŚNA\nZAKAZ WJAZDU"}[typ]
+		var text: String = {PORT: "PORT\nNO ENTRY", HIGHWAY: "ROADWORKS\nBACK IN 5 YEARS", HILLS: "FOREST ROAD\nBEARS ONLY"}[typ]
 		var sign_pos: Vector3 = bar_pos - out * 0.6 + side * 3.0
 		gen._add(CityDecorCatalog.path("tablica_a" if typ != PORT else "tablica_b"), Transform3D(Basis(Vector3.UP, face), sign_pos))
 		_sign_text(text, sign_pos, out)

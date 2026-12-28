@@ -175,10 +175,13 @@ func _server_toggle(i: int) -> void:
 func server_set(new_mask: int) -> void:
 	if new_mask == mask:
 		return
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_mask(new_mask)
-	else:
-		_rpc_mask.rpc(new_mask)
+	WorldGenerator.tell_crew(self, &"_rpc_mask", [new_mask])
+
+
+## Host: gość dopiero teraz ma tę szafkę u siebie.
+func catch_up(peer: int) -> void:
+	if mask != 0:
+		_rpc_mask.rpc_id(peer, mask)
 
 
 @rpc("authority", "call_local", "reliable")

@@ -49,10 +49,14 @@ signal grab_ended(item: Grabbable)
 ## Moment obrotowy jednego gracza [N*m]: krzesło obraca się od ręki, szafa powoli, we dwóch szybciej.
 @export var turn_torque: float = 110.0
 @export var turn_sensitivity: float = 1.6
+const FEET: float = 0.25                   ## tyle od osi gracza rzecz jest jeszcze pod jego nogami [m]
+const UNDER_GAP: float = 0.35              ## i najwyżej tyle niżej od stóp
+const UNDERFOOT_PULL: float = 0.5
 const TURN_WHEEL: float = PI / 12.0        ## kółko przy wciśniętym R: przechył na bok
 const TURN_LEAD: float = 1.0               ## cel wyprzedza rzecz najwyżej o tyle [rad] (gdy się zaklinuje)
 
 var held: Grabbable = null
+var _gripping: bool = false          ## coś trzyma (`held` usunięte z gry porównuje się już jak null)
 ## Zamach 0..1, -1 = nie zamachuje się.
 var charge: float = -1.0
 var looked_at: Grabbable = null
@@ -139,6 +143,8 @@ func _physics_process(_delta: float) -> void:
 		return
 
 	if held == null:
+		if _gripping:
+			release()  # trzymana rzecz przestała istnieć (u gości znika od razu): koniec zamachu i podglądu rzutu
 		if _take_prop >= 0:
 			_wait_take(_delta)
 			return
@@ -162,7 +168,7 @@ func _physics_process(_delta: float) -> void:
 				_look_props.request_take(_look_prop)
 		return
 
-	if not is_instance_valid(held) or not _still_gripping(_delta):
+	if not is_instance_valid(held) or held._destroyed or not _still_gripping(_delta):
 		release()
 		return
 
@@ -171,6 +177,8 @@ func _physics_process(_delta: float) -> void:
 		return
 	var point_world: Vector3 = held.to_global(_local_point)
 	var target: Vector3 = _hold_target()
+	if player != null and _stands_on(held, player.global_position):
+		target = point_world + Vector3.DOWN * UNDERFOOT_PULL
 	if (target - point_world).length() > max_stretch * (player.gear.stretch_mult() if player != null else 1.0):
 		release()
 		return
@@ -239,6 +247,7 @@ func _update_throw(delta: float) -> bool:
 	var power: float = maxf(charge, 0.15)
 	var item := held
 	held = null
+	_gripping = false
 	charge = -1.0
 	_hide_arc()
 	item.request_throw(_throw_dir(), power)
@@ -323,11 +332,12 @@ func release() -> void:
 	_hide_arc()
 	dragged = null
 	dragged_ped = null
-	if held == null:
+	if not _gripping:
 		return
+	_gripping = false
 	var item := held
 	held = null
-	if is_instance_valid(item):
+	if is_instance_valid(item) and not item._destroyed:
 		item.request_end_hold()
 	grab_ended.emit(item)
 
@@ -412,6 +422,15 @@ func _hold_target() -> Vector3:
 	return global_position + (-global_basis.z) * (_hold_distance - 0.4 * maxf(charge, 0.0))   # zamach cofa ręce
 
 
+## Nikt nie podniesie tego, na czym sam stoi - na pudełku ciągniętym w górę pod własnymi nogami latało się na kilka metrów.
+func _stands_on(item: Grabbable, feet: Vector3) -> bool:
+	if feet.y < item.global_position.y:
+		return false
+	var half: Vector3 = item.size * 0.5
+	var gap: Vector3 = feet - item.to_global(item.to_local(feet).clamp(-half, half))
+	return Vector2(gap.x, gap.z).length() < FEET and absf(gap.y) < UNDER_GAP
+
+
 ## Wyczerpany gracz nie podniesie ciężaru (lekkie rzeczy - tak).
 func _too_tired(share: float) -> bool:
 	var player := owner as Player
@@ -425,6 +444,8 @@ func _begin_grab(item: Grabbable, hit_position: Vector3) -> void:
 	if _too_tired(item.carry_mass() / float(item.holder_count + 1)):
 		return
 	held = item
+	_gripping = true
+	charge = -1.0
 	_loose_t = -1.0
 	_turned = false
 	_local_point = item.to_local(hit_position)

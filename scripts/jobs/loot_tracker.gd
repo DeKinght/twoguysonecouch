@@ -56,6 +56,14 @@ func moved(item: Grabbable) -> float:
 
 func _ready() -> void:
 	add_to_group("loot_tracker")
+	if multiplayer.is_server():
+		Net.world_built.connect(_catch_up)
+
+
+## Host: ktoś dopiero wczytał miasto, a coś już siedzi w kieszeniach.
+func _catch_up(_peer: int) -> void:
+	if not pocketed.is_empty():
+		_share()
 
 
 static func of(tree: SceneTree) -> LootTracker:
@@ -103,11 +111,19 @@ func _server_pocket(peer: int, item_name: String, phase: int) -> void:
 			pocketing.erase(peer)
 		2:
 			var entry: Dictionary = pocketing.get(peer, {})
+			var short: float = LootCatalog.POCKET_TIME * LootCatalog.quick_zone(item_name).x - 0.35
+			if not entry.is_empty():
+				short -= (Time.get_ticks_msec() - int(entry["t"])) / 1000.0
+			if short > 0.0 and short < LootCatalog.POCKET_TIME * 0.5 and not entry.has("late"):
+				# Początek dotarł do hosta z opóźnieniem (przycięło grę albo sieć): dolicza resztę czasu zamiast odmówić.
+				entry["late"] = true
+				await get_tree().create_timer(short).timeout
+				if not pocketing.has(peer) or not is_same(pocketing[peer], entry):
+					return                     # w tym czasie przerwał albo go przyłapano
+				item = find_item(item_name)
+				short = 0.0
 			pocketing.erase(peer)
-			if entry.is_empty() or entry["item"] != item or not can_pocket(item):
-				return
-			if count_of(peer) >= room_of(peer) or Time.get_ticks_msec() - int(entry["t"]) \
-					< int(LootCatalog.POCKET_TIME * LootCatalog.quick_zone(item_name).x * 1000.0) - 350:
+			if entry.is_empty() or short > 0.0 or entry["item"] != item or not can_pocket(item) or count_of(peer) >= room_of(peer):
 				return
 			pocketed.append({"kind": item.loot, "name": item.item_name, "value": roundi(item.value),
 					"node": String(item.name), "peer": peer, "wish": item.wanted})
@@ -157,10 +173,7 @@ func worth_of(peer: int) -> int:
 
 ## Host: stan kieszeni do wszystkich (całość - prościej niż różnice i nic się nie rozjedzie).
 func _share() -> void:
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_pockets(pocketed.duplicate(true))
-	else:
-		_rpc_pockets.rpc(pocketed.duplicate(true))
+	WorldGenerator.tell_crew(self, &"_rpc_pockets", [pocketed.duplicate(true)])
 
 
 @rpc("authority", "call_local", "reliable")
@@ -180,10 +193,7 @@ func _rpc_alert(text: String, style: String) -> void:
 
 
 func server_alert(text: String, style: String = "CartoonYellow") -> void:
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_alert(text, style)
-	else:
-		_rpc_alert.rpc(text, style)
+	WorldGenerator.tell_crew(self, &"_rpc_alert", [text, style])
 
 
 var _was_down: Dictionary = {}

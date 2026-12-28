@@ -222,7 +222,7 @@ static func picture(key: String) -> Control:
 		"gear":
 			path = "res://assets/ui/sprzet/%s.png" % id
 		"part":
-			path = "res://assets/ui/workshop/icon_%s.png" % id
+			path = RenderBox.DIR + "%s.webp" % ModShopMenu.PICTURES.get(id, "narzedzia")
 			if id == "livery" and key.get_slice_count(":") > 2:
 				var tex: String = UpgradeCatalog.level(id, int(key.get_slice(":", 2)))["mods"]["=livery"]
 				path = tex.get_base_dir() + "/icons/" + tex.get_file().trim_prefix("livery_")

@@ -10,6 +10,8 @@ const HQ_PATH: String = "res://assets/models/hq/hq_ksztalty.res"
 ## Od tylu trójkątów siatka jako kolizja jest za droga: postać liczy zderzenie z każdym, którego dotyka
 ## (rampa 16 tys. = 130 ms na krok fizyki). Ściany i podłogi mają mniej i zostają siatkami.
 const DENSE: int = 240
+## Kartony i dekoracje budowane w kodzie: bryły w pliku są z modeli .glb, a niektóre mają tę samą nazwę (box_open).
+const CODE_BUILT: String = "res://scenes/props/"
 ## Końcówka nazwy w `parts`: bryły rzeczy, która stoi w miejscu (rampa do przejechania, winda do wejścia).
 ## Ta sama rzecz niesiona w rękach ma prostsze, bo jest ciałem fizycznym.
 const STANDING: String = "#stoi"
@@ -43,7 +45,7 @@ static func narrowest_door(house: String, slot: String) -> float:
 ## Bryły dla modelu o obrysie `size`, w układzie środka obrysu. Pusta tablica = użyj pudła.
 ## `standing` - najpierw dokładniejsze bryły rozstawionej rzeczy (STANDING), jeśli model je ma.
 static func for_model(scene: PackedScene, size: Vector3, standing: bool = false) -> Array:
-	if scene == null or scene.resource_path == "":
+	if scene == null or scene.resource_path == "" or scene.resource_path.begins_with(CODE_BUILT):
 		return []
 	var model: String = scene.resource_path.get_file().get_basename()
 	if standing and data().parts.has(model + STANDING):

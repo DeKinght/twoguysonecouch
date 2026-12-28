@@ -57,11 +57,15 @@ var morning: float = -1.0              ## sekundy po świcie; -1 = jeszcze noc
 var events: Dictionary = {}
 
 var _tick: float = 0.0
+const CLOCK_EVERY: float = 4.0
+
 var _count_t: float = 0.0
 var _name_t: float = 0.0
 var _pos: Dictionary = {}
 var _was_down: Dictionary = {}
 var _entered: bool = false
+var _clock_fix: float = 0.0
+var _clock_t: float = 0.0
 var _furn_t: float = 0.0
 var _box := AABB()
 
@@ -115,6 +119,7 @@ func _ready() -> void:
 	Night.porch_light(house, target)
 	_snap_spots()
 	if multiplayer.is_server():
+		Net.world_built.connect(_catch_up)
 		_host_init()
 
 
@@ -296,7 +301,8 @@ func _tick_night(delta: float) -> void:
 			police.server_call()
 		return
 	var was: float = left
-	left = maxf(0.0, left - delta)
+	left = maxf(0.0, left - delta + _clock_fix)
+	_clock_fix = 0.0
 	for mark: float in [120.0, 30.0]:
 		if was > mark and left <= mark:
 			get_tree().call_group("hud", "show_alert", "Do świtu %s! Potem wstaje cały dom." % clock(mark), "CartoonYellow" if mark > 60.0 else "CartoonRed")
@@ -343,6 +349,10 @@ func _physics_process(delta: float) -> void:
 		_count_haul()
 	if not multiplayer.is_server():
 		return
+	_clock_t -= delta
+	if _clock_t <= 0.0 and night > 0.0 and morning < 0.0:
+		_clock_t = CLOCK_EVERY
+		WorldGenerator.tell_crew(self, &"_rpc_clock", [night, left, _entered], false)
 	_furn_t -= delta
 	if _furn_t <= 0.0 and nav != null:
 		_furn_t = 2.0
@@ -453,10 +463,23 @@ func _send(method: String, args: Array) -> void:
 
 ## Host: metoda RPC węzła `node` u wszystkich (i u siebie).
 func send_all(node: Node, method: String, args: Array) -> void:
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		node.callv(method, args)
-	else:
-		node.callv("rpc", [method] + args)
+	WorldGenerator.tell_crew(node, method, args)
+
+
+## Host: gość dopiero teraz ma u siebie miasto - dostaje godzinę i to, co robią domownicy.
+func _catch_up(peer: int) -> void:
+	_rpc_clock.rpc_id(peer, night, left, _entered)
+	for o: HomeOwner in owners:
+		o.catch_up(peer)
+
+
+## Godzina od hosta (co kilka sekund): zegar na wolniejszym komputerze zostawałby w tyle.
+@rpc("authority", "call_remote", "reliable")
+func _rpc_clock(seconds: float, now: float, entered: bool) -> void:
+	night = seconds
+	_entered = entered
+	if morning < 0.0 and absf(now - left) > 0.4:
+		_clock_fix = now - left   # poprawia _tick_night, żeby nie przeskoczyć ostrzeżeń przed świtem
 
 
 # --- Prośby graczy (HeistWork) -> host -----------------------------------------------------------------
@@ -558,8 +581,8 @@ func bust() -> void:
 	_busted = true
 	alert_all("WSZYSCY W KAJDANKACH! Noc na komisariacie.", "CartoonRed")
 	await get_tree().create_timer(3.0).timeout
-	var pc := get_tree().get_first_node_in_group("job_computer") as JobComputer
-	if is_inside_tree() and pc != null:
+	var pc := get_tree().get_first_node_in_group("job_computer") as JobComputer if is_inside_tree() else null
+	if pc != null:
 		pc.server_heist_over(true)
 
 

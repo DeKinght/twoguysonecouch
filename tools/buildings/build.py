@@ -11,6 +11,7 @@ from multiprocessing import Pool
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import backs
+import cars
 import houses
 import industry
 import shed
@@ -27,7 +28,8 @@ extends RefCounted
 ##  foot  - obrys do ustawiania na działce [x0, x1, z0, z1], h - wysokość,
 ##  open  - drzwi i bramy od frontu [środek x, szerokość, brama?, z, wysokość],
 ##  col   - prostopadłościany kolizji [x0, x1, y0, y1, z0, z1],
-##  walls / roofs - dozwolone kolory ścian i dachu (indeksy palet w shaders/building.gdshader).
+##  walls / roofs - dozwolone kolory ścian i dachu (indeksy palet w shaders/building.gdshader),
+##  cars  - auta na parkingu [model, lakier, x, y, z, obrót, pod dachem?] (GarageCars).
 
 const DIR: String = "res://assets/models/buildings/"
 const DATA: Dictionary = {
@@ -50,9 +52,10 @@ def one(job):
     gd = lambda v: str(v).replace("True", "true").replace("False", "false")
     col = [[round(float(q), 2) for q in c] for c in g.col]
     op = [[float(o[0]), float(o[1]), o[2], float(o[3]), float(o[4])] for o in g.open]
+    parked = ',\n\t\t"cars": ' + gd(g.cars).replace("'", '"') if g.cars else ""
     return (f"{meta['kind']:5} {name:24} {f[1] - f[0]:5.1f} x {f[3] - f[2]:5.1f} x {g.h:5.1f} m  trójkąty {b:6} + {d:5}",
             f'\t"{name}": {{"kind": "{meta["kind"]}", "foot": {f}, "h": {round(g.h, 2)}, "open": {gd(op)},\n'
-            f'\t\t"col": {col}, "walls": {meta["walls"]}, "roofs": {meta["roofs"]}}},\n', b + d)
+            f'\t\t"col": {col}, "walls": {meta["walls"]}, "roofs": {meta["roofs"]}{parked}}},\n', b + d)
 
 
 def main():
@@ -70,6 +73,7 @@ def main():
         import signs
         labels.make(f"{OUT}/labels.png")
         signs.make(f"{OUT}/signs.png")
+        cars.write(f"{OUT}/auta.glb")
         with open(CAT, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(HEAD + "".join(rows) + "}\n")
     print("razem", len(rows), "modeli,", total, "trójkątów")

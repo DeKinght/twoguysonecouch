@@ -82,6 +82,11 @@ func _run() -> void:
 		h.street._mark(walk.id, HeistStreet.STARE)
 	await _until(func() -> bool: return int(h.street.worst()[0]) == HeistStreet.STARE and h.night > 0.0, 10.0)
 	_check("świadek i czas do świtu u obu (%s)" % HeistSession.clock(h.left), int(h.street.worst()[0]) == HeistStreet.STARE and h.left > 300.0 and h.left <= 400.0)
+	if host:
+		h.left -= 90.0   # tak rozjeżdżał się zegar na wolniejszym komputerze
+		await _sec(HeistSession.CLOCK_EVERY + 1.0)
+	await _until(func() -> bool: return h.left < 310.0, HeistSession.CLOCK_EVERY + 1.0)
+	_check("zegar gościa idzie za hostem (%s)" % HeistSession.clock(h.left), h.left < 310.0 and h.left > 280.0)
 	await _sec(1.0)
 	if host:
 		h._send("_rpc_cuff", [guest, true])
@@ -98,11 +103,15 @@ func _run() -> void:
 	await _until(func() -> bool: return h.morning >= 0.0, 10.0)
 	_check("świt u obu", h.morning >= 0.0 and h.left <= 0.0)
 	pc.job_finished.connect(func(r: Dictionary) -> void: result = r) if pc.has_signal("job_finished") else null
-	await _sec(1.0)
+	me.request_knockdown(Vector3(1.0, 1.5, 0.5), 5.0)      # obaj leżą, gdy policja kończy noc
+	await _sec(1.5)
 	if host:
 		pc.server_heist_over(true)
 	await _until(func() -> bool: return pc.accepted_job == "" and (HeistSession.live == null or not is_instance_valid(HeistSession.live)), 20.0)
 	_check("koniec nocy u obu", pc.accepted_job == "" and (HeistSession.live == null or not is_instance_valid(HeistSession.live)))
+	await _sec(3.0)
+	_check("po areszcie stoi przed komputerem (%.1f m, leży: %s)" % [me.global_position.distance_to(pc.global_position), me.is_down()],
+			me.global_position.distance_to(pc.global_position) < 3.0 and not me.is_down() and me.is_on_floor())
 	await _until(func() -> bool: return Company.night_done, 6.0)
 	_check("noc odhaczona, uwaga policji %d" % Company.heat, Company.night_done and Company.heat > 0)
 	print("WYNIK %s, błędów: %d" % ["host" if host else "gość", bad])

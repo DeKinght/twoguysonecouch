@@ -59,7 +59,7 @@ func _ready() -> void:
 	home = global_position
 	_last = home
 	sleeping = true
-	if multiplayer.is_server():
+	if multiplayer.is_server() and WorldGenerator.of(self) == null:   # w mieście pokazuje ją WorldGenerator
 		Net.peer_ready.connect(func(id: int) -> void:
 			if id != 1:
 				net_sync.set_visibility_for(id, true))
@@ -221,7 +221,4 @@ func _physics_process(delta: float) -> void:
 
 
 func _tell(method: StringName, args: Array) -> void:
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		callv(method, args)
-	else:
-		callv(&"rpc", [method] + args)
+	WorldGenerator.tell_crew(self, method, args)

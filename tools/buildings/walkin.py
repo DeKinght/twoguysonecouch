@@ -29,6 +29,9 @@ OLD_HOMES = {"babcia", "tesciowa", "rozwod", "czwarte", "winda", "stary_dwor", "
 LEAF_D = {"drzwi_mieszkanie": .16, "drzwi_kamienica": .16, "drzwi_wejsciowe": .15, "drzwi_taras": .14, "drzwi_pokojowe": .14, "drzwi_lazienka": .14}   # grubość z klamkami
 
 
+PROPS = {"Karton", "Inwestor", "Sztaluga"}      # zatrzymują ludzi, ale nie noszone meble - inaczej tła fotograficznego nie da się wynieść z willi
+
+
 class Open:
     """Otwór w ścianie. axis = oś normalnej ściany ("x"/"z"), c = środek grubości, a0..a1 wzdłuż ściany."""
 
@@ -452,11 +455,11 @@ class Walk(Geo):
         self.ramps.append(("Schody", c, (x1 - x0, .3, ln), ang, 0.0))
         self.boxes.append(("SchodyGora", x0, x1, y1 - .2, y1, z1 - d / 2, z1 + .02))
         if closed:
-            m = 5
+            m = 10           # klocki sięgają w głąb pochylni: w ściance nie zostaje szpara, w którą wpadłaby rzucona rzecz
             for i in range(m):
                 za = z0 + (z1 - z0) * i / m
-                h = k * (za - z0) - .25
-                if h > .1:
+                h = k * (za - z0 + d / 2) - .04
+                if h > .04:
                     self.boxes.append(("PodSchodami", x0, x1, y0, y0 + h, za, z0 + (z1 - z0) * (i + 1) / m))
         if rail:
             x = xo + s * .05
@@ -504,14 +507,14 @@ class Walk(Geo):
             d = .28
         elif style == "wisz":         # abażur na kablu
             F.sweep(self, [V(x, y, z), V(x, y - .55, z)], .006, "@czarny", 5)
-            F.lathe(self, (x, y - .03, z), up, [(.05, 0), (.05, .03)], "@chrom", 12)
+            F.lathe(self, (x, y - .04, z), up, [(0, 0), (.044, 0), (.05, .006), (.05, .04)], "@chrom", 12)
             F.lathe(self, (x, y - .82, z), up, [(.21, 0), (.215, .01), (.10, .25), (.03, .27)], "@abazur", 28)
             if self.name in OLD_HOMES:       # lamówka, frędzle i rozeta
                 for r_, v0 in ((.216, .0), (.104, .245)):
                     F.lathe(self, (x, y - .82 + v0, z), up, [(r_ - .002, -.006), (r_ + .004, 0), (r_ + .001, .012)], "@fredzle", 28)
                 for i in range(44):
                     t = math.tau * i / 44; F.sweep(self, [V(x + .213 * math.cos(t), y - .822, z + .213 * math.sin(t)), V(x + .214 * math.cos(t), y - .858, z + .214 * math.sin(t))], .0042, "@fredzle", 4)
-                F.lathe(self, (x, y - .034, z), up, [(.17, .034), (.165, .014), (.13, .010), (.115, .020), (.08, .004), (.05, 0)], "@gips", 32)
+                F.lathe(self, (x, y - .034, z), up, [(0, 0), (.05, 0), (.08, .004), (.115, .020), (.13, .010), (.165, .014), (.17, .034)], "@gips", 32)
             F.lathe(self, (x, y - .80, z), up, [(0, -.0), (.04, .02), (.05, .06), (.025, .12)], "@klosz", 12)
             d = .95
         elif style == "zarowka":      # goła żarówka na kablu
@@ -701,15 +704,17 @@ class Walk(Geo):
         node("Shell", "Node3D", ".")
         node("Budynek", "Node3D", "Shell", f'script = {S("res://scripts/houses/walkin_shell.gd")}\nmodel = {res("PackedScene", glb)}\nlook = Vector4({", ".join(map(str, look))})\n')
         node("Sciany", "StaticBody3D", "Shell")
+        if any(b[0] in PROPS for b in self.boxes):
+            node("Rekwizyty", "StaticBody3D", "Shell", "collision_layer = 4096\ncollision_mask = 0\n")      # GardenProps.PROP_LAYER
         count = {}
         for n, x0, x1, y0, y1, z0, z1 in self.boxes:
             count[n] = count.get(n, 0) + 1
-            node(f"{n}{count[n]}", "CollisionShape3D", "Shell/Sciany", xf((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2) + f"shape = {box((x1 - x0, y1 - y0, z1 - z0))}\n")
+            node(f"{n}{count[n]}", "CollisionShape3D", "Shell/Rekwizyty" if n in PROPS else "Shell/Sciany", xf((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2) + f"shape = {box((x1 - x0, y1 - y0, z1 - z0))}\n")
         for i, (n, c, size, pitch, yaw) in enumerate(self.ramps):
             node(f"{n}Rampa{i + 1}", "CollisionShape3D", "Shell/Sciany", xf(*c, yaw, -pitch) + f"shape = {box(size)}\n")
         if walk:
             i = f"m{len(sub)}"
-            sub.append(f'[sub_resource type="BoxMesh" id="{i}"]\nsize = Vector3({walk[1] - walk[0]:.4g}, 0.03, {walk[3] - walk[2]:.4g})\n')
+            sub.append(f'[sub_resource type="BoxMesh" id="{i}"]\nsize = Vector3({walk[1] - walk[0] - .006:.4g}, 0.03, {walk[3] - walk[2] - .008:.4g})\n')      # ciut węższa od schodka, bo boki w jednej płaszczyźnie mrugają
             node("Sciezka", "MeshInstance3D", "Shell", xf((walk[0] + walk[1]) / 2, .012, (walk[2] + walk[3]) / 2)
                  + f'material_override = {res("Material", "res://scenes/houses/materials/chodnik.tres")}\nmesh = SubResource("{i}")\n')
         for n, at, yaw, turn, w, h, leaf in self.doors:

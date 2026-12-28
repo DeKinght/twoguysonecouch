@@ -14,6 +14,7 @@ func _ready() -> void:
 	spawner.spawn_function = _spawn_player
 	if multiplayer.is_server():
 		Company.load_save()  # konto i auto hosta (klient mógł mieć w pamięci stan innego hosta)
+	Night.active = false  # wyjście do menu w środku włamania nie zostawia nocy na następną grę
 	RenderTuning.apply_mood(self)
 	var gear := GearWorld.new()  # sprzęt ekipy; stała nazwa = ta sama ścieżka RPC u wszystkich
 	gear.name = "Gear"

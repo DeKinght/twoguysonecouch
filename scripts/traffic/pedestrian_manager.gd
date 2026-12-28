@@ -115,6 +115,7 @@ func _ready() -> void:
 					_node_busy[i] = 0
 				_:
 					_node_busy[i] = 1
+		_find_benches()
 		_graph_ready = true
 
 
@@ -224,6 +225,8 @@ func _try_spawn() -> void:
 	if traffic._views.is_empty() or _spawn_nodes.is_empty():
 		return
 	var anchor: Vector3 = traffic._views[_rng.randi_range(0, traffic._views.size() - 1)][0]
+	if _rng.randf() < BENCH_SPAWN and _spawn_seated(anchor):
+		return
 	for attempt in 16:
 		var n: int = _spawn_nodes[_rng.randi_range(0, _spawn_nodes.size() - 1)]
 		if _rng.randf() < [INDUSTRY_SPAWN_SKIP, QUIET_SPAWN_SKIP, 0.0][_node_busy[n]]:
@@ -266,6 +269,73 @@ func _spawn(n: int) -> Pedestrian:
 	return ped
 
 
+# --- Ławki (host) ---------------------------------------------------------------------------------
+
+const BENCH_SPAWN: float = 0.2     ## tak często nowy przechodzień od razu siedzi na ławce
+const BENCH_CELL: float = 8.0
+var _benches: Dictionary = {}      ## Vector2i(komórka) -> Array[ParkBench]
+var _all_benches: Array[ParkBench] = []
+
+
+func _find_benches() -> void:
+	for b: ParkBench in gen.props.benches.values():
+		var c := Vector2i(floori(b.global_position.x / BENCH_CELL), floori(b.global_position.z / BENCH_CELL))
+		if not _benches.has(c):
+			_benches[c] = []
+		(_benches[c] as Array).append(b)
+		_all_benches.append(b)
+
+
+## Ławki w okolicy (komórki 3x3 - co najmniej 8 m w każdą stronę).
+func benches_near(p: Vector3) -> Array:
+	var out: Array = []
+	var c := Vector2i(floori(p.x / BENCH_CELL), floori(p.z / BENCH_CELL))
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			out.append_array(_benches.get(c + Vector2i(dx, dz), []))
+	return out
+
+
+## Jaka część przechodniów siedzi albo właśnie idzie usiąść.
+func seated_share() -> float:
+	var n: int = 0
+	for ped: Pedestrian in peds.values():
+		if ped.sit.bench != null:
+			n += 1
+	return float(n) / maxf(peds.size(), 6.0)
+
+
+func _spawn_seated(anchor: Vector3) -> bool:
+	if _all_benches.is_empty() or seated_share() >= PedSit.MOST:
+		return false
+	for attempt in 12:
+		var b: ParkBench = _all_benches[_rng.randi_range(0, _all_benches.size() - 1)]
+		var p: Vector3 = b.global_position
+		var d: float = Vector2(p.x - anchor.x, p.z - anchor.z).length()
+		if d < SPAWN_MIN or d > SPAWN_MAX or traffic._nearest_player_dist(p) < SPAWN_MIN * 0.8 or traffic.seen_by_anyone(_points(p)):
+			continue
+		var n: int = graph.nearest(p, 40.0)
+		if n < 0:
+			return false
+		var id: int = _next_id
+		_next_id += 1
+		var ped: Pedestrian = _create(id, p, 0.0)
+		if not ped.sit.take(b, false):
+			_despawn(id)
+			return false
+		ped.speed_base = _rng.randf_range(0.8, 1.2) * Pedestrian.WALK_SPEED * ped.pace()
+		ped.side = _rng.randf_range(0.2, 0.45)
+		ped.node_b = n
+		ped.node_c = ped.pick_next(-1, n)
+		var y: float = ped.ground_at(b.to_global(b.front(ped.sit.seat)) + Vector3.UP * 0.5)
+		ped._ground_y = y if y > -INF else p.y
+		ped.sit.start()
+		for peer in _peers:
+			_rpc_spawn.rpc_id(peer, id, ped.global_position, ped.rotation.y, time)
+		return true
+	return false
+
+
 ## Pieszy "na zamówienie" (klient zlecenia - JobClient): nie znika sam, nie chodzi chodnikami,
 ## nie zostanie złodziejem. Rodzaj i wzrost z id, jak u każdego pieszego.
 func spawn_special(id: int, p: Vector3, yaw: float) -> Pedestrian:
@@ -305,6 +375,7 @@ func _despawn(id: int) -> void:
 	if not peds.has(id):
 		return
 	var ped: Pedestrian = peds[id]
+	ped.sit.quit()
 	zebra_leave(ped)
 	peds.erase(id)
 	traffic._still.erase(ped)

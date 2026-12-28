@@ -92,6 +92,24 @@ func _ready() -> void:
 	_check("rampa przed graczem za 750 zł", ramp != null and Company.money == 4190)
 	await _shot("rampa")
 
+	# Duży zakup staje w wolnym miejscu pokoju, a nie za ścianą ani w regale (klient stoi do nich nosem).
+	var stuck: Array[String] = []
+	for s in 4:
+		Company.shop_seed = s
+		_stock(_legal().filter(func(id: String) -> bool: return GearCatalog.is_big(id) and id != "rampa"), 1)
+		await _sec(0.1)
+		for id: String in Company.shop_full:
+			Company.money = 9000
+			await _at(id)
+			gear.request("buy", [id])
+			var it: GearItem = _find(id)
+			if it == null or gear._in_wall(it.global_position, it.size * 0.94, it.global_basis.orthonormalized()) or not AABB(Vector3(9.6, 0, 5.3), Vector3(4.1, 2.8, 6.9)).has_point(it.global_position):
+				stuck.append("%s %s" % [id, "brak" if it == null else "%.1v" % it.global_position])
+			gear.server_remove(it)
+			await _sec(0.1)
+	_check("duże zakupy stają w pokoju, w wolnym miejscu, poza: %s" % str(stuck), stuck.is_empty())
+	_stock(["folia", "rampa", "hak", "klej"], 1)
+
 	# Zapis i powrót do Siedziby.
 	me.gear.server_clear(0)
 	await _sec(2.6)
@@ -169,6 +187,22 @@ func _ready() -> void:
 	var world_: GearWorld = GearWorld.of(get_tree())
 	world_.server_spawn({"id": GearItem.BALL, "by": 1}, Transform3D(Basis(), world_.home + Vector3.UP * 0.2))
 	_check("kurier znajduje miejsce obok piłeczki", world_._home_spot("wozek").origin.is_finite())
+	# Dostawa, gdy ktoś stoi pod regałem: rzecz nie może pojawić się w nim (wylatywała przez ścianę).
+	for n: Node in gear.get_children():
+		if n is GearItem:
+			gear.server_remove(n as GearItem)
+	await _sec(0.7)
+	for id: String in ["rampa", "klej", "wozek"]:
+		me.global_position = world_.home + Vector3(-0.1, 0.01, -0.1)
+		me.velocity = Vector3.ZERO
+		await _sec(0.1)
+		world_.server_restore([{"id": id, "uses": 1}])
+		await _sec(1.5)
+		var lies: Vector3 = _find(id).global_position if _find(id) != null else Vector3.INF
+		_check("%s nie wylatuje, gdy ktoś stoi w miejscu dostawy: %v" % [id, lies], lies.distance_to(world_.home) < 3.5 and lies.y > -0.1)
+		if _find(id) != null:
+			gear.server_remove(_find(id))
+		await _sec(0.7)
 	print("WYNIK: ", "OK" if bad == 0 else "BŁĘDY: %d" % bad)
 	DirAccess.remove_absolute(SAVE)
 	get_tree().quit(bad)

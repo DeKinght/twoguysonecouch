@@ -2,7 +2,7 @@ extends Node3D
 ## Pokoje i rzeczy na parapet do okien budynków tła (shaders/building.gdshaderinc: window_glass).
 ## Umeblowane pokoje z modeli gry -> zdjęcia "przez okno": ściany z tym, co przy nich stoi, i osobno meble wycięte
 ## na przezroczystym tle (środek pokoju, bliżej okna); dalej tools/textures/windows.py składa z tego
-## assets/models/buildings/okna_pokoje.webp, okna_meble.webp i okna_parapet.png.
+## assets/models/buildings/okna_pokoje.webp, okna_meble.webp i okna_parapet.png. Z biur ("office") brane są tylko meble.
 ## xvfb-run ... godot --path . res://tools/preview/window_rooms.tscn -- <katalog> pokoje|parapet [część] [z ilu] [nr ...]
 ##
 ## Pokój ma 3,2 x 2,7 x 3,6 m (te same liczby w shaderze). Układ: x w prawo, y w górę, z w głąb od szyby.
@@ -67,34 +67,44 @@ const ROOMS: Array = [
 		"items": [["drapak", 0.55, R, 0], ["akwarium_duze", 1.75, R, 0], ["klatka_papuga", 2.8, R, 0], ["kanapa_dla_psa", 1.4, 2.0, 0], ["terrarium_waz", R, 1.6, -90, 0.49], ["szafka_rtv_debowa", R, 1.6, -90], ["karma_dla_psa", L, 1.7, 90]]},
 	{"name": "glamour", "walls": ["farba", 1.5, "e3a9b4"], "floor": ["podloga_marmur", 1.6, "ffffff"], "lamp": "ffd8e0",
 		"items": [["lozko_glamour", 1.25, R, 0], ["toaletka_gwiazdy", R, 2.0, -90], ["neon_lajk", 1.25, R, 0, 1.6], ["stojak_ubran", 2.65, R, 0], ["lampa_pierscieniowa", L, 1.5, 60], ["hoker_zloty", 2.1, 2.0, 0]]},
-	# --- biura do wieżowców (warstwy 16-23, building.gdshaderinc: office) ---
-	{"name": "biuro", "walls": ["farba", 1.5, "c9d2d6"], "floor": ["wykladzina", 1.5, "7d8894"], "lamp": "f4f8ff", "office": true,
-		"items": [["desk_wooden", 0.85, 2.75, 0], ["computerScreen", 0.75, 2.75, 0, 0.75], ["office_chair", 0.9, 3.25, 0], ["desk_wooden", 2.4, 2.75, 0], ["computerScreen", 2.5, 2.75, 0, 0.75], ["office_chair", 2.35, 3.25, 10],
-			["desk_wooden", 0.85, 1.35, 180], ["laptop_open", 0.75, 1.35, 180, 0.75], ["office_chair", 0.9, 1.95, 170], ["filing_cabinet", R, 1.5, -90], ["plant_fern", R, 1.5, 0, 1.09],
-			["obraz_kratka", 1.6, R, 0, 1.12], ["table_lamp", 1.25, 1.3, 180, 0.75]]},
-	{"name": "konferencyjna", "walls": ["boazeria", 1.4, "d8c4a8"], "floor": ["wykladzina", 1.5, "5a6b78"], "lamp": "fff4e0", "office": true,
-		"items": [["telewizor_plaski", 1.6, R, 0, 1.05], ["stol_jadalny", 1.6, 2.35, 90], ["stol_jadalny", 1.6, 1.0, 90], ["office_chair", 0.75, 2.75, 90], ["office_chair", 0.75, 1.95, 80], ["office_chair", 0.75, 1.1, 95],
-			["office_chair", 2.45, 2.75, -90], ["office_chair", 2.45, 1.95, -100], ["office_chair", 2.45, 1.1, -85], ["laptop_open", 1.6, 2.5, 90, 0.77], ["whiteboard_stand", 0.75, R, 20], ["plant_monstera", R, R, 0],
-			["laptop_open", 1.65, 1.2, -90, 0.77]]},
-	{"name": "prezes", "walls": ["boazeria", 1.4, "8a5a3c"], "floor": ["podloga_parkiet", 1.6, "b08a68"], "lamp": "ffd9a0", "office": true,
-		"items": [["portret_prezesa", 1.55, R, 0, 1.35], ["biurko_prezesa", 1.55, 2.45, 0], ["fotel_uszak", 1.5, 3.1, 0], ["popiersie", L, R, 0], ["sejf_prezesa", R, R, 0], ["globus", R, 1.9, 0], ["sofa_chesterfield", L, 1.5, 90],
-			["puchar", 2.95, 3.3, 0, 1.47], ["rugRectangle", 1.6, 1.8, 0], ["lampRoundTable", 0.95, 2.45, 0, 0.78]]},
-	{"name": "socjalny", "walls": ["farba", 1.5, "d9c489"], "floor": ["linoleum", 1.5, "a9a49a"], "lamp": "fff2dc", "office": true,
-		"items": [["kitchenCabinet", 0.45, R, 0], ["kitchenSink", 1.3, R, 0], ["kitchenCabinet", 2.1, R, 0], ["lodowka_retro", R, R, 0], ["kitchenCabinetUpperDouble", 0.6, R, 0, 1.5], ["kitchenCabinetUpper", 1.6, R, 0, 1.5],
-			["ekspres_kawy", 0.45, R, 0, 0.9], ["mikrofala_retro", 2.05, R, 0, 0.9], ["tableRound", 1.45, 1.75, 0], ["krzeslo_drewniane", 0.65, 1.8, 90], ["krzeslo_drewniane", 2.25, 1.8, -90], ["water_cooler", R, 1.9, -90],
-			["pizza_boxes", 1.45, 1.75, 15, 0.76], ["automat", L, 1.5, 90]]},
-	{"name": "archiwum", "walls": ["farba", 1.5, "b9c0a8"], "floor": ["linoleum", 1.5, "8c8a80"], "lamp": "eef6ff", "office": true,
-		"items": [["filing_cabinet", 0.35, R, 0], ["filing_cabinet", 0.98, R, 0], ["filing_cabinet", 1.61, R, 0], ["storage_shelf", 2.4, R, 0], ["box_taped", 0.35, 3.1, 5, 1.09], ["box_taped", 0.98, 3.1, -8, 1.09], ["box_open", 1.6, 3.1, 12, 1.09],
-			["drukarka", L, 1.9, 90], ["rek_pudla_akta", 2.5, 1.7, -15], ["box_taped", 2.6, 2.3, 20], ["trash_bin", 1.45, 2.3, 0], ["step_ladder", R, 2.9, -60]]},
-	{"name": "startup", "walls": ["farba", 1.5, "e08a5a"], "floor": ["podloga_panele", 1.6, "ffffff"], "lamp": "fff6e8", "office": true,
-		"items": [["neon_lajk", 1.6, R, 0, 1.6], ["biurko_regulowane", 0.85, R, 0], ["computerScreen", 0.85, 3.3, 0, 0.78], ["fotel_gracza", 0.85, 2.7, 165], ["pilkarzyki", 2.3, 2.5, 90], ["pufa", 0.7, 1.5, 0], ["rugRound", 0.9, 1.6, 0],
-			["water_cooler", R, R, 0], ["pilka_fitness", 1.7, 1.35, 0], ["rower_skladany", R, 1.2, -90]]},
-	{"name": "biuro_prl", "walls": ["boazeria", 1.4, "c8a880"], "floor": ["podloga_parkiet", 1.6, "c0a080"], "lamp": "ffe2b0", "office": true,
-		"items": [["zegar_zakladowy", 1.6, R, 0, 1.25], ["regal_ksiazki", 0.5, R, 0], ["regal_ksiazki", 2.7, R, 0], ["desk_wooden", 1.0, 2.3, 0], ["maszyna_do_pisania", 0.95, 2.3, 0, 0.75], ["office_chair", 1.0, 2.9, 0], ["desk_wooden", 2.45, 1.5, -90],
-			["computer_vintage_set", 2.45, 1.4, -90, 0.75], ["office_chair", 1.75, 1.45, 80], ["filing_cabinet", L, 1.3, 90], ["plant_monstera", L, 1.3, 0, 1.09], ["kwietnik", 1.65, R, 0]]},
-	{"name": "recepcja", "walls": ["farba", 1.5, "7fa3a6"], "floor": ["podloga_marmur", 1.6, "ffffff"], "lamp": "fff8ec", "office": true,
-		"items": [["obraz_plamy", 1.45, R, 0, 1.12], ["sofa_modulowa", 1.15, R, 0], ["monstera", R, R, 0], ["stolik_marmurowy", 1.2, 2.2, 0], ["gazety", 1.2, 2.2, 0, 0.45], ["komoda_szuflady", R, 1.6, -90], ["ekspres_kawy", R, 1.6, -90, 0.87],
-			["water_cooler", L, 1.7, 90], ["lampa_stojaca", L, R, 0], ["rugRectangle", 1.4, 2.1, 0]]},
+	# --- meble do wieżowców (warstwy 16-23, building.gdshaderinc: desks); ściany i sufit rysuje tam sam shader ---
+	{"name": "biurka", "walls": ["farba", 1.5, "c9d2d6"], "floor": ["wykladzina", 1.5, "7d8894"], "lamp": "f4f8ff", "office": true,
+		"items": [
+			["biurko_regulowane", 0.8, 1.25, 0], ["computerScreen", 0.8, 1.2, 0, 0.78], ["office_chair", 0.88, 1.77, 8], ["biurko_regulowane", 2.4, 1.25, 0],
+			["computerScreen", 2.4, 1.2, 0, 0.78], ["office_chair", 2.48, 1.77, 8], ["biurko_regulowane", 0.8, 2.3, 0],
+			["computerScreen", 0.8, 2.25, 0, 0.78], ["office_chair", 0.88, 2.82, 8], ["biurko_regulowane", 2.4, 2.3, 0],
+			["computerScreen", 2.4, 2.25, 0, 0.78], ["office_chair", 2.48, 2.82, 8]]},
+	{"name": "konferencyjna", "walls": ["farba", 1.5, "c9d2d6"], "floor": ["wykladzina", 1.5, "7d8894"], "lamp": "f4f8ff", "office": true,
+		"items": [
+			["stol_jadalny", 1.6, 1.35, 0], ["office_chair", 0.95, 0.85, 175], ["office_chair", 1.6, 0.8, 185], ["office_chair", 2.25, 0.85, 180],
+			["laptop_open", 1.3, 1.35, 180, 0.77], ["laptop_open", 2.0, 1.4, 0, 0.77], ["office_chair", 1.0, 2.3, 0], ["office_chair", 1.65, 2.35, 5],
+			["office_chair", 2.3, 2.3, -6], ["whiteboard_stand", 2.75, 2.5, -15], ["plant_monstera", 0.35, 2.5, 0]]},
+	{"name": "biurka_2", "walls": ["farba", 1.5, "c9d2d6"], "floor": ["wykladzina", 1.5, "7d8894"], "lamp": "f4f8ff", "office": true,
+		"items": [
+			["desk_wooden", 0.85, 1.3, 180], ["laptop_open", 0.85, 1.35, 180, 0.75], ["office_chair", 0.9299999999999999, 0.78, 188],
+			["filing_cabinet", 1.85, 1.4, 0], ["plant_fern", 1.85, 1.4, 0, 1.09], ["trash_bin", 2.4, 1.2, 0], ["desk_wooden", 0.8, 2.35, 0],
+			["computerScreen", 0.8, 2.3000000000000003, 0, 0.75], ["office_chair", 0.88, 2.87, 8], ["desk_wooden", 2.35, 2.35, 0],
+			["computerScreen", 2.35, 2.3000000000000003, 0, 0.75], ["office_chair", 2.43, 2.87, 8]]},
+	{"name": "poczekalnia", "walls": ["farba", 1.5, "c9d2d6"], "floor": ["wykladzina", 1.5, "7d8894"], "lamp": "f4f8ff", "office": true,
+		"items": [
+			["sofa_modulowa", 1.5, 2.35, 0], ["monstera", 2.85, 2.4, 0], ["stolik_marmurowy", 1.4, 1.4, 0], ["gazety", 1.4, 1.4, 0, 0.45],
+			["lampa_stojaca", 0.3, 2.4, 0], ["loungeDesignChair", 2.5, 1.4, -70]]},
+	{"name": "drukarki", "walls": ["farba", 1.5, "c9d2d6"], "floor": ["wykladzina", 1.5, "7d8894"], "lamp": "f4f8ff", "office": true,
+		"items": [
+			["drukarka", 0.6, 2.4, 0], ["filing_cabinet", 1.5, 2.4, 0], ["filing_cabinet", 2.1, 2.4, 0], ["box_taped", 1.5, 2.4, 8, 1.09],
+			["plant_fern", 2.1, 2.4, 0, 1.09], ["water_cooler", 2.75, 2.45, 0], ["box_taped", 0.6, 1.3, 10], ["box_open", 1.15, 1.4, -12], ["trash_bin", 1.6, 1.4, 0]]},
+	{"name": "gabinet", "walls": ["farba", 1.5, "c9d2d6"], "floor": ["wykladzina", 1.5, "7d8894"], "lamp": "f4f8ff", "office": true,
+		"items": [
+			["biurko_prezesa", 1.6, 1.5, 0], ["laptop_open", 1.35, 1.5, 0, 0.78], ["office_chair", 1.65, 2.3, 4], ["regal_ksiazki", 0.5, 2.5, 0],
+			["plant_monstera", 2.8, 2.4, 0], ["loungeDesignChair", 0.5, 1.2, 60]]},
+	{"name": "socjalny", "walls": ["farba", 1.5, "c9d2d6"], "floor": ["wykladzina", 1.5, "7d8894"], "lamp": "f4f8ff", "office": true,
+		"items": [
+			["kitchenBar", 0.8, 2.45, 0], ["kitchenBar", 1.25, 2.45, 0], ["kitchenCoffeeMachine", 0.8, 2.45, 0, 0.9], ["water_cooler", 2.7, 2.45, 0],
+			["tableRound", 1.6, 1.3, 0], ["chairRounded", 0.95, 1.3, 90], ["chairRounded", 2.25, 1.3, -90], ["plantSmall2", 1.6, 1.3, 0, 0.6]]},
+	{"name": "recepcja", "walls": ["farba", 1.5, "c9d2d6"], "floor": ["wykladzina", 1.5, "7d8894"], "lamp": "f4f8ff", "office": true,
+		"items": [
+			["kitchenBar", 1.0, 2.4, 0], ["kitchenBar", 1.45, 2.4, 0], ["kitchenBar", 1.9, 2.4, 0], ["computerScreen", 1.6, 2.5, 180, 0.9],
+			["monstera", 2.85, 2.4, 0], ["loungeDesignChair", 0.7, 1.35, 70], ["tableCoffeeGlass", 2.4, 1.2, 0], ["plantSmall1", 2.4, 1.2, 0, 0.4]]},
 ]
 
 ## Rzeczy na parapet: [model, obrót, skala]; komórka ma CELL x CELL m, rzecz stoi na jej dolnej krawędzi.
@@ -241,7 +251,7 @@ func _room(i: int) -> void:
 		top.add_child(groups[k])
 	for it: Array in r["items"]:
 		var b: AABB = _put(groups[0], it)
-		var flat: bool = String(it[0]).begins_with("rug") or String(it[0]).begins_with("kitchen") or it[0] == "lodowka_retro"
+		var flat: bool = String(it[0]).begins_with("rug") or (String(it[0]).begins_with("kitchen") and not r.has("office")) or it[0] == "lodowka_retro"
 		if b.position.z < WALL_Z and not flat:   # dywany i zabudowa kuchni zostają na zdjęciu ściany i podłogi
 			groups[0].get_child(-1).reparent(groups[2 if b.get_center().z < NEAR_Z else 1])
 	var bulb := OmniLight3D.new()
