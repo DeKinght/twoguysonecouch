@@ -121,6 +121,8 @@ var _collision: StaticBody3D
 var lamps: StreetLamps
 ## Dekoracje: mała architektura, parki, place (modele z tools/decor).
 var decor: CityDecor
+var streets: StreetNames          ## nazwy ulic
+var marks: Dictionary = {}         ## która reklama i jakie nazwy na którym egzemplarzu (CityDecorCatalog.look)
 ## Ogrodzenia ogrodów na przedmieściach (też da się je staranować).
 var fences: GardenFences
 var props: GardenProps
@@ -178,6 +180,8 @@ func generate(world_seed: int) -> void:
 	grass = CityGrass.new()
 	grass.name = "Grass"
 	props = GardenProps.new()
+	props.marks = marks
+	streets = StreetNames.new(world_seed)
 	props.name = "Props"
 	props.ground = ground_y
 	add_child(props)
@@ -229,6 +233,10 @@ func generate(world_seed: int) -> void:
 	for entry: Array in _to_decorate:  # po działkach - przed wjazdami nie stawiamy latarni ani aut
 		_decorate_straight(entry[0], entry[1])
 	_to_decorate.clear()
+	streets.plan(_road_mask)
+	for m: Vector2i in _road_mask:     # tabliczki z nazwami ulic na skrzyżowaniach
+		if _bits(_road_mask[m]) >= 3 and not curves.at.has(m):
+			decor.crossing(m)
 	var hq: Rect2 = HQFence.axis_rect()
 	_hq_weeds(hq, HQFence.GATE.x, HQFence.GATE.y)  # sam murek stawia hq_level.gd (HQFence)
 	_build_bounds()
@@ -1151,6 +1159,7 @@ func _put_building(path: String, place: Vector3, rot: float, look: Color, solid:
 	pos -= b.z * (0.002 * _free_step(place))
 	_add_building(path, Transform3D(b, pos), look)
 	decor.clear_openings(path, b, pos)
+	decor.roof_ad(path.get_file().get_basename(), b, pos, rot)
 	grass.cover_box(Vector3(place.x, 1.0, place.z), b, Vector3(box.size.x + 0.3, 2.5, box.size.z + 0.3), Color.WHITE)
 	if solid:
 		_building_collider(path, b, pos, rot)
@@ -1939,7 +1948,7 @@ func _flush_batches() -> void:
 			for k in transforms.size():
 				mm.set_instance_transform(k, (transforms[k] as Transform3D) * (entry[1] as Transform3D))
 				if mm.use_custom_data:
-					mm.set_instance_custom_data(k, CityDecorCatalog.look((transforms[k] as Transform3D).origin))
+					mm.set_instance_custom_data(k, CityDecorCatalog.look((transforms[k] as Transform3D).origin, marks))
 			var mmi := MultiMeshInstance3D.new()
 			mmi.multimesh = mm
 			if entry[2] != null:

@@ -758,9 +758,9 @@ func _highway_module(m: Vector2i, outs: Array[int]) -> void:
 			_billboard(c - inward * 1.5, inward)
 
 
-## Billboard przodem w stronę `facing` (reklamy: tools/decor/ads.py).
+## Billboard przodem w stronę `facing` (reklamy: tools/textures/billboards.py).
 func _billboard(at: Vector3, facing: Vector3) -> void:
-	gen.decor.put("billboard", at, atan2(facing.x, facing.z))
+	gen.decor.put("billboard", at, atan2(facing.x, facing.z), 1.25)
 
 
 ## Estakada: jedna ciągła trasa na każdy odcinek obwodnicy - narożniki miasta objeżdża

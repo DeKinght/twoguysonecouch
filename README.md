@@ -506,7 +506,7 @@ dodają wysokość ziemi (`ground_y`). Współrzędne w planowaniu mają więc y
 ### Budynki tła (`tools/buildings/`)
 81 modeli (25 domów, 33 budynki śródmieścia, 17 zakładowych, altanki, portiernia, kominy) robi generator w Pythonie
 (numpy + Pillow, bez Blendera). Domów ze zleceń i Siedziby to nie dotyczy.
-- `python tools/buildings/build.py [nazwy]` zapisuje `assets/models/buildings/*.glb`, atlas szyldów `signs.png`
+- `python tools/buildings/build.py [nazwy]` zapisuje `assets/models/buildings/*.glb`, atlas szyldów `signs.webp`
   i `scripts/levels/building_catalog.gd` (obrys, wysokość, drzwi, kolizje, dozwolone kolory - pliku nie poprawiać ręcznie).
   Domy: `houses.py`, śródmieście: `town.py`, zakłady: `industry.py`, dodatki: `shed.py`, szyldy i plakaty: `signs.py`.
 - Modele są w metrach (skala 1, front = -Z) i szyte na szerokość działki; drzwi mają ok. 2,1 m. Nic nie jest skalowane.
@@ -540,7 +540,7 @@ dodają wysokość ziemi (`ground_y`). Współrzędne w planowaniu mają więc y
 ### Dekoracje miasta (`tools/decor/`)
 181 modeli (drzewa, krzewy, latarnie, ławki, place zabaw, kontenery, billboardy, port, statki, ulice, ogrodzenia...) z generatora
 w Pythonie, na wspólnym shaderze z budynkami.
-- `python tools/decor/build.py [nazwy]` zapisuje `assets/models/decor/*.glb`, atlas `decor_signs.png` i
+- `python tools/decor/build.py [nazwy]` zapisuje `assets/models/decor/*.glb`, atlasy `decor_signs.webp`, `street_names.webp` i
   `scripts/levels/city_decor_catalog.gd` (`CityDecorCatalog`: rodzaj, obrys, kolizja, masa, nazwa); potem import w Godocie.
   `DecorCatalog` z `scripts/props/` to co innego (wystrój z pudeł).
 - `scripts/levels/city_decor.gd` stawia je na ulicach, w parkach, na placach i w zakładach (osobne ziarno, u wszystkich graczy
@@ -548,6 +548,13 @@ w Pythonie, na wspólnym shaderze z budynkami.
 - `city_check.tscn` sprawdza też dekoracje i latarnie: jezdnia (za krawężnikiem), linia pieszych, bramy, budynki, latarnie, nakładanie się.
 - Pliki: `street.py` ulica, `garden.py` / `yard.py` ogrody i place, `plants.py` rośliny, `port.py` suwnica i nabrzeże, `ships.py` statki,
   `roads.py` kafle ulic, estakada, tunel, zapory, płoty i bramy zakładów; `rim.py` furtka, żerdzie, zamknięty tunel i punkty orientacyjne; `kit.py` / `details.py` wspólne klocki.
+- **Billboardy** (21 reklam): scena 3D z postaci i rzeczy z gry w `tools/textures/billboards.py` (Blender, `sceny [nazwa]` -> wycinanki
+  `tools/textures/billboardy/*.webp`), układ graficzny w `billboards_layout.py` (lista `ORDER`, podgląd: `billboards.py podglad KATALOG`), atlas składa
+  `tools/decor/ads.py`. Podgląd wypisuje „SŁABO”, gdy napis zlewa się z tłem (kontrast poniżej 4,5). Po dodaniu reklamy: `CityDecor.ADS` i liczba w shaderze.
+  Stoją przy obwodnicy i na płaskich dachach (`CityDecor.ROOF_ADS`); ta sama reklama nie wisi obok siebie (`_next_ad`).
+- **Nazwy ulic**: lista w `scripts/levels/street_names.gd` (najwyżej 64), po zmianie `python tools/decor/streets.py`. Każda ulica ma jedną nazwę, a tabliczka
+  stoi na rogu każdego skrzyżowania. Szyldy sklepów i plakaty z przystanków: `python tools/buildings/signs.py`; znaki, gazety i tablice kredowe: `ads.py`.
+- Test: `billboard_check.tscn -- <ziarno>`, zdjęcia: `billboard_view.tscn -- <katalog> <ziarno> [ujęcie]`.
 - Kafle ulic (9 x 9 m): lico krawężnika `K` = 3,3 m od osi, żółta linia 2,7 m, rzeczy na chodniku w pasie `CityDecor.BAND`, piesi 5,3 m.
   Pas chodnika na kaflu (do 4,5 m) i pas obok (`SuburbBuilder.build_sidewalks`) mają ten sam beton i fugi: kolor zmienia się w obu miejscach naraz.
   Materiał `shaders/road.gdshader`: pasy z `road_marks.png`, szum i pęknięcia z `road_noise.png` (obie tekstury robi `build.py`).

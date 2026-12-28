@@ -19,7 +19,7 @@ Każdy prompt działa sam - skopiuj cały blok do Gemini. Jeden prompt = jeden o
 | C. Drzewa i krzewy | 7 | Zastąpi szum w koronach. Tekstura korony ma być szczelna, a gałązki na jednolitym różowym tle, które sam wytnę. |
 | D. Drewno, metal, pudła | 3 | Ławki, płoty, kontenery, skrzynie i palety. |
 | E. Wnętrza za szybami | 8 | Witryny mają dziś półki z kolorowych klocków. To drugi największy zysk w śródmieściu. |
-| F. Billboardy (21:9) | 10 | Zastąpią osiem obecnych, rysowanych kodem. |
+| F. Billboardy (21:9) | 10 | Niepotrzebne: billboardy i plakaty (G) są już zrobione z postaci z gry (`tools/textures/billboards.py`). |
 | G. Plakaty (2:3) | 8 | Słupy ogłoszeniowe, wiaty przystankowe i mury. |
 | H. Szyldy sklepów | 8 | Dziś sam tekst na kolorowym pasku. Na próbę osiem; jeśli się spodobają, dopiszę pozostałe szesnaście. |
 | I. Detale ulicy | 5 | Małe obrazki na konkretne modele. |

@@ -1,7 +1,7 @@
 """Buduje wszystkie dekoracje miasta.
 
 Użycie (z katalogu projektu): python tools/decor/build.py [nazwa ...]   # bez nazw: wszystko + katalog + atlas
-Wynik: assets/models/decor/<nazwa>.glb, decor_signs.png, scripts/levels/city_decor_catalog.gd
+Wynik: assets/models/decor/<nazwa>.glb, decor_signs.webp, street_names.webp, scripts/levels/city_decor_catalog.gd
 Podgląd: tools/preview/building_preview.tscn -- <katalog> decor
 """
 import os
@@ -71,9 +71,18 @@ static func box(name: String, key: String = "box") -> AABB:
 
 ## Kolory i warianty (jak INSTANCE_CUSTOM budynków) z miejsca, w którym rzecz stoi - bez losowania,
 ## więc u wszystkich graczy tak samo.
-static func look(at: Vector3) -> Color:
+## `marks` = numery wybrane przez generator ({klucz mark_key: Vector2i}): reklama na billboardzie albo nazwy dwóch ulic na tabliczce.
+static func look(at: Vector3, marks: Dictionary = {}) -> Color:
 	var h: int = absi(hash(Vector3i((at * 20.0).round())))
+	var mark: Vector2i = marks.get(mark_key(at), Vector2i(-1, -1))
+	if mark.x >= 0:
+		return Color(mark.x, mark.y, 0, (h >> 10) % 997)
 	return Color(h % 16, (h >> 4) % 8, (h >> 7) % 8, (h >> 10) % 997)
+
+
+## Klucz egzemplarza: położenie bez wysokości (tę dodaje teren).
+static func mark_key(at: Vector3) -> Vector2i:
+	return Vector2i(roundi(at.x * 20.0), roundi(at.z * 20.0))
 '''
 
 
@@ -113,7 +122,9 @@ def main():
         print(text)
     if not only:
         import ads
-        ads.make(f"{OUT}/decor_signs.png")
+        import streets
+        ads.make(f"{OUT}/decor_signs.webp")
+        streets.make(f"{OUT}/street_names.webp")
         roads.marks(f"{OUT}/road_marks.png")
         roads.noise_map(f"{OUT}/road_noise.png")
         with open(CAT, "w", encoding="utf-8", newline="\n") as fh:

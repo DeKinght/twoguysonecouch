@@ -238,7 +238,7 @@ def szafka_energetyczna(g):
 def gazetomat(g):
     for x, s in ((-.27, "yellow"), (.27, "red")):
         g.bx(x, .50, .202, .40, .47, .012, DARK)
-        g.quad((x, .74, .2105), .35, .41, "icon", 6.5 / 8)
+        g.quad((x, .74, .2105), .35, .41, "icon", (6.2 if x < 0 else 6.7) / 8)
         g.bx(x + .15, .86, .21, .06, .1, .03, METAL)
         g.bx(x + .15, .92, .226, .006, .025, .004, "black")
         lines(g, x, .34, .210, .22, 3, .04)
@@ -286,9 +286,14 @@ def przystanek(g):
 
 
 def znak_ulica(g):
-    for y in (2.2, 2.4, 1.92, 2.12):
-        g.ring((0, y, 0), .036, .010, METAL, 12)
     g.ring((0, .03, 0), .05, .02, METAL, 12)
+
+
+def znak_uwaga(g):
+    g.ring((0, .03, 0), .05, .02, METAL, 12)
+    for y in (2.12, 2.48):
+        g.bx(0, y, -.02, .16, .03, .02, METAL)
+        g.ring((0, y + .015, -.03), .036, .010, METAL, 12)
 
 
 def znak(g):

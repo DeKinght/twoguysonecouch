@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dbtw1eyn3d0mv"
-path.s3tc="res://.godot/imported/decor_signs.png-97ce6373f435f55c324c2bb6f77f0572.s3tc.ctex"
+uid="uid://bn28j3uci61y"
+path.s3tc="res://.godot/imported/decor_signs.webp-d0f5205300e3a4a59642b81ee2aabd1c.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/models/decor/decor_signs.png"
-dest_files=["res://.godot/imported/decor_signs.png-97ce6373f435f55c324c2bb6f77f0572.s3tc.ctex"]
+source_file="res://assets/models/decor/decor_signs.webp"
+dest_files=["res://.godot/imported/decor_signs.webp-d0f5205300e3a4a59642b81ee2aabd1c.s3tc.ctex"]
 
 [params]
 

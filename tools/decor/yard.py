@@ -376,41 +376,83 @@ def skrzynki(n):
     return g
 
 
+def tablica_reklamowa(g, y, z=0.0):
+    """Tablica 6,4 x 2,75 m (obraz z atlasu reklam) z ramą, pomostem dla plakaciarza i lampami; y = dół obrazu."""
+    top, mid = y + 2.75, y + 1.375
+    g.box(-3.32, 3.32, y - .10, top + .10, z - .14, z + .05, "metal_dark")
+    g.quad((0, mid, z + .055), 6.4, 2.75, "ad", 0.0)
+    for a, b, c, d in ((-3.32, 3.32, top, top + .11), (-3.32, 3.32, y - .11, y), (-3.32, -3.2, y, top), (3.2, 3.32, y, top)):      # rama
+        g.box(a, b, c, d, z + .05, z + .10, "metal_light")
+    for q in (y + .35, mid, top - .35):                                                                                      # plecy: rygle i słupki
+        g.bar((-3.25, q, z - .19), (3.25, q, z - .19), .08, "metal_light")
+    for i in range(7):
+        g.bar((-3.0 + i, y - .05, z - .25), (-3.0 + i, top + .05, z - .25), .06, "metal_dark")
+    # Pomost i lampy wiszą pół metra niżej, żeby z ulicy nie zasłaniały dołu reklamy.
+    f = y - .62
+    for x in (-3.0, -1.0, 1.0, 3.0):
+        g.bar((x, y - .05, z - .06), (x, f, z - .02), .06, "metal_dark")
+    g.box(-3.3, 3.3, f - .05, f, z + .02, z + .78, "metal_light")
+    for i in range(9):
+        x = -3.24 + i * .81
+        g.bar((x, f - .04, z + .02), (x, f - .04, z + .78), .04, "metal_dark")
+        if i % 2 == 0:
+            g.bar((x, f, z + .76), (x, f + .24, z + .76), .025, "metal_light")
+    g.bar((-3.24, f + .24, z + .76), (3.24, f + .24, z + .76), .022, "metal_light")
+    for x in (-2.4, -.8, .8, 2.4):                                                              # lampy na wysięgnikach świecą na tablicę od dołu
+        g.bar((x, f, z + .5), (x, f - .02, z + 1.14), .035, "metal_dark")
+        g.bx(x, f - .06, z + 1.16, .52, .11, .16, "metal_dark")
+        g.box(x - .22, x + .22, f + .05, f + .065, z + 1.09, z + 1.22, "lamp")
+    g.bx(0, f - .32, z + .02, 1.5, .24, .03, "metal_dark")                                       # tabliczka agencji
+    g.poly([V(-.72, f - .30, z + .038), V(.72, f - .30, z + .038), V(.72, f - .10, z + .038), V(-.72, f - .10, z + .038)], "icon", V(0, 0, 1), rnd=7.9 / 8,
+           uv2=[(0, .43), (1, .43), (1, .57), (0, .57)])
+
+
 def billboard(n):
-    """Tablica 6,4 x 2,8 m na dwóch słupach (reklama z atlasu)."""
+    """Przy drodze: tablica na dwóch dwuteownikach z zastrzałami, z drabiną."""
     g = Decor(n)
     for x in (-2.1, 2.1):
-        g.bx(x, 0, -.1, .6, .25, .6, "concrete")
-        g.bx(x, .2, -.1, .09, 4.2, .24, "metal_dark")
+        g.bx(x, 0, -.1, .7, .28, .7, "concrete")
+        g.bx(x, .26, -.1, .09, 4.1, .24, "metal_dark")
         for s in (-1, 1):
-            g.bx(x + s * .1, .2, -.1, .025, 4.2, .28, "metal_dark")
-        g.bar((x, 2.4, -1.0), (x, 4.6, -.12), .1, "metal_dark")
-        g.bar((x, 0, -1.4), (x, 2.4, -1.0), .1, "metal_dark")
-    g.box(-3.3, 3.3, 4.2, 7.15, -.12, .06, "metal_dark")
-    g.quad((0, 5.675, .062), 6.4, 2.75, "ad", 0.0)
-    for y in (4.6, 5.6, 6.6):
-        g.bar((-3.2, y, -.16), (3.2, y, -.16), .08, "metal_light")
-    g.box(-3.2, 3.2, 4.0, 4.05, .06, .85, "metal_light")   # pomost
-    for i in range(9):
-        g.bar((-3.2 + i * .8, 4.02, .06), (-3.2 + i * .8, 4.02, .85), .04, "metal_dark")
-        g.bar((-3.2 + i * .8, 4.05, .83), (-3.2 + i * .8, 4.5, .83), .025, "metal_light") if i % 2 == 0 else None
-    for x in (-2.2, 0, 2.2):
-        g.bar((x, 4.1, .1), (x, 4.0, 1.15), .04, "metal_dark")
-        g.bx(x, 3.98, 1.15, .5, .1, .14, "metal_dark")
-        g.bx(x, 4.08, 1.13, .44, .02, .1, "lamp")
+            g.bx(x + s * .1, .26, -.1, .025, 4.1, .28, "metal_dark")
+        g.bx(x, .26, -.1, .42, .03, .42, "metal_light")
+        g.bar((x, 2.2, -1.0), (x, 5.2, -.2), .1, "metal_dark")
+        g.bar((x, 0, -1.4), (x, 2.2, -1.0), .1, "metal_dark")
+        g.bx(x, 0, -1.4, .4, .16, .4, "concrete")
+    g.bar((-2.1, .9, -.1), (2.1, 3.7, -.1), .05, "metal_light")
+    g.bar((-2.1, 3.7, -.1), (2.1, .9, -.1), .05, "metal_light")
+    tablica_reklamowa(g, 4.32)
     for x in (2.75, 3.05):
-        g.bar((x, 1.6, -.15), (x, 4.1, -.15), .035, "metal_light")
-    for i in range(8):
+        g.bar((x, 1.6, -.15), (x, 4.2, -.15), .035, "metal_light")
+    for i in range(9):
         g.bar((2.75, 1.7 + i * .3, -.15), (3.05, 1.7 + i * .3, -.15), .025, "metal_light")
     g.hit = [-2.4, 2.4, 0, 4.4, -.35, .2]
     return g
 
 
-S, H = "knock", "hard"
+def billboard_dach(n):
+    """Na dach niskiego sklepu: ta sama tablica na kratownicy z balastem."""
+    g = Decor(n)
+    for x in (-2.6, -.87, .87, 2.6):
+        g.bx(x, 0, -.1, .34, .14, .5, "concrete")
+        g.bx(x, 0, -1.7, .34, .14, .5, "concrete")
+        g.bar((x, .1, -.12), (x, 1.30, -.12), .08, "metal_dark")
+        g.bar((x, .1, -1.7), (x, 2.95, -.22), .07, "metal_dark")
+        g.bar((x, .16, -.12), (x, .16, -1.7), .05, "metal_light")
+        g.bar((x, .16, -1.0), (x, 1.2, -.16), .045, "metal_light")
+    for i in range(3):
+        a, b = -2.6 + i * 1.733, -2.6 + (i + 1) * 1.733
+        g.bar((a, .2, -.12), (b, .8, -.12), .04, "metal_light")
+        g.bar((a, .8, -.12), (b, .2, -.12), .04, "metal_light")
+    tablica_reklamowa(g, 1.25)
+    return g
+
+
+S, H, F = "knock", "hard", "flat"
 MODELS = [("kontener_a", lambda n: kontener(n, 0), H), ("kontener_b", lambda n: kontener(n, 1), H),
           ("palety", lambda n: palety(n, 0), H), ("paleta_kartony", lambda n: palety(n, 1), H), ("paleta_worki", lambda n: palety(n, 2), H),
           ("beczka_a", lambda n: beczki(n, 0), S, 25, "Beczka"), ("beczka_b", lambda n: beczki(n, 1), S, 25, "Zardzewiała beczka"), ("koksownik", lambda n: beczki(n, 2), S, 20, "Koksownik"),
           ("ibc", ibc, H), ("zbiornik", zbiornik, H), ("zbiornik_duzy", silos_zbiornik, H), ("wieza_cisnien", wieza, H), ("panele_sloneczne", solary, H),
           ("beben_kablowy", beben, S, 90, "Bęben z kablem"), ("rury", rury, H), ("opony", opony, S, 30, "Opony"), ("toi_toi", toitoi, S, 70, "Toi toi"), ("agregat", agregat, S, 120, "Agregat"),
           ("zwir", lambda n: zwir(n, "bitumen"), H), ("piasek", lambda n: zwir(n, "sand"), H), ("skrzynie", skrzynie, H), ("skrzynki", skrzynki, S, 12, "Skrzynki po piwie"),
-          ("billboard", billboard, H)]
+          ("billboard", billboard, H), ("billboard_dach", billboard_dach, F)]

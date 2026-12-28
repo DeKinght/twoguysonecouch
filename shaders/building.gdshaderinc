@@ -25,7 +25,8 @@ uniform sampler2DArray window_things : source_color, filter_linear_mipmap, repea
 uniform sampler2DArray window_sills : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2DArray window_cloth : filter_linear_mipmap_anisotropic, repeat_enable;
 #endif
-uniform sampler2D decor_signs : source_color, filter_linear_mipmap_anisotropic, repeat_disable;  // billboardy, znaki
+uniform sampler2D decor_signs : source_color, filter_linear_mipmap_anisotropic, repeat_disable;  // billboardy, znaki (tools/decor/ads.py)
+uniform sampler2D street_names : source_color, filter_linear_mipmap_anisotropic, repeat_disable; // tabliczki z nazwami ulic 4 x 16 (tools/decor/streets.py)
 // Budynek postawiony pojedynczo (bez MultiMesh): to samo co INSTANCE_CUSTOM.
 instance uniform vec4 look = vec4(-1.0, 0.0, 0.0, 0.0);
 
@@ -155,6 +156,8 @@ void vertex() {
 	else if (slot == 58) { c = PAINT[wi % 8]; rough = 0.55; }
 	v_col = lin(c);
 	v_prop = vec4(float(slot), slot >= 64 && ai > 0 ? 0.5 : UV.y, k.w, rough);
+	if (slot == 56) { v_prop.z = k.x; }                                                                  // numer reklamy
+	else if (slot == 57 && int(UV.y * 8.0) == 2) { v_prop.z = abs(NORMAL.x) > 0.5 ? k.y : k.x; }           // numer nazwy ulicy (górna tabliczka / dolna)
 	v_pos = VERTEX;
 #ifndef STILL
 	if (slot == 46 || slot == 47 || slot == 50 || slot == 60 || slot == 62) {   // zieleń kołysze się na wietrze
@@ -817,13 +820,28 @@ void fragment() {
 		vec2 q = clamp(UV2, 0.004, 0.996);
 		vec2 at;
 		if (slot == 56) {
-			float i = floor(mod(rnd * 8.0 + seed, 8.0));
-			at = vec2((mod(i, 2.0) + q.x) * 0.5, (floor(i / 2.0) + 1.0 - q.y) * 440.0 / 2048.0);
+			float i = floor(mod(seed + 0.5, 21.0));
+			at = vec2((mod(i, 3.0) + q.x) / 3.0, (floor(i / 3.0) + 1.0 - q.y) * 440.0 / 4096.0);
+			c = texture(decor_signs, at).rgb;
+			c *= 0.80 + 0.34 * exp(-q.y * 1.6) * (0.75 + 0.25 * cos((q.x * 4.0 - 0.5) * TAU));   // cztery lampy od dołu
 		} else {
-			at = vec2((floor(rnd * 8.0) + q.x) / 8.0, (1792.0 + (1.0 - q.y) * 256.0) / 2048.0);
+			int i = int(rnd * 8.0);
+			if (i == 2) {
+				float n = floor(mod(seed + 0.5, 64.0));
+				c = texture(street_names, vec2((mod(n, 4.0) + q.x) / 4.0, (floor(n / 4.0) + 1.0 - q.y) / 16.0)).rgb;
+			} else {
+				int pick = int(mod(seed, 97.0));
+				if (i == 7) {                                                                          // 7,1 = znak ostrzegawczy, 7,5 = prąd, 7,9 = agencja reklamowa
+					float part = fract(rnd * 8.0);
+					i = part < 0.3 ? 15 : (part > 0.7 ? 21 : 7);
+				}
+				if (i == 4 || i == 5) { pick = (pick + i) % 6; i = pick < 2 ? 4 + pick : 9 + pick; }   // tablice kredowe
+				else if (i == 6) { pick = (pick + int(fract(rnd * 8.0) * 10.0)) % 4; i = pick == 0 ? 6 : 7 + pick; }                     // gazety
+				else if (i == 15) { i = 15 + pick % 6; }                                               // znaki ostrzegawcze
+				c = texture(decor_signs, vec2((float(i % 12) + q.x) / 12.0, (3084.0 + (float(i / 12) + 1.0 - q.y) * 256.0) / 4096.0)).rgb;
+			}
 		}
-		c = texture(decor_signs, at).rgb;
-		emit = c * (slot == 56 ? 0.45 : 0.06);
+		emit = c * (slot == 56 ? 0.62 : 0.08);
 		rough = 0.5;
 	} else if (slot == 58) {                                           // lakier na blasze, zacieki rdzy
 		float rust = smoothstep(0.66, 0.95, noise(vec2(u * 2.2 + seed, v * 0.5)) * 0.75 + 0.3 * noise(uv * 9.0));
@@ -870,10 +888,10 @@ void fragment() {
 		vec2 at;
 		if (slot == 35) {
 			float i = floor(mod(rnd * 6.0 + seed, 6.0));
-			at = vec2((i + q.x) * 341.0 / 2048.0, 0.75 + (1.0 - q.y) * 0.25);
+			at = vec2((i + q.x) * 341.0 / 2048.0, (2560.0 + (1.0 - q.y) * 512.0) / 3072.0);
 		} else {
-			float i = slot == 33 ? (rnd > 0.995 ? 1.0 : floor(mod(rnd * 16.0 + seed, 16.0))) : 16.0 + floor(mod(rnd * 8.0 + seed, 8.0));
-			at = vec2((mod(i, 2.0) + q.x) * 0.5, (floor(i / 2.0) + 1.0 - q.y) / 16.0);
+			float i = slot == 33 ? (rnd > 0.995 ? 1.0 : floor(mod(rnd * 28.0 + seed, 28.0))) : 28.0 + floor(mod(rnd * 12.0 + seed, 12.0));
+			at = vec2((mod(i, 2.0) + q.x) * 0.5, (floor(i / 2.0) + 1.0 - q.y) * 128.0 / 3072.0);
 		}
 		c = texture(signs, at).rgb;
 		emit = c * (slot == 33 ? 0.35 : 0.12);

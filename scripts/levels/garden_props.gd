@@ -44,6 +44,7 @@ const SMALL_NO_SHADOW: float = 1.1
 
 ## nazwa -> {parts: [[siatka, transform lokalny, materiał]], kind, box: AABB, mass, fade, solid, slow}
 var types: Dictionary = {}
+var marks: Dictionary = {}         ## numery nazw ulic na tabliczkach (CityDecorCatalog.look), wspólne z generatorem
 
 var _type: PackedStringArray = []
 var _xf: Array[Transform3D] = []
@@ -135,7 +136,7 @@ func build() -> void:
 			for k in ids.size():
 				mm.set_instance_transform(k, _xf[ids[k]] * (part[1] as Transform3D))
 				if mm.use_custom_data:
-					mm.set_instance_custom_data(k, CityDecorCatalog.look(_xf[ids[k]].origin))
+					mm.set_instance_custom_data(k, CityDecorCatalog.look(_xf[ids[k]].origin, marks))
 			var mmi := MultiMeshInstance3D.new()
 			mmi.multimesh = mm
 			if part[2] != null:
