@@ -10,6 +10,12 @@ const DIR: String = "res://assets/audio/radio/"
 const VOICE: String = "res://assets/audio/ui/tel_gada_%s.wav"
 const TALK_TIME: float = 7.5
 const COOLDOWN: float = 0.25
+const MUSIC_DB: float = -9.0
+const UNDER_VOICE_DB: float = -21.0       ## muzyka pod głosem spikera
+const VOICE_DB: float = -3.0
+const OUTSIDE_DB: float = -12.0           ## tyle ciszej słyszy ten, kto nie siedzi w tym aucie...
+const OUTSIDE_CUTOFF: float = 1400.0      ## ...i bez góry, jak zza zamkniętych drzwi [Hz]
+const INSIDE_CUTOFF: float = 5000.0
 
 ## Teksty po angielsku, jak napisy na busach.
 const STATIONS: Array[Dictionary] = [
@@ -55,6 +61,8 @@ var line: String = ""                     ## co mówi spiker (pusty = leci muzyk
 var _music: AudioStreamPlayer3D
 var _voice: AudioStreamPlayer3D
 var _shown := Vector3i(-1, -1, -1)
+var _music_db: float = MUSIC_DB
+var _outside: float = 0.0                 ## 0 = słucham z kabiny, 1 = z zewnątrz (u każdego gracza osobno)
 var _t: float = 0.0
 var _wait: float = 0.0
 var _seen: Dictionary = {}                ## liczby DriveStyle przy ostatnim komunikacie (host)
@@ -62,8 +70,10 @@ var _seen: Dictionary = {}                ## liczby DriveStyle przy ostatnim kom
 
 func _ready() -> void:
 	van = get_parent() as Van
-	_music = _speaker(-9.0)
-	_voice = _speaker(-3.0)
+	_music = _speaker(MUSIC_DB)
+	_voice = _speaker(VOICE_DB)
+	_outside = 0.0 if _inside() else 1.0
+	_loudness()
 
 
 func _speaker(db: float) -> AudioStreamPlayer3D:
@@ -104,11 +114,24 @@ func _process(delta: float) -> void:
 	if van.net_radio != _shown:
 		_tune()
 	var on: bool = van.net_radio.x > 0 and van.net_seats.count(0) < Van.SEAT_COUNT
+	_outside = move_toward(_outside, 0.0 if _inside() else 1.0, delta * 4.0)
+	_loudness()
 	_music.stream_paused = not on
 	_voice.stream_paused = not on
 	if on and multiplayer.is_server() and _t > _length():
 		var talk: bool = van.net_radio.y % 2 == 0
 		van.net_radio = Vector3i(van.net_radio.x, van.net_radio.y + 1, _pick_news() if talk else -1)
+
+
+func _inside() -> bool:
+	return van.seat_of(multiplayer.get_unique_id()) >= 0
+
+
+func _loudness() -> void:
+	_music.volume_db = _music_db + OUTSIDE_DB * _outside
+	_voice.volume_db = VOICE_DB + OUTSIDE_DB * _outside
+	for p: AudioStreamPlayer3D in [_music, _voice]:
+		p.attenuation_filter_cutoff_hz = lerpf(INSIDE_CUTOFF, OUTSIDE_CUTOFF, _outside)
 
 
 func _length() -> float:
@@ -158,14 +181,16 @@ func _tune() -> void:
 	if seg % 2 == 0:
 		var songs: Array = s["songs"]
 		_music.stream = load(DIR + String(songs[seg / 2 % songs.size()]) + ".ogg")
-		_music.volume_db = -9.0
+		_music_db = MUSIC_DB
+		_loudness()
 		_music.play()
 	else:   # spiker mówi na tle przyciszonej muzyki
 		var n: int = _shown.z
 		line = NEWS.values()[n / 10][n % 10] if n >= 0 else (s["ads"] as Array)[seg / 2 % (s["ads"] as Array).size()]
 		if n < 0 and seg / 2 % 3 == 1 and casino_side() != "":
 			line = CASINO_ADS[seg / 6 % CASINO_ADS.size()].format({"side": casino_side()})
-		_music.volume_db = -21.0
+		_music_db = UNDER_VOICE_DB
+		_loudness()
 		if not _music.playing:
 			_music.play()
 		_voice.stream = load(VOICE % s["voice"])

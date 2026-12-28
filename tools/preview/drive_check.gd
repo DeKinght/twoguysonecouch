@@ -312,6 +312,14 @@ func _events() -> void:
 	await _drive_for(0.2, 0.0)
 	_ok("radio „%s”: muzyka, potem spiker: %s" % [first, van.radio.line], music and van.radio.line in VanRadio.NEWS["crash"])
 	await _shot("radio")
+	var cab: float = van.radio._voice.volume_db
+	van.net_seats = PackedInt32Array([2, 0, 0, 0])      # ja na zewnątrz, kolega dalej słucha
+	await _drive_for(0.6, 0.0)
+	var street: float = van.radio._voice.volume_db
+	var plays: bool = not van.radio._voice.stream_paused
+	van.net_seats = PackedInt32Array([2, 1, 0, 0])
+	await _drive_for(0.6, 0.0)
+	_ok("radio z zewnątrz ciszej: %.0f dB zamiast %.0f, po powrocie %.0f" % [street, cab, van.radio._voice.volume_db], plays and is_equal_approx(street, cab + VanRadio.OUTSIDE_DB) and is_equal_approx(van.radio._voice.volume_db, cab))
 	# Babcia na podwózkę.
 	calls._wait = 1e9
 	_ok("babcia dzwoni", calls.server_ring("podwozka"))
