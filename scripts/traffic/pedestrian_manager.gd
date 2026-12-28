@@ -83,6 +83,7 @@ var social: PedSocial
 
 func _ready() -> void:
 	instance = self
+	_warm()
 	_rng.randomize()
 	prepare_refs()
 	traffic.peds = self
@@ -117,6 +118,27 @@ func _ready() -> void:
 					_node_busy[i] = 1
 		_find_benches()
 		_graph_ready = true
+
+
+## Teczki, reklamówki, telefony i kapelusze w każdym kolorze budują się raz. Bez tego robił to pierwszy przechodzień, który takie
+## miał - w środku gry, po kilkanaście milisekund (przycięcie). Tu przykrywa to ekran wczytywania.
+static func _warm() -> void:
+	for c: Color in Briefcase.COLORS:
+		Briefcase._mesh_for(c)
+	for i in CarrierBag.PAINTS.size():
+		CarrierBag._bag_mesh(i)
+	for i in CarrierBag.CANS.size():
+		CarrierBag._can_mesh(i)
+	for c: Color in SelfiePhone.CASES + SelfiePhone.PLAIN:
+		SelfiePhone._mesh_for(c)
+	SelfiePhone._flash_mesh()
+	for v in Pedestrian.VARIANTS.size():
+		if Pedestrian.VARIANTS[v].get("cane", false):
+			WalkingCane.warm(float(Pedestrian.VARIANTS[v]["height"]) * Pedestrian.SCALE)
+		for look in 24 if Pedestrian.VARIANTS[v]["name"] in PedLook.HATS else 8:
+			var model: Node3D = Pedestrian.make_visual(v)
+			PedLook.apply(model, v, look)
+			model.free()
 
 
 func _exit_tree() -> void:

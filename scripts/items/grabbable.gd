@@ -194,6 +194,7 @@ var _ride_at: Transform3D
 ## Ktoś już go złapał (u każdego gracza z replikowanego holder_count) - koniec podświetlenia.
 var touched: bool = false
 var _highlight_done: bool = false
+var _host: bool = false                  ## u kogo leży prawda o rzeczach (nie zmienia się w trakcie poziomu)
 var _cargo_check: float = 0.0
 var _had_value: bool = true
 ## Tylko host - rzut do nagród (AwardTracker "throw_dist"): kto rzucił (0 = nie leci), skąd,
@@ -240,6 +241,7 @@ func _ready() -> void:
 	net_position = global_position
 	net_rotation = global_basis.get_rotation_quaternion()
 	_setup_sync()
+	_host = multiplayer.is_server()
 
 	if multiplayer.is_server():
 		Net.peer_left.connect(server_end_hold)
@@ -275,6 +277,11 @@ func _physics_process(delta: float) -> void:
 		_carried = false
 		carrier = null
 		_end_carry()
+	# Leży i śpi, nikt jej nie trzyma, nic się nie zmieniło: takich rzeczy jest w domu ponad setka.
+	if sleeping and _cargo_check > delta and not _in_cargo and holder_count == 0 and _throw_by == 0 and _set_down_left <= 0.0 \
+			and value == _shown_value and (_highlight_done or not required) and _host and global_position == net_position:
+		_cargo_check -= delta
+		return
 	if multiplayer.is_server():
 		_cargo_check -= delta
 		if _cargo_check <= 0.0:

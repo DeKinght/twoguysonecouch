@@ -104,6 +104,7 @@ var _blink_t: float = 9.0
 var _t: float = 0.0
 var _look_t: float = 0.0
 var _near: bool = false
+var pace: AnimPace                  ## czy ktoś na niego patrzy
 var _sent := Vector4.ZERO
 var _sent_talk: float = 0.0
 
@@ -114,6 +115,7 @@ static func attach(to: Pedestrian) -> PedFace:
 	f.ped = to
 	f.body = to
 	f.base = TEMPERS.get(PedSocial.temper_for(to.id, to.variant), CALM)
+	f.pace = AnimPace.attach(to, to.anim)
 	f._start(to.model)
 	to.add_child(f)
 	return f
@@ -160,9 +162,9 @@ func _process(delta: float) -> void:
 	_down_t = _down_t + delta if _lying() else 0.0
 	_look_t -= delta
 	if _look_t <= 0.0:
-		_look_t = 0.3
+		_look_t = 0.15
 		var cam: Camera3D = get_viewport().get_camera_3d()
-		_near = cam != null and cam.global_position.distance_squared_to(body.global_position) < FAR * FAR and body.is_visible_in_tree()
+		_near = cam != null and cam.global_position.distance_squared_to(body.global_position) < FAR * FAR and body.is_visible_in_tree() and (pace == null or pace.seen())
 	if not _near:
 		return
 	_t += delta

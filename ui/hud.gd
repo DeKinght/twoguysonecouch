@@ -163,15 +163,23 @@ func _input(event: InputEvent) -> void:
 		_help_idle = 0.0  # podejrzenie (bez przejmowania) - Esc obsługuje menu pauzy
 
 
+var _job_tick: float = 0.0
+
+
 func _process(delta: float) -> void:
 	_refresh_crosshair()
 	_refresh_prompt()
 	_refresh_feed()
-	_refresh_job()
+	_job_tick -= delta
+	var due: bool = _job_tick <= 0.0      # liczby zlecenia i dnia: 10 razy na sekundę wystarczy, a liczenie zapłaty kosztuje
+	if due:
+		_job_tick = 0.1
+		_refresh_job()
 	# Pasek zlecenia zjeżdża pod kompas, gdy ten coś pokazuje.
 	var job_top: float = 80.0 if _compass.is_showing() else 18.0
 	_job_bar.offset_top = move_toward(_job_bar.offset_top, job_top, delta * 200.0)
-	_refresh_day()
+	if due:
+		_refresh_day()
 	_day_bar.offset_top = _job_bar.offset_top
 	_heist.place(_job_bar.offset_top)
 	_alert_box.offset_top = _heist.bottom() + 12.0 if _heist.visible else 150.0

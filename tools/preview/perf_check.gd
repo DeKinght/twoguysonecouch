@@ -19,11 +19,14 @@ func _run() -> void:
 	Net.host_game(int(args[0]) if args.size() > 0 else 24999)
 	Net.level_scene = "res://scenes/levels/hq.tscn"
 	Net.start_game()
+	Company.renoma = 400                # ranga z kasynem
 	var wait: int = Time.get_ticks_msec()
 	while (get_tree().current_scene == null or get_tree().current_scene.find_children("*", "JobComputer", true, false).is_empty()) and Time.get_ticks_msec() - wait < 60000:
 		await get_tree().process_frame
 	level = get_tree().current_scene
 	print("siedziba wczytana po %.0f s" % (Time.get_ticks_msec() / 1000.0))
+	if "rysowanie" in args:
+		get_viewport().disable_3d = true      # budowa miasta rysowana bez karty graficznej trwa wieki
 	var pc: JobComputer = level.find_children("*", "JobComputer", true, false)[0]
 	pc._broadcast(0, pc.offers()[0]["id"], 1, 7)
 	var t: int = Time.get_ticks_msec()
@@ -36,6 +39,8 @@ func _run() -> void:
 	var spots: Dictionary = {"siedziba": me.global_position, "ulica": gen._center(Vector2i(0, 0)) + Vector3(0, 0.5, -10),
 			"srodmiescie": _on_road(gen, gen._downtown), "dom": gen.pickup_house.global_position + Vector3(0, 0.6, 0)}
 	if "rysowanie" in args:
+		if gen.casino != null:
+			spots["kasyno"] = gen.casino.to_global(Vector3(3.3, 0.4, -1.9))
 		await _drawing(me, spots)
 		get_tree().quit()
 		return
@@ -100,6 +105,8 @@ func _cost() -> String:
 
 func _drawing(me: Player, spots: Dictionary) -> void:
 	var vp: RID = get_viewport().get_viewport_rid()
+	RenderingServer.render_loop_enabled = false
+	get_viewport().disable_3d = false
 	for n: String in spots:
 		me.global_position = spots[n]
 		for side in 2:
@@ -107,7 +114,7 @@ func _drawing(me: Player, spots: Dictionary) -> void:
 			for k in 20:
 				await get_tree().process_frame
 			RenderingServer.render_loop_enabled = true
-			for k in 5:
+			for k in 2:
 				await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			var out: PackedStringArray = []

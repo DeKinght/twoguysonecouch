@@ -361,18 +361,18 @@ func _ready() -> void:
 		fix_pose(skeleton, _fix_w, variant, _hunch_w)
 		if drunk != null:
 			drunk.pose()
-		sit.pose(get_process_delta_time())
+		sit.pose(_anim_dt())
 		_carry_arms()
 		_gesture_arms()
 		_tool_arms()
 		if _cane != null:
-			_cane.pose(get_process_delta_time())
+			_cane.pose(_anim_dt())
 		if _case != null:
-			_case.pose(get_process_delta_time())
+			_case.pose(_anim_dt())
 		if _phone == null and _clip == SelfiePhone.CALL:
 			_phone = SelfiePhone.attach(self)      # dzwoni, więc ma z czego
 		if _phone != null:
-			_phone.pose(get_process_delta_time()))
+			_phone.pose(_anim_dt()))
 	sit = PedSit.new(self)
 	if _v.get("cane", false):
 		_cane = WalkingCane.attach(self)
@@ -398,6 +398,11 @@ func _ready() -> void:
 	_ground_y = global_position.y
 	_play(CLIP_IDLE, 0.0)
 	anim.seek(randf() * 9.0, true)  # nie wszyscy w tej samej fazie
+
+
+## Ile czasu nadrabia właśnie liczona animacja: daleko od gracza to kilka klatek naraz (AnimPace).
+func _anim_dt() -> float:
+	return face.pace.dt if face != null else 0.0
 
 
 ## Rodzaj dla kogoś, kto ma dach nad głową (gość klubu, pracownik, lokator): bez tych, którzy nigdy nie są klientami.
@@ -862,7 +867,7 @@ func _tool_arms() -> void:
 	var to_sk: Transform3D = skeleton.global_transform.affine_inverse()
 	for i in 2:
 		var want: float = 1.0 if hold_at[i] != null and state != DOWN and state != UP and rest_on == null else 0.0
-		_hold_w[i] = move_toward(_hold_w[i], want, get_process_delta_time() * 5.0)
+		_hold_w[i] = move_toward(_hold_w[i], want, _anim_dt() * 5.0)
 		if _hold_w[i] <= 0.0 or hold_at[i] == null:
 			continue
 		var side: String = ["Right", "Left"][i]
@@ -967,7 +972,7 @@ func head_height() -> float:
 
 ## Gest rąk (klient zlecenia) - IK jak przy noszeniu, płynnie (_gest_w), po animacji.
 func _gesture_arms() -> void:
-	var dt: float = get_process_delta_time()
+	var dt: float = _anim_dt()
 	var now: String = "film" if gesture == "" and _phone != null and _phone.wants_to_film() else gesture
 	var want: bool = now != "" and not GESTURE_CLIPS.has(now) and state != DOWN and state != UP \
 			and not is_carrying()

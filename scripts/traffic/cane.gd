@@ -34,7 +34,7 @@ static func attach(to: Pedestrian) -> WalkingCane:
 	c.name = "Cane"
 	c.ped = to
 	c.top_level = true
-	c.length = HIGH * to.head_height()
+	c.length = _round(HIGH * to.head_height())
 	c._arm = Briefcase._arm(to.skeleton, "Right")
 	c._leg = to.skeleton.find_bone("mixamorig_RightUpLeg")
 	c.add_child(_visual(c.length))
@@ -160,6 +160,17 @@ func take_back() -> void:
 
 # --- Budowa -------------------------------------------------------------------------------------------------------
 
+## Długości co 2 cm: kilka gotowych lasek zamiast osobnej na każdy wzrost.
+static func _round(long: float) -> float:
+	return roundf(long * 50.0) / 50.0
+
+
+## Wszystkie laski, jakie mogą być potrzebne (przy wczytywaniu miasta). `tall` = wzrost przy wielkości 1.
+static func warm(tall: float) -> void:
+	for i in range(roundi(HIGH * tall * Pedestrian.SIZE_MIN * 50.0), roundi(HIGH * tall * Pedestrian.SIZE_MAX * 50.0) + 1):
+		_mesh(i / 50.0)
+
+
 static func _visual(long: float) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = _mesh(long)
@@ -169,7 +180,7 @@ static func _visual(long: float) -> MeshInstance3D:
 
 ## Trzonek zwężający się ku dołowi, łuk i rączka zakończona kulką - jedna siatka (kolory w wierzchołkach).
 static func _mesh(long: float) -> ArrayMesh:
-	var key: int = roundi(long * 200.0)
+	var key: int = roundi(long * 50.0)
 	if _meshes.has(key):
 		return _meshes[key]
 	var st := SurfaceTool.new()
