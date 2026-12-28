@@ -128,7 +128,7 @@ func _server_pocket(peer: int, item_name: String, phase: int) -> void:
 			pocketed.append({"kind": item.loot, "name": item.item_name, "value": roundi(item.value),
 					"node": String(item.name), "peer": peer, "wish": item.wanted})
 			_share()
-			var text: String = "Do kieszeni: %s (%d zł)" % [item.item_name.to_lower(), roundi(item.value)]
+			var text: String = "Do kieszeni: %s (%d zł)" % [ClientLines.lower_name(item.item_name), roundi(item.value)]
 			_tell(peer, true, text)
 
 
@@ -249,7 +249,7 @@ func server_confiscate(peer: int, at: Vector3) -> PackedStringArray:
 	var out: Array = server_take(peer)
 	for i in out.size():
 		var it: Grabbable = out[i]
-		names.append(it.item_name.to_lower())
+		names.append(ClientLines.lower_name(it.item_name))
 		it.global_position = at + Vector3(0.25 * (i - 1), 0.6 + 0.2 * i, 0)
 		it.linear_velocity = Vector3.ZERO
 	return names
@@ -282,8 +282,8 @@ func _server_pass(from: int, to: int) -> void:
 		if int(pocketed[i]["peer"]) == from:
 			pocketed[i]["peer"] = to
 			_share()
-			_tell(from, true, "Podane: %s" % String(pocketed[i]["name"]).to_lower())
-			_tell(to, true, "%s wciska ci do kieszeni: %s" % [Net.get_player_name(from), String(pocketed[i]["name"]).to_lower()])
+			_tell(from, true, "Podane: %s" % ClientLines.lower_name(String(pocketed[i]["name"])))
+			_tell(to, true, "%s wciska ci do kieszeni: %s" % [Net.get_player_name(from), ClientLines.lower_name(String(pocketed[i]["name"]))])
 			return
 
 

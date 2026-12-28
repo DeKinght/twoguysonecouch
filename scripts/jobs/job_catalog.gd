@@ -163,14 +163,14 @@ static func compute_result(job: Dictionary, stats: Dictionary, damage: int, time
 	if fine > 0:
 		var names: PackedStringArray = []
 		for nm in theft.get("found", []):
-			names.append(String(nm).to_lower())
+			names.append(ClientLines.lower_name(String(nm)))
 		lines.append(["Klient zauważył, że zniknęło: %s (zwrot + kara)" % ", ".join(names), -fine])
 		extra -= fine
 	var honest: int = int(theft.get("reward", 0))
 	if honest > 0:
 		var things: PackedStringArray = []
 		for nm in theft.get("returned", []):
-			things.append(String(nm).to_lower())
+			things.append(ClientLines.lower_name(String(nm)))
 		lines.append(["Oddane drobiazgi: %s" % ", ".join(things), honest])
 		extra += honest
 	var swapped: int = int(stats.get("swapped", 0))

@@ -2977,10 +2977,19 @@ static func _capital(s: String) -> String:
 
 ## Nazwa rzeczy w kwestii: {item} małą literą, {Item} wielką, "a {item}" -> "an armchair" przed samogłoską.
 static func fill(line: String, item: String) -> String:
-	var it: String = item.to_lower()
-	if it != "" and it[0] in ["a", "e", "i", "o", "u"]:
+	var it: String = lower_name(item)
+	if it != "" and (it[0] in ["a", "e", "i", "o", "u"] or it.begins_with("XXL")):
 		line = line.replace("a {item}", "an {item}").replace("A {item}", "An {item}")
 	return line.replace("{item}", it).replace("{Item}", _capital(it))
+
+
+## Nazwa rzeczy w środku zdania: małymi literami, ale skróty i imiona bez zmian ("old TV", "garden gnome named Walter").
+const NAME_WORDS: Array[String] = ["Walter", "Roman", "Henry", "Hank", "Sigmund", "Lenny's"]
+static func lower_name(item: String) -> String:
+	var out: PackedStringArray = []
+	for w: String in item.split(" "):
+		out.append(w if w in NAME_WORDS or (w.length() > 1 and w == w.to_upper()) else w.to_lower())
+	return " ".join(out)
 
 
 ## Formy żeńskie wspólnych kwestii: po angielsku zdania brzmią tak samo, więc nic się nie zmienia (zostaje dla innych języków).

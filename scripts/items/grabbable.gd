@@ -1129,7 +1129,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	var max_dv: float = _measure_impact(state, solid)
 	if max_dv > 1.3 and HeistSession.live != null and now >= _no_hit_until:
 		var loud: float = (max_dv - 0.9) * (0.05 + 0.0035 * minf(mass, 60.0)) * (0.06 if LootCatalog.is_cash(loot) else clampf(mass / 2.0, 0.4, 1.0))
-		HeistSession.noise(global_position, clampf(loud, 0.0, 0.6), item_name.to_lower())   # plik banknotów ledwo pacnie
+		HeistSession.noise(global_position, clampf(loud, 0.0, 0.6), ClientLines.lower_name(item_name))   # plik banknotów ledwo pacnie
 	var threshold_mult: float = 1.0
 	var damage_mult: float = 1.0
 	if _in_cargo:

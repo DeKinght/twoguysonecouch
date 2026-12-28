@@ -51,8 +51,8 @@ const GATE_NODE: String = "Brama_garazowa"
 const GATE_LIFT: float = 4.0
 const GATE_SOUND: String = "res://assets/audio/gate/garage_door.wav"
 ## Brama otwiera się dopiero po przyjęciu zlecenia - wtedy wokół Siedziby powstaje miasto.
-const DOOR_LOCKED_TEXT: String = "Drzwi zamknięte - najpierw przyjmij zlecenie przy komputerze"
-const GATE_LOCKED_TEXT: String = "Brama zamknięta - najpierw przyjmij zlecenie przy komputerze"
+const DOOR_LOCKED_TEXT: String = "Locked. Take a job at the computer first"
+const GATE_LOCKED_TEXT: String = "Gate's locked. Take a job at the computer first"
 
 ## Schody: stopnie z modelu tylko widać, chodzi się po rampach [od, do, szerokość w poprzek].
 const STAIRS: Array = [
@@ -93,7 +93,7 @@ static func has_collision(part: String) -> bool:
 ## Śruby, klamki, obejmy, druciane kosze lamp i rzeczy płasko na ziemi: ich cienia nie widać, a każda taka
 ## siatka była rysowana jeszcze raz w obu warstwach cienia słońca i po razie na każdą stronę lampy z cieniem.
 const NO_SHADOW: Array[String] = ["_sruby", "_detale", "_klamki", "_mocowania", "_laczenia", "_uszczelki", "_noski_stopnie"]
-const NO_SHADOW_PARTS: Array[String] = ["Sruby_", "Listwy_", "Pasy_", "Progi", "Podloga_", "Podjazd_", "Plac_Nawierzchnia_"]
+const NO_SHADOW_PARTS: Array[String] = ["Sruby_", "Listwy_", "Pasy_", "Side Skirts", "Podloga_", "Podjazd_", "Plac_Nawierzchnia_"]
 
 
 static func casts_shadow(part: String) -> bool:
@@ -397,9 +397,9 @@ func _setup_workbench(layout: Node3D) -> void:
 	var pc := get_node_or_null("Computer") as JobComputer
 	bench.blocker_check = func() -> String:
 		if pc != null and pc.accepted_job != "":
-			return "nieczynny w trakcie jazdy po mieście" if pc.is_free_roam() else "nieczynny w trakcie zlecenia"
+			return "closed while you're out driving" if pc.is_free_roam() else "closed during a job"
 		if not _at_hq(van.global_position):
-			return "podjedź autem pod Siedzibę"
+			return "drive a car up to HQ"
 		return ""
 	bench.setup(use_box)
 
@@ -446,8 +446,8 @@ func _make_gate(parent: Node3D, wing: Node3D) -> Door:
 	gate.transition = Tween.TRANS_SINE
 	gate.sound = load(GATE_SOUND) as AudioStream
 	gate.sound_offset = Vector3(0.0, box.size.y * 0.5, 0.0)
-	gate.label_closed = "Otwórz bramę"
-	gate.label_open = "Zamknij bramę"
+	gate.label_closed = "Open the gate"
+	gate.label_open = "Close the gate"
 	parent.add_child(gate)
 	gate.adopt_wing(wing)
 	# Przełączniki: na ścianie obok otworu, od środka hali i od podjazdu.
@@ -689,7 +689,7 @@ const LIT_ROOMS: Dictionary = {
 	"Sklep": AABB(Vector3(9.8, 0.0, 5.48), Vector3(3.8, 6.0, 6.6)),
 	"Szatnia": AABB(Vector3(5.1, 4.4, 9.68), Vector3(4.3, 4.6, 4.4)),
 	"Sypialnia": AABB(Vector3(5.1, 4.4, 4.68), Vector3(4.3, 4.6, 4.6)),
-	"Warsztat": AABB(Vector3(4.9, 0.0, 4.68), Vector3(4.5, 4.0, 9.4)),
+	"Mod Shop": AABB(Vector3(4.9, 0.0, 4.68), Vector3(4.5, 4.0, 9.4)),
 }
 
 
@@ -749,12 +749,12 @@ func _on_job_state(pc: JobComputer) -> void:
 	var free: bool = pc.is_free_roam()
 	var job: Dictionary = {} if free else JobCatalog.get_job(pc.accepted_job)
 	if job.is_empty() and not free:
-		push_warning("Nie ma zlecenia %s" % pc.accepted_job)
+		push_warning("No such job: %s" % pc.accepted_job)
 		return
 	# Generowanie miasta zatrzymuje grę na sekundę - najpierw ekran wczytywania (czekamy, aż się narysuje).
 	_loading_job = true
-	var bar := LoadingScreen.open("Miasto" if free else String(job["title"]))
-	bar.set_step("Budowanie miasta")
+	var bar := LoadingScreen.open("The City" if free else String(job["title"]))
+	bar.set_step("Building the city")
 	await bar.drawn()
 	bar.set_progress(0.3)
 	_loading_job = false
@@ -782,7 +782,7 @@ func _on_job_state(pc: JobComputer) -> void:
 	# Shadery miasta kompilujemy teraz, pod ekranem wczytywania, a nie w czasie jazdy (patrz ShaderWarmup).
 	if ShaderWarmup.available():
 		bar.set_progress(0.6)
-		bar.set_step("Przygotowywanie grafiki")
+		bar.set_step("Preparing graphics")
 		await ShaderWarmup.run(world, world.city_rect())
 	if is_instance_valid(bar):
 		bar.close()

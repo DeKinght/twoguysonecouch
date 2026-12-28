@@ -185,7 +185,7 @@ func _build_theft(box: VBoxContainer) -> void:
 	if not hideout.is_empty():
 		var names: PackedStringArray = []
 		for it: Dictionary in hideout:
-			names.append(String(it.get("name", "?")).to_lower())
+			names.append(ClientLines.lower_name(String(it.get("name", "?"))))
 		parts.append("do kryjówki: " + ", ".join(names))
 	_label(box, "Lepkie ręce: " + "  •  ".join(parts), 19, Color("9a6a00"), true)
 

@@ -161,5 +161,5 @@ static func pick(rng: RandomNumberGenerator, key: String, variant: int, firm: St
 	var line: String = pool[rng.randi_range(0, pool.size() - 1)]
 	if line == last and pool.size() > 1:
 		line = pool[(pool.find(line) + 1) % pool.size()]
-	line = line.replace("{firma}", firm).replace("{rzecz}", item.to_lower() if item != "" else "to")
+	line = line.replace("{firma}", firm).replace("{rzecz}", ClientLines.lower_name(item) if item != "" else "that")
 	return line.left(1).to_upper() + line.substr(1)

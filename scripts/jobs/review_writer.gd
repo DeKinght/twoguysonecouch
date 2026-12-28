@@ -1250,7 +1250,7 @@ static func _vars(ctx: Dictionary, client: Dictionary, voice: int) -> Dictionary
 		"ritems": _list(ctx.get("rivals_took", [])),
 		"firma": String(ctx.get("rival_firm", "")) if String(ctx.get("rival_firm", "")) != "" else "konkurencja",
 		"loot": _list((ctx.get("theft", {}) as Dictionary).get("found", [])),
-		"worst": String(ctx.get("worst", "")).to_lower(),
+		"worst": ClientLines.lower_name(String(ctx.get("worst", ""))),
 		"zl": str(int(ctx.get("damage", 0))),
 		"min": str(used_min),
 		"n_missing": str(n),
@@ -1276,7 +1276,7 @@ static func _fill(text: String, vars: Dictionary) -> String:
 static func _list(names: Array) -> String:
 	var low: PackedStringArray = []
 	for nm in names:
-		var s: String = String(nm).to_lower()
+		var s: String = ClientLines.lower_name(String(nm))
 		if not s in low:
 			low.append(s)
 	if low.size() <= 1:
