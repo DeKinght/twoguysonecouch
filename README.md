@@ -623,12 +623,12 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
   albo goni gracza i go popycha (`CHASE`; prędkości `CHASE_SPEED`, szansa na glebę `STRIKE_KNOCK`). Babcia bije laską.
 - **Sami z siebie**: komentują niesione rzeczy, bieg, glebę, emotki, klakson i vana jadącego obok; świadkowie reagują
   na popchnięcia; dwóch przechodniów potrafi stanąć i pogadać (`PedLines.MEETS`, `"end": "b_leci"` = kończy się popchnięciem).
-- **Teksty**: `scripts/traffic/ped_lines.gd` - `LINES[klucz]` ma kwestie wspólne (`"all"`), dla rodzaju (0-5) i dla charakteru;
+- **Teksty**: `scripts/traffic/ped_lines.gd` - `LINES[klucz]` ma kwestie wspólne (`"all"`), dla rodzaju (0-15) i dla charakteru;
   `{item}` to nazwa niesionej rzeczy, `{zl}` kwota. Nowa kwestia = dopisany wiersz.
 - Sieć: decyduje host (`host_tick`), reszta dostaje dymki, gesty i dźwięki przez RPC.
 - **Rzut rzeczą**: lecąca rzecz (`Grabbable.HIT_FROM`) trafia przechodnia: lekka nim zachwieje i odbija się (`Pedestrian.flinch`, łapie się za brzuch albo głowę),
   ciężka albo szybka go kładzie (`HIT_DOWN`, w głowę łatwiej). Złość idzie na tego, kto rzucił. Niesiony mebel odsuwa ludzi z drogi. Sprawdzian: `throw_check.tscn [-- host|join <port>]`.
-- **Rzeczy w rękach**: `SelfiePhone` (influ zawsze, reszta tylko gdy dzwoni), `WalkingCane` (laska babci), `Briefcase` (teczka Janusza). Miejsce w dłoni liczy
+- **Rzeczy w rękach**: `SelfiePhone` (influ zawsze, reszta tylko gdy dzwoni), `WalkingCane` (laska babci), `Briefcase` (teczka Janusza), `CarrierBag` (reklamówka żula). Miejsce w dłoni liczy
   `Pedestrian.grip()`, a wymiary głowy i brzucha rodzaju są w `Pedestrian.FIGURE` - nowa postać potrzebuje tam wiersza.
 - `traffic_jam_check.tscn`: dwa auta zakleszczone pod kątem na skrzyżowaniu rozjeżdżają się same (jedno cofa).
 - `ped_walk_check.tscn`: przewróceni na różnych wysokościach terenu po wstaniu idą dalej (trasę liczymy w rzucie z góry).
@@ -642,6 +642,15 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
 - **Dziadek** (nr 13), stary mistrz z warsztatu „Zawias i Syn”: jarmułka jest w modelu, a okulary na końcu nosa (`Specs`), pejsy i frędzle (`Dangle`) to osobne siatki, które zakłada `PedLook.dress` (`PedLook.SPECS`). Okulary spadają przy upadku i wracają na nos, śpiący ma je na czole. Pejsy i frędzle bujają się przy ruchu.
   Wszystko, co postać nosi na głowie, dziedziczy po `HeadWear` (`Fedora`, `Specs`): siatka na kości głowy, zgubienie i drzemka są tam, a klasa pochodna tylko buduje kształt.
   Naprawa modelu z Meshy (błyszczące czernie, różowe i białe plamy na marynarce): `tools/characters/dziadek_fix.py`, potem import, `ped_zones.py dziadek` i jeszcze raz import. Sprawdzian: `dziadek_check.tscn`.
+- **Diler** (nr 14), cwaniaczek z trzema telefonami i długiem u Łysego: kaptur zasłania oczy, ale pod nim jest normalna twarz (widać ją, gdy leży). Naprawa modelu z Meshy
+  (dłonie, łańcuch, oczy): `tools/characters/diler_fix.py`, potem import, `ped_zones.py diler` i jeszcze raz import. Sprawdziany: `postac_check.tscn -- kto=diler` (teksty, tablice,
+  klient zlecenia), `ulica_check.tscn -- kto=diler` (chodnik, ławka, upadek). Oba nadają się do każdej następnej postaci.
+- **Żul** (nr 15), wiecznie wczorajszy: jest tylko na ulicy (`client_share` 0, więc nigdy nie zamawia przeprowadzki; `Pedestrian.housed` pomija go też w klubie i kapsułach) i chętnie
+  siada na ławkach (`"bench"`). `PedDrunk` (`scripts/traffic/ped_drunk.gd`): idzie zygzakiem, chwieje się, co minutę-dwie sam się przewraca, a szturchnięty czasem się kładzie.
+  Język plącze mu `ClientLines.slur` (zdwojone głoski, słowa zaczynane od nowa, czkawka) - także w kwestiach wspólnych. `CarrierBag` to jego reklamówka: `Briefcase` z inną siatką,
+  który się buja, a przy upadku gubi puszki. Nic się od niego nie wyżebra (`PedSocial._coins`), za to sam zaczepia (`"beg"`), a w kole rozmowy ma dodatkowe „Daj 5 zł” (`PedSocial._give`).
+  Naprawa modelu z Meshy (niebieska plama na czole, buty, sznurek, rękawiczki): `tools/characters/zul_fix.py`, potem import, `ped_zones.py zul` i jeszcze raz import.
+  Sprawdziany: `postac_check.tscn -- kto=zul`, `ulica_check.tscn -- kto=zul`.
 
 ## Nocne włamania (`scripts/heists/`)
 Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog.gd`, przebieg liczy host w `heist_session.gd`.

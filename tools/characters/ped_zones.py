@@ -15,7 +15,7 @@ import sys
 
 import numpy as np
 from PIL import Image
-from scipy.ndimage import distance_transform_edt, uniform_filter
+from scipy.ndimage import binary_dilation, binary_opening, distance_transform_edt, uniform_filter
 
 sys.dont_write_bytecode = True
 from janusz_fix import DIAL, GOLD, LINK, WHITE  # noqa: E402
@@ -150,6 +150,29 @@ ZONES = {
         (EXTRA1, (78, 78, 79), .29, .55), (EXTRA1, (66, 66, 67), .29, .55), (EXTRA2, (252, 252, 252), .31, .64), (EXTRA2, (225, 225, 225), .31, .60),
         (KEEP, (252, 252, 252), 0, .16), (KEEP, (225, 225, 225), 0, .16), (KEEP, (253, 252, 250), .74, .82), (KEEP, (98, 78, 48), .74, .82),
         (KEEP, (20, 18, 16), .74, .815)],
+    # Diler: góra to bluza z kapturem, dodatek 1 - nerka z paskiem przez pierś. Zostają złoto, tatuaże, oczy i białe podeszwy.
+    "diler": [
+        (SKIN, (249, 192, 170), .20, 1), (SKIN, (235, 170, 148), .20, 1), (SKIN, (214, 150, 130), .20, 1), (SKIN, (190, 128, 110), .20, 1),
+        (HAIR, (165, 140, 115), .64, .80), (HAIR, (140, 115, 92), .64, .80), (HAIR, (110, 88, 70), .64, .80),
+        (TOP, (48, 52, 66), .27, 1), (TOP, (36, 39, 52), .27, 1), (TOP, (62, 67, 84), .27, 1),
+        (BOTTOM, (76, 76, 78), .05, .37), (BOTTOM, (60, 60, 62), .05, .37), (BOTTOM, (95, 95, 97), .05, .37),
+        (SHOES, (45, 45, 48), 0, .12), (SHOES, (30, 30, 32), 0, .12),
+        (EXTRA1, (45, 46, 47), .33, .70), (EXTRA1, (34, 34, 34), .33, .70), (EXTRA1, (60, 60, 60), .33, .70),
+        (KEEP, (250, 196, 84), 0, 1), (KEEP, (190, 135, 45), 0, 1), (KEEP, (118, 74, 16), 0, 1), (KEEP, (66, 50, 50), .25, .55),
+        (KEEP, (230, 228, 224), 0, .10), (KEEP, (190, 188, 185), 0, .10)],
+    # Żul: góra to płaszcz (plamy ciemnieją razem z nim), dodatek 1 - rękawiczki bez palców, dodatek 2 - podkoszulek. Buty nie do pary,
+    # sznurek w pasie, łaty, czerwony nos i podbite oko zostają bez zmian.
+    "zul": [
+        (SKIN, (247, 169, 156), .18, 1), (SKIN, (241, 176, 161), .18, 1), (SKIN, (239, 174, 161), .5, 1), (SKIN, (248, 197, 181), .5, 1), (SKIN, (200, 141, 125), .18, 1),
+        (HAIR, (111, 103, 96), .56, .82), (HAIR, (106, 97, 89), .56, .82), (HAIR, (90, 84, 78), .56, .82), (HAIR, (125, 117, 110), .56, .82),
+        (TOP, (101, 99, 92), .16, .62), (TOP, (110, 108, 102), .16, .62), (TOP, (78, 72, 63), .16, .62), (TOP, (90, 87, 79), .16, .62),
+        (BOTTOM, (49, 41, 35), .045, .24), (BOTTOM, (38, 31, 26), .045, .30), (BOTTOM, (60, 49, 40), .045, .24),
+        (HAT, (117, 86, 74), .68, 1), (HAT, (106, 74, 63), .70, 1), (HAT, (128, 91, 79), .70, 1), (HAT, (92, 66, 56), .70, 1),
+        (EXTRA1, (80, 55, 37), .23, .42), (EXTRA1, (62, 42, 27), .23, .42), (EXTRA2, (178, 157, 134), .43, .62), (EXTRA2, (158, 138, 115), .43, .62),
+        (KEEP, (31, 32, 32), 0, .10), (KEEP, (48, 47, 46), 0, .10), (KEEP, (73, 50, 36), 0, .10), (KEEP, (237, 164, 151), 0, .06),
+        (KEEP, (195, 171, 143), .20, .43), (KEEP, (225, 205, 175), .20, .43), (KEEP, (130, 112, 62), .22, .36), (KEEP, (33, 24, 18), .42, .48),
+        (KEEP, (121, 118, 98), .84, 1), (KEEP, (246, 100, 95), .66, .80), (KEEP, (242, 238, 236), .70, .82), (KEEP, (20, 18, 16), .70, .82),
+        (KEEP, (162, 124, 130), .70, .82)],
 }
 
 # Twarz: źrenice, oprawki okularów i brwi pod czapką mają kolor włosów albo czapki, ale zostają bez zmian.
@@ -165,6 +188,7 @@ FACE = {
     "influ": [(.685, .862, .165, .06), (.645, .72, .085, .10)],
     "mafiozo": [(.775, .846, .19, .10)],
     "dziadek": [(.752, .806, .19, .12)],
+    "zul": [(.72, .768, .17, .08)],
 }
 
 # Tkaniny z kilku kolorów, które przechodzą jeden w drugi.
@@ -209,6 +233,11 @@ def zones(name):
     for lo, hi, side, front in FACE.get(name, []):
         eyes = (height > lo) & (height < hi) & (np.abs(pos[..., 0]) < side) & (pos[..., 2] > front)
         zone[eyes & np.isin(zone, (HAIR, HAT, TOP, EXTRA2) if name == "influ" else (HAIR, HAT))] = KEEP
+    if name == "diler":
+        hooded(zone, used, face, height, pos)
+    if name == "zul":
+        zone[(zone == HAIR) & (height < .645) & (pos[..., 2] < np.where(height > .618, -.03, .04))] = TOP  # kołnierz z tyłu ma kolor brody
+        zone[(zone == EXTRA1) & (np.abs(pos[..., 0]) < .30)] = KEEP  # guzik i brud na łacie
     near = distance_transform_edt(~used, return_distances=False, return_indices=True)
     zone = zone[near[0], near[1]]
     if name == "wazniak":
@@ -216,6 +245,19 @@ def zones(name):
         for (x, y, half), what in ((DIAL, KEEP), (LINK, KEEP), (GOLD, KEEP), (WHITE, EXTRA2)):
             zone[y - half:y + half, x - half:x + half] = what
     return tex, zone, used, height
+
+
+def hooded(zone, used, face, height, pos):
+    """Diler: brwi, powieki i źrenice mają kolor bluzy - zostają bez zmian, jeśli leżą na trójkącie twarzy (kaptur wisi tuż przed nią).
+    Ciemne zagięcia bluzy mają kolor nerki, ale są cienkie - idą za bluzą."""
+    near = used & (height > .76) & (height < .85) & (np.abs(pos[..., 0]) < .18) & (pos[..., 2] > .09)
+    n = int(face.max()) + 1
+    skin = np.bincount(face[near & np.isin(zone, (SKIN, KEEP))], minlength=n)
+    every = np.bincount(face[used], minlength=n)
+    zone[near & (skin[face] > .08 * every[face]) & np.isin(zone, (TOP, HAIR, EXTRA1))] = KEEP
+    bag = (zone == EXTRA1) & used
+    core = binary_opening(bag, np.ones((19, 19), bool))
+    zone[bag & ~binary_dilation(core, np.ones((25, 25), bool))] = TOP
 
 
 def trousers(at, pos, tri):

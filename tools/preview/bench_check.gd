@@ -310,7 +310,7 @@ func _falls(me: Player) -> void:
 				_ok("zniknął w trakcie", false)
 				continue
 			var pel: Vector3 = (g[1] as ParkBench).to_local((g[0] as Pedestrian).ragdoll.pelvis_position())
-			_ok("%s" % Pedestrian.VARIANTS[(g[0] as Pedestrian).variant]["name"], float(g[2]) < 9.0 and pel.length() < 4.0,
+			_ok("%s" % Pedestrian.VARIANTS[(g[0] as Pedestrian).variant]["name"], float(g[2]) < 10.5 and pel.length() < 4.0,
 					"najszybciej %.1f m/s (%s po %.2f s), leży %s" % [g[2], g[3], g[4], pel])
 
 

@@ -1236,7 +1236,7 @@ func server_rival_crew_done(rival_id: String, count: int, loss: int) -> void:
 
 ## Opinia spoza zlecenia (troll konkurencji, świadek wpadki) - liczy się do oceny firmy.
 func _server_fake_review(text: String, author: String, title: String) -> void:
-	var review: Dictionary = {"stars": 1, "text": text, "name": author, "variant": randi_range(0, Pedestrian.VARIANTS.size() - 1),  # wygląd autora
+	var review: Dictionary = {"stars": 1, "text": text, "name": author, "variant": Pedestrian.housed(randi()),  # wygląd autora
 			"look": randi_range(0, 3), "title": title, "pay": 0, "day": day, "sub": title + "  •  bez zlecenia",
 			"t": int(Time.get_unix_time_from_system())}
 	reviews.push_front(review)

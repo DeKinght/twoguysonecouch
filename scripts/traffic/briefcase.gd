@@ -25,6 +25,8 @@ const LEFT_BEHIND: float = 0.9
 static var _meshes: Dictionary = {}
 
 var ped: Pedestrian
+var box: Vector3 = SIZE             ## wymiary (reklamówka ma swoje - CarrierBag)
+var grip: float = HANDLE
 var _mesh: ArrayMesh
 var _w: float = 1.0                   ## 1 = w ręce, 0 = odstawiona
 var _left: float = 0.0                ## 1 = w lewej ręce
@@ -35,15 +37,19 @@ var _arms: Array = []                 ## [prawa, lewa]: [ramię, przedramię, d�
 
 static func attach(to: Pedestrian) -> Briefcase:
 	var c := Briefcase.new()
-	c.name = "Briefcase"
-	c.ped = to
-	c.top_level = true
-	c._mesh = _mesh_for(COLORS[hash(to.id * 31 + 7) % COLORS.size()])
-	c.add_child(_visual(c._mesh, to.size))
-	for side: String in ["Right", "Left"]:
-		c._arms.append(_arm(to.skeleton, side))
-	to.add_child(c)
+	c._hang(to, _mesh_for(COLORS[hash(to.id * 31 + 7) % COLORS.size()]))
 	return c
+
+
+func _hang(to: Pedestrian, mesh: ArrayMesh) -> void:
+	name = "Briefcase"
+	ped = to
+	top_level = true
+	_mesh = mesh
+	add_child(_visual(mesh, to.size))
+	for side: String in ["Right", "Left"]:
+		_arms.append(_arm(to.skeleton, side))
+	to.add_child(self)
 
 
 func _exit_tree() -> void:
@@ -67,8 +73,8 @@ func pose(dt: float) -> void:
 	if on_top:
 		var item: Transform3D = ped.carry_transform(ped.carry_size)
 		var flat: Basis = item.basis * Basis(Vector3.FORWARD, PI * 0.5)
-		_stand = Transform3D(flat, item.origin + Vector3.UP * (ped.carry_size.y + SIZE.x * ped.size) * 0.5
-				- flat.y * -(HANDLE + SIZE.y * 0.5) * ped.size)
+		_stand = Transform3D(flat, item.origin + Vector3.UP * (ped.carry_size.y + box.x * ped.size) * 0.5
+				- flat.y * -(grip + box.y * 0.5) * ped.size)
 	elif _w < 1.0 and Vector2(_stand.origin.x - ped.global_position.x, _stand.origin.z - ped.global_position.z).length() > LEFT_BEHIND:
 		_stand = _stand.interpolate_with(_place_beside(), minf(1.0, dt * 8.0))
 
@@ -78,11 +84,17 @@ func pose(dt: float) -> void:
 	if _left > 0.0:
 		t = right.interpolate_with(_hold(1, w * _left), smoothstep(0.0, 1.0, _left))
 		t.origin += ped.facing() * sin(PI * _left) * 0.3  # przekłada przed brzuchem
+	t = _dangle(t, dt)
 	if w < 1.0:
 		t = _stand.interpolate_with(t, w)
 	if swat:
 		t = t.interpolate_with(_swing_down(), minf(1.0, ped._gest_w * 1.5))
 	global_transform = t
+
+
+## Jak wisi w ręce: teczka sztywno, reklamówka się buja.
+func _dangle(t: Transform3D, _dt: float) -> Transform3D:
+	return t
 
 
 ## Ręka `i` (0 prawa, 1 lewa) opuszczona z zaciśniętą dłonią, z wagą `w`; zwraca miejsce teczki w tej ręce.
@@ -126,15 +138,15 @@ func _place_beside() -> Transform3D:
 	var foot := Vector3(ped.global_position.x, ped.floor_y(), ped.global_position.z)
 	var far: float = 0.42 * ped.size
 	if ped.is_seated():         # przed ławką, obok nóg
-		return Transform3D(yaw * Basis(Vector3.UP, 0.12), foot - yaw.z * 0.46 + yaw.x * 0.21 + Vector3.UP * (HANDLE + SIZE.y) * ped.size)
+		return Transform3D(yaw * Basis(Vector3.UP, 0.12), foot - yaw.z * 0.46 + yaw.x * 0.21 + Vector3.UP * (grip + box.y) * ped.size)
 	var space: PhysicsDirectSpaceState3D = ped.get_world_3d().direct_space_state
 	var best: Vector3 = yaw.x
 	for d: Vector3 in [Vector3(1, 0, 0), Vector3(0.7, 0, 0.7), Vector3(0.7, 0, -0.7), Vector3(-1, 0, 0)]:
 		var from: Vector3 = foot + Vector3.UP * 0.15
-		if space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + yaw * d * (far + SIZE.x), 1)).is_empty():
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + yaw * d * (far + box.x), 1)).is_empty():
 			best = yaw * d
 			break
-	return Transform3D(yaw * Basis(Vector3.UP, 0.25), foot + best * far + Vector3.UP * (HANDLE + SIZE.y) * ped.size)
+	return Transform3D(yaw * Basis(Vector3.UP, 0.25), foot + best * far + Vector3.UP * (grip + box.y) * ped.size)
 
 
 # --- Wypadanie z ręki ---------------------------------------------------------------------------------------------
@@ -153,21 +165,26 @@ func drop(push: Vector3) -> void:
 	body.collision_mask = 1
 	body.mass = 1.5
 	var cs := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = SIZE * k
-	cs.shape = box
-	cs.position.y = -(HANDLE + SIZE.y * 0.5) * k
+	var shape := BoxShape3D.new()
+	shape.size = box * k
+	cs.shape = shape
+	cs.position.y = -(grip + box.y * 0.5) * k
 	body.add_child(cs)
 	body.add_child(_visual(_mesh, k))
 	ped.get_parent().add_child(body)
 	body.global_transform = global_transform
 	body.linear_velocity = push.limit_length(5.0) * 0.6 + Vector3.UP * 1.4
 	body.angular_velocity = Vector3(randf_range(-5, 5), randf_range(-3, 3), randf_range(-5, 5))
+	_dropped = body
+	_spill(body, cs.position, push)
+
+
+## Co się z niej sypie: z teczki faktury.
+func _spill(body: RigidBody3D, mid: Vector3, _push: Vector3) -> void:
 	var papers := _papers()
 	body.add_child(papers)
-	papers.position = cs.position
+	papers.position = mid
 	papers.emitting = true
-	_dropped = body
 
 
 ## Wstał: podnosi ją z miejsca, w którym leży (daleko - po prostu znów ją ma).

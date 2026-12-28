@@ -13,14 +13,14 @@ const STAY := Vector2(25.0, 70.0)
 const STAY_LONG := Vector2(60.0, 220.0)   ## kto pojawił się od razu na ławce
 const REST := Vector2(50.0, 130.0)    ## [s] tyle nie siada znowu
 const SEEK: float = 5.0               ## [m] z tak daleka widzi wolne miejsce
-const CHANCE: float = 0.3
+const CHANCE: float = 0.3               ## żul siada częściej i na dłużej ("bench" w Pedestrian.VARIANTS)
 const MOST: float = 0.3               ## najwyżej taka część przechodniów siedzi
 const GIVE_UP: float = 12.0           ## [s] tyle najdłużej idzie do ławki
 const TWIST: float = 0.5              ## [rad] o tyle obraca się na ławce do rozmówcy
 ## Spód pośladków pod kością bioder, plecy za nią i wierzch uda nad kością [m] przy size = 1, wg rodzaju (z posadzonych siatek).
 const SEAT_OF: Array = [[0.098, 0.225, 0.075], [0.23, 0.213, 0.075], [0.07, 0.227, 0.05], [0.158, 0.201, 0.10], [0.112, 0.148, 0.05],
 		[0.185, 0.166, 0.03], [0.168, 0.246, 0.085], [0.068, 0.157, 0.06], [0.118, 0.151, 0.065], [0.163, 0.24, 0.07], [0.163, 0.24, 0.07],
-		[0.158, 0.154, 0.065], [0.137, 0.194, 0.06], [0.048, 0.135, 0.06]]
+		[0.158, 0.154, 0.065], [0.137, 0.194, 0.06], [0.048, 0.135, 0.06], [0.112, 0.162, 0.045], [0.15, 0.158, 0.085]]
 ## Szerocy w pasie nie sięgają do ud - opierają się dłońmi o ławkę obok bioder.
 const WIDE: Array[int] = [0, 6, 7, 9, 10]
 ## Jak buja nogami: [wychylenie łydki [rad], tempo [Hz], kolana na boki [°], przesunięcie drugiej nogi].
@@ -38,6 +38,7 @@ var seat: int = 0
 var w: float = 0.0                    ## 0 = stoi, 1 = siedzi
 var cool: float = 0.0
 var stay: float = 0.0
+var fond: float = 1.0                 ## jak bardzo lubi ławki
 var hip: float = 0.7                  ## [m] biodra nad stopami, gdy stoi
 var thigh: float = 0.16
 var ahead: float = 0.0                ## [m] biodra za osią postaci
@@ -55,7 +56,8 @@ var _bones: Dictionary = {}
 
 func _init(who: Pedestrian) -> void:
 	ped = who
-	cool = randf_range(4.0, 40.0)
+	fond = float(ped._v.get("bench", 1.0))
+	cool = randf_range(4.0, 40.0) / fond
 	_t = randf() * 20.0
 	_style = STYLE[PedSocial.temper_for(ped.id, ped.variant)]
 	var sk: Skeleton3D = ped.skeleton
@@ -101,7 +103,7 @@ func walk(dt: float) -> void:
 			continue
 		_seen = b
 		var company: bool = b.folk[0] != null or b.folk[1] != null
-		if randf() > (CHANCE * 1.4 if company else CHANCE) or ped.manager.seated_share() >= MOST:
+		if randf() > (CHANCE * 1.4 if company else CHANCE) * fond or ped.manager.seated_share() >= MOST:
 			continue
 		if take(b):
 			ped.has_goal = true
@@ -140,7 +142,7 @@ func _approach(dt: float) -> void:
 		ped.goal_slack = 0.55
 		_yaw = ped.rotation.y
 		ped._set_state(Pedestrian.SIT)
-		stay = randf_range(STAY.x, STAY.y)
+		stay = randf_range(STAY.x, STAY.y) * fond
 	elif _way_t > GIVE_UP:
 		quit()
 
@@ -221,7 +223,7 @@ func quit() -> void:
 	if bench.folk[seat] == ped:
 		bench.folk[seat] = null
 	bench = null
-	cool = randf_range(REST.x, REST.y)
+	cool = randf_range(REST.x, REST.y) / fond
 	if ped.has_goal and ped.chasing == null and not ped.persistent:
 		ped.has_goal = false
 		ped.goal_slack = 0.55
@@ -249,7 +251,7 @@ func spill(peer: int) -> void:
 			ped._set_state(Pedestrian.WALK)
 		return
 	var side: Vector3 = out.cross(Vector3.UP) * randf_range(-0.5, 0.5)
-	ped.manager.knock(ped, (out + side) * randf_range(1.1, 1.6) + Vector3.UP * randf_range(1.6, 2.1), 0.9, false, "lawka", peer)
+	ped.manager.knock(ped, (out + side) * randf_range(0.95, 1.35) + Vector3.UP * randf_range(1.35, 1.75), 0.8, false, "lawka", peer)
 
 
 # --- Poza (u wszystkich) ------------------------------------------------------------------------------------------

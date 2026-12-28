@@ -8,7 +8,8 @@ extends RefCounted
 ## taryfiarz - z Guadalajary, skróty, kuzyni i hiszpańskie wtręty, turysta - zdjęcia, targowanie i gadanie
 ## bez końca; złamanej polszczyzny nikt tu nie udaje, ważniak - radny od trzepaka: pisma, komisje i telefony, których nikt nie odbiera,
 ## influ - lajwy, współprace i mąż od lampy, mafiozo - program ochrony świadków, przysługi, mama i kot Kapuś,
-## dziadek - pół wieku w warsztacie "Zawias i Syn", dobre rady, Róża i pudełko ze sznurkami). Kobiety (is_female) mówią wspólne kwestie w formie
+## dziadek - pół wieku w warsztacie "Zawias i Syn", dobre rady, Róża i pudełko ze sznurkami, diler - nie śpi od czwartku,
+## trzy telefony, dług u Łysego i "oregano"). Kobiety (is_female) mówią wspólne kwestie w formie
 ## żeńskiej (feminine).
 ## {item} = nazwa rzeczy (małymi literami). Kwestia w BY_VOICE może być tablicą albo słownikiem
 ## nastrojów {"nice" / "mid" / "angry": [...]} - zadowolony kark mówi "mordeczko", wkurzony
@@ -19,7 +20,7 @@ extends RefCounted
 ## szef - Brooklyn i mama, taryfiarz - kursy, turysta - wycieczka i fabryka magnesów, ważniak - ronda, komisje i jedenaście głosów.
 ## Opowiada tylko w niezłym humorze.
 
-## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia, grubas, nerd, Tonya, szef, taryfiarz, turysta, ważniak, Janusz, influ, mafiozo, dziadek.
+## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia, grubas, nerd, Tonya, szef, taryfiarz, turysta, ważniak, Janusz, influ, mafiozo, dziadek, diler.
 const BABCIA: int = 2
 const GRUBAS: int = 3
 const NERD: int = 4
@@ -32,10 +33,12 @@ const JANUSZ: int = 10
 const INFLU: int = 11
 const MAFIOZO: int = 12
 const DZIADEK: int = 13
-const VOICES: int = 14
+const DILER: int = 14
+const ZUL: int = 15          ## tylko na ulicy: nigdy nie jest klientem, więc ma tu same zwroty i opowieści
+const VOICES: int = 16
 ## Klucze STORIES wg wyglądu.
 const STORY_KEYS: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "tonya", "szef", "taryfiarz", "turysta", "wazniak",
-		"janusz", "influ", "mafiozo", "dziadek"]
+		"janusz", "influ", "mafiozo", "dziadek", "diler", "zul"]
 
 
 ## Kobieta - wspólne kwestie i opinie w formie żeńskiej.
@@ -326,6 +329,16 @@ const VOCATIVE: Dictionary = {
 		"nice": ["chłopcze", "chłopaki", "młody człowieku", "złoci ludzie", "dziecko", "panie majster", "moi drodzy", "kochany"],
 		"mid": ["młody człowieku", "panowie", "chłopcze", "majstrze", "panie kochany", "dzieciaku"],
 		"angry": ["partaczu", "łamago", "fuszerze", "kurwa", "niezdaro", "gamoniu", "paździerzu", "nieszczęście ty moje", "ofermo", "wy łobuzy"],
+	},
+	14: {
+		"nice": ["mordeczko", "byczku", "wariacie", "wspólniku", "mordzia", "kolego kolegi", "złoty człowieku", "ziomuś"],
+		"mid": ["mordo", "wariacie", "byku", "typie", "kolego", "człowieku"],
+		"angry": ["frajerze", "kurwa", "leszczu", "konfidencie", "cieniasie", "łajzo", "pacanie", "ośle", "ciulu", "parówo"],
+	},
+	15: {
+		"nice": ["panie kierowniku", "kierowniku złoty", "kierowniku kochany", "szefuńciu"],
+		"mid": ["panie kierowniku", "kierowniku", "panie szefie"],
+		"angry": ["panie kierowniku", "kierowniku zasrany", "ty, kierowniku"],
 	},
 }
 
@@ -2265,6 +2278,166 @@ const BY_VOICE: Dictionary = {
 				"Dzień dobry, dzień dobry! Mam nadzieję, że to do mnie, bo ręka już w górze.", "O, macha! Miły chłopak. Jeszcze się okaże.",
 				"Widzę cię! Nad okularami widzę najlepiej!"],
 	},
+	14: {  # diler - nie śpi od czwartku, wszędzie widzi policję, ma trzy telefony, dług u Łysego i podejrzanie dużo oregano
+		"greet": {
+			"nice": ["No siema. Wchodź, wchodź, szybko. Nikt za tobą nie szedł?",
+					"O, ekipa! Zajebiście. Kartony wynosimy, pytań nie zadajemy, każdy zadowolony.",
+					"Siemanko. Jestem na nogach od czwartku, więc mówcie powoli i nie migajcie.",
+					"Dobra, zasady: ja was nie znam, wy mnie nie znacie, kanapa jedzie pierwsza.",
+					"Wbijajcie. Buty mogą zostać, telefony do lodówki. Żartuję. Chociaż...", "No nareszcie ktoś, kto puka normalnie, a nie taranem."],
+			"mid": ["Wy od mebli? Na pewno? Powiedzcie coś, czego pies by nie powiedział.",
+					"Cicho. Słyszycie? Nic nie słychać. I to jest podejrzane.", "Płacę gotówką, paragonu nie chcę, nazwiska nie podam. Miło mi.",
+					"Przeprowadzam się. Dlaczego? Bo lubię. I bo Łysy zna ten adres.", "Ten karton z napisem „oregano” niosę sam. Reszta wasza."],
+			"angry": ["Ile można czekać?! Wiecie, co ja, kurwa, przeżyłem przy tym wizjerze?!",
+					"Miało być o czasie! Ja tu już trzy razy spuściłem w kiblu herbatę!",
+					"No kurwa, w końcu. Już myślałem, że was zwinęli i mnie sypiecie."],
+		},
+		"idle": {
+			"nice": ["Ej, a co, jak to nie my przeprowadzamy meble, tylko meble nas?",
+					"Dobra, bilans: trzy telefony, dwa działają, na jeden nie odbieram, bo to mama.",
+					"Mam pomysł na legalny biznes. Zapomniałem jaki, ale był zajebisty.", "Ja nie jestem nerwowy. Ja jestem czujny. To taki sport.",
+					"Spokojnie, mordeczko, mamy czas. Mamy czas? Która jest godzina? Jaki dzień?", "Zjadłbym coś. Albo wszystko. Macie wszystko?",
+					"Ładnie nosicie. Myśleliście kiedyś o noszeniu mniejszych rzeczy? Dużo mniejszych?"],
+			"mid": ["Ten gołąb na parapecie siedzi od wtorku. Ma słuchawkę?", "Sprzedaję, kupuję, pośredniczę, zaprzeczam. Pełen zakres.",
+					"To nie pociąganie nosem. To alergia. Na poranki.", "Jak ktoś zapyta, to jestem Damian. Jak zapyta drugi raz, to nie jestem.",
+					"Za tą szafą jest dziura. Nie patrzcie na dziurę. Jaka dziura?", "U mnie wszystko legalne. Oprócz tego, co nie jest.",
+					"Kaptur? Zawsze. W środku mam prywatność."],
+			"angry": ["Ręce mi się trzęsą. Od kawy. Kurwa, od samej kawy.", "Mam taki dzień, że jak zadzwoni domofon, to wychodzę oknem.",
+					"Cztery lata to mieszkanie było spalone i nikt nic, kurwa, nie zepsuł. A wy godzinę!",
+					"Wdech. Wydech. Jeszcze jeden wydech. Kurwa, gdzie moje wdechy?"],
+		},
+		"happy_idle": ["Ale idzie! Jak u mnie w piątek po dwudziestej drugiej!", "Wy jesteście za dobrzy na legal, przysięgam.",
+				"Zero hałasu, zero pytań. Kocham was, wariaty.", "Jestem tak spokojny, że aż mrugnąłem. Pierwszy raz dzisiaj!",
+				"Tak się robi interesy, mordeczko! Szybko, cicho i w kartonie!", "Jak kiedyś otworzę coś legalnego, to wy tam macie karnet."],
+		"angry_idle": ["Mam na was oko. Drugie mi lata, ale jedno mam na was.", "Wy robicie więcej hałasu niż wjazd o szóstej rano!",
+				"Jeszcze jeden taki numer i zrywam współpracę. I kontakt. I numer.", "Moja stara nosi meble lepiej. I ciszej, kurwa, krzyczy.",
+				"Taką ekipę to ja bym zostawił na przystanku. W innym mieście.", "Uspokajam się. Widać? NIE WIDAĆ, BO JESTEM POD KAPTUREM, KURWA!"],
+		"late": {
+			"nice": ["Spokojnie, ja się raz spóźniłem na własną ustawkę o dwa dni.", "Czas to taki wymysł, mordeczko. Zegarkowe lobby.",
+					"Luzik. Tylko Łysy miał być o osiemnastej, więc, no... żwawo.", "Nic się nie dzieje. Mój towar też zawsze „jest już w drodze”."],
+			"mid": ["Mówiłem: szybko i po cichu. Wyszło wolno i z orkiestrą.", "Ile jeszcze? Ta firanka naprzeciwko ruszyła się już trzeci raz.",
+					"Pięć minut znaczy u mnie godzinę. Ale u was miało znaczyć, kurwa, pięć minut!"],
+			"angry": ["Przez was stoję na widoku jak bałwan w lipcu! Ruchy, kurwa!", "Spóźnienie w mojej branży to się liczy w latach! Bez zawiasów!",
+					"Kurwa, ślimak z paczką na plecach byłby szybszy! I by nie sypał!"],
+		},
+		"shoved": {
+			"nice": ["Hola, hola. Rączki widzę, dziękuję.", "Ej, bez kontaktu, mordeczko, ja mam w kieszeniach delikatne sprawy.",
+					"O kurde, myślałem, że to gleba i kajdanki.", "Spoko, spoko. Tylko nie od tyłu, bo ja mam odruchy.",
+					"Ostrożnie, dopiero co się skleiłem po weekendzie."],
+			"mid": ["Nie szturchaj, bo mi się wszystko pomiesza. I w głowie, i w nerce.", "Co ty, przeszukanie robisz?",
+					"Dystans, wariacie. Wyciągnij rękę. O, tyle.", "Łapy przy sobie. Swoje przy sobie, moje przy moim.",
+					"Pchasz mnie jak wózek w markecie. Nie mam monety."],
+			"angry": ["Szturchnij jeszcze raz, a zapoznam cię z Łysym! On nie lubi NIKOGO!",
+					"Wypierdalaj z tymi łapami, bo mi blant zgaśnie! Jaki blant? NIE MA BLANTA!",
+					"Ja mam kolegów! Dwóch! Jeden siedzi, ale drugi, kurwa, ma rower!",
+					"Dotknij nerki, to stracisz rękę! W sensie, że będę bardzo, kurwa, zły!",
+					"Ej! Ja cię znam z widzenia! Ale widzenia były w środy!"],
+		},
+		"damage_small": {
+			"nice": ["E, spoko. I tak nie mam na to papierów.", "Rysa? Fajnie, trudniej będzie rozpoznać, skąd to jest.",
+					"Nic nie było. Nic nie słyszałem. Tak mam z automatu.", "Luz. Ten stolik spadł z ciężarówki już kiedyś, wprawiony jest.",
+					"Puk, puk. Uf, to tylko szafka. Serce mam w bucie."],
+			"mid": ["Ciszej! Sąsiadka z dołu ma szklankę przy suficie!", "Obiło się. Opuszczam cenę. Znaczy, wam opuszczam.",
+					"Każdy taki huk zabiera mi rok życia, a ja dużo na stanie nie mam.", "Mordo, to jest mebel, a nie drzwi u dłużnika.",
+					"Zapisuję. W głowie. Czyli macie duże szanse."],
+			"angry": ["Kurwa, nie rzucaj! W tej szafce jest... powietrze! Drogie powietrze!",
+					"Kolejny huk i sam zadzwonię na siebie, żeby mieć z głowy!",
+					"Ja za takie obicie miałem kiedyś obity ryj! A to był mniejszy mebel!", "Delikatnie, kurwa! Jak z cudzym portfelem!"],
+		},
+		"damage_big": {
+			"mid": ["{item} nie żyje. Dobra. Nikt nic nie widział. Zakopujemy.",
+					"{item}... Łysy mi to dał na przechowanie. Kurwa. Znacie jakieś ciepłe kraje?",
+					"No i po {item}. Dobrze, że kradzio... że okazyjnie kupione.", "{item} w częściach. W sumie na części schodzi lepiej.",
+					"Patrzę na {item} i trzeźwieję. Nie lubię tego uczucia."],
+			"angry": ["{item}! Kurwa! To było warte trzy średnie weekendy!",
+					"Rozjebaliście {item}! Teraz jesteście mi winni! A ja wiem, jak się, kurwa, odbiera długi! Z drugiej strony, ale wiem!",
+					"{item}! Przez was, kurwa, będę musiał iść do PRACY!", "Czym ja teraz zasłonię dziurę?! {item} zasłaniało dziurę!",
+					"{item} poszło w pizdu! Mama mnie zabije! To znaczy, wynajmująca!"],
+		},
+		"knocked": ["Dobra, dobra, leżę! Ręce mam na widoku! ...A, to wy.", "Kaptur! Nie patrz mi pod kaptur!",
+				"O kurwa... Sufit oddycha. Czy tylko ja to widzę?", "Leżę. Pierwszy raz od czwartku. W sumie zajebiście.", "Kto zgasił grawitację?",
+				"Nerka cała? Nerka cała. To ja też cały.", "Nic nie mam! Wszystko oddałem! Nie znam typa!",
+				"Sprawdźcie mi puls. Jak jest równy, to coś jest nie tak."],
+		"rivals": ["Bus bez napisu pod domem! To po mnie! ...A nie, to złodzieje. Uff.",
+				"Konkurencja? Na moim rejonie? Tak się, kurwa, zaczynają wojny.",
+				"Znam takich. Najpierw kanapa, potem klienci. Wypad mi z dzielnicy!",
+				"Wariaty, gonić ich! Ja nie mogę, mam zakaz biegania. Od siebie."],
+		"rivals_took": ["Zajebali {item}! Kto okrada złodz... kto okrada UCZCIWEGO CZŁOWIEKA?!",
+				"{item} pojechało! Bez pytania, bez zaliczki, bez, kurwa, kultury!", "Ej! W środku było moje... oregano! {item} oddawaj!",
+				"Łysy się dowie o {item}! Jak ja mu, kurwa, powiem. Czyli nigdy!"],
+		"rivals_escaped": ["Pojechali. {item} też. Spisałem numery. Ale na zapalniczce i już nie mam.",
+				"No i nawiali. Z nimi: {item}. Szanuję styl, nie szanuję ich, kurwa, matek."],
+		"rivals_beaten": ["Wyjebani z rejonu! Dzielnica jest nasza! Znaczy moja. Dobra, wasza też!",
+				"Ale ich pogoniliście! Szukacie dodatkowej roboty? Wieczorami?", "Pięknie! Cicho, szybko i w krzaki! Jak zawodowcy!",
+				"I niech powiedzą kolegom! Tu mieszka człowiek z EKIPĄ!"],
+		"stolen": ["Złodziej! MNIE okradł! To jest, kurwa, zamach na zawód!", "Zajebał {item}! Bez kominiarki! Zero szacunku do fachu!",
+				"{item}! Łapać go! Tylko nie dzwońcie na policję! NIE DZWOŃCIE!", "Ten typ wziął {item}! Ja go znam! Jest mi winny pięć dych!",
+				"{item} poszło w miasto. Jutro sam to od niego, kurwa, odkupię.", "Ej, kolego! {item} to nie była próbka!"],
+		"caught": ["Uuu, amator. Za wolno, za głośno i patrzysz na mnie. Odłóż.", "Mordo, ty kradniesz U MNIE? To jak sikać do studni!",
+				"Widzę cię. Kaptur mam po to, żebyś ty nie widział, że widzę.", "Odłóż. I nie mów nikomu, że mnie prawie okradli, bo stracę twarz.",
+				"Wyjmuj z kieszeni. Powoli. Wiem, jak to się robi, ja to wymyśliłem.", "Technika słaba, trója na szynach. A teraz oddawaj, kurwa."],
+		"saw_loot": ["Ej, {item} ci wystaje. Ja za takie coś wyleciałem ze szkoły.",
+				"{item}? Skąd masz? Nie, czekaj, to moje pytanie jest zazwyczaj do mnie.", "Zostaw {item}. To jest towar oddziałowy.",
+				"{item} odkładamy. Albo robimy wymianę. Co masz?", "Mordeczko, {item} się nosi pod kurtką, a nie na kurtce. Oddawaj.",
+				"Skupujesz? To {item} dopiero po rozmowie z działem handlowym. Czyli ze mną."],
+		"placed": {
+			"nice": ["Elegancko. I zasłania okno. Kurwa, geniusze.", "Tu jest git. Widzę drzwi, okno i drugie drzwi.",
+					"Pięknie! Jak u normalnych ludzi!", "O, idealnie pod ścianą. Ściana nie zajdzie mnie od tyłu.",
+					"Zajebiście. Mama powie, że się ogarnąłem.", "Siada to. Ja też bym siadł, ale jak siądę, to zasnę do środy."],
+			"mid": ["Może być. Tylko obróć, żeby się dało za tym schować.", "Niech stoi. I tak będę spał w wannie.",
+					"Trochę krzywo, ale ja też widzę krzywo, więc się wyrównało.", "Dobra. Tylko od okna odsuń. ODSUŃ, mówię."],
+			"angry": ["Na środku?! Jak będę spierdalał, to się o to zabiję!", "Kto tak stawia, kurwa?! To zasłania drogę ewakuacyjną!"],
+		},
+		"arrive": ["Nowe miejsce, nowe życie, nowy numer. Trzeci w tym miesiącu.", "O, wyjście na trzy strony. Dobry dom. Bardzo dobry dom.",
+				"Nikt nas nie śledził? Srebrne kombi? Szare? Jakiekolwiek?", "Zajebista okolica. Cicho, ciemno i dużo krzaków.",
+				"Dobra, tu jestem Marcin. Zapamiętajcie: MARCIN.", "Sąsiad pomachał. Czego on chce? Skąd ma ręce?"],
+		"taxi": ["Jadę osobno. Trzy razy zmienię taksówkę, spotkamy się na miejscu.", "Ja nie jadę razem z rzeczami. To jest, kurwa, elementarz.",
+				"Jedźcie przepisowo. PRZEPISOWO. Kierunkowskazy i tak dalej.", "Ja się przejdę. Kanałami. Żartuję. Chyba.",
+				"Jakby was zatrzymali: meble są kolegi. Kolega jest za granicą.", "Ruszam. Jak nie dojadę, to mnie, kurwa, nie szukajcie."],
+		"nag": ["Mordo, ruchy, ruchy, stoimy tu jak latarnie.", "Robota nie towar, sama się nie rozejdzie.",
+				"Ej, śpicie? Bo jak tak, to powiedzcie, jak to się robi.", "Im dłużej stoimy, tym więcej ludzi mnie zapamięta.",
+				"Co jest? Czekacie na sygnał? SYGNAŁ. No.", "Weźcie coś w ręce, bo to wygląda jak ustawka."],
+		"cut": ["Tędy! Przez ogródek! Mam to obcykane, stąd zawsze spier... wychodzę.", "Górą, przez balkon! Ja tak wracam do domu co sobotę!",
+				"Bokiem, mordeczko! Jak z ochroną w markecie!", "Tylnym wyjściem! Przednie jest dla listonosza i prokuratora!",
+				"Skrótem przez krzaki, tam nie ma kamer!"],
+		"help_take": ["Dobra, daj, też coś przerzucę. To mój zawód.", "Ten karton ja. Nie pytaj czemu. I nie wąchaj.",
+				"Pomogę, mordo. I tak nie mogę ustać w miejscu.", "Wezmę małe. Ja zawsze biorę małe. I dużo.",
+				"Dawaj, zaniosę pod kurtką, nikt się nie skapnie."],
+		"help_done": ["Dostarczone. Bez wpadki. Klasa sama w sobie.", "Podrzucone, kto miał wiedzieć, ten wie.",
+				"No i elegancko. Pierwsza legalna dostawa w tym roku!", "Zrobione. Ja tu nigdy nie byłem.",
+				"Leży. I nikt mnie nie zatrzymał. Dziwne uczucie."],
+		"help_oops": ["Ups. Rączki mi latają. Od kawy, mówiłem.", "To nie ja. Ja tu tylko stałem. Mam świadków.",
+				"Spadło. Towar spada, ceny rosną. Nie? Nie.", "Kurwa. Dobra, wersja jest taka: wiatr.",
+				"Widziałem trzy schodki, a były dwa. Klasyka."],
+		"emote_pee": ["Ej! Próbki moczu to mi pobierają, a nie zostawiają!", "Mordo, KIBEL! Wolny! Dzisiaj akurat nic nie spuszczam!",
+				"Na podłogę?! Ja tu śpię! W sensie, gdybym spał!", "Nawet ja, kurwa, trafiam. I widzę dwa."],
+		"emote_fart": ["Co to za sort?! Zabieraj mi to!", "Ty, to jest mocniejsze niż wszystko, co mam na stanie.",
+				"Oczy mnie pieką. I tym razem to nie moja wina.", "Zajebiście. Teraz pies na pewno coś wyczuje."],
+		"emote_nap": ["Skubany, śpi. Jak? JAK? Naucz mnie!", "Ej, nie zasypiaj, bo ci nerkę zajebią. Ja wiem kto. Ja.",
+				"Śpi na czujce! Za to się wylatuje!", "Zazdro. Ja ostatni raz spałem za poprzedniego rządu."],
+		"emote_beer": ["Pijesz i nie częstujesz? Zero zmysłu handlowego.", "Browar w robocie? Człowieku, jakie to jest niewinne.",
+				"Schowaj, sąsiadka zobaczy i pomyśli, że tu patologia.", "Najpierw kanapa, potem banan. Kolejność ma znaczenie."],
+		"emote_smoke": ["Zwykły? Serio, zwykły? To po co ty w ogóle palisz?", "Zgaś, bo czujka się włączy, a ja nie lubię, jak coś wyje.",
+				"Dym idzie na sąsiadów, a potem oni dzwonią. I nie do mnie dzwonią.", "Częstujesz? Nie? To gaś, kurwa."],
+		"emote_boss": ["Szef? Szefem to jest Łysy. Ty jesteś, no, brygadzista.", "Nie pokazuj palcem, bo na komendzie też tak pokazywali.",
+				"Ty rządzisz, ja płacę, a kanapa nadal stoi.", "Dobra, szefuniu. A kto szefuje szefuniowi?"],
+		"emote_nose": ["Z nosem to ostrożnie. Mówię z doświadczenia.", "Ej, wariacie, tam nic nie zostało. Sprawdzałem u siebie.",
+				"Szukasz resztek? Szanuję gospodarność.", "Fuj. A myślałem, że to ja mam problem z nosem."],
+		"emote_cash_ok": ["Uuu, gotóweczka! Najlepszy zapach na świecie, a znam się na zapachach!", "Tak się liczy! Kciukiem! Widać szkołę!",
+				"Mordo, to się trzyma w skarpecie, a nie w powietrzu!", "Zarobione, należy się! Zainwestuj w coś. Mam coś."],
+		"emote_beer_ok": ["No i zdrówko! Za to, że nikogo nie zwinęli!", "Dajesz, dajesz! Ja stawiam następne! Mentalnie!",
+				"Na zdrowie, wariaty! Zasłużone!", "Pij, mordeczko. Dzisiaj wszystko jest po kosztach."],
+		"emote_smoke_ok": ["Dobra, okno otwarte, ręcznik pod drzwi. Znaczy... z przyzwyczajenia.", "Smacznego. Ja tylko postoję obok i pooddycham."],
+		"emote_nap_ok": ["Niech kima. Ktoś w tym domu powinien.", "Cii. Tak wygląda sen? Piękne. Zrobię zdjęcie."],
+		"emote_fart_ok": ["Haha! Uliczna nazwa: Cichy Łysy!", "Hahaha! O kurwa, płuca mi wypadły!", "Ty, ile byś chciał za licencję?!",
+				"Haha! Dobra, tym to by można gonić konkurencję!"],
+		"emote_dance": ["Co on ma w sobie? I czemu nie ode mnie?", "Ej, bez muzyki tańczysz? Przecież to JA mam słyszeć muzykę.",
+				"Nóżki, nóżki, a kanapa dalej na górze.", "Wariacie, sąsiad patrzy. Rusz się jak normalny człowiek z szafą."],
+		"emote_dance_ok": ["Ooo! Rave o piętnastej! Moje klimaty!", "Dajesz, dajesz! Ręce w górę! ...Nie AŻ tak w górę, źle mi się kojarzy!",
+				"Haha! W czwartek tak zacząłem i jeszcze nie skończyłem!", "Tupiemy, mordeczko! Podłoga i tak nie moja!"],
+		"emote_wave_ok": ["Ciii, nie machaj! Bo sobie pomyślą, że się znamy!", "No siema, siema. Dyskretniej.",
+				"Macha. Do mnie czy to jest znak? To jest znak?", "Hej! Lubię cię. Nie mów nikomu."],
+	},
 }
 
 ## Opowieści: kilka kwestii po kolei (kark: z pierdla, ziomek: z osiedla, gaduła: o wszystkim).
@@ -2659,6 +2832,50 @@ const STORIES: Dictionary = {
 		["Okulary zgubiłem w siedemdziesiątym dziewiątym. Cały warsztat szukał.", "Zrobiłem nowe. Z drutu od skrzynki po pomarańczach.",
 				"Stare się znalazły. Były na nosie. Ale tych nowych szkoda wyrzucić, no to noszę te."],
 	],
+	"diler": [
+		["Raz miałem kontrolę. Pies wącha, wącha i siada koło mnie.", "Myślę sobie: koniec. A on mi kładzie łeb na kolanie.",
+				"Miałem w kieszeni kabanosa. Od tamtej pory noszę dwa."],
+		["Umówiłem się z typem w parku. Hasło: „ładna pogoda”.", "Akurat wyszło słońce i podeszło jedenaście osób.",
+				"Sprzedałem wszystko w kwadrans. Do dziś nie wiem, który to był ten właściwy."],
+		["Mam trzy telefony. Do interesów, do rodziny i do ściemy.", "W piątek zadzwoniłem do mamy z tego do interesów.",
+				"Mówi: synku, dwa kilo ziemniaków. No i, kurwa, przez godzinę szyfrowałem, co to znaczy."],
+		["Nie spałem cztery dni i wpadłem na pomysł. Zapisałem na ręce.", "Budzę się, patrzę, a tam: KOCYK Z RĘKAWAMI.",
+				"Człowieku. To już jest. To się nazywa bluza."],
+		["Łysy kazał mi pilnować paczki. Mówi: nie otwieraj.", "No to nie otworzyłem. Trzy tygodnie jej nie otwierałem!",
+				"W środku był tort. Miał być na jego urodziny.", "Teraz mam u niego dług i zakaz patrzenia na torty."],
+		["Raz uciekałem przez pół miasta. Płoty, dachy, kanał, wszystko.", "Patrzę za siebie, a to biegnie facet w odblasku.",
+				"Portfel mi oddał. Wypadł mi na przystanku.", "Trzydzieści minut. Dyszał gorzej ode mnie, bidulek."],
+		["Mama nie wie, czym się zajmuję. Myśli, że handluję ziołami.", "No i nie mogę jej wyprowadzić z błędu, bo to nie jest błąd.",
+				"Na imieninach powiedziała ciotkom, że mam firmę zielarską.", "Teraz ciotka co tydzień chce coś na stawy. I mówi, że działa."],
+		["Kupiłem raz lornetkę, żeby obserwować, czy mnie obserwują.", "Patrzę, a naprzeciwko typ z lornetką.",
+				"Miesiąc żeśmy się tak gapili. Okazało się, że robi dokładnie to samo.",
+				"Zenek. Zajebisty gość. Święta spędzamy razem, każdy w swoim oknie."],
+		["Chciałem się zatrudnić legalnie. Rozmowa, koszula, wszystko.", "Pytają: doświadczenie w sprzedaży? Mówię: dziesięć lat.",
+				"Obsługa trudnego klienta? Mówię: raz mnie gonił z siekierą.", "Dali mi menedżera regionu. Uciekłem. Za dużo stresu."],
+		["Kiedyś zapaliłem i zacząłem się bać lodówki.", "Bo ona wie, kiedy jem. I świeci, tylko jak patrzę.",
+				"Wyniosłem ją na klatkę. Rano stała pod drzwiami.", "Sąsiad wniósł. Powiedział, że chłodno się patrzyła."],
+		["Miałem kryjówkę idealną. Nikt by nie znalazł. NIKT.", "Tylko że ja też, kurwa, nie znalazłem.",
+				"Dlatego się przeprowadzam. Bo tak to zostało tylko rozebrać ściany."],
+		["Kolega mówi: weź sobie psa, będzie pilnował.", "Wziąłem. Ze schroniska. Mądry, piękny, grzeczny.",
+				"Po tygodniu dowiaduję się, że emeryt. Z policji. Od narkotyków.", "Dwa lata mieszkaliśmy razem. Siedział pod szafą i PATRZYŁ."],
+		["Wiecie, czemu noszę kaptur? Tajemniczość, respekt, te sprawy.", "A naprawdę to raz sam się strzygłem.",
+				"Po ciemku. Nożem do tapet. W piątek.", "Nie zdejmę. Nie pytajcie."],
+	],
+	"zul": [
+		["Ja to kiedyś wygrałem w totka, panie kierowniku. Czwórkę!", "Sto osiemdziesiąt złotych! Od razu zaprosiłem całą... hep! ...całą ławkę.",
+				"Obudziłem się w Radomiu. Do dziś nie wiem, kto wygrał bardziej."],
+		["Miałem psa. Mądrzejszy był ode mnie. Sam chodził do sklepu.",
+				"Raz poszedł i nie wrócił. Podobno teraz mieszka na strzeżonym osiedlu. Ma, kurwa, domofon.",
+				"Czasem pod nim stoję i szczekam. Nie otwiera."],
+		["Suwnicowym byłem, wie pan? Trzydzieści metrów nad halą.",
+				"I ani razu, ANI RAZU nic nie spadło! Dopiero jak zszedłem na dół, to ja spadłem.", "Hep! Z krawężnika."],
+		["Raz mnie wzięli do telewizji. Pytali o pogodę.", "Mówię: panie redaktorze, jest zimno, jak się leży, a ciepło, jak się wypije.",
+				"I nie puścili! A to była, kurwa, najlepsza prognoza w kraju!"],
+		["Miałem ja garnitur, panie kierowniku. Ślubny.", "Grażynka mówi: pięknie wyglądasz. A ja na to... hep! ...zemdlałem w tort.",
+				"Zdjęcia są. Tort był z wiśniami, to goście myśleli, że zamach."],
+		["Śpię raz na ławce, budzę się, a obok siedzi minister. Prawdziwy!", "Mówi: ciężko panu? Ja mówię: a panu? I płakaliśmy razem do rana.",
+				"Zostawił mi teczkę. W środku była, kurwa, kanapka. I to nadgryziona."],
+	],
 	"gadula": [
 		["Wiecie, że moja sąsiadka hoduje ślimaki?", "Nie do jedzenia. Do towarzystwa.",
 				"Mają imiona. Ten największy to Zbyszek."],
@@ -2724,6 +2941,35 @@ static func _has_vocative(line: String, pools: Dictionary) -> bool:
 			if low.contains(w):
 				return true
 	return false
+
+
+## Plączący się język żula: zdublowana głoska, słowo zaczęte od nowa, czkawka.
+static func slur(line: String, rng: RandomNumberGenerator) -> String:
+	var words: PackedStringArray = line.split(" ")
+	var hiccup: bool = line.containsn("hep!")
+	for n in (2 if words.size() > 7 else 1):
+		if rng.randf() > 0.7:
+			continue
+		var i: int = rng.randi_range(0, words.size() - 1)
+		var w: String = words[i]
+		var letters: int = 0
+		while letters < w.length() and w[letters].to_upper() != w[letters].to_lower():
+			letters += 1
+		if letters < 5 or w.contains("..."):
+			continue
+		if letters >= 8 and rng.randf() < 0.45:
+			words[i] = "%s... %s" % [w.left(3), w.to_lower() if w != w.to_upper() else w]
+			continue
+		for k in range(1, letters):      # ciągnie pierwszą głoskę, która się do tego nadaje
+			if w[k].to_lower() in ["r", "s", "a", "o", "e", "u", "i", "ó", "ę"] and w[k].to_lower() != w[k - 1].to_lower():
+				words[i] = w.left(k) + w[k].repeat(3 if rng.randf() < 0.5 else 2) + w.substr(k)
+				break
+	if not hiccup and words.size() > 3 and rng.randf() < 0.22:
+		var at: int = rng.randi_range(1, words.size() - 2)
+		var clean: String = words[at].rstrip(",.!?")
+		if clean == words[at]:
+			words[at] += "... hep!"
+	return " ".join(words)
 
 
 static func _capital(s: String) -> String:

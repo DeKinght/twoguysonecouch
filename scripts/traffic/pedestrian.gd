@@ -39,27 +39,30 @@ extends AnimatableBody3D
 ## Influ: 1,71 m, różowe futerko, szpilki, kucyk i okulary na włosach, z telefonem w ręce (phone - klasa SelfiePhone).
 ## Mafiozo: 1,66 m, szelki, krawat, sygnet i fedora (klasa Fedora, zakłada ją PedLook) - spada, gdy ktoś go przewróci.
 ## Dziadek: 1,68 m, lekko przygarbiony, siwa broda i jarmułka, a do tego okulary na końcu nosa (Specs), pejsy i frędzle (Dangle).
+## Diler: 1,69 m, granatowa bluza z kapturem na oczach, nerka przez pierś, złoty łańcuch - zgarbiony i w biegu, bo za nim ktoś idzie.
+## Żul: 1,71 m, czapka z pomponem, płaszcz na sznurku, buty nie do pary - pijany (drunk - klasa PedDrunk) i z reklamówką puszek
+## (bag - klasa CarrierBag). Bezdomny, więc nigdy nie jest klientem (client_share 0), za to chętnie siada na ławkach (bench).
 ## alt_walk: drugi styl chodu
 ## [klip, walk_speed], losowany per pieszy z szansą alt_share. client_share - jak często to klient
 ## zlecenia (ClientPersona). getup - własne klipy wstawania zamiast GETUP: {rodzaj: [jak w GETUP]}.
 const VARIANTS: Array = [
 	{"name": "ziomek", "scene": "res://assets/characters/ziomek/ziomek.glb", "walk": "walking_2_inplace",
 		"walk_speed": 0.45, "run_speed": 1.5, "arm_out": 13.0, "leg_out": 9.0, "height": 1.7, "mass": 1.0,
-		"share": 0.16, "client_share": 0.45},
+		"share": 0.14, "client_share": 0.45},
 	{"name": "kark", "scene": "res://assets/characters/kark/kark.glb", "walk": "Walking",
 		"walk_speed": 0.77, "run_speed": 1.84, "arm_out": 0.0, "leg_out": 0.0, "height": 1.8, "mass": 1.15,
-		"share": 0.11, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
+		"share": 0.09, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
 	{"name": "babcia", "scene": "res://assets/characters/babcia/babcia.glb", "walk": "Walking",
 		"walk_speed": 0.36, "run_speed": 1.1, "arm_out": 6.0, "leg_out": 7.0, "height": 1.55, "mass": 0.8,
-		"share": 0.08, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": true},
+		"share": 0.07, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": true},
 	{"name": "grubas", "scene": "res://assets/characters/grubas/grubas.glb", "walk": "Walking",
 		"walk_speed": 0.73, "run_speed": 1.72, "arm_out": 18.0, "leg_out": 5.0, "height": 1.7, "mass": 1.35,
-		"share": 0.08, "client_share": 0.25, "pace": 0.8, "body_r": 1.15, "rag_friction": 0.21,
+		"share": 0.07, "client_share": 0.25, "pace": 0.8, "body_r": 1.15, "rag_friction": 0.21,
 		"rag_belly": 0.05, "rag_girth": {"torso": 1.9, "pelvis": 1.7, "head": 1.6, "upper_arm": 1.5,
 				"lower_arm": 1.35, "upper_leg": 1.7, "lower_leg": 1.5}},
 	{"name": "nerd", "scene": "res://assets/characters/nerd/nerd.glb", "walk": "Walking",
 		"walk_speed": 0.64, "run_speed": 1.5, "arm_out": 8.0, "leg_out": 4.0, "height": 1.64, "mass": 0.85,
-		"share": 0.08, "client_share": 0.25, "pace": 1.1, "body_r": 0.9, "rag_girth": {"torso": 0.85,
+		"share": 0.07, "client_share": 0.25, "pace": 1.1, "body_r": 0.9, "rag_girth": {"torso": 0.85,
 				"pelvis": 0.9, "upper_arm": 0.85, "lower_arm": 0.85, "upper_leg": 0.85, "lower_leg": 0.85},
 		"getup": {1: ["Stand_Up6", 1.1, 4.0, 1.3]}},
 	{"name": "tonya", "scene": "res://assets/characters/czarnababa/czarnababa.glb", "walk": "Walking_Woman",
@@ -74,11 +77,11 @@ const VARIANTS: Array = [
 				"pelvis": 1.9, "head": 1.5, "upper_arm": 1.6, "lower_arm": 1.4, "upper_leg": 1.7, "lower_leg": 1.5}},
 	{"name": "taryfiarz", "scene": "res://assets/characters/meksykanin/meksykanin.glb", "walk": "Walking",
 		"walk_speed": 0.7, "run_speed": 1.75, "arm_out": 13.0, "leg_out": 3.0, "height": 1.65, "mass": 1.0, "lie_lift": 0.14,
-		"share": 0.06, "client_share": 0.25, "rag_belly": 0.03, "rag_girth": {"torso": 1.3, "pelvis": 1.25,
+		"share": 0.05, "client_share": 0.25, "rag_belly": 0.03, "rag_girth": {"torso": 1.3, "pelvis": 1.25,
 				"head": 1.3}},
 	{"name": "turysta", "scene": "res://assets/characters/chinczyk/chinczyk.glb", "walk": "Walking",
 		"walk_speed": 0.76, "run_speed": 1.87, "arm_out": 11.0, "leg_out": 3.0, "height": 1.62, "mass": 0.9,
-		"share": 0.06, "client_share": 0.25, "pace": 1.05, "rag_girth": {"torso": 1.15, "head": 1.15}},
+		"share": 0.05, "client_share": 0.25, "pace": 1.05, "rag_girth": {"torso": 1.15, "head": 1.15}},
 	{"name": "wazniak", "scene": "res://assets/characters/wazniak/wazniak.glb", "walk": "Walking",
 		"walk_speed": 0.65, "run_speed": 1.57, "arm_out": 8.0, "leg_out": 3.0, "height": 1.72, "mass": 1.2, "lie_lift": 0.03,
 		"share": 0.05, "client_share": 0.25, "pace": 0.9, "body_r": 1.1, "rag_friction": 0.23,
@@ -101,6 +104,14 @@ const VARIANTS: Array = [
 		"walk_speed": 0.59, "run_speed": 1.4, "arm_out": 8.0, "leg_out": 3.0, "height": 1.68, "mass": 1.0, "lie_lift": 0.05,
 		"share": 0.05, "client_share": 0.25, "pace": 0.7, "hunch": 9.0, "body_r": 1.05, "rag_girth": {"torso": 1.35, "pelvis": 1.3,
 				"head": 1.45, "upper_arm": 1.25, "lower_arm": 1.2, "upper_leg": 1.2, "lower_leg": 1.15}},
+	{"name": "diler", "scene": "res://assets/characters/diler/diler.glb", "walk": "Walking",
+		"walk_speed": 0.67, "run_speed": 2.0, "arm_out": 6.0, "leg_out": 2.0, "height": 1.69, "mass": 1.0, "lie_lift": 0.05,
+		"share": 0.05, "client_share": 0.25, "pace": 1.1, "hunch": 7.0, "rag_girth": {"torso": 1.35, "pelvis": 1.3,
+				"head": 1.4, "upper_arm": 1.25, "lower_arm": 1.2, "upper_leg": 1.2, "lower_leg": 1.15}},
+	{"name": "zul", "scene": "res://assets/characters/zul/zul.glb", "walk": "Walking",
+		"walk_speed": 0.63, "run_speed": 2.1, "arm_out": 6.0, "leg_out": 2.0, "height": 1.71, "mass": 1.05, "lie_lift": 0.05,
+		"share": 0.04, "client_share": 0.0, "pace": 0.72, "hunch": 6.0, "drunk": true, "bag": true, "bench": 2.2,
+		"rag_girth": {"torso": 1.4, "pelvis": 1.35, "head": 1.4, "upper_arm": 1.3, "lower_arm": 1.2, "upper_leg": 1.25, "lower_leg": 1.15}},
 ]
 ## Skala modeli jak robotnik (CharacterModel.IMPORTED_SCALE): ziomek 1,70 m -> ok. 1,36 m,
 ## kark 1,80 m -> ok. 1,44 m (proporcje wzrostu zostają).
@@ -303,6 +314,7 @@ var _walk_speed: float = 1.0
 var _cane: WalkingCane               ## laska babci
 ## Teczka (Janusz) - układa się sama, tu tylko dostaje znać, co się dzieje.
 var _case: Briefcase
+var drunk: PedDrunk
 ## Telefon influ - też układa się sam.
 var _phone: SelfiePhone
 ## Fedora mafioza albo okulary dziadka (są na modelu od PedLook.apply).
@@ -346,6 +358,8 @@ func _ready() -> void:
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	anim.mixer_applied.connect(func() -> void:
 		fix_pose(skeleton, _fix_w, variant, _hunch_w)
+		if drunk != null:
+			drunk.pose()
 		sit.pose(get_process_delta_time())
 		_carry_arms()
 		_gesture_arms()
@@ -363,6 +377,10 @@ func _ready() -> void:
 		_cane = WalkingCane.attach(self)
 	if _v.get("briefcase", false):
 		_case = Briefcase.attach(self)
+	if _v.get("bag", false):
+		_case = CarrierBag.attach(self)
+	if _v.get("drunk", false):
+		drunk = PedDrunk.new(self)
 	if _v.get("phone", false):
 		_phone = SelfiePhone.attach(self)
 	LampGate.mark(self)
@@ -378,6 +396,12 @@ func _ready() -> void:
 	_ground_y = global_position.y
 	_play(CLIP_IDLE, 0.0)
 	anim.seek(randf() * 9.0, true)  # nie wszyscy w tej samej fazie
+
+
+## Rodzaj dla kogoś, kto ma dach nad głową (gość klubu, pracownik, lokator): bez tych, którzy nigdy nie są klientami.
+static func housed(n: int) -> int:
+	var kinds: Array = range(VARIANTS.size()).filter(func(i: int) -> bool: return float(VARIANTS[i]["client_share"]) > 0.0)
+	return kinds[n % kinds.size()]
 
 
 ## Wzrost pieszego (mnożnik) z jego id - bez przesyłania, każdy liczy to samo.
@@ -552,7 +576,11 @@ func flinch(dir: Vector3, power: float) -> void:
 
 
 func _sway(st: int, delta: float) -> void:
-	if _tilt == Vector2.ZERO and _sway_v == Vector2.ZERO:
+	var lean := Vector2.ZERO
+	if drunk != null:
+		drunk.advance(st, delta)
+		lean = drunk.lean()
+	elif _tilt == Vector2.ZERO and _sway_v == Vector2.ZERO:
 		return
 	var dt: float = minf(delta, 0.05)
 	_sway_v += (_tilt * -95.0 - _sway_v * 6.5) * dt
@@ -560,7 +588,7 @@ func _sway(st: int, delta: float) -> void:
 	if st == DOWN or st == UP or (_tilt.length() < 0.003 and _sway_v.length() < 0.03):
 		_tilt = Vector2.ZERO
 		_sway_v = Vector2.ZERO
-	model.rotation = Vector3(_tilt.x, model.rotation.y, _tilt.y)
+	model.rotation = Vector3(_tilt.x + lean.x, model.rotation.y, _tilt.y + lean.y)
 
 
 ## Animacja chodu / biegu / stania z prędkości.
@@ -655,6 +683,11 @@ func host_tick(dt: float) -> void:
 				return
 	var g: SidewalkGraph = manager.graph
 	var speed: float = speed_base * speed_mult
+	if drunk != null and state == WALK and not has_goal:
+		drunk.tick(dt)
+		if state == DOWN:
+			return
+		speed *= drunk.tempo()
 	if _hurry_t > 0.0:
 		_hurry_t -= dt
 		speed = _run_speed() if _flee else maxf(speed, speed_base * 1.35)
@@ -921,7 +954,7 @@ static func two_bone(sk: Skeleton3D, ia: int, ib: int, ic: int, target: Vector3,
 ## Sylwetka przy size = 1 [m], wg rodzaju: brzuch przed osią ciała, ucho w bok od kości głowy, czubek nad kością głowy.
 const FIGURE: Array = [[0.135, 0.205, 0.41], [0.21, 0.175, 0.34], [0.21, 0.181, 0.41], [0.20, 0.205, 0.40], [0.13, 0.19, 0.43], [0.255, 0.167, 0.48],
 		[0.25, 0.189, 0.345], [0.16, 0.182, 0.485], [0.205, 0.172, 0.40], [0.225, 0.218, 0.445], [0.225, 0.222, 0.44], [0.21, 0.185, 0.45], [0.19, 0.205, 0.44],
-		[0.16, 0.25, 0.488]]
+		[0.16, 0.25, 0.488], [0.165, 0.225, 0.41], [0.193, 0.203, 0.54]]
 
 
 ## Czubek głowy nad stopami [m] (dymek klienta).
@@ -1075,6 +1108,8 @@ func _follow_path(g: SidewalkGraph, speed: float) -> Vector3:
 		ld.y = 0.0
 		_cur_lat = (p - Vector3(la.x, 0.0, la.z)).dot(ld.normalized().cross(Vector3.UP)) if ld.length() > 0.01 else 0.0
 	var lat: float = (side + _pass if state == WALK else 0.15) + _detour
+	if drunk != null and state == WALK and absf(_detour) < 0.01:
+		lat += drunk.weave()
 	carrot += cdir.cross(Vector3.UP) * lat
 	var to: Vector3 = carrot - p
 	to.y = 0.0
