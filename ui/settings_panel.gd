@@ -3,7 +3,7 @@ extends VBoxContainer
 ## Zawartość ustawień (wspólna dla menu głównego i menu pod Esc) w czterech zakładkach: dźwięk, rozmowy, gra i obraz, sterowanie.
 ## Klawisze: kliknij przycisk, naciśnij klawisz, Esc anuluje. Wielkość jest stała, więc okno nie skacze między zakładkami.
 
-const SIZE := Vector2(700, 448)
+const SIZE := Vector2(700, 518)
 const TABS: Array[String] = ["Dźwięk", "Rozmowy", "Gra i obraz", "Sterowanie"]
 const TALK_TAB: int = 1
 ## Akcje z Settings.ACTIONS w grupach; czego tu nie ma, ląduje w ostatniej.

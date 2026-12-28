@@ -207,6 +207,7 @@ drzwi i szyby auta głos jest przytłumiony, w jednym aucie pełny. W lobby, na 
   podkładka z klipsem (`ui/clipboard.gd`), przyciski i pola do barwienia (`ui/render_box.gd`, motyw `UITheme.paper_theme`) i przedmioty 3D.
   Nowa pozycja w menu: wiersz w `CARTONS`, potem `python tools/ui/menu_render.py karton_<nazwa>`. Po nowym obrazku włącz mu mipmapy w imporcie.
 - Menu pod Esc: `ui/pause_menu.gd`, a stan zlecenia i ekipę obok przycisków pokazuje `ui/job_report.gd`. Ustawienia (zakładki) są wspólne: `ui/settings_panel.gd`.
+- Muzyka w menu głównym: `ui/menu_music.gd` (lista `SONGS` = pliki z `assets/audio/radio`), osobna szyna „Music” z suwakiem w ustawieniach; w lobby gra ciszej, a przy wejściu do gry cichnie.
 - Test obu menu: `menu_check -- <port>`, zdjęcia wszystkich stron: `menu_view -- <katalog> <tlo.png> [glowne|pauza]` z `--fixed-fps 60`.
 - Ikona gry (`icon.png`, `icon.ico`) to robotnik z modelu postaci: `menu_render.py ikona`. Ekran startowy: `tools/ui/ekran_startowy.py`
   (jego kolor musi się zgadzać z `boot_splash/bg_color`, bo logo zjeżdża z niego prosto do menu).
