@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ch7fxuam5ag1y"
-path="res://.godot/imported/cash.svg-5dbf591ff3db62d08e121adf890ebeee.ctex"
+uid="uid://qotj3ip6vy74"
+path="res://.godot/imported/emotka_fart.webp-e0d7a3817710f5b513c72dd8e8e77298.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/emotki/cash.svg"
-dest_files=["res://.godot/imported/cash.svg-5dbf591ff3db62d08e121adf890ebeee.ctex"]
+source_file="res://assets/ui/menu/render/emotka_fart.webp"
+dest_files=["res://.godot/imported/emotka_fart.webp-e0d7a3817710f5b513c72dd8e8e77298.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

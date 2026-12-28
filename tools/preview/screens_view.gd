@@ -1,6 +1,6 @@
 extends Node
-## Zdjęcia pełnych ekranów na sztucznych danych: wczytywanie, garderoba, podsumowanie (zwykłe, pełne, włamanie) i pismo z banku.
-## xvfb-run godot --path . --fixed-fps 60 --windowed --resolution 1920x1080 res://tools/preview/screens_view.tscn -- <katalog> [wczytywanie|garderoba|podsumowanie|pelne|wlamanie|pismo]
+## Zdjęcia pełnych ekranów na sztucznych danych: wczytywanie, garderoba, podsumowanie (zwykłe, pełne, włamanie), pismo z banku i koła wyboru.
+## xvfb-run godot --path . --fixed-fps 60 --windowed --resolution 1920x1080 res://tools/preview/screens_view.tscn -- <katalog> [wczytywanie|garderoba|podsumowanie|pelne|wlamanie|pismo|kola]
 
 var out: String = ""
 
@@ -13,7 +13,7 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("6f7d6c"))
 	Company.renoma = 184
 	Company.last_gain = {"lines": [["Zlecenie średnie", 14], ["Opinia 4★", 3], ["Zakłady szefa", 2], ["Pierwszy raz pod tym adresem", 5]], "sum": 24, "from": 160, "to": 184}
-	for name_: String in (a if not a.is_empty() else ["wczytywanie", "garderoba", "podsumowanie", "pelne", "wlamanie", "pismo"]):
+	for name_: String in (a if not a.is_empty() else ["wczytywanie", "garderoba", "podsumowanie", "pelne", "wlamanie", "pismo", "kola"]):
 		await call("_" + name_)
 	get_tree().quit()
 
@@ -119,3 +119,21 @@ func _pismo() -> void:
 	await _shot("pismo", 150)
 	s.queue_free()
 	await get_tree().process_frame
+
+
+## Koło emotek, rozmowa z przechodniem i wymówki dla policji (same napisy).
+func _kola() -> void:
+	var excuses: Array = HeistCatalog.EXCUSES.keys().map(func(id: String) -> Dictionary: return {"id": id, "name": HeistCatalog.EXCUSES[id], "fx": ""})
+	for q: Array in [["emotki", null, Vector2.ZERO], ["emotki_wybor", null, Vector2(120, -40)], ["wymowki", excuses, Vector2(0, -100)]]:
+		var w := EmoteWheel.new()
+		add_child(w)
+		w.items.assign(q[1] if q[1] != null else _emotes())
+		w.open()
+		w.aim(q[2])
+		await _shot(q[0], 30)
+		w.queue_free()
+		await get_tree().process_frame
+
+
+func _emotes() -> Array:
+	return (load("res://scripts/player/emotes.gd") as GDScript).get_script_constant_map()["LIST"]
