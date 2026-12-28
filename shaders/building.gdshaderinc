@@ -19,7 +19,7 @@ uniform sampler2D leaves : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D labels : source_color, filter_linear_mipmap_anisotropic, repeat_disable;  // naklejki 8 x 2 (tools/buildings/labels.py)
 #ifndef LEAVES
 // Okna mieszkań (tools/preview/window_rooms.tscn + tools/textures/windows.py): pokoje (ściany i to, co przy nich stoi),
-// wycięte meble (górna połowa = środek pokoju, dolna = przy oknie), rzeczy na parapet (A = kształt), tkaniny (R, B = wzory, G = cień, A = krycie). Wszystkie po 16 warstw.
+// wycięte meble (warstwy 16-23: biura; górna połowa = środek pokoju, dolna = przy oknie), rzeczy na parapet (A = kształt), tkaniny (R, B = wzory, G = cień, A = krycie). Wszystkie po 16 warstw.
 uniform sampler2DArray window_rooms : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2DArray window_things : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2DArray window_sills : source_color, filter_linear_mipmap, repeat_disable;
@@ -54,6 +54,17 @@ const vec3 ACCENT[8] = {
 const vec3 PAINT[8] = {   // kontenery, wieże ciśnień
 	vec3(0.62, 0.20, 0.14), vec3(0.14, 0.33, 0.50), vec3(0.20, 0.40, 0.30), vec3(0.80, 0.47, 0.13),
 	vec3(0.66, 0.67, 0.65), vec3(0.45, 0.25, 0.17), vec3(0.13, 0.44, 0.47), vec3(0.76, 0.66, 0.30)
+};
+// Auta na parkingach piętrowych (tools/buildings/town.py: auto). Slot "paint" z UV2.x = 100 + numer: 0-11 lakier (kolory
+// jak w NpcCars.PALETTE, spokojniejsze), dalej części; UV2.y = zacienienie (1 = w pełnym świetle).
+const vec4 CAR[27] = {   // sRGB + szorstkość
+	vec4(0.88, 0.87, 0.83, 0.30), vec4(0.64, 0.66, 0.69, 0.28), vec4(0.33, 0.35, 0.38, 0.30), vec4(0.12, 0.13, 0.15, 0.25),
+	vec4(0.60, 0.13, 0.11, 0.30), vec4(0.14, 0.25, 0.46, 0.30), vec4(0.17, 0.33, 0.24, 0.32), vec4(0.70, 0.64, 0.52, 0.32),
+	vec4(0.40, 0.10, 0.15, 0.30), vec4(0.42, 0.57, 0.66, 0.30), vec4(0.80, 0.62, 0.20, 0.32), vec4(0.50, 0.52, 0.53, 0.28),
+	vec4(0.13, 0.17, 0.20, 0.08), vec4(0.10, 0.10, 0.11, 0.75), vec4(0.70, 0.71, 0.73, 0.28), vec4(0.07, 0.07, 0.075, 0.95),   // 12 szyba, 13 plastik, 14 chrom, 15 opona
+	vec4(0.78, 0.80, 0.80, 0.15), vec4(0.50, 0.05, 0.05, 0.20), vec4(0.85, 0.45, 0.08, 0.25), vec4(0.86, 0.86, 0.84, 0.40),   // 16 reflektor, 17 tylna lampa, 18 kierunkowskaz, 19 tablica
+	vec4(0.05, 0.05, 0.06, 0.80), vec4(0.40, 0.29, 0.20, 0.85), vec4(0.38, 0.38, 0.39, 0.60), vec4(0.42, 0.22, 0.13, 0.95),   // 20 szczelina, 21 wnętrze, 22 szare, 23 rdza
+	vec4(0.80, 0.73, 0.60, 0.60), vec4(0.55, 0.36, 0.20, 0.70), vec4(0.45, 0.13, 0.11, 0.45)   // 24 kremowe, 25 drewno, 26 czerwone
 };
 const vec3 LEAF[8] = {    // odcienie zieleni (jeden na drzewo / krzak)
 	vec3(0.29, 0.50, 0.20), vec3(0.23, 0.44, 0.20), vec3(0.37, 0.54, 0.22), vec3(0.20, 0.40, 0.22),
@@ -134,9 +145,16 @@ void vertex() {
 	else if (slot == 46) { c = LEAF[(wi + ri) % 8]; rough = 0.8; }
 	else if (slot == 47) { c *= 0.85 + 0.05 * float(ri); }
 	else if (slot == 50) { c = FLOWER[(wi + int(UV.y * 2.0) * 3) % 6]; rough = 0.8; }
+	else if (slot == 58 && UV2.x > 99.0) {   // auto na parkingu
+		int part = clamp(int(UV2.x - 99.5), 0, 26);
+		if (part == 0) { part = (wi * 5 + ri) % 12; }          // lakier: GarageCars
+		c = CAR[part].rgb;
+		rough = CAR[part].a;
+		slot = 64 + part;
+	}
 	else if (slot == 58) { c = PAINT[wi % 8]; rough = 0.55; }
 	v_col = lin(c);
-	v_prop = vec4(float(slot), UV.y, k.w, rough);
+	v_prop = vec4(float(slot), slot >= 64 && ai > 0 ? 0.5 : UV.y, k.w, rough);
 	v_pos = VERTEX;
 #ifndef STILL
 	if (slot == 46 || slot == 47 || slot == 50 || slot == 60 || slot == 62) {   // zieleń kołysze się na wietrze
@@ -477,50 +495,162 @@ void window_glass(vec2 f, vec2 size, vec3 ray, float rnd, float seed, float px, 
 	day = acc * (1.0 - mirror) + vec3(0.050, 0.046, 0.042) * gleam;
 	light = glow * warm * lit * (1.0 - mirror * 0.8) + seen * mirror * 0.62 + vec3(0.016, 0.014, 0.013) * gleam;
 }
-// Ściana kurtynowa biurowca: co dwie tafle (3 m) jeden umeblowany pokój, warstwy 16-23 zdjęć. f = miejsce w tafli 0..1,
-// cell = kolumna i piętro, side = która elewacja. Lampy palą się całymi piętrami albo w pojedynczych pokojach.
+// ---- biurowce ----
+const float SEG = 3.0;                    // co tyle metrów może stać ścianka działowa
+const vec3 OFFICE_WALL[4] = { vec3(0.76, 0.76, 0.74), vec3(0.71, 0.74, 0.77), vec3(0.79, 0.75, 0.69), vec3(0.70, 0.73, 0.70) };
+const vec3 OFFICE_TONE[4] = { vec3(0.27, 0.35, 0.43), vec3(0.45, 0.36, 0.28), vec3(0.30, 0.38, 0.34), vec3(0.36, 0.36, 0.39) };
+const vec3 OFFICE_FLOOR[4] = { vec3(0.27, 0.30, 0.34), vec3(0.34, 0.31, 0.29), vec3(0.24, 0.27, 0.30), vec3(0.36, 0.35, 0.33) };
+const vec3 OFFICE_GLASS[4] = { vec3(0.66, 0.80, 0.86), vec3(0.70, 0.82, 0.78), vec3(0.82, 0.78, 0.70), vec3(0.72, 0.76, 0.82) };
+
+bool partition(float edge, float key, bool lobby) {
+	return !lobby && hash(vec2(edge * 1.7 + 3.0, key + 40.0)) < 0.30;
+}
+
+// Rząd mebli w odległości z od szyby (wycinanki z window_things, warstwy 16-23): co SEG metrów jeden zestaw.
+vec4 desks(vec3 p, vec3 r, float z, float photo, float half_, float key, bool lobby, float lod) {
+	vec2 q = p.xy + r.xy * ((z - p.z) / r.z);
+	float col = floor(q.x / SEG);
+	float one = hash(vec2(col + z * 3.1, key + 7.0));
+	float layer;
+	if (lobby) {
+		layer = one < 0.45 ? 23.0 : (one < 0.8 ? 19.0 : 21.0);
+	} else {                              // między ściankami jeden rodzaj pokoju, a bez ścianek sala z biurkami
+		float left = partition(col, key, false) ? col : (partition(col - 1.0, key, false) ? col - 1.0 : -999.0);
+		bool shut = left > -900.0 && (partition(col + 1.0, key, false) || partition(col + 2.0, key, false));
+		float kind = hash(vec2(left * 2.3, key + 90.0));
+		layer = !shut || kind < 0.35 ? (one < 0.55 ? 16.0 : (one < 0.88 ? 18.0 : 20.0)) : (kind < 0.62 ? 17.0 : (kind < 0.78 ? 21.0 : (kind < 0.9 ? 19.0 : 22.0)));
+	}
+	vec2 l = vec2((q.x - col * SEG) * ROOM.x / SEG, q.y);
+	if (fract(one * 13.0) > 0.5) { l.x = ROOM.x - l.x; }
+	vec2 s = (l - ROOM.xy * 0.5) * (EYE / (EYE + photo)) / (ROOM.xy * vec2(1.0, -1.0)) + 0.5;
+	s.y = (s.y - 0.3) / 0.7;
+	vec2 inside = step(vec2(0.002, 0.004), s) * step(s, vec2(0.998, 0.996));
+	vec4 t = textureLod(window_things, vec3(s.x, (s.y + half_) * 0.5, layer), lod);
+	t.a *= inside.x * inside.y;
+	return t;
+}
+
+// Całe piętro biura za szybą: ciągły sufit z kasetonami, wykładzina, tylna ściana, ścianki działowe i rzędy mebli.
+// at = metry wzdłuż elewacji i nad podłogą, ray = od kamery (nieznormalizowany), key = piętro. Zwraca kolor, w = głębokość 0..1;
+// lamp = ile światła daje sama oprawa.
+vec4 office_space(vec2 at, vec3 ray, float high, float key, float style, float px, bool lobby, out float lamp) {
+	float far = length(ray);
+	vec3 r = ray / far + vec3(1e-4, 1e-4, 0.0);
+	r.z = max(r.z, 0.05);
+	vec3 p = vec3(at, 0.0);
+	float deep = lobby ? 6.5 : mix(6.0, 9.0, hash(vec2(key, 61.0)));
+	int k = int(style * 3.999);
+	vec3 wall = lin(OFFICE_WALL[k]);
+	vec3 tone = lin(OFFICE_TONE[k]);
+	float tb = deep / r.z;
+	float tv = (r.y > 0.0 ? high - at.y : -at.y) / r.y;
+	float t = min(tb, tv);
+	int hit = tb < tv ? 0 : (r.y > 0.0 ? 1 : 2);
+	float cell = floor(at.x / SEG);
+	for (int i = 0; i < 3; i++) {
+		float edge = r.x > 0.0 ? cell + 1.0 + float(i) : cell - float(i);
+		float tx = (edge * SEG - at.x) / r.x;
+		if (tx > t) { break; }
+		if (partition(edge, key, lobby)) { t = tx; hit = 3; break; }
+	}
+	vec3 h = p + r * t;
+	float w = px * (1.0 + t / far);       // metry na piksel w tym miejscu
+	vec3 c;
+	lamp = 0.0;
+	if (hit == 1) {                       // sufit podwieszany
+		w /= max(abs(r.y), 0.15);
+		vec2 g = abs(fract(h.xz / 0.6) - 0.5) * 0.6;
+		float seam = (1.0 - smoothstep(0.012, 0.012 + w, 0.3 - max(g.x, g.y))) * (1.0 - smoothstep(0.05, 0.2, w));
+		vec2 q = abs((fract(h.xz / vec2(2.4, 1.8)) - 0.5) * vec2(2.4, 1.8));
+		vec2 e = 1.0 - smoothstep(vec2(0.58, 0.14) - w * 0.5, vec2(0.58, 0.14) + w * 0.5 + 0.004, q);
+		lamp = e.x * e.y;
+		c = mix(vec3(0.60, 0.60, 0.58) * (1.0 - 0.16 * seam), vec3(0.85), lamp);
+	} else if (hit == 2) {
+		c = lobby ? vec3(0.42, 0.40, 0.37) * (0.9 + 0.2 * hash(floor(h.xz / 0.9))) : lin(OFFICE_FLOOR[k]) * (0.92 + 0.16 * hash(floor(h.xz / 0.5)));
+	} else {
+		float u = hit == 0 ? h.x : h.z + 50.0;
+		float bay = floor(u / SEG);
+		float one = hash(vec2(bay + 11.0, key + (hit == 0 ? 3.0 : 5.0)));
+		vec2 q = vec2(u - bay * SEG, h.y);
+		c = wall;
+		if (lobby) {                      // hol: lamele z drewna i kamień
+			c = one < 0.5 ? tone * (0.75 + 0.5 * smoothstep(0.2, 0.5, abs(fract(u / 0.12) - 0.5)) * (1.0 - smoothstep(0.03, 0.09, w)) + 0.12) : wall * 0.8;
+		} else if (one < 0.22) {          // drzwi
+			vec2 d = abs(q - vec2(1.5, 1.05)) - vec2(0.48, 1.05);
+			c = mix(tone * 0.7, wall, smoothstep(0.0, 0.02 + w, max(d.x, d.y)));
+		} else if (one < 0.48) {          // przeszklona salka: ciemniejsze szkło w jasnej ramie
+			float bar = abs(fract(u / 1.0) - 0.5);
+			c = mix(tone * 0.8 + 0.05, wall * 0.9, max(step(2.25, h.y), smoothstep(0.47 - w, 0.47, bar)));
+		} else if (one < 0.72) {          // szafy na akta
+			float box_ = step(h.y, 1.35);
+			float line = max(smoothstep(0.485 - w, 0.49, abs(fract(u / 0.75) - 0.5)), smoothstep(0.47 - w, 0.485, abs(fract(h.y / 0.45) - 0.5)));
+			c = mix(wall, vec3(0.34, 0.35, 0.35) * (1.0 - 0.45 * line), box_);
+		} else if (one < 0.84) {
+			c = mix(wall, tone, 0.75);        // pomalowana ściana
+		} else {                          // tablica
+			vec2 d = abs(q - vec2(1.5, 1.55)) - vec2(0.85, 0.5);
+			c = mix(vec3(0.72), wall * 0.92, smoothstep(0.0, 0.02 + w, max(d.x, d.y)));
+		}
+		c *= 0.80 + 0.20 * smoothstep(0.0, 0.5, min(h.y, high - h.y));
+	}
+	c *= 1.0 - 0.35 * h.z / deep;
+	float d = h.z / deep;
+	float lod = max(log2(px * 220.0), 0.0);
+	vec4 o;
+	for (int i = 2; i >= (lobby ? 1 : 0); i--) {      // od najdalszego rzędu
+		float z = lobby ? 1.2 + 2.2 * float(i) : 1.35 + 1.75 * float(i);
+		if (z < h.z) {
+			o = desks(p, r, z, i == 1 ? 2.5 : 1.6, i == 1 ? 0.0 : 1.0, key, lobby, lod);
+			c = mix(c, o.rgb * (1.0 - 0.3 * z / deep), o.a);
+			d = mix(d, z / deep, o.a);
+			lamp *= 1.0 - o.a;
+		}
+	}
+	return vec4(c, d);
+}
+
+// Ściana kurtynowa biurowca. f = miejsce w tafli 0..1 (1,5 x 3,3 m), cell = kolumna i piętro, side = która elewacja.
+// Dwa, trzy sąsiednie piętra to jedna firma (te same kolory), a lampy palą się całymi piętrami.
 void office_glass(vec2 f, vec2 cell, vec3 ray, float side, float seed, float px, out vec3 day, out vec3 light) {
-	vec3 r = ray;
-	r.z = max(r.z, 0.06 * length(r));
-	float col = floor(cell.x * 0.5);
-	float level = hash(vec2(cell.y + side * 0.37, seed + 21.0));
-	float one = hash(vec2(col + side * 17.0, cell.y + seed * 3.0));
-	float two = hash(vec2(one * 91.0, seed + 5.0));
-	vec2 at = vec2((cell.x - col * 2.0 + f.x) * 1.5, f.y * 3.3 - 0.3);   // metry w pokoju; dół tafli zasłania strop
-	vec2 step_ = r.xy / r.z;
+	float firm = floor((cell.y + floor(hash(vec2(seed, 31.0)) * 3.0)) / 2.5);
+	float style = hash(vec2(firm + 5.0, seed + 12.0));
+	float key = cell.y * 3.0 + side * 0.37 + mod(seed, 64.0) * 1.3;
+	float level = hash(vec2(cell.y + 2.0, seed + 21.0));
+	float zone = hash(vec2(floor(cell.x / 6.0) + side * 17.0, cell.y + seed * 3.0));
+	vec2 at = vec2((cell.x + f.x) * 1.5, f.y * 3.3 - 0.5);          // dół tafli to pas zasłaniający strop
 	vec3 acc = vec3(0.0);
 	vec3 glow = vec3(0.0);
 	float left = 1.0;
-	// Żaluzje: na jednym piętrze zwykle podobnie opuszczone.
-	float drop = two < 0.42 ? 0.0 : mix(0.25, 1.9, fract(two * 7.0)) * (0.5 + 0.5 * step(0.5, level));
-	vec2 b = at + step_ * 0.05 - vec2(0.0, 2.85 - drop);
-	if (b.y > 0.0 && drop > 0.0) {
-		vec3 ca = mix(vec3(0.72, 0.74, 0.74), vec3(0.62, 0.55, 0.44), step(0.6, hash(vec2(seed, 9.0))));
-		vec4 k = cloth_at(b, 9.0, ca, ca, ca, px);
-		lay(acc, glow, left, k.rgb, k.a, 0.52, 0.34);
+	float lit = level < 0.55 ? step(0.12, zone) : step(0.93, zone);
+	vec3 warm = mix(vec3(0.90, 0.96, 1.0), vec3(1.0, 0.90, 0.74), step(0.6, style));
+	if (at.y < 0.0) {
+		lay(acc, glow, left, vec3(0.055, 0.062, 0.066), 1.0, 1.0, 0.0);
+	} else {
+		// Rolety: na całym piętrze ta sama wysokość, tylko niektóre ktoś opuścił niżej.
+		float pair = hash(vec2(floor(cell.x * 0.5) + side * 5.0, key + 2.0));
+		float drop = hash(vec2(key, 77.0)) < 0.45 ? 0.12 : 0.55;
+		drop = pair < 0.16 ? 1.5 : (pair < 0.22 ? 2.8 : drop);
+		vec2 b = at + ray.xy / max(ray.z, 0.06 * length(ray)) * 0.05 - vec2(0.0, 2.8 - drop);
+		if (b.y > 0.0) {
+			vec4 k = cloth_at(b, 9.0, vec3(0.50, 0.52, 0.52), vec3(0.50, 0.52, 0.52), vec3(0.50, 0.52, 0.52), px);
+			lay(acc, glow, left, k.rgb, k.a * 0.94, 0.42, 0.26);
+		}
+		if (left > 0.02) {
+			float lamp;
+			vec4 t = office_space(at, ray, 2.8, key, style, px, false, lamp);
+			lay(acc, glow, left, t.rgb, 1.0, 0.24 * (1.0 - 0.75 * t.a), 0.30 + 0.75 * lamp);
+		}
 	}
-	if (left > 0.02) {
-		float layer = 16.0 + mod(floor(level * 7.999) + col * 3.0 + side, 8.0);   // sąsiednie pokoje zawsze różne
-		vec3 p = vec3(at * vec2(ROOM.x / 3.0, ROOM.y / 2.88), 0.0);
-		vec3 q = vec3(r.x * ROOM.x / 3.0, r.y * ROOM.y / 2.88, r.z) + vec3(1e-5);
-		p.xy = clamp(p.xy, vec2(0.02), ROOM.xy - 0.02);
-		p.z = 0.02;
-		if (one > 0.5 && layer != 21.0) { p.x = ROOM.x - p.x; q.x = -q.x; }
-		vec4 t = furnished(p, q, layer, px);
-		lay(acc, glow, left, t.rgb * mix(0.85, 1.15, two), 1.0, 0.36 * (1.0 - 0.55 * t.a), 0.60);
-	}
-	float lit = max(step(0.62, level) * step(0.12, one), step(0.72, one));
-	vec3 warm = mix(vec3(0.92, 0.96, 1.0), vec3(1.0, 0.86, 0.66), step(0.55, fract(level * 13.0)));
-	// Szyba: chłodniejsza i bardziej lustrzana niż w mieszkaniach.
+	// Szyba: przyciemniona, chłodna i lustrzana, każda tafla minimalnie krzywa.
 	vec3 d = normalize(ray) + vec3((vec2(hash(cell + seed), hash(cell.yx + seed)) - 0.5) * vec2(0.08, 0.05), 0.0);
 	float sky = smoothstep(-0.25, 0.55, d.y);
 	vec3 seen = mix(vec3(0.075, 0.080, 0.085), mix(vec3(0.30, 0.26, 0.24), vec3(0.12, 0.17, 0.27), smoothstep(0.15, 0.8, d.y)), sky);
-	float mirror = clamp(0.28 + 0.60 * pow(1.0 - clamp(d.z, 0.0, 1.0), 3.0), 0.0, 0.85);
+	float mirror = clamp(0.34 + 0.56 * pow(1.0 - clamp(d.z, 0.0, 1.0), 3.0), 0.0, 0.88);
 	float along = fract((f.x + cell.x) * 0.45 - (f.y + cell.y) * 0.9 + d.x * 1.6 + seed * 0.13);
 	float gleam = smoothstep(0.30, 0.36, along) * (1.0 - smoothstep(0.50, 0.56, along)) * (1.0 - smoothstep(0.03, 0.12, px));
-	vec3 tint = vec3(0.88, 0.97, 1.0);
-	day = acc * tint * (1.0 - mirror) + vec3(0.040) * gleam;
-	light = glow * tint * warm * lit * (1.0 - mirror * 0.8) + seen * mirror * 0.62 + vec3(0.014) * gleam;
+	vec3 tint = lin(OFFICE_GLASS[int(mod(seed, 4.0))]) * 1.25;
+	day = acc * tint * (1.0 - mirror) + vec3(0.026) * gleam;
+	light = glow * tint * warm * lit * (1.0 - mirror * 0.8) + seen * mirror * 0.52 + vec3(0.010) * gleam;
 }
 #endif
 
@@ -542,7 +672,21 @@ void fragment() {
 	float spec = 0.5;
 	bool wall = false;
 
-	if (slot == 0 || slot == 1 || slot == 6 || slot == 43) {          // tynk, beton, płyta
+	if (slot >= 64) {                                                  // auto na parkingu piętrowym
+		int part = slot - 64;
+		float shade = clamp(UV2.y, 0.0, 1.0);
+		c *= 0.35 + 0.65 * shade;
+		metal = part < 12 ? 0.12 : (part == 14 ? 0.7 : 0.0);
+		if (part == 12) {                                              // szyba: ciemna, z jaśniejszą górą i ukośnym błyskiem
+			float d = v_pos.y * 0.75 + u * 0.5;
+			float w = fwidth(d) + 0.004;
+			float k = fract(d * 0.9 + seed);
+			float streak = smoothstep(0.30, 0.30 + w * 1.3, k) * (1.0 - smoothstep(0.42, 0.42 + w * 1.3, k)) + 0.6 * smoothstep(0.47, 0.47 + w * 1.3, k) * (1.0 - smoothstep(0.50, 0.50 + w * 1.3, k));
+			c = c * (0.7 + 0.9 * hash(v_uax.xz * 7.0 + seed)) + vec3(0.06, 0.085, 0.095) * streak * (1.0 - smoothstep(0.02, 0.10, px));
+			spec = 0.7;
+		}
+		emit = c * vec3(0.24, 0.22, 0.18) * shade * step(0.985, rnd);  // świetlówki
+	} else if (slot == 0 || slot == 1 || slot == 6 || slot == 43) {   // tynk, beton, płyta
 		vec3 t = slot == 6 ? surf(4, suv, 5.0) : surf(0, suv, 3.2);
 		c *= t.x * (0.96 + 0.10 * noise(uv * 0.45 + seed));
 		bump = t.yz * 0.5;
@@ -763,14 +907,10 @@ void fragment() {
 		emit = r.rgb * r.a * warm * lit * 1.3;
 #ifndef LEAVES
 		if (rnd > 0.695 && rnd < 0.705) {                              // hol biurowca (town.py: biurowiec): recepcje i poczekalnie
-			float bay = floor(UV2.x);
-			float k = mod(bay + floor(seed), 4.0);
-			vec3 at = vec3(fract(UV2.x) * ROOM.x, UV2.y * ROOM.y, 0.02);
-			vec3 to = vec3(v_ray.xy, max(v_ray.z, 0.06 * length(v_ray))) + vec3(1e-5);
-			if (mod(bay, 2.0) > 0.5) { at.x = ROOM.x - at.x; to.x = -to.x; }
-			vec4 t = furnished(at, to, k == 1.0 ? 17.0 : (k == 3.0 ? 22.0 : 23.0), px);
-			c = t.rgb * 0.30 * (1.0 - 0.55 * t.a);
-			emit = t.rgb * vec3(1.0, 0.92, 0.80) * 0.55;
+			float lamp;
+			vec4 t = office_space(vec2(UV2.x * 3.0, UV2.y * 2.95), v_ray, 2.95, mod(seed, 64.0) * 1.3 + 500.0, hash(vec2(seed, 12.0)), px, true, lamp);
+			c = t.rgb * 0.22 * (1.0 - 0.6 * t.a);
+			emit = t.rgb * vec3(1.0, 0.92, 0.80) * (0.34 + 0.8 * lamp);
 		}
 #endif
 		spec = 1.0;
@@ -801,6 +941,7 @@ void fragment() {
 		rough = mix(rough, 0.5, line);
 	}
 
+	if ((slot == 6 || slot == 12) && UV2.x > 40.0) { c *= UV2.y; }     // cień pod autem na parkingu
 	if (rnd > 0.985 && (slot == 0 || slot == 6 || slot == 12 || slot == 22 || slot == 26 || (slot >= 37 && slot <= 41) || slot == 52)) {
 		emit = c * vec3(0.25, 0.22, 0.17);                             // środek parkingu (town.py: parking) rozjaśniają świetlówki
 	}

@@ -61,6 +61,8 @@ class Geo:
         self.col = []      # kolizje [x0,x1,y0,y1,z0,z1]
         self.open = []     # drzwi i bramy od frontu [x, szer., garaż, z, wys.]
         self.foot = None   # obrys do ustawiania na działce (domyślnie: cała siatka)
+        self.cars = []     # auta na parkingu [model, lakier, x, y, z, obrót, w środku?] - stawia je scripts/levels/garage_cars.gd
+        self.bag = []      # modele czekające na swoją kolej
         self.faces = []
         self.masses = []   # bryły (x0, x1, y0, y1, z0, z1) - drobiazgi nie wchodzą w sąsiednie skrzydło
         self.style = None  # zestaw drobiazgów na ściany boczne i tył: "sub" / "com" / "ind"
@@ -438,39 +440,44 @@ class Geo:
                     clutter(f, self.style, rng)
 
     def write(self, path):
-        bin_, views, accs, meshes, nodes = b"", [], [], [], []
-
-        def acc(arr, ctype, typ, target, mm=False):
-            nonlocal bin_
-            raw = arr.tobytes()
-            views.append({"buffer": 0, "byteOffset": len(bin_), "byteLength": len(raw), "target": target})
-            bin_ += raw + b"\0" * (-len(raw) % 4)
-            a = {"bufferView": len(views) - 1, "componentType": ctype, "count": len(arr), "type": typ}
-            if mm:
-                a["min"], a["max"] = arr.min(0).tolist(), arr.max(0).tolist()
-            accs.append(a)
-            return len(accs) - 1
-        for key, name in (("b", "body"), ("d", "detail")):
-            if not self.tri[key]:
-                continue
-            data = np.round(np.array(self.tri[key], np.float64), 5).astype(np.float32)
-            uq, inv = np.unique(data, axis=0, return_inverse=True)
-            idx = inv.reshape(-1).astype(np.uint32)
-            at = {"POSITION": acc(uq[:, 0:3].copy(), 5126, "VEC3", 34962, True), "NORMAL": acc(uq[:, 3:6].copy(), 5126, "VEC3", 34962),
-                  "TEXCOORD_0": acc(uq[:, 6:8].copy(), 5126, "VEC2", 34962), "TEXCOORD_1": acc(uq[:, 8:10].copy(), 5126, "VEC2", 34962)}
-            meshes.append({"name": name, "primitives": [{"attributes": at, "indices": acc(idx, 5125, "SCALAR", 34963), "material": 0}]})
-            nodes.append({"name": name, "mesh": len(meshes) - 1})
-        doc = {"asset": {"version": "2.0", "generator": "tools/buildings"}, "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}],
-               "nodes": nodes, "meshes": meshes, "materials": [{"name": "budynek", "pbrMetallicRoughness": {"metallicFactor": 0, "roughnessFactor": .9}}],
-               "accessors": accs, "bufferViews": views, "buffers": [{"byteLength": len(bin_)}]}
-        js = json.dumps(doc, separators=(",", ":")).encode()
-        js += b" " * (-len(js) % 4)
-        with open(path, "wb") as f:
-            f.write(struct.pack("<III", 0x46546C67, 2, 28 + len(js) + len(bin_)))
-            f.write(struct.pack("<II", len(js), 0x4E4F534A) + js + struct.pack("<II", len(bin_), 0x004E4942) + bin_)
+        save(path, [(name, self.tri[key]) for key, name in (("b", "body"), ("d", "detail"))])
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "furniture"))
         import fix_flicker
         fix_flicker.fix(path)    # ścianki w jednej płaszczyźnie mrugają
+
+
+def save(path, parts):
+    """Zapis GLB; parts = [(nazwa siatki, wierzchołki trójkątów: pozycja, normalna, UV, UV2)]."""
+    bin_, views, accs, meshes, nodes = b"", [], [], [], []
+
+    def acc(arr, ctype, typ, target, mm=False):
+        nonlocal bin_
+        raw = arr.tobytes()
+        views.append({"buffer": 0, "byteOffset": len(bin_), "byteLength": len(raw), "target": target})
+        bin_ += raw + b"\0" * (-len(raw) % 4)
+        a = {"bufferView": len(views) - 1, "componentType": ctype, "count": len(arr), "type": typ}
+        if mm:
+            a["min"], a["max"] = arr.min(0).tolist(), arr.max(0).tolist()
+        accs.append(a)
+        return len(accs) - 1
+    for name, rows in parts:
+        if not rows:
+            continue
+        data = np.round(np.array(rows, np.float64), 5).astype(np.float32)
+        uq, inv = np.unique(data, axis=0, return_inverse=True)
+        idx = inv.reshape(-1).astype(np.uint32)
+        at = {"POSITION": acc(uq[:, 0:3].copy(), 5126, "VEC3", 34962, True), "NORMAL": acc(uq[:, 3:6].copy(), 5126, "VEC3", 34962),
+              "TEXCOORD_0": acc(uq[:, 6:8].copy(), 5126, "VEC2", 34962), "TEXCOORD_1": acc(uq[:, 8:10].copy(), 5126, "VEC2", 34962)}
+        meshes.append({"name": name, "primitives": [{"attributes": at, "indices": acc(idx, 5125, "SCALAR", 34963), "material": 0}]})
+        nodes.append({"name": name, "mesh": len(meshes) - 1})
+    doc = {"asset": {"version": "2.0", "generator": "tools/buildings"}, "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}],
+           "nodes": nodes, "meshes": meshes, "materials": [{"name": "budynek", "pbrMetallicRoughness": {"metallicFactor": 0, "roughnessFactor": .9}}],
+           "accessors": accs, "bufferViews": views, "buffers": [{"byteLength": len(bin_)}]}
+    js = json.dumps(doc, separators=(",", ":")).encode()
+    js += b" " * (-len(js) % 4)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<III", 0x46546C67, 2, 28 + len(js) + len(bin_)))
+        f.write(struct.pack("<II", len(js), 0x4E4F534A) + js + struct.pack("<II", len(bin_), 0x004E4942) + bin_)
 
 
 class Mass:

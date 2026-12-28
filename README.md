@@ -518,11 +518,16 @@ dodają wysokość ziemi (`ground_y`). Współrzędne w planowaniu mają więc y
   i ziarna budynku, więc u obu graczy jest takie samo. Tekstury `okna_*` w `assets/models/buildings`: pokoje i parapety
   renderuje `tools/preview/window_rooms.tscn` (tam lista mebli), składa je i rysuje tkaniny `tools/textures/windows.py`.
   Podgląd ściany okien: `tools/preview/window_wall.tscn`.
-- Szklane wieżowce (slot `glass_curtain`, `office_glass`): co dwie tafle jeden umeblowany pokój z 8 biur (warstwy 16-23 tych
-  samych tekstur: biuro, konferencyjna, prezes, socjalny, archiwum, startup, biuro z PRL-u, recepcja), sąsiednie zawsze różne;
-  żaluzje opuszczone podobnie na całym piętrze, światło pali się piętrami. Hol na parterze to recepcje i poczekalnie.
-- Parking piętrowy (`town.py: parking`) ma prawdziwy środek: stropy, świetlówki, linie i auta z kilkudziesięciu trójkątów.
-  Na parter wejdzie pieszy (przejścia obok szlabanów), samochód zatrzymuje szlaban, budka i belka 2,2 m.
+- Szklane wieżowce (slot `glass_curtain`, `office_glass`): za szybami ciągnie się przez całe piętro jedno biuro
+  (`office_space`): wspólny sufit z panelami światła, wykładzina, ściana w głębi, ścianki działowe i trzy rzędy mebli.
+  Meble to wycinanki z warstw 16-23 tekstury `okna_meble` (biurka, konferencyjna, sofy, drukarki, gabinet, kuchnia,
+  recepcja; przygaszone kolory), a ściany i sufit rysuje sam shader. Dwa-trzy sąsiednie piętra mają ten sam wystrój,
+  światło i żaluzje idą piętrami, a szyba jest przyciemniona i odbija niebo. Hol na parterze używa tego samego kodu.
+- Parking piętrowy (`town.py: parking`): stropy, świetlówki, rampa za bramą, winda i linie są w modelu, a auta stawia
+  miasto z katalogu (`"cars"`, `GarageCars`): jeden MultiMesh na model auta, lakier z ziarna budynku, znikają od 120 m.
+  Modele aut to uproszczone samochody z ruchu (`tools/buildings/cars.py` -> `auta.glb`; po zmianie aut w grze najpierw
+  `tools/preview/car_lods.tscn`). Do środka nie da się wejść ani wjechać: wjazd zamykają kraty rolowane za szlabanami,
+  otwory na parterze siatka, a kolizja obejmuje cały parter poza wnęką wjazdu.
 - Siatka `detail` (balustrady, klamki, lampy...) znika z daleka i nie rzuca cienia; `body` widać zawsze.
 - Na mapach składanych ręcznie: skrypt `building_prop.gd` (`BuildingProp` - nazwa modelu i `look`), jak na "Osiedlu".
 - Sprawdzanie: `tools/preview/building_preview.tscn` (zdjęcie każdego modelu), `city_preview.tscn` (ujęcia miasta

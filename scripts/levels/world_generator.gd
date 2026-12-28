@@ -1825,6 +1825,8 @@ func _flush_buildings() -> void:
 			if part[1] or key[1]:
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mmi)
+		if not key[1] and building_info(path).has("cars"):
+			GarageCars.add(self, building_info(path)["cars"], items)
 	_building_batches.clear()
 	Occluders.add_city(self, _occ_points, _occ_index)
 	_occ_points.clear()
