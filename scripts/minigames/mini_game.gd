@@ -353,7 +353,10 @@ func _move_camera(delta: float) -> void:
 	if v == Transform3D.IDENTITY:
 		return
 	v = global_transform * v
-	var eyes: Camera3D = Net.get_player(multiplayer.get_unique_id()).camera
+	var pl: Player = Net.get_player(multiplayer.get_unique_id())
+	if pl == null:       # właśnie wychodzi z gry
+		return
+	var eyes: Camera3D = pl.camera
 	if cam == null:
 		cam = Camera3D.new()
 		cam.top_level = true

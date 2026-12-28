@@ -166,7 +166,7 @@ func _catalog() -> void:
 		missing.append_array(ItemCatalog.models_for(kind).filter(func(m: String) -> bool: return not seen.has(m)))
 	_check("%d mebli na liście, bez powtórek, brakuje: %s" % [count, str(missing)], missing.is_empty() and count == seen.size())
 	_check("każdy rodzaj ma swój dział", FurnitureCatalog.groups().back()[0] != FurnitureCatalog.OTHER)
-	_check("„lozko” znajduje łóżka", FurnitureCatalog.search("lozko").size() >= 4 and FurnitureCatalog.search("LÓŻKO pikow").size() <= 1)
+	_check("„bed” znajduje łóżka", FurnitureCatalog.search("bed").size() >= 4 and FurnitureCatalog.search("BED tufted").size() <= 1)
 
 
 func _flight() -> void:
