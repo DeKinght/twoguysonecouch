@@ -1,4 +1,4 @@
-"""Atlas reklam i znaków (3072 x 4096): 21 billboardów 1024 x 440 (3 kolumny x 7 rzędów), pod nimi ikony 256 x 256 (12 w rzędzie, od y = 3084).
+"""Atlas reklam i znaków (3072 x 4096): billboardy 1024 x 440 (3 kolumny, najwyżej 8 rzędów = 24), pod nimi ikony 256 x 256 (12 w rzędzie, od y = 3524).
 
 Billboardy: sceny tools/textures/billboards.py, układy i kolejność tools/textures/billboards_layout.py. Ikony:
 0 "30", 1 zakaz postoju, 3 autobus, 4-5 i 11-14 tablice kredowe, 6 i 8-10 gazety, 7 prąd, 15-20 znaki ostrzegawcze, 21 agencja reklamowa.
@@ -17,7 +17,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
 sys.path.insert(0, os.path.join(ROOT, "tools/textures"))
 import billboards_layout as B  # noqa: E402
 
-W, H, ICONS_Y = 3072, 4096, 3084
+W, H, ICONS_Y = 3072, 4096, 3524
 K = 3                                   # nadpróbkowanie ikon
 INK, PAPER, CHALK, YELLOW = "#141414", "#f4f3ee", "#23272a", "#ffc21a"
 

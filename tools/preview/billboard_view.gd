@@ -1,7 +1,7 @@
 extends Node3D
 ## Zdjęcia billboardów i tabliczek w wygenerowanym mieście: przy drodze, na dachach, na skrzyżowaniach, znaki z bliska.
 ## godot --path . --fixed-fps 60 --windowed --resolution 1280x720 res://tools/preview/billboard_view.tscn -- <katalog> <ziarno> [ujęcie ...]
-## Ujęcia: droga, droga_blisko, tyl, dach, dach2-4, rog, rog_ulica, uwaga, gazety, tablica
+## Ujęcia: droga, droga_blisko, tyl, dach, dach2-4, rog, rog_ulica, uwaga, gazety, tablica, reklama_<numer>
 
 var gen: WorldGenerator
 var cam := Camera3D.new()
@@ -49,6 +49,14 @@ func _ready() -> void:
 			"uwaga": _look("znak_uwaga", 3, Vector3(0.5, 1.7, 2.4), Vector3(0, 2.0, 0))
 			"gazety": _look("gazetomat", 1, Vector3(0.4, 1.4, 1.7), Vector3(0, 0.75, 0))
 			"tablica": _look("potykacz_a", 1, Vector3(0.4, 1.3, 1.6), Vector3(0, 0.6, 0))
+		if w.begins_with("reklama_"):       # konkretna reklama (numer z ORDER), tam gdzie wisi
+			var all: Array = gen.decor.placed.filter(func(d: Array) -> bool: return String(d[0]).begins_with("billboard"))
+			for i in all.size():
+				if (gen.marks[CityDecorCatalog.mark_key((all[i][1] as Transform3D).origin)] as Vector2i).x == int(w.trim_prefix("reklama_")):
+					var name_: String = all[i][0]
+					var same: Array = gen.decor.placed.filter(func(d: Array) -> bool: return d[0] == name_)
+					_look(name_, same.find(all[i]), Vector3(2.5, 0.6 if name_ == "billboard_dach" else 1.8, 11.0), Vector3(0, 1.9 if name_ == "billboard_dach" else 5.6, 0))
+					break
 		await _shot(w)
 	get_tree().quit()
 

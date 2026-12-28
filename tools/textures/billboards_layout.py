@@ -166,6 +166,14 @@ def words(text, name, size, fill="#ffffff", edge=None, edge_w=0, deep=None, deep
     return out
 
 
+def lean(im, k=0.18):
+    """Pochyla napis w prawo (jak kursywa)."""
+    w, h = im.size
+    out = im.transform((w + int(h * k), h), Image.AFFINE, (1, k, -h * k, 0, 1, 0), Image.BICUBIC)
+    out.note = getattr(im, "note", None)
+    return out
+
+
 def tint(mask, color):
     im = Image.new("RGBA", mask.size, rgb(color) + (0,))
     im.putalpha(mask)
@@ -885,7 +893,25 @@ def poster(i):
     return im.convert("RGB")
 
 
-ORDER = ["couch", "sofaking", "dom", "moist", "grzech", "klitka", "nikt", "wolne", "pivot", "twarze", "wypadek", "boom", "moneta", "randka", "earl", "kasyno", "pigula", "bank", "noga", "cola", "czytasz"]
+def a_couchers():
+    im = fade("#d6ff3a", "#a6e800", 90)
+    dots(im, "#7fc400", 34, k0=-0.7, k1=0.85, angle=0, alpha=170)
+    slant(im, [(1150, 0), (1700, 0), (1330, H), (780, H)], "#ffffff", 70)
+    slant(im, [(1770, 0), (1850, 0), (1480, H), (1400, H)], "#ffffff", 70)
+    ground(im, 1440, 822, 1100, 70, 0.45, "#1a2400")
+    put(im, cast(cut("couchers", height=770), 16, 16, 20, 0.35, "#1a2400"), (1420, 892), anchor="mb")
+    put(im, lean(words("COUCHERS", "gruby", 300, "#121316", spacing=4)), (56, 176), (900, 230), anchor="lm")
+    put(im, words("BORN TO RUN.\nWORN TO SIT.", "wysoki", 210, "#121316", align="left", spacing=3, lead=0.96), (70, 446), (660, 310), anchor="lm")
+    bar(im, (70, 646, 690, 752), "#121316", 12)
+    put(im, words("NOW WITH REAL COUCH SPRINGS", "wysoki", 72, "#d6ff3a", spacing=1), (380, 700), (560, 60))
+    small(im, "0 steps were taken to make this ad.", (72, 812), "#121316", 43, "lm")
+    put(im, cast(star(16, 138, 116, "#dc1f2c", "#ffffff", 9), 8, 10, 10, 0.35), (1878, 160))
+    put(im, words("$299", "komiks", 120, "#ffffff"), (1878, 140), (190, 90), 7)
+    put(im, words("PER FOOT", "wysoki", 60, "#ffffff", spacing=2), (1873, 204), (150, 40), 7)
+    return im
+
+
+ORDER = ["couch", "sofaking", "dom", "moist", "grzech", "klitka", "nikt", "wolne", "pivot", "twarze", "wypadek", "boom", "moneta", "randka", "earl", "kasyno", "pigula", "bank", "noga", "cola", "czytasz", "couchers"]
 
 
 def make(name):

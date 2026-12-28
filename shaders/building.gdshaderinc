@@ -820,7 +820,7 @@ void fragment() {
 		vec2 q = clamp(UV2, 0.004, 0.996);
 		vec2 at;
 		if (slot == 56) {
-			float i = floor(mod(seed + 0.5, 21.0));
+			float i = floor(mod(seed + 0.5, 22.0));
 			at = vec2((mod(i, 3.0) + q.x) / 3.0, (floor(i / 3.0) + 1.0 - q.y) * 440.0 / 4096.0);
 			c = texture(decor_signs, at).rgb;
 			c *= 0.80 + 0.34 * exp(-q.y * 1.6) * (0.75 + 0.25 * cos((q.x * 4.0 - 0.5) * TAU));   // cztery lampy od dołu
@@ -838,7 +838,7 @@ void fragment() {
 				if (i == 4 || i == 5) { pick = (pick + i) % 6; i = pick < 2 ? 4 + pick : 9 + pick; }   // tablice kredowe
 				else if (i == 6) { pick = (pick + int(fract(rnd * 8.0) * 10.0)) % 4; i = pick == 0 ? 6 : 7 + pick; }                     // gazety
 				else if (i == 15) { i = 15 + pick % 6; }                                               // znaki ostrzegawcze
-				c = texture(decor_signs, vec2((float(i % 12) + q.x) / 12.0, (3084.0 + (float(i / 12) + 1.0 - q.y) * 256.0) / 4096.0)).rgb;
+				c = texture(decor_signs, vec2((float(i % 12) + q.x) / 12.0, (3524.0 + (float(i / 12) + 1.0 - q.y) * 256.0) / 4096.0)).rgb;
 			}
 		}
 		emit = c * (slot == 56 ? 0.62 : 0.08);

@@ -873,6 +873,243 @@ def s_cola():
     photo("cola", 1200, 1000, (0, -6.2, 1.0), (0.05, 0, 0.90), 25)
 
 
+def _curve(x, *pts):
+    """Gładka krzywa przez punkty [(x, y), ...]."""
+    xs, ys = [q[0] for q in pts], [q[1] for q in pts]
+    if x <= xs[0]:
+        return ys[0]
+    if x >= xs[-1]:
+        return ys[-1]
+    i = max(k for k in range(len(xs)) if xs[k] <= x)
+    d = [(ys[min(k + 1, len(xs) - 1)] - ys[max(k - 1, 0)]) / (xs[min(k + 1, len(xs) - 1)] - xs[max(k - 1, 0)]) for k in (i, i + 1)]
+    w = xs[i + 1] - xs[i]
+    t = (x - xs[i]) / w
+    return ys[i] * (2 * t ** 3 - 3 * t * t + 1) + d[0] * w * (t ** 3 - 2 * t * t + t) + ys[i + 1] * (3 * t * t - 2 * t ** 3) + d[1] * w * (t ** 3 - t * t)
+
+
+def couch_logo(w=1200, h=600):
+    """Znak Couchers: kanapa na pełnym gazie (maska L), ten sam co na butach ziomka."""
+    im = Image.new("L", (w, h), 0)
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((430, 120, 1090, 400), 80, fill=255)
+    d.line((760, 120, 760, 300), fill=0, width=28)
+    d.rounded_rectangle((350, 235, 520, 480), 70, fill=255)
+    d.rounded_rectangle((1000, 235, 1170, 480), 70, fill=255)
+    d.rounded_rectangle((470, 325, 1050, 480), 34, fill=255)
+    d.line((520, 316, 1000, 316), fill=0, width=28)
+    for x in (520, 760, 1000):
+        d.line((x, 316, x, 470), fill=0, width=24)
+    d.rounded_rectangle((410, 470, 470, 540), 14, fill=255)
+    d.rounded_rectangle((1050, 470, 1110, 540), 14, fill=255)
+    for y, x0 in ((200, 130), (320, 30), (440, 110)):
+        d.rounded_rectangle((x0, y - 24, 300, y + 24), 24, fill=255)
+    return im.transform(im.size, Image.AFFINE, (1, 0.16, -50, 0, 1, 0), Image.BICUBIC)
+
+
+SHOE_L, SHOE_Z = 3.0, (0.34, 1.74)          # długość i zakres wysokości, na który rzutowany jest rysunek paneli
+
+
+def _shoe_skin(flip):
+    """Rysunek cholewki z boku: kolor i wypukłość (szwy, panele, dziurki)."""
+    w, h = 3100, 1400
+
+    def P(x, z):
+        return x / SHOE_L * (w - 100) + 50, h - (z - SHOE_Z[0]) / (SHOE_Z[1] - SHOE_Z[0]) * h
+    im, bump = Image.new("RGB", (w, h), "#fbf9f4"), Image.new("L", (w, h), 128)
+    d, e = ImageDraw.Draw(im), ImageDraw.Draw(bump)
+    red, dark = "#dc1f2c", "#16161a"
+
+    def panel(pts, color, lift=170):
+        q = [P(*v) for v in pts]
+        d.polygon(q, fill=color)
+        e.polygon(q, fill=lift)
+        e.line(q + q[:1], fill=70, width=9, joint="curve")
+        d.line(q + q[:1], fill="#8d1018" if color == red else "#c9c4b8", width=5, joint="curve")
+        cx, cy = sum(v[0] for v in q) / len(q), sum(v[1] for v in q) / len(q)
+        k = [((x - cx) * 0.965 + cx, (y - cy) * 0.93 + cy) for x, y in q]
+        for (x0, y0), (x1, y1) in zip(k, k[1:] + k[:1]):                   # ścieg
+            n = max(1, int(math.hypot(x1 - x0, y1 - y0) / 24))
+            for i in range(n):
+                a, b = i / n, (i + 0.55) / n
+                seg = (x0 + (x1 - x0) * a, y0 + (y1 - y0) * a, x0 + (x1 - x0) * b, y0 + (y1 - y0) * b)
+                d.line(seg, fill="#ffffff" if color == red else "#b9b2a2", width=5)
+                e.line(seg, fill=235, width=6)
+
+    def bow(*pts, n=26):
+        xs = np.linspace(pts[0][0], pts[-1][0], n)
+        return [(x, _curve(x, *pts)) for x in xs]
+    panel([(-0.1, 0.2)] + [(-0.1, 1.05)] + bow((0.0, 1.06), (0.35, 1.0), (0.66, 0.82), (0.86, 0.2)), red)                                    # zapiętek
+    panel(bow((1.98, 0.2), (2.10, 0.62), (2.4, 0.80), (3.2, 0.76)) + [(3.2, 0.2)], red)                                                       # osłona palców
+    panel(bow((1.02, 1.52), (1.30, 1.18), (1.62, 0.98), (2.02, 0.86), (2.30, 0.88)) + [(2.36, 1.02), (1.9, 1.34), (1.46, 1.80), (1.0, 1.80)], red)   # pas na dziurki
+    d.rectangle((*P(-0.2, 1.74), *P(1.06, 1.36)), fill=dark)                                                                                 # kołnierz
+    e.rectangle((*P(-0.2, 1.74), *P(1.06, 1.36)), fill=165)
+    for i in range(5):                                                                                                                     # dziurki w nosku
+        for k in range(3):
+            x, y = P(2.36 + i * 0.075, 0.90 + k * 0.045)
+            d.ellipse((x - 9, y - 9, x + 9, y + 9), fill="#b9b2a2")
+            e.ellipse((x - 9, y - 9, x + 9, y + 9), fill=20)
+    logo = couch_logo()
+    if flip:
+        logo = logo.transpose(Image.FLIP_LEFT_RIGHT).transpose(Image.FLIP_LEFT_RIGHT)
+    k = 1.10 / SHOE_L * (w - 100) / logo.width
+    logo = logo.resize((round(logo.width * k), round(logo.height * k)), Image.LANCZOS)
+    x, y = P(1.31, 0.78)
+    spot = (round(x - logo.width / 2), round(y - logo.height / 2))
+    im.paste(Image.new("RGB", logo.size, dark), spot, logo)
+    bump.paste(Image.new("L", logo.size, 200), spot, logo)
+    return im, bump.filter(ImageFilter.GaussianBlur(2.2))
+
+
+def shoe(at, turn, scale, flip=False):
+    """Couchers: but od zera. Długość 3 (pięta x = 0, palce x = 3), podeszwa od z = 0; potem ustawiany jak każda rzecz."""
+    n, m, base = 220, 34, 0.46
+    red, white, dark, chrome = mat("but_guma", "#dc1f2c", 0.55, spec=0.35), mat("but_pianka", "#fbf9f4", 0.62), mat("but_wnetrze", "#1a1a1f", 0.9), mat("but_sprezyna", "#dfe3ea", 0.16, 1.0)
+
+    def wide(x):
+        return _curve(x, (0, 0.40), (0.5, 0.47), (1.2, 0.44), (2.1, 0.60), (2.6, 0.55), (3.0, 0.36))
+
+    def spring(x):                                                          # nosek lekko w górę
+        return 0.16 * max(0, (x - 2.1) / 0.9) ** 2
+    ring_ = []                                                              # obrys stopy od pięty dookoła
+    for i in range(n):
+        a = i * math.tau / n
+        c, s_ = math.cos(a), math.sin(a)
+        x = 1.5 - 1.5 * math.copysign(abs(c) ** 0.72, c)
+        edge = math.sqrt(max(0.0, 1 - abs((x - 1.5) / 1.5) ** 5))
+        ring_.append((x, wide(x) * edge * (1 if s_ >= 0 else -1), s_))
+    verts, uvs = [], []
+    for j in range(m + 1):
+        t = j / m
+        for x, y, s_ in ring_:
+            xr = x if x < 1.2 else 1.2 + (x - 1.2) * _curve(x, (1.2, 1.0), (2.2, 0.90), (3.0, 0.72))
+            xr = xr + 0.12 * (1 - min(x / 0.5, 1)) ** 2
+            gap = _curve(xr, (0.0, 0.0), (0.12, 0.16), (0.5, 0.29), (1.0, 0.27), (1.25, 0.20), (1.7, 0.13), (2.0, 0.08), (2.3, 0.0))
+            top = _curve(xr, (0.1, 1.54), (0.55, 1.38), (1.0, 1.52), (1.3, 1.44), (1.7, 1.21), (2.1, 1.02), (2.5, 0.88))
+            arch = _curve(x, (0.9, 0.0), (2.1, 1.0))
+            th = t * math.pi / 2
+            f = (1 - arch) * t ** 1.9 + arch * (1 - math.cos(th))
+            g = (1 - arch) * (t * 0.86 + 0.14 * math.sin(th)) + arch * math.sin(th)
+            side = math.copysign(1, s_) if abs(y) > 1e-6 else 0
+            yy = y + (gap * side - y) * f
+            swell = 0.045 * math.sin(math.pi * min(t * 1.25, 1)) * (1 - arch)
+            verts.append((x + (xr - x) * f, yy + side * swell, base + (top - base) * g + spring(x)))
+    faces = [((j + 1) * n + i, (j + 1) * n + (i + 1) % n, j * n + (i + 1) % n, j * n + i) for j in range(m) for i in range(n)]
+    im, bump = _shoe_skin(flip)
+    skin = mat("but_skora", rough=0.42, coat=0.25, image=im, bump=(bump, 0.35))
+    me = bpy.data.meshes.new("cholewka")
+    me.from_pydata(verts, [], faces)
+    uv = me.uv_layers.new()
+    for l in me.loops:
+        v = me.vertices[l.vertex_index].co
+        uv.data[l.index].uv = ((v.x / SHOE_L * 3000 + 50) / 3100, (v.z - spring(v.x) - SHOE_Z[0]) / (SHOE_Z[1] - SHOE_Z[0]))
+    me.materials.append(skin)
+    me.materials.append(dark)
+    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+    up = bpy.data.objects.new("cholewka", me)
+    bpy.context.scene.collection.objects.link(up)
+    up.modifiers.new("zszyj", "WELD").merge_threshold = 0.004
+    so = up.modifiers.new("grubosc", "SOLIDIFY")
+    so.thickness, so.offset, so.material_offset, so.material_offset_rim = 0.055, -1, 1, 1
+    bv = up.modifiers.new("brzeg", "BEVEL")
+    bv.width, bv.segments, bv.limit_method, bv.angle_limit = 0.02, 3, "ANGLE", math.radians(50)
+    parts = [up]
+
+    def sole(z0, z1, grow, material, x0=None, x1=None, bevel=0.05):
+        pts = [(x + (x - 1.5) * grow / 1.5, y * (1 + grow * 1.7)) for x, y, _ in ring_]
+        for lim, side in ((x0, 1), (x1, -1)):                               # przycięcie do odcinka [x0, x1]
+            if lim is None:
+                continue
+            out = []
+            for (ax, ay), (bx, by) in zip(pts, pts[1:] + pts[:1]):
+                ia, ib = (ax - lim) * side >= 0, (bx - lim) * side >= 0
+                if ia:
+                    out.append((ax, ay))
+                if ia != ib:
+                    k = (lim - ax) / (bx - ax)
+                    out.append((lim, ay + (by - ay) * k))
+            pts = [q for i, q in enumerate(out) if math.dist(q, out[i - 1]) > 1e-4]
+        o = slab("podeszwa", pts, z1 - z0, material, bevel, z=z1, segments=5)
+        o.data.materials[0] = material
+        for v in o.data.vertices:
+            v.co.z += spring(v.co.x)
+        parts.append(o)
+    sole(0.0, 0.11, 0.055, red, bevel=0.03)                                 # bieżnik
+    sole(0.38, 0.56, 0.060, white)                                          # rant pod cholewką
+    sole(0.09, 0.42, 0.050, white, 1.18, 3.4)                               # pianka pod śródstopiem
+    sole(0.09, 0.42, 0.050, white, -0.3, 0.16)                              # zderzak pod piętą
+    for k, x in enumerate((0.36, 0.67, 0.98)):                              # sprężyny z kanapy w pięcie
+        for y in (-0.30, 0.30):
+            pts = [(x + 0.115 * math.cos(q), y + 0.115 * math.sin(q), 0.10 + 0.30 * q / (math.tau * 4)) for q in np.linspace(0, math.tau * 4, 90)]
+            cu = bpy.data.curves.new("sprezyna", "CURVE")
+            cu.dimensions, cu.bevel_depth, cu.bevel_resolution = "3D", 0.021, 4
+            sp = cu.splines.new("POLY")
+            sp.points.add(len(pts) - 1)
+            for v, c in zip(sp.points, pts):
+                v.co = (*c, 1)
+            cu.materials.append(chrome)
+            o = bpy.data.objects.new("sprezyna", cu)
+            bpy.context.scene.collection.objects.link(o)
+            parts.append(o)
+    o = box(0.2, 1.2, -0.12, 0.12, 0.1, 0.4, dark)
+    parts.append(o)
+    # język i wyściółka
+    tv, nx, nz = [], 14, 24
+    for j in range(nz + 1):
+        t = j / nz
+        x = 2.10 - 1.16 * t - 0.10 * t * t
+        z = _curve(x, (0.85, 1.84), (1.0, 1.70), (1.3, 1.45), (1.7, 1.21), (2.14, 0.98)) - 0.035 + spring(x)
+        for i in range(nx + 1):
+            q = (i / nx - 0.5) * 2
+            tv.append((x + 0.02 * abs(q), q * (0.17 + 0.09 * t), z - 0.10 * q * q))
+    tongue = mesh("jezyk", tv, [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(nz) for i in range(nx)], white, True)
+    so = tongue.modifiers.new("grubosc", "SOLIDIFY")
+    so.thickness, so.offset = 0.09, 0
+    bv = tongue.modifiers.new("brzeg", "BEVEL")
+    bv.width, bv.segments = 0.035, 4
+    parts += [tongue, slab("wkladka", [(x * 0.92 + 0.1, y * 0.86) for x, y, _ in ring_], 0.05, dark, 0.01, z=0.66)]
+    # sznurówki: płaskie taśmy na krzyż
+    lace = mat("but_sznurowka", "#17171b", 0.75)
+    for k in range(6):
+        x = 1.98 - k * 0.155
+        z = _curve(x, (1.0, 1.52), (1.3, 1.44), (1.7, 1.20), (2.14, 0.98)) + spring(x)
+        gap = _curve(x, (1.0, 0.27), (1.25, 0.20), (1.7, 0.13), (2.02, 0.07)) + 0.085
+        for s_ in (-1, 1):
+            pts = [Vector((x + 0.055 * q * s_, q * gap, z + 0.050 - 0.062 * abs(q) ** 2.6 + 0.012 * s_ * q)) for q in np.linspace(-1, 1, 13)]
+            cu = bpy.data.curves.new("sznurowka", "CURVE")
+            cu.dimensions, cu.bevel_depth, cu.bevel_resolution = "3D", 0.032, 5
+            sp = cu.splines.new("NURBS")
+            sp.points.add(len(pts) - 1)
+            for v, c in zip(sp.points, pts):
+                v.co = (*c, 1)
+            sp.use_endpoint_u, sp.order_u = True, 4
+            cu.use_fill_caps = True
+            cu.materials.append(lace)
+            o = bpy.data.objects.new("sznurowka", cu)
+            bpy.context.scene.collection.objects.link(o)
+            parts.append(o)
+    bpy.context.view_layer.update()
+    r = Matrix.Rotation(math.radians(turn[2]), 4, "Z") @ Matrix.Rotation(math.radians(turn[1]), 4, "Y") @ Matrix.Rotation(math.radians(turn[0]), 4, "X")
+    t = Matrix.Translation(at) @ r @ Matrix.Scale(scale, 4) @ (Matrix.Scale(-1, 4, (0, 1, 0)) if flip else Matrix()) @ Matrix.Translation((-1.5, 0, 0))
+    for o in parts:
+        o.matrix_world = t @ o.matrix_world
+    return parts
+
+
+def s_couchers():
+    """Para Couchersów odpoczywa na kanapie."""
+    stage()
+    hide = mat("skora_kanapy", "#30333f", 0.42, coat=0.35)
+    for o in thing("meble/sofa_chesterfield", (0, 0.30, 0), (0, 0, 0), size=2.75):
+        o.data.materials.clear()
+        o.data.materials.append(hide)
+        q = o.modifiers.new("s", "SUBSURF")
+        q.levels = q.render_levels = 1
+    shoe((0.28, 0.30, 0.60), (0, 0, -6), 0.50, flip=True)
+    shoe((-0.10, -0.32, 0.60), (0, 0, -16), 0.56)
+    lamps((0, 0, 0.8), 1.15, r=2.7, rim="#f4ffd0")
+    photo("couchers", 1400, 1000, (0, -6.6, 1.75), (0, 0, 0.72), 28)
+
+
 SCENES = {k[2:]: v for k, v in list(globals().items()) if k.startswith("s_")}
 
 if __name__ == "__main__":
