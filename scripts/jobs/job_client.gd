@@ -187,6 +187,7 @@ func _process(_delta: float) -> void:
 	var pd: Pedestrian = ped()
 	if pd != null:
 		pd.set_look(int(client.get("look", 1)))  # kolory jak na zdjęciu w zleceniu
+		pd.face.base = PedFace.of_mood(mood)
 	if _bubble != null:
 		_bubble.ped = pd
 		_bubble.mood = mood

@@ -66,6 +66,11 @@ func advance(st: int, dt: float) -> void:
 	_nod = move_toward(_nod, 1.0 if st == Pedestrian.SIT and ped.gesture == "" else 0.0, dt * 0.35)
 
 
+## Powieki: ciężkie, a na ławce opadają do końca.
+func lids() -> float:
+	return lerpf(0.28 + 0.12 * _roll(0.4, 1.7), 1.0, smoothstep(0.45, 0.9, _nod))
+
+
 ## Przechył całej postaci: [przód-tył, na boki] w radianach.
 func lean() -> Vector2:
 	var k: float = TILT * w * (1.0 - 0.75 * ped.sit.w)

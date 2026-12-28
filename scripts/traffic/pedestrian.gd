@@ -315,6 +315,7 @@ var _cane: WalkingCane               ## laska babci
 ## Teczka (Janusz) - układa się sama, tu tylko dostaje znać, co się dzieje.
 var _case: Briefcase
 var drunk: PedDrunk
+var face: PedFace                    ## mruganie i mimika
 ## Telefon influ - też układa się sam.
 var _phone: SelfiePhone
 ## Fedora mafioza albo okulary dziadka (są na modelu od PedLook.apply).
@@ -383,6 +384,7 @@ func _ready() -> void:
 		drunk = PedDrunk.new(self)
 	if _v.get("phone", false):
 		_phone = SelfiePhone.attach(self)
+	face = PedFace.attach(self)
 	LampGate.mark(self)
 	ragdoll = Ragdoll.new()
 	ragdoll.name = "Ragdoll"
@@ -649,6 +651,7 @@ func rest(on: Node3D, local := Transform3D.IDENTITY) -> void:
 		rotation = Vector3(0, rotation.y, 0)
 	rest_on = on
 	rest_local = local
+	face.asleep = on != null
 	_shape.disabled = on != null
 
 

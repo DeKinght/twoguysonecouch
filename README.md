@@ -632,7 +632,11 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
   `Pedestrian.grip()`, a wymiary głowy i brzucha rodzaju są w `Pedestrian.FIGURE` - nowa postać potrzebuje tam wiersza.
 - `traffic_jam_check.tscn`: dwa auta zakleszczone pod kątem na skrzyżowaniu rozjeżdżają się same (jedno cofa).
 - `ped_walk_check.tscn`: przewróceni na różnych wysokościach terenu po wstaniu idą dalej (trasę liczymy w rzucie z góry).
-- **Nowa postać**: wpis w `Pedestrian.VARIANTS` (udziały `share` razem 1), maski kolorów (`tools/characters/ped_zones.py`, `PedLook`), teksty w `ped_lines.gd`,
+- **Mimika** (`PedFace`, `shaders/pedestrian.gdshader`): modele nie mają powiek ani kości twarzy, więc shader domalowuje powiekę w otworze oka (mruganie, przymrużenie, sen), a brwi, usta i szczękę lekko przesuwa.
+  Minę wybiera `PedFace` z charakteru przechodnia (`PedSocial.temper_for`), nastroju klienta, tonu kwestii z dymka, gestu, wypitego i tego, czy leży albo śpi; każdy liczy ją u siebie, po sieci nic nie idzie, a dalej niż 16 m
+  się nie liczy. Pliki .glb się nie zmieniły: położenie spoczynkowe punktów dopisuje do siatki `PedFace.fit` przy pierwszym użyciu. Kształt oczu mierzy `tools/characters/ped_face.py`; ziomek, boss i diler mają oczy zasłonięte,
+  więc tylko ruszają ustami. Test: `tools/preview/mimika_check.tscn`.
+- **Nowa postać**: wpis w `Pedestrian.VARIANTS` (udziały `share` razem 1), maski kolorów (`tools/characters/ped_zones.py`, `PedLook`), oczy, brwi i usta (`PedFace.DATA`), teksty w `ped_lines.gd`,
   `client_lines.gd`, `review_writer.gd`, `client_persona.gd` i liczby w `ped_social.gd`, `loot_catalog.gd`, `job_client.gd`. `influ_check.tscn` sprawdza komplet, `influ_net_check.tscn` (dwa procesy) to samo zlecenie przez sieć.
 - **Influ** (nr 11) ma telefon w ręce (`SelfiePhone`) i nagrywa, gdy tylko stanie. W Willi Influencerki jest zawsze klientką (`JobHouse.mission_client`), a w nocy
   właścicielką (`HeistCatalog`). W studiu zastępuje ją karton: `tools/preview/standee_shot.tscn` + `tools/furniture/standee.py`.
