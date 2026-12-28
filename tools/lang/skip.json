@@ -36,5 +36,8 @@
 "client_lines.gd::you lousy boss": 1,
 "client_lines.gd::hey, boss": 1,
 "review_writer.gd::young men": 1,
-"review_writer.gd::young people": 1
+"review_writer.gd::young people": 1,
+"house_toy.gd::MeshInstance3D": 1,
+"house_toy.gd::Effects": 1,
+"house_toy.gd::CartoonPanel": 1
 }
