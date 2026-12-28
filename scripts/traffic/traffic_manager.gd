@@ -948,11 +948,14 @@ func _send_snapshot() -> void:
 	var k: int = 0
 	for id: int in cars:
 		var car: TrafficCar = cars[id]
-		# Śpiące (stojące zaparkowane) auto: stan wysyłamy raz, przy zaśnięciu - klient trzyma
+		# Śpiące (stojące zaparkowane) auto: stan wysyłamy przy zaśnięciu (parę razy, bo paczki giną) - klient trzyma
 		# ostatnią pozycję. Mniejszy pakiet (40 aut co 1/15 s nie mieściło się w jednej ramce).
-		if car.sleeping and car.snap_asleep:
+		if not car.sleeping:
+			car.snap_left = TrafficCar.SNAPS_ASLEEP
+		elif car.snap_left > 0:
+			car.snap_left -= 1
+		else:
 			continue
-		car.snap_asleep = car.sleeping
 		var q: Quaternion = car.global_basis.get_rotation_quaternion()
 		var p: Vector3 = car.global_position
 		var vals: Array[float] = [float(id), p.x, p.y, p.z, q.x, q.y, q.z, q.w, car.speed(), car.steer]
@@ -1022,7 +1025,9 @@ func _rpc_despawn(id: int) -> void:
 	_despawn(id)
 
 
-@rpc("authority", "call_remote", "unreliable_ordered")
+## "unreliable", a nie "unreliable_ordered": Steam nie zna tego drugiego i wysyłał pozycje jak ważne wiadomości, więc po każdym
+## zgubionym pakiecie wszystko inne czekało na jego powtórkę. Starsze paczki odrzuca push_state().
+@rpc("authority", "call_remote", "unreliable")
 func _rpc_state(host_time: float, data: PackedFloat32Array) -> void:
 	var offset: float = host_time - time
 	# Największe przesunięcie = najmniejsze opóźnienie sieci; skoki opóźnienia nie szarpią obrazu.

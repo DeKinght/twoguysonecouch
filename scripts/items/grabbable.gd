@@ -99,6 +99,14 @@ const HOLD_TIMEOUT: float = 0.6
 const NET_SMOOTHING: float = 18.0
 const THERE: float = 0.001            ## klient: tak blisko miejsca z hosta rzecz już stoi [m]
 const THERE_TURN: float = 0.999999    ## i tak równo (iloczyn kwaternionów, ok. 0,15 stopnia)
+## Host wysyła rzecz 30 razy na sekundę tylko wtedy, gdy coś się z nią dzieje. Leżące szły tak samo często: dom ze 127 rzeczami
+## zajmował 209 KB/s, a Steam przepuszcza 256 KB/s na gracza. Po przekroczeniu nadmiar stoi w kolejce i wszystko, razem
+## z klawiszem E, dochodzi z opóźnieniem kilku sekund.
+const SEND_LIVE: float = 1.0 / 30.0
+const SEND_REST: float = 1.0
+const FRESH: float = 0.5              ## tak długo po ostatniej zmianie jeszcze idzie często - pakiety czasem giną [s]
+const FRESH_PEER: float = 3.0         ## a tak długo, gdy ktoś dopiero wczytał poziom
+const PULSE_EVERY: int = 4            ## co tyle kroków fizyki zmienia się blask rzeczy do przewiezienia
 const MAX_PUSH_IMPULSE: float = 15.0
 const NUDGE_SPEED: float = 3.0           ## szybciej rzecz nie ucieka spod nóg [m/s]
 const UNDERFOOT_SPEED: float = 0.8
@@ -189,6 +197,12 @@ var _in_cargo: bool = false
 var _roof: Node = null   ## dom, pod którego dachem stoi rzecz (JobHouse._roof_items)
 ## Auto, w którego pace jedzie przedmiot (jego ulepszenia zmniejszają szkody).
 var _cargo_van: Van = null
+var _fresh: float = FRESH_PEER       ## host: jeszcze tyle wysyłamy często
+var _rest_at := Transform3D()        ## host: gdzie leży rzecz, o której goście już wiedzą
+var _told: Array = []                ## host: reszta stanu, o której goście już wiedzą
+var _goal_at := Vector3.INF          ## klient: miejsce z hosta, do którego rzecz już doszła, i gdzie wtedy stała
+var _goal_turn := Quaternion.IDENTITY
+var _stood := Vector3.INF
 var _rode: int = 0                  ## klient: net_ride z poprzedniej klatki i miejsce rzeczy w tym aucie
 var _ride_at: Transform3D
 ## Ktoś już go złapał (u każdego gracza z replikowanego holder_count) - koniec podświetlenia.
@@ -288,6 +302,11 @@ func _physics_process(delta: float) -> void:
 			# CCD liczy ruch względem świata, a ściany paki jadą razem z rzeczą: brałoby je za przeszkodę,
 			# hamowało rzecz i rzucało nią o tył. Ściany są grube, więc w pace nie jest potrzebne.
 			continuous_cd = not _in_cargo
+		# Leży, śpi i goście już to wiedzą: nie ma czego liczyć ani wysyłać.
+		if _fresh <= 0.0 and sleeping and holder_count == 0 and not _in_cargo and _throw_by == 0 and _set_down_left <= 0.0 \
+				and value == _shown_value and touched == _told[3] and not syncs_odd and global_transform == _rest_at:
+			_shine()
+			return
 		_server_apply_holds()
 		if _set_down_left > 0.0:
 			_set_down(delta)
@@ -301,8 +320,13 @@ func _physics_process(delta: float) -> void:
 		if is_instance_valid(_cargo_van):
 			net_ride = _ride_key(_cargo_van)
 			at = _cargo_van.global_transform.affine_inverse() * at
-		net_position = at.origin
-		net_rotation = at.basis.get_rotation_quaternion()
+		var turn: Quaternion = at.basis.get_rotation_quaternion()
+		if net_position.distance_squared_to(at.origin) > THERE * THERE or absf(net_rotation.dot(turn)) < THERE_TURN:
+			_fresh = maxf(_fresh, FRESH)
+		if _fresh > 0.0:             # drobne pełzanie w granicach THERE zbiera się, aż je przekroczy
+			net_position = at.origin
+			net_rotation = turn
+		_pace(delta)
 	else:
 		_client_follow(1.0 - exp(-NET_SMOOTHING * delta))
 
@@ -311,6 +335,27 @@ func _physics_process(delta: float) -> void:
 			DestroyEffect.clink(self, 1.0 - value / _max_value)
 		_shown_value = value
 		_update_visual()
+	_shine()
+
+
+## Host: jak często wysyłać tę rzecz.
+func _pace(delta: float) -> void:
+	var now: Array = [net_ride, holder_count, winding, touched, value, odd_state]
+	if now != _told:
+		_told = now
+		_fresh = maxf(_fresh, FRESH)
+	elif _fresh > 0.0:
+		_fresh -= delta
+	_rest_at = global_transform
+	var gap: float = SEND_LIVE if _fresh > 0.0 else SEND_REST
+	if net_sync.replication_interval != gap:
+		net_sync.replication_interval = gap
+
+
+## Rzecz do przewiezienia świeci, dopóki nikt jej nie ruszył.
+func _shine() -> void:
+	if holder_count > 0 or net_ride != 0 or _layers != 1:
+		_dress_layers()
 	if required and not _highlight_done:
 		if touched or holder_count > 0:
 			touched = true
@@ -318,7 +363,7 @@ func _physics_process(delta: float) -> void:
 			_shown_value = -1.0  # wraca zwykły wygląd (ciemnienie od szkód)
 			if _overlay != null:
 				_overlay.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
-		else:
+		elif (Engine.get_physics_frames() + get_instance_id()) % PULSE_EVERY == 0:
 			_pulse_highlight()
 
 
@@ -424,6 +469,8 @@ static func _ride_key(van: Node) -> int:
 func _client_follow(t: float) -> void:
 	if not _heard:
 		return   # bez pierwszego pakietu net_position to jeszcze środek działki, a nie miejsce mebla
+	if net_ride == 0 and _rode == 0 and net_position == _goal_at and net_rotation == _goal_turn and global_position == _stood:
+		return   # od ostatniego razu nic się nie zmieniło
 	var base := Transform3D.IDENTITY
 	if net_ride != 0:
 		if not is_instance_valid(_cargo_van) or _ride_key(_cargo_van) != net_ride:
@@ -446,6 +493,9 @@ func _client_follow(t: float) -> void:
 	var goal: Transform3D = base * Transform3D(Basis(net_rotation), net_position)
 	if global_position.distance_squared_to(goal.origin) < THERE * THERE \
 			and absf(global_basis.get_rotation_quaternion().dot(goal.basis.get_rotation_quaternion())) > THERE_TURN:
+		_goal_at = net_position
+		_goal_turn = net_rotation
+		_stood = global_position
 		return
 	_ride_at.origin = _ride_at.origin.lerp(net_position, t)
 	_ride_at.basis = Basis(_ride_at.basis.get_rotation_quaternion().slerp(net_rotation, t))
@@ -1582,7 +1632,8 @@ func _setup_sync() -> void:
 	net_sync = MultiplayerSynchronizer.new()
 	net_sync.name = "NetSync"
 	net_sync.replication_config = cfg
-	net_sync.replication_interval = 1.0 / 30.0
+	net_sync.replication_interval = SEND_LIVE
+	net_sync.visibility_changed.connect(func(_peer: int) -> void: _fresh = FRESH_PEER)
 	# Host włącza widoczność dla danego peera dopiero, gdy ten wczyta poziom.
 	# Klient MUSI mieć widoczność włączoną - od niej zależy, czy może wysyłać RPC do hosta.
 	net_sync.public_visibility = not multiplayer.is_server()
@@ -1602,6 +1653,7 @@ func _pulse_highlight() -> void:
 		# Dodawanie światła: model jaśnieje ciepłym blaskiem, zamiast zmieniać kolor.
 		_overlay.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		_overlay.albedo_color = Color(1.0, 0.78, 0.35, a)
+		update_cover()
 	elif _material != null:
 		_material.albedo_color = color.lerp(Color(1.0, 0.85, 0.35), a * 2.0)
 
@@ -1614,6 +1666,7 @@ func _update_visual() -> void:
 		_material.albedo_color = color.darkened(0.6 * damaged)
 	if _overlay != null:
 		_overlay.albedo_color = Color(0, 0, 0, 0.6 * damaged)
+		update_cover()
 
 
 ## Wstawia model wyśrodkowany na środku ciała i dopasowuje do niego kolizję (ItemShapes).
@@ -1662,9 +1715,30 @@ func _build_from_model() -> void:
 	_overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_overlay.albedo_color = Color(0, 0, 0, 0)
 	for mi in meshes:
-		mi.material_overlay = _overlay
+		cover(mi)
 
 	_add_labels()
+
+
+var _covered: Array[MeshInstance3D] = []
+var _cover_on: bool = false
+
+
+## Siatka `mi` ma świecić i ciemnieć razem z rzeczą.
+func cover(mi: MeshInstance3D) -> void:
+	_covered.append(mi)
+	mi.material_overlay = _overlay if _cover_on else null
+
+
+## Nakładka (blask, ciemnienie od szkód, folia) jest na siatkach tylko wtedy, gdy coś na niej widać: rysuje całą rzecz drugi raz.
+func update_cover() -> void:
+	var on: bool = _overlay != null and (_overlay.albedo_color.a > 0.0 or _overlay.next_pass != null)
+	if on == _cover_on:
+		return
+	_cover_on = on
+	for mi: MeshInstance3D in _covered:
+		if is_instance_valid(mi):
+			mi.material_overlay = _overlay if on else null
 
 
 func _round_shape(shape: CollisionShape3D) -> void:
@@ -1694,8 +1768,53 @@ func set_roofed(house: Node, on: bool) -> void:
 	if on == (_roof == house):
 		return
 	_roof = house if on else null
+	_dress_layers()
+
+
+var _layers: int = 1
+
+
+## Warstwa rysowania: w rękach cień razem z postacią, w pace razem z autem (LampGate), pod dachem bez cienia od słońca, a w zamkniętej
+## pace wcale - pełny bus rysował cały ładunek trzy razy na klatkę, choć nikt go nie widział.
+func _dress_layers() -> void:
+	var want: int = 1
+	if holder_count > 0:
+		want = LampGate.LAYER
+	elif net_ride != 0 and is_instance_valid(_cargo_van):
+		want = 0 if _cargo_van.hides(global_position) else LampGate.CAR_SMALL_LAYER
+	elif _roof != null:
+		want = RenderTuning.INTERIOR_LAYER
+	if want == _layers:
+		return
+	if want == LampGate.LAYER:
+		set_meta(LampGate.BOX, AABB(-size * 0.5, size))
+		add_to_group(LampGate.HELD)
+	elif _layers == LampGate.LAYER:
+		remove_from_group(LampGate.HELD)
+	_layers = want
+	_apply_layers()
+
+
+func _apply_layers() -> void:
+	var moves: bool = _layers == LampGate.LAYER or _layers == LampGate.CAR_SMALL_LAYER
+	if moves:
+		LampGate.split(self, _layers)   # samą rzecz oświetlają wszystkie lampy, tylko cień idzie na osobną warstwę
 	for node: Node in find_children("*", "GeometryInstance3D", true, false):
-		(node as GeometryInstance3D).layers = RenderTuning.INTERIOR_LAYER if on else 1
+		var geo := node as GeometryInstance3D
+		if geo.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			geo.layers = _shade_room if _layers == 1 else _layers
+		else:
+			geo.layers = 1 if moves else _layers
+
+
+var _shade_room: int = 1
+
+
+## Pokój Siedziby, w którym leży rzecz (LampGate.room_at): jej cień rysują tylko lampy, które tam zaglądają.
+func set_shade_room(layer: int) -> void:
+	if layer != _shade_room:
+		_shade_room = layer
+		_apply_layers()
 
 
 func _collect_meshes(node: Node, out: Array[MeshInstance3D]) -> void:

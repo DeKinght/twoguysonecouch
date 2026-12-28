@@ -52,7 +52,7 @@ static func tune_sun(sun: DirectionalLight3D) -> void:
 	sun.directional_shadow_max_distance = 80.0
 	sun.directional_shadow_split_1 = 0.15
 	sun.directional_shadow_blend_splits = true
-	sun.shadow_caster_mask = 0xFFFFF & ~INTERIOR_LAYER
+	sun.shadow_caster_mask = 0xFFFFF & ~(INTERIOR_LAYER | LampGate.CAR_SMALL_LAYER | LampGate.DARK_ROOMS)
 
 
 static func tune_lamp(light: Light3D) -> void:
@@ -144,14 +144,20 @@ const SHADE_TASK: int = 60000      ## wierzchołków trójkątów na jedno zadan
 const SHADE_META: StringName = &"shade_points"   ## wynik _shade_points trzyma sama siatka: znika razem z nią
 
 
-static func merge_shadow(root: Node3D, parts: Array[MeshInstance3D], from: float = SHADE_FROM) -> Array[MeshInstance3D]:
-	return merge_shadows({root: parts}, from)
+## Gra bez okna (testy): cieni nikt nie zobaczy. CIENIE=1 i tak je skleja, żeby dało się je policzyć.
+static func no_picture() -> bool:
+	return DisplayServer.get_name() == "headless" and not OS.has_environment("CIENIE")
+
+
+static func merge_shadow(root: Node3D, parts: Array[MeshInstance3D], from: float = SHADE_FROM, layer_of := Callable()) -> Array[MeshInstance3D]:
+	return merge_shadows({root: parts}, from, layer_of)
 
 
 ## To samo dla wielu rzeczy naraz: {węzeł: [siatki]}. Każda dostaje własną bryłę cienia, która chodzi i znika razem z nią.
-static func merge_shadows(things: Dictionary, from: float = SHADE_FROM) -> Array[MeshInstance3D]:
+## layer_of(siatka, jej bryła w świecie) = warstwa cienia, jeśli ma być inna niż warstwa siatki.
+static func merge_shadows(things: Dictionary, from: float = SHADE_FROM, layer_of := Callable()) -> Array[MeshInstance3D]:
 	var made: Array[MeshInstance3D] = []
-	if DisplayServer.get_name() == "headless":
+	if no_picture():
 		return made
 	var solids: Array = []
 	var owners: Array = []   ## [węzeł, warstwy]
@@ -166,7 +172,7 @@ static func merge_shadows(things: Dictionary, from: float = SHADE_FROM) -> Array
 			var box: AABB = xf * mi.get_aabb()
 			if box.get_longest_axis_size() >= from:
 				var at := Vector3i((box.get_center() / SHADE_CELL).floor()) if box.get_longest_axis_size() < SHADE_CELL * 2.0 else SHADE_WHOLE
-				var cell := Vector4i(at.x, at.y, at.z, mi.layers)
+				var cell := Vector4i(at.x, at.y, at.z, layer_of.call(mi, root.global_transform * box) if layer_of.is_valid() else mi.layers)
 				if not cells.has(cell):
 					cells[cell] = PackedVector3Array()
 				cells[cell].append_array(xf * _shade_points(mi.mesh))
@@ -185,6 +191,155 @@ static func merge_shadows(things: Dictionary, from: float = SHADE_FROM) -> Array
 		(owners[i][0] as Node3D).add_child(one, true)
 		made.append(one)
 	return made
+
+
+## Siedziba stoi z setek mebli, a każdy ma po kilka materiałów: 1650 osobnych wywołań rysowania, choć różnych materiałów jest
+## tylko około 200. Nieruchome siatki sklejamy więc po materiale, osobno w każdym kawałku (cell_of: środek bryły w świecie ->
+## cokolwiek, np. pokój), żeby pokój za ścianą dalej się nie rysował. Oryginały zostają w drzewie ukryte: z ich nazw i materiałów
+## biorą się np. odgłosy kroków. Wołać po merge_shadows (cień mają już wspólny) i po limit_range.
+const JOIN_COST: int = 8000    ## najwyżej tyle wierzchołków kopii w pamięci na jedno zaoszczędzone rysowanie
+const JOIN_SKIP: Array[String] = ["resource_path", "resource_name", "resource_local_to_scene", "resource_scene_unique_id", "script"]
+
+
+static func join(root: Node3D, parts: Array[MeshInstance3D], cell_of: Callable) -> Array[MeshInstance3D]:
+	var made: Array[MeshInstance3D] = []
+	if no_picture():
+		return made
+	var looks: Dictionary = {}    ## materiał -> jego klucz
+	var count: Dictionary = {}    ## klucz grupy -> ile powierzchni do niej należy
+	var todo: Array = []          ## [siatka, klucze jej powierzchni]
+	for mi: MeshInstance3D in parts:
+		if not _can_join(mi, root):
+			continue
+		var cell: Variant = cell_of.call(mi.global_transform * mi.get_aabb().get_center())
+		var list: Array = []
+		for s in mi.mesh.get_surface_count():
+			var mat: Material = mi.get_active_material(s)
+			if not looks.has(mat):
+				looks[mat] = _look_key(mat)
+			var format: int = (mi.mesh as ArrayMesh).surface_get_format(s) if mi.mesh is ArrayMesh else Mesh.ARRAY_FORMAT_TEX_UV | Mesh.ARRAY_FORMAT_TANGENT
+			format &= Mesh.ARRAY_FORMAT_COLOR | Mesh.ARRAY_FORMAT_TEX_UV | Mesh.ARRAY_FORMAT_TEX_UV2 | Mesh.ARRAY_FORMAT_TANGENT
+			list.append([cell, looks[mat], format, mi.visibility_range_end])
+			count[list[-1]] = int(count.get(list[-1], 0)) + 1
+		todo.append([mi, list])
+	var groups: Dictionary = {}   ## klucz grupy -> [SurfaceTool, materiał, pierwsza siatka]
+	var to_root: Transform3D = root.global_transform.affine_inverse()
+	for one: Array in todo:
+		var mi: MeshInstance3D = one[0]
+		if _points(mi.mesh) > JOIN_COST * one[1].filter(func(k: Array) -> bool: return count[k] > 1).size():
+			continue
+		for s in mi.mesh.get_surface_count():
+			var key: Array = one[1][s]
+			if not groups.has(key):
+				groups[key] = [SurfaceTool.new(), mi.get_active_material(s), mi]
+			(groups[key][0] as SurfaceTool).append_from(mi.mesh, s, to_root * mi.global_transform)
+		mi.visible = false
+	for key: Array in groups:
+		var like: MeshInstance3D = groups[key][2]
+		var tool: SurfaceTool = groups[key][0]
+		tool.set_material(groups[key][1])
+		var all := MeshInstance3D.new()
+		all.name = "Razem"
+		all.mesh = tool.commit()
+		all.layers = like.layers
+		all.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		all.visibility_range_end = like.visibility_range_end
+		all.visibility_range_end_margin = like.visibility_range_end_margin
+		root.add_child(all, true)
+		made.append(all)
+	return made
+
+
+## Jedna siatka z wielu kopii jednopowierzchniowych modeli: parts = [[siatka, miejsce]]. steps = dokładności [m] kolejnych wersji
+## na dalej; każda bierze z modeli najprostszą wersję z importu, która się w niej mieści.
+static func weld(parts: Array, material: Material, steps: Array[float]) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	var from := PackedInt32Array()   ## od którego wierzchołka zaczyna się kolejna kopia
+	var at: int = 0
+	for part: Array in parts:
+		from.append(at)
+		tool.append_from(part[0], 0, part[1])
+		at += (part[0] as ArrayMesh).surface_get_array_len(0)
+	var arrays: Array = tool.commit_to_arrays()
+	var far: Dictionary = {}
+	for step: float in steps:
+		var index := PackedInt32Array()
+		var size: int = 0
+		for k in parts.size():
+			var one: PackedInt32Array = _index(parts[k][0], step)
+			index.resize(size + one.size())
+			for i in one.size():
+				index[size + i] = one[i] + from[k]
+			size += one.size()
+		if size < (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size():
+			far[step] = index
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], far)
+	mesh.surface_set_material(0, material)
+	return mesh
+
+
+static var _indices: Dictionary = {}   ## [ścieżka siatki, dokładność] -> trójkąty
+
+
+static func _index(mesh: ArrayMesh, step: float) -> PackedInt32Array:
+	var key: Array = [mesh.resource_path, step]
+	if not _indices.has(key):
+		var out: PackedInt32Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+		for lod: Dictionary in RenderingServer.mesh_get_surface(mesh.get_rid(), 0).get("lods", []):
+			if float(lod["edge_length"]) <= step:
+				var raw: PackedByteArray = lod["index_data"]
+				if mesh.surface_get_array_len(0) > 65536:
+					out = raw.to_int32_array()
+				else:
+					out = PackedInt32Array()
+					out.resize(raw.size() / 2)
+					for i in out.size():
+						out[i] = raw.decode_u16(i * 2)
+		_indices[key] = out
+	return _indices[key]
+
+
+static func _points(mesh: Mesh) -> int:
+	var n: int = 0
+	for s in mesh.get_surface_count():
+		n += (mesh as ArrayMesh).surface_get_array_len(s) if mesh is ArrayMesh else (mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	return n
+
+
+## Zwykła, widoczna, nieruchoma siatka bez przezroczystości (szyby muszą się układać od najdalszej).
+static func _can_join(mi: MeshInstance3D, root: Node3D) -> bool:
+	if not (mi.mesh is ArrayMesh or mi.mesh is BoxMesh or mi.mesh is PlaneMesh or mi.mesh is SphereMesh or mi.mesh is CylinderMesh or mi.mesh is TorusMesh) \
+			or mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or mi.skin != null or mi.material_overlay != null \
+			or not mi.find_children("*", "VisualInstance3D", true, false).is_empty():   # schowałyby się razem z nią
+		return false
+	var painted: bool = mi.material_override == null   # nadpisany materiał bywa żarówką, która mruga; w Decor jest na stałe
+	var up: Node = mi
+	while up != root:
+		if up is Node3D and not (up as Node3D).visible:
+			return false
+		if up is Decor:
+			painted = true
+			if (up as Decor).spin_speed != 0.0:
+				return false
+		up = up.get_parent()
+	if not painted:
+		return false
+	for s in mi.mesh.get_surface_count():
+		var mat := mi.get_active_material(s) as BaseMaterial3D
+		if mat == null or mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA or mat.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED \
+				or (mi.mesh is ArrayMesh and (mi.mesh as ArrayMesh).surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES):
+			return false
+	return true
+
+
+## Modele z plików mają własne egzemplarze tych samych materiałów, więc porównujemy wszystkie ustawienia.
+static func _look_key(mat: BaseMaterial3D) -> String:
+	var key: String = mat.get_class()
+	for p: Dictionary in mat.get_property_list():
+		if int(p["usage"]) & PROPERTY_USAGE_STORAGE and not String(p["name"]) in JOIN_SKIP:
+			key += "|" + str(mat.get(p["name"]))
+	return key
 
 
 ## Siatka do samych cieni, bez materiałów i z obu stron.
@@ -335,7 +490,7 @@ static func mark_interior(root: Node3D, inside: AABB, max_size: float = 2.6) -> 
 			continue
 		stack.append_array(node.get_children())
 		var geo := node as GeometryInstance3D
-		if geo == null or not geo.is_inside_tree():
+		if geo == null or not geo.is_inside_tree() or geo.layers & LampGate.ROOM_LAYERS != 0:
 			continue
 		var box: AABB = to_root * geo.global_transform * geo.get_aabb()
 		if box.size.x > max_size or box.size.z > max_size or not inside.encloses(box):

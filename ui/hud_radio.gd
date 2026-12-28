@@ -9,6 +9,9 @@ var _show: float = 0.0
 var _fresh: float = 0.0            ## [s] duży panel po zmianie stacji
 var _station: int = -1
 var _t: float = 0.0
+const DRAW_EVERY: float = 1.0 / 25.0      ## słupki tańczą płynnie i tak, a rysunek (tekst, ramki) jest drogi
+var _draw_t: float = 0.0
+var _card: RenderBox = RenderBox.make("karta", Color("fff6e2"))
 
 
 func _ready() -> void:
@@ -26,7 +29,9 @@ func _process(delta: float) -> void:
 		_station = radio.van.net_radio.x
 		_fresh = 4.0
 	visible = _show > 0.0 and radio != null
-	if visible:
+	_draw_t -= delta
+	if visible and (_draw_t <= 0.0 or _show < 1.0):
+		_draw_t = DRAW_EVERY
 		queue_redraw()
 
 
@@ -47,7 +52,7 @@ func _draw() -> void:
 	var ink: Color = UITheme.MENU_INK
 	var w: float = maxf(font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 162.0, 330.0)
 	var box := Rect2(64.0 - 80.0 * (1.0 - _show), size.y - 134.0, w, 64.0)
-	draw_style_box(RenderBox.make("karta", Color("fff6e2")), box)
+	draw_style_box(_card, box)
 	var bob: float = 2.0 * absf(sin(_t * 5.1)) if not s.is_empty() and radio.line == "" else 0.0      # kaseciak podskakuje w rytm muzyki
 	draw_texture_rect(GearCatalog.icon("magnetofon"), Rect2(box.position + Vector2(-34.0, -26.0 - bob), Vector2(104, 104)), false)
 	draw_string(font, box.position + Vector2(78, 31), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, ink)
@@ -61,6 +66,6 @@ func _draw() -> void:
 	var tw: float = 430.0
 	var lines: Vector2 = font.get_multiline_string_size(radio.line, HORIZONTAL_ALIGNMENT_LEFT, tw, 21)
 	var bubble := Rect2(Vector2(box.position.x, box.position.y - lines.y - 62.0), Vector2(minf(lines.x, tw) + 36.0, lines.y + 26.0))
-	draw_style_box(RenderBox.make("karta", Color("fff6e2")), bubble)
+	draw_style_box(_card, bubble)
 	draw_colored_polygon(PackedVector2Array([Vector2(bubble.position.x + 34, bubble.end.y - 5), Vector2(bubble.position.x + 60, bubble.end.y - 5), Vector2(bubble.position.x + 38, bubble.end.y + 14)]), Color("f3e9d2"))
 	draw_multiline_string(font, bubble.position + Vector2(18, 12 + font.get_ascent(21)), radio.line, HORIZONTAL_ALIGNMENT_LEFT, tw, 21, -1, ink)

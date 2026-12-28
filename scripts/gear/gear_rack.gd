@@ -181,20 +181,28 @@ static func shape(id: String) -> AABB:
 func _restock() -> void:
 	_account.text = "Na koncie: %d zł" % Company.money
 	_account.modulate = INK if Company.money > 0 else Color("b3261e")
-	if _goods == null or _shown != [Company.shop_full, Company.shop_seed]:
+	var fresh: bool = _goods == null or _shown != [Company.shop_full, Company.shop_seed]
+	if fresh:
 		_shown = [Company.shop_full.duplicate(), Company.shop_seed]
 		_lay_out()
 	for id: String in _slots:
 		var left: int = int(Company.shop.get(id, 0))
 		var list: Array = _slots[id]
 		for k in list.size():
-			(list[k] as Slot).stock(k < left)
+			var slot := list[k] as Slot
+			if slot.visible and k >= left and not _whole.is_empty():
+				_split_goods()
+			slot.stock(k < left)
 		var l: Label3D = _prices[id]
 		l.text = ("%d zł" % GearCatalog.price(id) + (" ×%d" % left if left > 1 else "")) if left > 0 else "SPRZEDANE"
 		l.font_size = 60 if left > 0 else 40
+	if fresh and _joined:
+		join_goods()
 
 
 func _lay_out() -> void:
+	_whole.clear()
+	_pieces.clear()
 	if _goods != null:
 		_goods.queue_free()
 	_goods = Node3D.new()
@@ -253,6 +261,40 @@ func _lay_out() -> void:
 ## Setki drobnych powierzchni na półkach rzucają cień prostymi bryłami: jedna na sztukę towaru (znika razem z nią, gdy ktoś
 ## ją kupi), a kartony i metki wspólnie.
 func _merge_shadows() -> void:
+	RenderTuning.merge_shadows(_by_slot(), 0.1, LampGate.room_layer)
+
+
+## To samo z rysowaniem: cały towar skleja się po materiale. Pierwszy raz woła HQLevel, potem każda dostawa. Gdy ktoś coś kupi,
+## do następnej dostawy wracają osobne sztuki - sklejanie od nowa zacięłoby grę na chwilę.
+var _joined: bool = false
+var _whole: Array[MeshInstance3D] = []   ## sklejony towar
+var _pieces: Array[MeshInstance3D] = []  ## i siatki, które zastępuje
+
+
+func join_goods() -> void:
+	_joined = true
+	var all: Array[MeshInstance3D] = []
+	for parts: Array[MeshInstance3D] in _by_slot().values():
+		all.append_array(parts)
+	for mi: MeshInstance3D in all:
+		if mi.visibility_range_end == 0.0:
+			RenderTuning.set_range(mi, RenderTuning.INTERIOR_RANGE)
+	_pieces = all.filter(func(mi: MeshInstance3D) -> bool: return mi.visible)
+	_whole = RenderTuning.join(_goods, all, func(_at: Vector3) -> int: return 0)
+	_pieces = _pieces.filter(func(mi: MeshInstance3D) -> bool: return not mi.visible)
+
+
+func _split_goods() -> void:
+	for mi: MeshInstance3D in _whole:
+		mi.queue_free()
+	for mi: MeshInstance3D in _pieces:
+		mi.visible = true
+	_whole.clear()
+	_pieces.clear()
+
+
+## {sztuka towaru albo _goods: jej siatki}
+func _by_slot() -> Dictionary:
 	var by_root: Dictionary = {_goods: [] as Array[MeshInstance3D]}
 	for node: Node in _goods.find_children("*", "MeshInstance3D", true, false):
 		var up: Node = node
@@ -261,7 +303,7 @@ func _merge_shadows() -> void:
 		if not by_root.has(up):
 			by_root[up] = [] as Array[MeshInstance3D]
 		by_root[up].append(node as MeshInstance3D)
-	RenderTuning.merge_shadows(by_root, 0.1)
+	return by_root
 
 
 ## Gdzie stoi towar (host sprawdza, czy kupujący jest przy nim).

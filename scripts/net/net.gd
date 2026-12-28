@@ -371,6 +371,8 @@ func _load_level(path: String) -> void:
 	while ResourceLoader.load_threaded_get_status(path, part) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		screen.set_progress(float(part[0]) * 0.7)
 		await tree.process_frame
+		if id != _load_id:
+			return
 	await tree.process_frame
 	if id != _load_id:
 		return
@@ -381,16 +383,19 @@ func _load_level(path: String) -> void:
 		return
 	tree.change_scene_to_packed(ResourceLoader.load_threaded_get(path))
 	await tree.scene_changed
-	screen.set_progress(0.9)
-	screen.set_step("Czekamy na resztę ekipy")
+	# Od tej chwili szef może ruszyć ze zleceniem, a ekran wczytywania miasta zastępuje i kasuje ten.
+	if is_instance_valid(screen):
+		screen.set_progress(0.9)
+		screen.set_step("Czekamy na resztę ekipy")
 	var give_up: int = Time.get_ticks_msec() + 30000
 	while id == _load_id and get_player(multiplayer.get_unique_id()) == null and Time.get_ticks_msec() < give_up:
 		await tree.process_frame
 	if id != _load_id:
 		return
-	screen.set_step("Przygotowywanie grafiki")
+	if is_instance_valid(screen):
+		screen.set_step("Przygotowywanie grafiki")
 	await ShaderWarmup.settle(tree)
-	if id == _load_id:
+	if id == _load_id and is_instance_valid(screen):
 		screen.close()
 
 

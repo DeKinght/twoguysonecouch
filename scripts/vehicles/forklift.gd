@@ -191,6 +191,7 @@ func _ready() -> void:
 	_start_transform = global_transform
 	_setup_sync()
 	_place_forks(0.0)
+	LampGate.mark_car.call_deferred(self)
 
 	if multiplayer.is_server():
 		Net.peer_left.connect(_server_free_seats_of)
@@ -372,7 +373,7 @@ func driver_hint() -> String:
 			roundi(fork_height() * 100.0)]
 
 
-@rpc("any_peer", "call_remote", "unreliable_ordered")
+@rpc("any_peer", "call_remote", "unreliable")
 func rpc_fork_input(dir: float) -> void:
 	if multiplayer.is_server():
 		_server_set_fork(multiplayer.get_remote_sender_id(), dir)

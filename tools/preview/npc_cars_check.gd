@@ -28,6 +28,8 @@ func _ready() -> void:
 			car._build_visual()
 		var tris: int = 0
 		for mi: MeshInstance3D in car.find_children("*", "MeshInstance3D", true, false):
+			if mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+				continue   # kopia od cienia (LampGate.split)
 			tris += mi.mesh.surface_get_array_index_len(0) / 3
 		var ok: bool = car._wheels.size() == 4 and car.half_w < 1.35 and car.half_l > 1.1 and car.half_l < 3.0 and car.wheelbase < 3.7 \
 				and EngineSound.TYPES.has(NpcCars.CARS[n][3]) and tris < 50000

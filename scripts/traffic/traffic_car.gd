@@ -86,7 +86,8 @@ var heavy: bool = false
 var parked: bool = false
 var parked_spot: int = -1
 var _rest_t: float = 0.0
-var snap_asleep: bool = false  ## host: stan po zaśnięciu już wysłany klientom
+const SNAPS_ASLEEP: int = 3
+var snap_left: int = SNAPS_ASLEEP   ## host: tyle razy wyślemy jeszcze klientom stan po zaśnięciu
 var model_index: int = 0       ## numer modelu w TrafficManager (idzie do klientów)
 ## Nie znika samo i nie liczy się do limitu ruchu (bus konkurencji - pilnuje go RivalCrew).
 var keep: bool = false
@@ -177,6 +178,7 @@ func _ready() -> void:
 	physics_material_override = mat
 	angular_damp = 0.8
 	_build_visual()
+	LampGate.mark_car(self)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = id * 7919 + 13
 	aggr = clampf(rng.randfn(0.58, 0.25), 0.0, 1.0)  # gra jest chaotyczna - sporo narwanych

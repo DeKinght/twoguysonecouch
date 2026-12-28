@@ -267,6 +267,7 @@ func _ready() -> void:
 	var style := VanStyle.new()  # okleina, szyby, reflektory, tablice, felgi, klakson (warsztat)
 	style.name = "Style"
 	add_child(style)
+	LampGate.mark_car.call_deferred(self)
 
 	net_position = global_position
 	net_rotation = global_basis.get_rotation_quaternion()
@@ -358,7 +359,19 @@ func _bumper_near() -> bool:
 	return false
 
 
+var _cargo_shut: bool = false         ## paka zamknięta, a patrzący jest na zewnątrz
+
+
+## Czy rzeczy w punkcie `at` nie widać, bo leży w zamkniętej pace (na dachu busa widać ją zawsze).
+func hides(at: Vector3) -> bool:
+	var p: Vector3 = to_local(at)
+	return _cargo_shut and absf(p.x) < CARGO_HALF_W_U * S and p.z > CARGO_BACK_U * S and p.z < CARGO_FRONT_U * S \
+			and p.y > (CARGO_FLOOR_U - 0.05) * S and p.y < CARGO_CEIL_U * S
+
+
 func _process(delta: float) -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	_cargo_shut = _door_angle <= 0.0 and _rattle_t <= 0.0 and cam != null and not is_in_cargo(cam.global_position)
 	if not sleeping and not _held:
 		_settle_wheels(delta)
 
@@ -588,7 +601,8 @@ func rpc_interact(action: String) -> void:
 		_server_interact(multiplayer.get_remote_sender_id(), action)
 
 
-@rpc("any_peer", "call_remote", "unreliable_ordered")
+## Leci co krok fizyki, więc zwykłe "unreliable": "unreliable_ordered" Steam wysyła jak ważne wiadomości (TrafficManager._rpc_state).
+@rpc("any_peer", "call_remote", "unreliable")
 func rpc_drive_input(throttle: float, steer: float, handbrake: bool) -> void:
 	if multiplayer.is_server():
 		_server_set_input(multiplayer.get_remote_sender_id(), throttle, steer, handbrake)

@@ -638,14 +638,24 @@ func _tune_rendering() -> void:
 		if light is OmniLight3D or light is SpotLight3D:
 			RenderTuning.tune_lamp(light)
 	_light_rooms()
-	var solid: Array[MeshInstance3D] = []   # ściany, dachy i meble z makiety: jeden wspólny cień (drzwi i brama mają własne)
+	var solid: Array[MeshInstance3D] = []   # ściany, dachy i meble: jeden wspólny cień
+	var single: Dictionary = {}             # co się rusza samo (sprzęt z minigier), ma cień z jednej bryły na siatkę
+	var doors: Dictionary = {}              # drzwi też, ale należą do obu pokojów
 	for node: Node in find_children("*", "MeshInstance3D", true, false):
 		var up: Node = node.get_parent()
-		while up != self and not (up is Door or up is RigidBody3D or up is CharacterBody3D or up is RoomDecor or up is GearRack):
+		while up != self and not _moves(up):
 			up = up.get_parent()
 		if up == self:
 			solid.append(node as MeshInstance3D)
-	LampGate.add_walls(self, RenderTuning.merge_shadow(self, solid))
+		elif up is Door:
+			if not doors.has(up):
+				doors[up] = [] as Array[MeshInstance3D]
+			doors[up].append(node as MeshInstance3D)
+		elif not (up is RigidBody3D or up is CharacterBody3D or up is GearRack) and (node as MeshInstance3D).mesh != null and (node as MeshInstance3D).mesh.get_surface_count() > 1:
+			single[node] = [node] as Array[MeshInstance3D]
+	LampGate.add_walls(self, RenderTuning.merge_shadow(self, solid, RenderTuning.SHADE_FROM, LampGate.room_layer))
+	RenderTuning.merge_shadows(single, 0.1, LampGate.room_layer)
+	RenderTuning.merge_shadows(doors, 0.1)
 	var inside: AABB = ROOMS[0]
 	for room: AABB in ROOMS:
 		inside = inside.merge(room)
@@ -657,8 +667,35 @@ func _tune_rendering() -> void:
 		elif part.begins_with("Instalacja_") or not casts_shadow(part):
 			RenderTuning.set_range(node as MeshInstance3D, 60.0)    # jedna siatka na cały budynek, ale same drobiazgi
 	RenderTuning.limit_range(self, inside)
-	if DisplayServer.get_name() != "headless":
-		add_child(LampGate.new())
+	RenderTuning.join(self, solid, _join_cell)
+	(get_node("GearRack") as GearRack).join_goods()
+	if not RenderTuning.no_picture():
+		var gate := LampGate.new()
+		add_child(gate)
+		gate.look_around(find_child("Lamps", true, false))
+	var sort := Timer.new()
+	sort.wait_time = 0.5
+	sort.autostart = true
+	sort.timeout.connect(_sort_items)
+	add_child(sort)
+
+
+## Wspólne siatki: osobno w każdym pokoju, a na dworze co 24 m.
+static func _join_cell(at: Vector3) -> Variant:
+	var room: int = LampGate.room_at(at)
+	return room if room != 1 else Vector2i(floori(at.x / 24.0), floori(at.z / 24.0))
+
+
+## Rzeczy w Siedzibie należą do pokoju, w którym leżą.
+func _sort_items() -> void:
+	for it: Grabbable in get_tree().get_nodes_in_group("grabbables"):
+		it.set_shade_room(LampGate.room_at(it.global_position))
+
+
+## Czy to, co pod tym węzłem, rusza się osobno.
+static func _moves(node: Node) -> bool:
+	return node is Door or node is RigidBody3D or node is CharacterBody3D or node is GearRack or node is MiniGame or node is HqGadget \
+			or node is HoopContest or node is HoopRim or node is TrophyShelf or node is DoorSwitch or node.has_meta("moves")
 
 
 ## Szyldy firmy "2 Guys 1 Couch" (tools/furniture/hq.py, grafika: tools/textures/firma.py): nad bramą, na dachu i przy bramie.

@@ -91,6 +91,12 @@ func _ready() -> void:
 			meshes.assign(prop.find_children("*", "MeshInstance3D", true, false))
 			props[prop] = meshes
 	RenderTuning.merge_shadows(props, 0.1)
+	# Windy, urządzenia, szalone krzaki: każda część porusza się sama, ale jej cień to jedna bryła zamiast 2-15 materiałów.
+	var single: Dictionary = {}
+	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh != null and mi.mesh.get_surface_count() > 1 and mi.skin == null and mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+			single[mi] = [mi] as Array[MeshInstance3D]
+	RenderTuning.merge_shadows(single, 0.1)
 
 
 ## Lampy na kablu (daleko od sufitu) dostają poświatę przez abażur.

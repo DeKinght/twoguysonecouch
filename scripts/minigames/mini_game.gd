@@ -400,6 +400,7 @@ func prop(seat: int, id: String) -> Node3D:
 	if seat == me:
 		for m: Node in n.find_children("*", "MeshInstance3D", true, false):
 			(m as MeshInstance3D).layers = Player.OWN_BODY_LAYER
+	LampGate.split(n, LampGate.LAYER)
 	return n
 
 

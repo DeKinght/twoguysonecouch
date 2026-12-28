@@ -2087,8 +2087,10 @@ func _build_model() -> void:
 	_model.setup(skin if skin >= 0 else fallback)
 	_wear_look()
 	Net.looks_changed.connect(_wear_look)
-	_model.set_render_layers(OWN_BODY_LAYER if is_local else LampGate.LAYER)
+	if is_local:
+		_model.set_render_layers(OWN_BODY_LAYER)
 	add_to_group(LampGate.BODIES)
+	LampGate.split(_model, LampGate.LAYER)
 
 
 ## Kolory i wzory z garderoby (WorkerLook).

@@ -167,7 +167,10 @@ func _process(delta: float) -> void:
 	_refresh_crosshair()
 	_refresh_prompt()
 	_refresh_feed()
-	_refresh_job()
+	_job_t -= delta
+	if _job_t <= 0.0:   # liczby zmieniają się najwyżej co sekundę, a układanie paska co klatkę kosztowało jak cała reszta HUD-u
+		_job_t = JOB_EVERY
+		_refresh_job()
 	# Pasek zlecenia zjeżdża pod kompas, gdy ten coś pokazuje.
 	var job_top: float = 80.0 if _compass.is_showing() else 18.0
 	_job_bar.offset_top = move_toward(_job_bar.offset_top, job_top, delta * 200.0)
@@ -753,6 +756,10 @@ func _refresh_day() -> void:
 	if _day_chips[2].theme_type_variation != style:
 		_day_chips[2].theme_type_variation = style
 		_day_rate.theme_type_variation = "HudLightLabel" if style == "CartoonRed" else ""
+
+
+const JOB_EVERY: float = 0.1
+var _job_t: float = 0.0
 
 
 ## Pasek zlecenia: JobSession (z rozbiciem na liczby) albo inny węzeł "job" z hud_text().

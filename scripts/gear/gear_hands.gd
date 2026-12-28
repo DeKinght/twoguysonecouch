@@ -295,6 +295,7 @@ func _refresh() -> void:
 		if player.is_local:
 			for mi: MeshInstance3D in _hat.find_children("*", "MeshInstance3D", true, false):
 				mi.layers = Player.OWN_BODY_LAYER
+		LampGate.split(_hat, LampGate.LAYER)
 	elif not helmet and _hat != null:
 		_hat.queue_free()
 		_hat = null
@@ -327,6 +328,7 @@ func _refresh_worn() -> void:
 		if player.is_local:
 			for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 				mi.layers = Player.OWN_BODY_LAYER
+		LampGate.split(n, LampGate.LAYER)
 		_worn[id] = n
 
 

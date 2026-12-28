@@ -717,6 +717,16 @@ Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog
   (w dół od razu, w górę po 6 s zapasu). **Jakość grafiki** (Ustawienia): Automatyczna schodzi z efektów, gdy to nie wystarcza.
 - **Shader z `TIME` w `vertex()` = obiekt ruchomy**: każda lampa z cieniem w pobliżu rysuje wtedy mapę cieni od nowa co klatkę. Wnętrza mają
   dlatego `building_still.gdshader`, auta migają w `fragment()`, a lampy nie widzą miasta (`RenderTuning.CITY_LAYER`).
+- **Rzeczy, które się ruszają** (postacie, auta, rzeczy w rękach i na pace), same nie rzucają cienia - robi to ich niewidoczna kopia
+  na osobnej warstwie (`LampGate.split`, wołane z `LampGate.mark` / `mark_car`). Lampa widzi tę warstwę tylko wtedy, gdy jest jedną z dwóch
+  najjaśniejszych przy tej postaci. Nowa postać albo nowe auto: na końcu budowy zawołać `mark` / `mark_car`.
+- **Nieruchome siatki Siedziby** skleja po materiale `RenderTuning.join` (oryginały zostają ukryte). Co się rusza albo zmienia wygląd, a nie jest
+  drzwiami, sprzętem z `GearRack`, minigrą itp. (`hq_level.gd` `_moves`), musi dostać `set_meta("moves", true)` - inaczej na ekranie stanie w miejscu.
+- **Jezdnie** to jedna siatka na kwadrat (`RenderTuning.weld`), a drzewa dalej niż 180 m to zdjęcia (`CityEdge.tree_photo`). Nowy gatunek
+  drzewa: pole w atlasie (`tree_impostors.tscn`, `far_trees.py`) i wpis w `CityEdge.PHOTOS`; bez niego z daleka zostaje model.
+- **Rzecz, która leży**, wysyła pozycję raz na sekundę, a nie 30 razy (`Grabbable._pace`). Pełna kolejka Steama (512 KB) to ok. 2 s
+  opóźnienia wszystkiego, więc nic nie może nadawać bez przerwy „na zapas”. Na Steamie `unreliable_ordered` działa jak `reliable`.
+- Lampy i sklejanie działają tylko z obrazem; test bez okna włącza je zmienną `CIENIE=1`.
 - Pomiar: `perf_check.tscn` (CPU na klatkę i ile zabiera każda część gry; z `rysowanie` liczba rysowań).
 - Miasto rysowane w kwadratach 72 x 72 m (panorama 150 x 150 m), więc kwadraty poza kadrem i poza warstwami
   cienia są pomijane, a dalekie kwadraty używają automatycznych LOD-ów z importu. Drobiazgi (ławki, hydranty,

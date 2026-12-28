@@ -1823,6 +1823,8 @@ func _rotation_for(base: int, mask: int) -> float:
 ## sam używa uproszczonych siatek (LOD generowane przy imporcie modeli).
 const CHUNK: float = 72.0            ## miasto (8 x 8 modułów)
 const BACKDROP_CHUNK: float = 150.0  ## daleka panorama za murem
+const PHOTO_FROM: float = 180.0      ## stąd (od środka kwadratu) drzewa są zdjęciami: osiem gatunków w jednej paczce
+const PHOTO_MARGIN: float = 15.0
 const BUILDING_MATERIAL: ShaderMaterial = preload("res://assets/models/buildings/building_material.tres")
 const DETAIL_RANGE: float = 110.0    ## drobne elementy budynków (od środka kwadratu CHUNK)
 ## Drobiazgi znikają z odległości płynnie (dithering) - w tle i tak ich nie widać, a są w mgle.
@@ -1922,6 +1924,8 @@ func _flush_batches() -> void:
 	var keys: Array = _batches.keys()
 	keys.sort()
 	var models: Dictionary = {}  ## ścieżka -> [[siatka, transform lokalny, materiał], ...]
+	var roads: Dictionary = {}   ## kwadrat -> [[siatka, miejsce]]
+	var photos: Dictionary = {}  ## [za miastem, kwadrat] -> drzewa jak do CityEdge.tree_photo
 	for key: String in keys:
 		var parts: PackedStringArray = key.split("|")
 		var path: String = parts[0]
@@ -1939,6 +1943,25 @@ func _flush_batches() -> void:
 				models[path] = list
 		var transforms: Array = _batches[key]
 		var fade: Array = _fade_rule(path)
+		if CityDecorCatalog.info(path).has("road"):
+			for t: Transform3D in transforms:
+				var tile := Vector2i(floori(t.origin.x / CHUNK), floori(t.origin.z / CHUNK))
+				if not roads.has(tile):
+					roads[tile] = []
+				for entry: Array in models[path]:
+					roads[tile].append([entry[0], t * (entry[1] as Transform3D)])
+			continue
+		if backdrop and not fade.is_empty() and CityDecorCatalog.info(path).get("kind", "") in ["grass", "bush", "rock", "young"]:
+			fade[1] += BACKDROP_CHUNK * 0.7   # zasięg liczy się od środka kwadratu
+		elif backdrop:
+			fade = []
+		if CityEdge.has_photo(path):
+			var spot: Array = [backdrop, parts[2], parts[3]]
+			if not photos.has(spot):
+				photos[spot] = []
+			for t: Transform3D in transforms:
+				photos[spot].append(CityEdge.tree_photo(path, t, CityDecorCatalog.look(t.origin, marks)))
+			fade = [path, PHOTO_FROM + (BACKDROP_CHUNK - CHUNK) * 0.7 * float(backdrop), PHOTO_MARGIN, true]
 		for entry: Array in models[path]:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -1955,18 +1978,39 @@ func _flush_batches() -> void:
 				mmi.material_override = entry[2]
 			if path.contains("low-detail"):
 				mmi.material_override = _haze_material()  # dalekie miasto: matowe, w kolorze mgły
-			if backdrop or path.contains("/ulica_"):
-				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # za mgłą cienie są zbędne
-			elif not fade.is_empty():
+			if not fade.is_empty():
 				mmi.visibility_range_end = fade[1]
 				mmi.visibility_range_end_margin = fade[2]
 				mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-				if not fade[3]:
-					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if backdrop or (not fade.is_empty() and not fade[3]):
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # za mgłą cienie są zbędne
 			add_child(mmi)
 	_batches.clear()
+	_flush_roads(roads)
+	for spot: Array in photos:
+		var mmi: MultiMeshInstance3D = _edge.tree_photos(photos[spot])
+		mmi.visibility_range_begin = PHOTO_FROM + (BACKDROP_CHUNK - CHUNK) * 0.7 * float(spot[0])
+		mmi.visibility_range_begin_margin = PHOTO_MARGIN
+		if not spot[0]:
+			mmi.visibility_range_end = 300.0
+			mmi.visibility_range_end_margin = 60.0
+		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		add_child(mmi)
 	_flush_buildings()
 	_flush_merged()
+
+
+## Jezdnia: kafle ośmiu wzorów z jednym materiałem to jedna siatka na kwadrat zamiast ośmiu paczek.
+func _flush_roads(roads: Dictionary) -> void:
+	for tile: Vector2i in roads:
+		var mid := Vector3((tile.x + 0.5) * CHUNK, 0.0, (tile.y + 0.5) * CHUNK)
+		var mi := MeshInstance3D.new()
+		mi.name = "Jezdnia"
+		mi.position = mid
+		mi.mesh = RenderTuning.weld((roads[tile] as Array).map(func(p: Array) -> Array: return [p[0], (p[1] as Transform3D).translated(-mid)]),
+				CityDecorCatalog.ROAD_MATERIAL, [0.18, 0.47])
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi, true)
 
 
 func _fade_rule(path: String) -> Array:

@@ -27,8 +27,8 @@ static func attach(model: Node3D, kind: int, holds: Node3D = null) -> GuestHands
 	h.phone.mesh = SelfiePhone._mesh_for(SelfiePhone.PLAIN[kind % SelfiePhone.PLAIN.size()])
 	h.phone.top_level = true
 	h.phone.visible = false
-	h.phone.layers = LampGate.LAYER
 	h.add_child(h.phone)
+	LampGate.split(h, LampGate.LAYER)
 	model.find_children("*", "Skeleton3D", true, false)[0].add_child(h)
 	return h
 

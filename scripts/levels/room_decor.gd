@@ -29,11 +29,6 @@ func furnish(list: Array) -> void:
 				_box(solid, box[0], box[1])
 		elif d[5]:
 			_box(_solid(node), b.get_center(), b.size * Vector3(0.94, 1.0, 0.94))
-	var parts: Array[MeshInstance3D] = []
-	for node: Node in get_children():
-		if not node is Grabbable and not node is Door:
-			parts.append_array(node.find_children("*", "MeshInstance3D", true, false))
-	RenderTuning.merge_shadow(self, parts)
 
 
 func _put(path: String, at: Vector3, turn: float, k: float) -> Node3D:
@@ -128,7 +123,10 @@ func scatter(list: Array) -> void:
 		var meshes: Array[MeshInstance3D] = []
 		meshes.assign(it.find_children("*", "MeshInstance3D", true, false))
 		things[it] = meshes
-	RenderTuning.merge_shadows(things, 0.1)
+	RenderTuning.merge_shadows(things, 0.1, LampGate.room_layer)
+	for it: Grabbable in things:
+		for mi: MeshInstance3D in RenderTuning.join(it, things[it], func(_at: Vector3) -> int: return 0):
+			it.cover(mi)
 
 
 ## Host: wszystko, co wyjechało z Siedziby (`keep` mówi, co jeszcze w niej jest) albo gdzieś wypadło, wraca do domu.

@@ -7,6 +7,7 @@ extends PlayToy
 ## prosto gdzie indziej działa tam tak samo - chodzi za swoim przedmiotem (follow).
 
 const HIP: float = 0.47               ## [m] biodra siedzącego gracza nad jego "stopami"
+const BUTT: float = 0.165             ## [m] tyle ma pod kością bioder - o tyle wyżej niż deska są biodra
 ## Wierzch siedziska, jego przedni brzeg, oparcie (z; -1 = bez) i miejsca w bok od środka [m].
 const KINDS: Dictionary = {
 	"lawka_a": {"top": 0.475, "edge": 0.235, "back": -0.19, "x": 0.42, "box": Vector3(1.74, 1.0, 0.70)},
@@ -193,7 +194,7 @@ func _physics_process(delta: float) -> void:
 
 func ride(seat: int) -> Transform3D:
 	var at: Vector3 = place(seat)
-	return Transform3D(Basis(Vector3.UP, PI), Vector3(at.x, at.y - HIP + 0.02, hips_z(0.26, 0.13)))
+	return Transform3D(Basis(Vector3.UP, PI), Vector3(at.x, at.y - HIP + BUTT, hips_z(0.195, 0.28)))
 
 
 func joined(seat: int, p: Player) -> void:
@@ -247,10 +248,10 @@ func sit(m: WorkerMotion, t: float, seat: int) -> void:
 	var big: float = 0.75 + 0.25 * sin(t * 0.55)
 	for i in 2:
 		var s: float = -1.0 if i == 0 else 1.0
-		var a: float = 0.28 + big * 0.62 * sin(t * 3.9 + PI * i)               # łydka wokół kolana [rad]
-		var foot := Vector3(s * 0.015, 0.415 - 0.205 * cos(a), -0.215 - 0.205 * sin(a))
+		var a: float = 0.44 + big * 0.50 * sin(t * 3.9 + PI * i)               # łydka wokół kolana [rad], do tyłu tylko do deski
+		var foot := Vector3(s * 0.015, 0.385 - 0.205 * cos(a), -0.205 - 0.205 * sin(a))
 		m.foot(i, body(foot), rad_to_deg(a) * 0.75 - 6.0, -s * 4.0, 1.0)
-		m.hand(i, body(Vector3(s * 0.27, 0.50, 0.005)), 1.0, 0.0, 0.0)
+		m.hand(i, body(Vector3(s * 0.27, HIP - BUTT + 0.05, 0.005)), 1.0, 0.0, 0.0)
 		m.aim_hand(i, Vector3(s * 0.15, -0.55, -0.8), 1.0)
 		m.curl(i, 0.25)
 		m.elbow_out(i, 0.35)
@@ -277,7 +278,7 @@ func key(event: InputEvent) -> bool:
 func view(seat: int) -> Transform3D:
 	if riders[seat].fly:
 		return chase(Vector3(signf(place(seat).x) * 1.6, 0.9, 2.6))
-	return orbit(place(seat) + Vector3(0, 0.42, 0.05), _yaw, _pitch, _dist)
+	return orbit(place(seat) + Vector3(0, 0.55, 0.05), _yaw, _pitch, _dist)
 
 
 func view_fov(_seat: int) -> float:

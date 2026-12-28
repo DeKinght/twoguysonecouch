@@ -2133,22 +2133,45 @@ func _build_forest() -> void:
 					_plant_near(p, r)
 				else:
 					_plant_card(p, belt[3], r, cards)
-	var card: ArrayMesh = _tree_card()
 	for key: Vector2i in cards:
-		var list: Array = cards[key]
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_custom_data = true
-		mm.mesh = card
-		mm.instance_count = list.size()
-		for k in list.size():
-			mm.set_instance_transform(k, list[k][0])
-			mm.set_instance_custom_data(k, list[k][1])
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		mmi.material_override = FAR_TREE_MATERIAL
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		gen.add_child(mmi)
+		gen.add_child(tree_photos(cards[key]))
+
+
+## Paczka zdjęć drzew: [[miejsce i wysokość, dane dla far_tree.gdshader]].
+func tree_photos(list: Array) -> MultiMeshInstance3D:
+	if _card == null:
+		_card = _tree_card()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = _card
+	mm.instance_count = list.size()
+	for k in list.size():
+		mm.set_instance_transform(k, list[k][0])
+		mm.set_instance_custom_data(k, list[k][1])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = FAR_TREE_MATERIAL
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mmi
+
+
+var _card: ArrayMesh
+## Które pole atlasu to który gatunek (tools/preview/tree_impostors.gd, LIST).
+const PHOTOS: Dictionary = {"drzewo_swierk": 0, "drzewo_sosna": 2, "drzewo_dab": 3, "drzewo_klon": 4, "drzewo_lipa": 5, "drzewo_brzoza": 6, "drzewo_topola": 7}
+
+
+static func has_photo(path: String) -> bool:
+	return PHOTOS.has(path.get_file().get_basename())
+
+
+## Zdjęcie drzewa z miasta: ta sama wysokość co model i ta sama zieleń (look jak w building.gdshaderinc).
+static func tree_photo(path: String, t: Transform3D, look: Color) -> Array:
+	var name: String = path.get_file().get_basename()
+	var b: AABB = CityDecorCatalog.box(name)
+	var wide: float = maxf(maxf(absf(b.position.x), absf(b.end.x)), maxf(absf(b.position.z), absf(b.end.z))) * 2.0
+	var size: float = maxf(b.end.y, wide) / 0.98 * t.basis.y.length()
+	return [Transform3D(Basis.from_scale(Vector3.ONE * size), t.origin), Color(PHOTOS[name], look.r + look.g, 0.0, 1.0 + look.g)]
 
 
 func _plant_card(p: Vector2, big: float, r: RandomNumberGenerator, cards: Dictionary) -> void:
@@ -2163,7 +2186,7 @@ func _plant_card(p: Vector2, big: float, r: RandomNumberGenerator, cards: Dictio
 		tile = 3
 	var size: float = r.randf_range(8.0, 14.5) * big * lerpf(0.72, 1.0, full)
 	var tone: float = clampf(0.5 + 0.9 * _noise.get_noise_2d(p.x * 1.3 - 200.0, p.y * 1.3) + r.randf_range(-0.22, 0.22), 0.0, 1.0)   # odcień połaciami
-	var key := Vector2i(floori(p.x / 150.0), floori(p.y / 150.0))
+	var key := Vector2i(floori(p.x / 400.0), floori(p.y / 400.0))   # wszędzie ta sama kartka, więc duże paczki
 	if not cards.has(key):
 		cards[key] = []
 	(cards[key] as Array).append([Transform3D(Basis.from_scale(Vector3.ONE * size), Vector3(p.x, h - 0.3, p.y)), Color(tile, tone, r.randi_range(0, 1), 0)])
