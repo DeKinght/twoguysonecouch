@@ -75,7 +75,7 @@ VALUES = set(load(MAP).values())
 
 def marks(s):
     s = s.replace("%%", "")
-    return re.findall(r"%[-+0-9.*]*[a-zA-Z]", s), sorted(re.findall(r"\{[a-z_0-9]+\}", s))
+    return re.findall(r"%[-+0-9.*]*[a-zA-Z]", s), sorted(re.findall(r"\{[a-z_0-9]+\}", s.replace("{Item}", "{item}")))
 
 
 def add(path, local=False):
