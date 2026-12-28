@@ -138,7 +138,7 @@ func _draw() -> void:
 	elif h.phone_cut:
 		_text("telefon odcięty", Vector2(92, 80), 16, GREEN)
 	else:
-		_text("[%s] latarka   [%s] po cichu" % [Settings.event_text("torch"), Settings.event_text("crouch")], Vector2(92, 80), 15, Color(CREAM, 0.6))
+		_text("[%s] latarka   [%s] po cichu%s" % [Settings.event_text("torch"), Settings.event_text("crouch"), "   mówcie szeptem" if Voice.is_live() else ""], Vector2(92, 80), 15, Color(CREAM, 0.6))
 	# świt
 	draw_line(Vector2(534, 14), Vector2(534, H - 14), Color(CREAM, 0.22), 2.0)
 	_draw_dawn(h)

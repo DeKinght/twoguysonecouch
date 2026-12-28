@@ -138,6 +138,7 @@ func _ready() -> void:
 	var radio := HudRadio.new()
 	radio.player = get_parent() as Player
 	_root.add_child(radio)
+	_root.add_child(HudVoice.new())
 	var window := HudPassenger.new()
 	window.player = get_parent() as Player
 	_root.add_child(window)

@@ -85,7 +85,7 @@ func _pause(image: String) -> void:
 	await _shot("pauza_zlecenie")
 	menu._show_settings()
 	var panel: SettingsPanel = menu.find_children("*", "SettingsPanel", true, false)[0]
-	for i in 3:
+	for i in SettingsPanel.TABS.size():
 		panel.show_tab(i)
 		await _frames(5)
 		await _shot("ustawienia_%d" % i)

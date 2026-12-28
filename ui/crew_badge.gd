@@ -8,6 +8,10 @@ const SIZE := Vector2(214, 268)
 
 var peer_id: int = 0                 ## 0 = wolne miejsce
 var can_invite: bool = false
+var _talk: Control                   ## mikrofon na zdjęciu, gdy ktoś mówi
+var _on: float = 0.0
+var _level: float = 0.0
+var _time: float = 0.0
 
 
 func _ready() -> void:
@@ -30,6 +34,27 @@ func _ready() -> void:
 	face.position = Vector2((SIZE.x - 134.0) * 0.5, 50.0)
 	face.size = Vector2(134, 134)
 	add_child(face)
+	_talk = Control.new()
+	_talk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_talk.draw.connect(_draw_talk)
+	add_child(_talk)
+
+
+## Kto teraz mówi (Voice), a przy sobie także wyciszony mikrofon.
+func _process(delta: float) -> void:
+	if _talk == null:
+		return
+	_time += delta
+	var level: float = Voice.level_of(peer_id)
+	_on = move_toward(_on, 1.0 if level > 0.02 else 0.0, delta * (9.0 if level > 0.02 else 3.0))
+	_level = lerpf(_level, level, 1.0 - exp(-18.0 * delta))
+	_talk.queue_redraw()
+
+
+func _draw_talk() -> void:
+	var off: bool = peer_id == multiplayer.get_unique_id() and Voice.is_live() and Voice.muted
+	if _on > 0.0 or off:
+		HudVoice.paint(_talk, Vector2(SIZE.x - 38.0, 170.0), 50.0, _on, _level, _time, off)
 
 
 func _draw() -> void:
