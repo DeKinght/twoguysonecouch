@@ -95,7 +95,7 @@ func _run() -> void:
 	await _until(func() -> bool: return Company.debt == 96000, 3.0)
 	_check("po wpłacie 4000 zostało 6000 raty", Company.rate_due() == 6000)
 	await _sleep(4)
-	_check("bank pobrał resztę: konto %d, dług %d" % [Company.money, Company.debt], Company.money == 10480 and Company.debt == 90000 and nights == [0, 0, 0, 6000])
+	_check("bank pobrał resztę: konto %d, dług %d, noce %s" % [Company.money, Company.debt, nights], Company.money == 10480 and Company.debt == 90000 and nights == [0, 0, 0, 6000])
 	_check("następna rata 15000 za 2 dni", Company.rate_due() == 15000 and Company.days_to_rate() == 2)
 
 	# Polisa: połowa szkód, znika po zleceniu.
