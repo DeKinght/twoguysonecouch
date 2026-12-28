@@ -38,7 +38,7 @@ const LOOSE: Array = [
 	[NEW, "box_taped", "Box", Vector3(9.05, 0.5, 7.72), -0.2, 0.5, 5.0],
 	[NEW, "tote_yellow", "Crate", Vector3(9.05, 0.919, 7.72), 0.05, 0.6, 3.5],
 	[NEW, "hand_truck", "Hand Cart", Vector3(4.55, 0, 5.12), 0.1, 1.1, 8.0],
-	[NEW, "step_ladder", "Stepladder", Vector3(7.25, 0, 13.7), 0.3, 1.1, 6.0],
+	[NEW, "step_ladder", "Stepladder", Vector3(7.38, 0, 13.72), 0.3, 1.1, 6.0],
 	[PROPS, "hard_hat", "Hard Hat", Vector3(9.0, 1.005, 13.35), 0.8, 1.0, 0.8],
 	[PROPS, "tool_drill", "Power Drill", Vector3(9.0, 1.005, 13.0), 1.9, 1.0, 2.0],
 	[PROPS, "paint_can_red", "Paint", Vector3(3.05, 0, 10.75), 0.5, 1.0, 3.0],

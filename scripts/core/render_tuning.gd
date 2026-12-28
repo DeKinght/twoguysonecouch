@@ -193,6 +193,38 @@ static func merge_shadows(things: Dictionary, from: float = SHADE_FROM, layer_of
 	return made
 
 
+## Nieruchome bryły cieni domu ze zlecenia (skorupa, zabudowa, rekwizyty) w jedną na piętro. Lampa rysuje je sześć razy, a świeci
+## na pół domu: w willi było to 120 ze 190 rysowań każdej lampy. Trójkątów przybywa niewiele, więc gęste rośliny zostają osobno.
+const STOREY: float = 3.2             ## [m]
+const WELD_MOST: int = 18000          ## wierzchołków trójkątów jednej bryły
+
+
+static func weld_shades(root: Node3D, shades: Array[MeshInstance3D]) -> Array[MeshInstance3D]:
+	var made: Array[MeshInstance3D] = []
+	var to_root: Transform3D = root.global_transform.affine_inverse()
+	var groups: Dictionary = {}       ## Vector2i(piętro, warstwy) -> [bryły]
+	for mi: MeshInstance3D in shades:
+		if is_instance_valid(mi) and mi.mesh != null and mi.is_visible_in_tree() and mi.visibility_range_end <= 0.0 and mi.material_override == null \
+				and mi.mesh.get_faces().size() <= WELD_MOST:
+			var y: float = (to_root * mi.global_transform * mi.get_aabb().get_center()).y
+			(groups.get_or_add(Vector2i(floori(y / STOREY), mi.layers), []) as Array).append(mi)
+	for key: Vector2i in groups:
+		if groups[key].size() < 2:
+			continue
+		var points := PackedVector3Array()
+		for mi: MeshInstance3D in groups[key]:
+			points.append_array(to_root * mi.global_transform * mi.mesh.get_faces())
+			mi.free()
+		var one := MeshInstance3D.new()
+		one.name = "Cien"
+		one.mesh = shade_mesh(points)
+		one.layers = key.y
+		one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		root.add_child(one, true)
+		made.append(one)
+	return made
+
+
 ## Siedziba stoi z setek mebli, a każdy ma po kilka materiałów: 1650 osobnych wywołań rysowania, choć różnych materiałów jest
 ## tylko około 200. Nieruchome siatki sklejamy więc po materiale, osobno w każdym kawałku (cell_of: środek bryły w świecie ->
 ## cokolwiek, np. pokój), żeby pokój za ścianą dalej się nie rysował. Oryginały zostają w drzewie ukryte: z ich nazw i materiałów

@@ -10,6 +10,7 @@ const INK := Color("2b1a10")
 const DONE := Color("2a8a3e")
 const PHOTO := Vector2(120, 142)         ## zdjęcie razem ze spinaczem i cieniem
 const TITLE_SIZE: int = 42
+const HUD_SCALE: float = 0.8              ## kartki w rogu podczas gry (samouczek, zakłady) i telefon; pełne ekrany mają zwykłą wielkość
 
 var body: VBoxContainer
 var title: Label

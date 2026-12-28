@@ -38,6 +38,7 @@ static func join(guest: Node3D, model: Node3D, anim: AnimationPlayer, clips: Arr
 	f.name = "Face"
 	f.body = guest
 	f._anim = anim
+	f.pace = AnimPace.attach(guest, anim)
 	for clip: String in clips:
 		f.base += (CLIPS.get(clip, CALM) as Vector3) * 0.6 / clips.size()
 	f._start(model)

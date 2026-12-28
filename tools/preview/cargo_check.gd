@@ -31,6 +31,15 @@ func _ready() -> void:
 		print("WYNIK: ", "OK" if bad == 0 else "%d ŹLE" % bad)
 		get_tree().quit(bad)
 		return
+	if part == "sen":
+		await _asleep()
+		print("WYNIK: ", "OK" if bad == 0 else "%d ŹLE" % bad)
+		get_tree().quit(bad)
+		return
+	if part.begins_with("seria"):          # wiele ułożeń: ile rzeczy ucieka z paki i ile traci na wartości ("seria3 200" = ładunek 3, ziarna od 200)
+		await _series(int(part.substr(5)) - 1)
+		get_tree().quit()
+		return
 	for i in LOADS.size():
 		await _load(LOADS[i], i + 1)
 		for leg: Array in [[8, 1, 0], [3, 1, 0.6], [3, 1, -0.6], [2.5, -1, 0], [6, 1, 0], [3, 1, 1, true], [3, -1, 0], [4, -1, 0.5]]:
@@ -54,8 +63,67 @@ func _ready() -> void:
 	_clear()
 	if part != "jazda":
 		await _doors()
+		await _asleep()
 	print("WYNIK: ", "OK" if bad == 0 else "%d ŹLE" % bad)
 	get_tree().quit(bad)
+
+
+## Uśpiona paka na parkingu: budzi się, gdy auto rusza, i gdy ktoś otworzy klapę, o którą coś się opiera.
+func _asleep() -> void:
+	for i in LOADS.size():
+		await _load(LOADS[i], i + 1)
+		var t: float = await _park()
+		_check("ładunek %d zasypia po %.1f s postoju" % [i + 1, t], t < 30.0)
+		var from: Vector3 = van.global_position
+		await _drive(4, 1, 0)
+		var with: int = items.filter(func(g: Variant) -> bool: return is_instance_valid(g) and van.is_in_cargo((g as Grabbable).global_position)).size()
+		_check("   po ruszeniu %.0f m dalej jedzie z autem %d z %d" % [van.global_position.distance_to(from), with, items.size()], with == items.size() and van.global_position.distance_to(from) > 15.0)
+		_clear()
+	await _load([], 1)
+	van.net_door_open = true
+	await _drive(1.5, 0, 0)
+	await _load_into(["pudlo"], 7, 0.0)
+	var box: Grabbable = items[0]
+	van.net_door_open = false
+	await _drive(1.0, 0, 0)
+	# Pochylone na klapę: środek ciężkości za podporą, trzyma je tylko zamknięta klapa.
+	box.global_transform = van.global_transform * Transform3D(Basis(Vector3.RIGHT, -0.5), Vector3(0, Van.CARGO_FLOOR_U * Van.S + box.size.y * 0.75, Van.HINGE_U.z * Van.S + box.size.z * 0.8))
+	box.linear_velocity = Vector3.ZERO
+	box.sleeping = false
+	var t2: float = await _park()
+	van._server_interact(1, "door")
+	var woke: bool = false
+	for i in 120:
+		await get_tree().physics_frame
+		woke = woke or not box.sleeping
+	_check("oparte o klapę (sen po %.1f s) budzi się po jej otwarciu" % t2, t2 < 30.0 and woke)
+	_clear()
+
+
+func _park() -> float:
+	van.net_seats[0] = 0
+	for i in 1800:
+		await get_tree().physics_frame
+		if van.sleeping and items.all(func(g: Variant) -> bool: return (g as Grabbable).sleeping):
+			return i / 60.0
+	return 99.0
+
+
+func _series(load_no: int) -> void:
+	var lost: Array = []
+	var low: float = 1.0
+	for k in 12:
+		out = -INF
+		await _load(LOADS[load_no], (int(OS.get_cmdline_user_args()[1]) if OS.get_cmdline_user_args().size() > 1 else 100) + k)
+		for leg: Array in [[7, 1, 0], [3, 1, 0.6], [2.5, -1, 0], [3, 1, -0.6], [3, -1, 0]]:
+			await _drive(leg[0], leg[1], leg[2])
+		for g: Variant in items:
+			if not is_instance_valid(g) or not van.is_in_cargo((g as Grabbable).global_position):
+				lost.append("%s (ułożenie %d, %.1v)" % [(g as Grabbable).item_name, k, van.global_transform.affine_inverse() * (g as Grabbable).global_position] if is_instance_valid(g) else "zniszczona")
+			if is_instance_valid(g):
+				low = minf(low, (g as Grabbable).value / (g as Grabbable)._max_value)
+		_clear()
+	print("SERIA ładunek %d, 12 ułożeń: uciekło %d %s, najgorsza wartość %d%%" % [load_no + 1, lost.size(), lost, roundi(low * 100)])
 
 
 ## Klapa: lekko wystającą rzecz wpycha do środka, a duża leżąca na klapie działa jak katapulta i potrafi wywrócić busa. Tak ma być
@@ -229,8 +297,14 @@ func _drive(seconds: float, throttle: float, steer: float, handbrake: bool = fal
 		van._server_set_input(1, throttle, steer, handbrake)
 		await get_tree().physics_frame
 		top = maxf(top, van.speed_kmh())
+		var most: float = -9.0
 		for g: Variant in items:
 			if is_instance_valid(g):
 				var p: Vector3 = van.global_transform.affine_inverse() * (g as Grabbable).global_position
-				out = maxf(out, maxf(absf(p.x) - Van.CARGO_HALF_W_U * Van.S, maxf(p.z - Van.CARGO_FRONT_U * Van.S, Van.HINGE_U.z * Van.S - p.z)))
-				out = maxf(out, maxf(Van.CARGO_FLOOR_U * Van.S - p.y, p.y - Van.CARGO_CEIL_U * Van.S))
+				most = maxf(most, maxf(absf(p.x) - Van.CARGO_HALF_W_U * Van.S, maxf(p.z - Van.CARGO_FRONT_U * Van.S, Van.HINGE_U.z * Van.S - p.z)))
+				most = maxf(most, maxf(Van.CARGO_FLOOR_U * Van.S - p.y, p.y - Van.CARGO_CEIL_U * Van.S))
+		_late = [_late[1], _late[2], most]          # klatka w ścianie, zanim rzecz wróci do środka, to jeszcze nie wypadnięcie
+		out = maxf(out, _late.min())
+
+
+var _late: Array = [-9.0, -9.0, -9.0]

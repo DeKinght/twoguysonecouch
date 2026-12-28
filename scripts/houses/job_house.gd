@@ -90,7 +90,12 @@ func _ready() -> void:
 			var meshes: Array[MeshInstance3D] = []
 			meshes.assign(prop.find_children("*", "MeshInstance3D", true, false))
 			props[prop] = meshes
-	RenderTuning.merge_shadows(props, 0.1)
+	var still: Array[MeshInstance3D] = RenderTuning.merge_shadows(props, 0.1)
+	for shell: Node in find_children("*", "Node3D", true, false):
+		if shell is WalkinShell and shell.has_node("Model"):
+			still.append_array(shell.get_node("Model").find_children("Cien*", "MeshInstance3D", false, false))
+	if not RenderTuning.no_picture():
+		RenderTuning.weld_shades(self, still)
 	# Windy, urządzenia, szalone krzaki: każda część porusza się sama, ale jej cień to jedna bryła zamiast 2-15 materiałów.
 	var single: Dictionary = {}
 	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):

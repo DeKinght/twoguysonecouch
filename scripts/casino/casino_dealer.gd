@@ -11,6 +11,7 @@ const HUSTLER: Dictionary = {"skin": "d98e5f", "hair": "3e221e", "hat": "7d2230"
 
 var model: CharacterModel
 var pose: Callable
+var pace: AnimPace
 
 
 static func make(parent: Node3D, at: Transform3D, look: Dictionary, p_pose: Callable) -> CasinoDealer:
@@ -31,8 +32,9 @@ func _dress(look: Dictionary) -> void:
 	model.motion.live_pose = pose
 	model.update_state(0.0, 0.0, true, false, false, false)
 	model.play_emote("gra")
+	pace = AnimPace.attach(self, model.anim)
 
 
 func _process(_delta: float) -> void:
 	var cam: Camera3D = get_viewport().get_camera_3d()
-	model.process_mode = Node.PROCESS_MODE_INHERIT if cam != null and cam.global_position.distance_to(global_position) < FAR else Node.PROCESS_MODE_DISABLED
+	model.process_mode = Node.PROCESS_MODE_INHERIT if cam != null and is_visible_in_tree() and cam.global_position.distance_to(global_position) < FAR else Node.PROCESS_MODE_DISABLED

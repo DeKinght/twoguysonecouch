@@ -720,6 +720,8 @@ Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog
 - **Rzeczy, które się ruszają** (postacie, auta, rzeczy w rękach i na pace), same nie rzucają cienia - robi to ich niewidoczna kopia
   na osobnej warstwie (`LampGate.split`, wołane z `LampGate.mark` / `mark_car`). Lampa widzi tę warstwę tylko wtedy, gdy jest jedną z dwóch
   najjaśniejszych przy tej postaci. Nowa postać albo nowe auto: na końcu budowy zawołać `mark` / `mark_car`.
+- **Cienie domów ze zleceń**: skorupa, zabudowa i rekwizyty (`StaticProp`) dają jedną wspólną bryłę cienia na piętro (`RenderTuning.weld_shades`),
+  bo każda lampa rysuje je sześć razy. Rekwizyt, który ma się ruszać albo znikać, nie może być `StaticProp`: jego cień zostałby na miejscu.
 - **Urządzenia w domach** (koty, zegary, roboty): `CalmShadows` sam znajduje siatki, które się ruszają, i przesuwa ich cień dopiero po 2 cm.
   Bez tego kot, który tylko oddycha, odświeżał co klatkę cienie wszystkich lamp w okolicy.
 - **Meble muszą zasypiać**: `Grabbable._doze` usypia od razu całą grupę rzeczy stojących przy sobie. Chwiejący się puchar trzymał na nogach

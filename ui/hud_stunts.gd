@@ -29,6 +29,7 @@ func _ready() -> void:
 	add_child(_combo)
 	_card = BossNote.new("Boss's wagers")
 	_card.width = 430.0
+	_card.scale = Vector2.ONE * BossNote.HUD_SCALE
 	add_child(_card)
 	_rows = _card.body
 	_card.visible = false
@@ -64,10 +65,10 @@ func _process(delta: float) -> void:
 			_fill_card()
 		var spot := Vector2(40.0, size.y * 0.5)
 		if guide != null and guide.visible:          # pierwsze zlecenie: pod przewodnikiem, a przy otwartym notesie obok notesu
-			spot.y = guide.position.y + guide.size.y + 48.0
+			spot.y = guide.position.y + guide.size.y * guide.scale.y + 48.0
 			if notebook != null and notebook.is_open():
 				spot = Vector2(notebook.right() + 56.0, 74.0)
-		_card.position = Vector2(lerpf(-_card.size.x - 60.0, spot.x, ease(_slide, 0.35)), minf(spot.y, size.y - _card.size.y - 20.0))
+		_card.position = Vector2(lerpf(-_card.size.x - 60.0, spot.x, ease(_slide, 0.35)), minf(spot.y, size.y - _card.size.y * _card.scale.y - 20.0))
 
 
 func _fill_card() -> void:
