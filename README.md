@@ -567,7 +567,7 @@ w Pythonie, na wspólnym shaderze z budynkami.
 - `city_check.tscn` sprawdza też dekoracje i latarnie: jezdnia (za krawężnikiem), linia pieszych, bramy, budynki, latarnie, nakładanie się.
 - Pliki: `street.py` ulica, `garden.py` / `yard.py` ogrody i place, `plants.py` rośliny, `port.py` suwnica i nabrzeże, `ships.py` statki,
   `roads.py` kafle ulic, estakada, tunel, zapory, płoty i bramy zakładów; `rim.py` furtka, żerdzie, zamknięty tunel i punkty orientacyjne; `kit.py` / `details.py` wspólne klocki.
-- **Billboardy** (22 reklamy, atlas mieści 24): scena 3D z postaci i rzeczy z gry w `tools/textures/billboards.py` (Blender, `sceny [nazwa]` -> wycinanki
+- **Billboardy** (24 reklamy, atlas `decor_signs.webp` jest pełny): scena 3D z postaci i rzeczy z gry w `tools/textures/billboards.py` (Blender, `sceny [nazwa]` -> wycinanki
   `tools/textures/billboardy/*.webp`), układ graficzny w `billboards_layout.py` (lista `ORDER`, podgląd: `billboards.py podglad KATALOG`), atlas składa
   `tools/decor/ads.py`. Podgląd wypisuje „SŁABO”, gdy napis zlewa się z tłem (kontrast poniżej 4,5). Po dodaniu reklamy: `CityDecor.ADS` i liczba w shaderze.
   Stoją przy obwodnicy i na płaskich dachach (`CityDecor.ROOF_ADS`); ta sama reklama nie wisi obok siebie (`_next_ad`).

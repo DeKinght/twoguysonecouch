@@ -820,7 +820,7 @@ void fragment() {
 		vec2 q = clamp(UV2, 0.004, 0.996);
 		vec2 at;
 		if (slot == 56) {
-			float i = floor(mod(seed + 0.5, 22.0));
+			float i = floor(mod(seed + 0.5, 24.0));
 			at = vec2((mod(i, 3.0) + q.x) / 3.0, (floor(i / 3.0) + 1.0 - q.y) * 440.0 / 4096.0);
 			c = texture(decor_signs, at).rgb;
 			c *= 0.80 + 0.34 * exp(-q.y * 1.6) * (0.75 + 0.25 * cos((q.x * 4.0 - 0.5) * TAU));   // cztery lampy od dołu

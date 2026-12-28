@@ -78,6 +78,21 @@ class Actor:
         if hand:
             self.aim(side + c, hand)
 
+    def reach(self, side, target, pole=(0, 0.2, -1)):
+        """Dłoń w punkt `target` (układ świata); pole = w którą stronę zgina się łokieć (układ postaci)."""
+        inv = self.root.matrix_world.to_3x3().normalized().inverted()
+        a, e, h = self.at(side + "Arm"), self.at(side + "ForeArm"), self.at(side + "Hand")
+        l1, l2 = (e - a).length, (h - e).length
+        to = Vector(target) - a
+        d = min(to.length, (l1 + l2) * 0.995)
+        n = to.normalized()
+        c = (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)
+        side_ = inv.inverted() @ Vector(pole)
+        side_ = (side_ - n * side_.dot(n)).normalized()
+        elbow = a + n * l1 * c + side_ * l1 * math.sqrt(max(0.0, 1 - c * c))
+        self.aim(side + "Arm", inv @ (elbow - a))
+        self.aim(side + "ForeArm", inv @ (a + n * d - elbow))
+
     def turn(self, name, x=0.0, y=0.0, z=0.0):
         """Obrót kości w układzie postaci [stopnie] (np. głowa)."""
         b = self.bone(name)
@@ -176,11 +191,19 @@ def car(path, paint, at=(0, 0, 0), yaw=0.0, scale=1.0):
 
 
 def ball(at, r, material, squash=1.0):
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=48, ring_count=24, location=at)
-    o = bpy.context.object
-    o.scale.z = squash
-    o.data.materials.append(material)
-    o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
+    """Kula; wszystkie z tego samego materiału to kopie jednej siatki, więc setki robią się od razu."""
+    me = bpy.data.meshes.get("kula_" + material.name)
+    if me is None:
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, segments=48, ring_count=24)
+        o = bpy.context.object
+        me = o.data
+        bpy.data.objects.remove(o)
+        me.name = "kula_" + material.name
+        me.materials.append(material)
+        me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+    o = bpy.data.objects.new("kula", me)
+    bpy.context.scene.collection.objects.link(o)
+    o.location, o.scale = at, (r, r, r * squash)
     return o
 
 
@@ -1108,6 +1131,122 @@ def s_couchers():
     shoe((-0.10, -0.32, 0.60), (0, 0, -16), 0.56)
     lamps((0, 0, 0.8), 1.15, r=2.7, rim="#f4ffd0")
     photo("couchers", 1400, 1000, (0, -6.6, 1.75), (0, 0, 0.72), 28)
+
+
+def smoke(at, r, m, seed=0, n=9, spread=(1.0, 0.7, 0.6)):
+    """Kłąb dymu z miękkich kul."""
+    rng = np.random.default_rng(seed)
+    big = []
+    for _ in range(n):
+        big.append(((at[0] + rng.uniform(-1, 1) * r * spread[0], at[1] + rng.uniform(-1, 1) * r * spread[1], at[2] + rng.uniform(-0.3, 1) * r * spread[2]), r * rng.uniform(0.35, 0.85)))
+        ball(*big[-1], m)
+    for _ in range(n * 5):                              # drobne kłębki na wierzchu
+        c, q = big[rng.integers(0, len(big))]
+        d = rng.normal(size=3)
+        d /= np.linalg.norm(d)
+        ball(tuple(c[k] + d[k] * q * 0.86 for k in range(3)), q * rng.uniform(0.22, 0.45), m)
+
+
+def s_drift():
+    """Babcia idzie bokiem w kabriolecie."""
+    stage(80, 0.55)
+    ms = car("npc_cars/kabriolet", "#e8437f", (0, 0, 0.02), -38, 1.15)
+    lo, hi = bounds(ms)
+    print("auto", [round(v, 2) for v in lo], [round(v, 2) for v in hi])
+    pane = bpy.data.materials["auto2"].node_tree.nodes["Principled BSDF"]              # szyba, przez którą widać kierowcę
+    pane.inputs["Alpha"].default_value = 0.20
+    pane.inputs["Base Color"].default_value = lin("#cfe6f0")
+    fwd = Matrix.Rotation(math.radians(-38), 3, "Z")
+    b = Actor("babcia", "Idle_3", 0.3, (0, 0, 0), -38, 0.92)
+    b.sit(0.56)
+    for q, k in (("Left", 1), ("Right", -1)):
+        b.limb(q, (k * 0.45, -0.75, -0.50), (-k * 0.30, -0.95, 0.12), (-k * 0.3, -0.9, 0.2))
+    b.root.location += fwd @ Vector((0.27, 0.12, 0.0))
+    puffy = mat("dym", "#ffffff", 1.0, spec=0.0)
+    e = puffy.node_tree.nodes["Principled BSDF"]
+    e.inputs["Emission Color"].default_value = lin("#ffd9ea")
+    e.inputs["Emission Strength"].default_value = 0.10
+    back = fwd @ Vector((0.0, 1.35, 0.0))
+    for i in range(7):
+        t = i / 6
+        smoke((back.x + 0.15 + t * 2.3, back.y + 0.25 - t * 0.7, 0.16 + 0.06 * t), 0.26 + 0.24 * t, puffy, i, 26, (1.2, 0.8, 0.9))
+    smoke((back.x - 0.75, back.y - 0.75, 0.10), 0.20, puffy, 20, 18, (1.6, 0.6, 0.6))
+    lamps((0, 0, 0.7), 1.1, warm="#ffe3d0", rim="#ff9ad0", rim_power=1.3, r=2.8)
+    photo("drift", 1500, 850, (-0.4, -7.4, 1.15), (0.42, 0, 0.62), 31, -4)
+
+
+def megaphone(who, yaw, roll=90, k=1.30, palm=(-0.45, -0.88, 0.15)):
+    """Megafon w prawej dłoni: ustnik przy ustach, pięść na uchwycie. yaw = dokąd patrzy wylot (0 = na widza)."""
+    r = Matrix.Rotation(math.radians(yaw), 3, "Z")
+    d, up = r @ Vector((0, -1, 0)), Vector((0, 0, 1))
+    top = who.crest()
+    mouth = Vector((top.x, top.y - 0.235, top.z - 0.435))
+    grip = mouth + d * (0.05 + 0.055 * k) - up * 0.125 * k                         # środek uchwytu
+    who.fist("Right", 66)
+    wrist = grip.copy()
+    for i in range(5):                                                            # dłoń ma swoją długość, więc dosuwamy ją do uchwytu
+        who.reach("Right", wrist, (-1, 0.35, -0.9))
+        who.aim("RightHand", palm)
+        if i == 0:
+            b = who.bone("RightHand")
+            b.matrix = b.matrix @ Matrix.Rotation(math.radians(roll), 4, "Y")
+        bpy.context.view_layer.update()
+        curl = [(who.at("RightHand" + f + "1") * 0.8 + who.at("RightHand") * 0.2 + who.at("RightHand" + f + "3", True)) / 2 for f in ("Index", "Middle", "Ring")]
+        fist = sum(curl, Vector()) / 3                                            # środek zwiniętych palców: tędy przechodzi uchwyt
+        wrist += grip - fist
+    piv = thing("sprzet/megafon", (0, 0, 0))[0]                                   # początek modelu = środek spodu (thing), uchwyt ma y = 0,11, z = 0,075
+    while piv.parent:
+        piv = piv.parent
+    base = grip - r @ Vector((0, 0.108, 0)) * k - up * 0.080 * k
+    piv.matrix_world = Matrix.Translation(base) @ r.to_4x4() @ Matrix.Scale(k, 4)
+    bpy.context.view_layer.update()
+
+
+def s_lodz():
+    """Jacht szefa: kanapa na morzu, wiosłuje załoga."""
+    sc = stage(80, 0.95)
+    ramp = next(n for n in sc.world.node_tree.nodes if n.type == "VALTORGB").color_ramp.elements
+    ramp[0].color, ramp[1].color = lin("#1f7fb0"), lin("#d6f1ff")
+    sea = mat("morze", "#0a86b8", 0.16, spec=0.35)
+    rng = np.random.default_rng(3)
+    ph = [(rng.uniform(0.6, 4.2), rng.uniform(0.6, 4.2), rng.uniform(0, 6), rng.uniform(0.4, 1)) for _ in range(9)]
+
+    def wave(u, v, x, y):
+        y2 = y + 12
+        return (x, y2, 0.032 * sum(a * math.sin(x * p + y2 * q * 0.8 + f) for p, q, f, a in ph) / (1 + abs(y2) * 0.05))
+    grid("morze", 46, 34, 260, 190, wave, sea)
+    gold = mat("zloto", "#f4b431", 0.24, 1.0)
+    for o in thing("meble/sofa_chesterfield", (0, 0.05, -0.20), (0, 2, 0), size=2.5):
+        o.data.materials.clear()
+        o.data.materials.append(gold)
+        q = o.modifiers.new("s", "SUBSURF")
+        q.levels = q.render_levels = 1
+    boss_ = Actor("wazniak", "Idle_3", 0.3, (0, -0.16, 0), 0)
+    boss_.sit(0.40, 0.26)
+    boss_.limb("Left", (0.42, -0.45, -0.80), (-0.10, -0.98, -0.18), (0, -1, -0.3))
+    megaphone(boss_, -44)
+    wood, blade = mat("wioslo", "#b9773c", 0.6), mat("pioro", "#d8402c", 0.45, coat=0.4)
+    for k in (-1, 1):
+        w = Actor("worker", "Walking", 0.30, (k * 1.13, -0.20, 0.0), -k * 10, 0.82)
+        w.sit(0.70, 0.10, 0, (-0.30, -0.95))
+        d = Vector((k * 0.66, -0.42, -0.62)).normalized()
+        mid = Vector((k * 1.17, -0.62, w.at("Spine2").z - 0.10))
+        for q in ("Left", "Right"):
+            low = (q == "Left") == (k > 0)                                  # dłoń bliżej wody
+            w.fist(q, 58)
+            w.reach(q, mid + d * (0.20 if low else -0.14) + Vector((0, 0.07, 0.02)), (0.6 if q == "Left" else -0.6, 0.3, -1))
+        rod(mid - d * 0.34, mid + d * 1.20, 0.030, wood)
+        p_ = puff("pioro", (0.20, 0.045, 0.50), (0, 0, 0), blade, 0.4)
+        p_.matrix_world = Matrix.Translation(mid + d * 1.32) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4()
+    foam = mat("piana", "#ffffff", 0.9)
+    for _ in range(420):
+        a, k = rng.uniform(0, math.tau), 1 + abs(rng.normal(0, 0.09))
+        ball((1.33 * k * math.copysign(abs(math.cos(a)) ** 0.5, math.cos(a)), 0.05 + 0.56 * k * math.copysign(abs(math.sin(a)) ** 0.5, math.sin(a)), 0.01 + rng.uniform(0, 0.03)), rng.uniform(0.014, 0.045), foam, 0.6)
+    mid = Vector((0, 0, 0.9))
+    light(mid + Vector((-4, -6, 7)), 3.0, 1500, "#fff0d2", to=mid)
+    light(mid + Vector((4, -5, 2)), 3.0, 260, "#ffe0c0", to=mid)
+    light(mid + Vector((2, 5, 4)), 2.0, 520, "#d8f2ff", to=mid)
+    photo("lodz", 2048, 880, (-1.30, -8.0, 1.35), (-1.15, 0, 0.93), 43)
 
 
 SCENES = {k[2:]: v for k, v in list(globals().items()) if k.startswith("s_")}

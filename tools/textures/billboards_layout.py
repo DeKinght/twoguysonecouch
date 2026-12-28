@@ -911,7 +911,61 @@ def a_couchers():
     return im
 
 
-ORDER = ["couch", "sofaking", "dom", "moist", "grzech", "klitka", "nikt", "wolne", "pivot", "twarze", "wypadek", "boom", "moneta", "randka", "earl", "kasyno", "pigula", "bank", "noga", "cola", "czytasz", "couchers"]
+def a_drift():
+    im = fade("#2b1055", "#ff6a88", 90, mid=0.62)
+    im = glow(im, (1330, 430), 760, "#ffb347", 0.75)
+    sun = Image.new("L", (W, H), 0)
+    q = ImageDraw.Draw(sun)
+    q.ellipse((1330 - 330, 400 - 330, 1330 + 330, 400 + 330), fill=255)
+    for i in range(8):                                                                           # paski na słońcu
+        y = 420 + i * 40
+        q.rectangle((0, y, W, y + 6 + i * 3), fill=0)
+    disc = Image.new("RGBA", (W, H))
+    disc.paste(fade("#fff27a", "#ff3d86", 90, W, 660), (0, 70))
+    im.paste(disc, (0, 0), sun)
+    r = np.random.default_rng(8)
+    pts, x = [(0, 640)], 0
+    while x < W:                                                                                 # góry na horyzoncie
+        x += r.uniform(90, 200)
+        pts.append((x, r.uniform(500, 610) if len(pts) % 2 else r.uniform(590, 640)))
+    slant(im, pts + [(W, 640), (W, 700), (0, 700)], "#3a1458")
+    slant(im, [(0, 660), (W, 660), (W, H), (0, H)], "#1c1430")
+    for i in range(-14, 15):                                                                     # siatka drogi
+        slant(im, [(1100 + i * 60 - 1, 660), (1100 + i * 60 + 1, 660), (1100 + i * 330 + 5, H), (1100 + i * 330 - 5, H)], "#ff5fa8", 90)
+    for i in range(5):
+        y = 672 + i * i * 13
+        slant(im, [(0, y), (W, y), (W, y + 2 + i), (0, y + 2 + i)], "#ff5fa8", 90)
+    ground(im, 1420, 812, 900, 60, 0.7)
+    put(im, cast(cut("drift", height=760), 12, 14, 16, 0.4), (1530, 846), anchor="mb")
+    im.alpha_composite(shade(0, 0.62, 0, 900, "#1c0b3a"))
+    put(im, lean(words("SHE BRAKES\nFOR NOBODY.", "gruby", 210, "#ffffff", "#2b0f4a", 12, align="left", lead=0.98), 0.14), (52, 250), (860, 340), anchor="lm")
+    put(im, words("Grandma Drift Club", "pismo", 150, "#ffe45e", "#2b0f4a", 8), (66, 492), (700, 130), anchor="lm")
+    bar(im, (66, 590, 690, 726), "#ffe45e", 14)
+    put(im, words("AVERAGE AGE: 82.\nAVERAGE SPEED: ALSO 82.", "wysoki", 80, "#2b0f4a", align="left", spacing=2, lead=0.98), (92, 658), (572, 112), anchor="lm")
+    small(im, "Sundays, right after church. Bring a casserole.", (68, 796), "#ffffff", 44, "lm")
+    return im
+
+
+def a_lodz():
+    im = glow(fade("#58b9f2", "#eaf8ff", 90, mid=0.40), (1720, 90), 560, "#fffbe0", 0.85)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    c = np.clip((cloud(W, H, 4, 14, 5) - 0.53) * 5, 0, 1) * np.clip((380 - yy) / 260, 0, 1) * np.clip((xx - 850) / 300, 0, 1)
+    im.alpha_composite(tint(Image.fromarray((c * 240).astype("u1")), "#ffffff"))
+    s = Image.open(os.path.join(CUT, "lodz.webp")).convert("RGBA")
+    im.alpha_composite(s.resize((W, H), Image.LANCZOS))
+    slant(im, [(0, 0), (900, 0), (740, H), (0, H)], "#0f2747")
+    slant(im, [(900, 0), (922, 0), (762, H), (740, H)], "#f4b431")
+    put(im, words("YOUR DREAM JOB.", "wysoki", 250, "#ffffff", spacing=3), (64, 150), (740, 170), anchor="lm")
+    put(im, words("HIS DREAM BOAT.", "wysoki", 250, "#f7c948", spacing=3), (64, 330), (720, 170), anchor="lm")
+    bar(im, (66, 452, 300, 460), "#f7c948")
+    put(im, words("GRINDSET ACADEMY", "plakat", 100, "#ffffff"), (64, 536), (680, 80), anchor="lm")
+    put(im, words("Sleep is for shareholders.", "pismo", 96, "#f7c948"), (66, 640), (620, 84), anchor="lm")
+    small(im, "$999 per seminar.", (68, 744), "#ffffff", 46, "lm")
+    small(im, "Paddles sold separately.", (68, 808), "#ffffff", 42, "lm")
+    return im
+
+
+ORDER = ["couch", "sofaking", "dom", "moist", "grzech", "klitka", "nikt", "wolne", "pivot", "twarze", "wypadek", "boom", "moneta", "randka", "earl", "kasyno", "pigula", "bank", "noga", "cola", "czytasz", "couchers", "drift", "lodz"]
 
 
 def make(name):

@@ -16,7 +16,7 @@ const TREE_LINE: float = 4.3               ## drzewko z kratą (krata mieści si
 const CURB: float = 4.2             ## [m] od osi ulicy: środek pasa na małą architekturę
 const CORNER: float = 3.98          ## [m] od osi obu ulic: słupek z nazwami na rogu
 const CLEAR_CELL: float = 6.0
-const ADS: int = 22                 ## ile reklam jest w atlasie (tools/textures/billboards_layout.py, ORDER)
+const ADS: int = 24                 ## ile reklam jest w atlasie (tools/textures/billboards_layout.py, ORDER)
 ## Płaskie dachy, na których mieści się billboard: [środek x, wysokość dachu, przód tablicy] w układzie budynku (front = -Z).
 const ROOF_ADS: Dictionary = {"pawilony": Vector3(-3.67, 4.0, -2.2), "pawilony_pietrowe": Vector3(-3.67, 7.2, -2.45), "supermarket": Vector3(0.0, 5.4, -6.0),
 		"warsztat": Vector3(0.14, 4.2, -2.74), "biuro_zakladowe_male": Vector3(-0.13, 6.5, -2.5)}
