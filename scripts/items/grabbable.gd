@@ -283,6 +283,10 @@ func _physics_process(delta: float) -> void:
 		_cargo_check -= delta
 		return
 	if multiplayer.is_server():
+		if _in_cargo and is_instance_valid(_cargo_van):
+			_stay_in_box()
+		else:
+			_boxed = false
 		_cargo_check -= delta
 		if _cargo_check <= 0.0:
 			_cargo_check = 0.25
@@ -418,6 +422,31 @@ func _stay_this_side() -> void:
 	if into < 0.0:
 		linear_velocity -= n * into * 1.2
 	angular_velocity *= 0.5
+
+
+const BOX_STEP: float = 4.0            ## dociśnięta w środku potrafi wystrzelić o ponad metr w jednej klatce
+var _boxed: bool = false               ## środek rzeczy był przed chwilą w zamkniętej pace
+
+
+## Na wybojach wąska rzecz (stojąca lampa) potrafiła przeskoczyć przez ścianę paki i zostać na drodze. Środek rzeczy, który przy
+## zamkniętej klapie znalazł się za ścianą, wraca do środka i jedzie dalej z autem.
+func _stay_in_box() -> void:
+	if not _cargo_van.is_company_van() or _cargo_van.net_door_open or holder_count > 0 or freeze:
+		_boxed = false
+		return
+	var p: Vector3 = _cargo_van.global_transform.affine_inverse() * global_position
+	var back: Vector3 = _cargo_van.out_of_box(p)
+	if back == Vector3.ZERO:
+		_boxed = true
+	elif _boxed and back.length() < BOX_STEP:
+		var inside: Vector3 = p + back + back.normalized() * minf(0.15, minf(size.x, minf(size.y, size.z)))
+		global_position = _cargo_van.global_transform * inside
+		var dv: Vector3 = _cargo_van.linear_velocity - linear_velocity
+		linear_velocity += dv
+		angular_velocity *= 0.3
+		shoved(dv)
+	else:
+		_boxed = false
 
 
 ## Bus o podanym kluczu (_ride_key) albo null.

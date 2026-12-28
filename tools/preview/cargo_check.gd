@@ -31,6 +31,10 @@ func _ready() -> void:
 		print("WYNIK: ", "OK" if bad == 0 else "%d ŹLE" % bad)
 		get_tree().quit(bad)
 		return
+	if part.begins_with("seria"):          # wiele ułożeń: ile rzeczy ucieka z paki i ile traci na wartości ("seria3 200" = ładunek 3, ziarna od 200)
+		await _series(int(part.substr(5)) - 1)
+		get_tree().quit()
+		return
 	for i in LOADS.size():
 		await _load(LOADS[i], i + 1)
 		for leg: Array in [[8, 1, 0], [3, 1, 0.6], [3, 1, -0.6], [2.5, -1, 0], [6, 1, 0], [3, 1, 1, true], [3, -1, 0], [4, -1, 0.5]]:
@@ -56,6 +60,23 @@ func _ready() -> void:
 		await _doors()
 	print("WYNIK: ", "OK" if bad == 0 else "%d ŹLE" % bad)
 	get_tree().quit(bad)
+
+
+func _series(load_no: int) -> void:
+	var lost: Array = []
+	var low: float = 1.0
+	for k in 12:
+		out = -INF
+		await _load(LOADS[load_no], (int(OS.get_cmdline_user_args()[1]) if OS.get_cmdline_user_args().size() > 1 else 100) + k)
+		for leg: Array in [[7, 1, 0], [3, 1, 0.6], [2.5, -1, 0], [3, 1, -0.6], [3, -1, 0]]:
+			await _drive(leg[0], leg[1], leg[2])
+		for g: Variant in items:
+			if not is_instance_valid(g) or not van.is_in_cargo((g as Grabbable).global_position):
+				lost.append("%s (ułożenie %d, %.1v)" % [(g as Grabbable).item_name, k, van.global_transform.affine_inverse() * (g as Grabbable).global_position] if is_instance_valid(g) else "zniszczona")
+			if is_instance_valid(g):
+				low = minf(low, (g as Grabbable).value / (g as Grabbable)._max_value)
+		_clear()
+	print("SERIA ładunek %d, 12 ułożeń: uciekło %d %s, najgorsza wartość %d%%" % [load_no + 1, lost.size(), lost, roundi(low * 100)])
 
 
 ## Klapa: lekko wystającą rzecz wpycha do środka, a duża leżąca na klapie działa jak katapulta i potrafi wywrócić busa. Tak ma być
@@ -229,8 +250,14 @@ func _drive(seconds: float, throttle: float, steer: float, handbrake: bool = fal
 		van._server_set_input(1, throttle, steer, handbrake)
 		await get_tree().physics_frame
 		top = maxf(top, van.speed_kmh())
+		var most: float = -9.0
 		for g: Variant in items:
 			if is_instance_valid(g):
 				var p: Vector3 = van.global_transform.affine_inverse() * (g as Grabbable).global_position
-				out = maxf(out, maxf(absf(p.x) - Van.CARGO_HALF_W_U * Van.S, maxf(p.z - Van.CARGO_FRONT_U * Van.S, Van.HINGE_U.z * Van.S - p.z)))
-				out = maxf(out, maxf(Van.CARGO_FLOOR_U * Van.S - p.y, p.y - Van.CARGO_CEIL_U * Van.S))
+				most = maxf(most, maxf(absf(p.x) - Van.CARGO_HALF_W_U * Van.S, maxf(p.z - Van.CARGO_FRONT_U * Van.S, Van.HINGE_U.z * Van.S - p.z)))
+				most = maxf(most, maxf(Van.CARGO_FLOOR_U * Van.S - p.y, p.y - Van.CARGO_CEIL_U * Van.S))
+		_late = [_late[1], _late[2], most]          # klatka w ścianie, zanim rzecz wróci do środka, to jeszcze nie wypadnięcie
+		out = maxf(out, _late.min())
+
+
+var _late: Array = [-9.0, -9.0, -9.0]

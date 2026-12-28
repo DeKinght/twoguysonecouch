@@ -608,6 +608,13 @@ func is_in_cargo(world_point: Vector3) -> bool:
 			and p.z < CARGO_FRONT_U * S and p.y > CARGO_FLOOR_U * S - 0.5
 
 
+## Ile trzeba przesunąć punkt (układ auta), żeby był w środku paki. Zero = jest w środku.
+func out_of_box(p: Vector3) -> Vector3:
+	var low := Vector3(-CARGO_HALF_W_U, CARGO_FLOOR_U, HINGE_U.z) * S
+	var high := Vector3(CARGO_HALF_W_U, CARGO_CEIL_U, CARGO_FRONT_U) * S
+	return p.clamp(low, high) - p
+
+
 # --- RPC (wykonują się na hoście) -------------------------------------------------------
 
 @rpc("any_peer", "call_remote", "reliable")

@@ -7,7 +7,8 @@ po krawędzi, więc 28 wierzchołków na bryłę kosztuje kilkanaście razy tyle
     godot --headless --path . res://tools/preview/shapes_lean.tscn -- wczytaj <katalog>/lekkie.json
 
 Bryła prawie prostopadłościenna (noga, blat, półka) staje się prostopadłościanem, który wystaje najwyżej BOX metrów; reszta traci
-wierzchołki, dopóki powierzchnia nie cofnie się o więcej niż TOL, a dół i góra zostają na swojej wysokości (rzecz stoi tak samo).
+wierzchołki, dopóki powierzchnia nie cofnie się o więcej niż TOL, a dół i góra zostają na swojej wysokości.
+Punkty, na których mebel stoi, zostają nietknięte.
 """
 import json
 import sys
@@ -15,7 +16,7 @@ import sys
 import numpy as np
 from scipy.spatial import ConvexHull
 
-BOX, TOL, FLAT = .008, .008, .0015
+BOX, TOL, FLAT, FEET = .008, .008, .0015, .012
 
 
 def out_of(points, hull):
@@ -24,17 +25,20 @@ def out_of(points, hull):
     return np.maximum((points @ eq[:, :3].T + eq[:, 3]).max(1), 0)
 
 
-def lean(h):
+def lean(h, floor):
+    """`floor` = spód całego mebla: punkty, na których stoi, zostają co do jednego (bez nich drabinka się przewracała)."""
     lo, hi = h.min(0), h.max(0)
     box = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
     try:
-        if out_of(box, h).max() <= BOX:
+        if lo[1] > floor + FEET and out_of(box, h).max() <= BOX:
             return box
         h = h[ConvexHull(h).vertices]
         full, tol = h, min(TOL, .06 * (hi - lo).min() + .002)
         while len(h) > 6:
             best = None
             for i in range(len(h)):
+                if h[i, 1] < floor + FEET:
+                    continue
                 rest = np.delete(h, i, 0)
                 try:
                     bad = out_of(full, rest).max()
@@ -55,7 +59,9 @@ def lean(h):
 def one(job):
     name, size, hulls = job
     s = np.array(size)
-    return name, [np.round(lean(np.array(h, float) * s) / s, 5).tolist() for h in hulls]
+    hulls = [np.array(h, float) * s for h in hulls]
+    floor = min(h[:, 1].min() for h in hulls)
+    return name, [np.round(lean(h, floor) / s, 5).tolist() for h in hulls]
 
 
 if __name__ == "__main__":
