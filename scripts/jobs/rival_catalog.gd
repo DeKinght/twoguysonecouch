@@ -9,7 +9,7 @@ extends RefCounted
 ##   color (kafelek w rankingu)
 
 const RIVALS: Array[Dictionary] = [
-	{"id": "meblotrans", "name": "MebloTrans", "slogan": "Professional since 1997. Allegedly.",
+	{"id": "meblotrans", "name": "FurniTrans", "slogan": "Professional since 1997. Allegedly.",
 			"rep": 4.2, "jobs": 412, "weight": 1.0, "color": Color(0.2, 0.45, 0.85)},
 	{"id": "szybki_karton", "name": "Speedy Box", "slogan": "Fast, cheap, it'll probably be fine.",
 			"rep": 3.5, "jobs": 268, "weight": 1.3, "color": Color(0.95, 0.55, 0.15)},

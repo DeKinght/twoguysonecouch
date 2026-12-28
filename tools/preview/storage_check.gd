@@ -228,14 +228,14 @@ func _settle() -> void:
 	var tracker := LootTracker.new()
 	tracker.setup([teeth, teddy, phone] as Array[Grabbable])
 	session.add_child(tracker)
-	tracker.pocketed.append({"kind": "phone", "name": "Smartfon", "value": 500, "node": "Tel", "peer": 1})
+	tracker.pocketed.append({"kind": "phone", "name": "Smartphone", "value": 500, "node": "Tel", "peer": 1})
 	await wait(10)
 	var got: Dictionary = tracker.server_settle({}, func(_p: Vector3) -> bool: return false)
 	print("rozliczenie: ", got)
 	if int(got["reward"]) != 180 or (got["returned"] as Array).size() != 2 or (got["hideout"] as Array).size() != 1:
 		fail("złe rozliczenie drobiazgów")
 	var pay: Dictionary = JobCatalog.compute_result({"items": []}, {"theft": got}, 0, 10.0)
-	if not (pay["lines"] as Array).any(func(l: Array) -> bool: return String(l[0]).begins_with("Oddane drobiazgi") and int(l[1]) == 180):
+	if not (pay["lines"] as Array).any(func(l: Array) -> bool: return String(l[0]).begins_with("Small things returned") and int(l[1]) == 180):
 		fail("premii nie ma na rachunku: %s" % [pay["lines"]])
 	session.queue_free()
 	house.queue_free()

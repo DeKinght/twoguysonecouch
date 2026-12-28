@@ -153,7 +153,7 @@ func landed(at: Vector3, stood: bool) -> void:
 		sound("brawa", p, -8.0)
 	report("hustawka", cm)
 	var n: int = clampi(cm / 170, 0, LINES.size() - 1)
-	say("%s m%s  %s" % [number(cm / 100.0, 2), " (telemark!)" if stood else "", LINES[n]], "CartoonGreen" if stood else "CartoonYellow")
+	say("%s m%s  %s" % [number(cm / 100.0, 2), " (stuck the landing!)" if stood else "", LINES[n]], "CartoonGreen" if stood else "CartoonYellow")
 
 
 func pack(seat: int) -> Array:

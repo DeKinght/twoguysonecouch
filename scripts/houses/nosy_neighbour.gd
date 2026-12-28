@@ -59,7 +59,7 @@ func _ready() -> void:
 	_shoe = _part(slipper, self)
 	_shoe.visible = false
 	_guest = HouseGuest.new()
-	_guest.name = "Tenant"
+	_guest.name = "Lokator"
 	_guest.kinds = kinds
 	_guest.clips = PackedStringArray([["Idle_3", "Talk_with_Hands_Open"], ["Stand_Talking_Angry", "Angry_Stomp"], ["Talk_Passionately", "Listening_Gesture"]][mood])
 	_guest.key = key

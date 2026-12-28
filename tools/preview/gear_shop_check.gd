@@ -63,7 +63,7 @@ func _ready() -> void:
 	_stock(["folia", "rampa", "hak", "klej"], 2)
 	Company.money = 1000
 	await _at("folia")
-	_check("pod celownikiem: %s" % _seen(), _seen().begins_with("Kup: Folia"))
+	_check("pod celownikiem: %s" % _seen(), _seen().begins_with("Buy: "))
 	await _shot("folia")
 	me.interactor.looked_at.interact()
 	await _sec(0.2)

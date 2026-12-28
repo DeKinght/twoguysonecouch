@@ -142,7 +142,7 @@ func _show_creative(row: HBoxContainer) -> void:
 	if not info.is_empty():
 		head.add_child(_label(_when(info["time"]), 19, 600, FADED))
 		col.add_child(_label("Day %d   %d %s" % [info["day"], info["jobs"], _jobs_word(info["jobs"])], 22, 700, INK))
-	col.add_child(_label("Flying, furniture from a list, and bottomless pockets.", 20, 600, FADED))
+	col.add_child(_label("Flying, any furniture, bottomless pockets.", 20, 600, FADED))
 	if not info.is_empty():
 		_add_bin(row)
 
@@ -170,7 +170,7 @@ func _ask(row: HBoxContainer) -> void:
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(text)
-	for b: Array in [["SKASUJ", "DangerButton", _delete], ["ZOSTAW", "", _set_asking.bind(false)]]:
+	for b: Array in [["DELETE", "DangerButton", _delete], ["KEEP", "", _set_asking.bind(false)]]:
 		var button := Button.new()
 		button.text = b[0]
 		button.theme_type_variation = b[1]
@@ -190,7 +190,7 @@ func _choose(row: HBoxContainer) -> void:
 	var hint := _label("In career mode the game opens up with your company's rank.", 18, 600, FADED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(hint)
-	for b: Array in [["KARIERA", "PrimaryButton", true], ["WSZYSTKO\nOTWARTE", "SmallButton", false]]:
+	for b: Array in [["CAREER", "PrimaryButton", true], ["EVERYTHING\nOPEN", "SmallButton", false]]:
 		var button := Button.new()
 		button.text = b[0]
 		button.theme_type_variation = b[1]
@@ -223,7 +223,7 @@ static func _jobs_word(n: int) -> String:
 	return "job" if n == 1 else "jobs"
 
 
-## Kiedy ostatnio grano: "dziś 14:20", "wczoraj" albo data.
+## Kiedy ostatnio grano: "dziś 14:20", "yesterday" albo data.
 static func _when(unix: int) -> String:
 	var shift: int = int(Time.get_time_zone_from_system()["bias"]) * 60
 	var then: int = unix + shift
@@ -231,7 +231,7 @@ static func _when(unix: int) -> String:
 	var t: Dictionary = Time.get_datetime_dict_from_unix_time(then)
 	if days <= 0:
 		return "today %02d:%02d" % [t["hour"], t["minute"]]
-	return "wczoraj" if days == 1 else "%02d.%02d.%d" % [t["day"], t["month"], t["year"]]
+	return "yesterday" if days == 1 else "%d/%d/%d" % [t["month"], t["day"], t["year"]]
 
 
 func _label(text: String, font_size: int, weight: int, color: Color) -> Label:

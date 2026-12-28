@@ -58,7 +58,7 @@ func title() -> String:
 
 
 func hint() -> String:
-	return "[%s] in the green   [move] cancel" % Settings.event_text("interact") if need > 0 else "trzymaj [%s]" % Settings.event_text("interact")
+	return "[%s] in the green   [move] cancel" % Settings.event_text("interact") if need > 0 else "hold [%s]" % Settings.event_text("interact")
 
 
 func _physics_process(delta: float) -> void:

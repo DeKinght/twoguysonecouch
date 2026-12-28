@@ -85,7 +85,7 @@ func _play(g: CasinoGame, id: String, moments: PackedStringArray) -> void:
 	await _wait(0.4)
 	await _shot(id + "_0")
 	for q: Dictionary in g.buttons():
-		if q.get("key", "") == "Spacja" and not q.get("off", false):
+		if q.get("key", "") == "Space" and not q.get("off", false):
 			g.click(q["id"])
 			break
 	var t: float = 0.0

@@ -179,7 +179,7 @@ func _game_page() -> Control:
 	var cars: Array[String] = []
 	for i in Settings.TRAFFIC_OPTIONS.size():
 		var n: int = Settings.TRAFFIC_OPTIONS[i]
-		cars.append(Settings.TRAFFIC_NAMES[i] + ("" if n == 0 else " (%d aut)" % n))
+		cars.append(Settings.TRAFFIC_NAMES[i] + ("" if n == 0 else " (%d cars)" % n))
 	_traffic = _picker_row(page, "Traffic", "Cars and pedestrians in the city. The host's setting counts.", cars, func(i: int) -> void: Settings.set_traffic_level(i))
 	_notes = _picker_row(page, "Job notebook", "How the list of things to move looks.", Settings.NOTEBOOK_NAMES, func(i: int) -> void: Settings.set_notebook_skin(i))
 	return page
@@ -384,7 +384,7 @@ func _refresh() -> void:
 
 
 func _percent(label: Label, v: float) -> void:
-	label.text = "cisza" if v <= 0.001 else "%d%%" % roundi(v * 100.0)
+	label.text = "muted" if v <= 0.001 else "%d%%" % roundi(v * 100.0)
 
 
 ## Suwak rysowany jak TapeBar: kanapa wyciąga miarkę z rowka.

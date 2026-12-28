@@ -322,7 +322,7 @@ func notice() -> String:
 	var lost: Array[Grabbable] = swapped_items()
 	if not lost.is_empty():
 		return "Wrong address: " + ", ".join(lost.slice(0, 2).map(func(it: Grabbable) -> String: return it.item_name)) \
-				+ (" i %d inne" % (lost.size() - 2) if lost.size() > 2 else "")
+				+ (" and %d more" % (lost.size() - 2) if lost.size() > 2 else "")
 	return _runaways()
 
 

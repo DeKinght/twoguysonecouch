@@ -86,7 +86,7 @@ func _run() -> void:
 	hud._compass.queue_redraw()
 	hud.show_alert("Konkurencja podjechała pod dom!", "CartoonRed")
 	hud.show_alert("Klapa puściła! Zabierajcie graty!", "CartoonGreen")
-	hud._on_damage(1, "Wazon", 120)
+	hud._on_damage(1, "Vase", 120)
 	await _wait(25)
 	await _shot("zlecenie")
 	hud._compass.set_process(true)

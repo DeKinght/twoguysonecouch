@@ -229,17 +229,17 @@ size = Vector3(3.44, 2.66, 2.94)
 
 [node name="Zlomowisko" type="Node3D" unique_id=845796070]
 script = ExtResource("1")
-display_name = "złomowisko"
+display_name = "scrapyard"
 weight = 1.3
 can_be_pickup = false
 roof_height = 6.4
 items_asleep = true
-mission_title = "Wszystko Na Złom"
+mission_title = "Scrap It All"
 mission_pay = 1.0
 mission_time = 0.8
 district = 2
 scrapyard = true
-mission_text = "Klient ma dość tych gratów i chce je zobaczyć w kostce. Na złomowisku wrzućcie wszystko na taśmę albo postawcie w żółtym kole i niech nosi magnes. Szef lubi combo: im szybciej jedna po drugiej, tym lepiej. Szkody się nie liczą. Tak, dobrze przeczytaliście."
+mission_text = "The client's sick of this junk and wants to see it in cube form. At the scrapyard throw it all on the belt, or put it in the yellow circle and let the magnet do the carrying. The boss likes a combo, so the faster you throw them in, the better. Damage doesn't count. Yes, you read that right."
 
 [node name="Shell" type="Node3D" parent="." unique_id=1038549281]
 
@@ -727,8 +727,8 @@ transform = Transform3D(-0.9272, 0, 0.3746, 0, 1, 0, -0.3746, 0, -0.9272, -4.45,
 script = ExtResource("head")
 head = ExtResource("robot")
 jaw = ExtResource("robot_sz")
-text = "Przywitaj się ze Złomkiem"
-say = PackedStringArray("„BIP. Szukam pracy. Umiem machać.”", "„Mam serce z pralki. Wiruje na wasz widok.”", "„Kanapa? Nie dźwigam. Mam amortyzatory po dziadku.”", "„Zgniatarka to moja mama. Trudne relacje.”", "„Zero jedynek, same zera. Na koncie.”")
+text = "Say hello to Scrappy"
+say = PackedStringArray("\"BEEP. Looking for work. I can wave.\"", "\"My heart's from a washing machine. It spins when I see you.\"", "\"A couch? I can't lift. These are my grandfather's shocks.\"", "\"The crusher's my mom. It's complicated.\"", "\"No ones, just zeros. In my bank account.\"")
 jaw_at = Vector3(0, 0.055, 0.155)
 sound = "ui/komp_bip"
 pitch = 0.8
@@ -741,8 +741,8 @@ transform = Transform3D(0.9135, 0, 0.4067, 0, 1, 0, -0.4067, 0, 0.9135, -4.37933
 script = ExtResource("head")
 head = ExtResource("burek")
 jaw = ExtResource("burek_sz")
-text = "Pogłaszcz Bardzo Złego Psa"
-say = PackedStringArray("Bardzo Zły Pies pomachał ogonem. Nie mówcie szefowi.", "Szczeknął. Po cichu, żeby nikogo nie urazić.", "Pilnuje złomu od 2014. Ukradziono: złom.", "Lubi was bardziej niż klienta.", "Podał łapę. W łapie była śrubka.")
+text = "Pet the Very Bad Dog"
+say = PackedStringArray("The Very Bad Dog wagged his tail. Don't tell the boss.", "He barked. Quietly, so as not to offend anybody.", "He's been guarding the scrap since 2014. Stolen so far, the scrap.", "He likes you more than the client.", "He gave you his paw. There was a screw in it.")
 jaw_at = Vector3(0, 0.075, 0.10)
 sound = "ambient/dog_a"
 pitch = 0.85

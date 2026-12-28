@@ -8,7 +8,7 @@ const RANK_W: float = 440.0
 const DEED_W: float = 470.0
 const GOLD := Color("f0ac1c")
 ## Trzy pieczątki budynku: [id w kronice, za co].
-const STAMPS: Array = [["stars", "opinia 5★"], ["dares", "all of the boss's wagers"], ["clean", "everything delivered, damage up to 5%"]]
+const STAMPS: Array = [["stars", "5★ review"], ["dares", "all of the boss's wagers"], ["clean", "everything delivered, damage up to 5%"]]
 
 var _sum: Label
 var _ranks: VBoxContainer
@@ -155,7 +155,7 @@ func _rank_row(r: int) -> Control:
 	var name_l := JobsApp._text(ProgressCatalog.rank_name(r), 19, JobsApp.GREY if ahead else JobsApp.INK, true)
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(name_l)
-	head.add_child(JobsApp._text("rank %d" % ProgressCatalog.need(r) if ahead else ("teraz" if now else ""), 16, JobsApp.GREY if ahead else JobsApp.ORANGE, now))
+	head.add_child(JobsApp._text("rank %d" % ProgressCatalog.need(r) if ahead else ("now" if now else ""), 16, JobsApp.GREY if ahead else JobsApp.ORANGE, now))
 	var news: Array[String] = RankScreen.news(r - 1, r)
 	var short: PackedStringArray = []
 	for key: String in news.slice(0, 3):
@@ -226,7 +226,7 @@ func _deed_row(d: Dictionary, done: bool) -> Control:
 	var name_l := JobsApp._text(DeedCatalog.livery_name(d), 18, JobsApp.INK if done else JobsApp.GREY, true)
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(name_l)
-	head.add_child(JobsApp._text("wasza" if done else DeedCatalog.progress(d, Company.deed_count(d["id"])), 16, JobsApp.GREEN if done else JobsApp.ORANGE, true))
+	head.add_child(JobsApp._text("yours" if done else DeedCatalog.progress(d, Company.deed_count(d["id"])), 16, JobsApp.GREEN if done else JobsApp.ORANGE, true))
 	col.add_child(JobsApp._wrap(JobsApp._text(d["text"], 16, JobsApp.GREY)))
 	return row
 

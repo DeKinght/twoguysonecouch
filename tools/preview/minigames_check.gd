@@ -197,7 +197,7 @@ func _basket() -> void:
 	var cone: Grabbable
 	for node: Node in garage.find_children("Rzecz*", "", false, false):
 		ball = node if (node as Grabbable).roller else ball
-		cone = node if (node as Grabbable).item_name == "Pachołek" else cone
+		cone = node if (node as Grabbable).item_name == "Traffic Cone" else cone
 	_check("piłka ma %.2f m" % ball.size.x, ball.size.x > 0.28 and ball.size.x < GarageRoom.HOOP_R * 1.2)
 	var hoop: Vector3 = garage.to_global(GarageRoom.HOOP)
 	for d: Array in [[ball, Vector3(0.05, 0.8, 0), "piłka przez środek", 2], [ball, Vector3(0.05, 0.8, -0.32), "piłka w obręcz", 0], [cone, Vector3(0, 0.8, 0), "pachołek", 0], [ball, Vector3(0, -0.8, -0.1), "piłka od dołu", 0]]:
@@ -229,7 +229,7 @@ class Trap extends StaticBody3D:
 	var used: int = 0
 
 	func interact_text() -> String:
-		return "Idź spać"
+		return "Go to sleep"
 
 	func interact() -> void:
 		used += 1

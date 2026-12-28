@@ -67,7 +67,7 @@ func _ready() -> void:
 	await _wait(3.0)
 	phone._next = 0.0
 	await _wait(0.5)
-	_ok(phone.ringing > 0.0 and phone.interact_text().begins_with("ODBIERZ"), "dzwoni")
+	_ok(phone.ringing > 0.0 and phone.interact_text().begins_with("PICK UP"), "dzwoni")
 	phone.interact()
 	_ok(is_equal_approx(s.time_left, 325.0) and phone.answered == 1, "odebrany: %.0f s" % s.time_left)
 	await _wait(3.2)

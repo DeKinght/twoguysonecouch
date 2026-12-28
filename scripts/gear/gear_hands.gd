@@ -907,12 +907,12 @@ func prompt() -> Array:
 	var id: String = active_id()
 	var info: Dictionary = GearCatalog.info(id)
 	if id == "hak" and world().is_hooked(_peer()):
-		return [Settings.event_text("grab"), "Hold: pull it in", "[%s] popuszczaj   [%s] odczep" % [Settings.event_text("rotate"), Settings.event_text("throw")]]
+		return [Settings.event_text("grab"), "Hold: pull it in", "[%s] let out   [%s] unhook" % [Settings.event_text("rotate"), Settings.event_text("throw")]]
 	var why: String = blocker()
 	var use: String = GearCatalog.use_text(id)
 	if id == "magnetofon":
-		use = "%s  %s" % ["stop" if bool(slots[active].get("play", false)) else "graj", GearCatalog.TAPES[int(slots[active].get("tape", 0))]]
-	var extra: String = why if why != "" else ("trzymaj: " if float(info.get("hold", 0.0)) > 0.0 else "") + use
+		use = "%s  %s" % ["stop" if bool(slots[active].get("play", false)) else "play", GearCatalog.TAPES[int(slots[active].get("tape", 0))]]
+	var extra: String = why if why != "" else ("hold: " if float(info.get("hold", 0.0)) > 0.0 else "") + use
 	if info.has("alt"):
 		extra += "   [%s] %s" % [Settings.event_text("rotate"), info["alt"]]
 	extra += "   [%s] throw   [%s] drop" % [Settings.event_text("throw"), Settings.event_text("drop_gear")]

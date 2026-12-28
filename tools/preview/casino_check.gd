@@ -90,7 +90,7 @@ func _odds() -> void:
 		_check("Ruletka %s: zwrot %.2f%%" % [b, sum / 0.37], absf(sum / 0.37 - 97.3) < 0.03)
 	for i in C.RACE.size():
 		_odd("Gonitwa: %s" % C.RACE[i][0], 96.0, func() -> float: return float(C.RACE[i][2]) if C.race_winner(rng) == i else 0.0)
-	_odd("Zsyp", g["zsyp"]["back"], func() -> float: return C.CHUTE[C.chute_bin(C.chute_path(rng))])
+	_odd("The Chute", g["zsyp"]["back"], func() -> float: return C.CHUTE[C.chute_bin(C.chute_path(rng))])
 	for m: float in [1.5, 2.0, 5.0]:
 		_odd("Winda, wyskok przy %s" % C.times(m), 97.0, func() -> float: return m if C.lift_crash(rng) > m else 0.0)
 	_odd("Kości", g["kosci"]["back"], _craps)
@@ -109,7 +109,7 @@ func _odds() -> void:
 	_odd("Poker, prosta strategia", g["poker"]["back"], _poker, 60000)
 	for b: String in C.BAC_PAY:
 		_odd("Bakarat: %s" % b, {"gracz": 98.8, "bankier": 98.9, "remis": 95.2}[b], func() -> float: return C.bac_pay(b, C.bac_deal(_some_cards(6))))
-	_odd("Cięższe czy lżejsze", 97.0, _weigh)
+	_odd("Heavier or Lighter", 97.0, _weigh)
 	_check("Układy pokera", C.poker_hand([32, 36, 40, 44, 48]) == 8 and C.poker_hand([0, 4, 8, 12, 48]) == 7 and C.poker_hand([0, 1, 2, 3, 20]) == 6 and C.poker_hand([0, 1, 2, 20, 21]) == 5
 			and C.poker_hand([0, 4, 8, 12, 20]) == 4 and C.poker_hand([0, 5, 8, 12, 48]) == 3 and C.poker_hand([36, 37, 0, 5, 10]) == 0 and C.poker_hand([32, 33, 0, 5, 10]) == -1)
 	_same_as_art()
@@ -247,8 +247,8 @@ func _furniture() -> void:
 	b.server_open(1000, 1000, "")
 	b.server_take_item_back()
 	_check("mebel: bez mebla nie da się postawić", b.blocker(4) != "" and b.server_take(1, 4, "x") == 0)
-	b.server_put_item("Fotel", "meble/fotel_uszak", 180)
-	_check("mebel: na wadze jeden naraz", not b.server_put_item("Kanapa", "meble/sofa_pastelowa", 400) and b.stake(4) == 180)
+	b.server_put_item("Armchair", "meble/fotel_uszak", 180)
+	_check("mebel: na wadze jeden naraz", not b.server_put_item("Couch", "meble/sofa_pastelowa", 400) and b.stake(4) == 180)
 	_check("mebel: stawka nie rusza puli", b.server_take(1, 4, "x") == 180 and b.pool == 1000 and b.blocker(4) != "" and b.server_take_item_back().is_empty())
 	_check("mebel: wygrana x2,4 = +252, mebel zostaje (%d)" % b.pool, b.server_pay(1, 180, 2.4, "x") == 432 and b.pool == 1252 and b.blocker(4) == "")
 	b.server_take(1, 4, "x")
@@ -313,7 +313,7 @@ func _round(g: CasinoGame, half: bool = false) -> bool:
 		g.click("go")
 		return await _until(func() -> bool: return table.phase == CasinoTable.SHOW, 60.0) and await _until(func() -> bool: return table.phase == CasinoTable.BET, 60.0)
 	for q: Dictionary in g.buttons():
-		if q.get("key", "") == "Spacja":
+		if q.get("key", "") == "Space":
 			g.click(q["id"])
 	if half:
 		return true

@@ -362,7 +362,7 @@ func on_horn(van: Node3D) -> void:
 		return
 	_horn_ms = now
 	_send(&"_rpc_progress", [mini(have + 1, int(call_data["goal"])), left, spot])
-	_send(&"_rpc_shout", [["WHAT'S GOING ON?!", "QUIET OUT THERE!", "POLICJA!!!"][clampi(have - 1, 0, 2)]])
+	_send(&"_rpc_shout", [["WHAT'S GOING ON?!", "QUIET OUT THERE!", "POLICE!!!"][clampi(have - 1, 0, 2)]])
 
 
 ## Bus w coś uderzył (Van -> grupa "crash_watch").

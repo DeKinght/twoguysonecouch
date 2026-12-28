@@ -1248,7 +1248,7 @@ static func _vars(ctx: Dictionary, client: Dictionary, voice: int) -> Dictionary
 		"name": client.get("name", ""),
 		"items": _list(stolen if not stolen.is_empty() else destroyed),
 		"ritems": _list(ctx.get("rivals_took", [])),
-		"firma": String(ctx.get("rival_firm", "")) if String(ctx.get("rival_firm", "")) != "" else "konkurencja",
+		"firma": String(ctx.get("rival_firm", "")) if String(ctx.get("rival_firm", "")) != "" else "the competition",
 		"loot": _list((ctx.get("theft", {}) as Dictionary).get("found", [])),
 		"worst": ClientLines.lower_name(String(ctx.get("worst", ""))),
 		"zl": str(int(ctx.get("damage", 0))),

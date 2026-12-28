@@ -160,7 +160,7 @@ func _alone() -> void:
 	ev.server_summary(house.desk.profit())
 	await _sec(0.2)
 	var words: String = _text(ev._hud._card)
-	_check("kartka: %s" % words, ev._hud._card.visible and "Rekin" in words and "+160 zł" in words and "Wtopa" in words and "x4,20" in words)
+	_check("kartka: %s" % words, ev._hud._card.visible and "Card Shark" in words and "+$160" in words and "Flop" in words and "x4.20" in words)
 
 	# rozbity bank: światła, okleina, zamknięcie
 	var lamps: Array = house.find_children("*", "Light3D", true, false)

@@ -22,7 +22,7 @@ func _ready() -> void:
 	add_child(sun)
 	_build_ground()
 	house = HOUSE.instantiate()
-	house.name = "Casino"
+	house.name = "Kasyno"
 	house.city = city
 	add_child(house)
 	_build_furniture()
@@ -49,7 +49,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 ## Skrót do sprawdzania: pierwszy wolny mebel z chodnika od razu ląduje na wadze.
 func put_furniture() -> void:
-	for it: Node in get_node("Furniture").get_children():
+	for it: Node in get_node("Meble").get_children():
 		if it is Grabbable and not (it as Grabbable)._destroyed and it != house.scale_.on and bank.item.is_empty():
 			(it as Grabbable).global_transform = Transform3D(Basis.IDENTITY, house.scale_.to_global(Vector3(0, 0.08 + (it as Grabbable).size.y * 0.5, 0)))
 			(it as Grabbable).linear_velocity = Vector3.ZERO
@@ -59,7 +59,7 @@ func put_furniture() -> void:
 ## Meble jak z busa, na chodniku po lewej od drzwi: do noszenia na wagę. Te same u wszystkich graczy.
 func _build_furniture() -> void:
 	var root := Node3D.new()
-	root.name = "Furniture"
+	root.name = "Meble"
 	add_child(root)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7

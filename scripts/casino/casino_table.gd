@@ -300,7 +300,7 @@ func buttons() -> Array:
 		out.append({"id": "go", "text": "Waiting for the others" if me >= 0 and seats[me] in go else "Start", "key": "Space", "off": my_bets().is_empty() and count() < 2 or me >= 0 and seats[me] in go,
 				"color": UITheme.HUD_GREEN})
 	if not my_bets().is_empty():
-		out.append({"id": "undo", "text": "Undo", "key": "PPM"})
+		out.append({"id": "undo", "text": "Undo", "key": "RMB"})
 	return out
 
 

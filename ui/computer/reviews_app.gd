@@ -199,7 +199,7 @@ func _trend(rep: float) -> String:
 	var last: float = sum / 5.0
 	if absf(last - rep) < 0.15:
 		return "Your last 5 reviews are holding steady."
-	return "Your last 5 reviews average %s★, so it's going %s." % [RivalCatalog.fmt(last), "lepiej" if last > rep else "gorzej"]
+	return "Your last 5 reviews average %s★, so it's going %s." % [RivalCatalog.fmt(last), "up" if last > rep else "down"]
 
 
 ## Wiersz rozkładu: ile gwiazdek, pasek, liczba opinii. Klik = pokaż tylko takie.

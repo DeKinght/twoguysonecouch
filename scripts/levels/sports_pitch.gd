@@ -78,7 +78,7 @@ func _ready() -> void:
 		_dugout(sx * 4.3, -(field.y * 0.5 + 1.6))
 	_board()
 	_ball("Noga", KickBall.FOOTBALL, "Soccer Ball", 0.14, 0.75, Vector3(0, 0, 0))
-	_ball("Trash Can", KickBall.BASKETBALL, "Basketball", 0.155, 0.9, Vector3(-gx + 2.6, 0, 1.3))
+	_ball("Kosz", KickBall.BASKETBALL, "Basketball", 0.155, 0.9, Vector3(-gx + 2.6, 0, 1.3))
 	if multiplayer.is_server():
 		Net.peer_ready.connect(_send_score)
 

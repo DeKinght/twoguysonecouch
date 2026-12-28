@@ -724,7 +724,7 @@ class Walk(Geo):
             yaw = math.atan2(u[0], u[2])
             inward = float(np.dot(np.cross(V(0, 1, 0), u), -nn))
             node(n, "Node3D", "Shell", xf(*at, yaw) + f'script = {S("res://scripts/interact/door.gd")}\nopen_rotation = Vector3(0, 0, {-inward * math.radians(-88):.4f})\nduration = 1.6\ntransition = 0\n'
-                 f'sound = {res("AudioStream", self.gate_sound)}\nlabel_closed = "Otwórz bramę"\nlabel_open = "Zamknij bramę"\n'
+                 f'sound = {res("AudioStream", self.gate_sound)}\nlabel_closed = "Otwórz bramę"\nlabel_open = "Close the gate"\n'
                  f'panel_size = Vector3(0.05, {h:.4g}, {w:.4g})\npanel_offset = Vector3(0, {-h / 2:.4g}, 0)\npanel_model = "{DOOR_DIR}brama_uchylna.glb"\n')
         for n, x, y, z, e, r, c in self.lamps:
             node(n, "OmniLight3D", "Shell", xf(x, y, z) + f"light_color = Color({c[0]}, {c[1]}, {c[2]}, 1)\nlight_energy = {e}\nomni_range = {r}\nomni_attenuation = 1.1\n")

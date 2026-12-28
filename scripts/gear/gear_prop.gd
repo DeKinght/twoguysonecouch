@@ -145,7 +145,7 @@ func _refresh_tag() -> void:
 			_label.text = "%d" % int(data.get("uses", 0))
 			_label.modulate = Color("7ae0ff") if int(data.get("uses", 0)) > 1 else Color("ff5a3c")
 		"tarcza":
-			_label.text = "%d pkt" % score if score > 0 else ""
+			_label.text = "%d pts" % score if score > 0 else ""
 		"dolek":
 			_label.text = String(data.get("text", ""))
 

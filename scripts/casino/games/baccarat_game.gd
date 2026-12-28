@@ -64,7 +64,7 @@ func on_show() -> void:
 	var a: int = CasinoCatalog.bac_value(outcome[0])
 	var b: int = CasinoCatalog.bac_value(outcome[1])
 	if me >= 0 and int(wins.get(seats[me], 0)) == 0:
-		hud.pop("REMIS" if a == b else ("GRACZ" if a > b else "BANKIER"))
+		hud.pop("TIE" if a == b else ("PLAYER" if a > b else "BANKER"))
 
 
 func on_bets() -> void:

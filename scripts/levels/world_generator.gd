@@ -722,7 +722,7 @@ func _place_casino() -> void:
 		_type[q] = TARGET
 		cellars[q] = true
 	casino = (load("res://scenes/casino/kasyno.tscn") as PackedScene).instantiate()
-	casino.name = "Casino"
+	casino.name = "Kasyno"
 	casino.city = true
 	casino.position = (_center(m) + _center(o)) * 0.5 - dir * CASINO_BACK
 	casino.position.y = ground_y(casino.position)

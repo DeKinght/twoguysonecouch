@@ -156,7 +156,7 @@ func on_push(what: StringName, args: Array) -> void:
 			phase = OVER
 			play("przegrana", PIVOT, -6.0)
 			if me >= 0:
-				hud.pop("TOO %s!" % ("HEAVY" if next_no > thing_no else "LEKKIE"), UITheme.HUD_RED)
+				hud.pop("TOO %s!" % ("HEAVY" if next_no > thing_no else "LIGHT"), UITheme.HUD_RED)
 		&"cash":
 			phase = OVER
 			celebrate(peer_in, amount, args[0], PIVOT)

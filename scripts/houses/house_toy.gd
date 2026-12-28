@@ -24,7 +24,7 @@ const KINDS: Dictionary = {
 	"klakson": {"text": "Honk the wreck", "hold": 1.4, "sound": ["workshop/horn_clown", 0.0, 40.0], "say": ["The horn works. Everything else was an optional extra.", "Odometer, 9 miles. This week, 0.", "The radio works too, but it only knows one note."]},
 	"suszarka": {"text": "Dry your paws", "hold": 3.0, "sound": ["hq/suszarka", -4.0, 18.0]},
 	"domofon": {"text": "Answer the intercom", "hold": 3.0, "sound": ["domy/domofon", -4.0, 20.0], "wait": 0.8, "say": [
-			"\"Pizza!\" (nobody ordered any)", "\"It's me.\" (nobody knows who)", "\"Is that the plumber?\" \"No, movers.\" \"That'll do.\"", "Somebody's breathing. Then, \"Wrong number.\"", "„Ulotki!”"]},
+			"\"Pizza!\" (nobody ordered any)", "\"It's me.\" (nobody knows who)", "\"Is that the plumber?\" \"No, movers.\" \"That'll do.\"", "Somebody's breathing. Then, \"Wrong number.\"", "\"Flyers!\""]},
 	"telefon": {"text": "Answer the phone", "hold": 3.5, "sound": ["ui/tel_odbierz", 0.0, 18.0], "say": [
 			"\"Hello? The couch left already? Then why's it still there?\"", "\"Good morning, have you thought about solar panels?\" Click.", "A busy signal. It's soothing.", "\"Am I speaking to the decision-maker?\" No.", "\"It's the boss. Your backs called, they say hi.\""]},
 	"telefon_zaswiaty": {"text": "Call the great beyond", "hold": 4.0, "sound": ["domy/krysztal", -4.0, 22.0], "say": [

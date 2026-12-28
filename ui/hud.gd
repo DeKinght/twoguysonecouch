@@ -315,7 +315,7 @@ func _refresh_prompt() -> void:
 	elif player != null and player.builder != null and player.builder.active():  # mebel z listy pod celownikiem
 		key = Settings.event_text("grab") if player.builder.fits else ""
 		title = player.builder.choice["name"]
-		extra = "postaw" if player.builder.fits else "won't fit in there"
+		extra = "put it down" if player.builder.fits else "won't fit in there"
 	elif player != null and (player.vehicle != null or player.minigame != null):
 		pass  # w pojeździe wszystko pokazuje HudVehicle (prędkościomierz + klawisze)
 	elif player != null and player.car_pick != null and player.car_pick.aimed != null:  # zaparkowane auto na celowniku
@@ -342,7 +342,7 @@ func _refresh_prompt() -> void:
 		else:
 			extra = "[%s] + [mouse]: rotate   hold [%s]: throw" % [Settings.event_text("rotate"), Settings.event_text("throw")]
 			if h is GearItem and GearCatalog.is_big((h as GearItem).id()):
-				extra = "przytrzymaj [%s]: %s" % [Settings.event_text("interact"), GearCatalog.info((h as GearItem).id())["e"]]
+				extra = "hold [%s]: %s" % [Settings.event_text("interact"), GearCatalog.info((h as GearItem).id())["e"]]
 		to_move = h.required
 		if _stealable(h):
 			extra = _honest(h) + ("" if HeistSession.live != null else "   |   HQ: loot")
@@ -385,7 +385,7 @@ func _refresh_prompt() -> void:
 		_prompt_key.text = key
 		_prompt_name.text = title
 		_prompt_mass_box.visible = mass >= 0.0
-		_prompt_mass.text = "%.0f kg" % mass if mass >= 1.0 else "%d dag" % roundi(mass * 100.0)
+		_prompt_mass.text = "%.0f kg" % mass if mass >= 1.0 else "%d g" % roundi(mass * 1000.0)
 		_prompt_price_box.visible = price >= 0.0
 		_prompt_price.text = "$%.0f" % price
 		_prompt_extra.visible = extra != ""
@@ -426,7 +426,7 @@ func _show_care() -> void:
 		item = grabber.looked_at
 	_prompt_care.visible = item != null and (item.is_fragile() or item.is_sturdy())
 	if _prompt_care.visible:
-		_prompt_care.text = "KRUCHE" if item.is_fragile() else "TOUGH"
+		_prompt_care.text = "FRAGILE" if item.is_fragile() else "TOUGH"
 		_prompt_care.add_theme_stylebox_override("normal", _care_red if item.is_fragile() else _care_gray)
 
 
@@ -849,17 +849,17 @@ func _refresh_help() -> void:
 		c.queue_free()
 	var entries: Array = [
 		[["grab"], "grab"], [["rotate"], "rotate"], [["throw"], "throw"], [["interact"], "use"], [["pocket_1", "pocket_2"], "gear"],
-		[["drop_gear"], "drop"], [["shove"], "popchnij"], [["flop"], "padnij"], [["emote"], "emotki"], [["notes"], "notes"], [[], "menu"],
+		[["drop_gear"], "drop"], [["shove"], "shove"], [["flop"], "play dead"], [["emote"], "emotes"], [["notes"], "notes"], [[], "menu"],
 	]
 	match _help_mode:
 		"creative":
-			entries = [[["build"], "meble"], [["build_remove"], "remove furniture"], [["jump", "jump"], "lataj"], [["grab"], "grab"], [["rotate"], "rotate"], [["throw"], "throw"],
-				[["interact"], "use"], [["pocket_1", "pocket_2"], "gear"], [["emote"], "emotki"], [[], "menu"]]
+			entries = [[["build"], "furniture"], [["build_remove"], "remove furniture"], [["jump", "jump"], "fly"], [["grab"], "grab"], [["rotate"], "rotate"], [["throw"], "throw"],
+				[["interact"], "use"], [["pocket_1", "pocket_2"], "gear"], [["emote"], "emotes"], [[], "menu"]]
 		"fly":
-			entries = [[["jump"], "up"], [["crouch"], "down"], [["sprint"], "szybciej"], [["jump", "jump"], "stop flying"], [["build"], "meble"], [["build_remove"], "remove furniture"],
+			entries = [[["jump"], "up"], [["crouch"], "down"], [["sprint"], "faster"], [["jump", "jump"], "stop flying"], [["build"], "furniture"], [["build_remove"], "remove furniture"],
 				[["grab"], "grab"], [["interact"], "use"], [[], "menu"]]
 		"build":
-			entries = [[["grab"], "postaw"], [["wheel"], "rotate"], [["rotate"], "schowaj"], [["build"], "furniture list"], [["build_remove"], "remove furniture"]]
+			entries = [[["grab"], "put down"], [["wheel"], "rotate"], [["rotate"], "put away"], [["build"], "furniture list"], [["build_remove"], "remove furniture"]]
 	for i in entries.size():
 		if i > 0:
 			var gap := Control.new()

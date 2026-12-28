@@ -379,15 +379,15 @@ size = Vector3(17.34, 6.09, 6.74)
 
 [node name="Stary_dwor" type="Node3D" unique_id=1617390942]
 script = ExtResource("1")
-display_name = "stary dwór"
+display_name = "old manor"
 weight = 0.5
 roof_height = 11.75
 items_asleep = true
-mission_title = "Nawiedzona Okazja"
+mission_title = "Haunted Bargain"
 mission_pay = 1.7
 mission_time = 1.3
 district = 1
-mission_text = "Dwór tani, bo z lokatorem. Hieronim zatrzaskuje drzwi i odnosi meble na miejsce, gdy tylko spuścicie je z oka. Złapcie mebel, który niesie, to odpuści. Lubi seanse i organy, nie lubi budzenia prababci."
+mission_text = "The manor's cheap because it comes with a tenant. Jerome slams the doors and carries furniture back the moment you look away. Grab what he's carrying and he'll let go. He likes séances and organ music. He does not like people waking Great-Grandma."
 
 [node name="Shell" type="Node3D" parent="." unique_id=164822308]
 
@@ -1144,7 +1144,7 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -7.89, 1.14, -1.42)
 script = ExtResource("35")
 kind = "organy"
 size = Vector3(1.1, 0.56, 0.46)
-say = PackedStringArray("Hieronim tańczy. Przez chwilę niczego nie ukradnie.", "Jedyna piosenka, jaką zna. Jego też.", "Duch na parkiecie. Drzwi mają przerwę.", "Zagraliście „Sto lat”. Obraził się i zatańczył.")
+say = PackedStringArray("Jerome's dancing. He won't steal anything for a while.", "The only song he knows. The only one you know, too.", "There's a ghost on the dance floor. The doors get a break.", "You played \"Happy Birthday.\" He took offense, and then he danced.")
 
 [node name="Zabawka3" type="StaticBody3D" parent="Shell" unique_id=844259605]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.04, 1.11, -0.86)
@@ -1323,8 +1323,8 @@ transform = Transform3D(-1, 0, 1.225e-16, 0, 1, 0, -1.225e-16, 0, -1, -5.55, 4.4
 script = ExtResource("head")
 head = ExtResource("hrabia")
 jaw = ExtResource("zuchwa")
-text = "Zagadaj do hrabiego"
-say = PackedStringArray("„Nie wstaję. Kolano. I drugie kolano. I reszta.”", "„Podpiszę, jak znajdę palec wskazujący.”", "„Schudłem. Widać?”", "„Kanapę niech pan weźmie. Mnie i tak uwiera.”", "„W moich czasach meble nosiło się WE CZTERNASTU.”", "„Kawa przelatuje. Dosłownie.”", "„Dom sprzedaję z żalem. I z teściową.”")
+text = "Chat with the Count"
+say = PackedStringArray("\"I won't get up. It's my knee. And the other knee. And the rest.\"", "\"I'll sign it when I find my index finger.\"", "\"I've lost weight. Can you tell?\"", "\"Take the couch. It digs into me anyway.\"", "\"In my day it took FOURTEEN men to carry furniture.\"", "\"Coffee goes right through me. Literally.\"", "\"I'm selling the house with regret. And with my mother-in-law.\"")
 
 [node name="Prababcia" type="Area3D" parent="Shell" unique_id=71660019]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 5.92, 4.09, -2.11)

@@ -134,7 +134,7 @@ func _rpc_hold_end(peer: int, how: int, by: int) -> void:
 		return
 	if how == 2:
 		var who: String = Net.get_player_name(peer)
-		_hud.say("%s pulls away: %s" % [Net.get_player_name(by), who], "%s w puli" % _amount_text(h))
+		_hud.say("%s pulls away: %s" % [Net.get_player_name(by), who], "%s in the pool" % _amount_text(h))
 		GearFx.sound(get_tree(), CasinoDecor.SOUNDS % "przegrana", _pos(peer), -3.0, 1.15, 16.0)
 	elif how == 1 and peer == multiplayer.get_unique_id():
 		_hud.say("The bet's off", "The game started without them. The chips stayed in the pool.")

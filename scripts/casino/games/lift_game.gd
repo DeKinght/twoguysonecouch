@@ -50,7 +50,7 @@ func _ready() -> void:
 		_nums.append(l)
 	_sign = label(Transform3D(Basis.IDENTITY, Vector3(0, 2.49, 0.190)), 150, UITheme.HUD_YELLOW, 0)
 	_zenon = HouseGuest.new()
-	_zenon.name = "Lenny"
+	_zenon.name = "Zenon"
 	_zenon.kinds = PackedInt32Array([9])
 	_zenon.clips = PackedStringArray(["Idle_3", "Listening_Gesture", "Talk_with_Right_Hand_Open"])
 	_zenon.key = 3
@@ -317,7 +317,7 @@ func buttons() -> Array:
 	match phase:
 		BET:
 			if bets.has(peer):
-				return [{"id": "undo", "text": "I'm Getting Out", "key": "PPM"}]
+				return [{"id": "undo", "text": "I'm Getting Out", "key": "RMB"}]
 			return [{"id": "in", "text": "I'm Getting In", "key": "Space", "color": UITheme.HUD_GREEN}]
 		RIDE:
 			if inside(me):

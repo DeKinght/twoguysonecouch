@@ -154,8 +154,8 @@ func _build_ride(box: VBoxContainer) -> void:
 	grid.add_theme_constant_override("v_separation", 8)
 	box.add_child(grid)
 	var fresh: Array = ride.get("new", [])
-	for t: Array in [["chain", "%d" % ride["chain"], "best streak"], ["drift", "%.1f s" % ride["drift"], "drift"], ["air", "%.1f s" % ride["air"], "w powietrzu"],
-			["near", "%d" % ride["near"], "by the inch"], ["top", "%d km/h" % roundi(ride["top"]), "najszybciej"], ["shortcuts", "%d" % ride["shortcuts"], "shortcuts"],
+	for t: Array in [["chain", "%d" % ride["chain"], "best streak"], ["drift", "%.1f s" % ride["drift"], "drift"], ["air", "%.1f s" % ride["air"], "airtime"],
+			["near", "%d" % ride["near"], "by the inch"], ["top", "%d km/h" % roundi(ride["top"]), "top speed"], ["shortcuts", "%d" % ride["shortcuts"], "shortcuts"],
 			["mail", "%d" % ride["mail"], "flyers in mailboxes"], ["whole", "%d%%" % roundi(float(ride["whole"]) * 100.0), "cargo in one piece"]]:
 		var record: bool = t[0] in fresh
 		var card := PanelContainer.new()
@@ -520,7 +520,7 @@ func _award_card(peer: int, player_name: String, award: Dictionary, value: float
 	var name_label := _label(v, award["name"], 26, INK)
 	name_label.add_theme_font_override("font", UITheme.app_font(800, -4))
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label(v, "„%s”" % award["joke"], 18, FADED).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label(v, "\"%s\"" % award["joke"], 18, FADED).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return card
 
 

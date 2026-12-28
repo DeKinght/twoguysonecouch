@@ -76,7 +76,7 @@ func _ready() -> void:
 	_ok(absf(hoist.y - hoist.top) < 0.01, "pusty kosz na czwartym (%.2f m)" % hoist.y)
 	_ok(hoist._wall.disabled, "szlaban w drzwiach podniesiony")
 	await _put(hoist, globe)
-	_ok(globe.mass < hoist.heavy and hoist.text().contains("w dół"), hoist.text())
+	_ok(globe.mass < hoist.heavy and hoist.text().contains("down"), hoist.text())
 	var worth: float = globe.value
 	hoist.ask()
 	await _wait(5.0)

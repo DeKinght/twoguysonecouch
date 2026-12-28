@@ -3,7 +3,7 @@ extends Node3D
 ## upadek i wstawanie. Osobno: czy każda postać ma komplet tekstów i kolorów.
 ## godot --headless --path . --fixed-fps 60 res://tools/preview/influ_check.tscn [-- zdjecia=<katalog>]
 
-const NAME: String = "Klaudia Glow"
+const NAME: String = "Claudia Glow"
 
 var bad: int = 0
 var shots: String = ""

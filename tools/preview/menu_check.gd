@@ -89,11 +89,11 @@ func _pause(port: int) -> void:
 	_ok(menu._leave.danger and Net.names.size() > 0, "host: pierwsze kliknięcie tylko pyta")
 	menu._quit.pressed.emit()
 	_carton(menu._quit)
-	_ok(menu._quit.danger and not menu._leave.danger and menu._leave.caption == "Wyjdź do menu", "pyta tylko jeden karton naraz")
+	_ok(menu._quit.danger and not menu._leave.danger and menu._leave.caption == "Quit to Menu", "pyta tylko jeden karton naraz")
 	menu._new.pressed.emit()
 	_carton(menu._new)
 	await _frames(int(PauseMenu.ASK_SECONDS * 60.0) + 20)
-	_ok(not menu._new.danger and menu._new.caption == "Nowa firma" and menu._new.note == "", "po chwili pytanie znika")
+	_ok(not menu._new.danger and menu._new.caption == "New Company" and menu._new.note == "", "po chwili pytanie znika")
 	menu._show_settings()
 	var panel: SettingsPanel = menu.find_children("*", "SettingsPanel", true, false)[0]
 	for action: Array in Settings.ACTIONS:
@@ -103,7 +103,7 @@ func _pause(port: int) -> void:
 	panel.show_tab(3)
 	var before: String = Settings.event_text("torch")
 	(panel._bind_buttons["torch"] as Button).pressed.emit()
-	_ok((panel._bind_buttons["torch"] as Button).text.begins_with("Naciśnij"), "czeka na klawisz")
+	_ok((panel._bind_buttons["torch"] as Button).text.begins_with("Press"), "czeka na klawisz")
 	_key(get_viewport(), "ui_cancel")
 	await _frames(2)
 	_ok(Settings.event_text("torch") == before and menu._settings_page.visible, "Esc anuluje tylko zmianę klawisza")

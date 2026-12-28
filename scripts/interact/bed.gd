@@ -29,7 +29,7 @@ func interact_text() -> String:
 	if Company.rate_short() > 0:
 		return "Go to sleep (%s short for the loan payment)" % ComputerScreen._money(Company.rate_short())
 	var left: int = Company.jobs_left()
-	return "Go to sleep" if left == 0 else "Go to sleep (%d %s left today)" % [left, "zlecenie" if left == 1 else "zlecenia"]
+	return "Go to sleep" if left == 0 else "Go to sleep (%d %s left today)" % [left, "job" if left == 1 else "jobs"]
 
 
 func interact() -> void:

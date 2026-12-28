@@ -40,7 +40,7 @@ func _ready() -> void:
 	cs.position.y = 1.02
 	add_child(cs)
 	var body := StaticBody3D.new()
-	body.name = "Platform"
+	body.name = "Platforma"
 	var plate := CollisionShape3D.new()
 	var slab := BoxShape3D.new()
 	slab.size = Vector3(PLATE.x + 0.14, 0.09, PLATE.y + 0.14)
@@ -231,7 +231,7 @@ func _refresh() -> void:
 		return
 	var it: Dictionary = bank.item
 	_name.text = "PUT FURNITURE HERE" if it.is_empty() else String(it["name"]).to_upper()
-	_sum.text = "and bet it" if it.is_empty() else ("W GRZE" if int(it["peer"]) != 0 else "$%s" % CasinoCatalog.money(int(it["value"])))
+	_sum.text = "and bet it" if it.is_empty() else ("IN PLAY" if int(it["peer"]) != 0 else "$%s" % CasinoCatalog.money(int(it["value"])))
 	_name.pixel_size = 0.0018 * minf(1.0, 13.0 / maxf(_name.text.length(), 1.0))
 
 

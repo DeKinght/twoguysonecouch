@@ -73,7 +73,7 @@ func _draw() -> void:
 	while fs > 15 and bold.get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > SIZE.x - 24.0:
 		fs -= 1
 	draw_string(bold, Vector2(12, 213), who, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x - 24.0, fs, INK)
-	draw_string(UITheme.app_font(700, 0), Vector2(12, 240), "crew boss" if peer_id == 1 else "tragarz", HORIZONTAL_ALIGNMENT_CENTER, SIZE.x - 24.0, 18, Color("b3541e") if peer_id == 1 else Color("7d6753"))
+	draw_string(UITheme.app_font(700, 0), Vector2(12, 240), "crew boss" if peer_id == 1 else "mover", HORIZONTAL_ALIGNMENT_CENTER, SIZE.x - 24.0, 18, Color("b3541e") if peer_id == 1 else Color("7d6753"))
 
 
 func _empty(r: Rect2) -> void:

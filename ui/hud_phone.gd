@@ -152,7 +152,7 @@ func _on_ringing() -> void:
 	_rung = 0.0
 	_buzz_no = -1
 	_clear()
-	_caller("dzwoni...")
+	_caller("calling...")
 	_bubble(_last["offer"], Rect2(8, 206, GLASS.size.x - 16, 112))
 	var pay := HBoxContainer.new()
 	pay.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -482,8 +482,8 @@ class Phone extends Control:
 		var w: float = HudPhone.GLASS.size.x
 		var font: Font = UITheme.hud_font(700)
 		var white := Color(1, 1, 1, 0.92)
-		on.draw_string_outline(font, Vector2(12, 18), "KARTON", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.25))
-		on.draw_string(font, Vector2(12, 18), "KARTON", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, white)
+		on.draw_string_outline(font, Vector2(12, 18), "BOXTEL", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.25))
+		on.draw_string(font, Vector2(12, 18), "BOXTEL", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, white)
 		for i in 4:
 			var h: float = 4.0 + i * 2.6
 			on.draw_rect(Rect2(w - 62 + i * 5.0, 18 - h, 3.5, h), white if i < 3 else Color(1, 1, 1, 0.4))

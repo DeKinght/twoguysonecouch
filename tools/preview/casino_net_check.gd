@@ -173,7 +173,7 @@ func _scale() -> void:
 	if host:
 		chair.global_transform = Transform3D(Basis.IDENTITY, w.to_global(Vector3(0, 0.1 + chair.size.y * 0.5, 0)))
 		chair.linear_velocity = Vector3.ZERO
-	_check("waga: fotel jest żetonem u obu", await _until(func() -> bool: return not hall.bank.item.is_empty() and w._sum.text.ends_with("zł"), 20.0))
+	_check("waga: fotel jest żetonem u obu", await _until(func() -> bool: return not hall.bank.item.is_empty() and w._sum.text.begins_with("$"), 20.0))
 	_check("waga: fotel stoi na platformie", await _until(func() -> bool: return is_instance_valid(chair) and w.to_local(chair.global_position).length() < 1.2, 5.0))
 	if host:
 		await _sec(2.0)
@@ -182,7 +182,7 @@ func _scale() -> void:
 		await _sec(1.0)
 		hall.bank.server_pay(peer, bet, 0.0, "x")
 	else:
-		_check("waga: napis W GRZE", await _until(func() -> bool: return w._sum.text == "W GRZE", 10.0))
+		_check("waga: napis W GRZE", await _until(func() -> bool: return w._sum.text == "IN PLAY", 10.0))
 	_check("waga: zapadnia otwarta, mebel przepadł", await _until(func() -> bool: return w._open >= 0.0 and hall.bank.item.is_empty(), 10.0))
 	_check("waga: fotela już nie ma", await _until(func() -> bool: return not is_instance_valid(chair) or not chair.visible, 5.0))
 	await _sec(2.5)

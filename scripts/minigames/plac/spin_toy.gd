@@ -151,7 +151,7 @@ func left(seat: int) -> void:
 		p.woozy = clampf(_spun / TAU * 0.35, 0.0, 9.0)
 	var rpm: int = roundi(_top * 60.0 / TAU)
 	report("karuzela", rpm)
-	say("%d obr./min  %s" % [rpm, LINES[clampi(rpm / 32, 0, LINES.size() - 1)]], "CartoonYellow")
+	say("%d rpm  %s" % [rpm, LINES[clampi(rpm / 32, 0, LINES.size() - 1)]], "CartoonYellow")
 	_top = 0.0
 
 
@@ -210,7 +210,7 @@ class Board extends MiniHud:
 			var k: float = g.grip[g.me]
 			var shake: float = randf_range(-4, 4) if k < 0.35 else 0.0
 			draw_rect(Rect2(r.position + Vector2(8 + shake, 8), Vector2((r.size.x - 16) * k, 30)), GREEN if k > 0.5 else (GOLD if k > 0.25 else RED))
-			write("CHWYT", r.get_center(), 24, INK, 0)
+			write("GRIP", r.get_center(), 24, INK, 0)
 			if g.speed > SpinToy.LOOSE and k < 0.45:
 				sticker("SPACE! HOLD ON!", Vector2(size.x * 0.5, size.y - 325), 38, RED, -1.5)
 			var c := Vector2(size.x * 0.88, size.y * 0.42)

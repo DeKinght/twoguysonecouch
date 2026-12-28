@@ -73,8 +73,8 @@ func _run() -> void:
 		me.global_position = o.bed.global_position + Vector3(1.2, 0.3, 0)
 		await _sec(1.0)
 		Voice.mic = LoudMic.new()
-	await _until(func() -> bool: return h.last_noise == "wasze krzyki" and h.alert > 0.2, 8.0)
-	_check("krzyk gościa słychać u obu (czujność %.2f)" % h.alert, h.last_noise == "wasze krzyki" and h.alert > 0.2)
+	await _until(func() -> bool: return h.last_noise == "your yelling" and h.alert > 0.2, 8.0)
+	_check("krzyk gościa słychać u obu (czujność %.2f)" % h.alert, h.last_noise == "your yelling" and h.alert > 0.2)
 	if not host:
 		Voice.mic = VoiceMic.new()
 		me.global_position = lock.global_position + Vector3(0, 0.1, -0.8)      # z powrotem na dwór, zanim domownik go zobaczy

@@ -283,7 +283,7 @@ func buttons() -> Array:
 	var on: bool = bets.has(seats[me])
 	var out: Array = [{"id": "go", "text": "Waiting for the others" if on else "Draw", "key": "Space", "off": on or mine().is_empty(), "color": UITheme.HUD_GREEN}]
 	if on or not mine().is_empty():
-		out.append({"id": "undo", "text": "Undo" if on else "Clear", "key": "PPM"})
+		out.append({"id": "undo", "text": "Undo" if on else "Clear", "key": "RMB"})
 	return out
 
 

@@ -401,13 +401,13 @@ def rozwod():
     g.style = "sub"
     g.finish()
     g.write(f"{OUT}/rozwod.glb")
-    g.mission = {"mission_title": "Rozwód Ekspresowy", "mission_pay": 1.15,
-                 "mission_text": "Rozwód. Co jest po której stronie taśmy, to jej albo jego, i jedzie pod inny adres. Mediator podpowie, czyje. Przed domem latają talerze: poproście o rozejm albo biegnijcie między rzutami.",
+    g.mission = {"mission_title": "Express Divorce", "mission_pay": 1.15,
+                 "mission_text": "A divorce. What's on each side of the tape is hers or his, and goes to a different address. The mediator can tell you whose is whose. There are plates flying in front of the house. Ask for a truce, or run between throws.",
                  # reszta rzeczy jest jej
                  "his_slots": "Rtv,Telewizor,FotelJego,Regal,KomodaHol,Akwarium,Lodowka,Mikrofala,Krzeslo3,Krzeslo4,NocnaJego,"
                               "KanapaJego,NocnaPuchar,Puchar,Gitara,Biurko,Komputer,FotelBiurowy,KomodaJego,Gramofon,Hantle,"
                               "KartonJego1,KartonJego2,ZdjecieJego,Skrzynia,Rower,Grill,Wozek,Drabina"}
-    g.scene(f"{SCN}/rozwod.tscn", RES + "rozwod.glb", "dom w trakcie rozwodu", (0, 4, 0, 3), 7.9, weight=1.0, dest=False, walk=(-1.0, 1.0, -5.6, pz), extra=extra,
+    g.scene(f"{SCN}/rozwod.tscn", RES + "rozwod.glb", "house mid-divorce", (0, 4, 0, 3), 7.9, weight=1.0, dest=False, walk=(-1.0, 1.0, -5.6, pz), extra=extra,
             scripts={k: f"res://scripts/houses/{v}.gd" for k, v in (("guest", "house_guest"), ("mediator", "mediator"), ("head", "turning_head"), ("voodoo", "voodoo_doll"), ("fight", "plate_fight"))}
             | {k: f"{RES}zab_{v}.glb" for k, v in (("tabl_jej", "tabl_jej"), ("tabl_jego", "tabl_jego"), ("mlotek", "mlotek_sad"), ("talerz", "talerz"), ("laleczka", "laleczka"), ("psiak", "psiak_glowa"))})
 
@@ -595,7 +595,7 @@ def rozwod_inside(g, x0, xm, x1, z0, z1, gz0, gz1, y0, y1, c0, c1):
     px, D_ = -3.12, frame((-3.12, y0, zt), 90)
     with rek(g, "roz_pies") as q:
         SP.dog_bed(q, D_, 1); SP.pup_body(q, frame(D_(0, .075, 0), 90), 1)
-    g.boxes.append(("Pies", px - .32, px + .30, y0, y0 + .42, zt - .22, zt + .30)); out.append(node("Ugoda", "Area3D", 71680012, "head", *D_(0, .395, .06), 90, head_of("psiak", None, "Pogłaszcz Ugodę", ["Ugoda liznęła rękę. Neutralnie.", "Pies ma na imię Ugoda. Jedyna, jaką zawarli.", "Od poniedziałku do środy szczeka po jej myśli.", "Obie smycze napięte. Ogon też głosuje.", "Pies prosi o azyl na waszej pace."], 'sound = "ambient/dog_a"\npitch = 1.5\nbox = Vector3(0.44, 0.52, 0.44)\nbox_at = Vector3(0, -0.02, 0.02)\nidle = Vector2(0.5, 0.05)\n')))
+    g.boxes.append(("Pies", px - .32, px + .30, y0, y0 + .42, zt - .22, zt + .30)); out.append(node("Ugoda", "Area3D", 71680012, "head", *D_(0, .395, .06), 90, head_of("psiak", None, "Pet Settlement", ["Settlement licked your hand. Neutrally.", "The dog's name is Settlement. It's the only one they ever reached.", "From Monday to Wednesday the dog barks on her behalf.", "Both leashes are tight. The tail gets a vote too.", "The dog's requesting asylum in your van."], 'sound = "ambient/dog_a"\npitch = 1.5\nbox = Vector3(0.44, 0.52, 0.44)\nbox_at = Vector3(0, -0.02, 0.02)\nidle = Vector2(0.5, 0.05)\n')))
     with rek(g, "roz_tort") as q:
         SP.cake(q, -2.42, 1.54, y0)
     g.toy("tort", -2.42, y0 + .95, 1.54, 0, (.62, .62, .62)); B("z", 1.12, 1, -2.02, y0 + 1.42, .52, 6, -.03)
@@ -813,9 +813,9 @@ def babcia():
     g.style = "sub"
     g.finish()
     g.write(f"{OUT}/babcia.glb")
-    g.mission = {"mission_title": "Babcia Nie Wyrzuca", "mission_time": 1.35, "mission_pay": 1.25,
-                 "mission_text": "Czterdzieści lat zbierania w jednym domu. Stosy się walą, szafa w korytarzu czeka na ofiarę, a babcia karmi pierogami na siłę (dosłownie: +siła). Policzcie jej siedem kotów, to dorzuci premię."}
-    g.scene(f"{SCN}/babcia.tscn", RES + "babcia.glb", "dom babci zbieraczki", (6, 3, 3, 9), 6.4, weight=1.0, walk=(-.7, .7, -5.6, pz - .3), extra=extra,
+    g.mission = {"mission_title": "Grandma Keeps Everything", "mission_time": 1.35, "mission_pay": 1.25,
+                 "mission_text": "Forty years of collecting in one house. The piles are toppling, the hallway closet's waiting for a victim, and Grandma's dumplings give you strength (literally, +strength). Count her seven cats and she'll throw in a bonus."}
+    g.scene(f"{SCN}/babcia.tscn", RES + "babcia.glb", "hoarder grandma's house", (6, 3, 3, 9), 6.4, weight=1.0, walk=(-.7, .7, -5.6, pz - .3), extra=extra,
             scripts={k: f"res://scripts/houses/{v}.gd" for k, v in (("granny", "granny_chair"), ("avalanche", "avalanche_closet"), ("cats", "cat_hunt"))}
             | {k: f"res://assets/models/zlecenia/zab_{v}.glb" for k, v in [("bujak", "bujak"), ("skrzydlo", "szafa_drzwi")] + [(f"k_{q}", f"klamot_{q}") for q in JUNK] + [(f"kot_{q}", f"kot_{q}") for q in "abcd"]})
 
@@ -1023,9 +1023,9 @@ def tesciowa():
     g.style = "sub"
     g.finish()
     g.write(f"{OUT}/tesciowa.glb")
-    g.mission = {"mission_title": "Teściowa Wraca o 18", "mission_time": .6, "mission_pay": 1.3,
-                 "mission_text": "Zegar w holu nie kłamie: o 18 wraca teściowa. Wycierajcie buty (albo filcowe kapcie), odbierajcie jej telefony, zanim nabierze podejrzeń, i nie patrzcie na portret. Zbliża się."}
-    g.scene(f"{SCN}/tesciowa.tscn", RES + "tesciowa.glb", "domek teściowej", (2, 0, 1, 4), 5.4, weight=1.0, walk=(-1.1, .9, -5.6, pz - .3), extra=extra,
+    g.mission = {"mission_title": "Mother-in-Law's Back at Six", "mission_time": .6, "mission_pay": 1.3,
+                 "mission_text": "The clock in the hall doesn't lie. The mother-in-law's back at six. Wipe your shoes (or wear the felt slippers), answer her calls before she gets suspicious, and don't look at the portrait. It gets closer."}
+    g.scene(f"{SCN}/tesciowa.tscn", RES + "tesciowa.glb", "mother-in-law's cottage", (2, 0, 1, 4), 5.4, weight=1.0, walk=(-1.1, .9, -5.6, pz - .3), extra=extra,
             scripts={k: f"res://scripts/houses/{v}.gd" for k, v in (("doom", "doom_clock"), ("phone", "phone_panic"), ("mud", "muddy_floor"), ("portrait", "mood_portrait"), ("head", "turning_head"), ("lump", "rug_lump"), ("guest", "house_guest"))}
             | {k: f"res://assets/models/zlecenia/zab_{v}.glb" for k, v in (("wsk_min", "wsk_min"), ("wsk_godz", "wsk_godz"), ("aparat", "telefon"), ("sluchawka", "sluchawka"), ("slad", "slad"), ("mop", "mop"), ("kotek", "kot_porcelana"), ("dywanik", "dywanik"))}
             | {"atlas": "res://assets/textures/wnetrza/tesciowa2.png"})
@@ -1095,7 +1095,7 @@ def tesciowa_inside(g, x0, x1, z0, z1, y, c):
         f_ = Facade(q, V(3.55, y + 1.55, .42), V(0, 0, 1), 1, 0, 3, "white"); MI.shelf_cats(q, f_, n_, w_)
         for i in range(n_):
             MI.china_cat(q, frame(f_.P(-w_ / 2 + w_ * (i + .5) / n_, .004, .135), 0, .80))
-    cats = (("Lukrecja", ["Porcelana skręciła szyję. Cicho. Za cicho.", "Mrugnęła. Dioda, nie kot. Chyba."]), ("Pani Major", ["Nagrywa od 1987. Nie skończyła się taśma.", "„Miau” - powiedział głośnik. Głosem teściowej."]), ("Cukiernica", ["Pod spodem naklejka: „nie dotykać, zięć”.", "Kot zanotował numer waszej rejestracji."]), ("Lord Filiżanka", ["Patrzy na kanapę. Wie, ile na niej siedziała.", "Wydał z siebie dźwięk zoomu."]), ("Ta z Pęknięciem", ["Pęknięcie: 1994, zięć, piłka. Nie zapomniano.", "Uśmiecha się. Gorzej, niż gdyby nie."]))
+    cats = (("Lukrecja", ["The porcelain turned its neck. Quietly. Too quietly.", "It blinked. The LED, not the cat. Probably."]), ("Pani Major", ["It's been recording since 1987. It hasn't run out of tape.", "\"Meow,\" said the speaker. In the mother-in-law's voice."]), ("Cukiernica", ["There's a sticker underneath. \"Son-in-law, do not touch.\"", "The cat wrote down your license plate."]), ("Lord Filiżanka", ["It's looking at the couch. It knows how long she sat on it.", "It made a zooming noise."]), ("Ta z Pęknięciem", ["The crack is from 1994. Son-in-law, ball. Not forgotten.", "It's smiling. That's worse than if it weren't."]))
     for i, (nm, say) in enumerate(cats):
         o = fs.P(-w_ / 2 + w_ * (i + .5) / n_, .004 + .238 * .80, .135 + .058 * .80); out.append(node("Kot" + str(i + 1), "Area3D", 71700020 + i, "head", *o, 0, head_of("kotek", None, f"Popatrz w oczy: {nm}", say, 'sound = "ui/komp_bip"\npitch = 1.3\nbox = Vector3(0.32, 0.46, 0.30)\nbox_at = Vector3(0, -0.06, 0)\nnear = 5.5\nidle = Vector2(0.02, 0.0)\n')))
     g.boxes.append(("PolkaKotow", 3.55 - w_ / 2, 3.55 + w_ / 2, y + 1.49, y + 1.90, .42, .69))
@@ -1214,12 +1214,12 @@ def willa():
     g.style = "sub"
     g.finish()
     g.write(f"{OUT}/willa.glb")
-    g.mission = {"mission_title": "Willa Influencerki", "mission_pay": 1.0, "mission_client": "influ", "mission_client_name": "Klaudia Glow",
-                 "mission_text": "Wszystko białe, wszystko kruche i wszystko już było na zdjęciach. Uważajcie na basen, w regulaminie nie ma nic o suszeniu."}
+    g.mission = {"mission_title": "Influencer Mansion", "mission_pay": 1.0, "mission_client": "influ", "mission_client_name": "Klaudia Glow",
+                 "mission_text": "Everything's white, everything's fragile, and everything's already been photographed. Watch out for the pool. The house rules don't say anything about drying off."}
     px0, px1, pz0, pz1 = POOL
     pool = (f'[node name="Basen" type="Area3D" parent="Shell" unique_id=71530021]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, {(px0 + px1) / 2:g}, 0.5, {(pz0 + pz1) / 2:g})\n'
             f'script = ExtResource("pool")\nsize = Vector3({px1 - px0:g}, 0.45, {pz1 - pz0:g})\n')
-    g.scene(f"{SCN}/willa.tscn", RES + "willa.glb", "willa influencerki", (0, 5, 0, 6), 7.4, weight=1.0, walk=(-3.6, -1.2, -5.7, pz - .95), extra=[pool] + extra,
+    g.scene(f"{SCN}/willa.tscn", RES + "willa.glb", "influencer mansion", (0, 5, 0, 6), 7.4, weight=1.0, walk=(-3.6, -1.2, -5.7, pz - .95), extra=[pool] + extra,
             scripts={"pool": "res://scripts/houses/pool.gd", "guest": "res://scripts/houses/house_guest.gd", "live": "res://scripts/houses/live_stream.gd", "bush": "res://scripts/houses/fan_bush.gd",
                      "robot": "res://scripts/houses/robo_vacuum.gd", "board": "res://scripts/houses/diving_board.gd", "drift": "res://scripts/houses/drift.gd", "cereal": RES + "zab_platki.glb", "karton": RES + "zab_karton_influ.glb"})
 

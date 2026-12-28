@@ -54,7 +54,7 @@ func _run() -> void:
 	var house: JobHouse = client.houses[0]
 	var live := house.get_node_or_null("Shell/Transmisja") as LiveStream
 	await _sec(1.0)
-	_check("to Klaudia Glow w swoich kolorach, w studiu karton", client.client["name"] == "Klaudia Glow" and ped._v["name"] == "influ" and "".join(PedLook.roll(ped.variant, ped.look)) == ""
+	_check("to Klaudia Glow w swoich kolorach, w studiu karton", client.client["name"] == "Claudia Glow" and ped._v["name"] == "influ" and "".join(PedLook.roll(ped.variant, ped.look)) == ""
 			and house.get_node_or_null("Shell/Karton") != null and live != null)
 	if host:                                 # reszta bez jej własnych pomysłów: stoi i robi, co każe test
 		client.set_physics_process(false)
@@ -77,9 +77,9 @@ func _run() -> void:
 	await _together(1)
 	# Mówi: dymek i widzowie transmisji.
 	if host:
-		client._say_line("Hejka, kochani! Jesteście na lajwie!", "happy")
-	await _until(func() -> bool: return client._bubble != null and "Hejka, kochani" in _bubble_text(client._bubble), 5.0)
-	_check("dymek: „%s”, widzów %d -> %d" % [_bubble_text(client._bubble), before, live.viewers], "Hejka, kochani" in _bubble_text(client._bubble) and live.viewers > before + 15.0)
+		client._say_line("you guys! We're live!", "happy")
+	await _until(func() -> bool: return client._bubble != null and "you guys" in _bubble_text(client._bubble), 5.0)
+	_check("dymek: „%s”, widzów %d -> %d" % [_bubble_text(client._bubble), before, live.viewers], "you guys" in _bubble_text(client._bubble) and live.viewers > before + 15.0)
 	await _together(2)
 	# Gość ją zagaduje, host odpowiada za nią.
 	var them: Player = null
@@ -94,8 +94,8 @@ func _run() -> void:
 	await _together(3)
 	if not host:
 		PedestrianManager.instance.social.request_talk(ped, "talk")
-	await _until(func() -> bool: return not "Hejka, kochani" in _bubble_text(client._bubble), 6.0)
-	_check("zagadana przez gościa odpowiada: „%s”" % _bubble_text(client._bubble).left(60), not "Hejka, kochani" in _bubble_text(client._bubble) and _bubble_text(client._bubble) != "")
+	await _until(func() -> bool: return not "you guys" in _bubble_text(client._bubble), 6.0)
+	_check("zagadana przez gościa odpowiada: „%s”" % _bubble_text(client._bubble).left(60), not "you guys" in _bubble_text(client._bubble) and _bubble_text(client._bubble) != "")
 	await _together(4)
 	# Upadek.
 	if host:

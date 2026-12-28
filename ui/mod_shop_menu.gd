@@ -603,7 +603,7 @@ func _build_slip() -> void:
 		row.add_child(button)
 	var keys := KeyText.new()
 	keys.color = Color("5a4632")
-	keys.text = "[Enter] tak   [Backspace] nie"
+	keys.text = "[Enter] yes   [Backspace] no"
 	_slip.body.add_child(keys)
 
 
@@ -695,7 +695,7 @@ func _refresh() -> void:
 	_slip.position = Vector2(PANEL_X + _panel.size.x + 62.0, clampf(spot - 60.0, 90.0, _root.size.y - 420.0))
 	_plate_box.position = Vector2(PANEL_X + _panel.size.x + 40.0, clampf(spot - 60.0, 90.0, _root.size.y - 260.0))
 	var accept_text: String = "open" if item.has("children") else ("change the text" if item.has("plate_text") else "buy, install")
-	_hints.text = "[W] [S] choose   [Enter] %s   [Backspace] %s" % [accept_text, "exit" if _stack.size() <= 1 else "wstecz"]
+	_hints.text = "[W] [S] choose   [Enter] %s   [Backspace] %s" % [accept_text, "exit" if _stack.size() <= 1 else "back"]
 	if _editing:
 		_hints.text = "[Enter] save   [Esc] cancel   (up to %d characters)" % Company.PLATE_MAX
 	_hints.visible = _message.text == ""
@@ -751,9 +751,9 @@ func _fill_row(row: PartRow, item: Dictionary, selected: bool) -> void:
 			row.right = "installed"
 			row.installed = true
 		elif lvl == 0:
-			row.right = "seryjne"
+			row.right = "stock"
 		elif Company.owns(cat_id, lvl):
-			row.right = "kupione"
+			row.right = "owned"
 		elif not Company.is_open(ProgressCatalog.part(cat_id, lvl)) or Company.deed_text(cat_id, lvl) != "":
 			var lock: String = Company.lock_text(ProgressCatalog.part(cat_id, lvl)).to_lower()       # ranga albo wyczyn, szczegóły w opisie
 			row.right = lock if lock != "" else "for a feat"

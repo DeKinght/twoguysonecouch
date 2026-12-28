@@ -68,7 +68,7 @@ func _market() -> void:
 	var tight: Array = pc.market.filter(func(e: Dictionary) -> bool: return e["left"] == 1).map(func(e: Dictionary) -> String: return e["id"])
 	pc._server_after_job(ids[0], 1234)
 	Company.server_count_job()
-	_check("zrobiona: %s, kwota zostaje" % pc.offer_blocker(ids[0]), pc.offer_blocker(ids[0]) == "Zrobione" and pc.market_entry(ids[0])["pay"] == 1234)
+	_check("zrobiona: %s, kwota zostaje" % pc.offer_blocker(ids[0]), pc.offer_blocker(ids[0]) == "Done" and pc.market_entry(ids[0])["pay"] == 1234)
 	_check("po 1. zleceniu konkurencja zabrała %d" % tight.size(), tight.size() == 2 and tight.all(func(id: String) -> bool: return pc.market_entry(id)["taken"] != ""))
 	_check("zostały wolne oferty: %d" % pc.offers().size(), pc.offers().size() == 3)
 	# wyjście z gry i powrót: ta sama tablica
@@ -83,7 +83,7 @@ func _market() -> void:
 	pc.user_id = 1
 	pc.request_accept(pc.offers()[0]["id"])
 	_check("po trzech zleceniach host odmawia czwartego", pc.accepted_job == "")
-	_check("po trzech zleceniach koniec: %s" % pc.offer_blocker(ids[1]), Company.day_over() and pc.offers().all(func(o: Dictionary) -> bool: return pc.offer_blocker(o["id"]) == "Na dziś koniec"))
+	_check("po trzech zleceniach koniec: %s" % pc.offer_blocker(ids[1]), Company.day_over() and pc.offers().all(func(o: Dictionary) -> bool: return pc.offer_blocker(o["id"]) == "That's It for Today"))
 	var old: int = pc.board_seed
 	Company.server_sleep()
 	await get_tree().process_frame
@@ -91,7 +91,7 @@ func _market() -> void:
 	pc.request_accept(pc.market[0]["id"])
 	_check("trzy zlecenia da się zrobić w każdej kolejności", _any_order(pc))
 	_check("rano pierwszą ofertę da się wziąć", pc.accepted_job == pc.market[0]["id"])
-	_check("po spaniu nowy dzień i nowa tablica", pc.board_seed != old and pc.offers().size() == 6 and Company.day == 2 and pc.offer_blocker(pc.market[1]["id"]) == "Trwa zlecenie")
+	_check("po spaniu nowy dzień i nowa tablica", pc.board_seed != old and pc.offers().size() == 6 and Company.day == 2 and pc.offer_blocker(pc.market[1]["id"]) == "You're on a job")
 
 
 ## Wszystkie kolejności brania ofert przy nowej firmie: zawsze zostaje coś na drugie i trzecie zlecenie.

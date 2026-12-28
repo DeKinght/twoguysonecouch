@@ -132,7 +132,7 @@ func _bottom(b: CasinoBank) -> void:
 			var hot: bool = _g.hover == "stake%d" % i
 			chip(c - Vector2(0, 12 if on else 0), 1.0 + 0.07 * float(hot and not off), i, str(b.stake(i)), on, off)
 			if i == CasinoCatalog.ALL_IN:
-				sticker("WSZYSTKO", c - Vector2(0, 74 if on else 62), 17, GOLD if not off else Color("cfc3ac"))
+				sticker("EVERYTHING", c - Vector2(0, 74 if on else 62), 17, GOLD if not off else Color("cfc3ac"))
 			elif i == CasinoCatalog.ITEM:
 				sticker(String(b.item["name"]).left(16), c - Vector2(0, 74 if on else 62), 17, PAPER)
 			keycap(str(i + 1), c + Vector2(0, 72))

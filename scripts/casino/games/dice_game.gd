@@ -228,8 +228,8 @@ func click(what: Variant) -> void:
 
 func rows() -> Array:
 	if point > 0:
-		return [["%d again" % point, "x2", true], ["A seven", "koniec"]]
-	return [["7 albo 11", "x2"], ["2, 3 albo 12", "koniec"], ["Anything else", "punkt"]]
+		return [["%d again" % point, "x2", true], ["A seven", "over"]]
+	return [["7 or 11", "x2"], ["2, 3 or 12", "over"], ["Anything else", "point"]]
 
 
 func pose(m: WorkerMotion, t: float, seat: int) -> void:

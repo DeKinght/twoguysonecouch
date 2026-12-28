@@ -53,7 +53,7 @@ func _case(state: String, job: String) -> void:
 	world.add_child(item)
 	var ball: Grabbable = null
 	for it: Node in get_tree().get_nodes_in_group("grabbables"):
-		if (it as Grabbable).item_name == "Pachołek":
+		if (it as Grabbable).item_name == "Traffic Cone":
 			ball = it
 	var gear := GearWorld.of(get_tree())
 	var van: Van = null

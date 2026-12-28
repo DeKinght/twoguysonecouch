@@ -210,7 +210,7 @@ size = Vector3(10, 2.6999998, 7.2)
 
 [node name="Kamienica" type="Node3D" unique_id=901099171]
 script = ExtResource("1_h3n2r")
-display_name = "kamienica"
+display_name = "walk-up"
 weight = 1.0
 can_be_pickup = true
 can_be_destination = true

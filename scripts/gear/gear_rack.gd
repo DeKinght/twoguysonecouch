@@ -190,7 +190,7 @@ func _restock() -> void:
 		for k in list.size():
 			(list[k] as Slot).stock(k < left)
 		var l: Label3D = _prices[id]
-		l.text = ("$%d" % GearCatalog.price(id) + (" ×%d" % left if left > 1 else "")) if left > 0 else "SPRZEDANE"
+		l.text = ("$%d" % GearCatalog.price(id) + (" ×%d" % left if left > 1 else "")) if left > 0 else "SOLD OUT"
 		l.font_size = 60 if left > 0 else 40
 
 
@@ -477,7 +477,7 @@ class Slot extends StaticBody3D:
 		var info: Dictionary = GearCatalog.info(id)
 		var text: String = "big, [%s] %s" % [Settings.event_text("interact"), info["e"]] if GearCatalog.is_big(id) else GearCatalog.use_text(id)
 		var uses: int = int(info.get("uses", 0))
-		return text + ("   (%d uses)" % uses if uses > 1 else ("   (jednorazowe)" if uses == 1 else ""))
+		return text + ("   (%d uses)" % uses if uses > 1 else ("   (single use)" if uses == 1 else ""))
 
 	func interact() -> void:
 		GearWorld.of(get_tree()).request("buy", [id])

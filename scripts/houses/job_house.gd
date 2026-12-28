@@ -283,7 +283,7 @@ func spawn_loot(job: Dictionary) -> void:
 		var store: Storage = null
 		if part >= 0:
 			if String(lt["on"]) == HeistCatalog.SAFE:
-				store = (get_node("Safe") as HeistSafe).store if has_node("Safe") else null
+				store = (get_node("Sejf") as HeistSafe).store if has_node("Sejf") else null
 			elif under != null:
 				store = under.get_node_or_null("Storage") as Storage
 			else:

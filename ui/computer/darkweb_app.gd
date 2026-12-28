@@ -18,9 +18,9 @@ const GREEN_FAINT: Color = Color(0.1, 0.25, 0.14)
 const AMBER: Color = Color(1.0, 0.72, 0.25)
 const RED: Color = Color(1.0, 0.33, 0.3)
 const TEXT: Color = Color(0.78, 0.9, 0.8)
-const ONION_URL: String = "cichanoc4x7qbj2fzk3vd.onion"
-const TABS: Array = [["rivals", "Competition", "/konkurencja"], ["jobs", "Night Jobs", "/roboty"],
-		["shop", "Shop", "/sklep"], ["fence", "Fence", "/paser"]]
+const ONION_URL: String = "silentnight4x7qbj2fzk3.onion"
+const TABS: Array = [["rivals", "Competition", "/competition"], ["jobs", "Night Jobs", "/nightjobs"],
+		["shop", "Shop", "/shop"], ["fence", "Fence", "/fence"]]
 const SPLASH: Array[String] = [
 	"> starting onion browser...",
 	"> entry node ............ [ok]",
@@ -309,7 +309,7 @@ func _build_rivals_page() -> Control:
 	rows.add_theme_constant_override("separation", 10)
 	menu.add_child(ComputerScreen.padded(rows, 18, 12))
 	col.add_child(menu)
-	rows.add_child(mlabel("// CENNIK", 19, GREEN))
+	rows.add_child(mlabel("// PRICES", 19, GREEN))
 	for sv: Dictionary in SabotageCatalog.SERVICES:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 14)
@@ -325,7 +325,7 @@ func _build_rivals_page() -> Control:
 		var desc := mlabel(sv["desc"], 15, TEXT)
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		info.add_child(desc)
-		info.add_child(mlabel("efekt: " + SabotageCatalog.effect_text(sv), 15, GREEN_DIM))
+		info.add_child(mlabel("effect: " + SabotageCatalog.effect_text(sv), 15, GREEN_DIM))
 		var price := VBoxContainer.new()
 		price.alignment = BoxContainer.ALIGNMENT_CENTER
 		price.custom_minimum_size.x = 170
@@ -495,7 +495,7 @@ func _build_contract(job: Dictionary) -> Control:
 	var tools := HBoxContainer.new()
 	tools.add_theme_constant_override("separation", 8)
 	info.add_child(tools)
-	tools.add_child(mlabel("potrzebne:", 16, GREEN_DIM))
+	tools.add_child(mlabel("you'll need:", 16, GREEN_DIM))
 	for tool_id: String in job["tools"]:
 		var have: bool = Company.stash_count(tool_id) > 0
 		var chip := _panel(GREEN if have else Color(0.5, 0.2, 0.18), Color(0, 0, 0, 0))
@@ -649,7 +649,7 @@ func _build_fence_page() -> Control:
 	_fence_btn.pressed.connect(func() -> void: Company.request_fence())
 	sell.add_child(_fence_btn)
 	# Pralnia: brudna gotówka -> konto firmy (faktura "za doradztwo"), pralnia bierze swoje.
-	col.add_child(mlabel("// PRALNIA", 20, GREEN))
+	col.add_child(mlabel("// LAUNDRY", 20, GREEN))
 	var wash := _panel(GREEN_FAINT)
 	var wash_col := VBoxContainer.new()
 	wash_col.add_theme_constant_override("separation", 8)

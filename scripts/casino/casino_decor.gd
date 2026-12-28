@@ -47,7 +47,7 @@ const PEOPLE: Array = [
 const WALKERS: Array = [
 	["Turysta", 8, ["Phone_Conversation", "Talk_with_Right_Hand_Open", "Idle_3"], 0], ["Brzuchaty", 3, WATCH, 1], ["Wazniak", 9, WATCH, 3], ["Ziomek", 0, ["Talk_Passionately", "Listening_Gesture", "Talk_with_Hands_Open"], 5],
 	["Boss", 6, CHAT, 11], ["Tonya", 5, CHAT, 12], ["Pechowiec", 7, ["Phone_Conversation", "Angry_Stomp", "Talk_Passionately"], 13], ["Nerd", 4, WATCH, 14], ["Influ", 11, ["Phone_Conversation", "Talk_with_Hands_Open", "Idle_3"], 16],
-	["Hal", 10, ["Talk_Passionately", "Listening_Gesture", "Angry_Stomp"], 22], ["Grandma", 2, ["Stand_Talking_Angry", "Talk_Passionately", "Listening_Gesture"], 23], ["Neck", 1, WATCH, 25],
+	["Janusz", 10, ["Talk_Passionately", "Listening_Gesture", "Angry_Stomp"], 22], ["Babcia", 2, ["Stand_Talking_Angry", "Talk_Passionately", "Listening_Gesture"], 23], ["Kark", 1, WATCH, 25],
 ]
 ## Gdzie przystają: [miejsce, na co patrzą]. Zawsze z boku gier, żeby nie zająć miejsca graczom.
 const SPOTS: Array = [
@@ -195,7 +195,7 @@ func _process(delta: float) -> void:
 			_bulb_mats[i].emission_energy_multiplier = 2.6 if on == (i == 0) else 0.45
 	_flicker(delta)
 	if _digits != null:
-		_digits.text = CasinoCatalog.money(1974000 + int(fmod(Time.get_unix_time_from_system() * 7.3, 8000000.0))) + " zł"
+		_digits.text = "$" + CasinoCatalog.money(1974000 + int(fmod(Time.get_unix_time_from_system() * 7.3, 8000000.0)))
 	_run_rat(delta)
 	_drip(delta)
 	_fire.light_energy = 1.4 + 0.35 * sin(_t * 11.0) + 0.25 * sin(_t * 23.7)
@@ -717,8 +717,8 @@ func _ask_talk(i: int) -> void:
 
 ## Host: gość mówi u wszystkich. `to` = do którego gracza się odwraca.
 func _say(g: CasinoGuest, text: String, tone: String = "normal", to: int = 0, more: Dictionary = {}) -> void:
-	var who: String = Net.get_player_name(to) if to != 0 else "kolego"
-	more.merge({"kto": who, "wieczor": CasinoCatalog.GAMES.get(house.bank.evening, {}).get("name", "niespodzianka")})
+	var who: String = Net.get_player_name(to) if to != 0 else "pal"
+	more.merge({"kto": who, "wieczor": CasinoCatalog.GAMES.get(house.bank.evening, {}).get("name", "a surprise")})
 	g.chat_rest = _t + 5.0
 	_rpc_say.rpc(guests.find(g), text.format(more), tone, to)
 

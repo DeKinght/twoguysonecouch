@@ -268,7 +268,7 @@ func _muted(text: String) -> Label:
 func _build_main_page() -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 16)
-	_play = MenuCarton.make("GRAJ", "graj", "kanapa", func() -> void: _choose_slot(false))
+	_play = MenuCarton.make("PLAY", "graj", "kanapa", func() -> void: _choose_slot(false))
 	var join := MenuCarton.make("Join a Crew", "dolacz", "telefon", func() -> void: _show(Page.JOIN))
 	_cartons = [_play, join,
 		MenuCarton.make("Settings", "ustawienia", "narzedzia", func() -> void: _show(Page.SETTINGS)),

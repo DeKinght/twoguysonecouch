@@ -43,7 +43,7 @@ func _ready() -> void:
 	var hud := HudHeist.new()
 	layer.add_child(hud)
 	var o := HomeOwner.new()
-	o.info = {"name": "Teściowa Halina"}
+	o.info = {"name": "Doris, the Mother-in-Law"}
 	h.owners = [o]
 	h.police = HeistPolice.new()
 	h.house = JobHouse.new()
@@ -58,7 +58,7 @@ func _ready() -> void:
 		h.haul_value = 2350
 		h.last_noise = "skrzypiąca podłoga"
 		h.noise_flash = 0.4 if m[1] == HomeOwner.LOOK else 0.0
-		h.job = {"prize": {"name": "Maszyna do szycia"}}
+		h.job = {"prize": {"name": "Sewing Machine"}}
 		h.prize_in = m[3]
 		h.police.called = m[3]
 		h.police.left = 42.0
@@ -66,8 +66,8 @@ func _ready() -> void:
 		await _shot("pasek_" + String(m[0]))
 	hud.queue_free()
 	var sum: CanvasLayer = (load("res://ui/summary_screen.gd") as GDScript).new()
-	sum.data = {"heist": true, "title": "Robota stulecia", "headline": "TEŚCIOWA HALINA: „MÓWILI, ŻE TO PRZEPROWADZKA. BARDZO MILI”", "total_pay": 4120, "prize": true, "count": 5, "delivered": 5, "total": 5, "placed": 0,
-			"lines": [["Gotówka", 900], ["Zleceniodawca: maszyna do szycia", 1500], ["Do pasera: meble (3 szt.)", 1720], ["Odciski palców na wszystkim (policja będzie węszyć)", 0]]}
+	sum.data = {"heist": true, "title": "Heist of the Century", "headline": "TEŚCIOWA HALINA: „MÓWILI, ŻE TO PRZEPROWADZKA. BARDZO MILI”", "total_pay": 4120, "prize": true, "count": 5, "delivered": 5, "total": 5, "placed": 0,
+			"lines": [["Cash", 900], ["Zleceniodawca: maszyna do szycia", 1500], ["Do pasera: meble (3 szt.)", 1720], ["Fingerprints on everything (the police will be sniffing around)", 0]]}
 	add_child(sum)
 	await _shot("gazeta")
 	get_tree().quit()

@@ -223,7 +223,7 @@ func buttons() -> Array:
 	if phase == READY:
 		var out: Array = []
 		for i in 3:
-			out.append({"id": "b%d" % i, "text": "%d petard%s" % [CasinoCatalog.FIRECRACKERS[i], "y" if i == 0 else ""], "color": UITheme.HUD_YELLOW if i == bombs else Color("fff6e2")})
+			out.append({"id": "b%d" % i, "text": "%d firecrackers" % CasinoCatalog.FIRECRACKERS[i], "color": UITheme.HUD_YELLOW if i == bombs else Color("fff6e2")})
 		out.append({"id": "start", "text": "Start", "key": "Space", "color": UITheme.HUD_GREEN})
 		return out
 	if phase == PLAY:
@@ -247,7 +247,7 @@ func rows() -> Array:
 	var out: Array = []
 	var from: int = maxi(opened.size() - 2, 1)
 	for k in range(from, mini(from + 7, 26 - count_bombs())):
-		out.append(["%d. karton" % k, CasinoCatalog.times(CasinoCatalog.box_pay(count_bombs(), k)), k == opened.size()])
+		out.append(["Box %d" % k, CasinoCatalog.times(CasinoCatalog.box_pay(count_bombs(), k)), k == opened.size()])
 	return out
 
 

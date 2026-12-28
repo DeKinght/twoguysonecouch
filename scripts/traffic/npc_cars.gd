@@ -76,7 +76,7 @@ static func names() -> Array:
 
 
 static func label(index: int) -> String:
-	return String(LABELS.get(names()[index], names()[index])) if index >= 0 and index < CARS.size() else "auto"
+	return String(LABELS.get(names()[index], names()[index])) if index >= 0 and index < CARS.size() else "car"
 
 
 static func is_police(scene: PackedScene) -> bool:

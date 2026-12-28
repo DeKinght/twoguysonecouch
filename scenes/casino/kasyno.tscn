@@ -494,7 +494,7 @@ size = Vector3(17.34, 3.2, 7.8)
 
 [node name="Kasyno" type="Node3D" unique_id=1597874634]
 script = ExtResource("1")
-display_name = "Złota Kanapa"
+display_name = "The Golden Couch"
 weight = 0.0
 can_be_pickup = false
 can_be_destination = false

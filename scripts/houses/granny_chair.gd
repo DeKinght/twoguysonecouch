@@ -33,7 +33,7 @@ func _ready() -> void:
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		mi.visibility_range_end = 30.0
 	var granny := HouseGuest.new()
-	granny.name = "Grandma"
+	granny.name = "Babcia"
 	granny.kinds = PackedInt32Array([2])
 	granny.clips = PackedStringArray(["Idle_3", "Listening_Gesture"])
 	granny.sit = true

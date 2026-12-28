@@ -79,7 +79,7 @@ func _fill(note: BossNote) -> void:
 		note.side.add_child(medal)
 	note.text(ProgressCatalog.title(Company.renoma) if to == Company.rank() else ProgressCatalog.rank_name(to), 46, BossNote.INK, null, 800)
 	if to > from:
-		var line := note.text("„%s”" % ProgressCatalog.RANKS[to - 1]["boss"], 27, BossNote.SOFT)
+		var line := note.text("\"%s\"" % ProgressCatalog.RANKS[to - 1]["boss"], 27, BossNote.SOFT)
 		line.add_theme_font_override("font", BossNote.hand_font())
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		line.custom_minimum_size.x = WIDTH
@@ -124,7 +124,7 @@ func _fill_deeds(note: BossNote) -> void:
 	var first: Dictionary = DeedCatalog.find(deeds[0])
 	if deeds.size() == 1:
 		note.text("\"%s\" livery" % DeedCatalog.livery_name(first), 46, BossNote.INK, null, 800)
-		var line := note.text("„%s”" % first["done"], 27, BossNote.SOFT)
+		var line := note.text("\"%s\"" % first["done"], 27, BossNote.SOFT)
 		line.add_theme_font_override("font", BossNote.hand_font())
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		line.custom_minimum_size.x = WIDTH
@@ -182,12 +182,12 @@ static func news(from_rank: int, to_rank: int) -> Array[String]:
 
 ## Reszta nowości w jednym akapicie, rozdzielona na miejsca, w których się ich szuka.
 static func _rest(keys: Array) -> String:
-	var where: Dictionary = {"house": ["On the board", []], "rule": ["W grze", []], "gear": ["W sklepie", []], "part": ["W warsztacie", []]}
+	var where: Dictionary = {"house": ["On the board", []], "rule": ["In the game", []], "gear": ["In the shop", []], "part": ["In the mod shop", []]}
 	for key: String in keys:
 		var kind: String = key.get_slice(":", 0)
 		var label: String = ProgressCatalog.label(key)
 		if key.begins_with("part:livery"):
-			label = "okleina „%s”" % label.trim_prefix("Livery: ")
+			label = "\"%s\" livery" % label.trim_prefix("Livery: ")
 		(where[kind if where.has(kind) else "rule"][1] as Array).append(label)
 	var out: PackedStringArray = []
 	for at: Array in where.values():

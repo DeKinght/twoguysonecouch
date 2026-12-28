@@ -70,7 +70,7 @@ func _ready() -> void:
 	var res: Dictionary = session.result()
 	var fine: int = 0
 	for l: Array in res["lines"]:
-		if "niewłaściwego" in String(l[0]):
+		if "wrong ex" in String(l[0]):
 			fine = l[1]
 	_check("pomyłka: %s, kara %d zł" % [session.notice(), fine], session.stats()["swapped"] == 1 and fine < 0)
 	_check("i nie liczy się jako dowieziona", session.delivered_count == items.size() - 1 and res["total_pay"] < good["total_pay"] + fine)

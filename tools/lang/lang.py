@@ -140,6 +140,30 @@ def swap(path, en):
     return n
 
 
+PROPS = ("display_name", "mission_title", "mission_text", "mission_client_name", "say", "text", "label_closed", "label_open", "item_name")
+
+
+def swap_data(en):
+    """Teksty w scenach (właściwości z PROPS) i tytuły piosenek - ta sama mapa."""
+    n = 0
+    for p in glob.glob("scenes/**/*.tscn", recursive=True):
+        src = open(p, encoding="utf8").read()
+
+        def line(m):
+            return m.group(1) + re.sub(r'"((?:[^"\\]|\\.)*)"', lambda t: '"%s"' % en.get(t.group(1), t.group(1)), m.group(2))
+        out = re.sub(r"^((?:%s) = )(.*)$" % "|".join(PROPS), line, src, flags=re.M)
+        if out != src:
+            n += 1
+            open(p, "w", encoding="utf8").write(out)
+    p = "assets/audio/minigry/piosenki.json"
+    src = open(p, encoding="utf8").read()
+    out = re.sub(r'"title":\s*"([^"]*)"', lambda t: '"title":"%s"' % en.get(json.loads('"%s"' % t.group(1)), t.group(1)), src)
+    if out != src:
+        n += 1
+        open(p, "w", encoding="utf8").write(out)
+    return n
+
+
 if __name__ == "__main__":
     what = sys.argv[1]
     if what == "dump":
@@ -170,7 +194,7 @@ if __name__ == "__main__":
     elif what == "apply":
         en = load(MAP)
         total = sum(swap(p, en) for p in (sys.argv[2:] or files()))
-        print("wstawione", total)
+        print("wstawione", total, "sceny", swap_data(en) if len(sys.argv) == 2 else 0)
     elif what == "left":
         c = collections.Counter({p: len(todo(p)) for p in files()})
         print(sum(c.values()))

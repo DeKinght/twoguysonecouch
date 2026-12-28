@@ -28,7 +28,7 @@ static func place(house: JobHouse, job: Dictionary) -> void:
 	if at.is_empty():
 		return
 	var s := HeistSafe.new()
-	s.name = "Safe"
+	s.name = "Sejf"
 	house.add_child(s)
 	s.position = Vector3(at[0], at[1], at[2])
 	s.rotation.y = deg_to_rad(at[3])

@@ -117,7 +117,7 @@ func _guest(port: int) -> void:
 	_check("gość widzi %d meble hosta" % build.pieces().size(), build.pieces().size() == 3)
 	var boss: Player = Net.get_player(1)
 	_check("gość widzi hosta z powrotem na ziemi", boss.global_position.y < me.global_position.y + 1.5)
-	me.builder.pick({"kind": "krzeslo", "model": "chair", "name": "Krzesło"})
+	me.builder.pick({"kind": "krzeslo", "model": "chair", "name": "Chair"})
 	_check("gość ma gdzie postawić krzesło", await _look_for_room())
 	var ghost: Vector3 = me.builder._at.origin
 	await _tap("grab")
@@ -228,7 +228,7 @@ func _furniture() -> void:
 		return
 	var sofa: Grabbable = build.pieces()[0]
 	_check("stoi tam, gdzie podgląd (%.2f m)" % sofa.global_position.distance_to(ghost.origin), sofa.global_position.distance_to(ghost.origin) < 0.1 and sofa.global_basis.y.y > 0.99)
-	_check("nic nie kosztuje i się nie psuje", not sofa.has_value() and sofa.item_name == "Kanapa po pradziadku")
+	_check("nic nie kosztuje i się nie psuje", not sofa.has_value() and sofa.item_name == "Great-Grandfather's Couch")
 	await _sec(1.0)
 	_check("chwytak czeka, póki mebel jest pod celownikiem", me.grabber.held == null and me.builder.active())
 
@@ -236,7 +236,7 @@ func _furniture() -> void:
 	var yaw: float = me.builder._yaw
 	me.builder._input(_wheel())
 	_check("kółko obraca o 15°", absf(wrapf(me.builder._yaw - yaw, -PI, PI) - Builder.TURN) < 0.001)
-	me.builder.pick({"kind": "m_lampa", "model": "lampa_stojaca", "name": "Lampa stojąca"})
+	me.builder.pick({"kind": "m_lampa", "model": "lampa_stojaca", "name": "Floor Lamp"})
 	var walls: int = 0
 	for i in 24:
 		_look(TAU * i / 24.0, 0.05)
@@ -293,7 +293,7 @@ func _carry(lamp: Grabbable) -> void:
 	Input.action_release("grab")
 	await _until(func() -> bool: return lamp.linear_velocity.length() < 0.05, 4.0)
 	await _sec(0.5)
-	me.builder.pick({"kind": "m_lampa", "model": "lampa_stojaca", "name": "Lampa stojąca"})
+	me.builder.pick({"kind": "m_lampa", "model": "lampa_stojaca", "name": "Floor Lamp"})
 
 
 func _wheel() -> InputEventMouseButton:

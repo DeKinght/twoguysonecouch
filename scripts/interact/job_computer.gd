@@ -343,7 +343,7 @@ func _server_after_job(job_id: String, pay: int) -> void:
 			elif int(e["left"]) <= 0:
 				var job: Dictionary = JobBoard.get_offer(e["id"])
 				_server_take(i, String(job["rival"]))
-				gone.append("„%s” (%s)" % [job["title"], RivalCatalog.display_name(job["rival"])])
+				gone.append("\"%s\" (%s)" % [job["title"], RivalCatalog.display_name(job["rival"])])
 	if not gone.is_empty():
 		_server_notice("The competition took off the board: %s" % ", ".join(gone), "CartoonRed")
 	_server_broadcast_market()

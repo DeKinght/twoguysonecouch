@@ -93,7 +93,7 @@ static func has_collision(part: String) -> bool:
 ## Śruby, klamki, obejmy, druciane kosze lamp i rzeczy płasko na ziemi: ich cienia nie widać, a każda taka
 ## siatka była rysowana jeszcze raz w obu warstwach cienia słońca i po razie na każdą stronę lampy z cieniem.
 const NO_SHADOW: Array[String] = ["_sruby", "_detale", "_klamki", "_mocowania", "_laczenia", "_uszczelki", "_noski_stopnie"]
-const NO_SHADOW_PARTS: Array[String] = ["Sruby_", "Listwy_", "Pasy_", "Side Skirts", "Podloga_", "Podjazd_", "Plac_Nawierzchnia_"]
+const NO_SHADOW_PARTS: Array[String] = ["Sruby_", "Listwy_", "Pasy_", "Progi", "Podloga_", "Podjazd_", "Plac_Nawierzchnia_"]
 
 
 static func casts_shadow(part: String) -> bool:
@@ -686,10 +686,10 @@ func _company_signs(building: Node3D) -> void:
 const LIT_ROOMS: Dictionary = {
 	"Biuro": AABB(Vector3(2.95, 0.0, 14.48), Vector3(5.9, 5.0, 5.6)),
 	"Lazienka": AABB(Vector3(9.25, 0.0, 12.48), Vector3(4.35, 5.0, 4.4)),
-	"Shop": AABB(Vector3(9.8, 0.0, 5.48), Vector3(3.8, 6.0, 6.6)),
+	"Sklep": AABB(Vector3(9.8, 0.0, 5.48), Vector3(3.8, 6.0, 6.6)),
 	"Szatnia": AABB(Vector3(5.1, 4.4, 9.68), Vector3(4.3, 4.6, 4.4)),
-	"Bedroom": AABB(Vector3(5.1, 4.4, 4.68), Vector3(4.3, 4.6, 4.6)),
-	"Mod Shop": AABB(Vector3(4.9, 0.0, 4.68), Vector3(4.5, 4.0, 9.4)),
+	"Sypialnia": AABB(Vector3(5.1, 4.4, 4.68), Vector3(4.3, 4.6, 4.6)),
+	"Warsztat": AABB(Vector3(4.9, 0.0, 4.68), Vector3(4.5, 4.0, 9.4)),
 }
 
 

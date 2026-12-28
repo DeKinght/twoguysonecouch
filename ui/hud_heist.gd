@@ -77,7 +77,7 @@ func _mood(h: HeistSession) -> Array:
 		HomeOwner.LOOK:
 			return ["oko", "%s is checking what that was!" % n, YELLOW]
 		HomeOwner.PATROL:
-			return ["oko", ("%s is already up%s" % [n, "" if n == "On" else "a"]) if h.morning >= 0.0 else "%s is making the rounds" % n, YELLOW]
+			return ["oko", ("%s is already up" % n) if h.morning >= 0.0 else "%s is making the rounds" % n, YELLOW]
 		HomeOwner.BACK:
 			return ["zzz", "%s is going back to bed" % n, GREEN]
 		HomeOwner.ASK:

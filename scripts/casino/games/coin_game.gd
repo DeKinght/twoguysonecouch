@@ -142,7 +142,7 @@ func buttons() -> Array:
 	if phase != READY or me < 0:
 		return []
 	if seats[me] in yes:
-		return [{"id": "no", "text": "Changed My Mind", "key": "PPM"}]
+		return [{"id": "no", "text": "Changed My Mind", "key": "RMB"}]
 	return [{"id": "yes", "text": "Bet everything: $%s" % CasinoCatalog.money(bank().pool), "key": "Space", "color": UITheme.HUD_YELLOW, "off": bank().pool <= 0}]
 
 
@@ -160,7 +160,7 @@ func hint() -> String:
 
 
 func rows() -> Array:
-	return [["Couch", "x2"], ["The mother-in-law", "nic"], ["Agreed", "%d z %d" % [yes.size(), crew()], true]]
+	return [["Couch", "x2"], ["The mother-in-law", "nothing"], ["Agreed", "%d of %d" % [yes.size(), crew()], true]]
 
 
 func pose(m: WorkerMotion, t: float, seat: int) -> void:

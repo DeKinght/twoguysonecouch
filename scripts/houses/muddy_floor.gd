@@ -152,7 +152,7 @@ func _rpc_wiped(peer: int) -> void:
 	var p: Player = Net.get_player(peer)
 	if p != null:
 		GearFx.sound(get_tree(), "res://assets/audio/wlamanie/kapec.wav", p.global_position, -2.0, 1.2, 10.0)
-		GearFx.word(get_tree(), "CZYSTE", p.global_position + Vector3.UP * 1.9, Color(0.62, 0.95, 0.70))
+		GearFx.word(get_tree(), "CLEAN", p.global_position + Vector3.UP * 1.9, Color(0.62, 0.95, 0.70))
 
 
 func _refresh() -> void:

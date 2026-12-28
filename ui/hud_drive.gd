@@ -65,7 +65,7 @@ func _on_scored(e: Dictionary) -> void:
 func _on_banked(points: int, pay: int) -> void:
 	_lines.clear()
 	_alpha = 0.0
-	_end = {"text": "+$%d for the driving" % pay if pay > 0 else "%d pkt" % points, "color": Color("8dff9a"), "t": 0.0}
+	_end = {"text": "+$%d for the driving" % pay if pay > 0 else "%d pts" % points, "color": Color("8dff9a"), "t": 0.0}
 	for k in 2:
 		get_tree().create_timer(0.09 * k).timeout.connect(_play.bind(1.5 + 0.3 * k))
 

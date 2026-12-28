@@ -153,7 +153,7 @@ func _build_main_page() -> Control:
 	_new = MenuCarton.make("New Company", "firma", "tablica_nowa", _on_new_company)
 	_leave = MenuCarton.make("Quit to Menu", "do_menu", "dom", _on_leave_pressed)
 	_quit = MenuCarton.make("Quit Game", "wyjdz", "drzwi", _on_quit_pressed)
-	var stuck := MenuCarton.make("Send Me Back to Start", "odstaw", "kolo", _on_unstuck_pressed)
+	var stuck := MenuCarton.make("Unstick Me", "odstaw", "kolo", _on_unstuck_pressed)
 	stuck.tooltip_text = "For when you get stuck somewhere"
 	_cartons = [MenuCarton.make("Back to Game", "wroc", "rekawice", close),
 		MenuCarton.make("Settings", "ustawienia", "narzedzia", _show_settings), stuck, _new, _leave, _quit]
@@ -223,14 +223,14 @@ func _calm() -> void:
 
 
 func _on_new_company() -> void:
-	if _sure(_new, "Your current company will be gone"):
+	if _sure(_new, "This company will be gone"):
 		close()
 		Company.server_new_company()
 
 
 func _on_leave_pressed() -> void:
 	# Host wychodzi = gra kończy się dla wszystkich, więc pytamy drugi raz.
-	if _is_hosting() and not _sure(_leave, "Ends the game for everybody"):
+	if _is_hosting() and not _sure(_leave, "Ends it for everybody"):
 		return
 	Settings.menu_open = false
 	Net.leave()
@@ -248,7 +248,7 @@ func _on_unstuck_pressed() -> void:
 
 
 func _on_quit_pressed() -> void:
-	if _is_hosting() and not _sure(_quit, "Ends the game for everybody"):
+	if _is_hosting() and not _sure(_quit, "Ends it for everybody"):
 		return
 	Net.leave()
 	get_tree().quit()

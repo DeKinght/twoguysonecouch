@@ -84,7 +84,7 @@ func refresh() -> void:
 		_time.text = JobSession.format_time(s.time_left) if s.time_left > 0.0 else "overtime"
 		_time.add_theme_color_override("font_color", INK if s.time_left > 60.0 else Color("c23b2e"))
 		var lost: int = Ledger.total_lost()
-		_lost.text = "brak" if lost <= 0 else ComputerScreen._money(lost)
+		_lost.text = "none" if lost <= 0 else ComputerScreen._money(lost)
 		_lost.add_theme_color_override("font_color", INK if lost <= 0 else Color("c23b2e"))
 		_pay.text = ComputerScreen._money(s.projected_pay())
 	_day.text = str(Company.day)

@@ -205,16 +205,16 @@ size = Vector3(17.34, 5.26, 6.74)
 
 [node name="Magazyn" type="Node3D" unique_id=1885650790]
 script = ExtResource("1")
-display_name = "magazyn w porcie"
+display_name = "port warehouse"
 weight = 1.0
 roof_height = 7.949999999999999
 items_asleep = true
-mission_title = "Nie Pytaj, Co W Środku"
+mission_title = "Don't Ask What's Inside"
 mission_pay = 1.25
 mission_time = 1.0
 district = 2
 contraband = true
-mission_text = "Skrzynie bez opisu. Jedna cieknie, jedna tyka, jedna szczeka. Klient płaci dobrze i nie lubi pytań. My też nie lubimy odpowiedzi. Radiowozy omijajcie szerokim łukiem, a jak patrzą, to stańcie i udawajcie zaparkowanych."
+mission_text = "Unmarked crates. One leaks, one ticks, one barks. The client pays well and doesn't like questions. We don't like answers either. Stay well away from patrol cars, and if they're looking, stop and pretend you're parked."
 
 [node name="Shell" type="Node3D" parent="." unique_id=829011737]
 
@@ -480,8 +480,8 @@ open_rotation = Vector3(0, 0, 1.5359)
 duration = 1.6
 transition = 0
 sound = ExtResource("5")
-label_closed = "Otwórz bramę"
-label_open = "Zamknij bramę"
+label_closed = "Open the gate"
+label_open = "Close the gate"
 panel_size = Vector3(0.05, 2.28, 2.54)
 panel_offset = Vector3(0, -1.14, 0)
 panel_model = "res://assets/models/zlecenia/brama_uchylna.glb"

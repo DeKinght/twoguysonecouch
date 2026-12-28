@@ -71,7 +71,7 @@ func _pause(image: String) -> void:
 	Company.money = 128400
 	Company.day = 27
 	var job := FakeJob.new()                       # prawdziwe JobBoard.generate wczytuje wszystkie domy, a to trwa
-	job.job = {"title": "Willa Influencerki"}
+	job.job = {"title": "Influencer Mansion"}
 	add_child(job)
 	job.set_physics_process(false)
 	job.total_count = 9

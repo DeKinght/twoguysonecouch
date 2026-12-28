@@ -483,7 +483,7 @@ func _rpc_say(id: int, text: String, tone: String) -> void:
 		b = ClientBubble.new()
 		b.show_face = false
 		b.far = 26.0
-		b.who = firm_name() if id > 0 else "%s (kierowca)" % firm_name()
+		b.who = firm_name() if id > 0 else "%s (driver)" % firm_name()
 		b.tint = RivalCatalog.RIVALS[firm]["color"]
 		_layer.add_child(b)
 		_bubbles[id] = b

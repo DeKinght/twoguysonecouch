@@ -641,7 +641,7 @@ func _on_burp(peer: int, k: int) -> void:
 	var p: Player = Net.get_player(peer)
 	if p != null:
 		GearFx.sound(get_tree(), "bek_%d" % k, p.global_position + Vector3.UP * 1.3, 4.0)
-		GearFx.word(get_tree(), ["BEEEK", "BUUURP", "HYP"][k - 1], p.global_position + Vector3.UP * 1.7, Color("b6e86a"))
+		GearFx.word(get_tree(), ["BURP", "BUUURP", "HIC"][k - 1], p.global_position + Vector3.UP * 1.7, Color("b6e86a"))
 
 
 func _use_smar(_who: Player, a: Dictionary) -> bool:
@@ -876,7 +876,7 @@ func _on_photo(path: NodePath) -> void:
 	var tw := flash.create_tween()
 	tw.tween_property(flash, "light_energy", 0.0, 0.25)
 	tw.tween_callback(flash.queue_free)
-	GearFx.word(get_tree(), "PSTRYK", it.global_position + Vector3.UP * (it.size.y * 0.5 + 0.3), Color.WHITE)
+	GearFx.word(get_tree(), "CLICK", it.global_position + Vector3.UP * (it.size.y * 0.5 + 0.3), Color.WHITE)
 
 
 ## Ile szkód zdejmują zdjęcia "przed" (JobSession odejmuje to od rachunku).

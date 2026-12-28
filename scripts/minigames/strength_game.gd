@@ -7,7 +7,7 @@ const PAD := Vector3(0, 0.224, 0.22)           ## wierzch grzybka
 const RAIL := Vector2(0.32, 2.34)              ## krążek jeździ od - do [m]
 const BELL: int = 185
 const MOST: int = 200
-const LEVELS: Array[String] = ["KLUCHA", "INTERN", "PODUSZKA", "FOTEL", "SZAFA", "FRIDGE", "PIANINO", "SZEF"]
+const LEVELS: Array[String] = ["NOODLE", "INTERN", "PILLOW", "ARMCHAIR", "WARDROBE", "FRIDGE", "PIANO", "THE BOSS"]
 const JOKES: Array = [
 	["A mosquito lands harder.", "The button wants to know if you're done.", "Was that a hammer or a hand puppet?"], ["Good enough for an unpaid internship.", "You'd make it past the trial period."], ["Soft. Very soft.", "A pillow would be insulted."],
 	["You could lift an armchair.", "Solid, nothing special."], ["The wardrobe's getting nervous.", "A three-door wardrobe, easy!"], ["A fridge, with the groceries in it!", "Who carries the appliances around here? That's right."],
@@ -92,7 +92,7 @@ func hint() -> String:
 			return "[LMB]: power! Click when the bar's full"
 		AIM:
 			return "[LMB]: smash! Click when the needle's in the middle"
-	return "[E]: koniec"
+	return "[E]: finish"
 
 
 func make_hud() -> Control:

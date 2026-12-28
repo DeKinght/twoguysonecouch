@@ -268,7 +268,7 @@ func _chalk() -> void:
 		_inked.text = "\n".join(rows)
 	else:
 		var r: Dictionary = Company.records.get("rzutki", {})
-		_inked.text = "RZUTKI: 301" + ("" if r.is_empty() else "\nREKORD\n%s, %s" % [String(r["name"]).left(12), darts_text(int(r["score"]))])
+		_inked.text = "DARTS: 301" + ("" if r.is_empty() else "\nRECORD\n%s, %s" % [String(r["name"]).left(12), darts_text(int(r["score"]))])
 
 
 func joined(seat: int, _p: Player) -> void:

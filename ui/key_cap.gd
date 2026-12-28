@@ -6,7 +6,7 @@ extends Control
 const FACE := Color("fff4dc")
 const LIT := Color("ffc95c")           ## wciśnięty
 const PRESS: float = 3.0
-const MOUSE: Array[String] = ["LPM", "PPM", "MMB", "mysz", "wheel"]
+const MOUSE: Array[String] = ["LMB", "RMB", "MMB", "mouse", "wheel"]
 
 var text: String = "":
 	set(v):
@@ -32,7 +32,7 @@ func _init() -> void:
 
 func _fit() -> void:
 	var w: float = 30.0
-	if text == "mysz":
+	if text == "mouse":
 		w = 46.0
 	elif not text in MOUSE:
 		w = maxf(36.0, UITheme.hud_font(800).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size()).x + 20.0)
@@ -53,7 +53,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	if text in MOUSE:
-		var picture: Texture2D = RenderBox.texture("mysz_" + {"LPM": "lpm", "PPM": "ppm", "mysz": "ruch"}.get(text, "spm"))
+		var picture: Texture2D = RenderBox.texture("mysz_" + {"LMB": "lpm", "RMB": "ppm", "mouse": "ruch"}.get(text, "spm"))
 		var full: Vector2 = picture.get_size() * RenderBox.SCALE
 		draw_texture_rect(picture, Rect2((size - full) * 0.5 + Vector2(0, _down * 2.0), full), false, Color.WHITE.lerp(Color(1.0, 0.88, 0.66), _down))
 		return

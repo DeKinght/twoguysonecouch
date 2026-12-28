@@ -133,7 +133,7 @@ func _rpc_end(total: int, best: String, record: bool) -> void:
 	_sound("brawa", -4.0)
 	if record:
 		GearFx.confetti(get_tree(), global_position + Vector3(0, 1.4, 0) + global_basis.z * 0.5, Vector3.UP)
-	_say("Time's up! %d pts%s. Top scorer: %s" % [total, " - REKORD" if record else "", best], "CartoonGreen")
+	_say("Time's up! %d pts%s. Top scorer: %s" % [total, ", NEW RECORD" if record else "", best], "CartoonGreen")
 
 
 func _sound(id: String, db: float) -> void:

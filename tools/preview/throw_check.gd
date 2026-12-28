@@ -135,7 +135,7 @@ func _alone() -> void:
 	var ped: Pedestrian = _ped(0, "spokojny")
 	await _sec(0.5)
 	_ok("stoi i czeka", ped.is_standing() and ped.global_position.distance_to(spot) < 1.0, ped.global_position)
-	var ball: Grabbable = _item("Piłka do kosza", 0.6, Vector3.ONE * 0.26, true)
+	var ball: Grabbable = _item("Basketball", 0.6, Vector3.ONE * 0.26, true)
 	_throw(ball, ped, 0.7, 9.0)
 	var tilt: float = 0.0
 	var back: float = 0.0
@@ -157,7 +157,7 @@ func _alone() -> void:
 	await _sec(0.7)
 	_ok("w głowę - łapie się za głowę", ped.is_standing() and ped.gesture == "ouch_head", ped.gesture)
 	# 3. Karton, kanapa.
-	for kind: Array in [["Karton", 12.0, Vector3(0.5, 0.4, 0.5), 8.0], ["Kanapa", 45.0, Vector3(1.8, 0.8, 0.9), 5.0]]:
+	for kind: Array in [["Box", 12.0, Vector3(0.5, 0.4, 0.5), 8.0], ["Couch", 45.0, Vector3(1.8, 0.8, 0.9), 5.0]]:
 		await _pause(0.8)
 		ped = _ped(1, "zadziorny")
 		await _sec(0.4)
@@ -174,7 +174,7 @@ func _alone() -> void:
 	await _pause(0.8)
 	ped = _ped(0, "spokojny")
 	await _sec(0.4)
-	var slow: Grabbable = _item("Karton", 12.0, Vector3(0.5, 0.4, 0.5))
+	var slow: Grabbable = _item("Box", 12.0, Vector3(0.5, 0.4, 0.5))
 	slow.global_position = spot + way * 0.6 + Vector3.UP * 0.25
 	slow.linear_velocity = -way * 1.2
 	await _sec(1.0)
@@ -197,7 +197,7 @@ func _alone() -> void:
 	ped = _ped(0, "spokojny")
 	await _sec(0.4)
 	start = ped.global_position
-	var sofa: Grabbable = _item("Kanapa", 45.0, Vector3(1.8, 0.8, 0.9))
+	var sofa: Grabbable = _item("Couch", 45.0, Vector3(1.8, 0.8, 0.9))
 	sofa.gravity_scale = 0.0
 	sofa.global_position = ped.global_position + way * 1.6 + Vector3.UP * 0.8
 	sofa.holders[1] = {"point": Vector3.ZERO, "target": sofa.global_position, "stamp": 1e9, "from": sofa.global_position, "max_n": 1}
@@ -269,7 +269,7 @@ func _pair() -> void:
 	if target == null or item == null:
 		return
 	await _together(1)
-	item.item_name = "Hydrant"
+	item.item_name = "Fire Hydrant"
 	if who == "host":
 		await _pause(0.8)
 		var kg: float = item.mass

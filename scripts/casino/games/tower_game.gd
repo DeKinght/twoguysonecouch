@@ -258,7 +258,7 @@ func buttons() -> Array:
 	if phase == READY:
 		var out: Array = []
 		for i in 3:
-			out.append({"id": "h%d" % i, "text": "%s: %d drzwi" % [CasinoCatalog.TOWER[i]["name"], CasinoCatalog.TOWER[i]["doors"]], "color": UITheme.HUD_YELLOW if i == hard else Color("fff6e2")})
+			out.append({"id": "h%d" % i, "text": "%s: %d doors" % [CasinoCatalog.TOWER[i]["name"], CasinoCatalog.TOWER[i]["doors"]], "color": UITheme.HUD_YELLOW if i == hard else Color("fff6e2")})
 		out.append({"id": "start", "text": "Carry It In", "key": "Space", "color": UITheme.HUD_GREEN})
 		return out
 	if phase == PLAY:

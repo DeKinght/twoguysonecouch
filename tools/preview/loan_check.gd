@@ -58,7 +58,7 @@ func _run() -> void:
 	await _sync()
 	if host:
 		pc.accepted_job = ""
-	_check("łóżko przed robotą: %s" % _bed().interact_text(), not host or _bed().interact_text() == "Idź spać (dziś jeszcze 3 zlecenia)")
+	_check("łóżko przed robotą: %s" % _bed().interact_text(), not host or _bed().interact_text() == "Go to sleep (3 jobs left today)")
 	await _sleep(2)
 	_check("rata bliżej o dzień", Company.days_to_rate() == 1)
 	await _sync()
@@ -75,7 +75,7 @@ func _run() -> void:
 		pc.user_id = 0
 		Company.server_add_money(18000)
 	await _until(func() -> bool: return Company.money == 20000, 3.0)
-	_check("łóżko: %s" % _bed().interact_text(), _bed().interact_text() == "Idź spać")
+	_check("łóżko: %s" % _bed().interact_text(), _bed().interact_text() == "Go to sleep")
 	# lokata od klienta, dwie noce, 8%
 	await _sync()
 	if not host:

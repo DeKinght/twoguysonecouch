@@ -213,7 +213,7 @@ func spot_of(kind: String) -> HeistSpot:
 
 
 func safe() -> HeistSafe:
-	return house.get_node_or_null("Safe") as HeistSafe
+	return house.get_node_or_null("Sejf") as HeistSafe
 
 
 ## Punkt w środku domu (bez ogródka).

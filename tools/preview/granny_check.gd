@@ -30,8 +30,8 @@ func _ready() -> void:
 	var first: String = granny.interact_text()
 	granny.interact()
 	await _wait(0.5)
-	_ok(first.begins_with("Daj") and me.gear.buff_left() > 0.0, "pierogi dają siłę (%.0f s)" % me.gear.buff_left())
-	_ok(granny.interact_text().begins_with("Zagadaj"), "najedzony tylko gada")
+	_ok(first.begins_with("Let her") and me.gear.buff_left() > 0.0, "pierogi dają siłę (%.0f s)" % me.gear.buff_left())
+	_ok(granny.interact_text().begins_with("Chat"), "najedzony tylko gada")
 
 	var closet := shell.get_node("SzafaLawina") as AvalancheCloset
 	me.global_position = closet.to_global(Vector3(0.0, 0.1, 1.05))

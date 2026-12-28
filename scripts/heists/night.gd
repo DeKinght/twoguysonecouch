@@ -129,7 +129,7 @@ static func house_lights_off(house: JobHouse) -> void:
 			(toy as HouseToy).off = true
 			(toy as HouseToy)._switch_lamps()
 	for l: Node in house.find_children("*", "OmniLight3D", true, false):
-		if l.name.begins_with("Lamp"):
+		if l.name.begins_with("Lampa"):
 			(l as OmniLight3D).visible = false
 	var probe := house.get_node_or_null("RoomLight") as ReflectionProbe
 	if probe != null:
@@ -229,7 +229,7 @@ static func _glow(color: Color, power: float) -> StandardMaterial3D:
 ## Reflektory busa, wózka i kradzionych aut: prawdziwy snop światła. Same klosze świecą w modelach (NpcCars, VanStyle).
 func _headlights(car: Van) -> void:
 	var s: SpotLight3D = make_torch(1.5)
-	s.name = "Headlights"
+	s.name = "Reflektory"
 	s.shadow_enabled = false
 	s.spot_range = 26.0
 	s.spot_angle = 36.0

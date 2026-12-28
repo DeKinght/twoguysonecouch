@@ -251,7 +251,7 @@ func hint() -> String:
 func rows() -> Array:
 	var out: Array = []
 	for n in range(10, 0, -1):
-		out.append(["%d. pas" % n, CasinoCatalog.times(CasinoCatalog.road_pay(n)), n == lane])
+		out.append(["Lane %d" % n, CasinoCatalog.times(CasinoCatalog.road_pay(n)), n == lane])
 	return out
 
 

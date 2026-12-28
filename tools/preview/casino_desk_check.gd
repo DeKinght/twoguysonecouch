@@ -160,7 +160,7 @@ func _run() -> void:
 		g.linear_velocity = Vector3.ZERO
 		await _sec(2.0)
 		if g == dear:
-			_check("%s za %d zł nie przejdzie (najwyżej %d): „%s %s”" % [g.item_name, g.value, bank.item_max(), house.scale_._name.text, house.scale_._sum.text], bank.item.is_empty() and house.scale_._name.text == "ZA DROGI")
+			_check("%s za %d zł nie przejdzie (najwyżej %d): „%s %s”" % [g.item_name, g.value, bank.item_max(), house.scale_._name.text, house.scale_._sum.text], bank.item.is_empty() and house.scale_._name.text == "TOO PRICEY")
 			g.global_position = Vector3(8, 1, -8)
 			await _sec(0.5)
 		else:

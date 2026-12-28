@@ -268,7 +268,7 @@ func _interaction_points(peer_id: int, _inside: bool = false) -> Array[Dictionar
 	var free: int = net_seats.find(0, SEAT_PASSENGER)
 	var room: bool = free > 0 and free < seat_count()
 	pts.append({"id": "seat%d" % (free if room else SEAT_PASSENGER), "pos": Vector3(-_half.x, 0.85, _center_z + 0.15), "radius": 1.0,
-			"text": "Get in as a passenger" if room else "Full"})
+			"text": "Get in as a passenger" if room else "Full House"})
 	return pts
 
 

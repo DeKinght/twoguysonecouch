@@ -336,7 +336,7 @@ func _build_panel() -> void:
 		_status.text = "Copied %d changes" % values.size())
 	buttons.add_child(copy)
 	var up := Button.new()                       # tylko host: do sprawdzania progresji bez grania 40 zleceń
-	up.text = "+1 ranga"
+	up.text = "+1 rank"
 	up.pressed.connect(func() -> void:
 		Company.server_next_rank()
 		_status.text = "Rank %d (new buildings in the morning)" % Company.rank() if multiplayer.is_server() else "Only the host can change the rank")

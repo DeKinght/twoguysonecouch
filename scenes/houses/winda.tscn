@@ -440,15 +440,15 @@ size = Vector3(9.97, 2.8, 6.74)
 
 [node name="Winda" type="Node3D" unique_id=154914553]
 script = ExtResource("1")
-display_name = "blok z windą"
+display_name = "building with an elevator"
 weight = 1.0
 roof_height = 17.8
 items_asleep = true
-mission_title = "Winda Jaka Jest, Każdy Widzi"
+mission_title = "Elevator, As Is"
 mission_pay = 1.2
 mission_time = 1.15
 district = 1
-mission_text = "Winda działa. Do 400 kilo, a 80 z tego to prezes Zenon, który wsiadł w 2011 i nie wysiadł. Poproście go grzecznie, bo fortepian ma 250. Na trzecim dają kompot, na drugim rzucają kapciami."
+mission_text = "The elevator works. Up to 400 kilos, and 80 of those are Chairman Lenny, who got in in 2011 and never got out. Ask him nicely, because the piano weighs 250. On three they give you lemonade, on two they throw slippers."
 
 [node name="Shell" type="Node3D" parent="." unique_id=1742801192]
 
@@ -1288,8 +1288,8 @@ transform = Transform3D(0.866, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866, -1.55, 13.435, -
 script = ExtResource("head")
 head = ExtResource("papuga")
 jaw = ExtResource("dziob")
-text = "Pogadaj z papugą"
-say = PackedStringArray("„Zdzisiek! Buty!” - tak samo jak ciocia.", "„Pod wersalką! Pod wersalką!” Nic tam nie ma. Już.", "„Fortepian nieopłacony! KRA!”", "„Kto ładny? Nie ty.”", "Zagwizdała hejnał. Urwała tam, gdzie zawsze.", "„Winda to złodziej! KRA!”")
+text = "Talk to the parrot"
+say = PackedStringArray("\"Stanley! Shoes!\" Just like Auntie.", "\"Under the sofa! Under the sofa!\" There's nothing there. Not anymore.", "\"Piano's not paid for! SQUAWK!\"", "\"Who's pretty? Not you.\"", "It whistled the bugle call. It stopped where it always stops.", "\"The elevator's a thief! SQUAWK!\"")
 jaw_at = Vector3(0, 0.236, 0.072)
 sound = "items/skrzek"
 pitch = 1.3

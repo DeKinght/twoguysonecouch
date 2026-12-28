@@ -850,7 +850,7 @@ class OfferCard extends PanelContainer:
 		var gone: bool = entry["done"] or entry["taken"] != ""
 		_photo_frame.modulate = Color(0.62, 0.58, 0.55) if gone or Company.day_over() else Color.WHITE
 		_pay.add_theme_color_override("font_color", GREY if gone else ORANGE)
-		_stamp.text = "ZROBIONE" if entry["done"] else ("TAKEN" if entry["taken"] != "" else "")
+		_stamp.text = "DONE" if entry["done"] else ("TAKEN" if entry["taken"] != "" else "")
 		_stamp.color = GREEN if entry["done"] else RED
 		_stamp.queue_redraw()
 		var left: int = entry["left"]

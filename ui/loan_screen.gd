@@ -77,7 +77,7 @@ func _fresh_jobs() -> PackedStringArray:
 		for e: Dictionary in pc.market:
 			var job: Dictionary = JobBoard.get_offer(e["id"])
 			if job.get("fresh", false):
-				out.append("„%s”" % job["title"])
+				out.append("\"%s\"" % job["title"])
 	return out
 
 

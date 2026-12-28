@@ -20,7 +20,7 @@ func _ready() -> void:
 			if not o["scrap"]:
 				continue
 			count += 1
-			if o["pickup"]["scene"] == YARD or not String(o["title"]).ends_with("Wszystko Na Złom") or o["required_count"] < 5:
+			if o["pickup"]["scene"] == YARD or not String(o["title"]).ends_with("Scrap It All") or o["required_count"] < 5:
 				wrong += 1
 			if offer.is_empty() and o["required_count"] >= 6:
 				offer = o

@@ -54,7 +54,7 @@ var _hum: AudioStreamPlayer3D
 
 func _ready() -> void:
 	_body = AnimatableBody3D.new()
-	_body.name = "Platform"
+	_body.name = "Platforma"
 	_body.sync_to_physics = false
 	_body.collision_layer = 1
 	_body.collision_mask = 0

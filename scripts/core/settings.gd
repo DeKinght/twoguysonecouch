@@ -15,8 +15,8 @@ const MOVED_KEYS: Dictionary = {"shove": ["key:66", 2], "flop": ["key:71", 2], "
 const ACTIONS: Array = [
 	["move_forward", "Forward"],
 	["move_back", "Back"],
-	["move_left", "W lewo"],
-	["move_right", "W prawo"],
+	["move_left", "Left"],
+	["move_right", "Right"],
 	["jump", "Jump"],
 	["sprint", "Sprint"],
 	["crouch", "Crouch"],
@@ -477,7 +477,7 @@ func reset_defaults() -> void:
 	changed.emit()
 
 
-## Czytelna nazwa pierwszego klawisza przypisanego do akcji, np. "W", "LPM", "Spacja".
+## Czytelna nazwa pierwszego klawisza przypisanego do akcji, np. "W", "LMB", "Spacja".
 func event_text(action: String) -> String:
 	if not InputMap.has_action(action):
 		return "?"
@@ -496,9 +496,9 @@ func _event_name(ev: InputEvent) -> String:
 	if ev is InputEventMouseButton:
 		match (ev as InputEventMouseButton).button_index:
 			MOUSE_BUTTON_LEFT:
-				return "LPM"
+				return "LMB"
 			MOUSE_BUTTON_RIGHT:
-				return "PPM"
+				return "RMB"
 			MOUSE_BUTTON_MIDDLE:
 				return "MMB"
 			_:

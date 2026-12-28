@@ -91,7 +91,7 @@ func _run() -> void:
 	await _sec(1.0)
 	g.level = CasinoCatalog.ITEM
 	for q: Dictionary in g.buttons():
-		if q.get("key", "") == "Spacja":
+		if q.get("key", "") == "Space":
 			g.click(q["id"])
 			break
 	await _sec(0.5)
