@@ -274,13 +274,21 @@ func _events() -> void:
 	_ok("konkurencja: zdarzenie rusza", started)
 	var near: float = 99.0
 	var stolen: bool = false
+	var ride := AABB()                    # którędy łup jeździ względem auta rywala
 	for k in 60 * 11:
 		await _drive_for(1.0 / 60.0, 0.4 if van.linear_velocity.length() < 8.0 else 0.0, line[1])
 		if is_instance_valid(road.car):
 			near = minf(near, road.car.global_position.distance_to(van.global_position))
 		stolen = stolen or road.loot != null
+		if k == 420 and road.active == "rywal" and not stolen:
+			road._steal(van)
+		elif road.loot != null and is_instance_valid(road.car):
+			var spot := AABB(road.car.to_local(road.loot.global_position), Vector3.ONE * 0.001)
+			ride = ride.merge(spot) if ride.has_volume() else spot
 		if k == 260:
 			await _shot("rywal")
+	if ride.has_volume():
+		_ok("łup leży na dachu rywala, a nie skacze za autem: luz %.2f m" % ride.get_longest_axis_size(), ride.get_longest_axis_size() < 0.8)
 	_ok("rywal dogania busa: najbliżej %.1f m, kradzież: %s" % [near, stolen], near < 9.0)
 	if road.active == "rywal":
 		for k in 3:

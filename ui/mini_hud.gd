@@ -107,6 +107,17 @@ func marker(at: Vector2, h: float) -> void:
 	draw_line(at - Vector2(0, h * 0.5 - 9), at + Vector2(0, h * 0.5 - 13), PAPER, 3.0, true)
 
 
+## Metka z rekordem w lewym górnym rogu.
+func record(text: String) -> void:
+	sticker(text, Vector2(40 + (font_of(800).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 28) * 0.5, 68), 28)
+
+
+## Okrągła tarcza w chromowanym ringu (ta sama, co prędkościomierz); r = promień całości.
+func dial(at: Vector2, r: float) -> void:
+	var side: float = 284.0 * r / 126.0
+	draw_texture_rect(RenderBox.texture("zegar"), Rect2(at - Vector2.ONE * side * 0.5, Vector2.ONE * side), false)
+
+
 func stars(at: Vector2, n: int, of: int, px: float) -> void:
 	for i in of:
 		var c := at + Vector2(i * px * 1.25, 0)

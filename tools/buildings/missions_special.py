@@ -195,7 +195,7 @@ def funeral_props(g, y, X0, X1, Z0, Z1, hx, sx, mz):
     with rek(g, "pog_tablica") as q:
         GR.cue_frame(q, -6.10, sy, sz_, c=3.75)
     with rek(g, "pog_portret") as q:
-        E = GR.easel(q, frame((-8.00, py, -.52), 72))
+        E = GR.easel(q, frame((-8.00, py, -.52), 72)); g.boxes.append(("Sztaluga", -8.12, -7.82, py, py + 1.45, -.83, -.33))
     E = frame((-8.00, py, -.52), 72); T = lambda u, v, d: E(u, .57 + v, .055 - v * .07 + .017 + d); g.poly([T(a, b, 0) for a, b in ((-.31, .055), (.31, .055), (.31, .735), (-.31, .735))], "@pogrzeb2", E(0, 0, 1) - E(0, 0, 0), uv2=[(.0225, .248), (.2275, .248), (.2275, .003), (.0225, .003)])
     with rek(g, "pog_kwiaty", False) as q:
         for i, (x, z, k) in enumerate(((-5.74, -.78, 1.15), (-5.74, 2.42, 1.15), (-8.30, 3.15, .95), (1.62, -.10, .90))):
@@ -208,7 +208,7 @@ def funeral_props(g, y, X0, X1, Z0, Z1, hx, sx, mz):
         KL.smoker(q, -6.26, 1.70, py, 90)
     g.boxes.append(("Dymiarka", -6.48, -6.04, py, py + .28, 1.52, 1.88)); g.toy("dymiarka", -6.20, py + .20, 1.70, 90, (.42, .42, .52), None, (), ["Efekt nieba: 49 dolarów. Anioły dopłata.", "Harfista zachorował. Kevin gra na kazoo.", "Niebo pachnie truskawką.", "Klient unosi się. A nie, to dym."]); S(W("z", Z0, 1, -6.05), 0, 1.50, .62, 14, .02)
     # tył sali: bufet i sklepik
-    bx0, bx1, bz0, bz1 = -.98, .72, 1.96, 2.60
+    bx0, bx1, bz0, bz1 = -.98, .72, 1.44, 2.08      # dalej od sklepiku, bo kanapa z biura (2,14 m) musi tu skręcić
     with rek(g, "pog_bufet") as q:
         GR.buffet(q, bx0, bx1, bz0, bz1, y)
     S(W("z", bz0 - .035, -1, -.13), 0, .10, .66, 2, 0, .012); g.toy("bufet", -.13, y + .92, bz0 + .26, 180, (1.50, .40, .60)); fs = W("z", Z1, -1, -.36)
@@ -236,7 +236,7 @@ def funeral_props(g, y, X0, X1, Z0, Z1, hx, sx, mz):
     crowd = (("Wdowa", 2, -4.72, -.62, "Listening_Gesture"), ("Kuzyn", 4, -3.70, 2.30, "Idle_3"), ("Turysta", 8, -2.68, -1.50, "Talk_with_Right_Hand_Open"), ("Szwagier", 6, -4.72, 1.98, "Idle_3"), ("Sasiadka", 5, -1.66, 2.95, "Phone_Conversation"), ("Taksowkarz", 7, -3.70, -.60, "Idle_3"))
     for i, (nm, k, x, z, clip) in enumerate(crowd):
         out.append(node(nm, "Node3D", 71550020 + i, "guest", x, seat, z, 90, f'kinds = PackedInt32Array({k})\nclips = PackedStringArray("Idle_3", "{clip}")\nsit = true\ncrowd = true\nkey = {i + 6}\n'))
-    out.append(node("Glodny", "Node3D", 71550030, "guest", 1.02, y, 2.28, 90, 'kinds = PackedInt32Array(3)\nclips = PackedStringArray("Idle_3", "Talk_with_Hands_Open")\ncrowd = true\nkey = 14\n'))
+    out.append(node("Glodny", "Node3D", 71550030, "guest", 1.02, y, 1.76, 90, 'kinds = PackedInt32Array(3)\nclips = PackedStringArray("Idle_3", "Talk_with_Hands_Open")\ncrowd = true\nkey = 14\n'))
     g.toy("zalobnik", -4.60, y + 1.02, -.62, -90, (.62, .80, .70)); g.toy("zalobnik", -2.56, y + 1.02, -1.50, -90, (.62, .80, .70), None, (), ["„Przepraszam, kiedy zaczyna się zwiedzanie?”", "„Świetny escape room. Gdzie wskazówki?”", "Zrobił zdjęcie. Z fleszem. Klientowi.", "„W przewodniku było pięć gwiazdek.”"]); g.toy("zalobnik", 1.05, y + .95, 2.28, 0, (.60, 1.30, .60), None, (), ["„Znałem go od… które to ciasto?”", "„Trzeci pogrzeb w tym tygodniu. Ten ma najlepsze krewetki.”", "„Nie płaczę. To chrzan.”", "Schował kanapkę do rękawa. Szacunek."])
     return out
 
@@ -537,7 +537,7 @@ def gym_props(g, y, y2, X0, X1, Z0, Z1, xw, h, c1):
         KG.tire(q, .98, Z0 + .38, y, 0)
     g.boxes.append(("Opona", .54, 1.42, y, y + .92, Z0, Z0 + .50)); S(W("z", Z1, -1, 3.98), 0, 1.22, .70, 12, .015); S(Facade(g, V(1.0, y, 2.25), V(1, 0, 0), 1, 0, 1, BL), 0, .55, .80, 7, .03, .012)
     # ring: dmuchany szef i Wanda
-    g.toy("szef_boks", 6.35, y + .30, 1.80, 205, (.72, 1.45, .72), "zab_szef"); g.toy("trenerka", 5.72, y + 1.15, 2.70, 180, (.60, 1.40, .60)); S(W("z", Z1, -1, 6.60), 0, 2.60, .92, 10, -.02)
+    g.toy("szef_boks", 6.35, y + .30, 1.80, 205, (.72, 1.45, .72), "zab_szef"); g.boxes.append(("SzefBoks", 6.15, 6.55, y + .30, y + 1.70, 1.60, 2.00)); g.toy("trenerka", 5.72, y + 1.15, 2.70, 180, (.60, 1.40, .60)); S(W("z", Z1, -1, 6.60), 0, 2.60, .92, 10, -.02)
     # szatnia: ściana szafek, wyspa, ławka, wózek z ręcznikami, automat
     Q = frame((-2.34, y, Z1 - .465), 180)
     with rek(g, "gym_szafki") as q:
@@ -1296,10 +1296,10 @@ def steps(g, x0, x1, z0, z1, y0, y1, n):
         za, tp = z0 + i * d, y0 + (i + 1) * r; g.poly([V(x0, y0, za), V(x0, y0, za + d), V(x0, tp - .036, za + d), V(x0, tp - .036, za)], "@boazeria", V(-1, 0, 0)); g.box(x0 - .012, x0 + .012, tp - r - .10, tp - .036, za - .002, za + d + .002, M)
     g.poly([V(x0, y0, z1), V(x1, y0, z1), V(x1, y1 - .25, z1), V(x0, y1 - .25, z1)], "@boazeria", V(0, 0, 1)); g.poly([V(x0, y0 - .02, z0 + d), V(x1, y0 - .02, z0 + d), V(x1, y1 - r - .05, z1 + d * .0), V(x0, y1 - r - .05, z1)], W, V(0, 1, -.8))      # deska pod stopniami, widać ją tylko w zjeżdżalni
     a, b = V((x0 + x1) / 2, y0, z0 - d / 2), V((x0 + x1) / 2, y1, z1 - d / 2); ln = float(np.linalg.norm(b - a)); g.ramps.append(("Schody", (a + b) / 2 - V(0, math.cos(ang), -math.sin(ang)) * .15, (x1 - x0, .3, ln), ang, 0.0)); g.boxes.append(("SchodyGora", x0, x1, y1 - .2, y1, z1 - d / 2, z1 + .02)); k = (y1 - y0) / (z1 - z0)
-    for i in range(5):
-        za = z0 + (z1 - z0) * i / 5; h = k * (za - z0) - .25
-        if h > .1:
-            g.boxes.append(("PodSchodami", x0, x1, y0, y0 + h, za, z0 + (z1 - z0) * (i + 1) / 5))
+    for i in range(10):          # sięgają w głąb pochylni, bez szpar w ściance (jak walkin.stairs)
+        za = z0 + (z1 - z0) * i / 10; h = k * (za - z0 + d / 2) - .04
+        if h > .04:
+            g.boxes.append(("PodSchodami", x0, x1, y0, y0 + h, za, z0 + (z1 - z0) * (i + 1) / 10))
     x = x0 + .05; hand = lambda z: y0 + r + k * (z - z0) + .88; F.sweep(g, [V(x, hand(z0 + .02), z0 + .02), V(x, hand(z1 - .02), z1 - .02)], .026, W, 10); [g.baluster(x, z0 + (i + q) * d, y0 + (i + 1) * r - .03, hand(z0 + (i + q) * d), M) for i in range(n) for q in (.25, .75)]; g.newel(x, z0 + .04, y0, y0 + r + .95, W)
 
 

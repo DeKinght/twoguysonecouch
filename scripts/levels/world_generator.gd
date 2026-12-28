@@ -261,6 +261,85 @@ func generate(world_seed: int) -> void:
 	pedestrians.traffic = traffic
 	add_child(pedestrians)
 	generated.emit()
+	if multiplayer.is_server():
+		for part: Node in [lamps, fences, props]:   # najpierw przedmioty z wybitych rzeczy, potem ich położenie
+			Net.world_built.connect(Callable(part, &"_catch_up"))
+		Net.world_built.connect(_show_items_to)
+		Net.world_built.connect(_show_doors_to)
+		for id: int in crew():
+			_show_items_to(id)
+	else:
+		Net.notify_world_built(world_seed)
+
+
+## Host: gracze, którzy mają już to miasto u siebie (bez hosta). Tylko im wolno pokazywać rzeczy z miasta.
+func crew() -> Array[int]:
+	var out: Array[int] = []
+	for id: int in Net.ready_peers:
+		if id != 1 and Net.world_builders.get(id, -1) == seed_value:
+			out.append(id)
+	return out
+
+
+## Host: RPC węzła z miasta u siebie (`here`) i u gości, którzy to miasto już mają. Reszta jeszcze je buduje: pakiet przepadłby u nich
+## z błędem, więc to, co ważne, dostają potem (Net.world_built).
+static func tell_crew(node: Node, method: StringName, args: Array, here: bool = true) -> void:
+	var world: WorldGenerator = of(node)
+	if not node.multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		var peers: Array = world.crew() if world != null else Net.ready_peers.filter(func(id: int) -> bool: return id != 1)   # Siedzibę mają wszyscy
+		for peer: int in peers:
+			node.callv(&"rpc_id", [peer, method] + args)
+	if here:
+		node.callv(method, args)
+
+
+## Miasto, w którym stoi node (albo null - Siedziba).
+static func of(node: Node) -> WorldGenerator:
+	while node != null and not node is WorldGenerator:
+		node = node.get_parent()
+	return node as WorldGenerator
+
+
+func _show_items_to(id: int) -> void:
+	if not id in crew():
+		return
+	for node: Node in find_children("*", "Grabbable", true, false):
+		(node as Grabbable).net_sync.set_visibility_for(id, true)
+	for house: JobHouse in [pickup_house, destination_house, second_house]:
+		if house != null and house.has_node("Items"):
+			_rpc_items_left.rpc_id(id, get_path_to(house), PackedStringArray(house.get_node("Items").get_children().map(func(n: Node) -> String:
+				return "" if n is Grabbable and (n as Grabbable)._destroyed else String(n.name))))
+
+
+## Gość: czego z mebli nie ma na liście hosta, to zniszczyło się (albo zniknęło), zanim skończył wczytywać miasto.
+@rpc("authority", "call_remote", "reliable")
+func _rpc_items_left(house: NodePath, names: PackedStringArray) -> void:
+	var items: Node = get_node_or_null(String(house) + "/Items")
+	for node: Node in items.get_children() if items != null else []:
+		if node is Grabbable and not String(node.name) in names:
+			(node as Grabbable)._rpc_destroy(false)
+
+
+## Host: drzwi i szafki, które ktoś (najczęściej klient) otworzył, zanim gość miał to miasto u siebie.
+func _show_doors_to(id: int) -> void:
+	if not id in crew():
+		return
+	for node: Node in find_children("*", "Door", true, false):
+		(node as Door).catch_up(id)
+	for node: Node in find_children("*", "Storage", true, false):
+		(node as Storage).catch_up(id)
+
+
+## Host, koniec zlecenia: gaśnięcie samo nie zatrzymuje synchronizatorów, a gość może skasować miasto wcześniej niż my.
+func go_silent() -> void:
+	if not multiplayer.is_server() or multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		return
+	for node: Node in find_children("*", "MultiplayerSynchronizer", true, false):
+		for id: int in multiplayer.get_peers():
+			(node as MultiplayerSynchronizer).set_visibility_for(id, false)
+	for part: String in ["Pedestrians", "Traffic"]:
+		if has_node(part):
+			(get_node(part).get("_peers") as Array).clear()
 
 
 # --- 1. Linie ulic -------------------------------------------------------------------
@@ -1068,7 +1147,8 @@ func _put_building(path: String, place: Vector3, rot: float, look: Color, solid:
 	var b := Basis(Vector3.UP, rot)
 	var box: AABB = _model_aabb(path)
 	var c: Vector3 = box.get_center()
-	var pos: Vector3 = place - b * Vector3(c.x, 0.0, c.z) + Vector3(0, 0.012, 0)
+	var pos: Vector3 = place - b * Vector3(c.x, 0.0, c.z) + Vector3(0, 0.0165, 0)  # 4 mm nad nawierzchnią (0,012), inaczej podłoga wnęki drzwi mruga z chodnikiem
+	pos -= b.z * (0.002 * _free_step(place))
 	_add_building(path, Transform3D(b, pos), look)
 	decor.clear_openings(path, b, pos)
 	grass.cover_box(Vector3(place.x, 1.0, place.z), b, Vector3(box.size.x + 0.3, 2.5, box.size.z + 0.3), Color.WHITE)
@@ -1077,6 +1157,27 @@ func _put_building(path: String, place: Vector3, rot: float, look: Color, solid:
 		if building_info(path)["kind"] in ["sub", "com", "ind"]:
 			_house_rect = [place, box.size, rot]
 	return pos
+
+
+## Sąsiednie domy zachodzą na siebie gzymsami i pilastrami. Fasady w jednej płaszczyźnie by tam mrugały,
+## więc każdy dom jest wysunięty o inną wielokrotność 2 mm niż stojące obok (najmniejszą wolną).
+func _free_step(place: Vector3) -> int:
+	const CELL: float = 24.0
+	var at := Vector2(place.x, place.z)
+	var cell := Vector2i(floori(at.x / CELL), floori(at.y / CELL))
+	var used: Array = []
+	for x in range(cell.x - 1, cell.x + 2):
+		for z in range(cell.y - 1, cell.y + 2):
+			for q: Vector3 in _steps_taken.get(Vector2i(x, z), []):
+				if at.distance_squared_to(Vector2(q.x, q.y)) < CELL * CELL:
+					used.append(int(q.z))
+	var step: int = 0
+	while used.has(step):
+		step += 1
+	if not _steps_taken.has(cell):
+		_steps_taken[cell] = []
+	(_steps_taken[cell] as Array).append(Vector3(at.x, at.y, step))
+	return step
 
 
 ## Zapamiętuje model i kolor ściany, żeby sąsiedzi z tej samej pierzei się nie powtarzali.
@@ -1531,7 +1632,7 @@ func _gate(at: Callable, gate_u: float, s: float, face_yaw: float) -> void:
 	var basis := Basis(Vector3.UP, yaw)
 	var mid: Vector3 = (a + b) * 0.5
 	_add(CityDecorCatalog.path("brama_skrzydlo"), Transform3D(basis, a))
-	_wire_box(Transform3D(basis, mid + Vector3(0, 1.0, 0)), Vector3(0.02, 1.62, GATE_W))
+	_wire_box(Transform3D(basis, mid + Vector3(0, 1.0, 0)), Vector3(0.02, 1.62, GATE_W - 0.02))
 	_box_collider(mid + Vector3(0, 1.0, 0), Vector3(0.1, 1.9, GATE_W), yaw)
 	# Szlaban przy wewnętrznej krawędzi wjazdu, podniesiony.
 	var post: Vector3 = at.call(g_in + s * 0.5, fi + 1.4)
@@ -1669,12 +1770,6 @@ func _build_house(center: Vector3, d: int, furnished: bool, mods: Array = [], wh
 	if furnished:
 		house.spawn_loot(job)  # lepkie ręce: drobne cenne rzeczy na meblach
 	_limit_house_range(house)
-	# Host: przedmioty dodane w trakcie gry trzeba "pokazać" graczom, którzy już są na poziomie.
-	if multiplayer.is_server():
-		for item in house.items:
-			for id: int in Net.ready_peers:
-				if id != 1:
-					item.net_sync.set_visibility_for(id, true)
 	return house
 
 
@@ -1785,6 +1880,8 @@ func _flush_buildings() -> void:
 			if part[1] or key[1]:
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mmi)
+		if not key[1] and building_info(path).has("cars"):
+			GarageCars.add(self, building_info(path)["cars"], items)
 	_building_batches.clear()
 	Occluders.add_city(self, _occ_points, _occ_index)
 	_occ_points.clear()
@@ -2018,6 +2115,7 @@ func _beam(a: Vector3, b: Vector3, thick: float, color: Color, shadow: bool = tr
 
 
 var _merged: Dictionary = {}
+var _steps_taken: Dictionary = {}  ## komórka 24 m -> [(x, z, wysunięcie domu)] - patrz _free_step
 ## Kolor z wierzchołków razy faktura betonu (COLOR.a wybiera beton / asfalt / gładkie).
 const SOLID_MATERIAL: ShaderMaterial = preload("res://assets/models/decor/solid_material.tres")
 
@@ -2137,6 +2235,11 @@ func _cover_modules() -> void:
 	for m: Vector2i in city_targets:
 		grass.cover_module(m)
 		grass.cover_module(city_targets[m])
+	# Dom ze zlecenia na przedmieściu wychodzi tyłem poza swoje moduły - bez tego w środku rosły krzaki i drzewa.
+	for house: JobHouse in [pickup_house, destination_house, second_house]:
+		if house != null:
+			var box: AABB = suburb._house_box(house)
+			grass.cover_box(Vector3(box.get_center().x, 1.0, box.get_center().z), Basis.IDENTITY, Vector3(box.size.x + 0.7, 2.5, box.size.z + 0.7), Color.WHITE)
 
 
 func _exit_tree() -> void:

@@ -63,6 +63,7 @@ var swing: float = 1.0
 var _closed_rotation: Vector3
 var _closed_position: Vector3
 var _tween: Tween
+var _moved: bool = false                 ## ktoś już je ruszał
 var _sound_player: AudioStreamPlayer3D
 
 const WOOD_OPEN: String = "res://assets/audio/doors/wood_open.wav"
@@ -201,15 +202,21 @@ func _server_toggle(from: Vector3 = Vector3.INF) -> void:
 	HeistSession.noise(global_position + Vector3.UP, 0.035, "drzwi")
 	if open and locked_reason != "":
 		return  # host też pilnuje blokady (prośba klienta mogła przyjść z opóźnieniem)
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_set_open(open, side)
-	else:
-		_rpc_set_open.rpc(open, side)
+	WorldGenerator.tell_crew(self, &"_rpc_set_open", [open, side])
+
+
+## Host: gość dopiero teraz ma te drzwi u siebie.
+func catch_up(peer: int) -> void:
+	if lock != null and not lock.locked:
+		lock._rpc_open.rpc_id(peer, "klucz")
+	if _moved:
+		_rpc_set_open.rpc_id(peer, is_open, swing)
 
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_set_open(open: bool, side: float = 1.0) -> void:
 	swing = side
+	_moved = true
 	var changed: bool = open != is_open
 	is_open = open
 	if _tween != null:

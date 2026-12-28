@@ -164,8 +164,8 @@ func _physics_process(delta: float) -> void:
 					_slam_in = 3.0
 					_begin_slam()
 			elif kind > 0.0:
-				if _look_in > 0.4 and _begin_help():
-					pass
+				if _look_in > 0.4:
+					_begin_help()
 			elif _fetch_in <= 0.0:
 				_fetch_in = randf_range(FETCH_EVERY.x, FETCH_EVERY.y) if _begin_fetch() else 2.0
 			elif _slam_in <= 0.0:
@@ -187,8 +187,7 @@ func _physics_process(delta: float) -> void:
 		_send_in -= delta
 		if _send_in <= 0.0:
 			_send_in = SEND_EVERY
-			if not multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-				_rpc_move.rpc(_net_at, _net_yaw)
+			WorldGenerator.tell_crew(self, &"_rpc_move", [_net_at, _net_yaw], false)
 
 
 # --- host: jak go podejść --------------------------------------------------------
@@ -267,14 +266,14 @@ func _look_around(step: float) -> void:
 			continue
 		if not _homes.has(item):
 			continue
-		if _may_fetch(item):
+		if _may_help(item) if kind > 0.0 else _may_fetch(item):
 			_left[item] = float(_left.get(item, 0.0)) + step
 		else:
 			_left[item] = 0.0
 
 
 func _may_fetch(item: Grabbable) -> bool:
-	return item.holder_count == 0 and item.carrier == null and not item.is_in_cargo() and item.has_value() \
+	return item.holder_count == 0 and item.carrier == null and item.pocket_of == 0 and not item.is_in_cargo() and item.has_value() \
 		and int(_count.get(item, 0)) < MAX_TRIPS and _inside(item.global_position) \
 		and item.global_position.distance_to((_homes[item] as Transform3D).origin) > HOME_RADIUS \
 		and not _guarded(item.global_position, GUARD_RADIUS)
@@ -282,24 +281,20 @@ func _may_fetch(item: Grabbable) -> bool:
 
 ## Do wyniesienia: ruszony, odłożony w domu, nikt go nie trzyma. Gracz obok nie przeszkadza - przecież pomaga.
 func _may_help(item: Grabbable) -> bool:
-	return item.touched and item.holder_count == 0 and item.carrier == null and not item.is_in_cargo() and item.has_value() and not item.haunted \
+	return item.touched and item.holder_count == 0 and item.carrier == null and item.pocket_of == 0 and not item.is_in_cargo() and item.has_value() and not item.haunted \
 		and _inside(item.global_position) and get_parent_node_3d().to_local(item.global_position).z > front and item.linear_velocity.length() < 0.3
 
 
-func _begin_help() -> bool:
+func _begin_help() -> void:
 	var best: Grabbable = null
 	for node in get_tree().get_nodes_in_group("grabbables"):
 		var item := node as Grabbable
 		if item == null or item.is_queued_for_deletion() or not _homes.has(item):
 			continue
-		if not _may_help(item):
-			_left[item] = 0.0
-			continue
-		_left[item] = float(_left.get(item, 0.0)) + 0.5
-		if float(_left[item]) >= HELP_AFTER and (best == null or _left[item] > _left[best]):
+		if float(_left.get(item, 0.0)) >= HELP_AFTER and _may_help(item) and (best == null or _left[item] > _left[best]):
 			best = item
 	if best == null:
-		return false
+		return
 	_item = best
 	_out = true
 	var at: Vector3 = get_parent_node_3d().to_global(drops[_drop % drops.size()])
@@ -312,7 +307,6 @@ func _begin_help() -> bool:
 	_net_at = _floor_of(best) + side * 2.0
 	_net_yaw = atan2(-side.x, -side.z)
 	_set_mode(Mode.FETCH, "help")
-	return true
 
 
 func _begin_fetch() -> bool:
@@ -375,7 +369,8 @@ func _floor_of(item: Grabbable) -> Vector3:
 
 
 func _fetch(delta: float) -> void:
-	if not is_instance_valid(_item) or _item.is_queued_for_deletion() or _item.holder_count > 0 or _item.carrier != null:
+	if not is_instance_valid(_item) or _item.is_queued_for_deletion() or _item.holder_count > 0 or _item.carrier != null \
+			or _item.pocket_of != 0 or _item.is_in_cargo():
 		_set_mode(Mode.HIDDEN)
 		return
 	if not _out and _guarded(_item.global_position, GUARD_RADIUS * 0.6):
@@ -445,27 +440,18 @@ func _fly(target: Vector3, step: float) -> void:
 # --- wspólne --------------------------------------------------------------------
 
 func _call_item(on: bool) -> void:
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_item(_item.get_path(), on)
-	else:
-		_rpc_item.rpc(_item.get_path(), on)
+	WorldGenerator.tell_crew(self, &"_rpc_item", [_item.get_path(), on])
 
 
 func _set_mode(to: Mode, line: String = "") -> void:
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_mode(to, _net_at, _net_yaw)
-	else:
-		_rpc_mode.rpc(to, _net_at, _net_yaw)
+	WorldGenerator.tell_crew(self, &"_rpc_mode", [to, _net_at, _net_yaw])
 	if line != "":
 		_say(line)
 
 
 func _say(key: String) -> void:
 	var i: int = randi() % (LINES[key] as Array).size()
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_say(key, i)
-	else:
-		_rpc_say.rpc(key, i)
+	WorldGenerator.tell_crew(self, &"_rpc_say", [key, i])
 
 
 @rpc("authority", "call_local", "reliable")

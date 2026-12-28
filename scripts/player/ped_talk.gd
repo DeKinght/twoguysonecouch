@@ -15,6 +15,8 @@ const OPTIONS: Array[Dictionary] = [
 	{"id": "scare", "name": "Nastrasz", "fx": ""},
 	{"id": "sorry", "name": "Przeproś", "fx": ""},
 ]
+## Żul sam prosi, więc można mu dać.
+const OPTIONS_ZUL: Array[Dictionary] = [{"id": "give", "name": "Daj 5 zł", "fx": ""}]
 
 var player: Player
 var target: Pedestrian = null
@@ -104,8 +106,8 @@ func press() -> void:
 			_wheel.title = "Świadek"
 			_wheel.open()
 		return
-	if _wheel != null and _wheel.title != "Rozmowa":
-		_wheel.items = OPTIONS
+	if _wheel != null:
+		_wheel.items = OPTIONS + OPTIONS_ZUL if _press.variant == ClientLines.ZUL else OPTIONS
 		_wheel.title = "Rozmowa"
 	if not _is_client(target):
 		PedestrianManager.instance.social.request_talk(target, "wait")  # przystaje, zanim wybiorę

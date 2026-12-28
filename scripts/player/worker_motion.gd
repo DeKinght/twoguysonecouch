@@ -26,7 +26,7 @@ const FOLD: float = 0.13
 const ARM_ROLL: float = 0.25               ## [rad]
 const SIDES: Array[String] = ["L", "R"]
 ## Gesty: nazwa -> czas [s].
-const ACTS: Dictionary = {"shove": 0.5, "throw": 0.55, "use": 0.5, "stumble": 0.7, "hurt": 0.45}
+const ACTS: Dictionary = {"shove": 0.5, "throw": 0.55, "use": 0.5, "stumble": 0.7, "hurt": 0.45, "kick": 0.5}
 ## Drobne odruchy przy staniu: nazwa -> czas [s].
 const FIDGETS: Dictionary = {"look": 3.4, "helmet": 2.2, "sweat": 2.2, "belly": 2.6, "stretch": 2.8, "tap": 2.6}
 
@@ -155,7 +155,11 @@ func advance(delta: float) -> void:
 	_acc = _acc.lerp((_vel - before) / delta, 1.0 - exp(-7.0 * delta))
 	var speed: float = _vel.length()
 	if speed > 0.25:
-		_dir = _dir.slerp(_vel / speed, minf(1.0, delta * 14.0)).normalized() if _dir.dot(_vel) > -0.9 * speed else _vel / speed
+		var along: float = _dir.dot(_vel) / speed
+		if along > -0.9 and along < 0.99999:
+			_dir = _dir.slerp(_vel / speed, minf(1.0, delta * 14.0)).normalized()
+		else:
+			_dir = _vel / speed   # (prawie) ten sam kierunek: slerp gubi oś obrotu i sypie błędami silnika
 	_run = smoothstep(2.1, 4.0, speed) * (1.0 - 0.8 * crouch) * (0.35 if holding else 1.0)
 	_turn(delta, speed)
 	_flight(delta)
@@ -302,6 +306,7 @@ var _arm_fix_frame: int = -100
 var _pole_out: Array[float] = [0.0, 0.0]
 var _wrist: Array[float] = [0.0, 0.0]
 var _hand_dir: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]  ## dokąd celują kostki dłoni (długość = waga)
+var _hand_up: Array[Vector3] = [Vector3.UP, Vector3.UP]       ## w którą stronę patrzy palec wskazujący (gdy dłoń celuje)
 var _spin: float = 0.0
 
 
@@ -329,6 +334,7 @@ func apply() -> void:
 		_pole_out[i] = 0.0
 		_wrist[i] = 0.0
 		_hand_dir[i] = Vector3.ZERO
+		_hand_up[i] = Vector3.UP
 		_foot_w[i] = 0.0
 	_spin = 0.0
 	_body()
@@ -473,6 +479,19 @@ func _gestures() -> void:
 			_hand_to(1, Vector3(0.12, 0.86, -0.55), w)
 			_chest_rot += Vector3(-4.0, 9.0, 0.0) * w
 			_curl[1] = 0.2
+		"kick":  # prawa noga: krótki zamach, potem wymach przed siebie
+			var back: float = _env(_act_t, 0.07, 0.08, 0.17)
+			var go: float = _env(_act_t - 0.09, 0.08, 0.16, 0.40)
+			var w: float = _env(_act_t, 0.06, 0.32, 0.5)
+			_foot_at[1] = Vector3(-0.03, 0.10 + 0.06 * back + 0.24 * go, 0.24 * back - 0.44 * go)
+			_foot_rot[1] = Vector2(-34.0 * back - 6.0 * go, 0.0)
+			_foot_w[1] = w
+			_hip_rot.x += -4.0 * back + 9.0 * go
+			_hip_rot.y += -9.0 * back + 13.0 * go
+			_chest_rot += Vector3(-6.0 * back + 7.0 * go, 8.0 * back - 15.0 * go, 0.0)
+			_hip_at += Vector3(-0.02, -0.02, 0.02 * back - 0.03 * go) * w
+			_arm_rot[0] += Vector3(-42.0 * go + 18.0 * back, 0, -34.0 * w) * (1.0 - _hold_w)
+			_arm_rot[1] += Vector3(36.0 * go - 14.0 * back, 0, 30.0 * w) * (1.0 - _hold_w)
 		"stumble":
 			var w: float = _env(_act_t, 0.08, 0.35, 0.7)
 			_chest_rot.x -= 26.0 * w
@@ -573,9 +592,15 @@ func akimbo(i: int, w: float) -> void:
 	_curl[i] = lerpf(_curl[i], 0.45, w)
 
 
-## Kierunek dłoni (od nadgarstka do kostek).
-func aim_hand(i: int, dir: Vector3, w: float) -> void:
+## Kierunek dłoni (od nadgarstka do kostek); index = strona palca wskazującego.
+func aim_hand(i: int, dir: Vector3, w: float, index: Vector3 = Vector3.UP) -> void:
 	_hand_dir[i] = _hand_dir[i].lerp(dir.normalized(), clampf(w, 0.0, 1.0) * _emote_w)
+	_hand_up[i] = index
+
+
+## Łokieć na zewnątrz (ręka idzie nad czymś, a nie wzdłuż boku).
+func elbow_out(i: int, w: float) -> void:
+	_pole_out[i] = maxf(_pole_out[i], clampf(w, 0.0, 1.0) * _emote_w)
 
 
 ## Zgięcie nadgarstka [°]: + wierzchem do góry (dłoń prosto), - opada.
@@ -663,7 +688,7 @@ func _pose_arms() -> void:
 			# Obrót wzdłuż dłoni: palec wskazujący do góry, czyli wnętrze dłoni do ciała.
 			var axis_dir: Vector3 = _hand_dir[i].normalized()
 			var index: Vector3 = _to_char * _sk.get_bone_global_pose(_hand_bones[i][5]).origin - _to_char * _sk.get_bone_global_pose(_hand_bones[i][2]).origin
-			var up: Vector3 = (Vector3.UP - axis_dir * axis_dir.y).normalized()
+			var up: Vector3 = (_hand_up[i] - axis_dir * axis_dir.dot(_hand_up[i])).normalized()
 			index = (index - axis_dir * index.dot(axis_dir)).normalized()
 			_turn_bone("Hand." + side, Quaternion(axis_dir, index.signed_angle_to(up, axis_dir) * minf(turn, 1.0)))
 	for i in 2:

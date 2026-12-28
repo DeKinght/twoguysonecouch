@@ -141,7 +141,7 @@ const SHADE_ERROR: float = 0.006   ## o tyle najwyżej bryła cienia odbiega od 
 const SHADE_CELL: float = 4.0
 const SHADE_WHOLE := Vector3i(9999, 0, 0)   ## długie ściany i płyty: osobna bryła, żeby nie rozdymały małych
 const SHADE_TASK: int = 60000      ## wierzchołków trójkątów na jedno zadanie w wątku
-static var _shade: Dictionary = {}   ## siatka -> wierzchołki trójkątów uproszczonej wersji
+const SHADE_META: StringName = &"shade_points"   ## wynik _shade_points trzyma sama siatka: znika razem z nią
 
 
 static func merge_shadow(root: Node3D, parts: Array[MeshInstance3D], from: float = SHADE_FROM) -> Array[MeshInstance3D]:
@@ -291,8 +291,8 @@ static func _simplified(points: PackedVector3Array) -> PackedVector3Array:
 
 ## Trójkąty najprostszej wersji siatki (LOD z importu), która jeszcze trzyma kształt.
 static func _shade_points(mesh: Mesh) -> PackedVector3Array:
-	if _shade.has(mesh):
-		return _shade[mesh]
+	if mesh.has_meta(SHADE_META):
+		return mesh.get_meta(SHADE_META)
 	var out := PackedVector3Array()
 	for s in mesh.get_surface_count():
 		if mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
@@ -319,7 +319,7 @@ static func _shade_points(mesh: Mesh) -> PackedVector3Array:
 		out.resize(at + index.size())
 		for i in index.size():
 			out[at + i] = verts[index[i]]
-	_shade[mesh] = out
+	mesh.set_meta(SHADE_META, out)
 	return out
 
 

@@ -879,7 +879,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 3.48, 0.4)
 script = ExtResource("disco")
 
 [node name="Parkiet" type="Node3D" parent="Shell" unique_id=71540021]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 0.1262, 0.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 0.1285, 0.35)
 script = ExtResource("floor")
 screen = Vector3(-0.8, 3.21, -0.55)
 

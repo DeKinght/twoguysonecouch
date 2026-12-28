@@ -69,6 +69,10 @@ func _run() -> void:
 	_check("stoi w tym samym miejscu (różnica %.2f m)" % gap, gap < 0.15)
 	var out: float = (ped._phone.global_position - ped.global_position).dot(ped.facing())
 	_check("nagrywa telefonem (%.2f m przed sobą)" % out, ped._gest_last == "film" and ped._gest_w > 0.9 and out > 0.22 and ped._phone.visible)
+	# Pączki: gość też poznaje klienta (kiedyś częstować mógł tylko host).
+	var hands: GearHands = Net.get_player(multiplayer.get_unique_id()).gear
+	hands._aimed = {"item": null, "ped": ped, "player": null, "van": null, "ground": false, "pos": ped.global_position, "from": ped.global_position, "dir": Vector3.FORWARD}
+	_check("pączki pasują do klientki", ped.is_client() and hands._packed(1.0)["ped"])
 	var before: float = live.viewers         # zanim host ruszy dalej, bo jego kwestia potrafi wyprzedzić gościa
 	await _together(1)
 	# Mówi: dymek i widzowie transmisji.

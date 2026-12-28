@@ -48,9 +48,25 @@ func _ready() -> void:
 	await _handling()
 	await _throws()
 	await _ride()
+	await _lost_below()
 	_money()
 	print("WYNIK: ", "OK" if bad == 0 else "BŁĘDY: %d" % bad)
 	get_tree().quit(bad)
+
+
+## Rzecz wciśnięta pod ziemię wraca cała tam, gdzie leżała.
+func _lost_below() -> void:
+	var it: Grabbable = _item("m_wazon", Vector3(-10, 0.02, -20))
+	await _frames(180)
+	var was: Vector3 = it.global_position
+	it.global_position = was + Vector3.DOWN * 5.0
+	it.sleeping = false
+	await _frames(300)
+	var ok: bool = is_instance_valid(it)
+	_check("spod ziemi wraca na miejsce (%.2f m dalej) bez szkód" % (it.global_position.distance_to(was) if ok else INF),
+			ok and it.global_position.distance_to(was) < 0.2 and it.value >= it._max_value)
+	if ok:
+		it.free()
 
 
 ## at = punkt pod spodem rzeczy; tilt - lekko krzywo, jak przy zwykłym upadku.

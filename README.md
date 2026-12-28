@@ -19,7 +19,7 @@ assets/models/nature/     KayKit Forest Nature Pack (CC0) - drzewa, krzaki, kami
 scripts/
   core/input_setup.gd     Autoload, rejestruje klawisze
   core/award_tracker.gd   Autoload, statystyki graczy do nagród na podsumowaniu
-  player/player.gd        Ruch, kamera, kucanie
+  player/player.gd        Ruch, kamera (na wysokości oczu postaci: `stand_eyes`, `crouch_eyes`), kucanie
   player/grabber.gd       Chwytanie sprężyną (serce gry)
   items/grabbable.gd      Dane przedmiotu + lista trzymających; `model` = .glb, kolizja liczy się sama
   levels/street_level.gd  Osiedle: tworzy zlecenie (JobManager) ze strefą $Truck/LoadZone
@@ -191,6 +191,7 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
 - Czy przy wejściach do domów nie ma stopni do przeskakiwania: `tools/preview/house_step_check.tscn`. Podjazd dodaje `door_ramp` w `tools/buildings/missions.py`.
 - Czy ładunek przeżywa jazdę: `godot --headless --path . --fixed-fps 60 res://tools/preview/cargo_check.tscn` (uruchom po zmianach w kolizjach auta albo rzeczy).
 - Czy przez każde drzwi w domach ze zleceń da się wejść: `tools/preview/house_door_check.tscn` (uruchom po zmianie mebli, okien albo drzwi).
+- Czy miejska zieleń nie rośnie w środku domów ze zleceń: `tools/preview/house_green_check.tscn -- <pierwsze ziarno> <ile miast>` (uruchom po zmianie sadzenia albo wielkości domu).
 - Czy wczytywanie nie rozłącza kolegi (połączenie po IP): `tools/preview/net_silence_check.tscn -- host|join <port>`, dwa procesy naraz
   (uruchom po zmianach w `net.gd`; czas ciszy, po którym gracz wypada, to `SILENCE_MIN` / `SILENCE_MAX`).
 - Dojście do towaru w sklepie sprawdza `tools/preview/shop_reach_check.tscn` (uruchom po przestawieniu mebli).
@@ -198,6 +199,12 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
 - Pierwsze zlecenie nowej firmy prowadzi kartka `ui/hud_guide.gd` w 7 krokach (krok wynika ze stanu gry, po rozliczeniu znika).
 - Modele z naszego generatora rysują się z obu stron (`scripts/core/two_sided.gd`), bo miejscami są wywrócone na lewą stronę.
   Dziury w modelach wykrywa `tools/preview/face_check.tscn` (potrzebuje okna).
+- Dwie różne powierzchnie w jednej płaszczyźnie mrugają. W modelach rozsuwa je o 0,5-3 mm `tools/furniture/fix_flicker.py <plik|katalog>`
+  (generatory wołają go same, model z zewnątrz trzeba przepuścić ręcznie; z biblioteką `embreex` pomija miejsca niewidoczne).
+  Na mapie każda warstwa nawierzchni ma własną wysokość: grunt 0, jezdnia 4 mm, plac 12, dom 16,5, żwir 26-28, chodnik 30, przejście 33.
+  Okiennice, lampę i dzwonek ustawia na wolnym miejscu ściany `Facade.settle()` w `tools/buildings/geo.py`.
+- Cienkim ściankom budynków i rzeczy z ulicy (markiza, daszek, bok wiaty) drugą stronę dorabia `tools/buildings/backs.py` (wołają je
+  oba `build.py`, potrzebna biblioteka `embreex`). Bez tego spod markizy widać niebo.
 
 ## Mapa i modele
 Mapę (lista `Net.LEVELS`) wybiera się w menu na stronie testu lokalnego; zwykła gra zawsze zaczyna w Siedzibie. Mebel do noszenia: wstaw `grabbable.tscn`,
@@ -243,6 +250,8 @@ robi kod (`hq_level.gd`) przy starcie - w edytorze ich nie widać.
 - **Komputer ze zleceniami** działa w monitorze o nazwie `PCMonitor` (przesuń biurko z monitorem,
   a komputer pojedzie razem z nim). Kolizję budynku kod robi sam z siatki `HQBuilding`.
 - Nazwy przedmiotów (`Decor12`, `Karton3`) muszą być unikalne - sieć rozpoznaje je po ścieżce.
+- Gość z wolniejszym komputerem buduje miasto dłużej niż host: meble i klient trafiają do niego dopiero, gdy zgłosi gotowe miasto
+  (`Net.notify_world_built`). Test: `slow_guest_check.tscn -- host|join <port>` (dwa procesy).
 
 ### Okleiny busa
 Projekty mają drugą warstwę ozdób w `tools/liveries/polish.py`. Jeden obrazek (2560 x 4860) opisuje całe auto: boki, dach z maską, przód i tył; rzutuje go `shaders/player_van.gdshader`. Przezroczyste
@@ -270,6 +279,14 @@ E przy grze zajmuje miejsce, E znowu kończy. Przewrócenie też kończy. Rekord
   albo piosenki na klawiszach A S D F, samemu lub we dwóch. Muzyka i nuty: `tools/audio/minigame_music.py` -> `assets/audio/minigry`.
 - **Siłowanie na rękę** (`arm_game.gd`, szpula w szatni, zawsze dwóch), **Couch Tower** (`arcade_game.gd`, automat w garażu),
   **siłomierz** (`strength_game.gd`, garaż), **konkurs 60 sekund** przy koszu (`hoop_contest.gd`, czerwony guzik).
+  Punkty daje tylko piłka (`Grabbable.roller`), obręcz ma swoją bryłę (`GarageRoom._rim`). Gitara grajka i pasek: `BandGame._held`, `_strap`.
+- **Plac zabaw** (`scripts/minigames/plac/`, w parkach i na skwerach; stawia go `CityDecor.put`): huśtawka (W w przód, S w tył, SPACJA = skok na
+  odległość, druga SPACJA tuż przed ziemią = telemark, za mocno = obrót przez drążek), karuzela (A i D na zmianę, SPACJA trzyma chwyt, potem kręci się
+  w głowie: `Player.woozy`), rodeo na kaczce (WSAD, strony jak na ekranie), zjeżdżalnia (A i D, gdy postać się zaklinuje). E przy zajętej = popchnij kumpla.
+  Wspólne w `PlayToy`: siedzenie dokładnie na zabawce u wszystkich, lot i lądowanie. Sprawdzian: `playground_check.tscn [-- host|join <port>]`.
+- **Ławki** (`ParkBench` w `scripts/minigames/plac/park_bench.gd`, stawia je `CityDecor._bench`): E = siadasz (kamera z boku, mysz obraca, kółko przybliża), robotnik beztrosko macha nogami, E albo ESC = wstajesz.
+  Na ławce mieszczą się dwie osoby, także gracz z przechodniem. Przechodnie czasem siadają sami (`PedSit` w `scripts/traffic/ped_sit.gd`: podejście, poza liczona z wymiarów modelu, wstanie), część siedzi już, gdy podchodzimy (`PedestrianManager.BENCH_SPAWN`).
+  Ławkę dalej można podnieść: kto na niej siedzi, spada (`Ragdoll.pass_items` - przez chwilę przenika przez ławkę, żeby go nie wystrzeliło) i się wkurza (`PedLines` „lawka”). Nowa postać potrzebuje wiersza w `PedSit.SEAT_OF`. Sprawdzian: `bench_check.tscn` (też we dwóch).
 - Nowa gra: podklasa `MiniGame` (miejsca, kamera, poza postaci, sieć są w bazie), HUD z `ui/mini_hud.gd`, wpis w `GAMES` w
   `staff_room.gd` albo `garage_room.gd`. Modele: `tools/furniture/minigry.py`, obrazki: `tools/textures/minigry.py`.
 - Sprawdzian: `godot --headless --path . res://tools/preview/minigames_check.tscn [-- host|join <port>]`.
@@ -290,6 +307,7 @@ Firma ma 10 rang i awansuje za renomę ze zleceń, opinii i zakładów. Ranga ot
 - **Wyczyny** (`scripts/core/deed_catalog.gd`): 12 oklein busa za głupoty. **Kronika** (`ui/computer/chronicle_app.gd`): rangi, adresy, pieczątki i wyczyny.
 - **Półka pamiątek** w biurze (`scripts/levels/trophy_shelf.gd`): figurka za pierwsze 5★ w budynku. Nowy budynek = wiersz w `TROPHIES`.
 - Do testów: F4, przycisk „+1 ranga”. Testy: `progress_check`, `progress_net_check -- host|join <port>`, zdjęcia: `progress_view -- <katalog>`.
+- Zapis firmy i ustawień (`SafeConfig`): najpierw obok (`.tmp`), potem podmiana, poprzedni zostaje jako `.bak` - urwany zapis nie kasuje firmy. Test: `save_check`.
 
 ## Giełda zleceń (`scripts/jobs/job_board.gd`, `ui/computer/jobs_app.gd`)
 Zasady opisuje [PLAN_ZLECEN.md](PLAN_ZLECEN.md). Rano host losuje 6 ofert na cały dzień (2 łatwe, 2 średnie, trudna, VIP; w rangach 1 i 2 mniej), zrobić można 3.
@@ -462,6 +480,9 @@ dodają wysokość ziemi (`ground_y`). Współrzędne w planowaniu mają więc y
   Wije się między mostami, zalane ulice znikają, a na części uciętych stoją rampy (ok. 60 km/h wystarcza na skok). Woda sięga pasa
   (`river_water.gd`): bus w niej grzęźnie, ładunek moknie, rzeczy spływają z nurtem; wyjeżdża się łagodnymi zjazdami.
 - **Place** (`city_squares.gd`): rynek, park, boisko - całe kwartały bez domów.
+- **Boisko** (`sports_pitch.gd`, modele `tools/decor/sport.py`, linie `shaders/court.gdshader`): bramki z siatką, kosze na słupach, trybuny, na które da się wejść, ławki rezerwowych
+  i tablica wyników. Leżą na nim dwie piłki (`scripts/items/kick_ball.gd`): E kopie tam, gdzie patrzysz (w górę = lob, z rozbiegu mocniej), wbiegnięcie prowadzi piłkę, a chwyt i rzut działają jak zwykle.
+  Gole i kosze liczy host, mecz jest do 10 goli, a piłka kopnięta w siną dal sama wraca. Sprawdzian: `pitch_check.tscn [-- host|join <port>]`.
 - Test: `terrain_check.tscn -- <ziarno>`; `-- bus <ziarno>` jeździ busem po podjazdach, schodach i skoczni;
   `-- plan <katalog> <ziarno>` rysuje mapkę bez karty graficznej; `-- foto <katalog> <ziarno> schody podjazd2 luk es plac ...` robi zdjęcia.
 
@@ -500,6 +521,16 @@ dodają wysokość ziemi (`ground_y`). Współrzędne w planowaniu mają więc y
   i ziarna budynku, więc u obu graczy jest takie samo. Tekstury `okna_*` w `assets/models/buildings`: pokoje i parapety
   renderuje `tools/preview/window_rooms.tscn` (tam lista mebli), składa je i rysuje tkaniny `tools/textures/windows.py`.
   Podgląd ściany okien: `tools/preview/window_wall.tscn`.
+- Szklane wieżowce (slot `glass_curtain`, `office_glass`): za szybami ciągnie się przez całe piętro jedno biuro
+  (`office_space`): wspólny sufit z panelami światła, wykładzina, ściana w głębi, ścianki działowe i trzy rzędy mebli.
+  Meble to wycinanki z warstw 16-23 tekstury `okna_meble` (biurka, konferencyjna, sofy, drukarki, gabinet, kuchnia,
+  recepcja; przygaszone kolory), a ściany i sufit rysuje sam shader. Dwa-trzy sąsiednie piętra mają ten sam wystrój,
+  światło i żaluzje idą piętrami, a szyba jest przyciemniona i odbija niebo. Hol na parterze używa tego samego kodu.
+- Parking piętrowy (`town.py: parking`): stropy, świetlówki, rampa za bramą, winda i linie są w modelu, a auta stawia
+  miasto z katalogu (`"cars"`, `GarageCars`): jeden MultiMesh na model auta, lakier z ziarna budynku, znikają od 120 m.
+  Modele aut to uproszczone samochody z ruchu (`tools/buildings/cars.py` -> `auta.glb`; po zmianie aut w grze najpierw
+  `tools/preview/car_lods.tscn`). Do środka nie da się wejść ani wjechać: wjazd zamykają kraty rolowane za szlabanami,
+  otwory na parterze siatka, a kolizja obejmuje cały parter poza wnęką wjazdu.
 - Siatka `detail` (balustrady, klamki, lampy...) znika z daleka i nie rzuca cienia; `body` widać zawsze.
 - Na mapach składanych ręcznie: skrypt `building_prop.gd` (`BuildingProp` - nazwa modelu i `look`), jak na "Osiedlu".
 - Sprawdzanie: `tools/preview/building_preview.tscn` (zdjęcie każdego modelu), `city_preview.tscn` (ujęcia miasta
@@ -592,14 +623,34 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
   albo goni gracza i go popycha (`CHASE`; prędkości `CHASE_SPEED`, szansa na glebę `STRIKE_KNOCK`). Babcia bije laską.
 - **Sami z siebie**: komentują niesione rzeczy, bieg, glebę, emotki, klakson i vana jadącego obok; świadkowie reagują
   na popchnięcia; dwóch przechodniów potrafi stanąć i pogadać (`PedLines.MEETS`, `"end": "b_leci"` = kończy się popchnięciem).
-- **Teksty**: `scripts/traffic/ped_lines.gd` - `LINES[klucz]` ma kwestie wspólne (`"all"`), dla rodzaju (0-5) i dla charakteru;
+- **Teksty**: `scripts/traffic/ped_lines.gd` - `LINES[klucz]` ma kwestie wspólne (`"all"`), dla rodzaju (0-15) i dla charakteru;
   `{item}` to nazwa niesionej rzeczy, `{zl}` kwota. Nowa kwestia = dopisany wiersz.
 - Sieć: decyduje host (`host_tick`), reszta dostaje dymki, gesty i dźwięki przez RPC.
+- **Rzut rzeczą**: lecąca rzecz (`Grabbable.HIT_FROM`) trafia przechodnia: lekka nim zachwieje i odbija się (`Pedestrian.flinch`, łapie się za brzuch albo głowę),
+  ciężka albo szybka go kładzie (`HIT_DOWN`, w głowę łatwiej). Złość idzie na tego, kto rzucił. Niesiony mebel odsuwa ludzi z drogi. Sprawdzian: `throw_check.tscn [-- host|join <port>]`.
+- **Rzeczy w rękach**: `SelfiePhone` (influ zawsze, reszta tylko gdy dzwoni), `WalkingCane` (laska babci), `Briefcase` (teczka Janusza), `CarrierBag` (reklamówka żula). Miejsce w dłoni liczy
+  `Pedestrian.grip()`, a wymiary głowy i brzucha rodzaju są w `Pedestrian.FIGURE` - nowa postać potrzebuje tam wiersza.
+- `traffic_jam_check.tscn`: dwa auta zakleszczone pod kątem na skrzyżowaniu rozjeżdżają się same (jedno cofa).
 - `ped_walk_check.tscn`: przewróceni na różnych wysokościach terenu po wstaniu idą dalej (trasę liczymy w rzucie z góry).
 - **Nowa postać**: wpis w `Pedestrian.VARIANTS` (udziały `share` razem 1), maski kolorów (`tools/characters/ped_zones.py`, `PedLook`), teksty w `ped_lines.gd`,
   `client_lines.gd`, `review_writer.gd`, `client_persona.gd` i liczby w `ped_social.gd`, `loot_catalog.gd`, `job_client.gd`. `influ_check.tscn` sprawdza komplet, `influ_net_check.tscn` (dwa procesy) to samo zlecenie przez sieć.
 - **Influ** (nr 11) ma telefon w ręce (`SelfiePhone`) i nagrywa, gdy tylko stanie. W Willi Influencerki jest zawsze klientką (`JobHouse.mission_client`), a w nocy
   właścicielką (`HeistCatalog`). W studiu zastępuje ją karton: `tools/preview/standee_shot.tscn` + `tools/furniture/standee.py`.
+- **Mafiozo** (nr 12) nosi fedorę (`Fedora`): osobna siatka, zakłada i farbuje ją `PedLook.dress` (`PedLook.HATS`), spada przy upadku i wraca po wstaniu.
+  Naprawa modelu z Meshy (szelki, sygnet): `tools/characters/mafiozo_fix.py`. Po przebudowie modelu trzeba zrobić import, puścić `tools/characters/ped_zones.py mafiozo` i zaimportować jeszcze raz (maski biorą się z wyciągniętej tekstury). Maski kolorów importujemy z `fix_alpha_border=false`, inaczej na szwach robią się kreski.
+  Sprawdzian: `mafiozo_check.tscn`.
+- **Dziadek** (nr 13), stary mistrz z warsztatu „Zawias i Syn”: jarmułka jest w modelu, a okulary na końcu nosa (`Specs`), pejsy i frędzle (`Dangle`) to osobne siatki, które zakłada `PedLook.dress` (`PedLook.SPECS`). Okulary spadają przy upadku i wracają na nos, śpiący ma je na czole. Pejsy i frędzle bujają się przy ruchu.
+  Wszystko, co postać nosi na głowie, dziedziczy po `HeadWear` (`Fedora`, `Specs`): siatka na kości głowy, zgubienie i drzemka są tam, a klasa pochodna tylko buduje kształt.
+  Naprawa modelu z Meshy (błyszczące czernie, różowe i białe plamy na marynarce): `tools/characters/dziadek_fix.py`, potem import, `ped_zones.py dziadek` i jeszcze raz import. Sprawdzian: `dziadek_check.tscn`.
+- **Diler** (nr 14), cwaniaczek z trzema telefonami i długiem u Łysego: kaptur zasłania oczy, ale pod nim jest normalna twarz (widać ją, gdy leży). Naprawa modelu z Meshy
+  (dłonie, łańcuch, oczy): `tools/characters/diler_fix.py`, potem import, `ped_zones.py diler` i jeszcze raz import. Sprawdziany: `postac_check.tscn -- kto=diler` (teksty, tablice,
+  klient zlecenia), `ulica_check.tscn -- kto=diler` (chodnik, ławka, upadek). Oba nadają się do każdej następnej postaci.
+- **Żul** (nr 15), wiecznie wczorajszy: jest tylko na ulicy (`client_share` 0, więc nigdy nie zamawia przeprowadzki; `Pedestrian.housed` pomija go też w klubie i kapsułach) i chętnie
+  siada na ławkach (`"bench"`). `PedDrunk` (`scripts/traffic/ped_drunk.gd`): idzie zygzakiem, chwieje się, co minutę-dwie sam się przewraca, a szturchnięty czasem się kładzie.
+  Język plącze mu `ClientLines.slur` (zdwojone głoski, słowa zaczynane od nowa, czkawka) - także w kwestiach wspólnych. `CarrierBag` to jego reklamówka: `Briefcase` z inną siatką,
+  który się buja, a przy upadku gubi puszki. Nic się od niego nie wyżebra (`PedSocial._coins`), za to sam zaczepia (`"beg"`), a w kole rozmowy ma dodatkowe „Daj 5 zł” (`PedSocial._give`).
+  Naprawa modelu z Meshy (niebieska plama na czole, buty, sznurek, rękawiczki): `tools/characters/zul_fix.py`, potem import, `ped_zones.py zul` i jeszcze raz import.
+  Sprawdziany: `postac_check.tscn -- kto=zul`, `ulica_check.tscn -- kto=zul` (we dwóch: `-- host <port>` i `-- join <port>`).
 
 ## Nocne włamania (`scripts/heists/`)
 Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog.gd`, przebieg liczy host w `heist_session.gd`.
@@ -678,4 +729,8 @@ zbiorczych siatek - jedna na kwadrat 72 m (`WorldGenerator._merge_box`).
   `shapes_export.tscn` -> `tools/furniture/shapes.py` -> `routes_export.tscn` -> `tools/furniture/doors.py` -> `shapes_pack.tscn`.
   Model bez wpisu dostaje zwykłe pudło. Podgląd: `tools/preview/hitbox_view.tscn`.
 - `tools/preview/carry_check.tscn -- <dom>` szuka drogi dla każdego dużego mebla od jego miejsca na ulicę.
+- Lekkie rekwizyty (`PROPS` w `tools/buildings/walkin.py`: kartonowe postacie, sztalugi) trafiają do osobnego ciała `Rekwizyty`: zatrzymują ludzi, a nie niesione meble.
+- Wysiadanie z pojazdu (`Player._exit_spot`) wybiera miejsce, między którym a fotelem nie ma ściany, a gdy wszystko zastawione - dach. Test: `exit_check`.
+- Klient i domownik obchodzą stojącego na trasie gracza (`NavWalker._around_player`) tą stroną, po której jest miejsce, a przy uniku nie wchodzą w ścianę. Test: `client_way_check`.
+- Płaskie rzeczy (obrazy, laptopy) po locie wracają na swoją stronę ściany (`Grabbable._stay_this_side`) i mają większą bezwładność, żeby nie drżały w podłodze.
 - Drzwi pokojowe otwierają się od gracza (w obie strony), więc skrzydło zawsze da się odchylić z drogi.

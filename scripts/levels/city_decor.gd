@@ -42,6 +42,7 @@ var gen: WorldGenerator
 var rng := RandomNumberGenerator.new()
 var _clear: Dictionary = {}     ## komórka -> [[x, z, promień]] - przejścia i wjazdy, których nie zastawiamy
 var _last: String = ""
+var toys: int = 0
 var placed: Array = []          ## [nazwa, transform] wszystkich postawionych rzeczy (testy)
 
 
@@ -56,6 +57,10 @@ func _init(generator: WorldGenerator) -> void:
 func put(name: String, at: Vector3, yaw: float, s: float = 1.0) -> void:
 	var t := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s), at)
 	var kind: String = CityDecorCatalog.DATA[name]["kind"]
+	if name in PlayToy.TOYS:
+		_toy(name, at, yaw)
+	if ParkBench.KINDS.has(name):
+		_bench(name, at, yaw)
 	if kind == "knock":
 		gen.props.add(prop_type(name), t)
 		placed.append([name, t])
@@ -66,6 +71,28 @@ func put(name: String, at: Vector3, yaw: float, s: float = 1.0) -> void:
 	if kind == "hard" or kind == "tree":
 		var hit: AABB = CityDecorCatalog.box(name, "hit")
 		gen._box_collider(at + t.basis * hit.get_center(), hit.size * s, yaw)
+
+
+## Zabawka na placu zabaw, na której da się bawić (PlayToy). Ta sama nazwa węzła u wszystkich graczy.
+func _toy(name: String, at: Vector3, yaw: float) -> void:
+	var toy: PlayToy = PlayToy.make(name)
+	toy.name = "Zabawka%d" % toys
+	toys += 1
+	if CityDecorCatalog.DATA[name]["kind"] == "knock":
+		toy.props = gen.props
+		toy.slot = gen.props.count()      # zaraz dojdzie jako następna
+	toy.transform = Transform3D(Basis(Vector3.UP, yaw), gen.on_ground(at))
+	gen.add_child(toy)
+
+
+## Ławka, na której da się usiąść (ParkBench).
+func _bench(name: String, at: Vector3, yaw: float) -> void:
+	var b: ParkBench = ParkBench.of(name)
+	b.props = gen.props
+	b.slot = gen.props.count()
+	b.name = "Lawka%d" % b.slot
+	b.transform = Transform3D(Basis(Vector3.UP, yaw), gen.on_ground(at))
+	gen.add_child(b)
 
 
 ## Rodzaj rzeczy w GardenProps (raz na model).

@@ -112,7 +112,12 @@ func _run() -> void:
 		gear.request("fold", [String(_prop("rampa").name)])
 	await _until(func() -> bool: return _prop("rampa") == null and _find("rampa") != null, 5.0)
 	_check("rampa złożona u obu", _prop("rampa") == null and _find("rampa") != null)
-	# Hak na kumplu.
+	# Hak na kumplu (host staje kawałek dalej, bo z bliska nie ma czego ciągnąć).
+	if host:
+		boss.global_position = Vector3(10.7, 0.1, 11.4)
+	else:
+		them.global_position = Vector3(10.7, 0.1, 8.6)
+	await _sec(0.8)
 	if not host:
 		gear.request("buy", ["hak"])
 		await _sec(0.3)
@@ -169,8 +174,27 @@ func _run() -> void:
 		gear.share_clip(200.0, multiplayer.get_unique_id(), "Wazon", frames)
 	await _until(func() -> bool: return (HelmetCam.best.get("frames", []) as Array).size() == 40, 8.0)
 	_check("klip z kasku u obu: %d klatek" % (HelmetCam.best.get("frames", []) as Array).size(), (HelmetCam.best.get("frames", []) as Array).size() == 40)
+	# Klient wychodzi z gry przebrany za kanapę i w kominiarce: jedno i drugie zostaje ekipie, a kanapa bez człowieka znika.
+	if host:
+		them.gear.body = ["balaclava"]
+	else:
+		await _sec(6.0)   # host ma jeszcze odebrać klip
+		if them.gear.active_id() != "kanapa":
+			gear.request("hand", [0])
+			await _until(func() -> bool: return them.gear.active_id() == "kanapa", 4.0)
+		_use({})
+	await _until(func() -> bool: return is_instance_valid(them) and them.gear.couch != null, 16.0)
+	_check("klient znowu jest kanapą", is_instance_valid(them) and them.gear.couch != null)
+	if host:
+		boss.gear.buddy = them.get_multiplayer_authority()
+		await _until(func() -> bool: return Net.players.size() == 1, 12.0)
+		await _sec(0.5)
+		var ghosts: Array = gear.get_children().filter(func(n: Node) -> bool: return n is GearItem and (n as GearItem).rider != 0 and not (n as GearItem)._destroyed)
+		_check("po wyjściu klienta: kominiarka i przebranie na ziemi, bez kanapy-widma, pas rozpięty",
+				_find("balaclava") != null and _find("kanapa") != null and ghosts.is_empty() and boss.gear.buddy == 0)
+	else:
+		await _sec(1.0)
 	print("WYNIK %s: %s" % [a[0], "OK" if bad == 0 else "BŁĘDY: %d" % bad])
-	await _sec(1.0 if host else 4.0)
 	get_tree().quit(bad)
 
 

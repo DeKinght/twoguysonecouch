@@ -167,8 +167,8 @@ func _lamp(w: Dictionary, s: float, u: float) -> void:
 	gen.decor.keep_clear(p, 0.6)
 
 
-## Płaski pas nawierzchni od s0 do s1.
-func _paving(w: Dictionary, s0: float, s1: float, width: float, color: Color, top: float = 0.03) -> void:
+## Płaski pas nawierzchni od s0 do s1. Wierzch 3 mm nad chodnikiem (0,03): na równej wysokości oba by mrugały.
+func _paving(w: Dictionary, s0: float, s1: float, width: float, color: Color, top: float = 0.033) -> void:
 	if s1 - s0 < 0.05:
 		return
 	gen._merge_box(Transform3D(Basis(Vector3.UP, _yaw(w)), _p(w, (s0 + s1) * 0.5) + Vector3(0, top - 0.02, 0)), Vector3(width, 0.04, s1 - s0), color, false)
@@ -191,7 +191,7 @@ func _stairs(w: Dictionary, length: float) -> void:
 		_paving(w, q[0], q[1], PATH, C_STONE)
 		var n: int = int((q[1] - q[0]) / 1.5)
 		for k in range(1, n):
-			_paving(w, q[0] + k * 1.5 - 0.02, q[0] + k * 1.5 + 0.02, PATH - 0.1, C_STONE_B, 0.032)
+			_paving(w, q[0] + k * 1.5 - 0.02, q[0] + k * 1.5 + 0.02, PATH - 0.1, C_STONE_B, 0.035)
 	# Stopnie od dołu do góry; pod nimi teren jest równią, a kolizja to gładka pochylnia w połowie wysokości stopnia.
 	var up: bool = y1 > y0
 	var low: float = minf(y0, y1)
@@ -202,7 +202,7 @@ func _stairs(w: Dictionary, length: float) -> void:
 		var top: float = low + (k + 1) * absf(y1 - y0) / count
 		var p: Vector3 = _p(w, s)
 		var ground: float = gen.ground_y(p)
-		gen._merge_box(Transform3D(Basis(Vector3.UP, _yaw(w)), p + Vector3(0, top - ground - 0.3, 0)), Vector3(PATH, 0.6, tread + 0.03), C_STONE if k % 2 == 0 else C_STONE_B)
+		gen._merge_box(Transform3D(Basis(Vector3.UP, _yaw(w)), p + Vector3(0, top - ground - 0.3, 0)), Vector3(PATH - 0.01 * (k % 2), 0.6, tread + 0.03), C_STONE if k % 2 == 0 else C_STONE_B)
 		var lip: float = s + (-0.5 if up else 0.5) * tread * 0.86
 		var lp: Vector3 = _p(w, lip)
 		gen._merge_box(Transform3D(Basis(Vector3.UP, _yaw(w)), lp + Vector3(0, top - gen.ground_y(lp) + 0.003, 0)), Vector3(PATH - 0.2, 0.012, 0.05), C_YELLOW, false)

@@ -236,8 +236,15 @@ func _draw() -> void:
 	while k < ROWS_PER_STEP.size() - 1 and _rows.size() > _capacity(ROWS_PER_STEP[k]):
 		k += 1
 	var step: float = _skin["step"] / ROWS_PER_STEP[k]
+	var count: int = _capacity(ROWS_PER_STEP[k])
+	var font_size: int = _skin["fonts"][k]
 	if _skin["ruled"]:
-		_draw_ruling(step, _capacity(ROWS_PER_STEP[k]))
+		if k == ROWS_PER_STEP.size() - 1 and _rows.size() < count:  # najdłuższe listy: linijki na całą kartkę, a nie drobny druk u góry
+			count = _rows.size()
+			var wide: float = (_skin["last"] - _skin["first"]) / (count - 1)
+			font_size = mini(roundi(font_size * wide / step), _skin["fonts"][k - 1])
+			step = wide
+		_draw_ruling(step, count)
 
 	# Nagłówek, podkreślony.
 	var header: String = "Do przewiezienia:"
@@ -247,8 +254,8 @@ func _draw() -> void:
 	draw_string(_font, hpos, header, HORIZONTAL_ALIGNMENT_LEFT, -1, hs, INK)
 	_draw_pen_line(hpos + Vector2(-4 * s, 9 * s), hw + 10 * s, 1.0, INK, 2.6 * s, 7)
 
-	for i in mini(_rows.size(), _capacity(ROWS_PER_STEP[k])):
-		_draw_row(_rows[i], i, _skin["first"] + step * i - 6.0, _skin["fonts"][k])
+	for i in mini(_rows.size(), count):
+		_draw_row(_rows[i], i, _skin["first"] + step * i - 6.0, font_size)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 

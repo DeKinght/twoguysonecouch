@@ -73,6 +73,16 @@ func _ready() -> void:
 	await _wait(60.0)
 	_check("po dwóch razach daje spokój", not item.haunted and ghost.trips == 1)
 	_check("trzasnął drzwiami %d razy" % ghost.slams, ghost.slams >= 2)
+	# Po seansie pomaga, także gdy ktoś stoi obok mebla, ale nie wyrywa go od razu po odstawieniu.
+	await _move(item)
+	player.global_position = AWAY + Vector3(1.2, 0.05, 0)
+	ghost.please()
+	item.linear_velocity = Vector3.ZERO
+	ghost._left[item] = 0.0
+	time = await _until(func() -> bool: return ghost.mode == Haunting.Mode.FETCH, 40.0)
+	_check("daje chwilę po odstawieniu (%.1f s)" % time, time > 1.0 and time < 3.0)
+	time = await _until(func() -> bool: return ghost.helped == 1, 40.0)
+	_check("po seansie wynosi mebel, choć ktoś stoi obok (%.0f s)" % time, ghost.helped == 1)
 	print("WYNIK: ", "OK" if bad == 0 else "BŁĘDY %d" % bad)
 	get_tree().quit(bad)
 

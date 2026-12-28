@@ -1,6 +1,11 @@
 """Śródmieście. Szerokość modelu = działka (1 moduł 8,9 / narożna 7,3; 2 moduły 17,9 / 16,2),
 głębokość 7,3 (za plecami podwórko), 5,7 (ulica też z tyłu) albo 14,6-16,2 (działka na dwa moduły w głąb).
 Szyldy, gzymsy i balkony wystają nad chodnik (obrys `foot` = same ściany)."""
+import math
+
+import numpy as np
+
+import cars
 from geo import Geo, V
 
 ALL = list(range(8))
@@ -80,7 +85,7 @@ def kamienica(name, w, d, floors=4, slot="plaster", cols=3, shops=2, roof="flat"
                 k.update(sur=None, lint="trim", ny=3, nx=3)
             has = balc and ((balc == "mid" and i == mid) or (balc == "all" and f % 2 == 0) or (balc == "side" and i != mid)) and not top
             if has and not bay:
-                n.balcony(u, y + .15, min(w / cols - .3, 2.1), .85, "bars", "stone", brackets=True, junk=g.rng.random() < .35)
+                n.balcony(u, y + .15, min(w / cols - .3, 2.1), .85, "bars", "stone", brackets=f > 0 or not shops, junk=g.rng.random() < .35)
             else:
                 n.win(u, y + .85, 1.15 if win != "brick" else 1.7, h, extra=g.rng.choice([None, None, None, "box", "ac"]) if not top else None, **k)
         if f and win == "corn":
@@ -572,53 +577,226 @@ def kino(name, w, d):
     return g
 
 
+def auto(g, x, z, y, way, floor, rnd=.99):
+    """Zaparkowane auto (modele: tools/buildings/cars.py), przodem w stronę way = (dx, dz), z miękkim cieniem na posadzce `floor`.
+    Same auta idą do katalogu, bo siatki są wspólne dla wszystkich miejsc. Zwraca (pół szerokości, pół długości)."""
+    models = cars.load()
+    if not g.bag:                              # po kolei z potasowanej talii: obok siebie nie stoją dwa takie same
+        g.bag = sorted(models)
+        g.rng.shuffle(g.bag)
+    name = g.bag.pop()
+    v = models[name][0]
+    x += g.rng.uniform(-.12, .12)
+    z += g.rng.uniform(-.12, .12)
+    t = math.atan2(way[0], way[1]) + g.rng.uniform(-.03, .03)
+    g.cars.append([name, g.rng.randrange(100), round(x, 2), round(y, 3), round(z, 2), round(t, 3), rnd > .9])
+    M = np.array([[math.cos(t), 0, math.sin(t)], [0, 1, 0], [-math.sin(t), 0, math.cos(t)]])
+    # cień: posadzka przyciemniona pod autem, jaśniejąca ku brzegom (UV2 = 50, jasność)
+    hx, hz = np.abs(v[:, :, 0]).max(), np.abs(v[:, :, 2]).max()
+    at = lambda a, b: (M @ V(a, 0, b)) + V(x, y + .006, z)
+    I = [(-hx + .3, -hz + .35), (hx - .3, -hz + .35), (hx - .3, hz - .35), (-hx + .3, hz - .35)]
+    O = [(-hx - .28, -hz - .28), (hx + .28, -hz - .28), (hx + .28, hz + .28), (-hx - .28, hz + .28)]
+    g.poly([at(*c) for c in I], floor, V(0, 1, 0), "d", rnd, [(50, .30)] * 4)
+    for i in range(4):
+        j = (i + 1) % 4
+        g.poly([at(*I[i]), at(*I[j]), at(*O[j]), at(*O[i])], floor, V(0, 1, 0), "d", rnd, [(50, .30)] * 2 + [(50, 1.0)] * 2)
+    return hx, hz
+
+
 def parking(name, w, d, floors=4):
-    """Parking wielopoziomowy: betonowe barierki, ciemne wnętrze, żółto-czarny wjazd, wieża schodów."""
+    """Parking wielopoziomowy: stropy na słupach, w środku lampy, linie i auta wokół trzonu z rampą, wieża schodów.
+    Zamknięty: we wjeździe za szlabanem stoją opuszczone kraty rolowane, nad murkami parteru jest siatka."""
     g = Geo(name)
     x, z = w / 2, d / 2
     fh = 2.9
     H = fh * floors + .4
     sx = x - 3.0
-    g.solid(-x, x, -z, z, H + 1)
-    g.box(-x + 1.2, x - 1.2, 0, H, -z + 1.2, z - 1.2, "black", skip=("y0", "y1"))
-    m = g.mass(sx, x, -z, -z + 4.5, 0, H + 2.8, "plaster", solid=False)
+    ey, ez = sx - .4, -z + 4.5            # prawy słup wjazdu, tył wieży schodów
+    cx, cz = x - 5.75, z - 5.75           # trzon: rampa zamknięta ścianami
+    g.bag = []
+    IN = .99                              # środek świeci odbitym światłem lamp (shader)
+    u0, u1 = -x + w * .3 + .3, ey         # wjazd
+    gz = -z + 1.4                         # kraty we wjeździe
+    # kolizje: cała bryła prócz wnęki wjazdu
+    g.solid(-x, x, -z, z, H + 1, fh - .3)
+    g.solid(-x, x, gz - .05, z, fh - .3)
+    g.solid(-x, u0, -z, gz, fh - .3)
+    g.solid(u1, x, -z, gz, fh - .3)
+    m = g.mass(sx, x, -z, ez, 0, H + 2.8, "plaster", solid=False)
     m.n.door(0, 1.2, 2.15, .02, "metal_dark", fr="frame_dark", canopy="metal_dark", light=.4)
     m.n.win(0, 3.2, 1.6, H - 1.6, "frame_dark", 2, floors * 2, glass="glass_block", sill=None, rev="frame_dark")
     m.e.win(0, 3.2, 1.4, H - 1.6, "frame_dark", 2, floors * 2, glass="glass_block", sill=None, rev="frame_dark")
-    g.flat(sx, x, -z, -z + 4.5, H + 2.4, .4, "plaster")
-    for i in range(1, floors + 1):
-        y = fh * i
-        g.box(-x, x, y - .3, y, -z, z, "concrete")
-        for a, b, c, e in ((-x, sx, -z, -z + .16), (-x, x, z - .16, z), (-x, -x + .16, -z, z), (x - .16, x, -z + 4.5, z)):
-            g.box(a, b, y, y + .95, c, e, "concrete")
-            g.box(a - .02, b + .02, y + .55, y + .75, c - .02, e + .02, "door", "d")
-        for k in range(5):
-            u = -x + 1.6 + k * (w - 5) / 5
-            r = g.rng.random()
-            if r < .7:      # dachy aut za barierką
-                g.box(u, u + 1.7, y + .5, y + 1.05, -z + .7, -z + 4.6, ["red", "white", "blue", "metal_light", "black"][int(r * 7) % 5], "d")
-                g.box(u + .15, u + 1.55, y + 1.05, y + 1.5, -z + 1.7, -z + 3.9, "glass", "d", rnd=.1)
+    g.flat(sx, x, -z, ez, H + 2.4, .4, "plaster")
+    # trzon: jasny beton, na nim pas w kolorze firmy; od frontu brama na rampę i winda
+    g.box(-cx, cx, 0, fh * floors - .3, -cz, cz, "plaster", skip=("y0", "y1"), rnd=IN)
+    for i in range(floors):
+        y, zz = fh * i, -cz - .015
+        for a, b in ((-cx - .015, -cx + .25), (-.35, .75), (2.65, cx + .015)):
+            g.box(a, b, y + 1.0, y + 1.35, zz, zz + .1, "door", "d", skip=("y0", "y1", "z1"), rnd=IN)
+        for a, b, c, e in ((-cx - .015, -cx, zz, -zz), (cx, cx + .015, zz, -zz), (-cx - .015, cx + .015, cz, -zz)):
+            g.box(a, b, y + 1.0, y + 1.35, c, e, "door", "d", skip=("y0", "y1"), rnd=IN)
+        a, b = -cx + .4, -.5                          # brama
+        g.box(a, b, y, y + 2.15, zz - .03, zz, "garage", "d", skip=("y0", "z1"), rnd=IN)
+        for q0, q1 in ((a - .14, a), (b, b + .14)):
+            for k in range(5):
+                g.box(q0, q1, y + k * .43, y + k * .43 + .43, zz - .09, zz, "black" if k % 2 else "yellow", "d", skip=("y0", "y1", "z1"), rnd=IN)
+        g.box(a - .14, b + .14, y + 2.15, y + 2.27, zz - .09, zz, "metal_dark", "d", skip=("z1",))
+        g.cyl((a + b) / 2, zz - .06, y + 2.31, y + 2.42, .06, "neon", 8, "d")
+        a, b = .95, 2.35                              # winda
+        g.box(a - .1, b + .1, y, y + 2.2, zz - .05, zz, "metal_dark", "d", skip=("y0", "z1"))
+        for q0, q1 in ((a, (a + b) / 2 - .01), ((a + b) / 2 + .01, b)):
+            g.box(q0, q1, y + .02, y + 2.1, zz - .07, zz - .05, "metal_light", "d", skip=("y0", "z1"), rnd=IN)
+        g.box(b + .2, b + .3, y + 1.05, y + 1.25, zz - .03, zz, "metal_light", "d", skip=("z1",))
+        g.box(.42, .72, y + .15, y + .7, zz - .16, zz, "red", "d", skip=("z1",), rnd=IN)      # gaśnica w skrzynce
+    g.box(-x + .1, x - .1, -.3, .03, -z + .1, z - .1, "bitumen", skip=("y0",), rnd=IN)       # posadzka parteru
+
+    def bay(i, y, px, pz, way):
+        """Miejsce: linie, czasem auto."""
+        dx, dz = way
+        if i < floors:
+            for s in (-1.25, 1.25):
+                a, b = V(px - dz * s, 0, pz + dx * s), V(dx, 0, dz)
+                p0, p1, t = a - b * 2.1, a + b * 2.3, V(-dz, 0, dx) * .05
+                g.poly([p0 - t + V(0, y + .012, 0), p1 - t + V(0, y + .012, 0), p1 + t + V(0, y + .012, 0), p0 + t + V(0, y + .012, 0)], "white", V(0, 1, 0), "d", IN)
+        if g.rng.random() < (.62 if i else .72):
+            f = 1 if g.rng.random() < .6 else -1
+            auto(g, px, pz, y, (dx * f, dz * f), "concrete" if i else "bitumen", .99 if i < floors else .5)
+    for i in range(floors + 1):
+        y = fh * i if i else .03
+        if i:
+            for a, b, c, e, skip in ((-x, sx, -z, ez, ("x1", "z1")), (-x, x, ez, z, ())):      # bez wieży schodów
+                g.box(a, b, y - .3, y, c, e, "concrete", skip=skip + ("y0", "y1"))
+                g.poly([V(a, y - .3, c), V(b, y - .3, c), V(b, y - .3, e), V(a, y - .3, e)], "concrete", V(0, -1, 0), rnd=IN)
+                g.poly([V(a, y, c), V(b, y, c), V(b, y, e), V(a, y, e)], "concrete", V(0, 1, 0), rnd=IN if i < floors else 0)
+            for a, b, c, e in ((-x, sx, -z, -z + .16), (-x, x, z - .16, z), (-x, -x + .16, -z, z), (x - .16, x, ez, z)):
+                g.box(a, b, y, y + .95, c, e, "concrete")
+                g.box(a - .02, b + .02, y + .55, y + .75, c - .02, e + .02, "door", "d")
+        for k in range(5):                            # od frontu; na parterze tu jest wjazd
+            u = -x + 2.0 + k * 2.6
+            if (i and u + 1.2 < sx) or u < -x + 3:
+                bay(i, y, u, -z + 2.75, (0, -1))
+        for k in range(6):
+            bay(i, y, -x + 2.3 + k * 2.65, z - 2.75, (0, 1))
+        for k in range(2):
+            bay(i, y, -x + 2.75, -1.35 + k * 2.65, (-1, 0))
+            bay(i, y, x - 2.75, -1.35 + k * 2.65, (1, 0))
+        if i < floors:                                # świetlówki pod stropem
+            t = fh * (i + 1) - .3
+            for c in (-z + 2.3, z - 2.4):             # tryskacze i przewód wentylacji
+                g.box(-x + .3, (sx if c < 0 else x) - .3, t - .17, t - .10, c, c + .07, "red", "d", skip=("x0", "x1"), rnd=IN)
+            g.box(-x + .3, x - .3, t - .34, t - .04, z - 3.4, z - 2.9, "metal_light", "d", skip=("x0", "x1"), rnd=IN)
+            for a, b, c, e in ((-x + 1.5, sx - 1.2, -z + 1.3, 0), (-x + 1.5, x - 1.5, z - 1.3, 0), (-x + 1.3, 0, -z + 3.6, z - 3.2), (x - 1.3, 0, ez + 1.0, z - 3.2)):
+                if e == 0:
+                    n = max(2, round((b - a) / 4.2))
+                    for k in range(n):
+                        q = a + (b - a) * (k + .5) / n
+                        g.box(q - .75, q + .75, t - .07, t, c - .07, c + .07, "lamp", "b", skip=("y1",))
+                else:
+                    for k in range(2):
+                        q = c + (e - c) * (k + .5) / 2
+                        g.box(a - .07, a + .07, t - .07, t, q - .75, q + .75, "lamp", "b", skip=("y1",))
+    # słupy
     nx = max(4, round(w / 4.2))
     for i in range(nx + 1):
         u = -x + .25 + (w - .5) * i / nx
         for zz in (-z + .3, z - .3):
-            if zz < 0 and u > sx:
-                continue
+            if zz < 0 and (u > sx or -x + w * .3 < u < ey):
+                continue                              # wjazd bez słupa pośrodku
             g.box(u - .22, u + .22, 0, H, zz - .22, zz + .22, "concrete", skip=("y0", "y1"))
     for i in range(1, 4):
         zz = -z + d * i / 4
         for u in (-x + .25, x - .25):
+            if u > 0 and zz < ez:
+                continue
             g.box(u - .22, u + .22, 0, H, zz - .22, zz + .22, "concrete", skip=("y0", "y1"))
-    for a, b, c, e in ((-x, x, z - .1, z), (-x, -x + .1, -z, z), (x - .1, x, -z + 4.5, z), (-x, -x + w * .3, -z, -z + .1)):
+    for a, b, c, e in ((-x, x, z - .16, z), (-x, -x + .16, -z, z), (x - .16, x, ez, z), (-x, u0 - .3, -z, -z + .16)):
         g.box(a, b, 0, 1.05, c, e, "concrete", skip=("y0",))
-    # wjazd
-    u0, u1 = -x + w * .3 + .3, sx - .4
+    # wjazd: belka z ograniczeniem wysokości, budka na wysepce, dwa szlabany
+    for u in (u0 - .1, u1 + .12):
+        g.box(u - .2, u + .2, 0, fh - .3, -z, gz + .1, "concrete", skip=("y0", "y1"))
+        for k in range(4):                            # narożnik w pasy, żeby nikt o niego nie obtarł
+            g.box(u - .215, u + .215, .12 + k * .24, .36 + k * .24, -z - .015, -z + .22, "black" if k % 2 else "yellow", "d", skip=("y0",))
     g.box(u0, u1, 2.2, 2.55, -z - .06, -z + .1, "yellow")
+    g.solid(u0, u1, -z - .06, -z + .1, 2.6, 2.2)
     for i in range(int((u1 - u0) / .5)):
         g.box(u0 + i * .5, u0 + i * .5 + .25, 2.2, 2.55, -z - .07, -z - .05, "black", "d")
+    um = (u0 + u1) / 2
+    iz0, iz1 = -z + .5, -z + 3.3
+    g.box(um - .62, um + .62, 0, .16, iz0, iz1, "concrete", skip=("y0",))
+    g.box(um - .64, um + .64, .10, .165, iz0 - .02, iz1 + .02, "yellow", "d", skip=("y0", "y1"))
+    bz0, bz1 = iz0 + 1.15, iz1 - .15                  # budka
+    g.box(um - .5, um + .5, .16, 1.05, bz0, bz1, "door", skip=("y0",))
+    g.box(um - .47, um + .47, 1.05, 1.95, bz0 + .03, bz1 - .03, "glass", rnd=.1, skip=("y0", "y1"))
+    for a in (-1, 1):
+        for c in (bz0 + .04, bz1 - .04):
+            g.box(um + a * .47 - .04, um + a * .47 + .04, 1.05, 1.95, c - .04, c + .04, "frame_dark", "d")
+    g.box(um - .6, um + .6, 1.95, 2.07, bz0 - .1, bz1 + .1, "metal_dark")
+    g.solid(um - .62, um + .62, iz0, iz1, 2.07)
+    for a, b in ((um - .42, u0 + .95), (um + .42, u1 - .95)):       # ramię od słupka przy budce; obok zostaje przejście dla pieszych
+        zz = iz0 + .5
+        s = 1 if b > a else -1
+        g.box(a - .16, a + .16, .16, 1.15, zz - .18, zz + .18, "yellow", skip=("y0",))
+        n = 8
+        for k in range(n):
+            q0, q1 = a + (b - a) * k / n, a + (b - a) * (k + 1) / n
+            g.box(min(q0, q1), max(q0, q1), .95, 1.06, zz - .27, zz - .21, "red" if k % 2 else "white")
+        g.box(min(a, a - s * .5), max(a, a - s * .5), .9, 1.1, zz - .28, zz - .2, "metal_dark", "d")
+        g.cyl((a + b) / 2, zz - .24, .93, 1.08, .09, "red", 8, "d")
+        g.box(b - .05, b + .05, 0, .95, zz - .29, zz - .19, "metal_light", "d", skip=("y0",))      # podpórka
+        g.solid(min(a, b), max(a, b), zz - .3, zz - .18, 1.1, .2)
+        # strzałka na jezdni
+        c = (a + b) / 2 + s * .1
+        f = -s
+        P = lambda u, v: V(c + u, .045, zz + 2.6 + v * f)
+        g.poly([P(-.09, -.9), P(.09, -.9), P(.09, .2), P(-.09, .2)], "white", V(0, 1, 0), "d")
+        g.poly([P(-.3, .2), P(.3, .2), P(0, .85)], "white", V(0, 1, 0), "d")
+    # kraty rolowane w obu pasach: kaseta u góry, prowadnice, gęste pręty z łącznikami
+    def lattice(p, q, y0, y1, dv, dh, t):
+        """Ażurowa ścianka od p do q (x, z): pręty pionowe co dv, poziome co dh, grubości t."""
+        L = math.hypot(q[0] - p[0], q[1] - p[1])
+        e = ((q[0] - p[0]) / L, (q[1] - p[1]) / L)
+        ax = "x" if abs(e[0]) > .5 else "z"
+
+        def bar(a, b, v0, v1, k, skip):
+            c0, c1 = sorted((p[0] + e[0] * a, p[0] + e[0] * b)), sorted((p[1] + e[1] * a, p[1] + e[1] * b))
+            if ax == "x":
+                g.box(c0[0], c0[1], v0, v1, p[1] - k, p[1] + k, "metal_light", "d", skip=skip)
+            else:
+                g.box(p[0] - k, p[0] + k, v0, v1, c1[0], c1[1], "metal_light", "d", skip=skip)
+        n = max(1, round((y1 - y0) / dh))
+        for i in range(n + 1):
+            v = y0 + (y1 - y0) * i / n
+            bar(0, L, v - t / 2, v + t / 2, t / 2, ("x0", "x1") if ax == "x" else ("z0", "z1"))
+        n = max(1, round(L / dv))
+        for i in range(n + 1):
+            bar(L * i / n - t * .4, L * i / n + t * .4, y0, y1, t * .4, ("y0", "y1"))
+    g.box(um - .12, um + .12, .16, fh - .3, gz - .08, gz + .08, "metal_dark", skip=("y0", "y1"))
+    for a, b in ((u0 + .1, um - .12), (um + .12, u1 - .08)):
+        for q0, q1 in ((a, a + .07), (b - .07, b)):
+            g.box(q0, q1, 0, 2.2, gz - .06, gz + .06, "metal_dark", "d", skip=("y0",))
+        g.box(a, b, 2.2, fh - .3, gz - .2, gz + .18, "metal_dark", skip=("y1",))
+        inner = um - .62 if a < um else um + .62      # nad wysepką krata kończy się wyżej
+        lo, hi = (a + .07, inner) if a < um else (inner, b - .07)
+        g.box(lo, hi, .03, .13, gz - .035, gz + .035, "yellow", "d")
+        lattice((lo, gz), (hi, gz), .13, 2.2, .15, .09, .02)
+        lo, hi = (inner, b - .07) if a < um else (a + .07, inner)
+        g.box(lo, hi, .17, .25, gz - .035, gz + .035, "yellow", "d")
+        lattice((lo, gz), (hi, gz), .25, 2.2, .15, .09, .02)
+    # siatka nad murkami parteru, między słupami
+    cu = [-x + .25 + (w - .5) * i / nx for i in range(nx + 1)]
+    cv = [-z + .3] + [-z + d * i / 4 for i in range(1, 4)] + [z - .3]
+    runs = [((a + .22, z - .08), (b - .22, z - .08)) for a, b in zip(cu, cu[1:])]
+    front = [q for q in cu if q < u0 - .3] + [u0 - .1]
+    runs += [((a + .22, -z + .08), (b - .22, -z + .08)) for a, b in zip(front, front[1:])]
+    runs += [((-x + .08, a + .22), (-x + .08, b - .22)) for a, b in zip(cv, cv[1:])]
+    side = [ez - .22] + [q for q in cv if q > ez]
+    runs += [((x - .08, a + .22), (x - .08, b - .22)) for a, b in zip(side, side[1:])]
+    for p, q in runs:
+        if abs(p[0] - q[0]) + abs(p[1] - q[1]) > .4:
+            lattice(p, q, 1.07, fh - .32, .13, .38, .018)
     f = g.mass(-x, sx, -z, -z + 1, H - .1, H - .05, "concrete", solid=False)
     f.n.sign(0, fh * floors + 1.0, .75, "sign", rnd=.4)
-    g.open.append([round((u0 + u1) / 2, 2), round(min(5.0, u1 - u0), 2), True, -z, 2.3])
+    g.open.append([round(um, 2), round(min(5.0, u1 - u0), 2), True, -z, 2.3])
     for i in range(3):
         g.cyl(-x + w * (i + .5) / 4, 0, H, H + 4, .07, "metal_dark", 6, "d")
         g.box(-x + w * (i + .5) / 4 - .5, -x + w * (i + .5) / 4 + .5, H + 3.9, H + 4, -.15, .15, "lamp", "d")

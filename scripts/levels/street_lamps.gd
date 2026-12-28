@@ -156,10 +156,7 @@ func _check_vehicle(v: RigidBody3D) -> void:
 				if absf(local.x) < ext.x + 0.35 and absf(local.z) < ext.y + 0.45 and local.y > -2.5 and local.y < 3.0:
 					var dir := Vector3(vel.x, 0.0, vel.z) / speed
 					v.linear_velocity = vel * 0.88  # ścięcie latarni trochę hamuje
-					if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-						_rpc_break(i, dir, speed)
-					else:
-						_rpc_break.rpc(i, dir, speed)
+					WorldGenerator.tell_crew(self, &"_rpc_break", [i, dir, speed])
 
 
 ## Połowa szerokości i długości pojazdu (z jego kształtów kolizji, w jego układzie).
@@ -202,10 +199,7 @@ func _try_respawn(traffic: Node) -> void:
 				pts.append(lying.global_transform * Vector3(0, POLE_HEIGHT * 0.7, 0))
 			if traffic.call("seen_by_anyone", pts):
 				continue
-		if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-			_rpc_restore(i)
-		else:
-			_rpc_restore.rpc(i)
+		WorldGenerator.tell_crew(self, &"_rpc_restore", [i])
 
 
 ## Czy w miejscu słupka nic nie stoi (zaparkowany van, auto, mebel, gracz, leżące ciało) -
@@ -232,7 +226,13 @@ func _rpc_break(i: int, dir: Vector3, speed: float) -> void:
 	_shapes[i].set_deferred("disabled", true)
 	for mm: MultiMesh in _chunk_mms[_slot[i][0]]:
 		mm.set_instance_transform(_slot[i][1], Transform3D(Basis().scaled(Vector3.ZERO), lamps[i][0]))
-	_broken[i] = {"t": _time, "node": _fall(i, dir, speed)}
+	_broken[i] = {"t": _time, "node": _fall(i, dir, speed), "dir": dir}
+
+
+## Host: gość dopiero teraz ma u siebie miasto - latarnie, które padły bez niego, padają i u niego.
+func _catch_up(peer: int) -> void:
+	for i: int in _broken:
+		_rpc_break.rpc_id(peer, i, _broken[i]["dir"], 3.0)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -277,7 +277,7 @@ func _fall(i: int, dir: Vector3, speed: float) -> Node3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = i * 7919 + int(_time * 10.0)
 	var twist: float = rng.randf_range(-0.35, 0.35)
-	var t := create_tween()
+	var t := pivot.create_tween()      # tweeny leżącej latarni znikają razem z nią
 	t.set_parallel(true)
 	var fall: Callable = _set_fall.bind(pivot, axis, twist)
 	# Pękanie: chwila przechyłu, potem coraz szybciej w dół (88° - leży na ramieniu lampy),
@@ -291,7 +291,7 @@ func _fall(i: int, dir: Vector3, speed: float) -> Node3D:
 	t.chain().tween_method(fall, deg_to_rad(80.0), deg_to_rad(88.5), 0.14) \
 			.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	_sparks(base + Vector3(0, 0.4, 0), dir, 24)
-	get_tree().create_timer(0.75).timeout.connect(_head_sparks.bind(pivot, dir))
+	pivot.create_tween().tween_callback(_head_sparks.bind(pivot, dir)).set_delay(0.75)
 	return pivot
 
 

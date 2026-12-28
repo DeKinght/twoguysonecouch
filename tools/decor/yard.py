@@ -95,7 +95,11 @@ def beczki(n, typ):
         g.quad((0, .5, .306), .26, .26, "icon", 7.5 / 8)
     else:            # beczka z ogniem - przecięta, z drewnem
         g.cyl(0, 0, 0, .85, .29, "rust", 14, cap=False)
-        g.cyl(0, 0, .85, .3, .28, "black", 14, cap=False)
+        g.cyl(0, 0, 0, .03, .29, "rust", 14)
+        g.cyl(0, 0, .865, .3, .28, "black", 14, cap=False)
+        for i in range(24):       # brzeg
+            a, b = math.tau * i / 24, math.tau * (i + 1) / 24
+            g.poly([V(math.cos(q) * r, .865, math.sin(q) * r) for q, r in ((a, .279), (b, .279), (b, .305), (a, .305))], "rust", V(0, 1, 0))
         for h in (0, .29, .58, .83):
             g.cyl(0, 0, h, h + .035, .305, "rust", 14, cap=False)
         g.poly([V(math.cos(a) * .28, .66, math.sin(a) * .28) for a in [i * math.tau / 12 for i in range(12)]], "lamp", V(0, 1, 0))

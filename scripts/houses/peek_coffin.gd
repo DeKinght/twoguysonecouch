@@ -67,13 +67,13 @@ func _rpc_open(roll: int) -> void:
 
 
 func _process(delta: float) -> void:
+	_show = maxf(_show - delta, 0.0)         # także z daleka: host liczy hałas każdego otwarcia
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam == null or cam.global_position.distance_to(global_position) > 24.0:
 		return
 	var target: float = 0.0
 	var pull: float = 3.0
 	if _show > 0.0:
-		_show -= delta
 		target = OPEN if _show > 0.7 else 0.0
 		pull = 5.0 if _show > 0.7 else 9.0
 		_calm = 4.0

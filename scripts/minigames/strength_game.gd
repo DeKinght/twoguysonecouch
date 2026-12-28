@@ -22,6 +22,7 @@ var _aim: float = 0.0
 var _kg: int = 0
 var _best: bool = false
 var _rung: bool = false
+var _asking: bool = false      ## gość: młot już leci, a host jeszcze nie odpisał, ile kilo
 var _puck: Node3D
 var _sign: Label3D
 var _record: String = ""
@@ -71,11 +72,12 @@ func spot(_seat: int) -> Transform3D:
 
 
 func view(_seat: int) -> Transform3D:
-	return Transform3D(Basis.IDENTITY, Vector3(-1.1, 2.05, 3.45)).looking_at(Vector3(0.1, 1.2, 0.25), Vector3.UP)
+	# Z boku, od strony automatu: widać zamach, grzybek i całą skalę aż po dzwon. Dalej i po drugiej stronie stoi bus.
+	return Transform3D(Basis.IDENTITY, Vector3(1.72, 1.55, 2.5)).looking_at(Vector3(-0.08, 1.20, 0.45), Vector3.UP)
 
 
 func view_fov(_seat: int) -> float:
-	return 52.0
+	return 66.0
 
 
 func hint() -> String:
@@ -102,6 +104,7 @@ func joined(_seat: int, _p: Player) -> void:
 
 func left(_seat: int) -> void:
 	_hammer.visible = true
+	_asking = false
 	_go(READY)
 	_puck.position.y = RAIL.x
 
@@ -141,12 +144,13 @@ func key(event: InputEvent) -> bool:
 		AIM:
 			_aim = aim_now()
 			var kg: int = weigh(_power, _aim)
+			_rung = false
+			_go(SWING)
 			if multiplayer.is_server():
 				_server_hit(kg)
 			else:
+				_asking = true
 				_rpc_ask_hit.rpc_id(1, kg)
-			_rung = false
-			_go(SWING)
 			_t = -0.05
 	return true
 
@@ -176,7 +180,9 @@ func _server_hit(kg: int) -> void:
 func _rpc_hit(kg: int, best: bool) -> void:
 	_kg = kg
 	_best = best
-	_go(SWING)
+	if not _asking or phase != SWING:   # u bijącego młot już leci - bez drugiego zamachu
+		_go(SWING)
+	_asking = false
 
 
 func height() -> float:
@@ -185,6 +191,8 @@ func height() -> float:
 
 func frame(delta: float) -> void:
 	_t += delta
+	if _asking and phase == SWING:
+		_t = minf(_t, 0.19)
 	if phase == SWING and _t >= 0.20:
 		_go(SHOW)
 		sound("mlot", PAD, 0.0, lerpf(1.1, 0.9, _kg / 200.0))
@@ -278,7 +286,7 @@ func pose(m: WorkerMotion, t: float, _seat: int) -> void:
 class Meter extends MiniHud:
 	func paint() -> void:
 		var g := game as StrengthGame
-		var c := Vector2(size.x * 0.24, size.y * 0.5)
+		var c := Vector2(size.x * 0.84, size.y * 0.5)
 		var r := Rect2(c.x - 44, c.y - 260, 88, 520)
 		box("karta", r.grow(6.0))
 		box("rowek", Rect2(r.position + Vector2(6, 4), r.size - Vector2(12, 8)), Color("dfcba2"))
@@ -307,4 +315,4 @@ class Meter extends MiniHud:
 		sticker("CELNOŚĆ", Vector2(a.get_center().x, a.position.y - 34), 27)
 		var best: String = g._record
 		if best != "":
-			sticker("Rekord: " + best, Vector2(40 + (font_of(800).get_string_size("Rekord: " + best, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 28) * 0.5, 68), 28)
+			record("Rekord: " + best)

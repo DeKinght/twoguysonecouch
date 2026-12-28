@@ -9,6 +9,8 @@ const LAMPS: int = 9
 const LAMP_HEAD: Array[Vector3] = [Vector3(-0.95, 4.35, 0.0), Vector3(0.0, 3.55, 0.0)]
 const LAMP_COLOR := Color(1.0, 0.74, 0.42)
 const MOON := Color(0.62, 0.74, 1.0)
+const CAR_LAMPS: float = 2.4                      ## o tyle mocniej świecą nocą lampy aut z ruchu
+const VAN_LAMPS := Color(1.0, 0.90, 0.68, 1.0)    ## fabryczne żarówki busa
 const SKY_TOP := Color(0.032, 0.046, 0.100)
 const SKY_LOW := Color(0.105, 0.130, 0.215)
 
@@ -43,6 +45,7 @@ static func begin(level: Node, world: WorldGenerator) -> void:
 	night.name = "Night"
 	night.gen = world
 	world.add_child(night)
+	_van_lamps(level)
 
 
 static func end(level: Node) -> void:
@@ -51,6 +54,15 @@ static func end(level: Node) -> void:
 	active = false
 	RenderTuning.apply_mood(level)
 	_tune_clouds(level, false)
+	_van_lamps(level)
+
+
+## Klosze busa: nocą świecą, w dzień jak w warsztacie.
+static func _van_lamps(level: Node) -> void:
+	for v: Node in level.get_tree().get_nodes_in_group("vehicles"):
+		for n: Node in v.get_children():
+			if n is VanStyle:
+				(n as VanStyle).refresh()
 
 
 ## Świta: 0 = środek nocy, 1 = słońce tuż nad dachami. Porządek po nocy robi end().
@@ -177,9 +189,10 @@ func _ready() -> void:
 		add_child(s)
 		_pool.append(s)
 	_glow_points(_heads, 0.26, Color(1.0, 0.80, 0.48), 3.2)
-	for v: Node in get_tree().get_nodes_in_group("vehicles"):
-		if v is Van:
-			_headlights(v as Node3D, true)
+	var traffic := gen.get_node_or_null("Traffic") as TrafficManager
+	if traffic != null:
+		for car: Variant in traffic.cars.values():
+			(car as TrafficCar).flash(not (car as TrafficCar).parked)      # te już jeżdżą, więc lampy na nocną moc
 
 
 ## Świecące kule (żarówki latarni) jedną siatką.
@@ -213,36 +226,44 @@ static func _glow(color: Color, power: float) -> StandardMaterial3D:
 	return m
 
 
-## Reflektory: bus dostaje prawdziwy snop światła, auta z ruchu tylko świecące lampy.
-func _headlights(car: Node3D, real: bool) -> void:
-	var box: AABB = GearFx.mesh_bounds(car) if not real else AABB(Vector3(-0.8, 0.0, -2.1), Vector3(1.6, 1.4, 4.3))
-	var root := Node3D.new()
-	root.name = "Reflektory"
-	car.add_child(root)
-	_cars[car] = root
-	for side: float in [-1.0, 1.0]:
-		for front: bool in [true, false]:
-			var mi := MeshInstance3D.new()
-			var q := SphereMesh.new()
-			q.radius = 0.09
-			q.height = 0.18
-			q.radial_segments = 8
-			q.rings = 4
-			q.material = _glow(Color(1.0, 0.95, 0.8) if front else Color(1.0, 0.12, 0.06), 4.0 if front else 1.6)
-			mi.mesh = q
-			mi.scale = Vector3(1.0, 1.0, 0.35)
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.visibility_range_end = 120.0
-			mi.position = Vector3(side * box.size.x * 0.36, box.size.y * 0.42, box.end.z if front else box.position.z)
-			root.add_child(mi)
-	if real:
-		var s := make_torch(1.5)
-		s.shadow_enabled = false
-		s.spot_range = 26.0
-		s.spot_angle = 36.0
+## Reflektory busa, wózka i kradzionych aut: prawdziwy snop światła. Same klosze świecą w modelach (NpcCars, VanStyle).
+func _headlights(car: Van) -> void:
+	var s: SpotLight3D = make_torch(1.5)
+	s.name = "Reflektory"
+	s.shadow_enabled = false
+	s.spot_range = 26.0
+	s.spot_angle = 36.0
+	if car is Forklift:                       # jedna lampa na słupku kabiny
+		var k: float = (car as Forklift).model_scale / Forklift.BASE_SCALE
+		s.position = Vector3(0.415, 1.645, 0.16) * k
+		s.rotation = Vector3(-0.35, PI, 0)
+		s.light_energy *= 0.7
+		var bulb := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(0.075, 0.075, 0.012) * k
+		box.material = _glow(Color(1.0, 0.80, 0.45), 3.0)
+		bulb.mesh = box
+		bulb.position = Vector3(0, 0, 0.068) * k          # tuż przed szkiełkiem (snop świeci w -Z)
+		bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		s.add_child(bulb)
+	else:
+		s.position = Vector3(0, 0.60 if car is StolenCar else 0.97, car.nose + 0.15)
 		s.rotation = Vector3(-0.13, PI, 0)
-		s.position = Vector3(0, box.size.y * 0.5, box.end.z + 0.1)
-		root.add_child(s)
+		var own: Color = Company.van_params().get("lights", Color(0, 0, 0, 0)) if car.is_company_van() else Color(0, 0, 0, 0)
+		if own.a > 0.5:
+			s.light_color = own
+	car.add_child(s)
+	_cars[car] = s
+
+
+## Bus stoi pod domem na światłach, wózek i kradzione auto świecą, gdy ktoś nimi jedzie.
+func _shine(car: Van) -> void:
+	var on: bool = car.is_company_van() or car.driver_id() != 0
+	if on and not _cars.has(car):
+		_headlights(car)
+	elif not on and _cars.has(car):
+		(_cars[car] as Node).queue_free()
+		_cars.erase(car)
 
 
 func _exit_tree() -> void:
@@ -272,11 +293,9 @@ func _process(delta: float) -> void:
 			_pool[k].light_energy = 7.0 * clampf(1.4 - sqrt(near[k][0]) / 45.0, 0.0, 1.0)
 		else:
 			_pool[k].light_energy = 0.0
-	var traffic := gen.get_node_or_null("Traffic") as TrafficManager
-	if traffic != null:
-		for car: Variant in traffic.cars.values():
-			if is_instance_valid(car) and not _cars.has(car) and not (car as TrafficCar).parked:
-				_headlights(car as Node3D, false)
 	for car: Variant in _cars.keys():
 		if not is_instance_valid(car):
 			_cars.erase(car)
+	for v: Node in get_tree().get_nodes_in_group("vehicles"):
+		if v is Van:
+			_shine(v as Van)

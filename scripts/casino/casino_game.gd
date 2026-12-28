@@ -163,9 +163,10 @@ func _rpc_push(what: StringName, args: Array) -> void:
 	set_process(true)
 
 
-func _server_leave(peer: int) -> void:
-	var seat: int = seat_of(peer)
-	super(peer)
+func _server_leave(peer: int, seat: int = -1) -> void:
+	if seat < 0:
+		seat = seat_of(peer)
+	super(peer, seat)
 	server_gone(peer, seat)
 
 

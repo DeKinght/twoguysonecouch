@@ -142,6 +142,12 @@ const BY_VARIANT: Dictionary = {
 		"knocked": ["Uderzył pan członka zarządu! Zarząd to ja!"],
 		"beaten": ["Wycofuję się strategicznie! Proszę to zaprotokołować!"],
 	},
+	"mafiozo": {
+		"take": ["{rzecz} jedzie ze mną. To nie kradzież, to propozycja."],
+		"grabbed": ["Puść. Powoli. Szelki mam nowe, a cierpliwość starą."],
+		"knocked": ["Mój kapelusz! Teraz to jest, kurwa, sprawa osobista!"],
+		"beaten": ["Wycofuję się. Nikt mnie tu nie widział, kapujesz?"],
+	},
 }
 
 

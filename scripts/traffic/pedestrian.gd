@@ -36,32 +36,38 @@ extends AnimatableBody3D
 ## kapelusik, okulary, kamizelka i aparat na brzuchu - drepcze żwawo. Ważniak: 1,72 m, łysina, wąs, garnitur
 ## z krawatem i złoty zegarek - kroczy, jakby otwierał autostradę. Janusz: ten sam
 ## model (prezes Januszexu), ale nosi teczkę (briefcase - klasa Briefcase).
-## Influ: 1,71 m, różowe futerko, szpilki, kucyk i okulary na włosach, z telefonem w ręce (phone - klasa SelfiePhone). alt_walk: drugi styl chodu
+## Influ: 1,71 m, różowe futerko, szpilki, kucyk i okulary na włosach, z telefonem w ręce (phone - klasa SelfiePhone).
+## Mafiozo: 1,66 m, szelki, krawat, sygnet i fedora (klasa Fedora, zakłada ją PedLook) - spada, gdy ktoś go przewróci.
+## Dziadek: 1,68 m, lekko przygarbiony, siwa broda i jarmułka, a do tego okulary na końcu nosa (Specs), pejsy i frędzle (Dangle).
+## Diler: 1,69 m, granatowa bluza z kapturem na oczach, nerka przez pierś, złoty łańcuch - zgarbiony i w biegu, bo za nim ktoś idzie.
+## Żul: 1,71 m, czapka z pomponem, płaszcz na sznurku, buty nie do pary - pijany (drunk - klasa PedDrunk) i z reklamówką puszek
+## (bag - klasa CarrierBag). Bezdomny, więc nigdy nie jest klientem (client_share 0), za to chętnie siada na ławkach (bench).
+## alt_walk: drugi styl chodu
 ## [klip, walk_speed], losowany per pieszy z szansą alt_share. client_share - jak często to klient
 ## zlecenia (ClientPersona). getup - własne klipy wstawania zamiast GETUP: {rodzaj: [jak w GETUP]}.
 const VARIANTS: Array = [
 	{"name": "ziomek", "scene": "res://assets/characters/ziomek/ziomek.glb", "walk": "walking_2_inplace",
 		"walk_speed": 0.45, "run_speed": 1.5, "arm_out": 13.0, "leg_out": 9.0, "height": 1.7, "mass": 1.0,
-		"share": 0.19, "client_share": 0.45},
+		"share": 0.14, "client_share": 0.45},
 	{"name": "kark", "scene": "res://assets/characters/kark/kark.glb", "walk": "Walking",
 		"walk_speed": 0.77, "run_speed": 1.84, "arm_out": 0.0, "leg_out": 0.0, "height": 1.8, "mass": 1.15,
-		"share": 0.13, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
+		"share": 0.09, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
 	{"name": "babcia", "scene": "res://assets/characters/babcia/babcia.glb", "walk": "Walking",
 		"walk_speed": 0.36, "run_speed": 1.1, "arm_out": 6.0, "leg_out": 7.0, "height": 1.55, "mass": 0.8,
-		"share": 0.09, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": true},
+		"share": 0.07, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": true},
 	{"name": "grubas", "scene": "res://assets/characters/grubas/grubas.glb", "walk": "Walking",
 		"walk_speed": 0.73, "run_speed": 1.72, "arm_out": 18.0, "leg_out": 5.0, "height": 1.7, "mass": 1.35,
-		"share": 0.09, "client_share": 0.25, "pace": 0.8, "body_r": 1.15, "rag_friction": 0.21,
+		"share": 0.07, "client_share": 0.25, "pace": 0.8, "body_r": 1.15, "rag_friction": 0.21,
 		"rag_belly": 0.05, "rag_girth": {"torso": 1.9, "pelvis": 1.7, "head": 1.6, "upper_arm": 1.5,
 				"lower_arm": 1.35, "upper_leg": 1.7, "lower_leg": 1.5}},
 	{"name": "nerd", "scene": "res://assets/characters/nerd/nerd.glb", "walk": "Walking",
 		"walk_speed": 0.64, "run_speed": 1.5, "arm_out": 8.0, "leg_out": 4.0, "height": 1.64, "mass": 0.85,
-		"share": 0.09, "client_share": 0.25, "pace": 1.1, "body_r": 0.9, "rag_girth": {"torso": 0.85,
+		"share": 0.07, "client_share": 0.25, "pace": 1.1, "body_r": 0.9, "rag_girth": {"torso": 0.85,
 				"pelvis": 0.9, "upper_arm": 0.85, "lower_arm": 0.85, "upper_leg": 0.85, "lower_leg": 0.85},
 		"getup": {1: ["Stand_Up6", 1.1, 4.0, 1.3]}},
 	{"name": "tonya", "scene": "res://assets/characters/czarnababa/czarnababa.glb", "walk": "Walking_Woman",
 		"walk_speed": 0.62, "run_speed": 1.59, "arm_out": 16.0, "leg_out": 6.0, "height": 1.62, "mass": 1.3,
-		"share": 0.07, "client_share": 0.25, "pace": 0.85, "body_r": 1.12, "rag_friction": 0.22,
+		"share": 0.06, "client_share": 0.25, "pace": 0.85, "body_r": 1.12, "rag_friction": 0.22,
 		"alt_walk": ["Walking", 0.67], "alt_share": 0.3, "rag_belly": 0.03, "rag_girth": {"torso": 1.6,
 				"pelvis": 1.85, "head": 1.3, "upper_arm": 1.4, "lower_arm": 1.25, "upper_leg": 1.65, "lower_leg": 1.35}},
 	{"name": "boss", "scene": "res://assets/characters/czarnygruby/czarnygruby.glb", "walk": "walking_2_inplace",
@@ -71,11 +77,11 @@ const VARIANTS: Array = [
 				"pelvis": 1.9, "head": 1.5, "upper_arm": 1.6, "lower_arm": 1.4, "upper_leg": 1.7, "lower_leg": 1.5}},
 	{"name": "taryfiarz", "scene": "res://assets/characters/meksykanin/meksykanin.glb", "walk": "Walking",
 		"walk_speed": 0.7, "run_speed": 1.75, "arm_out": 13.0, "leg_out": 3.0, "height": 1.65, "mass": 1.0, "lie_lift": 0.14,
-		"share": 0.07, "client_share": 0.25, "rag_belly": 0.03, "rag_girth": {"torso": 1.3, "pelvis": 1.25,
+		"share": 0.05, "client_share": 0.25, "rag_belly": 0.03, "rag_girth": {"torso": 1.3, "pelvis": 1.25,
 				"head": 1.3}},
 	{"name": "turysta", "scene": "res://assets/characters/chinczyk/chinczyk.glb", "walk": "Walking",
 		"walk_speed": 0.76, "run_speed": 1.87, "arm_out": 11.0, "leg_out": 3.0, "height": 1.62, "mass": 0.9,
-		"share": 0.06, "client_share": 0.25, "pace": 1.05, "rag_girth": {"torso": 1.15, "head": 1.15}},
+		"share": 0.05, "client_share": 0.25, "pace": 1.05, "rag_girth": {"torso": 1.15, "head": 1.15}},
 	{"name": "wazniak", "scene": "res://assets/characters/wazniak/wazniak.glb", "walk": "Walking",
 		"walk_speed": 0.65, "run_speed": 1.57, "arm_out": 8.0, "leg_out": 3.0, "height": 1.72, "mass": 1.2, "lie_lift": 0.03,
 		"share": 0.05, "client_share": 0.25, "pace": 0.9, "body_r": 1.1, "rag_friction": 0.23,
@@ -89,6 +95,23 @@ const VARIANTS: Array = [
 	{"name": "influ", "scene": "res://assets/characters/influ/influ.glb", "walk": "Walking_Woman",
 		"walk_speed": 0.71, "run_speed": 1.67, "arm_out": 8.0, "leg_out": 0.0, "height": 1.71, "mass": 0.9,
 		"share": 0.05, "client_share": 0.25, "phone": true, "rag_girth": {"torso": 0.95, "head": 1.2}},
+	{"name": "mafiozo", "scene": "res://assets/characters/mafiozo/mafiozo.glb", "walk": "Walking",
+		"walk_speed": 0.66, "run_speed": 1.56, "arm_out": 8.0, "leg_out": 3.0, "height": 1.66, "mass": 1.15, "lie_lift": 0.05,
+		"share": 0.05, "client_share": 0.25, "pace": 0.85, "body_r": 1.08, "rag_friction": 0.23, "rag_belly": 0.03,
+		"rag_girth": {"torso": 1.55, "pelvis": 1.4, "head": 1.4, "upper_arm": 1.3, "lower_arm": 1.2, "upper_leg": 1.3,
+				"lower_leg": 1.2}},
+	{"name": "dziadek", "scene": "res://assets/characters/dziadek/dziadek.glb", "walk": "Walking",
+		"walk_speed": 0.59, "run_speed": 1.4, "arm_out": 8.0, "leg_out": 3.0, "height": 1.68, "mass": 1.0, "lie_lift": 0.05,
+		"share": 0.05, "client_share": 0.25, "pace": 0.7, "hunch": 9.0, "body_r": 1.05, "rag_girth": {"torso": 1.35, "pelvis": 1.3,
+				"head": 1.45, "upper_arm": 1.25, "lower_arm": 1.2, "upper_leg": 1.2, "lower_leg": 1.15}},
+	{"name": "diler", "scene": "res://assets/characters/diler/diler.glb", "walk": "Walking",
+		"walk_speed": 0.67, "run_speed": 2.0, "arm_out": 6.0, "leg_out": 2.0, "height": 1.69, "mass": 1.0, "lie_lift": 0.05,
+		"share": 0.05, "client_share": 0.25, "pace": 1.1, "hunch": 7.0, "rag_girth": {"torso": 1.35, "pelvis": 1.3,
+				"head": 1.4, "upper_arm": 1.25, "lower_arm": 1.2, "upper_leg": 1.2, "lower_leg": 1.15}},
+	{"name": "zul", "scene": "res://assets/characters/zul/zul.glb", "walk": "Walking",
+		"walk_speed": 0.63, "run_speed": 2.1, "arm_out": 6.0, "leg_out": 2.0, "height": 1.71, "mass": 1.05, "lie_lift": 0.05,
+		"share": 0.04, "client_share": 0.0, "pace": 0.72, "hunch": 6.0, "drunk": true, "bag": true, "bench": 2.2,
+		"rag_girth": {"torso": 1.4, "pelvis": 1.35, "head": 1.4, "upper_arm": 1.3, "lower_arm": 1.2, "upper_leg": 1.25, "lower_leg": 1.15}},
 ]
 ## Skala modeli jak robotnik (CharacterModel.IMPORTED_SCALE): ziomek 1,70 m -> ok. 1,36 m,
 ## kark 1,80 m -> ok. 1,44 m (proporcje wzrostu zostają).
@@ -141,7 +164,7 @@ const GESTURE_CLIPS: Dictionary = {
 	"listen": "Listening_Gesture",
 }
 ## Gesty-ciosy (PedSocial): szybkie, odgrywane od początku.
-const STRIKES: Array[String] = ["shove", "swat"]
+const STRIKES: Array[String] = ["shove", "swat", "ouch", "ouch_head"]
 static var _gesture_clips: Dictionary = {}  ## klip -> true (wartości GESTURE_CLIPS)
 const RUN_SPEED: float = 2.5
 ## Wstawanie: [klip, od której sekundy (jeszcze leży), do której (już stoi), tempo].
@@ -168,7 +191,7 @@ const DOWN_MIN: float = 2.5
 const DOWN_DRAGGED_MAX: float = 45.0
 const DOWN_MAX: float = 9.0
 
-enum { WALK, IDLE, WAIT, CROSS, DOWN, UP }
+enum { WALK, IDLE, WAIT, CROSS, DOWN, UP, SIT, RISE }  ## SIT / RISE - na ławce (PedSit)
 
 ## Pozy odniesienia dla każdego rodzaju: refs[rodzaj][...] (liczone raz, PedestrianManager.prepare_refs): dla każdego klipu wstawania
 ## [biodra (układ postaci), kierunek biodra->głowa (XZ)], a dla stania [biodra, przód bioder].
@@ -234,6 +257,8 @@ var busy: bool = false
 var speed_mult: float = 1.0
 ## Goni tego gracza (PedSocial) - nie schodzi mu z drogi.
 var chasing: Player = null
+## Ławki (u wszystkich poza, u hosta też szukanie miejsca i siadanie).
+var sit: PedSit
 ## Cel bliżej niż tyle [m] = doszedł (stoi). Klient idący trasą po domu ustawia 0 - jego cel to
 ## punkt na trasie przed nim, który przy zakręcie (schody, drzwi) bywa tuż obok, a stać nie wolno.
 var goal_slack: float = 0.55
@@ -252,6 +277,8 @@ var load_rids: Array[RID] = []
 var boards: Array[RID] = []
 ## Kto go ostatnio przewrócił (id gracza, 0 = nikt z ekipy).
 var hit_by: int = 0
+var _tilt := Vector2.ZERO            ## przechył po oberwaniu (x: przód-tył, y: na bok) [rad]
+var _sway_v := Vector2.ZERO
 ## Stojąc, obraca się przodem do tego punktu (face_on) - klient patrzy na graczy.
 var face_target: Vector3 = Vector3.ZERO
 var face_on: bool = false
@@ -284,13 +311,14 @@ var _walk_clip: String = ""
 var _walk_speed: float = 1.0
 ## Laska (babcia): w prawej dłoni, przy chodzie i staniu pionowo w dół; po przewróceniu wypada
 ## (osobne ciało, kosmetyczne u każdego) i wraca do ręki po wstaniu.
-var _cane: Node3D
-var _cane_drop: RigidBody3D
-var _cane_hand: int = -1
+var _cane: WalkingCane               ## laska babci
 ## Teczka (Janusz) - układa się sama, tu tylko dostaje znać, co się dzieje.
 var _case: Briefcase
+var drunk: PedDrunk
 ## Telefon influ - też układa się sam.
 var _phone: SelfiePhone
+## Fedora mafioza albo okulary dziadka (są na modelu od PedLook.apply).
+var _hat: HeadWear
 var _getup_left: float = 0.0
 var _up_host_t: float = -INF   ## (klient) czas hosta, od którego wstaje - starsze migawki "leży" się nie liczą
 
@@ -325,22 +353,34 @@ func _ready() -> void:
 	add_child(model)
 	look = id
 	PedLook.apply(model, variant, look)
+	_hat = HeadWear.of(model)
 	skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	anim.mixer_applied.connect(func() -> void:
 		fix_pose(skeleton, _fix_w, variant, _hunch_w)
+		if drunk != null:
+			drunk.pose()
+		sit.pose(get_process_delta_time())
 		_carry_arms()
 		_gesture_arms()
 		_tool_arms()
-		_place_cane()
+		if _cane != null:
+			_cane.pose(get_process_delta_time())
 		if _case != null:
 			_case.pose(get_process_delta_time())
+		if _phone == null and _clip == SelfiePhone.CALL:
+			_phone = SelfiePhone.attach(self)      # dzwoni, więc ma z czego
 		if _phone != null:
 			_phone.pose(get_process_delta_time()))
+	sit = PedSit.new(self)
 	if _v.get("cane", false):
-		_make_cane()
+		_cane = WalkingCane.attach(self)
 	if _v.get("briefcase", false):
 		_case = Briefcase.attach(self)
+	if _v.get("bag", false):
+		_case = CarrierBag.attach(self)
+	if _v.get("drunk", false):
+		drunk = PedDrunk.new(self)
 	if _v.get("phone", false):
 		_phone = SelfiePhone.attach(self)
 	LampGate.mark(self)
@@ -356,6 +396,12 @@ func _ready() -> void:
 	_ground_y = global_position.y
 	_play(CLIP_IDLE, 0.0)
 	anim.seek(randf() * 9.0, true)  # nie wszyscy w tej samej fazie
+
+
+## Rodzaj dla kogoś, kto ma dach nad głową (gość klubu, pracownik, lokator): bez tych, którzy nigdy nie są klientami.
+static func housed(n: int) -> int:
+	var kinds: Array = range(VARIANTS.size()).filter(func(i: int) -> bool: return float(VARIANTS[i]["client_share"]) > 0.0)
+	return kinds[n % kinds.size()]
 
 
 ## Wzrost pieszego (mnożnik) z jego id - bez przesyłania, każdy liczy to samo.
@@ -485,6 +531,21 @@ func is_standing() -> bool:
 	return state != DOWN and state != UP
 
 
+## Na ławce (także gdy właśnie siada albo wstaje).
+func is_seated() -> bool:
+	return state == SIT or state == RISE
+
+
+## Ziemia pod postacią - siedząca ma stopy modelu niżej (PedSit.sink).
+func floor_y() -> float:
+	return global_position.y + (sit.sink() * sit.w if sit != null and sit.w > 0.0 else 0.0)
+
+
+## Klient zlecenia - także u gościa (`persistent` zna tylko host).
+func is_client() -> bool:
+	return id >= JobClient.ID_BASE and id < RivalCrew.ID_BASE
+
+
 ## Ma czym przyłożyć (laska, teczka) - bije "swat" zamiast popychać.
 func is_armed() -> bool:
 	return _cane != null or _case != null
@@ -508,6 +569,28 @@ func _play(clip: String, blend: float = 0.25) -> void:
 	anim.play(clip, blend)
 
 
+## Dostał czymś (u wszystkich): całe ciało odchyla się od uderzenia i chwilę się buja.
+func flinch(dir: Vector3, power: float) -> void:
+	var local: Vector3 = global_basis.orthonormalized().inverse() * dir
+	_sway_v += Vector2(local.z, -local.x) * lerpf(2.6, 5.2, power)
+
+
+func _sway(st: int, delta: float) -> void:
+	var lean := Vector2.ZERO
+	if drunk != null:
+		drunk.advance(st, delta)
+		lean = drunk.lean()
+	elif _tilt == Vector2.ZERO and _sway_v == Vector2.ZERO:
+		return
+	var dt: float = minf(delta, 0.05)
+	_sway_v += (_tilt * -95.0 - _sway_v * 6.5) * dt
+	_tilt = (_tilt + _sway_v * dt).limit_length(0.5)
+	if st == DOWN or st == UP or (_tilt.length() < 0.003 and _sway_v.length() < 0.03):
+		_tilt = Vector2.ZERO
+		_sway_v = Vector2.ZERO
+	model.rotation = Vector3(_tilt.x + lean.x, model.rotation.y, _tilt.y + lean.y)
+
+
 ## Animacja chodu / biegu / stania z prędkości.
 ## Klient zlecenia zatrzymuje przedmioty tylko wtedy, gdy stoi (stoi na drodze) - idąc, nie
 ## zderza się z nimi (inaczej kopałby kartony po pokojach i je obijał). Nie twardnieje, stojąc
@@ -515,15 +598,21 @@ func _play(clip: String, blend: float = 0.25) -> void:
 func _update_client_solid() -> void:
 	var solid: bool = vel.length() < 0.35 and is_standing()
 	if solid and collision_layer & CLIENT_LAYER == 0:
-		var q := PhysicsShapeQueryParameters3D.new()
-		q.shape = _shape.shape
-		q.transform = _shape.global_transform
-		q.collision_mask = 4
-		solid = get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+		solid = clear_of_items(global_position)
 	collision_layer = LAYER | (CLIENT_LAYER if solid else 0)
 
 
+## Czy stojąc w tym punkcie, nie wchodziłby w żaden przedmiot.
+func clear_of_items(at: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _shape.shape
+	q.transform = _shape.global_transform.translated(at - global_position)
+	q.collision_mask = 4
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
 func _update_anim(speed: float, st: int, delta: float) -> void:
+	_sway(st, delta)
 	# Odchylanie rąk na zewnątrz (fix_pose) jest pod chód - gesty z animacji mają ręce
 	# już ułożone pod tę sylwetkę (telefon przy uchu, ręka na biodrze).
 	if _gesture_clips.is_empty():
@@ -532,12 +621,13 @@ func _update_anim(speed: float, st: int, delta: float) -> void:
 	var gest_clip: bool = _gesture_clips.has(_clip)
 	_fix_w = move_toward(_fix_w, 1.0 if st != DOWN and st != UP and not gest_clip else 0.0, delta * 3.0)
 	_hunch_w = move_toward(_hunch_w, 1.0 if st != DOWN and st != UP else 0.0, delta * 2.0)
+	sit.advance(st, delta)
 	if st == DOWN or st == UP:
 		return
 	if speed > _run_speed() * 0.75:
 		_play(CLIP_RUN, 0.2)
 		anim.speed_scale = clampf(speed / (float(_v["run_speed"]) * size), 0.8, 1.7)
-	elif speed > 0.2 and st != IDLE and st != WAIT:
+	elif speed > 0.2 and st != IDLE and st != WAIT and st != SIT and st != RISE:
 		_play(_walk_clip)
 		anim.speed_scale = clampf(speed / (_walk_speed * size), 0.7, 2.4)  # wyższy = dłuższy krok
 		if crew and vel.dot(facing()) < -0.25 * speed:
@@ -584,8 +674,20 @@ func host_tick(dt: float) -> void:
 		UP:
 			_tick_up(dt)
 			return
+		SIT, RISE:
+			sit.tick(dt)
+			return
+		WALK:
+			sit.walk(dt)
+			if state == SIT:
+				return
 	var g: SidewalkGraph = manager.graph
 	var speed: float = speed_base * speed_mult
+	if drunk != null and state == WALK and not has_goal:
+		drunk.tick(dt)
+		if state == DOWN:
+			return
+		speed *= drunk.tempo()
 	if _hurry_t > 0.0:
 		_hurry_t -= dt
 		speed = _run_speed() if _flee else maxf(speed, speed_base * 1.35)
@@ -631,8 +733,13 @@ func host_tick(dt: float) -> void:
 	_pass = move_toward(_pass, -PASS_OFFSET if _pass_t > 0.0 else 0.0, 0.9 * dt)
 	vel = vel.move_toward(desired, (ACCEL if _hurry_t <= 0.0 else ACCEL * 2.5) * dt)
 	var step: Vector3 = (vel + _push) * dt
-	step = _slide_on_obstacles(step)  # nie wchodzi w ściany, płoty ani auta (także popychany)
-	step = _keep_off_players(step)
+	# Najpierw odsunięcie od gracza, potem ściany: odwrotnie gracz stojący skosem wpychał go w mur.
+	step = _slide_on_obstacles(_keep_off_players(step))  # nie wchodzi w ściany, płoty ani auta (także popychany)
+	if not _keep_off_players(step).is_equal_approx(step):
+		step = Vector3(0, step.y, 0)  # między graczem a murem nie ma przejścia
+	# Zatrzymany (mur, gracz) naprawdę staje: z niezmienioną prędkością maszerował w miejscu twarzą do ściany i nigdy nie zawracał.
+	if not persistent and Vector2(step.x, step.z).length() < Vector2(vel.x, vel.z).length() * dt * 0.25:
+		vel = Vector3(step.x, 0, step.z) / maxf(dt, 0.001)
 	var p: Vector3 = global_position + step
 	_push = _push.move_toward(Vector3.ZERO, PUSH_DECEL * dt)
 	p.y = _ground(p, dt)
@@ -768,16 +875,60 @@ func _tool_arms() -> void:
 		_rotate_global(skeleton, hand, Basis(turn))
 
 
+## Środek zamkniętej pięści względem nadgarstka, w osiach uchwytu (prawa; lewa ma odbite X).
+const GRIP_AT := Vector3(-0.012, -0.105, -0.015)
+
+
+## Obraca samą dłoń tak, żeby osie jej uchwytu (grip) były `axes` w świecie, z wagą `w`.
+func turn_hand(i: int, axes: Basis, w: float) -> void:
+	hand_turn(skeleton, i, axes, w)
+
+
+static func hand_turn(sk: Skeleton3D, i: int, axes: Basis, w: float) -> void:
+	var hand: int = sk.find_bone("mixamorig_%sHand" % ["Right", "Left"][i])
+	var now: Basis = sk.get_bone_global_pose(hand).basis.orthonormalized()
+	var want: Basis = sk.global_transform.basis.orthonormalized().inverse() * axes * Basis(Vector3.UP, PI) \
+			* sk.get_bone_global_rest(hand).basis.orthonormalized()
+	_rotate_global(sk, hand, Basis(Quaternion.IDENTITY.slerp((want * now.inverse()).get_rotation_quaternion(), w)))
+
+
+## Osie uchwytu dłoni `i`, której wnętrze patrzy w `palm`, a palce w `fingers`.
+static func palm_axes(i: int, palm: Vector3, fingers: Vector3) -> Basis:
+	var y: Vector3 = -fingers.normalized()
+	var x: Vector3 = -palm if i == 0 else palm
+	x = (x - y * x.dot(y)).normalized()
+	return Basis(x, y, x.cross(y))
+
+
+## Kość głowy w świecie, osie: przód -Z, góra Y (bez pochylenia, jakie kość ma w spoczynku).
+func head_axes() -> Transform3D:
+	return head_of(skeleton)
+
+
+static func head_of(sk: Skeleton3D) -> Transform3D:
+	var b: int = sk.find_bone("mixamorig_Head")
+	var t: Transform3D = sk.global_transform * sk.get_bone_global_pose(b)
+	return Transform3D((t.basis.orthonormalized() * sk.get_bone_global_rest(b).basis.orthonormalized().inverse() * Basis(Vector3.UP, PI)).orthonormalized(), t.origin)
+
+
 ## Uchwyt w dłoni (0 prawa, 1 lewa) w świecie: środek zamkniętej pięści; osie: -Z wzdłuż uchwytu (od strony kciuka), -Y w stronę palców.
 func grip(i: int) -> Transform3D:
-	var hand: int = skeleton.find_bone("mixamorig_%sHand" % ["Right", "Left"][i])
-	var t: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(hand)
-	var axes: Basis = (t.basis.orthonormalized() * skeleton.get_bone_global_rest(hand).basis.orthonormalized().inverse() * Basis(Vector3.UP, PI)).orthonormalized()
-	return Transform3D(axes, t.origin + axes * (Vector3(0.012 if i == 1 else -0.012, -0.105, -0.015) * size))
+	return grip_of(skeleton, i, size)
+
+
+static func grip_of(sk: Skeleton3D, i: int, size: float) -> Transform3D:
+	var hand: int = sk.find_bone("mixamorig_%sHand" % ["Right", "Left"][i])
+	var t: Transform3D = sk.global_transform * sk.get_bone_global_pose(hand)
+	var axes: Basis = (t.basis.orthonormalized() * sk.get_bone_global_rest(hand).basis.orthonormalized().inverse() * Basis(Vector3.UP, PI)).orthonormalized()
+	return Transform3D(axes, t.origin + axes * (GRIP_AT * Vector3(-1.0 if i == 1 else 1.0, 1.0, 1.0) * size))
 
 
 func _two_bone(ia: int, ib: int, ic: int, target: Vector3, pole: Vector3, w: float) -> void:
-	var sk: Skeleton3D = skeleton
+	two_bone(skeleton, ia, ib, ic, target, pole, w)
+
+
+## Ręka albo noga (kości ia-ib-ic) tak, żeby koniec trafił w target; zgięcie idzie w stronę pole. Układ szkieletu.
+static func two_bone(sk: Skeleton3D, ia: int, ib: int, ic: int, target: Vector3, pole: Vector3, w: float) -> void:
 	var a: Vector3 = sk.get_bone_global_pose(ia).origin
 	var b: Vector3 = sk.get_bone_global_pose(ib).origin
 	var c: Vector3 = sk.get_bone_global_pose(ic).origin
@@ -798,6 +949,12 @@ func _two_bone(ia: int, ib: int, ic: int, target: Vector3, pole: Vector3, w: flo
 	c = sk.get_bone_global_pose(ic).origin
 	var q2 := Quaternion((c - b).normalized(), (a + dir * d - b).normalized())
 	_rotate_global(sk, ib, Basis(Quaternion.IDENTITY.slerp(q2, w)))
+
+
+## Sylwetka przy size = 1 [m], wg rodzaju: brzuch przed osią ciała, ucho w bok od kości głowy, czubek nad kością głowy.
+const FIGURE: Array = [[0.135, 0.205, 0.41], [0.21, 0.175, 0.34], [0.21, 0.181, 0.41], [0.20, 0.205, 0.40], [0.13, 0.19, 0.43], [0.255, 0.167, 0.48],
+		[0.25, 0.189, 0.345], [0.16, 0.182, 0.485], [0.205, 0.172, 0.40], [0.225, 0.218, 0.445], [0.225, 0.222, 0.44], [0.21, 0.185, 0.45], [0.19, 0.205, 0.44],
+		[0.16, 0.25, 0.488], [0.165, 0.225, 0.41], [0.193, 0.203, 0.54]]
 
 
 ## Czubek głowy nad stopami [m] (dymek klienta).
@@ -841,6 +998,7 @@ func _gesture_arms() -> void:
 		var side: Vector3 = yaw.x * sgn
 		var shoulder: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(arm[0]).origin
 		var hand := Vector3.INF
+		var lay := Basis()          # osie uchwytu dłoni, gdy dłoń ma na czymś leżeć
 		var pole: Vector3 = Vector3.DOWN + side * 0.6 - fwd * 0.4
 		match _gest_last:
 			"cross":
@@ -863,6 +1021,19 @@ func _gesture_arms() -> void:
 					var k: float = smoothstep(0.16, 0.34, t)
 					hand = shoulder + Vector3.UP * lerpf(0.3, 0.02, k) * h + fwd * lerpf(-0.04, 0.38, k) * h + side * 0.05 * h
 					pole = side * 1.0 + Vector3.DOWN * 0.3
+			"ouch_head":  # prawa dłoń na głowie
+				if sgn > 0.0:
+					var f: Array = FIGURE[variant]
+					var hd: Transform3D = head_axes()
+					var at: Vector3 = hd * (Vector3(float(f[1]) * 0.5, float(f[2]) - 0.045 + 0.006 * sin(t * 11.0), -0.01) * size)
+					lay = palm_axes(0, hd.basis * Vector3(-0.6, -0.8, 0.0), hd.basis * Vector3(-0.8, 0.6, -0.15))
+					hand = at - lay * GRIP_AT * size
+					pole = side * 1.0 + Vector3.DOWN * 0.2
+			"ouch":  # obie dłonie na brzuchu
+				lay = palm_axes(0 if sgn > 0.0 else 1, -fwd, -side + Vector3.DOWN * 0.25)
+				hand = base + fwd * (float(FIGURE[variant][0]) + 0.01) * size + side * 0.055 * h \
+						+ Vector3.UP * (0.43 + 0.015 * sgn + 0.008 * sin(t * 9.0)) * h - lay * (GRIP_AT * Vector3(sgn, 1.0, 1.0)) * size
+				pole = side * 1.0 + Vector3.DOWN * 0.4 - fwd * 0.5
 			"point":
 				if sgn > 0.0:
 					hand = shoulder + fwd * 0.42 * h + Vector3.UP * (0.03 + 0.015 * sin(t * 9.0)) * h + side * 0.04 * h
@@ -874,6 +1045,8 @@ func _gesture_arms() -> void:
 		if hand == Vector3.INF:
 			continue
 		_two_bone(arm[0], arm[1], arm[2], to_sk * hand, (to_sk.basis * pole).normalized(), _gest_w)
+		if lay != Basis():
+			turn_hand(0 if sgn > 0.0 else 1, lay, _gest_w)
 
 
 ## Prosto do punktu `goal` (poza siecią chodników - po przedmiot w ogrodzie), zwalnia na końcu.
@@ -935,6 +1108,8 @@ func _follow_path(g: SidewalkGraph, speed: float) -> Vector3:
 		ld.y = 0.0
 		_cur_lat = (p - Vector3(la.x, 0.0, la.z)).dot(ld.normalized().cross(Vector3.UP)) if ld.length() > 0.01 else 0.0
 	var lat: float = (side + _pass if state == WALK else 0.15) + _detour
+	if drunk != null and state == WALK and absf(_detour) < 0.01:
+		lat += drunk.weave()
 	carrot += cdir.cross(Vector3.UP) * lat
 	var to: Vector3 = carrot - p
 	to.y = 0.0
@@ -1051,7 +1226,7 @@ func _avoid(desired: Vector3, speed: float) -> Vector3:
 	var out: Vector3 = desired
 	var limit: float = INF
 	for o: Pedestrian in manager.peds_near(p):
-		if o == self or o == yoke:
+		if o == self or o == yoke or o.is_seated():     # ławkę i tak się obchodzi
 			continue
 		var d: Vector3 = p - o.global_position
 		d.y = 0.0
@@ -1094,7 +1269,7 @@ func _avoid(desired: Vector3, speed: float) -> Vector3:
 				out += away * 0.9 * (1.5 - ahead)  # stoi - obchodzimy
 	for pid: int in Net.players:
 		var pl := Net.players[pid] as Player
-		if pl == null or not is_instance_valid(pl) or pl.collision.disabled or pl.is_down() or pl == chasing:
+		if pl == null or not is_instance_valid(pl) or pl.collision.disabled or pl.is_down() or pl == chasing or pl.minigame is ParkBench:
 			continue
 		var d: Vector3 = p - pl.global_position
 		if absf(d.y) > 1.5:
@@ -1182,7 +1357,9 @@ func _obstacles(desired: Vector3, speed: float, dt: float) -> Vector3:
 		# utkniemy (między autem a ścianą nie ma już jak wyminąć).
 		var ahead: float = _clear_dist(global_position, fwd, PROBE_FAR)
 		if ahead < minf(PROBE_DIST, _straight_left()) or (ahead < PROBE_FAR and _is_vehicle(_last_hit)):
-			_find_detour(fwd, right, _last_hit)
+			var hit: Object = _last_hit
+			if not _keep_line(fwd):
+				_find_detour(fwd, right, hit)
 		elif _blocker != null:
 			_blocker = null  # przeszkoda odjechała (auto z pasów) - idziemy dalej
 			_block_t = 0.0
@@ -1214,6 +1391,20 @@ func _obstacles(desired: Vector3, speed: float, dt: float) -> Vector3:
 	if _on_road and absf(_detour) > 0.01:
 		return desired.normalized() * maxf(speed, speed_base * 1.3)  # po jezdni żwawiej
 	return desired
+
+
+## Schodzi skosem w bok i ma przed sobą ścianę, ale wzdłuż trasy jest już wolno: idzie dalej tym torem, na którym jest.
+## Szukanie obejścia od nowa odsuwało go coraz dalej w bok, aż szedł z ramieniem w murze.
+func _keep_line(fwd: Vector3) -> bool:
+	if absf(_detour) < 0.01 or node_a < 0:
+		return false
+	var along: Vector3 = (manager.graph.pos[node_b] - manager.graph.pos[node_a]) * Vector3(1, 0, 1)
+	if along.length() < 0.1 or along.normalized().dot(fwd) > 0.97 or _clear_dist(global_position, along.normalized(), PROBE_DIST) < PROBE_DIST:
+		return false
+	_detour = clampf(_cur_lat - side - _pass, -DETOUR_MAX, DETOUR_MAX)
+	_detour_hold = 1.0
+	_blocker = null
+	return true
 
 
 ## Ile metrów trasa biegnie jeszcze prosto (INF, gdy nie skręca). Dom stojący za rogiem nie jest przeszkodą, skoro na rogu skręcamy.
@@ -1375,7 +1566,7 @@ func _keep_off_players(step: Vector3) -> Vector3:
 			continue
 		d.y = 0.0
 		var dist: float = d.length()
-		if dist >= PLAYER_KEEP or dist < 0.001:
+		if dist >= (0.55 if pl.minigame is ParkBench else PLAYER_KEEP) or dist < 0.001:
 			continue
 		var n: Vector3 = d / dist
 		var into: float = step.dot(n)
@@ -1399,12 +1590,15 @@ func _slide_on_obstacles(step: Vector3) -> Vector3:
 	var mask: int = 1 | (4 if persistent and (not is_carrying() or not load_rids.is_empty()) else 0)
 	# Klient: na wysokości piersi kula o promieniu ciała (sam promień ze środka mijał futrynę,
 	# a bok wchodził w ścianę przy przejściu skosem przez drzwi), nisko promienie ze środka
-	# i z boków (kula zahaczałaby o kolejne stopnie schodów). Piesi na chodniku - dwa promienie.
+	# i z boków (kula zahaczałaby o kolejne stopnie schodów). Piesi na chodniku - dwa promienie, a poza swoim torem
+	# (obejście, popchnięty) też z boków: przy ruchu prawie wzdłuż muru sam środek podchodził do niego na kilka centymetrów.
 	var offsets: Array = [Vector3.ZERO]
 	var heights: Array = [0.35, 0.95]
+	if persistent or absf(_cur_lat - side) > 0.3 or absf(_detour) > 0.3 or _push.length_squared() > 0.01:
+		var arm: Vector3 = (flat / dist).cross(Vector3.UP) * RADIUS * 0.85 * size * float(_v["height"]) / 1.7
+		offsets = [Vector3.ZERO, arm, -arm]
+	var dodged: bool = false
 	if persistent:
-		var side: Vector3 = (flat / dist).cross(Vector3.UP) * RADIUS * 0.85 * size * float(_v["height"]) / 1.7
-		offsets = [Vector3.ZERO, side, -side]
 		heights = [0.35]
 		flat = _slide_body(space, flat, mask)
 		dist = flat.length()
@@ -1437,6 +1631,7 @@ func _slide_on_obstacles(step: Vector3) -> Vector3:
 			if off != Vector3.ZERO and n.dot(flat / dist) < -0.7:
 				flat -= off.normalized() * dist * 0.6
 				dist = flat.length()
+				dodged = true
 				continue
 			var into: float = flat.dot(n)
 			if into < 0.0:
@@ -1445,6 +1640,23 @@ func _slide_on_obstacles(step: Vector3) -> Vector3:
 			if push_into < 0.0:
 				_push -= n * push_into
 			dist = flat.length()
+	# Odsunął się od rogu - z tej drugiej strony też może być ściana (w wąskim przejściu wchodził tak w ladę albo szybę).
+	if dodged and dist > 0.0001:
+		if persistent:
+			flat = _slide_body(space, flat, mask)
+			dist = flat.length()
+		for h: float in heights:
+			if dist < 0.0001:
+				break
+			var from: Vector3 = global_position + Vector3.UP * h
+			var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + flat / dist * (RADIUS + dist), 1, load_rids))
+			if hit.is_empty():
+				continue
+			var n: Vector3 = hit["normal"]
+			n.y = 0.0
+			if n.length_squared() > 0.01:
+				flat -= n.normalized() * minf(flat.dot(n.normalized()), 0.0)
+				dist = flat.length()
 	step.x = flat.x
 	step.z = flat.z
 	return step
@@ -1466,6 +1678,19 @@ func _slide_body(space: PhysicsDirectSpaceState3D, flat: Vector3, mask: int) -> 
 	q.collision_mask = mask
 	q.exclude = load_rids
 	var base: Vector3 = global_position + Vector3.UP * 1.0 * tall
+	# Już dotyka ściany (wepchnięty, przestawiony przez drzwi): powoli z niej wychodzi, zamiast iść w środku.
+	_body_sphere.radius = r * 0.8
+	q.transform = Transform3D(Basis.IDENTITY, base)
+	q.collision_mask = 1
+	var stuck: Dictionary = space.get_rest_info(q)
+	if not stuck.is_empty():
+		var out: Vector3 = stuck["normal"]
+		out.y = 0.0
+		if out.length_squared() > 0.01:
+			out = out.normalized()
+			flat += out * (maxf(-flat.dot(out), 0.0) + 0.008)
+	_body_sphere.radius = r
+	q.collision_mask = mask
 	for attempt in 4:
 		q.transform = Transform3D(Basis.IDENTITY, base)
 		q.motion = flat
@@ -1501,7 +1726,7 @@ func _slide_body(space: PhysicsDirectSpaceState3D, flat: Vector3, mask: int) -> 
 ## Gracz go popycha (idzie na niego): krótkie przesunięcie w kierunku pchania - pieszy się
 ## zapiera, więc odsuwa się tylko na tyle, na ile gracz napiera (nie odlatuje).
 func shove_aside(v: Vector3) -> void:
-	if not is_standing():
+	if not is_standing() or is_seated():
 		return
 	v.y = 0.0
 	_push = (_push + v).limit_length(PUSH_MAX)
@@ -1511,6 +1736,10 @@ func shove_aside(v: Vector3) -> void:
 
 ## Biegnie prosto do gracza z prędkością `speed` (co klatkę z PedSocial); stop_chase - wraca na chodnik.
 func chase(pl: Player, speed: float) -> void:
+	if is_seated():
+		sit.rise()  # najpierw musi wstać
+		return
+	sit.quit()
 	if state == WAIT or state == CROSS:
 		manager.zebra_leave(self)
 	if state != WALK:
@@ -1536,6 +1765,10 @@ func stop_chase() -> void:
 
 ## Ucieka biegiem przez `seconds`, chodnikiem, ale nie w stronę `from`.
 func flee_from(from: Vector3, seconds: float) -> void:
+	if is_seated():
+		sit.rise()
+	else:
+		sit.quit()
 	var at_curb: bool = state == WAIT
 	if at_curb:
 		manager.zebra_leave(self)
@@ -1573,7 +1806,10 @@ func knock(base: Vector3, impulse: Vector3, hit_height: float) -> void:
 		return
 	if manager != null and manager.is_host():
 		manager.zebra_leave(self)
+		sit.quit()
 	_set_state(DOWN)
+	var sat: bool = sit.w > 0.3
+	sit.w = 0.0
 	_down_local_t = 0.0
 	_down_still = 0.0
 	_shape.disabled = true
@@ -1582,12 +1818,17 @@ func knock(base: Vector3, impulse: Vector3, hit_height: float) -> void:
 	_fix_w = 0.0
 	_hunch_w = 0.0
 	_drags.clear()
-	_drop_cane(base)
+	if _cane != null:
+		_cane.drop(base)
 	if _case != null:
 		_case.drop(base)
 	if _phone != null:
 		_phone.drop(base)
+	if _hat != null:
+		_hat.drop(base, get_parent())
 	ragdoll.start(base.limit_length(12.0), impulse.limit_length(8.0), facing(), hit_height)
+	if sat:
+		ragdoll.pass_items(0.45)    # ławka, z której zleciał, jest dokładnie w tym samym miejscu
 
 
 func _tick_down(dt: float) -> void:
@@ -1743,11 +1984,14 @@ func _finish_getup() -> void:
 		var off: Vector3 = Basis(Vector3.UP, yaw) * Vector3(ref_hips.x, 0.0, ref_hips.z)
 		global_transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(hips.origin.x - off.x, global_position.y, hips.origin.z - off.z))
 	_shape.disabled = false
-	_return_cane()
+	if _cane != null:
+		_cane.take_back()
 	if _case != null:
 		_case.take_back()
 	if _phone != null:
 		_phone.take_back()
+	if _hat != null:
+		_hat.take_back()
 	_clip = ""
 	_play(CLIP_IDLE, 0.15)
 	anim.speed_scale = 1.0
@@ -1813,129 +2057,3 @@ func client_update(render_t: float, delta: float) -> void:
 func mark_getup_time(host_t: float) -> void:
 	_up_host_t = host_t
 
-
-# --- Laska (babcia) -----------------------------------------------------------------------------
-
-const CANE_WOOD: Color = Color(0.45, 0.28, 0.14)
-## Waga "laska w ręce" (1) / "oparta o biodro" (0 - przy gestach z animacji i przy noszeniu).
-var _cane_w: float = 1.0
-var _cane_len: float = 0.6
-
-
-func _exit_tree() -> void:
-	if is_instance_valid(_cane_drop):
-		_cane_drop.queue_free()
-
-
-## Laska z prostych brył: trzonek, rączka w przód, gumowa stopka. Początek układu = chwyt,
-## trzonek w dół (-Y), rączka w przód (-Z). Długość: od dłoni do ziemi przy staniu.
-func _make_cane() -> void:
-	_cane_hand = skeleton.find_bone("mixamorig_RightHand")
-	if _cane_hand < 0:
-		return
-	var grip_rest: Vector3 = skeleton.get_bone_global_rest(_cane_hand).origin
-	_cane_len = maxf(0.3, (grip_rest.y - 0.05) * SCALE * size)
-	_cane = _cane_visual(_cane_len)
-	_cane.top_level = true
-	add_child(_cane)
-
-
-static func _cane_visual(length: float) -> Node3D:
-	var root := Node3D.new()
-	root.name = "Cane"
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = CANE_WOOD
-	wood.roughness = 0.55
-	var rubber := StandardMaterial3D.new()
-	rubber.albedo_color = Color(0.06, 0.06, 0.06)
-	var parts: Array = [
-		[0.015, length, Vector3(0, -length * 0.5, 0), Vector3.ZERO, wood],
-		[0.017, 0.12, Vector3(0, 0.01, -0.04), Vector3(PI * 0.5, 0, 0), wood],
-		[0.019, 0.035, Vector3(0, -length + 0.0175, 0), Vector3.ZERO, rubber],
-	]
-	for p: Array in parts:
-		var mi := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = p[0]
-		cm.bottom_radius = p[0]
-		cm.height = p[1]
-		cm.radial_segments = 8
-		cm.rings = 1
-		mi.mesh = cm
-		mi.position = p[2]
-		mi.rotation = p[3]
-		mi.material_override = p[4]
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(mi)
-	return root
-
-
-## Co klatkę (po animacji i IK): laska w prawej dłoni pionowo w dół (lekko w przód), a przy
-## gestach / noszeniu przesuwa się na oparcie przy prawym biodrze.
-func _place_cane() -> void:
-	if _cane == null or not _cane.visible:
-		return
-	if hold_at[1] != null:      # latarka zamiast laski
-		_cane.global_position = Vector3(0, -50, 0)
-		return
-	var hold: bool = hold_at[0] == null and rest_on == null and not is_carrying() and not _gesture_clips.has(_clip) and _gest_w < 0.3
-	_cane_w = move_toward(_cane_w, 1.0 if hold else 0.0, get_process_delta_time() * 3.0)
-	var yaw := Basis(Vector3.UP, global_rotation.y)
-	var fwd: Vector3 = yaw * Vector3.FORWARD
-	var right: Vector3 = yaw * Vector3.RIGHT
-	var sk_t: Transform3D = skeleton.global_transform
-	var hand: Vector3 = sk_t * skeleton.get_bone_global_pose(_cane_hand).origin
-	var grip: Vector3 = hand - Vector3.UP * 0.04 * SCALE * size
-	var in_hand := Transform3D(yaw * Basis(Vector3.RIGHT, deg_to_rad(6.0)), grip)
-	var t: Transform3D = in_hand
-	if _cane_w < 0.999:
-		var leg: int = skeleton.find_bone("mixamorig_RightUpLeg")
-		var hip: Vector3 = sk_t * skeleton.get_bone_global_pose(leg).origin if leg >= 0 else global_position
-		var tip: Vector3 = Vector3(hip.x, global_position.y, hip.z) + right * 0.22 * size + fwd * 0.05
-		var top: Vector3 = hip + right * 0.1 * size + fwd * 0.04
-		var up: Vector3 = (top - tip).normalized()
-		var z: Vector3 = (-fwd - up * up.dot(-fwd)).normalized()
-		var lean := Transform3D(Basis(up.cross(z), up, z), tip + up * _cane_len)
-		t = lean.interpolate_with(in_hand, _cane_w)
-	if _gest_last == "swat" and _gest_w > 0.05:  # laska przedłuża rękę: znad głowy w dół przed siebie
-		var k: float = smoothstep(0.16, 0.34, _gest_t)
-		var out: Vector3 = (Vector3.UP * lerpf(1.0, -0.25, k) + fwd * lerpf(-0.35, 1.0, k)).normalized()
-		var z: Vector3 = right.cross(-out).normalized()
-		t = in_hand.interpolate_with(Transform3D(Basis(right, -out, z), hand), minf(1.0, _gest_w * 1.5))
-	_cane.global_transform = t
-
-
-## Przewrócona babcia gubi laskę: leci osobno (kosmetycznie, u każdego).
-func _drop_cane(push: Vector3) -> void:
-	if _cane == null or not _cane.visible:
-		return
-	_cane.visible = false
-	if is_instance_valid(_cane_drop):
-		_cane_drop.queue_free()
-	var body := RigidBody3D.new()
-	body.collision_layer = 0
-	body.collision_mask = 1
-	body.mass = 0.4
-	var cs := CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = 0.02
-	cap.height = _cane_len
-	cs.shape = cap
-	cs.position.y = -_cane_len * 0.5
-	body.add_child(cs)
-	body.add_child(_cane_visual(_cane_len))
-	get_parent().add_child(body)
-	body.global_transform = _cane.global_transform
-	body.linear_velocity = push.limit_length(5.0) * 0.6 + Vector3.UP * 1.2
-	body.angular_velocity = Vector3(randf_range(-6, 6), randf_range(-2, 2), randf_range(-6, 6))
-	_cane_drop = body
-
-
-func _return_cane() -> void:
-	if _cane == null:
-		return
-	if is_instance_valid(_cane_drop):
-		_cane_drop.queue_free()
-	_cane_drop = null
-	_cane.visible = true
-	_cane_w = 1.0

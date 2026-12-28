@@ -49,14 +49,19 @@ const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 @export var mouse_sensitivity: float = 0.0025
 
 @export_group("Kucanie")
-## Dopasowane do robotnika (model ~1,38 m z kaskiem, oczy pod rondem na ~1,12 m).
 @export var stand_height: float = 1.45
 @export var crouch_height: float = 1.0
-@export var eye_offset: float = 0.13  ## odległość oczu (kamery) od czubka kapsuły
+## Kamera na wysokości oczu postaci (zmierzone na modelu w grze, pod rondem kasku): stojąc 1,24 m, w marszu 1,16-1,24 m.
+@export var stand_eyes: float = 1.22
+@export var crouch_eyes: float = 0.94  ## oczy są na ~1,07 m, ale kamera musi się zmieścić w kapsule
+@export var seat_eyes: float = 0.87    ## w pojeździe, od punktu fotela: widok znad maski, z okna i spod dachu wózka
 
 @export_group("Fizyka")
 ## Siła, z jaką gracz popycha luźne przedmioty, na które wpada.
 @export var push_force: float = 1.5
+## Rozpęd ponad `bump_from` [m/s] dokłada się do pierwszego pchnięcia (x bump_gain): wbiegnięcie w wieżę pudeł ją przewraca.
+@export var bump_from: float = 2.0
+@export var bump_gain: float = 3.0
 ## Impuls [N·s] dla kawałka leżącego ciała, w który wchodzimy (co 0,1 s).
 @export var rag_push_impulse: float = 9.0
 
@@ -152,6 +157,10 @@ const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 
 @export_group("Sieć")
 @export var remote_smoothing: float = 20.0
+## Z jaką prędkością [m/s] kopia cudzej postaci napiera na meble.
+const COPY_PUSH: float = 1.5
+## Najdłuższy krok nadrabiającej kopii [m na klatkę]. Od ok. 1 m silnik uznaje ruch za przeskok i liczy go inaczej.
+const COPY_STEP: float = 0.6
 
 @export_group("Spadnięcie z mapy")
 ## Poniżej tej wysokości gracz wraca na punkt startowy mapy (w Siedzibie: do budynku).
@@ -214,6 +223,7 @@ var interactor: Interactor = null
 ## Auto, w którym siedzimy (null = idziemy pieszo), i numer miejsca (Van.SEAT_*).
 ## Miejsca przydziela host (Van.net_seats) - tu tylko za tym nadążamy.
 var vehicle: Van = null
+var _ejected: int = 0                 ## [klatki fizyki] odklejony z auta: jeszcze tyle nie wraca na fotel
 var seat: int = -1
 const RIDE_FIRM: float = 4.0          ## [m/s2] do takiego przyspieszenia busa stoi się na pace pewnie...
 const RIDE_PUSH: float = 3.0         ## ...a nadwyżka rzuca z taką siłą (tarcie nóg i tak ją hamuje)
@@ -243,6 +253,12 @@ var _body_mesh: MeshInstance3D
 var _down_timer: float = 0.0
 var _down_blend: float = 0.0
 var _shove_cd: float = 0.0
+const ITEMS_LAYER: int = 4
+const SPIN_FLOOR: float = 3.5        ## rzecz wirująca szybciej nikogo nie wozi [rad/s]
+const FEET_ZONE: float = 0.45
+const TRINKET: float = 3.0           ## [kg]
+const TOSS_UP: float = 5.0           ## tyle najwyżej podrzuca rzecz wyrwana spod nóg [m/s]
+const TOSS_SIDE: float = 22.0        ## w bok: z jadącego dachu zeskakuje się z jego pędem
 var _getup_timer: float = 0.0
 var _knock_impulse: Vector3 = Vector3.ZERO
 ## Prędkość postaci tuż przed przewróceniem (bez impulsu) i wysokość trafienia popchnięcia
@@ -311,6 +327,24 @@ var _stamina_rest: float = 0.0
 @onready var camera: Camera3D = $Head/Camera3D
 @onready var grabber: Grabber = $Head/Camera3D/Grabber
 @onready var _capsule: CapsuleShape3D = collision.shape as CapsuleShape3D
+
+
+## Dalej w jednej klatce nikt sam nie zajdzie (60 m/s): to wsiadanie, wysiadanie, "Odklej postać" albo powrót po upadku.
+const JUMP: float = 1.0
+var _body_at: Vector3
+
+
+## Silnik liczy prędkość postaci z przesunięcia, więc przestawiona o 9 m uderzała w dotykane rzeczy z 500 m/s
+## i pudło spod nóg leciało w niebo. Ponowne włączenie trybu kinematycznego stawia ją na miejscu bez ruchu.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_TRANSFORM_CHANGED or not is_inside_tree():
+		return
+	var at: Vector3 = global_position
+	if at.distance_squared_to(_body_at) > JUMP * JUMP:
+		PhysicsServer3D.body_set_mode(get_rid(), PhysicsServer3D.BODY_MODE_STATIC)
+		PhysicsServer3D.body_set_mode(get_rid(), PhysicsServer3D.BODY_MODE_KINEMATIC)
+		PhysicsServer3D.body_set_state(get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, global_transform)
+	_body_at = at
 
 
 func _ready() -> void:
@@ -522,7 +556,7 @@ func _physics_process(delta: float) -> void:
 	if noclip:
 		_noclip_process(delta)
 		return
-	if gear.couch != null:
+	if gear.couch != null or gear.couch_lost():
 		_couch_process(delta)
 		return
 	if minigame != null:
@@ -616,7 +650,10 @@ func _physics_process(delta: float) -> void:
 	var hvel_before := Vector3(velocity.x, 0.0, velocity.z)
 	var vel_before: Vector3 = velocity
 	var pos_before: Vector3 = global_position
-	move_and_slide()
+	_slide_along()
+	if velocity.y < -3.0 and not is_on_floor():
+		# zaklinowany między rzeczą a ścianą nie spada, więc nie nabiera prędkości: po puszczeniu przewracał się jak po skoku z piętra
+		velocity.y = maxf(velocity.y, (global_position.y - pos_before.y) / delta - 1.0)
 	if not flying:
 		_unstick_from_wall(vel_before, pos_before, delta)
 	if global_position.y < fall_respawn_y or not global_position.is_finite():
@@ -634,7 +671,7 @@ func _physics_process(delta: float) -> void:
 		_check_peds_chaos(hvel_before)
 		_check_head_bounce(vy_before)
 		_check_slope_chaos(delta)
-	_push_bodies()
+	_push_bodies(vel_before)
 	_kick_lying(hvel_before)
 	if AwardTracker.active:
 		_track_awards(delta, sprinting)
@@ -762,6 +799,7 @@ func _apply_horizontal_motion(desired: Vector3, delta: float) -> void:
 
 
 func _read_input() -> void:
+	woozy = maxf(woozy - get_physics_process_delta_time(), 0.0)
 	if _down_timer > 0.0 or Settings.input_blocked():
 		_move_input = Vector2.ZERO
 		_jump_pressed = false
@@ -770,6 +808,8 @@ func _read_input() -> void:
 		_fly_way = 0.0
 		return
 	_move_input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if woozy > 0.0:
+		_move_input = _move_input.rotated(_woozy_sway(0.95))
 	_jump_pressed = Input.is_action_just_pressed("jump")
 	_sprint_held = Input.is_action_pressed("sprint")
 	_crouch_held = Input.is_action_pressed("crouch")
@@ -781,6 +821,15 @@ func _read_input() -> void:
 		_jump_pressed = false
 		_sprint_held = false
 		_crouch_held = true
+
+
+## Zawroty głowy (karuzela): kamera się kołysze, a nogi idą nie tam, gdzie trzeba. Mija po `woozy` sekundach.
+var woozy: float = 0.0
+
+
+func _woozy_sway(amount: float) -> float:
+	var t: float = Time.get_ticks_msec() / 1000.0
+	return amount * smoothstep(0.0, 3.0, woozy) * (sin(t * 2.3) * 0.7 + sin(t * 3.7) * 0.3) if woozy > 0.0 else 0.0
 
 
 func set_cuffed(on: bool) -> void:
@@ -837,8 +886,8 @@ func _apply_height(height: float) -> void:
 	collision.position.y = height * 0.5
 	# Udawane przewrócenie (przechył kamery i modelu) tylko gdy nie ma ragdolla.
 	var fake: float = 0.0 if _ragdoll() != null else _down_blend
-	head.position.y = lerpf(height - eye_offset, 0.35, fake)
-	head.rotation.z = fake * 1.2 + _stumble_roll()
+	head.position.y = lerpf(_eyes(height), 0.35, fake)
+	head.rotation.z = fake * 1.2 + _stumble_roll() + _woozy_sway(0.17)
 	if _model != null:
 		_model.rotation.z = fake * PI * 0.5
 		_model.position.y = fake * 0.3
@@ -848,12 +897,66 @@ func _apply_height(height: float) -> void:
 		_body_mesh.rotation.z = _down_blend * PI * 0.5
 
 
-func _push_bodies() -> void:
+## Wysokość oczu dla bieżącej wysokości kapsuły (w fotelu kapsuła jest skulona jak w kucki).
+func _eyes(height: float) -> float:
+	return remap(height, crouch_height, stand_height, crouch_eyes if vehicle == null else seat_eyes, stand_eyes)
+
+
+func _slide_along() -> void:
+	var before: Vector3 = velocity
+	if ride_van == null:
+		platform_floor_layers = 0xFFFFFFFF & ~ITEMS_LAYER if _odd_floor() else 0xFFFFFFFF
+	move_and_slide()
+	_calm_takeoff(before)
+
+
+## Drobiazg wirujący między brzuchem gracza a ścianą silnik potrafi uznać za podłogę i liczy go jak karuzelę o promieniu metra:
+## gracz odjeżdżał 20-40 m/s w bok. Podłogą nie jest to, co wiruje, co trzymamy w rękach i czego dotykamy wyżej niż stopami.
+func _odd_floor() -> bool:
+	if get_platform_angular_velocity().length() > SPIN_FLOOR:
+		return true
 	for i in get_slide_collision_count():
 		var col := get_slide_collision(i)
-		var item := col.get_collider() as Grabbable
-		if item != null and item != grabber.held:
-			item.request_push(-col.get_normal() * push_force)
+		for k in col.get_collision_count():
+			var item := col.get_collider(k) as Grabbable
+			if item != null and (item == grabber.held or (item.mass < TRINKET and col.get_position(k).y > global_position.y + FEET_ZONE)):
+				return true
+	return false
+
+
+## Rzecz szarpnięta spod nóg oddaje graczowi swoją prędkość (silnik traktuje ją jak ruchomą platformę). Trochę podrzutu
+## zostaje, ale nie lot nad dachy.
+func _calm_takeoff(before: Vector3) -> void:
+	if is_on_floor():
+		return
+	velocity.y = minf(velocity.y, maxf(before.y, 0.0) + TOSS_UP)
+	var side := Vector3(velocity.x, 0.0, velocity.z)
+	var most: float = maxf(TOSS_SIDE, Vector2(before.x, before.z).length())
+	if side.length() > most:
+		velocity = side.normalized() * most + Vector3.UP * velocity.y
+
+
+## Co leży komuś na głowie, ma z niej zjechać: silnik wypychał spod niej gracza i sunął on z tabletem na czubku przez cały pokój.
+func _push_way(item: Grabbable, way: Vector3) -> Vector3:
+	if way.y < 0.6 or item.holder_count > 0:
+		return way
+	var off: Vector3 = item.global_position - global_position
+	off.y = 0.0
+	return (off.normalized() if off.length() > 0.02 else global_basis.z) * minf(item.mass * 0.13, 1.0)
+
+
+func _push_bodies(before: Vector3) -> void:
+	for i in get_slide_collision_count():
+		var col := get_slide_collision(i)
+		# Każda dotknięta rzecz dostaje swoje: z wieży pudeł pchane było tylko dolne, przyciśnięte resztą, i wieża stała jak mur.
+		var seen: Array[Grabbable] = []
+		for k in col.get_collision_count():
+			var item := col.get_collider(k) as Grabbable
+			if item != null and item != grabber.held and not item in seen:
+				seen.append(item)
+				var way: Vector3 = -col.get_normal(k)
+				var hit: float = maxf(before.dot(way) - bump_from, 0.0) if absf(way.y) < 0.6 else 0.0
+				item.request_push(_push_way(item, way) * (push_force + bump_gain * hit))
 		var part := col.get_collider() as RigidBody3D
 		if part != null and part.has_meta("ragdoll"):
 			# Wchodzimy w leżącego - przesuwamy go (u jego właściciela, od niego idzie pozycja).
@@ -993,6 +1096,7 @@ func knock_down(impulse: Vector3, duration: float, hit_height: float = -1.0, vol
 		return
 	if minigame != null:
 		minigame.leave()
+	gear.shed_couch()
 	if not voluntary:
 		AwardTracker.local_add("knockdowns")
 	_down_timer = duration
@@ -1211,7 +1315,7 @@ func _unstick_from_wall(vel_before: Vector3, pos_before: Vector3, delta: float) 
 	global_position = pos_before
 	velocity = vel_before
 	floor_block_on_wall = false
-	move_and_slide()
+	_slide_along()
 	floor_block_on_wall = true
 
 
@@ -1843,6 +1947,7 @@ func _remote_update(delta: float) -> void:
 		return  # uszkodzony stan z sieci - zostajemy w ostatnim dobrym miejscu
 	var t: float = 1.0 - exp(-remote_smoothing * delta)
 	var yaw_now: float = net_yaw
+	var step: Vector3                 # krok w tej klatce (na pace: względem busa)
 	if net_ride:   # jedzie na pace: gładko względem naszej kopii busa, nie ulicy
 		var bus: Van = _nearest_van()
 		if bus == null:
@@ -1851,13 +1956,25 @@ func _remote_update(delta: float) -> void:
 		if bus == _ride_seen:
 			here = _ride_from.origin
 		_ride_seen = bus
-		_ride_from.origin = here.lerp(net_position, t)
+		_ride_from.origin = here + ((net_position - here) * t).limit_length(COPY_STEP * 0.5)
+		step = bus.global_basis * (_ride_from.origin - here)
 		global_position = bus.global_transform * _ride_from.origin
 		yaw_now += atan2(bus.global_basis.z.x, bus.global_basis.z.z)
 	else:
 		_ride_seen = null
-		# Daleki skok (Unstuck, wysiadanie) od razu na miejsce - inaczej kopia taranowałaby wszystko po drodze.
-		global_position = net_position if global_position.distance_to(net_position) > 7.0 else global_position.lerp(net_position, t)
+		# Daleki skok (Unstuck, wysiadanie) od razu na miejsce - inaczej kopia przejechałaby przez wszystko po drodze.
+		step = net_position - global_position
+		if step.length() > 7.0:
+			global_position = net_position
+			step = Vector3.ZERO
+		else:
+			step = (step * t).limit_length(COPY_STEP)
+			global_position += step
+	if multiplayer.is_server():
+		# Po przycięciu sieci kopia nadrabia zaległe metry z prędkością kilkunastu m/s i obijałaby meble, które jej właściciel
+		# dawno obszedł: dla silnika fizyki napiera najwyżej tak, jak przy zwykłym opieraniu się o mebel.
+		var speed: Vector3 = step / maxf(delta, 0.001)
+		PhysicsServer3D.body_set_state(get_rid(), PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY, speed.limit_length(COPY_PUSH) - speed)
 	_remote_vel = _remote_vel.lerp((global_position - _remote_prev_pos) / maxf(delta, 0.001), 0.3)
 	_remote_prev_pos = global_position
 	# Zawsze pionowo: po wyjściu z auta zostawał przechył fotela (pochylone auto na zboczu).
@@ -2077,8 +2194,11 @@ func _find_my_seat() -> Array:
 
 func _sync_vehicle_state() -> void:
 	var found: Array = _find_my_seat()
+	if _ejected > 0:   # "Odklej postać" z fotela: czekamy, aż host zwolni miejsce, zamiast wskoczyć z powrotem
+		_ejected = 0 if found.is_empty() else _ejected - 1
+		found = []
 	if found.is_empty():
-		if vehicle != null:
+		if seat >= 0:   # nie `vehicle != null`: usunięte auto porównuje się już jak null, a gracz zostałby bez kolizji
 			_leave_seat()
 	elif found[0] != vehicle or found[1] != seat:
 		_enter_seat(found[0], found[1])
@@ -2112,6 +2232,8 @@ func _enter_seat(van: Van, seat_index: int) -> void:
 	collision.disabled = true
 	velocity = Vector3.ZERO
 	grabber.release()
+	gear.shed_couch()
+	collision.disabled = true
 	_crouching = false
 	_seat_yaw = 0.0
 	# W pojeździe zawsze kamera zza pojazdu (bez widoku z pierwszej osoby). Van chowa postać w kabinie.
@@ -2139,18 +2261,34 @@ func _leave_seat() -> void:
 	net_head_yaw = 0.0
 	if is_instance_valid(van):
 		var points: Array[Vector3] = van.exit_points(old_seat)
+		var spot: Vector3 = _exit_spot(van, van.seat_transform(old_seat).origin, points)
 		if leave_to_bed:
-			points = van.bed_points() + points
+			for p in van.bed_points():
+				if _space_free(p):
+					spot = p
+					break
 		elif van.linear_velocity.length() > 6.0 or absf(van.net_speed) > 6.0:   # wyskok w biegu
 			velocity = van.global_basis.z * van.net_speed * 0.8
 		leave_to_bed = false
-		global_position = points[0]
-		for p in points:
-			if _space_free(p):
-				global_position = p
-				break
+		global_position = spot
 	_third_person = false
 	_update_camera()
+
+
+## Pierwszy wolny punkt, do którego z fotela nie prowadzi droga przez ścianę (auto dosunięte do domu nie wpuszcza do środka).
+## Zastawione drzwi z każdej strony: na dach pojazdu.
+func _exit_spot(van: Van, from: Vector3, points: Array[Vector3]) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var open: Array[Vector3] = points.filter(_space_free)
+	for p in open:
+		var way := PhysicsRayQueryParameters3D.create(from + Vector3.UP * 0.9, p + Vector3.UP * 0.9, 1, [get_rid(), van.get_rid()])
+		if space.intersect_ray(way).is_empty():
+			return p
+	var top: Vector3 = van.global_position + Vector3.UP * 5.0
+	var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(top, van.global_position, van.collision_layer))
+	if hit.get("collider") == van and _space_free(hit["position"] + Vector3.UP * 0.05):
+		return hit["position"] + Vector3.UP * 0.05
+	return points[0] if open.is_empty() else open[0]
 
 
 ## Pasażer wychylony z okna: widok z pierwszej osoby, po schowaniu się znowu zza busa.
@@ -2410,14 +2548,58 @@ func _chase_free_fraction(from: Vector3, to: Vector3) -> float:
 func unstuck() -> void:
 	if not is_local:
 		return
-	if vehicle != null:
-		_leave_seat()
-	grabber.release()
-	_down_timer = 0.0
+	_drop_everything()
 	_respawn()
 
 
-func _respawn() -> void:
+## Prosto na wolne miejsce `at` (np. z komisariatu do Siedziby), cokolwiek gracz teraz robi - także leżąc.
+func send_to(at: Vector3) -> void:
+	if not is_local:
+		return
+	_drop_everything()
+	_respawn(at)
+
+
+func _drop_everything() -> void:
+	if vehicle != null:
+		vehicle.request_exit()
+		_ejected = 180
+		if vehicle != null:
+			_leave_seat()
+	if minigame != null:
+		minigame.leave()  # inaczej gra od razu cofa na swoje miejsce
+	gear.shed_couch()
+	grabber.release()
+	_down_timer = 0.0
+
+
+## Punkt startowy, a gdy ktoś na nim zaparkował albo postawił kanapę: następny wolny albo miejsce tuż obok (inaczej gracz utknie w środku).
+func _free_spot(first: Vector3, points: Node) -> Vector3:
+	var tries: Array[Vector3] = [first]
+	for n: Node in points.get_children() if points != null else []:
+		tries.append((n as Node3D).global_position)
+	for r: float in [1.2, 2.2, 3.4]:
+		for i in 8:
+			tries.append(first + Vector3(r, 0, 0).rotated(Vector3.UP, TAU * i / 8.0))
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = collision.shape
+	q.collision_mask = 1 | 4
+	q.exclude = [get_rid()]
+	for at: Vector3 in tries:
+		q.transform = Transform3D(Basis(), at + Vector3.UP * 0.12) * collision.transform
+		if not space.intersect_shape(q, 1).is_empty():
+			continue
+		# Obok punktu, ale nie za ścianą i nie nad dziurą.
+		var up := Vector3.UP * 1.0
+		var wall := PhysicsRayQueryParameters3D.create(first + Vector3.UP * 2.2, at + Vector3.UP * 2.2, 1)
+		var floor_ray := PhysicsRayQueryParameters3D.create(at + up, at - up, 1)
+		if at == first or (space.intersect_ray(wall).is_empty() and not space.intersect_ray(floor_ray).is_empty()):
+			return at
+	return first
+
+
+func _respawn(at: Vector3 = Vector3.INF) -> void:
 	velocity = Vector3.ZERO
 	_down_timer = 0.0
 	if _ragdoll() != null:
@@ -2431,7 +2613,9 @@ func _respawn() -> void:
 	if points != null and points.get_child_count() > 0:
 		var index: int = maxi(0, Net.ready_peers.find(get_multiplayer_authority()))
 		target = (points.get_child(index % points.get_child_count()) as Node3D).global_position
-	global_position = target + Vector3.UP * 0.1
+	if at != Vector3.INF:
+		target = at
+	global_position = _free_spot(target, points) + Vector3.UP * 0.1
 	_last_step_pos = global_position
 	net_position = global_position
 	net_ride = false

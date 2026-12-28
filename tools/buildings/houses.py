@@ -21,8 +21,9 @@ def chata(name, w, d, h=2.9, rise=2.6, slot="plaster", roof="tile", porch=False,
     g.gable(-x, x, -z, z, h, rise, eave=.35, verge=.25, slot=roof)
     n = m.n
     n.door(-w * .02, 1.0, 2.15, .17 if porch else .02, light=.3, sur="trim" if not porch else None)
-    for s in (-1, 1):
-        n.win(s * w * .32, .95, w * .2, 1.35, ny=[.65], shut="door" if not porch else None, extra="box" if s < 0 else None)
+    for s in (-1, 1):       # z okiennicami: okno w połowie drogi między listwą drzwi a rurą
+        u = s * w * .32 if porch else (-w * .02 + s * .72 + s * (x - .30)) / 2
+        n.win(u, .95, w * (.2 if porch else .175), 1.35, ny=[.65], shut="door" if not porch else None, extra="box" if s < 0 else None)
     m.s.row(2, .95, 1.3, 1.3, .4)
     for f in (m.e, m.w):
         f.row(2, .95, 1.0, 1.3, .5, sur="trim")
@@ -60,7 +61,8 @@ def chata(name, w, d, h=2.9, rise=2.6, slot="plaster", roof="tile", porch=False,
             for i in range(4):
                 g.beam(a[i], a[(i + 1) % 4], .1, "metal_dark")
     if g.rng.random() < .6:
-        g.dish((x - .1, h + .9, -z + .9), (.8, .5, -.6))
+        q = -z + .95        # maszt stoi na połaci, talerz patrzy znad okapu
+        g.dish((x - .45, h + rise * (z + q + .1) / z + .60, q), (.5, .5, -.8))
     return g
 
 
@@ -255,7 +257,7 @@ def rodzinny(name, w, d, slot="plaster", roof="tile", bay=False):
         g.hip(bx - 1.2, bx + 1.2, -z - .7, -z + .8, 5.5, .8, .2, roof, gutter=False)
     else:
         for y in (.95, 3.75):
-            n.win(W * .28, y, 2.0, 1.45, nx=3, sur="trim", shut="door", extra="box" if y > 2 else None)
+            n.win(W * .25, y, 2.0, 1.45, nx=3, sur="trim", shut="door", extra="box" if y > 2 else None)
     n.win(-W * .4, 3.75, .9, 1.45, nx=1, sur="trim")
     n.win(-W * .4, .95, .9, 1.45, nx=1, sur="trim")
     for f in (m.w, m.s):
@@ -269,7 +271,7 @@ def rodzinny(name, w, d, slot="plaster", roof="tile", bay=False):
     n.pipe(-W / 2 + .15, .1, 5.5, neck=.4)
     n.pipe(W / 2 - .15, .1, 5.5, neck=.4)
     g.chimney(-x * .45, z * .3, 6.6, 8.6, .8)
-    g.dish((gx + .05, 4.9, -z + 1.2), (.6, .5, -.8))
+    g.dish((gx + .32, 4.9, -z + 1.2), (.7, .5, -.6), wall=V(gx, 4.7, -z + 1.3))
     s.e.meter(-2.2)
     return g
 
@@ -360,7 +362,7 @@ def krzyzowy(name, w, d, slot="siding", roof="shingle"):
     g.open.append([round(-ud, 3), 1.0, False, round(-z, 3), 2.15])
     for u in ([-w * .33, w * .16, w * .36] if w > 9 else [-w * .34, w * .27]):
         n.win(u, 1.0, 1.15, 1.5, ny=2, sur="trim", shut="door")
-    for u in ([w * .0 - .2, -w * .3] if w > 9 else [-w * .25]):
+    for u in ([-.7, -w * .3] if w > 9 else [-w * .25]):
         n.win(u, 3.8, 1.05, 1.4, ny=2, sur="trim", shut="door")
     for f in (m.e, m.w):
         for y in (1.0, 3.8):
@@ -438,7 +440,8 @@ def blizniak(name, w, d):
         f.plinth()
         f.meter(-2.5)
     g.chimney(0, z * .25, 7.0, 8.9, 1.3, .5)
-    g.dish((-x + .3, 5.3, -z - .1), (-.4, .5, -.9))
+    q = -z + .95
+    g.dish((-x + .6, 5.6 + 2.3 * (z + q + .1) / z + .60, q), (-.3, .5, -.9))
     A.n.pipe(-A.n.w / 2 + .15, .1, 5.4, neck=.4)
     B.n.pipe(B.n.w / 2 - .15, .1, 5.4, neck=.4)
     return g

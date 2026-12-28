@@ -2,7 +2,7 @@ extends Node3D
 ## Pokoje i rzeczy na parapet do okien budynków tła (shaders/building.gdshaderinc: window_glass).
 ## Umeblowane pokoje z modeli gry -> zdjęcia "przez okno": ściany z tym, co przy nich stoi, i osobno meble wycięte
 ## na przezroczystym tle (środek pokoju, bliżej okna); dalej tools/textures/windows.py składa z tego
-## assets/models/buildings/okna_pokoje.webp, okna_meble.webp i okna_parapet.png.
+## assets/models/buildings/okna_pokoje.webp, okna_meble.webp i okna_parapet.png. Z biur ("office") brane są tylko meble.
 ## xvfb-run ... godot --path . res://tools/preview/window_rooms.tscn -- <katalog> pokoje|parapet [część] [z ilu] [nr ...]
 ##
 ## Pokój ma 3,2 x 2,7 x 3,6 m (te same liczby w shaderze). Układ: x w prawo, y w górę, z w głąb od szyby.
@@ -67,6 +67,44 @@ const ROOMS: Array = [
 		"items": [["drapak", 0.55, R, 0], ["akwarium_duze", 1.75, R, 0], ["klatka_papuga", 2.8, R, 0], ["kanapa_dla_psa", 1.4, 2.0, 0], ["terrarium_waz", R, 1.6, -90, 0.49], ["szafka_rtv_debowa", R, 1.6, -90], ["karma_dla_psa", L, 1.7, 90]]},
 	{"name": "glamour", "walls": ["farba", 1.5, "e3a9b4"], "floor": ["podloga_marmur", 1.6, "ffffff"], "lamp": "ffd8e0",
 		"items": [["lozko_glamour", 1.25, R, 0], ["toaletka_gwiazdy", R, 2.0, -90], ["neon_lajk", 1.25, R, 0, 1.6], ["stojak_ubran", 2.65, R, 0], ["lampa_pierscieniowa", L, 1.5, 60], ["hoker_zloty", 2.1, 2.0, 0]]},
+	# --- meble do wieżowców (warstwy 16-23, building.gdshaderinc: desks); ściany i sufit rysuje tam sam shader ---
+	{"name": "biurka", "walls": ["farba", 1.5, "c9d2d6"], "floor": ["wykladzina", 1.5, "7d8894"], "lamp": "f4f8ff", "office": true,
+		"items": [
+			["biurko_regulowane", 0.8, 1.25, 0], ["computerScreen", 0.8, 1.2, 0, 0.78], ["office_chair", 0.88, 1.77, 8], ["biurko_regulowane", 2.4, 1.25, 0],
+			["computerScreen", 2.4, 1.2, 0, 0.78], ["office_chair", 2.48, 1.77, 8], ["biurko_regulowane", 0.8, 2.3, 0],
+			["computerScreen", 0.8, 2.25, 0, 0.78], ["office_chair", 0.88, 2.82, 8], ["biurko_regulowane", 2.4, 2.3, 0],
+			["computerScreen", 2.4, 2.25, 0, 0.78], ["office_chair", 2.48, 2.82, 8]]},
+	{"name": "konferencyjna", "walls": ["farba", 1.5, "c9d2d6"], "floor": ["wykladzina", 1.5, "7d8894"], "lamp": "f4f8ff", "office": true,
+		"items": [
+			["stol_jadalny", 1.6, 1.35, 0], ["office_chair", 0.95, 0.85, 175], ["office_chair", 1.6, 0.8, 185], ["office_chair", 2.25, 0.85, 180],
+			["laptop_open", 1.3, 1.35, 180, 0.77], ["laptop_open", 2.0, 1.4, 0, 0.77], ["office_chair", 1.0, 2.3, 0], ["office_chair", 1.65, 2.35, 5],
+			["office_chair", 2.3, 2.3, -6], ["whiteboard_stand", 2.75, 2.5, -15], ["plant_monstera", 0.35, 2.5, 0]]},
+	{"name": "biurka_2", "walls": ["farba", 1.5, "c9d2d6"], "floor": ["wykladzina", 1.5, "7d8894"], "lamp": "f4f8ff", "office": true,
+		"items": [
+			["desk_wooden", 0.85, 1.3, 180], ["laptop_open", 0.85, 1.35, 180, 0.75], ["office_chair", 0.9299999999999999, 0.78, 188],
+			["filing_cabinet", 1.85, 1.4, 0], ["plant_fern", 1.85, 1.4, 0, 1.09], ["trash_bin", 2.4, 1.2, 0], ["desk_wooden", 0.8, 2.35, 0],
+			["computerScreen", 0.8, 2.3000000000000003, 0, 0.75], ["office_chair", 0.88, 2.87, 8], ["desk_wooden", 2.35, 2.35, 0],
+			["computerScreen", 2.35, 2.3000000000000003, 0, 0.75], ["office_chair", 2.43, 2.87, 8]]},
+	{"name": "poczekalnia", "walls": ["farba", 1.5, "c9d2d6"], "floor": ["wykladzina", 1.5, "7d8894"], "lamp": "f4f8ff", "office": true,
+		"items": [
+			["sofa_modulowa", 1.5, 2.35, 0], ["monstera", 2.85, 2.4, 0], ["stolik_marmurowy", 1.4, 1.4, 0], ["gazety", 1.4, 1.4, 0, 0.45],
+			["lampa_stojaca", 0.3, 2.4, 0], ["loungeDesignChair", 2.5, 1.4, -70]]},
+	{"name": "drukarki", "walls": ["farba", 1.5, "c9d2d6"], "floor": ["wykladzina", 1.5, "7d8894"], "lamp": "f4f8ff", "office": true,
+		"items": [
+			["drukarka", 0.6, 2.4, 0], ["filing_cabinet", 1.5, 2.4, 0], ["filing_cabinet", 2.1, 2.4, 0], ["box_taped", 1.5, 2.4, 8, 1.09],
+			["plant_fern", 2.1, 2.4, 0, 1.09], ["water_cooler", 2.75, 2.45, 0], ["box_taped", 0.6, 1.3, 10], ["box_open", 1.15, 1.4, -12], ["trash_bin", 1.6, 1.4, 0]]},
+	{"name": "gabinet", "walls": ["farba", 1.5, "c9d2d6"], "floor": ["wykladzina", 1.5, "7d8894"], "lamp": "f4f8ff", "office": true,
+		"items": [
+			["biurko_prezesa", 1.6, 1.5, 0], ["laptop_open", 1.35, 1.5, 0, 0.78], ["office_chair", 1.65, 2.3, 4], ["regal_ksiazki", 0.5, 2.5, 0],
+			["plant_monstera", 2.8, 2.4, 0], ["loungeDesignChair", 0.5, 1.2, 60]]},
+	{"name": "socjalny", "walls": ["farba", 1.5, "c9d2d6"], "floor": ["wykladzina", 1.5, "7d8894"], "lamp": "f4f8ff", "office": true,
+		"items": [
+			["kitchenBar", 0.8, 2.45, 0], ["kitchenBar", 1.25, 2.45, 0], ["kitchenCoffeeMachine", 0.8, 2.45, 0, 0.9], ["water_cooler", 2.7, 2.45, 0],
+			["tableRound", 1.6, 1.3, 0], ["chairRounded", 0.95, 1.3, 90], ["chairRounded", 2.25, 1.3, -90], ["plantSmall2", 1.6, 1.3, 0, 0.6]]},
+	{"name": "recepcja", "walls": ["farba", 1.5, "c9d2d6"], "floor": ["wykladzina", 1.5, "7d8894"], "lamp": "f4f8ff", "office": true,
+		"items": [
+			["kitchenBar", 1.0, 2.4, 0], ["kitchenBar", 1.45, 2.4, 0], ["kitchenBar", 1.9, 2.4, 0], ["computerScreen", 1.6, 2.5, 180, 0.9],
+			["monstera", 2.85, 2.4, 0], ["loungeDesignChair", 0.7, 1.35, 70], ["tableCoffeeGlass", 2.4, 1.2, 0], ["plantSmall1", 2.4, 1.2, 0, 0.4]]},
 ]
 
 ## Rzeczy na parapet: [model, obrót, skala]; komórka ma CELL x CELL m, rzecz stoi na jej dolnej krawędzi.
@@ -139,7 +177,7 @@ func _plane(root: Node3D, size: Vector2, at: Transform3D, tex: Array) -> void:
 	root.add_child(m)
 
 
-func _box(root: Node3D, a: Vector3, b: Vector3, color: String) -> void:
+func _box(root: Node3D, a: Vector3, b: Vector3, color: String, glow: float = 0.0) -> void:
 	var m := MeshInstance3D.new()
 	var q := BoxMesh.new()
 	q.size = b - a
@@ -148,6 +186,11 @@ func _box(root: Node3D, a: Vector3, b: Vector3, color: String) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(color)
 	mat.roughness = 0.6
+	if glow > 0.0:
+		mat.emission_enabled = true
+		mat.emission = Color(color)
+		mat.emission_energy_multiplier = glow
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.material_override = mat
 	root.add_child(m)
 
@@ -208,7 +251,7 @@ func _room(i: int) -> void:
 		top.add_child(groups[k])
 	for it: Array in r["items"]:
 		var b: AABB = _put(groups[0], it)
-		var flat: bool = String(it[0]).begins_with("rug") or String(it[0]).begins_with("kitchen") or it[0] == "lodowka_retro"
+		var flat: bool = String(it[0]).begins_with("rug") or (String(it[0]).begins_with("kitchen") and not r.has("office")) or it[0] == "lodowka_retro"
 		if b.position.z < WALL_Z and not flat:   # dywany i zabudowa kuchni zostają na zdjęciu ściany i podłogi
 			groups[0].get_child(-1).reparent(groups[2 if b.get_center().z < NEAR_Z else 1])
 	var bulb := OmniLight3D.new()
@@ -225,7 +268,11 @@ func _room(i: int) -> void:
 	day.rotation_degrees = Vector3(-28, 18, 0)
 	day.light_energy = 0.45
 	top.add_child(day)
-	if r["name"] != "impreza":                # plafon pod sufitem
+	if r.has("office"):                       # kasetony świetlówek pod sufitem
+		for at: Vector3 in [Vector3(0.85, 0, 1.0), Vector3(2.35, 0, 1.0), Vector3(0.85, 0, 2.5), Vector3(2.35, 0, 2.5)]:
+			_box(root, Vector3(at.x - 0.62, ROOM.y - 0.03, at.z - 0.17), Vector3(at.x + 0.62, ROOM.y, at.z + 0.17), "ece6d8")
+			_box(root, Vector3(at.x - 0.58, ROOM.y - 0.035, at.z - 0.13), Vector3(at.x + 0.58, ROOM.y - 0.029, at.z + 0.13), r["lamp"], 0.9)
+	elif r["name"] != "impreza":              # plafon pod sufitem
 		var lamp := MeshInstance3D.new()
 		var sm := CylinderMesh.new()
 		sm.top_radius = 0.22

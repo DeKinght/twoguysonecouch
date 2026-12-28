@@ -524,16 +524,17 @@ def hustawka(g):
         g.ball((x, 2.25, 0), .075, "yellow")
         for z in (-.75, .75):
             g.cyl(x, z, 0, .05, .11, "concrete", 12)
-    for x, a in ((-.75, .12), (.75, -.35)):
-        for s in (-.22, .22):
-            g.ring((x + s, 2.25, 0), .055, .013, METAL, 12, "x")
-            for i in range(9):          # łańcuch
-                p = V(x + s, 2.2, 0) + (V(x + s, .55, a) - V(x + s, 2.2, 0)) * (i + .5) / 9
-                g.ball(p, (.014, .05, .014), METAL)
-            g.rod((x + s, .5, a - .06), (x + s, .5, a + .06), .015, METAL, 6)
-        g.bx(x, .497, a, .46, .012, .17, "rubber")
-    g.poly([V(math.cos(q) * .45 - .75, .008, math.sin(q) * .65) for q in np.arange(14) * R / 14], "sand", V(0, 1, 0))
-    g.poly([V(math.cos(q) * .45 + .75, .008, math.sin(q) * .65) for q in np.arange(14) * R / 14], "sand", V(0, 1, 0))
+    for x in (-.75, .75):
+        g.poly([V(math.cos(q) * .45 + x, .036, math.sin(q) * .65) for q in np.arange(14) * R / 14], "sand", V(0, 1, 0))
+
+
+def hustawka_lawka(g):
+    for s in (-.22, .22):
+        g.ring((s, 0, 0), .055, .013, METAL, 12, "x")
+        for i in range(9):          # łańcuch
+            g.ball((s, -.05 - 1.65 * (i + .5) / 9, 0), (.014, .05, .014), METAL)
+        g.rod((s, -1.75, -.06), (s, -1.75, .06), .015, METAL, 6)
+    g.bx(0, -1.753, 0, .46, .012, .17, "rubber")
 
 
 def zjezdzalnia(g):
@@ -550,7 +551,7 @@ def zjezdzalnia(g):
         g.rod(a, b, .025, "red", 8)
     for x in (-.27, .27):
         g.path([(x, 1.38, -1.4), (x, 1.85, -1.5), (x, 1.9, -1.36)], .02, METAL)
-    g.poly([V(math.cos(q) * .6, .008, 1.95 + math.sin(q) * .5) for q in np.arange(14) * R / 14], "sand", V(0, 1, 0))
+    g.poly([V(math.cos(q) * .6, .036, 1.95 + math.sin(q) * .5) for q in np.arange(14) * R / 14], "sand", V(0, 1, 0))
 
 
 def bujak(g):

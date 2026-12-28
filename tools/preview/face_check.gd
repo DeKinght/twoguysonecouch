@@ -54,7 +54,10 @@ func _ready() -> void:
 					shot = img
 			if worst > LIMIT:
 				bad += 1
-				print("ODWRÓCONE %s: do %.1f%% (stron: %d)" % [path.trim_prefix("res://"), worst * 100.0, red.filter(func(r: float) -> bool: return r > LIMIT).size()])
+				var top: float = 0.0                    # bez widoków od spodu
+				for i in sides.size():
+					top = maxf(top, red[i] if sides[i].y >= 0.0 else 0.0)
+				print("ODWRÓCONE %s: do %.1f%% (stron: %d), z boku i z góry %.1f%%" % [path.trim_prefix("res://"), worst * 100.0, red.filter(func(r: float) -> bool: return r > LIMIT).size(), top * 100.0])
 				if out != "-":
 					shot.save_png(out.path_join(path.get_file().get_basename() + ".png"))
 			view.remove_child(node)
@@ -66,18 +69,29 @@ func _ready() -> void:
 static var _paints: Dictionary = {}
 
 
-## Przód zielony, tył czerwony; materiał dwustronny nie ma dziur, przezroczysty - niebieski.
+## Przód zielony, tył czerwony (6 mm dalej, żeby płachta z dwóch ścianek plecami do siebie nie liczyła się jako dziura); materiał
+## dwustronny nie ma dziur, przezroczysty - niebieski.
 static func _paint(src: Material) -> ShaderMaterial:
 	var base := src as BaseMaterial3D
-	var two: bool = base != null and base.cull_mode == BaseMaterial3D.CULL_DISABLED
-	var glass: bool = base != null and base.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
-	var color: String = "vec3(0.0, 0.0, 1.0)" if glass else ("vec3(0.0, 1.0, 0.0)" if two else "FRONT_FACING ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)")
-	if not _paints.has(color):
-		var sh := Shader.new()
-		sh.code = "shader_type spatial; render_mode unshaded, cull_disabled; void fragment() { ALBEDO = %s; }" % color
-		_paints[color] = ShaderMaterial.new()
-		_paints[color].shader = sh
-	return _paints[color]
+	var kind: String = "tyl"
+	if base != null and base.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		kind = "szklo"
+	elif base != null and base.cull_mode == BaseMaterial3D.CULL_DISABLED:
+		kind = "oba"
+	if not _paints.has(kind):
+		var front := _flat("cull_disabled" if kind != "tyl" else "cull_back", "", "vec3(0.0, 0.0, 1.0)" if kind == "szklo" else "vec3(0.0, 1.0, 0.0)")
+		if kind == "tyl":
+			front.next_pass = _flat("cull_front", "void vertex() { POSITION = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0) - vec4(0.0, 0.0, 0.006, 0.0)); }", "vec3(1.0, 0.0, 0.0)")
+		_paints[kind] = front
+	return _paints[kind]
+
+
+static func _flat(cull: String, vertex: String, color: String) -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = "shader_type spatial; render_mode unshaded, %s; %s void fragment() { ALBEDO = %s; }" % [cull, vertex, color]
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	return m
 
 
 static func _wrong(img: Image) -> float:

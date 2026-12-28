@@ -98,10 +98,7 @@ func _server_ask(peer: int, what: int) -> void:
 
 
 func _send(method: StringName, args: Array) -> void:
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		callv(method, args)
-	else:
-		callv(&"rpc", [method] + args)
+	WorldGenerator.tell_crew(self, method, args)      # tylko do tych, którzy mają już to miasto
 
 
 @rpc("authority", "call_local", "reliable")
@@ -173,7 +170,7 @@ func _process(delta: float) -> void:
 		var p: Player = Net.get_player(peer)
 		mopping[peer] = maxf(float(mopping.get(peer, 0.0)) - delta, 0.0)
 		var m: Node3D = _mops[peer]
-		m.visible = p != null and mopping[peer] > 0.0
+		m.visible = p != null and mopping[peer] > 0.0 and p.vehicle == null and not p.is_down()
 		if m.visible:                          # mop jeździ przed nogami
 			var ahead: Vector3 = -p.global_basis.z
 			m.global_position = p.global_position + ahead * 0.62 + p.global_basis.x * 0.22 * sin(_t * 6.0)
@@ -227,7 +224,7 @@ func _track(p: Player, delta: float) -> void:
 			_send(&"_rpc_wiped", [peer])
 		return
 	w["wipe"] = 0.0
-	if step.length() > 1.0 or not p.is_on_floor():
+	if step.length() > 1.0 or not p.is_on_floor() or absf(at.y - ground) > 0.3:       # na kanapie nie brudzi podłogi pod spodem
 		return
 	w["way"] = float(w["way"]) + step.length()
 	if float(w["way"]) < STRIDE:

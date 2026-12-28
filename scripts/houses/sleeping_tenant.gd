@@ -18,7 +18,7 @@ func pick(value: int) -> void:
 		child.queue_free()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([key, "kapsula"])
-	_sleeper(rng.randi() % Pedestrian.VARIANTS.size(), rng.randi() % 1000)
+	_sleeper(Pedestrian.housed(rng.randi()), rng.randi() % 1000)
 	_t = rng.randf() * TAU
 
 
@@ -28,6 +28,9 @@ func _sleeper(kind: int, look: int) -> void:
 	_model = (load(info["scene"]) as PackedScene).instantiate()
 	add_child(_model)
 	PedLook.apply(_model, kind, look)
+	var hat: HeadWear = HeadWear.of(_model)
+	if hat != null:
+		hat.nap()   # drzemka jak w filmie
 	var player: AnimationPlayer = _model.find_children("*", "AnimationPlayer", true, false)[0]
 	player.play("Idle_3" if player.has_animation("Idle_3") else String(info["walk"]))
 	player.seek(0.4, true)

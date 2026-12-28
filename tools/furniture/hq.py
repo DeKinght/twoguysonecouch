@@ -756,7 +756,7 @@ def polka_biuro(g):
 
 @item
 def kosz(g):
-    """Kosz do rzucania: tarcza z palety, obręcz z prawdziwego kosza i siatka. Obręcz: środek (0, 0.16, 0.42), promień 0.27."""
+    """Kosz do rzucania: tarcza z palety, obręcz z prawdziwego kosza i siatka. Obręcz: środek (0, 0.16, 0.44), promień 0.30."""
     for i in range(5):
         y = -.02 + i * .165; g.pad(-.62, .62, y, y + .150, .055, .080, "sd_sosna" if i % 2 else "drewno_jasne", .008)
     for x in (-.45, .45):
@@ -767,10 +767,10 @@ def kosz(g):
     for a, b, c, d in ((-.24, .24, .22, .25), (-.24, .24, .52, .55), (-.24, -.21, .22, .55), (.21, .24, .22, .55)):
         f.box(a, b, c, d, 0, .0012, "@bl_czerwona", "d")
     g.tag(f, 0, .690, .30, 12, .0014, CROP, A)
-    R, y, z = .27, .16, .42
+    R, y, z = .30, .16, .44
     g.ring((0, y, z), (0, 1, 0), R, .014, "bl_czerwona", 40, 10)
     for s in (-1, 1):
-        g.tube([(s * .10, y, .080), (s * .16, y, z - .21)], .011, "bl_czerwona", 10); g.tube([(s * .10, .02, .080), (s * .13, y - .005, .20)], .009, "bl_czerwona", 10)
+        g.tube([(s * .10, y, .080), (s * .17, y, z - .245)], .011, "bl_czerwona", 10); g.tube([(s * .10, .02, .080), (s * .13, y - .005, .20)], .009, "bl_czerwona", 10)
     g.pad(-.14, .14, .0, .20, .080, .092, "bl_czerwona", .006)
     n = 12
     Q = lambda i, k: V((R - .012 - .095 * k / 4) * math.cos(TAU * (i + .5 * (k % 2)) / n), y - .012 - .085 * k, z + (R - .012 - .095 * k / 4) * math.sin(TAU * (i + .5 * (k % 2)) / n))
@@ -782,12 +782,12 @@ def kosz(g):
 
 @item
 def pilka(g):
-    """Piłka do kosza, środek w (0, 0.12, 0)."""
-    r, o = .12, V(0, .12, 0)
-    g.ball(0, .12, 0, r, r, r, "pomarancz", 36, 20)
+    """Piłka do kosza, środek w (0, 0.155, 0)."""
+    r, o = .155, V(0, .155, 0)
+    g.ball(0, r, 0, r, r, r, "pomarancz", 36, 20)
     g.ring(o, (0, 1, 0), r + .0002, .0026, "czarny", 48, 6); g.ring(o, (1, 0, 0), r + .0002, .0026, "czarny", 48, 6)
     for s in (-1, 1):
-        g.curve([o + V(s * (.052 + .042 * math.cos(a) ** 2), 0, 0) * 1 + V(0, math.sqrt(max(0, r * r - (.052 + .042 * math.cos(a) ** 2) ** 2)) * math.sin(a), math.sqrt(max(0, r * r - (.052 + .042 * math.cos(a) ** 2) ** 2)) * math.cos(a)) for a in (TAU * i / 32 for i in range(32))], .0019, "czarny", 6, 1, True)
+        g.curve([o + V(s * r * (.433 + .35 * math.cos(a) ** 2), 0, 0) * 1 + V(0, math.sqrt(max(0, r * r - r * (.433 + .35 * math.cos(a) ** 2) ** 2)) * math.sin(a), math.sqrt(max(0, r * r - r * (.433 + .35 * math.cos(a) ** 2) ** 2)) * math.cos(a)) for a in (TAU * i / 32 for i in range(32))], .0019, "czarny", 6, 1, True)
 
 
 @item

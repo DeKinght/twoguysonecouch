@@ -205,12 +205,8 @@ func _rpc_home() -> void:
 	var me: Player = Net.get_player(multiplayer.get_unique_id())
 	if me == null:
 		return
-	if me.vehicle != null:
-		me.vehicle.request_exit()
-	me.grabber.release()
 	var i: int = Net.players.keys().find(multiplayer.get_unique_id())
-	me.global_position = global_position + global_basis.z.normalized() * 1.3 + global_basis.x.normalized() * (0.7 * i - 0.5)
-	me.velocity = Vector3.ZERO
+	me.send_to(global_position + global_basis.z.normalized() * 1.3 + global_basis.x.normalized() * (0.7 * i - 0.5))
 
 
 func get_job(job_id: String) -> Dictionary:

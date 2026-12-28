@@ -4,8 +4,9 @@ extends RoomDecor
 ## Wolne zostają: miejsce busa, pas do sklepu (drzwi x 9,4, z 9,3-10,5), pas do biura (x 5,7-6,9) i plac przed koszem.
 
 ## Środek obręczy kosza [w układzie Siedziby] i jej promień.
-const HOOP := Vector3(8.0, 2.61, 13.65)
-const HOOP_R: float = 0.27
+const HOOP := Vector3(8.0, 2.61, 13.63)
+const HOOP_R: float = 0.30
+const RIM: float = 0.016            ## grubość obręczy
 
 const DECOR: Array = [
 	[HQ, "szyld_firmy", Vector3(0.405, 4.55, 7.58), W, 1.0, false],
@@ -44,6 +45,7 @@ const LOOSE: Array = [
 	[PROPS, "paint_can_white", "Farba", Vector3(3.3, 0, 10.95), 1.5, 1.0, 3.0],
 	[PROPS, "paint_can_blue", "Farba", Vector3(3.18, 0.0, 11.25), 2.5, 1.0, 3.0],
 	[PROPS, "bowling_pin", "Kręgiel", Vector3(5.5, 0, 12.1), 0.0, 1.0, 1.4],
+	[HQ, "pilka", "Piłka", Vector3(8.62, 0, 13.4), 2.2, 1.0, 1.0],
 ]
 const GADGETS: Array = [
 	[Vector3(2.6, 0.5, 12.15), Vector3(1.1, 0.95, 0.6), "kompresor", S],
@@ -53,6 +55,7 @@ const GADGETS: Array = [
 const GAMES: Array = [["Automat", Vector3(9.03, 0, 6.95), E], ["Silomierz", Vector3(9.0, 0, 5.95), E]]
 
 var contest: HoopContest
+var hoop: HoopRim
 var _score: Label3D
 var _hits: int = 0
 var _last_hit: Dictionary = {}   ## rzecz -> czas ostatniego trafienia
@@ -81,23 +84,32 @@ func _ready() -> void:
 	contest.position = Vector3(8.0, 1.32, 14.07)
 	contest.rotation.y = N
 	add_child(contest)
+	_rim()
 
 
-## Host: co przeleciało przez obręcz z góry na dół, to punkt (3 z daleka).
+func _rim() -> void:
+	hoop = HoopRim.new(HOOP_R, RIM)
+	hoop.name = "Obrecz"
+	hoop.position = HOOP
+	add_child(hoop)
+
+
+## Host: piłka, która przeleciała przez obręcz z góry na dół, to punkt (3 z daleka). Reszta rzeczy się nie liczy.
 func _physics_process(_delta: float) -> void:
 	if not multiplayer.is_server():
 		return
 	for node: Node in get_tree().get_nodes_in_group("home_things"):
 		var it := node as Grabbable
-		if it.holder_count > 0 or it.linear_velocity.y > -0.4:
-			continue
-		var d: Vector3 = to_local(it.global_position) - HOOP
-		if absf(d.y) > 0.16 or Vector2(d.x, d.z).length() > HOOP_R:
+		if it.holder_count > 0 or not hoop.through(it):
 			continue
 		var now: int = Time.get_ticks_msec()
 		if now - int(_last_hit.get(it.name, -9999)) < 1200:
 			continue
 		_last_hit[it.name] = now
+		it.linear_velocity *= Vector3(0.3, 0.7, 0.3)   # siatka wyhamowuje
+		if not it.roller:
+			tell(&"_rpc_cheat", [])
+			continue
 		var who: Player = Net.get_player(it.last_holder_id)
 		var far: float = Vector2(to_local(who.global_position).x - HOOP.x, to_local(who.global_position).z - HOOP.z).length() if who != null else 0.0
 		var points: int = 3 if far > 3.4 else 2
@@ -116,3 +128,10 @@ func _rpc_basket(points: int) -> void:
 	var at: Vector3 = to_global(HOOP)
 	GearFx.word(get_tree(), "ZA TRZY!" if points == 3 else "KOSZ!", at + Vector3(0, 0.35, 0), UITheme.HUD_YELLOW)
 	GearFx.confetti(get_tree(), at, Vector3(0, 0.6, -1))
+
+
+## Ktoś wrzucił do kosza coś, co nie jest piłką.
+@rpc("authority", "call_local", "reliable")
+func _rpc_cheat() -> void:
+	GearFx.word(get_tree(), "TYLKO PIŁKA!", to_global(HOOP) + Vector3(0, 0.35, 0), UITheme.HUD_RED)
+	GearFx.sound(get_tree(), MiniGame.SOUNDS % "tyk", to_global(HOOP), -4.0)

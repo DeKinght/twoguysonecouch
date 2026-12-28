@@ -22,7 +22,8 @@ enum { OFF, WAIT, DRIVE, OPEN, WORK, BOARD, ESCAPE }
 const ID_BASE: int = 2_000_000
 const MATES: int = 2
 ## Kto pracuje u konkurencji: rodzaj postaci -> waga (bez babci i turysty).
-const STAFF: Dictionary = {"kark": 3.0, "ziomek": 3.0, "grubas": 2.0, "boss": 1.5, "nerd": 1.0, "taryfiarz": 1.5, "tonya": 1.0, "wazniak": 0.8}
+const STAFF: Dictionary = {"kark": 3.0, "ziomek": 3.0, "grubas": 2.0, "boss": 1.5, "nerd": 1.0, "taryfiarz": 1.5, "tonya": 1.0, "wazniak": 0.8,
+		"mafiozo": 1.0}
 
 ## Od wejścia graczy na miejsce do wyjazdu busa konkurencji [s].
 const DELAY := Vector2(45.0, 100.0)
@@ -312,8 +313,7 @@ func _pack() -> Dictionary:
 ## Host: coś się zmieniło - ustawia u siebie i rozsyła.
 func _sync() -> void:
 	_reconcile()
-	if not multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_state.rpc(_pack())
+	WorldGenerator.tell_crew(self, &"_rpc_state", [_pack()], false)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -446,10 +446,7 @@ static func uniform(variant: int, look: int, color: Color) -> Array[String]:
 # --- Komunikaty -----------------------------------------------------------------------------------
 
 func _send(method: String, args: Array) -> void:
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		callv(method, args)
-	else:
-		callv("rpc", [method] + args)
+	WorldGenerator.tell_crew(self, method, args)      # tylko do tych, którzy mają już to miasto
 
 
 func _tell(text: String, style: String) -> void:
@@ -575,7 +572,7 @@ func _pick_spot(from: float = -INF) -> Array:
 		var s: float = i * 2.0 + 3.0
 		if s < from:
 			continue
-		var p: Vector3 = _traffic.gen.on_ground(_gate + _along * s)
+		var p: Vector3 = _traffic.gen.on_ground((_gate + _along * s) * Vector3(1, 0, 1))  # bez tego wzgórze liczyło się dwa razy
 		var m: Vector2i = _module_at(p)
 		if not _straight(m) or not _clear(p):
 			continue
@@ -709,7 +706,7 @@ func _free_road(p: Vector3) -> bool:
 		if car.global_position.distance_to(p) < 12.0:
 			return false
 	for o: Array in _traffic.obstacles:
-		if (o[0] as Vector3).distance_to(p) < 12.0:
+		if o[3] != TrafficManager.OBS_ITEM and (o[0] as Vector3).distance_to(p) < 12.0:
 			return false
 	return true
 
@@ -874,7 +871,7 @@ func _blocks(v: RivalVan) -> Array:
 	out.append([t.translated_local(Vector3(0.0, 1.0, 0.0)), Vector3(v.half_w, 1.0, v.half_l)])
 	out.append([t.translated_local(Vector3(0.0, 0.5, RivalVan.BACK - 0.65)), Vector3(0.95, 0.5, 0.75)])
 	for o: Array in _traffic.obstacles:
-		if o[3] == TrafficManager.OBS_PED or o[4] == v or (o[2] as Vector3).length() > 0.3:
+		if o[3] == TrafficManager.OBS_PED or o[3] == TrafficManager.OBS_ITEM or o[4] == v or (o[2] as Vector3).length() > 0.3:
 			continue
 		if not _nav.in_area(o[0], 3.0):
 			continue

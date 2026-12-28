@@ -61,6 +61,8 @@ var _anims: Dictionary = {}        ## numer -> {kind, axis, amp, hold, cur, rel_
 var _cool: Dictionary = {}         ## numer -> czas, do którego nie reagujemy ponownie
 var _prev: Dictionary = {}         ## id pojazdu -> pozycja z poprzedniej klatki (prędkość u klientów)
 var _extents: Dictionary = {}
+var benches: Dictionary = {}       ## numer -> ParkBench (ławki, na których się siada)
+var taken_by: Dictionary = {}      ## host: numer -> który gracz ostatnio ją złapał albo wybił vanem (0 = nikt z ekipy)
 var _time: float = 0.0
 var _respawn_timer: float = 1.0
 var _leaves_alive: int = 0
@@ -267,10 +269,8 @@ func _check_vehicle(v: RigidBody3D, delta: float, server: bool, prev: Dictionary
 					Kind.KNOCK:
 						if not v.freeze:
 							v.linear_velocity = v.linear_velocity * float(spec["slow"])
-						if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-							_rpc_knock(i, vel, pos)
-						else:
-							_rpc_knock.rpc(i, vel, pos)
+						taken_by[i] = (v as Van).driver_id() if v is Van else 0
+						WorldGenerator.tell_crew(self, &"_rpc_knock", [i, vel, pos])
 					Kind.BEND:
 						_animate(i, kind, dir, clampf(0.45 + speed * 0.03, 0.45, 1.0), 0.25)
 						_cool[i] = now + 0.12
@@ -374,6 +374,12 @@ func _anim_transform(i: int, st: Dictionary) -> Transform3D:
 	return Transform3D(Basis(axis, cur) * base.basis, base.origin)
 
 
+## Stojąca rzecz ustawiona inaczej niż zwykle (zabawki z placu zabaw); t - w jej własnym układzie.
+func pose(i: int, t: Transform3D) -> void:
+	if i >= 0 and i < _slot.size() and not _knocked.has(i):
+		_set_instance(i, _xf[i] * t)
+
+
 func _set_instance(i: int, t: Transform3D) -> void:
 	var list: Array = _mms[_slot[i][0]]
 	var parts: Array = types[_type[i]]["parts"]
@@ -431,6 +437,30 @@ func _rpc_knock(i: int, vel: Vector3, from: Vector3) -> void:
 		(_shapes[i] as CollisionShape3D).set_deferred("disabled", true)
 	_set_instance(i, Transform3D(Basis().scaled(Vector3.ZERO), _xf[i].origin))
 	_knocked[i] = {"t": _time, "body": _spawn_item(i, vel, from)}
+	if benches.has(i):
+		(benches[i] as ParkBench).uprooted(_body_of(i))
+
+
+## Host: gość dopiero teraz ma u siebie miasto - rzeczy wybite bez niego też stają się u niego przedmiotami (gdzie leżą, powie
+## synchronizacja, WorldGenerator._show_items_to), a zniszczone znikają.
+func _catch_up(peer: int) -> void:
+	for i: int in _knocked:
+		if item_of(i) != null:
+			_rpc_knock.rpc_id(peer, i, Vector3.ZERO, _xf[i].origin)
+		else:
+			_rpc_gone.rpc_id(peer, i)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_gone(i: int) -> void:
+	if i < 0 or i >= _type.size() or _knocked.has(i):
+		return
+	if _shapes[i] != null:
+		(_shapes[i] as CollisionShape3D).set_deferred("disabled", true)
+	_set_instance(i, Transform3D(Basis().scaled(Vector3.ZERO), _xf[i].origin))
+	_knocked[i] = {"t": _time, "body": null}
+	if benches.has(i):
+		(benches[i] as ParkBench).uprooted(null)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -455,6 +485,8 @@ func _rpc_restore(i: int) -> void:
 	if _shapes[i] != null:
 		(_shapes[i] as CollisionShape3D).set_deferred("disabled", false)
 	_set_instance(i, _xf[i])
+	if benches.has(i):
+		(benches[i] as ParkBench).settled()
 
 
 ## Wybita (albo złapana) rzecz staje się zwykłym przedmiotem do noszenia (Grabbable): fizykę liczy
@@ -496,9 +528,9 @@ func _spawn_item(i: int, vel: Vector3, from: Vector3) -> Grabbable:
 	item.remove_from_group("grabbables")  # nie liczy się do zlecenia (ładunek w busie)
 	if not multiplayer.is_server():
 		return item
-	for id: int in Net.ready_peers:
-		if id != 1:
-			item.net_sync.set_visibility_for(id, true)
+	var world: WorldGenerator = WorldGenerator.of(self)
+	for id: int in world.crew() if world != null else [] as Array[int]:
+		item.net_sync.set_visibility_for(id, true)
 	var h := Vector3(vel.x, 0.0, vel.z)
 	var speed: float = h.length()
 	if speed > 0.05:
@@ -600,7 +632,7 @@ func _body_of(i: int) -> Grabbable:
 ## Gracz łapie stojącą rzecz: host zamienia ją w przedmiot (bez rzutu), potem zwykły chwyt.
 func request_take(i: int) -> void:
 	if multiplayer.is_server():
-		_server_take(i)
+		_server_take(i, multiplayer.get_unique_id())
 	else:
 		_rpc_take.rpc_id(1, i)
 
@@ -608,16 +640,14 @@ func request_take(i: int) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _rpc_take(i: int) -> void:
 	if multiplayer.is_server():
-		_server_take(i)
+		_server_take(i, multiplayer.get_remote_sender_id())
 
 
-func _server_take(i: int) -> void:
+func _server_take(i: int, peer: int) -> void:
 	if i < 0 or i >= _type.size() or _knocked.has(i) or int(types[_type[i]]["kind"]) != Kind.KNOCK:
 		return
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_knock(i, Vector3.ZERO, _xf[i].origin)
-	else:
-		_rpc_knock.rpc(i, Vector3.ZERO, _xf[i].origin)
+	taken_by[i] = peer
+	WorldGenerator.tell_crew(self, &"_rpc_knock", [i, Vector3.ZERO, _xf[i].origin])
 
 
 func _try_respawn(traffic: Node) -> void:
@@ -642,10 +672,7 @@ func _try_respawn(traffic: Node) -> void:
 			var pts: Array[Vector3] = [o + Vector3(0, 0.6, 0), at + Vector3(0, 0.3, 0)]
 			if traffic.call("seen_by_anyone", pts):
 				continue
-		if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-			_rpc_restore(i)
-		else:
-			_rpc_restore.rpc(i)
+		WorldGenerator.tell_crew(self, &"_rpc_restore", [i])
 
 
 ## Czy w miejscu rzeczy nic nie stoi (auto, gracz, przedmiot) - statyczny świat się nie liczy.

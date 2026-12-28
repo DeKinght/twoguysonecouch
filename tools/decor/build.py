@@ -10,6 +10,7 @@ from multiprocessing import Pool
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kit  # noqa: E402,F401  (dokłada tools/buildings do ścieżki)
+import backs  # noqa: E402
 import details  # noqa: E402
 import garden  # noqa: E402
 import plants  # noqa: E402
@@ -18,6 +19,7 @@ import rim  # noqa: E402
 import river  # noqa: E402
 import roads  # noqa: E402
 import ships  # noqa: E402
+import sport  # noqa: E402
 import street  # noqa: E402
 import yard  # noqa: E402
 
@@ -75,16 +77,21 @@ static func look(at: Vector3) -> Color:
 '''
 
 
-MODS = (plants, street, garden, yard, port, ships, roads, river, rim)
+MODS = (plants, street, garden, yard, port, ships, roads, river, rim, sport)
 
 
 def one(job):
     """Jeden model (w osobnym procesie): plik GLB, opis, wiersz katalogu i liczba trójkątów."""
     m = MODS[job[0]].MODELS[job[1]]
     name, build, kind = m[:3]
+    kit.Decor.whole = kind == "knock"      # bierze się to do ręki, więc widać też spód
     g = build(name)
     details.add(name, g)
     g.finish()
+    if kind in ("knock", "hard", "flat") and not g.leafy and not getattr(g, "road", False):
+        g.patch(kind == "knock")
+    if kind in ("knock", "hard", "flat", "lamp") and not g.leafy and not getattr(g, "road", False):
+        backs.close(g)       # ścianki bez pleców widoczne z ulicy (bok wiaty, klosz latarni)
     g.write(f"{OUT}/{name}.glb")
     t = len(g.tri["b"]) // 3
     b, h = ([round(float(v), 3) for v in q] for q in (g.aabb, g.hit))

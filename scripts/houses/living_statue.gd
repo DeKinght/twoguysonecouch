@@ -22,9 +22,11 @@ func pick(value: int) -> void:
 		child.queue_free()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([key, "posag"])
-	var kind: int = rng.randi() % Pedestrian.VARIANTS.size()
+	var kind: int = Pedestrian.housed(rng.randi())
 	_passerby(kind, rng.randi() % 1000, "Idle_3", 1.0)
-	_anim = get_child(get_child_count() - 1).find_children("*", "AnimationPlayer", true, false)[0]
+	var model: Node3D = get_child(get_child_count() - 1)
+	_anim = model.find_children("*", "AnimationPlayer", true, false)[0]
+	GuestHands.attach(model, kind)
 
 
 func _process(delta: float) -> void:

@@ -9,6 +9,9 @@ extends Node3D
 ## "modele", które działają w Grabbable (model_scale = 1) i na regałach.
 ## Początek układu = środek podstawy (karton stoi na y = 0).
 ##
+## Warstwy na ściance leżą na różnej głębokości, bo równe mrugałyby: plamy 1 mm, nadruk i flamaster 2, taśma, strzałki
+## i uchwyty 3 (te trzy się nie stykają), etykieta kurierska 3-4 mm.
+##
 ## Opcjonalne zasoby (podpinają się same, jeśli istnieją):
 ##   res://assets/textures/cardboard.(jpg|png)  tekstura tektury (bezszwowa)
 ##   czcionki napisów: patrz TextFit (assets/ui/fonts/label.ttf, marker.ttf)
@@ -18,6 +21,9 @@ enum Tape { NONE, STRIP, CROSS, MESSY }
 const CARDBOARD_TEXTURE: String = "res://assets/textures/cardboard"
 
 const BASE_TINT: Color = Color(0.74, 0.56, 0.36)
+## Otwór na rękę w bocznej ściance: na tej części wysokości i tak wysoki [m].
+const HANDLE_Y: float = 0.74
+const HANDLE_H: float = 0.035
 
 @export var size: Vector3 = Vector3(0.5, 0.4, 0.4)
 @export var open_top: bool = false
@@ -71,7 +77,7 @@ func _rebuild() -> void:
 	else:
 		_build_closed()
 	_build_corners()
-	if handles and size.y > 0.22 and size.z > 0.22:
+	if _has_handles():
 		_build_handles()
 	if this_side_up:
 		_build_arrows()
@@ -82,6 +88,10 @@ func _rebuild() -> void:
 	if wear > 0.0:
 		_build_wear()
 	_build_texts()
+
+
+func _has_handles() -> bool:
+	return handles and size.y > 0.22 and size.z > 0.22
 
 
 # --- Bryła -------------------------------------------------------------------------
@@ -110,7 +120,7 @@ func _build_closed() -> void:
 						Vector3(_rng.randf_range(-w, w) * 0.15, h + 0.0025 + i * 0.0006, _rng.randf_range(-d, d) * 0.15),
 						_tape_mat(), Vector3(0, angle, 0))
 	if tape != Tape.NONE and tape_text != "":
-		_label(tape_text, Vector3(0, h + 0.0036, 0), Vector3(-PI / 2.0, 0, 0), _contrast(tape_color),
+		_label(tape_text, Vector3(0, h + 0.0045, 0), Vector3(-PI / 2.0, 0, 0), _contrast(tape_color),
 				w * 0.9, tw * 0.6, false)
 
 
@@ -118,6 +128,8 @@ func _tape_along_x(tw: float, z: float) -> void:
 	var w: float = size.x
 	var h: float = size.y
 	var drop: float = minf(0.12, h * 0.4)
+	if _has_handles():
+		drop = minf(drop, h * (1.0 - HANDLE_Y) - HANDLE_H * 0.5 - 0.012)      # kończy się nad otworem na rękę
 	_mesh(Vector3(w + 0.004, 0.003, tw), Vector3(0, h + 0.0015, z), _tape_mat())
 	for side: float in [-1.0, 1.0]:
 		_mesh(Vector3(0.003, drop, tw), Vector3(side * (w * 0.5 + 0.0015), h - drop * 0.5, z), _tape_mat())
@@ -210,13 +222,16 @@ func _build_corners() -> void:
 			_mesh(Vector3(0.012, h * 0.998, 0.012), Vector3(sx * (w * 0.5 - 0.004), h * 0.5, sz * (d * 0.5 - 0.004)), edge)
 
 
+func _handle_width() -> float:
+	return minf(0.11, size.z * 0.35)
+
+
 func _build_handles() -> void:
 	var w: float = size.x
 	var h: float = size.y
-	var d: float = size.z
 	var hole: Material = _flat(Color(0.1, 0.07, 0.05))
 	for side: float in [-1.0, 1.0]:
-		_mesh(Vector3(0.003, 0.035, minf(0.11, d * 0.35)), Vector3(side * (w * 0.5 + 0.0015), h * 0.74, 0), hole)
+		_mesh(Vector3(0.003, HANDLE_H, _handle_width()), Vector3(side * (w * 0.5 + 0.0015), h * HANDLE_Y, 0), hole)
 
 
 ## "Tą stroną do góry": dwie strzałki z kreską pod spodem, na bocznych ściankach.
@@ -227,14 +242,18 @@ func _build_arrows() -> void:
 	var ink: Material = _flat(print_color)
 	var a: float = minf(0.14, h * 0.32)
 	var base_y: float = h * 0.58
+	var mid: float = 0.0
+	if _has_handles():                       # w rogu ścianki, obok otworu na rękę
+		mid = maxf(d * 0.5 - a * 0.55 - 0.015, _handle_width() * 0.5 + a * 0.55 + 0.004)
+		base_y = h * 0.62
 	for side: float in [-1.0, 1.0]:
 		var x: float = side * (w * 0.5 + 0.0015)
-		for dz: float in [-a * 0.35, a * 0.35]:
+		for dz: float in [mid - a * 0.35, mid + a * 0.35]:
 			_mesh(Vector3(0.003, a * 0.55, a * 0.12), Vector3(x, base_y + a * 0.28, dz), ink)
 			var head := PrismMesh.new()
 			head.size = Vector3(a * 0.38, a * 0.36, 0.003)
 			_mesh_instance(head, Vector3(x, base_y + a * 0.72, dz), ink, Vector3(0, PI / 2.0, 0))
-		_mesh(Vector3(0.003, a * 0.07, a * 1.1), Vector3(x, base_y - a * 0.08, 0), ink)
+		_mesh(Vector3(0.003, a * 0.07, a * 1.1), Vector3(x, base_y - a * 0.08, mid), ink)
 	if d > 0.2 and print_text == "":
 		_label("THIS SIDE\nUP", Vector3(0, h * 0.35, d * 0.5 + 0.002), Vector3.ZERO, print_color, w * 0.7, h * 0.3, false)
 
@@ -246,7 +265,7 @@ func _build_shipping_label() -> void:
 	var d: float = size.z
 	var lw: float = minf(0.16, w * 0.32)
 	var lh: float = minf(0.11, h * 0.24)
-	var center := Vector3(w * 0.5 - lw * 0.65, h * 0.28, d * 0.5 + 0.0012)
+	var center := Vector3(w * 0.5 - lw * 0.65, h * 0.28, d * 0.5 + 0.0022)
 	_mesh(Vector3(lw, lh, 0.002), center, _flat(Color(0.96, 0.95, 0.92)))
 	var ink: Material = _flat(Color(0.08, 0.08, 0.08))
 	var grey: Material = _flat(Color(0.55, 0.55, 0.55))
@@ -273,7 +292,7 @@ func _build_fragile() -> void:
 	_mesh(Vector3(sw, sh, 0.002), front, red)
 	_label("FRAGILE!", front + Vector3(0, 0, 0.0016), Vector3.ZERO, Color.WHITE, sw * 0.85, sh * 0.7, false)
 	if not open_top:
-		var top := Vector3(w * 0.5 - sw * 0.6, size.y + 0.0012, d * 0.5 - sh * 0.7)
+		var top := Vector3(w * 0.5 - sw * 0.6, size.y + 0.0012, sh * 0.7 - d * 0.5)      # za taśmą, przed nią jest napis
 		_mesh(Vector3(sw, 0.002, sh), top, red, Vector3(0, 0.15, 0))
 		_label("FRAGILE!", top + Vector3(0, 0.0016, 0), Vector3(-PI / 2.0, 0.15, 0), Color.WHITE, sw * 0.85, sh * 0.7, false)
 
@@ -309,8 +328,8 @@ func _build_texts() -> void:
 	if marker_text != "":
 		var tilt: float = _rng.randf_range(-0.12, 0.12)
 		if not open_top:
-			# Na górze, obok taśmy.
-			_label(marker_text, Vector3(0, h + 0.0034, d * 0.27), Vector3(-PI / 2.0, tilt, 0), marker_color,
+			# Na górze, obok taśmy (przy taśmie na krzyż i byle jakiej - także na niej).
+			_label(marker_text, Vector3(0, h + 0.0055, d * 0.27), Vector3(-PI / 2.0, tilt, 0), marker_color,
 					w * 0.8, d * 0.36, true)
 		var y: float = h * (0.72 if print_text != "" else 0.5)
 		if print_text == "" or open_top:

@@ -509,12 +509,12 @@ func _save() -> void:
 			if s != "":
 				parts.append(s)
 		cfg.set_value("input", action, ",".join(parts))
-	cfg.save(PATH)
+	SafeConfig.write(cfg, PATH)
 
 
 func _load() -> void:
-	var cfg := ConfigFile.new()
-	if cfg.load(PATH) != OK:
+	var cfg := SafeConfig.read(PATH)
+	if cfg == null:
 		return
 	sensitivity_mult = clampf(float(cfg.get_value("mouse", "sensitivity", 1.0)), 0.1, 3.0)
 	master_volume = clampf(float(cfg.get_value("audio", "master_volume", 1.0)), 0.0, 1.0)

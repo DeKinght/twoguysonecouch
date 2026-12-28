@@ -33,9 +33,12 @@ func _ready() -> void:
 	for i in path.size() - 1:
 		_long += path[i].distance_to(path[i + 1])
 		_legs.append(_long)
+	var track := Node3D.new()   # układ domu, w nim jest trasa
+	track.transform = transform.affine_inverse()
+	add_child(track)
 	for i in count:
 		var r: Node3D = model.instantiate()
-		get_parent().add_child.call_deferred(r)
+		track.add_child(r)
 		WalkinShell.dress(r)
 		for mi: MeshInstance3D in r.find_children("*", "MeshInstance3D", true, false):
 			mi.visibility_range_end = FAR
@@ -93,8 +96,6 @@ func _process(delta: float) -> void:
 		return
 	_pace = lerpf(_pace, 3.4 if turbo > 0.0 else 1.0, clampf(delta * 3.0, 0.0, 1.0))
 	for i in _runners.size():
-		if not _runners[i].is_inside_tree():
-			continue
 		_at[i] = fposmod(_at[i] + delta * speed * _pace * (0.85 + 0.09 * i), 2.0 * _long)
 		var s: Array = _spot(_at[i])
 		var dir: Vector3 = s[1]

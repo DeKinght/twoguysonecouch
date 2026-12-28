@@ -9,8 +9,10 @@ Dwie siatki: "body" (bryła, widoczna zawsze) i "detail" (drobiazgi, znikają z 
 """
 import json
 import math
+import os
 import random
 import struct
+import sys
 
 import numpy as np
 
@@ -59,6 +61,8 @@ class Geo:
         self.col = []      # kolizje [x0,x1,y0,y1,z0,z1]
         self.open = []     # drzwi i bramy od frontu [x, szer., garaż, z, wys.]
         self.foot = None   # obrys do ustawiania na działce (domyślnie: cała siatka)
+        self.cars = []     # auta na parkingu [model, lakier, x, y, z, obrót, w środku?] - stawia je scripts/levels/garage_cars.gd
+        self.bag = []      # modele czekające na swoją kolej
         self.faces = []
         self.masses = []   # bryły (x0, x1, y0, y1, z0, z1) - drobiazgi nie wchodzą w sąsiednie skrzydło
         self.style = None  # zestaw drobiazgów na ściany boczne i tył: "sub" / "com" / "ind"
@@ -422,6 +426,8 @@ class Geo:
     # --- zapis ---
     def finish(self):
         for f in self.faces:
+            f.settle()
+        for f in self.faces:
             f.emit()
         pts = np.array([v[:3] for v in self.tri["b"]])
         if self.foot is None:
@@ -434,36 +440,44 @@ class Geo:
                     clutter(f, self.style, rng)
 
     def write(self, path):
-        bin_, views, accs, meshes, nodes = b"", [], [], [], []
+        save(path, [(name, self.tri[key]) for key, name in (("b", "body"), ("d", "detail"))])
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "furniture"))
+        import fix_flicker
+        fix_flicker.fix(path)    # ścianki w jednej płaszczyźnie mrugają
 
-        def acc(arr, ctype, typ, target, mm=False):
-            nonlocal bin_
-            raw = arr.tobytes()
-            views.append({"buffer": 0, "byteOffset": len(bin_), "byteLength": len(raw), "target": target})
-            bin_ += raw + b"\0" * (-len(raw) % 4)
-            a = {"bufferView": len(views) - 1, "componentType": ctype, "count": len(arr), "type": typ}
-            if mm:
-                a["min"], a["max"] = arr.min(0).tolist(), arr.max(0).tolist()
-            accs.append(a)
-            return len(accs) - 1
-        for key, name in (("b", "body"), ("d", "detail")):
-            if not self.tri[key]:
-                continue
-            data = np.round(np.array(self.tri[key], np.float64), 5).astype(np.float32)
-            uq, inv = np.unique(data, axis=0, return_inverse=True)
-            idx = inv.reshape(-1).astype(np.uint32)
-            at = {"POSITION": acc(uq[:, 0:3].copy(), 5126, "VEC3", 34962, True), "NORMAL": acc(uq[:, 3:6].copy(), 5126, "VEC3", 34962),
-                  "TEXCOORD_0": acc(uq[:, 6:8].copy(), 5126, "VEC2", 34962), "TEXCOORD_1": acc(uq[:, 8:10].copy(), 5126, "VEC2", 34962)}
-            meshes.append({"name": name, "primitives": [{"attributes": at, "indices": acc(idx, 5125, "SCALAR", 34963), "material": 0}]})
-            nodes.append({"name": name, "mesh": len(meshes) - 1})
-        doc = {"asset": {"version": "2.0", "generator": "tools/buildings"}, "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}],
-               "nodes": nodes, "meshes": meshes, "materials": [{"name": "budynek", "pbrMetallicRoughness": {"metallicFactor": 0, "roughnessFactor": .9}}],
-               "accessors": accs, "bufferViews": views, "buffers": [{"byteLength": len(bin_)}]}
-        js = json.dumps(doc, separators=(",", ":")).encode()
-        js += b" " * (-len(js) % 4)
-        with open(path, "wb") as f:
-            f.write(struct.pack("<III", 0x46546C67, 2, 28 + len(js) + len(bin_)))
-            f.write(struct.pack("<II", len(js), 0x4E4F534A) + js + struct.pack("<II", len(bin_), 0x004E4942) + bin_)
+
+def save(path, parts):
+    """Zapis GLB; parts = [(nazwa siatki, wierzchołki trójkątów: pozycja, normalna, UV, UV2)]."""
+    bin_, views, accs, meshes, nodes = b"", [], [], [], []
+
+    def acc(arr, ctype, typ, target, mm=False):
+        nonlocal bin_
+        raw = arr.tobytes()
+        views.append({"buffer": 0, "byteOffset": len(bin_), "byteLength": len(raw), "target": target})
+        bin_ += raw + b"\0" * (-len(raw) % 4)
+        a = {"bufferView": len(views) - 1, "componentType": ctype, "count": len(arr), "type": typ}
+        if mm:
+            a["min"], a["max"] = arr.min(0).tolist(), arr.max(0).tolist()
+        accs.append(a)
+        return len(accs) - 1
+    for name, rows in parts:
+        if not rows:
+            continue
+        data = np.round(np.array(rows, np.float64), 5).astype(np.float32)
+        uq, inv = np.unique(data, axis=0, return_inverse=True)
+        idx = inv.reshape(-1).astype(np.uint32)
+        at = {"POSITION": acc(uq[:, 0:3].copy(), 5126, "VEC3", 34962, True), "NORMAL": acc(uq[:, 3:6].copy(), 5126, "VEC3", 34962),
+              "TEXCOORD_0": acc(uq[:, 6:8].copy(), 5126, "VEC2", 34962), "TEXCOORD_1": acc(uq[:, 8:10].copy(), 5126, "VEC2", 34962)}
+        meshes.append({"name": name, "primitives": [{"attributes": at, "indices": acc(idx, 5125, "SCALAR", 34963), "material": 0}]})
+        nodes.append({"name": name, "mesh": len(meshes) - 1})
+    doc = {"asset": {"version": "2.0", "generator": "tools/buildings"}, "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}],
+           "nodes": nodes, "meshes": meshes, "materials": [{"name": "budynek", "pbrMetallicRoughness": {"metallicFactor": 0, "roughnessFactor": .9}}],
+           "accessors": accs, "bufferViews": views, "buffers": [{"byteLength": len(bin_)}]}
+    js = json.dumps(doc, separators=(",", ":")).encode()
+    js += b" " * (-len(js) % 4)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<III", 0x46546C67, 2, 28 + len(js) + len(bin_)))
+        f.write(struct.pack("<II", len(js), 0x4E4F534A) + js + struct.pack("<II", len(bin_), 0x004E4942) + bin_)
 
 
 class Mass:
@@ -500,6 +514,8 @@ class Facade:
         self.used = []     # zajęte prostokąty (u0, u1, v0, v1, wysunięcie) dla clutter()
         self.pipes = []    # rury spustowe (u, v góry)
         self.late = []     # instalacje dokładane, gdy znane są już wszystkie okna
+        self.shuts = []    # okiennice, lampy i dzwonki: miejsce dobiera settle(), gdy znana jest już cała ściana
+        self.byes = []
         self.off = False   # True: bez ściany (przylega do innej bryły)
 
     def P(self, u, v, d=0.0):
@@ -519,6 +535,48 @@ class Facade:
     def zone(self, v, slot):
         """Od wysokości v w górę ściana ma inny materiał."""
         self.bands.append((v, slot))
+
+    def clear(self, u0, u1, v0, v1, d=.012):
+        """Czy na ścianie nic w tym prostokącie nie wystaje ponad d (okna, listwy, słupy, sąsiednie skrzydło)."""
+        if u0 < -self.w / 2 or u1 > self.w / 2:
+            return False
+        return not any(a < u1 and b > u0 and c < v1 and e > v0 for a, b, c, e in self.holes) \
+            and not any(k > d and a < u1 and b > u0 and c < v1 and e > v0 for a, b, c, e, k in self.used) \
+            and not any(m[0] < p[0] < m[1] and m[2] < p[1] < m[3] and m[4] < p[2] < m[5]
+                        for m in self.g.masses for u in (u0, u1) for p in (self.P(u, (v0 + v1) / 2, .06),))
+
+    def settle(self):
+        """Okiennice przycięte do wolnego miejsca (obie tak samo; gdy zostaje mniej niż pół, okno jest bez nich), lampa i dzwonek
+        obok drzwi z tej strony, gdzie nic nie zasłania ściany, a jak nigdzie - na listwie przy drzwiach."""
+        for u, v, w, h, trim, want, slot in self.shuts:
+            wide = want
+            for q in self.shuts:                       # sąsiednie okna dzielą się miejscem po równo
+                gap = (abs(q[0] - u) - (q[2] + w) / 2 - q[4] - trim) / 2 - .04
+                if q[0] != u and q[1] < v + h and q[1] + q[3] > v and gap > want * .5:
+                    wide = min(wide, gap)
+            for s in (-1, 1):
+                a = u + s * (w / 2 + trim + .075)      # za parapetem
+                while wide > want * .5 and not self.clear(*sorted((a, a + s * (wide + .02))), v + .005, v + h):
+                    wide -= .02
+            if wide <= want * .5:
+                continue
+            for s in (-1, 1):
+                a, b = sorted((u + s * (w / 2 + trim + .012), u + s * (w / 2 + trim + .012 + wide)))
+                self.box(a, b, v + .005, v + h + .02, 0, .045, slot)
+                for q in (.25, .5, .75):
+                    self.box(a + .05, b - .05, v + h * q - .03, v + h * q + .03, .045, .065, slot, "d")
+        for what, u0, u1, v, sur in self.byes:
+            r, y0, y1, far = (.05, v + 1.13, v + 1.29, .27) if what == "dzwonek" else (.10, v + 1.68, v + 2.05, .29)
+            spots = [(u1 + far, 0), (u0 - far, 0), (u1 + far + .3, 0), (u0 - far - .3, 0)]
+            c, d = next((q for q in spots if self.clear(q[0] - r, q[0] + r, y0, y1)), (u1 + .08, .07) if sur else spots[0])
+            if what == "dzwonek":
+                self.box(c - .03, c + .03, v + 1.15, v + 1.27, d, d + .025, "metal_light", "d")
+                self.box(c - .015, c + .015, v + 1.18, v + 1.21, d + .025, d + .032, "black", "d")
+            else:
+                self.box(c - .07, c + .07, v + 1.75, v + 2.0, d, d + .14, "metal_dark", "d")
+                self.box(c - .05, c + .05, v + 1.7, v + 1.9, d + .03, d + .15, "lamp", "d")
+                self.box(c - .09, c + .09, v + 2.0, v + 2.03, d, d + .18, "metal_dark", "d")
+        self.shuts, self.byes = [], []
 
     def emit(self):
         if self.off:
@@ -578,7 +636,7 @@ class Facade:
         u0, u1, v1 = u - w / 2, u + w / 2, v + h
         rnd = self.g.rng.random()
         if flush:   # okno nabite na ścianę (szczyty, małe okienka)
-            dep = -.02
+            dep = -.02 - max([k for a, b, c, e, k in self.used if k < .2 and a <= u0 and b >= u1 and c <= v + .01 and e >= v1 - .01], default=0)
         else:
             self.hole(u0, u1, v, v1, dep, rev or "trim")
         self.quad(u0, u1, v, v1, -dep, glass, rnd=rnd)
@@ -615,11 +673,7 @@ class Facade:
         elif lint:              # proste nadproże z materiału
             self.box(u0 - .12, u1 + .12, v1, v1 + .22, 0, .03, lint)
         if shut:
-            for s in (-1, 1):
-                a, b = sorted((u + s * (w / 2 + .05), u + s * (w / 2 + .05 + w * .45)))
-                self.box(a, b, v - .02, v1 + .02, 0, .05, shut)
-                for q in (.25, .5, .75):
-                    self.box(a + .05, b - .05, v + h * q - .03, v + h * q + .03, .05, .07, shut, "d")
+            self.shuts.append((u, v, w, h, sw if sur else 0, w * .45, shut))
         if extra == "ac":
             self.box(u0 + .1, u0 + .95, v - .72, v - .12, .06, .42, "metal_light", "d", back=True)
             c = self.P(u0 + .45, v - .42, .43)
@@ -681,8 +735,10 @@ class Facade:
             self.box(a, b, v, t, -dep, -dep + .04, slot, rnd=rnd)
             for q0, q1 in ((.08, .42), (.5, .92)):
                 self.box(a + w * .17, b - w * .17, v + h * q0, v + h * q1, -dep + .04, -dep + .055, slot, "d")
-            if self.g.rng.random() < .5:
+            pane = self.g.rng.random() < .5
+            if pane:
                 self.quad(a + w * .3, b - w * .3, v + h * .6, v + h * .86, -dep + .06, "glass", rnd=rnd)
+                self.frame(a + w * .3 - .03, b - w * .3 + .03, v + h * .6 - .03, v + h * .86 + .03, -dep + .055, .035, .02, slot)
         if side:
             self.box(b, b + .07, v, t, -dep, -dep + .06, fr)
         if light:
@@ -693,13 +749,13 @@ class Facade:
             self.box(a + .06, b - .06, v + .02, v + .2, -dep + .04, -dep + .05, "metal_light", "d")   # blacha dolna
             if slot != "metal_dark":
                 self.box(u - .16, u + .16, v + 1.0, v + 1.07, -dep + .055, -dep + .066, "metal_light", "d")   # wrzutka na listy
-                self.box(u - .02, u + .02, v + 1.52, v + 1.56, -dep + .055, -dep + .07, "metal_light", "d")
+                if not pane:     # wizjer; w szybce by wisiał w powietrzu
+                    self.box(u - .02, u + .02, v + 1.52, v + 1.56, -dep + .055, -dep + .07, "metal_light", "d")
         for q in (.2, .5, .85):      # zawiasy
             self.box(a - .015, a + .02, v + h * q, v + h * q + .1, -dep + .04, -dep + .06, "metal_light", "d")
         if v < .4:       # wycieraczka, numer, dzwonek
             self.box(a, b, v + .0, v + .035 if v > .1 else .035, .10, .62, "rubber", "d")
-        self.box(u1 + .24, u1 + .30, v + 1.15, v + 1.27, 0, .025, "metal_light", "d")
-        self.box(u1 + .255, u1 + .285, v + 1.18, v + 1.21, .025, .032, "black", "d")
+        self.byes.append(("dzwonek", u0, u1, v, bool(sur)))
         self.box(u0 - .05, u1 + .05, v - .02, v + .02, -dep, .06, "concrete")
         if sur:
             self.box(u0 - .16, u0, v, v1, 0, .07, sur)
@@ -710,9 +766,7 @@ class Facade:
             for s in (u0 - .1, u1 + .1):
                 self.g.beam(self.P(s, v1 + .9, .02), self.P(s, v1 + .27, .85), .035, "metal_dark")
         if lamp:
-            self.box(u1 + .22, u1 + .36, v + 1.75, v + 2.0, 0, .14, "metal_dark", "d")
-            self.box(u1 + .24, u1 + .34, v + 1.7, v + 1.9, .03, .15, "lamp", "d")
-            self.box(u1 + .20, u1 + .38, v + 2.0, v + 2.03, 0, .18, "metal_dark", "d")
+            self.byes.append(("lampa", u0, u1, v, bool(sur)))
         if reg and v < .8:
             self.reg(u, w, False, h)
 
@@ -782,7 +836,7 @@ class Facade:
                 self.g.poly([T[3], T[2], T[2] - V(0, .22, 0), T[3] - V(0, .22, 0)], "awning", self.n * s, uv2=[(a, 0), (b, 0), (b, 1), (a, 1)])
             for c in (a + .05, b - .05):
                 self.g.beam(self.P(c, y - .75, .02), self.P(c, y - .52, o - .05), .03, "metal_dark")
-            self.box(a, b, y - .04, y + .08, 0, .14, "metal_light", "d")
+            self.box(a, b, y - .04, y + .005, 0, .14, "metal_light", "d")
 
     def sign(self, u, v, h, slot="sign", maxw=99.0, rnd=None):
         """Szyld 8:1 z atlasu (napis losuje gra) z podświetleniem."""
@@ -790,12 +844,15 @@ class Facade:
         h = w / 8
         self.box(u - w / 2 - .05, u + w / 2 + .05, v - .05, v + h + .05, 0, .1, "metal_dark")
         self.quad(u - w / 2, u + w / 2, v, v + h, .105, slot, rnd=self.g.rng.random() if rnd is None else rnd)
+        self.used.append((u - w / 2 - .05, u + w / 2 + .05, v - .05, v + h + .22, .5))      # żadna lampa ani skrzynka nie zasłoni napisu
         for s in (-.3, .3):
             self.g.beam(self.P(u + w * s, v + h + .05, .05), self.P(u + w * s, v + h + .22, .4), .03, "metal_dark")
             self.box(u + w * s - .14, u + w * s + .14, v + h + .14, v + h + .2, .33, .47, "lamp", "d", back=True)
 
     def poster(self, u, v, h, rnd=None):
         w = h * 2 / 3
+        q = (w / 2 + .08, v - .08, v + h + .08)      # jak w tym miejscu jest okno albo słup, wisi obok
+        u = next((u + s * i * .1 for i in range(int(self.w * 10)) for s in (-1, 1) if self.clear(u + s * i * .1 - q[0], u + s * i * .1 + q[0], q[1], q[2])), u)
         self.box(u - w / 2 - .06, u + w / 2 + .06, v - .06, v + h + .06, 0, .06, "metal_dark")
         self.quad(u - w / 2, u + w / 2, v, v + h, .065, "poster", rnd=self.g.rng.random() if rnd is None else rnd)
 

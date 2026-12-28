@@ -36,6 +36,7 @@ func _ready() -> void:
 		await _furniture(model, x)
 		x += 5.0
 	await _tilt()
+	await _smashed()
 	await _kitchens()
 	await _settle()
 	_offers()
@@ -118,6 +119,46 @@ func _try_all(st: Storage, label: String) -> void:
 		await wait(30)
 		if st.mask != 0 or p.k > 0.0:
 			fail("%s: część %d się nie domyka" % [label, i])
+
+
+## Mebel rozbity: zawartość wypada i da się ją wziąć. Zgnieciony albo wywieziony: zawartość przepada razem z nim. Nic nie zostaje niewidzialne.
+func _smashed() -> void:
+	for effect: bool in [true, false]:
+		for model: String in ["komoda_szuflady", "szafa_dwudrzwiowa"]:
+			var body: Grabbable = _make("res://assets/models/meble/%s.glb" % model, "Rozbity_%s_%s" % [model, effect], Vector3(-80, 0, 0), 30.0)
+			var st := body.get_node("Storage") as Storage
+			var it: Grabbable = _loot(st, 0, "teddy")
+			await wait(20)
+			body._server_destroy(effect)
+			await wait(120)
+			if not effect:
+				if is_instance_valid(it):
+					fail("%s zniknęła, a zawartość wisi w powietrzu" % model)
+			elif not is_instance_valid(it) or it.freeze or not it.visible or it.collision_layer == 0 or it.global_position.y > 0.5:
+				fail("%s rozbita, a zawartość przepadła albo wisi" % model)
+			if is_instance_valid(it):
+				it.queue_free()
+	# Kto niósł rzecz, zniknął bez słowa: rzecz spada, a nie wisi.
+	var box: Grabbable = _make(LootModels.PATH % "teddy", "Niesione", Vector3(-80, 1.5, 0), 3.0)
+	var hook := CarrierStub.new()
+	add_child(hook)
+	hook.global_position = Vector3(-80, 1.6, 0)
+	box.set_carrier(hook)
+	await wait(30)
+	hook.free()
+	await wait(120)
+	if box.freeze or box.global_position.y > 0.6 or box.collision_layer != 4:
+		fail("rzecz po zniknięciu niosącego wisi na %.1f m" % box.global_position.y)
+	box.queue_free()
+
+
+class CarrierStub extends Node3D:
+	func begin_carry(_s: Vector3, _m: float) -> void:
+		pass
+	func end_carry() -> void:
+		pass
+	func carry_transform(_s: Vector3) -> Transform3D:
+		return global_transform
 
 
 func _tilt() -> void:

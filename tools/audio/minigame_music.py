@@ -33,7 +33,7 @@ def t(d):
 
 def save(name, x, peak=.8, q=4, soft=False):
     if soft:
-        x = np.tanh(x / np.percentile(np.abs(x), 99.7) * 1.1)
+        x = np.tanh(x / np.percentile(np.abs(x), 99.8) * .75)            # tylko zaokrągla szczyty, nie charczy
     x = x / max(np.max(np.abs(x)), 1e-9) * peak
     raw = (x * 32767).astype("<i2").tobytes()
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact",
@@ -42,73 +42,126 @@ def save(name, x, peak=.8, q=4, soft=False):
 
 # --- struny ------------------------------------------------------------------------------------------------
 
+# Pudło gitary: [częstotliwość, dobroć, siła] - powietrze w pudle, płyta wierzchnia i wyższe, coraz gęstsze rezonanse.
+BODY = [(101, 9, 2.6), (196, 14, 3.0), (232, 18, 1.6), (287, 16, 1.2), (391, 20, 1.6), (438, 20, 1.0), (560, 22, 1.2), (690, 20, .9), (842, 18, 1.0), (1010, 16, .7), (1290, 14, .8), (1640, 12, .6),
+        (2150, 9, .7), (2750, 8, .6), (3600, 6, .35)]
+
+
+def body(f):
+    """Jak głośno pudło oddaje daną częstotliwość."""
+    f = np.asarray(f, float)
+    g = .62 + sum(a / np.sqrt(1 + (q * (f / f0 - f0 / np.maximum(f, 1))) ** 2) for f0, q, a in BODY)
+    return g * np.clip(f / 85, 0, 1) ** 1.5 / (1 + (f / 7200) ** 3)
+
+
 def string(n, d, bright=.6, mute=False):
-    """Szarpnięta struna (Karplus-Strong), dostrojona co do centa: liczona w pełnych próbkach i przewinięta do właściwej wysokości."""
-    exact = SR / hz(n)
-    size = int(np.ceil(exact)) + 1
-    real = size - .5                                                 # uśrednianie sąsiednich próbek skraca okres o pół próbki
-    x = rng.uniform(-1, 1, size)
-    for _ in range(int(3 - 2 * bright)):
-        x = .5 * (x + np.roll(x, 1))
-    x -= np.roll(x, size // 7) * .6                                  # szarpnięcie blisko mostka
-    total = int(d * SR * real / exact) + 4
-    keep = (.965 if mute else .9985) - .0009 * max(0, n - 52) / 12
-    rows = [x]
-    for _ in range(total // size + 1):
-        x = keep * (.5 * x + .5 * np.roll(x, -1))
-        rows.append(x)
-    y = np.concatenate(rows)
-    y = np.interp(np.arange(int(d * SR)) * real / exact, np.arange(len(y)), y)
-    k = min(len(y), int(.05 * SR))
+    """Szarpnięta struna z pudłem: każdy ton składowy ma swoją głośność i sam gaśnie (wysokie szybciej), a struna drga
+    w dwóch płaszczyznach minimalnie rozstrojonych, stąd żywe falowanie. Na początku stuk kostki o strunę i pudło."""
+    f0 = hz(n)
+    x = t(d)
+    y = np.zeros(len(x))
+    where = .13 + .10 * (1 - bright) + .012 * rng.uniform(-1, 1)     # im bliżej otworu, tym cieplej
+    stiff = 7e-5 * (1 + max(0, 52 - n) * .06)
+    for k in range(1, 60):
+        f = k * f0 * np.sqrt(1 + stiff * k * k)
+        if f > min(9500, SR * .45):
+            break
+        a = np.sin(np.pi * k * where) / k ** (1.22 - .42 * bright) * body(f)
+        fade = 1.05 + f * .0011 + (f / 3600) ** 2 * 2.2 + max(0, n - 60) * .05
+        if mute:
+            fade += 20 + f * .010
+        off = f0 * .0007 * rng.uniform(.6, 1.4)
+        p = rng.uniform(0, 2 * np.pi)
+        y += a * (.72 * np.sin(2 * np.pi * f * x + p) * np.exp(-x * fade) + .28 * np.sin(2 * np.pi * (f + off) * x + p) * np.exp(-x * fade * .55))
+    y /= 5.5
+    m = int(.045 * SR)
+    pick = rng.normal(size=m) * np.exp(-t(.045)[:m] * 210)
+    spec = np.fft.rfft(pick, 2 * m)
+    pick = np.fft.irfft(spec * body(np.fft.rfftfreq(2 * m, 1 / SR)), 2 * m)[:m]
+    y[:min(m, len(y))] += (pick * .030 * (.5 + bright) * np.linspace(1, 0, m))[:len(y)]
+    k = min(len(y), int((.012 if mute else .05) * SR))
+    y[:24] *= np.linspace(0, 1, 24)
     y[-k:] *= np.linspace(1, 0, k)
     return y
 
 
 def box(x):
-    """Pudło gitary: dwa rezonanse i trochę powietrza."""
-    f = np.fft.rfft(x)
-    q = np.fft.rfftfreq(len(x), 1 / SR)
-    g = .75 + 1.3 * np.exp(-((q - 112) / 34) ** 2) + .9 * np.exp(-((q - 215) / 60) ** 2) + .35 * np.exp(-((q - 2600) / 900) ** 2)
-    return np.fft.irfft(f * g / (1 + (q / 6800) ** 4), len(x))
+    """Pojedyncza struna w zagrywce: struna ma już pudło w sobie, zostaje tylko lekkie zaokrąglenie góry."""
+    return lp(x, 9000)
+
+
+def room(x, wet=.16, d=.32, dull=3800):
+    """Pokój wokół instrumentu: kilka odbić od ścian i krótki, ciemny ogon."""
+    r = np.random.default_rng(5)
+    ir = np.zeros(int(d * SR))
+    for ms, g in ((7, .7), (11, .55), (17, .5), (23, .38), (31, .3), (41, .24)):
+        ir[int(ms * SR / 1000)] += g * r.choice((-1, 1))
+    tail = r.normal(size=len(ir)) * np.exp(-np.arange(len(ir)) / SR * 15) * .055
+    tail[:int(.012 * SR)] = 0
+    ir = lp(ir + tail, dull)
+    n = len(x) + len(ir)
+    y = np.fft.irfft(np.fft.rfft(x, n) * np.fft.rfft(ir, n), n)
+    y[:len(x)] += x / wet
+    return y * wet
 
 
 CHORDS = {"C": [48, 52, 55, 60, 64], "Dm": [50, 57, 62, 65], "Em": [40, 47, 52, 55, 59, 64], "F": [41, 48, 53, 57, 60, 65], "G": [43, 47, 50, 55, 59, 67],
           "Am": [45, 52, 57, 60, 64], "E": [40, 47, 52, 56, 59, 64], "A7": [45, 52, 55, 61, 64], "B7": [47, 51, 57, 59, 66], "E7": [40, 47, 50, 56, 59, 64]}
 
 
-def strum(name, d, up=False, mute=False, gap=.013):
+def strum(name, d, up=False, mute=False, gap=.011):
+    """Bicie: w dół od basów po wszystkich strunach, w górę lżej i tylko po cienkich."""
     notes = CHORDS[name][::-1][:4] if up else CHORDS[name]
     out = np.zeros(int((d + .12) * SR))
     for i, n in enumerate(notes):
-        y = string(n, d, .5 if up else .6, mute)
-        a = int(i * gap * SR * (1 + .25 * rng.uniform(-1, 1)))
-        out[a:a + len(y)] += y * (1 - .06 * i)
-    return box(out)
+        y = string(n, d, .62 if up else .45 + .05 * i, mute)
+        a = int(i * gap * (.7 if up else 1) * SR * (1 + .2 * rng.uniform(-1, 1)))
+        out[a:a + len(y)] += y * (.85 + .15 * rng.uniform(-1, 1)) * (.75 if up else 1.0)
+    return out
 
 
 # --- wiadra ------------------------------------------------------------------------------------------------
 
-def bucket(f, d=.35, bend=.35, noise=.25, ring=(1, 1.59, 2.31, 2.9), decay=13.0):
+def bucket(f, d=.35, bend=.35, noise=.25, ring=(1, 1.59, 2.31, 2.9), decay=13.0, wood=0.0):
+    """Wiadro dnem do góry: dno jak membrana, powietrze w środku i stuk łyżki (wood)."""
     x = t(d)
-    y = sum(np.sin(2 * np.pi * np.cumsum(f * k * (1 + bend * np.exp(-x * 45))) / SR) * np.exp(-x * decay * (1 + .55 * i)) / (1 + i) for i, k in enumerate(ring))
+    y = sum(np.sin(2 * np.pi * np.cumsum(f * k * (1 + bend * np.exp(-x * 45))) / SR + i) * np.exp(-x * decay * (1 + .55 * i)) / (1 + i) for i, k in enumerate(ring))
     n = lp(hp(rng.normal(size=len(x)), 900), 6000)
     y = y + n * np.exp(-x * 85) * noise * 4
+    if wood:
+        y = y + wood * sum(np.sin(2 * np.pi * q * x) * np.exp(-x * k) * a for q, k, a in ((1130, 130, .8), (1910, 170, .6), (2870, 220, .5))) + wood * hp(rng.normal(size=len(x)), 2500) * np.exp(-x * 420) * 1.2
     y[-200:] *= np.linspace(1, 0, 200)
     return y
 
 
-def lid(d=1.1, hats=False):
-    """Pokrywka od gara: blacha z niewspółbrzmiących dzwonków."""
-    x = t(.09 if hats else d)
-    y = sum(np.sin(2 * np.pi * f * x + rng.uniform(0, 6)) * np.exp(-x * (60 if hats else 3.2 + .8 * i)) for i, f in enumerate((1240, 1873, 2511, 3307, 4120, 5333, 6120)))
-    y = y * .3 + hp(rng.normal(size=len(x)), 5200) * np.exp(-x * (70 if hats else 5.5)) * (.8 if hats else .6)
-    k = min(len(y), 300)
+def lid(d=1.6, hats=False):
+    """Pokrywka od gara: gęsty rój niewspółbrzmiących tonów, który po uderzeniu rozkwita i gaśnie od góry."""
+    r = np.random.default_rng(9)
+    x = t(.13 if hats else d)
+    y = np.zeros(len(x))
+    for i in range(46):
+        f = 620 * (1.075 + .012 * r.uniform(-1, 1)) ** i * (1 + .02 * r.uniform(-1, 1))
+        if f > SR * .46:
+            break
+        k = (38 + f * .004) if hats else (1.5 + (f / 2600) ** 1.5)
+        y += np.sin(2 * np.pi * f * x + r.uniform(0, 6)) * np.exp(-x * k) * r.uniform(.4, 1) * (f / 3000) ** (.6 if f < 3000 else -.35)
+    y = y * .12 + hp(rng.normal(size=len(x)), 5200) * np.exp(-x * (62 if hats else 7)) * (.42 if hats else .35)
+    y *= 1 - np.exp(-x * (3000 if hats else 420)) * .8
+    k = min(len(y), 500)
     y[-k:] *= np.linspace(1, 0, k)
     return y
 
 
-KIT = {"stopa": lambda: bucket(62, .42, 1.1, .12, (1, 2.1), 11) * 1.3, "werbel": lambda: bucket(205, .26, .2, .9, decay=18) + hp(rng.normal(size=int(.26 * SR)), 1800) * np.exp(-t(.26) * 19) * .8,
-       "tom_a": lambda: bucket(165, .4, .3, .2), "tom_b": lambda: bucket(108, .5, .35, .18, decay=10), "blacha": lambda: lid(), "hihat": lambda: lid(hats=True)}
+def snare():
+    """Wiadro z łańcuchem pod dnem: trzask, krótki ton i szum."""
+    d = .30
+    x = t(d)
+    rattle = hp(lp(rng.normal(size=len(x)), 9000), 1700) * (np.exp(-x * 17) * .75 + np.exp(-x * 70) * .9)
+    return bucket(196, d, .22, .35, (1, 1.62, 2.4, 3.1), 19, .5) + rattle
+
+
+KIT = {"stopa": lambda: np.tanh((bucket(58, .45, 1.6, .05, (1, 2.02, 3.1), 9.5) * 1.5 + bucket(118, .45, .8, .10, (1, 1.7), 26) * .8 + lp(rng.normal(size=int(.45 * SR)), 2600) * np.exp(-t(.45) * 230) * .9) * .9),
+       "werbel": snare, "tom_a": lambda: bucket(172, .42, .28, .10, (1, 1.51, 1.98, 2.6), 11, .5), "tom_b": lambda: bucket(112, .55, .32, .10, (1, 1.48, 2.05, 2.7), 8.5, .45), "blacha": lambda: lid(), "hihat": lambda: lid(hats=True)}
 
 
 # --- piosenki ----------------------------------------------------------------------------------------------
@@ -168,6 +221,8 @@ class Song:
         out = {"podklad": self.mix["bass"] * .7 + self.mix["pads"] * .8 + self.mix["lead"] * .85, "gitara": self.mix["gitara"], "perkusja": self.mix["perkusja"]}
         for k, x in out.items():
             x = hp(x[:self.n], 45)
+            if k != "podklad":
+                x = room(x, .14)[:self.n]
             x[-SR // 2:] *= np.linspace(1, 0, SR // 2)
             save(f"{self.name}_{k}", x, {"podklad": .62, "gitara": .72, "perkusja": .78}[k], 2, soft=True)
         for k in self.hits:
@@ -337,23 +392,25 @@ def seq(*parts, gap=0.0):
 
 def effects():
     for i, name in enumerate(("C", "Dm", "Em", "F", "G", "Am", "E")):
-        save(f"akord_{i + 1}", strum(name, 2.4), .75)
+        save(f"akord_{i + 1}", room(strum(name, 3.2)), .8, 5)
     for i, n in enumerate((60, 62, 64, 65, 67, 69, 71, 72)):
-        save(f"nuta_{i + 1}", box(string(n, 1.8, .85)), .75)
+        save(f"nuta_{i + 1}", room(string(n, 2.4, .7)), .75, 5)
     for k, f in KIT.items():
-        save(k, f(), .8)
+        save(k, room(f(), .2, .28), .85, 5)
     for i in range(3):                                               # nieczysto: stłumiona struna i pół tonu obok
         save(f"falsz_{i + 1}", box(string(52 + 2 * i, .35, .5, True) + .9 * string(53 + 2 * i, .35, .9, True)), .55)
     n = lp(hp(rng.normal(size=int(.2 * SR)), 300), 2600) * np.exp(-t(.2) * 60)
-    save("rzutka", n + tone(150, .2, 38) * 1.4 + tone(430, .2, 60) * .4, .8)
+    save("rzutka", room(n + tone(150, .2, 38) * 1.4 + tone(430, .2, 60) * .4, .2, .2), .8)
     save("rzutka_sciana", lp(rng.normal(size=int(.25 * SR)), 900) * np.exp(-t(.25) * 40) + tone(95, .25, 24), .7)
     d = .24
     save("rzutka_lot", hp(lp(rng.normal(size=int(d * SR)), 5200), 900) * env(d, (0, 0), (.08, 1), (d, 0)), .30)
     d = .7
-    save("mlot", tone(70 + 60 * np.exp(-t(d) * 30), d, 9) * 1.6 + lp(rng.normal(size=int(d * SR)), 1500) * np.exp(-t(d) * 26) + tone(310, d, 16) * .4, .85)
+    clank = sum(tone(f, d, k) * a for f, k, a in ((412, 13, .5), (977, 19, .35), (1730, 26, .25), (2890, 34, .18)))      # grzybek na blasze
+    hit = np.tanh((tone(62 + 85 * np.exp(-t(d) * 34), d, 8) * 1.7 + lp(rng.normal(size=int(d * SR)), 1700) * np.exp(-t(d) * 40) * 1.3) * .9)
+    save("mlot", room(hit + clank, .22, .4), .9, 5)
     d = 2.6
     bell = sum(tone(f, d, k) * a for f, k, a in ((880, 1.4, 1), (1762, 2.0, .7), (2410, 2.6, .55), (3540, 3.6, .4), (4730, 6, .3), (440, 1.1, .4)))
-    save("dzwon", bell + np.pad(bell, (int(.19 * SR), 0))[:len(bell)] * .8, .75)
+    save("dzwon", room(bell + np.pad(bell, (int(.19 * SR), 0))[:len(bell)] * .8, .15), .75)
     d = 1.0
     save("krazek", tone(260 + 900 * t(d) ** .7, d, .6, "tri") * env(d, (0, 0), (.03, 1), (d, .3)), .35)
     d = .5
@@ -371,7 +428,7 @@ def effects():
         x = hp(lp(rng.normal(size=int(.03 * SR)), rng.uniform(1800, 4200)), 700) * np.exp(-t(.03) * rng.uniform(90, 190)) * rng.uniform(.2, 1)
         i = int(rng.beta(1.6, 2.6) * (len(claps) - len(x)))
         claps[i:i + len(x)] += x
-    save("brawa", claps, .55)
+    save("brawa", room(claps, .3, .4, 5000), .55)
     save("wtopa", seq(*[tone(f * (1 + .01 * np.sin(2 * np.pi * 6 * t(q))), q, 1.2, "tri") * env(q, (0, 0), (.03, 1), (q - .06, .8), (q, 0)) for f, q in ((311, .24), (294, .24), (277, .24), (262, .75))], gap=.02), .5)
     d = 1.2
     save("syrena", (tone(233, d, .1, "sq") + tone(311, d, .1, "sq")) * env(d, (0, 0), (.02, 1), (d - .08, 1), (d, 0)), .45)
@@ -382,8 +439,62 @@ def effects():
     save("stol", lp(creak, 1400) * env(d, (0, 0), (.05, 1), (d, 0)) + bucket(130, d, .1, .3) * .3, .45)
 
 
+def pitch():
+    """Boisko: kopnięcie, odbicie o ziemię, siatka, gwizdek."""
+    r = np.random.default_rng(2024)
+    n = lambda d: r.normal(size=int(d * SR))
+    d = .28
+    save("kop", tone(70 + 130 * np.exp(-t(d) * 40), d, 15) * 1.5 + lp(n(d), 2400) * np.exp(-t(d) * 75) * 1.1 + tone(330, d, 45, "tri") * .3, .85)
+    d = .24
+    save("odbicie", tone(105 + 60 * np.exp(-t(d) * 50), d, 22) * 1.3 + tone(265, d, 34, "tri") * .45 + lp(n(d), 1300) * np.exp(-t(d) * 90) * .5, .7)
+    d = .55
+    save("siatka", hp(lp(n(d), 6500), 1300) * env(d, (0, 0), (.02, 1), (.09, .55), (.18, .75), (d, 0)) * (1 + .5 * np.sin(2 * np.pi * 42 * t(d))) + lp(n(d), 500) * np.exp(-t(d) * 18) * .5, .55)
+
+    def blow(q):
+        f = 2850 + 70 * np.sign(np.sin(2 * np.pi * 38 * t(q)))                      # kulka w gwizdku
+        air = hp(lp(n(q), 5200), 2000) * .22
+        return (tone(f, q, .1) + tone(f * 1.52, q, .1) * .25 + air) * env(q, (0, 0), (.015, 1), (q - .04, .9), (q, 0)) * (1 + .35 * np.sin(2 * np.pi * 38 * t(q)))
+    save("gwizdek", room(seq(blow(.16), blow(.62), gap=.07), .18, .3), .45)
+
+
+def playground():
+    """Plac zabaw: kaczka, sprężyna, skrzypiąca huśtawka, tyłek na zjeżdżalni."""
+    r = np.random.default_rng(77)
+    n = lambda d: r.normal(size=int(d * SR))
+
+    def quack(d, f0, f1, rasp=34):
+        f = np.interp(t(d), [0, d * .2, d], [f0 * .8, f0, f1])
+        saw = sum(np.sin(2 * np.pi * k * np.cumsum(f) / SR) / k ** .55 for k in range(1, 16))
+        saw = saw * (1 + .7 * np.sign(np.sin(2 * np.pi * rasp * t(d))))
+        y = hp(lp(saw, 2100), 800) + hp(lp(saw, 1250), 950) * 1.6 + hp(lp(n(d), 3000), 1200) * .12      # nos i dziób
+        return y * env(d, (0, 0), (.012, 1), (d * .55, .85), (d, 0))
+    save("kwak_1", room(quack(.17, 300, 225), .1, .15), .6)
+    save("kwak_2", room(quack(.14, 345, 270), .1, .15), .6)
+    save("kwak_3", room(seq(quack(.12, 310, 260), quack(.2, 290, 205), gap=.04), .1, .15), .6)
+    save("kwak_dlugi", room(quack(.95, 420, 130, 21), .14, .25), .75)
+    d = .5
+    save("sprezyna", tone(190 + 90 * np.sin(2 * np.pi * 17 * t(d)) * np.exp(-t(d) * 5) + 60 * t(d), d, 6, "tri") + tone(760, d, 15) * .15, .45)
+    for i, (a, b) in enumerate(((610, 840), (800, 560))):                                                # zawias: w przód i w tył
+        d = .42
+        f = np.interp(t(d), [0, d * .6, d], [a, b, b * .93])
+        y = sum(np.sin(2 * np.pi * k * np.cumsum(f) / SR) / k for k in (1, 2.02, 3.1)) * (.55 + .45 * np.sin(2 * np.pi * 47 * t(d)))
+        save(f"skrzyp_{i + 1}", y * env(d, (0, 0), (.07, 1), (.26, .7), (d, 0)), .16)
+    d = .34
+    f = np.interp(t(d), [0, d], [170, 300])
+    rub = sum(np.sin(2 * np.pi * k * np.cumsum(f) / SR) / k ** .8 for k in range(1, 9)) * (.5 + .5 * np.sign(np.sin(2 * np.pi * 61 * t(d))))
+    save("tylek", (lp(rub, 1900) + hp(lp(n(d), 2600), 500) * .4) * env(d, (0, 0), (.03, 1), (d - .08, .8), (d, 0)), .4)
+    d = .8
+    save("ziuu", tone(np.interp(t(d), [0, d * .3, d], [420, 980, 260]), d, .8, "tri") * env(d, (0, 0), (.05, 1), (d, 0)) + hp(lp(n(d), 4200), 700) * env(d, (0, 0), (.25, .5), (d, 0)) * .5, .35)
+    d = .3
+    save("odepchniecie", hp(lp(n(d), 2300), 300) * env(d, (0, 0), (.03, 1), (d, 0)) * .8 + tone(120, d, 20) * .5, .35)
+
+
 if __name__ == "__main__":
-    what = sys.argv[1:] or ["efekty", "piosenki"]
+    what = sys.argv[1:] or ["efekty", "piosenki", "boisko", "plac"]
+    if "boisko" in what:
+        pitch()
+    if "plac" in what:
+        playground()
     if "efekty" in what:
         effects()
     if "piosenki" in what:

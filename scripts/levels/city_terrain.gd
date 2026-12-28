@@ -18,6 +18,7 @@ const EASE: float = 0.28              ## taka część podjazdu na początku i n
 const RAMP_MODULES: int = 3           ## podjazd ma co najmniej tyle modułów
 const TERRACE_UP: float = 0.35        ## taras domu tyle nad środkiem swojego odcinka podjazdu
 const SINK: float = 0.012             ## ziemia tyle pod nawierzchniami (bez migotania)
+const RIM: float = 0.08               ## tyle utwardzone spod łuku wchodzi pod płyty sąsiada
 
 var gen: WorldGenerator
 var levels: Dictionary = {}           ## węzeł (i, j) -> poziom
@@ -528,6 +529,26 @@ func _module_mesh(m: Vector2i, verts: PackedVector3Array, norms: PackedVector3Ar
 					verts.append(_vertex(q) - Vector3(0, SINK, 0))
 					norms.append(Vector3.UP if step > 1 else _normal(q))
 					cols.append(color)
+	if color.r > 0.5:
+		_paved_rim(m, o, verts, norms, cols)
+
+
+## Utwardzone pod łukiem wchodzi kawałek na sąsiedni moduł, pod jego płyty: inaczej na styku widać kreskę trawy przez cały chodnik.
+func _paved_rim(m: Vector2i, o: Vector2i, verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray) -> void:
+	var lift := Vector3(0, 0.002 - SINK, 0)
+	for side: Array in [[Vector2i(0, -1), Vector2i.ZERO, Vector2i(1, 0)], [Vector2i(1, 0), Vector2i(PER, 0), Vector2i(0, 1)],
+			[Vector2i(0, 1), Vector2i(PER, PER), Vector2i(-1, 0)], [Vector2i(-1, 0), Vector2i(0, PER), Vector2i(0, -1)]]:
+		var n: Vector2i = m + (side[0] as Vector2i)
+		if gen.curves.at.has(n) or (gen.river != null and gen.river.deep.has(n)):
+			continue
+		var out := Vector3((side[0] as Vector2i).x, 0, (side[0] as Vector2i).y) * RIM
+		for u in PER:
+			var a: Vector3 = _vertex(o + (side[1] as Vector2i) + (side[2] as Vector2i) * u) + lift
+			var b: Vector3 = _vertex(o + (side[1] as Vector2i) + (side[2] as Vector2i) * (u + 1)) + lift
+			for q: Vector3 in [a, a + out, b, b, a + out, b + out]:
+				verts.append(q)
+				norms.append(Vector3.UP)
+				cols.append(Color(1.0, 0.0, 0.0))
 
 
 func _river_mesh(m: Vector2i, verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray) -> void:

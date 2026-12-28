@@ -55,6 +55,28 @@ func _ready() -> void:
 	arm.phase = ArmGame.COUNT
 	arm._t = 2.4
 	await _shot(ArmGame.Bar.new(arm), "reka_start")
+
+	var slide := SlideToy.new()
+	_put(slide, [1], 0)
+	slide.climb = 1.0
+	slide.time = 3.4
+	slide.stuck = 2
+	await _shot(SlideToy.Board.new(slide), "zjezdzalnia")
+	var duck := DuckToy.new()
+	_put(duck, [1], 0)
+	duck.time = 12.3
+	duck.lean = Vector2(0.4, -0.3)
+	await _shot(DuckToy.Board.new(duck), "kaczka")
+	var swing := SwingToy.new()
+	_put(swing, [1, 0], 0)
+	swing.chairs[0].a = 0.6
+	swing.chairs[0].w = 1.0
+	await _shot(SwingToy.Board.new(swing), "hustawka")
+	var spin := SpinToy.new()
+	_put(spin, [1, 0, 0], 0)
+	spin.speed = SpinToy.LOOSE + 0.5
+	spin.grip[0] = 0.4
+	await _shot(SpinToy.Board.new(spin), "karuzela")
 	get_tree().quit()
 
 

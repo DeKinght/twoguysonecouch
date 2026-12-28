@@ -218,21 +218,21 @@ func _server_answer(peer: int) -> void:
 	var time: float = call_data["time"]
 	match String(call_data["id"]):
 		"klakson":
-			at = _spot_near(_crew_middle(), 45.0, 130.0)
+			at = _spot_near(_crew_middle(), 45.0, 130.0, true)
 			time += _drive_time(_van().global_position, at)
 		"podwozka":
 			at = _curb_near(_van().global_position, 25.0, 110.0)
 			_drop = _curb_near(at, 90.0, 230.0)
 			if at == Vector3.INF or _drop == Vector3.INF:
-				at = _spot_near(_crew_middle(), 25.0, 110.0)
-				_drop = _spot_near(at, 60.0, 200.0)
+				at = _spot_near(_crew_middle(), 25.0, 110.0, true)
+				_drop = _spot_near(at, 60.0, 200.0, true)
 			time += _drive_time(_van().global_position, at) + _drive_time(at, _drop)
 			_aboard = false
 			_bumps = 0
 			_stand(at)
 		"paczka":
-			at = _spot_near(_crew_middle(), 12.0, 60.0)
-			_drop = _spot_near(at, 55.0, 150.0)
+			at = _spot_near(_crew_middle(), 12.0, 60.0, true)
+			_drop = _spot_near(at, 55.0, 150.0, true)
 			time += _drive_time(_crew_middle(), at) + _drive_time(at, _drop)
 			_parcels += 1
 			_send(&"_rpc_parcel", ["Paczka%d" % _parcels, BoxCatalog.SHELF[_rng.randi_range(0, BoxCatalog.SHELF.size() - 1)], at])
@@ -422,27 +422,34 @@ func _crew_middle() -> Vector3:
 	return sum / maxf(Net.players.size(), 1.0)
 
 
-## Miejsce na chodniku w takiej odległości od `from`; INF = nie ma.
-func _spot_near(from: Vector3, near: float, far: float) -> Vector3:
+## Miejsce na chodniku w takiej odległości od `from`; INF = nie ma. `any` = gdy nie ma, to najbliższe dalej niż `near`
+## (telefon już odebrany, a ekipa stoi na uboczu).
+func _spot_near(from: Vector3, near: float, far: float, any: bool = false) -> Vector3:
 	var m: PedestrianManager = PedestrianManager.instance
 	if m == null:
 		return Vector3.INF
 	var good: Array[Vector3] = []
+	var next := Vector3.INF
+	var next_d: float = INF
 	for i in m.graph.pos.size():
 		var p: Vector3 = m.graph.pos[i]
 		var d: float = Vector2(p.x - from.x, p.z - from.z).length()
-		if d > near and d < far and not m.graph.curb.has(i) and not (m.graph.adj[i] as Array).is_empty():
+		if d <= near or d >= far and d >= next_d or m.graph.curb.has(i) or (m.graph.adj[i] as Array).is_empty():
+			continue
+		if d < far:
 			good.append(p)
-	return good[_rng.randi_range(0, good.size() - 1)] if not good.is_empty() else Vector3.INF
+		else:
+			next = p
+			next_d = d
+	if good.is_empty():
+		return next if any else Vector3.INF
+	return good[_rng.randi_range(0, good.size() - 1)]
 
 
 # --- Sieć ---------------------------------------------------------------------------------------
 
 func _send(method: StringName, args: Array) -> void:
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		callv(method, args)
-	else:
-		callv(&"rpc", [method] + args)
+	WorldGenerator.tell_crew(self, method, args)      # tylko do tych, którzy mają już to miasto
 
 
 @rpc("authority", "call_local", "reliable")
@@ -527,9 +534,8 @@ func _rpc_parcel(node: String, box: String, at: Vector3) -> void:
 	it.net_rotation = Quaternion.IDENTITY
 	parcel = it
 	if multiplayer.is_server():
-		for peer: int in Net.ready_peers:
-			if peer != 1:
-				it.net_sync.set_visibility_for(peer, true)
+		for peer: int in WorldGenerator.of(self).crew():
+			it.net_sync.set_visibility_for(peer, true)
 
 
 func stats() -> Dictionary:

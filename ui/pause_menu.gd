@@ -124,7 +124,7 @@ func _build_main_page() -> Control:
 	mug.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	mug.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	mug.custom_minimum_size = Vector2(136, 136)
-	mug.add_child(Steam.new())
+	mug.add_child(MugSteam.new())
 	head.add_child(mug)
 	var words := VBoxContainer.new()
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -255,7 +255,8 @@ func _on_quit_pressed() -> void:
 
 
 ## Para nad kubkiem: trzy miękkie smugi, które falują i rzedną ku górze.
-class Steam extends Control:
+## Nie może nazywać się Steam: tak nazywa się klasa z dodatku GodotSteam i menu przestaje się kompilować.
+class MugSteam extends Control:
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 

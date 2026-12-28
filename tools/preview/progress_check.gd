@@ -55,6 +55,18 @@ func _catalog() -> void:
 	_check("wszystkie klucze rang istnieją i są po razie %s" % ", ".join(wrong), wrong.is_empty() and ProgressCatalog.RANKS.size() == ProgressCatalog.MAX_RANK)
 	var names: Array = JobBoard.houses().filter(func(h: Dictionary) -> bool: return ProgressCatalog.HOUSES.get(JobBoard.house_id(h["path"]), "") != h["mission"])
 	_check("tytuły budynków zgodne ze scenami %s" % [names.map(func(h: Dictionary) -> String: return h["path"].get_file())], names.is_empty() and ids.size() == ProgressCatalog.HOUSES.size())
+	var bare: PackedStringArray = []
+	for r: Dictionary in ProgressCatalog.RANKS:
+		for key: String in r["opens"]:
+			var pic: Control = RankScreen.picture(key)
+			if pic is TextureRect and (pic as TextureRect).texture == null:
+				bare.append(key)
+			pic.free()
+	for kind: String in ItemCatalog.KINDS:
+		for m: String in ItemCatalog.models_for(kind):
+			if not ResourceLoader.exists(JobsApp.ITEM_ART % m):
+				bare.append(m)
+	_check("każda nagroda i każda rzecz ze zleceń ma obrazek, poza: %s" % ", ".join(bare), bare.is_empty())
 	_check("część bez wpisu otwarta od początku, poziom ważniejszy od kategorii", ProgressCatalog.rank_for("part:paint_cab:3") == 1 and ProgressCatalog.rank_for("part:horn:2") == 2
 			and ProgressCatalog.rank_for("part:engine:2") == 6 and ProgressCatalog.rank_for("house:nowy_dom") == 1)
 	_check("Legenda: %s" % ProgressCatalog.title(1040), ProgressCatalog.title(730) == "Legenda miasta" and ProgressCatalog.title(1040) == "Legenda miasta III" and ProgressCatalog.stretch(1040) == Vector2i(1030, 1180))

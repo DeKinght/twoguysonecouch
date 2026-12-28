@@ -193,6 +193,11 @@ func _rpc_turn(s: Array, clear: bool) -> void:
 		for d: Node3D in _stuck:
 			d.queue_free()
 		_stuck.clear()
+		for f: Dictionary in _flying:   # rzucił i od razu odszedł: jego lotka nie może przywrócić starego wyniku i kolejki
+			(f["node"] as Node3D).queue_free()
+		_flying.clear()
+	for f: Dictionary in _flying:       # ktoś doszedł albo odszedł w trakcie lotu
+		f["state"] = s
 
 
 @rpc("authority", "call_local", "reliable")

@@ -385,6 +385,8 @@ func _cage(delta: float) -> void:
 		_sound(LATCH, -3.0, _rng.randf_range(0.95, 1.1) if loose else 0.8)
 		if loose:
 			(_parts["zwierz"] as Node3D).global_position = _runner_at()
+		else:
+			_player.position = Vector3.ZERO   # znowu piszczy z klatki, a nie stamtąd, gdzie go złapano
 		_wait = 0.5
 	if not loose:
 		if _wait <= 0.0:
@@ -472,7 +474,11 @@ func _server_cage(delta: float) -> void:
 			return
 		if gap < 5.0:
 			away.y = 0.0
-			_run_dir = _run_dir.slerp(away.normalized(), minf(delta * 5.0, 1.0)) if _run_dir.dot(away) > -0.98 * gap else away.normalized().rotated(Vector3.UP, 0.3)
+			var off: float = _run_dir.dot(away) / maxf(gap, 0.01)
+			if off < -0.98:
+				_run_dir = away.normalized().rotated(Vector3.UP, 0.3)
+			elif off < 0.99999:
+				_run_dir = _run_dir.slerp(away.normalized(), minf(delta * 5.0, 1.0))
 	if _run_time > RUN_HOME:
 		_set_runner(false)
 		_calm = 3.0
@@ -591,7 +597,7 @@ func _drip() -> void:
 	_spots.append(zone)
 	if _spots.size() > MAX_SPOTS:
 		_dry(_spots.pop_front())
-	get_tree().create_timer(SPOT_LIFE).timeout.connect(_dry.bind(zone))
+	get_tree().create_timer(SPOT_LIFE).timeout.connect(zone.queue_free)   # sama, bo skrzynia może zniknąć wcześniej
 	_sound(DRIP, -10.0, _rng.randf_range(0.9, 1.2))
 
 

@@ -91,7 +91,7 @@ func _terrace_house(m: Vector2i) -> int:
 	for o: Array in doors:
 		var door: Vector3 = pos + house * Vector3(o[0], 0.0, o[3])
 		door.y = 0.0
-		_steps(door, to_road, minf(float(o[1]) + 0.5, 3.0), floor_y)
+		_steps(door, to_road, minf(float(o[1]) + 0.5, 3.0), floor_y, (place - door).dot(to_road) + size.z * 0.5 + 0.08)
 	return BUILT
 
 
@@ -148,10 +148,15 @@ func _off_road(m: Vector2i, p: Vector3) -> bool:
 
 
 ## Wejście: kamienny podest, schodki z murkami i poręczą, potem ścieżka z płyt do chodnika.
-func _steps(door: Vector3, out: Vector3, width: float, top: float) -> void:
+## `front` = jak daleko przed drzwiami kończy się fundament domu.
+func _steps(door: Vector3, out: Vector3, width: float, top: float, front: float) -> void:
 	const RISE: float = 0.165
 	const RUN: float = 0.29
-	const LAND: float = 0.55
+	var land: float = 0.55
+	for k in 5:   # czoło podestu ani stopnia nie może wypaść równo z czołem fundamentu, bo oba mrugają
+		if absf(land + k * RUN - front) < 0.015:
+			land += 0.03
+			break
 	var yaw: float = atan2(out.x, out.z)
 	var side := Vector3(-out.z, 0, out.x)
 	var basis := Basis(Vector3.UP, yaw)
@@ -161,23 +166,23 @@ func _steps(door: Vector3, out: Vector3, width: float, top: float) -> void:
 		gen._merge_box(Transform3D(basis, at), size, color)
 		if solid:
 			gen._box_collider(at, size, yaw)
-	var end: float = LAND
+	var end: float = land
 	var count: int = 0
 	while count < 8 and top - count * RISE > gen.ground_y(door + out * (end + RUN * 0.5)) + 0.05:
 		count += 1
 		end += RUN
 	var low: float = gen.ground_y(door + out * end)
-	block.call(LAND * 0.5 - 0.05, 0.0, top + 0.004, Vector3(width + 0.3, maxf(top - minf(low, gen.ground_y(door)) + 0.4, 0.3), LAND + 0.1), CAP, true)
+	block.call(land * 0.5 - 0.05, 0.0, top + 0.004, Vector3(width + 0.3, maxf(top - minf(low, gen.ground_y(door)) + 0.4, 0.3), land + 0.1), CAP, true)
 	for k in range(1, count):
 		var y: float = top - k * RISE
-		block.call(LAND + (k - 0.5) * RUN, 0.0, y, Vector3(width, y - low + 0.4, RUN + 0.02), CAP, true)
+		block.call(land + (k - 0.5) * RUN, 0.0, y, Vector3(width, y - low + 0.4, RUN + 0.02), CAP, true)
 	if count >= 3:
 		for sd: float in [-1.0, 1.0]:
 			var u: float = sd * (width * 0.5 + 0.12)
 			for k in range(1, count):   # murek schodzi razem ze stopniami
 				var y: float = top - (k - 1) * RISE + 0.05
-				block.call(LAND + (k - 0.5) * RUN, u, y, Vector3(0.2, y - low + 0.4, RUN + 0.02), FOUNDATION, false)
-			var a: Vector3 = door + out * (LAND * 0.35) + side * u
+				block.call(land + (k - 0.5) * RUN, u, y, Vector3(0.2, y - low + 0.4, RUN + 0.02), FOUNDATION, false)
+			var a: Vector3 = door + out * (land * 0.35) + side * u
 			var b: Vector3 = door + out * (end - RUN) + side * u
 			var ya: float = top + 0.92
 			var yb: float = top - (count - 1) * RISE + 0.95
@@ -195,7 +200,7 @@ func _steps(door: Vector3, out: Vector3, width: float, top: float) -> void:
 	while road < 6.0 and not gen._road_mask.has(gen._module_at(door + out * (road + WorldGenerator.SHOP_WALK))):
 		road += 0.25
 	if road - end > 0.2:
-		gen._merge_box(Transform3D(basis, door + out * (end + road) * 0.5 + Vector3(0, 0.03, 0)), Vector3(minf(width, 1.5), 0.04, road - end), PATH, false)
+		gen._merge_box(Transform3D(basis, door + out * (end + road) * 0.5 + Vector3(0, 0.022, 0)), Vector3(minf(width, 1.5), 0.04, road - end), PATH, false)   # niżej niż obrzeże chodnika (0,05)
 	for sd: float in [-1.0, 1.0]:   # krzaki po bokach wejścia
 		var p: Vector3 = door + out * 0.7 + side * sd * (width * 0.5 + 0.95)
 		if gen.decor.is_clear(p, 0.5):

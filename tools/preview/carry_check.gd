@@ -26,6 +26,14 @@ func _ready() -> void:
 	var house := (load("res://scenes/houses/%s.tscn" % house_name) as PackedScene).instantiate() as JobHouse
 	house.use_layout(0)
 	add_child(house)
+	var ground := StaticBody3D.new()          # najstarsze domki stoją prosto na ziemi z mapy, bez własnej podłogi
+	var slab := CollisionShape3D.new()
+	slab.shape = BoxShape3D.new()
+	(slab.shape as BoxShape3D).size = Vector3(60, 1, 60)
+	slab.position.y = -0.5
+	ground.name = "Ziemia"
+	ground.add_child(slab)
+	add_child(ground)
 	for i in 3:
 		await get_tree().physics_frame
 	var nav := HouseNav.new()
@@ -235,9 +243,10 @@ func _blockers(s: Vector3i, y: float, turned: Array[Basis]) -> String:
 	for m: Vector3i in [Vector3i(2, 0, 0), Vector3i(-2, 0, 0), Vector3i(0, 2, 0), Vector3i(0, -2, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
 		q.transform = Transform3D(turned[posmod(s.z + m.z, YAWS)], Vector3((s.x + m.x) * CELL, y, (s.y + m.y) * CELL))
 		for hit: Dictionary in space.intersect_shape(q, 6):
-			var c := hit["collider"] as CollisionObject3D
-			var cs := c.shape_owner_get_owner(c.shape_find_owner(hit["shape"])) as Node3D
-			out["%s@%.1v" % [c.name, cs.global_position]] = true
+			var body := hit["collider"] as Node3D          # stare domki mają ściany z CSG
+			var c := body as CollisionObject3D
+			var cs: Node3D = body if c == null else c.shape_owner_get_owner(c.shape_find_owner(hit["shape"])) as Node3D
+			out["%s@%.1v" % [body.name, cs.global_position]] = true
 	return " ".join(out.keys())
 
 

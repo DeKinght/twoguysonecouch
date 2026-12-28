@@ -362,7 +362,7 @@ func _refresh_prompt() -> void:
 		elif _stealable(l):
 			extra = _honest(l) if HeistSession.live != null else "wywieź do Siedziby: łup   |   " + _honest(l)
 		var on_it: Node = _usable()
-		if on_it is GearItem or on_it is GearState or on_it is Storage:
+		if on_it is GearItem or on_it is GearState or on_it is Storage or on_it is KickBall:
 			extra = "[%s] %s" % [Settings.event_text("interact"), String(on_it.interact_text()).to_lower()]
 		if Company.creative and l.has_meta("furniture"):
 			extra = (extra + "   " if extra != "" else "") + "[%s]: usuń" % Settings.event_text("build_remove")

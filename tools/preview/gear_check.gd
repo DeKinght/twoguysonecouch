@@ -29,7 +29,7 @@ func _ready() -> void:
 
 	# Bez argumentu wszystko po kolei; z argumentem (np. -- toys) tylko jedna część, żeby puścić je równolegle.
 	var only: PackedStringArray = OS.get_cmdline_user_args()
-	for part: String in ["pockets", "foil_tape_glue", "drink_and_wear", "floor_things", "big_props", "throwables", "rocket_hook", "wheels", "toys", "couch"]:
+	for part: String in ["pockets", "foil_tape_glue", "drink_and_wear", "floor_things", "big_props", "throwables", "rocket_hook", "wheels", "toys", "couch", "lost_grip"]:
 		if only.is_empty() or part in only:
 			await call("_" + part)
 	print("WYNIK: ", "OK" if bad == 0 else "BŁĘDY: %d" % bad)
@@ -122,8 +122,13 @@ func _foil_tape_glue() -> void:
 		gear.server_tear(tv)
 	await _wait(0.2)
 	_check("zerwana taśma: osobno", tv.gear.partner == null and box.gear.partner == null)
+	tv.gear.tape_to(box)
+	await _wait(0.1)
+	var band: Node = tv.gear._tape
+	box.free()
+	await _wait(0.2)
+	_check("druga rzecz zniszczona: taśma nie wisi w powietrzu", is_instance_valid(band) == false and tv.gear._tape == null and tv.gear.interact_text() != "Zerwij taśmę")
 	tv.queue_free()
-	box.queue_free()
 	_clear()
 
 
@@ -350,7 +355,15 @@ func _wheels() -> void:
 		gear.request("detach", [fridge.get_path()])
 		await _wait(0.4)
 		_check("%s zabrany spod spodu" % kind, fridge.gear.wheels == "" and _count(kind) == 1)
-		fridge.queue_free()
+		# Mebel na kółkach rozbity w drobny mak: sprzęt pod nim zostaje.
+		_clear()
+		gear.tell("wheels", [fridge.get_path(), kind])
+		await _wait(0.3)
+		fridge._server_destroy()
+		await _wait(1.0)
+		_check("%s zostaje po zniszczeniu lodówki (sztuk: %d)" % [kind, _count(kind)], _count(kind) == 1)
+		if is_instance_valid(fridge):
+			fridge.queue_free()
 		await _reset()
 		_clear()
 
@@ -454,6 +467,40 @@ func _toys() -> void:
 		it.queue_free()
 
 
+## Rzecz znika z rąk w połowie zamachu (u gościa zniszczony mebel znika od razu): następna ma normalnie zostać w rękach.
+func _lost_grip() -> void:
+	me.global_position = Vector3(0, Y + 0.02, 0)
+	me.velocity = Vector3.ZERO
+	for how: String in ["znika", "zniszczona"]:
+		var it: Grabbable = _thing(Vector3(0.5, 0.5, 0.5), 6.0, Vector3(0, Y + 0.26, -1.4), 300.0)
+		await _wait(0.4)
+		await _look(it.global_position)
+		Input.action_press("grab")
+		await _wait(0.5)
+		var held: bool = me.grabber.held == it
+		Input.action_press("throw")
+		await _wait(0.4)
+		var arc: bool = me.grabber.arc != null and me.grabber.arc.visible
+		if how == "znika":
+			it.free()
+		else:
+			it._server_destroy(true)
+		await _wait(0.1)
+		Input.action_release("throw")
+		Input.action_release("grab")
+		_check("rzecz %s w połowie zamachu: koniec zamachu i podglądu rzutu" % how, held and arc and me.grabber.charge < 0.0 and not me.grabber.arc.visible)
+		var next: Grabbable = _thing(Vector3(0.5, 0.5, 0.5), 6.0, Vector3(0, Y + 0.26, -1.4), 300.0)
+		await _wait(0.8)
+		await _look(next.global_position)
+		Input.action_press("grab")
+		await _wait(0.8)
+		_check("   następna zostaje w rękach (%.1f m od gracza)" % next.global_position.distance_to(me.global_position), me.grabber.held == next and next.global_position.distance_to(me.global_position) < 2.5)
+		Input.action_release("grab")
+		await _wait(0.2)
+		next.queue_free()
+	_clear()
+
+
 func _couch() -> void:
 	await _give("kanapa")
 	await _press("grab", 0.05)
@@ -472,6 +519,18 @@ func _couch() -> void:
 	await _tap("pocket_1")
 	await _wait(0.3)
 	_check("wyjście z przebrania", me.gear.couch == null and me.visible and not me.collision.disabled)
+	for how: String in ["zniszczona", "znika od razu (tak widzi to gość)"]:
+		await _give("kanapa")
+		await _press("grab", 0.05)
+		await _wait(0.4)
+		var was: bool = me.gear.couch != null and me.collision.disabled
+		if was and how == "zniszczona":
+			me.gear.couch._server_destroy(true)
+		elif was:
+			me.gear.couch.free()
+		await _wait(0.4)
+		_check("kanapa %s: gracz znów widoczny i stoi na ziemi (%.2f m)" % [how, me.global_position.y - Y], was and me.visible and not me.collision.disabled and me.global_position.y > Y - 0.1)
+		_check("   przebranie nie jest dalej na nim", not me.gear.slots.any(func(d: Dictionary) -> bool: return bool(d.get("on", false))))
 	_clear()
 
 

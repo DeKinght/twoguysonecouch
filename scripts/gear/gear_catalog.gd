@@ -37,17 +37,17 @@ const ITEMS: Dictionary = {
 	"poduszka": {"name": "Poduszka pierdziuszka", "price": 30, "model": "poduszka_pierdziuszka", "mass": 0.2, "uses": 1, "hold": 0.6, "use": "podłóż"},
 	"petarda": {"name": "Petarda konfetti", "price": 40, "model": "petarda_konfetti", "mass": 0.3, "uses": 1, "hold": 0.0, "use": "odpal"},
 	"kanapa": {"name": "Przebranie kanapy", "price": 500, "model": "przebranie_kanapy", "mass": 6.0, "uses": 0, "hold": 0.0, "worn": true, "use": "zostań kanapą"},
-	"wytrych": {"name": "Wytrych do aut", "price": 380, "model": "wytrych_auto", "mass": 0.5, "uses": 0, "hold": 0.0, "use": "podejdź do zaparkowanego auta i wciśnij E"},
+	"wytrych": {"name": "Wytrych do aut", "price": 380, "model": "wytrych_auto", "mass": 0.5, "uses": 0, "hold": 0.0, "use": "podejdź do zaparkowanego auta i wciśnij {interact}"},
 	"golf": {"name": "Kij do minigolfa", "price": 200, "model": "minigolf", "mass": 1.0, "uses": 0, "hold": 1.2, "use": "zamach", "alt": "piłeczka / dołek"},
 	# Z darkwebu ("Cicha Noc", DarkwebCatalog.ITEMS - te same id): black = nie leży na regale w Siedzibie, body = po założeniu nie zajmuje kieszeni.
-	"lockpick": {"name": "Zestaw wytrychów", "price": 450, "model": "wytrychy", "mass": 0.3, "uses": 0, "hold": 0.0, "use": "podejdź do zamka i wciśnij E", "black": true},
-	"crowbar": {"name": "Łom", "price": 180, "model": "lom", "mass": 3.0, "uses": 0, "hold": 0.0, "use": "przytrzymaj E przy drzwiach", "black": true},
-	"bolt_cutter": {"name": "Nożyce do kłódek", "price": 320, "model": "nozyce", "mass": 3.0, "uses": 0, "hold": 0.0, "use": "kłódka albo kabel telefonu: przytrzymaj E", "black": true},
-	"safe_drill": {"name": "Wiertarka do sejfów", "price": 5200, "model": "wiertarka", "mass": 6.0, "uses": 0, "hold": 0.0, "use": "wciśnij E przy sejfie", "black": true},
-	"alarm_jammer": {"name": "Zagłuszacz alarmu", "price": 2400, "model": "zagluszacz", "mass": 0.8, "uses": 0, "hold": 0.0, "use": "wciśnij E przy panelu alarmu", "black": true},
+	"lockpick": {"name": "Zestaw wytrychów", "price": 450, "model": "wytrychy", "mass": 0.3, "uses": 0, "hold": 0.0, "use": "podejdź do zamka i wciśnij {interact}", "black": true},
+	"crowbar": {"name": "Łom", "price": 180, "model": "lom", "mass": 3.0, "uses": 0, "hold": 0.0, "use": "przytrzymaj {interact} przy drzwiach", "black": true},
+	"bolt_cutter": {"name": "Nożyce do kłódek", "price": 320, "model": "nozyce", "mass": 3.0, "uses": 0, "hold": 0.0, "use": "kłódka albo kabel telefonu: przytrzymaj {interact}", "black": true},
+	"safe_drill": {"name": "Wiertarka do sejfów", "price": 5200, "model": "wiertarka", "mass": 6.0, "uses": 0, "hold": 0.0, "use": "wciśnij {interact} przy sejfie", "black": true},
+	"alarm_jammer": {"name": "Zagłuszacz alarmu", "price": 2400, "model": "zagluszacz", "mass": 0.8, "uses": 0, "hold": 0.0, "use": "wciśnij {interact} przy panelu alarmu", "black": true},
 	"balaclava": {"name": "Kominiarka", "price": 90, "model": "kominiarka", "mass": 0.2, "uses": 0, "hold": 0.5, "use": "załóż", "black": true, "body": true},
 	"gloves": {"name": "Rękawiczki", "price": 60, "model": "rekawiczki", "mass": 0.2, "uses": 0, "hold": 0.5, "use": "załóż", "black": true, "body": true},
-	"headlamp": {"name": "Latarka czołowa", "price": 120, "model": "czolowka", "mass": 0.3, "uses": 0, "hold": 0.5, "use": "załóż (włącznik: L)", "black": true, "body": true},
+	"headlamp": {"name": "Latarka czołowa", "price": 120, "model": "czolowka", "mass": 0.3, "uses": 0, "hold": 0.5, "use": "załóż (włącznik: {torch})", "black": true, "body": true},
 	"loot_bag": {"name": "Torba na łupy", "price": 150, "model": "torba_lupy", "mass": 0.8, "uses": 0, "hold": 0.5, "use": "załóż", "black": true, "body": true},
 }
 
@@ -66,6 +66,14 @@ static var _icons: Dictionary = {}
 
 static func info(id: String) -> Dictionary:
 	return ITEMS.get(id, {})
+
+
+## Jak tego użyć ("use"), z klawiszami z ustawień zamiast {akcji}.
+static func use_text(id: String) -> String:
+	var text: String = info(id).get("use", "")
+	for action: String in ["interact", "torch"]:
+		text = text.replace("{%s}" % action, Settings.event_text(action))
+	return text
 
 
 static func label(id: String) -> String:

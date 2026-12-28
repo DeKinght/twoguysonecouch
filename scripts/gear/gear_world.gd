@@ -179,6 +179,15 @@ func server_remove(it: Grabbable) -> void:
 		it._server_destroy(false)
 
 
+## Host: rzecz na wózku albo desce właśnie znika (rozbita, zgnieciona, skradziona). Sprzęt pod nią kosztował, więc zostaje na ziemi.
+func server_save_wheels(it: Grabbable) -> void:
+	if it.gear == null or it.gear.wheels == "":
+		return
+	var kind: String = it.gear.wheels
+	it.gear.wheels = ""
+	server_spawn.call_deferred({"id": kind, "uses": 0}, Transform3D(Basis(Vector3.UP, it.global_rotation.y), it.global_position))
+
+
 func server_prop(kind: String, data: Dictionary, xf: Transform3D) -> GearProp:
 	var same: Array[GearProp] = []
 	for n: Node in get_children():
@@ -210,7 +219,13 @@ func server_unprop(p: GearProp, back: bool, who: Player = null) -> void:
 		var d: Dictionary = p.data.duplicate()
 		d.erase("text")
 		if who == null or not (p.kind == "materac" and who.gear.server_put(d)):
-			server_spawn(d, Transform3D(Basis(Vector3.UP, p.global_rotation.y), p.global_position + Vector3.UP * 0.7))
+			var xf := Transform3D(Basis(Vector3.UP, p.global_rotation.y), p.global_position + Vector3.UP * 0.7)
+			tell("unprop", [String(p.name)])
+			var size: Vector3 = GearCatalog.bounds(GearCatalog.info(d["id"])["model"]).size
+			if who != null and _in_wall(xf.origin, size, xf.basis):      # winda stała masztem przy murze i po złożeniu tkwiłaby w nim
+				xf = _spot_by(who, size)
+			server_spawn(d, xf)
+			return
 	tell("unprop", [String(p.name)])
 
 
@@ -247,6 +262,9 @@ func kit(keep: Callable) -> Array:
 	for s: Node in get_tree().get_nodes_in_group("gear_state"):
 		if (s as GearState).wheels != "":
 			out.append({"id": (s as GearState).wheels, "uses": 0})
+	for m: Node in get_tree().get_nodes_in_group("gear_mounts"):
+		if not (m.call("mounted_gear") as Dictionary).is_empty():
+			out.append(m.call("mounted_gear"))
 	for peer: int in Net.players:
 		var p := Net.players[peer] as Player
 		if p == null or not is_instance_valid(p) or p.gear == null:
@@ -278,11 +296,17 @@ func server_restore(list: Array) -> void:
 	_restored = true
 
 
-## Gracz wyszedł z gry: jego kieszenie zostają na ziemi.
+## Gracz wyszedł z gry: jego kieszenie i to, co miał na sobie, zostają na ziemi, a przebranie kanapy znika razem z nim.
 func server_leave(who: Player) -> void:
-	for d: Dictionary in who.gear.slots:
+	var left: Array = who.gear.slots.duplicate()
+	left.append_array(who.gear.body.map(func(id: String) -> Dictionary: return {"id": id, "uses": 0}))
+	for d: Dictionary in left:
 		if not _bare(d).is_empty():
 			server_spawn(_bare(d), Transform3D(Basis(), who.global_position + Vector3(randf_range(-0.3, 0.3), 0.8, randf_range(-0.3, 0.3))))
+	if is_instance_valid(who.gear.couch):
+		server_remove(who.gear.couch)
+	server_unbelt(who.get_multiplayer_authority())
+	_unhook(who.get_multiplayer_authority())
 
 
 ## Czy w tym miejscu nic nie stoi (w Siedzibie mogły się przestawić meble od ostatniego zapisu).
@@ -296,22 +320,28 @@ func _is_free(at: Vector3) -> bool:
 	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
-## Czy rzecz tej wielkości wchodziłaby tu w ścianę, sufit albo mebel (fizyka wypchnęłaby ją poza pokój).
-func _in_wall(at: Vector3, size: Vector3) -> bool:
+## Czy rzecz tej wielkości wchodziłaby tu w ścianę, sufit, mebel albo w stojącego gracza (fizyka wypchnęłaby ją poza pokój).
+func _in_wall(at: Vector3, size: Vector3, turn := Basis.IDENTITY, mask: int = 1 | Player.PLAYERS_LAYER) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = size
 	q.shape = shape
-	q.transform.origin = at
-	q.collision_mask = 1
-	return get_world_3d().direct_space_state.intersect_shape(q, 8).any(func(h: Dictionary) -> bool: return h["collider"] is StaticBody3D)
+	q.transform = Transform3D(turn, at)
+	q.collision_mask = mask
+	return get_world_3d().direct_space_state.intersect_shape(q, 8).any(func(h: Dictionary) -> bool:
+		return h["collider"] is StaticBody3D or h["collider"] is Player or mask & 4 != 0)
+
+
+## Stosy obok siebie [od `home`]: jeden wysoki rozsypywał się po całym magazynie.
+const HOME_PILES: Array[Vector3] = [Vector3.ZERO, Vector3(1.3, 0, 0), Vector3(0, 0, -1.5), Vector3(1.3, 0, -1.5), Vector3(2.6, 0, -1.5), Vector3(1.3, 0, -3.0), Vector3(2.6, 0, 0),
+		Vector3(2.6, 0, -3.0), Vector3(1.3, 0, -4.5)]
 
 
 func _home_spot(id: String) -> Transform3D:
 	var box: AABB = GearCatalog.bounds(GearCatalog.info(id)["model"])
 	var at: Vector3 = home
-	for k in 24:  # cztery rogi kwadratu, potem warstwa wyżej, aż coś nie zachodzi na to, co już tam leży
-		at = home + Vector3(0.28 * float(k % 2 * 2 - 1), 0.62 * float(k / 4), 0.3 * float(k / 2 % 2 * 2 - 1))
+	for k in HOME_PILES.size() * 12:  # cztery rogi kwadratu, potem warstwa wyżej, a gdy stos urósł - obok, aż coś nie zachodzi na to, co już tam leży
+		at = home + HOME_PILES[k / 12] + Vector3(0.28 * float(k % 2 * 2 - 1), 0.62 * float(k / 4 % 3), 0.3 * float(k / 2 % 2 * 2 - 1))
 		var mine := AABB(at - Vector3(box.size.x, 0.0, box.size.z) * 0.5, box.size)
 		if not _in_wall(at + Vector3.UP * (box.size.y * 0.5 + 0.05), box.size) and not get_children().any(func(n: Node) -> bool:
 				if not n is GearItem or (n as GearItem)._destroyed:
@@ -341,6 +371,9 @@ func server_cleanup(keep: Callable) -> void:
 	for s: Node in get_tree().get_nodes_in_group("gear_state"):
 		if (s as GearState).wheels != "" and not keep.call((s as GearState).item.global_position):
 			lost.append({"id": (s as GearState).wheels, "uses": 0})
+	for m: Node in get_tree().get_nodes_in_group("gear_mounts"):
+		if not (m.call("mounted_gear") as Dictionary).is_empty():
+			lost.append(m.call("mounted_gear"))
 	_fetch(lost)
 	tell("job_over")
 
@@ -404,12 +437,33 @@ func _on_bought(at: Vector3) -> void:
 func server_give(who: Player, id: String) -> void:
 	var data: Dictionary = {"id": id, "uses": int(GearCatalog.info(id).get("uses", 0))}
 	if GearCatalog.is_big(id):
-		var fwd: Vector3 = -who.global_basis.z
-		var box: AABB = GearCatalog.bounds(GearCatalog.info(id)["model"])
-		server_spawn(data, Transform3D(Basis(Vector3.UP, who.rotation.y), who.global_position + fwd * (0.75 + box.size.z * 0.5) + Vector3.UP * (box.size.y * 0.5 + 0.35)))
+		server_spawn(data, _spot_by(who, GearCatalog.bounds(GearCatalog.info(id)["model"]).size))
 		return
 	if not who.gear.server_put(data):
 		_alert(who, "Obie kieszenie pełne")
+
+
+## Wolne miejsce tuż obok gracza na rzecz tej wielkości: najpierw przed nim, potem coraz bardziej z boku i za plecami, a gdy nigdzie
+## nie wchodzi - na sztorc. Przy regale stoi się nosem do ściany i kupiona trampolina lądowała po drugiej stronie muru.
+func _spot_by(who: Player, size: Vector3) -> Transform3D:
+	for mask: int in [1 | 4 | Player.PLAYERS_LAYER, 1 | Player.PLAYERS_LAYER]:      # gdy ciasno, może stanąć na czymś, co już tu leży
+		for tilt: float in [0.0, PI / 2]:
+			var tall: float = size.y if tilt == 0.0 else size.z
+			var deep: float = size.z if tilt == 0.0 else size.y
+			for far: float in [0.45, 0.75, 1.1, 1.5, 2.0, 2.5, 3.0]:
+				for turn: float in [0.0, 0.8, -0.8, PI / 2, -PI / 2, 2.4, -2.4, PI]:
+					for side: float in [0.0, PI / 2]:
+						var dir: Vector3 = -who.global_basis.z.rotated(Vector3.UP, turn)
+						var b: Basis = Basis(Vector3.UP, who.rotation.y + turn + side) * Basis(Vector3.RIGHT, tilt)
+						var at: Vector3 = who.global_position + dir * (far + (deep if side == 0.0 else size.x) * 0.5) + Vector3.UP * (tall * 0.5 + 0.35)
+						if not _in_wall(at, size, b, mask) and (_in_sight(who, 1.2, at) or _in_sight(who, 2.35, Vector3(at.x, who.global_position.y + 2.35, at.z))):
+							return Transform3D(b, at)
+	return Transform3D(Basis(Vector3.UP, who.rotation.y), who.global_position + Vector3.UP * (2.0 + size.y * 0.5))
+
+
+## Między graczem a tym miejscem nie ma ściany (z wysokości 2,35 m patrzy się nad regałami).
+func _in_sight(who: Player, high: float, at: Vector3) -> bool:
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(who.global_position + Vector3.UP * high, at, 1)).is_empty()
 
 
 func _do_take(who: Player, path: NodePath, slot: int) -> void:
@@ -431,8 +485,10 @@ func _do_hand(who: Player, slot: int) -> void:
 
 func _do_toss(who: Player, from: Vector3, vel: Vector3) -> void:
 	var d: Dictionary = who.gear.server_take_active()
-	if d.is_empty() or not _near(who, from):
+	if d.is_empty():
 		return
+	if not _near(who, from):       # opóźnienie sieci: rzecz leci od gracza tam, gdzie widzi go host, zamiast przepaść
+		from = who.global_position + Vector3.UP * 1.2
 	server_spawn(d, Transform3D(Basis(Vector3.UP, who.rotation.y), from), vel.limit_length(9.0), Vector3(randf_range(-2, 2), 0, randf_range(-2, 2)))
 
 
@@ -555,11 +611,8 @@ func _do_detach(who: Player, path: NodePath) -> void:
 		server_tear(it)
 	elif it.gear.wheels != "":
 		var kind: String = it.gear.wheels
-		var side: Vector3 = (who.global_position - it.global_position) * Vector3(1, 0, 1)
-		side = side.normalized() if side.length() > 0.1 else Vector3.BACK
-		var at: Vector3 = who.global_position + side * 0.4 + who.global_basis.x * 0.6 + Vector3.UP * 0.7
 		tell("wheels", [it.get_path(), ""])
-		server_spawn({"id": kind, "uses": 0}, Transform3D(Basis(Vector3.UP, who.rotation.y), at))
+		server_spawn({"id": kind, "uses": 0}, _spot_by(who, GearCatalog.bounds(GearCatalog.info(kind)["model"]).size))
 
 
 func _use_napoj(who: Player, _a: Dictionary) -> bool:
@@ -897,13 +950,13 @@ func server_unbelt(peer: int) -> void:
 
 
 func _on_belt(peer: int, buddy: int) -> void:
-	var p: Player = Net.get_player(peer)
-	if p == null:
-		return
 	for id: int in Net.players:
 		var o := Net.players[id] as Player
-		if o != p and o.gear != null and o.gear.buddy == peer:
+		if id != peer and o != null and o.gear != null and o.gear.buddy == peer:
 			o.gear.buddy = 0
+	var p: Player = Net.get_player(peer)
+	if p == null:             # właśnie wyszedł z gry
+		return
 	p.gear.buddy = buddy
 	var b: Player = Net.get_player(buddy)
 	if b != null:
@@ -934,7 +987,8 @@ func _do_hop(who: Player, dir: Vector3) -> void:
 
 ## Host (GearHands): koniec przebrania.
 func server_uncouch(who: Player) -> void:
-	server_remove(who.gear.couch)
+	if is_instance_valid(who.gear.couch):
+		server_remove(who.gear.couch)
 	tell("uncouch", [who.get_multiplayer_authority()])
 
 
@@ -952,7 +1006,7 @@ func _use_hak(who: Player, a: Dictionary) -> bool:
 		return false
 	var from: Vector3 = a["from"]
 	var to: Vector3 = from + (a["dir"] as Vector3).normalized() * GearCatalog.HOOK_REACH
-	var q := PhysicsRayQueryParameters3D.create(from, to, 1 | 4 | Player.PLAYERS_LAYER | Ragdoll.RAGDOLL_LAYER)
+	var q := PhysicsRayQueryParameters3D.create(from, to, 1 | 4 | Door.OPEN_LAYER | Player.PLAYERS_LAYER | Ragdoll.RAGDOLL_LAYER)
 	q.exclude = [who.get_rid()]
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
 	var it: Grabbable = hit.get("collider") as Grabbable
@@ -1141,7 +1195,7 @@ func _fly_balls(delta: float) -> void:
 		var vel: Vector3 = b["vel"]
 		vel.y -= 6.5 * delta
 		var from: Vector3 = node.global_position
-		var q := PhysicsRayQueryParameters3D.create(from, from + vel * delta, 1 | 4 | Player.PLAYERS_LAYER | Pedestrian.LAYER | Pedestrian.CLIENT_LAYER)
+		var q := PhysicsRayQueryParameters3D.create(from, from + vel * delta, 1 | 4 | Door.OPEN_LAYER | Player.PLAYERS_LAYER | Pedestrian.LAYER | Pedestrian.CLIENT_LAYER)
 		var shooter: Player = Net.get_player(b["by"])
 		if shooter != null:
 			q.exclude = [shooter.get_rid()]
@@ -1324,7 +1378,7 @@ func _nod() -> void:
 					_nodding.append(ped.model)
 		for peer: int in Net.players:
 			var p := Net.players[peer] as Player
-			if not p.is_down() and p.vehicle == null and p.get_model() != null and p.global_position.distance_to(s[0]) < 7.0:
+			if not p.is_down() and p.vehicle == null and p.minigame == null and p.get_model() != null and p.global_position.distance_to(s[0]) < 7.0:
 				p.get_model().rotation.z = beat
 				_nodding.append(p.get_model())
 		if multiplayer.is_server() and not _tape_liked:
