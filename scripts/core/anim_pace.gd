@@ -13,8 +13,11 @@ const BESIDE: float = 3.0            ## tuż obok gracza zawsze płynnie: kamera
 const LOOK: float = 0.1              ## co tyle sprawdza, gdzie jest kamera [s]
 const HIDDEN: float = INF
 
+static var full: bool = false        ## testy bez kamery przy postaci: wszystko co klatkę
+
 var body: Node3D
 var anim: AnimationPlayer
+var props: bool = false              ## niesie laskę, teczkę albo telefon: układa je animacja, więc rzadsza zostawiałaby je o krok w tyle
 var step: float = 0.0                ## 0 = każda klatka, HIDDEN = wcale
 var dt: float = 0.0                  ## ile czasu przesuwa ostatni krok (dla rąk i rekwizytów liczonych po animacji) [s]
 var _gap: float = 0.0
@@ -43,6 +46,8 @@ func _process(delta: float) -> void:
 	if _look <= 0.0:
 		_look = LOOK
 		step = pace_of(body)
+		if props and seen():
+			step = 0.0
 	if step == HIDDEN or not anim.active:
 		return
 	_gap += delta
@@ -53,6 +58,8 @@ func _process(delta: float) -> void:
 
 
 static func pace_of(who: Node3D) -> float:
+	if full:
+		return 0.0
 	if not who.is_visible_in_tree():
 		return HIDDEN
 	var cam: Camera3D = who.get_viewport().get_camera_3d()

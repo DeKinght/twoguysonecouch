@@ -213,6 +213,7 @@ func _alone() -> void:
 
 ## Rzeczy w rękach: laska stoi na ziemi pod dłonią, kto dzwoni, ten ma telefon przy uchu, a potem go chowa.
 func _hands() -> void:
+	AnimPace.full = true
 	var ped: Pedestrian = _ped(2, "spokojny")
 	ped.pause_t = 0.0
 	ped._set_state(Pedestrian.WALK)

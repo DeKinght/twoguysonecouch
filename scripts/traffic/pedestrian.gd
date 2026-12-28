@@ -371,6 +371,7 @@ func _ready() -> void:
 			_case.pose(_anim_dt())
 		if _phone == null and _clip == SelfiePhone.CALL:
 			_phone = SelfiePhone.attach(self)      # dzwoni, więc ma z czego
+			face.pace.props = true
 		if _phone != null:
 			_phone.pose(_anim_dt()))
 	sit = PedSit.new(self)
@@ -385,6 +386,7 @@ func _ready() -> void:
 	if _v.get("phone", false):
 		_phone = SelfiePhone.attach(self)
 	face = PedFace.attach(self)
+	face.pace.props = _cane != null or _case != null or _phone != null
 	LampGate.mark(self)
 	ragdoll = Ragdoll.new()
 	ragdoll.name = "Ragdoll"
