@@ -406,6 +406,8 @@ func muzzle() -> Vector3:
 func _process(delta: float) -> void:
 	_kick = move_toward(_kick, 0.0, delta * 4.0)
 	if _view != null:
+		if _view_id == "megafon":
+			_kick = maxf(_kick, Voice.level_of(_peer()) * 0.4)      # drży od głosu
 		_place_view()
 	if not _worn.is_empty():
 		_place_worn()
@@ -730,6 +732,8 @@ func blocker() -> String:
 			return "" if ground or it != null or _aimed.get("van") != null else "patrz na podłogę, mebel albo busa"
 		"aparat":
 			return "" if it != null else "patrz na rzecz ze zlecenia"
+		"megafon":
+			return Voice.megaphone_hint()          # działa sam, gdy się mówi, więc nie ma czego klikać
 	return ""
 
 

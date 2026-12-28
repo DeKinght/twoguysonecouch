@@ -452,7 +452,7 @@ func _toys() -> void:
 	_check("petarda odpalona", me.gear.slots[0].is_empty())
 	await _give("megafon")
 	await _press("grab", 0.05)
-	_check("megafon: %d użyć" % int(me.gear.slots[0].get("uses", 0)), int(me.gear.slots[0].get("uses", 0)) == 7)
+	_check("megafon: zostaje po kliknięciu i mówi się przez niego", me.gear.active_id() == "megafon" and Voice.megaphone(me))
 	var clock: Grabbable = _thing(Vector3(0.5, 0.5, 0.5), 6.0, Vector3(0, Y + 0.26, -1.5), 1000.0)
 	clock.required = true
 	await _give("aparat")

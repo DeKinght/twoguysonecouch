@@ -22,6 +22,7 @@ const NEAR: float = 26.0              ## dalej od domu nikt nic nie słyszy
 const TALK: float = 0.025             ## hałas zwykłej rozmowy (co pół sekundy mówienia): tyle, co skrzypnięcie
 const TALK_GROWS: float = 11.0        ## [dB] o tyle głośniej = 10 razy większy hałas
 const TALK_MAX: float = 0.35          ## krzyk na całe gardło: jak upuszczone krzesło
+const MEGAPHONE: float = 0.7           ## każde pół sekundy mówienia przez megafon
 const WHISPER: float = -6.0           ## [dB] ciszej od zwykłej rozmowy = szept, tego nikt nie słyszy
 const YELL: float = 7.0               ## [dB] od tego na pasku jest "wasze krzyki"
 const VOICE_GAP: float = 0.35         ## częściej od jednego gracza nie przyjmujemy [s]
@@ -260,7 +261,9 @@ static func voice(peer: int, db: float) -> void:
 	if pl == null or not is_finite(db) or live.time - float(live._voices.get(peer, -VOICE_GAP)) < VOICE_GAP:
 		return
 	live._voices[peer] = live.time
-	if not VoiceSpeaker.behind_glass(pl):
+	if Voice.megaphone(pl):          # przez megafon nawet szept niesie się po całym domu
+		live._hear(VoiceSpeaker.mouth(pl), MEGAPHONE, "megafon")
+	elif not VoiceSpeaker.behind_glass(pl):
 		live._hear(VoiceSpeaker.mouth(pl), voice_noise(db), "wasze krzyki" if db >= YELL else "wasza rozmowa")
 
 

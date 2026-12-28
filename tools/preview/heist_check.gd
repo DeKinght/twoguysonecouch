@@ -350,6 +350,14 @@ func _voice(o: HomeOwner) -> void:
 	_check("krzyk 4 m od łóżka: %.2f, wstał: %s" % [yell, o.state == HomeOwner.LOOK], o.state == HomeOwner.LOOK)
 	_check("na pasku: %s" % heist.last_noise, heist.last_noise == "wasze krzyki")
 	o.alert = 0.0
+	await _until(func() -> bool: return o.sleeping(), 90.0)
+	me.gear.slots[0] = {"id": "megafon", "uses": 0}
+	me.gear.active = 0
+	var horn: float = await _speak(o, -12.0, 4.0, 3.0)
+	me.gear.slots[0] = {}
+	me.gear.active = -1
+	_check("szept przez megafon budzi: %.2f, na pasku: %s" % [horn, heist.last_noise], o.state == HomeOwner.LOOK and heist.last_noise == "megafon")
+	o.alert = 0.0
 	_check("po krzykach wrócił do łóżka", await _until(func() -> bool: return o.sleeping(), 90.0))
 
 

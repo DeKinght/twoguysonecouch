@@ -69,6 +69,12 @@ func _talk(me: Player) -> void:
 		await _sec(1.0)
 		_rpc_step.rpc("%d" % m, multiplayer.get_unique_id())
 		await _sec(3.0)
+	GearWorld.of(get_tree()).request("hand", [0])       # megafon od hosta
+	await _sec(1.0)
+	_rpc_step.rpc("megafon", multiplayer.get_unique_id())
+	await _sec(3.0)
+	GearWorld.of(get_tree()).request("hand", [0])
+	await _sec(0.5)
 	me.global_position = AT + Vector3(8, 0, 0)
 	_rpc_step.rpc("sciana", multiplayer.get_unique_id())
 	await _sec(4.0)
@@ -97,7 +103,15 @@ func _listen(me: Player) -> void:
 		else:
 			_ok(absf(s.gain - VoiceSpeaker.fade(far)) < 0.03 and got > 25 and s._out == s._space and s.wall == 0.0, "%.1f m: głośność %.2f, paczek %d w 1,5 s" % [far, s.gain, got])
 			_ok(s._space.global_position.distance_to(VoiceSpeaker.mouth(Net.get_player(talker))) < 0.3, "%.1f m: gra z ust mówiącego" % far)
+	if role == "host":
+		Net.get_player(talker).gear.server_put({"id": "megafon", "uses": 0})
+	await _wait_for("megafon")
+	heard = 0
+	await _sec(1.5)
+	var horn: VoiceSpeaker = Voice._speakers[talker]
+	_ok(horn.mega and heard > 25 and absf(horn.gain - VoiceSpeaker.fade(45.0, true)) < 0.05, "przez megafon słychać z 45 m: głośność %.2f, paczek %d" % [horn.gain, heard])
 	await _wait_for("sciana")
+	_ok(not horn.mega, "schowany megafon: znów zwykły głos")
 	_wall = StaticBody3D.new()
 	var box := CollisionShape3D.new()
 	box.shape = BoxShape3D.new()

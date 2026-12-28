@@ -3,7 +3,7 @@ extends Node
 ##
 ## Droga głosu: VoiceMic (mikrofon, wykrywanie mowy) -> VoiceCodec (paczki po 40 ms) -> RPC -> VoiceSpeaker (dźwięk 3D u kumpla).
 ## Paczkę dostaje tylko ten, kto może ją usłyszeć, więc rozproszona ekipa nie zapycha łącza hosta. Mikrofon włącza się dopiero,
-## gdy jest z kim rozmawiać (albo gdy sprawdza się go w ustawieniach).
+## gdy jest z kim rozmawiać (albo gdy sprawdza się go w ustawieniach, albo ma się megafon: ten rozgania ludzi także graczowi bez ekipy).
 
 signal changed                       ## wyciszenie, stan mikrofonu
 
@@ -13,7 +13,7 @@ const MARGIN: float = 4.0            ## wysyłamy trochę dalej, niż słychać:
 const BIGGEST: int = VoiceMic.CHUNK * VoiceMic.PER_PACKET * 2
 const NOD: float = 0.30              ## tak mocno głowa podskakuje przy mówieniu [rad]
 const CHANNEL: int = 4               ## własny kanał: głos nie czeka na nic innego
-const EFFORT_GAP: float = 0.5        ## tak często host dowiaduje się, jak głośno ktoś mówi na włamaniu [s]
+const EFFORT_GAP: float = 0.5        ## tak często host dowiaduje się, jak głośno ktoś mówi na włamaniu albo że mówi przez megafon [s]
 
 var muted: bool = false:
 	set(v):
@@ -87,7 +87,7 @@ func _process(delta: float) -> void:
 
 
 func _update_mic(company: bool) -> void:
-	var wanted: bool = Settings.voice_mode != OFF and (company or preview or echo)
+	var wanted: bool = Settings.voice_mode != OFF and (company or preview or echo or _has_megaphone())
 	if not wanted:
 		broken = false
 		if mic.is_open():
@@ -133,7 +133,7 @@ func _reaches(peer: int) -> bool:
 	if gathered(peer):
 		return true
 	var from: Vector3 = VoiceSpeaker.mouth(Net.get_player(multiplayer.get_unique_id()))
-	return from.distance_to(VoiceSpeaker.mouth(Net.get_player(peer))) < VoiceSpeaker.RANGE + MARGIN
+	return from.distance_to(VoiceSpeaker.mouth(Net.get_player(peer))) < VoiceSpeaker.reach(megaphone(_me())) + MARGIN
 
 
 func _send(packet: PackedByteArray, mates: PackedInt32Array) -> void:
@@ -152,7 +152,7 @@ func _rpc_talk(packet: PackedByteArray) -> void:
 		_speaker(from).hear(packet)
 
 
-## Włamanie: domownik słyszy, co mówimy. Hałas liczy host, a paczki głosu dochodzą do niego tylko z bliska, więc dostaje samą głośność.
+## Włamanie i megafon: świat słyszy, co mówimy. Hałas liczy host, a paczki głosu dochodzą do niego tylko z bliska, więc dostaje samą głośność.
 func _tell_effort(delta: float) -> void:
 	_effort_t -= delta
 	if _effort_t > 0.0:
@@ -162,10 +162,10 @@ func _tell_effort(delta: float) -> void:
 		return
 	_effort_t = EFFORT_GAP
 	effort = now
-	if HeistSession.live == null or HeistSession.voice_noise(now) <= 0.0:
+	if not megaphone(_me()) and (HeistSession.live == null or HeistSession.voice_noise(now) <= 0.0):
 		return
 	if multiplayer.is_server():
-		HeistSession.voice(1, now)
+		_world_hears(1, now)
 	else:
 		_rpc_effort.rpc_id(1, now)
 
@@ -173,7 +173,16 @@ func _tell_effort(delta: float) -> void:
 @rpc("any_peer", "call_remote", "unreliable", CHANNEL)
 func _rpc_effort(db: float) -> void:
 	if multiplayer.is_server():
-		HeistSession.voice(multiplayer.get_remote_sender_id(), db)
+		_world_hears(multiplayer.get_remote_sender_id(), db)
+
+
+## Host.
+func _world_hears(peer: int, db: float) -> void:
+	HeistSession.voice(peer, db)
+	var who: Player = Net.get_player(peer)
+	var gear := GearWorld.of(get_tree())
+	if gear != null and megaphone(who):
+		gear.server_megaphone(who)
 
 
 func _speaker(peer: int) -> VoiceSpeaker:
@@ -187,9 +196,34 @@ func _speaker(peer: int) -> VoiceSpeaker:
 
 # --- Dla interfejsu i postaci ---------------------------------------------------------
 
-## Mikrofon działa i ktoś może nas usłyszeć.
+## Mikrofon działa i ktoś może nas usłyszeć (przez megafon także przechodnie).
 func is_live() -> bool:
-	return mic.is_open() and not mates_online().is_empty()
+	return mic.is_open() and (not mates_online().is_empty() or _has_megaphone())
+
+
+func _me() -> Player:
+	return Net.get_player(multiplayer.get_unique_id())
+
+
+func _has_megaphone() -> bool:
+	var me: Player = _me()
+	return me != null and me.gear != null and me.gear.has("megafon")
+
+
+## Trzyma megafon w ręku, więc mówi przez niego (leżąc i w aucie nie).
+static func megaphone(p: Player) -> bool:
+	return p != null and p.gear != null and p.gear.active_id() == "megafon" and not p.is_down() and VoiceSpeaker.car_of(p) == null
+
+
+## Podpowiedź przy megafonie w ręku.
+func megaphone_hint() -> String:
+	if Settings.voice_mode == OFF:
+		return "włącz rozmowy w ustawieniach"
+	if broken:
+		return "nie widzę mikrofonu"
+	if Settings.voice_mode == KEY:
+		return "trzymaj [%s] i mów" % Settings.event_text("voice")
+	return "mikrofon wyciszony, włącz go: [%s]" % Settings.event_text("voice") if muted else "po prostu mów"
 
 
 ## Jak głośno ktoś teraz mówi, 0..1 (własny głos: tylko ten, który idzie do ekipy).

@@ -20,7 +20,7 @@ const ITEMS: Dictionary = {
 	"klej": {"name": "Klej „Kropelka XXL”", "price": 280, "model": "klej_kropelka", "mass": 0.4, "uses": 5, "hold": 1.6, "use": "sklej uszkodzenia"},
 	"materac": {"name": "Dmuchany materac", "price": 350, "model": "materac_zlozony", "mass": 6.0, "uses": 6, "hold": 1.5, "use": "nadmuchaj tutaj"},
 	"rakieta": {"name": "Rakieta przyczepiana", "price": 450, "model": "rakieta", "mass": 3.0, "uses": 3, "hold": 0.8, "use": "przyczep i odpal"},
-	"megafon": {"name": "Megafon", "price": 240, "model": "megafon", "mass": 1.2, "uses": 8, "hold": 0.0, "use": "krzyknij"},
+	"megafon": {"name": "Megafon", "price": 240, "model": "megafon", "mass": 1.2, "uses": 0, "hold": 0.0, "use": "mów do mikrofonu"},
 	"aparat": {"name": "Aparat „Przed i po”", "price": 200, "model": "aparat_przed_po", "mass": 0.8, "uses": 10, "hold": 0.0, "use": "zrób zdjęcie rzeczy"},
 	"rekawice": {"name": "Rękawice z gumą", "price": 400, "model": "rekawice", "mass": 0.3, "uses": 0, "hold": 0.0, "worn": true, "use": "załóż"},
 	"pasy": {"name": "Pasy transportowe", "price": 600, "model": "pasy_transportowe", "mass": 2.0, "uses": 0, "hold": 0.0, "worn": true, "use": "zapnij (na kumpla patrząc: spnij was)"},

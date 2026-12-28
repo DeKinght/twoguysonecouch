@@ -61,8 +61,15 @@ func _ready() -> void:
 	_check("pączki: humor 50 -> %.0f" % client.mood, client.mood > 62.0 and me.gear.slots[0].is_empty())
 	await _beside(ped)
 	client.mood = 50.0
-	await _use("megafon", {})
-	_check("megafon w domu: humor 50 -> %.0f, klient się spieszy" % client.mood, client.mood < 48.0 and client._hurry_t > 5.0)
+	me.gear.server_clear(0)
+	me.gear.server_put({"id": "megafon", "uses": 0})
+	Voice._world_hears(1, 0.0)
+	_check("megafon w kieszeni nic nie robi", client.mood == 50.0)
+	me.gear.server_hand(0)
+	Voice._world_hears(1, 0.0)
+	Voice._world_hears(1, 0.0)
+	_check("mówienie przez megafon w domu: humor 50 -> %.0f, klient się spieszy" % client.mood, client.mood == 47.0 and client._hurry_t > 5.0)
+	me.gear.server_clear(0)
 	# Kaseta.
 	client.mood = 50.0
 	me.gear.server_clear(0)
@@ -120,6 +127,18 @@ func _ready() -> void:
 		if not p.persistent and p.is_standing():
 			walker = p
 			break
+	if walker != null:
+		me.global_position = walker.global_position + Vector3(3, 0.1, 0)
+		await _wait(0.1)
+		var gap: float = walker.global_position.distance_to(me.global_position)
+		me.gear.server_put({"id": "megafon", "uses": 0})
+		me.gear.server_hand(0)
+		for k in 5:
+			Voice._world_hears(1, -10.0)
+			await _wait(0.5)
+		var now: float = walker.global_position.distance_to(me.global_position)
+		_check("przechodzień ucieka przed megafonem: %.1f -> %.1f m" % [gap, now], walker._flee and now > gap + 1.0)
+		me.gear.server_clear(0)
 	if walker == null:
 		print("   (nikogo na chodniku - pomijam banknoty)")
 	else:

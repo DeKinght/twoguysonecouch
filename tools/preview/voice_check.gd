@@ -15,6 +15,7 @@ func _run() -> void:
 	_effort()
 	_fade()
 	await _stream()
+	await _horn()
 	print("KONIEC, błędów: %d" % bad)
 	get_tree().quit(mini(bad, 1))
 
@@ -193,6 +194,7 @@ func _fade() -> void:
 		falls = falls and v <= before
 		before = v
 		said.append("%d m: %s" % [m, "cisza" if v == 0.0 else "%d dB" % roundi(linear_to_db(v))])
+	_ok(VoiceSpeaker.fade(40.0) == 0.0 and VoiceSpeaker.fade(40.0, true) > 0.1 and VoiceSpeaker.fade(70.0, true) == 0.0, "megafon: 40 m %.2f, 70 m cisza" % VoiceSpeaker.fade(40.0, true))
 	_ok(falls and VoiceSpeaker.fade(1.0) == 1.0 and VoiceSpeaker.fade(VoiceSpeaker.RANGE) == 0.0, ", ".join(said))
 
 
@@ -226,3 +228,42 @@ func _stream() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_ok(AudioServer.get_bus_index("Talk0") == -1, "szyna znika z graczem")
+
+
+## Ten sam głos zwyczajnie i przez megafon, nagrany z szyny: porównywalna siła, mniej basu, dużo dodatkowych harmonicznych.
+func _horn() -> void:
+	print("Megafon")
+	var mic := VoiceMic.new()
+	mic.by_key = true
+	mic.key_down = true
+	var packets: Array[PackedByteArray] = _feed(mic, _voice(4.0, 48000.0, 0.2), 48000.0)
+	var rms: Array[float] = []
+	for horn: bool in [false, true]:
+		var s := VoiceSpeaker.make(0)
+		add_child(s)
+		s.set_process(false)
+		s._switch(horn)
+		s._filter.cutoff_hz = VoiceSpeaker.MEGA_HIGH if horn else VoiceSpeaker.AIR_NEAR
+		var tap := AudioEffectCapture.new()
+		tap.buffer_length = 2.0
+		AudioServer.add_bus_effect(AudioServer.get_bus_index(s._bus), tap)
+		for i in range(10, 22):
+			s._sink.push_buffer(VoiceCodec.unpack(packets[i]))
+		var till: int = Time.get_ticks_msec() + 420
+		while Time.get_ticks_msec() < till:
+			await get_tree().process_frame
+		var got: PackedVector2Array = tap.get_buffer(tap.get_frames_available())
+		var sum: float = 0.0
+		var top: float = 0.0
+		for v: Vector2 in got:
+			sum += v.x * v.x
+			top = maxf(top, absf(v.x))
+		rms.append(sqrt(sum / maxi(got.size(), 1)))
+		if OS.get_cmdline_user_args().size() > 0:
+			var f := FileAccess.open(OS.get_cmdline_user_args()[0].path_join("megafon_%d.f32" % int(horn)), FileAccess.WRITE)
+			f.store_buffer(got.to_byte_array())
+		_ok(top < 1.5 and rms[-1] > 0.02, "%s: siła %.3f, szczyt %.2f" % ["megafon" if horn else "zwykły", rms[-1], top])
+		s.queue_free()
+		await get_tree().process_frame
+		await get_tree().process_frame
+	_ok(rms[1] > rms[0] * 0.8 and rms[1] < rms[0] * 2.0, "przester nie robi ciszy ani huku (x%.2f)" % (rms[1] / rms[0]))
