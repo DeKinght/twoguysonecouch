@@ -12,7 +12,7 @@ enum {OPEN, KEY, OFF}                ## Settings.voice_mode
 const MARGIN: float = 4.0            ## wysyłamy trochę dalej, niż słychać: pozycje w sieci są spóźnione [m]
 const BIGGEST: int = VoiceMic.CHUNK * VoiceMic.PER_PACKET * 2
 const NOD: float = 0.30              ## tak mocno głowa podskakuje przy mówieniu [rad]
-const CHANNEL: int = 4               ## własny kanał: głos nie czeka na nic innego
+const CHANNEL: int = 2               ## własny kanał: głos nie czeka na nic innego (Steam ma tylko kanały 0-3, trójkę zajmuje GearWorld)
 const EFFORT_GAP: float = 0.5        ## tak często host dowiaduje się, jak głośno ktoś mówi na włamaniu albo że mówi przez megafon [s]
 
 var muted: bool = false:

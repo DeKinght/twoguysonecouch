@@ -275,6 +275,9 @@ robi kod (`hq_level.gd`) przy starcie - w edytorze ich nie widać.
 - Nazwy przedmiotów (`Decor12`, `Karton3`) muszą być unikalne - sieć rozpoznaje je po ścieżce.
 - Gość z wolniejszym komputerem buduje miasto dłużej niż host: meble i klient trafiają do niego dopiero, gdy zgłosi gotowe miasto
   (`Net.notify_world_built`). Test: `slow_guest_check.tscn -- host|join <port>` (dwa procesy).
+- U gościa leżące rzeczy mają spać tak jak u hosta (`Grabbable._client_follow` nie rusza tego, co już stoi na miejscu), RPC z Siedziby idą
+  tylko do graczy, którzy ją wczytali (`WorldGenerator.tell_crew`), a kanały sieci to 0-3, bo więcej Steam nie ma.
+  Test: `guest_load_check.tscn -- host|join <port>` (dwa procesy).
 
 ### Okleiny busa
 Projekty mają drugą warstwę ozdób w `tools/liveries/polish.py`. Jeden obrazek (2560 x 4860) opisuje całe auto: boki, dach z maską, przód i tył; rzutuje go `shaders/player_van.gdshader`. Przezroczyste

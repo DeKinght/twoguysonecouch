@@ -76,7 +76,7 @@ func _run() -> void:
 			world.fences._broken[i]["t"] = INF        # daleko od graczy odbudowałyby się w połowie testu
 			world.lamps._broken[i]["t"] = INF
 		for i: int in loose:
-			props._server_take(i)
+			props._server_take(i, 1)
 		await _sec(0.5)
 		props.item_of(loose[1]).global_position += Vector3(0, 6, 0)
 		props.item_of(loose[1]).freeze = true

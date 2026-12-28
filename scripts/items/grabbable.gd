@@ -97,6 +97,8 @@ const SETTLE_GRACE: float = 1.2
 ## Ile sekund bez aktualizacji od klienta, zanim host uzna chwyt za zerwany.
 const HOLD_TIMEOUT: float = 0.6
 const NET_SMOOTHING: float = 18.0
+const THERE: float = 0.001            ## klient: tak blisko miejsca z hosta rzecz już stoi [m]
+const THERE_TURN: float = 0.999999    ## i tak równo (iloczyn kwaternionów, ok. 0,15 stopnia)
 const MAX_PUSH_IMPULSE: float = 15.0
 const NUDGE_SPEED: float = 3.0           ## szybciej rzecz nie ucieka spod nóg [m/s]
 const UNDERFOOT_SPEED: float = 0.8
@@ -247,6 +249,8 @@ func _ready() -> void:
 	else:
 		freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 		freeze = true
+		contact_monitor = false      # uderzenia i szkody liczy host
+		max_contacts_reported = 0
 
 
 func _physics_process(delta: float) -> void:
@@ -437,6 +441,12 @@ func _client_follow(t: float) -> void:
 		_ride_at = base.affine_inverse() * global_transform
 	elif net_ride == 0:
 		_ride_at = global_transform
+	# Już na miejscu: nie ruszamy. Każde przestawienie budzi bryłę i liczy jej zderzenia, a u gościa robiły to naraz wszystkie
+	# rzeczy na mapie, choć leżały - krok fizyki trwał przez to 8 razy dłużej niż u hosta.
+	var goal: Transform3D = base * Transform3D(Basis(net_rotation), net_position)
+	if global_position.distance_squared_to(goal.origin) < THERE * THERE \
+			and absf(global_basis.get_rotation_quaternion().dot(goal.basis.get_rotation_quaternion())) > THERE_TURN:
+		return
 	_ride_at.origin = _ride_at.origin.lerp(net_position, t)
 	_ride_at.basis = Basis(_ride_at.basis.get_rotation_quaternion().slerp(net_rotation, t))
 	global_transform = base * _ride_at
@@ -465,7 +475,8 @@ func _follow_drawer() -> void:
 	at.basis = at.basis * Basis(Vector3.UP, _stow_yaw)
 	if lying:
 		at.basis = at.basis * Basis(Vector3.RIGHT, -PI * 0.5)
-	global_transform = at
+	if not global_transform.is_equal_approx(at):      # zamknięta szafka: rzecz śpi
+		global_transform = at
 	net_position = at.origin
 	net_rotation = at.basis.get_rotation_quaternion()
 	net_ride = 0
