@@ -173,7 +173,7 @@ func _alone() -> void:
 	# ochroniarz
 	_at(Vector3(0.0, 0.2, 0.9))
 	await _sec(1.0)
-	_check("po zamknięciu leci odliczanie (%.0f s)" % ev.evict_t, ev.evict_t > 10.0 and ev._hud._late.visible)
+	_check("po rozbiciu banku leci odliczanie (%.0f s)" % ev.evict_t, ev.evict_t > 10.0 and ev.evict_t <= CasinoEvening.GRACE and ev._hud._late.visible)
 	_at(Vector3(0.0, 0.4, -7.0))
 	await _sec(0.5)
 	_check("kto wyszedł sam, ma spokój", ev.evict_t < 0.0)

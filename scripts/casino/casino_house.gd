@@ -36,7 +36,7 @@ const PLACES: Dictionary = {
 var games: Dictionary = {}      ## nazwa węzła małymi literami -> gra
 var bank: CasinoBank
 var decor: CasinoDecor
-var city: bool = false           ## stoi w mieście: ma kasę, zegar i rangi pięter (na mapie testowej wszystko otwarte)
+var city: bool = false           ## stoi w mieście: ma kasę i rangi pięter (na mapie testowej wszystko otwarte)
 var desk: CasinoDesk
 var evening: CasinoEvening      ## odciąganie kumpla, wyzwania, podsumowanie, ochroniarz
 const INSIDE := AABB(Vector3(-8.7, -3.6, -4.3), Vector3(17.4, 10.9, 8.6))

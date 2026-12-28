@@ -80,6 +80,7 @@ const SOUND_GROUPS: Array = [
 	["Effects", "Efekty (kroki, drzwi, rozbijanie)"],
 	["Voices", "Postacie (emotki, okrzyki)"],
 	["UI", "Interfejs i warsztat"],
+	["Music", "Muzyka (w menu i w radiu)"],
 	[TALK_GROUP, "Głosy ekipy"],
 ]
 const TALK_GROUP: String = "Talk"       ## rozmowa głosowa (Voice), suwak w swojej zakładce

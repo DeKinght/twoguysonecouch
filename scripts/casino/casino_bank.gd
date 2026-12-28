@@ -1,7 +1,7 @@
 class_name CasinoBank
 extends Node
 ## Wspólna pula żetonów ekipy. Stan trzyma host i rozsyła go po każdym ruchu; gry pytają o nią przez CasinoBank.of(tree).
-## Wejście do kasyna (kasa, zegar, dzienny limit z Company) dojdzie razem z budynkiem - tu wchodzi już gotowa kwota: server_open().
+## Wejście do kasyna (kasa, dzienny limit z Company) dojdzie razem z budynkiem - tu wchodzi już gotowa kwota: server_open().
 ##
 ##   take - host bierze z puli stawkę gracza (poziom 0-2 albo ALL_IN), give - oddaje wygraną; oba zapamiętują, kto ile postawił i wygrał.
 ##   Gra płaci dopiero wtedy, gdy wynik widać na stole, więc pula niczego nie zdradza wcześniej.
@@ -23,6 +23,7 @@ var limit: int = 0                     ## podstawa stawek: ile żetonów dziś k
 var cap: int = 0                       ## dzienny limit: od niego zależy sejf i najdroższy mebel
 var all_in_used: bool = false
 var evening: String = ""               ## gra wieczoru (id z CasinoCatalog)
+var evening_wins: int = 0              ## ile wygranych dostało dziś jej premię (najwyżej CasinoCatalog.EVENING_WINS)
 var totals: Dictionary = {}            ## peer -> [postawił, wygrał]
 var best: Dictionary = {}              ## największa wygrana wieczoru: {peer, amount, game}
 var is_broken: bool = false
@@ -30,6 +31,7 @@ var is_broken: bool = false
 ## Wygrana: mebel zostaje, a do puli wpada zysk. Przegrana (mnożnik poniżej 1): mebel przepada.
 var item: Dictionary = {}
 var quiet: bool = false                ## host: otwarcie w mieście, zanim inni zbudowali swoje kasyno
+var riding: int = 0                    ## host: tyle żetonów leży w rundach, które jeszcze trwają
 var closed: bool = false               ## na dziś koniec: nowych stawek nie ma
 var day: int = 0                       ## które to otwarcie: gry zręcznościowe zaczynają wtedy znowu powoli
 
@@ -61,9 +63,11 @@ func server_open(chips: int, p_limit: int, p_evening: String = "", p_cap: int = 
 	limit = p_limit
 	cap = p_cap if p_cap > 0 else p_limit * 10
 	evening = p_evening
+	evening_wins = 0
 	all_in_used = false
 	is_broken = false
 	closed = false
+	riding = 0
 	day += 1
 	totals = {}
 	best = {}
@@ -186,6 +190,7 @@ func _take(peer: int, amount: int, level: int, game: String) -> void:
 	if level == CasinoCatalog.ALL_IN:
 		all_in_used = true
 	_book(peer, amount, 0)
+	riding += amount
 	pool -= amount
 	_send(peer, -amount, game)
 
@@ -202,8 +207,19 @@ func server_refund(peer: int, amount: int, game: String, level: int = -9) -> voi
 	if level == CasinoCatalog.ALL_IN:
 		all_in_used = false
 	_book(peer, -amount, 0)
+	riding = maxi(riding - amount, 0)
 	pool += amount
 	_send(peer, amount, game)
+
+
+## Ile wygranych z premią gry wieczoru jeszcze dziś zostało.
+func evening_left() -> int:
+	return maxi(CasinoCatalog.EVENING_WINS - evening_wins, 0)
+
+
+## Przez tyle mnoży się wypłata w tej grze: premia gry wieczoru, dopóki dzisiejsza się nie skończy.
+func bonus(game: String, mult: float) -> float:
+	return CasinoCatalog.EVENING_BONUS if game == evening and mult > 1.0 and evening_left() > 0 else 1.0
 
 
 ## Host: dokłada do puli wygraną ze stawki; zwraca kwotę. Gra wieczoru płaci wygrane wyżej.
@@ -218,11 +234,15 @@ func server_pay_many(peer: int, chips: Array, game: String) -> int:
 	var held: int = 0                      # wartość mebla, który wraca: liczy się do wygranej, ale nie jest żetonem
 	for c: Array in chips:
 		bet += int(c[0])
-		sum += float(c[0]) * float(c[1]) * (CasinoCatalog.EVENING_BONUS if game == evening and float(c[1]) > 1.0 else 1.0)
+		sum += float(c[0]) * float(c[1]) * bonus(game, c[1])
 		if _is_item(peer, c[0], game, int(c[2]) if c.size() > 2 else -9):
 			if float(c[1]) >= 1.0:
 				held = int(c[0])
 			_finish_item(float(c[1]) >= 1.0)
+		else:
+			riding = maxi(riding - int(c[0]), 0)
+	if chips.any(func(c: Array) -> bool: return bonus(game, c[1]) > 1.0):      # jedna runda gracza to jedna wygrana, choćby trafił kilkoma żetonami
+		evening_wins += 1
 	var won: int = roundi(sum)
 	if won <= 0:
 		_send(peer, 0, game)
@@ -249,7 +269,7 @@ func _book(peer: int, bet: int, won: int) -> void:
 
 
 func _state() -> Dictionary:
-	return {"pool": pool, "limit": limit, "cap": cap, "all_in": all_in_used, "evening": evening, "totals": totals, "best": best, "broken": is_broken, "day": day, "item": item, "closed": closed}
+	return {"pool": pool, "limit": limit, "cap": cap, "all_in": all_in_used, "evening": evening, "evening_wins": evening_wins, "totals": totals, "best": best, "broken": is_broken, "day": day, "item": item, "closed": closed}
 
 
 func _send(peer: int, amount: int, game: String) -> void:
@@ -284,6 +304,7 @@ func _rpc_state(s: Dictionary) -> void:
 	cap = s["cap"]
 	all_in_used = s["all_in"]
 	evening = s["evening"]
+	evening_wins = s["evening_wins"]
 	totals = s["totals"]
 	best = s["best"]
 	is_broken = s["broken"]

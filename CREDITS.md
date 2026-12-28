@@ -16,3 +16,11 @@
 
 Palety `assets/models/{suburban,commercial,industrial}/Variations/` pochodzą z tych samych paczek Kenney (CC0).
 | Watercraft Pack | Kenney (www.kenney.nl) | CC0 1.0 | `assets/models/watercraft/` |
+
+## Muzyka
+
+Utwory w radiu (`assets/audio/radio/`) i piosenki zespołu (`assets/audio/minigry/`) powstały do tej gry. Klasyka w naszej aranżacji, kompozycje w domenie publicznej:
+„Oda do radości” i „Dla Elizy” (Ludwig van Beethoven, zm. 1827), „W grocie Króla Gór” (Edvard Grieg, zm. 1907).
+
+Instrumenty w nowszych utworach (`radio_songs.py`, `band_songs.py`) gra bank brzmień MuseScore_General (licencja MIT, części CC0 i domena publiczna):
+Copyright (c) 2018-2021 S. Christian Collins, 2014-2017 Michael Cowgill, 2000-2002, 2008 Frank Wen. W grze są tylko gotowe nagrania, nie sam bank.

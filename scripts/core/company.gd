@@ -119,11 +119,10 @@ var heist_rep: int = 0
 var heat: int = 0
 var night_done: bool = false
 const HEAT_MAX: int = 4
-## Dzisiejsze kasyno: {in: ile wymieniono na żetony, left: ile zostało czasu [s], all_in, over: na dziś koniec, pool: żetony w puli}. Po spaniu puste.
+## Dzisiejsze kasyno: {in: ile wymieniono na żetony, all_in, over: bank rozbity, na dziś koniec, bust: wszystko przegrane, bonus: wygrane z premią gry wieczoru, pool: żetony w puli}. Po spaniu puste.
 var casino: Dictionary = {}
 const CASINO_PART: float = 0.5          ## dzienny limit: taka część najbliższej raty
 const CASINO_FREE: int = 15000          ## limit, gdy kredyt spłacony
-const CASINO_TIME: float = 360.0        ## tyle gry na dzień [s]
 var records: Dictionary = {}
 var extras: Dictionary = {"plate_text": DEFAULT_PLATE}
 ## Opinie klientów, najnowsza pierwsza: {stars, text, name, variant, look, title, pay, t}.
@@ -699,10 +698,6 @@ func casino_room() -> int:
 	return maxi(casino_limit() - int(casino.get("in", 0)), 0)
 
 
-func casino_left() -> float:
-	return float(casino.get("left", CASINO_TIME))
-
-
 ## Host: zmiana stanu dzisiejszego kasyna; `move` = o tyle zmienia się konto (minus = kupione żetony).
 func server_casino(change: Dictionary, move: int = 0, label: String = "") -> void:
 	if not multiplayer.is_server():
@@ -721,11 +716,11 @@ func server_bank_broken() -> void:
 		_server_commit()
 
 
-## Host: żetony w puli i czas, tylko do zapisu (gdyby ktoś zamknął grę w środku partii).
-func server_casino_note(pool: int, left: float) -> void:
+## Host: żetony w puli i wykorzystane premie, tylko do zapisu (gdyby ktoś zamknął grę w środku partii).
+func server_casino_note(pool: int, bonus: int) -> void:
 	if multiplayer.is_server():
 		casino["pool"] = pool
-		casino["left"] = left
+		casino["bonus"] = bonus
 		_save()
 
 
@@ -1616,6 +1611,9 @@ func load_save() -> void:
 	heat = int(cfg.get_value("black", "heat", 0)) if ok else 0
 	night_done = bool(cfg.get_value("black", "night_done", false)) if ok else false
 	casino = cfg.get_value("company", "casino", {}) if ok else {}
+	if float(casino.get("left", 1.0)) <= 0.0:      # zapis sprzed zniesienia limitu czasu: kasyno zamknął wtedy zegar, nie rozbity bank
+		casino.erase("over")
+	casino.erase("left")
 	if int(casino.get("pool", 0)) > 0:      # gra zamknięta w środku partii: żetony wracają na konto
 		money += int(casino["pool"])
 		casino["pool"] = 0
