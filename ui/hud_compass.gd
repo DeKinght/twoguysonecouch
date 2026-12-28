@@ -8,8 +8,7 @@ extends Control
 ##
 ## W nocy (włamanie) dom do obrobienia ma ikonkę złodzieja zamiast paczki.
 ##
-## Ikony: assets/ui/hud/icon_compass_<hq|pickup|delivery|van>.png (z Gemini). Jeśli pliku nie ma,
-## rysujemy prosty zastępczy znaczek.
+## Znaczniki to rendery cel_* (UITheme.HUD_RENDERS, tools/ui/menu_render.py), a kreska to miarka, która przewija się z obrotem kamery.
 
 const RANGE_DEG: float = 60.0
 const ICON: float = 50.0
@@ -21,25 +20,15 @@ const WIDTH_FRACTION: float = 1.0 / 3.0
 const MIN_WIDTH: float = 320.0
 const MAX_WIDTH: float = 760.0
 ## Bliżej niż tyle metrów (w poziomie) kierunek nic nie mówi - ikonka znika.
-const HIDE_NEAR: Dictionary = {"hq": 0.0, "pickup": 7.0, "delivery": 7.0, "delivery2": 7.0, "van": 3.0, "thief": 0.0, "rival": 9.0, "call": 4.0}
+const HIDE_NEAR: Dictionary = {"hq": 0.0, "pickup": 7.0, "delivery": 7.0, "delivery2": 7.0, "van": 3.0, "thief": 0.0, "rival": 9.0, "call": 4.0, "casino": 12.0}
 ## Kolejność rysowania (później = na wierzchu, gdy ikonki na siebie wchodzą).
-const KINDS: Array[String] = ["hq", "pickup", "delivery", "delivery2", "van", "rival", "thief", "call"]
-const COLORS: Dictionary = {
-	"hq": Color("f2a541"),        # karton / firma
-	"pickup": Color("5fa8ff"),    # dom klienta
-	"delivery": Color("5fd068"),  # cel
-	"delivery2": Color("5fa8ff"), # drugi adres (rozwód: jego rzeczy)
-	"van": Color("ffd23f"),       # bus
-	"thief": Color("e8352b"),     # złodziej z łupem (PedThief)
-	"rival": Color("e8352b"),     # bus konkurencji (RivalCrew)
-	"call": Color("ff7ac8"),      # cel telefonu (JobCalls)
-}
-
+const KINDS: Array[String] = ["casino", "hq", "pickup", "delivery", "delivery2", "van", "rival", "thief", "call"]
 var player: Node   ## lokalny Player (do sprawdzania, czy siedzi w busie)
 
 var _icons: Dictionary = {}    ## kind -> Texture2D albo null
 ## kind -> {x: float (-1..1), scale: float, alpha: float}
 var _state: Dictionary = {}
+var _yaw: float = 0.0          ## dokąd patrzy kamera [°]
 var _split: bool = false       ## dwa adresy: ikonki podpisane "JEJ" / "JEGO"
 
 
@@ -50,9 +39,9 @@ func _ready() -> void:
 	offset_top = TOP_MARGIN
 	offset_bottom = TOP_MARGIN + BAR_HEIGHT
 	for kind: String in KINDS:
-		_icons[kind] = load("res://assets/ui/telefon/cel.svg") if kind == "call" else UITheme.hud_icon("compass_" + kind.trim_suffix("2"))
+		_icons[kind] = UITheme.hud_icon("compass_" + kind.trim_suffix("2"))
 		_state[kind] = {"x": 0.0, "scale": 1.0, "alpha": 0.0}
-	_icons["heist"] = load("res://assets/ui/hud/icon_compass_heist.svg")
+	_icons["heist"] = UITheme.hud_icon("compass_heist")
 	get_viewport().size_changed.connect(_fit_width)
 	_fit_width()
 
@@ -72,7 +61,10 @@ func is_showing() -> bool:
 
 
 func _process(delta: float) -> void:
+	visible = player == null or player.minigame == null
 	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam != null:
+		_yaw = -rad_to_deg(cam.global_rotation.y)
 	var targets: Dictionary = _find_targets()
 	for kind: String in KINDS:
 		var st: Dictionary = _state[kind]
@@ -94,6 +86,7 @@ func _process(delta: float) -> void:
 				st["x"] = x
 				st["scale"] = move_toward(float(st["scale"]), 1.0 if inside else EDGE_SCALE, delta * 4.0)
 		st["alpha"] = move_toward(float(st["alpha"]), want_alpha, delta * 3.0)
+	modulate.a = move_toward(modulate.a, 1.0 if is_showing() else 0.0, delta * 4.0)      # bez celów miarka znika
 	queue_redraw()
 
 
@@ -112,6 +105,8 @@ func _find_targets() -> Dictionary:
 			out["hq"] = lvl.to_global(Vector3(c.x, 0.0, c.y))
 	var world := level.get("world") as WorldGenerator if "world" in level else null
 	if world != null and is_instance_valid(world):
+		if world.casino != null and world.casino.desk != null and world.casino.desk.found and HeistSession.live == null:
+			out["casino"] = world.casino.global_position
 		if world.pickup_house != null:
 			out["pickup"] = world.pickup_house.global_position
 		elif world.target_position != Vector3.ZERO:
@@ -152,25 +147,20 @@ func _find_targets() -> Dictionary:
 func _draw() -> void:
 	var w: float = size.x
 	var y: float = size.y * 0.5
-	var ink: Color = UITheme.INK
-	var shadow := Vector2(0, 3)
-	var a := Vector2(0, y)
-	var b := Vector2(w, y)
-	# Kreska: twardy cień, gruby obrys, jasny środek.
-	draw_line(a + shadow, b + shadow, ink, 9.0, true)
-	draw_line(a, b, ink, 9.0, true)
-	draw_line(a + Vector2(2, 0), b - Vector2(2, 0), UITheme.TEXT, 4.0, true)
-	for end: Vector2 in [a, b]:
-		draw_circle(end + shadow, 6.0, ink)
-		draw_circle(end, 6.0, ink)
-		draw_circle(end, 3.0, UITheme.TEXT)
-	# Środek (kierunek patrzenia): mały trójkąt od góry.
-	var tip := Vector2(w * 0.5, y - 7.0)
-	var tri := PackedVector2Array([tip + Vector2(-7, -9), tip + Vector2(7, -9), tip])
-	# Cienka biała obwódka - trójkąt widać też na ciemnym tle.
-	var rim := PackedVector2Array([tip + Vector2(-9.5, -10.5), tip + Vector2(9.5, -10.5), tip + Vector2(0, 2.0)])
-	draw_colored_polygon(rim, UITheme.TEXT)
-	draw_colored_polygon(tri, ink)
+	# Miarka w rowku: przesuwa się razem z kamerą, więc widać, w którą stronę się obracasz.
+	draw_style_box(RenderBox.make("karta", Color("fff6e2")), Rect2(-10.0, y - 15.0, w + 20.0, 30.0))
+	draw_style_box(RenderBox.make("rowek", Color("dfcba2")), Rect2(-4.0, y - 10.0, w + 8.0, 20.0))
+	var tape: Texture2D = RenderBox.texture("miarka")
+	var long: float = tape.get_width() * RenderBox.SCALE
+	var x: float = 0.0
+	var from: float = fposmod(_yaw / RANGE_DEG * w * 0.5, long)
+	while x < w:
+		var part: float = minf(long - from, w - x)
+		draw_texture_rect_region(tape, Rect2(x, y - 7.0, part, 14.0), Rect2(from / RenderBox.SCALE, 0.0, part / RenderBox.SCALE, tape.get_height()))
+		x += part
+		from = 0.0
+	var beak: Texture2D = RenderBox.texture("dziob")
+	draw_texture_rect(beak, Rect2(w * 0.5 - 18.0, y - 36.0, 36.0, 38.0), false)
 
 	var half: float = w * 0.5 - ICON * 0.5
 	for kind: String in KINDS:
@@ -181,46 +171,7 @@ func _draw() -> void:
 		var side: float = ICON * float(st["scale"])
 		var center := Vector2(w * 0.5 + float(st["x"]) * half, y)
 		var tex: Texture2D = _icons["heist" if kind == "pickup" and HeistSession.live != null else kind]
-		if tex != null:
-			var k: float = side / maxf(tex.get_width(), tex.get_height())
-			var sz := Vector2(tex.get_width(), tex.get_height()) * k
-			draw_texture_rect(tex, Rect2(center - sz * 0.5, sz), false, Color(1, 1, 1, alpha))
-		else:
-			_draw_placeholder(kind, center, side, alpha)
+		var full: Vector2 = tex.get_size() * RenderBox.SCALE * side / 60.0      # krążek na obrazku ma 60 pikseli
+		draw_texture_rect(tex, Rect2(center - full * 0.5, full), false, Color(1, 1, 1, alpha))
 		if _split and kind.begins_with("delivery"):
-			var text: String = "JEGO" if kind == "delivery2" else "JEJ"
-			var font: Font = get_theme_default_font()
-			var tw: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-			var at := center + Vector2(-tw * 0.5, side * 0.5 + 6.0)
-			draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 7, Color(ink, alpha))
-			draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Color("8fd0ff") if kind == "delivery2" else Color("ffb3d1"), alpha))
-
-
-## Zastępczy znaczek (kółko z kształtem), dopóki nie ma ikon z Gemini.
-func _draw_placeholder(kind: String, c: Vector2, side: float, alpha: float) -> void:
-	var ink := Color(UITheme.INK, alpha)
-	var fill := Color(COLORS[kind], alpha)
-	var white := Color(1, 1, 1, alpha)
-	var r: float = side * 0.5
-	draw_circle(c + Vector2(0, 2), r, ink)
-	draw_circle(c, r, ink)
-	draw_circle(c, r - 3.0, fill)
-	var s: float = r * 0.5
-	match kind:
-		"hq":  # domek
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-s, 0), c + Vector2(0, -s), c + Vector2(s, 0)]), white)
-			draw_rect(Rect2(c + Vector2(-s * 0.7, 0), Vector2(s * 1.4, s * 0.8)), white)
-		"pickup":  # paczka
-			draw_rect(Rect2(c - Vector2(s, s * 0.8), Vector2(s * 2, s * 1.6)), white)
-			draw_line(c + Vector2(0, -s * 0.8), c + Vector2(0, s * 0.8), ink, 2.0)
-		"delivery":  # chorągiewka
-			draw_line(c + Vector2(-s * 0.6, s), c + Vector2(-s * 0.6, -s), white, 2.5)
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.6, -s), c + Vector2(s, -s * 0.5),
-					c + Vector2(-s * 0.6, 0)]), white)
-		"thief":  # wykrzyknik
-			draw_line(c + Vector2(0, -s * 1.1), c + Vector2(0, s * 0.3), white, 4.0)
-			draw_circle(c + Vector2(0, s * 0.85), 2.6, white)
-		"van", "rival":  # bus z boku
-			draw_rect(Rect2(c + Vector2(-s, -s * 0.6), Vector2(s * 2, s)), white)
-			draw_circle(c + Vector2(-s * 0.5, s * 0.5), s * 0.3, ink)
-			draw_circle(c + Vector2(s * 0.5, s * 0.5), s * 0.3, ink)
+			RenderBox.sticker(self, "JEGO" if kind == "delivery2" else "JEJ", center + Vector2(0, side * 0.5 + 9.0), 14, Color("8fd0ff") if kind == "delivery2" else Color("ffb3d1"), 0.0, 1.0, alpha)

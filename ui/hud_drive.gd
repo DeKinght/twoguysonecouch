@@ -87,23 +87,20 @@ func _draw() -> void:
 	if not _end.is_empty():
 		var t: float = _end["t"]
 		var s: float = 1.0 + 0.5 * exp(-t * 9.0)
-		_text(_end["text"], c + Vector2(0, -12.0 * t), roundi(42 * s), Color(_end["color"], clampf((1.8 - t) * 3.0, 0.0, 1.0)))
+		_text(_end["text"], c + Vector2(0, -12.0 * t), roundi(36 * s), Color(_end["color"], clampf((1.8 - t) * 3.0, 0.0, 1.0)))
 		return
 	var level: int = clampi(_watch.hits - 1, 0, 12) / 3 if is_instance_valid(_watch) else 0
 	var color: Color = COLORS[mini(level, COLORS.size() - 1)]
 	var mult: float = _watch.mult() if is_instance_valid(_watch) else 1.0
-	_text("%d  x%s" % [roundi(_shown), String.num(mult, 2)], c, roundi(44 + 14 * _punch), Color(color, _alpha))
+	_text("%d  x%s" % [roundi(_shown), String.num(mult, 2)], c, roundi(38 + 12 * _punch), Color(color, _alpha))
 	var left: float = _watch.left / DriveStyle.HOLD if is_instance_valid(_watch) else 0.0
-	draw_rect(Rect2(c.x - 103.0, c.y + 13.0, 206.0, 13.0), Color(UITheme.INK, _alpha))
-	draw_rect(Rect2(c.x - 100.0, c.y + 16.0, 200.0 * clampf(left, 0.0, 1.0), 7.0), Color(color, _alpha))
+	draw_style_box(RenderBox.make("rowek", Color(Color("dfcba2"), _alpha)), Rect2(c.x - 106.0, c.y + 24.0, 212.0, 17.0))
+	draw_rect(Rect2(c.x - 100.0, c.y + 29.0, 200.0 * clampf(left, 0.0, 1.0), 7.0), Color(color, _alpha))
 	for i in _lines.size():
 		var l: Array = _lines[i]
 		var fade: float = clampf((LINE_TIME - float(l[2])) * 2.5, 0.0, 1.0) * _alpha
-		_text("%s  +%d" % [l[0], l[1]], c + Vector2(0, 58.0 + 32.0 * i), 27 if i == 0 else 22, Color(1, 1, 1, fade))
+		_text("%s  +%d" % [l[0], l[1]], c + Vector2(0, 66.0 + 37.0 * i), 24 if i == 0 else 20, Color(1, 1, 1, fade))
 
 
 func _text(text: String, at: Vector2, fs: int, color: Color) -> void:
-	var font: Font = UITheme.hud_font(800)
-	var x: float = at.x - font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x * 0.5
-	draw_string_outline(font, Vector2(x, at.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 12, Color(UITheme.INK, color.a))
-	draw_string(font, Vector2(x, at.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color)
+	RenderBox.sticker(self, text, at, fs, Color(color, 1.0), 0.0, 1.0, color.a)

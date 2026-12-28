@@ -45,12 +45,12 @@ Stan: wszystkie rzeczy i dwie kieszenie działają, **sklepem jest cały pokój 
 | **Klej „Kropelka XXL”** | 280 zł | 5 | Oddaje połowę wartości utraconej przez jedną rzecz (najwyżej 400 zł) | Rzecz schnie 20 s i nie można jej ruszyć. Raz na rzecz, nie wskrzesza zniszczonych |
 | **Dmuchany materac** | 350 zł | 6 lądowań | Rzecz zrzucona z piętra na materac nie traci nic (do 60 kg) | Trzeba trafić. Od szóstego uderzenia pęka i odrzuca wszystko w promieniu 2 m |
 | **Rakieta przyczepiana** | 450 zł | 3 | Przyczepiona do mebla pcha go 3 s. Kanapa sama jedzie pod górkę | Kierunek trzyma tak średnio. Kruche rzeczy to katastrofa |
-| **Megafon** | 240 zł | 8 | Przechodnie i auta w promieniu 15 m robią miejsce, klient przyspiesza | Budzi sąsiadów, −3 humoru klienta za każde użycie w domu |
 | **Aparat „Przed i po”** | 200 zł | 10 | Zdjęcie rzeczy przed wyniesieniem: klient nie może przypisać jej więcej niż 60% szkód | Trzeba pamiętać o zdjęciu, zanim coś się stanie |
 
 ## Na stałe
 | Rzecz | Cena | Co robi | Haczyk |
 |---|---|---|---|
+| **Megafon** | 240 zł | Mówisz przez niego własnym głosem: słychać na 70 m, a przechodnie i auta w promieniu 15 m robią miejsce, klient przyspiesza | Budzi domowników nawet szeptem, −3 humoru klienta za gadanie w domu |
 | **Rękawice z gumą** | 400 zł (para) | Trzymana rzecz nie wypada przy lekkich potknięciach, obracanie (R) o 30% szybsze | Drobne rzeczy podnosi się wolniej |
 | **Pasy transportowe** | 600 zł | Spięci we dwóch dźwigacie +40%, a mebel trzyma się prosto | Jesteście połączeni 2,5 m pasem: jak jeden spada ze schodów, leci drugi |
 | **Wózek dwukołowy** | 900 zł | Jedna osoba wiezie do 120 kg po równym i po schodach | Zajmuje miejsce na pace, na schodach w dół lubi uciec |

@@ -25,10 +25,10 @@ func _ready() -> void:
 	_ring.position.y = 0.06
 	_beam = _mesh(_beam_mesh(), 0.5)
 	_icon = Sprite3D.new()
-	_icon.texture = load("res://assets/ui/telefon/cel.svg")
+	_icon.texture = RenderBox.texture("cel_call")
 	_icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_icon.fixed_size = true
-	_icon.pixel_size = 0.0007
+	_icon.pixel_size = 0.0012
 	_icon.no_depth_test = true
 	_icon.render_priority = 10
 	_icon.ignore_occlusion_culling = true   # widać go też zza budynków

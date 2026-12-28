@@ -2,7 +2,7 @@
 
 Użycie (z katalogu projektu, zwykły Python z numpy i Pillow - Blender niepotrzebny):
     python tools/buildings/build.py [nazwa ...]     # bez nazw: wszystkie + katalog + atlas szyldów
-Wynik: assets/models/buildings/<nazwa>.glb, signs.png, scripts/levels/building_catalog.gd
+Wynik: assets/models/buildings/<nazwa>.glb, signs.webp, scripts/levels/building_catalog.gd
 Podgląd: tools/preview/building_preview.tscn, miasto: tools/preview/city_preview.tscn
 """
 import os
@@ -72,7 +72,7 @@ def main():
         import labels
         import signs
         labels.make(f"{OUT}/labels.png")
-        signs.make(f"{OUT}/signs.png")
+        signs.make(f"{OUT}/signs.webp")
         cars.write(f"{OUT}/auta.glb")
         with open(CAT, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(HEAD + "".join(rows) + "}\n")

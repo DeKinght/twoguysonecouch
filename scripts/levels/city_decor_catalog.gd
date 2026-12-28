@@ -61,9 +61,10 @@ const DATA: Dictionary = {
 	"gazetomat": {"kind": "knock", "box": [-0.505, 0.505, 0.0, 1.22, -0.2, 0.228], "hit": [-0.5, 0.5, 0.0, 1.22, -0.2, 0.228], "mass": 35.0, "label": "Automat z gazetami"},
 	"slup_ogloszeniowy": {"kind": "knock", "box": [-0.537, 0.537, 0.0, 3.15, -0.537, 0.537], "hit": [-0.53, 0.53, 0.0, 3.15, -0.526, 0.526], "mass": 140.0, "label": "Słup ogłoszeniowy"},
 	"przystanek": {"kind": "knock", "box": [-1.7, 1.62, 0.0, 2.8, -0.62, 0.66], "hit": [-1.5, 1.5, 0.0, 2.5, -0.55, 0.5], "mass": 140.0, "label": "Przystanek"},
-	"znak_ulica": {"kind": "knock", "box": [-0.5, 0.5, 0.0, 2.63, -0.5, 0.5], "hit": [-0.12, 0.12, 0.0, 2.6, -0.12, 0.12], "mass": 12.0, "label": "Znak"},
+	"znak_ulica": {"kind": "knock", "box": [-0.667, 0.667, 0.0, 2.625, -0.667, 0.667], "hit": [-0.12, 0.12, 0.0, 2.6, -0.12, 0.12], "mass": 12.0, "label": "Znak"},
 	"znak_30": {"kind": "knock", "box": [-0.347, 0.347, 0.0, 2.647, -0.076, 0.07], "hit": [-0.12, 0.12, 0.0, 2.6, -0.12, 0.12], "mass": 12.0, "label": "Znak"},
 	"znak_zakaz": {"kind": "knock", "box": [-0.347, 0.347, 0.0, 2.647, -0.076, 0.07], "hit": [-0.12, 0.12, 0.0, 2.6, -0.12, 0.12], "mass": 12.0, "label": "Znak"},
+	"znak_uwaga": {"kind": "knock", "box": [-0.46, 0.46, 0.0, 2.76, -0.076, 0.07], "hit": [-0.12, 0.12, 0.0, 2.6, -0.12, 0.12], "mass": 12.0, "label": "Znak"},
 	"krata": {"kind": "flat", "box": [-0.637, 0.637, 0.002, 0.042, -0.637, 0.637], "hit": [-0.637, 0.637, 0.002, 0.042, -0.637, 0.637]},
 	"donica_a": {"kind": "knock", "box": [-0.598, 0.579, 0.0, 1.54, -0.607, 0.583], "hit": [-0.5, 0.5, 0.0, 1.0, -0.5, 0.5], "mass": 70.0, "label": "Donica", "leafy": true},
 	"donica_b": {"kind": "knock", "box": [-0.676, 0.681, 0.0, 0.824, -0.344, 0.327], "hit": [-0.62, 0.62, 0.0, 0.55, -0.24, 0.24], "mass": 35.0, "label": "Skrzynia z kwiatami", "leafy": true},
@@ -142,7 +143,8 @@ const DATA: Dictionary = {
 	"piasek": {"kind": "hard", "box": [-1.235, 1.301, 0.0, 1.355, -1.314, 1.21], "hit": [-1.0, 1.1, 0.0, 0.75, -0.95, 0.95]},
 	"skrzynie": {"kind": "hard", "box": [-0.835, 1.035, 0.0, 1.4, -0.515, 0.515], "hit": [-0.835, 1.035, 0.0, 1.4, -0.515, 0.515]},
 	"skrzynki": {"kind": "knock", "box": [-0.47, 0.519, 0.0, 1.25, -0.17, 0.174], "hit": [-0.47, 0.519, 0.0, 1.25, -0.17, 0.174], "mass": 12.0, "label": "Skrzynki po piwie"},
-	"billboard": {"kind": "hard", "box": [-3.3, 3.3, 0.0, 7.15, -1.445, 1.22], "hit": [-2.4, 2.4, 0.0, 4.4, -0.35, 0.2]},
+	"billboard": {"kind": "hard", "box": [-3.32, 3.32, 0.0, 7.18, -1.6, 1.24], "hit": [-2.4, 2.4, 0.0, 4.4, -0.35, 0.2]},
+	"billboard_dach": {"kind": "flat", "box": [-3.32, 3.32, 0.0, 4.11, -1.95, 1.24], "hit": [-3.32, 3.32, 0.0, 4.11, -1.95, 1.24]},
 	"suwnica": {"kind": "flat", "box": [-4.72, 4.75, 0.02, 40.15, -16.05, 34.2], "hit": [-4.5, 4.5, 0.0, 24.0, -9.0, 0.0]},
 	"suwnica_wozek": {"kind": "flat", "box": [-2.579, 2.579, 13.72, 26.056, -4.005, 2.1], "hit": [-1.0, 1.0, 14.0, 26.0, -1.0, 1.0]},
 	"poler": {"kind": "flat", "box": [-0.47, 0.47, 0.0, 0.6, -0.34, 0.34], "hit": [-0.47, 0.47, 0.0, 0.6, -0.34, 0.34]},
@@ -232,6 +234,15 @@ static func box(name: String, key: String = "box") -> AABB:
 
 ## Kolory i warianty (jak INSTANCE_CUSTOM budynków) z miejsca, w którym rzecz stoi - bez losowania,
 ## więc u wszystkich graczy tak samo.
-static func look(at: Vector3) -> Color:
+## `marks` = numery wybrane przez generator ({klucz mark_key: Vector2i}): reklama na billboardzie albo nazwy dwóch ulic na tabliczce.
+static func look(at: Vector3, marks: Dictionary = {}) -> Color:
 	var h: int = absi(hash(Vector3i((at * 20.0).round())))
+	var mark: Vector2i = marks.get(mark_key(at), Vector2i(-1, -1))
+	if mark.x >= 0:
+		return Color(mark.x, mark.y, 0, (h >> 10) % 997)
 	return Color(h % 16, (h >> 4) % 8, (h >> 7) % 8, (h >> 10) % 997)
+
+
+## Klucz egzemplarza: położenie bez wysokości (tę dodaje teren).
+static func mark_key(at: Vector3) -> Vector2i:
+	return Vector2i(roundi(at.x * 20.0), roundi(at.z * 20.0))

@@ -101,7 +101,8 @@ static func make_player() -> Control:
 	var title := Label.new()
 	title.text = "REC ●  Wpadka dnia: %s (%s)" % [best["who"], best["text"]]
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_color_override("font_color", Color("ff6b5e"))
+	title.add_theme_color_override("font_color", Color("c23b2e"))
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(title)
 	var screen := Replay.new()
 	screen.custom_minimum_size = Vector2(SIZE) * 1.5

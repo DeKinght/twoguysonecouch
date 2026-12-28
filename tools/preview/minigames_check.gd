@@ -159,6 +159,7 @@ func _alone() -> void:
 	await _sec(1.0)
 	# siłomierz: skala
 	_check("siła: max %d, słaby %d, krzywy %d" % [StrengthGame.weigh(1, 0), StrengthGame.weigh(0.3, 0), StrengthGame.weigh(1, 1)], StrengthGame.weigh(1, 0) == 200 and StrengthGame.weigh(0.3, 0) < 50 and StrengthGame.weigh(1, 1) < 100)
+	await _bed_trap()
 	await _strength()
 	await _arcade()
 	games["Automat"].leave()
@@ -221,6 +222,47 @@ func _dart(what: String) -> Vector2:
 	var n: int = int(what.trim_prefix("T").trim_prefix("D"))
 	var r: float = 0.52 if what[0] == "T" else (0.84 if what[0] == "D" else 0.3)
 	return Vector2(sin(TAU / 20.0 * DartsGame.ORDER.find(n)), cos(TAU / 20.0 * DartsGame.ORDER.find(n))) * r * DartsGame.R
+
+
+## Udawane łóżko tuż przed oczami: liczy, ile razy E go użyło.
+class Trap extends StaticBody3D:
+	var used: int = 0
+
+	func interact_text() -> String:
+		return "Idź spać"
+
+	func interact() -> void:
+		used += 1
+
+
+## E kończy grę na gitarze i nic więcej: łóżko, na które się wtedy patrzy, czeka na następne wciśnięcie.
+func _bed_trap() -> void:
+	var b: BandGame = games["Zespol"]
+	await _go("Zespol", 0)
+	await _sec(0.6)
+	var trap := Trap.new()
+	trap.collision_layer = Door.INTERACT_LAYER
+	var cs := CollisionShape3D.new()
+	cs.shape = BoxShape3D.new()
+	(cs.shape as BoxShape3D).size = Vector3(1.6, 1.6, 0.1)
+	trap.add_child(cs)
+	add_child(trap)
+	var eye: Camera3D = _me().camera
+	trap.global_transform = Transform3D(eye.global_basis.orthonormalized(), eye.global_position - eye.global_basis.z * 0.6)
+	await _sec(0.2)
+	Input.action_press("interact")
+	await _sec(0.4)
+	_check("E kończy gitarę, a łóżka obok nie rusza", b.me < 0 and trap.used == 0)
+	Input.action_release("interact")
+	await _sec(0.2)
+	trap.global_transform = Transform3D(eye.global_basis.orthonormalized(), eye.global_position - eye.global_basis.z * 0.6)
+	await _sec(0.2)
+	Input.action_press("interact")
+	await _sec(0.2)
+	_check("następne E już go używa", trap.used == 1)
+	Input.action_release("interact")
+	trap.queue_free()
+	await _sec(0.3)
 
 
 func _strength() -> void:

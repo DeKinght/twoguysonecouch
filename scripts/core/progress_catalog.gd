@@ -10,19 +10,19 @@ extends RefCounted
 const RANKS: Array[Dictionary] = [
 	{"name": "Dwóch gości i kanapa", "need": 0, "boss": "Bus odpala za trzecim razem. Wy podobnie.", "opens": []},
 	{"name": "Firma z pieczątką", "need": 35, "boss": "Pieczątka jest z kartofla, ale odbija. Konkurencja już o nas pyta.",
-		"opens": ["house:galeria", "house:startup", "rule:rivals", "bank:policy", "gear:smar", "gear:megafon", "gear:wozek", "gear:kask",
+		"opens": ["house:galeria", "house:startup", "rule:rivals", "rule:casino", "bank:policy", "gear:smar", "gear:megafon", "gear:wozek", "gear:kask",
 			"part:engine:1", "part:suspension:1", "part:horn", "part:livery:5", "part:livery:3"]},
 	{"name": "Znani na klatce", "need": 100, "boss": "Sąsiadka z parteru zna was po imieniu. To nie był komplement.",
 		"opens": ["house:tesciowa", "house:winda", "rule:vip", "rule:tender", "bank:deposit", "gear:materac", "gear:pasy", "gear:magnetofon",
 			"part:tires:1", "part:tires:2", "part:lights", "part:roof:1", "part:livery:4", "part:livery:10"]},
 	{"name": "Firma od wszystkiego", "need": 170, "boss": "Dzwonił ktoś, kto się nie przedstawił. Chwalił was. Nie oddzwaniajcie z firmowego.",
-		"opens": ["house:magazyn", "house:rozwod", "app:darkweb", "rule:crew", "gear:banknoty", "gear:rampa", "gear:golf",
+		"opens": ["house:magazyn", "house:rozwod", "rule:casino_basement", "app:darkweb", "rule:crew", "gear:banknoty", "gear:rampa", "gear:golf",
 			"part:drive:1", "part:brakes:2", "part:height", "part:bumper:2", "part:livery:33", "part:livery:12"]},
 	{"name": "Postrach schodów", "need": 250, "boss": "Schody skrzypią, jak tylko wysiadacie z busa. Konkurencja też, więc pilnujcie opon.",
 		"opens": ["house:chlodnia", "house:fabryka_postep", "rule:sabotage", "gear:suchy_lod", "gear:dmuchawa", "gear:trampolina",
 			"part:nitro:1", "part:cargo:2", "part:tailgate:2", "part:livery:7"]},
 	{"name": "Poważna firma (podobno)", "need": 335, "boss": "Kupiłem półkę na pamiątki. Pusta wygląda głupio, więc ruszcie się.",
-		"opens": ["house:dom_pogrzebowy", "rule:shelf", "gear:rakieta", "part:engine:2", "part:exhaust:1", "part:exhaust:2", "part:spoiler", "part:livery:9"]},
+		"opens": ["house:dom_pogrzebowy", "rule:casino_salon", "rule:shelf", "gear:rakieta", "part:engine:2", "part:exhaust:1", "part:exhaust:2", "part:spoiler", "part:livery:9"]},
 	{"name": "Ulubieńcy dzielnicy", "need": 425, "boss": "Dzieciaki rysują wasz bus kredą na chodniku. Klapa się na rysunku domyka.",
 		"opens": ["house:sklep_zoologiczny", "gear:hak", "part:drive:2", "part:neon", "part:roof:4", "part:roof:5", "part:livery:30"]},
 	{"name": "Eksperci od pianin", "need": 520, "boss": "Pianino na czwarte bez windy. Klient pytał, czy damy radę. Powiedziałem, że już daliśmy.",
@@ -36,6 +36,9 @@ const MAX_RANK: int = 10
 
 ## Premia za awans: tyle razy numer nowej rangi [zł]. Łatwiejszy początek płaci gorzej, to wyrównuje.
 const PROMOTION: int = 200
+## Znana firma bierze więcej: o tyle rosną z każdą rangą stawki za łatwe i średnie zlecenia (trudne i VIP płacą dobrze od początku).
+## Po drugiej racie zarobki inaczej stały w miejscu, a raty rosły; dobrane w tools/balans/ekonomia.py.
+const PAY_STEP: float = 0.04
 ## Po ostatniej randze: co tyle renomy kolejna "Legenda" i tyle zł.
 const LEGEND_STEP: int = 150
 const LEGEND_PAY: int = 2000
@@ -63,6 +66,9 @@ const HOUSES: Dictionary = {
 ## Zasady gry, aplikacje i usługi banku: [nazwa, jedno zdanie na kartkę awansu].
 const TEXTS: Dictionary = {
 	"rule:rivals": ["Konkurencja", "Inne firmy zabierają oferty z giełdy. Patrzcie, co zniknie po następnym zleceniu."],
+	"rule:casino": ["Kasyno Złota Kanapa", "Codziennie stoi gdzie indziej w mieście. Szukajcie reflektorów nad dachami. Meble też przyjmują."],
+	"rule:casino_basement": ["Piwnica kasyna", "Ochroniarz odpina sznur na dół: kości, kubki, ruchliwa ulica i lotto z betoniarki."],
+	"rule:casino_salon": ["Salon kart", "Najlepsze stoły w kasynie są na piętrze. Schody na lewo od wejścia."],
 	"bank:policy": ["Polisa", "Bank zwraca połowę szkód z jednego zlecenia. Kupuje się ją przed robotą."],
 	"rule:vip": ["Trudne i VIP", "Na giełdę wchodzą zlecenia trudne. VIP płaci najlepiej, ale chce firmy z oceną 4,0★."],
 	"rule:tender": ["Przetargi", "Klient wybiera między wami a konkurencją. Liczy się ocena."],
@@ -98,6 +104,11 @@ static func rank_for(key: String) -> int:
 
 static func part(cat_id: String, lvl: int) -> String:
 	return "part:%s:%d" % [cat_id, lvl]
+
+
+## Dodatek do stawki za renomę: 0 na pierwszej randze, 0,36 na ostatniej.
+static func pay_bonus(rank: int) -> float:
+	return PAY_STEP * (clampi(rank, 1, MAX_RANK) - 1)
 
 
 static func rank_name(rank: int) -> String:

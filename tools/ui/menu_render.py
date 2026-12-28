@@ -5,6 +5,7 @@ Wszystko powstaje w podwójnej rozdzielczości (S), a 1 jednostka Blendera = 100
 """
 import math
 import os
+import random
 import sys
 
 import bpy
@@ -153,6 +154,8 @@ def neutral_tint(im):
 
 def store(name, im):
     os.makedirs(OUT, exist_ok=True)
+    if name.startswith(("ubior_", "emotka_")):           # zakładki garderoby i koło emotek: bez pustych marginesów
+        im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 3 else 0).getbbox())
     im.save(os.path.join(OUT, name + ".webp"), quality=93, method=6, alpha_quality=96)
     print(name, im.size, flush=True)
 
@@ -664,7 +667,7 @@ def plate():
 VIEW = (-0.42, -1.0, 0.34)
 
 
-def item(name, build, size=150, view=VIEW, zoom=1.12, key=1.0, cast=True):
+def item(name, build, size=150, view=VIEW, zoom=1.12, key=1.0, cast=True, neutral=False):
     """Przedmiot w lekkim skosie, wykadrowany do kwadratu."""
     sc = fresh(140)
     nt = sc.world.node_tree
@@ -685,6 +688,8 @@ def item(name, build, size=150, view=VIEW, zoom=1.12, key=1.0, cast=True):
     light(mid + Vector((2.2, -1.2, 0.6)) * r, 1.6 * r, 34 * r * r * key, "#ffd6a6", to=mid)
     light(mid + Vector((0.6, 2.0, 1.8)) * r, 1.0 * r, 90 * r * r * key, "#cfe0ff", to=mid)
     im = shoot(size, size, mid, view, span)
+    if neutral:
+        im = neutral_tint(im)
     store(name, shadow(im, drop=(2, 5), blur=5, power=0.5, touch=0.35) if cast else neutral_tint(im))
 
 
@@ -987,7 +992,7 @@ def groove():
 
 def tape_measure():
     """Żółta miarka: wypełnienie suwaków w ustawieniach."""
-    k, w, h = 4, 320, 14
+    k, w, h = 4, 960, 14
     im = Image.new("RGB", (w * S * k, h * S * k), (250, 200, 62))
     d = ImageDraw.Draw(im)
     u = S * k
@@ -1963,6 +1968,818 @@ def padlock():
     puff("rowek", (0.10, 0.03, 0.26), (0, -0.225, 0.42), dark, 0.2)
 
 
+# --- HUD: znaczniki kompasu, ikony liczb, tarcza auta, wybuch --------------------------------------------------------
+
+def garage():
+    """Siedziba w miniaturze: hala z bramą i szyldem."""
+    wall, roof, door, dark, sign_ = mat("mur", "#f3e3c2", 0.7), mat("dach", "#c8502c", 0.5, coat=0.2), mat("brama", "#6d7f8f", 0.4, coat=0.3), mat("cien", "#2d2a30", 0.7), mat("szyld", "#ffb42e", 0.4, coat=0.3)
+    puff("hala", (2.1, 1.2, 1.15), (0, 0, 0.575), wall, 0.06); puff("dach", (2.32, 1.42, 0.20), (0, 0, 1.24), roof, 0.3); puff("wneka", (1.34, 0.10, 0.86), (0, -0.60, 0.43), dark, 0.1)
+    for i in range(5):
+        puff("listwa", (1.24, 0.10, 0.145), (0, -0.66, 0.09 + i * 0.165), door, 0.35)
+    puff("szyld", (0.96, 0.12, 0.26), (0, -0.70, 1.23), sign_, 0.3)
+
+
+MARKS = {  # nazwa: (kolor, co na nim stoi, powiększenie, przesunięcie w górę)
+    "cel_hq": ("#f0922c", "garaz", 1.02, 3), "cel_pickup": ("#3f8fe0", "pudelko", 0.92, 3), "cel_delivery": ("#46b05a", "dom", 1.0, 4), "cel_van": ("#ffd23f", "bus", 1.12, 1), "cel_rival": ("#dd4a38", "bus_rywal", 1.12, 1),
+    "cel_thief": ("#dd4a38", "@assets/ui/sprzet/loot_bag.png", 0.80, 3), "cel_heist": ("#a79ae6", "@assets/ui/sprzet/balaclava.png", 0.86, 2), "cel_casino": ("#c8283c", "kanapa", 1.04, 1), "cel_call": ("#f07ab8", "telefon", 0.92, 1),
+}
+
+
+def compass_mark(name):
+    """Okrągły znacznik: plastikowy krążek z kremowym rantem, a na nim przedmiot, który lekko wystaje."""
+    color, what, k, up = MARKS[name]; fresh(110)
+    parts = [slab("rant", _disc(0.30), 0.07, mat("rant", "#fff6e2", 0.42, coat=0.35), 0.020), slab("pole", _disc(0.250), 0.05, mat("pole", color, 0.45, coat=0.3), 0.010, z=0.006)]
+    bpy.context.view_layer.update(); oblique(parts, 0.07, 4); studio(1.0, 0.9, 1.2)
+    disc = np.asarray(shoot(60 + 20, 60 + 4 + 20, (0, -0.02))).astype(np.float32); disc[..., :3] *= 1.20
+    base = shadow(Image.fromarray(disc.clip(0, 255).astype(np.uint8), "RGBA"), drop=(1, 3), blur=3, power=0.45, touch=0.5)
+    path = os.path.join(ROOT, what[1:]) if what[0] == "@" else os.path.join(OUT, what + ".webp"); it = Image.open(path).convert("RGBA"); it = it.crop(it.getchannel("A").point(lambda v: 255 if v > 90 else 0).getbbox())
+    side = 46 * S * k; q = side / max(it.size); it = it.resize((round(it.width * q), round(it.height * q)), Image.LANCZOS)
+    layer = Image.new("RGBA", base.size); layer.paste(it, ((base.width - it.width) // 2, round(base.height / 2 - it.height / 2 - up * S)), it)
+    store(name, Image.alpha_composite(base, shadow(layer, drop=(0.5, 2), blur=1.6, power=0.45, touch=0.3)))
+
+
+def vase():
+    """Straty: pęknięty wazon."""
+    glaze, dark = mat("szkliwo", "#2fa79c", 0.22, coat=0.6), mat("pekniecie", "#17302f", 0.8)
+    lathe("wazon", [(0, 0), (0.34, 0), (0.40, 0.05), (0.44, 0.14), (0.68, 0.50), (0.74, 0.80), (0.66, 1.10), (0.40, 1.38), (0.33, 1.52), (0.44, 1.68), (0.47, 1.72), (0.43, 1.74), (0.30, 1.56), (0, 1.5)], glaze, 96)
+    lathe("pas", [(0.690, 0.94), (0.716, 0.96), (0.700, 1.02), (0.672, 1.03)], mat("pas", "#fff1d2", 0.4, coat=0.4), 96)
+    prof = lambda z: 0.44 + 0.30 * math.sin(max(0, min(1, (z - 0.14) / 1.3)) * math.pi) ** 0.8
+    zig = [(-0.10, 1.20), (0.10, 0.96), (-0.06, 0.80), (0.14, 0.52), (0.02, 0.34)]
+    for (a0, z0), (a1, z1) in zip(zig, zig[1:]):
+        for t in np.linspace(0, 1, 14):
+            a, z = a0 + (a1 - a0) * t - math.pi / 2 - 0.22, z0 + (z1 - z0) * t; r = prof(z) + 0.005
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.036, location=(r * math.cos(a), r * math.sin(a), z), segments=12, ring_count=8); bpy.context.object.data.materials.append(dark)
+
+
+def kettlebell():
+    iron = mat("zeliwo", "#5d5a6a", 0.38, 0.35, coat=0.3); lathe("kula", [(0, 0), (0.40, 0), (0.50, 0.03)] + [(0.72 * math.cos(math.radians(a)), 0.60 + 0.66 * math.sin(math.radians(a))) for a in range(-50, 86, 8)] + [(0, 1.27)], iron, 96)
+    pts = [Vector((0.36 * math.cos(math.radians(a)) * (1.15 if 40 < a < 140 else 1.0), 0, 1.12 + 0.46 * math.sin(math.radians(a)))) for a in range(-8, 189, 7)]
+    for a, b in zip(pts, pts[1:]):
+        rod(a, b, 0.105, iron, 24)
+    for p in pts:
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.105, location=p, segments=20, ring_count=12); bpy.context.object.data.materials.append(iron); bpy.context.object.data.polygons.foreach_set("use_smooth", [True] * len(bpy.context.object.data.polygons))
+
+
+DIAL = 112                              # promień białego pola, jak HudVehicle.DIAL_R
+
+
+def car_dial():
+    """Tarcza z deski rozdzielczej: chromowana obręcz i kremowe pole; podziałkę i liczby pisze gra."""
+    fresh(150); R = DIAL / 100; chrome = steel("#dfe3ea", 0.18); rng = np.random.default_rng(6); skin, _ = paper_skin(DIAL * 2, DIAL * 2, rng, (255, 246, 226), 0.8)
+    lathe("obrecz", [(R - 0.02, -0.05), (R - 0.02, 0.05), (R + 0.02, 0.10), (R + 0.07, 0.115), (R + 0.12, 0.08), (R + 0.145, 0.0), (R + 0.145, -0.08)], chrome, 128)
+    lathe("czarna", [(R - 0.045, 0.012), (R - 0.045, 0.04), (R - 0.015, 0.05), (R, 0.02)], mat("czern", "#2b2320", 0.5), 128)
+    f = slab("pole", _disc(R, 128), 0.04, mat("pole", rough=0.75, image=skin), 0.002, z=0.0, uv_size=(R * 2, R * 2))
+    studio(2.4, 2.4, 1.1, far=1.4); store("zegar", shadow(shoot(DIAL * 2 + 60, DIAL * 2 + 60), drop=(2, 6), blur=7, power=0.5, touch=0.5))
+
+
+def car_needle():
+    """Wskazówka w prawo, oś obrotu w środku obrazka."""
+    fresh(120); red = mat("czerwona", "#d8402f", 0.35, coat=0.4); L = (DIAL - 14) / 100
+    slab("wsk", [(-0.24, -0.045), (0, -0.055), (L, -0.012), (L, 0.012), (0, 0.055), (-0.24, 0.045)], 0.04, red, 0.012, z=0.05)
+    lathe("os", [(0, 0.10), (0.07, 0.097), (0.115, 0.07), (0.125, 0.03), (0.125, 0)], steel("#dfe3ea", 0.22), 64)
+    studio(2.0, 1.0, 1.1); store("wskazowka", shadow(shoot(DIAL * 2 + 20, 60), drop=(1, 4), blur=2.5, power=0.45, touch=0.35))
+
+
+def burst():
+    """Komiksowy wybuch z kartonu, do barwienia."""
+    fresh(120); r = random.Random(4); out = []
+    for i in range(22):
+        a = math.tau * i / 22; q = (0.84 if i % 2 == 0 else 0.56) * r.uniform(0.90, 1.10); out.append((q * 1.28 * math.cos(a), q * math.sin(a)))
+    o = slab("wybuch", out, 0.09, mat("karton", "#f4f2ee", 0.6, coat=0.15), 0.018); bpy.context.view_layer.update(); oblique([o], 0.09, 6); studio(2.2, 1.8, 1.25)
+    store("wybuch", shadow(neutral_tint(shoot(250, 196, (0, -0.03))), drop=(2, 5), blur=5, power=0.45, touch=0.5))
+
+
+def pointer():
+    """Dziób nad miarką kompasu."""
+    fresh(120); o = slab("dziob", [(-0.095, 0.075), (0.095, 0.075), (0.095, 0.02), (0, -0.095), (-0.095, 0.02)], 0.05, mat("plastik", "#d8402f", 0.35, coat=0.5), 0.016); bpy.context.view_layer.update(); oblique([o], 0.05, 3); studio(0.8, 0.6, 1.2)
+    store("dziob", shadow(shoot(36, 38, (0, -0.01)), drop=(0.5, 2), blur=1.8, power=0.45, touch=0.5))
+
+
+# --- Kieszeń na sprzęt (HudPockets) -----------------------------------------------------------------------------------
+
+def _denim(w, h, rng, color=(66, 98, 146)):
+    """Dżins: skośny splot, przetarcia i bump z tego samego wzoru."""
+    W, H = round(w * S * 2), round(h * S * 2); y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+    twill = 0.5 + 0.5 * np.sin((x + y * 1.0) * math.tau / 5.0); worn = 0.5 * noise(rng, W, H, 26 * S, 20 * S) + 0.3 * noise(rng, W, H, 3, 1)
+    t = 0.90 + 0.13 * twill + 0.045 * worn + 0.03 * noise(rng, W, H, 0.6, 5)
+    return Image.fromarray((np.array(color, np.float32) * t[..., None]).clip(0, 255).astype(np.uint8), "RGB"), Image.fromarray((255 * (0.35 + 0.4 * twill)).clip(0, 255).astype(np.uint8), "L")
+
+
+def _pocket_shape(w, h, r=0.10):
+    """Kieszeń z ogrodniczek: prosta góra, boki lekko do środka, dół ścięty w szpic."""
+    pts = [(w / 2, h / 2), (-w / 2, h / 2), (-w * 0.47, -h * 0.26), (-w * 0.06, -h / 2), (w * 0.06, -h / 2), (w * 0.47, -h * 0.26)]
+    out = []
+    for i, p in enumerate(pts):                                  # zaokrąglone narożniki
+        a, b, c = Vector(pts[i - 1]), Vector(p), Vector(pts[(i + 1) % len(pts)]); d = min(r, (a - b).length * 0.4, (c - b).length * 0.4)
+        p0, p1 = b + (a - b).normalized() * d, b + (c - b).normalized() * d
+        out += [tuple((p0 * (1 - t) ** 2 + b * 2 * t * (1 - t) + p1 * t ** 2)) for t in (0, .25, .5, .75, 1)]
+    return out
+
+
+def pocket():
+    """Przód kieszeni (rzecz wystaje zza niego) i osobno ciemne wnętrze za rzeczą."""
+    rng = np.random.default_rng(12); w, h = 96, 74; W, H = w / 100, h / 100
+    fresh(150)
+    skin, bump = _denim(w, h, rng); d = ImageDraw.Draw(skin); k = S * 2; shape = _pocket_shape(W, H)
+    px = lambda p, q=1.0: ((p[0] * q / W + .5) * skin.width, (.5 - p[1] * q / H) * skin.height)
+    for q in (0.90, 0.80):                                       # podwójny pomarańczowy szew
+        loop = [Vector(px(p, q)) for p in [(-W * 0.49, H * 0.26), *shape[10:], (W * 0.49, H * 0.26)]]; step = 5.2 * k; at = 0.0
+        for a, b in zip(loop, loop[1:]):                         # ściegi równe na całej długości, także na zakrętach
+            long = (b - a).length; n = max(1, int(long / 1.5))
+            for i in range(n):
+                if (at + long * i / n) % step < step * 0.62:
+                    c = a.lerp(b, i / n); d.ellipse([c.x - 0.75 * k, c.y - 0.75 * k, c.x + 0.75 * k, c.y + 0.75 * k], fill=(240, 164, 58))
+            at += long
+    for y in (13.5, 17.5):
+        for x in np.arange(4, w - 4, 5.2):
+            d.line([(x * k, y * k), ((x + 3.2) * k, y * k)], fill=(240, 164, 58), width=round(1.5 * k))
+    cloth = mat("dzins", rough=0.92, spec=0.15, image=skin, bump=(bump, 0.010))
+    front = slab("przod", shape, 0.07, cloth, 0.022, uv_size=(W, H)); bpy.context.view_layer.update(); oblique([front], 0.07, 4)
+    hem = slab("rabek", rounded(W + 0.012, 0.115, 0.035), 0.05, mat("dzins2", rough=0.92, spec=0.15, image=_denim(w, 12, rng, (78, 112, 160))[0]), 0.020, z=0.020, uv_size=(W, 0.12)); hem.location.y = H / 2 - 0.055
+    copper = mat("miedz", "#d9924a", 0.26, 1.0)
+    for x in (-1, 1):
+        r = lathe("nit", [(0, .030), (.018, .029), (.030, .022), (.040, .008), (.042, 0)], copper, 32); r.location = (x * (W / 2 - 0.085), H / 2 - 0.058, 0.020)
+    studio(1.6, 1.3, 1.25)
+    store("kieszen", shadow(shoot(w + 32, h + 4 + 32, (0, -0.02)), drop=(1, 4), blur=4, power=0.45, touch=0.5))
+
+
+# --- Garderoba: ikony zakładek, wszystkie do barwienia ------------------------------------------------------------
+
+def _worker_part(keep, name="Body", cut=None):
+    """Kawałek gołego modelu postaci: siatka `name`, z której zostają ściany spełniające keep(środek)."""
+    import bmesh
+    for o in glb("assets/characters/worker/worker_parts.glb"):
+        if o.type == "ARMATURE":
+            o.data.pose_position = "REST"
+    bpy.context.view_layer.update()
+    src = bpy.data.objects[name]
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(src.evaluated_get(dg))
+    me.transform(src.matrix_world)
+    for o in list(bpy.context.scene.objects):
+        if o.type in ("MESH", "ARMATURE", "EMPTY"):
+            bpy.data.objects.remove(o)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0008)
+    for co, no in cut or []:                                 # równe cięcie płaszczyzną
+        bmesh.ops.bisect_plane(bm, geom=[*bm.verts, *bm.edges, *bm.faces], plane_co=co, plane_no=no, clear_outer=True)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep(f.calc_center_median())], context="FACES")
+    bm.to_mesh(me)
+    bm.free()
+    if "custom_normal" in me.attributes:
+        me.attributes.remove(me.attributes["custom_normal"])
+    me.materials.clear()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+    d = o.modifiers.new("gesciej", "SUBSURF")
+    d.levels = d.render_levels = 2
+    return o
+
+
+def _ball(name, at, r, material, squash=(1, 1, 1)):
+    n = 24
+    o = lathe(name, [(max(r * math.sin(math.pi * i / n), 1e-4), -r * math.cos(math.pi * i / n)) for i in range(n + 1)], material, 48)
+    o.scale, o.location = squash, at
+    return o
+
+
+def wear_skin():
+    """Łysa głowa z wielkim nosem, uszami i uśmiechem, bez wąsa i kasku; oczy zostają ciemne po pomalowaniu."""
+    light((-0.4, -2.2, -1.6), 2.2, 26, "#ffe6cc")                # odbite od dołu, żeby broda nie ginęła w cieniu
+    skin = mat("skora", "#dedede", 0.50, coat=0.12)
+    n, m = 64, 40
+    verts, faces = [], []
+    for j in range(m + 1):                                   # jajo: węższy czubek, szeroka szczęka
+        t = math.pi * j / m
+        z = -math.cos(t)
+        wide = max(math.sin(t), 0.0) ** (0.62 if z < 0 else 0.84) * (1.0 + 0.07 * math.exp(-((z + 0.45) / 0.40) ** 2))
+        verts += [(0.36 * wide * math.cos(i * math.tau / n), 0.335 * wide * math.sin(i * math.tau / n), 0.39 * z) for i in range(n)]
+    faces = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(m) for i in range(n)]
+    mesh("glowa", verts, faces, skin, True)
+    _ball("nos", (0, -0.385, -0.020), 0.105, skin, (1.12, 0.95, 0.92))
+    for x in (-1, 1):
+        _ball("ucho", (x * 0.385, 0.0, -0.02), 0.095, skin, (0.55, 0.75, 1.15))
+        _ball("ucho_w", (x * 0.412, -0.040, -0.02), 0.052, mat("ucho_w", "#a9a9a9", 0.7), (0.5, 0.75, 1.15))
+        _ball("oko", (x * 0.135, -0.305, 0.095), 0.040, mat("oko", "#151515", 0.10, coat=0.9), (0.85, 0.6, 1.25))
+        _ball("blysk", (x * 0.135 - 0.012, -0.330, 0.115), 0.011, mat("blysk", "#ffffff", 0.2))
+        brow = [(x * (0.085 + 0.105 * k / 8), -0.318 + 0.030 * k / 8, 0.195 + 0.022 * math.sin(math.pi * k / 8)) for k in range(9)]
+        for a, b in zip(brow, brow[1:]):
+            rod(a, b, 0.0135, mat("brew", "#6a6a6a", 0.7))
+            _ball("brew", b, 0.0135, bpy.data.materials["brew"])
+    smile = [(0.150 * math.sin(math.radians(a)), -0.352 + 0.055 * (1 - math.cos(math.radians(a))) * 0.9, -0.130 - 0.085 * math.cos(math.radians(a * 1.15))) for a in range(-66, 67, 6)]
+    for a, b in zip(smile, smile[1:]):
+        rod(a, b, 0.0115, mat("usta", "#5a5a5a", 0.7))
+        _ball("usta", b, 0.0115, bpy.data.materials["usta"])
+
+
+def wear_helmet():
+    """Kask z głowy postaci."""
+    o = _worker_part(lambda c: True, "hat_1")
+    o.data.materials.append(mat("kask", "#dedede", 0.30, coat=0.5))
+
+
+CLOTH_PX = 420                                               # siatka materiału na jednostkę
+
+
+def _cloth(name, shapes, puff, z, rng, soft=0.05, wrinkle=0.012, folds=(), shade="#d6d6d6", box=1.5):
+    """Miękki kawałek ubrania: wypukły w środku, cienki przy brzegu, z fałdami. shapes = wielokąty w jednostkach."""
+    n = int(CLOTH_PX * box)
+    k = 3
+    im = Image.new("L", (n * k, n * k))
+    d = ImageDraw.Draw(im)
+    for pts in shapes:
+        d.polygon([((x / box + 0.5) * n * k, (0.5 - y / box) * n * k) for x, y in pts], fill=255)
+    im = im.filter(ImageFilter.GaussianBlur(k * 5)).point(lambda v: min(255, max(0, (v - 118) * 14)))      # miękkie rogi
+    mask = im.resize((n, n), Image.LANCZOS)
+    a = np.asarray(mask, np.float32) / 255
+    wide = np.asarray(mask.filter(ImageFilter.GaussianBlur(soft * CLOTH_PX)), np.float32) / 255
+    h = np.sqrt(np.clip((wide - 0.46) / 0.50, 0, 1)) * puff
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    X, Y = (xx / n - 0.5) * box, (0.5 - yy / n) * box
+    lift = noise(rng, n, n, 0.05 * CLOTH_PX, 0.09 * CLOTH_PX) * wrinkle
+    for x0, y0, ang, long, deep in folds:                    # fałda: podłużny garb od (x0, y0) pod kątem
+        u, v = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+        along, across = (X - x0) * u + (Y - y0) * v, -(X - x0) * v + (Y - y0) * u
+        lift += deep * np.exp(-(across / 0.022) ** 2) * np.exp(-((along - long / 2) / (long / 2)) ** 4)
+    h = h + lift * np.clip(h / max(puff, 1e-4), 0, 1)
+    step = 2
+    hs, alpha = h[::step, ::step], a[::step, ::step]
+    m = hs.shape[0]
+    weave = 0.95 + 0.018 * noise(rng, n, n, 0.7, 3) + 0.018 * noise(rng, n, n, 3, 0.7)
+    base = np.array([int(shade[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
+    skin = Image.fromarray(np.dstack([(base * weave[..., None]).clip(0, 255), a * 255]).astype(np.uint8), "RGBA")
+    material = mat(name, rough=0.88, spec=0.18, image=skin)
+    o = grid(name, box, box, m - 1, m - 1, lambda u, v, x, y: (x, y, z + float(hs[m - 1 - round(v * (m - 1)), round(u * (m - 1))])), material)
+    return o
+
+
+def _stitch(points, at_z, size=0.0095, step=0.034, color="#ffffff"):
+    """Ścieg: krótkie nitki wzdłuż łamanej."""
+    m = bpy.data.materials.get("nitka") or mat("nitka", color, 0.6)
+    gone = 0.0
+    for a, b in zip(points, points[1:]):
+        a, b = Vector(a), Vector(b)
+        long = (b - a).length
+        t = (-gone) % step
+        while t < long:
+            c = a.lerp(b, t / long)
+            q = _ball("nitka", (c.x, c.y, at_z(c.x, c.y) if callable(at_z) else at_z), size, m, (1.5, 0.62, 0.5))
+            q.rotation_euler.z = math.atan2(b.y - a.y, b.x - a.x)
+            t += step
+        gone = (gone + long) % step
+
+
+def wear_hair():
+    """Sumiasty wąs z podkręconymi końcami i pasmami włosów."""
+    fresh(120)
+    rng = np.random.default_rng(4)
+    top = [(0.0, 0.075), (0.09, 0.135), (0.20, 0.140), (0.31, 0.085), (0.42, 0.030), (0.52, 0.045), (0.585, 0.125), (0.640, 0.190)]
+    low = [(0.655, 0.100), (0.610, -0.030), (0.500, -0.125), (0.350, -0.165), (0.190, -0.150), (0.075, -0.095), (0.0, -0.045)]
+    curve = _smooth([*top, *low])
+    strands = [(0.03, 0.045 - 0.030 * i, -8 - 5 * i, 0.50 - 0.035 * i, 0.020) for i in range(5)]
+    for x in (-1, 1):
+        half = [(x * a, b) for a, b in curve]
+        _cloth("was", [half], 0.17, 0.0, rng, soft=0.060, wrinkle=0.006, shade="#d2d2d2",
+               folds=[(x * a, b, c if x > 0 else 180 - c, l, d) for a, b, c, l, d in strands])
+    _wear_shot("ubior_was", 134, 84, (0, 0.0), 1.55)
+
+
+def _smooth(pts, n=8):
+    """Zamknięta krzywa przez punkty (Catmull-Rom)."""
+    out = []
+    for i in range(len(pts)):
+        p0, p1, p2, p3 = (Vector(pts[(i + k) % len(pts)]) for k in (-1, 0, 1, 2))
+        for k in range(n):
+            t = k / n
+            q = 0.5 * ((2 * p1) + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3)
+            out.append((q.x, q.y))
+    return out
+
+
+def wear_boots():
+    """Para roboczych butów z boku: gruba podeszwa z bieżnikiem, nosek, miękki kołnierz i sznurówki."""
+    fresh(120)
+    rng = np.random.default_rng(15)
+    for back, dx, dy, z in ((True, 0.17, 0.085, -0.20), (False, -0.09, -0.02, 0.0)):
+        at = lambda pts: [(x + dx, y + dy) for x, y in pts]
+        tone = (lambda c: c) if not back else (lambda c: "#" + "".join(f"{int(int(c[i:i + 2], 16) * 0.80):02x}" for i in (1, 3, 5)))
+        upper = _smooth([(-0.40, 0.36), (-0.20, 0.375), (-0.02, 0.35), (0.00, 0.20), (0.05, 0.06), (0.20, -0.02), (0.36, -0.07), (0.435, -0.17), (0.43, -0.27), (0.10, -0.29), (-0.40, -0.28), (-0.425, -0.10), (-0.385, 0.10)])
+        _cloth("cholewka", [at(upper)], 0.17, z, rng, soft=0.070, wrinkle=0.006, shade=tone("#cccccc"),
+               folds=[(-0.36 + dx, 0.02 + dy, -14, 0.24, 0.018), (-0.34 + dx, -0.08 + dy, -4, 0.26, 0.014)])
+        toe = _smooth([(0.20, -0.015), (0.36, -0.065), (0.445, -0.17), (0.44, -0.27), (0.17, -0.28), (0.135, -0.15)])
+        _cloth("nosek", [at(toe)], 0.075, z + 0.115, rng, soft=0.050, wrinkle=0.002, shade=tone("#dcdcdc"))
+        heel = _smooth([(-0.415, -0.03), (-0.25, -0.05), (-0.225, -0.27), (-0.41, -0.275), (-0.435, -0.15)])
+        _cloth("pieta", [at(heel)], 0.050, z + 0.105, rng, soft=0.035, wrinkle=0.002, shade=tone("#dcdcdc"))
+        collar = _smooth([(-0.425, 0.385), (-0.20, 0.415), (0.005, 0.375), (0.010, 0.285), (-0.20, 0.300), (-0.415, 0.280)])
+        _cloth("kolnierz", [at(collar)], 0.085, z + 0.095, rng, soft=0.035, wrinkle=0.004, shade=tone("#eeeeee"))
+        sole = [(-0.44, -0.255), (0.455, -0.255), (0.470, -0.330), (0.455, -0.375)]
+        x = 0.455
+        while x > -0.40:                                     # ząbki bieżnika
+            sole += [(x - 0.050, -0.375), (x - 0.058, -0.345), (x - 0.092, -0.345), (x - 0.100, -0.375)]
+            x -= 0.100
+        sole += [(-0.445, -0.375), (-0.455, -0.32)]
+        slab("podeszwa", at(sole), 0.16, mat("podeszwa", tone("#8a8a8a"), 0.7), 0.014, z=z + 0.205)
+        slab("rant", at([(-0.445, -0.232), (0.455, -0.232), (0.465, -0.268), (-0.450, -0.268)]), 0.05, mat("rant", tone("#f4f4f4"), 0.6), 0.012, z=z + 0.222)
+        lace, eye = mat("sznurowka", tone("#ffffff"), 0.7), mat("oczko", tone("#777777"), 0.3, coat=0.5)
+        for i in range(4):
+            y = 0.245 - 0.075 * i
+            a, b = Vector((-0.120 + 0.020 * i + dx, y + dy, z + 0.196)), Vector((0.005 + 0.038 * i + dx, y + 0.012 - 0.010 * i + dy, z + 0.150))
+            mid = (a + b) / 2 + Vector((0, 0, 0.022))
+            for c, d in ((a, mid), (mid, b)):
+                rod(c, d, 0.0165, lace)
+            _ball("wezel", mid, 0.0165, lace)
+            _ball("oczko", a, 0.026, eye, (1, 1, 0.6))
+    _wear_shot("ubior_buty", 144, 112, (0.045, 0.015), 1.45)
+
+
+def _flip(pts):
+    return [(-x, y) for x, y in pts]
+
+
+def _wear_shot(name, w, h, center, scale):
+    studio(1.6, 1.6, 1.0)
+    store(name, shadow(neutral_tint(shoot(w, h, center, scale=scale)), drop=(2, 5), blur=5, power=0.45, touch=0.4))
+
+
+def wear_shirt():
+    """Koszula z krótkim rękawem, kołnierzyk, guziki i kieszonka."""
+    fresh(120)
+    rng = np.random.default_rng(21)
+    sleeve = [(0.20, 0.40), (0.34, 0.33), (0.60, 0.04), (0.42, -0.12), (0.26, 0.04)]
+    cuff = [(0.625, 0.055), (0.405, -0.140), (0.365, -0.085), (0.575, 0.105)]
+    for f in (lambda p: p, _flip):
+        _cloth("rekaw", [f(sleeve)], 0.11, 0.0, rng, folds=[(f([(0.30, 0.10)])[0][0], 0.10, 40 if f(sleeve) == sleeve else 140, 0.22, 0.020)])
+        _cloth("mankiet", [f(cuff)], 0.05, 0.075, rng, soft=0.025, wrinkle=0.004, shade="#e2e2e2")
+    body = [(-0.14, 0.43), (0.14, 0.43), (0.30, 0.35), (0.31, 0.10), (0.30, -0.44), (0.0, -0.47), (-0.30, -0.44), (-0.31, 0.10), (-0.30, 0.35)]
+    _cloth("tulow", [body], 0.15, 0.03, rng, soft=0.07, wrinkle=0.010,
+           folds=[(-0.28, 0.14, -28, 0.24, 0.026), (0.28, 0.14, 208, 0.24, 0.026), (-0.26, -0.20, 12, 0.18, 0.018), (0.26, -0.26, 170, 0.20, 0.018), (-0.12, -0.42, 82, 0.20, 0.014)])
+    slab("szyja", [(0.125 * math.cos(i * math.tau / 40), 0.375 + 0.080 * math.sin(i * math.tau / 40)) for i in range(40)], 0.02, mat("srodek", "#5c5c5c", 0.9), 0.004, z=0.197)
+    _cloth("listwa", [[(-0.042, 0.34), (0.042, 0.34), (0.042, -0.455), (-0.042, -0.455)]], 0.022, 0.172, rng, soft=0.012, wrinkle=0.002, shade="#e4e4e4")
+    flap = [(0.004, 0.318), (0.125, 0.452), (0.200, 0.375), (0.118, 0.205)]
+    for f in (flap, _flip(flap)):
+        _cloth("kolnierz", [f], 0.05, 0.195, rng, soft=0.022, wrinkle=0.002, shade="#ececec")
+    _cloth("kieszonka", [[(0.095, 0.115), (0.235, 0.115), (0.235, -0.020), (0.165, -0.060), (0.095, -0.020)]], 0.026, 0.158, rng, soft=0.016, wrinkle=0.002, shade="#e2e2e2")
+    button_ = mat("guzik", "#ffffff", 0.25, coat=0.6)
+    for y in (0.20, 0.05, -0.10, -0.25, -0.39):
+        b = lathe("guzik", [(0.0001, 0.012), (0.018, 0.012), (0.025, 0.020), (0.031, 0.012), (0.032, 0)], button_, 32)
+        b.location = (0, y, 0.196)
+        for x, dy in ((-1, 0), (1, 0)):
+            _ball("dziurka", (x * 0.008, y, 0.209), 0.0045, mat("dziurka", "#333333", 0.9))
+    _wear_shot("ubior_koszula", 134, 116, (0, -0.015), 1.48)
+
+
+def wear_pants():
+    """Ogrodniczki: karczek z kieszenią i szelkami, nogawki z mankietami, jasne ściegi."""
+    fresh(120)
+    rng = np.random.default_rng(8)
+    leg = [(-0.005, 0.02), (0.285, 0.05), (0.300, -0.20), (0.270, -0.56), (0.045, -0.56), (0.020, -0.18)]
+    for f in (leg, _flip(leg)):
+        side = 1 if f is leg else -1
+        _cloth("nogawka", [f], 0.13, 0.0, rng, soft=0.055, wrinkle=0.010, folds=[(side * 0.05, -0.10, -12 if side > 0 else 192, 0.20, 0.022), (side * 0.06, -0.34, 10 if side > 0 else 170, 0.17, 0.018)], shade="#cfcfcf")
+        cuff = [(side * x, y) for x, y in ((0.030, -0.50), (0.290, -0.50), (0.285, -0.615), (0.034, -0.615))]
+        _cloth("mankiet", [cuff], 0.070, 0.085, rng, soft=0.028, wrinkle=0.003, shade="#e8e8e8")
+        strap = [(side * x, y) for x, y in ((0.120, 0.30), (0.205, 0.30), (0.250, 0.60), (0.165, 0.625))]
+        _cloth("szelka", [strap], 0.045, 0.08, rng, soft=0.018, wrinkle=0.002, shade="#dcdcdc")
+    _cloth("tyl", [[(-0.24, 0.32), (0.24, 0.32), (0.24, 0.12), (-0.24, 0.12)]], 0.02, -0.02, rng, soft=0.02, shade="#8a8a8a")
+    _cloth("karczek", [[(-0.215, 0.375), (0.215, 0.375), (0.250, 0.12), (0.300, 0.08), (0.295, -0.03), (0.0, -0.06), (-0.295, -0.03), (-0.300, 0.08), (-0.250, 0.12)]], 0.10, 0.065, rng, soft=0.045, wrinkle=0.006,
+           folds=[(-0.22, 0.06, 8, 0.14, 0.012), (0.22, 0.06, 172, 0.14, 0.012)])
+    pocket_ = [(-0.125, 0.265), (0.125, 0.265), (0.120, 0.105), (0.0, 0.050), (-0.120, 0.105)]
+    _cloth("kieszen", [pocket_], 0.032, 0.148, rng, soft=0.018, wrinkle=0.002, shade="#dedede")
+    _stitch([(x * 0.84, 0.162 + (y - 0.162) * 0.80) for x, y in [*pocket_[1:], pocket_[0], pocket_[1]]], 0.181)
+    _stitch([(-0.185, 0.343), (0.185, 0.343)], 0.158)
+    for side in (-1, 1):
+        _stitch([(side * 0.055, -0.527), (side * 0.262, -0.527)], 0.153)
+        b = lathe("guzik", [(0.0001, 0.030), (0.020, 0.028), (0.034, 0.018), (0.040, 0)], mat("blaszka", "#ffffff", 0.22, coat=0.8), 32)
+        b.location = (side * 0.158, 0.330, 0.150)
+    _wear_shot("ubior_spodnie", 114, 132, (0, 0.0), 1.44)
+
+
+# --- Koło emotek ---------------------------------------------------------------------------------------------------
+
+def _cap(a, b, r, material, r2=None):
+    """Pałeczka z okrągłymi końcami; r2 = grubość drugiego końca."""
+    a, b, r2 = Vector(a), Vector(b), r2 or r
+    o = lathe("palka", [(r, 0), (r2, (b - a).length)], material, 32)
+    o.location = a
+    o.rotation_euler = (b - a).to_track_quat("Z", "Y").to_euler()
+    _ball("koniec", a, r, material)
+    _ball("koniec", b, r2, material)
+
+
+def _wire(points, r, material):
+    """Gładki drut przez punkty, z okrągłymi końcami."""
+    cu = bpy.data.curves.new("drut", "CURVE")
+    cu.dimensions = "3D"
+    cu.bevel_depth, cu.bevel_resolution, cu.resolution_u = r, 6, 6
+    sp = cu.splines.new("NURBS")
+    sp.points.add(len(points) - 1)
+    for q, c in zip(sp.points, points):
+        q.co = (*c, 1)
+    sp.use_endpoint_u, sp.order_u = True, 3
+    tmp = bpy.data.objects.new("drut", cu)
+    bpy.context.scene.collection.objects.link(tmp)
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(tmp)
+    me.materials.clear()
+    me.materials.append(material)
+    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+    bpy.context.scene.collection.objects.link(bpy.data.objects.new("drut", me))
+    for c in (points[0], points[-1]):
+        _ball("koniec", c, r, material)
+
+
+def _melt(material, voxel=0.014, soft=10):
+    """Stapia wszystkie bryły z tego materiału w jedną gładką (kule robią się chmurą, palce dłonią)."""
+    bpy.context.view_layer.update()
+    verts, faces = [], []
+    for o in [o for o in bpy.context.scene.objects if o.type == "MESH" and o.data.materials and o.data.materials[0] == material]:
+        k = len(verts)
+        verts += [o.matrix_world @ v.co for v in o.data.vertices]
+        faces += [tuple(k + i for i in f.vertices) for f in o.data.polygons]
+        bpy.data.objects.remove(o)
+    o = mesh("stop", verts, faces, material, True)
+    m = o.modifiers.new("siatka", "REMESH")
+    m.mode, m.voxel_size, m.use_smooth_shade = "VOXEL", voxel, True
+    m = o.modifiers.new("gladko", "SMOOTH")
+    m.factor, m.iterations = 0.5, soft
+    return o
+
+
+def _upright(o, at=(0, 0, 0), turn=0.0):
+    """Płytka ze slab() postawiona przodem do widza (-Y); turn = obrót w płaszczyźnie [stopnie]."""
+    bpy.context.view_layer.update()
+    o.data.transform(Matrix.Translation(at) @ Matrix.Rotation(math.radians(90), 4, "X") @ Matrix.Rotation(math.radians(turn), 4, "Z") @ o.matrix_world)
+    o.matrix_world = Matrix()
+    return o
+
+
+def emote_smoke():
+    a, b = Vector((-0.50, 0, -0.34)), Vector((0.42, 0, 0.02))
+    at = lambda t: a.lerp(b, t)
+    r = 0.082
+    rod(at(0.0), at(0.34), r * 1.02, mat("filtr", "#e8923a", 0.65))
+    rod(at(0.335), at(0.90), r, mat("bibulka", "#f8f1e2", 0.6))
+    rod(at(0.325), at(0.355), r * 1.05, mat("pasek", "#c9a24a", 0.3, 0.8))
+    rod(at(0.895), at(0.965), r * 0.98, mat("popiol", "#8d857f", 0.95))
+    _ball("zar", at(0.965), r * 0.90, glow("#ff5a24", 2.2, "#ff5a24"), (1, 1, 1))
+    smoke_ = mat("dym", "#e9e5e4", 0.95, spec=0.1)
+    for x, z, q in ((0.46, 0.16, 0.050), (0.50, 0.25, 0.066), (0.45, 0.35, 0.080), (0.36, 0.42, 0.088), (0.31, 0.53, 0.096), (0.39, 0.63, 0.104), (0.51, 0.67, 0.092), (0.29, 0.66, 0.070)):
+        _ball("dym", (x, 0.02, z), q * 1.12, smoke_, (1, 0.8, 1.0))
+    _melt(smoke_, 0.012, 14)
+
+
+def emote_beer():
+    beer, glass_, foam = mat("piwo", "#f5a51e", 0.16, coat=0.9), mat("szklo", "#dfeaf2", 0.08, coat=1.0), mat("piana", "#fffaf0", 0.75)
+    n = 72
+    prof = [(0.0, 0), (0.30, 0), (0.33, 0.03), (0.33, 0.09), (0.30, 0.12), (0.29, 0.62), (0.31, 0.66)]
+    body = lathe("kufel", prof, beer, n)
+    for v in body.data.vertices:                             # pionowe wgłębienia w szkle
+        ang = math.atan2(v.co.y, v.co.x)
+        if 0.12 < v.co.z < 0.62:
+            k = 1 - 0.055 * (0.5 + 0.5 * math.cos(ang * 9))
+            v.co.x *= k
+            v.co.y *= k
+    lathe("dno", [(0.0, -0.012), (0.31, -0.012), (0.345, 0.03), (0.345, 0.085), (0.305, 0.115)], glass_, n)
+    lathe("brzeg", [(0.292, 0.60), (0.330, 0.62), (0.335, 0.685), (0.30, 0.70)], glass_, n)
+    _wire([(0.30 + 0.20 * math.sin(t), 0, 0.36 + 0.185 * math.cos(t)) for t in [math.pi * k / 14 for k in range(15)]], 0.045, glass_)
+    for x, y, z, r in ((-0.20, -0.06, 0.74, 0.145), (0.02, -0.14, 0.78, 0.165), (0.21, -0.05, 0.74, 0.140), (-0.08, 0.12, 0.80, 0.16), (0.12, 0.12, 0.82, 0.15), (0.0, 0.0, 0.86, 0.13)):
+        _ball("piana", (x, y, z), r, foam)
+    for x, z in ((-0.14, 0.60), (-0.06, 0.66)):
+        _cap((x, -0.300, 0.70), (x, -0.315, z), 0.055, foam, 0.045)
+    _melt(foam, 0.014, 8)
+
+
+def emote_wave():
+    skin, sleeve = mat("dlon", "#ffbd92", 0.5, coat=0.1), mat("mankiet", "#d8443c", 0.85)
+    for x, tilt, long in ((-0.165, -0.20, 0.30), (-0.055, -0.06, 0.39), (0.058, 0.07, 0.37), (0.165, 0.22, 0.27)):
+        _cap((x * 0.75, 0, -0.08), (x, 0, 0.14), 0.092, skin, 0.080)
+        _cap((x, 0, 0.12), (x + tilt * long, -0.01, 0.16 + long), 0.078, skin, 0.070)
+    _ball("poduszka", (0, 0.01, -0.03), 0.20, skin, (1.05, 0.55, 1.05))
+    _cap((-0.10, -0.03, -0.13), (-0.26, -0.05, 0.00), 0.095, skin, 0.085)
+    _cap((-0.26, -0.05, 0.00), (-0.385, -0.06, 0.15), 0.082, skin, 0.070)
+    _cap((0, 0, -0.12), (0, 0, -0.34), 0.130, skin)
+    _melt(skin, 0.011, 7)
+    crease = mat("zmarszczka", "#e08e62", 0.7)
+    _wire([(-0.105 + 0.030 * k, -0.118 - 0.006 * math.sin(math.pi * k / 7), 0.035 - 0.050 * math.sin(math.pi * k / 7)) for k in range(8)], 0.008, crease)
+    lathe("rekaw", [(0.0, 0), (0.185, 0), (0.205, 0.03), (0.205, 0.13), (0.185, 0.16), (0.0, 0.16)], sleeve, 48).location = (0, 0, -0.50)
+    lines = mat("ruch", "#f0a030", 0.5)
+    for side in (-1, 1):
+        for q, half in ((0.50, 17), (0.60, 22)):
+            _wire([(side * (0.05 + q * math.cos(math.radians(a))), 0.02, 0.20 + q * math.sin(math.radians(a))) for a in range(-half + 8, half + 9, 5)], 0.022, lines)
+
+
+def emote_dance():
+    rng = random.Random(6)
+    tints = [mat(f"lustro{i}", c, 0.16, 0.75) for i, c in enumerate(("#c9b8ff", "#a88cf5", "#e6deff", "#8f6fe6", "#ffd36b", "#ff9fc4", "#8fe6f5"))]
+    nu, nv, r = 26, 15, 0.42
+    for j in range(nv):
+        for i in range(nu):
+            quad = []
+            for di, dj in ((0.04, 0.05), (0.96, 0.05), (0.96, 0.95), (0.04, 0.95)):
+                u, v = (i + di) * math.tau / nu, math.pi * (j + dj) / nv
+                quad.append((r * math.sin(v) * math.cos(u), r * math.sin(v) * math.sin(u), -r * math.cos(v)))
+            mesh("lusterko", quad, [(0, 1, 2, 3)], tints[rng.choices(range(7), (26, 26, 18, 18, 5, 4, 4))[0]])
+    _ball("kula", (0, 0, 0), r * 0.985, mat("fuga", "#4a3a78", 0.6))
+    steel_ = steel()
+    lathe("czapka", [(0.0, 0.10), (0.055, 0.10), (0.085, 0.05), (0.09, 0.0)], steel_, 32).location = (0, 0, 0.395)
+    rod((0, 0, 0.47), (0, 0, 0.70), 0.016, steel_)
+    gold = mat("nuta", "#ffb52e", 0.25, 0.25, coat=0.5)
+    y = -0.46
+    for x, z in ((0.27, -0.30), (0.52, -0.23)):
+        _ball("glowka", (x, y, z), 0.085, gold, (1.15, 0.6, 0.85))
+        _cap((x + 0.075, y, z), (x + 0.075, y, z + 0.42), 0.020, gold)
+    for d in (0.0, 0.075):
+        _cap((0.345, y, 0.12 - d), (0.595, y, 0.19 - d), 0.036, gold)
+
+
+def emote_boss():
+    red, dark = mat("gwizdek", "#e0463a", 0.22, coat=0.8), mat("dziura", "#2a1512", 0.8)
+    r = 0.30
+    out = [(r * math.cos(math.radians(a)), r * math.sin(math.radians(a))) for a in range(90, 335, 6)]
+    out += [(0.30, 0.02), (0.66, 0.05), (0.68, 0.07), (0.68, 0.28), (0.66, r)]
+    _upright(slab("korpus", out, 0.30, red, 0.045), (0, 0.15, 0))
+    _upright(slab("bok", _disc(0.205), 0.04, mat("bok", "#fff1d6", 0.35, coat=0.4), 0.012, z=0.018), (0, 0, 0))
+    _upright(slab("kulka", _disc(0.105), 0.05, mat("kulka", "#f2a02c", 0.35, coat=0.4), 0.018, z=0.040), (0, 0, 0))
+    w = slab("okienko", [(0.10, 0.17), (0.27, 0.17), (0.24, 0.315), (0.12, 0.315)], 0.31, dark, 0.006, z=0.006)
+    _upright(w, (0, 0.0, 0))
+    steel_ = steel()
+    _wire([(-0.36 + 0.10 * math.cos(math.radians(a)), 0.15, 0.16 + 0.10 * math.sin(math.radians(a))) for a in range(0, 361, 24)], 0.018, steel_)
+    lines = mat("dzwiek", "#f0a030", 0.5)
+    for a, q in ((118, 0.44), (140, 0.52), (92, 0.42)):
+        u = Vector((math.cos(math.radians(a)), 0, math.sin(math.radians(a))))
+        _cap(u * q + Vector((0, 0.1, 0.04)), u * (q + 0.16) + Vector((0, 0.1, 0.04)), 0.024, lines)
+
+
+def emote_cash():
+    W, H = 640, 320
+    font = ImageFont.truetype(os.path.join(ROOT, "assets/ui/fonts/hud.ttf"), 120)
+    font.set_variation_by_axes([800])
+    bill = Image.new("RGB", (W, H), "#8fd48a")
+    d = ImageDraw.Draw(bill)
+    for k in range(0, W, 14):
+        d.line([(k, 0), (k + 120, H)], fill="#86cc82", width=5)
+    d.rounded_rectangle((26, 26, W - 26, H - 26), 26, outline="#3f8f4a", width=12)
+    d.ellipse((W / 2 - 108, H / 2 - 108, W / 2 + 108, H / 2 + 108), fill="#f7f2dc", outline="#3f8f4a", width=12)
+    d.text((W / 2, H / 2 - 6), "zł", font=font, fill="#2f7a3c", anchor="mm")
+    for x in (86, W - 86):
+        d.ellipse((x - 24, H / 2 - 24, x + 24, H / 2 + 24), fill="#3f8f4a")
+    front, edge = mat("banknot", rough=0.7, image=bill), mat("brzegi", "#e4efcf", 0.8)
+    for i, turn in enumerate((26, 12, -4)):
+        at = (0.03 * (2 - i), 0.12 - 0.10 * i, 0.02 * (2 - i))
+        _upright(slab("plik", rounded(0.98, 0.49, 0.03), 0.075, edge, 0.012), at, turn)
+        _upright(slab("wierzch", rounded(0.965, 0.475, 0.03), 0.012, front, 0.003, z=0.006, uv_size=(0.965, 0.475)), at, turn)
+    _upright(slab("banderola", [(-0.36, -0.252), (-0.27, -0.252), (-0.27, 0.252), (-0.36, 0.252)], 0.088, mat("banderola", "#f2a02c", 0.5), 0.004, z=0.010), (0, -0.08, 0), -4)
+
+
+def _letter_z(size, at, turn, color):
+    q = [(-0.5, 0.5), (0.5, 0.5), (0.5, 0.26), (-0.10, -0.24), (0.5, -0.24), (0.5, -0.5), (-0.5, -0.5), (-0.5, -0.26), (0.10, 0.24), (-0.5, 0.24)]
+    _upright(slab("zet", [(x * size, y * size) for x, y in q], size * 0.42, mat("zet" + color, color, 0.32, coat=0.4), size * 0.07), at, turn)
+
+
+def emote_nap():
+    pillow = mat("poduszka", "#7fb4f2", 0.85)
+    n = 44
+    def place(s):
+        def f(u, v, x, y):
+            a, b = 2 * u - 1, 2 * v - 1
+            pinch = 1 - 0.13 * (1 - a * a) * abs(b) ** 2 - 0.0
+            wide = 1 - 0.10 * (1 - b * b) * abs(a) ** 2
+            h = 0.235 * (max(1 - a ** 4, 0) * max(1 - b ** 4, 0)) ** 0.55
+            dent = 0.07 * math.exp(-((a / 0.42) ** 2 + (b / 0.45) ** 2))
+            return (0.56 * a * wide, s * (h - (dent if s < 0 else 0)) + 0.02, 0.37 * b * pinch - 0.22)
+        return f
+    grid("przod", 1, 1, n, n, place(-1), pillow)
+    grid("tyl", 1, 1, n, n, place(1), pillow)
+    seam = mat("lamowka", "#fff6e2", 0.7)
+    f = place(1)
+    loop = [f((a + 1) / 2, (b + 1) / 2, 0, 0) for a, b in [(k / 12, -1) for k in range(-12, 12)] + [(1, k / 12) for k in range(-12, 12)] + [(-k / 12, 1) for k in range(-12, 12)] + [(-1, -k / 12) for k in range(-12, 13)]]
+    _wire(loop, 0.020, seam)
+    _letter_z(0.17, (-0.26, -0.05, 0.27), 8, "#8fd8ee")
+    _letter_z(0.28, (0.02, -0.05, 0.40), -4, "#fff1d6")
+    _letter_z(0.20, (0.34, -0.05, 0.60), 10, "#ffb52e")
+
+
+def emote_pee():
+    gold = mat("krople", "#ffc21f", 0.10, coat=1.0)
+    prof = lambda k: [(max(k * 0.40 * math.sin(u) * math.sin(u / 2) ** 1.6, 1e-4), k * 0.40 * math.cos(u)) for u in [math.pi * i / 48 for i in range(49)]]      # łezka: szpic u góry, brzuszek na dole
+    lathe("kropla", prof(1.18), gold, 64).location = (0, 0, 0.18)
+    lathe("kropla", prof(0.42), gold, 40).location = (-0.50, -0.05, 0.02)
+    lathe("kropla", prof(0.36), gold, 40).location = (0.50, -0.05, 0.14)
+    n, rings = 90, 12
+    edge = [1 + 0.07 * math.sin(3 * i * math.tau / n + 1) + 0.05 * math.sin(5 * i * math.tau / n) for i in range(n)]
+    verts = [(0, 0, -0.36)] + [(0.56 * edge[i] * t * math.cos(i * math.tau / n), 0.36 * edge[i] * t * math.sin(i * math.tau / n), -0.44 + 0.08 * (1 - t ** 4) ** 0.5) for t in [j / rings for j in range(1, rings + 1)] for i in range(n)]
+    faces = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)] + [(1 + j * n + i, 1 + (j + 1) * n + i, 1 + (j + 1) * n + (i + 1) % n, 1 + j * n + (i + 1) % n) for j in range(rings - 1) for i in range(n)]
+    mesh("kaluza", verts, faces, mat("kaluza", "#f0a81c", 0.12, coat=1.0), True)
+
+
+def emote_fart():
+    green, dark = mat("chmura", "#9ccc3c", 0.8), mat("mina", "#33420f", 0.6)
+    for x, y, z, r in ((-0.32, 0.02, -0.08, 0.20), (0.32, 0.02, -0.08, 0.21), (0.0, 0.0, -0.10, 0.27), (-0.17, 0.02, 0.12, 0.22), (0.17, 0.02, 0.13, 0.23), (-0.16, 0.0, -0.20, 0.19), (0.17, 0.0, -0.20, 0.19), (0.48, 0.06, -0.15, 0.12), (-0.48, 0.06, -0.15, 0.11), (0.0, 0.05, 0.22, 0.17)):
+        _ball("klab", (x, y, z), r, green)
+    _melt(green, 0.014, 6)
+    for s in (-1, 1):
+        _wire([(s * 0.115 + 0.055 * math.cos(math.radians(a)), -0.262 + 0.02 * abs(math.cos(math.radians(a))), 0.02 + 0.045 * math.sin(math.radians(a))) for a in range(10, 171, 20)], 0.015, dark)
+    _wire([(0.085 * math.cos(math.radians(a)), -0.275, -0.17 + 0.06 * math.sin(math.radians(a))) for a in range(15, 166, 15)], 0.016, dark)
+    smell = mat("smrod", "#7a9a2c", 0.7)
+    for x, z in ((-0.24, 0.42), (0.02, 0.50), (0.27, 0.43)):
+        _wire([(x + 0.035 * math.sin(k * 0.9), 0.02, z + 0.024 * k) for k in range(9)], 0.017, smell)
+
+
+def emote_nose():
+    skin, hole = mat("nos", "#f59a80", 0.42, coat=0.2), mat("dziurka", "#5a201c", 0.8)
+    _cap((0, 0.03, 0.40), (0, -0.05, 0.02), 0.115, skin, 0.20)
+    _ball("czubek", (0, -0.10, -0.03), 0.225, skin, (1.05, 0.95, 0.90))
+    for s in (-1, 1):
+        _ball("skrzydlo", (s * 0.225, -0.02, -0.075), 0.155, skin, (1.0, 0.95, 0.88))
+        _ball("dziurka", (s * 0.150, -0.135, -0.175), 0.066, hole, (1.05, 0.9, 0.75))
+        _wire([(s * (0.20 + 0.055 * k), 0.03, 0.42 + 0.075 * math.sin(math.pi * (k + 0.6) / 5.4)) for k in range(6)], 0.034, mat("brew", "#4a2c22", 0.8))
+    _melt(skin, 0.012, 7)
+    finger, nail = mat("palec", "#ffc49a", 0.5, coat=0.1), mat("paznokiec", "#ffe6d6", 0.25, coat=0.5)
+    _cap((0.225, -0.24, -0.52), (0.155, -0.175, -0.215), 0.100, finger, 0.082)
+    _ball("piesc", (0.33, -0.18, -0.63), 0.170, finger, (1.05, 0.85, 0.85))
+    for x, z in ((0.42, -0.50), (0.47, -0.62), (0.45, -0.73)):       # zgięte palce
+        _cap((x - 0.06, -0.28, z), (x + 0.02, -0.18, z), 0.068, finger)
+    _melt(finger, 0.012, 6)
+    _ball("paznokiec", (0.172, -0.262, -0.290), 0.047, nail, (1.0, 0.40, 1.35))
+    snot = mat("koza", "#a5d03e", 0.2, coat=0.8)
+    _ball("koza", (-0.235, -0.18, -0.345), 0.050, snot)
+    _ball("koza", (-0.180, -0.16, -0.255), 0.026, snot)
+
+
+EMOTES = {k: globals()["emote_" + k] for k in ("smoke", "beer", "wave", "dance", "boss", "cash", "nap", "pee", "fart", "nose")}
+
+
+# --- Kasyno: żetony, stosik i stoper --------------------------------------------------------------------------------
+
+CHIPS = {"zeton_1": ("#3f7fd0", "#f7ecd2", "#fff6e0"), "zeton_2": ("#2f9a57", "#f7ecd2", "#fff6e0"), "zeton_3": ("#d8402f", "#f7ecd2", "#fff6e0"),
+         "zeton_wszystko": ("#2b2633", "#f0b63a", "#ffd876"), "zeton_mebel": ("#a5642c", "#f7ecd2", "#fff6e0")}
+
+
+def _sector(r0, r1, a, half, n=8):
+    arc = [math.radians(a - half + 2 * half * k / n) for k in range(n + 1)]
+    return [(r1 * math.cos(t), r1 * math.sin(t)) for t in arc] + [(r0 * math.cos(t), r0 * math.sin(t)) for t in reversed(arc)]
+
+
+def _disc(r, n=96):
+    return [(r * math.cos(i * math.tau / n), r * math.sin(i * math.tau / n)) for i in range(n)]
+
+
+def chip(name):
+    """Żeton na wprost, z widoczną dolną krawędzią jak przy klawiszach. Środek jest pusty: kwotę pisze gra."""
+    color, edge, face = CHIPS[name]
+    fresh(150)
+    body, light_, paper = mat("zeton", color, 0.36, coat=0.35), mat("wstawki", edge, 0.40, coat=0.3), mat("srodek", face, 0.62, spec=0.3)
+    d, r = 0.13, 0.50
+    parts = [slab("krazek", _disc(r), d, body, 0.022)]
+    for i in range(8):
+        parts.append(slab("wstawka", _sector(r * 0.735, r + 0.002, 22.5 + i * 45, 8.5), d + 0.004, light_, 0.004, z=0.002))
+    parts.append(slab("rant", _disc(r * 0.70), 0.05, light_, 0.008, z=0.008))
+    parts.append(slab("pole", _disc(r * 0.645), 0.05, paper, 0.006, z=0.012))
+    for i in range(24):                                # nacięcia na jasnym rancie
+        a = math.radians(i * 15)
+        n = slab("kreska", _sector(r * 0.655, r * 0.69, i * 15, 2.2, 3), 0.01, body, 0.001, z=0.0125, segments=1)
+        parts.append(n)
+    bpy.context.view_layer.update()
+    oblique(parts, d, 8)
+    studio(1.5, 1.4, 1.15)
+    store(name, shadow(balance(shoot(100 + 32, 100 + 8 + 32, (0, -0.04)), [int(face[i:i + 2], 16) for i in (1, 3, 5)]), drop=(1, 4), blur=4, power=0.45, touch=0.5))
+
+
+def _flat_chip(at, color, edge="#f7ecd2", r=0.5, h=0.13, turn=0.0):
+    body, ins = mat("z", color, 0.36, coat=0.35), mat("w", edge, 0.42, coat=0.3)
+    o = lathe("krazek", [(0, 0), (r * 0.94, 0), (r, h * 0.2), (r, h * 0.8), (r * 0.94, h), (r * 0.72, h), (r * 0.70, h * 0.93), (0, h * 0.93)], body, 96)
+    o.location = at
+    for i in range(8):
+        w = slab("wst", _sector(r * 0.74, r + 0.004, i * 45 + turn, 9), h * 0.9, ins, 0.006, z=h + 0.003)
+        w.location.x, w.location.y, w.location.z = at[0], at[1], w.location.z + at[2]
+    m = slab("pole", _disc(r * 0.62), 0.02, mat("p", "#e2cfa6", 0.8, spec=0.15), 0.005, z=h * 0.93 + 0.012)
+    m.location.x, m.location.y, m.location.z = at[0], at[1], m.location.z + at[2]
+
+
+def chip_stack():
+    """Pula ekipy: trzy stosiki i jeden żeton oparty z przodu."""
+    rng = np.random.default_rng(4)
+    for x, y, n, color, edge in ((-0.52, 0.22, 4, "#3f7fd0", "#f7ecd2"), (0.50, 0.30, 6, "#d8402f", "#f7ecd2"), (0.02, -0.52, 3, "#2f9a57", "#f7ecd2")):
+        for k in range(n):
+            _flat_chip((x + rng.uniform(-0.03, 0.03), y + rng.uniform(-0.03, 0.03), k * 0.135), color, edge, turn=rng.uniform(0, 45))
+    _flat_chip((0.02, -0.52, 3 * 0.135), "#2b2633", "#f0b63a", turn=12)
+
+
+def _face_up(name, parts_, d, w, h, size, view_h=1.4):
+    """Neutralna rzecz na wprost, do barwienia w grze."""
+    bpy.context.view_layer.update()
+    oblique(parts_, d, 5)
+    studio(1.5, view_h, 1.15)
+    store(name, shadow(neutral_tint(shoot(w + 24, h + 28, (0, -0.03), scale=size)), drop=(1, 3), blur=3.5, power=0.42, touch=0.45))
+
+
+def sewing_button():
+    """Guzik: kolor ubrania w garderobie."""
+    fresh(150)
+    m = mat("guzik", "#e8e8e8", 0.30, coat=0.5)
+    holes = [[(x * 0.105 + 0.052 * math.cos(-i * math.tau / 28), y * 0.105 + 0.052 * math.sin(-i * math.tau / 28)) for i in range(28)] for x in (-1, 1) for y in (-1, 1)]
+    rim = slab("rant", _disc(0.5), 0.15, m, 0.05, holes=[list(reversed(_disc(0.355)))])
+    mid = slab("srodek", _disc(0.40), 0.09, m, 0.012, z=-0.035, holes=holes)
+    deep = slab("dno", _disc(0.40), 0.03, mat("dno", "#3a3a3a", 0.9), 0.002, z=-0.11)
+    _face_up("guzik", [rim, mid, deep], 0.15, 100, 100, 1.28)
+
+
+def dab():
+    """Klecks gęstej farby: kolor skóry, włosów i kasku w garderobie."""
+    fresh(150)
+    rng = np.random.default_rng(5)
+    m = mat("farba", "#e6e6e6", 0.42, coat=0.25)
+    n, rings = 120, 26
+    amp = [(k, rng.uniform(0.006, 0.020), rng.uniform(0, math.tau)) for k in (2, 3, 4, 5, 7)]
+    edge = [0.475 + sum(a * math.cos(k * i * math.tau / n + f) for k, a, f in amp) for i in range(n)]
+    verts = [(0, 0, 0.17)]
+    for j in range(1, rings + 1):
+        t = j / rings
+        z = 0.17 * (1 - t ** 3.2) ** 0.5
+        verts += [(edge[i] * t * math.cos(i * math.tau / n), edge[i] * t * math.sin(i * math.tau / n), z + 0.012 * math.sin(2 * i * math.tau / n + t * 7) * t * t * (1 - t) * 6) for i in range(n)]
+    faces = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
+    faces += [(1 + j * n + i, 1 + (j + 1) * n + i, 1 + (j + 1) * n + (i + 1) % n, 1 + j * n + (i + 1) % n) for j in range(rings - 1) for i in range(n)]
+    o = mesh("kleks", verts, faces, m, True)
+    _face_up("kleks", [o], 0.15, 100, 100, 1.28)
+
+
+def rosette():
+    """Kotylion: wyróżnienie w podsumowaniu zmiany, w kolorze nagrody."""
+    fresh(150)
+    cloth, paper = mat("wstazka", "#dcdcdc", 0.75, spec=0.25), mat("tarcza", "#ffffff", 0.45, coat=0.2)
+    parts_ = []
+    for x in (-1, 1):                                       # dwa ogony wstążki
+        a = math.radians(-90 + x * 17)
+        u, v = Vector((math.cos(a), math.sin(a))), Vector((-math.sin(a), math.cos(a))) * 0.10
+        end = u * 0.72
+        parts_.append(slab("ogon", [tuple(q) for q in (v, -v, end - v, end - u * 0.09, end + v)], 0.03, cloth, 0.006, z=-0.06))
+    folds = 22
+    verts, faces = [(0, 0, 0.0)], []
+    for i in range(folds * 2):                              # plisowany kołnierz
+        a = i * math.pi / folds
+        r, z = (0.43, 0.045) if i % 2 == 0 else (0.395, -0.03)
+        verts += [(0.20 * math.cos(a), 0.20 * math.sin(a), z * 0.4), (r * math.cos(a), r * math.sin(a), z)]
+    k = folds * 2
+    faces = [(1 + 2 * i, 2 + 2 * i, 2 + 2 * ((i + 1) % k), 1 + 2 * ((i + 1) % k)) for i in range(k)]
+    parts_.append(mesh("plisy", verts, faces, cloth))
+    parts_.append(slab("rant", _disc(0.285), 0.05, cloth, 0.016, z=0.075))
+    parts_.append(slab("tarcza", _disc(0.245), 0.05, paper, 0.008, z=0.085))
+    star = [((0.165 if i % 2 == 0 else 0.075) * math.cos(math.pi / 2 + i * math.pi / 5), (0.165 if i % 2 == 0 else 0.075) * math.sin(math.pi / 2 + i * math.pi / 5)) for i in range(10)]
+    parts_.append(slab("gwiazda", star, 0.05, cloth, 0.012, z=0.115))
+    for o in parts_:
+        o.location.y += 0.16
+    _face_up("kotylion", parts_, 0.15, 90, 110, 1.38)
+
+
+def stopwatch():
+    """Zegar wieczoru: mosiężny stoper z kremową tarczą i czerwoną wskazówką."""
+    brass, cream, ink, red = mat("mosiadz", "#e3a63a", 0.24, 1.0), mat("tarcza", "#fff4da", 0.55, coat=0.3), mat("kreski", "#2b1a10", 0.6), mat("wskazowka", "#d8402f", 0.4, coat=0.3)
+    parts = []
+    o = lathe("koperta", [(0, -0.16), (0.78, -0.16), (0.94, -0.08), (0.98, 0.02), (0.94, 0.12), (0.86, 0.16), (0.82, 0.13), (0.82, 0.06), (0, 0.06)], brass, 96)
+    parts.append(o)
+    parts.append(slab("tarcza", _disc(0.815), 0.02, cream, 0.002, z=0.075))
+    for i in range(12):
+        parts.append(slab("kreska", _sector(0.58 if i % 3 == 0 else 0.66, 0.75, i * 30, 3.4 if i % 3 == 0 else 1.8, 2), 0.012, ink, 0.001, z=0.084, segments=1))
+    parts.append(slab("pole", _sector(0.0001, 0.55, 45, 45, 24), 0.008, mat("ile", "#ffb84a", 0.5), 0.001, z=0.083, segments=1))
+    for a, long, w in ((90, 0.60, 0.035), (0, 0.44, 0.035)):
+        h = slab("wsk", [(-0.10, -w), (long, -w * 0.35), (long, w * 0.35), (-0.10, w)], 0.02, red, 0.004, z=0.115)
+        h.rotation_euler.z = math.radians(a)
+        parts.append(h)
+    parts.append(slab("os", _disc(0.075, 40), 0.03, brass, 0.010, z=0.135))
+    turn = Matrix.Rotation(math.radians(90), 4, "X")
+    bpy.context.view_layer.update()
+    for q in parts:                                     # tarczą do przodu (-Y), góra to Z
+        q.matrix_world = turn @ q.matrix_world
+    rod((0, 0, 0.94), (0, 0, 1.12), 0.10, brass)
+    rod((0, 0, 1.10), (0, 0, 1.30), 0.19, brass)
+    for x in (-1, 1):
+        rod((x * 0.62, 0, 0.72), (x * 0.76, 0, 0.88), 0.09, brass)
+
+
+def microphone():
+    """Rozmowa głosowa: estradowy mikrofon z siatką z drutu i pomarańczowym uchwytem."""
+    chrome, inside, grip, dark = mat("siatka", "#dfe4ec", 0.24, 1.0), mat("gabka", "#3a3742", 0.85), mat("uchwyt", "#e8862a", 0.38, coat=0.5), mat("guma", "#2b2730", 0.6, coat=0.2)
+    parts = [lathe("gabka", [(0, -0.50)] + [(0.505 * math.cos(math.radians(a)), 0.505 * math.sin(math.radians(a))) for a in range(-80, 90, 8)] + [(0, 0.505)], inside, 64)]
+    for a in range(-64, 90, 13):                          # siatka: obręcze i południki z drutu
+        z, r = 0.53 * math.sin(math.radians(a)), 0.53 * math.cos(math.radians(a))
+        bpy.ops.mesh.primitive_torus_add(major_radius=max(r, 0.02), minor_radius=0.017, major_segments=72, minor_segments=8, location=(0, 0, z))
+        parts.append(bpy.context.object)
+    for i in range(12):
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.53, minor_radius=0.017, major_segments=72, minor_segments=8, rotation=(math.radians(90), 0, math.radians(i * 15)))
+        parts.append(bpy.context.object)
+    for o in parts[1:]:
+        o.data.materials.append(chrome)
+        o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
+    parts += [lathe("obrecz", [(0.50, -0.10), (0.575, -0.09), (0.585, 0.0), (0.575, 0.09), (0.50, 0.10)], chrome, 96), lathe("kolnierz", [(0.30, -0.44), (0.43, -0.44), (0.46, -0.50), (0.42, -0.58), (0.34, -0.62)], chrome, 72),
+              lathe("uchwyt", [(0.30, -0.56), (0.375, -0.60), (0.36, -0.80), (0.27, -1.72), (0.25, -1.80), (0, -1.80)], grip, 72), lathe("koniec", [(0.262, -1.70), (0.285, -1.74), (0.27, -1.90), (0.20, -1.96), (0, -1.96)], dark, 56),
+              puff("wlacznik", (0.15, 0.10, 0.30), (0, -0.335, -0.98), dark)]
+    bpy.context.view_layer.update()
+    for q in parts:
+        q.matrix_world = Matrix.Rotation(math.radians(32), 4, "Y") @ q.matrix_world
+
+
 def _part(names, view, **more):
     return (lambda: van(names, **more), {"view": view, "size": 130, "zoom": 1.10})
 
@@ -2002,14 +2819,25 @@ ITEMS = {
     "kask": (helmet, {"view": (-0.45, -1, 0.26)}),
     "pudelko": (parcel, {"view": (-0.50, -1, 0.55)}),
     "suwak": (couch, {"view": (0.0, -1, 0.22), "zoom": 1.02}),
+    "garaz": (garage, {"view": (-0.45, -1, 0.42), "size": 130}),
+    "wazon": (vase, {"view": (-0.15, -1, 0.20), "size": 100}), "odwaznik": (kettlebell, {"view": (-0.35, -1, 0.22), "size": 100}),
+    "zetony": (chip_stack, {"view": (-0.25, -1, 0.62), "size": 130, "key": 0.72}),
+    "ubior_skora": (wear_skin, {"view": (-0.32, -1, 0.10), "size": 118, "neutral": True}), 
+    "ubior_kask": (wear_helmet, {"view": (-0.55, -1, 0.22), "size": 118, "neutral": True}),
+    "stoper": (stopwatch, {"view": (-0.22, -1, 0.14), "size": 130}),
+    "mikrofon": (microphone, {"view": (-0.25, -1, 0.24), "size": 110}),
 }
 
 if __name__ == "__main__":
     jobs = {"karton_" + k: (carton, k) for k in CARTONS}
     jobs |= {"podkladka": (clipboard,), "klips": (clip,), "etykieta": (button,), "karta": (card,), "klawisz": (key,), "identyfikator": (badge,), "tablica": (plate,), "ikona": (icon,), "rowek": (groove,), "miarka": (tape_measure,), "slad_kubka": (coffee_ring,),
-             "notes": (notepad,), "notatka": (note,), "tasma": (tape_bit,), "flamaster": (marks,), "szef": (boss_photo,), "myszki": (mice,), "komorka": (phone_case,), "komorka_szklo": (phone_glass,)}
+             "notes": (notepad,), "notatka": (note,), "tasma": (tape_bit,), "flamaster": (marks,), "kieszen": (pocket,), "szef": (boss_photo,), "myszki": (mice,), "komorka": (phone_case,), "komorka_szklo": (phone_glass,)}
     jobs |= {"dzwoni_" + k: (caller, k) for k in CALLERS}
+    jobs |= {k: (chip, k) for k in CHIPS} | {k: (compass_mark, k) for k in MARKS}
+    jobs |= {"zegar": (car_dial,), "wskazowka": (car_needle,), "wybuch": (burst,), "dziob": (pointer,), "guzik": (sewing_button,), "kleks": (dab,), "kotylion": (rosette,), "ubior_koszula": (wear_shirt,), "ubior_spodnie": (wear_pants,), "ubior_was": (wear_hair,), "ubior_buty": (wear_boots,)}
+    PARTS["bus_rywal"] = _part([*BODY, "tire_0", "rim_0"], (-0.85, -1, 0.42), at={"tire_0": WHEELS, "rim_0": WHEELS}, paint="#c23a30")
     ITEMS |= PARTS
+    ITEMS |= {"emotka_" + k: (f, {"view": (-0.16, -1, 0.16), "size": 144, "zoom": 1.22}) for k, f in EMOTES.items()}
     for name in sys.argv[1:] or [*jobs, *ITEMS]:
         if name in ITEMS:
             item(name, ITEMS[name][0], **ITEMS[name][1])

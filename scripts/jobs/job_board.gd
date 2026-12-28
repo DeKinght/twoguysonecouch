@@ -23,7 +23,7 @@ const YOUNG_LEVELS: Array = [[Level.EASY, Level.EASY, Level.MEDIUM, Level.VIP], 
 ## Ile razy losuje się zlecenie z nowo otwartego budynku, żeby na pewno był na tablicy pierwszego ranka.
 const FRESH_ROLLS: int = 6
 ## Wszystkie budynki i zasady (zapisy sprzed progresji, testy, tryb "Wszystko otwarte").
-const ALL: int = ProgressCatalog.MAX_RANK
+const ALL: int = ProgressCatalog.MAX_RANK + 1       ## bez rang, więc i bez dodatku za renomę
 ## Z tylu wylosowanych zleceń układa się dzień; trud, od którego zlecenie jest średnie i trudne.
 const ROLLS: int = 16
 const EFFORT_MEDIUM: float = 12.0
@@ -202,6 +202,7 @@ static func generate(board_seed: int, rank: int = ALL, from: int = ALL) -> Array
 		offer["tender"] = i == tender and level != Level.VIP and not offer["fresh"] and rank >= ProgressCatalog.rank_for("rule:tender")
 		offer["min_rep"] = VIP_REP if level == Level.VIP else 0.0
 		offer["min_rank"] = ProgressCatalog.rank_for("rule:vip") if level == Level.VIP else 1
+		offer["renown"] = ProgressCatalog.pay_bonus(rank) if rank < ALL and level in [Level.EASY, Level.MEDIUM] else 0.0
 		_set_pay(offer, rng)
 		offer["id"] = "b%d_%d%s" % [board_seed, i, tail]
 		# Łupy (lepkie ręce) z osobnego ziarna - nie zmieniają reszty oferty.
@@ -319,6 +320,7 @@ static func _set_pay(offer: Dictionary, rng: RandomNumberGenerator) -> void:
 	var pay: float = PAY_SQ * e * e + PAY_LIN * e + (0.0 if offer["scrap"] else minf(cargo * PAY_CARGO, PAY_CARGO_MAX))
 	pay = clampf(pay, PAY_MIN, PAY_MAX) * rng.randf_range(0.92, 1.1)
 	pay *= VIP_PAY if offer["level"] == Level.VIP else (TENDER_PAY if offer["tender"] else 1.0)
+	pay *= 1.0 + float(offer["renown"])
 	offer["pay_ratio"] = roundf(pay / 50.0) * 50.0 / cargo
 
 

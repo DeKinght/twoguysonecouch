@@ -6,7 +6,7 @@ from kit import *
 
 ALL = ["gang", "racing", "pigwa", "kebab", "taxi", "free_candy", "plomienie", "rekin", "zachod", "graffiti", "pogotowie", "moro", "idolka",
        "lowrider", "kosmos", "fala", "spadlo", "rdza", "naklejki", "chomik", "nie_policja",
-       "pasy", "retro", "dwukolor", "szyldzik", "tonwton", "karbon", "kreski", "bok", "panterka", "dolary", "dolary_lakier", "pizza", "ameryka"]
+       "pasy", "retro", "dwukolor", "szyldzik", "tonwton", "karbon", "kreski", "bok", "panterka", "dolary", "dolary_lakier", "pizza", "ameryka", "kasyno"]
 
 
 def free_candy(s):
@@ -1252,3 +1252,58 @@ def ameryka_F():
 
 def ameryka_B():
     return _flag_stripes(END, H, 13, 2.2, 16) + rect(0, 0, END, 144, BLUE) + _stars(0, 0, END, 160, 80, 22) + g(_great_eagle(), 617, 400, 0, .60) + g(text("MY OTHER CAR", 110, "plakat", OLD, [(28, INK)]), 617, 650) + g(text("IS ALSO A LOAN", 110, "plakat", "#ffd23f", [(28, INK)]), 617, 750)
+
+
+# --- High Roller: złota kanapa, żetony i ruletka. Za rozbicie banku w kasynie ------------------------------------------------------------------------------
+
+REDS = ("#c22a3c", "#8e1526", "#4e0a18")
+
+
+def _chip(r, c="#d8344a", edge="#fff4dc", core="#ffcf4a"):
+    out = circ(0, 0, r, c, INK, r * .09) + "".join(g(rect(-r * .15, -r * .95, r * .30, r * .27, edge, r * .04), rot=i * 45) for i in range(8))
+    return out + circ(0, 0, r * .62, core, INK, r * .06) + g(sofa(c, c, c, INK, 0), 0, r * .25, 0, r * .0023)
+
+
+def _wheel(r):
+    au = grad(*GOLD); out = circ(0, 0, r, "#5a2a14", INK, r * .05) + circ(0, 0, r * .92, au)
+    q = lambda k, a: (r * k * math.cos(math.radians(a)), r * k * math.sin(math.radians(a)))
+    for i in range(24):
+        a0, a1 = i * 15, i * 15 + 15
+        out += poly([q(.86, a0), q(.86, (a0 + a1) / 2), q(.86, a1), q(.52, a1), q(.52, a0)], "#1f7a44" if i == 0 else ("#d8344a", "#201820")[i % 2], "#ffe9b0", r * .012)
+    return out + circ(0, 0, r * .52, "#7a3a1c", INK, r * .03) + "".join(g(rect(-r * .035, -r * .44, r * .07, r * .44, au, r * .03, INK, r * .018), rot=i * 90 + 20) for i in range(4)) + circ(0, 0, r * .13, au, INK, r * .03) + circ(*q(.69, 38), r * .055, WHITE, INK, r * .02)
+
+
+def _damask(w, h, c="#a81f33", q=150):
+    one = g(sofa(c, c, c, c, 0), 0, 0, 0, .20) + path("M0 -78q-26 -18 0 -44q26 26 0 44zM-40 14q-24 22 0 36M40 14q24 22 0 36", c, c, 5)
+    return "".join(g(one, i * q + (j % 2) * q / 2, j * q * .8) for j in range(-1, int(h / q / .8) + 2) for i in range(-1, int(w / q) + 2))
+
+
+def _bulbs(x0, x1, y, step=44, r=11):
+    n = int((x1 - x0) / step); return "".join(circ(x0 + i * step, y, r * 2.1, "#ffd45a", extra='opacity=".28"') + circ(x0 + i * step, y, r, "#fff3b8", "#8a5410", 3) for i in range(n + 1))
+
+
+def kasyno(s):
+    au = grad(*GOLD); b = rect(0, 0, W, H, grad(*REDS)) + _damask(W, 1000)
+    b += rect(0, 742, W, 74, "#2a0a14") + rect(0, 734, W, 9, au) + rect(0, 815, W, 9, au) + _bulbs(30, W, 779)
+    b += rect(0, 824, W, 400, "#2f0a14") + rect(0, 906, W, 7, au)
+    s.bg(b)
+    s.bg(g(_wheel(250), 2300, 392))
+    for x, y, q, a, c in ((1066, 640, 84, -14, "#3f7fd0"), (1196, 668, 64, 20, "#d8344a"), (1060, 480, 58, 30, "#1f8a4c"), (2030, 672, 62, 16, "#1f8a4c")):
+        s.bg(g(_chip(q, c), x, y, a))
+    s.put(1610, 262, text("High Roller", fit("High Roller", "pismo", 880), "pismo", au, [(46, INK), (16, "#5a0f1e")], (8, 14, INK)), -4)
+    s.put(1590, 700, sofa("#f0b429", "#a8680e", "#ffe07a"), 0, 1.10)
+    s.put(600, 656, text("21", 130, "plakat", au, [(20, INK)]))
+    s.put(210, 600, _chip(74))
+
+
+def kasyno_T():
+    au = grad(*GOLD); return rect(0, 0, W, TOP, REDS[1]) + _damask(W, TOP) + rect(1010, 60, 1450, 1116, "none", 60, au, 14) + rect(1046, 96, 1378, 1044, "none", 40, au, 5) + g(_wheel(420), 1735, 618)
+
+
+def kasyno_F():
+    au = grad(*GOLD); return rect(0, 0, END, H, grad(*REDS)) + _damask(END, 740) + rect(0, 0, END, 178, "#2a0a14") + _bulbs(30, END, 24, 44, 8) + _bulbs(30, END, 160, 44, 8) + g(text("High Roller", 128, "pismo", au, [(18, INK)]), 617, 92) + rect(0, 950, END, 260, "#2f0a14") + rect(0, 944, END, 8, au)
+
+
+def kasyno_B():
+    au = grad(*GOLD); return (rect(0, 0, END, H, grad(*REDS)) + _damask(END, 900) + rect(232, 166, 770, 696, "none", 40, au, 12) + g(sofa("#f0b429", "#a8680e", "#ffe07a"), 617, 520, 0, 1.25)
+        + g(text("Broke the bank", 104, "pismo", au, [(20, INK)]), 617, 620) + g(_chip(62, "#3f7fd0"), 440, 750, -12) + g(_chip(70), 617, 752) + g(_chip(62, "#1f8a4c"), 794, 750, 14) + rect(0, 906, END, 300, "#2f0a14"))

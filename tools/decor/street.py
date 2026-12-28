@@ -223,7 +223,7 @@ def gazety(n):
         g.poly([V(x - .23, 1.05, -.2), V(x + .23, 1.05, -.2), V(x + .23, 1.22, -.2), V(x - .23, 1.22, -.2)], s, V(0, 0, -1))
         for e in (-1, 1):
             g.poly([V(x + e * .23, 1.05, -.2), V(x + e * .23, 1.05, .2), V(x + e * .23, 1.22, -.2)], s, V(e, 0, 0))
-        g.quad((x, .74, .203), .36, .42, "icon", 6.5 / 8)
+        g.quad((x, .74, .203), .36, .42, "icon", (6.2 if x < 0 else 6.7) / 8)
         g.bar((x - .16, .98, .215), (x + .16, .98, .215), .025, "metal_light")
         g.bx(x, .2, .203, .3, .18, .008, "white")
     return g
@@ -274,24 +274,27 @@ def przystanek(n):
 
 def znak(n, ikony, ksztalt="round"):
     g = Decor(n)
-    g.cyl(0, -.03, 0, 2.55, .03, "metal_light", 7)
+    g.cyl(0, -.03, 0, 1.86 if ksztalt == "street" else 2.55, .03, "metal_light", 7)
     y = 2.3
     for i in ikony:
-        if ksztalt == "street":
-            for s in (-1, 1):
-                q = [V(s * a * .5, y + b * .12, s * .02) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-                g.poly(q, "icon", V(0, 0, s), rnd=(i + .5) / 8, uv2=[(0, .26), (1, .26), (1, .74), (0, .74)])
-            q = [V(s * .021, y - .28 + b * .12, -s * a * .5) for s in (1,) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-            for s in (-1, 1):
-                q = [V(s * .02, y - .28 + b * .12, -s * a * .5) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-                g.poly(q, "icon", V(s, 0, 0), rnd=(i + .5) / 8, uv2=[(0, .26), (1, .26), (1, .74), (0, .74)])
-            g.ball((0, 2.58, 0), .05, "metal_light", 0)
+        if ksztalt == "street":      # dwie tabliczki na szczycie słupka: dolna wzdłuż Z, górna wzdłuż X (nazwy dobiera shader z danych egzemplarza)
+            L, T = .66, .165
+            for h, w, d in ((2.40, L, .014), (2.03, .014, L)):
+                for s in (-1, 1):
+                    q = [V(s * a * L, h + b * T, s * .015) if w > .1 else V(s * .015, h + b * T, -s * a * L) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+                    g.poly(q, "icon", V(0, 0, s) if w > .1 else V(s, 0, 0), rnd=(i + .5) / 8, uv2=[(0, 0), (1, 0), (1, 1), (0, 1)])
+                for e in (-1, 1):                                                               # rant blachy
+                    g.box(-w, w, h + e * T - .007, h + e * T + .007, -d, d, "metal_light")
+                    g.box(*((e * L - .007, e * L + .007) if w > .1 else (-d if d < .1 else -.014, .014)), h - T, h + T, *((-.014, .014) if w > .1 else (e * L - .007, e * L + .007)), "metal_light")
+            for h in (1.85, 2.215):                                                             # uchwyty
+                g.cyl(0, 0, h - .025, h + .02, .045, "metal_dark", 10)
+            g.ball((0, 2.59, 0), .035, "metal_light", 0)
         else:
             m = 16 if ksztalt == "round" else 4
-            o = 0 if m == 16 else math.pi / 4
-            r = .33 if m == 16 else .4
+            o = 0 if m == 16 or ksztalt == "romb" else math.pi / 4
+            r = .33 if m == 16 else .46
             ring = [(math.cos(o + k * math.tau / m) * r, math.sin(o + k * math.tau / m) * r) for k in range(m)]
-            f = .5 / (r if m == 16 else r * math.cos(o))
+            f = .5 / (r if o == 0 else r * math.cos(o))
             g.poly([V(a, y + b, .02) for a, b in ring], "icon", V(0, 0, 1), rnd=(i + .5) / 8, uv2=[(.5 + a * f, .5 + b * f) for a, b in ring])
             g.poly([V(a, y + b, .0) for a, b in ring], "metal_light", V(0, 0, -1))
             for k in range(m):
@@ -732,7 +735,7 @@ MODELS = [
     ("szafka_energetyczna", szafka, S, 80, "Szafka z prądem"), ("gazetomat", gazety, S, 35, "Automat z gazetami"), ("slup_ogloszeniowy", slup, S, 140, "Słup ogłoszeniowy"),
     ("przystanek", przystanek, S, 140, "Przystanek"),
     ("znak_ulica", lambda n: znak(n, [2], "street"), S, 12, "Znak"), ("znak_30", lambda n: znak(n, [0]), S, 12, "Znak"),
-    ("znak_zakaz", lambda n: znak(n, [1]), S, 12, "Znak"),
+    ("znak_zakaz", lambda n: znak(n, [1]), S, 12, "Znak"), ("znak_uwaga", lambda n: znak(n, [6.6], "romb"), S, 12, "Znak"),
     ("krata", krata, "flat"),
     ("donica_a", lambda n: donica(n, 0), S, 70, "Donica"), ("donica_b", lambda n: donica(n, 1), S, 35, "Skrzynia z kwiatami"),
     ("donica_c", lambda n: donica(n, 2), S, 10, "Doniczka"), ("donica_d", lambda n: donica(n, 3), S, 25, "Donice"),

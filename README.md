@@ -1,6 +1,6 @@
 # Two Guys One Couch
 
-Godot 4.3+ (standardowy, nie .NET). Otwórz `project.godot` w Godot Project Manager (Import) i wciśnij F5.
+Godot 4.7 (standardowy, nie .NET; najmniej 4.6, bo tak nowy jest odczyt mikrofonu do rozmów). Otwórz `project.godot` w Godot Project Manager (Import) i wciśnij F5.
 
 ## Struktura
 
@@ -19,7 +19,7 @@ assets/models/nature/     KayKit Forest Nature Pack (CC0) - drzewa, krzaki, kami
 scripts/
   core/input_setup.gd     Autoload, rejestruje klawisze
   core/award_tracker.gd   Autoload, statystyki graczy do nagród na podsumowaniu
-  player/player.gd        Ruch, kamera, kucanie
+  player/player.gd        Ruch, kamera (na wysokości oczu postaci: `stand_eyes`, `crouch_eyes`), kucanie
   player/grabber.gd       Chwytanie sprężyną (serce gry)
   items/grabbable.gd      Dane przedmiotu + lista trzymających; `model` = .glb, kolizja liczy się sama
   levels/street_level.gd  Osiedle: tworzy zlecenie (JobManager) ze strefą $Truck/LoadZone
@@ -29,7 +29,7 @@ ui/hud_compass.gd         Kompas u góry: ikonki Siedziby, odbioru, dostawy i bu
 ```
 
 ## Sterowanie
-WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, PPM (trzymaj) + mysz obracanie trzymanej rzeczy (kółko: przechył), R (przytrzymaj i puść, trzymając mebel) rzut, kółko myszy odległość, 1/2 sprzęt z kieszeni, G wyrzuć sprzęt, F popchnij kumpla, X padnij, H (trzymaj) koło emotek, T odbierz telefon, Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran. Tryb kreatywny: 2× Spacja latanie, B lista mebli, Z usuń mebel.
+WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, PPM (trzymaj) + mysz obracanie trzymanej rzeczy (kółko: przechył), R (przytrzymaj i puść, trzymając mebel) rzut, kółko myszy odległość, 1/2 sprzęt z kieszeni, G wyrzuć sprzęt, F popchnij kumpla, X padnij, H (trzymaj) koło emotek, T odbierz telefon, N wycisz mikrofon (albo trzymaj i mów), Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran. Tryb kreatywny: 2× Spacja latanie, B lista mebli, Z usuń mebel.
 
 Auto: E patrząc na drzwi kabiny = wsiądź (kierowca po lewej, pasażer po prawej), E patrząc na tył paki = otwórz/zamknij
 (otwarte drzwi robią za rampę). W aucie: W gaz, S hamulec / wsteczny,
@@ -134,6 +134,28 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
   `tools/audio/emote_sounds.sh`), przycięte `tools/audio/process_sfx.py trim`. Nazwa pliku = nazwa w `play("...")`.
   Dźwięki nowszych emotek liczy `tools/audio/emote_synth.py`.
 - Sieć: start/koniec wysyła właściciel (`Player.rpc_emote`), rekwizyty i dym liczy każdy gracz u siebie.
+
+## Rozmowa głosowa (`scripts/voice/`)
+Głos na odległość jak w Lethal Company: słychać tego, kto stoi blisko, z jego strony i coraz ciszej, a od 30 m wcale. Zza ściany, zamkniętych
+drzwi i szyby auta głos jest przytłumiony, w jednym aucie pełny. W lobby, na wczytywaniu i na podsumowaniu wszyscy słyszą się zwyczajnie.
+- **Dla gracza**: domyślnie mikrofon sam wykrywa mowę, N go wycisza. Ustawienia → Rozmowy: tryb „Na klawisz” (trzymaj N) albo wyłączenie, wybór mikrofonu,
+  czułość z miernikiem, „Posłuchaj siebie”, głośność wszystkich i każdego kumpla osobno (do końca wspólnej gry). Mikrofon jest włączony tylko, gdy ktoś
+  jest w ekipie albo widać zakładkę Rozmowy.
+- **Co widać**: mikrofon w lewym dolnym rogu (`ui/hud_voice.gd`: blady czeka, z falami nadaje, przekreślony wyciszony), ikona przy imieniu mówiącego
+  (`VoiceMark`), jego głowa podskakuje w rytm głosu (`Voice.nod`), a w lobby ikona jest na identyfikatorze.
+- **Droga głosu**: `VoiceMic` (osobny wątek: filtr, wykrywanie mowy względem szumu pokoju, wyrównanie głośności) → `VoiceCodec` (IMA ADPCM 24 kHz, paczki po 40 ms,
+  97 kb/s na mówiącego, bez dodatków) → `Voice._rpc_talk` → `VoiceSpeaker` (bufor ~0,1 s, zaklejanie zgubionych paczek, dźwięk 3D na własnej szynie z filtrem).
+- **Megafon** (sprzęt ze sklepu, na stałe): nic się nie klika, wystarczy mieć go w ręku i mówić. Głos niesie się na 70 m, jest głośniejszy, blaszany
+  i przesterowany (`VoiceSpeaker._horn`, stałe `MEGA_*`), a dopóki się mówi, ludzie i auta w promieniu 15 m robią miejsce (`GearWorld.server_megaphone`).
+  Klient w domu narzeka, na włamaniu budzi nawet szept (`HeistSession.MEGAPHONE`). Działa też bez ekipy: mikrofon włącza się, gdy ma się megafon przy sobie.
+- **Szept czy krzyk** (`VoiceMic.take_effort`): głośność liczy się względem tego, jak gracz zwykle mówi przez ten mikrofon. Gra uczy się tego sama
+  poza włamaniami (6 s mówienia wystarczy) i pamięta w ustawieniach (`voice_usual`); po zmianie mikrofonu uczy się od nowa. Na włamaniu fale przy
+  mikrofonie są zielone (szept), żółte (rozmowa) albo czerwone (krzyk).
+- **Sieć**: paczkę dostaje tylko ten, kto jest w zasięgu; między gośćmi przekazuje ją host. Osobny kanał, bez gwarancji.
+- **Strojenie**: zasięg i ściany to stałe na górze `voice_speaker.gd` (`RANGE`, `NEAR`, `WALL_CUT`, `WALL_GAIN`), próg i wyrównanie w `voice_mic.gd`.
+  Odległość liczy się od głowy postaci, nie od kamery.
+- `audio/driver/enable_input` w `project.godot` musi zostać włączone. Eksport na macOS potrzebuje opisu użycia mikrofonu (`privacy/microphone_usage_description`).
+- Testy: `voice_check` (sam) i `voice_net_check -- host|mowi|slucha <port>` (trzy procesy, bez `--fixed-fps`) w `tools/preview`, z udawanym mikrofonem.
 
 ## Auto (`scenes/vehicles/van.tscn`, `scripts/vehicles/van.gd`)
 - **Model** (`assets/models/van/van.glb`) robi `tools/blender/player_van.py` tymi samymi narzędziami i slotami kolorów
@@ -506,7 +528,7 @@ dodają wysokość ziemi (`ground_y`). Współrzędne w planowaniu mają więc y
 ### Budynki tła (`tools/buildings/`)
 81 modeli (25 domów, 33 budynki śródmieścia, 17 zakładowych, altanki, portiernia, kominy) robi generator w Pythonie
 (numpy + Pillow, bez Blendera). Domów ze zleceń i Siedziby to nie dotyczy.
-- `python tools/buildings/build.py [nazwy]` zapisuje `assets/models/buildings/*.glb`, atlas szyldów `signs.png`
+- `python tools/buildings/build.py [nazwy]` zapisuje `assets/models/buildings/*.glb`, atlas szyldów `signs.webp`
   i `scripts/levels/building_catalog.gd` (obrys, wysokość, drzwi, kolizje, dozwolone kolory - pliku nie poprawiać ręcznie).
   Domy: `houses.py`, śródmieście: `town.py`, zakłady: `industry.py`, dodatki: `shed.py`, szyldy i plakaty: `signs.py`.
 - Modele są w metrach (skala 1, front = -Z) i szyte na szerokość działki; drzwi mają ok. 2,1 m. Nic nie jest skalowane.
@@ -540,7 +562,7 @@ dodają wysokość ziemi (`ground_y`). Współrzędne w planowaniu mają więc y
 ### Dekoracje miasta (`tools/decor/`)
 181 modeli (drzewa, krzewy, latarnie, ławki, place zabaw, kontenery, billboardy, port, statki, ulice, ogrodzenia...) z generatora
 w Pythonie, na wspólnym shaderze z budynkami.
-- `python tools/decor/build.py [nazwy]` zapisuje `assets/models/decor/*.glb`, atlas `decor_signs.png` i
+- `python tools/decor/build.py [nazwy]` zapisuje `assets/models/decor/*.glb`, atlasy `decor_signs.webp`, `street_names.webp` i
   `scripts/levels/city_decor_catalog.gd` (`CityDecorCatalog`: rodzaj, obrys, kolizja, masa, nazwa); potem import w Godocie.
   `DecorCatalog` z `scripts/props/` to co innego (wystrój z pudeł).
 - `scripts/levels/city_decor.gd` stawia je na ulicach, w parkach, na placach i w zakładach (osobne ziarno, u wszystkich graczy
@@ -548,6 +570,13 @@ w Pythonie, na wspólnym shaderze z budynkami.
 - `city_check.tscn` sprawdza też dekoracje i latarnie: jezdnia (za krawężnikiem), linia pieszych, bramy, budynki, latarnie, nakładanie się.
 - Pliki: `street.py` ulica, `garden.py` / `yard.py` ogrody i place, `plants.py` rośliny, `port.py` suwnica i nabrzeże, `ships.py` statki,
   `roads.py` kafle ulic, estakada, tunel, zapory, płoty i bramy zakładów; `rim.py` furtka, żerdzie, zamknięty tunel i punkty orientacyjne; `kit.py` / `details.py` wspólne klocki.
+- **Billboardy** (24 reklamy, atlas `decor_signs.webp` jest pełny): scena 3D z postaci i rzeczy z gry w `tools/textures/billboards.py` (Blender, `sceny [nazwa]` -> wycinanki
+  `tools/textures/billboardy/*.webp`), układ graficzny w `billboards_layout.py` (lista `ORDER`, podgląd: `billboards.py podglad KATALOG`), atlas składa
+  `tools/decor/ads.py`. Podgląd wypisuje „SŁABO”, gdy napis zlewa się z tłem (kontrast poniżej 4,5). Po dodaniu reklamy: `CityDecor.ADS` i liczba w shaderze.
+  Stoją przy obwodnicy i na płaskich dachach (`CityDecor.ROOF_ADS`); ta sama reklama nie wisi obok siebie (`_next_ad`).
+- **Nazwy ulic**: lista w `scripts/levels/street_names.gd` (najwyżej 64), po zmianie `python tools/decor/streets.py`. Każda ulica ma jedną nazwę, a tabliczka
+  stoi na rogu każdego skrzyżowania. Szyldy sklepów i plakaty z przystanków: `python tools/buildings/signs.py`; znaki, gazety i tablice kredowe: `ads.py`.
+- Test: `billboard_check.tscn -- <ziarno>`, zdjęcia: `billboard_view.tscn -- <katalog> <ziarno> [ujęcie]`.
 - Kafle ulic (9 x 9 m): lico krawężnika `K` = 3,3 m od osi, żółta linia 2,7 m, rzeczy na chodniku w pasie `CityDecor.BAND`, piesi 5,3 m.
   Pas chodnika na kaflu (do 4,5 m) i pas obok (`SuburbBuilder.build_sidewalks`) mają ten sam beton i fugi: kolor zmienia się w obu miejscach naraz.
   Materiał `shaders/road.gdshader`: pasy z `road_marks.png`, szum i pęknięcia z `road_noise.png` (obie tekstury robi `build.py`).
@@ -661,6 +690,9 @@ Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog
 - **Świt** (`Night.dawn`): zegar rusza przy pierwszym wejściu do domu. Czas to `"night"` domu razy `CREW_TIME` (mniejsza ekipa ma
   więcej). Pod koniec niebo jaśnieje i sen jest lżejszy, o świcie domownik wstaje, a po chwili sąsiedzi dzwonią na policję.
 - **Hałas**: domownika budzą uderzenia według masy (`Grabbable._integrate_forces`); gotówka prawie nie hałasuje.
+- **Głos graczy** (`HeistSession.voice`) to też hałas: szeptu nikt nie słyszy, zwykła rozmowa przy łóżku budzi po kilkunastu sekundach lub dłużej,
+  krzyk po 2-3 s, a szukający domownik idzie do głosu. Ściany i odległość tłumią tak jak inne dźwięki, w zamkniętym busie można gadać do woli.
+  Liczy się tylko to, co idzie do ekipy (wyciszony, wyłączony i grający solo nie hałasują). Balans: `TALK`, `TALK_GROWS`, `TALK_MAX`, `WHISPER`.
 - **Ulica** (`heist_street.gd`): przechodzień, który widzi kominiarkę, dłubanie przy zamku albo wynoszone meble, najpierw zerka („?”),
   potem przystaje, a na końcu dzwoni („!”, 8 s do policji). Pomaga zniknięcie z oczu, wymówka z koła [E], stówka na lody albo popchnięcie.
 - **HUD** (`ui/hud_heist.gd`): czujność domownika, zegar do świtu i świadek pod kompasem; dom ma ikonę włamywacza.

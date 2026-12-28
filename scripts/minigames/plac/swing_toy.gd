@@ -219,14 +219,13 @@ class Board extends MiniHud:
 			cap("S", mid + Vector2(-70, 0), 74, Color("ffb35c"), not go and not turn)
 			cap("W", mid + Vector2(70, 0), 74, Color("7fd36b"), go or turn)
 			var pivot := Vector2(size.x * 0.88, size.y * 0.40)      # wychylenie
-			card(Rect2(pivot - Vector2(130, 60), Vector2(260, 290)))
-			draw_arc(pivot, 150, PI * 0.5 - 1.25, PI * 0.5 + 1.25, 40, Color(1, 1, 1, 0.16), 8, true)
+			box("karta", Rect2(pivot - Vector2(166, 44), Vector2(332, 290)))
+			draw_arc(pivot, 150, PI * 0.5 - 1.05, PI * 0.5 + 1.05, 40, Color("dccaa6"), 8, true)
 			var tip: Vector2 = pivot + Vector2(sin(c.a), cos(c.a)) * 150.0
-			draw_line(pivot, tip, Color.WHITE, 6, true)
-			draw_circle(tip, 16, UITheme.HUD_YELLOW)
-			draw_circle(pivot, 9, Color.WHITE)
-			write("%d°" % roundi(absf(rad_to_deg(c.a))), pivot + Vector2(0, 200), 34, Color.WHITE, 0, 8)
+			draw_line(pivot, tip, SOFT, 6, true)
+			draw_texture_rect(RenderBox.texture("suwak"), Rect2(tip - Vector2(34, 36), Vector2(68, 68)), false)
+			draw_circle(pivot, 9, INK, true, -1.0, true)
+			write("%d°" % roundi(absf(rad_to_deg(c.a))), pivot + Vector2(0, 212), 34, INK, 0)
 		var rec: String = PlayToy.best("hustawka", "m", 100.0, 2)
 		if rec != "":
-			card(Rect2(40, 40, 60 + font_of(800).get_string_size(rec, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x, 56))
-			write(rec, Vector2(70, 68), 26, UITheme.HUD_YELLOW)
+			record(rec)

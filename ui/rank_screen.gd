@@ -11,10 +11,11 @@ const ZL: String = "res://assets/ui/zlecenia/"
 ## Obrazki zasad gry; "glyph:<nazwa>" rysuje ComputerGlyph.
 const PICTURES: Dictionary = {
 	"rule:rivals": "res://assets/ui/ranking/auto_meblotrans.webp", "bank:policy": "res://assets/ui/bank/polisa.png",
-	"rule:vip": "res://assets/ui/telefon/gwiazda.svg", "rule:tender": "res://assets/ui/ranking/logo_szybki_karton.svg",
+	"rule:vip": "res://assets/ui/menu/render/dzwoni_gwiazda.webp", "rule:tender": "res://assets/ui/ranking/logo_szybki_karton.svg",
 	"bank:deposit": "res://assets/ui/bank/lokata.png", "app:darkweb": "glyph:onion", "rule:crew": "res://assets/ui/ranking/auto_tragarze24.webp",
 	"rule:sabotage": "res://assets/ui/ranking/auto_dzwigacze.webp", "rule:shelf": "res://assets/ui/zlecenia/rzeczy/puchar.webp",
-	"rule:stamps": "res://assets/ui/ranking/logo_my.svg",
+	"rule:casino": "res://assets/ui/menu/render/cel_casino.webp", "rule:casino_basement": "res://assets/ui/menu/render/zetony.webp", "rule:casino_salon": "res://assets/ui/menu/render/zeton_wszystko.webp",
+	"rule:stamps": "res://assets/ui/menu/render/kotylion.webp",
 }
 
 var from: int = 1
@@ -67,6 +68,15 @@ func _exit_tree() -> void:
 func _fill(note: BossNote) -> void:
 	var no := note.text("Ranga %d" % to, 26, BossNote.SOFT, note.side, 800)
 	no.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if to > from:
+		var medal := TextureRect.new()
+		medal.texture = RenderBox.texture("kotylion")
+		medal.self_modulate = Color(1.25, 0.88, 0.26)
+		medal.custom_minimum_size = Vector2(62, 76)
+		medal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		medal.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		medal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		note.side.add_child(medal)
 	note.text(ProgressCatalog.title(Company.renoma) if to == Company.rank() else ProgressCatalog.rank_name(to), 46, BossNote.INK, null, 800)
 	if to > from:
 		var line := note.text("„%s”" % ProgressCatalog.RANKS[to - 1]["boss"], 27, BossNote.SOFT)
@@ -87,6 +97,9 @@ func _fill(note: BossNote) -> void:
 			var more := note.text(rest, 19, BossNote.INK, null, 600)
 			more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			more.custom_minimum_size.x = WIDTH
+	if to > from:
+		var pay := note.text("Od jutra łatwe i średnie zlecenia płacą +%d%%" % roundi(ProgressCatalog.pay_bonus(to) * 100.0), 23, BossNote.INK, null, 700)
+		pay.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.body.add_child(_rule())
 	var foot := HBoxContainer.new()
 	note.body.add_child(foot)
@@ -98,7 +111,7 @@ func _foot(note: BossNote, foot: HBoxContainer, text: String) -> void:
 	prize.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	prize.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var ok := Button.new()
-	ok.text = "ROBIMY DALEJ"
+	ok.text = "Robimy dalej"
 	ok.theme_type_variation = "PrimaryButton"
 	ok.custom_minimum_size = Vector2(250.0, 60.0)
 	ok.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -189,9 +202,7 @@ func _tile(note: BossNote, key: String, what: Array = _caption(key)) -> Control:
 	col.add_theme_constant_override("separation", 4)
 	var frame := PanelContainer.new()
 	frame.custom_minimum_size = TILE
-	var style := CartoonBox.make(Color("ffffff") if key != "app:darkweb" else Color("10120f"), 14, 4, 4.0, 10.0, 8.0)
-	style.ink = BossNote.INK
-	frame.add_theme_stylebox_override("panel", style)
+	frame.add_theme_stylebox_override("panel", RenderBox.make("karta", Color("fffdf8") if key != "app:darkweb" else Color("23281f"), 10.0, 8.0))
 	frame.add_child(picture(key))
 	col.add_child(frame)
 	for l: Label in [note.text(what[0], 21, BossNote.INK, col, 800), note.text(what[1], 16, BossNote.SOFT, col, 600)]:
@@ -236,6 +247,8 @@ static func picture(key: String) -> Control:
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if key == "rule:stamps":                 # kotylion jest szary, do malowania
+		pic.self_modulate = Color(1.25, 0.92, 0.30)
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return pic
 

@@ -434,39 +434,39 @@ class Board extends MiniHud:
 	func paint() -> void:
 		var g := game as DartsGame
 		var n: int = g.count()
-		var r := Rect2(40, 40, 380, 150 + n * 62)
-		card(r)
-		write("RZUTKI 301", r.position + Vector2(24, 34), 30, UITheme.HUD_YELLOW)
-		var y: float = r.position.y + 90
+		var r := Rect2(38, 46, 390, 196 + n * 58)
+		note(r, "Rzutki 301")
+		var y: float = r.position.y + 112
 		for i in g.seats.size():
 			if g.seats[i] == 0:
 				continue
 			var on: bool = i == g.turn
 			if on:
-				draw_rect(Rect2(r.position.x + 4, y - 28, r.size.x - 8, 56), Color(1, 1, 1, 0.13))
-			write(("Ty" if i == g.me else g.who(i)).left(14), Vector2(r.position.x + 24, y), 28, Color.WHITE if on else Color("b9b2c8"))
-			write(str(g.left_pts[i]), Vector2(r.end.x - 24, y), 40, UITheme.HUD_YELLOW if on else Color("b9b2c8"), 1)
-			y += 62
+				draw_texture_rect(RenderBox.texture("zakreslacz"), Rect2(r.position.x + 10, y - 27, r.size.x - 20, 54), false, Color(1, 1, 1, 0.9))
+			write(("Ty" if i == g.me else g.who(i)).left(14), Vector2(r.position.x + 26, y), 27, INK if on else SOFT, -1, 700)
+			write(str(g.left_pts[i]), Vector2(r.end.x - 26, y), 38, INK if on else SOFT, 1)
+			y += 58
 		for i in 3:   # lotki tej kolejki
-			var box := Rect2(r.position.x + 20 + i * 116, r.end.y - 72, 108, 52)
-			card(box, Color("4a4468") if i < g.marks.size() else Color("211e29"), 12, 3)
+			var spot := Rect2(r.position.x + 22 + i * 117, r.end.y - 92, 110, 50)
 			if i < g.marks.size():
-				write(g.marks[i], box.get_center(), 30, Color.WHITE, 0)
+				box("etykieta", spot, GOLD)
+				write(g.marks[i], spot.get_center() - Vector2(0, 3), 28, INK, 0)
 			else:
-				write("lotka %d" % (i + 1), box.get_center(), 19, Color("8d86a0"), 0)
+				box("rowek", spot, Color("eadbb9"))
+				write("lotka %d" % (i + 1), spot.get_center(), 18, Color("a08d76"), 0, 700)
 		if not g.my_turn():
 			return
 		var tip: String = finish(g.left_pts[g.me])
 		if tip != "":
-			write("Traf %s i koniec!" % tip, Vector2(size.x * 0.5, size.y - 110), 26, UITheme.HUD_GREEN, 0, 10)
+			sticker("Traf %s i koniec!" % tip, Vector2(size.x * 0.5, size.y - 116), 27, GREEN)
 		var mid: Vector2 = size * 0.5
 		var calm: float = g.shake()
 		var ring: float = 9.0 + calm * size.y * 0.55
 		var good: Color = UITheme.HUD_GREEN if calm < 0.014 else (UITheme.HUD_YELLOW if calm < 0.034 else Color.WHITE)
 		for k in 4:
-			draw_arc(mid, ring, TAU * k / 4.0 + 0.35, TAU * (k + 1) / 4.0 - 0.35, 12, UITheme.INK, 8.0, true)
+			draw_arc(mid, ring, TAU * k / 4.0 + 0.35, TAU * (k + 1) / 4.0 - 0.35, 12, Color(INK, 0.75), 7.0, true)
 			draw_arc(mid, ring, TAU * k / 4.0 + 0.35, TAU * (k + 1) / 4.0 - 0.35, 12, good, 4.0, true)
-		draw_circle(mid, 5.0, UITheme.INK, true, -1.0, true)
+		draw_circle(mid, 5.0, INK, true, -1.0, true)
 		draw_circle(mid, 3.0, good, true, -1.0, true)
 
 	## Jedna lotka, która kończy partię.

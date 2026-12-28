@@ -236,31 +236,31 @@ class Bar extends MiniHud:
 			return
 		var mid: float = size.x * 0.5
 		if g.phase == ArmGame.WAIT:
-			card(Rect2(mid - 260, 60, 520, 70))
-			write("Czekasz na rywala…", Vector2(mid, 95), 34, Color.WHITE, 0)
+			sticker("Czekasz na rywala…", Vector2(mid, 95), 34)
 			return
 		# kto wygrywa: moja strona zawsze z lewej
 		var mine: float = g._shown * (-1.0 if g.me == 0 else 1.0)
 		var r := Rect2(mid - 420, 60, 840, 54)
-		card(r)
+		box("karta", r.grow(6.0))
+		box("rowek", Rect2(r.position + Vector2(3, 3), r.size - Vector2(6, 6)), Color("dfcba2"))
 		var x: float = r.position.x + r.size.x * (0.5 + 0.5 * mine)
-		draw_rect(Rect2(r.position + Vector2(7, 7), Vector2(maxf(x - r.position.x - 7, 0.0), r.size.y - 14)), UITheme.HUD_GREEN)
-		draw_rect(Rect2(Vector2(x, r.position.y + 7), Vector2(maxf(r.end.x - 7 - x, 0.0), r.size.y - 14)), UITheme.HUD_RED)
-		draw_rect(Rect2(x - 5, r.position.y - 8, 10, r.size.y + 16), Color.WHITE)
-		write("Ty", Vector2(r.position.x + 24, r.get_center().y), 28, UITheme.INK)
-		write(g.who(1 - g.me).left(14), Vector2(r.end.x - 24, r.get_center().y), 28, UITheme.INK, 1)
+		draw_rect(Rect2(r.position + Vector2(8, 8), Vector2(maxf(x - r.position.x - 8, 0.0), r.size.y - 16)), GREEN)
+		draw_rect(Rect2(Vector2(x, r.position.y + 8), Vector2(maxf(r.end.x - 8 - x, 0.0), r.size.y - 16)), RED)
+		draw_rect(Rect2(r.position + Vector2(8, 8), Vector2(r.size.x - 16, 11)), Color(1, 1, 1, 0.22))
+		draw_texture_rect(RenderBox.texture("suwak"), Rect2(x - 43, r.get_center().y - 47, 86, 86), false)
+		write("Ty", Vector2(r.position.x + 24, r.get_center().y), 28)
+		write(g.who(1 - g.me).left(14), Vector2(r.end.x - 24, r.get_center().y), 28, INK, 1)
 		if g.phase == ArmGame.COUNT:
-			write(["3", "2", "1", "SIŁUJ!"][clampi(int(g._t / 0.75), 0, 3)], Vector2(mid, size.y * 0.32), 110, UITheme.HUD_YELLOW, 0, 22)
+			var n: int = clampi(int(g._t / 0.75), 0, 3)
+			sticker(["3", "2", "1", "SIŁUJ!"][n], Vector2(mid, size.y * 0.32), 100, GOLD, -2.5, 1.0 + 0.35 * exp(-fmod(g._t, 0.75) * 9.0))
 			return
 		if g.phase != ArmGame.FIGHT:
 			return
 		var b := Rect2(mid - 340, size.y - 196, 680, 72)
-		var jolt := Vector2(sin(g._bad * 60.0) * 9.0 * exp(-g._bad * 9.0), 0)
-		b.position += jolt
-		card(b, Color("5a2030") if g._bad < 0.2 else DARK)
+		b.position += Vector2(sin(g._bad * 60.0) * 9.0 * exp(-g._bad * 9.0), 0)
+		box("karta", b.grow(6.0), Color("ffc3b8") if g._bad < 0.2 else PAPER)
+		box("rowek", Rect2(b.position + Vector2(4, 4), b.size - Vector2(8, 8)), Color("dfcba2"))
 		var w: float = b.size.x - 28.0
 		var x0: float = b.position.x + 14.0
-		draw_rect(Rect2(x0 + (g._green.x - g._green.y) * w, b.position.y + 10, g._green.y * 2.0 * w, b.size.y - 20), Color.WHITE if g._good < 0.08 else UITheme.HUD_GREEN)
-		var n: float = x0 + g._needle * w
-		draw_rect(Rect2(n - 8, b.position.y - 10, 16, b.size.y + 20), UITheme.INK)
-		draw_rect(Rect2(n - 5, b.position.y - 7, 10, b.size.y + 14), Color.WHITE)
+		draw_rect(Rect2(x0 + (g._green.x - g._green.y) * w, b.position.y + 10, g._green.y * 2.0 * w, b.size.y - 20), Color("d8ffc9") if g._good < 0.08 else GREEN)
+		marker(Vector2(x0 + g._needle * w, b.get_center().y), b.size.y + 26)

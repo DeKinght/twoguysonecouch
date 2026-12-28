@@ -39,7 +39,6 @@ static var _theme: Theme = null
 static var _hud_theme: Theme = null
 
 # --- HUD: kreskówkowy chaos (naklejki z grubym obrysem, ikony w assets/ui/hud) ---
-const HUD_DIR: String = "res://assets/ui/hud/"
 const HUD_FONT_PATH: String = "res://assets/ui/fonts/hud.ttf"   ## Baloo 2 (OFL)
 const INK: Color = Color("1d1a24")        ## obrysy, cienie, tekst na jasnym
 const HUD_CASE: Color = Color("4a4468")   ## ciemna obudowa: komórka, pasek klawiszy, kieszenie
@@ -199,9 +198,9 @@ static func paper_theme() -> Theme:
 	return t
 
 
-## Motyw HUD-a w grze: wspólny motyw + okrągła gruba czcionka i "naklejki" (CartoonBox).
+## Motyw HUD-a w grze: wspólny motyw + okrągła gruba czcionka, papierowe karty i kolorowe metki z renderów (RenderBox).
 ## Warianty paneli: CartoonPanel (kremowy), CartoonYellow, CartoonGreen, CartoonRed, HelpPanel
-## (ciemny, pasek skrótów); HudSmallLabel (dopiski), HudLightLabel
+## (papierowa karta z renderu, pasek skrótów); HudSmallLabel (dopiski), HudLightLabel
 ## (jasny tekst na ciemnym / czerwonym).
 static func hud_theme() -> Theme:
 	if _hud_theme != null:
@@ -222,13 +221,13 @@ static func hud_theme() -> Theme:
 	t.set_type_variation("HudLightLabel", "Label")
 	t.set_color("font_color", "HudLightLabel", Color.WHITE)
 
-	for v: Array in [["CartoonPanel", Color("fff6e2")], ["CartoonYellow", HUD_YELLOW],
-			["CartoonGreen", HUD_GREEN], ["CartoonRed", HUD_RED]]:
+	for v: Array in [["CartoonPanel", Color("fff6e2")], ["CartoonYellow", Color("ffbe45")],
+			["CartoonGreen", Color("8fd48a")], ["CartoonRed", Color("e2574c")]]:
 		t.set_type_variation(v[0], "PanelContainer")
-		t.set_stylebox("panel", v[0], CartoonBox.make(v[1]))
+		t.set_stylebox("panel", v[0], RenderBox.make("karta", v[1], 16.0, 5.0) if v[0] == "CartoonPanel" else RenderBox.make("etykieta", v[1], 16.0, 3.0))
 
 	t.set_type_variation("HelpPanel", "PanelContainer")
-	t.set_stylebox("panel", "HelpPanel", CartoonBox.make(HUD_CASE, 20, 4, 5.0, 16.0, 6.0))
+	t.set_stylebox("panel", "HelpPanel", RenderBox.make("karta", Color("fff6e2"), 18.0, 5.0))
 	_hud_theme = t
 	return t
 
@@ -268,9 +267,16 @@ static func hud_font(weight: int) -> Font:
 	return v
 
 
-## Ikona HUD-a (assets/ui/hud/icon_<name>.png): clock, box, check, coins, vase, weight.
+## Ikony HUD-u: nazwa -> render (tools/ui/menu_render.py).
+const HUD_RENDERS: Dictionary = {"box": "pudelko", "check": "ptaszek", "clock": "stoper", "vase": "wazon", "weight": "odwaznik", "compass_hq": "cel_hq", "compass_pickup": "cel_pickup",
+		"compass_delivery": "cel_delivery", "compass_van": "cel_van", "compass_rival": "cel_rival", "compass_thief": "cel_thief", "compass_heist": "cel_heist", "compass_casino": "cel_casino", "compass_call": "cel_call"}
+
+
+## Ikona HUD-a (render): clock, box, check, coins, vase, weight.
 static func hud_icon(icon_name: String) -> Texture2D:
-	return load_texture(HUD_DIR + "icon_%s.png" % icon_name)
+	if HUD_RENDERS.has(icon_name):
+		return RenderBox.texture(HUD_RENDERS[icon_name])
+	return load_texture("res://assets/ui/bank/monety.png") if icon_name == "coins" else null
 
 
 ## Wczytuje obrazek, jeśli istnieje - akceptuje .png, .jpg i .webp o tej samej nazwie.

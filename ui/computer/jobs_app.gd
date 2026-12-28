@@ -240,7 +240,8 @@ func _build_detail(job: Dictionary) -> Control:
 	money.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(money)
 	var entry: Dictionary = computer.market_entry(job["id"])
-	money.add_child(_text("Wypłata" if entry["done"] else "Do zarobienia", 17, GREY))
+	var renown: int = roundi(float(job.get("renown", 0.0)) * 100.0)
+	money.add_child(_text("Wypłata" if entry["done"] else ("Do zarobienia" + (", w tym +%d%% za renomę" % renown if renown > 0 else "")), 17, GREY))
 	money.add_child(_text(ComputerScreen._money(int(entry["pay"]) if entry["done"] else JobCatalog.perfect_pay(job)), 42, INK, true))
 	var why: String = computer.offer_blocker(job["id"])
 	_accept = _button((why if why != "" else ("Złóż ofertę" if job["tender"] else "Bierzemy")), func() -> void:

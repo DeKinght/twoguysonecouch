@@ -1,7 +1,23 @@
 """Portrety dzwoniących i ikony telefonu służbowego (płaskie, gruby obrys). python tools/ui/telefon.py -> assets/ui/telefon/*.svg"""
 import os
 
-from emote_icons import INK, SKIN, SKIN2, p, shine, star
+INK = "#2b1a10"
+SKIN, SKIN2 = "#ffc49a", "#f09a6c"
+
+
+def p(d, fill="none", w=5, stroke=INK, extra=""):
+    line = f'stroke="{stroke}" stroke-width="{w}" stroke-linejoin="round" stroke-linecap="round"' if w else ""
+    return f'<path d="{d}" fill="{fill}" {line} {extra}/>'
+
+
+def shine(d, w=4, o=.9):
+    return p(d, w=w, stroke="#fff", extra=f'opacity="{o}"')
+
+
+def star(x, y, r, c="#fffdf5"):
+    k = r * .24
+    return p(f"M{x} {y-r} L{x+k} {y-k} L{x+r} {y} L{x+k} {y+k} L{x} {y+r} L{x-k} {y+k} L{x-r} {y} L{x-k} {y-k} Z", c, 0)
+
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "ui", "telefon")
 

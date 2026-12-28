@@ -119,6 +119,11 @@ var heist_rep: int = 0
 var heat: int = 0
 var night_done: bool = false
 const HEAT_MAX: int = 4
+## Dzisiejsze kasyno: {in: ile wymieniono na żetony, left: ile zostało czasu [s], all_in, over: na dziś koniec, pool: żetony w puli}. Po spaniu puste.
+var casino: Dictionary = {}
+const CASINO_PART: float = 0.5          ## dzienny limit: taka część najbliższej raty
+const CASINO_FREE: int = 15000          ## limit, gdy kredyt spłacony
+const CASINO_TIME: float = 360.0        ## tyle gry na dzień [s]
 var records: Dictionary = {}
 var extras: Dictionary = {"plate_text": DEFAULT_PLATE}
 ## Opinie klientów, najnowsza pierwsza: {stars, text, name, variant, look, title, pay, t}.
@@ -666,6 +671,7 @@ func server_sleep() -> bool:
 	night_done = false
 	day += 1
 	day_jobs = 0
+	casino = {}
 	board = {}  # rano nowe oferty (JobComputer)
 	if debt <= 0:
 		_break_deposit()
@@ -677,6 +683,50 @@ func server_sleep() -> bool:
 	_server_commit()
 	_server_event(debt <= 0 and due > 0, due)
 	return true
+
+
+# --- Kasyno (CasinoDesk) ---------------------------------------------------------------------
+
+## Ile dziś najwyżej można wymienić na żetony: połowa najbliższej raty.
+func casino_limit() -> int:
+	if debt <= 0 or rate_no >= LOAN_RATES.size():
+		return CASINO_FREE
+	return roundi(LOAN_RATES[rate_no] * CASINO_PART)
+
+
+## Ile z limitu jeszcze zostało.
+func casino_room() -> int:
+	return maxi(casino_limit() - int(casino.get("in", 0)), 0)
+
+
+func casino_left() -> float:
+	return float(casino.get("left", CASINO_TIME))
+
+
+## Host: zmiana stanu dzisiejszego kasyna; `move` = o tyle zmienia się konto (minus = kupione żetony).
+func server_casino(change: Dictionary, move: int = 0, label: String = "") -> void:
+	if not multiplayer.is_server():
+		return
+	casino.merge(change, true)
+	if move != 0:
+		money += move
+		_log(label, move)
+	_server_commit()
+
+
+## Host: ekipa opróżniła sejf kasyna (stan rozsyła zaraz potem server_casino albo wypłata).
+func server_bank_broken() -> void:
+	if multiplayer.is_server():
+		_server_deed("casino", 1)
+		_server_commit()
+
+
+## Host: żetony w puli i czas, tylko do zapisu (gdyby ktoś zamknął grę w środku partii).
+func server_casino_note(pool: int, left: float) -> void:
+	if multiplayer.is_server():
+		casino["pool"] = pool
+		casino["left"] = left
+		_save()
 
 
 # --- Usługi banku ----------------------------------------------------------------------------
@@ -1403,7 +1453,7 @@ func _state() -> Dictionary:
 			"day": day, "day_jobs": day_jobs, "rate_no": rate_no, "rate_day": rate_day, "delay_used": delay_used,
 			"deposit": deposit, "policy": policy, "bankrupt": bankrupt, "history": history, "cash": cash, "stash": stash, "loot": loot, "extras": extras, "reviews": reviews,
 			"renoma": renoma, "career": career, "chronicle": chronicle, "last_gain": last_gain,
-			"heist_rep": heist_rep, "heat": heat, "night_done": night_done,
+			"casino": casino, "heist_rep": heist_rep, "heat": heat, "night_done": night_done,
 			"stars_hist": stars_hist, "jobs_done": jobs_done, "rivals": rivals,
 			"hired_thief": hired_thief, "hired_crew": hired_crew, "war_log": war_log, "shop": shop, "shop_full": shop_full, "shop_seed": shop_seed, "records": records}
 
@@ -1467,6 +1517,7 @@ func _rpc_set_state(state: Dictionary) -> void:
 	last_gain = state.get("last_gain", last_gain)
 	heist_rep = int(state.get("heist_rep", heist_rep))
 	heat = int(state.get("heat", heat))
+	casino = state.get("casino", casino)
 	night_done = bool(state.get("night_done", night_done))
 	extras = state.get("extras", extras)
 	records = state.get("records", records)
@@ -1564,6 +1615,10 @@ func load_save() -> void:
 	heist_rep = int(cfg.get_value("black", "heist_rep", 0)) if ok else 0
 	heat = int(cfg.get_value("black", "heat", 0)) if ok else 0
 	night_done = bool(cfg.get_value("black", "night_done", false)) if ok else false
+	casino = cfg.get_value("company", "casino", {}) if ok else {}
+	if int(casino.get("pool", 0)) > 0:      # gra zamknięta w środku partii: żetony wracają na konto
+		money += int(casino["pool"])
+		casino["pool"] = 0
 	extras = cfg.get_value("van", "extras", {}) if ok else {}
 	records = cfg.get_value("company", "records", {}) if ok else {}
 	reviews = cfg.get_value("company", "reviews", []) if ok else []
@@ -1627,6 +1682,7 @@ func _save() -> void:
 	cfg.set_value("loan", "deposit", deposit)
 	cfg.set_value("loan", "policy", policy)
 	cfg.set_value("company", "history", history)
+	cfg.set_value("company", "casino", casino)
 	cfg.set_value("black", "cash", cash)
 	cfg.set_value("black", "stash", stash)
 	cfg.set_value("black", "loot", loot)

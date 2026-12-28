@@ -104,6 +104,9 @@ func _days(rank: int) -> void:
 			early += int(o["tender"] and rank < 3) + int(rank == 1 and o["wait"] != JobBoard.ALL_DAY) + int(o["fresh"] and (o["tender"] or o["wait"] != JobBoard.ALL_DAY))
 			same += int(JobBoard.get_offer(o["id"]).get("title", "?") != o["title"])
 		three += int(day.filter(func(o: Dictionary) -> bool: return int(o["min_rank"]) <= rank and o["level"] != JobBoard.Level.VIP).size() < Company.JOBS_PER_DAY)
+	var best: Array = JobBoard.generate(977 + 3, rank, from)
+	_check("  stawka za renomę +%d%%: łatwe i średnie, nie trudne i VIP" % roundi(ProgressCatalog.pay_bonus(rank) * 100.0), is_equal_approx(ProgressCatalog.pay_bonus(rank), 0.04 * (rank - 1))
+			and best.all(func(o: Dictionary) -> bool: return is_equal_approx(o["renown"], ProgressCatalog.pay_bonus(rank) if o["level"] <= JobBoard.Level.MEDIUM else 0.0)))
 	var mid: Array = pays.map(func(p: Array) -> int: p.sort(); return p[p.size() / 2] if not p.is_empty() else 0)
 	_check("ranga %d: %d dni po %d ofert, mediany %s, nowości %s" % [rank, DAYS, levels.size(), mid, fresh.map(func(p: String) -> String: return JobBoard.house_id(p))], short == 0 and three == 0)
 	_check("  bez powtórek (%d), tylko otwarte budynki (%d), nowość zawsze jest (brak w %d dniach)" % [twice, closed, missing], twice == 0 and closed == 0 and missing == 0)
@@ -174,7 +177,7 @@ func _deeds() -> void:
 	var wrong: Array = DeedCatalog.DEEDS.filter(func(d: Dictionary) -> bool: return UpgradeCatalog.level("livery", d["livery"]).is_empty() or ProgressCatalog.rank_for(ProgressCatalog.part("livery", d["livery"])) != 1)
 	var liveries: Array = range(1, UpgradeCatalog.level_count("livery"))
 	var free: int = liveries.filter(func(l: int) -> bool: return DeedCatalog.for_part("livery", l).is_empty() and ProgressCatalog.rank_for(ProgressCatalog.part("livery", l)) == 1).size()
-	_check("12 oklein za wyczyn, %d od początku, %d z rangami" % [free, liveries.size() - 12 - free], wrong.is_empty() and DeedCatalog.DEEDS.size() == 12 and free == 10 and liveries.size() == 34)
+	_check("13 oklein za wyczyn, %d od początku, %d z rangami" % [free, liveries.size() - 13 - free], wrong.is_empty() and DeedCatalog.DEEDS.size() == 13 and free == 10 and liveries.size() == 35)
 	Company.money = 100000
 	_check("okleiny za wyczyn się nie kupi: %s" % Company.buy_blocker("livery", 18), Company.buy_blocker("livery", 18).begins_with("Za wyczyn") and not Company.server_buy("livery", 18))
 	_check("zwykłą się kupi", Company.server_buy("livery", 22))

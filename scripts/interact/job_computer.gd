@@ -314,7 +314,7 @@ func _server_sync_board() -> void:
 		board_seed = randi_range(1, 2147483646)
 		market.clear()
 		# Ranga jest zamrożona w id ofert na cały dzień, więc awans w południe nie podmienia tablicy.
-		var rank: int = Company.rank()
+		var rank: int = Company.rank() if Company.career else JobBoard.ALL
 		for job: Dictionary in JobBoard.generate(board_seed, rank, mini(Company.board_rank, rank) if Company.career else rank):
 			market.append(_entry(job["id"]))
 		Company.board_rank = rank

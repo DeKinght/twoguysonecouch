@@ -178,6 +178,8 @@ var pocket_of: int = 0
 ## Tej rzeczy szuka paser.
 var wanted: bool = false
 var stow_part: int = 0
+## Host: stoi na wadze w kasynie i właśnie o niego grają - nikt go nie ruszy (CasinoScale).
+var pledged: bool = false
 var _stow_yaw: float = 0.0
 var _stow_shift := Vector3.ZERO
 var _destroyed: bool = false
@@ -574,6 +576,31 @@ func freeze_here() -> void:
 	global_transform = here
 
 
+## Host: mebel idzie w zastaw (true) albo wraca do ekipy.
+func set_pledged(on: bool) -> void:
+	if pledged == on or _destroyed:
+		return
+	pledged = on
+	if on:
+		for peer: int in holders.keys():
+			server_end_hold(peer)
+		freeze_here()
+	else:
+		_no_hit_until = Time.get_ticks_msec() / 1000.0 + SETTLE_GRACE
+		freeze = false
+		freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
+
+
+## Host: przegrany w kasynie. Szkoda idzie na konto tego, kto postawił; znika bez huku (zapadnię pokazuje CasinoScale).
+func server_forfeit(peer: int) -> void:
+	if _destroyed:
+		return
+	pledged = false
+	Ledger.record(peer, item_name, roundi(value))
+	value = 0.0
+	_server_destroy(false)
+
+
 ## Duch bierze przedmiot (true) albo puszcza (false). Wołane u wszystkich; przesuwa go host.
 func set_haunted(on: bool) -> void:
 	if haunted == on:
@@ -754,7 +781,7 @@ func _server_push(impulse: Vector3) -> void:
 # --- Logika hosta: chwyt ------------------------------------------------------------
 
 func _server_begin_hold(peer_id: int, local_point: Vector3, target: Vector3) -> void:
-	if _destroyed or (gear != null and gear.drying()):
+	if _destroyed or pledged or (gear != null and gear.drying()):
 		return
 	var taker := Net.get_player(peer_id)
 	server_unstow(taker.global_position if taker != null else Vector3.INF)

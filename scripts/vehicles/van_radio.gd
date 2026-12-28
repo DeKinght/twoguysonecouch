@@ -34,6 +34,11 @@ const STATIONS: Array[Dictionary] = [
 		"Got a problem? Get a bigger truck. Got a bigger problem? See? You didn't get a big enough truck.",
 		"Health care tip from Freedom 88.6: walk it off. If you can't walk, drive it off."]},
 ]
+## Reklama kasyna: zdradza, w której stronie miasta dziś stoi. {side} = strona świata od Siedziby.
+const CASINO_ADS: Array[String] = [
+	"The Golden Couch! Tonight on the {side} side of town. Bring money. Or a couch.",
+	"Feeling lucky? The Golden Couch has moved again. Look for the lights, {side} of the moving company.",
+	"This traffic report is brought to you by The Golden Couch, {side} side. We accept furniture."]
 const NEWS: Dictionary = {
 	"crash": ["Traffic update: a moving van is redecorating downtown. With downtown.",
 			"Breaking news: local van hits everything except its schedule.",
@@ -109,6 +114,15 @@ func _length() -> float:
 	return TALK_TIME if van.net_radio.y % 2 == 1 else (_music.stream.get_length() if _music.stream != null else 30.0)
 
 
+## W której stronie miasta stoi dziś kasyno („” = nie ma go albo ekipa już je znalazła).
+func casino_side() -> String:
+	var gen := get_tree().get_first_node_in_group("world_generator") as WorldGenerator
+	if gen == null or gen.casino == null or gen.casino.desk == null or gen.casino.desk.found:
+		return ""
+	var d: Vector2 = Vector2(gen.casino.position.x, gen.casino.position.z) - WorldGenerator.HQ_CENTER
+	return ["east", "southeast", "south", "southwest", "west", "northwest", "north", "northeast"][posmod(roundi(d.angle() / (PI / 4.0)), 8)]
+
+
 ## Komunikat o tym, co załoga wywinęła od ostatniego razu: numer w NEWS (rodzaj * 10 + tekst) albo -1 = reklama.
 func _pick_news() -> int:
 	var drive := DriveStyle.of(get_tree())
@@ -147,6 +161,8 @@ func _tune() -> void:
 	else:   # spiker mówi na tle przyciszonej muzyki
 		var n: int = _shown.z
 		line = NEWS.values()[n / 10][n % 10] if n >= 0 else (s["ads"] as Array)[seg / 2 % (s["ads"] as Array).size()]
+		if n < 0 and seg / 2 % 3 == 1 and casino_side() != "":
+			line = CASINO_ADS[seg / 6 % CASINO_ADS.size()].format({"side": casino_side()})
 		_music.volume_db = -21.0
 		if not _music.playing:
 			_music.play()

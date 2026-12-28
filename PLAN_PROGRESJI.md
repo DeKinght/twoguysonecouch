@@ -70,8 +70,8 @@ VIP wisi na tablicy od pierwszego dnia, ale wziąć go można od rangi 3 **i** o
 awansie, czeka do wieczora i nie wpada do przetargu.
 
 ## Wyczyny: okleiny za głupoty
-Żarty na okleinach proszą się o historię. Z 34 w sprzedaży od początku jest 10
-(osiem subtelnych, Free Candy, It Came Like That), 12 wchodzi do sprzedaży z rangami, a 12 dostaje się **za darmo za wyczyn**:
+Żarty na okleinach proszą się o historię. Z 35 w sprzedaży od początku jest 10
+(osiem subtelnych, Free Candy, It Came Like That), 12 wchodzi do sprzedaży z rangami, a 13 dostaje się **za darmo za wyczyn**:
 
 | Okleina | Wyczyn |
 |---|---|
@@ -86,6 +86,7 @@ awansie, czeka do wieczora i nie wpada do przetargu.
 | Grand Theft Couch | Pierwsza udana nocna robota |
 | Dirty Money | 10 000 zł brudnej gotówki naraz |
 | Laundered Money | 10 000 zł wyprane w pralni |
+| High Roller | Rozbity bank w kasynie |
 | Sticker Bomb | Zlecenie w każdym z 18 budynków |
 
 Z rangami: 2 Taxi, Regret Cola; 3 Probably Lamb, M.I.L.F.; 4 Mamma Mafia Pizza, Classified Couch; 5 Hot Rod; 6 Couch City; 7 Leopard;
@@ -122,6 +123,19 @@ Mediany stanu konta z 500 symulacji, bez wydatków na części i sprzęt. Zało�
 | Słaba | pada przy 4. lub 5. racie | pada przy 4. lub 5. racie | pada zwykle dopiero przy 5. racie |
 
 Łatwiejszy początek płaci gorzej, dlatego jest premia: typowa ekipa kończy z tym samym co bez rang, a słaba ma trochę lżej. Raty zostały bez zmian.
+
+**Stawki rosną z rangą:** łatwe i średnie zlecenia płacą +4% za każdą rangę powyżej pierwszej (`ProgressCatalog.PAY_STEP`), czyli do +36% na randze 10. Trudne i VIP bez zmian,
+bo płacą dużo od początku, a brałyby je głównie ekipy, które i tak mają nadmiar. W trybie „Wszystko otwarte” dodatku nie ma. Powód: po drugiej racie zarobki stały w miejscu, a raty rosły.
+
+**Ile zostaje na zakupy** (`tools/balans/ekonomia.py` na prawdziwych ofertach, dane z `economy_dump`; nowszy model niż tabela wyżej: trudne zlecenia wychodzą gorzej, jest jedno odroczenie raty):
+
+| Ekipa (część pełnej stawki) | Spłaca kredyt, gdy oszczędza (bez dodatku) | Na zakupy do końca kredytu (bez dodatku) |
+|---|---|---|
+| Słaba (60%) | 92% (66%) | ok. 8 700 zł (4 400) |
+| Przeciętna (75%) | zawsze | ok. 42 000 zł (29 000) |
+| Dobra (90%) | zawsze | ok. 106 000 zł (93 000) |
+
+Dla porównania: części ze stopniami kosztują razem 40 900 zł, sprzęt na stałe 11 930 zł, wygląd busa i reszta 106 550 zł.
 
 ## Gdzie co jest w kodzie
 | Plik | Co robi |

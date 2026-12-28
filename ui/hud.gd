@@ -3,7 +3,7 @@ extends CanvasLayer
 ## zlecenia, skróty klawiszy, notes (Tab). Dodaje też menu pauzy (Esc). Istnieje tylko dla
 ## lokalnego gracza.
 ##
-## Wygląd: UITheme.hud_theme() - "naklejki" z grubym obrysem i twardym cieniem (CartoonBox),
+## Wygląd: UITheme.hud_theme() - papierowe karty i kolorowe metki z renderów (RenderBox),
 ## ikony z assets/ui/hud. Ruch: elementy wskakują z odbiciem, zmienione liczby podskakują
 ## (_bump), szkoda = wybuch "BUM" z kwotą (Burst) i trzęsienie panelu strat.
 
@@ -34,6 +34,8 @@ var _prompt_price: Label
 var _prompt_extra: KeyText
 var _prompt_move: Label  ## plakietka "do przewiezienia"
 var _prompt_care: Label
+var _care_red: RenderBox = _pill(Color("dd4a38"))
+var _care_gray: RenderBox = _pill(Color("6d7a8c"))
 var _prompt_steal: Label  ## plakietka "można ukraść"
 var _prompt_shown: bool = false
 var _prompt_last: String = ""
@@ -136,6 +138,7 @@ func _ready() -> void:
 	var radio := HudRadio.new()
 	radio.player = get_parent() as Player
 	_root.add_child(radio)
+	_root.add_child(HudVoice.new())
 	var window := HudPassenger.new()
 	window.player = get_parent() as Player
 	_root.add_child(window)
@@ -243,16 +246,21 @@ func _set_number(label: Label, text: String) -> void:
 			_bump(label)
 
 
+## Metka przy nazwie rzeczy (render barwiony na kolor).
+static func _pill(tint: Color) -> RenderBox:
+	return RenderBox.make("etykieta", tint, 10.0, 1.0)
+
+
 # --- Podpowiedź (dół ekranu) -------------------------------------------------------------
 
 func _build_prompt() -> void:
-	_prompt_panel = _panel("CartoonPanel", 1.0)
+	_prompt_panel = _panel("HelpPanel")
 	_prompt_panel.anchor_left = 0.5
 	_prompt_panel.anchor_right = 0.5
 	_prompt_panel.anchor_top = 1.0
 	_prompt_panel.anchor_bottom = 1.0
-	_prompt_panel.offset_top = -196  # nad kieszeniami
-	_prompt_panel.offset_bottom = -196
+	_prompt_panel.offset_top = -218  # nad kieszeniami
+	_prompt_panel.offset_bottom = -218
 	_prompt_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_prompt_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_prompt_panel.visible = false
@@ -277,28 +285,17 @@ func _build_prompt() -> void:
 	_prompt_move.theme_type_variation = "HudSmallLabel"
 	_prompt_move.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_prompt_move.add_theme_color_override("font_color", Color(1, 1, 1))
-	var pill := StyleBoxFlat.new()
-	pill.bg_color = Color(0.22, 0.68, 0.3)
-	pill.set_corner_radius_all(10)
-	pill.set_border_width_all(3)
-	pill.border_color = UITheme.INK
-	pill.content_margin_left = 8
-	pill.content_margin_right = 8
-	pill.content_margin_top = 1
-	pill.content_margin_bottom = 1
-	_prompt_move.add_theme_stylebox_override("normal", pill)
+	_prompt_move.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_prompt_move.add_theme_stylebox_override("normal", _pill(Color("3f9f4c")))
 	_prompt_move.visible = false
 	row.add_child(_prompt_move)
 	row.move_child(_prompt_move, _prompt_name.get_index() + 1)
 	_prompt_care = _prompt_move.duplicate()
-	_prompt_care.add_theme_stylebox_override("normal", pill.duplicate())
 	row.add_child(_prompt_care)
 	row.move_child(_prompt_care, _prompt_move.get_index() + 1)
 	_prompt_steal = _prompt_move.duplicate()
 	_prompt_steal.text = "MOŻNA UKRAŚĆ"
-	var steal_pill := pill.duplicate() as StyleBoxFlat
-	steal_pill.bg_color = Color(0.50, 0.24, 0.72)
-	_prompt_steal.add_theme_stylebox_override("normal", steal_pill)
+	_prompt_steal.add_theme_stylebox_override("normal", _pill(Color("8748bd")))
 	row.add_child(_prompt_steal)
 	row.move_child(_prompt_steal, _prompt_move.get_index() + 1)
 
@@ -430,8 +427,7 @@ func _show_care() -> void:
 	_prompt_care.visible = item != null and (item.is_fragile() or item.is_sturdy())
 	if _prompt_care.visible:
 		_prompt_care.text = "KRUCHE" if item.is_fragile() else "WYTRZYMAŁE"
-		(_prompt_care.get_theme_stylebox("normal") as StyleBoxFlat).bg_color = \
-				Color(0.86, 0.2, 0.16) if item.is_fragile() else Color(0.36, 0.42, 0.5)
+		_prompt_care.add_theme_stylebox_override("normal", _care_red if item.is_fragile() else _care_gray)
 
 
 func _animate_prompt(shown: bool) -> void:
@@ -556,11 +552,13 @@ class Watch extends Control:
 		if HeistSession.live != null:
 			text = ""
 		_label(font, text, at + Vector2(0, 38), 17, c)
+		var pocket: Texture2D = RenderBox.texture("kieszen")
 		for i in room:
-			var r := Rect2(at + Vector2(-13.5 * room + 1.5 + i * 27, 50), Vector2(24, 22))
-			draw_rect(r.grow(2.0), UITheme.INK)
-			draw_rect(r, UITheme.HUD_YELLOW if i < count else Color(0.30, 0.30, 0.46))
-			draw_line(r.position + Vector2(3, 6), r.position + Vector2(21, 6), UITheme.INK, 2.0)
+			var full: Vector2 = pocket.get_size() * RenderBox.SCALE * 0.34
+			var mid := at + Vector2(-13.5 * room + 13.5 + i * 27, 61)
+			if i < count:       # coś z niej wystaje
+				draw_circle(mid + Vector2(0, -9), 7.0, UITheme.HUD_YELLOW, true, -1.0, true)
+			draw_texture_rect(pocket, Rect2(mid - full * 0.5, full), false, Color.WHITE if i < count else Color(0.75, 0.75, 0.82, 0.85))
 		if count > 0:
 			_label(font, "w kieszeniach: %d zł" % worth, at + Vector2(0, 92), 16, UITheme.HUD_YELLOW)
 
@@ -873,7 +871,6 @@ func _refresh_help() -> void:
 		if (entries[i][0] as Array).is_empty():
 			_help_box.add_child(_keycap("Esc"))
 		var label := Label.new()
-		label.theme_type_variation = "HudLightLabel"
 		label.add_theme_font_size_override("font_size", 18)
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.text = entries[i][1]
@@ -978,21 +975,11 @@ func _refresh_feed() -> void:
 
 ## Komiksowy wybuch z kwotą: wyskakuje z obrotem, chwilę wisi, odpływa w górę i znika.
 class Burst extends Control:
-	const POINTS: int = 18
 	var text: String = ""
-	var _shape := PackedVector2Array()
-	var _font: Font
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_font = UITheme.hud_font(800)
-		var rng := RandomNumberGenerator.new()
-		rng.randomize()
-		for i in POINTS:
-			var ang: float = TAU * i / POINTS
-			var r: float = (68.0 if i % 2 == 0 else 44.0) * rng.randf_range(0.85, 1.12)
-			_shape.append(Vector2(cos(ang) * r * 1.25, sin(ang) * r))
-		rotation_degrees = rng.randf_range(-14.0, 14.0)
+		rotation_degrees = randf_range(-14.0, 14.0)
 		scale = Vector2(0.2, 0.2)
 		var tw := create_tween()
 		tw.tween_property(self, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
@@ -1003,17 +990,9 @@ class Burst extends Control:
 		tw.chain().tween_callback(queue_free)
 
 	func _draw() -> void:
-		var ink: Color = UITheme.INK
-		var shadow := PackedVector2Array()
-		for p in _shape:
-			shadow.append(p + Vector2(0, 6))
-		draw_colored_polygon(shadow, ink)
-		draw_colored_polygon(_shape, UITheme.HUD_RED)
-		var outline := _shape.duplicate()
-		outline.append(_shape[0])
-		draw_polyline(outline, ink, 5.0, true)
-		var size: int = 30
-		var w: float = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-		var at := Vector2(-w * 0.5, size * 0.35)
-		draw_string_outline(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 10, ink)
-		draw_string(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color.WHITE)
+		var star: Texture2D = RenderBox.texture("wybuch")
+		var full: Vector2 = star.get_size() * RenderBox.SCALE
+		draw_texture_rect(star, Rect2(-full * 0.5, full), false, Color("ee5a48"))
+		var font: Font = UITheme.hud_font(800)
+		var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+		draw_string(font, Vector2(-w * 0.5, 10.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("fff6ea"))

@@ -11,7 +11,7 @@ var notebook: Notebook
 var guide: Control            ## przewodnik (HudGuide) - kartka zakładów staje pod nim
 
 var _watch: StuntWatch = null
-var _pops: Array[Label] = []
+var _pops: Array[Control] = []
 var _combo: ComboBar
 var _card: BossNote
 var _rows: VBoxContainer
@@ -160,14 +160,9 @@ func _play(pitch: float) -> void:
 
 ## Napis wyskakuje, wisi chwilę i odpływa; starsze przesuwają się w dół.
 func _pop(text: String, color: Color, font_size: int) -> void:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", UITheme.INK)
-	label.add_theme_constant_override("outline_size", 12)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(label)
+	var label: PanelContainer = RenderBox.tag(self, font_size, Color("fff6e2") if color.s < 0.12 else color.lerp(Color("fff6e2"), 0.22))
+	(label.get_child(0) as Label).text = text
+	label.visible = true
 	label.reset_size()
 	label.pivot_offset = label.size * 0.5
 	var at := Vector2(size.x * 0.5 - label.size.x * 0.5, size.y * 0.5 + 140.0)
@@ -175,8 +170,8 @@ func _pop(text: String, color: Color, font_size: int) -> void:
 	label.rotation_degrees = randf_range(-3.0, 3.0)
 	label.scale = Vector2(0.2, 0.2)
 	_pops = _pops.filter(func(l: Variant) -> bool: return is_instance_valid(l))
-	for old: Label in _pops:
-		old.create_tween().tween_property(old, "position:y", old.position.y + 44.0, 0.15)
+	for old: Control in _pops:
+		old.create_tween().tween_property(old, "position:y", old.position.y + 54.0, 0.15)
 	_pops.append(label)
 	if _pops.size() > 3:
 		_pops.pop_front().queue_free()
@@ -204,13 +199,8 @@ class ComboBar extends Control:
 			queue_redraw()
 
 	func _draw() -> void:
-		var font: Font = UITheme.hud_font(800)
 		var level: int = clampi(roundi((mult - 1.0) / StuntWatch.COMBO_STEP), 0, HudStunts.COLORS.size() - 1)
 		var color: Color = HudStunts.COLORS[level]
-		var fs: int = int(26 + 12 * _punch)
-		var text: String = "COMBO x%s" % String.num(mult, 1)
-		var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string_outline(font, Vector2(-w * 0.5, 0.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 10, UITheme.INK)
-		draw_string(font, Vector2(-w * 0.5, 0.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color)
-		draw_rect(Rect2(-73.0, 6.0, 146.0, 12.0), UITheme.INK)
-		draw_rect(Rect2(-70.0, 9.0, 140.0 * clampf(left, 0.0, 1.0), 6.0), color)
+		RenderBox.sticker(self, "COMBO x%s" % String.num(mult, 1), Vector2(0.0, -14.0), int(24 + 10 * _punch), color)
+		draw_style_box(RenderBox.make("rowek", Color("dfcba2")), Rect2(-76.0, 8.0, 152.0, 16.0))
+		draw_rect(Rect2(-71.0, 13.0, 142.0 * clampf(left, 0.0, 1.0), 6.0), color.lerp(Color("ffbe45"), 0.5) if color.s < 0.12 else color)

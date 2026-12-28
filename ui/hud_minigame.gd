@@ -25,7 +25,7 @@ func _ready() -> void:
 	_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint = KeyText.new()
-	_hint.color = Color.WHITE
+	_hint.color = UITheme.MENU_INK
 	_bar.add_child(_hint)
 	add_child(_bar)
 	visible = false

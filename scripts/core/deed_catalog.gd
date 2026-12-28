@@ -17,6 +17,7 @@ const DEEDS: Array[Dictionary] = [
 	{"id": "burglar", "livery": 1, "goal": 1, "text": "Zróbcie udaną nocną robotę", "done": "Nic nie wiem i nic nie mówię. Ale ładny bus."},
 	{"id": "stash", "livery": 31, "goal": 10000, "unit": " zł", "text": "Miejcie naraz 10 000 zł brudnej gotówki", "done": "Kanapa w biurze zrobiła się dziwnie wypchana."},
 	{"id": "laundry", "livery": 32, "goal": 10000, "unit": " zł", "text": "Wypierzcie w pralni 10 000 zł", "done": "Pachnie lawendą. Księgowa płacze ze wzruszenia."},
+	{"id": "casino", "livery": 35, "goal": 1, "text": "Rozbijcie bank w kasynie", "done": "Złota Kanapa przysłała kwiaty. I ochroniarza."},
 	{"id": "everywhere", "livery": 19, "goal": 18, "text": "Zróbcie zlecenie w każdym z 18 budynków", "done": "Skończyły się adresy. Naklejek nie."},
 ]
 

@@ -590,50 +590,56 @@ class Stage extends MiniHud:
 
 	func _free(g: BandGame) -> void:
 		var s: Dictionary = g.songs[g.pick]
-		var r := Rect2(size.x * 0.5 - 340, 40, 680, 128)
-		card(r)
-		write("‹", Vector2(r.position.x + 30, r.get_center().y), 64, UITheme.HUD_YELLOW, 0)
-		write("›", Vector2(r.end.x - 30, r.get_center().y), 64, UITheme.HUD_YELLOW, 0)
-		write(s["title"], Vector2(r.get_center().x, r.position.y + 38), 34, Color.WHITE, 0)
-		stars(Vector2(r.get_center().x - 45, r.position.y + 72), int(s["hard"]), 4, 24)
+		var r := Rect2(size.x * 0.5 - 340, 40, 680, 132)
+		box("karta", r)
+		for side: int in [-1, 1]:
+			var at := Vector2(r.get_center().x + side * 296.0, r.get_center().y)
+			box("klawisz", Rect2(at - Vector2(28, 30), Vector2(56, 60)), GOLD)
+			write("‹" if side < 0 else "›", at - Vector2(0, 6), 48, INK, 0, 900)
+		write(s["title"], Vector2(r.get_center().x, r.position.y + 34), 33, INK, 0)
+		stars(Vector2(r.get_center().x - 45, r.position.y + 70), int(s["hard"]), 4, 24)
 		var best: String = MiniGame.record_text("zespol_" + String(s["id"]), "%")
-		write("rekord: " + best if best != "" else "jeszcze nikt tego nie zagrał", Vector2(r.get_center().x, r.position.y + 104), 20, Color("b9b2c8"), 0)
+		write("rekord: " + best if best != "" else "jeszcze nikt tego nie zagrał", Vector2(r.get_center().x, r.position.y + 104), 20, SOFT, 0, 700)
 		if g.last_result != "":
-			write(g.last_result, Vector2(r.end.x + 90, r.get_center().y), 60, UITheme.HUD_YELLOW, 0, 14)
+			sticker(g.last_result, Vector2(r.end.x + 100, r.get_center().y), 52, GOLD, 4.0)
 		var names: Array[String] = BandGame.CHORDS if g.me == BandGame.GUITAR else BandGame.DRUM_NAMES
-		var y: float = size.y - 168
+		var y: float = size.y - 178
 		var x0: float = size.x * 0.5 - (names.size() - 1) * 42.0
 		if g.me == BandGame.GUITAR:
 			x0 -= 372.0
 			for i in 8:
 				var at := Vector2(size.x * 0.5 + 28 + i * 80, y)
 				cap(str(i + 1), at, 62, Color("8fd8ff"), g._keys.get(KEY_1 + i, false))
-				write(["do", "re", "mi", "fa", "sol", "la", "si", "do"][i], at + Vector2(0, 52), 20, Color.WHITE, 0, 8)
+				sticker(["do", "re", "mi", "fa", "sol", "la", "si", "do"][i], at + Vector2(0, 54), 18)
 		for i in names.size():
 			var at := Vector2(x0 + i * (84.0 if g.me == BandGame.GUITAR else 104.0) - (0.0 if g.me == BandGame.GUITAR else 50.0), y)
 			cap(KEYS[i], at, 66, LANES[i % 4], g._keys.get(BandGame.CHORD_KEYS[i], false))
-			write(names[i], at + Vector2(0, 54), 22, Color.WHITE, 0, 8)
+			sticker(names[i], at + Vector2(0, 56), 19)
 
+	## Droga nut: gryf z ciemnego drewna w jasnej oprawie, progi co ćwierćnutę, struny między torami.
 	func _road(g: BandGame) -> void:
 		var s: Dictionary = g.songs[g.song]
 		var cx: float = size.x * 0.735
 		var hit: float = size.y - 218.0
 		var top: float = size.y * 0.06
-		var far: float = _near(1.0)
 		var at := func(lane: float, k: float) -> Vector2: return Vector2(cx + (lane - 2.0) * W * _near(k), top + (hit - top) * _near(k))
 		var low: float = -0.12
-		var road := PackedVector2Array([at.call(-0.12, 1.0), at.call(4.12, 1.0), at.call(4.12, low), at.call(-0.12, low)])
-		draw_colored_polygon(road, Color(0.10, 0.08, 0.15, 0.86))
-		draw_polyline(PackedVector2Array([road[0], road[3]]), UITheme.INK, 8.0, true)
-		draw_polyline(PackedVector2Array([road[1], road[2]]), UITheme.INK, 8.0, true)
+		for q: Array in [[0.17, Color(0.10, 0.05, 0.03, 0.35), 5.0], [0.17, Color("e9d3a2"), 0.0], [0.07, Color("5a3a24"), 0.0]]:
+			var edge: float = q[0]
+			var drop := Vector2(q[2], q[2] * 1.6)
+			draw_colored_polygon(PackedVector2Array([at.call(-edge, 1.0) + drop, at.call(4.0 + edge, 1.0) + drop, at.call(4.0 + edge, low) + drop, at.call(-edge, low) + drop]), q[1])
+		for i in 4:                                        # deski: co drugi tor ciut jaśniejszy
+			if i % 2 == 0:
+				draw_colored_polygon(PackedVector2Array([at.call(float(i), 1.0), at.call(i + 1.0, 1.0), at.call(i + 1.0, low), at.call(float(i), low)]), Color(1.0, 0.85, 0.6, 0.06))
 		var beat: float = 60.0 / float(s["bpm"])
 		var b: float = ceilf((g.clock - 2.4) / beat) * beat + 2.4
 		while b < g.clock + AHEAD:
 			var k: float = (b - g.clock) / AHEAD
-			draw_line(at.call(0.0, k), at.call(4.0, k), Color(1, 1, 1, 0.13), 3.0 * _near(k))
+			draw_line(at.call(0.0, k) + Vector2(0, 2.0 * _near(k)), at.call(4.0, k) + Vector2(0, 2.0 * _near(k)), Color(0.1, 0.05, 0.02, 0.4), 4.0 * _near(k))
+			draw_line(at.call(0.0, k), at.call(4.0, k), Color(0.86, 0.78, 0.62, 0.55), 3.0 * _near(k))
 			b += beat
 		for i in 5:
-			draw_line(at.call(float(i), 1.0), at.call(float(i), low), Color(1, 1, 1, 0.16), 2.0)
+			draw_line(at.call(float(i), 1.0), at.call(float(i), low), Color(0.95, 0.88, 0.72, 0.45), 2.0, true)
 		for i in range(g._notes.size() - 1, -1, -1):
 			var n: Array = g._notes[i]
 			var k: float = (float(n[0]) - g.clock) / AHEAD
@@ -641,34 +647,31 @@ class Stage extends MiniHud:
 				continue
 			var z: float = _near(k)
 			var c: Vector2 = at.call(float(n[1]) + 0.5, k)
-			var box := Rect2(c - Vector2(W * 0.42, 20.0) * z, Vector2(W * 0.84, 40.0) * z)
-			var color: Color = LANES[n[1]] if n[2] == -1 else Color("6b6478")
+			var color: Color = LANES[n[1]].lerp(PAPER, 0.12) if n[2] == -1 else Color("a39684")
 			color.a = clampf((1.0 - k) * 5.0, 0.0, 1.0)
-			card(box, color, roundi(16.0 * z), maxi(roundi(5.0 * z), 1))
+			box("etykieta", Rect2(c - Vector2(W * 0.42, 21.0) * z, Vector2(W * 0.84, 42.0) * z), color)
 		for i in 4:
 			var c: Vector2 = at.call(float(i) + 0.5, 0.0)
 			var down: bool = g._keys.get(BandGame.CHORD_KEYS[i], false)
-			draw_line(c - Vector2(W * 0.45, 0), c + Vector2(W * 0.45, 0), Color.WHITE if down else LANES[i], 9.0 if down else 5.0)
+			draw_line(c - Vector2(W * 0.45, 0), c + Vector2(W * 0.45, 0), PAPER if down else LANES[i], 9.0 if down else 5.0)
 			cap(KEYS[i], c + Vector2(0, 58), 66, LANES[i], down)
 		if g._judge_t < 0.45 and g._judge >= 0:
-			write(["PUDŁO", "DOBRZE", "SUPER!", "FAŁSZ"][g._judge], Vector2(cx, hit - 70 - g._judge_t * 40.0), 40, Color([UITheme.HUD_RED, Color.WHITE, UITheme.HUD_YELLOW, UITheme.HUD_RED][g._judge], 1.0 - g._judge_t * 1.8), 0, 12)
+			sticker(["PUDŁO", "DOBRZE", "SUPER!", "FAŁSZ"][g._judge], Vector2(cx, hit - 76 - g._judge_t * 40.0), 38, [RED, PAPER, GOLD, RED][g._judge], -2.0, 1.0, clampf(1.6 - g._judge_t * 3.4, 0.0, 1.0))
 		# tytuł, postęp i wyniki grajków
-		var r := Rect2(40, 40, 470, 100 + 58 * g.count())
-		card(r)
-		write(String(s["title"]), r.position + Vector2(24, 34), 28, UITheme.HUD_YELLOW)
-		draw_rect(Rect2(r.position + Vector2(24, 60), Vector2(r.size.x - 48, 8)), Color(1, 1, 1, 0.18))
-		draw_rect(Rect2(r.position + Vector2(24, 60), Vector2((r.size.x - 48) * clampf(g.clock / float(s["length"]), 0.0, 1.0), 8)), UITheme.HUD_YELLOW)
-		var y: float = r.position.y + 104
+		var r := Rect2(38, 46, 474, 150 + 54 * g.count())
+		note(r, String(s["title"]))
+		bar(Rect2(r.position + Vector2(28, 88), Vector2(r.size.x - 56, 9)), g.clock / float(s["length"]), GOLD)
+		var y: float = r.position.y + 134
 		for i in 2:
 			if g.seats[i] == 0:
 				continue
 			var t: Array = g.tally[i]
-			write(("Ty" if i == g.me else g.who(i)).left(12) + (" · gitara" if i == 0 else " · wiadra"), Vector2(r.position.x + 24, y), 24)
-			write("%d%%" % roundi(100.0 * t[0] / maxf(t[1], 1.0)) if t[1] > 0.0 else "–", Vector2(r.end.x - 24, y), 34, UITheme.HUD_YELLOW, 1)
-			y += 58
+			write(("Ty" if i == g.me else g.who(i)).left(12) + (", gitara" if i == 0 else ", wiadra"), Vector2(r.position.x + 26, y), 24, INK, -1, 700)
+			write("%d%%" % roundi(100.0 * t[0] / maxf(t[1], 1.0)) if t[1] > 0.0 else "–", Vector2(r.end.x - 26, y), 34, INK, 1)
+			y += 54
 		var run: int = g.tally[g.me][2]
 		if run >= 5:
-			write("seria %d" % run, Vector2(at.call(4.12, 0.0).x + 26, hit - 20), 32, UITheme.HUD_YELLOW, -1, 10)
+			sticker("seria %d" % run, Vector2(at.call(4.17, 0.0).x + 84, hit - 20), 30, GOLD, 3.0)
 
 	## Perspektywa drogi: 1 przy kresce, mniej w oddali.
 	func _near(k: float) -> float:

@@ -14,6 +14,7 @@ const GLUE_MAX: int = 400
 const PHOTO_COVER: float = 0.4          ## tyle szkód sfotografowanej rzeczy nie płacicie
 const MEGAPHONE_RANGE: float = 15.0
 const MEGAPHONE_MOOD: float = 3.0
+const MEGAPHONE_GAP: float = 6.0        ## najwyżej tak często klient narzeka na gadanie przez megafon [s]
 const BLOW_RANGE: float = 5.0
 const BLOW_MASS: float = 12.0
 const HAT_TIME: float = 20.0
@@ -42,6 +43,7 @@ var _confetti_done: bool = false
 var _tape_liked: bool = false
 var _tick: float = 0.0
 var _alarm_cd: float = 0.0
+var _mega_until: float = -100.0
 var _nodding: Array[Node3D] = []
 var _whoopee_vans: Dictionary = {}
 var _down_before: Dictionary = {}
@@ -824,9 +826,9 @@ func _on_rocket(path: NodePath, dir: Vector3) -> void:
 		GearState.of(it, true).ignite(dir)
 
 
-func _use_megafon(who: Player, _a: Dictionary) -> bool:
+## Ktoś mówi przez megafon (Voice, co pół sekundy mówienia): ludzie i auta robią miejsce, klient się spieszy, ale w domu ma tego dość.
+func server_megaphone(who: Player) -> void:
 	var at: Vector3 = who.global_position
-	tell("shout", [who.get_multiplayer_authority()])
 	var m: PedestrianManager = PedestrianManager.instance
 	if m != null:
 		for ped: Pedestrian in m.peds.values():
@@ -840,22 +842,14 @@ func _use_megafon(who: Player, _a: Dictionary) -> bool:
 				m.thief._drop(true)
 		if m.traffic != null:
 			for car: TrafficCar in m.traffic.cars.values():
-				if car.global_position.distance_to(at) < MEGAPHONE_RANGE + 4.0 and not car.parked:
+				if car.global_position.distance_to(at) < MEGAPHONE_RANGE + 4.0 and not car.parked and not car._yielding:
 					car._make_room_right(1.6, null)
 	var c: JobClient = _client()
 	if c != null and c.ped() != null and c.ped().global_position.distance_to(at) < MEGAPHONE_RANGE:
 		c.hurry(12.0)
-		if c.is_home(at):
+		if c.is_home(at) and GearState.now() > _mega_until:
+			_mega_until = GearState.now() + MEGAPHONE_GAP
 			c.gear_mood(-MEGAPHONE_MOOD, ["Ciszej! Sąsiedzi śpią!", "Nie w domu! Uszy mi pękną!", "Jestem dwa metry obok..."].pick_random())
-	return true
-
-
-func _on_shout(peer: int) -> void:
-	var p: Player = Net.get_player(peer)
-	if p != null:
-		HeistSession.noise(p.global_position, 1.2, "megafon")
-		GearFx.sound(get_tree(), "megafon", p.global_position + Vector3.UP * 1.4, 8.0, randf_range(0.94, 1.06), 70.0)
-		GearFx.word(get_tree(), ["Z DROGI!", "UWAGA, KANAPA!", "PRZEPRASZAM, PRZEPROWADZKA!"].pick_random(), p.global_position + Vector3.UP * 1.9, Color("ffe066"))
 
 
 func _use_aparat(who: Player, a: Dictionary) -> bool:

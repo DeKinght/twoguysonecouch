@@ -205,21 +205,21 @@ class Board extends MiniHud:
 			cap("A", mid + Vector2(-70, 0), 74, Color("7fd36b"), g._foot == -1)
 			cap("D", mid + Vector2(70, 0), 74, Color("7fd36b"), g._foot == 1)
 			var r := Rect2(size.x * 0.5 - 260, size.y - 275, 520, 46)
-			card(r)
+			box("karta", r.grow(5.0))
+			box("rowek", r.grow(-3.0), Color("dfcba2"))
 			var k: float = g.grip[g.me]
 			var shake: float = randf_range(-4, 4) if k < 0.35 else 0.0
-			draw_rect(Rect2(r.position + Vector2(8 + shake, 8), Vector2((r.size.x - 16) * k, 30)), Color("5fd068") if k > 0.5 else (Color("ffd23f") if k > 0.25 else Color("ff4d3d")))
-			write("CHWYT", r.get_center(), 24, Color.WHITE, 0, 8)
+			draw_rect(Rect2(r.position + Vector2(8 + shake, 8), Vector2((r.size.x - 16) * k, 30)), GREEN if k > 0.5 else (GOLD if k > 0.25 else RED))
+			write("CHWYT", r.get_center(), 24, INK, 0)
 			if g.speed > SpinToy.LOOSE and k < 0.45:
-				write("SPACJA! TRZYMAJ SIĘ!", Vector2(size.x * 0.5, size.y - 315), 40, Color("ff6a4d"), 0, 12)
+				sticker("SPACJA! TRZYMAJ SIĘ!", Vector2(size.x * 0.5, size.y - 325), 38, RED, -1.5)
 			var c := Vector2(size.x * 0.88, size.y * 0.42)
-			card(Rect2(c - Vector2(130, 120), Vector2(260, 240)))
+			dial(c, 128.0)
 			var rpm: float = g.speed * 60.0 / TAU
-			draw_arc(c, 88, PI * 0.8, PI * 2.2, 40, Color(1, 1, 1, 0.16), 14, true)
-			draw_arc(c, 88, PI * 0.8, PI * (0.8 + 1.4 * g.speed / SpinToy.TOP), 40, UITheme.HUD_YELLOW, 14, true)
-			write("%d" % roundi(rpm), c, 58, Color.WHITE, 0, 10)
-			write("obr./min", c + Vector2(0, 52), 24, Color.WHITE, 0, 8)
+			draw_arc(c, 88, PI * 0.8, PI * 2.2, 40, Color(INK, 0.14), 14, true)
+			draw_arc(c, 88, PI * 0.8, PI * (0.8 + 1.4 * g.speed / SpinToy.TOP), 40, Color("f29a1c"), 14, true)
+			write("%d" % roundi(rpm), c, 56, INK, 0)
+			write("obr./min", c + Vector2(0, 50), 21, SOFT, 0)
 		var rec: String = PlayToy.best("karuzela", "obr./min", 1.0, 0)
 		if rec != "":
-			card(Rect2(40, 40, 60 + font_of(800).get_string_size(rec, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x, 56))
-			write(rec, Vector2(70, 68), 26, UITheme.HUD_YELLOW)
+			record(rec)

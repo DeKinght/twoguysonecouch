@@ -14,7 +14,13 @@ const M: float = WorldGenerator.M
 const BAND: Vector2 = Vector2(3.75, 5.02)  ## [m] od osi ulicy: pas na rzeczy - zza krawężnika (3,3) do linii marszu pieszych
 const TREE_LINE: float = 4.3               ## drzewko z kratą (krata mieści się na chodniku)
 const CURB: float = 4.2             ## [m] od osi ulicy: środek pasa na małą architekturę
+const CORNER: float = 3.98          ## [m] od osi obu ulic: słupek z nazwami na rogu
 const CLEAR_CELL: float = 6.0
+const ADS: int = 24                 ## ile reklam jest w atlasie (tools/textures/billboards_layout.py, ORDER)
+## Płaskie dachy, na których mieści się billboard: [środek x, wysokość dachu, przód tablicy] w układzie budynku (front = -Z).
+const ROOF_ADS: Dictionary = {"pawilony": Vector3(-3.67, 4.0, -2.2), "pawilony_pietrowe": Vector3(-3.67, 7.2, -2.45), "supermarket": Vector3(0.0, 5.4, -6.0),
+		"warsztat": Vector3(0.14, 4.2, -2.74), "biuro_zakladowe_male": Vector3(-0.13, 6.5, -2.5)}
+const ROOF_CHANCE: float = 0.6
 const TREES: Array[String] = ["drzewo_dab", "drzewo_klon", "drzewo_lipa", "drzewo_brzoza", "drzewo_topola",
 		"drzewo_wierzba", "drzewo_swierk", "drzewo_sosna"]
 const YOUNG: Array[String] = ["drzewko_male", "drzewko_owocowe", "drzewko_wisnia", "drzewko_cyprys", "drzewko_swierk"]
@@ -27,12 +33,12 @@ const STREET: Dictionary = {
 	WorldGenerator.COMMERCIAL: [["lawka_a", 2.0, 1], ["lawka_b", 1.0, 1], ["kosz_a", 2.0, 1], ["parkometr", 2.0, -1], ["hydrant", 1.0, -1],
 			["skrzynka_pocztowa", 1.0, 1], ["gazetomat", 1.2, 1], ["budka_telefoniczna", 0.6, 1], ["slup_ogloszeniowy", 0.7, 1],
 			["donica_a", 1.4, 1], ["donica_b", 1.2, 1], ["potykacz_a", 0.6, 0], ["potykacz_b", 0.6, 0], ["znak_zakaz", 1.0, 0],
-			["znak_ulica", 0.6, 1], ["worki_smieci", 0.8, 1], ["kosz_b", 0.7, 1], ["szafka_energetyczna", 0.5, 1],
+			["znak_uwaga", 0.8, 0], ["worki_smieci", 0.8, 1], ["kosz_b", 0.7, 1], ["szafka_energetyczna", 0.5, 1],
 			["automat", 0.5, 1], ["wozek_hotdog", 0.4, 1], ["pacholek", 1.0, 1], ["przystanek", 0.7, 1]],
-	WorldGenerator.SUBURBAN: [["hydrant", 1.2, -1], ["skrzynka_pocztowa", 0.6, 1], ["kosz_a", 0.7, 1], ["znak_30", 0.9, 0], ["znak_ulica", 0.5, 1],
+	WorldGenerator.SUBURBAN: [["hydrant", 1.2, -1], ["skrzynka_pocztowa", 0.6, 1], ["kosz_a", 0.7, 1], ["znak_30", 0.9, 0], ["znak_uwaga", 0.8, 0],
 			["szafka_energetyczna", 0.7, 1], ["lawka_a", 0.7, 1], ["donica_b", 0.5, 1], ["worki_smieci", 0.3, 1], ["przystanek", 0.35, 1]],
 	WorldGenerator.INDUSTRIAL: [["szafka_energetyczna", 1.2, 1], ["barierka", 1.0, -1], ["hydrant", 1.0, -1], ["kosz_b", 1.0, 1], ["worki_smieci", 1.2, 1],
-			["znak_zakaz", 1.0, 0], ["znak_30", 0.8, 0], ["pacholek_drogowy", 1.0, 1], ["skrzynki", 0.5, 1], ["opony", 0.4, 1], ["przystanek", 0.3, 1]],
+			["znak_zakaz", 1.0, 0], ["znak_30", 0.8, 0], ["znak_uwaga", 0.8, 0], ["pacholek_drogowy", 1.0, 1], ["skrzynki", 0.5, 1], ["opony", 0.4, 1], ["przystanek", 0.3, 1]],
 }
 ## Szansa na rzecz w jednym miejscu (dwa na stronę każdego modułu ulicy) i na drzewo zamiast niej.
 const FILL: Dictionary = {WorldGenerator.COMMERCIAL: 0.62, WorldGenerator.SUBURBAN: 0.28, WorldGenerator.INDUSTRIAL: 0.34}
@@ -44,11 +50,21 @@ var _clear: Dictionary = {}     ## komórka -> [[x, z, promień]] - przejścia i
 var _last: String = ""
 var toys: int = 0
 var placed: Array = []          ## [nazwa, transform] wszystkich postawionych rzeczy (testy)
+var _ads: Array = []            ## numery reklam w wylosowanej kolejności
+var _ads_up: Dictionary = {}    ## numer reklamy -> gdzie już wisi [Vector3, ...]
+var _ad_rng := RandomNumberGenerator.new()
 
 
 func _init(generator: WorldGenerator) -> void:
 	gen = generator
 	rng.seed = gen.seed_value * 31 + 991
+	_ad_rng.seed = gen.seed_value * 67 + 5
+	_ads = range(ADS)
+	for i in range(ADS - 1, 0, -1):
+		var k: int = _ad_rng.randi_range(0, i)
+		var keep: int = _ads[i]
+		_ads[i] = _ads[k]
+		_ads[k] = keep
 
 
 # --- Stawianie -------------------------------------------------------------------------------------
@@ -57,6 +73,8 @@ func _init(generator: WorldGenerator) -> void:
 func put(name: String, at: Vector3, yaw: float, s: float = 1.0) -> void:
 	var t := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s), at)
 	var kind: String = CityDecorCatalog.DATA[name]["kind"]
+	if name.begins_with("billboard"):
+		gen.marks[CityDecorCatalog.mark_key(at)] = Vector2i(_next_ad(at), 0)
 	if name in PlayToy.TOYS:
 		_toy(name, at, yaw)
 	if ParkBench.KINDS.has(name):
@@ -71,6 +89,47 @@ func put(name: String, at: Vector3, yaw: float, s: float = 1.0) -> void:
 	if kind == "hard" or kind == "tree":
 		var hit: AABB = CityDecorCatalog.box(name, "hit")
 		gen._box_collider(at + t.basis * hit.get_center(), hit.size * s, yaw)
+
+
+## Reklama na nowy billboard: ta, której jest najmniej, a przy remisie ta, której najbliższa kopia wisi najdalej.
+func _next_ad(at: Vector3) -> int:
+	var best: int = 0
+	var best_score: float = INF
+	for n: int in _ads:
+		var near: float = 400.0
+		for p: Vector3 in _ads_up.get(n, []):
+			near = minf(near, p.distance_to(at))
+		var score: float = (_ads_up.get(n, []) as Array).size() * 100.0 - near + (10000.0 if near < 120.0 else 0.0)
+		if score < best_score:
+			best_score = score
+			best = n
+	if not _ads_up.has(best):
+		_ads_up[best] = []
+	(_ads_up[best] as Array).append(at)
+	return best
+
+
+## Tabliczka z nazwami obu ulic na jednym z rogów skrzyżowania.
+func crossing(m: Vector2i) -> void:
+	var c: Vector3 = gen._center(m)
+	for k in 4:
+		var turn: int = (absi(hash(m)) + k) % 4
+		var at: Vector3 = c + Vector3(CORNER if turn < 2 else -CORNER, 0, CORNER if turn % 2 == 0 else -CORNER)
+		if not _free_street(at, 0.25):
+			continue
+		gen.marks[CityDecorCatalog.mark_key(at)] = Vector2i(gen.streets.number(m, true), gen.streets.number(m, false))
+		put("znak_ulica", at, 0.0)
+		keep_clear(at, 0.3)
+		return
+
+
+## Billboard na płaskim dachu niskiego sklepu albo warsztatu, frontem do ulicy.
+func roof_ad(building: String, b: Basis, pos: Vector3, rot: float) -> void:
+	if not ROOF_ADS.has(building) or not gen.city_rect().has_point(Vector2(pos.x, pos.z)) or _ad_rng.randf() > ROOF_CHANCE:
+		return
+	var at: Vector3 = pos + b * (ROOF_ADS[building] as Vector3)
+	at.y += gen.ground_y(pos) - gen.ground_y(at)      # dach jest równy, a put() dodaje wysokość ziemi w tym miejscu
+	put("billboard_dach", at, rot + PI)
 
 
 ## Zabawka na placu zabaw, na której da się bawić (PlayToy). Ta sama nazwa węzła u wszystkich graczy.
@@ -158,9 +217,7 @@ func street(m: Vector2i, along_x: bool, busy: Array, calm: bool, lamp_side: floa
 		for u: float in [-2.6, 2.6]:
 			var at: Vector3 = c + out * CURB + along * (u + rng.randf_range(-0.5, 0.5))
 			var roll: float = rng.randf()
-			if not calm:   # przy skrzyżowaniu tylko znak - nic nie zasłania widoku ani zakrętu
-				if roll < 0.12:
-					_street_item("znak_ulica", at + out * 0.2, out, along, 1, c)
+			if not calm:   # przy skrzyżowaniu pusto (nic nie zasłania widoku ani zakrętu), tabliczkę z nazwami stawia crossing()
 				continue
 			if roll < float(FILL[district]):
 				var item: Array = _pick(STREET[district])

@@ -513,6 +513,8 @@ func _build_mesh() -> void:
 
 func _module_mesh(m: Vector2i, verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray) -> void:
 	var road: bool = gen._road_mask.has(m) and not (ramp_of.has(m) and ramps[ramp_of[m]].has("bridge"))
+	if gen.cellars.has(m):
+		return
 	if gen.river != null and gen.river.deep.has(m):
 		_river_mesh(m, verts, norms, cols)
 		return
@@ -598,7 +600,7 @@ func _build_collision() -> void:
 	var keys: Array = _flat.keys()
 	keys.sort()
 	for m: Vector2i in keys:
-		if done.has(m):
+		if done.has(m) or gen.cellars.has(m):
 			continue
 		var y: float = _flat[m]
 		var w: int = 1
@@ -656,7 +658,7 @@ func _build_collision() -> void:
 
 
 func _joinable(m: Vector2i, y: float, done: Dictionary) -> bool:
-	return _flat.has(m) and not done.has(m) and absf(float(_flat[m]) - y) < 0.01
+	return _flat.has(m) and not done.has(m) and not gen.cellars.has(m) and absf(float(_flat[m]) - y) < 0.01
 
 
 func _wedge(corners: Array) -> void:

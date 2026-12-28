@@ -166,6 +166,8 @@ static var CATEGORIES: Array[Dictionary] = [  # zmienna, bo lakiery dopisuje _st
 				"mods": {"=livery": "res://assets/textures/liveries/livery_pizza.png"}},
 			{"name": "'Merica", "price": 3000, "desc": "Całe auto. Orzeł, karabiny, burger i drobny druk.",
 				"mods": {"=livery": "res://assets/textures/liveries/livery_ameryka.png"}},
+			{"name": "High Roller", "price": 3000, "desc": "Całe auto. Złota kanapa, ruletka i żetony. Kasyno udaje, że was nie zna.",
+				"mods": {"=livery": "res://assets/textures/liveries/livery_kasyno.png"}},
 		],
 	},
 	{

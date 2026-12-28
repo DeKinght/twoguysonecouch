@@ -552,14 +552,26 @@ TEX = {
     "drewno_ciemne": (1.0, lambda: drewno((.52, .32, .19), (.40, .23, .13), 105), .3, .8),
 }
 # materiał: (tekstura albo None, kolor, szorstkość albo None, metaliczność)
+def _kasyno(name):
+    return lambda: getattr(__import__("kasyno_wnetrze"), name)()
+
+
+TEX |= {"dywan_kasyno": (2.4, _kasyno("dywan_kasyno"), .4, 1.0), "dywan_salon": (1.7, _kasyno("dywan_salon"), .4, 1.0),
+        "tapeta_kasyno": (1.5, _kasyno("tapeta_kasyno"), .35, .85), "tapeta_salon": (1.5, _kasyno("tapeta_salon"), .35, .85),
+        "drewno_gladkie": (1.3, _kasyno("drewno_gladkie"), .25, .72), "drewno_poziom": (1.3, _kasyno("drewno_poziom"), .25, .72),
+        "cegla": (2.1, _kasyno("cegla"), 1.0, .95), "tynk_stary": (2.6, _kasyno("tynk_stary"), .7, .95), "beton_gladki": (3.2, _kasyno("beton_gladki"), .6, .92)}
 TEX |= HEIST
-MATS = {k: (k, (1, 1, 1), None, 0) for k in TEX if not k.startswith("tynk")}
+MATS = {k: (k, (1, 1, 1), None, 0) for k in TEX if not k.startswith("tynk") or k == "tynk_stary"}
 MATS |= {
     "sciana_krem": ("tynk_gladki", (.95, .90, .80), None, 0), "sciana_biala": ("tynk_gladki", (.96, .95, .92), None, 0),
     "sciana_roz": ("tynk_gladki", (.93, .76, .74), None, 0), "sciana_granat": ("tynk_gladki", (.30, .42, .55), None, 0),
     "sciana_mieta": ("tynk_gladki", (.72, .85, .78), None, 0), "sciana_morela": ("tynk_gladki", (.96, .80, .64), None, 0),
     "sciana_zielen": ("tynk_gladki", (.60, .68, .56), None, 0), "sufit": ("tynk_gladki", (.97, .96, .94), None, 0),
     "elewacja_roz": ("tynk_zewn", (.95, .72, .70), None, 0), "elewacja_granat": ("tynk_zewn", (.36, .48, .62), None, 0),
+    "mahon_kasyno": ("drewno_gladkie", (.42, .235, .150), .68, 0), "mahon_belka": ("drewno_poziom", (.42, .235, .150), .68, 0), "mahon_plycina": ("drewno_gladkie", (.52, .305, .195), .68, 0), "zloto_kasyno": ("farba", (.86, .62, .29), .5, 0), "sufit_kasyno": ("tynk_gladki", (.90, .80, .63), None, 0),
+    "tynk_spod": ("tynk_stary", (.66, .62, .58), None, 0), "cegla_luzna": ("tynk_gladki", (.50, .335, .275), .95, 0),
+    "kas_rura": ("farba", (.52, .30, .20), .6, 0), "kas_cynk": ("farba", (.58, .60, .60), .55, 0),
+    "elewacja_bordo": ("tynk_zewn", (.62, .23, .23), None, 0), "elewacja_zloto": ("tynk_zewn", (.95, .70, .34), None, 0),
     "elewacja_biala": ("tynk_zewn", (.97, .96, .93), None, 0), "elewacja_krem": ("tynk_zewn", (.90, .82, .66), None, 0),
     "stolarka_biala": ("farba", (.93, .9, .84), .75, 0), "listwa_biala": ("farba", (.95, .92, .86), .75, 0),
     "front_kremowy": ("farba", (.93, .85, .68), .75, 0), "front_granat": ("farba", (.27, .38, .47), .75, 0),
@@ -626,6 +638,7 @@ def save_mats():
           "neon_zolty": "albedo_color = Color(1, 0.90, 0.55, 1)\nemission_enabled = true\nemission = Color(1, 0.62, 0.08, 1)\nemission_energy_multiplier = 1.2\n",
           "lod": "transparency = 1\nalbedo_color = Color(0.66, 0.88, 0.97, 0.45)\nroughness = 0.06\nmetallic_specular = 0.9\n",
           "piwo": "transparency = 1\ncull_mode = 2\nalbedo_color = Color(0.86, 0.58, 0.16, 0.42)\nroughness = 0.03\nmetallic_specular = 0.9\n",
+          "kaluza": "transparency = 1\nalbedo_color = Color(0.30, 0.36, 0.40, 0.40)\nroughness = 0.02\nmetallic_specular = 0.9\n",
           "swiatlo": "albedo_color = Color(1, 0.97, 0.90, 1)\nemission_enabled = true\nemission = Color(1, 0.90, 0.74, 1)\nemission_energy_multiplier = 1.8\n",
           "klosz": "albedo_color = Color(1, 0.93, 0.80, 1)\nemission_enabled = true\nemission = Color(1, 0.82, 0.58, 1)\nemission_energy_multiplier = 1.8\n",
           "abazur": "cull_mode = 2\nalbedo_color = Color(0.90, 0.80, 0.64, 1)\nroughness = 0.9\nemission_enabled = true\nemission = Color(0.85, 0.55, 0.28, 1)\nemission_energy_multiplier = 0.35\n",
@@ -649,7 +662,7 @@ for _n, (_s, _r, _k, _m) in OPTIONAL.items():
         for _q in _m:
             MATS[_q] = (_n,) + tuple(MATS[_q][1:])
 
-ATLASES = ["naklejki", "klatka2", "fabryka2", "zlom2", "rozwod2", "babcia2", "tesciowa2", "klatka", "blok", "mikro", "mikro2", "startup", "startup2", "galeria", "galeria2", "klub", "klub2", "silownia2", "willa", "pogrzeb2", "port", "port2", "fabryka", "chlodnia", "zlom", "pogrzeb", "silownia", "zoolog", "zoolog2", "dwor", "dwor2", "sprzet", "sklep", "ekipa", "siedziba", "firma", "plakaty", "drobiazgi", "wlamanie"]
+ATLASES = ["naklejki", "klatka2", "fabryka2", "zlom2", "rozwod2", "babcia2", "tesciowa2", "klatka", "blok", "mikro", "mikro2", "startup", "startup2", "galeria", "galeria2", "klub", "klub2", "silownia2", "willa", "pogrzeb2", "port", "port2", "fabryka", "chlodnia", "zlom", "pogrzeb", "silownia", "zoolog", "zoolog2", "dwor", "dwor2", "sprzet", "sklep", "ekipa", "siedziba", "firma", "plakaty", "drobiazgi", "wlamanie", "kasyno_wystroj"]
 
 
 def main():
@@ -678,4 +691,5 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.modules["interiors"] = sys.modules["__main__"]      # kasyno_wnetrze bierze stąd szumy
     main()

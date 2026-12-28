@@ -200,18 +200,17 @@ class Board extends MiniHud:
 			return
 		if not g.riders[g.me].fly:
 			var c := Vector2(size.x * 0.86, size.y * 0.5)
-			card(Rect2(c - Vector2(150, 150), Vector2(300, 300)), DARK, 150)
-			draw_circle(c, 128, Color("ff4d3d", 0.35))
-			draw_circle(c, 92, Color("ffd23f", 0.40))
-			draw_circle(c, 48, Color("5fd068", 0.75))
+			dial(c, 146.0)
+			draw_circle(c, 128, Color("f0907f"), true, -1.0, true)
+			draw_circle(c, 92, Color("ffd07a"), true, -1.0, true)
+			draw_circle(c, 48, GREEN, true, -1.0, true)
 			var at: Vector2 = c + Vector2(-g.lean.x, g.lean.y) * 128.0
-			draw_circle(at, 21, UITheme.INK)
-			draw_circle(at, 17, Color("ffcf33"))                # łebek kaczki
+			draw_circle(at + Vector2(1, 4), 19, Color(INK, 0.35), true, -1.0, true)
+			draw_circle(at, 19, Color("ffcf33"), true, -1.0, true)                # łebek kaczki
 			draw_circle(at + Vector2(-5, -4), 3, UITheme.INK)
 			draw_circle(at + Vector2(5, -4), 3, UITheme.INK)
 			draw_rect(Rect2(at + Vector2(-7, 2), Vector2(14, 6)), Color("ff6a3d"))
-			write("%s s" % PlayToy.number(maxf(g.time, 0.0), 1), c - Vector2(0, 200), 64, Color.WHITE, 0, 14)
+			sticker("%s s" % PlayToy.number(maxf(g.time, 0.0), 1), c - Vector2(0, 208), 56)
 		var rec: String = PlayToy.best("kaczka", "s", 10.0, 1)
 		if rec != "":
-			card(Rect2(40, 40, 60 + font_of(800).get_string_size(rec, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x, 56))
-			write(rec, Vector2(70, 68), 26, UITheme.HUD_YELLOW)
+			record(rec)

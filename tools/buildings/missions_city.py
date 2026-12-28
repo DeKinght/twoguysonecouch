@@ -161,12 +161,12 @@ def run(g, x0, x1, za, zb, ya, yb, n, inner, tread="@lastryko", rail=True, close
         z0, z1, top = za + i * d, za + (i + 1) * d, ya + (i + 1) * r
         lo, hi = sorted((z0 - s * .025, z1))
         g.soft_hexa([[[V(a, b, e) for e in (lo, hi)] for b in (top - .035, top)] for a in (x0, x1)], tread, b=.009)
-        g.poly([V(x0, top - r, z0), V(x1, top - r, z0), V(x1, top - .035, z0), V(x0, top - .035, z0)], "@listwa_biala", V(0, 0, -s))
+        g.poly([V(x0, top - r, z0), V(x1, top - r, z0), V(x1, top - .035, z0), V(x0, top - .035, z0)], ST.get("riser", "@listwa_biala"), V(0, 0, -s))
         b0, b1 = (ya, ya) if closed else (sof(z0), sof(z1))
-        g.poly([V(xi, b0, z0), V(xi, b1, z1), V(xi, top - .035, z1), V(xi, top - .035, z0)], ST["la"] if closed else "@listwa_biala", V(side, 0, 0))
+        g.poly([V(xi, b0, z0), V(xi, b1, z1), V(xi, top - .035, z1), V(xi, top - .035, z0)], ST["la"] if closed else ST.get("riser", "@listwa_biala"), V(side, 0, 0))
         g.box(*sorted((xi - side * .10, xi - side * .02)), top, top + .004, min(z0, z1) + .02, max(z0, z1) - .02, ST["pas"], "b", skip=("y0",))
     if not closed:
-        g.poly([V(x0, sof(za), za), V(x1, sof(za), za), V(x1, sof(zb), zb), V(x0, sof(zb), zb)], "@sufit", V(0, -1, 0))
+        g.poly([V(x0, sof(za), za), V(x1, sof(za), za), V(x1, sof(zb), zb), V(x0, sof(zb), zb)], ST.get("soffit", "@sufit"), V(0, -1, 0))
     dz, dy = zb - za, yb - ya
     ln, a = math.hypot(dz, dy), math.atan2(dy, abs(dz)) * s
     up = V(0, math.cos(a), -math.sin(a))

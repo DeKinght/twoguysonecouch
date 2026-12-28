@@ -80,6 +80,7 @@ func _ready() -> void:
 	if heist.safe() != null:
 		await _safe()
 	await _noise(o)
+	await _voice(o)
 	await _excuse(o)
 	await _chase(o)
 	await _police()
@@ -308,6 +309,56 @@ func _noise(o: HomeOwner) -> void:
 	var back: bool = await _until(func() -> bool: return o.sleeping(), 90.0)
 	_check("nic nie znalazł i wrócił do łóżka", back and o.missing.is_empty())
 	print("  brakuje mu: ", o.missing, " łóżko: ", is_instance_valid(o.bed))
+
+
+## Rozmowa graczy obok śpiącego: ile czujności po `s` sekundach mówienia (co pół sekundy jedna ocena, jak z Voice).
+func _speak(o: HomeOwner, db: float, d: float, s: float) -> float:
+	o.alert = 0.0
+	o.nerves = 0.0
+	await _until(func() -> bool: return o.sleeping(), 90.0)
+	# Tam, gdzie nic nie zasłania: wprost nad łóżkiem w bok od głowy.
+	var ear: Vector3 = o.ped().global_position + Vector3.UP * 0.4
+	var best := Vector3.INF
+	for k in 16:
+		var at: Vector3 = ear + Vector3(d, 0.7, 0).rotated(Vector3.UP, TAU * k / 16.0)
+		if get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(ear, at, 1)).is_empty() and heist.inside(at - Vector3.UP * 1.0):
+			best = at
+			break
+	if best == Vector3.INF:
+		best = ear + Vector3(0, 0.7, d)
+	me.global_position = best - (VoiceSpeaker.mouth(me) - me.global_position)
+	await _sec(0.6)          # samo przeniesienie gracza liczy się jak skok
+	o.alert = 0.0
+	var top: float = 0.0
+	for i in int(s * 2.0):
+		HeistSession.voice(1, db)
+		top = maxf(top, o.alert)
+		if await _until(func() -> bool: return not o.sleeping(), 0.5):
+			break
+	me.global_position = heist.house.global_position + Vector3(0, 60, 0)      # zanim obudzony go zobaczy
+	return top
+
+
+func _voice(o: HomeOwner) -> void:
+	var quiet: float = await _speak(o, -9.0, 1.2, 20.0)
+	_check("szept przy łóżku przez 20 s: czujność %.2f" % quiet, quiet == 0.0 and o.state == HomeOwner.SLEEP)
+	var talk: float = await _speak(o, 0.0, 6.0, 20.0)
+	_check("rozmowa 6 m od łóżka przez 20 s: %.2f" % talk, talk < HomeOwner.STIR_AT)
+	var near: float = await _speak(o, 0.0, 2.0, 20.0)
+	_check("rozmowa przy samym łóżku przez 20 s: %.2f" % near, near > HomeOwner.STIR_AT)
+	var yell: float = await _speak(o, 12.0, 4.0, 4.0)
+	_check("krzyk 4 m od łóżka: %.2f, wstał: %s" % [yell, o.state == HomeOwner.LOOK], o.state == HomeOwner.LOOK)
+	_check("na pasku: %s" % heist.last_noise, heist.last_noise == "wasze krzyki")
+	o.alert = 0.0
+	await _until(func() -> bool: return o.sleeping(), 90.0)
+	me.gear.slots[0] = {"id": "megafon", "uses": 0}
+	me.gear.active = 0
+	var horn: float = await _speak(o, -12.0, 4.0, 3.0)
+	me.gear.slots[0] = {}
+	me.gear.active = -1
+	_check("szept przez megafon budzi: %.2f, na pasku: %s" % [horn, heist.last_noise], o.state == HomeOwner.LOOK and heist.last_noise == "megafon")
+	o.alert = 0.0
+	_check("po krzykach wrócił do łóżka", await _until(func() -> bool: return o.sleeping(), 90.0))
 
 
 ## Stawia gracza przed domownikiem, tam gdzie go widać.

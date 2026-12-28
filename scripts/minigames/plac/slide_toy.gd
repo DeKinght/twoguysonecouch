@@ -197,15 +197,14 @@ class Board extends MiniHud:
 		if g.me < 0:
 			return
 		if g.climb >= 1.0:
-			write("%s s" % PlayToy.number(g.time, 1), Vector2(size.x * 0.86, size.y * 0.4), 64, Color.WHITE, 0, 14)
+			sticker("%s s" % PlayToy.number(g.time, 1), Vector2(size.x * 0.86, size.y * 0.4), 58)
 		if g.stuck > 0:
 			var mid := Vector2(size.x * 0.5, size.y - 170.0)
 			cap("A", mid + Vector2(-70, 0), 84, Color("ffb35c"), g._last == -1)
 			cap("D", mid + Vector2(70, 0), 84, Color("ffb35c"), g._last == 1)
-			var r := Rect2(mid.x - 200, mid.y - 100, 400, 34)
-			card(r)
-			draw_rect(Rect2(r.position + Vector2(7, 7), Vector2((r.size.x - 14) * (1.0 - float(g.stuck) / SlideToy.WIGGLES), 20)), Color("5fd068"))
+			var r := Rect2(mid.x - 200, mid.y - 104, 400, 38)
+			box("karta", r)
+			bar(r.grow(-10.0), 1.0 - float(g.stuck) / SlideToy.WIGGLES, GREEN)
 		var rec: String = PlayToy.best("zjezdzalnia", "s", 10.0, 1)
 		if rec != "":
-			card(Rect2(40, 40, 60 + font_of(800).get_string_size(rec, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x, 56))
-			write(rec, Vector2(70, 68), 26, UITheme.HUD_YELLOW)
+			record(rec)

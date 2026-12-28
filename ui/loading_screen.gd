@@ -1,6 +1,7 @@
 class_name LoadingScreen
 extends CanvasLayer
-## Ekran wczytywania: naklejka z ekipą, tytuł, co się teraz dzieje, rada i dostawczak jadący drogą do domu klienta.
+## Ekran wczytywania: zdjęcie ekipy przyklejone taśmą (podpis = dokąd idziemy), a pod nim karta: co się teraz dzieje, rada
+## i dostawczak, który rozwija miarkę do domu klienta. Zdjęcia i tło robi tools/ui/wczytywanie.py.
 ## Jest jeden naraz i wisi w korzeniu drzewa, więc przeżywa zmianę sceny. Póki stoi, gracze nie sterują postacią
 ## (Settings.input_blocked). Użycie:
 ##   var screen := LoadingScreen.open("Siedziba"); await screen.drawn(); ... screen.set_progress(0.5) ... screen.close()
@@ -17,11 +18,10 @@ const TIPS: Array[String] = [
 	"Kanapa przejdzie przez te drzwi. Pytanie tylko, w ilu kawałkach.",
 	"Najpierw otwórzcie drzwi. Potem podnoście pianino.",
 ]
-const SKY := Color("6a52c4")
-const SKY_LIGHT := Color("8a72e2")
-const SKY_DARK := Color("432f92")
+const DIR: String = "res://assets/ui/wczytywanie/%s.webp"
 const INK := Color("2b1a10")
-const CREAM := Color("fff6e2")
+const SOFT := Color("7a6552")
+const WIDE: float = 1000.0
 const FADE: float = 0.3
 
 static var _current: LoadingScreen
@@ -57,7 +57,7 @@ static func dismiss() -> void:
 func _init() -> void:
 	layer = 90
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_step = _label("Wczytywanie", 30, 700, CREAM)
+	_step = _label("Wczytywanie", 30, 800, INK)
 	_road = Road.new()
 
 
@@ -65,44 +65,42 @@ func _ready() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_root)
-	var back := Rays.new()
+	var back := TextureRect.new()
+	back.texture = load(DIR % "tlo")
+	back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	back.modulate = Color(0.78, 0.74, 0.74)
 	back.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(back)
 
-	var art := Sticker.new()
-	art.texture = load("res://assets/ui/wczytywanie/%s.webp" % ART.pick_random())
-	art.set_anchors_preset(Control.PRESET_FULL_RECT)
-	art.offset_top = 150.0
-	art.offset_bottom = -300.0
-	_root.add_child(art)
+	var photo := Photo.new()
+	photo.picture = load(DIR % ART.pick_random())
+	photo.caption = _title
+	photo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	photo.offset_top = 44.0
+	photo.offset_bottom = -330.0
+	_root.add_child(photo)
 
-	var title := _label(_title, 76, 800, Color.WHITE)
-	title.add_theme_constant_override("outline_size", 24)
-	title.add_theme_color_override("font_outline_color", INK)
-	title.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	title.offset_top = 44.0
-	_root.add_child(title)
-
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", RenderBox.make("karta", Color("fff6e2"), 34.0, 16.0))
+	card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	card.offset_bottom = -44.0
+	card.custom_minimum_size.x = WIDE
+	_root.add_child(card)
 	var low := VBoxContainer.new()
-	low.add_theme_constant_override("separation", 10)
-	low.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	low.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	low.offset_left = 260.0
-	low.offset_right = -260.0
-	low.offset_bottom = -44.0
-	_root.add_child(low)
+	low.add_theme_constant_override("separation", 8)
+	card.add_child(low)
 	low.add_child(_step)
 	low.add_child(_road)
-	var tip := _label(TIPS.pick_random(), 27, 600, INK)
+	var line := ColorRect.new()
+	line.color = BossNote.LINE
+	line.custom_minimum_size.y = 2.0
+	low.add_child(line)
+	var tip := _label(BossNote.glue(TIPS.pick_random()), 25, 600, SOFT)
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var card := PanelContainer.new()
-	var box := CartoonBox.make(CREAM, 20, 5, 6.0, 30.0, 12.0)
-	box.ink = INK
-	card.add_theme_stylebox_override("panel", box)
-	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	card.custom_minimum_size.x = 1000.0
-	card.add_child(tip)
-	low.add_child(card)
+	low.add_child(tip)
 
 
 func _label(text: String, font_size: int, weight: int, color: Color) -> Label:
@@ -152,37 +150,12 @@ func _process(delta: float) -> void:
 	_road.queue_redraw()
 
 
-## Kręcące się promienie i kropki, jak na ikonach.
-class Rays extends Control:
-	var _angle: float = 0.0
-
-	func _process(delta: float) -> void:
-		_angle += minf(delta, 0.05) * 0.05
-		queue_redraw()
-
-	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), SKY)
-		var c := Vector2(size.x * 0.5, size.y * 0.5)
-		var r: float = size.length()
-		for i in 12:
-			var a: float = _angle + i * TAU / 12.0
-			draw_colored_polygon(PackedVector2Array([c, c + Vector2.from_angle(a) * r, c + Vector2.from_angle(a + 0.26) * r]), Color(SKY_LIGHT, 0.55))
-		var top: float = size.y * 0.6
-		var y: float = top
-		var row: int = 0
-		while y < size.y + 30.0:
-			var dot: float = remap(y, top, size.y, 0.5, 13.0)
-			var x: float = 24.0 if row % 2 else 0.0
-			while x < size.x + 24.0:
-				draw_circle(Vector2(x, y), dot, Color(SKY_DARK, 0.6), true, -1.0, true)
-				x += 48.0
-			y += 34.0
-			row += 1
-
-
-## Naklejka buja się, jakby ekipa niosła ją po schodach.
-class Sticker extends Control:
-	var texture: Texture2D
+## Odbitka w białej ramce, przyklejona taśmą. Buja się, jakby ekipa niosła ją po schodach.
+class Photo extends Control:
+	const RIM: float = 22.0
+	const FOOT: float = 104.0
+	var picture: Texture2D
+	var caption: String = ""
 	var _t: float = 0.0
 
 	func _process(delta: float) -> void:
@@ -190,43 +163,42 @@ class Sticker extends Control:
 		queue_redraw()
 
 	func _draw() -> void:
-		var s: Vector2 = texture.get_size()
-		var k: float = minf(size.x / s.x, size.y / s.y)
-		draw_set_transform(Vector2(size.x * 0.5, size.y) + Vector2(0, -absf(sin(_t * 4.2)) * 9.0), sin(_t * 2.1) * 0.017, Vector2.ONE * k)
-		draw_texture(texture, Vector2(-s.x * 0.5, -s.y))
+		var h: float = size.y - RIM - FOOT
+		var w: float = h * picture.get_width() / picture.get_height()
+		var print := Rect2(-w * 0.5 - RIM, -size.y * 0.5, w + RIM * 2.0, size.y)
+		draw_set_transform(size * 0.5 + Vector2(0, -absf(sin(_t * 2.4)) * 5.0), deg_to_rad(-1.6) + sin(_t * 1.2) * 0.010)
+		draw_style_box(RenderBox.make("karta", Color("fffaf0")), print)
+		draw_texture_rect(picture, Rect2(-w * 0.5, print.position.y + RIM, w, h), false)
+		var rim := PackedVector2Array([Vector2(-w * 0.5, print.position.y + RIM), Vector2(w * 0.5, print.position.y + RIM), Vector2(w * 0.5, print.end.y - FOOT), Vector2(-w * 0.5, print.end.y - FOOT)])
+		for i in 4:                                      # wygładzony brzeg: przy przechyle sama tekstura ma schodki
+			draw_line(rim[i], rim[(i + 1) % 4], Color("f3ece0"), 3.5, true)
+		draw_texture_rect(RenderBox.texture("tasma"), Rect2(-92.0, print.position.y - 36.0, 184.0, 72.0), false)
+		var font: Font = BossNote.hand_font()
+		var px: int = 78
+		var words: float = font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		while words > w - 40.0 and px > 30:
+			px -= 2
+			words = font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		var y: float = print.end.y - FOOT * 0.5
+		draw_texture_rect(RenderBox.texture("zakreslacz"), Rect2(-words * 0.5 - 26.0, y + 2.0, words + 52.0, 34.0), false, Color(1, 1, 1, 0.85))
+		draw_string(font, Vector2(-words * 0.5, y + px * 0.27), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px, INK)
 
 
-## Pasek postępu: droga, po której dostawczak jedzie do domu klienta.
+## Pasek postępu: dostawczak rozwija miarkę w rowku, aż dojedzie do domu klienta.
 class Road extends Control:
-	# load, nie preload: ten skrypt wczytuje się z autoloadami, zanim świeży projekt zaimportuje obrazki
-	var _van: Texture2D = load("res://assets/ui/menu/dostawczak.svg")
-	var _house: Texture2D = load("res://assets/ui/menu/dom.svg")
 	var value: float = 0.0
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(0, 118)
+		custom_minimum_size = Vector2(0, 104)
 
 	func _draw() -> void:
-		var bar := Rect2(0, size.y - 46.0, size.x, 40.0)
-		var box := StyleBoxFlat.new()
-		box.set_corner_radius_all(20)
-		box.bg_color = Color("4a4f5c")
-		box.border_color = INK
-		box.set_border_width_all(6)
-		draw_style_box(box, bar)
-		var x: float = lerpf(bar.position.x + 66.0, bar.end.x - 180.0, value)
-		var done := Rect2(bar.position + Vector2(6, 6), Vector2(x - bar.position.x - 6.0, 28))
-		box.set_border_width_all(0)
-		box.set_corner_radius_all(14)
-		box.bg_color = Color("f5a83a")
-		draw_style_box(box, done)
-		box.bg_color = Color("ffcb45")
-		draw_style_box(box, Rect2(done.position + Vector2(5, 4), Vector2(maxf(done.size.x - 10.0, 0.0), 9)))
-		var dash: float = 100.0
-		while dash < bar.end.x - 60.0:
-			if dash > x + 40.0:
-				draw_line(Vector2(dash, bar.get_center().y), Vector2(dash + 32.0, bar.get_center().y), Color("ffe9a8"), 6.0, true)
-			dash += 62.0
-		draw_texture_rect(_house, Rect2(bar.end.x - 122.0, size.y - 128.0, 122, 113), false)
+		var mid: float = size.y - 26.0
+		draw_style_box(RenderBox.make("rowek", Color("e6d3a8")), Rect2(0, mid - 13.0, size.x, 26.0))
+		var x: float = lerpf(60.0, size.x - 172.0, value)
+		var long: float = maxf(x - 5.0, 0.0)
+		draw_rect(Rect2(6.0, mid + 7.0, long, 3.0), Color(0.2, 0.1, 0.02, 0.28))
+		var tape: Texture2D = RenderBox.texture("miarka")
+		draw_texture_rect_region(tape, Rect2(6.0, mid - 8.0, long, 16.0), Rect2(0, 0, minf(long * 1.75, tape.get_width()), tape.get_height()))
+		draw_texture_rect(RenderBox.texture("dom"), Rect2(size.x - 122.0, size.y - 128.0, 126, 126), false)
 		var bump: float = absf(sin(Time.get_ticks_msec() * 0.012)) * 2.5
-		draw_texture_rect(_van, Rect2(x - 66.0, size.y - 114.0 - bump, 132, 94.6), false)
+		draw_texture_rect(RenderBox.texture("bus"), Rect2(x - 62.0, size.y - 124.0 - bump, 124, 124), false)
