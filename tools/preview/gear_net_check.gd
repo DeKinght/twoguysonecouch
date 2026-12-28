@@ -171,7 +171,7 @@ func _run() -> void:
 			var b := PackedByteArray()
 			b.resize(6000)
 			frames.append(b)
-		gear.share_clip(200.0, multiplayer.get_unique_id(), "Wazon", frames)
+		gear.share_clip(200.0, multiplayer.get_unique_id(), "Vase", frames)
 	await _until(func() -> bool: return (HelmetCam.best.get("frames", []) as Array).size() == 40, 8.0)
 	_check("klip z kasku u obu: %d klatek" % (HelmetCam.best.get("frames", []) as Array).size(), (HelmetCam.best.get("frames", []) as Array).size() == 40)
 	# Klient wychodzi z gry przebrany za kanapę i w kominiarce: jedno i drugie zostaje ekipie, a kanapa bez człowieka znika.

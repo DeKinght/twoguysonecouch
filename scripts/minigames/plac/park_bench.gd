@@ -17,8 +17,8 @@ const KINDS: Dictionary = {
 const FRONT: float = 0.62             ## tyle przed ławką staje się przed siadaniem i po wstaniu [m od środka]
 const UPRIGHT: float = 0.97
 const TIPPED: float = 0.93
-const LINES: Array[String] = ["Ktoś zwinął ławkę! Razem z tobą.", "Koniec przerwy. Ławka jedzie dalej.", "Ławka wstała szybciej niż ty.",
-		"Miejsce siedzące zostało wyniesione."]
+const LINES: Array[String] = ["Somebody took the bench! With you on it.", "Break's over. The bench has places to be.", "The bench got up faster than you.",
+		"This seat has been removed."]
 
 var kind: Dictionary = KINDS["lawka_a"]
 var item: Grabbable                   ## ławka jako przedmiot (złapana albo wybita), null = stoi na swoim miejscu
@@ -111,7 +111,7 @@ func aim() -> int:
 
 
 func seat_text(_seat: int) -> String:
-	return "Usiądź na ławce" if usable() and aim() >= 0 else ""
+	return "Sit on the bench" if usable() and aim() >= 0 else ""
 
 
 func join(_seat: int) -> void:
@@ -287,5 +287,5 @@ func view_fov(_seat: int) -> float:
 
 func hint() -> String:
 	if me >= 0 and riders[me].fly:
-		return "[SPACJA]: spadnij na nogi!"
-	return "[MYSZ]: rozejrzyj się   [KÓŁKO]: bliżej / dalej   [E]: wstań"
+		return "[SPACE]: land on your feet!"
+	return "[MOUSE]: look around   [WHEEL]: closer / farther   [E]: get up"

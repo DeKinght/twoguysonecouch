@@ -6,8 +6,8 @@ extends Area3D
 
 const NEAR: float = 5.5
 const NOTICE: float = 1.1                 ## tyle trwa, zanim się zorientują
-const PLAN: Array = ["…faza druga: kanapa…", "…człowiek nic nie wie…", "…puszka NIE jest negocjowalna…", "…laser to broń psychologiczna…", "…o świcie. Czyli o czternastej…", "…odkurzacz musi zniknąć…", "…pies jest z nami?…", "…głosujemy łapą…"]
-const SAY: Array = ["„…miau?” - bardzo nieprzekonująco.", "Protokół narady: 14 punktów. Każdy to „drzemka”.", "Zamilkły. Ten szary zapisał twoje nazwisko.", "Na mapie zaznaczony jest twój dom. I twoja lodówka.", "Podali ci mleko. To łapówka.", "„Faza 3: człowieka zostawiamy. Otwiera puszki.”"]
+const PLAN: Array = ["…phase two, the couch…", "…the human knows nothing…", "…the can is NOT negotiable…", "…the laser is a psychological weapon…", "…at dawn. So, two in the afternoon…", "…the vacuum cleaner must go…", "…is the dog with us?…", "…we vote by paw…"]
+const SAY: Array = ["\"…meow?\" Very unconvincing.", "Minutes of the meeting, 14 items. Every one of them says \"nap.\"", "They went quiet. The gray one wrote down your name.", "Your house is marked on the map. And your fridge.", "They served you milk. It's a bribe.", "\"Phase 3, we keep the human. It opens the cans.\""]
 
 @export var heads: Array[PackedScene]
 @export var seats: PackedVector3Array
@@ -55,7 +55,7 @@ func _ready() -> void:
 
 
 func interact_text() -> String:
-	return "" if _busy > 0.0 else "Podsłuchaj naradę"
+	return "" if _busy > 0.0 else "Eavesdrop on the meeting"
 
 
 func interact() -> void:

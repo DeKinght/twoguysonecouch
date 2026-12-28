@@ -88,7 +88,7 @@ func _go() -> void:
 	HeistSession.noise(global_position, 0.35, "schody")
 
 
-const SAY: Array = ["Schody się położyły. My zaraz też.", "Zjeżdżalnia! Kanapa ma pierwszeństwo.", "Winda dla ubogich duchem.", "Kevin już jest na dole. Kevin nie chciał."]
+const SAY: Array = ["The stairs lay down. We're next.", "A slide! The couch has right of way.", "The poor man's elevator.", "Kevin's already at the bottom. Kevin didn't want to be."]
 
 
 @rpc("authority", "call_local", "reliable")
@@ -187,7 +187,7 @@ class Lever extends StaticBody3D:
 		WalkinShell.dress(arm)
 
 	func interact_text() -> String:
-		return "Pociągnij wajchę (NIE CIĄGNĄĆ)" if stairs.ready_for() else ""
+		return "Pull the lever (DO NOT PULL)" if stairs.ready_for() else ""
 
 	func interact() -> void:
 		stairs.pull()

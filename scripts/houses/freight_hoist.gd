@@ -186,8 +186,8 @@ func text() -> String:
 	if falling or (absf(goal - y) > 0.01 and powered()):
 		return ""
 	if motor:
-		return "Kosz: %s (%d z %d kg)" % ["w górę" if _rise else "w dół", roundi(load_on()[0]), roundi(heavy)]
-	return ("Podnośnik: %s (para)" if powered() else "Podnośnik: kręć korbą %s") % ("w górę" if _rise else "w dół")
+		return "Basket: %s (%d of %d kg)" % ["up" if _rise else "down", roundi(load_on()[0]), roundi(heavy)]
+	return ("Hoist: %s (steam)" if powered() else "Hoist: turn the crank %s") % ("up" if _rise else "down")
 
 
 ## Zdjęcia (tools/preview/house_shots).
@@ -214,11 +214,11 @@ func _server_ask() -> void:
 	var kg: float = load_on()[0]
 	if (motor or not powered()) and kg > heavy:
 		if _rise:
-			_send(&"_rpc_say", [("%d kg! Silnik zabuczał i się obraził." if motor else "%d kg! Korba ani drgnie. Rozpalcie pod Heleną.") % roundi(kg)])
+			_send(&"_rpc_say", [("%d kg! The motor hummed and took offense." if motor else "%d kg! The crank won't budge. Light a fire under Helen.") % roundi(kg)])
 		else:
 			falling = true
 			goal = 0.0
-			_send(&"_rpc_say", [("LINA PUŚCIŁA! %d kg leci na chodnik!" if motor else "HAMULEC PUŚCIŁ! %d kg jedzie samo!") % roundi(kg)])
+			_send(&"_rpc_say", [("THE ROPE GAVE OUT! %d kg headed for the sidewalk!" if motor else "THE BRAKE GAVE OUT! %d kg moving on its own!") % roundi(kg)])
 		return
 	if powered():
 		goal = top if _rise else 0.0
@@ -254,9 +254,9 @@ func _rpc_crash() -> void:
 	crashes += 1
 	var at: Vector3 = to_global(Vector3.ZERO)
 	GearFx.sound(get_tree(), "res://assets/audio/items/wieko_trzask.wav", at, 8.0, 0.5, 45.0)
-	GearFx.word(get_tree(), "ŁUBUDU!", at + Vector3.UP * 1.6, Color(1.0, 0.72, 0.25))
+	GearFx.word(get_tree(), "KABOOM!", at + Vector3.UP * 1.6, Color(1.0, 0.72, 0.25))
 	GearFx.puff(get_tree(), at, Color(0.80, 0.76, 0.70), 34, 3.0, 0.2, 1.2, 0.2)
-	HeistSession.noise(at, 1.0, "podnośnik")
+	HeistSession.noise(at, 1.0, "hoist")
 
 
 func _physics_process(delta: float) -> void:
@@ -270,7 +270,7 @@ func _physics_process(delta: float) -> void:
 		_held = goal < y - 0.001 and _someone_below()
 		if _held and _said <= 0.0:
 			_said = 4.0
-			_send(&"_rpc_say", ["Ktoś stoi pod platformą! Podnośnik ma więcej rozumu niż on."])
+			_send(&"_rpc_say", ["There's somebody under the platform! The hoist has more sense than they do."])
 	if _held:
 		_speed = 0.0
 	y = move_toward(y, goal, _speed * delta)

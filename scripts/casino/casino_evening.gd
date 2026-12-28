@@ -20,19 +20,19 @@ const GRACE: float = 15.0               ## tyle ma się na ucieczkę, zanim ochr
 
 ## Wyzwania. floor: piętro, bez którego się nie da; goal: ile razy. Czy się liczy, sprawdza _counts().
 const DARES: Dictionary = {
-	"trzy_gry": {"text": "Wygrajcie w trzy różne gry", "floor": 0, "goal": 3},
-	"winda": {"text": "Wysiądźcie z windy powyżej x3", "floor": 0, "goal": 1},
-	"szafa": {"text": "Niech w gonitwie wygra wasza szafa", "floor": 0, "goal": 1},
-	"seria": {"text": "Wygrajcie trzy razy z rzędu", "floor": 0, "goal": 3},
-	"piatka": {"text": "Wygrajcie pięć razy tyle, co stawka", "floor": 0, "goal": 1},
-	"wieczor": {"text": "Wygrajcie dwa razy w grę wieczoru", "floor": 0, "goal": 2},
-	"gruba": {"text": "Wygrajcie najwyższym żetonem (10%)", "floor": 0, "goal": 1},
-	"trojka": {"text": "Trzy takie same na automacie", "floor": 0, "goal": 1},
-	"ulica": {"text": "Przejdźcie przez ulicę i wróćcie z kasą", "floor": 1, "goal": 1},
-	"kubki": {"text": "Znajdźcie kulkę pod kubkiem dwa razy", "floor": 1, "goal": 2},
-	"czwarte": {"text": "Zejdźcie z czwartego piętra z co najmniej x2", "floor": 1, "goal": 1},
-	"oczko": {"text": "Wygrajcie dwa rozdania w oczko", "floor": 2, "goal": 2},
-	"karty": {"text": "Zgadnijcie „cięższe czy lżejsze” do x3", "floor": 2, "goal": 1},
+	"trzy_gry": {"text": "Win at three different games", "floor": 0, "goal": 3},
+	"winda": {"text": "Get out of the elevator above x3", "floor": 0, "goal": 1},
+	"szafa": {"text": "Have your wardrobe win the derby", "floor": 0, "goal": 1},
+	"seria": {"text": "Win three times in a row", "floor": 0, "goal": 3},
+	"piatka": {"text": "Win five times your bet", "floor": 0, "goal": 1},
+	"wieczor": {"text": "Win twice at the featured game", "floor": 0, "goal": 2},
+	"gruba": {"text": "Win with the top chip (10%)", "floor": 0, "goal": 1},
+	"trojka": {"text": "Three of a kind on the slot machine", "floor": 0, "goal": 1},
+	"ulica": {"text": "Cross the street and come back with the money", "floor": 1, "goal": 1},
+	"kubki": {"text": "Find the ball under the cup twice", "floor": 1, "goal": 2},
+	"czwarte": {"text": "Walk down from the fourth floor with at least x2", "floor": 1, "goal": 1},
+	"oczko": {"text": "Win two hands of blackjack", "floor": 2, "goal": 2},
+	"karty": {"text": "Guess \"heavier or lighter\" up to x3", "floor": 2, "goal": 1},
 }
 
 var house: CasinoHouse
@@ -135,14 +135,14 @@ func _rpc_hold_end(peer: int, how: int, by: int) -> void:
 		return
 	if how == 2:
 		var who: String = Net.get_player_name(peer)
-		_hud.say("%s odciąga: %s" % [Net.get_player_name(by), who], "%s w puli" % _amount_text(h))
+		_hud.say("%s pulls away: %s" % [Net.get_player_name(by), who], "%s in the pool" % _amount_text(h))
 		GearFx.sound(get_tree(), CasinoDecor.SOUNDS % "przegrana", _pos(peer), -3.0, 1.15, 16.0)
 	elif how == 1 and peer == multiplayer.get_unique_id():
-		_hud.say("Zakład nie wszedł", "Gra ruszyła bez niego. Żetony zostały w puli.")
+		_hud.say("The bet's off", "The game started without them. The chips stayed in the pool.")
 
 
 func _amount_text(h: Dictionary) -> String:
-	return "mebel (%s zł) zostaje" % money(h["amount"]) if h["kind"] == CasinoCatalog.ITEM else "%s zł zostaje" % money(h["amount"])
+	return "furniture ($%s) stays" % money(h["amount"]) if h["kind"] == CasinoCatalog.ITEM else "$%s stays" % money(h["amount"])
 
 
 func _pos(peer: int) -> Vector3:
@@ -156,7 +156,7 @@ func _grip(peer: int) -> void:
 	if p == null or _grips.has(peer):
 		return
 	var w := CasinoWindow.new()
-	w.text = func() -> String: return "ODCIĄGNIJ: %s" % Net.get_player_name(peer)
+	w.text = func() -> String: return "PULL AWAY: %s" % Net.get_player_name(peer)
 	w.act = func() -> void: _ask_pull.rpc_id(1, peer)
 	w.collision_layer = Door.INTERACT_LAYER
 	w.collision_mask = 0
@@ -224,7 +224,7 @@ func _day() -> int:
 ## Trzy na dzień, u każdego policzone tak samo; postęp dnia pamięta Company.casino.
 func _pick_dares() -> void:
 	var luck := RandomNumberGenerator.new()
-	luck.seed = hash([_day(), "wyzwania kasyna"])
+	luck.seed = hash([_day(), "casino dares"])
 	var free: Array = DARES.keys().filter(func(id: String) -> bool: return house.floor_open(int(DARES[id]["floor"])))
 	var done: Dictionary = Company.casino.get("dares", {}) if house.city else {}
 	today = []
@@ -328,7 +328,7 @@ func _dare_done(id: String) -> void:
 @rpc("authority", "call_local", "reliable")
 func _rpc_dare_done(id: String, pay: int) -> void:
 	if _hud.near():
-		_hud.say("Wyzwanie zrobione: +%s zł" % money(pay), DARES[id]["text"])
+		_hud.say("Dare done: +$%s" % money(pay), DARES[id]["text"])
 		GearFx.sound(get_tree(), CasinoDecor.SOUNDS % "fanfara", house.to_global(Vector3(0, 2.4, 0.5)), -6.0, 1.0, 30.0)
 
 
@@ -348,13 +348,13 @@ func server_summary(total: int) -> void:
 	if stats.values().all(func(s: Dictionary) -> bool: return s["bet"] == 0 and s["saved"] == 0):
 		return
 	var rows: Array = []
-	for q: Array in [["best", "Rekin", "+%s zł jednym zakładem"], ["loss", "Wtopa wieczoru", "%s zł jednym zakładem"], ["lift", "Najwyżej w windzie", "x%s"], ["saved", "Głos rozsądku", "%s zł uratowane"]]:
+	for q: Array in [["best", "Card Shark", "+$%s in one bet"], ["loss", "Flop of the Evening", "$%s in one bet"], ["lift", "Highest in the Elevator", "x%s"], ["saved", "Voice of Reason", "$%s saved"]]:
 		var best: int = 0
 		for peer: int in stats:
 			if float(stats[peer][q[0]]) > 0.0 and (best == 0 or float(stats[peer][q[0]]) > float(stats[best][q[0]])):
 				best = peer
 		if best != 0:
-			var v: String = ("%.2f" % stats[best][q[0]]).replace(".", ",") if q[0] == "lift" else money(int(stats[best][q[0]]))
+			var v: String = ("%.2f" % stats[best][q[0]]) if q[0] == "lift" else money(int(stats[best][q[0]]))
 			rows.append([q[1], Net.get_player_name(best), q[2] % v])
 	_rpc_summary.rpc(total, rows)
 

@@ -96,7 +96,7 @@ func _side(s: float) -> void:
 
 
 func seat_text(_seat: int) -> String:
-	return "Gra %s" % who(0) if playing() else "Zagraj w Couch Tower"
+	return "%s is playing" % who(0) if playing() else "Play Couch Tower"
 
 
 func spot(_seat: int) -> Transform3D:
@@ -117,8 +117,8 @@ func shows_me() -> bool:
 
 func hint() -> String:
 	if phase == RUN:
-		return "[Spacja] / [LPM]: spuść kanapę   [E]: koniec gry"
-	return "[Spacja] / [LPM]: graj   [E]: koniec gry"
+		return "[Space] / [LMB]: drop the couch   [E]: quit"
+	return "[Space] / [LMB]: play   [E]: quit"
 
 
 func state() -> Array:

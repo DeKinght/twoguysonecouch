@@ -15,11 +15,11 @@ const DAMAGE: float = 8.0                 ## tyle szkody w pobliżu to już hał
 const SPEED: float = 5.2                  ## rzecz lecąca po schodach [m/s]
 const COMPLAINTS: int = 3
 const SAY: Array = [
-	["„Kompociku? Ze śliwek. Na siłę, na jelita, na wszystko.”", "„Pij, pij. Zdzisiu też nosił. Dlatego świętej pamięci.”", "„Szklankę zostawcie na parapecie.”"],
-	["„CICHO MA BYĆ! Od 6 do 22 też!”", "„Ja tu dzwonię po administrację!”", "„Moja noga, moje drzwi, moja cisza!”", "„Jeszcze raz walnie, a poleci kapeć.”"],
-	["„Na czwartym? Ta kanapa wjeżdżała oknem. W trzydziestym ósmym.”", "„A wiecie, że ta spod dwójki ma dwa koty? A mówi, że jednego!”", "„Ja nic nie mówię. Ale wszystko widzę.”", "„Zostawcie kartony na dole. Zobaczę, co wyrzuca.”"]]
-const FULL: Array = ["„Dopiero co piłeś! Przecieknie.”", "„Najpierw znieś, potem dolewka.”"]
-const ANGRY: Array = ["„CISZA NOCNA!” - jest czternasta. Leci kapeć!", "„MÓJ TYNK!” Kapeć w drodze.", "„A MASZ!” Rozmiar 43, lewy."]
+	["\"Some lemonade? Homemade. Good for strength, digestion, everything.\"", "\"Drink, drink. My Walter carried furniture too. That's why he's my late Walter.\"", "\"Leave the glass on the windowsill.\""],
+	["\"QUIET! And that goes for 6 a.m. to 10 p.m. too!\"", "\"I'm calling the super!\"", "\"My foot, my door, my peace and quiet!\"", "\"One more bang and I'm throwing a slipper.\""],
+	["\"Fourth floor? That couch came in through the window. In thirty-eight.\"", "\"Did you know that one in number two has two cats? She says it's one!\"", "\"I'm not saying anything. But I see everything.\"", "\"Leave the boxes downstairs. I want to see what she's throwing out.\""]]
+const FULL: Array = ["\"You just had some! You'll spring a leak.\"", "\"First bring it down, then you get a refill.\""]
+const ANGRY: Array = ["\"QUIET HOURS!\" It's two in the afternoon. Incoming slipper!", "\"MY PLASTER!\" There's a slipper on its way.", "\"TAKE THAT!\" Size ten, left."]
 
 @export var leaf: PackedScene
 @export var chain: PackedScene
@@ -92,7 +92,7 @@ func interact() -> void:
 
 
 func text() -> String:
-	return "" if open > 0.0 else "Zapukaj do sąsiada"
+	return "" if open > 0.0 else "Knock on the neighbor's door"
 
 
 func knock() -> void:
@@ -138,7 +138,7 @@ func _rpc_throw(target: Vector3, roll: int) -> void:
 	_to = target
 	_shoe.visible = true
 	GearFx.sound(get_tree(), "res://assets/audio/items/rygiel.wav", global_position + Vector3.UP * 1.2, 3.0, 0.8, 20.0)
-	GearFx.word(get_tree(), "CISZA!", global_position + global_basis.z * 0.3 + Vector3.UP * 1.9, Color(1.0, 0.35, 0.25))
+	GearFx.word(get_tree(), "QUIET!", global_position + global_basis.z * 0.3 + Vector3.UP * 1.9, Color(1.0, 0.35, 0.25))
 	_tell(ANGRY[roll % ANGRY.size()])
 
 
@@ -214,7 +214,7 @@ func complain() -> void:
 	var s := get_tree().get_first_node_in_group("job") as JobSession
 	if s != null and s.client() != null and _complaints < COMPLAINTS:
 		_complaints += 1
-		s.client().gear_mood(-0.3, "Sąsiad dzwoni ze skargą. Ciszej na schodach!")
+		s.client().gear_mood(-0.3, "The neighbor's calling to complain. Quieter on the stairs!")
 
 
 func _pose() -> void:

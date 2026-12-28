@@ -25,20 +25,20 @@ const SHELF_TRINKETS: Array[String] = [
 
 ## Nazwa w HUD i masa [kg] przy skali 100% (większe egzemplarze są cięższe).
 const INFO: Dictionary = {
-	"tool_hammer": ["Młotek", 1.0], "tool_wrench": ["Klucz", 0.6], "tool_screwdriver": ["Śrubokręt", 0.2],
-	"tool_drill": ["Wkrętarka", 1.8], "tool_tape_measure": ["Miarka", 0.3], "tool_saw": ["Piła", 0.8],
-	"paint_can_red": ["Puszka farby", 3.0], "paint_can_blue": ["Puszka farby", 3.0],
-	"paint_can_white": ["Puszka farby", 3.0],
-	"plant_succulent": ["Sukulent", 0.6], "plant_cactus": ["Kaktus", 0.7], "plant_fern": ["Paproć", 4.0],
-	"plant_monstera": ["Monstera", 9.0], "flowers_vase": ["Wazon z kwiatami", 1.2],
-	"wall_shelf": ["Półka", 4.0],
-	"duck_rubber": ["Gumowa kaczka", 0.1], "globe": ["Globus", 1.2], "trophy": ["Puchar", 1.0],
-	"mug": ["Kubek", 0.3], "alarm_clock": ["Budzik", 0.4], "lava_lamp": ["Lampa lava", 1.2],
-	"garden_gnome": ["Krasnal", 2.5], "bowling_pin": ["Kręgiel", 1.5], "snow_globe": ["Śnieżna kula", 0.6],
-	"piggy_bank": ["Świnka-skarbonka", 0.8], "book_stack": ["Książki", 3.0], "pizza_boxes": ["Kartony po pizzy", 0.6],
-	"traffic_cone": ["Pachołek", 2.0], "hard_hat": ["Kask", 0.4], "dumbbell": ["Hantel", 8.0],
-	"rubik_cube": ["Kostka Rubika", 0.1], "photo_frame": ["Ramka ze zdjęciem", 0.4],
-	"disco_ball": ["Kula dyskotekowa", 3.0], "thermos": ["Termos", 0.8],
+	"tool_hammer": ["Hammer", 1.0], "tool_wrench": ["Wrench", 0.6], "tool_screwdriver": ["Screwdriver", 0.2],
+	"tool_drill": ["Drill", 1.8], "tool_tape_measure": ["Tape Measure", 0.3], "tool_saw": ["Saw", 0.8],
+	"paint_can_red": ["Paint Can", 3.0], "paint_can_blue": ["Paint Can", 3.0],
+	"paint_can_white": ["Paint Can", 3.0],
+	"plant_succulent": ["Succulent", 0.6], "plant_cactus": ["Cactus", 0.7], "plant_fern": ["Fern", 4.0],
+	"plant_monstera": ["Monstera", 9.0], "flowers_vase": ["Vase of Flowers", 1.2],
+	"wall_shelf": ["Shelf", 4.0],
+	"duck_rubber": ["Rubber Duck", 0.1], "globe": ["Globe", 1.2], "trophy": ["Trophy", 1.0],
+	"mug": ["Mug", 0.3], "alarm_clock": ["Alarm Clock", 0.4], "lava_lamp": ["Lava Lamp", 1.2],
+	"garden_gnome": ["Gnome", 2.5], "bowling_pin": ["Bowling Pin", 1.5], "snow_globe": ["Snow Globe", 0.6],
+	"piggy_bank": ["Piggy Bank", 0.8], "book_stack": ["Books", 3.0], "pizza_boxes": ["Pizza Boxes", 0.6],
+	"traffic_cone": ["Traffic Cone", 2.0], "hard_hat": ["Hard Hat", 0.4], "dumbbell": ["Dumbbell", 8.0],
+	"rubik_cube": ["Puzzle Cube", 0.1], "photo_frame": ["Picture Frame", 0.4],
+	"disco_ball": ["Disco Ball", 3.0], "thermos": ["Thermos", 0.8],
 }
 
 

@@ -5,8 +5,8 @@ extends Area3D
 
 const REST: float = 70.0
 const FAR: float = 22.0
-const SAY: Array = ["„Zjedz, dziecko. Chudy jesteś jak ta drabina.” Czujecie siłę pierogów!", "„Dwanaście? To przystawka.” Pierogi weszły w ręce.", "„Kanapa może poczekać. Pierogi nie.” Moc: +1 babcia.", "„Z kapustą na siłę, z serem na rozum. Masz z kapustą.”"]
-const FULL: Array = ["„Najpierw niech się ułoży. Potem dokładka.”", "„Tego nie wynoście. Tego też nie. I tego.”", "„Ten gazetnik jest z 1974. Jeszcze go doczytam.”", "„Szalik? Jak skończę, będzie na zimę. Którąś.”", "„Kot numer trzy? Pod łóżkiem albo na piecu. Albo to był numer pięć.”"]
+const SAY: Array = ["\"Eat, child. You're as skinny as that ladder.\" You feel the power of dumplings!", "\"Twelve? That's an appetizer.\" The dumplings went straight to your arms.", "\"The couch can wait. Dumplings can't.\" Power, +1 grandma.", "\"Cabbage for strength, cheese for brains. I'm giving you cabbage.\""]
+const FULL: Array = ["\"Let it settle first. Then you get seconds.\"", "\"Don't carry that out. Not that either. And not that.\"", "\"That magazine rack's from 1974. I'm going to finish reading it.\"", "\"The scarf? It'll be done by winter. One of them.\"", "\"Cat number three? Under the bed or on the stove. Or that was number five.\""]
 
 @export var chair: PackedScene
 
@@ -51,7 +51,7 @@ func night() -> void:
 
 
 func interact_text() -> String:
-	return "Daj się nakarmić" if _now() >= float(fed.get(multiplayer.get_unique_id(), 0.0)) else "Zagadaj do babci"
+	return "Let her feed you" if _now() >= float(fed.get(multiplayer.get_unique_id(), 0.0)) else "Chat with Grandma"
 
 
 func interact() -> void:

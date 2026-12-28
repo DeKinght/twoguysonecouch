@@ -29,7 +29,7 @@ func _ready() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.theme = UITheme.paper_theme()
 	add_child(center)
-	var card := BossNote.new("Ile żetonów?", "zetony")
+	var card := BossNote.new("How Many Chips?", "zetony")
 	card.width = 520.0
 	center.add_child(card)
 
@@ -45,7 +45,7 @@ func _ready() -> void:
 	_amount = RenderBox.words(plate, 50)
 	_more = _step_button(row, "+", 1)
 
-	for what: String in ["Dziś możecie kupić jeszcze", "Stawki przy stołach", "Na koncie zostanie", "Rata kredytu"]:
+	for what: String in ["You can still buy today", "Table bets", "Left in the account", "Loan payment"]:
 		var line := HBoxContainer.new()
 		card.body.add_child(line)
 		var name_l := card.text(what, 21, BossNote.SOFT, line)
@@ -55,8 +55,8 @@ func _ready() -> void:
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 14)
 	card.body.add_child(foot)
-	_button(foot, "Nie teraz", "", close)
-	_button(foot, "Kup żetony", "PrimaryButton", buy).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(foot, "Not Now", "", close)
+	_button(foot, "Buy Chips", "PrimaryButton", buy).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sum = clampi(CasinoDesk.step() * 2, 0, _top())
 	_show()
 
@@ -110,18 +110,18 @@ func change(way: int) -> void:
 
 func _show() -> void:
 	var top: int = _top()
-	_amount.text = "%s zł" % CasinoCatalog.money(sum)
+	_amount.text = "$%s" % CasinoCatalog.money(sum)
 	_less.disabled = sum <= mini(CasinoDesk.step(), top)
 	_more.disabled = sum >= top
 	var base: int = CasinoDesk.base_for(int(Company.casino.get("in", 0)) + sum)
 	var after: int = Company.money - sum
 	var due: int = Company.rate_due()
-	_facts["Dziś możecie kupić jeszcze"].text = "%s zł" % CasinoCatalog.money(Company.casino_room())
-	_facts["Stawki przy stołach"].text = "%s, %s i %s zł" % [CasinoCatalog.money(CasinoCatalog.stake(base, 0)), CasinoCatalog.money(CasinoCatalog.stake(base, 1)), CasinoCatalog.money(CasinoCatalog.stake(base, 2))]
-	_facts["Na koncie zostanie"].text = "%s zł" % CasinoCatalog.money(after)
-	_facts["Na koncie zostanie"].add_theme_color_override("font_color", LOW if after < due else BossNote.INK)
-	(_facts["Rata kredytu"].get_parent() as Control).visible = due > 0
-	_facts["Rata kredytu"].text = "%s zł %s" % [CasinoCatalog.money(due), Company.when_text(Company.days_to_rate())]
+	_facts["You can still buy today"].text = "$%s" % CasinoCatalog.money(Company.casino_room())
+	_facts["Table bets"].text = "$%s, $%s and $%s" % [CasinoCatalog.money(CasinoCatalog.stake(base, 0)), CasinoCatalog.money(CasinoCatalog.stake(base, 1)), CasinoCatalog.money(CasinoCatalog.stake(base, 2))]
+	_facts["Left in the account"].text = "$%s" % CasinoCatalog.money(after)
+	_facts["Left in the account"].add_theme_color_override("font_color", LOW if after < due else BossNote.INK)
+	(_facts["Loan payment"].get_parent() as Control).visible = due > 0
+	_facts["Loan payment"].text = "$%s %s" % [CasinoCatalog.money(due), Company.when_text(Company.days_to_rate())]
 
 
 func _process(delta: float) -> void:

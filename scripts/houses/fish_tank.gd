@@ -44,7 +44,7 @@ func _ready() -> void:
 
 
 func interact_text() -> String:
-	return "" if _show > 0.0 else "Zapukaj w szybę"
+	return "" if _show > 0.0 else "Knock on the glass"
 
 
 func interact() -> void:

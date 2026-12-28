@@ -50,13 +50,13 @@ func _draw() -> void:
 	var color: Color = s.get("color", Color("9aa0ab"))
 	var title: String = s.get("name", "RADIO OFF")
 	var ink: Color = UITheme.MENU_INK
-	var w: float = maxf(font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 162.0, 330.0)
+	var under: String = s.get("tag", "Silence is also a genre") if _fresh > 0.0 else "[%s] change station" % Settings.event_text("radio")
+	var w: float = maxf(maxf(font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x, UITheme.hud_font(700).get_string_size(under, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x) + 162.0, 330.0)
 	var box := Rect2(64.0 - 80.0 * (1.0 - _show), size.y - 134.0, w, 64.0)
 	draw_style_box(_card, box)
 	var bob: float = 2.0 * absf(sin(_t * 5.1)) if not s.is_empty() and radio.line == "" else 0.0      # kaseciak podskakuje w rytm muzyki
 	draw_texture_rect(GearCatalog.icon("magnetofon"), Rect2(box.position + Vector2(-34.0, -26.0 - bob), Vector2(104, 104)), false)
 	draw_string(font, box.position + Vector2(78, 31), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, ink)
-	var under: String = s.get("tag", "Silence is also a genre") if _fresh > 0.0 else "[%s] change station" % Settings.event_text("radio")
 	draw_string(UITheme.hud_font(700), box.position + Vector2(78, 51), under, HORIZONTAL_ALIGNMENT_LEFT, w - 140.0, 15, BossNote.SOFT)
 	for k in 5:   # słupki w kolorze stacji tańczą tylko do muzyki
 		var h: float = 7.0 + (24.0 * absf(sin(_t * (5.1 + k * 1.7) + k)) if not s.is_empty() and radio.line == "" else 0.0)

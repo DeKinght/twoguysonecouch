@@ -27,7 +27,7 @@ func _ready() -> void:
 	var player := (load("res://scenes/player/player.tscn") as PackedScene).instantiate() as Player
 	van.net_seats = PackedInt32Array([1, 0, 0, 0])
 	add_child(player)
-	for e: Array in [["near", "NA CENTYMETRY!", 150], ["drift", "DRIFT 2.4 S", 310], ["schody", "SCHODAMI SZYBCIEJ!", 520]]:
+	for e: Array in [["near", "BY AN INCH!", 150], ["drift", "DRIFT 2.4 S", 310], ["schody", "STAIRS ARE FASTER!", 520]]:
 		drive._rpc_score(e[0], e[1], e[2], drive.points + int(e[2]), drive.hits + 1)
 		await get_tree().create_timer(0.25).timeout
 	van.net_radio = Vector3i(3, 1, -1)
@@ -38,7 +38,7 @@ func _ready() -> void:
 	player.queue_free()
 	van.queue_free()
 	var s := SummaryScreen.new()
-	s.data = {"title": "Babcia Nie Wyrzuca", "delivered": 6, "total": 6, "placed": 5, "total_pay": 2140, "lines": [["Zapłata od klienta", 1600], ["Premia za numery (9, najlepsze combo x2.5)", 180], ["Jazda z fantazją", 240], ["Fuchy z telefonu (1)", 120]],
+	s.data = {"title": "Grandma Keeps Everything", "delivered": 6, "total": 6, "placed": 5, "total_pay": 2140, "lines": [["Client's payment", 1600], ["Premia za numery (9, najlepsze combo x2.5)", 180], ["Driving with style", 240], ["Fuchy z telefonu (1)", 120]],
 			"ride": {"chain": 4380, "drift": 3.2, "air": 1.1, "near": 7, "top": 91.0, "shortcuts": 2, "mail": 5, "whole": 0.94, "new": ["drift", "mail"]}}
 	add_child(s)
 	await get_tree().create_timer(2.0).timeout

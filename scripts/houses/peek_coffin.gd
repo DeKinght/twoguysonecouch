@@ -8,7 +8,7 @@ const PEEK: float = 0.42                  ## uchylenie [rad]
 const OPEN: float = 1.95
 const SHOW: float = 4.0
 const NEAR: float = 7.0
-const SAY: Array = ["„Zajęte!”", "„Ja tylko przymierzam. Od wtorku.”", "„Ciszej. Żona myśli, że jestem w pracy.”", "„Pracuję tu. Jestem ekspozycją.”", "„Macie może kanapkę?”", "„Zamknijcie, bo przeciąg. W moim stanie…”"]
+const SAY: Array = ["\"Occupied!\"", "\"I'm only trying it on. Since Tuesday.\"", "\"Keep it down. My wife thinks I'm at work.\"", "\"I work here. I'm a display.\"", "\"Have you got a sandwich?\"", "\"Close that, there's a draft. In my condition…\""]
 
 @export var hinge: Vector3 = Vector3(-0.49, 0.0, 0.21)
 @export var kinds: PackedInt32Array = [0, 4, 7, 8]
@@ -41,7 +41,7 @@ func _ready() -> void:
 
 
 func interact_text() -> String:
-	return "" if _show > 0.0 else "Otwórz wieko"
+	return "" if _show > 0.0 else "Lift the lid"
 
 
 func interact() -> void:
@@ -59,7 +59,7 @@ func _rpc_open(roll: int) -> void:
 		return
 	_show = SHOW
 	_sound("items/wieko_skrzyp", 2.0)
-	HeistSession.noise(global_position, 0.12, "wieko trumny")
+	HeistSession.noise(global_position, 0.12, "coffin lid")
 	var me: Player = Net.get_player(multiplayer.get_unique_id())
 	if me == null or me.global_position.distance_to(global_position) < NEAR:
 		await get_tree().create_timer(0.7).timeout

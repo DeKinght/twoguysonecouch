@@ -183,7 +183,7 @@ func _process(delta: float) -> void:
 		_refresh_help()
 	if Company.creative and not _creative_told and not Settings.input_blocked():
 		_creative_told = true
-		show_alert("Tryb kreatywny.   %s: lista mebli   2× %s: latanie" % [Settings.event_text("build"), Settings.event_text("jump")], "CartoonGreen")
+		show_alert("Creative mode.   %s: furniture list     2× %s: fly" % [Settings.event_text("build"), Settings.event_text("jump")], "CartoonGreen")
 	var me := get_parent() as Player
 	_help_panel.visible = me == null or me.vehicle == null and me.minigame == null  # w aucie i w minigierce jest inny pasek
 	var help_alpha: float = 1.0 if _help_idle < HELP_IDLE else HELP_DIM
@@ -284,7 +284,7 @@ func _build_prompt() -> void:
 	row.add_child(_prompt_extra)
 	# Rzecz ze zlecenia (do przewiezienia) - zielona plakietka przy nazwie.
 	_prompt_move = Label.new()
-	_prompt_move.text = "DO PRZEWIEZIENIA"
+	_prompt_move.text = "TO MOVE"
 	_prompt_move.theme_type_variation = "HudSmallLabel"
 	_prompt_move.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_prompt_move.add_theme_color_override("font_color", Color(1, 1, 1))
@@ -297,7 +297,7 @@ func _build_prompt() -> void:
 	row.add_child(_prompt_care)
 	row.move_child(_prompt_care, _prompt_move.get_index() + 1)
 	_prompt_steal = _prompt_move.duplicate()
-	_prompt_steal.text = "MOŻNA UKRAŚĆ"
+	_prompt_steal.text = "CAN BE STOLEN"
 	_prompt_steal.add_theme_stylebox_override("normal", _pill(Color("8748bd")))
 	row.add_child(_prompt_steal)
 	row.move_child(_prompt_steal, _prompt_move.get_index() + 1)
@@ -318,7 +318,7 @@ func _refresh_prompt() -> void:
 	elif player != null and player.builder != null and player.builder.active():  # mebel z listy pod celownikiem
 		key = Settings.event_text("grab") if player.builder.fits else ""
 		title = player.builder.choice["name"]
-		extra = "postaw" if player.builder.fits else "tu się nie zmieści"
+		extra = "put it down" if player.builder.fits else "won't fit in there"
 	elif player != null and (player.vehicle != null or player.minigame != null):
 		pass  # w pojeździe wszystko pokazuje HudVehicle (prędkościomierz + klawisze)
 	elif player != null and player.car_pick != null and player.car_pick.aimed != null:  # zaparkowane auto na celowniku
@@ -337,21 +337,21 @@ func _refresh_prompt() -> void:
 		mass = h.mass
 		price = h.value if h.has_value() else -1.0
 		if grabber.partner_winding() and grabber.charge < 0.0:
-			extra = "KUMPEL BIERZE ZAMACH! Przytrzymaj [%s] i puśćcie razem" % Settings.event_text("throw")
+			extra = "YOUR BUDDY'S WINDING UP! Hold [%s] and let go together" % Settings.event_text("throw")
 		elif grabber.charge >= 0.0:
-			extra = "puść [%s]: rzut" % Settings.event_text("throw")
+			extra = "let go of [%s]: throw" % Settings.event_text("throw")
 		elif grabber.is_turning():
-			extra = "[mysz]: obrót   [kółko]: przechył"
+			extra = "[mouse]: rotate   [wheel]: tilt"
 		else:
-			extra = "[%s] + [mysz]: obróć   [%s] przytrzymaj: rzut" % [Settings.event_text("rotate"), Settings.event_text("throw")]
+			extra = "[%s] + [mouse]: rotate   hold [%s]: throw" % [Settings.event_text("rotate"), Settings.event_text("throw")]
 			if h is GearItem and GearCatalog.is_big((h as GearItem).id()):
-				extra = "przytrzymaj [%s]: %s" % [Settings.event_text("interact"), GearCatalog.info((h as GearItem).id())["e"]]
+				extra = "hold [%s]: %s" % [Settings.event_text("interact"), GearCatalog.info((h as GearItem).id())["e"]]
 		to_move = h.required
 		if _stealable(h):
-			extra = _honest(h) + ("" if HeistSession.live != null else "   |   Siedziba: łup")
+			extra = _honest(h) + ("" if HeistSession.live != null else "   |   HQ: loot")
 	elif player != null and player.pocketing != null and player.pocketing.is_active():
-		title = "Chowasz do kieszeni..."
-		extra = "puść [%s] w zielonym polu: błyskawiczny chwyt" % Settings.event_text("interact")
+		title = "Pocketing it..."
+		extra = "let go of [%s] in the green: lightning grab" % Settings.event_text("interact")
 	elif is_instance_valid(grabber.looked_at):  # przedmiot mógł właśnie zostać zniszczony
 		var l: Grabbable = grabber.looked_at
 		key = Settings.event_text("grab")
@@ -360,16 +360,16 @@ func _refresh_prompt() -> void:
 		price = l.value if l.has_value() else -1.0
 		to_move = l.required  # widać też, gdy podświetlenie już zgasło (ktoś ją ruszył)
 		if player != null and player.pocketing != null and player.pocketing.can_start_on(l):
-			extra = "kieszenie pełne" if not player.pocketing.has_room() \
-					else "przytrzymaj [%s]: ukradnij do kieszeni" % Settings.event_text("interact") if player.pocketing.in_reach(l) else "podejdź bliżej, żeby schować do kieszeni"
+			extra = "pockets full" if not player.pocketing.has_room() \
+					else "hold [%s]: steal it into your pocket" % Settings.event_text("interact") if player.pocketing.in_reach(l) else "get closer to pocket it"
 			extra += "   |   " + _honest(l)
 		elif _stealable(l):
-			extra = _honest(l) if HeistSession.live != null else "wywieź do Siedziby: łup   |   " + _honest(l)
+			extra = _honest(l) if HeistSession.live != null else "take it to HQ: loot   |   " + _honest(l)
 		var on_it: Node = _usable()
 		if on_it is GearItem or on_it is GearState or on_it is Storage or on_it is KickBall:
 			extra = "[%s] %s" % [Settings.event_text("interact"), String(on_it.interact_text()).to_lower()]
 		if Company.creative and l.has_meta("furniture"):
-			extra = (extra + "   " if extra != "" else "") + "[%s]: usuń" % Settings.event_text("build_remove")
+			extra = (extra + "   " if extra != "" else "") + "[%s]: remove" % Settings.event_text("build_remove")
 	elif _usable() != null:
 		key = Settings.event_text("interact")
 		title = _usable().interact_text()
@@ -388,18 +388,18 @@ func _refresh_prompt() -> void:
 		_prompt_key.text = key
 		_prompt_name.text = title
 		_prompt_mass_box.visible = mass >= 0.0
-		_prompt_mass.text = "%.0f kg" % mass if mass >= 1.0 else "%d dag" % roundi(mass * 100.0)
+		_prompt_mass.text = "%.0f kg" % mass if mass >= 1.0 else "%d g" % roundi(mass * 1000.0)
 		_prompt_price_box.visible = price >= 0.0
-		_prompt_price.text = "%.0f zł" % price
+		_prompt_price.text = "$%.0f" % price
 		_prompt_extra.visible = extra != ""
 		_prompt_extra.text = extra
 		_prompt_move.visible = to_move
 		var target: Grabbable = grabber.held if is_instance_valid(grabber.held) else (grabber.looked_at if is_instance_valid(grabber.looked_at) else null)
 		_prompt_steal.visible = target != null and _stealable(target)
 		if target != null and HeistSession.live != null and String(target.name) == String((HeistSession.live.job["prize"] as Dictionary).get("node", "")):
-			_prompt_steal.text = "ZAMÓWIENIE!"
+			_prompt_steal.text = "ON ORDER!"
 		else:
-			_prompt_steal.text = "PASER SZUKA!" if target != null and target.wanted else "MOŻNA UKRAŚĆ"
+			_prompt_steal.text = "FENCE WANTS IT!" if target != null and target.wanted else "CAN BE STOLEN"
 		_show_care()
 	if shown != _prompt_shown:
 		_prompt_shown = shown
@@ -418,8 +418,8 @@ func _stealable(item: Grabbable) -> bool:
 
 func _honest(item: Grabbable) -> String:
 	if HeistSession.live != null:
-		return "gotówka" if item.loot != "" and LootCatalog.is_cash(item.loot) else "paser da %d zł" % HeistSession.price_of(item)
-	return "odwieź klientowi: +%d zł" % LootCatalog.reward(item.loot, roundi(item.value))
+		return "cash" if item.loot != "" and LootCatalog.is_cash(item.loot) else "fence pays $%s" % CasinoCatalog.money(HeistSession.price_of(item))
+	return "return it to the client: +$%d" % LootCatalog.reward(item.loot, roundi(item.value))
 
 
 ## Plakietka "KRUCHE" / "WYTRZYMAŁE" przy rzeczy w ręku albo pod celownikiem.
@@ -429,7 +429,7 @@ func _show_care() -> void:
 		item = grabber.looked_at
 	_prompt_care.visible = item != null and (item.is_fragile() or item.is_sturdy())
 	if _prompt_care.visible:
-		_prompt_care.text = "KRUCHE" if item.is_fragile() else "WYTRZYMAŁE"
+		_prompt_care.text = "FRAGILE" if item.is_fragile() else "TOUGH"
 		_prompt_care.add_theme_stylebox_override("normal", _care_red if item.is_fragile() else _care_gray)
 
 
@@ -518,7 +518,7 @@ func _refresh_watch(player: Player) -> void:
 ## Oko (zamknięte / przymknięte / otwarte) z podpisem, pod nim trzy kieszenie.
 class Watch extends Control:
 	const COLORS: Array[Color] = [Color(0.75, 0.78, 0.82), Color(0.45, 0.85, 0.45), Color(1.0, 0.8, 0.25), Color(1.0, 0.32, 0.26), Color(0.45, 0.85, 0.45)]
-	const TEXTS: Array[String] = ["klienta tu nie ma", "klient nie patrzy", "klient jest blisko", "KLIENT CIĘ WIDZI", "zagadany"]
+	const TEXTS: Array[String] = ["the client's not here", "the client's not looking", "the client's close", "THE CLIENT SEES YOU", "zagadany"]
 	var level: int = 0
 	var left: float = 0.0
 	var count: int = 0
@@ -563,7 +563,7 @@ class Watch extends Control:
 				draw_circle(mid + Vector2(0, -9), 7.0, UITheme.HUD_YELLOW, true, -1.0, true)
 			draw_texture_rect(pocket, Rect2(mid - full * 0.5, full), false, Color.WHITE if i < count else Color(0.75, 0.75, 0.82, 0.85))
 		if count > 0:
-			_label(font, "w kieszeniach: %d zł" % worth, at + Vector2(0, 92), 16, UITheme.HUD_YELLOW)
+			_label(font, "in your pockets: $%s" % CasinoCatalog.money(worth), at + Vector2(0, 92), 16, UITheme.HUD_YELLOW)
 
 	func _label(font: Font, text: String, at: Vector2, px: int, color: Color) -> void:
 		var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
@@ -746,11 +746,11 @@ func _refresh_day() -> void:
 	_day_bar.visible = not _job_bar.visible and pc != null and pc.accepted_job == "" and Company.debt > 0
 	if not _day_bar.visible:
 		return
-	_set_number(_day_no, "Dzień %d" % Company.day)
+	_set_number(_day_no, "Day %d" % Company.day)
 	_set_number(_day_jobs, "%d/%d" % [Company.day_jobs, Company.JOBS_PER_DAY])
 	var due: int = Company.rate_due()
 	var ready: bool = Company.funds() >= due
-	_set_number(_day_rate, "rata z głowy" if due <= 0 else "%s / %s  %s" % [ComputerScreen._money(clampi(Company.funds(), 0, due)).trim_suffix(" zł"),
+	_set_number(_day_rate, "payment covered" if due <= 0 else "%s / %s  %s" % [ComputerScreen._money(clampi(Company.funds(), 0, due)),
 			ComputerScreen._money(due), Company.when_text(Company.days_to_rate())])
 	var style: String = "CartoonGreen" if ready else ("CartoonRed" if Company.days_to_rate() == 0 else "CartoonPanel")
 	if _day_chips[2].theme_type_variation != style:
@@ -795,7 +795,7 @@ func _refresh_job() -> void:
 		_job_time_chip.theme_type_variation = variation
 		_job_time.theme_type_variation = "HudLightLabel" if late else ""
 		_bump(_job_time_chip, 1.2)
-	_job_time.text = "PO CZASIE" if late else JobSession.format_time(session.time_left)
+	_job_time.text = "OVERTIME" if late else JobSession.format_time(session.time_left)
 	if warn:
 		_job_time.add_theme_color_override("font_color", Color("c0261a"))
 	else:
@@ -807,7 +807,7 @@ func _refresh_job() -> void:
 	var total: int = session.total_count
 	_set_number(_job_delivered, "%d/%d" % [session.delivered_count, total])
 	_set_number(_job_placed, "%d/%d" % [session.placed_count, total])
-	_set_number(_job_pay, "%d zł" % session.projected_pay())
+	_set_number(_job_pay, "$%s" % CasinoCatalog.money(session.projected_pay()))
 	var client: JobClient = session.client()
 	_client_chip.visible = client != null
 	if client != null:
@@ -815,7 +815,7 @@ func _refresh_job() -> void:
 		var word: String = JobClient.mood_word(client.mood)
 		if word != _client_word:
 			_client_word = word
-			_client_mood.text = "%s: %s" % [String(client.client.get("name", "Klient")), word.to_lower()]
+			_client_mood.text = "%s: %s" % [String(client.client.get("name", "Client")), word.to_lower()]
 			_client_chip.theme_type_variation = "CartoonGreen" if client.mood >= 65.0 \
 					else ("CartoonPanel" if client.mood >= 45.0 else ("CartoonYellow" if client.mood >= 25.0 else "CartoonRed"))
 			_bump(_client_chip, 1.2)
@@ -855,18 +855,18 @@ func _refresh_help() -> void:
 	for c in _help_box.get_children():
 		c.queue_free()
 	var entries: Array = [
-		[["grab"], "złap"], [["rotate"], "obróć"], [["throw"], "rzuć"], [["interact"], "użyj"], [["pocket_1", "pocket_2"], "sprzęt"],
-		[["drop_gear"], "wyrzuć"], [["shove"], "popchnij"], [["flop"], "padnij"], [["emote"], "emotki"], [["notes"], "notes"], [[], "menu"],
+		[["grab"], "grab"], [["rotate"], "rotate"], [["throw"], "throw"], [["interact"], "use"], [["pocket_1", "pocket_2"], "gear"],
+		[["drop_gear"], "drop"], [["shove"], "shove"], [["flop"], "play dead"], [["emote"], "emotes"], [["notes"], "notes"], [[], "menu"],
 	]
 	match _help_mode:
 		"creative":
-			entries = [[["build"], "meble"], [["build_remove"], "usuń mebel"], [["jump", "jump"], "lataj"], [["grab"], "złap"], [["rotate"], "obróć"], [["throw"], "rzuć"],
-				[["interact"], "użyj"], [["pocket_1", "pocket_2"], "sprzęt"], [["emote"], "emotki"], [[], "menu"]]
+			entries = [[["build"], "furniture"], [["build_remove"], "remove furniture"], [["jump", "jump"], "fly"], [["grab"], "grab"], [["rotate"], "rotate"], [["throw"], "throw"],
+				[["interact"], "use"], [["pocket_1", "pocket_2"], "gear"], [["emote"], "emotes"], [[], "menu"]]
 		"fly":
-			entries = [[["jump"], "w górę"], [["crouch"], "w dół"], [["sprint"], "szybciej"], [["jump", "jump"], "koniec lotu"], [["build"], "meble"], [["build_remove"], "usuń mebel"],
-				[["grab"], "złap"], [["interact"], "użyj"], [[], "menu"]]
+			entries = [[["jump"], "up"], [["crouch"], "down"], [["sprint"], "faster"], [["jump", "jump"], "stop flying"], [["build"], "furniture"], [["build_remove"], "remove furniture"],
+				[["grab"], "grab"], [["interact"], "use"], [[], "menu"]]
 		"build":
-			entries = [[["grab"], "postaw"], [["kółko"], "obróć"], [["rotate"], "schowaj"], [["build"], "lista mebli"], [["build_remove"], "usuń mebel"]]
+			entries = [[["grab"], "put down"], [["wheel"], "rotate"], [["rotate"], "put away"], [["build"], "furniture list"], [["build_remove"], "remove furniture"]]
 	for i in entries.size():
 		if i > 0:
 			var gap := Control.new()
@@ -914,7 +914,7 @@ func _on_damage(peer_id: int, item_name: String, loss: int) -> void:
 	var label := Label.new()
 	label.theme_type_variation = "HudSmallLabel"
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	label.text = "%s: %s  −%d zł" % [Ledger.display_name(peer_id), item_name, loss]
+	label.text = "%s: %s  −$%s" % [Ledger.display_name(peer_id), item_name, CasinoCatalog.money(loss)]
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_feed_box.add_child(label)
 	_feed_entries.append({"node": label, "expire": Time.get_ticks_msec() / 1000.0 + FEED_SECONDS})
@@ -922,7 +922,7 @@ func _on_damage(peer_id: int, item_name: String, loss: int) -> void:
 		(_feed_entries.pop_front()["node"] as Node).queue_free()
 	_shake(_damage_panel)
 	var burst := Burst.new()
-	burst.text = "−%d zł" % loss
+	burst.text = "−$%s" % CasinoCatalog.money(loss)
 	# Pod panelem strat, trochę losowo - kilka szkód naraz nie nakłada się idealnie.
 	burst.position = Vector2(_root.size.x - 150.0 + randf_range(-40, 20), 170.0 + randf_range(-10, 40))
 	_root.add_child(burst)
@@ -969,7 +969,7 @@ func _refresh_feed() -> void:
 		tw.tween_property(label, "modulate:a", 0.0, 0.25)
 		tw.tween_callback(label.queue_free)
 	var lost: int = Ledger.total_lost()
-	_set_number(_total, "Straty: %d zł" % lost)
+	_set_number(_total, "Losses: $%s" % CasinoCatalog.money(lost))
 	# Tylko w trakcie zlecenia - po jego końcu (powrót do bazy) Ledger trzyma jeszcze szkody
 	# do podsumowania i opinii, ale w rogu już ich nie pokazujemy.
 	var in_job: bool = get_tree().get_first_node_in_group("job") != null

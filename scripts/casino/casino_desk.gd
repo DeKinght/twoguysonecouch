@@ -37,7 +37,7 @@ func _ready() -> void:
 	if multiplayer.is_server():
 		var open: Array = CasinoCatalog.GAMES.keys().filter(func(id: String) -> bool: return house.floor_open(int(CasinoCatalog.GAMES[id]["floor"])))
 		var luck := RandomNumberGenerator.new()
-		luck.seed = hash([Company.day, "gra wieczoru"])
+		luck.seed = hash([Company.day, "the featured game"])
 		_open.call_deferred(open[luck.randi_range(0, open.size() - 1)])
 		bank.settled.connect(func(_peer: int, _game: String, _chips: Array, _won: int) -> void: _in_game = true)
 
@@ -136,16 +136,16 @@ func can_play() -> bool:
 
 func buy_text() -> String:
 	if over():
-		return "Kasa: na dziś koniec, wróćcie jutro"
+		return "Cashier: that's it for today, come back tomorrow"
 	if Company.casino_room() <= 0:
-		return "Kasa: dzienny limit %s zł wykorzystany" % CasinoCatalog.money(Company.casino_limit())
+		return "Cashier: daily limit of $%s reached" % CasinoCatalog.money(Company.casino_limit())
 	if most() < LEAST:
-		return "Kasa: brakuje wam pieniędzy na żetony"
-	return "Kup żetony (dziś jeszcze za %s zł)" % CasinoCatalog.money(Company.casino_room())
+		return "Cashier: you can't afford any chips"
+	return "Buy chips (up to $%s more today)" % CasinoCatalog.money(Company.casino_room())
 
 
 func out_text() -> String:
-	return "Wypłać całą pulę: %s zł" % CasinoCatalog.money(bank.pool) if bank.pool > 0 else "Wypłata: nie macie żetonów"
+	return "Cash out the whole pool: $%s" % CasinoCatalog.money(bank.pool) if bank.pool > 0 else "Cash out: you have no chips"
 
 
 # --- Host -------------------------------------------------------------------------------------------------------------
@@ -162,7 +162,7 @@ func _ask_buy(sum: int) -> void:
 		return
 	var bought: int = int(Company.casino.get("in", 0)) + sum
 	_in_game = true
-	Company.server_casino({"in": bought, "bust": false}, -sum, "Kasyno: żetony")
+	Company.server_casino({"in": bought, "bust": false}, -sum, "Casino: chips")
 	bank.server_add(sum, base_for(bought))
 	house.decor.cashier(CasinoLines.DESK_IN, {"kwota": CasinoCatalog.money(sum)}, maxi(multiplayer.get_remote_sender_id(), 1))
 	_ring.rpc("zetony")
@@ -185,7 +185,7 @@ func _cash_out() -> int:
 	var sum: int = bank.server_cash_out()
 	if sum > 0:
 		_in_game = false
-		Company.server_casino({"pool": 0, "bust": false, "all_in": bank.all_in_used, "bonus": bank.evening_wins, "out": int(Company.casino.get("out", 0)) + sum}, sum, "Kasyno: wypłata")
+		Company.server_casino({"pool": 0, "bust": false, "all_in": bank.all_in_used, "bonus": bank.evening_wins, "out": int(Company.casino.get("out", 0)) + sum}, sum, "Casino: cash-out")
 		_ring.rpc("fanfara" if sum >= bank.limit * 2 else "zetony")
 	return sum
 
@@ -214,7 +214,7 @@ func _over() -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _tell_over() -> void:
-	_hud.shout("ROZBILIŚCIE BANK!", "Wszystko z sejfu jest wasze!")
+	_hud.shout("YOU BROKE THE BANK!", "Everything in the safe is yours!")
 	GearFx.sound(get_tree(), CasinoDecor.SOUNDS % "wygrana_duza", house.to_global(CAGE + Vector3.UP * 2.0), 0.0, 1.0, 30.0)
 	for x: float in [-3.0, 0.0, 3.0]:
 		GearFx.confetti(get_tree(), house.to_global(Vector3(x, 2.6, 0.6)), Vector3.UP)
@@ -252,7 +252,7 @@ func _riding() -> bool:
 
 @rpc("authority", "call_local", "reliable")
 func _tell_bust() -> void:
-	_hud.shout("SPŁUKANI!", "Nie ma za co grać. Za %d s ochroniarz wyrzuci każdego, kto tu zostanie." % roundi(CasinoEvening.GRACE))
+	_hud.shout("FLAT BROKE!", "Nothing left to bet. In %d s the bouncer throws out anybody still here." % roundi(CasinoEvening.GRACE))
 	GearFx.sound(get_tree(), CasinoDecor.SOUNDS % "przegrana", house.to_global(CAGE + Vector3.UP * 2.0), 0.0, 0.85, 30.0)
 
 

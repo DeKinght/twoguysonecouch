@@ -74,18 +74,18 @@ func _process(delta: float) -> void:
 func _refresh_hints(van: Van, driver: bool) -> void:
 	var entries: Array = []
 	if driver:
-		entries.append(["%s %s" % [Settings.event_text("move_forward"), Settings.event_text("move_back")], "gaz / hamulec"])
-		entries.append(["%s %s" % [Settings.event_text("move_left"), Settings.event_text("move_right")], "skręt"])
-		entries.append([Settings.event_text("jump"), "ręczny"])
+		entries.append(["%s %s" % [Settings.event_text("move_forward"), Settings.event_text("move_back")], "gas / brake"])
+		entries.append(["%s %s" % [Settings.event_text("move_left"), Settings.event_text("move_right")], "steer"])
+		entries.append([Settings.event_text("jump"), "handbrake"])
 		if van.nitro_force > 0.0:
 			entries.append([Settings.event_text("sprint"), "nitro"])
 		if van.has_method("send_fork_input"):
-			entries.append(["%s %s" % [Settings.event_text("fork_up"), Settings.event_text("fork_down")], "widły"])
+			entries.append(["%s %s" % [Settings.event_text("fork_up"), Settings.event_text("fork_down")], "forks"])
 	else:
-		entries.append([Settings.event_text("lean"), "wychyl się"])
-		entries.append([Settings.event_text("grab"), "rzuć ulotką"])
-		entries.append([Settings.event_text("jump"), "na pakę"])
-	entries.append([Settings.event_text("interact"), "łap" if van.crew != null and van.crew.leaning(player.seat) else "wysiądź"])
+		entries.append([Settings.event_text("lean"), "lean out"])
+		entries.append([Settings.event_text("grab"), "throw a flyer"])
+		entries.append([Settings.event_text("jump"), "to the back"])
+	entries.append([Settings.event_text("interact"), "grab" if van.crew != null and van.crew.leaning(player.seat) else "get out"])
 	var key: String = str(entries)
 	if key == _hint_key:
 		return
@@ -191,7 +191,7 @@ class Dial extends Control:
 			_lamp(c + Vector2(0, r + 34.0), "R", UITheme.HUD_YELLOW, reverse)
 		# Klapa puściła w trasie (albo ktoś jej nie zamknął): widać tylko wtedy, nad tarczą.
 		if van.net_door_open and van.is_company_van():
-			_lamp(c + Vector2(0, -r - 40.0), "KLAPA OTWARTA", UITheme.HUD_RED if fmod(_t, 0.9) < 0.6 else UITheme.HUD_YELLOW, true, 142.0)
+			_lamp(c + Vector2(0, -r - 40.0), "TAILGATE OPEN", UITheme.HUD_RED if fmod(_t, 0.9) < 0.6 else UITheme.HUD_YELLOW, true, 142.0)
 
 	func _lamp(at: Vector2, txt: String, col: Color, on: bool, width: float = 44.0) -> void:
 		var glow: float = 0.5 + 0.5 * sin(_t * 12.0)

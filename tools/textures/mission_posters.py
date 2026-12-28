@@ -1,7 +1,7 @@
 """Plakaty w domach ze zleceń -> assets/textures/wnetrza/plansze.png (4 x 4 pola 768 x 1152, proporcje 2:3).
 
     xvfb-run godot --path . res://tools/preview/poster_scene.tscn -- tools/textures/plakaty      (sceny 3D; pliki s_* nie są w repozytorium)
-    python tools/textures/mission_posters.py [numer ...]      (z numerami: tylko podgląd do katalogu z --podglad <katalog>)
+    python tools/textures/mission_posters.py [numer ...]      (z numerami: tylko te pola, reszta z obecnego atlasu; --podglad <katalog> = same podglądy)
 Każdy plakat to pełna scena z gry (poster_scenes.json) zamieniona w ilustrację tuszem (ink.py), z napisem, który może chować się za postacią.
 Numery pól używa tools/buildings/dressing.py (K.poster(img=...)).
 """
@@ -68,7 +68,7 @@ def ksiezyc():
     for i, c in enumerate(((236, 74, 74), (244, 148, 60), (250, 210, 80), (92, 190, 120), (76, 150, 214), (140, 92, 190))):
         P = [(-80 + 28 * k + 420 * (k / 14) ** 1.2, 1660 + i * 34 - 48 * k - (150 - i * 6) * (k / 14) ** 2) for k in range(15)]; d.line(P, fill=c, width=40, joint="curve")
     im, m = ink.scene("ksiezyc", (70, 36, 130), (255, 244, 220), bg=bg, sat=1.2); clean = ink.rim(im, m, (255, 250, 220), 10, -6, .9); im = clean.copy(); title(im, (600, 180), "TO THE MOON!", "gruby", 260, YEL, ORANGE, 1130, 22, (150, 30, 110), arc=-46); word(im, (600, 350), "fuel lasts to Fresno", "pismo", 104, CREAM, 1020, stroke=6); im = ink.behind(im, clean, m)
-    band(im, 1500, H, CREAM, PINK, 14, 16); title(im, (600, 1615), "STAPLR", "plakat", 150, PURPLE, (130, 60, 170), 900, 8, PINK, stroke=0, ink=PINK); word(im, (600, 1735), "Uber for staplers. Series A, B and Chapter 11.", "maszyna", 44, INK, 1060); return paper(im, 206, .5)
+    band(im, 1500, H, CREAM, PINK, 14, 16); title(im, (600, 1615), "STAPLR", "plakat", 150, PURPLE, (130, 60, 170), 900, 8, PINK, stroke=0, ink=PINK); word(im, (600, 1735), "Rideshare for staplers. Series A, B and Chapter 11.", "maszyna", 44, INK, 1060); return paper(im, 206, .5)
 
 
 def prognoza():
@@ -160,7 +160,7 @@ def aniol():
 def seans():
     im, m = ink.scene("duch", (30, 16, 74), (206, 255, 220), sky=((24, 14, 50), (60, 40, 96)), sat=1.1); im = ink.glow(im, 610, 1010, 420, 340, (90, 255, 170), .45); clean = im
     im = clean.copy(); title(im, (600, 160), "AN EVENING", "kino", 210, (255, 236, 170), (220, 160, 80), 1100, 10, (70, 20, 70), stroke=7); title(im, (600, 340), "WITH A GHOST", "kino", 200, (190, 255, 214), (90, 200, 150), 1100, 10, (20, 60, 70), stroke=7); im = ink.behind(im, clean, m)
-    im = ink.fade(im, 1330, 1510, (18, 10, 36), .97); word(im, (600, 1475), "hosted by Miss Halina", "pismo", 130, CREAM, 1040); word(im, (600, 1610), "THURSDAYS, MIDNIGHT, COMMUNITY CENTER", "wysoki", 88, (150, 235, 185), 1080); word(im, (600, 1715), "Bring your own chair. Ours leave by themselves.", "maszyna", 46, CREAM, 1060); badge(im, 170, 600, 116, RED, (("1-900", "plakat", .40), ("BOO-HOO", "plakat", .40)), rot=10); return paper(im, 219, .9, edge=(110, 90, 120))
+    im = ink.fade(im, 1330, 1510, (18, 10, 36), .97); word(im, (600, 1475), "hosted by Miss Doris", "pismo", 130, CREAM, 1040); word(im, (600, 1610), "THURSDAYS, MIDNIGHT, COMMUNITY CENTER", "wysoki", 88, (150, 235, 185), 1080); word(im, (600, 1715), "Bring your own chair. Ours leave by themselves.", "maszyna", 46, CREAM, 1060); badge(im, 170, 600, 116, RED, (("1-900", "plakat", .40), ("BOO-HOO", "plakat", .40)), rot=10); return paper(im, 219, .9, edge=(110, 90, 120))
 
 
 def zlom():
@@ -186,7 +186,8 @@ def main():
         for i, im in zip(nr, done):
             im.save(f"{look}/plansza_{i}.png")
         return
-    out = Image.new("RGB", (4 * CW, 4 * CH))
+    old = ROOT / "assets/textures/wnetrza/plansze.png"
+    out = Image.open(old).convert("RGB") if len(nr) < 16 else Image.new("RGB", (4 * CW, 4 * CH))
     for i, im in zip(nr, done):
         out.paste(im, (i % 4 * CW, i // 4 * CH))
     lekki_png.save(out, ROOT / "assets/textures/wnetrza/plansze.png")

@@ -264,7 +264,7 @@ static func voice(peer: int, db: float) -> void:
 	if Voice.megaphone(pl):          # przez megafon nawet szept niesie się po całym domu
 		live._hear(VoiceSpeaker.mouth(pl), MEGAPHONE, "megafon")
 	elif not VoiceSpeaker.behind_glass(pl):
-		live._hear(VoiceSpeaker.mouth(pl), voice_noise(db), "wasze krzyki" if db >= YELL else "wasza rozmowa")
+		live._hear(VoiceSpeaker.mouth(pl), voice_noise(db), "your yelling" if db >= YELL else "your talking")
 
 
 static func voice_noise(db: float) -> float:
@@ -286,7 +286,7 @@ func _listen_to_players() -> void:
 		var inside: bool = inside(p)
 		var down: bool = pl.is_down()
 		if down and not _was_down.get(peer, false):
-			_hear(p, 0.30, "ktoś się wywrócił")
+			_hear(p, 0.30, "somebody falling over")
 		elif speed > RUN_SPEED and speed < 12.0 and inside:
 			_hear(p, 0.055, "tupanie")
 		elif v.y < -5.5:
@@ -302,7 +302,7 @@ func _rpc_entered(seconds: float) -> void:
 	_entered = true
 	night = seconds
 	left = seconds
-	get_tree().call_group("hud", "show_alert", "Jesteście w środku. Kucajcie, nie biegajcie i nic nie upuśćcie.%s Do świtu zostało %s." % [" Mówcie szeptem!" if Voice.is_live() else "", clock(seconds)], "CartoonYellow")
+	get_tree().call_group("hud", "show_alert", "You're in. Crouch, don't run, and don't drop anything.%s %s until dawn." % [" Whisper!" if Voice.is_live() else "", clock(seconds)], "CartoonYellow")
 
 
 static func clock(seconds: float) -> String:
@@ -324,7 +324,7 @@ func _tick_night(delta: float) -> void:
 		var before: float = morning
 		morning += delta
 		if multiplayer.is_server() and floori(before) != floori(morning) and morning >= NEIGHBOURS_AFTER and not police.called and _at_house():
-			alert_all("Sąsiedzi wstali i widzą, co wynosicie. Ktoś już dzwoni!", "CartoonRed")
+			alert_all("The neighbors are up, and they can see what you're carrying out. Somebody's already calling!", "CartoonRed")
 			police.server_call()
 		return
 	var was: float = left
@@ -332,7 +332,7 @@ func _tick_night(delta: float) -> void:
 	_clock_fix = 0.0
 	for mark: float in [120.0, 30.0]:
 		if was > mark and left <= mark:
-			get_tree().call_group("hud", "show_alert", "Do świtu %s! Potem wstaje cały dom." % clock(mark), "CartoonYellow" if mark > 60.0 else "CartoonRed")
+			get_tree().call_group("hud", "show_alert", "%s until dawn! Then the whole house wakes up." % clock(mark), "CartoonYellow" if mark > 60.0 else "CartoonRed")
 	if left < DAWN_FADE and (floori(was) != floori(left) or left <= 0.0):
 		Night.dawn(1.0 - left / DAWN_FADE)
 	if left <= 0.0 and multiplayer.is_server():
@@ -348,7 +348,7 @@ func _rpc_morning() -> void:
 	morning = 0.0
 	Night.dawn(1.0)
 	GearFx.sound(get_tree(), "res://assets/audio/items/budzik.wav", house.global_position + Vector3.UP, 6.0)
-	get_tree().call_group("hud", "show_alert", "ŚWIT! Dzwoni budzik, dom wstaje. Do busa i w nogi!", "CartoonRed")
+	get_tree().call_group("hud", "show_alert", "DAWN! The alarm clock's ringing, the house is waking up. Get to the van and go!", "CartoonRed")
 
 
 ## Ktoś z ekipy albo bus z łupem dalej stoi pod domem.
@@ -458,7 +458,7 @@ func _count_haul() -> void:
 		for o: HomeOwner in owners:
 			if o.sleeping() and o.bed != null and is_instance_valid(o.bed) and _is_ours(o.bed.global_position):
 				note("kidnapped")
-				alert_all("%s śpi dalej. W waszym busie." % o.info["name"], "CartoonGreen")
+				alert_all("%s is still asleep. In your van." % o.info["name"], "CartoonGreen")
 	changed.emit()
 
 
@@ -537,7 +537,7 @@ func _serve(peer: int, what: String, node_path: NodePath, args: Array) -> void:
 			if node is HeistLock:
 				(node as HeistLock).server_open(String(args[0]))
 		"fumble":       # wytrych się omsknął
-			_hear(who.global_position + Vector3.UP, 0.07, "zgrzyt wytrycha")
+			_hear(who.global_position + Vector3.UP, 0.07, "scraping lockpick")
 		"spot":
 			if node is HeistSpot:
 				(node as HeistSpot).server_use(who, String(args[0]))
@@ -551,7 +551,7 @@ func _serve(peer: int, what: String, node_path: NodePath, args: Array) -> void:
 ## Klucz znaleziony: otwiera wszystkie drzwi na dwór.
 func server_got_key(who: Player) -> void:
 	_send("_rpc_key", [])
-	alert_all("%s ma klucz! Otwiera wszystkie drzwi po cichu." % Net.get_player_name(who.get_multiplayer_authority()), "CartoonGreen")
+	alert_all("%s has a key! It opens every door, quietly." % Net.get_player_name(who.get_multiplayer_authority()), "CartoonGreen")
 
 
 @rpc("authority", "call_local", "reliable")
@@ -578,13 +578,13 @@ func server_cuff(peer: int) -> void:
 	if tracker != null and tracker.count_of(peer) > 0:
 		tracker.server_spill(peer)
 	_send("_rpc_cuff", [peer, true])
-	alert_all("%s w kajdankach! Kumpel może to otworzyć (przytrzymaj %s)." % [Net.get_player_name(peer), Settings.event_text("interact")], "CartoonRed")
+	alert_all("%s is in handcuffs! A buddy can get them off (hold %s)." % [Net.get_player_name(peer), Settings.event_text("interact")], "CartoonRed")
 
 
 func server_free(peer: int) -> void:
 	if cuffed.has(peer):
 		_send("_rpc_cuff", [peer, false])
-		alert_all("%s znowu na wolności!" % Net.get_player_name(peer), "CartoonGreen")
+		alert_all("%s is free again!" % Net.get_player_name(peer), "CartoonGreen")
 
 
 @rpc("authority", "call_local", "reliable")
@@ -606,7 +606,7 @@ func bust() -> void:
 	if _busted:
 		return
 	_busted = true
-	alert_all("WSZYSCY W KAJDANKACH! Noc na komisariacie.", "CartoonRed")
+	alert_all("EVERYBODY'S IN HANDCUFFS! You're spending the night at the station.", "CartoonRed")
 	await get_tree().create_timer(3.0).timeout
 	var pc := get_tree().get_first_node_in_group("job_computer") as JobComputer if is_inside_tree() else null
 	if pc != null:
@@ -634,38 +634,38 @@ func server_settle(busted: bool) -> Dictionary:
 			cash += roundi(it.value)
 			continue
 		var price: int = price_of(it)
-		var cat: String = String(LootCatalog.info(it.loot).get("fence", "Meble")) if it.loot != "" else HeistCatalog.category(String(it.get_meta("kind", "")))
+		var cat: String = String(LootCatalog.info(it.loot).get("fence", "Furniture")) if it.loot != "" else HeistCatalog.category(String(it.get_meta("kind", "")))
 		hideout.append({"name": it.item_name, "kind": it.loot, "value": roundi(it.value), "price": price})
 		rows[cat] = [int((rows.get(cat, [0, 0]) as Array)[0]) + 1, int((rows.get(cat, [0, 0]) as Array)[1]) + price]
 	if cash > 0:
-		lines.append(["Gotówka", cash])
+		lines.append(["Cash", cash])
 	var pay: int = 0
 	if got_prize:
 		pay = int(job["prize"]["pay"])
-		lines.append(["Zleceniodawca: %s" % job["prize"]["text"], pay])
+		lines.append(["Client: %s" % job["prize"]["text"], pay])
 	for cat: String in rows:
-		lines.append(["Do pasera: %s (%d szt.)" % [cat.to_lower(), rows[cat][0]], rows[cat][1]])
+		lines.append(["To the fence: %s (%d items)" % [cat.to_lower(), rows[cat][0]], rows[cat][1]])
 	var bail: int = 0
 	for peer: int in cuffed:
 		bail += BAIL
 	if bail > 0:
-		lines.append(["Kaucja (%d os.)" % cuffed.size(), -bail])
+		lines.append(["Bail (%d people)" % cuffed.size(), -bail])
 	var fined: int = police.fined
 	if fined > 0:
-		lines.append(["Łapówka dla drogówki", -fined])
+		lines.append(["Bribe for the traffic cop", -fined])
 	if street.bribes > 0:
-		lines.append(["Lody dla świadków", -street.bribes])
+		lines.append(["Ice cream for the witnesses", -street.bribes])
 	if lines.is_empty():
-		lines.append(["Puste ręce", 0])
+		lines.append(["Empty hands", 0])
 	if prints:
-		lines.append(["Odciski palców na wszystkim (policja będzie węszyć)", 0])
+		lines.append(["Fingerprints on everything (the police will be sniffing around)", 0])
 	fined += street.bribes
 	var total: int = cash + pay - bail - fined
 	for h: Dictionary in hideout:
 		total += int(h["price"])
 	Company.server_heist_result({"cash": cash + pay, "hideout": hideout, "bail": bail + fined, "ok": not busted and (got_prize or taken.size() >= 3), "prize": got_prize,
 			"heat": (1 if police.called else 0) + (1 if face_seen else 0) + (1 if busted else 0) + (1 if prints else 0)})
-	return {"heist": true, "title": "Wpadka!" if busted else ("Robota stulecia" if got_prize and events.is_empty() else "Robota skończona"), "headline": _headline(busted, got_prize, taken),
+	return {"heist": true, "title": "Busted!" if busted else ("Heist of the Century" if got_prize and events.is_empty() else "Job Done"), "headline": _headline(busted, got_prize, taken),
 			"lines": lines, "total_pay": total, "prize": got_prize, "count": taken.size(), "delivered": taken.size(), "total": taken.size(), "placed": 0}
 
 
@@ -684,7 +684,7 @@ func _touch(who: Player) -> void:
 	prints = true
 	var gear := GearWorld.of(get_tree())
 	if gear != null:
-		gear._alert(who, "Zostawiasz odciski! Przydałyby się rękawiczki.")
+		gear._alert(who, "You're leaving fingerprints! Gloves would've helped.")
 
 
 ## Nagłówek porannej gazety.
@@ -692,21 +692,21 @@ func _headline(busted: bool, got_prize: bool, taken: Array[Grabbable]) -> String
 	var who: String = String((target["owners"][0] as Dictionary)["name"])
 	var bed: bool = taken.any(func(it: Grabbable) -> bool: return String(it.get_meta("kind", "")).begins_with("m_lozko"))
 	if busted:
-		return "TRAGARZE W ARESZCIE. „My tylko nieśliśmy kanapę”"
+		return "MOVERS ARRESTED. \"We were only carrying a couch\""
 	if int(events.get("kidnapped", 0)) > 0 and bed:
-		return "SKRADZIONO ŁÓŻKO. RAZEM Z WŁAŚCICIELKĄ. „Wyspałam się jak nigdy”"
+		return "BED STOLEN. OWNER STILL IN IT. \"Best sleep I've had in years\""
 	if int(events.get("bluffed", 0)) > 0:
-		return "%s: „MÓWILI, ŻE TO PRZEPROWADZKA. BARDZO MILI”" % who.to_upper()
+		return "%s: \"THEY SAID THEY WERE MOVERS. VERY NICE BOYS\"" % who.to_upper()
 	if int(events.get("cuffed", 0)) > 0:
-		return "ZŁODZIEJE UCIEKLI POLICJI. JEDEN MIAŁ KAJDANKI GRATIS"
+		return "THIEVES ESCAPE POLICE. ONE KEPT THE HANDCUFFS"
 	if events.has("dawn") and not taken.is_empty():
-		return "SPAKOWALI SIĘ PRZED ŚNIADANIEM. Sąsiedzi: „Myśleliśmy, że to mleczarz”"
+		return "PACKED UP BEFORE BREAKFAST. Neighbors: \"We thought it was the milkman\""
 	if police.called:
-		return "POŚCIG ZA BUSEM Z MEBLAMI. Lodówka nadal poszukiwana"
+		return "CAR CHASE WITH A VAN FULL OF FURNITURE. Refrigerator still at large"
 	if taken.size() >= 12:
-		return "DOM ZNIKNĄŁ W JEDNĄ NOC. Zostały ściany i krasnal"
+		return "HOUSE VANISHES OVERNIGHT. Only walls and a gnome remain"
 	if got_prize:
-		return "IDEALNE WŁAMANIE. %s zauważyła dopiero przy śniadaniu" % who
+		return "THE PERFECT BREAK-IN. %s only noticed at breakfast" % who
 	if taken.is_empty():
-		return "NOC MINĘŁA SPOKOJNIE. Aż za spokojnie"
-	return "TAJEMNICZE BRAKI NA OSIEDLU. Policja szuka ludzi w kaskach"
+		return "A QUIET NIGHT. Too quiet"
+	return "MYSTERIOUS SHORTAGES IN THE NEIGHBORHOOD. Police seek people in hard hats"

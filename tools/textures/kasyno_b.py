@@ -141,7 +141,7 @@ def winda_szyb():
     d.rectangle([0, H - 150, W, H], fill=(150, 146, 150)); d.rectangle([0, H - 150, W, H - 138], fill=(190, 186, 188)); d.rectangle([0, H - 12, W, H], fill=(104, 100, 108))
     for i in range(0, W, 90):
         d.polygon([(i, H - 40), (i + 45, H - 40), (i + 20, H - 12), (i - 25, H - 12)], fill=YEL)
-    word(im, (520, 330), "ZENON WAS HERE", "pedzel", 92, (250, 232, 180), 560, rot=7); word(im, (530, 440), "since 2011", "pedzel", 66, (250, 232, 180), 400, rot=5)
+    word(im, (520, 330), "LENNY WAS HERE", "pedzel", 92, (250, 232, 180), 560, rot=7); word(im, (530, 440), "since 2011", "pedzel", 66, (250, 232, 180), 400, rot=5)
     d.rounded_rectangle([340, 760, 700, 1080], 14, fill=(250, 200, 60), outline=INK, width=9); d.polygon([(520, 800), (610, 960), (430, 960)], fill=INK); d.polygon([(520, 838), (582, 944), (458, 944)], fill=(250, 200, 60)); word(im, (520, 908), "!", "gruby", 90, INK); word(im, (520, 1016), "DON'T LOOK DOWN", "wysoki", 52, INK, 330)
     return im
 

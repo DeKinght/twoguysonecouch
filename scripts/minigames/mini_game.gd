@@ -148,7 +148,7 @@ func join(seat: int) -> void:
 	if p == null or p.minigame != null or Time.get_ticks_msec() / 1000.0 - _asked < 0.4:
 		return
 	if p.gear.in_hand() or p.grabber.is_holding():
-		get_tree().call_group("hud", "show_alert", "Najpierw odłóż to, co masz w łapach!", "CartoonRed")
+		get_tree().call_group("hud", "show_alert", "Put down what you're holding first!", "CartoonRed")
 		return
 	_asked = Time.get_ticks_msec() / 1000.0
 	if multiplayer.is_server():
@@ -353,7 +353,10 @@ func _move_camera(delta: float) -> void:
 	if v == Transform3D.IDENTITY:
 		return
 	v = global_transform * v
-	var eyes: Camera3D = Net.get_player(multiplayer.get_unique_id()).camera
+	var pl: Player = Net.get_player(multiplayer.get_unique_id())
+	if pl == null:       # właśnie wychodzi z gry
+		return
+	var eyes: Camera3D = pl.camera
 	if cam == null:
 		cam = Camera3D.new()
 		cam.top_level = true
@@ -446,7 +449,7 @@ func say(text: String, style: String = "CartoonYellow") -> void:
 
 ## Napis i konfetti nad grą, gdy padł rekord.
 func cheer(at: Vector3) -> void:
-	GearFx.word(get_tree(), "REKORD!", to_global(at), UITheme.HUD_YELLOW)
+	GearFx.word(get_tree(), "RECORD!", to_global(at), UITheme.HUD_YELLOW)
 	GearFx.confetti(get_tree(), to_global(at), Vector3.UP)
 
 

@@ -485,7 +485,7 @@ outline_size = 0
 
 [node name="Kanapa" parent="Items" instance=ExtResource("12_r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.49, 0.6)
-item_name = "Kanapa"
+item_name = "Couch"
 model = ExtResource("13_r")
 value = 500
 durability = 120
@@ -493,7 +493,7 @@ mass = 40
 
 [node name="StolikKawowy" parent="Items" instance=ExtResource("12_r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.26, 2.4)
-item_name = "Stolik kawowy"
+item_name = "Coffee Table"
 model = ExtResource("14_r")
 value = 150
 durability = 100
@@ -501,7 +501,7 @@ mass = 10
 
 [node name="SzafkaRTV" parent="Items" instance=ExtResource("12_r")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.8, 0.34, 5.2)
-item_name = "Szafka RTV"
+item_name = "TV Stand"
 model = ExtResource("15_r")
 value = 250
 durability = 100
@@ -509,7 +509,7 @@ mass = 20
 
 [node name="Telewizor" parent="Items" instance=ExtResource("12_r")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.8, 1.1047, 5.25)
-item_name = "Telewizor"
+item_name = "TV"
 model = ExtResource("16_r")
 value = 600
 durability = 40
@@ -517,7 +517,7 @@ mass = 12
 
 [node name="Fotel" parent="Items" instance=ExtResource("12_r")]
 transform = Transform3D(0.866, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866, 5, 0.49, 1)
-item_name = "Fotel"
+item_name = "Armchair"
 model = ExtResource("17_r")
 value = 300
 durability = 100
@@ -525,7 +525,7 @@ mass = 15
 
 [node name="Lampa" parent="Items" instance=ExtResource("12_r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.89, 0.4)
-item_name = "Lampa"
+item_name = "Lamp"
 model = ExtResource("18_r")
 value = 120
 durability = 50
@@ -541,7 +541,7 @@ mass = 6
 
 [node name="Regal" parent="Items" instance=ExtResource("12_r")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.35, 0.88, 3.6)
-item_name = "Regał"
+item_name = "Bookcase"
 model = ExtResource("20_r")
 value = 200
 durability = 100
@@ -549,7 +549,7 @@ mass = 25
 
 [node name="Karton1" parent="Items" instance=ExtResource("12_r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.4, 0.311, 6.6)
-item_name = "Karton"
+item_name = "Box"
 model = ExtResource("21_r")
 value = 80
 durability = 100
@@ -557,7 +557,7 @@ mass = 5
 
 [node name="Karton2" parent="Items" instance=ExtResource("12_r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.95, 0.311, 6.6)
-item_name = "Karton"
+item_name = "Box"
 model = ExtResource("21_r")
 value = 80
 durability = 100
@@ -565,7 +565,7 @@ mass = 5
 
 [node name="Karton3" parent="Items" instance=ExtResource("12_r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.95, 0.873, 6.6)
-item_name = "Karton"
+item_name = "Box"
 model = ExtResource("21_r")
 value = 80
 durability = 100
@@ -573,7 +573,7 @@ mass = 5
 
 [node name="KartonSzklo" parent="Items" instance=ExtResource("12_r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.4, 0.311, 5.7)
-item_name = "Karton (szkło)"
+item_name = "Box (Glass)"
 model = ExtResource("21_r")
 label_text = "FRAGILE"
 value = 250
@@ -582,7 +582,7 @@ mass = 5
 
 [node name="Lodowka" parent="Items" instance=ExtResource("12_r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.6, 0.95, 0.3619)
-item_name = "Lodówka"
+item_name = "Refrigerator"
 model = ExtResource("22_r")
 value = 800
 durability = 80
@@ -590,7 +590,7 @@ mass = 60
 
 [node name="Mikrofalowka" parent="Items" instance=ExtResource("12_r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.73, 1.11, 0.5)
-item_name = "Mikrofalówka"
+item_name = "Microwave"
 model = ExtResource("23_r")
 value = 200
 durability = 50
@@ -598,7 +598,7 @@ mass = 8
 
 [node name="Pralka" parent="Items" instance=ExtResource("12_r")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 11.4, 0.5, 3.1)
-item_name = "Pralka"
+item_name = "Washer"
 model = ExtResource("24_r")
 value = 700
 durability = 80
@@ -606,7 +606,7 @@ mass = 50
 
 [node name="Stol" parent="Items" instance=ExtResource("12_r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.6, 0.3567, 2.6)
-item_name = "Stół"
+item_name = "Table"
 model = ExtResource("25_r")
 value = 250
 durability = 100
@@ -614,7 +614,7 @@ mass = 15
 
 [node name="Krzeslo1" parent="Items" instance=ExtResource("12_r")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 8.1, 0.49, 3.55)
-item_name = "Krzesło"
+item_name = "Chair"
 model = ExtResource("26_r")
 value = 60
 durability = 100
@@ -622,7 +622,7 @@ mass = 5
 
 [node name="Krzeslo2" parent="Items" instance=ExtResource("12_r")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 9.1, 0.49, 3.55)
-item_name = "Krzesło"
+item_name = "Chair"
 model = ExtResource("26_r")
 value = 60
 durability = 100
@@ -630,7 +630,7 @@ mass = 5
 
 [node name="Lozko" parent="Items" instance=ExtResource("12_r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.9, 0.405, 5.25)
-item_name = "Łóżko"
+item_name = "Bed"
 model = ExtResource("27_r")
 value = 600
 durability = 120
@@ -638,7 +638,7 @@ mass = 45
 
 [node name="Biurko" parent="Items" instance=ExtResource("12_r")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 8, 0.4144, 7.5)
-item_name = "Biurko"
+item_name = "Desk"
 model = ExtResource("28_r")
 value = 300
 durability = 100
@@ -654,7 +654,7 @@ mass = 4
 
 [node name="KrzesloBiurowe" parent="Items" instance=ExtResource("12_r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0.6376, 6.75)
-item_name = "Krzesło biurowe"
+item_name = "Office Chair"
 model = ExtResource("30_r")
 value = 150
 durability = 100
@@ -662,7 +662,7 @@ mass = 8
 
 [node name="Regal2" parent="Items" instance=ExtResource("12_r")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 11.6, 0.88, 7.4)
-item_name = "Regał"
+item_name = "Bookcase"
 model = ExtResource("20_r")
 value = 200
 durability = 100
@@ -670,7 +670,7 @@ mass = 25
 
 [node name="Karton4" parent="Items" instance=ExtResource("12_r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.6, 0.311, 4.5)
-item_name = "Karton"
+item_name = "Box"
 model = ExtResource("21_r")
 value = 80
 durability = 100
@@ -678,7 +678,7 @@ mass = 5
 
 [node name="Karton5" parent="Items" instance=ExtResource("12_r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.3, 0.311, 4.5)
-item_name = "Karton"
+item_name = "Box"
 model = ExtResource("31_r")
 value = 80
 durability = 100

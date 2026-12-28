@@ -171,9 +171,9 @@ def pogrzebowy():
     g.style = "com"
     g.finish()
     g.write(f"{OUT}/dom_pogrzebowy.glb")
-    g.mission = {"mission_title": "Ostatnia Przeprowadzka", "mission_pay": 1.6, "mission_time": 1.15, "district": 1,
-                 "mission_text": "Zakład pogrzebowy zmienia adres. Trumny są puste, prawie na pewno. Nieście je równo jak tacę z rosołem: przechylicie i wieko się otwiera, a klient to widzi."}
-    g.scene(f"{SCN}/dom_pogrzebowy.tscn", RES + "dom_pogrzebowy.glb", "dom pogrzebowy", (1, 4, 0, 9), B + 4.4, weight=.5, walk=(px - 1.0, px + 1.0, -4.5, pz - .28), extra=extra,
+    g.mission = {"mission_title": "The Final Move", "mission_pay": 1.6, "mission_time": 1.15, "district": 1,
+                 "mission_text": "The funeral home's changing its address. The coffins are empty, almost certainly. Carry them level, like a tray of soup. Tilt one and the lid opens, and the client sees it."}
+    g.scene(f"{SCN}/dom_pogrzebowy.tscn", RES + "dom_pogrzebowy.glb", "funeral home", (1, 4, 0, 9), B + 4.4, weight=.5, walk=(px - 1.0, px + 1.0, -4.5, pz - .28), extra=extra,
             scripts={"guest": "res://scripts/houses/house_guest.gd", "cue": "res://scripts/houses/cue_sign.gd", "pipes": "res://scripts/houses/pipe_organ.gd", "peek": "res://scripts/houses/peek_coffin.gd", "hearse": "res://scripts/houses/hearse.gd", "hearse_kit": RES + "zab_karawan.glb"})
 
 
@@ -206,7 +206,7 @@ def funeral_props(g, y, X0, X1, Z0, Z1, hx, sx, mz):
     g.boxes += [("Organy", ox - .33, ox + .28, y, y + 1.30, oz - .66, oz + .66), ("LawaOrgany", ox + .47, ox + .77, y, y + .50, oz - .40, oz + .40)]; g.toy("organy", *O(0, .98, .22), 90, (1.10, .56, .46))
     with rek(g, "pog_dym") as q:
         KL.smoker(q, -6.26, 1.70, py, 90)
-    g.boxes.append(("Dymiarka", -6.48, -6.04, py, py + .28, 1.52, 1.88)); g.toy("dymiarka", -6.20, py + .20, 1.70, 90, (.42, .42, .52), None, (), ["Efekt nieba: 49 dolarów. Anioły dopłata.", "Harfista zachorował. Kevin gra na kazoo.", "Niebo pachnie truskawką.", "Klient unosi się. A nie, to dym."]); S(W("z", Z0, 1, -6.05), 0, 1.50, .62, 14, .02)
+    g.boxes.append(("Dymiarka", -6.48, -6.04, py, py + .28, 1.52, 1.88)); g.toy("dymiarka", -6.20, py + .20, 1.70, 90, (.42, .42, .52), None, (), ["Heaven effect, 49 dollars. Angels are extra.", "The harpist's sick. Kevin's on kazoo.", "Heaven smells like strawberries.", "The client's ascending. Oh, no, it's the fog."]); S(W("z", Z0, 1, -6.05), 0, 1.50, .62, 14, .02)
     # tył sali: bufet i sklepik
     bx0, bx1, bz0, bz1 = -.98, .72, 1.44, 2.08      # dalej od sklepiku, bo kanapa z biura (2,14 m) musi tu skręcić
     with rek(g, "pog_bufet") as q:
@@ -237,7 +237,7 @@ def funeral_props(g, y, X0, X1, Z0, Z1, hx, sx, mz):
     for i, (nm, k, x, z, clip) in enumerate(crowd):
         out.append(node(nm, "Node3D", 71550020 + i, "guest", x, seat, z, 90, f'kinds = PackedInt32Array({k})\nclips = PackedStringArray("Idle_3", "{clip}")\nsit = true\ncrowd = true\nkey = {i + 6}\n'))
     out.append(node("Glodny", "Node3D", 71550030, "guest", 1.02, y, 1.76, 90, 'kinds = PackedInt32Array(3)\nclips = PackedStringArray("Idle_3", "Talk_with_Hands_Open")\ncrowd = true\nkey = 14\n'))
-    g.toy("zalobnik", -4.60, y + 1.02, -.62, -90, (.62, .80, .70)); g.toy("zalobnik", -2.56, y + 1.02, -1.50, -90, (.62, .80, .70), None, (), ["„Przepraszam, kiedy zaczyna się zwiedzanie?”", "„Świetny escape room. Gdzie wskazówki?”", "Zrobił zdjęcie. Z fleszem. Klientowi.", "„W przewodniku było pięć gwiazdek.”"]); g.toy("zalobnik", 1.05, y + .95, 2.28, 0, (.60, 1.30, .60), None, (), ["„Znałem go od… które to ciasto?”", "„Trzeci pogrzeb w tym tygodniu. Ten ma najlepsze krewetki.”", "„Nie płaczę. To chrzan.”", "Schował kanapkę do rękawa. Szacunek."])
+    g.toy("zalobnik", -4.60, y + 1.02, -.62, -90, (.62, .80, .70)); g.toy("zalobnik", -2.56, y + 1.02, -1.50, -90, (.62, .80, .70), None, (), ["\"Excuse me, when does the tour start?\"", "\"Great escape room. Where are the clues?\"", "He took a picture. With flash. Of the client.", "\"The guidebook gave it five stars.\""]); g.toy("zalobnik", 1.05, y + .95, 2.28, 0, (.60, 1.30, .60), None, (), ["\"I'd known him since… which cake is that?\"", "\"Third funeral this week. This one has the best shrimp.\"", "\"I'm not crying. It's the horseradish.\"", "He slipped a sandwich up his sleeve. Respect."])
     return out
 
 
@@ -476,7 +476,7 @@ def silownia():
     g.finish()
     g.write(f"{OUT}/silownia.glb")
     g.mission = {"mission_title": "Dieta Cud", "mission_pay": 1.35, "mission_time": 1.2, "district": 1,
-                 "mission_text": "Siłownia się przeprowadza, bo strop już nie prosi, tylko błaga. Rzeczy małe, waga nie. Wszystko, co okrągłe, zna drogę po schodach lepiej od was."}
+                 "mission_text": "The gym's moving out, because the ceiling below has stopped asking and started begging. The things are small, the weight isn't. Anything round knows its way down the stairs better than you do."}
     turn = lambda deg: (lambda t: f"{math.cos(t):.4g}, 0, {math.sin(t):.4g}, 0, 1, 0, {-math.sin(t):.4g}, 0, {math.cos(t):.4g}")(math.radians(deg)); extra = [slip_node("Mydlo", 71540040, -6.95, .85, y, 1.45, 1.1, .12, 3.0)]
     for i, (nm, tp, key, deg, a, b, d, more) in enumerate((
             ("Silomierz", "Area3D", "striker", -90, 8.05, y, .25, ""), ("BiezniaBieg", "Node3D", "treadmill", 90, -2.35, 2.88, -.74, "runner = true\n"), ("BiezniaTurbo", "Node3D", "treadmill", 90, -2.35, 2.88, .36, ""),
@@ -810,8 +810,8 @@ def zoologiczny():
     g.finish()
     g.write(f"{OUT}/sklep_zoologiczny.glb")
     g.mission = {"mission_title": "Zwierzyniec", "mission_pay": 1.45, "mission_time": 1.2, "district": 1,
-                 "mission_text": "Sklep zoologiczny się przenosi, z lokatorami. Akwaria nieście równo, klatkami nie rzucajcie: rygle puszczają od jednego stuknięcia. Pusta klatka się nie liczy, więc uciekinierów łapiecie sami (słój ze smakołykami na ladzie bardzo pomaga)."}
-    g.scene(f"{SCN}/sklep_zoologiczny.tscn", RES + "sklep_zoologiczny.glb", "sklep zoologiczny", (4, 4, 1, 7), B + 1.6, weight=.8, walk=(-1.1, 1.1, -4.5, z0 - .85), extra=extra,
+                 "mission_text": "The pet shop's moving, tenants and all. Carry the fish tanks level, and don't throw the cages. The latches give at the first knock. An empty cage doesn't count, so you catch the runaways yourselves (the treat jar on the counter helps a lot)."}
+    g.scene(f"{SCN}/sklep_zoologiczny.tscn", RES + "sklep_zoologiczny.glb", "pet shop", (4, 4, 1, 7), B + 1.6, weight=.8, walk=(-1.1, 1.1, -4.5, z0 - .85), extra=extra,
             scripts={k: f"res://scripts/houses/{v}.gd" for k, v in (("tank", "fish_tank"), ("metro", "hamster_metro"), ("cats", "cat_meeting"), ("croc", "croc_tub"), ("race", "turtle_race"), ("head", "turning_head"), ("treats", "treat_jar"), ("guest", "house_guest"))}
             | {k: f"{RES}zab_{v}.glb" for k, v in (("kurier", "chomik_kurier"), ("rex", "pies_glowa"), ("rex_zuchwa", "pies_zuchwa"), ("sloj", "smakolyki"), *((q, q) for q in "ryba_a ryba_b ryba_c ryba_d ryba_e zolw_a zolw_b krokodyl krok_szczeka kot_szef kot_rudy kot_czarny".split()))})
 
@@ -847,8 +847,8 @@ def zoo_inside(g, x0, x1, z0, z1, y, c):
         for i, x in enumerate((c0 - .64, c0 - .48, c0 + .52, c0 + .66, c1 - .68, c1 - .52, c1 + .52, c1 + .68, c2 - .70, c2 - .62, c2 + .56, c2 + .68)):
             for k in range(3):
                 ZK.kelp(q, (x + .035 * k, yb, Z1 - .10 - .05 * k), (.62, .84, .50)[(i + k) % 3], ("tk_zielen", "tk_oliwka", "bl_mieta")[(i + k) % 3], i * 3 + k)
-    crowd = (("ryba_a", "ryba_b", "ryba_c"), ("ryba_b", "ryba_e", "ryba_a"), ("ryba_d", "ryba_c", "ryba_d")); says = (["„LIFT WITH YOUR GILLS” - ławica pokazuje technikę.", "Ryby patrzą. Kapitan busa też patrzy. Ośmioma ramionami.", "Odpukały. Dwa razy. To znaczy: „zasłaniacie”.", "Ta pomarańczowa zapamiętała twoją twarz. Na trzy sekundy."],
-             ["Na tronie Atlantydy siedzi kanapa. Ryby jej służą.", "Żabnica mrugnęła żarówką. Alfabet Morse’a: „spadaj”.", "Cała Atlantyda gapi się na ciebie. Bez presji.", "Kolumna się przewróciła. Ryby mówią, że to ty."], ["Wszyscy w biurze przestali udawać, że pracują.", "Prezes w krawacie zapisał cię na rozmowę. Na dnie.", "„Czy ma pan umówione spotkanie?” - blub.", "Ktoś z HR podpłynął. HR = zadzwonią do ciebie."])
+    crowd = (("ryba_a", "ryba_b", "ryba_c"), ("ryba_b", "ryba_e", "ryba_a"), ("ryba_d", "ryba_c", "ryba_d")); says = (["\"LIFT WITH YOUR GILLS.\" The school of fish demonstrates.", "The fish are looking. The van's captain is looking too. With all eight arms.", "They knocked back. Twice. That means, \"You're blocking the view.\"", "The orange one memorized your face. For three seconds."],
+             ["There's a couch on the throne of Atlantis. The fish serve it.", "The anglerfish blinked its bulb. It's Morse code for \"get lost.\"", "All of Atlantis is staring at you. No pressure.", "A column fell over. The fish say it was you."], ["Everybody in the office stopped pretending to work.", "The CEO in the tie put you down for an interview. At the bottom.", "\"Do you have an appointment?\" Blub.", "Somebody from HR swam up. They'll be in touch."])
     for i in range(n):
         pm = a0 + .035 + w * (i + .5); g.box(pm - w / 2 + .04, pm + w / 2 - .04, y + .72, y + 1.90, zf + .004, zf + .007, "@szyba"); g.box(pm - w / 2 + .05, pm + w / 2 - .05, y + 1.875, y + 1.90, zf + .06, Z1 - .10, "@swiatlo"); g.lamps.append((f"SwiatloAkwarium{i}", pm, y + 1.78, zm - .06, .28, 1.9, (.62, .88, 1)))
         out.append(node(f"Akwarium{i + 1}", "Area3D", 71670010 + i, "tank", pm, y + 1.36, zm, 180, f"kinds = Array[PackedScene]([{', '.join(f'ExtResource(' + chr(34) + k + chr(34) + ')' for k in crowd[i])}])\ncount = {(8, 7, 7)[i]}\nroom = Vector3({w - .30:.4g}, 0.80, 0.34)\nscale_of = 1.15\nsay = PackedStringArray({L(says[i])})\n"))
@@ -877,7 +877,7 @@ def zoo_inside(g, x0, x1, z0, z1, y, c):
     R = frame((3.10, y + .66, 2.47), 180)
     with rek(g, "zoo_rex") as q:
         ZK.dog_body(q, R, .66)
-    g.boxes.append(("Rex", 2.88, 3.32, y, y + 1.2, 2.28, 2.66)); out.append(node("Rex", "Area3D", 71670015, "head", *R(0, .485, .075), 180, head_of("rex", "rex_zuchwa", "Zagadaj do kasjera", ["„Hau.” To była cena.", "Rex wydał resztę. W kościach.", "„Czy ma pani kartę stałego klienta?” - mówi ogonem.", "Obwąchał banknot. Fałszywy. Zjadł go.", "Paragon obśliniony. Reklamacji nie uwzględnia się.", "Kierownik zmiany. Najlepszy, jakiego mieliśmy."],
+    g.boxes.append(("Rex", 2.88, 3.32, y, y + 1.2, 2.28, 2.66)); out.append(node("Rex", "Area3D", 71670015, "head", *R(0, .485, .075), 180, head_of("rex", "rex_zuchwa", "Chat with the cashier", ["\"Woof.\" That was the price.", "Rex gave you your change. In bones.", "\"Do you have a rewards card?\" He's asking with his tail.", "He sniffed the bill. It's fake. He ate it.", "There's drool on the receipt. All sales are final.", "Shift manager. Best one we ever had."],
         'sound = "ambient/dog_b"\npitch = 1.15\nbox = Vector3(0.46, 0.60, 0.40)\nbox_at = Vector3(0, 0.06, 0.08)\njaw_at = Vector3(0, 0.075, 0.07)\nchew = 0.42\n')))
     out.append(node("Smakolyki", "Area3D", 71670016, "treats", 2.86, yk, zc + .22, 180, 'model = ExtResource("sloj")\n')); D2("x", xb - P / 2, -1, 2.45, 1.45, .56, 8, .02)
     with rek(g, "zoo_regal") as q:
@@ -1151,8 +1151,8 @@ def dwor():
     g.foot = [x0, x1, z0, z1]; g.style = "com"
     g.zones = [(x0 + T, x1 - T, y - .1, c1, z0 + T, z1 - T)]
     g.finish(); g.write(f"{OUT}/stary_dwor.glb")
-    g.mission = {"mission_title": "Nawiedzona Okazja", "mission_pay": 1.7, "mission_time": 1.3, "district": 1,
-                 "mission_text": "Dwór tani, bo z lokatorem. Hieronim zatrzaskuje drzwi i odnosi meble na miejsce, gdy tylko spuścicie je z oka. Złapcie mebel, który niesie, to odpuści. Lubi seanse i organy, nie lubi budzenia prababci."}
+    g.mission = {"mission_title": "Haunted Bargain", "mission_pay": 1.7, "mission_time": 1.3, "district": 1,
+                 "mission_text": "The manor's cheap because it comes with a tenant. Jerome slams the doors and carries furniture back the moment you look away. Grab what he's carrying and he'll let go. He likes séances and organ music. He does not like people waking Great-Grandma."}
     ghost = ['[node name="Duch" type="Node3D" parent="Shell" unique_id=71660001]\nscript = ExtResource("ghost")\nroom = AABB(%g, 0, %g, %g, %g, %g)\n' % (x0, z0 - 1.6, x1 - x0, B, z1 - z0 + 1.6)]
     g.scene(f"{SCN}/stary_dwor.tscn", RES + "stary_dwor.glb", "stary dwór", (11, 4, 4, 5), B + 5.3, weight=.5, walk=(-1.4, .6, -4.5, pz - .22), extra=ghost + extra,
             scripts={k: f"res://scripts/houses/{v}.gd" for k, v in (("ghost", "haunting"), ("fire", "green_fire"), ("seance", "seance_table"), ("pivot", "pivot_case"), ("head", "turning_head"), ("sleepy", "sleepy_ghost"), ("slide", "slide_stairs"), ("guest", "house_guest"), ("eye", "critic_eye"), ("pipes", "pipe_organ"))}
@@ -1217,7 +1217,7 @@ def manor_inside(g, x0, x1, z0, z1, y, c, y1, c1):
     oz = -1.42; O = frame((X0 + .56, y, oz), 90); hs = "1.05, 1.24, 1.42, 1.56, 1.64, 1.56, 1.42, 1.24, 1.05"
     with rek(g, "dwor_organy") as q:
         GR.organ_console(q, O)
-    g.boxes += [("Organy", X0, X0 + .84, y, y + 1.32, oz - .66, oz + .66), ("LawaOrgany", X0 + 1.02, X0 + 1.33, y, y + .50, oz - .40, oz + .40)]; g.toy("organy", *O(0, .98, .22), 90, (1.10, .56, .46), None, (), ["Hieronim tańczy. Przez chwilę niczego nie ukradnie.", "Jedyna piosenka, jaką zna. Jego też.", "Duch na parkiecie. Drzwi mają przerwę.", "Zagraliście „Sto lat”. Obraził się i zatańczył."])
+    g.boxes += [("Organy", X0, X0 + .84, y, y + 1.32, oz - .66, oz + .66), ("LawaOrgany", X0 + 1.02, X0 + 1.33, y, y + .50, oz - .40, oz + .40)]; g.toy("organy", *O(0, .98, .22), 90, (1.10, .56, .46), None, (), ["Jerome's dancing. He won't steal anything for a while.", "The only song he knows. The only one you know, too.", "There's a ghost on the dance floor. The doors get a break.", "You played \"Happy Birthday.\" He took offense, and then he danced."])
     out.append(node("Piszczalki", "Node3D", 71660014, "pipes", X0 + .11, y + 1.10, oz, 90, f"heights = PackedFloat32Array({hs})\n")); S2("z", Z0, 1, -7.98, y + 1.30, .46, 10, .04)
     tx, tz = -3.15, 3.45; F.lathe(g, (tx, y, tz), (0, 1, 0), [(0, 0), (.22, 0), (.24, .02), (.05, .10), (.04, .50), (.10, .62), (0, .62)], W, 22); F.lathe(g, (tx, y + .62, tz), (0, 1, 0), [(0, 0), (.42, 0), (.44, .015), (.44, .03), (.42, .045), (0, .045)], "@drewno_mahon", 34); g.boxes.append(("StolikSalon", tx - .34, tx + .34, y, y + .665, tz - .34, tz + .34))
     D("x", ha - H, -1, 2.42, y + 1.30, .58, 7, .03); S2("z", Z1, -1, -4.1, y + 1.30, .52, 5, -.03)
@@ -1252,8 +1252,8 @@ def manor_inside(g, x0, x1, z0, z1, y, c, y1, c1):
         HT.throne(q, frame((qx, y1, qz + .80), 0))
     with rek(g, "dwor_hrabia") as q:
         HT.count_body(q, frame((qx, y1 + .50, qz + .74), 0))
-    g.boxes += [("BiurkoHrabiego", qx - .95, qx + .95, y1, y1 + .79, qz - .43, qz + .43), ("FotelHrabiego", qx - .40, qx + .40, y1, y1 + 1.45, qz + .52, qz + 1.16)]; out.append(node("Hrabia", "Area3D", 71660018, "head", qx, y1 + 1.075, qz + .775, 180, head_of("hrabia", "zuchwa", "Zagadaj do hrabiego", ["„Nie wstaję. Kolano. I drugie kolano. I reszta.”", "„Podpiszę, jak znajdę palec wskazujący.”", "„Schudłem. Widać?”", "„Kanapę niech pan weźmie. Mnie i tak uwiera.”",
-        "„W moich czasach meble nosiło się WE CZTERNASTU.”", "„Kawa przelatuje. Dosłownie.”", "„Dom sprzedaję z żalem. I z teściową.”"])))
+    g.boxes += [("BiurkoHrabiego", qx - .95, qx + .95, y1, y1 + .79, qz - .43, qz + .43), ("FotelHrabiego", qx - .40, qx + .40, y1, y1 + 1.45, qz + .52, qz + 1.16)]; out.append(node("Hrabia", "Area3D", 71660018, "head", qx, y1 + 1.075, qz + .775, 180, head_of("hrabia", "zuchwa", "Chat with the Count", ["\"I won't get up. It's my knee. And the other knee. And the rest.\"", "\"I'll sign it when I find my index finger.\"", "\"I've lost weight. Can you tell?\"", "\"Take the couch. It digs into me anyway.\"",
+        "\"In my day it took FOURTEEN men to carry furniture.\"", "\"Coffee goes right through me. Literally.\"", "\"I'm selling the house with regret. And with my mother-in-law.\""])))
     with rek(g, "dwor_regal_c") as q:
         HT.shelves(q, frame((X0 + .82, y1, Z1), 180), 1.30, 2.34, 9)
     g.boxes.append(("Regal", X0 + .14, X0 + 1.50, y1, y1 + 2.42, Z1 - .40, Z1)); D("z", Z0, 1, -5.55, y1 + 1.30, .60, 10, .02); D("x", ha - H, -1, 1.3, y1 + 1.35, .54, 5, .03)

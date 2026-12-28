@@ -555,15 +555,15 @@ size = Vector3(7.44, 2.6, 7.54)
 
 [node name="Willa" type="Node3D" unique_id=2030798687]
 script = ExtResource("1")
-display_name = "willa influencerki"
+display_name = "influencer mansion"
 weight = 1.0
 roof_height = 7.4
 items_asleep = true
-mission_title = "Willa Influencerki"
+mission_title = "Influencer Mansion"
 mission_pay = 1.0
 mission_client = "influ"
-mission_client_name = "Klaudia Glow"
-mission_text = "Wszystko białe, wszystko kruche i wszystko już było na zdjęciach. Uważajcie na basen, w regulaminie nie ma nic o suszeniu."
+mission_client_name = "Claudia Glow"
+mission_text = "Everything's white, everything's fragile, and everything's already been photographed. Watch out for the pool. The house rules don't say anything about drying off."
 
 [node name="Shell" type="Node3D" parent="." unique_id=744157213]
 

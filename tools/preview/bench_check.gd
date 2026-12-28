@@ -155,7 +155,7 @@ func _alone() -> void:
 	var b: ParkBench = spots[0]
 	# --- siadanie i wstawanie
 	await _stand(me, b, 1)
-	_ok("podpowiedź na wolnym miejscu", b.seat_text(0) == "Usiądź na ławce" and b.aim() == 1, "%s, miejsce %d" % [b.seat_text(0), b.aim()])
+	_ok("podpowiedź na wolnym miejscu", b.seat_text(0) == "Sit on the bench" and b.aim() == 1, "%s, miejsce %d" % [b.seat_text(0), b.aim()])
 	_ok("celownik trafia w ławkę", me.interactor.looked_at is MiniSeat, me.interactor.looked_at)
 	_press(me)
 	await _sec(0.8)

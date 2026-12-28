@@ -55,8 +55,8 @@ const HELP_SIZE: float = 0.75
 const HELP_DROP: float = 0.1
 const HELP_OOPS_HIT: float = 2.0  ## obicie, gdy wypadnie mu z rąk
 
-const MOOD_WORDS: Array = [[85.0, "Zachwycony"], [65.0, "Zadowolony"], [45.0, "Marudzi"], [25.0, "Wkurzony"],
-		[-1.0, "Wkurwiony"]]
+const MOOD_WORDS: Array = [[85.0, "Delighted"], [65.0, "Happy"], [45.0, "Grumbling"], [25.0, "Angry"],
+		[-1.0, "Furious"]]
 
 var job: Dictionary = {}
 var client: Dictionary = {}
@@ -142,7 +142,7 @@ func _ready() -> void:
 	_layer.layer = 3
 	add_child(_layer)
 	_bubble = ClientBubble.new()
-	_bubble.who = String(client.get("name", "Klient"))
+	_bubble.who = String(client.get("name", "Client"))
 	_bubble.tint = info.get("color", Color.WHITE)
 	_layer.add_child(_bubble)
 	if multiplayer.is_server():
@@ -173,7 +173,7 @@ static func mood_word(m: float) -> String:
 	for w: Array in MOOD_WORDS:
 		if m >= float(w[0]):
 			return w[1]
-	return "Wkurwiony"
+	return "Furious"
 
 
 ## Do rozliczenia (JobCatalog.compute_result), opinii i lepkich rąk (LootTracker).
@@ -352,7 +352,7 @@ func lure(at: Vector3) -> void:
 	if pd == null or not pd.is_standing() or _help_phase == 3:
 		return
 	if _lure_t <= 0.0:
-		_say_line("Co tu tak kwacze?", "normal")
+		_say_line("What's quacking in here?", "normal")
 	_lure_t = 2.0
 	if not _moving or _walk.goal.distance_to(at) > 1.5:
 		if _flat(pd.global_position, at) > 1.4:
@@ -1050,7 +1050,7 @@ func _start_search(peer: int, tracker: LootTracker) -> void:
 	_search_peer = peer
 	_search_t = 0.0
 	_listen_t = 0.0
-	tracker.server_alert("REWIZJA! %s: oddaj fanty kumplowi albo zwiewaj!" % Net.get_player_name(peer), "CartoonRed")
+	tracker.server_alert("POCKET SEARCH! %s: pass the goods to a buddy or run for it!" % Net.get_player_name(peer), "CartoonRed")
 
 
 ## Goni przyłapanego i go przeszukuje. true = zajęty pościgiem.
@@ -1072,17 +1072,17 @@ func _do_search(pd: Pedestrian) -> bool:
 			tracker.caught = maxi(0, tracker.caught - 1)
 			_set_mood(mood + 10.0)
 			_say_event("search_empty", "normal", true)
-			tracker.server_alert("Rewizja: kieszenie puste. Klient przeprasza!", "CartoonGreen")
+			tracker.server_alert("Search over: nothing in the pockets. The client apologizes!", "CartoonGreen")
 		else:
 			_hurt(14.0, "")
 			_say_event("search_found", "angry", true)
-			tracker.server_alert("Rewizja: klient odebrał: %s" % ", ".join(names), "CartoonRed")
+			tracker.server_alert("Search over: the client took back: %s" % ", ".join(names), "CartoonRed")
 		_search_peer = 0
 		return true
 	if _search_t >= SEARCH_MAX or d > SEARCH_LOST:
 		_hurt(6.0, "")
 		_say_event("search_escaped", "angry", true)
-		tracker.server_alert("%s ucieka przed rewizją. Klient da spokój... na razie." % Net.get_player_name(_search_peer), "CartoonYellow")
+		tracker.server_alert("%s is running from the search. The client will drop it... for now." % Net.get_player_name(_search_peer), "CartoonYellow")
 		_search_peer = 0
 		_stop(pd)
 		return false
@@ -1319,7 +1319,7 @@ func _say_event(key: String, tone: String, important: bool, item: String = "") -
 	var line: String = _pick_line(key)
 	if line == "":
 		return
-	_say_line(ClientLines._capital(line.replace("{item}", item.to_lower())), tone, important, key)
+	_say_line(ClientLines._capital(ClientLines.fill(line, item)), tone, important, key)
 
 
 ## Kwestia: według wyglądu i nastroju (kark/ziomek), charakteru albo wspólna.

@@ -64,7 +64,7 @@ func _theft() -> void:
 	# Bez wytrycha: widać, że zamknięte, a E nic nie robi.
 	_stand(car, 2.0)
 	await _frames(3)
-	_check("auto na celowniku: %s" % (me.car_pick.car_title() if me.car_pick.aimed != null else "-"), me.car_pick.aimed == car and me.car_pick.car_title().begins_with("Zamknięte"))
+	_check("auto na celowniku: %s" % (me.car_pick.car_title() if me.car_pick.aimed != null else "-"), me.car_pick.aimed == car and me.car_pick.car_title().begins_with("Locked"))
 	await _shot("1_zamkniete")
 	me._on_interact()
 	_check("bez wytrycha nie ruszy", not me.car_pick.active())
@@ -73,7 +73,7 @@ func _theft() -> void:
 	# Z wytrychem.
 	me.gear.server_put({"id": "wytrych"})
 	await _frames(3)
-	_check("z wytrychem: %s" % me.car_pick.car_title(), me.car_pick.ready_to_pick() and me.car_pick.car_title().begins_with("Pożycz"))
+	_check("z wytrychem: %s" % me.car_pick.car_title(), me.car_pick.ready_to_pick() and me.car_pick.car_title().begins_with("Borrow"))
 	await _shot("2_wytrych")
 	me._on_interact()
 	_check("zapadki ruszyły (%d)" % me.car_pick.need, me.car_pick.active() and me.car_pick.need == 3 and HeistWork.busy(me) == me.car_pick)

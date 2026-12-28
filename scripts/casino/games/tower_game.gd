@@ -185,7 +185,7 @@ func on_push(what: StringName, args: Array) -> void:
 				later(0.2, play.bind("tesciowa", _witch.position, 0.0))
 				later(1.25, play.bind("kosz", Vector3(0, BASE, 0), 0.0))
 				if me >= 0:
-					hud.pop("TEŚCIOWA!", UITheme.HUD_RED)
+					hud.pop("THE MOTHER-IN-LAW!", UITheme.HUD_RED)
 				return
 			path.append(args[0])
 			_goal = _door_at(mini(f + 1, 7), 0) * Vector3(0, 1, 0) + Vector3(_door_at(f, args[0]).x, 0, 0.13) if f + 1 < floors() else Vector3(_door_at(f, args[0]).x, BASE + f * FLOOR + 0.002, 0.13)
@@ -247,7 +247,7 @@ func targets() -> Array:
 
 
 func hover_text(what: Variant) -> String:
-	return "Te drzwi: %s" % CasinoCatalog.times(mult(1)) if what is int else ""
+	return "This door: %s" % CasinoCatalog.times(mult(1)) if what is int else ""
 
 
 func can_stake() -> bool:
@@ -258,11 +258,11 @@ func buttons() -> Array:
 	if phase == READY:
 		var out: Array = []
 		for i in 3:
-			out.append({"id": "h%d" % i, "text": "%s: %d drzwi" % [CasinoCatalog.TOWER[i]["name"], CasinoCatalog.TOWER[i]["doors"]], "color": UITheme.HUD_YELLOW if i == hard else Color("fff6e2")})
-		out.append({"id": "start", "text": "Wnosimy", "key": "Spacja", "color": UITheme.HUD_GREEN})
+			out.append({"id": "h%d" % i, "text": "%s: %d doors" % [CasinoCatalog.TOWER[i]["name"], CasinoCatalog.TOWER[i]["doors"]], "color": UITheme.HUD_YELLOW if i == hard else Color("fff6e2")})
+		out.append({"id": "start", "text": "Carry It In", "key": "Space", "color": UITheme.HUD_GREEN})
 		return out
 	if phase == PLAY:
-		return [{"id": "cash", "text": "Biorę %s zł" % CasinoCatalog.money(worth(amount, mult())), "key": "Spacja", "color": UITheme.HUD_GREEN, "off": path.is_empty()}]
+		return [{"id": "cash", "text": "Take $%s" % CasinoCatalog.money(worth(amount, mult())), "key": "Space", "color": UITheme.HUD_GREEN, "off": path.is_empty()}]
 	return []
 
 
@@ -292,7 +292,7 @@ func paint(h: CasinoHud) -> void:
 func rows() -> Array:
 	var out: Array = []
 	for f in range(floors(), 0, -1):
-		out.append(["%d. piętro" % f, CasinoCatalog.times(CasinoCatalog.tower_pay(hard, f)), f == path.size()])
+		out.append(["floor %d" % f, CasinoCatalog.times(CasinoCatalog.tower_pay(hard, f)), f == path.size()])
 	return out
 
 

@@ -11,7 +11,7 @@ func _ready() -> void:
 	Company.save_path = "user://test_tablice.cfg"
 	RenderingServer.set_default_clear_color(Color("5f6f66"))
 	get_viewport().disable_3d = true
-	Net.names = {1: "Gracz", 2: "Kowalski"}
+	Net.names = {1: "Player", 2: "Kowalski"}
 	var band := BandGame.new()
 	_put(band, [1, 2], 0)
 	await _shot(BandGame.Stage.new(band), "zespol_wolne")

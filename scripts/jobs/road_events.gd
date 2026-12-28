@@ -122,7 +122,7 @@ func _start_junk(van: Van) -> bool:
 		_left = 4
 		_next = 1.8
 		_send(&"_rpc_load", [c.id])
-		_send(&"_rpc_alert", ["Uwaga na te materace na dachu!", "CartoonYellow"])
+		_send(&"_rpc_alert", ["Watch out for those mattresses on the roof!", "CartoonYellow"])
 		return true
 	return false
 
@@ -193,7 +193,7 @@ func _start_rival(van: Van) -> bool:
 	_side = 1.0 if _rng.randf() < 0.5 else -1.0
 	var firm: Dictionary = RivalCatalog.RIVALS[_rng.randi_range(0, RivalCatalog.RIVALS.size() - 1)]
 	_send(&"_rpc_sign", [car.id, firm["id"]])
-	_send(&"_rpc_alert", ["%s siedzi wam na ogonie! Zgubcie ich albo obrzućcie czymś." % firm["name"], "CartoonRed"])
+	_send(&"_rpc_alert", ["%s is on your tail! Lose them, or throw something at them." % firm["name"], "CartoonRed"])
 	return true
 
 
@@ -253,7 +253,7 @@ func _steal(van: Van) -> void:
 	loot.freeze_here()
 	loot.add_collision_exception_with(car)
 	loot.add_collision_exception_with(van)
-	_send(&"_rpc_alert", ["Podwędzili wam z paki: %s! Trafcie ich, to zgubią." % best.item_name, "CartoonRed"])
+	_send(&"_rpc_alert", ["They swiped this from your van: %s! Hit them and they'll drop it." % best.item_name, "CartoonRed"])
 
 
 func _drop_loot() -> void:
@@ -273,14 +273,14 @@ func on_car_hit(c: TrafficCar) -> void:
 		if hits == 1 and is_instance_valid(loot):
 			_drop_loot()
 		if hits < HITS:
-			_send(&"_rpc_alert", ["Trafieni! Jeszcze %d." % (HITS - hits), "CartoonGreen"])
+			_send(&"_rpc_alert", ["Got them! %d more." % (HITS - hits), "CartoonGreen"])
 
 
 func _give_up(won: bool) -> void:
 	var drive := (get_parent() as JobSession).drive()
 	if won and drive != null:
 		drive.add("rival")
-	_send(&"_rpc_alert", ["Konkurencja odpuściła!" if won else "Konkurencji skończyła się przerwa na kawę.", "CartoonGreen" if won else "CartoonYellow"])
+	_send(&"_rpc_alert", ["The competition gave up!" if won else "The competition's coffee break ended.", "CartoonGreen" if won else "CartoonYellow"])
 	_finish()
 
 
@@ -338,7 +338,7 @@ func _rpc_drop(node: String, id: int, from: Vector3, yaw: float, vel: Vector3) -
 	it.name = node
 	it.model = GearCatalog.scene("materac")
 	it.model_scale = 0.8
-	it.item_name = "Czyjś materac"
+	it.item_name = "Somebody's Mattress"
 	it.mass = 14.0
 	it.value = 0.0
 	add_child(it)

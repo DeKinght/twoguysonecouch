@@ -292,7 +292,7 @@ func _track(delta: float) -> void:
 					_aboard = true
 					PedestrianManager.instance.despawn(PASSENGER_ID)
 					at = _drop
-					_send(&"_rpc_say", ["No to gaz, młodzi! Tylko ostrożnie. Albo nie."])
+					_send(&"_rpc_say", ["Step on it, boys! Just be careful. Or don't."])
 		"zaklad":
 			now = 0
 			for it: Grabbable in _session().live_items():
@@ -362,7 +362,7 @@ func on_horn(van: Node3D) -> void:
 		return
 	_horn_ms = now
 	_send(&"_rpc_progress", [mini(have + 1, int(call_data["goal"])), left, spot])
-	_send(&"_rpc_shout", [["CO JEST?!", "CICHO TAM!", "POLICJA!!!"][clampi(have - 1, 0, 2)]])
+	_send(&"_rpc_shout", [["WHAT'S GOING ON?!", "QUIET OUT THERE!", "POLICE!!!"][clampi(have - 1, 0, 2)]])
 
 
 ## Bus w coś uderzył (Van -> grupa "crash_watch").
@@ -372,7 +372,7 @@ func on_van_crash(strength: float) -> void:
 		if _bumps >= PATIENCE:
 			_finish(false)
 			return
-		_send(&"_rpc_say", [["Jezusie Nazareński!", "Moja biodrówka! Znaczy: biodro!", "Kazik czołgiem delikatniej jeździł!"][_bumps % 3]])
+		_send(&"_rpc_say", [["Sweet Jesus!", "My hip! I mean my purse! Both!", "Harold was gentler, and he drove a tank!"][_bumps % 3]])
 	if multiplayer.is_server() and _doing("gladko") and strength >= CRASH and _sum > 1.0:
 		_finish(false)
 
@@ -508,7 +508,7 @@ static func _granny_id() -> int:
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_say(text: String) -> void:
-	get_tree().call_group("hud", "show_alert", "Pani Halinka: %s" % text, "CartoonYellow")
+	get_tree().call_group("hud", "show_alert", "Miss Doris: %s" % text, "CartoonYellow")
 
 
 @rpc("authority", "call_local", "reliable")
@@ -523,7 +523,7 @@ func _rpc_parcel(node: String, box: String, at: Vector3) -> void:
 	it.name = node
 	it.model = BoxCatalog.scene(box)
 	it.model_scale = 1.0
-	it.item_name = "Tajemnicza paczka"
+	it.item_name = "Mystery Package"
 	it.mass = 9.0
 	it.value = 1.0
 	it.scrap = true        # obić można, ale nikt za to nie policzy

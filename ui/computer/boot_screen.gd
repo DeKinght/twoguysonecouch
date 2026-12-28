@@ -5,7 +5,7 @@ extends Control
 
 signal finished
 
-const OS_NAME: String = "Kanapa 98"
+const OS_NAME: String = "Couch 98"
 const LENGTH: float = 3.0
 const BIOS_FROM: float = 0.14
 const SPLASH_FROM: float = 1.25
@@ -19,20 +19,20 @@ const COUCH: Array[String] = [
 	"132133333133331231", "122122222122221221", "122111111111111221", "122222222222222221", "111111111111111111", ".11............11."]
 ## [czas od startu BIOS-u, tekst]; %d = licznik pamięci
 const LINES: Array = [
-	[0.0, "KANAPA BIOS 4.2   (C) 1998 Dwóch Typów, Jedna Płyta Główna"],
+	[0.0, "COUCH BIOS 4.2   (C) 1998 Two Guys, One Motherboard"],
 	[0.1, ""],
-	[0.12, "Procesor   Kanapex 166 MHz, dwuosobowy"],
-	[0.2, "Pamięć     %d KB"],
-	[0.52, "Dysk C:    dwa kartony wolnego miejsca"],
-	[0.62, "Mysz       znaleziona pod kanapą"],
-	[0.72, "Drukarka   lepiej nie pytać"],
+	[0.12, "Processor   Couchium 166 MHz, two-seater"],
+	[0.2, "Memory      %d KB"],
+	[0.52, "Disk C:     two boxes of free space"],
+	[0.62, "Mouse       found under the couch"],
+	[0.72, "Printer     better not to ask"],
 	[0.86, ""],
-	[0.88, "Uruchamianie: " + OS_NAME],
+	[0.88, "Starting: " + OS_NAME],
 ]
 ## [czas od początku ładowania, postęp, co się dzieje]
 const STEPS: Array = [
-	[0.0, 0.0, "Wnoszenie ikon"], [0.3, 0.28, "Wnoszenie ikon"], [0.42, 0.34, "Szukanie pilota"], [0.72, 0.62, "Szukanie pilota"],
-	[0.86, 0.66, "Prostowanie pleców"], [1.12, 0.92, "Prostowanie pleców"], [1.28, 1.0, "Można siadać"]]
+	[0.0, 0.0, "Carrying in the icons"], [0.3, 0.28, "Carrying in the icons"], [0.42, 0.34, "Looking for the remote"], [0.72, 0.62, "Looking for the remote"],
+	[0.86, 0.66, "Straightening our backs"], [1.12, 0.92, "Straightening our backs"], [1.28, 1.0, "You may be seated"]]
 
 var time: float = -1.0
 var _screen: Control
@@ -151,7 +151,7 @@ func _paint_bios(at: float, area: Vector2) -> void:
 	if fmod(at, 0.3) < 0.18:
 		_screen.draw_rect(Rect2(last + Vector2(0, -12), Vector2(8, 14)), grey)
 	_couch(Vector2(area.x - 24 - 18 * 4, 44), 4.0)
-	_write(Vector2(24, area.y - 18), "Klik pomija uruchamianie", PX, Color(0.45, 0.47, 0.45))
+	_write(Vector2(24, area.y - 18), "Click to skip startup", PX, Color(0.45, 0.47, 0.45))
 
 
 func _paint_splash(at: float, area: Vector2) -> void:

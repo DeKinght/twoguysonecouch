@@ -63,7 +63,7 @@ func _physics_process(delta: float) -> void:
 
 func hud_text() -> String:
 	var seconds: int = ceili(time_left)
-	return "%d:%02d    •    W busie: %d / %d" % [floori(seconds / 60.0), seconds % 60, loaded_count, total_count]
+	return "%d:%02d    •    In the van: %d / %d" % [floori(seconds / 60.0), seconds % 60, loaded_count, total_count]
 
 
 func _count_loaded() -> void:

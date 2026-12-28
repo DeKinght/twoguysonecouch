@@ -19,20 +19,20 @@ const TASKBAR_H: float = 62.0
 ## Rejestr aplikacji: id, podpis ikony, skrypt (ComputerApp), wygląd kafelka.
 ## Obrazek kafelka: assets/ui/ikony/<id>.svg albo glyph = rysunek ComputerGlyph.
 const APPS: Array[Dictionary] = [
-	{"id": "jobs", "title": "Zlecenia", "script": "res://ui/computer/jobs_app.gd",
+	{"id": "jobs", "title": "Jobs", "script": "res://ui/computer/jobs_app.gd",
 		"tile": Color(0.98, 0.83, 0.5), "tile_dark": Color(0.78, 0.47, 0.13)},
-	{"id": "bank", "title": "Konto bankowe", "script": "res://ui/computer/bank_app.gd",
+	{"id": "bank", "title": "Bank Account", "script": "res://ui/computer/bank_app.gd",
 		"tile": Color(0.16, 0.62, 0.58), "tile_dark": Color(0.08, 0.42, 0.4)},
-	{"id": "darkweb", "title": "Darkweb", "script": "res://ui/computer/darkweb_app.gd",
+	{"id": "darkweb", "title": "Dark Web", "script": "res://ui/computer/darkweb_app.gd",
 		"glyph": "onion", "glyph_color": Color(0.3, 1.0, 0.45), "tile": Color(0.07, 0.08, 0.08),
 		"tile_dark": Color(0.0, 0.0, 0.0)},
-	{"id": "reviews", "title": "Opinie", "script": "res://ui/computer/reviews_app.gd",
+	{"id": "reviews", "title": "Reviews", "script": "res://ui/computer/reviews_app.gd",
 		"tile": Color(0.85, 0.3, 0.36),
 		"tile_dark": Color(0.6, 0.16, 0.22)},
-	{"id": "ranking", "title": "Ranking firm", "script": "res://ui/computer/ranking_app.gd",
+	{"id": "ranking", "title": "Company Rankings", "script": "res://ui/computer/ranking_app.gd",
 		"tile": Color(0.27, 0.42, 0.78),
 		"tile_dark": Color(0.12, 0.18, 0.36)},
-	{"id": "chronicle", "title": "Kronika", "script": "res://ui/computer/chronicle_app.gd",
+	{"id": "chronicle", "title": "Chronicle", "script": "res://ui/computer/chronicle_app.gd",
 		"tile": Color(0.62, 0.36, 0.7), "tile_dark": Color(0.36, 0.2, 0.42)},
 ]
 
@@ -269,14 +269,14 @@ func _build_window(info: Dictionary) -> Control:
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(title)
 	var hint := Label.new()
-	hint.text = "Esc - zamknij"
+	hint.text = "Esc to close"
 	hint.theme_type_variation = "MutedLabel"
 	hint.add_theme_font_size_override("font_size", 16)
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(hint)
 	var close_btn := Button.new()
 	close_btn.text = "✕"
-	close_btn.tooltip_text = "Zamknij aplikację"
+	close_btn.tooltip_text = "Close app"
 	close_btn.custom_minimum_size = Vector2(44, 34)
 	close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	close_btn.pressed.connect(close_app)
@@ -350,7 +350,7 @@ func _build_ui() -> void:
 	_free_roam = _corner_button(FREE_ROAM_TILE, 0)
 	_free_roam.pressed.connect(_on_free_roam_pressed)
 	var paint := _corner_button(WALLPAPER_TILE, 1)
-	paint.tooltip_text = "Zmień tapetę"
+	paint.tooltip_text = "Change wallpaper"
 	paint.pressed.connect(_open_picker)
 
 	_window_host = Control.new()
@@ -394,7 +394,7 @@ func _build_taskbar() -> Control:
 	start.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	start.expand_icon = true
 	start.custom_minimum_size = Vector2(70, 48)
-	start.tooltip_text = "Pulpit"
+	start.tooltip_text = "Dashboard"
 	start.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	start.pressed.connect(close_app)
 	hover_colour(start, Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.1))
@@ -451,7 +451,7 @@ func _build_taskbar() -> Control:
 	_balance = Label.new()
 	_balance.add_theme_font_size_override("font_size", 19)
 	_balance.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_balance.tooltip_text = "Stan konta firmy"
+	_balance.tooltip_text = "Company account balance"
 	_balance.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.add_child(_balance)
 	row.add_child(_separator())
@@ -462,7 +462,7 @@ func _build_taskbar() -> Control:
 	row.add_child(_separator())
 
 	var logout := Button.new()
-	logout.text = "Wyloguj  [Esc]"
+	logout.text = "Log out  [Esc]"
 	logout.theme_type_variation = "SmallButton"
 	logout.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	logout.pressed.connect(close)
@@ -508,15 +508,15 @@ func _refresh_free_roam() -> void:
 	if computer.is_free_roam():
 		_free_roam.disabled = false
 		_free_roam.modulate = Color.WHITE
-		_free_roam.tooltip_text = "Trwa wolna jazda - kliknij, żeby ją zakończyć (w Siedzibie, z zamkniętą bramą)"
+		_free_roam.tooltip_text = "You're in free roam. Click to end it (at HQ, with the gate closed)"
 	elif computer.accepted_job == "":
 		_free_roam.disabled = false
 		_free_roam.modulate = Color.WHITE
-		_free_roam.tooltip_text = "Uruchom bez zlecenia - miasto się wczyta i brama się otworzy (wolna jazda)"
+		_free_roam.tooltip_text = "Start without a job. The city loads and the gate opens (free roam)"
 	else:
 		_free_roam.disabled = true
 		_free_roam.modulate = Color(1, 1, 1, 0.35)
-		_free_roam.tooltip_text = "Niedostępne w trakcie zlecenia"
+		_free_roam.tooltip_text = "Not available during a job"
 
 
 func _separator() -> Control:
@@ -563,9 +563,9 @@ static func _money(amount: int) -> String:
 	var out: String = ""
 	for i in digits.length():
 		if i > 0 and (digits.length() - i) % 3 == 0:
-			out += " "
+			out += ","
 		out += digits[i]
-	return ("−" if amount < 0 else "") + out + " zł"
+	return ("−$" if amount < 0 else "$") + out
 
 
 static func box(color: Color, radius: int, border: int, top_only: bool = false) -> StyleBoxFlat:

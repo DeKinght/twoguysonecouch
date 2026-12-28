@@ -85,7 +85,7 @@ def sheet():
     # tablica kredowa: kto ile wisi
     W, H = (v * 2 for v in canvas("kreda")); im = S.img(np.array((44, 58, 52), float) * (1 + .10 * noise(5, 120, W, H) + .05 * noise(6, 20, W, H))[..., None]); d = ImageDraw.Draw(im); chalk = (226, 226, 210)
     word(im, (W / 2, H * .12), "WHO OWES WHAT", "pedzel", int(H * .13), chalk, int(W * .86))
-    for i, (who, n, what) in enumerate((("ZENON", 13, "sofa"), ("GRANDMA", 0, "nothing. ever."), ("THE NERD", 7, "2 lamps"), ("YOU", 22, "soon"))):
+    for i, (who, n, what) in enumerate((("LENNY", 13, "sofa"), ("GRANDMA", 0, "nothing. ever."), ("THE NERD", 7, "2 lamps"), ("YOU", 22, "soon"))):
         y = H * (.30 + i * .165); word(im, (W * .20, y), who, "pedzel", int(H * .10), chalk, int(W * .32)); word(im, (W * .80, y), what, "pedzel", int(H * .085), (240, 206, 120), int(W * .32)); x = W * .40
         for k in range(n):
             a = x + (k // 5) * 62 + (k % 5) * 11
@@ -93,7 +93,7 @@ def sheet():
     a = S.arr(im); im = S.img(a * (1 - .22 * np.clip(noise(8, 6, W, H), 0, 1))[..., None] + np.array((44, 58, 52)) * (.22 * np.clip(noise(8, 6, W, H), 0, 1))[..., None]); put("kreda", im)
     # plakaty do gablot przed wejściem
     from posters import title
-    for name, fg, head, sub, c in (("plakat_kolo", "wygrana", "ONE MORE SPIN", "said every loser", (130, 34, 48)), ("plakat_winda", "zenon", "GOING UP?", "Zenon's elevator", (40, 78, 96)), ("plakat_ruletka", "kanapa", "BET THE COUCH", "furniture accepted", (44, 92, 64))):
+    for name, fg, head, sub, c in (("plakat_kolo", "wygrana", "ONE MORE SPIN", "said every loser", (130, 34, 48)), ("plakat_winda", "zenon", "GOING UP?", "Lenny's elevator", (40, 78, 96)), ("plakat_ruletka", "kanapa", "BET THE COUCH", "furniture accepted", (44, 92, 64))):
         W, H = (v * 2 for v in canvas(name)); im = S.velvet(W, H, c, S.shade(c, 1.45), (.5, .5), 18, 80, .05, .20); im = S.halo(im, W / 2, H * .52, W * .46, H * .30, (255, 214, 140), .45); f = S.fig(fg, h=int(H * .46)); f = f if f.width < W * .88 else S.fig(fg, w=int(W * .88)); im = S.drop(im, f, W / 2, H * .54, glow=(255, 200, 120))
         title(im, (W / 2, H * .145), head, "gruby", int(H * .13), (255, 246, 206), (244, 176, 66), int(W * .86), 14, S.shade(c, .4), stroke=8); word(im, (W / 2, H * .885), sub, "pismo", int(H * .075), CREAM, int(W * .82), stroke=5); put(name, S.gold_frame(im, 20, corner=False))
     # wycieraczka i nazwa

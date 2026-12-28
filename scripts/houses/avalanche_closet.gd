@@ -6,7 +6,7 @@ extends Area3D
 const SPILL: float = 1.1                  ## tyle sypie się z szafy [s]
 const STAY: float = 11.0
 const COUNT: int = 42
-const SAY: Array = ["Otworzyliście szafę. Szafa otworzyła was.", "Skarpetki sprzed denominacji!", "Czterdzieści lat „może się przyda” w jednej sekundzie.", "Na dnie był drugi pilot. I dziadek mówi dzień dobry.", "Babcia z salonu: „Znalazłeś mój garnek?”"]
+const SAY: Array = ["You opened the closet. The closet opened you.", "Socks from another century!", "Forty years of \"that might come in handy\" in one second.", "There was another remote at the bottom. And Grandpa says hello.", "Grandma yells from the living room, \"Did you find my pot?\""]
 
 @export var door: PackedScene
 @export var junk: Array[PackedScene]
@@ -41,7 +41,7 @@ func _ready() -> void:
 
 
 func interact_text() -> String:
-	return "" if open > 0.0 or _k > 0.0 else "Otwórz szafę (na własną odpowiedzialność)"
+	return "" if open > 0.0 or _k > 0.0 else "Open the closet (at your own risk)"
 
 
 func interact() -> void:

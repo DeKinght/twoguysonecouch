@@ -663,7 +663,7 @@ func _key(i: int) -> void:
 			take(it, i)
 		return
 	if player.grabber.is_holding():
-		get_tree().call_group("hud", "show_alert", "Masz zajęte ręce", "CartoonYellow")
+		get_tree().call_group("hud", "show_alert", "Your hands are full", "CartoonYellow")
 		return
 	world().request("hand", [i])
 
@@ -715,25 +715,25 @@ func blocker() -> String:
 	var ground: bool = bool(_aimed.get("ground", false))
 	match active_id():
 		"folia":
-			return "patrz na rzecz do owinięcia" if it == null else ("już owinięta" if it.gear != null and it.gear.foil > 0 else "")
+			return "look at something to wrap" if it == null else ("already wrapped" if it.gear != null and it.gear.foil > 0 else "")
 		"tasma":
-			return "patrz na rzecz stojącą obok drugiej" if it == null else ("już sklejona" if it.gear != null and (it.gear.partner != null or it.gear.shut) else "")
+			return "look at something standing next to another thing" if it == null else ("already taped" if it.gear != null and (it.gear.partner != null or it.gear.shut) else "")
 		"klej":
 			if it == null or not it.has_value():
-				return "patrz na uszkodzoną rzecz"
+				return "look at something damaged"
 			if it.gear != null and it.gear.was_glued:
-				return "ta rzecz była już klejona"
-			return "ta rzecz jest cała" if it._max_value - it.value < 2.0 else ""
+				return "that's been glued once already"
+			return "there's nothing wrong with that one" if it._max_value - it.value < 2.0 else ""
 		"rakieta":
-			return "patrz na rzecz, która ma polecieć" if it == null else ""
+			return "look at the thing that's going to fly" if it == null else ""
 		"smar", "materac":
-			return "" if ground else "patrz na podłogę"
+			return "" if ground else "look at the floor"
 		"paczki":
-			return "" if _aimed.get("ped") != null and (_aimed["ped"] as Pedestrian).is_client() else "zanieś je klientowi"
+			return "" if _aimed.get("ped") != null and (_aimed["ped"] as Pedestrian).is_client() else "take them to the client"
 		"poduszka":
-			return "" if ground or it != null or _aimed.get("van") != null else "patrz na podłogę, mebel albo busa"
+			return "" if ground or it != null or _aimed.get("van") != null else "look at the floor, furniture or the van"
 		"aparat":
-			return "" if it != null else "patrz na rzecz ze zlecenia"
+			return "" if it != null else "look at something from the job"
 		"megafon":
 			return Voice.megaphone_hint()          # działa sam, gdy się mówi, więc nie ma czego klikać
 	return ""
@@ -861,7 +861,7 @@ func deploy_spot(it: GearItem) -> Dictionary:
 		q.exclude = [player.get_rid(), it.get_rid()]
 		var hit: Dictionary = space.intersect_ray(q)
 		var target: Grabbable = hit.get("collider") as Grabbable
-		var why: String = "patrz na mebel, pod który ma pójść" if target == null else world().wheels_blocker(it.id(), target)
+		var why: String = "look at the furniture it should go under" if target == null else world().wheels_blocker(it.id(), target)
 		return {"at": hit.get("position", from), "target": target, "why": why}
 	var ahead: float = {"rampa": 1.6, "trampolina": 1.5, "winda": 1.25}.get(it.id(), 1.4)
 	var fwd: Vector3 = -player.global_basis.z
@@ -869,7 +869,7 @@ func deploy_spot(it: GearItem) -> Dictionary:
 	var down := PhysicsRayQueryParameters3D.create(top, top + Vector3.DOWN * 2.2, 1)
 	var floor_hit: Dictionary = space.intersect_ray(down)
 	if floor_hit.is_empty() or (floor_hit["normal"] as Vector3).y < 0.9:
-		return {"at": top, "target": null, "why": "tu nie ma równego miejsca"}
+		return {"at": top, "target": null, "why": "there's no level spot here"}
 	return {"at": floor_hit["position"], "target": null, "why": ""}
 
 
@@ -903,21 +903,21 @@ func _set_crank(p: GearProp, way: float) -> void:
 ## [klawisz, tytuł, reszta] albo pusta, gdy nic nie ma w ręku.
 func prompt() -> Array:
 	if couch != null:
-		return ["", "Jesteś kanapą", "[%s] podskocz   [%s] wyjdź" % [Settings.event_text("jump"), _slot_key("kanapa")]]
+		return ["", "You are a couch", "[%s] hop   [%s] get out" % [Settings.event_text("jump"), _slot_key("kanapa")]]
 	if active < 0:
 		return []
 	var id: String = active_id()
 	var info: Dictionary = GearCatalog.info(id)
 	if id == "hak" and world().is_hooked(_peer()):
-		return [Settings.event_text("grab"), "Trzymaj: przyciągaj", "[%s] popuszczaj   [%s] odczep" % [Settings.event_text("rotate"), Settings.event_text("throw")]]
+		return [Settings.event_text("grab"), "Hold: pull it in", "[%s] let out   [%s] unhook" % [Settings.event_text("rotate"), Settings.event_text("throw")]]
 	var why: String = blocker()
 	var use: String = GearCatalog.use_text(id)
 	if id == "magnetofon":
-		use = "%s  %s" % ["stop" if bool(slots[active].get("play", false)) else "graj", GearCatalog.TAPES[int(slots[active].get("tape", 0))]]
-	var extra: String = why if why != "" else ("trzymaj: " if float(info.get("hold", 0.0)) > 0.0 else "") + use
+		use = "%s  %s" % ["stop" if bool(slots[active].get("play", false)) else "play", GearCatalog.TAPES[int(slots[active].get("tape", 0))]]
+	var extra: String = why if why != "" else ("hold: " if float(info.get("hold", 0.0)) > 0.0 else "") + use
 	if info.has("alt"):
 		extra += "   [%s] %s" % [Settings.event_text("rotate"), info["alt"]]
-	extra += "   [%s] rzuć   [%s] wyrzuć" % [Settings.event_text("throw"), Settings.event_text("drop_gear")]
+	extra += "   [%s] throw   [%s] drop" % [Settings.event_text("throw"), Settings.event_text("drop_gear")]
 	return [Settings.event_text("grab"), info["name"], extra]
 
 

@@ -29,7 +29,7 @@ var _arrow: Node3D
 
 
 func _init() -> void:
-	super("Pierwsza robota")
+	super("First Job")
 
 
 func _ready() -> void:
@@ -110,7 +110,7 @@ func show_step(step: Dictionary) -> void:
 	_at = no
 	_check.visible = false
 	_step.add_theme_color_override("font_color", INK)
-	_count.text = "%d z %d" % [no, STEPS]
+	_count.text = "%d of %d" % [no, STEPS]
 	_bar.part = float(no - 1) / (STEPS - 1)
 	_step.text = step["head"]
 	_why.text = glue(step["why"])
@@ -122,7 +122,7 @@ func show_step(step: Dictionary) -> void:
 	_load_row.visible = step.has("of")
 	if _load_row.visible:
 		_load.put(step["have"], step["of"])
-		(_load_row.get_child(1) as Label).text = "%d z %d" % [step["have"], step["of"]]
+		(_load_row.get_child(1) as Label).text = "%d of %d" % [step["have"], step["of"]]
 	var keys: Array = step.get("keys", [])
 	if _shown != step["head"] + str(keys):
 		_shown = step["head"] + str(keys)
@@ -154,7 +154,7 @@ func _current() -> Dictionary:
 		return {}
 	var use: String = Settings.event_text("interact")
 	if pc.accepted_job == "":
-		return {"no": 1, "head": "Weźcie zlecenie", "why": "Komputer stoi w biurze na dole. Szukajcie żółtej strzałki.", "keys": ["[%s] usiądź do komputera" % use]}
+		return {"no": 1, "head": "Take a job", "why": "The computer's in the office downstairs. Look for the yellow arrow.", "keys": ["[%s] sit down at the computer" % use]}
 	var session := get_tree().get_first_node_in_group("job") as JobSession
 	if session == null or session.total_count == 0:
 		return {}
@@ -164,7 +164,7 @@ func _current() -> Dictionary:
 	var w := world as WorldGenerator
 	var left: int = session.total_count - session.delivered_count
 	if left <= 0:
-		return {"no": 7, "head": "Wracajcie po wypłatę", "why": "Zaparkujcie w Siedzibie, zamknijcie bramę i drzwi, a potem rozliczcie zlecenie na komputerze.", "icon": "compass_hq"}
+		return {"no": 7, "head": "Go back and get paid", "why": "Park at HQ, close the gate and the door, and then settle the job on the computer.", "icon": "compass_hq"}
 	var van: Van = null
 	for v: Node in get_tree().get_nodes_in_group("vehicles"):
 		if v is Van and (v as Van).is_company_van():
@@ -175,16 +175,16 @@ func _current() -> Dictionary:
 			loaded += 1
 	var at: Vector3 = player.global_position
 	if w.destination_house != null and at.distance_to(w.destination_house.global_position) < NEAR and (loaded > 0 or session.delivered_count > 0):
-		return {"no": 6, "head": "Rozstawcie rzeczy w domu", "why": "Każda ma swój błękitny kontur. Dobrze postawiona świeci na zielono.", "have": session.delivered_count, "of": session.total_count,
-				"keys": ["[%s] i [mysz]: obróć rzecz w rękach" % Settings.event_text("rotate")]}
+		return {"no": 6, "head": "Set everything up in the house", "why": "Each thing has its own blue outline. Put it down right and it glows green.", "have": session.delivered_count, "of": session.total_count,
+				"keys": ["[%s] and [mouse]: rotate what you're holding" % Settings.event_text("rotate")]}
 	if loaded >= left:
-		return {"no": 5, "head": "Jedźcie pod nowy adres", "why": "Najpierw zamknijcie pakę. Drogę pokazuje zielona ikona na pasku u góry.", "icon": "compass_delivery"}
+		return {"no": 5, "head": "Drive to the new address", "why": "Close the back of the van first. The green icon on the bar up top shows the way.", "icon": "compass_delivery"}
 	if at.distance_to(w.pickup_house.global_position) < NEAR or loaded > 0:
-		return {"no": 4, "head": "Zapakujcie rzeczy na busa", "why": "Bierzcie to, co świeci. Ciężkie noście we dwóch.", "have": loaded, "of": left,
-				"keys": ["[%s] trzymaj: łap" % Settings.event_text("grab"), "[%s] lista rzeczy" % Settings.event_text("notes")]}
+		return {"no": 4, "head": "Load the van", "why": "Take whatever's glowing. Carry the heavy stuff together.", "have": loaded, "of": left,
+				"keys": ["hold [%s]: grab" % Settings.event_text("grab"), "[%s] item list" % Settings.event_text("notes")]}
 	if player.vehicle == null and at.distance_to(pc.global_position) < HOME:
-		return {"no": 2, "head": "Wsiądźcie do busa", "why": "Otwórzcie bramę garażu przełącznikiem na ścianie. Bus stoi na podjeździe.", "icon": "compass_van", "keys": ["[%s] otwórz bramę, wsiądź" % use]}
-	return {"no": 3, "head": "Jedźcie do klienta", "why": "Drogę pokazuje niebieska ikona na pasku u góry.", "icon": "compass_pickup"}
+		return {"no": 2, "head": "Get in the van", "why": "Open the garage gate with the switch on the wall. The van's in the driveway.", "icon": "compass_van", "keys": ["[%s] open the gate, get in" % use]}
+	return {"no": 3, "head": "Drive to the client", "why": "The blue icon on the bar up top shows the way.", "icon": "compass_pickup"}
 
 
 ## Podskakująca strzałka nad komputerem.

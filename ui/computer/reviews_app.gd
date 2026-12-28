@@ -36,7 +36,7 @@ func build() -> void:
 	var bar := PanelContainer.new()
 	bar.add_theme_stylebox_override("panel", ComputerScreen.box(HEAD, 0, 0))
 	bar.custom_minimum_size.y = 72
-	var title := JobsApp._text("Opinie klientów", 34, Color(1.0, 0.95, 0.86), true)
+	var title := JobsApp._text("Client Reviews", 34, Color(1.0, 0.95, 0.86), true)
 	bar.add_child(ComputerScreen.padded(title, 28, 0))
 	page.add_child(bar)
 
@@ -73,7 +73,7 @@ func build() -> void:
 	var none := VBoxContainer.new()
 	none.alignment = BoxContainer.ALIGNMENT_CENTER
 	none.add_theme_constant_override("separation", 8)
-	none.add_child(JobsApp._center("Jeszcze cisza", 34, JobsApp.INK, true))
+	none.add_child(JobsApp._center("Nothing yet", 34, JobsApp.INK, true))
 	_empty_text = JobsApp._center("", 20, JobsApp.GREY)
 	none.add_child(_empty_text)
 	inner.add_child(none)
@@ -122,7 +122,7 @@ func _build_side() -> Control:
 	head.add_theme_constant_override("separation", 10)
 	box.add_child(head)
 	head.add_child(JobsApp.level_pill(JobBoard.Level.VIP, 17))
-	head.add_child(JobsApp._text("Od oceny %s★" % RivalCatalog.fmt(JobBoard.VIP_REP), 21, JobsApp.INK, true))
+	head.add_child(JobsApp._text("Rating %s★ and up" % RivalCatalog.fmt(JobBoard.VIP_REP), 21, JobsApp.INK, true))
 	_vip_bar = ProgressBar.new()
 	_vip_bar.show_percentage = false
 	_vip_bar.min_value = 1.0
@@ -153,12 +153,12 @@ func refresh() -> void:
 	_avg.text = RivalCatalog.fmt(rep)
 	_stars.filled = rep
 	_stars.queue_redraw()
-	_count.text = "%d %s" % [n, ReviewCard.opinions_word(n)] if n > 0 else "Tyle dostaje nowa firma na start"
+	_count.text = "%d %s" % [n, ReviewCard.opinions_word(n)] if n > 0 else "That's what a new company starts with"
 	for row: StarLine in _rows:
 		row.show_state(int(Company.stars_hist[row.stars - 1]), n, _only == row.stars)
 	_vip_bar.value = rep
-	_vip.text = "Ocena swoje, ale VIP chce też firmy od rangi %d. Wy macie %d." % [ProgressCatalog.rank_for("rule:vip"), Company.rank()] if not Company.is_open("rule:vip") \
-			else "Klienci VIP już do was dzwonią." if rep >= JobBoard.VIP_REP \
+	_vip.text = "The rating's fine, but VIPs also want a company of rank %d and up. You're at %d." % [ProgressCatalog.rank_for("rule:vip"), Company.rank()] if not Company.is_open("rule:vip") \
+			else "VIP clients are already calling you." if rep >= JobBoard.VIP_REP \
 			else fives_text(Company.fives_to(JobBoard.VIP_REP))
 	_recent.text = _trend(rep)
 	_recent.visible = _recent.text != ""
@@ -181,12 +181,12 @@ func refresh() -> void:
 		if shown >= SHOWN:
 			break
 	_empty.visible = shown == 0
-	_empty_text.text = "Zróbcie pierwsze zlecenie, klient na pewno się wypowie." if n == 0 \
-			else "Nikt z ostatnich klientów nie dał wam %d★." % _only
+	_empty_text.text = "Do your first job, the client's bound to have an opinion." if n == 0 \
+			else "None of your recent clients gave you %d★." % _only
 
 
 static func fives_text(need: int) -> String:
-	return "Wystarczy jedna opinia 5★." if need <= 1 else "Brakuje wam %d opinii po 5★." % need
+	return "One 5★ review will do it." if need <= 1 else "You need %d more 5★ reviews." % need
 
 
 ## Czy ostatnie opinie są lepsze, czy gorsze od średniej.
@@ -198,8 +198,8 @@ func _trend(rep: float) -> String:
 		sum += int(Company.reviews[i].get("stars", 1))
 	var last: float = sum / 5.0
 	if absf(last - rep) < 0.15:
-		return "Ostatnie 5 opinii trzyma poziom."
-	return "Ostatnie 5 opinii to średnio %s★, czyli idzie %s." % [RivalCatalog.fmt(last), "lepiej" if last > rep else "gorzej"]
+		return "Your last 5 reviews are holding steady."
+	return "Your last 5 reviews average %s★, so it's going %s." % [RivalCatalog.fmt(last), "up" if last > rep else "down"]
 
 
 ## Wiersz rozkładu: ile gwiazdek, pasek, liczba opinii. Klik = pokaż tylko takie.

@@ -28,12 +28,12 @@ const MAX_PLAYERS: int = 3
 const MENU_SCENE: String = "res://ui/main_menu.tscn"
 ## Mapy (nazwa -> scena). Gra toczy się w pierwszej, resztę można wybrać tylko w teście lokalnym.
 const LEVELS: Dictionary = {
-	"Siedziba (baza)": "res://scenes/levels/hq.tscn",
-	"Osiedle (3 domy)": "res://scenes/levels/street.tscn",
-	"Dom (mapa testowa)": "res://scenes/levels/house.tscn",
-	"Domy (test)": "res://scenes/levels/dom_test.tscn",
-	"Kasyno (budynek)": "res://scenes/levels/kasyno.tscn",
-	"Kasyno (test gier)": "res://scenes/levels/kasyno_test.tscn",
+	"HQ (base)": "res://scenes/levels/hq.tscn",
+	"Neighborhood (3 houses)": "res://scenes/levels/street.tscn",
+	"House (test map)": "res://scenes/levels/house.tscn",
+	"Houses (test)": "res://scenes/levels/dom_test.tscn",
+	"Casino (building)": "res://scenes/levels/kasyno.tscn",
+	"Casino (game test)": "res://scenes/levels/kasyno_test.tscn",
 }
 
 ## 480 = publiczny testowy App ID Valve ("Spacewar"). Do testów bez wydawania gry.
@@ -52,7 +52,7 @@ const RESULT_OK: int = 1
 var input_locked: bool = false
 ## Wybrana przez hosta mapa (ścieżka sceny z LEVELS).
 var level_scene: String = LEVELS.values()[0]
-var local_name: String = "Gracz"
+var local_name: String = "Player"
 var status_message: String = ""
 ## peer_id -> nazwa gracza
 var names: Dictionary = {}
@@ -93,10 +93,10 @@ func _process(_delta: float) -> void:
 
 func _init_steam() -> void:
 	if not Engine.has_singleton("Steam"):
-		steam_status = "Brak dodatku GodotSteam."
+		steam_status = "GodotSteam addon is missing."
 		return
 	if not ClassDB.class_exists("SteamMultiplayerPeer"):
-		steam_status = "Brak dodatku SteamMultiplayerPeer (zrestartuj edytor)."
+		steam_status = "SteamMultiplayerPeer addon is missing (restart the editor)."
 		return
 
 	OS.set_environment("SteamAppId", str(STEAM_APP_ID))
@@ -104,7 +104,7 @@ func _init_steam() -> void:
 	var api: Object = Engine.get_singleton("Steam")
 	var result: Dictionary = api.steamInitEx()
 	if int(result.get("status", 1)) != 0:
-		steam_status = "Steam niedostępny: %s" % str(result.get("verbal", "nieznany błąd"))
+		steam_status = "Steam unavailable: %s" % str(result.get("verbal", "unknown error"))
 		return
 
 	steam = api
@@ -174,7 +174,7 @@ func invite_friends() -> void:
 
 func _on_lobby_created(result: int, new_lobby_id: int) -> void:
 	if result != RESULT_OK:
-		status_message = "Nie udało się utworzyć lobby Steam (kod %d)." % result
+		status_message = "Couldn't create a Steam lobby (code %d)." % result
 		connection_failed.emit()
 		return
 	lobby_id = new_lobby_id
@@ -187,7 +187,7 @@ func _on_lobby_created(result: int, new_lobby_id: int) -> void:
 	if err != OK:
 		steam.leaveLobby(lobby_id)
 		lobby_id = 0
-		status_message = "Nie udało się uruchomić hosta Steam (kod %d)." % err
+		status_message = "Couldn't start the Steam host (code %d)." % err
 		connection_failed.emit()
 		return
 	multiplayer.multiplayer_peer = peer
@@ -201,7 +201,7 @@ func _on_lobby_joined(joined_lobby_id: int, _permissions: int, _locked: bool, re
 		return  # to samo zdarzenie dostaje host po utworzeniu lobby
 	_joining_lobby = false
 	if response != ENTER_RESPONSE_SUCCESS:
-		status_message = "Nie udało się dołączyć do lobby (kod %d)." % response
+		status_message = "Couldn't join the lobby (code %d)." % response
 		connection_failed.emit()
 		return
 	lobby_id = joined_lobby_id
@@ -211,7 +211,7 @@ func _on_lobby_joined(joined_lobby_id: int, _permissions: int, _locked: bool, re
 	if err != OK:
 		steam.leaveLobby(lobby_id)
 		lobby_id = 0
-		status_message = "Nie udało się połączyć z hostem Steam (kod %d)." % err
+		status_message = "Couldn't connect to the Steam host (code %d)." % err
 		connection_failed.emit()
 		return
 	multiplayer.multiplayer_peer = peer  # dalej: connected_to_server -> rejestracja nazwy
@@ -257,7 +257,7 @@ func leave() -> void:
 
 
 func get_player_name(peer_id: int) -> String:
-	return names.get(peer_id, "Gracz %d" % peer_id)
+	return names.get(peer_id, "Player %d" % peer_id)
 
 
 # --- Wygląd postaci -----------------------------------------------------------------
@@ -364,7 +364,7 @@ func _load_level(path: String) -> void:
 	_load_id += 1
 	var id: int = _load_id
 	var tree: SceneTree = get_tree()
-	var screen := LoadingScreen.open("Siedziba" if path == LEVELS.values()[0] else "Mapa testowa")
+	var screen := LoadingScreen.open("HQ" if path == LEVELS.values()[0] else "Test map")
 	tree.unload_current_scene.call_deferred()  # stary poziom nie może już nic wysyłać ani zapisywać
 	ResourceLoader.load_threaded_request(path)
 	var part: Array = []
@@ -377,7 +377,7 @@ func _load_level(path: String) -> void:
 	if id != _load_id:
 		return
 	screen.set_progress(0.75)
-	screen.set_step("Rozstawianie mebli")
+	screen.set_step("Arranging the furniture")
 	await screen.drawn()
 	if id != _load_id:
 		return
@@ -386,14 +386,14 @@ func _load_level(path: String) -> void:
 	# Od tej chwili szef może ruszyć ze zleceniem, a ekran wczytywania miasta zastępuje i kasuje ten.
 	if is_instance_valid(screen):
 		screen.set_progress(0.9)
-		screen.set_step("Czekamy na resztę ekipy")
+		screen.set_step("Waiting for the rest of the crew")
 	var give_up: int = Time.get_ticks_msec() + 30000
 	while id == _load_id and get_player(multiplayer.get_unique_id()) == null and Time.get_ticks_msec() < give_up:
 		await tree.process_frame
 	if id != _load_id:
 		return
 	if is_instance_valid(screen):
-		screen.set_step("Przygotowywanie grafiki")
+		screen.set_step("Preparing graphics")
 	await ShaderWarmup.settle(tree)
 	if id == _load_id and is_instance_valid(screen):
 		screen.close()
@@ -508,12 +508,12 @@ func _on_connected_to_server() -> void:
 
 func _on_connection_failed() -> void:
 	leave()
-	status_message = "Nie udało się połączyć z hostem."
+	status_message = "Couldn't connect to the host."
 	connection_failed.emit()
 
 
 func _on_server_disconnected() -> void:
 	leave()
-	status_message = "Utracono połączenie z hostem."
+	status_message = "Lost connection to the host."
 	disconnected_from_host.emit()
 	get_tree().change_scene_to_file(MENU_SCENE)

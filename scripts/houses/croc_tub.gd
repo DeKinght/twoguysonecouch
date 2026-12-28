@@ -5,7 +5,7 @@ extends Area3D
 
 const TIME: float = 3.4
 const NEAR: float = 4.5
-const SAY: Array = ["KŁAP! „To mała jaszczurka” - mówił sprzedawca.", "Lubi szczotkę. Zjadła szczotkę.", "Mruczy. Krokodyle mruczą? Ten mruczy.", "Kaczuszka ani drgnęła. Kaczuszka widziała gorsze rzeczy.", "Prosi o odżywkę do łusek.", "Policzcie palce. Bardzo powoli."]
+const SAY: Array = ["SNAP! \"It's a small lizard,\" the salesman said.", "It likes the brush. It ate the brush.", "It's purring. Do crocodiles purr? This one does.", "The rubber ducky didn't flinch. The ducky's seen worse.", "It's asking for scale conditioner.", "Count your fingers. Very slowly."]
 
 @export var head: PackedScene
 @export var jaw: PackedScene
@@ -39,7 +39,7 @@ func _ready() -> void:
 
 
 func interact_text() -> String:
-	return "" if show_ > 0.0 else "Wyszoruj plecki"
+	return "" if show_ > 0.0 else "Scrub its back"
 
 
 func interact() -> void:

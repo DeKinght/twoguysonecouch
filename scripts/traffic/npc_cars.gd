@@ -62,10 +62,10 @@ const PALETTE: Array[Color] = [
 
 ## Jak auto nazywa się przy kradzieży (HUD).
 const LABELS: Dictionary = {
-	"sedan": "sedan „Bez grosza”", "kombi": "kombi z drewnem", "hatchback": "hot hatch z ambicjami", "garbus": "garbus na kluczyk", "suv": "SUV pod szkołę",
-	"terenowka": "terenówka po lekach", "coupe": "coupé kryzysu wieku średniego", "supersport": "Testosterona V12", "muscle": "muscle car po rozwodzie",
-	"pickup": "pickup na kredyt", "minivan": "minivan, pięcioro dzieci", "kabriolet": "kabriolet z kołem ratunkowym", "gruz": "gruz, chodzi", "dostawczak": "van hydraulika",
-	"taxi": "taksówka „Trasa widokowa”", "maluch": "pizzowóz", "kamper": "ogórek pokoju", "elektryk": "stalowy trójkąt", "hotrod": "hot rod dziadka", "rajdowka": "rajdówka bez pilota",
+	"sedan": "\"Flat Broke\" sedan", "kombi": "station wagon with wood paneling", "hatchback": "hot hatch with ambitions", "garbus": "wind-up bug", "suv": "school run SUV",
+	"terenowka": "off-roader on medication", "coupe": "midlife crisis coupe", "supersport": "Testosterona V12", "muscle": "post-divorce muscle car",
+	"pickup": "pickup on a payment plan", "minivan": "minivan, five kids", "kabriolet": "convertible with a life preserver", "gruz": "beater, runs", "dostawczak": "plumber's van",
+	"taxi": "\"Scenic Route\" taxi", "maluch": "pizza car", "kamper": "peace bus", "elektryk": "steel triangle", "hotrod": "grandpa's hot rod", "rajdowka": "rally car, no co-driver",
 }
 
 static var _material: ShaderMaterial
@@ -76,7 +76,7 @@ static func names() -> Array:
 
 
 static func label(index: int) -> String:
-	return String(LABELS.get(names()[index], names()[index])) if index >= 0 and index < CARS.size() else "auto"
+	return String(LABELS.get(names()[index], names()[index])) if index >= 0 and index < CARS.size() else "car"
 
 
 static func is_police(scene: PackedScene) -> bool:

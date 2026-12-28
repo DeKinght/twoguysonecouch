@@ -41,7 +41,7 @@ func _ready() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.theme = UITheme.paper_theme()
 	add_child(center)
-	var note := BossNote.new("Wyczyn!" if not deeds.is_empty() else "Awans!" if to > from else "Dalej tak!")
+	var note := BossNote.new("A Feat!" if not deeds.is_empty() else "Promotion!" if to > from else "Keep Going!")
 	note.width = WIDTH
 	center.add_child(note)
 	if deeds.is_empty():
@@ -66,7 +66,7 @@ func _exit_tree() -> void:
 
 
 func _fill(note: BossNote) -> void:
-	var no := note.text("Ranga %d" % to, 26, BossNote.SOFT, note.side, 800)
+	var no := note.text("Rank %d" % to, 26, BossNote.SOFT, note.side, 800)
 	no.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if to > from:
 		var medal := TextureRect.new()
@@ -79,7 +79,7 @@ func _fill(note: BossNote) -> void:
 		note.side.add_child(medal)
 	note.text(ProgressCatalog.title(Company.renoma) if to == Company.rank() else ProgressCatalog.rank_name(to), 46, BossNote.INK, null, 800)
 	if to > from:
-		var line := note.text("„%s”" % ProgressCatalog.RANKS[to - 1]["boss"], 27, BossNote.SOFT)
+		var line := note.text("\"%s\"" % ProgressCatalog.RANKS[to - 1]["boss"], 27, BossNote.SOFT)
 		line.add_theme_font_override("font", BossNote.hand_font())
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		line.custom_minimum_size.x = WIDTH
@@ -98,12 +98,12 @@ func _fill(note: BossNote) -> void:
 			more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			more.custom_minimum_size.x = WIDTH
 	if to > from:
-		var pay := note.text("Od jutra łatwe i średnie zlecenia płacą +%d%%" % roundi(ProgressCatalog.pay_bonus(to) * 100.0), 23, BossNote.INK, null, 700)
+		var pay := note.text("From tomorrow, easy and medium jobs pay +%d%%" % roundi(ProgressCatalog.pay_bonus(to) * 100.0), 23, BossNote.INK, null, 700)
 		pay.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.body.add_child(_rule())
 	var foot := HBoxContainer.new()
 	note.body.add_child(foot)
-	_foot(note, foot, "Premia od szefa: +%s" % ComputerScreen._money(bonus))
+	_foot(note, foot, "Bonus from the boss: +%s" % ComputerScreen._money(bonus))
 
 
 func _foot(note: BossNote, foot: HBoxContainer, text: String) -> void:
@@ -111,7 +111,7 @@ func _foot(note: BossNote, foot: HBoxContainer, text: String) -> void:
 	prize.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	prize.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var ok := Button.new()
-	ok.text = "Robimy dalej"
+	ok.text = "Back to Work"
 	ok.theme_type_variation = "PrimaryButton"
 	ok.custom_minimum_size = Vector2(250.0, 60.0)
 	ok.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -123,8 +123,8 @@ func _foot(note: BossNote, foot: HBoxContainer, text: String) -> void:
 func _fill_deeds(note: BossNote) -> void:
 	var first: Dictionary = DeedCatalog.find(deeds[0])
 	if deeds.size() == 1:
-		note.text("Okleina „%s”" % DeedCatalog.livery_name(first), 46, BossNote.INK, null, 800)
-		var line := note.text("„%s”" % first["done"], 27, BossNote.SOFT)
+		note.text("\"%s\" livery" % DeedCatalog.livery_name(first), 46, BossNote.INK, null, 800)
+		var line := note.text("\"%s\"" % first["done"], 27, BossNote.SOFT)
 		line.add_theme_font_override("font", BossNote.hand_font())
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		line.custom_minimum_size.x = WIDTH
@@ -135,11 +135,11 @@ func _fill_deeds(note: BossNote) -> void:
 	note.body.add_child(row)
 	for id: String in deeds.slice(0, MOST):
 		var d: Dictionary = DeedCatalog.find(id)
-		row.add_child(_tile(note, ProgressCatalog.part("livery", d["livery"]), [DeedCatalog.livery_name(d), "%s: zrobione." % d["text"]]))
+		row.add_child(_tile(note, ProgressCatalog.part("livery", d["livery"]), [DeedCatalog.livery_name(d), "%s: done." % d["text"]]))
 	note.body.add_child(_rule())
 	var foot := HBoxContainer.new()
 	note.body.add_child(foot)
-	_foot(note, foot, "Czeka w warsztacie, za darmo")
+	_foot(note, foot, "Waiting in the mod shop, for free")
 
 
 func close() -> void:
@@ -182,17 +182,17 @@ static func news(from_rank: int, to_rank: int) -> Array[String]:
 
 ## Reszta nowości w jednym akapicie, rozdzielona na miejsca, w których się ich szuka.
 static func _rest(keys: Array) -> String:
-	var where: Dictionary = {"house": ["Na giełdzie", []], "rule": ["W grze", []], "gear": ["W sklepie", []], "part": ["W warsztacie", []]}
+	var where: Dictionary = {"house": ["On the board", []], "rule": ["In the game", []], "gear": ["In the shop", []], "part": ["In the mod shop", []]}
 	for key: String in keys:
 		var kind: String = key.get_slice(":", 0)
 		var label: String = ProgressCatalog.label(key)
 		if key.begins_with("part:livery"):
-			label = "okleina „%s”" % label.trim_prefix("Okleina: ")
+			label = "\"%s\" livery" % label.trim_prefix("Livery: ")
 		(where[kind if where.has(kind) else "rule"][1] as Array).append(label)
 	var out: PackedStringArray = []
 	for at: Array in where.values():
 		if not (at[1] as Array).is_empty():
-			out.append("%s: %s." % [at[0], ", ".join(at[1])])
+			out.append("%s, %s." % [at[0], ", ".join(at[1])])
 	return " ".join(out)
 
 
@@ -217,10 +217,10 @@ static func _caption(key: String) -> Array:
 		return ProgressCatalog.TEXTS[key]
 	match key.get_slice(":", 0):
 		"house":
-			return [ProgressCatalog.label(key), "Od jutra na giełdzie zleceń."]
+			return [ProgressCatalog.label(key), "On the job board from tomorrow."]
 		"gear":
-			return [ProgressCatalog.label(key), "W sklepie, %s." % ComputerScreen._money(GearCatalog.price(key.get_slice(":", 1)))]
-	return [ProgressCatalog.label(key), "W warsztacie."]
+			return [ProgressCatalog.label(key), "In the shop, %s." % ComputerScreen._money(GearCatalog.price(key.get_slice(":", 1)))]
+	return [ProgressCatalog.label(key), "In the mod shop."]
 
 
 ## Obrazek tego, co się otworzyło.

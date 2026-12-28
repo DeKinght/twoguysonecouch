@@ -433,7 +433,7 @@ func _show_runner(delta: float) -> void:
 
 func _shout() -> Label3D:
 	var label := Label3D.new()
-	label.text = "Łap!"
+	label.text = "Catch!"
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.font_size = 56
 	label.outline_size = 16

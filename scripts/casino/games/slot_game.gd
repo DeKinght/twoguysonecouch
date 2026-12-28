@@ -93,7 +93,7 @@ func shows_me() -> bool:
 
 
 func hint() -> String:
-	return "[Spacja]: wajcha   [1]-[4]: stawka   [E]: odejdź"
+	return "[Space]: pull the lever   [1]-[4]: bet   [E]: walk away"
 
 
 func can_stake() -> bool:
@@ -101,7 +101,7 @@ func can_stake() -> bool:
 
 
 func buttons() -> Array:
-	return [{"id": "pull", "text": "Pociągnij", "key": "Spacja", "off": phase == SPIN, "color": UITheme.HUD_GREEN}]
+	return [{"id": "pull", "text": "Pull", "key": "Space", "off": phase == SPIN, "color": UITheme.HUD_GREEN}]
 
 
 func click(what: Variant) -> void:

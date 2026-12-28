@@ -330,15 +330,15 @@ size = Vector3(17.34, 5.68, 6.74)
 
 [node name="Silownia" type="Node3D" unique_id=128866419]
 script = ExtResource("1")
-display_name = "siłownia"
+display_name = "gym"
 weight = 0.8
 roof_height = 6.6
 items_asleep = true
-mission_title = "Dieta Cud"
+mission_title = "Miracle Diet"
 mission_pay = 1.35
 mission_time = 1.2
 district = 1
-mission_text = "Siłownia się przeprowadza, bo strop już nie prosi, tylko błaga. Rzeczy małe, waga nie. Wszystko, co okrągłe, zna drogę po schodach lepiej od was."
+mission_text = "The gym's moving out, because the ceiling below has stopped asking and started begging. The things are small, the weight isn't. Anything round knows its way down the stairs better than you do."
 
 [node name="Shell" type="Node3D" parent="." unique_id=506957689]
 

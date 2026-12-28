@@ -22,7 +22,7 @@ var _tile: Control
 func _ready() -> void:
 	custom_minimum_size = Vector2(W, TILE + 56.0)
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	tooltip_text = "Otwórz: %s" % info.get("title", "")
+	tooltip_text = "Open: %s" % info.get("title", "")
 	_tile = make_tile(info, TILE)
 	_tile.position = Vector2((W - TILE) * 0.5, 8.0)
 	_tile.pivot_offset = Vector2(TILE, TILE) * 0.5
@@ -75,7 +75,7 @@ func set_lock(text: String) -> void:
 	if lock == text and (text == "") == (_padlock == null):
 		return
 	lock = text
-	tooltip_text = "Otwórz: %s" % info.get("title", "") if text == "" else text
+	tooltip_text = "Open: %s" % info.get("title", "") if text == "" else text
 	_tile.modulate = Color.WHITE if text == "" else Color(0.42, 0.4, 0.48)
 	if text != "" and _padlock == null:
 		_padlock = TextureRect.new()

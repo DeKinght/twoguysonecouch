@@ -27,7 +27,7 @@ func _run() -> void:
 	var n: int = 0
 	for id: String in ["zaklad", "klakson", "paczka"]:
 		var o: Array = CallCatalog.OFFERS[id].back()
-		var fill: Dictionary = {"n": CallCatalog.KINDS[id]["goal"], "m": 200, "item": "Kanapa", "rival": "Szybki Karton"}
+		var fill: Dictionary = {"n": CallCatalog.KINDS[id]["goal"], "m": 200, "item": "Couch", "rival": "Speedy Box"}
 		calls._rpc_ring({"id": id, "who": o[0], "name": String(CallCatalog.PEOPLE[o[0]]["name"]).format(fill), "offer": String(o[1]).format(fill),
 				"win": o[2], "lose": o[3], "task": String(CallCatalog.KINDS[id]["task"]).format(fill), "goal": fill["n"], "time": 95.0,
 				"reward": 240, "fine": 120 if id == "zaklad" else 0, "node": ""})

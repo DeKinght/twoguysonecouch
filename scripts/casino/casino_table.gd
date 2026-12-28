@@ -295,12 +295,12 @@ func buttons() -> Array:
 		return []
 	var out: Array = []
 	if my_bets().is_empty() and not _last.is_empty():
-		out.append({"id": "again", "text": "Jak ostatnio", "key": "Spacja"})
+		out.append({"id": "again", "text": "Same as Last Time", "key": "Space"})
 	else:
-		out.append({"id": "go", "text": "Czekamy na resztę" if me >= 0 and seats[me] in go else "Start", "key": "Spacja", "off": my_bets().is_empty() and count() < 2 or me >= 0 and seats[me] in go,
+		out.append({"id": "go", "text": "Waiting for the others" if me >= 0 and seats[me] in go else "Start", "key": "Space", "off": my_bets().is_empty() and count() < 2 or me >= 0 and seats[me] in go,
 				"color": UITheme.HUD_GREEN})
 	if not my_bets().is_empty():
-		out.append({"id": "undo", "text": "Cofnij", "key": "PPM"})
+		out.append({"id": "undo", "text": "Undo", "key": "RMB"})
 	return out
 
 

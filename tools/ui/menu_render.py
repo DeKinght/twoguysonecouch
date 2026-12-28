@@ -2522,7 +2522,7 @@ def emote_cash():
         d.line([(k, 0), (k + 120, H)], fill="#86cc82", width=5)
     d.rounded_rectangle((26, 26, W - 26, H - 26), 26, outline="#3f8f4a", width=12)
     d.ellipse((W / 2 - 108, H / 2 - 108, W / 2 + 108, H / 2 + 108), fill="#f7f2dc", outline="#3f8f4a", width=12)
-    d.text((W / 2, H / 2 - 6), "zł", font=font, fill="#2f7a3c", anchor="mm")
+    d.text((W / 2, H / 2 - 6), "$", font=font, fill="#2f7a3c", anchor="mm")
     for x in (86, W - 86):
         d.ellipse((x - 24, H / 2 - 24, x + 24, H / 2 + 24), fill="#3f8f4a")
     front, edge = mat("banknot", rough=0.7, image=bill), mat("brzegi", "#e4efcf", 0.8)

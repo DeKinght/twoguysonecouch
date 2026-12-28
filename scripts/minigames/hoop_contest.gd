@@ -45,7 +45,7 @@ func _write() -> void:
 
 
 func interact_text() -> String:
-	return "" if left >= 0.0 else "Konkurs rzutów: 60 sekund"
+	return "" if left >= 0.0 else "Free throw contest: 60 seconds"
 
 
 func interact() -> void:
@@ -82,7 +82,7 @@ func _rpc_start() -> void:
 	_tick = ceili(TIME)
 	_sound("syrena", -8.0)
 	set_process(true)
-	_say("60 sekund! Piłki w dłoń i do kosza!", "CartoonYellow")
+	_say("60 seconds! Grab a ball and shoot!", "CartoonYellow")
 
 
 ## Host: ktoś trafił (GarageRoom).
@@ -128,12 +128,12 @@ func _rpc_end(total: int, best: String, record: bool) -> void:
 	screen.text = str(total)
 	_sound("syrena", -4.0)
 	if total == 0:
-		_say("Koniec! Zero punktów. Kosz się obraził.", "CartoonRed")
+		_say("Time's up! Zero points. The hoop's offended.", "CartoonRed")
 		return
 	_sound("brawa", -4.0)
 	if record:
 		GearFx.confetti(get_tree(), global_position + Vector3(0, 1.4, 0) + global_basis.z * 0.5, Vector3.UP)
-	_say("Koniec! %d pkt%s. Najwięcej: %s" % [total, " - REKORD" if record else "", best], "CartoonGreen")
+	_say("Time's up! %d pts%s. Top scorer: %s" % [total, ", NEW RECORD" if record else "", best], "CartoonGreen")
 
 
 func _sound(id: String, db: float) -> void:

@@ -172,15 +172,15 @@ size = Vector3(3, 3.4, 3.01)
 
 [node name="Mikro" type="Node3D" unique_id=895769383]
 script = ExtResource("1")
-display_name = "mikroapartamenty"
+display_name = "micro-apartments"
 weight = 1.0
 roof_height = 15.6
 items_asleep = true
-mission_title = "Mikroapartament 9 m²"
+mission_title = "Cozy Studio, 90 Sq Ft"
 mission_pay = 1.15
 mission_time = 1.0
 district = 1
-mission_text = "Dziewięć metrów, w tym kuchnia, łazienka i salon. Wszystko musi wejść do środka. Korytarz się nie liczy, sąsiad już sprawdzał."
+mission_text = "Ninety square feet, and that's with the kitchen, bathroom and living room. Everything has to fit inside. The hallway doesn't count, the neighbor already tried."
 
 [node name="Shell" type="Node3D" parent="." unique_id=2057064363]
 

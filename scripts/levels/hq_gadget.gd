@@ -7,25 +7,25 @@ extends StaticBody3D
 ##   act - co robi postać (Emotes.USES albo zwykła emotka), at = [ile metrów przed rzeczą staje, czy tyłem do niej].
 ##   say - zamiast czynności przeczytasz coś mądrego.
 const KINDS: Dictionary = {
-	"kran": {"text": "Umyj łapy", "hold": 4.4, "loop": "kran", "act": "mycie", "at": [0.6, false]},
-	"prysznic": {"text": "Weź prysznic", "hold": 8.7, "loop": "prysznic", "act": "prysznic", "at": [0.36, true]},
-	"spluczka": {"text": "Spuść wodę", "hold": 4.5, "once": "spluczka"},
-	"sedes": {"text": "Zasiądź na tronie", "hold": 1.0, "act": "tron", "at": [0.21, true]},
-	"pisuar": {"text": "Skorzystaj", "hold": 1.0, "act": "pee", "at": [0.46, false]},
-	"suszarka": {"text": "Osusz łapy", "hold": 4.4, "loop": "suszarka", "act": "suszenie", "at": [0.53, false]},
-	"lustro": {"text": "Popraw wąsa", "hold": 1.0, "act": "lustro", "at": [0.86, false]},
-	"dystrybutor": {"text": "Nalej wody", "hold": 2.2, "once": "bul", "act": "kubek", "at": [0.8, false]},
-	"kawa": {"text": "Zaparz kawę", "hold": 4.0, "once": "ekspres", "act": "kawa", "at": [0.98, false]},
-	"kanapa": {"text": "Klapnij na kanapę", "hold": 1.0, "act": "siad", "at": [0.62, true]},
-	"kompresor": {"text": "Włącz kompresor", "off": "Wyłącz kompresor", "hold": 20.0, "loop": "kompresor"},
-	"sejf": {"text": "Zajrzyj do sejfu", "hold": 1.5, "say": ["W sejfie: 2 zł, guzik i kanapka z 2011.", "Szyfr to 1234. Nikt nie zgadł, bo nikt nie próbował.",
-			"Pusto. Złodziej zostawił liścik: „Wstyd mi za was”.", "Akt własności kanapy. Oprawiony."]},
-	"tablica": {"text": "Przejrzyj plan", "hold": 1.5, "say": ["Plan: 1. kanapa. 2. druga kanapa. 3. chiropraktyk.", "Czerwona nitka prowadzi do kebaba. To skrót.",
-			"Ktoś przypiął zwolnienie lekarskie. Z rysunkiem pleców.", "Karteczka: „NIE WNOSIĆ PIANINA PRZEZ OKNO. ZNOWU.”"]},
-	"drukarka": {"text": "Drukuj", "hold": 2.0, "say": ["Drukarka wypluła kartkę: „BRAK KARTEK”.", "Wydruk: faktura za 0 zł. Z podpisem i pieczątką.",
-			"Zacięła się. Wygrała tę rundę.", "Wyszło 14 stron testowych i jeden przepis na bigos."]},
-	"akwarium": {"text": "Nakarm rybkę", "hold": 1.5, "say": ["Rybka patrzy z wdzięcznością. Albo z głodem.", "To jej szósty obiad dzisiaj. Kto jeszcze karmi?!",
-			"Rybka ma na imię Prezes. Naprawdę."]},
+	"kran": {"text": "Wash your paws", "hold": 4.4, "loop": "kran", "act": "mycie", "at": [0.6, false]},
+	"prysznic": {"text": "Take a shower", "hold": 8.7, "loop": "prysznic", "act": "prysznic", "at": [0.36, true]},
+	"spluczka": {"text": "Flush", "hold": 4.5, "once": "spluczka"},
+	"sedes": {"text": "Take the throne", "hold": 1.0, "act": "tron", "at": [0.21, true]},
+	"pisuar": {"text": "Do your business", "hold": 1.0, "act": "pee", "at": [0.46, false]},
+	"suszarka": {"text": "Dry your paws", "hold": 4.4, "loop": "suszarka", "act": "suszenie", "at": [0.53, false]},
+	"lustro": {"text": "Fix your mustache", "hold": 1.0, "act": "lustro", "at": [0.86, false]},
+	"dystrybutor": {"text": "Pour some water", "hold": 2.2, "once": "bul", "act": "kubek", "at": [0.8, false]},
+	"kawa": {"text": "Make some coffee", "hold": 4.0, "once": "ekspres", "act": "kawa", "at": [0.98, false]},
+	"kanapa": {"text": "Flop on the couch", "hold": 1.0, "act": "siad", "at": [0.62, true]},
+	"kompresor": {"text": "Turn on the compressor", "off": "Turn off the compressor", "hold": 20.0, "loop": "kompresor"},
+	"sejf": {"text": "Look in the safe", "hold": 1.5, "say": ["In the safe, $2, a button, and a sandwich from 2011.", "The code's 1234. Nobody guessed it, because nobody tried.",
+			"Empty. The thief left a note. \"I'm embarrassed for you.\"", "The deed to the couch. Framed."]},
+	"tablica": {"text": "Look at the plan", "hold": 1.5, "say": ["The plan. 1, couch. 2, another couch. 3, chiropractor.", "The red string leads to the burger place. It's a shortcut.",
+			"Somebody pinned up a doctor's note. With a drawing of a back.", "A sticky note says, \"DO NOT BRING PIANOS IN THROUGH THE WINDOW. AGAIN.\""]},
+	"drukarka": {"text": "Print", "hold": 2.0, "say": ["The printer spat out a page that says, \"OUT OF PAPER.\"", "It printed an invoice for $0. Signed and stamped.",
+			"It jammed. It wins this round.", "Out came 14 test pages and a meatloaf recipe."]},
+	"akwarium": {"text": "Feed the fish", "hold": 1.5, "say": ["The fish looks at you with gratitude. Or hunger.", "That's its sixth dinner today. Who else is feeding it?!",
+			"The fish's name is Chairman. Really."]},
 }
 
 var kind: String = ""
@@ -66,7 +66,7 @@ func _ready() -> void:
 func interact_text() -> String:
 	var k: Dictionary = KINDS[kind]
 	if on:
-		return k.get("off", "Zajęte" if k.has("act") else "")
+		return k.get("off", "Occupied" if k.has("act") else "")
 	return k["text"]
 
 

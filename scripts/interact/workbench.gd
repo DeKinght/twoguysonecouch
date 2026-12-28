@@ -39,7 +39,7 @@ func setup(use_box: AABB) -> void:
 ## Pusty tekst = można korzystać.
 func use_blocker() -> String:
 	if van == null or not is_instance_valid(van):
-		return "Brak auta w Siedzibie"
+		return "There's no van at HQ"
 	return blocker_check.call() if blocker_check.is_valid() else ""
 
 
@@ -47,9 +47,9 @@ func use_blocker() -> String:
 
 func interact_text() -> String:
 	if user_id != 0 and user_id != multiplayer.get_unique_id():
-		return "Warsztat zajęty (%s)" % Net.get_player_name(user_id)
+		return "Mod shop in use (%s)" % Net.get_player_name(user_id)
 	var blocker: String = use_blocker()
-	return "Warsztat: " + blocker if blocker != "" else "Ulepsz auto"
+	return "Mod shop: " + blocker if blocker != "" else "Upgrade the van"
 
 
 func interact() -> void:

@@ -57,7 +57,7 @@ func options() -> Dictionary:
 	var out: Dictionary = {}
 	for i in 5:
 		var m: int = CasinoCatalog.WHEEL_BETS[i]
-		out[str(m)] = {"at": DESK + Vector3((i - 2) * FIELD, 0.802, 0.09), "r": 95.0, "name": ["Zielone", "Niebieskie", "Pomarańczowe", "Różowe", "Złote"][i], "mult": float(m)}
+		out[str(m)] = {"at": DESK + Vector3((i - 2) * FIELD, 0.802, 0.09), "r": 95.0, "name": ["Green", "Blue", "Orange", "Pink", "Gold"][i], "mult": float(m)}
 	return out
 
 
@@ -86,7 +86,7 @@ func on_show() -> void:
 	if CasinoCatalog.WHEEL[outcome[0]] == 0:
 		play("tesciowa", HUB, 0.0)
 		if me >= 0:
-			hud.pop("TEŚCIOWA!", UITheme.HUD_RED)
+			hud.pop("THE MOTHER-IN-LAW!", UITheme.HUD_RED)
 
 
 func frame(delta: float) -> void:

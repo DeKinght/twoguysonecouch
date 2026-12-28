@@ -8,7 +8,7 @@ extends Node
 const HOLD: Dictionary = {"pry": 1.8, "snip": 2.6, "cut": 2.6, "free": 3.0}
 ## rodzaj -> [ile zapadek, obrót wskazówki [s], szerokość pola]
 const PINS: Dictionary = {"pick": [3, 1.7, 0.17], "safe": [5, 1.55, 0.13], "code": [4, 1.35, 0.17], "car": [3, 1.6, 0.17]}
-const TITLES: Dictionary = {"pick": "Wytrych", "safe": "Sejf na słuch", "code": "Panel alarmu", "pry": "Łom", "snip": "Nożyce", "cut": "Nożyce", "free": "Kajdanki", "car": "Wytrych do aut"}
+const TITLES: Dictionary = {"pick": "Lockpick", "safe": "Safe by Ear", "code": "Alarm panel", "pry": "Crowbar", "snip": "Bolt Cutters", "cut": "Bolt Cutters", "free": "Handcuffs", "car": "Car Lockpick"}
 
 var session: HeistSession
 var kind: String = ""
@@ -31,7 +31,7 @@ func start(what: String, node: Node3D, who: int = 0) -> void:
 	var me := Net.get_player(multiplayer.get_unique_id())
 	if me == null or active() or me.cuffed or me.grabber.is_holding():
 		if me != null and me.grabber.is_holding():
-			get_tree().call_group("hud", "show_alert", "Najpierw odstaw to, co niesiesz", "CartoonYellow")
+			get_tree().call_group("hud", "show_alert", "Put down what you're carrying first", "CartoonYellow")
 		return
 	kind = what
 	target = node
@@ -58,7 +58,7 @@ func title() -> String:
 
 
 func hint() -> String:
-	return "[%s] w zielonym polu   [ruch] przerwij" % Settings.event_text("interact") if need > 0 else "trzymaj [%s]" % Settings.event_text("interact")
+	return "[%s] in the green   [move] cancel" % Settings.event_text("interact") if need > 0 else "hold [%s]" % Settings.event_text("interact")
 
 
 func _physics_process(delta: float) -> void:

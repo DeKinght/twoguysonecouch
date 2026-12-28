@@ -5,9 +5,9 @@ extends StaticBody3D
 
 const MODELS: Dictionary = {"wycieraczka": "wycieraczka", "doniczka": "doniczka_klucz", "krasnal": "", "telefon": "skrzynka_tel", "alarm": "panel_alarmu"}
 const EMPTY: Dictionary = {
-	"wycieraczka": ["Pod wycieraczką: piach i ulotka z pizzerii.", "Pod wycieraczką druga, mniejsza wycieraczka."],
-	"doniczka": ["Pod doniczką: ślimak. Patrzy z wyrzutem.", "Pod doniczką tylko ziemia i rozczarowanie."],
-	"krasnal": ["Krasnal milczy. Klucza pod nim nie ma.", "Krasnal jest pusty w środku. Jak ta obietnica."],
+	"wycieraczka": ["Under the doormat, sand and a pizza flyer.", "Under the doormat, a second, smaller doormat."],
+	"doniczka": ["Under the flowerpot, a snail. It looks at you with reproach.", "Under the flowerpot, only dirt and disappointment."],
+	"krasnal": ["The gnome's not talking. There's no key under it.", "The gnome's hollow inside. Like that promise."],
 }
 const ARM_TIME: float = 25.0          ## tyle ma się na rozbrojenie alarmu
 const HOWL_TIME: float = 20.0
@@ -55,12 +55,12 @@ func interact_text() -> String:
 	match kind:
 		"telefon":
 			var me := Net.get_player(multiplayer.get_unique_id())
-			return "Przetnij kabel telefoniczny (przytrzymaj)" if me != null and me.gear.has("bolt_cutter") else "Skrzynka telefoniczna (potrzebne nożyce)"
+			return "Cut the phone line (hold)" if me != null and me.gear.has("bolt_cutter") else "Phone box (you need bolt cutters)"
 		"alarm":
 			if left > 0.0:
-				return "Rozbrój alarm (%d s)" % ceili(left)
-			return "Panel alarmu" if left == 0.0 else ""
-	return "Zajrzyj pod: %s" % kind
+				return "Disarm the alarm (%d s)" % ceili(left)
+			return "Alarm panel" if left == 0.0 else ""
+	return "Look under: %s" % kind
 
 
 func interact() -> void:
@@ -72,7 +72,7 @@ func interact() -> void:
 			if me.gear.has("bolt_cutter"):
 				session.work.start("cut", self)
 			else:
-				get_tree().call_group("hud", "show_alert", "Kabel jest gruby. Przydałyby się nożyce.", "CartoonYellow")
+				get_tree().call_group("hud", "show_alert", "That's a thick cable. Bolt cutters would help.", "CartoonYellow")
 		"alarm":
 			if left < 0.0:            # rozbrojony albo już wyje
 				return
@@ -95,11 +95,11 @@ func server_use(who: Player, how: String) -> void:
 		"cut":
 			_share("_rpc_used", [])
 			session.server_phone_cut()
-			session.alert_all("Kabel przecięty. Nikt stąd nie zadzwoni.", "CartoonGreen")
+			session.alert_all("Line cut. Nobody's calling anybody from here.", "CartoonGreen")
 		"code", "jammer":
 			if left >= 0.0:
 				_share("_rpc_alarm", [-1.0])
-				session.alert_all("Alarm uśpiony." if how == "jammer" else "Alarm rozbrojony. Kod: 1234.", "CartoonGreen")
+				session.alert_all("The alarm's asleep." if how == "jammer" else "Alarm disarmed. The code was 1234.", "CartoonGreen")
 
 
 func _whisper(who: Player, text: String) -> void:
@@ -131,7 +131,7 @@ func _rpc_look(_roll: int) -> void:
 func _rpc_used() -> void:
 	used = true
 	GearFx.sound(get_tree(), "res://assets/audio/wlamanie/nozyce.wav", global_position, -4.0)
-	GearFx.word(get_tree(), "CIACH!", global_position + Vector3.UP * 0.4)
+	GearFx.word(get_tree(), "SNIP!", global_position + Vector3.UP * 0.4)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -142,7 +142,7 @@ func _rpc_alarm(value: float) -> void:
 		_howl = HOWL_TIME
 		GearFx.sound(get_tree(), "res://assets/audio/domy/alarm.wav", global_position, 6.0, 1.0, 90.0)
 	elif value > 0.0 and before == 0.0:
-		get_tree().call_group("hud", "show_alert", "ALARM ODLICZA! Znajdźcie panel przy drzwiach.", "CartoonRed")
+		get_tree().call_group("hud", "show_alert", "THE ALARM'S COUNTING DOWN! Find the panel by the door.", "CartoonRed")
 
 
 func _process(delta: float) -> void:
@@ -157,7 +157,7 @@ func _process(delta: float) -> void:
 		_light.light_energy = 1.2 if _beep > 0.4 or (left < 8.0 and _beep > 0.12) else 0.0
 		if left <= 0.02 and multiplayer.is_server():
 			_share("_rpc_alarm", [-2.0])
-			session.alert_all("ALARM WYJE! Ochrona już dzwoni po policję.", "CartoonRed")
+			session.alert_all("THE ALARM'S GOING OFF! Security's already calling the police.", "CartoonRed")
 			HeistSession.noise(global_position, 2.5, "ALARM")
 			session.police.server_call()
 	elif left == -2.0 and _howl > 0.0:

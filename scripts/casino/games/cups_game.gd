@@ -141,9 +141,9 @@ func on_push(what: StringName, args: Array) -> void:
 			play("kubek_stuk", Vector3(0, Y, 0), -4.0)
 			if me >= 0:
 				if args[1]:
-					hud.pop("MAM CIĘ!" if args[2] > 0.0 else "Grał czysto!", UITheme.HUD_GREEN if args[2] > 0.0 else UITheme.HUD_RED)
+					hud.pop("GOTCHA!" if args[2] > 0.0 else "He played fair!", UITheme.HUD_GREEN if args[2] > 0.0 else UITheme.HUD_RED)
 				elif args[2] == 0.0:
-					hud.pop("Oszukał cię!" if cheat >= 0 else "Pudło!", UITheme.HUD_RED)
+					hud.pop("He cheated you!" if cheat >= 0 else "Miss!", UITheme.HUD_RED)
 		&"paid":
 			celebrate(args[0], amount, args[1], Vector3(0, 1.1, 0.1))
 			if args[1] == 0:
@@ -230,7 +230,7 @@ func targets() -> Array:
 
 
 func hover_text(what: Variant) -> String:
-	return "Tutaj!" if what is int else ""
+	return "Here!" if what is int else ""
 
 
 func can_stake() -> bool:
@@ -239,9 +239,9 @@ func can_stake() -> bool:
 
 func buttons() -> Array:
 	if phase == READY and me == 0:
-		return [{"id": "start", "text": "Mieszaj", "key": "Spacja", "color": UITheme.HUD_GREEN}]
+		return [{"id": "start", "text": "Shuffle", "key": "Space", "color": UITheme.HUD_GREEN}]
 	if phase == MIX and t > SHOW:
-		return [{"id": "catch", "text": "MAM CIĘ!", "key": "Spacja", "color": UITheme.HUD_RED}]
+		return [{"id": "catch", "text": "GOTCHA!", "key": "Space", "color": UITheme.HUD_RED}]
 	return []
 
 
@@ -256,12 +256,12 @@ func click(what: Variant) -> void:
 
 func hint() -> String:
 	if me > 0:
-		return "Patrz mu na ręce!   [Spacja]: mam cię!   [E]: odejdź"
-	return "[LPM]: wskaż kubek   [Spacja]: mieszaj / mam cię!   [E]: odejdź"
+		return "Watch his hands!   [Space]: gotcha!   [E]: walk away"
+	return "[LMB]: point to a cup   [Space]: shuffle / gotcha!   [E]: walk away"
 
 
 func rows() -> Array:
-	return [["Dobry kubek", "x2"], ["Przyłapany", "x3"], ["Tempo", "%d" % (fast + 1), true]]
+	return [["Right cup", "x2"], ["Caught him", "x3"], ["Speed", "%d" % (fast + 1), true]]
 
 
 ## Cwaniak: ręce jeżdżą z kubkami, a przy przekręcie prawa wędruje do ust.

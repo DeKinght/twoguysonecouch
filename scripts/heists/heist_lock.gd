@@ -14,18 +14,18 @@ func interact_text() -> String:
 	if padlock:
 		var who := Net.get_player(multiplayer.get_unique_id())
 		if who != null and who.gear.has("bolt_cutter"):
-			return "Przetnij kłódkę (przytrzymaj)"
-		return "Wyważ łomem (przytrzymaj, głośno!)" if who != null and who.gear.has("crowbar") else "Kłódka na łańcuchu"
+			return "Cut the padlock (hold)"
+		return "Pry it open with the crowbar (hold, loud!)" if who != null and who.gear.has("crowbar") else "Padlock on a chain"
 	if session.has_key:
-		return "Otwórz kluczem"
+		return "Open with the key"
 	var me := Net.get_player(multiplayer.get_unique_id())
 	if me == null:
-		return "Zamknięte na klucz"
+		return "Locked"
 	if me.gear.active_id() == "crowbar" or (me.gear.has("crowbar") and not me.gear.has("lockpick")):
-		return "Wyważ łomem (przytrzymaj, głośno!)"
+		return "Pry it open with the crowbar (hold, loud!)"
 	if me.gear.has("lockpick"):
-		return "Podłub wytrychem"
-	return "Zamknięte na klucz"
+		return "Pick the lock"
+	return "Locked"
 
 
 func interact() -> void:
@@ -38,7 +38,7 @@ func interact() -> void:
 		elif me.gear.has("crowbar"):
 			session.work.start("pry", self)
 		else:
-			get_tree().call_group("hud", "show_alert", "Kłódka. Nożyce albo łom, a najlepiej inne drzwi.", "CartoonYellow")
+			get_tree().call_group("hud", "show_alert", "A padlock. Bolt cutters or a crowbar, or better yet, another door.", "CartoonYellow")
 		return
 	if session.has_key:
 		session.request("unlock", get_path(), ["klucz"])
@@ -47,7 +47,7 @@ func interact() -> void:
 	elif me.gear.has("lockpick"):
 		session.work.start("pick", self)
 	else:
-		get_tree().call_group("hud", "show_alert", "Zamknięte. Wytrych, łom... albo ktoś zostawił klucz pod wycieraczką?", "CartoonYellow")
+		get_tree().call_group("hud", "show_alert", "Locked. A lockpick, a crowbar... or did somebody leave a key under the doormat?", "CartoonYellow")
 
 
 func server_open(how: String) -> void:
@@ -57,7 +57,7 @@ func server_open(how: String) -> void:
 		_rpc_open(how)
 	else:
 		_rpc_open.rpc(how)
-	HeistSession.noise(global_position, {"lom": 0.55, "klucz": 0.02, "wytrych": 0.03, "nozyce": 0.10, "policja": 0.0}.get(how, 0.05), "wyważone drzwi" if how == "lom" else "zamek")
+	HeistSession.noise(global_position, {"lom": 0.55, "klucz": 0.02, "wytrych": 0.03, "nozyce": 0.10, "policja": 0.0}.get(how, 0.05), "a forced door" if how == "lom" else "zamek")
 	var alarm: HeistSpot = session.spot_of("alarm")
 	if alarm != null and how != "policja":
 		alarm.server_arm()
@@ -70,4 +70,4 @@ func _rpc_open(how: String) -> void:
 	door.locked_reason = ""
 	GearFx.sound(get_tree(), "res://assets/audio/wlamanie/%s.wav" % ("lom" if how == "lom" else ("nozyce" if how == "nozyce" else "zamek")), global_position, 2.0 if how == "lom" else -8.0)
 	if how == "lom":
-		GearFx.word(get_tree(), "TRZASK!", global_position + Vector3.UP * 0.4, Color(1.0, 0.5, 0.2))
+		GearFx.word(get_tree(), "CRACK!", global_position + Vector3.UP * 0.4, Color(1.0, 0.5, 0.2))

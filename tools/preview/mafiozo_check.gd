@@ -3,7 +3,7 @@ extends Node3D
 ## Osobno: czy ma komplet tekstów i kolorów.
 ## godot --headless --path . --fixed-fps 60 res://tools/preview/mafiozo_check.tscn [-- zdjecia=<katalog> [galeria | gra]]
 
-const NAME: String = "Don Zbigniew"
+const NAME: String = "Don Steve"
 
 var bad: int = 0
 var shots: String = ""

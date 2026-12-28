@@ -148,8 +148,8 @@ static func item_on_ray(tree: SceneTree, from: Vector3, dir: Vector3, reach: flo
 func interact_text() -> String:
 	if aimed < 0 or aimed >= parts.size():
 		return ""
-	var what: String = "szufladę" if parts[aimed].drawer else "drzwiczki"
-	return ("Zamknij " if is_open(aimed) else "Otwórz ") + what
+	var what: String = "the drawer" if parts[aimed].drawer else "drzwiczki"
+	return ("Close " if is_open(aimed) else "Open ") + what
 
 
 func interact() -> void:

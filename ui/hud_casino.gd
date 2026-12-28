@@ -53,7 +53,7 @@ func _process(delta: float) -> void:
 	_panel.visible = inside and not me.minigame is CasinoGame      # przy stole pulę pokazuje sama gra (CasinoHud)
 	var view: Vector2 = get_viewport().get_visible_rect().size
 	if _panel.visible:
-		_pool.text = "%s zł" % CasinoCatalog.money(desk.bank.pool) if desk.bank.pool > 0 else ("zamknięte do jutra" if desk.over() else ("żetony w kasie" if desk.buy_ok() else "pusto"))
+		_pool.text = "$%s" % CasinoCatalog.money(desk.bank.pool) if desk.bank.pool > 0 else ("closed till tomorrow" if desk.over() else ("chips at the cashier" if desk.buy_ok() else "empty"))
 		_panel.reset_size()
 		_panel.position = Vector2((view.x - _panel.size.x) * 0.5, 74.0)
 	_shout_t = maxf(_shout_t - delta, 0.0)

@@ -66,7 +66,7 @@ func _physics_process(delta: float) -> void:
 		_burn(delta)
 	if _badge != null:
 		_badge.global_position = item.global_position + Vector3.UP * (item.top_height() - item.global_position.y + 0.25)
-		_badge.text = "schnie %d s" % ceili(dry_until - now())
+		_badge.text = "drying, %d s" % ceili(dry_until - now())
 		if not drying():
 			_badge.queue_free()
 			_badge = null
@@ -119,9 +119,9 @@ func absorb(excess: float) -> float:
 
 func interact_text() -> String:
 	if partner != null or shut:
-		return "Zerwij taśmę"
+		return "Rip off the tape"
 	if wheels != "":
-		return "Zabierz wózek" if wheels == "wozek" else "Zabierz deskę"
+		return "Take the hand truck" if wheels == "wozek" else "Take the dolly"
 	return ""
 
 

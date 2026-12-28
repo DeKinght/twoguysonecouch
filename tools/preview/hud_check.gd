@@ -48,7 +48,7 @@ func _phone() -> void:
 	for id: String in CallCatalog.OFFERS:
 		for o: Array in CallCatalog.OFFERS[id]:
 			var fill: Dictionary = {"n": CallCatalog.KINDS[id]["goal"], "m": 350, "item": "Fotel rozkładany z podnóżkiem", "rival": "Przeprowadzki u Zbyszka"}
-			calls._rpc_ring({"id": id, "who": o[0], "name": "Pani Monique spod Żabki" if o[0] == "klient" else String(CallCatalog.PEOPLE[o[0]]["name"]).format(fill),
+			calls._rpc_ring({"id": id, "who": o[0], "name": "Miss Monique" if o[0] == "klient" else String(CallCatalog.PEOPLE[o[0]]["name"]).format(fill),
 					"offer": String(o[1]).format(fill), "win": o[2], "lose": o[3], "task": String(CallCatalog.KINDS[id]["task"]).format(fill),
 					"goal": fill["n"], "time": 95.0, "reward": 1240, "fine": 1120, "node": ""})
 			for k in 40:
@@ -100,7 +100,7 @@ func _fits(ui: HudPhone, id: String) -> void:
 func _dares() -> void:
 	var font: Font = UITheme.app_font(700, -4)
 	for d: Dictionary in DareCatalog.DARES:
-		var note: float = font.get_string_size("na koniec" if d.has("check") else ("3 z 3" if int(d["goal"]) > 1 else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		var note: float = font.get_string_size("at the end" if d.has("check") else ("3 z 3" if int(d["goal"]) > 1 else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		var w: float = font.get_string_size(d["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 44.0 + note + (12.0 if note > 0.0 else 0.0)
 		if w > 430.0:
 			_ok(false, "zakład nie mieści się w wierszu (%d px): %s" % [roundi(w), d["text"]])
@@ -123,7 +123,7 @@ func _guide() -> void:
 	var pc: JobComputer = get_tree().current_scene.find_children("*", "JobComputer", true, false)[0]
 	var pick: Dictionary = {}
 	for o: Dictionary in pc.offers():
-		if pick.is_empty() and not o["scrap"] and not o["contraband"] and JobCatalog.required_items(o).size() >= 4 and not String(o["title"]).contains("Rozwód"):
+		if pick.is_empty() and not o["scrap"] and not o["contraband"] and JobCatalog.required_items(o).size() >= 4 and not String(o["title"]).contains("Divorce"):
 			pick = o
 	pc._broadcast(0, pick["id"], 1, 7)
 	await _until(func() -> bool: return get_tree().get_first_node_in_group("job") is JobSession, 60.0)
@@ -148,7 +148,7 @@ func _guide() -> void:
 	while not "_damage_panel" in hud:
 		hud = hud.get_parent()
 	for i in 4:                                    # telefon w aucie: między panelem strat a prędkościomierzem
-		hud._on_damage(1, "Fotel rozkładany", 120)
+		hud._on_damage(1, "Recliner", 120)
 	await _frames(40)
 	var panel: PanelContainer = hud._damage_panel
 	var dial: Control = speed._dial
@@ -160,7 +160,7 @@ func _guide() -> void:
 	pause.open()                                   # menu pod Esc w prawdziwym zleceniu
 	await _frames(30)
 	var report: JobReport = pause._report
-	_ok(report._job.visible and report._count.text == "%d z %d" % [session.delivered_count, session.total_count] and report._crew.get_child_count() == Net.names.size(),
+	_ok(report._job.visible and report._count.text == "%d of %d" % [session.delivered_count, session.total_count] and report._crew.get_child_count() == Net.names.size(),
 			"stan roboty: „%s”, %s, wypłata %s" % [report._name.text, report._count.text, report._pay.text])
 	pause.close()
 	Company.jobs_done = 1

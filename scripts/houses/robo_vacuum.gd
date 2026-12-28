@@ -6,7 +6,7 @@ extends Area3D
 const SPEED: float = 0.42
 const FEEL: float = 0.34                  ## tak daleko przed sobą sprawdza drogę [m]
 const FAR: float = 22.0
-const SAY: Array = ["„Wykryto brud: ty.”", "Robot zapisał waszą twarz pod nazwą „krzesło”.", "Zjadł kolczyk. Drugi już ma.", "„Bateria 4%. Jak wasza motywacja.”", "Robot kręci bączki. Czapeczka się trzyma.", "„Proszę podnieść stopy. Obie.”"]
+const SAY: Array = ["\"Dirt detected. It's you.\"", "The robot saved your face under \"chair.\"", "It ate an earring. It already has the other one.", "\"Battery at 4%. Like your motivation.\"", "The robot's doing donuts. The little hat's holding on.", "\"Please lift your feet. Both of them.\""]
 
 @export var area: Vector2 = Vector2(3.0, 3.0)   ## połowa boku prostokąta wokół miejsca startu
 
@@ -35,7 +35,7 @@ func _ready() -> void:
 
 
 func interact_text() -> String:
-	return "" if _spin > 0.0 else "Szturchnij robota"
+	return "" if _spin > 0.0 else "Nudge the robot"
 
 
 func interact() -> void:

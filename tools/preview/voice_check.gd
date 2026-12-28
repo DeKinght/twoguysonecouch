@@ -114,7 +114,7 @@ func _feed(mic: VoiceMic, frames: PackedVector2Array, rate: float) -> Array[Pack
 
 
 func _mic() -> void:
-	print("Mikrofon")
+	print("Microphone")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	for rate: float in [48000.0, 44100.0, 16000.0]:
@@ -232,7 +232,7 @@ func _stream() -> void:
 
 ## Ten sam głos zwyczajnie i przez megafon, nagrany z szyny: porównywalna siła, mniej basu, dużo dodatkowych harmonicznych.
 func _horn() -> void:
-	print("Megafon")
+	print("Megaphone")
 	var mic := VoiceMic.new()
 	mic.by_key = true
 	mic.key_down = true

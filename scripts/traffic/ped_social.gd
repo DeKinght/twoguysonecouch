@@ -301,7 +301,7 @@ func _line(ped: Pedestrian, m: Mind, key: String, item: String = "") -> String:
 		_said.pop_front()
 	if ClientLines.is_female(ped.variant) and not (set_.get(ped.variant, []) as Array).has(line):
 		line = ClientLines.feminine(line)  # swoje kwestie kobiety mają już po żeńsku
-	line = line.replace("{item}", item.to_lower()).replace("{Item}", ClientLines._capital(item.to_lower()))
+	line = ClientLines.fill(line, item)
 	if TO_FACE.has(key):
 		return ClientLines.voice(line, ped.variant, _rng, _mood(m))
 	return line
@@ -697,7 +697,7 @@ func _talk(ped: Pedestrian, m: Mind, peer: int) -> void:
 	if m.topics > 1 and _rng.randf() < (0.5 if chatty else 0.3):
 		var story: Array = _story(ped.variant)
 		if not story.is_empty():
-			_player_say(peer, "Opowiadaj, co ciekawego?", "", ped)
+			_player_say(peer, "So, what's new and exciting?", "", ped)
 			_begin(ped, m, TALK, peer)
 			m.wait = 0.9
 			for line: String in story:
@@ -720,7 +720,7 @@ func _story(variant: int) -> Array:
 	for story: Array in ClientLines.STORIES.get(key, []):
 		var text: String = " ".join(story).to_lower()
 		var fits: bool = not _said.has(story[0])
-		for word: String in ["wiezie", "busa", "wy tu", "wy nosicie", "przeprowadz", "dzisiaj"]:
+		for word: String in ["you're moving", "your van", "you're carrying", "called you", "do the same thing", "today", "this house", "van of"]:
 			fits = fits and not text.contains(word)
 		if fits:
 			ok.append(story)
@@ -795,7 +795,7 @@ func _give(ped: Pedestrian, m: Mind, peer: int) -> void:
 	if Company.money < GIVE:
 		_answer(ped, m, peer, "beg_none")
 		return
-	Company.server_add_money(-GIVE, "Dla potrzebującego")
+	Company.server_add_money(-GIVE, "For someone in need")
 	m.anger = 0.0
 	m.rest = 0.0
 	_answer(ped, m, peer, "beg_thanks", "happy", "agree")
@@ -824,7 +824,7 @@ func _coins(ped: Pedestrian, m: Mind, peer: int) -> void:
 	var amount: int = [2, 5, 5, 7, 10, 10, 15, 20][_rng.randi_range(0, 7)]
 	_answer(ped, m, peer, "coins_scared" if scared else "coins_ok", "normal" if scared else "happy")
 	m.queue[0][0] = String(m.queue[0][0]).replace("{zl}", str(amount))
-	Company.server_add_money(amount, "Drobne od przechodnia")
+	Company.server_add_money(amount, "Change from a passerby")
 	_send("_rpc_coins", [name_for(ped.id, ped.variant), amount])
 
 
@@ -842,11 +842,9 @@ func _player_line(peer: int, ped: Pedestrian, key: String) -> void:
 	_player_say(peer, "", key, ped)
 
 
-## Zwrot do kobiety: "spadłeś" -> "spadłaś", "Kierowniku" -> "Kierowniczko".
+## Zwrot do kobiety: "pal" -> "lady", "my friend" -> "ma'am".
 static func to_her(line: String) -> String:
-	for pair: Array in [["łeś ", "łaś "], ["łeś,", "łaś,"], ["łeś.", "łaś."], ["Kierowniku", "Kierowniczko"],
-			["Taki sąsiad", "Taka sąsiadka"], ["pajacu", "wariatko"]]:
-		line = line.replace(pair[0], pair[1])
+	line = line.replace("pal.", "lady.").replace("my friend.", "ma'am.")
 	return line
 
 
@@ -1019,7 +1017,7 @@ func _passing(pl: Player, peer: int) -> void:
 		_say(ped, m, "hello", "happy" if m.temper == "wesoly" else "normal", "listen")
 	elif v < 5.0 and _rng.randf() < 0.25:  # nikogo nie zaczepia - mruczy do siebie albo gada przez telefon
 		var line: String = _line(ped, m, "mutter")
-		_speak(ped, m, line, "normal", "phone" if line.begins_with("Halo") else "chat")
+		_speak(ped, m, line, "normal", "phone" if line.begins_with("Hello") else "chat")
 	else:
 		_remark[peer] = 2.0
 		return
@@ -1171,7 +1169,7 @@ func _rpc_player_say(peer: int, text: String) -> void:
 	b.ped = pl
 	b.far = BUBBLE_FAR
 	b.own = pl.is_local
-	b.who = "Ty" if pl.is_local else Net.get_player_name(peer)
+	b.who = "You" if pl.is_local else Net.get_player_name(peer)
 	b.tint = UITheme.INK
 	b.show_face = false
 	b.say(text, "normal")
@@ -1186,7 +1184,7 @@ func _rpc_gesture(id: int, g: String) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _rpc_coins(who: String, amount: int) -> void:
-	get_tree().call_group("hud", "show_alert", ("%s daje +%d zł" if amount > 0 else "%s dostaje %d zł") % [who, absi(amount)], "CartoonGreen" if amount > 0 else "CartoonYellow")
+	get_tree().call_group("hud", "show_alert", ("%s gives +$%d" if amount > 0 else "%s gets $%d") % [who, absi(amount)], "CartoonGreen" if amount > 0 else "CartoonYellow")
 
 
 @rpc("authority", "call_remote", "unreliable")

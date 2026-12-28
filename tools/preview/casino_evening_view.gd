@@ -53,7 +53,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	await _shot(dir.path_join("stawka.jpg"))
 	ev.holds.clear()
-	ev._hud.summary(385, [["Rekin", "Pati", "+320 zł jednym zakładem"], ["Wtopa wieczoru", "Zenek", "100 zł jednym zakładem"], ["Najwyżej w windzie", "Pati", "x4,20"], ["Głos rozsądku", "Zenek", "500 zł uratowane"]])
+	ev._hud.summary(385, [["Card Shark", "Patty", "+$320 in one bet"], ["Flop of the Evening", "Lenny", "$100 in one bet"], ["Highest in the Elevator", "Patty", "x4.20"], ["Voice of Reason", "Zenek", "500 zł uratowane"]])
 	await _sec(0.2)
 	await _shot(dir.path_join("podsumowanie.jpg"))
 	ev._hud._card_t = 0.0

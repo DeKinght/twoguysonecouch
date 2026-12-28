@@ -198,7 +198,7 @@ func _doors() -> void:
 	d._server_toggle()
 	_check("bez otwarcia zamka nie wejdą", not d.is_open)
 	me.gear.slots[0] = {"id": "lockpick", "uses": 0}
-	_check("podpowiedź: %s" % d.interact_text(), d.interact_text().contains("wytrych"))
+	_check("podpowiedź: %s" % d.interact_text(), d.interact_text().contains("ock"))
 	me.global_position = d.global_position + Vector3(0, 0, -1)
 	d.interact()
 	_check("minigra ruszyła", heist.work.active() and heist.work.need == 3)
@@ -348,7 +348,7 @@ func _voice(o: HomeOwner) -> void:
 	_check("rozmowa przy samym łóżku przez 20 s: %.2f" % near, near > HomeOwner.STIR_AT)
 	var yell: float = await _speak(o, 12.0, 4.0, 4.0)
 	_check("krzyk 4 m od łóżka: %.2f, wstał: %s" % [yell, o.state == HomeOwner.LOOK], o.state == HomeOwner.LOOK)
-	_check("na pasku: %s" % heist.last_noise, heist.last_noise == "wasze krzyki")
+	_check("na pasku: %s" % heist.last_noise, heist.last_noise == "your yelling")
 	o.alert = 0.0
 	await _until(func() -> bool: return o.sleeping(), 90.0)
 	me.gear.slots[0] = {"id": "megafon", "uses": 0}

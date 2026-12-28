@@ -10,9 +10,9 @@ const EVERY := Vector2(4.5, 8.0)
 const TRUCE: float = 45.0
 const FAR: float = 26.0
 const ARC: float = 0.55
-const YELLS: Array = [["„A MASZ SWÓJ SOS!”", "„TWOJA MATKA MIAŁA RACJĘ! O TOBIE!”", "„To za kabriolet!”", "„SERWIS TEŻ JEST MÓJ!”", "„I za skarpetki!”"],
-	["„To był prezent od wujka!”", "„SAMA KUPOWAŁAŚ TĘ KANAPĘ!”", "„Pudło! Jak zawsze!”", "„Oddaj pilota!”", "„A TO ZA JOGĘ!”"]]
-const PEACE: Array = ["„Dobra. Minuta przerwy. Nie więcej.”", "„Rozejm. Ale talerze zostają u mnie.”", "„Przerwa techniczna. Skończyły mi się spodki.”"]
+const YELLS: Array = [["\"HERE'S YOUR GRAVY!\"", "\"YOUR MOTHER WAS RIGHT! ABOUT YOU!\"", "\"That's for the convertible!\"", "\"THE DISHES ARE MINE TOO!\"", "\"And that's for the socks!\""],
+	["\"That was a present from my uncle!\"", "\"YOU PICKED THIS COUCH!\"", "\"You missed! Like always!\"", "\"Give me the remote!\"", "\"AND THAT'S FOR THE YOGA!\""]]
+const PEACE: Array = ["\"Fine. One minute's break. Not a second more.\"", "\"Truce. But I'm keeping the plates.\"", "\"Technical break. I'm out of saucers.\""]
 
 @export var plate: PackedScene
 @export var thrower: PackedVector3Array = [Vector3(-3.2, 0, -5.0), Vector3(3.0, 0, -5.0)]
@@ -85,7 +85,7 @@ func _rpc_truce(who: int, roll: int) -> void:
 ## Szpilka w laleczkę (VoodooDoll): on łapie się za plecy i na chwilę nie rzuca.
 func ouch(roll: int) -> void:
 	truce = maxf(truce, 9.0)
-	_shout(1, ["„AŁA! Moje kolano!”", "„Coś mnie UKŁUŁO!”", "„Plecy! Znowu plecy!”", "„Kto to?! To ona! Wiem, że to ona!”"][roll % 4], 3.5)
+	_shout(1, ["\"OW! My knee!\"", "\"Something STUNG me!\"", "\"My back! My back again!\"", "\"Who was that?! It was her! I know it was her!\""][roll % 4], 3.5)
 	GearFx.sound(get_tree(), "res://assets/audio/emotes/aah.wav", to_global(thrower[1]) + Vector3.UP * 1.5, 4.0, 0.9, 40.0)
 
 
@@ -163,7 +163,7 @@ func _try_hit(f: Array) -> void:
 	hits += 1
 	var dir: Vector3 = (to_global(thrower[1 - int(f[1])]) - to_global(thrower[f[1]])).normalized()
 	me.take_hit(dir * 2.2 + Vector3.UP * 0.6, 1.2, 1.4)
-	get_tree().call_group("hud", "show_alert", ["Oberwaliście sosjerką. Nie chodziło o was.", "Talerz w kask. Kask 1, małżeństwo 0.", "Serwis na dwanaście osób. Był."].pick_random(), "CartoonPanel")
+	get_tree().call_group("hud", "show_alert", ["You got hit with a gravy boat. It wasn't about you.", "Plate to the hard hat. Hard hat 1, marriage 0.", "A dinner service for twelve. It was."].pick_random(), "CartoonPanel")
 	f[2] = FLIGHT
 
 
@@ -190,7 +190,7 @@ class Talk extends StaticBody3D:
 		add_child(cs)
 
 	func interact_text() -> String:
-		return "" if fight.truce > 0.0 else ["Poproś ją o rozejm", "Poproś go o rozejm"][who]
+		return "" if fight.truce > 0.0 else ["Ask her for a truce", "Ask him for a truce"][who]
 
 	func interact() -> void:
 		fight.ask_truce(who)

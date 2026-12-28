@@ -6,8 +6,8 @@ extends Area3D
 const UNSEEN: float = 1.6                 ## tyle trzeba nie patrzeć
 const REST: Vector2 = Vector2(6.0, 14.0)
 const FAR: float = 40.0
-const SAY: Array = ["Krzak prosi o autograf.", "Krzak udaje, że szumi. Ustami.", "„Jestem hortensją” - powiedziała hortensja.", "Ma trampki. Rozmiar 44. Botanika milczy.",
-	"„Ona kiedyś polubiła mój komentarz.” Szelest. Szloch.", "Krzak zapytał, czy jest WiFi.", "„Nie widzieliście mnie.” Widzieliście."]
+const SAY: Array = ["The bush wants an autograph.", "The bush is pretending to rustle. With its mouth.", "\"I'm a hydrangea,\" said the hydrangea.", "It's wearing sneakers. Size eleven. Botany has no comment.",
+	"\"She liked my comment once.\" A rustle. A sob.", "The bush asked if there's Wi-Fi.", "\"You didn't see me.\" You did."]
 
 @export var spots: PackedVector3Array     ## w układzie domu, od najdalszego do najśmielszego
 
@@ -40,7 +40,7 @@ func _ready() -> void:
 
 
 func interact_text() -> String:
-	return "" if _busy > 0.0 else "Zajrzyj w krzak"
+	return "" if _busy > 0.0 else "Look in the bush"
 
 
 func interact() -> void:

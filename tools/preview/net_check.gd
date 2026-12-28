@@ -214,7 +214,7 @@ func _run() -> void:
 	var guest: Player = me if not host else Net.get_player(mate)
 	await _until(func() -> bool: return sofa.on and guest.emotes.current == "siad", 8.0)
 	_check("gość siedzi na kanapie u obu", sofa.on and guest.emotes.current == "siad")
-	var ball: Grabbable = level.get_tree().get_nodes_in_group("home_things").filter(func(n: Node) -> bool: return (n as Grabbable).item_name == "Piłka")[0]
+	var ball: Grabbable = level.get_tree().get_nodes_in_group("home_things").filter(func(n: Node) -> bool: return (n as Grabbable).item_name == "Basketball")[0]
 	var from: Vector3 = ball.global_position
 	if not host:
 		await _sec(1.0)

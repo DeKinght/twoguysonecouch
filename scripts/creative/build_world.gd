@@ -124,7 +124,7 @@ func _on_gone(at: Vector3) -> void:
 @rpc("authority", "call_local", "reliable")
 func _on_full(peer: int) -> void:
 	if peer == multiplayer.get_unique_id():
-		get_tree().call_group("hud", "show_alert", "Stoi już %d mebli, więcej się nie zmieści. Usuń coś klawiszem %s" % [MAX, Settings.event_text("build_remove")], "CartoonRed")
+		get_tree().call_group("hud", "show_alert", "There are %d pieces of furniture already, no more will fit. Remove something with %s" % [MAX, Settings.event_text("build_remove")], "CartoonRed")
 
 
 # --- Host: zapis i porządki -----------------------------------------------------------------------------

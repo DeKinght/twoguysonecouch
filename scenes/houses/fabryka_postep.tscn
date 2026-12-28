@@ -279,15 +279,15 @@ size = Vector3(17.34, 5.68, 6.74)
 
 [node name="Fabryka_postep" type="Node3D" unique_id=1616751057]
 script = ExtResource("1")
-display_name = "stara fabryka"
+display_name = "old factory"
 weight = 1.0
 roof_height = 14.5
 items_asleep = true
-mission_title = "Sejf Prezesa"
+mission_title = "The Chairman's Safe"
 mission_pay = 1.15
 mission_time = 1.2
 district = 2
-mission_text = "Sejf stoi na piętrze i ma kółka, a schody kończą się drzwiami, drzwi zaś ulicą. Da się sprytniej: dorzućcie węgla Helenie, a z parą podnośnik zwiezie go sam. Bez pary puści hamulec i będzie ŁUBUDU."
+mission_text = "The safe's upstairs, and it's on wheels. The stairs end at a door, and the door ends at a street. There's a smarter way. Shovel some coal into Helen, and with steam the hoist brings it down by itself. Without steam the brake lets go, and then it's KABOOM."
 
 [node name="Shell" type="Node3D" parent="." unique_id=629623051]
 
@@ -878,8 +878,8 @@ transform = Transform3D(6.123e-17, 0, -1, 0, 1, 0, 1, 0, 6.123e-17, -5.06, 4.24,
 script = ExtResource("head")
 head = ExtResource("prezes")
 jaw = ExtResource("prezes_br")
-text = "Zapytaj prezesa o awans"
-say = PackedStringArray("„Awans? Dostał go ten sejf. Zasłużył, nie gada.”", "„Zbudowałem to własnymi rękami. Cudzymi rękami.”", "„Postęp nie zna słowa »nie«. Ani »urlop«.”", "„Ostrożnie z sejfem. W środku jest moja kanapka.”", "„Jestem ze złota tylko z wierzchu. Jak premia.”")
+text = "Ask the chairman for a promotion"
+say = PackedStringArray("\"A promotion? The safe got it. It earned it, it doesn't talk.\"", "\"I built this with my own hands. Other people's hands.\"", "\"Progress doesn't know the word 'no.' Or 'vacation.'\"", "\"Careful with the safe. My sandwich is in there.\"", "\"I'm only gold on the outside. Like the bonus.\"")
 jaw_at = Vector3(0, 0.075, 0.03)
 sound = "ui/tel_gada_szef"
 pitch = 0.85

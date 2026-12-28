@@ -15,18 +15,18 @@ extends RefCounted
 ## id, name, glyph (ComputerGlyph), price [zł], bust (szansa wpadki), anger (+wkurzenie),
 ## bank_label (jak to widać w historii konta), desc, effect (opis efektu do karty).
 const SERVICES: Array[Dictionary] = [
-	{"id": "fake_reviews", "name": "Farma trolli", "glyph": "star", "price": 1500, "bust": 0.15, "anger": 25,
-		"bank_label": "Usługi marketingowe (FV)",
-		"desc": "Sto kont z Pcimia Dolnego wystawia im po jednej gwiazdce. \"Ukradli mi kota i rozbili akwarium.\"",
-		"effect": "ocena firmy -%s★ (wraca powoli)"},
-	{"id": "tires", "name": "Przebite opony", "glyph": "crowbar", "price": 2500, "bust": 0.25, "anger": 35,
-		"bank_label": "Serwis ogumienia",
-		"desc": "Gwoździe pod każde koło ich busów. Zanim zmienią opony, zlecenia z giełdy uciekają im sprzed nosa.",
-		"effect": "przez %d zlecenia zabierają oferty z giełdy o jedno zlecenie później"},
-	{"id": "tax_call", "name": "Telefon do skarbówki", "glyph": "lock", "price": 4000, "bust": 0.2, "anger": 30,
-		"bank_label": "Doradztwo podatkowe",
-		"desc": "Anonimowy donos i kontrola na trzy tygodnie. Prezes zamiast przetargów liczy paragony.",
-		"effect": "najbliższy przetarg przeciw nim wygrywacie na pewno"},
+	{"id": "fake_reviews", "name": "Troll Farm", "glyph": "star", "price": 1500, "bust": 0.15, "anger": 25,
+		"bank_label": "Marketing services (invoice)",
+		"desc": "A hundred accounts from the middle of nowhere give them one star each. \"They stole my cat and broke my fish tank.\"",
+		"effect": "company rating -%s★ (recovers slowly)"},
+	{"id": "tires", "name": "Slashed Tires", "glyph": "crowbar", "price": 2500, "bust": 0.25, "anger": 35,
+		"bank_label": "Tire Service",
+		"desc": "Nails under every wheel they've got. By the time they change the tires, the jobs on the board are gone.",
+		"effect": "for %d jobs they grab offers off the board one job later"},
+	{"id": "tax_call", "name": "A Call to the IRS", "glyph": "lock", "price": 4000, "bust": 0.2, "anger": 30,
+		"bank_label": "Tax consulting",
+		"desc": "An anonymous tip and a three-week audit. Instead of bidding, their CEO counts receipts.",
+		"effect": "you win the next bid against them, guaranteed"},
 ]
 
 ## Efekty usług.
@@ -36,7 +36,7 @@ const SLOW_WAIT: int = 1              ## oferty, na które czyha ta firma, czeka
 ## Wpadka: grzywna = cena x FINE_MULT, wkurzenie + anger x BUST_ANGER_MULT.
 const FINE_MULT: float = 1.5
 const BUST_ANGER_MULT: float = 1.6
-## Wkurzenie: spadek po każdym naszym zleceniu, od ilu to już "wojna", szansa odwetu po zleceniu
+## Wkurzenie: spadek po każdym naszym zleceniu, od ilu to już "at war", szansa odwetu po zleceniu
 ## = anger x RETALIATE_RATE (anger 60 -> 30%), po odwecie wkurzenie spada o tyle.
 const ANGER_DECAY: int = 8
 const WAR_AT: int = 50
@@ -72,27 +72,27 @@ const BREAK_IN := Vector2i(400, 1600)
 ## Opinie od świadka wpadki (sabotujemy -> ktoś nas nagrał), osobno dla każdej usługi.
 const BUST_REVIEWS: Dictionary = {
 	"fake_reviews": [
-		"Napisali sobie sto opinii z jednego IP. Prokuratura już wie, ja też. Omijać szerokim łukiem.",
-		"Troll z ich farmy pomylił zakładki i pochwalił samego siebie z konta konkurencji. Żenada. 1/5.",
+		"They wrote themselves a hundred reviews from one IP. The DA already knows, and so do I. Avoid at all costs.",
+		"A troll from their farm mixed up his tabs and praised himself from a competitor's account. Embarrassing. 1/5.",
 	],
 	"tires": [
-		"Widziałem, jak ich typ w kominiarce przebijał opony konkurencji. Kominiarka z logo firmy. Geniusze.",
-		"Mam nagranie, jak jeden pyta drugiego, czy gwoździe do opon konkurencji idą na fakturę. Idą.",
+		"I saw their guy in a ski mask slashing the competition's tires. The ski mask had the company logo on it. Geniuses.",
+		"I have a recording of one of them asking the other if the nails for the competition's tires go on the invoice. They do.",
 	],
 	"tax_call": [
-		"Zadzwonili do skarbówki na konkurencję z firmowego telefonu. Z FIRMOWEGO. 1/5 za inteligencję.",
-		"Donos na konkurencję podpisali pieczątką własnej firmy. Kontrola przyszła, ale do nich.",
+		"They called the IRS on the competition from the company phone. THE COMPANY PHONE. 1/5 for intelligence.",
+		"They signed the anonymous tip about the competition with their own company stamp. The audit came. To them.",
 	],
 }
-const BUST_NAMES: Array[String] = ["Świadek Koronny", "Sąsiad z monitoringiem", "Anonimowy Obywatel", "Pan Zbyszek z ZUS"]
+const BUST_NAMES: Array[String] = ["State's Witness", "Neighbor With Cameras", "Anonymous Citizen", "Randall From the Tax Office"]
 ## Opinie od trolli konkurencji (odwet). %s = nazwa firmy konkurencji.
 const TROLL_REVIEWS: Array[String] = [
-	"Porysowali mi szafę i zjedli kanapki z lodówki. Następnym razem dzwonię do %s.",
-	"Kanapa przyjechała, ale bez nóg. Nogi podobno \"zostały w busie\". Polecam %s, tam nie kradną.",
-	"Jeden spał w kartonie, drugi pił moje piwo. Szczerze? %s robi to lepiej i taniej.",
-	"Trzy godziny spóźnienia i dziura w ścianie. Mój szwagier z %s zrobiłby to w godzinę.",
+	"They scratched my wardrobe and ate the sandwiches out of my fridge. Next time I'm calling %s.",
+	"The couch arrived without its legs. The legs \"stayed in the van,\" apparently. I recommend %s, they don't steal.",
+	"One of them slept in a box, the other one drank my beer. Honestly? %s does it better, and cheaper.",
+	"Three hours late and a hole in my wall. My brother-in-law from %s would've done it in an hour.",
 ]
-const TROLL_NAMES: Array[String] = ["Zadowolony Klient", "Halina z Ursusa", "Janusz Biznesu", "Prawdziwy Klient 100%"]
+const TROLL_NAMES: Array[String] = ["Satisfied Customer", "Doris Across the Street", "Gary, Entrepreneur", "Real Customer 100%"]
 
 
 static func service(service_id: String) -> Dictionary:
@@ -119,14 +119,14 @@ static func truce_price(anger: int) -> int:
 ## Nazwa poziomu wkurzenia.
 static func mood_name(anger: int) -> String:
 	if anger >= 80:
-		return "krwawa wojna"
+		return "blood feud"
 	if anger >= WAR_AT:
-		return "wojna"
+		return "at war"
 	if anger >= 25:
-		return "wkurzeni"
+		return "angry"
 	if anger > 0:
-		return "podejrzliwi"
-	return "spokój"
+		return "suspicious"
+	return "at peace"
 
 
 static func roll_retaliation(rng: RandomNumberGenerator) -> String:

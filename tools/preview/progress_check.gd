@@ -69,7 +69,7 @@ func _catalog() -> void:
 	_check("każda nagroda i każda rzecz ze zleceń ma obrazek, poza: %s" % ", ".join(bare), bare.is_empty())
 	_check("część bez wpisu otwarta od początku, poziom ważniejszy od kategorii", ProgressCatalog.rank_for("part:paint_cab:3") == 1 and ProgressCatalog.rank_for("part:horn:2") == 2
 			and ProgressCatalog.rank_for("part:engine:2") == 6 and ProgressCatalog.rank_for("house:nowy_dom") == 1)
-	_check("Legenda: %s" % ProgressCatalog.title(1040), ProgressCatalog.title(730) == "Legenda miasta" and ProgressCatalog.title(1040) == "Legenda miasta III" and ProgressCatalog.stretch(1040) == Vector2i(1030, 1180))
+	_check("Legenda: %s" % ProgressCatalog.title(1040), ProgressCatalog.title(730) == "Legends of the City" and ProgressCatalog.title(1040) == "Legends of the City III" and ProgressCatalog.stretch(1040) == Vector2i(1030, 1180))
 	var tiers: PackedStringArray = []
 	for c: Dictionary in UpgradeCatalog.CATEGORIES:
 		if c["tiered"]:
@@ -117,10 +117,10 @@ func _company() -> void:
 	_check("nowa firma: ranga 1, %s" % ProgressCatalog.title(Company.renoma), Company.rank() == 1 and Company.career and Company.renoma == 0)
 	_check("w sklepie tylko to, na co pora (%d rodzajów)" % Company.shop_full.size(), Company.shop_full.keys().all(func(id: String) -> bool: return Company.is_open("gear:" + id)) and Company.shop_full.size() >= 10)
 	Company.money = 100000
-	_check("część z wyższej rangi: %s" % Company.buy_blocker("engine", 1), Company.buy_blocker("engine", 1) == "Od rangi 2" and not Company.server_buy("engine", 1))
+	_check("część z wyższej rangi: %s" % Company.buy_blocker("engine", 1), Company.buy_blocker("engine", 1) == "Rank 2 and up" and not Company.server_buy("engine", 1))
 	_check("maty na pakę od razu", Company.server_buy("cargo", 1))
 	Company.shop["hak"] = 1
-	_check("sprzęt z wyższej rangi: %s" % Company.gear_blocker("hak"), Company.gear_blocker("hak") == "Od rangi 7" and not Company.server_buy_gear("hak"))
+	_check("sprzęt z wyższej rangi: %s" % Company.gear_blocker("hak"), Company.gear_blocker("hak") == "Rank 7 and up" and not Company.server_buy_gear("hak"))
 	var got: Array = []
 	Company.ranked_up.connect(func(from: int, to: int, bonus: int) -> void: got.append([from, to, bonus]))
 	var job: Dictionary = JobBoard.generate(5, 1, 1)[0]
@@ -137,8 +137,8 @@ func _company() -> void:
 	_check("awans na rangę 2 z premią 400 zł: %s" % [got], got == [[1, 2, 400]] and Company.money == cash + 400 and Company.rank() == 2)
 	_check("nowy sprzęt jest w sklepie zaraz po awansie", ["smar", "megafon", "wozek", "kask"].all(func(id: String) -> bool: return Company.shop.has(id)))
 	Company._roll_shop()
-	_check("silnik otwarty, turbo nie: %s" % Company.buy_blocker("engine", 2), Company.server_buy("engine", 1) and Company.buy_blocker("engine", 2) == "Od rangi 6")
-	_check("VIP: %s" % Company.offer_blocker({"min_rank": 3, "min_rep": 4.0}), Company.offer_blocker({"min_rank": 3, "min_rep": 4.0}) == "Od rangi 3")
+	_check("silnik otwarty, turbo nie: %s" % Company.buy_blocker("engine", 2), Company.server_buy("engine", 1) and Company.buy_blocker("engine", 2) == "Rank 6 and up")
+	_check("VIP: %s" % Company.offer_blocker({"min_rank": 3, "min_rep": 4.0}), Company.offer_blocker({"min_rank": 3, "min_rep": 4.0}) == "Rank 3 and up")
 	got.clear()
 	Company.renoma = 700
 	Company._server_raise(400)
@@ -155,15 +155,15 @@ func _rules() -> void:
 	_check("pierwsze zlecenie bez telefonów i zakładów", Company.is_learning())
 	_check("bank w randze 1: polisa „%s”, lokata „%s”, odroczenie działa" % [Company.service_blocker("policy"), Company.service_blocker("deposit", 1000)],
 			not Company.server_service("policy") and not Company.server_service("deposit", 1000) and Company.service_blocker("delay") == "")
-	_check("darkweb zamknięty: %s" % Company.app_lock("darkweb"), Company.app_lock("darkweb") == "Od rangi 4" and Company.app_lock("bank") == "")
+	_check("darkweb zamknięty: %s" % Company.app_lock("darkweb"), Company.app_lock("darkweb") == "Rank 4 and up" and Company.app_lock("bank") == "")
 	Company.jobs_done = 20
 	_check("ekipa konkurencji nie przyjedzie przed rangą 4", range(200).all(func(_i: int) -> bool: return Company.server_rival_crew({"scrap": false}) == -1))
-	Company.server_add_loot({"hideout": [{"name": "Złoty zegarek", "kind": "watch", "value": 900, "price": 400}]})
+	Company.server_add_loot({"hideout": [{"name": "Gold Watch", "kind": "watch", "value": 900, "price": 400}]})
 	_check("pierwsza kradzież otwiera darkweb", Company.app_lock("darkweb") == "")
 	Company.server_fence()
 	Company.server_launder()
 	_check("i zostaje otwarty, gdy kryjówka jest pusta", Company.loot.is_empty() and Company.cash == 0 and Company.app_lock("darkweb") == "")
-	_check("sabotaż dalej zamknięty: %s" % Company.sabotage_blocker("meblotrans", "tires"), Company.sabotage_blocker("meblotrans", "tires") == "Od rangi 5" and not Company.server_sabotage("meblotrans", "tires"))
+	_check("sabotaż dalej zamknięty: %s" % Company.sabotage_blocker("meblotrans", "tires"), Company.sabotage_blocker("meblotrans", "tires") == "Rank 5 and up" and not Company.server_sabotage("meblotrans", "tires"))
 	Company.renoma = ProgressCatalog.need(3)
 	_check("ranga 3: polisa i lokata", Company.service_blocker("policy") == "" and Company.server_service("deposit", 1000))
 	Company.renoma = ProgressCatalog.need(5)
@@ -179,7 +179,7 @@ func _deeds() -> void:
 	var free: int = liveries.filter(func(l: int) -> bool: return DeedCatalog.for_part("livery", l).is_empty() and ProgressCatalog.rank_for(ProgressCatalog.part("livery", l)) == 1).size()
 	_check("13 oklein za wyczyn, %d od początku, %d z rangami" % [free, liveries.size() - 13 - free], wrong.is_empty() and DeedCatalog.DEEDS.size() == 13 and free == 10 and liveries.size() == 35)
 	Company.money = 100000
-	_check("okleiny za wyczyn się nie kupi: %s" % Company.buy_blocker("livery", 18), Company.buy_blocker("livery", 18).begins_with("Za wyczyn") and not Company.server_buy("livery", 18))
+	_check("okleiny za wyczyn się nie kupi: %s" % Company.buy_blocker("livery", 18), Company.buy_blocker("livery", 18).begins_with("For the feat") and not Company.server_buy("livery", 18))
 	_check("zwykłą się kupi", Company.server_buy("livery", 22))
 	var got: Array = []
 	Company.deed_done.connect(func(id: String) -> void: got.append(id))
@@ -188,7 +188,7 @@ func _deeds() -> void:
 		_job(scrap, 1 if i == 0 else 3, {"stats": {"drift_time": 25.0}, "events": {"rival_beaten": 1}, "fast": true})
 	await get_tree().process_frame
 	_check("trzy złomy z driftem, zakładem i pogonioną ekipą: %s" % [got], ["one_star", "scrap", "drift", "fast", "rivals"].all(func(id: String) -> bool: return id in got) and got.size() == 5)
-	_check("okleina jest wasza i da się ją założyć", Company.owns("livery", 18) and Company.server_equip("livery", 18) and Company.buy_blocker("livery", 18) == "Już kupione")
+	_check("okleina jest wasza i da się ją założyć", Company.owns("livery", 18) and Company.server_equip("livery", 18) and Company.buy_blocker("livery", 18) == "Already bought")
 	_check("licznik punktualności: %d" % Company.deed_count("punctual"), Company.deed_count("punctual") == 3)
 	_job(scrap, 3, {}, true)
 	_check("spóźnienie go zeruje", Company.deed_count("punctual") == 0)
@@ -234,7 +234,7 @@ func _legend() -> void:
 	_check("przed rangą 10 pieczątek nie ma", Company.stamp_count() == 0 and Company.house_log("babcia")["stars"] == 5)
 	Company.renoma = ProgressCatalog.need(10)
 	_job(job, 5, {"dares": 1, "dares_of": 3, "damage": 999999})
-	_check("sama opinia 5★ to jedna pieczątka: %s" % [Company.last_gain["lines"]], Company.house_log("babcia")["stamps"] == ["stars"] and ["Złota pieczątka", 5] in Company.last_gain["lines"])
+	_check("sama opinia 5★ to jedna pieczątka: %s" % [Company.last_gain["lines"]], Company.house_log("babcia")["stamps"] == ["stars"] and ["Gold Stamp", 5] in Company.last_gain["lines"])
 	_job(job, 5, {"dares": 3, "dares_of": 3})
 	_job(job, 5, {"dares": 3, "dares_of": 3})
 	_check("trzy na budynek i ani jednej więcej (%d)" % Company.stamp_count(), Company.stamp_count() == 3)
@@ -242,7 +242,7 @@ func _legend() -> void:
 	_fresh("znajomosci")
 	Settings.best_rank = 3        # tylko w pamięci
 	_job(_at("mikro"), 5, {})
-	_check("po bankructwie renoma rośnie o połowę szybciej: %s" % [Company.last_gain["lines"]], Company.renoma == 30 and ["Stare znajomości", 10] in Company.last_gain["lines"])
+	_check("po bankructwie renoma rośnie o połowę szybciej: %s" % [Company.last_gain["lines"]], Company.renoma == 30 and ["Old Friends", 10] in Company.last_gain["lines"])
 	Company.renoma = ProgressCatalog.need(3)
 	_job(_at("mikro"), 5, {})
 	_check("ale tylko do dawnej rangi", Company.renoma == ProgressCatalog.need(3) + 15)
@@ -274,7 +274,7 @@ func _computer() -> void:
 	for i in 20:
 		await get_tree().process_frame
 	var pc: JobComputer = get_tree().get_first_node_in_group("job_computer")
-	_check("nowa firma: cztery oferty, w tym zamknięty VIP: %s" % pc.offer_blocker(pc.market[3]["id"]), pc.market.size() == 4 and pc.offer_blocker(pc.market[3]["id"]) == "Od rangi 3")
+	_check("nowa firma: cztery oferty, w tym zamknięty VIP: %s" % pc.offer_blocker(pc.market[3]["id"]), pc.market.size() == 4 and pc.offer_blocker(pc.market[3]["id"]) == "Rank 3 and up")
 	var ids: Array = pc.market.map(func(e: Dictionary) -> String: return e["id"])
 	pc._server_after_job(ids[0], 100)
 	pc._server_after_job(ids[1], 100)
@@ -331,7 +331,7 @@ func _saves() -> void:
 	_check("stary zapis po 12 zleceniach: ranga %d, nitro zostaje" % Company.rank(), Company.renoma == 228 and Company.rank() == 4 and Company.equipped_level("nitro") == 2 and Company.owns("nitro", 2))
 	_check("stara tablica dalej działa, a zamknięty towar zniknął z półek", not JobBoard.get_offer("b42_0").is_empty() and not Company.shop_full.has("hak"))
 	Company.career = false
-	_check("tryb „Wszystko otwarte”", Company.rank() == 10 and Company.buy_blocker("nitro", 3) == "Za mało pieniędzy (brakuje 7000 zł)" and Company.is_open("app:darkweb"))
+	_check("tryb „Wszystko otwarte”", Company.rank() == 10 and Company.buy_blocker("nitro", 3) == "Not enough money ($7,000 short)" and Company.is_open("app:darkweb"))
 	Company.server_add_review({"stars": 5, "title": "x", "pay": 1}, {"job": JobBoard.generate(5)[0], "result": {"delivered": 4, "total": 4}})
 	_check("bez rang nie ma renomy", Company.renoma == 228 and Company.last_gain.is_empty())
 

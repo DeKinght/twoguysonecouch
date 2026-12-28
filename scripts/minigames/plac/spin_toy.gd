@@ -10,7 +10,7 @@ const DRAG: float = 0.10
 const KICK: float = 0.62
 const TOP: float = 17.0               ## [rad/s]
 const LOOSE: float = 5.0              ## od tej prędkości chwyt słabnie
-const LINES: Array[String] = ["Emeryci kręcą szybciej.", "Obiad jeszcze siedzi.", "Obiad już nie siedzi.", "NASA pyta o numer.", "Pralka ci zazdrości!"]
+const LINES: Array[String] = ["Retirees spin faster.", "Your lunch is still down.", "Your lunch is no longer down.", "The space program wants your number.", "A washing machine's jealous of you!"]
 
 var angle: float = 0.0
 var speed: float = 0.0
@@ -44,7 +44,7 @@ func comment() -> String:
 func seat_text(_seat: int) -> String:
 	if gone():
 		return ""
-	return "Zakręć: %s" % who(seats.find_custom(func(p: int) -> bool: return p != 0)) if not seats.has(0) else "Wskakuj na karuzelę"
+	return "Spin: %s" % who(seats.find_custom(func(p: int) -> bool: return p != 0)) if not seats.has(0) else "Hop on the merry-go-round"
 
 
 func push_text(seat: int) -> String:
@@ -81,7 +81,7 @@ func press(code: int) -> void:
 	elif code in [KEY_A, KEY_D]:
 		var foot: int = -1 if code == KEY_A else 1
 		if foot == _foot:
-			_hud.pop("NA ZMIANĘ!", Color("ff8a3d"))
+			_hud.pop("ALTERNATE!", Color("ff8a3d"))
 			return
 		_foot = foot
 		tell(&"_rpc_kick", [me])
@@ -103,7 +103,7 @@ func step(delta: float) -> void:
 	if grip[me] <= 0.0:
 		var a: Transform3D = global_transform * ride(me)
 		var side: Vector3 = a.basis.x                       # styczna w stronę obrotu
-		say("Nie utrzymałeś się!", "CartoonRed")
+		say("You couldn't hold on!", "CartoonRed")
 		fling(side * speed * 0.62 + a.basis.z * 1.2 + Vector3.UP * (2.0 + speed * 0.14))
 
 
@@ -151,7 +151,7 @@ func left(seat: int) -> void:
 		p.woozy = clampf(_spun / TAU * 0.35, 0.0, 9.0)
 	var rpm: int = roundi(_top * 60.0 / TAU)
 	report("karuzela", rpm)
-	say("%d obr./min  %s" % [rpm, LINES[clampi(rpm / 32, 0, LINES.size() - 1)]], "CartoonYellow")
+	say("%d rpm  %s" % [rpm, LINES[clampi(rpm / 32, 0, LINES.size() - 1)]], "CartoonYellow")
 	_top = 0.0
 
 
@@ -186,8 +186,8 @@ func view_fov(_seat: int) -> float:
 
 func hint() -> String:
 	if me >= 0 and riders[me].fly:
-		return "[SPACJA]: lądowanie na nogach tuż przed ziemią!"
-	return "[A] [D] na zmianę: rozkręcaj   [SPACJA]: trzymaj się!   [E]: zejdź"
+		return "[SPACE]: land on your feet, right before the ground!"
+	return "alternate [A] [D]: speed up   [SPACE]: hold on!   [E]: get off"
 
 
 func make_hud() -> Control:
@@ -210,16 +210,16 @@ class Board extends MiniHud:
 			var k: float = g.grip[g.me]
 			var shake: float = randf_range(-4, 4) if k < 0.35 else 0.0
 			draw_rect(Rect2(r.position + Vector2(8 + shake, 8), Vector2((r.size.x - 16) * k, 30)), GREEN if k > 0.5 else (GOLD if k > 0.25 else RED))
-			write("CHWYT", r.get_center(), 24, INK, 0)
+			write("GRIP", r.get_center(), 24, INK, 0)
 			if g.speed > SpinToy.LOOSE and k < 0.45:
-				sticker("SPACJA! TRZYMAJ SIĘ!", Vector2(size.x * 0.5, size.y - 325), 38, RED, -1.5)
+				sticker("SPACE! HOLD ON!", Vector2(size.x * 0.5, size.y - 325), 38, RED, -1.5)
 			var c := Vector2(size.x * 0.88, size.y * 0.42)
 			dial(c, 128.0)
 			var rpm: float = g.speed * 60.0 / TAU
 			draw_arc(c, 88, PI * 0.8, PI * 2.2, 40, Color(INK, 0.14), 14, true)
 			draw_arc(c, 88, PI * 0.8, PI * (0.8 + 1.4 * g.speed / SpinToy.TOP), 40, Color("f29a1c"), 14, true)
 			write("%d" % roundi(rpm), c, 56, INK, 0)
-			write("obr./min", c + Vector2(0, 50), 21, SOFT, 0)
-		var rec: String = PlayToy.best("karuzela", "obr./min", 1.0, 0)
+			write("rpm", c + Vector2(0, 50), 21, SOFT, 0)
+		var rec: String = PlayToy.best("karuzela", "rpm", 1.0, 0)
 		if rec != "":
 			record(rec)

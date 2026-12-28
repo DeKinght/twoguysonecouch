@@ -294,11 +294,11 @@ func notice() -> String:
 			held.append((_ours[path] as Grabbable).item_name)
 	match phase:
 		OPEN, WORK, BOARD:
-			var tip: String = "Przewróć ich [%s] albo zabierz łup z paki" % Settings.event_text("shove")
-			return "Ekipa %s wynosi meble%s!  %s" % [firm_name(), " (w busie: %d)" % held.size() if not held.is_empty() else "", tip]
+			var tip: String = "Knock them down [%s] or take the loot off their van" % Settings.event_text("shove")
+			return "The %s crew is taking the furniture%s!  %s" % [firm_name(), " (in their van: %d)" % held.size() if not held.is_empty() else "", tip]
 		ESCAPE:
 			if not held.is_empty():
-				return "Ekipa %s ucieka z: %s%s!  Staranujcie ich busa" % [firm_name(), ", ".join(held.slice(0, 2)),
+				return "The %s crew is getting away with: %s%s!  Ram their van" % [firm_name(), ", ".join(held.slice(0, 2)),
 						" (+%d)" % (held.size() - 2) if held.size() > 2 else ""]
 	return ""
 
@@ -483,7 +483,7 @@ func _rpc_say(id: int, text: String, tone: String) -> void:
 		b = ClientBubble.new()
 		b.show_face = false
 		b.far = 26.0
-		b.who = firm_name() if id > 0 else "%s (kierowca)" % firm_name()
+		b.who = firm_name() if id > 0 else "%s (driver)" % firm_name()
 		b.tint = RivalCatalog.RIVALS[firm]["color"]
 		_layer.add_child(b)
 		_bubbles[id] = b
@@ -798,7 +798,7 @@ func _tick_open(dt: float) -> void:
 		door = true
 		_open_t = 0.0
 		_sync()
-		_tell("Konkurencja! Ekipa %s podjechała pod dom i bierze się za wasze meble!" % firm_name(), "CartoonRed")
+		_tell("Competition! The %s crew pulled up to the house and they're going for your furniture!" % firm_name(), "CartoonRed")
 		_client("rivals")
 	if v.door_ready():
 		_say(mates[0], "arrive")
@@ -1742,7 +1742,7 @@ func _on_grabbed(it: Grabbable, key: String) -> void:
 		return
 	var peer: int = int(it.holders.keys()[0]) if not it.holders.is_empty() else 0
 	var pl: Player = Net.get_player(peer)
-	_tell("Odbite: %s" % it.item_name, "CartoonGreen")
+	_tell("Taken back: %s" % it.item_name, "CartoonGreen")
 	var angry: Mate = null
 	for task: Task in tasks.duplicate():
 		if task.item == it:
@@ -1842,7 +1842,7 @@ func _tick_board(v: RivalVan, dt: float) -> void:
 		_won(_touched)
 	else:
 		_say(null, "escape")
-		_tell("Ekipa %s ucieka z waszym towarem (%d szt.)! Staranujcie ich busa!" % [firm_name(), slots.size()], "CartoonRed")
+		_tell("The %s crew is getting away with your stuff (%d items)! Ram their van!" % [firm_name(), slots.size()], "CartoonRed")
 	_set_phase(ESCAPE)
 
 
@@ -1916,7 +1916,7 @@ func _on_yanked(_peer: int) -> void:
 		door = true
 		_open_t = 0.0
 		_sync()
-		_tell("Klapa puściła! Zabierajcie swoje graty!", "CartoonGreen")
+		_tell("Their tailgate gave out! Grab your things!", "CartoonGreen")
 
 
 @rpc("authority", "call_local", "reliable")
@@ -1944,7 +1944,7 @@ func _spill(count: int, v: RivalVan) -> void:
 		_toss(e[1], v, true)
 	if names.is_empty():
 		return
-	_tell("Wypadło im: %s!%s" % [", ".join(names), " Zostało jeszcze: %d" % slots.size() if not slots.is_empty() else " To już wszystko!"], "CartoonGreen")
+	_tell("They dropped: %s!%s" % [", ".join(names), " Still in there: %d" % slots.size() if not slots.is_empty() else " That's all of it!"], "CartoonGreen")
 	if slots.is_empty():
 		_won(true)
 
@@ -2033,7 +2033,7 @@ func _abandon() -> void:
 	door = true
 	for n: int in slots.keys():
 		_toss(n, v, false)
-	_tell("Bus %s leży! Zbierajcie swoje meble!" % firm_name(), "CartoonGreen")
+	_tell("The %s van is on its side! Pick up your furniture!" % firm_name(), "CartoonGreen")
 	_won(had)
 	phase = OFF
 	if v != null:
@@ -2055,9 +2055,9 @@ func _won(took: bool) -> void:
 	_won_said = true
 	var beat: bool = _given_up or took or mates.any(func(m: Mate) -> bool: return m.grit < GRIT)
 	if not beat:
-		_tell("Ekipa %s odjeżdża z niczym." % firm_name(), "CartoonGreen")
+		_tell("The %s crew is leaving with nothing." % firm_name(), "CartoonGreen")
 		return
-	_tell("Ekipa %s pogoniona! Wszystko odbite." % firm_name(), "CartoonGreen")
+	_tell("You ran off the %s crew! Everything's back." % firm_name(), "CartoonGreen")
 	JobSession.note_in(get_tree(), "rival_beaten")
 	_client("rivals_beaten")
 	Company.server_rival_crew_done(String(RivalCatalog.RIVALS[firm]["id"]), 0, 0)
@@ -2086,7 +2086,7 @@ func _lose_all() -> void:
 	_booked.clear()
 	if names.is_empty():
 		return
-	_tell("Ekipa %s zwiała z: %s (−%d zł)" % [firm_name(), ", ".join(names), sum], "CartoonRed")
+	_tell("The %s crew got away with: %s (−$%d)" % [firm_name(), ", ".join(names), sum], "CartoonRed")
 	_client("rivals_escaped", names[0])
 	Company.server_rival_crew_done(String(RivalCatalog.RIVALS[firm]["id"]), names.size(), sum)
 

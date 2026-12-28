@@ -92,9 +92,9 @@ func breakdown() -> Array[Dictionary]:
 
 func display_name(peer_id: int) -> String:
 	if peer_id == 0:
-		return "Wypadek"
+		return "Accident"
 	if peer_id == RIVAL:
-		return "Konkurencja"
+		return "Competition"
 	if peer_id == THIEF:
-		return "Złodziej"
+		return "Thief"
 	return Net.get_player_name(peer_id)

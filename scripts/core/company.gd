@@ -65,9 +65,9 @@ const START_MONEY: int = 2000
 ## Kredyt, który wspólnicy wzięli na start (siedziba, auto, papiery). Spłacenie = cel gry.
 const LOAN_TOTAL: int = 100000
 const LOAN_PARTS: Array = [
-	["Siedziba (hala do remontu)", 60000],
-	["Dostawczak z drugiej ręki", 25000],
-	["Papiery, sprzęt i ubezpieczenie", 15000],
+	["HQ (a warehouse, needs work)", 60000],
+	["Van, pre-owned", 25000],
+	["Paperwork, gear and insurance", 15000],
 ]
 ## Rytm gry: tyle zleceń dziennie, a co tyle dni bank ściąga ratę (w nocy, gdy ekipa idzie spać).
 const JOBS_PER_DAY: int = 3
@@ -82,7 +82,7 @@ const DEPOSIT_RATE: float = 0.08
 const POLICY_PRICE: int = 400
 const POLICY_PART: float = 0.5          ## polisa oddaje tyle szkód, które zostały na firmie
 const DELAY_FEE: float = 0.1            ## opłata za odroczenie: część raty
-const LOAN_BANK: String = "KartonBank S.A."
+const LOAN_BANK: String = "CardboardBank Inc."
 ## Zakupy w sklepie na darkwebie (płatne brudną gotówką).
 const BLACK_MARKET_ENABLED: bool = true
 const HISTORY_MAX: int = 40
@@ -179,7 +179,7 @@ func is_open(key: String) -> bool:
 
 ## Pusty tekst = otwarte; inaczej co napisać na kłódce.
 func lock_text(key: String) -> String:
-	return "" if is_open(key) else "Od rangi %d" % ProgressCatalog.rank_for(key)
+	return "" if is_open(key) else "Rank %d and up" % ProgressCatalog.rank_for(key)
 
 
 ## Pierwsze zlecenie w karierze: szef prowadzi za rękę (HudGuide), więc bez telefonów i zakładów.
@@ -197,8 +197,8 @@ func app_lock(app_id: String) -> String:
 ## Pusty tekst = klient chce z wami rozmawiać; inaczej czego brakuje (VIP: ranga i ocena).
 func offer_blocker(offer: Dictionary) -> String:
 	if rank() < int(offer.get("min_rank", 1)):
-		return "Od rangi %d" % int(offer["min_rank"])
-	return "" if good_enough(float(offer.get("min_rep", 0.0))) else "Za niska ocena"
+		return "Rank %d and up" % int(offer["min_rank"])
+	return "" if good_enough(float(offer.get("min_rep", 0.0))) else "Rating too low"
 
 
 ## Host: renoma za zlecenie (ctx z JobComputer: job, result, dares, dares_of). Zwraca {lines, sum, from, to}.
@@ -215,14 +215,14 @@ func _server_gain(ctx: Dictionary, stars: int) -> Dictionary:
 		var fresh: Array = _new_stamps(seen["stamps"], ctx, stars) if is_open("rule:stamps") else []
 		if not fresh.is_empty():
 			seen["stamps"] = (seen["stamps"] as Array) + fresh
-			lines.append(["Złote pieczątki" if fresh.size() > 1 else "Złota pieczątka", fresh.size() * ProgressCatalog.STAMP_GAIN])
+			lines.append(["Gold Stamps" if fresh.size() > 1 else "Gold Stamp", fresh.size() * ProgressCatalog.STAMP_GAIN])
 		(chronicle.get_or_add("houses", {}) as Dictionary)[house] = seen
 	var sum: int = 0
 	for l: Array in lines:
 		sum += int(l[1])
 	if sum > 0 and has_old_friends():
 		var more: int = ceili(sum * ProgressCatalog.OLD_FRIENDS)
-		lines.append(["Stare znajomości", more])
+		lines.append(["Old Friends", more])
 		sum += more
 	var from: int = renoma
 	if career:
@@ -287,7 +287,7 @@ func _server_raise(points: int) -> void:
 	if bonus <= 0:
 		return
 	money += bonus
-	_log("Premia za awans: %s" % ProgressCatalog.title(renoma), bonus)
+	_log("Promotion bonus: %s" % ProgressCatalog.title(renoma), bonus)
 	_server_ranked.call_deferred(was, rank(), bonus)  # po rozesłaniu stanu
 
 
@@ -315,7 +315,7 @@ func deed_text(cat_id: String, lvl: int) -> String:
 	if not career or d.is_empty() or owns(cat_id, lvl):
 		return ""
 	var have: String = DeedCatalog.progress(d, deed_count(d["id"]))
-	return "Za wyczyn: %s%s" % [d["text"], " (%s)" % have if have != "" else ""]
+	return "For the feat: %s%s" % [d["text"], " (%s)" % have if have != "" else ""]
 
 
 ## Host: licznik wyczynu na `value` (add = dolicza). Po dojściu do celu okleina jest wasza. Rozsyłka stanu należy do wołającego.
@@ -385,17 +385,17 @@ func server_next_rank() -> void:
 func buy_blocker(cat_id: String, lvl: int) -> String:
 	var info: Dictionary = UpgradeCatalog.level(cat_id, lvl)
 	if info.is_empty():
-		return "Nie ma takiej części"
+		return "No such part"
 	if owns(cat_id, lvl):
-		return "Już kupione"
+		return "Already bought"
 	if not is_open(ProgressCatalog.part(cat_id, lvl)):
 		return lock_text(ProgressCatalog.part(cat_id, lvl))
 	if deed_text(cat_id, lvl) != "":
 		return deed_text(cat_id, lvl)
 	if UpgradeCatalog.category(cat_id)["tiered"] and not owns(cat_id, lvl - 1):
-		return "Najpierw kup: %s" % UpgradeCatalog.level(cat_id, lvl - 1)["name"]
+		return "Buy this first: %s" % UpgradeCatalog.level(cat_id, lvl - 1)["name"]
 	if money < int(info["price"]):
-		return "Za mało pieniędzy (brakuje %d zł)" % (int(info["price"]) - money)
+		return "Not enough money ($%s short)" % CasinoCatalog.money(int(info["price"]) - money)
 	return ""
 
 
@@ -407,7 +407,7 @@ func server_buy(cat_id: String, lvl: int) -> bool:
 		return false
 	var info: Dictionary = UpgradeCatalog.level(cat_id, lvl)
 	money -= int(info["price"])
-	_log("Warsztat: %s" % info.get("name", "część"), -int(info["price"]))
+	_log("Mod shop: %s" % info.get("name", "part"), -int(info["price"]))
 	var list: Array = owned.get(cat_id, []).duplicate()
 	list.append(lvl)
 	owned[cat_id] = list
@@ -462,7 +462,7 @@ static func clean_plate(text: String) -> String:
 
 
 ## Wypłata za zlecenie (może być ujemna - kary za szkody).
-func server_add_money(amount: int, label: String = "Wpływ") -> void:
+func server_add_money(amount: int, label: String = "Income") -> void:
 	if not multiplayer.is_server() or amount == 0:
 		return
 	money += amount
@@ -477,9 +477,9 @@ func gear_blocker(id: String) -> String:
 	if not is_open("gear:" + id):
 		return lock_text("gear:" + id)
 	if int(shop.get(id, 0)) <= 0:
-		return "Sprzedane. Nowa dostawa po zleceniu"
+		return "Sold out. New delivery after the next job"
 	if money < GearCatalog.price(id):
-		return "Za mało pieniędzy (brakuje %d zł)" % (GearCatalog.price(id) - money)
+		return "Not enough money ($%s short)" % CasinoCatalog.money(GearCatalog.price(id) - money)
 	return ""
 
 
@@ -489,7 +489,7 @@ func server_buy_gear(id: String) -> bool:
 	if not creative:                    # w trybie kreatywnym towar się nie kończy
 		shop[id] = int(shop[id]) - 1
 	money -= GearCatalog.price(id)
-	_log("Sprzęt: %s" % GearCatalog.label(id), -GearCatalog.price(id))
+	_log("Gear: %s" % GearCatalog.label(id), -GearCatalog.price(id))
 	_server_commit()
 	return true
 
@@ -536,11 +536,11 @@ func loan_progress() -> float:
 ## Pusty tekst = można spłacić tyle; inaczej powód.
 func repay_blocker(amount: int) -> String:
 	if debt <= 0:
-		return "Kredyt spłacony!"
+		return "Loan paid off!"
 	if amount <= 0:
-		return "Podaj kwotę"
+		return "Enter an amount"
 	if money < mini(amount, debt):
-		return "Za mało pieniędzy na koncie"
+		return "Not enough money in the account"
 	return ""
 
 
@@ -564,7 +564,7 @@ func server_repay(amount: int) -> bool:
 	var paid: int = mini(amount, debt)
 	money -= paid
 	debt -= paid
-	_log("Wpłata na kredyt", -paid)
+	_log("Loan Prepayment", -paid)
 	if debt <= 0:
 		_break_deposit()
 	_server_commit()
@@ -599,7 +599,7 @@ func rate_short() -> int:
 
 
 static func when_text(days: int) -> String:
-	return "dziś" if days <= 0 else ("jutro" if days == 1 else "za %d dni" % days)
+	return "today" if days <= 0 else ("tomorrow" if days == 1 else "in %d days" % days)
 
 
 ## Zlecenia na dziś zrobione - pora spać. Po spłacie kredytu nikt już nie liczy zleceń.
@@ -611,7 +611,7 @@ func day_over() -> bool:
 func sleep_blocker() -> String:
 	var pc := get_tree().get_first_node_in_group("job_computer") as JobComputer
 	if pc != null and pc.accepted_job != "":
-		return "Najpierw wróćcie z miasta" if pc.is_free_roam() else "Najpierw skończcie zlecenie"
+		return "Come back from the city first" if pc.is_free_roam() else "Finish the job first"
 	return ""
 
 
@@ -663,7 +663,7 @@ func server_sleep() -> bool:
 			_break_deposit()
 		money -= due
 		debt -= due
-		_log("Rata kredytu %d z %d" % [rate_no + 1, LOAN_RATES.size()], -due)
+		_log("Loan payment %d of %d" % [rate_no + 1, LOAN_RATES.size()], -due)
 	if last_day and (due > 0 or debt > 0):
 		rate_no += 1
 		rate_day = day + DAYS_PER_RATE
@@ -677,7 +677,7 @@ func server_sleep() -> bool:
 	elif not deposit.is_empty() and day >= int(deposit["day"]):
 		var back: int = deposit_payout(int(deposit["amount"]))
 		money += back
-		_log("Lokata z odsetkami", back)
+		_log("Deposit with interest", back)
 		deposit = {}
 	_server_commit()
 	_server_event(debt <= 0 and due > 0, due)
@@ -735,7 +735,7 @@ func _break_deposit() -> void:
 	if deposit.is_empty():
 		return
 	money += int(deposit["amount"])
-	_log("Zerwana lokata", int(deposit["amount"]))
+	_log("Broken Deposit", int(deposit["amount"]))
 	deposit = {}
 
 
@@ -747,37 +747,37 @@ func delay_fee() -> int:
 ## Pusty tekst = usługa dostępna; inaczej powód. Usługi: "deposit" (amount), "break", "policy", "delay".
 func service_blocker(id: String, amount: int = 0) -> String:
 	if bankrupt:
-		return "Konto zajęte"
+		return "Account seized"
 	if not is_open("bank:" + id):
 		return lock_text("bank:" + id)
 	match id:
 		"deposit":
 			if debt <= 0:
-				return "Lokaty są tylko dla kredytobiorców"
+				return "Deposits are for borrowers only"
 			if not deposit.is_empty():
-				return "Macie już lokatę"
+				return "You already have a deposit"
 			if not amount in DEPOSIT_STEPS or money < amount:
-				return "Za mało pieniędzy na koncie"
+				return "Not enough money in the account"
 		"break":
 			if deposit.is_empty():
-				return "Nie macie lokaty"
+				return "You don't have a deposit"
 		"policy":
 			var pc := get_tree().get_first_node_in_group("job_computer") as JobComputer
 			if policy:
-				return "Polisa czeka na zlecenie"
+				return "Your insurance is waiting for a job"
 			if pc != null and pc.accepted_job != "" and not pc.is_free_roam():
-				return "Polisę kupuje się przed zleceniem"
+				return "You buy insurance before the job"
 			if money < POLICY_PRICE:
-				return "Za mało pieniędzy na koncie"
+				return "Not enough money in the account"
 		"delay":
 			if debt <= 0:
-				return "Nie ma już czego odraczać"
+				return "There's nothing left to extend"
 			if delay_used:
-				return "Bank odracza ratę tylko raz"
+				return "The bank only extends a payment once"
 			if rate_due() <= 0:
-				return "Najbliższa rata już zapłacona"
+				return "The next payment's already covered"
 		_:
-			return "Nie ma takiej usługi"
+			return "No such service"
 	return ""
 
 
@@ -800,19 +800,19 @@ func server_service(id: String, amount: int = 0) -> bool:
 		"deposit":
 			money -= amount
 			deposit = {"amount": amount, "day": day + DEPOSIT_DAYS}
-			_log("Wpłata na lokatę", -amount)
+			_log("Deposit", -amount)
 		"break":
 			_break_deposit()
 		"policy":
 			money -= POLICY_PRICE
 			policy = true
-			_log("Polisa na zlecenie", -POLICY_PRICE)
+			_log("Job Insurance", -POLICY_PRICE)
 		"delay":  # opłata może zrobić debet - to ostatnia deska ratunku
 			var fee: int = delay_fee()
 			money -= fee
 			delay_used = true
 			rate_day += 1
-			_log("Odroczenie raty o dzień", -fee)
+			_log("One-day payment extension", -fee)
 	_server_commit()
 	return true
 
@@ -857,13 +857,13 @@ func stash_count(item_id: String) -> int:
 func black_buy_blocker(item_id: String) -> String:
 	var item: Dictionary = DarkwebCatalog.item(item_id)
 	if item.is_empty():
-		return "Nie ma takiego towaru"
+		return "No such item"
 	if not BLACK_MARKET_ENABLED:
-		return "Sprzedawca chwilowo offline"
+		return "Seller is temporarily offline"
 	if stash_count(item_id) >= int(item.get("max", 1)):
-		return "Masz już tego dość"
+		return "You've got enough of those"
 	if cash < int(item["price"]):
-		return "Za mało gotówki (brakuje %d zł)" % (int(item["price"]) - cash)
+		return "Not enough cash ($%s short)" % CasinoCatalog.money(int(item["price"]) - cash)
 	return ""
 
 
@@ -886,7 +886,7 @@ func server_black_buy(item_id: String) -> bool:
 	var gear := GearWorld.of(get_tree())
 	if gear != null:
 		gear.server_spawn({"id": item_id, "uses": 0}, gear._home_spot(item_id))
-		_server_alert("Paczka czeka przy regale ze sprzętem: %s" % DarkwebCatalog.item(item_id)["name"], "CartoonGreen")
+		_server_alert("There's a package by the gear rack: %s" % DarkwebCatalog.item(item_id)["name"], "CartoonGreen")
 	_server_commit()
 	return true
 
@@ -916,7 +916,7 @@ func server_add_loot(outcome: Dictionary) -> void:
 	if any and app_lock("darkweb") == "" and not is_open("app:darkweb") and not chronicle.get("fence", false):
 		chronicle["fence"] = true
 		get_tree().create_timer(SabotageCatalog.RETALIATE_DELAY).timeout.connect(_server_alert.bind(
-				"Nieznany numer: „Coś wam się przykleiło? Odezwijcie się przez komputer”. Na pulpicie jest darkweb", "CartoonGreen"))
+				"Unknown number: \"Something stick to your fingers? Get in touch, use the computer.\" There's a dark web icon on the desktop", "CartoonGreen"))
 	if any:
 		_server_commit()
 
@@ -930,7 +930,7 @@ func fence_total() -> int:
 
 
 func fence_blocker() -> String:
-	return "W kryjówce nic nie ma" if loot.is_empty() else ""
+	return "Nothing in the stash" if loot.is_empty() else ""
 
 
 func request_fence() -> void:
@@ -952,7 +952,7 @@ func server_fence() -> bool:
 	var paid: int = fence_total()
 	cash += paid
 	loot.clear()
-	_server_alert("Paser zabrał łupy: +%d zł gotówki" % paid, "CartoonGreen")
+	_server_alert("The fence took the loot: +$%s in cash" % CasinoCatalog.money(paid), "CartoonGreen")
 	_server_commit()
 	return true
 
@@ -967,7 +967,7 @@ func server_heist_result(r: Dictionary) -> void:
 	cash -= from_cash
 	if owed > from_cash:
 		money -= owed - from_cash
-		_log("Kaucja i mandaty", from_cash - owed)
+		_log("Bail and fines", from_cash - owed)
 	for it: Dictionary in r["hideout"]:
 		if loot.size() < LOOT_MAX:
 			loot.append(it)
@@ -987,7 +987,7 @@ func server_end_night() -> void:
 
 
 func launder_blocker() -> String:
-	return "Brak brudnej gotówki" if cash <= 0 else ""
+	return "No dirty cash" if cash <= 0 else ""
 
 
 ## Ile wróci na konto z wypranej gotówki.
@@ -1015,7 +1015,7 @@ func server_launder() -> bool:
 	_server_deed("laundry", cash)
 	cash = 0
 	money += clean
-	_log("Faktura: usługi doradcze (Konsulting Złoty Strzał)", clean)
+	_log("Invoice: consulting services (Golden Handshake Consulting)", clean)
 	_server_commit()
 	return true
 
@@ -1026,17 +1026,17 @@ func server_launder() -> bool:
 func sabotage_blocker(rival_id: String, service_id: String) -> String:
 	var sv: Dictionary = SabotageCatalog.service(service_id)
 	if sv.is_empty() or RivalCatalog.find(rival_id).is_empty():
-		return "Nie ma takiej usługi"
+		return "No such service"
 	if not is_open("rule:sabotage"):
 		return lock_text("rule:sabotage")
 	if rival_value(rival_id, "last") == jobs_done:
-		return "Już im dziś napsuliście krwi - poczekajcie do następnego zlecenia"
+		return "You've messed with them enough for one day. Wait till after your next job"
 	if service_id == "tires" and rival_value(rival_id, "slow") > 0:
-		return "Jeszcze jeżdżą na zapasach"
+		return "They're still driving on spares"
 	if service_id == "tax_call" and rival_value(rival_id, "fix") > 0:
-		return "Kontrola skarbowa już u nich siedzi"
+		return "The IRS is already sitting in their office"
 	if money < int(sv["price"]):
-		return "Za mało pieniędzy na koncie (brakuje %d zł)" % (int(sv["price"]) - money)
+		return "Not enough money in the account ($%s short)" % CasinoCatalog.money(int(sv["price"]) - money)
 	return ""
 
 
@@ -1068,33 +1068,33 @@ func server_sabotage(rival_id: String, service_id: String) -> bool:
 	if busted:
 		var fine: int = roundi(price * SabotageCatalog.FINE_MULT / 100.0) * 100
 		money -= fine
-		_log("Grzywna: nieuczciwa konkurencja", -fine)
+		_log("Fine: unfair competition", -fine)
 		st["anger"] = mini(100, int(st.get("anger", 0)) + roundi(int(sv["anger"]) * SabotageCatalog.BUST_ANGER_MULT))
 		rivals[rival_id] = st
 		var names: Array[String] = SabotageCatalog.BUST_NAMES
 		var lines: Array = SabotageCatalog.BUST_REVIEWS[service_id]
 		_server_fake_review(lines[randi() % lines.size()],
-				names[randi() % names.size()], "Nagranie w internecie")
-		_war_event("WPADKA przy robocie „%s” na %s: grzywna %d zł, a oni wiedzą, że to wy." % [sv["name"], firm, fine], true)
-		_server_alert("Wpadka! Sabotaż %s się wydał - grzywna %d zł" % [firm, fine], "CartoonRed")
+				names[randi() % names.size()], "Video on the internet")
+		_war_event("BUSTED doing \"%s\" to %s. That's a $%d fine, and they know it was you." % [sv["name"], firm, fine], true)
+		_server_alert("Busted! Your sabotage of %s got out, that's a $%d fine" % [firm, fine], "CartoonRed")
 		_server_commit()
 		return true
 	st["anger"] = mini(100, int(st.get("anger", 0)) + int(sv["anger"]))
 	match service_id:
 		"fake_reviews":
 			st["rep"] = snappedf(maxf(1.5, float(st["rep"]) - SabotageCatalog.FAKE_REVIEW_DROP), 0.01)
-			_war_event("Farma trolli zrobiła swoje: %s spada do %s★." % [firm, RivalCatalog.fmt(st["rep"])], false)
+			_war_event("The troll farm did its thing: %s drops to %s★." % [firm, RivalCatalog.fmt(st["rep"])], false)
 		"tires":
 			st["slow"] = SabotageCatalog.SLOW_JOBS
 			var pc := get_tree().get_first_node_in_group("job_computer") as JobComputer
 			if pc != null:
 				pc.server_slow_rival.call_deferred(rival_id)  # po zapisie stanu (rival_value już > 0)
-			_war_event("%s stoi na flakach - przez %d zlecenia wolniej zgarniają oferty." % [firm, SabotageCatalog.SLOW_JOBS], false)
+			_war_event("%s is on flat tires. They'll grab jobs slower for %d jobs." % [firm, SabotageCatalog.SLOW_JOBS], false)
 		"tax_call":
 			st["fix"] = 1
-			_war_event("Skarbówka weszła do firmy %s - najbliższy przetarg z nimi jest wasz." % firm, false)
+			_war_event("The IRS walked into %s. The next bid against them is yours." % firm, false)
 	rivals[rival_id] = st
-	_server_alert("Sabotaż udany: %s (%s)" % [sv["name"], firm], "CartoonGreen")
+	_server_alert("Sabotage successful: %s (%s)" % [sv["name"], firm], "CartoonGreen")
 	_server_commit()
 	return true
 
@@ -1102,12 +1102,12 @@ func server_sabotage(rival_id: String, service_id: String) -> bool:
 ## Pusty tekst = można kupić rozejm; inaczej powód.
 func truce_blocker(rival_id: String) -> String:
 	if RivalCatalog.find(rival_id).is_empty():
-		return "Nie ma takiej firmy"
+		return "No such company"
 	var anger: int = rival_value(rival_id, "anger")
 	if anger <= 0:
-		return "Nie mają do was żalu"
+		return "They don't hold a grudge against you"
 	if money < SabotageCatalog.truce_price(anger):
-		return "Za mało pieniędzy na koncie"
+		return "Not enough money in the account"
 	return ""
 
 
@@ -1129,7 +1129,7 @@ func server_truce(rival_id: String) -> bool:
 	var st: Dictionary = rival_state(rival_id).duplicate()
 	var price: int = SabotageCatalog.truce_price(int(st.get("anger", 0)))
 	money -= price
-	_log("Reprezentacja (alkohol)", -price)
+	_log("Business entertainment (alcohol)", -price)
 	st["anger"] = 0
 	st["truce"] = SabotageCatalog.TRUCE_JOBS
 	rivals[rival_id] = st
@@ -1137,7 +1137,7 @@ func server_truce(rival_id: String) -> bool:
 		hired_thief = ""
 	if hired_crew == rival_id:
 		hired_crew = ""
-	_war_event("Rozejm z %s: flaszka, koperta i uścisk dłoni. Spokój na %d zlecenia." % [
+	_war_event("Truce with %s: a bottle, an envelope and a handshake. Peace for %d jobs." % [
 			RivalCatalog.display_name(rival_id), SabotageCatalog.TRUCE_JOBS], false)
 	_server_commit()
 	return true
@@ -1175,32 +1175,32 @@ func _server_retaliate(rival_id: String, kind: String) -> void:
 		"bad_review":
 			var names: Array[String] = SabotageCatalog.TROLL_NAMES
 			_server_fake_review(SabotageCatalog.TROLL_REVIEWS[randi() % SabotageCatalog.TROLL_REVIEWS.size()] % firm,
-					names[randi() % names.size()], "Opinia w internecie")
-			_war_event("%s oddaje: fałszywa opinia 1★ na wasz temat." % firm, true)
-			_server_alert("%s wystawiła wam fałszywą opinię 1★" % firm, "CartoonRed")
+					names[randi() % names.size()], "Online review")
+			_war_event("%s hits back: a fake 1★ review about you." % firm, true)
+			_server_alert("%s left you a fake 1★ review" % firm, "CartoonRed")
 		"steal_offer":
 			var pc := get_tree().get_first_node_in_group("job_computer") as JobComputer
 			if pc == null or not pc.server_rival_steal(rival_id):
 				_server_retaliate(rival_id, "bad_review")
 				return
-			_war_event("%s podkupiła klienta z waszej giełdy." % firm, true)
+			_war_event("%s poached a client off your job board." % firm, true)
 		"break_in":
 			var loss: int = mini(maxi(money, 0), roundi(randi_range(SabotageCatalog.BREAK_IN.x, SabotageCatalog.BREAK_IN.y) / 10.0) * 10)
 			if loss <= 0:
 				_server_retaliate(rival_id, "bad_review")
 				return
 			money -= loss
-			_log("Włamanie do siedziby (kasetka)", -loss)
-			_war_event("Włamanie do siedziby! Zniknęła kasetka z %d zł. Na drzwiach naklejka %s." % [loss, firm], true)
-			_server_alert("Włamanie do siedziby! Zginęło %d zł (podpis: %s)" % [loss, firm], "CartoonRed")
+			_log("HQ break-in (cash box)", -loss)
+			_war_event("HQ break-in! A cash box with $%d is gone. There's a %s sticker on the door." % [loss, firm], true)
+			_server_alert("HQ break-in! $%d stolen (signed: %s)" % [loss, firm], "CartoonRed")
 		"thief":
 			hired_thief = rival_id
-			_war_event("Na mieście mówią, że %s nasłała złodzieja na wasze następne zlecenie." % firm, true)
-			_server_alert("Plotka: %s nasyła złodzieja na wasze następne zlecenie" % firm, "CartoonYellow")
+			_war_event("Word is that %s is sending a thief to your next job." % firm, true)
+			_server_alert("Rumor: %s is sending a thief to your next job" % firm, "CartoonYellow")
 		"crew":
 			hired_crew = rival_id
-			_war_event("Ekipa %s odgraża się, że następne zlecenie zrobi za was. Swoim busem." % firm, true)
-			_server_alert("Plotka: ekipa %s podjedzie busem na wasze następne zlecenie" % firm, "CartoonYellow")
+			_war_event("The %s crew says they'll do your next job for you. With their van." % firm, true)
+			_server_alert("Rumor: the %s crew will show up with a van at your next job" % firm, "CartoonYellow")
 
 
 ## Host: przetarg wygrany dzięki kontroli skarbowej u konkurencji.
@@ -1271,10 +1271,10 @@ func server_rival_crew_done(rival_id: String, count: int, loss: int) -> void:
 	var anger: int = int(st.get("anger", 0))
 	if count > 0:
 		st["anger"] = maxi(0, anger - SabotageCatalog.VENT)
-		_war_event("Ekipa %s podjechała na wasze zlecenie i wywiozła towar za %d zł (%d szt.)." % [firm, loss, count], true)
+		_war_event("The %s crew showed up at your job and drove off with $%d worth of stuff (%d items)." % [firm, loss, count], true)
 	else:
 		st["anger"] = mini(100, anger + SabotageCatalog.CREW_BEATEN_ANGER)
-		_war_event("Ekipa %s próbowała podebrać wam meble. Wrócili z pustym busem i siniakami." % firm, false)
+		_war_event("The %s crew tried to take your furniture. They went home with an empty van and bruises." % firm, false)
 	rivals[rival_id] = st
 	_server_commit()
 
@@ -1282,7 +1282,7 @@ func server_rival_crew_done(rival_id: String, count: int, loss: int) -> void:
 ## Opinia spoza zlecenia (troll konkurencji, świadek wpadki) - liczy się do oceny firmy.
 func _server_fake_review(text: String, author: String, title: String) -> void:
 	var review: Dictionary = {"stars": 1, "text": text, "name": author, "variant": Pedestrian.housed(randi()),  # wygląd autora
-			"look": randi_range(0, 3), "title": title, "pay": 0, "day": day, "sub": title + "  •  bez zlecenia",
+			"look": randi_range(0, 3), "title": title, "pay": 0, "day": day, "sub": title + "  •  no job",
 			"t": int(Time.get_unix_time_from_system())}
 	reviews.push_front(review)
 	stars_hist[0] += 1

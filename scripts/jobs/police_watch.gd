@@ -19,10 +19,10 @@ const TICK := 0.2
 const SIREN: AudioStream = preload("res://assets/audio/items/kogut.wav")
 
 const TICKETS: Array[String] = [
-	"KONTROLA! Co cieknie? Nic nie cieknie. Mandat %d zł",
-	"KONTROLA! Ta skrzynia szczeka. Mandat %d zł",
-	"KONTROLA! Tyka, bo to zegarek. Mandat %d zł",
-	"KONTROLA! Trzeci raz dziś, panowie. Mandat %d zł",
+	"TRAFFIC STOP! What's leaking? Nothing's leaking. That's a $%d fine",
+	"TRAFFIC STOP! That crate's barking. That's a $%d fine",
+	"TRAFFIC STOP! It's ticking because it's a watch. That's a $%d fine",
+	"TRAFFIC STOP! Third time today, boys. That's a $%d fine",
 ]
 
 var suspicion: float = 0.0     ## 0..1
@@ -123,7 +123,7 @@ func _ticket() -> void:
 	_calm = COOLDOWN
 	var gear: GearWorld = GearWorld.of(get_tree())
 	if gear != null and gear.server_consume_any("paczki") != null:
-		gear.tell("alert", [0, "Policja: pączki? No dobrze, tym razem pouczenie.", "CartoonGreen"])
+		gear.tell("alert", [0, "Police: donuts? All right, just a warning this time.", "CartoonGreen"])
 		return
 	_session().call("note", "police_fines")
 	WorldGenerator.tell_crew(self, &"_rpc_ticket", [fines + 1, fined + fine, fine])
@@ -150,4 +150,4 @@ func notice() -> String:
 	if suspicion < 0.05:
 		return ""
 	var n: int = clampi(ceili(suspicion * 6.0), 1, 6)
-	return "%s  %s%s" % ["Policja patrzy! Zwolnij albo stań" if watched else "Policja traci was z oczu", "■".repeat(n), "□".repeat(6 - n)]
+	return "%s  %s%s" % ["The police are watching! Slow down or stop" if watched else "The police are losing sight of you", "■".repeat(n), "□".repeat(6 - n)]

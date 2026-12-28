@@ -191,4 +191,4 @@ func _draw() -> void:
 		var full: Vector2 = tex.get_size() * RenderBox.SCALE * side / 60.0      # krążek na obrazku ma 60 pikseli
 		draw_texture_rect(tex, Rect2(center - full * 0.5, full), false, Color(1, 1, 1, alpha))
 		if _split and kind.begins_with("delivery"):
-			RenderBox.sticker(self, "JEGO" if kind == "delivery2" else "JEJ", center + Vector2(0, side * 0.5 + 9.0), 14, Color("8fd0ff") if kind == "delivery2" else Color("ffb3d1"), 0.0, 1.0, alpha)
+			RenderBox.sticker(self, "HIS" if kind == "delivery2" else "HERS", center + Vector2(0, side * 0.5 + 9.0), 14, Color("8fd0ff") if kind == "delivery2" else Color("ffb3d1"), 0.0, 1.0, alpha)

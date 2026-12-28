@@ -385,8 +385,8 @@ def winda():
     g.style = "com"
     g.finish()
     g.write(f"{OUT}/winda.glb")
-    g.mission = {"mission_title": "Winda Jaka Jest, Każdy Widzi", "mission_pay": 1.2, "mission_time": 1.15, "district": 1,
-                 "mission_text": "Winda działa. Do 400 kilo, a 80 z tego to prezes Zenon, który wsiadł w 2011 i nie wysiadł. Poproście go grzecznie, bo fortepian ma 250. Na trzecim dają kompot, na drugim rzucają kapciami."}
+    g.mission = {"mission_title": "Elevator, As Is", "mission_pay": 1.2, "mission_time": 1.15, "district": 1,
+                 "mission_text": "The elevator works. Up to 400 kilos, and 80 of those are Chairman Lenny, who got in in 2011 and never got out. Ask him nicely, because the piano weighs 250. On three they give you lemonade, on two they throw slippers."}
     lift = ('[node name="Winda" type="Node3D" parent="Shell" unique_id=71530022]\n'
             f'transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, {sx + 1.36:g}, {Y[0]:g}, -1.32)\nscript = ExtResource("lift")\n'
             f'floors = PackedFloat32Array({", ".join(f"{y - Y[0]:g}" for y in Y)})\n')
@@ -468,7 +468,7 @@ def flat_m4(g, x0, z0, z1, y, c):
     with rek(g, "blok_klatka") as k_:
         SC.cage(k_, C_)
     g.boxes.append(("KlatkaPapugi", kx - .24, kx + .24, y, y + 1.70, kz - .24, kz + .24)); g.decal("x", xa - h, -1, -2.38, y + 1.30, .32, .32, 8, .03, .010, "klatka2")
-    return [node("Papuga", "Area3D", 71590031, "head", *C_(0, 1.285, .0), -30, head_of("papuga", "dziob", "Pogadaj z papugą", ["„Zdzisiek! Buty!” - tak samo jak ciocia.", "„Pod wersalką! Pod wersalką!” Nic tam nie ma. Już.", "„Fortepian nieopłacony! KRA!”", "„Kto ładny? Nie ty.”", "Zagwizdała hejnał. Urwała tam, gdzie zawsze.", "„Winda to złodziej! KRA!”"], 'jaw_at = Vector3(0, 0.236, 0.072)\nsound = "items/skrzek"\npitch = 1.3\nbox = Vector3(0.5, 0.7, 0.5)\nbox_at = Vector3(0, 0.1, 0)\nlimit = 1.3\nidle = Vector2(0.35, 0.05)\nchew = 0.6\n'))]
+    return [node("Papuga", "Area3D", 71590031, "head", *C_(0, 1.285, .0), -30, head_of("papuga", "dziob", "Talk to the parrot", ["\"Stanley! Shoes!\" Just like Auntie.", "\"Under the sofa! Under the sofa!\" There's nothing there. Not anymore.", "\"Piano's not paid for! SQUAWK!\"", "\"Who's pretty? Not you.\"", "It whistled the bugle call. It stopped where it always stops.", "\"The elevator's a thief! SQUAWK!\""], 'jaw_at = Vector3(0, 0.236, 0.072)\nsound = "items/skrzek"\npitch = 1.3\nbox = Vector3(0.5, 0.7, 0.5)\nbox_at = Vector3(0, 0.1, 0)\nlimit = 1.3\nidle = Vector2(0.35, 0.05)\nchew = 0.6\n'))]
 
 
 def modern_door(g, f, cell, seed):
@@ -550,10 +550,10 @@ def mikro():
     g.style = "com"
     g.finish()
     g.write(f"{OUT}/mikro.glb")
-    g.mission = {"mission_title": "Mikroapartament 9 m²", "mission_pay": 1.15, "mission_time": 1.0, "district": 1,
-                 "mission_text": "Dziewięć metrów, w tym kuchnia, łazienka i salon. Wszystko musi wejść do środka. Korytarz się nie liczy, sąsiad już sprawdzał."}
+    g.mission = {"mission_title": "Cozy Studio, 90 Sq Ft", "mission_pay": 1.15, "mission_time": 1.0, "district": 1,
+                 "mission_text": "Ninety square feet, and that's with the kitchen, bathroom and living room. Everything has to fit inside. The hallway doesn't count, the neighbor already tried."}
     extra = [f'[node name="Lokator{i}" type="Node3D" parent="Shell" unique_id={71570001 + i}]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, {-1.10 - U.COLS[0]:g}, {.15 + v - U.HH + .115:g}, {1.04 + .24:g})\nscript = ExtResource("lokator")\nkey = {i * 7 + 3}\n' for i, v in enumerate(U.ROWS)]
-    g.scene(f"{SCN}/mikro.tscn", RES + "mikro.glb", "mikroapartamenty", (0, 3, 1, 9), 15.6, weight=1.0, extra=extra, scripts={"lokator": "res://scripts/houses/sleeping_tenant.gd"})
+    g.scene(f"{SCN}/mikro.tscn", RES + "mikro.glb", "micro-apartments", (0, 3, 1, 9), 15.6, weight=1.0, extra=extra, scripts={"lokator": "res://scripts/houses/sleeping_tenant.gd"})
 
 
 def micro_corridor(g, y, c, X0, e, zn, zs):
@@ -807,9 +807,9 @@ def startup():
     g.style = "com"
     g.finish()
     g.write(f"{OUT}/startup.glb")
-    g.mission = {"mission_title": "Startup Się Skończył", "mission_pay": 1.35, "mission_time": .75, "district": 1,
-                 "mission_text": "Inwestor przestał odbierać telefon, a komornik zaczął. Wynieście biurka, automat i jednorożca, zanim przyjedzie. Ekspres jest pożyczony. Jednorożec nie."}
-    g.scene(f"{SCN}/startup.tscn", RES + "startup.glb", "biuro startupu", (0, 1, 2, 5), H + 2.6, weight=1.0)
+    g.mission = {"mission_title": "Startup, Shut Down", "mission_pay": 1.35, "mission_time": .75, "district": 1,
+                 "mission_text": "The investor stopped answering the phone, and the repo man started. Get the desks, the vending machine and the unicorn out before he shows up. The coffee machine's borrowed. The unicorn isn't."}
+    g.scene(f"{SCN}/startup.tscn", RES + "startup.glb", "startup office", (0, 1, 2, 5), H + 2.6, weight=1.0)
 
 
 def startup_props(g, y, c, X0, X1, Z0, Z1, xa, xb, xw, zb, h):
@@ -1055,12 +1055,12 @@ def galeria():
     g.style = "com"
     g.finish()
     g.write(f"{OUT}/galeria.glb")
-    g.mission = {"mission_title": "Sztuka Nowoczesna", "mission_pay": .8, "mission_time": 1.25, "district": 1,
-                 "mission_text": "Eksponaty kosztują tyle co mieszkanie i pękają od spojrzenia. Trzy identyczne kosze: dwa są z brązu i ważą swoje, jeden to zwykły śmietnik. Nie pomylcie ich w papierach."}
+    g.mission = {"mission_title": "Modern Art", "mission_pay": .8, "mission_time": 1.25, "district": 1,
+                 "mission_text": "The exhibits cost as much as a house and crack if you look at them. There are three identical trash cans. Two are bronze and weigh a ton, one's just a trash can. Don't mix them up in the paperwork."}
     X1, Z1 = x1 - T, z1 - T; q = lambda nm, i, tf, sc, more="": f'[node name="{nm}" type="{"Label3D" if sc == "ticker" else "Node3D"}" parent="Shell" unique_id={71580000 + i}]\ntransform = Transform3D({tf})\nscript = ExtResource("{sc}")\n{more}'
     extra = [q(f"Oko{i + 1}", 10 + i, f"-1, 0, 0, 0, 1, 0, 0, 0, -1, {6.35 - u:g}, {y + v:g}, {Z1 - r * .30:g}", "oko", f"radius = {r:g}\n") for i, (u, v, r) in enumerate(N0.EYES)]
     extra += [q("Turysta", 30, f"1, 0, 0, 0, 1, 0, 0, 0, 1, 1.42, {y + .14:g}, {Z1 - .62:g}", "posag", "key = 5\n"), q("Cena", 31, f"0, 0, -1, 0, 1, 0, 1, 0, 0, {X1 - .070:g}, {y + 2.19:g}, 3.28", "ticker")]
-    g.scene(f"{SCN}/galeria.tscn", RES + "galeria.glb", "galeria sztuki", (0, 3, 2, 9), H + 2.4, weight=1.0, extra=extra,
+    g.scene(f"{SCN}/galeria.tscn", RES + "galeria.glb", "art gallery", (0, 3, 2, 9), H + 2.4, weight=1.0, extra=extra,
             scripts={"oko": "res://scripts/houses/critic_eye.gd", "posag": "res://scripts/houses/living_statue.gd", "ticker": "res://scripts/houses/price_ticker.gd"})
 
 
@@ -1315,8 +1315,8 @@ def klub():
     g.style = "com"
     g.finish()
     g.write(f"{OUT}/klub.glb")
-    g.mission = {"mission_title": "Ostatnia Kolejka", "mission_pay": 1.25, "mission_time": 1.1, "district": 1,
-                 "mission_text": "Klub zamykają dziś w nocy. Wynieście bar, bilard i kulę. Podłoga jest mokra i to nie jest woda: kto biegnie, ten leży. Didżej gra dalej, bo nikt mu nie powiedział."}
+    g.mission = {"mission_title": "Last Call", "mission_pay": 1.25, "mission_time": 1.1, "district": 1,
+                 "mission_text": "The club closes for good tonight. Get the bar, the pool table and the disco ball out. The floor's wet, and it isn't water. If you run, you fall. The DJ's still playing, because nobody told him."}
     extra = [slip_node(f"Kaluza{i + 1}", 71540010 + i, a, b, y, w, d) for i, (a, b, w, d) in enumerate(KALUZE)]
     extra.append(f'[node name="Swiatla" type="Node3D" parent="Shell" unique_id=71540020]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, {c - .32:g}, 0.4)\nscript = ExtResource("disco")\n')
     extra.append(f'[node name="Parkiet" type="Node3D" parent="Shell" unique_id=71540021]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, {y + .0085:g}, 0.35)\nscript = ExtResource("floor")\nscreen = Vector3(-0.8, {c - .59:g}, -0.55)\n')
@@ -1334,7 +1334,7 @@ def club_props(g, y, c, X0, X1, Z0, Z1, xa, za, xb, zc, h):
     # szatnia: drążek z trzema płaszczami, kontuar, skrzynia z rzeczami znalezionymi, bramkarz z listą
     with rek(g, "klub_szatnia") as q:
         KL.coat_rail(q, X0, -1.55, .15, y); KL.coat_desk(q, X0 + .72, X0 + 1.08, -1.62, -.70, y)
-    g.boxes.append(("Szatnia", X0 + .70, X0 + 1.11, y, y + .98, -1.64, -.68)); g.toy("dzwon", X0 + .93, y + 1.05, -1.46, 90, (.16, .18, .16), None, (), ["Szatniarz wyszedł w 2009. Razem z happy hour.", "Ding. Płaszcz nie odpowiedział.", "Numerek 47. Płaszcza numer 47 nie ma. Nigdy nie było.", "Pięć dolarów za płaszcz, dziesięć za żal."])
+    g.boxes.append(("Szatnia", X0 + .70, X0 + 1.11, y, y + .98, -1.64, -.68)); g.toy("dzwon", X0 + .93, y + 1.05, -1.46, 90, (.16, .18, .16), None, (), ["The coat check guy left in 2009. So did happy hour.", "Ding. The coat didn't answer.", "Ticket 47. There's no coat 47. There never was.", "Five dollars for a coat, ten for regret."])
     with rek(g, "klub_znalezione") as q:
         KL.lost_box(q, -6.02, za - h - .27, y)
     S(W("z", za - h, -1, -6.02), 0, .80, .62, 3, .02); g.toy("znalezione", -6.02, y + .42, za - h - .30, 180, (.74, .50, .46))
@@ -1566,9 +1566,9 @@ def czwarte():
     g.style = "com"
     g.finish()
     g.write(f"{OUT}/czwarte.glb")
-    g.mission = {"mission_title": "Czwarte Bez Windy", "mission_pay": 1.3, "mission_time": 1.3, "district": 1,
-                 "mission_text": "Czwarte piętro, windy nie ma i nie będzie. Lekkie rzeczy spuścicie koszem przez okno (do 70 kg, cięższe polecą), a kanapa jakoś weszła w 1938, więc jakoś musi wyjść schodami. Cicho, bo sąsiedzi rzucają kapciami."}
-    g.scene(f"{SCN}/czwarte.tscn", RES + "czwarte.glb", "kamienica bez windy", (5, 2, 3, 11), 17.4, weight=1.0, extra=[basket] + g.nosy,
+    g.mission = {"mission_title": "Fourth Floor, No Elevator", "mission_pay": 1.3, "mission_time": 1.3, "district": 1,
+                 "mission_text": "Fourth floor. There's no elevator and there won't be. Light things can go down in the basket through the window (up to 70 kg, anything heavier flies). The couch got in somehow in 1938, so somehow it has to go down the stairs. Keep it quiet, the neighbors throw slippers."}
+    g.scene(f"{SCN}/czwarte.tscn", RES + "czwarte.glb", "building with no elevator", (5, 2, 3, 11), 17.4, weight=1.0, extra=[basket] + g.nosy,
             scripts={"hoist": "res://scripts/houses/freight_hoist.gd"} | {k: f"res://assets/models/zlecenia/zab_{v}.glb" for k, v in (("kosz", "kosz_linowy"), ("klapa", "kosz_klapa"), ("szlaban", "szlaban"))} | stair_scripts())
 
 

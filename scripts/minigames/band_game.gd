@@ -13,7 +13,7 @@ const PARTS: Array[String] = ["gitara", "perkusja"]
 const CHORDS: Array[String] = ["C", "Dm", "Em", "F", "G", "Am", "E"]
 const CHORD_KEYS: Array[Key] = [KEY_A, KEY_S, KEY_D, KEY_F, KEY_G, KEY_H, KEY_J]
 const DRUM_KIT: Array[String] = ["stopa", "werbel", "tom_a", "tom_b", "hihat", "blacha"]
-const DRUM_NAMES: Array[String] = ["stopa", "werbel", "tom", "duży tom", "hi-hat", "talerz"]
+const DRUM_NAMES: Array[String] = ["kick", "snare", "tom", "floor tom", "hi-hat", "cymbal"]
 ## W piosence: tor -> bęben.
 const LANE_DRUM: Array[int] = [0, 1, 2, 5]
 ## Gdzie się uderza (układ zestawu, tools/furniture/minigry.py bebny); stopa to beczka.
@@ -97,8 +97,8 @@ func _ready() -> void:
 
 func seat_text(seat: int) -> String:
 	if seats[seat] != 0:
-		return "Gra tu %s" % who(seat)
-	return "Pograj na gitarze" if seat == GUITAR else "Usiądź za wiadrami"
+		return "%s is playing here" % who(seat)
+	return "Play the guitar" if seat == GUITAR else "Sit down at the buckets"
 
 
 func spot(seat: int) -> Transform3D:
@@ -122,10 +122,10 @@ func mouse(relative: Vector2, sens: float) -> void:
 
 func hint() -> String:
 	if song >= 0:
-		return "[A] [S] [D] [F]: graj, gdy nuta dojdzie do kreski   [Bksp]: przerwij   [E]: koniec"
+		return "[A] [S] [D] [F]: play when the note hits the line   [Bksp]: stop   [E]: finish"
 	if me == GUITAR:
-		return "[A]–[J]: akordy   [1]–[8]: melodia   [←] [→]: piosenka   [Spacja]: gramy!   [E]: odłóż gitarę"
-	return "[A]–[H]: wal w wiadra   [←] [→]: piosenka   [Spacja]: gramy!   [E]: koniec"
+		return "[A]–[J]: chords   [1]–[8]: melody   [←] [→]: song   [Space]: play!   [E]: put down the guitar"
+	return "[A]–[H]: hit the buckets   [←] [→]: song   [Space]: play!   [E]: finish"
 
 
 func make_hud() -> Control:
@@ -254,13 +254,13 @@ func _finish() -> void:
 			names.append(who(i))
 			fair = fair and tally[i][3]
 	var all: int = roundi(sum / maxf(names.size(), 1.0))
-	var best: bool = fair and not names.is_empty() and Company.server_record("zespol_" + String(songs[song]["id"]), " i ".join(names), all)
+	var best: bool = fair and not names.is_empty() and Company.server_record("zespol_" + String(songs[song]["id"]), " and ".join(names), all)
 	tell(&"_rpc_end", [song, pct, all, best])
 
 
 const VERDICTS: Array = [
-	[95, "Sąsiad puka w ścianę. Z podziwem!"], [85, "Na weselu u szwagra byście zagrali. Za pieniądze!"], [70, "Całkiem, całkiem. Szyby całe."],
-	[50, "Pies z naprzeciwka wyje do rytmu."], [30, "Ktoś zadzwonił po administrację."], [0, "Lepiej noście te kanapy."]]
+	[95, "The neighbor's knocking on the wall. In admiration!"], [85, "You could play my brother-in-law's wedding. For money!"], [70, "Not bad, not bad. The windows held."],
+	[50, "The dog across the street's howling along."], [30, "Somebody called the super."], [0, "Stick to carrying couches."]]
 
 
 @rpc("authority", "call_local", "reliable")
@@ -276,7 +276,7 @@ func _rpc_end(id: int, pct: Array, all: int, best: bool) -> void:
 	if best:
 		cheer(Vector3(0, 1.6, 0.4))
 	if me >= 0:
-		say("„%s”: %d%%%s. %s" % [songs[id]["title"], all, " (Ty: %d%%)" % pct[me] if pct.min() >= 0 else "", ("REKORD! " if best else "") + text],
+		say("\"%s\": %d%%%s. %s" % [songs[id]["title"], all, " (You: %d%%)" % pct[me] if pct.min() >= 0 else "", ("NEW RECORD! " if best else "") + text],
 				"CartoonGreen" if all >= 70 else ("CartoonYellow" if all >= 40 else "CartoonRed"))
 
 
@@ -413,7 +413,7 @@ func _rpc_judge(kind: int, lane: int) -> void:
 		_judge = kind
 		_judge_t = 0.0
 		if _hud != null and is_instance_valid(_hud) and t[2] in [25, 50, 100, 150]:
-			_hud.pop("SERIA %d!" % t[2])
+			_hud.pop("%d IN A ROW!" % t[2])
 
 
 func frame(delta: float) -> void:
@@ -599,7 +599,7 @@ class Stage extends MiniHud:
 		write(s["title"], Vector2(r.get_center().x, r.position.y + 34), 33, INK, 0)
 		stars(Vector2(r.get_center().x - 45, r.position.y + 70), int(s["hard"]), 4, 24)
 		var best: String = MiniGame.record_text("zespol_" + String(s["id"]), "%")
-		write("rekord: " + best if best != "" else "jeszcze nikt tego nie zagrał", Vector2(r.get_center().x, r.position.y + 104), 20, SOFT, 0, 700)
+		write("record: " + best if best != "" else "nobody's played this yet", Vector2(r.get_center().x, r.position.y + 104), 20, SOFT, 0, 700)
 		if g.last_result != "":
 			sticker(g.last_result, Vector2(r.end.x + 100, r.get_center().y), 52, GOLD, 4.0)
 		var names: Array[String] = BandGame.CHORDS if g.me == BandGame.GUITAR else BandGame.DRUM_NAMES
@@ -656,7 +656,7 @@ class Stage extends MiniHud:
 			draw_line(c - Vector2(W * 0.45, 0), c + Vector2(W * 0.45, 0), PAPER if down else LANES[i], 9.0 if down else 5.0)
 			cap(KEYS[i], c + Vector2(0, 58), 66, LANES[i], down)
 		if g._judge_t < 0.45 and g._judge >= 0:
-			sticker(["PUDŁO", "DOBRZE", "SUPER!", "FAŁSZ"][g._judge], Vector2(cx, hit - 76 - g._judge_t * 40.0), 38, [RED, PAPER, GOLD, RED][g._judge], -2.0, 1.0, clampf(1.6 - g._judge_t * 3.4, 0.0, 1.0))
+			sticker(["MISS", "GOOD", "GREAT!", "OFF-KEY"][g._judge], Vector2(cx, hit - 76 - g._judge_t * 40.0), 38, [RED, PAPER, GOLD, RED][g._judge], -2.0, 1.0, clampf(1.6 - g._judge_t * 3.4, 0.0, 1.0))
 		# tytuł, postęp i wyniki grajków
 		var r := Rect2(38, 46, 474, 150 + 54 * g.count())
 		note(r, String(s["title"]))
@@ -666,12 +666,12 @@ class Stage extends MiniHud:
 			if g.seats[i] == 0:
 				continue
 			var t: Array = g.tally[i]
-			write(("Ty" if i == g.me else g.who(i)).left(12) + (", gitara" if i == 0 else ", wiadra"), Vector2(r.position.x + 26, y), 24, INK, -1, 700)
+			write(("You" if i == g.me else g.who(i)).left(12) + (", guitar" if i == 0 else ", buckets"), Vector2(r.position.x + 26, y), 24, INK, -1, 700)
 			write("%d%%" % roundi(100.0 * t[0] / maxf(t[1], 1.0)) if t[1] > 0.0 else "–", Vector2(r.end.x - 26, y), 34, INK, 1)
 			y += 54
 		var run: int = g.tally[g.me][2]
 		if run >= 5:
-			sticker("seria %d" % run, Vector2(at.call(4.17, 0.0).x + 84, hit - 20), 30, GOLD, 3.0)
+			sticker("%d in a row" % run, Vector2(at.call(4.17, 0.0).x + 84, hit - 20), 30, GOLD, 3.0)
 
 	## Perspektywa drogi: 1 przy kresce, mniej w oddali.
 	func _near(k: float) -> float:

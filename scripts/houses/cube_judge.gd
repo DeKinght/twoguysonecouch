@@ -7,10 +7,10 @@ const CHAIN: float = 16.0
 const SHOW: float = 3.2
 const STEP: int = 3
 const MOOD: float = 0.7
-const LOW: Array = ["„Krzywa. Jak moja teściowa po promocji.”", "„Kant mi się nie zgadza. Ale biorę.”", "„Takie kostki to ja robię palcami.”"]
-const MID: Array = ["„No, no. Sześć ścian. Szacun.”", "„Postawiłbym na niej kawę.”", "„Sprężyna wystaje. Artystycznie.”"]
-const TOP: Array = ["„PIĘKNA! Dajcie chusteczkę, coś mi wpadło do oka. Rdza.”", "„Tę biorę do sypialni.”", "„Michał Anioł by zapłakał. I zapłacił.”"]
-const TALK: Array = ["„Złom to nie śmieć. Złom to mebel po przejściach.”", "„Tron? Z promocji. Trzy opony i dwa rozwody.”", "„Wrzucajcie szybko, jedna po drugiej - lubię rytm.”", "„Magnes bierze wszystko. Raz wziął ślubną.”", "„Pies jest zły. Wczoraj warknął na listonosza. We śnie.”"]
+const LOW: Array = ["\"It's crooked. Like my mother-in-law after a sale.\"", "\"That edge is off. But I'll take it.\"", "\"I make cubes like that with my fingers.\""]
+const MID: Array = ["\"Well, well. Six sides. Respect.\"", "\"I'd put my coffee on it.\"", "\"There's a spring sticking out. Artistically.\""]
+const TOP: Array = ["\"BEAUTIFUL! Get me a tissue, there's something in my eye. Rust.\"", "\"That one's going in my bedroom.\"", "\"Michelangelo would've cried. And paid.\""]
+const TALK: Array = ["\"Scrap isn't trash. Scrap's just furniture that's been through a lot.\"", "\"The throne? It was on sale. Three tires and two divorces.\"", "\"Throw them in fast, one after another. I like a rhythm.\"", "\"The magnet takes everything. It took a wedding ring once.\"", "\"That dog's mean. Yesterday he growled at the mailman. In his sleep.\""]
 
 @export var crusher: NodePath
 @export var paddle: PackedScene
@@ -95,7 +95,7 @@ func _on_pressed() -> void:
 	GearFx.sound(get_tree(), "res://assets/audio/workshop/horn_melody.wav", global_position, 0.0, 1.0, 30.0)
 	var s := get_tree().get_first_node_in_group("job") as JobSession
 	if multiplayer.is_server() and s != null and s.client() != null:
-		s.client().gear_mood(MOOD, "Combo x%d! Jak oni to miażdżą!" % combo)
+		s.client().gear_mood(MOOD, "Combo x%d! Look at them crush it!" % combo)
 
 
 func _refresh() -> void:
@@ -145,7 +145,7 @@ class Talk extends Area3D:
 		add_child(cs)
 
 	func interact_text() -> String:
-		return "" if judge._say > 0.0 else "Pogadaj z szefem złomu"
+		return "" if judge._say > 0.0 else "Talk to the scrapyard boss"
 
 	func interact() -> void:
 		judge.chat()

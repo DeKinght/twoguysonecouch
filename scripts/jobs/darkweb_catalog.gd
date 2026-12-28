@@ -14,63 +14,63 @@ const NIGHT_START: int = 22
 const NIGHT_END: int = 5
 ## Zaufanie w półświatku - kolejne progi odblokują trudniejsze roboty.
 const REP_LEVELS: Array = [
-	[0, "Świeżak"], [3, "Znany z widzenia"], [8, "Fachowiec"], [15, "Legenda dzielnicy"],
+	[0, "Newbie"], [3, "Familiar Face"], [8, "Professional"], [15, "Local Legend"],
 ]
 
 const CATEGORIES: Array = [
-	["tools", "Narzędzia"], ["gear", "Ubiór"], ["tech", "Elektronika"],
+	["tools", "Tools"], ["gear", "Clothing"], ["tech", "Electronics"],
 ]
 
 ## glyph = rysunek ikony w aplikacji (DarkwebApp.Glyph).
 const ITEMS: Array[Dictionary] = [
-	{"id": "lockpick", "name": "Zestaw wytrychów", "cat": "tools", "price": 450, "max": 1,
-		"glyph": "lockpick", "desc": "Otwiera zwykłe zamki w drzwiach. Cicho, ale trzeba chwilę podłubać.",
+	{"id": "lockpick", "name": "Lockpick Set", "cat": "tools", "price": 450, "max": 1,
+		"glyph": "lockpick", "desc": "Opens regular door locks. It's quiet, but you have to fiddle for a while.",
 		"effect": {"opens": ["door_lock"], "noise": 0.1, "use_time": 6.0}},
-	{"id": "crowbar", "name": "Łom", "cat": "tools", "price": 180, "max": 1,
-		"glyph": "crowbar", "desc": "Okna, drzwi tarasowe, skrzynki. Szybko i głośno - sąsiedzi usłyszą.",
+	{"id": "crowbar", "name": "Crowbar", "cat": "tools", "price": 180, "max": 1,
+		"glyph": "crowbar", "desc": "Windows, patio doors, crates. Fast and loud. The neighbors will hear.",
 		"effect": {"opens": ["window", "door_lock", "crate"], "noise": 0.8, "use_time": 2.0}},
-	{"id": "bolt_cutter", "name": "Nożyce do kłódek", "cat": "tools", "price": 320, "max": 1,
-		"glyph": "cutter", "desc": "Kłódki na bramach, garażach i szopach przestają być problemem.",
+	{"id": "bolt_cutter", "name": "Bolt Cutters", "cat": "tools", "price": 320, "max": 1,
+		"glyph": "cutter", "desc": "Padlocks on gates, garages and sheds stop being a problem.",
 		"effect": {"opens": ["padlock", "chain"], "noise": 0.3, "use_time": 3.0}},
-	{"id": "safe_drill", "name": "Wiertarka do sejfów", "cat": "tools", "price": 5200, "max": 1,
-		"glyph": "drill", "desc": "Sejf w sypialni? Daj jej pół minuty i dużo cierpliwości.",
+	{"id": "safe_drill", "name": "Safe Drill", "cat": "tools", "price": 5200, "max": 1,
+		"glyph": "drill", "desc": "A safe in the bedroom? Give it half a minute and a lot of patience.",
 		"effect": {"opens": ["safe"], "noise": 0.6, "use_time": 30.0}},
-	{"id": "balaclava", "name": "Kominiarka", "cat": "gear", "price": 90, "max": 2,
-		"glyph": "mask", "desc": "Kamery i sąsiedzi widzą tylko oczy. Nikt was nie rozpozna.",
+	{"id": "balaclava", "name": "Ski Mask", "cat": "gear", "price": 90, "max": 2,
+		"glyph": "mask", "desc": "Cameras and neighbors only see your eyes. Nobody will recognize you.",
 		"effect": {"hide_face": true}},
-	{"id": "gloves", "name": "Rękawiczki", "cat": "gear", "price": 60, "max": 2,
-		"glyph": "gloves", "desc": "Zero odcisków palców. Policja nie powiąże roboty z firmą.",
+	{"id": "gloves", "name": "Gloves", "cat": "gear", "price": 60, "max": 2,
+		"glyph": "gloves", "desc": "Zero fingerprints. The police won't connect the job to the company.",
 		"effect": {"no_prints": true}},
-	{"id": "loot_bag", "name": "Torba na łupy", "cat": "gear", "price": 150, "max": 2,
-		"glyph": "bag", "desc": "Mieści drobne łupy bez noszenia ich po jednym w rękach.",
+	{"id": "loot_bag", "name": "Loot Bag", "cat": "gear", "price": 150, "max": 2,
+		"glyph": "bag", "desc": "Holds small loot, so you don't carry it out one piece at a time.",
 		"effect": {"slots": 6}},
-	{"id": "headlamp", "name": "Latarka czołowa", "cat": "tech", "price": 120, "max": 2,
-		"glyph": "lamp", "desc": "Światło tam, gdzie patrzysz, a ręce wolne na łupy.",
+	{"id": "headlamp", "name": "Headlamp", "cat": "tech", "price": 120, "max": 2,
+		"glyph": "lamp", "desc": "Light wherever you look, and both hands free for the loot.",
 		"effect": {"light": true}},
-	{"id": "alarm_jammer", "name": "Zagłuszacz alarmu", "cat": "tech", "price": 2400, "max": 1,
-		"glyph": "jammer", "desc": "Usypia alarm domu na minutę. Potem trzeba się zwijać.",
+	{"id": "alarm_jammer", "name": "Alarm Jammer", "cat": "tech", "price": 2400, "max": 1,
+		"glyph": "jammer", "desc": "Puts the house alarm to sleep for a minute. After that, be gone.",
 		"effect": {"disables": ["alarm"], "duration": 60.0}},
 ]
 
 ## Paser: [kategoria łupu, procent wartości].
 const FENCE: Array = [
-	["Biżuteria i zegarki", 0.45], ["Elektronika", 0.35], ["Gotówka z sejfu", 1.0],
-	["Obrazy i antyki", 0.25], ["Alkohol kolekcjonerski", 0.4], ["Rowery i sprzęt", 0.3],
+	["Jewelry and Watches", 0.45], ["Electronics", 0.35], ["Cash From a Safe", 1.0],
+	["Paintings and Antiques", 0.25], ["Collectible Liquor", 0.4], ["Bikes and Gear", 0.3],
 ]
 
 const _TARGETS: Array = [
-	["Willa z basenem", "Dentysta na urlopie w Chorwacji. Dom stoi pusty do niedzieli."],
-	["Dom szeregowy", "Właściciel pracuje na nocne zmiany. Psa nie ma, kot się nie liczy."],
-	["Rezydencja na wzgórzu", "Kolekcjoner sztuki. Alarm, kamery i sejf - robota dla fachowców."],
-	["Bliźniak przy parku", "Młode małżeństwo, właśnie dostali drogi sprzęt na wesele."],
-	["Dom jednorodzinny", "Starsza pani wyjechała do sanatorium. Sąsiad podlewa kwiatki rano."],
-	["Nowa willa dewelopera", "Świeżo urządzona pod sprzedaż. Wszystko jeszcze w folii."],
+	["Villa With a Pool", "A dentist on vacation in the Bahamas. The house is empty till Sunday."],
+	["Row House", "The owner works nights. There's no dog, and the cat doesn't count."],
+	["Mansion on the Hill", "An art collector. Alarm, cameras and a safe. One for professionals."],
+	["Duplex by the Park", "Newlyweds, and the registry was generous."],
+	["Family House", "The old lady's at the hot springs. A neighbor waters the plants in the morning."],
+	["Developer's New Villa", "Freshly staged for sale. Everything's still in plastic."],
 ]
-const _STREETS: Array = ["Lipowa", "Słoneczna", "Akacjowa", "Ogrodowa", "Kwiatowa", "Polna",
-		"Sosnowa", "Wiśniowa", "Klonowa", "Jaśminowa"]
-const _LOOT: Array = ["telewizor OLED", "konsola", "złoty zegarek", "biżuteria", "obraz olejny",
-		"laptop", "kolekcja whisky", "rower szosowy", "sejf z gotówką", "aparat foto", "antyczna waza",
-		"głośniki hi-fi"]
+const _STREETS: Array = ["Linden", "Sunny", "Acacia", "Garden", "Blossom", "Meadow",
+		"Pine", "Cherry", "Maple", "Jasmine"]
+const _LOOT: Array = ["OLED TV", "konsola", "gold watch", "jewelry", "oil painting",
+		"laptop", "whiskey collection", "road bike", "safe full of cash", "camera", "antique vase",
+		"hi-fi speakers"]
 
 
 ## Ile paser płaci za łup tej kategorii (część wartości) - 0, gdy nie ma takiej kategorii.
@@ -129,12 +129,12 @@ static func contracts(seed_value: int, count: int = 4) -> Array[Dictionary]:
 			tools.append("balaclava")
 		if risk >= 3:
 			tools.append("alarm_jammer")
-		if "sejf z gotówką" in loot or risk >= 5:
+		if "safe full of cash" in loot or risk >= 5:
 			tools.append("safe_drill")
 		var value: int = roundi(rng.randf_range(3000.0, 6000.0) * risk / 100.0) * 100
 		out.append({
 			"id": "n%d_%d" % [seed_value, i], "title": t[0], "note": t[1],
-			"address": "ul. %s %d" % [_STREETS[rng.randi_range(0, _STREETS.size() - 1)], rng.randi_range(2, 48)],
+			"address": "{0} {1} Street".format([rng.randi_range(2, 48), _STREETS[rng.randi_range(0, _STREETS.size() - 1)]]),
 			"loot": loot, "value": value, "risk": risk, "tools": tools,
 			"fee": roundi(value * 0.15 / 100.0) * 100, "rep": int(REP_LEVELS[mini(risk - 2, REP_LEVELS.size() - 1)][0]) if risk > 2 else 0,
 		})

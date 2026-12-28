@@ -16,7 +16,7 @@ extends RefCounted
 const HOUSES_DIR: String = "res://scenes/houses/"
 ## Poziomy ofert na dany dzień (kolejność na tablicy).
 enum Level { EASY, MEDIUM, HARD, VIP }
-const LEVEL_NAMES: Array[String] = ["Łatwe", "Średnie", "Trudne", "VIP"]
+const LEVEL_NAMES: Array[String] = ["Easy", "Medium", "Hard", "VIP"]
 const DAY_LEVELS: Array[int] = [Level.EASY, Level.EASY, Level.MEDIUM, Level.MEDIUM, Level.HARD, Level.VIP]
 ## Skład dnia młodej firmy (ProgressCatalog): ranga 1 i 2, od trzeciej DAY_LEVELS. VIP-a widać od pierwszego dnia, żeby było po co się starać.
 const YOUNG_LEVELS: Array = [[Level.EASY, Level.EASY, Level.MEDIUM, Level.VIP], [Level.EASY, Level.EASY, Level.MEDIUM, Level.MEDIUM, Level.VIP]]
@@ -63,10 +63,10 @@ const PATIENCE: Array[int] = [1, 1, 2, 2]
 const TENDER_CHANCE: float = 0.7
 const TENDER_PAY: float = 1.25
 
-const REASONS: Array[String] = ["Przeprowadzka na drugi koniec miasta.", "Zamiana mieszkania na większe.",
-		"Przenosiny bliżej pracy.", "Wyprowadzka do rodziny.", "Nowe mieszkanie prosto po remoncie.",
-		"Koniec wynajmu - wszystko musi zniknąć jeszcze dziś.", "Mniejsze mieszkanie, ale za to z balkonem.",
-		"Spadek po cioci - trzeba się przenieść."]
+const REASONS: Array[String] = ["Moving to the other side of town.", "Trading up to a bigger place.",
+		"Moving closer to work.", "Moving in with family.", "A new place, fresh from the renovation.",
+		"The lease is up. Everything has to be gone today.", "A smaller place, but it has a balcony.",
+		"Inherited from an aunt. Time to move in."]
 
 static var _houses: Array = []
 static var _houses_loaded: bool = false
@@ -640,7 +640,7 @@ static func _fill(rng: RandomNumberGenerator, pickup: Dictionary, pl: int, dest:
 		if mini(hers, required.size() - hers) < 2:
 			return {}
 	var mission: Dictionary = dest if dest["scrap"] else pickup  # kto narzuca zasady zlecenia
-	var title: String = "Mała przeprowadzka" if count <= 6 else ("Przeprowadzka" if count <= 11 else "Duża przeprowadzka")
+	var title: String = "Small Move" if count <= 6 else ("Moving Job" if count <= 11 else "Big Move")
 	if mission["mission"] != "":
 		title = mission["mission"]
 	var time_limit: float = ceilf(time * float(mission["mission_time"]) / 30.0) * 30.0
@@ -698,9 +698,5 @@ static func _room_for(it: Dictionary, d_slots: Array, taken: Dictionary) -> Arra
 	return best
 
 
-static func _plural(n: int, one: String, few: String, many: String) -> String:
-	if n == 1:
-		return one
-	if n % 10 in [2, 3, 4] and not n % 100 in [12, 13, 14]:
-		return few
-	return many
+static func _plural(n: int, one: String, many: String) -> String:
+	return one if n == 1 else many

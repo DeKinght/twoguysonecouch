@@ -43,7 +43,7 @@ func _ready() -> void:
 	var judge := shell.get_node("Szef") as CubeJudge
 	await _wait(1.0)
 
-	_ok(crane.load_in_zone().is_empty() and crane.text().ends_with("autem"), "puste koło: %s" % crane.text())
+	_ok(crane.load_in_zone().is_empty() and crane.text().ends_with("a car"), "puste koło: %s" % crane.text())
 	var three: Array[Grabbable] = []
 	for i in 3:
 		var it: Grabbable = other.items[i]

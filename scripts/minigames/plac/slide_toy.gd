@@ -8,7 +8,7 @@ const CHUTE := [Vector3(0, 1.42, -0.62), Vector3(0, 1.20, -0.20), Vector3(0, 0.4
 const CLIMB_TIME: float = 1.5
 const HIP: float = 0.45
 const WIGGLES: int = 7
-const LINES: Array[String] = ["Dupa jak z masła!", "Prawie jak na basenie.", "Zjeżdżalnia była ciasna. Tak, zjeżdżalnia.", "Straż pożarna już jechała."]
+const LINES: Array[String] = ["A butt like butter!", "Almost like a water park.", "The slide was tight. Yeah, it was the slide.", "The fire department was on its way."]
 
 var s: float = 0.0                    ## [m] droga po rynnie
 var climb: float = 0.0                ## 0..1 wejście
@@ -46,7 +46,7 @@ func comment() -> String:
 
 
 func seat_text(_seat: int) -> String:
-	return "Poczekaj, zjeżdża %s" % who(0) if playing() else "Zjedź na dupie"
+	return "Wait, %s is sliding" % who(0) if playing() else "Slide down on your butt"
 
 
 func _at(x: float) -> Array:
@@ -98,7 +98,7 @@ func step(delta: float) -> void:
 		stuck = WIGGLES
 		v = 0.0
 		_last = 0
-		_hud.pop("ZAKLINOWANY!", Color("ff6a4d"))
+		_hud.pop("STUCK!", Color("ff6a4d"))
 		tell(&"_rpc_rub", [])
 	elif s >= _long:
 		var t: Transform3D = global_transform
@@ -132,7 +132,7 @@ func coast(delta: float) -> void:
 func landed(_at_pos: Vector3, stood: bool) -> void:
 	var tenths: int = maxi(roundi(time * 10.0), 1)
 	report("zjezdzalnia", tenths, true)
-	say("%s s  %s" % [number(tenths / 10.0, 1), "I jeszcze na nogach!" if stood else LINES[clampi((tenths - 30) / 14, 0, LINES.size() - 1)]], "CartoonGreen" if stood else "CartoonYellow")
+	say("%s s  %s" % [number(tenths / 10.0, 1), "And on your feet, too!" if stood else LINES[clampi((tenths - 30) / 14, 0, LINES.size() - 1)]], "CartoonGreen" if stood else "CartoonYellow")
 
 
 func pack(_seat: int) -> Array:
@@ -182,8 +182,8 @@ func view_fov(_seat: int) -> float:
 
 func hint() -> String:
 	if me >= 0 and riders[me].fly:
-		return "[SPACJA]: lądowanie na nogach tuż przed ziemią!"
-	return "[A] [D] na zmianę: wierć się, gdy utkniesz   [E]: zejdź"
+		return "[SPACE]: land on your feet, right before the ground!"
+	return "alternate [A] [D]: wiggle when you're stuck   [E]: get off"
 
 
 func make_hud() -> Control:

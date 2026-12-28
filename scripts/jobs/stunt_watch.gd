@@ -32,13 +32,13 @@ const AIR_TIME: float = 0.55
 
 ## id -> [napis, punkty]
 const TRICKS: Dictionary = {
-	"packed": ["SPAKOWANE!", 1.0],
-	"placed": ["PASUJE!", 2.0],
-	"throw": ["RZUT %.0f M!", 2.0],
-	"basket": ["KOSZ!", 3.0],
-	"drop": ["WINDA GRAWITACYJNA!", 4.0],
-	"pass": ["PODANIE!", 3.0],
-	"sniper": ["SNAJPER!", 8.0],
+	"packed": ["LOADED!", 1.0],
+	"placed": ["IT FITS!", 2.0],
+	"throw": ["%.0f M THROW!", 2.0],
+	"basket": ["SWISH!", 3.0],
+	"drop": ["GRAVITY ELEVATOR!", 4.0],
+	"pass": ["NICE PASS!", 3.0],
+	"sniper": ["SNIPER!", 8.0],
 }
 
 ## Replikowane zdarzeniami:

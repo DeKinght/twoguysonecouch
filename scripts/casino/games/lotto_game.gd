@@ -95,7 +95,7 @@ func view_fov(_seat: int) -> float:
 func options() -> Dictionary:
 	var out: Dictionary = {}
 	for n in range(1, 21):
-		out[str(n)] = {"at": _num_at(n), "r": 52.0, "name": "Liczba %d" % n, "mult": 1.0}
+		out[str(n)] = {"at": _num_at(n), "r": 52.0, "name": "Number %d" % n, "mult": 1.0}
 	return out
 
 
@@ -281,26 +281,26 @@ func buttons() -> Array:
 	if phase != BET or me < 0:
 		return []
 	var on: bool = bets.has(seats[me])
-	var out: Array = [{"id": "go", "text": "Czekamy na resztę" if on else "Losuj", "key": "Spacja", "off": on or mine().is_empty(), "color": UITheme.HUD_GREEN}]
+	var out: Array = [{"id": "go", "text": "Waiting for the others" if on else "Draw", "key": "Space", "off": on or mine().is_empty(), "color": UITheme.HUD_GREEN}]
 	if on or not mine().is_empty():
-		out.append({"id": "undo", "text": "Cofnij" if on else "Wyczyść", "key": "PPM"})
+		out.append({"id": "undo", "text": "Undo" if on else "Clear", "key": "RMB"})
 	return out
 
 
 func hover_text(what: Variant) -> String:
 	if not what is String or not options().has(what):
 		return ""
-	return "Skreślone" if int(what) in mine() else ("Skreśl %s" % what if mine().size() < 5 else "Masz już pięć")
+	return "Picked" if int(what) in mine() else ("Pick %s" % what if mine().size() < 5 else "That's five already")
 
 
 func rows() -> Array:
 	var n: int = mine().size()
 	if n == 0:
-		return [["1 trafiona z 1", "x3,8"], ["3 trafione z 3", "x40"], ["5 trafionych z 5", "x600"]]
+		return [["1 hit out of 1", "x3,8"], ["3 hits out of 3", "x40"], ["5 hits out of 5", "x600"]]
 	var hits: int = mine().filter(func(x: int) -> bool: return outcome != null and phase == SHOW and x in outcome).size()
 	var out: Array = []
 	for k: int in CasinoCatalog.LOTTO[n]:
-		out.append(["Trafione %d z %d" % [k, n], CasinoCatalog.times(CasinoCatalog.LOTTO[n][k]), k == hits])
+		out.append(["%d hits out of %d" % [k, n], CasinoCatalog.times(CasinoCatalog.LOTTO[n][k]), k == hits])
 	return out
 
 

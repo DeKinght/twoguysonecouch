@@ -2,6 +2,7 @@
 oraz tabliczki sklep.png, ekipa.png i siedziba.png (4 x 4 pola po 1024 px).
 
     python tools/textures/posters.py [początek nazwy podglądów]
+    python tools/textures/posters.py --pola 1 8 14     (tylko te plakaty, reszta zostaje z obecnego atlasu; tabliczki zawsze)
 Pełne sceny na plakaty: tools/preview/poster_scene.gd (-> plakaty/s_*.png, nie ma ich w repozytorium) + ink.py; małe scenki na tabliczki: poster_art.gd (plakaty/*.png).
 Kroje: tools/textures/fonts (Google Fonts, licencje OFL / Apache) i assets/ui/fonts. Numery pól: LIST na dole.
 """
@@ -300,7 +301,7 @@ def pracownik():
 def film():
     im, m = ink.scene("film", (30, 4, 24), (255, 170, 90), sky=((70, 6, 14), (150, 20, 20)), sat=1.2, hatch=.7, gain=1.4); im = ink.glow(im, 600, 560, 420, 300, (255, 70, 30), .55); clean = ink.rim(im, m, (255, 110, 50), 0, 12, .8); im = clean.copy()
     title(im, (600, 190), "COUCH 2", "plakat", 340, (255, 90, 50), (170, 14, 24), 1110, 26, (40, 2, 14), arc=-34, wear=.2); word(im, (600, 375), "This time it carries you.", "wysoki", 104, CREAM, 1000, stroke=6); im = ink.behind(im, clean, m); im = ink.fade(im, 1330, 1540, (10, 4, 12), .98)
-    lines(im, 600, 1560, ("DIRECTED BY ZENEK \"BAD BACK\" NOSAL   MUSIC BY LOOSE SPRING", "STARRING A COUCH   STUNTS BY KAZIK AND THE KID", "SHOT ON SECURITY CAMERA"), "wysoki", 50, (214, 160, 140), 1.12, 1080); word(im, (600, 1738), "IN THEATERS FRIDAY. STREAMING BY SATURDAY.", "wysoki", 74, YEL, 1080); return paper(im, 21, .5, edge=(120, 100, 92))
+    lines(im, 600, 1560, ("DIRECTED BY LENNY \"BAD BACK\" NOLAN   MUSIC BY LOOSE SPRING", "STARRING A COUCH   STUNTS BY DUANE AND THE KID", "SHOT ON SECURITY CAMERA"), "wysoki", 50, (214, 160, 140), 1.12, 1080); word(im, (600, 1738), "IN THEATERS FRIDAY. STREAMING BY SATURDAY.", "wysoki", 74, YEL, 1080); return paper(im, 21, .5, edge=(120, 100, 92))
 
 
 def urlop():
@@ -332,9 +333,9 @@ def chrapanie():
     for x, y, n, db, c in ((600, 1180, "1", "104 dB", CREAM), (222, 1290, "2", "71 dB", INK), (978, 1370, "3", "12 dB", CREAM)):
         word(im, (x, y), n, "wojsko", 210, c, stroke=0); word(im, (x, y + 128), db, "wojsko", 66, c, 300)
     d = ImageDraw.Draw(im); d.rectangle([0, 1520, W, H], fill=INK); d.rectangle([0, 1520, W, 1536], fill=YEL);
-    for x, n in ((222, "Kazik"), (600, "Zenek"), (978, "The Kid")):
+    for x, n in ((222, "Duane"), (600, "Lenny"), (978, "The Kid")):
         word(im, (x, 1600), n, "pismo", 104, YEL, 340)
-    word(im, (600, 1698), "Zenek is classified as heavy machinery", "maszyna", 46, CREAM, 1040); word(im, (900, 1758), "appeal denied", "pedzel", 56, (240, 100, 80), 400, rot=3); return paper(im, 55, .5, creases=False)
+    word(im, (600, 1698), "Lenny is classified as heavy machinery", "maszyna", 46, CREAM, 1040); word(im, (900, 1758), "appeal denied", "pedzel", 56, (240, 100, 80), 400, rot=3); return paper(im, 55, .5, creases=False)
 
 
 def zmywanie():
@@ -348,7 +349,7 @@ def zmywanie():
     d.rounded_rectangle([x0, y0, 1130, y0 + 90 + 4 * rh], 12, fill=(255, 253, 244), outline=INK, width=7); d.rectangle([x0 + 4, y0 + 4, 1126, y0 + 90], fill=TEAL)
     for x, t in zip(xs, ("MO", "TU", "WE", "TH", "FR")):
         word(im, (x + 62, y0 + 48), t, "wysoki", 76, CREAM)
-    for j, n in enumerate(("Zenek", "Kazik", "The Kid", "The Boss")):
+    for j, n in enumerate(("Lenny", "Duane", "The Kid", "The Boss")):
         y = y0 + 90 + j * rh; d.line([(x0, y), (1130, y)], fill=INK, width=5); d.rectangle([x0 + 5, y + 3, xs[0] - 12, y + rh - 3], fill=cols[j]); word(im, ((x0 + xs[0]) / 2 - 4, y + rh / 2), n, "pedzel", 90, INK, 300)
         for i, x in enumerate(xs):
             d.line([(x - 12, y0), (x - 12, y0 + 90 + 4 * rh)], fill=INK, width=4); cx, cy = x + 58, y + rh / 2
@@ -403,7 +404,7 @@ def kask():
         for q in (-.25, 0, .25):
             c, s = math.cos(a + q), -math.sin(a + q); d.line([(x + 30 * c, y + 30 * s), (x + 110 * c, y + 110 * s)], fill=RED, width=14)
     clean = im; im = clean.copy(); title(im, (600, 480), "HELMETS GO", "plakat", 250, CREAM, YEL, 1120, 18, NAVY); im = ink.fade(im, 1280, 1420, NAVY, .96); title(im, (600, 1400), "ON YOUR HEAD", "plakat", 230, (255, 120, 70), RED, 1110, 16, (90, 14, 30)); d = ImageDraw.Draw(im)
-    word(im, (600, 1575), "Not your knee. Not the water heater.", "pismo", 104, YEL, 1080); word(im, (600, 1710), "SAFETY DEPT.  (ZENEK)", "wysoki", 90, CREAM, 900); return paper(im, 91, .5, creases=False)
+    word(im, (600, 1575), "Not your knee. Not the water heater.", "pismo", 104, YEL, 1080); word(im, (600, 1710), "SAFETY DEPT.  (LENNY)", "wysoki", 90, CREAM, 900); return paper(im, 91, .5, creases=False)
 
 
 def nogi():
@@ -411,7 +412,7 @@ def nogi():
     for x, y, r in ((985, 640, 30), (1055, 720, 10), (1010, 560, 50), (930, 520, 66)):
         t = Image.new("RGBA", (90, 90), (0, 0, 0, 0)); q = ImageDraw.Draw(t); q.polygon([(45, 6), (66, 56), (24, 56)], fill=NAVY + (255,)); q.ellipse([21, 38, 69, 84], fill=NAVY + (255,)); q.ellipse([32, 50, 56, 74], fill=(150, 206, 226, 255)); t = t.rotate(-r); im.paste(t.convert("RGB"), (x, y), t.getchannel("A"))
     clean = im; im = clean.copy(); title(im, (600, 180), "LIFT WITH YOUR LEGS!", "komiks", 250, NAVY, (44, 84, 140), 1090, 12, ORANGE, rot=4, skew=.1, ink=CREAM); im = ink.behind(im, clean, m); word(im, (400, 335), "You have one spine.", "pismo", 104, NAVY, 900, rot=4, stroke=7, ink=CREAM); word(im, (790, 420), "There are many fridges.", "pismo", 92, RED, 800, rot=4, stroke=7, ink=CREAM)
-    d = ImageDraw.Draw(im); d.rectangle([0, 1530, W, H], fill=ORANGE); d.rectangle([0, 1530, W, 1546], fill=NAVY); word(im, (510, 1635), "YOUR SPINE IS OUT OF WARRANTY", "wysoki", 106, CREAM, 900); word(im, (500, 1735), "tested on Kazik", "pedzel", 76, NAVY); badge(im, 1060, 1665, 104, NAVY, (("OSHA", "plakat", .5), ("above", "wysoki", .32), ("all", "wysoki", .32))); return paper(im, 100, 1.0)
+    d = ImageDraw.Draw(im); d.rectangle([0, 1530, W, H], fill=ORANGE); d.rectangle([0, 1530, W, 1546], fill=NAVY); word(im, (510, 1635), "YOUR SPINE IS OUT OF WARRANTY", "wysoki", 106, CREAM, 900); word(im, (500, 1735), "tested on Duane", "pedzel", 76, NAVY); badge(im, 1060, 1665, 104, NAVY, (("OSHA", "plakat", .5), ("above", "wysoki", .32), ("all", "wysoki", .32))); return paper(im, 100, 1.0)
 
 
 def dostawa():
@@ -438,7 +439,7 @@ def wypadek():
         for s in (-1, 1):
             d.rounded_rectangle([x + s * 110 - 12, 706, x + s * 110 + 12, 754], 4, fill=(150, 150, 150), outline=INK, width=3)
     word(im, (600, 955), "RECORD: UNTIL LUNCH", "szablon", 88, INK, 960); q, _ = ink.scene("wypadek", (60, 44, 80), (255, 240, 206), sat=1.05); q = q.crop((60, 560, W - 60, 560 + 1080 * 620 // 1044)).resize((W - 156, 620), Image.LANCZOS); im.paste(q, (78, 1010)); d.line([(78, 1010), (W - 78, 1010)], fill=INK, width=8)
-    title(im, (300, 1130), "THUD!", "komiks", 170, (255, 110, 70), RED, None, 10, INK, rot=10, stroke=7, ink=CREAM); d.rounded_rectangle([78, 1620, W - 78, H - 78], 26, fill=INK); word(im, (600, 1672), "Zenek, stop counting out loud.", "pedzel", 66, YEL, 960)
+    title(im, (300, 1130), "THUD!", "komiks", 170, (255, 110, 70), RED, None, 10, INK, rot=10, stroke=7, ink=CREAM); d.rounded_rectangle([78, 1620, W - 78, H - 78], 26, fill=INK); word(im, (600, 1672), "Lenny, stop counting out loud.", "pedzel", 66, YEL, 960)
     return paper(im, 121, 1.2, metal=True)
 
 
@@ -482,7 +483,7 @@ def taniec():
         if i in (2, 5):
             d.rectangle([x + 4, H - 164 + (i % 3) * 10, x + 150, H], fill=(120, 96, 76))
         else:
-            word(im, (x + 75, H - 100), "Zenek", "pedzel", 52, INK); word(im, (x + 75, H - 50), "knock 2x", "maszyna", 28, RED)
+            word(im, (x + 75, H - 100), "Lenny", "pedzel", 52, INK); word(im, (x + 75, H - 50), "knock 2x", "maszyna", 28, RED)
     return paper(im, 153, .5)
 
 
@@ -548,7 +549,7 @@ SKLEP = {
     1: lambda: plate([("CASH", "plakat", 330, INK, .34), ("self-checkout, trust issues", "wysoki", 118, RED, .65), ("(and cameras)", "pedzel", 104, INK, .82)], YEL, "blacha", ("kamera", 430, .20, .50), 5),
     2: lambda: plate([("SALE", "komiks", 230, CREAM, .22), ("-0%", "plakat", 400, YEL, .53), ("same price, bigger sign", "pismo", 120, CREAM, .83)], RED, "blacha", None, 7),
     3: lambda: plate([("BOILER", "wojsko", 300, RED, .27), ("NOT FOR SALE", "wysoki", 200, INK, .57), ("seriously, stop asking", "pedzel", 104, NAVY, .81)], WHITE, "blacha", None, 11),
-    7: lambda: plate([("SURVEILLANCE", "wojsko", 200, CREAM, .25), ("24/7", "wojsko", 270, YEL, .53), ("(once Zenek plugs it in)", "pedzel", 100, CREAM, .80)], NAVY, "blacha", ("kamera", 470, .21, .52), 14),
+    7: lambda: plate([("SURVEILLANCE", "wojsko", 200, CREAM, .25), ("24/7", "wojsko", 270, YEL, .53), ("(once Lenny plugs it in)", "pedzel", 100, CREAM, .80)], NAVY, "blacha", ("kamera", 470, .21, .52), 14),
     8: lambda: plate([("WIPE YOUR", "szablon", 300, (232, 208, 160), .27), ("BOOTS", "szablon", 320, (232, 208, 160), .57), ("the dog's too", "pedzel", 130, (232, 208, 160), .84)], (92, 68, 50), "deska", None, 17),
     9: lambda: plate([("RETURNS", "gruby", 230, RED, .22), ("we refund nothing,", "pismo", 128, INK, .43), ("but with feeling", "pedzel", 110, NAVY, .84)], WHITE, "papier", ("koszyki", 300, .5, .64, 260, 1), 19),
     12: lambda: plate([("BIG STUFF TAKES TWO", "wysoki", 176, CREAM, .17), ("the third one films", "pedzel", 108, YEL, .87)], TEAL, "blacha", ("we_dwoch", 480, .5, .53, 860, 1), 22),
@@ -558,12 +559,12 @@ SKLEP = {
 EKIPA = {
     0: lambda: plate([("CREW ROOM", "gruby", 210, INK, .22), ("KNOCK", "plakat", 270, RED, .53), ("or don't", "pismo", 140, INK, .83)], YEL, "blacha", ("chrapie", 520, .19, .60), 3),
     1: lambda: plate([("Wardrobe", "pismo", 290, YEL, .32), ("into work clothes", "wysoki", 150, CREAM, .62), ("out of trouble", "wysoki", 150, CREAM, .80)], (44, 62, 88), "blacha", ("kask", 640, .20, .56), 6),
-    3: lambda: plate([("FRIDGE", "gruby", 230, RED, .20), ("hands off my food!", "pedzel", 150, INK, .44), ("Zenek, this means you", "pedzel", 130, BLUE, .64), ("Zenek: what fridge?", "pedzel", 96, GREEN, .82)], WHITE, "papier", ("lodowka", 760, .14, .52), 9),
+    3: lambda: plate([("FRIDGE", "gruby", 230, RED, .20), ("hands off my food!", "pedzel", 150, INK, .44), ("Lenny, this means you", "pedzel", 130, BLUE, .64), ("Lenny: what fridge?", "pedzel", 96, GREEN, .82)], WHITE, "papier", ("lodowka", 760, .14, .52), 9),
     5: lambda: plate([("QUIET HOURS", "gruby", 200, CREAM, .22), ("10 PM - 6 AM", "wojsko", 210, YEL, .50), ("snoring exempt", "pismo", 116, CREAM, .78)], (34, 44, 92), "blacha", ("prycza", 560, .20, .55, 440), 12),
     9: lambda: plate([("Wi-Fi: COUCH", "gruby", 190, INK, .22), ("password: couch7", "maszyna", 160, BLUE, .48), ("(you'll never guess)", "pedzel", 128, RED, .70), ("range: couch only", "pedzel", 90, INK, .87)], WHITE, "papier", None, 15),
     10: lambda: plate([("NO DISHES?", "wysoki", 210, CREAM, .18), ("YOU GET THE PIANO", "wysoki", 210, YEL, .40), ("fourth floor,", "pismo", 128, CREAM, .65, .27), ("no elevator", "pismo", 128, CREAM, .82, .27)], RED, "blacha", ("pianino", 520, .77, .72, 540, 1), 18),
     14: lambda: plate([("NAPPING", "gruby", 280, CREAM, .22), ("in progress", "pismo", 190, YEL, .45), ("wake for lunch or cops", "pedzel", 116, CREAM, .88)], GREEN, "blacha", ("lozko", 330, .5, .68, 640, 1), 21),
-    15: lambda: plate([("TOP: The Kid", "pedzel", 170, INK, .20), ("BOTTOM: first come", "pedzel", 160, RED, .44), ("next to it: Zenek", "pedzel", 140, BLUE, .66), ("(snores)", "pedzel", 120, BLUE, .83)], WHITE, "papier", ("prycza", 600, .20, .52, 440), 24),
+    15: lambda: plate([("TOP: The Kid", "pedzel", 170, INK, .20), ("BOTTOM: first come", "pedzel", 160, RED, .44), ("next to it: Lenny", "pedzel", 140, BLUE, .66), ("(snores)", "pedzel", 120, BLUE, .83)], WHITE, "papier", ("prycza", 600, .20, .52, 440), 24),
 }
 
 
@@ -615,12 +616,12 @@ def plan_dnia():
 
 SIEDZIBA = {
     0: lambda: plate([("BATHROOM", "gruby", 260, INK, .24), ("occupied = sing", "pismo", 126, RED, .50), ("vacant = also sing", "pedzel", 104, INK, .78)], YEL, "blacha", None, 3),
-    1: lambda: plate([("FLUSH!", "komiks", 330, RED, .28), ("Zenek, seriously.", "pedzel", 150, INK, .58), ("we all know it's you", "pedzel", 104, BLUE, .81)], WHITE, "papier", None, 5),
+    1: lambda: plate([("FLUSH!", "komiks", 330, RED, .28), ("Lenny, seriously.", "pedzel", 150, INK, .58), ("we all know it's you", "pedzel", 104, BLUE, .81)], WHITE, "papier", None, 5),
     2: lambda: plate([("WASH YOUR PAWS", "gruby", 270, CREAM, .24), ("after work", "wysoki", 150, YEL, .52), ("and before lunch", "wysoki", 150, YEL, .72)], TEAL, "blacha", None, 8),
     3: lambda: plate([("SHOWER", "wojsko", 220, CREAM, .23), ("max 5 minutes", "wysoki", 170, YEL, .50), ("hot water for the brave", "pedzel", 104, CREAM, .77)], BLUE, "blacha", None, 10),
     4: lambda: plate([("OFFICE", "gruby", 330, YEL, .28), ("boss will be right back", "pismo", 130, CREAM, .58), ("(since 2009)", "pedzel", 104, CREAM, .80)], NAVY, "blacha", None, 12),
     5: mapa,
-    6: lambda: plate([("EMPLOYEE", "plakat", 170, RED, .18), ("OF THE MONTH", "plakat", 170, RED, .37), ("Zenek", "pismo", 170, INK, .62), ("(nobody else applied)", "pedzel", 96, INK, .84)], YEL, "papier", ("chrapie", 560, .19, .60), 14),
+    6: lambda: plate([("EMPLOYEE", "plakat", 170, RED, .18), ("OF THE MONTH", "plakat", 170, RED, .37), ("Lenny", "pismo", 170, INK, .62), ("(nobody else applied)", "pedzel", 96, INK, .84)], YEL, "papier", ("chrapie", 560, .19, .60), 14),
     7: lambda: plate([("DIPLOMA", "kino", 230, (120, 70, 30), .22), ("for carrying a piano", "pismo", 116, INK, .47), ("to the fourth floor", "pismo", 116, INK, .63), ("and back down, wrong building", "pedzel", 92, RED, .83)], (246, 232, 196), "papier", None, 16),
     8: lambda: plate([("DAYS WITHOUT ACCIDENT:", "wysoki", 190, CREAM, .19), ("0", "plakat", 430, YEL, .55), ("record: half", "pedzel", 116, CREAM, .87)], GREEN, "blacha", None, 18),
     9: lambda: plate([("KEYS", "szablon", 250, INK, .30), ("they were here yesterday", "pedzel", 130, RED, .66)], YEL, "blacha", None, 20),
@@ -653,15 +654,18 @@ def main():
         for k in (0, 1):
             klub(k).resize((784, 968), Image.LANCZOS).save(ART / f"klub_{k}.jpg", quality=92)
         return
+    some = [int(a) for a in sys.argv[2:]] if sys.argv[1:2] == ["--pola"] else []
+    if some:
+        sys.argv = sys.argv[:1]
     keys = [("sklep", i) for i in SKLEP] + [("ekipa", i) for i in EKIPA] + [("siedziba", i) for i in SIEDZIBA]
     with Pool(4) as p:
-        cells = p.map(_one, range(len(LIST)), 1)
+        cells = dict(zip(some or range(len(LIST)), p.map(_one, some or range(len(LIST)), 1)))
         signs = p.map(_sign, keys, 1)
-    out = np.zeros((4096, 4096, 3), "u1") + 200
-    for i, c in enumerate(cells):
+    where = ROOT / "assets/textures/wnetrza"
+    out = np.array(Image.open(where / "plakaty.png").convert("RGB")) if some else np.zeros((4096, 4096, 3), "u1") + 200
+    for i, c in cells.items():
         x, y = i % 5 * 816, i // 5 * 1216
         out[y:y + 1216, x:x + 816] = np.pad(c, ((0, 16), (0, 16), (0, 0)), constant_values=226)
-    where = ROOT / "assets/textures/wnetrza"
     lekki_png.save(out, where / "plakaty.png")
     view = [Image.fromarray(out[:3648, :4080]).resize((2040, 1824), Image.LANCZOS)]
     for name in ("sklep", "ekipa", "siedziba"):

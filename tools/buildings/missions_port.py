@@ -258,9 +258,9 @@ def magazyn():
     g.style = "ind"
     g.finish()
     g.write(f"{OUT}/magazyn.glb")
-    g.mission = {"mission_title": "Nie Pytaj, Co W Środku", "mission_pay": 1.25, "mission_time": 1.0, "district": 2, "contraband": True,
-                 "mission_text": "Skrzynie bez opisu. Jedna cieknie, jedna tyka, jedna szczeka. Klient płaci dobrze i nie lubi pytań. My też nie lubimy odpowiedzi. Radiowozy omijajcie szerokim łukiem, a jak patrzą, to stańcie i udawajcie zaparkowanych."}
-    g.scene(f"{SCN}/magazyn.tscn", RES + "magazyn.glb", "magazyn w porcie", (0, 3, 2, 13), B + 2.4, weight=1.0)
+    g.mission = {"mission_title": "Don't Ask What's Inside", "mission_pay": 1.25, "mission_time": 1.0, "district": 2, "contraband": True,
+                 "mission_text": "Unmarked crates. One leaks, one ticks, one barks. The client pays well and doesn't like questions. We don't like answers either. Stay well away from patrol cars, and if they're looking, stop and pretend you're parked."}
+    g.scene(f"{SCN}/magazyn.tscn", RES + "magazyn.glb", "port warehouse", (0, 3, 2, 13), B + 2.4, weight=1.0)
 
 
 def port_inside(g, x0, x1, z0, z1, y, c):
@@ -456,8 +456,8 @@ def fabryka():
     g.finish()
     g.write(f"{OUT}/fabryka_postep.glb")
     g.mission = {"mission_title": "Sejf Prezesa", "mission_pay": 1.15, "mission_time": 1.2, "district": 2,
-                 "mission_text": "Sejf stoi na piętrze i ma kółka, a schody kończą się drzwiami, drzwi zaś ulicą. Da się sprytniej: dorzućcie węgla Helenie, a z parą podnośnik zwiezie go sam. Bez pary puści hamulec i będzie ŁUBUDU."}
-    g.scene(f"{SCN}/fabryka_postep.tscn", RES + "fabryka_postep.glb", "stara fabryka", (0, 1, 2, 7), 14.5, weight=1.0, extra=extra,
+                 "mission_text": "The safe's upstairs, and it's on wheels. The stairs end at a door, and the door ends at a street. There's a smarter way. Shovel some coal into Helen, and with steam the hoist brings it down by itself. Without steam the brake lets go, and then it's KABOOM."}
+    g.scene(f"{SCN}/fabryka_postep.tscn", RES + "fabryka_postep.glb", "old factory", (0, 1, 2, 7), 14.5, weight=1.0, extra=extra,
             scripts={k: f"res://scripts/houses/{v}.gd" for k, v in (("steam", "steam_works"), ("hoist", "freight_hoist"), ("head", "turning_head"), ("guest", "house_guest"))}
             | {k: f"res://assets/models/zlecenia/zab_{v}.glb" for k, v in [(q, q) for q in ("tryb_duzy", "tryb_sredni", "tryb_maly", "zamach", "kolo_pasowe", "manometr", "tlok", "stempel", "surowka", "platforma", "korba", "szlaban")] + [("trybik", "trybik_buzia"), ("prezes", "prezes_glowa"), ("prezes_br", "prezes_broda")]})
 
@@ -520,7 +520,7 @@ def factory_inside(g, x0, x1, z0, z1, y, B):
     bp = frame((xp - h - .30, y2, 2.36), -90)
     with rek(g, "fab_popiersie") as q:
         MK.bust(q, bp)
-    g.boxes.append(("Popiersie", xp - h - .54, xp - h - .06, y2, y2 + 1.45, 2.12, 2.60)); out.append(NODE("Prezes", "Area3D", 71580012, "head", *bp(0, 1.44, 0), -90, HEAD("prezes", "prezes_br", "Zapytaj prezesa o awans", ["„Awans? Dostał go ten sejf. Zasłużył, nie gada.”", "„Zbudowałem to własnymi rękami. Cudzymi rękami.”", "„Postęp nie zna słowa »nie«. Ani »urlop«.”", "„Ostrożnie z sejfem. W środku jest moja kanapka.”", "„Jestem ze złota tylko z wierzchu. Jak premia.”"], 'jaw_at = Vector3(0, 0.075, 0.03)\nsound = "ui/tel_gada_szef"\npitch = 0.85\nbox = Vector3(0.6, 1.2, 0.6)\nbox_at = Vector3(0, -0.3, 0)\nchew = 0.4\n')))
+    g.boxes.append(("Popiersie", xp - h - .54, xp - h - .06, y2, y2 + 1.45, 2.12, 2.60)); out.append(NODE("Prezes", "Area3D", 71580012, "head", *bp(0, 1.44, 0), -90, HEAD("prezes", "prezes_br", "Ask the chairman for a promotion", ["\"A promotion? The safe got it. It earned it, it doesn't talk.\"", "\"I built this with my own hands. Other people's hands.\"", "\"Progress doesn't know the word 'no.' Or 'vacation.'\"", "\"Careful with the safe. My sandwich is in there.\"", "\"I'm only gold on the outside. Like the bonus.\""], 'jaw_at = Vector3(0, 0.075, 0.03)\nsound = "ui/tel_gada_szef"\npitch = 0.85\nbox = Vector3(0.6, 1.2, 0.6)\nbox_at = Vector3(0, -0.3, 0)\nchew = 0.4\n')))
     with rek(g, "fab_strajk") as q:
         MK.strike(q, -4.10, -1.45, y); MK.picket(q, frame((-3.10, y, -2.47), 6))
     g.boxes += [("Koksownik", -4.36, -3.84, y, y + .60, -1.71, -1.19), ("Beben", -3.66, -3.30, y, y + .24, -2.05, -1.69)]; g.lamps.append(("LampaKoksownik", -4.10, y + .85, -1.45, .9, 2.4, (1, .58, .24)))
@@ -693,8 +693,8 @@ def chlodnia():
     extra += [slip_node(f"Lod{i + 1}", 71560010 + i, a, b, y, w, d, .10, 3.0) for i, (a, b, w, d) in enumerate(LOD)]
     extra.append(f'[node name="Zamrozony" type="Node3D" parent="Shell" unique_id=71560031]\ntransform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 8.02, {y + .03:g}, -1.88)\nscript = ExtResource("frozen")\n')
     extra.append(f'[node name="Waga" type="Area3D" parent="Shell" unique_id=71560030]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.55, {y:g}, -1.05)\nscript = ExtResource("scale")\nscreen = Vector3(-3.3, {y + 1.55:g}, {z0 + T + .097:g})\n')
-    g.mission = {"mission_title": "Towar Wrażliwy", "mission_pay": 1.2, "mission_time": .95, "district": 2,
-                 "mission_text": "W komorze minus osiemnaście i ślisko jak na weselu po północy. Towar topnieje, jak tylko wyjedzie. Trzymajcie mrożonki razem, to dłużej wytrzymają. Mamuta nie budzić."}
+    g.mission = {"mission_title": "Perishable Goods", "mission_pay": 1.2, "mission_time": .95, "district": 2,
+                 "mission_text": "It's zero degrees in there and as slippery as a wedding after midnight. The goods start melting as soon as they leave. Keep the frozen stuff together and it lasts longer. Do not wake the mammoth."}
     g.scene(f"{SCN}/chlodnia.tscn", RES + "chlodnia.glb", "chłodnia", (0, 3, 2, 17), B + 3.0, weight=1.0, extra=extra,
             scripts={"slip": "res://scripts/houses/slip_zone.gd", "scale": "res://scripts/houses/house_scale.gd", "frozen": "res://scripts/houses/frozen_worker.gd", "cold": "res://scripts/houses/cold_zone.gd"})
 
@@ -941,12 +941,12 @@ def zlomowisko():
     with rek(g, "zlom_robot") as q:
         SK.robot_body(q, R_)
     g.boxes.append(("Zlomek", rx - .36, rx + .36, y, y + 1.5, rz - .32, rz + .32)); D2(Facade(g, R_(-.37, 0, .515), R_(0, 0, 1) - R_(0, 0, 0), 1, 0, 1, "white"), 0, 1.35, .50, 4, 0, .034)
-    out.append(NODE("ZlomekGlowa", "Area3D", 71570014, "head", *R_(0, 1.52, 0), 158, HEAD("robot", "robot_sz", "Przywitaj się ze Złomkiem", ["„BIP. Szukam pracy. Umiem machać.”", "„Mam serce z pralki. Wiruje na wasz widok.”", "„Kanapa? Nie dźwigam. Mam amortyzatory po dziadku.”", "„Zgniatarka to moja mama. Trudne relacje.”", "„Zero jedynek, same zera. Na koncie.”"], 'jaw_at = Vector3(0, 0.055, 0.155)\nsound = "ui/komp_bip"\npitch = 0.8\nbox = Vector3(0.66, 1.5, 0.6)\nbox_at = Vector3(0, -0.45, 0)\nchew = 0.5\n')))
+    out.append(NODE("ZlomekGlowa", "Area3D", 71570014, "head", *R_(0, 1.52, 0), 158, HEAD("robot", "robot_sz", "Say hello to Scrappy", ["\"BEEP. Looking for work. I can wave.\"", "\"My heart's from a washing machine. It spins when I see you.\"", "\"A couch? I can't lift. These are my grandfather's shocks.\"", "\"The crusher's my mom. It's complicated.\"", "\"No ones, just zeros. In my bank account.\""], 'jaw_at = Vector3(0, 0.055, 0.155)\nsound = "ui/komp_bip"\npitch = 0.8\nbox = Vector3(0.66, 1.5, 0.6)\nbox_at = Vector3(0, -0.45, 0)\nchew = 0.5\n')))
     K_, M_ = frame((-5.30, y, -2.02), 12), frame((-4.42, y, -1.72), 24)
     with rek(g, "zlom_buda") as q:
         SK.kennel(q, K_); SK.mutt(q, M_)
     g.boxes += [("Buda", -5.82, -4.80, y, y + .95, -2.52, -1.56), ("Pies", -4.72, -4.14, y, y + .8, -2.08, -1.42)]
-    out.append(NODE("Burek", "Area3D", 71570015, "head", *M_(0, .60, .10), 24, HEAD("burek", "burek_sz", "Pogłaszcz Bardzo Złego Psa", ["Bardzo Zły Pies pomachał ogonem. Nie mówcie szefowi.", "Szczeknął. Po cichu, żeby nikogo nie urazić.", "Pilnuje złomu od 2014. Ukradziono: złom.", "Lubi was bardziej niż klienta.", "Podał łapę. W łapie była śrubka."], 'jaw_at = Vector3(0, 0.075, 0.10)\nsound = "ambient/dog_a"\npitch = 0.85\nbox = Vector3(0.6, 0.95, 0.7)\nbox_at = Vector3(0, -0.2, 0)\n')))
+    out.append(NODE("Burek", "Area3D", 71570015, "head", *M_(0, .60, .10), 24, HEAD("burek", "burek_sz", "Pet the Very Bad Dog", ["The Very Bad Dog wagged his tail. Don't tell the boss.", "He barked. Quietly, so as not to offend anybody.", "He's been guarding the scrap since 2014. Stolen so far, the scrap.", "He likes you more than the client.", "He gave you his paw. There was a screw in it."], 'jaw_at = Vector3(0, 0.075, 0.10)\nsound = "ambient/dog_a"\npitch = 0.85\nbox = Vector3(0.6, 0.95, 0.7)\nbox_at = Vector3(0, -0.2, 0)\n')))
     D2(Facade(g, K_(0, 0, .395), K_(0, 0, 1) - K_(0, 0, 0), 1, 0, 1, "white"), .0, .60, .26, 5, .05, .04)
     # góry złomu i zielsko
     for i, (a, b, c_, h_, sd) in enumerate(((1.75, 4.90, 3.62, 1.05, 5), (-4.70, -2.35, 3.45, 1.15, 9))):
@@ -975,8 +975,8 @@ def zlomowisko():
     g.style = "ind"
     g.finish()
     g.write(f"{OUT}/zlomowisko.glb")
-    g.mission = {"mission_title": "Wszystko Na Złom", "mission_pay": 1.0, "mission_time": .8, "district": 2, "scrapyard": True,
-                 "mission_text": "Klient ma dość tych gratów i chce je zobaczyć w kostce. Na złomowisku wrzućcie wszystko na taśmę albo postawcie w żółtym kole i niech nosi magnes. Szef lubi combo: im szybciej jedna po drugiej, tym lepiej. Szkody się nie liczą. Tak, dobrze przeczytaliście."}
+    g.mission = {"mission_title": "Scrap It All", "mission_pay": 1.0, "mission_time": .8, "district": 2, "scrapyard": True,
+                 "mission_text": "The client's sick of this junk and wants to see it in cube form. At the scrapyard throw it all on the belt, or put it in the yellow circle and let the magnet do the carrying. The boss likes a combo, so the faster you throw them in, the better. Damage doesn't count. Yes, you read that right."}
     extra = [f'[node name="Zgniatarka" type="Node3D" parent="Shell" unique_id=71570001]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.0, {y:g}, 2.15)\nscript = ExtResource("crush")\n'] + out
     g.scene(f"{SCN}/zlomowisko.tscn", RES + "zlomowisko.glb", "złomowisko", (0, 3, 2, 9), 6.4, weight=1.3, pickup=False, extra=extra,
             scripts={k: f"res://scripts/houses/{v}.gd" for k, v in (("crush", "crusher"), ("crane", "magnet_crane"), ("judge", "cube_judge"), ("guest", "house_guest"), ("horns", "pipe_organ"), ("head", "turning_head"))}

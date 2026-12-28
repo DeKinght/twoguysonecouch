@@ -35,7 +35,7 @@ func build() -> void:
 	bar.add_theme_stylebox_override("panel", ComputerScreen.box(HEAD, 0, 0))
 	bar.custom_minimum_size.y = 72
 	var head := HBoxContainer.new()
-	var title := JobsApp._text("Ranking firm", 34, Color(1.0, 0.95, 0.86), true)
+	var title := JobsApp._text("Company Rankings", 34, Color(1.0, 0.95, 0.86), true)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	_place = JobsApp._text("", 22, Color(1.0, 0.85, 0.42), true)
@@ -61,7 +61,7 @@ func build() -> void:
 ## Firmy od najlepszej oceny: {id, name, slogan, rep, rated, jobs, taken, color, us, anger, truce, slow, fix}.
 static func standings() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	out.append({"id": US, "name": "Two Guys One Couch", "slogan": "Dwóch typów, jedna kanapa.",
+	out.append({"id": US, "name": "Two Guys One Couch", "slogan": "Two guys, one couch.",
 			"rep": Company.rating(), "rated": Company.review_total() > 0, "jobs": Company.jobs_done,
 			"taken": 0, "color": US_COLOR, "us": true})
 	for info: Dictionary in RivalCatalog.RIVALS:
@@ -91,7 +91,7 @@ func refresh() -> void:
 	for i in list.size():
 		if list[i]["us"]:
 			ours = i
-	_place.text = "Jesteście na %d. miejscu" % (ours + 1)
+	_place.text = "You're number %d" % (ours + 1)
 	var shown: int = maxi(ours - 1, 0)
 	for i in list.size():
 		if list[i]["id"] == _picked:
@@ -145,40 +145,40 @@ func _details(list: Array[Dictionary], index: int, ours: int) -> Control:
 	var tiles := HBoxContainer.new()
 	tiles.add_theme_constant_override("separation", 10)
 	info.add_child(tiles)
-	tiles.add_child(_tile(RivalCatalog.fmt(f["rep"]) + "★", "ocena" if f["rated"] else "na start"))
-	tiles.add_child(_tile(str(f["jobs"]), "zrobione zlecenia"))
-	tiles.add_child(_tile(str(Company.review_total()), "opinie") if f["us"] else _tile(str(f["taken"]), "zabrane wam",
+	tiles.add_child(_tile(RivalCatalog.fmt(f["rep"]) + "★", "rating" if f["rated"] else "to start with"))
+	tiles.add_child(_tile(str(f["jobs"]), "jobs done"))
+	tiles.add_child(_tile(str(Company.review_total()), "reviews") if f["us"] else _tile(str(f["taken"]), "taken from you",
 			JobsApp.RED if int(f["taken"]) > 0 else JobsApp.INK))
 	info.add_child(JobsApp._line())
 
 	if f["us"]:
 		if index == 0:
-			info.add_child(_note("Jesteście najlepsi w mieście", "%s depcze wam po piętach z oceną %s★." % [
+			info.add_child(_note("You're the best in town", "%s is right behind you at %s★." % [
 					list[1]["name"], RivalCatalog.fmt(list[1]["rep"])], JobsApp.GREEN))
 		else:
-			info.add_child(_note("Następny cel: %s" % list[index - 1]["name"], _to_beat(list[index - 1]), JobsApp.INK))
+			info.add_child(_note("Next target: %s" % list[index - 1]["name"], _to_beat(list[index - 1]), JobsApp.INK))
 		if index < list.size() - 1 and index > 0:
-			info.add_child(_note("Za wami: %s" % list[index + 1]["name"],
-					"Ich ocena to %s★." % RivalCatalog.fmt(list[index + 1]["rep"]), JobsApp.INK))
+			info.add_child(_note("Behind you: %s" % list[index + 1]["name"],
+					"They're at %s★." % RivalCatalog.fmt(list[index + 1]["rep"]), JobsApp.INK))
 		return col
 
 	var chance: float = 1.0 if int(f["fix"]) > 0 else RivalCatalog.tender_chance(list[ours]["rep"], f["rep"])
 	var pct: int = roundi(chance * 100.0)
-	info.add_child(_meter("Szansa na wygranie z nimi przetargu", "%d%%" % pct, chance,
+	info.add_child(_meter("Chance to outbid them", "%d%%" % pct, chance,
 			JobsApp.GREEN if pct >= 60 else (MILD if pct >= 40 else JobsApp.RED)))
 	var anger: int = int(f["anger"])
 	var mood: Array = _mood(f)
-	info.add_child(_meter("Wkurzenie na was", mood[0], anger / 100.0, mood[1]))
+	info.add_child(_meter("Grudge against you", mood[0], anger / 100.0, mood[1]))
 	if ours > index:
-		info.add_child(_note("Jak ich wyprzedzić", _to_beat(f), JobsApp.INK))
+		info.add_child(_note("How to pass them", _to_beat(f), JobsApp.INK))
 	else:
-		info.add_child(_note("Są za wami", "Pilnujcie ocen, żeby tak zostało.", JobsApp.GREEN))
+		info.add_child(_note("They're behind you", "Watch your ratings to keep it that way.", JobsApp.GREEN))
 	return col
 
 
 ## Ile opinii po 5 gwiazdek brakuje, żeby mieć lepszą ocenę niż ta firma.
 static func _to_beat(f: Dictionary) -> String:
-	return "Mają %s★. %s" % [RivalCatalog.fmt(f["rep"]), preload("res://ui/computer/reviews_app.gd").fives_text(
+	return "They're at %s★. %s" % [RivalCatalog.fmt(f["rep"]), preload("res://ui/computer/reviews_app.gd").fives_text(
 			Company.fives_to(minf(float(f["rep"]) + 0.01, 4.95)))]
 
 
@@ -186,7 +186,7 @@ static func _to_beat(f: Dictionary) -> String:
 static func _mood(f: Dictionary) -> Array:
 	var anger: int = int(f["anger"])
 	if anger <= 0:
-		return ["Rozejm" if int(f["truce"]) > 0 else "Spokój", JobsApp.GREEN]
+		return ["Truce" if int(f["truce"]) > 0 else "At peace", JobsApp.GREEN]
 	var text: String = SabotageCatalog.mood_name(anger)
 	return [text.left(1).to_upper() + text.substr(1), JobsApp.RED if anger >= SabotageCatalog.WAR_AT else MILD]
 
@@ -194,13 +194,13 @@ static func _mood(f: Dictionary) -> Array:
 ## Etykieta przy firmie w tabeli: [tekst, kolor], pusta gdy nic się nie dzieje.
 static func _badge(f: Dictionary) -> Array:
 	if f["us"]:
-		return ["Wy", JobsApp.ORANGE]
+		return ["You", JobsApp.ORANGE]
 	if int(f["anger"]) >= SabotageCatalog.WAR_AT:
 		return _mood(f)
 	if int(f["fix"]) > 0:
-		return ["Kontrola skarbowa", JobsApp.GREEN]
+		return ["Being audited", JobsApp.GREEN]
 	if int(f["slow"]) > 0:
-		return ["Przebite opony", JobsApp.GREEN]
+		return ["Slashed tires", JobsApp.GREEN]
 	return _mood(f) if int(f["anger"]) > 0 or int(f["truce"]) > 0 else []
 
 

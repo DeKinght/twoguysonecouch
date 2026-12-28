@@ -195,7 +195,7 @@ func _process(delta: float) -> void:
 			_bulb_mats[i].emission_energy_multiplier = 2.6 if on == (i == 0) else 0.45
 	_flicker(delta)
 	if _digits != null:
-		_digits.text = CasinoCatalog.money(1974000 + int(fmod(Time.get_unix_time_from_system() * 7.3, 8000000.0))) + " zł"
+		_digits.text = "$" + CasinoCatalog.money(1974000 + int(fmod(Time.get_unix_time_from_system() * 7.3, 8000000.0)))
 	_run_rat(delta)
 	_drip(delta)
 	_fire.light_energy = 1.4 + 0.35 * sin(_t * 11.0) + 0.25 * sin(_t * 23.7)
@@ -332,7 +332,7 @@ func _meshes(id: String) -> Array[MeshInstance3D]:
 	var out: Array[MeshInstance3D] = []
 	var node: Node = house.get_node_or_null("Shell/" + id)
 	if node == null:
-		push_warning("Kasyno: brak ozdoby " + id)
+		push_warning("Casino: missing decoration " + id)
 		return out
 	out.assign(node.find_children("*", "MeshInstance3D", true, false))
 	return out
@@ -574,7 +574,7 @@ func _evening() -> void:
 		q.mesh = mesh
 		q.position.y = 0.11
 		_board.add_child(q)
-	for line: Array in [[CasinoCatalog.GAMES[id]["name"], -0.155, 52, "f6e6c4"], ["+10%" if on else "PREMIE ROZDANE", -0.245, 74 if on else 44, "ffcf5a"]]:
+	for line: Array in [[CasinoCatalog.GAMES[id]["name"], -0.155, 52, "f6e6c4"], ["+10%" if on else "BONUSES GONE", -0.245, 74 if on else 44, "ffcf5a"]]:
 		var l := Label3D.new()
 		l.text = line[0]
 		l.font_size = line[2]
@@ -718,8 +718,8 @@ func _ask_talk(i: int) -> void:
 
 ## Host: gość mówi u wszystkich. `to` = do którego gracza się odwraca.
 func _say(g: CasinoGuest, text: String, tone: String = "normal", to: int = 0, more: Dictionary = {}) -> void:
-	var who: String = Net.get_player_name(to) if to != 0 else "kolego"
-	more.merge({"kto": who, "wieczor": CasinoCatalog.GAMES.get(house.bank.evening, {}).get("name", "niespodzianka")})
+	var who: String = Net.get_player_name(to) if to != 0 else "pal"
+	more.merge({"kto": who, "wieczor": CasinoCatalog.GAMES.get(house.bank.evening, {}).get("name", "a surprise")})
 	g.chat_rest = _t + 5.0
 	_rpc_say.rpc(guests.find(g), text.format(more), tone, to)
 

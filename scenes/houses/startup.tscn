@@ -239,15 +239,15 @@ size = Vector3(17.34, 3.43, 6.74)
 
 [node name="Startup" type="Node3D" unique_id=1397327684]
 script = ExtResource("1")
-display_name = "biuro startupu"
+display_name = "startup office"
 weight = 1.0
 roof_height = 19.6
 items_asleep = true
-mission_title = "Startup Się Skończył"
+mission_title = "Startup, Shut Down"
 mission_pay = 1.35
 mission_time = 0.75
 district = 1
-mission_text = "Inwestor przestał odbierać telefon, a komornik zaczął. Wynieście biurka, automat i jednorożca, zanim przyjedzie. Ekspres jest pożyczony. Jednorożec nie."
+mission_text = "The investor stopped answering the phone, and the repo man started. Get the desks, the vending machine and the unicorn out before he shows up. The coffee machine's borrowed. The unicorn isn't."
 
 [node name="Shell" type="Node3D" parent="." unique_id=222482584]
 

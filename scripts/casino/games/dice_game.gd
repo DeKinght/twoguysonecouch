@@ -64,7 +64,7 @@ func view_fov(_seat: int) -> float:
 
 
 func options() -> Dictionary:
-	return {"win": {"at": FIELD, "r": 170.0, "name": "Wygrana", "mult": 2.0}}
+	return {"win": {"at": FIELD, "r": 170.0, "name": "Win", "mult": 2.0}}
 
 
 func pays(_option: String, out: Variant) -> float:
@@ -152,7 +152,7 @@ func on_push(what: StringName, args: Array) -> void:
 			point = args[2]
 			if me >= 0:
 				var sum: int = args[0]
-				hud.pop(str(sum) if point == 0 or args[1] != 0 else "Punkt: %d" % sum, UITheme.HUD_GREEN if args[1] > 0 else (UITheme.HUD_RED if args[1] < 0 else UITheme.HUD_YELLOW))
+				hud.pop(str(sum) if point == 0 or args[1] != 0 else "Point: %d" % sum, UITheme.HUD_GREEN if args[1] > 0 else (UITheme.HUD_RED if args[1] < 0 else UITheme.HUD_YELLOW))
 		_:
 			super(what, args)
 			if what == &"bets":
@@ -214,8 +214,8 @@ func frame(delta: float) -> void:
 func buttons() -> Array:
 	if phase == PLAY and int(outcome) == 0:
 		if me == shooter:
-			return [{"id": "throw", "text": "Rzucaj!", "key": "Spacja", "color": UITheme.HUD_YELLOW, "off": roll_t < FLY + 0.35}]
-		return [{"id": "wait", "text": "Rzuca %s" % who(shooter), "off": true}]
+			return [{"id": "throw", "text": "Roll!", "key": "Space", "color": UITheme.HUD_YELLOW, "off": roll_t < FLY + 0.35}]
+		return [{"id": "wait", "text": "%s is rolling" % who(shooter), "off": true}]
 	return super()
 
 
@@ -228,8 +228,8 @@ func click(what: Variant) -> void:
 
 func rows() -> Array:
 	if point > 0:
-		return [["Punkt %d jeszcze raz" % point, "x2", true], ["Siódemka", "koniec"]]
-	return [["7 albo 11", "x2"], ["2, 3 albo 12", "koniec"], ["Reszta", "punkt"]]
+		return [["%d again" % point, "x2", true], ["A seven", "over"]]
+	return [["7 or 11", "x2"], ["2, 3 or 12", "over"], ["Anything else", "point"]]
 
 
 func pose(m: WorkerMotion, t: float, seat: int) -> void:

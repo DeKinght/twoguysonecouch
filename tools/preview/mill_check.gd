@@ -47,7 +47,7 @@ func _ready() -> void:
 		else:
 			globe = it
 
-	_ok(not steam.running() and hoist.text().contains("korbą"), "zimna Helena: %s" % hoist.text())
+	_ok(not steam.running() and hoist.text().contains("crank"), "zimna Helena: %s" % hoist.text())
 	# lekka rzecz na korbę: na górę pusto, z góry z globusem
 	for i in 8:
 		hoist.ask()

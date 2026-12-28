@@ -127,7 +127,7 @@ func _foil_tape_glue() -> void:
 	var band: Node = tv.gear._tape
 	box.free()
 	await _wait(0.2)
-	_check("druga rzecz zniszczona: taśma nie wisi w powietrzu", is_instance_valid(band) == false and tv.gear._tape == null and tv.gear.interact_text() != "Zerwij taśmę")
+	_check("druga rzecz zniszczona: taśma nie wisi w powietrzu", is_instance_valid(band) == false and tv.gear._tape == null and tv.gear.interact_text() != "Rip off the tape")
 	tv.queue_free()
 	_clear()
 
@@ -170,7 +170,7 @@ func _drink_and_wear() -> void:
 	for i in 60:
 		me.gear.cam.push_frame(PackedByteArray([1, 2, 3]))
 		if i == 30:
-			me.gear.cam.mishap(300.0, "Wazon")
+			me.gear.cam.mishap(300.0, "Vase")
 	_check("wpadka nagrana: %d klatek" % HelmetCam.best.get("frames", []).size(), HelmetCam.best.get("frames", []).size() == HelmetCam.BEFORE + HelmetCam.AFTER)
 	HelmetCam.best = {}
 	await _reset()

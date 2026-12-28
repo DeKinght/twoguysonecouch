@@ -29,10 +29,10 @@ const FAST: float = 13.0
 const FINE: int = 200
 const COOLDOWN: float = 40.0
 const TICKETS: Array[String] = [
-	"KONTROLA! Dokumenty? „W drugich spodniach” to nie dokument. Mandat %d zł",
-	"KONTROLA! Panie, to auto jest na mnie zarejestrowane. Mandat %d zł",
-	"KONTROLA! Pożyczone od wujka? Wujek właśnie dzwonił. Mandat %d zł",
-	"KONTROLA! Kluczyki to ten śrubokręt? Mandat %d zł",
+	"TRAFFIC STOP! ID? \"In my other pants\" is not an ID. That's a $%d fine",
+	"TRAFFIC STOP! Sir, this car's registered to me. That's a $%d fine",
+	"TRAFFIC STOP! Borrowed it from your uncle? Your uncle just called. That's a $%d fine",
+	"TRAFFIC STOP! That screwdriver's your key? That's a $%d fine",
 ]
 const HORN_COOLDOWN: float = 0.5
 const SOUND: String = "res://assets/audio/van/%s"
@@ -269,7 +269,7 @@ func _interaction_points(peer_id: int, _inside: bool = false) -> Array[Dictionar
 	var free: int = net_seats.find(0, SEAT_PASSENGER)
 	var room: bool = free > 0 and free < seat_count()
 	pts.append({"id": "seat%d" % (free if room else SEAT_PASSENGER), "pos": Vector3(-_half.x, 0.85, _center_z + 0.15), "radius": 1.0,
-			"text": "Wsiądź jako pasażer" if room else "Pełno"})
+			"text": "Get in as a passenger" if room else "Full House"})
 	return pts
 
 
@@ -424,7 +424,7 @@ func _server_police(dt: float) -> void:
 		_warned = false
 	elif suspicion > 0.25 and not _warned:
 		_warned = true
-		_tell("Radiowóz gapi się na wasze auto. Skręćcie za róg!", "CartoonYellow")
+		_tell("A patrol car's eyeing your ride. Turn a corner!", "CartoonYellow")
 	if suspicion >= 1.0:
 		_ticket()
 
@@ -451,9 +451,9 @@ func _ticket() -> void:
 	_calm = COOLDOWN
 	var gear: GearWorld = GearWorld.of(get_tree())
 	if gear != null and gear.server_consume_any("paczki") != null:
-		_tell("Policja: pączki? To auto wygląda na wasze.", "CartoonGreen")
+		_tell("Police: donuts? Then this car must be yours.", "CartoonGreen")
 		return
-	Company.server_add_money(-FINE, "Mandat: cudze auto")
+	Company.server_add_money(-FINE, "Fine: somebody else's car")
 	_tell(TICKETS[randi() % TICKETS.size()] % FINE, "CartoonRed")
 
 

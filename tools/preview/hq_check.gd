@@ -143,12 +143,12 @@ func _rest() -> void:
 	_check("drzwi biura zamknięte bez zlecenia: %s" % pc.front_door.interact_text(), pc.front_door != null and pc.front_door.locked_reason != "")
 	pc.front_door.is_open = true
 	pc.accepted_job = "x"
-	_check("otwarte drzwi blokują koniec: %s" % pc.finish_blocker(), "drzwi biura" in pc.finish_blocker())
+	_check("otwarte drzwi blokują koniec: %s" % pc.finish_blocker(), "office door" in pc.finish_blocker())
 	pc.accepted_job = ""
 	pc.front_door.is_open = false
 	# Kosz.
 	var room := hq.get_node("GarageRoom") as GarageRoom
-	var ball: Grabbable = get_tree().get_nodes_in_group("home_things").filter(func(n: Node) -> bool: return (n as Grabbable).item_name == "Piłka")[0]
+	var ball: Grabbable = get_tree().get_nodes_in_group("home_things").filter(func(n: Node) -> bool: return (n as Grabbable).item_name == "Basketball")[0]
 	ball.sleeping = false
 	ball.global_position = room.to_global(GarageRoom.HOOP) + Vector3.UP * 0.7
 	ball.linear_velocity = Vector3.ZERO

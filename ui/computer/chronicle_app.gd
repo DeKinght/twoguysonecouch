@@ -8,7 +8,7 @@ const RANK_W: float = 440.0
 const DEED_W: float = 470.0
 const GOLD := Color("f0ac1c")
 ## Trzy pieczątki budynku: [id w kronice, za co].
-const STAMPS: Array = [["stars", "opinia 5★"], ["dares", "komplet zakładów szefa"], ["clean", "wszystko dowiezione, szkody do 5%"]]
+const STAMPS: Array = [["stars", "5★ review"], ["dares", "all of the boss's wagers"], ["clean", "everything delivered, damage up to 5%"]]
 
 var _sum: Label
 var _ranks: VBoxContainer
@@ -36,7 +36,7 @@ func build() -> void:
 	bar.add_theme_stylebox_override("panel", ComputerScreen.box(HEAD, 0, 0))
 	bar.custom_minimum_size.y = 72
 	var head := HBoxContainer.new()
-	var title := JobsApp._text("Kronika firmy", 34, Color(1.0, 0.95, 0.86), true)
+	var title := JobsApp._text("Company Chronicle", 34, Color(1.0, 0.95, 0.86), true)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	_sum = JobsApp._text("", 22, UITheme.TAPE, true)
@@ -49,7 +49,7 @@ func build() -> void:
 	var pad := ComputerScreen.padded(body, 24, 20)
 	pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(pad)
-	var one: Array = _column(body, "Rangi", RANK_W)
+	var one: Array = _column(body, "Ranks", RANK_W)
 	_left = one[0]
 	_ranks = one[2]
 	_ranks.add_theme_constant_override("separation", 3)
@@ -61,7 +61,7 @@ func build() -> void:
 	_houses.add_theme_constant_override("h_separation", 12)
 	_houses.add_theme_constant_override("v_separation", 12)
 	(two[2] as VBoxContainer).add_child(_houses)
-	_legend = JobsApp._wrap(JobsApp._text("Pieczątki: %s." % ", ".join(STAMPS.map(func(s: Array) -> String: return s[1])), 17, JobsApp.GREY))
+	_legend = JobsApp._wrap(JobsApp._text("Stamps: %s." % ", ".join(STAMPS.map(func(s: Array) -> String: return s[1])), 17, JobsApp.GREY))
 	(two[2] as VBoxContainer).add_child(_legend)
 	var three: Array = _column(body, "", DEED_W)
 	_right = three[0]
@@ -110,8 +110,8 @@ func refresh() -> void:
 			c.queue_free()
 	_left.visible = Company.career
 	_right.visible = Company.career
-	_sum.text = "Ranga %d, %s   •   renoma %d z %d" % [Company.rank(), ProgressCatalog.title(Company.renoma), Company.renoma, ProgressCatalog.stretch(Company.renoma).y] \
-			if Company.career else "Wszystko otwarte od początku"
+	_sum.text = "Rank %d, %s   •   reputation %d of %d" % [Company.rank(), ProgressCatalog.title(Company.renoma), Company.renoma, ProgressCatalog.stretch(Company.renoma).y] \
+			if Company.career else "Everything open from the start"
 	if Company.career:
 		for r in range(1, ProgressCatalog.MAX_RANK + 1):
 			_ranks.add_child(_rank_row(r))
@@ -120,7 +120,7 @@ func refresh() -> void:
 			var ok: bool = Company.owns("livery", d["livery"])
 			done += int(ok)
 			_deeds.add_child(_deed_row(d, ok))
-		_deeds_head.text = "Wyczyny: %d z %d" % [done, DeedCatalog.DEEDS.size()]
+		_deeds_head.text = "Feats: %d of %d" % [done, DeedCatalog.DEEDS.size()]
 	var been: int = 0
 	var stamps: int = 0
 	for t: Array in TrophyShelf.TROPHIES:
@@ -129,8 +129,8 @@ func refresh() -> void:
 		stamps += (e["stamps"] as Array).size()
 		_houses.add_child(_house_tile(t[0], e))
 	_legend.visible = Company.is_open("rule:stamps")
-	_houses_head.text = "Adresy: %d z %d" % [been, TrophyShelf.TROPHIES.size()] \
-			+ ("   •   złote pieczątki: %d z %d" % [stamps, TrophyShelf.TROPHIES.size() * STAMPS.size()] if Company.is_open("rule:stamps") else "")
+	_houses_head.text = "Addresses: %d of %d" % [been, TrophyShelf.TROPHIES.size()] \
+			+ ("   •   gold stamps: %d of %d" % [stamps, TrophyShelf.TROPHIES.size() * STAMPS.size()] if Company.is_open("rule:stamps") else "")
 
 
 func _rank_row(r: int) -> Control:
@@ -155,12 +155,12 @@ func _rank_row(r: int) -> Control:
 	var name_l := JobsApp._text(ProgressCatalog.rank_name(r), 19, JobsApp.GREY if ahead else JobsApp.INK, true)
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(name_l)
-	head.add_child(JobsApp._text("od %d" % ProgressCatalog.need(r) if ahead else ("teraz" if now else ""), 16, JobsApp.GREY if ahead else JobsApp.ORANGE, now))
+	head.add_child(JobsApp._text("rank %d" % ProgressCatalog.need(r) if ahead else ("now" if now else ""), 16, JobsApp.GREY if ahead else JobsApp.ORANGE, now))
 	var news: Array[String] = RankScreen.news(r - 1, r)
 	var short: PackedStringArray = []
 	for key: String in news.slice(0, 3):
 		short.append(ProgressCatalog.label(key))
-	var what := JobsApp._text(", ".join(short) if r > 1 else "Pięć adresów, sklep, warsztat i bank", 15, JobsApp.GREY)
+	var what := JobsApp._text(", ".join(short) if r > 1 else "Five addresses, a shop, a mod shop and a bank", 15, JobsApp.GREY)
 	what.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	col.add_child(what)
 	card.tooltip_text = RankScreen._rest(news).replace(". W ", ".\nW ") if r > 1 else ""
@@ -180,7 +180,7 @@ func _house_tile(house: String, e: Dictionary) -> Control:
 	pic.custom_minimum_size = Vector2(0, 74)
 	pic.modulate = Color.WHITE if open else Color(0.16, 0.12, 0.1, 0.55)
 	col.add_child(pic)
-	var name_l := JobsApp._center(ProgressCatalog.HOUSES[house] if open else "Od rangi %d" % ProgressCatalog.rank_for("house:" + house), 16, JobsApp.INK if open else JobsApp.GREY, true)
+	var name_l := JobsApp._center(ProgressCatalog.HOUSES[house] if open else "Rank %d and up" % ProgressCatalog.rank_for("house:" + house), 16, JobsApp.INK if open else JobsApp.GREY, true)
 	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	name_l.clip_text = true
@@ -196,15 +196,15 @@ func _house_tile(house: String, e: Dictionary) -> Control:
 	stars.filled = float(e["stars"])
 	stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(stars)
-	var tip: PackedStringArray = [ProgressCatalog.HOUSES[house] if open else "Adres jeszcze nieznany"]
+	var tip: PackedStringArray = [ProgressCatalog.HOUSES[house] if open else "Address still unknown"]
 	if int(e["jobs"]) > 0:
-		tip.append("Zleceń: %d, najlepsza opinia: %d★" % [e["jobs"], e["stars"]])
+		tip.append("Jobs: %d, best review: %d★" % [e["jobs"], e["stars"]])
 	if Company.is_open("rule:stamps"):
 		var marks := Marks.new()
 		marks.have = STAMPS.map(func(s: Array) -> bool: return s[0] in (e["stamps"] as Array))
 		row.add_child(marks)
 		for s: Array in STAMPS:
-			tip.append("%s pieczątka: %s" % ["✔" if s[0] in (e["stamps"] as Array) else "✘", s[1]])
+			tip.append("%s stamp: %s" % ["✔" if s[0] in (e["stamps"] as Array) else "✘", s[1]])
 	tile.tooltip_text = "\n".join(tip)
 	return tile
 
@@ -226,7 +226,7 @@ func _deed_row(d: Dictionary, done: bool) -> Control:
 	var name_l := JobsApp._text(DeedCatalog.livery_name(d), 18, JobsApp.INK if done else JobsApp.GREY, true)
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(name_l)
-	head.add_child(JobsApp._text("wasza" if done else DeedCatalog.progress(d, Company.deed_count(d["id"])), 16, JobsApp.GREEN if done else JobsApp.ORANGE, true))
+	head.add_child(JobsApp._text("yours" if done else DeedCatalog.progress(d, Company.deed_count(d["id"])), 16, JobsApp.GREEN if done else JobsApp.ORANGE, true))
 	col.add_child(JobsApp._wrap(JobsApp._text(d["text"], 16, JobsApp.GREY)))
 	return row
 

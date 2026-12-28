@@ -9,7 +9,7 @@ const WAIT: float = 10.0
 const FLOOR: float = 2.6                       ## wysokość piętra [m]
 const FALL_TIME: float = 1.25
 const CRASH_SHOW: float = 3.6
-const DEATH: Array = ["Zenon: „Mówiłem, że czwarte wystarczy.”", "Zenon: „Znowu? W 2014 było gorzej.”", "Zenon: „Parter. Drzwi po lewej, zęby po prawej.”", "Zenon: „Niech ktoś podniesie mój czajnik.”"]
+const DEATH: Array = ["Lenny says, \"I told you four was enough.\"", "Lenny says, \"Again? 2014 was worse.\"", "Lenny says, \"Ground floor. Doors to the left, teeth to the right.\"", "Lenny says, \"Would somebody pick up my kettle.\""]
 enum { BET, RIDE, DOWN, SAFE }
 
 var phase: int = BET
@@ -101,8 +101,8 @@ func view_fov(_seat: int) -> float:
 
 func hint() -> String:
 	if phase == RIDE and me >= 0 and inside(me):
-		return "[Spacja]: wyskakuj!"
-	return "[Spacja]: wsiadaj ze stawką   [1]-[4]: stawka   [E]: odejdź"
+		return "[Space]: jump out!"
+	return "[Space]: get in with a bet   [1]-[4]: bet   [E]: walk away"
 
 
 func mult() -> float:
@@ -243,7 +243,7 @@ func on_push(what: StringName, args: Array) -> void:
 			if what == &"safe":
 				play("ding", Vector3(0, 2.3, 0.1), -4.0, 0.9)
 				if me >= 0:
-					hud.pop("Pękłaby przy %s" % CasinoCatalog.times(end_mult), Color("d8d2e2"))
+					hud.pop("It would've snapped at %s" % CasinoCatalog.times(end_mult), Color("d8d2e2"))
 				return
 			play("lina", Vector3(0, 2.3, -0.5), 0.0)
 			later(FALL_TIME, func() -> void:
@@ -251,7 +251,7 @@ func on_push(what: StringName, args: Array) -> void:
 				for k in 3:
 					GearFx.puff(get_tree(), to_global(Vector3((k - 1) * 0.7, 0.2, 0.15)), Color(0.75, 0.7, 0.66), 14, 1.4, 0.09, 1.1, 0.4, global_basis.z, 70.0)
 				if me >= 0 and bets.has(seats[me]) and not outs.has(seats[me]):
-					hud.pop("PARTER!", UITheme.HUD_RED)
+					hud.pop("GROUND FLOOR!", UITheme.HUD_RED)
 					play("przegrana", Vector3(0, 1.2, 0), -8.0)
 				if me >= 0 and randf() < 0.5:
 					say(DEATH.pick_random(), "CartoonPanel"))
@@ -295,10 +295,10 @@ func _draw_lift() -> void:
 			_sign.text = "%d" % ceili(left_t) if left_t > 0.95 else (CasinoCatalog.times(history.back()) if not history.is_empty() else "x1")
 			_sign.modulate = UITheme.HUD_YELLOW if left_t > 0.0 else Color("a89a78")
 		RIDE:
-			_sign.text = "x%s" % ("%.2f" % mult()).replace(".", ",")
+			_sign.text = "x%s" % ("%.2f" % mult())
 			_sign.modulate = UITheme.HUD_YELLOW.lerp(Color("ff7a3c"), clampf((mult() - 2.0) / 8.0, 0.0, 1.0))
 		_:
-			_sign.text = "x%s" % ("%.2f" % end_mult).replace(".", ",")
+			_sign.text = "x%s" % ("%.2f" % end_mult)
 			_sign.modulate = UITheme.HUD_RED if bad else Color("a89a78")
 	if _zenon != null:
 		_zenon.position.y = 0.10 + (0.35 * smoothstep(0.1, 0.6, t) if bad and t < FALL_TIME else 0.0)
@@ -319,11 +319,11 @@ func buttons() -> Array:
 	match phase:
 		BET:
 			if bets.has(peer):
-				return [{"id": "undo", "text": "Wysiadam", "key": "PPM"}]
-			return [{"id": "in", "text": "Wsiadam", "key": "Spacja", "color": UITheme.HUD_GREEN}]
+				return [{"id": "undo", "text": "I'm Getting Out", "key": "RMB"}]
+			return [{"id": "in", "text": "I'm Getting In", "key": "Space", "color": UITheme.HUD_GREEN}]
 		RIDE:
 			if inside(me):
-				return [{"id": "out", "text": "WYSKAKUJĘ!  %s zł" % CasinoCatalog.money(worth(bets[peer][0], mult())), "key": "Spacja", "color": UITheme.HUD_YELLOW}]
+				return [{"id": "out", "text": "JUMP OUT!  $%s" % CasinoCatalog.money(worth(bets[peer][0], mult())), "key": "Space", "color": UITheme.HUD_YELLOW}]
 	return []
 
 
@@ -349,23 +349,23 @@ func rows() -> Array:
 		var p: int = seats[i]
 		if p == 0 or not bets.has(p):
 			continue
-		var what: String = "jedzie za %s zł" % CasinoCatalog.money(bets[p][0])
+		var what: String = "riding for $%s" % CasinoCatalog.money(bets[p][0])
 		if outs.has(p):
-			what = "%s = %s zł" % [CasinoCatalog.times(outs[p][0]), CasinoCatalog.money(outs[p][1])]
+			what = "%s = $%s" % [CasinoCatalog.times(outs[p][0]), CasinoCatalog.money(outs[p][1])]
 		elif phase == DOWN:
-			what = "parter"
-		out.append([("Ty" if i == me else who(i)).left(9), what, inside(i) and phase == RIDE])
+			what = "ground floor"
+		out.append([("You" if i == me else who(i)).left(9), what, inside(i) and phase == RIDE])
 	if not history.is_empty():
-		out.append(["Ostatnio", "  ".join(history.slice(-4).map(func(m: float) -> String: return CasinoCatalog.times(floorf(m * 100.0 + 0.5) / 100.0)))])
+		out.append(["Last rides", "  ".join(history.slice(-4).map(func(m: float) -> String: return CasinoCatalog.times(floorf(m * 100.0 + 0.5) / 100.0)))])
 	return out
 
 
 func paint(h: CasinoHud) -> void:
 	if phase == RIDE:
 		var m: float = mult()
-		h.sticker("x%s" % ("%.2f" % m).replace(".", ","), Vector2(h.size.x * 0.5, 120), 84, CasinoHud.GOLD.lerp(UITheme.HUD_RED, clampf((m - 2.0) / 8.0, 0.0, 1.0)), 0.0, 1.0 + 0.05 * sin(t * 9.0) * minf(m / 8.0, 1.0))
+		h.sticker("x%s" % ("%.2f" % m), Vector2(h.size.x * 0.5, 120), 84, CasinoHud.GOLD.lerp(UITheme.HUD_RED, clampf((m - 2.0) / 8.0, 0.0, 1.0)), 0.0, 1.0 + 0.05 * sin(t * 9.0) * minf(m / 8.0, 1.0))
 	elif phase == BET and left_t > 0.95:
-		h.sticker("Drzwi zamykają się za %d" % ceili(left_t), Vector2(h.size.x * 0.5, 120), 36, Color.WHITE)
+		h.sticker("Doors closing in %d" % ceili(left_t), Vector2(h.size.x * 0.5, 120), 36, Color.WHITE)
 
 
 # --- Postać -------------------------------------------------------------------------------------------------------

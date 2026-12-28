@@ -202,15 +202,15 @@ size = Vector3(17.34, 3.81, 6.74)
 
 [node name="Chlodnia" type="Node3D" unique_id=1841746488]
 script = ExtResource("1")
-display_name = "chłodnia"
+display_name = "cold storage"
 weight = 1.0
 roof_height = 7.55
 items_asleep = true
-mission_title = "Towar Wrażliwy"
+mission_title = "Perishable Goods"
 mission_pay = 1.2
 mission_time = 0.95
 district = 2
-mission_text = "W komorze minus osiemnaście i ślisko jak na weselu po północy. Towar topnieje, jak tylko wyjedzie. Trzymajcie mrożonki razem, to dłużej wytrzymają. Mamuta nie budzić."
+mission_text = "It's zero degrees in there and as slippery as a wedding after midnight. The goods start melting as soon as they leave. Keep the frozen stuff together and it lasts longer. Do not wake the mammoth."
 
 [node name="Shell" type="Node3D" parent="." unique_id=980243715]
 
@@ -480,8 +480,8 @@ open_rotation = Vector3(0, 0, 1.5359)
 duration = 1.6
 transition = 0
 sound = ExtResource("5")
-label_closed = "Otwórz bramę"
-label_open = "Zamknij bramę"
+label_closed = "Open the gate"
+label_open = "Close the gate"
 panel_size = Vector3(0.05, 2.43, 2.54)
 panel_offset = Vector3(0, -1.215, 0)
 panel_model = "res://assets/models/zlecenia/brama_uchylna.glb"

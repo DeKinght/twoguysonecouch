@@ -8,9 +8,9 @@ const GAIN: float = 25.0
 const LOSS: float = 15.0
 const EVERY := Vector2(42.0, 70.0)
 const TALK: float = 2.8
-const YES: Array = ["„Czemu tak dyszysz?” - „Odkurzam, mamo.” Zyskaliście 25 sekund.", "„Co tam tak szura?” - „Kot.” - „Nie mamy kota.” +25 s.", "Opowiedziała o sanatorium. Całe 25 sekund o sanatorium.", "„Kupię jeszcze śmietanę.” Śmietana ratuje życie: +25 s.", "„To pomyłka” - powiedzieliście JEJ głosem. Zadziałało. +25 s."]
-const NO: Array = ["Nie odebraliście. „Coś kręcą. Wracam!” -15 s.", "Poczta głosowa nagrała szuranie kanapy. -15 s.", "„Nikt nie odbiera? Biorę taksówkę.” -15 s."]
-const IDLE: Array = ["Sygnał. Uspokaja, dopóki to nie ona.", "Wykręciliście 18:00. Zegarynka się przestraszyła.", "W notesie obok: „Zięć - NIE POŻYCZAĆ”.", "Szybkie wybieranie: 1 - ona, 2 - ona, 3 - policja, czyli ona."]
+const YES: Array = ["\"Why are you so out of breath?\" \"I'm vacuuming, Mom.\" You bought 25 seconds.", "\"What's that scraping?\" \"The cat.\" \"We don't have a cat.\" +25 s.", "She told you about the hot springs. 25 whole seconds about the hot springs.", "\"I'll pick up some cream.\" Cream saves lives. +25 s.", "\"Wrong number,\" you said, in HER voice. It worked. +25 s."]
+const NO: Array = ["You didn't pick up. \"They're up to something. I'm coming back!\" -15 s.", "The voicemail recorded a couch scraping. -15 s.", "\"Nobody's answering? I'm taking a cab.\" -15 s."]
+const IDLE: Array = ["A dial tone. Soothing, as long as it isn't her.", "You called the time. It's six o'clock. The recording sounded scared.", "The notepad next to it says, \"Son-in-law. DO NOT LEND.\"", "Speed dial. 1, her. 2, her. 3, the police, so, her."]
 
 @export var base: PackedScene
 @export var handset: PackedScene
@@ -55,7 +55,7 @@ func _ready() -> void:
 func interact_text() -> String:
 	if _busy > 0.0:
 		return ""
-	return "ODBIERZ! (to teściowa)" if ringing > 0.0 else "Podnieś słuchawkę"
+	return "PICK UP! (it's the mother-in-law)" if ringing > 0.0 else "Pick up the phone"
 
 
 func interact() -> void:

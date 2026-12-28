@@ -24,7 +24,7 @@ size = Vector3(9.4, 2.75, 6.4)
 
 [node name="NowyDom" type="Node3D" unique_id=2137720594]
 script = ExtResource("1_wq8ur")
-display_name = "nowy dom"
+display_name = "new house"
 weight = 1.0
 can_be_pickup = true
 can_be_destination = true

@@ -25,7 +25,7 @@ func _run() -> void:
 	var item := (load("res://scenes/items/grabbable.tscn") as PackedScene).instantiate() as Grabbable
 	item.model = load(ItemCatalog.model_path("sofa_brown"))
 	item.model_scale = ItemCatalog.model_scale("sofa_brown")
-	item.item_name = "Kanapa"
+	item.item_name = "Couch"
 	item.mass = 28.0
 	item.value = 900.0
 	item.required = true

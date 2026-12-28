@@ -15,9 +15,9 @@ func _ready() -> void:
 	pc.name = "JobComputer"
 	add_child(pc)
 	pc.setup(Vector2(0.5, 0.3), Vector3.ZERO)
-	for e: Array in [["Zlecenie: mieszkanie w bloku", 4200], ["Warsztat: koła 20 cali", -1800], ["Sprzęt: Pasy transportowe", -350], ["Rata kredytu 1 z 8", -6000], ["Wpłata na kredyt", -1500],
-			["Wpłata na lokatę", -2000], ["Lokata z odsetkami", 2160], ["Polisa na zlecenie", -300], ["Odroczenie raty o dzień", -450], ["Kaucja i mandaty", -800],
-			["Reprezentacja (alkohol)", -60], ["Włamanie do siedziby (kasetka)", -640], ["Faktura: usługi doradcze (Konsulting Złoty Strzał)", 1900], ["Grzywna: nieuczciwa konkurencja", -700]]:
+	for e: Array in [["Job: Cozy Studio, 90 Sq Ft", 4200], ["Mod shop: 20-Inch Wheels", -1800], ["Gear: Moving Straps", -350], ["Loan payment 1 of 5", -6000], ["Loan Prepayment", -1500],
+			["Deposit", -2000], ["Deposit with interest", 2160], ["Job Insurance", -300], ["One-day payment extension", -450], ["Bail and fines", -800],
+			["Business entertainment (alcohol)", -60], ["HQ break-in (cash box)", -640], ["Invoice: consulting services (Golden Handshake Consulting)", 1900], ["Fine: unfair competition", -700]]:
 		Company._log(e[0], e[1])
 	var layer := CanvasLayer.new()
 	add_child(layer)

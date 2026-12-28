@@ -99,9 +99,9 @@ func _ready() -> void:
 	await _throw(e, Vector3(0.05, 0.1, -0.3), [1], 0.4)
 	_check("zrzut z góry: %s" % ("drop" in seen), "drop" in seen)
 	_check("combo rośnie: x%.1f, premia %d zł" % [stunts.mult(), stunts.total], stunts.best_mult > 1.5 and stunts.total > 0)
-	Ledger.record(1, "Wazon", stunts.break_loss() - 1)
+	Ledger.record(1, "Vase", stunts.break_loss() - 1)
 	_check("mała szkoda (poniżej %d zł) nie kasuje combo" % stunts.break_loss(), stunts.combo > 0)
-	Ledger.record(1, "Wazon", stunts.break_loss())
+	Ledger.record(1, "Vase", stunts.break_loss())
 	_check("większa szkoda kasuje combo", stunts.combo == 0)
 	var perfect: int = JobCatalog.perfect_pay(job)
 	for k in 200:

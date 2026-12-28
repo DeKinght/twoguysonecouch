@@ -152,19 +152,19 @@ func _on_ringing() -> void:
 	_rung = 0.0
 	_buzz_no = -1
 	_clear()
-	_caller("dzwoni...")
+	_caller("calling...")
 	_bubble(_last["offer"], Rect2(8, 206, GLASS.size.x - 16, 112))
 	var pay := HBoxContainer.new()
 	pay.alignment = BoxContainer.ALIGNMENT_CENTER
 	pay.add_theme_constant_override("separation", 8)
-	pay.add_child(BossNote.tag("+%d zł" % _last["reward"], Color("8fd67c"), 18))
+	pay.add_child(BossNote.tag("+$%d" % _last["reward"], Color("8fd67c"), 18))
 	if int(_last["fine"]) > 0:
-		pay.add_child(BossNote.tag("albo −%d zł" % _last["fine"], Color("f08a78"), 18))
+		pay.add_child(BossNote.tag("or −$%d" % _last["fine"], Color("f08a78"), 18))
 	_put(pay, Rect2(8, 321, GLASS.size.x - 16, 32))
 	# Podpis nad zielonym klawiszem i ile jeszcze będzie dzwonił.
 	var key: KeyCap = KeyCap.make(Settings.event_text("phone"))
 	_put(key, Rect2(12, 357, key.custom_minimum_size.x, 40))
-	_put(_fit("Odbierz", 21, 90.0, 40.0, Color.WHITE), Rect2(18 + key.custom_minimum_size.x, 356, 90, 38))
+	_put(_fit("Answer", 21, 90.0, 40.0, Color.WHITE), Rect2(18 + key.custom_minimum_size.x, 356, 90, 38))
 	_bar = Tape.new()
 	_put(_bar, Rect2(142, 362, 108, 28))
 	_music.volume_db = RING_LOUD
@@ -191,13 +191,13 @@ func _on_started() -> void:
 	_put(frame, Rect2(10, 26, 66, 64))
 	_put(_face(Vector2(56, 53)), Rect2(15, 31, 56, 53))
 	_put(_fit(_last["name"], 20, 164.0, 26.0, Color.WHITE), Rect2(84, 30, 164, 26))
-	_put(_fit("fucha w toku" if mine else "wziął: %s" % Ledger.display_name(by), 16, 164.0, 22.0, Color(1, 1, 1, 0.78), 600), Rect2(84, 57, 164, 22))
+	_put(_fit("side job in progress" if mine else "answered by: %s" % Ledger.display_name(by), 16, 164.0, 22.0, Color(1, 1, 1, 0.78), 600), Rect2(84, 57, 164, 22))
 	var card := _card(Rect2(8, 98, GLASS.size.x - 16, 200))
 	_clock = _words("", 48, UITheme.MENU_INK)
 	_clock.position = Vector2(16, 6)
 	_clock.size = Vector2(130, 52)
 	card.add_child(_clock)
-	var pay := BossNote.tag("+%d zł" % _last["reward"], Color("8fd67c"), 19)
+	var pay := BossNote.tag("+$%d" % _last["reward"], Color("8fd67c"), 19)
 	card.add_child(pay)
 	pay.reset_size()
 	pay.position = Vector2(card.size.x - 14.0 - pay.get_combined_minimum_size().x, 15)
@@ -235,7 +235,7 @@ func _on_progress() -> void:
 		return
 	var goal: int = _last["goal"]
 	var have: int = mini(_calls.have, goal)
-	_have.text = "%d z %d%s" % [have, goal, {"gladko": " m", "taniec": " s"}.get(_last["id"], "")]
+	_have.text = "%d of %d%s" % [have, goal, {"gladko": " m", "taniec": " s"}.get(_last["id"], "")]
 	_steps.put(have, goal)
 
 
@@ -251,7 +251,7 @@ func _on_ended(result: String, text: String, pay: int) -> void:
 	var win: bool = result == "win"
 	_caller("")
 	_bubble(text, Rect2(8, 206, GLASS.size.x - 16, 112))
-	var sum := BossNote.tag("%s%d zł" % ["+" if pay >= 0 else "−", absi(pay)] if pay != 0 else "bez kary", Color("8fd67c") if pay > 0 else (Color("ef7a68") if pay < 0 else Color("d9cbb2")), 25)
+	var sum := BossNote.tag("%s$%d" % ["+" if pay >= 0 else "−", absi(pay)] if pay != 0 else "no penalty", Color("8fd67c") if pay > 0 else (Color("ef7a68") if pay < 0 else Color("d9cbb2")), 25)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 6)
@@ -482,8 +482,8 @@ class Phone extends Control:
 		var w: float = HudPhone.GLASS.size.x
 		var font: Font = UITheme.hud_font(700)
 		var white := Color(1, 1, 1, 0.92)
-		on.draw_string_outline(font, Vector2(12, 18), "KARTON", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.25))
-		on.draw_string(font, Vector2(12, 18), "KARTON", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, white)
+		on.draw_string_outline(font, Vector2(12, 18), "BOXTEL", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.25))
+		on.draw_string(font, Vector2(12, 18), "BOXTEL", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, white)
 		for i in 4:
 			var h: float = 4.0 + i * 2.6
 			on.draw_rect(Rect2(w - 62 + i * 5.0, 18 - h, 3.5, h), white if i < 3 else Color(1, 1, 1, 0.4))

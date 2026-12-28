@@ -6,7 +6,7 @@ var guest: CasinoGuest
 
 
 func interact_text() -> String:
-	return "Pogadaj: %s" % CasinoLines.who(String(guest.name)) if guest != null and guest.shown else ""
+	return "Chat: %s" % CasinoLines.who(String(guest.name)) if guest != null and guest.shown else ""
 
 
 func interact() -> void:

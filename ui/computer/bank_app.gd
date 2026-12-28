@@ -24,9 +24,9 @@ const LINE: Color = Color(0.86, 0.885, 0.905)
 const RED: Color = Color(0.78, 0.18, 0.18)
 const GREEN: Color = Color(0.08, 0.54, 0.27)
 const AMBER: Color = Color(0.72, 0.45, 0.03)
-const ACCOUNT_NO: String = "PL 61 1090 1014 0000 0712 1981 2874"
-const PAGES: Array[String] = ["Pulpit", "Kredyt", "Usługi", "Historia"]
-const FILTERS: Array[String] = ["Wszystko", "Wpływy", "Wydatki"]
+const ACCOUNT_NO: String = "Account 0000 0002 0001 (not a typo)"
+const PAGES: Array[String] = ["Dashboard", "Loan", "Services", "History"]
+const FILTERS: Array[String] = ["All", "Money In", "Money Out"]
 const RECENT: int = 9
 
 var _tabs: Array[Button] = []
@@ -165,7 +165,7 @@ func _build_header() -> Control:
 	var logo := _picture("logo", Vector2(56, 56))
 	logo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(logo)
-	row.add_child(_text("KartonBank", 34, Color.WHITE, true))
+	row.add_child(_text("CardboardBank", 34, Color.WHITE, true))
 	var gap := Control.new()
 	gap.custom_minimum_size.x = 26
 	row.add_child(gap)
@@ -191,7 +191,7 @@ func _build_header() -> Control:
 		b.pressed.connect(_open_page.bind(i))
 		row.add_child(b)
 		_tabs.append(b)
-	var company := _text("Two Guys One Couch sp. z o.o.", 19, Color(0.76, 0.83, 0.89))
+	var company := _text("Two Guys One Couch LLC", 19, Color(0.76, 0.83, 0.89))
 	company.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	company.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	company.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -225,7 +225,7 @@ func _build_home() -> Control:
 	words.add_theme_constant_override("separation", -6)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(words)
-	words.add_child(_text("Rachunek firmowy", 23, Color(0.86, 0.95, 0.95), true))
+	words.add_child(_text("Business Account", 23, Color(0.86, 0.95, 0.95), true))
 	words.add_child(_text(ACCOUNT_NO, 17, Color(0.68, 0.82, 0.84)))
 	_balance = _text("", 84, Color.WHITE, true)
 	words.add_child(_balance)
@@ -261,10 +261,10 @@ func _build_home() -> Control:
 	_next_sum = _text("", 54, NAVY, true)
 	_next_sum.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sums.add_child(_next_sum)
-	var more := _button("Kalendarz rat", CARD, NAVY)
+	var more := _button("Payment Calendar", CARD, NAVY)
 	more.pressed.connect(_open_page.bind(1))
 	sums.add_child(more)
-	_next_pay = _button("Zapłać teraz", TEAL)
+	_next_pay = _button("Pay Now", TEAL)
 	_next_pay.pressed.connect(func() -> void: _repay(Company.rate_due()))
 	sums.add_child(_next_pay)
 	_next_bar = Bar.new()
@@ -276,10 +276,10 @@ func _build_home() -> Control:
 	var right := _card(page, true)
 	var right_head := HBoxContainer.new()
 	right.add_child(right_head)
-	var recent_title := _text("Ostatnie operacje", 24, NAVY, true)
+	var recent_title := _text("Recent Transactions", 24, NAVY, true)
 	recent_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_head.add_child(recent_title)
-	var all := _button("Cała historia", CARD, NAVY)
+	var all := _button("Full History", CARD, NAVY)
 	all.pressed.connect(_open_page.bind(3))
 	right_head.add_child(all)
 	_recent = VBoxContainer.new()
@@ -297,9 +297,9 @@ func _refresh_home() -> void:
 		if int(h.get("day", 0)) == Company.day:
 			plus += maxi(int(h["amount"]), 0)
 			minus += mini(int(h["amount"]), 0)
-	_today.text = "Dziś bez operacji" if plus == 0 and minus == 0 else "Dziś  +%s   %s" % [_money(plus), _money(minus) if minus < 0 else ""]
+	_today.text = "Nothing today" if plus == 0 and minus == 0 else "Today  +%s   %s" % [_money(plus), _money(minus) if minus < 0 else ""]
 	if not Company.deposit.is_empty():
-		_today.text += "   •   na lokacie %s" % _money(int(Company.deposit["amount"]))
+		_today.text += "   •   %s in a deposit" % _money(int(Company.deposit["amount"]))
 	_chart.queue_redraw()
 
 	var due: int = Company.rate_due()
@@ -310,17 +310,17 @@ func _refresh_home() -> void:
 	_next_pay.visible = due > 0
 	_next_bar.visible = due > 0
 	if Company.debt <= 0:
-		_next_title.text = "Tryb kreatywny" if Company.creative else "Kredyt spłacony"
+		_next_title.text = "Creative Mode" if Company.creative else "Loan Paid Off"
 		_next_when.text = ""
-		_next_sum.text = "0 zł długu"
+		_next_sum.text = "$0 debt"
 		_next_sum.add_theme_color_override("font_color", GREEN)
-		_next_note.text = "Bez kredytu i rat. Konto samo wraca do pełna." if Company.creative else "Siedziba i dostawczak są wasze. Bank nic już od was nie chce."
+		_next_note.text = "No loan, no payments. The account refills itself." if Company.creative else "The HQ and the van are yours. The bank wants nothing more from you. It hurts them to say it."
 		return
-	_next_title.text = "Rata %d z %d" % [Company.rate_no + 1, Company.LOAN_RATES.size()]
-	_next_when.text = "termin: dziś w nocy" if days == 0 else ("termin: jutro w nocy" if days == 1 else "termin: za %d dni" % days)
+	_next_title.text = "Payment %d of %d" % [Company.rate_no + 1, Company.LOAN_RATES.size()]
+	_next_when.text = "due tonight" if days == 0 else ("due tomorrow night" if days == 1 else "due in %d days" % days)
 	_next_when.visible = due > 0
 	_next_when.add_theme_color_override("font_color", RED if days == 0 and due > have else GREY)
-	_next_sum.text = _money(due) if due > 0 else "Zapłacona"
+	_next_sum.text = _money(due) if due > 0 else "Paid"
 	_next_sum.add_theme_color_override("font_color", NAVY if due > 0 else GREEN)
 	_next_bar.value = clampf(float(have) / maxf(due, 1.0), 0.0, 1.0)
 	_next_bar.color = GREEN if have >= due else (RED if days == 0 else TEAL)
@@ -328,11 +328,11 @@ func _refresh_home() -> void:
 	_next_pay.disabled = Company.repay_blocker(due) != ""
 	_next_pay.tooltip_text = Company.repay_blocker(due)
 	if due <= 0:
-		_next_note.text = "Możecie spać spokojnie. Kolejną ratę bank weźmie po dniu %d." % (Company.rate_day + Company.DAYS_PER_RATE)
+		_next_note.text = "You can sleep easy. The bank takes the next payment after day %d." % (Company.rate_day + Company.DAYS_PER_RATE)
 	elif have >= due:
-		_next_note.text = "Pieniądze są. Bank sam weźmie ratę w nocy po dniu %d." % Company.rate_day
+		_next_note.text = "You've got the money. The bank will help itself the night after day %d." % Company.rate_day
 	else:
-		_next_note.text = "Brakuje %s. Bank weźmie ratę w nocy po dniu %d, a bez niej wchodzi komornik." % [_money(due - have), Company.rate_day]
+		_next_note.text = "You're %s short. The bank collects the night after day %d, and if it's not there, they send the repo man." % [_money(due - have), Company.rate_day]
 
 
 ## Luz po spłacie, uśmiech, gdy na ratę starcza, panika w dniu raty bez pieniędzy.
@@ -385,8 +385,8 @@ func _build_loan() -> Control:
 	_pay_box = _card(bottom, true)
 	(_pay_box.get_meta("card") as Control).size_flags_stretch_ratio = 1.7
 	_pay_box.add_theme_constant_override("separation", 14)
-	_pay_box.add_child(_text("Wpłata przed terminem", 24, NAVY, true))
-	_pay_box.add_child(_wrap(_text("Zalicza się od razu na najbliższe raty. Im szybciej spłacicie wszystko, tym szybciej koniec z bankiem.", 18, GREY)))
+	_pay_box.add_child(_text("Pay Early", 24, NAVY, true))
+	_pay_box.add_child(_wrap(_text("Goes straight toward your next payments. The faster you pay it all off, the faster you're done with the bank.", 18, GREY)))
 	_slider = HSlider.new()
 	_slider.step = 1
 	_slider.custom_minimum_size.y = 40
@@ -409,8 +409,8 @@ func _build_loan() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	_pay_box.add_child(row)
-	for quick: Array in [["Najbliższa rata", func() -> int: return Company.rate_due()],
-			["Połowa konta", func() -> int: return floori(Company.money * 0.5)], ["Ile się da", func() -> int: return _pay_max()]]:
+	for quick: Array in [["Next payment", func() -> int: return Company.rate_due()],
+			["Half the account", func() -> int: return floori(Company.money * 0.5)], ["All we've got", func() -> int: return _pay_max()]]:
 		var b := _button(quick[0], CARD, NAVY)
 		var how: Callable = quick[1]
 		b.pressed.connect(func() -> void: _set_amount(how.call()))
@@ -428,7 +428,7 @@ func _build_loan() -> Control:
 	_pay_box.add_child(_pay_note)
 
 	var bought := _card(bottom, true)
-	bought.add_child(_text("Na co poszedł kredyt", 24, NAVY, true))
+	bought.add_child(_text("Where the loan went", 24, NAVY, true))
 	for part: Array in Company.LOAN_PARTS:
 		var line := HBoxContainer.new()
 		bought.add_child(ComputerScreen.padded(line, 0, 5))
@@ -437,7 +437,7 @@ func _build_loan() -> Control:
 		line.add_child(name_l)
 		line.add_child(_text(_money(int(part[1])), 19, NAVY))
 		bought.add_child(_rule())
-	bought.add_child(_wrap(_text("Bank bierze ratę sam, w nocy po dniu terminu. Jeśli na koncie jest za mało, najpierw zrywa lokatę.", 18, GREY)))
+	bought.add_child(_wrap(_text("The bank takes each payment itself, the night after it's due. If the account's short, it breaks your deposit first.", 18, GREY)))
 	return page
 
 
@@ -455,12 +455,12 @@ func _refresh_loan() -> void:
 	var paid: int = Company.LOAN_TOTAL - Company.debt
 	if Company.debt <= 0:
 		_counters.erase(_debt)
-		_debt.text = "Bez kredytu" if Company.creative else "Kredyt spłacony"
+		_debt.text = "No loan" if Company.creative else "Loan Paid Off"
 		_debt.add_theme_color_override("font_color", GREEN)
-		_debt_sub.text = "W trybie kreatywnym nie ma czego spłacać." if Company.creative else "Oddaliście bankowi całe %s." % _money(Company.LOAN_TOTAL)
+		_debt_sub.text = "Nothing to pay off in creative mode." if Company.creative else "You gave the bank back all %s." % _money(Company.LOAN_TOTAL)
 	else:
-		_count_to(_debt, Company.debt, "Zostało %s")
-		_debt_sub.text = "Spłacone %s z %s" % [_money(paid), _money(Company.LOAN_TOTAL)]
+		_count_to(_debt, Company.debt, "%s to go")
+		_debt_sub.text = "%s of %s paid off" % [_money(paid), _money(Company.LOAN_TOTAL)]
 	_debt_bar.value = Company.loan_progress()
 	_debt_bar.color = GREEN if Company.debt <= 0 else TEAL
 	_debt_bar.queue_redraw()
@@ -476,17 +476,17 @@ func _refresh_loan() -> void:
 
 func _refresh_pay() -> void:
 	var why: String = Company.repay_blocker(_amount)
-	if why == "Podaj kwotę" and _pay_max() <= 0:
-		why = "Konto puste, najpierw coś zaróbcie"
+	if why == "Enter an amount" and _pay_max() <= 0:
+		why = "The account's empty, go earn something first"
 	_pay.disabled = why != ""
-	_pay.text = "Wpłać %s" % _money(_amount)
+	_pay.text = "Pay %s" % _money(_amount)
 	_pay_note.text = why if Company.debt > 0 else ""
-	_pay_after.text = "Na koncie zostanie %s, do spłaty %s." % [_money(Company.money - _amount), _money(Company.debt - _amount)]
+	_pay_after.text = "That leaves %s in the account and %s to pay off." % [_money(Company.money - _amount), _money(Company.debt - _amount)]
 	_pay_after.visible = why == ""
 
 
 func _repay(amount: int) -> void:
-	_pending = "Wpłacone %s na kredyt" % _money(mini(amount, Company.debt))
+	_pending = "%s paid toward the loan" % _money(mini(amount, Company.debt))
 	_amount = 0
 	Company.request_repay(amount)
 
@@ -499,16 +499,16 @@ func _build_services() -> Control:
 	var gain: int = roundi(Company.DEPOSIT_RATE * 100.0)
 	var steps: Array = []
 	for amount: int in Company.DEPOSIT_STEPS:
-		steps.append(["Wpłać %s, wróci %s" % [_money(amount), _money(Company.deposit_payout(amount))], "deposit", amount, "Lokata założona"])
-	steps.append(["Zerwij lokatę", "break", 0, "Lokata zerwana, pieniądze są na koncie"])
-	_service(page, "deposit", "Lokata firmowa", "lokata", Color(0.80, 0.93, 0.83),
-			"Odłóżcie pieniądze na %d noce, a wrócą z %d%% odsetek. Zerwana wcześniej oddaje samą wpłatę." % [Company.DEPOSIT_DAYS, gain], steps)
-	_service(page, "policy", "Polisa na zlecenie", "polisa", Color(1.0, 0.89, 0.74),
-			"Działa na jedno, najbliższe zlecenie. Oddaje %d%% szkód, które normalnie spadłyby na was. Dobra na galerię, akwaria i niezdarnych kolegów." % roundi(
-			Company.POLICY_PART * 100.0), [["Kup za %s" % _money(Company.POLICY_PRICE), "policy", 0, "Polisa kupiona"]])
-	_service(page, "delay", "Odroczenie raty", "odroczenie", Color(0.84, 0.87, 0.98),
-			"Jeden dzień więcej na najbliższą ratę, czyli trzy dodatkowe zlecenia. Kosztuje %d%% raty, może zrobić debet i działa tylko raz." % roundi(
-			Company.DELAY_FEE * 100.0), [["", "delay", 0, "Rata odroczona o dzień"]])
+		steps.append(["Put in %s, get back %s" % [_money(amount), _money(Company.deposit_payout(amount))], "deposit", amount, "Deposit opened"])
+	steps.append(["Break Deposit", "break", 0, "Deposit broken, the money's back in the account"])
+	_service(page, "deposit", "Business Deposit", "lokata", Color(0.80, 0.93, 0.83),
+			"Put money away for %d nights and it comes back with %d%% interest. Break it early and you only get back what you put in." % [Company.DEPOSIT_DAYS, gain], steps)
+	_service(page, "policy", "Job Insurance", "polisa", Color(1.0, 0.89, 0.74),
+			"Covers one job, the next one. Pays back %d%% of the damage that would've been on you. Good for galleries, fish tanks, and clumsy friends." % roundi(
+			Company.POLICY_PART * 100.0), [["Buy for %s" % _money(Company.POLICY_PRICE), "policy", 0, "Insurance bought"]])
+	_service(page, "delay", "Payment Extension", "odroczenie", Color(0.84, 0.87, 0.98),
+			"One more day on your next payment, which means three more jobs. Costs %d%% of the payment, can put you in the red, and only works once." % roundi(
+			Company.DELAY_FEE * 100.0), [["", "delay", 0, "Payment pushed back a day"]])
 	return page
 
 
@@ -555,32 +555,32 @@ func _refresh_services() -> void:
 			if id == "deposit":  # albo kwoty do wpłacenia, albo zerwanie
 				button.visible = (b[1] == "break") == not Company.deposit.is_empty()
 			elif id == "delay":
-				button.text = "Odrocz za %s" % _money(Company.delay_fee()) if blocker == "" else "Odrocz"
+				button.text = "Extend for %s" % _money(Company.delay_fee()) if blocker == "" else "Extend"
 		_fill_example(_services[id]["example"], _example(id))
 		status.text = why
 		status.add_theme_color_override("font_color", GREY)
 		if id == "deposit" and not Company.deposit.is_empty():
 			var amount: int = int(Company.deposit["amount"])
-			status.text = "Na lokacie %s. Rano dnia %d wróci %s." % [_money(amount), int(Company.deposit["day"]), _money(Company.deposit_payout(amount))]
+			status.text = "%s in the deposit. On the morning of day %d you get back %s." % [_money(amount), int(Company.deposit["day"]), _money(Company.deposit_payout(amount))]
 			status.add_theme_color_override("font_color", GREEN)
 		elif id == "policy" and Company.policy:
-			status.text = "Polisa działa na najbliższe zlecenie." if computer.accepted_job == "" or computer.is_free_roam() else "Polisa działa na to zlecenie."
+			status.text = "Insurance covers your next job." if computer.accepted_job == "" or computer.is_free_roam() else "Insurance covers this job."
 			status.add_theme_color_override("font_color", GREEN)
 		elif id == "delay" and Company.delay_used and Company.debt > 0:
-			status.text = "Wykorzystane. Najbliższy termin: po dniu %d." % Company.rate_day
+			status.text = "Used up. Next payment due after day %d." % Company.rate_day
 
 
 ## Wyliczenie pod opisem usługi: [podpis, wartość].
 func _example(id: String) -> Array:
 	match id:
 		"deposit":
-			return [["Zysk z %s" % _money(Company.DEPOSIT_STEPS[-1]), "+%s" % _money(Company.deposit_payout(Company.DEPOSIT_STEPS[-1]) - Company.DEPOSIT_STEPS[-1])],
-					["Założona dziś wraca", "rano dnia %d" % (Company.day + Company.DEPOSIT_DAYS)]]
+			return [["Profit on %s" % _money(Company.DEPOSIT_STEPS[-1]), "+%s" % _money(Company.deposit_payout(Company.DEPOSIT_STEPS[-1]) - Company.DEPOSIT_STEPS[-1])],
+					["Opened today, back", "morning of day %d" % (Company.day + Company.DEPOSIT_DAYS)]]
 		"policy":
-			return [["Szkody 2 000 zł bez polisy", _money(-2000)], ["Szkody 2 000 zł z polisą", _money(-roundi(2000 * (1.0 - Company.POLICY_PART)))]]
+			return [["$2,000 of damage, no insurance", _money(-2000)], ["$2,000 of damage, insured", _money(-roundi(2000 * (1.0 - Company.POLICY_PART)))]]
 		"delay":
 			if Company.debt > 0 and not Company.delay_used and Company.rate_due() > 0:
-				return [["Termin teraz", "po dniu %d" % Company.rate_day], ["Termin po odroczeniu", "po dniu %d" % (Company.rate_day + 1)]]
+				return [["Due now", "after day %d" % Company.rate_day], ["Due after extension", "after day %d" % (Company.rate_day + 1)]]
 	return []
 
 
@@ -605,7 +605,7 @@ func _build_history() -> Control:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)
 	col.add_child(head)
-	var title := _text("Historia operacji", 28, NAVY, true)
+	var title := _text("Transaction History", 28, NAVY, true)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	for i in FILTERS.size():
@@ -647,7 +647,7 @@ func _fill_history(list: VBoxContainer, limit: int, filter: int) -> void:
 		list.add_child(_history_row(h, amount, balance, full))
 		list.add_child(_rule())
 	if shown == 0:
-		list.add_child(ComputerScreen.padded(_wrap(_text("W trybie kreatywnym bank nie zapisuje operacji." if Company.creative else "Jeszcze nic tu nie ma. Pierwsza wypłata pojawi się po zleceniu.", 19, GREY)), 0, 14))
+		list.add_child(ComputerScreen.padded(_wrap(_text("The bank keeps no records in creative mode." if Company.creative else "Nothing here yet. Your first paycheck shows up after a job.", 19, GREY)), 0, 14))
 
 
 func _history_row(h: Dictionary, amount: int, balance: int, full: bool) -> Control:
@@ -668,7 +668,7 @@ func _history_row(h: Dictionary, amount: int, balance: int, full: bool) -> Contr
 	what.clip_text = true
 	what.tooltip_text = icon.label
 	names.add_child(what)
-	names.add_child(_text("Dzień %d" % int(h["day"]) if h.has("day") else "Dawniej", 15, GREY))
+	names.add_child(_text("Day %d" % int(h["day"]) if h.has("day") else "Earlier", 15, GREY))
 	var sum := _text(("+" if amount > 0 else "") + _money(amount), 22, GREEN if amount >= 0 else NAVY, true)
 	sum.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(sum)
@@ -677,7 +677,7 @@ func _history_row(h: Dictionary, amount: int, balance: int, full: bool) -> Contr
 		left.custom_minimum_size.x = 170
 		left.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		left.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		left.tooltip_text = "Stan konta po operacji"
+		left.tooltip_text = "Balance after transaction"
 		row.add_child(left)
 	return ComputerScreen.padded(row, 2, 7)
 
@@ -886,7 +886,7 @@ class RateCard extends Control:
 			var hole := Vector2(size.x * x, 12)
 			draw_circle(hole, 7, tone.darkened(0.45), true, -1.0, true)
 			draw_style_box(ComputerScreen.box(Color(0.93, 0.95, 0.96), 4, 0), Rect2(hole + Vector2(-4, -20), Vector2(8, 22)))
-		draw_string(bold, Vector2(0, 36), "Rata %d" % (index + 1), HORIZONTAL_ALIGNMENT_CENTER, size.x, 23, Color.WHITE)
+		draw_string(bold, Vector2(0, 36), "Payment %d" % (index + 1), HORIZONTAL_ALIGNMENT_CENTER, size.x, 23, Color.WHITE)
 		draw_string(bold, Vector2(0, 102), ComputerScreen._money(rate), HORIZONTAL_ALIGNMENT_CENTER, size.x, 40, Color(NAVY, 0.35) if done else NAVY)
 		var bar := Rect2(26, size.y - 34, size.x - 52, 14)
 		if done:
@@ -894,10 +894,10 @@ class RateCard extends Control:
 			var frame := ComputerScreen.box(Color(CARD, 0.9), 8, 4)
 			frame.border_color = GREEN
 			draw_style_box(frame, Rect2(-92, -23, 184, 46))
-			draw_string(bold, Vector2(-92, 10), "ZAPŁACONA", HORIZONTAL_ALIGNMENT_CENTER, 184, 27, GREEN)
+			draw_string(bold, Vector2(-92, 10), "PAID", HORIZONTAL_ALIGNMENT_CENTER, 184, 27, GREEN)
 			draw_set_transform(Vector2.ZERO)
 			return
-		var when: String = "po dniu %d" % (Company.rate_day + (index - Company.rate_no) * Company.DAYS_PER_RATE)
+		var when: String = "after day %d" % (Company.rate_day + (index - Company.rate_no) * Company.DAYS_PER_RATE)
 		if now:
 			when += ", " + Company.when_text(Company.days_to_rate())
 		draw_string(font, Vector2(0, 136), when, HORIZONTAL_ALIGNMENT_CENTER, size.x, 21, RED if late else GREY)
@@ -915,13 +915,13 @@ class EntryIcon extends Control:
 	const MINTY := Color(0.8, 0.94, 0.9)
 	const LILAC := Color(0.9, 0.86, 0.97)
 	## [początek opisu, obrazek, kolor kółka]
-	const KINDS: Array = [["Zlecenie", RENDER % "pudelko", WARM], ["Warsztat", RENDER % "narzedzia", Color(0.82, 0.88, 0.98)],
-			["Sprzęt", RENDER % "rekawice", LILAC], ["Kurier", RENDER % "pudelko", ROSE],
-			["Rata", ART % "bank", ROSE], ["Wpłata na kredyt", ART % "bank", MINTY], ["Odroczenie", ART % "odroczenie", ROSE],
-			["Polisa", ART % "polisa", MINTY], ["Wpłata na lokatę", ART % "lokata", MINTY], ["Lokata", ART % "lokata", MINTY], ["Zerwana lokata", ART % "lokata", ROSE],
-			["Mandat", ART % "kogut", ROSE], ["Kaucja", ART % "kogut", ROSE], ["Grzywna", ART % "kogut", ROSE],
-			["Włamanie", GEAR % "balaclava", ROSE], ["Reprezentacja", GEAR % "napoj", LILAC], ["Faktura", GEAR % "banknoty", MINTY],
-			["Usługi marketingowe", RENDER % "telefon", LILAC], ["Doradztwo", RENDER % "telefon", LILAC], ["Serwis ogumienia", RENDER % "kolo", LILAC]]
+	const KINDS: Array = [["Job Insurance", ART % "polisa", MINTY], ["Job", RENDER % "pudelko", WARM], ["Mod shop", RENDER % "narzedzia", Color(0.82, 0.88, 0.98)],
+			["Gear", RENDER % "rekawice", LILAC], ["Courier", RENDER % "pudelko", ROSE], ["Casino", RENDER % "zetony", LILAC],
+			["Loan payment", ART % "bank", ROSE], ["Loan Prepayment", ART % "bank", MINTY], ["One-day payment extension", ART % "odroczenie", ROSE],
+			["Deposit", ART % "lokata", MINTY], ["Broken Deposit", ART % "lokata", ROSE],
+			["Fine", ART % "kogut", ROSE], ["Bail", ART % "kogut", ROSE],
+			["HQ break-in", GEAR % "balaclava", ROSE], ["Business entertainment", GEAR % "napoj", LILAC], ["Invoice", GEAR % "banknoty", MINTY],
+			["Marketing services", RENDER % "telefon", LILAC], ["Tax consulting", RENDER % "telefon", LILAC], ["Tire Service", RENDER % "kolo", LILAC]]
 	static var _small: Dictionary = {}     ## ścieżka -> zmniejszony obrazek (trzymany, bo rysowanie samo go nie zatrzyma)
 	var label: String = ""
 	var income: bool = false
@@ -955,7 +955,7 @@ class EntryIcon extends Control:
 				art = k[1]
 				color = k[2]
 				break
-		if label.begins_with("Sprzęt: "):
+		if label.begins_with("Gear: "):
 			for id: String in GearCatalog.ITEMS:
 				if label.ends_with(": " + GearCatalog.label(id)) and GearCatalog.icon(id) != null:
 					art = GEAR % id

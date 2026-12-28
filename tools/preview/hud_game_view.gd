@@ -50,16 +50,16 @@ func _run() -> void:
 	hud._prompt_panel.visible = true
 	hud._prompt_panel.modulate.a = 1.0
 	hud._prompt_panel.scale = Vector2.ONE
-	hud._prompt_key.text = "LPM"
+	hud._prompt_key.text = "LMB"
 	hud._prompt_key.visible = true
-	hud._prompt_name.text = "Lodówka z magnesami"
+	hud._prompt_name.text = "Refrigerator With Magnets"
 	hud._prompt_mass_box.visible = true
 	hud._prompt_mass.text = "80 kg"
 	hud._prompt_price_box.visible = true
-	hud._prompt_price.text = "2410 zł"
+	hud._prompt_price.text = "$2,410"
 	hud._prompt_move.visible = true
 	hud._prompt_care.visible = true
-	hud._prompt_care.text = "KRUCHE"
+	hud._prompt_care.text = "FRAGILE"
 	hud._prompt_care.add_theme_stylebox_override("normal", hud._care_red)
 	hud._prompt_steal.visible = true
 	hud._prompt_extra.text = ""
@@ -71,22 +71,22 @@ func _run() -> void:
 	hud._job_time.text = "12:47"
 	hud._job_delivered.text = "3/8"
 	hud._job_placed.text = "1/8"
-	hud._job_pay.text = "2450 zł"
+	hud._job_pay.text = "$2,450"
 	hud._client_chip.visible = true
 	hud._client_chip.theme_type_variation = "CartoonGreen"
-	hud._client_mood.text = "Pani Bożenka: zadowolony"
+	hud._client_mood.text = "Miss Monique: happy"
 	hud._job_text_chip.visible = false
 	hud._damage_panel.visible = true
-	hud._total.text = "Straty: 340 zł"
+	hud._total.text = "Losses: $340"
 	hud._compass.set_process(false)
 	var x: float = -0.9
 	for kind: String in HudCompass.KINDS:
 		hud._compass._state[kind] = {"x": x, "scale": 1.0 if absf(x) < 0.85 else 0.66, "alpha": 1.0}
 		x += 0.225
 	hud._compass.queue_redraw()
-	hud.show_alert("Konkurencja podjechała pod dom!", "CartoonRed")
-	hud.show_alert("Klapa puściła! Zabierajcie graty!", "CartoonGreen")
-	hud._on_damage(1, "Wazon", 120)
+	hud.show_alert("The competition just pulled up to the house!", "CartoonRed")
+	hud.show_alert("The hatch gave way! Grab your junk!", "CartoonGreen")
+	hud._on_damage(1, "Vase", 120)
 	await _wait(25)
 	await _shot("zlecenie")
 	hud._compass.set_process(true)
@@ -95,13 +95,13 @@ func _run() -> void:
 	for c: Node in hud._alert_box.get_children():
 		c.queue_free()
 	var stunts: HudStunts = hud._root.find_children("*", "HudStunts", true, false)[0]
-	stunts._pop("RZUT 7 M!  +30 zł", Color("ffe066"), 34)
+	stunts._pop("7 M THROW!  +$30", Color("ffe066"), 34)
 	var ride: HudDrive = hud._root.find_children("*", "HudDrive", true, false)[0]
 	ride.set_process(false)
 	ride.visible = true
 	ride._alpha = 1.0
 	ride._shown = 420.0
-	ride._lines = [["Bokiem 3 s", 90, 0.1], ["O włos", 40, 0.3]]
+	ride._lines = [["Sideways 3 s", 90, 0.1], ["By an inch", 40, 0.3]]
 	ride.queue_redraw()
 	await _wait(30)
 	await _shot("numery")

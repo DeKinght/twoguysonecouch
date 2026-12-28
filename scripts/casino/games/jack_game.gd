@@ -43,7 +43,7 @@ func view(_seat: int) -> Transform3D:
 
 
 func options() -> Dictionary:
-	return {"box": {"at": BOX[0], "r": 90.0, "name": "Moje pole", "mult": 2.0}}
+	return {"box": {"at": BOX[0], "r": 90.0, "name": "My spot", "mult": 2.0}}
 
 
 func chip_shift(seat: int) -> Vector3:
@@ -219,7 +219,7 @@ func frame(delta: float) -> void:
 			if seat < 0:
 				continue
 			var v: int = CasinoCatalog.jack_value(hands_[p])[0]
-			_nums[seat].text = "OCZKO" if CasinoCatalog.is_blackjack(hands_[p]) else ("FURA" if v > 21 else str(v))
+			_nums[seat].text = "BLACKJACK" if CasinoCatalog.is_blackjack(hands_[p]) else ("BUST" if v > 21 else str(v))
 			_nums[seat].modulate = UITheme.HUD_YELLOW if seat == turn else (UITheme.HUD_RED if v > 21 else Color.WHITE)
 			_nums[seat].position = BOX[seat] + Vector3(-0.15 - 0.03 * hands_[p].size(), 0.02, -0.16)
 	if multiplayer.is_server() and phase == PLAY and turn >= 0:
@@ -235,9 +235,9 @@ func buttons() -> Array:
 		if me != turn or me < 0:
 			return []
 		var p: int = seats[me]
-		var out: Array = [{"id": "hit", "text": "Dobierz", "key": "Spacja", "color": UITheme.HUD_GREEN}, {"id": "stand", "text": "Stój", "key": "PPM"}]
+		var out: Array = [{"id": "hit", "text": "Hit", "key": "Space", "color": UITheme.HUD_GREEN}, {"id": "stand", "text": "Stand", "key": "RMB"}]
 		if hands_.has(p) and hands_[p].size() == 2:
-			out.append({"id": "double", "text": "Podwój", "off": _staked(p) > bank().pool, "color": UITheme.HUD_YELLOW})
+			out.append({"id": "double", "text": "Double", "off": _staked(p) > bank().pool, "color": UITheme.HUD_YELLOW})
 		return out
 	return super()
 
@@ -257,7 +257,7 @@ func undo() -> void:
 
 
 func rows() -> Array:
-	return [["Wygrana", "x2"], ["Oczko (as i dziesiątka)", "x2,5"], ["Remis", "zwrot"], ["Krupier stoi od", "17"]]
+	return [["Win", "x2"], ["Blackjack (ace and a ten)", "x2.5"], ["Tie", "refund"], ["Dealer stands on", "17"]]
 
 
 func _deal(m: WorkerMotion, t: float) -> void:

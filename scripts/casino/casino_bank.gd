@@ -114,14 +114,14 @@ func stake(level: int) -> int:
 ## "" = można tyle postawić, inaczej powód.
 func blocker(level: int) -> String:
 	if closed:
-		return "Na dziś koniec. Wróćcie jutro"
+		return "That's it for today. Come back tomorrow"
 	if level == CasinoCatalog.ITEM:
-		return "Nie macie mebla na wadze" if item.is_empty() else ("Mebel jest już w grze" if item["peer"] != 0 else "")
+		return "There's no furniture on the scale" if item.is_empty() else ("The furniture's already in play" if item["peer"] != 0 else "")
 	if level == CasinoCatalog.ALL_IN and all_in_used:
-		return "WSZYSTKO było już dziś"
+		return "You've already gone all in today"
 	if pool <= 0:
-		return "Najpierw żetony z kasy"
-	return "W puli jest tylko %s zł" % CasinoCatalog.money(pool) if stake(level) > pool else ""
+		return "Get chips from the cashier first"
+	return "There's only $%s in the pool" % CasinoCatalog.money(pool) if stake(level) > pool else ""
 
 
 ## Host: bierze stawkę z puli. Zwraca kwotę (0 = nie wyszło).

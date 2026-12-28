@@ -21,7 +21,7 @@ var _crew_key: String = ""
 
 
 func _init() -> void:
-	super("Stan roboty", 480.0, "FORM 7-D   HONEST ESTIMATE, MORE OR LESS")
+	super("Job Status", 480.0, "FORM 7-D   HONEST ESTIMATE, MORE OR LESS")
 	stain = true
 
 
@@ -35,23 +35,23 @@ func _ready() -> void:
 	_name.add_theme_font_size_override("font_size", 25)
 	_name.clip_text = true
 	_job.add_child(_name)
-	_count = field("Dowiezione", "", _job)
+	_count = field("Delivered", "", _job)
 	_boxes = ParcelRow.new()
 	_job.add_child(_boxes)
-	_time = field("Zostało czasu", "", _job)
-	_lost = field("Straty", "", _job)
-	_pay = field("Wypłata na teraz", "", _job)
+	_time = field("Time left", "", _job)
+	_lost = field("Losses", "", _job)
+	_pay = field("Payout right now", "", _job)
 	_free = Label.new()
-	_free.text = BossNote.glue("Nie macie teraz zlecenia. Nowe czekają w komputerze w biurze.")
+	_free.text = BossNote.glue("You don't have a job right now. New ones are on the office computer.")
 	_free.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_free.custom_minimum_size.x = 480.0
 	_free.add_theme_font_size_override("font_size", 21)
 	body.add_child(_free)
-	_heading("Firma")
-	_day = field("Dzień")
-	_money = field("Konto")
-	_rate = field("Rata kredytu")
-	_heading("Ekipa")
+	_heading("Company")
+	_day = field("Day")
+	_money = field("Account")
+	_rate = field("Loan payment")
+	_heading("Crew")
 	_crew = VBoxContainer.new()
 	_crew.add_theme_constant_override("separation", 4)
 	body.add_child(_crew)
@@ -78,18 +78,18 @@ func refresh() -> void:
 	_job.visible = s != null and s.total_count > 0
 	_free.visible = not _job.visible
 	if _job.visible:
-		_name.text = String(s.job.get("title", "Zlecenie"))
-		_count.text = "%d z %d" % [s.delivered_count, s.total_count]
+		_name.text = String(s.job.get("title", "Job"))
+		_count.text = "%d of %d" % [s.delivered_count, s.total_count]
 		_boxes.put(s.delivered_count, s.total_count)
-		_time.text = JobSession.format_time(s.time_left) if s.time_left > 0.0 else "po czasie"
+		_time.text = JobSession.format_time(s.time_left) if s.time_left > 0.0 else "overtime"
 		_time.add_theme_color_override("font_color", INK if s.time_left > 60.0 else Color("c23b2e"))
 		var lost: int = Ledger.total_lost()
-		_lost.text = "brak" if lost <= 0 else ComputerScreen._money(lost)
+		_lost.text = "none" if lost <= 0 else ComputerScreen._money(lost)
 		_lost.add_theme_color_override("font_color", INK if lost <= 0 else Color("c23b2e"))
 		_pay.text = ComputerScreen._money(s.projected_pay())
 	_day.text = str(Company.day)
 	_money.text = ComputerScreen._money(Company.money)
-	_rate.text = "tryb kreatywny" if Company.creative else "wszystko spłacone" if Company.debt <= 0 else "%s %s" % [ComputerScreen._money(Company.rate_due()), Company.when_text(Company.days_to_rate())]
+	_rate.text = "creative mode" if Company.creative else "all paid off" if Company.debt <= 0 else "%s %s" % [ComputerScreen._money(Company.rate_due()), Company.when_text(Company.days_to_rate())]
 	var key: String = str(Net.names)
 	if key != _crew_key or _crew.get_child_count() == 0:
 		_crew_key = key
@@ -129,9 +129,9 @@ func _fill_crew() -> void:
 		row.add_child(l)
 		var tags: PackedStringArray = []
 		if id == 1:
-			tags.append("szef ekipy")
+			tags.append("crew boss")
 		if id == multiplayer.get_unique_id():
-			tags.append("to ty")
+			tags.append("that's you")
 		var t := Label.new()
 		t.text = ", ".join(tags)
 		t.theme_type_variation = "MutedLabel"

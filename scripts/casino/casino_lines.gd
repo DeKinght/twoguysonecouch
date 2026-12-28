@@ -4,102 +4,102 @@ extends RefCounted
 ## reszta to wspólne komentarze do tego, co się dzieje. {kto} = nick gracza, {gra} = nazwa gry, {kwota} = kwota w zł.
 
 const PEOPLE: Dictionary = {
-	"Ochroniarz": ["Pan Zbyszek", "4a7fd6", [
-		"Regulamin jest krótki: nie płaczemy na dywan.", "Pianina wnosimy bokiem. Wynosimy... rzadko.", "Trzy razy dziś słyszałem „ostatni raz”. Od tej samej osoby.", "Kaski zostają na głowie. Różnie bywa przy zsypie.",
-		"Ja nie gram. Ja widziałem, jak grają inni.", "Wchodzicie z kanapą czy po kanapę?", "Dziś spokój. Jeden pan przegrał lodówkę, ale z godnością."]],
-	"Kasjerka": ["Pani Grażynka", "c0476b", [
-		"Żetony wymieniam, wspomnień nie.", "Meble przyjmujemy, teściowych nie. Pytali.", "Kochany, zwrotów nie ma. Jest za to tabliczka, że nie ma.", "Limit dzienny to nie kara, to troska. Tak mi kazali mówić.",
-		"Jak wygracie, to się uśmiechnę. Jak przegracie, to też, bo mam taką twarz.", "Banknoty prosimy podawać bez łez, bo liczarka się zacina.", "Proszę nie opierać szafy o ladę."]],
-	"Barman": ["Pan Mietek", "3f9d5a", [
-		"Co podać? Mam wodę, wodę z cytryną i współczucie.", "Napiwek może być w żetonach. W szafkach nocnych już nie.", "Ta szklanka jest czysta. Poleruję ją, żeby nie patrzeć na bakarat.", "„The Last Drop”, ostatnia kropla. Zwykle jest to ostatnia kropla cierpliwości.",
-		"Słyszałem tu trzysta systemów na ruletkę. Wszystkie opowiadali ludzie, którzy wracali piechotą.", "Pan przy oknie czeka na swoją szansę od wtorku.", "Zenon pije tu herbatę. Mówi, że winda sama się nie zepsuje."]],
+	"Ochroniarz": ["Randall", "4a7fd6", [
+		"House rules are short. We don't cry on the carpet.", "Pianos come in sideways. They don't often... come out.", "I've heard \"last one\" three times today. From the same guy.", "Hard hats stay on. You never know, around the chute.",
+		"I don't gamble. I've seen other people do it.", "Are you here with a couch or for a couch?", "Quiet today. One gentleman lost a refrigerator, but with dignity."]],
+	"Kasjerka": ["Miss Gladys", "c0476b", [
+		"I exchange chips. I don't exchange memories.", "We take furniture, we don't take mothers-in-law. People have asked.", "There's no refunds, honey. There is a sign that says there's no refunds.", "The daily limit isn't a punishment, it's care. They told me to say that.",
+		"If you win, I'll smile. If you lose, I'll smile too, it's just my face.", "Please hand in your bills without tears, the counter jams.", "Please don't lean the wardrobe on the counter."]],
+	"Barman": ["Old Mitch", "3f9d5a", [
+		"What'll it be? I've got water, water with lemon, and sympathy.", "You can tip in chips. Not in nightstands, not anymore.", "This glass is clean. I'm polishing it so I don't have to watch the baccarat.", "It's called \"The Last Drop.\" It's usually the last drop of patience.",
+		"I've heard three hundred systems for roulette in here. All of them from people who walked home.", "The gentleman by the window's been waiting for his chance since Tuesday.", "Lenny drinks his tea here. He says the elevator won't break itself."]],
 	"Pianista": ["Maestro", "8a5fc0", [
-		"Znam trzy utwory. Ten jest czwarty.", "Fortepian jest służbowy. Poprzedni ktoś postawił na czerwone.", "Gram smutno, gdy bank wygrywa. Czyli gram smutno.", "Na życzenie zagram marsza. Pogrzebowego, dla kanapy.", "Cii... teraz będzie ładny moment. O, już był."]],
-	"Przy barze A": ["Wiesiek", "c79a12", [
-		"Ja tu tylko siedzę. Żona myśli, że na rybach.", "Postawiłem dziś na siódemkę. Siódemka postawiła na mnie krzyżyk.", "Hoker niski, stawka wysoka. Tak trzeba żyć.", "Miałem kanapę. Teraz mam historię o kanapie.", "Nie pij tej z zieloną etykietą. To płyn do podłogi, stoi dla koloru."]],
-	"Przy barze B": ["Edek Kombinator", "e07a1f", [
-		"Mam system. Najpierw przegrywam, potem opowiadam o systemie.", "Bank zawsze wygrywa? To ja postawię na bank. Nie pozwolili.", "Umiesz liczyć karty? Ja umiem. Jest ich pięćdziesiąt dwie.", "Kiedyś tu wygrałem. Mam świadka, ale przegrał telefon."]],
-	"Przy stoliku A": ["Kujon Bartek", "4a7fd6", [
-		"Policzyłem to. Statystycznie powinienem być teraz w domu.", "Zwrot dziewięćdziesiąt siedem procent brzmi świetnie, póki nie zagrasz trzydzieści razy.", "Pani Krysia ogrywa mnie w wojnę. W wojnę!", "Entropia zawsze rośnie, a moje żetony wręcz przeciwnie."]],
-	"Przy stoliku B": ["Pani Krysia", "c0476b", [
-		"Ja, dziecko, przyszłam tylko do toalety. W dziewięćdziesiątym ósmym.", "Ten młody blefuje. Uszy mu się ruszają.", "Karty są jak bigos: trzeba umieć odczekać.", "Postawiłam raz wnuka. Oddali. Dopłacili.", "Usiądź, bo się garbisz. I nie dobieraj do siedemnastu."]],
-	"Karciarz A": ["Taryfiarz Rysiek", "e07a1f", [
-		"Na dole gra się uczciwie. Każdy oszukuje tak samo.", "Taryfa stoi pod drzwiami. Od środy.", "Beczka jest pusta. Sprawdzaliśmy. Dwa razy.", "Kubki? Patrz na ręce, nie na kubki. Albo odwrotnie, ja przegrałem oboma sposobami."]],
-	"Karciarz B": ["Seba", "d5382f", [
-		"Spoko, my tu tylko w makao.", "Kości pod ścianą to jest sport. Rozgrzewkę robiłem.", "Widziałeś szczura? To Ryszard. Jest starszy stażem niż barman.", "Bijesz się na liczenie? Bo na ręce to za łatwo."]],
-	"Sam przy beczce": ["Heniek", "7a6a58", [
-		"Kelner! A, prawda. To piwnica.", "Czekam, aż klatka się otworzy. Tam jest mój fotel.", "Moja lodówka świeci tam światełkiem. Wie, że patrzę.", "Lotto z betoniarki to jedyna betoniarka, która coś mi dała. Raz."]],
-	"Turysta": ["Turysta Tomek", "2f9aa8", [
-		"Przewodnik mówił: muzeum mebli. Trochę się zgadza!", "Zrobiłem kanapie sto zdjęć. Na każdym się obraca!", "Tu w piwnicy jest ulica. Czy ona jest na mapie?", "U nas też jest kasyno, ale tam nikt nie krzyczy na szafę.", "Kupiłem magnes na lodówkę. Potem przegrałem lodówkę."]],
+		"I know three pieces. This is the fourth.", "The piano belongs to the house. Somebody put the last one on red.", "I play sad songs when the house wins. So, I play sad songs.", "I take requests. I do a lovely march. A funeral one, for the couch.", "Shh... there's a nice bit coming up. Oh, that was it."]],
+	"Przy barze A": ["Wes", "c79a12", [
+		"I'm just sitting here. My wife thinks I'm fishing.", "I bet on seven today. Seven didn't bet on me.", "Low stool, high stakes. That's how you live.", "I used to have a couch. Now I have a story about a couch.", "Don't drink the one with the green label. It's floor cleaner, it's there for the color."]],
+	"Przy barze B": ["Eddie the Angle", "e07a1f", [
+		"I've got a system. First I lose, then I tell people about the system.", "The house always wins? Then I'll bet on the house. They won't let me.", "Can you count cards? I can. There's fifty-two.", "I won here once. I've got a witness, but he lost his phone."]],
+	"Przy stoliku A": ["Bart the Brain", "4a7fd6", [
+		"I ran the numbers. Statistically, I should be at home right now.", "A ninety-seven percent return sounds great until you've played thirty times.", "Miss Doris is beating me at war. At WAR!", "Entropy always goes up. My chips, on the other hand."]],
+	"Przy stoliku B": ["Mrs. Kowalski", "c0476b", [
+		"I only came in to use the bathroom, dear. In ninety-eight.", "That young man's bluffing. His ears are moving.", "Cards are like a stew. You have to know how to wait.", "I bet my grandson once. They gave him back. They paid me.", "Sit up, you're slouching. And don't hit on seventeen."]],
+	"Karciarz A": ["Rick the Cabbie", "e07a1f", [
+		"It's an honest game down here. Everybody cheats the same.", "My cab's right outside. Since Wednesday.", "The barrel's empty. We checked. Twice.", "Cups? Watch the hands, not the cups. Or the other way around, I've lost both ways."]],
+	"Karciarz B": ["Shaun", "d5382f", [
+		"Relax, we're just playing crazy eights.", "Dice against the wall, that's a sport. I warmed up for it.", "You see that rat? That's Richard. He's been here longer than the bartender.", "Want to have a counting contest? Arm wrestling's too easy."]],
+	"Sam przy beczce": ["Hank", "7a6a58", [
+		"Waiter! Oh, right. It's the basement.", "I'm waiting for the cage to open. My armchair's in there.", "That's my refrigerator in there with the little light on. It knows I'm looking.", "A cement mixer lottery. It's the only cement mixer that ever gave me anything. Once."]],
+	"Turysta": ["Tom the Tourist", "2f9aa8", [
+		"The guide said it's a furniture museum. He's not wrong!", "I took a hundred pictures of the couch. In every one of them it's rotating!", "There's a street in the basement. Is it on the map?", "We have casinos back home too, but nobody yells at a wardrobe.", "I bought a fridge magnet. Then I lost the fridge."]],
 	"Brzuchaty": ["Stefan", "c79a12", [
-		"Ta kanapa mnie rozumie.", "Wygląda na miękką. Pytałem, czy można usiąść. Nie można.", "Przyszedłem w butach, wyjdę w kapciach. Jak dobrze pójdzie.", "Gram na czuja. Czuj mówi, żeby iść na kebab."]],
-	"Wazniak": ["Prezes Nowak", "8a5fc0", [
-		"Nie „przegrałem”. Zainwestowałem w emocje.", "Moja asystentka wie, że jestem na spotkaniu. Z ruletką.", "W biznesie liczy się ryzyko. I faktura. Dostanę fakturę?", "Kupiłbym to kasyno, ale najpierw odbiję się na wyścigu."]],
-	"Ziomek": ["Kosa", "d5382f", [
-		"Byku, dawaj na lodówkę w gonitwie, ona ma ciąg!", "Widziałem, jak pianino wygrało o klawisz. Płakałem.", "Ten automat jest ciepły. Dosłownie, dotknij, grzeje.", "Dziś mam dzień. Wczoraj też miałem, ale gorszy."]],
-	"Boss": ["Don Kanapone", "3a3c44", [
-		"Złożyli mi propozycję nie do odrzucenia. Trzy do dwóch na oczko.", "Szanuję ludzi, którzy stawiają meble. To jest honor.", "Nie pytaj, skąd mam drobne.", "Rodzina jest najważniejsza. Zaraz po niej czerwone."]],
+		"That couch understands me.", "It looks soft. I asked if I could sit on it. I can't.", "I came in shoes, I'll leave in slippers. If it goes well.", "I play by gut. My gut says get a burrito."]],
+	"Wazniak": ["Chairman Norton", "8a5fc0", [
+		"I didn't \"lose.\" I invested in emotions.", "My assistant knows I'm in a meeting. With the roulette table.", "Business is about risk. And receipts. Can I get a receipt?", "I'd buy this casino, but first I'll win it all back on the race."]],
+	"Ziomek": ["Blade", "d5382f", [
+		"Put it on the fridge, man, that thing's got pull!", "I saw a piano win by one key. I cried.", "This machine's hot. Literally, touch it, it's warm.", "It's my day today. Yesterday was my day too, but a worse one."]],
+	"Boss": ["Don Couchone", "3a3c44", [
+		"They made me an offer I couldn't refuse. Three to two on blackjack.", "I respect people who bet furniture. That's honor.", "Don't ask where I got the change.", "Family comes first. Red's a close second."]],
 	"Tonya": ["Tonya", "c0476b", [
-		"Koło fortuny patrzy na mnie krzywo. Ja na nie też.", "Mam szczęśliwe klapki. Przegrywam w nich wygodniej.", "Kto położył kanapę na podeście? Kto to odkurza?!", "Skarbie, nie stój tak, bo mi szczęście zasłaniasz."]],
-	"Pechowiec": ["Mirek Pech", "7a6a58", [
-		"Postawiłem na czerwone. Wypadło, że mam iść do domu.", "Zsyp dał mi pół stawki. To mój rekord.", "Czarny kot przebiegł mi drogę i sam zawrócił.", "Raz wygrałem. Alarm przeciwpożarowy przerwał rundę.", "Nie stój blisko, to się przenosi."]],
-	"Nerd": ["Statystyk Paweł", "4a7fd6", [
-		"Kulka nie ma pamięci. Ja niestety mam.", "Oczko ma najlepszy zwrot w lokalu. Zwracam uwagę, że to nadal nie jest sto.", "Zapisuję wyniki. Na razie wychodzi mi rachunek.", "Gdyby grać nieskończenie długo, przegra się nieskończenie dokładnie."]],
-	"Influ": ["Dżesika", "ff6aa8", [
-		"Hejka, dzisiaj sprawdzamy, czy kanapa przynosi lajki!", "Czekaj, nagraj mnie, jak wygrywam. No to nagraj, jak prawie.", "To światło przy neonach robi mi taką cerę, że mogę przegrywać.", "Kod rabatowy KANAPA daje minus sto procent portfela."]],
-	"Janusz": ["Janusz", "e07a1f", [
-		"Panie, za komuny to się grało na kapsle i też było co przegrać.", "Kartony? Ja kartony znam. Ja w kartonie trzymam karton.", "Dwadzieścia złotych?! Za tyle to ja mam obiad i jeszcze słoik na jutro.", "Szwagier mówi, że kostka jest krzywa. Szwagier też jest krzywy."]],
-	"Babcia": ["Babcia Jadzia", "8a5fc0", [
-		"Ulicę mają w piwnicy, a przejścia dla pieszych ani jednego porządnego.", "Synku, zjadłeś coś? Bo na pusty żołądek to się tylko przegrywa.", "Ten z obrazu przeszedł raz. Potem chciał drugi.", "Emerytura jest pierwszego. Do pierwszego jest dużo zabawy."]],
-	"Kark": ["Łysy", "d5382f", [
-		"Podniosę każdą stawkę. I każdą szafę.", "Pytali, czy umiem blefować. Powiedziałem, że tak. Skłamałem.", "Ta wajcha jest za lekka. Oderwałem dwie.", "Gram ostrożnie. Raz wygrałem automat, bo się urwał."]],
+		"The wheel of fortune's looking at me funny. I'm looking right back.", "These are my lucky slides. It's more comfortable losing in them.", "Who puts a couch on a pedestal? And who vacuums it?!", "Honey, don't stand there, you're blocking my luck."]],
+	"Pechowiec": ["Bad Luck Mike", "7a6a58", [
+		"I put it on red. It came up go home.", "The chute gave me half my bet back. That's my record.", "A black cat crossed my path, and then it turned around.", "I won once. The fire alarm interrupted the round.", "Don't stand close, it's contagious."]],
+	"Nerd": ["Paul the Statistician", "4a7fd6", [
+		"The ball has no memory. Unfortunately, I do.", "Blackjack has the best return in the house. I'd point out that it's still not a hundred.", "I write down my results. So far it's a bill.", "If you play for infinitely long, you lose with infinite precision."]],
+	"Influ": ["Jessica", "ff6aa8", [
+		"Hiii, today we're finding out if a couch gets likes!", "Wait, film me when I win. Okay, film me when I almost win.", "The neon does such things for my skin that I'm allowed to lose.", "Promo code COUCH gets you a hundred percent off your wallet."]],
+	"Janusz": ["Gary", "e07a1f", [
+		"In my day we played for bottle caps, and you could still lose everything.", "Boxes? I know boxes. I keep a box in a box.", "Twenty bucks?! That's my dinner, and leftovers for tomorrow!", "My brother-in-law says that die's crooked. So's my brother-in-law."]],
+	"Babcia": ["Grandma Edna", "8a5fc0", [
+		"They have a whole street in the basement, and not one decent crosswalk.", "Did you eat something, dear? On an empty stomach you only ever lose.", "The man in the painting crossed once. Then he wanted to do it again.", "My pension comes on the first. There's a lot of fun to be had until the first."]],
+	"Kark": ["Shiny Pete", "d5382f", [
+		"I'll raise any bet. And any wardrobe.", "They asked if I can bluff. I said yes. I was lying.", "That lever's too light. I've torn off two.", "I play carefully. I once won a machine, because it came off."]],
 }
 
 ## Rozmowy: [kto, kto, [kwestie na zmianę]].
 const TALKS: Array = [
-	["Przy barze A", "Przy barze B", ["Edek, a ten twój system działa?", "Działa. Tylko pieniędzy w nim nie ma."]], ["Przy barze A", "Przy barze B", ["Pożycz stówę.", "Pożyczyłem ci wczoraj.", "Bo wczoraj było pewne."]],
-	["Przy barze B", "Barman", ["Mietek, jeszcze raz to samo.", "To samo, czyli na zeszyt?"]], ["Barman", "Przy barze A", ["Żona dzwoniła.", "Powiedz, że biorą. Na robaka."]],
-	["Przy stoliku A", "Przy stoliku B", ["To niemożliwe, znowu dama?", "Możliwe, dziecko. Mam ich pięć."]], ["Przy stoliku B", "Przy stoliku A", ["Co ty tak liczysz?", "Prawdopodobieństwo.", "Licz lepiej na siebie."]],
-	["Przy stoliku A", "Przy stoliku B", ["Pani Krysiu, w kartach nie ma jokera kier.", "A w moich jest."]],
-	["Karciarz A", "Karciarz B", ["Makao!", "Miałeś powiedzieć przed rzutem.", "To powiem po makale."]], ["Karciarz B", "Karciarz A", ["Rysiek, ile masz na liczniku?", "Trzy tysiące. Stoi i nabija."]], ["Karciarz A", "Karciarz B", ["Słyszałeś, że na górze mają dywan?", "Dywan to się dopiero przegrywa."]],
+	["Przy barze A", "Przy barze B", ["Eddie, does that system of yours work?", "It works. There's just no money in it."]], ["Przy barze A", "Przy barze B", ["Lend me a hundred.", "I lent you one yesterday.", "Yesterday was a sure thing."]],
+	["Przy barze B", "Barman", ["Mitch, same again.", "Same again, meaning on the tab?"]], ["Barman", "Przy barze A", ["Your wife called.", "Tell her they're biting."]],
+	["Przy stoliku A", "Przy stoliku B", ["Impossible, another queen?", "It's possible, child. I have five of them."]], ["Przy stoliku B", "Przy stoliku A", ["What are you counting?", "Probability.", "Don't count on it."]],
+	["Przy stoliku A", "Przy stoliku B", ["Mrs. Kowalski, there's no joker of hearts in a deck.", "There is in mine."]],
+	["Karciarz A", "Karciarz B", ["Last card!", "You're supposed to say that before.", "Then I'll say it after."]], ["Karciarz B", "Karciarz A", ["Rick, what's on your meter?", "Three thousand. It's parked, and it's running."]], ["Karciarz A", "Karciarz B", ["I hear they've got carpet upstairs.", "Carpet's where the real losing happens."]],
 ]
 
 ## Gdy sami obstawiają.
 const BET: Dictionary = {
-	"bandyta": ["No, mała, pokaż trzy kanapy!", "Ostatni raz. Serio. Dziś.", "Ciągnę delikatnie, bo się obraża.", "Kaczuszki, chodźcie do taty!"],
-	"kolo": ["Zielone. Zawsze zielone. No, prawie.", "Kręć, kręć, byle nie w lewo!", "Złote. Raz się żyje.", "Różowe, bo pasuje do butów."],
-	"ruletka": ["Czerwone!", "Czarne, mam przeczucie.", "Wszyscy na parzyste, ja z nimi.", "Siedemnaście. Tyle mam lat w środku."],
-	"gonitwa": ["Fotel, biegnij, ty nierobie!", "Stawiam na szafę. Długi krok.", "Lodówka ma chłodną głowę. Biorę.", "No dalej, kanapa, jeszcze jeden dywan!"],
-	"bakarat": ["Bankier. Bankierzy zawsze mają.", "Stawiam na gracza, z solidarności.", "Remis. Jak w małżeństwie."],
-	"kosci": ["Tata potrzebuje nowych butów!", "Siódemka, no proszę cię!", "Chuchnij. Nie na mnie, na kości.", "Pod ścianę i z wiarą!"]}
-const WIN: Array = ["Jest! Jest! Widzieliście?!", "Wygrałem {kwota} zł! Dzwonię do mamy!", "Mówiłem! Nikt nie słuchał, ale mówiłem!", "Kolacja dzisiaj z dwóch dań!", "To nie szczęście, to talent.", "Plus {kwota} zł. Szybko, zanim się rozmyśli!"]
-const WIN_BIG: Array = ["{kwota} zł?! Trzymajcie mnie, bo kupię kanapę!", "O MATKO. O MATKO. O KANAPO!", "Kończę z pracą! No, przynajmniej do poniedziałku!"]
-const LOSE: Array = ["No i po ptakach.", "Prawie. Znowu prawie.", "To była rozgrzewka.", "Kto mnie popchnął?", "Dobra, jeszcze jeden i idę. Naprawdę.", "Nie no, to jest ustawione.", "Pieniądze szczęścia nie dają. Ich brak też nie."]
+	"bandyta": ["Come on, baby, show me three couches!", "Last one. Seriously. Today.", "I pull it gently, it gets offended.", "Duckies, come to papa!"],
+	"kolo": ["Green. Always green. Well, almost.", "Spin, spin, just not to the left!", "Gold. You only live once.", "Pink, it goes with my shoes."],
+	"ruletka": ["Red!", "Black, I've got a feeling.", "Everybody's on even, so I'm with them.", "Seventeen. That's how old I am inside."],
+	"gonitwa": ["Run, armchair, you lazy bum!", "I'm on the wardrobe. Long stride.", "The fridge keeps a cool head. I'm in.", "Come on, couch, one more carpet!"],
+	"bakarat": ["Banker. Bankers always have it.", "I'm on the player, out of solidarity.", "A tie. Like in marriage."],
+	"kosci": ["Daddy needs a new pair of shoes!", "Seven, I'm begging you!", "Blow on it. Not on me, on the dice.", "Against the wall, and have faith!"]}
+const WIN: Array = ["Yes! Yes! Did you see that?!", "I won ${kwota}! I'm calling my mom!", "I told you! Nobody listened, but I told you!", "There's going to be dessert tonight!", "That's not luck, that's talent.", "Up ${kwota}. Quick, before it changes its mind!"]
+const WIN_BIG: Array = ["${kwota}?! Hold me back, or I'll buy a couch!", "OH MY GOD. OH MY GOD. OH MY COUCH!", "I'm quitting my job! At least until Monday!"]
+const LOSE: Array = ["And there it goes.", "Almost. Again, almost.", "That was a warm-up.", "Who bumped me?", "Okay, one more and I'm leaving. Really.", "Come on, that's rigged.", "Money can't buy happiness. Neither can having none."]
 ## Gdy gracz obok coś wygra albo przegra.
-const CHEER: Array = ["Brawo, {kto}! Stawiasz!", "Ależ im to idzie!", "Patrzcie na {kto}! Dziś ma dzień!", "Ja tu stałem obok, to moja zasługa!", "O rany, {kto}, nauczysz mnie?"]
-const PITY: Array = ["Uuu. Zabolało, aż tu poczułem.", "Nie martw się, {kto}, ja przegrałem więcej.", "Klatka w piwnicy ma jeszcze miejsce.", "Szkoda. Ładna była ta kwota.", "{kto}, oddychaj. Nosem."]
-const FURNITURE_WON: Array = ["Szafa wraca do domu! Wzruszyłem się!", "Obronili mebel! Szacunek!"]
-const FURNITURE_LOST: Array = ["Oho, kolejny grat do klatki.", "Klient się ucieszy. Nie."]
+const CHEER: Array = ["Bravo, {kto}! You're buying!", "Look at them go!", "Look at {kto}! What a day!", "I was standing right here, so that was me!", "Wow, {kto}, will you teach me?"]
+const PITY: Array = ["Ooh. I felt that from here.", "Don't worry, {kto}, I lost more.", "There's still room in the basement cage.", "A shame. That was a nice number.", "{kto}, breathe. Through your nose."]
+const FURNITURE_WON: Array = ["The furniture's going home! I'm all choked up!", "They saved it! Respect!"]
+const FURNITURE_LOST: Array = ["Uh-oh, another one for the cage.", "The client's going to love that. No, they won't."]
 ## Kasjerka przy wadze: {mebel}, {kwota}.
-const SCALE_PUT: Array = ["{mebel}. {kwota} zł i ani złotówki więcej.", "{mebel}, {kwota} zł. Ładny. Szkoda by było.", "Przyjmuję: {mebel}, {kwota} zł. Kwitka nie ma.", "O, {mebel}. Warte {kwota} zł, wzdychania gratis."]
-const SCALE_BACK: Array = ["Zabieracie? Mądrze.", "I cały! Rzadki widok.", "Do widzenia, {mebel}. Było miło."]
-const SCALE_LOST: Array = ["{mebel} pojechał do piwnicy.", "Uwaga, zapadnia! No, już po.", "Klientowi powiedzcie, że się zgubił w transporcie."]
+const SCALE_PUT: Array = ["One {mebel}. ${kwota} and not a dollar more.", "One {mebel}, ${kwota}. A nice one. It'd be a shame.", "Accepted, one {mebel}, ${kwota}. There's no receipt.", "Oh, a {mebel}. Worth ${kwota}, the sighing's free."]
+const SCALE_BACK: Array = ["Taking it back? Smart.", "And in one piece! You don't see that often.", "Goodbye, {mebel}. It was nice."]
+const SCALE_LOST: Array = ["The {mebel} went to the basement.", "Watch out, trapdoor! Well, too late.", "Tell the client it got lost in transit."]
 ## Kasjerka: {kwota}.
-const DESK_IN: Array = ["Proszę, żetony za {kwota} zł. Nie jeść.", "{kwota} zł w żetonach. Niech wam służą, chociaż chwilę.", "Reszty nie wydaję, bo i tak wróci."]
-const DESK_OUT: Array = ["{kwota} zł na konto firmy. No, no.", "Wypłacam {kwota} zł i udaję, że mi nie żal.", "{kwota} zł. Idźcie, póki dobrze idzie."]
-const DESK_BUST: Array = ["Pusto? To ja wołam Zbyszka.", "Bez żetonów to tylko zwiedzanie, a zwiedzanie skończone.", "Zbyszek! Państwo już wychodzą!"]
-const DESK_BROKEN: Array = ["Sejf pusty... SZEFIE!", "Rozbili bank! Ja tu tylko sprzątam!"]
-const SCALE_DEAR: Array = ["{mebel} za {kwota} zł? Za drogie, bierzemy do {max} zł.", "Ładny grat, ale taki drogi? Do {max} zł, kochany.", "{mebel}? Sejf by tego nie udźwignął. Limit to {max} zł."]
-const BOUNCER_OUT: Array = ["Zamknięte to zamknięte. Proszę bardzo, chodnik.", "Hop! I do jutra, {kto}.", "Kanapa śpi, {kto} też idzie spać."]
+const DESK_IN: Array = ["Here you go, ${kwota} in chips. Don't eat them.", "${kwota} in chips. Use them well, however briefly.", "I don't give change, it always comes back anyway."]
+const DESK_OUT: Array = ["${kwota} to the company account. Well, well.", "Paying out ${kwota} and pretending it doesn't hurt.", "${kwota}. Go, while you're ahead."]
+const DESK_BUST: Array = ["Empty? Then I'm calling Randall.", "No chips means you're just touring, and the tour's over.", "Randall! These folks are just leaving!"]
+const DESK_BROKEN: Array = ["The safe's empty... BOSS!", "They broke the bank! I just clean here!"]
+const SCALE_DEAR: Array = ["A {mebel} for ${kwota}? Too rich, we go up to ${max}.", "Nice piece, but that expensive? Up to ${max}, honey.", "A {mebel}? Our safe couldn't lift that. The limit's ${max}."]
+const BOUNCER_OUT: Array = ["Closed is closed. There you go, sidewalk.", "Hup! See you tomorrow, {kto}.", "The couch is going to sleep, and so is {kto}."]
 ## Do spłukanych: na początku odliczania i przy wyrzucaniu.
-const BOUNCER_BUST: Array = ["Puste kieszenie? Liczę do piętnastu.", "Idę po was. Powoli, ale idę.", "{kto}, drzwi są tam. Piętnaście sekund."]
-const BOUNCER_KICK: Array = ["Hop! Chodnik jest za darmo, {kto}.", "Mówiłem: do piętnastu.", "{kto}: kieszenie puste, ale lot ładny."]
-const BOUNCER: Array = ["Dalej wchodzą tylko poważne firmy. Wróćcie z rangą.", "Sznur wisi nie bez powodu.", "Widzicie sznur? Sznur widzi was."]
+const BOUNCER_BUST: Array = ["Empty pockets? I'm counting to fifteen.", "I'm coming for you. Slowly, but I'm coming.", "{kto}, the door's over there. Fifteen seconds."]
+const BOUNCER_KICK: Array = ["Hup! The sidewalk's free, {kto}.", "I said fifteen.", "{kto}. Empty pockets, but nice form in the air."]
+const BOUNCER: Array = ["Serious companies only past this point. Come back with a rank.", "The rope's there for a reason.", "You see the rope? The rope sees you."]
 ## Ustępuje miejsca przy automacie; ktoś stoi mu na drodze.
-const YIELD: Array = ["Siadaj, siadaj, rozgrzałem ci go.", "Twoja kolej, i tak mnie nie lubi.", "Proszę bardzo. Zostawiam z żalem i długiem."]
-const EXCUSE: Array = ["Przepraszam, przejście do szczęścia.", "Uwaga, idę z pełną kieszenią marzeń!", "Można? Dziękuję.", "Panie, nie stój pan na środku kasyna."]
+const YIELD: Array = ["Sit, sit, I warmed it up for you.", "Your turn, it doesn't like me anyway.", "All yours. I leave it with regret and debt."]
+const EXCUSE: Array = ["Excuse me, coming through to happiness.", "Watch out, pocketful of dreams coming through!", "May I? Thank you.", "Hey, don't stand in the middle of a casino."]
 ## Gdy przystanie, żeby popatrzeć: gra albo rzecz.
-const WATCHING: Array = ["Ładnie tu. Cicho tylko w portfelu.", "Popatrzę, patrzenie jest za darmo.", "Raz się rozejrzę i wracam do gry.", "Ktoś coś wygrał? Tak z ciekawości.", "Dzisiaj gra wieczoru to {wieczor}. Pierwsze wygrane płacą więcej!"]
+const WATCHING: Array = ["It's nice here. The only quiet thing's my wallet.", "I'll just watch, watching's free.", "One look around and I'm back in the game.", "Did somebody win something? Just curious.", "Tonight's featured game is {wieczor}. The first wins pay extra!"]
 
 
 static func who(id: String) -> String:

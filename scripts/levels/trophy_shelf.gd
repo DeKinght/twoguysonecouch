@@ -8,16 +8,16 @@ const MEBLE: String = "res://assets/models/meble/%s.glb"
 const ZAB: String = "res://assets/models/zlecenia/%s.glb"
 ## budynek -> [katalog, model, nazwa figurki, obrót]. Kolejność na półce od lewej, taka jak rangi.
 const TROPHIES: Array = [
-	["babcia", ZAB, "zab_kot_rudy", "Rudy z siódemki", 0.5], ["mikro", MEBLE, "walizka", "Mieszkanie w walizce", 0.3],
-	["willa", MEBLE, "flaming", "Flaming, 2 mln obserwujących", 0.6], ["klub", MEBLE, "kula_disco", "Ostatnia kula", 0.0],
-	["zlomowisko", ZAB, "zab_magnes", "Magnes na graty", 0.4], ["galeria", MEBLE, "banan_na_tasmie", "Banan (oryginał)", 0.0],
-	["startup", MEBLE, "jednorozec", "Jednorożec po upadłości", 0.8], ["tesciowa", MEBLE, "krasnal", "Krasnal teściowej", 0.2],
-	["winda", MEBLE, "akordeon", "Akordeon prezesa Zenona", 0.3],
-	["magazyn", MEBLE, "skrzynia_tykajaca", "Skrzynia (nie tyka)", 0.4], ["rozwod", MEBLE, "puchar", "Puchar przechodni: jej, jego", 0.0],
-	["chlodnia", MEBLE, "pingwin_roman", "Roman, w skali", 0.2], ["fabryka_postep", MEBLE, "zloty_trybik", "Złoty Trybik 1974", 0.0],
-	["dom_pogrzebowy", MEBLE, "urna", "Urna (to nie kawa)", 0.0], ["sklep_zoologiczny", MEBLE, "klatka_chomik", "Chomik na emeryturze", 0.3],
-	["czwarte", MEBLE, "globus", "Globus z czwartego", 0.0], ["silownia", MEBLE, "kettlebell", "Kettlebell (kieszonkowy)", 0.2],
-	["stary_dwor", MEBLE, "kufer_mimik", "Mimik, nie dotykać", 0.3],
+	["babcia", ZAB, "zab_kot_rudy", "The Redhead From Number Seven", 0.5], ["mikro", MEBLE, "walizka", "An Apartment in a Suitcase", 0.3],
+	["willa", MEBLE, "flaming", "Flamingo, 2M Followers", 0.6], ["klub", MEBLE, "kula_disco", "The Last Ball", 0.0],
+	["zlomowisko", ZAB, "zab_magnes", "Junk Magnet", 0.4], ["galeria", MEBLE, "banan_na_tasmie", "Banana (Original)", 0.0],
+	["startup", MEBLE, "jednorozec", "Unicorn, Post-Bankruptcy", 0.8], ["tesciowa", MEBLE, "krasnal", "The Mother-in-Law's Gnome", 0.2],
+	["winda", MEBLE, "akordeon", "Chairman Lenny's Accordion", 0.3],
+	["magazyn", MEBLE, "skrzynia_tykajaca", "Crate (Not Ticking)", 0.4], ["rozwod", MEBLE, "puchar", "Challenge Cup: Hers, His", 0.0],
+	["chlodnia", MEBLE, "pingwin_roman", "Roman, to Scale", 0.2], ["fabryka_postep", MEBLE, "zloty_trybik", "Golden Cog, 1974", 0.0],
+	["dom_pogrzebowy", MEBLE, "urna", "Urn (Not Coffee)", 0.0], ["sklep_zoologiczny", MEBLE, "klatka_chomik", "Retired Hamster", 0.3],
+	["czwarte", MEBLE, "globus", "Globe From the Fourth Floor", 0.0], ["silownia", MEBLE, "kettlebell", "Kettlebell (Pocket-Sized)", 0.2],
+	["stary_dwor", MEBLE, "kufer_mimik", "Mimic, Do Not Touch", 0.3],
 ]
 const STEP: float = 0.22
 const BOARDS: int = 3                  ## tyle desek obok siebie (assets/models/sklep/polka.glb, 1,6 m)
@@ -57,7 +57,7 @@ func refresh() -> void:
 		board.position.x = (k - (BOARDS - 1) * 0.5) * 1.6 * BOARD
 	for i in TROPHIES.size():
 		_place(i, now[i + 2])
-	_sign("PAMIĄTKI  %d z %d" % [count(), TROPHIES.size()])
+	_sign("SOUVENIRS  %d of %d" % [count(), TROPHIES.size()])
 	_join.call_deferred()   # półka dostaje swoje miejsce dopiero po wejściu do sceny
 
 
@@ -78,7 +78,7 @@ func _place(i: int, have: bool) -> void:
 	spot.position = Vector3((i - (TROPHIES.size() - 1) * 0.5) * STEP, 0.0, 0.15)
 	_things.add_child(spot)
 	if not have:
-		spot.text = "Puste miejsce: 5★ za „%s”" % title if Company.is_open("house:" + String(t[0])) else "Puste miejsce: jeszcze nie znacie tego adresu"
+		spot.text = "Empty spot: 5★ for \"%s\"" % title if Company.is_open("house:" + String(t[0])) else "Empty spot: you don't know this address yet"
 		var ring := MeshInstance3D.new()          # kółko w kurzu
 		var disc := CylinderMesh.new()
 		disc.top_radius = 0.07

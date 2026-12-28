@@ -495,14 +495,14 @@ size = Vector3(3.22, 2.5, 5.94)
 
 [node name="Rozwod" type="Node3D" unique_id=1623274156]
 script = ExtResource("1")
-display_name = "dom w trakcie rozwodu"
+display_name = "house mid-divorce"
 weight = 1.0
 can_be_destination = false
 roof_height = 7.9
 items_asleep = true
-mission_title = "Rozwód Ekspresowy"
+mission_title = "Express Divorce"
 mission_pay = 1.15
-mission_text = "Rozwód. Co jest po której stronie taśmy, to jej albo jego, i jedzie pod inny adres. Mediator podpowie, czyje. Przed domem latają talerze: poproście o rozejm albo biegnijcie między rzutami."
+mission_text = "A divorce. What's on each side of the tape is hers or his, and goes to a different address. The mediator can tell you whose is whose. There are plates flying in front of the house. Ask for a truce, or run between throws."
 his_slots = "Rtv,Telewizor,FotelJego,Regal,KomodaHol,Akwarium,Lodowka,Mikrofala,Krzeslo3,Krzeslo4,NocnaJego,KanapaJego,NocnaPuchar,Puchar,Gitara,Biurko,Komputer,FotelBiurowy,KomodaJego,Gramofon,Hantle,KartonJego1,KartonJego2,ZdjecieJego,Skrzynia,Rower,Grill,Wozek,Drabina"
 
 [node name="Shell" type="Node3D" parent="." unique_id=1080119240]
@@ -1206,8 +1206,8 @@ open_rotation = Vector3(0, 0, 1.5359)
 duration = 1.6
 transition = 0
 sound = ExtResource("6")
-label_closed = "Otwórz bramę"
-label_open = "Zamknij bramę"
+label_closed = "Open the gate"
+label_open = "Close the gate"
 panel_size = Vector3(0.05, 2.23, 2.54)
 panel_offset = Vector3(0, -1.115, 0)
 panel_model = "res://assets/models/zlecenia/brama_uchylna.glb"
@@ -1466,8 +1466,8 @@ gavel = ExtResource("mlotek")
 transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, -3.06, 0.565, -1.1)
 script = ExtResource("head")
 head = ExtResource("psiak")
-text = "Pogłaszcz Ugodę"
-say = PackedStringArray("Ugoda liznęła rękę. Neutralnie.", "Pies ma na imię Ugoda. Jedyna, jaką zawarli.", "Od poniedziałku do środy szczeka po jej myśli.", "Obie smycze napięte. Ogon też głosuje.", "Pies prosi o azyl na waszej pace.")
+text = "Pet Settlement"
+say = PackedStringArray("Settlement licked your hand. Neutrally.", "The dog's name is Settlement. It's the only one they ever reached.", "From Monday to Wednesday the dog barks on her behalf.", "Both leashes are tight. The tail gets a vote too.", "The dog's requesting asylum in your van.")
 sound = "ambient/dog_a"
 pitch = 1.5
 box = Vector3(0.44, 0.52, 0.44)

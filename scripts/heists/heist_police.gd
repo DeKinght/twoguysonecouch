@@ -15,10 +15,10 @@ const THINK: float = 0.2
 const LANE_SIDE: float = 1.35          ## od osi jezdni w stronę domu
 const BRAKE_TIME: float = 3.4         ## dojazd radiowozu [s]
 const LINES: Dictionary = {
-	"arrive": ["POLICJA! Odłożyć kanapę i ręce do góry!", "Policja! Nikt nie rusza szafy!"],
-	"chase": ["Stać! W imieniu osiedla!", "Stój, bo spiszę!", "Nie uciekaj, i tak mamy kolegę z drugiej strony!", "Stać! To jest służbowe bieganie!"],
-	"cuff": ["Mam go! Ale ciężki od tych sztućców.", "Ma pan prawo zachować kapeć.", "Do suki. Znaczy: do radiowozu."],
-	"lost": ["Gdzie on pobiegł?", "Sprawdź pod łóżkiem!", "Widziałeś go? Bo ja mam zadyszkę."],
+	"arrive": ["POLICE! Put down the couch and put your hands up!", "Police! Nobody move the wardrobe!"],
+	"chase": ["Stop! In the name of the neighborhood!", "Stop or I'll write you up!", "Don't run, we've got a guy on the other side anyway!", "Stop! This is official police running!"],
+	"cuff": ["I've got him! He's heavy, it must be the silverware.", "You have the right to remain in your slippers.", "In the car. The one with the lights."],
+	"lost": ["Where'd he go?", "Check under the bed!", "Did you see him? Because I'm out of breath."],
 }
 
 const STOP_X: float = 6.5             ## tyle w bok od drzwi zatrzymuje się radiowóz [m]
@@ -59,7 +59,7 @@ func server_call(seconds: float = CALL_TIME) -> void:
 func _rpc_called(seconds: float) -> void:
 	called = true
 	left = seconds
-	get_tree().call_group("hud", "show_alert", "Policja w drodze! Zostało %d s." % roundi(seconds), "CartoonRed")
+	get_tree().call_group("hud", "show_alert", "Police on the way! %d s left." % roundi(seconds), "CartoonRed")
 	watch = PoliceWatch.new()
 	watch.name = "Police"
 	session.add_child(watch)
@@ -254,7 +254,7 @@ func _step_out(i: int) -> Vector3:
 func _rpc_arrived(ids: Array) -> void:
 	arrived = true
 	_ids.assign(ids)
-	get_tree().call_group("hud", "show_alert", "POLICJA! Do busa albo za płot - na piechotę was nie dogonią za działką.", "CartoonRed")
+	get_tree().call_group("hud", "show_alert", "POLICE! Get to the van or over the fence. On foot they won't chase you past the lot.", "CartoonRed")
 
 
 func _say(id: int, key: String) -> void:
@@ -271,7 +271,7 @@ func _rpc_say(id: int, text: String) -> void:
 		layer.layer = 3
 		add_child(layer)
 		var b := ClientBubble.new()
-		b.who = "Posterunkowy"
+		b.who = "Officer"
 		b.tint = Color(0.6, 0.8, 1.0)
 		b.show_face = false
 		layer.add_child(b)

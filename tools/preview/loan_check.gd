@@ -58,7 +58,7 @@ func _run() -> void:
 	await _sync()
 	if host:
 		pc.accepted_job = ""
-	_check("łóżko przed robotą: %s" % _bed().interact_text(), not host or _bed().interact_text() == "Idź spać (dziś jeszcze 3 zlecenia)")
+	_check("łóżko przed robotą: %s" % _bed().interact_text(), not host or _bed().interact_text() == "Go to sleep (3 jobs left today)")
 	await _sleep(2)
 	_check("rata bliżej o dzień", Company.days_to_rate() == 1)
 	await _sync()
@@ -75,7 +75,7 @@ func _run() -> void:
 		pc.user_id = 0
 		Company.server_add_money(18000)
 	await _until(func() -> bool: return Company.money == 20000, 3.0)
-	_check("łóżko: %s" % _bed().interact_text(), _bed().interact_text() == "Idź spać")
+	_check("łóżko: %s" % _bed().interact_text(), _bed().interact_text() == "Go to sleep")
 	# lokata od klienta, dwie noce, 8%
 	await _sync()
 	if not host:
@@ -95,7 +95,7 @@ func _run() -> void:
 	await _until(func() -> bool: return Company.debt == 96000, 3.0)
 	_check("po wpłacie 4000 zostało 6000 raty", Company.rate_due() == 6000)
 	await _sleep(4)
-	_check("bank pobrał resztę: konto %d, dług %d" % [Company.money, Company.debt], Company.money == 10480 and Company.debt == 90000 and nights == [0, 0, 0, 6000])
+	_check("bank pobrał resztę: konto %d, dług %d, noce %s" % [Company.money, Company.debt, nights], Company.money == 10480 and Company.debt == 90000 and nights == [0, 0, 0, 6000])
 	_check("następna rata 15000 za 2 dni", Company.rate_due() == 15000 and Company.days_to_rate() == 2)
 
 	# Polisa: połowa szkód, znika po zleceniu.

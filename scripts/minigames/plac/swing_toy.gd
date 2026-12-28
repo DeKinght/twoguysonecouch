@@ -14,7 +14,7 @@ const PUMP: float = 1.05
 const JUMP_MAX: float = 8.0            ## [m/s] najmocniejsze wybicie
 const STYLE: int = 50
 const TURNS_MAX: int = 3
-const LINES: Array[String] = ["Listonosz skacze dalej.", "Ładnie. Jak na szafę.", "Kolana już dzwonią po L4.", "Sędzia z Zakopanego wstał!", "Rekord osiedla blisko!"]
+const LINES: Array[String] = ["The mailman jumps farther.", "Nice. For a wardrobe.", "Your knees are already calling in sick.", "The Olympic judge stood up!", "That's close to the neighborhood record!"]
 
 class Seat:
 	var a: float = 0.0                ## wychylenie, + = w przód (-Z)
@@ -72,7 +72,7 @@ func _model(id: String) -> Node3D:
 
 
 func seat_text(seat: int) -> String:
-	return "Popchnij: %s" % who(seat) if seats[seat] != 0 else "Pohuśtaj się"
+	return "Push: %s" % who(seat) if seats[seat] != 0 else "Get on the swing"
 
 
 func push_text(seat: int) -> String:
@@ -131,10 +131,10 @@ func _over(c: Seat) -> void:
 	c.turns += 1
 	sound("syrena", Vector3(0, BAR, 0), -10.0)
 	if c.turns > TURNS_MAX:
-		say("Koniec łańcucha! Drążek mówi dość.", "CartoonRed")
+		say("End of the chain! The bar says enough.", "CartoonRed")
 		_jump()
 		return
-	_hud.pop("PRZEZ DRĄŻEK!" if c.turns == 1 else "PRZEZ DRĄŻEK ×%d!" % c.turns, Color("ff8a3d"))
+	_hud.pop("OVER THE BAR!" if c.turns == 1 else "OVER THE BAR ×%d!" % c.turns, Color("ff8a3d"))
 
 
 func _jump() -> void:
@@ -153,7 +153,7 @@ func landed(at: Vector3, stood: bool) -> void:
 		sound("brawa", p, -8.0)
 	report("hustawka", cm)
 	var n: int = clampi(cm / 170, 0, LINES.size() - 1)
-	say("%s m%s  %s" % [number(cm / 100.0, 2), " (telemark!)" if stood else "", LINES[n]], "CartoonGreen" if stood else "CartoonYellow")
+	say("%s m%s  %s" % [number(cm / 100.0, 2), " (stuck the landing!)" if stood else "", LINES[n]], "CartoonGreen" if stood else "CartoonYellow")
 
 
 func pack(seat: int) -> Array:
@@ -197,8 +197,8 @@ func view_fov(_seat: int) -> float:
 
 func hint() -> String:
 	if me >= 0 and riders[me].fly:
-		return "[SPACJA]: telemark tuż przed ziemią!"
-	return "[W]: w przód   [S]: w tył   [SPACJA]: skok   [E]: zejdź"
+		return "[SPACE]: stick the landing, right before the ground!"
+	return "[W]: forward   [S]: back   [SPACE]: jump   [E]: get off"
 
 
 func make_hud() -> Control:
