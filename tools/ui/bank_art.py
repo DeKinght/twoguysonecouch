@@ -171,7 +171,7 @@ def coin(at, rot=(0, 0, 0), r=.2):
     o = lathe(mat(GOLD, .24, .45), [(max(a * r, 1e-4), z) for a, z in prof], 288, lambda t: 1 - .009 * (1 + math.cos(t * 48)))
     w = o.modifiers.new("w", "WEIGHTED_NORMAL")
     w.keep_sharp = True
-    text(mat(GOLD2, .28, .45), "zł", (0, r * .03, h * .55), r * 1.05, (0, 0, 0), r * .045)
+    text(mat(GOLD2, .28, .45), "$", (0, r * .03, h * .55), r * 1.05, (0, 0, 0), r * .045)
     e = group(start=s, at=at)
     e.rotation_euler = [math.radians(a) for a in rot]
     return e

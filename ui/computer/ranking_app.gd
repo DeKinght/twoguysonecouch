@@ -145,9 +145,9 @@ func _details(list: Array[Dictionary], index: int, ours: int) -> Control:
 	var tiles := HBoxContainer.new()
 	tiles.add_theme_constant_override("separation", 10)
 	info.add_child(tiles)
-	tiles.add_child(_tile(RivalCatalog.fmt(f["rep"]) + "★", "ocena" if f["rated"] else "to start with"))
+	tiles.add_child(_tile(RivalCatalog.fmt(f["rep"]) + "★", "rating" if f["rated"] else "to start with"))
 	tiles.add_child(_tile(str(f["jobs"]), "jobs done"))
-	tiles.add_child(_tile(str(Company.review_total()), "opinie") if f["us"] else _tile(str(f["taken"]), "taken from you",
+	tiles.add_child(_tile(str(Company.review_total()), "reviews") if f["us"] else _tile(str(f["taken"]), "taken from you",
 			JobsApp.RED if int(f["taken"]) > 0 else JobsApp.INK))
 	info.add_child(JobsApp._line())
 
@@ -194,7 +194,7 @@ static func _mood(f: Dictionary) -> Array:
 ## Etykieta przy firmie w tabeli: [tekst, kolor], pusta gdy nic się nie dzieje.
 static func _badge(f: Dictionary) -> Array:
 	if f["us"]:
-		return ["Wy", JobsApp.ORANGE]
+		return ["You", JobsApp.ORANGE]
 	if int(f["anger"]) >= SabotageCatalog.WAR_AT:
 		return _mood(f)
 	if int(f["fix"]) > 0:

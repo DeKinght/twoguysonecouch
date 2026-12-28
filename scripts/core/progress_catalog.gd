@@ -153,7 +153,7 @@ static func gain(level: int, share: float, stars: int, dares: int, dares_of: int
 	var out: Array = []
 	if share <= 0.0:
 		return out
-	out.append(["%s job" % ["easy", "medium", "trudne", "VIP"][clampi(level, 0, 3)], maxi(1, roundi(JOB_GAIN[clampi(level, 0, 3)] * clampf(share, 0.0, 1.0)))])
+	out.append(["%s job" % ["easy", "medium", "hard", "VIP"][clampi(level, 0, 3)], maxi(1, roundi(JOB_GAIN[clampi(level, 0, 3)] * clampf(share, 0.0, 1.0)))])
 	if STAR_GAIN[clampi(stars, 0, 5)] > 0:
 		out.append(["%d★ review" % stars, STAR_GAIN[clampi(stars, 0, 5)]])
 	if dares > 0:

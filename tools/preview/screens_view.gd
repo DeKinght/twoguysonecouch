@@ -12,7 +12,7 @@ func _ready() -> void:
 	Company.save_path = "user://test_ekrany_%s.cfg" % "_".join(a)
 	RenderingServer.set_default_clear_color(Color("6f7d6c"))
 	Company.renoma = 184
-	Company.last_gain = {"lines": [["Zlecenie średnie", 14], ["Opinia 4★", 3], ["Boss's wagers", 2], ["First time at this address", 5]], "sum": 24, "from": 160, "to": 184}
+	Company.last_gain = {"lines": [["Medium job", 14], ["4★ review", 3], ["Boss's wagers", 2], ["First time at this address", 5]], "sum": 24, "from": 160, "to": 184}
 	for name_: String in (a if not a.is_empty() else ["wczytywanie", "garderoba", "podsumowanie", "pelne", "wlamanie", "pismo", "kola", "zetony"]):
 		await call("_" + name_)
 	get_tree().quit()
@@ -85,30 +85,30 @@ func _summary(name_: String, data: Dictionary) -> void:
 
 func _podsumowanie() -> void:
 	_awards(2)
-	_review("Influencer Mansion", 2840, "Kanapa stoi, sąsiad płacze, ja się śmieję. Polecam.")
+	_review("Influencer Mansion", 2840, "The couch is standing, the neighbor's crying, I'm laughing. Would recommend.")
 	await _summary("podsumowanie", {"title": "Influencer Mansion", "delivered": 7, "total": 7, "placed": 6, "total_pay": 2840,
-			"lines": [["Pay for perfect work", 2900], ["Damage to client's property", -240], ["Zakłady szefa (2 z 3)", 230]]})
+			"lines": [["Pay for perfect work", 2900], ["Damage to client's property", -240], ["Boss's wagers (2 of 3)", 230]]})
 
 
 ## Najdłuższy możliwy rachunek: jazda, szkody, lepkie ręce, spóźnienie i długi tytuł.
 func _pelne() -> void:
 	_awards(5)
-	_review("Teściowa Wraca o 18 i Lepiej Zdążyć", 940, "Panowie wnieśli szafę przez okno, bo drzwi były zamknięte. Drzwi były otwarte. Okna już nie ma. Szafa za to stoi i nawet się domyka.")
+	_review("Mother-in-Law's Back at Six, Hurry Up", 940, "They brought the wardrobe in through the window because the door was locked. The door was open. The window's gone. The wardrobe's standing, though, and it even closes.")
 	Ledger.record(1, "Vase", 120)
 	Ledger.record(1, "TV", 900)
 	Ledger.record(2, "Wardrobe", 220)
 	var img := Image.create(HelmetCam.SIZE.x, HelmetCam.SIZE.y, false, Image.FORMAT_RGB8)
 	img.fill(Color("7a94a8"))
-	HelmetCam.best = {"who": "Kowalski", "text": "zlot ze schodów z pralką", "frames": [img.save_jpg_to_buffer()]}
-	await _summary("pelne", {"title": "Teściowa Wraca o 18 i Lepiej Zdążyć", "delivered": 6, "total": 9, "placed": 3, "late": true, "total_pay": 940,
-			"lines": [["Pay for perfect work", 2900], ["Damage to client's property", -1240], ["Niedowiezione (3 szt.)", -720], ["Overtime", -200], ["Zakłady szefa (1 z 3)", 200]],
+	HelmetCam.best = {"who": "Kowalski", "text": "riding a washer down the stairs", "frames": [img.save_jpg_to_buffer()]}
+	await _summary("pelne", {"title": "Mother-in-Law's Back at Six, Hurry Up", "delivered": 6, "total": 9, "placed": 3, "late": true, "total_pay": 940,
+			"lines": [["Pay for perfect work", 2900], ["Damage to client's property", -1240], ["Not delivered (3 items)", -720], ["Overtime", -200], ["Boss's wagers (1 of 3)", 200]],
 			"ride": {"chain": 1240, "drift": 3.4, "air": 1.2, "near": 7, "top": 92.0, "shortcuts": 2, "mail": 5, "whole": 0.84, "new": ["chain", "top"]},
-			"theft": {"cash": 180, "hideout": [{"name": "Srebrna łyżeczka"}], "taken": 2}})
+			"theft": {"cash": 180, "hideout": [{"name": "Silver Spoon"}], "taken": 2}})
 
 
 func _wlamanie() -> void:
 	Company.heat = 2
-	await _summary("wlamanie", {"title": "Nocna robota: Teściowa", "heist": true, "headline": "Złodzieje wynieśli maszynę do szycia. Teściowa: „Oddajcie, ja szyję!”", "total_pay": 1350,
+	await _summary("wlamanie", {"title": "Night Job: Mother-in-Law", "heist": true, "headline": "THIEVES TOOK A SEWING MACHINE. MOTHER-IN-LAW: \"GIVE IT BACK, I WAS SEWING!\"", "total_pay": 1350,
 			"lines": [["Fanty: 4 szt.", 1550], ["Mandat za kapcie", -200]]})
 
 

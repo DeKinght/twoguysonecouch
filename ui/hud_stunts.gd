@@ -90,7 +90,7 @@ func _fill_card() -> void:
 		_row(id, ok)
 	for c: Node in _card.side.get_children():
 		c.free()
-	var score: Label = _card.text("%d z %d" % [won, _watch.dares.size()], 19, BossNote.SOFT, _card.side)
+	var score: Label = _card.text("%d of %d" % [won, _watch.dares.size()], 19, BossNote.SOFT, _card.side)
 	score.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	# Kwoty raz, na dole - każdy zakład płaci tyle samo.
 	var all: bool = won == _watch.dares.size()
@@ -124,7 +124,7 @@ func _row(id: String, ok: bool) -> void:
 	if d.has("check") and not ok:
 		note = "at the end"
 	elif goal > 1 and not ok:
-		note = "%d z %d" % [mini(int(_watch.counts.get(d["stat"], 0)), goal), goal]
+		note = "%d of %d" % [mini(int(_watch.counts.get(d["stat"], 0)), goal), goal]
 	if note != "":
 		var n: Label = _card.text(note, 18, BossNote.SOFT, row, 600)
 		n.size_flags_vertical = Control.SIZE_SHRINK_CENTER

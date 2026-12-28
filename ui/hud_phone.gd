@@ -235,7 +235,7 @@ func _on_progress() -> void:
 		return
 	var goal: int = _last["goal"]
 	var have: int = mini(_calls.have, goal)
-	_have.text = "%d z %d%s" % [have, goal, {"gladko": " m", "taniec": " s"}.get(_last["id"], "")]
+	_have.text = "%d of %d%s" % [have, goal, {"gladko": " m", "taniec": " s"}.get(_last["id"], "")]
 	_steps.put(have, goal)
 
 

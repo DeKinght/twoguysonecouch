@@ -44,7 +44,7 @@ const TARGETS: Array[Dictionary] = [
 		"note": "She sleeps upstairs, he sleeps downstairs. Each will think it's the other one moving the furniture out. You can make a living off that.",
 		"hint": "They're both waiting for somebody to finally take the other one's stuff. To them, moving sounds like a dream come true.",
 		"owners": [{"variant": 5, "name": "She", "bed": "Lozko", "good": ["przeprowadzka"], "bad": ["rodzina", "telewizja"], "ears": 1.0, "pace": 1.1},
-				{"variant": 1, "name": "On", "bed": "", "sofa": "m_kanapa", "good": ["przeprowadzka", "remont"], "bad": ["sen", "rodzina"], "ears": 0.7, "pace": 1.15}],
+				{"variant": 1, "name": "He", "bed": "", "sofa": "m_kanapa", "good": ["przeprowadzka", "remont"], "bad": ["sen", "rodzina"], "ears": 0.7, "pace": 1.15}],
 		"doors": ["DrzwiWejsciowe", "DrzwiTaras", "DrzwiGaraz"], "padlock": "DrzwiGaraz", "keys": [["wycieraczka", 0.0, 0.150, -3.95], ["doniczka", 0.85, 0.145, -3.85]], "safe": [-1.9, 2.95, 1.40, 0.0], "phone": [-0.2, 1.25, 4.8, 0.0],
 		"prize": {"slot": "", "kind": "m_puchar", "text": "neighborhood champion trophy", "pay": 3200}},
 	{"id": "willa", "title": "Influencer Mansion", "risk": 4, "rep": 8, "night": 540.0,

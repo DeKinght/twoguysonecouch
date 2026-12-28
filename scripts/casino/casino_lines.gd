@@ -87,7 +87,7 @@ const SCALE_LOST: Array = ["The {mebel} went to the basement.", "Watch out, trap
 ## Kasjerka: {kwota}, {czas}.
 const DESK_IN: Array = ["Here you go, ${kwota} in chips. Don't eat them.", "${kwota} in chips. Use them well, however briefly.", "I don't give change, it always comes back anyway."]
 const DESK_OUT: Array = ["${kwota} to the company account. Well, well.", "Paying out ${kwota} and pretending it doesn't hurt.", "${kwota}. Go, while you're ahead."]
-const DESK_SOON: Array = ["You've got {czas} left!", "{czas}, everybody, and then we're packing up!"]
+const DESK_SOON: Array = ["You've got {czas} left!", "Heads up, {czas}, and then we're packing up!"]
 const DESK_OVER: Array = ["That's it for today! Your chips go back to the account.", "We're closing! The couch needs its sleep too."]
 const DESK_BROKEN: Array = ["The safe's empty... BOSS!", "They broke the bank! I just clean here!"]
 const SCALE_DEAR: Array = ["A {mebel} for ${kwota}? Too rich, we go up to ${max}.", "Nice piece, but that expensive? Up to ${max}, honey.", "A {mebel}? Our safe couldn't lift that. The limit's ${max}."]

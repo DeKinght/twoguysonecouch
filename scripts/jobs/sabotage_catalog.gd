@@ -36,7 +36,7 @@ const SLOW_WAIT: int = 1              ## oferty, na które czyha ta firma, czeka
 ## Wpadka: grzywna = cena x FINE_MULT, wkurzenie + anger x BUST_ANGER_MULT.
 const FINE_MULT: float = 1.5
 const BUST_ANGER_MULT: float = 1.6
-## Wkurzenie: spadek po każdym naszym zleceniu, od ilu to już "wojna", szansa odwetu po zleceniu
+## Wkurzenie: spadek po każdym naszym zleceniu, od ilu to już "at war", szansa odwetu po zleceniu
 ## = anger x RETALIATE_RATE (anger 60 -> 30%), po odwecie wkurzenie spada o tyle.
 const ANGER_DECAY: int = 8
 const WAR_AT: int = 50
@@ -121,11 +121,11 @@ static func mood_name(anger: int) -> String:
 	if anger >= 80:
 		return "blood feud"
 	if anger >= WAR_AT:
-		return "wojna"
+		return "at war"
 	if anger >= 25:
-		return "wkurzeni"
+		return "angry"
 	if anger > 0:
-		return "podejrzliwi"
+		return "suspicious"
 	return "at peace"
 
 

@@ -1169,7 +1169,7 @@ func _rpc_player_say(peer: int, text: String) -> void:
 	b.ped = pl
 	b.far = BUBBLE_FAR
 	b.own = pl.is_local
-	b.who = "Ty" if pl.is_local else Net.get_player_name(peer)
+	b.who = "You" if pl.is_local else Net.get_player_name(peer)
 	b.tint = UITheme.INK
 	b.show_face = false
 	b.say(text, "normal")

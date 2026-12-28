@@ -239,7 +239,7 @@ func _process(delta: float) -> void:
 		left = maxf(left - delta, 0.0)
 		for mark: float in [60.0, 15.0]:
 			if was > mark and left <= mark:
-				house.decor.cashier(CasinoLines.DESK_SOON, {"czas": "minuta" if mark == 60.0 else "fifteen seconds"})
+				house.decor.cashier(CasinoLines.DESK_SOON, {"czas": "one minute" if mark == 60.0 else "fifteen seconds"})
 				_ring.rpc("ding")
 		if left <= 0.0:
 			_over("czas")

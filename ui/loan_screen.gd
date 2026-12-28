@@ -60,7 +60,7 @@ func _night() -> void:
 			UITheme.DANGER_HOVER if due > Company.funds() and Company.days_to_rate() == 0 else UITheme.TEXT)
 	var fresh: PackedStringArray = _fresh_jobs()
 	if not fresh.is_empty():
-		_text(col, "New on the board from today: %s" % " i ".join(fresh), 30, UITheme.HUD_GREEN, UITheme.hud_font(800))
+		_text(col, "New on the board from today: %s" % " and ".join(fresh), 30, UITheme.HUD_GREEN, UITheme.hud_font(800))
 	UITheme.ignore_mouse(root)
 	var tw := create_tween()
 	tw.tween_property(root, "modulate:a", 1.0, 0.4)
@@ -130,7 +130,7 @@ func _letter() -> void:
 	_line(box)
 	var facts: Array = [["Days worked", str(Company.day - (1 if won and Company.day_jobs == 0 else 0))],
 			["Jobs done", str(Company.jobs_done)],
-			["Loan paid off", "%s z %s" % [ComputerScreen._money(Company.LOAN_TOTAL - Company.debt), ComputerScreen._money(Company.LOAN_TOTAL)]]]
+			["Loan paid off", "%s of %s" % [ComputerScreen._money(Company.LOAN_TOTAL - Company.debt), ComputerScreen._money(Company.LOAN_TOTAL)]]]
 	if Company.career:
 		facts.append(["Rank", "%d, %s" % [Company.rank(), ProgressCatalog.title(Company.renoma)]])
 	if not Company.reviews.is_empty():

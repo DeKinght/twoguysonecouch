@@ -179,7 +179,7 @@ static func shape(id: String) -> AABB:
 
 ## Stan sklepu się zmienił: nowa dostawa rozstawia wszystko od nowa, zakup tylko zdejmuje sztukę.
 func _restock() -> void:
-	_account.text = "Account: $%d" % Company.money
+	_account.text = "Account: $%s" % CasinoCatalog.money(Company.money)
 	_account.modulate = INK if Company.money > 0 else Color("b3261e")
 	if _goods == null or _shown != [Company.shop_full, Company.shop_seed]:
 		_shown = [Company.shop_full.duplicate(), Company.shop_seed]
@@ -190,7 +190,7 @@ func _restock() -> void:
 		for k in list.size():
 			(list[k] as Slot).stock(k < left)
 		var l: Label3D = _prices[id]
-		l.text = ("$%d" % GearCatalog.price(id) + (" ×%d" % left if left > 1 else "")) if left > 0 else "SOLD OUT"
+		l.text = ("$%s" % CasinoCatalog.money(GearCatalog.price(id)) + (" ×%d" % left if left > 1 else "")) if left > 0 else "SOLD OUT"
 		l.font_size = 60 if left > 0 else 40
 
 
@@ -466,7 +466,7 @@ class Slot extends StaticBody3D:
 		collision_layer = Door.INTERACT_LAYER if there else 0
 
 	func interact_text() -> String:
-		return "Buy: %s, $%d" % [GearCatalog.label(id), GearCatalog.price(id)]
+		return "Buy: %s, $%s" % [GearCatalog.label(id), CasinoCatalog.money(GearCatalog.price(id))]
 
 	## Podpis pod nazwą w HUD-zie: co się z tym robi albo dlaczego nie można kupić.
 	func gear_note() -> String:

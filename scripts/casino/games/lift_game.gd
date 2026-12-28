@@ -351,8 +351,8 @@ func rows() -> Array:
 		if outs.has(p):
 			what = "%s = $%s" % [CasinoCatalog.times(outs[p][0]), CasinoCatalog.money(outs[p][1])]
 		elif phase == DOWN:
-			what = "parter"
-		out.append([("Ty" if i == me else who(i)).left(9), what, inside(i) and phase == RIDE])
+			what = "ground floor"
+		out.append([("You" if i == me else who(i)).left(9), what, inside(i) and phase == RIDE])
 	if not history.is_empty():
 		out.append(["Last rides", "  ".join(history.slice(-4).map(func(m: float) -> String: return CasinoCatalog.times(floorf(m * 100.0 + 0.5) / 100.0)))])
 	return out

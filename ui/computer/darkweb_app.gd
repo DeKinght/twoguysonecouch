@@ -185,7 +185,7 @@ func _build_site_header() -> Control:
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	names.add_theme_constant_override("separation", 0)
 	row.add_child(names)
-	var title := mlabel("C I C H A   N O C", 44, GREEN)
+	var title := mlabel("S I L E N T   N I G H T", 44, GREEN)
 	title.add_theme_color_override("font_shadow_color", Color(GREEN, 0.35))
 	title.add_theme_constant_override("shadow_offset_x", 0)
 	title.add_theme_constant_override("shadow_offset_y", 0)

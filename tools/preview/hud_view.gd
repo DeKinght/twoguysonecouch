@@ -80,9 +80,9 @@ func _notes(watch: StuntWatch) -> void:
 	await _shot("zaklady_2")
 	stunts.visible = false
 	var steps: Array[Dictionary] = [
-		{"no": 1, "head": "Take a job", "why": "The computer's in the office downstairs. Look for the yellow arrow.", "keys": ["[E] usiądź do komputera"]},
+		{"no": 1, "head": "Take a job", "why": "The computer's in the office downstairs. Look for the yellow arrow.", "keys": ["[E] sit at the computer"]},
 		{"no": 3, "head": "Drive to the client", "why": "The blue icon on the bar up top shows the way.", "icon": "compass_pickup"},
-		{"no": 4, "head": "Load the van", "why": "Take whatever's glowing. Carry the heavy stuff together.", "have": 3, "of": 9, "keys": ["[LPM] trzymaj: łap", "[Tab] lista rzeczy"]},
+		{"no": 4, "head": "Load the van", "why": "Take whatever's glowing. Carry the heavy stuff together.", "have": 3, "of": 9, "keys": ["[LMB] hold: grab", "[Tab] item list"]},
 		{"no": 7, "head": "Go back and get paid", "why": "Park at HQ, close the gate and the door, and then settle the job on the computer.", "icon": "compass_hq"}]
 	for s: Dictionary in steps:
 		guide.show_step(s)
@@ -150,15 +150,15 @@ func _together(watch: StuntWatch) -> void:
 	notes._slide = 1.0
 	notes.position.x = Notebook.MARGIN.x
 	notes.visible = true
-	for n: Array in [["Kanapa pomarańczowa", 1, 1, 0], ["Chair", 4, 2, 0], ["Lodówka z magnesami", 1, 0, 1], ["Paproć Zdzisława", 1, 0, 0], ["Telewizor kineskopowy", 1, 0, 0]]:
+	for n: Array in [["Orange Couch", 1, 1, 0], ["Chair", 4, 2, 0], ["Refrigerator With Magnets", 1, 0, 1], ["Walter's Fern", 1, 0, 0], ["Old Tube TV", 1, 0, 0]]:
 		var struck: bool = n[2] == n[1]
 		notes._rows.append({"name": n[0], "total": n[1], "delivered": n[3], "placed": n[2], "destroyed": 0, "struck": struck, "red": false, "progress": 1.0 if struck else 0.0})
 	notes.queue_redraw()
 	guide.show_step({"no": 5, "head": "Drive to the new address", "why": "Close the back of the van first. The green icon on the bar up top shows the way.", "icon": "compass_delivery"})
 	guide._wait = 999.0
 	guide.set_process(true)
-	calls._rpc_ring({"id": "taniec", "who": "gwiazda", "name": "Vanessa (500K followers)", "offer": "Hejka! Robię rolkę o ludziach pracy. Zatańczcie wszyscy naraz przez 5 sekund, płacę!",
-			"win": "Mega!", "lose": "Dobra.", "task": "Tańczcie razem przez 5 sekund", "goal": 5, "time": 60.0, "reward": 90, "fine": 0, "node": ""})
+	calls._rpc_ring({"id": "taniec", "who": "gwiazda", "name": "Vanessa (500K followers)", "offer": "Hiii! I'm making a video about working people. Dance, all of you at once, for 5 seconds, and I'll pay!",
+			"win": "Epic!", "lose": "Fine.", "task": "Dance together for 5 seconds", "goal": 5, "time": 60.0, "reward": 90, "fine": 0, "node": ""})
 	calls._rpc_start(1, 60.0, Vector3.INF)
 	calls.have = 2
 	calls.progressed.emit()
@@ -180,7 +180,7 @@ func _calls() -> void:
 	var n: int = 0
 	for id: String in ["zaklad", "klakson", "gladko", "pilne"]:
 		var o: Array = CallCatalog.OFFERS[id].back() if id != "pilne" else CallCatalog.OFFERS[id][1]
-		var fill: Dictionary = {"n": CallCatalog.KINDS[id]["goal"], "m": 300, "item": "Fotel rozkładany z podnóżkiem", "rival": "Speedy Box"}
+		var fill: Dictionary = {"n": CallCatalog.KINDS[id]["goal"], "m": 300, "item": "Recliner With Footrest", "rival": "Speedy Box"}
 		calls._rpc_ring({"id": id, "who": o[0], "name": String(CallCatalog.PEOPLE[o[0]]["name"]).format(fill), "offer": String(o[1]).format(fill),
 				"win": o[2], "lose": o[3], "task": String(CallCatalog.KINDS[id]["task"]).format(fill), "goal": fill["n"], "time": 95.0,
 				"reward": 240, "fine": 120 if id == "zaklad" else 0, "node": ""})
@@ -209,7 +209,7 @@ func _frames(n: int) -> void:
 
 
 func _shot(shot_name: String) -> void:
-	var sums: Array[String] = ["+60 zł", "+120 zł"]     # udawane zlecenie nic nie płaci
+	var sums: Array[String] = ["+$60", "+$120"]     # udawane zlecenie nic nie płaci
 	for l: Node in stunts.find_children("*", "Label", true, false):
 		if (l as Label).text == "+$0":
 			(l as Label).text = sums.pop_front()

@@ -110,7 +110,7 @@ func show_step(step: Dictionary) -> void:
 	_at = no
 	_check.visible = false
 	_step.add_theme_color_override("font_color", INK)
-	_count.text = "%d z %d" % [no, STEPS]
+	_count.text = "%d of %d" % [no, STEPS]
 	_bar.part = float(no - 1) / (STEPS - 1)
 	_step.text = step["head"]
 	_why.text = glue(step["why"])
@@ -122,7 +122,7 @@ func show_step(step: Dictionary) -> void:
 	_load_row.visible = step.has("of")
 	if _load_row.visible:
 		_load.put(step["have"], step["of"])
-		(_load_row.get_child(1) as Label).text = "%d z %d" % [step["have"], step["of"]]
+		(_load_row.get_child(1) as Label).text = "%d of %d" % [step["have"], step["of"]]
 	var keys: Array = step.get("keys", [])
 	if _shown != step["head"] + str(keys):
 		_shown = step["head"] + str(keys)

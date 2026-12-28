@@ -79,7 +79,7 @@ func refresh() -> void:
 	_free.visible = not _job.visible
 	if _job.visible:
 		_name.text = String(s.job.get("title", "Job"))
-		_count.text = "%d z %d" % [s.delivered_count, s.total_count]
+		_count.text = "%d of %d" % [s.delivered_count, s.total_count]
 		_boxes.put(s.delivered_count, s.total_count)
 		_time.text = JobSession.format_time(s.time_left) if s.time_left > 0.0 else "overtime"
 		_time.add_theme_color_override("font_color", INK if s.time_left > 60.0 else Color("c23b2e"))

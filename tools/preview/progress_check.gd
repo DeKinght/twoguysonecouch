@@ -331,7 +331,7 @@ func _saves() -> void:
 	_check("stary zapis po 12 zleceniach: ranga %d, nitro zostaje" % Company.rank(), Company.renoma == 228 and Company.rank() == 4 and Company.equipped_level("nitro") == 2 and Company.owns("nitro", 2))
 	_check("stara tablica dalej działa, a zamknięty towar zniknął z półek", not JobBoard.get_offer("b42_0").is_empty() and not Company.shop_full.has("hak"))
 	Company.career = false
-	_check("tryb „Wszystko otwarte”", Company.rank() == 10 and Company.buy_blocker("nitro", 3) == "Not enough money ($7000 short)" and Company.is_open("app:darkweb"))
+	_check("tryb „Wszystko otwarte”", Company.rank() == 10 and Company.buy_blocker("nitro", 3) == "Not enough money ($7,000 short)" and Company.is_open("app:darkweb"))
 	Company.server_add_review({"stars": 5, "title": "x", "pay": 1}, {"job": JobBoard.generate(5)[0], "result": {"delivered": 4, "total": 4}})
 	_check("bez rang nie ma renomy", Company.renoma == 228 and Company.last_gain.is_empty())
 

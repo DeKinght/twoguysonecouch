@@ -6,8 +6,8 @@ const SIZE := Vector2i(700, 450)
 ## id -> [auto, logo: [środek, bok kwadratu, tabliczka z nazwą (z, y) albo zero, napis], ładunek: [mebel, miejsce, obrót w stopniach, skala]]
 const FLEET: Dictionary = {
 	"my": ["", [Vector3(0.752, 1.08, -0.6), 0.7, Vector2.ZERO, ""], []],
-	"meblotrans": ["ciezarowka", [Vector3(0.77, 1.05, -0.14), 0.62, Vector2(1.92, 0.76), "Meblo\nTrans"], []],
-	"szybki_karton": ["dostawczak", [Vector3(0.79, 1.09, -0.24), 0.5, Vector2(1.3, 0.62), "Szybki\nKarton"], [
+	"meblotrans": ["ciezarowka", [Vector3(0.77, 1.05, -0.14), 0.62, Vector2(1.92, 0.76), "Furni\nTrans"], []],
+	"szybki_karton": ["dostawczak", [Vector3(0.79, 1.09, -0.24), 0.5, Vector2(1.3, 0.62), "Speedy\nBox"], [
 		["pudlo_jego", Vector3(0.1, 1.62, -0.1), Vector3(0, 20, 0), 0.62], ["pudlo_jej", Vector3(-0.2, 1.62, -0.75), Vector3(0, -15, 0), 0.62],
 		["pudlo_jej", Vector3(0.02, 1.93, -0.3), Vector3(0, 48, 0), 0.5]]],
 	"dzwigacze": ["pickup", [Vector3(0.75, 0.76, 0.12), 0.26, Vector2.ZERO, ""], [

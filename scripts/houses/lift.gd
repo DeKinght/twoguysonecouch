@@ -176,7 +176,7 @@ func _player(parent: Node3D, stream: AudioStream, db: float, reach: float) -> Au
 func button_text(index: int, inside: bool) -> String:
 	if phase == Phase.STUCK:
 		return "Smack the panel" if inside else "The elevator's stuck. Smack a button"
-	var where: String = "parter" if index == 0 else "floor %d" % index
+	var where: String = "ground floor" if index == 0 else "floor %d" % index
 	if phase != Phase.IDLE:
 		return "Elevator's moving"
 	if inside:

@@ -254,7 +254,7 @@ func _finish() -> void:
 			names.append(who(i))
 			fair = fair and tally[i][3]
 	var all: int = roundi(sum / maxf(names.size(), 1.0))
-	var best: bool = fair and not names.is_empty() and Company.server_record("zespol_" + String(songs[song]["id"]), " i ".join(names), all)
+	var best: bool = fair and not names.is_empty() and Company.server_record("zespol_" + String(songs[song]["id"]), " and ".join(names), all)
 	tell(&"_rpc_end", [song, pct, all, best])
 
 
@@ -666,7 +666,7 @@ class Stage extends MiniHud:
 			if g.seats[i] == 0:
 				continue
 			var t: Array = g.tally[i]
-			write(("Ty" if i == g.me else g.who(i)).left(12) + (", guitar" if i == 0 else ", buckets"), Vector2(r.position.x + 26, y), 24, INK, -1, 700)
+			write(("You" if i == g.me else g.who(i)).left(12) + (", guitar" if i == 0 else ", buckets"), Vector2(r.position.x + 26, y), 24, INK, -1, 700)
 			write("%d%%" % roundi(100.0 * t[0] / maxf(t[1], 1.0)) if t[1] > 0.0 else "–", Vector2(r.end.x - 26, y), 34, INK, 1)
 			y += 54
 		var run: int = g.tally[g.me][2]

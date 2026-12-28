@@ -396,7 +396,7 @@ func buy_blocker(cat_id: String, lvl: int) -> String:
 	if UpgradeCatalog.category(cat_id)["tiered"] and not owns(cat_id, lvl - 1):
 		return "Buy this first: %s" % UpgradeCatalog.level(cat_id, lvl - 1)["name"]
 	if money < int(info["price"]):
-		return "Not enough money ($%d short)" % (int(info["price"]) - money)
+		return "Not enough money ($%s short)" % CasinoCatalog.money(int(info["price"]) - money)
 	return ""
 
 
@@ -480,7 +480,7 @@ func gear_blocker(id: String) -> String:
 	if int(shop.get(id, 0)) <= 0:
 		return "Sold out. New delivery after the next job"
 	if money < GearCatalog.price(id):
-		return "Not enough money ($%d short)" % (GearCatalog.price(id) - money)
+		return "Not enough money ($%s short)" % CasinoCatalog.money(GearCatalog.price(id) - money)
 	return ""
 
 
@@ -868,7 +868,7 @@ func black_buy_blocker(item_id: String) -> String:
 	if stash_count(item_id) >= int(item.get("max", 1)):
 		return "You've got enough of those"
 	if cash < int(item["price"]):
-		return "Not enough cash ($%d short)" % (int(item["price"]) - cash)
+		return "Not enough cash ($%s short)" % CasinoCatalog.money(int(item["price"]) - cash)
 	return ""
 
 
@@ -957,7 +957,7 @@ func server_fence() -> bool:
 	var paid: int = fence_total()
 	cash += paid
 	loot.clear()
-	_server_alert("The fence took the loot: +$%d in cash" % paid, "CartoonGreen")
+	_server_alert("The fence took the loot: +$%s in cash" % CasinoCatalog.money(paid), "CartoonGreen")
 	_server_commit()
 	return true
 
@@ -1041,7 +1041,7 @@ func sabotage_blocker(rival_id: String, service_id: String) -> String:
 	if service_id == "tax_call" and rival_value(rival_id, "fix") > 0:
 		return "The IRS is already sitting in their office"
 	if money < int(sv["price"]):
-		return "Not enough money in the account ($%d short)" % (int(sv["price"]) - money)
+		return "Not enough money in the account ($%s short)" % CasinoCatalog.money(int(sv["price"]) - money)
 	return ""
 
 

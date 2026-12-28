@@ -29,7 +29,11 @@ func _draw() -> void:
 	draw_circle(Vector2(26, mid), 21.5, FILL)
 	var no: String = str(Company.rank())
 	draw_string(bold, Vector2(0, mid + 10.0), no, HORIZONTAL_ALIGNMENT_CENTER, 52.0, 28, UITheme.INK)
-	draw_string(bold, Vector2(62, mid - 5.0), ProgressCatalog.title(Company.renoma), HORIZONTAL_ALIGNMENT_LEFT, size.x - 62.0, 18, TEXT)
+	var title: String = ProgressCatalog.title(Company.renoma)
+	var px: int = 18
+	while px > 12 and bold.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > size.x - 62.0:
+		px -= 1
+	draw_string(bold, Vector2(62, mid - 5.0), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 62.0, px, TEXT)
 	var bar := Rect2(62, mid + 6.0, size.x - 62.0, 12.0)
 	draw_style_box(ComputerScreen.box(GROOVE, 6, 0), bar)
 	if part > 0.0:

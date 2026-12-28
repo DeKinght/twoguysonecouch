@@ -256,7 +256,7 @@ func _land(f: Dictionary) -> void:
 
 
 static func darts_text(n: int) -> String:
-	return "%d %s" % [n, "dart" if n == 1 else ("lotki" if n % 10 in [2, 3, 4] and not n % 100 in [12, 13, 14] else "lotek")]
+	return "%d %s" % [n, "dart" if n == 1 else "darts"]
 
 
 func _chalk() -> void:
@@ -443,7 +443,7 @@ class Board extends MiniHud:
 			var on: bool = i == g.turn
 			if on:
 				draw_texture_rect(RenderBox.texture("zakreslacz"), Rect2(r.position.x + 10, y - 27, r.size.x - 20, 54), false, Color(1, 1, 1, 0.9))
-			write(("Ty" if i == g.me else g.who(i)).left(14), Vector2(r.position.x + 26, y), 27, INK if on else SOFT, -1, 700)
+			write(("You" if i == g.me else g.who(i)).left(14), Vector2(r.position.x + 26, y), 27, INK if on else SOFT, -1, 700)
 			write(str(g.left_pts[i]), Vector2(r.end.x - 26, y), 38, INK if on else SOFT, 1)
 			y += 58
 		for i in 3:   # lotki tej kolejki

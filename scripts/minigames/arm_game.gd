@@ -248,7 +248,7 @@ class Bar extends MiniHud:
 		draw_rect(Rect2(Vector2(x, r.position.y + 8), Vector2(maxf(r.end.x - 8 - x, 0.0), r.size.y - 16)), RED)
 		draw_rect(Rect2(r.position + Vector2(8, 8), Vector2(r.size.x - 16, 11)), Color(1, 1, 1, 0.22))
 		draw_texture_rect(RenderBox.texture("suwak"), Rect2(x - 43, r.get_center().y - 47, 86, 86), false)
-		write("Ty", Vector2(r.position.x + 24, r.get_center().y), 28)
+		write("You", Vector2(r.position.x + 24, r.get_center().y), 28)
 		write(g.who(1 - g.me).left(14), Vector2(r.end.x - 24, r.get_center().y), 28, INK, 1)
 		if g.phase == ArmGame.COUNT:
 			var n: int = clampi(int(g._t / 0.75), 0, 3)

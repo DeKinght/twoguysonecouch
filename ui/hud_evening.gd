@@ -136,7 +136,7 @@ func _fill_dares() -> void:
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if int(info["goal"]) > 1 and not d[2]:
-			_dares.text("%d z %d" % [d[1], info["goal"]], 18, BossNote.SOFT, line)
+			_dares.text("%d of %d" % [d[1], info["goal"]], 18, BossNote.SOFT, line)
 
 
 func summary(total: int, rows: Array) -> void:

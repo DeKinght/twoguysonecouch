@@ -145,7 +145,7 @@ func _draw() -> void:
 	# łup
 	draw_line(Vector2(664, 14), Vector2(664, H - 14), Color(CREAM, 0.22), 2.0)
 	_text("LOOT", Vector2(680, 27), 14, Color(CREAM, 0.65))
-	_text("$%d" % h.haul_value, Vector2(680, 54), 25, YELLOW)
+	_text("$%s" % CasinoCatalog.money(h.haul_value), Vector2(680, 54), 25, YELLOW)
 	var prize: String = String((h.job["prize"] as Dictionary)["name"]) if (h.job["prize"] as Dictionary).has("name") else ""
 	_text(("✓ " if h.prize_in else "• ") + prize, Vector2(680, 78), _fit("• " + prize, 15, 156.0), GREEN if h.prize_in else CREAM)
 	_pills = 0

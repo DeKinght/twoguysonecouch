@@ -49,8 +49,8 @@ func _wyczyny() -> void:
 
 func _podsumowanie() -> void:
 	Company.renoma = 184
-	Company.last_gain = {"lines": [["Zlecenie średnie", 14], ["Opinia 4★", 3], ["Boss's wagers", 2], ["First time at this address", 5]], "sum": 24, "from": 160, "to": 184}
-	var review: Dictionary = {"stars": 4, "text": "Kanapa stoi, sąsiad płacze, ja się śmieję. Polecam.", "name": "Miss Doris", "variant": 2, "look": 1, "title": "Influencer Mansion", "pay": 2840,
+	Company.last_gain = {"lines": [["Medium job", 14], ["4★ review", 3], ["Boss's wagers", 2], ["First time at this address", 5]], "sum": 24, "from": 160, "to": 184}
+	var review: Dictionary = {"stars": 4, "text": "The couch is standing, the neighbor's crying, I'm laughing. Would recommend.", "name": "Miss Doris", "variant": 2, "look": 1, "title": "Influencer Mansion", "pay": 2840,
 			"day": 3, "sub": "Influencer Mansion", "t": int(Time.get_unix_time_from_system())}
 	Company.reviews = [review]
 	Company.stars_hist = [0, 0, 0, 1, 0]
@@ -58,7 +58,7 @@ func _podsumowanie() -> void:
 	AwardTracker.has_results = true
 	var s := SummaryScreen.new()
 	s.data = {"title": "Influencer Mansion", "delivered": 7, "total": 7, "placed": 6, "total_pay": 2840, "lines": [["Pay for perfect work", 2900], ["Damage to client's property", -240],
-			["Zakłady szefa (2 z 3)", 230]]}
+			["Boss's wagers (2 of 3)", 230]]}
 	add_child(s)
 	await _shot("podsumowanie", 200)
 	s.queue_free()

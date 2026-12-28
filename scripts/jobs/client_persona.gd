@@ -92,13 +92,13 @@ const NAMES_ZUL: Array[String] = ["Stan Plastic Bag", "Old Mitch", "Hank From th
 ##   w stronę MOOD_REST), share (jak często się trafia).
 const TRAITS: Dictionary = {
 	"nerwus": {"name": "Short Fuse", "short": "Follows you around, rushes you and gets underfoot.",
-			"plus": "pays extra for a fast job (+15%)", "minus": "loses his temper in a flash",
+			"plus": "pays extra for a fast job (+15%)", "minus": "loses it in a flash",
 			"anger": 1.8, "calm": 0.03, "share": 1.0, "color": Color(0.93, 0.36, 0.3)},
 	"wyluz": {"name": "Laid-Back", "short": "Stands aside and stays out of the way. Not much bothers him.",
 			"plus": "+20% time for the job", "minus": "a symbolic tip at best",
 			"anger": 0.5, "calm": 0.12, "share": 1.0, "color": Color(0.35, 0.75, 0.45)},
 	"pedant": {"name": "Neat Freak", "short": "Watches your hands and makes sure everything stands straight.",
-			"plus": "+15% if everything's in the right place", "minus": "every scratch hurts him twice as much",
+			"plus": "+15% if everything's in the right place", "minus": "every scratch hurts twice as much",
 			"anger": 1.2, "calm": 0.05, "share": 0.9, "color": Color(0.35, 0.55, 0.9)},
 	"gadula": {"name": "Chatterbox", "short": "Follows you around and talks. Nonstop. About everything.",
 			"plus": "when happy, buys you a round (+10%)", "minus": "chats you up and gets underfoot",

@@ -415,7 +415,7 @@ func _stealable(item: Grabbable) -> bool:
 
 func _honest(item: Grabbable) -> String:
 	if HeistSession.live != null:
-		return "cash" if item.loot != "" and LootCatalog.is_cash(item.loot) else "fence pays $%d" % HeistSession.price_of(item)
+		return "cash" if item.loot != "" and LootCatalog.is_cash(item.loot) else "fence pays $%s" % CasinoCatalog.money(HeistSession.price_of(item))
 	return "return it to the client: +$%d" % LootCatalog.reward(item.loot, roundi(item.value))
 
 
@@ -560,7 +560,7 @@ class Watch extends Control:
 				draw_circle(mid + Vector2(0, -9), 7.0, UITheme.HUD_YELLOW, true, -1.0, true)
 			draw_texture_rect(pocket, Rect2(mid - full * 0.5, full), false, Color.WHITE if i < count else Color(0.75, 0.75, 0.82, 0.85))
 		if count > 0:
-			_label(font, "in your pockets: $%d" % worth, at + Vector2(0, 92), 16, UITheme.HUD_YELLOW)
+			_label(font, "in your pockets: $%s" % CasinoCatalog.money(worth), at + Vector2(0, 92), 16, UITheme.HUD_YELLOW)
 
 	func _label(font: Font, text: String, at: Vector2, px: int, color: Color) -> void:
 		var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
@@ -800,7 +800,7 @@ func _refresh_job() -> void:
 	var total: int = session.total_count
 	_set_number(_job_delivered, "%d/%d" % [session.delivered_count, total])
 	_set_number(_job_placed, "%d/%d" % [session.placed_count, total])
-	_set_number(_job_pay, "$%d" % session.projected_pay())
+	_set_number(_job_pay, "$%s" % CasinoCatalog.money(session.projected_pay()))
 	var client: JobClient = session.client()
 	_client_chip.visible = client != null
 	if client != null:
@@ -907,7 +907,7 @@ func _on_damage(peer_id: int, item_name: String, loss: int) -> void:
 	var label := Label.new()
 	label.theme_type_variation = "HudSmallLabel"
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	label.text = "%s: %s  −$%d" % [Ledger.display_name(peer_id), item_name, loss]
+	label.text = "%s: %s  −$%s" % [Ledger.display_name(peer_id), item_name, CasinoCatalog.money(loss)]
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_feed_box.add_child(label)
 	_feed_entries.append({"node": label, "expire": Time.get_ticks_msec() / 1000.0 + FEED_SECONDS})
@@ -915,7 +915,7 @@ func _on_damage(peer_id: int, item_name: String, loss: int) -> void:
 		(_feed_entries.pop_front()["node"] as Node).queue_free()
 	_shake(_damage_panel)
 	var burst := Burst.new()
-	burst.text = "−$%d" % loss
+	burst.text = "−$%s" % CasinoCatalog.money(loss)
 	# Pod panelem strat, trochę losowo - kilka szkód naraz nie nakłada się idealnie.
 	burst.position = Vector2(_root.size.x - 150.0 + randf_range(-40, 20), 170.0 + randf_range(-10, 40))
 	_root.add_child(burst)
@@ -962,7 +962,7 @@ func _refresh_feed() -> void:
 		tw.tween_property(label, "modulate:a", 0.0, 0.25)
 		tw.tween_callback(label.queue_free)
 	var lost: int = Ledger.total_lost()
-	_set_number(_total, "Losses: $%d" % lost)
+	_set_number(_total, "Losses: $%s" % CasinoCatalog.money(lost))
 	# Tylko w trakcie zlecenia - po jego końcu (powrót do bazy) Ledger trzyma jeszcze szkody
 	# do podsumowania i opinii, ale w rogu już ich nie pokazujemy.
 	var in_job: bool = get_tree().get_first_node_in_group("job") != null

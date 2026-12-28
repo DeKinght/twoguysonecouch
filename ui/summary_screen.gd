@@ -181,7 +181,7 @@ func _build_theft(box: VBoxContainer) -> void:
 		return
 	var parts: PackedStringArray = []
 	if cash > 0:
-		parts.append("dirty cash +$%d" % cash)
+		parts.append("dirty cash +$%s" % CasinoCatalog.money(cash))
 	if not hideout.is_empty():
 		var names: PackedStringArray = []
 		for it: Dictionary in hideout:
@@ -478,7 +478,7 @@ func _build_renown() -> void:
 	var what := _label(head, "Reputation +%d" % gained["sum"], 30, INK)
 	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var span: Vector2i = ProgressCatalog.stretch(gained["from"])
-	var left := _label(head, "PROMOTION!" if up else "%d z %d" % [gained["to"], span.y], 26 if up else 21, GREEN if up else FADED)
+	var left := _label(head, "PROMOTION!" if up else "%d of %d" % [gained["to"], span.y], 26 if up else 21, GREEN if up else FADED)
 	left.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var bar := TapeBar.new()
 	bar.part = clampf(float(int(gained["from"]) - span.x) / float(span.y - span.x), 0.0, 1.0)

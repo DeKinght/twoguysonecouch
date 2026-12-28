@@ -227,7 +227,7 @@ func _build_detail(job: Dictionary) -> Control:
 	for f: Array in [["%d min" % roundi(JobCatalog.time_limit(job) / 60.0), "for everything"],
 			[str(required.size()), JobBoard._plural(required.size(), "item", "items")],
 			["%d kg" % roundi(float(heaviest["mass"])), "heaviest item"],
-			["parter" if floors == 0 else "floor %d" % floors, "no stairs" if floors == 0 else "highest"]]:
+			["ground" if floors == 0 else "floor %d" % floors, "no stairs" if floors == 0 else "highest"]]:
 		facts.add_child(_fact(f[0], f[1]))
 	col.add_child(_cargo(required))
 
@@ -516,7 +516,7 @@ func _build_work() -> void:
 			words.alignment = BoxContainer.ALIGNMENT_CENTER
 			words.add_theme_constant_override("separation", -2)
 			words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var name_ := _text(it["name"], 24 if few else 19, INK, true)
+			var name_ := squeeze(_text(it["name"], 24 if few else 19, INK, true), 14)
 			name_.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			words.add_child(name_)
 			var state := _text("", 19 if few else 16, GREY)
@@ -548,7 +548,7 @@ func _refresh_work() -> void:
 	var door_open: bool = computer.front_door != null and computer.front_door.is_open
 	var open: bool = gate_open or door_open
 	var away: PackedStringArray = computer.outside_names()
-	_check(_live["gate"], not open, "Gate and office door closed", "Close these: " + " i ".join(PackedStringArray((["garage gate"] if gate_open else []) + (["office door"] if door_open else []))))
+	_check(_live["gate"], not open, "Gate and office door closed", "Close these: " + " and ".join(PackedStringArray((["garage gate"] if gate_open else []) + (["office door"] if door_open else []))))
 	_check(_live["crew"], away.is_empty(), "Whole crew at HQ", "Not at HQ: %s" % ", ".join(away))
 	(_live["finish"] as Button).disabled = computer.finish_blocker() != ""
 	var s: JobSession = _session()
@@ -620,6 +620,19 @@ func _show_notice(text: String, style: String) -> void:
 static func _text(text: String, size_px: int, color: Color, bold: bool = false) -> Label:
 	var l := ComputerScreen.label(text, size_px, color, UITheme.app_font(800 if bold else 600, -roundi(size_px * 0.13)))
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return l
+
+
+## Zmniejsza napis w jednej linii, aż zmieści się w szerokości, którą dostał (najwyżej do `least`, potem już wielokropek).
+static func squeeze(l: Label, least: int) -> Label:
+	var most: int = l.get_theme_font_size("font_size")
+	var fit := func() -> void:
+		var px: int = most
+		while px > least and l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > l.size.x:
+			px -= 1
+		if px != l.get_theme_font_size("font_size") and l.size.x > 1.0:
+			l.add_theme_font_size_override("font_size", px)
+	l.resized.connect(fit)
 	return l
 
 
@@ -824,12 +837,12 @@ class OfferCard extends PanelContainer:
 		var pad := ComputerScreen.padded(col, 16, 10)
 		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		all.add_child(pad)
-		var title := JobsApp._text(job["title"], 22, INK, true)
+		var title := squeeze(JobsApp._text(job["title"], 22, INK, true), 16)
 		title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		col.add_child(title)
 		_pay = JobsApp._text(ComputerScreen._money(JobCatalog.perfect_pay(job)), 36, ORANGE, true)
 		col.add_child(_pay)
-		_foot = JobsApp._text("", 17, GREY)
+		_foot = squeeze(JobsApp._text("", 17, GREY), 13)
 		_foot.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		col.add_child(_foot)
 		_stamp = Stamp.new()

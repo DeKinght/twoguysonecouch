@@ -666,7 +666,7 @@ func _refresh() -> void:
 		_scroll = index - VISIBLE_ROWS + 1
 	_scroll = clampi(_scroll, 0, maxi(items.size() - VISIBLE_ROWS, 0))
 	_panel.title.text = String(_stack.back()["title"])
-	_counter.text = "%d z %d" % [index + 1, items.size()]
+	_counter.text = "%d of %d" % [index + 1, items.size()]
 	var row_h: float = 46.0
 	for step: Array in ROW_SIZES:
 		if items.size() <= int(step[0]):
