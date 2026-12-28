@@ -145,6 +145,9 @@ drzwi i szyby auta głos jest przytłumiony, w jednym aucie pełny. W lobby, na 
   (`VoiceMark`), jego głowa podskakuje w rytm głosu (`Voice.nod`), a w lobby ikona jest na identyfikatorze.
 - **Droga głosu**: `VoiceMic` (osobny wątek: filtr, wykrywanie mowy względem szumu pokoju, wyrównanie głośności) → `VoiceCodec` (IMA ADPCM 24 kHz, paczki po 40 ms,
   97 kb/s na mówiącego, bez dodatków) → `Voice._rpc_talk` → `VoiceSpeaker` (bufor ~0,1 s, zaklejanie zgubionych paczek, dźwięk 3D na własnej szynie z filtrem).
+- **Megafon** (sprzęt ze sklepu, na stałe): nic się nie klika, wystarczy mieć go w ręku i mówić. Głos niesie się na 70 m, jest głośniejszy, blaszany
+  i przesterowany (`VoiceSpeaker._horn`, stałe `MEGA_*`), a dopóki się mówi, ludzie i auta w promieniu 15 m robią miejsce (`GearWorld.server_megaphone`).
+  Klient w domu narzeka, na włamaniu budzi nawet szept (`HeistSession.MEGAPHONE`). Działa też bez ekipy: mikrofon włącza się, gdy ma się megafon przy sobie.
 - **Szept czy krzyk** (`VoiceMic.take_effort`): głośność liczy się względem tego, jak gracz zwykle mówi przez ten mikrofon. Gra uczy się tego sama
   poza włamaniami (6 s mówienia wystarczy) i pamięta w ustawieniach (`voice_usual`); po zmianie mikrofonu uczy się od nowa. Na włamaniu fale przy
   mikrofonie są zielone (szept), żółte (rozmowa) albo czerwone (krzyk).

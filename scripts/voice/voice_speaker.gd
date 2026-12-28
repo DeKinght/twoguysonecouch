@@ -7,6 +7,13 @@ extends Node
 
 const RANGE: float = 30.0            ## [m]
 const NEAR: float = 2.5              ## do tylu metrów pełny głos
+## Przez megafon: dalej, głośniej, blaszanie i z przesterem.
+const MEGA_RANGE: float = 70.0
+const MEGA_NEAR: float = 8.0
+const MEGA_GAIN: float = 1.6
+const MEGA_LOW: float = 550.0         ## [Hz] pasmo tuby
+const MEGA_HIGH: float = 3800.0
+const MEGA_WALL: float = 0.7          ## ściana tłumi go słabiej
 const AIR_FAR: float = 4200.0        ## [Hz] tyle zostaje z góry pasma na końcu zasięgu
 const AIR_NEAR: float = 11000.0
 const WALL_CUT: float = 750.0        ## [Hz] zza ściany
@@ -33,6 +40,7 @@ var _sink: AudioStreamGeneratorPlayback
 var _room: int = 0                   ## pojemność bufora, gdy jest pusty
 var _bus: StringName
 var _filter := AudioEffectLowPassFilter.new()
+var mega: bool = false               ## mówi przez megafon
 var _cut: float = AIR_NEAR
 var _wall_now: float = 0.0
 
@@ -58,8 +66,11 @@ func _ready() -> void:
 	var bus: int = AudioServer.bus_count - 1
 	AudioServer.set_bus_name(bus, _bus)
 	AudioServer.set_bus_send(bus, Settings.TALK_GROUP)
+	for e: AudioEffect in _horn():
+		AudioServer.add_bus_effect(bus, e)
 	_filter.cutoff_hz = _cut
 	AudioServer.add_bus_effect(bus, _filter)
+	_switch(false)
 	_flat = AudioStreamPlayer.new()
 	_space = AudioStreamPlayer3D.new()
 	# Głośność z odległości liczymy sami, silnik ustawia tylko stronę, z której słychać.
@@ -81,6 +92,35 @@ func _exit_tree() -> void:
 	var bus: int = AudioServer.get_bus_index(_bus)
 	if bus > 0:
 		AudioServer.remove_bus(bus)
+
+
+## Tuba megafonu: wąskie pasmo, przester i odbicia od blachy (kilka milisekund, stąd metaliczny pogłos).
+static func _horn() -> Array[AudioEffect]:
+	var low := AudioEffectHighPassFilter.new()
+	low.cutoff_hz = MEGA_LOW
+	low.db = AudioEffectFilter.FILTER_12DB
+	var drive := AudioEffectDistortion.new()
+	drive.mode = AudioEffectDistortion.MODE_ATAN
+	drive.pre_gain = 12.0
+	drive.drive = 0.75
+	drive.keep_hf_hz = 20000.0
+	drive.post_gain = 6.0
+	var tin := AudioEffectDelay.new()
+	tin.dry = 0.8
+	tin.tap1_delay_ms = 4.0
+	tin.tap1_level_db = -5.0
+	tin.tap1_pan = 0.0
+	tin.tap2_delay_ms = 9.0
+	tin.tap2_level_db = -8.0
+	tin.tap2_pan = 0.0
+	return [low, drive, tin]
+
+
+func _switch(on: bool) -> void:
+	mega = on
+	var bus: int = AudioServer.get_bus_index(_bus)
+	for i in AudioServer.get_bus_effect_count(bus) - 1:       # ostatni to filtr odległości, ten działa zawsze
+		AudioServer.set_bus_effect_enabled(bus, i, on)
 
 
 func _use(out: Node) -> void:
@@ -172,11 +212,17 @@ static func _loudness(frames: PackedVector2Array) -> float:
 
 # --- Skąd i jak głośno ----------------------------------------------------------------
 
-static func fade(distance: float) -> float:
-	if distance >= RANGE:
+static func reach(horn: bool) -> float:
+	return MEGA_RANGE if horn else RANGE
+
+
+static func fade(distance: float, horn: bool = false) -> float:
+	var end: float = reach(horn)
+	var near: float = MEGA_NEAR if horn else NEAR
+	if distance >= end:
 		return 0.0
-	var far: float = maxf(distance - NEAR, 0.0) / (RANGE - NEAR)
-	return pow(NEAR / maxf(distance, NEAR), 0.7) * (1.0 - far * far)
+	var far: float = maxf(distance - near, 0.0) / (end - near)
+	return pow(near / maxf(distance, near), 0.7) * (1.0 - far * far) * (MEGA_GAIN if horn else 1.0)
 
 
 func _place(delta: float) -> void:
@@ -185,8 +231,11 @@ func _place(delta: float) -> void:
 	var flat: bool = peer_id == 0 or Voice.gathered(peer_id)
 	if flat != (_out == _flat):
 		_use(_flat if flat else _space)
+	var horn: bool = Voice.megaphone(me if peer_id == 0 else him) and not Net.input_locked
+	if horn != mega:
+		_switch(horn)
 	var want: float = 1.0
-	var cut: float = AIR_NEAR
+	var cut: float = MEGA_HIGH if horn else AIR_NEAR
 	if flat:
 		wall = 0.0
 	else:
@@ -199,11 +248,12 @@ func _place(delta: float) -> void:
 		else:
 			distance = ear.distance_to(from)
 		_space.global_position = from if distance > 0.4 else ear - me.camera.global_basis.z * 0.4   # w tym samym aucie: prosto przed nosem
-		want = fade(distance)
-		cut = lerpf(AIR_NEAR, AIR_FAR, clampf(distance / RANGE, 0.0, 1.0))
+		want = fade(distance, horn)
+		if not horn:
+			cut = lerpf(AIR_NEAR, AIR_FAR, clampf(distance / RANGE, 0.0, 1.0))
 	var t: float = 1.0 - exp(-9.0 * delta)
 	_wall_now = lerpf(_wall_now, wall, t)
-	want *= lerpf(1.0, WALL_GAIN, _wall_now)
+	want *= lerpf(1.0, MEGA_WALL if horn else WALL_GAIN, _wall_now)
 	gain = lerpf(gain, want, t) if absf(want - gain) > 0.001 else want
 	_cut = exp(lerpf(log(cut), log(WALL_CUT), _wall_now))
 	_filter.cutoff_hz = _cut
@@ -221,7 +271,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	var ear: Vector3 = mouth(me)
 	var from: Vector3 = mouth(him)
-	if ear.distance_to(from) > RANGE or ear.distance_to(from) < 0.3:
+	if ear.distance_to(from) > reach(mega) or ear.distance_to(from) < 0.3:
 		return
 	var world: PhysicsDirectSpaceState3D = me.get_world_3d().direct_space_state
 	var side: Vector3 = (from - ear).cross(Vector3.UP).normalized() * HEAD_SIDE
