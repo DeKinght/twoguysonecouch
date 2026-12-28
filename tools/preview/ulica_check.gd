@@ -2,6 +2,7 @@ extends Node
 ## Nowa postać na ulicy (diler, żul): stoi, gada, idzie, siedzi na ławce, pada i wstaje. Żul do tego: zygzak i gleba, żebranie w obie strony,
 ## „Daj 5 zł", plączący się język i puszki z reklamówki.
 ## godot --headless --path . --audio-driver Dummy --fixed-fps 60 res://tools/preview/ulica_check.tscn -- kto=zul [zdjecia=<katalog>]
+## We dwóch (bez --fixed-fps): ... -- host <port> i ... -- join <port>: gość żebrze od żula i daje mu 5 zł, obaj widzą glebę i puszki.
 
 const SEED: int = 2
 
@@ -12,7 +13,9 @@ var shots: String = ""
 var gen: WorldGenerator
 var m: PedestrianManager
 var me: Player
-var heard: Array[String] = []
+var side: String = ""
+var port: int = 0
+var told: Dictionary = {}
 
 
 func _ready() -> void:
@@ -28,27 +31,49 @@ func _run() -> void:
 			who = a.trim_prefix("kto=")
 		elif a.begins_with("zdjecia="):
 			shots = a.trim_prefix("zdjecia=")
+		elif a in ["host", "join"]:
+			side = a
+		elif a.is_valid_int():
+			port = int(a)
 	kind = ClientLines.STORY_KEYS.find(who)
 	if shots != "":
 		RenderingServer.render_loop_enabled = false
-	Company.save_path = "user://test_ulica.cfg"
+	Company.save_path = "user://test_ulica%s.cfg" % side
 	DirAccess.remove_absolute(Company.save_path)
 	Company.load_save()
 	Company.career = false
-	Net.level_scene = "res://scenes/levels/hq.tscn"
-	get_tree().change_scene_to_file(Net.level_scene)
-	await _until(func() -> bool: return Net.players.size() == 1 and get_tree().current_scene != null, 40.0)
+	if side == "join":
+		await _sec(4.0)
+		Net.join_game("127.0.0.1", port)
+	else:
+		if side == "host":
+			Net.host_game(port)
+			await _until(func() -> bool: return multiplayer.get_peers().size() > 0, 30.0)
+			await _sec(0.5)
+		Net.level_scene = "res://scenes/levels/hq.tscn"
+		if side == "host":
+			Net.start_game()
+		else:
+			get_tree().change_scene_to_file(Net.level_scene)
+	await _until(func() -> bool: return Net.players.size() == (1 if side == "" else 2) and get_tree().current_scene != null, 40.0)
 	await _sec(1.5)
-	var pc: JobComputer = get_tree().current_scene.find_children("*", "JobComputer", true, false)[0]
-	pc.user_id = 1
-	pc.crew_size = 1
-	pc._broadcast(1, JobComputer.FREE_ROAM, 1, SEED)
+	if side != "join":
+		var pc: JobComputer = get_tree().current_scene.find_children("*", "JobComputer", true, false)[0]
+		pc.user_id = 1
+		pc.crew_size = Net.players.size()
+		pc._broadcast(1, JobComputer.FREE_ROAM, 1, SEED)
 	await _until(func() -> bool:
 		m = PedestrianManager.instance
-		return m != null and m._graph_ready, 60.0)
+		return m != null and (side == "join" or m._graph_ready), 60.0)
 	gen = m.gen
 	await _sec(1.0)
-	me = Net.players.values()[0]
+	me = Net.get_player(multiplayer.get_unique_id())
+	if side != "":
+		await _pair()
+		await _sec(1.0)
+		print("KONIEC ", side, ", błędów: ", bad)
+		get_tree().quit(mini(bad, 100))
+		return
 	for ped: Pedestrian in m.peds.values():      # cisza na planie
 		m._despawn(ped.id)
 	m.set_process(false)
@@ -93,6 +118,8 @@ func _ped(at: Vector3) -> Pedestrian:
 	ped.node_a = (m.graph.adj[ped.node_b] as Array)[0]
 	ped.node_c = ped.pick_next(-1, ped.node_b)
 	ped.speed_base = Pedestrian.WALK_SPEED * ped.pace()
+	for peer in m._peers:
+		m._rpc_spawn.rpc_id(peer, id, at, 0.0, m.time)
 	return ped
 
 
@@ -206,6 +233,64 @@ func _drunk(at: Vector3) -> void:
 	_ok("szturchnięty czasem się przewraca", fell > 0)
 	me.set_physics_process(true)
 	m._despawn(ped.id)
+
+
+## Gość gada z żulem, host liczy pieniądze; potem gleba.
+func _pair() -> void:
+	var guest: Player = Net.players.values().filter(func(p: Player) -> bool: return p.get_multiplayer_authority() != 1)[0]
+	var ped: Pedestrian
+	if side == "host":
+		ped = _ped(m.graph.pos[_spot()])
+		ped.drunk._fall = 999.0
+		Company.server_add_money(50 - Company.money, "test")
+		_say.rpc("p", ped.id)
+		_say.rpc("at", ped.global_position)
+	else:
+		await _until(func() -> bool: return told.has("at"), 20.0)
+	me.global_position = (told["at"] if side == "join" else ped.global_position) + Vector3(1.4 if side == "join" else 4.0, 0.2, 0.5)
+	if side == "join":
+		await _until(func() -> bool: return m.peds.has(told["p"]), 15.0)
+		ped = m.peds.get(told["p"])
+		_ok("gość widzi żula z reklamówką", ped != null and ped._case is CarrierBag and ped.drunk != null)
+	await _together(1)
+	if side == "join":
+		me.global_position = ped.global_position + ped.facing() * 1.5 + Vector3.UP * 0.1
+		await _sec(0.5)
+		m.social.request_talk(ped, "coins")
+		await _until(func() -> bool: return m.social._bubbles.has(ped.id), 4.0)
+		_ok("odmówił gościowi", m.social._bubbles.has(ped.id))
+	await _together(2)
+	_ok("odmowa nic nie kosztuje (%d)" % Company.money, Company.money == 50)
+	await _together(3)
+	if side == "join":
+		await _sec(1.5)
+		me.global_position = ped.global_position + ped.facing() * 1.5 + Vector3.UP * 0.1
+		await _sec(0.5)
+		m.social.request_talk(ped, "give")
+	await _until(func() -> bool: return Company.money == 45, 6.0)
+	_ok("5 zł od gościa, u obu %d" % Company.money, Company.money == 45)
+	await _together(4)
+	if side == "host":
+		ped.drunk.topple(ped.facing(), "gleba", 0)
+	await _until(func() -> bool: return ped.state == Pedestrian.DOWN, 8.0)
+	await _sec(0.6)
+	var bag := ped._case as CarrierBag
+	_ok("leży u obu, puszki też (%d)" % bag._cans.size(), ped.state == Pedestrian.DOWN and bag._cans.size() == CarrierBag.SPILL)
+	await _until(func() -> bool: return ped.is_standing(), 15.0)
+	await _sec(0.8)
+	_ok("wstał u obu, puszki pozbierane", ped.is_standing() and bag._cans.is_empty() and bag.visible)
+	await _together(5)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _say(key: String, value: Variant) -> void:
+	told[key] = value
+
+
+## Czeka, aż drugi komputer dojdzie do tego samego miejsca.
+func _together(step: int) -> void:
+	_say.rpc("krok%d" % step, true)
+	await _until(func() -> bool: return told.has("krok%d" % step), 25.0)
 
 
 # --- Pozy i zdjęcia -----------------------------------------------------------------------------------------------

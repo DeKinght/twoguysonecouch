@@ -650,7 +650,7 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
   Język plącze mu `ClientLines.slur` (zdwojone głoski, słowa zaczynane od nowa, czkawka) - także w kwestiach wspólnych. `CarrierBag` to jego reklamówka: `Briefcase` z inną siatką,
   który się buja, a przy upadku gubi puszki. Nic się od niego nie wyżebra (`PedSocial._coins`), za to sam zaczepia (`"beg"`), a w kole rozmowy ma dodatkowe „Daj 5 zł” (`PedSocial._give`).
   Naprawa modelu z Meshy (niebieska plama na czole, buty, sznurek, rękawiczki): `tools/characters/zul_fix.py`, potem import, `ped_zones.py zul` i jeszcze raz import.
-  Sprawdziany: `postac_check.tscn -- kto=zul`, `ulica_check.tscn -- kto=zul`.
+  Sprawdziany: `postac_check.tscn -- kto=zul`, `ulica_check.tscn -- kto=zul` (we dwóch: `-- host <port>` i `-- join <port>`).
 
 ## Nocne włamania (`scripts/heists/`)
 Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog.gd`, przebieg liczy host w `heist_session.gd`.

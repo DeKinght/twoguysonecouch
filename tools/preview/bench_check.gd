@@ -3,6 +3,7 @@ extends Node
 ## sami z siebie. We dwóch (dwa procesy): gość siedzi, host widzi go na tym samym miejscu i zabiera mu ławkę; to samo z przechodniem.
 ## godot --headless --path . --audio-driver Dummy --fixed-fps 60 res://tools/preview/bench_check.tscn [-- host|join <port>]
 
+const PEAK: float = 10.5              ## [m/s] machnięcie głową albo ręką przy upadku; wystrzelony z zaklinowania ma dużo więcej
 const SEED: int = 2
 
 var bad: int = 0
@@ -252,7 +253,7 @@ func _guest(me: Player, b: ParkBench, variant: int, seat: int) -> void:
 		for part: String in ped.ragdoll._parts:
 			fast = maxf(fast, ped.ragdoll.body(part).linear_velocity.length())
 	var pel: Vector3 = ped.ragdoll.pelvis_position()
-	_ok("spada spokojnie, nie wystrzeliwuje", fast < 9.0 and pel.distance_to(from) < 3.5, "do %.1f m/s, %.1f m" % [fast, pel.distance_to(from)])
+	_ok("spada spokojnie, nie wystrzeliwuje", fast < PEAK and pel.distance_to(from) < 3.5, "do %.1f m/s, %.1f m" % [fast, pel.distance_to(from)])
 	await _until(func() -> bool: return ped.is_standing(), 14.0)
 	var said: String = ""
 	for k in 240:
@@ -310,7 +311,7 @@ func _falls(me: Player) -> void:
 				_ok("zniknął w trakcie", false)
 				continue
 			var pel: Vector3 = (g[1] as ParkBench).to_local((g[0] as Pedestrian).ragdoll.pelvis_position())
-			_ok("%s" % Pedestrian.VARIANTS[(g[0] as Pedestrian).variant]["name"], float(g[2]) < 10.5 and pel.length() < 4.0,
+			_ok("%s" % Pedestrian.VARIANTS[(g[0] as Pedestrian).variant]["name"], float(g[2]) < PEAK and pel.length() < 4.0,
 					"najszybciej %.1f m/s (%s po %.2f s), leży %s" % [g[2], g[3], g[4], pel])
 
 
@@ -318,6 +319,7 @@ func _falls(me: Player) -> void:
 func _crowd(me: Player) -> void:
 	var ever: Dictionary = {}
 	var rose: Dictionary = {}
+	var may: Dictionary = {}               # kazano mu wstać i miał dokąd pójść (z ławki za płotem nie schodzi się samemu)
 	var worst: float = 0.0
 	var share: float = 0.0
 	var n: int = 0
@@ -334,6 +336,8 @@ func _crowd(me: Player) -> void:
 				if ped.sit.w >= 1.0:
 					worst = maxf(worst, ped.global_position.distance_to(ped.sit.perch()))
 				if k % 40 == 39 and randf() < 0.3:
+					if ped.sit._way_out():
+						may[ped.id] = true
 					ped.sit.stay = 0.0
 			elif ever.has(ped.id) and ped.state == Pedestrian.WALK and ped.sit.bench == null:
 				rose[ped.id] = true
@@ -349,7 +353,7 @@ func _crowd(me: Player) -> void:
 			var to: Vector3 = (m.graph.pos[near] - from) * Vector3(1, 0, 1)
 			print("  siedzi ", ped.id, " ", ped._state_t, " z ", ped.sit.stay, " zajęty ", ped.busy, " odcinek ", ped.node_a, " do chodnika ", to.length(), " wolne ", ped._clear_dist(from, to.normalized(), to.length()), " o ", ped._last_hit)
 	_ok("przechodnie sami siadają", ever.size() >= 1, "%d osób w %.0f s, średnio %.0f %% siedzi z %d" % [ever.size(), secs, share / n * 100.0, m.peds.size()])
-	_ok("wstają i idą dalej", rose.size() > 0 or secs < 90.0, rose.size())
+	_ok("wstają i idą dalej", rose.size() > 0 or may.is_empty(), "%d z %d" % [rose.size(), may.size()])
 	_ok("nie ześlizgują się", worst < 0.02, worst)
 
 
