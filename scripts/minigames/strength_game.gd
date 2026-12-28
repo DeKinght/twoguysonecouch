@@ -280,7 +280,8 @@ class Meter extends MiniHud:
 		var g := game as StrengthGame
 		var c := Vector2(size.x * 0.24, size.y * 0.5)
 		var r := Rect2(c.x - 44, c.y - 260, 88, 520)
-		card(r)
+		box("karta", r.grow(6.0))
+		box("rowek", Rect2(r.position + Vector2(6, 4), r.size - Vector2(12, 8)), Color("dfcba2"))
 		var p: float = 0.0
 		if g.phase == StrengthGame.POWER:
 			p = g.power_now()
@@ -291,19 +292,19 @@ class Meter extends MiniHud:
 			var u: float = (i + 0.5) / 26.0
 			var on: bool = u <= p
 			var col: Color = Color("5fd068").lerp(Color("ffd23f"), minf(u * 1.7, 1.0)).lerp(Color("ff4d3d"), clampf(u * 2.0 - 1.0, 0.0, 1.0))
-			draw_rect(Rect2(r.position.x + 12, r.end.y - 10 - (i + 1) * h / 26.0 + 2, 64, h / 26.0 - 4), col if on else Color(1, 1, 1, 0.09))
-		write("SIŁA", Vector2(c.x, r.end.y + 34), 28, Color.WHITE, 0, 10)
+			var step := Rect2(r.position.x + 13, r.end.y - 10 - (i + 1) * h / 26.0 + 2, 62, h / 26.0 - 4)
+			draw_rect(step, col if on else Color(0.35, 0.22, 0.10, 0.13))
+			if on:
+				draw_rect(Rect2(step.position, Vector2(step.size.x, step.size.y * 0.35)), Color(1, 1, 1, 0.25))
+		sticker("SIŁA", Vector2(c.x, r.end.y + 38), 27)
 		var a := Rect2(size.x * 0.5 - 300, size.y - 190, 600, 64)
-		card(a)
-		draw_rect(Rect2(a.get_center().x - 27, a.position.y + 8, 54, 48), Color("5fd068"))
-		draw_rect(Rect2(a.get_center().x - 90, a.position.y + 8, 63, 48), Color(1.0, 0.82, 0.25, 0.4))
-		draw_rect(Rect2(a.get_center().x + 27, a.position.y + 8, 63, 48), Color(1.0, 0.82, 0.25, 0.4))
+		box("karta", a.grow(6.0))
+		box("rowek", Rect2(a.position + Vector2(4, 4), a.size - Vector2(8, 8)), Color("dfcba2"))
+		draw_rect(Rect2(a.get_center().x - 90, a.position.y + 9, 180, 46), Color("ffcf6b"))
+		draw_rect(Rect2(a.get_center().x - 27, a.position.y + 9, 54, 46), GREEN)
 		if g.phase >= StrengthGame.AIM:
-			var x: float = a.get_center().x + (g.aim_now() if g.phase == StrengthGame.AIM else g._aim) * 285.0
-			draw_rect(Rect2(x - 7, a.position.y - 8, 14, 80), UITheme.INK)
-			draw_rect(Rect2(x - 4, a.position.y - 5, 8, 74), Color.WHITE)
-		write("CELNOŚĆ", Vector2(a.get_center().x, a.position.y - 26), 28, Color.WHITE, 0, 10)
+			marker(Vector2(a.get_center().x + (g.aim_now() if g.phase == StrengthGame.AIM else g._aim) * 285.0, a.get_center().y), 88)
+		sticker("CELNOŚĆ", Vector2(a.get_center().x, a.position.y - 34), 27)
 		var best: String = g._record
 		if best != "":
-			card(Rect2(40, 40, 60 + font_of(800).get_string_size("Rekord: " + best, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x, 56))
-			write("Rekord: " + best, Vector2(70, 68), 26, UITheme.HUD_YELLOW)
+			sticker("Rekord: " + best, Vector2(40 + (font_of(800).get_string_size("Rekord: " + best, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 28) * 0.5, 68), 28)

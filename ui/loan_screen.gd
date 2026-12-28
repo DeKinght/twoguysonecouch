@@ -91,7 +91,7 @@ func _letter() -> void:
 	add_child(dim)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.theme = UITheme.menu_theme()
+	center.theme = UITheme.paper_theme()
 	ComputerScreen.set_cursor(true)
 	var clicks := ClickSounds.new()
 	clicks.cursor = true
@@ -102,11 +102,7 @@ func _letter() -> void:
 	center.add_child(column)
 
 	var sheet := PanelContainer.new()
-	var style := ComputerScreen.box(PAPER, 4, 0)
-	style.shadow_color = Color(0, 0, 0, 0.5)
-	style.shadow_size = 22
-	style.shadow_offset = Vector2(0, 10)
-	sheet.add_theme_stylebox_override("panel", style)
+	sheet.add_theme_stylebox_override("panel", RenderBox.make("karta", PAPER, 0.0, 0.0))
 	sheet.custom_minimum_size = SHEET
 	column.add_child(sheet)
 	var box := VBoxContainer.new()
@@ -164,14 +160,14 @@ func _letter() -> void:
 	buttons.add_theme_constant_override("separation", 16)
 	column.add_child(buttons)
 	if won:
-		_button(buttons, "GRAMY DALEJ", "PrimaryButton", _close)
+		_button(buttons, "Gramy dalej", "PrimaryButton", _close)
 		_sound("res://assets/audio/sprzet/konfetti.wav")
 	elif multiplayer.is_server():
-		_button(buttons, "NOWA FIRMA", "PrimaryButton", Company.server_new_company)
+		_button(buttons, "Nowa firma", "PrimaryButton", Company.server_new_company)
 	else:
 		_text(buttons, "Host zakłada nową firmę...", 24, UITheme.TEXT)
 	if not won:
-		_button(buttons, "WYJDŹ DO MENU", "", _leave)
+		_button(buttons, "Wyjdź do menu", "", _leave)
 
 	# Kartka wjeżdża, a potem wali w nią pieczątka.
 	column.modulate.a = 0.0

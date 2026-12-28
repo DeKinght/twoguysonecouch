@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://clwb5l5lachfm"
-path="res://.godot/imported/spodnie.svg-9fcf3cdd1d81e10f9d7893520512d4e5.ctex"
+uid="uid://b3a8sa7qwp78p"
+path="res://.godot/imported/kleks.webp-c4b5eb05473fb97f8bcae86d49e97256.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/garderoba/spodnie.svg"
-dest_files=["res://.godot/imported/spodnie.svg-9fcf3cdd1d81e10f9d7893520512d4e5.ctex"]
+source_file="res://assets/ui/menu/render/kleks.webp"
+dest_files=["res://.godot/imported/kleks.webp-c4b5eb05473fb97f8bcae86d49e97256.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

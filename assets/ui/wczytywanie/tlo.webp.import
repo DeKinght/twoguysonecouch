@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://gi1ij57hpyht"
-path="res://.godot/imported/koszula.svg-19bd7bbac38ea571361162779f5f56a5.ctex"
+uid="uid://bdine07n4r7pv"
+path="res://.godot/imported/tlo.webp-851dc7b68fd7f89f836d7bfead357093.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/garderoba/koszula.svg"
-dest_files=["res://.godot/imported/koszula.svg-19bd7bbac38ea571361162779f5f56a5.ctex"]
+source_file="res://assets/ui/wczytywanie/tlo.webp"
+dest_files=["res://.godot/imported/tlo.webp-851dc7b68fd7f89f836d7bfead357093.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

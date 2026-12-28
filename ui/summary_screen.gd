@@ -9,12 +9,15 @@ extends CanvasLayer
 ## Obok: "Wyróżnienia zmiany" - nagrody po imprezie (AwardTracker / AwardCatalog). Host rozsyła je
 ## chwilę po podsumowaniu (zbiera statystyki od klientów), więc kolumna czeka na results_ready.
 ## Karty wjeżdżają po kolei z krótkim "pyk".
+## Wygląd: rachunek na podkładce (Clipboard) z pieczątką, wyróżnienia i opinia na kartkach (BossNote), wszystko z renderów.
 
 ## Odstęp między kolejnymi kartami nagród [s].
 const CARD_INTERVAL: float = 0.4
 
 var data: Dictionary = {}
 
+var _sheet: Clipboard
+var _verdict: Array = []      ## pieczątka na rachunku: [napis, kolor]
 var _awards_box: VBoxContainer
 var _team_box: VBoxContainer  ## nagrody zespołowe - pod kartami, poza przewijaniem
 var _pyk: AudioStreamPlayer
@@ -35,7 +38,7 @@ func _ready() -> void:
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.theme = UITheme.menu_theme()
+	center.theme = UITheme.paper_theme()
 	ComputerScreen.set_cursor(true)
 	var clicks := ClickSounds.new()
 	clicks.cursor = true
@@ -45,28 +48,26 @@ func _ready() -> void:
 	columns.add_theme_constant_override("separation", 18)
 	center.add_child(columns)
 
-	var panel := PanelContainer.new()
-	var paper := CartoonBox.make(PAPER, 24, 6, 9.0, 34.0, 24.0)
-	paper.ink = UITheme.MENU_INK
-	panel.add_theme_stylebox_override("panel", paper)
-	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	columns.add_child(panel)
-	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(620, 0)
+	var heist: bool = data.get("heist", false)
+	var early: bool = data.get("early", true)
+	_sheet = Clipboard.new(String(data["title"]) if data.has("title") else ("Zlecenie zakończone" if early else "Czas minął"), 620.0,
+			"FORM 13   NOBODY SAW ANYTHING" if heist else "FORM 7-B   JOB DONE, BACKS GONE")
+	_sheet.stain = not heist
+	_sheet.title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_sheet.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	columns.add_child(_sheet)
+	var box: VBoxContainer = _sheet.body
 	box.add_theme_constant_override("separation", 7)
-	panel.add_child(box)
-	if not data.get("heist", false):
+	if not heist:
 		_build_awards_panel(columns)
 
 	if data.has("lines"):
-		if not data.get("heist", false):
+		if not heist:
 			_build_review_panel(columns)
 		_build_result(box)
 		return
 
-	var early: bool = data["early"]
-	_label(box, "Zlecenie zakończone" if early else "Czas minął", 40, INK, true)
-	_label(box, "W busie: %d z %d rzeczy" % [data["loaded"], data["total"]], 22, FADED, true)
+	_label(box, "W busie: %d z %d rzeczy" % [data["loaded"], data["total"]], 22, FADED)
 	_rule(box)
 	var damage: int = Ledger.total_lost()
 	_row(box, "Zapłata od klienta", int(data["base_pay"]))
@@ -80,7 +81,6 @@ func _ready() -> void:
 
 ## Rozliczenie zlecenia z miasta (JobCatalog.compute_result).
 func _build_result(box: VBoxContainer) -> void:
-	_label(box, String(data.get("title", "Zlecenie zakończone")), 38, INK, true)
 	if data.get("heist", false):
 		_build_heist(box)
 		return
@@ -89,10 +89,8 @@ func _build_result(box: VBoxContainer) -> void:
 	var facts: PackedStringArray = ["dowiezione %d z %d" % [delivered, total_items], "na swoim miejscu %d" % int(data.get("placed", 0))]
 	if data.get("late", false):
 		facts.append("po czasie")
-	_label(box, "   •   ".join(facts), 21, RED if data.get("late", false) or delivered < total_items else FADED, true)
-	var clip: Control = HelmetCam.make_player()  # kask z kamerką: wpadka dnia
-	if clip != null:
-		box.add_child(clip)
+	_label(box, "   •   ".join(facts), 21, RED if data.get("late", false) or delivered < total_items else FADED)
+	_verdict = ["PO CZASIE", Color("b02a1f")] if data.get("late", false) else ["ZAPŁACONE", Color("1f6a2c")] if int(data["total_pay"]) >= 0 else ["DOPŁATA", RED]
 	_rule(box)
 	for line: Array in data["lines"]:
 		_row(box, line[0], int(line[1]))
@@ -104,29 +102,21 @@ func _build_result(box: VBoxContainer) -> void:
 		_label(box, "Dzień %d, zlecenie %d z %d   •   rata %s %s" % [Company.day, Company.day_jobs, Company.JOBS_PER_DAY,
 				ComputerScreen._money(Company.rate_due()), Company.when_text(Company.days_to_rate())], 19, FADED, true)
 	_build_theft(box)
-	var close := Button.new()
-	close.text = "DALEJ"
-	close.theme_type_variation = "PrimaryButton"
-	close.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	close.pressed.connect(func() -> void:
-		Net.input_locked = false
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		queue_free())
-	box.add_child(close)
+	_add_close(box)
 
 
 ## Nocna robota: poranna gazeta z nagłówkiem i rozliczenie w brudnej gotówce.
 func _build_heist(box: VBoxContainer) -> void:
 	var paper := PanelContainer.new()
-	var style := CartoonBox.make(Color("efe6cf"), 6, 3, 4.0, 18.0, 12.0)
-	style.ink = INK
-	paper.add_theme_stylebox_override("panel", style)
+	paper.add_theme_stylebox_override("panel", RenderBox.make("karta", Color("ece2ca"), 20.0, 12.0))
 	box.add_child(paper)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 2)
 	paper.add_child(col)
 	_label(col, "PORANNY KARTON   •   dzień %d   •   cena: 2 zł albo ziemniak" % Company.day, 15, FADED, true)
+	_rule(col)
 	var head := _label(col, String(data["headline"]), 27, INK, true)
+	head.add_theme_font_override("font", UITheme.print_font())
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	head.custom_minimum_size.x = 540
 	_rule(box)
@@ -136,14 +126,19 @@ func _build_heist(box: VBoxContainer) -> void:
 	_label(box, "Fanty czekają na pasera (Darkweb). Brudna gotówka: %s" % ComputerScreen._money(Company.cash), 18, FADED, true)
 	if Company.heat > 0:
 		_label(box, "Policja węszy: przez %d %s drogówka będzie patrzeć na wasz bus" % [Company.heat, "zlecenie" if Company.heat == 1 else "zlecenia"], 18, RED, true)
+	_add_close(box)
+
+
+func _add_close(box: VBoxContainer) -> void:
 	var close := Button.new()
-	close.text = "DALEJ"
+	close.text = "Dalej"
 	close.theme_type_variation = "PrimaryButton"
 	close.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	close.pressed.connect(func() -> void:
 		Net.input_locked = false
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		queue_free())
+	UITheme.juice(close)
 	box.add_child(close)
 
 
@@ -164,9 +159,7 @@ func _build_ride(box: VBoxContainer) -> void:
 			["mail", "%d" % ride["mail"], "ulotki w skrzynkach"], ["whole", "%d%%" % roundi(float(ride["whole"]) * 100.0), "ładunek w całości"]]:
 		var record: bool = t[0] in fresh
 		var card := PanelContainer.new()
-		var style := CartoonBox.make(Color("ffd84d") if record else Color("ffffff"), 12, 3, 3.0, 8.0, 4.0)
-		style.ink = INK
-		card.add_theme_stylebox_override("panel", style)
+		card.add_theme_stylebox_override("panel", RenderBox.make("karta", Color("ffd05c") if record else Color("fffaf0"), 8.0, 5.0))
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(card)
 		var col := VBoxContainer.new()
@@ -226,7 +219,7 @@ func _add_button(box: VBoxContainer) -> void:
 	var offline: bool = multiplayer.multiplayer_peer is OfflineMultiplayerPeer
 	if offline or multiplayer.is_server():
 		var button := Button.new()
-		button.text = "WRÓĆ DO MENU" if offline else "WRÓĆ DO LOBBY"
+		button.text = "Wróć do menu" if offline else "Wróć do lobby"
 		button.theme_type_variation = "PrimaryButton"
 		button.pressed.connect(_on_back_pressed)
 		box.add_child(button)
@@ -288,42 +281,62 @@ func _rule(parent: Control) -> void:
 ## Wypłata: duża kwota, która się nalicza.
 func _total(box: VBoxContainer, amount: int) -> void:
 	var bar := PanelContainer.new()
-	var style := CartoonBox.make(Color("bfe6a8") if amount >= 0 else Color("f3b3a8"), 18, 5, 6.0, 24.0, 6.0)
-	style.ink = INK
-	bar.add_theme_stylebox_override("panel", style)
+	bar.add_theme_stylebox_override("panel", RenderBox.make("etykieta", Color("a9dc92") if amount >= 0 else Color("f0a396"), 22.0, 4.0))
 	box.add_child(bar)
 	var row := HBoxContainer.new()
 	bar.add_child(row)
 	var what := _label(row, "Wypłata" if amount >= 0 else "Dopłacacie", 34, INK)
 	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var money := _label(row, ComputerScreen._money(0), 44, GREEN if amount >= 0 else RED)
+	var money := _label(row, ComputerScreen._money(0), 44, Color("1f6a2c") if amount >= 0 else Color("8f241a"))
 	var count := func(v: float) -> void: money.text = ComputerScreen._money(roundi(v))
 	create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_method(count, 0.0, float(amount), 1.1).set_delay(0.35)
+	if not _verdict.is_empty():
+		_stamp(bar)
+
+
+## Pieczątka na środku paska wypłaty, gdy kwota już się naliczy.
+func _stamp(bar: Control) -> void:
+	await get_tree().create_timer(1.55).timeout
+	var stamp := LoanScreen.Stamp.new()
+	stamp.text = _verdict[0]
+	stamp.color = _verdict[1]
+	var wide: float = UITheme.hud_font(800).get_string_size(stamp.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 58).x
+	stamp.size = Vector2(wide + 80.0, 110)                    # Stamp rysuje napis przy prawej krawędzi, 40 px od niej
+	stamp.pivot_offset = stamp.size * 0.5
+	stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var holder := Control.new()               # podkładka układa dzieci, więc pieczątka leży nad nią osobno
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(holder)
+	holder.add_child(stamp)
+	stamp.position = bar.global_position + Vector2(bar.size.x * 0.5, bar.size.y * 0.5 - 6.0) - stamp.pivot_offset
+	stamp.scale = Vector2.ONE * 1.4
+	stamp.modulate.a = 0.0
+	var tw := stamp.create_tween()
+	tw.tween_property(stamp, "modulate:a", 0.8, 0.05)
+	tw.parallel().tween_property(stamp, "scale", Vector2.ONE * 0.52, 0.13).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 
 
 # --- Wyróżnienia zmiany (nagrody) --------------------------------------------------------
 
 func _build_awards_panel(parent: Control) -> void:
-	var panel := PanelContainer.new()
+	var panel := BossNote.new("Wyróżnienia zmiany")
+	panel.width = 440.0
 	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	parent.add_child(panel)
-	var col := VBoxContainer.new()
-	col.custom_minimum_size = Vector2(440, 0)
-	col.add_theme_constant_override("separation", 10)
-	panel.add_child(col)
-	var title := Label.new()
-	title.theme_type_variation = "HeadingLabel"
-	title.text = "Wyróżnienia zmiany"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(title)
+	var col: VBoxContainer = panel.body
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 430)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	col.add_child(scroll)
 	_awards_box = VBoxContainer.new()
 	_awards_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_awards_box.add_theme_constant_override("separation", 10)
-	scroll.add_child(_awards_box)
+	var room := MarginContainer.new()               # miejsce na cienie kart, które inaczej obcina przewijanie
+	for side: String in ["left", "right", "top", "bottom"]:
+		room.add_theme_constant_override("margin_" + side, 8)
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(room)
+	room.add_child(_awards_box)
+	_awards_box.resized.connect(func() -> void: scroll.custom_minimum_size.y = minf(_awards_box.get_combined_minimum_size().y + 16.0, 560.0))
 	_team_box = VBoxContainer.new()
 	col.add_child(_team_box)
 
@@ -381,18 +394,21 @@ func _show_awards() -> void:
 ## Host pisze opinię po results_ready, więc może być gotowa jeszcze przed tym ekranem
 ## (Company.reviews[0] z tym samym zleceniem) albo przyjść chwilę później (review_added).
 func _build_review_panel(parent: Control) -> void:
-	var panel := PanelContainer.new()
-	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	parent.add_child(panel)
-	var col := VBoxContainer.new()
-	col.custom_minimum_size = Vector2(470, 0)
-	col.add_theme_constant_override("separation", 10)
-	panel.add_child(col)
-	var title := Label.new()
-	title.theme_type_variation = "HeadingLabel"
-	title.text = "Opinia klienta"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(title)
+	var panel := BossNote.new("Opinia klienta", "telefon")
+	panel.width = 470.0
+	var column := VBoxContainer.new()
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_theme_constant_override("separation", 20)
+	parent.add_child(column)
+	column.add_child(panel)
+	var clip: Control = HelmetCam.make_player()      # kask z kamerką: wpadka dnia, pod opinią
+	if clip != null:
+		var frame := PanelContainer.new()
+		frame.add_theme_stylebox_override("panel", RenderBox.make("karta", Color("fffaf0"), 16.0, 10.0))
+		frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		frame.add_child(clip)
+		column.add_child(frame)
+	var col: VBoxContainer = panel.body
 	_review_box = VBoxContainer.new()
 	_review_box.add_theme_constant_override("separation", 12)
 	col.add_child(_review_box)
@@ -451,9 +467,7 @@ func _build_renown() -> void:
 	if gained.is_empty():
 		return
 	var card := PanelContainer.new()
-	var style := CartoonBox.make(PAPER, 18, 5, 5.0, 20.0, 12.0)
-	style.ink = INK
-	card.add_theme_stylebox_override("panel", style)
+	card.add_theme_stylebox_override("panel", RenderBox.make("karta", Color("fffaf0"), 20.0, 12.0))
 	_review_box.add_child(card)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 4)
@@ -479,69 +493,56 @@ func _build_renown() -> void:
 	_label(col, "Ranga %d: %s" % [ProgressCatalog.rank_of(gained["to"]), ProgressCatalog.title(gained["to"])], 19, INK)
 
 
-## Karta: gracz (jego kolor) i wartość, nazwa nagrody (duża, kolorowa), żart.
+## Karta: kotylion w kolorze nagrody, gracz (metka w jego kolorze) i wartość, nazwa nagrody, żart.
 func _award_card(peer: int, player_name: String, award: Dictionary, value: float) -> Control:
-	var color: Color = award.get("color", UITheme.HUD_YELLOW)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("54418c")
-	style.set_corner_radius_all(14)
-	style.border_color = color
-	style.border_width_left = 8
-	style.content_margin_left = 18
-	style.content_margin_right = 14
-	style.content_margin_top = 8
-	style.content_margin_bottom = 10
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", style)
+	card.add_theme_stylebox_override("panel", RenderBox.make("karta", Color("fffaf0"), 14.0, 10.0))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	card.add_child(row)
+	row.add_child(_picture("kotylion", Vector2(72, 88), (award.get("color", UITheme.HUD_YELLOW) as Color).lightened(0.12)))
 	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_theme_constant_override("separation", 0)
-	card.add_child(v)
+	row.add_child(v)
 
 	var top := HBoxContainer.new()
 	v.add_child(top)
-	var who := Label.new()
-	who.text = player_name
-	who.add_theme_font_size_override("font_size", 17)
-	who.add_theme_color_override("font_color", UITheme.player_color(peer))
-	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	who.clip_text = true
-	top.add_child(who)
+	var who: PanelContainer = RenderBox.tag(top, 17, UITheme.player_color(peer).lerp(PAPER, 0.35))
+	(who.get_child(0) as Label).text = player_name.left(16)
+	who.visible = true
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(gap)
 	var value_str: String = AwardCatalog.value_text(award, value)
 	if value_str != "":
-		var val := Label.new()
-		val.text = value_str
-		val.add_theme_font_size_override("font_size", 16)
-		val.add_theme_color_override("font_color", UITheme.TAPE)
-		top.add_child(val)
-
-	var name_label := Label.new()
-	name_label.text = award["name"]
+		_label(top, value_str, 17, FADED).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var name_label := _label(v, award["name"], 26, INK)
 	name_label.add_theme_font_override("font", UITheme.app_font(800, -4))
-	name_label.add_theme_font_size_override("font_size", 26)
-	name_label.add_theme_color_override("font_color", color)
-	name_label.add_theme_color_override("font_outline_color", UITheme.TEXT_DARK)
-	name_label.add_theme_constant_override("outline_size", 6)
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(name_label)
-
-	var joke := Label.new()
-	joke.theme_type_variation = "MutedLabel"
-	joke.text = "„%s”" % award["joke"]
-	joke.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(joke)
+	_label(v, "„%s”" % award["joke"], 18, FADED).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return card
 
 
-## Nagroda zespołowa: jedna linia pod kartami.
+## Nagroda zespołowa: jedna żółta karteczka pod kartami.
 func _team_line(award: Dictionary) -> Control:
-	var label := Label.new()
-	label.text = "★ CAŁA EKIPA: %s - „%s”" % [award.get("name", "?"), award.get("joke", "")]
-	label.add_theme_font_size_override("font_size", 18)
-	label.add_theme_color_override("font_color", UITheme.TAPE)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.custom_minimum_size.x = 440.0  # zawijanie potrzebuje szerokości
-	return label
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", RenderBox.make("karta", Color("ffd98a"), 16.0, 8.0))
+	var label := _label(card, "Cała ekipa: %s. „%s”" % [award.get("name", "?"), award.get("joke", "")], 18, INK, true)
+	label.custom_minimum_size.x = 400.0  # zawijanie potrzebuje szerokości
+	return card
+
+
+func _picture(picture: String, side: Vector2, tint: Color) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = RenderBox.texture(picture)
+	t.modulate = tint
+	t.custom_minimum_size = side
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
 
 
 ## Krótkie "pyk" generowane w kodzie (opadający sinus, ~70 ms) - bez pliku dźwiękowego.

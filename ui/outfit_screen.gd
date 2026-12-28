@@ -1,19 +1,18 @@
 class_name OutfitScreen
 extends CanvasLayer
 ## Garderoba: edycja postaci. Z lewej robotnik w szatni (osobna scenka 3D, przeciąganie myszą go obraca), z prawej
-## zakładki z paletami. Otwiera ją Wardrobe w Siedzibie. Każda zmiana działa od razu (Net.set_look).
+## podkładka: zakładki ze zdjęciami części stroju (w tym, co gracz ma na sobie), próbki materiału, guziki i farby. Otwiera ją Wardrobe w Siedzibie. Każda zmiana działa od razu (Net.set_look).
 
-const ICON: String = "res://assets/ui/garderoba/%s.svg"
 const INK := Color("2b1a10")
-const CREAM := Color("fff6e2")
-const CARD := Color("f3dfba")
-const ORANGE := Color("f5a83a")
-const PANEL_W: float = 720.0
-## Zakładki: [ikona, nazwa, klucz w WorkerLook, czy ma wzór, wysokość kadru [m], środek kadru [m]].
+const ORANGE := Color("ffae33")
+const PANEL_W: float = 770.0
+const VIEW := Vector2i(720, 1160)            ## zdjęcie całej postaci do zakładek
+const VIEW_H: float = 1.45                   ## tyle metrów ma w pionie
+## Zakładki: [wycinek zdjęcia (środek x, y i bok) [m], nazwa, klucz w WorkerLook, czy ma wzór, wysokość kadru [m], środek kadru [m]].
 const TABS: Array = [
-	["skora", "Skóra", "skin", false, 1.02, 0.98], ["was", "Wąs i włosy", "hair", false, 0.78, 1.04],
-	["kask", "Kask", "hat", false, 0.92, 1.12], ["koszula", "Koszula", "shirt", true, 1.2, 0.84],
-	["spodnie", "Spodnie", "pants", true, 1.6, 0.68], ["buty", "Buty", "boots", false, 0.95, 0.36],
+	[Vector3(0, 0.95, 0.40), "Skóra", "skin", false, 1.02, 0.98], [Vector3(0, 0.97, 0.2), "Wąs i włosy", "hair", false, 0.78, 1.04],
+	[Vector3(0, 1.13, 0.44), "Kask", "hat", false, 0.92, 1.12], [Vector3(0.16, 0.72, 0.36), "Koszula", "shirt", true, 1.2, 0.84],
+	[Vector3(0, 0.42, 0.42), "Spodnie", "pants", true, 1.6, 0.68], [Vector3(0, 0.1, 0.36), "Buty", "boots", false, 0.95, 0.36],
 ]
 
 ## Gracz, który stoi przy szafie.
@@ -26,7 +25,9 @@ var _camera: Camera3D
 var _turn: float = 0.35
 var _dragging: bool = false
 var _root: Control
-var _panel: PanelContainer
+var _panel: Clipboard
+var _shot: SubViewport        ## zdjęcie do zakładek
+var _shot_model: CharacterModel
 var _title: Label
 var _body: VBoxContainer
 var _tiles: Array[Tile] = []
@@ -43,11 +44,14 @@ func _ready() -> void:
 		_sounds[id] = s
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_root.theme = UITheme.hud_theme()
+	_root.theme = UITheme.paper_theme()
 	add_child(_root)
 	_build_stage()
+	_build_shot()
 	_build_panel()
 	_open_tab(0)
+	_root.resized.connect(_place)
+	_place()
 	Settings.menu_open = true  # blokuje ruch, E i chwytanie
 	player.grabber.release()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -196,48 +200,82 @@ func _on_stage_input(event: InputEvent) -> void:
 
 func _wear() -> void:
 	_model.set_outfit(WorkerLook.outfit(_look))
+	if _shot_model != null:
+		_photo()
 
+
+## Druga postać, prosto w obiektyw: z jednego zdjęcia biorą się wszystkie zakładki.
+func _build_shot() -> void:
+	_shot = SubViewport.new()
+	_shot.size = VIEW
+	_shot.own_world_3d = true
+	_shot.transparent_bg = true
+	_shot.msaa_3d = Viewport.MSAA_4X
+	_root.add_child(_shot)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_CLEAR_COLOR
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.9, 0.9, 1.0)
+	env.environment.ambient_light_energy = 0.7
+	_shot.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-18, -28, 0)
+	sun.light_energy = 0.95
+	_shot.add_child(sun)
+	_shot_model = CharacterModel.new()
+	_shot.add_child(_shot_model)
+	_shot_model.setup(CharacterModel.MAIN_VARIANT)
+	_shot_model.ragdoll.process_mode = Node.PROCESS_MODE_DISABLED
+	_shot_model.rotation.y = PI + 0.3
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = VIEW_H
+	cam.position = Vector3(0, VIEW_H * 0.5 - 0.04, 3)
+	_shot.add_child(cam)
+	_photo()
+
+
+func _photo() -> void:
+	_shot_model.set_outfit(WorkerLook.outfit(_look))
+	_shot.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	await get_tree().create_timer(0.3).timeout          # aż animacja i materiały będą gotowe
+	if is_inside_tree():
+		_shot.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 # --- Panel ------------------------------------------------------------------------------------------------
 
 func _build_panel() -> void:
-	_panel = PanelContainer.new()
-	var box := CartoonBox.make(CREAM, 30, 7, 9.0, 34.0, 26.0)
-	box.ink = INK
-	_panel.add_theme_stylebox_override("panel", box)
-	_panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
-	_panel.offset_left = -PANEL_W
-	_panel.offset_right = -36.0
-	_panel.offset_top = 36.0
-	_panel.offset_bottom = -36.0
+	_panel = Clipboard.new("Garderoba", PANEL_W - 36.0 - 90.0, "FORM 4-C   COMPANY ATTIRE, WASH YEARLY")
 	_root.add_child(_panel)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 18)
-	_panel.add_child(col)
-	col.add_child(_label("Garderoba", 46, 800))
+	var col: VBoxContainer = _panel.body
+	col.add_theme_constant_override("separation", 10)
 
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 8)
 	col.add_child(tabs)
 	for i in TABS.size():
 		var tile := Tile.new()
-		tile.icon = load(ICON % TABS[i][0])
+		tile.photo = _shot.get_texture()
+		var at: Vector3 = TABS[i][0]
+		var px: float = VIEW.y / VIEW_H
+		tile.part = Rect2(VIEW.x * 0.5 + (at.x - at.z * 0.5) * px, VIEW.y - (at.y + 0.04 + at.z * 0.5) * px, at.z * px, at.z * px)
 		tile.pressed.connect(_open_tab.bind(i))
 		tabs.add_child(tile)
 		_tiles.append(tile)
-	_title = _label("", 32, 800)
+	_title = _label("", 28, 800)
 	col.add_child(_title)
 	_body = VBoxContainer.new()
-	_body.add_theme_constant_override("separation", 14)
+	_body.add_theme_constant_override("separation", 8)
 	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(_body)
 
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 14)
 	col.add_child(foot)
-	foot.add_child(_button("Losuj", CARD, func() -> void: _set_look(WorkerLook.random())))
-	foot.add_child(_button("Domyślny", CARD, func() -> void: _set_look(WorkerLook.DEFAULT.duplicate())))
-	var done := _button("Gotowe", ORANGE, close)
+	foot.add_child(_button("Losuj", "", func() -> void: _set_look(WorkerLook.random())))
+	foot.add_child(_button("Domyślny", "", func() -> void: _set_look(WorkerLook.DEFAULT.duplicate())))
+	var done := _button("Gotowe", "PrimaryButton", close)
 	done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(done)
 
@@ -246,21 +284,21 @@ func _label(text: String, font_size: int, weight: int) -> Label:
 	return ComputerScreen.label(text, font_size, INK, UITheme.app_font(weight, -3))
 
 
-func _button(text: String, color: Color, on_press: Callable) -> Button:
+func _button(text: String, variation: String, on_press: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
+	b.theme_type_variation = variation
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	b.add_theme_font_override("font", UITheme.app_font(800, -3))
-	b.add_theme_font_size_override("font_size", 26)
-	for state: String in ["normal", "hover", "pressed", "focus"]:
-		var box := CartoonBox.make(color.lightened(0.25) if state == "hover" else color, 18, 5, 2.0 if state == "pressed" else 6.0, 26.0, 10.0)
-		box.ink = INK
-		b.add_theme_stylebox_override(state, box)
-	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(state, INK)
 	b.pressed.connect(on_press)
 	return b
+
+
+## Podkładka stoi po prawej na całą wysokość.
+func _place() -> void:
+	_panel.custom_minimum_size = Vector2(PANEL_W - 36.0, _root.size.y - 92.0)
+	_panel.size = _panel.custom_minimum_size
+	_panel.position = Vector2(_root.size.x - PANEL_W, 60.0)
 
 
 func _open_tab(index: int) -> void:
@@ -313,10 +351,10 @@ func _fill() -> void:
 		var name_label := _label(p[1], 20, 700)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cell.add_child(name_label)
-	_body.add_child(_label("Kolor", 24, 800))
+	_body.add_child(_label("Kolor", 22, 800))
 	_palette(key + "_a")
 	if _look[key] != WorkerOutfit.Pattern.PLAIN:
-		_body.add_child(_label("Drugi kolor", 24, 800))
+		_body.add_child(_label("Drugi kolor", 22, 800))
 		_palette(key + "_b")
 
 
@@ -332,6 +370,8 @@ func _palette(key: String) -> void:
 	for c: String in colors:
 		var dot := Dot.new()
 		dot.color = Color(c)
+		dot.picture = "kleks" if key in ["skin", "hair", "hat"] else "guzik"
+		dot.turn = float((c.hash() % 7) - 3) * (0.35 if dot.picture == "kleks" else 0.12)
 		dot.chosen = _look[key] == c
 		dot.custom_minimum_size = Vector2(side, side)
 		dot.pressed.connect(_pick.bind(key, c))
@@ -363,75 +403,79 @@ class Pick extends Control:
 			pressed.emit()
 
 
-## Plamka koloru: gruby obrys, połysk, a wybrana ma pomarańczową obwódkę i ptaszka.
+## Zaznaczenie: ciepła poświata pod wybraną rzeczą.
+static func _halo(on: Control, at: Vector2, r: float) -> void:
+	for q: Array in [[1.24, 0.18], [1.15, 0.35], [1.08, 0.9]]:
+		on.draw_circle(at, r * q[0], Color(ORANGE, q[1]), true, -1.0, true)
+
+
+static func _tick(on: Control, at: Vector2, side: float) -> void:
+	on.draw_texture_rect(RenderBox.texture("ptaszek"), Rect2(at - Vector2.ONE * side * 0.5, Vector2.ONE * side), false)
+
+
+## Kolor: klecks farby (skóra, włosy, kask) albo guzik (ubranie), pomalowany w locie.
 class Dot extends Pick:
 	var color: Color
+	var picture: String = "guzik"
+	var turn: float = 0.0
 
 	func _draw() -> void:
-		var r: float = size.x * 0.5
 		var at: Vector2 = size * 0.5
-		draw_circle(at + Vector2(0, r * 0.07), r * 0.9, Color(INK, 0.28), true, -1.0, true)
 		if chosen:
-			draw_circle(at, r, ORANGE, true, -1.0, true)
-		draw_circle(at, r * 0.86, INK, true, -1.0, true)
-		draw_circle(at, r * 0.72, color.darkened(0.2), true, -1.0, true)
-		draw_circle(at - Vector2(0, r * 0.06), r * 0.66, color, true, -1.0, true)
-		draw_arc(at, r * 0.5, PI * 1.08, PI * 1.45, 12, Color(1, 1, 1, 0.65), r * 0.12, true)
+			OutfitScreen._halo(self, at, size.x * 0.43)
+		var t: Texture2D = RenderBox.texture(picture)
+		var k: float = size.x * 0.88 / 200.0                 # sama rzecz ma w obrazku 200 px
+		draw_set_transform(at, turn, Vector2.ONE * k)
+		draw_texture(t, -t.get_size() * 0.5 + Vector2(0, -2), color.lightened(0.07))
+		draw_set_transform(Vector2.ZERO)
 		if chosen:
-			var mark := PackedVector2Array([at + Vector2(-0.3, 0.02) * r, at + Vector2(-0.06, 0.26) * r, at + Vector2(0.34, -0.24) * r])
-			draw_polyline(mark, INK, r * 0.3, true)
-			draw_polyline(mark, Color.WHITE, r * 0.15, true)
+			OutfitScreen._tick(self, at + size * Vector2(0.30, 0.30), maxf(size.x * 0.46, 30.0))
 
 
-## Zakładka z ikoną części.
+## Zakładka: odbitka z tą częścią stroju. Wybrana leży wyżej, na zakreślaczu.
 class Tile extends Pick:
-	var icon: Texture2D
+	var photo: Texture2D
+	var part: Rect2
 
 	func _init() -> void:
 		super()
-		custom_minimum_size = Vector2(95, 95)
+		custom_minimum_size = Vector2(98, 104)
 
 	func _draw() -> void:
 		if chosen:
-			draw_texture_rect(icon, Rect2(Vector2(-4, -8), size + Vector2(8, 8)), false)
-			var bar := StyleBoxFlat.new()
-			bar.bg_color = ORANGE
-			bar.border_color = INK
-			bar.set_border_width_all(3)
-			bar.set_corner_radius_all(6)
-			draw_style_box(bar, Rect2(size.x * 0.2, size.y + 1.0, size.x * 0.6, 11.0))
-		else:
-			draw_texture_rect(icon, Rect2(Vector2(4, 4), size - Vector2(8, 8)), false, Color(1, 1, 1, 0.8))
+			draw_texture_rect(RenderBox.texture("zakreslacz"), Rect2(-6, size.y - 20.0, size.x + 12.0, 26.0), false)
+		var r := Rect2(Vector2(3, 0.0 if chosen else 7.0), Vector2(92, 92))
+		draw_style_box(RenderBox.make("karta", Color("fffdf8") if chosen else Color("eadfc9")), r)
+		var inside: Rect2 = r.grow(-7.0)
+		draw_rect(inside, Color("e39a45") if chosen else Color("b79f78"))
+		draw_circle(inside.get_center() - Vector2(0, 4), 30.0, Color(1, 0.93, 0.78, 0.35), true, -1.0, true)
+		draw_texture_rect_region(photo, inside, part, Color.WHITE if chosen else Color(0.93, 0.89, 0.85))
 
 
-## Próbka wzoru w wybranych kolorach.
+## Próbka wzoru w wybranych kolorach: ścinek z ząbkowanym brzegiem.
 class Fabric extends Pick:
-	const SIZE := Vector2(146, 86)
+	const SIZE := Vector2(150, 88)
 
 	func setup(kind: int, colors: Array[Color], on: bool) -> void:
 		chosen = on
 		custom_minimum_size = SIZE
 		var cloth := ColorRect.new()
 		cloth.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cloth.position = Vector2(9, 8)
-		cloth.size = SIZE - Vector2(18, 18)
+		cloth.size = SIZE
 		var mat := ShaderMaterial.new()
 		mat.shader = preload("res://shaders/fabric_swatch.gdshader")
 		mat.set_shader_parameter("kind", kind)
-		mat.set_shader_parameter("size", cloth.size)
+		mat.set_shader_parameter("size", SIZE)
+		mat.set_shader_parameter("picked", 1.0 if on else 0.0)
 		for i in 3:
 			mat.set_shader_parameter("color_" + "abc"[i], Vector3(colors[i].r, colors[i].g, colors[i].b))
 		cloth.material = mat
 		add_child(cloth)
-
-	func _draw() -> void:
-		var frame := StyleBoxFlat.new()
-		frame.set_corner_radius_all(20)
-		frame.bg_color = Color(INK, 0.28)
-		draw_style_box(frame, Rect2(4, 7, SIZE.x - 8, SIZE.y - 8))
-		frame.bg_color = INK
-		if chosen:
-			frame.border_color = ORANGE
-			frame.set_border_width_all(5)
-			frame.set_expand_margin_all(5.0)
-		draw_style_box(frame, Rect2(4, 3, SIZE.x - 8, SIZE.y - 8))
+		if on:
+			var tick := TextureRect.new()
+			tick.texture = RenderBox.texture("ptaszek")
+			tick.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tick.size = Vector2(44, 44)
+			tick.position = SIZE - Vector2(46, 48)
+			tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			add_child(tick)

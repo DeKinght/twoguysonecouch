@@ -988,7 +988,7 @@ def groove():
 
 def tape_measure():
     """Żółta miarka: wypełnienie suwaków w ustawieniach."""
-    k, w, h = 4, 320, 14
+    k, w, h = 4, 960, 14
     im = Image.new("RGB", (w * S * k, h * S * k), (250, 200, 62))
     d = ImageDraw.Draw(im)
     u = S * k
@@ -2155,6 +2155,72 @@ def chip_stack():
     _flat_chip((0.02, -0.52, 3 * 0.135), "#2b2633", "#f0b63a", turn=12)
 
 
+def _face_up(name, parts_, d, w, h, size, view_h=1.4):
+    """Neutralna rzecz na wprost, do barwienia w grze."""
+    bpy.context.view_layer.update()
+    oblique(parts_, d, 5)
+    studio(1.5, view_h, 1.15)
+    store(name, shadow(neutral_tint(shoot(w + 24, h + 28, (0, -0.03), scale=size)), drop=(1, 3), blur=3.5, power=0.42, touch=0.45))
+
+
+def sewing_button():
+    """Guzik: kolor ubrania w garderobie."""
+    fresh(150)
+    m = mat("guzik", "#e8e8e8", 0.30, coat=0.5)
+    holes = [[(x * 0.105 + 0.052 * math.cos(-i * math.tau / 28), y * 0.105 + 0.052 * math.sin(-i * math.tau / 28)) for i in range(28)] for x in (-1, 1) for y in (-1, 1)]
+    rim = slab("rant", _disc(0.5), 0.15, m, 0.05, holes=[list(reversed(_disc(0.355)))])
+    mid = slab("srodek", _disc(0.40), 0.09, m, 0.012, z=-0.035, holes=holes)
+    deep = slab("dno", _disc(0.40), 0.03, mat("dno", "#3a3a3a", 0.9), 0.002, z=-0.11)
+    _face_up("guzik", [rim, mid, deep], 0.15, 100, 100, 1.28)
+
+
+def dab():
+    """Klecks gęstej farby: kolor skóry, włosów i kasku w garderobie."""
+    fresh(150)
+    rng = np.random.default_rng(5)
+    m = mat("farba", "#e6e6e6", 0.42, coat=0.25)
+    n, rings = 120, 26
+    amp = [(k, rng.uniform(0.006, 0.020), rng.uniform(0, math.tau)) for k in (2, 3, 4, 5, 7)]
+    edge = [0.475 + sum(a * math.cos(k * i * math.tau / n + f) for k, a, f in amp) for i in range(n)]
+    verts = [(0, 0, 0.17)]
+    for j in range(1, rings + 1):
+        t = j / rings
+        z = 0.17 * (1 - t ** 3.2) ** 0.5
+        verts += [(edge[i] * t * math.cos(i * math.tau / n), edge[i] * t * math.sin(i * math.tau / n), z + 0.012 * math.sin(2 * i * math.tau / n + t * 7) * t * t * (1 - t) * 6) for i in range(n)]
+    faces = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
+    faces += [(1 + j * n + i, 1 + (j + 1) * n + i, 1 + (j + 1) * n + (i + 1) % n, 1 + j * n + (i + 1) % n) for j in range(rings - 1) for i in range(n)]
+    o = mesh("kleks", verts, faces, m, True)
+    _face_up("kleks", [o], 0.15, 100, 100, 1.28)
+
+
+def rosette():
+    """Kotylion: wyróżnienie w podsumowaniu zmiany, w kolorze nagrody."""
+    fresh(150)
+    cloth, paper = mat("wstazka", "#dcdcdc", 0.75, spec=0.25), mat("tarcza", "#ffffff", 0.45, coat=0.2)
+    parts_ = []
+    for x in (-1, 1):                                       # dwa ogony wstążki
+        a = math.radians(-90 + x * 17)
+        u, v = Vector((math.cos(a), math.sin(a))), Vector((-math.sin(a), math.cos(a))) * 0.10
+        end = u * 0.72
+        parts_.append(slab("ogon", [tuple(q) for q in (v, -v, end - v, end - u * 0.09, end + v)], 0.03, cloth, 0.006, z=-0.06))
+    folds = 22
+    verts, faces = [(0, 0, 0.0)], []
+    for i in range(folds * 2):                              # plisowany kołnierz
+        a = i * math.pi / folds
+        r, z = (0.43, 0.045) if i % 2 == 0 else (0.395, -0.03)
+        verts += [(0.20 * math.cos(a), 0.20 * math.sin(a), z * 0.4), (r * math.cos(a), r * math.sin(a), z)]
+    k = folds * 2
+    faces = [(1 + 2 * i, 2 + 2 * i, 2 + 2 * ((i + 1) % k), 1 + 2 * ((i + 1) % k)) for i in range(k)]
+    parts_.append(mesh("plisy", verts, faces, cloth))
+    parts_.append(slab("rant", _disc(0.285), 0.05, cloth, 0.016, z=0.075))
+    parts_.append(slab("tarcza", _disc(0.245), 0.05, paper, 0.008, z=0.085))
+    star = [((0.165 if i % 2 == 0 else 0.075) * math.cos(math.pi / 2 + i * math.pi / 5), (0.165 if i % 2 == 0 else 0.075) * math.sin(math.pi / 2 + i * math.pi / 5)) for i in range(10)]
+    parts_.append(slab("gwiazda", star, 0.05, cloth, 0.012, z=0.115))
+    for o in parts_:
+        o.location.y += 0.16
+    _face_up("kotylion", parts_, 0.15, 90, 110, 1.38)
+
+
 def stopwatch():
     """Zegar wieczoru: mosiężny stoper z kremową tarczą i czerwoną wskazówką."""
     brass, cream, ink, red = mat("mosiadz", "#e3a63a", 0.24, 1.0), mat("tarcza", "#fff4da", 0.55, coat=0.3), mat("kreski", "#2b1a10", 0.6), mat("wskazowka", "#d8402f", 0.4, coat=0.3)
@@ -2231,7 +2297,7 @@ if __name__ == "__main__":
              "notes": (notepad,), "notatka": (note,), "tasma": (tape_bit,), "flamaster": (marks,), "kieszen": (pocket,), "szef": (boss_photo,), "myszki": (mice,), "komorka": (phone_case,), "komorka_szklo": (phone_glass,)}
     jobs |= {"dzwoni_" + k: (caller, k) for k in CALLERS}
     jobs |= {k: (chip, k) for k in CHIPS} | {k: (compass_mark, k) for k in MARKS}
-    jobs |= {"zegar": (car_dial,), "wskazowka": (car_needle,), "wybuch": (burst,), "dziob": (pointer,)}
+    jobs |= {"zegar": (car_dial,), "wskazowka": (car_needle,), "wybuch": (burst,), "dziob": (pointer,), "guzik": (sewing_button,), "kleks": (dab,), "kotylion": (rosette,)}
     PARTS["bus_rywal"] = _part([*BODY, "tire_0", "rim_0"], (-0.85, -1, 0.42), at={"tire_0": WHEELS, "rim_0": WHEELS}, paint="#c23a30")
     ITEMS |= PARTS
     for name in sys.argv[1:] or [*jobs, *ITEMS]:

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cm6tbbris4k20"
-path="res://.godot/imported/dom.svg-426fdc514e588bd55c0494e7731ae875.ctex"
+uid="uid://l41pgwf7q23g"
+path="res://.godot/imported/guzik.webp-d7413d828eed4241b47a32fccb2ec0f6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/menu/dom.svg"
-dest_files=["res://.godot/imported/dom.svg-426fdc514e588bd55c0494e7731ae875.ctex"]
+source_file="res://assets/ui/menu/render/guzik.webp"
+dest_files=["res://.godot/imported/guzik.webp-d7413d828eed4241b47a32fccb2ec0f6.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

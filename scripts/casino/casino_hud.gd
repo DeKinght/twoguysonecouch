@@ -6,8 +6,6 @@ extends MiniHud
 const HAND: Texture2D = preload("res://assets/ui/kursor/raczka.svg")
 const HAND_DOWN: Texture2D = preload("res://assets/ui/kursor/raczka_klik.svg")
 const CHIPS: Array[String] = ["zeton_1", "zeton_2", "zeton_3", "zeton_wszystko", "zeton_mebel"]
-const PAPER := Color("fff6e2")
-const GOLD := Color("ffbe45")
 const CHIP_STEP: float = 112.0
 
 var _g: CasinoGame
@@ -49,23 +47,6 @@ func button_at(p: Vector2) -> Variant:
 		if (_rects[b] as Rect2).has_point(p):
 			return b
 	return null
-
-
-func _draw() -> void:
-	paint()
-	if _flash_t < 1.8 and flash != "":      # duży napis: naklejka, która wskakuje i znika
-		var k: float = 1.0 + 0.4 * exp(-_flash_t * 9.0) * cos(_flash_t * 22.0)
-		sticker(flash, Vector2(size.x * 0.5, size.y * 0.23 - _flash_t * 12.0), 62, _flash_color, -2.5, k, 1.0 - smoothstep(1.4, 1.8, _flash_t))
-
-
-## Render rozciągnięty na prostokąt (etykieta, karta, klawisz, notatka).
-func box(kind: String, r: Rect2, tint: Color = PAPER, press: float = 0.0) -> void:
-	draw_style_box(RenderBox.make(kind, tint, 0.0, 0.0, press), r)
-
-
-## Napis na metce, ze środkiem w `at` (RenderBox.sticker).
-func sticker(text: String, at: Vector2, px: int, color: Color, turn: float = 0.0, k: float = 1.0, alpha: float = 1.0) -> void:
-	RenderBox.sticker(self, text, at, px, color, turn, k, alpha)
 
 
 ## Klawisz pod żetonem albo przyciskiem.
@@ -111,21 +92,10 @@ func _rules(b: CasinoBank) -> void:
 	var list: Array = _g.rows()
 	var step: float = 34.0 if list.size() <= 11 else 29.0
 	var r := Rect2(38, 46, 384, 118 + list.size() * step + 34)
-	box("notatka", r, Color.WHITE)
-	draw_set_transform(Vector2(r.position.x + r.size.x * 0.72, r.position.y + 1), deg_to_rad(3.5))
-	draw_texture_rect(RenderBox.texture("tasma"), Rect2(-60, -24, 120, 47), false)
-	draw_set_transform(Vector2.ZERO)
-	var hand: Font = BossNote.hand_font()
-	var title: String = _g.info()["name"]
-	var px: int = 40
-	while hand.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > r.size.x - 56 and px > 24:
-		px -= 2
-	var wide: float = hand.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	draw_texture_rect(RenderBox.texture("zakreslacz"), Rect2(r.position + Vector2(14, 40), Vector2(wide + 24, 26)), false, Color(1, 1, 1, 0.85))
-	draw_string(hand, r.position + Vector2(26, 58), title, HORIZONTAL_ALIGNMENT_LEFT, -1, px, BossNote.INK)
+	note(r, _g.info()["name"])
 	var back: float = _g.info()["back"]
 	var tag: String = "wraca %s zł ze 100" % (str(back).replace(".", ",").trim_suffix(",0")) if back > 0.0 else "liczy się zręczność"
-	write(tag, r.position + Vector2(26, 86), 19, BossNote.SOFT, -1, 0, 700)
+	write(tag, r.position + Vector2(26, 86), 19, BossNote.SOFT, -1, 700)
 	var y: float = r.position.y + 122
 	for i in list.size():
 		var row: Array = list[i]
@@ -133,7 +103,7 @@ func _rules(b: CasinoBank) -> void:
 			draw_rect(Rect2(r.position.x + 24, y - step * 0.5 - 1, r.size.x - 48, 1.5), BossNote.LINE)
 		if row.size() > 2 and row[2]:
 			draw_texture_rect(RenderBox.texture("zakreslacz"), Rect2(r.position.x + 10, y - step * 0.86, r.size.x - 20, step * 1.72), false, Color(1, 1, 1, 0.9))
-		write(row[0], Vector2(r.position.x + 26, y), 22, BossNote.INK, -1, 0, 700)
+		write(row[0], Vector2(r.position.x + 26, y), 22, BossNote.INK, -1, 700)
 		write(row[1], Vector2(r.end.x - 26, y), 24, BossNote.INK, 1)
 		y += step
 	if b.evening == _g.id:
@@ -192,7 +162,7 @@ func chip(at: Vector2, k: float, kind: int, text: String, on: bool = false, off:
 			draw_circle(at + Vector2(0, 2), q[0] * k, Color(GOLD, q[1]), true, -1.0, true)
 	var full := Vector2(132, 140) * k
 	draw_texture_rect(RenderBox.texture(CHIPS[kind]), Rect2(at - full * 0.5 + Vector2(0, 4), full), false, Color.WHITE if not off else Color(0.66, 0.63, 0.60, 0.85))
-	write(text, at + Vector2(0, -1), 28 if text.length() < 4 else (24 if text.length() < 5 else 19), Color(UITheme.MENU_INK, 0.5 if off else 1.0), 0, 0, 900)
+	write(text, at + Vector2(0, -1), 28 if text.length() < 4 else (24 if text.length() < 5 else 19), Color(UITheme.MENU_INK, 0.5 if off else 1.0), 0, 900)
 
 
 func _cursor() -> void:

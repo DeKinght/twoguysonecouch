@@ -12,7 +12,7 @@ var compact: bool = false
 
 
 func _ready() -> void:
-	add_theme_stylebox_override("panel", JobsApp._shadowed(ComputerScreen.box(JobsApp.CARD, 22, 0)))
+	add_theme_stylebox_override("panel", RenderBox.make("karta", Color("fffaf0"), 0.0, 0.0) if compact else JobsApp._shadowed(ComputerScreen.box(JobsApp.CARD, 22, 0)))
 	var all := VBoxContainer.new()
 	all.add_theme_constant_override("separation", 12)
 	add_child(ComputerScreen.padded(all, 18, 16))

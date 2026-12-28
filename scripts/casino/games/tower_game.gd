@@ -286,7 +286,7 @@ func paint(h: CasinoHud) -> void:
 		var p: Vector2 = c.unproject_position(to_global(Vector3(-0.66 if s == 0 else 0.66, _door_at(path.size(), 0).y + 0.09, 0.1)))
 		var d: float = (1.0 if s == 0 else -1.0) * (26.0 + 5.0 * sin(Time.get_ticks_msec() * 0.008))
 		h.box("etykieta", Rect2(p.x + d - 24, p.y - 24, 48, 46), CasinoHud.GOLD)
-		h.write("›" if s == 0 else "‹", p + Vector2(d, -5), 44, UITheme.MENU_INK, 0, 0, 900)
+		h.write("›" if s == 0 else "‹", p + Vector2(d, -5), 44, UITheme.MENU_INK, 0, 900)
 
 
 func rows() -> Array:
