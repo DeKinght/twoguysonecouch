@@ -370,6 +370,16 @@ def disco():
     return s.write()
 
 
+def save_songs(songs):
+    """Dopisuje piosenki do piosenki.json albo podmienia te o tym samym id; reszta (band_songs.py) zostaje, jak była."""
+    path = f"{OUT}/piosenki.json"
+    have = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else []
+    new = {s["id"]: s for s in songs}
+    have = [new.pop(s["id"], s) for s in have] + list(new.values())
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("[\n" + ",\n".join(json.dumps(s, ensure_ascii=False, separators=(",", ":")) for s in have) + "\n]\n")
+
+
 # --- odgłosy -----------------------------------------------------------------------------------------------
 
 def env(d, *pts):
@@ -498,7 +508,4 @@ if __name__ == "__main__":
     if "efekty" in what:
         effects()
     if "piosenki" in what:
-        songs = [f() for f in (ballad, punk, blues, disco)]
-        rows = ",\n".join(json.dumps(s, ensure_ascii=False, separators=(",", ":")) for s in songs)
-        with open(f"{OUT}/piosenki.json", "w", encoding="utf-8") as f:
-            f.write("[\n" + rows + "\n]\n")
+        save_songs([f() for f in (ballad, punk, blues, disco)])

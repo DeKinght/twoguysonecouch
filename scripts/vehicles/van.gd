@@ -262,6 +262,8 @@ func _ready() -> void:
 		radio = VanRadio.new()
 		radio.name = "Radio"
 		add_child(radio)
+		if multiplayer.is_server():
+			net_radio.y = randi() % 100 * 2   # każde zlecenie zaczyna od innego kawałka
 	var style := VanStyle.new()  # okleina, szyby, reflektory, tablice, felgi, klakson (warsztat)
 	style.name = "Style"
 	add_child(style)

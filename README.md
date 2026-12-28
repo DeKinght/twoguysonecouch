@@ -298,7 +298,9 @@ Wystrój pokoi jest w tabelach w kodzie (`RoomDecor`): `office_room.gd` (biuro),
 E przy grze zajmuje miejsce, E znowu kończy. Przewrócenie też kończy. Rekordy są wspólne dla firmy (`Company.records`, w zapisie).
 - **Rzutki** (`darts_game.gd`, sypialnia, 1-3 osoby): 301, mysz celuje, przytrzymany LPM uspokaja rękę, puszczenie rzuca.
 - **Zespół** (`band_game.gd`, sypialnia): gitara i perkusja z wiader. Granie po swojemu (A-J akordy, 1-8 dźwięki, bębny A-H)
-  albo piosenki na klawiszach A S D F, samemu lub we dwóch. Muzyka i nuty: `tools/audio/minigame_music.py` -> `assets/audio/minigry`.
+  albo piosenki na klawiszach A S D F, samemu lub we dwóch. Dwanaście piosenek, muzyka i nuty: `tools/audio/minigame_music.py`
+  (cztery pierwsze i wszystkie dźwięki na żywo) i `tools/audio/band_songs.py` (osiem następnych) -> `assets/audio/minigry`. Spis i nuty trzyma `piosenki.json`,
+  więc nowa piosenka pojawia się w grze sama.
 - **Siłowanie na rękę** (`arm_game.gd`, szpula w szatni, zawsze dwóch), **Couch Tower** (`arcade_game.gd`, automat w garażu),
   **siłomierz** (`strength_game.gd`, garaż), **konkurs 60 sekund** przy koszu (`hoop_contest.gd`, czerwony guzik).
   Punkty daje tylko piłka (`Grabbable.roller`), obręcz ma swoją bryłę (`GarageRoom._rim`). Gitara grajka i pasek: `BandGame._held`, `_strap`.
@@ -522,7 +524,9 @@ dodają wysokość ziemi (`ground_y`). Współrzędne w planowaniu mają więc y
   Gracz na pace jedzie w układzie busa (`Player._ride_along`), także w sieci.
 - `item_quirk.gd` + `ItemCatalog.LIVELY`: instrumenty grają na wybojach, szafy gubią ubrania.
 - `road_events.gd` (World/Job/Road): materace z auta przed busem i konkurencja; babcia na podwózkę jest telefonem (`podwozka`).
-- `van_radio.gd` (Van/Radio): R zmienia stację; muzyka z `tools/audio/radio_music.py`, wiadomości komentują jazdę.
+- `van_radio.gd` (Van/Radio): R zmienia stację, wiadomości komentują jazdę. Na stacji jest pięć kawałków: dwa z `tools/audio/radio_music.py`,
+  trzy z `tools/audio/radio_songs.py` (nuty zapisane tekstem, prawdziwe instrumenty). Nowy kawałek = funkcja w `radio_songs.py` i nazwa pliku w `VanRadio.STATIONS`.
+- Wspólne dla nowych piosenek w radiu i zespole: `tools/audio/song_maker.py` (zapis nut, instrumenty, wzmacniacz, pogłos, głośność, szukanie fałszów).
 - Testy: `drive_check.tscn -- <ziarno> [zdarzenia]`, `ride_net_check.tscn -- host|join <port>` (dwa procesy), zdjęcia `ride_view.tscn`, liczba rysowań `draw_check.tscn`.
 
 ### Budynki tła (`tools/buildings/`)
