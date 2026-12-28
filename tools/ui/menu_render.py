@@ -154,6 +154,8 @@ def neutral_tint(im):
 
 def store(name, im):
     os.makedirs(OUT, exist_ok=True)
+    if name.startswith("ubior_"):                        # zakładki garderoby: bez pustych marginesów
+        im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 3 else 0).getbbox())
     im.save(os.path.join(OUT, name + ".webp"), quality=93, method=6, alpha_quality=96)
     print(name, im.size, flush=True)
 
@@ -665,7 +667,7 @@ def plate():
 VIEW = (-0.42, -1.0, 0.34)
 
 
-def item(name, build, size=150, view=VIEW, zoom=1.12, key=1.0, cast=True):
+def item(name, build, size=150, view=VIEW, zoom=1.12, key=1.0, cast=True, neutral=False):
     """Przedmiot w lekkim skosie, wykadrowany do kwadratu."""
     sc = fresh(140)
     nt = sc.world.node_tree
@@ -686,6 +688,8 @@ def item(name, build, size=150, view=VIEW, zoom=1.12, key=1.0, cast=True):
     light(mid + Vector((2.2, -1.2, 0.6)) * r, 1.6 * r, 34 * r * r * key, "#ffd6a6", to=mid)
     light(mid + Vector((0.6, 2.0, 1.8)) * r, 1.0 * r, 90 * r * r * key, "#cfe0ff", to=mid)
     im = shoot(size, size, mid, view, span)
+    if neutral:
+        im = neutral_tint(im)
     store(name, shadow(im, drop=(2, 5), blur=5, power=0.5, touch=0.35) if cast else neutral_tint(im))
 
 
@@ -2099,6 +2103,259 @@ def pocket():
     store("kieszen", shadow(shoot(w + 32, h + 4 + 32, (0, -0.02)), drop=(1, 4), blur=4, power=0.45, touch=0.5))
 
 
+# --- Garderoba: ikony zakładek, wszystkie do barwienia ------------------------------------------------------------
+
+def _worker_part(keep, name="Body", cut=None):
+    """Kawałek gołego modelu postaci: siatka `name`, z której zostają ściany spełniające keep(środek)."""
+    import bmesh
+    for o in glb("assets/characters/worker/worker_parts.glb"):
+        if o.type == "ARMATURE":
+            o.data.pose_position = "REST"
+    bpy.context.view_layer.update()
+    src = bpy.data.objects[name]
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(src.evaluated_get(dg))
+    me.transform(src.matrix_world)
+    for o in list(bpy.context.scene.objects):
+        if o.type in ("MESH", "ARMATURE", "EMPTY"):
+            bpy.data.objects.remove(o)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0008)
+    for co, no in cut or []:                                 # równe cięcie płaszczyzną
+        bmesh.ops.bisect_plane(bm, geom=[*bm.verts, *bm.edges, *bm.faces], plane_co=co, plane_no=no, clear_outer=True)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep(f.calc_center_median())], context="FACES")
+    bm.to_mesh(me)
+    bm.free()
+    if "custom_normal" in me.attributes:
+        me.attributes.remove(me.attributes["custom_normal"])
+    me.materials.clear()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+    d = o.modifiers.new("gesciej", "SUBSURF")
+    d.levels = d.render_levels = 2
+    return o
+
+
+def _ball(name, at, r, material, squash=(1, 1, 1)):
+    n = 24
+    o = lathe(name, [(max(r * math.sin(math.pi * i / n), 1e-4), -r * math.cos(math.pi * i / n)) for i in range(n + 1)], material, 48)
+    o.scale, o.location = squash, at
+    return o
+
+
+def wear_skin():
+    """Łysa głowa z wielkim nosem, uszami i uśmiechem, bez wąsa i kasku; oczy zostają ciemne po pomalowaniu."""
+    light((-0.4, -2.2, -1.6), 2.2, 26, "#ffe6cc")                # odbite od dołu, żeby broda nie ginęła w cieniu
+    skin = mat("skora", "#dedede", 0.50, coat=0.12)
+    n, m = 64, 40
+    verts, faces = [], []
+    for j in range(m + 1):                                   # jajo: węższy czubek, szeroka szczęka
+        t = math.pi * j / m
+        z = -math.cos(t)
+        wide = max(math.sin(t), 0.0) ** (0.62 if z < 0 else 0.84) * (1.0 + 0.07 * math.exp(-((z + 0.45) / 0.40) ** 2))
+        verts += [(0.36 * wide * math.cos(i * math.tau / n), 0.335 * wide * math.sin(i * math.tau / n), 0.39 * z) for i in range(n)]
+    faces = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(m) for i in range(n)]
+    mesh("glowa", verts, faces, skin, True)
+    _ball("nos", (0, -0.385, -0.020), 0.105, skin, (1.12, 0.95, 0.92))
+    for x in (-1, 1):
+        _ball("ucho", (x * 0.385, 0.0, -0.02), 0.095, skin, (0.55, 0.75, 1.15))
+        _ball("ucho_w", (x * 0.412, -0.040, -0.02), 0.052, mat("ucho_w", "#a9a9a9", 0.7), (0.5, 0.75, 1.15))
+        _ball("oko", (x * 0.135, -0.305, 0.095), 0.040, mat("oko", "#151515", 0.10, coat=0.9), (0.85, 0.6, 1.25))
+        _ball("blysk", (x * 0.135 - 0.012, -0.330, 0.115), 0.011, mat("blysk", "#ffffff", 0.2))
+        brow = [(x * (0.085 + 0.105 * k / 8), -0.318 + 0.030 * k / 8, 0.195 + 0.022 * math.sin(math.pi * k / 8)) for k in range(9)]
+        for a, b in zip(brow, brow[1:]):
+            rod(a, b, 0.0135, mat("brew", "#6a6a6a", 0.7))
+            _ball("brew", b, 0.0135, bpy.data.materials["brew"])
+    smile = [(0.150 * math.sin(math.radians(a)), -0.352 + 0.055 * (1 - math.cos(math.radians(a))) * 0.9, -0.130 - 0.085 * math.cos(math.radians(a * 1.15))) for a in range(-66, 67, 6)]
+    for a, b in zip(smile, smile[1:]):
+        rod(a, b, 0.0115, mat("usta", "#5a5a5a", 0.7))
+        _ball("usta", b, 0.0115, bpy.data.materials["usta"])
+
+
+def wear_helmet():
+    """Kask z głowy postaci."""
+    o = _worker_part(lambda c: True, "hat_1")
+    o.data.materials.append(mat("kask", "#dedede", 0.30, coat=0.5))
+
+
+CLOTH_PX = 420                                               # siatka materiału na jednostkę
+
+
+def _cloth(name, shapes, puff, z, rng, soft=0.05, wrinkle=0.012, folds=(), shade="#d6d6d6", box=1.5):
+    """Miękki kawałek ubrania: wypukły w środku, cienki przy brzegu, z fałdami. shapes = wielokąty w jednostkach."""
+    n = int(CLOTH_PX * box)
+    k = 3
+    im = Image.new("L", (n * k, n * k))
+    d = ImageDraw.Draw(im)
+    for pts in shapes:
+        d.polygon([((x / box + 0.5) * n * k, (0.5 - y / box) * n * k) for x, y in pts], fill=255)
+    im = im.filter(ImageFilter.GaussianBlur(k * 5)).point(lambda v: min(255, max(0, (v - 118) * 14)))      # miękkie rogi
+    mask = im.resize((n, n), Image.LANCZOS)
+    a = np.asarray(mask, np.float32) / 255
+    wide = np.asarray(mask.filter(ImageFilter.GaussianBlur(soft * CLOTH_PX)), np.float32) / 255
+    h = np.sqrt(np.clip((wide - 0.46) / 0.50, 0, 1)) * puff
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    X, Y = (xx / n - 0.5) * box, (0.5 - yy / n) * box
+    lift = noise(rng, n, n, 0.05 * CLOTH_PX, 0.09 * CLOTH_PX) * wrinkle
+    for x0, y0, ang, long, deep in folds:                    # fałda: podłużny garb od (x0, y0) pod kątem
+        u, v = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+        along, across = (X - x0) * u + (Y - y0) * v, -(X - x0) * v + (Y - y0) * u
+        lift += deep * np.exp(-(across / 0.022) ** 2) * np.exp(-((along - long / 2) / (long / 2)) ** 4)
+    h = h + lift * np.clip(h / max(puff, 1e-4), 0, 1)
+    step = 2
+    hs, alpha = h[::step, ::step], a[::step, ::step]
+    m = hs.shape[0]
+    weave = 0.95 + 0.018 * noise(rng, n, n, 0.7, 3) + 0.018 * noise(rng, n, n, 3, 0.7)
+    base = np.array([int(shade[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
+    skin = Image.fromarray(np.dstack([(base * weave[..., None]).clip(0, 255), a * 255]).astype(np.uint8), "RGBA")
+    material = mat(name, rough=0.88, spec=0.18, image=skin)
+    o = grid(name, box, box, m - 1, m - 1, lambda u, v, x, y: (x, y, z + float(hs[m - 1 - round(v * (m - 1)), round(u * (m - 1))])), material)
+    return o
+
+
+def _stitch(points, at_z, size=0.0095, step=0.034, color="#ffffff"):
+    """Ścieg: krótkie nitki wzdłuż łamanej."""
+    m = bpy.data.materials.get("nitka") or mat("nitka", color, 0.6)
+    gone = 0.0
+    for a, b in zip(points, points[1:]):
+        a, b = Vector(a), Vector(b)
+        long = (b - a).length
+        t = (-gone) % step
+        while t < long:
+            c = a.lerp(b, t / long)
+            q = _ball("nitka", (c.x, c.y, at_z(c.x, c.y) if callable(at_z) else at_z), size, m, (1.5, 0.62, 0.5))
+            q.rotation_euler.z = math.atan2(b.y - a.y, b.x - a.x)
+            t += step
+        gone = (gone + long) % step
+
+
+def wear_hair():
+    """Sumiasty wąs z podkręconymi końcami i pasmami włosów."""
+    fresh(120)
+    rng = np.random.default_rng(4)
+    top = [(0.0, 0.075), (0.09, 0.135), (0.20, 0.140), (0.31, 0.085), (0.42, 0.030), (0.52, 0.045), (0.585, 0.125), (0.640, 0.190)]
+    low = [(0.655, 0.100), (0.610, -0.030), (0.500, -0.125), (0.350, -0.165), (0.190, -0.150), (0.075, -0.095), (0.0, -0.045)]
+    curve = _smooth([*top, *low])
+    strands = [(0.03, 0.045 - 0.030 * i, -8 - 5 * i, 0.50 - 0.035 * i, 0.020) for i in range(5)]
+    for x in (-1, 1):
+        half = [(x * a, b) for a, b in curve]
+        _cloth("was", [half], 0.17, 0.0, rng, soft=0.060, wrinkle=0.006, shade="#d2d2d2",
+               folds=[(x * a, b, c if x > 0 else 180 - c, l, d) for a, b, c, l, d in strands])
+    _wear_shot("ubior_was", 134, 84, (0, 0.0), 1.55)
+
+
+def _smooth(pts, n=8):
+    """Zamknięta krzywa przez punkty (Catmull-Rom)."""
+    out = []
+    for i in range(len(pts)):
+        p0, p1, p2, p3 = (Vector(pts[(i + k) % len(pts)]) for k in (-1, 0, 1, 2))
+        for k in range(n):
+            t = k / n
+            q = 0.5 * ((2 * p1) + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3)
+            out.append((q.x, q.y))
+    return out
+
+
+def wear_boots():
+    """Para roboczych butów z boku: gruba podeszwa z bieżnikiem, nosek, miękki kołnierz i sznurówki."""
+    fresh(120)
+    rng = np.random.default_rng(15)
+    for back, dx, dy, z in ((True, 0.17, 0.085, -0.20), (False, -0.09, -0.02, 0.0)):
+        at = lambda pts: [(x + dx, y + dy) for x, y in pts]
+        tone = (lambda c: c) if not back else (lambda c: "#" + "".join(f"{int(int(c[i:i + 2], 16) * 0.80):02x}" for i in (1, 3, 5)))
+        upper = _smooth([(-0.40, 0.36), (-0.20, 0.375), (-0.02, 0.35), (0.00, 0.20), (0.05, 0.06), (0.20, -0.02), (0.36, -0.07), (0.435, -0.17), (0.43, -0.27), (0.10, -0.29), (-0.40, -0.28), (-0.425, -0.10), (-0.385, 0.10)])
+        _cloth("cholewka", [at(upper)], 0.17, z, rng, soft=0.070, wrinkle=0.006, shade=tone("#cccccc"),
+               folds=[(-0.36 + dx, 0.02 + dy, -14, 0.24, 0.018), (-0.34 + dx, -0.08 + dy, -4, 0.26, 0.014)])
+        toe = _smooth([(0.20, -0.015), (0.36, -0.065), (0.445, -0.17), (0.44, -0.27), (0.17, -0.28), (0.135, -0.15)])
+        _cloth("nosek", [at(toe)], 0.075, z + 0.115, rng, soft=0.050, wrinkle=0.002, shade=tone("#dcdcdc"))
+        heel = _smooth([(-0.415, -0.03), (-0.25, -0.05), (-0.225, -0.27), (-0.41, -0.275), (-0.435, -0.15)])
+        _cloth("pieta", [at(heel)], 0.050, z + 0.105, rng, soft=0.035, wrinkle=0.002, shade=tone("#dcdcdc"))
+        collar = _smooth([(-0.425, 0.385), (-0.20, 0.415), (0.005, 0.375), (0.010, 0.285), (-0.20, 0.300), (-0.415, 0.280)])
+        _cloth("kolnierz", [at(collar)], 0.085, z + 0.095, rng, soft=0.035, wrinkle=0.004, shade=tone("#eeeeee"))
+        sole = [(-0.44, -0.255), (0.455, -0.255), (0.470, -0.330), (0.455, -0.375)]
+        x = 0.455
+        while x > -0.40:                                     # ząbki bieżnika
+            sole += [(x - 0.050, -0.375), (x - 0.058, -0.345), (x - 0.092, -0.345), (x - 0.100, -0.375)]
+            x -= 0.100
+        sole += [(-0.445, -0.375), (-0.455, -0.32)]
+        slab("podeszwa", at(sole), 0.16, mat("podeszwa", tone("#8a8a8a"), 0.7), 0.014, z=z + 0.205)
+        slab("rant", at([(-0.445, -0.232), (0.455, -0.232), (0.465, -0.268), (-0.450, -0.268)]), 0.05, mat("rant", tone("#f4f4f4"), 0.6), 0.012, z=z + 0.222)
+        lace, eye = mat("sznurowka", tone("#ffffff"), 0.7), mat("oczko", tone("#777777"), 0.3, coat=0.5)
+        for i in range(4):
+            y = 0.245 - 0.075 * i
+            a, b = Vector((-0.120 + 0.020 * i + dx, y + dy, z + 0.196)), Vector((0.005 + 0.038 * i + dx, y + 0.012 - 0.010 * i + dy, z + 0.150))
+            mid = (a + b) / 2 + Vector((0, 0, 0.022))
+            for c, d in ((a, mid), (mid, b)):
+                rod(c, d, 0.0165, lace)
+            _ball("wezel", mid, 0.0165, lace)
+            _ball("oczko", a, 0.026, eye, (1, 1, 0.6))
+    _wear_shot("ubior_buty", 144, 112, (0.045, 0.015), 1.45)
+
+
+def _flip(pts):
+    return [(-x, y) for x, y in pts]
+
+
+def _wear_shot(name, w, h, center, scale):
+    studio(1.6, 1.6, 1.0)
+    store(name, shadow(neutral_tint(shoot(w, h, center, scale=scale)), drop=(2, 5), blur=5, power=0.45, touch=0.4))
+
+
+def wear_shirt():
+    """Koszula z krótkim rękawem, kołnierzyk, guziki i kieszonka."""
+    fresh(120)
+    rng = np.random.default_rng(21)
+    sleeve = [(0.20, 0.40), (0.34, 0.33), (0.60, 0.04), (0.42, -0.12), (0.26, 0.04)]
+    cuff = [(0.625, 0.055), (0.405, -0.140), (0.365, -0.085), (0.575, 0.105)]
+    for f in (lambda p: p, _flip):
+        _cloth("rekaw", [f(sleeve)], 0.11, 0.0, rng, folds=[(f([(0.30, 0.10)])[0][0], 0.10, 40 if f(sleeve) == sleeve else 140, 0.22, 0.020)])
+        _cloth("mankiet", [f(cuff)], 0.05, 0.075, rng, soft=0.025, wrinkle=0.004, shade="#e2e2e2")
+    body = [(-0.14, 0.43), (0.14, 0.43), (0.30, 0.35), (0.31, 0.10), (0.30, -0.44), (0.0, -0.47), (-0.30, -0.44), (-0.31, 0.10), (-0.30, 0.35)]
+    _cloth("tulow", [body], 0.15, 0.03, rng, soft=0.07, wrinkle=0.010,
+           folds=[(-0.28, 0.14, -28, 0.24, 0.026), (0.28, 0.14, 208, 0.24, 0.026), (-0.26, -0.20, 12, 0.18, 0.018), (0.26, -0.26, 170, 0.20, 0.018), (-0.12, -0.42, 82, 0.20, 0.014)])
+    slab("szyja", [(0.125 * math.cos(i * math.tau / 40), 0.375 + 0.080 * math.sin(i * math.tau / 40)) for i in range(40)], 0.02, mat("srodek", "#5c5c5c", 0.9), 0.004, z=0.197)
+    _cloth("listwa", [[(-0.042, 0.34), (0.042, 0.34), (0.042, -0.455), (-0.042, -0.455)]], 0.022, 0.172, rng, soft=0.012, wrinkle=0.002, shade="#e4e4e4")
+    flap = [(0.004, 0.318), (0.125, 0.452), (0.200, 0.375), (0.118, 0.205)]
+    for f in (flap, _flip(flap)):
+        _cloth("kolnierz", [f], 0.05, 0.195, rng, soft=0.022, wrinkle=0.002, shade="#ececec")
+    _cloth("kieszonka", [[(0.095, 0.115), (0.235, 0.115), (0.235, -0.020), (0.165, -0.060), (0.095, -0.020)]], 0.026, 0.158, rng, soft=0.016, wrinkle=0.002, shade="#e2e2e2")
+    button_ = mat("guzik", "#ffffff", 0.25, coat=0.6)
+    for y in (0.20, 0.05, -0.10, -0.25, -0.39):
+        b = lathe("guzik", [(0.0001, 0.012), (0.018, 0.012), (0.025, 0.020), (0.031, 0.012), (0.032, 0)], button_, 32)
+        b.location = (0, y, 0.196)
+        for x, dy in ((-1, 0), (1, 0)):
+            _ball("dziurka", (x * 0.008, y, 0.209), 0.0045, mat("dziurka", "#333333", 0.9))
+    _wear_shot("ubior_koszula", 134, 116, (0, -0.015), 1.48)
+
+
+def wear_pants():
+    """Ogrodniczki: karczek z kieszenią i szelkami, nogawki z mankietami, jasne ściegi."""
+    fresh(120)
+    rng = np.random.default_rng(8)
+    leg = [(-0.005, 0.02), (0.285, 0.05), (0.300, -0.20), (0.270, -0.56), (0.045, -0.56), (0.020, -0.18)]
+    for f in (leg, _flip(leg)):
+        side = 1 if f is leg else -1
+        _cloth("nogawka", [f], 0.13, 0.0, rng, soft=0.055, wrinkle=0.010, folds=[(side * 0.05, -0.10, -12 if side > 0 else 192, 0.20, 0.022), (side * 0.06, -0.34, 10 if side > 0 else 170, 0.17, 0.018)], shade="#cfcfcf")
+        cuff = [(side * x, y) for x, y in ((0.030, -0.50), (0.290, -0.50), (0.285, -0.615), (0.034, -0.615))]
+        _cloth("mankiet", [cuff], 0.070, 0.085, rng, soft=0.028, wrinkle=0.003, shade="#e8e8e8")
+        strap = [(side * x, y) for x, y in ((0.120, 0.30), (0.205, 0.30), (0.250, 0.60), (0.165, 0.625))]
+        _cloth("szelka", [strap], 0.045, 0.08, rng, soft=0.018, wrinkle=0.002, shade="#dcdcdc")
+    _cloth("tyl", [[(-0.24, 0.32), (0.24, 0.32), (0.24, 0.12), (-0.24, 0.12)]], 0.02, -0.02, rng, soft=0.02, shade="#8a8a8a")
+    _cloth("karczek", [[(-0.215, 0.375), (0.215, 0.375), (0.250, 0.12), (0.300, 0.08), (0.295, -0.03), (0.0, -0.06), (-0.295, -0.03), (-0.300, 0.08), (-0.250, 0.12)]], 0.10, 0.065, rng, soft=0.045, wrinkle=0.006,
+           folds=[(-0.22, 0.06, 8, 0.14, 0.012), (0.22, 0.06, 172, 0.14, 0.012)])
+    pocket_ = [(-0.125, 0.265), (0.125, 0.265), (0.120, 0.105), (0.0, 0.050), (-0.120, 0.105)]
+    _cloth("kieszen", [pocket_], 0.032, 0.148, rng, soft=0.018, wrinkle=0.002, shade="#dedede")
+    _stitch([(x * 0.84, 0.162 + (y - 0.162) * 0.80) for x, y in [*pocket_[1:], pocket_[0], pocket_[1]]], 0.181)
+    _stitch([(-0.185, 0.343), (0.185, 0.343)], 0.158)
+    for side in (-1, 1):
+        _stitch([(side * 0.055, -0.527), (side * 0.262, -0.527)], 0.153)
+        b = lathe("guzik", [(0.0001, 0.030), (0.020, 0.028), (0.034, 0.018), (0.040, 0)], mat("blaszka", "#ffffff", 0.22, coat=0.8), 32)
+        b.location = (side * 0.158, 0.330, 0.150)
+    _wear_shot("ubior_spodnie", 114, 132, (0, 0.0), 1.44)
+
+
 # --- Kasyno: żetony, stosik i stoper --------------------------------------------------------------------------------
 
 CHIPS = {"zeton_1": ("#3f7fd0", "#f7ecd2", "#fff6e0"), "zeton_2": ("#2f9a57", "#f7ecd2", "#fff6e0"), "zeton_3": ("#d8402f", "#f7ecd2", "#fff6e0"),
@@ -2288,6 +2545,8 @@ ITEMS = {
     "garaz": (garage, {"view": (-0.45, -1, 0.42), "size": 130}),
     "wazon": (vase, {"view": (-0.15, -1, 0.20), "size": 100}), "odwaznik": (kettlebell, {"view": (-0.35, -1, 0.22), "size": 100}),
     "zetony": (chip_stack, {"view": (-0.25, -1, 0.62), "size": 130, "key": 0.72}),
+    "ubior_skora": (wear_skin, {"view": (-0.32, -1, 0.10), "size": 118, "neutral": True}), 
+    "ubior_kask": (wear_helmet, {"view": (-0.55, -1, 0.22), "size": 118, "neutral": True}),
     "stoper": (stopwatch, {"view": (-0.22, -1, 0.14), "size": 130}),
 }
 
@@ -2297,7 +2556,7 @@ if __name__ == "__main__":
              "notes": (notepad,), "notatka": (note,), "tasma": (tape_bit,), "flamaster": (marks,), "kieszen": (pocket,), "szef": (boss_photo,), "myszki": (mice,), "komorka": (phone_case,), "komorka_szklo": (phone_glass,)}
     jobs |= {"dzwoni_" + k: (caller, k) for k in CALLERS}
     jobs |= {k: (chip, k) for k in CHIPS} | {k: (compass_mark, k) for k in MARKS}
-    jobs |= {"zegar": (car_dial,), "wskazowka": (car_needle,), "wybuch": (burst,), "dziob": (pointer,), "guzik": (sewing_button,), "kleks": (dab,), "kotylion": (rosette,)}
+    jobs |= {"zegar": (car_dial,), "wskazowka": (car_needle,), "wybuch": (burst,), "dziob": (pointer,), "guzik": (sewing_button,), "kleks": (dab,), "kotylion": (rosette,), "ubior_koszula": (wear_shirt,), "ubior_spodnie": (wear_pants,), "ubior_was": (wear_hair,), "ubior_buty": (wear_boots,)}
     PARTS["bus_rywal"] = _part([*BODY, "tire_0", "rim_0"], (-0.85, -1, 0.42), at={"tire_0": WHEELS, "rim_0": WHEELS}, paint="#c23a30")
     ITEMS |= PARTS
     for name in sys.argv[1:] or [*jobs, *ITEMS]:

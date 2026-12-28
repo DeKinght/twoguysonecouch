@@ -1,18 +1,16 @@
 class_name OutfitScreen
 extends CanvasLayer
 ## Garderoba: edycja postaci. Z lewej robotnik w szatni (osobna scenka 3D, przeciąganie myszą go obraca), z prawej
-## podkładka: zakładki ze zdjęciami części stroju (w tym, co gracz ma na sobie), próbki materiału, guziki i farby. Otwiera ją Wardrobe w Siedzibie. Każda zmiana działa od razu (Net.set_look).
+## podkładka: zakładki z ikonami w kolorach, które gracz ma na sobie, próbki materiału, guziki i farby. Otwiera ją Wardrobe w Siedzibie. Każda zmiana działa od razu (Net.set_look).
 
 const INK := Color("2b1a10")
 const ORANGE := Color("ffae33")
 const PANEL_W: float = 770.0
-const VIEW := Vector2i(720, 1160)            ## zdjęcie całej postaci do zakładek
-const VIEW_H: float = 1.45                   ## tyle metrów ma w pionie
-## Zakładki: [wycinek zdjęcia (środek x, y i bok) [m], nazwa, klucz w WorkerLook, czy ma wzór, wysokość kadru [m], środek kadru [m]].
+## Zakładki: [render, nazwa, klucz w WorkerLook, czy ma wzór, wysokość kadru [m], środek kadru [m]].
 const TABS: Array = [
-	[Vector3(0, 0.95, 0.40), "Skóra", "skin", false, 1.02, 0.98], [Vector3(0, 0.97, 0.2), "Wąs i włosy", "hair", false, 0.78, 1.04],
-	[Vector3(0, 1.13, 0.44), "Kask", "hat", false, 0.92, 1.12], [Vector3(0.16, 0.72, 0.36), "Koszula", "shirt", true, 1.2, 0.84],
-	[Vector3(0, 0.42, 0.42), "Spodnie", "pants", true, 1.6, 0.68], [Vector3(0, 0.1, 0.36), "Buty", "boots", false, 0.95, 0.36],
+	["ubior_skora", "Skóra", "skin", false, 1.02, 0.98], ["ubior_was", "Wąs i włosy", "hair", false, 0.78, 1.04],
+	["ubior_kask", "Kask", "hat", false, 0.92, 1.12], ["ubior_koszula", "Koszula", "shirt", true, 1.2, 0.84],
+	["ubior_spodnie", "Spodnie", "pants", true, 1.6, 0.68], ["ubior_buty", "Buty", "boots", false, 0.95, 0.36],
 ]
 
 ## Gracz, który stoi przy szafie.
@@ -26,8 +24,6 @@ var _turn: float = 0.35
 var _dragging: bool = false
 var _root: Control
 var _panel: Clipboard
-var _shot: SubViewport        ## zdjęcie do zakładek
-var _shot_model: CharacterModel
 var _title: Label
 var _body: VBoxContainer
 var _tiles: Array[Tile] = []
@@ -47,7 +43,6 @@ func _ready() -> void:
 	_root.theme = UITheme.paper_theme()
 	add_child(_root)
 	_build_stage()
-	_build_shot()
 	_build_panel()
 	_open_tab(0)
 	_root.resized.connect(_place)
@@ -200,48 +195,9 @@ func _on_stage_input(event: InputEvent) -> void:
 
 func _wear() -> void:
 	_model.set_outfit(WorkerLook.outfit(_look))
-	if _shot_model != null:
-		_photo()
+	for i in _tiles.size():
+		_tiles[i].paint(_look, TABS[i][2])
 
-
-## Druga postać, prosto w obiektyw: z jednego zdjęcia biorą się wszystkie zakładki.
-func _build_shot() -> void:
-	_shot = SubViewport.new()
-	_shot.size = VIEW
-	_shot.own_world_3d = true
-	_shot.transparent_bg = true
-	_shot.msaa_3d = Viewport.MSAA_4X
-	_root.add_child(_shot)
-	var env := WorldEnvironment.new()
-	env.environment = Environment.new()
-	env.environment.background_mode = Environment.BG_CLEAR_COLOR
-	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.environment.ambient_light_color = Color(0.9, 0.9, 1.0)
-	env.environment.ambient_light_energy = 0.7
-	_shot.add_child(env)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-18, -28, 0)
-	sun.light_energy = 0.95
-	_shot.add_child(sun)
-	_shot_model = CharacterModel.new()
-	_shot.add_child(_shot_model)
-	_shot_model.setup(CharacterModel.MAIN_VARIANT)
-	_shot_model.ragdoll.process_mode = Node.PROCESS_MODE_DISABLED
-	_shot_model.rotation.y = PI + 0.3
-	var cam := Camera3D.new()
-	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = VIEW_H
-	cam.position = Vector3(0, VIEW_H * 0.5 - 0.04, 3)
-	_shot.add_child(cam)
-	_photo()
-
-
-func _photo() -> void:
-	_shot_model.set_outfit(WorkerLook.outfit(_look))
-	_shot.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	await get_tree().create_timer(0.3).timeout          # aż animacja i materiały będą gotowe
-	if is_inside_tree():
-		_shot.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 # --- Panel ------------------------------------------------------------------------------------------------
 
@@ -256,10 +212,8 @@ func _build_panel() -> void:
 	col.add_child(tabs)
 	for i in TABS.size():
 		var tile := Tile.new()
-		tile.photo = _shot.get_texture()
-		var at: Vector3 = TABS[i][0]
-		var px: float = VIEW.y / VIEW_H
-		tile.part = Rect2(VIEW.x * 0.5 + (at.x - at.z * 0.5) * px, VIEW.y - (at.y + 0.04 + at.z * 0.5) * px, at.z * px, at.z * px)
+		tile.icon.texture = RenderBox.texture(TABS[i][0])
+		tile.paint(_look, TABS[i][2])
 		tile.pressed.connect(_open_tab.bind(i))
 		tabs.add_child(tile)
 		_tiles.append(tile)
@@ -432,24 +386,40 @@ class Dot extends Pick:
 			OutfitScreen._tick(self, at + size * Vector2(0.30, 0.30), maxf(size.x * 0.46, 30.0))
 
 
-## Zakładka: odbitka z tą częścią stroju. Wybrana leży wyżej, na zakreślaczu.
+## Zakładka: render tej części stroju w barwach gracza. Wybrana leży na jasnej karcie, wyżej i większa, z zakreślaczem pod spodem.
 class Tile extends Pick:
-	var photo: Texture2D
-	var part: Rect2
+	const SIDE := Vector2(98, 104)
+	var icon := TextureRect.new()
 
 	func _init() -> void:
 		super()
-		custom_minimum_size = Vector2(98, 104)
+		custom_minimum_size = SIDE
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(icon)
+
+	## key = klucz w WorkerLook: ubranie dostaje wzór, reszta sam kolor.
+	func paint(look: Dictionary, key: String) -> void:
+		if not look.has(key + "_a"):
+			icon.self_modulate = Color(look[key]).lightened(0.10)
+			return
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://shaders/fabric_icon.gdshader")
+		mat.set_shader_parameter("kind", look[key])
+		mat.set_shader_parameter("repeat", icon.texture.get_size() / 68.0)
+		var colors: Array[Color] = WorkerLook.fabric(look[key], Color(look[key + "_a"]), Color(look[key + "_b"]))
+		for i in 3:
+			mat.set_shader_parameter("color_" + "abc"[i], Vector3(colors[i].r, colors[i].g, colors[i].b))
+		icon.material = mat
 
 	func _draw() -> void:
+		var r := Rect2(Vector2(-2, -6), Vector2(102, 100)) if chosen else Rect2(Vector2(6, 8), Vector2(86, 84))
+		icon.position = r.position
+		icon.size = r.size
 		if chosen:
-			draw_texture_rect(RenderBox.texture("zakreslacz"), Rect2(-6, size.y - 20.0, size.x + 12.0, 26.0), false)
-		var r := Rect2(Vector2(3, 0.0 if chosen else 7.0), Vector2(92, 92))
-		draw_style_box(RenderBox.make("karta", Color("fffdf8") if chosen else Color("eadfc9")), r)
-		var inside: Rect2 = r.grow(-7.0)
-		draw_rect(inside, Color("e39a45") if chosen else Color("b79f78"))
-		draw_circle(inside.get_center() - Vector2(0, 4), 30.0, Color(1, 0.93, 0.78, 0.35), true, -1.0, true)
-		draw_texture_rect_region(photo, inside, part, Color.WHITE if chosen else Color(0.93, 0.89, 0.85))
+			draw_texture_rect(RenderBox.texture("zakreslacz"), Rect2(-6, size.y - 16.0, size.x + 12.0, 26.0), false)
+			draw_style_box(RenderBox.make("karta", Color("fffdf8")), Rect2(-3, -8, 104, 104))
 
 
 ## Próbka wzoru w wybranych kolorach: ścinek z ząbkowanym brzegiem.

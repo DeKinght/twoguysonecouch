@@ -47,7 +47,7 @@ func _garderoba() -> void:
 	add_child(s.player)
 	add_child(s)
 	var views: Array = s.find_children("*", "SubViewport", true, false)
-	for tab: int in [0, 3]:
+	for tab: int in [1, 3]:
 		s._open_tab(tab)
 		for v: SubViewport in views:
 			v.render_target_update_mode = SubViewport.UPDATE_DISABLED
