@@ -51,6 +51,8 @@ def strings(src):
 def looks(s):
     if s.startswith(("res://", "user://", "uid://")):
         return False
+    if re.match(r"^[A-Za-z0-9_/*%]+$", s) and (re.search(r"[_/*]|[a-z][A-Z]|[A-Za-z]\d$", s) or s in ("Control", "Node", "Shell", "Model", "Label")):
+        return False                                   # nazwy węzłów i animacji
     return bool(PL.search(s) or re.search(r"[A-Za-z]{2,}[,.!?:]* [A-Za-z(%{]", s) or re.match(r"^[A-Z][a-z]{2,}", s) or re.search(r"[A-Za-z][.!?…]$", s))
 
 
@@ -140,6 +142,12 @@ if __name__ == "__main__":
         print("---", len(rows))
     elif what == "add":
         add(sys.argv[2])
+    elif what == "none":                               # reszta pliku to nie są teksty
+        skip = load(SKIP)
+        for k, _, t in todo(sys.argv[2]):
+            skip[os.path.basename(sys.argv[2]) + "::" + t] = 1
+            print("-", t)
+        json.dump(skip, open(SKIP, "w", encoding="utf8"), ensure_ascii=False, indent=0)
     elif what == "apply":
         en = load(MAP)
         total = sum(swap(p, en) for p in (sys.argv[2:] or files()))

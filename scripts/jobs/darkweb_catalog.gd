@@ -134,7 +134,7 @@ static func contracts(seed_value: int, count: int = 4) -> Array[Dictionary]:
 		var value: int = roundi(rng.randf_range(3000.0, 6000.0) * risk / 100.0) * 100
 		out.append({
 			"id": "n%d_%d" % [seed_value, i], "title": t[0], "note": t[1],
-			"address": "ul. %s %d" % [_STREETS[rng.randi_range(0, _STREETS.size() - 1)], rng.randi_range(2, 48)],
+			"address": "{0} {1} Street".format([rng.randi_range(2, 48), _STREETS[rng.randi_range(0, _STREETS.size() - 1)]]),
 			"loot": loot, "value": value, "risk": risk, "tools": tools,
 			"fee": roundi(value * 0.15 / 100.0) * 100, "rep": int(REP_LEVELS[mini(risk - 2, REP_LEVELS.size() - 1)][0]) if risk > 2 else 0,
 		})
