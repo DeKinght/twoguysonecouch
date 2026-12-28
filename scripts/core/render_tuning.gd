@@ -490,7 +490,7 @@ static func mark_interior(root: Node3D, inside: AABB, max_size: float = 2.6) -> 
 			continue
 		stack.append_array(node.get_children())
 		var geo := node as GeometryInstance3D
-		if geo == null or not geo.is_inside_tree() or geo.layers & LampGate.ROOM_LAYERS != 0:
+		if geo == null or not geo.is_inside_tree() or geo.layers & (LampGate.ROOM_LAYERS | LampGate.LAYER | LampGate.CAR_LAYERS) != 0:
 			continue
 		var box: AABB = to_root * geo.global_transform * geo.get_aabb()
 		if box.size.x > max_size or box.size.z > max_size or not inside.encloses(box):

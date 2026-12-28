@@ -720,6 +720,10 @@ Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog
 - **Rzeczy, które się ruszają** (postacie, auta, rzeczy w rękach i na pace), same nie rzucają cienia - robi to ich niewidoczna kopia
   na osobnej warstwie (`LampGate.split`, wołane z `LampGate.mark` / `mark_car`). Lampa widzi tę warstwę tylko wtedy, gdy jest jedną z dwóch
   najjaśniejszych przy tej postaci. Nowa postać albo nowe auto: na końcu budowy zawołać `mark` / `mark_car`.
+- **Urządzenia w domach** (koty, zegary, roboty): `CalmShadows` sam znajduje siatki, które się ruszają, i przesuwa ich cień dopiero po 2 cm.
+  Bez tego kot, który tylko oddycha, odświeżał co klatkę cienie wszystkich lamp w okolicy.
+- **Meble muszą zasypiać**: `Grabbable._doze` usypia od razu całą grupę rzeczy stojących przy sobie. Chwiejący się puchar trzymał na nogach
+  pół sypialni, a to kosztuje fizykę, cienie i sieć. Sprawdzian: po paru sekundach w nowym domu nic nie powinno mieć `sleeping == false`.
 - **Nieruchome siatki Siedziby** skleja po materiale `RenderTuning.join` (oryginały zostają ukryte). Co się rusza albo zmienia wygląd, a nie jest
   drzwiami, sprzętem z `GearRack`, minigrą itp. (`hq_level.gd` `_moves`), musi dostać `set_meta("moves", true)` - inaczej na ekranie stanie w miejscu.
 - **Jezdnie** to jedna siatka na kwadrat (`RenderTuning.weld`), a drzewa dalej niż 180 m to zdjęcia (`CityEdge.tree_photo`). Nowy gatunek

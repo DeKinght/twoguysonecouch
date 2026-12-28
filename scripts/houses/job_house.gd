@@ -97,6 +97,7 @@ func _ready() -> void:
 		if mi.mesh != null and mi.mesh.get_surface_count() > 1 and mi.skin == null and mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
 			single[mi] = [mi] as Array[MeshInstance3D]
 	RenderTuning.merge_shadows(single, 0.1)
+	CalmShadows.watch(self)
 
 
 ## Lampy na kablu (daleko od sufitu) dostają poświatę przez abażur.
