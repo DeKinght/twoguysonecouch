@@ -84,7 +84,7 @@ func _run() -> void:
 	_go([0, 0], 0)
 	menu._accept()
 	await _frames(5)
-	_ok(Company.equipped_level("engine") == 0 and menu._rows[0].installed and menu._rows[2].right == "kupione", "powrót do fabrycznego za darmo")
+	_ok(Company.equipped_level("engine") == 0 and menu._rows[0].installed and menu._rows[2].right == "owned", "powrót do fabrycznego za darmo")
 
 	# Tablica
 	var plate: int = 0
