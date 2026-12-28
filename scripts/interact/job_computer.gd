@@ -359,10 +359,7 @@ func _server_take(index: int, rival: String) -> void:
 
 func _server_broadcast_market() -> void:
 	Company.server_save_board({"seed": board_seed, "market": market})
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_market(market)
-	else:
-		_rpc_market.rpc(market)
+	WorldGenerator.tell_crew(self, &"_rpc_market", [market])
 
 
 @rpc("authority", "call_local", "reliable")
@@ -373,10 +370,7 @@ func _rpc_market(entries: Array) -> void:
 
 
 func _server_notice(text: String, style: String) -> void:
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_notice(text, style)
-	else:
-		_rpc_notice.rpc(text, style)
+	WorldGenerator.tell_crew(self, &"_rpc_notice", [text, style])
 
 
 @rpc("authority", "call_local", "reliable")
@@ -673,10 +667,7 @@ func _server_on_peer_left(peer_id: int) -> void:
 
 
 func _broadcast(user: int, job: String, by: int, new_seed: int) -> void:
-	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		_rpc_set_state(user, job, by, new_seed, board_seed, crew_size)
-	else:
-		_rpc_set_state.rpc(user, job, by, new_seed, board_seed, crew_size)
+	WorldGenerator.tell_crew(self, &"_rpc_set_state", [user, job, by, new_seed, board_seed, crew_size])
 
 
 @rpc("authority", "call_local", "reliable")
