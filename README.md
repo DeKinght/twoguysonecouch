@@ -284,6 +284,9 @@ E przy grze zajmuje miejsce, E znowu kończy. Przewrócenie też kończy. Rekord
   odległość, druga SPACJA tuż przed ziemią = telemark, za mocno = obrót przez drążek), karuzela (A i D na zmianę, SPACJA trzyma chwyt, potem kręci się
   w głowie: `Player.woozy`), rodeo na kaczce (WSAD, strony jak na ekranie), zjeżdżalnia (A i D, gdy postać się zaklinuje). E przy zajętej = popchnij kumpla.
   Wspólne w `PlayToy`: siedzenie dokładnie na zabawce u wszystkich, lot i lądowanie. Sprawdzian: `playground_check.tscn [-- host|join <port>]`.
+- **Ławki** (`ParkBench` w `scripts/minigames/plac/park_bench.gd`, stawia je `CityDecor._bench`): E = siadasz (kamera z boku, mysz obraca, kółko przybliża), robotnik beztrosko macha nogami, E albo ESC = wstajesz.
+  Na ławce mieszczą się dwie osoby, także gracz z przechodniem. Przechodnie czasem siadają sami (`PedSit` w `scripts/traffic/ped_sit.gd`: podejście, poza liczona z wymiarów modelu, wstanie), część siedzi już, gdy podchodzimy (`PedestrianManager.BENCH_SPAWN`).
+  Ławkę dalej można podnieść: kto na niej siedzi, spada (`Ragdoll.pass_items` - przez chwilę przenika przez ławkę, żeby go nie wystrzeliło) i się wkurza (`PedLines` „lawka”). Nowa postać potrzebuje wiersza w `PedSit.SEAT_OF`. Sprawdzian: `bench_check.tscn` (też we dwóch).
 - Nowa gra: podklasa `MiniGame` (miejsca, kamera, poza postaci, sieć są w bazie), HUD z `ui/mini_hud.gd`, wpis w `GAMES` w
   `staff_room.gd` albo `garage_room.gd`. Modele: `tools/furniture/minigry.py`, obrazki: `tools/textures/minigry.py`.
 - Sprawdzian: `godot --headless --path . res://tools/preview/minigames_check.tscn [-- host|join <port>]`.

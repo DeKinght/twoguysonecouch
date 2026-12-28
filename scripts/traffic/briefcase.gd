@@ -59,7 +59,7 @@ func pose(dt: float) -> void:
 		return
 	var swat: bool = ped._gest_last == "swat" and ped._gest_w > 0.05
 	var on_top: bool = ped.is_carrying() and ped.carry_two
-	var hands_busy: bool = on_top or Pedestrian._gesture_clips.has(ped._clip) or (ped._gest_w >= 0.3 and not swat)
+	var hands_busy: bool = on_top or Pedestrian._gesture_clips.has(ped._clip) or (ped._gest_w >= 0.3 and not swat) or ped.sit.w > 0.0
 	if hands_busy and _w >= 1.0 and not on_top:
 		_stand = _place_beside()
 	_w = move_toward(_w, 0.0 if hands_busy else 1.0, dt * 3.5)
@@ -123,8 +123,10 @@ func _swing_down() -> Transform3D:
 ## Wolne miejsce na podłodze: po prawej, a gdy tam ściana - z tyłu, z przodu albo po lewej.
 func _place_beside() -> Transform3D:
 	var yaw := Basis(Vector3.UP, ped.global_rotation.y)
-	var foot: Vector3 = ped.global_position
+	var foot := Vector3(ped.global_position.x, ped.floor_y(), ped.global_position.z)
 	var far: float = 0.42 * ped.size
+	if ped.is_seated():         # przed ławką, obok nóg
+		return Transform3D(yaw * Basis(Vector3.UP, 0.12), foot - yaw.z * 0.46 + yaw.x * 0.21 + Vector3.UP * (HANDLE + SIZE.y) * ped.size)
 	var space: PhysicsDirectSpaceState3D = ped.get_world_3d().direct_space_state
 	var best: Vector3 = yaw.x
 	for d: Vector3 in [Vector3(1, 0, 0), Vector3(0.7, 0, 0.7), Vector3(0.7, 0, -0.7), Vector3(-1, 0, 0)]:

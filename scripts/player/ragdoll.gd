@@ -23,6 +23,8 @@ const ANGULAR_DAMP: float = 2.5
 const LINEAR_DAMP: float = 0.12
 const CALM_DAMP: float = 14.0
 const RAGDOLL_LAYER: int = 1 << 11  ## warstwa fizyki 12: kawałki ragdolli
+const ITEMS: int = 4 | GardenProps.PROP_LAYER
+const MASK: int = 1 | 4 | RAGDOLL_LAYER | GardenProps.PROP_LAYER | Door.OPEN_LAYER  ## świat (też auta), przedmioty, inne ragdolle, rzeczy w ogrodach
 ## Grubość brył względem promieni z PARTS (mniej = chudszy ragdoll, bliżej siatki robotnika).
 const THICKNESS: float = 0.75
 ## Mnożnik mas z PARTS (razem ~92 kg) - cięższe ciało mniej lata, ale da się je ciągnąć.
@@ -134,6 +136,7 @@ var _blend_tween: Tween = null
 var _start_speed: float = 10.0
 var _visual: Dictionary = {}  ## część -> Transform3D do rysowania (patrz _update_visual)
 var _age: float = 0.0
+var _through: float = 0.0    ## [s] tyle jeszcze przenika przez przedmioty (pass_items)
 var _grace: Array = []  ## [[nasza bryła, cudza bryła, id cudzego ragdolla]] bez zderzeń
 var _grace_rags: Dictionary = {}  ## id ragdolla -> Ragdoll, z którym się nie zderzamy
 var _grace_t: float = 0.0
@@ -243,7 +246,7 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3, hit_height: fl
 		rb.set_meta("ragdoll_part", part)
 		rb.mass = (p[4] as float) * MASS_SCALE * mass_scale
 		rb.collision_layer = RAGDOLL_LAYER
-		rb.collision_mask = 1 | 4 | RAGDOLL_LAYER | GardenProps.PROP_LAYER | Door.OPEN_LAYER  # świat (też auta), przedmioty, inne ragdolle, rzeczy w ogrodach
+		rb.collision_mask = MASK
 		rb.linear_damp = LINEAR_DAMP
 		rb.angular_damp = ANGULAR_DAMP
 		rb.continuous_cd = true  # cienkie ręce i nogi nie przelatują przez ściany z siatki (trimesh)
@@ -285,6 +288,7 @@ func start(velocity: Vector3, impulse: Vector3, forward: Vector3, hit_height: fl
 			owner_body.add_collision_exception_with(rb)
 
 	_age = 0.0
+	_through = 0.0
 	_ignore_overlapping(bodies)
 
 	# Kawałki tej samej postaci nie zderzają się ze sobą (nachodzą na siebie w stawach). Wyjątek: przedramiona z tułowiem i głową
@@ -594,6 +598,35 @@ func parts_near(at: Vector3, radius: float, height: float, dir: Vector3) -> Arra
 	return out
 
 
+## Zaraz po starcie: przez `sec` nie zderza się z przedmiotami i rzeczami z ulicy (zleciał z ławki, w której właśnie siedział).
+func pass_items(sec: float) -> void:
+	_through = sec
+	for part: String in _parts:
+		body(part).collision_mask = MASK & ~ITEMS
+
+
+## Koniec przenikania: każda część wraca do zderzeń, gdy już z niczego nie wystaje (najpóźniej po 2 s).
+func _solid_again(delta: float) -> void:
+	_through -= delta
+	if _through > 0.0:
+		return
+	var left: bool = false
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	for part: String in _parts:
+		var rb: RigidBody3D = body(part)
+		if rb.collision_mask & ITEMS != 0:
+			continue
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = (rb.get_child(0) as CollisionShape3D).shape
+		q.transform = rb.global_transform
+		q.collision_mask = ITEMS
+		if _age < 2.0 and not space.intersect_shape(q, 1).is_empty():
+			left = true
+		else:
+			rb.collision_mask = MASK
+	_through = 0.08 if left else 0.0
+
+
 ## Sekundy od przewrócenia (do łączenia z impulsem, który przyszedł przez sieć później).
 func sim_age() -> float:
 	return _age if _simulating else INF
@@ -689,6 +722,8 @@ func _physics_process(delta: float) -> void:
 			_update_grace()
 	if _simulating:
 		_age += delta
+		if _through > 0.0:
+			_solid_again(delta)
 		_settle(delta)
 		_damp_explosions(delta)
 		_limit_joints()

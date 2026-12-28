@@ -60,8 +60,8 @@ func pose(dt: float) -> void:
 	var t: Transform3D = _in_hand(yaw, fwd, h, w, dt)
 	if w < 0.999:
 		var hip: Vector3 = sk.global_transform * sk.get_bone_global_pose(_leg).origin if _leg >= 0 else ped.global_position + Vector3.UP * h * 0.5
-		var tip: Vector3 = Vector3(hip.x, ped.global_position.y, hip.z) + yaw.x * 0.17 * h + fwd * 0.05
-		var up: Vector3 = (hip + yaw.x * 0.10 * h + fwd * 0.04 - tip).normalized()
+		var tip: Vector3 = Vector3(hip.x, ped.floor_y(), hip.z) + yaw.x * 0.17 * h + fwd * (0.05 + 0.34 * h * ped.sit.w)
+		var up: Vector3 = (hip + yaw.x * 0.10 * h + fwd * (0.04 + 0.27 * h * ped.sit.w) - tip).normalized()
 		t = _along(tip + up * length, tip, fwd).interpolate_with(t, w)
 	if ped._gest_last == "swat" and ped._gest_w > 0.05:  # przedłuża rękę: znad głowy w dół przed siebie
 		var k: float = smoothstep(0.16, 0.34, ped._gest_t)
@@ -79,7 +79,8 @@ func _in_hand(yaw: Basis, fwd: Vector3, h: float, w: float, dt: float) -> Transf
 	var shoulder: Vector3 = sk.global_transform * sk.get_bone_global_pose(_arm[0]).origin
 	var wrist: Vector3 = sk.global_transform * sk.get_bone_global_pose(_arm[2]).origin
 	var swing: float = clampf((wrist - shoulder).dot(fwd) / h, -0.2, 0.2) * 0.35       # ręka z laską prawie nie macha
-	var at: Vector3 = Vector3(shoulder.x, ped.global_position.y, shoulder.z) + yaw.x * 0.055 * h + fwd * (0.075 + swing) * h
+	var ground: float = ped.floor_y()
+	var at: Vector3 = Vector3(shoulder.x, ground, shoulder.z) + yaw.x * 0.055 * h + fwd * (0.075 + swing + 0.17 * ped.sit.w) * h      # siedząc - przed kolanem
 	at.y += HIGH * h
 	if w > 0.001:
 		var axes: Basis = yaw * Basis(Vector3.BACK, ROLL)
@@ -90,7 +91,7 @@ func _in_hand(yaw: Basis, fwd: Vector3, h: float, w: float, dt: float) -> Transf
 			sk.set_bone_pose_rotation(f[0], sk.get_bone_pose_rotation(f[0]).slerp(f[1], w))
 	var g: Transform3D = ped.grip(0)
 	var top: Vector3 = g.origin + (g.basis.y * 0.016 - g.basis.x * 0.004) * ped.size if w > 0.001 else at      # pod samą dłonią
-	var foot := Vector3(at.x, ped.global_position.y, at.z)
+	var foot := Vector3(at.x, ground, at.z)
 	# Stopka stoi, aż ręka ją minie; wtedy laska idzie do przodu.
 	if not _tip.is_finite() or _tip.distance_to(foot) > 0.45 * h:
 		_tip = foot + fwd * 0.05 * h

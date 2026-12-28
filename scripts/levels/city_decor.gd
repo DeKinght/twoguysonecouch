@@ -59,6 +59,8 @@ func put(name: String, at: Vector3, yaw: float, s: float = 1.0) -> void:
 	var kind: String = CityDecorCatalog.DATA[name]["kind"]
 	if name in PlayToy.TOYS:
 		_toy(name, at, yaw)
+	if ParkBench.KINDS.has(name):
+		_bench(name, at, yaw)
 	if kind == "knock":
 		gen.props.add(prop_type(name), t)
 		placed.append([name, t])
@@ -81,6 +83,16 @@ func _toy(name: String, at: Vector3, yaw: float) -> void:
 		toy.slot = gen.props.count()      # zaraz dojdzie jako następna
 	toy.transform = Transform3D(Basis(Vector3.UP, yaw), gen.on_ground(at))
 	gen.add_child(toy)
+
+
+## Ławka, na której da się usiąść (ParkBench).
+func _bench(name: String, at: Vector3, yaw: float) -> void:
+	var b: ParkBench = ParkBench.of(name)
+	b.props = gen.props
+	b.slot = gen.props.count()
+	b.name = "Lawka%d" % b.slot
+	b.transform = Transform3D(Basis(Vector3.UP, yaw), gen.on_ground(at))
+	gen.add_child(b)
 
 
 ## Rodzaj rzeczy w GardenProps (raz na model).

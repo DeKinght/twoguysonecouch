@@ -180,7 +180,7 @@ const DOWN_MIN: float = 2.5
 const DOWN_DRAGGED_MAX: float = 45.0
 const DOWN_MAX: float = 9.0
 
-enum { WALK, IDLE, WAIT, CROSS, DOWN, UP }
+enum { WALK, IDLE, WAIT, CROSS, DOWN, UP, SIT, RISE }  ## SIT / RISE - na ławce (PedSit)
 
 ## Pozy odniesienia dla każdego rodzaju: refs[rodzaj][...] (liczone raz, PedestrianManager.prepare_refs): dla każdego klipu wstawania
 ## [biodra (układ postaci), kierunek biodra->głowa (XZ)], a dla stania [biodra, przód bioder].
@@ -246,6 +246,8 @@ var busy: bool = false
 var speed_mult: float = 1.0
 ## Goni tego gracza (PedSocial) - nie schodzi mu z drogi.
 var chasing: Player = null
+## Ławki (u wszystkich poza, u hosta też szukanie miejsca i siadanie).
+var sit: PedSit
 ## Cel bliżej niż tyle [m] = doszedł (stoi). Klient idący trasą po domu ustawia 0 - jego cel to
 ## punkt na trasie przed nim, który przy zakręcie (schody, drzwi) bywa tuż obok, a stać nie wolno.
 var goal_slack: float = 0.55
@@ -344,6 +346,7 @@ func _ready() -> void:
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	anim.mixer_applied.connect(func() -> void:
 		fix_pose(skeleton, _fix_w, variant, _hunch_w)
+		sit.pose(get_process_delta_time())
 		_carry_arms()
 		_gesture_arms()
 		_tool_arms()
@@ -355,6 +358,7 @@ func _ready() -> void:
 			_phone = SelfiePhone.attach(self)      # dzwoni, więc ma z czego
 		if _phone != null:
 			_phone.pose(get_process_delta_time()))
+	sit = PedSit.new(self)
 	if _v.get("cane", false):
 		_cane = WalkingCane.attach(self)
 	if _v.get("briefcase", false):
@@ -503,6 +507,16 @@ func is_standing() -> bool:
 	return state != DOWN and state != UP
 
 
+## Na ławce (także gdy właśnie siada albo wstaje).
+func is_seated() -> bool:
+	return state == SIT or state == RISE
+
+
+## Ziemia pod postacią - siedząca ma stopy modelu niżej (PedSit.sink).
+func floor_y() -> float:
+	return global_position.y + (sit.sink() * sit.w if sit != null and sit.w > 0.0 else 0.0)
+
+
 ## Klient zlecenia - także u gościa (`persistent` zna tylko host).
 func is_client() -> bool:
 	return id >= JobClient.ID_BASE and id < RivalCrew.ID_BASE
@@ -579,12 +593,13 @@ func _update_anim(speed: float, st: int, delta: float) -> void:
 	var gest_clip: bool = _gesture_clips.has(_clip)
 	_fix_w = move_toward(_fix_w, 1.0 if st != DOWN and st != UP and not gest_clip else 0.0, delta * 3.0)
 	_hunch_w = move_toward(_hunch_w, 1.0 if st != DOWN and st != UP else 0.0, delta * 2.0)
+	sit.advance(st, delta)
 	if st == DOWN or st == UP:
 		return
 	if speed > _run_speed() * 0.75:
 		_play(CLIP_RUN, 0.2)
 		anim.speed_scale = clampf(speed / (float(_v["run_speed"]) * size), 0.8, 1.7)
-	elif speed > 0.2 and st != IDLE and st != WAIT:
+	elif speed > 0.2 and st != IDLE and st != WAIT and st != SIT and st != RISE:
 		_play(_walk_clip)
 		anim.speed_scale = clampf(speed / (_walk_speed * size), 0.7, 2.4)  # wyższy = dłuższy krok
 		if crew and vel.dot(facing()) < -0.25 * speed:
@@ -631,6 +646,13 @@ func host_tick(dt: float) -> void:
 		UP:
 			_tick_up(dt)
 			return
+		SIT, RISE:
+			sit.tick(dt)
+			return
+		WALK:
+			sit.walk(dt)
+			if state == SIT:
+				return
 	var g: SidewalkGraph = manager.graph
 	var speed: float = speed_base * speed_mult
 	if _hurry_t > 0.0:
@@ -1169,7 +1191,7 @@ func _avoid(desired: Vector3, speed: float) -> Vector3:
 	var out: Vector3 = desired
 	var limit: float = INF
 	for o: Pedestrian in manager.peds_near(p):
-		if o == self or o == yoke:
+		if o == self or o == yoke or o.is_seated():     # ławkę i tak się obchodzi
 			continue
 		var d: Vector3 = p - o.global_position
 		d.y = 0.0
@@ -1212,7 +1234,7 @@ func _avoid(desired: Vector3, speed: float) -> Vector3:
 				out += away * 0.9 * (1.5 - ahead)  # stoi - obchodzimy
 	for pid: int in Net.players:
 		var pl := Net.players[pid] as Player
-		if pl == null or not is_instance_valid(pl) or pl.collision.disabled or pl.is_down() or pl == chasing:
+		if pl == null or not is_instance_valid(pl) or pl.collision.disabled or pl.is_down() or pl == chasing or pl.minigame is ParkBench:
 			continue
 		var d: Vector3 = p - pl.global_position
 		if absf(d.y) > 1.5:
@@ -1509,7 +1531,7 @@ func _keep_off_players(step: Vector3) -> Vector3:
 			continue
 		d.y = 0.0
 		var dist: float = d.length()
-		if dist >= PLAYER_KEEP or dist < 0.001:
+		if dist >= (0.55 if pl.minigame is ParkBench else PLAYER_KEEP) or dist < 0.001:
 			continue
 		var n: Vector3 = d / dist
 		var into: float = step.dot(n)
@@ -1669,7 +1691,7 @@ func _slide_body(space: PhysicsDirectSpaceState3D, flat: Vector3, mask: int) -> 
 ## Gracz go popycha (idzie na niego): krótkie przesunięcie w kierunku pchania - pieszy się
 ## zapiera, więc odsuwa się tylko na tyle, na ile gracz napiera (nie odlatuje).
 func shove_aside(v: Vector3) -> void:
-	if not is_standing():
+	if not is_standing() or is_seated():
 		return
 	v.y = 0.0
 	_push = (_push + v).limit_length(PUSH_MAX)
@@ -1679,6 +1701,10 @@ func shove_aside(v: Vector3) -> void:
 
 ## Biegnie prosto do gracza z prędkością `speed` (co klatkę z PedSocial); stop_chase - wraca na chodnik.
 func chase(pl: Player, speed: float) -> void:
+	if is_seated():
+		sit.rise()  # najpierw musi wstać
+		return
+	sit.quit()
 	if state == WAIT or state == CROSS:
 		manager.zebra_leave(self)
 	if state != WALK:
@@ -1704,6 +1730,10 @@ func stop_chase() -> void:
 
 ## Ucieka biegiem przez `seconds`, chodnikiem, ale nie w stronę `from`.
 func flee_from(from: Vector3, seconds: float) -> void:
+	if is_seated():
+		sit.rise()
+	else:
+		sit.quit()
 	var at_curb: bool = state == WAIT
 	if at_curb:
 		manager.zebra_leave(self)
@@ -1741,7 +1771,10 @@ func knock(base: Vector3, impulse: Vector3, hit_height: float) -> void:
 		return
 	if manager != null and manager.is_host():
 		manager.zebra_leave(self)
+		sit.quit()
 	_set_state(DOWN)
+	var sat: bool = sit.w > 0.3
+	sit.w = 0.0
 	_down_local_t = 0.0
 	_down_still = 0.0
 	_shape.disabled = true
@@ -1759,6 +1792,8 @@ func knock(base: Vector3, impulse: Vector3, hit_height: float) -> void:
 	if _hat != null:
 		_hat.drop(base, get_parent())
 	ragdoll.start(base.limit_length(12.0), impulse.limit_length(8.0), facing(), hit_height)
+	if sat:
+		ragdoll.pass_items(0.45)    # ławka, z której zleciał, jest dokładnie w tym samym miejscu
 
 
 func _tick_down(dt: float) -> void:

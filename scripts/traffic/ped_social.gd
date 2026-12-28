@@ -146,7 +146,7 @@ func _mood(m: Mind) -> float:
 func _free(ped: Pedestrian) -> bool:
 	if ped.persistent or ped.busy or ped.pause_t > 0.0 or ped._hurry_t > 0.0 or ped._on_road:
 		return false
-	if ped.state != Pedestrian.WALK and ped.state != Pedestrian.IDLE:
+	if ped.state != Pedestrian.WALK and ped.state != Pedestrian.IDLE and ped.state != Pedestrian.SIT:
 		return false
 	return not _is_thief(ped) and (not _minds.has(ped.id) or (_minds[ped.id] as Mind).mode == NONE)
 
@@ -371,10 +371,10 @@ func on_knock(ped: Pedestrian, cause: String, peer: int, item: String = "") -> v
 	m.item = item
 	m.peer = peer
 	m.groan_t = 0.0
-	m.anger = minf(m.anger + {"gracz": 1.5, "rzut": 1.7, "van": 1.6, "auto": 0.5, "rzecz": 1.0, "inne": 0.6}.get(cause, 0.4), 5.0)
+	m.anger = minf(m.anger + {"gracz": 1.5, "rzut": 1.7, "van": 1.6, "auto": 0.5, "rzecz": 1.0, "inne": 0.6, "lawka": 1.4}.get(cause, 0.4), 5.0)
 	_gesture(ped, "")
 	m.gest_t = 0.0
-	if cause in ["gracz", "van", "rzut"] and peer != 0:
+	if cause in ["gracz", "van", "rzut", "lawka"] and peer != 0:
 		_witnesses(ped, peer)
 
 
@@ -451,6 +451,10 @@ func on_getup(ped: Pedestrian) -> void:
 			if pl != null:
 				_react(ped, m, m.peer, "hit_light")
 				return
+		"lawka":
+			if pl != null:
+				_react(ped, m, m.peer, "lawka")
+				return
 		"van":
 			if pl != null and pl.vehicle == null and m.anger > 2.5:
 				_react(ped, m, m.peer)
@@ -458,7 +462,7 @@ func on_getup(ped: Pedestrian) -> void:
 			if m.temper == "tchorz":
 				_flee(ped, m, ped.global_position - ped.facing())
 				return
-	var key: String = {"gracz": "rant", "van": "hit_van", "auto": "hit_car", "rzecz": "hit_item", "rzut": "hit_item", "bójka": "fight"}.get(cause, "hit_other")
+	var key: String = {"gracz": "rant", "van": "hit_van", "auto": "hit_car", "rzecz": "hit_item", "rzut": "hit_item", "bójka": "fight", "lawka": "lawka"}.get(cause, "hit_other")
 	var peer: int = m.peer if pl != null else 0
 	_begin(ped, m, SPEAK, peer)
 	m.at = ped.global_position + ped.facing()
@@ -1063,6 +1067,28 @@ func on_emote(player: Player, id: String) -> void:
 	_begin(ped, m, SPEAK, player.get_multiplayer_authority())
 	m.wait = _rng.randf_range(1.5, 3.0)
 	_queue(ped, m, key, "angry" if id in ["pee", "fart"] else ("happy" if id == "beer" else "normal"))
+
+
+# --- Ławki (host, ParkBench / PedSit) -------------------------------------------------------------
+
+## Gracz siadł obok tego przechodnia.
+func on_neighbour(ped: Pedestrian, peer: int) -> void:
+	if not _free(ped) or _rng.randf() < 0.25:
+		return
+	var m: Mind = mind(ped)
+	_begin(ped, m, SPEAK, peer)
+	m.wait = _rng.randf_range(0.8, 1.6)
+	_queue(ped, m, "lawka_obok", "happy" if m.temper == "wesoly" else "normal")
+
+
+## Gracz zajął miejsce, do którego ten przechodzień właśnie szedł.
+func on_seat_taken(ped: Pedestrian, peer: int) -> void:
+	if not _free(ped):
+		return
+	var m: Mind = mind(ped)
+	m.anger = minf(m.anger + 0.3, 5.0)
+	_begin(ped, m, SPEAK, peer)
+	_say(ped, m, "lawka_zajeta", "angry" if m.temper in ["nerwus", "zadziorny"] else "normal")
 
 
 # --- U wszystkich --------------------------------------------------------------------------------
