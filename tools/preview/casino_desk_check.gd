@@ -55,24 +55,39 @@ func _run() -> void:
 	LEVEL.city = true
 	_rank(2)
 	Company.casino = {}
-	Company.money = 3000
+	Company.money = 8000
 	Company._save()
 	await _open()
 	var limit: int = Company.casino_limit()
-	_check("limit z pierwszej raty: %d zł, żeton po %d zł" % [limit, desk.chunk()], limit == 500 and desk.chunk() == 125)
+	_check("limit to pół pierwszej raty: %d zł, krok %d zł, najwięcej %d" % [limit, desk.step(), desk.most()], limit == 5000 and desk.step() == 250 and desk.most() == 5000)
 	_check("na wejściu pusta pula, gra wieczoru z parteru: %s" % bank.evening, bank.pool == 0 and int(CasinoCatalog.GAMES[bank.evening]["floor"]) == 0)
 	_check("schody w górę i w dół za sznurem", house.has_node("Sznur1") and house.has_node("Sznur2"))
 	_at(Vector3(0.0, 0.2, 0.9))
 	var before: float = desk.left
 	await _sec(2.0)
 	_check("samo zwiedzanie nie zjada czasu", is_equal_approx(desk.left, before))
-	desk._ask_buy()
+	desk._ask_buy(500)
 	_check("z daleka kasa nie sprzedaje", bank.pool == 0)
 	_at(Vector3(3.3, 0.2, -1.9))
 	await _sec(0.2)
 	print("     kasa: „%s”, „%s”" % [desk.buy_text(), desk.out_text()])
-	desk._ask_buy()
-	_check("żetony za 125 zł z konta firmy", bank.pool == 125 and Company.money == 2875)
+	desk._open_screen()
+	var screen: ChipsScreen = desk.find_children("*", "ChipsScreen", true, false)[0]
+	var seen: Array = [screen.sum]
+	screen.change(-1)
+	screen.change(-1)
+	seen.append(screen.sum)
+	for i in 40:
+		screen.change(1)
+	seen.append(screen.sum)
+	for i in 40:
+		screen.change(-1)
+	screen.change(1)
+	seen.append(screen.sum)
+	_check("kartka z [-] i [+]: %s, pod spodem nikt nie chodzi" % [seen], seen == [500, 250, 5000, 500] and Settings.menu_open)
+	screen.buy()
+	await _sec(0.2)
+	_check("żetony za 500 zł z konta firmy, stawki od zakupu: %d/%d/%d" % [bank.stake(0), bank.stake(1), bank.stake(2)], bank.pool == 500 and Company.money == 7500 and bank.stake(0) == 10 and bank.stake(2) == 50 and not Settings.menu_open)
 	await _sec(3.0)
 	_check("z żetonami zegar idzie (%.1f s)" % (before - desk.left), absf(before - desk.left - 3.0) < 0.3)
 	_at(Vector3(0.0, 0.2, -7.0))
@@ -81,16 +96,17 @@ func _run() -> void:
 	await _sec(2.0)
 	_check("na ulicy zegar stoi", is_equal_approx(desk.left, before))
 	_at(Vector3(3.3, 0.2, -1.9))
-	for i in 5:
-		desk._ask_buy()
-	_check("limit trzyma: pula %d, konto %d, „%s”" % [bank.pool, Company.money, desk.buy_text()], bank.pool == 500 and Company.money == 2500 and Company.casino_room() == 0)
+	desk._ask_buy(1500)
+	_check("po dokupieniu stawki rosną: %d/%d/%d" % [bank.stake(0), bank.stake(1), bank.stake(2)], bank.pool == 2000 and bank.stake(2) == 200)
+	desk._ask_buy(9000)
+	_check("limit trzyma: pula %d, konto %d, „%s”" % [bank.pool, Company.money, desk.buy_text()], bank.pool == 5000 and Company.money == 3000 and Company.casino_room() == 0 and not desk.buy_ok())
 	bank.server_take(1, 2, "ruletka")
 	bank.server_pay(1, 50, 3.0, "ruletka")
-	_check("gra działa na pieniądzach firmy: pula %d" % bank.pool, bank.pool >= 600)
+	_check("gra działa na pieniądzach firmy: pula %d" % bank.pool, bank.pool >= 4600)
 	var pool: int = bank.pool
 	desk._ask_out()
-	_check("wypłata na konto: %d zł" % Company.money, bank.pool == 0 and Company.money == 2500 + pool)
-	desk._ask_buy()
+	_check("wypłata na konto: %d zł" % Company.money, bank.pool == 0 and Company.money == 3000 + pool)
+	desk._ask_buy(500)
 	_check("wypłata nie odnawia limitu", bank.pool == 0)
 
 	# wyjście w połowie: zamknięta gra oddaje żetony, a czas i limit zostają
@@ -122,12 +138,12 @@ func _run() -> void:
 	await _open()
 	_check("ranga 6: sznurów nie ma", not house.has_node("Sznur1") and not house.has_node("Sznur2"))
 	_at(Vector3(3.3, 0.2, -1.9))
-	desk._ask_buy()
+	desk._ask_buy(5000)
 	var got: int = bank.server_take(1, 2, "kolo")
 	money = Company.money
 	bank.server_pay(1, got, 600.0, "kolo")
 	await _sec(4.0)
-	_check("rozbity bank zamyka kasyno i wypłaca %d zł" % (Company.money - money), bank.closed and bank.is_broken and bank.pool == 0 and Company.money - money == 20 * Company.casino_limit())
+	_check("rozbity bank zamyka kasyno i wypłaca %d zł" % (Company.money - money), bank.closed and bank.is_broken and bank.pool == 0 and Company.money - money == CasinoCatalog.VAULT * Company.casino_limit())
 	Company.server_sleep()
 
 	# mebel: limit wartości

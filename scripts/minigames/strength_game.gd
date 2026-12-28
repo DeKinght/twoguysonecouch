@@ -14,9 +14,13 @@ const JOKES: Array = [
 	["Pianino na czwarte? Proszę bardzo!", "Sąsiedzi poczuli."],
 	["O włos od dzwonu!", "Dzwon już brał oddech…"], ["DZWON! Szef by się rozpłakał!", "Kręgosłup właśnie złożył wypowiedzenie!"]]
 enum { READY, POWER, AIM, SWING, SHOW }
+const POWER_TIME: float = 0.50         ## [s] pasek siły w górę i w dół
+const AIM_TIME: float = 0.42           ## [s] wskaźnik celności od brzegu do brzegu
+const RHYTHM: float = 0.15             ## każdy zamach jest o tyle szybszy albo wolniejszy, żeby nie klikać na pamięć
 
 var phase: int = READY
 var _t: float = 0.0            ## czas w tej fazie
+var _pace: float = 1.0         ## tempo pasków w tym zamachu
 var _power: float = 0.0
 var _aim: float = 0.0
 var _kg: int = 0
@@ -112,15 +116,17 @@ func left(_seat: int) -> void:
 func _go(to: int) -> void:
 	phase = to
 	_t = 0.0
+	if to in [POWER, AIM]:
+		_pace = randf_range(1.0 - RHYTHM, 1.0 + RHYTHM)
 
 
 ## Pasek siły i wskaźnik celności w tej chwili.
 func power_now() -> float:
-	return sin(PI * fmod(_t / 1.05, 1.0))
+	return sin(PI * fmod(_t * _pace / POWER_TIME, 1.0))
 
 
 func aim_now() -> float:
-	var u: float = fmod(_t / 0.85 + 0.25, 2.0)
+	var u: float = fmod(_t * _pace / AIM_TIME + 0.25, 2.0)
 	return (u if u < 1.0 else 2.0 - u) * 2.0 - 1.0
 
 

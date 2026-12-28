@@ -118,18 +118,25 @@ static func _seat(m: WorkerMotion, t: float, end: float) -> float:
 	return up
 
 
-## Kanapa: ręce rozłożone na oparciu, nogami macha, co jakiś czas zerka na boki.
+## Kanapa w biurze: uda leżą na siedzisku (wierzch 0,45 m), kolana wystają za brzeg, łydki dyndają przed nim, a dłonie leżą na udach.
+## Co jakiś czas zerka na boki i klepie się w kolano.
 static func _sit(m: WorkerMotion, t: float) -> void:
-	var up: float = _seat(m, t, LENGTHS["siad"])
+	var end: float = LENGTHS["siad"]
+	var up: float = smoothstep(0.12, 0.55, t) * (1.0 - smoothstep(end - 0.5, end - 0.1, t))
+	var hop: float = on(t, 0.0, 0.6, 0.2) + on(t, end - 0.55, end, 0.2)
 	var lazy: float = smoothstep(0.9, 1.7, t)
-	m.pelvis(Vector3(8.0 * up, 0, 0))
-	m.chest(Vector3((13.0 + 1.6 * sin(t * 1.3)) * up, 0, 0))
-	m.head(Vector3(-5.0 * up, 24.0 * sin(t * 0.55) * smoothstep(0.55, 0.95, absf(sin(t * 0.21))) * lazy, 5.0 * sin(t * 0.8) * up))
+	m.hips(Vector3(0, 0.085 * up + 0.10 * hop, 0.27 * up))
+	m.pelvis(Vector3(6.0 * up, 0, 0))
+	m.chest(Vector3((4.0 + 1.4 * sin(t * 1.3)) * up, 0, 0))
+	m.head(Vector3(-4.0 * up, 24.0 * sin(t * 0.55) * smoothstep(0.55, 0.95, absf(sin(t * 0.21))) * lazy, 5.0 * sin(t * 0.8) * up))
+	var pat: float = maxf(0.0, sin(t * 9.0)) * on(fmod(t, 9.0), 6.0, 7.4, 0.2) * lazy
 	for i in 2:
 		var s: float = -1.0 if i == L else 1.0
-		m.hand(i, Vector3(s * 0.27, 0.60, 0.16), on(t, 0.1, 1.5, 0.35), 0.0, 0.0)
-		m.hand(i, Vector3(s * 0.56, 0.86 + 0.03 * maxf(0.0, sin(t * 4.0 + i)), 0.40), lazy, 0.0, 0.0)
-		m.curl(i, 0.2)
+		var swing: float = sin(t * 2.6 + i * 1.9)
+		m.foot(i, Vector3(s * 0.03, 0.225 + 0.015 * absf(swing), 0.01 - 0.045 * swing), 4.0 + 12.0 * swing, s * -8.0, up)
+		m.hand(i, Vector3(s * 0.165, 0.565 + 0.05 * pat * float(i == R), 0.115), on(t, 0.15, end - 0.3, 0.45), 0.0, 0.0)
+		m.aim_hand(i, Vector3(-s * 0.12, -0.30, -1.0), up, Vector3(-s, 0.0, 0.0))
+		m.curl(i, 0.12)
 
 
 ## Tron: gazeta, przewracanie stron, skupienie i ulga.

@@ -19,7 +19,8 @@ signal item_done(item: Dictionary, kept: bool)
 const GROUP: String = "casino_bank"
 
 var pool: int = 0
-var limit: int = 0                     ## limit wejścia: od niego liczą się stawki
+var limit: int = 0                     ## podstawa stawek: ile żetonów dziś kupiono (server_open, server_add)
+var cap: int = 0                       ## dzienny limit: od niego zależy sejf i najdroższy mebel
 var all_in_used: bool = false
 var evening: String = ""               ## gra wieczoru (id z CasinoCatalog)
 var totals: Dictionary = {}            ## peer -> [postawił, wygrał]
@@ -54,10 +55,11 @@ func _ready() -> void:
 			_rpc_state.rpc_id(peer, _state()))
 
 
-## Host: ekipa wchodzi z taką pulą; limit = dzienny limit wejścia.
-func server_open(chips: int, p_limit: int, p_evening: String = "") -> void:
+## Host: ekipa wchodzi z taką pulą; p_limit = podstawa stawek, p_cap = dzienny limit (0 = dziesięć podstaw, w sali bez miasta).
+func server_open(chips: int, p_limit: int, p_evening: String = "", p_cap: int = 0) -> void:
 	pool = chips
 	limit = p_limit
+	cap = p_cap if p_cap > 0 else p_limit * 10
 	evening = p_evening
 	all_in_used = false
 	is_broken = false
@@ -68,9 +70,11 @@ func server_open(chips: int, p_limit: int, p_evening: String = "") -> void:
 	_send(0, 0, "")
 
 
-## Host: dokupione żetony.
-func server_add(chips: int) -> void:
+## Host: dokupione żetony; p_limit = nowa podstawa stawek (0 = bez zmian).
+func server_add(chips: int, p_limit: int = 0) -> void:
 	pool += chips
+	if p_limit > 0:
+		limit = p_limit
 	_send(0, 0, "")
 
 
@@ -89,11 +93,11 @@ func server_close(yes: bool = true) -> void:
 
 ## Najdroższy mebel, jaki kasa weźmie na wagę.
 func item_max() -> int:
-	return limit * CasinoCatalog.ITEM_MOST
+	return roundi(cap * CasinoCatalog.ITEM_MOST)
 
 
 func vault() -> int:
-	return limit * CasinoCatalog.VAULT
+	return cap * CasinoCatalog.VAULT
 
 
 ## Ile wart jest ten poziom stawki (ALL_IN = cała pula).
@@ -245,7 +249,7 @@ func _book(peer: int, bet: int, won: int) -> void:
 
 
 func _state() -> Dictionary:
-	return {"pool": pool, "limit": limit, "all_in": all_in_used, "evening": evening, "totals": totals, "best": best, "broken": is_broken, "day": day, "item": item, "closed": closed}
+	return {"pool": pool, "limit": limit, "cap": cap, "all_in": all_in_used, "evening": evening, "totals": totals, "best": best, "broken": is_broken, "day": day, "item": item, "closed": closed}
 
 
 func _send(peer: int, amount: int, game: String) -> void:
@@ -277,6 +281,7 @@ func _rpc_moved(s: Dictionary, peer: int, amount: int, game: String) -> void:
 func _rpc_state(s: Dictionary) -> void:
 	pool = s["pool"]
 	limit = s["limit"]
+	cap = s["cap"]
 	all_in_used = s["all_in"]
 	evening = s["evening"]
 	totals = s["totals"]

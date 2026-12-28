@@ -10,11 +10,17 @@ extends Node3D
 var player: Player
 ## Na co teraz patrzymy (Node z interact()) albo null.
 var looked_at: Node = null
+var _spent: bool = false      ## to wciśnięcie E już czegoś użyło (np. skończyło minigierkę)
 
 @onready var camera: Camera3D = get_parent() as Camera3D
 
 
 func _physics_process(_delta: float) -> void:
+	# E, które kończy grę na gitarze, nie może w tej samej klatce położyć nas do łóżka stojącego obok.
+	if player != null and player.minigame != null:
+		_spent = true
+	elif not Input.is_action_pressed("interact"):
+		_spent = false
 	# W aucie E znaczy "wysiądź" (obsługuje to Player), więc niczego innego nie celujemy.
 	if Settings.input_blocked() or (player != null and (player.is_down() or player.vehicle != null)):
 		looked_at = null
@@ -40,7 +46,7 @@ func _physics_process(_delta: float) -> void:
 		looked_at = null
 	if player != null and (player.cuffed or player.minigame != null or HeistWork.busy(player) != null):
 		looked_at = null
-	if looked_at != null and Input.is_action_just_pressed("interact"):
+	if looked_at != null and not _spent and Input.is_action_just_pressed("interact"):
 		looked_at.interact()
 		if player != null:
 			player.show_act("use")

@@ -92,8 +92,8 @@ func _run() -> void:
 	_check("host widzi gościa przy kasie", await _until(func() -> bool: return Net.players.values().any(func(p: Node3D) -> bool: return c.to_local(p.global_position).distance_to(Vector3(3.3, 0.15, -1.9)) < 1.2), 8.0))
 	await _meet("przy kasie")
 	if not host:
-		c.desk._ask_buy.rpc_id(1)
-	var bought: bool = await _until(func() -> bool: return c.bank.pool == 125 and Company.money == 2875, 6.0)
+		c.desk._ask_buy.rpc_id(1, 250)
+	var bought: bool = await _until(func() -> bool: return c.bank.pool == 250 and Company.money == 2750, 6.0)
 	_check("gość kupił żetony, pula i konto te same u obu (%d, %d)" % [c.bank.pool, Company.money], bought)
 	_check("kasyno na kompasie u obu", await _until(func() -> bool: return c.desk.found, 4.0))
 	_check("zegar idzie u obu", await _until(func() -> bool: return c.desk.ticking and c.desk.left < Company.CASINO_TIME - 1.0, 8.0))
@@ -130,7 +130,7 @@ func _run() -> void:
 
 	if host:
 		pc._broadcast(1, "", 0, 0)
-	_check("powrót: żetony na koncie u obu", await _until(func() -> bool: return hq.world == null and Company.money == 3000 and int(Company.casino.get("in", 0)) == 125, 10.0))
+	_check("powrót: żetony na koncie u obu", await _until(func() -> bool: return hq.world == null and Company.money == 3000 and int(Company.casino.get("in", 0)) == 250, 10.0))
 	await _meet("koniec")
 	print("WYCIECZKA WE DWÓCH: %d błędów" % bad)
 	await _sec(1.0)

@@ -81,8 +81,7 @@ func _run() -> void:
 	p.velocity = Vector3.ZERO
 	await _sec(1.5)
 	_check("w środku stoję na podłodze, kasyno na kompasie, goście żyją", absf(c.to_local(p.global_position).y - 0.15) < 0.15 and c.desk.found and not c.decor._asleep)
-	c.desk._ask_buy()
-	c.desk._ask_buy()
+	c.desk._ask_buy(250)
 	_check("pula 250 zł, konto %d zł" % Company.money, c.bank.pool == 250 and Company.money == 2750)
 	if args.size() > 1:
 		await _shot(args[1], "srodek", c.to_global(Vector3(0.3, 1.9, -3.3)), c.to_global(Vector3(0.4, 1.4, 3.0)), 82.0)

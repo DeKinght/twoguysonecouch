@@ -121,8 +121,8 @@ var night_done: bool = false
 const HEAT_MAX: int = 4
 ## Dzisiejsze kasyno: {in: ile wymieniono na żetony, left: ile zostało czasu [s], all_in, over: na dziś koniec, pool: żetony w puli}. Po spaniu puste.
 var casino: Dictionary = {}
-const CASINO_PART: float = 0.05         ## dzienny limit: taka część najbliższej raty
-const CASINO_FREE: int = 2500           ## limit, gdy kredyt spłacony
+const CASINO_PART: float = 0.5          ## dzienny limit: taka część najbliższej raty
+const CASINO_FREE: int = 15000          ## limit, gdy kredyt spłacony
 const CASINO_TIME: float = 360.0        ## tyle gry na dzień [s]
 var records: Dictionary = {}
 var extras: Dictionary = {"plate_text": DEFAULT_PLATE}
@@ -687,7 +687,7 @@ func server_sleep() -> bool:
 
 # --- Kasyno (CasinoDesk) ---------------------------------------------------------------------
 
-## Ile dziś najwyżej można wymienić na żetony: 5% najbliższej raty.
+## Ile dziś najwyżej można wymienić na żetony: połowa najbliższej raty.
 func casino_limit() -> int:
 	if debt <= 0 or rate_no >= LOAN_RATES.size():
 		return CASINO_FREE

@@ -6,7 +6,6 @@ extends Node3D
 ## Po czasie albo po rozbiciu banku nowych stawek nie ma, rozpoczęte rundy się kończą, a pula sama wraca na konto. To, co ekipa wymieniła
 ## i ile zostało czasu, pamięta Company.casino do następnego spania - także między kasynami z dwóch wyjazdów.
 
-const CHUNKS: int = 4                   ## limit wymienia się po ćwiartce
 const NOTE_EVERY: float = 10.0
 const FIND: float = 60.0                ## z tak daleka ekipa „znajduje” kasyno i trafia ono na kompas [m]
 const CAGE := Vector3(4.35, 0.15, -3.60)
@@ -28,7 +27,7 @@ var _hud: HudCasino
 
 func _ready() -> void:
 	left = Company.casino_left()
-	_window(-36.0, func() -> String: return buy_text(), func() -> void: _ask_buy.rpc_id(1), "CHIPS")
+	_window(-36.0, func() -> String: return buy_text(), _open_screen, "CHIPS")
 	_window(22.0, func() -> String: return out_text(), func() -> void: _ask_out.rpc_id(1), "PAYOUT")
 	_hud = HudCasino.new()
 	_hud.desk = self
@@ -44,7 +43,7 @@ func _ready() -> void:
 
 func _open(evening: String) -> void:
 	bank.quiet = true
-	bank.server_open(0, Company.casino_limit(), evening)
+	bank.server_open(0, base_for(int(Company.casino.get("in", 0))), evening, Company.casino_limit())
 	bank.all_in_used = bool(Company.casino.get("all_in", false))
 	if Company.casino.get("over", false) or left <= 0.0:
 		bank.server_close()
@@ -97,9 +96,31 @@ func _window(angle: float, text: Callable, act: Callable, sign_: String) -> void
 
 # --- Co pokazuje kasa -------------------------------------------------------------------------------------------------
 
-func chunk() -> int:
-	var all: int = Company.casino_limit()
-	return mini(roundi(all / float(CHUNKS) / 5.0) * 5, Company.casino_room())
+## O tyle zmienia kwotę jedno [+] albo [-].
+static func step() -> int:
+	return 250 if Company.casino_limit() < 10000 else 500
+
+
+## Najwięcej, ile da się teraz kupić: tyle, na ile pozwala dzienny limit i konto firmy.
+static func most() -> int:
+	return maxi(mini(Company.casino_room(), Company.money), 0)
+
+
+## Od czego liczą się stawki, gdy ekipa kupiła dziś tyle żetonów.
+static func base_for(bought: int) -> int:
+	return maxi(bought, roundi(Company.casino_limit() * CasinoCatalog.BASE_LEAST))
+
+
+## Ile żetonów, tyle ekipa wybiera na kartce (ChipsScreen), każdy u siebie.
+func _open_screen() -> void:
+	if buy_ok():
+		var s := ChipsScreen.new()
+		s.desk = self
+		add_child(s)
+
+
+func buy_ok() -> bool:
+	return not over() and most() >= 5
 
 
 func over() -> bool:
@@ -111,9 +132,9 @@ func buy_text() -> String:
 		return "Kasa: na dziś koniec, wróćcie jutro"
 	if Company.casino_room() <= 0:
 		return "Kasa: dzienny limit %s zł wykorzystany" % CasinoCatalog.money(Company.casino_limit())
-	if Company.money < chunk():
+	if most() < 5:
 		return "Kasa: brakuje wam pieniędzy na żetony"
-	return "Kup żetony za %s zł (na dziś zostało %s zł)" % [CasinoCatalog.money(chunk()), CasinoCatalog.money(Company.casino_room())]
+	return "Kup żetony (dziś jeszcze za %s zł)" % CasinoCatalog.money(Company.casino_room())
 
 
 func out_text() -> String:
@@ -128,12 +149,13 @@ func _close_by() -> bool:
 
 
 @rpc("any_peer", "call_local", "reliable")
-func _ask_buy() -> void:
-	var sum: int = chunk()
-	if not _close_by() or over() or sum <= 0 or Company.money < sum:
+func _ask_buy(sum: int) -> void:
+	sum = mini(sum, most())                 # kumpel mógł w tej chwili wykupić część limitu
+	if not _close_by() or over() or sum <= 0:
 		return
-	Company.server_casino({"in": int(Company.casino.get("in", 0)) + sum, "left": left}, -sum, "Kasyno: żetony")
-	bank.server_add(sum)
+	var bought: int = int(Company.casino.get("in", 0)) + sum
+	Company.server_casino({"in": bought, "left": left}, -sum, "Kasyno: żetony")
+	bank.server_add(sum, base_for(bought))
 	house.decor.cashier(CasinoLines.DESK_IN, {"kwota": CasinoCatalog.money(sum)}, maxi(multiplayer.get_remote_sender_id(), 1))
 	_ring.rpc("zetony")
 
@@ -155,7 +177,7 @@ func _cash_out() -> int:
 	var sum: int = bank.server_cash_out()
 	if sum > 0:
 		Company.server_casino({"pool": 0, "left": left, "all_in": bank.all_in_used, "out": int(Company.casino.get("out", 0)) + sum}, sum, "Kasyno: wypłata")
-		_ring.rpc("fanfara" if sum >= Company.casino_limit() * 2 else "zetony")
+		_ring.rpc("fanfara" if sum >= bank.limit * 2 else "zetony")
 	return sum
 
 

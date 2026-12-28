@@ -1,6 +1,6 @@
 extends Node
 ## Zdjęcia pełnych ekranów na sztucznych danych: wczytywanie, garderoba, podsumowanie (zwykłe, pełne, włamanie), pismo z banku i koła wyboru.
-## xvfb-run godot --path . --fixed-fps 60 --windowed --resolution 1920x1080 res://tools/preview/screens_view.tscn -- <katalog> [wczytywanie|garderoba|podsumowanie|pelne|wlamanie|pismo|kola]
+## xvfb-run godot --path . --fixed-fps 60 --windowed --resolution 1920x1080 res://tools/preview/screens_view.tscn -- <katalog> [wczytywanie|garderoba|podsumowanie|pelne|wlamanie|pismo|kola|zetony]
 
 var out: String = ""
 
@@ -13,7 +13,7 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("6f7d6c"))
 	Company.renoma = 184
 	Company.last_gain = {"lines": [["Zlecenie średnie", 14], ["Opinia 4★", 3], ["Zakłady szefa", 2], ["Pierwszy raz pod tym adresem", 5]], "sum": 24, "from": 160, "to": 184}
-	for name_: String in (a if not a.is_empty() else ["wczytywanie", "garderoba", "podsumowanie", "pelne", "wlamanie", "pismo", "kola"]):
+	for name_: String in (a if not a.is_empty() else ["wczytywanie", "garderoba", "podsumowanie", "pelne", "wlamanie", "pismo", "kola", "zetony"]):
 		await call("_" + name_)
 	get_tree().quit()
 
@@ -137,3 +137,22 @@ func _kola() -> void:
 
 func _emotes() -> Array:
 	return (load("res://scripts/player/emotes.gd") as GDScript).get_script_constant_map()["LIST"]
+
+
+## Kupowanie żetonów w kasie kasyna.
+func _zetony() -> void:
+	Company.money = 6400
+	Company.casino = {"in": 1000}
+	var desk := CasinoDesk.new()
+	desk.bank = CasinoBank.new()
+	desk.left = 300.0
+	add_child(desk.bank)
+	var s := ChipsScreen.new()
+	s.desk = desk
+	add_child(s)
+	s.set_process(false)                             # bez gracza kartka sama by się zamknęła
+	for i in 5:
+		s.change(1)
+	await _shot("zetony", 20)
+	s.queue_free()
+	await get_tree().process_frame

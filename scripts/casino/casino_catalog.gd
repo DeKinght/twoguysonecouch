@@ -31,11 +31,11 @@ const FLOORS: Array = [["Parter", 2], ["Piwnica", 4], ["Salon kart", 6]]
 
 # --- Stawki -------------------------------------------------------------------------------------------------------
 
-const LIMIT_PART: float = 0.05         ## dzienny limit wejścia: część najbliższej raty
-const LIMIT_AFTER: int = 2500          ## po spłacie kredytu [zł]
-const ITEM_MOST: int = 2          ## mebel na wadze może być wart najwyżej tyle limitów
-const VAULT: int = 20                  ## sejf kasyna = tyle limitów
-const STAKES: Array[float] = [0.02, 0.05, 0.10]   ## stawki jako część limitu
+## Dzienny limit żetonów liczy Company.casino_limit(). Stawki idą od tego, ile ekipa dziś kupiła, więc mały zakup też starcza na trochę gry.
+const BASE_LEAST: float = 0.10         ## ale nie od mniej niż takiej części limitu
+const ITEM_MOST: float = 0.2           ## mebel na wadze może być wart najwyżej tyle limitu
+const VAULT: int = 5                   ## sejf kasyna = tyle limitów
+const STAKES: Array[float] = [0.02, 0.05, 0.10]   ## stawki jako część kupionych żetonów
 const ALL_IN: int = 3                  ## poziom stawki „WSZYSTKO”: cała pula, raz dziennie
 const ITEM: int = 4                    ## poziom stawki „MEBEL”: rzecz klienta, którą ekipa postawiła na wagę
 const EVENING_BONUS: float = 1.10      ## gra wieczoru płaci wygrane o tyle wyżej
