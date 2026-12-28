@@ -212,7 +212,7 @@ func say(key: String, item: String = "", gap: float = 0.0) -> void:
 		return
 	_say_cd = maxf(gap, 2.0)
 	var pool: Array = LINES[key]
-	session_send("_rpc_say", [String(pool[randi() % pool.size()]).replace("{item}", item.to_lower()), "normal" if key in ["stir", "nothing", "believe"] else "angry"])
+	session_send("_rpc_say", [ClientLines.fill(String(pool[randi() % pool.size()]), item), "normal" if key in ["stir", "nothing", "believe"] else "angry"])
 
 
 @rpc("authority", "call_local", "reliable")

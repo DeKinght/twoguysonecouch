@@ -1318,7 +1318,7 @@ func _say_event(key: String, tone: String, important: bool, item: String = "") -
 	var line: String = _pick_line(key)
 	if line == "":
 		return
-	_say_line(ClientLines._capital(line.replace("{item}", item.to_lower())), tone, important, key)
+	_say_line(ClientLines._capital(ClientLines.fill(line, item)), tone, important, key)
 
 
 ## Kwestia: według wyglądu i nastroju (kark/ziomek), charakteru albo wspólna.

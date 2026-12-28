@@ -301,7 +301,7 @@ func _line(ped: Pedestrian, m: Mind, key: String, item: String = "") -> String:
 		_said.pop_front()
 	if ClientLines.is_female(ped.variant) and not (set_.get(ped.variant, []) as Array).has(line):
 		line = ClientLines.feminine(line)  # swoje kwestie kobiety mają już po żeńsku
-	line = line.replace("{item}", item.to_lower()).replace("{Item}", ClientLines._capital(item.to_lower()))
+	line = ClientLines.fill(line, item)
 	if TO_FACE.has(key):
 		return ClientLines.voice(line, ped.variant, _rng, _mood(m))
 	return line

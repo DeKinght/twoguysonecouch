@@ -2975,6 +2975,14 @@ static func _capital(s: String) -> String:
 	return s.left(1).to_upper() + s.substr(1) if s != "" else s
 
 
+## Nazwa rzeczy w kwestii: {item} małą literą, {Item} wielką, "a {item}" -> "an armchair" przed samogłoską.
+static func fill(line: String, item: String) -> String:
+	var it: String = item.to_lower()
+	if it != "" and it[0] in ["a", "e", "i", "o", "u"]:
+		line = line.replace("a {item}", "an {item}").replace("A {item}", "An {item}")
+	return line.replace("{item}", it).replace("{Item}", _capital(it))
+
+
 ## Formy żeńskie wspólnych kwestii: po angielsku zdania brzmią tak samo, więc nic się nie zmienia (zostaje dla innych języków).
 static func feminine(line: String) -> String:
 	return line
