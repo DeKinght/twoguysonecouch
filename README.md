@@ -207,6 +207,7 @@ drzwi i szyby auta głos jest przytłumiony, w jednym aucie pełny. W lobby, na 
   podkładka z klipsem (`ui/clipboard.gd`), przyciski i pola do barwienia (`ui/render_box.gd`, motyw `UITheme.paper_theme`) i przedmioty 3D.
   Nowa pozycja w menu: wiersz w `CARTONS`, potem `python tools/ui/menu_render.py karton_<nazwa>`. Po nowym obrazku włącz mu mipmapy w imporcie.
 - Menu pod Esc: `ui/pause_menu.gd`, a stan zlecenia i ekipę obok przycisków pokazuje `ui/job_report.gd`. Ustawienia (zakładki) są wspólne: `ui/settings_panel.gd`.
+- Muzyka w menu głównym: `ui/menu_music.gd` (lista `SONGS` = pliki z `assets/audio/radio`), osobna szyna „Music” z suwakiem w ustawieniach (razem z radiem w autach); w lobby gra ciszej, a przy wejściu do gry cichnie.
 - Test obu menu: `menu_check -- <port>`, zdjęcia wszystkich stron: `menu_view -- <katalog> <tlo.png> [glowne|pauza]` z `--fixed-fps 60`.
 - Ikona gry (`icon.png`, `icon.ico`) to robotnik z modelu postaci: `menu_render.py ikona`. Ekran startowy: `tools/ui/ekran_startowy.py`
   (jego kolor musi się zgadzać z `boot_splash/bg_color`, bo logo zjeżdża z niego prosto do menu).
@@ -298,7 +299,9 @@ Wystrój pokoi jest w tabelach w kodzie (`RoomDecor`): `office_room.gd` (biuro),
 E przy grze zajmuje miejsce, E znowu kończy. Przewrócenie też kończy. Rekordy są wspólne dla firmy (`Company.records`, w zapisie).
 - **Rzutki** (`darts_game.gd`, sypialnia, 1-3 osoby): 301, mysz celuje, przytrzymany LPM uspokaja rękę, puszczenie rzuca.
 - **Zespół** (`band_game.gd`, sypialnia): gitara i perkusja z wiader. Granie po swojemu (A-J akordy, 1-8 dźwięki, bębny A-H)
-  albo piosenki na klawiszach A S D F, samemu lub we dwóch. Muzyka i nuty: `tools/audio/minigame_music.py` -> `assets/audio/minigry`.
+  albo piosenki na klawiszach A S D F, samemu lub we dwóch. Dwanaście piosenek, muzyka i nuty: `tools/audio/minigame_music.py`
+  (cztery pierwsze i wszystkie dźwięki na żywo) i `tools/audio/band_songs.py` (osiem następnych) -> `assets/audio/minigry`. Spis i nuty trzyma `piosenki.json`,
+  więc nowa piosenka pojawia się w grze sama.
 - **Siłowanie na rękę** (`arm_game.gd`, szpula w szatni, zawsze dwóch), **Couch Tower** (`arcade_game.gd`, automat w garażu),
   **siłomierz** (`strength_game.gd`, garaż), **konkurs 60 sekund** przy koszu (`hoop_contest.gd`, czerwony guzik).
   Punkty daje tylko piłka (`Grabbable.roller`), obręcz ma swoją bryłę (`GarageRoom._rim`). Gitara grajka i pasek: `BandGame._held`, `_strap`.
@@ -522,7 +525,9 @@ dodają wysokość ziemi (`ground_y`). Współrzędne w planowaniu mają więc y
   Gracz na pace jedzie w układzie busa (`Player._ride_along`), także w sieci.
 - `item_quirk.gd` + `ItemCatalog.LIVELY`: instrumenty grają na wybojach, szafy gubią ubrania.
 - `road_events.gd` (World/Job/Road): materace z auta przed busem i konkurencja; babcia na podwózkę jest telefonem (`podwozka`).
-- `van_radio.gd` (Van/Radio): R zmienia stację; muzyka z `tools/audio/radio_music.py`, wiadomości komentują jazdę.
+- `van_radio.gd` (Van/Radio): R zmienia stację, wiadomości komentują jazdę. Na stacji jest pięć kawałków z `tools/audio/radio_songs.py`
+  (nuty zapisane tekstem, prawdziwe instrumenty). Nowy kawałek = funkcja w `radio_songs.py` i nazwa pliku w `VanRadio.STATIONS`.
+- Wspólne dla radia i nowszych piosenek zespołu: `tools/audio/song_maker.py` (zapis nut, instrumenty, wzmacniacz, pogłos, głośność, szukanie fałszów).
 - Testy: `drive_check.tscn -- <ziarno> [zdarzenia]`, `ride_net_check.tscn -- host|join <port>` (dwa procesy), zdjęcia `ride_view.tscn`, liczba rysowań `draw_check.tscn`.
 
 ### Budynki tła (`tools/buildings/`)
@@ -661,7 +666,13 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
   `Pedestrian.grip()`, a wymiary głowy i brzucha rodzaju są w `Pedestrian.FIGURE` - nowa postać potrzebuje tam wiersza.
 - `traffic_jam_check.tscn`: dwa auta zakleszczone pod kątem na skrzyżowaniu rozjeżdżają się same (jedno cofa).
 - `ped_walk_check.tscn`: przewróceni na różnych wysokościach terenu po wstaniu idą dalej (trasę liczymy w rzucie z góry).
-- **Nowa postać**: wpis w `Pedestrian.VARIANTS` (udziały `share` razem 1), maski kolorów (`tools/characters/ped_zones.py`, `PedLook`), teksty w `ped_lines.gd`,
+- **Mimika** (`PedFace`, `shaders/pedestrian.gdshader`): modele nie mają powiek ani kości twarzy, więc shader domalowuje powiekę w otworze oka (mruganie, przymrużenie, sen), a brwi, usta i szczękę lekko przesuwa.
+  Minę wybiera `PedFace` z charakteru przechodnia (`PedSocial.temper_for`), nastroju klienta, tonu kwestii z dymka, gestu, wypitego i tego, czy leży albo śpi; każdy liczy ją u siebie, po sieci nic nie idzie, a dalej niż 16 m
+  się nie liczy. Pliki .glb się nie zmieniły: położenie spoczynkowe punktów dopisuje do siatki `PedFace.fit` przy pierwszym użyciu. Kształt oczu mierzy `tools/characters/ped_face.py`; ziomek, boss i diler mają oczy zasłonięte,
+  więc tylko ruszają ustami. Test: `tools/preview/mimika_check.tscn`.
+- **Miny gości** (`GuestFace`): klub, siłownia, kasyno i postacie w domach (`HouseGuest`) mrugają i mają minę z animacji, którą akurat grają (`GuestFace.CLIPS`), z reakcji na tablicę albo grę obok (`ACTS`) i z kwestii:
+  dymek w kasynie sam rusza ustami, a zabawka do pogadania w domu robi to przez `GuestFace.speak`. Zamrożeni i rzeźba w galerii celowo mają nieruchome twarze, śpiący - zamknięte oczy.
+- **Nowa postać**: wpis w `Pedestrian.VARIANTS` (udziały `share` razem 1), maski kolorów (`tools/characters/ped_zones.py`, `PedLook`), oczy, brwi i usta (`PedFace.DATA`), teksty w `ped_lines.gd`,
   `client_lines.gd`, `review_writer.gd`, `client_persona.gd` i liczby w `ped_social.gd`, `loot_catalog.gd`, `job_client.gd`. `influ_check.tscn` sprawdza komplet, `influ_net_check.tscn` (dwa procesy) to samo zlecenie przez sieć.
 - **Influ** (nr 11) ma telefon w ręce (`SelfiePhone`) i nagrywa, gdy tylko stanie. W Willi Influencerki jest zawsze klientką (`JobHouse.mission_client`), a w nocy
   właścicielką (`HeistCatalog`). W studiu zastępuje ją karton: `tools/preview/standee_shot.tscn` + `tools/furniture/standee.py`.

@@ -13,16 +13,12 @@ import sys
 
 import numpy as np
 
+from radio_music import MAJOR, MINOR, Band, hp, hz, lp, melody
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SR = 32000
 OUT = os.path.join(HERE, "../../assets/audio/minigry")
 os.makedirs(OUT, exist_ok=True)
-
-_src = open(os.path.join(HERE, "radio_music.py"), encoding="utf-8").read().split('\nm, M, d7 = ')[0]   # instrumenty z radia, bez liczenia jego kawałków
-_radio = {"__file__": os.path.join(HERE, "radio_music.py"), "__name__": "radio_music"}
-exec(compile(_src, "radio_music.py", "exec"), _radio)
-hz, lp, hp, adsr, Band, melody = (_radio[k] for k in ("hz", "lp", "hp", "adsr", "Band", "melody"))
-MAJOR, MINOR, BLUES = (_radio[k] for k in ("MAJOR", "MINOR", "BLUES"))
 
 rng = np.random.default_rng(77)
 
@@ -370,6 +366,16 @@ def disco():
     return s.write()
 
 
+def save_songs(songs):
+    """Dopisuje piosenki do piosenki.json albo podmienia te o tym samym id; reszta (band_songs.py) zostaje, jak była."""
+    path = f"{OUT}/piosenki.json"
+    have = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else []
+    new = {s["id"]: s for s in songs}
+    have = [new.pop(s["id"], s) for s in have] + list(new.values())
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("[\n" + ",\n".join(json.dumps(s, ensure_ascii=False, separators=(",", ":")) for s in have) + "\n]\n")
+
+
 # --- odgłosy -----------------------------------------------------------------------------------------------
 
 def env(d, *pts):
@@ -498,7 +504,4 @@ if __name__ == "__main__":
     if "efekty" in what:
         effects()
     if "piosenki" in what:
-        songs = [f() for f in (ballad, punk, blues, disco)]
-        rows = ",\n".join(json.dumps(s, ensure_ascii=False, separators=(",", ":")) for s in songs)
-        with open(f"{OUT}/piosenki.json", "w", encoding="utf-8") as f:
-            f.write("[\n" + rows + "\n]\n")
+        save_songs([f() for f in (ballad, punk, blues, disco)])

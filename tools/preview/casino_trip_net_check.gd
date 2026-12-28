@@ -1,6 +1,6 @@
 extends Node
 ## Kasyno w mieście we dwóch: ta sama działka, stan kasy u gościa (także gdy buduje miasto dłużej albo krócej niż host), żetony kupuje gość,
-## zegar, mebel ze zlecenia na wadze i jego strata, powrót do Siedziby. Dwa procesy naraz:
+## mebel ze zlecenia na wadze i jego strata, spłukany gość wyrzucony na chodnik, powrót do Siedziby. Dwa procesy naraz:
 ## godot --headless --path . --fixed-fps 60 --audio-driver Dummy res://tools/preview/casino_trip_net_check.tscn -- host|join <port> <ziarno> [wolny]
 ## „wolny” = ten gracz dostaje zadyszkę przy budowaniu miasta.
 
@@ -96,8 +96,6 @@ func _run() -> void:
 	var bought: bool = await _until(func() -> bool: return c.bank.pool == 250 and Company.money == 2750, 6.0)
 	_check("gość kupił żetony, pula i konto te same u obu (%d, %d)" % [c.bank.pool, Company.money], bought)
 	_check("kasyno na kompasie u obu", await _until(func() -> bool: return c.desk.found, 4.0))
-	_check("zegar idzie u obu", await _until(func() -> bool: return c.desk.ticking and c.desk.left < Company.CASINO_TIME - 1.0, 8.0))
-	await _meet("zegar")
 
 	# mebel klienta na wagę
 	var session: JobSession = pc.session
@@ -128,9 +126,26 @@ func _run() -> void:
 		await _meet("mebel przepadł")
 		print("     po spotkaniu: szkoda %d, zniszczony %s, rzecz %s, na wadze %s" % [Ledger.total_lost() - lost, gone.call(), id, c.bank.item])
 
+	# spłukani: gość jest w środku i ma 15 s, host stoi pod Siedzibą i nikt go nie rusza
+	if host:
+		Company.server_casino({"in": Company.casino_limit()})
+		c.bank.server_take(1, CasinoCatalog.ALL_IN, "ruletka")
+		c.bank.server_pay(1, 250, 0.0, "ruletka")
+	_check("SPŁUKANI u obu", await _until(func() -> bool: return c.desk._hud._shout_t > 0.0 and c.bank.pool == 0, 8.0))
+	if host:
+		await _sec(1.0)
+		_check("host na zewnątrz nie ma odliczania", c.evening.evict_t < 0.0)
+	else:
+		_check("gość ma %.1f s na ucieczkę" % c.evening.evict_t, await _until(func() -> bool: return c.evening.evict_t > 12.0 and c.evening.evict_t <= 15.0, 4.0))
+	var kicked := func() -> bool: return Net.players.values().all(func(p: Node3D) -> bool: return not CasinoHouse.INSIDE.has_point(c.to_local(p.global_position)))
+	_check("po 15 s gość jest na chodniku u obu", not kicked.call() and await _until(kicked, 20.0))
+	await _meet("spłukani")
+	if host:
+		c.bank.server_add(250)
+
 	if host:
 		pc._broadcast(1, "", 0, 0)
-	_check("powrót: żetony na koncie u obu", await _until(func() -> bool: return hq.world == null and Company.money == 3000 and int(Company.casino.get("in", 0)) == 250, 10.0))
+	_check("powrót: żetony na koncie u obu", await _until(func() -> bool: return hq.world == null and Company.money == 3000 and int(Company.casino.get("in", 0)) == Company.casino_limit(), 10.0))
 	await _meet("koniec")
 	print("WYCIECZKA WE DWÓCH: %d błędów" % bad)
 	await _sec(1.0)

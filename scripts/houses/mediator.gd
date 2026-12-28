@@ -110,6 +110,7 @@ func _rpc_judge(which: int, text: String) -> void:
 	get_tree().call_group("live", "react", "toy")
 	await get_tree().create_timer(0.35).timeout
 	GearFx.sound(get_tree(), "res://assets/audio/items/wieko_trzask.wav", global_position, 1.0, 1.7, 18.0)
+	GuestFace.speak(self, text)
 	var me: Player = Net.get_player(multiplayer.get_unique_id())
 	if me == null or me.global_position.distance_to(global_position) < 8.0:
 		get_tree().call_group("hud", "show_alert", text, "CartoonPanel")

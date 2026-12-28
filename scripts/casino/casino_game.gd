@@ -207,7 +207,7 @@ func server_stake(seat: int, p_level: int) -> int:
 
 ## Ile dostanę ze stawki `amount` przy mnożniku, razem z premią gry wieczoru.
 func worth(amount: int, mult: float) -> int:
-	return roundi(amount * mult * (CasinoCatalog.EVENING_BONUS if bank().evening == id and mult > 1.0 else 1.0))
+	return roundi(amount * mult * bank().bonus(id, mult))
 
 
 # --- Sterowanie ---------------------------------------------------------------------------------------------------

@@ -84,20 +84,22 @@ const FURNITURE_LOST: Array = ["Uh-oh, another one for the cage.", "The client's
 const SCALE_PUT: Array = ["One {mebel}. ${kwota} and not a dollar more.", "One {mebel}, ${kwota}. A nice one. It'd be a shame.", "Accepted, one {mebel}, ${kwota}. There's no receipt.", "Oh, a {mebel}. Worth ${kwota}, the sighing's free."]
 const SCALE_BACK: Array = ["Taking it back? Smart.", "And in one piece! You don't see that often.", "Goodbye, {mebel}. It was nice."]
 const SCALE_LOST: Array = ["The {mebel} went to the basement.", "Watch out, trapdoor! Well, too late.", "Tell the client it got lost in transit."]
-## Kasjerka: {kwota}, {czas}.
+## Kasjerka: {kwota}.
 const DESK_IN: Array = ["Here you go, ${kwota} in chips. Don't eat them.", "${kwota} in chips. Use them well, however briefly.", "I don't give change, it always comes back anyway."]
 const DESK_OUT: Array = ["${kwota} to the company account. Well, well.", "Paying out ${kwota} and pretending it doesn't hurt.", "${kwota}. Go, while you're ahead."]
-const DESK_SOON: Array = ["You've got {czas} left!", "Heads up, {czas}, and then we're packing up!"]
-const DESK_OVER: Array = ["That's it for today! Your chips go back to the account.", "We're closing! The couch needs its sleep too."]
+const DESK_BUST: Array = ["Empty? Then I'm calling Randall.", "No chips means you're just touring, and the tour's over.", "Randall! These folks are just leaving!"]
 const DESK_BROKEN: Array = ["The safe's empty... BOSS!", "They broke the bank! I just clean here!"]
 const SCALE_DEAR: Array = ["A {mebel} for ${kwota}? Too rich, we go up to ${max}.", "Nice piece, but that expensive? Up to ${max}, honey.", "A {mebel}? Our safe couldn't lift that. The limit's ${max}."]
 const BOUNCER_OUT: Array = ["Closed is closed. There you go, sidewalk.", "Hup! See you tomorrow, {kto}.", "The couch is going to sleep, and so is {kto}."]
+## Do spłukanych: na początku odliczania i przy wyrzucaniu.
+const BOUNCER_BUST: Array = ["Empty pockets? I'm counting to fifteen.", "I'm coming for you. Slowly, but I'm coming.", "{kto}, the door's over there. Fifteen seconds."]
+const BOUNCER_KICK: Array = ["Hup! The sidewalk's free, {kto}.", "I said fifteen.", "{kto}. Empty pockets, but nice form in the air."]
 const BOUNCER: Array = ["Serious companies only past this point. Come back with a rank.", "The rope's there for a reason.", "You see the rope? The rope sees you."]
 ## Ustępuje miejsca przy automacie; ktoś stoi mu na drodze.
 const YIELD: Array = ["Sit, sit, I warmed it up for you.", "Your turn, it doesn't like me anyway.", "All yours. I leave it with regret and debt."]
 const EXCUSE: Array = ["Excuse me, coming through to happiness.", "Watch out, pocketful of dreams coming through!", "May I? Thank you.", "Hey, don't stand in the middle of a casino."]
 ## Gdy przystanie, żeby popatrzeć: gra albo rzecz.
-const WATCHING: Array = ["It's nice here. The only quiet thing's my wallet.", "I'll just watch, watching's free.", "One look around and I'm back in the game.", "Did somebody win something? Just curious.", "Tonight's featured game is {wieczor}. Plus ten percent!"]
+const WATCHING: Array = ["It's nice here. The only quiet thing's my wallet.", "I'll just watch, watching's free.", "One look around and I'm back in the game.", "Did somebody win something? Just curious.", "Tonight's featured game is {wieczor}. The first wins pay extra!"]
 
 
 static func who(id: String) -> String:

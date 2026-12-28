@@ -1,7 +1,7 @@
 class_name SleepingTenant
 extends FrozenWorker
 ## Lokator kapsuły (mikroapartamenty): przechodzień śpiący na plecach, głową do korytarza. (0, 0, 0) = czubek głowy na materacu,
-## ciało idzie w +Z. Kto śpi - z numeru zlecenia, jak w chłodni; oddycha i czasem przewraca oczami pod powiekami (nie widać).
+## ciało idzie w +Z. Kto śpi - z numeru zlecenia, jak w chłodni; oddycha, oczy zamknięte.
 
 const BREATH: float = 0.012
 const NARROW: float = 0.36                ## tyle od osi ciała może wystawać ręka
@@ -28,6 +28,7 @@ func _sleeper(kind: int, look: int) -> void:
 	_model = (load(info["scene"]) as PackedScene).instantiate()
 	add_child(_model)
 	PedLook.apply(_model, kind, look)
+	PedFace.shut(_model)
 	var hat: HeadWear = HeadWear.of(_model)
 	if hat != null:
 		hat.nap()   # drzemka jak w filmie

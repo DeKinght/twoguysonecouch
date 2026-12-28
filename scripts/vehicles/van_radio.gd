@@ -13,22 +13,22 @@ const COOLDOWN: float = 0.25
 
 ## Teksty po angielsku, jak napisy na busach.
 const STATIONS: Array[Dictionary] = [
-	{"name": "REGRET FM", "tag": "The hits you texted your ex to", "color": Color("ff5fa8"), "songs": ["regret_1", "regret_2"], "voice": "gwiazda", "ads": [
+	{"name": "REGRET FM", "tag": "The hits you texted your ex to", "color": Color("ff5fa8"), "songs": ["regret_1", "regret_2", "regret_3", "regret_4", "regret_5"], "voice": "gwiazda", "ads": [
 		"Regret Cola. Taste it twice. Once going down.",
 		"New Regret Cola Zero. Zero sugar. Zero survivors in the focus group.",
 		"You're listening to Regret FM. We know what you did, and it had a saxophone solo.",
 		"Lonely? Try Second Opinion Dating. They already said no, but have you asked their sister?"]},
-	{"name": "WHINE COUNTRY 101", "tag": "All truck, no luck", "color": Color("ffb03a"), "songs": ["whine_1", "whine_2"], "voice": "zenek", "ads": [
+	{"name": "WHINE COUNTRY 101", "tag": "All truck, no luck", "color": Color("ffb03a"), "songs": ["whine_1", "whine_2", "whine_3", "whine_4", "whine_5"], "voice": "zenek", "ads": [
 		"That was 'She Took the Dog and the Truck'. Next up: 'The Dog Came Back, He Says You're the Problem'.",
 		"Thoughts & Prayers Insurance. You crash, we think about it.",
 		"Big Earl's Used Trucks. If it runs, it's stolen. If it don't, it's nine ninety-five.",
 		"This hour of heartbreak is sponsored by alcohol. Just, alcohol in general."]},
-	{"name": "HOLD MUSIC RADIO", "tag": "Your call is important to us", "color": Color("6fd3c7"), "songs": ["hold_1", "hold_2"], "voice": "halinka", "ads": [
+	{"name": "HOLD MUSIC RADIO", "tag": "Your call is important to us", "color": Color("6fd3c7"), "songs": ["hold_1", "hold_2", "hold_3", "hold_4", "hold_5"], "voice": "halinka", "ads": [
 		"Bank of Debt. Your money is safe with us. You will never see it again.",
 		"You are number four thousand and six in the queue. To leave the queue, buy a yacht.",
 		"Bank of Debt. Missed a payment? We didn't. We never miss.",
 		"All our agents are busy. Both of them. With each other."]},
-	{"name": "FREEDOM 88.6", "tag": "Louder than facts", "color": Color("ff5a3c"), "songs": ["freedom_1", "freedom_2"], "voice": "szef", "ads": [
+	{"name": "FREEDOM 88.6", "tag": "Louder than facts", "color": Color("ff5a3c"), "songs": ["freedom_1", "freedom_2", "freedom_3", "freedom_4", "freedom_5"], "voice": "szef", "ads": [
 		"Freedom isn't free. It's four easy payments of $49.99, plus shipping.",
 		"Eagle Brand Bacon. Now with more eagle. Legal has asked us to stop saying that.",
 		"Got a problem? Get a bigger truck. Got a bigger problem? See? You didn't get a big enough truck.",
@@ -72,6 +72,7 @@ func _speaker(db: float) -> AudioStreamPlayer3D:
 	p.unit_size = 9.0
 	p.max_distance = 45.0
 	p.volume_db = db
+	p.bus = &"Music"          # suwak „Muzyka” ścisza całe radio: kawałki, szum strojenia i spikera
 	add_child(p)
 	return p
 
@@ -155,7 +156,8 @@ func _tune() -> void:
 		_voice.stream = load(DIR + "strojenie.ogg")
 		_voice.play()
 	if seg % 2 == 0:
-		_music.stream = load(DIR + String((s["songs"] as Array)[seg / 2 % 2]) + ".ogg")
+		var songs: Array = s["songs"]
+		_music.stream = load(DIR + String(songs[seg / 2 % songs.size()]) + ".ogg")
 		_music.volume_db = -9.0
 		_music.play()
 	else:   # spiker mówi na tle przyciszonej muzyki

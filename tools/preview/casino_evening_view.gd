@@ -1,5 +1,5 @@
 extends Node
-## Zdjęcia HUD-u wieczoru w kasynie: baner dużej stawki, wyzwania, kartka z podsumowaniem, rozbity bank.
+## Zdjęcia HUD-u wieczoru w kasynie: baner dużej stawki, wyzwania, kartka z podsumowaniem, spłukana ekipa, rozbity bank.
 ## xvfb-run godot --path . --resolution 1280x720 --windowed --fixed-fps 60 res://tools/preview/casino_evening_view.tscn -- <katalog>
 
 
@@ -57,6 +57,16 @@ func _run() -> void:
 	await _sec(0.2)
 	await _shot(dir.path_join("podsumowanie.jpg"))
 	ev._hud._card_t = 0.0
+	# wszystko przegrane, limit wykorzystany: ochroniarz odlicza
+	var chips: int = house.bank.pool
+	Company.casino["in"] = Company.casino_limit()
+	house.bank.all_in_used = false
+	house.bank.server_take(1, CasinoCatalog.ALL_IN, "kolo")
+	house.bank.server_pay(1, chips, 0.0, "kolo")
+	await _sec(CasinoDesk.SINK_IN + 2.0)
+	await _shot(dir.path_join("splukani.jpg"))
+	house.bank.server_add(500)
+	await _sec(6.0)
 	house.bank.server_pay(1, 50, 900.0, "kolo")
 	await _sec(2.6)
 	await _shot(dir.path_join("bank.jpg"))

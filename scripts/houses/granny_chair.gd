@@ -12,6 +12,7 @@ const FULL: Array = ["\"Let it settle first. Then you get seconds.\"", "\"Don't 
 
 var fed: Dictionary = {}                  ## peer -> do kiedy najedzony [s gry]
 var _rock: Node3D
+var _granny: HouseGuest
 var _t: float = 0.0
 var _push: float = 0.0
 
@@ -41,6 +42,7 @@ func _ready() -> void:
 	granny.position = Vector3(0, 0.50, 0.02)
 	granny.rotation.y = PI
 	_rock.add_child(granny)
+	_granny = granny
 
 
 ## Nocne włamanie: babcia śpi w łóżku, fotel jest pusty.
@@ -66,6 +68,8 @@ func interact() -> void:
 @rpc("any_peer", "call_local", "reliable")
 func _rpc_feed(peer: int, hungry: bool, roll: int) -> void:
 	_push = 1.0
+	if is_instance_valid(_granny):
+		_granny.face.say("happy", 4.0)
 	var who: Player = Net.get_player(peer)
 	if hungry and who != null:
 		who.gear.drink()

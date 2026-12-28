@@ -53,6 +53,8 @@ func _run() -> void:
 		return m != null and (who == "join" or m._graph_ready), 60.0)
 	gen = m.gen
 	await _sec(2.0)
+	if who != "join":
+		await _until(func() -> bool: return not m.peds.is_empty(), 20.0)   # przechodnie wchodzą losowo, czasem po chwili
 	print(who, " ławek: ", gen.props.benches.size(), ", przechodniów: ", m.peds.size())
 	_ok("w mieście są ławki", gen.props.benches.size() > 20)
 	if who == "sam":

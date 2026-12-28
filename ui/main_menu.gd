@@ -73,6 +73,7 @@ func _ready() -> void:
 	var clicks := ClickSounds.new()
 	clicks.cursor = true
 	add_child(clicks)
+	MenuMusic.enter()
 	Net.player_list_changed.connect(_refresh_lobby)
 	Net.connected.connect(func() -> void: _show(Page.LOBBY))
 	Net.lobby_ready.connect(func() -> void: _show(Page.LOBBY))
@@ -94,6 +95,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	ComputerScreen.set_cursor(false)
+	MenuMusic.leave()
 
 
 func _process(delta: float) -> void:
@@ -453,6 +455,7 @@ func _show(page: int) -> void:
 		get_viewport().gui_release_focus()
 	_move_logo(_logo_place(page), 0.0 if from < 0 else 0.3)
 	_tagline.visible = page == Page.MAIN
+	MenuMusic.soften(page == Page.LOBBY)
 	match page:
 		Page.MAIN:
 			_refresh_play()

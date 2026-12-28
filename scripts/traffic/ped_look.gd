@@ -247,7 +247,8 @@ static func dress(model: Node3D, variant: int, colors: Array[String]) -> void:
 		Dangle.fringes(model)
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		if mi.skin != null and mi.mesh != null and mi.mesh.get_surface_count() > 0:
-			var m: ShaderMaterial = _material(mi.mesh.surface_get_material(0) as BaseMaterial3D, variant, colors)
+			PedFace.fit(mi)
+			var m: ShaderMaterial = _material(mi.mesh.surface_get_material(0) as BaseMaterial3D, mi.skin, variant, colors)
 			if m != null:
 				mi.set_surface_override_material(0, m)
 
@@ -257,7 +258,7 @@ static func _color(variant: int, zone: int, colors: Array[String]) -> Color:
 
 
 ## Materiał dla zestawu kolorów. Piesi w tych samych kolorach mają wspólny.
-static func _material(painted: BaseMaterial3D, variant: int, colors: Array[String]) -> ShaderMaterial:
+static func _material(painted: BaseMaterial3D, skin: Skin, variant: int, colors: Array[String]) -> ShaderMaterial:
 	if painted == null:
 		return null
 	var id: String = "%d:%s" % [variant, ",".join(colors)]
@@ -288,6 +289,7 @@ static func _material(painted: BaseMaterial3D, variant: int, colors: Array[Strin
 		gain.append(g)
 		bias.append(1.0 - luma * g)
 	m.set_shader_parameter("delta", delta)
+	PedFace.paint(m, skin, NAMES[variant])
 	m.set_shader_parameter("gain_a", Vector4(gain[0], gain[1], gain[2], gain[3]))
 	m.set_shader_parameter("bias_a", Vector4(bias[0], bias[1], bias[2], bias[3]))
 	m.set_shader_parameter("gain_b", Vector4(gain[4], gain[5], gain[6], gain[7]))

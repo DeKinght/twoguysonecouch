@@ -77,7 +77,7 @@ func _ready() -> void:
 	radio.name = "Radio"
 	add_child(radio)
 
-	net_radio = Vector3i(1 + car_id % VanRadio.STATIONS.size(), 0, -1)   # każdy właściciel słuchał czego innego
+	net_radio = Vector3i(1 + car_id % VanRadio.STATIONS.size(), car_id / VanRadio.STATIONS.size() % 100 * 2, -1)   # każdy właściciel słuchał czego innego
 	net_position = global_position
 	net_rotation = global_basis.get_rotation_quaternion()
 	_start_transform = global_transform

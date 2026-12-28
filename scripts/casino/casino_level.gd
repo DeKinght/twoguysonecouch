@@ -8,7 +8,7 @@ const SIZE: float = 60.0
 ## Meble na chodniku: [rodzaj z ItemCatalog, model].
 const STOCK: Array = [["m_fotel", "fotel_uszak"], ["m_szafka_nocna", "szafka_nocna"], ["m_lodowka", "lodowka_retro"], ["m_kanapa", "sofa_pastelowa"], ["m_mikrofalowka", "mikrofala_retro"], ["m_globus", "globus"]]
 
-static var city: bool = false     ## testy: kasa, zegar i rangi jak w mieście
+static var city: bool = false     ## testy: kasa i rangi jak w mieście
 var house: CasinoHouse
 var games: Dictionary:
 	get: return house.games

@@ -294,6 +294,7 @@ func _game(id: String) -> void:
 	await _sec(0.6)
 	t = bank.totals.get(1, [0, 0])
 	_check("%s: odejście w trakcie, pula %d się zgadza, gra zasnęła" % [id, bank.pool], bank.pool == 5000 - t[0] + t[1] and p.minigame == null and not g.is_processing())
+	_check("%s: żadna stawka nie wisi w grze (%d)" % [id, bank.riding], bank.riding == 0)      # inaczej ochroniarz nigdy by nie przyszedł
 
 
 ## Jedna runda: _play_<gra>, a jak jej nie ma, to stół z losowymi polami albo główny przycisk. half = tylko postaw.

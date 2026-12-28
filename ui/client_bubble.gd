@@ -84,6 +84,10 @@ func say(text: String, tone: String = "normal") -> void:
 	_box.emit_changed()
 	_left = clampf(2.6 + text.length() * 0.05, 3.0, 7.5)
 	_shake = 0.45 if tone == "angry" else 0.0
+	if ped is Pedestrian:
+		(ped as Pedestrian).face.say(tone, _left)
+	elif ped is HouseGuest and (ped as HouseGuest).face != null:
+		(ped as HouseGuest).face.say(tone, _left)
 	# Szerokość: krótkie kwestie wąskie, długie zawijane na TEXT_WIDTH.
 	var font: Font = _text.get_theme_font("font")
 	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x

@@ -190,7 +190,9 @@ func _process(delta: float) -> void:
 	_place(_card, Vector2((size.x - _card.size.x) * 0.5, size.y * 0.44))
 	_late.visible = evening.evict_t >= 0.0
 	if _late.visible:
-		(_late.get_child(0) as Label).text = "The bouncer throws you out in %d s. Take your junk with you!" % ceili(evening.evict_t)
+		var sec: int = ceili(evening.evict_t)
+		(_late.get_child(0) as Label).text = ("The bouncer shows you out in %d s. Take your junk with you!" if evening.bank.closed else "Run! The bouncer throws you out in %d s") % sec
+		_late.modulate = Color(1.35, 1.2, 1.1) if sec <= 5 and fposmod(evening.evict_t, 0.5) < 0.25 else Color.WHITE
 	_place(_late, Vector2((size.x - _late.size.x) * 0.5, 152.0))
 
 
