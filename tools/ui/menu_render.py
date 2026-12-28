@@ -2758,6 +2758,28 @@ def stopwatch():
         rod((x * 0.62, 0, 0.72), (x * 0.76, 0, 0.88), 0.09, brass)
 
 
+def microphone():
+    """Rozmowa głosowa: estradowy mikrofon z siatką z drutu i pomarańczowym uchwytem."""
+    chrome, inside, grip, dark = mat("siatka", "#dfe4ec", 0.24, 1.0), mat("gabka", "#3a3742", 0.85), mat("uchwyt", "#e8862a", 0.38, coat=0.5), mat("guma", "#2b2730", 0.6, coat=0.2)
+    parts = [lathe("gabka", [(0, -0.50)] + [(0.505 * math.cos(math.radians(a)), 0.505 * math.sin(math.radians(a))) for a in range(-80, 90, 8)] + [(0, 0.505)], inside, 64)]
+    for a in range(-64, 90, 13):                          # siatka: obręcze i południki z drutu
+        z, r = 0.53 * math.sin(math.radians(a)), 0.53 * math.cos(math.radians(a))
+        bpy.ops.mesh.primitive_torus_add(major_radius=max(r, 0.02), minor_radius=0.017, major_segments=72, minor_segments=8, location=(0, 0, z))
+        parts.append(bpy.context.object)
+    for i in range(12):
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.53, minor_radius=0.017, major_segments=72, minor_segments=8, rotation=(math.radians(90), 0, math.radians(i * 15)))
+        parts.append(bpy.context.object)
+    for o in parts[1:]:
+        o.data.materials.append(chrome)
+        o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
+    parts += [lathe("obrecz", [(0.50, -0.10), (0.575, -0.09), (0.585, 0.0), (0.575, 0.09), (0.50, 0.10)], chrome, 96), lathe("kolnierz", [(0.30, -0.44), (0.43, -0.44), (0.46, -0.50), (0.42, -0.58), (0.34, -0.62)], chrome, 72),
+              lathe("uchwyt", [(0.30, -0.56), (0.375, -0.60), (0.36, -0.80), (0.27, -1.72), (0.25, -1.80), (0, -1.80)], grip, 72), lathe("koniec", [(0.262, -1.70), (0.285, -1.74), (0.27, -1.90), (0.20, -1.96), (0, -1.96)], dark, 56),
+              puff("wlacznik", (0.15, 0.10, 0.30), (0, -0.335, -0.98), dark)]
+    bpy.context.view_layer.update()
+    for q in parts:
+        q.matrix_world = Matrix.Rotation(math.radians(32), 4, "Y") @ q.matrix_world
+
+
 def _part(names, view, **more):
     return (lambda: van(names, **more), {"view": view, "size": 130, "zoom": 1.10})
 
@@ -2803,6 +2825,7 @@ ITEMS = {
     "ubior_skora": (wear_skin, {"view": (-0.32, -1, 0.10), "size": 118, "neutral": True}), 
     "ubior_kask": (wear_helmet, {"view": (-0.55, -1, 0.22), "size": 118, "neutral": True}),
     "stoper": (stopwatch, {"view": (-0.22, -1, 0.14), "size": 130}),
+    "mikrofon": (microphone, {"view": (-0.25, -1, 0.24), "size": 110}),
 }
 
 if __name__ == "__main__":

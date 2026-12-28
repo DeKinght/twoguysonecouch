@@ -20,6 +20,7 @@ func _ready() -> void:
 	_bind_key("notes", KEY_TAB)
 	_bind_key("emote", KEY_H)
 	_bind_key("phone", KEY_T)  # telefon służbowy (HudPhone)
+	_bind_key("voice", KEY_N)  # rozmowa głosowa: wycisz mikrofon albo mów (Voice)
 	_bind_key("throw", KEY_R)   # przytrzymaj i puść: rzut (Grabber), sprzęt leci od razu (GearHands)
 	_bind_key("radio", KEY_R)   # w aucie: następna stacja
 	_bind_key("pocket_1", KEY_1)  # kieszenie na sprzęt (GearHands)
