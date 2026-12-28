@@ -176,6 +176,7 @@ class FakeMic extends VoiceMic:
 
 	func stop() -> void:
 		_open = false
+		known = 0        # test nie zapisuje swojego "głosu" w ustawieniach
 
 	func is_open() -> bool:
 		return _open

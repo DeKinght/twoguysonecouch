@@ -5,6 +5,9 @@ extends RefCounted
 ##
 ## Mowa: głośniej niż szum pokoju, który mikrofon sam na bieżąco mierzy. Dopisujemy chwilę sprzed progu (żeby nie ucinać początku słowa)
 ## i czekamy po ciszy (żeby nie rwać zdań).
+##
+## Wysiłek głosu (szept, zwykła rozmowa, krzyk) liczymy względem tego, jak ten gracz mówi na co dzień przez ten mikrofon: usual_db. Sama siła
+## sygnału nic nie mówi, bo jeden mikrofon szept nagrywa głośniej niż drugi krzyk.
 
 const RATE: int = 24000              ## próbek na sekundę w sieci
 const CHUNK: int = 480               ## 20 ms: tyle naraz oceniamy
@@ -20,16 +23,25 @@ const LOUD: float = 0.11             ## do takiej głośności mowy (średnia kw
 const GAIN_MIN: float = 0.4
 const GAIN_MAX: float = 9.0
 
+const EFFORT_WINDOW: int = 25        ## wysiłek oceniamy co pół sekundy mówienia
+const EFFORT_LEAST: int = 5          ## ...jeśli było w nim choć tyle głośnych kawałków (kaszlnięcie nie)
+const USUAL_DB: float = -28.0        ## zanim poznamy gracza
+const USUAL_FIRST: int = 12          ## po tylu ocenach (6 s mówienia) już go znamy
+const USUAL_SLOW: int = 120          ## potem średnia z mniej więcej minuty mówienia
+
 # Ustawia gra, czyta wątek.
 var sense: float = 0.5               ## czułość 0..1: ile głośniej od szumu trzeba mówić
 var by_key: bool = false             ## mówienie na klawisz zamiast wykrywania mowy
 var key_down: bool = false
 var muted: bool = false
+var learning: bool = true            ## poznaje zwykły głos gracza; na włamaniu nie, bo po minucie szeptania szept byłby zwyczajny
 
 # Ustawia wątek, czyta gra.
 var level: float = 0.0               ## 0..1 (skala jak threshold)
 var threshold: float = 0.0           ## od tylu mikrofon się otwiera
 var talking: bool = false
+var usual_db: float = USUAL_DB
+var known: int = 0                   ## ile ocen złożyło się na usual_db
 
 var _thread: Thread
 var _run: bool = false
@@ -46,6 +58,10 @@ var _pending: Array[PackedFloat32Array] = []
 var _loud_run: int = 0
 var _hold: int = 0
 var _noise_db: float = -55.0
+var _effort: float = -INF            ## największy od ostatniego take_effort()
+var _eff_sum: float = 0.0
+var _eff_loud: int = 0
+var _eff_all: int = 0
 var _gain: float = 2.0
 
 # Filtr i zmiana częstotliwości.
@@ -88,6 +104,21 @@ func stop() -> void:
 
 func is_open() -> bool:
 	return _thread != null
+
+
+## Zwykły głos gracza z poprzednich razów (0 = jeszcze go nie znamy).
+func remember(db: float) -> void:
+	known = 0 if db == 0.0 else USUAL_SLOW
+	usual_db = USUAL_DB if db == 0.0 else db
+
+
+## O ile decybeli głośniej niż zwykle mówił od ostatniego razu (0 = normalnie, minus = szept). -INF = nic nie mówił.
+func take_effort() -> float:
+	_lock.lock()
+	var out: float = _effort
+	_effort = -INF
+	_lock.unlock()
+	return out
 
 
 ## Gotowe paczki od ostatniego razu.
@@ -166,10 +197,17 @@ func _judge(chunk: PackedFloat32Array) -> void:
 	if _hold <= 0:
 		if talking:
 			_finish()
+			_weigh()
 		_lead.append(chunk)
 		if _lead.size() > LEAD:
 			_lead.pop_front()
 		return
+	_eff_all += 1
+	if loud:
+		_eff_loud += 1
+		_eff_sum += rms * rms
+	if _eff_all >= EFFORT_WINDOW:
+		_weigh()
 	if loud:   # głośniejszych przyciszamy szybko, cichszych podgłaśniamy powoli
 		var want: float = clampf(LOUD / maxf(rms, 0.0001), GAIN_MIN, GAIN_MAX)
 		_gain = lerpf(_gain, want, 0.12 if want < _gain else 0.03)
@@ -183,6 +221,22 @@ func _judge(chunk: PackedFloat32Array) -> void:
 	_pending.append(chunk)
 	while _pending.size() > PER_PACKET:     # jeden kawałek zostaje, żeby było co oznaczyć jako koniec
 		_send(PER_PACKET, 0)
+
+
+## Ocena wysiłku z ostatniej chwili mówienia.
+func _weigh() -> void:
+	if _eff_loud >= EFFORT_LEAST:
+		var db: float = linear_to_db(maxf(sqrt(_eff_sum / _eff_loud), 0.00001))
+		if learning or known < USUAL_FIRST:
+			known = mini(known + 1, USUAL_SLOW)
+			usual_db = lerpf(usual_db, db, 1.0 / known)
+		var over: float = db - usual_db
+		_lock.lock()
+		_effort = maxf(_effort, over if known >= USUAL_FIRST else minf(over, 0.0))   # nieznajomego nie posądzamy o krzyk
+		_lock.unlock()
+	_eff_sum = 0.0
+	_eff_loud = 0
+	_eff_all = 0
 
 
 func _finish() -> void:

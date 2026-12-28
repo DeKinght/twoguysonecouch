@@ -5,6 +5,7 @@ extends Node
 ##
 ##   HAŁAS: każdy dźwięk (upuszczony mebel, bieg, łom, dzwon...) trafia do HeistSession.noise(). Słyszą go domownicy (HomeOwner) -
 ##   tym gorzej, im dalej stoją i im więcej ścian po drodze. Pasek w HUD-ie to czujność tego, kto słyszy najlepiej.
+##   GŁOS: rozmowa graczy (Voice) to też hałas. Szept jest bezpieczny, zwykłe gadanie przy łóżku powoli budzi, krzyk budzi od razu.
 ##   PRZYKRYWKA: ekipa w kaskach wygląda jak tragarze. Zaskoczony domownik najpierw pyta - dobra wymówka odsyła go do łóżka.
 ##   POLICJA: po telefonie (HomeOwner) albo alarmie jedzie HeistPolice.
 ##   ŚWIT: od wejścia do środka leci czas. O świcie dzwoni budzik, domownicy wstają na dobre, a jeśli dalej stoicie pod domem,
@@ -18,6 +19,12 @@ const NOISE_NAMES_GAP: float = 0.25
 const RUN_SPEED: float = 4.9          ## szybciej [m/s] = tupanie
 const PLAYER_TICK: float = 0.25
 const NEAR: float = 26.0              ## dalej od domu nikt nic nie słyszy
+const TALK: float = 0.025             ## hałas zwykłej rozmowy (co pół sekundy mówienia): tyle, co skrzypnięcie
+const TALK_GROWS: float = 11.0        ## [dB] o tyle głośniej = 10 razy większy hałas
+const TALK_MAX: float = 0.35          ## krzyk na całe gardło: jak upuszczone krzesło
+const WHISPER: float = -6.0           ## [dB] ciszej od zwykłej rozmowy = szept, tego nikt nie słyszy
+const YELL: float = 7.0               ## [dB] od tego na pasku jest "wasze krzyki"
+const VOICE_GAP: float = 0.35         ## częściej od jednego gracza nie przyjmujemy [s]
 const BAIL: int = 600                 ## kaucja za każdego skutego
 const CREW_TIME: Array[float] = [1.25, 1.25, 1.0, 0.9]   ## ile dłużej trwa noc dla 1, 2 i 3 osób
 const DAWN_FADE: float = 75.0         ## tyle przed świtem zaczyna się przejaśniać [s]
@@ -63,6 +70,7 @@ var _count_t: float = 0.0
 var _name_t: float = 0.0
 var _pos: Dictionary = {}
 var _was_down: Dictionary = {}
+var _voices: Dictionary = {}           ## peer -> kiedy ostatnio było go słychać
 var _entered: bool = false
 var _clock_fix: float = 0.0
 var _clock_t: float = 0.0
@@ -244,6 +252,22 @@ func _rpc_noise(why: String, heard: float) -> void:
 	noise_flash = maxf(noise_flash, clampf(heard * 3.0, 0.25, 1.0))
 
 
+## Głos gracza (Voice), tylko host. db = o ile głośniej, niż ten gracz zwykle mówi. W zamkniętym busie można gadać do woli.
+static func voice(peer: int, db: float) -> void:
+	if live == null or not live.is_inside_tree() or not live.multiplayer.is_server():
+		return
+	var pl := Net.get_player(peer)
+	if pl == null or not is_finite(db) or live.time - float(live._voices.get(peer, -VOICE_GAP)) < VOICE_GAP:
+		return
+	live._voices[peer] = live.time
+	if not VoiceSpeaker.behind_glass(pl):
+		live._hear(VoiceSpeaker.mouth(pl), voice_noise(db), "wasze krzyki" if db >= YELL else "wasza rozmowa")
+
+
+static func voice_noise(db: float) -> float:
+	return 0.0 if db <= WHISPER else minf(TALK * pow(10.0, db / TALK_GROWS), TALK_MAX)
+
+
 ## Host: tupanie, skoki i gleby graczy.
 func _listen_to_players() -> void:
 	for peer: int in Net.players:
@@ -275,7 +299,7 @@ func _rpc_entered(seconds: float) -> void:
 	_entered = true
 	night = seconds
 	left = seconds
-	get_tree().call_group("hud", "show_alert", "Jesteście w środku. Kucajcie, nie biegajcie i nic nie upuśćcie. Do świtu zostało %s." % clock(seconds), "CartoonYellow")
+	get_tree().call_group("hud", "show_alert", "Jesteście w środku. Kucajcie, nie biegajcie i nic nie upuśćcie.%s Do świtu zostało %s." % [" Mówcie szeptem!" if Voice.is_live() else "", clock(seconds)], "CartoonYellow")
 
 
 static func clock(seconds: float) -> String:

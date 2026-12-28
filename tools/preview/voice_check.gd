@@ -1,5 +1,5 @@
 extends Node
-## Rozmowa głosowa bez sieci i bez mikrofonu: kodek, wykrywanie mowy, zgubione i spóźnione paczki, odległość, ściany.
+## Rozmowa głosowa bez sieci i bez mikrofonu: kodek, wykrywanie mowy, szept i krzyk, zgubione i spóźnione paczki, odległość, ściany.
 ## godot --headless --path . --fixed-fps 60 res://tools/preview/voice_check.tscn
 
 var bad: int = 0
@@ -12,6 +12,7 @@ func _ready() -> void:
 func _run() -> void:
 	_codec()
 	_mic()
+	_effort()
 	_fade()
 	await _stream()
 	print("KONIEC, błędów: %d" % bad)
@@ -150,6 +151,36 @@ func _mic() -> void:
 	var t: int = Time.get_ticks_usec()
 	_feed(VoiceMic.new(), _voice(2.0, 48000.0, 0.2), 48000.0)
 	print("  wątek mikrofonu: %.1f%% jednego rdzenia (z paczkowaniem)" % ((Time.get_ticks_usec() - t) / 2.0e6 * 100.0))
+
+
+## Szept, rozmowa i krzyk mają wychodzić tak samo na cichym i głośnym mikrofonie.
+func _effort() -> void:
+	print("Wysiłek głosu")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	for usual: float in [0.02, 0.12]:
+		var mic := VoiceMic.new()
+		mic.remember(0.0)
+		_feed(mic, _hiss(1.0, 24000.0, 0.0004, rng), 24000.0)
+		_feed(mic, _voice(3.0, 24000.0, usual * 6.0), 24000.0)
+		_ok(mic.take_effort() <= 0.0, "mikrofon %.2f: nieznajomego nie posądza o krzyk" % usual)
+		mic.remember(0.0)
+		_feed(mic, _voice(8.0, 24000.0, usual), 24000.0)
+		mic.learning = false
+		mic.take_effort()
+		var said: Array[float] = []
+		for by: float in [0.25, 1.0, 4.0]:
+			_feed(mic, _hiss(1.0, 24000.0, 0.0004, rng), 24000.0)
+			mic.take_effort()
+			_feed(mic, _voice(2.0, 24000.0, usual * by), 24000.0)
+			said.append(mic.take_effort())
+		_ok(said[0] < HeistSession.WHISPER and absf(said[1]) < 3.0 and said[2] > HeistSession.YELL, "mikrofon %.2f: szept %+.0f dB, rozmowa %+.0f dB, krzyk %+.0f dB" % ([usual] + said))
+		_feed(mic, _voice(30.0, 24000.0, usual * 0.3), 24000.0)
+		mic.take_effort()
+		_feed(mic, _voice(1.0, 24000.0, usual * 0.3), 24000.0)
+		_ok(mic.take_effort() < HeistSession.WHISPER, "mikrofon %.2f: na włamaniu szept zostaje szeptem także po 30 s" % usual)
+	var n: Array = [-10.0, 0.0, 4.0, 8.0, 12.0, 30.0].map(func(db: float) -> String: return "%+d dB: %.3f" % [db, HeistSession.voice_noise(db)])
+	_ok(HeistSession.voice_noise(-10.0) == 0.0 and HeistSession.voice_noise(30.0) == HeistSession.TALK_MAX, "hałas: " + ", ".join(n))
 
 
 func _fade() -> void:

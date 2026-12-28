@@ -145,6 +145,9 @@ drzwi i szyby auta głos jest przytłumiony, w jednym aucie pełny. W lobby, na 
   (`VoiceMark`), jego głowa podskakuje w rytm głosu (`Voice.nod`), a w lobby ikona jest na identyfikatorze.
 - **Droga głosu**: `VoiceMic` (osobny wątek: filtr, wykrywanie mowy względem szumu pokoju, wyrównanie głośności) → `VoiceCodec` (IMA ADPCM 24 kHz, paczki po 40 ms,
   97 kb/s na mówiącego, bez dodatków) → `Voice._rpc_talk` → `VoiceSpeaker` (bufor ~0,1 s, zaklejanie zgubionych paczek, dźwięk 3D na własnej szynie z filtrem).
+- **Szept czy krzyk** (`VoiceMic.take_effort`): głośność liczy się względem tego, jak gracz zwykle mówi przez ten mikrofon. Gra uczy się tego sama
+  poza włamaniami (6 s mówienia wystarczy) i pamięta w ustawieniach (`voice_usual`); po zmianie mikrofonu uczy się od nowa. Na włamaniu fale przy
+  mikrofonie są zielone (szept), żółte (rozmowa) albo czerwone (krzyk).
 - **Sieć**: paczkę dostaje tylko ten, kto jest w zasięgu; między gośćmi przekazuje ją host. Osobny kanał, bez gwarancji.
 - **Strojenie**: zasięg i ściany to stałe na górze `voice_speaker.gd` (`RANGE`, `NEAR`, `WALL_CUT`, `WALL_GAIN`), próg i wyrównanie w `voice_mic.gd`.
   Odległość liczy się od głowy postaci, nie od kamery.
@@ -673,6 +676,9 @@ Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog
 - **Świt** (`Night.dawn`): zegar rusza przy pierwszym wejściu do domu. Czas to `"night"` domu razy `CREW_TIME` (mniejsza ekipa ma
   więcej). Pod koniec niebo jaśnieje i sen jest lżejszy, o świcie domownik wstaje, a po chwili sąsiedzi dzwonią na policję.
 - **Hałas**: domownika budzą uderzenia według masy (`Grabbable._integrate_forces`); gotówka prawie nie hałasuje.
+- **Głos graczy** (`HeistSession.voice`) to też hałas: szeptu nikt nie słyszy, zwykła rozmowa przy łóżku budzi po kilkunastu sekundach lub dłużej,
+  krzyk po 2-3 s, a szukający domownik idzie do głosu. Ściany i odległość tłumią tak jak inne dźwięki, w zamkniętym busie można gadać do woli.
+  Liczy się tylko to, co idzie do ekipy (wyciszony, wyłączony i grający solo nie hałasują). Balans: `TALK`, `TALK_GROWS`, `TALK_MAX`, `WHISPER`.
 - **Ulica** (`heist_street.gd`): przechodzień, który widzi kominiarkę, dłubanie przy zamku albo wynoszone meble, najpierw zerka („?”),
   potem przystaje, a na końcu dzwoni („!”, 8 s do policji). Pomaga zniknięcie z oczu, wymówka z koła [E], stówka na lody albo popchnięcie.
 - **HUD** (`ui/hud_heist.gd`): czujność domownika, zegar do świtu i świadek pod kompasem; dom ma ikonę włamywacza.

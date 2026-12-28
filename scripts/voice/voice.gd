@@ -13,6 +13,7 @@ const MARGIN: float = 4.0            ## wysyłamy trochę dalej, niż słychać:
 const BIGGEST: int = VoiceMic.CHUNK * VoiceMic.PER_PACKET * 2
 const NOD: float = 0.30              ## tak mocno głowa podskakuje przy mówieniu [rad]
 const CHANNEL: int = 4               ## własny kanał: głos nie czeka na nic innego
+const EFFORT_GAP: float = 0.5        ## tak często host dowiaduje się, jak głośno ktoś mówi na włamaniu [s]
 
 var muted: bool = false:
 	set(v):
@@ -33,10 +34,13 @@ var echo: bool = false:
 			changed.emit()
 var broken: bool = false             ## mikrofonu nie dało się otworzyć
 var mic := VoiceMic.new()
+## Jak głośno mówię na tle swojego zwykłego głosu [dB]: 0 normalnie, minus szept (VoiceMic.take_effort).
+var effort: float = 0.0
 
 var _speakers: Dictionary = {}       ## peer -> VoiceSpeaker (0 = własny głos w teście)
 var _volumes: Dictionary = {}        ## peer -> głośność z ustawień, 0..2
 var _device: String = ""
+var _effort_t: float = 0.0
 
 
 func _ready() -> void:
@@ -45,7 +49,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	mic.stop()
+	_stop_mic()
 
 
 ## Przez _input, bo komputer w Siedzibie i minigierki zabierają klawisze dla siebie, a gadać chce się i tam. Puszczenie sprawdza _process.
@@ -61,7 +65,7 @@ func _input(event: InputEvent) -> void:
 		muted = not muted
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var mates: PackedInt32Array = mates_online()
 	_update_mic(not mates.is_empty())
 	for id: int in _speakers.keys():
@@ -74,6 +78,8 @@ func _process(_delta: float) -> void:
 	mic.by_key = Settings.voice_mode == KEY
 	mic.muted = muted and Settings.voice_mode == OPEN
 	mic.key_down = mic.key_down and Input.is_action_pressed("voice")
+	mic.learning = HeistSession.live == null
+	_tell_effort(delta)
 	for packet: PackedByteArray in mic.take():
 		if echo:
 			_speaker(0).hear(packet)
@@ -85,12 +91,22 @@ func _update_mic(company: bool) -> void:
 	if not wanted:
 		broken = false
 		if mic.is_open():
-			mic.stop()
+			_stop_mic()
 			changed.emit()
 	elif not broken and (not mic.is_open() or _device != Settings.voice_device):
+		if _device != Settings.voice_device:
+			_stop_mic()
+			mic.remember(Settings.voice_usual)      # inny mikrofon ma inną głośność (Settings.set_voice_device ją zeruje)
 		_device = Settings.voice_device
 		broken = not mic.start(_device)
 		changed.emit()
+
+
+func _stop_mic() -> void:
+	if mic.is_open():
+		mic.stop()
+		if _device == Settings.voice_device and mic.known >= VoiceMic.USUAL_FIRST:
+			Settings.set_voice_usual(mic.usual_db)
 
 
 func _on_settings() -> void:
@@ -134,6 +150,30 @@ func _rpc_talk(packet: PackedByteArray) -> void:
 	var from: int = multiplayer.get_remote_sender_id()
 	if Settings.voice_mode != OFF and VoiceCodec.valid(packet, BIGGEST) and from in mates_online():
 		_speaker(from).hear(packet)
+
+
+## Włamanie: domownik słyszy, co mówimy. Hałas liczy host, a paczki głosu dochodzą do niego tylko z bliska, więc dostaje samą głośność.
+func _tell_effort(delta: float) -> void:
+	_effort_t -= delta
+	if _effort_t > 0.0:
+		return
+	var now: float = mic.take_effort()
+	if now == -INF:
+		return
+	_effort_t = EFFORT_GAP
+	effort = now
+	if HeistSession.live == null or HeistSession.voice_noise(now) <= 0.0:
+		return
+	if multiplayer.is_server():
+		HeistSession.voice(1, now)
+	else:
+		_rpc_effort.rpc_id(1, now)
+
+
+@rpc("any_peer", "call_remote", "unreliable", CHANNEL)
+func _rpc_effort(db: float) -> void:
+	if multiplayer.is_server():
+		HeistSession.voice(multiplayer.get_remote_sender_id(), db)
 
 
 func _speaker(peer: int) -> VoiceSpeaker:

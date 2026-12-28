@@ -68,6 +68,17 @@ func _run() -> void:
 	await _until(func() -> bool: return "gloves" in Net.get_player(guest).gear.body, 6.0)
 	_check("gość w kominiarce i rękawiczkach u obu: %s" % [Net.get_player(guest).gear.body], Net.get_player(guest).gear.wears("balaclava") and Net.get_player(guest).gear._worn.has("balaclava"))
 	await _sec(2.0)
+	if not host:                                          # gość krzyczy przy łóżku, czujność liczy host, a widać ją u obu
+		me.toggle_noclip()
+		me.global_position = o.bed.global_position + Vector3(1.2, 0.3, 0)
+		await _sec(1.0)
+		Voice.mic = LoudMic.new()
+	await _until(func() -> bool: return h.last_noise == "wasze krzyki" and h.alert > 0.2, 8.0)
+	_check("krzyk gościa słychać u obu (czujność %.2f)" % h.alert, h.last_noise == "wasze krzyki" and h.alert > 0.2)
+	if not host:
+		Voice.mic = VoiceMic.new()
+		me.global_position = lock.global_position + Vector3(0, 0.1, -0.8)      # z powrotem na dwór, zanim domownik go zobaczy
+		me.toggle_noclip()
 	if host:
 		HeistSession.noise(o.bed.global_position + Vector3(1.5, 0, 0), 1.6, "gong")
 	await _until(func() -> bool: return o.state == HomeOwner.LOOK, 10.0)
@@ -135,3 +146,18 @@ func _until(what: Callable, limit: float) -> void:
 func _check(text: String, ok: bool) -> void:
 	print("OK   " if ok else "ŹLE  ", text)
 	bad += int(not ok)
+
+
+## Udawany mikrofon gracza, który bez przerwy krzyczy.
+class LoudMic extends VoiceMic:
+	func start(_device: String) -> bool:
+		return true
+
+	func stop() -> void:
+		pass
+
+	func is_open() -> bool:
+		return true
+
+	func take_effort() -> float:
+		return 10.0

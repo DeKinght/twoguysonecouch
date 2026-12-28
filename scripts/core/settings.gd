@@ -98,6 +98,7 @@ const VOICE_NAMES: Array[String] = ["Zawsze słucha", "Na klawisz", "Wyłączona
 var voice_mode: int = 0
 var voice_device: String = "Default"
 var voice_sense: float = 0.5
+var voice_usual: float = 0.0            ## zwykła głośność tego gracza na tym mikrofonie [dB] (VoiceMic.usual_db), 0 = jeszcze nieznana
 
 ## Wygląd własnej postaci (WorkerLook). Zmienia go Net.set_look, żeby zobaczyli to wszyscy.
 var look: Dictionary = WorkerLook.DEFAULT.duplicate()
@@ -289,9 +290,16 @@ func set_voice_mode(value: int) -> void:
 
 
 func set_voice_device(value: String) -> void:
+	if value != voice_device:
+		voice_usual = 0.0
 	voice_device = value
 	_save()
 	changed.emit()
+
+
+func set_voice_usual(db: float) -> void:
+	voice_usual = db
+	_save()
 
 
 func set_voice_sense(value: float) -> void:
@@ -522,6 +530,7 @@ func _save() -> void:
 	cfg.set_value("voice", "mode", voice_mode)
 	cfg.set_value("voice", "device", voice_device)
 	cfg.set_value("voice", "sense", voice_sense)
+	cfg.set_value("voice", "usual", voice_usual)
 	cfg.set_value("video", "max_fps", max_fps)
 	cfg.set_value("video", "quality", quality)
 	cfg.set_value("video", "auto_quality", _auto_quality)
@@ -554,6 +563,7 @@ func _load() -> void:
 	voice_mode = clampi(int(cfg.get_value("voice", "mode", 0)), 0, VOICE_NAMES.size() - 1)
 	voice_device = str(cfg.get_value("voice", "device", "Default"))
 	voice_sense = clampf(float(cfg.get_value("voice", "sense", 0.5)), 0.0, 1.0)
+	voice_usual = clampf(float(cfg.get_value("voice", "usual", 0.0)), -80.0, 0.0)
 	quality = clampi(int(cfg.get_value("video", "quality", 0)), 0, QUALITY_NAMES.size() - 1)
 	_auto_quality = clampi(int(cfg.get_value("video", "auto_quality", 3)), 1, 3) if int(cfg.get_value("video", "auto_quality_rev", 0)) >= AUTO_QUALITY_REV else 3
 	var fps: int = int(cfg.get_value("video", "max_fps", 60))

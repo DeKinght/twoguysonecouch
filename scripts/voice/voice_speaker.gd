@@ -231,7 +231,7 @@ func _physics_process(_delta: float) -> void:
 		var car: Van = car_of(p)
 		if car != null:
 			skip.append(car.get_rid())
-			if car.hides_occupants() and not (car.crew != null and car.crew.leaning(car.seat_of(p.get_multiplayer_authority()))):
+			if behind_glass(p):
 				glass = CAR_WALL
 	var blocked: int = 0
 	for off: Vector3 in [Vector3.ZERO, side, -side]:
@@ -258,6 +258,12 @@ static func car_of(p: Player) -> Van:
 		if car != null and car.seat_of(p.get_multiplayer_authority()) >= 0:
 			return car
 	return null
+
+
+## Siedzi w zamkniętym aucie (i nie wychyla się z okna).
+static func behind_glass(p: Player) -> bool:
+	var car: Van = car_of(p)
+	return car != null and car.hides_occupants() and not (car.crew != null and car.crew.leaning(car.seat_of(p.get_multiplayer_authority())))
 
 
 static func same_car(a: Player, b: Player) -> bool:
