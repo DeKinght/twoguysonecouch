@@ -1,7 +1,7 @@
 class_name CasinoBank
 extends Node
 ## Wspólna pula żetonów ekipy. Stan trzyma host i rozsyła go po każdym ruchu; gry pytają o nią przez CasinoBank.of(tree).
-## Wejście do kasyna (kasa, zegar, dzienny limit z Company) dojdzie razem z budynkiem - tu wchodzi już gotowa kwota: server_open().
+## Wejście do kasyna (kasa, dzienny limit z Company) dojdzie razem z budynkiem - tu wchodzi już gotowa kwota: server_open().
 ##
 ##   take - host bierze z puli stawkę gracza (poziom 0-2 albo ALL_IN), give - oddaje wygraną; oba zapamiętują, kto ile postawił i wygrał.
 ##   Gra płaci dopiero wtedy, gdy wynik widać na stole, więc pula niczego nie zdradza wcześniej.
@@ -30,6 +30,7 @@ var is_broken: bool = false
 ## Wygrana: mebel zostaje, a do puli wpada zysk. Przegrana (mnożnik poniżej 1): mebel przepada.
 var item: Dictionary = {}
 var quiet: bool = false                ## host: otwarcie w mieście, zanim inni zbudowali swoje kasyno
+var riding: int = 0                    ## host: tyle żetonów leży w rundach, które jeszcze trwają
 var closed: bool = false               ## na dziś koniec: nowych stawek nie ma
 var day: int = 0                       ## które to otwarcie: gry zręcznościowe zaczynają wtedy znowu powoli
 
@@ -64,6 +65,7 @@ func server_open(chips: int, p_limit: int, p_evening: String = "", p_cap: int = 
 	all_in_used = false
 	is_broken = false
 	closed = false
+	riding = 0
 	day += 1
 	totals = {}
 	best = {}
@@ -186,6 +188,7 @@ func _take(peer: int, amount: int, level: int, game: String) -> void:
 	if level == CasinoCatalog.ALL_IN:
 		all_in_used = true
 	_book(peer, amount, 0)
+	riding += amount
 	pool -= amount
 	_send(peer, -amount, game)
 
@@ -202,6 +205,7 @@ func server_refund(peer: int, amount: int, game: String, level: int = -9) -> voi
 	if level == CasinoCatalog.ALL_IN:
 		all_in_used = false
 	_book(peer, -amount, 0)
+	riding = maxi(riding - amount, 0)
 	pool += amount
 	_send(peer, amount, game)
 
@@ -223,6 +227,8 @@ func server_pay_many(peer: int, chips: Array, game: String) -> int:
 			if float(c[1]) >= 1.0:
 				held = int(c[0])
 			_finish_item(float(c[1]) >= 1.0)
+		else:
+			riding = maxi(riding - int(c[0]), 0)
 	var won: int = roundi(sum)
 	if won <= 0:
 		_send(peer, 0, game)

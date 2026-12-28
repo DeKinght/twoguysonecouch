@@ -1,13 +1,10 @@
 class_name HudCasino
 extends CanvasLayer
-## Kasyno w mieście: stoper i pula na papierowej karcie, gdy jestem w środku (CasinoDesk). Do tego duża naklejka na koniec wieczoru.
-
-const LOW := Color("c93a26")            ## ostatnia minuta
+## Kasyno w mieście: pula na papierowej karcie, gdy jestem w środku (CasinoDesk). Do tego duża naklejka na koniec wieczoru.
 
 var desk: CasinoDesk
 
 var _panel: PanelContainer
-var _clock: Label
 var _pool: Label
 var _big: PanelContainer
 var _small: PanelContainer
@@ -29,10 +26,8 @@ func _ready() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	_panel.add_child(row)
-	_picture(row, "stoper")
-	_clock = RenderBox.words(row, 36)
 	_picture(row, "zetony")
-	_pool = RenderBox.words(row, 25)
+	_pool = RenderBox.words(row, 30)
 	_big = RenderBox.tag(root, 66, CasinoHud.GOLD)
 	_small = RenderBox.tag(root, 27, Color("fff6e2"))
 
@@ -58,11 +53,7 @@ func _process(delta: float) -> void:
 	_panel.visible = inside
 	var view: Vector2 = get_viewport().get_visible_rect().size
 	if inside:
-		var s: int = ceili(desk.left)
-		_clock.text = "KONIEC" if desk.over() else "%d:%02d" % [s / 60, s % 60]
-		_clock.add_theme_color_override("font_color", LOW if desk.left < 60.0 and (s % 2 == 0 or desk.over()) else UITheme.MENU_INK)
-		_clock.modulate.a = 1.0 if desk.ticking or desk.over() else 0.55
-		_pool.text = "%s zł" % CasinoCatalog.money(desk.bank.pool) if desk.bank.pool > 0 else ("do jutra" if desk.over() else "żetony w kasie")
+		_pool.text = "%s zł" % CasinoCatalog.money(desk.bank.pool) if desk.bank.pool > 0 else ("zamknięte do jutra" if desk.over() else ("żetony w kasie" if desk.buy_ok() else "pusto"))
 		_panel.reset_size()
 		_panel.position = Vector2((view.x - _panel.size.x) * 0.5, 74.0 if me.minigame == null else 12.0)
 	_shout_t = maxf(_shout_t - delta, 0.0)

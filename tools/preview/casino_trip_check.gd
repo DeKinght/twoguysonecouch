@@ -104,7 +104,7 @@ func _run() -> void:
 	pc._broadcast(1, JobComputer.FREE_ROAM, 1, world.seed_value)
 	pc._server_finish(1)
 	await _sec(1.0)
-	_check("powrót: żetony (%d zł) na koncie, czasu zostało %.0f s" % [pool, Company.casino_left()], Company.money - before == pool and Company.casino_left() < Company.CASINO_TIME and int(Company.casino.get("pool", 0)) == 0 and hq.world == null)
+	_check("powrót: żetony (%d zł) na koncie" % pool, Company.money - before == pool and int(Company.casino.get("pool", 0)) == 0 and hq.world == null)
 	print("WYCIECZKA: %d błędów" % bad)
 	get_tree().quit(1 if bad > 0 else 0)
 

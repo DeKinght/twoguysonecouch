@@ -1,6 +1,7 @@
 class_name CasinoEvening
 extends Node
-## Co się dzieje między graczami w kasynie: odciąganie kumpla od stołu, trzy wyzwania na dzień, statystyki do podsumowania i ochroniarz po zamknięciu.
+## Co się dzieje między graczami w kasynie: odciąganie kumpla od stołu, trzy wyzwania na dzień, statystyki do podsumowania i ochroniarz,
+## który wyrzuca spłukanych (CasinoDesk.bust) i tych, co zostali po rozbiciu banku.
 ## Dziecko CasinoHouse („Wieczor”). Liczy host, HUD rysuje HudEvening.
 ##
 ## Odciąganie: duża stawka (10%, WSZYSTKO, mebel) czeka HOLD sekund, jeśli obok stoi ktoś, kto może złapać gracza. Do tego czasu żetony leżą w puli,
@@ -15,7 +16,7 @@ const REACH: float = 3.2                ## i z takiej odległości łapie
 const AGAIN: float = 30.0               ## zwykła stawka 10% tego samego gracza zatrzymuje się najwyżej co tyle [s]
 const FREE: float = 25.0                ## po odciągnięciu tyle ma spokój
 const DARE_PART: float = 0.05           ## nagroda za wyzwanie: część limitu
-const GRACE: float = 20.0               ## tyle po zamknięciu można być w środku
+const GRACE: float = 15.0               ## tyle ma się na ucieczkę, zanim ochroniarz wyrzuci na chodnik [s]
 
 ## Wyzwania. floor: piętro, bez którego się nie da; goal: ile razy. Czy się liczy, sprawdza _counts().
 const DARES: Dictionary = {
@@ -48,7 +49,7 @@ var _last: Dictionary = {}              ## host: gracz -> kiedy ostatnio zatrzym
 var _free: Dictionary = {}              ## host: gracz -> do kiedy ma spokój
 var _wins: Dictionary = {}              ## host: wygrane gry
 var _row: int = 0
-var _late: Dictionary = {}              ## host: gracz -> ile jest w środku po zamknięciu
+var _late: Dictionary = {}              ## host: gracz -> ile jest w środku, choć nie powinien
 var _grips: Dictionary = {}             ## u mnie: gracz -> pole, za które się go łapie
 var _t: float = 0.0
 var _hud: HudEvening
@@ -363,7 +364,19 @@ func _rpc_summary(total: int, rows: Array) -> void:
 	_hud.summary(total, rows)
 
 
-# --- Ochroniarz po zamknięciu -----------------------------------------------------------------------------------------
+# --- Ochroniarz -------------------------------------------------------------------------------------------------------
+
+## Host: czy w środku nie ma już czego szukać.
+func _unwanted() -> bool:
+	return house.desk != null and (house.desk.bust or bank.closed)
+
+
+## Host: znów jest za co grać (ktoś postawił mebel, na konto wpadły pieniądze).
+func _forgive() -> void:
+	for id: int in _late:
+		_rpc_late.rpc_id(id, -1.0)
+	_late.clear()
+
 
 func _tick_late(delta: float) -> void:
 	for id: int in Net.players:
@@ -376,10 +389,12 @@ func _tick_late(delta: float) -> void:
 		if not _late.has(id):
 			_late[id] = 0.0
 			_rpc_late.rpc_id(id, GRACE)
+			if not bank.closed:
+				house.decor.bouncer_says(CasinoLines.BOUNCER_BUST, id)
 		_late[id] += delta
 		if _late[id] >= GRACE:
 			_late.erase(id)
-			house.decor.bouncer_says(CasinoLines.BOUNCER_OUT, id)
+			house.decor.bouncer_says(CasinoLines.BOUNCER_OUT if bank.closed else CasinoLines.BOUNCER_KICK, id)
 			_rpc_out.rpc_id(id, randf_range(-0.9, 0.9))
 
 
@@ -409,5 +424,7 @@ func _process(delta: float) -> void:
 		_tick_holds(delta)
 	if evict_t > 0.0:
 		evict_t = maxf(evict_t - delta, 0.0)
-	if multiplayer.is_server() and bank.closed and house.city:
+	if multiplayer.is_server() and _unwanted():
 		_tick_late(delta)
+	elif not _late.is_empty():
+		_forgive()

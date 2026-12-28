@@ -1,5 +1,5 @@
 extends Node
-## Kasa kasyna: żetony z konta, dzienny limit, zegar, wypłata, zamknięcie, rozbity bank, spanie, zapis w środku gry, sznury na schodach, limit wartości mebla.
+## Kasa kasyna: żetony z konta, dzienny limit, wypłata, spłukana ekipa i ochroniarz, rozbity bank, spanie, zapis w środku gry, sznury na schodach, limit wartości mebla.
 ## godot --headless --fixed-fps 60 --path . res://tools/preview/casino_desk_check.tscn
 
 const LEVEL := preload("res://scripts/casino/casino_level.gd")
@@ -48,6 +48,114 @@ func _rank(r: int) -> void:
 	Company.renoma = ProgressCatalog.need(r)
 
 
+func _in() -> bool:
+	return desk._inside(p)
+
+
+func _sit() -> CasinoGame:
+	var g: CasinoGame = house.games["bandyta4"]
+	_at(house.to_local(g.to_global(g.spot(0).origin)) + Vector3(0, 0.1, 0))
+	await _sec(0.4)
+	g._asked = 0.0
+	g.join(0)
+	await _sec(0.6)
+	return g
+
+
+## Prawdziwa gra przy automacie, ale wynik podaje test: stawia wszystko i przegrywa po `sec` sekundach.
+func _lose_all(sec: float) -> void:
+	var g: CasinoGame = await _sit()
+	bank.all_in_used = false
+	var bet: int = bank.server_take(1, CasinoCatalog.ALL_IN, "bandyta")
+	await _sec(sec)
+	_check("póki %d zł jest w grze, nikt nie odlicza" % bet, bet > 0 and bank.pool == 0 and not desk.bust and house.evening.evict_t < 0.0)
+	bank.server_pay(1, bet, 0.0, "bandyta")
+	g.leave()
+
+
+## Spłukani: kiedy ochroniarz przychodzi, co go odwołuje i jak wyrzuca.
+func _broke() -> void:
+	var ev: CasinoEvening = house.evening
+	ev.today = []
+	# pusta pula, ale kasa jeszcze sprzedaje: gramy dalej
+	Company.casino = {}
+	Company.money = 8000
+	_at(Vector3(3.3, 0.2, -1.9))
+	desk._ask_buy(250)
+	await _lose_all(3.0)
+	await _sec(4.0)
+	_check("przegrane żetony, ale można dokupić: spokój („%s”)" % desk.buy_text(), not desk.bust and ev.evict_t < 0.0 and desk.buy_ok())
+	# limit wykorzystany i wszystko przegrane
+	_at(Vector3(3.3, 0.2, -1.9))
+	await _sec(0.3)
+	desk._ask_buy(9000)
+	await _lose_all(1.0)
+	await _sec(CasinoDesk.SINK_IN + 0.5)
+	_check("limit wykorzystany i pusta pula: spłukani, %.1f s na ucieczkę, „%s”" % [ev.evict_t, (ev._hud._late.get_child(0) as Label).text], desk.bust and ev.evict_t > 13.0 and ev.evict_t <= 15.0 and ev._hud._late.visible and Company.money > 5 and Company.casino_room() == 0)
+	await _sec(6.0)
+	_check("po 6 s jeszcze siedzę", _in() and not p.is_down())
+	_at(Vector3(0.0, 0.4, -7.0))
+	await _sec(1.0)
+	_check("kto uciekł, ma spokój", ev.evict_t < 0.0 and not p.is_down())
+	_at(Vector3(0.0, 0.2, 0.9))
+	await _sec(0.5)
+	_check("powrót do środka: odliczanie od nowa (%.1f s)" % ev.evict_t, ev.evict_t > 14.0)
+	# ratunek: coś na wadze
+	bank.server_put_item("Fotel", "", 200)
+	await _sec(0.5)
+	_check("mebel na wadze odwołuje ochroniarza", not desk.bust and ev.evict_t < 0.0)
+	bank.server_take(1, CasinoCatalog.ITEM, "kolo")
+	await _sec(3.0)
+	_check("mebel w grze: dalej spokój", not desk.bust)
+	bank.server_pay(1, 200, 0.0, "kolo")
+	await _sec(CasinoDesk.SINK_IN + 0.5)
+	_check("mebel też przegrany: znowu %.1f s" % ev.evict_t, desk.bust and ev.evict_t > 13.0)
+	await _sit()                       # siedzenie przy automacie nie ratuje
+	await _sec(maxf(ev.evict_t - 1.0, 0.0))
+	_check("sekundę przed końcem jeszcze siedzę przy automacie (%.1f s)" % ev.evict_t, _in() and ev.evict_t > 0.0 and p.minigame != null)
+	await _sec(1.7)
+	var at: Vector3 = house.to_local(p.global_position)
+	_check("po 15 s na chodniku %s" % at, not _in() and at.z < -4.4 and p.is_down() and p.minigame == null)
+	await _sec(3.0)
+	# następny wyjazd tego samego dnia: ochroniarz pamięta
+	await _open()
+	ev = house.evening
+	_at(Vector3(0.0, 0.2, 0.9))
+	await _sec(CasinoDesk.SINK_IN + 1.0)
+	_check("tego samego dnia dalej nie ma czego szukać (%.1f s)" % ev.evict_t, desk.bust and ev.evict_t > 12.0)
+	Company.server_sleep()
+	_check("po spaniu wszystko od nowa", Company.casino.is_empty() and Company.casino_room() == Company.casino_limit())
+	# limit jest, ale konto puste
+	await _open()
+	ev = house.evening
+	ev.today = []
+	Company.money = 250
+	_at(Vector3(3.3, 0.2, -1.9))
+	desk._ask_buy(250)
+	await _lose_all(1.0)
+	await _sec(CasinoDesk.SINK_IN + 0.5)
+	_check("puste konto też znaczy koniec („%s”)" % desk.buy_text(), desk.bust and ev.evict_t > 13.0)
+	Company.money = 500
+	await _sec(0.5)
+	_check("wpadły pieniądze na konto: można grać dalej", not desk.bust and ev.evict_t < 0.0 and desk.buy_ok())
+	# ostatnie 5 zł: żeton jest, ale za mały na jakąkolwiek stawkę
+	Company.money = 5
+	bank.all_in_used = true
+	_at(Vector3(3.3, 0.2, -1.9))
+	desk._ask_buy(5)
+	_check("ostatnie 5 zł w żetonach nie starcza na stawkę %d zł" % bank.stake(0), bank.pool == 5 and not desk.can_play())
+	Company.server_casino({"in": Company.casino_limit()})
+	await _sec(CasinoDesk.SINK_IN + 0.5)
+	_check("drobne wracają na konto (%d zł), ochroniarz liczy" % Company.money, desk.bust and bank.pool == 0 and Company.money == 5 and ev.evict_t > 13.0)
+	# zapis z czasów zegara: kasyno zamknięte przez czas ma się otworzyć, przez rozbity bank nie
+	for q: Array in [[0.0, false], [120.0, true]]:
+		Company.casino = {"in": 100, "left": q[0], "over": true}
+		Company._save()
+		Company.load_save()
+		_check("stary zapis, %d s na zegarze: zamknięte = %s" % [q[0], q[1]], bool(Company.casino.get("over", false)) == q[1] and not Company.casino.has("left"))
+	Company.casino = {}
+
+
 func _run() -> void:
 	reparent(get_tree().root)
 	get_tree().current_scene = null
@@ -63,9 +171,6 @@ func _run() -> void:
 	_check("na wejściu pusta pula, gra wieczoru z parteru: %s" % bank.evening, bank.pool == 0 and int(CasinoCatalog.GAMES[bank.evening]["floor"]) == 0)
 	_check("schody w górę i w dół za sznurem", house.has_node("Sznur1") and house.has_node("Sznur2"))
 	_at(Vector3(0.0, 0.2, 0.9))
-	var before: float = desk.left
-	await _sec(2.0)
-	_check("samo zwiedzanie nie zjada czasu", is_equal_approx(desk.left, before))
 	desk._ask_buy(500)
 	_check("z daleka kasa nie sprzedaje", bank.pool == 0)
 	_at(Vector3(3.3, 0.2, -1.9))
@@ -88,14 +193,6 @@ func _run() -> void:
 	screen.buy()
 	await _sec(0.2)
 	_check("żetony za 500 zł z konta firmy, stawki od zakupu: %d/%d/%d" % [bank.stake(0), bank.stake(1), bank.stake(2)], bank.pool == 500 and Company.money == 7500 and bank.stake(0) == 10 and bank.stake(2) == 50 and not Settings.menu_open)
-	await _sec(3.0)
-	_check("z żetonami zegar idzie (%.1f s)" % (before - desk.left), absf(before - desk.left - 3.0) < 0.3)
-	_at(Vector3(0.0, 0.2, -7.0))
-	await _sec(0.3)
-	before = desk.left
-	await _sec(2.0)
-	_check("na ulicy zegar stoi", is_equal_approx(desk.left, before))
-	_at(Vector3(3.3, 0.2, -1.9))
 	desk._ask_buy(1500)
 	_check("po dokupieniu stawki rosną: %d/%d/%d" % [bank.stake(0), bank.stake(1), bank.stake(2)], bank.pool == 2000 and bank.stake(2) == 200)
 	desk._ask_buy(9000)
@@ -108,31 +205,20 @@ func _run() -> void:
 	_check("wypłata na konto: %d zł" % Company.money, bank.pool == 0 and Company.money == 3000 + pool)
 	desk._ask_buy(500)
 	_check("wypłata nie odnawia limitu", bank.pool == 0)
+	await _sec(CasinoEvening.GRACE + 5.0)
+	_check("wypłacona wygrana to nie przegrana: ochroniarz nikogo nie rusza", not desk.bust and house.evening.evict_t < 0.0 and _in())
 
-	# wyjście w połowie: zamknięta gra oddaje żetony, a czas i limit zostają
+	# wyjście w połowie: zamknięta gra oddaje żetony, a limit zostaje
 	bank.server_add(300)
-	Company.server_casino_note(bank.pool, desk.left)
-	var saved: float = desk.left
+	Company.server_casino_note(bank.pool)
 	var money: int = Company.money
 	await _open()
-	_check("po wczytaniu gry żetony są na koncie (%d zł), czas i limit te same" % (Company.money - money), Company.money == money + 300 and absf(desk.left - saved) < 1.0 and Company.casino_room() == 0 and bank.pool == 0)
+	_check("po wczytaniu gry żetony są na koncie (%d zł), limit ten sam" % (Company.money - money), Company.money == money + 300 and Company.casino_room() == 0 and bank.pool == 0)
 
-	# koniec czasu w trakcie rundy
-	_at(Vector3(3.3, 0.2, -1.9))
-	bank.server_add(200)
-	desk.left = 1.0
-	await _sec(1.5)
-	_check("koniec czasu: „%s”, „%s”" % [bank.blocker(1), desk.buy_text()], bank.closed and bank.blocker(1) != "" and bank.server_take(1, 0, "x") == 0)
-	bank.server_pay(1, 10, 2.0, "x")
-	money = Company.money
-	await _sec(6.0)
-	_check("pula sama wraca na konto, razem z ostatnią rundą (%d zł)" % (Company.money - money), bank.pool == 0 and Company.money - money == 220)
-	await _open()
-	_check("tego samego dnia dalej zamknięte", bank.closed and desk.over())
-	Company.server_sleep()
-	_check("po spaniu wszystko od nowa", Company.casino_room() == Company.casino_limit() and is_equal_approx(Company.casino_left(), Company.CASINO_TIME))
+	await _broke()
 
 	# rozbity bank i rangi
+	Company.money = 8000
 	_rank(6)
 	Company._save()
 	await _open()

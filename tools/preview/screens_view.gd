@@ -145,7 +145,6 @@ func _zetony() -> void:
 	Company.casino = {"in": 1000}
 	var desk := CasinoDesk.new()
 	desk.bank = CasinoBank.new()
-	desk.left = 300.0
 	add_child(desk.bank)
 	var s := ChipsScreen.new()
 	s.desk = desk
