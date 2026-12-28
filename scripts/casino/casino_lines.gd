@@ -99,7 +99,7 @@ const BOUNCER: Array = ["Dalej wchodzą tylko poważne firmy. Wróćcie z rangą
 const YIELD: Array = ["Siadaj, siadaj, rozgrzałem ci go.", "Twoja kolej, i tak mnie nie lubi.", "Proszę bardzo. Zostawiam z żalem i długiem."]
 const EXCUSE: Array = ["Przepraszam, przejście do szczęścia.", "Uwaga, idę z pełną kieszenią marzeń!", "Można? Dziękuję.", "Panie, nie stój pan na środku kasyna."]
 ## Gdy przystanie, żeby popatrzeć: gra albo rzecz.
-const WATCHING: Array = ["Ładnie tu. Cicho tylko w portfelu.", "Popatrzę, patrzenie jest za darmo.", "Raz się rozejrzę i wracam do gry.", "Ktoś coś wygrał? Tak z ciekawości.", "Dzisiaj gra wieczoru to {wieczor}. Plus dziesięć procent!"]
+const WATCHING: Array = ["Ładnie tu. Cicho tylko w portfelu.", "Popatrzę, patrzenie jest za darmo.", "Raz się rozejrzę i wracam do gry.", "Ktoś coś wygrał? Tak z ciekawości.", "Dzisiaj gra wieczoru to {wieczor}. Pierwsze wygrane płacą więcej!"]
 
 
 static func who(id: String) -> String:

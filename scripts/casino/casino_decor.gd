@@ -548,13 +548,14 @@ func _jackpot() -> void:
 
 func _evening() -> void:
 	var id: String = house.bank.evening
+	var on: bool = house.bank.evening_left() > 0          # premie jeszcze są
 	var stand: Node3D = house.get_node_or_null("Shell/TablicaWieczoru1")
-	if stand == null or (_board != null and _board.get_meta("id") == id):
+	if stand == null or (_board != null and _board.get_meta("id") == [id, on]):
 		return
 	if _board != null:
 		_board.queue_free()
 	_board = Node3D.new()
-	_board.set_meta("id", id)
+	_board.set_meta("id", [id, on])
 	stand.add_child(_board)
 	_board.position = Vector3(0, 1.02, 0.056)
 	if not CasinoCatalog.GAMES.has(id):
@@ -573,7 +574,7 @@ func _evening() -> void:
 		q.mesh = mesh
 		q.position.y = 0.11
 		_board.add_child(q)
-	for line: Array in [[CasinoCatalog.GAMES[id]["name"], -0.155, 52, "f6e6c4"], ["+10%", -0.245, 74, "ffcf5a"]]:
+	for line: Array in [[CasinoCatalog.GAMES[id]["name"], -0.155, 52, "f6e6c4"], ["+10%" if on else "PREMIE ROZDANE", -0.245, 74 if on else 44, "ffcf5a"]]:
 		var l := Label3D.new()
 		l.text = line[0]
 		l.font_size = line[2]

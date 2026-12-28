@@ -107,7 +107,7 @@ func _rules(b: CasinoBank) -> void:
 		write(row[1], Vector2(r.end.x - 26, y), 24, BossNote.INK, 1)
 		y += step
 	if b.evening == _g.id:
-		sticker("GRA WIECZORU: wygrane +10%", Vector2(r.position.x + r.size.x * 0.5 - 8, r.end.y + 24), 23, GOLD, -1.5)
+		sticker("GRA WIECZORU: +10%%, zostało %d" % b.evening_left() if b.evening_left() > 0 else "GRA WIECZORU: premie rozdane", Vector2(r.position.x + r.size.x * 0.5 - 8, r.end.y + 24), 23, GOLD, -1.5)
 
 
 ## Na dole: żetony stawek i przyciski, razem na środku.

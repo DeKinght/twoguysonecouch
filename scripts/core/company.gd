@@ -119,7 +119,7 @@ var heist_rep: int = 0
 var heat: int = 0
 var night_done: bool = false
 const HEAT_MAX: int = 4
-## Dzisiejsze kasyno: {in: ile wymieniono na żetony, all_in, over: bank rozbity, na dziś koniec, bust: wszystko przegrane, pool: żetony w puli}. Po spaniu puste.
+## Dzisiejsze kasyno: {in: ile wymieniono na żetony, all_in, over: bank rozbity, na dziś koniec, bust: wszystko przegrane, bonus: wygrane z premią gry wieczoru, pool: żetony w puli}. Po spaniu puste.
 var casino: Dictionary = {}
 const CASINO_PART: float = 0.5          ## dzienny limit: taka część najbliższej raty
 const CASINO_FREE: int = 15000          ## limit, gdy kredyt spłacony
@@ -716,10 +716,11 @@ func server_bank_broken() -> void:
 		_server_commit()
 
 
-## Host: żetony w puli, tylko do zapisu (gdyby ktoś zamknął grę w środku partii).
-func server_casino_note(pool: int) -> void:
+## Host: żetony w puli i wykorzystane premie, tylko do zapisu (gdyby ktoś zamknął grę w środku partii).
+func server_casino_note(pool: int, bonus: int) -> void:
 	if multiplayer.is_server():
 		casino["pool"] = pool
+		casino["bonus"] = bonus
 		_save()
 
 

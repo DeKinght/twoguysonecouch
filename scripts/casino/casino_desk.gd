@@ -46,6 +46,7 @@ func _open(evening: String) -> void:
 	bank.quiet = true
 	bank.server_open(0, base_for(int(Company.casino.get("in", 0))), evening, Company.casino_limit())
 	bank.all_in_used = bool(Company.casino.get("all_in", false))
+	bank.evening_wins = int(Company.casino.get("bonus", 0))
 	_in_game = bool(Company.casino.get("bust", false))      # ochroniarz pamięta ich z poprzedniego wyjazdu
 	_known = _in_game
 	if Company.casino.get("over", false):
@@ -184,7 +185,7 @@ func _cash_out() -> int:
 	var sum: int = bank.server_cash_out()
 	if sum > 0:
 		_in_game = false
-		Company.server_casino({"pool": 0, "bust": false, "all_in": bank.all_in_used, "out": int(Company.casino.get("out", 0)) + sum}, sum, "Kasyno: wypłata")
+		Company.server_casino({"pool": 0, "bust": false, "all_in": bank.all_in_used, "bonus": bank.evening_wins, "out": int(Company.casino.get("out", 0)) + sum}, sum, "Kasyno: wypłata")
 		_ring.rpc("fanfara" if sum >= bank.limit * 2 else "zetony")
 	return sum
 
@@ -195,7 +196,7 @@ func server_leave_city() -> void:
 		return
 	_gone = true
 	_cash_out()
-	Company.server_casino({"pool": 0, "all_in": bank.all_in_used})
+	Company.server_casino({"pool": 0, "all_in": bank.all_in_used, "bonus": bank.evening_wins})
 
 
 ## Rozbity bank: sejf pusty, kasyno zwija się do jutra.
@@ -203,7 +204,7 @@ func _over() -> void:
 	if not multiplayer.is_server() or bank.closed:
 		return
 	bank.server_close()
-	Company.server_casino({"over": true, "all_in": bank.all_in_used})
+	Company.server_casino({"over": true, "all_in": bank.all_in_used, "bonus": bank.evening_wins})
 	house.decor.cashier(CasinoLines.DESK_BROKEN, {})
 	_pay = 2.5
 	_sum_t = 7.0
@@ -285,8 +286,8 @@ func _process(delta: float) -> void:
 	_note -= delta
 	if _note <= 0.0:
 		_note = NOTE_EVERY
-		if int(Company.casino.get("pool", 0)) != bank.pool:
-			Company.server_casino_note(bank.pool)
+		if int(Company.casino.get("pool", 0)) != bank.pool or int(Company.casino.get("bonus", 0)) != bank.evening_wins:
+			Company.server_casino_note(bank.pool, bank.evening_wins)
 
 
 @rpc("authority", "call_local", "reliable")

@@ -1,5 +1,5 @@
 extends Node
-## Kasa kasyna: żetony z konta, dzienny limit, wypłata, spłukana ekipa i ochroniarz, rozbity bank, spanie, zapis w środku gry, sznury na schodach, limit wartości mebla.
+## Kasa kasyna: żetony z konta, dzienny limit, wypłata, spłukana ekipa i ochroniarz, premia gry wieczoru, rozbity bank, spanie, zapis w środku gry, sznury na schodach, limit wartości mebla.
 ## godot --headless --fixed-fps 60 --path . res://tools/preview/casino_desk_check.tscn
 
 const LEVEL := preload("res://scripts/casino/casino_level.gd")
@@ -71,6 +71,49 @@ func _lose_all(sec: float) -> void:
 	_check("póki %d zł jest w grze, nikt nie odlicza" % bet, bet > 0 and bank.pool == 0 and not desk.bust and house.evening.evict_t < 0.0)
 	bank.server_pay(1, bet, 0.0, "bandyta")
 	g.leave()
+
+
+## Premia gry wieczoru: +10% tylko do EVENING_WINS wygranych dziennie, wspólnie, także po powrocie i wczytaniu gry.
+func _bonus() -> void:
+	house.evening.today = []
+	Company.casino = {}
+	Company.money = 8000
+	await _open()
+	house.evening.today = []
+	var most: int = CasinoCatalog.EVENING_WINS
+	var game: String = bank.evening
+	var g: CasinoGame = house.games.values().filter(func(q: CasinoGame) -> bool: return q.id == game)[0]
+	bank.server_add(5000)
+	_check("na początek dnia %d premii" % bank.evening_left(), most == 20 and bank.evening_left() == most and g.worth(100, 2.0) == 220)
+	bank.server_pay(1, 100, 0.0, game)
+	bank.server_pay(1, 100, 0.5, game)
+	bank.server_pay(1, 100, 1.0, game)
+	bank.server_pay(1, 100, 3.0, "inna gra")
+	_check("przegrane, zwroty i inne gry nie zużywają premii", bank.evening_left() == most)
+	_check("dwa trafione żetony w jednej rundzie to jedna wygrana", bank.server_pay_many(1, [[100, 2.0], [100, 3.0], [100, 0.0]], game) == 550 and bank.evening_left() == most - 1)
+	for i in 4:
+		bank.server_pay(i % 2 + 1, 100, 2.0, game)      # dwóch graczy, jeden licznik
+	_check("premia jest wspólna: zostało %d" % bank.evening_left(), bank.evening_left() == most - 5)
+	# powrót tego samego dnia: najpierw przez zapis w środku gry, potem przez wypłatę
+	await _sec(CasinoDesk.NOTE_EVERY + 1.0)
+	Company.load_save()
+	await _open()
+	house.evening.today = []
+	_check("po wczytaniu gry licznik zostaje (%d)" % bank.evening_left(), bank.evening_left() == most - 5)
+	bank.server_add(1000)
+	for i in most - 6:
+		bank.server_pay(1, 100, 2.0, game)
+	_check("ostatnia premia płaci jeszcze +10%", bank.evening_left() == 1 and bank.server_pay(1, 100, 2.0, game) == 220)
+	g = house.games.values().filter(func(q: CasinoGame) -> bool: return q.id == game)[0]
+	_check("następna wygrana już bez premii, przycisk też jej nie obiecuje", bank.evening_left() == 0 and bank.server_pay(1, 100, 2.0, game) == 200 and g.worth(100, 2.0) == 200)
+	_check("tablica już nie obiecuje premii: %s" % [house.decor._board.get_meta("id")], house.decor._board.get_meta("id") == [game, false])
+	desk.server_leave_city()
+	await _open()
+	_check("drugi wyjazd tego dnia: dalej bez premii", bank.evening_left() == 0)
+	Company.server_sleep()
+	await _open()
+	_check("po spaniu znów %d" % bank.evening_left(), bank.evening_left() == most)
+	Company.casino = {}
 
 
 ## Spłukani: kiedy ochroniarz przychodzi, co go odwołuje i jak wyrzuca.
@@ -210,12 +253,13 @@ func _run() -> void:
 
 	# wyjście w połowie: zamknięta gra oddaje żetony, a limit zostaje
 	bank.server_add(300)
-	Company.server_casino_note(bank.pool)
+	Company.server_casino_note(bank.pool, bank.evening_wins)
 	var money: int = Company.money
 	await _open()
 	_check("po wczytaniu gry żetony są na koncie (%d zł), limit ten sam" % (Company.money - money), Company.money == money + 300 and Company.casino_room() == 0 and bank.pool == 0)
 
 	await _broke()
+	await _bonus()
 
 	# rozbity bank i rangi
 	Company.money = 8000

@@ -76,7 +76,8 @@ Pomogły cztery rzeczy: małe stawki liczone od limitu, WSZYSTKO tylko raz, trzy
 
 - **Trzy wyzwania dziennie**, każde za 5% limitu, z trzynastu w `CasinoEvening.DARES`: „wygrajcie w trzy różne gry”, „wysiądźcie z windy powyżej x3”, „niech wygra szafa”...
   Losują się tylko te z otwartych pięter.
-- **Gra wieczoru**: jedna wylosowana gra płaci wygrane o 10% wyższe, świeci się i ma kolejkę gości. Uwaga: odkąd nie ma zegara, nic nie ogranicza zarabiania na niej (średni zwrot z premią przekracza 100%).
+- **Gra wieczoru**: jedna wylosowana gra płaci wygrane o 10% wyższe, świeci się i ma kolejkę gości. Premię dostaje tylko 20 pierwszych wygranych dziennie,
+  razem na całą ekipę (`EVENING_WINS`), bo z premią gra średnio oddaje więcej, niż bierze (ruletka ok. 107 zł ze 100), a zegara już nie ma. Ile zostało, widać pod kartką z wypłatami. Po spaniu odnawia się.
 
 | Jak gracie | Wieczór na plusie | Co najmniej x2 | Prawie zero | Rozbity bank | Średnio wraca ze 100 zł |
 |---|---|---|---|---|---|
