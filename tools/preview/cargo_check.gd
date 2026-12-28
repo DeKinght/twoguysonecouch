@@ -31,6 +31,11 @@ func _ready() -> void:
 		print("WYNIK: ", "OK" if bad == 0 else "%d ŹLE" % bad)
 		get_tree().quit(bad)
 		return
+	if part == "sen":
+		await _asleep()
+		print("WYNIK: ", "OK" if bad == 0 else "%d ŹLE" % bad)
+		get_tree().quit(bad)
+		return
 	if part.begins_with("seria"):          # wiele ułożeń: ile rzeczy ucieka z paki i ile traci na wartości ("seria3 200" = ładunek 3, ziarna od 200)
 		await _series(int(part.substr(5)) - 1)
 		get_tree().quit()
@@ -58,8 +63,50 @@ func _ready() -> void:
 	_clear()
 	if part != "jazda":
 		await _doors()
+		await _asleep()
 	print("WYNIK: ", "OK" if bad == 0 else "%d ŹLE" % bad)
 	get_tree().quit(bad)
+
+
+## Uśpiona paka na parkingu: budzi się, gdy auto rusza, i gdy ktoś otworzy klapę, o którą coś się opiera.
+func _asleep() -> void:
+	for i in LOADS.size():
+		await _load(LOADS[i], i + 1)
+		var t: float = await _park()
+		_check("ładunek %d zasypia po %.1f s postoju" % [i + 1, t], t < 30.0)
+		var from: Vector3 = van.global_position
+		await _drive(4, 1, 0)
+		var with: int = items.filter(func(g: Variant) -> bool: return is_instance_valid(g) and van.is_in_cargo((g as Grabbable).global_position)).size()
+		_check("   po ruszeniu %.0f m dalej jedzie z autem %d z %d" % [van.global_position.distance_to(from), with, items.size()], with == items.size() and van.global_position.distance_to(from) > 15.0)
+		_clear()
+	await _load([], 1)
+	van.net_door_open = true
+	await _drive(1.5, 0, 0)
+	await _load_into(["pudlo"], 7, 0.0)
+	var box: Grabbable = items[0]
+	van.net_door_open = false
+	await _drive(1.0, 0, 0)
+	# Pochylone na klapę: środek ciężkości za podporą, trzyma je tylko zamknięta klapa.
+	box.global_transform = van.global_transform * Transform3D(Basis(Vector3.RIGHT, -0.5), Vector3(0, Van.CARGO_FLOOR_U * Van.S + box.size.y * 0.75, Van.HINGE_U.z * Van.S + box.size.z * 0.8))
+	box.linear_velocity = Vector3.ZERO
+	box.sleeping = false
+	var t2: float = await _park()
+	van._server_interact(1, "door")
+	var woke: bool = false
+	for i in 120:
+		await get_tree().physics_frame
+		woke = woke or not box.sleeping
+	_check("oparte o klapę (sen po %.1f s) budzi się po jej otwarciu" % t2, t2 < 30.0 and woke)
+	_clear()
+
+
+func _park() -> float:
+	van.net_seats[0] = 0
+	for i in 1800:
+		await get_tree().physics_frame
+		if van.sleeping and items.all(func(g: Variant) -> bool: return (g as Grabbable).sleeping):
+			return i / 60.0
+	return 99.0
 
 
 func _series(load_no: int) -> void:
