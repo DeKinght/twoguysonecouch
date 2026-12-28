@@ -72,6 +72,7 @@ func _speaker(db: float) -> AudioStreamPlayer3D:
 	p.unit_size = 9.0
 	p.max_distance = 45.0
 	p.volume_db = db
+	p.bus = &"Music"          # suwak „Muzyka” ścisza całe radio: kawałki, szum strojenia i spikera
 	add_child(p)
 	return p
 
