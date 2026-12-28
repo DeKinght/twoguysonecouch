@@ -120,6 +120,7 @@ func _rpc_move(floor_: int, line: String) -> void:
 
 
 func _tell(line: String) -> void:
+	_guest.face.say("normal", GuestFace.length(line))
 	var me: Player = Net.get_player(multiplayer.get_unique_id())
 	if me == null or me.global_position.distance_to(_guest.global_position) < 4.0 or _inside(me):
 		get_tree().call_group("hud", "show_alert", line, "CartoonPanel")

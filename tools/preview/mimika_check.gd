@@ -1,5 +1,5 @@
 extends Node3D
-## Test mimiki (PedFace): siatka z położeniem spoczynkowym, mruganie, miny z charakteru, tonu, gestu i stanu.
+## Test mimiki (PedFace): siatka z położeniem spoczynkowym, mruganie, miny z charakteru, tonu, gestu i stanu, goście domów i kasyna.
 ## godot --headless --path . res://tools/preview/mimika_check.tscn
 
 var _errors: int = 0
@@ -140,5 +140,97 @@ func _ready() -> void:
 		for p: Pedestrian in peds:
 			p.face._process(0.016)
 	print("16 twarzy z bliska: %.3f ms na klatkę" % ((Time.get_ticks_usec() - t1) / 200000.0))
+	for p: Pedestrian in peds + all:
+		p.queue_free()
+	await _guests()
 	print("BŁĘDÓW: ", _errors)
 	get_tree().quit(1 if _errors > 0 else 0)
+
+
+func _guest(kind: int, clips: Array, at: Vector3, crowd: bool = false) -> HouseGuest:
+	var g := HouseGuest.new()
+	g.kinds = PackedInt32Array([kind])
+	g.clips = PackedStringArray(clips)
+	g.hold = 60.0
+	g.crowd = crowd
+	g.position = at
+	add_child(g)
+	return g
+
+
+## Goście domów, klubu, siłowni i kasyna (GuestFace).
+func _guests() -> void:
+	var calm: HouseGuest = _guest(10, ["Idle_3"], Vector3(-2, 0, 0))
+	var row: HouseGuest = _guest(5, ["Stand_Talking_Angry"], Vector3(-1, 0, 0))
+	var widow: HouseGuest = _guest(2, ["Idle_3"], Vector3(0, 0, 0), true)
+	var quiet: Dictionary = {}
+	var mark := ClubGuest.new()
+	mark.role = "mark"
+	mark.position = Vector3(1, 0, 0)
+	add_child(mark)
+	var sauna := GymGuest.new()
+	sauna.role = "sauna"
+	sauna.position = Vector3(2, 0, 0)
+	add_child(sauna)
+	var ice := FrozenWorker.new()
+	ice.position = Vector3(3, 0, 0)
+	add_child(ice)
+	_check(ice.find_children("*", "PedFace", true, false).is_empty(), "zamrożony ma ruchomą twarz")
+	var faces: Dictionary = {"spokojny": calm.face, "kłótnia": row.face, "wdowa": widow.face,
+		"mark": mark.find_children("*", "PedFace", true, false)[0], "sauna": sauna.find_children("*", "PedFace", true, false)[0]}
+	var shut: Dictionary = {}
+	var talk: Dictionary = {}
+	var t: float = 0.0
+	while t < 9.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		for id: String in faces:
+			var f: GuestFace = faces[id]
+			shut[id] = int(shut.get(id, 0)) + int(f._sent.x > 0.85)
+			talk[id] = int(talk.get(id, 0)) + int(f._sent_talk > 0.3)
+			quiet[id] = int(quiet.get(id, 0)) + int(f._sent_talk == 0.0)
+	for id: String in faces:
+		_check(shut[id] > 3, "gość (%s) nie mruga" % id)
+		_check(shut[id] < 150, "gość (%s) stoi z zamkniętymi oczami" % id)
+	_check(talk["kłótnia"] > 30 and quiet["kłótnia"] > 20, "kłótnia: mówi %d, milczy %d klatek" % [talk["kłótnia"], quiet["kłótnia"]])
+	_check(talk["spokojny"] == 0, "spokojny gość gada do siebie")
+	_check(row.face._sent.z < -0.6, "kłótnia bez złości: %s" % row.face._sent)
+	_check(widow.face._sent.y < -0.2 and widow.face._sent.z > 0.3, "wdowa nie jest smutna: %s" % widow.face._sent)
+	_check(faces["mark"]._sent.y > 0.7 and faces["mark"]._sent.z > 0.0, "Mark tańczy zły: %s" % faces["mark"]._sent)
+	_check(faces["sauna"]._sent.x > 0.3, "w saunie szeroko otwarte oczy")
+	for what: String in ["laugh", "cry", "gasp", "clap", "snore"]:
+		widow.cue(what)
+		await get_tree().create_timer(1.2).timeout
+		var v: Vector4 = widow.face._sent
+		_check({"laugh": v.y > 0.8, "cry": v.y < -0.8 and v.z > 0.8, "gasp": v.z > 0.8, "clap": v.y > 0.8, "snore": v.x > 0.95}[what], "%s: zła mina %s" % [what, v])
+	widow.face.act = ""
+	calm.face.act = "laugh"
+	await get_tree().create_timer(0.5).timeout
+	calm.face.act = ""
+	await get_tree().create_timer(2.0).timeout
+	_check(calm.face._sent.y > 0.4, "od razu przestał się cieszyć: %s" % calm.face._sent)
+	# Zabawka do pogadania obok rusza ustami właściwego gościa.
+	var toy := Node3D.new()
+	add_child(toy)
+	toy.position = Vector3(-2, 0.9, -0.3)
+	GuestFace.speak(toy, "Dzień dobry, kanapę proszę postawić o pół metra w lewo.")
+	await get_tree().create_timer(0.7).timeout
+	_check(calm.face._say_t > 1.0 and calm.face._sent_talk > 0.0 and widow.face._say_t == 0.0, "nie ten gość mówi")
+	# Dymek w kasynie.
+	var guest: CasinoGuest = CasinoGuest.make(self, "Tonya", Vector3(0, 0, 2), 180.0, 5, ["Idle_3"])
+	var bubble := ClientBubble.new()
+	bubble.ped = guest
+	add_child(bubble)
+	bubble.say("No i poszło!", "angry")
+	await get_tree().create_timer(1.0).timeout
+	_check(guest.face._sent.y < -0.6 and guest.face._say_t > 0.0, "gość kasyna mówi bez miny: %s" % guest.face._sent)
+	guest.shown = false
+	await get_tree().create_timer(0.5).timeout
+	var last: Vector4 = guest.face._sent
+	guest.face.act = "clap"
+	await get_tree().create_timer(0.5).timeout
+	_check(guest.face._sent == last, "liczy miny ukrytego gościa")
+	guest.shown = true
+	guest.pick(7)
+	await get_tree().create_timer(0.6).timeout
+	_check(guest.face._skins.size() > 0 and is_instance_valid(guest.face._skins[0]) and guest.find_children("*", "PedFace", true, false).size() == 1, "po zmianie postaci twarz została po starej")

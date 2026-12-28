@@ -665,6 +665,8 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
   Minę wybiera `PedFace` z charakteru przechodnia (`PedSocial.temper_for`), nastroju klienta, tonu kwestii z dymka, gestu, wypitego i tego, czy leży albo śpi; każdy liczy ją u siebie, po sieci nic nie idzie, a dalej niż 16 m
   się nie liczy. Pliki .glb się nie zmieniły: położenie spoczynkowe punktów dopisuje do siatki `PedFace.fit` przy pierwszym użyciu. Kształt oczu mierzy `tools/characters/ped_face.py`; ziomek, boss i diler mają oczy zasłonięte,
   więc tylko ruszają ustami. Test: `tools/preview/mimika_check.tscn`.
+- **Miny gości** (`GuestFace`): klub, siłownia, kasyno i postacie w domach (`HouseGuest`) mrugają i mają minę z animacji, którą akurat grają (`GuestFace.CLIPS`), z reakcji na tablicę albo grę obok (`ACTS`) i z kwestii:
+  dymek w kasynie sam rusza ustami, a zabawka do pogadania w domu robi to przez `GuestFace.speak`. Zamrożeni i rzeźba w galerii celowo mają nieruchome twarze, śpiący - zamknięte oczy.
 - **Nowa postać**: wpis w `Pedestrian.VARIANTS` (udziały `share` razem 1), maski kolorów (`tools/characters/ped_zones.py`, `PedLook`), oczy, brwi i usta (`PedFace.DATA`), teksty w `ped_lines.gd`,
   `client_lines.gd`, `review_writer.gd`, `client_persona.gd` i liczby w `ped_social.gd`, `loot_catalog.gd`, `job_client.gd`. `influ_check.tscn` sprawdza komplet, `influ_net_check.tscn` (dwa procesy) to samo zlecenie przez sieć.
 - **Influ** (nr 11) ma telefon w ręce (`SelfiePhone`) i nagrywa, gdy tylko stanie. W Willi Influencerki jest zawsze klientką (`JobHouse.mission_client`), a w nocy

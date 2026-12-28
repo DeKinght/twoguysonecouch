@@ -115,6 +115,8 @@ func go(path: PackedVector3Array, look: Vector3) -> void:
 	_side = 0.0
 	_base = position
 	_act = ""
+	if face != null:
+		face.act = ""
 
 
 func _process(delta: float) -> void:

@@ -16,6 +16,7 @@ const FAR: float = 26.0
 
 var _anim: AnimationPlayer
 var _model: Node3D
+var face: GuestFace
 var _floor: float = 0.0
 var _act: String = ""                     ## na co właśnie reaguje
 var _t: float = 0.0
@@ -38,8 +39,10 @@ func pick(value: int) -> void:
 	_passerby(_kind, rng.randi() % 1000, "Idle_3", 1.0)
 	_model = get_child(get_child_count() - 1)
 	_anim = _model.find_children("*", "AnimationPlayer", true, false)[0]
+	face = GuestFace.join(self, _model, _anim, clips)
 	_left = 0.0
 	if crowd:
+		face.base = GuestFace.MOURNING
 		add_to_group("crowd")
 	if sit:
 		var sk: Skeleton3D = _model.find_children("*", "Skeleton3D", true, false)[0]
@@ -110,6 +113,7 @@ func cue(what: String) -> void:
 	_t = -randf_range(0.0, 0.35)              # nie wszyscy naraz
 	if _anim == null:
 		return
+	face.act = what
 	var clip: String = {"clap": "Talk_with_Hands_Open", "gasp": "Listening_Gesture", "laugh": "Talk_Passionately"}.get(what, "Idle_3")
 	if _anim.has_animation(clip):
 		_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
@@ -140,6 +144,7 @@ func _react(delta: float) -> void:
 	_model.rotation = Vector3(lean.x * k, PI, lean.y * k)
 	if _t >= CueSign.HOLD:
 		_act = ""
+		face.act = ""
 		_left = 0.0
 		_model.position.y = _floor
 		_model.rotation = Vector3(0, PI, 0)

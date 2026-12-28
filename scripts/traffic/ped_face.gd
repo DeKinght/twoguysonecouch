@@ -8,6 +8,7 @@ extends Node
 ##
 ## Jako węzeł (dziecko pieszego) prowadzi minę na bieżąco: z charakteru (PedSocial), nastroju klienta, tonu kwestii
 ## z dymka, gestu, wypitego i tego, czy leży. Wszystko to jest już u każdego gracza, więc nic nie idzie po sieci.
+## Goście domów i kasyna nie są przechodniami - ich twarz prowadzi GuestFace.
 ##
 ## Położenia w DATA są w układzie kości głowy (metry; x - lewa strona postaci, y - w górę). Otwory oczu: 11 punktów
 ## górnej i dolnej powieki od x[0] do x[1] (oko prawe) i od x[2] do x[3] (lewe), w dziesiątych częściach milimetra.
@@ -88,6 +89,7 @@ const BLINK: float = 0.17
 static var _meshes: Dictionary = {}
 
 var ped: Pedestrian
+var body: Node3D                    ## czyja to twarz (stąd liczy się odległość)
 var base: Vector3 = CALM            ## mina na co dzień (klientowi ustawia ją JobClient z nastroju)
 var asleep: bool = false
 var _skins: Array[MeshInstance3D] = []
@@ -110,12 +112,17 @@ static func attach(to: Pedestrian) -> PedFace:
 	var f := PedFace.new()
 	f.name = "Face"
 	f.ped = to
+	f.body = to
 	f.base = TEMPERS.get(PedSocial.temper_for(to.id, to.variant), CALM)
-	f._skins = skins(to.model)
-	f._t = randf() * 60.0
-	f._blink_in = randf_range(0.5, 5.0)
+	f._start(to.model)
 	to.add_child(f)
 	return f
+
+
+func _start(model: Node) -> void:
+	_skins = skins(model)
+	_t = randf() * 60.0
+	_blink_in = randf_range(0.5, 5.0)
 
 
 static func skins(model: Node) -> Array[MeshInstance3D]:
@@ -150,21 +157,35 @@ func say(tone: String, seconds: float) -> void:
 func _process(delta: float) -> void:
 	_say_t = maxf(0.0, _say_t - delta)
 	_grudge = maxf(0.0, _grudge - delta)
-	_down_t = _down_t + delta if ped.state == Pedestrian.DOWN else 0.0
+	_down_t = _down_t + delta if _lying() else 0.0
 	_look_t -= delta
 	if _look_t <= 0.0:
 		_look_t = 0.3
 		var cam: Camera3D = get_viewport().get_camera_3d()
-		_near = cam != null and cam.global_position.distance_squared_to(ped.global_position) < FAR * FAR
+		_near = cam != null and cam.global_position.distance_squared_to(body.global_position) < FAR * FAR and body.is_visible_in_tree()
 	if not _near:
 		return
 	_t += delta
 	_mina = _mina.lerp(_wanted(), 1.0 - exp(-delta * 7.0))
 	_lids = lerpf(_lids, _droop(), 1.0 - exp(-delta * 6.0))
-	var jaw: float = 0.0
-	if _say_t > 0.8 and ped.state != Pedestrian.DOWN:
-		jaw = absf(sin(_t * 9.0)) * (0.55 + 0.45 * sin(_t * 3.7))
-	_show(Vector4(maxf(_lids, _blink(delta)), _mina.x, _mina.y, _mina.z), jaw)
+	_show(Vector4(maxf(_lids, _blink(delta)), _mina.x, _mina.y, _mina.z), _jaw())
+
+
+func _lying() -> bool:
+	return ped.state == Pedestrian.DOWN
+
+
+func _tipsy() -> bool:
+	return ped.drunk != null
+
+
+func _talks() -> bool:
+	return _say_t > 0.8 and not _lying()
+
+
+## Opuszczona szczęka (0-1).
+func _jaw() -> float:
+	return absf(sin(_t * 9.0)) * (0.55 + 0.45 * sin(_t * 3.7)) if _talks() else 0.0
 
 
 func _wanted() -> Vector3:
@@ -199,7 +220,7 @@ func _blink(delta: float) -> float:
 	if _blink_in <= 0.0:
 		_blink_t = 0.0
 		_blink_in = 0.3 if randf() < 0.12 else randf_range(1.8, 5.5)   # czasem mrugnie dwa razy
-	var time: float = BLINK * (2.2 if ped.drunk != null else 1.0)
+	var time: float = BLINK * (2.2 if _tipsy() else 1.0)
 	if _blink_t >= time:
 		return 0.0
 	return smoothstep(0.0, 0.35, _blink_t / time) * (1.0 - smoothstep(0.5, 1.0, _blink_t / time))
