@@ -210,7 +210,7 @@ func _furniture() -> void:
 		screen._open_group(i)
 		if screen._grid.get_child_count() != (FurnitureCatalog.groups()[i][1] as Array).size():
 			_check("dział %d ma swoje karty" % i, false)
-	screen._search.text = "kanapa po pradziadku"
+	screen._search.text = "great-grandfather's couch"
 	screen._fill()
 	_check("wyszukiwarka: 1 karta", screen._grid.get_child_count() == 1)
 	(screen._grid.get_child(0) as Button).pressed.emit()
