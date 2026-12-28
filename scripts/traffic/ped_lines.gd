@@ -2365,7 +2365,7 @@ const MEETS: Array = [
 	{"a": 5, "b": 5, "lines": [[0, "Girl! That hair!"], [1, "Girl! THOSE NAILS!"], [0, "Stop it!"], [1, "No, you stop it!"], [0, "Friday, prosecco?"], [1, "Obviously!"]]},
 	{"a": 0, "b": 5, "lines": [[0, "Ma'am, how much for a design on one nail?"], [1, "For you, sugar? Ten. What'll it be?"], [0, "A microphone."], [1, "On the pinkie? Classy."]]},
 	{"a": 0, "b": 4, "lines": [[0, "Yo, can you make me a website for the album?"], [1, "Is there an album?"], [0, "There's a cover."], [1, "Then I'll make you the cover of a website. Fair's fair."]]},
-	{"a": 0, "b": 3, "lines": [[0, "Hey, neighbor, burgers or pizza?"], [1, "A czemu \"czy\"?"], [0, "...It's a pleasure listening to a wise man."]]},
+	{"a": 0, "b": 3, "lines": [[0, "Hey, neighbor, burgers or pizza?"], [1, "Why \"or\"?"], [0, "...It's a pleasure listening to a wise man."]]},
 	{"a": 6, "b": 0, "lines": [[1, "Boss! Would you play my track at your place?"], [0, "I did. At the laundromat. During the spin cycle."],
 			[1, "And?"], [0, "The washer stopped, son."]]},
 	{"a": 6, "b": 2, "lines": [[1, "Is that you thumping above my head?!"],

@@ -34,5 +34,7 @@
 "client_lines.gd::my good boss": 1,
 "client_lines.gd::dear boss": 1,
 "client_lines.gd::you lousy boss": 1,
-"client_lines.gd::hey, boss": 1
+"client_lines.gd::hey, boss": 1,
+"review_writer.gd::young men": 1,
+"review_writer.gd::young people": 1
 }
