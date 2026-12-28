@@ -28,14 +28,14 @@ func _ready() -> void:
 	var info: Dictionary = GearCatalog.info(kind)
 	match kind:
 		BALL:
-			item_name = "Piłeczka do minigolfa"
+			item_name = "Mini-Golf Ball"
 			mass = 0.25
 			model = GearCatalog.scene("minigolf_pileczka")
 			roller = true
 			linear_damp = 0.35
 			angular_damp = 0.6
 		COUCH:
-			item_name = "Kanapa"
+			item_name = "Couch"
 			mass = 35.0
 			model = GearCatalog.scene("przebranie_kanapy")
 			angular_damp = 1.5
@@ -112,7 +112,7 @@ func interact_text() -> String:
 		return ""
 	if GearCatalog.is_big(id()):
 		return ""
-	return "Do kieszeni"
+	return "Pocket it"
 
 
 func interact() -> void:

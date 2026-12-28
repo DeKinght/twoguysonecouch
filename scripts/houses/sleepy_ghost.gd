@@ -7,7 +7,7 @@ extends Area3D
 const BREATH: float = 3.6                 ## jeden oddech [s]
 const AWAKE: float = 3.4
 const FAR: float = 20.0
-const SAY: Array = ["„KTO MI RUSZA ŁÓŻKO?!”", "„Jeszcze pięć stuleci…”", "„Która godzina? Który WIEK?”", "„Hieronim! Znowu przyprowadziłeś żywych!”", "„Śniło mi się, że ktoś wynosi szafę. AAA!”"]
+const SAY: Array = ["\"WHO'S MOVING MY BED?!\"", "\"Five more centuries…\"", "\"What time is it? What CENTURY?\"", "\"Jerome! You brought the living again!\"", "\"I dreamed somebody was carrying out the wardrobe. AAAH!\""]
 
 @export var quilt_at: Vector3 = Vector3(0.36, -0.20, 0.60)   ## środek spodu kołdry względem głowy
 
@@ -63,7 +63,7 @@ func _part(file: String) -> Node3D:
 
 
 func interact_text() -> String:
-	return "" if awake > 0.0 else "Obudź prababcię (zły pomysł)"
+	return "" if awake > 0.0 else "Wake up Great-Grandma (bad idea)"
 
 
 func interact() -> void:
@@ -90,7 +90,7 @@ func _rpc_wake(roll: int) -> void:
 	a.finished.connect(a.queue_free)
 	add_child(a)
 	a.play()
-	HeistSession.noise(global_position, 0.4, "krzyk prababci")
+	HeistSession.noise(global_position, 0.4, "Great-Grandma's scream")
 	get_tree().call_group("live", "react", "toy")
 	if multiplayer.is_server():
 		get_tree().call_group("haunting", "anger")

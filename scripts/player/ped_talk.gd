@@ -8,15 +8,15 @@ const REACH: float = 2.9
 const AIM: float = 0.42
 const HOLD: float = 0.22
 const OPTIONS: Array[Dictionary] = [
-	{"id": "talk", "name": "Zagadaj", "fx": ""},
-	{"id": "compliment", "name": "Komplement", "fx": ""},
-	{"id": "coins", "name": "Pożebraj", "fx": ""},
-	{"id": "insult", "name": "Obraź", "fx": ""},
-	{"id": "scare", "name": "Nastrasz", "fx": ""},
-	{"id": "sorry", "name": "Przeproś", "fx": ""},
+	{"id": "talk", "name": "Chat", "fx": ""},
+	{"id": "compliment", "name": "Compliment", "fx": ""},
+	{"id": "coins", "name": "Beg", "fx": ""},
+	{"id": "insult", "name": "Insult", "fx": ""},
+	{"id": "scare", "name": "Scare", "fx": ""},
+	{"id": "sorry", "name": "Apologize", "fx": ""},
 ]
 ## Żul sam prosi, więc można mu dać.
-const OPTIONS_ZUL: Array[Dictionary] = [{"id": "give", "name": "Daj 5 zł", "fx": ""}]
+const OPTIONS_ZUL: Array[Dictionary] = [{"id": "give", "name": "Give $5", "fx": ""}]
 
 var player: Player
 var target: Pedestrian = null
@@ -30,7 +30,7 @@ func _ready() -> void:
 	if player.is_local and hud != null:
 		_wheel = EmoteWheel.new()
 		_wheel.items = OPTIONS
-		_wheel.title = "Rozmowa"
+		_wheel.title = "Talk"
 		hud.add_child(_wheel)
 
 
@@ -78,14 +78,14 @@ func find_target() -> Pedestrian:
 func hint() -> String:
 	var key: String = Settings.event_text("interact")
 	if target.id >= HomeOwner.ID_BASE:
-		return "przytrzymaj [%s]: wymówka (%d s)" % [key, ceili(_asking(target).timer)] if _asking(target) != null else ""
+		return "hold [%s]: excuse (%d s)" % [key, ceili(_asking(target).timer)] if _asking(target) != null else ""
 	if _witness(target):
-		return "przytrzymaj [%s]: zbajeruj świadka" % key
+		return "hold [%s]: sweet-talk the witness" % key
 	if target.crew:
-		return "[%s]  Zagadaj konkurencję" % key
+		return "[%s]  Talk to the competition" % key
 	if _is_client(target):
-		return "[%s]  Zagadaj klienta (nie będzie patrzył na resztę)" % key
-	return "[%s]  Zagadaj   •   przytrzymaj [%s]: więcej" % [key, key]
+		return "[%s]  Talk to the client (they won't watch the others)" % key
+	return "[%s]  Chat   •   hold [%s]: more" % [key, key]
 
 
 ## Wciśnięto E (Player._on_interact) - puszczone szybko to "zagadaj", przytrzymane otwiera koło.
@@ -97,18 +97,18 @@ func press() -> void:
 			_press = null
 		elif _wheel != null:
 			_wheel.items.assign(HeistCatalog.EXCUSES.keys().map(func(id: String) -> Dictionary: return {"id": id, "name": HeistCatalog.EXCUSES[id], "fx": ""}))
-			_wheel.title = "Wymówka"
+			_wheel.title = "Excuse"
 			_wheel.open()
 		return
 	if _witness(_press):
 		if _wheel != null:
 			_wheel.items = HeistStreet.options()
-			_wheel.title = "Świadek"
+			_wheel.title = "Witness"
 			_wheel.open()
 		return
 	if _wheel != null:
 		_wheel.items = OPTIONS + OPTIONS_ZUL if _press.variant == ClientLines.ZUL else OPTIONS
-		_wheel.title = "Rozmowa"
+		_wheel.title = "Talk"
 	if not _is_client(target):
 		PedestrianManager.instance.social.request_talk(target, "wait")  # przystaje, zanim wybiorę
 

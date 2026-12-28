@@ -686,9 +686,9 @@ func _company_signs(building: Node3D) -> void:
 const LIT_ROOMS: Dictionary = {
 	"Biuro": AABB(Vector3(2.95, 0.0, 14.48), Vector3(5.9, 5.0, 5.6)),
 	"Lazienka": AABB(Vector3(9.25, 0.0, 12.48), Vector3(4.35, 5.0, 4.4)),
-	"Sklep": AABB(Vector3(9.8, 0.0, 5.48), Vector3(3.8, 6.0, 6.6)),
+	"Shop": AABB(Vector3(9.8, 0.0, 5.48), Vector3(3.8, 6.0, 6.6)),
 	"Szatnia": AABB(Vector3(5.1, 4.4, 9.68), Vector3(4.3, 4.6, 4.4)),
-	"Sypialnia": AABB(Vector3(5.1, 4.4, 4.68), Vector3(4.3, 4.6, 4.6)),
+	"Bedroom": AABB(Vector3(5.1, 4.4, 4.68), Vector3(4.3, 4.6, 4.6)),
 	"Mod Shop": AABB(Vector3(4.9, 0.0, 4.68), Vector3(4.5, 4.0, 9.4)),
 }
 

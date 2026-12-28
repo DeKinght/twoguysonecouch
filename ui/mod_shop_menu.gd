@@ -103,7 +103,7 @@ func _ready() -> void:
 	_panel.position.x = PANEL_HIDE
 	Company.changed.connect(_refresh)
 	bench.state_changed.connect(_refresh)
-	_stack = [{"title": "Ulepszenia", "items": _root_items, "index": 0}]
+	_stack = [{"title": "Upgrades", "items": _root_items, "index": 0}]
 	_refresh()
 
 
@@ -164,7 +164,7 @@ func _build_tree() -> void:
 			for lvl in UpgradeCatalog.level_count(cat_id):
 				levels.append({"label": UpgradeCatalog.level(cat_id, lvl)["name"], "cat": cat_id, "lvl": lvl})
 			if cat_id == "plate":
-				levels.append({"label": "Tekst tablicy", "cat": "plate", "lvl": -1, "plate_text": true})
+				levels.append({"label": "Plate Text", "cat": "plate", "lvl": -1, "plate_text": true})
 			entries.append({"label": c["name"], "icon": _icon(cat_id), "cat": cat_id, "lvl": -1, "children": levels})
 		_root_items.append({"label": g[1], "icon": _icon("group_" + str(g[0])), "cat": "", "lvl": -1,
 				"children": entries, "desc": g[2], "focus": float(g[3])})
@@ -248,7 +248,7 @@ func _focus_of(item: Dictionary) -> float:
 func _blocker(item: Dictionary) -> String:
 	var bench_block: String = bench.use_blocker()
 	if bench_block != "":
-		return "Warsztat " + bench_block
+		return "Mod Shop " + bench_block
 	if Company.owns(item["cat"], item["lvl"]):
 		return ""
 	return Company.buy_blocker(item["cat"], item["lvl"])
@@ -259,7 +259,7 @@ func _try_buy(item: Dictionary) -> void:
 	var lvl: int = item["lvl"]
 	if Company.equipped_level(cat_id) == lvl:
 		_play("denied")
-		_flash("Już zamontowane")
+		_flash("Already installed")
 		return
 	var blocker: String = _blocker(item)
 	if blocker != "":
@@ -286,7 +286,7 @@ func _try_buy(item: Dictionary) -> void:
 func _start_plate_edit() -> void:
 	if bench.use_blocker() != "":
 		_play("denied")
-		_flash("Warsztat " + bench.use_blocker())
+		_flash("Mod Shop " + bench.use_blocker())
 		return
 	_editing = true
 	_plate_edit.text = str(Company.extras.get("plate_text", Company.DEFAULT_PLATE))
@@ -544,7 +544,7 @@ func _build_ui() -> void:
 		_stat_bars.append(bar)
 
 	_panel.body.add_child(HSeparator.new())
-	_money = _panel.field("Konto firmy")
+	_money = _panel.field("Company account")
 	_money.add_theme_font_size_override("font_size", 28)
 	var foot := Control.new()                          # podpowiedzi klawiszy albo komunikat w tym samym miejscu
 	foot.custom_minimum_size = Vector2(PANEL_W, 38.0)
@@ -578,7 +578,7 @@ func _text(into: Control, font_size: int, color: Color, weight: int) -> Label:
 
 ## Paragon obok podkładki: pytanie przed drogim zakupem. Działa klawiszami i myszą.
 func _build_slip() -> void:
-	_slip = BossNote.new("Na pewno?")
+	_slip = BossNote.new("Are you sure?")
 	_slip.width = 330.0
 	_slip.mouse_filter = Control.MOUSE_FILTER_STOP
 	_slip.visible = false
@@ -593,7 +593,7 @@ func _build_slip() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	_slip.body.add_child(row)
-	for b: Array in [["Kupuję", "PrimaryButton", func() -> void: _try_buy(_confirm)], ["Jednak nie", "", _back]]:
+	for b: Array in [["Buy It", "PrimaryButton", func() -> void: _try_buy(_confirm)], ["Changed My Mind", "", _back]]:
 		var button := Button.new()
 		button.text = b[0]
 		button.theme_type_variation = b[1]
@@ -694,10 +694,10 @@ func _refresh() -> void:
 	var spot: float = _panel.position.y + 150.0 + (index - _scroll) * row_h        # przy zaznaczonym wierszu
 	_slip.position = Vector2(PANEL_X + _panel.size.x + 62.0, clampf(spot - 60.0, 90.0, _root.size.y - 420.0))
 	_plate_box.position = Vector2(PANEL_X + _panel.size.x + 40.0, clampf(spot - 60.0, 90.0, _root.size.y - 260.0))
-	var accept_text: String = "otwórz" if item.has("children") else ("zmień napis" if item.has("plate_text") else "kup, załóż")
-	_hints.text = "[W] [S] wybór   [Enter] %s   [Backspace] %s" % [accept_text, "wyjdź" if _stack.size() <= 1 else "wstecz"]
+	var accept_text: String = "open" if item.has("children") else ("change the text" if item.has("plate_text") else "buy, install")
+	_hints.text = "[W] [S] choose   [Enter] %s   [Backspace] %s" % [accept_text, "exit" if _stack.size() <= 1 else "wstecz"]
 	if _editing:
-		_hints.text = "[Enter] zapisz   [Esc] anuluj   (do %d znaków)" % Company.PLATE_MAX
+		_hints.text = "[Enter] save   [Esc] cancel   (up to %d characters)" % Company.PLATE_MAX
 	_hints.visible = _message.text == ""
 
 	# Kamera: na otwartą kategorię albo na zaznaczoną na pierwszej liście.
@@ -748,7 +748,7 @@ func _fill_row(row: PartRow, item: Dictionary, selected: bool) -> void:
 			row.picture = load(livery.get_base_dir() + "/icons/" + livery.get_file().trim_prefix("livery_"))
 			row.wide = true
 		if Company.equipped_level(cat_id) == lvl:
-			row.right = "założone"
+			row.right = "installed"
 			row.installed = true
 		elif lvl == 0:
 			row.right = "seryjne"
@@ -756,7 +756,7 @@ func _fill_row(row: PartRow, item: Dictionary, selected: bool) -> void:
 			row.right = "kupione"
 		elif not Company.is_open(ProgressCatalog.part(cat_id, lvl)) or Company.deed_text(cat_id, lvl) != "":
 			var lock: String = Company.lock_text(ProgressCatalog.part(cat_id, lvl)).to_lower()       # ranga albo wyczyn, szczegóły w opisie
-			row.right = lock if lock != "" else "za wyczyn"
+			row.right = lock if lock != "" else "for a feat"
 			row.locked = true
 			row.tag = Color("d9cbb2")
 		else:
@@ -783,7 +783,7 @@ func _describe(item: Dictionary) -> String:
 	if item.is_empty():
 		return ""
 	if item.has("plate_text"):
-		return "Własny napis na obu tablicach, za darmo. Litery, cyfry, spacja i myślnik."
+		return "Your own text on both plates, for free. Letters, digits, space and dash."
 	if item.has("children"):
 		if item["cat"] == "":
 			return str(item.get("desc", ""))

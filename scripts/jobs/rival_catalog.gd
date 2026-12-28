@@ -9,13 +9,13 @@ extends RefCounted
 ##   color (kafelek w rankingu)
 
 const RIVALS: Array[Dictionary] = [
-	{"id": "meblotrans", "name": "MebloTrans", "slogan": "Profesjonalnie od 1997 roku. Podobno.",
+	{"id": "meblotrans", "name": "MebloTrans", "slogan": "Professional since 1997. Allegedly.",
 			"rep": 4.2, "jobs": 412, "weight": 1.0, "color": Color(0.2, 0.45, 0.85)},
-	{"id": "szybki_karton", "name": "Szybki Karton", "slogan": "Szybko, tanio, jakoś to będzie.",
+	{"id": "szybki_karton", "name": "Speedy Box", "slogan": "Fast, cheap, it'll probably be fine.",
 			"rep": 3.5, "jobs": 268, "weight": 1.3, "color": Color(0.95, 0.55, 0.15)},
-	{"id": "dzwigacze", "name": "Dźwigacze Sp. z o.o.", "slogan": "Dźwigniemy wszystko. Prawie wszystko.",
+	{"id": "dzwigacze", "name": "Heavy Lifters LLC", "slogan": "We lift anything. Almost anything.",
 			"rep": 3.1, "jobs": 157, "weight": 1.0, "color": Color(0.35, 0.65, 0.3)},
-	{"id": "tragarze24", "name": "Tragarze 24h", "slogan": "Dzwoń o każdej porze, przyjedziemy po piwie.",
+	{"id": "tragarze24", "name": "Movers 24/7", "slogan": "Call us any time. We'll come after our beer.",
 			"rep": 2.6, "jobs": 96, "weight": 0.8, "color": Color(0.7, 0.25, 0.65)},
 ]
 
@@ -58,7 +58,7 @@ static func tender_chance(ours: float, theirs: float) -> float:
 
 ## Ocena z przecinkiem ("4,2").
 static func fmt(rep: float) -> String:
-	return ("%.1f" % rep).replace(".", ",")
+	return ("%.1f" % rep)
 
 
 ## Numer firmy na liście (-1 = nie ma takiej).

@@ -27,7 +27,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_combo = ComboBar.new()
 	add_child(_combo)
-	_card = BossNote.new("Zakłady szefa")
+	_card = BossNote.new("Boss's wagers")
 	_card.width = 430.0
 	add_child(_card)
 	_rows = _card.body
@@ -97,12 +97,12 @@ func _fill_card() -> void:
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 8)
 	_rows.add_child(foot)
-	_card.text("Każdy", 19, BossNote.SOFT, foot)
-	foot.add_child(BossNote.tag("+%d zł" % pay, Color("ffc552"), 19))
-	var l: Label = _card.text("Komplet", 19, BossNote.DONE if all else BossNote.SOFT, foot)
+	_card.text("Everybody", 19, BossNote.SOFT, foot)
+	foot.add_child(BossNote.tag("+$%d" % pay, Color("ffc552"), 19))
+	var l: Label = _card.text("Full set", 19, BossNote.DONE if all else BossNote.SOFT, foot)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	foot.add_child(BossNote.tag("+%d zł" % (roundi(pay * DareCatalog.ALL_PAY / DareCatalog.PAY / 10.0) * 10), Color("93d27e") if all else Color("ffc552"), 19))
+	foot.add_child(BossNote.tag("+$%d" % (roundi(pay * DareCatalog.ALL_PAY / DareCatalog.PAY / 10.0) * 10), Color("93d27e") if all else Color("ffc552"), 19))
 	UITheme.ignore_mouse(_card)
 	_card.reset_size()
 
@@ -122,7 +122,7 @@ func _row(id: String, ok: bool) -> void:
 	var goal: int = int(d.get("goal", 1))
 	var note: String = ""
 	if d.has("check") and not ok:
-		note = "na koniec"
+		note = "at the end"
 	elif goal > 1 and not ok:
 		note = "%d z %d" % [mini(int(_watch.counts.get(d["stat"], 0)), goal), goal]
 	if note != "":
@@ -134,19 +134,19 @@ func _row(id: String, ok: bool) -> void:
 func _on_stunt(e: Dictionary) -> void:
 	var level: int = clampi(roundi((float(e["mult"]) - 1.0) / StuntWatch.COMBO_STEP), 0, COLORS.size() - 1)
 	var who: String = "" if e["peer"] == multiplayer.get_unique_id() else "%s: " % Ledger.display_name(e["peer"])
-	var pay: String = "  +%d zł" % e["pay"] if e["pay"] > 0 else ""
+	var pay: String = "  +$%d" % e["pay"] if e["pay"] > 0 else ""
 	_pop("%s%s%s" % [who, e["text"], pay], COLORS[level], 34 + level * 4)
 	_play(1.0 + level * 0.14)
 
 
 func _on_broken(mult: float) -> void:
 	if mult > 1.0:
-		_pop("Po combo...", Color("c9ced6"), 28)
+		_pop("Combo's over...", Color("c9ced6"), 28)
 		_play(0.5)
 
 
 func _on_dare(id: String) -> void:
-	_pop("ZAKŁAD WYGRANY!", Color("8dff9a"), 44)
+	_pop("WAGER WON!", Color("8dff9a"), 44)
 	_card_left = CARD_PEEK
 	_shown_rows = ""
 	for k: int in 3:

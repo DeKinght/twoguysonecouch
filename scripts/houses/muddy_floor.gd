@@ -111,7 +111,7 @@ func _rpc_felt(peer: int, on: bool) -> void:
 	if p.is_local:
 		if not on:
 			p.slip_zones.erase(self)
-		get_tree().call_group("hud", "show_alert", "Filcowe kapcie: zero śladów, zero hamulców." if on else "Kapcie wróciły do kosza. Buty pamiętają błoto.", "CartoonPanel")
+		get_tree().call_group("hud", "show_alert", "Felt slippers. Zero footprints, zero brakes." if on else "The slippers are back in the basket. Your shoes remember the mud.", "CartoonPanel")
 
 
 @rpc("authority", "call_local", "reliable")
@@ -127,7 +127,7 @@ func _rpc_mop(peer: int) -> void:
 		_mops[peer] = m
 	GearFx.sound(get_tree(), "res://assets/audio/items/chlust.wav", p.global_position, -2.0, 1.1, 14.0)
 	if p.is_local:
-		get_tree().call_group("hud", "show_alert", "Mop w ruch! Przez 25 sekund zmywacie wszystko, po czym przejdziecie.", "CartoonPanel")
+		get_tree().call_group("hud", "show_alert", "Mop deployed! For 25 seconds you clean whatever you walk over.", "CartoonPanel")
 
 
 @rpc("authority", "call_local", "reliable")
@@ -238,7 +238,7 @@ func _track(p: Player, delta: float) -> void:
 	_worst = maxi(_worst, prints.size())
 	if prints.size() >= (_angry + 1) * PER_MOOD:
 		_angry += 1
-		_mood(MOOD_BAD, ["Kto tu nabłocił?! Ona to ZOBACZY!", "Ślady! Ona liczy ślady!", "Na wycieraczkę! NA WYCIERACZKĘ!"].pick_random())
+		_mood(MOOD_BAD, ["Who tracked in mud?! She'll SEE that!", "Footprints! She counts footprints!", "On the doormat! ON THE DOORMAT!"].pick_random())
 
 
 func _wash(at: Vector3) -> void:
@@ -252,7 +252,7 @@ func _wash(at: Vector3) -> void:
 	if prints.is_empty() and _worst >= PER_MOOD:
 		_worst = 0
 		_angry = 0
-		_mood(MOOD_GOOD, "Podłoga lśni! Nic nie zauważy. Może.")
+		_mood(MOOD_GOOD, "The floor's sparkling! She'll never notice. Maybe.")
 
 
 func _mood(by: float, line: String) -> void:
@@ -279,8 +279,8 @@ class Spot extends StaticBody3D:
 	func interact_text() -> String:
 		var me: int = multiplayer.get_unique_id()
 		if mop:
-			return "" if float(floor_.mopping.get(me, 0.0)) > 0.0 else "Weź mopa (25 s)"
-		return "Oddaj kapcie" if bool(floor_.felt.get(me, false)) else "Załóż filcowe kapcie (nie brudzą, ślizgają się)"
+			return "" if float(floor_.mopping.get(me, 0.0)) > 0.0 else "Grab the mop (25 s)"
+		return "Put the slippers back" if bool(floor_.felt.get(me, false)) else "Put on felt slippers (no footprints, very slippery)"
 
 	func interact() -> void:
 		if mop:

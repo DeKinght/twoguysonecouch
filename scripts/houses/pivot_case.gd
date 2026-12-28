@@ -5,8 +5,8 @@ extends Area3D
 
 const TIME: float = 1.5
 const PULL: float = 0.52                  ## na czas obrotu regał wysuwa się do pokoju, żeby nie wejść w mur [m]
-const OPEN_SAY: Array = ["Tajne przejście! Do biurka. Na żywo.", "Hieronim: „Ej! Puka się! Mam widzów!”", "Na czacie: „KTO TO JEST W KASKU??”", "Trzech widzów. Dwóch oddycha.", "Hieronim streamuje „Straszenie na spokojnie, odcinek 341”."]
-const SHUT_SAY: Array = ["Biblioteka jak gdyby nigdy nic.", "„Transmisja przerwana przez pracę fizyczną”.", "Regał zamknięty. Książka to był „Pan Tadeusz”. Zawsze jest."]
+const OPEN_SAY: Array = ["A secret passage! To a desk. Live.", "Jerome says, \"Hey! You knock! I've got viewers!\"", "The chat says, \"WHO'S THAT IN THE HARD HAT??\"", "Three viewers. Two of them are breathing.", "Jerome's streaming \"Chill Haunting, Episode 341.\""]
+const SHUT_SAY: Array = ["Just a bookcase, minding its own business.", "\"Stream interrupted by manual labor.\"", "Bookcase closed. The book was a dictionary. It's always a dictionary."]
 
 @export var streamer: PackedScene         ## duch.glb: siedzi w kryjówce i kiwa się do kamerki
 
@@ -40,7 +40,7 @@ func _ready() -> void:
 
 
 func interact_text() -> String:
-	return "" if is_processing() and _k > 0.0 and _k < 1.0 else ("Wsuń książkę z powrotem" if open else "Pociągnij podejrzaną książkę")
+	return "" if is_processing() and _k > 0.0 and _k < 1.0 else ("Push the book back in" if open else "Pull the suspicious book")
 
 
 func interact() -> void:
@@ -56,7 +56,7 @@ func interact() -> void:
 func _rpc_turn(on: bool, roll: int) -> void:
 	open = on
 	_sound("items/wieko_skrzyp", 3.0)
-	HeistSession.noise(global_position, 0.2, "regał")
+	HeistSession.noise(global_position, 0.2, "bookcase")
 	get_tree().call_group("live", "react", "toy")
 	var me: Player = Net.get_player(multiplayer.get_unique_id())
 	if me == null or me.global_position.distance_to(global_position) < 7.0:

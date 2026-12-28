@@ -18,45 +18,45 @@ const SCENE: String = "res://scenes/houses/%s.tscn"
 
 ## Wymówki na pytanie "a wy co tu robicie?!" (id -> co mówi gracz).
 const EXCUSES: Dictionary = {
-	"przeprowadzka": "Nocna przeprowadzka, -50%",
-	"rodzina": "Rodzina nas przysłała",
-	"gaz": "Pogotowie gazowe!",
-	"telewizja": "Ukryta kamera, uśmiech!",
-	"sen": "To się tylko śni",
-	"remont": "Ekipa od remontu",
+	"przeprowadzka": "Night-rate moving, 50% off",
+	"rodzina": "The family sent us",
+	"gaz": "Gas emergency!",
+	"telewizja": "Smile, hidden camera!",
+	"sen": "You're only dreaming",
+	"remont": "We're the renovation crew",
 }
 
 const TARGETS: Array[Dictionary] = [
-	{"id": "tesciowa", "title": "Domek teściowej", "risk": 1, "rep": 0, "night": 480.0,
-		"note": "Zleca zięć. Teściowa pożyczyła jego maszynę do szycia w 2009 i twierdzi, że to prezent. Śpi mocno, chrapie głośno.",
-		"hint": "Wierzy w każde słowo rodziny. Gazowników kiedyś pogoniła miotłą.",
-		"owners": [{"variant": 2, "name": "Teściowa Halina", "bed": "Lozko", "good": ["rodzina", "sen"], "bad": ["gaz", "remont"], "ears": 0.8, "pace": 1.0}],
+	{"id": "tesciowa", "title": "Mother-in-Law's Cottage", "risk": 1, "rep": 0, "night": 480.0,
+		"note": "The son-in-law's paying. She borrowed his sewing machine in 2009 and says it was a gift. She sleeps soundly, and snores loudly.",
+		"hint": "Believes every word about family. She once chased the gas man off with a broom.",
+		"owners": [{"variant": 2, "name": "Doris, the Mother-in-Law", "bed": "Lozko", "good": ["rodzina", "sen"], "bad": ["gaz", "remont"], "ears": 0.8, "pace": 1.0}],
 		"doors": ["DrzwiWejsciowe", "DrzwiTaras"], "keys": [["wycieraczka", 0.12, 0.185, -3.95], ["doniczka", 1.0, 0.16, -3.8], ["krasnal", -4.0, 0.12, 4.75]],
 		"safe": [5.55, 0.17, 0.05, 180.0], "phone": [1.75, 1.25, 4.2, 0.0],
-		"prize": {"slot": "Maszyna", "text": "maszyna do szycia zięcia", "pay": 1500}},
-	{"id": "babcia", "title": "Dom babci zbieraczki", "risk": 2, "rep": 0, "night": 450.0,
-		"note": "Babcia nie wyrzuciła niczego od 1961. W tym wieku nawet sterta gazet jest antykiem. Podłoga skrzypi, sztuczna szczęka śpi osobno.",
-		"hint": "Ogląda telewizję dzień i noc. O remoncie nawet nie wspominajcie.",
-		"owners": [{"variant": 2, "name": "Babcia Genia", "bed": "Lozko", "good": ["telewizja", "sen"], "bad": ["remont", "przeprowadzka"], "ears": 1.1, "pace": 0.95}],
+		"prize": {"slot": "Maszyna", "text": "son-in-law's sewing machine", "pay": 1500}},
+	{"id": "babcia", "title": "The Hoarder Grandma's House", "risk": 2, "rep": 0, "night": 450.0,
+		"note": "Grandma hasn't thrown anything out since 1961. At that age even a stack of newspapers is an antique. The floor creaks, and the dentures sleep separately.",
+		"hint": "Watches television day and night. Don't even mention renovations.",
+		"owners": [{"variant": 2, "name": "Grandma Gene", "bed": "Lozko", "good": ["telewizja", "sen"], "bad": ["remont", "przeprowadzka"], "ears": 1.1, "pace": 0.95}],
 		"doors": ["DrzwiWejsciowe", "DrzwiTylne"], "keys": [["wycieraczka", 0.0, 0.345, -3.95], ["doniczka", 1.05, 0.33, -3.85], ["krasnal", 1.6, 0.0, 4.7]], "safe": [4.98, 0.32, -0.50, 180.0], "phone": [1.05, 1.35, 4.5, 0.0],
-		"prize": {"slot": "", "kind": "m_gramofon", "text": "gramofon z oryginalną igłą", "pay": 2200}},
-	{"id": "rozwod", "title": "Dom w trakcie rozwodu", "risk": 3, "rep": 3, "night": 540.0,
-		"note": "Ona śpi na górze, on na dole. Każde pomyśli, że to drugie wynosi meble. Z tego da się żyć.",
-		"hint": "Oboje czekają, aż ktoś wreszcie zabierze rzeczy tego drugiego: przeprowadzka brzmi jak spełnienie marzeń.",
-		"owners": [{"variant": 5, "name": "Ona", "bed": "Lozko", "good": ["przeprowadzka"], "bad": ["rodzina", "telewizja"], "ears": 1.0, "pace": 1.1},
+		"prize": {"slot": "", "kind": "m_gramofon", "text": "record player with the original needle", "pay": 2200}},
+	{"id": "rozwod", "title": "House Mid-Divorce", "risk": 3, "rep": 3, "night": 540.0,
+		"note": "She sleeps upstairs, he sleeps downstairs. Each will think it's the other one moving the furniture out. You can make a living off that.",
+		"hint": "They're both waiting for somebody to finally take the other one's stuff. To them, moving sounds like a dream come true.",
+		"owners": [{"variant": 5, "name": "She", "bed": "Lozko", "good": ["przeprowadzka"], "bad": ["rodzina", "telewizja"], "ears": 1.0, "pace": 1.1},
 				{"variant": 1, "name": "On", "bed": "", "sofa": "m_kanapa", "good": ["przeprowadzka", "remont"], "bad": ["sen", "rodzina"], "ears": 0.7, "pace": 1.15}],
 		"doors": ["DrzwiWejsciowe", "DrzwiTaras", "DrzwiGaraz"], "padlock": "DrzwiGaraz", "keys": [["wycieraczka", 0.0, 0.150, -3.95], ["doniczka", 0.85, 0.145, -3.85]], "safe": [-1.9, 2.95, 1.40, 0.0], "phone": [-0.2, 1.25, 4.8, 0.0],
-		"prize": {"slot": "", "kind": "m_puchar", "text": "puchar mistrza osiedla", "pay": 3200}},
-	{"id": "willa", "title": "Willa influencerki", "risk": 4, "rep": 8, "night": 540.0,
-		"note": "Alarm, basen i ani jednej zasłony. Właścicielka śpi w opasce, ale telefon ładuje przy uchu. Tylko nie wejdźcie jej w kadr.",
-		"hint": "Za występ w telewizji odda wszystko. Rodzina zawsze czegoś od niej chce.",
-		"owners": [{"variant": 11, "name": "Klaudia, 2 mln obserwujących", "bed": "Lozko", "good": ["telewizja"], "bad": ["rodzina", "gaz"], "ears": 1.2, "pace": 1.2}],
+		"prize": {"slot": "", "kind": "m_puchar", "text": "neighborhood champion trophy", "pay": 3200}},
+	{"id": "willa", "title": "Influencer Mansion", "risk": 4, "rep": 8, "night": 540.0,
+		"note": "An alarm, a pool, and not one curtain. The owner sleeps in an eye mask, but charges her phone by her ear. Just don't walk into her shot.",
+		"hint": "She'd give up everything to be on TV. Her family always wants something from her.",
+		"owners": [{"variant": 11, "name": "Claudia, 2M followers", "bed": "Lozko", "good": ["telewizja"], "bad": ["rodzina", "gaz"], "ears": 1.2, "pace": 1.2}],
 		"doors": ["DrzwiWejsciowe", "DrzwiBasen", "DrzwiTarasGora"], "keys": [["wycieraczka", -2.35, 0.615, -3.50], ["doniczka", -1.40, 0.61, -3.35]], "safe": [-3.48, 3.45, 2.4, 270.0], "phone": [-0.6, 1.9, 4.6, 0.0], "alarm": [-2.6, 2.05, -2.15, 90.0],
-		"prize": {"slot": "", "kind": "m_popiersie", "text": "popiersie w okularach", "pay": 5200}},
+		"prize": {"slot": "", "kind": "m_popiersie", "text": "bust in sunglasses", "pay": 5200}},
 ]
 
 ## Paser: jaką część wartości daje za mebel albo sprzęt (drobiazgi mają własne stawki w LootCatalog).
-const RATES: Dictionary = {"Elektronika": 0.35, "Obrazy i antyki": 0.25, "Rowery i sprzęt": 0.30, "Meble": 0.15}
+const RATES: Dictionary = {"Electronics": 0.35, "Paintings and Antiques": 0.25, "Bikes and Gear": 0.30, "Furniture": 0.15}
 const ELECTRONICS: Array[String] = ["telewizor", "komputer", "laptop", "konsola", "sprzet_audio", "gramofon", "mikrofal", "serwer", "drukarka", "ekspres", "monitor", "lampa_ring", "radio"]
 const ANTIQUES: Array[String] = ["obraz", "zegar", "witryna", "kredens", "sekretarzyk", "wazon", "popiersie", "maszyna", "puchar", "krasnal", "portret", "fortepian",
 		"pianino", "wiolonczela", "akordeon", "gitara", "globus", "skrzynia", "trybik", "lustro"]
@@ -158,8 +158,8 @@ static func target(job: Dictionary) -> Dictionary:
 
 
 static func _address(rng: RandomNumberGenerator) -> String:
-	var streets: Array[String] = ["Lipowa", "Słoneczna", "Akacjowa", "Ogrodowa", "Kwiatowa", "Polna", "Sosnowa", "Wiśniowa", "Cicha", "Jaśminowa"]
-	return "ul. %s %d" % [streets[rng.randi_range(0, streets.size() - 1)], rng.randi_range(2, 48)]
+	var streets: Array[String] = ["Linden", "Sunny", "Acacia", "Garden", "Blossom", "Meadow", "Pine", "Cherry", "Quiet", "Jasmine"]
+	return "{0} {1} Street".format([rng.randi_range(2, 48), streets[rng.randi_range(0, streets.size() - 1)]])
 
 
 ## Drobiazgi: więcej niż w dzień, w szufladach i na wierzchu; w sejfie gotówka i biżuteria (on = SAFE).
@@ -204,11 +204,11 @@ static func _loot(rng: RandomNumberGenerator, items: Array, supports: Dictionary
 ## Ile paser da za mebel albo sprzęt.
 static func category(kind: String) -> String:
 	var k: String = kind.trim_prefix("m_")
-	for pair: Array in [["Elektronika", ELECTRONICS], ["Obrazy i antyki", ANTIQUES], ["Rowery i sprzęt", SPORTS]]:
+	for pair: Array in [["Electronics", ELECTRONICS], ["Paintings and Antiques", ANTIQUES], ["Bikes and Gear", SPORTS]]:
 		for part: String in pair[1]:
 			if k.begins_with(part):
 				return pair[0]
-	return "Meble"
+	return "Furniture"
 
 
 static func sale_price(kind: String, value: int) -> int:

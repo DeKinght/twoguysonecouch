@@ -77,8 +77,8 @@ func _ready() -> void:
 		_stand(sx * 3.1, field.y * 0.5 + 1.05)
 		_dugout(sx * 4.3, -(field.y * 0.5 + 1.6))
 	_board()
-	_ball("Noga", KickBall.FOOTBALL, "Piłka nożna", 0.14, 0.75, Vector3(0, 0, 0))
-	_ball("Kosz", KickBall.BASKETBALL, "Piłka do kosza", 0.155, 0.9, Vector3(-gx + 2.6, 0, 1.3))
+	_ball("Noga", KickBall.FOOTBALL, "Soccer Ball", 0.14, 0.75, Vector3(0, 0, 0))
+	_ball("Trash Can", KickBall.BASKETBALL, "Basketball", 0.155, 0.9, Vector3(-gx + 2.6, 0, 1.3))
 	if multiplayer.is_server():
 		Net.peer_ready.connect(_send_score)
 
@@ -318,7 +318,7 @@ func _rpc_goal(side: int, home: int, away: int, who: int) -> void:
 	GearFx.sound(get_tree(), MiniGame.SOUNDS % "siatka", at, -2.0, 1.0, 40.0)
 	GearFx.sound(get_tree(), MiniGame.SOUNDS % "gwizdek", to_global(Vector3.ZERO), -4.0, 1.0, 60.0)
 	GearFx.sound(get_tree(), MiniGame.SOUNDS % "brawa", to_global(Vector3(0, 1, field.y * 0.5 + 2.0)), -4.0, 1.0, 45.0)
-	GearFx.word(get_tree(), "GOOOL!", at, UITheme.HUD_YELLOW)
+	GearFx.word(get_tree(), "GOOOAL!", at, UITheme.HUD_YELLOW)
 	for sz: float in [-1.0, 1.0]:
 		GearFx.confetti(get_tree(), to_global(Vector3(sx * field.x * 0.5, 2.1, sz * GOAL_W)), Vector3.UP)
 	var d: Label3D = _digits[side]
@@ -326,7 +326,7 @@ func _rpc_goal(side: int, home: int, away: int, who: int) -> void:
 	create_tween().set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT).tween_property(d, "scale", Vector3.ONE, 0.7)
 	var name_: String = Net.get_player_name(who) if who != 0 else ""
 	if maxi(home, away) >= MATCH:
-		_say("Koniec meczu! %d : %d%s" % [home, away, "  Ostatni gol: " + name_ if name_ != "" else ""], "CartoonGreen")
+		_say("Full time! %d : %d%s" % [home, away, "  Last goal: " + name_ if name_ != "" else ""], "CartoonGreen")
 		get_tree().create_timer(6.0).timeout.connect(_new_match)
 	else:
 		_say("GOOOL!  %d : %d%s" % [home, away, "   " + name_ if name_ != "" else ""], "CartoonYellow")
@@ -342,7 +342,7 @@ func _new_match() -> void:
 func _rpc_basket(i: int, points: int) -> void:
 	var at: Vector3 = hoops[i].global_position
 	GearFx.sound(get_tree(), MiniGame.SOUNDS % "siatka", at, -2.0, 1.15, 40.0)
-	GearFx.word(get_tree(), "ZA TRZY!" if points == 3 else "KOSZ!", at + Vector3(0, 0.4, 0), UITheme.HUD_YELLOW)
+	GearFx.word(get_tree(), "FOR THREE!" if points == 3 else "SWISH!", at + Vector3(0, 0.4, 0), UITheme.HUD_YELLOW)
 	GearFx.confetti(get_tree(), at, Vector3(0, 0.6, 0) + global_basis * Vector3(-signf(hoops[i].position.x), 0, 0))
 
 

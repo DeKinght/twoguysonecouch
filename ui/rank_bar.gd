@@ -16,7 +16,7 @@ func _init() -> void:
 func refresh() -> void:
 	visible = Company.career
 	var to: Vector2i = ProgressCatalog.stretch(Company.renoma)
-	tooltip_text = "Renoma %d z %d. Rośnie od zleceń, dobrych opinii i zakładów szefa." % [Company.renoma, to.y]
+	tooltip_text = "Reputation %d of %d. It grows from jobs, good reviews and the boss's wagers." % [Company.renoma, to.y]
 	queue_redraw()
 
 

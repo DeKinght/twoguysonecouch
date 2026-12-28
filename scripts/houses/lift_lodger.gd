@@ -5,16 +5,16 @@ extends Node3D
 
 const MASS: float = 80.0
 const AWAY: float = 90.0
-const OUT: Array = ["„Wysiadam! Ale tylko na chwilę. Pilnujcie czajnika.”", "„Dobrze, dobrze. Rozprostuję drugą nogę.”", "„To co, spotkanie dalej na czwartym?”"]
-const BACK: Array = ["Prezes Zenon wrócił. „Ktoś ruszał mój kalendarz.”", "„Drzwi się zamykały, to wskoczyłem.” Zenon znów w windzie.", "Prezes Zenon wsiadł. „Ja tylko na czwarte.” (od 2011)"]
-const CHAT: Array = ["„Na zewnątrz wciąż 2011?”", "„Żona mówiła: jedź schodami.”"]
+const OUT: Array = ["\"I'm getting out! But only for a minute. Watch my kettle.\"", "\"All right, all right. I'll stretch the other leg.\"", "\"So, is the meeting still on four?\""]
+const BACK: Array = ["Chairman Lenny's back. \"Somebody touched my calendar.\"", "\"The doors were closing, so I hopped in.\" Lenny's in the elevator again.", "Chairman Lenny got in. \"I'm only going to four.\" (since 2011)"]
+const CHAT: Array = ["\"Is it still 2011 out there?\"", "\"My wife told me to take the stairs.\""]
 const FLOORS: Array = [
-	["Głos windy: „Parter. Poczta, ulotki, świeże powietrze.”", "Głos windy: „Parter. Dalej się nie da, próbowałam.”"],
-	["Głos windy: „Pierwsze piętro. Naprawdę? Schody były obok.”", "Głos windy: „Pierwsze. Bigos i awantury.”"],
-	["Głos windy: „Drugie piętro. Obuwie, bielizna, rozpacz.”", "Głos windy: „Drugie. Pies spod szóstki pozdrawia.”"],
-	["Głos windy: „Trzecie piętro. Zaczynam się pocić.”", "Głos windy: „Trzecie. Tu mieszka ten od wiertarki.”"],
-	["Głos windy: „Czwarte piętro. Widok, kurz, fortepian.”", "Głos windy: „Czwarte. Wyżej tylko gołębie i maszynownia.”"]]
-const HEAVY: Array = ["Głos windy: „Kto z państwa jadł obiad?”", "Głos windy: „Stoję. Z zasady. I z przeciążenia.”", "Głos windy: „Proszę wysiąść. Najlepiej fortepian.”"]
+	["The elevator says, \"Ground floor. Mail, flyers, fresh air.\"", "The elevator says, \"Ground floor. It doesn't go any lower, I've tried.\""],
+	["The elevator says, \"First floor. Really? The stairs were right there.\"", "The elevator says, \"One. Casseroles and arguments.\""],
+	["The elevator says, \"Second floor. Shoes, underwear, despair.\"", "The elevator says, \"Two. The dog in number six says hello.\""],
+	["The elevator says, \"Third floor. I'm starting to sweat.\"", "The elevator says, \"Three. Home of the guy with the drill.\""],
+	["The elevator says, \"Fourth floor. A view, dust, a grand piano.\"", "The elevator says, \"Four. Above this it's just pigeons and the machine room.\""]]
+const HEAVY: Array = ["The elevator says, \"Which one of you had lunch?\"", "The elevator says, \"I'm not moving. On principle. And weight.\"", "The elevator says, \"Somebody get out, please. Ideally the piano.\""]
 
 @export var lift: NodePath = ^"../Winda"
 @export var corner: PackedScene
@@ -63,7 +63,7 @@ func interact() -> void:
 
 
 func text() -> String:
-	return "Poproś prezesa Zenona, żeby wysiadł (80 kg)" if away <= 0.0 else "Zagadaj do prezesa Zenona"
+	return "Ask Chairman Lenny to get out (180 lbs)" if away <= 0.0 else "Chat with Chairman Lenny"
 
 
 func ask() -> void:
@@ -83,7 +83,7 @@ func _server_ask() -> void:
 	if away > 0.0:
 		_send(&"_rpc_say", [CHAT[randi() % CHAT.size()]])
 	elif _lift.phase != Lift.Phase.IDLE or not _lift.is_open():
-		_send(&"_rpc_say", ["„Przecież jedziemy. Wysiądę, jak staniemy z otwartymi drzwiami.”"])
+		_send(&"_rpc_say", ["\"But we're moving. I'll get out when we stop and the doors open.\""])
 	else:
 		_send(&"_rpc_move", [_lift.at, OUT[randi() % OUT.size()]])
 

@@ -31,16 +31,16 @@ const DANCE_TIME := 14.0
 const ANGER := 5              ## tyle drzwi trzaska po kolei ze złości
 
 const LINES := {
-	"slam": ["Przeciąg!", "Zamykamy, bo wieje", "Hihihi", "To nie ja"],
-	"fetch": ["O, zguba!", "Kto to tu zostawił?", "Mebelku, wracamy"],
-	"home": ["Tu było. Tu ma być.", "I tak ma zostać", "Porządek musi być"],
-	"caught": ["Ej! Moje!", "Buuu... no dobra", "Jeszcze wrócę!"],
-	"guard": ["Tylko patrzę...", "Nic, nic, przelatywałem"],
-	"please": ["No dobra, pomogę!", "Dziś niosę ja", "Bez napiwku nie biorę. Żart."],
-	"help": ["Lewy bok wyżej!", "Z nóg się dźwiga! Ja nie mam", "Uwaga, ściana! A, nieważne"],
-	"out": ["Dostawa przed dom!", "Następny proszę", "Potrzebny podpis. Krwią albo długopisem"],
-	"dance": ["Mój kawałek!", "Parkiet jest martwy. Ja też", "I raz, i dwa, i bu!"],
-	"anger": ["KTO BUDZI BABCIĘ?!", "TRZASK! TRZASK! TRZASK!"],
+	"slam": ["What a draft!", "I'm closing it, it's windy", "Hee hee hee", "Wasn't me"],
+	"fetch": ["Oh, somebody lost this!", "Who left this here?", "Come on, furniture, home"],
+	"home": ["It was here. It stays here.", "And that's where it lives", "There has to be order"],
+	"caught": ["Hey! Mine!", "Booo... fine, okay", "I'll be back!"],
+	"guard": ["I'm only looking...", "Never mind me, just passing through"],
+	"please": ["Oh, all right, I'll help!", "Today I'm carrying", "I don't work without a tip. That's a joke."],
+	"help": ["Left side higher!", "Lift with your legs! I don't have any", "Watch the wall! Oh, never mind"],
+	"out": ["Curbside delivery!", "Next, please", "Signature required. Blood or pen"],
+	"dance": ["That's my song!", "This dance floor's dead. So am I", "And one, and two, and boo!"],
+	"anger": ["WHO WOKE GRANDMA?!", "SNAP! SNAP! SNAP!"],
 }
 
 ## Obrys dworu z gankiem (układ sceny). Mebli wyniesionych poza niego duch nie rusza.

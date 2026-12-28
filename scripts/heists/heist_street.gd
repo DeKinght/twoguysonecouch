@@ -23,16 +23,16 @@ const RATES: Dictionary = {"mask": 0.26, "door": 0.15, "look": 0.13}
 const EXCUSES: Dictionary = {"przeprowadzka": 0.7, "remont": 0.45, "gaz": 0.6, "rodzina": 0.5, "telewizja": 0.55, "sen": 0.1}
 
 const LINES: Dictionary = {
-	"look": ["O tej porze przeprowadzka?", "Ej, a to na pewno wasza kanapa?", "Znam tych państwa. Wy to nie oni.", "Kto normalny nosi szafę w środku nocy?",
-			"Dziwnie cicho to nosicie. Tragarze zawsze klną.", "A właściciel wie, że wychodzi mu komoda?"],
-	"mask": ["Kominiarka? Przecież nie ma mrozu.", "Chłopaki, narty to w drugą stronę.", "Czemu ten typ ma zasłoniętą twarz?!", "Na bal przebierańców to już chyba po wszystkim."],
-	"door": ["Zgubiliście klucze czy sumienie?", "Do własnego domu się tak nie wchodzi.", "Halo, dzwonek jest po prawej!", "Od kiedy zamek otwiera się na kolanach?"],
-	"calm": ["Dobra, co ja się będę wtrącać.", "Pewnie mi się zdawało.", "Nie moja szafa, nie mój cyrk.", "Za późno na takie zagadki. Idę spać."],
-	"believe": ["A, no to powodzenia. Tylko z nóg, nie z pleców!", "Aha. To ja nic nie mówię.", "Nocna taryfa, co? Miłej roboty.", "Uff, a już chciałem dzwonić."],
-	"doubt": ["Jasne. A ja jestem królowa angielska.", "Kiepska ta bajka. Macie jakąś lepszą?", "Taa. Zaraz wam zamówię pomocników. Na sygnale.", "Wymyśl coś jeszcze, mam czas."],
-	"bribe": ["Jaka kanapa? Nie widzę żadnej kanapy.", "O tej porze to ja i tak śpię.", "Nic nie widziałem. Nawet okularów nie noszę.", "Za stówkę to ja wam drzwi przytrzymam."],
-	"call": ["Halo, policja? Jacyś ludzie wynoszą cały dom!", "Dobry wieczór, chcę zgłosić kanapę na gigancie.", "Halo? Kradną szafę! Przyślijcie kogoś z mocnym kręgosłupem."],
-	"called": ["Już jadą! I dobrze wam tak!", "Załatwione. Miłego wieczoru w areszcie."],
+	"look": ["Moving house at this hour?", "Hey, are you sure that's your couch?", "I know the people who live there. You're not them.", "What normal person carries a wardrobe in the middle of the night?",
+			"You're carrying that awfully quietly. Movers always swear.", "Does the owner know their dresser's going out?"],
+	"mask": ["A ski mask? It isn't even cold.", "Boys, the slopes are the other way.", "Why's that guy's face covered?!", "I think the costume party's over."],
+	"door": ["Did you lose your keys or your conscience?", "That's not how you walk into your own house.", "Hello, the doorbell's on the right!", "Since when do you open a lock on your knees?"],
+	"calm": ["Okay, I'm staying out of it.", "I'm probably seeing things.", "Not my wardrobe, not my circus.", "It's too late for puzzles. I'm going to bed."],
+	"believe": ["Oh, good luck, then. From the legs, not the back!", "Uh-huh. Then I'm not saying anything.", "Night rate, huh? Have fun.", "Phew, and I was about to call somebody."],
+	"doubt": ["Sure. And I'm the Queen of England.", "That's a weak story. Got a better one?", "Yeah. I'll get you some help right now. With sirens.", "Make up another one, I've got time."],
+	"bribe": ["What couch? I don't see any couch.", "At this hour I'm asleep anyway.", "I didn't see anything. I'm not even wearing my glasses.", "For a hundred bucks I'll hold the door for you."],
+	"call": ["Hello, police? Some people are carrying out an entire house!", "Good evening, I'd like to report a runaway couch.", "Hello? They're stealing a wardrobe! Send somebody with a strong back."],
+	"called": ["They're on their way! Serves you right!", "All taken care of. Enjoy your evening in jail."],
 }
 
 enum { GLANCE = 1, STARE = 2, CALL = 3 }
@@ -179,7 +179,7 @@ func _watch(ped: Pedestrian, sus: Array) -> void:
 	if not ped.is_standing():
 		if level > 0:               # popchnięty: ma teraz inne zmartwienia
 			if level == CALL:
-				session.alert_all("Rozłączyło go. Zanim się pozbiera, zmywajcie się!", "CartoonGreen")
+				session.alert_all("The call got cut off. Get out of there before they pull themselves together!", "CartoonGreen")
 			_finish(ped)
 		return
 	var gain: float = 0.0
@@ -206,7 +206,7 @@ func _watch(ped: Pedestrian, sus: Array) -> void:
 		social._speak(ped, social.mind(ped), _line(ped, why), "angry", "hip")
 		if not _warned:
 			_warned = true
-			session.alert_all("Przechodzień się gapi! Zniknij mu z oczu albo zagadaj ([%s])." % Settings.event_text("interact"), "CartoonYellow")
+			session.alert_all("A passerby's staring! Get out of sight, or talk to them ([%s])." % Settings.event_text("interact"), "CartoonYellow")
 	elif level == 0 and v >= GLANCE_AT:
 		_mark(id, GLANCE)
 	elif level == GLANCE and v < CALM_AT:
@@ -231,7 +231,7 @@ func _start_call(ped: Pedestrian) -> void:
 	_mark(ped.id, CALL, CALL_TIME)
 	social._speak(ped, social.mind(ped), _line(ped, "call"), "angry", "phone")
 	session.note("witness")
-	session.alert_all("Przechodzień dzwoni na policję! Zagadaj go albo przeszkodź.", "CartoonRed")
+	session.alert_all("A passerby's calling the police! Talk to them or interrupt it.", "CartoonRed")
 
 
 func _do_call(ped: Pedestrian) -> void:
@@ -257,7 +257,7 @@ static func options() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for id: String in HeistCatalog.EXCUSES:
 		out.append({"id": id, "name": HeistCatalog.EXCUSES[id], "fx": ""})
-	out.append({"id": BRIBE_ID, "name": "%d zł na lody" % BRIBE, "fx": ""})
+	out.append({"id": BRIBE_ID, "name": "$%d for ice cream" % BRIBE, "fx": ""})
 	return out
 
 
@@ -268,7 +268,7 @@ func on_talk(ped: Pedestrian, pl: Player, what: String) -> void:
 	var peer: int = pl.get_multiplayer_authority()
 	if what == BRIBE_ID:
 		bribes += BRIBE
-		social._player_say(peer, "Masz tu na lody. I dobranoc.", "talk", ped)
+		social._player_say(peer, "Here, get yourself an ice cream. And good night.", "talk", ped)
 		_reply(m, _line(ped, "bribe"), "happy", "agree")
 		_finish(ped)
 		return

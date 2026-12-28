@@ -5,7 +5,7 @@ extends Area3D
 
 const TURBO: float = 7.0
 const FAR: float = 24.0
-const SAY: Array = ["Chomiki dostały kawę. Teraz mają własny fundusz inwestycyjny.", "Linia M1: następna stacja „Karma”. Wszystkie następne też.", "Mietek pobił rekord okrążenia. Mietek nie wie, że to okrążenie.", "Opóźnienie: zero. PKP prosi o wywiad.", "Kurier dostarczył ziarno. Do siebie."]
+const SAY: Array = ["The hamsters got coffee. Now they have their own hedge fund.", "Line M1, next stop, Food. All the other stops too.", "Hank broke the lap record. Hank doesn't know it's a lap.", "Delay, zero. The national railroad wants an interview.", "A courier delivered some seeds. To himself."]
 
 @export var model: PackedScene
 @export var path: PackedVector3Array
@@ -48,7 +48,7 @@ func _ready() -> void:
 
 
 func interact_text() -> String:
-	return "" if turbo > 0.0 else "Dosyp chomikom kawy"
+	return "" if turbo > 0.0 else "Pour the hamsters some coffee"
 
 
 func interact() -> void:

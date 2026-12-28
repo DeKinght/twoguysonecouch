@@ -5,7 +5,7 @@ extends Node3D
 
 const PET: float = 2.2
 const MOOD: float = 2.0                   ## premia do nastroju klienta za komplet
-const NAMES: Array = ["Mruczek", "Pimpuś", "Drugi Mruczek", "Prezes", "Pani Halina", "Kotlet", "Ten Nowy"]
+const NAMES: Array = ["Whiskers", "Mr. Fluff", "The Other Whiskers", "Chairman", "Miss Doris", "Pork Chop", "The New One"]
 
 @export var models: Array[PackedScene]
 @export var spots: PackedVector3Array
@@ -71,7 +71,7 @@ func _server_pet(peer: int, i: int) -> void:
 	if fresh and count() == spots.size():
 		var s := get_tree().get_first_node_in_group("job") as JobSession
 		if s != null and s.client() != null:
-			s.client().gear_mood(MOOD, "Wszystkie siedem! Policzyłeś moje kotki! Złote dziecko!")
+			s.client().gear_mood(MOOD, "All seven! You counted my kitties! What a wonderful child!")
 
 
 @rpc("authority", "call_local", "reliable")
@@ -81,11 +81,11 @@ func _rpc_petted(peer: int, i: int, mask: int, fresh: bool) -> void:
 	var me: Player = Net.get_player(multiplayer.get_unique_id())
 	var near: bool = peer == multiplayer.get_unique_id() or (me != null and me.global_position.distance_to(to_global(spots[i])) < 7.0)
 	if near or (fresh and count() == spots.size()):
-		var line: String = "%s już policzony. Ale głaskać można." % NAMES[i % NAMES.size()]
+		var line: String = "%s has been counted. Petting's still allowed." % NAMES[i % NAMES.size()]
 		if fresh:
-			line = "%s! Koty babci: %d z %d." % [NAMES[i % NAMES.size()], count(), spots.size()]
+			line = "%s! Grandma's cats: %d of %d." % [NAMES[i % NAMES.size()], count(), spots.size()]
 			if count() == spots.size():
-				line = "Komplet: siedem kotów! Babcia rozpływa się ze szczęścia."
+				line = "The full set, seven cats! Grandma's melting with joy."
 				GearFx.confetti(get_tree(), to_global(spots[i]) + Vector3.UP * 0.5, Vector3.UP)
 		get_tree().call_group("hud", "show_alert", line, "CartoonPanel")
 
@@ -116,7 +116,7 @@ class Cat extends StaticBody3D:
 			mi.visibility_range_end = 20.0
 
 	func interact_text() -> String:
-		return "" if _joy > 0.0 else "Pogłaszcz kota"
+		return "" if _joy > 0.0 else "Pet the cat"
 
 	func interact() -> void:
 		if _joy <= 0.0:

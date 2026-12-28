@@ -190,7 +190,7 @@ func on_push(what: StringName, args: Array) -> void:
 				celebrate(peer_in, amount, args[0], spot(0).origin + Vector3(0, 1.5, 0))
 			else:
 				play("stuk", spot(0).origin, 2.0)
-				GearFx.word(get_tree(), "ŁUP!", to_global(spot(0).origin + Vector3(0, 1.1, 0)), UITheme.HUD_RED)
+				GearFx.word(get_tree(), "WHAM!", to_global(spot(0).origin + Vector3(0, 1.1, 0)), UITheme.HUD_RED)
 		&"ready":
 			phase = READY
 			lane = 0
@@ -218,9 +218,9 @@ func can_stake() -> bool:
 
 func buttons() -> Array:
 	if phase == READY:
-		return [{"id": "start", "text": "Start", "key": "Spacja", "color": UITheme.HUD_GREEN}]
+		return [{"id": "start", "text": "Start", "key": "Space", "color": UITheme.HUD_GREEN}]
 	if phase == RUN:
-		return [{"id": "hop", "text": "Naprzód", "key": "W"}, {"id": "cash", "text": "Biorę %s zł" % CasinoCatalog.money(worth(amount, mult())), "key": "Spacja", "color": UITheme.HUD_GREEN, "off": lane == 0}]
+		return [{"id": "hop", "text": "Forward", "key": "W"}, {"id": "cash", "text": "Take $%s" % CasinoCatalog.money(worth(amount, mult())), "key": "Space", "color": UITheme.HUD_GREEN, "off": lane == 0}]
 	return []
 
 
@@ -245,7 +245,7 @@ func key(event: InputEvent) -> bool:
 
 
 func hint() -> String:
-	return "[W]: naprzód o jeden pas   [Spacja]: start / bierz kasę   [E]: odejdź"
+	return "[W]: one lane forward   [Space]: start / take the money   [E]: walk away"
 
 
 func rows() -> Array:

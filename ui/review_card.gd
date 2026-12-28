@@ -39,7 +39,7 @@ func _ready() -> void:
 	who.custom_minimum_size.x = text_width if compact else 0.0
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(who)
-	var name_l := JobsApp._text(String(review.get("name", "Klient")), 23, JobsApp.INK, true)
+	var name_l := JobsApp._text(String(review.get("name", "Client")), 23, JobsApp.INK, true)
 	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	who.add_child(name_l)
 	var stars := Stars.new()
@@ -49,7 +49,7 @@ func _ready() -> void:
 	stars.color = GOLD
 	who.add_child(stars)
 	if review.has("day"):
-		who.add_child(JobsApp._text("Dzień %d" % int(review["day"]), 16, JobsApp.GREY))
+		who.add_child(JobsApp._text("Day %d" % int(review["day"]), 16, JobsApp.GREY))
 
 	var house: String = review.get("house", "")
 	if not compact and house != "":
@@ -71,18 +71,14 @@ func _ready() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(title)
 	var pay: int = int(review.get("pay", 0))
-	foot.add_child(JobsApp._text("Bez zlecenia" if fake else ComputerScreen._money(pay), 19,
+	foot.add_child(JobsApp._text("No job" if fake else ComputerScreen._money(pay), 19,
 			JobsApp.GREY if fake else (JobsApp.RED if pay < 0 else JobsApp.GREEN), true))
 	UITheme.ignore_mouse(self)
 
 
-## "opinia" / "opinie" / "opinii" do liczby.
+## "review" / "reviews" do liczby.
 static func opinions_word(n: int) -> String:
-	if n == 1:
-		return "opinia"
-	if n % 10 in [2, 3, 4] and not (n % 100 in [12, 13, 14]):
-		return "opinie"
-	return "opinii"
+	return "review" if n == 1 else "reviews"
 
 
 ## Rząd gwiazdek (wypełnione = ocena, też ułamkowa). `empty` = kolor pustych, przezroczysty = sam obrys.

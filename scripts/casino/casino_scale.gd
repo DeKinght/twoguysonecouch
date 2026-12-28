@@ -40,7 +40,7 @@ func _ready() -> void:
 	cs.position.y = 1.02
 	add_child(cs)
 	var body := StaticBody3D.new()
-	body.name = "Platforma"
+	body.name = "Platform"
 	var plate := CollisionShape3D.new()
 	var slab := BoxShape3D.new()
 	slab.size = Vector3(PLATE.x + 0.14, 0.09, PLATE.y + 0.14)
@@ -225,13 +225,13 @@ func _refuse() -> void:
 
 func _refresh() -> void:
 	if _no > 0.0 and bank.item.is_empty():
-		_name.text = "ZA DROGI"
-		_sum.text = "do %s zł" % CasinoCatalog.money(bank.item_max())
+		_name.text = "TOO PRICEY"
+		_sum.text = "up to $%s" % CasinoCatalog.money(bank.item_max())
 		_name.pixel_size = 0.0018
 		return
 	var it: Dictionary = bank.item
-	_name.text = "POSTAW MEBEL" if it.is_empty() else String(it["name"]).to_upper()
-	_sum.text = "i graj nim" if it.is_empty() else ("W GRZE" if int(it["peer"]) != 0 else "%s zł" % CasinoCatalog.money(int(it["value"])))
+	_name.text = "PUT FURNITURE HERE" if it.is_empty() else String(it["name"]).to_upper()
+	_sum.text = "and bet it" if it.is_empty() else ("W GRZE" if int(it["peer"]) != 0 else "$%s" % CasinoCatalog.money(int(it["value"])))
 	_name.pixel_size = 0.0018 * minf(1.0, 13.0 / maxf(_name.text.length(), 1.0))
 
 

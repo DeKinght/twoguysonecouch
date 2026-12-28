@@ -142,7 +142,7 @@ static func plan(stock: Dictionary, from_seed: int) -> Dictionary:
 				return room[i] >= w + 0.06 and size.y <= float(shelf[i]["clear"]) and size.z <= float(shelf[i]["depth"]) + 0.14)
 			n -= 1
 		if fits.is_empty():
-			push_warning("Sklep: nie ma miejsca na %s" % id)
+			push_warning("Shop: there's no room for %s" % id)
 			continue
 		var empty: Array = fits.filter(func(i: int) -> bool: return not out["shelf"].has(i))
 		var pick: int = _draw(rng, empty if not empty.is_empty() else fits)
@@ -179,7 +179,7 @@ static func shape(id: String) -> AABB:
 
 ## Stan sklepu się zmienił: nowa dostawa rozstawia wszystko od nowa, zakup tylko zdejmuje sztukę.
 func _restock() -> void:
-	_account.text = "Na koncie: %d zł" % Company.money
+	_account.text = "Account: $%d" % Company.money
 	_account.modulate = INK if Company.money > 0 else Color("b3261e")
 	if _goods == null or _shown != [Company.shop_full, Company.shop_seed]:
 		_shown = [Company.shop_full.duplicate(), Company.shop_seed]
@@ -190,7 +190,7 @@ func _restock() -> void:
 		for k in list.size():
 			(list[k] as Slot).stock(k < left)
 		var l: Label3D = _prices[id]
-		l.text = ("%d zł" % GearCatalog.price(id) + (" ×%d" % left if left > 1 else "")) if left > 0 else "SPRZEDANE"
+		l.text = ("$%d" % GearCatalog.price(id) + (" ×%d" % left if left > 1 else "")) if left > 0 else "SPRZEDANE"
 		l.font_size = 60 if left > 0 else 40
 
 
@@ -320,7 +320,7 @@ func _soon(s: Dictionary) -> void:
 	_box(on, at, Vector3(0.62, 0.26, 0.012), INK)
 	_box(on, at + Vector3(0, 0, 0.004), Vector3(0.6, 0.24, 0.012), Color("fff3d6"))
 	var head := _text(on, at + Vector3(0, 0.082, 0.012), 60, 900)
-	head.text = "WKRÓTCE, OD RANGI %d" % goods[0]
+	head.text = "COMING SOON, RANK %d" % goods[0]
 	head.pixel_size = 0.00072
 	var many: int = mini(goods.size() - 1, 4)
 	for i in many:
@@ -332,7 +332,7 @@ func _soon(s: Dictionary) -> void:
 		pic.position = at + Vector3((i - (many - 1) * 0.5) * 0.145, -0.03, 0.013)
 		on.add_child(pic)
 	var note := Soon.new()
-	note.text = "Wkrótce: %s (od rangi %d)" % [", ".join(goods.slice(1).map(func(id: String) -> String: return GearCatalog.label(id))), goods[0]]
+	note.text = "Coming soon: %s (rank %d)" % [", ".join(goods.slice(1).map(func(id: String) -> String: return GearCatalog.label(id))), goods[0]]
 	on.add_child(note)
 
 
@@ -466,7 +466,7 @@ class Slot extends StaticBody3D:
 		collision_layer = Door.INTERACT_LAYER if there else 0
 
 	func interact_text() -> String:
-		return "Kup: %s, %d zł" % [GearCatalog.label(id), GearCatalog.price(id)]
+		return "Buy: %s, $%d" % [GearCatalog.label(id), GearCatalog.price(id)]
 
 	## Podpis pod nazwą w HUD-zie: co się z tym robi albo dlaczego nie można kupić.
 	func gear_note() -> String:
@@ -475,9 +475,9 @@ class Slot extends StaticBody3D:
 		if why != "":
 			return why
 		var info: Dictionary = GearCatalog.info(id)
-		var text: String = "duże, [%s] %s" % [Settings.event_text("interact"), info["e"]] if GearCatalog.is_big(id) else GearCatalog.use_text(id)
+		var text: String = "big, [%s] %s" % [Settings.event_text("interact"), info["e"]] if GearCatalog.is_big(id) else GearCatalog.use_text(id)
 		var uses: int = int(info.get("uses", 0))
-		return text + ("   (%d użyć)" % uses if uses > 1 else ("   (jednorazowe)" if uses == 1 else ""))
+		return text + ("   (%d uses)" % uses if uses > 1 else ("   (jednorazowe)" if uses == 1 else ""))
 
 	func interact() -> void:
 		GearWorld.of(get_tree()).request("buy", [id])

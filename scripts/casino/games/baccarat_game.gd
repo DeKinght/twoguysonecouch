@@ -37,7 +37,7 @@ func options() -> Dictionary:
 	var out: Dictionary = {}
 	for i in 3:
 		var k: String = ["gracz", "remis", "bankier"][i]
-		out[k] = {"at": FIELDS[i] + Vector3(0.14, 0, -0.05), "r": 135.0, "name": ["Gracz", "Remis", "Bankier"][i], "mult": CasinoCatalog.BAC_PAY[k]}
+		out[k] = {"at": FIELDS[i] + Vector3(0.14, 0, -0.05), "r": 135.0, "name": ["Player", "Tie", "Banker"][i], "mult": CasinoCatalog.BAC_PAY[k]}
 	return out
 
 

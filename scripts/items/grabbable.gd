@@ -18,7 +18,7 @@ extends RigidBody3D
 ## EDYTOR: skrypt działa też w edytorze (@tool) tylko po to, żeby pokazać podgląd modelu
 ## (przedmiot ułożony ręcznie w scenie widać od razu). Podgląd nie zapisuje się w scenie.
 
-@export var item_name: String = "Karton"
+@export var item_name: String = "Box"
 ## Model 3D (.glb). Puste = zwykły kolorowy prostopadłościan z `size` i `color`.
 ## Z modelem kolizja (box) i `size` liczą się same z jego wymiarów.
 @export var model: PackedScene:
@@ -48,7 +48,7 @@ extends RigidBody3D
 ## kieszeni (Pocketing), resztę wywieźć do Siedziby (LootTracker).
 var loot: String = ""
 
-@export_group("Szkody")
+@export_group("Damage")
 ## Wartość w zł - spada przy uderzeniach.
 @export var value: float = 100.0
 ## Wytrzymałość: 100 = zwykły mebel, do FRAGILE = kruche (szkło, porcelana), od STURDY = nie do zdarcia.
@@ -71,7 +71,7 @@ var loot: String = ""
 ## Okrągłe: kolizja to walec wzdłuż najdłuższego boku (sztanga, hantel) albo kula (piłka) - toczy się.
 @export var roller: bool = false
 
-@export_group("Przewracanie graczy")
+@export_group("Knocking players over")
 ## Przedmiot uderzający gracza musi lecieć szybciej niż to [m/s]...
 @export var knock_speed: float = 3.0
 ## ...i mieć pęd (masa * prędkość) większy niż to.
@@ -1269,7 +1269,7 @@ func server_melt(part: float) -> void:
 ## effect = false: znika po cichu (ukradziony).
 func _server_destroy(effect: bool = true) -> void:
 	if effect:
-		HeistSession.noise(global_position, 0.5, "brzęk")
+		HeistSession.noise(global_position, 0.5, "clatter")
 	if _destroyed:
 		return
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:

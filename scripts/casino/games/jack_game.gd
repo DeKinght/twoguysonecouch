@@ -43,7 +43,7 @@ func view(_seat: int) -> Transform3D:
 
 
 func options() -> Dictionary:
-	return {"box": {"at": BOX[0], "r": 90.0, "name": "Moje pole", "mult": 2.0}}
+	return {"box": {"at": BOX[0], "r": 90.0, "name": "My spot", "mult": 2.0}}
 
 
 func chip_shift(seat: int) -> Vector3:
@@ -235,9 +235,9 @@ func buttons() -> Array:
 		if me != turn or me < 0:
 			return []
 		var p: int = seats[me]
-		var out: Array = [{"id": "hit", "text": "Dobierz", "key": "Spacja", "color": UITheme.HUD_GREEN}, {"id": "stand", "text": "Stój", "key": "PPM"}]
+		var out: Array = [{"id": "hit", "text": "Hit", "key": "Space", "color": UITheme.HUD_GREEN}, {"id": "stand", "text": "Stand", "key": "PPM"}]
 		if hands_.has(p) and hands_[p].size() == 2:
-			out.append({"id": "double", "text": "Podwój", "off": _staked(p) > bank().pool, "color": UITheme.HUD_YELLOW})
+			out.append({"id": "double", "text": "Double", "off": _staked(p) > bank().pool, "color": UITheme.HUD_YELLOW})
 		return out
 	return super()
 
@@ -257,7 +257,7 @@ func undo() -> void:
 
 
 func rows() -> Array:
-	return [["Wygrana", "x2"], ["Oczko (as i dziesiątka)", "x2,5"], ["Remis", "zwrot"], ["Krupier stoi od", "17"]]
+	return [["Win", "x2"], ["Blackjack (ace and a ten)", "x2,5"], ["Tie", "zwrot"], ["Dealer stands on", "17"]]
 
 
 func _deal(m: WorkerMotion, t: float) -> void:

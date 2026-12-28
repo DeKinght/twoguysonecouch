@@ -12,13 +12,13 @@ const PERIOD: float = 1.15                ## pół cyklu paska [s]
 const NEAR: float = 7.0
 const RAIL: float = -0.185
 const TEXTS: Array = [
-	["Mokra serwetka uderza mocniej.", "Krążek nie zauważył. My też nie."],
-	["Poziom: Kyle. Kyle przeprasza.", "Muchę by to zdenerwowało."],
-	["Wystarczy na krzesło biurowe. Bez kółek.", "Krzesło biurowe! Jedno."],
-	["Siła ojca: mruknięcie słyszeli sąsiedzi.", "Tato, zostaw. Tato."],
-	["Gym bro! Ktoś w ringu pokiwał głową.", "Mocno. Koszulka o rozmiar mniejsza."],
-	["Wózek widłowy prosi o autograf.", "Prawie! Dzwonek się spocił."],
-	["DZYŃ! Ta kanapa sama wejdzie do auta.", "DZYŃ! Wanda upuściła druty.", "DZYŃ! Nagroda: ból pleców."]]
+	["A wet napkin hits harder.", "The puck didn't notice. Neither did we."],
+	["Level, Kyle. Kyle's sorry.", "That would've annoyed a fly."],
+	["Enough for an office chair. Without the wheels.", "An office chair! One."],
+	["Dad strength. The neighbors heard the grunt.", "Dad, leave it. Dad."],
+	["Gym bro! Somebody in the ring nodded.", "Strong. Your shirt's a size smaller."],
+	["The forklift wants your autograph.", "Almost! The bell broke a sweat."],
+	["DING! That couch will walk to the van by itself.", "DING! Wanda dropped her knitting needles.", "DING! Your prize, back pain."]]
 const CODE: String = """shader_type spatial;
 render_mode unshaded;
 uniform float level;
@@ -113,7 +113,7 @@ func _process(delta: float) -> void:
 
 
 func interact_text() -> String:
-	return "" if busy > 0.0 else "Przywal młotem"
+	return "" if busy > 0.0 else "Swing the hammer"
 
 
 func interact() -> void:
@@ -135,7 +135,7 @@ func _server_hit(peer: int, force: float) -> void:
 	if busy > 0.0 or not is_finite(force):
 		return
 	force = clampf(force, 0.0, 1.0)
-	HeistSession.noise(global_position, 0.45, "młot na siłowni")
+	HeistSession.noise(global_position, 0.45, "gym hammer")
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		_rpc_hit(peer, force, randi() & 0xFFFF)
 	else:

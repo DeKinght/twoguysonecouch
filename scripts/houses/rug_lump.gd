@@ -3,7 +3,7 @@ extends Area3D
 ## Zamiatanie pod dywan: każde [użyj] dorzuca coś pod szmaciany dywanik i guz rośnie. Za siódmym razem dywanik odbija się kurzem i jest znów płaski.
 
 const FULL: int = 7
-const SAY: Array = ["Pod dywan: okruchy, pilot i poczucie winy.", "Guzek. Teściowa powie, że to moda.", "Coś pod spodem zapiszczało. Zamieciona skarpetka. Chyba.", "Dywan ma już własną rzeźbę terenu.", "Zmieści się jeszcze. Dywan z wielkiej płyty.", "Zięć trzyma się za głowę. Pod dywan też."]
+const SAY: Array = ["Under the rug, crumbs, a remote, and guilt.", "A lump. Tell the mother-in-law it's in style.", "Something squeaked under there. A swept-up sock. Probably.", "The rug has its own terrain now.", "There's room for more. They don't make rugs like this anymore.", "The son-in-law's holding his head. That could go under there too."]
 
 @export var rug: PackedScene
 @export var step: float = 0.045
@@ -33,7 +33,7 @@ func _ready() -> void:
 
 
 func interact_text() -> String:
-	return "" if _t < 0.8 else "Zamieć coś pod dywan"
+	return "" if _t < 0.8 else "Sweep something under the rug"
 
 
 func interact() -> void:
@@ -52,7 +52,7 @@ func _rpc_sweep(roll: int, now: int) -> void:
 	GearFx.sound(get_tree(), "res://assets/audio/items/szust.wav", global_position, 0.0, 1.1, 12.0)
 	var line: String = SAY[roll % SAY.size()]
 	if level == 0:
-		line = "BUCH! Dywan oddał wszystko. Z odsetkami."
+		line = "BOOM! The rug gave it all back. With interest."
 		GearFx.puff(get_tree(), global_position + Vector3.UP * 0.3, Color(0.72, 0.66, 0.56), 34, 2.6, 0.22, 1.8, -0.3)
 		GearFx.sound(get_tree(), "res://assets/audio/emotes/burp.wav", global_position, 3.0, 0.7, 22.0)
 	get_tree().call_group("live", "react", "toy")

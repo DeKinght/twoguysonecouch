@@ -5,8 +5,8 @@ extends Area3D
 
 const REST: float = 18.0
 const LURE: float = 13.0
-const SAY_NONE: Array = ["Wszyscy siedzą w klatkach. Zapamiętajcie ten dźwięk.", "Nikt nie przyszedł. Rex spojrzał z nadzieją.", "Zjadłeś jednego. Smakuje jak przeszłość kurczaka."]
-const SAY_COME: Array = ["Słyszeli! Biegną pod ladę - łapcie!", "Smakołyki działają lepiej niż wasze „kici kici”.", "Uciekinierzy wracają. Za łapówkę."]
+const SAY_NONE: Array = ["Everybody's in their cage. Remember that sound.", "Nobody came. Rex looked up with hope.", "You ate one. It tastes like a chicken's past."]
+const SAY_COME: Array = ["They heard it! They're running for the counter, grab them!", "Treats work better than your \"here, kitty.\"", "The fugitives are coming back. For a bribe."]
 
 @export var model: PackedScene
 @export var gather: Vector3 = Vector3(0, -0.95, 0.75)    ## gdzie się zbiegają (układ słoja)
@@ -33,7 +33,7 @@ func _ready() -> void:
 
 
 func interact_text() -> String:
-	return "" if rest > 0.0 else "Potrząśnij smakołykami (woła uciekinierów)"
+	return "" if rest > 0.0 else "Shake the treats (calls the fugitives)"
 
 
 func interact() -> void:

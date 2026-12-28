@@ -29,21 +29,21 @@ const MISSING_MAX: int = 3
 const MAX_BLUFFS: int = 2
 
 const LINES: Dictionary = {
-	"morning": ["Budzik... Już szósta?", "Wstajemy! Kawa, gimnastyka i... co tu tak pusto?", "Zbyszek, wyłącz to! Zbyszek?"],
-	"stir": ["mmm... Zbyszek, przestań...", "...jeszcze pięć minut...", "...kto przestawił szafę...", "...nie, ja nie zamawiałam kanapy...", "...mrrr... kotleciki..."],
-	"wake": ["Kto tam?!", "Co to było?!", "Halo?! Jest tam kto?", "Znowu ten kot?", "Zbyszek, to ty?!"],
-	"look": ["Pokaż się, i tak cię słyszę!", "Mam kapeć i nie zawaham się go użyć!", "Tylko nie po świeżo mytej podłodze!", "Jak to mysz, to bardzo duża..."],
-	"nothing": ["Zdawało mi się...", "Rury. To na pewno rury.", "Starość nie radość. Wracam spać.", "Kot. Tylko że ja nie mam kota."],
-	"missing": ["Zaraz... gdzie jest: {item}?!", "Tu stało: {item}! Jeszcze wczoraj!", "{item}! Samo wyszło?!"],
-	"ask": ["A WY CO TU ROBICIE?! O tej porze?!", "Panowie?! Kto was tu wpuścił?!", "Dlaczego w moim domu chodzą ludzie w kaskach?!"],
-	"believe": ["Aaa... to dobrze. Tylko cicho mi tam.", "A, to wy. Drzwi za sobą zamknijcie.", "No przecież. Weźcie jeszcze śmieci po drodze.", "Dobrze, dobrze... dobranoc..."],
-	"doubt": ["Taaak? A ja jestem królowa angielska! ZŁODZIEJE!", "Akurat! LUDZIE, KRADNĄ!", "Nie ze mną te numery! Gdzie mój kapeć?!"],
-	"chase": ["ZŁODZIEJE!", "Zostaw to, draniu!", "Kapciem cię, kapciem!", "Wracaj tu!", "Ja ci dam po nocy meble nosić!"],
-	"slap": ["A masz!", "I jeszcze raz!", "Za kanapę!", "Pięćset plus w potylicę!"],
-	"call": ["Halo, policja?! Okradają mnie! Tak, w KASKACH!", "Policja? Tu ulica... oni wynoszą mi dom!"],
-	"called": ["Już jadą! Teraz to się zdziwicie!", "Policja będzie za chwilę! Zrobić wam herbaty na komisariat?!"],
-	"cut": ["Halo? HALO?! Głucho... SĄSIEDZI! RATUNKU!", "Nie ma sygnału?! LUDZIEEE!"],
-	"stop_call": ["Oddawaj telefon!", "Nawet zadzwonić nie dadzą!"],
+	"morning": ["The alarm... Is it six already?", "Rise and shine! Coffee, stretches, and... why's it so empty in here?", "Harold, turn that off! Harold?"],
+	"stir": ["mmm... Harold, stop it...", "...five more minutes...", "...who moved the wardrobe...", "...no, I didn't order a couch...", "...mrrr... pork chops..."],
+	"wake": ["Who's there?!", "What was that?!", "Hello?! Is somebody there?", "Is it that cat again?", "Harold, is that you?!"],
+	"look": ["Come out, I can hear you!", "I have a slipper, and I'm not afraid to use it!", "Not on my freshly mopped floor!", "If that's a mouse, it's a very big one..."],
+	"nothing": ["I'm hearing things...", "The pipes. It's definitely the pipes.", "Getting old's no fun. Back to bed.", "It's the cat. Except I don't have a cat."],
+	"missing": ["Wait a minute... where's the {item}?!", "There was a {item} right here! Yesterday!", "The {item}! Did it walk out by itself?!"],
+	"ask": ["WHAT ARE YOU DOING HERE?! At this hour?!", "Gentlemen?! Who let you in?!", "Why are there people in hard hats walking around my house?!"],
+	"believe": ["Ohhh... that's all right, then. Just keep it down.", "Oh, it's you. Close the door behind you.", "Of course. Take the trash out on your way.", "All right, all right... good night..."],
+	"doubt": ["Suuure. And I'm the Queen of England! THIEVES!", "A likely story! HELP, THEY'RE ROBBING ME!", "You can't fool me! Where's my slipper?!"],
+	"chase": ["THIEVES!", "Leave that alone, you scoundrel!", "You're getting the slipper!", "Come back here!", "I'll teach you to move furniture at night!"],
+	"slap": ["Take that!", "And another one!", "That's for the couch!", "Social Security, right in the back of the head!"],
+	"call": ["Hello, police?! I'm being robbed! Yes, in HARD HATS!", "Police? They're... they're carrying out my house!"],
+	"called": ["They're on their way! Now you'll be sorry!", "The police will be here in a minute! Shall I make you some tea for the station?!"],
+	"cut": ["Hello? HELLO?! It's dead... NEIGHBORS! HELP!", "There's no signal?! HEEELP!"],
+	"stop_call": ["Give me back that phone!", "A person can't even make a call!"],
 }
 
 var session: HeistSession
@@ -484,7 +484,7 @@ func _spot_someone(pd: Pedestrian) -> bool:
 	pd.gesture = "angry"
 	say("ask")
 	_go(ASK, ASK_TIME, peer)
-	session.alert_all("%s pyta, co tu robicie! Podejdź i wymyśl coś ([%s])." % [info["name"], Settings.event_text("interact")], "CartoonRed")
+	session.alert_all("%s wants to know what you're doing here! Walk up and make something up ([%s])." % [info["name"], Settings.event_text("interact")], "CartoonRed")
 	return true
 
 
@@ -502,7 +502,7 @@ func _miss_something(pd: Pedestrian) -> bool:
 			continue
 		missing[entry] = true
 		alert = maxf(alert, 0.6)
-		say("missing", (entry as Grabbable).item_name if is_instance_valid(entry) else "to coś")
+		say("missing", (entry as Grabbable).item_name if is_instance_valid(entry) else "that thing")
 		if missing.size() >= MISSING_MAX:
 			_start_call(pd)
 			return true
@@ -542,7 +542,7 @@ func on_talk(who: Pedestrian, pl: Player, what: String) -> void:
 		alert = 0.05
 		_seen.clear()
 		_go(BACK if bed != null and not up else PATROL)
-		session.alert_all("%s łyka wymówkę!" % info["name"], "CartoonGreen")
+		session.alert_all("%s bought it!" % info["name"], "CartoonGreen")
 	else:
 		say("doubt")
 		_scream(who)
@@ -615,7 +615,7 @@ func _slap(pd: Pedestrian, pl: Player) -> void:
 @rpc("authority", "call_local", "reliable")
 func _rpc_slap(at: Vector3) -> void:
 	GearFx.sound(get_tree(), "res://assets/audio/wlamanie/kapec.wav", at + Vector3.UP, 4.0)
-	GearFx.word(get_tree(), "PLASK!", at + Vector3.UP * 1.5, Color(1.0, 0.75, 0.3))
+	GearFx.word(get_tree(), "SMACK!", at + Vector3.UP * 1.5, Color(1.0, 0.75, 0.3))
 	if _slipper != null:
 		var tw := create_tween()
 		_swing = -1.0
@@ -627,7 +627,7 @@ func _start_call(pd: Pedestrian) -> void:
 	pd.gesture = "phone"
 	say("call")
 	_go(CALL, CALL_TIME)
-	session.alert_all("%s dzwoni na policję! Przeszkodź (popchnij albo rzuć czymś)." % info["name"], "CartoonRed")
+	session.alert_all("%s is calling the police! Interrupt it (shove, or throw something)." % info["name"], "CartoonRed")
 
 
 func _do_call(pd: Pedestrian) -> void:
@@ -645,7 +645,7 @@ func _do_call(pd: Pedestrian) -> void:
 	called = true
 	if session.phone_cut:
 		say("cut")
-		HeistSession.noise(pd.global_position, 1.0, "wołanie o pomoc")
+		HeistSession.noise(pd.global_position, 1.0, "cry for help")
 		session.police.server_call(HeistPolice.NEIGHBOUR_TIME)
 	else:
 		say("called")
@@ -661,7 +661,7 @@ func _do_back(pd: Pedestrian) -> void:
 	if _miss_something(pd):
 		return
 	if bed == null or not is_instance_valid(bed) or bed._destroyed or (_homes.has(bed) and bed.global_position.distance_to(_homes[bed]) > 1.5):
-		say("missing", "łóżko")
+		say("missing", "bed")
 		_start_call(pd)
 		return
 	if _spot_someone(pd):

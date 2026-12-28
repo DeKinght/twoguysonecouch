@@ -321,7 +321,7 @@ func notice() -> String:
 		return crew
 	var lost: Array[Grabbable] = swapped_items()
 	if not lost.is_empty():
-		return "To nie ten adres: " + ", ".join(lost.slice(0, 2).map(func(it: Grabbable) -> String: return it.item_name)) \
+		return "Wrong address: " + ", ".join(lost.slice(0, 2).map(func(it: Grabbable) -> String: return it.item_name)) \
 				+ (" i %d inne" % (lost.size() - 2) if lost.size() > 2 else "")
 	return _runaways()
 
@@ -362,11 +362,11 @@ static func format_time(seconds: float) -> String:
 
 ## Tekst paska zlecenia w HUD.
 func hud_text() -> String:
-	var clock: String = format_time(time_left) if time_left > 0.0 else "PO CZASIE"
+	var clock: String = format_time(time_left) if time_left > 0.0 else "OVERTIME"
 	if is_scrap():
-		return "%s    •    Zgniecione: %d / %d    •    Za złom: %d zł" % [clock, delivered_count, total_count, projected_pay()]
+		return "%s    •    Crushed: %d / %d    •    For scrap: $%d" % [clock, delivered_count, total_count, projected_pay()]
 	var extra: String = notice()
-	return "%s    •    Dowiezione: %d / %d    •    Na miejscu: %d / %d    •    Za zlecenie: %d zł%s" % [
+	return "%s    •    Delivered: %d / %d    •    In place: %d / %d    •    For the job: $%d%s" % [
 		clock, delivered_count, total_count, placed_count, total_count, projected_pay(), "" if extra == "" else "    •    " + extra]
 
 
@@ -376,4 +376,4 @@ func _runaways() -> String:
 	for entry in _items:
 		if is_instance_valid(entry) and (entry as Grabbable).is_empty_cage():
 			names.append((entry as Grabbable).item_name)
-	return "" if names.is_empty() else "Łapcie: " + ", ".join(names)
+	return "" if names.is_empty() else "Get these: " + ", ".join(names)

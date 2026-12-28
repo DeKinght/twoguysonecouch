@@ -6,19 +6,19 @@ extends RefCounted
 ## livery: numer poziomu w UpgradeCatalog "livery"; goal: ile trzeba; unit: dopisek do licznika; done: co mówi szef, gdy się uda.
 
 const DEEDS: Array[Dictionary] = [
-	{"id": "one_star", "livery": 14, "goal": 1, "text": "Dostańcie pierwszą opinię 1★", "done": "Gorzej już nie będzie. Powieśmy to na busie."},
-	{"id": "scrap", "livery": 18, "goal": 3, "text": "Zróbcie 3 zlecenia na złom", "done": "Szef złomu pytał, czy zostawicie też busa."},
-	{"id": "drift", "livery": 13, "goal": 60, "unit": " s", "text": "Jedźcie bokiem razem przez 60 sekund", "done": "Babcie z przystanku trzymały transparent."},
-	{"id": "punctual", "livery": 11, "goal": 10, "text": "Zróbcie 10 zleceń z rzędu bez spóźnienia", "done": "Szybciej niż karetka. Karetka się obraziła."},
-	{"id": "fast", "livery": 2, "goal": 3, "text": "Trzy razy wygrajcie zakład „Skończ w połowie czasu”", "done": "Zegarek też chciał jechać z wami. Nie zdążył."},
-	{"id": "rivals", "livery": 8, "goal": 3, "text": "Trzy razy pogońcie ekipę konkurencji", "done": "Podobno zmienili trasę do pracy. I pracę."},
-	{"id": "clean_port", "livery": 21, "goal": 1, "text": "Zróbcie zlecenie z portu bez ani jednego mandatu", "done": "Żaden radiowóz nic nie widział. My też nie."},
-	{"id": "hamster", "livery": 20, "goal": 1, "text": "Zdobądźcie 5★ w sklepie zoologicznym", "done": "Chomik napisał list polecający. Trochę pogryziony."},
-	{"id": "burglar", "livery": 1, "goal": 1, "text": "Zróbcie udaną nocną robotę", "done": "Nic nie wiem i nic nie mówię. Ale ładny bus."},
-	{"id": "stash", "livery": 31, "goal": 10000, "unit": " zł", "text": "Miejcie naraz 10 000 zł brudnej gotówki", "done": "Kanapa w biurze zrobiła się dziwnie wypchana."},
-	{"id": "laundry", "livery": 32, "goal": 10000, "unit": " zł", "text": "Wypierzcie w pralni 10 000 zł", "done": "Pachnie lawendą. Księgowa płacze ze wzruszenia."},
-	{"id": "casino", "livery": 35, "goal": 1, "text": "Rozbijcie bank w kasynie", "done": "Złota Kanapa przysłała kwiaty. I ochroniarza."},
-	{"id": "everywhere", "livery": 19, "goal": 18, "text": "Zróbcie zlecenie w każdym z 18 budynków", "done": "Skończyły się adresy. Naklejek nie."},
+	{"id": "one_star", "livery": 14, "goal": 1, "text": "Get your first 1★ review", "done": "It can't get any worse. Let's put it on the van."},
+	{"id": "scrap", "livery": 18, "goal": 3, "text": "Do 3 scrapyard jobs", "done": "The scrapyard boss asked if you're leaving the van too."},
+	{"id": "drift", "livery": 13, "goal": 60, "unit": " s", "text": "Go sideways for 60 seconds in total", "done": "The grandmas at the bus stop held up a sign."},
+	{"id": "punctual", "livery": 11, "goal": 10, "text": "Do 10 jobs in a row without being late", "done": "Faster than an ambulance. The ambulance is offended."},
+	{"id": "fast", "livery": 2, "goal": 3, "text": "Win the \"Done in half the time\" wager three times", "done": "The stopwatch wanted to come along. It didn't make it."},
+	{"id": "rivals", "livery": 8, "goal": 3, "text": "Chase off a rival crew three times", "done": "I hear they changed their route to work. And their work."},
+	{"id": "clean_port", "livery": 21, "goal": 1, "text": "Do a job from the port without a single ticket", "done": "No patrol car saw anything. Neither did we."},
+	{"id": "hamster", "livery": 20, "goal": 1, "text": "Get 5★ at the pet shop", "done": "The hamster wrote you a reference. It's a little chewed."},
+	{"id": "burglar", "livery": 1, "goal": 1, "text": "Pull off a night job", "done": "I know nothing and I'm saying nothing. Nice van, though."},
+	{"id": "stash", "livery": 31, "goal": 10000, "unit": "$", "text": "Have $10,000 in dirty cash at once", "done": "The office couch got strangely lumpy."},
+	{"id": "laundry", "livery": 32, "goal": 10000, "unit": "$", "text": "Launder $10,000", "done": "It smells like lavender. The accountant's crying, she's so moved."},
+	{"id": "casino", "livery": 35, "goal": 1, "text": "Break the bank at the casino", "done": "The Golden Couch sent flowers. And a bouncer."},
+	{"id": "everywhere", "livery": 19, "goal": 18, "text": "Do a job in every one of the 18 buildings", "done": "We're out of addresses. We're not out of stickers."},
 ]
 
 
@@ -42,9 +42,12 @@ static func livery_name(d: Dictionary) -> String:
 	return String(UpgradeCatalog.level("livery", int(d["livery"])).get("name", "?"))
 
 
-## Postęp do pokazania: "2 z 3", "41 s z 60 s"; przy jednorazowych pusty.
+## Postęp do pokazania: "2 of 3", "41 s of 60 s", "$200 of $10,000"; przy jednorazowych pusty.
 static func progress(d: Dictionary, have: float) -> String:
 	if int(d["goal"]) <= 1:
 		return ""
 	var unit: String = d.get("unit", "")
-	return "%d%s z %d%s" % [mini(floori(have), int(d["goal"])), unit, d["goal"], unit]
+	var now: int = mini(floori(have), int(d["goal"]))
+	if unit == "$":
+		return "%s of %s" % [ComputerScreen._money(now), ComputerScreen._money(int(d["goal"]))]
+	return "%d%s of %d%s" % [now, unit, d["goal"], unit]

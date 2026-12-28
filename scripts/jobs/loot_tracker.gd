@@ -128,7 +128,7 @@ func _server_pocket(peer: int, item_name: String, phase: int) -> void:
 			pocketed.append({"kind": item.loot, "name": item.item_name, "value": roundi(item.value),
 					"node": String(item.name), "peer": peer, "wish": item.wanted})
 			_share()
-			var text: String = "Do kieszeni: %s (%d zł)" % [ClientLines.lower_name(item.item_name), roundi(item.value)]
+			var text: String = "In your pocket: %s ($%d)" % [ClientLines.lower_name(item.item_name), roundi(item.value)]
 			_tell(peer, true, text)
 
 
@@ -136,7 +136,7 @@ func _server_pocket(peer: int, item_name: String, phase: int) -> void:
 func server_catch(peer: int) -> void:
 	caught += 1
 	if pocketing.erase(peer):
-		_tell(peer, false, "Klient cię przyłapał!")
+		_tell(peer, false, "The client caught you!")
 
 
 func _tell(peer: int, ok: bool, text: String) -> void:
@@ -224,7 +224,7 @@ func server_spill(peer: int) -> void:
 		it.global_position = pl.global_position + way * 0.22 + Vector3.UP * (0.7 + 0.15 * i)
 		it.linear_velocity = way * 1.3 + Vector3.UP * 1.5
 		it.angular_velocity = way * 5.0
-	server_alert("%s: wysypały się kieszenie!" % Net.get_player_name(peer), "CartoonRed")
+	server_alert("%s just emptied their pockets on the floor!" % Net.get_player_name(peer), "CartoonRed")
 	var client := (get_parent() as JobSession).client() if get_parent() is JobSession else null
 	if client != null:
 		client.on_spill(pl, peer)
@@ -276,14 +276,14 @@ func _server_pass(from: int, to: int) -> void:
 	if from == to or a == null or b == null or a.global_position.distance_to(b.global_position) > 3.5:
 		return
 	if count_of(to) >= room_of(to):
-		_tell(from, false, "%s ma pełne kieszenie" % Net.get_player_name(to))
+		_tell(from, false, "%s's pockets are full" % Net.get_player_name(to))
 		return
 	for i in range(pocketed.size() - 1, -1, -1):
 		if int(pocketed[i]["peer"]) == from:
 			pocketed[i]["peer"] = to
 			_share()
-			_tell(from, true, "Podane: %s" % ClientLines.lower_name(String(pocketed[i]["name"])))
-			_tell(to, true, "%s wciska ci do kieszeni: %s" % [Net.get_player_name(from), ClientLines.lower_name(String(pocketed[i]["name"]))])
+			_tell(from, true, "Passed over: %s" % ClientLines.lower_name(String(pocketed[i]["name"])))
+			_tell(to, true, "%s slips something into your pocket: %s" % [Net.get_player_name(from), ClientLines.lower_name(String(pocketed[i]["name"]))])
 			return
 
 
@@ -297,7 +297,7 @@ func _wish_sms() -> void:
 	for it in items:
 		if is_instance_valid(it) and (it as Grabbable).wanted and me.global_position.distance_to(_start.get(String((it as Node).name), Vector3.INF)) < 16.0:
 			_wish_said = true
-			get_tree().call_group("hud", "show_alert", "SMS od pasera: szukam „%s”. Płacę dużo lepiej niż zwykle." % (it as Grabbable).item_name, "CartoonGreen")
+			get_tree().call_group("hud", "show_alert", "Text from the fence: I'm looking for a \"%s.\" I'll pay a lot more than usual." % (it as Grabbable).item_name, "CartoonGreen")
 			return
 
 
@@ -351,7 +351,7 @@ func server_settle(client: Dictionary, in_base: Callable) -> Dictionary:
 			cash += int(t["value"])
 		else:
 			var wish: bool = t.get("wish", false)
-			hideout.append({"name": String(t["name"]) + (" (na zamówienie)" if wish else ""), "kind": t["kind"], "value": int(t["value"]),
+			hideout.append({"name": String(t["name"]) + (" (on order)" if wish else ""), "kind": t["kind"], "value": int(t["value"]),
 					"price": roundi(LootCatalog.fence_price(t["kind"], int(t["value"])) * (LootCatalog.WISH_MULT if wish else 1.0))})
 	outcome = {"taken": taken.size(), "cash": cash, "hideout": hideout, "found": found, "fine": fine,
 			"caught": caught, "returned": returned, "reward": reward}

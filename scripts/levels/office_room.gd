@@ -45,20 +45,20 @@ const DECOR: Array = [
 	[MEBLE, "zegar_zakladowy", Vector3(8.735, 2.72, 16.62), E, 0.62, false],
 ]
 const LOOSE: Array = [
-	[NEW, "office_chair", "Fotel biurowy", Vector3(7.28, 0, 18.05), 1.3, 1.05, 11.0],
-	[NEW, "trash_bin", "Kosz na śmieci", Vector3(8.45, 0, 16.92), 0.7, 0.48, 3.0],
-	[NEW, "table_lamp", "Lampka", Vector3(8.38, 0.75, 17.52), E, 0.4, 2.0],
-	[PROPS, "mug", "Kubek szefa", Vector3(8.12, 0.75, 17.72), 0.6, 1.0, 0.6],
-	[PROPS, "rubik_cube", "Kostka", Vector3(8.05, 0.75, 18.72), 0.4, 1.0, 0.4],
-	[PROPS, "globe", "Globus", Vector3(7.36, 1.1, 19.62), 2.6, 1.0, 2.0],
+	[NEW, "office_chair", "Desk Chair", Vector3(7.28, 0, 18.05), 1.3, 1.05, 11.0],
+	[NEW, "trash_bin", "Trash Can", Vector3(8.45, 0, 16.92), 0.7, 0.48, 3.0],
+	[NEW, "table_lamp", "Table Lamp", Vector3(8.38, 0.75, 17.52), E, 0.4, 2.0],
+	[PROPS, "mug", "Boss's Mug", Vector3(8.12, 0.75, 17.72), 0.6, 1.0, 0.6],
+	[PROPS, "rubik_cube", "Puzzle Cube", Vector3(8.05, 0.75, 18.72), 0.4, 1.0, 0.4],
+	[PROPS, "globe", "Globe", Vector3(7.36, 1.1, 19.62), 2.6, 1.0, 2.0],
 	[NEW, "radio_retro", "Radio", Vector3(8.35, 1.08, 19.6), E + 0.3, 0.36, 3.0],
-	[PROPS, "book_stack", "Książki", Vector3(4.84, 0.43, 17.12), 0.4, 1.0, 2.5],
-	[NEW, "pizza_boxes", "Pizza (stara)", Vector3(4.99, 0.43, 17.62), 1.2, 0.36, 1.0],
-	[PROPS, "duck_rubber", "Kaczka szefa", Vector3(4.96, 0.43, 17.98), 1.9, 1.0, 0.3],
-	[NEW, "box_taped", "Karton", Vector3(6.05, 0, 19.45), 0.2, 0.5, 6.0],
-	[NEW, "box_taped", "Karton", Vector3(6.6, 0, 19.5), -0.15, 0.46, 5.0],
-	[NEW, "box_open", "Pusty karton", Vector3(6.2, 0.44, 19.45), 0.5, 0.5, 1.5],
-	[PROPS, "garden_gnome", "Krasnal prezesa", Vector3(3.25, 0, 14.85), 0.8, 1.0, 5.0],
+	[PROPS, "book_stack", "Books", Vector3(4.84, 0.43, 17.12), 0.4, 1.0, 2.5],
+	[NEW, "pizza_boxes", "Pizza (Old)", Vector3(4.99, 0.43, 17.62), 1.2, 0.36, 1.0],
+	[PROPS, "duck_rubber", "Boss's Duck", Vector3(4.96, 0.43, 17.98), 1.9, 1.0, 0.3],
+	[NEW, "box_taped", "Box", Vector3(6.05, 0, 19.45), 0.2, 0.5, 6.0],
+	[NEW, "box_taped", "Box", Vector3(6.6, 0, 19.5), -0.15, 0.46, 5.0],
+	[NEW, "box_open", "Empty Box", Vector3(6.2, 0.44, 19.45), 0.5, 0.5, 1.5],
+	[PROPS, "garden_gnome", "Chairman's Gnome", Vector3(3.25, 0, 14.85), 0.8, 1.0, 5.0],
 ]
 ## [środek strefy E, rozmiar, rodzaj] - patrz HqGadget.
 const GADGETS: Array = [

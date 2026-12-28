@@ -378,8 +378,8 @@ func _rpc_best() -> void:
 
 static func best(id: String, unit: String, div: float, places: int) -> String:
 	var r: Dictionary = Company.records.get(id, {})
-	return "" if r.is_empty() else "Rekord: %s  %s %s" % [r["name"], number(int(r["score"]) / div, places), unit]
+	return "" if r.is_empty() else "Record: %s  %s %s" % [r["name"], number(int(r["score"]) / div, places), unit]
 
 
 static func number(x: float, places: int) -> String:
-	return String.num(x, places).pad_decimals(places).replace(".", ",")
+	return String.num(x, places).pad_decimals(places)

@@ -8,7 +8,7 @@ extends Control
 
 enum Page { MAIN, SLOTS, JOIN, LOBBY, SETTINGS, LAN }
 
-const VERSION_TEXT: String = "prototyp v0.1"
+const VERSION_TEXT: String = "prototype v0.1"
 const LEFT: float = 96.0                             ## lewy margines wszystkiego
 const LOGO := Vector2(620, 336)                      ## proporcje logo ~1.84 : 1
 const LOGO_SMALL := Vector2(286, 155)
@@ -62,8 +62,8 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	Net.input_locked = false
 	Settings.menu_open = false
-	if not Net.steam_ready and Net.local_name == "Gracz":
-		Net.local_name = "Gracz%d" % randi_range(1, 99)
+	if not Net.steam_ready and Net.local_name == "Player":
+		Net.local_name = "Player%d" % randi_range(1, 99)
 
 	add_child(MenuBackdrop.new())
 	_build_layout()
@@ -99,7 +99,7 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	if _current == Page.LOBBY and _wait_label.visible:
 		_wait_time += delta
-		_wait_label.text = "Czekamy, aż szef ekipy zacznie robotę" + ".".repeat(int(_wait_time * 2.0) % 4)
+		_wait_label.text = "Waiting for the crew boss to start the job" + ".".repeat(int(_wait_time * 2.0) % 4)
 
 
 ## Esc cofa z podstrony, a strzałki zaznaczają pierwszą pozycję, gdy nic nie jest zaznaczone.
@@ -142,7 +142,7 @@ func _build_layout() -> void:
 	sway.tween_property(_logo, "rotation", deg_to_rad(-0.8), 1.8)
 
 	_tagline = Label.new()
-	_tagline.text = "Wnosimy. Upuszczamy. Płacimy za szkody."
+	_tagline.text = "We carry it. We drop it. We pay for the damage."
 	_tagline.add_theme_font_override("font", BossNote.hand_font())
 	_tagline.add_theme_font_size_override("font_size", 38)
 	_tagline.add_theme_color_override("font_color", Color("f3dfb8"))
@@ -158,15 +158,15 @@ func _build_layout() -> void:
 	footer.offset_top = -46.0
 	footer.offset_bottom = -20.0
 	add_child(footer)
-	for text: String in ["Grasz jako: %s" % Net.local_name, VERSION_TEXT]:
+	for text: String in ["Playing as: %s" % Net.local_name, VERSION_TEXT]:
 		var l := Label.new()
 		l.theme_type_variation = "DarkLabel"
 		l.text = text
 		footer.add_child(l)
 	if OS.is_debug_build():
 		var lan := LinkButton.new()
-		lan.text = "Test lokalny (IP)"
-		lan.tooltip_text = "Tylko w wersji deweloperskiej"
+		lan.text = "Local test (IP)"
+		lan.tooltip_text = "Developer build only"
 		lan.add_theme_font_size_override("font_size", 19)
 		lan.pressed.connect(func() -> void: if not _in_lobby(): _show(Page.LAN))
 		footer.add_child(lan)
@@ -269,10 +269,10 @@ func _build_main_page() -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 16)
 	_play = MenuCarton.make("GRAJ", "graj", "kanapa", func() -> void: _choose_slot(false))
-	var join := MenuCarton.make("Dołącz do ekipy", "dolacz", "telefon", func() -> void: _show(Page.JOIN))
+	var join := MenuCarton.make("Join a Crew", "dolacz", "telefon", func() -> void: _show(Page.JOIN))
 	_cartons = [_play, join,
-		MenuCarton.make("Ustawienia", "ustawienia", "narzedzia", func() -> void: _show(Page.SETTINGS)),
-		MenuCarton.make("Wyjdź", "wyjdz", "drzwi", func() -> void: get_tree().quit())]
+		MenuCarton.make("Settings", "ustawienia", "narzedzia", func() -> void: _show(Page.SETTINGS)),
+		MenuCarton.make("Quit", "wyjdz", "drzwi", func() -> void: get_tree().quit())]
 	for c: MenuCarton in _cartons:
 		box.add_child(c)
 	if not Net.steam_ready:
@@ -284,20 +284,20 @@ func _build_main_page() -> Control:
 ## Co kryje się pod „Graj”: ostatnio prowadzona firma albo zaproszenie do założenia pierwszej.
 func _refresh_play() -> void:
 	if not Net.steam_ready:
-		_play.note = "Włącz Steama i uruchom grę ponownie"
+		_play.note = "Start Steam and run the game again"
 		_play.tooltip_text = Net.steam_status
 		return
 	var last: Dictionary = Company.slot_info(Settings.save_slot)
 	if Settings.save_slot == Company.CREATIVE and not last.is_empty():
-		_play.note = "Ostatnio: tryb kreatywny"
+		_play.note = "Last played: creative mode"
 		return
-	_play.note = "Załóż firmę przeprowadzkową" if last.is_empty() else "Ostatnio: %s, dzień %d" % [last["plate"], last["day"]]
+	_play.note = "Start a moving company" if last.is_empty() else "Last played: %s, day %d" % [last["plate"], last["day"]]
 
 
 # --- Wybór zapisu ----------------------------------------------------------------------
 
 func _build_slots_page() -> Control:
-	var page := _page("Wybierz firmę", 690.0, "FORM 2G-1C   WE BREAK IT, YOU SIGN IT")
+	var page := _page("Pick a Company", 690.0, "FORM 2G-1C   WE BREAK IT, YOU SIGN IT")
 	_cards = VBoxContainer.new()
 	_cards.add_theme_constant_override("separation", 12)
 	page.body.add_child(_cards)
@@ -307,7 +307,7 @@ func _build_slots_page() -> Control:
 
 ## Mały powrót w nagłówku kartki, na każdej stronie w tym samym miejscu (to samo robi Esc).
 func _back_button() -> Button:
-	var b := _button("‹ Wróć", "SmallButton", _go_back)
+	var b := _button("‹ Back", "SmallButton", _go_back)
 	b.focus_mode = Control.FOCUS_NONE
 	return b
 
@@ -353,50 +353,50 @@ func _on_slot_chosen(index: int, card: SaveCard) -> void:
 
 
 func _build_join_page() -> Control:
-	var page := _page("Dołącz do ekipy", 640.0, "FORM 3-B   NEW GUY CARRIES THE FRIDGE")
-	page.side.add_child(_button("Odśwież", "SmallButton", func() -> void: Net.request_lobby_list()))
+	var page := _page("Join a Crew", 640.0, "FORM 3-B   NEW GUY CARRIES THE FRIDGE")
+	page.side.add_child(_button("Refresh", "SmallButton", func() -> void: Net.request_lobby_list()))
 	page.side.add_child(_back_button())
 	_lobby_list = ItemList.new()
 	_lobby_list.custom_minimum_size = Vector2(0, 250)
 	_lobby_list.item_activated.connect(func(_i: int) -> void: _on_join_selected())
 	page.body.add_child(_lobby_list)
-	_lobby_empty = _muted("Nikt teraz nie szuka rąk do pracy.\nPoproś kumpla o kod ekipy.")
+	_lobby_empty = _muted("Nobody needs a pair of hands right now.\nAsk a buddy for their crew code.")
 	_lobby_empty.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_lobby_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lobby_empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_lobby_empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lobby_list.add_child(_lobby_empty)
-	page.body.add_child(_button("Dołącz do zaznaczonej", "PrimaryButton", _on_join_selected))
+	page.body.add_child(_button("Join Selected", "PrimaryButton", _on_join_selected))
 
 	page.body.add_child(HSeparator.new())
 	var code_row := HBoxContainer.new()
 	code_row.add_theme_constant_override("separation", 12)
 	page.body.add_child(code_row)
 	_code_edit = LineEdit.new()
-	_code_edit.placeholder_text = "Kod od kumpla (same cyfry)"
+	_code_edit.placeholder_text = "Code from a buddy (digits only)"
 	_code_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_code_edit.text_submitted.connect(func(_t: String) -> void: _on_join_by_code())
 	code_row.add_child(_code_edit)
-	code_row.add_child(_button("Dołącz z kodem", "", _on_join_by_code))
+	code_row.add_child(_button("Join With Code", "", _on_join_by_code))
 	return page
 
 
 func _build_lobby_page() -> Control:
-	var page := _page("Twoja ekipa", 678.0, "FORM 1-A   CREW MANIFEST, MIND YOUR BACK")
+	var page := _page("Your Crew", 678.0, "FORM 1-A   CREW MANIFEST, MIND YOUR BACK")
 	_code_row = HBoxContainer.new()
 	_code_row.add_theme_constant_override("separation", 10)
 	page.side.add_child(_code_row)
-	_code_row.add_child(_button("Kopiuj kod", "SmallButton", func() -> void:
+	_code_row.add_child(_button("Copy Code", "SmallButton", func() -> void:
 		DisplayServer.clipboard_set(str(Net.lobby_id))
-		_toast("Kod ekipy skopiowany. Wyślij go kumplom!")))
-	_code_row.add_child(_button("Zaproś", "SmallButton", func() -> void: Net.invite_friends()))
+		_toast("Crew code copied. Send it to your buddies!")))
+	_code_row.add_child(_button("Invite", "SmallButton", func() -> void: Net.invite_friends()))
 
 	_player_slots = HBoxContainer.new()
 	_player_slots.add_theme_constant_override("separation", 18)
 	page.body.add_child(_player_slots)
 	_firm_row = VBoxContainer.new()
 	page.body.add_child(_firm_row)
-	_start_button = _button("Zaczynamy robotę", "PrimaryButton", func() -> void:
+	_start_button = _button("Get to Work", "PrimaryButton", func() -> void:
 		Company.ensure_saved()
 		Net.start_game())
 	_start_button.custom_minimum_size.y = 70.0
@@ -405,40 +405,40 @@ func _build_lobby_page() -> Control:
 	_wait_label = Label.new()
 	_wait_label.theme_type_variation = "HeadingLabel"
 	page.body.add_child(_wait_label)
-	_leave_button = _button("Rozwiąż ekipę", "", _on_leave_lobby)
-	_change_button = _button("Zmień firmę", "", func() -> void: _show(Page.SLOTS))
+	_leave_button = _button("Break Up the Crew", "", _on_leave_lobby)
+	_change_button = _button("Change Company", "", func() -> void: _show(Page.SLOTS))
 	page.body.add_child(_pair(_change_button, _leave_button))
 	return page
 
 
 func _build_settings_page() -> Control:
-	var page := _page("Ustawienia", SettingsPanel.SIZE.x, "FORM 9-C   DO NOT TOUCH THAT. OR THAT.")
+	var page := _page("Settings", SettingsPanel.SIZE.x, "FORM 9-C   DO NOT TOUCH THAT. OR THAT.")
 	page.side.add_child(_back_button())
 	page.body.add_child(SettingsPanel.new())
 	return page
 
 
 func _build_lan_page() -> Control:
-	var page := _page("Test lokalny", 560.0, "FORM 0-X   STAFF ONLY")
+	var page := _page("Local Test", 560.0, "FORM 0-X   STAFF ONLY")
 	page.side.add_child(_back_button())
-	page.body.add_child(_muted("Do testów kilku okien gry na jednym komputerze. W wydanej grze tego nie ma."))
+	page.body.add_child(_muted("For testing with several game windows on one computer. Not in the released game."))
 	_map_select = OptionButton.new()
 	for level_name: String in Net.LEVELS:
 		_map_select.add_item(level_name)
 	_map_select.selected = maxi(0, Net.LEVELS.values().find(Net.level_scene))
 	_map_select.item_selected.connect(func(index: int) -> void: Net.level_scene = Net.LEVELS.values()[index])
 	page.body.add_child(_map_select)
-	page.body.add_child(_button("Hostuj (IP)", "PrimaryButton", _choose_slot.bind(true)))
+	page.body.add_child(_button("Host (IP)", "PrimaryButton", _choose_slot.bind(true)))
 	page.body.add_child(HSeparator.new())
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	page.body.add_child(row)
 	_ip_edit = LineEdit.new()
 	_ip_edit.text = "127.0.0.1"
-	_ip_edit.placeholder_text = "IP hosta"
+	_ip_edit.placeholder_text = "Host IP"
 	_ip_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(_ip_edit)
-	row.add_child(_button("Dołącz (IP)", "", _on_lan_join))
+	row.add_child(_button("Join (IP)", "", _on_lan_join))
 	return page
 
 
@@ -497,15 +497,15 @@ func _toast(message: String, is_error: bool = false) -> void:
 
 func _on_host_pressed() -> void:
 	if Net.host_game_steam():
-		_toast("Rozkładamy kartony… zbieram ekipę.")
+		_toast("Unfolding boxes… rounding up the crew.")
 	else:
-		_toast("Nie udało się zebrać ekipy. Sprawdź Steama.", true)
+		_toast("Couldn't round up the crew. Check Steam.", true)
 
 
 func _on_join_selected() -> void:
 	var selected: PackedInt32Array = _lobby_list.get_selected_items()
 	if selected.is_empty() or selected[0] >= _lobby_ids.size():
-		_toast("Najpierw zaznacz ekipę na liście.", true)
+		_toast("Pick a crew from the list first.", true)
 		return
 	_join(_lobby_ids[selected[0]])
 
@@ -513,16 +513,16 @@ func _on_join_selected() -> void:
 func _on_join_by_code() -> void:
 	var text: String = _code_edit.text.strip_edges()
 	if not text.is_valid_int():
-		_toast("Kod ekipy to same cyfry.", true)
+		_toast("A crew code is digits only.", true)
 		return
 	_join(text.to_int())
 
 
 func _join(lobby: int) -> void:
 	if Net.join_lobby(lobby):
-		_toast("Dołączam do ekipy…")
+		_toast("Joining the crew…")
 	else:
-		_toast("Nie można dołączyć do tej ekipy.", true)
+		_toast("Can't join that crew.", true)
 
 
 func _on_leave_lobby() -> void:
@@ -533,7 +533,7 @@ func _on_leave_lobby() -> void:
 func _on_lan_host() -> void:
 	var err: Error = Net.host_game()
 	if err != OK:
-		_toast("Nie można uruchomić hosta (kod %d)." % err, true)
+		_toast("Can't start the host (code %d)." % err, true)
 		return
 	_show(Page.LOBBY)
 
@@ -541,9 +541,9 @@ func _on_lan_host() -> void:
 func _on_lan_join() -> void:
 	var err: Error = Net.join_game(_ip_edit.text.strip_edges())
 	if err != OK:
-		_toast("Nieprawidłowy adres (kod %d)." % err, true)
+		_toast("Invalid address (code %d)." % err, true)
 		return
-	_toast("Łączę…")
+	_toast("Connecting…")
 
 
 # --- Odświeżanie ------------------------------------------------------------------------
@@ -573,7 +573,7 @@ func _refresh_lobby() -> void:
 	_start_button.visible = is_host
 	_wait_label.visible = not is_host
 	_change_button.visible = is_host
-	_leave_button.text = "Rozwiąż ekipę" if is_host else "Odejdź z ekipy"
+	_leave_button.text = "Break Up the Crew" if is_host else "Leave Crew"
 	for child: Node in _firm_row.get_children():
 		_firm_row.remove_child(child)
 		child.queue_free()

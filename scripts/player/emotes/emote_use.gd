@@ -186,7 +186,7 @@ static func _make_paper() -> Node3D:
 		hinge.add_child(page)
 		for face: float in [-1.0, 1.0]:
 			var head := Label3D.new()
-			head.text = "KANAPA\nNA CZWARTYM!" if s > 0.0 else "WINDA\nZNOWU STOI"
+			head.text = "COUCH TO\nTHE FOURTH FLOOR!" if s > 0.0 else "ELEVATOR'S\nBROKEN AGAIN"
 			head.font = UITheme.hud_font(900)
 			head.font_size = 44
 			head.pixel_size = 0.00072

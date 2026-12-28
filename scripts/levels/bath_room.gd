@@ -27,16 +27,16 @@ const DECOR: Array = [
 	[HQ, "tab_papier", Vector3(12.95, 1.42, 12.496), S, 1.0, false],
 ]
 const LOOSE: Array = [
-	[HQ, "przepychacz", "Przepychacz", Vector3(12.52, 0.008, 12.78), 0.4, 1.0, 1.2],
-	[HQ, "papier_rolka", "Rolka papieru", Vector3(10.02, 0.008, 12.86), 0.2, 1.0, 0.4],
-	[HQ, "papier_rolka", "Rolka papieru", Vector3(10.02, 0.008, 13.02), 1.7, 1.0, 0.4],
-	[HQ, "papier_rolka", "Rolka papieru", Vector3(10.02, 0.008, 13.18), 0.9, 1.0, 0.4],
-	[HQ, "papier_rolka", "Rolka papieru", Vector3(10.02, 0.133, 12.94), 2.2, 1.0, 0.4],
-	[HQ, "papier_rolka", "Rolka papieru", Vector3(10.02, 0.133, 13.1), 0.5, 1.0, 0.4],
-	[HQ, "papier_rolka", "Rolka papieru", Vector3(10.02, 0.258, 13.02), 1.1, 1.0, 0.4],
-	[PROPS, "duck_rubber", "Kaczka", Vector3(12.75, 0.135, 16.1), 2.4, 1.0, 0.3],
-	[NEW, "trash_bin", "Kosz", Vector3(9.72, 0.008, 16.6), 0.3, 0.42, 2.5],
-	[NEW, "plant_fern", "Paprotka", Vector3(11.76, 0.85, 16.68), 0.3, 0.3, 2.0],
+	[HQ, "przepychacz", "Plunger", Vector3(12.52, 0.008, 12.78), 0.4, 1.0, 1.2],
+	[HQ, "papier_rolka", "Toilet Paper Roll", Vector3(10.02, 0.008, 12.86), 0.2, 1.0, 0.4],
+	[HQ, "papier_rolka", "Toilet Paper Roll", Vector3(10.02, 0.008, 13.02), 1.7, 1.0, 0.4],
+	[HQ, "papier_rolka", "Toilet Paper Roll", Vector3(10.02, 0.008, 13.18), 0.9, 1.0, 0.4],
+	[HQ, "papier_rolka", "Toilet Paper Roll", Vector3(10.02, 0.133, 12.94), 2.2, 1.0, 0.4],
+	[HQ, "papier_rolka", "Toilet Paper Roll", Vector3(10.02, 0.133, 13.1), 0.5, 1.0, 0.4],
+	[HQ, "papier_rolka", "Toilet Paper Roll", Vector3(10.02, 0.258, 13.02), 1.1, 1.0, 0.4],
+	[PROPS, "duck_rubber", "Duck", Vector3(12.75, 0.135, 16.1), 2.4, 1.0, 0.3],
+	[NEW, "trash_bin", "Trash Can", Vector3(9.72, 0.008, 16.6), 0.3, 0.42, 2.5],
+	[NEW, "plant_fern", "Fern", Vector3(11.76, 0.85, 16.68), 0.3, 0.3, 2.0],
 ]
 const GADGETS: Array = [
 	[Vector3(12.95, 0.62, 12.72), Vector3(0.5, 0.5, 0.42), "spluczka", S],

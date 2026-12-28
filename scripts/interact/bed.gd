@@ -27,9 +27,9 @@ func interact_text() -> String:
 	if why != "":
 		return why
 	if Company.rate_short() > 0:
-		return "Idź spać (na ratę brakuje %s)" % ComputerScreen._money(Company.rate_short())
+		return "Go to sleep (%s short for the loan payment)" % ComputerScreen._money(Company.rate_short())
 	var left: int = Company.jobs_left()
-	return "Idź spać" if left == 0 else "Idź spać (dziś jeszcze %d %s)" % [left, "zlecenie" if left == 1 else "zlecenia"]
+	return "Go to sleep" if left == 0 else "Go to sleep (%d %s left today)" % [left, "zlecenie" if left == 1 else "zlecenia"]
 
 
 func interact() -> void:
@@ -45,7 +45,7 @@ func interact() -> void:
 static func warning() -> String:
 	var way: String = ""
 	if not Company.delay_used:
-		way = " Bank może jeszcze raz odroczyć termin."
+		way = " The bank can push the date back one more time."
 	elif not Company.loot.is_empty() or Company.cash > 0:
-		way = " Macie jeszcze fanty do opchnięcia na darkwebie."
-	return "Brakuje %s na ratę! Zaśniecie bez niej, obudzicie się bez firmy.%s" % [ComputerScreen._money(Company.rate_short()), way]
+		way = " You've still got goods to sell on the dark web."
+	return "You're %s short for the loan payment! Fall asleep without it, and you'll wake up without a company.%s" % [ComputerScreen._money(Company.rate_short()), way]

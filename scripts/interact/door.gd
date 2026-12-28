@@ -25,9 +25,9 @@ extends Node3D
 @export var sound_close: AudioStream
 ## Gdzie gra dźwięk względem zawiasu (np. środek bramy).
 @export var sound_offset: Vector3 = Vector3(0.0, 1.0, 0.0)
-@export var label_closed: String = "Otwórz drzwi"
-@export var label_open: String = "Zamknij drzwi"
-@export_group("Skrzydło")
+@export var label_closed: String = "Open the door"
+@export var label_open: String = "Close the door"
+@export_group("Wing")
 ## Rozmiar skrzydła [m] (X grubość, Y wysokość, Z szerokość od zawiasu). Zero = buduje skrypt.
 @export var panel_size: Vector3 = Vector3.ZERO:
 	set(v):

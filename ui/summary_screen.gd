@@ -50,7 +50,7 @@ func _ready() -> void:
 
 	var heist: bool = data.get("heist", false)
 	var early: bool = data.get("early", true)
-	_sheet = Clipboard.new(String(data["title"]) if data.has("title") else ("Zlecenie zakończone" if early else "Czas minął"), 620.0,
+	_sheet = Clipboard.new(String(data["title"]) if data.has("title") else ("Job Complete" if early else "Time's Up"), 620.0,
 			"FORM 13   NOBODY SAW ANYTHING" if heist else "FORM 7-B   JOB DONE, BACKS GONE")
 	_sheet.stain = not heist
 	_sheet.title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -67,13 +67,13 @@ func _ready() -> void:
 		_build_result(box)
 		return
 
-	_label(box, "W busie: %d z %d rzeczy" % [data["loaded"], data["total"]], 22, FADED)
+	_label(box, "In the van: %d of %d items" % [data["loaded"], data["total"]], 22, FADED)
 	_rule(box)
 	var damage: int = Ledger.total_lost()
-	_row(box, "Zapłata od klienta", int(data["base_pay"]))
-	_row(box, "Szkody", -damage)
+	_row(box, "Client's payment", int(data["base_pay"]))
+	_row(box, "Damage", -damage)
 	if int(data["missing_count"]) > 0:
-		_row(box, "Niedowiezione (%d szt.)" % data["missing_count"], -int(data["missing_value"]))
+		_row(box, "Not delivered (%d items)" % data["missing_count"], -int(data["missing_value"]))
 	_damage_section(box, 170)
 	_total(box, int(data["base_pay"]) - damage - int(data["missing_value"]))
 	_add_button(box)
@@ -86,20 +86,20 @@ func _build_result(box: VBoxContainer) -> void:
 		return
 	var delivered: int = data.get("delivered", 0)
 	var total_items: int = data.get("total", 0)
-	var facts: PackedStringArray = ["dowiezione %d z %d" % [delivered, total_items], "na swoim miejscu %d" % int(data.get("placed", 0))]
+	var facts: PackedStringArray = ["delivered %d of %d" % [delivered, total_items], "in place %d" % int(data.get("placed", 0))]
 	if data.get("late", false):
-		facts.append("po czasie")
+		facts.append("overtime")
 	_label(box, "   •   ".join(facts), 21, RED if data.get("late", false) or delivered < total_items else FADED)
-	_verdict = ["PO CZASIE", Color("b02a1f")] if data.get("late", false) else ["ZAPŁACONE", Color("1f6a2c")] if int(data["total_pay"]) >= 0 else ["DOPŁATA", RED]
+	_verdict = ["OVERTIME", Color("b02a1f")] if data.get("late", false) else ["PAID", Color("1f6a2c")] if int(data["total_pay"]) >= 0 else ["YOU OWE", RED]
 	_rule(box)
 	for line: Array in data["lines"]:
 		_row(box, line[0], int(line[1]))
 	_build_ride(box)
 	_damage_section(box, 120)
 	_total(box, int(data["total_pay"]))
-	_label(box, "Na koncie firmy: %s" % ComputerScreen._money(Company.money), 20, FADED, true)
+	_label(box, "Company account: %s" % ComputerScreen._money(Company.money), 20, FADED, true)
 	if Company.debt > 0:
-		_label(box, "Dzień %d, zlecenie %d z %d   •   rata %s %s" % [Company.day, Company.day_jobs, Company.JOBS_PER_DAY,
+		_label(box, "Day %d, job %d of %d   •   payment of %s due %s" % [Company.day, Company.day_jobs, Company.JOBS_PER_DAY,
 				ComputerScreen._money(Company.rate_due()), Company.when_text(Company.days_to_rate())], 19, FADED, true)
 	_build_theft(box)
 	_add_close(box)
@@ -113,7 +113,7 @@ func _build_heist(box: VBoxContainer) -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 2)
 	paper.add_child(col)
-	_label(col, "PORANNY KARTON   •   dzień %d   •   cena: 2 zł albo ziemniak" % Company.day, 15, FADED, true)
+	_label(col, "THE MORNING BOX   •   day %d   •   price: $2 or a potato" % Company.day, 15, FADED, true)
 	_rule(col)
 	var head := _label(col, String(data["headline"]), 27, INK, true)
 	head.add_theme_font_override("font", UITheme.print_font())
@@ -123,15 +123,15 @@ func _build_heist(box: VBoxContainer) -> void:
 	for line: Array in data["lines"]:
 		_row(box, line[0], int(line[1]))
 	_total(box, int(data["total_pay"]))
-	_label(box, "Fanty czekają na pasera (Darkweb). Brudna gotówka: %s" % ComputerScreen._money(Company.cash), 18, FADED, true)
+	_label(box, "The goods are waiting for the fence (Dark Web). Dirty cash: %s" % ComputerScreen._money(Company.cash), 18, FADED, true)
 	if Company.heat > 0:
-		_label(box, "Policja węszy: przez %d %s drogówka będzie patrzeć na wasz bus" % [Company.heat, "zlecenie" if Company.heat == 1 else "zlecenia"], 18, RED, true)
+		_label(box, "The police are sniffing around: for %d %s traffic cops will be watching your van" % [Company.heat, "job" if Company.heat == 1 else "jobs"], 18, RED, true)
 	_add_close(box)
 
 
 func _add_close(box: VBoxContainer) -> void:
 	var close := Button.new()
-	close.text = "Dalej"
+	close.text = "Next"
 	close.theme_type_variation = "PrimaryButton"
 	close.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	close.pressed.connect(func() -> void:
@@ -154,9 +154,9 @@ func _build_ride(box: VBoxContainer) -> void:
 	grid.add_theme_constant_override("v_separation", 8)
 	box.add_child(grid)
 	var fresh: Array = ride.get("new", [])
-	for t: Array in [["chain", "%d" % ride["chain"], "najlepsza seria"], ["drift", "%.1f s" % ride["drift"], "drift"], ["air", "%.1f s" % ride["air"], "w powietrzu"],
-			["near", "%d" % ride["near"], "na centymetry"], ["top", "%d km/h" % roundi(ride["top"]), "najszybciej"], ["shortcuts", "%d" % ride["shortcuts"], "skróty"],
-			["mail", "%d" % ride["mail"], "ulotki w skrzynkach"], ["whole", "%d%%" % roundi(float(ride["whole"]) * 100.0), "ładunek w całości"]]:
+	for t: Array in [["chain", "%d" % ride["chain"], "best streak"], ["drift", "%.1f s" % ride["drift"], "drift"], ["air", "%.1f s" % ride["air"], "w powietrzu"],
+			["near", "%d" % ride["near"], "by the inch"], ["top", "%d km/h" % roundi(ride["top"]), "najszybciej"], ["shortcuts", "%d" % ride["shortcuts"], "shortcuts"],
+			["mail", "%d" % ride["mail"], "flyers in mailboxes"], ["whole", "%d%%" % roundi(float(ride["whole"]) * 100.0), "cargo in one piece"]]:
 		var record: bool = t[0] in fresh
 		var card := PanelContainer.new()
 		card.add_theme_stylebox_override("panel", RenderBox.make("karta", Color("ffd05c") if record else Color("fffaf0"), 8.0, 5.0))
@@ -165,7 +165,7 @@ func _build_ride(box: VBoxContainer) -> void:
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", -4)
 		card.add_child(col)
-		for l: Label in [_label(col, t[1], 25, INK), _label(col, "REKORD!" if record else t[2], 14, RED if record else FADED)]:
+		for l: Label in [_label(col, t[1], 25, INK), _label(col, "RECORD!" if record else t[2], 14, RED if record else FADED)]:
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
@@ -177,17 +177,17 @@ func _build_theft(box: VBoxContainer) -> void:
 	var hideout: Array = theft.get("hideout", [])
 	if cash <= 0 and hideout.is_empty():
 		if int(theft.get("caught", 0)) > 0 and int(theft.get("taken", 0)) == 0:
-			_label(box, "Lepkie ręce: przyłapani, nic nie wynieśliście", 19, RED, true)
+			_label(box, "Sticky fingers: caught, you got away with nothing", 19, RED, true)
 		return
 	var parts: PackedStringArray = []
 	if cash > 0:
-		parts.append("brudna gotówka +%d zł" % cash)
+		parts.append("dirty cash +$%d" % cash)
 	if not hideout.is_empty():
 		var names: PackedStringArray = []
 		for it: Dictionary in hideout:
 			names.append(ClientLines.lower_name(String(it.get("name", "?"))))
-		parts.append("do kryjówki: " + ", ".join(names))
-	_label(box, "Lepkie ręce: " + "  •  ".join(parts), 19, Color("9a6a00"), true)
+		parts.append("to the hideout: " + ", ".join(names))
+	_label(box, "Sticky fingers: " + "  •  ".join(parts), 19, Color("9a6a00"), true)
 
 
 ## Kto ile zepsuł: gracz i jego rzeczy, przewijane, gdy jest tego dużo.
@@ -195,9 +195,9 @@ func _damage_section(box: VBoxContainer, max_height: float) -> void:
 	_rule(box)
 	var totals: Dictionary = Ledger.totals_by_peer()
 	if totals.is_empty():
-		_label(box, "Żadnych szkód. Klient sprawdził dwa razy.", 21, GREEN, true)
+		_label(box, "No damage. The client checked twice.", 21, GREEN, true)
 		return
-	_label(box, "Kto ile zepsuł", 21, FADED)
+	_label(box, "Who Broke What", 21, FADED)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(scroll)
@@ -219,12 +219,12 @@ func _add_button(box: VBoxContainer) -> void:
 	var offline: bool = multiplayer.multiplayer_peer is OfflineMultiplayerPeer
 	if offline or multiplayer.is_server():
 		var button := Button.new()
-		button.text = "Wróć do menu" if offline else "Wróć do lobby"
+		button.text = "Back to Menu" if offline else "Back to Lobby"
 		button.theme_type_variation = "PrimaryButton"
 		button.pressed.connect(_on_back_pressed)
 		box.add_child(button)
 	else:
-		_label(box, "Czekaj, aż host wróci do lobby...", 20, FADED, true)
+		_label(box, "Wait for the host to return to the lobby...", 20, FADED, true)
 
 
 func _exit_tree() -> void:
@@ -285,7 +285,7 @@ func _total(box: VBoxContainer, amount: int) -> void:
 	box.add_child(bar)
 	var row := HBoxContainer.new()
 	bar.add_child(row)
-	var what := _label(row, "Wypłata" if amount >= 0 else "Dopłacacie", 34, INK)
+	var what := _label(row, "Payout" if amount >= 0 else "You owe", 34, INK)
 	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var money := _label(row, ComputerScreen._money(0), 44, Color("1f6a2c") if amount >= 0 else Color("8f241a"))
 	var count := func(v: float) -> void: money.text = ComputerScreen._money(roundi(v))
@@ -319,7 +319,7 @@ func _stamp(bar: Control) -> void:
 # --- Wyróżnienia zmiany (nagrody) --------------------------------------------------------
 
 func _build_awards_panel(parent: Control) -> void:
-	var panel := BossNote.new("Wyróżnienia zmiany")
+	var panel := BossNote.new("Shift Awards")
 	panel.width = 440.0
 	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	parent.add_child(panel)
@@ -350,7 +350,7 @@ func _build_awards_panel(parent: Control) -> void:
 	else:
 		var wait := Label.new()
 		wait.theme_type_variation = "MutedLabel"
-		wait.text = "Kierownik liczy, kto się obijał..."
+		wait.text = "The manager's working out who was slacking..."
 		wait.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_awards_box.add_child(wait)
 		AwardTracker.results_ready.connect(_show_awards, CONNECT_ONE_SHOT)
@@ -394,7 +394,7 @@ func _show_awards() -> void:
 ## Host pisze opinię po results_ready, więc może być gotowa jeszcze przed tym ekranem
 ## (Company.reviews[0] z tym samym zleceniem) albo przyjść chwilę później (review_added).
 func _build_review_panel(parent: Control) -> void:
-	var panel := BossNote.new("Opinia klienta", "telefon")
+	var panel := BossNote.new("Client's Review", "telefon")
 	panel.width = 470.0
 	var column := VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -418,7 +418,7 @@ func _build_review_panel(parent: Control) -> void:
 	else:
 		var wait := Label.new()
 		wait.theme_type_variation = "MutedLabel"
-		wait.text = "Klient pisze opinię..."
+		wait.text = "The client's typing..."
 		wait.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_review_box.add_child(wait)
 		Company.review_added.connect(_show_review, CONNECT_ONE_SHOT)
@@ -455,7 +455,7 @@ func _show_review(review: Dictionary) -> void:
 	var rep := Label.new()
 	rep.theme_type_variation = "MutedLabel"
 	rep.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rep.text = "Ocena firmy: %s ★  (%d %s)" % [("%.1f" % Company.reputation()).replace(".", ","),
+	rep.text = "Company rating: %s ★  (%d %s)" % [("%.1f" % Company.reputation()),
 			Company.review_total(), ReviewCard.opinions_word(Company.review_total())]
 	_review_box.add_child(rep)
 	_build_renown()
@@ -475,10 +475,10 @@ func _build_renown() -> void:
 	var up: bool = ProgressCatalog.title(gained["to"]) != ProgressCatalog.title(gained["from"])
 	var head := HBoxContainer.new()
 	col.add_child(head)
-	var what := _label(head, "Renoma +%d" % gained["sum"], 30, INK)
+	var what := _label(head, "Reputation +%d" % gained["sum"], 30, INK)
 	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var span: Vector2i = ProgressCatalog.stretch(gained["from"])
-	var left := _label(head, "AWANS!" if up else "%d z %d" % [gained["to"], span.y], 26 if up else 21, GREEN if up else FADED)
+	var left := _label(head, "PROMOTION!" if up else "%d z %d" % [gained["to"], span.y], 26 if up else 21, GREEN if up else FADED)
 	left.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var bar := TapeBar.new()
 	bar.part = clampf(float(int(gained["from"]) - span.x) / float(span.y - span.x), 0.0, 1.0)
@@ -488,9 +488,9 @@ func _build_renown() -> void:
 	var parts: PackedStringArray = []
 	for l: Array in gained["lines"]:
 		parts.append("%s +%d" % l)
-	var why := _label(col, ",  ".join(parts) if not parts.is_empty() else "Nic nie dojechało, nikt o was nie mówi.", 17, FADED)
+	var why := _label(col, ",  ".join(parts) if not parts.is_empty() else "Nothing arrived, nobody's talking about you.", 17, FADED)
 	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label(col, "Ranga %d: %s" % [ProgressCatalog.rank_of(gained["to"]), ProgressCatalog.title(gained["to"])], 19, INK)
+	_label(col, "Rank %d: %s" % [ProgressCatalog.rank_of(gained["to"]), ProgressCatalog.title(gained["to"])], 19, INK)
 
 
 ## Karta: kotylion w kolorze nagrody, gracz (metka w jego kolorze) i wartość, nazwa nagrody, żart.
@@ -528,7 +528,7 @@ func _award_card(peer: int, player_name: String, award: Dictionary, value: float
 func _team_line(award: Dictionary) -> Control:
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", RenderBox.make("karta", Color("ffd98a"), 16.0, 8.0))
-	var label := _label(card, "Cała ekipa: %s. „%s”" % [award.get("name", "?"), award.get("joke", "")], 18, INK, true)
+	var label := _label(card, "The whole crew: %s. \"%s\"" % [award.get("name", "?"), award.get("joke", "")], 18, INK, true)
 	label.custom_minimum_size.x = 400.0  # zawijanie potrzebuje szerokości
 	return card
 

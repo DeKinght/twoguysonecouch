@@ -162,7 +162,7 @@ func on_push(what: StringName, args: Array) -> void:
 			GearFx.puff(get_tree(), at, Color("ffb347"), 26, 2.6, 0.07, 0.6, 0.0, Vector3.UP, 80.0)
 			GearFx.puff(get_tree(), at, Color(0.25, 0.23, 0.26), 20, 1.0, 0.11, 1.6, -0.4, Vector3.UP, 60.0)
 			if me >= 0:
-				hud.pop("BUM!", UITheme.HUD_RED)
+				hud.pop("BOOM!", UITheme.HUD_RED)
 			later(0.9, _show_rest.bind(args[1]))
 		&"cash":
 			phase = OVER
@@ -212,7 +212,7 @@ func targets() -> Array:
 
 
 func hover_text(what: Variant) -> String:
-	return "%s, jeśli cisza" % CasinoCatalog.times(mult(1)) if what is int else ""
+	return "%s if it's quiet" % CasinoCatalog.times(mult(1)) if what is int else ""
 
 
 func can_stake() -> bool:
@@ -224,10 +224,10 @@ func buttons() -> Array:
 		var out: Array = []
 		for i in 3:
 			out.append({"id": "b%d" % i, "text": "%d petard%s" % [CasinoCatalog.FIRECRACKERS[i], "y" if i == 0 else ""], "color": UITheme.HUD_YELLOW if i == bombs else Color("fff6e2")})
-		out.append({"id": "start", "text": "Start", "key": "Spacja", "color": UITheme.HUD_GREEN})
+		out.append({"id": "start", "text": "Start", "key": "Space", "color": UITheme.HUD_GREEN})
 		return out
 	if phase == PLAY:
-		return [{"id": "cash", "text": "Biorę %s zł" % CasinoCatalog.money(worth(amount, mult())), "key": "Spacja", "color": UITheme.HUD_GREEN, "off": opened.is_empty()}]
+		return [{"id": "cash", "text": "Take $%s" % CasinoCatalog.money(worth(amount, mult())), "key": "Space", "color": UITheme.HUD_GREEN, "off": opened.is_empty()}]
 	return []
 
 

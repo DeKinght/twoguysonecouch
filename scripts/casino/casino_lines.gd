@@ -49,7 +49,7 @@ const PEOPLE: Dictionary = {
 		"Hiii, today we're finding out if a couch gets likes!", "Wait, film me when I win. Okay, film me when I almost win.", "The neon does such things for my skin that I'm allowed to lose.", "Promo code COUCH gets you a hundred percent off your wallet."]],
 	"Hal": ["Hal", "e07a1f", [
 		"In my day we played for bottle caps, and you could still lose everything.", "Boxes? I know boxes. I keep a box in a box.", "Twenty bucks?! That's my dinner, and leftovers for tomorrow!", "My brother-in-law says that die's crooked. So's my brother-in-law."]],
-	"Babcia": ["Grandma Edna", "8a5fc0", [
+	"Grandma": ["Grandma Edna", "8a5fc0", [
 		"They have a whole street in the basement, and not one decent crosswalk.", "Did you eat something, dear? On an empty stomach you only ever lose.", "The man in the painting crossed once. Then he wanted to do it again.", "My pension comes on the first. There's a lot of fun to be had until the first."]],
 	"Neck": ["Shiny Pete", "d5382f", [
 		"I'll raise any bet. And any wardrobe.", "They asked if I can bluff. I said yes. I was lying.", "That lever's too light. I've torn off two.", "I play carefully. I once won a machine, because it came off."]],

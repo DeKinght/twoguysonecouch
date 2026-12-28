@@ -80,31 +80,48 @@ def marks(s):
     return re.findall(r"%[-+0-9.*]*[a-zA-Z]", s), sorted(re.findall(r"\{[a-z_0-9]+\}", re.sub(r"\{[A-Z]\w+\}", lambda m: m.group(0).lower(), s)))
 
 
-def add(path, local=False):
+def add_many(text):
+    """Wiele plików naraz: wiersz "=== plik.gd", pod nim linie jak w add; "none" = reszta pliku to nie teksty."""
+    global VALUES
+    for part in re.split(r"^=== ", text, flags=re.M)[1:]:
+        path, rows = part.split("\n", 1)
+        rest = re.search(r"^none$", rows, flags=re.M)
+        add(path.strip(), re.sub(r"^none$", "", rows, flags=re.M))
+        if rest:
+            skip = load(SKIP)
+            for _, _, t in todo(path.strip()):
+                skip[os.path.basename(path.strip()) + "::" + t] = 1
+            json.dump(skip, open(SKIP, "w", encoding="utf8"), ensure_ascii=False, indent=0)
+        left = todo(path.strip())
+        if left:
+            print("ZOSTAŁO", path.strip(), [t for _, _, t in left])
+
+
+def add(path, text=None):
     all_ = strings(open(path, encoding="utf8").read())
     en, skip = load(MAP), load(SKIP)
     base, bad, n = os.path.basename(path), 0, 0
-    for row in sys.stdin.read().split("\n"):
+    for row in (sys.stdin.read() if text is None else text).split("\n"):
         if not row.strip():
             continue
-        num, text = row.split("|", 1)
+        num, eng = row.split("|", 1)
         only = num.startswith("=")                     # "=12|..." tylko w tym pliku
         pl = all_[int(num.strip("= "))][3]
-        if text.strip() == "-":                        # to nie jest tekst dla gracza
+        if eng.strip() == "-":                        # to nie jest tekst dla gracza
             skip[base + "::" + pl] = 1
             continue
-        text = re.sub(r'(?<!\\)"', '\\"', text.strip())
-        text = pl[:len(pl) - len(pl.lstrip(" "))] + text + (pl[len(pl.rstrip(" ")):] if pl.strip() else "")
-        a, b = marks(pl), marks(text)
+        eng = re.sub(r'(?<!\\)"', '\\"', eng.strip())
+        eng = pl[:len(pl) - len(pl.lstrip(" "))] + eng + (pl[len(pl.rstrip(" ")):] if pl.strip() else "")
+        a, b = marks(pl), marks(eng)
         if a[0] != b[0] or set(a[1]) != set(b[1]):
             bad += 1
-            print("ZMIENNE", num, "|", pl, "|", text)
-        key = base + "::" + pl if only or (pl in en and en[pl] != text) else pl
-        en[key] = text
+            print("ZMIENNE", num, "|", pl, "|", eng)
+        key = base + "::" + pl if only or (pl in en and en[pl] != eng) else pl
+        en[key] = eng
         n += 1
     json.dump(en, open(MAP, "w", encoding="utf8"), ensure_ascii=False, indent=0)
     json.dump(skip, open(SKIP, "w", encoding="utf8"), ensure_ascii=False, indent=0)
-    print("dodane", n, "złe zmienne", bad, "zostało w pliku", len(todo(path)))
+    print("dodane", n, "złe zmienne", bad, "zostało", len(todo(path)), os.path.basename(path))
 
 
 def swap(path, en):
@@ -140,6 +157,8 @@ if __name__ == "__main__":
                 last = line
             print("%d|%s" % (k, s))
         print("---", len(rows))
+    elif what == "many":
+        add_many(sys.stdin.read())
     elif what == "add":
         add(sys.argv[2])
     elif what == "none":                               # reszta pliku to nie są teksty

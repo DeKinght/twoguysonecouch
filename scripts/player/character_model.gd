@@ -16,10 +16,10 @@ extends Node3D
 ## Mixamo (_retarget). Robotnik jest postacią główną (MAIN_ONLY): dostaje go każdy gracz.
 
 const VARIANTS: Array[Dictionary] = [
-	{"name": "Robotnik", "scene": "res://assets/characters/worker/worker_parts.glb"},
-	{"name": "Bartek", "mesh": "res://assets/characters/bartek.res"},
-	{"name": "Ola", "mesh": "res://assets/characters/ola.res"},
-	{"name": "Dawid", "mesh": "res://assets/characters/dawid.res"},
+	{"name": "The Worker", "scene": "res://assets/characters/worker/worker_parts.glb"},
+	{"name": "Bart", "mesh": "res://assets/characters/bartek.res"},
+	{"name": "Olivia", "mesh": "res://assets/characters/ola.res"},
+	{"name": "David", "mesh": "res://assets/characters/dawid.res"},
 ]
 
 ## Kości: nazwa, rodzic, położenie względem rodzica (poza spoczynkowa bez rotacji).

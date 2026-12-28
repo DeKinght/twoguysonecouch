@@ -6,7 +6,7 @@ extends Area3D
 @export var head: PackedScene
 @export var jaw: PackedScene
 @export var jaw_at: Vector3 = Vector3(0, 0.10, 0)
-@export var text: String = "Zagadaj"
+@export var text: String = "Chat"
 @export var say: PackedStringArray
 @export var sound: String = "items/klapka"
 @export var pitch: float = 1.5

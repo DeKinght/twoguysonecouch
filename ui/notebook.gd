@@ -247,7 +247,7 @@ func _draw() -> void:
 		_draw_ruling(step, count)
 
 	# Nagłówek, podkreślony.
-	var header: String = "Do przewiezienia:"
+	var header: String = "To move:"
 	var hs: int = roundi(_skin["header_size"] * s)
 	var hw: float = _font.get_string_size(header, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
 	var hpos := Vector2(_skin["left"] * s, _skin["header"] * s)

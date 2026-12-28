@@ -22,7 +22,7 @@ const AIM_LIMIT: float = 140.0
 static var _icons: Dictionary = {}
 
 var items: Array[Dictionary] = []
-var title: String = "Emotki"     ## środek koła, gdy nic nie wybrane
+var title: String = "Emotes"     ## środek koła, gdy nic nie wybrane
 var _aim: Vector2 = Vector2.ZERO
 var _selected: int = -1
 var _pop: float = 0.0
@@ -111,7 +111,7 @@ func _draw() -> void:
 	draw_texture_rect(dial, Rect2(c - Vector2.ONE * 142.0 * k, Vector2.ONE * 284.0 * k), false)
 	var center: String = title
 	if _selected >= 0:
-		center = items[_selected]["name"] if items[_selected].has("fx") else "wkrótce"
+		center = items[_selected]["name"] if items[_selected].has("fx") else "coming soon"
 	_label(c, center, ink, HUB * 1.5 * s, 27)
 
 

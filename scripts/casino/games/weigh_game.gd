@@ -145,7 +145,7 @@ func on_push(what: StringName, args: Array) -> void:
 		&"next":
 			phase = PLAY
 			if args[0] == 0:
-				say("Tyle samo! Ważymy jeszcze raz, stawka czeka.", "CartoonPanel")
+				say("Same weight! We weigh again, your bet waits.", "CartoonPanel")
 			else:
 				streak += 1
 				play("wygrana", PIVOT, -14.0, 1.0 + 0.06 * streak)
@@ -156,7 +156,7 @@ func on_push(what: StringName, args: Array) -> void:
 			phase = OVER
 			play("przegrana", PIVOT, -6.0)
 			if me >= 0:
-				hud.pop("ZA %s!" % ("CIĘŻKIE" if next_no > thing_no else "LEKKIE"), UITheme.HUD_RED)
+				hud.pop("TOO %s!" % ("HEAVY" if next_no > thing_no else "LEKKIE"), UITheme.HUD_RED)
 		&"cash":
 			phase = OVER
 			celebrate(peer_in, amount, args[0], PIVOT)
@@ -181,7 +181,7 @@ func _put(side: int, n: int) -> void:
 	m.scale = Vector3.ONE * k
 	m.position = -Vector3(b.get_center().x, b.position.y, b.get_center().z) * k
 	_items[side] = box
-	_tags[side].text = "%s\n%s kg" % [q[0], str(q[1]).replace(".", ",").trim_suffix(",0")]
+	_tags[side].text = "%s\n%s kg" % [q[0], str(q[1]).trim_suffix(".0")]
 
 
 func _balance(delta: float) -> void:
@@ -215,13 +215,13 @@ func can_stake() -> bool:
 
 func buttons() -> Array:
 	if phase == READY:
-		return [{"id": "start", "text": "Ważymy", "key": "Spacja", "color": UITheme.HUD_GREEN}]
+		return [{"id": "start", "text": "Weighing", "key": "Space", "color": UITheme.HUD_GREEN}]
 	if phase != PLAY:
 		return []
 	var out: Array = []
 	for up: bool in [false, true]:
-		out.append({"id": "up" if up else "down", "text": "%s %s" % ["Cięższe" if up else "Lżejsze", CasinoCatalog.times(pays(up)) if chance(up) > 0.0 else ""], "key": "D" if up else "A", "off": chance(up) <= 0.0, "color": UITheme.HUD_YELLOW})
-	out.append({"id": "cash", "text": "Biorę %s zł" % CasinoCatalog.money(worth(amount, mult)), "key": "Spacja", "color": UITheme.HUD_GREEN, "off": streak == 0})
+		out.append({"id": "up" if up else "down", "text": "%s %s" % ["Heavier" if up else "Lighter", CasinoCatalog.times(pays(up)) if chance(up) > 0.0 else ""], "key": "D" if up else "A", "off": chance(up) <= 0.0, "color": UITheme.HUD_YELLOW})
+	out.append({"id": "cash", "text": "Take $%s" % CasinoCatalog.money(worth(amount, mult)), "key": "Space", "color": UITheme.HUD_GREEN, "off": streak == 0})
 	return out
 
 
@@ -245,14 +245,14 @@ func key(event: InputEvent) -> bool:
 
 
 func hint() -> String:
-	return "[A]: lżejsze   [D]: cięższe   [Spacja]: start / bierz kasę   [E]: odejdź"
+	return "[A]: lighter   [D]: heavier   [Space]: start / take the money   [E]: walk away"
 
 
 func rows() -> Array:
 	var out: Array = []
 	for i in range(12, -1, -1):
 		var q: Array = CasinoCatalog.WEIGHTS[i]
-		out.append([q[0], "%s kg" % str(q[1]).replace(".", ",").trim_suffix(",0"), i == thing_no and phase != READY])
+		out.append([q[0], "%s kg" % str(q[1]).trim_suffix(".0"), i == thing_no and phase != READY])
 	return out
 
 

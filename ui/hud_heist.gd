@@ -71,21 +71,21 @@ func _mood(h: HeistSession) -> Array:
 	var n: String = String(best.info["name"])
 	match best.state:
 		HomeOwner.SLEEP, HomeOwner.WAIT:
-			return ["zzz", "%s śpi" % n if h.owners.size() == 1 else "Wszyscy śpią", GREEN]
+			return ["zzz", "%s is asleep" % n if h.owners.size() == 1 else "Everybody's asleep", GREEN]
 		HomeOwner.STIR:
-			return ["zzz", "%s się wierci..." % n, YELLOW]
+			return ["zzz", "%s is tossing and turning..." % n, YELLOW]
 		HomeOwner.LOOK:
-			return ["oko", "%s sprawdza, co to było!" % n, YELLOW]
+			return ["oko", "%s is checking what that was!" % n, YELLOW]
 		HomeOwner.PATROL:
-			return ["oko", ("%s już wstał%s" % [n, "" if n == "On" else "a"]) if h.morning >= 0.0 else "%s robi obchód" % n, YELLOW]
+			return ["oko", ("%s is already up%s" % [n, "" if n == "On" else "a"]) if h.morning >= 0.0 else "%s is making the rounds" % n, YELLOW]
 		HomeOwner.BACK:
-			return ["zzz", "%s wraca do łóżka" % n, GREEN]
+			return ["zzz", "%s is going back to bed" % n, GREEN]
 		HomeOwner.ASK:
-			return ["?", "%s chce wyjaśnień: %d s" % [n, ceili(best.timer)], RED]
+			return ["?", "%s wants an explanation: %d s" % [n, ceili(best.timer)], RED]
 		HomeOwner.CHASE:
-			return ["!", "%s goni was z kapciem!" % n, RED]
+			return ["!", "%s is after you with a slipper!" % n, RED]
 		HomeOwner.CALL:
-			return ["!", "Dzwoni na policję: %d s" % ceili(best.timer), RED]
+			return ["!", "Calling the police: %d s" % ceili(best.timer), RED]
 	return ["zzz", "", GREEN]
 
 
@@ -136,22 +136,22 @@ func _draw() -> void:
 	if h.noise_flash > 0.05:
 		_text("♪ " + h.last_noise, Vector2(92, 80), 17, Color(CREAM, minf(1.0, h.noise_flash * 2.0)))
 	elif h.phone_cut:
-		_text("telefon odcięty", Vector2(92, 80), 16, GREEN)
+		_text("phone line cut", Vector2(92, 80), 16, GREEN)
 	else:
-		_text("[%s] latarka   [%s] po cichu%s" % [Settings.event_text("torch"), Settings.event_text("crouch"), "   mówcie szeptem" if Voice.is_live() else ""], Vector2(92, 80), 15, Color(CREAM, 0.6))
+		_text("[%s] flashlight   [%s] quietly%s" % [Settings.event_text("torch"), Settings.event_text("crouch"), "   whisper" if Voice.is_live() else ""], Vector2(92, 80), 15, Color(CREAM, 0.6))
 	# świt
 	draw_line(Vector2(534, 14), Vector2(534, H - 14), Color(CREAM, 0.22), 2.0)
 	_draw_dawn(h)
 	# łup
 	draw_line(Vector2(664, 14), Vector2(664, H - 14), Color(CREAM, 0.22), 2.0)
-	_text("ŁUP", Vector2(680, 27), 14, Color(CREAM, 0.65))
-	_text("%d zł" % h.haul_value, Vector2(680, 54), 25, YELLOW)
+	_text("LOOT", Vector2(680, 27), 14, Color(CREAM, 0.65))
+	_text("$%d" % h.haul_value, Vector2(680, 54), 25, YELLOW)
 	var prize: String = String((h.job["prize"] as Dictionary)["name"]) if (h.job["prize"] as Dictionary).has("name") else ""
 	_text(("✓ " if h.prize_in else "• ") + prize, Vector2(680, 78), _fit("• " + prize, 15, 156.0), GREEN if h.prize_in else CREAM)
 	_pills = 0
 	_notice = false
 	if h.police != null and h.police.called:
-		_pill("POLICJA ZA %d s" % ceili(h.police.left) if not h.police.arrived else "POLICJA NA MIEJSCU",
+		_pill("POLICE IN %d s" % ceili(h.police.left) if not h.police.arrived else "POLICE ON THE SCENE",
 				Color(0.75, 0.12, 0.12) if fmod(_t, 0.6) < 0.3 else Color(0.12, 0.2, 0.7), Color.WHITE)
 		var watch: String = h.police.watch.notice() if h.police.watch != null else ""
 		if watch != "":
@@ -160,9 +160,9 @@ func _draw() -> void:
 	elif h.street != null:
 		var eye: Array = h.street.worst()
 		if int(eye[0]) == HeistStreet.CALL:
-			_pill("ŚWIADEK DZWONI: %d s" % ceili(eye[1]), Color(0.75, 0.12, 0.12), Color.WHITE)
+			_pill("WITNESS CALLING: %d s" % ceili(eye[1]), Color(0.75, 0.12, 0.12), Color.WHITE)
 		elif int(eye[0]) == HeistStreet.STARE:
-			_pill("Przechodzień się gapi", NIGHT, YELLOW)
+			_pill("A passerby's staring", NIGHT, YELLOW)
 
 
 ## Tabliczka pod paskiem.
@@ -192,8 +192,8 @@ func _draw_dawn(h: HeistSession) -> void:
 		draw_circle(at, 10.0, CREAM)
 		draw_circle(at + Vector2(5, -3), 8.5, Color(0.20, 0.22, 0.42).lerp(Color(1.0, 0.62, 0.36), k * k))
 	draw_arc(at, 20.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - k), 32, c, 3.5, true)
-	_text("ŚWIT", Vector2(594, 42), 17, Color(CREAM, 0.65))
-	var text: String = "JUŻ!" if h.morning >= 0.0 else HeistSession.clock(h.left if h.night > 0.0 else HeistCatalog.night_time(h.job) * HeistSession.CREW_TIME[clampi(Net.players.size(), 0, 3)])
+	_text("DAWN", Vector2(594, 42), 17, Color(CREAM, 0.65))
+	var text: String = "NOW!" if h.morning >= 0.0 else HeistSession.clock(h.left if h.night > 0.0 else HeistCatalog.night_time(h.job) * HeistSession.CREW_TIME[clampi(Net.players.size(), 0, 3)])
 	_text(text, Vector2(599 - _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x * 0.5, 80), 24, c if h.night > 0.0 else Color(c, 0.6))
 
 

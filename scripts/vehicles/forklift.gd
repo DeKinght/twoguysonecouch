@@ -368,7 +368,7 @@ func send_fork_input(dir: float) -> void:
 
 ## Dopisek do podpowiedzi kierowcy.
 func driver_hint() -> String:
-	return "%s/%s widły (%d cm)" % [Settings.event_text("fork_up"), Settings.event_text("fork_down"),
+	return "%s/%s forks (%d cm)" % [Settings.event_text("fork_up"), Settings.event_text("fork_down"),
 			roundi(fork_height() * 100.0)]
 
 
@@ -526,8 +526,8 @@ func _interaction_points(peer_id: int, _inside: bool = false) -> Array[Dictionar
 
 func _seat_text(seat: int) -> String:
 	if net_seats[seat] != 0:
-		return "Zajęte (%s)" % Net.get_player_name(net_seats[seat])
-	return "Wsiądź na wózek widłowy"
+		return "Taken (%s)" % Net.get_player_name(net_seats[seat])
+	return "Get on the forklift"
 
 
 ## Dzieli siatkę modelu na: nadwozie, karetkę z widłami i 4 koła. Koło to całe spójne kawałki

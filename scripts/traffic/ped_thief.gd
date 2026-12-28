@@ -644,7 +644,7 @@ func _has_rider() -> bool:
 
 func _escape() -> void:
 	if _has_rider():  # ukradł gracza: odstawia go w spokojnym miejscu
-		GearWorld.of(get_tree()).tell("alert", [0, "Złodziej odstawił kanapę. Kanapa patrzy na niego", "CartoonGreen"])
+		GearWorld.of(get_tree()).tell("alert", [0, "The thief put the couch down. The couch is looking at him", "CartoonGreen"])
 		_drop(true)
 		return
 	var loss: int = roundi(item.value)
@@ -725,9 +725,9 @@ func _rpc_carry(ped_id: int, item_path: NodePath, item_name: String, firm: Strin
 	carrier_id = ped_id
 	_set_mark(p)
 	if firm != "":
-		_alert("Złodziej nasłany przez %s zwinął: %s" % [firm, item_name], "CartoonRed")
+		_alert("A thief sent by %s swiped: %s" % [firm, item_name], "CartoonRed")
 	else:
-		_alert("Złodziej! Ktoś zwinął: %s" % item_name, "CartoonRed")
+		_alert("Thief! Somebody swiped: %s" % item_name, "CartoonRed")
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -737,14 +737,14 @@ func _rpc_drop(_ped_id: int, item_path: NodePath, item_name: String) -> void:
 		it.set_carrier(null)
 	carrier_id = -1
 	_set_mark(null)
-	_alert("Złodziej spłoszony - porzucił: %s" % item_name, "CartoonGreen")
+	_alert("You scared off the thief! He dropped: %s" % item_name, "CartoonGreen")
 
 
 @rpc("authority", "call_remote", "reliable")
 func _rpc_escaped(_ped_id: int, item_name: String, loss: int) -> void:
 	carrier_id = -1
 	_set_mark(null)
-	_alert("Złodziej uciekł z: %s (−%d zł)" % [item_name, loss], "CartoonRed")
+	_alert("The thief got away with: %s (−$%d)" % [item_name, loss], "CartoonRed")
 
 
 func _alert(text: String, style: String) -> void:

@@ -4,7 +4,7 @@ extends Area3D
 ## Każdy gracz liczy u siebie z tego, co i tak widzi, więc nic nie trzeba synchronizować.
 
 const WORKER: float = 95.0
-const COMMENTS: Array = [[1.0, "kto tam?"], [90.0, "sam niesiesz?"], [130.0, "idzie dieta?"], [220.0, "ładne buty"], [350.0, "ostrożnie..."], [600.0, "OJ"], [99999.0, "ZWOLNIJCIE MNIE"]]
+const COMMENTS: Array = [[1.0, "who's there?"], [90.0, "carrying alone?"], [130.0, "how's the diet?"], [220.0, "nice shoes"], [350.0, "careful..."], [600.0, "OJ"], [99999.0, "PLEASE FIRE ME"]]
 
 @export var size: Vector2 = Vector2(1.5, 1.3)
 @export var screen: Vector3               ## środek wyświetlacza w układzie domu

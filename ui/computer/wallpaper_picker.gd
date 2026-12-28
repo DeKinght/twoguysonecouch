@@ -29,7 +29,7 @@ func _ready() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 14)
 	_panel.add_child(ComputerScreen.padded(col, 24, 18))
-	col.add_child(JobsApp._text("Tapeta", 28, JobsApp.INK, true))
+	col.add_child(JobsApp._text("Wallpaper", 28, JobsApp.INK, true))
 	_grid = GridContainer.new()
 	_grid.columns = 4
 	_grid.add_theme_constant_override("h_separation", 14)

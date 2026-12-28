@@ -50,17 +50,17 @@ func _night() -> void:
 	pig.custom_minimum_size.y = 250
 	pig.show_art("swinka_happy" if not short else ("swinka_panika" if Company.days_to_rate() == 0 else "swinka_nerwowa"))
 	col.add_child(pig)
-	_text(col, "Dzień %d" % Company.day, 92, UITheme.TAPE, UITheme.hud_font(800))
+	_text(col, "Day %d" % Company.day, 92, UITheme.TAPE, UITheme.hud_font(800))
 	if paid > 0:
-		_text(col, "Rata zapłacona: %s" % ComputerScreen._money(paid), 32, UITheme.SUCCESS)
+		_text(col, "Payment made: %s" % ComputerScreen._money(paid), 32, UITheme.SUCCESS)
 		_sound("res://assets/audio/sprzet/banknoty.wav")
 	var due: int = Company.rate_due()
-	_text(col, "Tryb kreatywny, bez kredytu i rat" if Company.creative else "Kredyt spłacony, bank was nie goni" if Company.debt <= 0 else "Najbliższa rata z głowy" if due <= 0 else "Rata %s %s" % [ComputerScreen._money(due),
+	_text(col, "Creative mode, no loan and no payments" if Company.creative else "Loan paid off, the bank's off your back" if Company.debt <= 0 else "Next payment already covered" if due <= 0 else "Payment of %s due %s" % [ComputerScreen._money(due),
 			Company.when_text(Company.days_to_rate())], 28,
 			UITheme.DANGER_HOVER if due > Company.funds() and Company.days_to_rate() == 0 else UITheme.TEXT)
 	var fresh: PackedStringArray = _fresh_jobs()
 	if not fresh.is_empty():
-		_text(col, "Od dziś na giełdzie: %s" % " i ".join(fresh), 30, UITheme.HUD_GREEN, UITheme.hud_font(800))
+		_text(col, "New on the board from today: %s" % " i ".join(fresh), 30, UITheme.HUD_GREEN, UITheme.hud_font(800))
 	UITheme.ignore_mouse(root)
 	var tw := create_tween()
 	tw.tween_property(root, "modulate:a", 1.0, 0.4)
@@ -111,30 +111,30 @@ func _letter() -> void:
 
 	var head := HBoxContainer.new()
 	box.add_child(head)
-	var from := _text(head, Company.LOAN_BANK if won else "Kancelaria Komornicza B. Zlitości", 20, FADED, null, HORIZONTAL_ALIGNMENT_LEFT)
+	var from := _text(head, Company.LOAN_BANK if won else "Law Offices of N. O. Mercy, Debt Collection", 20, FADED, null, HORIZONTAL_ALIGNMENT_LEFT)
 	from.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_text(head, "Dzień %d" % Company.day, 20, FADED, null, HORIZONTAL_ALIGNMENT_RIGHT)
+	_text(head, "Day %d" % Company.day, 20, FADED, null, HORIZONTAL_ALIGNMENT_RIGHT)
 	_line(box)
-	_text(box, "Kredyt spłacony!" if won else "Firma upadła", 60, GREEN if won else RED, UITheme.hud_font(800), HORIZONTAL_ALIGNMENT_LEFT)
-	var body: String = "Two Guys One Couch nie jest już nic winna. Siedziba, dostawczak i kanapa z odzysku należą do was." if won \
-			else "W dniu raty na koncie zabrakło %s. Siedziba, dostawczak i kanapa z odzysku jadą na licytację. Tym razem wynosi je ktoś inny." % \
+	_text(box, "Loan paid off!" if won else "Company Bankrupt", 60, GREEN if won else RED, UITheme.hud_font(800), HORIZONTAL_ALIGNMENT_LEFT)
+	var body: String = "Two Guys One Couch doesn't owe anybody anything. The HQ, the van, and the salvaged couch are yours." if won \
+			else "On payment day the account was %s short. The HQ, the van, and the salvaged couch are going to auction. This time somebody else is carrying them out." % \
 			ComputerScreen._money(Company.rate_short())
 	var text := _text(box, body, 23, INK, null, HORIZONTAL_ALIGNMENT_LEFT)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size.x = SHEET.x - 108
 	if not won and Company.career:
-		var hope := _text(box, "Nie wszystko stracone: ludzie was pamiętają. W nowej firmie renoma rośnie o połowę szybciej, aż do rangi %d." % maxi(Settings.best_rank, Company.rank()) if maxi(Settings.best_rank, Company.rank()) > 1 \
-				else "Następna firma zaczyna z czystą kartą i tym samym busem.", 21, GREEN, null, HORIZONTAL_ALIGNMENT_LEFT)
+		var hope := _text(box, "It's not all lost, people remember you. In your new company reputation grows half again as fast, up to rank %d." % maxi(Settings.best_rank, Company.rank()) if maxi(Settings.best_rank, Company.rank()) > 1 \
+				else "The next company starts with a clean slate and the same van.", 21, GREEN, null, HORIZONTAL_ALIGNMENT_LEFT)
 		hope.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hope.custom_minimum_size.x = SHEET.x - 108
 	_line(box)
-	var facts: Array = [["Przepracowane dni", str(Company.day - (1 if won and Company.day_jobs == 0 else 0))],
-			["Zrobione zlecenia", str(Company.jobs_done)],
-			["Spłacony kredyt", "%s z %s" % [ComputerScreen._money(Company.LOAN_TOTAL - Company.debt), ComputerScreen._money(Company.LOAN_TOTAL)]]]
+	var facts: Array = [["Days worked", str(Company.day - (1 if won and Company.day_jobs == 0 else 0))],
+			["Jobs done", str(Company.jobs_done)],
+			["Loan paid off", "%s z %s" % [ComputerScreen._money(Company.LOAN_TOTAL - Company.debt), ComputerScreen._money(Company.LOAN_TOTAL)]]]
 	if Company.career:
-		facts.append(["Ranga", "%d, %s" % [Company.rank(), ProgressCatalog.title(Company.renoma)]])
+		facts.append(["Rank", "%d, %s" % [Company.rank(), ProgressCatalog.title(Company.renoma)]])
 	if not Company.reviews.is_empty():
-		facts.append(["Ocena klientów", "%s ★" % RivalCatalog.fmt(Company.reputation())])
+		facts.append(["Client rating", "%s ★" % RivalCatalog.fmt(Company.reputation())])
 	for f: Array in facts:
 		var row := HBoxContainer.new()
 		box.add_child(row)
@@ -150,7 +150,7 @@ func _letter() -> void:
 	pig.offset_right = 230.0
 	gap.add_child(pig)
 	var stamp := Stamp.new()
-	stamp.text = "SPŁACONE" if won else "ZAJĘTE"
+	stamp.text = "PAID OFF" if won else "TAKEN"
 	stamp.color = GREEN if won else RED
 	stamp.set_anchors_preset(Control.PRESET_FULL_RECT)
 	gap.add_child(stamp)
@@ -160,14 +160,14 @@ func _letter() -> void:
 	buttons.add_theme_constant_override("separation", 16)
 	column.add_child(buttons)
 	if won:
-		_button(buttons, "Gramy dalej", "PrimaryButton", _close)
+		_button(buttons, "Keep Playing", "PrimaryButton", _close)
 		_sound("res://assets/audio/sprzet/konfetti.wav")
 	elif multiplayer.is_server():
-		_button(buttons, "Nowa firma", "PrimaryButton", Company.server_new_company)
+		_button(buttons, "New Company", "PrimaryButton", Company.server_new_company)
 	else:
-		_text(buttons, "Host zakłada nową firmę...", 24, UITheme.TEXT)
+		_text(buttons, "The host is starting a new company...", 24, UITheme.TEXT)
 	if not won:
-		_button(buttons, "Wyjdź do menu", "", _leave)
+		_button(buttons, "Quit to Menu", "", _leave)
 
 	# Kartka wjeżdża, a potem wali w nią pieczątka.
 	column.modulate.a = 0.0

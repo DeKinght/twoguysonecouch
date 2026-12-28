@@ -57,8 +57,8 @@ func _ready() -> void:
 
 func seat_text(_seat: int) -> String:
 	if not playing():
-		return "Zagraj w rzutki"
-	return "Dołącz do rzutek" if count() < seats.size() else "Trwa partia"
+		return "Play darts"
+	return "Join the darts game" if count() < seats.size() else "Game in progress"
 
 
 func spot(seat: int) -> Transform3D:
@@ -68,8 +68,8 @@ func spot(seat: int) -> Transform3D:
 
 func hint() -> String:
 	if me != turn or phase != PLAY:
-		return "[mysz]: rozejrzyj się   [E]: koniec gry"
-	return "[mysz]: celuj   [LPM]: przytrzymaj, uspokój łapę i puść   [E]: koniec gry"
+		return "[mouse]: look around   [E]: quit"
+	return "[mouse]: aim   [LMB]: hold, steady your hand, let go   [E]: quit"
 
 
 func make_hud() -> Control:
@@ -234,29 +234,29 @@ func _land(f: Dictionary) -> void:
 	var name: String = who(f["seat"])
 	match String(f["event"]):
 		"bust":
-			_hud.pop("FURA!", UITheme.HUD_RED)
+			_hud.pop("BULLSEYE!", UITheme.HUD_RED)
 			sound("wtopa", to, -6.0)
-			say("%s przedobrzył z wynikiem. Wraca %d." % [name, base] if f["seat"] != me else "Za dużo! Wracasz do %d." % base, "CartoonRed")
+			say("%s went over. Back to %d." % [name, base] if f["seat"] != me else "Too many! Back to %d." % base, "CartoonRed")
 		"win", "record":
-			_hud.pop("ZERO! WYGRANA!")
+			_hud.pop("ZERO! YOU WIN!")
 			sound("brawa", to, -2.0)
-			say("%s kończy w %s. %s" % [name, darts_text(thrown[f["seat"]]), "NOWY REKORD!" if f["event"] == "record" else "Meble też tak rzuca."], "CartoonGreen")
+			say("%s finishes in %s. %s" % [name, darts_text(thrown[f["seat"]]), "NEW RECORD!" if f["event"] == "record" else "Throws furniture like that too."], "CartoonGreen")
 			if f["event"] == "record":
 				cheer(BULL + Vector3(0, 0.4, 0.3))
 		"180":
 			_hud.pop("180!!!")
 			sound("brawa", to, -2.0)
-			say("STO OSIEMDZIESIĄT! Sąsiad z dołu bije brawo młotkiem.", "CartoonGreen")
+			say("ONE HUNDRED AND EIGHTY! The guy downstairs is applauding with a hammer.", "CartoonGreen")
 		"wall":
-			_hud.pop("ŚCIANA!", UITheme.HUD_RED)
+			_hud.pop("WALL!", UITheme.HUD_RED)
 			if randf() < 0.5:
-				say(["Tynk oberwał za niewinność.", "Celuj w to okrągłe.", "Ściana: 1, Ty: 0.", "Potrącimy z kaucji."].pick_random(), "CartoonPanel")
+				say(["The plaster did nothing to you.", "Aim for the round thing.", "Wall, 1. You, 0.", "That's coming out of the deposit."].pick_random(), "CartoonPanel")
 		_:
-			_hud.pop(marks[-1] if f["points"] > 0 and not marks.is_empty() else "PUDŁO", UITheme.HUD_YELLOW if f["points"] > 0 else Color("d8d2e2"))
+			_hud.pop(marks[-1] if f["points"] > 0 and not marks.is_empty() else "MISS", UITheme.HUD_YELLOW if f["points"] > 0 else Color("d8d2e2"))
 
 
 static func darts_text(n: int) -> String:
-	return "%d %s" % [n, "lotkę" if n == 1 else ("lotki" if n % 10 in [2, 3, 4] and not n % 100 in [12, 13, 14] else "lotek")]
+	return "%d %s" % [n, "dart" if n == 1 else ("lotki" if n % 10 in [2, 3, 4] and not n % 100 in [12, 13, 14] else "lotek")]
 
 
 func _chalk() -> void:
@@ -435,7 +435,7 @@ class Board extends MiniHud:
 		var g := game as DartsGame
 		var n: int = g.count()
 		var r := Rect2(38, 46, 390, 196 + n * 58)
-		note(r, "Rzutki 301")
+		note(r, "Darts 301")
 		var y: float = r.position.y + 112
 		for i in g.seats.size():
 			if g.seats[i] == 0:
@@ -453,12 +453,12 @@ class Board extends MiniHud:
 				write(g.marks[i], spot.get_center() - Vector2(0, 3), 28, INK, 0)
 			else:
 				box("rowek", spot, Color("eadbb9"))
-				write("lotka %d" % (i + 1), spot.get_center(), 18, Color("a08d76"), 0, 700)
+				write("dart %d" % (i + 1), spot.get_center(), 18, Color("a08d76"), 0, 700)
 		if not g.my_turn():
 			return
 		var tip: String = finish(g.left_pts[g.me])
 		if tip != "":
-			sticker("Traf %s i koniec!" % tip, Vector2(size.x * 0.5, size.y - 116), 27, GREEN)
+			sticker("Hit %s and you're out!" % tip, Vector2(size.x * 0.5, size.y - 116), 27, GREEN)
 		var mid: Vector2 = size * 0.5
 		var calm: float = g.shake()
 		var ring: float = 9.0 + calm * size.y * 0.55
@@ -472,11 +472,11 @@ class Board extends MiniHud:
 	## Jedna lotka, która kończy partię.
 	func finish(n: int) -> String:
 		if n == 50 or n == 25:
-			return "środek" if n == 50 else "zielone kółko"
+			return "the bull" if n == 50 else "the green ring"
 		if n <= 20:
-			return "pole %d" % n
+			return "a %d" % n
 		if n <= 40 and n % 2 == 0:
-			return "podwójną %d" % (n / 2)
+			return "a double %d" % (n / 2)
 		if n <= 60 and n % 3 == 0:
-			return "potrójną %d" % (n / 3)
+			return "a triple %d" % (n / 3)
 		return ""

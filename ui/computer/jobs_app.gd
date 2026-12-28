@@ -15,7 +15,7 @@ const GREEN: Color = Color(0.13, 0.5, 0.24)
 const RED: Color = Color(0.77, 0.17, 0.13)
 const LEVELS: Array[Color] = [Color(0.17, 0.55, 0.29), Color(0.85, 0.47, 0.05), Color(0.76, 0.19, 0.16), Color(0.42, 0.22, 0.62)]
 const SKIES: Array[Color] = [Color(0.6, 0.81, 0.92), Color(0.96, 0.75, 0.52), Color(0.62, 0.8, 0.76)]
-const DISTRICTS: Array[String] = ["Przedmieście", "Śródmieście", "Przemysł i port"]
+const DISTRICTS: Array[String] = ["Suburbs", "Downtown", "Industrial & Port"]
 const HOUSE_ART: String = "res://assets/ui/zlecenia/domy/%s.webp"
 const ITEM_ART: String = "res://assets/ui/zlecenia/rzeczy/%s.webp"
 const DETAIL_W: float = 610.0
@@ -90,7 +90,7 @@ func _build_header() -> Control:
 	row.add_theme_constant_override("separation", 14)
 	bar.add_child(ComputerScreen.padded(row, 28, 0))
 	row.add_child(_icon(UITheme.hud_icon("box"), 46))
-	row.add_child(_text("Giełda zleceń", 34, Color(1.0, 0.95, 0.86), true))
+	row.add_child(_text("Job Board", 34, Color(1.0, 0.95, 0.86), true))
 	row.add_child(_gap(26))
 	_day = _text("", 24, UITheme.TAPE, true)
 	row.add_child(_day)
@@ -125,16 +125,16 @@ func refresh() -> void:
 	if _grid == null:
 		return
 	var debt: bool = Company.debt > 0
-	_day.text = "Dzień %d" % Company.day
+	_day.text = "Day %d" % Company.day
 	_track.visible = debt
 	_track.done = Company.day_jobs
 	_track.queue_redraw()
 	_rank.refresh()
 	var due: int = Company.rate_due()
 	var lack: int = maxi(due - Company.funds(), 0)
-	_rate.text = "" if not debt or due <= 0 else "Rata %s %s%s" % [ComputerScreen._money(due), Company.when_text(Company.days_to_rate()),
-			", brakuje %s" % ComputerScreen._money(lack) if lack > 0 else ", pieniądze są"]
-	_rep.text = "Ocena %s★" % RivalCatalog.fmt(Company.rating()) if not Company.reviews.is_empty() else "Nowa firma, ocena 3,0★"
+	_rate.text = "" if not debt or due <= 0 else "Payment due %s, %s%s" % [ComputerScreen._money(due), Company.when_text(Company.days_to_rate()),
+			", %s short" % ComputerScreen._money(lack) if lack > 0 else ", covered"]
+	_rep.text = "Rating %s★" % RivalCatalog.fmt(Company.rating()) if not Company.reviews.is_empty() else "New company, 3.0★ rating"
 
 	var busy: bool = computer.accepted_job != "" and not computer.is_heist()      # włamanie kończy się na darkwebie
 	_board.visible = not busy
@@ -224,10 +224,10 @@ func _build_detail(job: Dictionary) -> Control:
 	var facts := HBoxContainer.new()
 	facts.add_theme_constant_override("separation", 10)
 	col.add_child(facts)
-	for f: Array in [["%d min" % roundi(JobCatalog.time_limit(job) / 60.0), "na wszystko"],
-			[str(required.size()), JobBoard._plural(required.size(), "rzecz", "rzeczy", "rzeczy")],
-			["%d kg" % roundi(float(heaviest["mass"])), "najcięższa"],
-			["parter" if floors == 0 else "%d. piętro" % floors, "bez schodów" if floors == 0 else "najwyżej"]]:
+	for f: Array in [["%d min" % roundi(JobCatalog.time_limit(job) / 60.0), "for everything"],
+			[str(required.size()), JobBoard._plural(required.size(), "item", "items")],
+			["%d kg" % roundi(float(heaviest["mass"])), "heaviest item"],
+			["parter" if floors == 0 else "floor %d" % floors, "no stairs" if floors == 0 else "highest"]]:
 		facts.add_child(_fact(f[0], f[1]))
 	col.add_child(_cargo(required))
 
@@ -241,10 +241,10 @@ func _build_detail(job: Dictionary) -> Control:
 	foot.add_child(money)
 	var entry: Dictionary = computer.market_entry(job["id"])
 	var renown: int = roundi(float(job.get("renown", 0.0)) * 100.0)
-	money.add_child(_text("Wypłata" if entry["done"] else ("Do zarobienia" + (", w tym +%d%% za renomę" % renown if renown > 0 else "")), 17, GREY))
+	money.add_child(_text("Payout" if entry["done"] else ("Earnings" + (", incl. +%d%% for reputation" % renown if renown > 0 else "")), 17, GREY))
 	money.add_child(_text(ComputerScreen._money(int(entry["pay"]) if entry["done"] else JobCatalog.perfect_pay(job)), 42, INK, true))
 	var why: String = computer.offer_blocker(job["id"])
-	_accept = _button((why if why != "" else ("Złóż ofertę" if job["tender"] else "Bierzemy")), func() -> void:
+	_accept = _button((why if why != "" else ("Place Bid" if job["tender"] else "We'll Take It")), func() -> void:
 		computer.request_accept(job["id"]))
 	_accept.disabled = why != ""
 	_accept.custom_minimum_size = Vector2(230, 62)
@@ -268,7 +268,7 @@ func _hero(job: Dictionary, height: float, title_px: int) -> Control:
 	tags.add_theme_constant_override("separation", 8)
 	tags.add_child(level_pill(job["level"], 17))
 	if job["tender"]:
-		tags.add_child(pill("Przetarg", HEAD, 17))
+		tags.add_child(pill("Bidding", HEAD, 17))
 	words.add_child(tags)
 	var title := _wrap(_text(job["title"], title_px, INK, true))
 	words.add_child(title)
@@ -365,9 +365,9 @@ func _cargo(required: Array) -> Control:
 		var tile := _item_tile(it["model"], side, RED if fragile else Color.TRANSPARENT)
 		tile.tooltip_text = String(it["name"])
 		if not riddle:
-			tile.tooltip_text += "\n%d kg, warte %s" % [roundi(float(it["mass"])), ComputerScreen._money(int(it["value"]))]
+			tile.tooltip_text += "\n%d kg, worth %s" % [roundi(float(it["mass"])), ComputerScreen._money(int(it["value"]))]
 		if fragile:
-			tile.tooltip_text += "\nTłucze się od byle czego"
+			tile.tooltip_text += "\nBreaks if you look at it wrong"
 		tile.mouse_filter = Control.MOUSE_FILTER_STOP
 		flow.add_child(tile)
 	return flow
@@ -378,26 +378,26 @@ func _note(job: Dictionary) -> Array:
 	var e: Dictionary = computer.market_entry(job["id"])
 	var rival: String = RivalCatalog.display_name(job["rival"])
 	if e["done"]:
-		return ["Robota zrobiona i rozliczona.", GREEN]
+		return ["Job done and settled.", GREEN]
 	if e["taken"] != "":
-		return ["To zlecenie robi już %s." % RivalCatalog.display_name(e["taken"]), GREY]
+		return ["%s is already doing this job." % RivalCatalog.display_name(e["taken"]), GREY]
 	if Company.rank() < int(job["min_rank"]):
-		return ["Klient VIP bierze tylko firmy od rangi %d: „%s”. Wy macie rangę %d." % [job["min_rank"], ProgressCatalog.rank_name(job["min_rank"]), Company.rank()], LEVELS[JobBoard.Level.VIP]]
+		return ["This VIP client only takes companies of rank %d and up: \"%s.\" You're rank %d." % [job["min_rank"], ProgressCatalog.rank_name(job["min_rank"]), Company.rank()], LEVELS[JobBoard.Level.VIP]]
 	if not Company.good_enough(float(job["min_rep"])):
-		return ["Klient VIP bierze tylko firmy z oceną od %s★. Wasza to %s★." % [RivalCatalog.fmt(job["min_rep"]), RivalCatalog.fmt(Company.rating())], LEVELS[JobBoard.Level.VIP]]
+		return ["This VIP client only takes companies rated %s★ and up. You're at %s★." % [RivalCatalog.fmt(job["min_rep"]), RivalCatalog.fmt(Company.rating())], LEVELS[JobBoard.Level.VIP]]
 	if job["tender"]:
 		var theirs: float = float(Company.rival_state(job["rival"])["rep"])
 		var sure: bool = Company.creative or Company.rival_value(job["rival"], "fix") > 0
-		return ["Startuje też %s (%s★). Szansa, że klient wybierze was: %d%%. Przegrany przetarg przepada." % [rival, RivalCatalog.fmt(theirs),
+		return ["You're up against %s (%s★). Chance the client picks you: %d%%. Lose the bid, lose the job." % [rival, RivalCatalog.fmt(theirs),
 				100 if sure else roundi(RivalCatalog.tender_chance(Company.rating(), theirs) * 100.0)], ORANGE]
 	var left: int = e["left"]
 	if job["fresh"] and Company.career:
-		return ["Nowy adres na waszej liście i czeka do wieczora. Za pierwszy raz jest %d renomy więcej." % ProgressCatalog.FIRST_GAIN, GREEN]
+		return ["A new address on your list, waiting till evening. The first time pays %d extra reputation." % ProgressCatalog.FIRST_GAIN, GREEN]
 	if Company.debt > 0 and left >= Company.jobs_left():
-		return ["Czeka na was do końca dnia.", GREY]
+		return ["It'll wait for you till the end of the day.", GREY]
 	if left == 1:
-		return ["%s zabierze je, gdy skończycie następne zlecenie." % rival, RED]
-	return ["%s zabierze je po %d waszych zleceniach." % [rival, left], GREY]
+		return ["%s takes it after your next job." % rival, RED]
+	return ["%s takes it after %d of your jobs." % [rival, left], GREY]
 
 
 ## Po trzech zleceniach: co dziś zarobione i co z ratą.
@@ -405,25 +405,25 @@ func _build_night() -> Control:
 	var col := VBoxContainer.new()
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", 12)
-	col.add_child(_center("Na dziś koniec", 44, INK, true))
-	col.add_child(_center("Prześpijcie się w pokoju na piętrze.\nRano będą nowe oferty.", 21, GREY))
+	col.add_child(_center("That's It for Today", 44, INK, true))
+	col.add_child(_center("Get some sleep in the room upstairs.\nThere'll be new jobs in the morning.", 21, GREY))
 	col.add_child(_gap_y(14))
 	var sum: int = 0
 	for e: Dictionary in computer.market:
 		if e["done"]:
 			var job: Dictionary = JobBoard.get_offer(e["id"])
-			col.add_child(_row(job.get("title", "Zlecenie"), ComputerScreen._money(int(e["pay"])), 20, INK))
+			col.add_child(_row(job.get("title", "Job"), ComputerScreen._money(int(e["pay"])), 20, INK))
 			col.add_child(_line())
 			sum += int(e["pay"])
-	col.add_child(_row("Zarobione dziś", ComputerScreen._money(sum), 26, GREEN if sum >= 0 else RED))
+	col.add_child(_row("Earned today", ComputerScreen._money(sum), 26, GREEN if sum >= 0 else RED))
 	col.add_child(_gap_y(14))
 	var due: int = Company.rate_due()
 	var lack: int = maxi(due - Company.funds(), 0)
 	if due <= 0:
-		col.add_child(_center("Najbliższa rata jest już zapłacona.", 20, GREEN))
+		col.add_child(_center("The next loan payment's already covered.", 20, GREEN))
 	else:
-		col.add_child(_center("Rata %s %s" % [ComputerScreen._money(due), Company.when_text(Company.days_to_rate())], 22, INK, true))
-		col.add_child(_center("Na koncie brakuje %s." % ComputerScreen._money(lack) if lack > 0 else "Pieniądze na nią są.", 20, RED if lack > 0 else GREEN))
+		col.add_child(_center("Payment of %s due %s" % [ComputerScreen._money(due), Company.when_text(Company.days_to_rate())], 22, INK, true))
+		col.add_child(_center("You're %s short." % ComputerScreen._money(lack) if lack > 0 else "You've got the money for it.", 20, RED if lack > 0 else GREEN))
 	if Company.rate_short() > 0:
 		col.add_child(_center(Bed.warning(), 19, RED))
 	return ComputerScreen.padded(col, 44, 30)
@@ -457,8 +457,8 @@ func _build_work() -> void:
 		pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		all.add_child(pad)
 		col.alignment = BoxContainer.ALIGNMENT_CENTER
-		col.add_child(_center("Wolna jazda", 44, INK, true))
-		col.add_child(_center("Bez zlecenia i bez wypłaty. Jak się znudzi, wróćcie do Siedziby.", 21, GREY))
+		col.add_child(_center("Free Roam", 44, INK, true))
+		col.add_child(_center("No job and no pay. When you get bored, drive back to HQ.", 21, GREY))
 	else:
 		all.add_child(_hero(job, 220.0, 38))
 		all.add_child(pad)
@@ -467,7 +467,7 @@ func _build_work() -> void:
 		var numbers := HBoxContainer.new()
 		numbers.add_theme_constant_override("separation", 14)
 		col.add_child(numbers)
-		for n: Array in [["clock", "zostało"], ["pay", "wypłata teraz"]]:
+		for n: Array in [["clock", "time left"], ["pay", "payout right now"]]:
 			var box := VBoxContainer.new()
 			box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			box.add_theme_constant_override("separation", -4)
@@ -494,7 +494,7 @@ func _build_work() -> void:
 	list.add_theme_constant_override("separation", 12)
 	right.add_child(ComputerScreen.padded(list, 28, 22))
 	if not free:
-		list.add_child(_text("Rzeczy do przewiezienia", 26, INK, true))
+		list.add_child(_text("Things to Move", 26, INK, true))
 		var scroll := ScrollContainer.new()
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -533,7 +533,7 @@ func _build_work() -> void:
 	for n: String in ["gate", "crew"]:
 		_live[n] = _wrap(_text("", 19, INK))
 		list.add_child(_live[n])
-	var finish := _button("Zakończ jazdę" if free else "Zakończ zlecenie", func() -> void: computer.request_finish())
+	var finish := _button("End Free Roam" if free else "Finish Job", func() -> void: computer.request_finish())
 	finish.custom_minimum_size.y = 62
 	list.add_child(finish)
 	_live["finish"] = finish
@@ -548,22 +548,22 @@ func _refresh_work() -> void:
 	var door_open: bool = computer.front_door != null and computer.front_door.is_open
 	var open: bool = gate_open or door_open
 	var away: PackedStringArray = computer.outside_names()
-	_check(_live["gate"], not open, "Brama i drzwi biura zamknięte", "Zamknijcie: " + " i ".join(PackedStringArray((["bramę garażu"] if gate_open else []) + (["drzwi biura"] if door_open else []))))
-	_check(_live["crew"], away.is_empty(), "Cała ekipa w Siedzibie", "Poza Siedzibą: %s" % ", ".join(away))
+	_check(_live["gate"], not open, "Gate and office door closed", "Close these: " + " i ".join(PackedStringArray((["garage gate"] if gate_open else []) + (["office door"] if door_open else []))))
+	_check(_live["crew"], away.is_empty(), "Whole crew at HQ", "Not at HQ: %s" % ", ".join(away))
 	(_live["finish"] as Button).disabled = computer.finish_blocker() != ""
 	var s: JobSession = _session()
 	if s == null or not _live.has("clock"):
 		return
 	var clock: Label = _live["clock"]
-	clock.text = JobSession.format_time(s.time_left) if s.time_left > 0.0 else "Po czasie"
+	clock.text = JobSession.format_time(s.time_left) if s.time_left > 0.0 else "Overtime"
 	clock.add_theme_color_override("font_color", RED if s.time_left < 120.0 else INK)
 	var pay: int = s.projected_pay()
 	(_live["pay"] as Label).text = ComputerScreen._money(pay)
 	(_live["pay"] as Label).add_theme_color_override("font_color", RED if pay < 0 else INK)
 	var total: int = maxi(s.total_count, 1)
-	(_live["delivered"] as Label).text = "Zgniecione %d z %d" % [s.delivered_count, s.total_count] if s.is_scrap() \
-			else "Dowiezione %d z %d" % [s.delivered_count, s.total_count]
-	(_live["placed"] as Label).text = "Na swoim miejscu %d z %d" % [s.placed_count, s.total_count]
+	(_live["delivered"] as Label).text = "Crushed %d of %d" % [s.delivered_count, s.total_count] if s.is_scrap() \
+			else "Delivered %d of %d" % [s.delivered_count, s.total_count]
+	(_live["placed"] as Label).text = "In place %d of %d" % [s.placed_count, s.total_count]
 	(_live["delivered_bar"] as ProgressBar).value = float(s.delivered_count) / total
 	(_live["placed_bar"] as ProgressBar).value = float(s.placed_count) / total
 	(_live["placed"] as Label).visible = not s.is_scrap()
@@ -572,8 +572,8 @@ func _refresh_work() -> void:
 		var l: Label = (_live["states"] as Dictionary).get(st["node"])
 		if l == null:
 			continue
-		var look: Array = ["Zniszczone", RED] if st["destroyed"] else (["Zgniecione", GREEN] if s.is_scrap() and st["delivered"] else (
-				["Na swoim miejscu", GREEN] if st["placed"] else (["Dowiezione, nie na miejscu", ORANGE] if st["delivered"] else ["Do zabrania", GREY])))
+		var look: Array = ["Destroyed", RED] if st["destroyed"] else (["Crushed", GREEN] if s.is_scrap() and st["delivered"] else (
+				["In place", GREEN] if st["placed"] else (["Delivered, not in place", ORANGE] if st["delivered"] else ["Still to move", GREY])))
 		l.text = look[0]
 		l.add_theme_color_override("font_color", look[1])
 
@@ -812,9 +812,9 @@ class OfferCard extends PanelContainer:
 		tags.add_theme_constant_override("separation", 6)
 		tags.add_child(JobsApp.level_pill(job["level"], 17))
 		if job["tender"]:
-			tags.add_child(JobsApp.pill("Przetarg", HEAD, 17))
+			tags.add_child(JobsApp.pill("Bidding", HEAD, 17))
 		if job["fresh"]:
-			tags.add_child(JobsApp.pill("Nowość", Color("d1307e"), 17))
+			tags.add_child(JobsApp.pill("New", Color("d1307e"), 17))
 		var tag_pad := ComputerScreen.padded(tags, 12, 12)
 		tag_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_photo_frame.add_child(tag_pad)
@@ -850,31 +850,31 @@ class OfferCard extends PanelContainer:
 		var gone: bool = entry["done"] or entry["taken"] != ""
 		_photo_frame.modulate = Color(0.62, 0.58, 0.55) if gone or Company.day_over() else Color.WHITE
 		_pay.add_theme_color_override("font_color", GREY if gone else ORANGE)
-		_stamp.text = "ZROBIONE" if entry["done"] else ("ZAJĘTE" if entry["taken"] != "" else "")
+		_stamp.text = "ZROBIONE" if entry["done"] else ("TAKEN" if entry["taken"] != "" else "")
 		_stamp.color = GREEN if entry["done"] else RED
 		_stamp.queue_redraw()
 		var left: int = entry["left"]
 		var color: Color = GREY
 		if entry["done"]:
 			_pay.text = ComputerScreen._money(int(entry["pay"]))
-			_foot.text = "Rozliczone"
+			_foot.text = "Settled"
 		elif entry["taken"] != "":
-			_foot.text = "Robi to %s" % RivalCatalog.display_name(entry["taken"])
+			_foot.text = "%s is on it" % RivalCatalog.display_name(entry["taken"])
 		elif Company.rank() < int(job["min_rank"]):
-			_foot.text = "Od rangi %d" % job["min_rank"]
+			_foot.text = "Rank %d and up" % job["min_rank"]
 			color = LEVELS[JobBoard.Level.VIP]
 		elif not Company.good_enough(float(job["min_rep"])):
-			_foot.text = "Od oceny %s★" % RivalCatalog.fmt(job["min_rep"])
+			_foot.text = "Rating %s★ and up" % RivalCatalog.fmt(job["min_rep"])
 			color = LEVELS[JobBoard.Level.VIP]
 		elif blocker != "":
 			_foot.text = blocker
 		elif Company.debt > 0 and left >= Company.jobs_left():
-			_foot.text = "Czeka do końca dnia"
+			_foot.text = "Waits till the end of the day"
 		elif left == 1:
-			_foot.text = "Zniknie po następnym zleceniu"
+			_foot.text = "Gone after your next job"
 			color = RED
 		else:
-			_foot.text = "Zniknie po %d zleceniach" % left
+			_foot.text = "Gone after %d jobs" % left
 		_foot.add_theme_color_override("font_color", color)
 
 
@@ -906,7 +906,7 @@ class DayTrack extends Control:
 		custom_minimum_size = Vector2(Company.JOBS_PER_DAY * 44.0, 40.0)
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		mouse_filter = Control.MOUSE_FILTER_PASS
-		tooltip_text = "Trzy zlecenia dziennie, potem trzeba się przespać"
+		tooltip_text = "Three jobs a day, then you have to sleep"
 
 	func _draw() -> void:
 		var icon: Texture2D = UITheme.hud_icon("box")

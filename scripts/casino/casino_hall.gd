@@ -65,7 +65,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 ## Udaje mebel wniesiony z busa: losowy grat na wagę.
 func put_furniture() -> void:
-	var q: Array = [["Fotel", "meble/fotel_uszak", 180], ["Lodówka", "meble/lodowka_retro", 320], ["Kanapa", "meble/sofa_pastelowa", 400], ["Pianino", "meble/pianino", 750]].pick_random()
+	var q: Array = [["Armchair", "meble/fotel_uszak", 180], ["Refrigerator", "meble/lodowka_retro", 320], ["Couch", "meble/sofa_pastelowa", 400], ["Piano", "meble/pianino", 750]].pick_random()
 	bank.server_put_item(q[0], q[1], q[2])
 
 

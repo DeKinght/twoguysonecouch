@@ -8,9 +8,9 @@ const ORANGE := Color("ffae33")
 const PANEL_W: float = 770.0
 ## Zakładki: [render, nazwa, klucz w WorkerLook, czy ma wzór, wysokość kadru [m], środek kadru [m]].
 const TABS: Array = [
-	["ubior_skora", "Skóra", "skin", false, 1.02, 0.98], ["ubior_was", "Wąs i włosy", "hair", false, 0.78, 1.04],
-	["ubior_kask", "Kask", "hat", false, 0.92, 1.12], ["ubior_koszula", "Koszula", "shirt", true, 1.2, 0.84],
-	["ubior_spodnie", "Spodnie", "pants", true, 1.6, 0.68], ["ubior_buty", "Buty", "boots", false, 0.95, 0.36],
+	["ubior_skora", "Skin", "skin", false, 1.02, 0.98], ["ubior_was", "Mustache & Hair", "hair", false, 0.78, 1.04],
+	["ubior_kask", "Hard Hat", "hat", false, 0.92, 1.12], ["ubior_koszula", "Shirt", "shirt", true, 1.2, 0.84],
+	["ubior_spodnie", "Pants", "pants", true, 1.6, 0.68], ["ubior_buty", "Shoes", "boots", false, 0.95, 0.36],
 ]
 
 ## Gracz, który stoi przy szafie.
@@ -202,7 +202,7 @@ func _wear() -> void:
 # --- Panel ------------------------------------------------------------------------------------------------
 
 func _build_panel() -> void:
-	_panel = Clipboard.new("Garderoba", PANEL_W - 36.0 - 90.0, "FORM 4-C   COMPANY ATTIRE, WASH YEARLY")
+	_panel = Clipboard.new("Wardrobe", PANEL_W - 36.0 - 90.0, "FORM 4-C   COMPANY ATTIRE, WASH YEARLY")
 	_root.add_child(_panel)
 	var col: VBoxContainer = _panel.body
 	col.add_theme_constant_override("separation", 10)
@@ -227,9 +227,9 @@ func _build_panel() -> void:
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 14)
 	col.add_child(foot)
-	foot.add_child(_button("Losuj", "", func() -> void: _set_look(WorkerLook.random())))
-	foot.add_child(_button("Domyślny", "", func() -> void: _set_look(WorkerLook.DEFAULT.duplicate())))
-	var done := _button("Gotowe", "PrimaryButton", close)
+	foot.add_child(_button("Randomize", "", func() -> void: _set_look(WorkerLook.random())))
+	foot.add_child(_button("Default", "", func() -> void: _set_look(WorkerLook.DEFAULT.duplicate())))
+	var done := _button("Done", "PrimaryButton", close)
 	done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(done)
 
@@ -305,10 +305,10 @@ func _fill() -> void:
 		var name_label := _label(p[1], 20, 700)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cell.add_child(name_label)
-	_body.add_child(_label("Kolor", 22, 800))
+	_body.add_child(_label("Flush", 22, 800))
 	_palette(key + "_a")
 	if _look[key] != WorkerOutfit.Pattern.PLAIN:
-		_body.add_child(_label("Drugi kolor", 22, 800))
+		_body.add_child(_label("Second color", 22, 800))
 		_palette(key + "_b")
 
 

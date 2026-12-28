@@ -36,10 +36,10 @@ func _ready() -> void:
 
 	_main_page = _build_main_page()
 	_root.add_child(_main_page)
-	_settings_page = Clipboard.new("Ustawienia", SettingsPanel.SIZE.x, "FORM 9-C   DO NOT TOUCH THAT. OR THAT.")
+	_settings_page = Clipboard.new("Settings", SettingsPanel.SIZE.x, "FORM 9-C   DO NOT TOUCH THAT. OR THAT.")
 	_settings_page.body.add_child(SettingsPanel.new())
 	var back := Button.new()
-	back.text = "‹ Wróć"
+	back.text = "‹ Back"
 	back.theme_type_variation = "SmallButton"
 	back.focus_mode = Control.FOCUS_NONE
 	back.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -131,7 +131,7 @@ func _build_main_page() -> Control:
 	words.add_theme_constant_override("separation", -6)
 	head.add_child(words)
 	var title := Label.new()
-	title.text = "Przerwa na kawę"
+	title.text = "Coffee Break"
 	title.add_theme_font_override("font", UITheme.app_font(800, -6))
 	title.add_theme_font_size_override("font_size", 60)
 	title.add_theme_color_override("font_color", Color("fff6e2"))
@@ -141,7 +141,7 @@ func _build_main_page() -> Control:
 	title.add_theme_constant_override("shadow_outline_size", 10)
 	words.add_child(title)
 	var under := Label.new()
-	under.text = "Gra leci dalej, ekipa nie czeka."
+	under.text = "The game keeps running. The crew doesn't wait."
 	under.add_theme_font_override("font", BossNote.hand_font())
 	under.add_theme_font_size_override("font_size", 34)
 	under.add_theme_color_override("font_color", Color("f3dfb8"))
@@ -150,13 +150,13 @@ func _build_main_page() -> Control:
 	gap.custom_minimum_size.y = 10.0
 	left.add_child(gap)
 
-	_new = MenuCarton.make("Nowa firma", "firma", "tablica_nowa", _on_new_company)
-	_leave = MenuCarton.make("Wyjdź do menu", "do_menu", "dom", _on_leave_pressed)
-	_quit = MenuCarton.make("Wyjdź z gry", "wyjdz", "drzwi", _on_quit_pressed)
-	var stuck := MenuCarton.make("Odstaw na start", "odstaw", "kolo", _on_unstuck_pressed)
-	stuck.tooltip_text = "Gdy postać gdzieś utknie"
-	_cartons = [MenuCarton.make("Wróć do gry", "wroc", "rekawice", close),
-		MenuCarton.make("Ustawienia", "ustawienia", "narzedzia", _show_settings), stuck, _new, _leave, _quit]
+	_new = MenuCarton.make("New Company", "firma", "tablica_nowa", _on_new_company)
+	_leave = MenuCarton.make("Quit to Menu", "do_menu", "dom", _on_leave_pressed)
+	_quit = MenuCarton.make("Quit Game", "wyjdz", "drzwi", _on_quit_pressed)
+	var stuck := MenuCarton.make("Send Me Back to Start", "odstaw", "kolo", _on_unstuck_pressed)
+	stuck.tooltip_text = "For when you get stuck somewhere"
+	_cartons = [MenuCarton.make("Back to Game", "wroc", "rekawice", close),
+		MenuCarton.make("Settings", "ustawienia", "narzedzia", _show_settings), stuck, _new, _leave, _quit]
 	for c: MenuCarton in _cartons:
 		left.add_child(c)
 
@@ -178,7 +178,7 @@ func _show_main() -> void:
 	_settings_page.visible = false
 	_new.visible = multiplayer.is_server() and Company.debt <= 0
 	_calm()
-	_cartons[0].note = "albo jeszcze raz Esc"
+	_cartons[0].note = "or press Esc again"
 	for i in _cartons.size():
 		_cartons[i].enter(i * 0.03, 0.26)
 	_report.refresh()
@@ -209,7 +209,7 @@ func _sure(carton: MenuCarton, warning: String) -> bool:
 	_ask_left = ASK_SECONDS
 	carton.set_meta("caption", carton.caption)
 	carton.danger = true
-	carton.caption = "Na pewno?"
+	carton.caption = "Are you sure?"
 	carton.note = warning
 	return false
 
@@ -223,14 +223,14 @@ func _calm() -> void:
 
 
 func _on_new_company() -> void:
-	if _sure(_new, "Obecna firma zniknie"):
+	if _sure(_new, "Your current company will be gone"):
 		close()
 		Company.server_new_company()
 
 
 func _on_leave_pressed() -> void:
 	# Host wychodzi = gra kończy się dla wszystkich, więc pytamy drugi raz.
-	if _is_hosting() and not _sure(_leave, "Kończy grę wszystkim"):
+	if _is_hosting() and not _sure(_leave, "Ends the game for everybody"):
 		return
 	Settings.menu_open = false
 	Net.leave()
@@ -248,7 +248,7 @@ func _on_unstuck_pressed() -> void:
 
 
 func _on_quit_pressed() -> void:
-	if _is_hosting() and not _sure(_quit, "Kończy grę wszystkim"):
+	if _is_hosting() and not _sure(_quit, "Ends the game for everybody"):
 		return
 	Net.leave()
 	get_tree().quit()

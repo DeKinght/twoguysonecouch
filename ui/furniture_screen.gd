@@ -73,18 +73,18 @@ func _process(_delta: float) -> void:
 
 
 func _build() -> void:
-	var sheet := Clipboard.new("Meble", WIDTH, "FORM 5-F   TAKE WHAT YOU WANT. NOBODY IS COUNTING.")
+	var sheet := Clipboard.new("Furniture", WIDTH, "FORM 5-F   TAKE WHAT YOU WANT. NOBODY IS COUNTING.")
 	sheet.position = Vector2(LEFT, TOP)
 	_root.add_child(sheet)
 	_search = LineEdit.new()
-	_search.placeholder_text = "Szukaj mebla"
+	_search.placeholder_text = "Search furniture"
 	_search.custom_minimum_size.x = 300.0
 	_search.clear_button_enabled = true
 	_search.text_changed.connect(func(_t: String) -> void: _fill())
 	_search.text_submitted.connect(func(_t: String) -> void: _search.release_focus())
 	sheet.side.add_child(_search)
 	var back := Button.new()
-	back.text = "‹ Wróć"
+	back.text = "‹ Back"
 	back.theme_type_variation = "SmallButton"
 	back.focus_mode = Control.FOCUS_NONE
 	back.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -127,7 +127,7 @@ func _build() -> void:
 	_grid.add_theme_constant_override("v_separation", 9)
 	col.add_child(_grid)
 	_empty = Label.new()
-	_empty.text = "Nie ma takiego mebla. Spróbuj krótszego słowa."
+	_empty.text = "No furniture like that. Try a shorter word."
 	_empty.theme_type_variation = "MutedLabel"
 	col.add_child(_empty)
 

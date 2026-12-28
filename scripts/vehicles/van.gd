@@ -35,7 +35,7 @@ const FLIP_TIME: float = 1.1
 ## Na tyle nad ziemią podnosimy auto, zanim opadnie na koła [m].
 const FLIP_LIFT: float = 1.6
 
-@export_group("Napęd")
+@export_group("Drivetrain")
 @export var vehicle_mass: float = 1800.0
 ## Siła silnika na każde z dwóch tylnych kół [N] (razem ~3,3 m/s² na pusto).
 @export var engine_force_max: float = 3000.0
@@ -50,14 +50,14 @@ const FLIP_LIFT: float = 1.6
 @export var drag_coefficient: float = 2.0
 @export var rolling_resistance: float = 0.015
 
-@export_group("Skręt")
+@export_group("Steering")
 @export var max_steer: float = 0.6
 ## Maks. skręt przy prędkości maksymalnej (żeby nie wywracać się na zakrętach).
 @export var high_speed_steer: float = 0.14
 @export var steer_rate: float = 1.6  ## rad/s
 @export var steer_return_rate: float = 2.4
 
-@export_group("Inne")
+@export_group("Other")
 ## Od tej prędkości [m/s] potrącony gracz się przewraca.
 @export var knock_speed: float = 3.0
 ## Od tej prędkości [m/s] (z jaką bok auta najeżdża na pieszego) pieszy się przewraca; wolniej
@@ -68,7 +68,7 @@ var door_latch: int = LATCH_ROPE
 ## Po ilu sekundach bez wejścia od kierowcy host uznaje, że puścił pedały.
 @export var input_timeout: float = 0.4
 
-@export_group("Dźwięk")
+@export_group("Sound")
 @export var engine_volume_db: float = -4.0
 ## Prędkości [km/h], przy których skrzynia wrzuca wyższy bieg (do dźwięku i obrotów).
 @export var gear_top_speeds: PackedFloat32Array = PackedFloat32Array([16.0, 32.0, 50.0, 72.0])
@@ -201,9 +201,9 @@ const ROPE_RATTLE: float = 2.2                    ## tyle wcześniej klapa zaczy
 const ROPE_CALM_KMH: float = 30.0                 ## kto w tym czasie zwolni poniżej, uratuje klapę
 const ROPE_MIN_KMH: float = 15.0                  ## wolniej sznurek się nie luzuje
 const LATCH_LINES: Dictionary = {
-	"sam": ["Klapa otworzyła się sama. Sznurek miał dość", "Sznurek się rozwiązał. Nikt nie przyznaje się do węzła", "Klapa poszła się przewietrzyć"],
-	"dzwon": ["Dzwon i po sznurku. Klapa leży", "Sznurek strzelił, klapa otwarta"],
-	"gaz": ["Siłowniki nie wytrzymały dzwonu. Klapa otwarta", "Klapa wyskoczyła z zamka"],
+	"sam": ["The tailgate opened by itself. The string had enough", "The string came undone. Nobody admits to tying it", "The tailgate went out for some air"],
+	"dzwon": ["One crash and no more string. The tailgate's down", "The string snapped, the tailgate's open"],
+	"gaz": ["The struts didn't survive that crash. The tailgate's open", "The tailgate popped off its latch"],
 }
 ## Poniżej tej wysokości auto uznajemy za spadnięte z mapy i stawiamy z powrotem na starcie.
 const FALL_Y: float = -15.0
@@ -1019,23 +1019,23 @@ func _interaction_points(peer_id: int, inside: bool = false) -> Array[Dictionary
 	if inside:   # z paki: okienko do kabiny i drzwi
 		var seat: int = net_seats.find(0, SEAT_PASSENGER)
 		if seat > 0:
-			pts.append({"id": "seat%d" % seat, "pos": Vector3(0, 1.05, CARGO_FRONT_U) * S, "radius": 0.55, "text": "Przejdź do kabiny"})
+			pts.append({"id": "seat%d" % seat, "pos": Vector3(0, 1.05, CARGO_FRONT_U) * S, "radius": 0.55, "text": "Go to the cab"})
 	pts.append({"id": "seat%d" % SEAT_DRIVER, "pos": Vector3(0.76, 0.95, 0.9) * S, "radius": 1.0,
 			"text": _seat_text(SEAT_DRIVER)})
 	var free: int = net_seats.find(0, SEAT_PASSENGER)
 	pts.append({"id": "seat%d" % maxi(free, SEAT_PASSENGER), "pos": Vector3(-0.76, 0.95, 0.9) * S, "radius": 1.0,
-			"text": "Wsiądź jako pasażer" if free > 0 else "Kabina pełna"})
+			"text": "Get in as a passenger" if free > 0 else "The cab's full"})
 	var door_pos: Vector3 = Vector3(0, 1.0 * S, CARGO_BACK_U * S) if not net_door_open \
 			else Vector3(0, CARGO_FLOOR_U * S, CARGO_BACK_U * S - 0.4)
 	pts.append({"id": "door", "pos": door_pos, "radius": 1.2,
-			"text": "Zamknij pakę" if net_door_open else "Otwórz pakę"})
+			"text": "Close the back" if net_door_open else "Open the back"})
 	return pts
 
 
 func _seat_text(seat: int) -> String:
 	if net_seats[seat] != 0:
-		return "Zajęte (%s)" % Net.get_player_name(net_seats[seat])
-	return "Wsiądź za kierownicę"
+		return "Taken (%s)" % Net.get_player_name(net_seats[seat])
+	return "Get behind the wheel"
 
 
 func _build_wheels(_visual: Node3D) -> void:
@@ -1286,7 +1286,7 @@ func _rpc_latch(popped: bool) -> void:
 	if sound != null:
 		sound.latch(popped)
 	if popped:
-		GearFx.word(get_tree(), "BRZDĘK!", global_transform * Vector3(0.0, 1.7 * S, CARGO_BACK_U * S - 0.6), Color(1.0, 0.82, 0.25), self)
+		GearFx.word(get_tree(), "CLANG!", global_transform * Vector3(0.0, 1.7 * S, CARGO_BACK_U * S - 0.6), Color(1.0, 0.82, 0.25), self)
 
 
 func _send_impact(crash: bool, strength: float) -> void:

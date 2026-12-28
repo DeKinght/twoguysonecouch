@@ -87,7 +87,7 @@ class Handle extends AnimatableBody3D:
 	var van: RivalVan
 
 	func interact_text() -> String:
-		return "Szarp klapę (%s)" % van.firm.get("name", "konkurencja") if van.can_yank() else ""
+		return "Yank the tailgate (%s)" % van.firm.get("name", "konkurencja") if van.can_yank() else ""
 
 	func interact() -> void:
 		van.request_yank()

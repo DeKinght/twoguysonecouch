@@ -3,7 +3,7 @@ extends Area3D
 ## Laleczka męża na jej ołtarzyku: ukłuta podskakuje, a pod domem prawdziwy on łapie się za kolano (PlateFight.ouch) i na chwilę przestaje rzucać.
 
 const REST: float = 4.0
-const SAY: Array = ["Szpilka w kolano. Na dworze ktoś krzyknął.", "Szpilka w plecy. Zbieg okoliczności? Nie sądzę.", "Laleczka ma jego krawat. I jego minę.", "Kolekcja szpilek: pełna. Wyrzuty sumienia: brak w magazynie."]
+const SAY: Array = ["A pin in the knee. Somebody screamed outside.", "A pin in the back. Coincidence? I don't think so.", "The doll has his tie. And his expression.", "Pin collection, complete. Remorse, out of stock."]
 
 @export var doll: PackedScene
 
@@ -27,7 +27,7 @@ func _ready() -> void:
 
 
 func interact_text() -> String:
-	return "" if _t < REST else "Wbij szpilkę w laleczkę"
+	return "" if _t < REST else "Stick a pin in the doll"
 
 
 func interact() -> void:

@@ -15,43 +15,43 @@ const SEND_INTERVAL: float = 0.15
 ## [cel, właściwość, opis, min, max, krok]; wiersz z jednym elementem = nagłówek sekcji.
 ## cel: "player" (Player), "grabber" (Player.grabber), "ragdoll" (Player.get_ragdoll()).
 const PARAMS: Array = [
-	["Ruch"],
-	["player", "walk_speed", "Marsz [m/s]", 2.0, 8.0, 0.1],
+	["Movement"],
+	["player", "walk_speed", "Walk [m/s]", 2.0, 8.0, 0.1],
 	["player", "sprint_speed", "Sprint [m/s]", 3.0, 12.0, 0.1],
-	["player", "jump_velocity", "Skok [m/s]", 2.0, 10.0, 0.1],
-	["player", "ground_accel", "Rozpędzanie [m/s²]", 5.0, 60.0, 1.0],
-	["player", "ground_brake", "Hamowanie [m/s²]", 5.0, 50.0, 1.0],
-	["player", "sprint_grip", "Przyczepność w sprincie [m/s²]", 3.0, 40.0, 0.5],
-	["player", "air_accel", "Sterowanie w powietrzu [m/s²]", 0.0, 30.0, 0.5],
-	["Noszenie"],
-	["grabber", "stiffness", "Sztywność chwytu [N/m]", 50.0, 800.0, 10.0],
-	["grabber", "max_force", "Siła jednego gracza [N]", 100.0, 1000.0, 10.0],
-	["grabber", "inertia_mass", "Ociężałość: masa 2x wolniej [kg]", 10.0, 200.0, 5.0],
-	["grabber", "pull_full_mass", "Szarpanie pełną siłą od [kg]", 5.0, 150.0, 5.0],
-	["player", "pull_drag", "Opór na szarpanie (więcej = słabiej)", 0.5, 10.0, 0.1],
-	["Gleba"],
-	["player", "down_duration", "Czas leżenia [s]", 0.5, 6.0, 0.1],
-	["player", "getup_blend", "Wstawanie [s]", 0.1, 2.0, 0.05],
-	["player", "fall_knockdown_speed", "Upadek przewraca od [m/s]", 4.0, 20.0, 0.5],
-	["ragdoll", "friction", "Tarcie leżącego", 0.0, 1.5, 0.05],
-	["Potknięcia"],
-	["player", "stumble_duration", "Zachwianie [s]", 0.2, 1.5, 0.05],
-	["player", "stumble_control", "Sterowanie przy zachwianiu", 0.0, 1.0, 0.05],
-	["player", "stumble_kick", "Kopnięcie przy zachwianiu [m/s]", 0.0, 6.0, 0.1],
-	["player", "knock_chance", "Szansa, że uderzenie przewróci", 0.0, 1.0, 0.01],
-	["player", "trip_speed", "Potykanie o rzeczy od [m/s]", 3.0, 10.0, 0.1],
-	["player", "trip_max_height", "Rzecz podcina nogi do [m]", 0.1, 1.2, 0.05],
-	["player", "trip_light_mass", "Lżejsza = nigdy nie przewróci [kg]", 0.0, 30.0, 0.5],
-	["player", "slope_stumble_rate", "Schody z ciężarem: szansa/s", 0.0, 1.0, 0.01],
-	["Zderzenia"],
-	["player", "wall_knock_fraction", "Ściana: uderzenie od x maks. prędkości", 0.7, 1.0, 0.01],
-	["player", "bump_stumble_speed", "Gracze: uderzenie od [m/s]", 2.0, 12.0, 0.1],
-	["player", "bump_knock_speed", "Gracze na siebie: gleba od [m/s]", 3.0, 16.0, 0.1],
-	["player", "shove_impulse", "Popchnięcie B [m/s]", 0.0, 12.0, 0.1],
-	["player", "shove_lift", "Podrzut przy B [m/s]", 0.0, 6.0, 0.1],
-	["player", "shove_sprint_impulse", "Popchnięcie B w biegu [m/s]", 0.0, 15.0, 0.1],
-	["player", "shove_sprint_lift", "Podrzut przy B w biegu [m/s]", 0.0, 8.0, 0.1],
-	["player", "head_bounce_velocity", "Odbicie od głowy [m/s]", 0.0, 12.0, 0.1],
+	["player", "jump_velocity", "Jump [m/s]", 2.0, 10.0, 0.1],
+	["player", "ground_accel", "Acceleration [m/s²]", 5.0, 60.0, 1.0],
+	["player", "ground_brake", "Braking [m/s²]", 5.0, 50.0, 1.0],
+	["player", "sprint_grip", "Grip while sprinting [m/s²]", 3.0, 40.0, 0.5],
+	["player", "air_accel", "Air control [m/s²]", 0.0, 30.0, 0.5],
+	["Carrying"],
+	["grabber", "stiffness", "Grab stiffness [N/m]", 50.0, 800.0, 10.0],
+	["grabber", "max_force", "Strength of one player [N]", 100.0, 1000.0, 10.0],
+	["grabber", "inertia_mass", "Sluggishness: mass that's 2x slower [kg]", 10.0, 200.0, 5.0],
+	["grabber", "pull_full_mass", "Full-force yanking above [kg]", 5.0, 150.0, 5.0],
+	["player", "pull_drag", "Yank damping (more = weaker)", 0.5, 10.0, 0.1],
+	["Slammed"],
+	["player", "down_duration", "Time on the ground [s]", 0.5, 6.0, 0.1],
+	["player", "getup_blend", "Getting up [s]", 0.1, 2.0, 0.05],
+	["player", "fall_knockdown_speed", "Fall knocks you down above [m/s]", 4.0, 20.0, 0.5],
+	["ragdoll", "friction", "Friction while down", 0.0, 1.5, 0.05],
+	["Stumbling"],
+	["player", "stumble_duration", "Stagger [s]", 0.2, 1.5, 0.05],
+	["player", "stumble_control", "Control while staggering", 0.0, 1.0, 0.05],
+	["player", "stumble_kick", "Kick while staggering [m/s]", 0.0, 6.0, 0.1],
+	["player", "knock_chance", "Chance a hit knocks you down", 0.0, 1.0, 0.01],
+	["player", "trip_speed", "Tripping over things above [m/s]", 3.0, 10.0, 0.1],
+	["player", "trip_max_height", "Things trip you up to [m]", 0.1, 1.2, 0.05],
+	["player", "trip_light_mass", "Lighter = never trips you [kg]", 0.0, 30.0, 0.5],
+	["player", "slope_stumble_rate", "Stairs with a load: chance/s", 0.0, 1.0, 0.01],
+	["Collisions"],
+	["player", "wall_knock_fraction", "Wall: hit above x of top speed", 0.7, 1.0, 0.01],
+	["player", "bump_stumble_speed", "Players: hit above [m/s]", 2.0, 12.0, 0.1],
+	["player", "bump_knock_speed", "Player into player: down above [m/s]", 3.0, 16.0, 0.1],
+	["player", "shove_impulse", "Shove B [m/s]", 0.0, 12.0, 0.1],
+	["player", "shove_lift", "Lift on B [m/s]", 0.0, 6.0, 0.1],
+	["player", "shove_sprint_impulse", "Shove B while running [m/s]", 0.0, 15.0, 0.1],
+	["player", "shove_sprint_lift", "Lift on B while running [m/s]", 0.0, 8.0, 0.1],
+	["player", "head_bounce_velocity", "Bounce off a head [m/s]", 0.0, 12.0, 0.1],
 ]
 
 ## właściwość -> wartość (tylko zmienione względem domyślnych)
@@ -97,7 +97,7 @@ func _capture_defaults(player: Player) -> void:
 		if v is float:
 			_meta[prop][4] = v
 		else:
-			push_warning("ChaosTuning: nie ma %s.%s - pomijam" % [_meta[prop][0], prop])
+			push_warning("ChaosTuning: no %s.%s, skipping" % [_meta[prop][0], prop])
 			_meta.erase(prop)
 			values.erase(prop)
 	_have_defaults = true
@@ -153,7 +153,7 @@ func copy_text() -> String:
 	for p: Array in PARAMS:
 		if p.size() > 1 and values.has(p[1]):
 			lines.append("%s: %s = %s" % [p[0], p[1], _fmt(values[p[1]], p[5])])
-	return "\n".join(lines) if not lines.is_empty() else "(wszystko domyślne)"
+	return "\n".join(lines) if not lines.is_empty() else "(all default)"
 
 
 # --- Sieć ---------------------------------------------------------------------------
@@ -188,7 +188,7 @@ func rpc_set_values(new_values: Dictionary) -> void:
 			# Cudze zmiany nakładamy, ale nie zapisujemy jako własne.
 			set_value(prop, float(new_values[prop]), false, false)
 	if _status != null:
-		_status.text = "Zmiany od %s" % Net.get_player_name(multiplayer.get_remote_sender_id())
+		_status.text = "Changes by %s" % Net.get_player_name(multiplayer.get_remote_sender_id())
 
 
 # --- Zapis ---------------------------------------------------------------------------
@@ -264,11 +264,11 @@ func _build_panel() -> void:
 	panel.add_child(root)
 
 	var title := Label.new()
-	title.text = "Strojenie chaosu  (F4 zamyka)"
+	title.text = "Chaos tuning  (F4 closes)"
 	title.add_theme_font_size_override("font_size", 22)
 	root.add_child(title)
 	var hint := Label.new()
-	hint.text = "Zmiany działają od razu i lecą do wszystkich graczy."
+	hint.text = "Changes work right away and go to all players."
 	hint.add_theme_color_override("font_color", UITheme.MUTED)
 	hint.add_theme_font_size_override("font_size", 14)
 	root.add_child(hint)
@@ -297,7 +297,7 @@ func _build_panel() -> void:
 		list.add_child(row)
 		var name_label := Label.new()
 		name_label.text = p[2]
-		name_label.tooltip_text = "%s.%s (domyślnie %s)" % [p[0], prop, _fmt(_meta[prop][4], p[5])]
+		name_label.tooltip_text = "%s.%s (default %s)" % [p[0], prop, _fmt(_meta[prop][4], p[5])]
 		name_label.mouse_filter = Control.MOUSE_FILTER_PASS
 		name_label.custom_minimum_size.x = 250
 		name_label.add_theme_font_size_override("font_size", 14)
@@ -324,22 +324,22 @@ func _build_panel() -> void:
 	buttons.add_theme_constant_override("separation", 8)
 	root.add_child(buttons)
 	var reset := Button.new()
-	reset.text = "Domyślne"
+	reset.text = "Defaults"
 	reset.pressed.connect(func() -> void:
 		reset_all()
-		_status.text = "Przywrócono domyślne")
+		_status.text = "Defaults restored")
 	buttons.add_child(reset)
 	var copy := Button.new()
-	copy.text = "Kopiuj zmiany"
+	copy.text = "Copy changes"
 	copy.pressed.connect(func() -> void:
 		DisplayServer.clipboard_set(copy_text())
-		_status.text = "Skopiowano %d zmian" % values.size())
+		_status.text = "Copied %d changes" % values.size())
 	buttons.add_child(copy)
 	var up := Button.new()                       # tylko host: do sprawdzania progresji bez grania 40 zleceń
 	up.text = "+1 ranga"
 	up.pressed.connect(func() -> void:
 		Company.server_next_rank()
-		_status.text = "Ranga %d (nowe budynki rano)" % Company.rank() if multiplayer.is_server() else "Rangę zmienia host")
+		_status.text = "Rank %d (new buildings in the morning)" % Company.rank() if multiplayer.is_server() else "Only the host can change the rank")
 	buttons.add_child(up)
 	_status = Label.new()
 	_status.add_theme_color_override("font_color", UITheme.MUTED)

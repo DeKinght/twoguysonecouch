@@ -86,7 +86,7 @@ static func at_feet(player: Player) -> KickBall:
 
 
 func interact_text() -> String:
-	return "Kopnij" if holder_count == 0 else ""
+	return "Kick" if holder_count == 0 else ""
 
 
 func interact() -> void:

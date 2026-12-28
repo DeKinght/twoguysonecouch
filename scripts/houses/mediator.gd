@@ -4,8 +4,8 @@ extends Area3D
 ## a z pustymi rękami liczy, ile rzeczy każdej strony zostało jeszcze w domu. Siedzisko w (0, 0, 0), przód = -Z, jej strona po lewej (-X).
 
 const TIME: float = 3.2
-const SAY_HER: Array = ["Jej! Sąd podatkowy potwierdza.", "To jej. Miała paragon. I świadków.", "Jej strona taśmy, jej adres. Następny!"]
-const SAY_HIS: Array = ["Jego! Nie pytam, po co mu to.", "To jego. Nikt inny by się nie przyznał.", "Jego adres. Ostrożnie z emocjami i narożnikami."]
+const SAY_HER: Array = ["Hers! The tax court confirms it.", "That's hers. She had the receipt. And witnesses.", "Her side of the tape, her address. Next!"]
+const SAY_HIS: Array = ["His! I'm not asking what he needs it for.", "That's his. Nobody else would admit to it.", "His address. Careful with the emotions and the corners."]
 
 ## Dłoń po jego stronie z tabliczką opuszczoną i podniesioną; jej jest lustrzana.
 const REST := Vector3(0.31, 0.30, -0.28)
@@ -78,7 +78,7 @@ func night() -> void:
 
 
 func interact_text() -> String:
-	return "" if show_ > 0.0 else "Zapytaj mediatora, czyje to"
+	return "" if show_ > 0.0 else "Ask the mediator whose this is"
 
 
 func interact() -> void:
@@ -96,7 +96,7 @@ func interact() -> void:
 			var it := node as Grabbable
 			if it != null and it.required and int(it.get_meta("side", -1)) >= 0 and it.global_position.distance_to(global_position) < 16.0 and not it.is_in_cargo():
 				left[int(it.get_meta("side"))] += 1
-		text = "Zostało do wyniesienia: jej %d, jego %d. Moja stawka: 300 za godzinę." % left if left[0] + left[1] > 0 else "Podział zakończony. Wystawiam rachunek. Dwa rachunki."
+		text = "Left to carry out: hers %d, his %d. My rate's 300 an hour." % left if left[0] + left[1] > 0 else "The split is complete. I'm writing up the bill. Two bills."
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		_rpc_judge(which, text)
 	else:

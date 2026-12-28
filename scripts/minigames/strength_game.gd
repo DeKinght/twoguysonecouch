@@ -7,12 +7,12 @@ const PAD := Vector3(0, 0.224, 0.22)           ## wierzch grzybka
 const RAIL := Vector2(0.32, 2.34)              ## krążek jeździ od - do [m]
 const BELL: int = 185
 const MOST: int = 200
-const LEVELS: Array[String] = ["KLUCHA", "STAŻYSTA", "PODUSZKA", "FOTEL", "SZAFA", "LODÓWKA", "PIANINO", "SZEF"]
+const LEVELS: Array[String] = ["KLUCHA", "INTERN", "PODUSZKA", "FOTEL", "SZAFA", "FRIDGE", "PIANINO", "SZEF"]
 const JOKES: Array = [
-	["Komar lądował mocniej.", "Grzybek pyta, czy to już.", "To był młot czy pacynka?"], ["Kwit na umowę-zlecenie.", "Na próbny okres wystarczy."], ["Miękko. Bardzo miękko.", "Poduszka by się obraziła."],
-	["Na fotel starczy.", "Solidnie, ale bez szału."], ["Szafa już się boi.", "Trzydrzwiowa by poszła!"], ["Lodówka z zawartością!", "Kto tu nosi AGD? No właśnie."],
-	["Pianino na czwarte? Proszę bardzo!", "Sąsiedzi poczuli."],
-	["O włos od dzwonu!", "Dzwon już brał oddech…"], ["DZWON! Szef by się rozpłakał!", "Kręgosłup właśnie złożył wypowiedzenie!"]]
+	["A mosquito lands harder.", "The button wants to know if you're done.", "Was that a hammer or a hand puppet?"], ["Good enough for an unpaid internship.", "You'd make it past the trial period."], ["Soft. Very soft.", "A pillow would be insulted."],
+	["You could lift an armchair.", "Solid, nothing special."], ["The wardrobe's getting nervous.", "A three-door wardrobe, easy!"], ["A fridge, with the groceries in it!", "Who carries the appliances around here? That's right."],
+	["A piano to the fourth floor? Sure!", "The neighbors felt that one."],
+	["An inch from the bell!", "The bell was already taking a breath…"], ["THE BELL! The boss would cry!", "Your spine just handed in its notice!"]]
 enum { READY, POWER, AIM, SWING, SHOW }
 const POWER_TIME: float = 0.50         ## [s] pasek siły w górę i w dół
 const AIM_TIME: float = 0.42           ## [s] wskaźnik celności od brzegu do brzegu
@@ -68,7 +68,7 @@ func _write() -> void:
 
 
 func seat_text(_seat: int) -> String:
-	return "Bije %s" % who(0) if playing() else "Sprawdź krzepę"
+	return "%s is up" % who(0) if playing() else "Test your strength"
 
 
 func spot(_seat: int) -> Transform3D:
@@ -87,11 +87,11 @@ func view_fov(_seat: int) -> float:
 func hint() -> String:
 	match phase:
 		READY:
-			return "[LPM]: młot w górę   [E]: koniec"
+			return "[LMB]: hammer up   [E]: finish"
 		POWER:
-			return "[LPM]: siła! Klik, gdy pasek jest pełny"
+			return "[LMB]: power! Click when the bar's full"
 		AIM:
-			return "[LPM]: łup! Klik, gdy wskaźnik jest na środku"
+			return "[LMB]: smash! Click when the needle's in the middle"
 	return "[E]: koniec"
 
 
@@ -237,7 +237,7 @@ func _result() -> void:
 		cheer(Vector3(0, 1.4, 0.3))
 	if me >= 0:
 		_hud.pop("%d kg" % _kg)
-		say("%s! %s%s" % [LEVELS[n], joke, " Nowy rekord!" if _best else ""], "CartoonGreen" if _best or _kg >= BELL else ("CartoonYellow" if _kg >= 90 else "CartoonPanel"))
+		say("%s! %s%s" % [LEVELS[n], joke, " New record!" if _best else ""], "CartoonGreen" if _best or _kg >= BELL else ("CartoonYellow" if _kg >= 90 else "CartoonPanel"))
 
 
 # --- Młot ---------------------------------------------------------------------------------------------------------
@@ -310,7 +310,7 @@ class Meter extends MiniHud:
 			draw_rect(step, col if on else Color(0.35, 0.22, 0.10, 0.13))
 			if on:
 				draw_rect(Rect2(step.position, Vector2(step.size.x, step.size.y * 0.35)), Color(1, 1, 1, 0.25))
-		sticker("SIŁA", Vector2(c.x, r.end.y + 38), 27)
+		sticker("POWER", Vector2(c.x, r.end.y + 38), 27)
 		var a := Rect2(size.x * 0.5 - 300, size.y - 190, 600, 64)
 		box("karta", a.grow(6.0))
 		box("rowek", Rect2(a.position + Vector2(4, 4), a.size - Vector2(8, 8)), Color("dfcba2"))
@@ -318,7 +318,7 @@ class Meter extends MiniHud:
 		draw_rect(Rect2(a.get_center().x - 27, a.position.y + 9, 54, 46), GREEN)
 		if g.phase >= StrengthGame.AIM:
 			marker(Vector2(a.get_center().x + (g.aim_now() if g.phase == StrengthGame.AIM else g._aim) * 285.0, a.get_center().y), 88)
-		sticker("CELNOŚĆ", Vector2(a.get_center().x, a.position.y - 34), 27)
+		sticker("AIM", Vector2(a.get_center().x, a.position.y - 34), 27)
 		var best: String = g._record
 		if best != "":
-			record("Rekord: " + best)
+			record("Record: " + best)

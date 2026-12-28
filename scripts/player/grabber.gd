@@ -13,7 +13,7 @@ signal target_changed(item: Grabbable)
 signal grab_started(item: Grabbable)
 signal grab_ended(item: Grabbable)
 
-@export_group("Zasięg")
+@export_group("Reach")
 @export var reach: float = 3.0
 @export var min_hold_distance: float = 1.0
 @export var max_hold_distance: float = 2.5
@@ -21,31 +21,31 @@ signal grab_ended(item: Grabbable)
 ## Jeśli przedmiot oddali się od celu bardziej niż tyle (np. utknął za ścianą) - puszczamy.
 @export var max_stretch: float = 2.0
 
-@export_group("Siła chwytu")
+@export_group("Grab strength")
 @export var stiffness: float = 250.0   ## sztywność sprężyny [N/m]
 @export var damping: float = 35.0      ## tłumienie [N*s/m] - mniej = bardziej chwiejnie
 @export var max_force: float = 500.0   ## maks. siła jednego gracza [N] (ok. 50 kg w górę)
 
-@export_group("Obciążenie gracza")
+@export_group("Player load")
 @export var heavy_mass: float = 80.0       ## masa, przy której gracz zwalnia do minimum
 @export var min_speed_factor: float = 0.25
 ## Masa [kg] (na osobę), przy której gracz rozpędza się i hamuje 2x wolniej.
 @export var inertia_mass: float = 50.0
 
-@export_group("Szarpanie gracza")
+@export_group("Player yanking")
 ## Masa [kg] (na osobę), od której przedmiot ciągnie gracza z pełną siłą; lżejsze - proporcjonalnie słabiej.
 @export var pull_full_mass: float = 40.0
 ## Luz [m]: tyle przedmiot może odstawać od rąk, zanim zacznie ciągnąć.
 @export var pull_deadzone: float = 0.25
 
-@export_group("Rzut")
+@export_group("Throw")
 @export var throw_charge: float = 0.8      ## tyle sekund trwa pełny zamach
 @export var throw_impulse: float = 240.0   ## pełny rzut jednego gracza [N*s] (25 kg -> 9,5 m/s)
 @export var throw_max_speed: float = 9.5
 ## Kondycja za pełny zamach rzeczą 40 kg (lżejsze proporcjonalnie taniej).
 @export var throw_tire: float = 0.18
 
-@export_group("Obracanie")
+@export_group("Rotating")
 ## Moment obrotowy jednego gracza [N*m]: krzesło obraca się od ręki, szafa powoli, we dwóch szybciej.
 @export var turn_torque: float = 110.0
 @export var turn_sensitivity: float = 1.6
@@ -439,7 +439,7 @@ func _too_tired(share: float) -> bool:
 
 func _begin_grab(item: Grabbable, hit_position: Vector3) -> void:
 	if item.gear != null and item.gear.drying():
-		get_tree().call_group("hud", "show_alert", "Klej schnie, jeszcze %d s" % ceili(item.gear.dry_until - GearState.now()), "CartoonYellow")
+		get_tree().call_group("hud", "show_alert", "The glue's drying, %d s to go" % ceili(item.gear.dry_until - GearState.now()), "CartoonYellow")
 		return
 	if _too_tired(item.carry_mass() / float(item.holder_count + 1)):
 		return

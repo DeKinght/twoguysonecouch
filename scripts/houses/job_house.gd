@@ -25,7 +25,7 @@ const LOT_SIZE := Vector2(18.0, 9.0)
 ## Jak często ten dom trafia się w zleceniach (względem innych domów).
 @export_range(0.0, 10.0, 0.1) var weight: float = 1.0
 ## Dzielnica, w której stoi (WorldGenerator).
-@export_enum("Przedmieście", "Śródmieście", "Przemysł") var district: int = 0
+@export_enum("Suburbs", "Downtown", "Industrial") var district: int = 0
 ## Dom testowy (odznaczone): stoi w projekcie, ale nie pojawia się w zleceniach.
 @export var in_jobs: bool = true
 @export var can_be_pickup: bool = true
@@ -34,7 +34,7 @@ const LOT_SIZE := Vector2(18.0, 9.0)
 @export var roof_height: float = 6.0
 ## Rzeczy startują uśpione, dokładnie na slotach (wysokie stosy inaczej drżą i pełzną, aż same spadną).
 @export var items_asleep: bool = false
-@export_group("Zlecenie")
+@export_group("Job")
 ## Dom z własnym zleceniem (PLAN_ZLECEN.md): tytuł na karcie i zdanie w opisie. Puste = zwykła przeprowadzka.
 @export var mission_title: String = ""
 @export_multiline var mission_text: String = ""
@@ -225,7 +225,7 @@ func spawn_items(job: Dictionary) -> void:
 		item.mass = it["mass"]
 		item.value = it["value"]
 		item.durability = it["durability"]
-		item.glass = ItemCatalog.is_glass(it.get("kind", "")) or it.get("label", "") in ["GLASS", "SZKŁO"]
+		item.glass = ItemCatalog.is_glass(it.get("kind", "")) or it.get("label", "") in ["GLASS", "GLASS"]
 		item.label_text = it.get("label", "")
 		item.waterproof = ItemCatalog.is_waterproof(it.get("kind", ""))
 		item.on_wheels = ItemCatalog.flag(it.get("kind", ""), "wheels")
@@ -283,7 +283,7 @@ func spawn_loot(job: Dictionary) -> void:
 		var store: Storage = null
 		if part >= 0:
 			if String(lt["on"]) == HeistCatalog.SAFE:
-				store = (get_node("Sejf") as HeistSafe).store if has_node("Sejf") else null
+				store = (get_node("Safe") as HeistSafe).store if has_node("Safe") else null
 			elif under != null:
 				store = under.get_node_or_null("Storage") as Storage
 			else:
@@ -453,7 +453,7 @@ func _build_lot_preview() -> void:
 	lines.mesh = im
 	holder.add_child(lines)
 	var label := Label3D.new()
-	label.text = "ULICA (front domu)"
+	label.text = "STREET (front of the house)"
 	label.pixel_size = 0.01
 	label.modulate = Color(1.0, 0.75, 0.2)
 	label.rotation.x = -PI * 0.5

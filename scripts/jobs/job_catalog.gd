@@ -139,23 +139,23 @@ static func compute_result(job: Dictionary, stats: Dictionary, damage: int, time
 	if trait_id == "sknera" and late > 0:
 		late = roundi(late * 0.5)
 	var lines: Array = [
-		["Zapłata za idealne wykonanie", base],
+		["Pay for perfect work", base],
 	]
 	if missing > 0:
-		lines.append(["Niedowiezione (%d z %d szt.)" % [total - delivered, total], -missing])
+		lines.append(["Not delivered (%d of %d items)" % [total - delivered, total], -missing])
 	if unplaced > 0:
-		lines.append(["Nie na swoim miejscu (%d szt.)" % (delivered - placed), -unplaced])
+		lines.append(["Not in the right place (%d items)" % (delivered - placed), -unplaced])
 	if damage > 0:
-		lines.append(["Szkody w mieniu klienta", -damage])
+		lines.append(["Damage to client's property", -damage])
 	var insured: int = insurance(base, damage)
 	if insured > 0:
-		lines.append(["Ubezpieczenie pokrywa resztę szkód (%d%%)" % roundi(INSURED_PART * 100.0), insured])
+		lines.append(["Insurance covers the rest of the damage (%d%%)" % roundi(INSURED_PART * 100.0), insured])
 	var policy: int = 0  # polisa z banku: połowa tego, co zostało po zwykłym ubezpieczeniu
 	if stats.get("policy", false) and damage > insured:
 		policy = roundi((damage - insured) * Company.POLICY_PART)
-		lines.append(["Polisa z banku oddaje", policy])
+		lines.append(["Bank insurance pays back", policy])
 	if late > 0:
-		lines.append(["Spóźnienie (−%d%%)" % roundi(LATE_PENALTY * 100.0 * (0.5 if trait_id == "sknera" else 1.0)), -late])
+		lines.append(["Late (−%d%%)" % roundi(LATE_PENALTY * 100.0 * (0.5 if trait_id == "sknera" else 1.0)), -late])
 	var extra: int = 0
 	# Lepkie ręce: klient doliczył się braków (LootTracker.server_settle) - zwrot z karą.
 	var theft: Dictionary = stats.get("theft", {})
@@ -164,85 +164,85 @@ static func compute_result(job: Dictionary, stats: Dictionary, damage: int, time
 		var names: PackedStringArray = []
 		for nm in theft.get("found", []):
 			names.append(ClientLines.lower_name(String(nm)))
-		lines.append(["Klient zauważył, że zniknęło: %s (zwrot + kara)" % ", ".join(names), -fine])
+		lines.append(["The client noticed what's missing: %s (refund + penalty)" % ", ".join(names), -fine])
 		extra -= fine
 	var honest: int = int(theft.get("reward", 0))
 	if honest > 0:
 		var things: PackedStringArray = []
 		for nm in theft.get("returned", []):
 			things.append(ClientLines.lower_name(String(nm)))
-		lines.append(["Oddane drobiazgi: %s" % ", ".join(things), honest])
+		lines.append(["Small things returned: %s" % ", ".join(things), honest])
 		extra += honest
 	var swapped: int = int(stats.get("swapped", 0))
 	if swapped > 0:
 		var swap_fine: int = _r10(float(stats.get("swapped_value", 0.0)) * SWAP_PART)
-		lines.append(["Rzeczy u niewłaściwego eks (%d szt.)" % swapped, -swap_fine])
+		lines.append(["Things at the wrong ex's place (%d items)" % swapped, -swap_fine])
 		extra -= swap_fine
 	var police: int = int(stats.get("police", 0))
 	if police > 0:
-		lines.append(["Mandaty (kontrola ładunku)", -police])
+		lines.append(["Tickets (cargo inspection)", -police])
 		extra -= police
 	# Numery i zakłady szefa (StuntWatch). Zakłady płacą się dopiero, gdy coś dojechało.
 	var show: Dictionary = stats.get("stunts", {})
 	var style: int = int(show.get("style", 0)) if delivered > 0 else 0
 	if style > 0:
-		lines.append(["Premia za numery (%d, najlepsze combo x%s)" % [show["stunts"], String.num(show["best"], 1)], style])
+		lines.append(["Stunt bonus (%d, best combo x%s)" % [show["stunts"], String.num(show["best"], 1)], style])
 		extra += style
 	var won: int = int(show.get("dares", 0)) if delivered > 0 else 0
 	if won > 0:
 		var all: bool = won >= int(show["of"])
 		var bet: int = _r10(base * (won * DareCatalog.PAY + (DareCatalog.ALL_PAY if all else 0.0)))
-		lines.append(["Zakłady szefa (%d z %d%s)" % [won, show["of"], ", komplet!" if all else ""], bet])
+		lines.append(["Boss's wagers (%d of %d%s)" % [won, show["of"], ", full set!" if all else ""], bet])
 		extra += bet
 	var ride: int = int((stats.get("drive", {}) as Dictionary).get("earned", 0)) if delivered > 0 else 0
 	if ride > 0:
-		lines.append(["Jazda z fantazją", ride])
+		lines.append(["Driving with style", ride])
 		extra += ride
 	# Telefon służbowy (JobCalls): fuchy płacą się jak numery, przegrany zakład trzeba oddać zawsze.
 	var phone: Dictionary = stats.get("calls", {})
 	var side: int = int(phone.get("earned", 0)) if delivered > 0 else 0
 	if side > 0:
-		lines.append(["Fuchy z telefonu (%d)" % phone["won"], side])
+		lines.append(["Side jobs from the phone (%d)" % phone["won"], side])
 		extra += side
 	var lost_bet: int = int(phone.get("fines", 0))
 	if lost_bet > 0:
-		lines.append(["Przegrany zakład z konkurencją", -lost_bet])
+		lines.append(["Bet lost to the competition", -lost_bet])
 		extra -= lost_bet
 	if not client.is_empty() and delivered > 0:
 		var mood: float = float(client.get("mood", 60.0))
 		var trait_name: String = String(ClientPersona.trait_info(trait_id)["name"]).to_lower()
 		if trait_id == "sknera" and damage > 0:
 			var more: int = roundi((damage - insured) * STINGY_DAMAGE)
-			lines.append(["Sknera dolicza za szkody (x1,5)", -more])
+			lines.append(["Tightwad's extra for damage (x1.5)", -more])
 			extra -= more
 		if mood >= TIP_FROM and trait_id != "sknera":
 			var tip: int = _r10(base * TIP_MAX * (mood - TIP_FROM) / (100.0 - TIP_FROM) * (0.5 if trait_id == "wyluz" else 1.0))
 			if tip > 0:
-				lines.append(["Napiwek od klienta (%s)" % JobClient.mood_word(mood).to_lower(), tip])
+				lines.append(["Client's tip (%s)" % JobClient.mood_word(mood).to_lower(), tip])
 				extra += tip
 		elif mood < CUT_FROM:
 			var cut: int = _r10(base * CUT_MAX * (CUT_FROM - mood) / CUT_FROM)
 			if cut > 0:
-				lines.append(["Klient obciął zapłatę (%s)" % JobClient.mood_word(mood).to_lower(), -cut])
+				lines.append(["Client cut your pay (%s)" % JobClient.mood_word(mood).to_lower(), -cut])
 				extra -= cut
 		match trait_id:
 			"nerwus":
 				if delivered >= total and time_left >= time_limit(job) * FAST_LEFT:
 					var b: int = _r10(base * BONUS_FAST)
-					lines.append(["Premia za tempo (%s)" % trait_name, b])
+					lines.append(["Speed bonus (%s)" % trait_name, b])
 					extra += b
 			"pedant":
 				if total > 0 and placed >= total:
 					var b: int = _r10(base * BONUS_PLACED)
-					lines.append(["Premia: wszystko na swoim miejscu (%s)" % trait_name, b])
+					lines.append(["Bonus: everything in the right place (%s)" % trait_name, b])
 					extra += b
 			"gadula":
 				if mood >= BEER_MOOD:
 					var b: int = _r10(base * BONUS_BEER)
-					lines.append(["Na piwo od gaduły", b])
+					lines.append(["A round of beer from the chatterbox", b])
 					extra += b
 	return {
-		"title": job.get("title", "Zlecenie"),
+		"title": job.get("title", "Job"),
 		"theft": theft,
 		"delivered": delivered,
 		"placed": placed,

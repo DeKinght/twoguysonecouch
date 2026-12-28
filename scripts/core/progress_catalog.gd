@@ -8,28 +8,28 @@ extends RefCounted
 ## `boss` to dopisek szefa na kartce awansu (RankCard).
 
 const RANKS: Array[Dictionary] = [
-	{"name": "Dwóch gości i kanapa", "need": 0, "boss": "Bus odpala za trzecim razem. Wy podobnie.", "opens": []},
-	{"name": "Firma z pieczątką", "need": 35, "boss": "Pieczątka jest z kartofla, ale odbija. Konkurencja już o nas pyta.",
+	{"name": "Two Guys and a Couch", "need": 0, "boss": "The van starts on the third try. So do you.", "opens": []},
+	{"name": "Company With a Rubber Stamp", "need": 35, "boss": "The stamp's carved out of a potato, but it stamps. The competition's already asking about us.",
 		"opens": ["house:galeria", "house:startup", "rule:rivals", "rule:casino", "bank:policy", "gear:smar", "gear:megafon", "gear:wozek", "gear:kask",
 			"part:engine:1", "part:suspension:1", "part:horn", "part:livery:5", "part:livery:3"]},
-	{"name": "Znani na klatce", "need": 100, "boss": "Sąsiadka z parteru zna was po imieniu. To nie był komplement.",
+	{"name": "Known in the Building", "need": 100, "boss": "The lady on the first floor knows you by name. That wasn't a compliment.",
 		"opens": ["house:tesciowa", "house:winda", "rule:vip", "rule:tender", "bank:deposit", "gear:materac", "gear:pasy", "gear:magnetofon",
 			"part:tires:1", "part:tires:2", "part:lights", "part:roof:1", "part:livery:4", "part:livery:10"]},
-	{"name": "Firma od wszystkiego", "need": 170, "boss": "Dzwonił ktoś, kto się nie przedstawił. Chwalił was. Nie oddzwaniajcie z firmowego.",
+	{"name": "Jacks of All Trades", "need": 170, "boss": "Somebody called and wouldn't say who. They said nice things about you. Don't call back from the company phone.",
 		"opens": ["house:magazyn", "house:rozwod", "rule:casino_basement", "app:darkweb", "rule:crew", "gear:banknoty", "gear:rampa", "gear:golf",
 			"part:drive:1", "part:brakes:2", "part:height", "part:bumper:2", "part:livery:33", "part:livery:12"]},
-	{"name": "Postrach schodów", "need": 250, "boss": "Schody skrzypią, jak tylko wysiadacie z busa. Konkurencja też, więc pilnujcie opon.",
+	{"name": "Terror of the Stairs", "need": 250, "boss": "Stairs creak as soon as you get out of the van. So does the competition, so watch your tires.",
 		"opens": ["house:chlodnia", "house:fabryka_postep", "rule:sabotage", "gear:suchy_lod", "gear:dmuchawa", "gear:trampolina",
 			"part:nitro:1", "part:cargo:2", "part:tailgate:2", "part:livery:7"]},
-	{"name": "Poważna firma (podobno)", "need": 335, "boss": "Kupiłem półkę na pamiątki. Pusta wygląda głupio, więc ruszcie się.",
+	{"name": "A Serious Company (Allegedly)", "need": 335, "boss": "I bought a shelf for souvenirs. It looks stupid empty, so get moving.",
 		"opens": ["house:dom_pogrzebowy", "rule:casino_salon", "rule:shelf", "gear:rakieta", "part:engine:2", "part:exhaust:1", "part:exhaust:2", "part:spoiler", "part:livery:9"]},
-	{"name": "Ulubieńcy dzielnicy", "need": 425, "boss": "Dzieciaki rysują wasz bus kredą na chodniku. Klapa się na rysunku domyka.",
+	{"name": "Neighborhood Favorites", "need": 425, "boss": "Kids draw your van on the sidewalk in chalk. In the drawing, the tailgate closes.",
 		"opens": ["house:sklep_zoologiczny", "gear:hak", "part:drive:2", "part:neon", "part:roof:4", "part:roof:5", "part:livery:30"]},
-	{"name": "Eksperci od pianin", "need": 520, "boss": "Pianino na czwarte bez windy. Klient pytał, czy damy radę. Powiedziałem, że już daliśmy.",
+	{"name": "Piano Experts", "need": 520, "boss": "A piano up four floors, no elevator. The client asked if we could do it. I said we already had.",
 		"opens": ["house:czwarte", "gear:winda", "part:nitro:2", "part:suspension:2", "part:bumper:3", "part:livery:15"]},
-	{"name": "Kręgosłupy ze stali", "need": 620, "boss": "Mój kręgosłup jest z gumy, a jakoś żyję. Wasz najwyraźniej ze stali.",
+	{"name": "Spines of Steel", "need": 620, "boss": "My spine's made of rubber, and I manage. Yours must be steel.",
 		"opens": ["house:silownia", "gear:kanapa", "part:finish:3", "part:finish:4", "part:livery:16"]},
-	{"name": "Legenda miasta", "need": 730, "boss": "Dwór na skraju miasta. Mówią, że nawiedzony. Mówią też, że płacą.",
+	{"name": "Legends of the City", "need": 730, "boss": "A manor on the edge of town. They say it's haunted. They also say it pays.",
 		"opens": ["house:stary_dwor", "rule:stamps", "part:nitro:3", "part:exhaust:3", "part:livery:34"]},
 ]
 const MAX_RANK: int = 10
@@ -57,27 +57,27 @@ const OLD_FRIENDS: float = 0.5
 
 ## Tytuły zleceń z budynków (JobHouse.mission_title) - żeby kartka awansu nie musiała wczytywać scen.
 const HOUSES: Dictionary = {
-	"babcia": "Babcia Nie Wyrzuca", "mikro": "Mikroapartament 9 m²", "willa": "Willa Influencerki", "klub": "Ostatnia Kolejka",
-	"zlomowisko": "Wszystko Na Złom", "galeria": "Sztuka Nowoczesna", "startup": "Startup Się Skończył", "tesciowa": "Teściowa Wraca o 18",
-	"winda": "Winda Jaka Jest, Każdy Widzi", "magazyn": "Nie Pytaj, Co W Środku", "rozwod": "Rozwód Ekspresowy", "chlodnia": "Towar Wrażliwy",
-	"fabryka_postep": "Sejf Prezesa", "dom_pogrzebowy": "Ostatnia Przeprowadzka", "sklep_zoologiczny": "Zwierzyniec",
-	"czwarte": "Czwarte Bez Windy", "silownia": "Dieta Cud", "stary_dwor": "Nawiedzona Okazja",
+	"babcia": "Grandma Keeps Everything", "mikro": "Cozy Studio, 90 Sq Ft", "willa": "Influencer Mansion", "klub": "Last Call",
+	"zlomowisko": "Scrap It All", "galeria": "Modern Art", "startup": "Startup, Shut Down", "tesciowa": "Mother-in-Law's Back at Six",
+	"winda": "Elevator, As Is", "magazyn": "Don't Ask What's Inside", "rozwod": "Express Divorce", "chlodnia": "Perishable Goods",
+	"fabryka_postep": "The Chairman's Safe", "dom_pogrzebowy": "The Final Move", "sklep_zoologiczny": "The Pet Shop",
+	"czwarte": "Fourth Floor, No Elevator", "silownia": "Miracle Diet", "stary_dwor": "Haunted Bargain",
 }
 ## Zasady gry, aplikacje i usługi banku: [nazwa, jedno zdanie na kartkę awansu].
 const TEXTS: Dictionary = {
-	"rule:rivals": ["Konkurencja", "Inne firmy zabierają oferty z giełdy. Patrzcie, co zniknie po następnym zleceniu."],
-	"rule:casino": ["Kasyno Złota Kanapa", "Codziennie stoi gdzie indziej w mieście. Szukajcie reflektorów nad dachami. Meble też przyjmują."],
-	"rule:casino_basement": ["Piwnica kasyna", "Ochroniarz odpina sznur na dół: kości, kubki, ruchliwa ulica i lotto z betoniarki."],
-	"rule:casino_salon": ["Salon kart", "Najlepsze stoły w kasynie są na piętrze. Schody na lewo od wejścia."],
-	"bank:policy": ["Polisa", "Bank zwraca połowę szkód z jednego zlecenia. Kupuje się ją przed robotą."],
-	"rule:vip": ["Trudne i VIP", "Na giełdę wchodzą zlecenia trudne. VIP płaci najlepiej, ale chce firmy z oceną 4,0★."],
-	"rule:tender": ["Przetargi", "Klient wybiera między wami a konkurencją. Liczy się ocena."],
-	"bank:deposit": ["Lokata", "Pieniądze na dwie noce, 8% zysku."],
-	"app:darkweb": ["Darkweb", "Nowa ikona na komputerze: paser, pralnia i nocne roboty."],
-	"rule:crew": ["Ekipa konkurencji", "Potrafi podjechać swoim busem i podbierać meble. Gońcie ich."],
-	"rule:sabotage": ["Sabotaż", "Na darkwebie można napsuć krwi konkurencji. Ona też umie."],
-	"rule:shelf": ["Półka pamiątek", "Pierwsze 5★ w każdym budynku stawia figurkę w Siedzibie."],
-	"rule:stamps": ["Złote pieczątki", "Trzy na budynek: 5★, komplet zakładów i mało szkód."],
+	"rule:rivals": ["Competition", "Other companies take jobs off the board. Watch what disappears after your next one."],
+	"rule:casino": ["The Golden Couch Casino", "It's somewhere else in the city every day. Look for searchlights over the rooftops. They take furniture too."],
+	"rule:casino_basement": ["Casino Basement", "The bouncer unhooks the rope downstairs. Dice, cups, a busy street, and a lottery out of a cement mixer."],
+	"rule:casino_salon": ["Card Lounge", "The best tables in the casino are upstairs. Stairs are left of the entrance."],
+	"bank:policy": ["Insurance", "The bank pays back half the damage from one job. You buy it before you start."],
+	"rule:vip": ["Hard Jobs and VIPs", "Hard jobs show up on the board. VIPs pay best, but they want a 4.0★ company."],
+	"rule:tender": ["Bidding", "The client picks between you and the competition. Your rating counts."],
+	"bank:deposit": ["Deposit Return", "Money away for two nights, 8% profit."],
+	"app:darkweb": ["Dark Web", "A new icon on the computer. A fence, a laundry, and night work."],
+	"rule:crew": ["Rival Crew", "They can show up in their own van and grab the furniture. Chase them off."],
+	"rule:sabotage": ["Sabotage", "On the dark web you can make life hard for the competition. They know how too."],
+	"rule:shelf": ["Souvenir Shelf", "Your first 5★ in every building puts a figurine in HQ."],
+	"rule:stamps": ["Gold Stamps", "Three per building: 5★, every wager won, and low damage."],
 }
 
 static var _ranks: Dictionary = {}      ## klucz -> ranga (z RANKS)
@@ -153,13 +153,13 @@ static func gain(level: int, share: float, stars: int, dares: int, dares_of: int
 	var out: Array = []
 	if share <= 0.0:
 		return out
-	out.append(["Zlecenie %s" % ["łatwe", "średnie", "trudne", "VIP"][clampi(level, 0, 3)], maxi(1, roundi(JOB_GAIN[clampi(level, 0, 3)] * clampf(share, 0.0, 1.0)))])
+	out.append(["%s job" % ["easy", "medium", "trudne", "VIP"][clampi(level, 0, 3)], maxi(1, roundi(JOB_GAIN[clampi(level, 0, 3)] * clampf(share, 0.0, 1.0)))])
 	if STAR_GAIN[clampi(stars, 0, 5)] > 0:
-		out.append(["Opinia %d★" % stars, STAR_GAIN[clampi(stars, 0, 5)]])
+		out.append(["%d★ review" % stars, STAR_GAIN[clampi(stars, 0, 5)]])
 	if dares > 0:
-		out.append(["Zakłady szefa", dares * DARE_GAIN + (DARES_ALL if dares >= dares_of else 0)])
+		out.append(["Boss's wagers", dares * DARE_GAIN + (DARES_ALL if dares >= dares_of else 0)])
 	if first:
-		out.append(["Pierwszy raz pod tym adresem", FIRST_GAIN])
+		out.append(["First time at this address", FIRST_GAIN])
 	return out
 
 

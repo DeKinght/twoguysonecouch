@@ -96,8 +96,8 @@ func setup(size: Vector2, center: Vector3) -> void:
 
 func interact_text() -> String:
 	if user_id != 0 and user_id != multiplayer.get_unique_id():
-		return "Komputer zajęty (%s)" % Net.get_player_name(user_id)
-	return "Sprawdź zlecenia"
+		return "Computer in use (%s)" % Net.get_player_name(user_id)
+	return "Check the jobs"
 
 
 func interact() -> void:
@@ -142,15 +142,15 @@ func is_heist() -> bool:
 ## Pusty tekst = nocną robotę można przyjąć; inaczej powód na przycisk (Darkweb).
 func heist_blocker(job: Dictionary) -> String:
 	if accepted_job != "":
-		return "Jedna robota naraz"
+		return "One job at a time"
 	if Company.creative:
 		return ""
 	if Company.app_lock("darkweb") != "":
 		return Company.app_lock("darkweb")
 	if Company.night_done:
-		return "Dziś już było głośno. Prześpijcie się"
+		return "You've made enough noise for today. Get some sleep"
 	if Company.heist_rep < int(job.get("rep", 0)):
-		return "Za małe zaufanie"
+		return "Not enough trust"
 	return ""
 
 
@@ -240,15 +240,15 @@ func _is_last(index: int) -> bool:
 func offer_blocker(job_id: String) -> String:
 	var e: Dictionary = market_entry(job_id)
 	if e.is_empty():
-		return "Nieaktualne"
+		return "Expired"
 	if e["done"]:
-		return "Zrobione"
+		return "Done"
 	if e["taken"] != "":
-		return "Zajęte"
+		return "Taken"
 	if accepted_job != "":
-		return "Trwa wolna jazda" if is_free_roam() else "Trwa zlecenie"
+		return "You're in free roam" if is_free_roam() else "You're on a job"
 	if Company.day_over():
-		return "Na dziś koniec"
+		return "That's It for Today"
 	return Company.offer_blocker(JobBoard.get_offer(job_id))
 
 
@@ -302,7 +302,7 @@ func server_rival_steal(rival_id: String) -> bool:
 		return false
 	var job: Dictionary = JobBoard.get_offer(market[i]["id"])
 	_server_take(i, rival_id)
-	_server_notice("%s podkupiła wam klienta: „%s”. Zemsta za sabotaż?" % [RivalCatalog.display_name(rival_id),
+	_server_notice("%s poached your client: \"%s.\" Payback for the sabotage?" % [RivalCatalog.display_name(rival_id),
 			job.get("title", "przeprowadzka")], "CartoonRed")
 	_server_broadcast_market()
 	return true
@@ -345,7 +345,7 @@ func _server_after_job(job_id: String, pay: int) -> void:
 				_server_take(i, String(job["rival"]))
 				gone.append("„%s” (%s)" % [job["title"], RivalCatalog.display_name(job["rival"])])
 	if not gone.is_empty():
-		_server_notice("Konkurencja zabrała z giełdy: %s" % ", ".join(gone), "CartoonRed")
+		_server_notice("The competition took off the board: %s" % ", ".join(gone), "CartoonRed")
 	_server_broadcast_market()
 
 
@@ -400,17 +400,17 @@ func _server_tender(peer_id: int, job_id: String) -> void:
 	var theirs: float = float(Company.rival_state(rival)["rep"])
 	var ours: float = Company.rating()
 	var won: bool = Company.creative or randf() < RivalCatalog.tender_chance(ours, theirs)
-	var score: String = "wasze %s★ vs %s★" % [RivalCatalog.fmt(ours), RivalCatalog.fmt(theirs)]
+	var score: String = "your %s★ vs %s★" % [RivalCatalog.fmt(ours), RivalCatalog.fmt(theirs)]
 	if Company.rival_value(rival, "fix") > 0:
 		won = true  # telefon do skarbówki: konkurencja nie złożyła oferty
-		score = "%s ma kontrolę skarbową" % RivalCatalog.display_name(rival)
+		score = "%s is being audited" % RivalCatalog.display_name(rival)
 		Company.server_use_fix(rival)
 	if won:
-		_server_notice("Przetarg wygrany! Klient wybrał was (%s)." % score, "CartoonGreen")
+		_server_notice("You won the bid! The client picked you (%s)." % score, "CartoonGreen")
 		_server_accept(peer_id, job_id)
 	else:
 		_server_take(index, rival)
-		_server_notice("Przetarg przegrany - klient wybrał %s (%s)." % [RivalCatalog.display_name(rival), score],
+		_server_notice("You lost the bid. The client picked %s (%s)." % [RivalCatalog.display_name(rival), score],
 				"CartoonRed")
 		_server_broadcast_market()
 
@@ -425,14 +425,14 @@ func request_finish() -> void:
 ## Pusty tekst = można zakończyć; inaczej powód, dla którego jeszcze nie.
 func finish_blocker() -> String:
 	if accepted_job == "":
-		return "Brak przyjętego zlecenia"
+		return "No job accepted"
 	if gate != null and gate.is_open:
-		return "Zamknij bramę garażu"
+		return "Close the garage gate"
 	if front_door != null and front_door.is_open:
-		return "Zamknij drzwi biura na podwórko"
+		return "Close the office door to the yard"
 	var outside: PackedStringArray = outside_names()
 	if not outside.is_empty():
-		return "Wszyscy muszą być w Siedzibie (brakuje: %s)" % ", ".join(outside)
+		return "Everybody has to be at HQ (missing: %s)" % ", ".join(outside)
 	return ""
 
 
@@ -540,7 +540,7 @@ func _server_finish(peer_id: int) -> void:
 			else JobCatalog.compute_result(get_job(accepted_job), {}, 0, 1.0)
 	_server_ride(result)
 	Company.server_add_money(int(result.get("total_pay", 0)),  # wypłata na konto firmy
-			"Zlecenie: %s" % result.get("title", "przeprowadzka"))
+			"Job: %s" % result.get("title", "przeprowadzka"))
 	Company.server_count_job()
 	# Nagrody "po imprezie": host zbiera statystyki i rozsyła przydział (dochodzi po podsumowaniu).
 	var credit: Dictionary = session.credit_by_peer() if session != null and is_instance_valid(session) else {}

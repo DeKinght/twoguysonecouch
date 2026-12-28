@@ -11,8 +11,8 @@ const CLOTH: Array[String] = ["f6f3ec", "9aa0a6", "3a3c44", "18181c", "db4240", 
 	"c6f01e", "3f9a4a", "5d6638", "149aa0", "7cc4ee", "2b6fd0", "275684", "1f2f5c", "7a45c0", "f070ac", "ffccc7"]
 
 const P := WorkerOutfit.Pattern
-const PATTERNS: Array = [[P.PLAIN, "Gładka"], [P.PLAID, "Krata"], [P.STRIPES, "Paski"], [P.HAWAII, "Hawajska"],
-	[P.CAMO, "Moro"], [P.LEOPARD, "Lampart"], [P.PAINT, "Po remoncie"], [P.HIVIS, "Odblaski"]]
+const PATTERNS: Array = [[P.PLAIN, "Plain"], [P.PLAID, "Plaid"], [P.STRIPES, "Stripes"], [P.HAWAII, "Hawaiian"],
+	[P.CAMO, "Camo"], [P.LEOPARD, "Leopard"], [P.PAINT, "Paint-Splattered"], [P.HIVIS, "Hi-Vis"]]
 
 ## Kolor: zapis hex z palety. Wzór: numer z WorkerOutfit.Pattern.
 const DEFAULT: Dictionary = {

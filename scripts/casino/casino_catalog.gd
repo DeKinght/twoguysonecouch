@@ -8,26 +8,26 @@ extends RefCounted
 
 ## Gry w kolejności z planu. floor: 0 parter, 1 piwnica, 2 salon kart; seats = ile osób naraz; back = zwrot ze 100 zł (0 = zręczność).
 const GAMES: Dictionary = {
-	"bandyta": {"name": "Jednoręki bandyta", "floor": 0, "seats": 1, "back": 96.3},
-	"kolo": {"name": "Koło fortuny", "floor": 0, "seats": 3, "back": 96.0},
-	"ruletka": {"name": "Ruletka", "floor": 0, "seats": 3, "back": 97.3},
-	"gonitwa": {"name": "Gonitwa mebli", "floor": 0, "seats": 3, "back": 96.0},
-	"zsyp": {"name": "Zsyp", "floor": 0, "seats": 3, "back": 96.6},
-	"winda": {"name": "Winda Zenona", "floor": 0, "seats": 3, "back": 97.0},
-	"kosci": {"name": "Kości pod ścianą", "floor": 1, "seats": 3, "back": 98.6},
-	"kubki": {"name": "Trzy kubki", "floor": 1, "seats": 3, "back": 0.0},
-	"kartony": {"name": "Kartony", "floor": 1, "seats": 1, "back": 97.0},
-	"czwarte": {"name": "Czwarte bez windy", "floor": 1, "seats": 1, "back": 97.0},
-	"ulica": {"name": "Przejdź przez ulicę", "floor": 1, "seats": 1, "back": 0.0},
-	"lotto": {"name": "Lotto z betoniarki", "floor": 1, "seats": 3, "back": 95.5},
-	"oczko": {"name": "Oczko", "floor": 2, "seats": 3, "back": 98.9},
-	"poker": {"name": "Poker na kanapie", "floor": 2, "seats": 1, "back": 98.0},
-	"bakarat": {"name": "Bakarat", "floor": 2, "seats": 3, "back": 98.8},
-	"ciezsze": {"name": "Cięższe czy lżejsze", "floor": 2, "seats": 1, "back": 97.0},
-	"moneta": {"name": "Podwójnie albo nic", "floor": 2, "seats": 3, "back": 100.0},
+	"bandyta": {"name": "Slot Machine", "floor": 0, "seats": 1, "back": 96.3},
+	"kolo": {"name": "Wheel of Fortune", "floor": 0, "seats": 3, "back": 96.0},
+	"ruletka": {"name": "Roulette", "floor": 0, "seats": 3, "back": 97.3},
+	"gonitwa": {"name": "Furniture Derby", "floor": 0, "seats": 3, "back": 96.0},
+	"zsyp": {"name": "The Chute", "floor": 0, "seats": 3, "back": 96.6},
+	"winda": {"name": "Lenny's Elevator", "floor": 0, "seats": 3, "back": 97.0},
+	"kosci": {"name": "Dice Against the Wall", "floor": 1, "seats": 3, "back": 98.6},
+	"kubki": {"name": "Three Cups", "floor": 1, "seats": 3, "back": 0.0},
+	"kartony": {"name": "Boxes", "floor": 1, "seats": 1, "back": 97.0},
+	"czwarte": {"name": "Fourth Floor, No Elevator", "floor": 1, "seats": 1, "back": 97.0},
+	"ulica": {"name": "Cross the Street", "floor": 1, "seats": 1, "back": 0.0},
+	"lotto": {"name": "Cement Mixer Lotto", "floor": 1, "seats": 3, "back": 95.5},
+	"oczko": {"name": "Blackjack", "floor": 2, "seats": 3, "back": 98.9},
+	"poker": {"name": "Couch Poker", "floor": 2, "seats": 1, "back": 98.0},
+	"bakarat": {"name": "Baccarat", "floor": 2, "seats": 3, "back": 98.8},
+	"ciezsze": {"name": "Heavier or Lighter", "floor": 2, "seats": 1, "back": 97.0},
+	"moneta": {"name": "Double or Nothing", "floor": 2, "seats": 3, "back": 100.0},
 }
 ## Piętra: nazwa i ranga firmy, od której wpuszczają.
-const FLOORS: Array = [["Parter", 2], ["Piwnica", 4], ["Salon kart", 6]]
+const FLOORS: Array = [["Main Floor", 2], ["Basement", 4], ["Card Lounge", 6]]
 
 # --- Stawki -------------------------------------------------------------------------------------------------------
 
@@ -112,8 +112,8 @@ static func roulette_pay(bet: String, n: int) -> float:
 # --- 4. Gonitwa mebli ---------------------------------------------------------------------------------------------
 
 ## Kto biegnie: [imię, szansa, wypłata, model].
-const RACE: Array = [["Kanapa", 0.40, 2.4, "sofa_pastelowa"], ["Fotel", 0.24, 4.0, "fotel_uszak"], ["Lodówka", 0.16, 6.0, "lodowka_retro"],
-	["Pianino", 0.12, 8.0, "pianino"], ["Szafa", 0.08, 12.0, "szafa_dwudrzwiowa"]]
+const RACE: Array = [["Couch", 0.40, 2.4, "sofa_pastelowa"], ["Armchair", 0.24, 4.0, "fotel_uszak"], ["Refrigerator", 0.16, 6.0, "lodowka_retro"],
+	["Piano", 0.12, 8.0, "pianino"], ["Wardrobe", 0.08, 12.0, "szafa_dwudrzwiowa"]]
 
 
 static func race_winner(rng: RandomNumberGenerator) -> int:
@@ -179,7 +179,7 @@ static func box_pay(bombs: int, opened: int) -> float:
 # --- 10. Czwarte bez windy ----------------------------------------------------------------------------------------
 
 ## Trudność: ile drzwi na piętrze (za jednymi stoi Teściowa) i ile pięter.
-const TOWER: Array = [{"name": "Kamienica", "doors": 4, "floors": 8}, {"name": "Blok", "doors": 3, "floors": 8}, {"name": "Wieżowiec", "doors": 2, "floors": 6}]
+const TOWER: Array = [{"name": "Brownstone", "doors": 4, "floors": 8}, {"name": "Apartment Block", "doors": 3, "floors": 8}, {"name": "High-Rise", "doors": 2, "floors": 6}]
 
 
 static func tower_pay(hard: int, floors: int) -> float:
@@ -270,8 +270,8 @@ static func jack_pay(cards: Array, dealer: Array) -> float:
 
 
 ## Poker: układy od najsłabszego i ile płacą (para dopiero od waletów).
-const HANDS: Array = [["Para od waletów", 1.0], ["Dwie pary", 2.0], ["Trójka", 3.0], ["Strit", 4.0], ["Kolor", 6.0], ["Full", 9.0], ["Kareta", 25.0],
-	["Poker", 50.0], ["Poker królewski", 250.0]]
+const HANDS: Array = [["Jacks or Better", 1.0], ["Two Pair", 2.0], ["Three of a Kind", 3.0], ["Straight", 4.0], ["Flush", 6.0], ["Full House", 9.0], ["Four of a Kind", 25.0],
+	["Straight Flush", 50.0], ["Royal Flush", 250.0]]
 
 
 ## Numer układu w HANDS albo -1.
@@ -347,10 +347,10 @@ static func bac_pay(bet: String, hands: Array) -> float:
 
 
 ## Cięższe czy lżejsze: rzeczy od najlżejszej [nazwa, waga kg, model z assets/models]. Każda wypada tak samo często.
-const WEIGHTS: Array = [["Pączek", 0.1, "sprzet/paczki"], ["Kaczka", 0.4, "sprzet/kaczka_wabik"], ["Wazon", 3.0, "meble/wazon"], ["Krasnal", 6.0, "meble/krasnal"],
-	["Walizka", 12.0, "meble/walizka"], ["Telewizor", 18.0, "meble/telewizor_plaski"], ["Fotel", 28.0, "meble/fotel_uszak"], ["Kanapa", 45.0, "meble/sofa_pastelowa"],
-	["Pralka", 65.0, "meble/pralka_ladowana"], ["Lodówka", 80.0, "meble/lodowka_retro"], ["Szafa", 110.0, "meble/szafa_dwudrzwiowa"], ["Pianino", 220.0, "meble/pianino"],
-	["Sejf", 400.0, "meble/sejf_prezesa"]]
+const WEIGHTS: Array = [["Donut", 0.1, "sprzet/paczki"], ["Duck", 0.4, "sprzet/kaczka_wabik"], ["Vase", 3.0, "meble/wazon"], ["Gnome", 6.0, "meble/krasnal"],
+	["Suitcase", 12.0, "meble/walizka"], ["TV", 18.0, "meble/telewizor_plaski"], ["Armchair", 28.0, "meble/fotel_uszak"], ["Couch", 45.0, "meble/sofa_pastelowa"],
+	["Washer", 65.0, "meble/pralka_ladowana"], ["Refrigerator", 80.0, "meble/lodowka_retro"], ["Wardrobe", 110.0, "meble/szafa_dwudrzwiowa"], ["Piano", 220.0, "meble/pianino"],
+	["Safe", 400.0, "meble/sejf_prezesa"]]
 
 
 ## Szansa na „cięższe” / „lżejsze” po rzeczy nr v (remis = ważymy jeszcze raz, stawka czeka).
@@ -370,7 +370,7 @@ static func times(m: float) -> String:
 	var s: String = "%.2f" % m if m < 10.0 else "%.1f" % m
 	while s.contains(".") and (s.ends_with("0") or s.ends_with(".")):
 		s = s.left(-1)
-	return "x" + s.replace(".", ",")
+	return "x" + s
 
 
 ## 1250 -> "1 250"
@@ -378,6 +378,6 @@ static func money(n: int) -> String:
 	var s: String = str(absi(n))
 	var out: String = ""
 	while s.length() > 3:
-		out = " " + s.right(3) + out
+		out = "," + s.right(3) + out
 		s = s.left(-3)
 	return ("-" if n < 0 else "") + s + out

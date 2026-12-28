@@ -9,8 +9,8 @@ const LEAK: float = 0.0125                ## ubytek na sekundę
 const RUN: float = 0.12                   ## od tego ciśnienia maszyna rusza
 const BEAT: float = 1.7                   ## prasa: jedno uderzenie [s]
 const STEP: float = 0.50                  ## odstęp trybików na taśmie
-const COAL: Array = ["Szufla do paszczy. Helena mruczy.", "Węgiel z 1961. Dobry rocznik.", "„Jeszcze jedną, za tatusia” - brzmi zawór.", "Łopata, łopata, pot, łopata. Postęp!"]
-const BANG: Array = ["PRZEKROCZONO NORMĘ! Helena zagwizdała, wszyscy są czarni.", "Wskazówka uciekła z manometru. Wróciła z awansem.", "Za dużo pary! Prezes byłby dumny. I ubezpieczony."]
+const COAL: Array = ["One shovelful, down the hatch. Helen's purring.", "Coal from 1961. A good vintage.", "\"One more for daddy,\" hisses the valve.", "Shovel, shovel, sweat, shovel. Progress!"]
+const BANG: Array = ["QUOTA EXCEEDED! Helen whistled, and everybody's covered in soot.", "The needle ran off the gauge. It came back with a promotion.", "Too much steam! The chairman would be proud. And insured."]
 
 @export var wheels: Array[PackedScene]
 @export var spin_at: PackedVector3Array
@@ -141,7 +141,7 @@ func _blow() -> void:
 	_shake = 1.2
 	var top: Vector3 = to_global(whistle_at)
 	GearFx.sound(get_tree(), "res://assets/audio/domy/syrena_fab.wav", top, 4.0, 1.25, 45.0)
-	GearFx.word(get_tree(), "FIIIUUU!", top + Vector3.UP * 0.4, Color(0.95, 0.97, 1.0))
+	GearFx.word(get_tree(), "WHEEEEE!", top + Vector3.UP * 0.4, Color(0.95, 0.97, 1.0))
 	GearFx.puff(get_tree(), top, Color(0.96, 0.97, 1.0), 46, 3.4, 0.24, 1.8, 0.8)
 	GearFx.puff(get_tree(), to_global(door_at), Color(0.08, 0.07, 0.07), 40, 2.6, 0.20, 1.6, 0.4)
 	HeistSession.noise(top, 0.9, "gwizdek")
@@ -223,8 +223,8 @@ func _squash() -> void:
 	if absf(p.x) < 0.40 and absf(p.z) < 0.42 and p.y > -0.3 and p.y < 0.6 and fposmod(_beat, 1.0) > 0.76 and fposmod(_beat, 1.0) < 0.9:
 		squashed += 1
 		me.knock_down(Vector3(0.6, 0.5, -3.4), 2.2)
-		GearFx.word(get_tree(), "PRZYBITO!", me.global_position + Vector3.UP * 0.9, Color(1.0, 0.82, 0.25))
-		get_tree().call_group("hud", "show_alert", "Kontrola jakości: „Trybik z butami. Odrzut.”", "CartoonPanel")
+		GearFx.word(get_tree(), "STAMPED!", me.global_position + Vector3.UP * 0.9, Color(1.0, 0.82, 0.25))
+		get_tree().call_group("hud", "show_alert", "Quality control says, \"One cog, wearing shoes. Reject.\"", "CartoonPanel")
 
 
 class Mouth extends Area3D:
@@ -242,7 +242,7 @@ class Mouth extends Area3D:
 	func interact_text() -> String:
 		if works._cool > 0.0:
 			return ""
-		return "Dorzuć węgla (ciśnienie %d%%)" % roundi(clampf(works.pressure, 0.0, 1.0) * 100.0)
+		return "Shovel in some coal (pressure %d%%)" % roundi(clampf(works.pressure, 0.0, 1.0) * 100.0)
 
 	func interact() -> void:
 		works.shovel()

@@ -35,11 +35,11 @@ func ready_to_pick() -> bool:
 
 
 func car_title() -> String:
-	return ("Pożycz auto: %s" if ready_to_pick() else "Zamknięte: %s") % NpcCars.label(aimed.model_index)
+	return ("Borrow the car: %s" if ready_to_pick() else "Locked: %s") % NpcCars.label(aimed.model_index)
 
 
 func car_note() -> String:
-	return "właściciel się nie obrazi, bo się nie dowie" if ready_to_pick() else "przydałby się wytrych do aut (sklep w Siedzibie)"
+	return "the owner won't mind, because the owner won't find out" if ready_to_pick() else "a car lockpick would help (HQ shop)"
 
 
 func begin() -> void:

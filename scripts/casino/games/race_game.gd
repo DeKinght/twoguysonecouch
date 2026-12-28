@@ -163,7 +163,7 @@ func on_bets() -> void:
 
 
 func hint() -> String:
-	return "[Spacja]: dopinguj!   [E]: odejdź" if phase == PLAY else super()
+	return "[Space]: cheer!   [E]: walk away" if phase == PLAY else super()
 
 
 func key(event: InputEvent) -> bool:
@@ -182,8 +182,8 @@ func _rpc_shout() -> void:
 		return
 	_shout[seat] = 0.0
 	var mine: Array = bets.get(seats[seat], [])
-	var who_runs: String = CasinoCatalog.RACE[int(mine[randi() % mine.size()][0])][0] if not mine.is_empty() else "Ktokolwiek"
-	GearFx.word(get_tree(), ["%s!", "Dawaj, %s!", "%s, biegnij!", "Ruszaj się, %s!"].pick_random() % who_runs, to_global(spot(seat).origin + Vector3(0, 1.75, -0.2)), [UITheme.HUD_YELLOW, Color("8fe8ff"), Color("ffb0c8")][seat])
+	var who_runs: String = CasinoCatalog.RACE[int(mine[randi() % mine.size()][0])][0] if not mine.is_empty() else "Anybody"
+	GearFx.word(get_tree(), ["%s!", "Come on, %s!", "Run, %s!", "Move it, %s!"].pick_random() % who_runs, to_global(spot(seat).origin + Vector3(0, 1.75, -0.2)), [UITheme.HUD_YELLOW, Color("8fe8ff"), Color("ffb0c8")][seat])
 
 
 func rows() -> Array:

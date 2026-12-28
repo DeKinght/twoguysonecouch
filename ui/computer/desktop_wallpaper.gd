@@ -5,8 +5,8 @@ extends Control
 ## Którą pokazać, trzyma Company.wallpaper(); `fixed` = miniatura w WallpaperPicker. Lewy pas przyciemniony pod ikony.
 
 ## [id, nazwa], pierwsza = domyślna
-const LIST: Array = [["wzgorze", "Zielone wzgórze"], ["miasto", "Zachód nad miastem"], ["plaza", "Urlop"], ["zima", "Zimowy kurs"],
-		["neon", "Nocna trasa"], ["kosmos", "Daleka dostawa"], ["kartony", "Do wyniesienia"], ["klasyczna", "Klasyczna"]]
+const LIST: Array = [["wzgorze", "Green Hills"], ["miasto", "Sunset Over the City"], ["plaza", "Vacation"], ["zima", "Winter Run"],
+		["neon", "Night Drive"], ["kosmos", "Long Haul"], ["kartony", "To Be Carried Out"], ["klasyczna", "Classic"]]
 const ART: String = "res://assets/ui/tapety/%s.webp"
 
 const SKY_TOP: Color = Color(0.075, 0.06, 0.16)

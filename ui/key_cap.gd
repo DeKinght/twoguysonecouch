@@ -6,7 +6,7 @@ extends Control
 const FACE := Color("fff4dc")
 const LIT := Color("ffc95c")           ## wciśnięty
 const PRESS: float = 3.0
-const MOUSE: Array[String] = ["LPM", "PPM", "ŚPM", "mysz", "kółko"]
+const MOUSE: Array[String] = ["LPM", "PPM", "MMB", "mysz", "wheel"]
 
 var text: String = "":
 	set(v):

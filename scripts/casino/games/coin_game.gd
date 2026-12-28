@@ -114,7 +114,7 @@ func on_push(what: StringName, args: Array) -> void:
 			else:
 				play("tesciowa", REST, 0.0)
 				if me >= 0:
-					hud.pop("NIC!", UITheme.HUD_RED)
+					hud.pop("NOTHING!", UITheme.HUD_RED)
 		&"ready":
 			phase = READY
 			yes = []
@@ -142,8 +142,8 @@ func buttons() -> Array:
 	if phase != READY or me < 0:
 		return []
 	if seats[me] in yes:
-		return [{"id": "no", "text": "Jednak nie", "key": "PPM"}]
-	return [{"id": "yes", "text": "Stawiam wszystko: %s zł" % CasinoCatalog.money(bank().pool), "key": "Spacja", "color": UITheme.HUD_YELLOW, "off": bank().pool <= 0}]
+		return [{"id": "no", "text": "Changed My Mind", "key": "PPM"}]
+	return [{"id": "yes", "text": "Bet everything: $%s" % CasinoCatalog.money(bank().pool), "key": "Space", "color": UITheme.HUD_YELLOW, "off": bank().pool <= 0}]
 
 
 func click(what: Variant) -> void:
@@ -156,11 +156,11 @@ func undo() -> void:
 
 
 func hint() -> String:
-	return "[Spacja]: zgadzam się   [PPM]: wycofaj   [E]: odejdź"
+	return "[Space]: I agree   [RMB]: take it back   [E]: walk away"
 
 
 func rows() -> Array:
-	return [["Kanapa", "x2"], ["Teściowa", "nic"], ["Zgodziło się", "%d z %d" % [yes.size(), crew()], true]]
+	return [["Couch", "x2"], ["The mother-in-law", "nic"], ["Agreed", "%d z %d" % [yes.size(), crew()], true]]
 
 
 func pose(m: WorkerMotion, t: float, seat: int) -> void:

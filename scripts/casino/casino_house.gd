@@ -96,7 +96,7 @@ func _rope(n: int, at: Vector3) -> void:
 		return
 	var w := CasinoWindow.new()
 	w.name = "Sznur%d" % n
-	w.text = func() -> String: return "%s: tylko dla firm od rangi %d" % [CasinoCatalog.FLOORS[n][0], ProgressCatalog.rank_for(FLOOR_KEYS[n])]
+	w.text = func() -> String: return "%s: companies of rank %d and up only" % [CasinoCatalog.FLOORS[n][0], ProgressCatalog.rank_for(FLOOR_KEYS[n])]
 	w.act = func() -> void: decor.ask_bouncer(n)
 	w.collision_layer = 1 | Door.INTERACT_LAYER
 	w.collision_mask = 0
@@ -114,7 +114,7 @@ func _rope(n: int, at: Vector3) -> void:
 		m.position.x = part[1]
 	for back: float in [0.0, PI]:
 		var l := Label3D.new()
-		l.text = "OD RANGI %d" % ProgressCatalog.rank_for(FLOOR_KEYS[n])
+		l.text = "RANK %d AND UP" % ProgressCatalog.rank_for(FLOOR_KEYS[n])
 		l.font_size = 64
 		l.pixel_size = 0.002
 		l.modulate = Color("ffcf5a")

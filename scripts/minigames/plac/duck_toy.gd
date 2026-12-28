@@ -7,7 +7,7 @@ extends PlayToy
 const SIT_Y: float = 0.79             ## wierzch siodła
 const HIP: float = 0.47
 const LIMIT: float = 1.0
-const LINES: Array[String] = ["Kaczka nawet się nie spociła.", "Kaczka: jeden, ty: zero.", "Kaczka zaczyna cię szanować.", "Kowboj z podwórka!", "Kaczka prosi o autograf."]
+const LINES: Array[String] = ["The duck didn't even break a sweat.", "Duck, one. You, zero.", "The duck's starting to respect you.", "A backyard cowboy!", "The duck wants your autograph."]
 
 var lean := Vector2.ZERO              ## wychylenie: x = prawo, y = przód; 1 = spada
 var hop: float = 0.0                  ## ugięcie sprężyny
@@ -35,7 +35,7 @@ func comment() -> String:
 func seat_text(_seat: int) -> String:
 	if gone():
 		return ""
-	return "Poszturchaj kaczkę" if seats[0] != 0 else "Osiodłaj kaczkę"
+	return "Shake the duck" if seats[0] != 0 else "Saddle up the duck"
 
 
 func push_text(seat: int) -> String:
@@ -129,7 +129,7 @@ func _score(stood: bool) -> void:
 	var tenths: int = roundi(time * 10.0)
 	time = -1.0
 	report("kaczka", tenths)
-	say("%s s  %s" % [number(tenths / 10.0, 1), "Zsiadasz jak zawodowiec!" if stood else LINES[clampi(tenths / 80, 0, LINES.size() - 1)]], "CartoonGreen" if stood else "CartoonYellow")
+	say("%s s  %s" % [number(tenths / 10.0, 1), "You dismount like a pro!" if stood else LINES[clampi(tenths / 80, 0, LINES.size() - 1)]], "CartoonGreen" if stood else "CartoonYellow")
 
 
 func coast(delta: float) -> void:
@@ -184,8 +184,8 @@ func view_fov(_seat: int) -> float:
 
 func hint() -> String:
 	if me >= 0 and riders[me].fly:
-		return "[SPACJA]: lądowanie na nogach tuż przed ziemią!"
-	return "[W] [S] [A] [D]: łap równowagę   [E]: zsiądź"
+		return "[SPACE]: land on your feet, right before the ground!"
+	return "[W] [S] [A] [D]: keep your balance   [E]: get off"
 
 
 func make_hud() -> Control:

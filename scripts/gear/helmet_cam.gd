@@ -62,7 +62,7 @@ func _process(delta: float) -> void:
 
 func _on_damage(peer: int, item_name: String, loss: int) -> void:
 	if peer == player.get_multiplayer_authority():
-		mishap(float(loss), "%s −%d zł" % [item_name, loss])
+		mishap(float(loss), "%s −$%d" % [item_name, loss])
 
 
 func mishap(score: float, text: String) -> void:
@@ -99,7 +99,7 @@ static func make_player() -> Control:
 		return null
 	var box := VBoxContainer.new()
 	var title := Label.new()
-	title.text = "REC ●  Wpadka dnia: %s (%s)" % [best["who"], best["text"]]
+	title.text = "REC ●  Fail of the day: %s (%s)" % [best["who"], best["text"]]
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_color_override("font_color", Color("c23b2e"))
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

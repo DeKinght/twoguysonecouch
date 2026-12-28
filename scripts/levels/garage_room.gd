@@ -24,28 +24,28 @@ const DECOR: Array = [
 	[SHOP, "girlanda", Vector3(7.2, 3.35, 10.0), S, 1.1, false],
 ]
 const LOOSE: Array = [
-	[HQ, "pilka", "Piłka", Vector3(8.25, 0, 12.95), 0.3, 1.0, 1.0],
-	[HQ, "pilka", "Piłka", Vector3(7.95, 0, 13.3), 1.3, 1.0, 1.0],
-	[HQ, "opona", "Opona", Vector3(5.46, 0, 11.4), 0.4, 1.0, 9.0],
-	[HQ, "opona", "Opona", Vector3(5.46, 0.195, 11.4), 1.4, 1.0, 9.0],
-	[HQ, "skrzynka_piwa", "Skrzynka oranżady", Vector3(3.6, 0, 12.28), 0.1, 1.0, 9.0],
-	[HQ, "skrzynka_piwa", "Skrzynka oranżady", Vector3(3.6, 0.245, 12.28), 0.25, 1.0, 9.0],
-	[NEW, "barrel_blue", "Beczka", Vector3(4.24, 0, 12.2), 0.5, 0.9, 22.0],
-	[NEW, "traffic_cone", "Pachołek", Vector3(2.4, 0, 10.15), 0.0, 0.75, 2.5],
-	[NEW, "traffic_cone", "Pachołek", Vector3(4.35, 0, 10.05), 0.4, 0.75, 2.5],
-	[NEW, "traffic_cone", "Pachołek", Vector3(5.2, 0, 5.2), 0.8, 0.75, 2.5],
-	[NEW, "box_taped", "Karton", Vector3(9.05, 0, 7.72), 0.15, 0.58, 7.0],
-	[NEW, "box_taped", "Karton", Vector3(9.05, 0.5, 7.72), -0.2, 0.5, 5.0],
-	[NEW, "tote_yellow", "Skrzynka", Vector3(9.05, 0.919, 7.72), 0.05, 0.6, 3.5],
-	[NEW, "hand_truck", "Wózek ręczny", Vector3(4.55, 0, 5.12), 0.1, 1.1, 8.0],
-	[NEW, "step_ladder", "Drabinka", Vector3(7.25, 0, 13.7), 0.3, 1.1, 6.0],
-	[PROPS, "hard_hat", "Kask", Vector3(9.0, 1.005, 13.35), 0.8, 1.0, 0.8],
-	[PROPS, "tool_drill", "Wiertarka", Vector3(9.0, 1.005, 13.0), 1.9, 1.0, 2.0],
-	[PROPS, "paint_can_red", "Farba", Vector3(3.05, 0, 10.75), 0.5, 1.0, 3.0],
-	[PROPS, "paint_can_white", "Farba", Vector3(3.3, 0, 10.95), 1.5, 1.0, 3.0],
-	[PROPS, "paint_can_blue", "Farba", Vector3(3.18, 0.0, 11.25), 2.5, 1.0, 3.0],
-	[PROPS, "bowling_pin", "Kręgiel", Vector3(5.5, 0, 12.1), 0.0, 1.0, 1.4],
-	[HQ, "pilka", "Piłka", Vector3(8.62, 0, 13.4), 2.2, 1.0, 1.0],
+	[HQ, "pilka", "Basketball", Vector3(8.25, 0, 12.95), 0.3, 1.0, 1.0],
+	[HQ, "pilka", "Basketball", Vector3(7.95, 0, 13.3), 1.3, 1.0, 1.0],
+	[HQ, "opona", "Tire", Vector3(5.46, 0, 11.4), 0.4, 1.0, 9.0],
+	[HQ, "opona", "Tire", Vector3(5.46, 0.195, 11.4), 1.4, 1.0, 9.0],
+	[HQ, "skrzynka_piwa", "Crate of Orange Soda", Vector3(3.6, 0, 12.28), 0.1, 1.0, 9.0],
+	[HQ, "skrzynka_piwa", "Crate of Orange Soda", Vector3(3.6, 0.245, 12.28), 0.25, 1.0, 9.0],
+	[NEW, "barrel_blue", "Barrel", Vector3(4.24, 0, 12.2), 0.5, 0.9, 22.0],
+	[NEW, "traffic_cone", "Traffic Cone", Vector3(2.4, 0, 10.15), 0.0, 0.75, 2.5],
+	[NEW, "traffic_cone", "Traffic Cone", Vector3(4.35, 0, 10.05), 0.4, 0.75, 2.5],
+	[NEW, "traffic_cone", "Traffic Cone", Vector3(5.2, 0, 5.2), 0.8, 0.75, 2.5],
+	[NEW, "box_taped", "Box", Vector3(9.05, 0, 7.72), 0.15, 0.58, 7.0],
+	[NEW, "box_taped", "Box", Vector3(9.05, 0.5, 7.72), -0.2, 0.5, 5.0],
+	[NEW, "tote_yellow", "Crate", Vector3(9.05, 0.919, 7.72), 0.05, 0.6, 3.5],
+	[NEW, "hand_truck", "Hand Cart", Vector3(4.55, 0, 5.12), 0.1, 1.1, 8.0],
+	[NEW, "step_ladder", "Stepladder", Vector3(7.25, 0, 13.7), 0.3, 1.1, 6.0],
+	[PROPS, "hard_hat", "Hard Hat", Vector3(9.0, 1.005, 13.35), 0.8, 1.0, 0.8],
+	[PROPS, "tool_drill", "Power Drill", Vector3(9.0, 1.005, 13.0), 1.9, 1.0, 2.0],
+	[PROPS, "paint_can_red", "Paint", Vector3(3.05, 0, 10.75), 0.5, 1.0, 3.0],
+	[PROPS, "paint_can_white", "Paint", Vector3(3.3, 0, 10.95), 1.5, 1.0, 3.0],
+	[PROPS, "paint_can_blue", "Paint", Vector3(3.18, 0.0, 11.25), 2.5, 1.0, 3.0],
+	[PROPS, "bowling_pin", "Bowling Pin", Vector3(5.5, 0, 12.1), 0.0, 1.0, 1.4],
+	[HQ, "pilka", "Basketball", Vector3(8.62, 0, 13.4), 2.2, 1.0, 1.0],
 ]
 const GADGETS: Array = [
 	[Vector3(2.6, 0.5, 12.15), Vector3(1.1, 0.95, 0.6), "kompresor", S],
@@ -126,12 +126,12 @@ func _rpc_basket(points: int) -> void:
 	_score.scale = Vector3.ONE * 1.6
 	create_tween().set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT).tween_property(_score, "scale", Vector3.ONE, 0.6)
 	var at: Vector3 = to_global(HOOP)
-	GearFx.word(get_tree(), "ZA TRZY!" if points == 3 else "KOSZ!", at + Vector3(0, 0.35, 0), UITheme.HUD_YELLOW)
+	GearFx.word(get_tree(), "FOR THREE!" if points == 3 else "SWISH!", at + Vector3(0, 0.35, 0), UITheme.HUD_YELLOW)
 	GearFx.confetti(get_tree(), at, Vector3(0, 0.6, -1))
 
 
 ## Ktoś wrzucił do kosza coś, co nie jest piłką.
 @rpc("authority", "call_local", "reliable")
 func _rpc_cheat() -> void:
-	GearFx.word(get_tree(), "TYLKO PIŁKA!", to_global(HOOP) + Vector3(0, 0.35, 0), UITheme.HUD_RED)
+	GearFx.word(get_tree(), "BASKETBALLS ONLY!", to_global(HOOP) + Vector3(0, 0.35, 0), UITheme.HUD_RED)
 	GearFx.sound(get_tree(), MiniGame.SOUNDS % "tyk", to_global(HOOP), -4.0)

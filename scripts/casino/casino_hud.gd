@@ -32,7 +32,7 @@ func _chips(b: CasinoBank) -> int:
 
 
 func _on_item(it: Dictionary, kept: bool) -> void:
-	_floats.append(["%s: %s" % [it["name"], "wraca do busa" if kept else "PRZEPADŁ"], UITheme.HUD_GREEN if kept else UITheme.HUD_RED, 0.0])
+	_floats.append(["%s: %s" % [it["name"], "goes back to the van" if kept else "IT'S GONE"], UITheme.HUD_GREEN if kept else UITheme.HUD_RED, 0.0])
 
 
 func _on_moved(peer: int, amount: int, _where: String) -> void:
@@ -74,8 +74,8 @@ func _pool(b: CasinoBank) -> void:
 	var r := Rect2(size.x - 344, 40, 304, 98)
 	box("karta", r)
 	draw_texture_rect(RenderBox.texture("zetony"), Rect2(r.position + Vector2(-34, -20), Vector2(134, 134)), false)
-	write("PULA EKIPY", r.position + Vector2(108, 27), 18, BossNote.SOFT)
-	write("%s zł" % CasinoCatalog.money(roundi(_shown)), r.position + Vector2(108, 61), 40, UITheme.MENU_INK)
+	write("CREW POOL", r.position + Vector2(108, 27), 18, BossNote.SOFT)
+	write("$%s" % CasinoCatalog.money(roundi(_shown)), r.position + Vector2(108, 61), 40, UITheme.MENU_INK)
 	var y: float = r.end.y + 32
 	for f: Array in _floats.duplicate():
 		f[2] += delta
@@ -94,7 +94,7 @@ func _rules(b: CasinoBank) -> void:
 	var r := Rect2(38, 46, 384, 118 + list.size() * step + 34)
 	note(r, _g.info()["name"])
 	var back: float = _g.info()["back"]
-	var tag: String = "wraca %s zł ze 100" % (str(back).replace(".", ",").trim_suffix(",0")) if back > 0.0 else "liczy się zręczność"
+	var tag: String = "pays back $%s per $100" % (str(back).trim_suffix(".0")) if back > 0.0 else "it's all about skill"
 	write(tag, r.position + Vector2(26, 86), 19, BossNote.SOFT, -1, 700)
 	var y: float = r.position.y + 122
 	for i in list.size():
@@ -107,7 +107,7 @@ func _rules(b: CasinoBank) -> void:
 		write(row[1], Vector2(r.end.x - 26, y), 24, BossNote.INK, 1)
 		y += step
 	if b.evening == _g.id:
-		sticker("GRA WIECZORU: wygrane +10%", Vector2(r.position.x + r.size.x * 0.5 - 8, r.end.y + 24), 23, GOLD, -1.5)
+		sticker("FEATURED GAME: winnings +10%", Vector2(r.position.x + r.size.x * 0.5 - 8, r.end.y + 24), 23, GOLD, -1.5)
 
 
 ## Na dole: żetony stawek i przyciski, razem na środku.

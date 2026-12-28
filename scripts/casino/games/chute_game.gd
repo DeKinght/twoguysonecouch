@@ -65,11 +65,11 @@ func shows_me() -> bool:
 
 
 func hint() -> String:
-	return "[Spacja]: zrzuć mebel (do %d naraz)   [1]-[4]: stawka   [E]: odejdź" % MOST
+	return "[Space]: drop furniture (up to %d at once)   [1]-[4]: bet   [E]: walk away" % MOST
 
 
 func buttons() -> Array:
-	return [{"id": "drop", "text": "Zrzuć", "key": "Spacja", "off": _mine_in_air() >= MOST, "color": UITheme.HUD_GREEN}]
+	return [{"id": "drop", "text": "Drop", "key": "Space", "off": _mine_in_air() >= MOST, "color": UITheme.HUD_GREEN}]
 
 
 func _mine_in_air() -> int:
@@ -172,7 +172,7 @@ func rows() -> Array:
 	var out: Array = []
 	var n: Array[int] = [1, 12, 66, 220, 495, 792, 924]
 	for i in 7:
-		out.append(["%s  (%s%%)" % [["Brzeg", "Drugi", "Trzeci", "Czwarty", "Piąty", "Szósty", "Środek"][i], String.num(n[i] * (2.0 if i < 6 else 1.0) / 40.96, 1 if i > 0 else 2).replace(".", ",")],
+		out.append(["%s  (%s%%)" % [["Edge", "Second", "Third", "Fourth", "Fifth", "Sixth", "Middle"][i], String.num(n[i] * (2.0 if i < 6 else 1.0) / 40.96, 1 if i > 0 else 2)],
 				CasinoCatalog.times(CasinoCatalog.CHUTE[i]), _last_bin == i or _last_bin == 12 - i])
 	return out
 

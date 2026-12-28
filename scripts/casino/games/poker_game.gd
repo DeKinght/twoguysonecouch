@@ -197,9 +197,9 @@ func can_stake() -> bool:
 func buttons() -> Array:
 	match phase:
 		READY:
-			return [{"id": "deal", "text": "Rozdaj", "key": "Spacja", "color": UITheme.HUD_GREEN}]
+			return [{"id": "deal", "text": "Deal", "key": "Space", "color": UITheme.HUD_GREEN}]
 		HOLD:
-			return [{"id": "tip", "text": "Podpowiedz"}, {"id": "draw", "text": "Wymień %d" % (5 - held.size()) if held.size() < 5 else "Zostają wszystkie", "key": "Spacja", "color": UITheme.HUD_GREEN}]
+			return [{"id": "tip", "text": "Hint"}, {"id": "draw", "text": "Swap %d" % (5 - held.size()) if held.size() < 5 else "Keep them all", "key": "Space", "color": UITheme.HUD_GREEN}]
 	return []
 
 
@@ -221,11 +221,11 @@ func click(what: Variant) -> void:
 
 
 func hover_text(what: Variant) -> String:
-	return ("Idzie na wymianę" if what in held else "Zostaw") if what is int else ""
+	return ("Swapping" if what in held else "Keep") if what is int else ""
 
 
 func hint() -> String:
-	return "[LPM]: karta zostaje   [Spacja]: rozdaj / wymień   [E]: odejdź"
+	return "[LMB]: hold a card   [Space]: deal / swap   [E]: walk away"
 
 
 func rows() -> Array:

@@ -93,19 +93,19 @@ func _show(row: HBoxContainer) -> void:
 	col.add_theme_constant_override("separation", 2)
 	row.add_child(col)
 	if info.is_empty():
-		col.add_child(_label("Nowa firma", 32, 800, INK))
-		var mode: String = "Kariera: budynki i sprzęt otwierają się z rangami." if Company.career else "Wszystko otwarte od początku."
-		col.add_child(_label(mode if passive else "Pusty slot. Zaczynacie od długu i starego dostawczaka.", 20, 600, FADED))
+		col.add_child(_label("New Company", 32, 800, INK))
+		var mode: String = "Career mode. Buildings and gear unlock with your rank." if Company.career else "Everything's open from the start."
+		col.add_child(_label(mode if passive else "Empty slot. You start with a debt and an old van.", 20, 600, FADED))
 		return
 	var head := HBoxContainer.new()
 	col.add_child(head)
-	var day := _label("Firma upadła" if info["bankrupt"] else "Dzień %d" % info["day"], 32, 800, Color("c23b2e") if info["bankrupt"] else INK)
+	var day := _label("Company Bankrupt" if info["bankrupt"] else "Day %d" % info["day"], 32, 800, Color("c23b2e") if info["bankrupt"] else INK)
 	day.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(day)
 	head.add_child(_label(_when(info["time"]), 19, 600, FADED))
 	var stamps: int = int(info.get("stamps", 0))      # po ostatniej randze ciekawsze niż liczba zleceń, a obie się nie mieszczą
 	var facts: PackedStringArray = [ComputerScreen._money(info["money"]),
-			"%d/%d pieczątek" % [stamps, ProgressCatalog.HOUSES.size() * 3] if stamps > 0 else "%d %s" % [info["jobs"], _jobs_word(info["jobs"])]]
+			"%d/%d stamps" % [stamps, ProgressCatalog.HOUSES.size() * 3] if stamps > 0 else "%d %s" % [info["jobs"], _jobs_word(info["jobs"])]]
 	if info["rating"] > 0.0:
 		facts.append("%s ★" % RivalCatalog.fmt(info["rating"]))
 	var line := _label("   ".join(facts), 22, 700, INK)
@@ -113,7 +113,7 @@ func _show(row: HBoxContainer) -> void:
 	line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	col.add_child(line)
 	if info.get("career", false) and not info["bankrupt"]:
-		day.text += ", ranga %d" % ProgressCatalog.rank_of(info["renoma"])
+		day.text += ", rank %d" % ProgressCatalog.rank_of(info["renoma"])
 		day.tooltip_text = ProgressCatalog.title(info["renoma"])
 	var loan := LoanBar.new()
 	loan.part = 1.0 - float(info["debt"]) / Company.LOAN_TOTAL
@@ -136,13 +136,13 @@ func _show_creative(row: HBoxContainer) -> void:
 	row.add_child(col)
 	var head := HBoxContainer.new()
 	col.add_child(head)
-	var title := _label("Tryb kreatywny", 32, 800, INK)
+	var title := _label("Creative Mode", 32, 800, INK)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	if not info.is_empty():
 		head.add_child(_label(_when(info["time"]), 19, 600, FADED))
-		col.add_child(_label("Dzień %d   %d %s" % [info["day"], info["jobs"], _jobs_word(info["jobs"])], 22, 700, INK))
-	col.add_child(_label("Latanie, meble z listy i kasa bez dna.", 20, 600, FADED))
+		col.add_child(_label("Day %d   %d %s" % [info["day"], info["jobs"], _jobs_word(info["jobs"])], 22, 700, INK))
+	col.add_child(_label("Flying, furniture from a list, and bottomless pockets.", 20, 600, FADED))
 	if not info.is_empty():
 		_add_bin(row)
 
@@ -157,7 +157,7 @@ func _add_bin(row: HBoxContainer) -> void:
 	bin.custom_minimum_size = Vector2(76, 76)
 	bin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bin.focus_mode = Control.FOCUS_NONE
-	bin.tooltip_text = "Skasuj zapis"
+	bin.tooltip_text = "Delete Save"
 	bin.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	bin.pressed.connect(_set_asking.bind(true))
 	UITheme.juice(bin)
@@ -165,7 +165,7 @@ func _add_bin(row: HBoxContainer) -> void:
 
 
 func _ask(row: HBoxContainer) -> void:
-	var text := _label("Skasować zapis trybu kreatywnego?" if index == Company.CREATIVE else "Skasować tę firmę na zawsze?", 27, 800, INK)
+	var text := _label("Delete your creative mode save?" if index == Company.CREATIVE else "Delete this company for good?", 27, 800, INK)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -186,8 +186,8 @@ func _choose(row: HBoxContainer) -> void:
 	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	col.add_theme_constant_override("separation", 2)
 	row.add_child(col)
-	col.add_child(_label("Jak gramy?", 27, 800, INK))
-	var hint := _label("W karierze gra otwiera się z rangami firmy.", 18, 600, FADED)
+	col.add_child(_label("How are we playing?", 27, 800, INK))
+	var hint := _label("In career mode the game opens up with your company's rank.", 18, 600, FADED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(hint)
 	for b: Array in [["KARIERA", "PrimaryButton", true], ["WSZYSTKO\nOTWARTE", "SmallButton", false]]:
@@ -220,9 +220,7 @@ func _delete() -> void:
 
 
 static func _jobs_word(n: int) -> String:
-	if n == 1:
-		return "zlecenie"
-	return "zlecenia" if n % 10 in [2, 3, 4] and not n % 100 in [12, 13, 14] else "zleceń"
+	return "job" if n == 1 else "jobs"
 
 
 ## Kiedy ostatnio grano: "dziś 14:20", "wczoraj" albo data.
@@ -232,7 +230,7 @@ static func _when(unix: int) -> String:
 	var days: int = floori((Time.get_unix_time_from_system() + shift) / 86400.0) - floori(then / 86400.0)
 	var t: Dictionary = Time.get_datetime_dict_from_unix_time(then)
 	if days <= 0:
-		return "dziś %02d:%02d" % [t["hour"], t["minute"]]
+		return "today %02d:%02d" % [t["hour"], t["minute"]]
 	return "wczoraj" if days == 1 else "%02d.%02d.%d" % [t["day"], t["month"], t["year"]]
 
 
@@ -280,7 +278,7 @@ class LoanBar extends Control:
 		custom_minimum_size = Vector2(0, 27)
 
 	func _draw() -> void:
-		var text: String = "Kredyt spłacony" if part >= 1.0 else "spłacone %d%%" % floori(part * 100.0)
+		var text: String = "Loan Paid Off" if part >= 1.0 else "%d%% paid off" % floori(part * 100.0)
 		var w: float = size.x - 160.0
 		draw_style_box(RenderBox.make("rowek", Color("ecdcb9")), Rect2(0, 4, w, 18))
 		if part > 0.0:

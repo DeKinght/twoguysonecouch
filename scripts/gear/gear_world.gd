@@ -392,8 +392,8 @@ func _fetch(lost: Array[Dictionary]) -> void:
 		n += 1
 		server_spawn(d, _home_spot(d["id"]))
 	if n > 0:
-		Company.server_add_money(-fee, "Kurier odwiózł sprzęt z miasta")
-		tell("alert", [0, "Kurier odwiózł sprzęt zostawiony w mieście: -%d zł" % fee, "CartoonYellow"])
+		Company.server_add_money(-fee, "Courier returned gear from the city")
+		tell("alert", [0, "Courier returned the gear you left in the city: -$%d" % fee, "CartoonYellow"])
 
 
 func _on_job_over() -> void:
@@ -423,8 +423,8 @@ func buy_blocker(who: Player, id: String) -> String:
 	if why != "":
 		return why
 	if not GearCatalog.is_big(id):
-		return "" if who.gear.slots.any(func(d: Dictionary) -> bool: return d.is_empty()) else "Obie kieszenie pełne"
-	return "" if _count_of(id) < MAX_BIG else "Macie już %d, więcej się nie zmieści" % MAX_BIG
+		return "" if who.gear.slots.any(func(d: Dictionary) -> bool: return d.is_empty()) else "Both pockets are full"
+	return "" if _count_of(id) < MAX_BIG else "You've got %d already, no more will fit" % MAX_BIG
 
 
 func _count_of(id: String) -> int:
@@ -442,7 +442,7 @@ func server_give(who: Player, id: String) -> void:
 		server_spawn(data, _spot_by(who, GearCatalog.bounds(GearCatalog.info(id)["model"]).size))
 		return
 	if not who.gear.server_put(data):
-		_alert(who, "Obie kieszenie pełne")
+		_alert(who, "Both pockets are full")
 
 
 ## Wolne miejsce tuż obok gracza na rzecz tej wielkości: najpierw przed nim, potem coraz bardziej z boku i za plecami, a gdy nigdzie
@@ -478,7 +478,7 @@ func _do_take(who: Player, path: NodePath, slot: int) -> void:
 	if who.gear.server_put(it.data, slot):
 		server_remove(it)
 	else:
-		_alert(who, "Obie kieszenie pełne")
+		_alert(who, "Both pockets are full")
 
 
 func _do_hand(who: Player, slot: int) -> void:
@@ -551,7 +551,7 @@ func _use_tasma(who: Player, a: Dictionary) -> bool:
 		return true
 	var other: Grabbable = tape_partner(it)
 	if other == null:
-		_alert(who, "Nie ma czego skleić. Postaw rzeczy obok siebie")
+		_alert(who, "Nothing to tape together. Put things next to each other")
 		return false
 	tell("tape", [it.get_path(), other.get_path()])
 	return true
@@ -634,7 +634,7 @@ func server_burp(p: Player) -> void:
 	tell("burp", [p.get_multiplayer_authority(), randi_range(1, 3)])
 	var c: JobClient = _client()
 	if c != null and c.ped() != null and c.ped().global_position.distance_to(p.global_position) < 9.0:
-		c.gear_mood(-2.0, ["Na zdrowie. Fuj.", "W moim domu się tak nie robi!", "Co to było?!"].pick_random())
+		c.gear_mood(-2.0, ["Cheers. Ew.", "We don't do that in my house!", "What was that?!"].pick_random())
 
 
 func _on_burp(peer: int, k: int) -> void:
@@ -654,9 +654,9 @@ func _use_smar(_who: Player, a: Dictionary) -> bool:
 func _use_paczki(who: Player, a: Dictionary) -> bool:
 	var c: JobClient = _client()
 	if c == null or not a.get("ped", false) or c.ped() == null or not _near(who, c.ped().global_position):
-		_alert(who, "Pączki są dla klienta (albo dla policjanta)")
+		_alert(who, "Donuts are for the client (or for a cop)")
 		return false
-	c.gear_mood(15.0, ["Pączki? Dla mnie? No, chłopaki!", "Z różą! Moje ulubione.", "To ja może jednak zostawię piątkę w opinii."].pick_random())
+	c.gear_mood(15.0, ["Donuts? For me? You guys!", "Pink frosting! My favorite.", "On second thought, maybe I'll leave you a five."].pick_random())
 	tell("word", ["+15", c.ped().global_position + Vector3.UP * 1.9, Color("7be87b")])
 	return true
 
@@ -707,8 +707,8 @@ func server_bills(roll: GearItem) -> void:
 	for car: TrafficCar in traffic.cars.values():
 		if NpcCars.is_police(car.model_scene) and car.global_position.distance_to(at) < 45.0:
 			if randf() < FAKE_CHANCE:
-				Company.server_add_money(-FAKE_FINE, "Mandat za fałszywki")
-				tell("alert", [0, "Policja: te banknoty mają uśmiechniętego Kopernika. Mandat %d zł" % FAKE_FINE, "CartoonRed"])
+				Company.server_add_money(-FAKE_FINE, "Fine for counterfeit bills")
+				tell("alert", [0, "Police: these bills have Ben Franklin smiling on them. That's a $%d fine" % FAKE_FINE, "CartoonRed"])
 			return
 
 
@@ -728,7 +728,7 @@ func _use_klej(who: Player, a: Dictionary) -> bool:
 	it.value += back
 	Ledger.refund(it.item_name, back)
 	tell("glue", [it.get_path()])
-	_alert(who, "Sklejone: +%d zł. Teraz 20 s nie ruszać" % back, "CartoonGreen")
+	_alert(who, "Glued: +$%d. Don't touch it for 20 s" % back, "CartoonGreen")
 	return true
 
 
@@ -785,7 +785,7 @@ func _on_burst(node_name: String, at: Vector3) -> void:
 	GearFx.sound(get_tree(), "wybuch_materaca", at, 6.0, 1.0, 60.0)
 	GearFx.puff(get_tree(), at, Color("ff6f91"), 26, 7.0, 0.09, 1.1, 6.0)
 	GearFx.puff(get_tree(), at, Color(1, 1, 1, 0.5), 20, 4.0, 0.2, 0.9)
-	GearFx.word(get_tree(), "PUFFF!", at + Vector3.UP * 0.6, Color("ff5a3c"))
+	GearFx.word(get_tree(), "POOF!", at + Vector3.UP * 0.6, Color("ff5a3c"))
 
 
 func _do_jumped(_who: Player, node_name: String) -> void:
@@ -849,13 +849,13 @@ func server_megaphone(who: Player) -> void:
 		c.hurry(12.0)
 		if c.is_home(at) and GearState.now() > _mega_until:
 			_mega_until = GearState.now() + MEGAPHONE_GAP
-			c.gear_mood(-MEGAPHONE_MOOD, ["Ciszej! Sąsiedzi śpią!", "Nie w domu! Uszy mi pękną!", "Jestem dwa metry obok..."].pick_random())
+			c.gear_mood(-MEGAPHONE_MOOD, ["Quiet! The neighbors are asleep!", "Not in the house! My ears are going to burst!", "I'm standing six feet away..."].pick_random())
 
 
 func _use_aparat(who: Player, a: Dictionary) -> bool:
 	var it: Grabbable = a["item"]
 	if it == null or not it.required or it.scrap or (it.gear != null and it.gear.photo):
-		_alert(who, "Zdjęcie tej rzeczy już jest" if it != null and it.gear != null and it.gear.photo else "W kadrze nie ma nic ze zlecenia")
+		_alert(who, "You've already got a picture of that one" if it != null and it.gear != null and it.gear.photo else "There's nothing from the job in the frame")
 		return false
 	tell("photo", [it.get_path()])
 	return true
@@ -1006,7 +1006,7 @@ func _use_hak(who: Player, a: Dictionary) -> bool:
 	var it: Grabbable = hit.get("collider") as Grabbable
 	var other: Player = hit.get("collider") as Player
 	if it != null and it.mass > GearCatalog.HOOK_HOLD_MASS:
-		_alert(who, "Za ciężkie na hak (najwyżej %d kg)" % int(GearCatalog.HOOK_HOLD_MASS))
+		_alert(who, "Too heavy for the hook (%d kg max)" % int(GearCatalog.HOOK_HOLD_MASS))
 		it = null
 	if it == null and other == null:
 		tell("hook_miss", [peer, hit.get("position", to)])
@@ -1216,7 +1216,7 @@ func _server_ball_hit(hit: Dictionary, by: int) -> void:
 		var top: float = at.y - p.global_position.y
 		if top > p.net_height * 0.68 and not p.gear.hatless():
 			tell("hat", [p.get_multiplayer_authority(), (at - p.global_position) * -1.0])
-			_score(by, at, 0, "KASK!")
+			_score(by, at, 0, "HARD HAT!")
 	elif body is GearProp and (body as GearProp).kind == "tarcza":
 		var pts: int = (body as GearProp).points_at(at)
 		if pts > 0:
@@ -1324,7 +1324,7 @@ func _on_sunk(node_name: String, who: String, n: int) -> void:
 	var p: GearProp = _prop(node_name)
 	if p == null:
 		return
-	p.data["text"] = "HOLE IN ONE!" if n == 1 else "%s: %d uderz." % [who, n]
+	p.data["text"] = "HOLE IN ONE!" if n == 1 else "%s: %d strokes" % [who, n]
 	p._refresh_tag()
 	GearFx.sound(get_tree(), "golf_dolek", p.global_position, 4.0)
 	GearFx.confetti(get_tree(), p.global_position + Vector3.UP * 0.2, Vector3.UP)
@@ -1379,7 +1379,7 @@ func _nod() -> void:
 			var c: JobClient = _client()
 			if c != null and c.ped() != null and c.ped().global_position.distance_to(s[0]) < 8.0 and c.favourite_tape() == int(s[1]):
 				_tape_liked = true
-				c.gear_mood(5.0, "O, moje! Podgłośnij to!")
+				c.gear_mood(5.0, "Oh, that's my jam! Turn it up!")
 				tell("word", ["+5", c.ped().global_position + Vector3.UP * 1.9, Color("7be87b")])
 
 
@@ -1387,12 +1387,12 @@ func _use_poduszka(who: Player, a: Dictionary) -> bool:
 	var van := get_node_or_null(a.get("van", NodePath())) as Van if a.get("van") is NodePath and not (a["van"] as NodePath).is_empty() else null
 	if van != null and _near(who, van.global_position, 9.0):
 		_whoopee_vans[van] = van.driver_id()
-		_alert(who, "Podłożone na fotel kierowcy. Ciii", "CartoonGreen")
+		_alert(who, "Planted on the driver's seat. Shh", "CartoonGreen")
 		return true
 	var it: Grabbable = a["item"]
 	if it != null:
 		tell("whoopee", [it.get_path()])
-		_alert(who, "Podłożone pod: %s. Ciii" % it.item_name, "CartoonGreen")
+		_alert(who, "Planted under: %s. Shh" % it.item_name, "CartoonGreen")
 		return true
 	if a.get("ground", false):
 		server_prop("poduszka", {"id": "poduszka", "uses": 1}, Transform3D(Basis(Vector3.UP, who.rotation.y), a["pos"]))
@@ -1432,7 +1432,7 @@ func _use_petarda(who: Player, a: Dictionary) -> bool:
 	var c: JobClient = _client()
 	if s != null and c != null and not _confetti_done and s.total_count > 0 and s.delivered_count >= s.total_count and c.is_home(who.global_position):
 		_confetti_done = true
-		c.gear_mood(5.0, "Ooo! Nowy dom, nowe życie!")
+		c.gear_mood(5.0, "Ohhh! New home, new life!")
 		tell("word", ["+5", who.global_position + Vector3.UP * 2.0, Color("7be87b")])
 	return true
 
@@ -1441,7 +1441,7 @@ func _on_confetti(at: Vector3, dir: Vector3) -> void:
 	HeistSession.noise(at, 0.8, "petarda")
 	GearFx.sound(get_tree(), "konfetti", at, 6.0, 1.0, 50.0)
 	GearFx.confetti(get_tree(), at, dir)
-	GearFx.word(get_tree(), "BUM!", at + dir * 0.6, Color("ffe066"))
+	GearFx.word(get_tree(), "BOOM!", at + dir * 0.6, Color("ffe066"))
 
 
 # --- Duże rzeczy (E, trzymając je w rękach) ------------------------------------------------------------------------------------
@@ -1471,14 +1471,14 @@ func _do_deploy(who: Player, path: NodePath, at: Vector3, ground: bool, target: 
 
 func wheels_blocker(kind: String, it: Grabbable) -> String:
 	if it is GearItem or it.on_wheels or it.roller:
-		return "To nie potrzebuje kółek"
+		return "That doesn't need wheels"
 	if it.gear != null and it.gear.wheels != "":
-		return "Ta rzecz już jedzie"
+		return "That one's already rolling"
 	if it.freeze:
-		return "Tego nie da się ruszyć"
+		return "That can't be moved"
 	var limit: float = GearCatalog.CART_MASS if kind == "wozek" else GearCatalog.BOARD_MASS
 	if it.mass > limit:
-		return "Za ciężkie (najwyżej %d kg)" % int(limit)
+		return "Too heavy (%d kg max)" % int(limit)
 	return ""
 
 
@@ -1505,7 +1505,7 @@ func _do_crank(who: Player, node_name: String, way: float) -> void:
 		return
 	way = signf(way)
 	if way > 0.0 and p.load_mass() > GearProp.HOIST_LIMIT:
-		_alert(who, "Za ciężko: %d kg, a winda bierze %d" % [int(p.load_mass()), int(GearProp.HOIST_LIMIT)])
+		_alert(who, "Too heavy: %d kg, and the hoist takes %d" % [int(p.load_mass()), int(GearProp.HOIST_LIMIT)])
 		way = 0.0
 	if way < 0.0 and p.height <= GearProp.HOIST_LOW + 0.001:
 		server_unprop(p, true, who)
@@ -1686,7 +1686,7 @@ func _watch_falls() -> void:
 			for i in 2:
 				if String(p.gear.slots[i].get("id", "")) == "paczki":
 					p.gear.server_clear(i)
-					_alert(p, "Pączki się rozsypały!", "CartoonRed")
+					_alert(p, "The donuts spilled!", "CartoonRed")
 					tell("crumbs", [p.global_position + Vector3.UP * 0.7])
 		_down_before[peer] = down
 
@@ -1708,8 +1708,8 @@ func _smoke_alarm() -> void:
 		if bag.left < ICE_TIME - 3.0 and not bag._destroyed and not bag.is_in_cargo() and c.is_home(bag.global_position):
 			_alarm_cd = 12.0
 			tell("sound", ["czujnik_dymu", bag.global_position + Vector3.UP * 2.0, 4.0])
-			tell("word", ["PIP PIP PIP", bag.global_position + Vector3.UP * 1.9, Color("ff5a3c")])
-			c.gear_mood(-2.0, ["Pali się?! Co wy tu robicie?", "Wyłączcie to!", "Skąd ta mgła?!"].pick_random())
+			tell("word", ["BEEP BEEP BEEP", bag.global_position + Vector3.UP * 1.9, Color("ff5a3c")])
+			c.gear_mood(-2.0, ["Is there a fire?! What are you doing in here?", "Turn that off!", "Where's all this fog coming from?!"].pick_random())
 			return
 
 

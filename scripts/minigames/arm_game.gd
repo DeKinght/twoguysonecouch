@@ -37,10 +37,10 @@ func _ready() -> void:
 func seat_text(_seat: int) -> String:
 	match count():
 		0:
-			return "Siłowanie na rękę (we dwóch)"
+			return "Arm wrestle (two players)"
 		1:
-			return "Wyzwij: %s" % (who(0) if seats[0] != 0 else who(1))
-	return "Trwa siłowanie"
+			return "Challenge: %s" % (who(0) if seats[0] != 0 else who(1))
+	return "Match in progress"
 
 
 func spot(seat: int) -> Transform3D:
@@ -59,12 +59,12 @@ func view_fov(_seat: int) -> float:
 func hint() -> String:
 	match phase:
 		WAIT:
-			return "Do siłowania trzeba dwóch. Zawołaj kumpla!   [E]: wstań"
+			return "It takes two to arm wrestle. Call a buddy!   [E]: get up"
 		FIGHT:
-			return "[LPM]: klikaj, gdy wskaźnik jest na zielonym   [E]: poddaję się"
+			return "[LMB]: click when the needle's in the green   [E]: give up"
 		DONE:
-			return "[LPM]: rewanż   [E]: wstań"
-	return "[E]: wstań"
+			return "[LMB]: rematch   [E]: get up"
+	return "[E]: get up"
 
 
 func make_hud() -> Control:
@@ -118,8 +118,8 @@ func _rpc_state(s: Array) -> void:
 		GearFx.puff(get_tree(), to_global(Vector3(0, TOP, 0)), Color(0.8, 0.7, 0.55), 12, 0.8, 0.04)
 		if me >= 0:
 			var row: int = int(Company.records.get("reka", {}).get("score", 1))
-			_hud.pop("WYGRANA!" if winner == me else "LEŻYSZ!", UITheme.HUD_YELLOW if winner == me else UITheme.HUD_RED)
-			say("%s górą%s. %s" % [who(winner), " %d raz z rzędu" % row if row > 1 else "", ["Szpula trzeszczy z podziwu.", "Kto przegrał, ten zmywa.", "Teraz lewa? Albo szachy.", "Tą ręką trzeba jeszcze nosić meble!"].pick_random()],
+			_hud.pop("YOU WIN!" if winner == me else "YOU'RE DOWN!", UITheme.HUD_YELLOW if winner == me else UITheme.HUD_RED)
+			say("%s wins%s. %s" % [who(winner), " %d in a row" % row if row > 1 else "", ["The cable spool's creaking with admiration.", "Loser does the dishes.", "Left arm now? Or chess.", "You still have to carry furniture with that arm!"].pick_random()],
 					"CartoonGreen" if winner == me else "CartoonRed")
 
 
@@ -236,7 +236,7 @@ class Bar extends MiniHud:
 			return
 		var mid: float = size.x * 0.5
 		if g.phase == ArmGame.WAIT:
-			sticker("Czekasz na rywala…", Vector2(mid, 95), 34)
+			sticker("Waiting for a rival…", Vector2(mid, 95), 34)
 			return
 		# kto wygrywa: moja strona zawsze z lewej
 		var mine: float = g._shown * (-1.0 if g.me == 0 else 1.0)
@@ -252,7 +252,7 @@ class Bar extends MiniHud:
 		write(g.who(1 - g.me).left(14), Vector2(r.end.x - 24, r.get_center().y), 28, INK, 1)
 		if g.phase == ArmGame.COUNT:
 			var n: int = clampi(int(g._t / 0.75), 0, 3)
-			sticker(["3", "2", "1", "SIŁUJ!"][n], Vector2(mid, size.y * 0.32), 100, GOLD, -2.5, 1.0 + 0.35 * exp(-fmod(g._t, 0.75) * 9.0))
+			sticker(["3", "2", "1", "WRESTLE!"][n], Vector2(mid, size.y * 0.32), 100, GOLD, -2.5, 1.0 + 0.35 * exp(-fmod(g._t, 0.75) * 9.0))
 			return
 		if g.phase != ArmGame.FIGHT:
 			return

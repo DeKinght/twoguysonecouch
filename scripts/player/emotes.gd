@@ -10,16 +10,16 @@ extends Node3D
 
 ## Lista w kole (zgodnie z ruchem wskazówek, od góry). Bez "fx" = jeszcze nie zrobiona.
 const LIST: Array[Dictionary] = [
-	{"id": "smoke", "name": "Fajka", "fx": "EmoteSmoke"},
-	{"id": "beer", "name": "Browar", "fx": "EmoteBeer"},
-	{"id": "wave", "name": "Cześć", "fx": "EmoteWave"},
-	{"id": "dance", "name": "Taniec", "fx": "EmoteDance"},
-	{"id": "boss", "name": "Kierownik", "fx": "EmoteBoss"},
-	{"id": "cash", "name": "Bez faktury", "fx": "EmoteCash"},
-	{"id": "nap", "name": "Drzemka", "fx": "EmoteNap"},
-	{"id": "pee", "name": "Sikanie", "fx": "EmotePee"},
-	{"id": "fart", "name": "Pierd", "fx": "EmoteFart"},
-	{"id": "nose", "name": "Dłubanie", "fx": "EmoteNose"},
+	{"id": "smoke", "name": "Smoke", "fx": "EmoteSmoke"},
+	{"id": "beer", "name": "Beer", "fx": "EmoteBeer"},
+	{"id": "wave", "name": "Wave", "fx": "EmoteWave"},
+	{"id": "dance", "name": "Dance", "fx": "EmoteDance"},
+	{"id": "boss", "name": "Boss Around", "fx": "EmoteBoss"},
+	{"id": "cash", "name": "Off the Books", "fx": "EmoteCash"},
+	{"id": "nap", "name": "Nap", "fx": "EmoteNap"},
+	{"id": "pee", "name": "Pee", "fx": "EmotePee"},
+	{"id": "fart", "name": "Fart", "fx": "EmoteFart"},
+	{"id": "nose", "name": "Nose Dig", "fx": "EmoteNose"},
 ]
 ## Czynności przy rzeczach w Siedzibie (HqGadget) - te same emotki, ale bez miejsca w kole.
 const USES: Array[String] = ["mycie", "suszenie", "kubek", "kawa", "siad", "tron", "prysznic", "lustro"]

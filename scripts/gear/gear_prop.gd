@@ -155,18 +155,18 @@ func _refresh_tag() -> void:
 func interact_text() -> String:
 	match kind:
 		"materac":
-			return "Spuść powietrze i zwiń"
+			return "Deflate and roll up"
 		"rampa":
-			return "Złóż rampę"
+			return "Fold the ramp"
 		"trampolina":
-			return "Zabierz trampolinę"
+			return "Take the trampoline"
 		"tarcza":
-			return "Schowaj tarczę"
+			return "Put the target away"
 		"dolek":
-			return "Zabierz dołek"
+			return "Take the hole"
 		"winda":
-			var low: String = "zwiń windę" if height <= HOIST_LOW + 0.01 else "w dół"
-			return "trzymaj: w górę   [%s] trzymaj: %s" % [Settings.event_text("rotate"), low]
+			var low: String = "pack up the hoist" if height <= HOIST_LOW + 0.01 else "down"
+			return "hold: up   [%s] hold: %s" % [Settings.event_text("rotate"), low]
 	return ""
 
 
@@ -220,7 +220,7 @@ func _ride(delta: float) -> void:
 				(body as Grabbable).sleeping = false
 		if crank > 0.0 and load_mass() > HOIST_LIMIT:
 			GearWorld.of(get_tree()).tell("crank", [String(name), 0.0, height])
-			GearWorld.of(get_tree()).tell("word", ["ZA CIĘŻKO", global_position + Vector3.UP * 1.6, Color("ff5a3c")])
+			GearWorld.of(get_tree()).tell("word", ["TOO HEAVY", global_position + Vector3.UP * 1.6, Color("ff5a3c")])
 
 
 func load_mass() -> float:

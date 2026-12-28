@@ -28,7 +28,7 @@ static func place(house: JobHouse, job: Dictionary) -> void:
 	if at.is_empty():
 		return
 	var s := HeistSafe.new()
-	s.name = "Sejf"
+	s.name = "Safe"
 	house.add_child(s)
 	s.position = Vector3(at[0], at[1], at[2])
 	s.rotation.y = deg_to_rad(at[3])
@@ -65,9 +65,9 @@ func interact_text() -> String:
 		store.aimed = 0
 		return store.interact_text()
 	if drill >= 0.0:
-		return "Kopnij wiertarkę!" if jammed else "Wierci... %d%%" % roundi(drill / DRILL_TIME * 100.0)
+		return "Kick the drill!" if jammed else "Drilling... %d%%" % roundi(drill / DRILL_TIME * 100.0)
 	var me := Net.get_player(multiplayer.get_unique_id())
-	return "Załóż wiertarkę" if me != null and me.gear.has("safe_drill") else "Posłuchaj zapadek"
+	return "Attach the drill" if me != null and me.gear.has("safe_drill") else "Listen for the tumblers"
 
 
 func interact() -> void:
@@ -98,7 +98,7 @@ func server_use(who: Player, how: String) -> void:
 		"kick":
 			if jammed:
 				_share("_rpc_drill", [drill, false])
-				HeistSession.noise(global_position, 0.08, "kopniak w wiertarkę")
+				HeistSession.noise(global_position, 0.08, "kicking a drill")
 
 
 func _physics_process(delta: float) -> void:
@@ -108,7 +108,7 @@ func _physics_process(delta: float) -> void:
 		drill += delta
 		if _drill_node != null:
 			_drill_node.position.x = sin(Time.get_ticks_msec() * 0.09) * 0.003
-	_bar.text = "ZACIĘŁA SIĘ!" if jammed else "%d%%" % roundi(minf(drill / DRILL_TIME, 1.0) * 100.0)
+	_bar.text = "IT'S JAMMED!" if jammed else "%d%%" % roundi(minf(drill / DRILL_TIME, 1.0) * 100.0)
 	_bar.modulate = Color(1.0, 0.4, 0.3) if jammed else Color(1.0, 0.9, 0.5)
 	if not multiplayer.is_server():
 		return
@@ -119,7 +119,7 @@ func _physics_process(delta: float) -> void:
 	if not jammed and not _jams.is_empty() and drill >= _jams[0]:
 		_jams.pop_front()
 		_share("_rpc_drill", [drill, true])
-		session.alert_all("Wiertarka się zacięła!", "CartoonYellow")
+		session.alert_all("The drill jammed!", "CartoonYellow")
 	elif drill >= DRILL_TIME:
 		_server_unlock()
 
@@ -170,7 +170,7 @@ func _rpc_open() -> void:
 		_loop.stop()
 	store.add_to_group("storages")
 	GearFx.sound(get_tree(), "res://assets/audio/wlamanie/sejf.wav", global_position, 0.0)
-	GearFx.word(get_tree(), "KLIK!", global_position + Vector3.UP * 0.7, Color(1.0, 0.85, 0.3))
+	GearFx.word(get_tree(), "CLICK!", global_position + Vector3.UP * 0.7, Color(1.0, 0.85, 0.3))
 	if multiplayer.is_server():
 		store.server_set(1)
 

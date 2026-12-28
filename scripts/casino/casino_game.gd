@@ -113,12 +113,12 @@ func bank() -> CasinoBank:
 
 func seat_text(_seat: int) -> String:
 	if count() >= seats.size():
-		return "Zajęte: %s" % who(0) if seats.size() == 1 else "%s: brak miejsc" % info()["name"]
-	return "Zagraj: %s" % info()["name"]
+		return "Taken: %s" % who(0) if seats.size() == 1 else "%s: no room left" % info()["name"]
+	return "Play: %s" % info()["name"]
 
 
 func hint() -> String:
-	return "[mysz]: kursor   [LPM]: wybierz   [1]-[4]: stawka   [E]: odejdź"
+	return "[mouse]: cursor   [LMB]: choose   [1]-[4]: bet   [E]: walk away"
 
 
 func make_hud() -> Control:
@@ -263,7 +263,7 @@ func key(event: InputEvent) -> bool:
 		return false
 	if k.physical_keycode == KEY_SPACE:
 		for q: Dictionary in buttons():
-			if q.get("key", "") == "Spacja" and not q.get("off", false):
+			if q.get("key", "") == "Space" and not q.get("off", false):
 				_clicked(q["id"])
 				break
 		return true
@@ -286,7 +286,7 @@ func _level(to: int) -> void:
 	if not can_stake():
 		return
 	if to == CasinoCatalog.ALL_IN and bank().all_in_used:
-		say("WSZYSTKO było już dziś. Raz wystarczy.", "CartoonRed")
+		say("You already went ALL IN today. Once is enough.", "CartoonRed")
 		return
 	if to == CasinoCatalog.ITEM and bank().blocker(to) != "":
 		say(bank().blocker(to), "CartoonRed")
@@ -377,9 +377,9 @@ func celebrate(peer: int, amount: int, won: int, at: Vector3) -> void:
 	var big: bool = amount > 0 and won >= amount * 5
 	if peer == multiplayer.get_unique_id() and hud != null and is_instance_valid(hud):
 		if won > amount:
-			hud.pop("+%s zł" % CasinoCatalog.money(won), UITheme.HUD_GREEN if not big else UITheme.HUD_YELLOW)
+			hud.pop("+$%s" % CasinoCatalog.money(won), UITheme.HUD_GREEN if not big else UITheme.HUD_YELLOW)
 		elif won > 0:
-			hud.pop("%s zł" % CasinoCatalog.money(won), Color("d8d2e2"))
+			hud.pop("$%s" % CasinoCatalog.money(won), Color("d8d2e2"))
 	if won > amount:
 		play("wygrana_duza" if big else "wygrana", at, -4.0)
 		if big:

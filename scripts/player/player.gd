@@ -20,13 +20,13 @@ const STEP_SOUND: String = "res://assets/audio/footsteps/footstep.mp3"
 const VOICE_DIR: String = "res://assets/audio/player/"
 const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 
-@export_group("Ruch")
+@export_group("Movement")
 @export var walk_speed: float = 4.1
 @export var sprint_speed: float = 6.3
 @export var crouch_speed: float = 2.2
 @export var jump_velocity: float = 4.5
 
-@export_group("Bezwładność")
+@export_group("Inertia")
 ## Rozpędzanie się na ziemi [m/s²] (do marszu w ~0,15 s).
 @export var ground_accel: float = 30.0
 ## Hamowanie po puszczeniu klawiszy przy zwykłym chodzie [m/s²].
@@ -44,11 +44,11 @@ const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 ## Ponad tę prędkość [m/s] przedmiot nie pociągnie gracza (żeby nie wystrzeliło).
 @export var max_pull_speed: float = 3.0
 
-@export_group("Kamera")
+@export_group("Camera")
 ## Bazowa czułość; gracz mnoży ją suwakiem w ustawieniach (Settings.sensitivity_mult).
 @export var mouse_sensitivity: float = 0.0025
 
-@export_group("Kucanie")
+@export_group("Crouch")
 @export var stand_height: float = 1.45
 @export var crouch_height: float = 1.0
 ## Kamera na wysokości oczu postaci (zmierzone na modelu w grze, pod rondem kasku): stojąc 1,24 m, w marszu 1,16-1,24 m.
@@ -56,7 +56,7 @@ const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 @export var crouch_eyes: float = 0.94  ## oczy są na ~1,07 m, ale kamera musi się zmieścić w kapsule
 @export var seat_eyes: float = 0.87    ## w pojeździe, od punktu fotela: widok znad maski, z okna i spod dachu wózka
 
-@export_group("Fizyka")
+@export_group("Physics")
 ## Siła, z jaką gracz popycha luźne przedmioty, na które wpada.
 @export var push_force: float = 1.5
 ## Rozpęd ponad `bump_from` [m/s] dokłada się do pierwszego pchnięcia (x bump_gain): wbiegnięcie w wieżę pudeł ją przewraca.
@@ -65,7 +65,7 @@ const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 ## Impuls [N·s] dla kawałka leżącego ciała, w który wchodzimy (co 0,1 s).
 @export var rag_push_impulse: float = 9.0
 
-@export_group("Przewracanie")
+@export_group("Falling over")
 @export var down_duration: float = 2.5
 ## Prędkość lądowania [m/s], od której upadek przewraca.
 @export var fall_knockdown_speed: float = 9.0
@@ -81,7 +81,7 @@ const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 ## Po wstaniu przez tyle sekund nie da się sprintować.
 @export var getup_no_sprint: float = 0.8
 
-@export_group("Kondycja (stamina)")
+@export_group("Stamina")
 ## Sprint: tyle staminy (0..1) na sekundę - pełny pasek starcza na ~10 s biegu.
 @export var stamina_sprint_drain: float = 0.1
 ## Noszenie: do tylu kg (na osobę) nie męczy wcale.
@@ -140,7 +140,7 @@ const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 ## Skok na głowę kumpla: odbicie [m/s] (kumpel się potyka).
 @export var head_bounce_velocity: float = 5.5
 
-@export_group("Dźwięk kroków")
+@export_group("Footstep sound")
 ## Odstęp między krokami [s]: sprint szybciej, kucanie wolniej.
 @export var step_interval_walk: float = 0.45
 @export var step_interval_sprint: float = 0.3
@@ -155,18 +155,18 @@ const SOUND_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 ## Lądowanie po skoku/upadku jest głośniejsze o tyle dB.
 @export var landing_volume_boost_db: float = 5.0
 
-@export_group("Sieć")
+@export_group("Network")
 @export var remote_smoothing: float = 20.0
 ## Z jaką prędkością [m/s] kopia cudzej postaci napiera na meble.
 const COPY_PUSH: float = 1.5
 ## Najdłuższy krok nadrabiającej kopii [m na klatkę]. Od ok. 1 m silnik uznaje ruch za przeskok i liczy go inaczej.
 const COPY_STEP: float = 0.6
 
-@export_group("Spadnięcie z mapy")
+@export_group("Falling off the map")
 ## Poniżej tej wysokości gracz wraca na punkt startowy mapy (w Siedzibie: do budynku).
 @export var fall_respawn_y: float = -15.0
 
-@export_group("Pojazdy")
+@export_group("Vehicles")
 ## Z jakiej odległości można wsiąść / otworzyć drzwi auta.
 @export var interact_reach: float = 3.0
 ## Kamera 3. osoby za autem: odległość i wysokość.
@@ -463,7 +463,7 @@ func _noclip_process(delta: float) -> void:
 	net_down = false
 	net_on_floor = true
 	net_holding = false
-	interact_hint = "NOCLIP  •  [F12] wyłącz  •  [%s]/[%s] góra/dół  •  [%s] szybciej" % [
+	interact_hint = "NOCLIP  •  [F12] off  •  [%s]/[%s] up/down  •  [%s] faster" % [
 		Settings.event_text("jump"), Settings.event_text("crouch"), Settings.event_text("sprint")]
 	_update_model(false)
 
@@ -688,7 +688,7 @@ func _physics_process(delta: float) -> void:
 	_update_footsteps(delta, net_on_floor)
 	_update_interaction()
 	if _held_down:
-		interact_hint = "[%s]  %s" % [Settings.event_text("jump"), "Zeskocz z wideł" if _on_forks else "Wyrwij się"]
+		interact_hint = "[%s]  %s" % [Settings.event_text("jump"), "Jump off the forks" if _on_forks else "Break free"]
 	_update_model(false)
 
 
@@ -2377,7 +2377,7 @@ func _seated_process(delta: float) -> void:
 		AwardTracker.local_add("driver_time" if seat == Van.SEAT_DRIVER else "passenger_time", delta)
 	if Input.is_action_just_pressed("radio") and not Settings.input_blocked() and vehicle.radio != null and not vehicle is Forklift:
 		vehicle.radio.request_next()
-	var keys: String = "[%s] Wysiądź" % Settings.event_text("interact")
+	var keys: String = "[%s] Get out" % Settings.event_text("interact")
 	if seat == Van.SEAT_DRIVER:
 		var throttle: float = 0.0
 		var steer: float = 0.0
@@ -2397,7 +2397,7 @@ func _seated_process(delta: float) -> void:
 				fork = Input.get_axis("fork_down", "fork_up")
 			vehicle.call("send_fork_input", fork)
 			extra = "   •   " + str(vehicle.call("driver_hint"))
-		interact_hint = "%d km/h   •   %s/%s gaz/hamulec   •   %s ręczny%s   •   %s" % [
+		interact_hint = "%d km/h   •   %s/%s gas/brake   •   %s handbrake%s   •   %s" % [
 			roundi(vehicle.speed_kmh()), Settings.event_text("move_forward"), Settings.event_text("move_back"),
 			Settings.event_text("jump"), extra, keys]
 	else:
@@ -2428,31 +2428,31 @@ func _update_interaction() -> void:
 		if car_pick.aimed != null or car_pick.active():
 			return
 	if grabber.dragged_ped != null:
-		interact_hint = "Ciągniesz przechodnia"
+		interact_hint = "You're dragging a pedestrian"
 		return
 	if grabber.is_dragging():
-		interact_hint = "Ciągniesz: %s" % Net.get_player_name(grabber.dragged.get_multiplayer_authority())
+		interact_hint = "You're dragging: %s" % Net.get_player_name(grabber.dragged.get_multiplayer_authority())
 		return
 	if grabber.is_holding() or _down_timer > 0.0 or gear.in_hand():
 		return
 	if grabber.looked_player != null:
-		interact_hint = "[%s]  Złap: %s" % [Settings.event_text("grab"),
+		interact_hint = "[%s]  Grab: %s" % [Settings.event_text("grab"),
 				Net.get_player_name(grabber.looked_player.get_multiplayer_authority())]
 		return
 	if grabber.looked_ped != null:
-		interact_hint = "[%s]  Złap przechodnia" % Settings.event_text("grab")
+		interact_hint = "[%s]  Grab the pedestrian" % Settings.event_text("grab")
 		return
 	if cuffed:
-		interact_hint = "W kajdankach. Zawołaj kumpla, niech przytrzyma [%s] przy tobie." % Settings.event_text("interact")
+		interact_hint = "You're in handcuffs. Call a buddy over to hold [%s] next to you." % Settings.event_text("interact")
 		return
 	var tied: Player = _cuffed_mate()
 	if tied != null:
-		interact_hint = "[%s]  Uwolnij: %s (przytrzymaj)" % [Settings.event_text("interact"), Net.get_player_name(tied.get_multiplayer_authority())]
+		interact_hint = "[%s]  Free: %s (hold)" % [Settings.event_text("interact"), Net.get_player_name(tied.get_multiplayer_authority())]
 		return
 	if interactor == null or interactor.looked_at == null:
 		var mate: Player = pocketing.mate()
 		if mate != null:
-			interact_hint = "[%s]  Podaj fant z kieszeni: %s" % [Settings.event_text("interact"), Net.get_player_name(mate.get_multiplayer_authority())]
+			interact_hint = "[%s]  Pass over what's in your pocket: %s" % [Settings.event_text("interact"), Net.get_player_name(mate.get_multiplayer_authority())]
 			return
 	if (interactor == null or interactor.looked_at == null) and talk.find_target() != null:
 		interact_hint = talk.hint()
@@ -2472,7 +2472,7 @@ func _update_interaction() -> void:
 			_interact_action = hit["id"]
 			interact_hint = "[%s]  %s" % [Settings.event_text("interact"), hit["text"]]
 	if interact_hint == "" and _tipped_van_nearby() != null:
-		interact_hint = "[%s]  Postaw auto na koła" % Settings.event_text("shove")
+		interact_hint = "[%s]  Flip the car back over" % Settings.event_text("shove")
 
 
 func _update_camera() -> void:

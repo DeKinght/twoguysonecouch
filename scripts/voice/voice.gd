@@ -218,12 +218,12 @@ static func megaphone(p: Player) -> bool:
 ## Podpowiedź przy megafonie w ręku.
 func megaphone_hint() -> String:
 	if Settings.voice_mode == OFF:
-		return "włącz rozmowy w ustawieniach"
+		return "turn on voice chat in settings"
 	if broken:
-		return "nie widzę mikrofonu"
+		return "no microphone found"
 	if Settings.voice_mode == KEY:
-		return "trzymaj [%s] i mów" % Settings.event_text("voice")
-	return "mikrofon wyciszony, włącz go: [%s]" % Settings.event_text("voice") if muted else "po prostu mów"
+		return "hold [%s] and talk" % Settings.event_text("voice")
+	return "mic muted, unmute with [%s]" % Settings.event_text("voice") if muted else "just talk"
 
 
 ## Jak głośno ktoś teraz mówi, 0..1 (własny głos: tylko ten, który idzie do ekipy).
@@ -252,9 +252,9 @@ func set_volume(peer: int, value: float) -> void:
 ## Co dzieje się z mikrofonem - do ustawień.
 func status() -> String:
 	if Settings.voice_mode == OFF:
-		return "Nikogo nie słychać i nikt nie słyszy ciebie."
+		return "You can't hear anybody, and nobody can hear you."
 	if broken:
-		return "Nie widzę mikrofonu. Podłącz go i otwórz tę zakładkę jeszcze raz."
+		return "No microphone found. Plug one in and open this tab again."
 	if Settings.voice_mode == KEY:
-		return "Trzymaj [%s] i mów." % Settings.event_text("voice")
-	return "Po prostu mów. [%s] wycisza mikrofon." % Settings.event_text("voice")
+		return "Hold [%s] and talk." % Settings.event_text("voice")
+	return "Just talk. [%s] mutes the mic." % Settings.event_text("voice")

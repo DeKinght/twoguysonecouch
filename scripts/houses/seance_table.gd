@@ -7,8 +7,8 @@ extends Area3D
 const TIME: float = 7.0
 const LIFT: float = 0.52
 const REST: float = 25.0                  ## duchy też muszą odpocząć [s]
-const SAY: Array = ["Duchy: „Dobra, pomożemy. Ale plecy macie własne”.", "Jedno puknięcie: tak. Dwa: nie. Trzy: Hieronim bierze meble.", "Medium zasnęło. Duch przejął zmianę.",
-	"Duchy pytają o napiwek. Udajcie, że nie słyszycie.", "„Jest tu kto?” - „Zależy, czy ciężkie”.", "Litery ułożyły się w: D-O B-U-S-A."]
+const SAY: Array = ["The spirits say, \"Fine, we'll help. But you use your own backs.\"", "One knock means yes. Two mean no. Three mean Jerome's taking the furniture.", "The medium fell asleep. A ghost took over the shift.",
+	"The spirits are asking for a tip. Pretend you can't hear.", "\"Is anybody there?\" \"Depends. Is it heavy?\"", "The letters spelled out T-O T-H-E V-A-N."]
 
 @export var cards: int = 6
 
@@ -55,7 +55,7 @@ func _part(file: String) -> Node3D:
 
 
 func interact_text() -> String:
-	return "" if left > 0.0 or rest > 0.0 else "Zapytaj duchy o pomoc"
+	return "" if left > 0.0 or rest > 0.0 else "Ask the spirits for help"
 
 
 func interact() -> void:

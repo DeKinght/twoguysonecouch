@@ -13,8 +13,8 @@ const TURN: float = 1.7
 const DOWN: float = 0.9
 const GAP: float = 0.55                   ## przerwa między zrzutami
 const WAY: float = 3.4                    ## wrak jedzie taśmą do paszczy [s]
-const SAY_ITEM: Array = ["Magnes: „Mniam. Kanapa. Sprężyny czuję.”", "Kto by nosił, jak można dźwigać? Dźwigiem.", "Plecy dziękują. Zegarek chwilę postoi.", "Fachowy transport powietrzny. Bez bagażu podręcznego."]
-const SAY_CAR: Array = ["Auto na przekąskę! Zgniatarka oblizuje zęby.", "Rozrządu już nie trzeba wymieniać.", "Właściciel mówił „zaraz wracam”. W 2009.", "Z segmentu C do segmentu kostka."]
+const SAY_ITEM: Array = ["The magnet says, \"Yum. Couch. I can taste the springs.\"", "Why lift with your legs when you can lift with a crane?", "Your back says thanks. Your watch will be stopped for a while.", "Professional air transport. No carry-on."]
+const SAY_CAR: Array = ["A car for a snack! The crusher's licking its teeth.", "No need to change that timing belt now.", "The owner said, \"Be right back.\" In 2009.", "From compact car to very compact car."]
 
 @export var rig: PackedScene
 @export var trolley: PackedScene
@@ -125,8 +125,8 @@ func text() -> String:
 		return ""
 	var n: int = load_in_zone().size()
 	if n > 0:
-		return "Magnes: na taśmę (%d w kole)" % n
-	return "Magnes: nakarm zgniatarkę autem" if _left > 0 else "Magnes: przeleć się (stań w kole)"
+		return "Magnet: onto the belt (%d in the circle)" % n
+	return "Magnet: feed the crusher a car" if _left > 0 else "Magnet: take a flight (stand in the circle)"
 
 
 ## Pulpit i zdjęcia (tools/preview/house_shots).
@@ -273,7 +273,7 @@ func _clang() -> void:
 	var house: Node3D = get_parent()
 	var at: Vector3 = house.to_global(_at)
 	GearFx.sound(get_tree(), "res://assets/audio/items/wieko_trzask.wav", at, 6.0, 0.6, 40.0)
-	GearFx.word(get_tree(), "KLANG!", at + Vector3.UP * 0.4, Color(1.0, 0.85, 0.30))
+	GearFx.word(get_tree(), "CLANG!", at + Vector3.UP * 0.4, Color(1.0, 0.85, 0.30))
 	GearFx.puff(get_tree(), at, Color(1.0, 0.86, 0.40), 14, 2.2, 0.06, 0.4, -2.0)
 	_hooks.clear()
 	var n: int = _items.size()
@@ -291,7 +291,7 @@ func _clang() -> void:
 	var me: Player = Net.get_player(multiplayer.get_unique_id())
 	if _car == null and me != null and me.is_local and me.vehicle == null and _in_zone(me):
 		_passenger = me
-		get_tree().call_group("hud", "show_alert", "Magnes złapał sprzączkę od paska! [%s] - odepnij się." % Settings.event_text("jump"), "CartoonPanel")
+		get_tree().call_group("hud", "show_alert", "The magnet's got your belt buckle! [%s] to unbuckle." % Settings.event_text("jump"), "CartoonPanel")
 
 
 func _carry() -> void:

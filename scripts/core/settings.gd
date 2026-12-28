@@ -13,33 +13,33 @@ const MOVED_KEYS: Dictionary = {"shove": ["key:66", 2], "flop": ["key:71", 2], "
 
 ## Akcje do przypisania w ustawieniach: [nazwa akcji, opis].
 const ACTIONS: Array = [
-	["move_forward", "Do przodu"],
-	["move_back", "Do tyłu"],
+	["move_forward", "Forward"],
+	["move_back", "Back"],
 	["move_left", "W lewo"],
 	["move_right", "W prawo"],
-	["jump", "Skok"],
+	["jump", "Jump"],
 	["sprint", "Sprint"],
-	["crouch", "Kucanie"],
-	["grab", "Chwyć / trzymaj"],
-	["throw", "Rzut trzymaną rzeczą (przytrzymaj)"],
-	["rotate", "Obracanie trzymanej rzeczy (przytrzymaj + mysz)"],
-	["interact", "Użyj (drzwi, brama, auto)"],
-	["pocket_1", "Kieszeń 1: wyjmij / schowaj sprzęt"],
-	["pocket_2", "Kieszeń 2: wyjmij / schowaj sprzęt"],
-	["drop_gear", "Wyrzuć sprzęt z ręki albo kieszeni"],
-	["shove", "Popchnij kumpla"],
-	["flop", "Padnij (ragdoll)"],
-	["fork_up", "Widły w górę (wózek widłowy)"],
-	["fork_down", "Widły w dół (wózek widłowy)"],
-	["radio", "Radio w aucie: następna stacja"],
-	["lean", "Wychyl się z okna auta (pasażer)"],
-	["notes", "Notes ze zleceniem"],
-	["emote", "Emotki (trzymaj - koło)"],
-	["phone", "Odbierz telefon służbowy"],
-	["voice", "Mikrofon (wycisz albo trzymaj i mów)"],
-	["torch", "Latarka"],
-	["build", "Lista mebli"],
-	["build_remove", "Usuń mebel (z listy, na który patrzysz)"],
+	["crouch", "Crouch"],
+	["grab", "Grab / hold"],
+	["throw", "Throw what you're holding (hold down)"],
+	["rotate", "Rotate what you're holding (hold + mouse)"],
+	["interact", "Use (door, gate, car)"],
+	["pocket_1", "Pocket 1: take out / put away gear"],
+	["pocket_2", "Pocket 2: take out / put away gear"],
+	["drop_gear", "Drop gear from hand or pocket"],
+	["shove", "Shove a buddy"],
+	["flop", "Play dead (ragdoll)"],
+	["fork_up", "Forks up (forklift)"],
+	["fork_down", "Forks down (forklift)"],
+	["radio", "Car radio: next station"],
+	["lean", "Lean out of the window (passenger)"],
+	["notes", "Job notebook"],
+	["emote", "Emotes (hold for the wheel)"],
+	["phone", "Answer the work phone"],
+	["voice", "Microphone (mute, or hold to talk)"],
+	["torch", "Flashlight"],
+	["build", "Furniture list"],
+	["build_remove", "Remove furniture (from the list, the one you're looking at)"],
 ]
 
 ## W aucie nie ma czym rzucać ani czego obracać, więc te akcje mogą mieć te same klawisze.
@@ -47,7 +47,7 @@ const CAR_ACTIONS: Array[String] = ["radio", "lean"]
 const HAND_ACTIONS: Array[String] = ["throw", "rotate"]
 
 const KEY_NAMES: Dictionary = {
-	"Space": "Spacja",
+	"Space": "Space",
 	"Escape": "Esc",
 	"Up": "↑",
 	"Down": "↓",
@@ -65,22 +65,22 @@ const FPS_OPTIONS: Array[int] = [30, 60, 90, 120, 144, 0]
 ## Ruch uliczny: indeks w TRAFFIC_OPTIONS (liczy się ustawienie hosta).
 var traffic_level: int = 2
 ## Wygląd notesu ze zleceniem (kolejność jak w Notebook.SKINS).
-const NOTEBOOK_NAMES: Array[String] = ["Papierowy", "Plastelinowy"]
+const NOTEBOOK_NAMES: Array[String] = ["Paper", "Clay"]
 var notebook_skin: int = 0
 const TRAFFIC_OPTIONS: Array[int] = [0, 8, 14, 22]
 ## Ilu pieszych chodzi po chodnikach przy danym poziomie ruchu ulicznego.
 const PEDESTRIAN_OPTIONS: Array[int] = [0, 16, 28, 40]  ## w śródmieściu (gdzie indziej mniej - PedestrianManager._limit)
-const TRAFFIC_NAMES: Array[String] = ["Wyłączony", "Mały", "Średni", "Duży"]
+const TRAFFIC_NAMES: Array[String] = ["Off", "Light", "Medium", "Heavy"]
 ## Grupy dźwięków (osobne szyny audio, każda z suwakiem w ustawieniach): id -> podpis.
 ## Która grupa gra dany dźwięk: po folderze pliku w assets/audio (SOUND_FOLDERS), patrz
 ## _assign_bus. Dźwięki tworzone w kodzie: w 3D -> pojazdy (klaksony), płaskie -> interfejs.
 const SOUND_GROUPS: Array = [
-	["Ambient", "Otoczenie (wiatr, ptaki, miasto)"],
-	["Vehicles", "Pojazdy (silniki, klaksony)"],
-	["Effects", "Efekty (kroki, drzwi, rozbijanie)"],
-	["Voices", "Postacie (emotki, okrzyki)"],
-	["UI", "Interfejs i warsztat"],
-	[TALK_GROUP, "Głosy ekipy"],
+	["Ambient", "Ambience (wind, birds, city)"],
+	["Vehicles", "Vehicles (engines, horns)"],
+	["Effects", "Effects (steps, doors, breaking stuff)"],
+	["Voices", "Characters (emotes, shouting)"],
+	["UI", "Interface and mod shop"],
+	[TALK_GROUP, "Crew voices"],
 ]
 const TALK_GROUP: String = "Talk"       ## rozmowa głosowa (Voice), suwak w swojej zakładce
 const SOUND_FOLDERS: Dictionary = {
@@ -94,7 +94,7 @@ const SOUND_FOLDERS: Dictionary = {
 var group_volume: Dictionary = {}
 
 ## Rozmowa głosowa (Voice): kiedy działa mikrofon (Voice.OPEN / KEY / OFF), który to mikrofon i jak łatwo reaguje na głos (0..1).
-const VOICE_NAMES: Array[String] = ["Zawsze słucha", "Na klawisz", "Wyłączona"]
+const VOICE_NAMES: Array[String] = ["Always listening", "Push to talk", "Off"]
 var voice_mode: int = 0
 var voice_device: String = "Default"
 var voice_sense: float = 0.5
@@ -237,7 +237,7 @@ func _apply_fps() -> void:
 
 ## Jakość grafiki: 0 automatyczna, 1 niska, 2 średnia, 3 wysoka. Automatyczna zaczyna od wysokiej i schodzi niżej, gdy karta mimo
 ## mniejszej rozdzielczości nie wyrabia (DynamicResolution).
-const QUALITY_NAMES: Array[String] = ["Automatyczna", "Niska", "Średnia", "Wysoka"]
+const QUALITY_NAMES: Array[String] = ["Automatic", "Low", "Medium", "High"]
 var quality: int = 0
 var _auto_quality: int = 3
 ## Raz obniżona jakość automatyczna zostaje na stałe. Po dużym przyspieszeniu gry ten numer rośnie i każdy zaczyna znów od wysokiej.
@@ -330,7 +330,7 @@ func pedestrians() -> int:
 
 
 func fps_text(value: int) -> String:
-	return "Bez limitu" if value == 0 else "%d FPS" % value
+	return "No limit" if value == 0 else "%d FPS" % value
 
 
 # --- Licznik wydajności (F3) ---------------------------------------------------------
@@ -390,10 +390,10 @@ func _process(delta: float) -> void:
 	var vp: RID = get_viewport().get_viewport_rid()
 	var scene: Node = get_tree().current_scene
 	var dyn := scene.get_node_or_null("DynamicResolution") as DynamicResolution if scene != null else null
-	_perf_label.text = ("FPS: %d   (%.1f ms, najgorsza %.0f ms)   limit: %s\n" +
-		"CPU: skrypty %.1f ms, fizyka %.1f ms   GPU: %.1f ms   rozdzielczość 3D: %d%%   jakość: %s\n" +
-		"Obiekty: %d   Wywołania rysowania: %d\nTrójkąty: %.0f tys.   Pamięć wideo: %d MB\n" +
-		"Kompilacje shaderów: %d/s\n%s") % [
+	_perf_label.text = ("FPS: %d   (%.1f ms, worst %.0f ms)   limit: %s\n" +
+		"CPU: scripts %.1f ms, physics %.1f ms   GPU: %.1f ms   3D resolution: %d%%   quality: %s\n" +
+		"Objects: %d   Draw calls: %d\nTriangles: %.0fk   Video memory: %d MB\n" +
+		"Shader compiles: %d/s\n%s") % [
 		fps, 1000.0 / maxf(fps, 1.0), _perf_worst_shown * 1000.0, fps_text(max_fps),
 		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
 		Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
@@ -414,7 +414,7 @@ var _hardware: String = ""
 func _hardware_text() -> String:
 	if _hardware == "":
 		var cores: int = OS.get_processor_count()
-		_hardware = "Karta: %s (%s)\nProcesor: %s, %d wątków" % [RenderingServer.get_video_adapter_name(),
+		_hardware = "Graphics card: %s (%s)\nCPU: %s, %d threads" % [RenderingServer.get_video_adapter_name(),
 			RenderingServer.get_video_adapter_vendor(), OS.get_processor_name(), cores]
 	return _hardware
 
@@ -500,9 +500,9 @@ func _event_name(ev: InputEvent) -> String:
 			MOUSE_BUTTON_RIGHT:
 				return "PPM"
 			MOUSE_BUTTON_MIDDLE:
-				return "ŚPM"
+				return "MMB"
 			_:
-				return "Mysz %d" % (ev as InputEventMouseButton).button_index
+				return "Mouse %d" % (ev as InputEventMouseButton).button_index
 	return "?"
 
 

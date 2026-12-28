@@ -11,7 +11,7 @@ const PEOPLE: Array = ["kyle_99", "momof4", "SofaKing", "crypto_dan", "nana_ruth
 const IDLE: Array = ["first", "hi from Ohio", "who are the movers", "mustache guy is HOT", "is this staged?", "show the couch", "scam?", "drop the lamp", "lift with your legs", "unsubscribed", "resubscribed", "my dog loves this", "where is she??", "that bush moved", "is that real marble (no)", "do a flip", "ad again??", "sir this is a stream"]
 const SMASH: Array = ["OMG THE LAMP", "CONTENT!!!", "that was $9000", "clip it CLIP IT", "insurance found dead", "RIP", "do it again", "my therapist needs this", "best episode yet", "it was fake anyway"]
 const TOY: Array = ["LOL", "why did he touch that", "+1 like", "dont press things", "iconic", "slay??", "he pressed it"]
-const STAR: Array = ["QUEEN", "slay", "is that her real voice", "blink twice", "filter fell off at 0:42", "the husband looks tired", "say hi to Ohio!!", "she touched a box omg", "discount code??", "mother.", "who is Kamil", "she's literally me"]
+const STAR: Array = ["QUEEN", "slay", "is that her real voice", "blink twice", "filter fell off at 0:42", "the husband looks tired", "say hi to Ohio!!", "she touched a box omg", "discount code??", "mother.", "who is Kyle", "she's literally me"]
 const DIVE: Array = ["10/10 no notes", "the flamingos were robbed", "SPLASH ZONE", "call a doctor", "olympics when", "he lives???"]
 
 @export var size: Vector2 = Vector2(0.80, 1.52)
@@ -114,7 +114,7 @@ func _cheer(goal: int) -> void:
 	GearFx.confetti(get_tree(), global_position + Vector3.UP * size.y * 0.8 + global_basis.z * 0.3, (global_basis.z + Vector3.UP).normalized())
 	var me: Player = Net.get_player(multiplayer.get_unique_id())
 	if me != null and me.global_position.distance_to(global_position) < 14.0:
-		get_tree().call_group("hud", "show_alert", "%s widzów na żywo! Sponsor: maść na odciski." % _short(goal), "CartoonPanel")
+		get_tree().call_group("hud", "show_alert", "%s watching live! Sponsor: corn ointment." % _short(goal), "CartoonPanel")
 
 
 func _say(pool: Array) -> void:

@@ -97,7 +97,7 @@ func _mine(p: Player, q: Vector3, on: bool, delta: float) -> void:
 		if (p.is_on_floor() and _time > 0.3) or _time > 6.0:
 			diving = false
 			if not on:                                     # z powrotem na desce = po prostu się buja
-				get_tree().call_group("hud", "show_alert", "Basen był obok. Jury odwróciło wzrok.", "CartoonPanel")
+				get_tree().call_group("hud", "show_alert", "The pool was over there. The judges looked away.", "CartoonPanel")
 		return
 	var grounded: bool = p.is_on_floor()
 	if on and grounded:
@@ -136,12 +136,12 @@ static func _mark(x: float) -> float:
 
 func _verdict(avg: float) -> String:
 	if _flop:
-		return ["Brzuchem! Jury wstało. Jeden flaming zemdlał.", "PLASK roku. Czerwony ślad: gratis.", "Klasyczna deska. Ale nie ta, z której skakałeś."][randi() % 3]
+		return ["Belly flop! The judges stood up. One flamingo fainted.", "SPLAT of the year. The red mark's free.", "Classic plank. But not the one you jumped off."][randi() % 3]
 	if avg >= 8.0:
-		return "Średnia %.1f. Olimpiada dzwoniła, ale zajęte." % avg
+		return "Average, %.1f. The Olympics called, but the line was busy." % avg
 	if avg >= 5.0:
-		return "Średnia %.1f. Trzeci flaming to twoja mama." % avg
-	return "Średnia %.1f. Worek ziemniaków miał lepszą formę." % avg
+		return "Average, %.1f. The third flamingo is your mom." % avg
+	return "Average, %.1f. A sack of potatoes had better form." % avg
 
 
 @rpc("any_peer", "call_local", "reliable")

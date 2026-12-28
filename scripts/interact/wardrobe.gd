@@ -21,7 +21,7 @@ func _ready() -> void:
 
 
 func interact_text() -> String:
-	return "Przebierz się"
+	return "Change clothes"
 
 
 func interact() -> void:

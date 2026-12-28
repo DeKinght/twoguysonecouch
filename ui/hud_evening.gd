@@ -50,7 +50,7 @@ func _ready() -> void:
 	_bar.custom_minimum_size.x = 440.0
 	box.add_child(_bar)
 
-	_dares = BossNote.new("Wyzwania", "zetony")
+	_dares = BossNote.new("Dares", "zetony")
 	_dares.width = 372.0
 	root.add_child(_dares)
 	_dare_pay = BossNote.tag("", Color("f5b942"), 20)
@@ -65,7 +65,7 @@ func _ready() -> void:
 	_note_big.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_note_small = RenderBox.words(box, 22)
 
-	_card = BossNote.new("Złota Kanapa", "zetony")
+	_card = BossNote.new("The Golden Couch", "zetony")
 	_card.width = 500.0
 	root.add_child(_card)
 	_late = RenderBox.tag(root, 25, RED)
@@ -125,7 +125,7 @@ func _row(note: BossNote, gap: int = 12) -> HBoxContainer:
 
 func _fill_dares() -> void:
 	_clear(_dares.body)
-	(_dare_pay.get_child(0) as Label).text = "+%s zł" % evening.money(evening.dare_pay())
+	(_dare_pay.get_child(0) as Label).text = "+$%s" % evening.money(evening.dare_pay())
 	for d: Array in evening.today:
 		var info: Dictionary = CasinoEvening.DARES[d[0]]
 		var line: HBoxContainer = _row(_dares)
@@ -143,7 +143,7 @@ func summary(total: int, rows: Array) -> void:
 	if not near():
 		return
 	_clear(_card.side)
-	_card.side.add_child(BossNote.tag("%s%s zł" % ["+" if total > 0 else "", evening.money(total)], GREEN if total >= 0 else Color("f0857a"), 30))
+	_card.side.add_child(BossNote.tag("%s$%s" % ["+" if total > 0 else "", evening.money(total)], GREEN if total >= 0 else Color("f0857a"), 30))
 	_clear(_card.body)
 	for r: Array in rows:
 		var line: HBoxContainer = _row(_card, 16)
@@ -167,9 +167,9 @@ func _show_hold() -> void:
 	var h: Dictionary = evening.holds[who]
 	if fresh:
 		_bar._now = float(h["t"]) / CasinoEvening.HOLD
-	var what: String = "WSZYSTKO: %s zł" % evening.money(h["amount"]) if h["kind"] == CasinoCatalog.ALL_IN else ("mebel za %s zł" % evening.money(h["amount"]) if h["kind"] == CasinoCatalog.ITEM else "%s zł" % evening.money(h["amount"]))
-	_hold_who.text = ("Stawiasz %s" if who == mine else Net.get_player_name(who).left(14) + " stawia %s!") % what
-	_hold_do.text = "Kumpel może cię jeszcze odciągnąć" if who == mine else ("Podbiegnij i odciągnij: [%s]" % Settings.event_text("interact") if me().minigame == null else "Ktoś go odciągnie?")
+	var what: String = "EVERYTHING: $%s" % evening.money(h["amount"]) if h["kind"] == CasinoCatalog.ALL_IN else ("furniture for $%s" % evening.money(h["amount"]) if h["kind"] == CasinoCatalog.ITEM else "$%s" % evening.money(h["amount"]))
+	_hold_who.text = ("You're betting %s" if who == mine else Net.get_player_name(who).left(14) + " is betting %s!") % what
+	_hold_do.text = "A buddy can still pull you away" if who == mine else ("Run over and pull them away: [%s]" % Settings.event_text("interact") if me().minigame == null else "Will somebody pull them away?")
 	_bar.part = float(h["t"]) / CasinoEvening.HOLD
 
 
@@ -190,7 +190,7 @@ func _process(delta: float) -> void:
 	_place(_card, Vector2((size.x - _card.size.x) * 0.5, size.y * 0.44))
 	_late.visible = evening.evict_t >= 0.0
 	if _late.visible:
-		(_late.get_child(0) as Label).text = "Ochroniarz wyprosi cię za %d s. Zabierz swoje graty!" % ceili(evening.evict_t)
+		(_late.get_child(0) as Label).text = "The bouncer throws you out in %d s. Take your junk with you!" % ceili(evening.evict_t)
 	_place(_late, Vector2((size.x - _late.size.x) * 0.5, 152.0))
 
 

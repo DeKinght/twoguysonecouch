@@ -4,8 +4,8 @@ extends Area3D
 ## fotokomórka i od nowa. Środek toru w (0, 0, 0), start po stronie -X, meta +X. Pozycje liczy host, reszta dostaje je co sekundę.
 
 const CHEER: float = 6.0
-const SAY: Array = ["Żółw przyspieszył. Sędzia prosi o powtórkę w normalnym tempie.", "Dopingujecie szczerze. On to doceni we wtorek.", "Prędkość: 0,09 km/h. Mandat w drodze.", "Numer 1 zatrzymał się na przemyślenia.", "Kurs u bukmachera: 1 do „kiedyś”."]
-const WIN: Array = ["META! Czas: dwa miesiące i cztery dni. Rekord toru!", "FOTOFINISZ! Zdjęcie jeszcze się naświetla.", "Zwycięzca nie wie, że wygrał. Zwycięzca śpi."]
+const SAY: Array = ["The turtle picked up speed. The referee wants a replay at normal speed.", "You're cheering from the heart. He'll appreciate it on Tuesday.", "Speed, 0.06 mph. The ticket's on its way.", "Number 1 has stopped to think things over.", "The bookies have it at 1 to \"eventually.\""]
+const WIN: Array = ["FINISH! Time, two months and four days. A track record!", "PHOTO FINISH! The photo's still developing.", "The winner doesn't know he won. The winner's asleep."]
 
 @export var models: Array[PackedScene]
 @export var length: float = 1.56
@@ -42,7 +42,7 @@ func _ready() -> void:
 
 
 func interact_text() -> String:
-	return "" if cheer > 0.0 else "Dopinguj żółwie"
+	return "" if cheer > 0.0 else "Cheer for the turtles"
 
 
 func interact() -> void:
@@ -87,7 +87,7 @@ func _rpc_win(who: int, roll: int) -> void:
 	races += 1
 	GearFx.confetti(get_tree(), to_global(Vector3(length * 0.5, 0.45, 0)), Vector3.UP)
 	_sound("sprzet/konfetti", 0.0)
-	_tell("Numer %d! %s" % [who + 1, WIN[roll % WIN.size()]])
+	_tell("Number %d! %s" % [who + 1, WIN[roll % WIN.size()]])
 	run[0] = 0.0
 	run[1] = 0.0
 

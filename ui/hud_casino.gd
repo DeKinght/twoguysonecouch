@@ -62,7 +62,7 @@ func _process(delta: float) -> void:
 		_clock.text = "KONIEC" if desk.over() else "%d:%02d" % [s / 60, s % 60]
 		_clock.add_theme_color_override("font_color", LOW if desk.left < 60.0 and (s % 2 == 0 or desk.over()) else UITheme.MENU_INK)
 		_clock.modulate.a = 1.0 if desk.ticking or desk.over() else 0.55
-		_pool.text = "%s zł" % CasinoCatalog.money(desk.bank.pool) if desk.bank.pool > 0 else ("do jutra" if desk.over() else "żetony w kasie")
+		_pool.text = "$%s" % CasinoCatalog.money(desk.bank.pool) if desk.bank.pool > 0 else ("see you tomorrow" if desk.over() else "chips at the cashier")
 		_panel.reset_size()
 		_panel.position = Vector2((view.x - _panel.size.x) * 0.5, 74.0 if me.minigame == null else 12.0)
 	_shout_t = maxf(_shout_t - delta, 0.0)

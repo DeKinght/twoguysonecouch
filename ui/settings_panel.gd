@@ -4,15 +4,15 @@ extends VBoxContainer
 ## Klawisze: kliknij przycisk, naciśnij klawisz, Esc anuluje. Wielkość jest stała, więc okno nie skacze między zakładkami.
 
 const SIZE := Vector2(700, 448)
-const TABS: Array[String] = ["Dźwięk", "Rozmowy", "Gra i obraz", "Sterowanie"]
+const TABS: Array[String] = ["Sound", "Voice Chat", "Game & Video", "Controls"]
 const TALK_TAB: int = 1
 ## Akcje z Settings.ACTIONS w grupach; czego tu nie ma, ląduje w ostatniej.
 const KEY_GROUPS: Array = [
-	["Ruch", ["move_forward", "move_back", "move_left", "move_right", "jump", "sprint", "crouch"]],
-	["Ręce i sprzęt", ["grab", "throw", "rotate", "interact", "pocket_1", "pocket_2", "drop_gear", "torch"]],
-	["Pojazdy", ["radio", "lean", "fork_up", "fork_down"]],
-	["Tryb kreatywny", ["build", "build_remove"]],
-	["Ekipa i reszta", []],
+	["Movement", ["move_forward", "move_back", "move_left", "move_right", "jump", "sprint", "crouch"]],
+	["Hands & Gear", ["grab", "throw", "rotate", "interact", "pocket_1", "pocket_2", "drop_gear", "torch"]],
+	["Vehicles", ["radio", "lean", "fork_up", "fork_down"]],
+	["Creative Mode", ["build", "build_remove"]],
+	["Crew & Other", []],
 ]
 
 var _tabs: Array[Button] = []
@@ -99,7 +99,7 @@ func _watch_mic() -> void:
 
 func _sound_page() -> Control:
 	var page := _page()
-	_volume = _slider_row(page, "Głośność", "wszystko naraz", 0.0, 1.0, 0.01, Settings.master_volume, func(v: float) -> void: Settings.set_master_volume(v))
+	_volume = _slider_row(page, "Volume", "everything at once", 0.0, 1.0, 0.01, Settings.master_volume, func(v: float) -> void: Settings.set_master_volume(v))
 	# Grupy dźwięków - każda osobno (mnożą się z głośnością ogólną).
 	for entry: Array in Settings.SOUND_GROUPS:
 		var group: String = entry[0]
@@ -120,25 +120,25 @@ func _talk_page() -> Control:
 	scroll.add_child(margin)
 	var page := _page()
 	margin.add_child(page)
-	_voice = _picker_row(page, "Rozmowa głosowa", Voice.status(), Settings.VOICE_NAMES, func(i: int) -> void: Settings.set_voice_mode(i))
+	_voice = _picker_row(page, "Voice chat", Voice.status(), Settings.VOICE_NAMES, func(i: int) -> void: Settings.set_voice_mode(i))
 	_voice_note = _voice.get_parent().get_child(0).get_child(1)
 	_voice_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_device = _picker_row(page, "Mikrofon", "", ["Domyślny"], func(i: int) -> void: Settings.set_voice_device(_devices[i]))
+	_device = _picker_row(page, "Microphone", "", ["Default"], func(i: int) -> void: Settings.set_voice_device(_devices[i]))
 	_device.widen(300.0)
-	_sense = _slider_row(page, "Czułość mikrofonu", "wyżej = łapie cichszy głos", 0.0, 1.0, 0.01, Settings.voice_sense, func(v: float) -> void: Settings.set_voice_sense(v))
-	var test: HBoxContainer = _row(page, "Sprawdź mikrofon", "powiedz coś: pasek ma minąć kreskę", 68.0)
+	_sense = _slider_row(page, "Mic sensitivity", "higher = picks up quieter voices", 0.0, 1.0, 0.01, Settings.voice_sense, func(v: float) -> void: Settings.set_voice_sense(v))
+	var test: HBoxContainer = _row(page, "Mic test", "say something: the bar should pass the line", 68.0)
 	_meter = MicMeter.new()
 	test.add_child(_meter)
 	_echo = Button.new()
-	_echo.text = "Posłuchaj siebie"
+	_echo.text = "Hear yourself"
 	_echo.toggle_mode = true
-	_echo.tooltip_text = "Tak usłyszy cię ekipa. Załóż słuchawki, bo głośniki będą piszczeć."
+	_echo.tooltip_text = "This is how your crew hears you. Use headphones, or the speakers will screech."
 	_echo.theme_type_variation = "SmallButton"
 	_echo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_echo.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_echo.toggled.connect(func(on: bool) -> void: Voice.echo = on)
 	test.add_child(_echo)
-	_group_sliders[Settings.TALK_GROUP] = _slider_row(page, "Głosy ekipy", "wszyscy naraz", 0.0, 1.0, 0.01, float(Settings.group_volume.get(Settings.TALK_GROUP, 1.0)),
+	_group_sliders[Settings.TALK_GROUP] = _slider_row(page, "Crew voices", "everybody at once", 0.0, 1.0, 0.01, float(Settings.group_volume.get(Settings.TALK_GROUP, 1.0)),
 			func(v: float) -> void: Settings.set_group_volume(Settings.TALK_GROUP, v))
 	_mates = VBoxContainer.new()
 	_mates.add_theme_constant_override("separation", 0)
@@ -150,7 +150,7 @@ func _list_devices() -> void:
 	_devices = AudioServer.get_input_device_list()
 	var names: Array[String] = []
 	for id: String in _devices:
-		names.append("Domyślny" if id == "Default" else id)
+		names.append("Default" if id == "Default" else id)
 	_device.options = names
 	_device.show_option(maxi(_devices.find(Settings.voice_device), 0))
 
@@ -170,18 +170,18 @@ func _list_mates() -> void:
 
 func _game_page() -> Control:
 	var page := _page()
-	_sens = _slider_row(page, "Czułość myszy", "", 0.1, 3.0, 0.05, Settings.sensitivity_mult, func(v: float) -> void: Settings.set_sensitivity(v))
-	_quality = _picker_row(page, "Jakość grafiki", "Automatyczna sama schodzi niżej, gdy gra zwalnia.", Settings.QUALITY_NAMES, func(i: int) -> void: Settings.set_quality(i))
+	_sens = _slider_row(page, "Mouse sensitivity", "", 0.1, 3.0, 0.05, Settings.sensitivity_mult, func(v: float) -> void: Settings.set_sensitivity(v))
+	_quality = _picker_row(page, "Graphics quality", "Automatic turns itself down when the game slows down.", Settings.QUALITY_NAMES, func(i: int) -> void: Settings.set_quality(i))
 	var rates: Array[String] = []
 	for value: int in Settings.FPS_OPTIONS:
 		rates.append(Settings.fps_text(value))
-	_fps = _picker_row(page, "Limit klatek", "Mniej = cichszy komputer. F3 w grze pokazuje licznik.", rates, func(i: int) -> void: Settings.set_max_fps(Settings.FPS_OPTIONS[i]))
+	_fps = _picker_row(page, "Frame limit", "Lower = quieter computer. F3 in the game shows a counter.", rates, func(i: int) -> void: Settings.set_max_fps(Settings.FPS_OPTIONS[i]))
 	var cars: Array[String] = []
 	for i in Settings.TRAFFIC_OPTIONS.size():
 		var n: int = Settings.TRAFFIC_OPTIONS[i]
 		cars.append(Settings.TRAFFIC_NAMES[i] + ("" if n == 0 else " (%d aut)" % n))
-	_traffic = _picker_row(page, "Ruch uliczny", "Auta i piesi w mieście. Liczy się ustawienie hosta.", cars, func(i: int) -> void: Settings.set_traffic_level(i))
-	_notes = _picker_row(page, "Notes ze zleceniem", "Wygląd listy rzeczy do przewiezienia.", Settings.NOTEBOOK_NAMES, func(i: int) -> void: Settings.set_notebook_skin(i))
+	_traffic = _picker_row(page, "Traffic", "Cars and pedestrians in the city. The host's setting counts.", cars, func(i: int) -> void: Settings.set_traffic_level(i))
+	_notes = _picker_row(page, "Job notebook", "How the list of things to move looks.", Settings.NOTEBOOK_NAMES, func(i: int) -> void: Settings.set_notebook_skin(i))
 	return page
 
 
@@ -190,14 +190,14 @@ func _keys_page() -> Control:
 	var top := HBoxContainer.new()
 	page.add_child(top)
 	var hint := Label.new()
-	hint.text = "Kliknij klawisz i naciśnij nowy. Esc anuluje."
+	hint.text = "Click a key and press a new one. Esc cancels."
 	hint.theme_type_variation = "MutedLabel"
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(hint)
 	var reset := Button.new()
-	reset.text = "Przywróć domyślne"
+	reset.text = "Restore Defaults"
 	reset.theme_type_variation = "SmallButton"
-	reset.tooltip_text = "Klawisze, czułość i głośność jak na początku"
+	reset.tooltip_text = "Keys, sensitivity and volume, back to square one"
 	reset.pressed.connect(_on_reset)
 	top.add_child(reset)
 	var scroll := ScrollContainer.new()
@@ -351,7 +351,7 @@ func _start_listening(action: String) -> void:
 	_stop_listening()
 	_listening = action
 	var button: Button = _bind_buttons[action]
-	button.text = "Naciśnij klawisz…"
+	button.text = "Press a key…"
 	button.theme_type_variation = "PrimaryButton"
 
 

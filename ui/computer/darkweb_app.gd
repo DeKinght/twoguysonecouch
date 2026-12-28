@@ -19,15 +19,15 @@ const AMBER: Color = Color(1.0, 0.72, 0.25)
 const RED: Color = Color(1.0, 0.33, 0.3)
 const TEXT: Color = Color(0.78, 0.9, 0.8)
 const ONION_URL: String = "cichanoc4x7qbj2fzk3vd.onion"
-const TABS: Array = [["rivals", "Konkurencja", "/konkurencja"], ["jobs", "Nocne zlecenia", "/roboty"],
-		["shop", "Sklep", "/sklep"], ["fence", "Paser", "/paser"]]
+const TABS: Array = [["rivals", "Competition", "/konkurencja"], ["jobs", "Night Jobs", "/roboty"],
+		["shop", "Shop", "/sklep"], ["fence", "Fence", "/paser"]]
 const SPLASH: Array[String] = [
-	"> uruchamianie przeglądarki Tor...",
-	"> węzeł wejściowy ........ [ok]",
-	"> węzeł pośredni ......... [ok]",
-	"> węzeł wyjściowy ........ [ok]",
-	"> połączono z " + ONION_URL,
-	"> witaj w Cichej Nocy.",
+	"> starting onion browser...",
+	"> entry node ............ [ok]",
+	"> relay node ............ [ok]",
+	"> exit node ............. [ok]",
+	"> connected to " + ONION_URL,
+	"> welcome to Silent Night.",
 ]
 const SPLASH_STEP: float = 0.2
 
@@ -135,7 +135,7 @@ func refresh() -> void:
 	var items: int = 0
 	for id: String in Company.stash:
 		items += int(Company.stash[id])
-	_wallet.text = "gotówka: %s\nzaufanie: %s\nschowek: %d szt. • kryjówka: %d" % [
+	_wallet.text = "cash: %s\ntrust: %s\nstash: %d pcs • hideout: %d" % [
 		ComputerScreen._money(Company.cash), DarkwebCatalog.reputation_name(Company.heist_rep), items, Company.loot.size()]
 	_refresh_hideout()
 	var key: int = _jobs_key()
@@ -147,7 +147,7 @@ func refresh() -> void:
 		var blocker: String = Company.black_buy_blocker(entry[0])
 		(entry[1] as Button).disabled = blocker != ""
 		(entry[1] as Button).tooltip_text = blocker
-		(entry[2] as Label).text = "w schowku: %d/%d" % [Company.stash_count(entry[0]), int(item.get("max", 1))]
+		(entry[2] as Label).text = "in the stash: %d/%d" % [Company.stash_count(entry[0]), int(item.get("max", 1))]
 
 
 # --- Przeglądarka ------------------------------------------------------------------------
@@ -171,7 +171,7 @@ func _build_browser_bar() -> Control:
 	_url.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	frow.add_child(_url)
 	row.add_child(field)
-	var tor := mlabel("● Tor: 3 węzły", 16, Color(0.75, 0.5, 1.0))
+	var tor := mlabel("● Onion: 3 nodes", 16, Color(0.75, 0.5, 1.0))
 	tor.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(tor)
 	return bar
@@ -191,7 +191,7 @@ func _build_site_header() -> Control:
 	title.add_theme_constant_override("shadow_offset_y", 0)
 	title.add_theme_constant_override("shadow_outline_size", 10)
 	names.add_child(title)
-	names.add_child(mlabel("rynek dla ludzi, którzy pracują po zmroku  //  bez nazwisk, bez pytań", 17, GREEN_DIM))
+	names.add_child(mlabel("a market for people who work after dark  //  no names, no questions", 17, GREEN_DIM))
 	var wallet := PanelContainer.new()
 	var style := ComputerScreen.box(PANEL, 6, 1)
 	style.border_color = GREEN_DIM
@@ -298,9 +298,9 @@ func _button(text: String) -> Button:
 func _build_rivals_page() -> Control:
 	var parts: Array = _page()
 	var col: VBoxContainer = parts[1]
-	var intro := mlabel("Konkurencja podbiera wam zlecenia? Zróbcie im koło pióra. Płacicie z konta firmy przez słupa - " \
-			+ "w banku zobaczycie niewinną fakturę. Każda robota może się wydać: wtedy grzywna, zła opinia " \
-			+ "i wkurzona firma, która lubi oddawać.", 17, TEXT)
+	var intro := mlabel("Competition stealing your jobs? Return the favor. You pay from the company account, through a middleman. " \
+			+ "The bank shows an innocent invoice. Any job can go wrong. Then it's a fine, a bad review, " \
+			+ "and an angry company that likes to hit back.", 17, TEXT)
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(intro)
 	# Cennik usług.
@@ -331,7 +331,7 @@ func _build_rivals_page() -> Control:
 		price.custom_minimum_size.x = 170
 		row.add_child(price)
 		price.add_child(mlabel(ComputerScreen._money(int(sv["price"])), 19, AMBER))
-		price.add_child(mlabel("wpadka: %d%%" % roundi(float(sv["bust"]) * 100.0), 15, RED))
+		price.add_child(mlabel("risk: %d%%" % roundi(float(sv["bust"]) * 100.0), 15, RED))
 	_rivals_list = VBoxContainer.new()
 	_rivals_list.add_theme_constant_override("separation", 12)
 	col.add_child(_rivals_list)
@@ -347,14 +347,14 @@ func _refresh_rivals() -> void:
 	_rivals_key = key
 	for c in _rivals_list.get_children():
 		c.queue_free()
-	_rivals_list.add_child(mlabel("konto firmy: %s" % ComputerScreen._money(Company.money), 18, AMBER))
+	_rivals_list.add_child(mlabel("company account: %s" % ComputerScreen._money(Company.money), 18, AMBER))
 	if not Company.is_open("rule:sabotage"):
-		_rivals_list.add_child(mlabel("// robimy tylko dla znanych firm: %s" % Company.lock_text("rule:sabotage").to_lower(), 18, RED))
+		_rivals_list.add_child(mlabel("// we only work for known companies: %s" % Company.lock_text("rule:sabotage").to_lower(), 18, RED))
 	for info: Dictionary in RivalCatalog.RIVALS:
 		_rivals_list.add_child(_build_rival(info))
-	_rivals_list.add_child(mlabel("// CO SIĘ DZIAŁO", 19, GREEN))
+	_rivals_list.add_child(mlabel("// WHAT'S BEEN GOING ON", 19, GREEN))
 	if Company.war_log.is_empty():
-		_rivals_list.add_child(mlabel("cisza... na razie.", 16, GREEN_DIM))
+		_rivals_list.add_child(mlabel("quiet... for now.", 16, GREEN_DIM))
 	for ev: Dictionary in Company.war_log:
 		var line := mlabel("%s  %s" % [Time.get_datetime_string_from_unix_time(int(ev["t"])).substr(11, 5), ev["text"]],
 				16, RED if ev.get("bad", false) else GREEN)
@@ -382,26 +382,26 @@ func _build_rival(info: Dictionary) -> Control:
 	var name_l := mlabel("%s  //  %s★" % [info["name"], RivalCatalog.fmt(float(st["rep"]))], 22, GREEN)
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(name_l)
-	head.add_child(mlabel("nastrój: %s" % SabotageCatalog.mood_name(anger), 17, RED if war else (AMBER if anger > 0 else GREEN_DIM)))
+	head.add_child(mlabel("mood: %s" % SabotageCatalog.mood_name(anger), 17, RED if war else (AMBER if anger > 0 else GREEN_DIM)))
 	var meter := FenceBar.new()
 	meter.value = anger / 100.0
 	meter.bar_color = RED if war else AMBER
 	meter.custom_minimum_size = Vector2(150, 12)
 	meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	meter.tooltip_text = "Wkurzenie: %d/100 (od %d - wojna, odwet po zleceniu coraz częstszy)" % [anger, SabotageCatalog.WAR_AT]
+	meter.tooltip_text = "Grudge: %d/100 (at %d it's war, and payback after jobs gets more and more likely)" % [anger, SabotageCatalog.WAR_AT]
 	head.add_child(meter)
 
 	var status: Array[String] = []
 	if Company.rival_value(id, "slow") > 0:
-		status.append("przebite opony: jeszcze %d zlec." % Company.rival_value(id, "slow"))
+		status.append("slashed tires: %d more jobs" % Company.rival_value(id, "slow"))
 	if Company.rival_value(id, "fix") > 0:
-		status.append("kontrola skarbowa: przetarg wasz")
+		status.append("tax audit: the bid's yours")
 	if Company.rival_value(id, "truce") > 0:
-		status.append("rozejm: jeszcze %d zlec." % Company.rival_value(id, "truce"))
+		status.append("truce: %d more jobs" % Company.rival_value(id, "truce"))
 	if Company.hired_thief == id:
-		status.append("PLOTKA: nasyłają złodzieja na wasze następne zlecenie")
+		status.append("RUMOR: they're sending a thief to your next job")
 	if Company.hired_crew == id:
-		status.append("PLOTKA: podjadą busem na wasze następne zlecenie")
+		status.append("RUMOR: they're bringing a van to your next job")
 	if not status.is_empty():
 		var st_l := mlabel("  •  ".join(status), 15, AMBER)
 		st_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -415,18 +415,18 @@ func _build_rival(info: Dictionary) -> Control:
 		b.add_theme_font_size_override("font_size", 15)
 		var blocker: String = Company.sabotage_blocker(id, sv["id"])
 		b.disabled = blocker != ""
-		b.tooltip_text = blocker if blocker != "" else "%s\nwpadka: %d%%" % [SabotageCatalog.effect_text(sv), roundi(float(sv["bust"]) * 100.0)]
+		b.tooltip_text = blocker if blocker != "" else "%s\nrisk: %d%%" % [SabotageCatalog.effect_text(sv), roundi(float(sv["bust"]) * 100.0)]
 		var sid: String = sv["id"]
 		b.pressed.connect(func() -> void: Company.request_sabotage(id, sid))
 		row.add_child(b)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
-	var truce := _button("Rozejm  %s" % ComputerScreen._money(SabotageCatalog.truce_price(anger)) if anger > 0 else "Rozejm")
+	var truce := _button("Truce  %s" % ComputerScreen._money(SabotageCatalog.truce_price(anger)) if anger > 0 else "Truce")
 	truce.add_theme_font_size_override("font_size", 15)
 	var tb: String = Company.truce_blocker(id)
 	truce.disabled = tb != ""
-	truce.tooltip_text = tb if tb != "" else "Flaszka i koperta: wkurzenie do zera, spokój na %d zlecenia" % SabotageCatalog.TRUCE_JOBS
+	truce.tooltip_text = tb if tb != "" else "A bottle and an envelope. Grudge down to zero, peace for %d jobs" % SabotageCatalog.TRUCE_JOBS
 	truce.pressed.connect(func() -> void: Company.request_truce(id))
 	row.add_child(truce)
 	return card
@@ -438,9 +438,9 @@ func _build_jobs_page() -> Control:
 	var parts: Array = _page()
 	var col: VBoxContainer = parts[1]
 	var banner := _panel(AMBER, Color(0.12, 0.09, 0.03))
-	var text := mlabel("◐  Za dnia jesteście porządną firmą przeprowadzkową. Roboty przyjmujemy tylko nocą (%02d:00-%02d:00).\n" \
+	var text := mlabel("◐  By day you're a respectable moving company. We take night jobs at night (%02d:00-%02d:00).\n" \
 			% [DarkwebCatalog.NIGHT_START, DarkwebCatalog.NIGHT_END] \
-			+ "   Przyjęta robota kończy dzień: robi się noc, a rano czeka już tylko łóżko.", 17, AMBER)
+			+ "   Take a job and the day is over. Night falls, and after that there's only bed.", 17, AMBER)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	banner.add_child(ComputerScreen.padded(text, 16, 10))
 	col.add_child(banner)
@@ -480,17 +480,17 @@ func _build_contract(job: Dictionary) -> Control:
 	head.add_child(mlabel("%s  //  %s" % [job["title"], job["address"]], 22, GREEN))
 	var risk := HBoxContainer.new()
 	risk.add_theme_constant_override("separation", 2)
-	risk.tooltip_text = "Ryzyko: %d/5" % job["risk"]
+	risk.tooltip_text = "Risk: %d/5" % job["risk"]
 	risk.mouse_filter = Control.MOUSE_FILTER_PASS
 	for i in 5:
 		risk.add_child(ComputerGlyph.make("skull", RED if i < int(job["risk"]) else Color(0.2, 0.22, 0.2), 22))
 	head.add_child(risk)
 
-	var note := mlabel("\"%s\"\n// plotka: %s" % [job["note"], job["hint"]], 17, TEXT)
+	var note := mlabel("\"%s\"\n// word is: %s" % [job["note"], job["hint"]], 17, TEXT)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(note)
-	info.add_child(mlabel("zamówienie: %s    śpi: %s" % [job["prize"]["text"], ", ".join((HeistCatalog.target(job)["owners"] as Array).map(func(o: Dictionary) -> String: return o["name"]))], 17, GREEN_DIM))
-	info.add_child(mlabel("szacowany łup: ~%s    prowizja zleceniodawcy: %s    do świtu: %d min" % [
+	info.add_child(mlabel("order: %s    asleep: %s" % [job["prize"]["text"], ", ".join((HeistCatalog.target(job)["owners"] as Array).map(func(o: Dictionary) -> String: return o["name"]))], 17, GREEN_DIM))
+	info.add_child(mlabel("estimated loot: ~%s    client's cut: %s    until dawn: %d min" % [
 			ComputerScreen._money(job["value"]), ComputerScreen._money(job["fee"]), roundi(HeistCatalog.night_time(job) / 60.0)], 17, GREEN_DIM))
 	var tools := HBoxContainer.new()
 	tools.add_theme_constant_override("separation", 8)
@@ -505,17 +505,17 @@ func _build_contract(job: Dictionary) -> Control:
 		chip_row.add_child(ComputerGlyph.make(item.get("glyph", ""), GREEN if have else RED, 18))
 		chip_row.add_child(mlabel(item.get("name", tool_id), 15, GREEN if have else Color(0.85, 0.45, 0.4)))
 		chip.add_child(ComputerScreen.padded(chip_row, 8, 2))
-		chip.tooltip_text = "Masz w schowku" if have else "Brak - kup w Sklepie"
+		chip.tooltip_text = "You've got one stashed" if have else "Missing. Buy it in the Shop"
 		tools.add_child(chip)
 	if int(job["rep"]) > 0:
-		info.add_child(mlabel("wymaga zaufania: %s" % DarkwebCatalog.reputation_name(int(job["rep"])), 15, AMBER))
+		info.add_child(mlabel("requires trust: %s" % DarkwebCatalog.reputation_name(int(job["rep"])), 15, AMBER))
 
-	var take := _button("Przyjmij robotę")
+	var take := _button("Take the Job")
 	take.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var blocker: String = computer.heist_blocker(job)
 	var current: bool = computer.accepted_job == String(job["id"])
 	if current:
-		take.text = "Kończymy noc"
+		take.text = "Call It a Night"
 		blocker = computer.finish_blocker()
 	take.disabled = blocker != ""
 	take.tooltip_text = blocker
@@ -533,7 +533,7 @@ func _build_contract(job: Dictionary) -> Control:
 func _build_shop_page() -> Control:
 	var parts: Array = _page()
 	var col: VBoxContainer = parts[1]
-	col.add_child(mlabel("płatność wyłącznie gotówką • dostawa do skrytki przy siedzibie • zwrotów brak", 16, GREEN_DIM))
+	col.add_child(mlabel("cash only • delivered to the drop box by HQ • no returns", 16, GREEN_DIM))
 	for cat: Array in DarkwebCatalog.CATEGORIES:
 		col.add_child(mlabel("// " + String(cat[1]).to_upper(), 20, GREEN))
 		var grid := GridContainer.new()
@@ -582,7 +582,7 @@ func _build_item_card(item: Dictionary) -> Control:
 	var owned := mlabel("", 14, GREEN_DIM)
 	owned.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bottom.add_child(owned)
-	var buy := _button("Kup")
+	var buy := _button("Buy")
 	var item_id: String = item["id"]
 	buy.pressed.connect(func() -> void: Company.request_black_buy(item_id))
 	bottom.add_child(buy)
@@ -595,9 +595,9 @@ func _build_item_card(item: Dictionary) -> Control:
 func _build_fence_page() -> Control:
 	var parts: Array = _page()
 	var col: VBoxContainer = parts[1]
-	var intro := mlabel("Co się u klienta \"przykleiło do rąk\" i dojechało do Siedziby, ląduje w kryjówce. " \
-			+ "Paser zabiera to i płaci gotówką - bez faktur, bez śladu na koncie firmy. Gotówka idzie " \
-			+ "na sprzęt ze Sklepu albo do pralni.", 17, TEXT)
+	var intro := mlabel("Whatever \"stuck to your fingers\" at a client's and made it back to HQ ends up in the hideout. " \
+			+ "The fence takes it and pays cash. No invoices, no trace on the company account. The cash " \
+			+ "goes on gear from the Shop, or in the laundry.", 17, TEXT)
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(intro)
 	var table := _panel(GREEN_FAINT)
@@ -607,10 +607,10 @@ func _build_fence_page() -> Control:
 	col.add_child(table)
 	var head := HBoxContainer.new()
 	rows.add_child(head)
-	var h1 := mlabel("rodzaj łupu", 15, GREEN_DIM)
+	var h1 := mlabel("kind of loot", 15, GREEN_DIM)
 	h1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(h1)
-	head.add_child(mlabel("paser płaci", 15, GREEN_DIM))
+	head.add_child(mlabel("fence pays", 15, GREEN_DIM))
 	for entry: Array in DarkwebCatalog.FENCE:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 14)
@@ -624,12 +624,12 @@ func _build_fence_page() -> Control:
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(bar)
-		var pct := mlabel("%3d%% wartości" % roundi(float(entry[1]) * 100.0), 18, AMBER)
+		var pct := mlabel("%3d%% of value" % roundi(float(entry[1]) * 100.0), 18, AMBER)
 		pct.custom_minimum_size = Vector2(190, 0)
 		pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.add_child(pct)
 	# Kryjówka: łupy przywiezione ze zleceń (lepkie ręce) - paser bierze wszystko naraz.
-	col.add_child(mlabel("// KRYJÓWKA", 20, GREEN))
+	col.add_child(mlabel("// HIDEOUT", 20, GREEN))
 	var hide := _panel(GREEN_FAINT)
 	var hide_col := VBoxContainer.new()
 	hide_col.add_theme_constant_override("separation", 8)
@@ -645,7 +645,7 @@ func _build_fence_page() -> Control:
 	_hideout_total.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hideout_total.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	sell.add_child(_hideout_total)
-	_fence_btn = _button("Sprzedaj wszystko")
+	_fence_btn = _button("Sell Everything")
 	_fence_btn.pressed.connect(func() -> void: Company.request_fence())
 	sell.add_child(_fence_btn)
 	# Pralnia: brudna gotówka -> konto firmy (faktura "za doradztwo"), pralnia bierze swoje.
@@ -655,8 +655,8 @@ func _build_fence_page() -> Control:
 	wash_col.add_theme_constant_override("separation", 8)
 	wash.add_child(ComputerScreen.padded(wash_col, 18, 14))
 	col.add_child(wash)
-	var wash_intro := mlabel("Konsulting Złoty Strzał wystawi firmie fakturę za \"usługi doradcze\". " \
-			+ "Gotówka znika, pieniądze wracają na konto - czyste jak łza. Prowizja: %d%%." \
+	var wash_intro := mlabel("Golden Handshake Consulting will bill the company for \"consulting services\". " \
+			+ "The cash disappears, and the money comes back to the account, clean as a whistle. Fee: %d%%." \
 			% roundi((1.0 - LootCatalog.LAUNDER_KEEP) * 100.0), 16, TEXT)
 	wash_intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	wash_col.add_child(wash_intro)
@@ -667,7 +667,7 @@ func _build_fence_page() -> Control:
 	_launder_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_launder_info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	wash_row.add_child(_launder_info)
-	_launder_btn = _button("Wypierz gotówkę")
+	_launder_btn = _button("Launder the Cash")
 	_launder_btn.pressed.connect(func() -> void: Company.request_launder())
 	wash_row.add_child(_launder_btn)
 	return parts[0]
@@ -679,11 +679,11 @@ func _refresh_hideout() -> void:
 	var blocker: String = Company.fence_blocker()
 	_fence_btn.disabled = blocker != ""
 	_fence_btn.tooltip_text = blocker
-	_hideout_total.text = "paser da: %s" % ComputerScreen._money(Company.fence_total())
+	_hideout_total.text = "the fence gives you: %s" % ComputerScreen._money(Company.fence_total())
 	var wash: String = Company.launder_blocker()
 	_launder_btn.disabled = wash != ""
 	_launder_btn.tooltip_text = wash
-	_launder_info.text = "%s gotówki -> %s na koncie" % [ComputerScreen._money(Company.cash),
+	_launder_info.text = "%s cash -> %s in the account" % [ComputerScreen._money(Company.cash),
 			ComputerScreen._money(Company.launder_amount())]
 	var key: String = str(Company.loot)
 	if key == _hideout_key:
@@ -692,7 +692,7 @@ func _refresh_hideout() -> void:
 	for c in _hideout_list.get_children():
 		c.queue_free()
 	if Company.loot.is_empty():
-		_hideout_list.add_child(mlabel("pusto. coś leży u klienta na komodzie? drobne rzeczy same wchodzą do kieszeni...",
+		_hideout_list.add_child(mlabel("empty. something lying around on a client's dresser? small things fall right into your pockets...",
 				16, GREEN_DIM))
 		return
 	for it: Dictionary in Company.loot:
@@ -702,7 +702,7 @@ func _refresh_hideout() -> void:
 		var n := mlabel("• " + String(it.get("name", "?")), 17, GREEN)
 		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(n)
-		var worth := mlabel("warte %s" % ComputerScreen._money(int(it.get("value", 0))), 15, GREEN_DIM)
+		var worth := mlabel("worth %s" % ComputerScreen._money(int(it.get("value", 0))), 15, GREEN_DIM)
 		worth.custom_minimum_size = Vector2(190, 0)
 		worth.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.add_child(worth)

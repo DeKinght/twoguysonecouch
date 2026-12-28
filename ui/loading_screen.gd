@@ -8,15 +8,15 @@ extends CanvasLayer
 
 const ART: Array[String] = ["kanapa", "przerwa", "pianino"]
 const TIPS: Array[String] = [
-	"Rzeczy z plakietką KRUCHE noście. Rzucanie im nie służy.",
-	"Co trzy dni bank ściąga ratę. Wcześniejsza wpłata liczy się na poczet następnych.",
-	"Trzy zlecenia dziennie i koniec. Potem zostaje już tylko łóżko.",
-	"W szafie w pokoju ekipy zmienisz kask, koszulę i kolor wąsa.",
-	"Konkurencja też czyta giełdę. Dobra oferta nie poczeka.",
-	"Polisa z banku oddaje połowę szkód z jednego zlecenia.",
-	"Popchnięcie kumpla nie wlicza się do szkód.",
-	"Kanapa przejdzie przez te drzwi. Pytanie tylko, w ilu kawałkach.",
-	"Najpierw otwórzcie drzwi. Potem podnoście pianino.",
+	"Carry things marked FRAGILE. Throwing doesn't agree with them.",
+	"Every three days the bank takes a payment. Pay early and it counts toward the next ones.",
+	"Three jobs a day, and that's it. After that there's only bed.",
+	"You can change your hard hat, shirt and mustache color in the wardrobe in the crew room.",
+	"The competition reads the job board too. A good offer won't wait.",
+	"Insurance from the bank pays back half the damage from one job.",
+	"Shoving a buddy doesn't count as damage.",
+	"The couch will fit through that door. The question is, in how many pieces.",
+	"Open the door first. Then lift the piano.",
 ]
 const DIR: String = "res://assets/ui/wczytywanie/%s.webp"
 const INK := Color("2b1a10")
@@ -57,7 +57,7 @@ static func dismiss() -> void:
 func _init() -> void:
 	layer = 90
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_step = _label("Wczytywanie", 30, 800, INK)
+	_step = _label("Loading", 30, 800, INK)
 	_road = Road.new()
 
 
