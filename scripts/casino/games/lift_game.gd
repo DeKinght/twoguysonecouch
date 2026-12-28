@@ -302,6 +302,8 @@ func _draw_lift() -> void:
 			_sign.modulate = UITheme.HUD_RED if bad else Color("a89a78")
 	if _zenon != null:
 		_zenon.position.y = 0.10 + (0.35 * smoothstep(0.1, 0.6, t) if bad and t < FALL_TIME else 0.0)
+		if _zenon.face != null:
+			_zenon.face.act = "gasp" if bad and t < FALL_TIME else ""
 
 
 # --- Grający ------------------------------------------------------------------------------------------------------

@@ -79,6 +79,7 @@ func come_back() -> void:
 	guest.position = boss_at
 	guest.rotation.y = PI
 	house.add_child(guest)
+	guest.face.say("angry", 5.0)
 	_boss = guest
 	var at: Vector3 = house.to_global(boss_at)
 	GearFx.puff(get_tree(), at + Vector3.UP * 0.4, Color(0.85, 0.80, 0.72), 26, 2.4, 0.2, 1.2, 0.2)

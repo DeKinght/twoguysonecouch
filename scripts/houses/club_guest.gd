@@ -9,6 +9,7 @@ const CLIPS_OF: Dictionary = {
 	"didzej": ["Listening_Gesture", "Talk_with_Hands_Open", "Talk_with_Left_Hand_on_Hip"],
 	"mark": ["Angry_Stomp", "Talk_Passionately", "Talk_with_Hands_Open", "Walking", "Angry_Stomp"]}
 const HOLD_OF: Dictionary = {"bramkarz": 7.0, "didzej": 5.0, "mark": 2.9}
+const MOOD_OF: Dictionary = {"bramkarz": Vector3(-0.5, -0.6, 0.15), "didzej": Vector3(0.6, 0.1, 0.35), "mark": Vector3(1.0, 0.35, 0.4)}
 const BOUNCE_OF: Dictionary = {"bramkarz": 0.0, "didzej": 0.03, "mark": 0.075}
 
 @export_enum("bramkarz", "didzej", "mark") var role: String = "mark"
@@ -33,6 +34,9 @@ func pick(value: int) -> void:
 	_model = get_child(get_child_count() - 1)
 	_anim = _model.find_children("*", "AnimationPlayer", true, false)[0]
 	_left = 0.0
+	var face := GuestFace.join(self, _model, _anim, [])
+	face.base = MOOD_OF[role]
+	face.steady = role != "bramkarz"
 	if role == "mark":
 		add_to_group("dancers")
 	elif role == "didzej":

@@ -9,6 +9,7 @@ const CLIPS_OF: Dictionary = {
 	"trenerka": ["Talk_Passionately", "Angry_Stomp", "Stand_Talking_Angry", "Talk_with_Hands_Open", "Listening_Gesture"],
 	"sauna": ["Idle_3", "Listening_Gesture"]}
 const HOLD: float = 3.4
+const MOOD_OF: Dictionary = {"biegacz": Vector3(-0.6, 0.55, 0.35), "sauna": Vector3(0.25, 0.3, 0.0)}   ## zasapany i błogi
 const RUNNERS: Array = [0, 1, 3, 4, 5, 6, 7]   ## wszyscy poza babcią - ona trenuje
 
 @export_enum("biegacz", "trenerka", "sauna") var role: String = "biegacz"
@@ -32,6 +33,10 @@ func pick(value: int) -> void:
 	_model = get_child(get_child_count() - 1)
 	_anim = _model.find_children("*", "AnimationPlayer", true, false)[0]
 	_left = 0.0
+	var face := GuestFace.join(self, _model, _anim, CLIPS_OF[role])
+	if role != "trenerka":
+		face.base = MOOD_OF[role]
+	face.heavy = 0.4 if role == "sauna" else 0.0
 
 
 func _process(delta: float) -> void:
