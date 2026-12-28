@@ -2105,7 +2105,7 @@ func _update_model(seated: bool) -> void:
 	_model.update_state(0.0 if seated else _ground_speed, 0.0 if seated else crouch, net_on_floor,
 			net_down, net_holding, seated)
 	_model.look_yaw = (_seat_yaw if is_local else net_head_yaw) if seated else 0.0
-	_model.look_pitch = 0.0 if net_down else head.rotation.x
+	_model.look_pitch = 0.0 if net_down else head.rotation.x + Voice.nod(get_multiplayer_authority())
 
 
 ## Dla WorkerMotion: prawdziwy ruch, niesiona rzecz i zamach.
@@ -2177,6 +2177,10 @@ func _build_remote_visual() -> void:
 	label.pixel_size = 0.005
 	label.position = Vector3(0, stand_height + 0.4, 0)
 	add_child(label)
+	var mark := VoiceMark.new()
+	mark.peer_id = id
+	mark.label = label
+	add_child(mark)
 
 
 # --- Auto ------------------------------------------------------------------------

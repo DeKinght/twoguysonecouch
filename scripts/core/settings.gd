@@ -36,6 +36,7 @@ const ACTIONS: Array = [
 	["notes", "Notes ze zleceniem"],
 	["emote", "Emotki (trzymaj - koło)"],
 	["phone", "Odbierz telefon służbowy"],
+	["voice", "Mikrofon (wycisz albo trzymaj i mów)"],
 	["torch", "Latarka"],
 	["build", "Lista mebli"],
 	["build_remove", "Usuń mebel (z listy, na który patrzysz)"],
@@ -79,7 +80,9 @@ const SOUND_GROUPS: Array = [
 	["Effects", "Efekty (kroki, drzwi, rozbijanie)"],
 	["Voices", "Postacie (emotki, okrzyki)"],
 	["UI", "Interfejs i warsztat"],
+	[TALK_GROUP, "Głosy ekipy"],
 ]
+const TALK_GROUP: String = "Talk"       ## rozmowa głosowa (Voice), suwak w swojej zakładce
 const SOUND_FOLDERS: Dictionary = {
 	"ambient": "Ambient",
 	"engines": "Vehicles", "van": "Vehicles",
@@ -89,6 +92,12 @@ const SOUND_FOLDERS: Dictionary = {
 }
 ## Głośność każdej grupy (0..1).
 var group_volume: Dictionary = {}
+
+## Rozmowa głosowa (Voice): kiedy działa mikrofon (Voice.OPEN / KEY / OFF), który to mikrofon i jak łatwo reaguje na głos (0..1).
+const VOICE_NAMES: Array[String] = ["Zawsze słucha", "Na klawisz", "Wyłączona"]
+var voice_mode: int = 0
+var voice_device: String = "Default"
+var voice_sense: float = 0.5
 
 ## Wygląd własnej postaci (WorkerLook). Zmienia go Net.set_look, żeby zobaczyli to wszyscy.
 var look: Dictionary = WorkerLook.DEFAULT.duplicate()
@@ -273,6 +282,24 @@ func apply_quality(level: Node) -> void:
 			env.glow_enabled = q >= 2
 
 
+func set_voice_mode(value: int) -> void:
+	voice_mode = clampi(value, 0, VOICE_NAMES.size() - 1)
+	_save()
+	changed.emit()
+
+
+func set_voice_device(value: String) -> void:
+	voice_device = value
+	_save()
+	changed.emit()
+
+
+func set_voice_sense(value: float) -> void:
+	voice_sense = clampf(value, 0.0, 1.0)
+	_save()
+	changed.emit()
+
+
 func set_notebook_skin(value: int) -> void:
 	notebook_skin = clampi(value, 0, NOTEBOOK_NAMES.size() - 1)
 	_save()
@@ -432,6 +459,7 @@ func reset_defaults() -> void:
 	master_volume = 1.0
 	for entry: Array in SOUND_GROUPS:
 		group_volume[entry[0]] = 1.0
+	voice_sense = 0.5
 	max_fps = 60
 	quality = 0
 	_auto_quality = 3
@@ -491,6 +519,9 @@ func _save() -> void:
 	cfg.set_value("audio", "master_volume", master_volume)
 	for g: String in group_volume:
 		cfg.set_value("audio", "volume_" + g, group_volume[g])
+	cfg.set_value("voice", "mode", voice_mode)
+	cfg.set_value("voice", "device", voice_device)
+	cfg.set_value("voice", "sense", voice_sense)
 	cfg.set_value("video", "max_fps", max_fps)
 	cfg.set_value("video", "quality", quality)
 	cfg.set_value("video", "auto_quality", _auto_quality)
@@ -520,6 +551,9 @@ func _load() -> void:
 	master_volume = clampf(float(cfg.get_value("audio", "master_volume", 1.0)), 0.0, 1.0)
 	for entry: Array in SOUND_GROUPS:
 		group_volume[entry[0]] = clampf(float(cfg.get_value("audio", "volume_" + entry[0], 1.0)), 0.0, 1.0)
+	voice_mode = clampi(int(cfg.get_value("voice", "mode", 0)), 0, VOICE_NAMES.size() - 1)
+	voice_device = str(cfg.get_value("voice", "device", "Default"))
+	voice_sense = clampf(float(cfg.get_value("voice", "sense", 0.5)), 0.0, 1.0)
 	quality = clampi(int(cfg.get_value("video", "quality", 0)), 0, QUALITY_NAMES.size() - 1)
 	_auto_quality = clampi(int(cfg.get_value("video", "auto_quality", 3)), 1, 3) if int(cfg.get_value("video", "auto_quality_rev", 0)) >= AUTO_QUALITY_REV else 3
 	var fps: int = int(cfg.get_value("video", "max_fps", 60))

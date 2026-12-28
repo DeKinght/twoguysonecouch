@@ -1,6 +1,6 @@
 # Two Guys One Couch
 
-Godot 4.3+ (standardowy, nie .NET). Otwórz `project.godot` w Godot Project Manager (Import) i wciśnij F5.
+Godot 4.7 (standardowy, nie .NET; najmniej 4.6, bo tak nowy jest odczyt mikrofonu do rozmów). Otwórz `project.godot` w Godot Project Manager (Import) i wciśnij F5.
 
 ## Struktura
 
@@ -29,7 +29,7 @@ ui/hud_compass.gd         Kompas u góry: ikonki Siedziby, odbioru, dostawy i bu
 ```
 
 ## Sterowanie
-WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, PPM (trzymaj) + mysz obracanie trzymanej rzeczy (kółko: przechył), R (przytrzymaj i puść, trzymając mebel) rzut, kółko myszy odległość, 1/2 sprzęt z kieszeni, G wyrzuć sprzęt, F popchnij kumpla, X padnij, H (trzymaj) koło emotek, T odbierz telefon, Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran. Tryb kreatywny: 2× Spacja latanie, B lista mebli, Z usuń mebel.
+WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, PPM (trzymaj) + mysz obracanie trzymanej rzeczy (kółko: przechył), R (przytrzymaj i puść, trzymając mebel) rzut, kółko myszy odległość, 1/2 sprzęt z kieszeni, G wyrzuć sprzęt, F popchnij kumpla, X padnij, H (trzymaj) koło emotek, T odbierz telefon, N wycisz mikrofon (albo trzymaj i mów), Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran. Tryb kreatywny: 2× Spacja latanie, B lista mebli, Z usuń mebel.
 
 Auto: E patrząc na drzwi kabiny = wsiądź (kierowca po lewej, pasażer po prawej), E patrząc na tył paki = otwórz/zamknij
 (otwarte drzwi robią za rampę). W aucie: W gaz, S hamulec / wsteczny,
@@ -134,6 +134,22 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
   `tools/audio/emote_sounds.sh`), przycięte `tools/audio/process_sfx.py trim`. Nazwa pliku = nazwa w `play("...")`.
   Dźwięki nowszych emotek liczy `tools/audio/emote_synth.py`.
 - Sieć: start/koniec wysyła właściciel (`Player.rpc_emote`), rekwizyty i dym liczy każdy gracz u siebie.
+
+## Rozmowa głosowa (`scripts/voice/`)
+Głos na odległość jak w Lethal Company: słychać tego, kto stoi blisko, z jego strony i coraz ciszej, a od 30 m wcale. Zza ściany, zamkniętych
+drzwi i szyby auta głos jest przytłumiony, w jednym aucie pełny. W lobby, na wczytywaniu i na podsumowaniu wszyscy słyszą się zwyczajnie.
+- **Dla gracza**: domyślnie mikrofon sam wykrywa mowę, N go wycisza. Ustawienia → Rozmowy: tryb „Na klawisz” (trzymaj N) albo wyłączenie, wybór mikrofonu,
+  czułość z miernikiem, „Posłuchaj siebie”, głośność wszystkich i każdego kumpla osobno (do końca wspólnej gry). Mikrofon jest włączony tylko, gdy ktoś
+  jest w ekipie albo widać zakładkę Rozmowy.
+- **Co widać**: mikrofon w lewym dolnym rogu (`ui/hud_voice.gd`: blady czeka, z falami nadaje, przekreślony wyciszony), ikona przy imieniu mówiącego
+  (`VoiceMark`), jego głowa podskakuje w rytm głosu (`Voice.nod`), a w lobby ikona jest na identyfikatorze.
+- **Droga głosu**: `VoiceMic` (osobny wątek: filtr, wykrywanie mowy względem szumu pokoju, wyrównanie głośności) → `VoiceCodec` (IMA ADPCM 24 kHz, paczki po 40 ms,
+  97 kb/s na mówiącego, bez dodatków) → `Voice._rpc_talk` → `VoiceSpeaker` (bufor ~0,1 s, zaklejanie zgubionych paczek, dźwięk 3D na własnej szynie z filtrem).
+- **Sieć**: paczkę dostaje tylko ten, kto jest w zasięgu; między gośćmi przekazuje ją host. Osobny kanał, bez gwarancji.
+- **Strojenie**: zasięg i ściany to stałe na górze `voice_speaker.gd` (`RANGE`, `NEAR`, `WALL_CUT`, `WALL_GAIN`), próg i wyrównanie w `voice_mic.gd`.
+  Odległość liczy się od głowy postaci, nie od kamery.
+- `audio/driver/enable_input` w `project.godot` musi zostać włączone. Eksport na macOS potrzebuje opisu użycia mikrofonu (`privacy/microphone_usage_description`).
+- Testy: `voice_check` (sam) i `voice_net_check -- host|mowi|slucha <port>` (trzy procesy, bez `--fixed-fps`) w `tools/preview`, z udawanym mikrofonem.
 
 ## Auto (`scenes/vehicles/van.tscn`, `scripts/vehicles/van.gd`)
 - **Model** (`assets/models/van/van.glb`) robi `tools/blender/player_van.py` tymi samymi narzędziami i slotami kolorów

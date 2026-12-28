@@ -1,10 +1,11 @@
 class_name SettingsPanel
 extends VBoxContainer
-## Zawartość ustawień (wspólna dla menu głównego i menu pod Esc) w trzech zakładkach: dźwięk, gra i obraz, sterowanie.
+## Zawartość ustawień (wspólna dla menu głównego i menu pod Esc) w czterech zakładkach: dźwięk, rozmowy, gra i obraz, sterowanie.
 ## Klawisze: kliknij przycisk, naciśnij klawisz, Esc anuluje. Wielkość jest stała, więc okno nie skacze między zakładkami.
 
 const SIZE := Vector2(700, 448)
-const TABS: Array[String] = ["Dźwięk", "Gra i obraz", "Sterowanie"]
+const TABS: Array[String] = ["Dźwięk", "Rozmowy", "Gra i obraz", "Sterowanie"]
+const TALK_TAB: int = 1
 ## Akcje z Settings.ACTIONS w grupach; czego tu nie ma, ląduje w ostatniej.
 const KEY_GROUPS: Array = [
 	["Ruch", ["move_forward", "move_back", "move_left", "move_right", "jump", "sprint", "crouch"]],
@@ -23,6 +24,14 @@ var _fps: Picker
 var _quality: Picker
 var _traffic: Picker
 var _notes: Picker
+var _voice: Picker
+var _voice_note: Label
+var _device: Picker
+var _devices: PackedStringArray = []
+var _sense: Array = []
+var _meter: MicMeter
+var _echo: Button
+var _mates: VBoxContainer
 var _bind_buttons: Dictionary = {}   ## akcja -> Button
 var _listening: String = ""
 
@@ -46,16 +55,19 @@ func _ready() -> void:
 	var host := Control.new()
 	host.custom_minimum_size = SIZE
 	add_child(host)
-	for build: Callable in [_sound_page, _game_page, _keys_page]:
+	for build: Callable in [_sound_page, _talk_page, _game_page, _keys_page]:
 		var page: Control = build.call()
 		page.set_anchors_preset(Control.PRESET_FULL_RECT)
 		host.add_child(page)
 		_pages.append(page)
 	show_tab(0)
 	Settings.changed.connect(_refresh)
+	Voice.changed.connect(_refresh)
+	Net.player_list_changed.connect(_list_mates)
 	visibility_changed.connect(func() -> void:
 		if not is_visible_in_tree():
-			_stop_listening())
+			_stop_listening()
+		_watch_mic())
 	_refresh()
 
 
@@ -64,6 +76,23 @@ func show_tab(index: int) -> void:
 	for i in _pages.size():
 		_pages[i].visible = i == index
 		_tabs[i].set_pressed_no_signal(i == index)
+	_watch_mic()
+
+
+func _exit_tree() -> void:
+	Voice.preview = false
+	Voice.echo = false
+
+
+## Mikrofon włącza się do podglądu tylko wtedy, gdy widać zakładkę z rozmowami.
+func _watch_mic() -> void:
+	var seen: bool = is_visible_in_tree() and _pages[TALK_TAB].visible
+	if seen and not Voice.preview:
+		_list_devices()
+		_list_mates()
+	Voice.preview = seen
+	if not seen:
+		Voice.echo = false
 
 
 # --- Strony ---------------------------------------------------------------------------
@@ -74,10 +103,69 @@ func _sound_page() -> Control:
 	# Grupy dźwięków - każda osobno (mnożą się z głośnością ogólną).
 	for entry: Array in Settings.SOUND_GROUPS:
 		var group: String = entry[0]
+		if group == Settings.TALK_GROUP:
+			continue                                    # suwak jest w "Rozmowach"
 		var words: PackedStringArray = _split(entry[1])
 		_group_sliders[group] = _slider_row(page, words[0], words[1], 0.0, 1.0, 0.01, float(Settings.group_volume.get(group, 1.0)),
 				func(v: float) -> void: Settings.set_group_volume(group, v))
 	return page
+
+
+func _talk_page() -> Control:
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.add_theme_constant_override("margin_right", 20)
+	scroll.add_child(margin)
+	var page := _page()
+	margin.add_child(page)
+	_voice = _picker_row(page, "Rozmowa głosowa", Voice.status(), Settings.VOICE_NAMES, func(i: int) -> void: Settings.set_voice_mode(i))
+	_voice_note = _voice.get_parent().get_child(0).get_child(1)
+	_voice_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_device = _picker_row(page, "Mikrofon", "", ["Domyślny"], func(i: int) -> void: Settings.set_voice_device(_devices[i]))
+	_device.widen(300.0)
+	_sense = _slider_row(page, "Czułość mikrofonu", "wyżej = łapie cichszy głos", 0.0, 1.0, 0.01, Settings.voice_sense, func(v: float) -> void: Settings.set_voice_sense(v))
+	var test: HBoxContainer = _row(page, "Sprawdź mikrofon", "powiedz coś: pasek ma minąć kreskę", 68.0)
+	_meter = MicMeter.new()
+	test.add_child(_meter)
+	_echo = Button.new()
+	_echo.text = "Posłuchaj siebie"
+	_echo.toggle_mode = true
+	_echo.tooltip_text = "Tak usłyszy cię ekipa. Załóż słuchawki, bo głośniki będą piszczeć."
+	_echo.theme_type_variation = "SmallButton"
+	_echo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_echo.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_echo.toggled.connect(func(on: bool) -> void: Voice.echo = on)
+	test.add_child(_echo)
+	_group_sliders[Settings.TALK_GROUP] = _slider_row(page, "Głosy ekipy", "wszyscy naraz", 0.0, 1.0, 0.01, float(Settings.group_volume.get(Settings.TALK_GROUP, 1.0)),
+			func(v: float) -> void: Settings.set_group_volume(Settings.TALK_GROUP, v))
+	_mates = VBoxContainer.new()
+	_mates.add_theme_constant_override("separation", 0)
+	page.add_child(_mates)
+	return scroll
+
+
+func _list_devices() -> void:
+	_devices = AudioServer.get_input_device_list()
+	var names: Array[String] = []
+	for id: String in _devices:
+		names.append("Domyślny" if id == "Default" else id)
+	_device.options = names
+	_device.show_option(maxi(_devices.find(Settings.voice_device), 0))
+
+
+## Osobny suwak dla każdego kumpla: ciszej, głośniej albo wcale. Do końca wspólnej gry.
+func _list_mates() -> void:
+	for old: Node in _mates.get_children():
+		_mates.remove_child(old)
+		old.queue_free()
+	for id: int in Voice.mates_online():
+		var row: Array = []
+		row.append_array(_slider_row(_mates, Net.get_player_name(id), "", 0.0, 2.0, 0.05, Voice.volume_of(id), func(v: float) -> void:
+			Voice.set_volume(id, v)
+			_percent(row[1], v)))
+		_percent(row[1], Voice.volume_of(id))
 
 
 func _game_page() -> Control:
@@ -157,6 +245,7 @@ func _on_reset() -> void:
 	Settings.reset_defaults()
 	(_sens[0] as HSlider).set_value_no_signal(Settings.sensitivity_mult)
 	(_volume[0] as HSlider).set_value_no_signal(Settings.master_volume)
+	(_sense[0] as HSlider).set_value_no_signal(Settings.voice_sense)
 	for group: String in _group_sliders:
 		(_group_sliders[group][0] as HSlider).set_value_no_signal(float(Settings.group_volume.get(group, 1.0)))
 
@@ -281,6 +370,11 @@ func _refresh() -> void:
 	_quality.show_option(Settings.quality)
 	_notes.show_option(Settings.notebook_skin)
 	_fps.show_option(maxi(0, Settings.FPS_OPTIONS.find(Settings.max_fps)))
+	_voice.show_option(Settings.voice_mode)
+	_voice_note.text = Voice.status()
+	(_sense[1] as Label).text = "%d%%" % roundi(Settings.voice_sense * 100.0)
+	_echo.disabled = Settings.voice_mode == Voice.OFF or Voice.broken
+	_echo.set_pressed_no_signal(Voice.echo)
 	_percent(_volume[1], Settings.master_volume)
 	for group: String in _group_sliders:
 		_percent(_group_sliders[group][1], float(Settings.group_volume.get(group, 1.0)))
@@ -312,6 +406,36 @@ class CouchSlider extends HSlider:
 		TapeBar.paint(self, size, GRIP.x * 0.5 + (size.x - GRIP.x) * ratio, COUCH, lit)
 
 
+## Głośność z mikrofonu na żywo, z kreską progu; zielony = ekipa to słyszy.
+class MicMeter extends Control:
+	var _shown: float = 0.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(200, 30)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(delta: float) -> void:
+		if is_visible_in_tree():
+			_shown = maxf(Voice.mic.level, _shown - delta * 1.6)
+			queue_redraw()
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		draw_style_box(RenderBox.make("rowek", Color("f1e4c6")), r)
+		if not Voice.mic.is_open():
+			return
+		var inside: Rect2 = r.grow(-6.0)
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = Color("46b05a") if Voice.mic.talking else Color("e0a94a")
+		fill.set_corner_radius_all(5)
+		if _shown > 0.02:
+			draw_style_box(fill, Rect2(inside.position, Vector2(maxf(inside.size.x * _shown, 10.0), inside.size.y)))
+		if Settings.voice_mode == Voice.OPEN:
+			var x: float = inside.position.x + inside.size.x * Voice.mic.threshold
+			draw_line(Vector2(x, 2.0), Vector2(x, size.y - 2.0), UITheme.MENU_INK, 3.0)
+
+
 ## Wybór jednej z kilku opcji: strzałki po bokach i kropki pod nazwą.
 class Picker extends HBoxContainer:
 	signal picked(index: int)
@@ -320,6 +444,7 @@ class Picker extends HBoxContainer:
 	var _at: int = 0
 	var _name: Label
 	var _dots: Control
+	var _wide: float = 176.0
 
 	func _ready() -> void:
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -328,13 +453,15 @@ class Picker extends HBoxContainer:
 		add_child(left)
 		var mid := VBoxContainer.new()
 		mid.add_theme_constant_override("separation", 0)
-		mid.custom_minimum_size.x = 176.0
+		mid.custom_minimum_size.x = _wide
 		mid.alignment = BoxContainer.ALIGNMENT_CENTER
 		add_child(mid)
 		_name = Label.new()
 		_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_name.add_theme_font_override("font", UITheme.app_font(800, -3))
 		_name.add_theme_font_size_override("font_size", 22)
+		_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_name.clip_text = true
 		mid.add_child(_name)
 		_dots = Control.new()
 		_dots.custom_minimum_size.y = 12.0
@@ -355,6 +482,12 @@ class Picker extends HBoxContainer:
 			show_option(posmod(_at + by, options.size()))
 			picked.emit(_at))
 		return b
+
+	## Szersze pole na długie nazwy.
+	func widen(width: float) -> void:
+		_wide = width
+		if _name != null:
+			(_name.get_parent() as Control).custom_minimum_size.x = width
 
 	func show_option(index: int) -> void:
 		_at = clampi(index, 0, options.size() - 1)
