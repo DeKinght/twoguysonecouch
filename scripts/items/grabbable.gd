@@ -278,20 +278,26 @@ func _physics_process(delta: float) -> void:
 		carrier = null
 		_end_carry()
 	# Leży i śpi, nikt jej nie trzyma, nic się nie zmieniło: takich rzeczy jest w domu ponad setka.
-	if sleeping and _cargo_check > delta and not _in_cargo and holder_count == 0 and _throw_by == 0 and _set_down_left <= 0.0 \
-			and value == _shown_value and (_highlight_done or not required) and _host and global_position == net_position:
+	if sleeping and _cargo_check > delta and (not _in_cargo or is_instance_valid(_cargo_van) and _cargo_van.sleeping) and holder_count == 0 and _throw_by == 0 and _set_down_left <= 0.0 \
+			and value == _shown_value and (_highlight_done or not required) and _host and (_in_cargo or global_position == net_position):
 		_cargo_check -= delta
 		return
 	if multiplayer.is_server():
 		_cargo_check -= delta
 		if _cargo_check <= 0.0:
 			_cargo_check = 0.25
+			var was: Van = _cargo_van if is_instance_valid(_cargo_van) else null
 			_in_cargo = false
 			_cargo_van = null
 			for node in get_tree().get_nodes_in_group("vehicles"):
 				if (node as Van).is_in_cargo(global_position):
 					_in_cargo = true
 					_cargo_van = node as Van
+			if was != _cargo_van:
+				if was != null:
+					was.load_.erase(self)
+				if _cargo_van != null:
+					_cargo_van.load_[self] = Vector3.INF
 			# CCD liczy ruch względem świata, a ściany paki jadą razem z rzeczą: brałoby je za przeszkodę,
 			# hamowało rzecz i rzucało nią o tył. Ściany są grube, więc w pace nie jest potrzebne.
 			continuous_cd = not _in_cargo

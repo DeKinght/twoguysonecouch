@@ -336,14 +336,48 @@ func _parked(delta: float) -> bool:
 		return true
 	can_sleep = false
 	_still_t = _still_t + delta if linear_velocity.length() < 0.07 and angular_velocity.length() < 0.07 else 0.0
-	if _still_t < REST_AFTER:
+	if load_.is_empty():
+		if _still_t < REST_AFTER:
+			return false
+	elif not _load_calm(delta):
 		return false
+	for it: Grabbable in load_:         # wszystko w tej samej chwili: jedna drżąca rzecz budziłaby całą resztę
+		it.linear_velocity = Vector3.ZERO
+		it.angular_velocity = Vector3.ZERO
+		it.sleeping = true
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	can_sleep = true
 	sleeping = true
 	_hold_still(true)
 	return true
+
+
+## Rzeczy na pace (dopisują się same) -> gdzie były na początku spokojnej chwili (układ auta). Pełna paka trzęsła się i liczyła
+## zderzenia bez końca także na parkingu: resory budziły ładunek, a ładunek resory.
+var load_: Dictionary[Grabbable, Vector3] = {}
+const LOAD_REST: float = 2.0
+const LOAD_MOVE: float = 0.03       ## tyle może się przesunąć w LOAD_REST i dalej uchodzi za spokojną [m]
+var _load_t: float = 0.0
+
+
+func _load_calm(delta: float) -> bool:
+	for it: Variant in load_.keys():
+		if not is_instance_valid(it):
+			load_.erase(it)
+	var inv: Transform3D = global_transform.affine_inverse()
+	_load_t += delta
+	var calm: bool = linear_velocity.length() < 0.25 and angular_velocity.length() < 0.25
+	for it: Grabbable in load_:
+		if it.holder_count > 0 or it.freeze or (inv * it.global_position).distance_squared_to(load_[it]) > LOAD_MOVE * LOAD_MOVE:
+			calm = false
+			break
+	if not calm:
+		_load_t = 0.0
+		for it: Grabbable in load_:
+			load_[it] = inv * it.global_position
+		return false
+	return _load_t >= LOAD_REST
 
 
 var _held: bool = false
