@@ -638,12 +638,10 @@ func _physics_process(delta: float) -> void:
 	# ragdollem - wchodząc w leżącego, popychamy go). Ciągnięty przez nas kumpel nie blokuje.
 	# Leżący sam nikogo nie blokuje kapsułą (za niego zderza się ragdoll).
 	if _down_timer <= 0.0:
-		collision_mask = 5 | Door.OPEN_LAYER | PLAYERS_LAYER | GardenProps.PROP_LAYER | Pedestrian.LAYER \
-				| (0 if grabber.is_dragging() else Ragdoll.RAGDOLL_LAYER)
-		collision_layer = PLAYERS_LAYER
+		_set_layers(PLAYERS_LAYER, 5 | Door.OPEN_LAYER | PLAYERS_LAYER | GardenProps.PROP_LAYER | Pedestrian.LAYER \
+				| (0 if grabber.is_dragging() else Ragdoll.RAGDOLL_LAYER))
 	else:
-		collision_mask = 5 | Door.OPEN_LAYER | GardenProps.PROP_LAYER
-		collision_layer = 0
+		_set_layers(0, 5 | Door.OPEN_LAYER | GardenProps.PROP_LAYER)
 	var vy_before: float = velocity.y
 	if not velocity.is_finite():
 		velocity = Vector3.ZERO  # NaN z fizyki - zerujemy, zanim zepsuje pozycję
@@ -690,6 +688,15 @@ func _physics_process(delta: float) -> void:
 	if _held_down:
 		interact_hint = "[%s]  %s" % [Settings.event_text("jump"), "Jump off the forks" if _on_forks else "Break free"]
 	_update_model(false)
+
+
+## Warstwy tylko przy zmianie: każde ustawienie warstwy, maski albo kształtu (nawet na to samo) każe silnikowi obudzić
+## wszystkie rzeczy w pobliżu. Ustawiane co krok nie dawały zasnąć meblom wokół każdego z graczy.
+func _set_layers(layer: int, mask: int) -> void:
+	if collision_layer != layer:
+		collision_layer = layer
+	if collision_mask != mask:
+		collision_mask = mask
 
 
 ## Trampolina albo materac pod nogami: odbija i chroni przed glebą.
@@ -882,8 +889,10 @@ func _update_crouch(delta: float) -> void:
 
 ## Pozycja głowy/kapsuły zależy od wzrostu i od tego, jak bardzo jesteśmy "przewróceni".
 func _apply_height(height: float) -> void:
-	_capsule.height = height
-	collision.position.y = height * 0.5
+	if not is_equal_approx(_capsule.height, height):         # jak w _set_layers: samo ustawienie budzi rzeczy dookoła
+		_capsule.height = height
+	if not is_equal_approx(collision.position.y, _capsule.height * 0.5):
+		collision.position.y = _capsule.height * 0.5
 	# Udawane przewrócenie (przechył kamery i modelu) tylko gdy nie ma ragdolla.
 	var fake: float = 0.0 if _ragdoll() != null else _down_blend
 	head.position.y = lerpf(_eyes(height), 0.35, fake)
@@ -1941,7 +1950,7 @@ func _remote_update(delta: float) -> void:
 		return
 	visible = gear.couch == null
 	collision.disabled = gear.couch != null
-	collision_layer = 0 if net_down or gear.couch != null else PLAYERS_LAYER  # leżący nie blokuje innych
+	_set_layers(0 if net_down or gear.couch != null else PLAYERS_LAYER, collision_mask)  # leżący nie blokuje innych
 	head.rotation.y = 0.0
 	if not net_position.is_finite():
 		return  # uszkodzony stan z sieci - zostajemy w ostatnim dobrym miejscu

@@ -601,7 +601,9 @@ func _update_client_solid() -> void:
 	var solid: bool = vel.length() < 0.35 and is_standing()
 	if solid and collision_layer & CLIENT_LAYER == 0:
 		solid = clear_of_items(global_position)
-	collision_layer = LAYER | (CLIENT_LAYER if solid else 0)
+	var layer: int = LAYER | (CLIENT_LAYER if solid else 0)
+	if collision_layer != layer:      # samo ustawienie (nawet na to samo) budzi wszystkie rzeczy w pobliżu
+		collision_layer = layer
 
 
 ## Czy stojąc w tym punkcie, nie wchodziłby w żaden przedmiot.

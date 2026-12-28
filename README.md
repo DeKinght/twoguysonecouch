@@ -724,6 +724,9 @@ Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog
   Bez tego kot, który tylko oddycha, odświeżał co klatkę cienie wszystkich lamp w okolicy.
 - **Meble muszą zasypiać**: `Grabbable._doze` usypia od razu całą grupę rzeczy stojących przy sobie. Chwiejący się puchar trzymał na nogach
   pół sypialni, a to kosztuje fizykę, cienie i sieć. Sprawdzian: po paru sekundach w nowym domu nic nie powinno mieć `sleeping == false`.
+- **Warstwy i kształty kolizji ustawiaj tylko przy zmianie.** `collision_layer`, `collision_mask`, wymiar albo położenie kształtu ustawione co klatkę
+  (nawet na to samo) każą silnikowi obudzić wszystkie rzeczy w pobliżu. Każdy gracz i klient budził tak meble dookoła siebie. Uwaga na `!=`:
+  `1.8` ze skryptu to nie to samo co `1.8` oddane przez silnik, więc liczby porównuj przez `is_equal_approx`.
 - **Nieruchome siatki Siedziby** skleja po materiale `RenderTuning.join` (oryginały zostają ukryte). Co się rusza albo zmienia wygląd, a nie jest
   drzwiami, sprzętem z `GearRack`, minigrą itp. (`hq_level.gd` `_moves`), musi dostać `set_meta("moves", true)` - inaczej na ekranie stanie w miejscu.
 - **Jezdnie** to jedna siatka na kwadrat (`RenderTuning.weld`), a drzewa dalej niż 180 m to zdjęcia (`CityEdge.tree_photo`). Nowy gatunek
