@@ -36,6 +36,7 @@ func _ready() -> void:
 	width = WIDTH
 	super()
 	position.x = 40.0
+	scale = Vector2.ONE * HUD_SCALE
 	_count = text("", 19, SOFT, side)
 	_count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_bar = TapeBar.new()

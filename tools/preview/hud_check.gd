@@ -152,7 +152,7 @@ func _guide() -> void:
 	await _frames(40)
 	var panel: PanelContainer = hud._damage_panel
 	var dial: Control = speed._dial
-	var top: float = 1080.0 - HudPhone.ABOVE_DIAL - HudPhone.SIZE.y
+	var top: float = 1080.0 - HudPhone.ABOVE_DIAL - HudPhone.SIZE.y * HudPhone.SCALE
 	var under: float = panel.get_viewport_rect().size.y - dial.global_position.y
 	_ok(panel.position.y + panel.size.y <= top and under + 8.0 <= HudPhone.ABOVE_DIAL,
 			"telefon w aucie od %d px (straty kończą się na %d), %d px od dołu (zegar ma %d)" % [top, panel.position.y + panel.size.y, HudPhone.ABOVE_DIAL, under])
@@ -178,8 +178,8 @@ func _cards(guide: HudGuide) -> void:
 		stunts._card_left = 60.0
 		await _frames(120)
 		var screen := Rect2(Vector2.ZERO, guide.get_viewport_rect().size)
-		var a := Rect2(guide.position, guide.size)
-		var b := Rect2(stunts._card.position, stunts._card.size)
+		var a := Rect2(guide.position, guide.size * guide.scale)
+		var b := Rect2(stunts._card.position, stunts._card.size * stunts._card.scale)
 		_ok(stunts._card.visible and screen.encloses(a) and screen.encloses(b) and not a.intersects(b), "%s: samouczek %s, zakłady %s, ekran %s" % ["z notesem" if open else "bez notesu", a, b, screen.size])
 		if open:
 			var n := Rect2(notes.position, notes.size)

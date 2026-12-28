@@ -11,6 +11,7 @@ const GLASS := Rect2(22.0, 40.0, 256.0, 400.0)      ## ekran w obudowie; pod nim
 const FACE_H: float = 200.0              ## zdjęcie dzwoniącego na górze ekranu
 const EDGE := Vector2(40.0, 34.0)        ## od brzegu ekranu gry
 const ABOVE_DIAL: float = 340.0          ## w aucie dolna krawędź stoi tyle od dołu, nad prędkościomierzem (HudVehicle)
+const SCALE: float = BossNote.HUD_SCALE  ## całość pomniejszona; SIZE, GLASS i PEEK są w wymiarach przed zmniejszeniem
 const PEEK: float = 352.0                ## tyle telefonu wystaje w trakcie fuchy
 const BUZZ_EVERY: float = 2.6            ## krótkie „brr-brr” co tyle sekund
 const BUZZ_TURN: float = 0.55            ## [stopnie]
@@ -45,6 +46,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_phone = Phone.new()
 	_phone.visible = false
+	_phone.pivot_offset = SIZE * 0.5
 	add_child(_phone)
 	_screen = _phone.screen
 	_music = _player(RING_LOUD)
@@ -93,16 +95,17 @@ func _process(delta: float) -> void:
 ## Z dołu ekranu na swoje miejsce; między stanami przesuwa się płynnie, a wielkości nie zmienia nigdy.
 func _place(delta: float, working: bool) -> void:
 	var driving: bool = player != null and player.vehicle != null
-	var rest: float = size.y - SIZE.y - EDGE.y
+	var rest: float = size.y - SIZE.y * SCALE - EDGE.y
 	if driving:
-		rest = size.y - ABOVE_DIAL - SIZE.y
+		rest = size.y - ABOVE_DIAL - SIZE.y * SCALE
 	elif working:
-		rest = size.y - PEEK
+		rest = size.y - PEEK * SCALE
 	if _slide <= delta * 3.0:
 		_y = rest
 	_y = lerpf(_y, rest, 1.0 - exp(-delta * 9.0))
 	var shown: float = 1.0 - pow(1.0 - _slide, 3.0)
-	_phone.position = Vector2(size.x - SIZE.x - EDGE.x, lerpf(size.y + 20.0, _y, shown))
+	_phone.scale = Vector2.ONE * SCALE
+	_phone.position = Vector2(size.x - SIZE.x * SCALE - EDGE.x, lerpf(size.y + 20.0, _y, shown)) - SIZE * 0.5 * (1.0 - SCALE)      # skaluje się wokół środka
 
 
 ## Dwa krótkie, słabnące mruknięcia i przerwa. Drga tylko odrobinę, za to zielony klawisz spokojnie pulsuje.
@@ -120,7 +123,6 @@ func _buzz(delta: float, ringing: bool) -> void:
 			push = absf(sin(at / 0.62 * TAU)) * (1.0 - at * 0.8)
 		_music.volume_db = lerpf(RING_LOUD, RING_SOFT, smoothstep(3.0, 9.0, _rung))
 	_phone.lit = move_toward(_phone.lit, (0.62 + 0.38 * sin(_rung * 5.0)) if ringing else 0.0, delta * 6.0)
-	_phone.pivot_offset = SIZE * 0.5
 	_phone.rotation_degrees = push * sin(_rung * 58.0) * BUZZ_TURN
 
 

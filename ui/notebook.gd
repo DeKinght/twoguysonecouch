@@ -28,7 +28,7 @@ const SKINS: Array[Dictionary] = [
 ]
 
 # --- Ekran ---
-const HEIGHT_RATIO: float = 0.46    ## wysokość notesu względem wysokości ekranu
+const HEIGHT_RATIO: float = 0.368    ## wysokość notesu względem wysokości ekranu
 const MARGIN := Vector2(26, 22)
 const TILT_DEG: float = -2.5
 const PEEK_SECONDS: float = 2.6
