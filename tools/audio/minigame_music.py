@@ -13,16 +13,12 @@ import sys
 
 import numpy as np
 
+from radio_music import MAJOR, MINOR, Band, hp, hz, lp, melody
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SR = 32000
 OUT = os.path.join(HERE, "../../assets/audio/minigry")
 os.makedirs(OUT, exist_ok=True)
-
-_src = open(os.path.join(HERE, "radio_music.py"), encoding="utf-8").read().split('\nm, M, d7 = ')[0]   # instrumenty z radia, bez liczenia jego kawałków
-_radio = {"__file__": os.path.join(HERE, "radio_music.py"), "__name__": "radio_music"}
-exec(compile(_src, "radio_music.py", "exec"), _radio)
-hz, lp, hp, adsr, Band, melody = (_radio[k] for k in ("hz", "lp", "hp", "adsr", "Band", "melody"))
-MAJOR, MINOR, BLUES = (_radio[k] for k in ("MAJOR", "MINOR", "BLUES"))
 
 rng = np.random.default_rng(77)
 

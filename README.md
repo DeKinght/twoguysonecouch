@@ -524,9 +524,9 @@ dodają wysokość ziemi (`ground_y`). Współrzędne w planowaniu mają więc y
   Gracz na pace jedzie w układzie busa (`Player._ride_along`), także w sieci.
 - `item_quirk.gd` + `ItemCatalog.LIVELY`: instrumenty grają na wybojach, szafy gubią ubrania.
 - `road_events.gd` (World/Job/Road): materace z auta przed busem i konkurencja; babcia na podwózkę jest telefonem (`podwozka`).
-- `van_radio.gd` (Van/Radio): R zmienia stację, wiadomości komentują jazdę. Na stacji jest pięć kawałków: dwa z `tools/audio/radio_music.py`,
-  trzy z `tools/audio/radio_songs.py` (nuty zapisane tekstem, prawdziwe instrumenty). Nowy kawałek = funkcja w `radio_songs.py` i nazwa pliku w `VanRadio.STATIONS`.
-- Wspólne dla nowych piosenek w radiu i zespole: `tools/audio/song_maker.py` (zapis nut, instrumenty, wzmacniacz, pogłos, głośność, szukanie fałszów).
+- `van_radio.gd` (Van/Radio): R zmienia stację, wiadomości komentują jazdę. Na stacji jest pięć kawałków z `tools/audio/radio_songs.py`
+  (nuty zapisane tekstem, prawdziwe instrumenty). Nowy kawałek = funkcja w `radio_songs.py` i nazwa pliku w `VanRadio.STATIONS`.
+- Wspólne dla radia i nowszych piosenek zespołu: `tools/audio/song_maker.py` (zapis nut, instrumenty, wzmacniacz, pogłos, głośność, szukanie fałszów).
 - Testy: `drive_check.tscn -- <ziarno> [zdarzenia]`, `ride_net_check.tscn -- host|join <port>` (dwa procesy), zdjęcia `ride_view.tscn`, liczba rysowań `draw_check.tscn`.
 
 ### Budynki tła (`tools/buildings/`)

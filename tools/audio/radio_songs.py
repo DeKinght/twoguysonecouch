@@ -1,8 +1,8 @@
-"""Nowe kawałki do radia w busie (assets/audio/radio): po trzy na każdą z czterech stacji, skomponowane od zera do tej gry.
+"""Kawałki do radia w busie (assets/audio/radio): po pięć na każdą z czterech stacji, skomponowane od zera do tej gry.
 python tools/audio/radio_songs.py [nazwa ...]      potrzebne: patrz song_maker.py
 
 Melodie, harmonie i aranżacje są zapisane niżej nutami, więc nie ma tu żadnego cudzego utworu ani nagrania.
-Nowy kawałek: funkcja zwracająca Song, wpis w SONGS i nazwa pliku w VanRadio.STATIONS. Pierwsze dwa na stacji robi radio_music.py.
+Nowy kawałek: funkcja zwracająca Song, wpis w SONGS i nazwa pliku w VanRadio.STATIONS. Szum strojenia robi radio_music.py.
 """
 import multiprocessing
 import os
@@ -13,7 +13,7 @@ import numpy as np
 from song_maker import (SR, Drums, Song, amp, chorus, compress, eq, gated, lufs, master, melody, syn_bass, syn_lead, syn_pad, syn_pluck, tremolo, write)
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/audio/radio")
-LOUD = -11.0             # tyle, co starsze kawałki na tej samej gałce
+LOUD = -11.0             # wszystkie kawałki na tej samej gałce tak samo głośno
 
 
 def warm(x):
@@ -34,6 +34,65 @@ def solo(x):
 
 
 # --- REGRET FM: syntezatory i saksofon -----------------------------------------------------------------------
+
+def regret_1():
+    s = Song("regret_1", "Sorry, Wrong Heart", 104, 32, "Am", room=2.1, echo_step=.75)
+    refrain = "Dm F C G Dm F Em E7"
+    intro, a, b, br, b2, end = s.chords("Am G"), s.chords("Am F C G Am F C G", 2), s.chords(refrain, 10), s.chords("Am F C G", 18), s.chords(refrain, 22), s.chords("Am Am", 30)
+    d = Drums(s, 24, kick=-3.5, snare=-4, hats=-15, snare_rev=.1, snare_fx=(gated,))
+    d.beat(2, 8, K="x.....x.x.......", S="....x.......x...", h="x.x.x.x.x.x.x.x.").beat(18, 4, K="x...x...x...x...", k="....x.......x...", a="oooooooooooooooo")
+    for at in (10, 22):
+        d.beat(at, 8, K="x.....x.x..x....", S="....X.......X...", h="x.o.x.o.x.o.x.o.", t="..o...o...o...o.")
+    d.fill(9).fill(21).fill(29).crash(2, 10, 18, 22, 30).beat(30, 1, K="x...............")
+    low = s.track("bas", syn_bass, level=-3, rev=0, duck=.35)
+    low.bass(a, "R--R--R5", 33)
+    low.bass(b + b2, "RRRR8R5a", 33)
+    low.bass(br, "R8R8R8R8", 33)
+    low.bass(end[:1], "R-------", 33)
+    s.track("tło", syn_pad, level=-10, rev=.35, duck=.45).comp(intro + a + b + br + b2 + tied(end), "x-------", 62, n=3)
+    twang = lambda x: eq(chorus(x, .0028, .8, .7), ("hp", 180), ("peak", 3000, 2, 1))
+    s.track("gitara z chorusem", 27, level=-8, pan=-.35, rev=.25, dly=.35, fx=(twang,)).arp(intro + a + br, "0.2.3.2.4.3.2.1.", 66, .65)
+    lead = s.track("gitara", 27, level=0, rev=.28, dly=.35, vib=.1, glide=.3, fx=(squeeze, twang))
+    lead.tune("""e5:1.5 c5:.5 a4:1 c5 | a4:1 c5 f5:1.5 e5:.5 | g5:1.5 e5:.5 c5:1 e5 | d5:3 r:1 |
+                 e5:1.5 c5:.5 a4:1 e5 | f5:1 a5 g5:.5 f5 c5:1 | e5:1 g5 c6:1.5 g5:.5 | b5:1 a5:.5 g5 d5:2 |""", 2, .78)
+    hook = """f5:1 a5 d6:1.5 c6:.5 | a5:1.5 c6:.5 a5:1 f5 | g5:1 c6 e6:1.5 d6:.5 | d6:1 b5 g5:2 |
+              f5:1 a5 d6:1.5 e6:.5 | f6:1.5 e6:.5 c6:1 a5 | b5:1 g5 e5 g5 | g#5:1 b5 e6:2 |"""
+    sung = s.track("melodia", syn_lead, level=-1, rev=.28, dly=.3)
+    both = sung.tune(hook, 10, .82) + sung.tune(hook, 22, .88)
+    s.track("drugi głos", syn_lead, level=-9, pan=.35, rev=.32).harmony(both, -2)
+    s.track("blachy", 62, level=-9, pan=.2, rev=.25, fx=(chorus,)).comp(b + b2, "x--x--..", 69, .75, n=3)
+    s.track("dzwonki", syn_pluck, level=-3, rev=.35, dly=.55).tune("a5:.5 c6 e6 c6 a5:1 e5 | a5:.5 c6 f6 c6 a5:1 f5 | g5:.5 c6 e6 c6 g5:1 e5 | d5:.5 g5 b5 d6 b5:2 |", 18, .8)
+    lead.tune("a5:4 | r:4 |", 30, .7)
+    return s
+
+
+def regret_2():
+    s = Song("regret_2", "Ex Machina", 116, 34, "Em", room=1.6, echo_step=.75)
+    verse, refrain = "Em G D A", "C D Em G C D A B7"
+    intro, a, b, br, b2, end = s.chords(verse), s.chords(verse, 4, 2), s.chords(refrain, 12), s.chords(verse, 20), s.chords(refrain, 24), s.chords("Em Em", 32)
+    d = Drums(s, 24, kick=-3, snare=-5, hats=-13, perc=-13, snare_rev=.2)
+    d.beat(0, 32, K="x...x...x...x...", h="..x...x...x...x.").beat(4, 28, S="....x.......x...").beat(4, 16, c="x..x..x...x.x...").beat(12, 8, k="....x.......x...", a="o.ooo.ooo.ooo.oo").beat(24, 8, k="....x.......x...", a="o.ooo.ooo.ooo.oo", c="x..x..x...x.x...")
+    d.fill(11).fill(19).fill(23).fill(31).crash(4, 12, 24, 28, 32).beat(32, 1, K="x...............")
+    low = s.track("bas", syn_bass, level=-2.5, rev=0, duck=.3)
+    low.bass(intro + a + br, "R.88R.88", 28)
+    low.bass(b + b2, "R8R8R85a", 28)
+    low.bass(end[:1], "R-------", 28)
+    s.track("tło", syn_pad, level=-11, rev=.35, duck=.55).comp(a + b + br + b2 + tied(end), "x-------", 64, n=3)
+    s.track("chór", 52, level=-10, rev=.45, swell=True).comp(b + b2 + tied(end), "x-------", 72, .7, n=3)
+    s.track("sekwencja", syn_pluck, level=-11, rev=.25, dly=.45, duck=.35).arp(intro + b + br + b2, "0312 0412 0312 0514", 64)
+    s.track("blachy", 62, level=-9, pan=-.3, rev=.25, fx=(chorus,)).comp(a + b + b2, "x..x..x...x.....", 67, .75, .25, 3)
+    s.track("klawisze", 5, bank=8, level=-1, rev=.28, dly=.3, fx=(squeeze,)).tune("""
+        b4:.5 e5 r e5 f#5 g5:1.5 | g5:.5 f#5 r d5 b4:2 | a4:.5 d5 r d5 e5 f#5:1.5 | e5:.5 c#5 r e5 a4:2 |
+        b4:.5 e5 r e5 f#5 g5:1.5 | b5:.5 a5 r g5 d5:2 | f#5:.5 a5 r a5 g5 f#5:1.5 | e5:1 a5 c#6 a5 |""", 4, .85)
+    hook = """e6:1.5 d6:.5 c6:1 g5 | f#5:1 a5 d6:1.5 c6:.5 | b5:1.5 a5:.5 g5:1 e5 | d5:1 g5 b5:2 |
+              e6:1.5 d6:.5 c6:1 g5 | a5:1 d6 f#6:1.5 e6:.5 | e6:1 c#6 a5 c#6 | d#6:1 b5 f#5 b5 |"""
+    lead = s.track("melodia", syn_lead, level=-1, rev=.26, dly=.3)
+    both = lead.tune(hook, 12, .82) + lead.tune(hook, 24, .88)
+    s.track("drugi głos", syn_lead, level=-9, pan=.35, rev=.3).harmony(both, -2)
+    lead.tune("e5:.5 g5 b5 e6 d6 b5 g5 b5 | d6:.5 b5 g5 b5 d6:1 g6 | f#6:.5 d6 a5 d6 f#6:1 a5 | e6:.5 c#6 a5 c#6 e6:1 c#6 |", 20, .8)
+    lead.tune("e6:4 | r:4 |", 32, .75)
+    return s
+
 
 def regret_3():
     s = Song("regret_3", "Seen at 2:47", 106, 32, "Am", room=2.0)
@@ -131,6 +190,61 @@ def regret_5():
 
 # --- WHINE COUNTRY 101: gitary, skrzypce, banjo --------------------------------------------------------------
 
+def whine_1():
+    s = Song("whine_1", "My Truck Won't Call Me Back", 84, 23, "G", swing=.63, room=1.6, echo_step=.5)
+    intro, a, b, c, end = s.chords("D7 G"), s.chords("G C G D7 C G D7 G", 2), s.chords("C G D7 G C G A7 D7", 10), s.chords("C G D7 G", 18), s.chords("G", 22)
+    body = intro + a + b + c
+    s.track("gitara", 25, level=-6.5, pan=-.3, rev=.14).pick(body, "b . 123 . f . 123 1", .66)
+    s.track("gitara koniec", 25, level=-9, rev=.2).strum(end, "D.......", .7)
+    s.track("pianino", 3, level=-10, pan=.4, rev=.18).comp(a + b + c, "..x...xx", 67, .6, n=3, roll=.008)
+    low = s.track("bas", 32, level=-3.5, rev=.05, fx=(squeeze,))
+    low.bass(intro + a + c, "R---5---", 31)
+    low.bass(b, "R-3-5-6-", 31)
+    low.bass(end, "R-------", 31)
+    d = Drums(s, 40, kick=-8, snare=-9, hats=-17, snare_rev=.2)
+    d.beat(1, 21, .5, K="x...x...", S="..x...x.", h="x.xxx.xx").beat(10, 8, .5, R="x.xxx.xx").beat(22, 1, 4.0, K="x", C="o")
+    fiddle = s.track("skrzypce", 110, level=-.5, pan=.2, rev=.3, vib=.14, swell=True, fx=(lambda x: eq(x, ("hp", 200), ("peak", 3200, -3, 1)),))
+    steel = s.track("płacząca gitara", 26, bank=8, level=0, rev=.32, dly=.18, vib=.2, glide=1.2, fx=(warm, squeeze))
+    fiddle.tune("f#5:1 a5 c6 a5 | b5:1 g5 d5:2 |", 0, .7)
+    steel.tune("""d5:1.5 b4:.5 d5:1 g5 | e5:1.5^ d5:.5 c5:1 e5 | d5:1 b4:.5 a4 g4:1 b4 | a4:3 b4:.5 c5 |
+                  e5:1.5 g5:.5 e5:1 c5 | d5:1 b4 d5:2 | c5:1 a4:.5 c5 f#5:1 a5 | g5:3 r:1 |""", 2, .8)
+    mid = fiddle.tune("""g5:1 e5:.5 g5 c6:2 | b5:1.5 g5:.5 d5:2 | f#5:1 a5 c6:1.5 a5:.5 | b5:3 d6:1 |
+                         c6:1.5 g5:.5 e5:1 g5 | b5:1 g5 d5 b4 | c#5:1 e5 g5:1.5 e5:.5 | f#5:2 a5:1 c6 |""", 10, .82)
+    s.track("drugie skrzypce", 110, level=-6, pan=.5, rev=.3, vib=.12, swell=True).harmony(mid, -2, .65)
+    last = steel.tune("e5:1.5 g5:.5 c6:1 g5 | b5:1 g5 d5:2 | c5:1 d5:.5 f#5 a5:1 c6 | g5:3 r:1 | b4:1 d5 g5:2 |", 18, .85)
+    fiddle.harmony(last[:-3], -2, .55)
+    return s
+
+
+def whine_2():
+    s = Song("whine_2", "Two-Step to the Impound Lot", 96, 28, "D", swing16=.57, room=1.3, echo_step=.5)
+    form = "D D7 G D A7 G D A7"
+    intro, a, b, c, end = s.chords("D D"), s.chords(form, 2), s.chords(form, 10), s.chords(form, 18), s.chords("D D", 26)
+    body = a + b + c
+    d = Drums(s, 40, kick=-7, snare=-8, hats=-17)
+    d.beat(0, 26, K="x...x...x...x...", S="ooooXoooooooXooo").beat(18, 8, t="..x...x...x...x.").fill(9).fill(17).fill(25).beat(26, 1, 4.0, K="x", C="o")
+    s.track("gitara", 25, level=-6, pan=-.35, rev=.1).strum(body, "D.d.D.dUD.d.D.dU", .7, .25)
+    low = s.track("bas", 32, level=-3, rev=.05, fx=(squeeze,))
+    low.bass(intro + body, "R.5.R.5a", 28)
+    low.bass(end[:1], "R-------", 28)
+    s.track("tłumiona", 28, level=-9, pan=.4, rev=.1).comp(body, "x.xx.xx.", 57, .7, n=2)
+    s.track("pianino", 3, level=-11, pan=.25, rev=.15).comp(b + c, ".x.x.x.x", 69, .6, n=3)
+    twang = lambda x: eq(tremolo(x, 6.4, .3), ("low", 200, 2), ("peak", 2400, 3, 1))
+    tele = s.track("telecaster", 27, level=0, rev=.24, dly=.22, vib=.1, glide=.6, fx=(squeeze, twang))
+    tele.tune("d4:.5 d4 f#4 a4 d5 a4 f#4 a4 | d4:.5 c4 a3 c4 d4:2 |", 0, .75)
+    riff = """d4:.5 f#4 a4:1 f#4:.5 e4 d4:1 | d4:.5 f#4 a4:1 c5:1.5^ a4:.5 | b4:1 g4:.5 b4 d5:1 b4 | a4:1 f#4:.5 e4 d4:2 |
+              c#4:.5 e4 a4:1 g4:.5 e4 c#4:1 | d4:.5 g4 b4:1 a4:.5 g4 d4:1 | f#4:1 a4 d5:1.5^ a4:.5 | e4:1 g4 a4:2 |"""
+    tele.tune(riff, 2, .85)
+    harp = s.track("harmonijka", 22, level=0, rev=.28, dly=.2, vib=.12, swell=True, fx=(warm,))
+    harp.tune("""a5:.5 f#5 d5 f#5 a5:1 d6 | c6:1.5^ a5:.5 f#5:1 a5 | b5:.5 d6 b5 g5 d5:1 g5 | f#5:1.5 e5:.5 d5:2 |
+                 e5:.5 a5 c#6 a5 g5:1 e5 | d5:.5 g5 b5 g5 d6:1 b5 | a5:.5 f#5 d5 f#5 a5:1 f#5 | e5:1 c#5 e5 g5 |""", 10, .82)
+    again = tele.tune(riff, 18, .9)
+    harp.harmony(again, 9, .6)
+    tele.tune("d5:.5 a4 f#4 a4 d4:2 | r:4 |", 26, .85)
+    s.track("koniec", 25, level=-8, rev=.2).strum(tied(end), "D...............", .75)
+    return s
+
+
 def whine_3():
     s = Song("whine_3", "She Took the Dog and the Truck", 98, 38, "G", bar=3, room=1.7)
     intro, a, b, end = s.chords("G C D G"), s.chords("G G C G G G D D G G7 C Cm G D G G", 4), s.chords("C C G G D D G G7 C C G Em Am D G G", 20), s.chords("G G", 36)
@@ -211,6 +325,67 @@ def whine_5():
 
 
 # --- HOLD MUSIC RADIO: bossa, winda, poczekalnia -------------------------------------------------------------
+
+def hold_1():
+    s = Song("hold_1", "Your Call Is Important", 126, 38, "F", room=1.5, echo_step=1.0)
+    form = "Gm7 C7 Fmaj7 Fmaj7 Gm7 C7 Fmaj7 "
+    intro, p1, p2, p3, p4, end = s.chords("Fmaj7 Dm7 Gm7 C7"), s.chords(form + "D7", 4), s.chords(form + "F6", 12), s.chords("Dm7 G7 Cmaj7 Cmaj7 Cm7 F7 Bbmaj7 C7", 20), s.chords(form + "F6", 28), s.chords("Gm7:2 C7:2 Fmaj9", 36)
+    body = intro + p1 + p2 + p3 + p4 + end[:2]
+    s.track("gitara", 24, level=-6, pan=-.3, rev=.16).comp(body, "x.xx.x.xx.x.xx.x", 62, .6, roll=.005)
+    piano = s.track("pianino", 0, level=-9, pan=.3, rev=.22)
+    piano.comp(p1 + p2 + p4, "..x..x....x.x...", 69, .5, roll=.006)
+    piano.comp(end[2:], "x-------", 69, .55, n=5, roll=.05)
+    low = s.track("bas", 32, level=-4, rev=.05, fx=(squeeze,))
+    low.bass(body, "R--5R--5", 29)
+    low.bass(end[2:], "R-------", 29)
+    d = Drums(s, 40, kick=-10, snare=-12, hats=-16, perc=-15, snare_rev=.2)
+    d.beat(2, 35, K="x.....x.x.....x.", s="x.....x.....x.......x.....x.....", a="xooxxooxxooxxoox").beat(12, 25, G="......x.......xx", b="..........x.....").beat(20, 8, R="x...x...x...x...")
+    call = s.track("gwizdanie", 78, level=0, rev=.32, dly=.15, vib=.12, glide=.4, fx=(warm,))
+    top = """r:.5 d5 f5 g5 bb5:1.5 a5:.5 | g5:1 e5:.5 g5:1.5 r:1 | r:.5 c5 e5 f5 a5:1.5 g5:.5 | e5:2.5 c5:.5 d5 e5 |
+             f5:1 d5:.5 f5:1 g5:.5 a5:1 | bb5:1.5 a5:.5 g5:1 e5 |"""
+    call.tune(top + " a5:1.5 c6:.5 a5:2 | f#5:1 a5 c6 a5 |", 4, .75)
+    call.tune(top + " a5:1 g5:.5 f5:1.5 c5:1 | f5:3 r:1 |", 12, .8)
+    vibes = s.track("wibrafon", 11, level=-1.5, pan=.15, rev=.3, dly=.15, fx=(lambda x: tremolo(x, 4.6, .3),))
+    vibes.tune("""a5:1.5 f5:.5 d5:1 f5 | b5:1.5 g5:.5 f5:1 d5 | e5:1 g5 b5:2 | g5:1.5 e5:.5 c5:2 |
+                  eb5:1 g5 bb5:1.5 g5:.5 | a5:1.5 c6:.5 eb6:2 | d6:1.5 bb5:.5 a5:1 f5 | e5:1 g5 bb5 c6 |""", 20, .82)
+    last = call.tune(top + " a5:1 g5:.5 f5:1.5 c5:1 | f5:3 r:1 |", 28, .84)
+    vibes.harmony(last, -2, .5)
+    s.track("smyczki", 49, level=-12, rev=.38, swell=True, fx=(strings,)).comp(p3 + p4 + end, "x-------", 70, .6, .5, 3)
+    call.tune("d5:1 f5 e5 g5 | a5:4 |", 36, .75)
+    return s
+
+
+def hold_2():
+    s = Song("hold_2", "Estimated Wait: Forever", 112, 31, "Am", room=1.8, echo_step=1.0)
+    verse = "Am Dm E7 Am Am Dm E7 Am"
+    intro, a, b, c, coda, end = s.chords("Am E7"), s.chords(verse, 2), s.chords("F G C Am Dm Am E7 Am", 10), s.chords(verse, 18), s.chords("Dm Am E7 Am", 26), s.chords("E7:2 Am:2", 30)
+    body = intro + a + b + c + coda
+    low = s.track("bas", 32, level=-3.5, rev=.06, fx=(squeeze,))
+    low.bass(body, "R--RR-5-", 28)
+    low.bass(end, "R-..", 28)
+    s.track("gitara", 24, level=-6, pan=-.3, rev=.18).comp(body, "x..xx.x.", 62, .68, roll=.008)
+    s.track("pianino", 0, level=-9, pan=.3, rev=.2).comp(b + c + coda, "x..xx.x.", 57, .6, n=3, spread=True)
+    s.track("pizzicato", 45, level=-9, pan=.45, rev=.25).comp(a + c, "..x...x.", 69, .7, n=3)
+    d = Drums(s, 40, kick=-9, snare=-12, hats=-18, perc=-14)
+    d.beat(2, 28, K="x.....x.x.......", s="......x.....x...", a="x.oox.oox.oox.oo").beat(18, 12, v="x..x..x.....x...")
+    band = s.track("bandoneon", 23, level=0, rev=.24, vib=.06, swell=True, fx=(lambda x: eq(x, ("hp", 180), ("peak", 3000, -2, 1)),))
+    tune = """e5:1.5 d#5:.5 e5:1 a5 | a5:1.5 g5:.5 f5:1 d5 | e5:.5 f5 e5 d5 b4:1 g#4 | a4:1 c5 e5:2 |
+              a5:1.5 g#5:.5 a5:1 c6 | d6:1.5 c6:.5 a5:1 f5 | e5:.5 g#5 b5 d6 c6 b5 g#5:1 | a5:3 r:1 |"""
+    band.tune(tune, 2, .8)
+    vio = s.track("skrzypce", 40, level=0, pan=.1, rev=.34, vib=.16, glide=.4, swell=True, fx=(strings, warm))
+    vio.tune("""c6:1.5 a5:.5 f5:1 a5 | b5:1.5 g5:.5 d5:1 g5 | e5:1 g5 c6:1.5 b5:.5 | a5:1.5 b5:.5 c6:2 |
+                d6:1 a5 f5 a5 | c6:1.5 b5:.5 a5:1 e5 | g#5:1 b5 d6 b5 | c6:1 a5 e5:2 |""", 10, .82)
+    again = band.tune(tune, 18, .88)
+    vio.harmony(again, 2, .62)
+    s.track("smyczki", 49, level=-11, rev=.38, swell=True, fx=(strings,)).comp(b + c + coda, "x-------", 69, .6, n=3)
+    both = "f5:1 a5 d6:2 | c6:1 a5 e5:2 | g#5:.5 a5 b5 d6 c6 b5 g#5:1 | a5:3 r:1 |"
+    band.tune(both, 26, .85)
+    vio.tune(both, 26, .75)
+    stab = s.track("koniec", 0, level=-5, rev=.3)
+    stab.comp(end, "x...", 64, .95, spread=True)
+    band.tune("b5:.5 r:1.5 a5:.5 r:1.5 |", 30, .95)
+    return s
+
 
 def hold_3():
     s = Song("hold_3", "You Are Number 4006", 136, 38, "F", room=1.6, echo_step=1.0)
@@ -306,6 +481,72 @@ def shuffle_riff(track, chords, v=.8):
                 track.add(at + i / 2, .5 if i % 2 == 0 else .4, r + k, v * (1 if i % 2 == 0 else .82))
 
 
+def freedom_1():
+    s = Song("freedom_1", "Walk Softly, Drive Loudly", 132, 38, "Em", room=1.3, echo_step=.5)
+    refrain = "C D E5 E5 C D A B"
+    _, a, b, sol, b2, end = s.chords("E5 E5 E5 E5"), s.chords("E5 G A E5 E5 G A E5", 4), s.chords(refrain, 12), s.chords("E5 G A E5 E5 G A E5", 20), s.chords(refrain, 28), s.chords("E5 E5", 36)
+    d = Drums(s, 16, kick=-3.5, snare=-3.5, hats=-14, snare_rev=.16)
+    d.beat(2, 34, K="x..x..x.x.x.....", S="....X.......X...").beat(0, 12, h="x...x...x...x...").beat(12, 24, R="x.x.x.x.x.x.x.x.").fill(3).fill(11).fill(19).fill(27).fill(35).crash(2, 4, 12, 16, 20, 28, 32, 36).beat(36, 1, 4.0, K="x", S="x")
+    wall = s.track("gitary", 27, level=-5, rev=.06, double=True, fx=(lambda x: amp(x, 22, 1),))
+    riff = "e2:.5 e2 g2 e2 a2:1 g2:.5 e2 | e2:.5 e2 b2 a2 g2:1 d2:.5 d#2 | "
+    for at in (0, 2):
+        wall.tune(riff, at, .85, 0, False)
+        wall.tune(riff, at, .75, 12, False)
+    wall.comp(a + sol, "x--x--x-xx-x----", 50, .85, .25, 2, True)
+    wall.comp(b + b2, "x-xxx-xx", 50, .85, .5, 2, True)
+    wall.comp(tied(end), "x" + "-" * 15, 50, .9, .5, 2, True)
+    low = s.track("bas", 34, level=-3.5, rev=.02, fx=(squeeze,))
+    low.tune(riff, 2, .85, 0, False)
+    low.bass(a + sol, "R-.R-.R-RR.R-.5.", 28, .85, .25)
+    low.bass(b + b2, "RRRRRRR5", 28)
+    low.bass(tied(end), "R" + "-" * 15, 28)
+    s.track("organy", 18, level=-12, pan=.3, rev=.18).comp(b + sol + b2, "x-------", 64, .6, n=3)
+    lead = s.track("gitara solo", 29, level=0, rev=.22, dly=.25, vib=.2, glide=.2, fx=(solo,))
+    lead.tune("""e5:1 g5:.5 e5 d5 b4 d5:1 | d5:1 b4:.5 d5 g5:2 | a5:1 g5:.5 e5 c#5:1 e5 | e5:2^ b4:1 d5 |
+                 e5:.5 e5 g5 a5 b5:1 a5:.5 g5 | b5:1 a5:.5 g5 d5:2 | c#6:1^ a5:.5 g5 e5:1 a5 | b5:3^ r:1 |""", 4, .85)
+    hook = """e5:1 g5 c6:1.5^ b5:.5 | a5:1 f#5 d5 f#5 | e5:1 g5:.5 b5:1.5^ a5:.5 g5 | e5:3 r:1 |
+              g5:1 c6 e6:1.5^ d6:.5 | d6:1 a5 f#5 a5 | c#6:1 e6 c#6 a5 | b5:2 d#6:1 f#6 |"""
+    one = lead.tune(hook, 12, .88)
+    lead.tune("""e6:.5^ d6 b5 e6 d6 b5 a5 g5 | b5:.5 d6 g6:1^ d6:.5 b5 g5:1 | a5:.5 c#6 e6 c#6 a5 c#6 e6:1 | g6:.5 e6 d6 b5 e6:2^ |
+                 b5:.5 g5 e5 b5 g5 e5 b5 g5 | d6:.5 b5 g5 d6 b5 g5 d6 b5 | c#6:.5 e6 a6:1.5^ e6:.5 c#6:1 | e6:.5 g6 e6 d6 b5:2^v |""", 20, .92)
+    two = lead.tune(hook, 28, .92)
+    s.track("druga gitara", 29, level=-5, pan=.4, rev=.2, vib=.15, fx=(solo,)).harmony(one + two, 2, .75)
+    lead.tune("e6:4^v | r:4 |", 36, .95)
+    return s
+
+
+def freedom_2():
+    s = Song("freedom_2", "Louder Than Facts", 148, 42, "A", room=1.1, echo_step=.5)
+    verse, refrain = "A A D E", "D A E A D A B7 E"
+    intro, a, b, sol, b2, end = s.chords(verse, 0, 2), s.chords(verse, 8, 2), s.chords(refrain, 16), s.chords(verse, 24, 2), s.chords(refrain, 32), s.chords("A A", 40)
+    d = Drums(s, 16, kick=-3.5, snare=-3.5, hats=-14, perc=-11, snare_rev=.14)
+    d.beat(0, 4, c="x...x...x...x...").beat(4, 36, K="x.......x.x.....", S="....X.......X...").beat(4, 12, h="x.x.x.x.x.x.x.x.", c="x...x...x...x...").beat(16, 24, R="x.x.x.x.x.x.x.x.").beat(16, 8, t="....x.......x...").beat(32, 8, t="....x.......x...", c="x...x...x...x...")
+    d.fill(3).fill(7).fill(15).fill(23).fill(31).fill(39).crash(4, 8, 16, 20, 24, 32, 36, 40).beat(40, 1, 4.0, K="x", S="x")
+    wall = s.track("gitary", 27, level=-5, rev=.06, double=True, fx=(lambda x: amp(x, 15, 2),))
+    wall.comp(intro + a + sol, "x-.x-.x-", 50, .88, .5, 3, True)
+    wall.comp(b + b2, "xxx-xxx-", 50, .85, .5, 3, True)
+    wall.comp(tied(end), "x" + "-" * 15, 50, .9, .5, 3, True)
+    low = s.track("bas", 34, level=-3.5, rev=.02, fx=(squeeze,))
+    low.bass(intro[4:] + a + b + sol + b2, "RRRRRR5a", 28)
+    low.bass(tied(end), "R" + "-" * 15, 28)
+    s.track("pianino", 1, level=-9, pan=.35, rev=.14).comp(intro[4:] + b + sol + b2, "xxxxxxxx", 74, .62, n=3)
+    organ = s.track("organy", 18, level=-4, pan=-.2, rev=.18)
+    lead = s.track("gitara solo", 29, level=0, rev=.2, dly=.22, vib=.18, glide=.2, fx=(solo,))
+    lead.tune("a4:.5 c#5 e5 a5 g5 e5 c#5 e5 | a5:1^ g5:.5 e5 a4:2 | d5:.5 f#5 a5 d6 a5 f#5 d5:1 | e5:.5 g#5 b5 e6 b5:2^ |", 4, .85)
+    words = """a4:.5 c#5 e5:1 f#5:.5 e5 c#5:1 | a4:.5 c#5 e5:1 g5 e5 | f#5:.5 a5 f#5:1 d5 f#5 | e5:1.5 d5:.5 b4:2 |
+               a4:.5 c#5 e5:1 f#5:.5 e5 c#5:1 | a5:1 g5:.5 e5 c#5:1 e5 | d5:.5 f#5 a5:1 b5:.5 a5 f#5:1 | g#5:1 b5 e5:2 |"""
+    organ.harmony(lead.tune(words, 8, .84), -7, .7)
+    hook = """a5:1 a5:.5 f#5 a5:1 d6 | c#6:1.5^ a5:.5 e5:2 | b5:1 b5:.5 g#5 b5:1 e6 | c#6:3^ r:1 |
+              d6:1 d6:.5 a5 f#5:1 a5 | c#6:1 a5 e5 a5 | d#6:1 b5 a5 f#5 | g#5:1 b5 e6:2^ |"""
+    both = lead.tune(hook, 16, .88)
+    lead.tune("""a5:.5^ c#6 e6 c#6 a5:1 e5 | g5:.5 a5 c#6 a5 g5 e5 g5:1 | f#5:.5 a5 d6 f#6 d6:1 a5 | b5:.5 g#5 e5 g#5 b5:2^ |
+                 c#6:.5 a5 e5 c#6 a5 e5 c#6 a5 | e6:.5 c#6 a5 e6 c#6 a5 e6 c#6 | f#6:.5 d6 a5 f#6 a6:2^ | g#6:.5 e6 b5 g#5 b5:2^v |""", 24, .92)
+    both += lead.tune(hook, 32, .92)
+    s.track("druga gitara", 29, level=-5, pan=.4, rev=.2, vib=.15, fx=(solo,)).harmony(both, 2, .75)
+    lead.tune("a5:4^v | r:4 |", 40, .95)
+    return s
+
+
 def freedom_3():
     s = Song("freedom_3", "Bigger Truck", 126, 35, "E", swing=.64, room=1.2, echo_step=.5)
     _, a, b, sol, out, _ = s.chords("E5 E5 E5 E5"), s.chords("E7 E7 A7 E7 A7 A7 B7 B7", 4), s.chords("A7 A7 E7 E7 B7 A7 E7 B7", 12), s.chords("E7 E7 A7 E7 A7 A7 B7 B7", 20), s.chords("B7 A7 E7 E7", 28), s.chords("E5 E5 E5", 32)
@@ -398,7 +639,8 @@ def freedom_5():
     return s
 
 
-SONGS = {f.__name__: f for f in (regret_3, regret_4, regret_5, whine_3, whine_4, whine_5, hold_3, hold_4, hold_5, freedom_3, freedom_4, freedom_5)}
+SONGS = {f.__name__: f for f in (regret_1, regret_2, regret_3, regret_4, regret_5, whine_1, whine_2, whine_3, whine_4, whine_5,
+                                 hold_1, hold_2, hold_3, hold_4, hold_5, freedom_1, freedom_2, freedom_3, freedom_4, freedom_5)}
 
 
 def make(name):
