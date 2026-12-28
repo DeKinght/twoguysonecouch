@@ -35,7 +35,7 @@ static func find(rival_id: String) -> Dictionary:
 
 
 static func display_name(rival_id: String) -> String:
-	return String(find(rival_id).get("name", "konkurencja"))
+	return String(find(rival_id).get("name", "the competition"))
 
 
 ## Losuje firmę (wagi `weight`) - rng zlecenia, więc u wszystkich ta sama.

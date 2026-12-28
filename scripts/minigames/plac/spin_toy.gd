@@ -219,7 +219,7 @@ class Board extends MiniHud:
 			draw_arc(c, 88, PI * 0.8, PI * 2.2, 40, Color(INK, 0.14), 14, true)
 			draw_arc(c, 88, PI * 0.8, PI * (0.8 + 1.4 * g.speed / SpinToy.TOP), 40, Color("f29a1c"), 14, true)
 			write("%d" % roundi(rpm), c, 56, INK, 0)
-			write("obr./min", c + Vector2(0, 50), 21, SOFT, 0)
-		var rec: String = PlayToy.best("karuzela", "obr./min", 1.0, 0)
+			write("rpm", c + Vector2(0, 50), 21, SOFT, 0)
+		var rec: String = PlayToy.best("karuzela", "rpm", 1.0, 0)
 		if rec != "":
 			record(rec)

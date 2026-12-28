@@ -516,7 +516,7 @@ func _build_work() -> void:
 			words.alignment = BoxContainer.ALIGNMENT_CENTER
 			words.add_theme_constant_override("separation", -2)
 			words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var name_ := squeeze(_text(it["name"], 24 if few else 19, INK, true), 14)
+			var name_: Label = squeeze(_text(it["name"], 24 if few else 19, INK, true), 14)
 			name_.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			words.add_child(name_)
 			var state := _text("", 19 if few else 16, GREY)
@@ -837,12 +837,12 @@ class OfferCard extends PanelContainer:
 		var pad := ComputerScreen.padded(col, 16, 10)
 		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		all.add_child(pad)
-		var title := squeeze(JobsApp._text(job["title"], 22, INK, true), 16)
+		var title: Label = JobsApp.squeeze(JobsApp._text(job["title"], 22, INK, true), 16)
 		title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		col.add_child(title)
 		_pay = JobsApp._text(ComputerScreen._money(JobCatalog.perfect_pay(job)), 36, ORANGE, true)
 		col.add_child(_pay)
-		_foot = squeeze(JobsApp._text("", 17, GREY), 13)
+		_foot = JobsApp.squeeze(JobsApp._text("", 17, GREY), 13)
 		_foot.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		col.add_child(_foot)
 		_stamp = Stamp.new()

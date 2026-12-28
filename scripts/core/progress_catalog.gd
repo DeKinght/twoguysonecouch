@@ -72,7 +72,7 @@ const TEXTS: Dictionary = {
 	"bank:policy": ["Insurance", "The bank pays back half the damage from one job. You buy it before you start."],
 	"rule:vip": ["Hard Jobs and VIPs", "Hard jobs show up on the board. VIPs pay best, but they want a 4.0★ company."],
 	"rule:tender": ["Bidding", "The client picks between you and the competition. Your rating counts."],
-	"bank:deposit": ["Deposit Return", "Money away for two nights, 8% profit."],
+	"bank:deposit": ["Business Deposit", "Money away for two nights, 8% profit."],
 	"app:darkweb": ["Dark Web", "A new icon on the computer. A fence, a laundry, and night work."],
 	"rule:crew": ["Rival Crew", "They can show up in their own van and grab the furniture. Chase them off."],
 	"rule:sabotage": ["Sabotage", "On the dark web you can make life hard for the competition. They know how too."],

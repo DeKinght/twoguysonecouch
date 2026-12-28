@@ -32,7 +32,7 @@ func _shot(name_: String, frames: int, drawn: int = 6) -> void:
 func _wczytywanie() -> void:
 	var s := LoadingScreen.open("Influencer Mansion")
 	await get_tree().process_frame
-	s.set_step("Parkujemy na chodniku")
+	s.set_step("Parking on the sidewalk")
 	s.set_progress(0.55)
 	await _shot("wczytywanie", 60)
 	LoadingScreen.dismiss()
@@ -109,7 +109,7 @@ func _pelne() -> void:
 func _wlamanie() -> void:
 	Company.heat = 2
 	await _summary("wlamanie", {"title": "Night Job: Mother-in-Law", "heist": true, "headline": "THIEVES TOOK A SEWING MACHINE. MOTHER-IN-LAW: \"GIVE IT BACK, I WAS SEWING!\"", "total_pay": 1350,
-			"lines": [["Fanty: 4 szt.", 1550], ["Mandat za kapcie", -200]]})
+			"lines": [["Loot: 4 items", 1550], ["Slipper fine", -200]]})
 
 
 func _pismo() -> void:

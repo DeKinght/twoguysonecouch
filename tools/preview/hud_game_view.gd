@@ -50,7 +50,7 @@ func _run() -> void:
 	hud._prompt_panel.visible = true
 	hud._prompt_panel.modulate.a = 1.0
 	hud._prompt_panel.scale = Vector2.ONE
-	hud._prompt_key.text = "LPM"
+	hud._prompt_key.text = "LMB"
 	hud._prompt_key.visible = true
 	hud._prompt_name.text = "Refrigerator With Magnets"
 	hud._prompt_mass_box.visible = true
@@ -59,7 +59,7 @@ func _run() -> void:
 	hud._prompt_price.text = "$2,410"
 	hud._prompt_move.visible = true
 	hud._prompt_care.visible = true
-	hud._prompt_care.text = "KRUCHE"
+	hud._prompt_care.text = "FRAGILE"
 	hud._prompt_care.add_theme_stylebox_override("normal", hud._care_red)
 	hud._prompt_steal.visible = true
 	hud._prompt_extra.text = ""

@@ -303,7 +303,7 @@ func server_rival_steal(rival_id: String) -> bool:
 	var job: Dictionary = JobBoard.get_offer(market[i]["id"])
 	_server_take(i, rival_id)
 	_server_notice("%s poached your client: \"%s.\" Payback for the sabotage?" % [RivalCatalog.display_name(rival_id),
-			job.get("title", "przeprowadzka")], "CartoonRed")
+			job.get("title", "moving job")], "CartoonRed")
 	_server_broadcast_market()
 	return true
 
@@ -540,7 +540,7 @@ func _server_finish(peer_id: int) -> void:
 			else JobCatalog.compute_result(get_job(accepted_job), {}, 0, 1.0)
 	_server_ride(result)
 	Company.server_add_money(int(result.get("total_pay", 0)),  # wypłata na konto firmy
-			"Job: %s" % result.get("title", "przeprowadzka"))
+			"Job: %s" % result.get("title", "moving job"))
 	Company.server_count_job()
 	# Nagrody "po imprezie": host zbiera statystyki i rozsyła przydział (dochodzi po podsumowaniu).
 	var credit: Dictionary = session.credit_by_peer() if session != null and is_instance_valid(session) else {}

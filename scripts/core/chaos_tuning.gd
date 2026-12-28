@@ -29,7 +29,7 @@ const PARAMS: Array = [
 	["grabber", "inertia_mass", "Sluggishness: mass that's 2x slower [kg]", 10.0, 200.0, 5.0],
 	["grabber", "pull_full_mass", "Full-force yanking above [kg]", 5.0, 150.0, 5.0],
 	["player", "pull_drag", "Yank damping (more = weaker)", 0.5, 10.0, 0.1],
-	["Slammed"],
+	["Falls"],
 	["player", "down_duration", "Time on the ground [s]", 0.5, 6.0, 0.1],
 	["player", "getup_blend", "Getting up [s]", 0.1, 2.0, 0.05],
 	["player", "fall_knockdown_speed", "Fall knocks you down above [m/s]", 4.0, 20.0, 0.5],

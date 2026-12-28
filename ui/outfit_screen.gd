@@ -305,7 +305,7 @@ func _fill() -> void:
 		var name_label := _label(p[1], 20, 700)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cell.add_child(name_label)
-	_body.add_child(_label("Flush", 22, 800))
+	_body.add_child(_label("Color", 22, 800))
 	_palette(key + "_a")
 	if _look[key] != WorkerOutfit.Pattern.PLAIN:
 		_body.add_child(_label("Second color", 22, 800))

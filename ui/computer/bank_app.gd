@@ -915,13 +915,13 @@ class EntryIcon extends Control:
 	const MINTY := Color(0.8, 0.94, 0.9)
 	const LILAC := Color(0.9, 0.86, 0.97)
 	## [początek opisu, obrazek, kolor kółka]
-	const KINDS: Array = [["Job", RENDER % "pudelko", WARM], ["Mod Shop", RENDER % "narzedzia", Color(0.82, 0.88, 0.98)],
-			["Gear", RENDER % "rekawice", LILAC], ["Courier", RENDER % "pudelko", ROSE],
-			["Loan Payment", ART % "bank", ROSE], ["Loan Prepayment", ART % "bank", MINTY], ["Extension", ART % "odroczenie", ROSE],
-			["Insurance", ART % "polisa", MINTY], ["Deposit", ART % "lokata", MINTY], ["Deposit Return", ART % "lokata", MINTY], ["Broken Deposit", ART % "lokata", ROSE],
-			["Fine", ART % "kogut", ROSE], ["Bail", ART % "kogut", ROSE], ["Penalty", ART % "kogut", ROSE],
-			["Break-In", GEAR % "balaclava", ROSE], ["Entertainment", GEAR % "napoj", LILAC], ["Invoice", GEAR % "banknoty", MINTY],
-			["Marketing Services", RENDER % "telefon", LILAC], ["Consulting", RENDER % "telefon", LILAC], ["Tire Service", RENDER % "kolo", LILAC]]
+	const KINDS: Array = [["Job Insurance", ART % "polisa", MINTY], ["Job", RENDER % "pudelko", WARM], ["Mod shop", RENDER % "narzedzia", Color(0.82, 0.88, 0.98)],
+			["Gear", RENDER % "rekawice", LILAC], ["Courier", RENDER % "pudelko", ROSE], ["Casino", RENDER % "zetony", LILAC],
+			["Loan payment", ART % "bank", ROSE], ["Loan Prepayment", ART % "bank", MINTY], ["One-day payment extension", ART % "odroczenie", ROSE],
+			["Deposit", ART % "lokata", MINTY], ["Broken Deposit", ART % "lokata", ROSE],
+			["Fine", ART % "kogut", ROSE], ["Bail", ART % "kogut", ROSE],
+			["HQ break-in", GEAR % "balaclava", ROSE], ["Business entertainment", GEAR % "napoj", LILAC], ["Invoice", GEAR % "banknoty", MINTY],
+			["Marketing services", RENDER % "telefon", LILAC], ["Tax consulting", RENDER % "telefon", LILAC], ["Tire Service", RENDER % "kolo", LILAC]]
 	static var _small: Dictionary = {}     ## ścieżka -> zmniejszony obrazek (trzymany, bo rysowanie samo go nie zatrzyma)
 	var label: String = ""
 	var income: bool = false
