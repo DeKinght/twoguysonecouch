@@ -20,7 +20,7 @@ const TWIST: float = 0.5              ## [rad] o tyle obraca się na ławce do r
 ## Spód pośladków pod kością bioder, plecy za nią i wierzch uda nad kością [m] przy size = 1, wg rodzaju (z posadzonych siatek).
 const SEAT_OF: Array = [[0.098, 0.225, 0.075], [0.23, 0.213, 0.075], [0.07, 0.227, 0.05], [0.158, 0.201, 0.10], [0.112, 0.148, 0.05],
 		[0.185, 0.166, 0.03], [0.168, 0.246, 0.085], [0.068, 0.157, 0.06], [0.118, 0.151, 0.065], [0.163, 0.24, 0.07], [0.163, 0.24, 0.07],
-		[0.158, 0.154, 0.065], [0.137, 0.194, 0.06], [0.048, 0.135, 0.06], [0.112, 0.162, 0.045], [0.15, 0.158, 0.085]]
+		[0.158, 0.154, 0.065], [0.137, 0.194, 0.06], [0.048, 0.135, 0.06], [0.112, 0.162, 0.045], [0.15, 0.158, 0.055]]
 ## Szerocy w pasie nie sięgają do ud - opierają się dłońmi o ławkę obok bioder.
 const WIDE: Array[int] = [0, 6, 7, 9, 10]
 ## Jak buja nogami: [wychylenie łydki [rad], tempo [Hz], kolana na boki [°], przesunięcie drugiej nogi].

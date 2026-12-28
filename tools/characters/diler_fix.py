@@ -200,6 +200,13 @@ def chain(m, pos, face, used):
     dirty = binary_dilation(dirty, iterations=4) & around
     clean = used & ~links & ~dirty & (col.max(-1) < 48) & (sur[..., 2] < 20) & (pos[..., 1] > .8) & (pos[..., 1] < 1.2)
     fill(m, pos, dirty, clean)
+    # Między łańcuchem a szyją Meshy pomalowało kawałek bluzy na szaro jak pasek nerki (pasek kończy się na skos, po lewej).
+    x, y = pos[..., 0], pos[..., 1]
+    blue = col[..., 2] - col[..., 0] > 5
+    chest = used & ~links & (x > -.074 + (1.013 - y) * .95) & (x < .10) & (y > .972) & (y < 1.06) & (pos[..., 2] > .1)
+    gray = chest & (col.max(-1) < 60) & ~blue
+    gray = binary_dilation(gray, iterations=3) & chest
+    fill(m, pos, gray, used & ~links & ~gray & blue & (col.max(-1) < 48) & (y > .9) & (y < 1.1) & (pos[..., 2] > .1))
     # Złoto: jasne na grzbietach ogniw, ciemne w rowkach.
     d = tree.query(pos[links][:, :3])[0]
     lit = step(.0085, .0185, d)[:, None]
@@ -209,7 +216,7 @@ def chain(m, pos, face, used):
     col[links] = gold * (.90 + .10 * was)
     sur[links] = (255, 78, 235)
     nor[links] = nor[links] * .5 + np.array((128, 128, 255)) * .5
-    print("łańcuch: %d trójkątów, bluza wyczyszczona %d px" % (on.sum(), dirty.sum()))
+    print("łańcuch: %d trójkątów, bluza wyczyszczona %d px, szara łata %d px" % (on.sum(), dirty.sum(), gray.sum()))
     return links
 
 

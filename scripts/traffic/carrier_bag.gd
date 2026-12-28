@@ -5,7 +5,7 @@ extends Briefcase
 ##
 ## Początek układu = dłoń na uszach, torba w dół (-Y), szerokim bokiem przód-tył (Z).
 
-const BAG := Vector3(0.145, 0.215, 0.25)
+const BAG := Vector3(0.17, 0.205, 0.25)
 const EARS: float = 0.09                 ## [m] od dłoni do otworu
 ## [torba, pasek]
 const PAINTS: Array = [["e9e7e1", "2f5fa8"], ["e8c23c", "b8302a"], ["3f7a4c", "e9e7e1"], ["3a63a0", "e9e7e1"], ["e9e7e1", "b8302a"]]
@@ -97,8 +97,8 @@ static func _bag_mesh(paint: int) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# Worek: pierścienie od otworu do dna [ile w dół 0..1, pół grubości, pół szerokości].
-	var rows: Array = [[0.0, 0.030, 0.088], [0.1, 0.044, 0.103], [0.26, 0.058, 0.116], [0.42, 0.067, 0.123], [0.58, 0.071, 0.125], [0.74, 0.072, 0.124],
-			[0.88, 0.068, 0.119], [0.97, 0.054, 0.104], [1.0, 0.034, 0.078]]
+	var rows: Array = [[0.0, 0.052, 0.098], [0.1, 0.064, 0.109], [0.26, 0.075, 0.118], [0.42, 0.081, 0.123], [0.58, 0.084, 0.125], [0.74, 0.085, 0.125],
+			[0.89, 0.083, 0.122], [0.975, 0.074, 0.113], [1.0, 0.055, 0.094]]
 	for r in rows.size() - 1:
 		var color: Color = band if r == 3 or r == 4 else main
 		for k in 24:
@@ -110,20 +110,20 @@ static func _bag_mesh(paint: int) -> ArrayMesh:
 		_tri(st, Vector3(0, -EARS - BAG.y, 0), _wall(rows[-1], k + 1), _wall(rows[-1], k), main)
 	# Ciemne wnętrze: widać je między puszkami.
 	for k in 24:
-		_tri(st, Vector3(0, -EARS - 0.03, 0), _wall([0.05, 0.036, 0.094], k), _wall([0.05, 0.036, 0.094], k + 1), main.darkened(0.6))
+		_tri(st, Vector3(0, -EARS - 0.03, 0), _wall([0.05, 0.057, 0.103], k), _wall([0.05, 0.057, 0.103], k + 1), main.darkened(0.6))
 	# Uszy: dwie taśmy z przodu i z tyłu, zebrane w dłoni.
 	for s: float in [-1.0, 1.0]:
-		var path: Array[Vector3] = [Vector3(0.028 * s, -EARS - 0.006, -0.064), Vector3(0.022 * s, -EARS * 0.62, -0.056), Vector3(0.012 * s, -EARS * 0.2, -0.042),
-				Vector3(0.006 * s, 0.012, -0.026), Vector3(0.006 * s, 0.015, 0.0), Vector3(0.006 * s, 0.012, 0.026), Vector3(0.012 * s, -EARS * 0.2, 0.042),
-				Vector3(0.022 * s, -EARS * 0.62, 0.056), Vector3(0.028 * s, -EARS - 0.006, 0.064)]
+		var path: Array[Vector3] = [Vector3(0.049 * s, -EARS - 0.006, -0.064), Vector3(0.036 * s, -EARS * 0.62, -0.056), Vector3(0.017 * s, -EARS * 0.2, -0.042),
+				Vector3(0.006 * s, 0.012, -0.026), Vector3(0.006 * s, 0.015, 0.0), Vector3(0.006 * s, 0.012, 0.026), Vector3(0.017 * s, -EARS * 0.2, 0.042),
+				Vector3(0.036 * s, -EARS * 0.62, 0.056), Vector3(0.049 * s, -EARS - 0.006, 0.064)]
 		for i in path.size() - 1:
 			var half := func(at: int) -> Vector3:
 				var along: Vector3 = (path[mini(at + 1, path.size() - 1)] - path[maxi(at - 1, 0)]).normalized()
 				return along.cross(Vector3(1, 0, 0)).normalized() * lerpf(0.017, 0.007, 1.0 - absf(at - 4.0) / 4.0)
 			_quad(st, path[i] - half.call(i), path[i + 1] - half.call(i + 1), path[i + 1] + half.call(i + 1), path[i] + half.call(i), main.darkened(0.06))
 	# Majątek: dwie puszki i butelka wystają z otworu.
-	_lathe(st, Vector3(0.004, -EARS - 0.052, -0.05), Vector3(0.05, 1, -0.22), _can_rows(CANS[(paint + 1) % CANS.size()]))
-	_lathe(st, Vector3(-0.006, -EARS - 0.058, 0.006), Vector3(-0.08, 1, 0.05), _can_rows(CANS[(paint + 3) % CANS.size()]))
+	_lathe(st, Vector3(0.018, -EARS - 0.05, -0.05), Vector3(0.12, 1, -0.22), _can_rows(CANS[(paint + 1) % CANS.size()]))
+	_lathe(st, Vector3(-0.02, -EARS - 0.056, 0.004), Vector3(-0.16, 1, 0.05), _can_rows(CANS[(paint + 3) % CANS.size()]))
 	var glass := Color("3f6b3a")
 	_lathe(st, Vector3(0.006, -EARS - 0.1, 0.058), Vector3(0.05, 1, 0.24), [[0.0, 0.026, glass], [0.075, 0.026, glass], [0.105, 0.013, glass], [0.15, 0.0105, glass],
 			[0.151, 0.0125, Color("c9a24a")], [0.165, 0.0125, Color("c9a24a")], [0.166, 0.0, Color("c9a24a")]])
@@ -139,11 +139,11 @@ static func _bag_mesh(paint: int) -> ArrayMesh:
 static func _wall(row: Array, k: int) -> Vector3:
 	var a: float = TAU * (k % 24) / 24.0
 	var v: float = row[0]
-	var fold: float = 1.0 + (0.035 * sin(a * 5.0 + v * 7.0) + 0.03 * sin(a * 9.0 - v * 4.0)) * (1.0 - 0.4 * v)
+	var fold: float = 1.0 + (0.05 * sin(a * 5.0 + v * 7.0) + 0.045 * sin(a * 9.0 - v * 5.0)) * (1.0 - 0.45 * v)
 	var c: float = cos(a)
 	var s: float = sin(a)
-	return Vector3(signf(c) * pow(absf(c), 0.8) * float(row[1]) * fold, -EARS - v * BAG.y + 0.006 * sin(a * 3.0) * (1.0 - v),
-			signf(s) * pow(absf(s), 0.8) * float(row[2]) * fold)
+	return Vector3(signf(c) * pow(absf(c), 0.62) * float(row[1]) * fold, -EARS - v * BAG.y + 0.009 * sin(a * 3.0) * (1.0 - v),
+			signf(s) * pow(absf(s), 0.62) * float(row[2]) * fold)
 
 
 static func _can_mesh(color: int) -> ArrayMesh:
