@@ -242,7 +242,7 @@ const QUALITY_NAMES: Array[String] = ["Automatic", "Low", "Medium", "High"]
 var quality: int = 0
 var _auto_quality: int = 3
 ## Raz obniżona jakość automatyczna zostaje na stałe. Po dużym przyspieszeniu gry ten numer rośnie i każdy zaczyna znów od wysokiej.
-const AUTO_QUALITY_REV: int = 1
+const AUTO_QUALITY_REV: int = 2
 
 
 func quality_level() -> int:
@@ -338,6 +338,9 @@ func fps_text(value: int) -> String:
 
 var _perf_layer: CanvasLayer
 var _perf_label: Label
+const Meter := preload("res://scripts/core/speed_meter.gd")      ## wprost z pliku: po pobraniu zmian edytor może jeszcze nie znać nowej klasy
+var _meter: Meter
+var _best_loop: float = 0.0             ## SpeedMeter.best_ms z tego komputera (w wersji z edytora i wydanej silnik ma inną prędkość, patrz _loop_key)
 
 
 func _build_perf_overlay() -> void:
@@ -345,6 +348,13 @@ func _build_perf_overlay() -> void:
 	_perf_layer.layer = 100
 	_perf_layer.visible = false
 	add_child(_perf_layer)
+	_meter = Meter.new()
+	_meter.name = "SpeedMeter"
+	_meter.best_ms = _best_loop
+	_meter.best_changed.connect(func(ms: float) -> void:
+		_best_loop = ms
+		_save())
+	add_child(_meter)
 	var panel := PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0, 0, 0, 0.6)
@@ -364,6 +374,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.keycode == KEY_F3:
 		_perf_layer.visible = not _perf_layer.visible
+		_meter.watching = _perf_layer.visible
 
 
 ## Licznik F3: kompilacje shaderów w ostatniej sekundzie i najgorsza klatka z ostatniej sekundy.
@@ -392,19 +403,21 @@ func _process(delta: float) -> void:
 	var scene: Node = get_tree().current_scene
 	var dyn := scene.get_node_or_null("DynamicResolution") as DynamicResolution if scene != null else null
 	_perf_label.text = ("FPS: %d   (%.1f ms, worst %.0f ms)   limit: %s\n" +
-		"CPU: scripts %.1f ms, physics %.1f ms   GPU: %.1f ms   3D resolution: %d%%   quality: %s\n" +
-		"Objects: %d   Draw calls: %d\nTriangles: %.0fk   Video memory: %d MB\n" +
-		"Shader compiles: %d/s\n%s") % [
+		"CPU: scripts %.1f ms (drawing %.1f), physics %.1f ms   GPU: %.1f ms   3D resolution: %d%%   quality: %s\n" +
+		"Objects: %d   Draw calls: %d   Moving bodies: %d   Contact pairs: %d\nTriangles: %.0fk   Video memory: %d MB\n" +
+		"Shader compiles: %d/s\n%s\n%s") % [
 		fps, 1000.0 / maxf(fps, 1.0), _perf_worst_shown * 1000.0, fps_text(max_fps),
 		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+		RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu(),
 		Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
 		RenderingServer.viewport_get_measured_render_time_gpu(vp),
 		roundi((dyn.scale if dyn != null else 1.0) * 100.0), QUALITY_NAMES[quality_level()].to_lower() + (" (auto)" if quality == 0 else ""),
 		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS), Performance.get_monitor(Performance.PHYSICS_3D_COLLISION_PAIRS),
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0,
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
-		_perf_compiled, _hardware_text()]
+		_perf_compiled, _hardware_text(), _meter.text()]
 
 
 ## Na czym gra faktycznie działa: laptop na baterii potrafi przełączyć się z karty RTX
@@ -522,6 +535,10 @@ func _clean(ev: InputEvent) -> InputEvent:
 
 # --- Zapis / odczyt ---------------------------------------------------------------------
 
+static func _loop_key() -> String:
+	return "cpu_loop_debug" if OS.is_debug_build() else "cpu_loop"
+
+
 func _save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("mouse", "sensitivity", sensitivity_mult)
@@ -536,6 +553,8 @@ func _save() -> void:
 	cfg.set_value("video", "quality", quality)
 	cfg.set_value("video", "auto_quality", _auto_quality)
 	cfg.set_value("video", "auto_quality_rev", AUTO_QUALITY_REV)
+	if _best_loop > 0.0:
+		cfg.set_value("video", _loop_key(), _best_loop)
 	cfg.set_value("game", "traffic_level", traffic_level)
 	cfg.set_value("game", "notebook_skin", notebook_skin)
 	cfg.set_value("player", "look", look)
@@ -567,6 +586,7 @@ func _load() -> void:
 	voice_usual = clampf(float(cfg.get_value("voice", "usual", 0.0)), -80.0, 0.0)
 	quality = clampi(int(cfg.get_value("video", "quality", 0)), 0, QUALITY_NAMES.size() - 1)
 	_auto_quality = clampi(int(cfg.get_value("video", "auto_quality", 3)), 1, 3) if int(cfg.get_value("video", "auto_quality_rev", 0)) >= AUTO_QUALITY_REV else 3
+	_best_loop = maxf(float(cfg.get_value("video", _loop_key(), 0.0)), 0.0)
 	var fps: int = int(cfg.get_value("video", "max_fps", 60))
 	max_fps = fps if fps in FPS_OPTIONS else 60
 	traffic_level = clampi(int(cfg.get_value("game", "traffic_level", 2)), 0, TRAFFIC_OPTIONS.size() - 1)

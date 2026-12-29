@@ -719,6 +719,8 @@ Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog
 ## Wydajność
 - Ustawienia → **Limit klatek** (30/60/90/120/144/bez limitu, domyślnie 60). **F3** w grze: licznik FPS,
   liczba rysowanych obiektów, wywołań rysowania i trójkątów.
+  Dwie ostatnie linie (`SpeedMeter`) mówią, czy zwolnił sam komputer: prędkość procesora wobec najlepszej na nim, a przy karcie NVIDII jej
+  zegar, temperatura, pamięć zajęta przez wszystkie programy i powód zwolnienia. Gdy karta ma 400 z 2100 MHz, gra nie ma z tym nic wspólnego.
 - Cel: 60 FPS w 1080p na laptopie z i5 12. gen. i RTX 3050. `DynamicResolution` mierzy czas karty i zmienia rozdzielczość 3D w 5 stopniach
   (w dół od razu, w górę po 6 s zapasu). **Jakość grafiki** (Ustawienia): Automatyczna schodzi z efektów, gdy to nie wystarcza.
 - **Shader z `TIME` w `vertex()` = obiekt ruchomy**: każda lampa z cieniem w pobliżu rysuje wtedy mapę cieni od nowa co klatkę. Wnętrza mają
@@ -747,6 +749,9 @@ Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog
   drzewa: pole w atlasie (`tree_impostors.tscn`, `far_trees.py`) i wpis w `CityEdge.PHOTOS`; bez niego z daleka zostaje model.
 - **Rzecz, która leży**, wysyła pozycję raz na sekundę, a nie 30 razy (`Grabbable._pace`). Pełna kolejka Steama (512 KB) to ok. 2 s
   opóźnienia wszystkiego, więc nic nie może nadawać bez przerwy „na zapas”. Na Steamie `unreliable_ordered` działa jak `reliable`.
+- **Pamięć karty**: obrazek do 3D importuj jako VRAM Compressed z High Quality i mipmapami (normalna: Normal Map = Enable). Arkusz 4096 x 4096
+  bez kompresji to 64 MB, a cała gra ma się zmieścić na karcie 4 GB razem z edytorem. Bufor sond odbić jest na 16 (`reflection_count`; domyślne
+  64 zabierało 480 MB). Pilnuje tego `vram_check.tscn`.
 - Lampy i sklejanie działają tylko z obrazem; test bez okna włącza je zmienną `CIENIE=1`.
 - Pomiar: `perf_check.tscn` (CPU na klatkę i ile zabiera każda część gry; z `rysowanie` liczba rysowań).
 - Miasto rysowane w kwadratach 72 x 72 m (panorama 150 x 150 m), więc kwadraty poza kadrem i poza warstwami

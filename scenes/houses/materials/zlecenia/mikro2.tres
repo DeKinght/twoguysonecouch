@@ -8,3 +8,4 @@ transparency = 2
 alpha_scissor_threshold = 0.5
 albedo_texture = ExtResource("1")
 roughness = 0.8
+texture_filter = 5
