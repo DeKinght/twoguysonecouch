@@ -4,8 +4,7 @@ extends Node3D
 ## (prędkość, gaz, ręczny, poślizg), więc brzmi tak samo u wszystkich. Uderzenia i wyboje
 ## zgłasza host (impact).
 ##
-## SILNIK: V8 złożone z pojedynczych zapłonów z nagrań (tools/audio/van_engine.py): BANDS zakresów obrotów, każdy pod gazem i bez gazu. Wszystkie lecą w jednym
-## AudioStreamSynchronized, w zgodnej fazie co do próbki; wysokość = obroty / REF, a zakresy tylko przenikają się głośnością.
+## SILNIK: EngineBank - ten sam, co w muscle carach, tylko wolniej kręcony.
 ## SKRZYNIA: 4 biegi (przy pięciu na starcie stukało co pół sekundy). Zmianę słychać z samego silnika: gaz schodzi, obroty opadają na luzie, bieg wchodzi z głuchym „tup”, auto lekko
 ## szarpie i silnik ciągnie dalej od niższych obrotów. W dół: krótka przygazówka, żeby obroty trafiły w niższy bieg.
 ## OPONY: pisk na granicy przyczepności w zakręcie, niskie tarcie zablokowanych kół i jazdy bokiem,
@@ -16,9 +15,6 @@ extends Node3D
 ## długi pisk opon też (SQUEAL_TIRED_DB), a pojedyncze dźwięki mają przerwy i losową wysokość.
 
 const DIR: String = "res://assets/audio/van/%s.wav"
-## Obroty, przy których policzono zakresy, i obroty, z jakimi zapisano wszystkie pliki (van_engine.py: RPMS, REF).
-const BANDS: Array[float] = [700.0, 900.0, 1150.0, 1500.0, 1950.0, 2500.0, 3200.0, 4000.0]
-const REF: float = 1500.0
 const IDLE_RPM: float = 700.0
 const REDLINE: float = 3900.0
 const SHIFT_RPM: float = 3450.0      ## zmiana w górę przy pełnym gazie
@@ -30,7 +26,7 @@ const KICKDOWN_RPM: float = 1900.0
 const GEARS: Array[float] = [0.27, 0.50, 0.82, 1.60]
 const CLUTCH_TIME: float = 0.30      ## tyle silnik jest odpięty od kół przy zmianie [s]
 const SHIFT_GAP: float = 1.0         ## najkrótsza przerwa między zmianami [s]
-const START_TIME: float = 0.80       ## rozrusznik, zanim silnik zaskoczy
+const START_TIME: float = 0.60       ## rozrusznik, zanim silnik zaskoczy
 const FLARE_RPM: float = 1750.0      ## tyle łapie w chwili zaskoczenia, zanim opadnie na jałowe
 const JERK_RPM: float = 90.0         ## przysiad obrotów, szarpnięcie napędu po zazębieniu biegu
 
@@ -65,7 +61,7 @@ var _on: bool = false
 var _level: float = 0.0
 var _start_left: float = 0.0
 var _engine_player: AudioStreamPlayer3D
-var _mix: AudioStreamSynchronized     ## zakresy po kolei: pod gazem, bez gazu, pod gazem...
+var _bank: EngineBank
 var _clutch: float = 0.0              ## tyle jeszcze silnik kręci się na luzie [s]
 var _jerk: float = 9.0                ## ile temu wszedł bieg
 var _shift_wait: float = 0.0
@@ -129,17 +125,9 @@ func _set_db(p: AudioStreamPlayer3D, db: float) -> void:
 
 
 func _add_engine(at: Vector3) -> void:
-	_mix = AudioStreamSynchronized.new()
-	_mix.stream_count = BANDS.size() * 2
-	for i in BANDS.size():
-		for k in 2:
-			var path: String = DIR % ("v8_%d%s" % [int(BANDS[i]), "_c" if k == 1 else ""])
-			if ResourceLoader.exists(path):
-				_mix.set_sync_stream(i * 2 + k, _looped(path))
-			_mix.set_sync_stream_volume(i * 2 + k, -60.0)
-	_mix.set_path_cache(DIR % "v8")        # po ścieżce ustawienia rozpoznają grupę głośności "Pojazdy"
+	_bank = EngineBank.new("v8")
 	_engine_player = _player(at, -80.0)
-	_engine_player.stream = _mix
+	_engine_player.stream = _bank.stream
 	add_child(_engine_player)
 
 
@@ -365,26 +353,11 @@ func _engine(delta: float, v: float) -> void:
 		if _engine_player.playing:
 			_engine_player.stop()
 	else:
-		_blend(hear)
 		_set_db(_engine_player, db)
-		_engine_player.pitch_scale = clampf(hear / REF * tone, 0.12, 3.2)
+		_engine_player.pitch_scale = _bank.blend(hear, engine_load) * tone
 		if not _engine_player.playing:
 			_engine_player.play()
 	_loop("road", pow(clampf(inverse_lerp(2.0, 24.0, v), 0.0, 1.0), 1.2), MIX["road"], lerpf(0.72, 1.12, clampf(v / 25.0, 0.0, 1.0)))
-
-
-## Dwa sąsiednie zakresy obrotów i proporcja gaz / bez gazu. Grają w zgodnej fazie, więc wystarcza prawie liniowe przenikanie.
-func _blend(at: float) -> void:
-	var i: int = 0
-	while i < BANDS.size() - 2 and at > BANDS[i + 1]:
-		i += 1
-	var k: float = clampf(log(maxf(at, 1.0) / BANDS[i]) / log(BANDS[i + 1] / BANDS[i]), 0.0, 1.0)
-	k = smoothstep(0.0, 1.0, k)
-	var gas: float = clampf(engine_load, 0.0, 1.0)
-	for b in BANDS.size():
-		var w: float = (1.0 - k) if b == i else (k if b == i + 1 else 0.0)
-		_mix.set_sync_stream_volume(b * 2, linear_to_db(maxf(pow(w * gas, 0.65), 0.0005)))
-		_mix.set_sync_stream_volume(b * 2 + 1, linear_to_db(maxf(pow(w * (1.0 - gas), 0.65), 0.0005)))
 
 
 func _loop(part: String, gain: float, db: float, pitch: float = 1.0) -> void:

@@ -10,9 +10,8 @@ C="close-up, dry, realistic, no music, no voices"
 declare -A P L M
 noise() { L[$1]=$2; P[$1]="$3, $C"; M[$1]=loop; }
 hit() { L[$1]=$2; P[$1]="$3, $C"; M[$1]=; }
-hit engine_start 2.5 "big block V8 engine starting: short starter whirr, then it fires up with a deep throaty bark and settles into a lumpy idle"
 hit engine_stop 1.5 "big block V8 engine switched off, deep lumpy exhaust rumble dying down in the last few pulses"
-# --- Rozruch, powietrze (silnik i biegi busa liczy tools/audio/van_engine.py)
+# --- Rozruch, powietrze (silnik i biegi busa liczy tools/audio/engine_synth.py)
 hit lift_b 1.0 "big V8 truck exhaust deceleration burble, a few soft low pops and gurgles fading out, bassy, no hiss"
 hit air_stop 1.6 "heavy truck air brakes releasing after coming to a stop, long relaxed psshhhh fading out"
 # --- Hamulce

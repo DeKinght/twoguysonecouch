@@ -11,7 +11,7 @@ extends Van
 ## silnik (EngineSound) -> [przyspieszenie na pusto m/s², prędkość maksymalna km/h, przyczepność opon]
 const PERF: Dictionary = {
 	"i3": [3.4, 85.0, 2.6], "i4": [3.9, 95.0, 2.7], "i4_sport": [5.2, 115.0, 3.0], "boxer4": [3.1, 80.0, 2.4], "misfire": [2.7, 72.0, 2.1],
-	"v6": [4.3, 100.0, 2.7], "turbo6": [6.0, 125.0, 3.2], "v8": [5.0, 110.0, 2.7], "v8_muscle": [6.4, 125.0, 2.5], "v12": [7.0, 140.0, 3.4],
+	"v6": [4.3, 100.0, 2.7], "turbo6": [6.0, 125.0, 3.2], "v8": [5.0, 110.0, 2.7], "v8_muscle": [6.4, 125.0, 2.5], "v10": [7.0, 140.0, 3.4],
 	"diesel4": [3.1, 85.0, 2.5], "diesel6": [2.4, 70.0, 2.4],
 }
 ## Te mają tylko dwa fotele.
@@ -354,11 +354,12 @@ func _process(delta: float) -> void:
 		_was_driven = driven
 		NpcCars.apply_paint(_visual, paint, driven)
 		if driven:
-			_hit("engine_start.wav", 1.15)
+			_hit("engine_start.wav")
 			_engine = EngineSound.new()
 			_engine.position = Vector3(0, 0.5, nose * 0.7)
 			add_child(_engine)
 			_engine.setup(NpcCars.CARS[model_name][3], 1.0, car_id)
+			_engine.quiet = VanSound.START_TIME   # najpierw kręci rozrusznik
 		elif _engine != null:
 			_hit("engine_stop.wav")
 			_engine.queue_free()

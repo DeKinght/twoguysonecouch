@@ -17,6 +17,12 @@
 Palety `assets/models/{suburban,commercial,industrial}/Variations/` pochodzą z tych samych paczek Kenney (CC0).
 | Watercraft Pack | Kenney (www.kenney.nl) | CC0 1.0 | `assets/models/watercraft/` |
 
+## Dźwięki
+
+| Co | Źródło | Licencja | Gdzie w projekcie |
+|---|---|---|---|
+| Odpalanie aut (początek nagrania „Car engine starting sound effect (No Copyright)”) | YouTube, film `8fcYt5XxZeE` | w tytule „No Copyright”; **do potwierdzenia w opisie filmu przed wydaniem** | `assets/audio/van/engine_start.wav` |
+
 ## Muzyka
 
 Utwory w radiu (`assets/audio/radio/`) i piosenki zespołu (`assets/audio/minigry/`) powstały do tej gry. Klasyka w naszej aranżacji, kompozycje w domenie publicznej:

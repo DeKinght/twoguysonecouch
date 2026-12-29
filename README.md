@@ -174,10 +174,10 @@ drzwi i szyby auta głos jest przytłumiony, w jednym aucie pełny. W lobby, na 
 - **Ręczny (Spacja)** zrywa tył: ze skrętem auto jedzie bokiem (`_drift`, stałe `DRIFT_*`), po puszczeniu przyczepność wraca
   w ~1 s. Spod tylnych opon leci dym, na trawie kurz (`van_smoke.gd`).
 - **Dźwięk** (`van_sound.gd`) liczy każdy gracz z replikowanego stanu (`net_speed`, `net_throttle`, `net_handbrake`, `net_skid`):
-  duże V8 (16 pętli w zgodnej fazie: 8 zakresów obrotów, pod gazem i bez), 4 biegi - zmianę słychać z samego silnika
+  duże V8 (`engine_bank.gd`, ten sam w muscle carach: 9 zakresów obrotów, pod gazem i bez, w zgodnej fazie), 4 biegi - zmianę słychać z samego silnika
   (gaz schodzi, obroty opadają, głuche „tup”), hamulce, pisk opon na granicy
   przyczepności, szuranie przy jeździe bokiem, wyboje i stłuczki. Proporcje ustawia tabelka `MIX` - pliki mają równą głośność.
-  Silnik składa `tools/audio/van_engine.py` z pojedynczych zapłonów wyciętych z nagrań (`tools/audio/van_src`), stamtąd są też biegi
+  Silnik liczy `tools/audio/engine_synth.py` (charakter zmierzony na V8, bez cudzych nagrań), stamtąd są też biegi
   i toczenie. Hamulce, opony, rozruch i stłuczki: nagrania
   `tools/audio/van_sfx.sh` (ElevenLabs, płatne), obróbka `tools/audio/van_process.py`. Odsłuch przejazdu: `van_sound_rec.tscn -- plik.wav`.
   Wózek widłowy ma własny, prostszy dźwięk (`forklift.gd`).
@@ -623,7 +623,7 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
 - **Modele i lakiery** (`npc_cars.gd`): lista aut, ich częstość i paleta 16 kolorów. Auta cywilne losują kolor
   (host wysyła go klientom), taxi i służby mają stałe barwy. Modele generuje `tools/blender/npc_cars.py`
   (projekty aut: `npc_cars_fleet.py`), kolory nakłada `shaders/npc_car.gdshader` - jeden materiał na całą flotę.
-- **Silniki** (`engine_sound.gd`): każde auto ma swój typ (V12, V8, boxer, diesel...; kolumna w `NpcCars.CARS`).
+- **Silniki** (`engine_sound.gd`): każde auto ma swój typ (V10, V8, boxer, diesel...; kolumna w `NpcCars.CARS`).
   Obroty liczone z prędkości i biegu, głośność z przyspieszenia. Nagrania z ElevenLabs
   (`tools/audio/engine_sfx.sh`, płatne), pętle robi z nich `tools/audio/engine_loops.py`. Zwykłe auta są ciche,
   sportowe głośne, ciężarówki sapią (syk powietrza). Zaparkowane auta mają silnik zgaszony.

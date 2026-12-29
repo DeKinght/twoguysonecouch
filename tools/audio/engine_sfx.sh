@@ -7,10 +7,6 @@ RAW=${RAW:-/tmp/engine_sfx}
 mkdir -p "$RAW"
 T="steady constant RPM held the whole time, no revving, no gear changes, close exhaust microphone recording, realistic, no music, no voices, no wind"
 declare -A P
-P[v12_low]="Italian V12 supercar engine idling, deep smooth rich exhaust burble"
-P[v12_high]="Italian V12 supercar engine at high RPM under load, screaming smooth multi-cylinder exhaust howl"
-P[v8_muscle_low]="big block American V8 muscle car idling with aggressive lumpy cam, deep loping bassy exhaust rumble"
-P[v8_muscle_high]="big block American V8 muscle car engine held at constant high RPM on a dyno, continuous unbroken deep throaty roar, constant volume"
 P[i3_low]="small modern three cylinder hatchback car engine idling, soft muffled exhaust hum"
 P[i3_high]="small modern three cylinder hatchback car at medium high RPM, muffled growling car engine and exhaust"
 P[i4_low]="ordinary four cylinder family sedan car engine idling, smooth muffled low exhaust purr"

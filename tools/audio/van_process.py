@@ -2,7 +2,7 @@
 
 python tools/audio/van_process.py KATALOG_Z_NAGRANIAMI   -> assets/audio/van/*.wav
 
-- Silnika, biegów i toczenia tu nie ma: robi je tools/audio/van_engine.py (używa stąd głośności i filtrów).
+- Silnika, biegów i toczenia tu nie ma: robi je tools/audio/engine_synth.py (używa stąd głośności i filtrów).
 - Wszystko ma tę samą głośność słyszaną (filtr K jak w pomiarach LUFS): pętle LOOP_DB, pojedyncze HIT_DB.
   O tym, co głośniejsze w grze, decyduje tylko tabelka MIX w scripts/vehicles/van_sound.gd.
 """
@@ -25,7 +25,7 @@ LOOPS = {
     "brake_rub": ("brake_rub", .3, 3.9, 250, 4500),
 }
 HITS = {
-    "engine_start": ("engine_start", 40, 6000), "engine_stop": ("engine_stop", 40, 4000),
+    "engine_stop": ("engine_stop", 40, 4000),
     "lift": ("lift_b", 50, 1100),       # winda i para z domów
     "air_stop": ("air_stop", 300, 4800),
     "brake_squeak": ("brake_squeak", 200, 3600),
@@ -36,7 +36,6 @@ HITS = {
 }
 
 
-CUT = {"engine_start": 1.0}   # dalej w nagraniu jest cisza i drugie szczeknięcie
 # Mają westchnąć i zgasnąć: [narastanie, opadanie] w sekundach (nagrania urywają się nagle).
 SIGH = {"lift": (.03, .3), "air_stop": (.05, .42)}
 
@@ -136,8 +135,6 @@ def main(raw):
     for name, (src, lo, hi) in HITS.items():
         x, sr = load(os.path.join(raw, src + ".wav"))
         x = sosfiltfilt(butter(2, [lo, hi], "band", fs=SR, output="sos"), resample(x, sr))
-        if name in CUT:
-            x = x[:int(CUT[name] * SR)]
         if name == "lift":
             x = growl(x, 1.6)
         if name in SIGH:

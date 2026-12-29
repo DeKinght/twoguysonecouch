@@ -16,7 +16,7 @@ const CARS: Dictionary = {
 	"suv": [1.6, 1.6, false, "v6"],
 	"terenowka": [1.0, 1.0, false, "diesel4"],
 	"coupe": [1.0, 0.8, false, "turbo6"],
-	"supersport": [0.5, 0.4, false, "v12"],
+	"supersport": [0.5, 0.4, false, "v10"],
 	"muscle": [0.9, 0.8, false, "v8_muscle"],
 	"pickup": [1.3, 1.2, false, "v8"],
 	"minivan": [1.3, 1.4, false, "v6"],

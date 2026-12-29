@@ -1,6 +1,6 @@
 class_name EngineSound
 extends Node3D
-## Silnik auta NPC: dwie zapętlone próbki (niskie i wysokie obroty, `tools/audio/engine_sfx.sh`
+## Silnik auta NPC (muscle cary i supersamochód mają pełny EngineBank): dwie zapętlone próbki (niskie i wysokie obroty, `tools/audio/engine_sfx.sh`
 ## i `engine_loops.py`) płynnie przenikane i strojone do aktualnych obrotów.
 ##
 ## OBROTY liczymy z prędkości i biegu (skrzynia: `gears`): rosną przy przyspieszaniu, spadają przy
@@ -28,8 +28,8 @@ const TYPES: Dictionary = {
 	"v6": {"rec": [792.0, 4000.0], "idle": 720.0, "top": 4800.0, "db": -16.0, "gears": [5.5, 10.0, 15.5, 22.0]},
 	"turbo6": {"rec": [990.0, 5200.0], "idle": 900.0, "top": 6600.0, "db": -3.0, "gears": [6.0, 10.5, 15.5, 22.0]},
 	"v8": {"rec": [715.0, 3600.0], "idle": 650.0, "top": 4600.0, "db": -12.0, "gears": [6.0, 10.5, 16.0, 23.0]},
-	"v8_muscle": {"rec": [748.0, 3800.0], "idle": 680.0, "top": 5200.0, "db": 0.0, "gears": [6.5, 11.5, 18.0, 26.0]},
-	"v12": {"rec": [1100.0, 6200.0], "idle": 1000.0, "top": 8000.0, "db": -1.0, "gears": [6.5, 11.0, 16.0, 23.0]},
+	"v8_muscle": {"bank": "v8", "idle": 760.0, "top": 5200.0, "db": 0.0, "gears": [6.5, 11.5, 18.0, 26.0]},
+	"v10": {"bank": "v10", "idle": 1050.0, "top": 8400.0, "db": -1.0, "gears": [6.5, 11.0, 16.0, 23.0]},
 	"diesel4": {"rec": [858.0, 2110.0], "pitch": 0.45, "idle": 780.0, "top": 3400.0, "db": -14.0, "gears": [4.0, 7.5, 12.0, 18.0]},
 	"diesel6": {"rec": [660.0, 1820.0], "pitch": 0.4, "air": true, "idle": 600.0, "top": 2300.0, "db": -5.0, "gears": [2.5, 4.5, 7.0, 10.5, 16.0]},
 }
@@ -39,12 +39,14 @@ static var _streams: Dictionary = {}
 var rpm: float = 0.0
 var gear: int = 0
 var engine_load: float = 0.0
+var quiet: float = 0.0        ## tyle jeszcze kręci rozrusznik i silnika nie słychać [s]
 
 var _t: Dictionary
 var _shift_at: float = 0.95   ## przy jakiej części obrotów kierowca zmienia bieg (narwany kręci do końca)
 var _tone: float = 1.0        ## drobna różnica wysokości między egzemplarzami
 var _v: float = -1.0
 var _acc: float = 0.0
+var _bank: EngineBank             ## muscle cary i supersamochód: pełny silnik zamiast dwóch nagrań ("bank")
 var _low: AudioStreamPlayer3D
 var _high: AudioStreamPlayer3D
 var _air: AudioStreamPlayer3D   ## tylko ciężarówki: syk przy zmianie biegu, puszczeniu gazu i zatrzymaniu
@@ -58,8 +60,12 @@ func setup(type: String, aggr: float, seed_id: int) -> void:
 	_shift_at = lerpf(0.68, 1.0, aggr)
 	_tone = 1.0 + float(seed_id * 37 % 11 - 5) * 0.008
 	rpm = _t["idle"]
-	_low = _player(type, "low")
-	_high = _player(type, "high")
+	if _t.has("bank"):
+		_bank = EngineBank.new(_t["bank"])
+		_low = _speaker(_bank.stream)
+	else:
+		_low = _speaker(_loop(DIR % [type, "low"]))
+		_high = _speaker(_loop(DIR % [type, "high"]))
 	if _t.get("air", false):
 		_air = AudioStreamPlayer3D.new()
 		_air.stream = load(AIR)
@@ -68,9 +74,9 @@ func setup(type: String, aggr: float, seed_id: int) -> void:
 		add_child(_air)
 
 
-func _player(type: String, part: String) -> AudioStreamPlayer3D:
+func _speaker(stream: AudioStream) -> AudioStreamPlayer3D:
 	var p := AudioStreamPlayer3D.new()
-	p.stream = _loop(DIR % [type, part])
+	p.stream = stream
 	p.unit_size = 6.0
 	p.max_distance = MAX_DISTANCE
 	p.volume_db = -60.0
@@ -96,6 +102,7 @@ static func _loop(path: String) -> AudioStream:
 func tick(delta: float, speed: float) -> void:
 	if delta <= 0.0:
 		return
+	quiet = maxf(0.0, quiet - delta)
 	var v: float = absf(speed)
 	if _v < 0.0:
 		_v = v  # silnik właśnie stał się słyszalny - od razu właściwy bieg i obroty
@@ -123,10 +130,14 @@ func tick(delta: float, speed: float) -> void:
 	if _air != null:
 		_breathe(delta, v, gear > old_gear)
 
+	if _bank != null:
+		_low.pitch_scale = _bank.blend(rpm, engine_load) * _tone
+		_low.volume_db = (-60.0 if quiet > 0.0 else 0.0) + float(_t["db"]) + lerpf(-7.0, 0.0, engine_load) + 3.0 * clampf(inverse_lerp(idle, top, rpm), 0.0, 1.0)
+		return
 	var r0: float = _t["rec"][0]
 	var r1: float = _t["rec"][1]
 	var mix: float = clampf(inverse_lerp(r1 * 0.36, r1 * 0.68, rpm), 0.0, 1.0)
-	var db: float = float(_t["db"]) + lerpf(-8.0, 0.0, engine_load) + 3.0 * clampf(inverse_lerp(idle, top, rpm), 0.0, 1.0)
+	var db: float = (-60.0 if quiet > 0.0 else 0.0) + float(_t["db"]) + lerpf(-8.0, 0.0, engine_load) + 3.0 * clampf(inverse_lerp(idle, top, rpm), 0.0, 1.0)
 	_low.pitch_scale = pow(rpm / r0, float(_t.get("pitch", PITCH_LOW))) * _tone
 	_high.pitch_scale = pow(rpm / r1, float(_t.get("pitch", PITCH_HIGH))) * _tone
 	_low.volume_db = db + linear_to_db(maxf(cos(mix * PI * 0.5), 0.001))

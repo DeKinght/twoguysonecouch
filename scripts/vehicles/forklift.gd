@@ -982,7 +982,8 @@ func _setup_sync() -> void:
 func _build_audio() -> void:
 	_snd_idle = _make_player("engine_idle", Vector3(0, 0.6, 1.3) * S, true, 10.0)
 	_snd_drive = _make_player("engine_drive", Vector3(0, 0.6, 1.3) * S, true, 12.0)
-	_snd_start = _make_player("engine_start", Vector3(0, 0.6, 1.3) * S, false, 10.0)
+	_snd_start = _make_player("", Vector3(0, 0.6, 1.3) * S, false, 10.0)
+	_snd_start.stream = load(SOUND_DIR + "engine_start.wav")
 	_snd_gear = _make_player("gear_shift", Vector3(0, 0.4, 0.6) * S, false, 5.0)
 	_snd_brake = _make_player("brake_hiss", Vector3(0, 0.3, -0.6) * S, false, 7.0)
 	_snd_door = [
@@ -1037,7 +1038,7 @@ func _update_audio(delta: float) -> void:
 	var want_on: bool = net_seats[SEAT_DRIVER] != 0
 	if want_on and not _engine_on:
 		_engine_on = true
-		_start_timer = 2.6  # rozruch, potem równa praca
+		_start_timer = 0.6 + VanSound.START_TIME  # rozruch, potem równa praca
 		_play(_snd_start)
 		_rpm = 0.0
 	elif not want_on and _engine_on:
