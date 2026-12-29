@@ -4,7 +4,7 @@ extends Node3D
 ## (prędkość, gaz, ręczny, poślizg), więc brzmi tak samo u wszystkich. Uderzenia i wyboje
 ## zgłasza host (impact).
 ##
-## SILNIK: jedno V8 z syntezy (tools/audio/van_engine.py): BANDS zakresów obrotów, każdy pod gazem i bez gazu. Wszystkie lecą w jednym
+## SILNIK: V8 złożone z pojedynczych zapłonów z nagrań (tools/audio/van_engine.py): BANDS zakresów obrotów, każdy pod gazem i bez gazu. Wszystkie lecą w jednym
 ## AudioStreamSynchronized, w zgodnej fazie co do próbki; wysokość = obroty / REF, a zakresy tylko przenikają się głośnością.
 ## SKRZYNIA: 4 biegi (przy pięciu na starcie stukało co pół sekundy). Zmianę słychać z samego silnika: gaz schodzi, obroty opadają na luzie, bieg wchodzi z głuchym „tup”, auto lekko
 ## szarpie i silnik ciągnie dalej od niższych obrotów. W dół: krótka przygazówka, żeby obroty trafiły w niższy bieg.
@@ -17,7 +17,7 @@ extends Node3D
 
 const DIR: String = "res://assets/audio/van/%s.wav"
 ## Obroty, przy których policzono zakresy, i obroty, z jakimi zapisano wszystkie pliki (van_engine.py: RPMS, REF).
-const BANDS: Array[float] = [700.0, 1050.0, 1500.0, 2100.0, 2900.0, 3900.0]
+const BANDS: Array[float] = [700.0, 900.0, 1150.0, 1500.0, 1950.0, 2500.0, 3200.0, 4000.0]
 const REF: float = 1500.0
 const IDLE_RPM: float = 700.0
 const REDLINE: float = 3900.0
@@ -32,14 +32,14 @@ const CLUTCH_TIME: float = 0.30      ## tyle silnik jest odpięty od kół przy 
 const SHIFT_GAP: float = 1.0         ## najkrótsza przerwa między zmianami [s]
 const START_TIME: float = 0.80       ## rozrusznik, zanim silnik zaskoczy
 const FLARE_RPM: float = 1750.0      ## tyle łapie w chwili zaskoczenia, zanim opadnie na jałowe
-const JERK_RPM: float = 130.0        ## szarpnięcie napędu po zazębieniu biegu
+const JERK_RPM: float = 90.0         ## przysiad obrotów, szarpnięcie napędu po zazębieniu biegu
 
 ## Głośności [dB]. Pliki pętli mają -16 dB, pojedyncze -12 dB (LUFS). Zmierzone na nagraniu z gry
 ## (kamera zza auta): bieg jałowy ok. -36, pełny gaz -28, stałe tempo -32, tło miasta -40.
 const MIX: Dictionary = {
-	"engine": 0.0, "road": -12.0, "whine": -21.0, "brake_rub": -15.0,
+	"engine": 0.0, "road": -12.0, "brake_rub": -15.0,
 	"tire_squeal": 0.0, "tire_scrub": -1.0, "tire_dirt": -2.0,
-	"starter": -9.0, "gear": -9.0,
+	"engine_start": -9.0, "gear": -9.0,
 	"air_stop": -9.0,
 	"brake_squeak": -15.0, "handbrake_on": -11.0, "handbrake_off": -14.0, "tire_chirp": -11.0,
 	"bump": -7.0, "crash_light": -4.0, "crash_hard": -2.0,
@@ -93,24 +93,23 @@ func setup(owner_van: Van) -> void:
 	var front := Vector3(0, 0.6, 1.2) * s
 	_add_engine(front)
 	_add_loop("road", Vector3(0, 0.2, 0) * s)
-	_add_loop("whine", Vector3(0, 0.3, 0.2) * s)
 	_add_loop("brake_rub", Vector3(0, 0.3, 0.4) * s)
 	for part: String in ["tire_squeal", "tire_scrub", "tire_dirt"]:
 		_add_loop(part, Vector3(0, 0.1, -0.4) * s)
-	_add_hit("starter", ["starter"], front)
+	_add_hit("engine_start", ["engine_start"], front)
 	_add_hit("air_stop", ["air_stop"], Vector3(0, 0.3, 0) * s)
 	_add_hit("gear", ["gear_a", "gear_b", "gear_c"], Vector3(0, 0.4, 0.5) * s)
 	for part: String in ["brake_squeak", "tire_chirp"]:
 		_add_hit(part, [part], Vector3(0, 0.2, -0.3) * s)
 	for part: String in ["handbrake_on", "handbrake_off"]:
 		_add_hit(part, [part], Vector3(0, 0.7, 0.6) * s)
-	_add_hit("bump", ["bump_a", "bump_b", "bump_c"], Vector3(0, 0.5, -0.5) * s)
+	_add_hit("bump", ["body_bump_a", "bump_b"], Vector3(0, 0.5, -0.5) * s)
 	_add_hit("crash_light", ["crash_light"], Vector3(0, 0.6, 0.8) * s)
 	_add_hit("crash_hard", ["crash_hard"], Vector3(0, 0.6, 0.8) * s)
 	for part: String in ["cab_enter", "cab_exit"]:
 		_add_ogg(part, "cab", Vector3(0.7, 0.8, 0.9) * s)
 	_add_ogg("door_slam", "tailgate", Vector3(0, 0.6, -1.6) * s)
-	_add_hit("latch", ["bump_a", "bump_b"], Vector3(0, 0.9, -1.6) * s)
+	_add_hit("latch", ["body_bump_a", "bump_b"], Vector3(0, 0.9, -1.6) * s)
 
 
 func _player(at: Vector3, db: float) -> AudioStreamPlayer3D:
@@ -255,10 +254,10 @@ func _ignition(delta: float) -> void:
 	if want and not _on:
 		_on = true
 		_start_left = START_TIME
-		_hit("starter")
+		_hit("engine_start")
 	elif not want and _on:
 		_on = false
-		(_hits["starter"] as AudioStreamPlayer3D).stop()
+		(_hits["engine_start"] as AudioStreamPlayer3D).stop()
 	if _on and _speed > 1.5:
 		_start_left = minf(_start_left, 0.15)  # już jedzie - nie ma co dalej kręcić rozrusznikiem
 	var cranking: bool = _start_left > 0.0
@@ -359,7 +358,7 @@ func _engine(delta: float, v: float) -> void:
 
 	var tone: float = EXHAUST_TONE[clampi(Company.equipped_level("exhaust"), 0, EXHAUST_TONE.size() - 1)]
 	var louder: float = (van.engine_volume_db + 4.0) * 0.6   # wydechy i kompresor z warsztatu (seryjnie 0)
-	var hear: float = rpm + JERK_RPM * exp(-_jerk * 7.0) * sin(_jerk * 38.0) + rpm * 0.004 * sin(_wobble * 5.3) * sin(_wobble * 2.1)
+	var hear: float = rpm - JERK_RPM * exp(-_jerk * 9.0)
 	var db: float = float(MIX["engine"]) + louder + CALM_DB * _calm + lerpf(-7.0, 0.0, engine_load) \
 			+ 4.0 * clampf(inverse_lerp(900.0, REDLINE, rpm), 0.0, 1.0) + (1.5 if van.net_boost else 0.0) + linear_to_db(maxf(_level, 0.001))
 	if _level <= 0.0:
@@ -372,9 +371,6 @@ func _engine(delta: float, v: float) -> void:
 		if not _engine_player.playing:
 			_engine_player.play()
 	_loop("road", pow(clampf(inverse_lerp(2.0, 24.0, v), 0.0, 1.0), 1.2), MIX["road"], lerpf(0.72, 1.12, clampf(v / 25.0, 0.0, 1.0)))
-	# Proste zęby wyją na wstecznym i trochę na jedynce, coraz wyżej z prędkością.
-	var teeth: float = (1.0 if gear < 0 else (0.45 if gear == 0 else 0.0)) * smoothstep(0.6, 3.0, v) * _level * (1.0 if _clutch <= 0.0 else 0.3)
-	_loop("whine", teeth, MIX["whine"], clampf(hear / 2100.0, 0.3, 2.2))
 
 
 ## Dwa sąsiednie zakresy obrotów i proporcja gaz / bez gazu. Grają w zgodnej fazie, więc wystarcza prawie liniowe przenikanie.

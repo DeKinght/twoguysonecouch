@@ -2,7 +2,7 @@
 
 python tools/audio/van_process.py KATALOG_Z_NAGRANIAMI   -> assets/audio/van/*.wav
 
-- Silnika, biegów, rozrusznika, toczenia i wybojów tu nie ma: liczy je tools/audio/van_engine.py (używa stąd głośności i filtrów).
+- Silnika, biegów i toczenia tu nie ma: robi je tools/audio/van_engine.py (używa stąd głośności i filtrów).
 - Wszystko ma tę samą głośność słyszaną (filtr K jak w pomiarach LUFS): pętle LOOP_DB, pojedyncze HIT_DB.
   O tym, co głośniejsze w grze, decyduje tylko tabelka MIX w scripts/vehicles/van_sound.gd.
 """
