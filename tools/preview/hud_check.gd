@@ -201,10 +201,9 @@ func _expect(guide: HudGuide, no: int, what: String) -> void:
 
 
 func _until(what: Callable, limit: float) -> void:
-	var t: float = 0.0
-	while t < limit and not what.call():
+	var end: int = Time.get_ticks_msec() + int(limit * 1000.0)      # zegar, nie klatki: przy --fixed-fps lecą szybciej, niż wczytuje się poziom
+	while Time.get_ticks_msec() < end and not what.call():
 		await get_tree().process_frame
-		t += 1.0 / 60.0
 
 
 func _frames(n: int) -> void:
