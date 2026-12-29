@@ -116,6 +116,7 @@ class Dial extends Control:
 	var _needle: float = 0.0     ## prędkość wskazówki [km/h] (z bezwładnością)
 	var _boost: float = 0.0
 	var _t: float = 0.0
+	var _draw_t: float = 0.0
 	var _font: Font
 
 	func _ready() -> void:
@@ -129,7 +130,10 @@ class Dial extends Control:
 		var kmh: float = absf(van.speed_kmh())
 		_needle = lerpf(_needle, kmh, 1.0 - exp(-delta * 9.0))
 		_boost = move_toward(_boost, 1.0 if van.net_boost else 0.0, delta * 5.0)
-		queue_redraw()
+		_draw_t -= delta
+		if _draw_t <= 0.0:      # podziałka i liczby to kilkadziesiąt rysowań, a wskazówce 30 razy na sekundę wystarcza
+			_draw_t = 1.0 / 30.0
+			queue_redraw()
 
 	func _max_kmh() -> float:
 		var top: float = van.max_speed_kmh * (Van.NITRO_SPEED if van.nitro_force > 0.0 else 1.0)

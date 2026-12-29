@@ -946,7 +946,9 @@ func _rpc_despawn(id: int) -> void:
 	_despawn(id)
 
 
-@rpc("authority", "call_remote", "unreliable_ordered")
+## "unreliable", a nie "unreliable_ordered": Steam nie zna tego drugiego i wysyłał pozycje jak ważne wiadomości, więc po każdym
+## zgubionym pakiecie wszystko inne czekało na jego powtórkę. Starsze paczki odrzuca push_state().
+@rpc("authority", "call_remote", "unreliable")
 func _rpc_state(host_time: float, data: PackedFloat32Array) -> void:
 	var offset: float = host_time - time
 	_clock_offset = offset if offset > _clock_offset else lerpf(_clock_offset, offset, 0.02)

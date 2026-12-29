@@ -163,17 +163,16 @@ func _input(event: InputEvent) -> void:
 		_help_idle = 0.0  # podejrzenie (bez przejmowania) - Esc obsługuje menu pauzy
 
 
-var _job_tick: float = 0.0
 
 
 func _process(delta: float) -> void:
 	_refresh_crosshair()
 	_refresh_prompt()
 	_refresh_feed()
-	_job_tick -= delta
-	var due: bool = _job_tick <= 0.0      # liczby zlecenia i dnia: 10 razy na sekundę wystarczy, a liczenie zapłaty kosztuje
+	_job_t -= delta
+	var due: bool = _job_t <= 0.0      # liczby zmieniają się najwyżej co sekundę, a liczenie zapłaty i układanie paska co klatkę sporo kosztowało
 	if due:
-		_job_tick = 0.1
+		_job_t = JOB_EVERY
 		_refresh_job()
 	# Pasek zlecenia zjeżdża pod kompas, gdy ten coś pokazuje.
 	var job_top: float = 80.0 if _compass.is_showing() else 18.0
@@ -761,6 +760,10 @@ func _refresh_day() -> void:
 	if _day_chips[2].theme_type_variation != style:
 		_day_chips[2].theme_type_variation = style
 		_day_rate.theme_type_variation = "HudLightLabel" if style == "CartoonRed" else ""
+
+
+const JOB_EVERY: float = 0.1
+var _job_t: float = 0.0
 
 
 ## Pasek zlecenia: JobSession (z rozbiciem na liczby) albo inny węzeł "job" z hud_text().

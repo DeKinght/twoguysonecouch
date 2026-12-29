@@ -227,7 +227,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _check_vehicle(v: RigidBody3D) -> void:
-	if v == null or not is_instance_valid(v):
+	if v == null or not is_instance_valid(v) or v.sleeping:
 		return
 	var vel: Vector3 = v.linear_velocity
 	var speed: float = Vector2(vel.x, vel.z).length()

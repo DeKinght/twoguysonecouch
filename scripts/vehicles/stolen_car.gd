@@ -82,6 +82,7 @@ func _ready() -> void:
 	net_rotation = global_basis.get_rotation_quaternion()
 	_start_transform = global_transform
 	_setup_sync()
+	LampGate.mark_car(self)
 	if multiplayer.is_server():
 		Net.peer_left.connect(_server_free_seats_of)
 		_set_brakes(engine_braking * 4.0, engine_braking * 4.0)

@@ -234,7 +234,8 @@ func _guest(me: Player, b: ParkBench, variant: int, seat: int) -> void:
 	_ok("drugi dosiada się", mate.state == Pedestrian.SIT, b.to_local(mate.global_position))
 	mate.sit.stay = 0.0
 	await _until(func() -> bool: return mate.state == Pedestrian.WALK, 4.0)
-	_ok("nasiedział się i idzie dalej", mate.state == Pedestrian.WALK and mate.sit.bench == null and b.folk[1 - seat] == null, mate.sit.stay)
+	_ok("nasiedział się i idzie dalej", mate.state == Pedestrian.WALK and mate.sit.bench == null and b.folk[1 - seat] == null, "stan %s od %.1f s, zajęty %s, odcinek %d, wstaje po %.1f, w %.2f, pośpiech %.1f, pauza %.1f, żyje %s" \
+			% [mate.state, mate._state_t, mate.busy, mate.node_a, mate.sit.stay, mate.sit.w, mate._hurry_t, mate.pause_t, mate.is_inside_tree()])
 	m._despawn(mate.id)
 	await _stand(me, b, 1 - seat)
 	_press(me)

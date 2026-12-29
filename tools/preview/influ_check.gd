@@ -106,8 +106,10 @@ func _ready() -> void:
 func _texts() -> void:
 	var n: int = Pedestrian.VARIANTS.size()
 	var sizes: Array = [ClientLines.VOICES, ClientLines.STORY_KEYS.size(), PedLook.NAMES.size(), PedLook.BASE.size(), PedLook.PALETTES.size(), PedLines.TOPICS.size(), PedSocial.TEMPER_SHARE.size(),
-			PedSocial.CHASE_SPEED.size(), PedSocial.STRIKE_KNOCK.size(), LootCatalog.VARIANT_NOTICE.size(), JobClient.VOICED.size(), JobClient.STORY.size(), ReviewWriter.OPEN.size(), ReviewWriter.CLOSE.size()]
+			PedSocial.CHASE_SPEED.size(), PedSocial.STRIKE_KNOCK.size(), LootCatalog.VARIANT_NOTICE.size(), JobClient.VOICED.size(), JobClient.STORY.size()]
 	_ok(sizes.all(func(k: int) -> bool: return k == n), "%d postaci, wszystkie listy tej samej długości" % n)
+	var clients: Array = range(n).filter(func(i: int) -> bool: return float(Pedestrian.VARIANTS[i].get("client_share", 1.0)) > 0.0)   # żul nie ma domu
+	_ok(clients.all(func(i: int) -> bool: return ReviewWriter.OPEN.has(i) and ReviewWriter.CLOSE.has(i)), "każdy klient umie napisać opinię")
 	var v: int = ClientLines.INFLU
 	_ok(Pedestrian.VARIANTS[v]["name"] == "influ" and ClientPersona.names_for(v).has(NAME) and ClientLines.is_female(v), "influ to postać nr %d" % v)
 	var share: float = 0.0

@@ -138,6 +138,7 @@ func set_foil(left: int, fresh: bool) -> void:
 		_foil_mat.shader = preload("res://shaders/bubble_wrap.gdshader")
 		if item._overlay != null:
 			item._overlay.next_pass = _foil_mat
+			item.update_cover()
 		elif item._material != null:
 			item._material.next_pass = _foil_mat
 	if _foil_mat != null:
@@ -145,6 +146,7 @@ func set_foil(left: int, fresh: bool) -> void:
 		if left <= 0:
 			if item._overlay != null:
 				item._overlay.next_pass = null
+				item.update_cover()
 			elif item._material != null:
 				item._material.next_pass = null
 			_foil_mat = null

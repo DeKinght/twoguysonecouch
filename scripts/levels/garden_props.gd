@@ -222,6 +222,8 @@ func _check_vehicle(v: RigidBody3D, delta: float, server: bool, prev: Dictionary
 	var pos: Vector3 = v.global_position
 	var id: int = v.get_instance_id()
 	prev[id] = pos
+	if v.sleeping:      # stoi zaparkowane
+		return
 	var vel: Vector3 = v.linear_velocity
 	if v.freeze:  # u klienta auto jest kinematyczne (ruch z sieci) - prędkość z przesunięcia
 		if not _prev.has(id) or delta <= 0.0:

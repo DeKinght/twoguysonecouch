@@ -302,7 +302,7 @@ func _split_coffin() -> void:
 	_lid.add_child(top)
 	top.position = -LID_HINGE
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
-		mi.material_overlay = _item._overlay
+		_item.cover(mi)
 	whole.hide()
 
 
@@ -327,7 +327,7 @@ func _take_apart(names: Array[String]) -> void:
 		node.transform = _home
 		_parts[part] = node
 		for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
-			mi.material_overlay = _item._overlay
+			_item.cover(mi)
 	whole.hide()
 
 

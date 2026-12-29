@@ -97,6 +97,7 @@ func _ready() -> void:
 	shelf.position = SHELF
 	shelf.rotation.y = N
 	_fan = _put(HQ % "wentylator", Vector3(4.45, 3.63, 17.5), 0.0, 1.0)
+	_fan.set_meta("moves", true)
 	for mi: Node in _fan.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # kręci się - jego cień kosztowałby co klatkę
 	glow(Vector3(3.3, 1.55, 18.86), 3.4, 0.8)

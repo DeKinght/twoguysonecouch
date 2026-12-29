@@ -58,6 +58,17 @@ func refresh() -> void:
 	for i in TROPHIES.size():
 		_place(i, now[i + 2])
 	_sign("SOUVENIRS  %d of %d" % [count(), TROPHIES.size()])
+	_join.call_deferred()   # półka dostaje swoje miejsce dopiero po wejściu do sceny
+
+
+## Figurki to razem 150 powierzchni: wspólny cień i jedna siatka na materiał.
+func _join() -> void:
+	var parts: Array[MeshInstance3D] = []
+	parts.assign(_things.find_children("*", "MeshInstance3D", true, false))
+	RenderTuning.merge_shadow(_things, parts, 0.1, LampGate.room_layer)
+	for mi: MeshInstance3D in parts:
+		RenderTuning.set_range(mi, RenderTuning.INTERIOR_RANGE)
+	RenderTuning.join(_things, parts, func(_at: Vector3) -> int: return 0)
 
 
 func _place(i: int, have: bool) -> void:

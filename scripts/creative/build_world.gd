@@ -10,8 +10,6 @@ const SLACK: float = 6.0              ## host liczy odległość od swojej kopii
 const FALL_Y: float = -12.0
 const SAVE_EVERY: float = 2.0
 const SETTLED: float = 0.01           ## o tyle [m] i [rad] rzecz musi się ruszyć, żeby warto było zapisać od nowa
-const RATE: float = 1.0 / 30.0
-const RATE_ASLEEP: float = 0.5        ## stojący mebel wysyła swoje miejsce rzadko - setka mebli nie zapycha łącza
 
 var at_home: Callable                 ## Siedziba: czy punkt leży na jej działce; inne poziomy nic nie zapisują
 var _next: int = 0
@@ -135,9 +133,6 @@ func _physics_process(delta: float) -> void:
 	if not multiplayer.is_server() or get_child_count() == 0 and not _restored:
 		return
 	for it: Grabbable in pieces():
-		var rate: float = RATE_ASLEEP if it.sleeping and it.holder_count == 0 else RATE
-		if it.net_sync.replication_interval != rate:
-			it.net_sync.replication_interval = rate
 		if it.global_position.y < FALL_Y:
 			it._server_destroy(false)
 	_save_t -= delta

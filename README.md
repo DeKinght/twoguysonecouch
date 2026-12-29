@@ -717,6 +717,25 @@ Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog
   (w dół od razu, w górę po 6 s zapasu). **Jakość grafiki** (Ustawienia): Automatyczna schodzi z efektów, gdy to nie wystarcza.
 - **Shader z `TIME` w `vertex()` = obiekt ruchomy**: każda lampa z cieniem w pobliżu rysuje wtedy mapę cieni od nowa co klatkę. Wnętrza mają
   dlatego `building_still.gdshader`, auta migają w `fragment()`, a lampy nie widzą miasta (`RenderTuning.CITY_LAYER`).
+- **Rzeczy, które się ruszają** (postacie, auta, rzeczy w rękach i na pace), same nie rzucają cienia - robi to ich niewidoczna kopia
+  na osobnej warstwie (`LampGate.split`, wołane z `LampGate.mark` / `mark_car`). Lampa widzi tę warstwę tylko wtedy, gdy jest jedną z dwóch
+  najjaśniejszych przy tej postaci. Nowa postać albo nowe auto: na końcu budowy zawołać `mark` / `mark_car`.
+- **Cienie domów ze zleceń**: skorupa, zabudowa i rekwizyty (`StaticProp`) dają jedną wspólną bryłę cienia na piętro (`RenderTuning.weld_shades`),
+  bo każda lampa rysuje je sześć razy. Rekwizyt, który ma się ruszać albo znikać, nie może być `StaticProp`: jego cień zostałby na miejscu.
+- **Urządzenia w domach** (koty, zegary, roboty): `CalmShadows` sam znajduje siatki, które się ruszają, i przesuwa ich cień dopiero po 2 cm.
+  Bez tego kot, który tylko oddycha, odświeżał co klatkę cienie wszystkich lamp w okolicy.
+- **Meble muszą zasypiać**: `Grabbable._doze` usypia od razu całą grupę rzeczy stojących przy sobie. Chwiejący się puchar trzymał na nogach
+  pół sypialni, a to kosztuje fizykę, cienie i sieć. Sprawdzian: po paru sekundach w nowym domu nic nie powinno mieć `sleeping == false`.
+- **Warstwy i kształty kolizji ustawiaj tylko przy zmianie.** `collision_layer`, `collision_mask`, wymiar albo położenie kształtu ustawione co klatkę
+  (nawet na to samo) każą silnikowi obudzić wszystkie rzeczy w pobliżu. Każdy gracz i klient budził tak meble dookoła siebie. Uwaga na `!=`:
+  `1.8` ze skryptu to nie to samo co `1.8` oddane przez silnik, więc liczby porównuj przez `is_equal_approx`.
+- **Nieruchome siatki Siedziby** skleja po materiale `RenderTuning.join` (oryginały zostają ukryte). Co się rusza albo zmienia wygląd, a nie jest
+  drzwiami, sprzętem z `GearRack`, minigrą itp. (`hq_level.gd` `_moves`), musi dostać `set_meta("moves", true)` - inaczej na ekranie stanie w miejscu.
+- **Jezdnie** to jedna siatka na kwadrat (`RenderTuning.weld`), a drzewa dalej niż 180 m to zdjęcia (`CityEdge.tree_photo`). Nowy gatunek
+  drzewa: pole w atlasie (`tree_impostors.tscn`, `far_trees.py`) i wpis w `CityEdge.PHOTOS`; bez niego z daleka zostaje model.
+- **Rzecz, która leży**, wysyła pozycję raz na sekundę, a nie 30 razy (`Grabbable._pace`). Pełna kolejka Steama (512 KB) to ok. 2 s
+  opóźnienia wszystkiego, więc nic nie może nadawać bez przerwy „na zapas”. Na Steamie `unreliable_ordered` działa jak `reliable`.
+- Lampy i sklejanie działają tylko z obrazem; test bez okna włącza je zmienną `CIENIE=1`.
 - Pomiar: `perf_check.tscn` (CPU na klatkę i ile zabiera każda część gry; z `rysowanie` liczba rysowań).
 - Miasto rysowane w kwadratach 72 x 72 m (panorama 150 x 150 m), więc kwadraty poza kadrem i poza warstwami
   cienia są pomijane, a dalekie kwadraty używają automatycznych LOD-ów z importu. Drobiazgi (ławki, hydranty,

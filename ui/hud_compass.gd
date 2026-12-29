@@ -29,6 +29,12 @@ var _icons: Dictionary = {}    ## kind -> Texture2D albo null
 ## kind -> {x: float (-1..1), scale: float, alpha: float}
 var _state: Dictionary = {}
 var _yaw: float = 0.0          ## dokąd patrzy kamera [°]
+const FIND_EVERY: float = 0.1  ## tak często szukamy celów [s]; kierunek do nich liczy się co klatkę
+var _find_t: float = 0.0
+var _targets: Dictionary = {}
+var _card: RenderBox = RenderBox.make("karta", Color("fff6e2"))
+var _groove: RenderBox = RenderBox.make("rowek", Color("dfcba2"))
+var _drawn: Array = []         ## to, co teraz narysowane
 var _split: bool = false       ## dwa adresy: ikonki podpisane "JEJ" / "JEGO"
 
 
@@ -65,7 +71,11 @@ func _process(delta: float) -> void:
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam != null:
 		_yaw = -rad_to_deg(cam.global_rotation.y)
-	var targets: Dictionary = _find_targets()
+	_find_t -= delta
+	if _find_t <= 0.0:
+		_find_t = FIND_EVERY
+		_targets = _find_targets()
+	var targets: Dictionary = _targets
 	for kind: String in KINDS:
 		var st: Dictionary = _state[kind]
 		var want_alpha: float = 0.0
@@ -87,7 +97,14 @@ func _process(delta: float) -> void:
 				st["scale"] = move_toward(float(st["scale"]), 1.0 if inside else EDGE_SCALE, delta * 4.0)
 		st["alpha"] = move_toward(float(st["alpha"]), want_alpha, delta * 3.0)
 	modulate.a = move_toward(modulate.a, 1.0 if is_showing() else 0.0, delta * 4.0)      # bez celów miarka znika
-	queue_redraw()
+	# Nic się nie przesunęło nawet o ułamek piksela: zostaje poprzedni rysunek.
+	var look: Array = [snappedf(_yaw, 0.05), size.x, _split, HeistSession.live != null]
+	for kind: String in KINDS:
+		if float(_state[kind]["alpha"]) > 0.01:
+			look.append_array([kind, snappedf(_state[kind]["x"], 0.001), _state[kind]["scale"], _state[kind]["alpha"]])
+	if look != _drawn and modulate.a > 0.0:
+		_drawn = look
+		queue_redraw()
 
 
 ## Pozycje celów w świecie (tylko te, które teraz istnieją).
@@ -148,8 +165,8 @@ func _draw() -> void:
 	var w: float = size.x
 	var y: float = size.y * 0.5
 	# Miarka w rowku: przesuwa się razem z kamerą, więc widać, w którą stronę się obracasz.
-	draw_style_box(RenderBox.make("karta", Color("fff6e2")), Rect2(-10.0, y - 15.0, w + 20.0, 30.0))
-	draw_style_box(RenderBox.make("rowek", Color("dfcba2")), Rect2(-4.0, y - 10.0, w + 8.0, 20.0))
+	draw_style_box(_card, Rect2(-10.0, y - 15.0, w + 20.0, 30.0))
+	draw_style_box(_groove, Rect2(-4.0, y - 10.0, w + 8.0, 20.0))
 	var tape: Texture2D = RenderBox.texture("miarka")
 	var long: float = tape.get_width() * RenderBox.SCALE
 	var x: float = 0.0
