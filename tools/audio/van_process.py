@@ -2,10 +2,7 @@
 
 python tools/audio/van_process.py KATALOG_Z_NAGRANIAMI   -> assets/audio/van/*.wav
 
-- Silnik V8: pętle jałowa / niska / średnia / wysoka. Częstotliwość zapłonów (8 cylindrów: obr/15) mierzymy z widma
-  i wypisujemy obroty nagrania - te liczby wpisuje się do VanSound.REC, żeby wysokość dźwięku
-  zgadzała się z obrotami i pętle przenikały się bez dudnienia. "_coast" = to samo nagranie bez gazu
-  (przytłumione), gra w tej samej fazie.
+- Silnika, biegów, rozrusznika, toczenia i wybojów tu nie ma: liczy je tools/audio/van_engine.py (używa stąd głośności i filtrów).
 - Wszystko ma tę samą głośność słyszaną (filtr K jak w pomiarach LUFS): pętle LOOP_DB, pojedyncze HIT_DB.
   O tym, co głośniejsze w grze, decyduje tylko tabelka MIX w scripts/vehicles/van_sound.gd.
 """
@@ -21,28 +18,20 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/aud
 LOOP_DB, HIT_DB = -16.0, -12.0
 
 # wyjście: (nagranie, od, do [s], dolny i górny filtr [Hz])
-ENGINE = {"engine_idle": ("engine_idle__b", (58, 66)), "engine_low": ("engine_low__b", (78, 87)),
-          "engine_mid": ("engine_mid__b", (105, 115)), "engine_high": ("engine_high__c", (146, 156))}
-# Wspólna barwa wszystkich zakresów [dB w oktawach od 45 Hz]: bas zostaje, ale warkot 200-900 Hz
-# musi być mocny - głośniki laptopa niżej prawie nie grają i silnik robił się "słaby".
-VOICE = {45: -3, 90: 0, 180: 0, 355: -2, 710: -6, 1400: -12, 2800: -21, 5600: -33}
 LOOPS = {
     "tire_squeal": ("tire_squeal", .35, 3.0, 350, 5000),
     "tire_scrub": ("tire_scrub__b", .2, 3.8, 90, 4200),
     "tire_dirt": ("tire_dirt", 2.1, 3.9, 120, 5000),
     "brake_rub": ("brake_rub", .3, 3.9, 250, 4500),
-    "road_roll": ("road_roll", 0, 6.0, 45, 2500),
 }
 HITS = {
     "engine_start": ("engine_start", 40, 6000), "engine_stop": ("engine_stop", 40, 4000),
-    # skrzynia ma tylko głucho stuknąć - wszystko powyżej ~1 kHz brzmiało jak kichnięcie
-    "shift_up_a": ("shift_up_a", 55, 900), "shift_up_b": ("shift_up_b", 55, 900),
-    "shift_down_a": ("shift_down_a", 70, 900), "lift": ("lift_b", 50, 1100),
+    "lift": ("lift_b", 50, 1100),       # winda i para z domów
     "air_stop": ("air_stop", 300, 4800),
     "brake_squeak": ("brake_squeak", 200, 3600),
     "handbrake_on": ("handbrake_on", 120, 4500), "handbrake_off": ("handbrake_off", 120, 4500),
     "tire_chirp": ("tire_chirp", 250, 4500),
-    "body_bump_a": ("body_bump_a", 45, 3500), "body_bump_b": ("body_bump_b", 45, 3500),
+    "body_bump_a": ("body_bump_a", 45, 3500),
     "crash_light": ("crash_light", 45, 6000), "crash_hard": ("crash_hard", 45, 7000),
 }
 
@@ -118,56 +107,12 @@ def seamless(x, fade=.35):
     return np.concatenate([head, x[n:-n]])
 
 
-def phase_loop(x, fade=.3):
-    """Pętla cięta w zgodnej fazie: szukamy miejsca najbardziej podobnego do początku i tam łączymy.
-    (Gotowa pętla z generatora miała przeskok fazy - co kilka sekund ginął główny ton silnika.)"""
-    w = int(SR * fade)
-    low = sosfiltfilt(butter(3, 700, fs=SR, output="sos"), x)
-    head = low[:w] - low[:w].mean()
-    a, b = int(len(x) * .55), len(x) - w
-    n = 1 << int(np.ceil(np.log2(b - a + 2 * w)))
-    seg = low[a:b + w]
-    corr = np.fft.irfft(np.fft.rfft(seg, n) * np.conj(np.fft.rfft(head, n)), n)[:b - a]
-    energy = np.sqrt(np.convolve(seg ** 2, np.ones(w), "valid")[:b - a]) * np.sqrt((head ** 2).sum()) + 1e-9
-    k = a + int(np.argmax(corr / energy))
-    t = np.linspace(0, 1, w)
-    c = float((corr / energy).max())
-    # zgodna faza: zwykłe przenikanie; im mniej zgodna, tym bliżej przenikania o stałej mocy
-    up, down = t ** (.5 + .5 * c), (1 - t) ** (.5 + .5 * c)
-    return np.concatenate([x[:w] * up + x[k:k + w] * down, x[w:k]]), c
-
-
-def firing(x, lo, hi):
-    """Częstotliwość zapłonów: najsilniejszy grzebień harmonicznych f, 2f, 3f... w przedziale."""
-    n = len(x) * 4
-    X = np.abs(np.fft.rfft(x * np.hanning(len(x)), n))
-    env = sosfiltfilt(butter(3, 200, fs=SR, output="sos"), np.abs(x))
-    E = np.abs(np.fft.rfft((env - env.mean()) * np.hanning(len(x)), n))
-    f = np.arange(lo, hi, .05)
-    def comb(S):
-        s = sum(S[np.round(f * k * n / SR).astype(int)] / k ** .5 for k in range(1, 6))
-        return s / s.max()
-    return f[np.argmax(comb(X) + comb(E))]
-
-
 def growl(x, drive=2.2):
     """Nasycenie: z basu robią się harmoniczne, które słychać też na małych głośnikach."""
     d = x / x.std()
     y = np.tanh(d * drive * .5 + .25)       # lekko niesymetrycznie - bardziej "gardłowo"
     y -= y.mean()
     return .45 * d + .75 * y / y.std()
-
-
-def voice(x, strength=.8):
-    """Dociąga widmo do VOICE - wszystkie zakresy obrotów brzmią jak ten sam silnik."""
-    f = np.fft.rfftfreq(len(x), 1 / SR)
-    p = np.abs(np.fft.rfft(x)) ** 2
-    c = np.array(sorted(VOICE))
-    have = np.array([10 * np.log10(p[(f > q / 1.41) & (f <= q * 1.41)].sum() + 1e-9) for q in c])
-    want = np.array([VOICE[q] for q in c])
-    fix = np.clip((want - want.max()) - (have - have.max()), -14, 12) * strength
-    curve = np.interp(np.log(np.maximum(f, 1)), np.log(c), fix)
-    return np.fft.irfft(np.fft.rfft(x) * 10 ** (curve / 20), len(x))
 
 
 def save(name, x):
@@ -178,30 +123,13 @@ def save(name, x):
         w.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
 
 
-def engine(raw):
-    for name, (src, band) in ENGINE.items():
-        x, sr = load(os.path.join(raw, src + ".wav"))
-        x = resample(x, sr)
-        x = cyc(x, SR, lambda f: 1 / (1 + (24 / np.maximum(f, .1)) ** 6) / np.sqrt(1 + (f / 6500) ** 6))
-        x, match = phase_loop(flatten(x, .25))
-        fire = firing(x, *band)
-        x = voice(growl(x))
-        x = limit(x * 10 ** ((LOOP_DB - loudness(x)) / 20))
-        save(name, x)
-        coast = cyc(x, SR, lambda f: 1 / np.sqrt(1 + (f / 600) ** 3))
-        if name != "engine_idle":
-            save(name + "_coast", limit(coast * 10 ** ((LOOP_DB - loudness(coast)) / 20)))
-        print("%-14s zapłon %.1f Hz = %d obr/min   pętla %.2f s, zgodność fazy %.2f" % (name, fire, round(fire * 15), len(x) / SR, match))
-
-
 def main(raw):
     os.makedirs(OUT, exist_ok=True)
-    engine(raw)
     for name, (src, a, b, lo, hi) in LOOPS.items():
         x, sr = load(os.path.join(raw, src + ".wav"))
         x = resample(x[int(a * sr):int(b * sr)], sr)
         x = sosfiltfilt(butter(2, [lo, hi], "band", fs=SR, output="sos"), x)
-        x = seamless(flatten(x, .12 if name != "road_roll" else .3))
+        x = seamless(flatten(x, .12))
         x = limit(x * 10 ** ((LOOP_DB - loudness(x)) / 20))
         save(name, x)
         print("%-14s %.1f s  %.1f dB" % (name, len(x) / SR, loudness(x)))
