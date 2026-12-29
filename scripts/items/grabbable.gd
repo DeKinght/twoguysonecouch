@@ -175,6 +175,13 @@ var _hit_soft: float = 1.0           ## folia: taka część szkody przechodzi
 const IMPACT_NOISE: float = 0.35     ## mniejsza zmiana prędkości w jednej klatce to tarcie i osiadanie
 var _known_dv: Vector3 = Vector3.ZERO
 var _impact: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]   ## ostatnie trzy klatki
+const HUSH: float = 1.5              ## świeżo postawiona rzecz osiada po cichu [s]
+const THUD_WAIT: int = 2             ## uderzenie trwa kilka klatek: tyle czekamy na najmocniejszą
+const THUD_GAP: int = 10             ## najkrótsza przerwa między dźwiękami uderzeń [klatki fizyki]
+var _hush_until: float = 0.0
+var _thud_peak: float = 0.0
+var _thud_at: int = 0
+var _thud_next: int = 0
 var _state_tick: int = -10
 var _solid_tick: int = -10
 var _no_hit_until: float = -10.0  ## do tej chwili zderzenia nie niszczą (po odłożeniu przez przechodnia)
@@ -236,6 +243,7 @@ func _ready() -> void:
 	continuous_cd = true
 	contact_monitor = true
 	max_contacts_reported = 16
+	_hush_until = Time.get_ticks_msec() / 1000.0 + HUSH
 	_base_angular_damp = angular_damp
 	_max_value = maxf(value, 1.0)
 	_had_value = value > 0.0
@@ -1276,6 +1284,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		else:
 			solid = true
 	var max_dv: float = _measure_impact(state, solid)
+	if now >= _no_hit_until and now >= _hush_until:
+		_listen(max_dv)
 	if max_dv > 1.3 and HeistSession.live != null and now >= _no_hit_until:
 		var loud: float = (max_dv - 0.9) * (0.05 + 0.0035 * minf(mass, 60.0)) * (0.06 if LootCatalog.is_cash(loot) else clampf(mass / 2.0, 0.4, 1.0))
 		HeistSession.noise(global_position, clampf(loud, 0.0, 0.6), ClientLines.lower_name(item_name))   # plik banknotów ledwo pacnie
@@ -1322,6 +1332,36 @@ func _measure_impact(state: PhysicsDirectBodyState3D, solid: bool) -> float:
 		_impact = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 		return 0.0
 	return (_impact[0] + _impact[1] + _impact[2]).length() if tick - _solid_tick <= 2 else 0.0
+
+
+## Host: dźwięk uderzenia (ItemSounds) - raz na uderzenie, z siłą najmocniejszej klatki. Na pace tłumiony.
+func _listen(dv: float) -> void:
+	var tick: int = Engine.get_physics_frames()
+	if _thud_peak > 0.0 and tick - _thud_at > THUD_GAP:
+		_thud_peak = 0.0                 # zasnęła albo ktoś ją zamroził w połowie uderzenia
+	if _thud_peak <= 0.0:
+		var least: float = ItemSounds.MIN_DV * (1.8 if _in_cargo else 1.0)
+		if tick - _thud_next < THUD_GAP * 2:
+			least *= 1.6                 # szorowanie i toczenie to nie seria uderzeń
+		if tick >= _thud_next and dv > least:
+			_thud_peak = dv
+			_thud_at = tick + THUD_WAIT
+		return
+	_thud_peak = maxf(_thud_peak, dv)
+	if tick >= _thud_at:
+		_thud.call_deferred(_thud_peak * (0.65 if _in_cargo else 1.0))
+		_thud_peak = 0.0
+		_thud_next = tick + THUD_GAP
+
+
+func _thud(dv: float) -> void:
+	if not _destroyed and is_inside_tree():
+		WorldGenerator.tell_crew(self, &"_rpc_thud", [dv])
+
+
+@rpc("authority", "call_remote", "unreliable")
+func _rpc_thud(dv: float) -> void:
+	ItemSounds.hit(self, dv)
 
 
 ## Ile kilogramów trzeba nieść: z przyklejoną rzeczą, bez tego, co bierze na siebie wózek.

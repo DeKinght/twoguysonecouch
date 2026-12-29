@@ -444,6 +444,9 @@ zapisuje się u gracza w ustawieniach, a ekipie rozsyła go `Net` (`set_look`, `
 - Rzecz puszczona powoli przy ziemi sama staje prosto (`_set_down`).
 - Ubezpieczenie (`JobCatalog.insurance`): szkody ponad 35% stawki pokrywa w 75%.
 - Rodzaje brzęczące przy stłuczeniu: `ItemCatalog.GLASS`. Test: `tools/preview/fragile_check.tscn` (tabela upadków).
+- Dźwięki uderzeń: `scripts/items/item_sounds.gd` (`ItemSounds.FAMILIES`: model -> rodzina brzmień, po 3 nagrania w `assets/audio/uderzenia`).
+  Siłę mierzy host (`Grabbable._listen`) i rozsyła. Nowy model dopisz do rodziny. Nagrania: `tools/audio/impact_sounds.py` (ElevenLabs, płatne),
+  test: `tools/preview/impact_check.tscn` (każda rzecz ma rodzinę i pliki, upadki z trzech wysokości).
 
 ## Nagrody po zmianie (`scripts/core/award_tracker.gd`, `scripts/jobs/award_catalog.gd`)
 Na ekranie podsumowania, obok rozliczenia, jest kolumna **„Wyróżnienia zmiany”**: karty

@@ -7,6 +7,7 @@ extends RefCounted
 ## o szkody) i czy model jest symetryczny (obojętne, którym bokiem stoi - co 90°).
 ##
 ## NOWY RODZAJ: dopisz go tutaj ORAZ do listy @export_enum w item_slot.gd (ta sama nazwa).
+## Dźwięk uderzenia: nazwa modelu w ItemSounds.FAMILIES.
 ## Model z przodem w stronę +Z (tak są zrobione meble Kenney: oparcie kanapy z tyłu, -Z).
 ##
 ## NOWY MODEL SPOZA KENNEY (folder nowe_assety): wrzuć .glb do nowe_assety/, dopisz go do

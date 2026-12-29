@@ -504,6 +504,7 @@ func _spawn_item(i: int, vel: Vector3, from: Vector3) -> Grabbable:
 	var item := Grabbable.new()
 	item.name = "Prop%d" % i
 	item.item_name = spec["label"]
+	item.set_meta("sound", _type[i].get_slice("|", 0).get_file().get_basename())
 	item.value = 0.0
 	item.mass = spec["mass"]
 	item.size = Vector3(maxf(box.size.x, 0.12), maxf(box.size.y, 0.12), maxf(box.size.z, 0.12))
@@ -529,6 +530,9 @@ func _spawn_item(i: int, vel: Vector3, from: Vector3) -> Grabbable:
 	item.transform = global_transform.affine_inverse() * body_t
 	add_child(item)
 	item.remove_from_group("grabbables")  # nie liczy się do zlecenia (ładunek w busie)
+	if vel.length() > 1.0:      # wybiło ją auto: uderzenie słychać od razu
+		ItemSounds.hit(item, clampf(vel.length() * 0.7, 1.5, ItemSounds.FULL_DV))
+		item._hush_until = Time.get_ticks_msec() / 1000.0 + 0.3
 	if not multiplayer.is_server():
 		return item
 	var world: WorldGenerator = WorldGenerator.of(self)

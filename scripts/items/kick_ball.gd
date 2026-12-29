@@ -220,5 +220,10 @@ func _physics_process(delta: float) -> void:
 	_fall = fall
 
 
+## Odbicia piłki gra sama (_physics_process), u każdego z jej lotu.
+func _thud(_dv: float) -> void:
+	pass
+
+
 func _tell(method: StringName, args: Array) -> void:
 	WorldGenerator.tell_crew(self, method, args)
