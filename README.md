@@ -732,6 +732,8 @@ Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog
 - **Warstwy i kształty kolizji ustawiaj tylko przy zmianie.** `collision_layer`, `collision_mask`, wymiar albo położenie kształtu ustawione co klatkę
   (nawet na to samo) każą silnikowi obudzić wszystkie rzeczy w pobliżu. Każdy gracz i klient budził tak meble dookoła siebie. Uwaga na `!=`:
   `1.8` ze skryptu to nie to samo co `1.8` oddane przez silnik, więc liczby porównuj przez `is_equal_approx`.
+- **Za mgłą nic się nie liczy**: auta z ruchu znikają tuż za nią (`TrafficManager.VIS_FAR`), piesi już przy 140 m, a auta na estakadzie śpią i wracają dokładnie
+  tam, gdzie by dojechały (`HighwayTraffic`, test `highway_check.tscn`). Nowa ozdoba, która rusza się co klatkę, też ma spać dalej niż `CityView.FAR`.
 - **Nieruchome siatki Siedziby** skleja po materiale `RenderTuning.join` (oryginały zostają ukryte). Co się rusza albo zmienia wygląd, a nie jest
   drzwiami, sprzętem z `GearRack`, minigrą itp. (`hq_level.gd` `_moves`), musi dostać `set_meta("moves", true)` - inaczej na ekranie stanie w miejscu.
 - **Jezdnie** to jedna siatka na kwadrat (`RenderTuning.weld`), a drzewa dalej niż 180 m to zdjęcia (`CityEdge.tree_photo`). Nowy gatunek

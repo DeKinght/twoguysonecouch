@@ -2,10 +2,14 @@ class_name HighwayTraffic
 extends Node3D
 ## Auta jadące estakadą obwodnicy (czysta dekoracja, liczona lokalnie u każdego gracza).
 ## Każda trasa to łamana (punkty co ~4,5 m). Auta jadą swoim pasem, na końcu trasy
-## (w tunelu albo we mgle) wracają na jej początek. Kilkanaście transformacji na klatkę.
+## (w tunelu albo we mgle) wracają na jej początek. Co klatkę liczą się tylko auta przed mgłą (CityView): dalsze są ukryte,
+## a ich miejsce na trasie nadrabiamy jednym krokiem co PEEK sekund.
 
 const WHEELS_VISIBLE: float = 130.0      ## dalej koła aut się nie rysują [m]
 const LANES: Array[float] = [1.6, 4.6]   ## odległość pasa od osi jezdni [m]
+const PEEK: float = 0.5
+## Auto i gracz jadący naprzeciw siebie nie zdążą przez PEEK sekund przejechać tego zapasu, więc nic nie wyskakuje z mgły.
+const AWAKE: float = CityView.FAR + 35.0
 const SPACING: float = 75.0              ## średnio jedno auto na tyle metrów pasa
 
 var deck_height: float = 7.0
@@ -42,21 +46,30 @@ func setup(paths: Array, height: float, rng_seed: int) -> void:
 					add_child(car)
 					_cars.append({"node": car, "path": p, "dist": rng.randf() * total,
 							"speed": rng.randf_range(19.0, 27.0) * (0.85 if lane > 3.0 else 1.0),
-							"lane": lane * dir, "dir": dir})
+							"lane": lane * dir, "dir": dir, "gap": 0.0, "peek": rng.randf() * PEEK, "far": false})
 
 
 func _process(delta: float) -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
 	for car: Dictionary in _cars:
+		car["gap"] += delta
+		car["peek"] -= delta
+		var look: bool = car["peek"] <= 0.0
+		if car["far"] and not look:
+			continue
 		var path: Dictionary = _paths[car["path"]]
-		var total: float = path["total"]
-		var dist: float = car["dist"] + car["speed"] * delta * car["dir"]
-		dist = fposmod(dist, total)
+		var dist: float = fposmod(car["dist"] + car["speed"] * car["gap"] * car["dir"], path["total"])
 		car["dist"] = dist
+		car["gap"] = 0.0
 		var frame: Array = _sample(path, dist)
 		var pos: Vector3 = frame[0]
 		var tangent: Vector3 = frame[1] * float(car["dir"])
 		var right: Vector3 = tangent.cross(Vector3.UP).normalized()
 		var node: Node3D = car["node"]
+		if look:
+			car["peek"] = PEEK
+			car["far"] = cam != null and cam.global_position.distance_squared_to(pos + Vector3.UP * deck_height) > AWAKE * AWAKE
+			node.visible = not car["far"]
 		node.global_position = pos + right * absf(car["lane"]) + Vector3(0, deck_height + 0.05, 0)
 		node.global_basis = Basis(Vector3.UP, atan2(tangent.x, tangent.z)).scaled(Vector3.ONE * TrafficManager.SCALE)
 
