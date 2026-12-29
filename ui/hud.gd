@@ -914,6 +914,9 @@ func _build_damage_panel() -> void:
 	box.add_child(_feed_box)
 
 
+var _burst: Burst = null
+
+
 func _on_damage(peer_id: int, item_name: String, loss: int) -> void:
 	var label := Label.new()
 	label.theme_type_variation = "HudSmallLabel"
@@ -924,9 +927,13 @@ func _on_damage(peer_id: int, item_name: String, loss: int) -> void:
 	_feed_entries.append({"node": label, "expire": Time.get_ticks_msec() / 1000.0 + FEED_SECONDS})
 	while _feed_entries.size() > FEED_LINES:
 		(_feed_entries.pop_front()["node"] as Node).queue_free()
+	# Sterta spadających mebli to kilkanaście szkód naraz: dopisują się do świeżego dymka zamiast mnożyć nowe.
+	if is_instance_valid(_burst) and _burst.add(loss):
+		return
 	_shake(_damage_panel)
 	var burst := Burst.new()
-	burst.text = "−$%s" % CasinoCatalog.money(loss)
+	burst.add(loss)
+	_burst = burst
 	# Pod panelem strat, trochę losowo - kilka szkód naraz nie nakłada się idealnie.
 	burst.position = Vector2(_root.size.x - 150.0 + randf_range(-40, 20), 170.0 + randf_range(-10, 40))
 	_root.add_child(burst)
@@ -986,7 +993,19 @@ func _refresh_feed() -> void:
 
 ## Komiksowy wybuch z kwotą: wyskakuje z obrotem, chwilę wisi, odpływa w górę i znika.
 class Burst extends Control:
+	const FRESH: int = 350             ## tyle po pojawieniu się dolicza kolejne szkody [ms]
 	var text: String = ""
+	var _loss: int = 0
+	var _born: int = Time.get_ticks_msec()
+
+	## false = dymek już odpływa, szkoda potrzebuje nowego.
+	func add(loss: int) -> bool:
+		if _loss > 0 and Time.get_ticks_msec() - _born > FRESH:
+			return false
+		_loss += loss
+		text = "−$%s" % CasinoCatalog.money(_loss)
+		queue_redraw()
+		return true
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE

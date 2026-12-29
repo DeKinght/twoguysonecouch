@@ -734,6 +734,10 @@ Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog
   `1.8` ze skryptu to nie to samo co `1.8` oddane przez silnik, więc liczby porównuj przez `is_equal_approx`.
 - **Za mgłą nic się nie liczy**: auta z ruchu znikają tuż za nią (`TrafficManager.VIS_FAR`), piesi już przy 140 m, a auta na estakadzie śpią i wracają dokładnie
   tam, gdzie by dojechały (`HighwayTraffic`, test `highway_check.tscn`). Nowa ozdoba, która rusza się co klatkę, też ma spać dalej niż `CityView.FAR`.
+- **Gość tylko naśladuje hosta**: rzeczy i auta mają u niego `collision_mask = 0` (same niczego nie szukają; gracze i ragdolle wpadają na nie przez swoją maskę).
+  Nowe ciało sterowane z sieci też ma tak mieć. Pomiar obu stron w tym samym zleceniu: `guest_perf.tscn -- host|join <port>`.
+- **Wielka strefa `Area3D` z maską rzeczy jest droga**: silnik co krok przykłada do niej każdą bryłę każdej ruszającej się rzeczy (mebel ma ich kilkanaście), nawet
+  z `monitoring = false`. Strefa dostawy działa więc tylko w domach docelowych (`JobHouse.take_deliveries`), a pakę auta sprawdza `Van.is_in_cargo`.
 - **Nieruchome siatki Siedziby** skleja po materiale `RenderTuning.join` (oryginały zostają ukryte). Co się rusza albo zmienia wygląd, a nie jest
   drzwiami, sprzętem z `GearRack`, minigrą itp. (`hq_level.gd` `_moves`), musi dostać `set_meta("moves", true)` - inaczej na ekranie stanie w miejscu.
 - **Jezdnie** to jedna siatka na kwadrat (`RenderTuning.weld`), a drzewa dalej niż 180 m to zdjęcia (`CityEdge.tree_photo`). Nowy gatunek

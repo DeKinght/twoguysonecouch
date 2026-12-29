@@ -144,11 +144,15 @@ func set_ghost_hidden(hidden: bool) -> void:
 	_ghost_wanted = not hidden
 
 
-## Czy jakaś część przedmiotu jest w pobliżu konturu (w poziomie i w pionie).
-func is_near(item: Node3D) -> bool:
-	var rel: Vector3 = item.global_position - global_position
+## Czy któraś z rzeczy stojących w `spots` jest w pobliżu konturu (w poziomie i w pionie).
+func any_near(spots: PackedVector3Array) -> bool:
+	var at: Vector3 = global_position
 	var reach: float = maxf(size.x, size.z) * 0.5 + 0.8
-	return Vector2(rel.x, rel.z).length() < reach and absf(rel.y) < size.y + 1.0
+	var tall: float = size.y + 1.0
+	for p: Vector3 in spots:
+		if absf(p.x - at.x) < reach and absf(p.z - at.z) < reach and absf(p.y - at.y) < tall and Vector2(p.x - at.x, p.z - at.z).length() < reach:
+			return true
+	return false
 
 
 ## Krawędź z kresek: cienkie prostopadłościany co DASH + GAP.

@@ -41,6 +41,9 @@ func setup(job_data: Dictionary, destination: JobHouse, items: Array[Grabbable],
 	_house = destination
 	_zone = destination.delivery_zone if destination != null else null
 	_second = second
+	for house: JobHouse in [_house, _second]:
+		if house != null:
+			house.take_deliveries()
 	for it: Dictionary in job.get("items", []):
 		if _second != null and int(it.get("side", 0)) == 1:
 			_his[it["node"]] = true

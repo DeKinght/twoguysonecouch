@@ -12,10 +12,12 @@ const RIVAL: int = -2
 
 ## Wpisy: {peer: int, item: String, loss: int}
 var records: Array[Dictionary] = []
+var _sum: int = 0                      ## suma strat: HUD pyta o nią co klatkę
 
 
 func reset() -> void:
 	records.clear()
+	_sum = 0
 
 
 ## Tylko host. peer_id = 0 oznacza "nikt nie trzymał" (wypadek).
@@ -31,6 +33,7 @@ func record(peer_id: int, item_name: String, loss: int) -> void:
 @rpc("authority", "call_local", "reliable")
 func _rpc_damage(peer_id: int, item_name: String, loss: int) -> void:
 	records.append({"peer": peer_id, "item": item_name, "loss": loss})
+	_sum += loss
 	damage_recorded.emit(peer_id, item_name, loss)
 
 
@@ -53,15 +56,13 @@ func _rpc_refund(item_name: String, amount: int) -> void:
 		var cut: int = mini(amount, int(r["loss"]))
 		amount -= cut
 		r["loss"] = int(r["loss"]) - cut
+		_sum -= cut
 		if int(r["loss"]) <= 0:
 			records.remove_at(i)
 
 
 func total_lost() -> int:
-	var sum: int = 0
-	for r in records:
-		sum += int(r["loss"])
-	return sum
+	return _sum
 
 
 ## peer_id -> suma strat

@@ -203,6 +203,7 @@ func _ready() -> void:
 	if not manager.is_host():
 		freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 		freeze = true
+		collision_mask = 0  # auto tylko jedzie za hostem: zderzenia liczy on, a gracze i ragdolle same na nie wpadają (ich maska)
 
 
 func _build_visual() -> void:

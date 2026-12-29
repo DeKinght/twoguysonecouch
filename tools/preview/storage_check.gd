@@ -214,6 +214,7 @@ func _settle() -> void:
 	var session := JobSession.new()
 	session.job = {"items": [], "loot": []}
 	session._zone = house.delivery_zone
+	house.take_deliveries()
 	add_child(session)
 	session.set_physics_process(false)
 	var mid: Vector3 = (house.delivery_zone.find_children("*", "CollisionShape3D", true, false)[0] as Node3D).global_position

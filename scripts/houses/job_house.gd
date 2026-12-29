@@ -79,7 +79,7 @@ func _ready() -> void:
 	delivery_zone = _find_zone()
 	if delivery_zone != null:
 		delivery_zone.collision_layer = 0
-		delivery_zone.collision_mask = 4  # przedmioty
+		delivery_zone.collision_mask = 0  # nikogo nie szuka, dopóki to nie dom, do którego się wiezie (take_deliveries)
 		delivery_zone.monitorable = false
 		_inside = zone_bounds()
 		RenderTuning.mark_interior(self, _inside)
@@ -183,6 +183,13 @@ func room_bounds() -> AABB:
 		var at: Vector3 = global_transform.affine_inverse() * (light as OmniLight3D).global_position
 		out = out.expand(at + Vector3(0, 0.6, 0)).expand(at + Vector3(0, -2.2, 0))
 	return out
+
+
+## Strefa dostawy zaczyna widzieć rzeczy. Tylko w domu docelowym: w strefie stoi cały dom, więc silnik co krok przykładał do niej każdą bryłę
+## każdego mebla, który się ruszył (czterdzieści mebli w locie = kilka ms), także tam, skąd się tylko wywozi.
+func take_deliveries() -> void:
+	if delivery_zone != null:
+		delivery_zone.collision_mask = 4  # przedmioty
 
 
 ## Obrys strefy dostawy w układzie domu.
@@ -388,7 +395,10 @@ func _process(delta: float) -> void:
 	_guide_timer -= delta
 	if _guide_timer <= 0.0:
 		_guide_timer = 0.25
-		update_guides()
+		_guide_full -= 1
+		if _things_moved() or _guide_full <= 0:
+			_guide_full = 8
+			update_guides()
 
 
 ## Rzeczy pod dachem nie rzucają cienia od słońca (dach i tak je zasłania) - inaczej kilkadziesiąt mebli
@@ -403,28 +413,50 @@ func _roof_items() -> void:
 				(entry as Grabbable).set_roofed(self, _inside.has_point(to_house * (entry as Grabbable).global_position))
 
 
+var _guide_seen: Array = []
+var _guide_full: int = 0               ## za tyle sprawdzeń przeliczamy kontury, nawet gdy nic się nie ruszyło
+
+
+## Czy od ostatniego razu coś się przesunęło, zniknęło albo zmieniło właściciela rąk. W domu stoi ponad sto rzeczy i kilkadziesiąt konturów,
+## a porównywanie każdy z każdym dawało co ćwierć sekundy szarpnięcie, choć zwykle nic się nie działo.
+func _things_moved() -> bool:
+	var now: Array = []
+	for entry: Variant in _guide_items:
+		if is_instance_valid(entry):
+			now.append((entry as Grabbable).global_transform)
+			now.append((entry as Grabbable).holder_count)
+		else:
+			now.append(null)
+	if now == _guide_seen:
+		return false
+	_guide_seen = now
+	return true
+
+
 ## Które rzeczy stoją na swoich miejscach (jeden przedmiot = jedno miejsce). Liczone lokalnie
 ## u każdego gracza (pozycje przedmiotów są replikowane); host bierze to do wypłaty.
 func update_guides() -> Dictionary:
 	var used: Dictionary = {}
 	var placed: int = 0
 	var placed_value: float = 0.0
-	for guide: PlacementGuide in guides:
-		var match_item: Grabbable = null
-		for entry in _guide_items:  # bez typu - zniszczony przedmiot to zwolniony obiekt
+	var able: Array = []                    # tylko te mogą zaliczyć kontur
+	var spots := PackedVector3Array()
+	for entry: Variant in _guide_items:     # bez typu - zniszczony przedmiot to zwolniony obiekt
+		if is_instance_valid(entry):
+			spots.append((entry as Grabbable).global_position)
 			# Liczą się tylko rzeczy do przewiezienia - taka sama lampa, która miała zostać
 			# u klienta, nie "zalicza" konturu (a w notesie i tak by się nie wykreśliła).
-			if not is_instance_valid(entry) or used.has(entry) or not (entry as Grabbable).required:
-				continue
-			if guide.fits(entry as Grabbable):
+			if (entry as Grabbable).required:
+				able.append(entry)
+	for guide: PlacementGuide in guides:
+		var match_item: Grabbable = null
+		for entry: Grabbable in able:
+			if not used.has(entry) and guide.fits(entry):
 				match_item = entry
 				break
 		var near: bool = match_item != null
 		if not near:
-			for entry in _guide_items:  # jakikolwiek mebel blisko - duch nie zlewa się z nim
-				if is_instance_valid(entry) and guide.is_near(entry):
-					near = true
-					break
+			near = guide.any_near(spots)       # jakikolwiek mebel blisko - duch nie zlewa się z nim
 		guide.set_ghost_hidden(near)
 		if match_item != null:
 			used[match_item] = true

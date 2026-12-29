@@ -282,6 +282,7 @@ func _ready() -> void:
 	else:
 		freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 		freeze = true
+		collision_mask = 0            # auto tylko jedzie za hostem: zderzenia liczy on, a gracze i ragdolle same na nie wpadają (ich maska)
 
 
 func _physics_process(delta: float) -> void:
@@ -611,7 +612,7 @@ func send_nitro(on: bool) -> void:
 func blame_for_item(item: Node3D) -> int:
 	if driver_id() == 0 or cargo_zone == null:
 		return 0
-	return driver_id() if cargo_zone.overlaps_body(item) else 0
+	return driver_id() if is_in_cargo(item.global_position) else 0
 
 
 ## Czy punkt (np. stopy gracza) jest w pace.
@@ -1371,7 +1372,7 @@ func _build_zones() -> void:
 	cargo_zone = Area3D.new()
 	cargo_zone.name = "CargoZone"
 	cargo_zone.collision_layer = 0
-	cargo_zone.collision_mask = 4  # przedmioty
+	cargo_zone.collision_mask = 0  # sama niczego nie szuka: przy pełnej pace silnik przykładał do niej co krok kilkaset brył (is_in_cargo liczy to samo za darmo)
 	cargo_zone.monitorable = false
 	var min_p := Vector3(-CARGO_HALF_W_U, CARGO_FLOOR_U, CARGO_BACK_U) * S
 	var max_p := Vector3(CARGO_HALF_W_U, CARGO_CEIL_U, CARGO_FRONT_U) * S

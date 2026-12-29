@@ -258,12 +258,19 @@ static func print_font() -> Font:
 	return _print_font
 
 
+## Wspólny dla wszystkich (nie zmieniać jego pól): nowy krój przy każdym rysowaniu kosztował więcej niż samo rysowanie.
+static var _hud_fonts: Dictionary[int, Font] = {}
+
+
 static func hud_font(weight: int) -> Font:
+	if _hud_fonts.has(weight):
+		return _hud_fonts[weight]
 	if not ResourceLoader.exists(HUD_FONT_PATH):
 		return ThemeDB.fallback_font
 	var v := FontVariation.new()
 	v.base_font = load(HUD_FONT_PATH) as Font
 	v.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("weight"): weight}
+	_hud_fonts[weight] = v
 	return v
 
 

@@ -265,6 +265,7 @@ func _ready() -> void:
 	else:
 		freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 		freeze = true
+		collision_mask = 0           # rzecz tylko jedzie za hostem i sama niczego nie szuka; gracze, auta i ragdolle dalej na nią wpadają (ich maska)
 		contact_monitor = false      # uderzenia i szkody liczy host
 		max_contacts_reported = 0
 
@@ -291,6 +292,11 @@ func _physics_process(delta: float) -> void:
 		_carried = false
 		carrier = null
 		_end_carry()
+	# Gość: leży tam, gdzie mówi host, i nic się nie zmieniło. Takich rzeczy jest ponad setka, a przy spadku klatek fizyka liczy
+	# kilka kroków na klatkę, więc każdy zbędny ruch mnoży się właśnie wtedy, gdy brakuje czasu.
+	if not _host and sleeping and holder_count == 0 and net_ride == 0 and _rode == 0 and _heard and net_position == _goal_at and net_rotation == _goal_turn \
+			and global_position == _stood and value == _shown_value and (_highlight_done or not required) and (_layers == 1) == (_roof == null):
+		return
 	# Leży i śpi, nikt jej nie trzyma, nic się nie zmieniło i goście już to wiedzą (_pace): takich rzeczy jest w domu ponad setka.
 	if sleeping and _cargo_check > delta and (not _in_cargo or is_instance_valid(_cargo_van) and _cargo_van.sleeping) and holder_count == 0 and _throw_by == 0 and _set_down_left <= 0.0 \
 			and value == _shown_value and (_highlight_done or not required) and _host and _fresh <= 0.0 and touched == _told[3] and not syncs_odd and global_transform == _rest_at:
@@ -685,7 +691,7 @@ func _leave_drawer() -> void:
 	remove_from_group("stowed")
 	visible = true
 	collision_layer = 4
-	collision_mask = 7 | ITEM_BARRIER_LAYER | Pedestrian.CLIENT_LAYER | Door.OPEN_LAYER
+	collision_mask = 7 | ITEM_BARRIER_LAYER | Pedestrian.CLIENT_LAYER | Door.OPEN_LAYER if _host else 0      # u gościa: patrz _ready
 
 
 ## Ktoś podnosi przedmiot (null = puszcza): Node3D z begin_carry / end_carry / carry_transform. Na hoście:
@@ -1248,7 +1254,7 @@ func _partner_in_windup() -> bool:
 # --- Logika hosta: uderzenia i szkody ---------------------------------------------------
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
-	if Engine.is_editor_hint() or not multiplayer.is_server():
+	if not _host or Engine.is_editor_hint():
 		return
 	var now: float = Time.get_ticks_msec() / 1000.0
 	var solid: bool = false
