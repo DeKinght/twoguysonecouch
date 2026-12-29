@@ -110,7 +110,7 @@ Domy ze zleceń powstają z generatora (`tools/buildings/missions*.py`), a ich *
   | rozwód | `splitkit.py` | `mediator`, `plate_fight`, `voodoo_doll` | `split_check` |
   | babcia | `hoard.py` | `granny_chair` (pierogi = siła), `avalanche_closet`, `cat_hunt` (7 kotów = premia) | `granny_check` |
   | teściowa | `mil.py` | `doom_clock` (18:00 = koniec czasu), `mood_portrait`, `phone_panic` (+25 / -15 s), `muddy_floor`, `rug_lump` | `doom_check` |
-  | złomowisko | `scrapkit.py` | `magnet_crane`, `cube_judge` (combo = premia), `crusher`; wraki powstają z `assets/models/npc_cars` | `scrap_check`, `crusher_check` |
+  | złomowisko | `scrapkit.py` | `magnet_crane`, `cube_judge` (combo = premia), `crusher`; wraki powstają z `assets/models/npc_cars` | `scrap_check`, `crane_check`, `crusher_check` |
   | fabryka | `millkit.py` | `steam_works` (węgiel rusza linię), `freight_hoist` | `mill_check`, `safe_check` |
   | kamienica i blok | `stairkit.py` | `nosy_neighbour` (kompot, kapcie), `freight_hoist` z `motor` (kosz za oknem), `lift`, `lift_lodger` | `stairs_check`, `lift_check` |
 

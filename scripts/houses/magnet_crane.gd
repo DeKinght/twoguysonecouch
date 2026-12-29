@@ -2,6 +2,7 @@ class_name MagnetCrane
 extends Node3D
 ## Żuraw z magnesem na złomowisku. Dźwignia na pulpicie: co stoi w żółtym kole (do MAX_LOAD rzeczy, i gracz też), jedzie w powietrzu na taśmę
 ## zgniatarki. Gdy koło jest puste, magnes zdejmuje ze stosu wrak i karmi nim zgniatarkę. Środek obrotu w (0, 0, 0) na ziemi, układ osi jak w domu.
+## Rzeczy schodzą na taśmę pojedynczo: magnes zjeżdża z każdą nisko nad jej środek, dłuższym bokiem wzdłuż ruchu, a z następną czeka, aż poprzednia odjedzie.
 ## Rzeczy wybiera host, ruch liczy każdy u siebie od tej samej chwili (RPC).
 
 const MAX_LOAD: int = 3
@@ -11,7 +12,10 @@ const ARM: Vector2 = Vector2(0.18, -0.34) ## wysięgnik jest przesunięty wzglę
 const REST_Y: float = 2.75                ## wysokość magnesu w jeździe
 const TURN: float = 1.7
 const DOWN: float = 0.9
-const GAP: float = 0.55                   ## przerwa między zrzutami
+const LOWER: float = 0.8                  ## zjazd nad taśmę i przejazd od rzeczy do rzeczy [s]
+const ABOVE: float = 0.10                 ## tyle nad taśmą puszcza [m]
+const SLIM: float = 1.25                  ## tyle razy wyższa niż dłuższa = kładziemy na płask
+const ROOM: float = 0.60                  ## przerwa na taśmie między rzeczami [m]
 const WAY: float = 3.4                    ## wrak jedzie taśmą do paszczy [s]
 const SAY_ITEM: Array = ["The magnet says, \"Yum. Couch. I can taste the springs.\"", "Why lift with your legs when you can lift with a crane?", "Your back says thanks. Your watch will be stopped for a while.", "Professional air transport. No carry-on."]
 const SAY_CAR: Array = ["A car for a snack! The crusher's licking its teeth.", "No need to change that timing belt now.", "The owner said, \"Be right back.\" In 2009.", "From compact car to very compact car."]
@@ -37,7 +41,9 @@ var _t: float = -1.0
 var _pick: Vector3
 var _from: Vector3
 var _hooks: Array[Hook] = []
-var _items: Array = []                    ## ścieżki rzeczy
+var _items: Array = []                    ## ścieżki rzeczy, od pierwszej puszczanej
+var _spots: PackedVector3Array            ## gdzie stoi magnes, gdy puszcza kolejną rzecz (układ domu)
+var _drops: PackedFloat32Array            ## i kiedy: sekundy od początku zrzutów
 var _car: Node3D
 var _car_kind: int = 0
 var _cars: Array[Node3D] = []
@@ -177,6 +183,7 @@ func _in_zone(n: Node3D) -> bool:
 @rpc("authority", "call_local", "reliable")
 func _rpc_go(paths: Array, car: int, roll: int) -> void:
 	_items = paths
+	_plan_drops()
 	_car = _cars[car] if car >= 0 else null
 	if _car != null:
 		_left = car
@@ -203,7 +210,71 @@ func _marks() -> PackedFloat32Array:
 	var b: float = a + DOWN
 	var c: float = b + DOWN
 	var d: float = c + TURN
-	return PackedFloat32Array([a, b, c, d, d + 0.35 + GAP * maxi(_items.size(), 1), d + 0.35 + GAP * maxi(_items.size(), 1) + TURN])
+	var e: float = d + _drops[_drops.size() - 1] + 0.35
+	return PackedFloat32Array([a, b, c, d, e, e + TURN])
+
+
+## Jak rzecz ma leżeć na taśmie: na tym boku, na którym wisi, dłuższym poziomym bokiem wzdłuż ruchu. Smukłą (lampa, lodówka) kładziemy, bo na stojąco
+## przewraca się na pochyłej taśmie i spada bokiem. Zwraca [obrót w układzie domu, wymiary po obrocie].
+static func _lay(turn: Basis, size: Vector3) -> Array:
+	var up: int = 0
+	for k in 3:
+		if absf(turn[k].y) > absf(turn[up].y):
+			up = k
+	var p: int = (up + 1) % 3
+	var q: int = (up + 2) % 3
+	var long: int = p if size[p] >= size[q] else q
+	var wide: int = q if long == p else p
+	if size[up] > size[long] * SLIM:
+		var tall: int = up
+		up = wide
+		wide = long
+		long = tall
+	var out := Basis.IDENTITY
+	out[up] = Vector3(0, -1 if turn[up].y < 0.0 else 1, 0)
+	out[long] = Vector3(-1 if turn[long].x < 0.0 else 1, 0, 0)
+	out[wide] = Vector3(0, 0, -1 if turn[wide].z < 0.0 else 1)
+	if out.determinant() < 0.0:
+		out[wide] = -out[wide]
+	return [out, Vector3(size[long], size[up], size[wide])]
+
+
+## Kolejność, miejsca i chwile zrzutów. Najwyższa pierwsza: magnes zjeżdża z nią nisko, a pozostałe nie szorują wtedy po taśmie.
+func _plan_drops() -> void:
+	var over := Vector3(drop.x, maxf(REST_Y, drop.y + 1.7), drop.z)
+	_spots = PackedVector3Array()
+	_drops = PackedFloat32Array()
+	var house: Node3D = get_parent()
+	var c := get_node_or_null(crusher) as Crusher
+	var sizes: Dictionary = {}
+	for path: NodePath in _items:
+		var it := get_node_or_null(path) as Grabbable
+		sizes[path] = _lay(house.global_basis.orthonormalized().inverse() * it.global_basis.orthonormalized(), it.size)[1] if it != null else Vector3.ONE
+	_items.sort_custom(func(x: NodePath, y: NodePath) -> bool: return sizes[x].y > sizes[y].y if not is_equal_approx(sizes[x].y, sizes[y].y) else String(x) < String(y))
+	if _items.is_empty() or c == null:
+		_spots.append(over)
+		_drops.append(0.35)
+		return
+	var from: Vector3 = c.position + c.belt_start
+	var to: Vector3 = c.position + c.belt_end
+	var speed: float = Crusher.BELT_SPEED * (to.x - from.x) / (to - from).length()
+	var t: float = LOWER
+	var last_x: float = 0.0
+	for i in _items.size():
+		var s: Vector3 = sizes[_items[i]]
+		var x: float = clampf(from.x + s.x * 0.5 + 0.10, drop.x, maxf(drop.x, to.x - 0.6))        # cała na taśmie, nic nie zwisa za jej początkiem
+		var high: float = lerpf(from.y, to.y, clampf((x + s.x * 0.5 - from.x) / (to.x - from.x), 0.0, 1.0))
+		if i > 0:
+			var before: Vector3 = sizes[_items[i - 1]]
+			t += maxf(LOWER, (x + s.x * 0.5 + before.x * 0.5 + ROOM - last_x) / speed + 0.3)     # poprzednia musi zjechać spod magnesu
+		_spots.append(Vector3(x, high + s.y + ABOVE, drop.z) - _side(i, _items.size()))
+		_drops.append(t)
+		last_x = x
+
+
+## Gdzie pod magnesem wisi i-ta z n rzeczy.
+static func _side(i: int, n: int) -> Vector3:
+	return Vector3.ZERO if n == 1 else Vector3(cos(TAU * i / n), 0.0, sin(TAU * i / n)) * 0.38
 
 
 func _physics_process(delta: float) -> void:
@@ -229,12 +300,18 @@ func _physics_process(delta: float) -> void:
 	elif _t < m[3]:
 		_at = _swing(high, over, (_t - m[2]) / TURN)
 	elif _t < m[4]:
-		_at = over
-		while _done < maxi(_items.size(), 1) and _t > m[3] + 0.35 + GAP * _done:
+		if _items.is_empty():
+			_at = over
+		else:                          # od poprzedniej rzeczy górą nad następną
+			var k: int = mini(_done, _spots.size() - 1)
+			var a: Vector3 = _spots[k - 1] if k > 0 else over
+			var left: float = m[3] + _drops[k] - _t
+			_at = a.lerp(_spots[k], smoothstep(0.0, 1.0, 1.0 - clampf(left / LOWER, 0.0, 1.0))) if _done < _spots.size() else _spots[k]
+		while _done < _drops.size() and _t > m[3] + _drops[_done]:
 			_let_go(_done)
 			_done += 1
 	elif _t < m[5]:
-		_at = _swing(over, rest, (_t - m[4]) / TURN)
+		_at = _swing(_spots[_spots.size() - 1], rest, (_t - m[4]) / TURN)
 	else:
 		_t = -1.0
 		busy = 0.0
@@ -282,10 +359,11 @@ func _clang() -> void:
 		var h := Hook.new()
 		add_child(h)
 		h.crane = self
-		h.side = Vector3.ZERO if n == 1 else Vector3(cos(TAU * i / n), 0.0, sin(TAU * i / n)) * 0.38
+		h.side = _side(i, n)
 		_hooks.append(h)
 		if it != null and not it._destroyed and it.holder_count == 0:
 			h.turn = it.global_basis.orthonormalized()
+			h.flat = house.global_basis.orthonormalized() * (_lay(house.global_basis.orthonormalized().inverse() * h.turn, it.size)[0] as Basis)
 			h.item = it
 			it.set_carrier(h)
 	var me: Player = Net.get_player(multiplayer.get_unique_id())
@@ -349,6 +427,7 @@ class Hook extends Node3D:
 	var item: Grabbable
 	var side: Vector3
 	var turn := Basis.IDENTITY
+	var flat := Basis.IDENTITY         ## tak ma zjechać na taśmę: prostuje się w czasie obrotu żurawia
 
 	func begin_carry(_size: Vector3, _mass: float) -> void:
 		pass
@@ -357,9 +436,11 @@ class Hook extends Node3D:
 		pass
 
 	func carry_transform(size: Vector3) -> Transform3D:
-		var half: float = (absf(turn.x.y) * size.x + absf(turn.y.y) * size.y + absf(turn.z.y) * size.z) * 0.5
+		var k: float = smoothstep(0.0, 1.0, clampf((crane._t - crane._m[2]) / TURN, 0.0, 1.0))
+		var now := Basis(turn.get_rotation_quaternion().slerp(flat.get_rotation_quaternion(), k))
+		var half: float = (absf(now.x.y) * size.x + absf(now.y.y) * size.y + absf(now.z.y) * size.z) * 0.5
 		var house: Node3D = crane.get_parent()
-		return Transform3D(Basis(Vector3.UP, 0.10 * sin(crane._t * 2.0)) * turn, house.to_global(crane._at + side) - Vector3.UP * (half + 0.01))
+		return Transform3D(Basis(Vector3.UP, 0.10 * sin(crane._t * 2.0) * (1.0 - k)) * now, house.to_global(crane._at + side) - Vector3.UP * (half + 0.01))
 
 
 class Pult extends Area3D:

@@ -20,6 +20,7 @@ const HOLD_TIME := 0.45
 const OPEN_TIME := 0.7
 const CUBE := 0.52            ## bok kostki [m]
 const MAX_CUBES := 24
+const FEED := 0.9             ## tyle za taśmą rzecz jeszcze jedzie [m]
 
 @export var belt_start: Vector3 = Vector3(-3.6, 0.30, 0.0)
 @export var belt_end: Vector3 = Vector3(0.0, 1.12, 0.0)
@@ -68,6 +69,18 @@ func _ready() -> void:
 		slat.mesh = bar
 		body.add_child(slat)
 		_slats.append(slat)
+
+	# Podajnik od końca taśmy do szczęk: drobiazgi (wazon, karton) zjeżdżały z taśmy, stawały przed paszczą i nigdy do niej nie trafiały.
+	var feed := StaticBody3D.new()
+	feed.name = "Podajnik"
+	var fcs := CollisionShape3D.new()
+	var plate := BoxShape3D.new()
+	plate.size = Vector3(FEED, 0.10, chamber_size.z)
+	fcs.shape = plate
+	feed.add_child(fcs)
+	add_child(feed)
+	feed.position = Vector3(belt_end.x + FEED * 0.5, chamber.y - 0.05 + 0.006, chamber.z)
+	feed.constant_linear_velocity = global_basis * Vector3.RIGHT * BELT_SPEED
 
 	_area = Area3D.new()
 	_area.name = "Paszcza"

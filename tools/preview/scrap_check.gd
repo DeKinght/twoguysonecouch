@@ -1,7 +1,7 @@
 extends Node3D
 ## Złomowisko: magnes zabiera rzeczy z żółtego koła na taśmę i zgniatarka je zalicza, puste koło = wrak ze stosu, gracz w kole leci i może się odpiąć,
 ## szef liczy combo i cieszy klienta.
-## godot --headless --path . --fixed-fps 60 res://tools/preview/scrap_check.tscn
+## godot --headless --path . --fixed-fps 60 res://tools/preview/scrap_check.tscn     (PRZES=<liczba> przesuwa stertę o 1,1 cm na jednostkę: inny układ)
 
 var bad: int = 0
 
@@ -48,7 +48,7 @@ func _ready() -> void:
 	for i in 3:
 		var it: Grabbable = other.items[i]
 		it.sleeping = false
-		it.global_transform = Transform3D(Basis.IDENTITY, crane.zone + Vector3(0.0, 0.35 + it.size.y * 0.5 + 0.9 * i, 0.0))
+		it.global_transform = Transform3D(Basis.IDENTITY, crane.zone + Vector3(0.011 * float(OS.get_environment("PRZES")), 0.35 + it.size.y * 0.5 + 0.9 * i, 0.0))
 		it.linear_velocity = Vector3.ZERO
 		three.append(it)
 		await _wait(1.2)
