@@ -13,7 +13,7 @@ const CAR_LAYER: int = 1 << 11        ## cienie aut
 const CAR_SMALL_LAYER: int = 1 << 15  ## cienie drobiazgów aut i ładunku: słońce ich nie rysuje (jak RenderTuning.INTERIOR_LAYER)
 const CAR_LAYERS: int = CAR_LAYER | CAR_SMALL_LAYER
 const SHADE: String = "CienRuchomy"
-const TOP: int = 2                    ## tyle najjaśniejszych lamp daje cień jednej postaci albo autu
+const TOP: int = 2                    ## tyle najjaśniejszych lamp daje cień jednej postaci albo autu (na niskiej jakości jedna)
 const LEAST: float = 0.04             ## słabsze światło (energia przy postaci) nie daje widocznego cienia
 const SHARE: float = 0.3              ## ani takie, które ginie w świetle najjaśniejszej lampy
 const KEEP: float = 1.3               ## o tyle jaśniejsza musi być lampa, która przejmuje cień po innej
@@ -37,7 +37,12 @@ const HEIGHTS: Array[float] = [1.0, 1.75, 0.15]
 const WALLS: int = 1 << 20            ## warstwa fizyki: ściany i stropy tylko dla tych promieni, nic innego ich nie dotyka
 const WALL: float = 0.04              ## mniejsze trójkąty (listwy, śruby) nic nie zasłaniają, a wydłużały wczytywanie [podwójne m2]
 
+const NEAR: float = 6.0               ## z tak bliska cień postaci jest zawsze: widać go też zza rogu [m]
+const FAR: float = 15.0               ## a z takiej odległości już go nie widać [m]
+const WATCH: int = 250                ## co tyle sprawdzamy, czy kamera widzi postać [ms]
+
 var _next: int = 0
+var _watch: Dictionary = {}           ## id postaci -> [czy kamera może widzieć jej cień, kiedy sprawdzone]
 var _ray := PhysicsRayQueryParameters3D.new()
 
 
@@ -189,7 +194,8 @@ func _physics_process(_delta: float) -> void:
 	var cars: Array[Node] = get_tree().get_nodes_in_group(CARS)
 	var held: Array[Node] = get_tree().get_nodes_in_group(HELD)
 	if _lit.size() > 200:
-		_lit.clear()   # postacie z miasta pojawiają się i znikają
+		_lit.clear()
+		_watch.clear()   # postacie z miasta pojawiają się i znikają
 	for k in ceili(float(lamps.size()) / ROUND):
 		_next = (_next + 1) % lamps.size()
 		_check(lamps[_next] as Light3D, bodies, cars, held)
@@ -201,11 +207,11 @@ func _check(lamp: Light3D, bodies: Array[Node], cars: Array[Node], held: Array[N
 	var body: bool = false
 	var car: bool = false
 	for b: Node3D in bodies:
-		body = _shades(lamp, b, false) or body
+		body = _watched(b) and _shades(lamp, b, false) or body
 	for b: Node3D in held:
-		body = _shades(lamp, b, true) or body
+		body = _watched(b) and _shades(lamp, b, true) or body
 	for b: Node3D in cars:
-		car = _shades(lamp, b, true) or car
+		car = _watched(b) and _shades(lamp, b, true) or car
 	var mask: int = _gated(lamp, lamp.light_cull_mask, LAYER, &"seen", body)
 	mask = _gated(lamp, mask, CAR_LAYERS, &"seen_car", car)
 	if mask != lamp.light_cull_mask:
@@ -218,6 +224,34 @@ func _gated(lamp: Light3D, mask: int, layers: int, key: StringName, seen: bool) 
 	if seen:
 		lamp.set_meta(key, now)
 	return mask | layers if now - int(lamp.get_meta(key, -HOLD)) < HOLD else mask & ~layers
+
+
+## Czy kamera może widzieć cień postaci, auta albo niesionej rzeczy: jest blisko albo nie dzielą ich ściany. Domownicy oddychają też wtedy, gdy gracz stoi na
+## ulicy, i odświeżali tak lampy w całym domu (willa: 7 mln trójkątów na klatkę).
+func _watched(body: Node3D) -> bool:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		return true
+	var from: Vector3 = cam.global_position
+	var at: Vector3 = body.global_position + Vector3.UP
+	var d: float = from.distance_to(at)
+	if d < NEAR or d > FAR:
+		return d < NEAR
+	var id: int = body.get_instance_id()
+	var now: int = Time.get_ticks_msec()
+	if _watch.has(id) and now - int(_watch[id][1]) < WATCH:
+		return _watch[id][0]
+	var seen: bool = false
+	var side: Vector3 = Vector3(at.z - from.z, 0.0, from.x - at.x).normalized() * SIDE
+	var space: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
+	for off: Vector3 in [Vector3.ZERO, side, -side, Vector3.UP * 0.7, Vector3.DOWN * 0.8]:
+		_ray.from = from
+		_ray.to = at + off
+		if space.intersect_ray(_ray).is_empty():
+			seen = true
+			break
+	_watch[id] = [seen, now]
+	return seen
 
 
 var _lit: Dictionary = {}   ## id postaci albo auta -> {id lampy: [jasność, kiedy sprawdzona, czy daje cień]}
@@ -253,7 +287,7 @@ func _shades(lamp: Light3D, body: Node3D, box: bool) -> bool:
 			best = maxf(best, row[other][0])
 			if float(row[other][0]) > glow * (KEEP if had else 1.0):
 				better += 1
-	var on: bool = better < TOP and glow > best * SHARE / (KEEP if had else 1.0)
+	var on: bool = better < (TOP if Settings.quality_level() > 1 else 1) and glow > best * SHARE / (KEEP if had else 1.0)
 	row[key] = [glow, now, on]
 	return on
 
