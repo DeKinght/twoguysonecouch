@@ -40,6 +40,7 @@ func _sleeper(kind: int, look: int) -> void:
 	var size: float = Pedestrian.SCALE
 	var lie := Basis(Vector3.RIGHT, -PI / 2.0).scaled(Vector3.ONE * size)
 	_model.transform = Transform3D(lie, Vector3(0.0, 0.15, float(info["height"]) * size))
+	LampGate.split(_model, LampGate.LAYER)      # oddycha: na zwykłej warstwie odświeżał cienie wszystkich lamp korytarza co klatkę
 
 
 func _process(delta: float) -> void:

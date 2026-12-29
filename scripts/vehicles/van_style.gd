@@ -286,6 +286,7 @@ func _setup_nitro() -> void:
 	for i in 2:
 		var f := CPUParticles3D.new()
 		f.name = "Flame%d" % i
+		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF    # nawet zgaszony ruszał się z busem i odświeżał cienie lamp
 		f.mesh = quad
 		f.emitting = false
 		f.amount = 26

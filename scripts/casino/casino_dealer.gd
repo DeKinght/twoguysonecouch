@@ -33,6 +33,7 @@ func _dress(look: Dictionary) -> void:
 	model.update_state(0.0, 0.0, true, false, false, false)
 	model.play_emote("gra")
 	pace = AnimPace.attach(self, model.anim)
+	LampGate.mark(self)      # rusza się stale: bez tego odświeżał cienie lamp kasyna co klatkę, nawet dla kogoś na ulicy
 
 
 func _process(_delta: float) -> void:

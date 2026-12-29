@@ -265,6 +265,7 @@ func spawn_items(job: Dictionary) -> void:
 			at.origin.y -= 0.019
 		item.global_transform = at
 		items.append(item)
+	RenderTuning.thin_shadows(items)
 	if items_asleep:
 		_calm(items.duplicate())
 

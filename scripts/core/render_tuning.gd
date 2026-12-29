@@ -195,6 +195,44 @@ static func merge_shadows(things: Dictionary, from: float = SHADE_FROM, layer_of
 	return made
 
 
+## Rzeczy do noszenia: każda siatka rzuca cień uproszczoną bryłą, wspólną dla wszystkich egzemplarzy modelu. Pełny mebel ma 20-50 tysięcy
+## trójkątów, a lampa rysuje go do sześciu razy: w willi był to milion trójkątów na każdą lampę, przy której ktoś oddychał.
+## Bryła jest dzieckiem siatki, więc szuflada, klapa albo ukryta część zabiera swój cień ze sobą.
+const THIN_FROM: int = 1500           ## [trójkąty] lżejszej siatki z jednym materiałem nie ma po co zamieniać
+const THIN_META: StringName = &"thin_shade"
+
+
+static func thin_shadows(things: Array) -> void:
+	if no_picture():
+		return
+	var parts: Array[MeshInstance3D] = []
+	var fresh: Array[Mesh] = []           ## siatki, których bryły jeszcze nie ma
+	for thing: Node in things:
+		for mi: MeshInstance3D in thing.find_children("*", "MeshInstance3D", true, false):
+			if mi.skin != null or not mi.mesh is ArrayMesh or mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+				continue
+			if not mi.mesh.has_meta(THIN_META) and not mi.mesh in fresh:
+				if mi.mesh.get_surface_count() < 2 and (mi.mesh as ArrayMesh).surface_get_array_index_len(0) < THIN_FROM * 3:
+					continue
+				fresh.append(mi.mesh)
+			parts.append(mi)
+	var made: Array[PackedVector3Array] = simplify(fresh.map(_shade_points))
+	for i in fresh.size():
+		fresh[i].set_meta(THIN_META, shade_mesh(made[i]) if not made[i].is_empty() else null)
+	for mi: MeshInstance3D in parts:
+		var solid: ArrayMesh = mi.mesh.get_meta(THIN_META) if mi.mesh.has_meta(THIN_META) else null
+		if solid == null:
+			continue
+		var one := MeshInstance3D.new()
+		one.name = "Cien"
+		one.mesh = solid
+		one.layers = mi.layers
+		one.visibility_range_end = mi.visibility_range_end
+		one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_child(one)
+
+
 ## Nieruchome bryły cieni domu ze zlecenia (skorupa, zabudowa, rekwizyty) w jedną na piętro. Lampa rysuje je sześć razy, a świeci
 ## na pół domu: w willi było to 120 ze 190 rysowań każdej lampy. Trójkątów przybywa niewiele, więc gęste rośliny zostają osobno.
 const STOREY: float = 3.2             ## [m]
