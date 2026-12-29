@@ -60,7 +60,6 @@ var _hits: Dictionary = {}           ## nazwa -> AudioStreamPlayer3D
 var _on: bool = false
 var _level: float = 0.0
 var _start_left: float = 0.0
-var _engine_player: AudioStreamPlayer3D
 var _bank: EngineBank
 var _clutch: float = 0.0              ## tyle jeszcze silnik kręci się na luzie [s]
 var _jerk: float = 9.0                ## ile temu wszedł bieg
@@ -125,10 +124,10 @@ func _set_db(p: AudioStreamPlayer3D, db: float) -> void:
 
 
 func _add_engine(at: Vector3) -> void:
-	_bank = EngineBank.new("v8")
-	_engine_player = _player(at, -80.0)
-	_engine_player.stream = _bank.stream
-	add_child(_engine_player)
+	_bank = EngineBank.new()
+	_bank.position = at
+	add_child(_bank)
+	_bank.setup("v8", UNIT, MAX_DISTANCE, true)
 
 
 static func _looped(path: String) -> AudioStreamWAV:
@@ -350,13 +349,9 @@ func _engine(delta: float, v: float) -> void:
 	var db: float = float(MIX["engine"]) + louder + CALM_DB * _calm + lerpf(-7.0, 0.0, engine_load) \
 			+ 4.0 * clampf(inverse_lerp(900.0, REDLINE, rpm), 0.0, 1.0) + (1.5 if van.net_boost else 0.0) + linear_to_db(maxf(_level, 0.001))
 	if _level <= 0.0:
-		if _engine_player.playing:
-			_engine_player.stop()
+		_bank.stop()
 	else:
-		_set_db(_engine_player, db)
-		_engine_player.pitch_scale = _bank.blend(hear, engine_load) * tone
-		if not _engine_player.playing:
-			_engine_player.play()
+		_bank.play(hear, engine_load, db, tone)
 	_loop("road", pow(clampf(inverse_lerp(2.0, 24.0, v), 0.0, 1.0), 1.2), MIX["road"], lerpf(0.72, 1.12, clampf(v / 25.0, 0.0, 1.0)))
 
 

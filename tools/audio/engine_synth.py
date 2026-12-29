@@ -23,12 +23,13 @@ sys.path.insert(0, HERE)
 from van_process import HIT_DB, LOOP_DB, SR, cyc, limit, load, loudness, save as write  # noqa: E402
 
 SRC = os.path.join(HERE, "van_src")
+SMEAR = .9
 KNOTS = np.array([40, 60, 85, 120, 170, 240, 340, 480, 680, 960, 1360, 1900, 2700, 3800, 5400.])
 OCTAVES = np.array([45, 90, 180, 355, 710, 1400, 2800, 5600.])
 # cycles: pętla ma być długa, bo powtórkę co 2 s słychać. bands i ref: te same w EngineBank.SETS. fix_from: od tej oktawy całość dociągamy do "levels".
 ENGINES = {
     "v8": {"dir": "van", "ref": 1500.0, "cycles": 128, "bands": (700, 900, 1150, 1500, 1950, 2500, 3200, 4000, 5000), "full": 2600, "fix_from": 0,
-           "bank": (0, 1, 1, 0, 1, 0, 0, 1), "uneven": .35, "hard": .7,
+           "bank": (0, 1, 1, 0, 1, 0, 0, 1), "uneven": .35, "hard": .4,
            "gas": ([-19, -15, -10, -5, -1, 0, -1, -7, -12, -18, -20, -21, -23, -22, -21],
              [-16, -15, -13, -10, -8, -7, -7, -10, -12, -13, -12, -12, -17, -20, -22],
              [7, 1, 3, -2, 7, -6, 1, 14, 5, -3, 7, -2, 9, 3, 1, 5, 2, -4, 3, 1, 7, 3, 0, 7, 6, 5, 5, 4, 6, 2, 4, 5, 1, 1, 2, 2, 2, 3, 2, 3, 1, 2, 2, 2, 2, 1, 4, 0, 3, 2, 2, 0, 1, -1, 0, 0, 1, 0, -2, 0, 0, 0, -1, -3]),
@@ -40,7 +41,7 @@ ENGINES = {
              [-9, -9, -8, -6, 2, 5, 0, 10, -2, 2, -1, -2, 3, 4, 5, 12, 8, 3, 5, 4, -1, -6, -6, 2, 9, 1, -3, -2, -3, -1, 1, -4, 1, -1, 2, 3, -1, -2, -1, -3, -4, -4, -4, 0, -1, 0, 4, -1, 1, 0, 1, 1, 1, -3, 0, 2, 3, 0, -1, 0, -4, -3, 1, -1]),
            "levels": {"gas": [-27, -14, -4, -4, -11, -15, -20, -27], "coast": [-26, -9, -5, -3, -11, -14, -20, -29], "idle": [-15, -1, -8, -16, -24, -27, -29, -36]}},
     "v10": {"dir": "engines", "ref": 3000.0, "cycles": 256, "bands": (1000, 1500, 2200, 3100, 4200, 5500, 7000, 8600), "full": 3600, "fix_from": 1000,
-            "bank": (0, 1) * 5, "uneven": .10, "hard": .5,
+            "bank": (0, 1) * 5, "uneven": .10, "hard": .35,
             "gas": ([0, -4, -5, -5, -5, -5, -9, -17, -24, -26, -33, -33, -33, -36, -39],
              [-13, -13, -13, -13, -8, -7, -8, -12, -16, -16, -24, -27, -29, -31, -34],
              [-9, -11, -13, -12, 17, -4, -1, 0, -2, 9, -2, -1, 1, 4, 20, 4, 8, 5, 1, 13, 6, 10, 9, 9, 15, 7, 7, 3, 2, 8, 4, 7, 3, 1, 5, 1, 2, 2, 0, 3, 1, 1, -1, -1, 3, -1, -1, -1, -3, 0, -3, -2, -4, -3, -1, -2, -2, -3, -4, -2, -5, -3, -4, -3]),
@@ -74,11 +75,12 @@ def engine(kind, rpm, gas):
     angle = 2 * np.pi * (np.arange(n) / n * CYCLES + wander * (.007 + .008 * (1 - up)))
     # fazy drabinki: jak od nierównych zapłonów (dwa kolektory), a nie przypadkowe - inaczej znika uderzenie
     r = np.random.default_rng(88); when = np.arange(N) / N + r.uniform(-.006, .006, N) + np.array(E["bank"]) * .012; push = 1 + r.uniform(-E["uneven"], E["uneven"], N)
+    smear = np.cumsum(np.random.default_rng(12).normal(0, 1, 260) * SMEAR)            # rura rozmywa zapłon: bez tego każdy był ostrą szpilką i dźwięk trzeszczał
     y = np.zeros(n)
     for k in range(1, int(min(240, 5400 / f1)) + 1):
         p = pattern[k - 1] if k <= len(pattern) else pattern[40 + k % 16]
-        y += 10 ** ((tone(tones, k * f1) + p) / 20) * np.cos(k * angle + np.angle((push * np.exp(-2j * np.pi * k * when)).sum()) - .5 * np.log2(k + 1))
-    y *= 1 + power * (.10 + .10 * (1 - up) + .05 * (1 - gas))
+        y += 10 ** ((tone(tones, k * f1) + p) / 20) * np.cos(k * angle + np.angle((push * np.exp(-2j * np.pi * k * when)).sum()) - .5 * np.log2(k + 1) + smear[k])
+    y *= 1 + power * (.05 + .08 * (1 - up) + .03 * (1 - gas))
     # szum pulsuje razem z zapłonami
     e = np.maximum(cyc(np.abs(y), SR, lambda f: np.exp(-(f / (rpm * N / 120 * 1.6)) ** 2)), 0); e /= e.mean(); w = np.random.default_rng(int(rpm) + int(gas * 9)).normal(0, 1, n)
     y += cyc(w * (.35 + .65 * e), SR, lambda f: 10 ** (tone(hiss, f) / 20)) * np.sqrt(SR / 2 / f1) * .5

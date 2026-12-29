@@ -61,8 +61,9 @@ func setup(type: String, aggr: float, seed_id: int) -> void:
 	_tone = 1.0 + float(seed_id * 37 % 11 - 5) * 0.008
 	rpm = _t["idle"]
 	if _t.has("bank"):
-		_bank = EngineBank.new(_t["bank"])
-		_low = _speaker(_bank.stream)
+		_bank = EngineBank.new()
+		add_child(_bank)
+		_bank.setup(_t["bank"], 6.0, MAX_DISTANCE)
 	else:
 		_low = _speaker(_loop(DIR % [type, "low"]))
 		_high = _speaker(_loop(DIR % [type, "high"]))
@@ -131,8 +132,7 @@ func tick(delta: float, speed: float) -> void:
 		_breathe(delta, v, gear > old_gear)
 
 	if _bank != null:
-		_low.pitch_scale = _bank.blend(rpm, engine_load) * _tone
-		_low.volume_db = (-60.0 if quiet > 0.0 else 0.0) + float(_t["db"]) + lerpf(-7.0, 0.0, engine_load) + 3.0 * clampf(inverse_lerp(idle, top, rpm), 0.0, 1.0)
+		_bank.play(rpm, engine_load, (-60.0 if quiet > 0.0 else 0.0) + float(_t["db"]) + lerpf(-7.0, 0.0, engine_load) + 3.0 * clampf(inverse_lerp(idle, top, rpm), 0.0, 1.0), _tone)
 		return
 	var r0: float = _t["rec"][0]
 	var r1: float = _t["rec"][1]
