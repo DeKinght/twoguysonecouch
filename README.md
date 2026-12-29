@@ -606,7 +606,8 @@ w Pythonie, na wspólnym shaderze z budynkami.
   (wieżowce, parking, supermarket); im bliżej centrum, tym wyższe budynki. Wnętrza kwartałów zależne od dzielnicy
   (parki / ogródki kawiarni / place z kontenerami i zbiornikami), kominy przy halach.
 - Krawędź mapy: za pierścieniem budynków trzy pierścienie dalekiej zabudowy (Kenney low-detail, matowe, w kolorze
-  mgły) przetykane lasem, wzgórza na horyzoncie, mgła z perspektywą powietrzną i niebo w kolorze mgły.
+  mgły) przetykane lasem, wzgórza na horyzoncie i niebo w kolorze mgły. Mgła (`RenderTuning.city_fog`) jest pełna przy `FOG_END` = 160 m, a dalej kamera nic nie
+  rysuje (`CityView`); widać tylko snopy reflektorów kasyna i ikonę celu (`CallMarker`). Podgląd i liczba rysowań: `fog_view.tscn`.
 - Dom klienta (`scripts/levels/target_house.gd`): dom z Kenney Suburban (building-type-h) z wyciętym skrzydłem drzwi,
   przezroczystymi szybami i wnętrzem: salon z aneksem kuchennym, sypialnia za ścianką działową, drzwi wejściowe
   i do sypialni otwierane na E, lampy, 17 mebli do zabrania. Dom losuje się na przedmieściu.

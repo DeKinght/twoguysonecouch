@@ -418,6 +418,7 @@ func _searchlights() -> void:
 		mi.mesh = cone
 		mi.material_override = mat
 		mi.position.y = 42.5
+		mi.custom_aabb = AABB(Vector3.ONE * -3000.0, Vector3.ONE * 6000.0)      # za zasięgiem kamery też ma być widoczny
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		pivot.add_child(mi)
 		_beams.append(pivot)

@@ -53,6 +53,9 @@ static func end(level: Node) -> void:
 		return
 	active = false
 	RenderTuning.apply_mood(level)
+	for child: Node in level.get_children():
+		if child is WorldEnvironment and (child as WorldEnvironment).environment != null and level.get_tree().get_first_node_in_group("world_generator") != null:
+			RenderTuning.city_fog((child as WorldEnvironment).environment)
 	_tune_clouds(level, false)
 	_van_lamps(level)
 
@@ -104,8 +107,7 @@ static func _tune_env(env: Environment) -> void:
 	env.ambient_light_energy = 1.35
 	env.fog_light_color = Color(0.07, 0.09, 0.17)
 	env.fog_light_energy = 1.0
-	env.fog_sun_scatter = 0.0
-	env.fog_density = 0.005
+	RenderTuning.city_fog(env, true)
 	env.tonemap_exposure = 1.55
 	env.adjustment_saturation = 0.98
 	env.adjustment_brightness = 1.0

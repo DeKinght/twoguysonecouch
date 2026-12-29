@@ -3,6 +3,7 @@ extends Node3D
 ## Cel telefonu w mieście (JobCalls.spot): różowe koło na ziemi ze słupem światła i ikona słuchawki, którą widać z daleka.
 
 const PINK := Color("ff7ac8")
+const NEAR_CAM: float = RenderTuning.FOG_END * 0.6
 
 var calls: JobCalls
 var _ring: MeshInstance3D
@@ -60,10 +61,13 @@ func _process(delta: float) -> void:
 	_beam.visible = on_ground
 	var beat: float = 0.5 + 0.5 * sin(_t * 4.0)
 	_ring.scale = Vector3(1.0 + beat * 0.05, 0.25, 1.0 + beat * 0.05)
-	_icon.position.y = (3.4 if on_ground else 1.1) + beat * 0.15
-	_meters.position.y = _icon.position.y
+	_icon.position = Vector3(0, (3.4 if on_ground else 1.1) + beat * 0.15, 0)
+	_meters.position = _icon.position
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	var far: float = cam.global_position.distance_to(global_position) if cam != null else 0.0
+	if far > NEAR_CAM:                    # za mgłą kamera nic nie rysuje (CityView), a ikona ma stałą wielkość: przysuwamy ją wzdłuż spojrzenia
+		_icon.global_position = cam.global_position + cam.global_position.direction_to(_icon.global_position) * NEAR_CAM
+		_meters.global_position = _icon.global_position
 	_icon.modulate.a = smoothstep(2.0, 5.0, far)
 	_meters.modulate.a = _icon.modulate.a
 	_meters.outline_modulate.a = _icon.modulate.a

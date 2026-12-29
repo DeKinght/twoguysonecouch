@@ -1736,13 +1736,10 @@ func _apply_atmosphere() -> void:
 	if env_node == null or env_node.environment == null:
 		return
 	var env: Environment = env_node.environment
-	var haze: Color = RenderTuning.FOG_COLOR  # ten sam ciepły nastrój co w Siedzibie (RenderTuning)
-	env.fog_enabled = true
-	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_light_color = haze
-	env.fog_density = 0.0028
-	env.fog_aerial_perspective = 0.55
-	env.fog_sky_affect = 0.25
+	env.fog_light_color = RenderTuning.FOG_COLOR  # ten sam ciepły nastrój co w Siedzibie (RenderTuning)
+	RenderTuning.city_fog(env)
+	if not has_node("CityView"):
+		add_child(CityView.new())
 	if env.sky != null and env.sky.sky_material is ProceduralSkyMaterial:
 		var sky := env.sky.sky_material as ProceduralSkyMaterial
 		sky.sky_horizon_color = RenderTuning.SKY_HORIZON

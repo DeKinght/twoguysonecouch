@@ -22,6 +22,8 @@ const GROUND_BOTTOM: Color = Color(0.16, 0.14, 0.13)
 const AMBIENT_ENERGY: float = 0.45
 const FOG_COLOR: Color = Color(0.66, 0.52, 0.42)
 const FOG_DENSITY: float = 0.006
+const FOG_BEGIN: float = 22.0           ## miasto: do tylu metrów powietrze jest czyste
+const FOG_END: float = 160.0            ## a tu mgła jest już nieprzezroczysta
 const CLOUDS: String = "res://shaders/clouds.gdshader"
 const CLOUD_PANORAMA: String = "res://assets/textures/niebo/chmury.png"
 const MOOD_OVERLAY: String = "res://shaders/mood_overlay.gdshader"
@@ -587,6 +589,23 @@ static func apply_mood(level: Node) -> void:
 		dyn.name = "DynamicResolution"
 		level.add_child(dyn)
 	Settings.apply_quality(level)
+
+
+## Miasto: blisko czysto, dalej coraz gęściej, a przy FOG_END mgła jest pełna i ma kolor nieba za nią. Dalej CityView nic nie rysuje.
+static func city_fog(env: Environment, dark: bool = false) -> void:
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = 12.0 if dark else FOG_BEGIN
+	env.fog_depth_end = FOG_END
+	env.fog_depth_curve = 1.0
+	env.fog_density = 1.0
+	env.fog_aerial_perspective = 1.0
+	env.fog_sun_scatter = 0.0           # inaczej domy pod słońce świeciłyby jaśniej niż niebo za nimi
+	env.fog_sky_affect = 0.0 if dark else 0.25
+	if env.sky != null and env.sky.sky_material is ProceduralSkyMaterial:      # pod horyzontem, gdzie grunt już się nie rysuje, ten sam kolor co nad nim
+		var sky := env.sky.sky_material as ProceduralSkyMaterial
+		sky.ground_curve = 0.3
+		sky.ground_energy_multiplier = sky.sky_energy_multiplier
 
 
 static func tune_environment(env: Environment) -> void:
