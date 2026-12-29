@@ -120,8 +120,9 @@ func go(path: PackedVector3Array, look: Vector3) -> void:
 
 
 func _process(delta: float) -> void:
-	if visible != shown:
-		visible = shown
+	var seen: bool = shown and not CasinoGlow.blocks(self)
+	if visible != seen:
+		visible = seen
 	if _stop > 0.0:
 		_stop -= delta
 		if is_instance_valid(_face) and (not sit or _anim == null):

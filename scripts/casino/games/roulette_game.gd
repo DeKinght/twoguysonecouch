@@ -55,15 +55,15 @@ static func on_felt(u: float, v: float) -> Vector3:
 
 
 static func _fields() -> Dictionary:
-	var out: Dictionary = {"n0": {"at": on_felt(GRID.x - 0.0375, GRID.y + CELL.y * 1.5), "r": 46.0, "name": "Zero", "mult": 36.0}}
+	var out: Dictionary = {"n0": {"at": on_felt(GRID.x - 0.0375, GRID.y + CELL.y * 1.5), "size": Vector2(0.075, CELL.y * 3.0), "r": 46.0, "name": "Zero", "mult": 36.0}}
 	for n in range(1, 37):
-		out["n%d" % n] = {"at": on_felt(GRID.x + ((n - 1) / 3 + 0.5) * CELL.x, GRID.y + ((n - 1) % 3 + 0.5) * CELL.y), "r": 46.0, "name": "Number %d" % n, "mult": 36.0}
+		out["n%d" % n] = {"at": on_felt(GRID.x + ((n - 1) / 3 + 0.5) * CELL.x, GRID.y + ((n - 1) % 3 + 0.5) * CELL.y), "size": CELL, "r": 46.0, "name": "Number %d" % n, "mult": 36.0}
 	for k in 3:
-		out["k%d" % k] = {"at": on_felt(GRID.x + 12 * CELL.x + 0.0425, GRID.y + (k + 0.5) * CELL.y), "r": 46.0, "name": "Row %d" % (k + 1), "mult": 3.0}
-		out["t%d" % k] = {"at": on_felt(GRID.x + (4 * k + 2) * CELL.x, GRID.y - 0.0375), "r": 75.0, "name": ["1-12", "13-24", "25-36"][k], "mult": 3.0}
+		out["k%d" % k] = {"at": on_felt(GRID.x + 12 * CELL.x + 0.0425, GRID.y + (k + 0.5) * CELL.y), "size": Vector2(0.085, CELL.y), "r": 46.0, "name": "Row %d" % (k + 1), "mult": 3.0}
+		out["t%d" % k] = {"at": on_felt(GRID.x + (4 * k + 2) * CELL.x, GRID.y - 0.0375), "size": Vector2(CELL.x * 4.0, 0.075), "r": 75.0, "name": ["1-12", "13-24", "25-36"][k], "mult": 3.0}
 	var names: Array = [["low", "1-18"], ["even", "Even"], ["red", "Red"], ["black", "Black"], ["odd", "Odd"], ["high", "19-36"]]
 	for i in 6:
-		out[names[i][0]] = {"at": on_felt(GRID.x + (2 * i + 1) * CELL.x, GRID.y - 0.115), "r": 60.0, "name": names[i][1], "mult": 2.0}
+		out[names[i][0]] = {"at": on_felt(GRID.x + (2 * i + 1) * CELL.x, GRID.y - 0.115), "size": Vector2(CELL.x * 2.0, 0.08), "r": 60.0, "name": names[i][1], "mult": 2.0}
 	return out
 
 

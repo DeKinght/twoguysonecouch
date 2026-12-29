@@ -4,7 +4,7 @@ import math
 import numpy as np
 from PIL import Image, ImageDraw
 
-from kasyno_styl import arr, board, drop, fig, gold_frame, gold_line, halo, img, mix, neon, shade, sparks, velvet
+from kasyno_styl import arr, board, bricks, drop, fig, gold_frame, gold_line, halo, img, mix, neon, shade, sparks, velvet
 from minigry import COL, sofa
 from posters import CREAM, GREEN, INK, NAVY, ORANGE, PINK, RED, TEAL, YEL, dots, font, noise, rays, title, word
 
@@ -69,22 +69,29 @@ def gonitwa_pole(i):
 
 @pic
 def gonitwa_szyld():
-    return board(1800, 360, (20, 92, 80), "THE GRAND COUCHIONAL", None, .50, 120, 30, (("kanapa", .10, .56, .44, False), ("lodowka", .91, .50, .66, False)), .66, .48, 62, 22)
+    return board(1800, 360, (20, 92, 80), "THE GRAND COUCHIONAL", None, .46, 120, 30, (("kanapa", .105, .54, .50, False), ("lodowka", .915, .50, .72, False)), .62, .48, 62, 22)
 
 
 @pic
 def gonitwa_tor():
-    """Darń z pięcioma torami; start z lewej, meta z prawej."""
-    W, H = 2048, 768; n = noise(3, 9, W, H)[..., None]; a = np.zeros((H, W, 3)); yy = np.arange(H)[:, None, None]; lane = (yy * 5 // H) % 2
-    a[:] = np.where(lane == 0, (104, 160, 72), (92, 146, 64)); a = a * (1 + .07 * n); im = Image.fromarray(a.clip(0, 255).astype("u1")); d = ImageDraw.Draw(im)
+    """Darń z pięcioma torami w kolorach pól na ladzie; start z lewej, meta z prawej."""
+    W, H = 2048, 768; L = H / 5; yy, xx = np.mgrid[0:H, 0:W]; lane = np.minimum((yy / L).astype(int), 4); col = np.array(((58, 132, 70), (112, 62, 156), (34, 128, 150), (226, 138, 36), (190, 34, 46)), float)      # od góry: szafa, pianino, lodówka, fotel, kanapa
+    a = np.where((((xx / 128).astype(int) + lane) % 2)[..., None] == 0, (118, 178, 78), (92, 150, 62)).astype(float)                      # skoszone w pasy
+    blade = noise(3, 2, W, H) * .55 + noise(4, 14, W, H) * .45; a = a * (1 + .13 * blade[..., None])
+    v = (yy % L) / L; edge = np.clip(np.abs(v - .5) * 2 - .62, 0, 1)[..., None] * 1.1; a = a * (1 - edge) + col[lane] * edge * .9 + a * edge * .1; im = img(a); d = ImageDraw.Draw(im)
     for i in range(1, 5):
-        d.rectangle([0, i * H / 5 - 4, W, i * H / 5 + 4], fill=(240, 238, 220))
-    x0, x1 = int(W * .075), int(W * .925); d.rectangle([x0 - 8, 0, x0 + 8, H], fill=(250, 248, 236)); q = H / 20
+        d.rectangle([0, i * L - 6, W, i * L + 6], fill=(36, 60, 34)); d.rectangle([0, i * L - 4, W, i * L + 4], fill=(252, 248, 230))
+    x0, x1 = int(W * .075), int(W * .925); q = H / 20
+    for i in range(5):                                                  # pole startowe w kolorze biegacza
+        d.rectangle([0, i * L + 8, x0, (i + 1) * L - 8], fill=tuple(int(c) for c in col[i])); d.rectangle([x0 + 26, (i + .5) * L - 5, x0 + 90, (i + .5) * L + 5], fill=(252, 248, 230)); d.polygon([(x0 + 90, (i + .5) * L - 20), (x0 + 122, (i + .5) * L), (x0 + 90, (i + .5) * L + 20)], fill=(252, 248, 230))
+    d.rectangle([x0 - 8, 0, x0 + 8, H], fill=(252, 250, 240))
     for i in range(20):
         for k in range(3):
-            d.rectangle([x1 + k * q, i * q, x1 + (k + 1) * q, (i + 1) * q], fill=(250, 248, 236) if (i + k) % 2 else (34, 32, 42))
+            d.rectangle([x1 + k * q, i * q, x1 + (k + 1) * q, (i + 1) * q], fill=(252, 250, 240) if (i + k) % 2 else (34, 32, 42))
+    for x in (x1 - 8, x1 + 3 * q + 2):
+        d.rectangle([x, 0, x + 6, H], fill=(196, 40, 48))
     for i in range(5):
-        word(im, (x0 - 74, (i + .5) * H / 5), str(5 - i), "gruby", 88, CREAM, stroke=6)                      # szafa (5) biegnie z tyłu, żeby nikogo nie zasłaniać
+        word(im, (x0 - 74, (i + .5) * L), str(5 - i), "gruby", 104, CREAM, stroke=7)                      # szafa (5) biegnie z tyłu, żeby nikogo nie zasłaniać
     return im
 
 
@@ -96,29 +103,37 @@ CHUTE = (24, 8, 3, 1.5, 1.1, .7, .5, .7, 1.1, 1.5, 3, 8, 24)
 @pic
 def zsyp_tlo():
     """Ściana bloku za kołkami: 1,24 x 1,62 m; na dole kolorowe kosze (13 pól po 0,092 m)."""
-    k = 1000; W, H = 1240, 1620; im = Image.new("RGB", (W, H), (92, 104, 132)); a = np.asarray(im, float) * (1 + .035 * noise(5, 4, W, H)[..., None]); im = Image.fromarray(a.clip(0, 255).astype("u1")); d = ImageDraw.Draw(im)
-    for y in range(0, H, 270):
-        d.rectangle([0, y, W, y + 12], fill=(72, 82, 108))
-    for x in range(0, W, 310):
-        d.rectangle([x, 0, x + 8, H], fill=(80, 92, 118))
-    r = np.random.default_rng(8)
+    k = 1000; W, H = 1240, 1620; im = bricks(W, H, 62, 30, (104, 116, 158), 5, 2); rng = np.random.default_rng(8); d = ImageDraw.Draw(im)
+    for y in range(0, H, 270):                                          # gzymsy między piętrami
+        d.rectangle([0, y, W, y + 20], fill=(206, 200, 208)); d.rectangle([0, y, W, y + 5], fill=(244, 240, 240)); d.rectangle([0, y + 20, W, y + 27], fill=(56, 62, 92))
+    kinds = rng.permutation([0, 1, 2, 3, 4, 5, 6, 7, 0, 5, 3, 2, 6, 4, 7, 1, 5, 2, 6, 3])
     for j in range(5):
         for i in range(4):
-            x, y = 62 + i * 310, 56 + j * 270; lit = r.random() < .55; c = (250, 214, 120) if lit else (56, 70, 104)
-            d.rounded_rectangle([x, y, x + 190, y + 160], 10, fill=(246, 240, 226), outline=(52, 58, 80), width=6); d.rectangle([x + 16, y + 16, x + 174, y + 144], fill=c); d.rectangle([x + 90, y + 16, x + 100, y + 144], fill=(246, 240, 226))
-            what = int(r.integers(0, 5))
-            if lit and what == 0:                                       # babcia w oknie
-                d.ellipse([x + 32, y + 62, x + 82, y + 112], fill=(150, 146, 156)); d.ellipse([x + 38, y + 72, x + 76, y + 114], fill=(240, 196, 164)); d.rectangle([x + 28, y + 112, x + 86, y + 144], fill=(150, 70, 90))
-            elif lit and what == 1:                                     # kot
-                d.ellipse([x + 116, y + 100, x + 162, y + 144], fill=(56, 50, 60)); d.ellipse([x + 122, y + 78, x + 156, y + 108], fill=(56, 50, 60)); d.polygon([(x + 124, y + 88), (x + 128, y + 66), (x + 138, y + 80)], fill=(56, 50, 60)); d.polygon([(x + 154, y + 88), (x + 150, y + 66), (x + 140, y + 80)], fill=(56, 50, 60))
-            elif what == 2:                                             # pranie
-                d.line([(x - 10, y + 176), (x + 200, y + 182)], fill=(90, 74, 66), width=4)
-                for q, cc in ((10, (206, 74, 62)), (66, (246, 240, 226)), (120, (72, 130, 190))):
-                    d.polygon([(x + q, y + 178), (x + q + 44, y + 180), (x + q + 40, y + 232), (x + q + 4, y + 230)], fill=cc, outline=(90, 74, 66))
-    col = {24: (196, 62, 110), 8: (232, 118, 52), 3: (76, 134, 206), 1.5: (86, 158, 92), 1.1: (120, 176, 96), .7: (150, 146, 150), .5: (112, 106, 118)}
+            x, y, what = 62 + i * 310, 62 + j * 270, int(kinds[j * 4 + i]); lit = what not in (2, 6); im = halo(im, x + 95, y + 85, 170, 140, (255, 200, 110), .34) if lit else im; d = ImageDraw.Draw(im)
+            d.rounded_rectangle([x - 6, y - 4, x + 198, y + 170], 10, fill=(40, 40, 64)); d.rounded_rectangle([x, y, x + 190, y + 160], 8, fill=(250, 244, 232)); gl = velvet(160, 130, (250, 190, 84) if lit else (44, 60, 112), (255, 244, 180) if lit else (96, 126, 190), (.5, .35), 0, 0, vig=1.0); im.paste(gl, (x + 15, y + 15)); d = ImageDraw.Draw(im); q = lambda *b: [x + 15 + b[0], y + 15 + b[1], x + 15 + b[2], y + 15 + b[3]]; dark = (92, 48, 60)
+            if what in (0, 1, 3):                                       # Zenon, Teściowa albo fachowiec w oknie
+                f = fig(("krol", "dama", "", "twarz")[what], h=112, line=3); f = f.crop((0, 0, f.width, min(f.height, 112))); im.paste(f.convert("RGB"), (int(x + 95 - f.width / 2), y + 145 - f.height), f.getchannel("A")); d = ImageDraw.Draw(im)
+            elif what == 4:                                             # kaczka na parapecie
+                f = fig("kaczka", h=92, line=3); im.paste(f.convert("RGB"), (int(x + 95 - f.width / 2), y + 145 - f.height), f.getchannel("A")); d = ImageDraw.Draw(im)
+            elif what == 5:                                             # kot
+                d.ellipse(q(56, 66, 108, 134), fill=(58, 50, 66)); d.ellipse(q(60, 38, 104, 80), fill=(58, 50, 66)); d.polygon([(x + 76, y + 66), (x + 80, y + 38), (x + 96, y + 58)], fill=(58, 50, 66)); d.polygon([(x + 118, y + 66), (x + 114, y + 38), (x + 98, y + 58)], fill=(58, 50, 66)); d.ellipse(q(69, 54, 78, 63), fill=(170, 240, 120)); d.ellipse(q(86, 54, 95, 63), fill=(170, 240, 120)); d.rectangle(q(0, 130, 160, 131), fill=dark)
+            elif what == 7:                                             # lampa i kwiat
+                d.polygon([(x + 60, y + 72), (x + 104, y + 72), (x + 94, y + 40), (x + 70, y + 40)], fill=(226, 84, 70)); d.rectangle([x + 80, y + 72, x + 84, y + 145], fill=dark); d.ellipse([x + 112, y + 88, x + 160, y + 132], fill=(70, 150, 84)); d.rectangle([x + 124, y + 126, x + 148, y + 145], fill=(206, 110, 66))
+            for sx in (0, 1):                                           # zasłony
+                c = ((206, 60, 74), (74, 140, 190), (120, 86, 170), (226, 150, 60))[(i + j) % 4]
+                for t in range(3):
+                    x2 = x + 15 + t * 11 if not sx else x + 175 - (t + 1) * 11; d.rectangle([x2, y + 15, x2 + 10, y + 145], fill=shade(c, (1.0, .82, 1.1)[t]))
+            if not lit:
+                d.polygon([(x + 60, y + 20), (x + 96, y + 20), (x + 66, y + 140), (x + 48, y + 140)], fill=(92, 118, 178))
+            d.rectangle([x + 15, y + 15, x + 175, y + 21], fill=(120, 76, 60) if lit else (30, 36, 66)); d.rectangle([x - 10, y + 156, x + 200, y + 172], fill=(236, 230, 226), outline=(56, 62, 92), width=3)
+            if (i * 3 + j) % 4 == 0:                                    # skrzynka z kwiatami
+                d.rectangle([x + 20, y + 170, x + 170, y + 192], fill=(150, 86, 52), outline=INK, width=3)
+                for t in range(9):
+                    fx = x + 28 + t * 17; d.ellipse([fx - 9, y + 156, fx + 9, y + 174], fill=(74, 150, 80)); d.ellipse([fx - 5, y + 154 - t % 2 * 5, fx + 5, y + 164 - t % 2 * 5], fill=((240, 90, 110), (255, 214, 90), (250, 246, 240))[t % 3])
+    col = {24: (226, 56, 120), 8: (246, 122, 44), 3: (64, 134, 226), 1.5: (62, 164, 88), 1.1: (112, 186, 82), .7: (150, 132, 172), .5: (112, 96, 140)}
     x0 = (W - 13 * 92) / 2
     for i, m in enumerate(CHUTE):
-        x = x0 + i * 92; d.rectangle([x, H - 300, x + 92, H], fill=col[m], outline=INK, width=6); s = "x%g" % m; word(im, (x + 46, H - 96), s, "gruby", 44 if len(s) < 4 else 34, CREAM, 82, stroke=5)
+        x = x0 + i * 92; g = velvet(92, 300, shade(col[m], .92), mix(col[m], (255, 250, 220), .55), (.5, .30), vig=.5); im.paste(g, (int(x), H - 300)); d = ImageDraw.Draw(im); d.rectangle([x, H - 300, x + 92, H], outline=INK, width=5); d.line([(x + 8, H - 294), (x + 84, H - 294)], fill=(255, 226, 130), width=6)      # jasny kosz; liczby wiszą z przodu (chute_game.gd)
     return im
 
 
@@ -132,10 +147,7 @@ def zsyp_szyld():
 @pic
 def winda_szyb():
     """Ściana szybu, powtarza się w pionie: 1,9 x 2,6 m na piętro."""
-    W, H = 1024, 1400; rng = np.random.default_rng(6); im = Image.new("RGB", (W, H), (104, 78, 76)); d = ImageDraw.Draw(im); bh, bw = 56, 128
-    for j in range(H // bh):
-        for i in range(-1, W // bw + 1):
-            c = shade((160, 92, 74), rng.uniform(.82, 1.1)); x = i * bw + (bw // 2 if j % 2 else 0); d.rounded_rectangle([x + 3, j * bh + 3, x + bw - 3, (j + 1) * bh - 3], 6, fill=c)
+    W, H = 1024, 1400; im = bricks(W, H, 128, 56, (156, 84, 66), 6); d = ImageDraw.Draw(im)
     for x in (120, 172, 850):                                           # rury
         d.rectangle([x, 0, x + 34, H], fill=(120, 130, 142)); d.rectangle([x + 6, 0, x + 12, H], fill=(170, 180, 190)); d.rectangle([x - 6, 560, x + 40, 600], fill=(86, 92, 104)); d.line([(x, 0), (x, H)], fill=INK, width=4); d.line([(x + 34, 0), (x + 34, H)], fill=INK, width=4)
     d.rectangle([0, H - 150, W, H], fill=(150, 146, 150)); d.rectangle([0, H - 150, W, H - 138], fill=(190, 186, 188)); d.rectangle([0, H - 12, W, H], fill=(104, 100, 108))
@@ -148,24 +160,21 @@ def winda_szyb():
 
 @pic
 def winda_szyld():
-    return board(1500, 260, (138, 18, 34), "GOING UP. PROBABLY.", None, .52, 90, 28, (("zenon", .08, .56, .84, False),), .74, .48, 54, 16)
+    return board(1500, 260, (138, 18, 34), "GOING UP. PROBABLY.", None, .52, 90, 28, (("zenon", .075, .55, .86, False), ("tesciowa", .925, .56, .84, False)), .70, .48, 54, 16)
 
 
 # --- piwnica: kości ----------------------------------------------------------------------------------------
 
 @pic
 def kosci_mur():
-    """Mur za kośćmi, 2,4 x 1,5 m: cegła i sprej."""
-    W, H = 1536, 960; rng = np.random.default_rng(12); im = Image.new("RGB", (W, H), (92, 66, 62)); d = ImageDraw.Draw(im); bh, bw = 48, 112
-    for j in range(H // bh):
-        for i in range(-1, W // bw + 1):
-            c = shade((158, 84, 66), rng.uniform(.80, 1.12)); x = i * bw + (bw // 2 if j % 2 else 0); d.rounded_rectangle([x + 3, j * bh + 3, x + bw - 3, (j + 1) * bh - 3], 6, fill=c)
+    """Mur za kośćmi, 2,4 x 1,5 m: cegła, sprej i neony, które ją oświetlają."""
+    W, H = 1536, 960; im = bricks(W, H, 128, 56, (164, 82, 62)); im = halo(im, W * .5, 250, 700, 260, (255, 150, 90), .22)
     word(im, (W * .50, 250), "LUCKY SEVEN", "komiks", 230, (250, 214, 70), 1120, rot=4, stroke=14, ink=(64, 30, 90), shadow=(210, 60, 120), off=(12, 14)); im = neon(im, (W * .20, 570), "NO COPS", "pedzel", 120, (60, 220, 230), 420, rot=-7); im = neon(im, (W * .80, 590), "mom said no", "pedzel", 100, (255, 90, 160), 430, rot=6)
     d = ImageDraw.Draw(im)
     for x, y, r, a in ((640, 640, 74, 12), (830, 660, 74, -18)):          # dwie kostki od szablonu
-        q = Image.new("RGBA", (260, 260), (0, 0, 0, 0)); e = ImageDraw.Draw(q); e.rounded_rectangle([56, 56, 204, 204], 26, fill=(250, 244, 230, 255), outline=INK + (255,), width=9)
+        q = Image.new("RGBA", (260, 260), (0, 0, 0, 0)); e = ImageDraw.Draw(q); e.rounded_rectangle([62, 68, 214, 216], 28, fill=(40, 16, 24, 110)); e.rounded_rectangle([56, 56, 204, 204], 26, fill=(206, 186, 170, 255), outline=INK + (255,), width=9); e.rounded_rectangle([65, 65, 192, 188], 20, fill=(255, 250, 238, 255))
         for u, v in (((95, 95), (165, 165), (130, 130)) if a > 0 else ((95, 95), (165, 165), (95, 165), (165, 95))):
-            e.ellipse([u - 13, v - 13, u + 13, v + 13], fill=(200, 48, 48, 255))
+            e.ellipse([u - 15, v - 15, u + 15, v + 15], fill=(140, 20, 34, 255)); e.ellipse([u - 13, v - 11, u + 13, v + 15], fill=(226, 48, 56, 255))
         q = q.rotate(a, Image.BICUBIC); im.paste(q, (x - 130, y - 130), q)
     return im
 
@@ -186,6 +195,18 @@ def kosci_mata():
 # --- kubki -------------------------------------------------------------------------------------------------
 
 @pic
+def kubki_sukno():
+    """Sukno cwaniaka 1,24 x 0,48 m: złota lamówka i trzy kółka pod kubki (co 0,30 m, z = 0,02)."""
+    W, H = 1488, 576; im = velvet(W, H, (24, 104, 78), (92, 190, 140), (.5, .5), 0, 120, .10, 0, .5); im = img(arr(im) * (1 + .09 * noise(21, 2, W, H)[..., None]))
+    for i in range(3):
+        x, y = W / 2 + (i - 1) * 360, H / 2 + 24
+        for r, w in ((104, 9), (86, 3)):
+            im = gold_line(im, lambda d: d.ellipse([x - r, y - r, x + r, y + r], outline=255, width=w), 2, 4)
+    im = gold_line(im, lambda d: (d.rounded_rectangle([18, 18, W - 19, H - 19], 40, outline=255, width=9), d.rounded_rectangle([36, 36, W - 37, H - 37], 28, outline=255, width=3)), 2, 4)
+    word(im, (W / 2, 78), "KEEP YOUR EYES ON THE NOSE", "wysoki", 44, (240, 214, 140), 760); return im
+
+
+@pic
 def kubki_szyld():
     W, H = 900, 620; im = Image.new("RGB", (W, H), (200, 152, 100)); a = np.asarray(im, float) * (1 + .05 * noise(19, 5, W, H)[..., None]); im = Image.fromarray(a.clip(0, 255).astype("u1")); d = ImageDraw.Draw(im)
     word(im, (W / 2, 120), "FIND THE NOSE", "marker", 118, (170, 40, 44), 820, rot=2); word(im, (W / 2, 250), "WIN x2", "marker", 120, (50, 36, 40), 600, rot=-2); word(im, (W / 2, 385), "catch me cheating: x3", "marker", 66, (50, 36, 40), 760, rot=1); word(im, (W / 2, 505), "(you won't. i never cheat.)", "marker", 50, (90, 66, 56), 760, rot=-1)
@@ -197,12 +218,19 @@ def kubki_szyld():
 
 @pic
 def kartony_szyld():
-    W, H = 1300, 330; im = Image.new("RGB", (W, H), (250, 196, 50))
-    d = ImageDraw.Draw(im)
-    for i in range(-4, 40):
-        d.polygon([(i * 70, 0), (i * 70 + 35, 0), (i * 70 + 5, 40), (i * 70 - 30, 40)], fill=INK); d.polygon([(i * 70, H - 40), (i * 70 + 35, H - 40), (i * 70 + 5, H), (i * 70 - 30, H)], fill=INK)
-    word(im, (W / 2, H * .42), "FRAGILE EGO INSIDE", "gruby", 118, INK, 1120); word(im, (W / 2, H * .72), "25 boxes. Some of them hate you.", "wysoki", 58, (150, 40, 40), 1100)
-    return frame(im, 12)
+    return board(1300, 330, (196, 92, 22), "FRAGILE EGO INSIDE", "25 BOXES. SOME OF THEM HATE YOU.", .44, 100, 28, (("karton", .10, .53, .62, False), ("karton", .90, .53, .62, True)), .62, .40, 0, 18)
+
+
+@pic
+def kartony_mata():
+    """Mata pod kartonami 1 x 1 m: granatowy welur i 25 pól co 0,19 m."""
+    S = 1000; im = velvet(S, S, (36, 58, 118), (120, 160, 230), (.5, .5), 0, 95, .10, 0, .5)
+
+    def cells(d):
+        for i in range(25):
+            x, y = 500 + (i % 5 - 2) * 190, 500 + (i // 5 - 2) * 190; d.rounded_rectangle([x - 88, y - 88, x + 88, y + 88], 14, outline=255, width=5)
+        d.rectangle([8, 8, S - 9, S - 9], outline=255, width=10)
+    return gold_line(im, cells, 2, 4)
 
 
 @pic
@@ -221,21 +249,29 @@ def kartony_gora():
 
 @pic
 def czwarte_tlo():
-    """Przekrój kamienicy: osiem pięter po 0,235 m, 1,20 x 1,88 m; dół = parter."""
-    k = 700; W, H = int(1.20 * k), int(1.88 * k); im = Image.new("RGB", (W, H), (60, 48, 60)); d = ImageDraw.Draw(im); fh = .235 * k
-    walls = ((104, 134, 128), (176, 126, 96), (118, 112, 150), (170, 150, 96), (128, 98, 108), (92, 126, 156), (160, 112, 122), (190, 148, 80))
+    """Przekrój kamienicy: osiem pięter po 0,235 m, 1,20 x 1,88 m; dół = parter. Tapeta we wzór, boazeria, kinkiety i obrazki."""
+    k = 1000; W, H = int(1.20 * k), int(1.88 * k); im = Image.new("RGB", (W, H), INK); fh = .235 * k; low = int(fh * .30)
+    walls = ((64, 134, 118), (206, 120, 74), (112, 98, 178), (192, 160, 70), (158, 82, 112), (62, 122, 178), (184, 92, 116), (214, 150, 62)); pics = ("krol", "kaczka", "dama", "kanapa", "twarz", "paczek", "zenon", "fotel")
     for i in range(8):
-        y1 = H - i * fh; y0 = y1 - fh; d.rectangle([0, y0, W, y1], fill=walls[i])
-        for x in range(0, W, 42):
-            d.line([(x, y0), (x, y1 - fh * .30)], fill=shade(walls[i], 1.10), width=12)
-        d.rectangle([0, y1 - fh * .30, W, y1], fill=shade(walls[i], .72)); d.rectangle([0, y1 - fh * .32, W, y1 - fh * .29], fill=(226, 206, 170)); d.rectangle([0, y1 - 14, W, y1], fill=(120, 84, 58)); d.rectangle([0, y0, W, y0 + 7], fill=INK)
-        word(im, (34, y0 + 42), str(i + 1), "gruby", 46, (255, 240, 200), stroke=4)
+        y1 = int(H - i * fh); y0 = int(y1 - fh); h = y1 - y0; w = walls[i]; im.paste(velvet(W, h, w, mix(w, (255, 246, 214), .6), (.5, .3), 0, 58, .34, 0, .35), (0, y0))
+        for x in range(0, W + 1, 300):                                    # kinkiety między drzwiami
+            part = im.crop((0, y0, W, y1)); im.paste(halo(part, x, h * .36, 110, 90, (255, 214, 130), .55), (0, y0))
+        d = ImageDraw.Draw(im)
+        for x in range(0, W + 1, 300):
+            d.polygon([(x - 13, y0 + 76), (x + 13, y0 + 76), (x + 8, y0 + 100), (x - 8, y0 + 100)], fill=(255, 240, 190), outline=INK); d.rectangle([x - 3, y0 + 100, x + 3, y0 + 112], fill=(196, 140, 60))
+        wood = shade(w, .50); d.rectangle([0, y1 - low, W, y1], fill=wood)
+        for x in range(10, W, 74):
+            d.rounded_rectangle([x, y1 - low + 14, x + 58, y1 - 20], 5, fill=shade(w, .62), outline=shade(w, .36), width=3); d.line([(x + 5, y1 - low + 18), (x + 53, y1 - low + 18)], fill=shade(w, .86), width=2)
+        d.rectangle([0, y1 - low - 5, W, y1 - low + 5], fill=(240, 222, 184)); d.rectangle([0, y1 - low + 5, W, y1 - low + 8], fill=shade(w, .34)); d.rectangle([0, y1 - 13, W, y1], fill=(128, 84, 54)); d.rectangle([0, y1 - 13, W, y1 - 10], fill=(190, 134, 86))
+        a = arr(im.crop((0, y0, W, y0 + 40))); im.paste(img(a * np.linspace(.45, 1, 40)[:, None, None]), (0, y0)); d = ImageDraw.Draw(im); d.rectangle([0, y0, W, y0 + 8], fill=INK)      # cień pod stropem
+        d.ellipse([18, y0 + 24, 84, y0 + 90], fill=(176, 28, 48), outline=(244, 200, 96), width=6); word(im, (51, y0 + 56), str(i + 1), "gruby", 46, (255, 244, 210), stroke=3)
+        x = W - 74; f = velvet(84, 100, mix(w, (255, 240, 210), .7), (255, 250, 230), n=12, ray=.5); g = fig(pics[i], h=74, line=3) if i not in (3, 5) else fig(pics[i], w=70, line=3); g = g.crop((max(0, (g.width - 76) // 2), 0, min(g.width, (g.width + 76) // 2), g.height)); f.paste(g.convert("RGB"), ((84 - g.width) // 2, (106 - g.height) // 2), g.getchannel("A")); im.paste(f, (x - 42, y0 + 34)); d.rectangle([x - 45, y0 + 31, x + 45, y0 + 137], outline=(110, 62, 26), width=8); d.rectangle([x - 43, y0 + 33, x + 43, y0 + 135], outline=(242, 194, 92), width=4)
     return frame(im, 10)
 
 
 @pic
 def czwarte_szyld():
-    return board(1200, 270, (76, 44, 122), "NO ELEVATOR", "MOTHER-IN-LAW BEHIND ONE OF THE DOORS", .52, 84, 26, (("tesciowa", .11, .56, .80, False),), .66, .38, 0, 16)
+    return board(1200, 270, (76, 44, 122), "NO ELEVATOR", "MOTHER-IN-LAW BEHIND ONE OF THE DOORS", .52, 84, 26, (("tesciowa", .105, .55, .84, False), ("lodowka", .905, .52, .74, False)), .62, .38, 0, 16)
 
 
 @pic
@@ -279,17 +315,20 @@ def ulica_znak():
 
 @pic
 def lotto_kupon():
-    """Pole typowania 5 x 4: 0,80 x 0,56 m; numer 1 w lewym górnym rogu."""
-    W, H = 1200, 840; im = Image.new("RGB", (W, H), (252, 240, 210)); d = ImageDraw.Draw(im); d.rectangle([0, 0, W, 92], fill=(44, 128, 124)); word(im, (W / 2, 46), "PICK 1 TO 5", "gruby", 66, CREAM)
-    cw, ch = W / 5, (H - 92) / 4
+    """Pole typowania 5 x 4: 0,80 x 0,56 m; numer 1 w lewym górnym rogu. Kule jak w betoniarce: cień, blask i jasne kółko z liczbą."""
+    W, H = 1200, 840; cw, ch = W / 5, (H - 92) / 4; im = velvet(W, H, (250, 232, 190), (255, 250, 226), (.5, .55), 0, 96, .35, 0, .35)
+    yy, xx = np.mgrid[0:H, 0:W]
     for i in range(20):
-        x, y = (i % 5 + .5) * cw, 92 + (i // 5 + .5) * ch; c = COL[(i * 3) % 7]; r = 74; d.ellipse([x - r, y - r, x + r, y + r], fill=c, outline=INK, width=8); d.ellipse([x - 48, y - 48, x + 48, y + 48], fill=CREAM); word(im, (x, y), str(i + 1), "gruby", 62, INK)
-    return frame(im, 12)
+        x, y = (i % 5 + .5) * cw, 92 + (i // 5 + .5) * ch; c = np.array(COL[(i * 3) % 7], float); r = 78; a = arr(im); q = np.hypot(xx - x, yy - y); s = np.clip(1 - np.hypot(xx - x - 5, yy - y - 13) / (r + 14), 0, 1)[..., None] ** .5 * .45; a = a * (1 - s) + np.array((70, 40, 30)) * s
+        ball = np.clip(r - q, 0, 1)[..., None]; light = np.clip(1.25 - np.hypot(xx - x + 26, yy - y + 30) / 96, .42, 1.25)[..., None]; shine = np.exp(-(((xx - x + 34) / 20) ** 2 + ((yy - y + 44) / 11) ** 2))[..., None] * .85
+        a = a * (1 - ball) + (c * light * (1 - shine) + 255 * shine) * ball; im = img(a); d = ImageDraw.Draw(im); d.ellipse([x - r, y - r, x + r, y + r], outline=INK, width=6); d.ellipse([x - 46, y - 40, x + 46, y + 52], fill=(255, 250, 232), outline=shade(tuple(int(v) for v in c), .6), width=4); word(im, (x, y + 6), str(i + 1), "gruby", 62, INK)
+    im.paste(velvet(W, 92, (30, 118, 112), (120, 214, 190), (.5, .5), 26, 0, ray=.35), (0, 0)); ImageDraw.Draw(im).rectangle([0, 88, W, 94], fill=(240, 190, 86)); title(im, (W / 2, 48), "PICK 1 TO 5", "gruby", 66, (255, 250, 214), (247, 178, 52), 700, 7, (10, 56, 54), stroke=5)
+    return gold_frame(im, 13, corner=False)
 
 
 @pic
 def lotto_szyld():
-    return board(1300, 280, (20, 112, 112), "MIX & MATCH LOTTO", "100% CONCRETE ODDS", .50, 90, 26, (), .86, .38, 0, 16)
+    return board(1300, 280, (20, 112, 112), "MIX & MATCH LOTTO", "100% CONCRETE ODDS", .50, 90, 26, (("kask", .085, .52, .50, False), ("kaczka", .925, .52, .66, False)), .66, .38, 0, 16)
 
 @pic
 def ulica_szyld():
@@ -310,10 +349,10 @@ def owal(im, a=.72, b=.82, w=10):
 # Pola [m od środka sukna, y w stronę gracza]: te same liczby w jack_game.gd (BOX) i baccarat_game.gd (FIELDS).
 @pic
 def oczko_sukno():
-    k = 1000; W, H = 1800, 940; im = suknem(W, H, 5); title(im, (W / 2, H * .47), "BLACKJACK PAYS 3 TO 2", "gruby", 76, (255, 246, 200), (246, 180, 60), 1000, 8, (12, 54, 40), arc=-50, stroke=6); word(im, (W / 2, H * .57), "DEALER STANDS ON 17 AND SITS ON THE COUCH", "wysoki", 38, (226, 214, 160), 900, arc=-40)
+    k = 1000; W, H = 1800, 940; im = suknem(W, H, 5); title(im, (W / 2, H * .435), "BLACKJACK PAYS 3 TO 2", "gruby", 66, (255, 246, 200), (246, 180, 60), 800, 8, (12, 54, 40), arc=-30, stroke=6); word(im, (W / 2, H * .512), "DEALER STANDS ON 17 AND SITS ON THE COUCH", "wysoki", 34, (226, 214, 160), 760, arc=-24)
     for x, y in ((0, .33), (-.56, .25), (.56, .25)):
         c = (W / 2 + x * k, H / 2 + y * k); im = gold_line(im, lambda d: d.ellipse([c[0] - 72, c[1] - 72, c[0] + 72, c[1] + 72], outline=255, width=9), 2, 4); im = gold_line(im, lambda d: d.ellipse([c[0] - 56, c[1] - 56, c[0] + 56, c[1] + 56], outline=255, width=3), 1, 2)
-    im = drop(im, fig("kanapa", w=190), W / 2, 120, k=.4); return owal(im)
+    return owal(im)
 
 
 @pic
@@ -333,6 +372,13 @@ def lico(name, c, text, sub):
     for i in range(48):
         a = math.tau * i / 48; x, y = S / 2 + math.cos(a) * 340, S / 2 + math.sin(a) * 340; d.ellipse([x - 6, y - 6, x + 6, y + 6], fill=(255, 236, 160), outline=(130, 74, 22), width=2)
     m = Image.new("L", (S, S), 0); ImageDraw.Draw(m).ellipse([4, 4, S - 5, S - 5], fill=255); im.putalpha(m); return im
+
+
+@pic
+def poker_ekran():
+    """Tło ekranu Pokera na kanapie, 960 x 600."""
+    W, H = 960, 600; im = velvet(W, H, (18, 92, 72), (70, 190, 140), (.5, .16), 28, 96, .10, .30); im = halo(im, W / 2, 70, 330, 90, (255, 214, 120), .35)
+    return gold_line(im, lambda d: (d.rounded_rectangle([16, 16, W - 17, H - 17], 44, outline=255, width=8), d.rounded_rectangle([32, 32, W - 33, H - 33], 32, outline=255, width=3)), 2, 4)
 
 
 @pic

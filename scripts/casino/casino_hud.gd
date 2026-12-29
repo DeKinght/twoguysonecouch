@@ -129,7 +129,7 @@ func _bottom(b: CasinoBank) -> void:
 			var c := Vector2(x + CHIP_STEP * 0.5, y)
 			var on: bool = _g.level == i
 			var off: bool = i == CasinoCatalog.ALL_IN and b.all_in_used or b.blocker(i) != ""
-			var hot: bool = _g.hover == "stake%d" % i
+			var hot: bool = str(_g.hover) == "stake%d" % i
 			chip(c - Vector2(0, 12 if on else 0), 1.0 + 0.07 * float(hot and not off), i, str(b.stake(i)), on, off)
 			if i == CasinoCatalog.ALL_IN:
 				sticker("EVERYTHING", c - Vector2(0, 74 if on else 62), 17, GOLD if not off else Color("cfc3ac"))
@@ -143,7 +143,7 @@ func _bottom(b: CasinoBank) -> void:
 		var q: Dictionary = list[i]
 		var r := Rect2(x, y - 34, wide[i], 60)
 		var off: bool = q.get("off", false)
-		var hot: bool = _g.hover == q["id"] and not off
+		var hot: bool = str(_g.hover) == q["id"] and not off
 		var face: Color = (q.get("color", PAPER) as Color).lerp(PAPER, 0.15) if not off else Color("cfc3ac")
 		var down: float = 4.0 if hot and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) else 0.0
 		box("etykieta", r.grow(2.0 if hot and down == 0.0 else 0.0), face.lightened(0.22) if hot else face, down)

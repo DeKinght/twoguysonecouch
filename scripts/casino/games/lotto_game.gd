@@ -78,6 +78,10 @@ func _num_at(n: int) -> Vector3:
 	return DESK * Vector3(((n - 1) % 5 - 2) * 0.16, 0.014, -0.28 + 0.0613 + ((n - 1) / 5 + 0.5) * 0.12467)
 
 
+func lamp() -> float:
+	return 0.65
+
+
 func spot(seat: int) -> Transform3D:
 	return Transform3D(Basis.IDENTITY, Vector3([0.0, -0.72, 0.72][seat], 0, 1.66))
 
@@ -287,6 +291,16 @@ func buttons() -> Array:
 	return out
 
 
+func field(what: Variant) -> Dictionary:
+	if not what is String or not options().has(what):
+		return {}
+	return {"at": Transform3D(DESK.basis * Basis(Vector3.RIGHT, -PI / 2), _num_at(int(what)) + DESK.basis.y * 0.004), "size": Vector2(0.108, 0.108), "round": true}
+
+
+func winners() -> Array:
+	return []
+
+
 func hover_text(what: Variant) -> String:
 	if not what is String or not options().has(what):
 		return ""
@@ -296,7 +310,7 @@ func hover_text(what: Variant) -> String:
 func rows() -> Array:
 	var n: int = mine().size()
 	if n == 0:
-		return [["1 hit out of 1", "x3,8"], ["3 hits out of 3", "x40"], ["5 hits out of 5", "x600"]]
+		return [["1 hit out of 1", "x3.8"], ["3 hits out of 3", "x40"], ["5 hits out of 5", "x600"]]
 	var hits: int = mine().filter(func(x: int) -> bool: return outcome != null and phase == SHOW and x in outcome).size()
 	var out: Array = []
 	for k: int in CasinoCatalog.LOTTO[n]:

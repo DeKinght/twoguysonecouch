@@ -28,7 +28,7 @@ func _ready() -> void:
 	thing("kolo_stojak")
 	_disc = thing("kolo_tarcza")
 	_disc.position = HUB
-	art("kolo", Vector2(1.76, 1.76), Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.0065)), 0.18, true, _disc)
+	art("kolo", Vector2(1.76, 1.76), Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.0065)), 0.08, true, _disc)
 	_tongue = thing("kolo_strzalka")
 	_tongue.position = HUB + Vector3(0, R + 0.095, 0.022)
 	thing("kolo_lada").position = DESK
@@ -37,6 +37,10 @@ func _ready() -> void:
 	solid([[Vector3(0, 0.6, -0.1), Vector3(1.3, 1.2, 0.64)]])
 	MiniSeat.make(self, DESK + Vector3(0, 0.4, 0), Vector3(1.64, 0.8, 0.4), -1, true)
 	MiniSeat.make(self, HUB, Vector3(1.8, 1.8, 0.16))
+
+
+func lamp() -> float:
+	return 0.4
 
 
 func spot(seat: int) -> Transform3D:
@@ -57,7 +61,7 @@ func options() -> Dictionary:
 	var out: Dictionary = {}
 	for i in 5:
 		var m: int = CasinoCatalog.WHEEL_BETS[i]
-		out[str(m)] = {"at": DESK + Vector3((i - 2) * FIELD, 0.802, 0.09), "r": 95.0, "name": ["Green", "Blue", "Orange", "Pink", "Gold"][i], "mult": float(m)}
+		out[str(m)] = {"at": DESK + Vector3((i - 2) * FIELD, 0.802, 0.09), "mid": DESK + Vector3((i - 2) * FIELD, 0.8, 0), "size": Vector2(0.256, 0.326), "r": 95.0, "name": ["Green", "Blue", "Orange", "Pink", "Gold"][i], "mult": float(m)}
 	return out
 
 

@@ -46,6 +46,13 @@ func _ready() -> void:
 		mi.visible = false
 		add_child(mi)
 		_lamps.append(mi)
+		var pay: float = CasinoCatalog.CHUTE[i]                 # przed przegródkami, żeby nic nie zasłaniało liczb
+		var tag: Label3D = label(Transform3D(Basis.IDENTITY, Vector3((i - 6) * DX, 0.672, 0.137)), 70 if pay == roundf(pay) else 54, Color("fff6d8"), 16)
+		tag.text = CasinoCatalog.times(pay).trim_prefix("x").trim_prefix("0")
+
+
+func lamp() -> float:
+	return 0.2
 
 
 func spot(seat: int) -> Transform3D:
@@ -53,7 +60,7 @@ func spot(seat: int) -> Transform3D:
 
 
 func view(_seat: int) -> Transform3D:
-	return Transform3D(Basis.IDENTITY, Vector3(0.0, 1.46, 2.45)).looking_at(Vector3(0, 1.24, 0), Vector3.UP)
+	return Transform3D(Basis.IDENTITY, Vector3(0.0, 1.42, 2.55)).looking_at(Vector3(0, 1.17, 0), Vector3.UP)
 
 
 func view_fov(_seat: int) -> float:

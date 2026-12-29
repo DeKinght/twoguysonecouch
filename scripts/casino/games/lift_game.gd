@@ -80,6 +80,10 @@ func inside(seat: int) -> bool:
 	return seats[seat] != 0 and bets.has(seats[seat]) and not outs.has(seats[seat])
 
 
+func lamp() -> float:
+	return 0.6
+
+
 func spot(seat: int) -> Transform3D:
 	if inside(seat):
 		return Transform3D(Basis(Vector3.UP, PI), Vector3([0.10, -0.35, 0.55][seat], 0.10, [-0.62, -0.55, -0.85][seat]))

@@ -2,7 +2,7 @@ extends Node
 ## Zdjęcia gier kasyna razem z HUD-em, z sali testowej.
 ## xvfb-run godot --path . --resolution 1280x720 --fixed-fps 30 --audio-driver Dummy res://tools/preview/casino_view.tscn -- <katalog> <gra>[:chwila,chwila...] ...
 ## „budynek” jako pierwsza gra: to samo w prawdziwym budynku (kasyno.tscn), bez zdjęć z boku.
-## Chwile to sekundy od naciśnięcia głównego przycisku; "bok" = zdjęcie z boku sali, bez HUD-u.
+## Chwile to sekundy od naciśnięcia głównego przycisku; "bok" = zdjęcie z boku sali, bez HUD-u; „wygrana” = konfetti, monety i ramka na polu.
 
 var out: String
 var hall: Node
@@ -90,6 +90,12 @@ func _play(g: CasinoGame, id: String, moments: PackedStringArray) -> void:
 			break
 	var t: float = 0.0
 	for m: String in moments:
+		if m == "wygrana":                          # sama oprawa wygranej, bez losowania
+			g.celebrate(1, 50, 600, Vector3(0, 1.1, 0.1))
+			g.glow.show_wins([g.field(g.targets()[0][0])] if not g.targets().is_empty() else [])
+			await _wait(0.45)
+			await _shot(id + "_wygrana")
+			continue
 		await _wait(float(m) - t)
 		t = float(m)
 		await _shot("%s_%s" % [id, m.replace(".", "_")])

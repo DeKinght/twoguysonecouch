@@ -9,9 +9,12 @@ const REEL_W: float = 0.124
 const CELL: float = 0.110                      ## wysokość jednego pola [m]
 const BEND: float = 0.30                       ## promień wygięcia paska
 const SHOWN: float = 3.4                       ## tyle pól widać na pasku
+const BLUR_FROM: float = 9.0                    ## od tylu pól na sekundę bęben jest rozmazany
 const STOPS: Array[float] = [1.05, 1.65, 2.30]
 const TENSION: float = 1.5                     ## o tyle później staje trzeci, gdy dwa pierwsze są takie same
 const PULL: float = 0.34
+const SHARP: Texture2D = preload("res://assets/textures/kasyno/beben.png")
+const BLUR: Texture2D = preload("res://assets/textures/kasyno/beben_ruch.png")
 enum { READY, SPIN, SHOW }
 
 var phase: int = READY
@@ -21,6 +24,7 @@ var won: int = 0
 var _t: float = 9.0
 var _from: Array[float] = [0.0, 10.0, 0.0]
 var _mats: Array[StandardMaterial3D] = []
+var _was: Array[float] = [0.0, 0.0, 0.0]
 var _lever: Node3D
 var _landed: int = 3
 var _glow: float = 0.0
@@ -37,10 +41,11 @@ func _ready() -> void:
 	_lever = thing("bandyta_wajcha")
 	_lever.position = Vector3(0.36, 0.98, 0.02)
 	MiniSeat.make(self, Vector3(0, 0.9, -0.01), Vector3(0.72, 1.8, 0.62), -1, true)
-	art("bandyta_szyld", Vector2(0.56, 0.29), Transform3D(Basis.IDENTITY, Vector3(0, 1.53, 0.2865)), 0.6)
+	art("bandyta_szyld", Vector2(0.56, 0.29), Transform3D(Basis.IDENTITY, Vector3(0, 1.53, 0.2865)), 0.3)
 	art("bandyta_tabela", Vector2(0.56, 0.2516), Transform3D(Basis(Vector3.RIGHT, -0.05), Vector3(0, 0.415, 0.2655)), 0.25)
 	for i in 3:
 		_reel((i - 1) * REEL_GAP)
+	_shade()
 	_lamp = OmniLight3D.new()
 	_lamp.position = Vector3(0, 1.45, 0.75)
 	_lamp.light_color = Color("ffcf7a")
@@ -48,6 +53,30 @@ func _ready() -> void:
 	_lamp.omni_range = 2.2
 	add_child(_lamp)
 	_roll()
+
+
+## Cień u góry i u dołu okna: bębny wyglądają na okrągłe.
+func _shade() -> void:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.26, 0.74, 1.0])
+	g.colors = PackedColorArray([Color(0.08, 0.02, 0.06, 0.78), Color(0.08, 0.02, 0.06, 0.0), Color(0.08, 0.02, 0.06, 0.0), Color(0.08, 0.02, 0.06, 0.78)])
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.width = 4
+	t.height = 128
+	t.fill_to = Vector2(0, 1)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_texture = t
+	var q := QuadMesh.new()
+	q.size = Vector2(REEL_GAP * 3.0 - 0.012, CELL * 3.0)
+	q.material = m
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.position = WINDOW + Vector3(0, 0, 0.003)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 
 func _reel(x: float) -> void:
@@ -63,7 +92,7 @@ func _reel(x: float) -> void:
 			st.set_normal(Vector3(0, sin(q), cos(q)))
 			st.set_uv(Vector2(k[1], -q * BEND / CELL / 20.0))
 			st.add_vertex(Vector3(x + (k[1] - 0.5) * REEL_W, sin(q) * BEND, (cos(q) - 1.0) * BEND))
-	var m: StandardMaterial3D = paper("beben", 0.35)
+	var m: StandardMaterial3D = paper("beben", 0.15)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	st.set_material(m)
 	_mats.append(m)
@@ -75,6 +104,10 @@ func _reel(x: float) -> void:
 
 
 # --- Gra ----------------------------------------------------------------------------------------------------------
+
+func lamp() -> float:
+	return 0.45
+
 
 func spot(_seat: int) -> Transform3D:
 	return Transform3D(Basis.IDENTITY, Vector3(-0.02, 0, 0.78))
@@ -142,6 +175,7 @@ func on_push(what: StringName, args: Array) -> void:
 			won = 0
 			_t = 0.0
 			_landed = 0
+			glow.show_wins([])
 			if level >= CasinoCatalog.ALL_IN:
 				level = 1
 			play("wajcha", _lever.position, -3.0)
@@ -150,6 +184,7 @@ func on_push(what: StringName, args: Array) -> void:
 			phase = SHOW
 			won = args[1]
 			_glow = 1.0 if won > amount else 0.0
+			glow.show_wins(_lucky() if won > 0 else [])
 			if args[0] < 0:
 				npc_done.emit(args[0], amount, won)
 			celebrate(args[0], amount, won, Vector3(0, 1.75, 0.4))
@@ -194,14 +229,31 @@ func _pos(i: int) -> float:
 	return lerpf(to + turns + fposmod(_from[i] - to, 20.0), to, ease_k)
 
 
-func _roll() -> void:
+func _roll(delta: float = 0.0) -> void:
 	for i in 3:
-		_mats[i].uv1_offset.y = (_pos(i) + 0.5) / 20.0
+		var at: float = _pos(i)
+		var fast: bool = delta > 0.0 and absf(at - _was[i]) / delta > BLUR_FROM and phase == SPIN
+		_was[i] = at
+		_mats[i].uv1_offset.y = (at + 0.5) / 20.0
+		var face: Texture2D = BLUR if fast else SHARP
+		if _mats[i].albedo_texture != face:
+			_mats[i].albedo_texture = face
+			_mats[i].emission_texture = face
+
+
+## Bębny, które zapłaciły: przy trójce wszystkie, przy parze dwa takie same.
+func _lucky() -> Array:
+	var hit: Array = stops.map(func(i: int) -> int: return CasinoCatalog.REEL[i])
+	var out: Array = []
+	for i in 3:
+		if hit.count(hit[i]) >= 2:
+			out.append({"at": Transform3D(Basis.IDENTITY, WINDOW + Vector3((i - 1) * REEL_GAP, 0, 0.006)), "size": Vector2(REEL_W, CELL)})
+	return out
 
 
 func frame(delta: float) -> void:
 	_t += delta
-	_roll()
+	_roll(delta)
 	var down: float = smoothstep(0.0, PULL * 0.8, _t) * (1.0 - smoothstep(PULL * 1.1, PULL * 2.6, _t))
 	_lever.rotation.x = 1.25 * down
 	if phase == SPIN and _landed < 3 and _t >= _stop_time(_landed):

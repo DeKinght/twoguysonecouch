@@ -9,6 +9,7 @@ static var _mat: StandardMaterial3D
 
 var shoe := Vector3(0.78, 0.86, -0.10)
 var game: CasinoGame
+var big: float = 1.0                           ## karty większe niż zwykle
 var _cards: Dictionary = {}                    ## klucz -> {node, face, card, to, t, from, up}
 
 
@@ -54,6 +55,7 @@ func lay(id: Variant, card: int, at: Vector3, delay: float = 0.0) -> void:
 			game.play("karta", at, -6.0)
 		return
 	var n := Node3D.new()
+	n.scale = Vector3(big, 1.0, big)
 	add_child(n)
 	var face := MeshInstance3D.new()
 	face.mesh = _quad(card, false)
@@ -89,5 +91,6 @@ func _process(delta: float) -> void:
 		var s: float = 1.0 - pow(1.0 - k, 2.0)
 		n.position = (c["from"] as Vector3).lerp(c["to"], s) + Vector3.UP * 0.09 * sin(k * PI)
 		n.rotation = Vector3(0, (1.0 - s) * 1.3, PI * (1.0 - smoothstep(0.45, 0.95, k)))
+		n.scale = Vector3(big, 1.0, big)
 		if k >= 1.0:
 			n.position = c["to"]

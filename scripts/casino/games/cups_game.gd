@@ -34,6 +34,7 @@ func _ready() -> void:
 	super()
 	thing("kubki_stol")
 	art("kubki_szyld", Vector2(0.54, 0.372), Transform3D(Basis(Vector3.RIGHT, -0.08), Vector3(0, 0.45, 0.262)))
+	art("kubki_sukno", Vector2(1.24, 0.48), Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, Y - 0.0012, 0)))
 	for i in 3:
 		_cups.append(thing("kubek"))
 	_nose = thing("nos")
@@ -227,6 +228,10 @@ func targets() -> Array:
 	if phase != MIX or me != 0 or t < mix_end():
 		return []
 	return [[0, Vector3(-GAP, Y + 0.06, 0.02), 95.0], [1, Vector3(0, Y + 0.06, 0.02), 95.0], [2, Vector3(GAP, Y + 0.06, 0.02), 95.0]]
+
+
+func field(what: Variant) -> Dictionary:
+	return flat(Vector3((int(what) - 1) * GAP, Y, 0.02), Vector2(0.19, 0.19), true) if what is int else {}
 
 
 func hover_text(what: Variant) -> String:

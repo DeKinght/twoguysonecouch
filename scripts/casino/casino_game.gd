@@ -23,6 +23,7 @@ var level: int = 1                     ## wybrany poziom stawki (tylko u mnie)
 var cursor: Vector2 = Vector2.ZERO     ## kursor na ekranie [px HUD-u]
 var hover: Variant = null              ## nad czym stoi kursor: id z targets() albo buttons()
 var hud: CasinoHud
+var glow: CasinoGlow                   ## żarówki, lampa nad stołem, ramki na polach
 var rng := RandomNumberGenerator.new() ## tylko host
 
 var asking: Array = []                 ## host: prośba, którą gra właśnie rozpatruje [co, dane]
@@ -33,6 +34,8 @@ func _init(p_id: String) -> void:
 	id = p_id
 	super(int(CasinoCatalog.GAMES[id]["seats"]))
 	rng.randomize()
+	glow = CasinoGlow.new(self)
+	add_child(glow)
 
 
 # --- Do nadpisania ------------------------------------------------------------------------------------------------
@@ -96,6 +99,21 @@ func hover_text(_what: Variant) -> String:
 	return ""
 
 
+## Gdzie świeci ramka, gdy kursor stoi na `what`: {at: Transform3D (przód +Z), size: Vector2, round: bool}; pusty = nigdzie.
+func field(_what: Variant) -> Dictionary:
+	return {}
+
+
+## Jasność lampy nad grą (0 = bez lampy).
+func lamp() -> float:
+	return 1.0
+
+
+## Dwa materiały modeli, które świecą na zmianę.
+func bulbs() -> Array[String]:
+	return ["neon_zolty", "swiatlo"]
+
+
 ## Dodatkowe rysowanie na HUD-zie.
 func paint(_h: CasinoHud) -> void:
 	pass
@@ -130,6 +148,13 @@ func joined(seat: int, _p: Player) -> void:
 	if seat == me:
 		cursor = get_viewport().get_visible_rect().size * Vector2(0.5, 0.55)
 		hover = null
+		glow.enter()
+
+
+func _free_player(p: Player) -> void:
+	super(p)
+	if me < 0:
+		glow.exit()
 
 
 func ask(what: StringName, args: Array = []) -> void:
@@ -304,6 +329,11 @@ func can_pay() -> bool:
 	return why == ""
 
 
+## Leżące pole o środku `mid` i wymiarach `size` (x, z).
+static func flat(mid: Vector3, size: Vector2, round_: bool = false) -> Dictionary:
+	return {"at": Transform3D(Basis(Vector3.RIGHT, -PI / 2), mid + Vector3.UP * 0.0025), "size": size, "round": round_}
+
+
 # --- Klocki -------------------------------------------------------------------------------------------------------
 
 func play(sound_id: String, at: Vector3, db: float = 0.0, pitch: float = 1.0) -> void:
@@ -381,6 +411,7 @@ func celebrate(peer: int, amount: int, won: int, at: Vector3) -> void:
 		elif won > 0:
 			hud.pop("$%s" % CasinoCatalog.money(won), Color("d8d2e2"))
 	if won > amount:
+		glow.win(at, big)
 		play("wygrana_duza" if big else "wygrana", at, -4.0)
 		if big:
 			GearFx.confetti(get_tree(), to_global(at), Vector3.UP)

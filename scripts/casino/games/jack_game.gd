@@ -27,6 +27,7 @@ func _ready() -> void:
 	thing("stol_karciany")
 	art("oczko_sukno", Vector2(1.80, 0.94), Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, TOP - 0.0005, 0)), 0.0, true)
 	_table = CasinoCards.make(self)
+	_table.big = 1.3
 	for i in 4:
 		var l: Label3D = label(Transform3D(Basis(Vector3.RIGHT, -PI / 2 + 0.25), Vector3.ZERO), 62, Color.WHITE, 18)
 		_nums.append(l)
@@ -52,6 +53,18 @@ func chip_shift(seat: int) -> Vector3:
 
 func targets() -> Array:
 	return [["box", BOX[me], 90.0]] if phase == BET and me >= 0 else []
+
+
+func field(what: Variant) -> Dictionary:
+	return flat(BOX[me], Vector2(0.144, 0.144), true) if what is String and what == "box" and me >= 0 else {}
+
+
+func winners() -> Array:
+	var out: Array = []
+	for p: int in wins:
+		if int(wins[p]) > _staked(p) and seat_of(p) >= 0:
+			out.append(flat(BOX[seat_of(p)], Vector2(0.144, 0.144), true))
+	return out
 
 
 # --- Host ---------------------------------------------------------------------------------------------------------
@@ -199,11 +212,11 @@ func _on_cards(h: Dictionary, d: Array, who_plays: int) -> void:
 			_table.lay("%d_%d" % [p, i], hands_[p][i], _card_at(seat, i, hands_[p].size()), 0.16 * n if hands_[p].size() == 2 else 0.0)
 			n += 1
 	for i in dealer.size():
-		_table.lay("d%d" % i, dealer[i], Vector3((i - (dealer.size() - 1) * 0.5) * 0.10, TOP + 0.002 + 0.0016 * i, -0.24), 0.16 * (n + i) if dealer.size() == 2 and dealer[1] < 0 else 0.0)
+		_table.lay("d%d" % i, dealer[i], Vector3((i - (dealer.size() - 1) * 0.5) * 0.13, TOP + 0.002 + 0.0016 * i, -0.225), 0.16 * (n + i) if dealer.size() == 2 and dealer[1] < 0 else 0.0)
 
 
 func _card_at(seat: int, i: int, of: int) -> Vector3:
-	return BOX[seat] + Vector3((i - (of - 1) * 0.5) * 0.062, 0.002 + 0.0016 * i, -0.165 + 0.006 * i)
+	return BOX[seat] + Vector3((i - (of - 1) * 0.5) * 0.080, 0.002 + 0.0016 * i, -0.165 + 0.006 * i)
 
 
 func frame(delta: float) -> void:
@@ -213,7 +226,7 @@ func frame(delta: float) -> void:
 	var ready_: bool = phase != BET and phase_t > 1.6
 	if ready_ and not dealer.is_empty():
 		_nums[3].text = str(CasinoCatalog.jack_value(dealer.filter(func(c: int) -> bool: return c >= 0))[0])
-		_nums[3].position = Vector3(-0.20 - 0.05 * (dealer.size() - 2), TOP + 0.02, -0.24)
+		_nums[3].position = Vector3(-0.25 - 0.065 * (dealer.size() - 2), TOP + 0.02, -0.225)
 		for p: int in hands_:
 			var seat: int = seat_of(p)
 			if seat < 0:
@@ -221,7 +234,7 @@ func frame(delta: float) -> void:
 			var v: int = CasinoCatalog.jack_value(hands_[p])[0]
 			_nums[seat].text = "BLACKJACK" if CasinoCatalog.is_blackjack(hands_[p]) else ("BUST" if v > 21 else str(v))
 			_nums[seat].modulate = UITheme.HUD_YELLOW if seat == turn else (UITheme.HUD_RED if v > 21 else Color.WHITE)
-			_nums[seat].position = BOX[seat] + Vector3(-0.15 - 0.03 * hands_[p].size(), 0.02, -0.16)
+			_nums[seat].position = BOX[seat] + Vector3(-0.17 - 0.04 * hands_[p].size(), 0.02, -0.16)
 	if multiplayer.is_server() and phase == PLAY and turn >= 0:
 		_wait += delta
 		if _wait > IDLE:

@@ -60,6 +60,10 @@ func sits() -> bool:
 	return true
 
 
+func lamp() -> float:
+	return 0.6
+
+
 func spot(_seat: int) -> Transform3D:
 	return Transform3D(Basis.IDENTITY, Vector3(-0.12, 0.0, 1.98))
 
@@ -179,7 +183,7 @@ func frame(delta: float) -> void:
 # --- Grający ------------------------------------------------------------------------------------------------------
 
 static func card_rect(i: int) -> Rect2:
-	return Rect2(44 + i * 178, 190, 160, 224)
+	return Rect2(38 + i * 179, 184, 168, 236)
 
 
 func targets() -> Array:
@@ -250,13 +254,13 @@ func pose(m: WorkerMotion, t: float, _seat: int) -> void:
 
 class Screen extends Control:
 	const CARDS: Texture2D = preload("res://assets/textures/kasyno/karty.png")
+	const FELT: Texture2D = preload("res://assets/textures/kasyno/poker_ekran.png")
 	const FACE: Texture2D = preload("res://assets/textures/kasyno/moneta_kanapa.png")
 	var game: PokerGame
 
 	func _draw() -> void:
 		var g: PokerGame = game
-		for i in 10:
-			draw_rect(Rect2(0, i * 60, 960, 60), Color("14523f").lerp(Color("0a2a2c"), i / 9.0))
+		draw_texture_rect(FELT, Rect2(0, 0, 960, 600), false)
 		_word("COUCH POKER", Vector2(480, 74), 74, Color("ffd76a"))
 		if g.cards.size() == 5 and (g.phase != PokerGame.READY or g.playing()):
 			var win: int = CasinoCatalog.poker_hand(g.cards)
@@ -264,6 +268,7 @@ class Screen extends Control:
 			for i in 5:
 				_card(i)
 			if g.phase == PokerGame.SHOW and g._t > 1.0:
+				_plate(Rect2(230, 468, 500, 104), Color("7a1626") if g.won > 0 else Color("2a2030"))
 				_word("WIN %d" % g.won if g.won > 0 else "NOPE", Vector2(480, 520), 70, Color("ffd76a") if g.won > 0 else Color("ff7a62"))
 		else:
 			draw_texture_rect(FACE, Rect2(340, 150, 280, 280), false)
@@ -287,11 +292,29 @@ class Screen extends Control:
 			r.position.y -= 14.0
 		var flip: float = absf(cos(k * PI))
 		var q := Rect2(r.get_center().x - r.size.x * 0.5 * flip, r.position.y, r.size.x * flip, r.size.y)
-		draw_rect(q.grow(5.0), Color("ffd23f") if on else Color("10101a"))
+		var win: bool = game.phase == PokerGame.SHOW and game.won > 0 and game._t > 1.0
+		var shade := StyleBoxFlat.new()
+		shade.bg_color = Color(0, 0, 0, 0.0)
+		shade.shadow_color = Color(0, 0, 0, 0.5)
+		shade.shadow_size = 12
+		shade.shadow_offset = Vector2(5, 9 + (8 if on else 0))
+		draw_style_box(shade, q)
+		draw_rect(q.grow(6.0), Color("ffd23f").lerp(Color.WHITE, 0.5 + 0.5 * sin(game._t * 9.0 + i)) if win else (Color("ffd23f") if on else Color("10101a")))
 		var uv: Rect2 = CasinoCards.uv(game.cards[i] if k > 0.5 else -1)
 		draw_texture_rect_region(CARDS, q, Rect2(uv.position * CARDS.get_size(), uv.size * CARDS.get_size()))
 		if on and game.phase == PokerGame.HOLD:
 			_word("HOLD", Vector2(r.get_center().x, r.end.y + 30), 36, Color("ffd23f"))
+
+	## Tabliczka ze złotą obwódką pod wynikiem.
+	func _plate(r: Rect2, color: Color) -> void:
+		var box := StyleBoxFlat.new()
+		box.bg_color = color
+		box.set_corner_radius_all(22)
+		box.set_border_width_all(6)
+		box.border_color = Color("f0be56")
+		box.shadow_color = Color(0, 0, 0, 0.45)
+		box.shadow_size = 10
+		draw_style_box(box, r)
 
 	func _word(text: String, at: Vector2, px: int, color: Color) -> void:
 		var font: Font = MiniHud.font_of(900)

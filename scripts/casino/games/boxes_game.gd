@@ -16,6 +16,7 @@ var _where: Array[int] = []                    ## tylko host
 var _shut: Array[Node3D] = []
 var _open: Dictionary = {}
 var _boom: float = 9.0
+var _lifted: Array[float] = []
 
 
 func _init() -> void:
@@ -26,12 +27,14 @@ func _ready() -> void:
 	super()
 	thing("kartony_stol")
 	art("kartony_szyld", Vector2(1.14, 0.289), Transform3D(Basis.IDENTITY, Vector3(0, 1.32, -0.587)))
+	art("kartony_mata", Vector2(1.0, 1.0), Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, TOP + 0.0006, 0)))
 	for i in 25:
 		var b: Node3D = thing("karton_maly")
 		b.position = _at(i)
 		b.rotation.y = randf_range(-0.09, 0.09)
 		art("kartony_gora", Vector2(0.146, 0.146), Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0.1156, 0)), 0.0, false, b)
 		_shut.append(b)
+		_lifted.append(0.0)
 	MiniSeat.make(self, Vector3(0, 0.42, 0), Vector3(1.06, 0.86, 1.06), -1, true)
 
 
@@ -197,6 +200,15 @@ func _lift(i: int, what: String) -> void:
 
 func frame(delta: float) -> void:
 	_boom += delta
+	for i in 25:                                 # karton pod kursorem podskakuje i się trzęsie
+		var on: float = float(phase == PLAY and me >= 0 and hover is int and hover == i)
+		_lifted[i] = move_toward(_lifted[i], on, delta * 7.0)
+		_shut[i].position.y = TOP + 0.022 * _lifted[i]
+		_shut[i].rotation.z = 0.045 * _lifted[i] * sin(Time.get_ticks_msec() * 0.03)
+
+
+func field(what: Variant) -> Dictionary:
+	return flat(_at(what), Vector2(0.176, 0.176)) if what is int else {}
 
 
 func running() -> bool:

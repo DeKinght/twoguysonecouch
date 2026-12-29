@@ -58,6 +58,21 @@ func on_bets() -> void:
 	pass
 
 
+## Pola, które mają `size` w options() (i `mid`, gdy żeton leży z boku), świecą pod kursorem i po wygranej.
+func field(what: Variant) -> Dictionary:
+	var o: Dictionary = options().get(what, {}) if what is String else {}
+	return flat(o.get("mid", o["at"]), o["size"]) if o.has("size") else {}
+
+
+## Pola, które wygrały tę rundę.
+func winners() -> Array:
+	var out: Array = []
+	for o: String in options():
+		if pays(o, outcome) > 0.0 and not field(o).is_empty():
+			out.append(field(o))
+	return out
+
+
 # --- Host ---------------------------------------------------------------------------------------------------------
 
 func server_ask(seat: int, what: StringName, args: Array) -> void:
@@ -178,6 +193,7 @@ func on_push(what: StringName, args: Array) -> void:
 				phase = BET
 				phase_t = 0.0
 				wins = {}
+				glow.show_wins([])
 			bets = (args[0] as Dictionary).duplicate(true)
 			go = (args[1] as Array).duplicate()
 			left_t = args[2]
@@ -209,6 +225,7 @@ func on_push(what: StringName, args: Array) -> void:
 			if me >= 0 and bets.has(seats[me]) and int(wins.get(seats[me], 0)) == 0:
 				play("przegrana", Vector3(0, 1.2, 0), -10.0)
 			on_show()
+			glow.show_wins(winners())
 
 
 func _staked(peer: int) -> int:

@@ -56,7 +56,7 @@ func spot(seat: int) -> Transform3D:
 
 
 func view(_seat: int) -> Transform3D:
-	return Transform3D(Basis.IDENTITY, Vector3(0, 1.62, 1.72)).looking_at(Vector3(0, 0.16, -0.30), Vector3.UP)
+	return Transform3D(Basis.IDENTITY, Vector3(0, 1.74, 1.88)).looking_at(Vector3(0, 0.10, -0.10), Vector3.UP)
 
 
 func view_fov(_seat: int) -> float:
@@ -64,7 +64,7 @@ func view_fov(_seat: int) -> float:
 
 
 func options() -> Dictionary:
-	return {"win": {"at": FIELD, "r": 170.0, "name": "Win", "mult": 2.0}}
+	return {"win": {"at": FIELD, "size": Vector2(0.82, 0.30), "r": 170.0, "name": "Win", "mult": 2.0}}
 
 
 func pays(_option: String, out: Variant) -> float:

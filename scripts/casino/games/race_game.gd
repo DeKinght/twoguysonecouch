@@ -64,6 +64,10 @@ func _runner(i: int) -> Node3D:
 	return box
 
 
+func lamp() -> float:
+	return 0.6
+
+
 func spot(seat: int) -> Transform3D:
 	return Transform3D(Basis.IDENTITY, Vector3([0.0, -0.75, 0.75][seat], 0, 1.40))
 
@@ -85,7 +89,7 @@ func view_fov(_seat: int) -> float:
 func options() -> Dictionary:
 	var out: Dictionary = {}
 	for i in 5:
-		out[str(i)] = {"at": DESK + Vector3((i - 2) * FIELD + 0.074, 0.002, 0.028), "r": 110.0, "name": CasinoCatalog.RACE[i][0], "mult": CasinoCatalog.RACE[i][2]}
+		out[str(i)] = {"at": DESK + Vector3((i - 2) * FIELD + 0.074, 0.002, 0.028), "mid": DESK + Vector3((i - 2) * FIELD, 0, 0), "size": Vector2(0.364, 0.293), "r": 110.0, "name": CasinoCatalog.RACE[i][0], "mult": CasinoCatalog.RACE[i][2]}
 	return out
 
 

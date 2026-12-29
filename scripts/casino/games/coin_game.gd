@@ -25,8 +25,8 @@ func _ready() -> void:
 	art("moneta_szyld", Vector2(2.80, 0.317), Transform3D(Basis.IDENTITY, Vector3(0, 2.68, -0.312)), 0.5)
 	_coin = thing("moneta")
 	_coin.position = REST
-	art("moneta_kanapa", Vector2(0.78, 0.78), Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.0315)), 0.25, true, _coin)
-	art("moneta_tesciowa", Vector2(0.78, 0.78), Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.BACK, PI), Vector3(0, 0, -0.0315)), 0.25, true, _coin)
+	art("moneta_kanapa", Vector2(0.78, 0.78), Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.0315)), 0.05, true, _coin)
+	art("moneta_tesciowa", Vector2(0.78, 0.78), Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.BACK, PI), Vector3(0, 0, -0.0315)), 0.05, true, _coin)
 	var spot_ := SpotLight3D.new()
 	spot_.position = Vector3(0, 2.4, 1.3)
 	spot_.look_at_from_position(spot_.position, REST)
@@ -37,6 +37,10 @@ func _ready() -> void:
 	add_child(spot_)
 	solid([[Vector3(0, 0.12, -0.05), Vector3(2.7, 0.24, 0.9)], [Vector3(0, 1.3, -0.62), Vector3(3.0, 2.6, 0.3)], [Vector3(0, 0.5, 0), Vector3(0.6, 0.6, 0.6)]])
 	MiniSeat.make(self, REST, Vector3(0.9, 1.6, 0.4))
+
+
+func lamp() -> float:
+	return 0.3
 
 
 func spot(seat: int) -> Transform3D:

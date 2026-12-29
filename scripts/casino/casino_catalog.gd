@@ -49,7 +49,7 @@ static func stake(limit: int, level: int) -> int:
 
 # --- 1. Bandyta ---------------------------------------------------------------------------------------------------
 
-const SYMBOLS: Array[String] = ["kanapa", "kaczka", "karton", "pączek", "kask"]
+const SYMBOLS: Array[String] = ["couch", "duck", "box", "donut", "hard hat"]
 ## Co jest na bębnie, po kolei (20 pól: 2 kanapy, 3 kaczki, 4 kartony, 5 pączków, 6 kasków). Tak samo rysuje go tools/textures/kasyno.py.
 const REEL: Array[int] = [0, 4, 3, 2, 4, 1, 3, 4, 2, 3, 0, 4, 1, 2, 3, 4, 1, 4, 3, 2]
 const SLOT_THREE: Array[float] = [100.0, 30.0, 12.0, 6.0, 4.0]

@@ -246,6 +246,12 @@ func targets() -> Array:
 	return range(doors()).map(func(j: int) -> Array: return [j, _door_at(path.size(), j) + Vector3(0, 0.09, 0), 62.0])
 
 
+func field(what: Variant) -> Dictionary:
+	if not what is int or phase != PLAY or path.size() >= floors():
+		return {}
+	return {"at": Transform3D(Basis.IDENTITY, _door_at(path.size(), what) + Vector3(0, 0.091, 0.018)), "size": Vector2(0.138, 0.192)}
+
+
 func hover_text(what: Variant) -> String:
 	return "This door: %s" % CasinoCatalog.times(mult(1)) if what is int else ""
 
