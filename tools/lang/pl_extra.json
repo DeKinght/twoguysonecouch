@@ -18,7 +18,7 @@
 "lady": "wariatko", "ma'am": "Kierowniczko"},
 
 "Off": "Wyłączony", "Pink": "Różowy", "Red": "Czerwony", "Blue": "Niebieski", "Green": "Zielony", "White": "Biały", "Black": "Czarny", "Purple": "Fioletowy", "Yellow": "Żółty",
-"Orange": "Pomarańczowy", "Medium": "Średnia", "Done": "Gotowe", "Flush": "Kolor", "Stock": "Seryjny", "Forward": "Do przodu", "Wardrobe": "Szafa", "Classic": "Klasyczna",
+"Orange": "Pomarańczowy", "Medium": "Średnia", "Done": "Gotowe", "Flush": "Kolor", "Stock": "Seria", "Forward": "Do przodu", "Wardrobe": "Szafa", "Classic": "Klasyk",
 "Sectional": "Narożnik", "Double Bed": "Łóżko podwójne", "Basketball": "Piłka do kosza", "Piggy Bank": "Świnka-skarbonka", "Trash Can": "Kosz na śmieci", "Bidding": "Przetargi",
 "Bolt Cutters": "Nożyce do kłódek", "Puzzle Cube": "Kostka Rubika", "PAID": "ZAPŁACONA", "grab": "złap", "Fern": "Paprotka", "Miss Doris": "Pani Halina", "Wes": "Pan Wiesiek",
 "Fourth Floor, No Elevator": "Czwarte bez windy", "Influencer Mansion": "Willa influencerki", "CLANG!": "BRZDĘK!", "Ohio.": "Z Radomia.",
@@ -31,6 +31,10 @@
 "LIGHT": "ZA LEKKIE", "GOOD": "DOBRZE", "DONE": "ZROBIONE", "DELETE": "USUŃ", "KEEP": "ZOSTAW", "FRAGILE": "KRUCHE", "HOME": "GOSPODARZE", "AWAY": "GOŚCIE", "THIEVES": "ZŁODZIEJE", "kick": "stopa", "floor tom": "kocioł", "Boss": "Szef", "Hello": "Halo",
 "+ 20% time for the job": "+ 20% czasu na zlecenie", "On the board": "Na giełdzie",
 "%s short": "brakuje %s", "covered": "pieniądze są",
+"refund": "zwrot", "owned": "kupione", "nothing": "nic", "over": "koniec", "point": "punkt", "2, 3 or 12": "2, 3 albo 12", "7 or 11": "7 albo 11", "%d doors": "%d drzwi",
+"The way it came off the used car lot (cab white).": "Taka, jaka przyszła z komisu (kabina biała).", "The way it came off the used car lot (box green).": "Taka, jaka przyszła z komisu (paka zielona).",
+"%s is betting %s!": "%s stawia %s!", "EVERYTHING: %s": "WSZYSTKO: %s",
+"Cab, %s.": "Kabina: %s.", "Box, %s.": "Paka: %s.",
 "Language": "Język", "Język. Everyone in the crew can pick their own.": "Language. Każdy w ekipie może mieć swój.",
 "English": "English", "Polski": "Polski",
 

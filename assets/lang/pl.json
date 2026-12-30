@@ -9786,7 +9786,7 @@
 "carries small items out for you": "wynosi drobne rzeczy za was",
 "sometimes drops one": "czasem coś upuści",
 "Engine": "Silnik",
-"Stock": "Seryjny",
+"Stock": "Seria",
 "A tired old diesel. It'll get you there. It won't say when.": "Wysłużony diesel. Dowiezie, ale bez pośpiechu.",
 "Tuned": "Po tuningu",
 "New filter, clean injectors, remapped. Gets up to speed quicker.": "Nowy filtr, przeczyszczony wtrysk i mapa silnika. Szybciej się rozpędza.",
@@ -9988,7 +9988,7 @@
 "Battering Ram": "Taran",
 "Traffic is a state of mind. The spikes are decorative, Your Honor.": "Korek to stan umysłu. Kolce są ozdobne, wysoki sądzie.",
 "Grille": "Grill",
-"Classic": "Klasyczna",
+"Classic": "Klasyk",
 "Five slats and zero ambition.": "Pięć listew i zero ambicji.",
 "Bared Teeth": "Szczerzy zęby",
 "Smile number 14, \"where's our deposit.\"": "Uśmiech numer 14: 'gdzie jest zaliczka'.",
@@ -13170,6 +13170,15 @@
 "Hello": "Halo",
 "+ 20% time for the job": "+ 20% czasu na zlecenie",
 "covered": "pieniądze są",
+"refund": "zwrot",
+"owned": "kupione",
+"nothing": "nic",
+"over": "koniec",
+"point": "punkt",
+"2, 3 or 12": "2, 3 albo 12",
+"7 or 11": "7 albo 11",
+"The way it came off the used car lot (cab white).": "Taka, jaka przyszła z komisu (kabina biała).",
+"The way it came off the used car lot (box green).": "Taka, jaka przyszła z komisu (paka zielona).",
 "Language": "Język",
 "Język. Everyone in the crew can pick their own.": "Language. Każdy w ekipie może mieć swój.",
 "English": "English",
@@ -20060,6 +20069,12 @@
 10
 ],
 [
+"^EVERYTHING:\\ (.*?)$",
+"WSZYSTKO: {0}",
+"EVERYTHING: ",
+10
+],
+[
 "^Oh,\\ shit!\\ The\\ ([^.!?\\n]{0,90}?)!$",
 "Kurwa! {0}!",
 "Oh, shit! The ",
@@ -20267,6 +20282,12 @@
 "^is\\ betting\\ (.*?)!$",
 "stawia {0}!",
 "is betting ",
+9
+],
+[
+"^(.*?)\\ is\\ betting\\ (.*?)!$",
+"{0} stawia {1}!",
+" is betting ",
 9
 ],
 [
@@ -20942,6 +20963,12 @@
 5
 ],
 [
+"^([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ doors$",
+"{0} drzwi",
+" doors",
+5
+],
+[
 "^(.*?)\\ of\\ (.*?)\\ MHz$",
 "{0} z {1} MHz",
 " of ",
@@ -21275,6 +21302,18 @@
 "^\\(You:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))%\\)$",
 "(Ty: {0}%)",
 "(You: ",
+3
+],
+[
+"^Cab,\\ (.*?)\\.$",
+"Kabina: {0}.",
+"Cab, ",
+3
+],
+[
+"^Box,\\ (.*?)\\.$",
+"Paka: {0}.",
+"Box, ",
 3
 ],
 [

@@ -313,8 +313,32 @@ func _called(s: String) -> Variant:
 	return null
 
 
-func _template(s: String, from: int = 0) -> Variant:
-	for i in range(from, _templates.size()):
+func _template(s: String) -> Variant:
+	var out: Variant = _fit(s)
+	if out == null and _has_hole(s):                     # wzór z liczbą na stałe ("per $100", "[1]-[4]: bet")
+		out = _fit(_undig(s))
+		if out != null:
+			_exact_number = true
+			out = _localize(out)
+	return out
+
+
+## Tak jak _fill, ale dla liczb, które zostały w tekście.
+func _localize(text: String) -> String:
+	var kept: PackedStringArray = _numbers.duplicate()
+	_numbers.clear()
+	var out: String = _fill(_dig(text))
+	_numbers = kept
+	return out
+
+
+## Litery inne niż "x" przy mnożniku ("x2.5").
+static func _wordy(s: String) -> bool:
+	return _re("\\p{L}").search(_re("(?<!\\p{L})x(?=[\ue100-\ue1ff\\d])").sub(s, "", true)) != null
+
+
+func _fit(s: String) -> Variant:
+	for i in _templates.size():
 		var tm: Array = _templates[i]
 		if not s.contains(tm[2]):
 			continue
@@ -328,7 +352,7 @@ func _template(s: String, from: int = 0) -> Variant:
 		for k in range(m.get_group_count(), 0, -1):
 			var arg: String = m.get_string(k)
 			var weak: bool = int(tm[3]) <= 6            # krótki wzór ("%s of %s") pasuje do wszystkiego
-			var pl: Variant = (_whole(arg) if weak else _any(arg)) if _re("\\p{L}").search(arg) != null else arg
+			var pl: Variant = (_whole(arg) if weak else _any(arg)) if _wordy(arg) else arg
 			if pl == null:
 				sure = sure and not (weak and arg.strip_edges().contains(" "))      # zdanie w środku musi być znane w całości
 				pl = arg
@@ -346,6 +370,10 @@ func _template(s: String, from: int = 0) -> Variant:
 func _pieces(s: String) -> Variant:
 	if s.contains("\n"):
 		return _split(s, "\n", false)
+	var times: RegExMatch = _re("^([\ue100-\ue1ff]x )(.+)$").search(s)          # "3x couch"
+	if times != null:
+		var what: Variant = _whole(times.get_string(2))
+		return times.get_string(1) + String(what) if what != null else null
 	if s.ends_with("_"):                                 # kursor w terminalu
 		var typed: Variant = _any(s.trim_suffix("_"))
 		return String(typed) + "_" if typed != null else null
@@ -400,7 +428,7 @@ func _split(s: String, sep: String, all: bool) -> Variant:
 				hit = true
 				out.append(String(pl) + ("." if parts[i].ends_with(".") else ""))
 				continue
-		if _re("\\p{L}").search(part) != null:
+		if _wordy(part):
 			pl = _any(part) if sep != " " else _plain(part)
 			if pl == null and all and not (part in Net.names.values()):
 				return null

@@ -18,6 +18,11 @@ const CASES: Array = [
 	["Payment due $10,000, in 2 days, $8,000 short", "Rata 10\u00a0000\u00a0zł za 2 dni, brakuje 8\u00a0000\u00a0zł"],
 	["On the board: Elevator, As Is, Modern Art, Startup, Shut Down.", "Na giełdzie: Winda Jaka Jest, Każdy Widzi, Sztuka Nowoczesna, Startup Się Skończył."],
 	["In the game: Insurance. In the mod shop: Brakes: Sport, \"Taxi\" livery.", "W grze: Polisa. W warsztacie: Hamulce: Sportowe, Okleina „Taxi”."],
+	["pays back $96.3 per $100", "wraca 96,3\u00a0zł ze 100"],
+	["Player 2 is betting EVERYTHING: $500!", "Gracz 2 stawia WSZYSTKO: 500\u00a0zł!"],
+	["3x couch", "3x kanapa"],
+	["Heavier x1.46", "Cięższe x1,46"],
+	["High-Rise: 2 doors", "Wieżowiec: 2 drzwi"],
 	["$12,340, due", "12\u00a0340\u00a0zł, due"],
 	["Legends of the City III", "Legenda miasta III"],
 ]
