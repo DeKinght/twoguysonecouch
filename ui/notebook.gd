@@ -249,9 +249,9 @@ func _draw() -> void:
 	# Nagłówek, podkreślony.
 	var header: String = "To move:"
 	var hs: int = roundi(_skin["header_size"] * s)
-	var hw: float = _font.get_string_size(header, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
+	var hw: float = _font.get_string_size(Lang.t(header), HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
 	var hpos := Vector2(_skin["left"] * s, _skin["header"] * s)
-	draw_string(_font, hpos, header, HORIZONTAL_ALIGNMENT_LEFT, -1, hs, INK)
+	draw_string(_font, hpos, Lang.t(header), HORIZONTAL_ALIGNMENT_LEFT, -1, hs, INK)
 	_draw_pen_line(hpos + Vector2(-4 * s, 9 * s), hw + 10 * s, 1.0, INK, 2.6 * s, 7)
 
 	for i in mini(_rows.size(), count):
@@ -269,7 +269,7 @@ func _draw_ruling(step: float, count: int) -> void:
 	var x: float = _skin["left"] - 18.0
 	for dx: float in [0.0, 5.0]:
 		draw_line(Vector2(x - dx, 142.0) * s, Vector2(x - dx, 852.0) * s, Color(0.84, 0.30, 0.26, 0.38), maxf(1.0, 1.5 * s), true)
-	draw_string(UITheme.print_font(), Vector2(_skin["left"], 842.0) * s, "WE COUNT EVERYTHING. TWICE.", HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(21.0 * s), Color(0.45, 0.35, 0.24, 0.62))
+	draw_string(UITheme.print_font(), Vector2(_skin["left"], 842.0) * s, Lang.t("WE COUNT EVERYTHING. TWICE."), HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(21.0 * s), Color(0.45, 0.35, 0.24, 0.62))
 
 
 func _capacity(per_step: int) -> int:
@@ -293,17 +293,17 @@ func _draw_row(row: Dictionary, index: int, baseline: float, base_size: int) -> 
 	# Za długa nazwa - mniejsza czcionka (zostaw miejsce na ptaszka / licznik).
 	var avail: float = (_skin["right"] - _skin["left"] - 60.0) * s
 	var fs: int = roundi(base_size * s)
-	var tw: float = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var tw: float = _font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	if tw > avail:
 		fs = maxi(8, floori(fs * avail / tw))
-		tw = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		tw = _font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 
 	var origin := Vector2(_skin["left"] + jitter.x, baseline + jitter.y) * s
 	draw_set_transform(origin, tilt)
 	var color: Color = INK
 	if row["red"]:
 		color = Color(INK, 0.55)
-	draw_string(_font, Vector2.ZERO, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color)
+	draw_string(_font, Vector2.ZERO, Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color)
 
 	var p: float = row["progress"]
 	if p > 0.0:
@@ -316,8 +316,8 @@ func _draw_row(row: Dictionary, index: int, baseline: float, base_size: int) -> 
 		var left: int = row["total"] - row["destroyed"]
 		if right_note != "":
 			var ns: int = roundi(fs * 0.8)
-			var nw: float = _font.get_string_size(right_note, HORIZONTAL_ALIGNMENT_LEFT, -1, ns).x
-			draw_string(_font, Vector2(-nw, 0), right_note, HORIZONTAL_ALIGNMENT_LEFT, -1, ns, INK)
+			var nw: float = _font.get_string_size(Lang.t(right_note), HORIZONTAL_ALIGNMENT_LEFT, -1, ns).x
+			draw_string(_font, Vector2(-nw, 0), Lang.t(right_note), HORIZONTAL_ALIGNMENT_LEFT, -1, ns, INK)
 		elif left > 0 and row["delivered"] + row["placed"] == left:
 			_draw_tick(Vector2(-fs * 0.75, -fs * 0.15), fs * 0.6, maxf(1.5, 3.4 * s))
 

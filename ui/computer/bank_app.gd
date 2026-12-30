@@ -886,21 +886,21 @@ class RateCard extends Control:
 			var hole := Vector2(size.x * x, 12)
 			draw_circle(hole, 7, tone.darkened(0.45), true, -1.0, true)
 			draw_style_box(ComputerScreen.box(Color(0.93, 0.95, 0.96), 4, 0), Rect2(hole + Vector2(-4, -20), Vector2(8, 22)))
-		draw_string(bold, Vector2(0, 36), "Payment %d" % (index + 1), HORIZONTAL_ALIGNMENT_CENTER, size.x, 23, Color.WHITE)
-		draw_string(bold, Vector2(0, 102), ComputerScreen._money(rate), HORIZONTAL_ALIGNMENT_CENTER, size.x, 40, Color(NAVY, 0.35) if done else NAVY)
+		draw_string(bold, Vector2(0, 36), Lang.t("Payment %d" % (index + 1)), HORIZONTAL_ALIGNMENT_CENTER, size.x, 23, Color.WHITE)
+		draw_string(bold, Vector2(0, 102), Lang.t(ComputerScreen._money(rate)), HORIZONTAL_ALIGNMENT_CENTER, size.x, 40, Color(NAVY, 0.35) if done else NAVY)
 		var bar := Rect2(26, size.y - 34, size.x - 52, 14)
 		if done:
 			draw_set_transform(Vector2(size.x * 0.5, size.y - 44), deg_to_rad(-6.0))
 			var frame := ComputerScreen.box(Color(CARD, 0.9), 8, 4)
 			frame.border_color = GREEN
 			draw_style_box(frame, Rect2(-92, -23, 184, 46))
-			draw_string(bold, Vector2(-92, 10), "PAID", HORIZONTAL_ALIGNMENT_CENTER, 184, 27, GREEN)
+			draw_string(bold, Vector2(-92, 10), Lang.t("PAID"), HORIZONTAL_ALIGNMENT_CENTER, 184, 27, GREEN)
 			draw_set_transform(Vector2.ZERO)
 			return
 		var when: String = "after day %d" % (Company.rate_day + (index - Company.rate_no) * Company.DAYS_PER_RATE)
 		if now:
 			when += ", " + Company.when_text(Company.days_to_rate())
-		draw_string(font, Vector2(0, 136), when, HORIZONTAL_ALIGNMENT_CENTER, size.x, 21, RED if late else GREY)
+		draw_string(font, Vector2(0, 136), Lang.t(when), HORIZONTAL_ALIGNMENT_CENTER, size.x, 21, RED if late else GREY)
 		draw_style_box(ComputerScreen.box(Color(0.82, 0.88, 0.885), 7, 0), bar)
 		if part > 0.0:
 			draw_style_box(ComputerScreen.box(TEAL, 7, 0), Rect2(bar.position, Vector2(maxf(bar.size.x * part, 14), 14)))

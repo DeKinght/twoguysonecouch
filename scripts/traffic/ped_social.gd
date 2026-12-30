@@ -844,8 +844,7 @@ func _player_line(peer: int, ped: Pedestrian, key: String) -> void:
 
 ## Zwrot do kobiety: "pal" -> "lady", "my friend" -> "ma'am".
 static func to_her(line: String) -> String:
-	line = line.replace("pal.", "lady.").replace("my friend.", "ma'am.")
-	return line
+	return Lang.TO_HER + line.replace("pal.", "lady.").replace("my friend.", "ma'am.")
 
 
 # --- Rozmowy przechodniów ------------------------------------------------------------------------

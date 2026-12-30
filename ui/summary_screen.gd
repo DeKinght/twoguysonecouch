@@ -300,7 +300,7 @@ func _stamp(bar: Control) -> void:
 	var stamp := LoanScreen.Stamp.new()
 	stamp.text = _verdict[0]
 	stamp.color = _verdict[1]
-	var wide: float = UITheme.hud_font(800).get_string_size(stamp.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 58).x
+	var wide: float = UITheme.hud_font(800).get_string_size(Lang.t(stamp.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 58).x
 	stamp.size = Vector2(wide + 80.0, 110)                    # Stamp rysuje napis przy prawej krawędzi, 40 px od niej
 	stamp.pivot_offset = stamp.size * 0.5
 	stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE

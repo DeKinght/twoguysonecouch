@@ -156,7 +156,7 @@ func _draw() -> void:
 		var watch: String = h.police.watch.notice() if h.police.watch != null else ""
 		if watch != "":
 			_notice = true
-			_text(watch, Vector2(W * 0.5 - _font.get_string_size(watch, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x * 0.5, H + PILL + 32), 18, YELLOW)
+			_text(watch, Vector2(W * 0.5 - _font.get_string_size(Lang.t(watch), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x * 0.5, H + PILL + 32), 18, YELLOW)
 	elif h.street != null:
 		var eye: Array = h.street.worst()
 		if int(eye[0]) == HeistStreet.CALL:
@@ -167,7 +167,7 @@ func _draw() -> void:
 
 ## Tabliczka pod paskiem.
 func _pill(text: String, back: Color, color: Color) -> void:
-	var w: float = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	var w: float = _font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	var r := Rect2(W * 0.5 - w * 0.5 - 24, H + 8 + _pills * (PILL + 8.0), w + 48, PILL)
 	draw_style_box(RenderBox.make("etykieta", back), r)
 	_text(text, r.position + Vector2(24, 26), 22, color)
@@ -194,15 +194,15 @@ func _draw_dawn(h: HeistSession) -> void:
 	draw_arc(at, 20.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - k), 32, c, 3.5, true)
 	_text("DAWN", Vector2(594, 42), 17, Color(CREAM, 0.65))
 	var text: String = "NOW!" if h.morning >= 0.0 else HeistSession.clock(h.left if h.night > 0.0 else HeistCatalog.night_time(h.job) * HeistSession.CREW_TIME[clampi(Net.players.size(), 0, 3)])
-	_text(text, Vector2(599 - _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x * 0.5, 80), 24, c if h.night > 0.0 else Color(c, 0.6))
+	_text(text, Vector2(599 - _font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x * 0.5, 80), 24, c if h.night > 0.0 else Color(c, 0.6))
 
 
 func _text(s: String, at: Vector2, px: int, color: Color, outline: int = 0, width: float = -1.0) -> void:
 	if outline > 0:
-		draw_string_outline(_font, at, s, HORIZONTAL_ALIGNMENT_LEFT, width, px, outline, Color(UITheme.INK, color.a))
-	draw_string(_font, at, s, HORIZONTAL_ALIGNMENT_LEFT, width, px, color)
+		draw_string_outline(_font, at, Lang.t(s), HORIZONTAL_ALIGNMENT_LEFT, width, px, outline, Color(UITheme.INK, color.a))
+	draw_string(_font, at, Lang.t(s), HORIZONTAL_ALIGNMENT_LEFT, width, px, color)
 
 
 ## Rozmiar czcionki, przy którym napis mieści się w szerokości.
 func _fit(s: String, px: int, width: float) -> int:
-	return mini(px, floori(px * width / maxf(1.0, _font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)))
+	return mini(px, floori(px * width / maxf(1.0, _font.get_string_size(Lang.t(s), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)))

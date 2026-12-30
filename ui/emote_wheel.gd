@@ -157,6 +157,7 @@ static func _slice(c: Vector2, mid: float, step: float, r_in: float, r_out: floa
 
 ## Napis na środku, najwyżej w trzech linijkach; maleje dopiero, gdy i tak nie mieści się w `wide`.
 func _label(at: Vector2, text: String, color: Color, wide: float, px: int = 21) -> void:
+	text = Lang.t(text)
 	var lines: PackedStringArray = _wrap(text, wide, px)
 	while lines.is_empty() and px > 13:
 		px -= 1

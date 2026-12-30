@@ -1469,7 +1469,7 @@ mass = 20
 
 [node name="Kwiatek" parent="Items" instance=ExtResource("29_r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.8, 0.684, 17.4)
-item_name = "Kwiatek"
+item_name = "Flower Pot"
 model = ExtResource("50_r")
 value = 60
 durability = 60

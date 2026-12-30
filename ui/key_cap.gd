@@ -35,7 +35,7 @@ func _fit() -> void:
 	if text == "mouse":
 		w = 46.0
 	elif not text in MOUSE:
-		w = maxf(36.0, UITheme.hud_font(800).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size()).x + 20.0)
+		w = maxf(36.0, UITheme.hud_font(800).get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size()).x + 20.0)
 	custom_minimum_size = Vector2(w, 40.0)
 	queue_redraw()
 
@@ -60,5 +60,5 @@ func _draw() -> void:
 	var dip: float = _down * PRESS
 	draw_style_box(RenderBox.make("klawisz", FACE.lerp(LIT, _down)), Rect2(0, 2 + dip, size.x, size.y - 4.0 - dip * 0.5))
 	var font: Font = UITheme.hud_font(800)
-	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size()).x
-	draw_string(font, Vector2((size.x - w) * 0.5, size.y * 0.5 - 3.0 + dip + _font_size() * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size(), UITheme.MENU_INK)
+	var w: float = font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size()).x
+	draw_string(font, Vector2((size.x - w) * 0.5, size.y * 0.5 - 3.0 + dip + _font_size() * 0.36), Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size(), UITheme.MENU_INK)

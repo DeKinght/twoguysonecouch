@@ -90,7 +90,7 @@ func say(text: String, tone: String = "normal") -> void:
 		(ped as HouseGuest).face.say(tone, _left)
 	# Szerokość: krótkie kwestie wąskie, długie zawijane na TEXT_WIDTH.
 	var font: Font = _text.get_theme_font("font")
-	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
+	var w: float = font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
 	_text.custom_minimum_size.x = minf(w + 4.0, TEXT_WIDTH)
 	_panel.reset_size()
 	_panel.pivot_offset = Vector2(_panel.size.x * 0.5, _panel.size.y)

@@ -35,6 +35,15 @@ Auto: E patrząc na drzwi kabiny = wsiądź (kierowca po lewej, pasażer po praw
 (otwarte drzwi robią za rampę). W aucie: W gaz, S hamulec / wsteczny,
 A/D skręt, Spacja ręczny, V kamera (zza auta / znad maski), Shift nitro, E wysiądź.
 
+### Język (`scripts/core/lang.gd`)
+- Ustawienia → Gra i obraz → Język: English / Polski (`Settings.language`, za pierwszym razem jak w systemie). Zmiana działa od razu, każdy gracz ma swój.
+- W kodzie, scenach, zapisie i sieci teksty są **po angielsku**. `Lang` to `Translation`, którego silnik pyta przy wyświetlaniu każdej kontrolki;
+  napisy rysowane ręcznie (`draw_string`, `get_string_size`) trzeba owinąć w `Lang.t(...)`.
+- Po polsku są interfejs, podpowiedzi i rozmowy. Plakaty, szyldy i wszystkie `Label3D` zostają po angielsku.
+- Słownik `assets/lang/pl.json` buduje `python tools/lang/lang.py pl` z mapy `tools/lang/en.json` i `tools/lang/pl_extra.json`. Nowy tekst: dopisz
+  `"angielski": "polski"` w `pl_extra.json` (`%s`, `%d` i `{nazwy}` działają) i zbuduj słownik. Braki zapisuje zmienna `LANG_MISS=plik`.
+- Sprawdzian: `godot --headless --path . res://tools/preview/lang_check.tscn`
+
 ### Ruch postaci (bezwładność)
 `Player._apply_horizontal_motion()`, parametry w grupie „Bezwładność” (`player.gd`) i „Szarpanie gracza” (`grabber.gd`).
 - Rozpęd do marszu ~0,15 s, hamowanie z marszu ~0,2 s. Z rozpędu sprintu przyczepność spada (`sprint_grip`):

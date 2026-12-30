@@ -46,6 +46,6 @@ func _draw() -> void:
 		if crew.snatch_target() >= 0:
 			var font: Font = UITheme.hud_font(800)
 			var text: String = "[%s]  Catch!" % Settings.event_text("interact")
-			var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
-			draw_string_outline(font, c + Vector2(-w * 0.5, 74.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, 12, UITheme.INK)
-			draw_string(font, c + Vector2(-w * 0.5, 74.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color("ffe066"))
+			var w: float = font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
+			draw_string_outline(font, c + Vector2(-w * 0.5, 74.0), Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 34, 12, UITheme.INK)
+			draw_string(font, c + Vector2(-w * 0.5, 74.0), Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color("ffe066"))

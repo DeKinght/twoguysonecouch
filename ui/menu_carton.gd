@@ -91,9 +91,9 @@ func _draw() -> void:
 	var low: float = _face.y * 0.5 + fs * 0.34
 	if note != "":
 		low -= 14.0 if big else 11.0
-		draw_string(small, Vector2(x + 1.0, low + (31.0 if big else 24.0)), note, HORIZONTAL_ALIGNMENT_LEFT, size.x - x - 10.0, 20 if big else 17, Color(ink, 0.80 if not danger else 1.0))
-	draw_string(bold, Vector2(x, low + 1.5), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 0.93, 0.8, 0.28) if not danger else Color(0.2, 0.05, 0.02, 0.5))
-	draw_string(bold, Vector2(x, low), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+		draw_string(small, Vector2(x + 1.0, low + (31.0 if big else 24.0)), Lang.t(note), HORIZONTAL_ALIGNMENT_LEFT, size.x - x - 10.0, 20 if big else 17, Color(ink, 0.80 if not danger else 1.0))
+	draw_string(bold, Vector2(x, low + 1.5), Lang.t(caption), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 0.93, 0.8, 0.28) if not danger else Color(0.2, 0.05, 0.02, 0.5))
+	draw_string(bold, Vector2(x, low), Lang.t(caption), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 	# Przedmiot stoi przed kartonem i wychodzi poza jego brzegi; po zaznaczeniu podskakuje.
 	var side: float = (146.0 if big else 100.0) * (1.0 + 0.07 * _lit)
 	var jump: float = sin(_hop * PI) * 9.0 * (1.0 - _hop * 0.4)
