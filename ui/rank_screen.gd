@@ -192,7 +192,7 @@ static func _rest(keys: Array) -> String:
 	var out: PackedStringArray = []
 	for at: Array in where.values():
 		if not (at[1] as Array).is_empty():
-			out.append("%s, %s." % [at[0], ", ".join(at[1])])
+			out.append("%s: %s." % [at[0], ", ".join(at[1])])
 	return " ".join(out)
 
 

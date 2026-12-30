@@ -109,6 +109,9 @@ var save_slot: int = 0
 ## Najwyższa ranga, jaką miała którakolwiek firma tego gracza - następna dochodzi do niej szybciej (Company, "stare znajomości").
 var best_rank: int = 1
 
+## Język napisów (Lang.LANGS). Każdy gracz w ekipie ma swój; za pierwszym razem taki, jak w systemie.
+var language: String = Lang.LANGS[0]
+
 ## Otwarte menu pauzy - gracz nie steruje postacią.
 var menu_open: bool = false
 
@@ -121,11 +124,17 @@ func _ready() -> void:
 		var action: String = entry[0]
 		_defaults[action] = InputMap.action_get_events(action).duplicate()
 	_make_buses()
+	language = Lang.system()
 	_load()
+	Lang.use(language)
 	_apply_volume()
 	get_tree().node_added.connect(_on_node_added)
 	_apply_fps()
 	_build_perf_overlay()
+
+
+func _exit_tree() -> void:
+	Lang.close()
 
 
 ## Czy sterowanie postacią jest zablokowane (menu pauzy, ekran podsumowania albo wczytywanie).
@@ -171,6 +180,8 @@ func _make_buses() -> void:
 ## Każdy nowy odtwarzacz dźwięku trafia do swojej grupy (strumień bywa ustawiany zaraz po
 ## dodaniu do drzewa - dlatego sprawdzamy klatkę później). Ręcznie ustawiona szyna zostaje.
 func _on_node_added(node: Node) -> void:
+	if node is Label3D:
+		node.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED     # szyldy i tablice w świecie gry, jak plakaty, zostają po angielsku
 	if node is AudioStreamPlayer or node is AudioStreamPlayer3D or node is AudioStreamPlayer2D:
 		_assign_bus_id.call_deferred(node.get_instance_id())  # do końca klatki węzeł może zniknąć
 
@@ -305,6 +316,13 @@ func set_voice_usual(db: float) -> void:
 
 func set_voice_sense(value: float) -> void:
 	voice_sense = clampf(value, 0.0, 1.0)
+	_save()
+	changed.emit()
+
+
+func set_language(code: String) -> void:
+	language = code if code in Lang.LANGS else Lang.LANGS[0]
+	Lang.use(language)
 	_save()
 	changed.emit()
 
@@ -572,6 +590,7 @@ func _save() -> void:
 		cfg.set_value("video", _loop_key(), _best_loop)
 	cfg.set_value("game", "traffic_level", traffic_level)
 	cfg.set_value("game", "notebook_skin", notebook_skin)
+	cfg.set_value("game", "language", language)
 	cfg.set_value("player", "look", look)
 	cfg.set_value("player", "save_slot", save_slot)
 	cfg.set_value("player", "best_rank", best_rank)
@@ -606,6 +625,8 @@ func _load() -> void:
 	max_fps = fps if fps in FPS_OPTIONS else 60
 	traffic_level = clampi(int(cfg.get_value("game", "traffic_level", 2)), 0, TRAFFIC_OPTIONS.size() - 1)
 	notebook_skin = clampi(int(cfg.get_value("game", "notebook_skin", 0)), 0, NOTEBOOK_NAMES.size() - 1)
+	var code: String = str(cfg.get_value("game", "language", language))
+	language = code if code in Lang.LANGS else language
 	save_slot = int(cfg.get_value("player", "save_slot", 0))
 	best_rank = clampi(int(cfg.get_value("player", "best_rank", 1)), 1, ProgressCatalog.MAX_RANK)
 	look = WorkerLook.clean(cfg.get_value("player", "look", {}))

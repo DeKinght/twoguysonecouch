@@ -313,10 +313,10 @@ class Screen extends Control:
 
 	func _word(text: String, at: Vector2, px: int, color: Color) -> void:
 		var font: Font = MiniHud.font_of(900)
-		var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		var w: float = font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		var p := Vector2(at.x - w * 0.5, at.y + (font.get_ascent(px) - font.get_descent(px)) * 0.5)
-		draw_string_outline(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 8, Color("1d1a24"))
-		draw_string(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+		draw_string_outline(font, p, Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, px, 8, Color("1d1a24"))
+		draw_string(font, p, Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
 
 	## Kanapa: środek podstawy, szerokość dowolna (poręcze zawsze takie same).
 	func _sofa(x: float, y: float, w: float, n: int) -> void:

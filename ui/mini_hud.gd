@@ -62,18 +62,18 @@ func note(r: Rect2, title: String) -> void:
 	draw_set_transform(Vector2.ZERO)
 	var hand: Font = BossNote.hand_font()
 	var px: int = 40
-	while hand.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > r.size.x - 56 and px > 24:
+	while hand.get_string_size(Lang.t(title), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > r.size.x - 56 and px > 24:
 		px -= 2
-	var wide: float = hand.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var wide: float = hand.get_string_size(Lang.t(title), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	draw_texture_rect(RenderBox.texture("zakreslacz"), Rect2(r.position + Vector2(14, 40), Vector2(wide + 24, 26)), false, Color(1, 1, 1, 0.85))
-	draw_string(hand, r.position + Vector2(26, 58), title, HORIZONTAL_ALIGNMENT_LEFT, -1, px, INK)
+	draw_string(hand, r.position + Vector2(26, 58), Lang.t(title), HORIZONTAL_ALIGNMENT_LEFT, -1, px, INK)
 
 
 ## Napis: side -1 = od lewej, 0 = na środku, 1 = do prawej; `at` leży w połowie wysokości liter.
 func write(text: String, at: Vector2, px: int, color: Color = INK, side: int = -1, weight: int = 800) -> float:
 	var font: Font = font_of(weight)
-	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	draw_string(font, Vector2(at.x - w * 0.5 * float(side + 1), at.y + (font.get_ascent(px) - font.get_descent(px)) * 0.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+	var w: float = font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	draw_string(font, Vector2(at.x - w * 0.5 * float(side + 1), at.y + (font.get_ascent(px) - font.get_descent(px)) * 0.5), Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
 	return w
 
 
@@ -109,7 +109,7 @@ func marker(at: Vector2, h: float) -> void:
 
 ## Metka z rekordem w lewym górnym rogu.
 func record(text: String) -> void:
-	sticker(text, Vector2(40 + (font_of(800).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 28) * 0.5, 68), 28)
+	sticker(text, Vector2(40 + (font_of(800).get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 28) * 0.5, 68), 28)
 
 
 ## Okrągła tarcza w chromowanym ringu (ta sama, co prędkościomierz); r = promień całości.

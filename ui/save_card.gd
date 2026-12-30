@@ -264,10 +264,10 @@ class Plate extends Control:
 		var font: Font = UITheme.app_font(800, 0)
 		draw_string(font, r.position + Vector2(6, 48), str(number), HORIZONTAL_ALIGNMENT_CENTER, 30, 17, Color.WHITE)
 		var px: int = 30
-		while px > 14 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > 126.0:
+		while px > 14 and font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > 126.0:
 			px -= 1
 		for shift: Array in [[Vector2(0, 1.5), Color(1, 1, 1, 0.9)], [Vector2(0, -1.0), Color(0, 0, 0, 0.35)], [Vector2.ZERO, Color("2a2422")]]:      # tłoczenie
-			draw_string(font, r.position + Vector2(37, 28 + px * 0.34) + shift[0], text, HORIZONTAL_ALIGNMENT_CENTER, 132, px, shift[1])
+			draw_string(font, r.position + Vector2(37, 28 + px * 0.34) + shift[0], Lang.t(text), HORIZONTAL_ALIGNMENT_CENTER, 132, px, shift[1])
 
 
 ## Ile kredytu już spłacone.
@@ -288,4 +288,4 @@ class LoanBar extends Control:
 				box.bg_color = k[1]
 				box.set_corner_radius_all(6)
 				draw_style_box(box, k[0])
-		draw_string(UITheme.app_font(700, 0), Vector2(w + 12.0, 19), text, HORIZONTAL_ALIGNMENT_LEFT, 150, 18, FADED)
+		draw_string(UITheme.app_font(700, 0), Vector2(w + 12.0, 19), Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, 150, 18, FADED)

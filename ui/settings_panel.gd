@@ -24,6 +24,7 @@ var _fps: Picker
 var _quality: Picker
 var _traffic: Picker
 var _notes: Picker
+var _language: Picker
 var _voice: Picker
 var _voice_note: Label
 var _device: Picker
@@ -170,6 +171,7 @@ func _list_mates() -> void:
 
 func _game_page() -> Control:
 	var page := _page()
+	_language = _picker_row(page, "Language", "Język. Everyone in the crew can pick their own.", Lang.NAMES, func(i: int) -> void: Settings.set_language(Lang.LANGS[i]))
 	_sens = _slider_row(page, "Mouse sensitivity", "", 0.1, 3.0, 0.05, Settings.sensitivity_mult, func(v: float) -> void: Settings.set_sensitivity(v))
 	_quality = _picker_row(page, "Graphics quality", "Automatic turns itself down when the game slows down.", Settings.QUALITY_NAMES, func(i: int) -> void: Settings.set_quality(i))
 	var rates: Array[String] = []
@@ -316,7 +318,7 @@ func _slider_row(into: Control, caption: String, note: String, from: float, to: 
 
 
 func _picker_row(into: Control, caption: String, note: String, options: Array[String], on_pick: Callable) -> Picker:
-	var row: HBoxContainer = _row(into, caption, note, 88.0)
+	var row: HBoxContainer = _row(into, caption, note, 82.0)
 	var pick := Picker.new()
 	pick.options = options
 	pick.picked.connect(on_pick)
@@ -369,6 +371,7 @@ func _refresh() -> void:
 	_traffic.show_option(Settings.traffic_level)
 	_quality.show_option(Settings.quality)
 	_notes.show_option(Settings.notebook_skin)
+	_language.show_option(Lang.LANGS.find(Settings.language))
 	_fps.show_option(maxi(0, Settings.FPS_OPTIONS.find(Settings.max_fps)))
 	_voice.show_option(Settings.voice_mode)
 	_voice_note.text = Voice.status()

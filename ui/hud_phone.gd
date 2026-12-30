@@ -342,7 +342,7 @@ func _fit(line: String, font_size: int, w: float, h: float, color: Color, weight
 	var font: Font = UITheme.app_font(weight, -4)
 	var fs: int = font_size
 	while fs > 11:
-		var box: Vector2 = font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, w, fs) if wrap else font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+		var box: Vector2 = font.get_multiline_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, w, fs) if wrap else font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 		if box.x <= w + 0.5 and box.y <= h:
 			break
 		fs -= 1
@@ -565,11 +565,11 @@ class Stamp extends Control:
 		var font: Font = UITheme.print_font()
 		var word: String = "DONE" if good else "FAILED"
 		var color := Color("23913a") if good else Color("cf2f1e")
-		var w: float = font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT).x
+		var w: float = font.get_string_size(Lang.t(word), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT).x
 		draw_set_transform(size * 0.5, deg_to_rad(-7.0))
 		var r := Rect2(-w * 0.5 - 9.0, -18, w + 18.0, 36)
 		draw_rect(r, Color(1.0, 0.97, 0.9, 0.82))
 		draw_rect(r, color, false, 3.0)
 		draw_rect(r.grow(-4.0), Color(color, 0.8), false, 1.2)
-		draw_string(font, Vector2(-w * 0.5, 9.5), word, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT, color)
+		draw_string(font, Vector2(-w * 0.5, 9.5), Lang.t(word), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT, color)
 		draw_set_transform(Vector2.ZERO)

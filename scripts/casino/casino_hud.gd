@@ -51,7 +51,7 @@ func button_at(p: Vector2) -> Variant:
 
 ## Klawisz pod żetonem albo przyciskiem.
 func keycap(text: String, center: Vector2) -> void:
-	var w: float = maxf(font_of(800).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 20.0, 32.0)
+	var w: float = maxf(font_of(800).get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 20.0, 32.0)
 	box("klawisz", Rect2(center.x - w * 0.5, center.y - 15, w, 30), Color("fff4dc"))
 	write(text, center - Vector2(0, 3), 16, UITheme.MENU_INK, 0)
 
@@ -82,7 +82,7 @@ func _pool(b: CasinoBank) -> void:
 		if f[2] > 2.2:
 			_floats.erase(f)
 			continue
-		var w: float = font_of(800).get_string_size(f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 26.0
+		var w: float = font_of(800).get_string_size(Lang.t(f[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 26.0
 		sticker(f[0], Vector2(r.end.x - w * 0.5, y - 8.0 * f[2]), 25, f[1], 0.0, 1.0, 1.0 - smoothstep(1.6, 2.2, f[2]))
 		y += 42
 
@@ -116,7 +116,7 @@ func _bottom(b: CasinoBank) -> void:
 	var wide: Array = []
 	var w: float = 0.0
 	for q: Dictionary in list:
-		var one: float = maxf(font_of(800).get_string_size(q["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x + 52.0, 124.0)
+		var one: float = maxf(font_of(800).get_string_size(Lang.t(q["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x + 52.0, 124.0)
 		wide.append(one)
 		w += one + 16.0
 	var stakes: bool = _g.can_stake()
@@ -134,7 +134,7 @@ func _bottom(b: CasinoBank) -> void:
 			if i == CasinoCatalog.ALL_IN:
 				sticker("EVERYTHING", c - Vector2(0, 74 if on else 62), 17, GOLD if not off else Color("cfc3ac"))
 			elif i == CasinoCatalog.ITEM:
-				sticker(String(b.item["name"]).left(16), c - Vector2(0, 74 if on else 62), 17, PAPER)
+				sticker(Lang.t(String(b.item["name"])).left(16), c - Vector2(0, 74 if on else 62), 17, PAPER)
 			keycap(str(i + 1), c + Vector2(0, 72))
 			_rects["stake%d" % i] = Rect2(c - Vector2(52, 56), Vector2(104, 144))
 			x += CHIP_STEP
@@ -170,7 +170,7 @@ func _cursor() -> void:
 		return
 	var text: String = _g.hover_text(_g.hover)
 	if text != "":
-		var w: float = font_of(800).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 34.0
+		var w: float = font_of(800).get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 34.0
 		var p := (_g.cursor + Vector2(26, -60)).clamp(Vector2(8, 8), Vector2(size.x - w - 8, size.y))
 		box("etykieta", Rect2(p, Vector2(w, 42)))
 		write(text, p + Vector2(w * 0.5, 19), 24, UITheme.MENU_INK, 0)

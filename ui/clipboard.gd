@@ -77,7 +77,7 @@ func _draw() -> void:
 	if stain:
 		draw_texture_rect(RenderBox.texture("slad_kubka"), Rect2(size.x - RIM - 172.0, TOP - 4.0, 150.0, 150.0), false)
 	if form != "":
-		draw_string(UITheme.print_font(), Vector2(RIM + 30.0, size.y - DROP - RIM - 17.0), form, HORIZONTAL_ALIGNMENT_LEFT, size.x - RIM * 2.0 - 60.0, 14, Color("8d7452"))
+		draw_string(UITheme.print_font(), Vector2(RIM + 30.0, size.y - DROP - RIM - 17.0), Lang.t(form), HORIZONTAL_ALIGNMENT_LEFT, size.x - RIM * 2.0 - 60.0, 14, Color("8d7452"))
 	draw_texture_rect(_clip, Rect2(size.x * 0.5 - 130.0, -45.0, 260.0, 120.0), false)
 
 

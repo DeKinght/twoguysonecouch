@@ -87,7 +87,7 @@ static func search(text: String) -> Array:
 	var out: Array = []
 	for g: Array in groups():
 		for it: Dictionary in g[1]:
-			var where: String = plain(it["name"] + " " + g[0])
+			var where: String = plain("%s %s %s %s" % [it["name"], g[0], Lang.t(it["name"]), Lang.t(g[0])])      # po angielsku i w języku gracza
 			if Array(words).all(func(w: String) -> bool: return where.contains(w)):
 				out.append(it)
 	return out

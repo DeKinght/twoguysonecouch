@@ -91,7 +91,7 @@ func _draw() -> void:
 	draw_style_box(_paper, Rect2(Vector2.ZERO, size))
 	# Zakreślacz pod tytułem.
 	var at: Vector2 = get_global_transform().affine_inverse() * title.global_position
-	var words: float = minf(hand_font().get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, TITLE_SIZE).x, title.size.x)
+	var words: float = minf(hand_font().get_string_size(Lang.t(title.text), HORIZONTAL_ALIGNMENT_LEFT, -1, TITLE_SIZE).x, title.size.x)
 	draw_texture_rect(RenderBox.texture("zakreslacz"), Rect2(at.x - 12.0, at.y + title.size.y * 0.5 - 2.0, words + 24.0, 27.0), false, Color(1, 1, 1, 0.85))
 	# Taśma u góry.
 	draw_set_transform(Vector2(size.x * 0.68, 1.0), deg_to_rad(3.5))
