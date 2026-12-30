@@ -50,7 +50,6 @@ var _grid: Dictionary = {}         ## komórka -> [numery]
 var _min_speed: float = INF
 var _time: float = 0.0
 var _respawn_timer: float = 1.0
-var _extents: Dictionary = {}
 var _leaf_mat: StandardMaterial3D
 
 
@@ -233,7 +232,7 @@ func _check_vehicle(v: RigidBody3D) -> void:
 	var speed: float = Vector2(vel.x, vel.z).length()
 	if speed < _min_speed:
 		return
-	var ext: Vector2 = _vehicle_extents(v)
+	var ext: Vector2 = WorldGenerator.half_size(v)
 	var pos: Vector3 = v.global_position
 	var inv: Transform3D = v.global_transform.affine_inverse()
 	var cx: int = floori(pos.x / CELL)
@@ -268,25 +267,6 @@ func _check_vehicle(v: RigidBody3D) -> void:
 				var dir := Vector3(vel.x, 0.0, vel.z) / speed
 				v.linear_velocity = vel * float(spec["slow"])
 				WorldGenerator.tell_crew(self, &"_rpc_break", [i, dir, speed])
-
-
-func _vehicle_extents(v: RigidBody3D) -> Vector2:
-	if _extents.has(v):
-		return _extents[v]
-	var box := AABB()
-	var first: bool = true
-	for c in v.get_children():
-		var cs := c as CollisionShape3D
-		if cs == null or cs.shape == null:
-			continue
-		var b: AABB = cs.transform * cs.shape.get_debug_mesh().get_aabb()
-		box = b if first else box.merge(b)
-		first = false
-	var ext := Vector2(1.1, 2.2)
-	if not first:
-		ext = Vector2(maxf(absf(box.position.x), absf(box.end.x)), maxf(absf(box.position.z), absf(box.end.z)))
-	_extents[v] = ext
-	return ext
 
 
 func _try_respawn(traffic: Node) -> void:

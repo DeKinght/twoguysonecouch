@@ -40,7 +40,6 @@ var _parts: Array = []             ## rodzaj -> [[siatka, transform lokalny, mat
 var _grid: Dictionary = {}         ## Vector2i -> [numery]
 var _time: float = 0.0
 var _respawn_timer: float = 1.0
-var _extents: Dictionary = {}      ## pojazd -> Vector2 (połowa szerokości, połowa długości)
 var _spark_mat: StandardMaterial3D
 
 
@@ -140,7 +139,7 @@ func _check_vehicle(v: RigidBody3D) -> void:
 	var speed: float = Vector2(vel.x, vel.z).length()
 	if speed < BREAK_SPEED:
 		return
-	var ext: Vector2 = _vehicle_extents(v)
+	var ext: Vector2 = WorldGenerator.half_size(v)
 	var pos: Vector3 = v.global_position
 	var inv: Transform3D = v.global_transform.affine_inverse()
 	var cx: int = floori(pos.x / CELL)
@@ -157,26 +156,6 @@ func _check_vehicle(v: RigidBody3D) -> void:
 					var dir := Vector3(vel.x, 0.0, vel.z) / speed
 					v.linear_velocity = vel * 0.88  # ścięcie latarni trochę hamuje
 					WorldGenerator.tell_crew(self, &"_rpc_break", [i, dir, speed])
-
-
-## Połowa szerokości i długości pojazdu (z jego kształtów kolizji, w jego układzie).
-func _vehicle_extents(v: RigidBody3D) -> Vector2:
-	if _extents.has(v):
-		return _extents[v]
-	var box := AABB()
-	var first: bool = true
-	for c in v.get_children():
-		var cs := c as CollisionShape3D
-		if cs == null or cs.shape == null:
-			continue
-		var b: AABB = cs.transform * cs.shape.get_debug_mesh().get_aabb()
-		box = b if first else box.merge(b)
-		first = false
-	var ext := Vector2(1.1, 2.2)
-	if not first:
-		ext = Vector2(maxf(absf(box.position.x), absf(box.end.x)), maxf(absf(box.position.z), absf(box.end.z)))
-	_extents[v] = ext
-	return ext
 
 
 func _try_respawn(traffic: Node) -> void:

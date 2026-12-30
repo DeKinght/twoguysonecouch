@@ -238,6 +238,7 @@ func _ready() -> void:
 		_refresh_preview()
 		return
 	add_to_group("grabbables")
+	add_to_group(THINGS)
 	collision_layer = 4  # items
 	collision_mask = 7 | ITEM_BARRIER_LAYER | Pedestrian.CLIENT_LAYER | Door.OPEN_LAYER   # world + players + items + bariery + klient zlecenia + otwarte drzwi
 	continuous_cd = true
@@ -422,13 +423,14 @@ func _settle(delta: float) -> void:
 
 ## Usypia od razu całą grupę rzeczy, które stoją przy sobie. Pojedynczą uśpioną rzecz silnik zaraz budzi, gdy sąsiad (nawet
 ## taki, którego tylko prawie dotyka) jeszcze drga: puchar chwiejący się na szafce trzymał tak na nogach pół sypialni.
+const THINGS: String = "all_things"   ## także te spoza zlecenia (sprzęt, piłka): trzy na kupce nie zasypiały nigdy i budziły lampy
 const DOZE_CALM: float = 0.4    ## tyle musi stać w miejscu każda z nich [s]
 const DOZE_AGAIN: float = 0.25  ## po takim czasie następna próba [s]
 const DOZE_NEAR: float = 0.25   ## z takim zapasem silnik łączy rzeczy w pary [m]
 func _doze() -> bool:
 	var rest: Array[Grabbable] = []     # reszta tych, które nie śpią
 	var boxes: Dictionary = {}
-	for node: Node in get_tree().get_nodes_in_group("grabbables"):
+	for node: Node in get_tree().get_nodes_in_group(THINGS):
 		var it := node as Grabbable
 		if it != self and not it.sleeping and not it.freeze and it.is_inside_tree():
 			rest.append(it)
@@ -1494,6 +1496,7 @@ func _rpc_destroy(effect: bool = true) -> void:
 	collision_layer = 0
 	collision_mask = 0
 	remove_from_group("grabbables")
+	remove_from_group(THINGS)
 	_stop_syncing.call_deferred()  # po wysłaniu RPC (niewidoczny węzeł blokuje też RPC)
 	get_tree().create_timer(0.5).timeout.connect(queue_free)
 

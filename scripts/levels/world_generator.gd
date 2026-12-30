@@ -301,6 +301,52 @@ static func tell_crew(node: Node, method: StringName, args: Array, here: bool = 
 		node.callv(method, args)
 
 
+## Połowa szerokości i długości pojazdu (z jego kształtów kolizji, w jego układzie) - dla latarni, płotów i krzaków.
+static func half_size(v: RigidBody3D) -> Vector2:
+	if v.has_meta(&"half_size"):
+		return v.get_meta(&"half_size")
+	var box := AABB()
+	var first: bool = true
+	for c: Node in v.get_children():
+		var cs := c as CollisionShape3D
+		if cs == null or cs.shape == null:
+			continue
+		var b: AABB = cs.transform * shape_box(cs.shape)
+		box = b if first else box.merge(b)
+		first = false
+	var half := Vector2(1.1, 2.2)
+	if not first:
+		half = Vector2(maxf(absf(box.position.x), absf(box.end.x)), maxf(absf(box.position.z), absf(box.end.z)))
+	v.set_meta(&"half_size", half)
+	return half
+
+
+## Bryła kształtu kolizji. Nie z get_debug_mesh(): ta robi siatkę na karcie, a przy zapchanej pamięci karty każde nowe auto
+## w mieście zatrzymywało tak grę na 25 ms.
+static func shape_box(shape: Shape3D) -> AABB:
+	var half := Vector3.ZERO
+	if shape is BoxShape3D:
+		half = (shape as BoxShape3D).size * 0.5
+	elif shape is SphereShape3D:
+		half = Vector3.ONE * (shape as SphereShape3D).radius
+	elif shape is CapsuleShape3D:
+		var c := shape as CapsuleShape3D
+		half = Vector3(c.radius, c.height * 0.5, c.radius)
+	elif shape is CylinderShape3D:
+		var c := shape as CylinderShape3D
+		half = Vector3(c.radius, c.height * 0.5, c.radius)
+	else:
+		var points: PackedVector3Array = (shape as ConvexPolygonShape3D).points if shape is ConvexPolygonShape3D \
+				else (shape as ConcavePolygonShape3D).get_faces() if shape is ConcavePolygonShape3D else PackedVector3Array()
+		if points.is_empty():
+			return AABB()
+		var box := AABB(points[0], Vector3.ZERO)
+		for p: Vector3 in points:
+			box = box.expand(p)
+		return box
+	return AABB(-half, half * 2.0)
+
+
 ## Miasto, w którym stoi node (albo null - Siedziba).
 static func of(node: Node) -> WorldGenerator:
 	while node != null and not node is WorldGenerator:

@@ -61,7 +61,6 @@ var _debris: Array[Grabbable] = []
 var _anims: Dictionary = {}        ## numer -> {kind, axis, amp, hold, cur, rel_t, rel_a}
 var _cool: Dictionary = {}         ## numer -> czas, do którego nie reagujemy ponownie
 var _prev: Dictionary = {}         ## id pojazdu -> pozycja z poprzedniej klatki (prędkość u klientów)
-var _extents: Dictionary = {}
 var benches: Dictionary = {}       ## numer -> ParkBench (ławki, na których się siada)
 var taken_by: Dictionary = {}      ## host: numer -> który gracz ostatnio ją złapał albo wybił vanem (0 = nikt z ekipy)
 var _time: float = 0.0
@@ -232,7 +231,7 @@ func _check_vehicle(v: RigidBody3D, delta: float, server: bool, prev: Dictionary
 	var speed: float = Vector2(vel.x, vel.z).length()
 	if speed < MIN_SPEED or speed > 80.0:
 		return
-	var ext: Vector2 = _vehicle_extents(v)
+	var ext: Vector2 = WorldGenerator.half_size(v)
 	var reach: float = ext.length() + _max_r
 	var x0: int = floori((pos.x - reach) / CELL)
 	var x1: int = floori((pos.x + reach) / CELL)
@@ -283,26 +282,6 @@ func _check_vehicle(v: RigidBody3D, delta: float, server: bool, prev: Dictionary
 					Kind.SQUASH:
 						_animate(i, kind, dir, clampf(0.45 + speed * 0.02, 0.45, 0.7), 0.25)
 						_cool[i] = now + 0.12
-
-
-func _vehicle_extents(v: RigidBody3D) -> Vector2:
-	var id: int = v.get_instance_id()
-	if _extents.has(id):
-		return _extents[id]
-	var box := AABB()
-	var first: bool = true
-	for c in v.get_children():
-		var cs := c as CollisionShape3D
-		if cs == null or cs.shape == null:
-			continue
-		var b: AABB = cs.transform * cs.shape.get_debug_mesh().get_aabb()
-		box = b if first else box.merge(b)
-		first = false
-	var ext := Vector2(1.1, 2.2)
-	if not first:
-		ext = Vector2(maxf(absf(box.position.x), absf(box.end.x)), maxf(absf(box.position.z), absf(box.end.z)))
-	_extents[id] = ext
-	return ext
 
 
 # --- Uginanie / trzęsienie / zgniatanie (tylko wygląd) --------------------------------------------

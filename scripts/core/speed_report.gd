@@ -129,7 +129,8 @@ func _header(level: Node) -> void:
 ## Zwykła pamięć: gdy jej brakuje, Windows odkłada programy na dysk i wszystko staje na dziesiątki milisekund, także fizyka.
 static func ram_text(info: Dictionary, game: int) -> String:
 	const GB: float = 1073741824.0
-	return "computer memory %.1f GB, free %.1f GB, this game about %.1f GB" % [float(info.get("physical", 0)) / GB, float(info.get("available", 0)) / GB, game / GB]
+	var free: float = minf(info.get("free", 0), info.get("available", 0)) if OS.get_name() == "Windows" else float(info.get("available", 0))     # tam "available" liczy też plik wymiany
+	return "computer memory %.1f GB, free %.1f GB, this game about %.1f GB" % [float(info.get("physical", 0)) / GB, free / GB, game / GB]
 
 
 # --- Zwykła gra: z czego składa się klatka i krok fizyki ---------------------------------------------------

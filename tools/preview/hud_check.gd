@@ -39,6 +39,8 @@ func _speed() -> void:
 			and rows[3].contains("1024 MB") and rows[4].contains("  0%"), "F2 rozdziela kartę na grę, edytor i resztę")
 	_ok(SpeedReport.ram_text({"physical": 17179869184, "available": 1610612736}, 2147483648) == "computer memory 16.0 GB, free 1.5 GB, this game about 2.0 GB",
 			"F2 podaje zwykłą pamięć")
+	_ok(Settings.beyond_screen(0, 60.0) and Settings.beyond_screen(144, 60.0) and not Settings.beyond_screen(60, 59.94) and not Settings.beyond_screen(30, 60.0)
+			and not Settings.beyond_screen(144, 144.0) and not Settings.beyond_screen(120, -1.0) and Settings.beyond_screen(0, -1.0), "limit FPS ponad ekran wyłącza czekanie na ekran")
 	Lang.use("pl")                                 # F3 po polsku: przetłumaczone i nie zjada klatki
 	var f3: String = "FPS: %d   (17.2 ms, worst 27 ms)   limit: 60 FPS\nCPU: scripts 8.7 ms (drawing 2.7), physics 7.2 ms   GPU: 17.0 ms   3D resolution: 60%%   quality: low (auto)\n" \
 			+ "Card now: %d of 2100 MHz, 63°C, 24 W, memory of all programs 3.8 of 4.0 GB\n" + (load("res://scripts/core/settings.gd") as GDScript).get_script_constant_map()["TEST_HINT"]

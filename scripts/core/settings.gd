@@ -243,8 +243,29 @@ func _apply_fps() -> void:
 	# Ekran o tej samej częstotliwości co limit: pilnuje jej synchronizacja pionowa. Dwa ograniczniki naraz rozjeżdżają się
 	# o ułamki milisekund i co jakiś czas gubią klatkę.
 	var screen: float = DisplayServer.screen_get_refresh_rate()
-	var synced: bool = DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_ENABLED and screen > 0.0 and absf(screen - max_fps) < 2.5
+	var free: bool = beyond_screen(max_fps, screen)
+	var waits: bool = DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_ENABLED
+	if free and waits:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_MAILBOX)     # nie czeka na ekran i nie rwie obrazu
+		_check_free.call_deferred()
+	elif not free and not waits:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+	var synced: bool = not free and screen > 0.0 and absf(screen - max_fps) < 2.5
 	Engine.max_fps = 0 if synced else max_fps
+
+
+## Limit wyższy niż częstotliwość ekranu (albo żaden) działa tylko bez synchronizacji pionowej: ta trzyma grę na częstotliwości ekranu,
+## więc na 60 Hz "No limit" dawało 60 FPS.
+static func beyond_screen(limit: int, screen: float) -> bool:
+	return limit == 0 or screen > 0.0 and limit > screen + 2.5
+
+
+## Karta bez trybu MAILBOX sama wraca do czekania na ekran (po założeniu buforów okna, stąd dwie klatki).
+func _check_free() -> void:
+	for i in 2:
+		await get_tree().process_frame
+	if beyond_screen(max_fps, DisplayServer.screen_get_refresh_rate()) and DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_ENABLED:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 
 
 ## Jakość grafiki: 0 automatyczna, 1 niska, 2 średnia, 3 wysoka. Automatyczna zaczyna od wysokiej i schodzi niżej, gdy karta mimo
