@@ -42,6 +42,7 @@ A/D skręt, Spacja ręczny, V kamera (zza auta / znad maski), Shift nitro, E wys
 - Po polsku są interfejs, podpowiedzi i rozmowy. Plakaty, szyldy i wszystkie `Label3D` zostają po angielsku.
 - Słownik `assets/lang/pl.json` buduje `python tools/lang/lang.py pl` z mapy `tools/lang/en.json` i `tools/lang/pl_extra.json`. Nowy tekst: dopisz
   `"angielski": "polski"` w `pl_extra.json` (`%s`, `%d` i `{nazwy}` działają) i zbuduj słownik. Braki zapisuje zmienna `LANG_MISS=plik`.
+- Długi tekst, w którym co chwilę zmienia się liczba, tłumacz po kawałku (jak F3: `Settings._in_parts`). Szukanie całości od nowa to nawet 40 ms na klatkę.
 - Sprawdzian: `godot --headless --path . res://tools/preview/lang_check.tscn`
 
 ### Ruch postaci (bezwładność)

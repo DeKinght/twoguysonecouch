@@ -39,6 +39,18 @@ func _speed() -> void:
 			and rows[3].contains("1024 MB") and rows[4].contains("  0%"), "F2 rozdziela kartę na grę, edytor i resztę")
 	_ok(SpeedReport.ram_text({"physical": 17179869184, "available": 1610612736}, 2147483648) == "computer memory 16.0 GB, free 1.5 GB, this game about 2.0 GB",
 			"F2 podaje zwykłą pamięć")
+	Lang.use("pl")                                 # F3 po polsku: przetłumaczone i nie zjada klatki
+	var f3: String = "FPS: %d   (17.2 ms, worst 27 ms)   limit: 60 FPS\nCPU: scripts 8.7 ms (drawing 2.7), physics 7.2 ms   GPU: 17.0 ms   3D resolution: 60%%   quality: low (auto)\n" \
+			+ "Card now: %d of 2100 MHz, 63°C, 24 W, memory of all programs 3.8 of 4.0 GB\n" + (load("res://scripts/core/settings.gd") as GDScript).get_script_constant_map()["TEST_HINT"]
+	Settings._in_parts(f3 % [1, 1])
+	var from: int = Time.get_ticks_usec()
+	for i in 50:
+		Settings._in_parts(f3 % [20 + i, 1700 + i])
+	var each: float = (Time.get_ticks_usec() - from) / 50000.0
+	var polish: String = Settings._in_parts(f3 % [17, 1747])
+	Lang.use("en")
+	_ok(each < 5.0 and polish.contains("najgorsza 27 ms") and polish.contains("rozdzielczość 3D: 60%   jakość: niska (auto)") and polish.contains("Karta teraz: 1747 z 2100 MHz")
+			and polish.contains("F2: test prędkości"), "F3 po polsku: %.2f ms na odświeżenie\n%s" % [each, polish])
 
 
 func _phone() -> void:
@@ -177,7 +189,8 @@ func _guide() -> void:
 	await _frames(30)
 	var report: JobReport = pause._report
 	_ok(report._job.visible and report._count.text == "%d of %d" % [session.delivered_count, session.total_count] and report._crew.get_child_count() == Net.names.size(),
-			"stan roboty: „%s”, %s, wypłata %s" % [report._name.text, report._count.text, report._pay.text])
+			"stan roboty: „%s”, %s (w zleceniu %d z %d), wypłata %s, ekipa %d z %d" % [report._name.text, report._count.text, session.delivered_count, session.total_count,
+			report._pay.text, report._crew.get_child_count(), Net.names.size()])
 	pause.close()
 	Company.jobs_done = 1
 	await _frames(60)

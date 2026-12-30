@@ -13189,6 +13189,18 @@
 "NEW RECORD! ": "NOWY REKORD! ",
 "Account 0000 0002 0001 (not a typo)": "Konto 0000 0002 0001 (to nie pomyłka)",
 "Business entertainment": "Reprezentacja firmy",
+"limit: No limit": "limit: brak",
+"quality: low": "jakość: niska",
+"quality: medium": "jakość: średnia",
+"quality: high": "jakość: wysoka",
+"quality: low (auto)": "jakość: niska (auto)",
+"quality: medium (auto)": "jakość: średnia (auto)",
+"quality: high (auto)": "jakość: wysoka (auto)",
+"CARD MEMORY IS FULL: Windows may keep part of the picture in slow RAM. Close other programs, the Godot editor too": "PAMIĘĆ KARTY JEST PEŁNA: Windows może trzymać część obrazu w wolnym RAM-ie. Zamknij inne programy, także edytor Godota",
+"F2: speed test (30 s, the result goes to the clipboard)": "F2: test prędkości (30 s, wynik trafi do schowka)",
+"Speed test: stand still for half a minute...": "Test prędkości: stój w miejscu przez pół minuty...",
+"Speed test: asking Windows about other programs...": "Test prędkości: pytam Windows o inne programy...",
+"Speed test done. The result is copied: paste it with Ctrl+V.": "Test prędkości gotowy. Wynik jest w schowku: wklej go przez Ctrl+V.",
 " (auto)": " (auto)",
 "Color": "Kolor",
 "Falls": "Upadki",
@@ -15035,12 +15047,6 @@
 52
 ],
 [
-"^CPU:\\ scripts\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ ms\\ \\(drawing\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\),\\ physics\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ ms\\ \\ \\ GPU:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ ms\\ \\ \\ 3D\\ resolution:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))%\\ \\ \\ quality:\\ (.*?)$",
-"CPU: skrypty {0} ms (rysowanie {1}), fizyka {2} ms   GPU: {3} ms   rozdzielczość 3D: {4}%   jakość: {5}",
-" ms   3D resolution: ",
-52
-],
-[
 "^The\\ ([^.!?\\n]{0,90}?)\\ was\\ deleted\\ without\\ a\\ backup!\\ I'm\\ filing\\ an\\ incident\\ report!$",
 "{0} usunięte bez kopii zapasowej! Zgłaszam incydent!",
 " was deleted without a backup! I'm filing an incident report!",
@@ -15308,6 +15314,12 @@
 "^The\\ (.*?)\\ crew\\ is\\ getting\\ away\\ with\\ your\\ stuff\\ \\(([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ items\\)!\\ Ram\\ their\\ van!$",
 "Ekipa {0} ucieka z waszym towarem ({1} szt.)! Staranujcie ich busa!",
 " crew is getting away with your stuff (",
+49
+],
+[
+"^Card\\ now:\\ (.*?)\\ of\\ (.*?)\\ MHz,\\ (.*?)°C,\\ (.*?)\\ W,\\ memory\\ of\\ all\\ programs\\ (.*?)\\ of\\ (.*?)\\ GB,\\ slowed\\ down\\ by:\\ (.*?)$",
+"Karta teraz: {0} z {1} MHz, {2}°C, {3} W, pamięć wszystkich programów {4} z {5} GB, spowalnia: {6}",
+" W, memory of all programs ",
 49
 ],
 [
@@ -16337,12 +16349,6 @@
 40
 ],
 [
-"^Objects:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ \\ \\ Draw\\ calls:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ \\ \\ Moving\\ bodies:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ \\ \\ Contact\\ pairs:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))$",
-"Obiekty: {0}   Wywołania: {1}   Ruchome bryły: {2}   Pary styku: {3}",
-"   Moving bodies: ",
-40
-],
-[
 "^Oh\\ hell\\ no!\\ Put\\ that\\ down!\\ The\\ ([^.!?\\n]{0,90}?)\\ is\\ MINE,\\ do\\ you\\ hear\\ me\\?!$",
 "Oh hell no! Zostaw to! {0} jest MOJE, słyszysz?!",
 "Oh hell no! Put that down! The ",
@@ -16730,6 +16736,12 @@
 "^Left\\ to\\ carry\\ out:\\ hers\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*)),\\ his\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\.\\ My\\ rate's\\ 300\\ an\\ hour\\.$",
 "Zostało do wyniesienia: jej {0}, jego {1}. Moja stawka: 300 za godzinę.",
 "Left to carry out: hers ",
+37
+],
+[
+"^Card\\ now:\\ (.*?)\\ of\\ (.*?)\\ MHz,\\ (.*?)°C,\\ (.*?)\\ W,\\ memory\\ of\\ all\\ programs\\ (.*?)\\ of\\ (.*?)\\ GB$",
+"Karta teraz: {0} z {1} MHz, {2}°C, {3} W, pamięć wszystkich programów {4} z {5} GB",
+" W, memory of all programs ",
 37
 ],
 [
@@ -17933,6 +17945,12 @@
 28
 ],
 [
+"^CPU:\\ scripts\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ ms\\ \\(drawing\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\),\\ physics\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ ms$",
+"CPU: skrypty {0} ms (rysowanie {1}), fizyka {2} ms",
+"CPU: scripts ",
+28
+],
+[
 "^The\\ ([^.!?\\n]{0,90}?)!\\ It\\ was\\ in\\ mint\\ condition!\\ MINT!$",
 "{0}! To było w idealnym stanie! IDEALNYM!",
 "! It was in mint condition! MINT!",
@@ -18479,12 +18497,6 @@
 23
 ],
 [
-"^Triangles:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))k\\ \\ \\ Video\\ memory:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ MB$",
-"Trójkąty: {0}k   Pamięć karty: {1} MB",
-"k   Video memory: ",
-23
-],
-[
 "^memory\\ of\\ all\\ programs\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ of\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ GB$",
 "pamięć wszystkich programów {0} z {1} GB",
 "memory of all programs ",
@@ -18704,6 +18716,12 @@
 "^Buy\\ chips\\ \\(up\\ to\\ (.*?)\\ more\\ today\\)$",
 "Kup żetony (dziś jeszcze za {0})",
 "Buy chips (up to ",
+21
+],
+[
+"^Speed\\ test:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ of\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*)),\\ stand\\ still\\.\\.\\.$",
+"Test prędkości: {0} z {1}, stój w miejscu...",
+", stand still...",
 21
 ],
 [
@@ -19595,6 +19613,12 @@
 13
 ],
 [
+"^Video\\ memory:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ MB$",
+"Pamięć karty: {0} MB",
+"Video memory: ",
+13
+],
+[
 "^in\\ your\\ pockets:\\ (.*?)$",
 "w kieszeniach: {0}",
 "in your pockets: ",
@@ -19760,6 +19784,30 @@
 "^([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ m\\ of\\ sprinting$",
 "{0} m sprintem",
 " m of sprinting",
+12
+],
+[
+"^3D\\ resolution:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))%$",
+"rozdzielczość 3D: {0}%",
+"3D resolution: ",
+12
+],
+[
+"^Moving\\ bodies:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))$",
+"Ruchome bryły: {0}",
+"Moving bodies: ",
+12
+],
+[
+"^Contact\\ pairs:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))$",
+"Pary styku: {0}",
+"Contact pairs: ",
+12
+],
+[
+"^Graphics\\ card:\\ (.*?)$",
+"Karta graficzna: {0}",
+"Graphics card: ",
 12
 ],
 [
@@ -20075,6 +20123,18 @@
 10
 ],
 [
+"^Triangles:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))k$",
+"Trójkąty: {0}k",
+"Triangles: ",
+10
+],
+[
+"^CPU:\\ (.*?),\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ threads$",
+"Procesor: {0}, wątki: {1}",
+" threads",
+10
+],
+[
 "^Oh,\\ shit!\\ The\\ ([^.!?\\n]{0,90}?)!$",
 "Kurwa! {0}!",
 "Oh, shit! The ",
@@ -20300,6 +20360,18 @@
 "^(.*?)\\ in\\ the\\ pool$",
 "{0} w puli",
 " in the pool",
+9
+],
+[
+"^\\(([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ ms,\\ worst\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ ms\\)$",
+"({0} ms, najgorsza {1} ms)",
+" ms, worst ",
+9
+],
+[
+"^Draw\\ calls:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))$",
+"Wywołania rysowania: {0}",
+"Draw calls: ",
 9
 ],
 [
@@ -20552,6 +20624,12 @@
 "^Account:\\ (.*?)$",
 "Konto: {0}",
 "Account: ",
+7
+],
+[
+"^Objects:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))$",
+"Obiekty: {0}",
+"Objects: ",
 7
 ],
 [
@@ -20969,6 +21047,12 @@
 5
 ],
 [
+"^GPU:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ ms$",
+"GPU: {0} ms",
+"GPU: ",
+5
+],
+[
 "^(.*?)\\ of\\ (.*?)\\ MHz$",
 "{0} z {1} MHz",
 " of ",
@@ -21326,6 +21410,12 @@
 "^Buy:\\ (.*?),\\ (.*?)$",
 "Kup: {0}, {1}",
 "Buy: ",
+3
+],
+[
+"^FPS:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))$",
+"FPS: {0}",
+"FPS: ",
 3
 ],
 [

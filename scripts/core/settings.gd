@@ -385,6 +385,7 @@ func _build_perf_overlay() -> void:
 	_perf_label = Label.new()
 	_perf_label.add_theme_font_size_override("font_size", 16)
 	_perf_label.add_theme_color_override("font_color", Color(0.85, 1.0, 0.85))
+	_perf_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED     # patrz _in_parts
 	panel.add_child(_perf_label)
 
 
@@ -416,6 +417,8 @@ var _perf_compiled: int = 0
 var _perf_compiled_last: int = -1
 var _perf_worst: float = 0.0
 var _perf_worst_shown: float = 0.0
+const PERF_EVERY: float = 0.2           ## co tyle nowe liczby [s]; co klatkę i tak nie da się ich przeczytać
+var _perf_next: float = 0.0
 
 
 func _process(delta: float) -> void:
@@ -431,11 +434,15 @@ func _process(delta: float) -> void:
 		_perf_worst_shown = _perf_worst
 		_perf_worst = 0.0
 		_perf_timer = 0.0
+	_perf_next -= delta
+	if _perf_next > 0.0:
+		return
+	_perf_next = PERF_EVERY
 	var fps: float = Engine.get_frames_per_second()
 	var vp: RID = get_viewport().get_viewport_rid()
 	var scene: Node = get_tree().current_scene
 	var dyn := scene.get_node_or_null("DynamicResolution") as DynamicResolution if scene != null else null
-	_perf_label.text = ("FPS: %d   (%.1f ms, worst %.0f ms)   limit: %s\n" +
+	_perf_label.text = _in_parts(("FPS: %d   (%.1f ms, worst %.0f ms)   limit: %s\n" +
 		"CPU: scripts %.1f ms (drawing %.1f), physics %.1f ms   GPU: %.1f ms   3D resolution: %d%%   quality: %s\n" +
 		"Objects: %d   Draw calls: %d   Moving bodies: %d   Contact pairs: %d\nTriangles: %.0fk   Video memory: %d MB\n" +
 		"Shader compiles: %d/s\n%s\n%s\n%s") % [
@@ -450,7 +457,14 @@ func _process(delta: float) -> void:
 		Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS), Performance.get_monitor(Performance.PHYSICS_3D_COLLISION_PAIRS),
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0,
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
-		_perf_compiled, _hardware_text(), _meter.text(), _test_text]
+		_perf_compiled, _hardware_text(), _meter.text(), _test_text])
+
+
+## Tekst w języku gracza, tłumaczony po kawałku. Cały naraz szukał się w słowniku od nowa przy każdej zmianie liczby (40 ms na klatkę),
+## a kawałek o tym samym kształcie Lang pamięta.
+static func _in_parts(text: String) -> String:
+	return "\n".join(Array(text.split("\n")).map(func(line: String) -> String:
+		return "   ".join(Array(line.split("   ")).map(Lang.t))))
 
 
 ## Na czym gra faktycznie działa: laptop na baterii potrafi przełączyć się z karty RTX
