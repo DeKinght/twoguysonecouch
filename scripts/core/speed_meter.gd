@@ -8,6 +8,7 @@ extends Node
 const EVERY: float = 0.5             ## [s] między pomiarami procesora
 const CARD_EVERY: float = 3.0
 const LOOPS: int = 10000
+const CARD_FULL: float = 0.9         ## zajęta w tylu: Windows trzyma resztę w zwykłej pamięci, a karta czeka na nią przy każdym rysowaniu
 const KEEP: int = 4                  ## najlepszy z tylu ostatnich: pojedynczy pomiar może trafić na przerwę systemu
 const ASK: PackedStringArray = ["--query-gpu=clocks.gr,clocks.max.gr,temperature.gpu,power.draw,memory.used,memory.total,clocks_throttle_reasons.active",
 	"--format=csv,noheader,nounits"]
@@ -116,7 +117,8 @@ static func card_text(line: String) -> String:
 			why.append(WHY[bit])
 	if not why.is_empty():
 		parts.append("slowed down by: " + ", ".join(why))
-	return ", ".join(parts)
+	var full: bool = f[4].is_valid_float() and f[5].is_valid_float() and f[4].to_float() > f[5].to_float() * CARD_FULL
+	return ", ".join(parts) + ("\nCARD MEMORY IS FULL: Windows may keep part of the picture in slow RAM. Close other programs, the Godot editor too" if full else "")
 
 
 func text() -> String:

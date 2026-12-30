@@ -187,6 +187,7 @@ func _physics_process(_delta: float) -> void:
 		var look: Array = _to_look.pop_back()
 		if is_instance_valid(look[0]) and not _lights_room(look[0], look[1]):
 			(look[0] as Light3D).shadow_caster_mask &= ~int(look[2])
+			(look[0] as Light3D).light_cull_mask &= ~int(look[2])   # inaczej rzecz ruszona w tamtym pokoju i tak by ją budziła
 	var lamps: Array[Node] = get_tree().get_nodes_in_group(LAMPS)
 	if lamps.is_empty():
 		return

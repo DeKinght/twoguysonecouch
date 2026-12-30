@@ -375,6 +375,21 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if key != null and key.pressed and not key.echo and key.keycode == KEY_F3:
 		_perf_layer.visible = not _perf_layer.visible
 		_meter.watching = _perf_layer.visible
+	elif key != null and key.pressed and not key.echo and key.keycode == KEY_F2 and _perf_layer.visible and not has_node("SpeedReport"):
+		_start_speed_test()
+
+
+const TEST_HINT: String = "F2: speed test (30 s, the result goes to the clipboard)"
+var _test_text: String = TEST_HINT
+
+
+## Skrypt wczytany dopiero tutaj: zna pół gry, a Settings wstaje przed nią.
+func _start_speed_test() -> void:
+	var test: Node = (load("res://scripts/core/speed_report.gd") as GDScript).new()
+	test.name = "SpeedReport"
+	test.connect(&"said", func(text: String) -> void: _test_text = text)
+	test.connect(&"done", test.queue_free)
+	add_child(test)
 
 
 ## Licznik F3: kompilacje shaderów w ostatniej sekundzie i najgorsza klatka z ostatniej sekundy.
@@ -405,7 +420,7 @@ func _process(delta: float) -> void:
 	_perf_label.text = ("FPS: %d   (%.1f ms, worst %.0f ms)   limit: %s\n" +
 		"CPU: scripts %.1f ms (drawing %.1f), physics %.1f ms   GPU: %.1f ms   3D resolution: %d%%   quality: %s\n" +
 		"Objects: %d   Draw calls: %d   Moving bodies: %d   Contact pairs: %d\nTriangles: %.0fk   Video memory: %d MB\n" +
-		"Shader compiles: %d/s\n%s\n%s") % [
+		"Shader compiles: %d/s\n%s\n%s\n%s") % [
 		fps, 1000.0 / maxf(fps, 1.0), _perf_worst_shown * 1000.0, fps_text(max_fps),
 		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
 		RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu(),
@@ -417,7 +432,7 @@ func _process(delta: float) -> void:
 		Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS), Performance.get_monitor(Performance.PHYSICS_3D_COLLISION_PAIRS),
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0,
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
-		_perf_compiled, _hardware_text(), _meter.text()]
+		_perf_compiled, _hardware_text(), _meter.text(), _test_text]
 
 
 ## Na czym gra faktycznie działa: laptop na baterii potrafi przełączyć się z karty RTX

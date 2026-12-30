@@ -112,8 +112,20 @@ func _on_spawn(node_name: String, kind: String, model: String, xf: Transform3D, 
 	it.name = node_name
 	it.transform = global_transform.affine_inverse() * xf
 	add_child(it)
+	if _to_thin.is_empty():
+		_thin.call_deferred()
+	_to_thin.append(it)
 	if not quiet:
 		GearFx.sound(get_tree(), "res://assets/audio/workshop/install.wav", xf.origin, -8.0, randf_range(0.95, 1.1))
+
+
+var _to_thin: Array = []              ## świeżo postawione; meble z zapisu przychodzą wszystkie naraz, a bryły liczą się razem
+
+
+## Lekkie cienie jak w domach ze zleceń. Bez nich pełny mebel rysowało słońce i każda lampa w hali, także gdy stał w innym pokoju.
+func _thin() -> void:
+	RenderTuning.thin_shadows(_to_thin.filter(func(it: Variant) -> bool: return is_instance_valid(it)))
+	_to_thin.clear()
 
 
 @rpc("authority", "call_local", "reliable")

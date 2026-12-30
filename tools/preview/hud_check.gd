@@ -18,11 +18,27 @@ func _run() -> void:
 	reparent(get_tree().root)
 	get_tree().current_scene = null
 	get_window().size = Vector2i(1920, 1080)
+	_speed()
 	await _phone()
 	_dares()
 	await _guide()
 	print("KONIEC, błędów: %d" % bad)
 	get_tree().quit(bad)
+
+
+## F3 i test F2: zdania o karcie z tego, co podają nvidia-smi i Windows.
+func _speed() -> void:
+	var calm: String = SpeedMeter.card_text("1747, 2100, 63, 24.4, 2300, 4096, 0x0000000000000000")
+	var full: String = SpeedMeter.card_text("1747, 2100, 63, 24.4, 3850, 4096, 0x0000000000000000")
+	_ok(calm.contains("2.2 of 4.0 GB") and not calm.contains("FULL") and full.contains("CARD MEMORY IS FULL"), "F3 ostrzega, gdy pamięć karty jest pełna")
+	var windows: String = "G|10\nG|20\nE|pid_10_luid_0x0_0xAA_phys_0_eng_0_engtype_3D|50\r\nE|pid_10_luid_0x0_0xAA_phys_0_eng_3_engtype_Copy|5\n" \
+			+ "E|pid_20_luid_0x0_0xAA_phys_0_eng_0_engtype_3D|30\nE|pid_7_luid_0x0_0xBB_phys_0_eng_0_engtype_3D|9\n" \
+			+ "M|pid_10_luid_0x0_0xAA_phys_0|2147483648|104857600\nM|pid_10_luid_0x0_0xBB_phys_0|1048576|0\nM|pid_20_luid_0x0_0xAA_phys_0|1073741824|0"
+	var rows: PackedStringArray = SpeedReport.programs_text([windows], 10)
+	_ok(rows.size() == 5 and rows[2].contains("50%") and rows[2].contains("2048 MB") and rows[2].contains("100 MB") and rows[3].contains("30%")
+			and rows[3].contains("1024 MB") and rows[4].contains("  0%"), "F2 rozdziela kartę na grę, edytor i resztę")
+	_ok(SpeedReport.ram_text({"physical": 17179869184, "available": 1610612736}, 2147483648) == "computer memory 16.0 GB, free 1.5 GB, this game about 2.0 GB",
+			"F2 podaje zwykłą pamięć")
 
 
 func _phone() -> void:
