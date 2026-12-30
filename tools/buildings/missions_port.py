@@ -402,6 +402,7 @@ def saw_roof(g, x0, x1, z0, z1, y, n, rise=1.35):
         o = .12
         nn = F.unit(V(-rise, w, 0))
         g.hexa([[[V(a, y, z) + nn * q if k == 0 else V(b + .08, y + rise + .03, z) + nn * q for q in (0, .10)] for k in (0, 1)] for z in (z0 - o, z1 + o)], "corr_grey")
+        g.hulls.append([V(p, q, z) for z in (z0 - o, z1 + o) for p, q in ((a, y), (b, y), (b, y + rise + .13), (a, y + .1))])
         g.poly([V(b, y, z0), V(b, y, z1), V(b, y + rise, z1), V(b, y + rise, z0)], "glass_block", V(1, 0, 0))
         for j in range(8):
             z = z0 + (z1 - z0) * j / 7
@@ -447,7 +448,7 @@ def fabryka():
     for u in (3.6, 5.5):
         F.sweep(g, [n.P(u, 3.5, .17), n.P(u + (.1 if u > 4 else -.1), 3.66, .02)], .008, "@sznur", 6)
     g.decal_on(n, 1.18, 1.30, .50, .50, 6, .04, .012, "fabryka")
-    g.poly([V(x0, B, z0), V(x1, B, z0), V(x1, B, z1), V(x0, B, z1)], "bitumen", V(0, 1, 0))
+    g.poly([V(x0, B, z0), V(x1, B, z0), V(x1, B, z1), V(x0, B, z1)], "bitumen", V(0, 1, 0)); g.decks.append((x0, x1, z0, z1, B, .28, .10))
     saw_roof(g, x0, x1, z0, z1, B, 5)
     g.stack(-6.9, 3.35, B - .2, 13.8, .62)
     extra = factory_inside(g, x0, x1, z0, z1, y, B)
@@ -663,7 +664,7 @@ def chlodnia():
     n.box(-6.45, -2.95, 1.55, 3.50, .03, .10, "white")
     g.decal_on(n, -4.70, 1.02, 3.0, 3.0, 0, 0, .106, "chlodnia")
     g.decal_on(n, 3.42, 1.25, .46, .46, 13, .03, .05, "chlodnia")
-    g.poly([V(x0, B, z0), V(x1, B, z0), V(x1, B, z1), V(x0, B, z1)], "bitumen", V(0, 1, 0))
+    g.poly([V(x0, B, z0), V(x1, B, z0), V(x1, B, z1), V(x0, B, z1)], "bitumen", V(0, 1, 0)); g.decks.append((x0, x1, z0, z1, B, .28, .10))
     penguin(g, 4.70, B + .02, -1.90, 2.75)
     icicles(g, [(x0 + .3 + i * .34, z0 - .07) for i in range(53) if (i * 7) % 5 != 2], B - .10, 77)
     for i, x in enumerate((-6.8, -4.6, 1.2, 7.2)):                         # agregaty z wentylatorami

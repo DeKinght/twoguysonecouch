@@ -43,6 +43,7 @@ func _rebuild() -> void:
 	mi.mesh = _build_mesh()
 	mi.scale = Vector3.ONE * model_scale
 	add_child(mi)
+	WalkinShell.add_roof(self, model.resource_path.get_file().get_basename())
 
 
 func _build_mesh() -> ArrayMesh:

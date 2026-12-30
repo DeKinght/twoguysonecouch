@@ -72,6 +72,7 @@ def hala(name, w, d, h=5.6, docks=2, office=True, saw=False, slot="corr"):
             g.poly([V(x0, h, -z), V(x1, t, -z), V(x1, t, z), V(x0, h, z)], "corr_grey", V(-.3, 1, 0))
             uv = [(0, 0), (0, 1), (round(d / 1.2), 1), (round(d / 1.2), 0)]
             g.poly([V(x1, h + .25, -z), V(x1, t - .1, -z), V(x1, t - .1, z), V(x1, h + .25, z)], "glass_curtain", V(1, 0, 0), rnd=.4, uv2=uv)
+            g.hulls.append([V(a, b, s * z) for s in (-1, 1) for a, b in ((x0, h), (x1, h), (x1, t))])
             g.box(x1 - .02, x1 + .05, h, h + .25, -z, z, "zinc")
             g.box(x1 - .1, x1 + .12, t - .1, t + .06, -z - .1, z + .1, "zinc")
             for s in (-1, 1):

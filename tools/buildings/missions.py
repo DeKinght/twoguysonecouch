@@ -1,6 +1,7 @@
 """Budynki ze zleceń, do których da się wejść (PLAN_ZLECEN.md) -> assets/models/zlecenia/*.glb + scenes/houses/*.tscn.
 
     python tools/buildings/missions.py [nazwa ...]      potem import w Godocie
+    python tools/buildings/missions.py --dachy          same kolizje dachów (scripts/houses/house_roofs.gd), modele i sceny zostają
 Podgląd: tools/preview/house_preview.tscn. Klocki: walkin.py, materiały: tools/textures/interiors.py, obrazki: decals.py.
 """
 import math
@@ -1575,12 +1576,79 @@ def willa_inside(g, x0, x1, z0, z1, ux, uz, y, c0, y1, c1):
 BUILD = {"willa": willa, "rozwod": rozwod, "babcia": babcia, "tesciowa": tesciowa}
 
 
+def prism(axis, a0, a1, ridge, *eaves):
+    """Dach dwuspadowy z wymiarów: kalenica (b, y), okapy i spód (b, y) - dla domów z gotowych modeli."""
+    return [q for a in (a0, a1) for b, y in (ridge, *eaves) for q in ((a, y, b) if axis == "x" else (b, y, a))]
+
+
+# domki z assets/models/suburban (wymiary połaci zmierzone w modelu, skala 8,5)
+SUBURBAN = {
+    "building-type-h": [prism("x", -5.52, 5.52, (0, 6.27), (-3.89, 3.35), (3.89, 3.35), (-3.89, 3.1), (3.89, 3.1))],
+    "building-type-a": [prism("x", -5.52, 5.52, (.48, 5.39), (-3.42, 3.44), (4.37, 3.44), (-3.42, 3.1), (4.37, 3.1)),
+                        prism("x", -2.12, 2.12, (.48, 7.09), (-3.42, 5.14), (4.37, 5.14), (-3.09, 3.3), (4.05, 3.3))],
+    "building-type-d": [prism("x", -4.18, 6.87, (.48, 9.67), (-3.42, 6.75), (4.37, 6.75), (-3.42, 6.6), (4.37, 6.6)),
+                        prism("z", -3.16, -.2, (1.34, 9.16), (.07, 8.21), (2.62, 8.21), (.2, 7.0), (2.5, 7.0)),
+                        prism("z", -3.18, 4.13, (-3.76, 4.51), (-7.46, 3.59), (-7.46, 3.47), (-3.76, 3.62)),
+                        prism("x", -.36, 3.04, (-2.92, 3.40), (-4.18, 3.02), (-4.18, 2.9), (-2.92, 3.28))],
+}
+
+
+def one_roof(n):
+    """Kolizja dachu jednego domu, bez zapisywania modelu i sceny."""
+    import rek as R
+    R.DRY = True
+    made, init = [], Walk.__init__
+    Walk.__init__ = lambda self, *a, **k: (init(self, *a, **k), made.append(self))[0]
+    Walk.write = lambda self, path: None
+    Walk.scene = lambda self, *a, **k: None
+    try:
+        BUILD[n]()
+    except Exception as e:          # wnętrze dachu nie zmienia
+        print("UWAGA", n, "wnętrze się nie zbudowało:", repr(e))
+    g = [q for q in made if q.name == n][-1]
+    pieces = g.roof()
+    for h in pieces:                # w pokoju nie może być bryły dachu (daszek nad wejściem wchodzi w dach domu)
+        box = len(h) == 6
+        for pts, y0, y1 in g.rooms:
+            x, z = [p[0] for p in pts], [p[1] for p in pts]
+            for i in ([] if box else range(0, len(h), 3)):
+                if min(x) < h[i] < max(x) and min(z) < h[i + 2] < max(z) and y0 < h[i + 1] < y1 + .02:
+                    h[i + 1] = round(y1 + .02, 2)
+            xs, ys, zs = (h[0:2], h[2:4], h[4:6]) if box else (h[0::3], h[1::3], h[2::3])
+            if min(max(xs), max(x)) - max(min(xs), min(x)) > .2 and min(max(zs), max(z)) - max(min(zs), min(z)) > .2 and min(max(ys), y1) - max(min(ys), y0) > .06:
+                print("UWAGA", n, "dach w pokoju", [round(v, 2) for v in (min(ys), max(ys), y0, y1)], h[:6])
+    return n, pieces
+
+
+def roofs(only=()):
+    """Bez nazw liczy wszystkie domy (ok. 2 min), z nazwami tylko podane, reszta zostaje z pliku."""
+    import json
+    from multiprocessing import Pool
+    path = "scripts/houses/house_roofs.gd"
+    rows = {}
+    if only:
+        for line in open(path, encoding="utf-8"):
+            if line.startswith('\t"'):
+                rows.update(json.loads("{" + line.strip().rstrip(",") + "}"))
+    with Pool(3) as pool:
+        rows.update(pool.map(one_roof, list(only or BUILD), chunksize=1))
+    rows.update(SUBURBAN)
+    rows = [(n, p) for n, p in rows.items() if p]
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("class_name HouseRoofs\nextends RefCounted\n## PLIK GENEROWANY przez tools/buildings/missions.py --dachy - nie poprawiaj ręcznie.\n"
+                "## Kolizje dachów domów ze zleceń (zapis jak \"roof\" w BuildingCatalog), zakłada je WalkinShell (i ModelShell).\n\nconst DATA: Dictionary = {\n"
+                + "".join(f'\t"{n}": {p},\n' for n, p in rows) + "}\n")
+    print("dachy:", ", ".join(n for n, _ in rows))
+
+
 def main():
     import missions_city
     import missions_port
     import missions_special
     for q in (missions_city, missions_port, missions_special):
         BUILD.update(q.BUILD)
+    if "--dachy" in sys.argv:
+        return roofs([a for a in sys.argv[1:] if a != "--dachy"])
     os.makedirs(OUT, exist_ok=True)
     names = sys.argv[1:] or ["drzwi", *BUILD]
     for n in names:

@@ -279,6 +279,23 @@ class Walk(Geo):
             q = V(w / 2 - r, 0, 0) if w > d else V(0, 0, d / 2 - r)
             self.ridge(V(cx, y + rise, cz) - q, V(cx, y + rise, cz) + q, slot)
 
+    def box(self, *a, **k):
+        n = len(self.lids)
+        super().box(*a, **k)
+        del self.lids[n:]              # w środku to meble i listwy; ich kolizje robi solid()
+
+    def roof(self):
+        for x0, x1, z0, z1, y, _, _ in self.decks:      # pod płaskim dachem jest strop niżej, a nad nim było pusto
+            self.lid(x0, x1, y - .12, y, z0, z1)
+        return super().roof()
+
+    def gable_solid(self, P, A0, A1, mid, half, eave, y, rise, th, k):
+        """Pod dachem są pokoje: bryła kończy się na poziomie ścian, a okapy to osobne kliny za ścianami."""
+        o, ye, e = half + eave, y - k * eave, half + min(eave, th / k)
+        self.hulls.append([P(a, h, mid + b) for a in (A0, A1) for h, b in ((y + rise + th, 0), (y + rise + th - k * e, e), (y, e), (y, -e), (y + rise + th - k * e, -e))])
+        for s in (-1, 1):
+            self.hulls.append([P(a, h, mid + s * b) for a in (A0, A1) for h, b in ((y + th, half), (y, half), (ye, o), (ye + th, o))])
+
     def solid(self, x0, x1, z0, z1, h, y0=0.0, name="Bryla"):
         self.boxes.append((name, x0, x1, y0, h, z0, z1))
 

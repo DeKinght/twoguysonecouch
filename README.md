@@ -224,6 +224,9 @@ drzwi i szyby auta głos jest przytłumiony, w jednym aucie pełny. W lobby, na 
 - Czy przy wejściach do domów nie ma stopni do przeskakiwania: `tools/preview/house_step_check.tscn`. Podjazd dodaje `door_ramp` w `tools/buildings/missions.py`.
 - Czy ładunek przeżywa jazdę: `godot --headless --path . --fixed-fps 60 res://tools/preview/cargo_check.tscn` (uruchom po zmianach w kolizjach auta albo rzeczy).
 - Czy przez każde drzwi w domach ze zleceń da się wejść: `tools/preview/house_door_check.tscn` (uruchom po zmianie mebli, okien albo drzwi).
+- Czy na każdym dachu da się stanąć: `tools/preview/roof_check.tscn` (`-- nazwa` = jeden dom; `DZIURY=1` pokazuje, gdzie brakuje). Kształt dachu liczy generator domów
+  razem z modelem: `tools/buildings/build.py --katalog` (domy tła) i `missions.py --dachy [nazwa]` (domy ze zleceń, `house_roofs.gd`), a zakłada go `RoofShapes`.
+  Kolizji dachu nie dokładać do `Shell/Sciany`: z tych ścian liczą się zasłony (`Occluders`).
 - Czy miejska zieleń nie rośnie w środku domów ze zleceń: `tools/preview/house_green_check.tscn -- <pierwsze ziarno> <ile miast>` (uruchom po zmianie sadzenia albo wielkości domu).
 - Czy wczytywanie nie rozłącza kolegi (połączenie po IP): `tools/preview/net_silence_check.tscn -- host|join <port>`, dwa procesy naraz
   (uruchom po zmianach w `net.gd`; czas ciszy, po którym gracz wypada, to `SILENCE_MIN` / `SILENCE_MAX`).
@@ -762,6 +765,9 @@ Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog
   drzewa: pole w atlasie (`tree_impostors.tscn`, `far_trees.py`) i wpis w `CityEdge.PHOTOS`; bez niego z daleka zostaje model.
 - **Rzecz, która leży**, wysyła pozycję raz na sekundę, a nie 30 razy (`Grabbable._pace`). Pełna kolejka Steama (512 KB) to ok. 2 s
   opóźnienia wszystkiego, więc nic nie może nadawać bez przerwy „na zapas”. Na Steamie `unreliable_ordered` działa jak `reliable`.
+- **Nic nowego na karcie w trakcie gry**: `Shape3D.get_debug_mesh()`, `surface_get_arrays()` i `get_image()` zakładają albo czytają bufory karty. Przy zapchanej
+  pamięci jedno takie wywołanie zatrzymywało grę na 25 ms przy każdym nowym aucie. Wymiary kolizji daje `WorldGenerator.shape_box`.
+- **Rzeczy na kupce** usypia razem `Grabbable._doze` (grupa `THINGS`, także sprzęt i piłki). Jedna drżąca budzi lampy w całej Siedzibie.
 - **Pamięć karty**: obrazek do 3D importuj jako VRAM Compressed z High Quality i mipmapami (normalna: Normal Map = Enable). Arkusz 4096 x 4096
   bez kompresji to 64 MB, a cała gra ma się zmieścić na karcie 4 GB razem z edytorem. Bufor sond odbić jest na 10 (`reflection_count`, gra używa 9; domyślne
   64 zabierało 480 MB). Pilnuje tego `vram_check.tscn`.

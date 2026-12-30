@@ -42,12 +42,17 @@ def keep_raw(path):
     open(path, "wb").write(struct.pack("<III", 0x46546C67, 2, 20 + len(js) + len(rest)) + struct.pack("<II", len(js), 0x4E4F534A) + js + rest)
 
 
+DRY = False       # True = bez zapisywania plików (missions.py --dachy)
+
+
 @contextlib.contextmanager
 def rek(g, name, paint=True, shadow=True):
     build = _build()
     n = "rek_" + name; q = build.M(n); yield q
     g.boxes += q.boxes; g.lamps += q.lamps
     g.rek = getattr(g, "rek", []) + [[tuple(p[:3]) for p in v] for v in [*q.mat.values(), *q.tri.values()] if len(v)]          # żeby obrazy i półki ich nie zasłaniały (dresskit.Dress)
+    if DRY:
+        return
     q.scale_uv(); tmp = DIR + "_" + n + ".glb"; q.write(tmp); path = DIR + n + ".glb"
     from paint import stamp
     if stamp(open(tmp, "rb").read()) == painted_from(path):

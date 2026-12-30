@@ -2142,6 +2142,7 @@ func _building_collider(path: String, rot_basis: Basis, origin: Vector3, rot_y: 
 	for c: Array in building_info(path)["col"]:
 		_box_collider(origin + rot_basis * Vector3((c[0] + c[1]) * 0.5, (c[2] + c[3]) * 0.5, (c[4] + c[5]) * 0.5),
 				Vector3(c[1] - c[0], c[3] - c[2], c[5] - c[4]), rot_y)
+	RoofShapes.add(_collision, path, building_info(path)["roof"], Transform3D(rot_basis, on_ground(origin)))
 
 
 func _box_collider(center: Vector3, size: Vector3, rot_y: float) -> void:

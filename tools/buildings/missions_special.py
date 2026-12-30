@@ -1061,6 +1061,7 @@ def dwor():
         g.soft_hexa([[[o_ + e * v + n.n * w for w in (-.018, .018)] for v in (-1, 1)] for o_ in (p, q)], "@drewno_jasne", b=.006); [F.lathe(g, o_ + d * w + n.n * .018, n.n, [(.014, 0), (0, .010)], "@stal", 8) for o_, w in ((p, .08), (q, -.08))]
     # dach, szczyt nad wejściem
     g.hip(x0, x1, z0, z1, B, 2.75, eave=.50, slot="shingle", soffit="wood_dark")
+    g.hulls.append([V(-.40 + q, B + v, z) for q, v, back in ((-2.3, .0, 1.0), (2.3, .0, 1.0), (-2.3, .1, 1.1), (2.3, .1, 1.1), (0, 2.68, 3.8)) for z in (z0 - .46, z0 + back)])
     px, w_, h_ = -.40, 2.25, 2.55; A = [V(px - w_, B, z0 - .04), V(px + w_, B, z0 - .04), V(px, B + h_, z0 - .04)]; g.poly(A, "siding", V(0, 0, -1))
     for a, b in ((A[0], A[2]), (A[1], A[2])):
         d = F.unit(b - a); nn = F.unit(V(-d[1], d[0], 0)); nn = nn if nn[1] > 0 else -nn; a_ = a - d * .55
@@ -1089,6 +1090,7 @@ def dwor():
         F.lathe(g, (tx, h, tz), (0, 1, 0), [(b, -.001), (a, .012)], "@drewno_ciemne", 28)
     cone = [(B + 1.16, R + .42, 0), (B + 1.75, R * .80, .03), (B + 2.75, R * .50, .10), (B + 3.75, R * .26, .24), (B + 4.45, .10, .46), (B + 4.75, .03, .62)]
     A_ = ring(cone[0][0], cone[0][1]); g.poly(A_, "wood_dark", V(0, -1, 0))
+    g.hulls.append([p for h, q in ((B + .05, R), (B + 1.16, R + .3)) for p in ring(h, q)[::4]] + ring(cone[2][0], cone[2][1], cone[2][2])[::4] + [V(tx + .3, B + 4.0, tz)])
     for a, b in zip(cone, cone[1:]):
         P0, P1 = ring(a[0], a[1], a[2]), ring(b[0], b[1], b[2])
         for i in range(N):

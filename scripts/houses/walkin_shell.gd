@@ -39,6 +39,7 @@ func _rebuild() -> void:
 	visual.name = "Model"
 	add_child(visual)
 	dress(visual, look)
+	add_roof(self, model.resource_path.get_file().get_basename())
 	for mi: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
 		if mi.name == "detail":
 			mi.visibility_range_end = DETAIL_RANGE
@@ -50,6 +51,19 @@ func _rebuild() -> void:
 			old_store.free()
 		Storage.attach(self, visual)      # szafki i szuflady w kuchni
 		_merge_shadow(visual)
+
+
+## Kolizja dachu jako osobne ciało "Dach" (Sciany w scenie zostają bez zmian: z nich liczą się zasłony, Occluders).
+static func add_roof(shell: Node3D, key: String) -> void:
+	var old: Node = shell.get_node_or_null("Dach")
+	if old != null:
+		old.free()
+	if Engine.is_editor_hint() or not HouseRoofs.DATA.has(key):
+		return
+	var body := StaticBody3D.new()
+	body.name = "Dach"
+	RoofShapes.add(body, "zlecenia/" + key, HouseRoofs.DATA[key])
+	shell.add_child(body)
 
 
 static var _shadow_meshes: Dictionary = {}   ## plik modelu -> siatki samych cieni (kawałki domu)
