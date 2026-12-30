@@ -91,6 +91,14 @@ static func use(code: String) -> void:
 		_redraw(tree.root)
 
 
+## Przy wyjściu z gry: słownik jest skryptem, a serwer tłumaczeń znika później niż skrypty - zostawiony wywala silnik.
+static func close() -> void:
+	if _now != null:
+		TranslationServer.remove_translation(_now)
+		_now = null
+	_r.clear()
+
+
 static func _redraw(node: Node) -> void:
 	if node is CanvasItem:
 		(node as CanvasItem).queue_redraw()
@@ -379,7 +387,7 @@ func _split(s: String, sep: String, all: bool) -> Variant:
 	var hit: bool = false
 	if sep == " " and s.count(" ") > 3:
 		return null
-	var parts: PackedStringArray = s.split(sep)
+	var parts: PackedStringArray = s.split(sep, true, 1 if sep == ": " else 0)
 	var i: int = -1
 	while i < parts.size() - 1:
 		i += 1
@@ -432,9 +440,11 @@ func _sentences(s: String) -> Variant:
 					n -= 1
 			if pl != null:
 				break
-		hit = hit or pl != null
+		if pl == null:
+			pl = _any(parts[i])                          # jedno zdanie po kawałku
 		if pl == null:
 			_note(parts[i])
+		hit = hit or pl != null
 		out.append(pl if pl != null else _unmark(parts[i]))
 		i += maxi(n, 1)
 	return " ".join(out) if hit else null

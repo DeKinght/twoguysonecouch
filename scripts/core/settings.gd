@@ -133,6 +133,10 @@ func _ready() -> void:
 	_build_perf_overlay()
 
 
+func _exit_tree() -> void:
+	Lang.close()
+
+
 ## Czy sterowanie postacią jest zablokowane (menu pauzy, ekran podsumowania albo wczytywanie).
 func input_blocked() -> bool:
 	return menu_open or Net.input_locked or LoadingScreen.busy()

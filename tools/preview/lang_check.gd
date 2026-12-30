@@ -17,6 +17,7 @@ const CASES: Array = [
 	["John", "John"],
 	["Payment due $10,000, in 2 days, $8,000 short", "Rata 10\u00a0000\u00a0zł za 2 dni, brakuje 8\u00a0000\u00a0zł"],
 	["On the board: Elevator, As Is, Modern Art, Startup, Shut Down.", "Na giełdzie: Winda Jaka Jest, Każdy Widzi, Sztuka Nowoczesna, Startup Się Skończył."],
+	["In the game: Insurance. In the mod shop: Brakes: Sport, \"Taxi\" livery.", "W grze: Polisa. W warsztacie: Hamulce: Sportowe, Okleina „Taxi”."],
 	["$12,340, due", "12\u00a0340\u00a0zł, due"],
 	["Legends of the City III", "Legenda miasta III"],
 ]
