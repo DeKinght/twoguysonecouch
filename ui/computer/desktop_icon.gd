@@ -128,6 +128,8 @@ static func make_tile(app: Dictionary, side: float) -> Control:
 	tile.app = app
 	tile.custom_minimum_size = Vector2(side, side)
 	tile.size = Vector2(side, side)
+	tile.size_flags_horizontal = Control.SIZE_SHRINK_CENTER      # w wierszu zostaje kwadratem
+	tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return tile
 

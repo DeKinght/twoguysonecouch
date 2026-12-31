@@ -339,7 +339,9 @@ do monitora i otwiera się giełda zleceń; Esc lub "Wyloguj" zamyka. Z komputer
 (stan trzyma host) - pozostali widzą "Komputer zajęty". Na czas korzystania gra używa własnego, większego kursora.
 Komputer działa na systemie **Kanapa 98**: po podejściu uruchamia się 3 sekundy (`ui/computer/boot_screen.gd`, klik albo
 klawisz pomija). Tapetę zmienia ikona obrazka w rogu pulpitu albo prawy przycisk myszy; jest wspólna dla ekipy i zapisuje się
-z firmą. Nowa tapeta to plik w `assets/ui/tapety/` i wiersz w `DesktopWallpaper.LIST`. Ikony rysuje `tools/ui/ikony.py`.
+z firmą. Nowa tapeta to plik w `assets/ui/tapety/` i wiersz w `DesktopWallpaper.LIST`. Ikony rysuje `tools/ui/ikony.py`,
+tarcze rang i medale rankingu `tools/ui/odznaki.py` (numer dopisuje `ui/rank_badge.gd`). Okno ma jeden pasek: rysuje go sama aplikacja (`ComputerApp.header`, w `APPS` `"head": true`),
+tylko Darkweb ma zwykły pasek systemu. Zdjęcia wszystkich ekranów: `computer_view -- <katalog> [pl] [nowa|srodek|zlecenie]`.
 
 ## Progresja: rangi, wyczyny, kronika ([PLAN_PROGRESJI.md](PLAN_PROGRESJI.md))
 Firma ma 10 rang i awansuje za renomę ze zleceń, opinii i zakładów. Ranga otwiera budynki, sprzęt, części do busa i zasady gry, a kupuje się dalej za pieniądze.

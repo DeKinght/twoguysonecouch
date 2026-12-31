@@ -13,8 +13,10 @@ const COOLDOWN: float = 0.25
 const MUSIC_DB: float = -9.0
 const UNDER_VOICE_DB: float = -21.0       ## muzyka pod głosem spikera
 const VOICE_DB: float = -3.0
+const INSIDE_DB: float = 7.0              ## tyle głośniej w kabinie: słychać je uszami postaci, a nie z kamery kilka metrów za autem
 const OUTSIDE_DB: float = -12.0           ## tyle ciszej słyszy ten, kto nie siedzi w tym aucie...
 const OUTSIDE_CUTOFF: float = 1400.0      ## ...i bez góry, jak zza zamkniętych drzwi [Hz]
+const REACH: float = 45.0                 ## dalej na ulicy radia nie słychać [m]
 const INSIDE_CUTOFF: float = 5000.0
 
 ## Teksty po angielsku, jak napisy na busach.
@@ -80,7 +82,7 @@ func _speaker(db: float) -> AudioStreamPlayer3D:
 	var p := AudioStreamPlayer3D.new()
 	p.position = Vector3(0, 0.9, 0.8) * Van.S
 	p.unit_size = 9.0
-	p.max_distance = 45.0
+	p.max_distance = REACH
 	p.volume_db = db
 	p.bus = &"Music"          # suwak „Muzyka” ścisza całe radio: kawałki, szum strojenia i spikera
 	add_child(p)
@@ -128,9 +130,15 @@ func _inside() -> bool:
 
 
 func _loudness() -> void:
-	_music.volume_db = _music_db + OUTSIDE_DB * _outside
-	_voice.volume_db = VOICE_DB + OUTSIDE_DB * _outside
+	var more: float = lerpf(INSIDE_DB, OUTSIDE_DB, _outside)
+	_music.volume_db = _music_db + more
+	_voice.volume_db = VOICE_DB + more
+	var cab: bool = _outside < 0.5
 	for p: AudioStreamPlayer3D in [_music, _voice]:
+		# W kabinie odległość i strona kamery się nie liczą, na zewnątrz zwykły dźwięk 3D z auta.
+		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED if cab else AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		p.max_distance = 0.0 if cab else REACH
+		p.panning_strength = 0.0 if cab else 1.0
 		p.attenuation_filter_cutoff_hz = lerpf(INSIDE_CUTOFF, OUTSIDE_CUTOFF, _outside)
 
 
