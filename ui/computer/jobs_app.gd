@@ -42,6 +42,13 @@ var _toast: PanelContainer
 var _toast_label: Label
 var _toast_tween: Tween
 var _timer: float = 0.0
+var _chips: Array[Button] = []       ## tryb kreatywny: oferty na dziś albo dowolny budynek
+var _houses: Dictionary = {}         ## budynek -> HouseTile
+
+## Wybór zostaje między kolejnymi siadaniami do komputera, żeby to samo zlecenie dało się puścić jeszcze raz.
+static var _any: bool = false
+static var _house: String = ""
+static var _seed: int = 1
 
 
 func build() -> void:
@@ -87,6 +94,13 @@ func _build_header(into: Control) -> void:
 	var box := _icon(UITheme.hud_icon("box"), 50)
 	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var row := header(into, HEAD, "Job Board", box)
+	for i in 2:
+		var tab := chip(["Today's Jobs", "Pick a Building"][i], HEAD)
+		tab.pressed.connect(func() -> void:
+			_any = i == 1
+			refresh())
+		row.add_child(tab)
+		_chips.append(tab)
 	row.add_child(_gap(26))
 	_day = _text("", 24, UITheme.TAPE, true)
 	row.add_child(_day)
@@ -133,6 +147,10 @@ func refresh() -> void:
 	_rep.text = "Rating %s★" % RivalCatalog.fmt(Company.rating()) if not Company.reviews.is_empty() else "New company, 3.0★ rating"
 
 	var busy: bool = computer.accepted_job != "" and not computer.is_heist()      # włamanie kończy się na darkwebie
+	var any: bool = _any and Company.creative
+	for i in _chips.size():
+		_chips[i].visible = Company.creative and not busy
+		_chips[i].set_pressed_no_signal(any == (i == 1))
 	_board.visible = not busy
 	_work.visible = busy
 	if busy:
@@ -140,6 +158,14 @@ func refresh() -> void:
 		_refresh_work()
 		return
 	_work_key = ""
+	if any:
+		if _shown_key != "budynki":
+			_rebuild_houses()
+		for id: String in _houses:
+			(_houses[id] as HouseTile).show_state(id == _house)
+		_picked = JobBoard.test_id(_seed, _house)
+		_refresh_side()
+		return
 	var key: String = ",".join(computer.market.map(func(e: Dictionary) -> String: return e["id"]))
 	if _shown_key != key:
 		_rebuild_cards(key)
@@ -153,6 +179,7 @@ func refresh() -> void:
 func _rebuild_cards(key: String) -> void:
 	_shown_key = key
 	_cards.clear()
+	_houses.clear()
 	_picked = ""
 	for c in _grid.get_children():
 		_grid.remove_child(c)
@@ -171,6 +198,27 @@ func _rebuild_cards(key: String) -> void:
 			_picked = job["id"]
 	if _picked == "" and not _cards.is_empty():
 		_picked = _cards.keys()[0]
+
+
+## Tryb kreatywny: wszystkie budynki, każdy da się odpalić od razu.
+func _rebuild_houses() -> void:
+	_shown_key = "budynki"
+	_cards.clear()
+	_houses.clear()
+	for c in _grid.get_children():
+		_grid.remove_child(c)
+		c.queue_free()
+	_grid.columns = 6
+	for h: Dictionary in JobBoard.test_houses():
+		var tile := HouseTile.new()
+		tile.info = h
+		tile.picked.connect(func(id: String) -> void:
+			_house = id
+			refresh())
+		_grid.add_child(tile)
+		_houses[JobBoard.house_id(h["path"])] = tile
+	if not _houses.has(_house):
+		_house = _houses.keys()[0]
 
 
 func _pick(id: String) -> void:
@@ -243,6 +291,18 @@ func _build_detail(job: Dictionary) -> Control:
 	_accept.disabled = why != ""
 	_accept.custom_minimum_size = Vector2(230, 62)
 	_accept.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if JobBoard.is_test(job["id"]):
+		var again := _button("Reroll", func() -> void:
+			_seed = randi_range(1, 2147483646)
+			refresh())
+		again.tooltip_text = "Same building, different stuff and a different second address."
+		for state: String in ["normal", "hover", "pressed"]:
+			(again.get_theme_stylebox(state) as StyleBoxFlat).bg_color = GREY.lightened(0.12 if state == "hover" else 0.0)
+			(again.get_theme_stylebox(state) as StyleBoxFlat).border_color = GREY.darkened(0.3)
+		again.custom_minimum_size = Vector2(150, 62)
+		again.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		foot.add_theme_constant_override("separation", 12)
+		foot.add_child(again)
 	foot.add_child(_accept)
 	return all
 
@@ -375,6 +435,8 @@ func _cargo(required: Array) -> Control:
 func _note(job: Dictionary) -> Array:
 	var e: Dictionary = computer.market_entry(job["id"])
 	var rival: String = RivalCatalog.display_name(job["rival"])
+	if JobBoard.is_test(job["id"]):
+		return ["Creative mode: run it as many times as you like. The board stays the way it was.", GREEN]
 	if e["done"]:
 		return ["Job done and settled.", GREEN]
 	if e["taken"] != "":
@@ -767,6 +829,30 @@ static func _item_tile(model: String, side: float, edge: Color) -> Control:
 	return p
 
 
+## Pigułka filtra na ciemnym pasku: wybrana jest jasna, z napisem w kolorze paska.
+static func chip(text: String, ink: Color) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.toggle_mode = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.add_theme_font_override("font", UITheme.app_font(800, -2))
+	b.add_theme_font_size_override("font_size", 20)
+	for state: Array in [["normal", Color(1, 1, 1, 0.1)], ["hover", Color(1, 1, 1, 0.2)], ["pressed", CARD], ["hover_pressed", CARD]]:
+		var s := ComputerScreen.box(state[1], 18, 0)
+		s.content_margin_left = 20
+		s.content_margin_right = 20
+		s.content_margin_top = 8
+		s.content_margin_bottom = 8
+		b.add_theme_stylebox_override(state[0], s)
+	for c: String in ["font_color", "font_hover_color"]:
+		b.add_theme_color_override(c, Color(1.0, 0.95, 0.86))
+	for c: String in ["font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(c, ink)
+	return b
+
+
 static func _button(text: String, on_press: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -900,6 +986,52 @@ class OfferCard extends PanelContainer:
 		else:
 			_foot.text = "Gone after %d jobs" % left
 		_foot.add_theme_color_override("font_color", color)
+
+
+## Mały kafelek budynku na liście trybu kreatywnego.
+class HouseTile extends PanelContainer:
+	signal picked(id: String)
+
+	var info: Dictionary
+	var _style: StyleBoxFlat
+	var _on: bool = false
+
+	func _ready() -> void:
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		size_flags_vertical = Control.SIZE_EXPAND_FILL
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		_style = JobsApp._shadowed(ComputerScreen.box(CARD, 18, 4))
+		_style.border_color = CARD
+		add_theme_stylebox_override("panel", _style)
+		var all := VBoxContainer.new()
+		all.add_theme_constant_override("separation", 0)
+		all.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(all)
+		var photo: PanelContainer = JobsApp._backdrop(int(info["district"]), 90.0, 14)
+		photo.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var pic := ComputerScreen.padded(JobsApp._model(JobBoard.house_id(info["path"])), 6, 6)
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		photo.add_child(pic)
+		all.add_child(photo)
+		var title: Label = JobsApp._wrap(JobsApp._text(info["mission"] if info["mission"] != "" else info["name"], 17, INK, true))
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.custom_minimum_size.y = 52
+		var pad := ComputerScreen.padded(title, 6, 4)
+		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		all.add_child(pad)
+		mouse_entered.connect(func() -> void: _edge(true))
+		mouse_exited.connect(func() -> void: _edge(false))
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			picked.emit(JobBoard.house_id(info["path"]))
+
+	func _edge(hover: bool) -> void:
+		_style.border_color = ORANGE if _on else (Color(0.96, 0.76, 0.48) if hover else CARD)
+
+	func show_state(on: bool) -> void:
+		_on = on
+		_edge(false)
 
 
 ## Pieczątka w poprzek zdjęcia.

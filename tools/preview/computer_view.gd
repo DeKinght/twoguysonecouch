@@ -1,6 +1,6 @@
 extends Node3D
-## Zdjęcia całego komputera w biurze: pulpit i każda aplikacja na sztucznych danych. nowa = pierwsza minuta firmy, srodek = ranga 4, zlecenie = w trakcie roboty.
-## xvfb-run -s "-screen 0 1920x1080x24" godot --path . --fixed-fps 60 --windowed --resolution 1920x1080 --audio-driver Dummy res://tools/preview/computer_view.tscn -- <katalog> [pl] [nowa|srodek|zlecenie ...]
+## Zdjęcia całego komputera w biurze: pulpit i każda aplikacja na sztucznych danych. nowa = pierwsza minuta firmy, srodek = ranga 4, zlecenie = w trakcie roboty, kreatywny = lista budynków.
+## xvfb-run -s "-screen 0 1920x1080x24" godot --path . --fixed-fps 60 --windowed --resolution 1920x1080 --audio-driver Dummy res://tools/preview/computer_view.tscn -- <katalog> [pl] [nowa|srodek|zlecenie|kreatywny ...]
 
 var out: String
 
@@ -17,6 +17,12 @@ func _run() -> void:
 	modes.erase("pl")
 	for mode: String in modes if not modes.is_empty() else ["nowa", "srodek", "zlecenie"]:
 		TestCompany.open(true)
+		Company.creative = mode == "kreatywny"
+		Company.career = not Company.creative
+		if Company.creative:
+			Company.money = Company.CREATIVE_MONEY
+			Company.debt = 0
+		JobsApp._any = Company.creative
 		if mode == "srodek":
 			Company.renoma = 190
 			Company.jobs_done = 9

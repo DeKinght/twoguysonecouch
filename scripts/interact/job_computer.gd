@@ -252,8 +252,10 @@ func offer_blocker(job_id: String) -> String:
 	return Company.offer_blocker(JobBoard.get_offer(job_id))
 
 
-## Wpis rynku dla oferty (left, taken, done, pay) albo {}.
+## Wpis rynku dla oferty (left, taken, done, pay) albo {}. Zlecenie z wybranego budynku (tryb kreatywny) nie wisi na tablicy i jest zawsze wolne.
 func market_entry(job_id: String) -> Dictionary:
+	if JobBoard.is_test(job_id):
+		return {"id": job_id, "left": JobBoard.ALL_DAY, "taken": "", "done": false, "pay": 0} if Company.creative and not JobBoard.get_offer(job_id).is_empty() else {}
 	for e: Dictionary in market:
 		if e["id"] == job_id:
 			return e
@@ -329,6 +331,8 @@ func _server_sync_board() -> void:
 
 ## Host: zlecenie rozliczone - zostaje na tablicy jako zrobione, a konkurencja zabiera to, na co przyszła pora.
 func _server_after_job(job_id: String, pay: int) -> void:
+	if JobBoard.is_test(job_id):
+		return                             # spoza tablicy: niczego na niej nie zmienia
 	var gone: PackedStringArray = []
 	var mine: Dictionary = market_entry(job_id)
 	if not mine.is_empty():
@@ -656,7 +660,7 @@ func _rpc_free_roam_finished() -> void:
 
 
 func _server_accept(peer_id: int, job_id: String) -> void:
-	var on_board: bool = offers().any(func(o: Dictionary) -> bool: return o["id"] == job_id)
+	var on_board: bool = offers().any(func(o: Dictionary) -> bool: return o["id"] == job_id) or JobBoard.is_test(job_id) and not market_entry(job_id).is_empty()
 	if user_id == peer_id and accepted_job == "" and on_board:
 		crew_size = maxi(1, Net.players.size())
 		_broadcast(user_id, job_id, peer_id, randi_range(1, 2147483646))

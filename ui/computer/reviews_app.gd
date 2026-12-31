@@ -43,7 +43,7 @@ func build() -> void:
 	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(space)
 	for i in MOODS.size():
-		var b := _chip(MOODS[i])
+		var b := JobsApp.chip(MOODS[i], HEAD)
 		b.pressed.connect(func() -> void: _filter(0, i))
 		head.add_child(b)
 		_chips.append(b)
@@ -151,30 +151,6 @@ func _filter(stars: int, mood: int) -> void:
 	_key = "-"
 	_scroll.scroll_vertical = 0
 	refresh()
-
-
-## Pigułka filtra na ciemnym pasku: wybrana jest jasna.
-static func _chip(text: String) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.toggle_mode = true
-	b.focus_mode = Control.FOCUS_NONE
-	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	b.add_theme_font_override("font", UITheme.app_font(800, -2))
-	b.add_theme_font_size_override("font_size", 20)
-	for state: Array in [["normal", Color(1, 1, 1, 0.1)], ["hover", Color(1, 1, 1, 0.2)], ["pressed", JobsApp.CARD], ["hover_pressed", JobsApp.CARD]]:
-		var s := ComputerScreen.box(state[1], 18, 0)
-		s.content_margin_left = 20
-		s.content_margin_right = 20
-		s.content_margin_top = 8
-		s.content_margin_bottom = 8
-		b.add_theme_stylebox_override(state[0], s)
-	for c: String in ["font_color", "font_hover_color"]:
-		b.add_theme_color_override(c, Color(1.0, 0.95, 0.86))
-	for c: String in ["font_pressed_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(c, HEAD)
-	return b
 
 
 func refresh() -> void:

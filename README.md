@@ -203,6 +203,8 @@ drzwi i szyby auta głos jest przytłumiony, w jednym aucie pełny. W lobby, na 
 - **Tryb kreatywny**: zielona karta pod firmami (`Company.CREATIVE`, własny zapis `company_creative.cfg`, żadnej firmy nie rusza). Odpala się jak firma,
   także z kumplami. Konto i gotówka wracają do 999 999 zł po każdej operacji (`Company._top_up`), nie ma kredytu, rat ani limitu zleceń, części do busa są
   odblokowane (`owns`), na regale leży cały sprzęt, a VIP-y, przetargi i włamania nie patrzą na ocenę ani zaufanie. Reguły: `Company.creative`, u gościa ze stanu hosta.
+  W Zleceniach na komputerze jest wtedy zakładka **Wybierz budynek**: każdy budynek da się odpalić od razu i dowolnie wiele razy, a „Przelosuj” zmienia rzeczy,
+  układ i drugi adres (`JobBoard.test_id`, id `t<ziarno>_<budynek>`). Tablica dnia się od tego nie zmienia.
   Test (dwa procesy naraz): `tools/preview/creative_check.tscn -- host|join`.
 - **Latanie** (tylko tryb kreatywny, `Player.flying`): dwa razy skok włącza i wyłącza, skok w górę, kucanie w dół (do podłogi = ląduje), sprint szybciej.
   Ściany zatrzymują, sufit lotu to `FLY_CEILING`, w locie nikt się nie potyka, a po wyłączeniu ląduje się miękko. Noclip pod F12 został bez zmian.

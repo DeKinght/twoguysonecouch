@@ -13356,7 +13356,12 @@
 "Spent today": "Wydane dziś",
 "Still short for the payment": "Brakuje do raty",
 "Left after the payment": "Zostanie po racie",
-"Stamps: 5★ review, all of the boss's wagers, everything delivered, damage up to 5%.": "Pieczątki: opinia 5★, wszystkie zakłady szefa, wszystko dowiezione i szkody do 5%."
+"Stamps: 5★ review, all of the boss's wagers, everything delivered, damage up to 5%.": "Pieczątki: opinia 5★, wszystkie zakłady szefa, wszystko dowiezione i szkody do 5%.",
+"Today's Jobs": "Na dziś",
+"Pick a Building": "Wybierz budynek",
+"Reroll": "Przelosuj",
+"Same building, different stuff and a different second address.": "Ten sam budynek, inne rzeczy i inny drugi adres.",
+"Creative mode: run it as many times as you like. The board stays the way it was.": "Tryb kreatywny: odpalajcie, ile razy chcecie. Tablica na dziś się od tego nie zmienia."
 },
 "templates": [
 [
