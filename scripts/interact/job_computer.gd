@@ -53,7 +53,8 @@ var session: JobSession
 var heist: HeistSession
 
 var _glow: StandardMaterial3D
-var _screen_ui: ComputerScreen
+var _screen_ui: ComputerScreen       ## otwarty ekran (null = nikt u nas nie siedzi)
+var _desk: ComputerScreen            ## ten sam ekran, zbudowany raz i uśpiony między siadaniami
 
 
 ## Wołane przez poziom po ustawieniu pozycji: strefa na E i świecący ekran.
@@ -706,13 +707,28 @@ func _open_screen() -> void:
 	if player == null or _screen_ui != null:
 		request_leave()
 		return
-	_screen_ui = ComputerScreen.new()
-	_screen_ui.computer = self
-	_screen_ui.player = player
-	_screen_ui.closed.connect(func() -> void:
+	_make_desk()
+	_screen_ui = _desk
+	_desk.sit(player)
+
+
+func _make_desk() -> void:
+	if _desk != null:
+		return
+	_desk = ComputerScreen.new()
+	_desk.computer = self
+	_desk.closed.connect(func() -> void:
 		_screen_ui = null
 		request_leave())
-	get_parent().add_child(_screen_ui)  # do poziomu - znika razem z nim przy zmianie sceny
+	get_parent().add_child(_desk)  # do poziomu - znika razem z nim przy zmianie sceny
+
+
+## Pod ekranem wczytywania (Net): buduje komputer zawczasu, żeby pierwsze siadanie nie zacinało gry.
+func prepare() -> void:
+	if _desk != null or DisplayServer.get_name() == "headless":
+		return
+	_make_desk()
+	await _desk.prepare()
 
 
 func _refresh_glow() -> void:

@@ -1,6 +1,7 @@
 class_name ComputerScreen
 extends CanvasLayer
-## Ekran komputera firmy (system Kanapa 98). Tworzy go JobComputer u gracza, który usiadł.
+## Ekran komputera firmy (system Kanapa 98). Tworzy go JobComputer: raz, pod ekranem wczytywania (prepare), a potem tylko
+## budzi (sit) i usypia po wylogowaniu. Budowany dopiero przy siadaniu zacinał grę: pulpit 0,1 s, a każda aplikacja 0,2-0,6 s.
 ##
 ## Najpierw kamera podjeżdża do monitora, system się uruchamia (BootScreen, 3 s), potem pokazuje się pulpit: tapeta, ikony aplikacji
 ## i pasek zadań (aplikacje, stan konta, zegar, "Wyloguj"). Kliknięcie ikony otwiera aplikację
@@ -15,6 +16,7 @@ const ZOOM_TIME: float = 0.45
 const CURSOR: String = "res://assets/ui/kursor/%s.svg"
 const CLICK: String = "res://assets/audio/ui/komp_%s.wav"
 const TASKBAR_H: float = 62.0
+const PHOTOS_MS: int = 8000          ## najdłużej tyle ekran wczytywania czeka na zdjęcia klientów
 
 ## Rejestr aplikacji: id, podpis ikony, skrypt (ComputerApp), wygląd kafelka.
 ## "head" = aplikacja sama rysuje pasek z tytułem i krzyżykiem (ComputerApp.header), inaczej dostaje zwykły.
@@ -56,6 +58,9 @@ var _boot: BootScreen
 var _wallpaper: DesktopWallpaper
 var _picker: WallpaperPicker
 var _sounds: Dictionary = {}
+## Ktoś siedzi przy komputerze. Uśpiony ekran nic nie liczy, nie rysuje i nie słucha zmian w firmie.
+var live: bool = false
+var _warming: bool = false
 
 ## Kafelek ikonki wolnej jazdy (mały, w rogu - to nie jest zwykła aplikacja ani zlecenie).
 const FREE_ROAM_TILE: Dictionary = {"id": "free_roam",
@@ -66,6 +71,61 @@ const FREE_ROAM_SIZE: float = 64.0
 
 func _ready() -> void:
 	layer = 20
+	_build_ui()
+	computer.state_changed.connect(_refresh)
+	Company.changed.connect(_refresh)
+	if player != null:
+		sit(player)
+	else:
+		_sleep()
+
+
+## Pod ekranem wczytywania: buduje każdą aplikację i raz ją rysuje, żeby tekstury, litery i shadery były już na karcie.
+func prepare() -> void:
+	_warming = true
+	visible = true
+	_root.modulate.a = 1.0
+	for at: float in [1.2, 2.4]:                       # BIOS i ekran ładowania
+		_boot.preview(at)
+		await _drawn()
+		if not _warming:
+			return
+	_boot.visible = false
+	for info: Dictionary in APPS:
+		_window(info["id"]).visible = true
+		_app(info["id"]).on_open()
+		await _drawn()
+		if not _warming:
+			return
+		_window(info["id"]).visible = false
+	# Zdjęcia klientów robią się po jednym - też teraz, a nie w pierwszych sekundach gry.
+	var give_up: int = Time.get_ticks_msec() + PHOTOS_MS
+	var calm: int = 0                                  # między dwoma zdjęciami jest klatka przerwy
+	while _warming and calm < 4 and Time.get_ticks_msec() < give_up:
+		calm = 0 if ClientPhoto.busy() else calm + 1
+		await get_tree().process_frame
+	if not _warming:
+		return
+	_warming = false
+	_sleep()
+
+
+func _drawn() -> void:
+	for i in 2:
+		await get_tree().process_frame
+
+
+## Gracz siada: kamera podjeżdża do monitora i system startuje.
+func sit(who: Player) -> void:
+	_warming = false
+	player = who
+	live = true
+	_closing = false
+	visible = true
+	process_mode = Node.PROCESS_MODE_INHERIT
+	for app_id: String in _apps:
+		(_apps[app_id] as Control).visible = false
+	_boot.reset()
 	Settings.menu_open = true  # blokuje ruch, E i chwytanie
 	player.grabber.release()
 
@@ -80,25 +140,43 @@ func _ready() -> void:
 	tween.tween_property(_camera, "global_transform", computer.view_transform(), ZOOM_TIME)
 	tween.tween_callback(_show_desktop)
 
-	_build_ui()
 	_root.modulate.a = 0.0
-	computer.state_changed.connect(_refresh)
-	Company.changed.connect(_refresh)
 	_refresh()
+	_refresh_taskbar()
 	# Trwa zlecenie: od razu aplikacja Zleceń (tam jest "Zakończ zlecenie").
 	if computer.accepted_job != "":
 		open_app("darkweb" if computer.is_heist() else "jobs", false)
 
 
 func _exit_tree() -> void:
-	Settings.menu_open = false
-	set_cursor(false)
 	if Company.changed.is_connected(_refresh):
 		Company.changed.disconnect(_refresh)
+	if live:
+		_stand_up()
+
+
+## Oddaje graczowi kamerę i sterowanie.
+func _stand_up() -> void:
+	live = false
+	Settings.menu_open = false
+	set_cursor(false)
 	if is_instance_valid(_camera):
 		_camera.queue_free()
 	if is_instance_valid(player):
 		player.camera.make_current()
+
+
+func _sleep() -> void:
+	if is_instance_valid(_picker):
+		_picker.queue_free()
+	if _open_id != "":
+		_hide_window(_open_id, false)
+		_open_id = ""
+	for id: String in _sounds:
+		(_sounds[id] as AudioStreamPlayer).stop()      # wstrzymany dograłby się przy następnym siadaniu
+	_boot.stop()
+	visible = false
+	process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func _input(event: InputEvent) -> void:
@@ -141,8 +219,9 @@ func close() -> void:
 	if is_instance_valid(player):
 		tween.tween_property(_camera, "global_transform", player.camera.global_transform, ZOOM_TIME * 0.8)
 	tween.tween_callback(func() -> void:
-		closed.emit()
-		queue_free())
+		_stand_up()
+		_sleep()
+		closed.emit())
 
 
 func _show_desktop() -> void:
@@ -150,10 +229,29 @@ func _show_desktop() -> void:
 	set_cursor(true)
 	_root.modulate.a = 1.0
 	_boot.start()
+	_catch_up()
+
+
+## Zmiany od ostatniego siadania (nowe oferty, opinie, rachunki): aplikacje nadrabiają je po kolei za ekranem startowym.
+func _catch_up() -> void:
+	for app_id: String in _apps:
+		if not live or _closing:
+			return
+		if app_id == _open_id:
+			continue
+		await _app(app_id).catch_up()
+		var window: Control = _apps[app_id]
+		if _booting() and app_id != _open_id:          # ułożone i narysowane, dopóki zasłania je start systemu
+			window.scale = Vector2.ONE
+			window.modulate.a = 1.0
+			window.visible = true
+		await _drawn()
+		if app_id != _open_id:
+			window.visible = false
 
 
 func _booting() -> bool:
-	return is_instance_valid(_boot) and _boot.time < BootScreen.FADE_FROM
+	return _boot.time < BootScreen.FADE_FROM
 
 
 ## Dźwięk komputera (komp_<id>.wav); `vary` = losowa zmiana wysokości.
@@ -186,10 +284,7 @@ func open_app(app_id: String, animate: bool = true) -> void:
 	if _open_id != "" and _open_id != app_id:
 		_hide_window(_open_id, false)
 	_open_id = app_id
-	var window: Control = _apps.get(app_id)
-	if window == null:
-		window = _build_window(info)
-		_apps[app_id] = window
+	var window: Control = _window(app_id)
 	window.visible = true
 	_window_host.move_child(window, -1)
 	_app(app_id).on_open()
@@ -235,6 +330,12 @@ func _hide_window(app_id: String, animate: bool) -> void:
 func _app(app_id: String) -> ComputerApp:
 	var window: Control = _apps.get(app_id)
 	return window.get_meta("app") as ComputerApp if window != null else null
+
+
+func _window(app_id: String) -> Control:
+	if not _apps.has(app_id):
+		_apps[app_id] = _build_window(app_info(app_id))
+	return _apps[app_id]
 
 
 func _build_window(info: Dictionary) -> Control:
@@ -545,6 +646,8 @@ func _separator() -> Control:
 
 ## Stan zlecenia / konta zmienił się - pasek, odznaki ikon i otwarte aplikacje.
 func _refresh() -> void:
+	if not live:
+		return
 	if _balance != null:
 		_balance.text = _money(Company.money)
 		_balance.add_theme_color_override("font_color", UITheme.TEXT if Company.money >= 0 else UITheme.DANGER_HOVER)
@@ -564,8 +667,8 @@ func _refresh() -> void:
 			var free: int = computer.offers().filter(func(o: Dictionary) -> bool: return computer.offer_blocker(o["id"]) == "").size()
 			icon.set_badge(str(free) if free > 0 else "", UITheme.DANGER)
 			_task_badge("jobs", str(free) if free > 0 else "", UITheme.DANGER)
-	for app_id: String in _apps:
-		_app(app_id).refresh()
+	if _open_id != "" and _app(_open_id) != null:      # pozostałe odświeżą się przy otwarciu (on_open)
+		_app(_open_id).refresh()
 
 
 ## Kółko z liczbą na ikonie w pasku zadań, tak samo jak na pulpicie ("" = brak).

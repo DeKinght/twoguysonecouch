@@ -31,6 +31,7 @@ var _board: HBoxContainer
 var _grid: GridContainer
 var _cards: Dictionary = {}          ## id oferty -> OfferCard
 var _shown_key: String = "-"
+var _to_add: Array = []              ## oferty, których karty jeszcze nie stoją (catch_up)
 var _picked: String = ""
 var _side: PanelContainer            ## szczegóły wybranej oferty albo wieczór
 var _side_key: String = ""
@@ -168,7 +169,9 @@ func refresh() -> void:
 		return
 	var key: String = ",".join(computer.market.map(func(e: Dictionary) -> String: return e["id"]))
 	if _shown_key != key:
-		_rebuild_cards(key)
+		_clear_cards(key)
+	while not _to_add.is_empty():
+		_add_card()
 	for id: String in _cards:
 		(_cards[id] as OfferCard).show_state(computer.market_entry(id), computer.offer_blocker(id), id == _picked)
 	_refresh_side()
@@ -176,8 +179,19 @@ func refresh() -> void:
 
 # --- Karty -----------------------------------------------------------------------------------
 
-func _rebuild_cards(key: String) -> void:
+func catch_up() -> void:
+	var key: String = ",".join(computer.market.map(func(e: Dictionary) -> String: return e["id"]))
+	if computer.accepted_job == "" and not (_any and Company.creative) and _shown_key != key:
+		_clear_cards(key)
+		while not _to_add.is_empty():
+			_add_card()
+			await get_tree().process_frame
+	refresh()
+
+
+func _clear_cards(key: String) -> void:
 	_shown_key = key
+	_to_add = computer.market.duplicate()
 	_cards.clear()
 	_houses.clear()
 	_picked = ""
@@ -185,10 +199,12 @@ func _rebuild_cards(key: String) -> void:
 		_grid.remove_child(c)
 		c.queue_free()
 	_grid.columns = 3 if computer.market.size() > 4 else 2      # młoda firma ma mniej ofert
-	for e: Dictionary in computer.market:
-		var job: Dictionary = JobBoard.get_offer(e["id"])
-		if job.is_empty():
-			continue
+
+
+func _add_card() -> void:
+	var e: Dictionary = _to_add.pop_front()
+	var job: Dictionary = JobBoard.get_offer(e["id"])
+	if not job.is_empty():
 		var card := OfferCard.new()
 		card.job = job
 		card.picked.connect(_pick)
@@ -196,13 +212,14 @@ func _rebuild_cards(key: String) -> void:
 		_cards[job["id"]] = card
 		if _picked == "" and computer.offer_blocker(job["id"]) == "":
 			_picked = job["id"]
-	if _picked == "" and not _cards.is_empty():
+	if _to_add.is_empty() and _picked == "" and not _cards.is_empty():
 		_picked = _cards.keys()[0]
 
 
 ## Tryb kreatywny: wszystkie budynki, każdy da się odpalić od razu.
 func _rebuild_houses() -> void:
 	_shown_key = "budynki"
+	_to_add.clear()
 	_cards.clear()
 	_houses.clear()
 	for c in _grid.get_children():
@@ -666,7 +683,7 @@ func _build_toast() -> void:
 
 
 func _show_notice(text: String, style: String) -> void:
-	if _toast == null:
+	if _toast == null or screen != null and not screen.live:
 		return
 	_toast_label.text = text
 	_toast.add_theme_stylebox_override("panel", _shadowed(ComputerScreen.box(RED if style == "CartoonRed" else GREEN, 18, 0)))

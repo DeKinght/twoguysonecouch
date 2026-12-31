@@ -37,6 +37,11 @@ func _ready() -> void:
 	_render(key, back, [-20.0, -11.0, 11.0, 20.0][turn])
 
 
+## Czy jakieś zdjęcie właśnie się robi (komputer czeka na nie pod ekranem wczytywania).
+static func busy() -> bool:
+	return is_instance_valid(_painter)
+
+
 func _exit_tree() -> void:
 	if _painter == self:
 		_painter = null
@@ -51,6 +56,17 @@ func _render(key: String, back: Color, yaw: float) -> void:
 			texture = _cache[key]
 			return
 	_painter = self
+	# Model postaci, której jeszcze nie było, wczytuje się w tle (wprost zatrzymywał grę na 0,1 s).
+	if not Pedestrian._scenes.has(variant):
+		var path: String = Pedestrian.VARIANTS[variant]["scene"]
+		if ResourceLoader.load_threaded_request(path) == OK:
+			while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				await get_tree().process_frame
+				if not is_inside_tree():
+					return
+			var scene := ResourceLoader.load_threaded_get(path) as PackedScene
+			if scene != null:
+				Pedestrian._scenes[variant] = scene
 	var vp := SubViewport.new()
 	vp.size = Vector2i(RENDER, RENDER)
 	vp.own_world_3d = true

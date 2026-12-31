@@ -59,6 +59,11 @@ func refresh() -> void:
 	pass
 
 
+## Jak refresh(), ale w trakcie uruchamiania systemu: dużo kart układa po jednej na klatkę, żeby otwarcie okna nie zacięło gry.
+func catch_up() -> void:
+	refresh()
+
+
 ## Co klatkę, gdy okno jest na wierzchu.
 func tick(_delta: float) -> void:
 	pass

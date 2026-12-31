@@ -36,6 +36,7 @@ const STEPS: Array = [
 
 var time: float = -1.0
 var _screen: Control
+var _holder: SubViewportContainer
 var _font: FontFile
 var _sounds: Dictionary = {}
 var _done: bool = false
@@ -51,7 +52,7 @@ func _ready() -> void:
 	var holder := SubViewportContainer.new()
 	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
 	holder.stretch = true
-	holder.stretch_shrink = maxi(1, roundi(get_viewport_rect().size.y / 360.0))
+	_holder = holder
 	holder.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(holder)
@@ -76,6 +77,29 @@ func _ready() -> void:
 		p.stream = load(SOUND % id)
 		add_child(p)
 		_sounds[id] = p
+
+
+## Czarny ekran przed startem (kamera dopiero podjeżdża).
+func reset() -> void:
+	stop()
+	preview(-1.0)
+
+
+## Pokazuje jedną chwilę uruchamiania, bez dźwięku.
+func preview(at: float) -> void:
+	_holder.stretch_shrink = maxi(1, roundi(get_viewport_rect().size.y / 360.0))
+	_done = false
+	time = at
+	visible = true
+	modulate.a = 1.0
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_screen.queue_redraw()
+
+
+func stop() -> void:
+	_done = true
+	for id: String in _sounds:
+		(_sounds[id] as AudioStreamPlayer).stop()
 
 
 func start() -> void:
@@ -108,7 +132,6 @@ func _advance(to: float) -> void:
 	if time >= LENGTH:
 		_done = true
 		visible = false
-		(_sounds["start"] as AudioStreamPlayer).finished.connect(queue_free)
 
 
 func _gui_input(event: InputEvent) -> void:

@@ -394,6 +394,11 @@ func _load_level(path: String) -> void:
 		return
 	if is_instance_valid(screen):
 		screen.set_step("Preparing graphics")
+	var pc := tree.get_first_node_in_group("job_computer") as JobComputer
+	if pc != null:
+		await pc.prepare()
+		if id != _load_id:
+			return
 	await ShaderWarmup.settle(tree)
 	if id == _load_id and is_instance_valid(screen):
 		screen.close()
