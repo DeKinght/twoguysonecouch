@@ -13337,7 +13337,11 @@
 "Park by the house": "Zaparkujcie przy domu",
 "Back end toward the door, so there's less carrying.": "Tyłem do drzwi, będzie mniej noszenia.",
 "Open the back of the van": "Otwórzcie pakę",
-"The lowered door makes a ramp.": "Opuszczona klapa to rampa."
+"The lowered door makes a ramp.": "Opuszczona klapa to rampa.",
+"Edge smoothing": "Wygładzanie krawędzi",
+"Smoothest calms fences and cables too.": "Najgładsze uspokaja też siatki i kable.",
+"Smooth": "Gładkie",
+"Smoothest": "Najgładsze"
 },
 "templates": [
 [

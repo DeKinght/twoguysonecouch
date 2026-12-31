@@ -154,5 +154,9 @@
 "[%s] get out": "[%s] wysiądź",
 "Open the back of the van": "Otwórzcie pakę",
 "The lowered door makes a ramp.": "Opuszczona klapa to rampa.",
-"[%s] open the back": "[%s] otwórz pakę"
+"[%s] open the back": "[%s] otwórz pakę",
+"Edge smoothing": "Wygładzanie krawędzi",
+"Smoothest calms fences and cables too.": "Najgładsze uspokaja też siatki i kable.",
+"Smooth": "Gładkie",
+"Smoothest": "Najgładsze"
 }

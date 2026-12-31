@@ -5,7 +5,7 @@ shader_type canvas_item;
 uniform float vignette_strength : hint_range(0.0, 1.0) = 0.42;
 uniform float vignette_softness : hint_range(0.1, 1.5) = 0.75;
 uniform vec4 vignette_color : source_color = vec4(0.07, 0.04, 0.03, 1.0);
-uniform float grain : hint_range(0.0, 0.2) = 0.035;
+uniform float grain : hint_range(0.0, 0.2) = 0.015;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);

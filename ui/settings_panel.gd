@@ -22,6 +22,7 @@ var _volume: Array = []
 var _group_sliders: Dictionary = {}  ## grupa dźwięków -> [HSlider, Label]
 var _fps: Picker
 var _quality: Picker
+var _edges: Picker
 var _traffic: Picker
 var _notes: Picker
 var _language: Picker
@@ -174,6 +175,7 @@ func _game_page() -> Control:
 	_language = _picker_row(page, "Language", "Język. Everyone in the crew can pick their own.", Lang.NAMES, func(i: int) -> void: Settings.set_language(Lang.LANGS[i]))
 	_sens = _slider_row(page, "Mouse sensitivity", "", 0.1, 3.0, 0.05, Settings.sensitivity_mult, func(v: float) -> void: Settings.set_sensitivity(v))
 	_quality = _picker_row(page, "Graphics quality", "Automatic turns itself down when the game slows down.", Settings.QUALITY_NAMES, func(i: int) -> void: Settings.set_quality(i))
+	_edges = _picker_row(page, "Edge smoothing", "Smoothest calms fences and cables too.", Settings.EDGE_NAMES, func(i: int) -> void: Settings.set_edges(i))
 	var rates: Array[String] = []
 	for value: int in Settings.FPS_OPTIONS:
 		rates.append(Settings.fps_text(value))
@@ -184,6 +186,9 @@ func _game_page() -> Control:
 		cars.append(Settings.TRAFFIC_NAMES[i] + ("" if n == 0 else " (%d cars)" % n))
 	_traffic = _picker_row(page, "Traffic", "Cars and pedestrians in the city. The host's setting counts.", cars, func(i: int) -> void: Settings.set_traffic_level(i))
 	_notes = _picker_row(page, "Job notebook", "How the list of things to move looks.", Settings.NOTEBOOK_NAMES, func(i: int) -> void: Settings.set_notebook_skin(i))
+	for row: Node in page.get_children():               # siedem wierszy: ciaśniej, żeby ostatni nie wyszedł za kartkę
+		if row is HBoxContainer:
+			(row as HBoxContainer).custom_minimum_size.y = minf((row as HBoxContainer).custom_minimum_size.y, 70.0)
 	return page
 
 
@@ -370,6 +375,7 @@ func _refresh() -> void:
 	(_sens[1] as Label).text = "%.2f×" % Settings.sensitivity_mult
 	_traffic.show_option(Settings.traffic_level)
 	_quality.show_option(Settings.quality)
+	_edges.show_option(Settings.edges)
 	_notes.show_option(Settings.notebook_skin)
 	_language.show_option(Lang.LANGS.find(Settings.language))
 	_fps.show_option(maxi(0, Settings.FPS_OPTIONS.find(Settings.max_fps)))

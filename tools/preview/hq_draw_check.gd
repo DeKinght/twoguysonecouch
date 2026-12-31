@@ -3,6 +3,7 @@ extends "res://tools/preview/perf_check.gd"
 ## i części poziomu. Potrzebuje okna. "sklad" = wypisz podział, "zdjecia=<katalog>" = zapisz ujęcia.
 ## godot --path . --windowed --resolution 1280x720 --audio-driver Dummy res://tools/preview/hq_draw_check.tscn -- <port> [zdjecia=katalog]
 ## ... -- <port> sklad <ujęcie> [samo]
+## ... -- <port> krawedzie [zdjecia=katalog]   (koszt karty dla każdego wygładzania krawędzi; w --resolution 1920x1080)
 ## ... -- <port> start samo   (pierwsze sekundy w Siedzibie: które lampy rysują i co się przy nich rusza)
 ## ... -- <port> czas [lampy] [wszystkie]    (co się dzieje przez kilka sekund po dojściu do Siedziby, domu klienta i domu docelowego)
 
@@ -45,6 +46,10 @@ func _run() -> void:
 	level.add_child(cam)
 	cam.make_current()
 	var me: Player = Net.get_player(1)
+	if "krawedzie" in args:
+		await _edges(cam, me, args)
+		get_tree().quit()
+		return
 	if "start" in args:
 		await _first(cam, me)
 		get_tree().quit()
@@ -241,3 +246,24 @@ func _first(cam: Camera3D, me: Player) -> void:
 		var top: Array = moved.keys().filter(func(k: String) -> bool: return not ("[400]" in k or "[800]" in k or "[8000]" in k))    # bez postaci i aut
 		top.sort_custom(func(a: String, b: String) -> bool: return moved[a] > moved[b])
 		print("czas %.1f s: cienie %d rys., klatek %d | maski %s | rusza sie %d: %s" % [part * 0.5, d / n, n, turned, moved.size(), top.slice(0, 12).map(func(k: String) -> String: return "%s x%d" % [k, moved[k]])])
+
+
+const EDGES: Array = [["bez", 0, 0], ["fxaa", 1, 0], ["smaa", 2, 0], ["smaa_msaa2", 2, 1], ["smaa_msaa4", 2, 2]]   # [nazwa, screen_space_aa, msaa_3d]
+
+
+func _edges(cam: Camera3D, me: Player, args: PackedStringArray) -> void:
+	(level.get_node("DynamicResolution") as Node).process_mode = Node.PROCESS_MODE_DISABLED
+	var vp: Viewport = get_viewport()
+	vp.scaling_3d_scale = 1.0
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	for v: Array in [VIEWS[1], VIEWS[2], VIEWS[5]]:
+		_look(cam, me, v)
+		await get_tree().create_timer(5.0).timeout          # aż rzeczy się ułożą i lampy ucichną
+		for e: Array in EDGES:
+			vp.screen_space_aa = e[1]
+			vp.msaa_3d = e[2]
+			await get_tree().create_timer(0.4).timeout
+			print("%-24s %-11s %s, pamiec %d MB" % [v[0], e[0], await _times(), Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
+			for a: String in args:
+				if a.begins_with("zdjecia="):
+					vp.get_texture().get_image().save_png(a.trim_prefix("zdjecia=").path_join("%s_%s.png" % [String(v[0]).replace(" ", "_").replace(",", ""), e[0]]))
