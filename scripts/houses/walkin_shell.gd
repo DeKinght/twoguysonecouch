@@ -113,7 +113,7 @@ func _add_shadow(visual: Node3D, parts: Array, key: String, inside: bool) -> voi
 		solid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		visual.add_child(solid, true)
 		made.append(solid)
-	if not inside and DisplayServer.get_name() != "headless":
+	if not inside and not RenderTuning.no_picture():
 		LampGate.add_walls(visual, made)
 
 

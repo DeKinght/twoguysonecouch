@@ -38,7 +38,11 @@ const WALLS: int = 1 << 20            ## warstwa fizyki: ściany i stropy tylko 
 const WALL: float = 0.04              ## mniejsze trójkąty (listwy, śruby) nic nie zasłaniają, a wydłużały wczytywanie [podwójne m2]
 
 const NEAR: float = 6.0               ## z tak bliska cień postaci jest zawsze: widać go też zza rogu [m]
+const STOREY: float = 2.4             ## chyba że to inne piętro: przez strop nic zza rogu nie wystaje [m]
 const FAR: float = 15.0               ## a z takiej odległości już go nie widać [m]
+const BIG: float = 8.0                ## tyle najdalej od swojego środka sięga auto albo niesiona rzecz [m]
+const STILL: float = 0.03             ## kto przesunął się o mniej, ten stoi [m]
+const AGAIN: int = 1500               ## a co tyle i tak sprawdzamy go od nowa [ms]
 const WATCH: int = 250                ## co tyle sprawdzamy, czy kamera widzi postać [ms]
 
 var _next: int = 0
@@ -194,8 +198,9 @@ func _physics_process(_delta: float) -> void:
 	var bodies: Array[Node] = get_tree().get_nodes_in_group(BODIES)
 	var cars: Array[Node] = get_tree().get_nodes_in_group(CARS)
 	var held: Array[Node] = get_tree().get_nodes_in_group(HELD)
-	if _lit.size() > 200:
+	if _lit.size() > 200 or _saw.size() > 200:
 		_lit.clear()
+		_saw.clear()
 		_watch.clear()   # postacie z miasta pojawiają się i znikają
 	for k in ceili(float(lamps.size()) / ROUND):
 		_next = (_next + 1) % lamps.size()
@@ -207,12 +212,20 @@ func _check(lamp: Light3D, bodies: Array[Node], cars: Array[Node], held: Array[N
 		return
 	var body: bool = false
 	var car: bool = false
-	for b: Node3D in bodies:
-		body = _watched(b) and _shades(lamp, b, false) or body
-	for b: Node3D in held:
-		body = _watched(b) and _shades(lamp, b, true) or body
-	for b: Node3D in cars:
-		car = _watched(b) and _shades(lamp, b, true) or car
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	var at: Vector3 = lamp.global_position
+	var far: float = _reach(lamp) + BIG + 1.0
+	if cam == null or cam.global_position.distance_squared_to(at) < (FAR + far) * (FAR + far):     # inaczej nikogo przy niej nie widać (_watched)
+		far *= far
+		for b: Node3D in bodies:
+			if at.distance_squared_to(b.global_position) < far:        # najpierw to, co nic nie kosztuje: w mieście jest sto postaci i aut
+				body = _watched(b) and _shades(lamp, b, false) or body
+		for b: Node3D in held:
+			if at.distance_squared_to(b.global_position) < far:
+				body = _watched(b) and _shades(lamp, b, true) or body
+		for b: Node3D in cars:
+			if at.distance_squared_to(b.global_position) < far:
+				car = _watched(b) and _shades(lamp, b, true) or car
 	var mask: int = _gated(lamp, lamp.light_cull_mask, LAYER, &"seen", body)
 	mask = _gated(lamp, mask, CAR_LAYERS, &"seen_car", car)
 	if mask != lamp.light_cull_mask:
@@ -236,8 +249,10 @@ func _watched(body: Node3D) -> bool:
 	var from: Vector3 = cam.global_position
 	var at: Vector3 = body.global_position + Vector3.UP
 	var d: float = from.distance_to(at)
-	if d < NEAR or d > FAR:
-		return d < NEAR
+	if d > FAR:
+		return false
+	if d < NEAR and absf(at.y - from.y) < STOREY:
+		return true
 	var id: int = body.get_instance_id()
 	var now: int = Time.get_ticks_msec()
 	if _watch.has(id) and now - int(_watch[id][1]) < WATCH:
@@ -263,7 +278,7 @@ func _shades(lamp: Light3D, body: Node3D, box: bool) -> bool:
 	var id: int = body.get_instance_id()
 	var key: int = lamp.get_instance_id()
 	var near: Vector3 = body.global_position + Vector3.UP
-	var far: float = _reach(lamp) + (8.0 if box else 1.0)
+	var far: float = _reach(lamp) + (BIG if box else 1.0)
 	if near.distance_squared_to(lamp.global_position) > far * far:
 		if _lit.has(id):
 			(_lit[id] as Dictionary).erase(key)
@@ -272,7 +287,7 @@ func _shades(lamp: Light3D, body: Node3D, box: bool) -> bool:
 		var edge: AABB = body.get_meta(BOX)
 		near = body.global_transform * (body.global_transform.affine_inverse() * lamp.global_position).clamp(edge.position, edge.end)
 	var glow: float = _glow(lamp, near)
-	if glow < LEAST or not (sees_box(body, lamp) if box else sees(body, lamp)):
+	if glow < LEAST or not _sees(body, lamp, box):
 		if _lit.has(id):
 			(_lit[id] as Dictionary).erase(key)
 		return false
@@ -291,6 +306,26 @@ func _shades(lamp: Light3D, body: Node3D, box: bool) -> bool:
 	var on: bool = better < (TOP if Settings.quality_level() > 1 else 1) and glow > best * SHARE / (KEEP if had else 1.0)
 	row[key] = [glow, now, on]
 	return on
+
+
+var _saw: Dictionary = {}             ## id postaci albo auta -> {id lampy: [ułożenie, czy ją widzi, do kiedy to ważne]}
+
+
+## Krupier, ktoś na stołku i zaparkowane auto stoją, a ściany się nie ruszają: tych samych promieni nie trzeba liczyć w kółko.
+func _sees(body: Node3D, lamp: Light3D, box: bool) -> bool:
+	if not body.is_visible_in_tree():
+		return false
+	var row: Dictionary = _saw.get_or_add(body.get_instance_id(), {})
+	var key: int = lamp.get_instance_id()
+	var at: Transform3D = body.global_transform
+	var now: int = Time.get_ticks_msec()
+	var had: Array = row.get(key, [])
+	if not had.is_empty() and now < int(had[2]) and at.origin.distance_squared_to((had[0] as Transform3D).origin) < STILL * STILL \
+			and (not box or at.basis.is_equal_approx((had[0] as Transform3D).basis)):
+		return had[1]
+	var seen: bool = sees_box(body, lamp) if box else sees(body, lamp)
+	row[key] = [at, seen, now + randi_range(AGAIN, AGAIN * 2)]
+	return seen
 
 
 ## Ile światła lampy dochodzi do punktu, gdy nic go nie zasłania.

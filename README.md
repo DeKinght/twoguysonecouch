@@ -744,6 +744,10 @@ Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog
 - **Rzeczy, które się ruszają** (postacie, auta, rzeczy w rękach i na pace), same nie rzucają cienia - robi to ich niewidoczna kopia
   na osobnej warstwie (`LampGate.split`, wołane z `LampGate.mark` / `mark_car`). Lampa widzi tę warstwę tylko wtedy, gdy jest jedną z dwóch
   najjaśniejszych przy tej postaci. Nowa postać albo nowe auto: na końcu budowy zawołać `mark` / `mark_car`.
+  Postać na innym piętrze liczy się tylko wtedy, gdy kamera naprawdę ją widzi (`LampGate.STOREY`): w kasynie krupierzy z parteru odświeżali
+  lampy w salonie nad nimi. Wynik promieni postać-lampa jest pamiętany, dopóki postać stoi (`_sees`).
+- **Ulica, gdy gracze są w budynku**: niewidoczny przechodzień liczy się co trzeci krok fizyki (`Pedestrian.paced_tick`), a wymiana bliskich
+  przechodniów i aut na nowych stoi, dopóki wszyscy są pod dachem (`TrafficManager.all_inside`).
 - **Cienie domów ze zleceń**: skorupa, zabudowa i rekwizyty (`StaticProp`) dają jedną wspólną bryłę cienia na piętro (`RenderTuning.weld_shades`),
   bo każda lampa rysuje je sześć razy. Rekwizyt, który ma się ruszać albo znikać, nie może być `StaticProp`: jego cień zostałby na miejscu.
 - **Urządzenia w domach** (koty, zegary, roboty): `CalmShadows` sam znajduje siatki, które się ruszają, i przesuwa ich cień dopiero po 2 cm.
