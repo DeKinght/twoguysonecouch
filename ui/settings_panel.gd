@@ -186,6 +186,9 @@ func _game_page() -> Control:
 		cars.append(Settings.TRAFFIC_NAMES[i] + ("" if n == 0 else " (%d cars)" % n))
 	_traffic = _picker_row(page, "Traffic", "Cars and pedestrians in the city. The host's setting counts.", cars, func(i: int) -> void: Settings.set_traffic_level(i))
 	_notes = _picker_row(page, "Job notebook", "How the list of things to move looks.", Settings.NOTEBOOK_NAMES, func(i: int) -> void: Settings.set_notebook_skin(i))
+	for row: Node in page.get_children():               # siedem wierszy: ciaśniej, żeby ostatni nie wyszedł za kartkę
+		if row is HBoxContainer:
+			(row as HBoxContainer).custom_minimum_size.y = minf((row as HBoxContainer).custom_minimum_size.y, 70.0)
 	return page
 
 
