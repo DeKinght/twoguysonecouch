@@ -45,7 +45,7 @@ func _ready() -> void:
 	guide = HudGuide.new()
 	root.add_child(guide)
 	guide.set_process(false)
-	guide.position.y = 130.0
+	guide.position = Vector2(HudGuide.LEFT, 130.0)      # bez _process kartka sama nie wjedzie
 	stunts = HudStunts.new()
 	stunts.guide = guide
 	root.add_child(stunts)
@@ -80,10 +80,10 @@ func _notes(watch: StuntWatch) -> void:
 	await _shot("zaklady_2")
 	stunts.visible = false
 	var steps: Array[Dictionary] = [
-		{"no": 1, "head": "Take a job", "why": "The computer's in the office downstairs. Look for the yellow arrow.", "keys": ["[E] sit at the computer"]},
+		{"no": 1, "head": "Take a job", "why": "The computer's in the office. Pick an offer and accept it.", "keys": ["[E] sit down at the computer"]},
 		{"no": 3, "head": "Drive to the client", "why": "The blue icon on the bar up top shows the way.", "icon": "compass_pickup"},
-		{"no": 4, "head": "Load the van", "why": "Take whatever's glowing. Carry the heavy stuff together.", "have": 3, "of": 9, "keys": ["[LMB] hold: grab", "[Tab] item list"]},
-		{"no": 7, "head": "Go back and get paid", "why": "Park at HQ, close the gate and the door, and then settle the job on the computer.", "icon": "compass_hq"}]
+		{"no": 4, "head": "Load the van", "why": "Take whatever's glowing. Carry the heavy stuff together.", "icon": "box", "have": 3, "of": 9, "keys": ["hold [LMB]: grab", "[Tab] item list"]},
+		{"no": 7, "head": "Go back and get paid", "why": "Park at HQ and go inside, all of you.", "icon": "compass_hq"}]
 	for s: Dictionary in steps:
 		guide.show_step(s)
 		await _frames(25)
@@ -154,7 +154,7 @@ func _together(watch: StuntWatch) -> void:
 		var struck: bool = n[2] == n[1]
 		notes._rows.append({"name": n[0], "total": n[1], "delivered": n[3], "placed": n[2], "destroyed": 0, "struck": struck, "red": false, "progress": 1.0 if struck else 0.0})
 	notes.queue_redraw()
-	guide.show_step({"no": 5, "head": "Drive to the new address", "why": "Close the back of the van first. The green icon on the bar up top shows the way.", "icon": "compass_delivery"})
+	guide.show_step({"no": 5, "head": "Drive to the new address", "why": "The green icon on the bar up top shows the way.", "icon": "compass_delivery"})
 	guide._wait = 999.0
 	guide.set_process(true)
 	calls._rpc_ring({"id": "taniec", "who": "gwiazda", "name": "Vanessa (500K followers)", "offer": "Hiii! I'm making a video about working people. Dance, all of you at once, for 5 seconds, and I'll pay!",

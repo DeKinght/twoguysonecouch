@@ -151,6 +151,7 @@ func _guide() -> void:
 	var me: Player = Net.get_player(1)
 	await _expect(guide, 1, "przed zleceniem: komputer")
 	var pc: JobComputer = get_tree().current_scene.find_children("*", "JobComputer", true, false)[0]
+	_ok(guide._pin.target() == pc and guide.position.x > 0.0, "pinezka na komputerze, kartka na ekranie")
 	var pick: Dictionary = {}
 	for o: Dictionary in pc.offers():
 		if pick.is_empty() and not o["scrap"] and not o["contraband"] and JobCatalog.required_items(o).size() >= 4 and not String(o["title"]).contains("Divorce"):
@@ -158,21 +159,40 @@ func _guide() -> void:
 	pc._broadcast(0, pick["id"], 1, 7)
 	await _until(func() -> bool: return get_tree().get_first_node_in_group("job") is JobSession, 60.0)
 	await _expect(guide, 2, "zlecenie przyjęte: bus")
+	me.global_position = pc.global_position + pc.global_basis.z * 1.5 + Vector3.DOWN * 0.7
+	await _part(guide, "Open the garage gate", pc.gate.get_parent().get_node("GateSwitchInside"))
+	pc.gate.is_open = true
 	var session := get_tree().get_first_node_in_group("job") as JobSession
 	var world := session.get_parent() as WorldGenerator
 	var van: Van = null
 	for v: Node in get_tree().get_nodes_in_group("vehicles"):
 		if v is Van and (v as Van).is_company_van():
 			van = v as Van
+	await _part(guide, "Get in the van", van)
 	me.global_position = world.pickup_house.global_position.lerp(pc.global_position, 0.5) + Vector3.UP * 3.0
 	await _expect(guide, 3, "w drodze do klienta")
 	me.global_position = world.pickup_house.global_position + Vector3(0, 1.0, -9.0)
 	await _expect(guide, 4, "pod domem klienta")
+	await _part(guide, "Open the back of the van", van)
+	van.net_door_open = true
+	await _part(guide, "Load the van")
+	var thing := guide._pin.target() as Grabbable
+	_ok(thing != null and thing.required and not van.is_in_cargo(thing.global_position), "pinezka na rzeczy do zabrania: %s" % [thing])
+	me.grabber.held = thing                       # na chwilę „w rękach”
+	await _part(guide, "Put it in the van", van)
+	me.grabber.held = null
+	await _part(guide, "Load the van")
 	_ok(guide._load_row.visible and guide._load._of == session.total_count, "licznik rzeczy: 0 z %d" % guide._load._of)
 	await _cards(guide)
+	await _new_home(guide, session, world, van, me)
 	session.delivered_count = session.total_count
 	session.set_physics_process(false)
 	await _expect(guide, 7, "wszystko dowiezione: powrót")
+	me.global_position = pc.global_position + pc.global_basis.z * 1.5 + Vector3.DOWN * 0.7
+	await _part(guide, "Close the garage gate", pc.gate.get_parent().get_node("GateSwitchInside"))
+	pc.gate.is_open = false
+	await _part(guide, "Settle the job", pc)
+	me.global_position = world.pickup_house.global_position + Vector3(0, 1.0, -9.0)
 	var speed: HudVehicle = get_tree().root.find_children("*", "HudVehicle", true, false)[0]
 	var hud: Node = speed.get_parent()
 	while not "_damage_panel" in hud:
@@ -196,7 +216,7 @@ func _guide() -> void:
 	pause.close()
 	Company.jobs_done = 1
 	await _frames(60)
-	_ok(not guide.visible, "po pierwszym rozliczeniu kartki nie ma")
+	_ok(not guide.visible and guide._pin.target() == null, "po pierwszym rozliczeniu nie ma kartki ani pinezki")
 
 
 ## Samouczek, zakłady i notes naraz: nic na siebie nie zachodzi i wszystko mieści się na ekranie 16:9, w obu wyglądach notesu.
@@ -224,6 +244,42 @@ func _cards(guide: HudGuide) -> void:
 	Settings.notebook_skin = skin
 	notes._dress()
 	notes._open = false
+
+
+## Wszystko na pace, a potem nowy dom: mebel w rękach prowadzi na swój kontur, na złomowisku na taśmę zgniatarki.
+func _new_home(guide: HudGuide, session: JobSession, world: WorldGenerator, van: Van, me: Player) -> void:
+	var items: Array[Grabbable] = session.live_items()
+	van.freeze = true
+	for i in items.size():
+		items[i].freeze = true
+		items[i].global_position = van.to_global(Vector3(0.0, 1.5, -0.4 * Van.S + i * 0.05))
+	await _part(guide, "Close the back of the van", van)
+	van.net_door_open = false
+	await _expect(guide, 5, "załadowane")
+	await _part(guide, "Get in the van", van)
+	me.global_position = world.destination_house.global_position + Vector3(0, 1.0, -9.0)
+	await _expect(guide, 6, "pod nowym domem")
+	await _part(guide, "Open the back of the van", van)
+	van.net_door_open = true
+	await _part(guide, "Set everything up in the house")
+	me.grabber.held = items[0]
+	await _part(guide, "Put it on its outline")
+	var goal := guide._pin.target() as PlacementGuide
+	_ok(goal != null and goal.model_path == items[0].model.resource_path, "pinezka na konturze tego mebla: %s" % [goal])
+	var press := Crusher.new()
+	world.destination_house.add_child(press)
+	session.job["scrap"] = true
+	await _part(guide, "Throw it on the belt", press)
+	me.grabber.held = null
+	await _part(guide, "Scrap everything")
+	session.job["scrap"] = false
+	press.queue_free()
+
+
+## Kroczek w kroku: nagłówek i to, na czym stoi pinezka.
+func _part(guide: HudGuide, head: String, at: Node3D = null) -> void:
+	await _until(func() -> bool: return guide._step.text == head and (at == null or guide._pin.target() == at), 6.0)
+	_ok(guide._step.text == head and (at == null or guide._pin.target() == at), "  „%s”, pinezka: %s" % [guide._step.text, guide._pin.target()])
 
 
 func _expect(guide: HudGuide, no: int, what: String) -> void:

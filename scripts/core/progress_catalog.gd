@@ -7,9 +7,10 @@ extends RefCounted
 ##   działa więc od razu, a do rangi dopisuje się go jednym kluczem.
 ## `boss` to dopisek szefa na kartce awansu (RankCard).
 
+## Druga ranga jest zawsze po pierwszym zrobionym zleceniu: 6 to najmniej, ile może ono dać (choć jedna rzecz + nowy adres).
 const RANKS: Array[Dictionary] = [
 	{"name": "Two Guys and a Couch", "need": 0, "boss": "The van starts on the third try. So do you.", "opens": []},
-	{"name": "Company With a Rubber Stamp", "need": 35, "boss": "The stamp's carved out of a potato, but it stamps. The competition's already asking about us.",
+	{"name": "Company With a Rubber Stamp", "need": 6, "boss": "The stamp's carved out of a potato, but it stamps. The competition's already asking about us.",
 		"opens": ["house:galeria", "house:startup", "rule:rivals", "rule:casino", "bank:policy", "gear:smar", "gear:megafon", "gear:wozek", "gear:kask",
 			"part:engine:1", "part:suspension:1", "part:horn", "part:livery:5", "part:livery:3"]},
 	{"name": "Known in the Building", "need": 100, "boss": "The lady on the first floor knows you by name. That wasn't a compliment.",

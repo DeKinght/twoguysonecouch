@@ -11940,7 +11940,7 @@
 "You're in free roam": "Trwa wolna jazda",
 "You're on a job": "Trwa zlecenie",
 "No job accepted": "Brak przyjętego zlecenia",
-"Close the garage gate": "Zamknij bramę garażu",
+"Close the garage gate": "Zamknijcie bramę garażu",
 "Close the office door to the yard": "Zamknij drzwi biura na podwórko",
 "floor tom": "kocioł",
 "Play the guitar": "Pograj na gitarze",
@@ -13305,7 +13305,39 @@
 "Eyewitnesses report a van passing with one coat of paint to spare. Not both vans' paint.": "Świadkowie: bus wyprzedził na grubość lakieru. I to nie obu busów.",
 "Business news: a moving company just lost its competition. At the lights. On purpose.": "Wiadomości gospodarcze: firma przeprowadzkowa właśnie zgubiła konkurencję. Na światłach. Specjalnie.",
 "fly": "lataj",
-"faster": "szybciej"
+"faster": "szybciej",
+"The computer's in the office. Pick an offer and accept it.": "Komputer stoi w biurze. Wybierzcie ofertę i ją przyjmijcie.",
+"Free roam doesn't pay. End it on the computer and take a job.": "Za wolną jazdę nikt nie płaci. Zakończcie ją na komputerze i weźcie zlecenie.",
+"Close the back of the van": "Zamknijcie pakę",
+"Otherwise the road gets your furniture.": "Inaczej meble zostaną na drodze.",
+"Everything's loaded. Next stop: the new address.": "Wszystko na pace. Teraz pod nowy adres.",
+"Open the garage gate": "Otwórzcie bramę garażu",
+"The switch is on the wall, right next to the gate.": "Przełącznik jest na ścianie, zaraz obok bramy.",
+"The driver gets in on the left, everybody else on the right.": "Kierowca wsiada z lewej, reszta z prawej.",
+"Get back in the van": "Wracajcie do busa",
+"It's too far to walk. Especially with a couch.": "Na piechotę za daleko. Zwłaszcza z kanapą.",
+"Put it in the van": "Wnieście to na pakę",
+"Carry it up the ramp and let go inside.": "Wejdźcie po rampie i puśćcie w środku.",
+"Take whatever's glowing and carry it to the van.": "Bierz to, co świeci, i noś do busa.",
+"Throw it on the belt": "Wrzućcie to na taśmę",
+"The crusher does the rest.": "Resztę zrobi zgniatarka.",
+"Scrap everything": "Zezłomujcie wszystko",
+"Take it out of the van and throw it on the crusher's belt.": "Bierzcie rzeczy z paki i wrzucajcie na taśmę zgniatarki.",
+"Put it on its outline": "Postawcie to na konturze",
+"Everything's delivered. Get in the van and drive to HQ.": "Wszystko dowiezione. Wsiadajcie i jedźcie do Siedziby.",
+"Park at HQ and go inside, all of you.": "Zaparkujcie w Siedzibie i wejdźcie do środka, wszyscy.",
+"Go inside": "Wejdźcie do środka",
+"The job gets settled on the computer in the office.": "Zlecenie rozlicza się na komputerze w biurze.",
+"Wait for the crew": "Poczekajcie na resztę",
+"Everybody has to be in the building.": "W budynku musi być cała ekipa.",
+"The boss only pays behind closed doors.": "Szef płaci tylko przy zamkniętych drzwiach.",
+"Close the office door": "Zamknijcie drzwi biura",
+"Settle the job": "Rozliczcie zlecenie",
+"Finish the job on the computer and collect your pay.": "Zakończcie zlecenie na komputerze i odbierzcie wypłatę.",
+"Park by the house": "Zaparkujcie przy domu",
+"Back end toward the door, so there's less carrying.": "Tyłem do drzwi, będzie mniej noszenia.",
+"Open the back of the van": "Otwórzcie pakę",
+"The lowered door makes a ramp.": "Opuszczona klapa to rampa."
 },
 "templates": [
 [
@@ -14944,6 +14976,12 @@
 "^(.*?)\\ wants\\ to\\ know\\ what\\ you're\\ doing\\ here!\\ Walk\\ up\\ and\\ make\\ something\\ up\\ \\(\\[(.*?)\\]\\)\\.$",
 "{0} pyta, co tu robicie! Podejdź i wymyśl coś ([{1}]).",
 " wants to know what you're doing here! Walk up and make something up ([",
+53
+],
+[
+"^Not\\ on\\ their\\ outlines\\ yet:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\.\\ Those\\ pay\\ less,\\ so\\ you\\ can\\ still\\ fix\\ that\\.$",
+"Nie na swoim konturze: {0}. Za takie jest mniej, więc jeszcze można poprawić.",
+". Those pay less, so you can still fix that.",
 53
 ],
 [
@@ -19495,6 +19533,12 @@
 14
 ],
 [
+"^\\[(.*?)\\]\\ press\\ the\\ switch$",
+"[{0}] wciśnij przełącznik",
+"] press the switch",
+14
+],
+[
 "^The\\ ([^.!?\\n]{0,90}?)!\\ Sweet\\ Jesus!$",
 "{0}! Jezus Maria!",
 "! Sweet Jesus!",
@@ -19831,6 +19875,18 @@
 12
 ],
 [
+"^\\[(.*?)\\]\\ close\\ the\\ back$",
+"[{0}] zamknij pakę",
+"] close the back",
+12
+],
+[
+"^\\[(.*?)\\]\\ close\\ the\\ door$",
+"[{0}] zamknij drzwi",
+"] close the door",
+12
+],
+[
 "^into\\ the\\ wall:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))×$",
 "w ścianę: {0}×",
 "into the wall: ",
@@ -19954,6 +20010,12 @@
 "^(.*?)\\ is\\ already\\ up$",
 "{0} już nie śpi",
 " is already up",
+11
+],
+[
+"^\\[(.*?)\\]\\ open\\ the\\ back$",
+"[{0}] otwórz pakę",
+"] open the back",
 11
 ],
 [
@@ -20911,6 +20973,12 @@
 6
 ],
 [
+"^\\[(.*?)\\]\\ get\\ out$",
+"[{0}] wysiądź",
+"] get out",
+6
+],
+[
 "^Today\\ \\ \\+(.*?)\\ \\ \\ (.*?)$",
 "Dziś  +{0}   {1}",
 "Today  +",
@@ -21082,6 +21150,12 @@
 "^POINT:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))$",
 "PUNKT: {0}",
 "POINT: ",
+5
+],
+[
+"^\\[(.*?)\\]\\ get\\ in$",
+"[{0}] wsiądź",
+"] get in",
 5
 ],
 [

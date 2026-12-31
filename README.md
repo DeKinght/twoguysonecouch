@@ -232,7 +232,8 @@ drzwi i szyby auta głos jest przytłumiony, w jednym aucie pełny. W lobby, na 
   (uruchom po zmianach w `net.gd`; czas ciszy, po którym gracz wypada, to `SILENCE_MIN` / `SILENCE_MAX`).
 - Dojście do towaru w sklepie sprawdza `tools/preview/shop_reach_check.tscn` (uruchom po przestawieniu mebli).
 
-- Pierwsze zlecenie nowej firmy prowadzi kartka `ui/hud_guide.gd` w 7 krokach (krok wynika ze stanu gry, po rozliczeniu znika).
+- Pierwsze zlecenie nowej firmy prowadzi kartka `ui/hud_guide.gd` w 7 krokach (krok wynika ze stanu gry, po rozliczeniu znika). Krok dzieli się na kroczki
+  (brama, bus, paka, rzecz w rękach...), a `ui/guide_pointer.gd` stawia pinezkę z odległością na tym, do czego teraz podejść. Zdjęcia całej drogi: `guide_view -- <katalog> [pl]`.
 - Modele z naszego generatora rysują się z obu stron (`scripts/core/two_sided.gd`), bo miejscami są wywrócone na lewą stronę.
   Dziury w modelach wykrywa `tools/preview/face_check.tscn` (potrzebuje okna).
 - Dwie różne powierzchnie w jednej płaszczyźnie mrugają. W modelach rozsuwa je o 0,5-3 mm `tools/furniture/fix_flicker.py <plik|katalog>`
