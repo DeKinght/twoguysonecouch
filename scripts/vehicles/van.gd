@@ -329,6 +329,7 @@ var _still_t: float = 0.0
 func _parked(delta: float) -> bool:
 	if driver_id() != 0 or _flip_t >= 0.0 or not is_zero_approx(net_nitro - 1.0) and nitro_force > 0.0 or _bumper_near():
 		_still_t = 0.0
+		_rest_ok = false
 		if can_sleep:
 			can_sleep = false
 			sleeping = false
@@ -338,11 +339,34 @@ func _parked(delta: float) -> bool:
 		return true
 	can_sleep = false
 	_still_t = _still_t + delta if linear_velocity.length() < 0.07 and angular_velocity.length() < 0.07 else 0.0
-	if load_.is_empty():
-		if _still_t < REST_AFTER:
-			return false
-	elif not _load_calm(delta):
+	_rest_ok = _still_t >= REST_AFTER if load_.is_empty() else _load_calm(delta)
+	_rest_try -= delta
+	if not _rest_ok or _rest_try > 0.0:
 		return false
+	_rest_try = Grabbable.DOZE_AGAIN
+	return Grabbable.doze_with(self)      # razem z tym, co leży tuż obok auta
+
+
+var _rest_ok: bool = false            ## auto i ładunek stoją dość długo, żeby zasnąć
+var _rest_try: float = 0.0
+
+
+func can_rest() -> bool:
+	return _rest_ok
+
+
+## Dokąd sięga bryła auta (świat), z zapasem, z jakim silnik łączy ciała w pary.
+func reach() -> AABB:
+	var box := AABB()
+	for node: Node in get_children():
+		var c := node as CollisionShape3D
+		if c != null and c.shape != null and not c.disabled:
+			var part: AABB = global_transform * (c.transform * c.shape.get_debug_mesh().get_aabb())
+			box = part if box.size == Vector3.ZERO else box.merge(part)
+	return box.grow(Grabbable.DOZE_NEAR)
+
+
+func rest_now() -> void:
 	for it: Grabbable in load_:         # wszystko w tej samej chwili: jedna drżąca rzecz budziłaby całą resztę
 		it.linear_velocity = Vector3.ZERO
 		it.angular_velocity = Vector3.ZERO
@@ -352,7 +376,6 @@ func _parked(delta: float) -> bool:
 	can_sleep = true
 	sleeping = true
 	_hold_still(true)
-	return true
 
 
 ## Rzeczy na pace (dopisują się same) -> gdzie były na początku spokojnej chwili (układ auta). Pełna paka trzęsła się i liczyła

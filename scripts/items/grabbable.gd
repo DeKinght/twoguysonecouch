@@ -461,37 +461,55 @@ const DOZE_CALM: float = 0.4    ## tyle musi stać w miejscu każda z nich [s]
 const DOZE_AGAIN: float = 0.25  ## po takim czasie następna próba [s]
 const DOZE_NEAR: float = 0.25   ## z takim zapasem silnik łączy rzeczy w pary [m]
 func _doze() -> bool:
-	var rest: Array[Grabbable] = []     # reszta tych, które nie śpią
-	var boxes: Dictionary = {}
-	for node: Node in get_tree().get_nodes_in_group(THINGS):
-		var it := node as Grabbable
-		if it != self and not it.sleeping and not it.freeze and it.is_inside_tree():
+	return doze_with(self)
+
+
+## Od rzeczy albo auta `first`: ono i wszystko, co nie śpi tuż przy nim, przy tym następnym itd. zasypia w tej samej chwili.
+## Auto też: bus zasypiał sam, budził go sprzęt leżący przy zderzaku, a sprzęt budził bus - w kółko, do końca gry.
+static func doze_with(first: RigidBody3D) -> bool:
+	var rest: Array[RigidBody3D] = []     # reszta tych, które nie śpią
+	var boxes: Dictionary = {first: _box_of(first)}
+	for node: Node in first.get_tree().get_nodes_in_group(THINGS) + first.get_tree().get_nodes_in_group("vehicles"):
+		var it := node as RigidBody3D
+		if it != null and it != first and not it.sleeping and not it.freeze and it.is_inside_tree() and (it is Grabbable or it is Van):
 			rest.append(it)
-			boxes[it] = it._around()
-	var pile: Array[Grabbable] = [self]
-	boxes[self] = _around()
+			boxes[it] = _box_of(it)
+	var pile: Array[RigidBody3D] = [first]
 	var i: int = 0
 	while i < pile.size():
-		for body: Node3D in pile[i].get_colliding_bodies():
-			if body is RigidBody3D and not body is Grabbable and not (body as RigidBody3D).sleeping and not (body as RigidBody3D).freeze:
-				return false     # leży na niej ktoś przewrócony albo oparło się auto
+		if pile[i] is Grabbable:
+			for body: Node3D in pile[i].get_colliding_bodies():
+				if body is RigidBody3D and not body is Grabbable and not body is Van and not (body as RigidBody3D).sleeping and not (body as RigidBody3D).freeze:
+					return false     # leży na niej ktoś przewrócony albo oparło się auto z ulicy
 		for k in range(rest.size() - 1, -1, -1):
-			var it: Grabbable = rest[k]
+			var it: RigidBody3D = rest[k]
 			if not (boxes[it] as AABB).intersects(boxes[pile[i]]):
 				continue
-			if it.holder_count > 0 or it._in_cargo or (it._calm_t < DOZE_CALM and not it.is_stuck()):
+			var thing := it as Grabbable
+			if thing != null and thing._in_cargo:
+				continue             # ładunek usypia ze swoim autem, a jego skrzynia i tak tu sięga
+			if (it as Van).can_rest() if thing == null else thing.holder_count == 0 and (thing._calm_t >= DOZE_CALM or thing.is_stuck()):
+				pile.append(it)
+				rest.remove_at(k)
+			else:
 				return false
-			pile.append(it)
-			rest.remove_at(k)
 		i += 1
-	for it: Grabbable in pile:
-		it._calm_t = 0.0
-		it._stuck_t = 0.0
-		it._safe_at = it.global_transform     # uśpienie z kodu nie wysyła sygnału
-		it.linear_velocity = Vector3.ZERO
-		it.angular_velocity = Vector3.ZERO
-		it.sleeping = true
+	for it: RigidBody3D in pile:
+		if it is Van:
+			(it as Van).rest_now()
+			continue
+		var thing := it as Grabbable
+		thing._calm_t = 0.0
+		thing._stuck_t = 0.0
+		thing._safe_at = thing.global_transform     # uśpienie z kodu nie wysyła sygnału
+		thing.linear_velocity = Vector3.ZERO
+		thing.angular_velocity = Vector3.ZERO
+		thing.sleeping = true
 	return true
+
+
+static func _box_of(it: RigidBody3D) -> AABB:
+	return (it as Van).reach() if it is Van else (it as Grabbable)._around()
 
 
 func _around() -> AABB:

@@ -88,6 +88,22 @@ func _asleep() -> void:
 	var t3: float = await _park()
 	_check("po zniknięciu rzeczy z paki reszta zasypia po %.1f s, w spisie %d z %d" % [t3, van.load_.size(), items.size()], t3 < 30.0 and van.load_.size() == items.size())
 	_clear()
+	# Tuż przy zderzaku, jedna rzecz przy drugiej: bus i one budziły się nawzajem bez końca, choć nic się nie ruszało.
+	await _load([LOADS[0][0], LOADS[0][1], LOADS[0][2]], 4)
+	var side: float = van.reach().end.z - Grabbable.DOZE_NEAR
+	for it: Grabbable in items:
+		side += 0.06
+		it.global_transform = Transform3D(Basis(), Vector3(van.global_position.x, van.global_position.y + it.size.y * 0.5 + 0.05, side + it.size.z * 0.5))
+		it.linear_velocity = Vector3.ZERO
+		side += it.size.z
+	await _drive(1.0, 0, 0)
+	var t4: float = await _park()
+	var up: int = 0
+	for i in 240:
+		await get_tree().physics_frame
+		up += int(not van.sleeping or items.any(func(g: Variant) -> bool: return not (g as Grabbable).sleeping))
+	_check("rzeczy przy zderzaku zasypiają razem z busem po %.1f s i śpią dalej (nie spało %d z 240 klatek)" % [t4, up], t4 < 30.0 and up == 0)
+	_clear()
 	await _load([], 1)
 	van.net_door_open = true
 	await _drive(1.5, 0, 0)
