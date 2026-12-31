@@ -232,7 +232,8 @@ drzwi i szyby auta głos jest przytłumiony, w jednym aucie pełny. W lobby, na 
   (uruchom po zmianach w `net.gd`; czas ciszy, po którym gracz wypada, to `SILENCE_MIN` / `SILENCE_MAX`).
 - Dojście do towaru w sklepie sprawdza `tools/preview/shop_reach_check.tscn` (uruchom po przestawieniu mebli).
 
-- Pierwsze zlecenie nowej firmy prowadzi kartka `ui/hud_guide.gd` w 7 krokach (krok wynika ze stanu gry, po rozliczeniu znika).
+- Pierwsze zlecenie nowej firmy prowadzi kartka `ui/hud_guide.gd` w 7 krokach (krok wynika ze stanu gry, po rozliczeniu znika). Krok dzieli się na kroczki
+  (brama, bus, paka, rzecz w rękach...), a `ui/guide_pointer.gd` stawia pinezkę z odległością na tym, do czego teraz podejść. Zdjęcia całej drogi: `guide_view -- <katalog> [pl]`.
 - Modele z naszego generatora rysują się z obu stron (`scripts/core/two_sided.gd`), bo miejscami są wywrócone na lewą stronę.
   Dziury w modelach wykrywa `tools/preview/face_check.tscn` (potrzebuje okna).
 - Dwie różne powierzchnie w jednej płaszczyźnie mrugają. W modelach rozsuwa je o 0,5-3 mm `tools/furniture/fix_flicker.py <plik|katalog>`
@@ -338,7 +339,9 @@ do monitora i otwiera się giełda zleceń; Esc lub "Wyloguj" zamyka. Z komputer
 (stan trzyma host) - pozostali widzą "Komputer zajęty". Na czas korzystania gra używa własnego, większego kursora.
 Komputer działa na systemie **Kanapa 98**: po podejściu uruchamia się 3 sekundy (`ui/computer/boot_screen.gd`, klik albo
 klawisz pomija). Tapetę zmienia ikona obrazka w rogu pulpitu albo prawy przycisk myszy; jest wspólna dla ekipy i zapisuje się
-z firmą. Nowa tapeta to plik w `assets/ui/tapety/` i wiersz w `DesktopWallpaper.LIST`. Ikony rysuje `tools/ui/ikony.py`.
+z firmą. Nowa tapeta to plik w `assets/ui/tapety/` i wiersz w `DesktopWallpaper.LIST`. Ikony rysuje `tools/ui/ikony.py`,
+tarcze rang i medale rankingu `tools/ui/odznaki.py` (numer dopisuje `ui/rank_badge.gd`). Okno ma jeden pasek: rysuje go sama aplikacja (`ComputerApp.header`, w `APPS` `"head": true`),
+tylko Darkweb ma zwykły pasek systemu. Zdjęcia wszystkich ekranów: `computer_view -- <katalog> [pl] [nowa|srodek|zlecenie]`.
 
 ## Progresja: rangi, wyczyny, kronika ([PLAN_PROGRESJI.md](PLAN_PROGRESJI.md))
 Firma ma 10 rang i awansuje za renomę ze zleceń, opinii i zakładów. Ranga otwiera budynki, sprzęt, części do busa i zasady gry, a kupuje się dalej za pieniądze.

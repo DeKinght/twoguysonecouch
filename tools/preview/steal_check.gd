@@ -99,6 +99,10 @@ func _theft() -> void:
 	_check("to nie jest firmowy bus: %s" % (me._nearest_van() == null), not mine.is_company_van() and me._nearest_van() == null and mine.crew == null)
 	await _frames(60)
 	await _shot("4_za_kierownica")
+	await _frames(40)
+	var set_: AudioStreamPlayer3D = mine.radio._music
+	_check("w kabinie radio słychać wprost, bez względu na kamerę: %.0f dB" % set_.volume_db, set_.attenuation_model == AudioStreamPlayer3D.ATTENUATION_DISABLED
+			and is_equal_approx(set_.volume_db, VanRadio.MUSIC_DB + VanRadio.INSIDE_DB))
 	_check("silnik chodzi, radio gra", mine._engine != null and mine.net_radio.x > 0)
 	# Policja: radiowóz obok jadącego auta.
 	var cop: TrafficCar = traffic._create(777, NpcCars.names().find("policja"), 0, mine.global_transform.translated(mine.global_basis.x * 6.0))
@@ -120,6 +124,9 @@ func _theft() -> void:
 	mine.request_exit()
 	await _frames(5)
 	_check("wysiadka obok auta: %.1f m" % me.global_position.distance_to(mine.global_position), me.vehicle == null and me.visible and me.global_position.distance_to(mine.global_position) < 3.5)
+	await _frames(40)
+	_check("na ulicy radio znów cichnie z odległością: %.0f dB" % mine.radio._music.volume_db, mine.radio._music.attenuation_model == AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+			and mine.radio._music.max_distance > 0.0)
 	me.gear.server_clear(0)
 	mine.request_interact("seat0")
 	await _frames(5)

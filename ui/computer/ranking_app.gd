@@ -10,7 +10,6 @@ const US_COLOR: Color = Color(0.93, 0.64, 0.2)
 const ART: String = "res://assets/ui/ranking/auto_%s.webp"
 const LOGO: String = "res://assets/ui/ranking/logo_%s.svg"
 const SIDE_W: float = 610.0
-const MEDALS: Array[Color] = [Color(0.93, 0.68, 0.12), Color(0.6, 0.63, 0.68), Color(0.74, 0.46, 0.24)]
 const MILD: Color = Color(0.82, 0.48, 0.06)
 
 var _rows: VBoxContainer
@@ -23,6 +22,7 @@ var _key: String = "-"
 func build() -> void:
 	var bg := Panel.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.offset_top = HEAD_H * 0.5                       # pod paskiem: nie wystaje z jego zaokrąglonych rogów
 	bg.add_theme_stylebox_override("panel", ComputerScreen.box(JobsApp.BG, 0, 0))
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
@@ -31,17 +31,13 @@ func build() -> void:
 	page.add_theme_constant_override("separation", 0)
 	add_child(page)
 
-	var bar := PanelContainer.new()
-	bar.add_theme_stylebox_override("panel", ComputerScreen.box(HEAD, 0, 0))
-	bar.custom_minimum_size.y = 72
-	var head := HBoxContainer.new()
-	var title := JobsApp._text("Company Rankings", 34, Color(1.0, 0.95, 0.86), true)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
+	var head := header(page, HEAD, "Company Rankings")
+	var space := Control.new()
+	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(space)
 	_place = JobsApp._text("", 22, Color(1.0, 0.85, 0.42), true)
 	head.add_child(_place)
-	bar.add_child(ComputerScreen.padded(head, 28, 0))
-	page.add_child(bar)
+	close_box(head)
 
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 24)
@@ -289,13 +285,7 @@ class FirmRow extends PanelContainer:
 		row.add_theme_constant_override("separation", 20)
 		add_child(ComputerScreen.padded(row, 14, 8))
 
-		var medal := PanelContainer.new()
-		var top: bool = place <= App.MEDALS.size()
-		medal.add_theme_stylebox_override("panel", ComputerScreen.box(App.MEDALS[place - 1] if top else JobsApp.LINE, 30, 0))
-		medal.custom_minimum_size = Vector2(60, 60)
-		medal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		medal.add_child(JobsApp._center(str(place), 32, Color.WHITE if top else JobsApp.GREY, true))
-		row.add_child(medal)
+		row.add_child(RankBadge.make(place, 92.0, true, true))
 
 		var sky := App._sky(firm["color"], 16, false)
 		sky.custom_minimum_size.x = 186

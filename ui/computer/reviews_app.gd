@@ -6,6 +6,8 @@ extends ComputerApp
 const HEAD: Color = Color(0.42, 0.1, 0.15)
 const SHOWN: int = 20
 const SIDE_W: float = 430.0
+const MOODS: Array[String] = ["All of them", "The good ones", "The bad ones"]      ## dobre = 4 i 5 gwiazdek
+const GOOD: int = 4
 
 var _avg: Label
 var _count: Label
@@ -19,12 +21,15 @@ var _scroll: ScrollContainer
 var _empty: Control
 var _empty_text: Label
 var _only: int = 0                   ## pokazuj tylko opinie z tyloma gwiazdkami, 0 = wszystkie
+var _mood: int = 0                   ## MOODS; wybrana liczba gwiazdek (_only) go zeruje
+var _chips: Array[Button] = []
 var _key: String = "-"
 
 
 func build() -> void:
 	var bg := Panel.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.offset_top = HEAD_H * 0.5                       # pod paskiem: nie wystaje z jego zaokrąglonych rogów
 	bg.add_theme_stylebox_override("panel", ComputerScreen.box(JobsApp.BG, 0, 0))
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
@@ -33,12 +38,16 @@ func build() -> void:
 	page.add_theme_constant_override("separation", 0)
 	add_child(page)
 
-	var bar := PanelContainer.new()
-	bar.add_theme_stylebox_override("panel", ComputerScreen.box(HEAD, 0, 0))
-	bar.custom_minimum_size.y = 72
-	var title := JobsApp._text("Client Reviews", 34, Color(1.0, 0.95, 0.86), true)
-	bar.add_child(ComputerScreen.padded(title, 28, 0))
-	page.add_child(bar)
+	var head := header(page, HEAD, "Client Reviews")
+	var space := Control.new()
+	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(space)
+	for i in MOODS.size():
+		var b := _chip(MOODS[i])
+		b.pressed.connect(func() -> void: _filter(0, i))
+		head.add_child(b)
+		_chips.append(b)
+	close_box(head)
 
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 10)
@@ -106,10 +115,7 @@ func _build_side() -> Control:
 		var row := StarLine.new()
 		row.stars = s
 		row.picked.connect(func() -> void:
-			_only = 0 if _only == s else s
-			_key = "-"
-			_scroll.scroll_vertical = 0
-			refresh())
+			_filter(0 if _only == s else s, 0))
 		col.add_child(row)
 		_rows.append(row)
 
@@ -139,6 +145,38 @@ func _build_side() -> Control:
 	return side
 
 
+func _filter(stars: int, mood: int) -> void:
+	_only = stars
+	_mood = mood
+	_key = "-"
+	_scroll.scroll_vertical = 0
+	refresh()
+
+
+## Pigułka filtra na ciemnym pasku: wybrana jest jasna.
+static func _chip(text: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.toggle_mode = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.add_theme_font_override("font", UITheme.app_font(800, -2))
+	b.add_theme_font_size_override("font_size", 20)
+	for state: Array in [["normal", Color(1, 1, 1, 0.1)], ["hover", Color(1, 1, 1, 0.2)], ["pressed", JobsApp.CARD], ["hover_pressed", JobsApp.CARD]]:
+		var s := ComputerScreen.box(state[1], 18, 0)
+		s.content_margin_left = 20
+		s.content_margin_right = 20
+		s.content_margin_top = 8
+		s.content_margin_bottom = 8
+		b.add_theme_stylebox_override(state[0], s)
+	for c: String in ["font_color", "font_hover_color"]:
+		b.add_theme_color_override(c, Color(1.0, 0.95, 0.86))
+	for c: String in ["font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(c, HEAD)
+	return b
+
+
 func refresh() -> void:
 	if _columns.is_empty():
 		return
@@ -163,6 +201,8 @@ func refresh() -> void:
 	_recent.text = _trend(rep)
 	_recent.visible = _recent.text != ""
 
+	for i in _chips.size():
+		_chips[i].set_pressed_no_signal(i == _mood and _only == 0)
 	for col: VBoxContainer in _columns:
 		for c in col.get_children():
 			col.remove_child(c)
@@ -170,7 +210,8 @@ func refresh() -> void:
 	var heights: Array[float] = [0.0, 0.0]
 	var shown: int = 0
 	for r: Dictionary in Company.reviews:
-		if _only > 0 and int(r.get("stars", 0)) != _only:
+		var got: int = int(r.get("stars", 0))
+		if _only > 0 and got != _only or _mood == 1 and got < GOOD or _mood == 2 and got >= GOOD:
 			continue
 		var i: int = 0 if heights[0] <= heights[1] else 1  # do krótszej kolumny
 		var card := ReviewCard.new()
@@ -182,7 +223,8 @@ func refresh() -> void:
 			break
 	_empty.visible = shown == 0
 	_empty_text.text = "Do your first job, the client's bound to have an opinion." if n == 0 \
-			else "None of your recent clients gave you %d★." % _only
+			else "None of your recent clients gave you %d★." % _only if _only > 0 \
+			else "No good ones lately. Try not dropping things." if _mood == 1 else "No bad ones. Suspicious, but nice."
 
 
 static func fives_text(need: int) -> String:

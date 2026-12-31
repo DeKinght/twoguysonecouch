@@ -319,7 +319,7 @@ func _events() -> void:
 	var plays: bool = not van.radio._voice.stream_paused
 	van.net_seats = PackedInt32Array([2, 1, 0, 0])
 	await _drive_for(0.6, 0.0)
-	_ok("radio z zewnątrz ciszej: %.0f dB zamiast %.0f, po powrocie %.0f" % [street, cab, van.radio._voice.volume_db], plays and is_equal_approx(street, cab + VanRadio.OUTSIDE_DB) and is_equal_approx(van.radio._voice.volume_db, cab))
+	_ok("radio z zewnątrz ciszej: %.0f dB zamiast %.0f, po powrocie %.0f" % [street, cab, van.radio._voice.volume_db], plays and is_equal_approx(street, cab - VanRadio.INSIDE_DB + VanRadio.OUTSIDE_DB) and is_equal_approx(van.radio._voice.volume_db, cab))
 	# Babcia na podwózkę.
 	calls._wait = 1e9
 	_ok("babcia dzwoni", calls.server_ring("podwozka"))

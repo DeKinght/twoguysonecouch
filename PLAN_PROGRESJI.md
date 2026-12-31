@@ -36,12 +36,12 @@ Nocne roboty nie dają renomy: mają własną drabinkę (zaufanie w półświatk
 
 | Ranga | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|
-| Próg renomy | 35 | 100 | 170 | 250 | 335 | 425 | 520 | 620 | 730 |
-| Słaba ekipa | 3 | 8 | 13 | 19 | 26 | 33 | 42 | 50 | 59 |
-| Typowa | 2 | 6 | 9 | 13 | 18 | 22 | 27 | 33 | 39 |
-| Dobra | 2 | 5 | 8 | 11 | 14 | 17 | 20 | 24 | 28 |
+| Próg renomy | 6 | 100 | 170 | 250 | 335 | 425 | 520 | 620 | 730 |
+| Słaba ekipa | 1 | 8 | 13 | 19 | 26 | 33 | 42 | 50 | 59 |
+| Typowa | 1 | 6 | 9 | 13 | 18 | 22 | 27 | 33 | 39 |
+| Dobra | 1 | 5 | 8 | 11 | 14 | 17 | 20 | 24 | 28 |
 
-Typowa ekipa ma wszystko ok. 13. dnia, czyli przed ostatnią ratą. Pierwszy awans jest już pierwszego dnia.
+Typowa ekipa ma wszystko ok. 13. dnia, czyli przed ostatnią ratą. Pierwszy awans jest zawsze po pierwszym zrobionym zleceniu: 6 renomy to najmniej, ile może ono dać.
 
 ## Co się kiedy otwiera
 Budynki ułożone od najłatwiejszych (zmierzony trud w nawiasie; od 12 średnie, od 17,5 trudne). Wchodzą na tablicę **następnego ranka**, reszta od razu.

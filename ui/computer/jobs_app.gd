@@ -47,6 +47,7 @@ var _timer: float = 0.0
 func build() -> void:
 	var bg := Panel.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.offset_top = HEAD_H * 0.5                       # pod paskiem: nie wystaje z jego zaokrąglonych rogów
 	bg.add_theme_stylebox_override("panel", ComputerScreen.box(BG, 0, 0))
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
@@ -54,7 +55,7 @@ func build() -> void:
 	page.set_anchors_preset(Control.PRESET_FULL_RECT)
 	page.add_theme_constant_override("separation", 0)
 	add_child(page)
-	page.add_child(_build_header())
+	_build_header(page)
 	var body := MarginContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for side in ["left", "right", "top", "bottom"]:
@@ -82,15 +83,10 @@ func build() -> void:
 	refresh()
 
 
-func _build_header() -> Control:
-	var bar := PanelContainer.new()
-	bar.add_theme_stylebox_override("panel", ComputerScreen.box(HEAD, 0, 0))
-	bar.custom_minimum_size.y = 72
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	bar.add_child(ComputerScreen.padded(row, 28, 0))
-	row.add_child(_icon(UITheme.hud_icon("box"), 46))
-	row.add_child(_text("Job Board", 34, Color(1.0, 0.95, 0.86), true))
+func _build_header(into: Control) -> void:
+	var box := _icon(UITheme.hud_icon("box"), 50)
+	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var row := header(into, HEAD, "Job Board", box)
 	row.add_child(_gap(26))
 	_day = _text("", 24, UITheme.TAPE, true)
 	row.add_child(_day)
@@ -107,7 +103,7 @@ func _build_header() -> Control:
 	row.add_child(_gap(18))
 	_rep = _text("", 20, UITheme.TAPE, true)
 	row.add_child(_rep)
-	return bar
+	close_box(row)
 
 
 func on_open() -> void:
@@ -215,18 +211,16 @@ func _build_detail(job: Dictionary) -> Control:
 	col.add_child(_line())
 
 	var required: Array = JobCatalog.required_items(job)
-	var heaviest: Dictionary = required[0]
-	var floors: int = 0
+	var heaviest: float = 0.0
 	for it: Dictionary in required:
-		if float(it["mass"]) > float(heaviest["mass"]):
-			heaviest = it
-		floors = maxi(floors, maxi(int(it["floor_from"]), int(it["floor_to"])))
+		heaviest = maxf(heaviest, float(it["mass"]))
+	var floors: int = _top_floor(required)
 	var facts := HBoxContainer.new()
 	facts.add_theme_constant_override("separation", 10)
 	col.add_child(facts)
 	for f: Array in [["%d min" % roundi(JobCatalog.time_limit(job) / 60.0), "for everything"],
 			[str(required.size()), JobBoard._plural(required.size(), "item", "items")],
-			["%d kg" % roundi(float(heaviest["mass"])), "heaviest item"],
+			["%d kg" % roundi(heaviest), "heaviest item"],
 			["ground" if floors == 0 else "floor %d" % floors, "no stairs" if floors == 0 else "highest"]]:
 		facts.add_child(_fact(f[0], f[1]))
 	col.add_child(_cargo(required))
@@ -251,6 +245,10 @@ func _build_detail(job: Dictionary) -> Control:
 	_accept.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	foot.add_child(_accept)
 	return all
+
+
+static func _top_floor(required: Array) -> int:
+	return required.reduce(func(most: int, it: Dictionary) -> int: return maxi(most, maxi(int(it["floor_from"]), int(it["floor_to"]))), 0)
 
 
 ## Nagłówek: tytuł i poziom na tle dzielnicy, obok makieta budynku.
@@ -842,6 +840,18 @@ class OfferCard extends PanelContainer:
 		col.add_child(title)
 		_pay = JobsApp._text(ComputerScreen._money(JobCatalog.perfect_pay(job)), 36, ORANGE, true)
 		col.add_child(_pay)
+		# To, po czym się wybiera, bez klikania: czas, ile rzeczy i na które piętro.
+		var required: Array = JobCatalog.required_items(job)
+		var floors: int = JobsApp._top_floor(required)
+		var facts := HBoxContainer.new()
+		facts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		facts.add_theme_constant_override("separation", 6)
+		col.add_child(facts)
+		for f: Array in [["clock", "%d min" % roundi(JobCatalog.time_limit(job) / 60.0)], ["box", str(required.size())], ["", "ground" if floors == 0 else "floor %d" % floors]]:
+			if f[0] != "":
+				facts.add_child(JobsApp._icon(UITheme.hud_icon(f[0]), 26))
+			facts.add_child(JobsApp._text(f[1], 18, INK, true))
+			facts.add_child(JobsApp._gap(6))
 		_foot = JobsApp.squeeze(JobsApp._text("", 17, GREY), 13)
 		_foot.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		col.add_child(_foot)
@@ -861,10 +871,11 @@ class OfferCard extends PanelContainer:
 		_on = on and not Company.day_over()
 		_edge(false)
 		var gone: bool = entry["done"] or entry["taken"] != ""
-		_photo_frame.modulate = Color(0.62, 0.58, 0.55) if gone or Company.day_over() else Color.WHITE
+		_photo_frame.modulate = Color(0.62, 0.58, 0.55) if gone or Company.day_over() or Company.offer_blocker(job) != "" else Color.WHITE
 		_pay.add_theme_color_override("font_color", GREY if gone else ORANGE)
 		_stamp.text = "DONE" if entry["done"] else ("TAKEN" if entry["taken"] != "" else "")
 		_stamp.color = GREEN if entry["done"] else RED
+		_stamp.lock = not gone and Company.offer_blocker(job) != ""
 		_stamp.queue_redraw()
 		var left: int = entry["left"]
 		var color: Color = GREY
@@ -895,11 +906,15 @@ class OfferCard extends PanelContainer:
 class Stamp extends Control:
 	var text: String = ""
 	var color: Color = Color.RED
+	var lock: bool = false             ## oferta nie dla nas (ranga albo ocena): kłódka zamiast pieczątki
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 	func _draw() -> void:
+		if lock:
+			draw_texture_rect(RenderBox.texture("klodka"), Rect2(Vector2(size.x * 0.5, size.y * 0.3) - Vector2(48, 48), Vector2(96, 96)), false)
 		if text == "":
 			return
 		var font: Font = UITheme.hud_font(800)

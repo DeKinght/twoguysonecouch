@@ -17,22 +17,23 @@ const CLICK: String = "res://assets/audio/ui/komp_%s.wav"
 const TASKBAR_H: float = 62.0
 
 ## Rejestr aplikacji: id, podpis ikony, skrypt (ComputerApp), wygląd kafelka.
+## "head" = aplikacja sama rysuje pasek z tytułem i krzyżykiem (ComputerApp.header), inaczej dostaje zwykły.
 ## Obrazek kafelka: assets/ui/ikony/<id>.svg albo glyph = rysunek ComputerGlyph.
 const APPS: Array[Dictionary] = [
-	{"id": "jobs", "title": "Jobs", "script": "res://ui/computer/jobs_app.gd",
+	{"id": "jobs", "title": "Jobs", "script": "res://ui/computer/jobs_app.gd", "head": true,
 		"tile": Color(0.98, 0.83, 0.5), "tile_dark": Color(0.78, 0.47, 0.13)},
-	{"id": "bank", "title": "Bank Account", "script": "res://ui/computer/bank_app.gd",
+	{"id": "bank", "title": "Bank Account", "script": "res://ui/computer/bank_app.gd", "head": true,
 		"tile": Color(0.16, 0.62, 0.58), "tile_dark": Color(0.08, 0.42, 0.4)},
 	{"id": "darkweb", "title": "Dark Web", "script": "res://ui/computer/darkweb_app.gd",
 		"glyph": "onion", "glyph_color": Color(0.3, 1.0, 0.45), "tile": Color(0.07, 0.08, 0.08),
 		"tile_dark": Color(0.0, 0.0, 0.0)},
-	{"id": "reviews", "title": "Reviews", "script": "res://ui/computer/reviews_app.gd",
+	{"id": "reviews", "title": "Reviews", "script": "res://ui/computer/reviews_app.gd", "head": true,
 		"tile": Color(0.85, 0.3, 0.36),
 		"tile_dark": Color(0.6, 0.16, 0.22)},
-	{"id": "ranking", "title": "Company Rankings", "script": "res://ui/computer/ranking_app.gd",
+	{"id": "ranking", "title": "Company Rankings", "script": "res://ui/computer/ranking_app.gd", "head": true,
 		"tile": Color(0.27, 0.42, 0.78),
 		"tile_dark": Color(0.12, 0.18, 0.36)},
-	{"id": "chronicle", "title": "Chronicle", "script": "res://ui/computer/chronicle_app.gd",
+	{"id": "chronicle", "title": "Chronicle", "script": "res://ui/computer/chronicle_app.gd", "head": true,
 		"tile": Color(0.62, 0.36, 0.7), "tile_dark": Color(0.36, 0.2, 0.42)},
 ]
 
@@ -252,9 +253,31 @@ func _build_window(info: Dictionary) -> Control:
 	window.add_child(column)
 
 	# Pasek tytułu: kafelek aplikacji, nazwa, zamknięcie.
+	if not info.get("head", false):
+		column.add_child(_title_bar(info))
+
+	var body := PanelContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var body_style := box(Color(0, 0, 0, 0), 14, 0)
+	body_style.corner_radius_top_left = 0
+	body_style.corner_radius_top_right = 0
+	body.add_theme_stylebox_override("panel", body_style)
+	body.clip_contents = true
+	column.add_child(body)
+	var app: ComputerApp = (load(info["script"]) as GDScript).new()
+	app.app_id = info["id"]
+	app.screen = self
+	app.computer = computer
+	app.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(app)
+	app.build()
+	window.set_meta("app", app)
+	return window
+
+
+func _title_bar(info: Dictionary) -> Control:
 	var bar := PanelContainer.new()
 	bar.add_theme_stylebox_override("panel", box(Color(info["tile_dark"]).lerp(Color(0.1, 0.09, 0.14), 0.55), 14, 0, true))
-	column.add_child(bar)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	bar.add_child(padded(row, 14, 7))
@@ -268,6 +291,12 @@ func _build_window(info: Dictionary) -> Control:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(title)
+	add_close(row)
+	return bar
+
+
+## "Esc" i krzyżyk na końcu paska.
+func add_close(row: HBoxContainer) -> void:
 	var hint := Label.new()
 	hint.text = "Esc to close"
 	hint.theme_type_variation = "MutedLabel"
@@ -277,28 +306,13 @@ func _build_window(info: Dictionary) -> Control:
 	var close_btn := Button.new()
 	close_btn.text = "✕"
 	close_btn.tooltip_text = "Close app"
-	close_btn.custom_minimum_size = Vector2(44, 34)
+	close_btn.custom_minimum_size = Vector2(52, 50)
+	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	close_btn.focus_mode = Control.FOCUS_NONE
 	close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	close_btn.pressed.connect(close_app)
 	hover_colour(close_btn, Color(1, 1, 1, 0.06), UITheme.DANGER)
 	row.add_child(close_btn)
-
-	var body := PanelContainer.new()
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var body_style := box(Color(0, 0, 0, 0), 14, 0)
-	body_style.corner_radius_top_left = 0
-	body_style.corner_radius_top_right = 0
-	body.add_theme_stylebox_override("panel", body_style)
-	body.clip_contents = true
-	column.add_child(body)
-	var app: ComputerApp = (load(info["script"]) as GDScript).new()
-	app.screen = self
-	app.computer = computer
-	app.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(app)
-	app.build()
-	window.set_meta("app", app)
-	return window
 
 
 # --- Pulpit ------------------------------------------------------------------------------
@@ -434,6 +448,13 @@ func _build_taskbar() -> Control:
 				close_app()
 			else:
 				open_app(app_id))
+		for box_: StyleBox in [normal, active, b.get_theme_stylebox("hover")]:
+			box_.content_margin_left = 48
+			box_.content_margin_right = 14
+		var pic := DesktopIcon.make_tile(info, 30.0)
+		pic.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_KEEP_SIZE)
+		pic.position.x = 11.0
+		b.add_child(pic)
 		row.add_child(b)
 		_task_buttons[app_id] = b
 
@@ -544,11 +565,37 @@ func _refresh() -> void:
 		var icon: DesktopIcon = _icons["jobs"]
 		if computer.accepted_job != "":
 			icon.set_badge("!", UITheme.PRIMARY)  # trwa zlecenie
+			_task_badge("jobs", "!", UITheme.PRIMARY)
 		else:
 			var free: int = computer.offers().filter(func(o: Dictionary) -> bool: return computer.offer_blocker(o["id"]) == "").size()
 			icon.set_badge(str(free) if free > 0 else "", UITheme.DANGER)
+			_task_badge("jobs", str(free) if free > 0 else "", UITheme.DANGER)
 	for app_id: String in _apps:
 		_app(app_id).refresh()
+
+
+## Kółko z liczbą na ikonie w pasku zadań, tak samo jak na pulpicie ("" = brak).
+func _task_badge(app_id: String, text: String, color: Color) -> void:
+	var b: Button = _task_buttons[app_id]
+	var dot := b.get_node_or_null("Badge") as Label
+	if dot == null:
+		dot = Label.new()
+		dot.name = "Badge"
+		dot.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		dot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		dot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		dot.add_theme_font_override("font", UITheme.app_font(800, -3))
+		dot.add_theme_font_size_override("font_size", 14)
+		dot.add_theme_color_override("font_color", Color.WHITE)
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dot.size = Vector2(22, 22)
+		dot.position = Vector2(25, 0)
+		b.add_child(dot)
+	dot.visible = text != ""
+	dot.text = text
+	var style := box(color, 11, 2)
+	style.border_color = UITheme.INK
+	dot.add_theme_stylebox_override("normal", style)
 
 
 func _refresh_taskbar() -> void:

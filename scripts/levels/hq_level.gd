@@ -149,7 +149,9 @@ func _ready() -> void:
 	_setup_runtime(layout)
 	_tune_rendering()
 	# Przed super(): sam host zgłasza gotowość już tam. Odroczone, bo sprzęt powstaje w super().
-	Net.all_ready.connect(func() -> void: _restore_kit.call_deferred(), CONNECT_ONE_SHOT)
+	Net.all_ready.connect(func() -> void:
+		_restore_kit.call_deferred()
+		Company.server_late_promotion.call_deferred(), CONNECT_ONE_SHOT)
 	if not multiplayer.is_server():
 		Company.bankrupt = false  # stan poprzedniej firmy; aktualny zaraz przyśle host
 	Company.changed.connect(_check_bankrupt)  # też stan z zapisu i od hosta
@@ -165,6 +167,7 @@ func _ready() -> void:
 	BuildWorld.of(get_tree()).at_home = _at_hq
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		_restore_kit.call_deferred()
+		Company.server_late_promotion.call_deferred()
 	if multiplayer.is_server():
 		_schedule_flicker()
 

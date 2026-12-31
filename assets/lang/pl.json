@@ -11940,7 +11940,7 @@
 "You're in free roam": "Trwa wolna jazda",
 "You're on a job": "Trwa zlecenie",
 "No job accepted": "Brak przyjętego zlecenia",
-"Close the garage gate": "Zamknij bramę garażu",
+"Close the garage gate": "Zamknijcie bramę garażu",
 "Close the office door to the yard": "Zamknij drzwi biura na podwórko",
 "floor tom": "kocioł",
 "Play the guitar": "Pograj na gitarze",
@@ -13306,10 +13306,57 @@
 "Business news: a moving company just lost its competition. At the lights. On purpose.": "Wiadomości gospodarcze: firma przeprowadzkowa właśnie zgubiła konkurencję. Na światłach. Specjalnie.",
 "fly": "lataj",
 "faster": "szybciej",
+"The computer's in the office. Pick an offer and accept it.": "Komputer stoi w biurze. Wybierzcie ofertę i ją przyjmijcie.",
+"Free roam doesn't pay. End it on the computer and take a job.": "Za wolną jazdę nikt nie płaci. Zakończcie ją na komputerze i weźcie zlecenie.",
+"Close the back of the van": "Zamknijcie pakę",
+"Otherwise the road gets your furniture.": "Inaczej meble zostaną na drodze.",
+"Everything's loaded. Next stop: the new address.": "Wszystko na pace. Teraz pod nowy adres.",
+"Open the garage gate": "Otwórzcie bramę garażu",
+"The switch is on the wall, right next to the gate.": "Przełącznik jest na ścianie, zaraz obok bramy.",
+"The driver gets in on the left, everybody else on the right.": "Kierowca wsiada z lewej, reszta z prawej.",
+"Get back in the van": "Wracajcie do busa",
+"It's too far to walk. Especially with a couch.": "Na piechotę za daleko. Zwłaszcza z kanapą.",
+"Put it in the van": "Wnieście to na pakę",
+"Carry it up the ramp and let go inside.": "Wejdźcie po rampie i puśćcie w środku.",
+"Take whatever's glowing and carry it to the van.": "Bierz to, co świeci, i noś do busa.",
+"Throw it on the belt": "Wrzućcie to na taśmę",
+"The crusher does the rest.": "Resztę zrobi zgniatarka.",
+"Scrap everything": "Zezłomujcie wszystko",
+"Take it out of the van and throw it on the crusher's belt.": "Bierzcie rzeczy z paki i wrzucajcie na taśmę zgniatarki.",
+"Put it on its outline": "Postawcie to na konturze",
+"Everything's delivered. Get in the van and drive to HQ.": "Wszystko dowiezione. Wsiadajcie i jedźcie do Siedziby.",
+"Park at HQ and go inside, all of you.": "Zaparkujcie w Siedzibie i wejdźcie do środka, wszyscy.",
+"Go inside": "Wejdźcie do środka",
+"The job gets settled on the computer in the office.": "Zlecenie rozlicza się na komputerze w biurze.",
+"Wait for the crew": "Poczekajcie na resztę",
+"Everybody has to be in the building.": "W budynku musi być cała ekipa.",
+"The boss only pays behind closed doors.": "Szef płaci tylko przy zamkniętych drzwiach.",
+"Close the office door": "Zamknijcie drzwi biura",
+"Settle the job": "Rozliczcie zlecenie",
+"Finish the job on the computer and collect your pay.": "Zakończcie zlecenie na komputerze i odbierzcie wypłatę.",
+"Park by the house": "Zaparkujcie przy domu",
+"Back end toward the door, so there's less carrying.": "Tyłem do drzwi, będzie mniej noszenia.",
+"Open the back of the van": "Otwórzcie pakę",
+"The lowered door makes a ramp.": "Opuszczona klapa to rampa.",
 "Edge smoothing": "Wygładzanie krawędzi",
 "Smoothest calms fences and cables too.": "Najgładsze uspokaja też siatki i kable.",
 "Smooth": "Gładkie",
-"Smoothest": "Najgładsze"
+"Smoothest": "Najgładsze",
+"now": "teraz",
+"rating": "ocena",
+"yours": "wasza",
+"// PRICES": "// CENNIK",
+"// LAUNDRY": "// PRALNIA",
+"+ 15% if everything's in the right place": "+ 15%, gdy wszystko stoi na swoim miejscu",
+"All of them": "Wszystkie",
+"The good ones": "Dobre",
+"The bad ones": "Złe",
+"No good ones lately. Try not dropping things.": "Dobrych ostatnio brak. Spróbujcie nie upuszczać rzeczy.",
+"No bad ones. Suspicious, but nice.": "Złych brak. Podejrzane, ale miłe.",
+"Spent today": "Wydane dziś",
+"Still short for the payment": "Brakuje do raty",
+"Left after the payment": "Zostanie po racie",
+"Stamps: 5★ review, all of the boss's wagers, everything delivered, damage up to 5%.": "Pieczątki: opinia 5★, wszystkie zakłady szefa, wszystko dowiezione i szkody do 5%."
 },
 "templates": [
 [
@@ -14948,6 +14995,12 @@
 "^(.*?)\\ wants\\ to\\ know\\ what\\ you're\\ doing\\ here!\\ Walk\\ up\\ and\\ make\\ something\\ up\\ \\(\\[(.*?)\\]\\)\\.$",
 "{0} pyta, co tu robicie! Podejdź i wymyśl coś ([{1}]).",
 " wants to know what you're doing here! Walk up and make something up ([",
+53
+],
+[
+"^Not\\ on\\ their\\ outlines\\ yet:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\.\\ Those\\ pay\\ less,\\ so\\ you\\ can\\ still\\ fix\\ that\\.$",
+"Nie na swoim konturze: {0}. Za takie jest mniej, więc jeszcze można poprawić.",
+". Those pay less, so you can still fix that.",
 53
 ],
 [
@@ -19499,6 +19552,12 @@
 14
 ],
 [
+"^\\[(.*?)\\]\\ press\\ the\\ switch$",
+"[{0}] wciśnij przełącznik",
+"] press the switch",
+14
+],
+[
 "^The\\ ([^.!?\\n]{0,90}?)!\\ Sweet\\ Jesus!$",
 "{0}! Jezus Maria!",
 "! Sweet Jesus!",
@@ -19835,6 +19894,24 @@
 12
 ],
 [
+"^\\[(.*?)\\]\\ close\\ the\\ back$",
+"[{0}] zamknij pakę",
+"] close the back",
+12
+],
+[
+"^\\[(.*?)\\]\\ close\\ the\\ door$",
+"[{0}] zamknij drzwi",
+"] close the door",
+12
+],
+[
+"^Reputation\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ of\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))$",
+"Renoma {0} z {1}",
+"Reputation ",
+12
+],
+[
 "^into\\ the\\ wall:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))×$",
 "w ścianę: {0}×",
 "into the wall: ",
@@ -19958,6 +20035,12 @@
 "^(.*?)\\ is\\ already\\ up$",
 "{0} już nie śpi",
 " is already up",
+11
+],
+[
+"^\\[(.*?)\\]\\ open\\ the\\ back$",
+"[{0}] otwórz pakę",
+"] open the back",
 11
 ],
 [
@@ -20138,6 +20221,12 @@
 "^CPU:\\ (.*?),\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ threads$",
 "Procesor: {0}, wątki: {1}",
 " threads",
+10
+],
+[
+"^([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ reputation$",
+"{0} renomy",
+" reputation",
 10
 ],
 [
@@ -20657,6 +20746,12 @@
 7
 ],
 [
+"^([-−+]?(?:[-]|\\$?\\d[\\d,.]*))%\\ of\\ value$",
+"{0}% wartości",
+"% of value",
+7
+],
+[
 "^Rims\\ in\\ (.*?)\\.$",
 "Felgi: {0}.",
 "Rims in ",
@@ -20915,6 +21010,12 @@
 6
 ],
 [
+"^\\[(.*?)\\]\\ get\\ out$",
+"[{0}] wysiądź",
+"] get out",
+6
+],
+[
 "^Today\\ \\ \\+(.*?)\\ \\ \\ (.*?)$",
 "Dziś  +{0}   {1}",
 "Today  +",
@@ -21086,6 +21187,12 @@
 "^POINT:\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))$",
 "PUNKT: {0}",
 "POINT: ",
+5
+],
+[
+"^\\[(.*?)\\]\\ get\\ in$",
+"[{0}] wsiądź",
+"] get in",
 5
 ],
 [
@@ -21314,6 +21421,12 @@
 "^BEST:\\ (.*?)\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))$",
 "REKORD: {0} {1}",
 "BEST: ",
+4
+],
+[
+"^([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ s\\ of\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ s$",
+"{0} s z {1} s",
+" s of ",
 4
 ],
 [

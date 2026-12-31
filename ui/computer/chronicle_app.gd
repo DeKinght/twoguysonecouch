@@ -7,10 +7,12 @@ const HEAD: Color = Color(0.36, 0.2, 0.42)
 const RANK_W: float = 440.0
 const DEED_W: float = 470.0
 const GOLD := Color("f0ac1c")
+const GIFTS: int = 6                 ## tyle nowości następnej rangi widać od razu, reszta w dymku
 ## Trzy pieczątki budynku: [id w kronice, za co].
 const STAMPS: Array = [["stars", "5★ review"], ["dares", "all of the boss's wagers"], ["clean", "everything delivered, damage up to 5%"]]
 
 var _sum: Label
+var _next: PanelContainer            ## następna ranga: ile brakuje i co otworzy
 var _ranks: VBoxContainer
 var _houses: GridContainer
 var _houses_head: Label
@@ -25,6 +27,7 @@ var _key: String = "-"
 func build() -> void:
 	var bg := Panel.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.offset_top = HEAD_H * 0.5                       # pod paskiem: nie wystaje z jego zaokrąglonych rogów
 	bg.add_theme_stylebox_override("panel", ComputerScreen.box(JobsApp.BG, 0, 0))
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
@@ -32,21 +35,21 @@ func build() -> void:
 	page.set_anchors_preset(Control.PRESET_FULL_RECT)
 	page.add_theme_constant_override("separation", 0)
 	add_child(page)
-	var bar := PanelContainer.new()
-	bar.add_theme_stylebox_override("panel", ComputerScreen.box(HEAD, 0, 0))
-	bar.custom_minimum_size.y = 72
-	var head := HBoxContainer.new()
-	var title := JobsApp._text("Company Chronicle", 34, Color(1.0, 0.95, 0.86), true)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
+	var head := header(page, HEAD, "Company Chronicle")
+	head.add_child(_spring())
 	_sum = JobsApp._text("", 22, UITheme.TAPE, true)
 	head.add_child(_sum)
-	bar.add_child(ComputerScreen.padded(head, 28, 0))
-	page.add_child(bar)
+	close_box(head)
 
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 20)
-	var pad := ComputerScreen.padded(body, 24, 20)
+	var all := VBoxContainer.new()
+	all.add_theme_constant_override("separation", 18)
+	_next = JobsApp._panel(Color("fff3d6"), 24)
+	all.add_child(_next)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	all.add_child(body)
+	var pad := ComputerScreen.padded(all, 24, 20)
 	pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(pad)
 	var one: Array = _column(body, "Ranks", RANK_W)
@@ -56,12 +59,12 @@ func build() -> void:
 	var two: Array = _column(body, "", 0.0)
 	_houses_head = two[1]
 	_houses = GridContainer.new()
-	_houses.columns = 4
+	_houses.columns = 5
 	_houses.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_houses.add_theme_constant_override("h_separation", 12)
 	_houses.add_theme_constant_override("v_separation", 12)
 	(two[2] as VBoxContainer).add_child(_houses)
-	_legend = JobsApp._wrap(JobsApp._text("Stamps: %s." % ", ".join(STAMPS.map(func(s: Array) -> String: return s[1])), 17, JobsApp.GREY))
+	_legend = JobsApp._wrap(JobsApp._text("Stamps: %s." % ", ".join(STAMPS.map(func(s: Array) -> String: return s[1])), 18, JobsApp.GREY))
 	(two[2] as VBoxContainer).add_child(_legend)
 	var three: Array = _column(body, "", DEED_W)
 	_right = three[0]
@@ -110,8 +113,12 @@ func refresh() -> void:
 			c.queue_free()
 	_left.visible = Company.career
 	_right.visible = Company.career
-	_sum.text = "Rank %d, %s   •   reputation %d of %d" % [Company.rank(), ProgressCatalog.title(Company.renoma), Company.renoma, ProgressCatalog.stretch(Company.renoma).y] \
-			if Company.career else "Everything open from the start"
+	_next.visible = Company.career
+	for c: Node in _next.get_children():
+		_next.remove_child(c)
+		c.queue_free()
+	_next.add_child(_next_card())
+	_sum.text = "Rank %d, %s" % [Company.rank(), ProgressCatalog.title(Company.renoma)] if Company.career else "Everything open from the start"
 	if Company.career:
 		for r in range(1, ProgressCatalog.MAX_RANK + 1):
 			_ranks.add_child(_rank_row(r))
@@ -133,6 +140,86 @@ func refresh() -> void:
 			+ ("   •   gold stamps: %d of %d" % [stamps, TrophyShelf.TROPHIES.size() * STAMPS.size()] if Company.is_open("rule:stamps") else "")
 
 
+static func _spring() -> Control:
+	var c := Control.new()
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+
+## Pas na górze: numer następnej rangi, pasek renomy i obrazki tego, co otworzy.
+func _next_card() -> Control:
+	var rank: int = Company.rank()
+	var last: bool = rank >= ProgressCatalog.MAX_RANK
+	var part: Vector2i = ProgressCatalog.stretch(Company.renoma)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 22)
+	row.add_child(RankBadge.make(mini(rank + 1, ProgressCatalog.MAX_RANK), 92.0))
+	var col := VBoxContainer.new()
+	col.custom_minimum_size.x = 520
+	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	col.add_theme_constant_override("separation", 5)
+	row.add_child(col)
+	var goal: String = ProgressCatalog.title(part.y) if last else ProgressCatalog.rank_name(rank + 1)
+	col.add_child(JobsApp.squeeze(JobsApp._text("Next up: %s" % goal, 27, JobsApp.INK, true), 18))
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.min_value = 0                              # jak w napisie pod spodem: ile z ilu
+	bar.max_value = part.y
+	bar.value = Company.renoma
+	bar.custom_minimum_size.y = 20
+	bar.add_theme_stylebox_override("background", ComputerScreen.box(JobsApp.LINE, 10, 0))
+	bar.add_theme_stylebox_override("fill", ComputerScreen.box(JobsApp.ORANGE, 10, 0))
+	col.add_child(bar)
+	var line := HBoxContainer.new()
+	col.add_child(line)
+	var have := JobsApp._text("Reputation %d of %d" % [Company.renoma, part.y], 18, JobsApp.GREY)
+	have.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(have)
+	line.add_child(JobsApp._text("%d to go" % (part.y - Company.renoma), 18, JobsApp.ORANGE, true))
+	if last:
+		return ComputerScreen.padded(row, 24, 14)
+	var news: Array[String] = RankScreen.news(rank, rank + 1)
+	var gifts := HBoxContainer.new()
+	gifts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gifts.alignment = BoxContainer.ALIGNMENT_END
+	gifts.add_theme_constant_override("separation", 12)
+	row.add_child(gifts)
+	for key: String in news.slice(0, GIFTS):
+		gifts.add_child(_gift(key))
+	if news.size() > GIFTS:
+		var more := JobsApp._text("+%d" % (news.size() - GIFTS), 26, JobsApp.GREY, true)
+		more.mouse_filter = Control.MOUSE_FILTER_PASS
+		more.tooltip_text = _all_of(news.slice(GIFTS))
+		gifts.add_child(more)
+	return ComputerScreen.padded(row, 24, 12)
+
+
+func _gift(key: String) -> Control:
+	var col := VBoxContainer.new()
+	col.custom_minimum_size.x = 142
+	col.add_theme_constant_override("separation", 2)
+	col.tooltip_text = ProgressCatalog.label(key)
+	var pic: Control = RankScreen.picture(key)
+	if pic is TextureRect:
+		pic.custom_minimum_size = Vector2(0, 74)
+	else:
+		pic = JobsApp._gap_y(74)
+	if key.begins_with("app:"):
+		pic = DesktopIcon.make_tile(ComputerScreen.app_info(key.get_slice(":", 1)), 70.0)
+	col.add_child(pic)
+	var what := JobsApp.squeeze(JobsApp._text(ProgressCatalog.label(key), 17, JobsApp.INK, true), 13)
+	what.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	what.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	col.add_child(what)
+	return col
+
+
+## Pełna lista do dymka, każde miejsce w osobnym wierszu.
+static func _all_of(keys: Array) -> String:
+	return RankScreen._rest(keys).replace(". W ", ".\nW ").replace(". In ", ".\nIn ")
+
+
 func _rank_row(r: int) -> Control:
 	var now: bool = r == Company.rank()
 	var ahead: bool = r > Company.rank()
@@ -142,10 +229,7 @@ func _rank_row(r: int) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	card.add_child(ComputerScreen.padded(row, 8, 4))
-	var no := Medal.new()
-	no.number = r
-	no.on = not ahead
-	row.add_child(no)
+	row.add_child(RankBadge.make(r, 50.0, not ahead))
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", -3)
@@ -155,7 +239,7 @@ func _rank_row(r: int) -> Control:
 	var name_l := JobsApp._text(ProgressCatalog.rank_name(r), 19, JobsApp.GREY if ahead else JobsApp.INK, true)
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(name_l)
-	head.add_child(JobsApp._text("rank %d" % ProgressCatalog.need(r) if ahead else ("now" if now else ""), 16, JobsApp.GREY if ahead else JobsApp.ORANGE, now))
+	head.add_child(JobsApp._text("%d reputation" % ProgressCatalog.need(r) if ahead else ("now" if now else ""), 16, JobsApp.GREY if ahead else JobsApp.ORANGE, now))
 	var news: Array[String] = RankScreen.news(r - 1, r)
 	var short: PackedStringArray = []
 	for key: String in news.slice(0, 3):
@@ -163,7 +247,7 @@ func _rank_row(r: int) -> Control:
 	var what := JobsApp._text(", ".join(short) if r > 1 else "Five addresses, a shop, a mod shop and a bank", 15, JobsApp.GREY)
 	what.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	col.add_child(what)
-	card.tooltip_text = RankScreen._rest(news).replace(". W ", ".\nW ") if r > 1 else ""
+	card.tooltip_text = _all_of(news) if r > 1 else ""
 	return card
 
 
@@ -180,10 +264,12 @@ func _house_tile(house: String, e: Dictionary) -> Control:
 	pic.custom_minimum_size = Vector2(0, 74)
 	pic.modulate = Color.WHITE if open else Color(0.16, 0.12, 0.1, 0.55)
 	col.add_child(pic)
-	var name_l := JobsApp._center(ProgressCatalog.HOUSES[house] if open else "Rank %d and up" % ProgressCatalog.rank_for("house:" + house), 16, JobsApp.INK if open else JobsApp.GREY, true)
+	var name_l := JobsApp._center(ProgressCatalog.HOUSES[house] if open else "Rank %d and up" % ProgressCatalog.rank_for("house:" + house), 17, JobsApp.INK if open else JobsApp.GREY, true)
 	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	name_l.clip_text = true
+	name_l.custom_minimum_size.y = 24              # mniejszy druk długiej nazwy nie zmienia wysokości kafelka
+	JobsApp.squeeze(name_l, 13)
 	col.add_child(name_l)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -229,23 +315,6 @@ func _deed_row(d: Dictionary, done: bool) -> Control:
 	head.add_child(JobsApp._text("yours" if done else DeedCatalog.progress(d, Company.deed_count(d["id"])), 16, JobsApp.GREEN if done else JobsApp.ORANGE, true))
 	col.add_child(JobsApp._wrap(JobsApp._text(d["text"], 16, JobsApp.GREY)))
 	return row
-
-
-## Numer rangi w kółku.
-class Medal extends Control:
-	var number: int = 1
-	var on: bool = false
-
-	func _init() -> void:
-		custom_minimum_size = Vector2(42, 42)
-		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var mid := size * 0.5
-		draw_circle(mid, 20.0, UITheme.INK if on else Color("cdbb9c"))
-		draw_circle(mid, 17.0, Color("f7a92f") if on else Color("eadcc2"))
-		draw_string(UITheme.app_font(800, -3), Vector2(0, mid.y + 8.0), str(number), HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, UITheme.INK if on else Color("a08d70"))
 
 
 ## Trzy pieczątki obok gwiazdek.
