@@ -125,6 +125,7 @@ func _ready() -> void:
 	_apply_volume()
 	get_tree().node_added.connect(_on_node_added)
 	_apply_fps()
+	_apply_edges()
 	_build_perf_overlay()
 
 
@@ -264,6 +265,25 @@ func lower_auto_quality() -> bool:
 	apply_quality(get_tree().current_scene)
 	_save()
 	return true
+
+
+## Wygładzanie krawędzi obrazu 3D. SMAA prawie nic nie kosztuje (0,1 ms na RTX 3050 w 1080p), a MSAA 2x dokłada około 1 ms i 60 MB, ale
+## tylko ono uspokaja siatki, barierki i kable. Niezależne od jakości grafiki: ta sama wybiera, co się rysuje, a to - jak gładko.
+const EDGE_NAMES: Array[String] = ["Off", "Smooth", "Smoothest"]
+var edges: int = 1
+
+
+func set_edges(value: int) -> void:
+	edges = clampi(value, 0, EDGE_NAMES.size() - 1)
+	_apply_edges()
+	_save()
+	changed.emit()
+
+
+func _apply_edges() -> void:
+	var view: Viewport = get_tree().root
+	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if edges >= 1 else Viewport.SCREEN_SPACE_AA_DISABLED
+	view.msaa_3d = Viewport.MSAA_2X if edges >= 2 else Viewport.MSAA_DISABLED
 
 
 ## Ustawienia karty dla bieżącej jakości; `level` = scena, której środowisko i lampy zmieniamy.
@@ -472,8 +492,10 @@ func reset_defaults() -> void:
 	max_fps = 60
 	quality = 0
 	_auto_quality = 3
+	edges = 1
 	_apply_volume()
 	_apply_fps()
+	_apply_edges()
 	_save()
 	changed.emit()
 
@@ -534,6 +556,7 @@ func _save() -> void:
 	cfg.set_value("voice", "usual", voice_usual)
 	cfg.set_value("video", "max_fps", max_fps)
 	cfg.set_value("video", "quality", quality)
+	cfg.set_value("video", "edges", edges)
 	cfg.set_value("video", "auto_quality", _auto_quality)
 	cfg.set_value("video", "auto_quality_rev", AUTO_QUALITY_REV)
 	cfg.set_value("game", "traffic_level", traffic_level)
@@ -566,6 +589,7 @@ func _load() -> void:
 	voice_sense = clampf(float(cfg.get_value("voice", "sense", 0.5)), 0.0, 1.0)
 	voice_usual = clampf(float(cfg.get_value("voice", "usual", 0.0)), -80.0, 0.0)
 	quality = clampi(int(cfg.get_value("video", "quality", 0)), 0, QUALITY_NAMES.size() - 1)
+	edges = clampi(int(cfg.get_value("video", "edges", 1)), 0, EDGE_NAMES.size() - 1)
 	_auto_quality = clampi(int(cfg.get_value("video", "auto_quality", 3)), 1, 3) if int(cfg.get_value("video", "auto_quality_rev", 0)) >= AUTO_QUALITY_REV else 3
 	var fps: int = int(cfg.get_value("video", "max_fps", 60))
 	max_fps = fps if fps in FPS_OPTIONS else 60

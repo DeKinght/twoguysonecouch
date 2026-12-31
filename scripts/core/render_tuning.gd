@@ -689,7 +689,7 @@ static func tune_environment(env: Environment) -> void:
 
 	env.adjustment_enabled = true
 	env.adjustment_brightness = 0.97
-	env.adjustment_contrast = 1.12
+	env.adjustment_contrast = 1.06
 	env.adjustment_saturation = 1.05
 
 

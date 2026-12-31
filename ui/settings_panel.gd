@@ -22,6 +22,7 @@ var _volume: Array = []
 var _group_sliders: Dictionary = {}  ## grupa dźwięków -> [HSlider, Label]
 var _fps: Picker
 var _quality: Picker
+var _edges: Picker
 var _traffic: Picker
 var _notes: Picker
 var _voice: Picker
@@ -172,6 +173,7 @@ func _game_page() -> Control:
 	var page := _page()
 	_sens = _slider_row(page, "Mouse sensitivity", "", 0.1, 3.0, 0.05, Settings.sensitivity_mult, func(v: float) -> void: Settings.set_sensitivity(v))
 	_quality = _picker_row(page, "Graphics quality", "Automatic turns itself down when the game slows down.", Settings.QUALITY_NAMES, func(i: int) -> void: Settings.set_quality(i))
+	_edges = _picker_row(page, "Edge smoothing", "Smoothest calms fences and cables too.", Settings.EDGE_NAMES, func(i: int) -> void: Settings.set_edges(i))
 	var rates: Array[String] = []
 	for value: int in Settings.FPS_OPTIONS:
 		rates.append(Settings.fps_text(value))
@@ -368,6 +370,7 @@ func _refresh() -> void:
 	(_sens[1] as Label).text = "%.2f×" % Settings.sensitivity_mult
 	_traffic.show_option(Settings.traffic_level)
 	_quality.show_option(Settings.quality)
+	_edges.show_option(Settings.edges)
 	_notes.show_option(Settings.notebook_skin)
 	_fps.show_option(maxi(0, Settings.FPS_OPTIONS.find(Settings.max_fps)))
 	_voice.show_option(Settings.voice_mode)

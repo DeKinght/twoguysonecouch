@@ -48,7 +48,7 @@ void fragment() {
 		float oil = smoothstep(0.66, 0.9, noise(p * 0.8 + 77.0)) * (1.0 - m.b);
 		c *= 1.0 - 0.28 * oil;
 		float grain = noise(p * 110.0);       // kruszywo
-		c *= mix(1.0, 0.74 + 0.52 * grain, close);
+		c *= mix(1.0, 0.86 + 0.28 * grain, close);
 		vec3 t = texture(surfaces, vec3(p / 3.1, 8.0)).rgb;
 		c *= 0.75 + 0.5 * t.r;
 		float worn = 0.90 - 0.55 * smoothstep(0.50, 0.80, noise(p * 3.1) * 0.55 + noise(p * 11.0) * 0.45) - 0.22 * m.b;
