@@ -124,6 +124,10 @@ func _header(level: Node) -> void:
 	_out.append("things %d (awake %d), furniture from the list %d, camera %s" % [things.size(), things.filter(func(g: Node) -> bool:
 		return g is RigidBody3D and not (g as RigidBody3D).sleeping and not (g as RigidBody3D).freeze).size(),
 		build.pieces().size() if build != null else 0, cam.global_position.snapped(Vector3.ONE * 0.1) if cam != null else Vector3.ZERO])
+	var awake: Array[Node] = get_tree().get_nodes_in_group(Grabbable.THINGS).filter(func(g: Node) -> bool:
+		return not (g as Grabbable).sleeping and not (g as Grabbable).freeze)
+	for it: Grabbable in awake.slice(0, 8):
+		_out.append("  not asleep: %s/%s, %s" % [it.get_parent().name, it.name, it.why_awake()])
 
 
 ## Zwykła pamięć: gdy jej brakuje, Windows odkłada programy na dysk i wszystko staje na dziesiątki milisekund, także fizyka.

@@ -767,7 +767,9 @@ Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog
   opóźnienia wszystkiego, więc nic nie może nadawać bez przerwy „na zapas”. Na Steamie `unreliable_ordered` działa jak `reliable`.
 - **Nic nowego na karcie w trakcie gry**: `Shape3D.get_debug_mesh()`, `surface_get_arrays()` i `get_image()` zakładają albo czytają bufory karty. Przy zapchanej
   pamięci jedno takie wywołanie zatrzymywało grę na 25 ms przy każdym nowym aucie. Wymiary kolizji daje `WorldGenerator.shape_box`.
-- **Rzeczy na kupce** usypia razem `Grabbable._doze` (grupa `THINGS`, także sprzęt i piłki). Jedna drżąca budzi lampy w całej Siedzibie.
+- **Rzeczy na kupce** usypia razem `Grabbable._doze` (grupa `THINGS`, także sprzęt i piłki), a na pace bus (`Van._parked`). Jedna drżąca budzi lampy w całej
+  Siedzibie (40 zamiast 80 FPS). F2 wypisuje, co nie śpi i dlaczego (`not asleep`).
+- **Słownik z typem węzła** (`Dictionary[Grabbable, ...]`) nie wykreśli przez `erase()` usuniętego już węzła, tylko zgłosi błąd. Wykreślać w `_exit_tree`.
 - **Pamięć karty**: obrazek do 3D importuj jako VRAM Compressed z High Quality i mipmapami (normalna: Normal Map = Enable). Arkusz 4096 x 4096
   bez kompresji to 64 MB, a cała gra ma się zmieścić na karcie 4 GB razem z edytorem. Bufor sond odbić jest na 10 (`reflection_count`, gra używa 9; domyślne
   64 zabierało 480 MB). Pilnuje tego `vram_check.tscn`.

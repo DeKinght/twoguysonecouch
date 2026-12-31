@@ -79,6 +79,15 @@ func _asleep() -> void:
 		var with: int = items.filter(func(g: Variant) -> bool: return is_instance_valid(g) and van.is_in_cargo((g as Grabbable).global_position)).size()
 		_check("   po ruszeniu %.0f m dalej jedzie z autem %d z %d" % [van.global_position.distance_to(from), with, items.size()], with == items.size() and van.global_position.distance_to(from) > 15.0)
 		_clear()
+	await _load(LOADS[0], 3)
+	await _park()
+	var gone: Grabbable = items.pop_back()
+	gone._server_destroy(false)            # zniknęła z paki (do kieszeni, rozbita): reszta ma dalej zasypiać
+	await _drive(1.0, 0, 0)
+	van.sleeping = false
+	var t3: float = await _park()
+	_check("po zniknięciu rzeczy z paki reszta zasypia po %.1f s, w spisie %d z %d" % [t3, van.load_.size(), items.size()], t3 < 30.0 and van.load_.size() == items.size())
+	_clear()
 	await _load([], 1)
 	van.net_door_open = true
 	await _drive(1.5, 0, 0)

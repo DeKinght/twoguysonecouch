@@ -156,6 +156,10 @@ const PLATE_INERTIA: float = 2.5         ## przy 1.8 już nie drży, ale bywa wb
 const STEP_MAX: float = 1.0          ## dalej w jednej klatce rzecz sama nie zaleci - to teleport
 const CALM_TURN: float = 0.15
 const FALL_Y: float = -15.0          ## niżej nic nie ma: rzecz wpadła pod ziemię
+const STUCK_TIME: float = 8.0    ## drży tyle w jednym miejscu = jest zaklinowana i sama się nie uspokoi [s]
+const STUCK_MOVE: float = 0.12
+var _stuck_t: float = 0.0
+var _stuck_at := Vector3.INF
 var _calm_t: float = 0.0
 var _calm_at := Vector3.INF          ## na początku nieznane: świeżo postawiona rzecz nie leci od środka mapy
 const THIN: float = 0.2              ## cieńsza rzecz daje się przecisnąć przez mur [m]
@@ -419,6 +423,35 @@ func _settle(delta: float) -> void:
 		_calm_turn = q
 	elif _calm_t > CALM_TIME and not _doze():
 		_calm_t = CALM_TIME - DOZE_AGAIN
+	_stuck_t += delta
+	if holder_count > 0 or freeze or global_position.distance_squared_to(_stuck_at) > STUCK_MOVE * STUCK_MOVE:
+		_stuck_t = 0.0
+		_stuck_at = global_position
+	elif _stuck_t > STUCK_TIME and not _in_cargo and not _doze():     # na pace usypia bus (Van._parked)
+		_stuck_t = STUCK_TIME - DOZE_AGAIN
+
+
+## Drży wciśnięta między inne rzeczy (albo właśnie próbuje przez to zasnąć).
+func is_stuck() -> bool:
+	return _stuck_t > STUCK_TIME - 2.0 * DOZE_AGAIN
+
+
+## Znika ze świata: bus ma ją wykreślić ze spisu ładunku, bo z usuniętą rzeczą na liście już by nie zasnął.
+func _exit_tree() -> void:
+	if is_instance_valid(_cargo_van):
+		_cargo_van.load_.erase(self)
+	_cargo_van = null
+	_in_cargo = false
+
+
+## Dla raportu F2: dlaczego ta rzecz nie śpi.
+func why_awake() -> String:
+	var near: PackedStringArray = []
+	for body: Node3D in get_colliding_bodies():
+		if body is RigidBody3D and not (body as RigidBody3D).sleeping:
+			near.append(String(body.name))
+	return "still for %.1f s, in one place %.1f s, speed %.3f, turn %.2f%s%s, awake next to it: %s" % [_calm_t, _stuck_t, linear_velocity.length(),
+			angular_velocity.length(), ", held" if holder_count > 0 else "", ", in the van" if _in_cargo else "", ", ".join(near) if not near.is_empty() else "-"]
 
 
 ## Usypia od razu całą grupę rzeczy, które stoją przy sobie. Pojedynczą uśpioną rzecz silnik zaraz budzi, gdy sąsiad (nawet
@@ -446,13 +479,14 @@ func _doze() -> bool:
 			var it: Grabbable = rest[k]
 			if not (boxes[it] as AABB).intersects(boxes[pile[i]]):
 				continue
-			if it.holder_count > 0 or it._in_cargo or it._calm_t < DOZE_CALM:
+			if it.holder_count > 0 or it._in_cargo or (it._calm_t < DOZE_CALM and not it.is_stuck()):
 				return false
 			pile.append(it)
 			rest.remove_at(k)
 		i += 1
 	for it: Grabbable in pile:
 		it._calm_t = 0.0
+		it._stuck_t = 0.0
 		it._safe_at = it.global_transform     # uśpienie z kodu nie wysyła sygnału
 		it.linear_velocity = Vector3.ZERO
 		it.angular_velocity = Vector3.ZERO

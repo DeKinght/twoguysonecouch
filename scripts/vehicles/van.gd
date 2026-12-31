@@ -364,14 +364,17 @@ var _load_t: float = 0.0
 
 
 func _load_calm(delta: float) -> bool:
-	for it: Variant in load_.keys():
-		if not is_instance_valid(it):
-			load_.erase(it)
+	if load_.keys().any(func(it: Variant) -> bool: return not is_instance_valid(it)):
+		var left: Dictionary[Grabbable, Vector3] = {}      # usuniętej rzeczy erase() ze słownika z typem nie wykreśli
+		for it: Variant in load_.keys():
+			if is_instance_valid(it):
+				left[it] = load_[it]
+		load_ = left
 	var inv: Transform3D = global_transform.affine_inverse()
 	_load_t += delta
 	var calm: bool = linear_velocity.length() < 0.25 and angular_velocity.length() < 0.25
 	for it: Grabbable in load_:
-		if it.holder_count > 0 or it.freeze or (inv * it.global_position).distance_squared_to(load_[it]) > LOAD_MOVE * LOAD_MOVE:
+		if it.holder_count > 0 or it.freeze or ((inv * it.global_position).distance_squared_to(load_[it]) > LOAD_MOVE * LOAD_MOVE and not it.is_stuck()):
 			calm = false
 			break
 	if not calm:
