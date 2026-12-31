@@ -41,7 +41,7 @@ extends AnimatableBody3D
 ## Dziadek: 1,68 m, lekko przygarbiony, siwa broda i jarmułka, a do tego okulary na końcu nosa (Specs), pejsy i frędzle (Dangle).
 ## Diler: 1,69 m, granatowa bluza z kapturem na oczach, nerka przez pierś, złoty łańcuch - zgarbiony i w biegu, bo za nim ktoś idzie.
 ## Żul: 1,71 m, czapka z pomponem, płaszcz na sznurku, buty nie do pary - pijany (drunk - klasa PedDrunk) i z reklamówką puszek
-## (bag - klasa CarrierBag). Bezdomny, więc nigdy nie jest klientem (client_share 0), za to chętnie siada na ławkach (bench).
+## (bag - klasa CarrierBag). Bezdomny, więc klientem jest tylko tam, gdzie wpisał go dom (client_share 0), za to chętnie siada na ławkach (bench).
 ## alt_walk: drugi styl chodu
 ## [klip, walk_speed], losowany per pieszy z szansą alt_share. client_share - jak często to klient
 ## zlecenia (ClientPersona). getup - własne klipy wstawania zamiast GETUP: {rodzaj: [jak w GETUP]}.

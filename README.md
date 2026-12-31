@@ -701,6 +701,8 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
   dymek w kasynie sam rusza ustami, a zabawka do pogadania w domu robi to przez `GuestFace.speak`. Zamrożeni i rzeźba w galerii celowo mają nieruchome twarze, śpiący - zamknięte oczy.
 - **Nowa postać**: wpis w `Pedestrian.VARIANTS` (udziały `share` razem 1), maski kolorów (`tools/characters/ped_zones.py`, `PedLook`), oczy, brwi i usta (`PedFace.DATA`), teksty w `ped_lines.gd`,
   `client_lines.gd`, `review_writer.gd`, `client_persona.gd` i liczby w `ped_social.gd`, `loot_catalog.gd`, `job_client.gd`. `influ_check.tscn` sprawdza komplet, `influ_net_check.tscn` (dwa procesy) to samo zlecenie przez sieć.
+- **Klient pasuje do budynku**: `JobHouse.mission_client` w scenie domu to jedna albo kilka postaci po przecinku (np. klub: `ziomek,kark,boss,diler`), z których gra
+  losuje jedną i jej ksywkę (`ClientPersona.cast`). Żul jest klientem tylko przy podejrzanych robotach (magazyn, chłodnia, klub) jako podstawiony właściciel. Pilnuje tego `board_check`.
 - **Influ** (nr 11) ma telefon w ręce (`SelfiePhone`) i nagrywa, gdy tylko stanie. W Willi Influencerki jest zawsze klientką (`JobHouse.mission_client`), a w nocy
   właścicielką (`HeistCatalog`). W studiu zastępuje ją karton: `tools/preview/standee_shot.tscn` + `tools/furniture/standee.py`.
 - **Mafiozo** (nr 12) nosi fedorę (`Fedora`): osobna siatka, zakłada i farbuje ją `PedLook.dress` (`PedLook.HATS`), spada przy upadku i wraca po wstaniu.
@@ -712,7 +714,7 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
 - **Diler** (nr 14), cwaniaczek z trzema telefonami i długiem u Łysego: kaptur zasłania oczy, ale pod nim jest normalna twarz (widać ją, gdy leży). Naprawa modelu z Meshy
   (dłonie, łańcuch, oczy): `tools/characters/diler_fix.py`, potem import, `ped_zones.py diler` i jeszcze raz import. Sprawdziany: `postac_check.tscn -- kto=diler` (teksty, tablice,
   klient zlecenia), `ulica_check.tscn -- kto=diler` (chodnik, ławka, upadek). Oba nadają się do każdej następnej postaci.
-- **Żul** (nr 15), wiecznie wczorajszy: jest tylko na ulicy (`client_share` 0, więc nigdy nie zamawia przeprowadzki; `Pedestrian.housed` pomija go też w klubie i kapsułach) i chętnie
+- **Żul** (nr 15), wiecznie wczorajszy: mieszka na ulicy (`client_share` 0, więc zamawia przeprowadzkę tylko tam, gdzie wpisał go dom; `Pedestrian.housed` pomija go też w klubie i kapsułach) i chętnie
   siada na ławkach (`"bench"`). `PedDrunk` (`scripts/traffic/ped_drunk.gd`): idzie zygzakiem, chwieje się, co minutę-dwie sam się przewraca, a szturchnięty czasem się kładzie.
   Język plącze mu `ClientLines.slur` (zdwojone głoski, słowa zaczynane od nowa, czkawka) - także w kwestiach wspólnych. `CarrierBag` to jego reklamówka: `Briefcase` z inną siatką,
   który się buja, a przy upadku gubi puszki. Nic się od niego nie wyżebra (`PedSocial._coins`), za to sam zaczepia (`"beg"`), a w kole rozmowy ma dodatkowe „Daj 5 zł” (`PedSocial._give`).

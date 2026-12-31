@@ -712,6 +712,7 @@ func _build_job_bar() -> void:
 	_client_face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mood_row.add_child(_client_face)
 	_client_mood = Label.new()
+	_client_mood.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED      # ksywka i nastrój tłumaczone osobno
 	_client_mood.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	mood_row.add_child(_client_mood)
 	_client_chip.visible = false
@@ -819,7 +820,7 @@ func _refresh_job() -> void:
 		var word: String = JobClient.mood_word(client.mood)
 		if word != _client_word:
 			_client_word = word
-			_client_mood.text = "%s: %s" % [String(client.client.get("name", "Client")), word.to_lower()]
+			_client_mood.text = "%s: %s" % [Lang.t(String(client.client.get("name", "Client"))), Lang.t(word.to_lower())]
 			_client_chip.theme_type_variation = "CartoonGreen" if client.mood >= 65.0 \
 					else ("CartoonPanel" if client.mood >= 45.0 else ("CartoonYellow" if client.mood >= 25.0 else "CartoonRed"))
 			_bump(_client_chip, 1.2)

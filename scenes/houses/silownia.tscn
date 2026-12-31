@@ -335,6 +335,7 @@ weight = 0.8
 roof_height = 6.6
 items_asleep = true
 mission_title = "Miracle Diet"
+mission_client = "kark"
 mission_pay = 1.35
 mission_time = 1.2
 district = 1

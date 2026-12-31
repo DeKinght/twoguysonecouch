@@ -304,6 +304,7 @@ weight = 1.0
 roof_height = 6.4
 items_asleep = true
 mission_title = "Grandma Keeps Everything"
+mission_client = "babcia"
 mission_time = 1.35
 mission_pay = 1.25
 mission_text = "Forty years of collecting in one house. The piles are toppling, the hallway closet's waiting for a victim, and Grandma's dumplings give you strength (literally, +strength). Count her seven cats and she'll throw in a bonus."

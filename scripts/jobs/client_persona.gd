@@ -7,84 +7,65 @@ extends RefCounted
 ## (JobClient), jak szybko się wkurza i co z tego ma firma (premie przy rozliczeniu).
 
 ## Ziomek (czapka, fioletowa koszula, łańcuch) - ksywki z ulicy i z rapu.
-const NAMES_ZIOMEK: Array[String] = ["Big Jay", "Lil Tony", "Jamal from Eighth Street", "Darnell", "MC Kwame",
-		"Young Malik", "Trey", "Kev-O", "Big Marcus", "Tyrone", "DJ Trunk Space", "Smooth Jerome",
-		"Kenny From the Block Over", "Lil Darius", "Ice Kofi", "Big Dawg Ade", "Jayden Two Bucks",
-		"Slim Tayo", "Notoriously Nate", "Lil Bonsu"]
+const NAMES_ZIOMEK: Array[String] = ["Big Jay", "Lil Overdraft", "MC Zero Plays", "Featuring Nobody", "DJ Quiet Hours", "MC Mom's Asleep", "Ten-Year Demo",
+		"Chain on Layaway", "Kev Almost Platinum", "King of Stairwell C", "Unsigned Darnell", "Lil Autotune"]
 ## Kark (łysy, podkoszulek) - ksywki z siłowni, z rejonu i spod celi.
-const NAMES_KARK: Array[String] = ["Manny", "Eddie", "Shaun", "The Boar", "Bull", "Shiny Pete", "Tank", "Fat Rick",
-		"Matty Muscle", "Jaws", "Razor", "Youngblood", "Sausage", "Stan the Bandit", "Neck",
-		"Speed Bag Sal", "Wally Chest Day", "Bolo", "Little Mario", "Ted Barbell"]
+const NAMES_KARK: Array[String] = ["Shaun Good Behavior", "Razor (Barber)", "Bull in Therapy", "Tank, Kindergarten Security", "Matty Skipped Leg Day",
+		"Ted He Fell", "Little Mario Loves His Mom", "Eddie Creatine", "Rick on Probation", "The Boar", "Sausage",
+		"Speed Bag Sal"]
 ## Babcia (kok, okulary, bordowy sweter, laska) - pani z ławki pod blokiem.
-const NAMES_BABCIA: Array[String] = ["Miss Doris", "Grandma Edna", "Mrs. Kowalski", "Grandma Mabel",
-		"Miss Bernice", "Grandma Stella", "Mrs. Weaver on Three", "Aunt Dottie", "Grandma Gene",
-		"Miss Irene", "Grandma Helen", "Mrs. Mitchell", "Grandma Barb", "Mrs. Lodge from Number Seven",
-		"Grandma Kay", "Miss Hedwig", "Grandma Wanda", "Miss Sophie From the Bench", "Grandma Terry", "Miss Gladys"]
+const NAMES_BABCIA: Array[String] = ["Miss Doris", "Mrs. Kowalski, Surveillance", "Aunt Dottie Changed the Will", "Grandma Stella, Twice Widowed",
+		"Miss Irene, Anonymous Tip", "Grandma Gene Moonshine", "Grandma Helen Off-Prescription", "Grandma Barb All In",
+		"Mrs. Weaver Called the Landlord", "Grandma Edna Saw That", "Miss Sophie From the Bench", "Miss Hedwig Back in My Day"]
 ## Grubas (brzuch, podkoszulek w plamach, dresy, klapki ze skarpetami) - pan spod Żabki, z kanapy i z grilla.
-const NAMES_GRUBAS: Array[String] = ["Hal", "Randall", "Mike the Belly", "Hank", "Tubs", "Rick From the Corner Store",
-		"Stanley", "Doug", "Wally Burrito", "Chris on Three", "Mitch", "Lester Couch", "Jerry Grill",
-		"Andy", "Stu Cold One", "Darren", "Teddy Ribs", "Joe", "Wes", "Ed Remote"]
+const NAMES_GRUBAS: Array[String] = ["Mike Starting Monday", "Randall Sick Leave", "Hank, Armchair Coach", "Lester Couch", "Hal Seconds", "Ed Remote",
+		"Jerry Grill", "Doug Pulled Something", "Stu Cold One", "Chris Elevator's Out", "Teddy Ribs", "Wally One Size Up"]
 ## Nerd (grube okulary, sweter w romby, etui z długopisami) - pierwszy raz wyprowadza się od mamy.
-const NAMES_NERD: Array[String] = ["Kasper", "The IT Guy", "Bart the Computer Kid", "Simon From the Basement", "Matthew",
-		"Jacob Four-Eyes", "Sebastian From IT", "Christian", "Davey", "Tom Open Source", "Mr. Programmer", "Little Pete",
-		"Max Pixel", "Luke Spreadsheet", "Cameron Modem", "Adrian", "Martin From the Server Room", "Walter Wi-Fi",
-		"Patrick Ctrl+Z", "Simon Figurine"]
+const NAMES_NERD: Array[String] = ["Davey Technically", "Kasper First Laundry", "Christian, Senior Intern", "Matthew the Moderator", "Walter Crypto",
+		"Sebastian Prefers Email", "Patrick Don't Touch the Figurines", "Luke Spreadsheet", "Simon From the Basement",
+		"Martin From the Server Room", "Cameron Off and On Again", "Tom Linux"]
 ## Tonya (fioletowy dres, kok, różowe paznokcie) - z Los Angeles, od dwudziestu lat na polskim osiedlu.
-const NAMES_TONYA: Array[String] = ["Tonya", "Tonya From Eight", "Tasha", "Monique", "Keisha", "Denise the Nail Lady",
-		"Tonya Jackson", "Latoya", "Yolanda", "Tamika", "Rhonda", "Vanessa", "Crystal", "Miss Angela", "Jasmine",
-		"Renee", "Kim", "Shante", "Tonya Nails", "Miss Monique"]
+const NAMES_TONYA: Array[String] = ["Tonya", "Randy's Widow (Randy's Fine)", "Yolanda No Walk-Ins", "Keisha Heard Everything", "Vanessa Just Being Honest",
+		"Miss Angela Wants the Manager", "Denise, Manager of Everything", "Rhonda Two Stars", "Latoya, Divorce Pending",
+		"Kim Not My Business", "Monique Gel", "Crystal, Three Husbands Later"]
 
 ## Szef (kaszkiet, ciemne okulary, złoty łańcuch, sweter w fale) - nigdy nie podnosi głosu, a i tak wszyscy słuchają.
-const NAMES_SZEF: Array[String] = ["Big Moe", "The Laundromat Godfather", "Big Lou", "Extra Large", "Papa Curtis",
-		"Big Otis", "President Leroy", "Don Marcellus", "Fat Bass", "Fat Reggie", "Uncle Cedric", "Big Earl",
-		"Golden Vernon", "Mr. Calm", "King Clarence", "DJ Cheesecake", "Sweater Joe", "The Brooklyn Chairman",
-		"Tony Three Laundromats", "Big Wendell"]
+const NAMES_SZEF: Array[String] = ["Big Moe", "Tony Three Laundromats", "Marcellus Clean Cash", "Papa Curtis, Philanthropist",
+		"Big Otis, Retired (Allegedly)", "Mr. Calm", "Leroy Don't Ask", "Big Lou No Receipt", "Uncle Cedric Does Favors",
+		"The Foundation Chairman", "Vernon Tumble Dry", "Sweater Joe"]
 ## Taryfiarz (kowbojski kapelusz, wąs, koszula w kratę) - złotówa z Guadalajary, zna każdy skrót i ma kuzyna od wszystkiego.
-const NAMES_TARYFIARZ: Array[String] = ["Don Pedro", "Señor Gómez", "Paco Shortcut", "Pablo Taxi", "Don Ernesto",
-		"Uncle Chucho", "Ramírez Night Rate", "El Bigote", "Miguel From the Cab Stand", "Don Hernando", "José Detour",
-		"Mister Sánchez", "Rodrigo No Change", "Felipe Five Minutes", "Raúl the Hat", "Don Alfonso", "Diego Freeway",
-		"Señor Taximeter", "Manolo From the Station", "Black Mustache"]
+const NAMES_TARYFIARZ: Array[String] = ["Don Pedro", "Paco Scenic Route", "Felipe Card Reader's Down", "Rodrigo No Change", "Miguel Two Minutes Away",
+		"Manolo Conversation Fee", "Diego Yellow Means Go", "José Detour", "Ramírez Night Rate", "Señor Taximeter",
+		"Cousin Chucho", "Raúl Last Fare"]
 ## Turysta (kapelusik, okrągłe okulary, aparat na brzuchu, skarpety do sandałów) - zachwycony wszystkim, gada bez przerwy.
-const NAMES_TURYSTA: Array[String] = ["Mr. Li", "Mr. Wang From the Tour", "Mr. Chen", "Director Zhang", "Uncle Liu",
-		"Mr. Huang", "Mr. Zhao Two Lenses", "Mr. Wu", "Mr. Lin Five Stars", "Manager Sun", "Mr. Zhou",
-		"Mr. Xu the Photographer", "Director Gao", "Mr. Ma One More", "Mr. Guo", "Uncle Deng", "Mr. Feng",
-		"Mr. Song With a Guidebook", "Mr. Tang", "Mr. Hu in Sandals"]
+const NAMES_TURYSTA: Array[String] = ["Mr. Li, 4,000 Photos", "Mr. Wang Lost His Tour", "Mr. Chen One More", "Mr. Wu, Memory Full",
+		"Director Zhang on Vacation", "Manager Sun, Out of Office", "Mr. Guo All-Inclusive", "Mr. Huang, Flash On",
+		"Uncle Liu Five Stars", "Mr. Tang Fridge Magnet", "Mr. Feng, Socks and Sandals", "Mr. Zhou Standing in Traffic"]
 ## Ważniak (garnitur, krawat, łysina, złoty zegarek) - zna wszystkich świętych, tylko nikt od niego nie odbiera.
-const NAMES_WAZNIAK: Array[String] = ["The Director", "HOA Chairman", "President Barnaby", "Counselor Whiskers",
-		"Councilman Second Ballot", "Director of the Department of Matters", "The Chief of Something", "President of the Co-op", "Manager of Managers",
-		"Almost-Senator Richard", "Director Gold Watch", "Deputy Deputy", "Mr. Consul (Honorary)", "Counselor Bartholomew",
-		"President of Himself", "Mr. Minutes", "Vice President of Neckties", "Director Wesley Procedure",
-		"Mr. Do You Know Who I Am", "Chancellor of Stairwell B"]
+const NAMES_WAZNIAK: Array[String] = ["Director Pending Inquiry", "Senator Don't Recall", "President of Himself", "Deputy Deputy", "Counselor Limitations",
+		"Chief Not My Department", "President Barnaby, Call You Back", "Almost-Senator Richard", "Counselor No Charges Filed",
+		"Chairman of the Committee Committee", "Mr. Consul (Honorary)", "Chancellor of Stairwell B"]
 ## Janusz (garnitur, wąs, gniazdo na czubku głowy, zegarek na mankiecie, teczka) - prezes firmy Januszex: najniższa krajowa,
 ## owocowe czwartki i wszystko w koszty.
-const NAMES_JANUSZ: Array[String] = ["Gary", "Gary Gross", "Chris Net", "Zach Invoice",
-		"Boyd Investments", "President Stan", "Andy Pallet", "Mario Lease", "Hank Wholesale", "Tad Grant",
-		"Wally Import-Export", "Myron Tax", "Jerry Lowest Bid", "Edward Expense", "Director Zane",
-		"Les Freelance", "Casey Overtime", "Richard Deposit", "CEO Roman", "Gary Unlimited, Inc."]
+const NAMES_JANUSZ: Array[String] = ["President Stan, We're a Family Here", "Les, Wife's Company", "Casey Unpaid Overtime", "Richard Third Bankruptcy",
+		"Chris Under the Table", "Andy Contract Tomorrow", "Edward Pizza Friday", "Zach Invoice", "Gary Gross", "Tad Grant",
+		"Myron Tax-Free", "Gary Unlimited, Inc."]
 ## Influ (różowe futerko, szpilki, okulary na włosach) - żyje ze współprac i kodów rabatowych, mąż trzyma lampę.
-const NAMES_INFLU: Array[String] = ["Claudia Glow", "Madison Reach", "Sandra the Unboxer", "Vicky Hashtag",
-		"Olivia Collab", "Patty Reel", "Amelia Stories", "Roxanne Promo Code", "Jessica Filter", "Angelica Live",
-		"Vanessa Gifted", "Veronica Before and After", "Julia From the Story", "Karina Link in Bio", "Natalie Sponsored", "Ola Follow",
-		"Marcy Algorithm", "Lena Hit the Bell", "Sarah Golden Hour", "Blanca Unfollow", "Justa", "Angela", "Jessica",
-		"Patty", "Sandra", "Madison", "Justa Official", "Angela Glow", "Jessica No Filter", "Patty Promo Code",
-		"Sandra Lifestyle", "Madison Reels", "Angelica Whisper of Luxury", "Roxanne Giveaway", "Vanessa Broken Nail",
-		"Olivia Story", "Claudia Golden Hour", "Jessica Collab", "Maya From the Maldives", "Justa Almost a Million"]
-const NAMES_MAFIOZO: Array[String] = ["Don Steve", "Don Cardboard", "Sal Suspenders", "Rocco the Quiet", "Gino the Trunk", "Marcello Alibi",
-		"Carmine the Hat", "Angelo No Address", "Dino the Rugs", "Bruno Concrete", "Silvio the Ring", "Enzo I Wasn't There", "Nino Pinstripe",
-		"Tommy Two Notebooks", "Frankie Violin Case", "Don Favor", "Lorenzo Back Room", "Aldo Olive Oil", "Rico From the Right Window", "Uncle Carmine",
-		"Don Tomato", "Luciano Cufflinks", "Steve Smith (really)", "Steve From Ohio", "Guido the Witness", "Paolo Three Passports", "Don Snitch",
-		"Mario Silence", "Vinnie the Tie", "Nobody Important"]
-const NAMES_DZIADEK: Array[String] = ["Mr. Nathan", "Nathan Hinge", "Simon the Wardrobe Man", "Grandpa Simon", "Isaac Doorknob", "Joseph Shellac",
-		"Samuel Oak", "Samuel From the Workshop", "David Plane", "Jacob Dowel", "Master Jacob", "Benjamin Veneer", "Elias Drawer", "Mr. Elias", "Abram Sideboard", "Master Abram",
-		"Henry Lacquer", "Aaron the Chair Man", "Grandpa Aaron", "Leon Tape Measure", "Leon Dead Level", "Moses Woodstain", "Solomon Footstool", "Reuben Fireside",
-		"Mr. Maurice", "Maurice It'll Come in Handy", "Grandpa Box of String", "Hinge and Son", "Mr. Benjamin (I'll Fix It)", "Nathan No Hurry"]
-const NAMES_DILER: Array[String] = ["Kyle I'm Not Holding", "Hood", "Quiet Matty", "A Friend of a Friend", "Little Rat", "Patrick Package", "Young Meetup", "Jake No Receipt", "Alan Oregano",
-		"Gray Smoke", "Ralph Never Met Him", "Three Phones", "Bart Since Thursday", "Marvin (Not Kyle)", "Dominic Two for One", "Cam Fanny Pack", "Mr. Nobody",
-		"Luke Be There in Five", "Block Three", "Perry Five Minutes", "Chris Good Deal", "Jumpy Alex", "David Around the Corner", "Victor Beef Stick",
-		"Conrad Free Sample", "Mysterious Tim", "Igor I Owe You", "Mikey From the Stairwell", "Burner Number", "Greg Allergies"]
-const NAMES_ZUL: Array[String] = ["Stan Plastic Bag", "Old Mitch", "Hank From the Station", "Rick Eighty Proof", "Stu Park Bench", "Wally Tin Can", "Casey Point Two", "Eddie Bottle Cap",
-		"Lucian From Stairwell B", "Chester Two Bucks", "Marion Yesterday", "Jerry One More", "Bo Cork", "Lester Slight Lean", "Professor Brandy",
-		"Gene No Chaser", "Ted Hiccup", "Walt on Credit"]
+const NAMES_INFLU: Array[String] = ["Claudia Glow", "Vanessa Pays in Exposure", "Roxanne Apology Video", "Madison Bought Followers",
+		"Karina No Filter (Filter)", "Maya From the Maldives (Backdrop)", "Jessica Promo Code", "Patty Detox Tea",
+		"Angelica, Life Coach", "Justa Almost a Million", "Olivia Paid Partnership", "Sandra, Husband Holds the Light"]
+const NAMES_MAFIOZO: Array[String] = ["Steve From Ohio", "Steve Smith (Really)", "Guido Changed His Statement", "Vinnie Coincidence",
+		"Carmine Workplace Accident", "Enzo I Wasn't There", "Marcello Alibi", "Bruno Concrete", "Gino the Trunk",
+		"Paolo Three Passports", "Rocco the Quiet", "Nobody Important"]
+const NAMES_DZIADEK: Array[String] = ["Hinge & Son (Son Declined)", "David Nine Fingers", "Leon Two Millimeters Off", "Abram Glue It Tomorrow",
+		"Elias Crooked Floor", "Benjamin Don't Touch That", "Samuel Solid Wood", "Aaron the Chair Man (Standing)",
+		"Maurice It'll Come in Handy", "Jacob They Don't Make Them", "Nathan Hinge", "Isaac Doorknob"]
+const NAMES_DILER: Array[String] = ["Kyle I'm Not Holding", "Marvin (Not Kyle)", "Conrad Personal Use", "Jake Supplements", "Ralph Never Met Him",
+		"Alan Oregano", "Luke Be There in Five", "A Friend of a Friend", "Three Phones", "Igor I Owe You", "Jumpy Alex",
+		"Greg Allergies"]
+const NAMES_ZUL: Array[String] = ["Jerry, Former CEO", "Rick Quits Tomorrow", "Wally Bus Fare", "Professor Brandy", "Marion Yesterday",
+		"Casey Point Two", "Gene No Chaser", "Walt on Credit", "Lester Slight Lean", "Lucian From Stairwell B",
+		"Stu Park Bench", "Stan Plastic Bag"]
 
 ## Charaktery klientów:
 ##   name, short (opis na karcie), plus / minus (zaleta i wada na karcie), anger (jak szybko się
@@ -141,13 +122,26 @@ static func roll(rng: RandomNumberGenerator) -> Dictionary:
 			"look": look, "trait": trait_for(look)}
 
 
-## Dom z własnym klientem (JobHouse.mission_client): zawsze ta sama osoba w swoich kolorach, charakter zostaje wylosowany.
-static func cast(client: Dictionary, kind: String, who: String) -> Dictionary:
+## Dom z pasującym klientem (JobHouse.mission_client). Z imieniem: zawsze ta sama osoba w swoich kolorach. Bez imienia: jedna z podanych postaci
+## z losową ksywką. Losuje z ziarna wyglądu, więc reszta zlecenia się od tego nie zmienia, a charakter zostaje wylosowany.
+static func cast(client: Dictionary, kinds: String, who: String) -> Dictionary:
+	var pool: Array[int] = []
 	for i in Pedestrian.VARIANTS.size():
-		if kind != "" and Pedestrian.VARIANTS[i]["name"] == kind:
-			client["variant"] = i
-			client["look"] = PedLook.plain_look(i)
-			client["name"] = who if who != "" else names_for(i)[0]
+		if Pedestrian.VARIANTS[i]["name"] in kinds.split(",", false):
+			pool.append(i)
+	if pool.is_empty():
+		return client
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([client["look"], "klient"])
+	var v: int = pool[rng.randi_range(0, pool.size() - 1)]
+	client["variant"] = v
+	if who != "":
+		client["look"] = PedLook.plain_look(v)
+		client["name"] = who
+		return client
+	client["name"] = names_for(v)[rng.randi_range(0, names_for(v).size() - 1)]
+	if v == ClientLines.DZIADEK and client["trait"] == "sknera":
+		client["trait"] = "pomocny"      # on nie skąpi, on naprawia
 	return client
 
 

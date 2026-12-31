@@ -144,7 +144,7 @@ func _drunk(at: Vector3) -> void:
 	for i in 60:
 		var line: String = lines[i % lines.size()]
 		var s: String = ClientLines.slur(line, rng)
-		changed += int(s != line)
+		changed += int(Lang._unmark(s) != line)      # bez niewidocznego znaku dla tłumacza
 		if i < 5:
 			print("    ", s)
 	_ok("język się plącze (%d z 60)" % changed, changed > 15 and changed < 60)

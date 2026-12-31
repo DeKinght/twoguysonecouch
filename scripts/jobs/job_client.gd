@@ -1350,7 +1350,12 @@ func _pick_line(key: String) -> String:
 		_said.pop_front()
 	if ClientLines.is_female(variant) and not is_same(pool, voiced):
 		line = ClientLines.feminine(line)
-	return ClientLines.voice(line, variant, _rng, mood)
+	return _own_tongue(ClientLines.voice(line, variant, _rng, mood))
+
+
+## Żulowi plącze się język, tak samo jak na ulicy (PedSocial).
+func _own_tongue(line: String) -> String:
+	return ClientLines.slur(line, _rng) if int(client.get("variant", 0)) == ClientLines.ZUL else line
 
 
 ## Wg wyglądu (Pedestrian.VARIANTS): jak często mówi po swojemu i jak chętnie opowiada (turysta - bez przerwy).
@@ -1397,7 +1402,7 @@ func _story_next() -> void:
 		_story.clear()
 		return
 	var line: String = _story.pop_front()
-	_say_line(ClientLines._capital(line), "happy" if mood >= 70.0 else "normal", false, "story")
+	_say_line(_own_tongue(ClientLines._capital(line)), "happy" if mood >= 70.0 else "normal", false, "story")
 	_say_t += 0.8  # chwila na przeczytanie przed ciągiem dalszym
 
 

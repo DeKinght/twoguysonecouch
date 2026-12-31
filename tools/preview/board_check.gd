@@ -13,9 +13,32 @@ func _ready() -> void:
 	Company.career = false  # bez rang: sprawdzamy zasady, nie progresję (ta ma progress_check)
 	Company._roll_shop()
 	_days()
+	_clients()
 	await _market()
 	print("KONIEC, błędów: ", bad)
 	get_tree().quit(bad)
+
+
+## Do każdego budynku trafiają tylko pasujący klienci, a gdy pasuje kilku, to każdy z nich.
+func _clients() -> void:
+	var seen: Dictionary = {}
+	var names: Dictionary = {}
+	for h: Dictionary in JobBoard.test_houses():
+		for s in 40:
+			var job: Dictionary = JobBoard.get_offer(JobBoard.test_id(s + 1, JobBoard.house_id(h["path"])))
+			var v: int = job["client"]["variant"]
+			(seen.get_or_add(job["pickup"]["scene"], {}) as Dictionary)[Pedestrian.VARIANTS[v]["name"]] = true
+			names[job["client"]["name"]] = true
+			if not job["client"]["name"] in ClientPersona.names_for(v) or v == ClientLines.DZIADEK and job["client"]["trait"] == "sknera":
+				_check("klient %s" % job["client"], false)
+	for h: Dictionary in JobBoard.houses():
+		if h["pickup"]:
+			var want: Array = Array((h["client"] as String).split(",", false))
+			var got: Array = (seen[h["path"]] as Dictionary).keys()
+			want.sort()
+			got.sort()
+			_check("%s: %s" % [JobBoard.house_id(h["path"]), ", ".join(got)], not want.is_empty() and want == got)
+	_check("ksywek w obiegu: %d" % names.size(), names.size() > 100)
 
 
 func _days() -> void:

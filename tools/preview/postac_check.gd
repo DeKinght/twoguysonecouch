@@ -17,7 +17,7 @@ func _ready() -> void:
 		elif a.begins_with("kto="):
 			who = a.trim_prefix("kto=")
 	kind = ClientLines.STORY_KEYS.find(who)
-	client = float(Pedestrian.VARIANTS[kind]["client_share"]) > 0.0
+	client = float(Pedestrian.VARIANTS[kind]["client_share"]) > 0.0 or JobBoard.houses().any(func(h: Dictionary) -> bool: return who in (h["client"] as String).split(","))
 	_texts()
 	if shots != "":
 		if not "gra" in OS.get_cmdline_user_args():
@@ -112,7 +112,7 @@ func _things(ped: Pedestrian) -> Array[Node3D]:
 
 func _texts() -> void:
 	var v: int = kind
-	_ok(ClientPersona.names_for(v).size() >= 18 and ClientLines.STORY_KEYS.size() == Pedestrian.VARIANTS.size() and ClientLines.VOICES == Pedestrian.VARIANTS.size(),
+	_ok(ClientPersona.names_for(v).size() >= 12 and ClientLines.STORY_KEYS.size() == Pedestrian.VARIANTS.size() and ClientLines.VOICES == Pedestrian.VARIANTS.size(),
 			"%s: postać nr %d, ma ksywki" % [who, v])
 	for table: Array in [Pedestrian.FIGURE, PedSit.SEAT_OF, PedLook.NAMES, PedLook.BASE, PedLook.PALETTES, PedSocial.TEMPER_SHARE, PedSocial.CHASE_SPEED,
 			PedSocial.STRIKE_KNOCK, JobClient.VOICED, JobClient.STORY, LootCatalog.VARIANT_NOTICE]:

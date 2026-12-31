@@ -385,7 +385,11 @@ func _client_row(job: Dictionary) -> Control:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)
 	col.add_child(head)
-	head.add_child(_text(client["name"], 21, INK, true))
+	var who := squeeze(_text(client["name"], 21, INK, true), 14)      # ksywki bywają długie, a charakter ma zostać na karcie
+	who.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	who.tooltip_text = client["name"]
+	head.add_child(who)
 	head.add_child(pill(info["name"], (info["color"] as Color).darkened(0.25), 15))
 	col.add_child(_wrap(_text(job["pitch"], 16, GREY)))
 	col.add_child(_wrap(_text("+ " + String(info["plus"]).trim_prefix("+"), 16, GREEN)))

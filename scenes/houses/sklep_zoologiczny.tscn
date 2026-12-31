@@ -215,6 +215,7 @@ weight = 0.8
 roof_height = 5.75
 items_asleep = true
 mission_title = "The Pet Shop"
+mission_client = "babcia,tonya,nerd"
 mission_pay = 1.45
 mission_time = 1.2
 district = 1

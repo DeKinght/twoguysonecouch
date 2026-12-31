@@ -232,6 +232,7 @@ weight = 1.0
 roof_height = 11.6
 items_asleep = true
 mission_title = "Modern Art"
+mission_client = "wazniak,influ,turysta"
 mission_pay = 0.8
 mission_time = 1.25
 district = 1

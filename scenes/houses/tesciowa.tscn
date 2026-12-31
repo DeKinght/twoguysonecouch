@@ -303,6 +303,7 @@ weight = 1.0
 roof_height = 5.4
 items_asleep = true
 mission_title = "Mother-in-Law's Back at Six"
+mission_client = "grubas,nerd,taryfiarz"
 mission_time = 0.6
 mission_pay = 1.3
 mission_text = "The clock in the hall doesn't lie. The mother-in-law's back at six. Wipe your shoes (or wear the felt slippers), answer her calls before she gets suspicious, and don't look at the portrait. It gets closer."

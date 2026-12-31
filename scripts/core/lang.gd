@@ -41,6 +41,8 @@ var _exact: Dictionary = {}
 var _low: Dictionary = {}               ## krótkie teksty bez wielkich liter -> klucz: nazwy rzeczy w środku zdania i napisy WERSALIKAMI
 var _vocative: Dictionary = {}
 var _drunk: Dictionary = {}             ## uproszczony tekst (_sober) -> klucz
+var _drunk_low: Dictionary = {}         ## uproszczona nazwa rzeczy -> nazwa
+var _drunk_tm: Array = []               ## wzory z nazwą rzeczy: [początek, koniec] uproszczone i w oryginale
 var _templates: Array = []              ## [wyrażenie, polski, stały kawałek, ile stałych liter] od najdłuższych
 var _rx: Array = []
 var _cache: Dictionary = {}             ## tekst -> tłumaczenie
@@ -496,9 +498,9 @@ func _slurred(s: String) -> Variant:
 				_drunk[_sober(key)] = key
 	var core: String = s
 	var tail: String = ""
-	var key: Variant = _drunk.get(_sober(_undig(s)))
+	var key: Variant = _drunk_key(s)
 	if key == null:
-		var m: RegExMatch = _re("(?s)^(.*?), (hey, boss|[^,.!?]+)([.!?]+)$").search(s)
+		var m: RegExMatch = _re("(?s)^(.*?), (hey, boss|[^,.!?]+)([.!?]+)$").search(s.replace("... hic!", ""))
 		if m != null:
 			for w: String in _vocative:
 				if _sober(w) == _sober(m.get_string(2)):
@@ -506,14 +508,39 @@ func _slurred(s: String) -> Variant:
 					tail = ", " + String(_vocative[w]) + m.get_string(3)
 			for end: String in [m.get_string(3), ".", "!", "?"]:
 				if tail != "" and key == null:
-					key = _drunk.get(_sober(_undig(core + end)))
+					key = _drunk_key(core + end)
 	if key == null:
 		return s
 	_exact_number = true
-	var pl: String = _exact[key]
+	var pl: String = _exact[key] if _exact.has(key) else String(_template(key))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(s)
 	return _unmark(ClientLines.slur(pl.rstrip(".!?") + tail if tail != "" else pl, rng))
+
+
+## Oryginał poplątanej kwestii albo null; kwestię z nazwą rzeczy ("There goes the {item}!") składa ze stałych kawałków wzoru.
+func _drunk_key(s: String) -> Variant:
+	var low: String = _sober(_undig(s))
+	if _drunk.has(low):
+		return _drunk[low]
+	if _drunk_tm.is_empty():
+		for name_: String in _low:
+			_drunk_low.get_or_add(_sober(name_), name_)
+		for tm: Array in _templates:
+			var bits: PackedStringArray = String(tm[0]).trim_prefix("^").trim_suffix("$").split("([^.!?\\n]{0,90}?)")
+			if bits.size() == 2 and int(tm[3]) > 6:
+				var a: String = _re("\\\\(.)").sub(bits[0], "$1", true)
+				var b: String = _re("\\\\(.)").sub(bits[1], "$1", true)
+				_drunk_tm.append([_sober(a), _sober(b), a, b])
+	for d: Array in _drunk_tm:
+		if low.length() <= String(d[0]).length() + String(d[1]).length() or not low.begins_with(d[0]) or not low.ends_with(d[1]):
+			continue
+		var what: String = low.substr(String(d[0]).length(), low.length() - String(d[0]).length() - String(d[1]).length())
+		if _drunk_low.has(what):
+			var whole: String = d[2] + String(_drunk_low[what]) + d[3]
+			if _template(whole) != null:
+				return whole
+	return null
 
 
 static func _sober(s: String) -> String:

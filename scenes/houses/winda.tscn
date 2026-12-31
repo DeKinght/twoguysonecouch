@@ -445,6 +445,7 @@ weight = 1.0
 roof_height = 17.8
 items_asleep = true
 mission_title = "Elevator, As Is"
+mission_client = "babcia,tonya,ziomek,taryfiarz"
 mission_pay = 1.2
 mission_time = 1.15
 district = 1
