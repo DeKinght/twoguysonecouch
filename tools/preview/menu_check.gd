@@ -100,7 +100,7 @@ func _pause(port: int) -> void:
 		if not panel._bind_buttons.has(action[0]):
 			_ok(false, "brak klawisza w ustawieniach: %s" % action[0])
 	_ok(panel._bind_buttons.size() == Settings.ACTIONS.size(), "wszystkie akcje w sterowaniu: %d" % panel._bind_buttons.size())
-	panel.show_tab(3)
+	panel.show_tab(4)
 	var before: String = Settings.event_text("torch")
 	(panel._bind_buttons["torch"] as Button).pressed.emit()
 	_ok((panel._bind_buttons["torch"] as Button).text.begins_with("Press"), "czeka na klawisz")

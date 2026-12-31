@@ -112,7 +112,7 @@ Domy ze zleceń powstają z generatora (`tools/buildings/missions*.py`), a ich *
   | teściowa | `mil.py` | `doom_clock` (18:00 = koniec czasu), `mood_portrait`, `phone_panic` (+25 / -15 s), `muddy_floor`, `rug_lump` | `doom_check` |
   | złomowisko | `scrapkit.py` | `magnet_crane`, `cube_judge` (combo = premia), `crusher`; wraki powstają z `assets/models/npc_cars` | `scrap_check`, `crane_check`, `crusher_check` |
   | fabryka | `millkit.py` | `steam_works` (węgiel rusza linię), `freight_hoist` | `mill_check`, `safe_check` |
-  | kamienica i blok | `stairkit.py` | `nosy_neighbour` (kompot, kapcie), `freight_hoist` z `motor` (kosz za oknem), `lift`, `lift_lodger` | `stairs_check`, `lift_check` |
+  | kamienica i blok | `stairkit.py` | `nosy_neighbour` (kompot, kapcie), `freight_hoist` z `motor` (kosz za oknem), `lift`, `lift_voice` | `stairs_check`, `lift_check` |
 
   Wspólne: `turning_head` (głowa, która patrzy za graczem i gada), `house_guest` (postać z animacją), `pipe_organ`. Postać stojąca w drzwiach albo za meblem
   nie może wchodzić w ruchome skrzydło - przetnie jej twarz.

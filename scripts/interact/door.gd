@@ -259,6 +259,22 @@ func can_swing(side: float) -> bool:
 	return sound == null and not _wall_at(_closed_pose(), side)
 
 
+## Środek przejścia (niezależnie od tego, jak stoi skrzydło).
+func doorway() -> Vector3:
+	return _closed_pose() * panel_offset
+
+
+## Czy w przejściu nikt i nic nie stoi - da się zamknąć.
+func can_close() -> bool:
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.1, panel_size.y * 0.95, panel_size.z * 0.92)      # gazety przy framudze nie przeszkadzają
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = box
+	query.transform = _closed_pose() * Transform3D(Basis.IDENTITY, panel_offset)
+	query.collision_mask = 4 | Player.PLAYERS_LAYER
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
 ## Czy otwarte skrzydło weszłoby w coś nieruchomego (ściana, blat).
 func _wall_at(closed: Transform3D, side: float) -> bool:
 	var box := BoxShape3D.new()

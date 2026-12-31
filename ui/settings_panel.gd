@@ -4,7 +4,7 @@ extends VBoxContainer
 ## Klawisze: kliknij przycisk, naciśnij klawisz, Esc anuluje. Wielkość jest stała, więc okno nie skacze między zakładkami.
 
 const SIZE := Vector2(700, 518)
-const TABS: Array[String] = ["Sound", "Voice Chat", "Game & Video", "Controls"]
+const TABS: Array[String] = ["Sound", "Voice Chat", "Game", "Graphics", "Controls"]
 const TALK_TAB: int = 1
 ## Akcje z Settings.ACTIONS w grupach; czego tu nie ma, ląduje w ostatniej.
 const KEY_GROUPS: Array = [
@@ -23,6 +23,8 @@ var _group_sliders: Dictionary = {}  ## grupa dźwięków -> [HSlider, Label]
 var _fps: Picker
 var _quality: Picker
 var _edges: Picker
+var _fog_far: Array = []
+var _fog_thick: Array = []
 var _traffic: Picker
 var _notes: Picker
 var _language: Picker
@@ -57,7 +59,7 @@ func _ready() -> void:
 	var host := Control.new()
 	host.custom_minimum_size = SIZE
 	add_child(host)
-	for build: Callable in [_sound_page, _talk_page, _game_page, _keys_page]:
+	for build: Callable in [_sound_page, _talk_page, _game_page, _video_page, _keys_page]:
 		var page: Control = build.call()
 		page.set_anchors_preset(Control.PRESET_FULL_RECT)
 		host.add_child(page)
@@ -174,21 +176,26 @@ func _game_page() -> Control:
 	var page := _page()
 	_language = _picker_row(page, "Language", "Język. Everyone in the crew can pick their own.", Lang.NAMES, func(i: int) -> void: Settings.set_language(Lang.LANGS[i]))
 	_sens = _slider_row(page, "Mouse sensitivity", "", 0.1, 3.0, 0.05, Settings.sensitivity_mult, func(v: float) -> void: Settings.set_sensitivity(v))
-	_quality = _picker_row(page, "Graphics quality", "Automatic turns itself down when the game slows down.", Settings.QUALITY_NAMES, func(i: int) -> void: Settings.set_quality(i))
-	_edges = _picker_row(page, "Edge smoothing", "Smoothest calms fences and cables too.", Settings.EDGE_NAMES, func(i: int) -> void: Settings.set_edges(i))
-	var rates: Array[String] = []
-	for value: int in Settings.FPS_OPTIONS:
-		rates.append(Settings.fps_text(value))
-	_fps = _picker_row(page, "Frame limit", "Lower = quieter computer. F3 in the game shows a counter.", rates, func(i: int) -> void: Settings.set_max_fps(Settings.FPS_OPTIONS[i]))
 	var cars: Array[String] = []
 	for i in Settings.TRAFFIC_OPTIONS.size():
 		var n: int = Settings.TRAFFIC_OPTIONS[i]
 		cars.append(Settings.TRAFFIC_NAMES[i] + ("" if n == 0 else " (%d cars)" % n))
 	_traffic = _picker_row(page, "Traffic", "Cars and pedestrians in the city. The host's setting counts.", cars, func(i: int) -> void: Settings.set_traffic_level(i))
 	_notes = _picker_row(page, "Job notebook", "How the list of things to move looks.", Settings.NOTEBOOK_NAMES, func(i: int) -> void: Settings.set_notebook_skin(i))
-	for row: Node in page.get_children():               # siedem wierszy: ciaśniej, żeby ostatni nie wyszedł za kartkę
-		if row is HBoxContainer:
-			(row as HBoxContainer).custom_minimum_size.y = minf((row as HBoxContainer).custom_minimum_size.y, 70.0)
+	return page
+
+
+func _video_page() -> Control:
+	var page := _page()
+	_quality = _picker_row(page, "Graphics quality", "Automatic turns itself down when the game slows down.", Settings.QUALITY_NAMES, func(i: int) -> void: Settings.set_quality(i))
+	_edges = _picker_row(page, "Edge smoothing", "Smoothest calms fences and cables too.", Settings.EDGE_NAMES, func(i: int) -> void: Settings.set_edges(i))
+	var rates: Array[String] = []
+	for value: int in Settings.FPS_OPTIONS:
+		rates.append(Settings.fps_text(value))
+	_fps = _picker_row(page, "Frame limit", "Lower = quieter computer. F3 in the game shows a counter.", rates, func(i: int) -> void: Settings.set_max_fps(Settings.FPS_OPTIONS[i]))
+	_fog_far = _slider_row(page, "Fog distance", "Farther = more work.", Settings.FOG_FAR_MIN, Settings.FOG_FAR_MAX, 10.0, Settings.fog_far,
+			func(v: float) -> void: Settings.set_fog(v, Settings.fog_thick))
+	_fog_thick = _slider_row(page, "Fog density", "Less = clearer streets.", 0.0, 1.0, 0.05, Settings.fog_thick, func(v: float) -> void: Settings.set_fog(Settings.fog_far, v))
 	return page
 
 
@@ -374,6 +381,10 @@ func _stop_listening() -> void:
 func _refresh() -> void:
 	(_sens[1] as Label).text = "%.2f×" % Settings.sensitivity_mult
 	_traffic.show_option(Settings.traffic_level)
+	(_fog_far[1] as Label).text = "%d m" % roundi(Settings.fog_far)
+	(_fog_far[0] as Range).set_value_no_signal(Settings.fog_far)
+	(_fog_thick[1] as Label).text = "%d%%" % roundi(Settings.fog_thick * 100.0)
+	(_fog_thick[0] as Range).set_value_no_signal(Settings.fog_thick)
 	_quality.show_option(Settings.quality)
 	_edges.show_option(Settings.edges)
 	_notes.show_option(Settings.notebook_skin)

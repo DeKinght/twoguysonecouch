@@ -1,6 +1,6 @@
 extends Node3D
 ## Klatki schodowe: babcia poi kompotem, nerwus rzuca kapciem w hałaśliwego (kto odejdzie, nie obrywa), kosz za oknem kamienicy zwozi lekkie rzeczy
-## gładko, a ciężkie zrzuca; w bloku prezes Zenon waży swoje, a poproszony wysiada i wraca.
+## gładko, a ciężkie zrzuca; winda w bloku jest pusta.
 ## godot --headless --path . --fixed-fps 60 res://tools/preview/stairs_check.tscn
 
 var bad: int = 0
@@ -99,18 +99,7 @@ func _ready() -> void:
 	add_child(block)
 	await _wait(0.5)
 	var lift := block.get_node("Shell/Winda") as Lift
-	var zenon := block.get_node("Shell/Zenon") as LiftLodger
-	_ok(is_equal_approx(lift.load_mass(), LiftLodger.MASS), "pusta winda waży %.0f kg Zenona" % lift.load_mass())
-	zenon.ask()
-	_ok(zenon.away <= 0.0, "przy zamkniętych drzwiach nie wysiada")
-	lift.press(0)
-	await _wait(1.5)
-	zenon.ask()
-	await _wait(0.3)
-	_ok(zenon.away > 0.0 and lift.load_mass() < 1.0 and zenon._guest.global_position.x < lift.global_position.x, "wysiadł, udźwig wolny")
-	zenon.away = 0.2
-	await _wait(0.6)
-	_ok(zenon.away <= 0.0 and is_equal_approx(lift.load_mass(), LiftLodger.MASS), "i wrócił")
+	_ok(lift.load_mass() < 1.0, "w pustej windzie nikt nie mieszka")
 	print("KONIEC, błędów: %d" % bad)
 	get_tree().quit(bad)
 

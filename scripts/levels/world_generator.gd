@@ -131,6 +131,7 @@ var suburb: SuburbBuilder
 var grass: CityGrass
 var river: CityRiver = null      ## rzeka (nie w każdym mieście)
 var squares: CitySquares          ## rynki, parki, boiska
+var courts: CityCourts            ## podwórka w środku kwartałów
 var passages: CityPassages        ## schody i skróty przez kwartały
 var slopes: CitySlopes            ## skarpy, schody, zieleńce przy łukach
 ## Chodniki na przedmieściach: osie odcinków [a, b] (np. pod przyszły ruch pieszy).
@@ -979,6 +980,10 @@ func _build_blocks() -> void:
 			used[pm] = true
 	var keys: Array = _type.keys()
 	keys.sort()
+	courts = CityCourts.new(self)
+	courts.plan_all(keys.filter(func(m: Vector2i) -> bool:
+		return _type[m] == PARK and _district_of(m) == COMMERCIAL and not (used.has(m) or cellars.has(m) or city_targets.has(m) or city_targets.values().has(m) \
+				or suburb.lot_of.has(m) or suburb.yard_claims.has(m) or deep.has(m) or _near_suburb(m))))
 	for m: Vector2i in keys:
 		if used.has(m):
 			continue
@@ -1386,8 +1391,11 @@ func _place_yard(m: Vector2i, district: int) -> void:
 			_flat_box(c, Vector2(M, M), PAVING[INDUSTRIAL], 0.012)
 			decor.yard(c, by_road)
 		COMMERCIAL:
-			_flat_box(c, Vector2(M, M), PAVING[COMMERCIAL], 0.012)
 			var roll: float = _rng.randf()
+			if courts.plan.has(m):
+				courts.build(m)
+				return
+			_flat_box(c, Vector2(M, M), PAVING[COMMERCIAL], 0.012)
 			if roll < 0.3 and not by_road:
 				roll = 0.7  # bez wjazdu - zamiast parkingu drzewa z ławką
 			if roll < 0.3:  # parking: rząd miejsc z kilkoma autami

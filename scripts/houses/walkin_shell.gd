@@ -132,7 +132,10 @@ func _plain_door_shadow(door: Door) -> void:
 	if Engine.is_editor_hint() or door.panel == null or door.panel_size == Vector3.ZERO or door.panel.has_node("CienSkrzydla"):
 		return
 	for mi: MeshInstance3D in door.panel.find_children("*", "MeshInstance3D", true, false):
+		if mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			mi.queue_free()   # bryła cienia od domu (JobHouse._ready): bez rzucania cienia widać byłoby ją jako białą płytę na drzwiach
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visible = not mi.is_queued_for_deletion()
 	var box := BoxMesh.new()
 	box.size = Vector3(0.012, door.panel_size.y - 0.01, door.panel_size.z)
 	var plate := MeshInstance3D.new()

@@ -55,6 +55,8 @@ var _balance: Label
 var _closing: bool = false
 var _free_roam: Button
 var _boot: BootScreen
+var _guide: ComputerGuide
+var _logout: Button
 var _wallpaper: DesktopWallpaper
 var _picker: WallpaperPicker
 var _sounds: Dictionary = {}
@@ -126,6 +128,7 @@ func sit(who: Player) -> void:
 	for app_id: String in _apps:
 		(_apps[app_id] as Control).visible = false
 	_boot.reset()
+	_guide.restart()
 	Settings.menu_open = true  # blokuje ruch, E i chwytanie
 	player.grabber.release()
 
@@ -469,6 +472,9 @@ func _build_ui() -> void:
 	_desktop.add_child(_window_host)
 
 	_desktop.add_child(_build_taskbar())
+	_guide = ComputerGuide.new()
+	_guide.screen = self
+	_desktop.add_child(_guide)
 	_boot = BootScreen.new()
 	_desktop.add_child(_boot)
 
@@ -584,6 +590,7 @@ func _build_taskbar() -> Control:
 	logout.pressed.connect(close)
 	hover_colour(logout, UITheme.SECONDARY, UITheme.DANGER)
 	row.add_child(logout)
+	_logout = logout
 	return bar
 
 

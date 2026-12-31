@@ -35,7 +35,7 @@ func _ready() -> void:
 				last[i] = n.global_position
 			else:
 				last.erase(i)
-			if f > 60 and not n.visible and _true_pos(a, i, was[i], t).distance_to(cam.global_position) < CityView.FAR:
+			if f > 60 and not n.visible and _true_pos(a, i, was[i], t).distance_to(cam.global_position) < CityView.far():
 				bad += 1
 	var off: float = 0.0
 	var awake: int = 0

@@ -1,5 +1,5 @@
 extends Node3D
-## Zdjęcia całego komputera w biurze: pulpit i każda aplikacja na sztucznych danych. nowa = pierwsza minuta firmy, srodek = ranga 4, zlecenie = w trakcie roboty, kreatywny = lista budynków.
+## Zdjęcia całego komputera w biurze: pulpit i każda aplikacja na sztucznych danych. nowa = pierwsza minuta firmy, samouczek = kolejne kroki ComputerGuide, srodek = ranga 4, zlecenie = w trakcie roboty, kreatywny = lista budynków.
 ## xvfb-run -s "-screen 0 1920x1080x24" godot --path . --fixed-fps 60 --windowed --resolution 1920x1080 --audio-driver Dummy res://tools/preview/computer_view.tscn -- <katalog> [pl] [nowa|srodek|zlecenie|kreatywny ...]
 
 var out: String
@@ -58,6 +58,19 @@ func _run() -> void:
 		RenderingServer.render_loop_enabled = false
 		await _wait(400)
 		await _shot(mode + "_0pulpit")
+		if mode == "samouczek":
+			s.open_app("jobs")
+			for step: String in ["oferty", "szczegoly", "przyjmij", "wstan"]:
+				await _wait(60)
+				await _shot("samouczek_" + step)
+				s._guide._read += 1
+				if step == "przyjmij":
+					pc.accepted_job = pc.market[0]["id"]
+					s._app("jobs").refresh()
+			s.queue_free()
+			p.queue_free()
+			pc.queue_free()
+			continue
 		for id: String in ["jobs", "bank", "darkweb", "reviews", "ranking", "chronicle"]:
 			if Company.app_lock(id) != "":
 				continue

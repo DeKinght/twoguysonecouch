@@ -253,7 +253,9 @@ func _setup_runtime(layout: Node3D) -> void:
 	for door_name: String in DOORS:
 		var wing := building.find_child(door_name, true, false) as Node3D
 		if wing != null:
-			_make_door(doors, wing, DOORS[door_name])
+			var made: Door = _make_door(doors, wing, DOORS[door_name])
+			if door_name == "Drzwi_biuro_front":
+				_dress_front_door(made, wing)
 	var gate_wing := building.find_child(GATE_NODE, true, false) as Node3D
 	if gate_wing != null:
 		gate = _make_gate(doors, gate_wing)
@@ -720,6 +722,20 @@ func _company_signs(building: Node3D) -> void:
 		if sign_[0] == "szyld_front":
 			node.scale.x = 1.002   # boki 5 mm za obróbkę daszka: równo z nią mrugały
 		add_child(node)
+
+
+## Skrzydło z modelu budynku to gładka płyta: zawias i kolizja zostają po nim, a widać drzwi z tools/furniture/hq.py.
+func _dress_front_door(door: Door, wing: Node3D) -> void:
+	var c: Vector3 = _mesh_aabb(wing, self).get_center()
+	for mi: Node in wing.find_children("*", "MeshInstance3D", true, false):
+		mi.queue_free()
+		(mi as Node3D).visible = false
+	if wing is MeshInstance3D:
+		(wing as MeshInstance3D).mesh = null
+	var leaf: Node3D = (load("res://assets/models/siedziba/drzwi_biuro.glb") as PackedScene).instantiate()
+	leaf.name = "Skrzydlo"
+	door.panel.add_child(leaf)
+	leaf.global_transform = global_transform * Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(c.x, 0.012, c.z))   # przodem na podwórko (-X)
 
 
 ## Lampy sufitowe w pokojach rzucają cienie, a każdy pokój ma własne światło otoczenia zamiast nieba (jak domy ze zleceń).

@@ -25,6 +25,7 @@ var _still: float = 0.0
 var _fails: int = 0
 var _side: float = 0.0              ## którą stroną obchodzi gracza (1 = prawą)
 var _side_t: float = 0.0
+var _opened: Array[Door] = []       ## drzwi, które sam otworzył (close_doors)
 
 
 static func flat(a: Vector3, b: Vector3) -> float:
@@ -254,7 +255,7 @@ func open_doors(ped: Pedestrian) -> void:
 		var walked: float = 0.0
 		var prev: Vector3 = ped.global_position
 		for q: Vector3 in path:
-			if _seg_dist(c, prev, q) < 0.75:
+			if _seg_dist(c, prev, q) < _half(door):
 				near = walked + flat(prev, q) < DOOR_REACH + 1.5
 				if near:
 					break
@@ -263,7 +264,44 @@ func open_doors(ped: Pedestrian) -> void:
 			if walked > 3.0:
 				break
 		if near and flat(c, ped.global_position) < DOOR_REACH:
+			_open(door, ped)
+
+
+## Tak blisko środka drzwi przechodzi trasa, która prowadzi przez nie, a nie obok [m].
+static func _half(door: Door) -> float:
+	return clampf(door.panel_size.z * 0.5, 0.55, 0.75)
+
+
+func _open(door: Door, ped: Pedestrian) -> void:
+	door._server_toggle(ped.global_position)
+	if door.is_open and door.sound == null and not door in _opened:
+		_opened.append(door)
+
+
+## Zamyka za sobą drzwi, które sam otworzył. Nie przed nosem graczowi i nie wtedy, gdy trasa zaraz znów przez nie idzie.
+const CLOSE_FROM: float = 1.6
+const CLOSE_PLAYER: float = 3.5
+
+
+func close_doors(ped: Pedestrian) -> void:
+	for i in range(_opened.size() - 1, -1, -1):
+		var door: Door = _opened[i]
+		if not is_instance_valid(door) or not door.is_open:
+			_opened.remove_at(i)
+			continue
+		var c: Vector3 = door.doorway()
+		if door.is_moving() or (flat(c, ped.global_position) < CLOSE_FROM and absf(c.y - ped.global_position.y - 1.0) < 1.6):
+			continue
+		var busy: bool = false
+		for pid: int in Net.players:
+			var pl := Net.players[pid] as Player
+			busy = busy or (pl != null and is_instance_valid(pl) and pl.global_position.distance_to(c) < CLOSE_PLAYER)
+		var ahead_: PackedVector3Array = coming(ped, 3.0)
+		for k in range(1, ahead_.size()):
+			busy = busy or (_seg_dist(c, ahead_[k - 1], ahead_[k]) < _half(door) and absf(c.y - ahead_[k].y - 1.0) < 1.6)
+		if not busy and door.can_close():
 			door._server_toggle(ped.global_position)
+			_opened.remove_at(i)
 
 
 func open_door_near(ped: Pedestrian, r: float) -> void:
@@ -273,7 +311,7 @@ func open_door_near(ped: Pedestrian, r: float) -> void:
 		if not door.is_open and door.panel != null and door.locked_reason == "" \
 				and flat(door.panel.global_position, ped.global_position) < r \
 				and absf(door.panel.global_position.y - ped.global_position.y - 1.0) < 1.6:
-			door._server_toggle(ped.global_position)
+			_open(door, ped)
 
 
 static func _seg_dist(c: Vector3, a: Vector3, b: Vector3) -> float:

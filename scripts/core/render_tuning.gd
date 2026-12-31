@@ -22,8 +22,9 @@ const GROUND_BOTTOM: Color = Color(0.16, 0.14, 0.13)
 const AMBIENT_ENERGY: float = 0.45
 const FOG_COLOR: Color = Color(0.66, 0.52, 0.42)
 const FOG_DENSITY: float = 0.006
-const FOG_BEGIN: float = 22.0           ## miasto: do tylu metrów powietrze jest czyste
-const FOG_END: float = 160.0            ## a tu mgła jest już nieprzezroczysta
+const FOG_BEGIN: float = 22.0           ## miasto: do tylu metrów powietrze jest czyste (przy FOG_END; dalsza mgła zaczyna się też dalej)
+const FOG_END: float = 160.0            ## a tu mgła jest już nieprzezroczysta - domyślnie, gracz zmienia to w ustawieniach (Settings.fog_far)
+const CITY_FOG: StringName = &"city_fog"
 const CLOUDS: String = "res://shaders/clouds.gdshader"
 const CLOUD_PANORAMA: String = "res://assets/textures/niebo/chmury.png"
 const MOOD_OVERLAY: String = "res://shaders/mood_overlay.gdshader"
@@ -629,13 +630,27 @@ static func apply_mood(level: Node) -> void:
 	Settings.apply_quality(level)
 
 
-## Miasto: blisko czysto, dalej coraz gęściej, a przy FOG_END mgła jest pełna i ma kolor nieba za nią. Dalej CityView nic nie rysuje.
+## Gracz przesunął suwak mgły: miasto od razu wygląda inaczej. Mgły wyłączonej (kasyno) nie włącza.
+static func refresh_fog(level: Node) -> void:
+	if level == null:
+		return
+	for node: Node in level.find_children("*", "WorldEnvironment", true, false):
+		var env: Environment = (node as WorldEnvironment).environment
+		if env != null and env.has_meta(CITY_FOG):
+			var on: bool = env.fog_enabled
+			city_fog(env, Night.active)
+			env.fog_enabled = on
+
+
+## Miasto: blisko czysto, dalej coraz gęściej, a przy Settings.fog_far mgła jest pełna i ma kolor nieba za nią. Dalej CityView nic nie rysuje.
+## Gęstość z ustawień zmienia tylko to, jak szybko mgła narasta: na końcu jest pełna zawsze, inaczej byłoby widać, gdzie miasto się urywa.
 static func city_fog(env: Environment, dark: bool = false) -> void:
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_depth_begin = 12.0 if dark else FOG_BEGIN
-	env.fog_depth_end = FOG_END
-	env.fog_depth_curve = 1.0
+	env.set_meta(CITY_FOG, true)
+	env.fog_depth_begin = (12.0 if dark else FOG_BEGIN) * Settings.fog_far / FOG_END
+	env.fog_depth_end = Settings.fog_far
+	env.fog_depth_curve = pow(2.0, (0.5 - Settings.fog_thick) * 3.0)
 	env.fog_density = 1.0
 	env.fog_aerial_perspective = 1.0
 	env.fog_sun_scatter = 0.0           # inaczej domy pod słońce świeciłyby jaśniej niż niebo za nimi
@@ -647,6 +662,7 @@ static func city_fog(env: Environment, dark: bool = false) -> void:
 
 
 static func tune_environment(env: Environment) -> void:
+	env.remove_meta(CITY_FOG)
 	if env.sky != null and env.sky.sky_material is ProceduralSkyMaterial:
 		var sky := env.sky.sky_material as ProceduralSkyMaterial
 		sky.sky_top_color = SKY_TOP

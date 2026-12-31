@@ -3,7 +3,9 @@ extends Node3D
 ## Cel telefonu w mieście (JobCalls.spot): różowe koło na ziemi ze słupem światła i ikona słuchawki, którą widać z daleka.
 
 const PINK := Color("ff7ac8")
-const NEAR_CAM: float = RenderTuning.FOG_END * 0.6
+static var NEAR_CAM: float:
+	get:
+		return Settings.fog_far * 0.6
 
 var calls: JobCalls
 var _ring: MeshInstance3D

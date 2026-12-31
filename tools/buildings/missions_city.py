@@ -386,13 +386,13 @@ def winda():
     g.finish()
     g.write(f"{OUT}/winda.glb")
     g.mission = {"mission_title": "Elevator, As Is", "mission_pay": 1.2, "mission_time": 1.15, "district": 1,
-                 "mission_text": "The elevator works. Up to 400 kilos, and 80 of those are Chairman Lenny, who got in in 2011 and never got out. Ask him nicely, because the piano weighs 250. On three they give you lemonade, on two they throw slippers."}
+                 "mission_text": "The elevator works. Up to 400 kilos, then it stops between floors and sulks. The piano weighs 250, so do the math. On three they give you lemonade, on two they throw slippers."}
     lift = ('[node name="Winda" type="Node3D" parent="Shell" unique_id=71530022]\n'
             f'transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, {sx + 1.36:g}, {Y[0]:g}, -1.32)\nscript = ExtResource("lift")\n'
             f'floors = PackedFloat32Array({", ".join(f"{y - Y[0]:g}" for y in Y)})\n')
-    zenon = node("Zenon", "Node3D", 71590030, "lodger", 0, 0, 0, 0, 'corner = ExtResource("kacik")\n')
-    g.scene(f"{SCN}/winda.tscn", RES + "winda.glb", "blok z windą", (4, 0, 6, 17), 17.8, weight=1.0, extra=[lift, zenon] + parrot + g.nosy, scripts={"lift": "res://scripts/houses/lift.gd", "lodger": "res://scripts/houses/lift_lodger.gd", "head": "res://scripts/houses/turning_head.gd"}
-            | {k: f"res://assets/models/zlecenia/zab_{v}.glb" for k, v in (("kacik", "winda_kacik"), ("papuga", "papuga"), ("dziob", "papuga_dziob"))} | stair_scripts())
+    voice = node("GlosWindy", "Node3D", 71590030, "glos", 0, 0, 0, 0, "")
+    g.scene(f"{SCN}/winda.tscn", RES + "winda.glb", "blok z windą", (4, 0, 6, 17), 17.8, weight=1.0, extra=[lift, voice] + parrot + g.nosy, scripts={"lift": "res://scripts/houses/lift.gd", "glos": "res://scripts/houses/lift_voice.gd", "head": "res://scripts/houses/turning_head.gd"}
+            | {k: f"res://assets/models/zlecenia/zab_{v}.glb" for k, v in (("papuga", "papuga"), ("dziob", "papuga_dziob"))} | stair_scripts())
     ST.update(OLD)
 
 
@@ -1636,6 +1636,7 @@ def staircase(g, sx, z0, z1, Y, ct):
     g.slab(a - .3, b + .3, -.05, Y[0], z0 + .05, f1 + .1, name="Podloga")
     for y in Y[1:]:
         deck(y, Z0, f0, 1)
+    g.slab(a - .12, a + .02, top - .2, top, dz - .53, dz + .53, name="Prog")      # pod drzwiami mieszkania: bez tego między podłogą a podestem była szpara
     for y in M:
         deck(y, f1, Z1, -1)
     # biegi
@@ -1724,7 +1725,7 @@ def block_hall(g, a, b, dz, Y, M, Z1):
     with rek(g, "blok_skrzynki") as q:
         SC.mailboxes(q, Facade(q, V(a, Y[0], -1.45), V(1, 0, 0), 1, 0, 3, "white"), "bl_niebieska", "bl_biala")
     N2 = lambda c, side, z, y, w, cell, t=0.0: g.decal("x", c, side, z, y - w / 2, w, w, cell, t, .010, "klatka2")
-    N2(b, -1, -2.33, Y[1] + 1.55, .40, 3, .03); N2(b, -1, -2.33, Y[3] + 1.55, .44, 12, -.02); N2(b, -1, -2.33, Y[4] + 1.55, .44, 4, .02); N2(a, 1, 1.0, Y[1] + 2.05, .48, 15, .03); N2(a, 1, 1.0, Y[2] + 2.05, .48, 9, -.03); N2(b, -1, 1.2, M[1] + 2.05, .48, 11, .02); N2(a, 1, 1.0, Y[3] + 2.05, .48, 7, .02)
+    N2(b, -1, -2.33, Y[1] + 1.55, .40, 5, .03); N2(b, -1, -2.33, Y[3] + 1.55, .44, 14, -.02); N2(b, -1, -2.33, Y[4] + 1.55, .44, 4, .02); N2(a, 1, 1.0, Y[1] + 2.05, .48, 15, .03); N2(a, 1, 1.0, Y[2] + 2.05, .48, 9, -.03); N2(b, -1, 1.2, M[1] + 2.05, .48, 11, .02); N2(a, 1, 1.0, Y[3] + 2.05, .48, 7, .02)
     cx = (a + b) / 2
     for i, y in enumerate(M):
         with rek(g, f"blok_polpietro{i}") as q:

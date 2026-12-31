@@ -20,7 +20,9 @@ const RENDER_DELAY: float = 0.12
 const SNAP_CHUNK: int = 24
 const SPAWN_MIN: float = 22.0
 const SPAWN_MAX: float = 65.0
-const VIS_FAR: float = 140.0       ## dalej pieszego i tak nie widać - znika
+static var VIS_FAR: float:         ## dalej pieszego i tak nie widać - znika
+	get:
+		return Settings.fog_far - 20.0
 const KEEP_NEAR: float = 16.0      ## bliżej gracza pieszy nigdy nie znika
 const UNSEEN_TIME: float = 3.0
 const RECYCLE_DIST: float = 75.0   ## niewidoczny dalej niż to znika po UNSEEN_TIME...

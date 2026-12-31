@@ -1,5 +1,5 @@
 """Klocki klatek schodowych (missions_city.czwarte i winda): drzwi sąsiadów na łańcuchu z przedpokojem za nimi, komórka pod schodami, skrzynki,
-rzeczy na półpiętrach, kosz na linie za oknem czwartego piętra, kącik prezesa Zenona w windzie, papuga po cioci."""
+rzeczy na półpiętrach, kosz na linie za oknem czwartego piętra, papuga po cioci."""
 import math
 import os
 import random
@@ -231,16 +231,7 @@ def landing(g, x0, x1, zw, y, i):
             body(g, lambda u, v, c, a=a: R(a + c, 2.28 - u, .05 + v), [(0, 0, .012, .034), (.14, 0, .014, .036), (.20, .01, .020, .040)], sl, 12, .8, 3); body(g, lambda u, v, c, a=a: R(a + u, 2.07 + v, .06 + c), [(-.03, 0, .026, .016), (.04, 0, .024, .016), (.09, 0, .012, .010)], sl, 11, .8, 3)
 
 
-# --- winda: prezes Zenon i papuga -----------------------------------------------------------------------------
-
-def lift_corner(g):
-    """Kącik prezesa Zenona w kabinie (narożnik w (0, 0, 0), wzdłuż -X i -Z do wnętrza): dywanik, taboret-teczka z planem, lampka, zdjęcie rodziny, kalendarz z 2011, czajnik na hydraulice."""
-    P = lambda a, b, c: V(-a, b, -c); S = boxer(g, P); S(.02, .62, .0, .012, .02, .62, "tk_bordo", .003); [S(.02 + i * .12, .08 + i * .12, .012, .0135, .02, .62, "tk_musztarda", .0003) for i in (0, 4)]
-    K.tube(g, [P(.06, 0, .06), P(.06, 1.30, .06), P(.12, 1.45, .12), P(.22, 1.42, .22)], .012, "zloto", 9, 5); K.lathe(g, P(.06, .012, .06), [(0, 0), (.09, 0), (.08, .02), (.02, .03)], "zloto", 22, 1); K.lathe(g, P(.24, 1.42, .24), [(.03, 0), (.10, -.12), (.095, -.12), (.025, -.005)], "abazur", 24, 1)
-    S(.004, .016, 1.52, 1.84, .24, .50, "bl_czerwona", .004); S(.016, .018, 1.54, 1.76, .25, .49, "papier", .001); [S(.018, .019, 1.56 + j * .045, 1.585 + j * .045, .265 + i * .044, .29 + i * .044, "bl_czarna" if (i + j) % 5 else "bl_czerwona", .0002) for i in range(5) for j in range(4)]
-    S(.26, .46, 1.55, 1.80, .004, .016, "zloto", .006); S(.28, .44, 1.57, 1.78, .016, .019, "tk_krem", .001); [g.ball(*P(a, b, .020), .022, .028, .004, "skora", 12, 8) for a, b in ((.32, 1.69), (.40, 1.68), (.36, 1.63))]
-    S(.04, .30, .0, .34, .36, .60, "sk_braz", .02); S(.14, .20, .34, .37, .46, .50, "sk_braz", .006); S(.05, .29, .345, .357, .37, .59, "bl_mieta", .003); K.lathe(g, P(.12, .357, .50), [(0, 0), (.040, 0), (.046, .05), (.036, .085), (.014, .092), (.014, .10), (0, .104)], "bl_czerwona", 20, 2); K.tube(g, [P(.12, .40, .545), P(.12, .43, .575), P(.12, .445, .57)], [.010, .008, .006], "bl_czerwona", 8, 3); K.lathe(g, P(.22, .357, .46), [(0, 0), (.022, 0), (.028, .05), (.024, .05), (.020, .008), (0, .006)], "bl_biala", 16, 1)
-
+# --- winda: papuga -----------------------------------------------------------------------------
 
 def cage(g, P):
     """Mosiężna klatka na stojaku, drzwiczki otwarte od lat; żerdź na wys. 1,28."""
@@ -268,7 +259,7 @@ def beak(g):
     body(g, lambda a, b, c: V(c, -.006 + b, a), [(-.006, 0, .009, .018), (.012, 0, .010, .016), (.026, .002, .005, .008)], "tk_musztarda", 12, .9, 3)
 
 
-PARTS = {"sasiad_skora": door_padded, "sasiad_dab": door_oak, "sasiad_dzieci": door_kids, "lancuch": chain, "kapec": slipper, "sasiad_przedpokoj": vestibule, "kosz_linowy": basket, "kosz_klapa": flap, "winda_kacik": lift_corner, "papuga": parrot, "papuga_dziob": beak}
+PARTS = {"sasiad_skora": door_padded, "sasiad_dab": door_oak, "sasiad_dzieci": door_kids, "lancuch": chain, "kapec": slipper, "sasiad_przedpokoj": vestibule, "kosz_linowy": basket, "kosz_klapa": flap, "papuga": parrot, "papuga_dziob": beak}
 
 if __name__ == "__main__":
     from rek import zab_all
